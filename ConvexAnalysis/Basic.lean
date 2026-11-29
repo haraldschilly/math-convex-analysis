@@ -125,6 +125,20 @@ theorem convexFun_coe_iff {f : E → ℝ} :
   rw [ConvexFun, epigraph_coe, convexOn_iff_convex_epigraph]
   simp only [mem_univ, true_and]
 
+/-- The zero function is convex. -/
+theorem convexFun_zero : ConvexFun (0 : E → EReal) := by
+  have h0 : (0 : E → EReal) = fun _ ↦ ((0 : ℝ) : EReal) := by
+    ext
+    simp
+  rw [h0, convexFun_coe_iff]
+  exact convexOn_const 0 convex_univ
+
+/-- Composition with a linear map preserves convexity: the epigraph of `f ∘ A` is the preimage of
+the epigraph of `f` under `A × id`. -/
+theorem ConvexFun.comp_linearMap {F : Type*} [AddCommGroup F] [Module ℝ F] {f : F → EReal}
+    (hf : ConvexFun f) (A : E →ₗ[ℝ] F) : ConvexFun (f ∘ A) :=
+  hf.linear_preimage (A.prodMap LinearMap.id)
+
 /-- The convexity inequality, for real upper bounds `t ≥ f x` and `s ≥ f y`. -/
 theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x y : E} {t s : ℝ}
     (hx : f x ≤ t) (hy : f y ≤ s) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :

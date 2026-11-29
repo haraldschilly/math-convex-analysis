@@ -13,11 +13,15 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 ## Main results
 
-* `ConvexAnalysis.subdifferential_add_comp`: the sum rule with a bounded linear map
-  `A : H → K` between Hilbert spaces, `∂(g + f ∘ A) x = ∂g x + A† (∂f (A x))`, if `f` is
-  continuous at `A x₀` for a point `x₀ ∈ dom g` with `A x₀ ∈ dom f`.
-* `ConvexAnalysis.subdifferential_comp`: the **chain rule** `∂(f ∘ A) x = A† (∂f (A x))`, if `f` is
-  continuous at a point of `dom f` in the range of `A`.
+* `ConvexAnalysis.subdifferential_add_comp_continuousLinearMap`: the sum rule with a bounded
+  linear map `A : H → K` between Hilbert spaces, `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for
+  convex `f : H → EReal` and `g : K → EReal`, if `g` is continuous at `A x₀` for a point
+  `x₀ ∈ dom f` with `A x₀ ∈ dom g`.
+* `ConvexAnalysis.subdifferential_comp_continuousLinearMap`: the **chain rule**
+  `∂(f ∘ A) x = A† (∂f (A x))` for a convex `f`, if `f` is continuous at a point of `dom f` in the
+  range of `A`.
+* `ConvexAnalysis.normalCone_preimage_singleton`: the normal cone of `{y | A y = b}` is `(ker A)ᗮ`,
+  and the range of `A†` in finite dimension (`normalCone_preimage_singleton_eq_range`).
 * `ConvexAnalysis.subdifferential_add`: the **Moreau–Rockafellar sum rule**
   `∂(f + g) x = ∂f x + ∂g x` for convex `f`, `g : H → EReal` on a Hilbert space, if `f` is
   continuous at a point of `dom f ∩ dom g`. Variants: `subdifferential_add_of_continuousAt_right`
@@ -34,19 +38,24 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 ## Implementation notes
 
-All rules are proved once, in `subdifferential_add_comp_of_eventually_le`; the sum rule is the case
-`A = id` and the chain rule the case `g = 0`. The inclusion `⊇` holds for all `f` and `g`. For `⊆`,
-let `u` be a subgradient of `g + f ∘ A` at `x`. The interior of `epi f ⊆ K × ℝ` is nonempty and
-does not meet the convex set `B`, the image under `A × id` of
-`{(y, t) | g y ≤ f (A x) + g x + ⟪y - x, u⟫ - t}`. A separating functional is not vertical, because
-`B` contains points `(A x₀, t)` below the interior point `(A x₀, M + 1)` of `epi f`, and it supports
-`epi f` at `(A x, f (A x))`. So it gives a subgradient `w` of `f` at `A x`
+All rules are proved once, in `subdifferential_add_comp_continuousLinearMap_of_eventually_le`;
+the sum rule is the case `A = id` and the chain rule the case `f = 0`. The roles follow [BC]:
+`f` lives on `H`, and `g` on `K` carries the continuity condition. The inclusion `⊇` holds for all
+`f` and `g`. For `⊆`, let `u` be a subgradient of `f + g ∘ A` at `x`. The interior of
+`epi g ⊆ K × ℝ` is nonempty and does not meet the convex set `B`, the image under `A × id` of
+`{(y, t) | f y ≤ g (A x) + f x + ⟪y - x, u⟫ - t}`. A separating functional is not vertical, because
+`B` contains points `(A x₀, t)` below the interior point `(A x₀, M + 1)` of `epi g`, and it supports
+`epi g` at `(A x, g (A x))`. So it gives a subgradient `w` of `g` at `A x`
 (`hasSubgradientAt_of_forall_mem_epigraph_le`), and the inequality on `B` says that `u - A† w` is a
-subgradient of `g` at `x`.
+subgradient of `f` at `x`.
 
-No properness is assumed: if `f + g` has a subgradient anywhere, then `f` and `g` never take the
-value `⊥`. Nor is lower semicontinuity assumed; this is the classical form of the theorem with a
-continuity condition, as in [ET, Chapter I].
+The continuity condition must be on `g` in `K`; on `f`, or on `g ∘ A` in `H`, the rule fails. With
+`A = 0`, `f = 0` and `g t = -√t` (`⊤` for `t < 0`), `∂(f + g ∘ A) 0 = {0}` but `∂g 0 = ∅`.
+
+No properness is assumed: if `f + g ∘ A` has a subgradient anywhere, then `f > ⊥` everywhere, and
+`g > ⊥` everywhere because `g` is convex and `A x₀` is an interior point of `dom g`. Nor is lower
+semicontinuity assumed; this is the classical form of the theorem with a continuity condition, as
+in [ET, Chapter I].
 
 ## References
 
@@ -60,7 +69,7 @@ continuity condition, as in [ET, Chapter I].
 public section
 
 open Set Filter Topology
-open scoped InnerProductSpace Pointwise
+open scoped InnerProduct InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
 
@@ -73,7 +82,7 @@ variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteS
 /-- A subgradient `w` of `f` at `A x` gives the subgradient `A† w` of `f ∘ A` at `x`. -/
 theorem HasSubgradientAt.comp_continuousLinearMap {f : K → EReal} {w : K} {x : H}
     (A : H →L[ℝ] K) (h : HasSubgradientAt f w (A x)) :
-    HasSubgradientAt (f ∘ A) (ContinuousLinearMap.adjoint A w) x := by
+    HasSubgradientAt (f ∘ A) ((A†) w) x := by
   obtain ⟨r, hr⟩ := h.exists_coe
   rw [hasSubgradientAt_iff_of_eq_coe (f := f ∘ A) hr]
   intro y
@@ -81,38 +90,52 @@ theorem HasSubgradientAt.comp_continuousLinearMap {f : K → EReal} {w : K} {x :
   rw [ContinuousLinearMap.adjoint_inner_right, map_sub]
   exact hy
 
-/-- **Sum rule with a linear map** (Moreau–Rockafellar): for convex `g : H → EReal` and
-`f : K → EReal` and a bounded linear map `A : H → K`, if `f` is bounded above near `A x₀` for a
-point `x₀ ∈ dom g`, then `∂(g + f ∘ A) x = ∂g x + A† (∂f (A x))` for every `x`. The sum rule is the
-case `A = id`, the chain rule the case `g = 0`. -/
-theorem subdifferential_add_comp_of_eventually_le {g : H → EReal} {f : K → EReal}
-    (hg : ConvexFun g) (hf : ConvexFun f) (A : H →L[ℝ] K) {x₀ : H}
-    (hx₀ : x₀ ∈ effectiveDomain g) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), f z ≤ M) (x : H) :
-    subdifferential (g + f ∘ A) x =
-      subdifferential g x + ContinuousLinearMap.adjoint A '' subdifferential f (A x) := by
-  refine Subset.antisymm (fun u hu ↦ ?_) ?_
-  swap
-  · rintro _ ⟨v, hv, _, ⟨w, hw, rfl⟩, rfl⟩
-    exact hv.add (hw.comp_continuousLinearMap A)
-  -- `g` and `f` are greater than `⊥`, and finite at `x` and `A x`
+/-- The easy inclusion of the chain rule, for any `g`: `A† (∂g (A x)) ⊆ ∂(g ∘ A) x`. -/
+theorem subset_subdifferential_comp_continuousLinearMap (g : K → EReal) (A : H →L[ℝ] K) (x : H) :
+    (A†) '' subdifferential g (A x) ⊆ subdifferential (g ∘ A) x := by
+  rintro _ ⟨w, hw, rfl⟩
+  exact hw.comp_continuousLinearMap A
+
+/-- The easy inclusion of the sum rule with a linear map, for any `f` and `g`:
+`∂f x + A† (∂g (A x)) ⊆ ∂(f + g ∘ A) x`. -/
+theorem subset_subdifferential_add_comp_continuousLinearMap (f : H → EReal) (g : K → EReal)
+    (A : H →L[ℝ] K) (x : H) :
+    subdifferential f x + (A†) '' subdifferential g (A x) ⊆ subdifferential (f + g ∘ A) x := by
+  rintro _ ⟨v, hv, _, ⟨w, hw, rfl⟩, rfl⟩
+  exact hv.add (hw.comp_continuousLinearMap A)
+
+/-- **Sum rule with a linear map** (Moreau–Rockafellar): for convex `f : H → EReal` and
+`g : K → EReal` and a bounded linear map `A : H → K`, if `g` is bounded above near `A x₀` for a
+point `x₀ ∈ dom f`, then `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`. The sum rule is the
+case `A = id`, the chain rule the case `f = 0`. Without lower semicontinuity this is the classical
+continuity form [ET, Chapter I]; [BC, Chapter 16] states it for lower semicontinuous functions
+under weaker qualifications, and [R, Section 23] on `ℝⁿ` under a relative interior condition. -/
+theorem subdifferential_add_comp_continuousLinearMap_of_eventually_le {f : H → EReal}
+    {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (x : H) :
+    subdifferential (f + g ∘ A) x =
+      subdifferential f x + (A†) '' subdifferential g (A x) := by
+  refine Subset.antisymm (fun u hu ↦ ?_)
+    (subset_subdifferential_add_comp_continuousLinearMap f g A x)
+  -- `f` and `g` are greater than `⊥`, and finite at `x` and `A x`
   have hb := fun y ↦ EReal.bot_lt_add_iff.1 (hu.isProper.bot_lt y)
-  have hgb : ∀ y, ⊥ < g y := fun y ↦ (hb y).1
-  have hint₀ : A x₀ ∈ interior (effectiveDomain f) := by
+  have hfb : ∀ y, ⊥ < f y := fun y ↦ (hb y).1
+  have hint₀ : A x₀ ∈ interior (effectiveDomain g) := by
     rw [mem_interior_iff_mem_nhds]
     exact hM.mono fun z hz ↦ hz.trans_lt (EReal.coe_lt_top M)
-  have hfb : ∀ z, ⊥ < f z := hf.bot_lt_of_mem_interior hint₀ (hb x₀).2
-  obtain ⟨hgx, hfx⟩ :=
-    (EReal.add_ne_top_iff_ne_top₂ (hgb x).ne' (hfb (A x)).ne').1 hu.mem_effectiveDomain.ne
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, f (A x) = a := ⟨_, (EReal.coe_toReal hfx (hfb (A x)).ne').symm⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, g x = b := ⟨_, (EReal.coe_toReal hgx (hgb x).ne').symm⟩
-  have hfg : (g + f ∘ A) x = ((b + a : ℝ) : EReal) := by simp [ha, hb]
+  have hgb : ∀ z, ⊥ < g z := hg.bot_lt_of_mem_interior hint₀ (hb x₀).2
+  obtain ⟨hfx, hgx⟩ :=
+    (EReal.add_ne_top_iff_ne_top₂ (hfb x).ne' (hgb (A x)).ne').1 hu.mem_effectiveDomain.ne
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, g (A x) = a := ⟨_, (EReal.coe_toReal hgx (hgb (A x)).ne').symm⟩
+  obtain ⟨b, hb⟩ : ∃ b : ℝ, f x = b := ⟨_, (EReal.coe_toReal hfx (hfb x).ne').symm⟩
+  have hfg : (f + g ∘ A) x = ((b + a : ℝ) : EReal) := by simp [ha, hb]
   have hsub := (hasSubgradientAt_iff_of_eq_coe hfg).1 hu
-  -- the set `B₀ ⊆ H × ℝ` below the shifted negative of `g`, and its image `B ⊆ K × ℝ`
-  set B₀ : Set (H × ℝ) := {p | g p.1 ≤ ((a + b + ⟪p.1 - x, u⟫_ℝ - p.2 : ℝ) : EReal)}
+  -- the set `B₀ ⊆ H × ℝ` below the shifted negative of `f`, and its image `B ⊆ K × ℝ`
+  set B₀ : Set (H × ℝ) := {p | f p.1 ≤ ((a + b + ⟪p.1 - x, u⟫_ℝ - p.2 : ℝ) : EReal)}
   have hB₀c : Convex ℝ B₀ := by
     intro p hp q hq s t hs ht hst
-    have h := hg.apply_smul_add_smul_le (show g p.1 ≤ _ from hp) (show g q.1 ≤ _ from hq) hs ht hst
-    show g (s • p + t • q).1 ≤ ((a + b + ⟪(s • p + t • q).1 - x, u⟫_ℝ - (s • p + t • q).2 : ℝ) :
+    have h := hf.apply_smul_add_smul_le (show f p.1 ≤ _ from hp) (show f q.1 ≤ _ from hq) hs ht hst
+    show f (s • p + t • q).1 ≤ ((a + b + ⟪(s • p + t • q).1 - x, u⟫_ℝ - (s • p + t • q).2 : ℝ) :
       EReal)
     simp only [Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
     refine h.trans_eq ?_
@@ -120,21 +143,21 @@ theorem subdifferential_add_comp_of_eventually_le {g : H → EReal} {f : K → E
     simp only [inner_sub_left, inner_add_left, real_inner_smul_left]
     obtain rfl : t = 1 - s := by linarith
     ring
-  set L : H × ℝ →ₗ[ℝ] K × ℝ := (A : H →ₗ[ℝ] K).prodMap LinearMap.id with hL
+  set L : H × ℝ →ₗ[ℝ] K × ℝ := (A : H →ₗ[ℝ] K).prodMap LinearMap.id
   have hL' : ∀ p : H × ℝ, L p = (A p.1, p.2) := fun p ↦ rfl
   set B : Set (K × ℝ) := L '' B₀
   have hBc : Convex ℝ B := hB₀c.linear_image L
-  have hdisj : Disjoint (interior (epigraph f)) B := by
+  have hdisj : Disjoint (interior (epigraph g)) B := by
     rw [Set.disjoint_left]
     rintro _ hA ⟨⟨y, t⟩, hyB, rfl⟩
     rw [hL'] at hA
-    have h1 : f (A y) < t := lt_of_mem_interior_epigraph hA
-    have h2 : g y ≤ ((a + b + ⟪y - x, u⟫_ℝ - t : ℝ) : EReal) := hyB
+    have h1 : g (A y) < t := lt_of_mem_interior_epigraph hA
+    have h2 : f y ≤ ((a + b + ⟪y - x, u⟫_ℝ - t : ℝ) : EReal) := hyB
     have h3 := hsub y
-    obtain ⟨α', hα'⟩ : ∃ r : ℝ, f (A y) = r :=
-      ⟨_, (EReal.coe_toReal (h1.trans (EReal.coe_lt_top t)).ne (hfb _).ne').symm⟩
-    obtain ⟨β', hβ'⟩ : ∃ r : ℝ, g y = r :=
-      ⟨_, (EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne (hgb y).ne').symm⟩
+    obtain ⟨α', hα'⟩ : ∃ r : ℝ, g (A y) = r :=
+      ⟨_, (EReal.coe_toReal (h1.trans (EReal.coe_lt_top t)).ne (hgb _).ne').symm⟩
+    obtain ⟨β', hβ'⟩ : ∃ r : ℝ, f y = r :=
+      ⟨_, (EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne (hfb y).ne').symm⟩
     rw [hα'] at h1
     rw [hβ'] at h2
     simp only [Pi.add_apply, Function.comp_apply, hα', hβ', ← EReal.coe_add] at h3
@@ -143,26 +166,26 @@ theorem subdifferential_add_comp_of_eventually_le {g : H → EReal} {f : K → E
     have e3 := EReal.coe_le_coe_iff.1 h3
     linarith
   have hint := mem_interior_epigraph_of_eventually_le hM (lt_add_one M)
-  obtain ⟨φ, c, hφA, hφB⟩ := geometric_hahn_banach_open hf.interior isOpen_interior hBc hdisj
-  have hφepi : ∀ p ∈ epigraph f, φ p ≤ c := by
+  obtain ⟨φ, c, hφA, hφB⟩ := geometric_hahn_banach_open hg.interior isOpen_interior hBc hdisj
+  have hφepi : ∀ p ∈ epigraph g, φ p ≤ c := by
     intro p hp
-    have hcl : p ∈ closure (interior (epigraph f)) := by
-      rw [Convex.closure_interior_eq_closure_of_nonempty_interior hf ⟨_, hint⟩]
+    have hcl : p ∈ closure (interior (epigraph g)) := by
+      rw [Convex.closure_interior_eq_closure_of_nonempty_interior hg ⟨_, hint⟩]
       exact subset_closure hp
     exact closure_minimal (fun q hq ↦ (hφA q hq).le)
       (isClosed_le φ.continuous continuous_const) hcl
   have hxa : ((A x, a) : K × ℝ) ∈ B := by
     refine ⟨(x, a), ?_, hL' _⟩
-    show g x ≤ ((a + b + ⟪x - x, u⟫_ℝ - a : ℝ) : EReal)
+    show f x ≤ ((a + b + ⟪x - x, u⟫_ℝ - a : ℝ) : EReal)
     rw [hb]
     simp
   have hcxa : c ≤ φ (A x, a) := hφB _ hxa
   -- the functional is not vertical
-  set T₀ : ℝ := a + b + ⟪x₀ - x, u⟫_ℝ - (g x₀).toReal
+  set T₀ : ℝ := a + b + ⟪x₀ - x, u⟫_ℝ - (f x₀).toReal
   have hx₀B : ((A x₀, min T₀ (M + 1)) : K × ℝ) ∈ B := by
     refine ⟨(x₀, min T₀ (M + 1)), ?_, hL' _⟩
-    show g x₀ ≤ ((a + b + ⟪x₀ - x, u⟫_ℝ - min T₀ (M + 1) : ℝ) : EReal)
-    rw [← EReal.coe_toReal (mem_effectiveDomain.1 hx₀).ne (hgb x₀).ne']
+    show f x₀ ≤ ((a + b + ⟪x₀ - x, u⟫_ℝ - min T₀ (M + 1) : ℝ) : EReal)
+    rw [← EReal.coe_toReal (mem_effectiveDomain.1 hx₀).ne (hfb x₀).ne']
     exact EReal.coe_le_coe_iff.2 (by have := min_le_left T₀ (M + 1); linarith)
   have hφ0 : φ ((0 : K), (1 : ℝ)) < 0 := by
     have h1 := hφA _ hint
@@ -178,21 +201,21 @@ theorem subdifferential_add_comp_of_eventually_le {g : H → EReal} {f : K → E
   set ω : StrongDual ℝ K := φ.comp (ContinuousLinearMap.inl ℝ K ℝ) with hω
   set w : K := (-α)⁻¹ • (InnerProductSpace.toDual ℝ K).symm ω with hwdef
   have hpos : 0 < -α := neg_pos.2 hφ0
-  have hinner : ∀ y, ⟪y - x, ContinuousLinearMap.adjoint A w⟫_ℝ =
+  have hinner : ∀ y, ⟪y - x, (A†) w⟫_ℝ =
       (-α)⁻¹ * (ω (A y) - ω (A x)) := fun y ↦ by
     rw [ContinuousLinearMap.adjoint_inner_right, map_sub, hwdef, real_inner_smul_right,
       real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub]
-  -- `u - A† w` is a subgradient of `g`
-  have hgv : HasSubgradientAt g (u - ContinuousLinearMap.adjoint A w) x := by
+  -- `u - A† w` is a subgradient of `f`
+  have hfv : HasSubgradientAt f (u - (A†) w) x := by
     rw [hasSubgradientAt_iff_of_eq_coe hb]
     intro y
-    by_cases hy : g y = ⊤
+    by_cases hy : f y = ⊤
     · rw [hy]
       exact le_top
-    obtain ⟨β', hβ'⟩ : ∃ r : ℝ, g y = r := ⟨_, (EReal.coe_toReal hy (hgb y).ne').symm⟩
+    obtain ⟨β', hβ'⟩ : ∃ r : ℝ, f y = r := ⟨_, (EReal.coe_toReal hy (hfb y).ne').symm⟩
     have hyB : ((A y, a + b + ⟪y - x, u⟫_ℝ - β') : K × ℝ) ∈ B := by
       refine ⟨(y, a + b + ⟪y - x, u⟫_ℝ - β'), ?_, hL' _⟩
-      show g y ≤ ((a + b + ⟪y - x, u⟫_ℝ - (a + b + ⟪y - x, u⟫_ℝ - β') : ℝ) : EReal)
+      show f y ≤ ((a + b + ⟪y - x, u⟫_ℝ - (a + b + ⟪y - x, u⟫_ℝ - β') : ℝ) : EReal)
       rw [hβ']
       exact EReal.coe_le_coe_iff.2 (le_of_eq (by ring))
     have h := (hφepi (A x, a) (mem_epigraph.2 ha.le)).trans (hφB _ hyB)
@@ -204,41 +227,82 @@ theorem subdifferential_add_comp_of_eventually_le {g : H → EReal} {f : K → E
       rw [inv_mul_eq_div, le_div_iff₀ hpos]
       exact key
     linarith
-  exact Set.mem_add.2 ⟨u - ContinuousLinearMap.adjoint A w, hgv, ContinuousLinearMap.adjoint A w,
+  exact Set.mem_add.2 ⟨u - (A†) w, hfv, (A†) w,
     ⟨w, hv, rfl⟩, sub_add_cancel u _⟩
 
-/-- **Sum rule with a linear map**: for convex `g : H → EReal` and `f : K → EReal` and a bounded
-linear map `A`, if `f` is continuous at `A x₀` for a point `x₀ ∈ dom g` with `A x₀ ∈ dom f`, then
-`∂(g + f ∘ A) x = ∂g x + A† (∂f (A x))` for every `x` [BC, Chapter 16]. -/
-theorem subdifferential_add_comp {g : H → EReal} {f : K → EReal} (hg : ConvexFun g)
-    (hf : ConvexFun f) (A : H →L[ℝ] K) {x₀ : H} (hx₀g : x₀ ∈ effectiveDomain g)
-    (hx₀f : A x₀ ∈ effectiveDomain f) (hfc : ContinuousAt f (A x₀)) (x : H) :
-    subdifferential (g + f ∘ A) x =
-      subdifferential g x + ContinuousLinearMap.adjoint A '' subdifferential f (A x) := by
-  obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hfc.upperSemicontinuousAt hx₀f
-  exact subdifferential_add_comp_of_eventually_le hg hf A hx₀g hM x
+/-- **Sum rule with a linear map**: for convex `f : H → EReal` and `g : K → EReal` and a bounded
+linear map `A`, if `g` is continuous at `A x₀` for a point `x₀ ∈ dom f` with `A x₀ ∈ dom g`, then
+`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x` [ET, Chapter I]. -/
+theorem subdifferential_add_comp_continuousLinearMap {f : H → EReal} {g : K → EReal}
+    (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f)
+    (hx₀g : A x₀ ∈ effectiveDomain g) (hgc : ContinuousAt g (A x₀)) (x : H) :
+    subdifferential (f + g ∘ A) x =
+      subdifferential f x + (A†) '' subdifferential g (A x) := by
+  obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hgc.upperSemicontinuousAt hx₀g
+  exact subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀f hM x
 
 /-- **Chain rule**: for a convex `f : K → EReal` and a bounded linear map `A`, if `f` is bounded
 above near a point of the range of `A`, then `∂(f ∘ A) x = A† (∂f (A x))` for every `x`. -/
-theorem subdifferential_comp_of_eventually_le {f : K → EReal} (hf : ConvexFun f)
-    (A : H →L[ℝ] K) {x₀ : H} {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), f z ≤ M) (x : H) :
-    subdifferential (f ∘ A) x = ContinuousLinearMap.adjoint A '' subdifferential f (A x) := by
-  have h := subdifferential_add_comp_of_eventually_le (g := fun _ ↦ ((0 : ℝ) : EReal))
-    (convexFun_coe_iff.2 (convexOn_const 0 convex_univ)) hf A (x₀ := x₀) (by simp) hM x
-  have h0 : (fun _ : H ↦ ((0 : ℝ) : EReal)) + f ∘ A = f ∘ A := by
-    ext y
-    simp
-  rw [h0, subdifferential_const, Set.singleton_zero, zero_add] at h
-  exact h
+theorem subdifferential_comp_continuousLinearMap_of_eventually_le {f : K → EReal}
+    (hf : ConvexFun f) (A : H →L[ℝ] K) {x₀ : H} {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), f z ≤ M)
+    (x : H) : subdifferential (f ∘ A) x = (A†) '' subdifferential f (A x) := by
+  have h := subdifferential_add_comp_continuousLinearMap_of_eventually_le convexFun_zero hf A
+    (x₀ := x₀) (by simp) hM x
+  rwa [zero_add, subdifferential_zero, Set.singleton_zero, zero_add] at h
 
-/-- **Chain rule** [BC, Chapter 16]: for a convex `f : K → EReal` and a bounded linear map `A`, if
-`f` is continuous at a point `A x₀` of its domain, then `∂(f ∘ A) x = A† (∂f (A x))` for every
-`x`. -/
-theorem subdifferential_comp {f : K → EReal} (hf : ConvexFun f) (A : H →L[ℝ] K) {x₀ : H}
+/-- **Chain rule**: for a convex `f : K → EReal` and a bounded linear map `A`, if `f` is continuous
+at a point `A x₀` of its domain, then `∂(f ∘ A) x = A† (∂f (A x))` for every `x`
+[ET, Chapter I]. The hypothesis `A x₀ ∈ dom f` is needed: for `A t = (t, 0)` and `f (a, b) = -√b`
+on `{a ≤ 0, b ≥ 0}` (`⊤` elsewhere), `f` is continuous at `A 1 ∉ dom f`, and
+`∂(f ∘ A) 0 = [0, ∞)` while `∂f 0 = ∅`. -/
+theorem subdifferential_comp_continuousLinearMap {f : K → EReal} (hf : ConvexFun f)
+    (A : H →L[ℝ] K) {x₀ : H}
     (hx₀ : A x₀ ∈ effectiveDomain f) (hfc : ContinuousAt f (A x₀)) (x : H) :
-    subdifferential (f ∘ A) x = ContinuousLinearMap.adjoint A '' subdifferential f (A x) := by
+    subdifferential (f ∘ A) x = (A†) '' subdifferential f (A x) := by
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hfc.upperSemicontinuousAt hx₀
-  exact subdifferential_comp_of_eventually_le hf A hM x
+  exact subdifferential_comp_continuousLinearMap_of_eventually_le hf A hM x
+
+/-- The sum rule with a linear map in finite dimension: it suffices that `A x₀` is an interior
+point of `dom g` for some `x₀ ∈ dom f`. -/
+theorem subdifferential_add_comp_continuousLinearMap_of_mem_interior [FiniteDimensional ℝ K]
+    {f : H → EReal} {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
+    {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : A x₀ ∈ interior (effectiveDomain g))
+    (x : H) :
+    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) := by
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hx₀g
+  exact subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀f hM x
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- The normal cone of the affine subspace `{y | A y = b}` at one of its points is the orthogonal
+complement of `ker A`. The indicator of this set is nowhere continuous unless `K = 0`, so the
+sum and chain rules above do not give its subdifferential. -/
+theorem normalCone_preimage_singleton (A : H →L[ℝ] K) {b : K} {x : H} (hx : A x = b) :
+    normalCone (A ⁻¹' {b}) x = (A.ker)ᗮ := by
+  ext u
+  simp only [mem_normalCone, mem_preimage, mem_singleton_iff, SetLike.mem_coe,
+    Submodule.mem_orthogonal, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨-, h⟩ z hz
+    have h1 := h (x + z) (by rw [map_add, hz, add_zero, hx])
+    have h2 := h (x - z) (by rw [map_sub, hz, sub_zero, hx])
+    rw [add_sub_cancel_left] at h1
+    rw [sub_sub_cancel_left, inner_neg_left] at h2
+    linarith
+  · intro h
+    refine ⟨hx, fun y hy ↦ ?_⟩
+    rw [h (y - x) (by rw [map_sub, hy, hx, sub_self])]
+
+/-- In finite dimension the normal cone of `{y | A y = b}` is the range of `A†`: the normal
+vectors are the vectors `A† ν`, the form in which Lagrange multipliers of equality constraints
+appear. -/
+theorem normalCone_preimage_singleton_eq_range [FiniteDimensional ℝ K] (A : H →L[ℝ] K) {b : K}
+    {x : H} (hx : A x = b) : normalCone (A ⁻¹' {b}) x = Set.range (A†) := by
+  rw [normalCone_preimage_singleton A hx, A.orthogonal_ker]
+  have hcl : IsClosed (((A†).range : Submodule ℝ H) : Set H) :=
+    Submodule.isClosed_of_finiteDimensional _
+  rw [hcl.submodule_topologicalClosure_eq]
+  ext v
+  simp
 
 end LinearMap
 
@@ -252,8 +316,8 @@ near `x₀` is the same as `x₀ ∈ dom f` with `f` continuous at `x₀` (`subd
 theorem subdifferential_add_of_eventually_le (hf : ConvexFun f) (hg : ConvexFun g) {x₀ : H}
     (hx₀ : x₀ ∈ effectiveDomain g) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M) (x : H) :
     subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
-  have h := subdifferential_add_comp_of_eventually_le hg hf (ContinuousLinearMap.id ℝ H) hx₀
-    (by simpa using hM) x
+  have h := subdifferential_add_comp_continuousLinearMap_of_eventually_le hg hf
+    (ContinuousLinearMap.id ℝ H) hx₀ (by simpa using hM) x
   simp only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.coe_id', Function.comp_id,
     Set.image_id, id_eq] at h
   rw [add_comm f g, h, add_comm]

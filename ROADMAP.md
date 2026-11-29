@@ -29,9 +29,21 @@ The order follows dependencies: later milestones use earlier ones.
   properness is assumed. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where `f ≡ ⊤` nearby. On
   `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but `∂g 0 = ∅`, although `f` is
   continuous at `1 ∈ dom g`. The optimality condition and `∂(f + ι_C) = ∂f + N_C` are now corollaries.
-- [x] chain rule `∂(f ∘ A) x = A† (∂f (A x))` with a bounded linear map `A` between Hilbert spaces, if `f` is
-  continuous at a point of `dom f` in the range of `A`; proved with the sum rule as one theorem,
-  `∂(g + f ∘ A) x = ∂g x + A† (∂f (A x))` (separation in `K × ℝ`), of which the sum rule is the case `A = id`
+- [x] chain rule `∂(f ∘ A) x = A† (∂f (A x))` for convex `f` and a bounded linear map `A` between Hilbert spaces,
+  if `f` is continuous at a point `A x₀ ∈ dom f`. Proved with the sum rule as one theorem,
+  `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for convex `f`, `g` with `g` continuous at `A x₀ ∈ dom g`, `x₀ ∈ dom f`
+  (separation in `K × ℝ`); the sum rule is the case `A = id`, the chain rule the case `f = 0`. Both conditions are
+  needed: `A t = (t, 0)`, `f (a, b) = -√b` on `{a ≤ 0, b ≥ 0}` is continuous at `A 1 ∉ dom f` and
+  `∂(f ∘ A) 0 = [0, ∞)`, `∂f 0 = ∅`; and the condition must be on `g` in `K`, not on `f` or on `g ∘ A`: `A = 0`,
+  `f = 0`, `g t = -√t` give `∂(f + g ∘ A) 0 = {0}`, `∂g 0 = ∅`.
+- [x] normal cone of an affine subspace: `N_{A⁻¹{b}} x = (ker A)ᗮ`, `= range A†` in finite dimension. The
+  indicator `ι_{Ax=b}` is nowhere continuous, so the rules above never give its subdifferential; KKT with equality
+  constraints uses this formula.
+- [ ] chain rule without a qualification for surjective `A` and any `f` (`u ⊥ ker A`, then the open mapping theorem
+  `ContinuousLinearMap.exists_preimage_norm_le` and Riesz give `w` with `A† w = u`); needed in M3 for the prox of
+  `f ∘ L` with `L L† = id`
+- [ ] scaling `∂(c f) = c ∂f` for `c > 0`, with `(c : EReal) * f y` (there is no `SMul ℝ EReal`); needed in M3
+  (`prox_{γf}`) and M5 (multiples `λᵢ fᵢ`)
 - [ ] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` if all but one `fᵢ` are continuous at a common point of all domains, by
   induction; needs `ConvexFun.add` (M2) and continuity of `EReal` sums at finite values (`EReal.continuousAt_add`)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
@@ -80,8 +92,10 @@ Slater condition (affine inequality constraints need only be feasible); Mathlib 
 `ConvexOn.locallyLipschitzOn_intrinsicInterior`.
 
 Fenchel–Rockafellar strong duality without attainment of the primal infimum does not follow from the pointwise
-sum rule. Two routes: a sandwich lemma (`f + g ≥ c` with `f` bounded above near a point of `dom g` gives an affine
-`ℓ` with `f ≥ ℓ ≥ c - g`, from the separation in `SumRule.lean`), or the value function
+sum rule. Two routes: a sandwich lemma with a linear map (`f + g ∘ A ≥ c` with `g` bounded above near `A x₀`,
+`x₀ ∈ dom f`, gives `w : K` and `β : ℝ` with `β + ⟪z, w⟫ ≤ g z` and `c - β - ⟪A y, w⟫ ≤ f y`; extract it from the
+separation in `SumRule.lean` and derive the combined rule from it; also gives `(f ∘ A)* u = min {f* w | A† w = u}`
+in M2), or the value function
 `V z = inf_x f x + g (A x + z)`, which is bounded above near `0` and so has a subgradient there (needs convexity of
 marginal functions).
 
@@ -140,3 +154,12 @@ or recorded here.
   continuity form is classical, [BC] states sum rules for lower semicontinuous functions); prose. Deferred, with
   the plan in M1 and M5: the combined rule `∂(g + f ∘ A)` (next step), finite sums, strong duality without
   attainment.
+- 2026-11-29, chain rule (commit `8c22e21`). No wrong statement; the sum rule kept its statement. Fixed: the roles in
+  the combined rule follow [BC] (`f + g ∘ A`, `g` continuous), names `…_comp_continuousLinearMap` (the bare
+  `subdifferential_comp` is left for an outer composition rule), the notation `A†`; the easy inclusions
+  `subset_subdifferential_add_comp_continuousLinearMap` and `subset_subdifferential_comp_continuousLinearMap`
+  (`subdifferential_add_subset` renamed `subset_subdifferential_add`); the finite-dimensional rule at
+  `A x₀ ∈ interior (dom g)`; translation `subdifferential_comp_add_right`; `ConvexFun.comp_linearMap`,
+  `convexFun_zero`, `subdifferential_zero`; the normal cone of `{y | A y = b}`, since `ι_{Ax=b}` is not covered;
+  the counterexamples in docstrings and here; citations; DESIGN notes on the adjoint and on PR #45868. Deferred:
+  the sandwich lemma (M2, M5), the chain rule for surjective `A` and scaling (M3).

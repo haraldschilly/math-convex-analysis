@@ -17,6 +17,11 @@ convexity of the epigraph, are stated for real vector spaces.
 
 Status: confirmed by the author on 2026-11-29, after the first slice (M0, M1) was written.
 
+Linear maps are bounded linear maps `A : H →L[ℝ] K` between Hilbert spaces, and their adjoint is Mathlib's
+`ContinuousLinearMap.adjoint`, written `A†` (`open scoped InnerProduct`); it needs `CompleteSpace` on both spaces.
+Rules with a linear map follow [BC] in the roles of the functions: in `f + g ∘ A`, `f` lives on `H`, and `g` on `K`
+carries the continuity condition.
+
 ## 2. Reference text
 
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
@@ -68,7 +73,10 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   a bilinear pairing, in the namespace `Convexity` and the files `Mathlib/Geometry/Convex/Fun/`. Its structure is
   `HasSubgradientWithinAt`, and `HasSubgradientAt` is its case `s = univ`; it also uses `effectiveDomain`, `IsProper`,
   `subdifferential`, and Fermat's rule `IsProper.zero_mem_subdifferential_iff : 0 ∈ ∂f x ↔ IsMinOn f univ x`. We pair
-  with the inner product and have no `Within` variant. Mathlib's `EReal` agrees with the PR's `WithBot (WithTop ℝ)` by
+  with the inner product and have no `Within` variant. Composition with a linear map therefore differs: the PR's
+  `HasSubgradientAt.comp_linearMap` changes the pairing and keeps the subgradient, while our
+  `HasSubgradientAt.comp_continuousLinearMap` keeps the inner product and maps the subgradient `w` to `A† w` (the
+  name follows Mathlib's `HasFDerivAt.comp_continuousLinearMap`). Mathlib's `EReal` agrees with the PR's `WithBot (WithTop ℝ)` by
   `rfl` for `+`, `≤`, the coercion and `⊤`.
 
 ## 6. Proof standards

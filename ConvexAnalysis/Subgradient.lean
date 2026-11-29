@@ -148,6 +148,7 @@ theorem hasSubgradientAt_const (c : ℝ) (x : H) :
   simp [isMinOn_iff]
 
 /-- The subdifferential of a constant function is `{0}`. -/
+@[simp]
 theorem subdifferential_const (c : ℝ) (x : H) :
     subdifferential (fun _ ↦ (c : EReal)) x = {0} := by
   ext u
@@ -158,6 +159,31 @@ theorem subdifferential_const (c : ℝ) (x : H) :
   simp only [add_sub_cancel_left, real_inner_self_eq_norm_sq, EReal.coe_le_coe_iff] at hu
   have h0 : ‖u‖ ^ 2 = 0 := le_antisymm (by linarith) (by positivity)
   simpa using h0
+
+/-- The subdifferential of the zero function is `{0}`. -/
+@[simp]
+theorem subdifferential_zero (x : H) : subdifferential (0 : H → EReal) x = {0} := by
+  have h0 : (0 : H → EReal) = fun _ ↦ ((0 : ℝ) : EReal) := by
+    ext
+    simp
+  rw [h0, subdifferential_const]
+
+/-- Translation: the subgradients of `y ↦ f (y + b)` at `z` are those of `f` at `z + b`. -/
+theorem subdifferential_comp_add_right (f : H → EReal) (b z : H) :
+    subdifferential (fun y ↦ f (y + b)) z = subdifferential f (z + b) := by
+  ext u
+  simp only [mem_subdifferential, hasSubgradientAt_iff, mem_effectiveDomain]
+  constructor
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨h1, h2, fun y ↦ ?_⟩
+    have h := h3 (y - b)
+    have e : y - b - z = y - (z + b) := by abel
+    rwa [e, sub_add_cancel] at h
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨h1, h2, fun y ↦ ?_⟩
+    have h := h3 (y + b)
+    have e : y + b - (z + b) = y - z := by abel
+    rwa [e] at h
 
 /-- The subdifferential is convex. -/
 theorem convex_subdifferential (f : H → EReal) (x : H) : Convex ℝ (subdifferential f x) := by
@@ -236,7 +262,7 @@ theorem HasSubgradientAt.add (hf : HasSubgradientAt f u x) (hg : HasSubgradientA
     _ ≤ f y + g y := add_le_add h1 h2
 
 /-- The easy inclusion of the sum rule, for any `f` and `g`: `∂f x + ∂g x ⊆ ∂(f + g) x`. -/
-theorem subdifferential_add_subset (f g : H → EReal) (x : H) :
+theorem subset_subdifferential_add (f g : H → EReal) (x : H) :
     subdifferential f x + subdifferential g x ⊆ subdifferential (f + g) x := by
   rintro _ ⟨v, hv, w, hw, rfl⟩
   exact hv.add hw
