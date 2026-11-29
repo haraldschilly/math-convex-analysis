@@ -35,8 +35,9 @@ For the inclusion `⊆`, let `u ∈ ∂F x` lie outside the closed convex hull `
 (`ConvexFun.exists_mem_subdifferential_le_inner`) gives a `t₀ > 0` with
 `f i (x + t₀ • d) < F x + t₀ σ`, and convexity on the segment
 (`ConvexFun.apply_add_smul_lt_of_lt`) gives `f i (x + t • d) < F x + t σ` for `0 < t ≤ t₀`. An
-inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity. So `F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the
-subgradient inequality of `u`.
+inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity. So
+`F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the subgradient
+inequality of `u`.
 
 In infinite dimension the convex hull is closed as well, because each `∂f i x` is weakly compact;
 Mathlib has Banach–Alaoglu only for `WeakDual`, so we state the rule with the closed convex hull.
