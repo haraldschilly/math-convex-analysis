@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.FenchelRockafellar
 public import ConvexAnalysis.FiniteSum
 public import ConvexAnalysis.Gradient
 public import Mathlib.Order.SaddlePoint
@@ -39,7 +40,8 @@ finite-dimensional space `K`, and `b : K`; its Lagrangian is
   necessity, `isMinOn_iff_exists_kkt`.
 * `ConvexAnalysis.lagrangian_le`: weak duality; `exists_isMinOn_lagrangian_of_isMinOn` and
   `isSaddlePointOn_lagrangian`: at a minimizer, under Slater's condition, the multipliers make
-  `(x, (μ, ν))` a saddle point of the Lagrangian (zero gap, dual attainment).
+  `(x, (μ, ν))` a saddle point of the Lagrangian; `exists_le_lagrangian_of_le`: strong duality
+  with dual attainment without a primal minimizer.
 
 ## Implementation notes
 
@@ -53,9 +55,7 @@ Completeness of `H` is needed for the KKT conditions: on the finitely supported 
 `ℓ²` norm and `a = (1 / n) ∉ H`, minimizing `-⟪a, y⟫` subject to `⟪a, y⟫ ≤ 1` has the minimizer
 `e₁` and the Slater point `0`, but `∂f₀ = ∅`. Continuity of every `g i` is needed for the stated
 form, which asks for subgradients also of inactive constraints. For equality constraints, some
-condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` on `ℓ²`). The
-zero duality gap without a primal minimizer and with equality constraints (via the value
-function) is not done yet.
+condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` on `ℓ²`).
 
 ## References
 
@@ -462,6 +462,79 @@ theorem exists_isMinOn_lagrangian_of_isMinOn [FiniteDimensional ℝ K] (hf₀ : 
   obtain ⟨μ, ν, u₀, u, hμ, hcs, hu₀, hu, hstat⟩ :=
     exists_kkt_of_isMinOn hf₀ hf₀c hg hgc A b hslater hAx hgx hx
   exact ⟨μ, ν, hμ, hcs, isMinOn_lagrangian_of_stationary A b μ ν u₀ u hμ hu₀ hu hstat⟩
+
+/-- **Strong Lagrangian duality with dual attainment** under Slater's condition [BV, Chapter 5],
+without a primal minimizer: if `p` is a lower bound of `f₀` on the feasible set, there are `μ ≥ 0`
+and `ν` with `p ≤ L(y, μ, ν)` for every `y`, so the dual function at `(μ, ν)` is at least `p`; with
+`p` the primal value and weak duality (`lagrangian_le`), `(μ, ν)` solves the dual problem and the
+duality gap is zero. The multiplier `ν` comes from the sandwich theorem for `ι_{A y = b}` and the
+Lagrangian of the inequality constraints. -/
+theorem exists_le_lagrangian_of_le [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)
+    (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {p : ℝ}
+    (hp : ∀ y, A y = b → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y := by
+  classical
+  obtain ⟨z, hAz, hgz⟩ := hslater
+  set C : Set H := A ⁻¹' {b}
+  have hC : Convex ℝ C := (convex_singleton b).linear_preimage (A : H →ₗ[ℝ] K)
+  have hzC : z ∈ C := hAz
+  obtain ⟨μ, hμ, hL⟩ := exists_lagrangeMultipliers_of_le (C := C) (hf₀.subset (subset_univ _) hC)
+    (fun i ↦ (hg i).subset (subset_univ _) hC) ⟨z, hzC, hgz⟩ fun y hy hgy ↦ hp y hy hgy
+  -- the Lagrangian of the inequality constraints
+  set L₀ : H → ℝ := fun y ↦ f₀ y + ∑ i, μ i * g i y
+  have hL₀conv : ConvexOn ℝ univ L₀ := by
+    have : L₀ = f₀ + ∑ i, fun y ↦ μ i * g i y := by
+      funext y
+      simp [L₀, Finset.sum_apply]
+    rw [this]
+    exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ univ) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
+      (convexOn_const 0 convex_univ) fun i _ ↦ by simpa [smul_eq_mul] using (hg i).smul (hμ i))
+  have hL₀c : Continuous L₀ := hf₀c.add (continuous_finsetSum _ fun i _ ↦
+    continuous_const.mul (hgc i))
+  obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt
+    (continuous_coe_real_ereal.comp hL₀c).continuousAt.upperSemicontinuousAt
+    (show z ∈ effectiveDomain fun y ↦ (L₀ y : EReal) from EReal.coe_lt_top _)
+  -- sandwich `ι_C ≥ p - L₀`
+  have hc : ∀ y, (p : EReal) ≤ convexIndicator C y +
+      (fun y ↦ (L₀ y : EReal)) (ContinuousLinearMap.id ℝ H y) := by
+    intro y
+    by_cases hy : y ∈ C
+    · rw [convexIndicator_of_mem hy, zero_add]
+      exact EReal.coe_le_coe_iff.2 (hL y hy)
+    · rw [convexIndicator_of_notMem hy, EReal.top_add_coe]
+      exact le_top
+  obtain ⟨w, β, hw1, hw2⟩ := exists_affine_sandwich (convexFun_convexIndicator_iff.2 hC)
+    (convexFun_coe_iff.2 hL₀conv) (ContinuousLinearMap.id ℝ H) (x₀ := z)
+    (by rw [effectiveDomain_convexIndicator]; exact hzC) (M := M) (by simpa using hM) hc
+  simp only [ContinuousLinearMap.id_apply] at hw2
+  have hwC : ∀ y ∈ C, p - β - ⟪y, w⟫_ℝ ≤ 0 := fun y hy ↦ by
+    have := hw2 y
+    rw [convexIndicator_of_mem hy] at this
+    exact_mod_cast this
+  -- `w` is orthogonal to `ker A`, so `w = A† ν'`
+  have hker : ∀ k, A k = 0 → ⟪k, w⟫_ℝ = 0 := by
+    intro k hk
+    have h : ∀ t : ℝ, p - β - (⟪z, w⟫_ℝ + t * ⟪k, w⟫_ℝ) ≤ 0 := fun t ↦ by
+      have := hwC (z + t • k) (by simp [C, hAz, hk])
+      rwa [inner_add_left, real_inner_smul_left] at this
+    by_contra hne
+    have := h ((p - β - ⟪z, w⟫_ℝ - 1) / ⟪k, w⟫_ℝ)
+    rw [div_mul_cancel₀ _ hne] at this
+    linarith
+  have hwN : w ∈ normalCone C z := by
+    rw [normalCone_preimage_singleton A hAz]
+    exact (Submodule.mem_orthogonal _ _).2 fun k hk ↦ hker k hk
+  rw [normalCone_preimage_singleton_eq_range A hAz] at hwN
+  obtain ⟨ν', hν'⟩ := hwN
+  refine ⟨μ, -ν', hμ, fun y ↦ ?_⟩
+  have h1 := EReal.coe_le_coe_iff.1 (hw1 y)
+  have h2 := hwC z hzC
+  rw [← hν', ContinuousLinearMap.adjoint_inner_right] at h1 h2
+  rw [hAz] at h2
+  simp only [lagrangian, inner_neg_right, inner_sub_left]
+  simp only [L₀] at h1
+  linarith
 
 /-- **Saddle point of the Lagrangian** under Slater's condition: at a minimizer `x` there are
 multipliers `(μ, ν)` with `μ ≥ 0` such that `(x, (μ, ν))` is a saddle point of the Lagrangian on

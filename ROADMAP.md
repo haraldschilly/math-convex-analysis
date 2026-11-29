@@ -102,13 +102,14 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 - [ ] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f`
 
 ## M5. Duality and KKT
-- [ ] Fenchel–Rockafellar duality: weak duality; strong duality under a constraint qualification
+- [x] Fenchel–Rockafellar duality: weak duality for every `f`, `g`, `A`; strong duality with dual attainment and no
+  primal minimizer if `g` is bounded above near `A x₀`, `x₀ ∈ dom f` (`FenchelRockafellar.lean`, via the sandwich
+  theorem `exists_affine_sandwich`); Fenchel duality (`A = id`)
 - [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
-- [~] Slater's condition implies strong duality and existence of a dual solution: done for inequality constraints on a
-  convex set without a primal minimizer (`exists_dual_eq_primal`, multipliers for any lower bound,
-  `exists_lagrangeMultipliers_of_le`, no topology), and at a primal minimizer with equality constraints (saddle point
-  `isSaddlePointOn_lagrangian`); open: equality constraints without a primal minimizer (value function
-  `v k = inf {f₀ y + ∑ μ g y | A y = b + k}` on `range A`, convex and finite, hence subdifferentiable at `0`)
+- [x] Slater's condition implies strong duality and existence of a dual solution, without a primal minimizer:
+  `exists_le_lagrangian_of_le` (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`; `ν` from the
+  sandwich theorem for `ι_{A y = b}`), `exists_dual_eq_primal` for inequality constraints on a convex set;
+  `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point (`isSaddlePointOn_lagrangian`)
 - [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
   `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
   continuity, with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for

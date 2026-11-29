@@ -3,6 +3,7 @@ import ConvexAnalysis.Continuity
 import ConvexAnalysis.Subgradient
 import ConvexAnalysis.SubgradientExistence
 import ConvexAnalysis.SumRule
+import ConvexAnalysis.FenchelRockafellar
 import ConvexAnalysis.FiniteSum
 import ConvexAnalysis.MaxRule
 import ConvexAnalysis.Conjugate
