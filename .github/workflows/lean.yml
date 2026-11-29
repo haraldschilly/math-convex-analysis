@@ -16,5 +16,7 @@ jobs:
           build-args: "ConvexAnalysis --wfail"
           test: false
           lint: false
-      - name: Check axioms (only propext, Classical.choice, Quot.sound allowed)
-        run: lake env lean verify/Axioms.lean 2>&1 | python3 verify/check_axioms.py verify/Axioms.lean
+      - name: Check sources (every file imported, no kernel bypass)
+        run: verify/check_sources.sh
+      - name: Check axioms of every declaration (only propext, Classical.choice, Quot.sound)
+        run: lake env lean verify/Axioms.lean

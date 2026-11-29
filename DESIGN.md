@@ -7,7 +7,8 @@ Change a decision only on purpose, and record the change here.
 
 Most results are stated for a real inner product space `H`
 (`[NormedAddCommGroup H] [InnerProductSpace ℝ H]`), with `[CompleteSpace H]` where it is needed, for example for proximal
-points and projections. Subgradients and dual variables are vectors of `H`, paired with `inner ℝ`.
+points and projections. Subgradients and dual variables are vectors of `H`, paired by the inner product, written
+`⟪x, y⟫_ℝ` (`open scoped InnerProductSpace`), as in most of Mathlib.
 
 Reason: this is the setting of the reference text (section 2), and it covers `ℝⁿ` as `EuclideanSpace ℝ (Fin n)`.
 Optimization texts state their results for `ℝⁿ` or Hilbert spaces. A general dual pair (`E`, `E*`) would make every
@@ -17,9 +18,12 @@ convexity of the epigraph, are stated for real vector spaces.
 ## 2. Reference text
 
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
-2017 (cited as [BC]). Declarations name the result they formalize in their docstring, in the form
-`[BC, Theorem x.y]`, with the number checked against the book. For finite-dimensional results (KKT, linear programming) we also cite Rockafellar,
-*Convex Analysis* (1970) [R], and Boyd–Vandenberghe, *Convex Optimization* (2004) [BV].
+2017 (cited as [BC]). Docstrings cite it by chapter, `[BC, Chapter n]`. A theorem number is added only after it has
+been checked against the book. Numbers recalled from memory are not reliable: the optimality condition
+`0 ∈ ∂f x + N_C x` was remembered as Rockafellar's Theorem 27.4, while the ReasBook transcription of the book (see
+`README.md`) numbers it 27.5. For finite-dimensional results (KKT, linear programming) we also cite Rockafellar,
+*Convex Analysis* (1970) [R], Rockafellar–Wets, *Variational Analysis* (1998) [RW], and Boyd–Vandenberghe, *Convex
+Optimization* (2004) [BV].
 
 ## 3. Extended real values: `EReal`
 
@@ -27,32 +31,53 @@ Functions of convex analysis take values in `EReal = [-∞, +∞]` (Mathlib's `E
 - Conjugates and infimal convolutions are suprema and infima, and `EReal` is a complete linear order, so `⨆` and `⨅`
   always exist.
 - `+∞` encodes constraints: the indicator function `ι_C` is `0` on `C` and `⊤` outside.
-- Mathlib's convention `⊥ + ⊤ = ⊥` differs from Rockafellar's `∞ - ∞ = +∞`. Most results assume properness (never `⊥`,
-  somewhere finite), and then the convention does not matter. Results that depend on it say so.
+- Mathlib's `EReal` has `⊥ + ⊤ = ⊥`. [R, Section 4] leaves `∞ - ∞` undefined and avoids it; [RW, Chapter 1] uses
+  inf-addition, `∞ - ∞ = +∞`, the convention suited to minimization. Most results assume properness (never `⊥`,
+  somewhere finite), and then the convention does not matter.
+
+Results that depend on the convention:
+- Sums. `ConvexFun` is not closed under `+` when the summands take the value `⊥`. Let `f` be `⊥` at `0` and `⊤`
+  elsewhere, and `g` be `⊥` at `1` and `⊤` elsewhere. Both are convex, but `f + g` is `⊥` exactly on `{0, 1}`, so it
+  is not convex. So `ConvexFun.add` (planned for M2) assumes that `f` and `g` never take the value `⊥`.
+- Fenchel–Young. It is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`, which holds for every `f`. The form
+  `⟪x, u⟫ ≤ f x + f* u` fails for `f ≡ ⊤`: then `f* ≡ ⊥`, and `⊤ + ⊥ = ⊥`.
+- Lower semicontinuity of sums. Addition on `EReal` is not continuous at `(⊥, ⊤)` and `(⊤, ⊥)`, and `EReal` has no
+  `ContinuousAdd` instance. Use Mathlib's `LowerSemicontinuous.add'` with `EReal.continuousAt_add`.
 
 Real valued functions `f : H → ℝ` enter by composition with the coercion `(↑) : ℝ → EReal`. Bridge lemmas connect our
-notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued convex functions stays usable.
+notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued convex functions stays usable:
+`convexFun_coe_iff` for `s = univ`, and `convexFun_coe_add_convexIndicator_iff` (`f + ι_s` is convex iff
+`ConvexOn ℝ s f`) for any `s`.
 
 ## 4. Convexity of extended valued functions: via the epigraph
 
-`ConvexAnalysis.ConvexFun f` means that the epigraph `{(x, t) : H × ℝ | f x ≤ t}` is convex, as in [BC, Def. 8.1] and
-[R, Section 4]. Mathlib's `ConvexOn` needs a module structure on the codomain, which `EReal` lacks. Bridge:
-`ConvexFun (fun x ↦ (f x : EReal)) ↔ ConvexOn ℝ univ f`.
+`ConvexAnalysis.ConvexFun f` means that the epigraph `{(x, t) : H × ℝ | f x ≤ t}` is convex, as in [BC, Chapter 8] and
+[R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the codomain `β`, and there is no `SMul ℝ EReal`, so
+`ConvexOn` does not apply to `EReal` valued functions.
 
 ## 5. Names
 
 - All declarations live in the namespace `ConvexAnalysis`. We track Mathlib master, and a later Mathlib declaration with
-  the same name must not break the build.
-- Names follow Mathlib's naming convention (https://mathlib.org/contribute/naming.html).
-- Where an open Mathlib PR already proposes a name, we use the same name, so that a later move to Mathlib needs few
-  renames. Mathlib PR #45868 (subgradients along a pairing, open at the time of writing) uses `effectiveDomain`,
-  `IsProper`, `HasSubgradientAt`, `subdifferential`.
+  the same name must not break the build. A lemma whose name equals a Mathlib root lemma is `protected`
+  (`ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph`).
+- Names follow Mathlib's naming convention (https://leanprover-community.github.io/contribute/naming.html).
+- Where an open Mathlib PR already proposes a name, we use the same name and the same shape of statement, so that a
+  later move to Mathlib needs few changes. Mathlib PR #45868 (open at the time of writing) defines subgradients along
+  a bilinear pairing, in the namespace `Convexity` and the files `Mathlib/Geometry/Convex/Fun/`. Its structure is
+  `HasSubgradientWithinAt`, and `HasSubgradientAt` is its case `s = univ`; it also uses `effectiveDomain`, `IsProper`,
+  `subdifferential`, and Fermat's rule `IsProper.zero_mem_subdifferential_iff : 0 ∈ ∂f x ↔ IsMinOn f univ x`. We pair
+  with the inner product and have no `Within` variant. Mathlib's `EReal` agrees with the PR's `WithBot (WithTop ℝ)` by
+  `rfl` for `+`, `≤`, the coercion and `⊤`.
 
 ## 6. Proof standards
 
 - No `sorry`, no `axiom`, no `native_decide`. CI builds with `--wfail`, so any warning fails.
-- `#print axioms` of the main theorems may show only `propext`, `Classical.choice`, `Quot.sound` (checked by CI).
-- Code follows Mathlib's style guide (https://mathlib.org/contribute/style.html): lines of at most 100 characters,
-  a module docstring in every file, a docstring on every definition and main theorem.
-- Code taken or adapted from another library (for example optlib, Apache-2.0) names its source and authors in the file
-  header.
+- `--wfail` alone misses an `axiom` declaration and a `sorry` under `set_option warn.sorry false`. So CI also runs
+  `verify/Axioms.lean`, which checks every declaration of every `ConvexAnalysis` module, private ones included: only
+  `propext`, `Classical.choice` and `Quot.sound` are allowed. `verify/check_sources.sh` checks that every file is
+  imported by `ConvexAnalysis.lean` (otherwise neither the build nor the scan sees it) and that no `debug.` option,
+  `#exit`, `native_decide`, `implemented_by` or `extern` appears.
+- Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
+  100 characters, a module docstring in every file, a docstring on every definition and main theorem.
+- Code taken or adapted from another library (for example optlib or ReasBook, both Apache-2.0) names its source and
+  authors in the file header.

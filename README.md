@@ -14,8 +14,8 @@ Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
 
 | File | Content |
 |---|---|
-| [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn`, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
-| [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, normal cone `N_C = ∂ι_C`, existence of subgradients for continuous convex `f`, the optimality condition `0 ∈ ∂f x + N_C x`, the sum rule `∂(f + ι_C) = ∂f + N_C` |
+| [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn ℝ s f`, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
+| [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, normal cone `N_C = ∂ι_C`. For continuous convex `f : H → ℝ`, a convex set `C` and complete `H`: subgradients exist everywhere, the optimality condition `0 ∈ ∂f x + N_C x`, the sum rule `∂(f + ι_C) = ∂f + N_C` |
 
 The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)
 from `ℝⁿ` to Hilbert spaces.
@@ -34,6 +34,10 @@ from `ℝⁿ` to Hilbert spaces.
   on Lean 4.13 and a Mathlib from 2024. It has subgradients, proximal operators, KKT conditions under
   constraint qualifications and convergence rates. It does not have conjugate functions, strong
   duality or minimax. Code adapted from optlib names its source and authors.
+- [ReasBook](https://github.com/optpku/ReasBook) (Apache-2.0) formalizes all 39 sections of Rockafellar's *Convex
+  Analysis* (1970) on `ℝⁿ`, on Lean 4.26.0: about 420,000 lines in 557 files on its `v4.26.0` branch, with no
+  `sorry` in its sources. It follows the book section by section and is built on its own Mathlib pin. This library
+  instead follows Bauschke–Combettes in Hilbert spaces, as a library on current Mathlib.
 - Mathlib has convex functions, Hahn–Banach separation, cones and Farkas-type lemmas, and Sion's minimax
   theorem (`Mathlib/Topology/Sion.lean`). An open Mathlib PR, #45868, proposes subgradients along a
   bilinear pairing.
@@ -44,12 +48,14 @@ Toolchain and Mathlib follow Mathlib master. The exact commit is pinned in `lake
 `lake update` moves to a newer Mathlib.
 
 ```sh
-lake exe cache get          # Mathlib build cache
-lake build --wfail          # a warning, including `sorry`, fails the build
-lake env lean verify/Axioms.lean
+lake exe cache get                   # Mathlib build cache
+lake build ConvexAnalysis --wfail    # any warning, including `sorry`, fails the build
+verify/check_sources.sh              # every file imported, no kernel bypass
+lake env lean verify/Axioms.lean     # axioms of every declaration
 ```
 
-CI checks both on every push. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`.
+CI runs all three on every push. The axiom check covers every declaration of the library and allows only `propext`,
+`Classical.choice` and `Quot.sound`; it also catches a `sorry` hidden from `--wfail` by `set_option warn.sorry false`.
 
 ## Use of AI
 

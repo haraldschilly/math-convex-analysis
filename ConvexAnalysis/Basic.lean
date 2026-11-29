@@ -28,9 +28,12 @@ defines the basic notions for `f : E → EReal`.
 
 * `ConvexAnalysis.convexFun_coe_iff`: for a real valued `f`, `ConvexFun` agrees with Mathlib's
   `ConvexOn ℝ univ f`.
+* `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
+  `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
 * `ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph`: `f` is lower semicontinuous iff its
-  epigraph in `E × ℝ` is closed.
+  epigraph in `E × ℝ` is closed. It is `protected`, since Mathlib has a root lemma of the same name
+  for the epigraph with heights in `EReal`.
 * `ConvexAnalysis.convexFun_convexIndicator_iff`: the indicator of `C` is convex iff `C` is convex.
 * `ConvexAnalysis.lowerSemicontinuous_convexIndicator_iff`: the indicator of `C` is lower
   semicontinuous iff `C` is closed.
@@ -99,7 +102,7 @@ theorem effectiveDomain_eq_image_epigraph (f : α → EReal) :
 
 /-- The epigraph of a real valued function, seen as an `EReal` valued function. -/
 theorem epigraph_coe (f : α → ℝ) :
-    epigraph (fun x ↦ (f x : EReal)) = {p : α × ℝ | p.1 ∈ univ ∧ f p.1 ≤ p.2} := by
+    epigraph (fun x ↦ (f x : EReal)) = {p : α × ℝ | f p.1 ≤ p.2} := by
   ext p
   simp [EReal.coe_le_coe_iff]
 
@@ -117,9 +120,10 @@ def ConvexFun (f : E → EReal) : Prop := Convex ℝ (epigraph f)
 theorem convexFun_coe_iff {f : E → ℝ} :
     ConvexFun (fun x ↦ (f x : EReal)) ↔ ConvexOn ℝ univ f := by
   rw [ConvexFun, epigraph_coe, convexOn_iff_convex_epigraph]
+  simp only [mem_univ, true_and]
 
 /-- The convexity inequality, for real upper bounds `t ≥ f x` and `s ≥ f y`. -/
-theorem ConvexFun.le_of_le {f : E → EReal} (hf : ConvexFun f) {x y : E} {t s : ℝ}
+theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x y : E} {t s : ℝ}
     (hx : f x ≤ t) (hy : f y ≤ s) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     f (a • x + b • y) ≤ ((a * t + b * s : ℝ) : EReal) := by
   have h := hf (x := (x, t)) (y := (y, s)) hx hy ha hb hab
@@ -138,7 +142,7 @@ section Topology
 variable {α : Type*} [TopologicalSpace α]
 
 /-- `f` is lower semicontinuous iff its epigraph in `α × ℝ` is closed [BC, Chapter 1]. -/
-theorem lowerSemicontinuous_iff_isClosed_epigraph {f : α → EReal} :
+protected theorem lowerSemicontinuous_iff_isClosed_epigraph {f : α → EReal} :
     LowerSemicontinuous f ↔ IsClosed (epigraph f) := by
   constructor
   · intro hf
@@ -182,41 +186,68 @@ variable {E : Type*}
 `Set.indicator` of the complement with the constant `⊤`. -/
 noncomputable def convexIndicator (C : Set E) : E → EReal := Cᶜ.indicator fun _ ↦ ⊤
 
+@[simp]
 theorem convexIndicator_of_mem {C : Set E} {x : E} (hx : x ∈ C) : convexIndicator C x = 0 := by
   simp [convexIndicator, hx]
 
+@[simp]
 theorem convexIndicator_of_notMem {C : Set E} {x : E} (hx : x ∉ C) :
     convexIndicator C x = ⊤ := by
   simp [convexIndicator, hx]
 
+theorem convexIndicator_apply (C : Set E) (x : E) [Decidable (x ∈ C)] :
+    convexIndicator C x = if x ∈ C then 0 else ⊤ := by
+  split_ifs with hx <;> simp [hx]
+
+@[simp]
+theorem convexIndicator_univ : convexIndicator (univ : Set E) = 0 := by
+  ext x
+  simp
+
+@[simp]
+theorem convexIndicator_empty : convexIndicator (∅ : Set E) = ⊤ := by
+  ext x
+  simp
+
+/-- The indicator of an intersection is the sum of the indicators: `ι_{C ∩ D} = ι_C + ι_D`. -/
+theorem convexIndicator_inter (C D : Set E) :
+    convexIndicator (C ∩ D) = convexIndicator C + convexIndicator D := by
+  ext x
+  by_cases hC : x ∈ C <;> by_cases hD : x ∈ D <;> simp [hC, hD]
+
+/-- The epigraph of `ι_C` is `C × [0, ∞)`. -/
 @[simp]
 theorem epigraph_convexIndicator (C : Set E) :
     epigraph (convexIndicator C) = C ×ˢ Ici (0 : ℝ) := by
   ext ⟨x, t⟩
   by_cases hx : x ∈ C
-  · simp [convexIndicator_of_mem hx, hx, EReal.coe_nonneg]
-  · simp [convexIndicator_of_notMem hx, hx]
+  · simp [hx, EReal.coe_nonneg]
+  · simp [hx]
 
+/-- The effective domain of `ι_C` is `C`. -/
 @[simp]
 theorem effectiveDomain_convexIndicator (C : Set E) : effectiveDomain (convexIndicator C) = C := by
   ext x
   by_cases hx : x ∈ C
-  · simp [convexIndicator_of_mem hx, hx]
-  · simp [convexIndicator_of_notMem hx, hx]
+  · simp [hx]
+  · simp [hx]
 
+/-- `ι_C` is proper iff `C` is nonempty. -/
 theorem isProper_convexIndicator_iff {C : Set E} : IsProper (convexIndicator C) ↔ C.Nonempty := by
   refine ⟨fun h ↦ effectiveDomain_convexIndicator C ▸ h.nonempty_effectiveDomain, fun h ↦ ?_⟩
   refine ⟨fun x ↦ ?_, by simpa using h⟩
   by_cases hx : x ∈ C
-  · simp [convexIndicator_of_mem hx]
-  · simp [convexIndicator_of_notMem hx]
+  · simp [hx]
+  · simp [hx]
 
+/-- `ι_C` is convex iff `C` is convex. -/
 theorem convexFun_convexIndicator_iff [AddCommGroup E] [Module ℝ E] {C : Set E} :
     ConvexFun (convexIndicator C) ↔ Convex ℝ C := by
   refine ⟨fun h ↦ effectiveDomain_convexIndicator C ▸ h.convex_effectiveDomain, fun h ↦ ?_⟩
   rw [ConvexFun, epigraph_convexIndicator]
   exact h.prod (convex_Ici 0)
 
+/-- `ι_C` is lower semicontinuous iff `C` is closed. -/
 theorem lowerSemicontinuous_convexIndicator_iff [TopologicalSpace E] {C : Set E} :
     LowerSemicontinuous (convexIndicator C) ↔ IsClosed C := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isOpen_compl.lowerSemicontinuous_indicator le_top⟩
@@ -224,8 +255,23 @@ theorem lowerSemicontinuous_convexIndicator_iff [TopologicalSpace E] {C : Set E}
   convert h0 using 1
   ext x
   by_cases hx : x ∈ C
-  · simp [convexIndicator_of_mem hx, hx]
-  · simp [convexIndicator_of_notMem hx, hx]
+  · simp [hx]
+  · simp [hx]
+
+/-- The epigraph of `f + ι_s` for a real valued `f`: the points over `s` above the graph. -/
+theorem epigraph_coe_add_convexIndicator (f : E → ℝ) (s : Set E) :
+    epigraph ((fun x ↦ (f x : EReal)) + convexIndicator s) =
+      {p : E × ℝ | p.1 ∈ s ∧ f p.1 ≤ p.2} := by
+  ext ⟨x, t⟩
+  by_cases hx : x ∈ s
+  · simp [hx, EReal.coe_le_coe_iff]
+  · simp [hx]
+
+/-- A real valued `f` is convex on `s` in the sense of Mathlib's `ConvexOn ℝ s f` iff `f + ι_s` is
+convex. -/
+theorem convexFun_coe_add_convexIndicator_iff [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
+    {s : Set E} : ConvexFun ((fun x ↦ (f x : EReal)) + convexIndicator s) ↔ ConvexOn ℝ s f := by
+  rw [ConvexFun, epigraph_coe_add_convexIndicator, convexOn_iff_convex_epigraph]
 
 end Indicator
 

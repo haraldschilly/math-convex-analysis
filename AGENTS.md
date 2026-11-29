@@ -3,8 +3,9 @@
 ## Before you write Lean
 - Read `DESIGN.md` (setting, `EReal`, names, proof standards) and `ROADMAP.md` (what is done, what is next).
 - Before you start a topic, check that Mathlib master does not already have it and that no open Mathlib
-  PR covers it (`gh search prs --repo leanprover-community/mathlib4 <topic>`). Record what you find in
-  `DESIGN.md` or `ROADMAP.md`.
+  PR covers it (`gh search prs --repo leanprover-community/mathlib4 <topic>`). Look also at optlib and
+  ReasBook (`README.md`), whose proofs may be adapted with attribution. Record what you find in `DESIGN.md`
+  or `ROADMAP.md`.
 - Cite the reference text by chapter, `[BC, Chapter n]`. Give a theorem number only after you have checked
   it against the book.
 
@@ -12,10 +13,12 @@
 ```sh
 lake exe cache get
 lake build ConvexAnalysis --wfail
-lake env lean verify/Axioms.lean 2>&1 | python3 verify/check_axioms.py verify/Axioms.lean
+verify/check_sources.sh
+lake env lean verify/Axioms.lean
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.
-Add each new file to `ConvexAnalysis.lean`, and add each main theorem to `verify/Axioms.lean`.
+Add each new file to `ConvexAnalysis.lean`; `verify/check_sources.sh` fails otherwise. `verify/Axioms.lean`
+checks every declaration, so there is no list to maintain.
 Lines are at most 100 characters.
 
 ## Rules
