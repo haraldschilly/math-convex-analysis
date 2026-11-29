@@ -23,16 +23,11 @@ The order follows dependencies: later milestones use earlier ones.
 - [x] continuity of convex functions: bounded above near `x` and `f x > ⊥` imply continuous at `x`; a convex
   function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension continuity on the
   interior of the domain
-- [~] sum rule (Moreau–Rockafellar) `∂(f + g) x = ∂f x + ∂g x` for proper convex `f`, `g` with `f` continuous at a
-  point `x₀ ∈ dom f ∩ dom g`: `⊇` done for any `f`, `g`; `=` done for continuous convex `f : H → ℝ` and `g = ι_C`,
-  `C` convex, at every `x`. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where
-  `f ≡ ⊤` nearby. On `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but
-  `∂g 0 = ∅`, although `f` is continuous at `1 ∈ dom g`.
-  Plan: prove it by separating `interior (epi f)` from a set built from `g` (Mathlib's
-  `geometric_hahn_banach_of_nonempty_interior`) and `hasSubgradientAt_of_forall_mem_epigraph_le`; then derive
-  the optimality condition from Fermat's rule and the sum rule, and drop the separate separation proof in
-  `Subgradient.lean` (`nonempty_subdifferential_of_continuous` is then a corollary of
-  `ConvexFun.nonempty_subdifferential_of_continuousAt`).
+- [x] sum rule (Moreau–Rockafellar) `∂(f + g) x = ∂f x + ∂g x` for convex `f`, `g` with `f` continuous at a point
+  `x₀ ∈ dom f ∩ dom g` (or only bounded above near a point of `dom g`), at every `x`, complete `H`. No properness
+  is assumed. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where `f ≡ ⊤` nearby. On
+  `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but `∂g 0 = ∅`, although `f` is
+  continuous at `1 ∈ dom g`. The optimality condition and `∂(f + ι_C) = ∂f + N_C` are now corollaries.
 - [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
   weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either

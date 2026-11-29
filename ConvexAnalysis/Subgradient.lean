@@ -6,7 +6,6 @@ Authors: Harald Schilly
 module
 
 public import ConvexAnalysis.Basic
-public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.LocallyConvex.Separation
 
@@ -30,12 +29,9 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 * `ConvexAnalysis.convex_subdifferential`, `ConvexAnalysis.isClosed_subdifferential`.
 * `ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential`: `∂f` is a monotone operator.
 * `ConvexAnalysis.subdifferential_convexIndicator`: `∂ι_C x = N_C x`.
-* `ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`: for a continuous
-  convex `f : H → ℝ` and a convex `C`, `x ∈ C` minimizes `f` on `C` iff `0 ∈ ∂f x + N_C x`.
-* `ConvexAnalysis.nonempty_subdifferential_of_continuous`: a continuous convex `f : H → ℝ` has a
-  subgradient everywhere.
-* `ConvexAnalysis.subdifferential_add_convexIndicator`: the sum rule `∂(f + ι_C) x = ∂f x + N_C x`
-  for such `f` and `C`, at every `x`.
+
+The existence of subgradients is in `ConvexAnalysis.SubgradientExistence`, the sum rule and the
+optimality condition `0 ∈ ∂f x + N_C x` in `ConvexAnalysis.SumRule`.
 
 ## Implementation notes
 
@@ -49,7 +45,6 @@ variant.
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, Chapters 6, 16 and 20.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 27.
 -/
 
 @[expose] public section
@@ -288,182 +283,5 @@ theorem isClosed_normalCone (C : Set H) (x : H) : IsClosed (normalCone C x) :=
   subdifferential_convexIndicator C x ▸ isClosed_subdifferential _ x
 
 end NormalCone
-
-section Optimality
-
-variable [CompleteSpace H]
-
-/-- The separation argument behind the optimality condition: if a continuous convex `f` is
-minimized on the convex set `D` at `x`, then some subgradient `v` of `f` at `x` satisfies
-`⟪v, y - x⟫ ≥ 0` on `D`. Ported from `math-nonsmooth-optimality`, where `H = ℝⁿ`. -/
-private theorem exists_subgradient_of_isMinOn {f : H → ℝ} {D : Set H}
-    (hf : ConvexOn ℝ univ f) (hfc : Continuous f) (hD : Convex ℝ D) {x : H} (hx : x ∈ D)
-    (hmin : ∀ y ∈ D, f x ≤ f y) :
-    ∃ v : H, (∀ y, f x + ⟪v, y - x⟫_ℝ ≤ f y) ∧ ∀ y ∈ D, 0 ≤ ⟪v, y - x⟫_ℝ := by
-  -- strict epigraph (open, convex) and the slice `D × {f x}` (convex)
-  set S : Set (H × ℝ) := {p | f p.1 < p.2} with hS
-  set T : Set (H × ℝ) := D ×ˢ ({f x} : Set ℝ) with hT
-  have hSo : IsOpen S := isOpen_lt (hfc.comp continuous_fst) continuous_snd
-  have hSc : Convex ℝ S := by
-    intro p hp q hq a b ha hb hab
-    simp only [hS, mem_ofPred_eq, Prod.fst_add, Prod.smul_fst, Prod.snd_add,
-      Prod.smul_snd, smul_eq_mul] at hp hq ⊢
-    have h := hf.2 (mem_univ p.1) (mem_univ q.1) ha hb hab
-    simp only [smul_eq_mul] at h
-    refine lt_of_le_of_lt h ?_
-    rcases ha.lt_or_eq with ha' | ha'
-    · nlinarith [mul_lt_mul_of_pos_left hp ha', mul_le_mul_of_nonneg_left hq.le hb]
-    · subst ha'
-      have hb1 : b = 1 := by linarith
-      subst hb1
-      simpa using hq
-  have hTc : Convex ℝ T := hD.prod (convex_singleton _)
-  have hdisj : Disjoint S T := by
-    rw [Set.disjoint_left]
-    rintro p hpS hpT
-    rw [hT, mem_prod, mem_singleton_iff] at hpT
-    have h1 : f p.1 < p.2 := hpS
-    have h2 := hmin p.1 hpT.1
-    linarith [hpT.2]
-  obtain ⟨φ, u, hφS, hφT⟩ := geometric_hahn_banach_open hSc hSo hTc hdisj
-  -- split the functional as `φ (y, r) = w y + r * α`
-  set w : StrongDual ℝ H := φ.comp (ContinuousLinearMap.inl ℝ H ℝ) with hw
-  set α : ℝ := φ ((0 : H), (1 : ℝ)) with hα
-  have hsplit : ∀ y r, φ (y, r) = w y + r * α := by
-    intro y r
-    have : ((y, r) : H × ℝ) = (y, 0) + r • ((0 : H), (1 : ℝ)) := by
-      ext <;> simp
-    rw [this, map_add, map_smul, smul_eq_mul, mul_comm]
-    simp [hw]
-  have hSy : ∀ y, ∀ ε > 0, w y + (f y + ε) * α < u := by
-    intro y ε hε
-    have := hφS (y, f y + ε) (by simp [hS, hε])
-    rwa [hsplit] at this
-  have hαneg : α < 0 := by
-    have h1 := hSy x 1 one_pos
-    have h2 := hφT (x, f x) (by simp [hT, hx])
-    rw [hsplit] at h2
-    nlinarith
-  have hyu : ∀ y, w y + f y * α ≤ u := by
-    intro y
-    refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-    have hε' : 0 < ε / -α := div_pos hε (neg_pos.mpr hαneg)
-    have := hSy y (ε / -α) hε'
-    have hα0 : α ≠ 0 := hαneg.ne
-    have hc : (f y + ε / -α) * α = f y * α - ε := by
-      field_simp
-      ring
-    linarith
-  have hDu : ∀ d ∈ D, u ≤ w d + f x * α := by
-    intro d hd
-    have := hφT (d, f x) (by simp [hT, hd])
-    rwa [hsplit] at this
-  -- the subgradient
-  refine ⟨(1 / -α) • (InnerProductSpace.toDual ℝ H).symm w, ?_, ?_⟩
-  · intro y
-    rw [real_inner_smul_left, InnerProductSpace.toDual_symm_apply, map_sub]
-    have h1 := hyu y
-    have hux := hφT (x, f x) (by simp [hT, hx])
-    rw [hsplit] at hux
-    have key : w y - w x ≤ -α * (f y - f x) := by nlinarith
-    have hpos : 0 < -α := neg_pos.mpr hαneg
-    have h2 : (-α)⁻¹ * (w y - w x) ≤ f y - f x := by
-      rw [inv_mul_le_iff₀ hpos]
-      linarith
-    simp only [one_div] at *
-    linarith
-  · intro d hd
-    rw [real_inner_smul_left, InnerProductSpace.toDual_symm_apply, map_sub]
-    have h1 := hyu x
-    have h2 := hDu d hd
-    have hpos : 0 < 1 / -α := one_div_pos.mpr (neg_pos.mpr hαneg)
-    exact mul_nonneg hpos.le (by linarith)
-
-/-- **Optimality condition for nonsmooth convex problems**: for a continuous convex `f : H → ℝ`
-and a convex set `C`, a point `x ∈ C` minimizes `f` on `C` iff there is a subgradient `u ∈ ∂f x`
-with `-u ∈ N_C x`, that is, `0 ∈ ∂f x + N_C x`. Rockafellar proves this on `ℝⁿ` for proper
-convex `f` under a relative interior condition [R, Section 27]. -/
-theorem isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone {f : H → ℝ} {C : Set H}
-    (hf : ConvexOn ℝ univ f) (hfc : Continuous f) (hC : Convex ℝ C) {x : H} (hx : x ∈ C) :
-    IsMinOn f C x ↔
-      ∃ u ∈ subdifferential (fun y ↦ (f y : EReal)) x, -u ∈ normalCone C x := by
-  simp only [mem_subdifferential, hasSubgradientAt_coe_iff, normalCone, mem_ofPred_eq,
-    inner_neg_right, neg_nonpos, isMinOn_iff]
-  constructor
-  · intro hmin
-    obtain ⟨v, hv, hvD⟩ := exists_subgradient_of_isMinOn hf hfc hC hx hmin
-    refine ⟨v, fun y ↦ ?_, hx, fun y hy ↦ ?_⟩
-    · rw [real_inner_comm]
-      exact hv y
-    · rw [real_inner_comm]
-      exact hvD y hy
-  · rintro ⟨u, hu, -, huC⟩ y hy
-    linarith [hu y, huC y hy]
-
-omit [CompleteSpace H] in
-/-- The optimality condition in finite dimension, where convexity implies continuity. -/
-theorem isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone_of_finiteDimensional
-    [FiniteDimensional ℝ H] {f : H → ℝ} {C : Set H} (hf : ConvexOn ℝ univ f) (hC : Convex ℝ C)
-    {x : H} (hx : x ∈ C) :
-    IsMinOn f C x ↔
-      ∃ u ∈ subdifferential (fun y ↦ (f y : EReal)) x, -u ∈ normalCone C x :=
-  isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone hf
-    (continuousOn_univ.mp (hf.continuousOn isOpen_univ)) hC hx
-
-/-- A continuous convex function `f : H → ℝ` has a subgradient at every point
-[BC, Chapter 16]. -/
-theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn ℝ univ f)
-    (hfc : Continuous f) (x : H) : (subdifferential (fun y ↦ (f y : EReal)) x).Nonempty := by
-  obtain ⟨u, hu, -⟩ := (isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone hf hfc
-    (convex_singleton x) (mem_singleton x)).1 (by simp [isMinOn_iff])
-  exact ⟨u, hu⟩
-
-/-- **Sum rule** with an indicator function [BC, Chapter 16]: for a continuous convex
-`f : H → ℝ` and a convex set `C`, `∂(f + ι_C) x = ∂f x + N_C x` at every `x`. Both sides are
-empty if `x ∉ C`. -/
-theorem subdifferential_add_convexIndicator {f : H → ℝ} {C : Set H} (hf : ConvexOn ℝ univ f)
-    (hfc : Continuous f) (hC : Convex ℝ C) (x : H) :
-    subdifferential ((fun y ↦ (f y : EReal)) + convexIndicator C) x =
-      subdifferential (fun y ↦ (f y : EReal)) x + normalCone C x := by
-  by_cases hx : x ∉ C
-  · have htop : ((fun y ↦ (f y : EReal)) + convexIndicator C) x = ⊤ := by simp [hx]
-    rw [subdifferential_eq_empty_of_eq_top htop, normalCone_of_notMem hx, add_empty]
-  rw [not_not] at hx
-  ext u
-  constructor
-  · intro hu
-    have hfx : ((fun y ↦ (f y : EReal)) + convexIndicator C) x = ((f x : ℝ) : EReal) := by
-      simp [convexIndicator_of_mem hx]
-    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe hfx] at hu
-    -- `x` minimizes `g y = f y - ⟪u, y⟫` on `C`
-    set g : H → ℝ := fun y ↦ f y + innerSL ℝ (-u) y with hg
-    have hgc : ConvexOn ℝ univ g := hf.add ((innerSL ℝ (-u)).toLinearMap.convexOn convex_univ)
-    have hgcont : Continuous g := hfc.add (innerSL ℝ (-u)).continuous
-    have hgmin : IsMinOn g C x := by
-      rw [isMinOn_iff]
-      intro y hy
-      have h := hu y
-      simp only [Pi.add_apply, convexIndicator_of_mem hy, add_zero] at h
-      have h' := EReal.coe_le_coe_iff.1 h
-      simp only [hg, innerSL_apply_apply, inner_neg_left]
-      have : ⟪y - x, u⟫_ℝ = ⟪u, y⟫_ℝ - ⟪u, x⟫_ℝ := by
-        rw [real_inner_comm, inner_sub_right]
-      linarith
-    obtain ⟨w, hw, hwC⟩ :=
-      (isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone hgc hgcont hC hx).1 hgmin
-    refine Set.mem_add.2 ⟨u + w, ?_, -w, hwC, by abel⟩
-    rw [mem_subdifferential, hasSubgradientAt_coe_iff] at hw ⊢
-    intro y
-    have h := hw y
-    simp only [hg, innerSL_apply_apply, inner_neg_left] at h
-    have : ⟪y - x, u + w⟫_ℝ = ⟪u, y⟫_ℝ - ⟪u, x⟫_ℝ + ⟪y - x, w⟫_ℝ := by
-      rw [inner_add_right, real_inner_comm, inner_sub_right]
-    linarith
-  · rintro hu
-    obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_add.1 hu
-    rw [← subdifferential_convexIndicator] at hb
-    exact HasSubgradientAt.add ha hb
-
-end Optimality
 
 end ConvexAnalysis

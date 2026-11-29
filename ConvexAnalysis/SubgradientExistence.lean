@@ -120,8 +120,9 @@ end Bounded
 
 section Existence
 
-/-- A continuous linear functional on `H × ℝ` is `(y, t) ↦ w y + t * α`. -/
-private theorem strongDual_prod_apply (φ : StrongDual ℝ (H × ℝ)) (y : H) (t : ℝ) :
+/-- A continuous linear functional on `H × ℝ` is `(y, t) ↦ w y + t * α`, with `w = φ (·, 0)` and
+`α = φ (0, 1)`. -/
+theorem strongDual_prod_apply (φ : StrongDual ℝ (H × ℝ)) (y : H) (t : ℝ) :
     φ (y, t) = φ.comp (ContinuousLinearMap.inl ℝ H ℝ) y + t * φ ((0 : H), (1 : ℝ)) := by
   have : ((y, t) : H × ℝ) = (y, 0) + t • ((0 : H), (1 : ℝ)) := by
     ext <;> simp
