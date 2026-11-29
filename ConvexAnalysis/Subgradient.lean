@@ -147,6 +147,18 @@ theorem hasSubgradientAt_const (c : ℝ) (x : H) :
     HasSubgradientAt (fun _ ↦ (c : EReal)) 0 x := by
   simp [isMinOn_iff]
 
+/-- The subdifferential of a constant function is `{0}`. -/
+theorem subdifferential_const (c : ℝ) (x : H) :
+    subdifferential (fun _ ↦ (c : EReal)) x = {0} := by
+  ext u
+  simp only [mem_subdifferential, mem_singleton_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hasSubgradientAt_const c x⟩
+  have hu := (hasSubgradientAt_iff_of_eq_coe (f := fun _ : H ↦ (c : EReal)) (x := x) rfl).1 h
+    (x + u)
+  simp only [add_sub_cancel_left, real_inner_self_eq_norm_sq, EReal.coe_le_coe_iff] at hu
+  have h0 : ‖u‖ ^ 2 = 0 := le_antisymm (by linarith) (by positivity)
+  simpa using h0
+
 /-- The subdifferential is convex. -/
 theorem convex_subdifferential (f : H → EReal) (x : H) : Convex ℝ (subdifferential f x) := by
   intro u hu v hv a b ha hb hab

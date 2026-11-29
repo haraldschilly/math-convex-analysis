@@ -29,11 +29,9 @@ The order follows dependencies: later milestones use earlier ones.
   properness is assumed. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where `f ≡ ⊤` nearby. On
   `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but `∂g 0 = ∅`, although `f` is
   continuous at `1 ∈ dom g`. The optimality condition and `∂(f + ι_C) = ∂f + N_C` are now corollaries.
-- [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces).
-  Plan: prove the combined rule `∂(g + f ∘ A) x = ∂g x + A† '' ∂f (A x)` once, for `f` bounded above near
-  `A x₀` with `x₀ ∈ dom g`, by the same separation in `K × ℝ` with `B` replaced by its image under `A × id`;
-  then `subdifferential_add` is the case `A = id` and the chain rule the case `g = 0`. (The other route, the sum
-  rule on `H × K`, needs `WithLp 2 (H × K)`.)
+- [x] chain rule `∂(f ∘ A) x = A† (∂f (A x))` with a bounded linear map `A` between Hilbert spaces, if `f` is
+  continuous at a point of `dom f` in the range of `A`; proved with the sum rule as one theorem,
+  `∂(g + f ∘ A) x = ∂g x + A† (∂f (A x))` (separation in `K × ℝ`), of which the sum rule is the case `A = id`
 - [ ] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` if all but one `fᵢ` are continuous at a common point of all domains, by
   induction; needs `ConvexFun.add` (M2) and continuity of `EReal` sums at finite values (`EReal.continuousAt_add`)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
