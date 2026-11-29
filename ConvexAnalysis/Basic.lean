@@ -153,6 +153,19 @@ theorem coe_mul_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
     (c : EReal) * a < c * b ↔ a < b :=
   (mulOrderIso hc).lt_iff_lt
 
+/-- Addition of a real number, as an order isomorphism of `EReal`. -/
+noncomputable def addOrderIso (c : ℝ) : EReal ≃o EReal :=
+  Equiv.toOrderIso
+    { toFun := fun a ↦ a + c
+      invFun := fun a ↦ a - c
+      left_inv := fun _ ↦ EReal.add_sub_cancel_right
+      right_inv := fun _ ↦ EReal.sub_add_cancel }
+    (fun _ _ h ↦ add_le_add_left h _) (fun _ _ h ↦ EReal.sub_le_sub h le_rfl)
+
+@[simp]
+theorem addOrderIso_apply (c : ℝ) (a : EReal) : addOrderIso c a = a + c :=
+  rfl
+
 theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a < ⊤ ↔ a < ⊤ := by
   conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
   exact coe_mul_lt_coe_mul_iff hc
@@ -203,6 +216,22 @@ theorem convexFun_zero : ConvexFun (0 : E → EReal) := by
     simp
   rw [h0, convexFun_coe_iff]
   exact convexOn_const 0 convex_univ
+
+/-- The constant function `⊤` is convex: its epigraph is empty. -/
+theorem convexFun_top : ConvexFun (fun _ : E ↦ (⊤ : EReal)) := by
+  have h : epigraph (fun _ : E ↦ (⊤ : EReal)) = ∅ := by
+    ext p
+    simp [mem_epigraph]
+  rw [ConvexFun, h]
+  exact convex_empty
+
+/-- The constant function `⊥` is convex: its epigraph is everything. -/
+theorem convexFun_bot : ConvexFun (fun _ : E ↦ (⊥ : EReal)) := by
+  have h : epigraph (fun _ : E ↦ (⊥ : EReal)) = univ := by
+    ext p
+    simp [mem_epigraph]
+  rw [ConvexFun, h]
+  exact convex_univ
 
 /-- Composition with a linear map preserves convexity: the epigraph of `f ∘ A` is the preimage of
 the epigraph of `f` under `A × id`. -/

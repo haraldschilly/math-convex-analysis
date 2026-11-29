@@ -5,3 +5,4 @@ import ConvexAnalysis.SubgradientExistence
 import ConvexAnalysis.SumRule
 import ConvexAnalysis.FiniteSum
 import ConvexAnalysis.MaxRule
+import ConvexAnalysis.Conjugate

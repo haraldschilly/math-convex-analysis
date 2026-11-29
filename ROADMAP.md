@@ -62,10 +62,12 @@ The order follows dependencies: later milestones use earlier ones.
   (generalizes `math-nonsmooth-optimality`)
 
 ## M2. Conjugation
-- [ ] Fenchel conjugate `f*`, Fenchel–Young inequality, `f*` convex and lower semicontinuous, `f** ≤ f`
+- [x] Fenchel conjugate `f*`, Fenchel–Young inequality `⟪x, u⟫ - f x ≤ f* u`, `f*` convex and lower
+  semicontinuous, `f** ≤ f`, all for every `f`; calculus for `f + c`, `f + ⟪a, ·⟫`, `f (· + a)`, `c f` (`c > 0`)
 - [ ] Fenchel–Moreau: `f** = f` iff `f` is proper, convex, lower semicontinuous (or `f ≡ ±∞`)
-- [ ] `y ∈ ∂f x ↔ f x + f* y = ⟪x, y⟫`, and `∂f* = (∂f)⁻¹` for proper lsc convex `f`
-- [ ] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
+- [~] `u ∈ ∂f x ↔ f* u = ⟪x, u⟫ - f x` (for finite `f x`) and `u ∈ ∂f x → x ∈ ∂f* u`, for every `f`; open: the
+  converse `∂f* = (∂f)⁻¹` for proper lsc convex `f` (needs Fenchel–Moreau)
+- [x] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
 
 Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so
 `f*` is convex), composition with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
