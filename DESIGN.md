@@ -48,7 +48,8 @@ Results that depend on the convention:
   is not convex. So `ConvexFun.add` assumes that one of `f` and `g` never takes the value `⊥`; that suffices, since
   where `g = ⊥`, convexity spreads `⊥` along every segment towards `dom g`.
 - Fenchel–Young. It is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`, which holds for every `f`. The form
-  `⟪x, u⟫ ≤ f x + f* u` fails for `f ≡ ⊤`: then `f* ≡ ⊥`, and `⊤ + ⊥ = ⊥`.
+  `⟪x, u⟫ ≤ f x + f* u` fails exactly when `f x = ⊥` (then `f* ≡ ⊤`) or `f ≡ ⊤` (then `f* ≡ ⊥`), since
+  `⊥ + ⊤ = ⊥`; it holds otherwise (`inner_le_add_fenchelConjugate`).
 - Multiples. `EReal` has no scalar multiplication by reals, so the multiple `c f` is written
   `fun x ↦ (c : EReal) * f x`. Mathlib's `EReal` has `0 * ⊤ = 0 * ⊥ = 0`, so for `c = 0` this is the zero
   function, the convention `0 · ∞ = 0` of [R, Section 4], not the indicator of `dom f`. Hence scaling
@@ -93,6 +94,10 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   `propext`, `Classical.choice` and `Quot.sound` are allowed. `verify/check_sources.sh` checks that every file is
   imported by `ConvexAnalysis.lean` (otherwise neither the build nor the scan sees it) and that no `debug.` option,
   `#exit`, `native_decide`, `implemented_by` or `extern` appears.
+- Before a new notion is defined, Mathlib master and its open PRs are searched for it. On 2026-11-29 (Mathlib
+  `d747d52`) there was no Fenchel conjugate, Legendre transform or support function in Mathlib, and no open PR for
+  "Fenchel", "convex conjugate", "Legendre transform" or "conjugate EReal"; Mathlib's `LinearMap.polar` is the
+  absolute polar.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
 - Code taken or adapted from another library (for example optlib or ReasBook, both Apache-2.0) names its source and

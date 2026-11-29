@@ -153,7 +153,8 @@ theorem coe_mul_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
     (c : EReal) * a < c * b ↔ a < b :=
   (mulOrderIso hc).lt_iff_lt
 
-/-- Addition of a real number, as an order isomorphism of `EReal`. -/
+/-- Addition of a real number on the right, as an order isomorphism of `EReal`. Mathlib has no
+such lemma; a candidate for `Mathlib/Data/EReal/Operations.lean`. -/
 noncomputable def addOrderIso (c : ℝ) : EReal ≃o EReal :=
   Equiv.toOrderIso
     { toFun := fun a ↦ a + c
@@ -165,6 +166,11 @@ noncomputable def addOrderIso (c : ℝ) : EReal ≃o EReal :=
 @[simp]
 theorem addOrderIso_apply (c : ℝ) (a : EReal) : addOrderIso c a = a + c :=
   rfl
+
+/-- Adding a real number commutes with suprema in `EReal`. -/
+theorem ereal_iSup_add_coe {ι : Sort*} (a : ι → EReal) (c : ℝ) :
+    (⨆ i, a i) + c = ⨆ i, (a i + c) :=
+  (addOrderIso c).map_iSup a
 
 theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a < ⊤ ↔ a < ⊤ := by
   conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]

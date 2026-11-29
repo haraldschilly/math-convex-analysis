@@ -6,6 +6,7 @@ Authors: Harald Schilly
 module
 
 public import ConvexAnalysis.Subgradient
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The Fenchel conjugate
@@ -25,25 +26,33 @@ public import ConvexAnalysis.Subgradient
   for every `f`.
 * `ConvexAnalysis.fenchelConjugate_fenchelConjugate_le`: `f** ≤ f`.
 * `ConvexAnalysis.hasSubgradientAt_iff_fenchelConjugate_eq`: `u ∈ ∂f x` iff equality holds in
-  Fenchel–Young, and then `x ∈ ∂f* u` (`ConvexAnalysis.HasSubgradientAt.fenchelConjugate`).
+  Fenchel–Young, and then `x ∈ ∂f* u`
+  (`ConvexAnalysis.HasSubgradientAt.hasSubgradientAt_fenchelConjugate`); the additive forms
+  `inner_le_add_fenchelConjugate` and `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq`.
+* `ConvexAnalysis.isProper_fenchelConjugate_iff`: `f*` is proper iff `dom f ≠ ∅` and `f` has an
+  affine minorant; in particular if `f` has a subgradient somewhere.
+* `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp`: **weak Fenchel–Rockafellar
+  duality**, `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)`, for every `f`, `g` and `A`.
 * Calculus: `fenchelConjugate_add_const`, `fenchelConjugate_add_inner`,
-  `fenchelConjugate_comp_add_right`, `fenchelConjugate_const_mul`.
-* Examples: `ι_C* = σ_C` (`fenchelConjugate_convexIndicator`), `(½‖·‖²)* = ½‖·‖²`
-  (`fenchelConjugate_half_norm_sq`), `‖·‖* = ι_B` for the closed unit ball
+  `fenchelConjugate_comp_add_right`, `fenchelConjugate_const_mul`, `fenchelConjugate_iInf`,
+  composition with isometries and invertible linear maps; `f*** = f*`, `f* 0 = -inf f`.
+* Examples: `ι_C* = σ_C` (`fenchelConjugate_convexIndicator`), `0* = ι_{0}`, `⟪a, ·⟫* = ι_{a}`,
+  `(½‖·‖²)* = ½‖·‖²` (`fenchelConjugate_half_norm_sq`), `‖·‖* = ι_B` for the closed unit ball
   (`fenchelConjugate_norm`).
 
 ## Implementation notes
 
 The difference `⟪x, u⟫ - f x` is taken in `EReal`, so a point with `f x = ⊤` contributes `⊥` and a
 point with `f x = ⊥` makes `f* ≡ ⊤`. Fenchel–Young is stated with the difference, which holds for
-every `f`; the form `⟪x, u⟫ ≤ f x + f* u` fails for `f ≡ ⊤`, where `f* ≡ ⊥` and `⊤ + ⊥ = ⊥`
-(`DESIGN.md`, section 3). The biconjugate is `fenchelConjugate (fenchelConjugate f)`; the pairing
-is symmetric, so no separate definition is needed.
+every `f`; the form `⟪x, u⟫ ≤ f x + f* u` fails exactly when `f x = ⊥` or `f ≡ ⊤`, because
+`⊥ + ⊤ = ⊥` (`DESIGN.md`, section 3). The biconjugate is `fenchelConjugate (fenchelConjugate f)`;
+the pairing is symmetric, so no separate definition is needed. There is no notation: `f*` would
+clash with multiplication and `f⋆` with `star`.
 
 ## References
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 13.
+  Spaces*, 2nd ed., Springer, 2017, Chapters 13, 15 and 16.
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 12 and 13.
 -/
 
@@ -56,23 +65,23 @@ namespace ConvexAnalysis
 
 section EReal
 
-/-- For a real `a`, `a - b ≤ c ↔ a - c ≤ b` in `EReal`. -/
-theorem coe_sub_le_comm {a : ℝ} {b c : EReal} : (a : EReal) - b ≤ c ↔ (a : EReal) - c ≤ b := by
-  induction b using EReal.rec <;> induction c using EReal.rec <;>
+/-! Helper lemmas on `EReal` subtraction. Mathlib's `sub_le_comm` and `sub_add_eq_add_sub` need
+an ordered group or a `SubtractionCommMonoid`, which `EReal` is not. -/
+
+/-- `a - b ≤ c ↔ a - c ≤ b` in `EReal`. -/
+theorem ereal_sub_le_comm {a b c : EReal} : a - b ≤ c ↔ a - c ≤ b := by
+  induction a using EReal.rec <;> induction b using EReal.rec <;> induction c using EReal.rec <;>
     simp [EReal.sub_top, ← EReal.coe_sub]
   constructor <;> intro h <;> linarith
 
-/-- `a - (b + c) = (a - c) - b` in `EReal`, for real `a` and `c`. -/
-theorem coe_sub_add_coe {a c : ℝ} {b : EReal} :
-    (a : EReal) - (b + c) = ((a - c : ℝ) : EReal) - b := by
-  induction b using EReal.rec <;> simp [EReal.sub_top, ← EReal.coe_sub, ← EReal.coe_add]
-  ring
+/-- `a - b + c = a + c - b` in `EReal`. -/
+theorem ereal_sub_add_eq_add_sub (a b c : EReal) : a - b + c = a + c - b := by
+  rw [sub_eq_add_neg, add_right_comm, ← sub_eq_add_neg]
 
-/-- `(a - b) + c = (a + c) - b` in `EReal`, for real `a` and `c`. -/
-theorem coe_sub_add_coe' {a c : ℝ} {b : EReal} :
-    (a : EReal) - b + c = ((a + c : ℝ) : EReal) - b := by
-  induction b using EReal.rec <;> simp [EReal.sub_top, ← EReal.coe_sub, ← EReal.coe_add]
-  ring
+/-- `a - (b + c) = a - c - b` in `EReal`, for real `c`. -/
+theorem ereal_sub_add_coe (a b : EReal) (c : ℝ) : a - (b + c) = a - c - b := by
+  rw [sub_eq_add_neg, EReal.neg_add (by simp) (by simp), sub_eq_add_neg, sub_eq_add_neg,
+    sub_eq_add_neg, add_comm (-b), add_assoc]
 
 end EReal
 
@@ -92,8 +101,8 @@ theorem fenchelConjugate_le_iff {c : EReal} :
     fenchelConjugate f u ≤ c ↔ ∀ x, ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x ≤ c :=
   iSup_le_iff
 
-/-- An affine function minus a constant in `EReal` is convex; for `c = ⊥` it is `⊤`, for `c = ⊤`
-it is `⊥`. -/
+/-- The linear function `⟪x, ·⟫` minus an `EReal` constant is convex; for `c = ⊥` it is `⊤`, for
+`c = ⊤` it is `⊥`. -/
 theorem convexFun_inner_sub (x : H) (c : EReal) :
     ConvexFun (fun u ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal) - c) := by
   induction c using EReal.rec with
@@ -106,7 +115,7 @@ theorem convexFun_inner_sub (x : H) (c : EReal) :
       linear_combination r * hab
     simpa [← EReal.coe_sub] using convexFun_coe_iff.2 h
 
-/-- An affine function minus a constant in `EReal` is continuous. -/
+/-- The linear function `⟪x, ·⟫` minus an `EReal` constant is continuous. -/
 theorem continuous_inner_sub (x : H) (c : EReal) :
     Continuous (fun u ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal) - c) := by
   induction c using EReal.rec with
@@ -130,7 +139,7 @@ theorem lowerSemicontinuous_fenchelConjugate (f : H → EReal) :
 theorem fenchelConjugate_fenchelConjugate_le (f : H → EReal) (x : H) :
     fenchelConjugate (fenchelConjugate f) x ≤ f x := by
   refine iSup_le fun u ↦ ?_
-  rw [coe_sub_le_comm, real_inner_comm]
+  rw [ereal_sub_le_comm, real_inner_comm]
   exact inner_sub_le_fenchelConjugate f x u
 
 /-- Conjugation reverses the order. -/
@@ -138,15 +147,20 @@ theorem fenchelConjugate_anti (h : ∀ x, f x ≤ g x) (u : H) :
     fenchelConjugate g u ≤ fenchelConjugate f u :=
   iSup_mono fun x ↦ EReal.sub_le_sub le_rfl (h x)
 
-@[simp]
-theorem fenchelConjugate_top : fenchelConjugate (fun _ : H ↦ (⊤ : EReal)) = fun _ ↦ ⊥ := by
-  ext u
-  simp [fenchelConjugate, EReal.sub_top]
-
 /-- If `f` takes the value `⊥` somewhere, then `f* ≡ ⊤`. -/
 theorem fenchelConjugate_eq_top_of_eq_bot (hx : f x = ⊥) (u : H) : fenchelConjugate f u = ⊤ :=
   top_le_iff.1 <| by
     simpa [hx, EReal.coe_sub_bot] using inner_sub_le_fenchelConjugate f x u
+
+@[simp]
+theorem fenchelConjugate_top : fenchelConjugate (⊤ : H → EReal) = ⊥ := by
+  ext u
+  simp [fenchelConjugate, EReal.sub_top]
+
+@[simp]
+theorem fenchelConjugate_bot : fenchelConjugate (⊥ : H → EReal) = ⊤ := by
+  ext u
+  exact fenchelConjugate_eq_top_of_eq_bot (x := 0) rfl u
 
 /-- If the domain of `f` is nonempty, then `f* > ⊥` everywhere. -/
 theorem bot_lt_fenchelConjugate (hx : x ∈ effectiveDomain f) (u : H) :
@@ -163,7 +177,7 @@ theorem hasSubgradientAt_iff_fenchelConjugate_le {r : ℝ} (hr : f x = r) :
     HasSubgradientAt f u x ↔ fenchelConjugate f u ≤ ((⟪x, u⟫_ℝ - r : ℝ) : EReal) := by
   rw [hasSubgradientAt_iff_of_eq_coe hr, fenchelConjugate_le_iff]
   refine forall_congr' fun y ↦ ?_
-  rw [coe_sub_le_comm, ← EReal.coe_sub]
+  rw [ereal_sub_le_comm, ← EReal.coe_sub]
   have e : r + ⟪y - x, u⟫_ℝ = ⟪y, u⟫_ℝ - (⟪x, u⟫_ℝ - r) := by
     rw [inner_sub_left]
     ring
@@ -184,9 +198,9 @@ theorem HasSubgradientAt.fenchelConjugate_eq (h : HasSubgradientAt f u x) :
   obtain ⟨r, hr⟩ := h.exists_coe
   rw [(hasSubgradientAt_iff_fenchelConjugate_eq hr).1 h, hr, EReal.coe_sub]
 
-/-- If `u ∈ ∂f x`, then `x ∈ ∂f* u`, for every `f`. The converse holds for proper lower
-semicontinuous convex `f`. -/
-theorem HasSubgradientAt.fenchelConjugate (h : HasSubgradientAt f u x) :
+/-- If `u ∈ ∂f x`, then `x ∈ ∂f* u`, for every `f`. The converse holds wherever `f** x = f x`
+(`HasSubgradientAt.of_hasSubgradientAt_fenchelConjugate`). -/
+theorem HasSubgradientAt.hasSubgradientAt_fenchelConjugate (h : HasSubgradientAt f u x) :
     HasSubgradientAt (fenchelConjugate f) x u := by
   obtain ⟨r, hr⟩ := h.exists_coe
   have hu := (hasSubgradientAt_iff_fenchelConjugate_eq hr).1 h
@@ -199,28 +213,148 @@ theorem HasSubgradientAt.fenchelConjugate (h : HasSubgradientAt f u x) :
   rw [inner_sub_left, real_inner_comm x v, real_inner_comm x u]
   ring
 
+/-- If `f` has a subgradient somewhere, then `f*` is proper. -/
+theorem HasSubgradientAt.isProper_fenchelConjugate (h : HasSubgradientAt f u x) :
+    IsProper (ConvexAnalysis.fenchelConjugate f) :=
+  h.hasSubgradientAt_fenchelConjugate.isProper
+
+/-- The converse of `HasSubgradientAt.hasSubgradientAt_fenchelConjugate` at points where
+`f** x = f x`: then `x ∈ ∂f* u` implies `u ∈ ∂f x`. -/
+theorem HasSubgradientAt.of_hasSubgradientAt_fenchelConjugate
+    (h : HasSubgradientAt (ConvexAnalysis.fenchelConjugate f) x u)
+    (hx : ConvexAnalysis.fenchelConjugate (ConvexAnalysis.fenchelConjugate f) x = f x) :
+    HasSubgradientAt f u x := by
+  have h2 := h.hasSubgradientAt_fenchelConjugate
+  refine ⟨?_, ?_, fun y ↦ ?_⟩
+  · rw [ConvexAnalysis.mem_effectiveDomain, ← hx]
+    exact h2.mem_effectiveDomain
+  · rw [← hx]
+    exact h2.bot_lt
+  · rw [← hx]
+    exact (h2.le y).trans (fenchelConjugate_fenchelConjugate_le f y)
+
+/-- `f* u ≤ c` iff `⟪·, u⟫ - c` is an affine minorant of `f`, for every `c : EReal`. -/
+theorem fenchelConjugate_le_iff' {c : EReal} :
+    fenchelConjugate f u ≤ c ↔ ∀ x, ((⟪x, u⟫_ℝ : ℝ) : EReal) - c ≤ f x :=
+  fenchelConjugate_le_iff.trans (forall_congr' fun _ ↦ ereal_sub_le_comm)
+
+/-- `f*` is proper iff the domain of `f` is nonempty and `f` has an affine minorant. -/
+theorem isProper_fenchelConjugate_iff :
+    IsProper (fenchelConjugate f) ↔
+      (effectiveDomain f).Nonempty ∧ ∃ u : H, ∃ c : ℝ, ∀ x, ((⟪x, u⟫_ℝ - c : ℝ) : EReal) ≤ f x := by
+  constructor
+  · rintro ⟨hbot, u, hu⟩
+    refine ⟨?_, ?_⟩
+    · by_contra h
+      rw [not_nonempty_iff_eq_empty, eq_empty_iff_forall_notMem] at h
+      have : fenchelConjugate f 0 = ⊥ := by
+        refine le_bot_iff.1 (iSup_le fun x ↦ ?_)
+        have hx : f x = ⊤ := by simpa using h x
+        simp [hx]
+      exact (hbot 0).ne' this
+    · obtain ⟨c, hc, -⟩ := EReal.lt_iff_exists_real_btwn.1 (mem_effectiveDomain.1 hu)
+      refine ⟨u, c, fun x ↦ ?_⟩
+      have h := (inner_sub_le_fenchelConjugate f x u).trans hc.le
+      rw [ereal_sub_le_comm] at h
+      rwa [EReal.coe_sub]
+  · rintro ⟨⟨y, hy⟩, u, c, hc⟩
+    refine ⟨bot_lt_fenchelConjugate hy, u, ?_⟩
+    refine lt_of_le_of_lt (fenchelConjugate_le_iff.2 fun x ↦ ?_) (EReal.coe_lt_top c)
+    rw [ereal_sub_le_comm, ← EReal.coe_sub]
+    exact hc x
+
+/-- `f* u = ⊥` iff `f ≡ ⊤`. -/
+theorem fenchelConjugate_eq_bot_iff : fenchelConjugate f u = ⊥ ↔ ∀ x, f x = ⊤ := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hx
+    exact (bot_lt_fenchelConjugate (x := x) (lt_top_iff_ne_top.2 hx) u).ne' h
+  · have : f = ⊤ := funext h
+    subst this
+    simp
+
+/-- **Fenchel–Young inequality**, additive form `⟪x, u⟫ ≤ f x + f* u`, if `f x > ⊥` and the domain
+of `f` is nonempty. Without these hypotheses it fails, since `⊥ + ⊤ = ⊥`. -/
+theorem inner_le_add_fenchelConjugate (hx : ⊥ < f x) (hf : (effectiveDomain f).Nonempty)
+    (u : H) : ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ f x + fenchelConjugate f u := by
+  obtain ⟨y, hy⟩ := hf
+  have hb := bot_lt_fenchelConjugate hy u
+  have h := inner_sub_le_fenchelConjugate f x u
+  rw [add_comm]
+  exact (EReal.sub_le_iff_le_add (.inl hx.ne') (.inr hb.ne')).1 h
+
+/-- **Equality in Fenchel–Young** for proper `f` [BC, Chapter 16]: `u ∈ ∂f x` iff
+`f x + f* u = ⟪x, u⟫`. -/
+theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) :
+    HasSubgradientAt f u x ↔ f x + fenchelConjugate f u = ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
+  constructor
+  · intro h
+    obtain ⟨r, hr⟩ := h.exists_coe
+    rw [(hasSubgradientAt_iff_fenchelConjugate_eq hr).1 h, hr, ← EReal.coe_add]
+    congr 1
+    ring
+  · intro h
+    obtain ⟨y, hy⟩ := hf.nonempty_effectiveDomain
+    have hb := bot_lt_fenchelConjugate hy u
+    have hxt : f x ≠ ⊤ := by
+      intro hx
+      rw [hx, EReal.top_add_of_ne_bot hb.ne'] at h
+      exact EReal.coe_ne_top _ h.symm
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
+      ⟨(f x).toReal, (EReal.coe_toReal hxt (hf.ne_bot x)).symm⟩
+    rw [hasSubgradientAt_iff_fenchelConjugate_eq hr]
+    rw [hr] at h
+    have hut : fenchelConjugate f u ≠ ⊤ := by
+      intro ht
+      rw [ht, EReal.coe_add_top] at h
+      exact EReal.coe_ne_top _ h.symm
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, fenchelConjugate f u = s :=
+      ⟨_, (EReal.coe_toReal hut hb.ne').symm⟩
+    rw [hs, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
+    rw [hs, EReal.coe_eq_coe_iff]
+    linarith
+
+/-- `f*** = f*`. -/
+theorem fenchelConjugate_fenchelConjugate_fenchelConjugate (f : H → EReal) :
+    fenchelConjugate (fenchelConjugate (fenchelConjugate f)) = fenchelConjugate f := by
+  ext u
+  exact le_antisymm (fenchelConjugate_fenchelConjugate_le _ u)
+    (fenchelConjugate_anti (fenchelConjugate_fenchelConjugate_le f) u)
+
+/-- `f* 0 = -inf f`. -/
+theorem fenchelConjugate_apply_zero (f : H → EReal) : fenchelConjugate f 0 = -⨅ x, f x := by
+  simp only [fenchelConjugate, inner_zero_right, EReal.coe_zero, zero_sub]
+  exact (EReal.negOrderIso.map_iInf f).symm
+
+/-- The conjugate of a pointwise infimum is the supremum of the conjugates, for every family. -/
+theorem fenchelConjugate_iInf {ι : Sort*} (f : ι → H → EReal) (u : H) :
+    fenchelConjugate (fun x ↦ ⨅ i, f i x) u = ⨆ i, fenchelConjugate (f i) u := by
+  simp only [fenchelConjugate]
+  rw [iSup_comm]
+  refine iSup_congr fun x ↦ ?_
+  rw [sub_eq_add_neg, add_comm, show -(⨅ i, f i x) = ⨆ i, -f i x from
+    EReal.negOrderIso.map_iInf (f · x), ereal_iSup_add_coe]
+  simp [sub_eq_add_neg, add_comm]
+
 /-- Conjugate of `f + c`: `(f + c)* = f* - c`. -/
 theorem fenchelConjugate_add_const (f : H → EReal) (c : ℝ) (u : H) :
     fenchelConjugate (fun y ↦ f y + c) u = fenchelConjugate f u - c := by
-  rw [sub_eq_add_neg, ← EReal.coe_neg, ← addOrderIso_apply, fenchelConjugate,
-    fenchelConjugate, (addOrderIso _).map_iSup]
+  rw [sub_eq_add_neg, ← EReal.coe_neg, fenchelConjugate, fenchelConjugate, ereal_iSup_add_coe]
   refine iSup_congr fun x ↦ ?_
-  rw [addOrderIso_apply, coe_sub_add_coe, coe_sub_add_coe', ← sub_eq_add_neg]
+  rw [ereal_sub_add_coe, ereal_sub_add_eq_add_sub, EReal.coe_neg, ← sub_eq_add_neg]
 
 /-- Conjugate of `f + ⟪a, ·⟫`: `(f + ⟪a, ·⟫)* u = f* (u - a)`. -/
 theorem fenchelConjugate_add_inner (f : H → EReal) (a u : H) :
     fenchelConjugate (fun y ↦ f y + ⟪a, y⟫_ℝ) u = fenchelConjugate f (u - a) := by
   refine iSup_congr fun x ↦ ?_
-  rw [coe_sub_add_coe, inner_sub_right, real_inner_comm a x]
+  rw [ereal_sub_add_coe, ← EReal.coe_sub, inner_sub_right, real_inner_comm a x]
 
 /-- Conjugate of a translate: `(f (· + a))* u = f* u - ⟪a, u⟫`. -/
 theorem fenchelConjugate_comp_add_right (f : H → EReal) (a u : H) :
     fenchelConjugate (fun y ↦ f (y + a)) u = fenchelConjugate f u - ⟪a, u⟫_ℝ := by
-  rw [sub_eq_add_neg, ← EReal.coe_neg, ← addOrderIso_apply, fenchelConjugate,
-    fenchelConjugate, (addOrderIso _).map_iSup,
-    ← (Equiv.addRight a).iSup_comp (g := fun y ↦ addOrderIso _ (((⟪y, u⟫_ℝ : ℝ) : EReal) - f y))]
+  rw [sub_eq_add_neg, ← EReal.coe_neg, fenchelConjugate, fenchelConjugate, ereal_iSup_add_coe,
+    ← (Equiv.addRight a).iSup_comp (g := fun y ↦ ((⟪y, u⟫_ℝ : ℝ) : EReal) - f y + ↑(-⟪a, u⟫_ℝ))]
   refine iSup_congr fun x ↦ ?_
-  rw [Equiv.coe_addRight, addOrderIso_apply, coe_sub_add_coe', inner_add_left]
+  rw [Equiv.coe_addRight, ereal_sub_add_eq_add_sub, ← EReal.coe_add, inner_add_left]
   congr 2
   ring
 
@@ -232,11 +366,102 @@ theorem fenchelConjugate_const_mul {c : ℝ} (hc : 0 < c) (f : H → EReal) (u :
   rw [mulOrderIso_apply, EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le)
     (EReal.coe_ne_top c), ← EReal.coe_mul, real_inner_smul_right, mul_inv_cancel_left₀ hc.ne']
 
-section Examples
+/-- Composition with a linear isometry equivalence: `(f ∘ U)* = f* ∘ U`. -/
+theorem fenchelConjugate_comp_linearIsometryEquiv (U : H ≃ₗᵢ[ℝ] H) (f : H → EReal) :
+    fenchelConjugate (f ∘ U) = fenchelConjugate f ∘ U := by
+  ext u
+  simp only [fenchelConjugate, Function.comp_apply]
+  rw [← U.toEquiv.iSup_comp (g := fun y ↦ ((⟪y, U u⟫_ℝ : ℝ) : EReal) - f y)]
+  refine iSup_congr fun x ↦ ?_
+  simp [LinearIsometryEquiv.inner_map_map]
 
-/-- The **support function** `σ_C u = ⨆ x ∈ C, ⟪x, u⟫` of a set `C`. -/
+/-- `-f* u ≤ f x - ⟪x, u⟫`, for every `f`: Fenchel–Young in the form used for weak duality. -/
+theorem neg_fenchelConjugate_le (f : H → EReal) (x u : H) :
+    -fenchelConjugate f u ≤ f x - ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
+  have h := EReal.neg_le_neg_iff.2 (inner_sub_le_fenchelConjugate f x u)
+  rwa [EReal.neg_sub (by simp) (by simp), add_comm, ← sub_eq_add_neg] at h
+
+section LinearMap
+
+variable [CompleteSpace H] {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+  [CompleteSpace K]
+
+open scoped InnerProduct
+
+/-- `(g ∘ A)* (A† w) ≤ g* w`, for every `g` and every bounded linear map `A`. -/
+theorem fenchelConjugate_comp_adjoint_le (g : K → EReal) (A : H →L[ℝ] K) (w : K) :
+    fenchelConjugate (g ∘ A) ((A†) w) ≤ fenchelConjugate g w := by
+  refine iSup_le fun x ↦ ?_
+  rw [ContinuousLinearMap.adjoint_inner_right]
+  exact inner_sub_le_fenchelConjugate g (A x) w
+
+/-- Composition with an invertible bounded linear map: `(f ∘ A)* = f* ∘ (A⁻¹)†`. -/
+theorem fenchelConjugate_comp_continuousLinearEquiv (A : H ≃L[ℝ] K) (f : K → EReal) :
+    fenchelConjugate (f ∘ A) = fenchelConjugate f ∘ ((A.symm : K →L[ℝ] H)†) := by
+  ext u
+  simp only [fenchelConjugate, Function.comp_apply]
+  rw [← A.toEquiv.iSup_comp
+    (g := fun y ↦ ((⟪y, ((A.symm : K →L[ℝ] H)†) u⟫_ℝ : ℝ) : EReal) - f y)]
+  refine iSup_congr fun x ↦ ?_
+  simp [ContinuousLinearMap.adjoint_inner_right]
+
+/-- **Weak Fenchel–Rockafellar duality** [BC, Chapter 15], for every `f`, `g` and `A`:
+`-f* (A† w) - g* (-w) ≤ f x + g (A x)`. -/
+theorem neg_fenchelConjugate_sub_le_add_comp (f : H → EReal) (g : K → EReal) (A : H →L[ℝ] K)
+    (x : H) (w : K) :
+    -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) ≤ f x + g (A x) := by
+  have h1 := EReal.neg_le_neg_iff.2 (inner_sub_le_fenchelConjugate f x ((A†) w))
+  have h2 := EReal.neg_le_neg_iff.2 (inner_sub_le_fenchelConjugate g (A x) (-w))
+  rw [EReal.neg_sub (by simp) (by simp)] at h1 h2
+  rw [ContinuousLinearMap.adjoint_inner_right] at h1
+  rw [inner_neg_right, EReal.coe_neg, neg_neg] at h2
+  calc -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)
+      = -fenchelConjugate f ((A†) w) + -fenchelConjugate g (-w) := sub_eq_add_neg _ _
+    _ ≤ (-((⟪A x, w⟫_ℝ : ℝ) : EReal) + f x) + (((⟪A x, w⟫_ℝ : ℝ) : EReal) + g (A x)) :=
+        add_le_add h1 h2
+    _ = f x + g (A x) := by
+        rw [add_comm (-_ : EReal), add_assoc, ← add_assoc (-_ : EReal), ← EReal.coe_neg,
+          ← EReal.coe_add, neg_add_cancel, EReal.coe_zero, zero_add]
+
+/-- Weak Fenchel–Rockafellar duality as `sup ≤ inf`. -/
+theorem iSup_neg_fenchelConjugate_sub_le_iInf_add_comp (f : H → EReal) (g : K → EReal)
+    (A : H →L[ℝ] K) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) ≤ ⨅ x, f x + g (A x) :=
+  iSup_le fun w ↦ le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x w
+
+end LinearMap
+
+section SupportFunction
+
+/-- The **support function** `σ_C u = ⨆ x ∈ C, ⟪x, u⟫` of a set `C` [R, Section 13]; `σ_∅ = ⊥`. -/
 noncomputable def supportFunction (C : Set H) (u : H) : EReal :=
   ⨆ x ∈ C, ((⟪x, u⟫_ℝ : ℝ) : EReal)
+
+variable {C D : Set H}
+
+theorem inner_le_supportFunction (hx : x ∈ C) (u : H) :
+    ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u :=
+  le_iSup₂ (f := fun x (_ : x ∈ C) ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal)) x hx
+
+@[simp]
+theorem supportFunction_empty : supportFunction (∅ : Set H) = ⊥ := by
+  ext u
+  simp [supportFunction]
+
+theorem supportFunction_zero (hC : C.Nonempty) : supportFunction C 0 = 0 := by
+  obtain ⟨x, hx⟩ := hC
+  refine le_antisymm (iSup₂_le fun y _ ↦ by simp) ?_
+  simpa using inner_le_supportFunction hx 0
+
+theorem supportFunction_mono (h : C ⊆ D) : supportFunction C ≤ supportFunction D :=
+  fun _ ↦ biSup_mono h
+
+/-- The support function is positively homogeneous. -/
+theorem supportFunction_smul {c : ℝ} (hc : 0 < c) (u : H) :
+    supportFunction C (c • u) = c * supportFunction C u := by
+  rw [← mulOrderIso_apply hc, supportFunction, supportFunction, (mulOrderIso hc).map_iSup₂]
+  refine iSup_congr fun x ↦ iSup_congr fun _ ↦ ?_
+  rw [mulOrderIso_apply, real_inner_smul_right, EReal.coe_mul]
 
 /-- The conjugate of the indicator of `C` is the support function of `C` [BC, Chapter 13]. -/
 theorem fenchelConjugate_convexIndicator (C : Set H) :
@@ -245,11 +470,57 @@ theorem fenchelConjugate_convexIndicator (C : Set H) :
   refine le_antisymm (iSup_le fun x ↦ ?_) (iSup₂_le fun x hx ↦ ?_)
   · by_cases hx : x ∈ C
     · rw [convexIndicator_of_mem hx, sub_zero]
-      exact le_iSup₂ (f := fun x (_ : x ∈ C) ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal)) x hx
+      exact inner_le_supportFunction hx u
     · rw [convexIndicator_of_notMem hx, EReal.sub_top]
       exact bot_le
   · refine le_trans (le_of_eq ?_) (inner_sub_le_fenchelConjugate _ x u)
     rw [convexIndicator_of_mem hx, sub_zero]
+
+theorem convexFun_supportFunction (C : Set H) : ConvexFun (supportFunction C) :=
+  fenchelConjugate_convexIndicator C ▸ convexFun_fenchelConjugate _
+
+theorem lowerSemicontinuous_supportFunction (C : Set H) :
+    LowerSemicontinuous (supportFunction C) :=
+  fenchelConjugate_convexIndicator C ▸ lowerSemicontinuous_fenchelConjugate _
+
+/-- The normal cone through the support function: for `x ∈ C`, `u ∈ N_C x` iff
+`σ_C u = ⟪x, u⟫`. -/
+theorem mem_normalCone_iff_supportFunction_eq (hx : x ∈ C) :
+    u ∈ normalCone C x ↔ supportFunction C u = ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
+  rw [← subdifferential_convexIndicator, mem_subdifferential,
+    hasSubgradientAt_iff_fenchelConjugate_eq (r := 0) (by simp [hx]),
+    fenchelConjugate_convexIndicator, sub_zero]
+
+end SupportFunction
+
+section Examples
+
+/-- The conjugate of the zero function is the indicator of `{0}`. -/
+@[simp]
+theorem fenchelConjugate_zero : fenchelConjugate (0 : H → EReal) = convexIndicator {0} := by
+  ext u
+  by_cases hu : u = 0
+  · subst hu
+    simp [fenchelConjugate]
+  · rw [convexIndicator_of_notMem (by simpa using hu), EReal.eq_top_iff_forall_lt]
+    intro M
+    refine lt_of_lt_of_le ?_ (inner_sub_le_fenchelConjugate _ (((|M| + 1) / ‖u‖ ^ 2) • u) u)
+    have hu2 : 0 < ‖u‖ ^ 2 := by positivity
+    simp only [Pi.zero_apply, sub_zero, EReal.coe_lt_coe_iff, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, div_mul_cancel₀ _ hu2.ne']
+    linarith [le_abs_self M]
+
+/-- The conjugate of the linear function `⟪a, ·⟫` is the indicator of `{a}`. -/
+theorem fenchelConjugate_inner (a : H) :
+    fenchelConjugate (fun y ↦ ((⟪a, y⟫_ℝ : ℝ) : EReal)) = convexIndicator {a} := by
+  ext u
+  have h := fenchelConjugate_add_inner 0 a u
+  simp only [Pi.zero_apply, zero_add, fenchelConjugate_zero] at h
+  rw [h]
+  by_cases hu : u = a
+  · rw [convexIndicator_of_mem (by simp [hu]), convexIndicator_of_mem (by simp [hu])]
+  · rw [convexIndicator_of_notMem (by simpa [sub_eq_zero] using hu),
+      convexIndicator_of_notMem (by simpa using hu)]
 
 /-- `½‖·‖²` is its own conjugate [BC, Chapter 13]. -/
 theorem fenchelConjugate_half_norm_sq :

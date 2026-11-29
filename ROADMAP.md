@@ -65,8 +65,12 @@ The order follows dependencies: later milestones use earlier ones.
 - [x] Fenchel conjugate `f*`, Fenchel–Young inequality `⟪x, u⟫ - f x ≤ f* u`, `f*` convex and lower
   semicontinuous, `f** ≤ f`, all for every `f`; calculus for `f + c`, `f + ⟪a, ·⟫`, `f (· + a)`, `c f` (`c > 0`)
 - [ ] Fenchel–Moreau: `f** = f` iff `f` is proper, convex, lower semicontinuous (or `f ≡ ±∞`)
-- [~] `u ∈ ∂f x ↔ f* u = ⟪x, u⟫ - f x` (for finite `f x`) and `u ∈ ∂f x → x ∈ ∂f* u`, for every `f`; open: the
-  converse `∂f* = (∂f)⁻¹` for proper lsc convex `f` (needs Fenchel–Moreau)
+- [~] `u ∈ ∂f x ↔ f* u = ⟪x, u⟫ - f x` (for finite `f x`), `↔ f x + f* u = ⟪x, u⟫` for proper `f`, and
+  `u ∈ ∂f x → x ∈ ∂f* u`, for every `f`; the converse wherever `f** x = f x`; open: `∂f* = (∂f)⁻¹` for proper lsc
+  convex `f` (one line after Fenchel–Moreau)
+- [x] `f*` is proper iff `dom f ≠ ∅` and `f` has an affine minorant; weak Fenchel–Rockafellar duality
+  `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)` for every `f`, `g`, `A`; `(⨅ fᵢ)* = ⨆ fᵢ*`; support
+  functions (convex, lsc, positively homogeneous, `N_C x` through `σ_C`)
 - [x] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
 
 Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so
@@ -201,6 +205,17 @@ or recorded here.
   (`Fintype.sum_of_injective`, `Finset.sup_lt_iff`, `fun_prop`). Open: in infinite dimension the convex hull is closed
   (weak compactness), not proved.
 
+- 2026-11-29, Fenchel conjugate (commit `c2cfac0`). No wrong statement, all `EReal` edge cases checked. Fixed: the
+  theorem `HasSubgradientAt.fenchelConjugate` hid the definition inside its namespace (renamed
+  `hasSubgradientAt_fenchelConjugate`); `fenchelConjugate_top`/`_bot` stated with `⊤`/`⊥` for `simp`; the `EReal`
+  helpers in general form with descriptive names (`ereal_sub_le_comm`, `ereal_sub_add_eq_add_sub`,
+  `ereal_sub_add_coe`, `ereal_iSup_add_coe`); new: properness of `f*` (`isProper_fenchelConjugate_iff`,
+  `HasSubgradientAt.isProper_fenchelConjugate`, which makes the Moreau decomposition in M3 independent of
+  Fenchel–Moreau), the converse at points with `f** x = f x`, the additive Fenchel–Young forms, `f* u = ⊥ ↔ f ≡ ⊤`,
+  `f*** = f*`, `f* 0 = -inf f`, `(⨅ fᵢ)*`, `0*`, `⟪a, ·⟫*`, composition with isometries and invertible maps,
+  `(g ∘ A)* (A† w) ≤ g* w`, weak Fenchel–Rockafellar duality, support-function API; the Mathlib search recorded in
+  `DESIGN.md`; docstrings. Not done (optional): `(f (c • ·))*`, `(γ/2 ‖·‖²)*`, subadditivity of `σ_C`,
+  `σ_C = σ_{closed convex hull}`.
 ## Open questions for the author
 
 - Chapter numbers of [BC] are cited from memory of the first edition's layout; the 2nd edition has 31 chapters
