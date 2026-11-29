@@ -154,8 +154,8 @@ use of AI.
 
 ## Reviews
 
-After each step an independent review agent reads the new code against the references, and its findings are fixed
-or recorded here.
+An independent review agent reads the new code against the references, and its findings are fixed or recorded here.
+Until 2026-11-30 this happened after each step; from then on once per milestone or substantial part of one.
 
 - 2026-11-29, M0 and M1 as of commit `116a992`. No wrong definition or theorem. Fixed: the axiom check covered only
   14 listed theorems and missed `set_option warn.sorry false` and `axiom` declarations (now every declaration is
