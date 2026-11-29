@@ -86,7 +86,8 @@ a lower semicontinuous convex `φ : E → ℝ` on a closed convex set is the sup
   is Cauchy by strong convexity (no weak compactness)
 - [x] `p = prox_f x ↔ x - p ∈ ∂f p` (`←` for every `f`, no completeness); `prox_f` is firmly nonexpansive;
   `prox_{ι_C}` is the nearest point of `C`, `x - p ∈ N_C p`; fixed points are minimizers; `prox_{γ f}`
-- [ ] Moreau envelope: convex, Fréchet differentiable, `∇(e_γ f) = (id - prox_{γf}) / γ`
+- [x] Moreau envelope: real valued, convex, Fréchet differentiable (`HasGradientAt`), `∇(e_γ f) = (id - prox_{γf}) / γ`,
+  gradient `γ⁻¹`-Lipschitz; `e_γ f ≤ f` with the same infimum; `id - prox f` nonexpansive
 - [x] Moreau decomposition `x = prox_f x + prox_{f*} x`
 
 Mathlib has the projection onto a complete convex set (`exists_norm_eq_iInf_of_complete_convex`) and its
