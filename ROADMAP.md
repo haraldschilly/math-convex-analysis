@@ -97,9 +97,11 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 (also for M7). `H × ℝ` has no inner product instance; a projection onto an epigraph needs `WithLp 2 (H × ℝ)`.
 
 ## M4. Monotone operators
-- [ ] monotone and maximal monotone set-valued operators `H → Set H`
-- [ ] resolvent of a monotone operator is firmly nonexpansive
-- [ ] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f`
+- [x] monotone and maximal monotone set-valued operators `H → Set H`; `∂f` is monotone for every `f`
+- [x] resolvent of a monotone operator is firmly nonexpansive, single valued and nonexpansive; the resolvent of `∂f` is
+  `prox f`
+- [x] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f` (the existence
+  of proximal points) and the easy direction of Minty's theorem. Open: the converse direction of Minty's theorem
 
 ## M5. Duality and KKT
 - [x] Fenchel–Rockafellar duality: weak duality for every `f`, `g`, `A`; strong duality with dual attainment and no

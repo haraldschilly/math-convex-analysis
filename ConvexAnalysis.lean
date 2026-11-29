@@ -9,6 +9,7 @@ import ConvexAnalysis.MaxRule
 import ConvexAnalysis.Conjugate
 import ConvexAnalysis.FenchelMoreau
 import ConvexAnalysis.Prox
+import ConvexAnalysis.MonotoneOperator
 import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Polyhedral
 import ConvexAnalysis.Gradient
