@@ -104,10 +104,16 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 ## M5. Duality and KKT
 - [ ] Fenchel–Rockafellar duality: weak duality; strong duality under a constraint qualification
 - [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
-- [x] Slater's condition implies strong duality and existence of a dual solution (`exists_isMinOn_lagrangian_of_isMinOn`);
-  the multiplier theorem `exists_lagrangeMultipliers` needs no topology (separation in `ℝ × ℝ^ι`)
+- [~] Slater's condition implies strong duality and existence of a dual solution: done for inequality constraints on a
+  convex set without a primal minimizer (`exists_dual_eq_primal`, multipliers for any lower bound,
+  `exists_lagrangeMultipliers_of_le`, no topology), and at a primal minimizer with equality constraints (saddle point
+  `isSaddlePointOn_lagrangian`); open: equality constraints without a primal minimizer (value function
+  `v k = inf {f₀ y + ∑ μ g y | A y = b + k}` on `range A`, convex and finite, hence subdifferentiable at `0`)
 - [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
-  `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`)
+  `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
+  continuity, with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for
+  differentiable convex `f` (`Gradient.lean`). Open: the refined Slater condition (affine inequalities only feasible),
+  which needs Farkas (M6)
 
 For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
 point, and `ι_{Ax = b}` is the summand without continuity. The relative interior is needed only for the refined
@@ -253,6 +259,16 @@ or recorded here.
   minimizes, monotonicity in `γ`, `IsProxAt.moreauEnvelope_eq` for every `f`, the public value formula; `γ ≥ 0` in
   `iInf_moreauEnvelope`; the `γ = 0` convention in the docstring. Not done: the scaled Moreau identity (needs the
   scaled Moreau decomposition), infimal convolution, `e_γ f ↑ f` as `γ ↓ 0`, convexity of `e_γ f` for every convex `f`.
+- 2026-11-30, KKT (commit `fda066c`). No wrong statement; edge cases (empty `ι`, `EuclideanSpace`) checked. Fixed:
+  "strong duality" assumed a primal minimizer; now multipliers exist for any lower bound
+  (`exists_lagrangeMultipliers_of_le`) and the zero gap with dual attainment holds without a minimizer for inequality
+  constraints (`exists_dual_eq_primal`); the wording in README and here; `def lagrangian` with `⟪A y - b, ν⟫` (point
+  first); the shared step `isMinOn_lagrangian_of_stationary`; `lagrangian_le` with explicit `f₀` (it did not
+  elaborate before); new: KKT with an abstract convex set, in finite dimension without continuity, the iff form, the
+  gradient form and `∂f x = {∇f x}` (`Gradient.lean`), the matrix form on `ℝⁿ`, the saddle point with Mathlib's
+  `IsSaddlePointOn`; counterexamples for completeness, continuity of `g i` and the condition on `A` in the docstring;
+  [BC] chapters 19 and 27 (titles checked at Crossref). Not done: equality constraints without a primal minimizer, the
+  refined Slater condition, dropping the continuity of `f₀`.
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
