@@ -134,8 +134,10 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.
 
 ## M6. Linear programming
-- [ ] strong duality for linear programs, from Farkas' lemma (Mathlib's dual cones)
-- [ ] complementary slackness
+- [x] strong duality for linear programs (standard form, matrices), with attainment on both sides and no Slater
+  condition: finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
+  Minkowski–Weyl), Farkas' lemma for cones and matrices, weak duality, existence of a primal solution
+- [x] complementary slackness, and the duality gap `∑ (c j - (yᵀ A) j) x j`
 
 ## M7. Algorithms
 - [ ] gradient descent for `L`-smooth convex `f`: `f xₖ - f* ≤ L ‖x₀ - x*‖² / (2k)`
