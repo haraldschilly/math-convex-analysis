@@ -7,3 +7,4 @@ import ConvexAnalysis.FiniteSum
 import ConvexAnalysis.MaxRule
 import ConvexAnalysis.Conjugate
 import ConvexAnalysis.FenchelMoreau
+import ConvexAnalysis.Prox

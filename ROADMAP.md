@@ -82,10 +82,12 @@ a lower semicontinuous convex `φ : E → ℝ` on a closed convex set is the sup
 `FenchelMoreau.lean` restates this for `EReal` values with vectors of `H`.
 
 ## M3. Proximal operator and Moreau envelope
-- [ ] existence and uniqueness of `prox_f x` for proper lsc convex `f` (complete `H`)
-- [ ] `p = prox_f x ↔ x - p ∈ ∂f p`; `prox_f` is firmly nonexpansive; `prox_{ι_C}` is the projection onto `C`
+- [x] existence and uniqueness of `prox_f x` for proper lsc convex `f` (complete `H`), by a minimizing sequence that
+  is Cauchy by strong convexity (no weak compactness)
+- [x] `p = prox_f x ↔ x - p ∈ ∂f p` (`←` for every `f`, no completeness); `prox_f` is firmly nonexpansive;
+  `prox_{ι_C}` is the nearest point of `C`, `x - p ∈ N_C p`; fixed points are minimizers; `prox_{γ f}`
 - [ ] Moreau envelope: convex, Fréchet differentiable, `∇(e_γ f) = (id - prox_{γf}) / γ`
-- [ ] Moreau decomposition `x = prox_f x + prox_{f*} x`
+- [x] Moreau decomposition `x = prox_f x + prox_{f*} x`
 
 Mathlib has the projection onto a complete convex set (`exists_norm_eq_iInf_of_complete_convex`) and its
 characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_K p`
