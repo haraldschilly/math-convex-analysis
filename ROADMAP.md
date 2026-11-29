@@ -163,3 +163,12 @@ or recorded here.
   `convexFun_zero`, `subdifferential_zero`; the normal cone of `{y | A y = b}`, since `ι_{Ax=b}` is not covered;
   the counterexamples in docstrings and here; citations; DESIGN notes on the adjoint and on PR #45868. Deferred:
   the sandwich lemma (M2, M5), the chain rule for surjective `A` and scaling (M3).
+- 2026-11-29, scaling and the chain rule for surjective maps (commit `d68f98d`). No wrong statement; `c > 0` is
+  needed in `∂(c f) x = c • ∂f x` (counterexample `f ≡ ⊤`, `c = 0`). Fixed: the inclusion `c • ∂f x ⊆ ∂(c f) x` and
+  `HasSubgradientAt.const_mul` for `c ≥ 0` (multipliers `λᵢ = 0` in M5); `mem_subdifferential_const_mul_iff` in the
+  form used for proximal points; the order isomorphism `mulOrderIso` of `EReal` instead of ad hoc lemmas, with
+  `effectiveDomain_const_mul`, `IsProper.const_mul`, `epigraph_const_mul`, `convexFun_const_mul_iff` and
+  `lowerSemicontinuous_const_mul` (needed for `prox_{γf}` in M3); the `0 · ∞ = 0` convention in `DESIGN.md`;
+  `∂(f ∘ A) x ⊆ (ker A)ᗮ` for every `A`; the chain rule for affine maps with surjective linear part and for linear
+  isometry equivalences; a shorter proof through Mathlib's bounded right inverse
+  `nonlinearRightInverseOfSurjective`; docstrings.

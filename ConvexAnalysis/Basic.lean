@@ -31,6 +31,9 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
+* `ConvexAnalysis.ConvexFun.const_mul`, `ConvexAnalysis.IsProper.const_mul`,
+  `ConvexAnalysis.lowerSemicontinuous_const_mul`: multiples `x ↦ (c : EReal) * f x`, with the
+  order isomorphism `ConvexAnalysis.mulOrderIso` of `EReal`.
 * `ConvexAnalysis.mem_interior_epigraph_of_eventually_le` and
   `ConvexAnalysis.lt_of_mem_interior_epigraph`: the interior of the epigraph, as used in
   separation arguments.
@@ -113,17 +116,65 @@ end Order
 
 section Scaling
 
-/-- Multiplication by a positive real number is an order embedding of `EReal`. -/
-theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
-    (c : EReal) * a ≤ c * b ↔ a ≤ b := by
-  refine ⟨fun h ↦ ?_, fun h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le)⟩
-  have h' := mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))
-  rwa [← mul_assoc, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one,
-    one_mul, one_mul] at h'
+/-! Multiples `x ↦ (c : EReal) * f x` of `f : α → EReal`, written with multiplication since
+`EReal` has no scalar multiplication by reals. Mathlib's `EReal` has `0 * ⊤ = 0 * ⊥ = 0`, so the
+multiple with `c = 0` is the zero function, the convention `0 · ∞ = 0` of [R, Section 4]; it is not
+the indicator of `dom f`. -/
 
+/-- Multiplication by a positive real number, as an order isomorphism of `EReal`. Mathlib has no
+such lemma; a candidate for `Mathlib/Data/EReal/Inv.lean`. -/
+noncomputable def mulOrderIso {c : ℝ} (hc : 0 < c) : EReal ≃o EReal :=
+  Equiv.toOrderIso
+    { toFun := fun a ↦ (c : EReal) * a
+      invFun := fun a ↦ ((c⁻¹ : ℝ) : EReal) * a
+      left_inv := fun a ↦ by
+        simp only [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+      right_inv := fun a ↦ by
+        simp only [← mul_assoc, ← EReal.coe_mul, mul_inv_cancel₀ hc.ne', EReal.coe_one,
+          one_mul] }
+    (fun _ _ h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le))
+    (fun _ _ h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le)))
+
+@[simp]
+theorem mulOrderIso_apply {c : ℝ} (hc : 0 < c) (a : EReal) : mulOrderIso hc a = c * a :=
+  rfl
+
+/-- Multiplication by a positive real number preserves and reflects `≤`. -/
+theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
+    (c : EReal) * a ≤ c * b ↔ a ≤ b :=
+  (mulOrderIso hc).le_iff_le
+
+/-- Multiplication by a positive real number preserves and reflects `<`. -/
 theorem coe_mul_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
     (c : EReal) * a < c * b ↔ a < b :=
-  lt_iff_lt_of_le_iff_le (coe_mul_le_coe_mul_iff hc)
+  (mulOrderIso hc).lt_iff_lt
+
+theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a < ⊤ ↔ a < ⊤ := by
+  conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
+  exact coe_mul_lt_coe_mul_iff hc
+
+theorem bot_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a : EReal} : ⊥ < (c : EReal) * a ↔ ⊥ < a := by
+  conv_lhs => rw [← EReal.coe_mul_bot_of_pos hc]
+  exact coe_mul_lt_coe_mul_iff hc
+
+variable {α : Type*} {f : α → EReal} {c : ℝ}
+
+theorem effectiveDomain_const_mul (hc : 0 < c) :
+    effectiveDomain (fun x ↦ (c : EReal) * f x) = effectiveDomain f := by
+  ext x
+  exact coe_mul_lt_top_iff hc
+
+theorem IsProper.const_mul (hf : IsProper f) (hc : 0 < c) :
+    IsProper (fun x ↦ (c : EReal) * f x) :=
+  ⟨fun x ↦ (bot_lt_coe_mul_iff hc).2 (hf.bot_lt x),
+    (effectiveDomain_const_mul hc).symm ▸ hf.nonempty_effectiveDomain⟩
+
+/-- The epigraph of `c * f` is the preimage of the epigraph of `f` under `(x, t) ↦ (x, t / c)`. -/
+theorem epigraph_const_mul (hc : 0 < c) :
+    epigraph (fun x ↦ (c : EReal) * f x) = (fun p : α × ℝ ↦ (p.1, c⁻¹ * p.2)) ⁻¹' epigraph f := by
+  ext ⟨x, t⟩
+  simp only [mem_epigraph, mem_preimage]
+  conv_rhs => rw [← coe_mul_le_coe_mul_iff hc, ← EReal.coe_mul, mul_inv_cancel_left₀ hc.ne']
 
 end Scaling
 
@@ -162,8 +213,8 @@ theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x
   have h := hf (x := (x, t)) (y := (y, s)) hx hy ha hb hab
   simpa using h
 
-/-- A nonnegative multiple of a convex function is convex. The multiple is
-`x ↦ (c : EReal) * f x`, since `EReal` has no scalar multiplication by reals. -/
+/-- A nonnegative multiple of a convex function is convex. For `c = 0` the multiple is the zero
+function (see the section on scaling). -/
 theorem ConvexFun.const_mul {f : E → EReal} (hf : ConvexFun f) {c : ℝ} (hc : 0 ≤ c) :
     ConvexFun (fun x ↦ (c : EReal) * f x) := by
   rcases hc.eq_or_lt with rfl | hc
@@ -172,15 +223,15 @@ theorem ConvexFun.const_mul {f : E → EReal} (hf : ConvexFun f) {c : ℝ} (hc :
       simp
     rw [h0]
     exact convexFun_zero
-  · -- the epigraph of `c * f` is the preimage of the epigraph of `f` under `(x, t) ↦ (x, t / c)`
-    have he : epigraph (fun x ↦ (c : EReal) * f x) =
-        (LinearMap.id.prodMap (c⁻¹ • LinearMap.id) : E × ℝ →ₗ[ℝ] E × ℝ) ⁻¹' epigraph f := by
-      ext ⟨x, t⟩
-      simp only [mem_epigraph, mem_preimage, LinearMap.prodMap_apply, LinearMap.id_coe, id_eq,
-        LinearMap.smul_apply, smul_eq_mul]
-      conv_rhs => rw [← coe_mul_le_coe_mul_iff hc, ← EReal.coe_mul, mul_inv_cancel_left₀ hc.ne']
-    rw [ConvexFun, he]
-    exact hf.linear_preimage _
+  · rw [ConvexFun, epigraph_const_mul hc]
+    exact hf.linear_preimage (LinearMap.id.prodMap (c⁻¹ • LinearMap.id))
+
+theorem convexFun_const_mul_iff {f : E → EReal} {c : ℝ} (hc : 0 < c) :
+    ConvexFun (fun x ↦ (c : EReal) * f x) ↔ ConvexFun f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.const_mul hc.le⟩
+  have h' := h.const_mul (inv_nonneg.2 hc.le)
+  simpa only [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+    using h'
 
 /-- The effective domain of a convex function is convex. -/
 theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :
@@ -258,6 +309,13 @@ theorem lt_of_mem_interior_epigraph {f : α → EReal} {p : α × ℝ}
     (Continuous.continuousAt (by fun_prop)).preimage_mem_nhds (by simpa using hp)
   obtain ⟨t, ht, htp⟩ := h.exists_lt
   exact lt_of_le_of_lt (show f p.1 ≤ (t : EReal) from htp) (EReal.coe_lt_coe_iff.2 ht)
+
+/-- A nonnegative multiple of a lower semicontinuous function is lower semicontinuous. -/
+theorem lowerSemicontinuous_const_mul {f : α → EReal} (hf : LowerSemicontinuous f) {c : ℝ}
+    (hc : 0 ≤ c) : LowerSemicontinuous fun x ↦ (c : EReal) * f x := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa using lowerSemicontinuous_const (z := (0 : EReal)) (α := α)
+  · exact (mulOrderIso hc).continuous.comp_lowerSemicontinuous hf (mulOrderIso hc).monotone
 
 end Topology
 

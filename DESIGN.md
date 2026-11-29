@@ -48,6 +48,11 @@ Results that depend on the convention:
   is not convex. So `ConvexFun.add` (planned for M2) assumes that `f` and `g` never take the value `⊥`.
 - Fenchel–Young. It is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`, which holds for every `f`. The form
   `⟪x, u⟫ ≤ f x + f* u` fails for `f ≡ ⊤`: then `f* ≡ ⊥`, and `⊤ + ⊥ = ⊥`.
+- Multiples. `EReal` has no scalar multiplication by reals, so the multiple `c f` is written
+  `fun x ↦ (c : EReal) * f x`. Mathlib's `EReal` has `0 * ⊤ = 0 * ⊥ = 0`, so for `c = 0` this is the zero
+  function, the convention `0 · ∞ = 0` of [R, Section 4], not the indicator of `dom f`. Hence scaling
+  `∂(c f) x = c • ∂f x` holds for `c > 0` only: for `f ≡ ⊤`, `∂(0 f) x = {0}` but `0 • ∂f x = ∅`. The inclusion
+  `c • ∂f x ⊆ ∂(c f) x` holds for `c ≥ 0`, which covers Lagrange multipliers `λᵢ = 0`.
 - Lower semicontinuity of sums. Addition on `EReal` is not continuous at `(⊥, ⊤)` and `(⊤, ⊥)`, and `EReal` has no
   `ContinuousAdd` instance. Use Mathlib's `LowerSemicontinuous.add'` with `EReal.continuousAt_add`.
 

@@ -27,6 +27,7 @@ public import Mathlib.Analysis.InnerProductSpace.Continuous
 * `ConvexAnalysis.HasSubgradientAt.isProper`: a function with a subgradient somewhere is proper.
 * `ConvexAnalysis.convex_subdifferential`, `ConvexAnalysis.isClosed_subdifferential`.
 * `ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential`: `∂f` is a monotone operator.
+* `ConvexAnalysis.subdifferential_const_mul`: scaling, `∂(c f) x = c • ∂f x` for `c > 0`.
 * `ConvexAnalysis.subdifferential_convexIndicator`: `∂ι_C x = N_C x`.
 * `ConvexAnalysis.isMinOn_of_mem_subdifferential_neg_mem_normalCone`: `0 ∈ ∂f x + N_C x` implies
   that `x` minimizes `f` on `C`, for any `f`.
@@ -190,27 +191,44 @@ theorem subdifferential_comp_add_right (f : H → EReal) (b z : H) :
 theorem hasSubgradientAt_const_mul_iff {c : ℝ} (hc : 0 < c) :
     HasSubgradientAt (fun y ↦ (c : EReal) * f y) (c • u) x ↔ HasSubgradientAt f u x := by
   simp only [hasSubgradientAt_iff, mem_effectiveDomain]
-  refine and_congr ?_ (and_congr ?_ (forall_congr' fun y ↦ ?_))
-  · conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
-    exact coe_mul_lt_coe_mul_iff hc
-  · conv_lhs => rw [← EReal.coe_mul_bot_of_pos hc]
-    exact coe_mul_lt_coe_mul_iff hc
-  · rw [real_inner_smul_right, EReal.coe_mul, ← EReal.left_distrib_of_nonneg_of_ne_top
-      (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c), coe_mul_le_coe_mul_iff hc]
+  refine and_congr (coe_mul_lt_top_iff hc) (and_congr (bot_lt_coe_mul_iff hc)
+    (forall_congr' fun y ↦ ?_))
+  rw [real_inner_smul_right, EReal.coe_mul, ← EReal.left_distrib_of_nonneg_of_ne_top
+    (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c), coe_mul_le_coe_mul_iff hc]
+
+/-- For `c ≥ 0`, `c • u` is a subgradient of `c * f` if `u` is a subgradient of `f`. At `c = 0`
+the multiple is the zero function, as `0 * ⊤ = 0 * ⊥ = 0` in `EReal`. -/
+theorem HasSubgradientAt.const_mul (h : HasSubgradientAt f u x) {c : ℝ} (hc : 0 ≤ c) :
+    HasSubgradientAt (fun y ↦ (c : EReal) * f y) (c • u) x := by
+  rcases hc.eq_or_lt with rfl | hc
+  · have h0 : (fun y ↦ ((0 : ℝ) : EReal) * f y) = fun _ ↦ ((0 : ℝ) : EReal) := by
+      ext
+      simp
+    rw [h0, zero_smul]
+    exact hasSubgradientAt_const 0 x
+  · exact (hasSubgradientAt_const_mul_iff hc).2 h
+
+/-- For `c > 0`, `v` is a subgradient of `c * f` iff `c⁻¹ • v` is a subgradient of `f`; the form
+used for proximal points of `c * f`. -/
+theorem mem_subdifferential_const_mul_iff {c : ℝ} (hc : 0 < c) :
+    v ∈ subdifferential (fun y ↦ (c : EReal) * f y) x ↔ c⁻¹ • v ∈ subdifferential f x := by
+  rw [mem_subdifferential, mem_subdifferential, ← hasSubgradientAt_const_mul_iff (f := f) hc,
+    smul_inv_smul₀ hc.ne']
 
 /-- Scaling: `∂(c f) x = c • ∂f x` for `c > 0` [BC, Chapter 16]. The multiple is
-`y ↦ (c : EReal) * f y`, since `EReal` has no scalar multiplication by reals. -/
+`y ↦ (c : EReal) * f y`, since `EReal` has no scalar multiplication by reals. The equality fails
+at `c = 0`: for `f ≡ ⊤` the multiple is `0`, with `∂0 x = {0}`, while `0 • ∂f x = ∅`. -/
 theorem subdifferential_const_mul {c : ℝ} (hc : 0 < c) (f : H → EReal) (x : H) :
     subdifferential (fun y ↦ (c : EReal) * f y) x = c • subdifferential f x := by
   ext v
-  rw [mem_smul_set]
-  constructor
-  · intro hv
-    refine ⟨c⁻¹ • v, ?_, smul_inv_smul₀ hc.ne' v⟩
-    rw [mem_subdifferential, ← hasSubgradientAt_const_mul_iff hc, smul_inv_smul₀ hc.ne']
-    exact hv
-  · rintro ⟨u, hu, rfl⟩
-    exact (hasSubgradientAt_const_mul_iff hc).2 hu
+  rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_subdifferential_const_mul_iff hc]
+
+/-- The inclusion `c • ∂f x ⊆ ∂(c f) x` holds for `c ≥ 0`, as needed for Lagrange multipliers
+`λᵢ ≥ 0`. -/
+theorem smul_subset_subdifferential_const_mul {c : ℝ} (hc : 0 ≤ c) (f : H → EReal) (x : H) :
+    c • subdifferential f x ⊆ subdifferential (fun y ↦ (c : EReal) * f y) x := by
+  rintro _ ⟨u, hu, rfl⟩
+  exact HasSubgradientAt.const_mul hu hc
 
 /-- The subdifferential is convex. -/
 theorem convex_subdifferential (f : H → EReal) (x : H) : Convex ℝ (subdifferential f x) := by
