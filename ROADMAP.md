@@ -37,17 +37,18 @@ The order follows dependencies: later milestones use earlier ones.
   `∂(f ∘ A) 0 = [0, ∞)`, `∂f 0 = ∅`; and the condition must be on `g` in `K`, not on `f` or on `g ∘ A`: `A = 0`,
   `f = 0`, `g t = -√t` give `∂(f + g ∘ A) 0 = {0}`, `∂g 0 = ∅`.
 - [x] normal cone of an affine subspace: `N_{A⁻¹{b}} x = (ker A)ᗮ`, `= range A†` in finite dimension. The
-  indicator `ι_{Ax=b}` is nowhere continuous, so the rules above never give its subdifferential; KKT with equality
-  constraints uses this formula.
+  indicator `ι_{Ax=b}` is continuous at no point of `{Ax = b}` unless `A = 0`, so the rules above never give its
+  subdifferential; KKT with equality constraints uses this formula.
 - [x] chain rule `∂(f ∘ A) x = A† (∂f (A x))` for surjective `A`, any `f`, no qualification and no convexity
   (`u ⊥ ker A`, then the open mapping theorem `ContinuousLinearMap.exists_preimage_norm_le` and Riesz give `w`
   with `A† w = u`); needed in M3 for the prox of `f ∘ L` with `L L† = id`
 - [x] scaling `∂(c f) x = c • ∂f x` for `c > 0`, with `(c : EReal) * f y` (there is no `SMul ℝ EReal`), and
   `ConvexFun.const_mul` for `c ≥ 0`; needed in M3 (`prox_{γf}`) and M5 (multiples `λᵢ fᵢ`)
-- [x] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` for convex `fᵢ` that never take the value `⊥`, if all but one `fᵢ` are
-  continuous at a common point of all domains (in finite dimension: interior to all but one domain), by induction;
-  with `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, and continuity of `EReal`
-  sums at finite values (`EReal.continuousAt_add`)
+- [x] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` for convex `fᵢ`, if all but one `fᵢ` are continuous at a common point of
+  all domains (in finite dimension: interior to all but one domain), by induction; no properness needed (if some
+  `fᵢ` takes the value `⊥`, both sides are empty). The form for KKT: `∂(g + ∑ fᵢ) = ∂g + ∑ ∂fᵢ` with all `fᵢ`
+  continuous. With `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, continuity of
+  `EReal` sums at points where all summands are `< ⊤`, and the easy inclusion `∑ ∂fᵢ x ⊆ ∂(∑ fᵢ) x`
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
   weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either
   transport it through `InnerProductSpace.toDual` or state the rule with the closed convex hull.
@@ -60,7 +61,8 @@ The order follows dependencies: later milestones use earlier ones.
 - [ ] `y ∈ ∂f x ↔ f x + f* y = ⟪x, y⟫`, and `∂f* = (∂f)⁻¹` for proper lsc convex `f`
 - [ ] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
 
-Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so `f*` is convex), composition
+Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so
+`f*` is convex), composition
 with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
 Mathlib has `ConvexOn.univ_sSup_affine_eq` (`Mathlib/Analysis/Convex/Approximation.lean`): a lower semicontinuous
 convex `φ : E → ℝ` is the supremum of its continuous affine minorants, the core of Fenchel–Moreau for real valued `f`.
@@ -173,3 +175,12 @@ or recorded here.
   `∂(f ∘ A) x ⊆ (ker A)ᗮ` for every `A`; the chain rule for affine maps with surjective linear part and for linear
   isometry equivalences; a shorter proof through Mathlib's bounded right inverse
   `nonlinearRightInverseOfSurjective`; docstrings.
+- 2026-11-29, finite sums (commit `9b7dc98`). No wrong statement. Fixed: the finite sum rule needs no hypothesis
+  that the `fᵢ` never take the value `⊥` (both sides are empty otherwise), like the rule for two functions; the
+  corollaries `subdifferential_sum_of_continuousAt` (all summands continuous, also for empty `s`) and
+  `subdifferential_add_sum` (`∂(g + ∑ fᵢ)`, the form for KKT); the easy inclusion `subset_subdifferential_sum` and
+  `HasSubgradientAt.sum`; `continuousAt_convexIndicator_of_mem_interior` (for Slater points); `continuousAt_sum`
+  needs only values `< ⊤`; `dom (∑ fᵢ) ⊇ ⋂ dom fᵢ` without hypotheses; `ConvexFun.add_of_bot_lt_right`; Mathlib's
+  `WithBot.bot_lt_sum_iff` instead of an own lemma; shorter proofs by `Finset.sum_induction`; the false claim that
+  `ι_{Ax=b}` is continuous nowhere (it is continuous off the set, and everywhere for `A = 0`); citations.
+  Recorded, not done: `ConvexFun.add` holds under the weaker `{f = ⊥} ⊆ dom g` (not needed so far).

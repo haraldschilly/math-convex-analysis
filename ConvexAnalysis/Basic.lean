@@ -235,7 +235,8 @@ theorem convexFun_const_mul_iff {f : E → EReal} {c : ℝ} (hc : 0 < c) :
   simpa only [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
     using h'
 
-/-- If `f x = ⊥` and `f y < ⊤`, a convex `f` is `⊥` at every point `a • x + b • y` with `a > 0`. -/
+/-- If `f x = ⊥` and `f y < ⊤`, a convex `f` is `⊥` at every convex combination `a • x + b • y`
+with `a > 0` (and `b ≥ 0`, `a + b = 1`). -/
 theorem ConvexFun.apply_smul_add_smul_eq_bot {f : E → EReal} (hf : ConvexFun f) {x y : E}
     (hx : f x = ⊥) (hy : f y < ⊤) {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hab : a + b = 1) :
     f (a • x + b • y) = ⊥ := by
@@ -248,17 +249,18 @@ theorem ConvexFun.apply_smul_add_smul_eq_bot {f : E → EReal} (hf : ConvexFun f
   have e : a * ((M - 1 - b * s) / a) = M - 1 - b * s := by field_simp
   linarith
 
-/-- The sum of two convex functions is convex if one of them never takes the value `⊥`. Some
-such hypothesis is needed, since `⊥ + ⊤ = ⊥` in `EReal` (`DESIGN.md`, section 3). -/
+/-- The sum of two convex functions is convex if the first one never takes the value `⊥`; see
+`ConvexFun.add_of_bot_lt_right` for the second. Some such hypothesis is needed, since
+`⊥ + ⊤ = ⊥` in `EReal` (`DESIGN.md`, section 3). -/
 theorem ConvexFun.add {f g : E → EReal} (hf : ConvexFun f) (hg : ConvexFun g)
-    (hf' : ∀ x, ⊥ < f x) : ConvexFun (f + g) := by
+    (hbot : ∀ x, ⊥ < f x) : ConvexFun (f + g) := by
   rintro ⟨x, t⟩ hx ⟨y, s⟩ hy a b ha hb hab
   simp only [mem_epigraph, Pi.add_apply, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hx hy ⊢
   -- `g < ⊤` where `f + g` is below a real number, since `f > ⊥`
   have hlt : ∀ z (r : ℝ), f z + g z ≤ r → g z < ⊤ := by
     intro z r h
     refine lt_top_iff_ne_top.2 fun hz ↦ ?_
-    rw [hz, EReal.add_top_of_ne_bot (hf' z).ne'] at h
+    rw [hz, EReal.add_top_of_ne_bot (hbot z).ne'] at h
     exact (EReal.coe_lt_top r).not_ge h
   by_cases hgx : g x = ⊥
   · rcases ha.eq_or_lt with rfl | ha
@@ -281,9 +283,9 @@ theorem ConvexFun.add {f g : E → EReal} (hf : ConvexFun f) (hg : ConvexFun g)
     refine lt_top_iff_ne_top.2 fun hfz ↦ ?_
     rw [hfz, EReal.top_add_of_ne_bot hz] at h
     exact (EReal.coe_lt_top r).not_ge h
-  have hr1 : f x = (f x).toReal := (EReal.coe_toReal (hflt x t hgx hx).ne (hf' x).ne').symm
+  have hr1 : f x = (f x).toReal := (EReal.coe_toReal (hflt x t hgx hx).ne (hbot x).ne').symm
   have hr2 : g x = (g x).toReal := (EReal.coe_toReal (hlt x t hx).ne hgx).symm
-  have hq1 : f y = (f y).toReal := (EReal.coe_toReal (hflt y s hgy hy).ne (hf' y).ne').symm
+  have hq1 : f y = (f y).toReal := (EReal.coe_toReal (hflt y s hgy hy).ne (hbot y).ne').symm
   have hq2 : g y = (g y).toReal := (EReal.coe_toReal (hlt y s hy).ne hgy).symm
   have h1 := hf.apply_smul_add_smul_le hr1.le hq1.le ha hb hab
   have h2 := hg.apply_smul_add_smul_le hr2.le hq2.le ha hb hab
@@ -298,19 +300,19 @@ theorem ConvexFun.add {f g : E → EReal} (hf : ConvexFun f) (hg : ConvexFun g)
         EReal) := (EReal.coe_add _ _).symm
     _ ≤ ((a * t + b * s : ℝ) : EReal) := EReal.coe_le_coe_iff.2 (by linarith)
 
+/-- The sum of two convex functions is convex if the second one never takes the value `⊥`. -/
+theorem ConvexFun.add_of_bot_lt_right {f g : E → EReal} (hf : ConvexFun f) (hg : ConvexFun g)
+    (hbot : ∀ x, ⊥ < g x) : ConvexFun (f + g) := by
+  rw [add_comm]
+  exact hg.add hf hbot
+
 /-- A finite sum of convex functions that never take the value `⊥` is convex. -/
 theorem ConvexFun.sum {ι : Type*} {s : Finset ι} {f : ι → E → EReal}
     (hf : ∀ i ∈ s, ConvexFun (f i)) (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) :
-    ConvexFun (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using convexFun_zero
-  | insert j s hj ih =>
-    rw [Finset.sum_insert hj]
-    exact (hf j (Finset.mem_insert_self j s)).add
-      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-        fun i hi ↦ hbot i (Finset.mem_insert_of_mem hi))
-      (hbot j (Finset.mem_insert_self j s))
+    ConvexFun (∑ i ∈ s, f i) :=
+  (Finset.sum_induction f (fun φ ↦ ConvexFun φ ∧ ∀ x, ⊥ < φ x)
+    (fun _ _ hφ hψ ↦ ⟨hφ.1.add hψ.1 hφ.2, fun x ↦ EReal.bot_lt_add_iff.2 ⟨hφ.2 x, hψ.2 x⟩⟩)
+    ⟨convexFun_zero, fun _ ↦ EReal.bot_lt_zero⟩ fun i hi ↦ ⟨hf i hi, hbot i hi⟩).1
 
 /-- The effective domain of a convex function is convex. -/
 theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :
@@ -466,6 +468,14 @@ theorem convexFun_convexIndicator_iff [AddCommGroup E] [Module ℝ E] {C : Set E
   refine ⟨fun h ↦ effectiveDomain_convexIndicator C ▸ h.convex_effectiveDomain, fun h ↦ ?_⟩
   rw [ConvexFun, epigraph_convexIndicator]
   exact h.prod (convex_Ici 0)
+
+open Filter Topology in
+/-- The indicator of `C` is continuous at interior points of `C`, where it is locally `0`. -/
+theorem continuousAt_convexIndicator_of_mem_interior [TopologicalSpace E] {C : Set E} {x : E}
+    (hx : x ∈ interior C) : ContinuousAt (convexIndicator C) x := by
+  have h : convexIndicator C =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 hx) fun _ hy ↦ convexIndicator_of_mem hy
+  exact continuousAt_const.congr h.symm
 
 /-- `ι_C` is lower semicontinuous iff `C` is closed. -/
 theorem lowerSemicontinuous_convexIndicator_iff [TopologicalSpace E] {C : Set E} :

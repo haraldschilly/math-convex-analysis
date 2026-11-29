@@ -278,8 +278,9 @@ theorem subdifferential_add_comp_continuousLinearMap_of_mem_interior [FiniteDime
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- The normal cone of the affine subspace `{y | A y = b}` at one of its points is the orthogonal
-complement of `ker A`. The indicator of this set is nowhere continuous unless `K = 0`, so the
-sum and chain rules above do not give its subdifferential. -/
+complement of `ker A`. Unless `A = 0`, the indicator of this set is continuous at none of its
+points (a proper closed affine subspace has empty interior), so the sum and chain rules above do
+not give its subdifferential. -/
 theorem normalCone_preimage_singleton (A : H →L[ℝ] K) {b : K} {x : H} (hx : A x = b) :
     normalCone (A ⁻¹' {b}) x = (A.ker)ᗮ := by
   ext u
