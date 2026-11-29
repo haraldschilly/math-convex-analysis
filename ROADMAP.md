@@ -16,8 +16,10 @@ The order follows dependencies: later milestones use earlier ones.
   a version without hypotheses; a function with a subgradient is proper
 - [x] `∂f x` is convex and closed; `∂f` is a monotone operator
 - [x] normal cone `N_C x = ∂ι_C x`; `N_C x` is a closed convex cone, empty if `x ∉ C`
-- [~] nonempty and bounded subdifferential at points of continuity (Hahn–Banach): nonempty done for
-  continuous convex `f : H → ℝ`; bounded and the extended valued case open
+- [x] nonempty and bounded subdifferential at points of continuity (Hahn–Banach): `∂f x` is bounded if `f` is
+  bounded above near `x`, and nonempty if moreover `f` is convex and `f x > ⊥` (complete `H`); in particular at
+  points of `dom f` where `f` is continuous, and in finite dimension at interior points of `dom f` for proper
+  convex `f`
 - [~] sum rule (Moreau–Rockafellar) `∂(f + g) x = ∂f x + ∂g x` for proper convex `f`, `g` with `f` continuous at a
   point of `dom g`: `⊇` done for any `f`, `g`; `=` done for continuous convex `f : H → ℝ` and `g = ι_C`, `C` convex,
   at every `x`

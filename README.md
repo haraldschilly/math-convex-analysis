@@ -16,6 +16,7 @@ Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
 |---|---|
 | [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn ℝ s f`, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
 | [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, normal cone `N_C = ∂ι_C`. For continuous convex `f : H → ℝ`, a convex set `C` and complete `H`: subgradients exist everywhere, the optimality condition `0 ∈ ∂f x + N_C x`, the sum rule `∂(f + ι_C) = ∂f + N_C` |
+| [`ConvexAnalysis/SubgradientExistence.lean`](ConvexAnalysis/SubgradientExistence.lean) | for `f : H → EReal` bounded above near `x`: `∂f x` is bounded, and nonempty if `f` is convex with `f x > ⊥` (complete `H`); hence at points of continuity, and in finite dimension at interior points of the domain of a proper convex `f` |
 
 The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)
 from `ℝⁿ` to Hilbert spaces.
