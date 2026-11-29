@@ -15,6 +15,8 @@ Optimization texts state their results for `ℝⁿ` or Hilbert spaces. A general
 statement carry a pairing, for little gain in the applications we target. Results that need no inner product, such as
 convexity of the epigraph, are stated for real vector spaces.
 
+Status: confirmed by the author on 2026-11-29, after the first slice (M0, M1) was written.
+
 ## 2. Reference text
 
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
