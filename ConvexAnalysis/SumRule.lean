@@ -20,6 +20,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 * `ConvexAnalysis.subdifferential_comp_continuousLinearMap`: the **chain rule**
   `∂(f ∘ A) x = A† (∂f (A x))` for a convex `f`, if `f` is continuous at a point of `dom f` in the
   range of `A`.
+* `ConvexAnalysis.subdifferential_comp_continuousLinearMap_of_surjective`: the chain rule for a
+  surjective `A`, for every `f`, with no qualification.
 * `ConvexAnalysis.normalCone_preimage_singleton`: the normal cone of `{y | A y = b}` is `(ker A)ᗮ`,
   and the range of `A†` in finite dimension (`normalCone_preimage_singleton_eq_range`).
 * `ConvexAnalysis.subdifferential_add`: the **Moreau–Rockafellar sum rule**
@@ -271,6 +273,67 @@ theorem subdifferential_add_comp_continuousLinearMap_of_mem_interior [FiniteDime
     subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) := by
   obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hx₀g
   exact subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀f hM x
+
+/-- **Chain rule for a surjective linear map**, with no qualification and no convexity: if `A` is
+surjective, then `∂(f ∘ A) x = A† (∂f (A x))` for every `f : K → EReal`. A subgradient `u` of
+`f ∘ A` vanishes on `ker A`, so `A y ↦ ⟪y, u⟫` is a well defined linear functional on `K`. It is
+bounded by the open mapping theorem, and the vector `w` that represents it (Riesz) satisfies
+`A† w = u` and is a subgradient of `f` at `A x`. -/
+theorem subdifferential_comp_continuousLinearMap_of_surjective (f : K → EReal) (A : H →L[ℝ] K)
+    (hA : Function.Surjective A) (x : H) :
+    subdifferential (f ∘ A) x = (A†) '' subdifferential f (A x) := by
+  refine subset_antisymm (fun u hu ↦ ?_) (subset_subdifferential_comp_continuousLinearMap f A x)
+  obtain ⟨r, hr⟩ := HasSubgradientAt.exists_coe hu
+  have hu' := (hasSubgradientAt_iff_of_eq_coe hr).1 hu
+  -- `u` is orthogonal to the kernel of `A`
+  have hle : ∀ z, A z = 0 → ⟪z, u⟫_ℝ ≤ 0 := by
+    intro z hz
+    have h := hu' (x + z)
+    have e : (f ∘ A) (x + z) = r := by rw [← hr]; simp [hz]
+    rw [e, add_sub_cancel_left, EReal.coe_le_coe_iff] at h
+    linarith
+  have hker : ∀ z, A z = 0 → ⟪z, u⟫_ℝ = 0 := by
+    intro z hz
+    have h := hle (-z) (by rw [map_neg, hz, neg_zero])
+    rw [inner_neg_left] at h
+    linarith [hle z hz]
+  -- the functional `A y ↦ ⟪y, u⟫` on `K`, through a right inverse `g` of `A`
+  set g := Function.surjInv hA
+  have hg : ∀ k, A (g k) = k := Function.surjInv_eq hA
+  have hgA : ∀ y, ⟪g (A y), u⟫_ℝ = ⟪y, u⟫_ℝ := by
+    intro y
+    have h := hker (g (A y) - y) (by rw [map_sub, hg, sub_self])
+    rw [inner_sub_left] at h
+    linarith
+  let ψ : K →ₗ[ℝ] ℝ :=
+    { toFun := fun k ↦ ⟪g k, u⟫_ℝ
+      map_add' := fun k l ↦ by
+        have h := hker (g (k + l) - (g k + g l)) (by rw [map_sub, map_add, hg, hg, hg, sub_self])
+        rw [inner_sub_left, inner_add_left] at h
+        linarith
+      map_smul' := fun c k ↦ by
+        have h := hker (g (c • k) - c • g k) (by rw [map_sub, map_smul, hg, hg, sub_self])
+        rw [inner_sub_left, real_inner_smul_left] at h
+        simp only [smul_eq_mul, RingHom.id_apply]
+        linarith }
+  obtain ⟨C, -, hC⟩ := A.exists_preimage_norm_le hA
+  let ψc : StrongDual ℝ K := ψ.mkContinuous (C * ‖u‖) fun k ↦ by
+    obtain ⟨y, rfl, hy⟩ := hC k
+    change ‖⟪g (A y), u⟫_ℝ‖ ≤ C * ‖u‖ * ‖A y‖
+    rw [hgA, Real.norm_eq_abs]
+    calc |⟪y, u⟫_ℝ| ≤ ‖y‖ * ‖u‖ := abs_real_inner_le_norm y u
+      _ ≤ C * ‖A y‖ * ‖u‖ := by gcongr
+      _ = C * ‖u‖ * ‖A y‖ := by ring
+  set w := (InnerProductSpace.toDual ℝ K).symm ψc
+  have hw : ∀ y, ⟪A y, w⟫_ℝ = ⟪y, u⟫_ℝ := by
+    intro y
+    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, LinearMap.mkContinuous_apply]
+    exact hgA y
+  refine ⟨w, (hasSubgradientAt_iff_of_eq_coe (f := f) (x := A x) hr).2 fun k ↦ ?_, ?_⟩
+  · have h := hu' (g k)
+    rwa [Function.comp_apply, hg, ← hw, map_sub, hg] at h
+  · refine ext_inner_right ℝ fun y ↦ ?_
+    rw [ContinuousLinearMap.adjoint_inner_left, real_inner_comm (A y) w, hw, real_inner_comm u y]
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- The normal cone of the affine subspace `{y | A y = b}` at one of its points is the orthogonal

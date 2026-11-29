@@ -111,6 +111,22 @@ theorem epigraph_coe (f : α → ℝ) :
 
 end Order
 
+section Scaling
+
+/-- Multiplication by a positive real number is an order embedding of `EReal`. -/
+theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
+    (c : EReal) * a ≤ c * b ↔ a ≤ b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le)⟩
+  have h' := mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))
+  rwa [← mul_assoc, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one,
+    one_mul, one_mul] at h'
+
+theorem coe_mul_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a b : EReal} :
+    (c : EReal) * a < c * b ↔ a < b :=
+  lt_iff_lt_of_le_iff_le (coe_mul_le_coe_mul_iff hc)
+
+end Scaling
+
 section Convex
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -145,6 +161,26 @@ theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x
     f (a • x + b • y) ≤ ((a * t + b * s : ℝ) : EReal) := by
   have h := hf (x := (x, t)) (y := (y, s)) hx hy ha hb hab
   simpa using h
+
+/-- A nonnegative multiple of a convex function is convex. The multiple is
+`x ↦ (c : EReal) * f x`, since `EReal` has no scalar multiplication by reals. -/
+theorem ConvexFun.const_mul {f : E → EReal} (hf : ConvexFun f) {c : ℝ} (hc : 0 ≤ c) :
+    ConvexFun (fun x ↦ (c : EReal) * f x) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · have h0 : (fun x ↦ ((0 : ℝ) : EReal) * f x) = 0 := by
+      ext
+      simp
+    rw [h0]
+    exact convexFun_zero
+  · -- the epigraph of `c * f` is the preimage of the epigraph of `f` under `(x, t) ↦ (x, t / c)`
+    have he : epigraph (fun x ↦ (c : EReal) * f x) =
+        (LinearMap.id.prodMap (c⁻¹ • LinearMap.id) : E × ℝ →ₗ[ℝ] E × ℝ) ⁻¹' epigraph f := by
+      ext ⟨x, t⟩
+      simp only [mem_epigraph, mem_preimage, LinearMap.prodMap_apply, LinearMap.id_coe, id_eq,
+        LinearMap.smul_apply, smul_eq_mul]
+      conv_rhs => rw [← coe_mul_le_coe_mul_iff hc, ← EReal.coe_mul, mul_inv_cancel_left₀ hc.ne']
+    rw [ConvexFun, he]
+    exact hf.linear_preimage _
 
 /-- The effective domain of a convex function is convex. -/
 theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :

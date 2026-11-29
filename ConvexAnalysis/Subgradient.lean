@@ -185,6 +185,33 @@ theorem subdifferential_comp_add_right (f : H → EReal) (b z : H) :
     have e : y + b - (z + b) = y - z := by abel
     rwa [e] at h
 
+/-- Scaling: for `c > 0`, `c • u` is a subgradient of `c * f` at `x` iff `u` is a subgradient of
+`f` at `x`. -/
+theorem hasSubgradientAt_const_mul_iff {c : ℝ} (hc : 0 < c) :
+    HasSubgradientAt (fun y ↦ (c : EReal) * f y) (c • u) x ↔ HasSubgradientAt f u x := by
+  simp only [hasSubgradientAt_iff, mem_effectiveDomain]
+  refine and_congr ?_ (and_congr ?_ (forall_congr' fun y ↦ ?_))
+  · conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
+    exact coe_mul_lt_coe_mul_iff hc
+  · conv_lhs => rw [← EReal.coe_mul_bot_of_pos hc]
+    exact coe_mul_lt_coe_mul_iff hc
+  · rw [real_inner_smul_right, EReal.coe_mul, ← EReal.left_distrib_of_nonneg_of_ne_top
+      (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c), coe_mul_le_coe_mul_iff hc]
+
+/-- Scaling: `∂(c f) x = c • ∂f x` for `c > 0` [BC, Chapter 16]. The multiple is
+`y ↦ (c : EReal) * f y`, since `EReal` has no scalar multiplication by reals. -/
+theorem subdifferential_const_mul {c : ℝ} (hc : 0 < c) (f : H → EReal) (x : H) :
+    subdifferential (fun y ↦ (c : EReal) * f y) x = c • subdifferential f x := by
+  ext v
+  rw [mem_smul_set]
+  constructor
+  · intro hv
+    refine ⟨c⁻¹ • v, ?_, smul_inv_smul₀ hc.ne' v⟩
+    rw [mem_subdifferential, ← hasSubgradientAt_const_mul_iff hc, smul_inv_smul₀ hc.ne']
+    exact hv
+  · rintro ⟨u, hu, rfl⟩
+    exact (hasSubgradientAt_const_mul_iff hc).2 hu
+
 /-- The subdifferential is convex. -/
 theorem convex_subdifferential (f : H → EReal) (x : H) : Convex ℝ (subdifferential f x) := by
   intro u hu v hv a b ha hb hab

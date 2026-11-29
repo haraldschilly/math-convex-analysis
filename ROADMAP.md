@@ -39,11 +39,11 @@ The order follows dependencies: later milestones use earlier ones.
 - [x] normal cone of an affine subspace: `N_{A⁻¹{b}} x = (ker A)ᗮ`, `= range A†` in finite dimension. The
   indicator `ι_{Ax=b}` is nowhere continuous, so the rules above never give its subdifferential; KKT with equality
   constraints uses this formula.
-- [ ] chain rule without a qualification for surjective `A` and any `f` (`u ⊥ ker A`, then the open mapping theorem
-  `ContinuousLinearMap.exists_preimage_norm_le` and Riesz give `w` with `A† w = u`); needed in M3 for the prox of
-  `f ∘ L` with `L L† = id`
-- [ ] scaling `∂(c f) = c ∂f` for `c > 0`, with `(c : EReal) * f y` (there is no `SMul ℝ EReal`); needed in M3
-  (`prox_{γf}`) and M5 (multiples `λᵢ fᵢ`)
+- [x] chain rule `∂(f ∘ A) x = A† (∂f (A x))` for surjective `A`, any `f`, no qualification and no convexity
+  (`u ⊥ ker A`, then the open mapping theorem `ContinuousLinearMap.exists_preimage_norm_le` and Riesz give `w`
+  with `A† w = u`); needed in M3 for the prox of `f ∘ L` with `L L† = id`
+- [x] scaling `∂(c f) x = c • ∂f x` for `c > 0`, with `(c : EReal) * f y` (there is no `SMul ℝ EReal`), and
+  `ConvexFun.const_mul` for `c ≥ 0`; needed in M3 (`prox_{γf}`) and M5 (multiples `λᵢ fᵢ`)
 - [ ] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` if all but one `fᵢ` are continuous at a common point of all domains, by
   induction; needs `ConvexFun.add` (M2) and continuity of `EReal` sums at finite values (`EReal.continuousAt_add`)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
