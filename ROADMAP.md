@@ -231,8 +231,19 @@ or recorded here.
   `strongDual_prod_apply_eq_inner` and `affine_le_of_forall_mem_epigraph_le` factored out of three proofs; the wrong
   Mathlib name `ConvexOn.univ_sSup_affine_eq` in this file corrected to `ConvexOn.sSup_affine_eq`; docstrings. Noted for
   M3: `(f □ g)* = f* + g*` needs `f`, `g` never `⊥` with Mathlib's `⊥ + ⊤ = ⊥`.
+- 2026-11-29, proximal operator (commit `e125495`). No wrong statement. Fixed: the three-point inequality
+  `HasSubgradientAt.add_norm_sq_le` and `HasSubgradientAt.prox_eq` for every `f` (no convexity, completeness, lsc or
+  properness), which shortens the Moreau decomposition; existence without properness; the argument order
+  `IsProxAt f p x` (base point last, as in `HasSubgradientAt f u x`); `IsMinOn` form; `prox f` is `1`-Lipschitz and
+  continuous; Mathlib's orthogonal projection onto a subspace is `prox` of its indicator, and projections onto
+  complete convex sets exist without `CompleteSpace H`; `prox (γ f)` (`prox_const_mul_eq_iff`, the `‖·‖²/(2γ)`
+  form for the Moreau envelope), tilt and translation rules, `prox (½‖·‖²)`; completeness, convexity and lsc
+  counterexamples in the docstring; a wrong docstring claim on `norm_eq_iInf_iff_real_inner_le_zero`; names
+  (`…_sq_le_inner`, `…_iff_hasSubgradientAt`); simpler proofs. Not done: separable sums (`PiLp 2`), shrinkage
+  `prox_{γ‖·‖}`, projection onto balls, `f ∘ L` with `L L† = id`, the scaled Moreau decomposition.
 ## Open questions for the author
 
-- Chapter numbers of [BC] are cited from memory of the first edition's layout; the 2nd edition has 31 chapters
-  (sum rules, the max formula and the max rule may sit in other chapters). Please check `[BC, Chapter n]` against
-  the 2nd edition.
+- [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
+  chapter titles of the 2nd edition at Crossref (DOI `10.1007/978-3-319-48311-5_n`; 30 chapters, item 31 is the
+  erratum), and all match (1, 6, 7, 8, 9, 12, 13, 14, 15, 16, 20, 24). Theorem numbers are still not cited; please
+  confirm the chapter assignments against the book when convenient.
