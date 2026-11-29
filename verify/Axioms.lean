@@ -1,0 +1,17 @@
+import ConvexAnalysis
+
+-- Main theorems: CI fails if any of them uses an axiom beyond propext, Classical.choice, Quot.sound.
+#print axioms ConvexAnalysis.convexFun_coe_iff
+#print axioms ConvexAnalysis.ConvexFun.convex_effectiveDomain
+#print axioms ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph
+#print axioms ConvexAnalysis.convexFun_convexIndicator_iff
+#print axioms ConvexAnalysis.lowerSemicontinuous_convexIndicator_iff
+#print axioms ConvexAnalysis.IsProper.zero_mem_subdifferential_iff
+#print axioms ConvexAnalysis.convex_subdifferential
+#print axioms ConvexAnalysis.isClosed_subdifferential
+#print axioms ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential
+#print axioms ConvexAnalysis.subdifferential_convexIndicator
+#print axioms ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone
+#print axioms ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone_of_finiteDimensional
+#print axioms ConvexAnalysis.subdifferential_add_convexIndicator
+#print axioms ConvexAnalysis.nonempty_subdifferential_of_continuous

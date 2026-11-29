@@ -1,0 +1,20 @@
+name: Lean build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          # --wfail: any warning (including a `sorry`) fails the build
+          build-args: "ConvexAnalysis --wfail"
+          test: false
+          lint: false
+      - name: Check axioms (only propext, Classical.choice, Quot.sound allowed)
+        run: lake env lean verify/Axioms.lean 2>&1 | python3 verify/check_axioms.py verify/Axioms.lean

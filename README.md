@@ -1,0 +1,62 @@
+# Convex analysis and optimization in Lean 4
+
+[![Lean build](https://github.com/haraldschilly/math-convex-analysis/actions/workflows/lean.yml/badge.svg)](https://github.com/haraldschilly/math-convex-analysis/actions/workflows/lean.yml)
+
+A Lean 4 library of convex analysis and convex optimization on top of the current
+[Mathlib](https://github.com/leanprover-community/mathlib4): subdifferentials, conjugate functions,
+proximal operators, duality and KKT conditions, and convergence of first-order methods. Mathlib has
+none of these yet. Our plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in
+Hilbert Spaces* (2nd ed., 2017).
+
+## Status
+
+Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
+
+| File | Content |
+|---|---|
+| [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn`, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
+| [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, normal cone `N_C = ∂ι_C`, existence of subgradients for continuous convex `f`, the optimality condition `0 ∈ ∂f x + N_C x`, the sum rule `∂(f + ι_C) = ∂f + N_C` |
+
+The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)
+from `ℝⁿ` to Hilbert spaces.
+
+## Design
+
+[`DESIGN.md`](DESIGN.md) records the choices and the reasons for them. In short:
+- real Hilbert spaces, with subgradients as vectors;
+- extended real values in Mathlib's `EReal`;
+- convexity of `f : E → EReal` defined by a convex epigraph, with bridge lemmas to Mathlib's `ConvexOn`;
+- all names in the namespace `ConvexAnalysis`, aligned with open Mathlib PRs where they exist.
+
+## Related work
+
+- [optlib](https://github.com/optsuite/optlib) (Apache-2.0) formalizes much of optimization, but
+  on Lean 4.13 and a Mathlib from 2024. It has subgradients, proximal operators, KKT conditions under
+  constraint qualifications and convergence rates. It does not have conjugate functions, strong
+  duality or minimax. Code adapted from optlib names its source and authors.
+- Mathlib has convex functions, Hahn–Banach separation, cones and Farkas-type lemmas, and Sion's minimax
+  theorem (`Mathlib/Topology/Sion.lean`). An open Mathlib PR, #45868, proposes subgradients along a
+  bilinear pairing.
+
+## Build
+
+Toolchain and Mathlib follow Mathlib master. The exact commit is pinned in `lake-manifest.json`.
+`lake update` moves to a newer Mathlib.
+
+```sh
+lake exe cache get          # Mathlib build cache
+lake build --wfail          # a warning, including `sorry`, fails the build
+lake env lean verify/Axioms.lean
+```
+
+CI checks both on every push. The axiom check allows only `propext`, `Classical.choice` and `Quot.sound`.
+
+## Use of AI
+
+This library is written with substantial assistance from Claude (Anthropic), which drafts
+statements and proofs. Lean checks every proof. A human, the author, checks that each statement says
+what its docstring claims. Contributions to Mathlib, if any, follow Mathlib's own rules on AI use.
+
+## License
+
+Apache-2.0.

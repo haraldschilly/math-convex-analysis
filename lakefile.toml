@@ -1,0 +1,15 @@
+name = "ConvexAnalysis"
+defaultTargets = ["ConvexAnalysis"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+# tracks Mathlib master; the exact commit is pinned in lake-manifest.json (bump with `lake update`)
+rev = "master"
+
+[[lean_lib]]
+name = "ConvexAnalysis"
