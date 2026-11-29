@@ -64,10 +64,12 @@ The order follows dependencies: later milestones use earlier ones.
 ## M2. Conjugation
 - [x] Fenchel conjugate `f*`, Fenchel–Young inequality `⟪x, u⟫ - f x ≤ f* u`, `f*` convex and lower
   semicontinuous, `f** ≤ f`, all for every `f`; calculus for `f + c`, `f + ⟪a, ·⟫`, `f (· + a)`, `c f` (`c > 0`)
-- [ ] Fenchel–Moreau: `f** = f` iff `f` is proper, convex, lower semicontinuous (or `f ≡ ±∞`)
-- [~] `u ∈ ∂f x ↔ f* u = ⟪x, u⟫ - f x` (for finite `f x`), `↔ f x + f* u = ⟪x, u⟫` for proper `f`, and
-  `u ∈ ∂f x → x ∈ ∂f* u`, for every `f`; the converse wherever `f** x = f x`; open: `∂f* = (∂f)⁻¹` for proper lsc
-  convex `f` (one line after Fenchel–Moreau)
+- [x] Fenchel–Moreau: `f** = f` iff `f` is proper, convex, lower semicontinuous (or `f ≡ ±∞`), complete `H`; via
+  affine minorants (`exists_affine_minorant_of_lt`); the real valued case; a closed convex set is the intersection
+  of the half-spaces `⟪·, u⟫ ≤ σ_C u`
+- [x] `u ∈ ∂f x ↔ f* u = ⟪x, u⟫ - f x` (for finite `f x`), `↔ f x + f* u = ⟪x, u⟫` for proper `f`, and
+  `u ∈ ∂f x → x ∈ ∂f* u`, for every `f`; the converse wherever `f** x = f x`; `∂f* = (∂f)⁻¹` and `f*` proper for
+  proper lsc convex `f`
 - [x] `f*` is proper iff `dom f ≠ ∅` and `f` has an affine minorant; weak Fenchel–Rockafellar duality
   `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)` for every `f`, `g`, `A`; `(⨅ fᵢ)* = ⨆ fᵢ*`; support
   functions (convex, lsc, positively homogeneous, `N_C x` through `σ_C`)
