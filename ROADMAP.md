@@ -77,8 +77,9 @@ The order follows dependencies: later milestones use earlier ones.
 
 Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so
 `f*` is convex), composition with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
-Mathlib has `ConvexOn.univ_sSup_affine_eq` (`Mathlib/Analysis/Convex/Approximation.lean`): a lower semicontinuous
-convex `φ : E → ℝ` is the supremum of its continuous affine minorants, the core of Fenchel–Moreau for real valued `f`.
+Mathlib has `ConvexOn.sSup_affine_eq` and `ConvexOn.exists_affine_le_of_lt` (`Mathlib/Analysis/Convex/Approximation.lean`):
+a lower semicontinuous convex `φ : E → ℝ` on a closed convex set is the supremum of its continuous affine minorants;
+`FenchelMoreau.lean` restates this for `EReal` values with vectors of `H`.
 
 ## M3. Proximal operator and Moreau envelope
 - [ ] existence and uniqueness of `prox_f x` for proper lsc convex `f` (complete `H`)
@@ -218,6 +219,16 @@ or recorded here.
   `(g ∘ A)* (A† w) ≤ g* w`, weak Fenchel–Rockafellar duality, support-function API; the Mathlib search recorded in
   `DESIGN.md`; docstrings. Not done (optional): `(f (c • ·))*`, `(γ/2 ‖·‖²)*`, subadditivity of `σ_C`,
   `σ_C = σ_{closed convex hull}`.
+- 2026-11-29, Fenchel–Moreau (commit `7aeb976`). No wrong statement. Fixed: completeness of `H` is needed, with a
+  counterexample in the docstring (finitely supported sequences, `f = ⟪·, a⟫`, `a ∉ H`); properness weakened to
+  `∀ x, f x ≠ ⊥` (adds `f ≡ ⊤`); names in the `ConvexFun` namespace; new: `σ_C* = ι_C`, `σ` of the closed convex hull,
+  `ι_C**`, the closed convex hull through support functions, `f** x = f x` at points with a subgradient (no
+  hypotheses; the step from a subgradient of the value function to no duality gap in M5), `f**` as the lsc convex hull,
+  `f*` proper implies `f` proper, the real valued theorem on a closed convex set (Mathlib's shape) and in finite
+  dimension without lsc, `lowerSemicontinuous_coe_add_convexIndicator_iff`; the Riesz split
+  `strongDual_prod_apply_eq_inner` and `affine_le_of_forall_mem_epigraph_le` factored out of three proofs; the wrong
+  Mathlib name `ConvexOn.univ_sSup_affine_eq` in this file corrected to `ConvexOn.sSup_affine_eq`; docstrings. Noted for
+  M3: `(f □ g)* = f* + g*` needs `f`, `g` never `⊥` with Mathlib's `⊥ + ⊤ = ⊥`.
 ## Open questions for the author
 
 - Chapter numbers of [BC] are cited from memory of the first edition's layout; the 2nd edition has 31 chapters

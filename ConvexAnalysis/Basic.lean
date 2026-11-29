@@ -589,6 +589,15 @@ theorem convexFun_coe_add_convexIndicator_iff [AddCommGroup E] [Module ℝ E] {f
     {s : Set E} : ConvexFun ((fun x ↦ (f x : EReal)) + convexIndicator s) ↔ ConvexOn ℝ s f := by
   rw [ConvexFun, epigraph_coe_add_convexIndicator, convexOn_iff_convex_epigraph]
 
+/-- The lower semicontinuity bridge for `f + ι_s` with `s` closed: it is lower semicontinuous iff
+`f` is lower semicontinuous on `s` in Mathlib's sense. -/
+theorem lowerSemicontinuous_coe_add_convexIndicator_iff [TopologicalSpace E] {f : E → ℝ}
+    {s : Set E} (hs : IsClosed s) :
+    LowerSemicontinuous ((fun x ↦ (f x : EReal)) + convexIndicator s) ↔
+      LowerSemicontinuousOn f s := by
+  rw [ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph, epigraph_coe_add_convexIndicator,
+    lowerSemicontinuousOn_iff_isClosed_epigraph hs]
+
 end Indicator
 
 end ConvexAnalysis

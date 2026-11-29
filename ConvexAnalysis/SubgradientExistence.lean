@@ -25,8 +25,10 @@ dimension, at every interior point of the domain of a convex function with `f x 
 * `ConvexAnalysis.isBounded_subdifferential_of_eventually_le`,
   `ConvexAnalysis.isBounded_subdifferential_of_upperSemicontinuousAt`,
   `ConvexAnalysis.ConvexFun.isBounded_subdifferential_of_mem_interior`: `∂f x` is bounded.
-* `ConvexAnalysis.hasSubgradientAt_of_forall_mem_epigraph_le`: a continuous linear functional on
-  `H × ℝ` that is not vertical and is maximized over the epigraph at `(x, f x)` gives a subgradient.
+* `ConvexAnalysis.affine_le_of_forall_mem_epigraph_le`: a continuous linear functional on `H × ℝ`
+  that is not vertical and bounded above on the epigraph gives an affine minorant;
+  `ConvexAnalysis.hasSubgradientAt_of_forall_mem_epigraph_le`: if it is maximized over the
+  epigraph at `(x, f x)`, a subgradient.
 * `ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner_iff`: the **max formula**. For a
   convex `f` with `f x > ⊥` that is bounded above near `x`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
   `f x + t α ≤ f (x + t • d)` for all `t > 0`; so the largest `⟪d, v⟫` is the directional
@@ -140,6 +142,31 @@ theorem strongDual_prod_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 
 variable [CompleteSpace H]
 
+/-- The functional `φ` on `H × ℝ` through the Riesz vector of `y ↦ φ (y, 0)`:
+`φ (y, s) = ⟪y, v⟫ + s φ (0, 1)`. -/
+theorem strongDual_prod_apply_eq_inner (φ : StrongDual ℝ (H × ℝ)) (y : H) (s : ℝ) :
+    φ (y, s) = ⟪y, (InnerProductSpace.toDual ℝ H).symm (φ.comp (ContinuousLinearMap.inl ℝ H ℝ))⟫_ℝ
+      + s * φ ((0 : H), (1 : ℝ)) := by
+  rw [strongDual_prod_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]
+
+/-- **Affine minorant from a supporting functional**: if a continuous linear functional `φ` on
+`H × ℝ` with `φ (0, 1) < 0` is at most `σ` on the epigraph of `f`, then
+`y ↦ ⟪y, v⟫ / (-φ (0, 1)) - σ / (-φ (0, 1))` lies below `f`, where `v` represents `φ (·, 0)`.
+No hypothesis on `f` is needed. -/
+theorem affine_le_of_forall_mem_epigraph_le (φ : StrongDual ℝ (H × ℝ))
+    (hφ0 : φ ((0 : H), (1 : ℝ)) < 0) {σ : ℝ} (hφ : ∀ p ∈ epigraph f, φ p ≤ σ) (y : H) :
+    ((⟪y, (-φ ((0 : H), (1 : ℝ)))⁻¹ •
+        (InnerProductSpace.toDual ℝ H).symm (φ.comp (ContinuousLinearMap.inl ℝ H ℝ))⟫_ℝ -
+        (-φ ((0 : H), (1 : ℝ)))⁻¹ * σ : ℝ) : EReal) ≤ f y := by
+  have hpos : 0 < -φ ((0 : H), (1 : ℝ)) := neg_pos.2 hφ0
+  by_contra hlt
+  rw [not_le] at hlt
+  obtain ⟨t, ht1, ht2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+  have h := hφ (y, t) ht1.le
+  rw [strongDual_prod_apply_eq_inner φ y t] at h
+  rw [EReal.coe_lt_coe_iff, real_inner_smul_right, ← mul_sub, lt_inv_mul_iff₀ hpos] at ht2
+  linarith
+
 /-- **Subgradient from a supporting functional**: if a continuous linear functional `φ` on `H × ℝ`
 with `φ (0, 1) < 0` attains its maximum over the epigraph of `f` at `(x, f x)`, then the vector
 representing `y ↦ φ (y, 0) / (-φ (0, 1))` is a subgradient of `f` at `x`. -/
@@ -148,27 +175,15 @@ theorem hasSubgradientAt_of_forall_mem_epigraph_le (φ : StrongDual ℝ (H × �
     (hφ : ∀ p ∈ epigraph f, φ p ≤ φ (x, r)) :
     HasSubgradientAt f ((-φ ((0 : H), (1 : ℝ)))⁻¹ •
       (InnerProductSpace.toDual ℝ H).symm (φ.comp (ContinuousLinearMap.inl ℝ H ℝ))) x := by
-  set w : StrongDual ℝ H := φ.comp (ContinuousLinearMap.inl ℝ H ℝ) with hw
-  set α : ℝ := φ ((0 : H), (1 : ℝ)) with hα
-  have hsplit : ∀ y t, φ (y, t) = w y + t * α := strongDual_prod_apply φ
-  have hpos : 0 < -α := neg_pos.2 hφ0
   rw [hasSubgradientAt_iff_of_eq_coe hr]
   intro y
-  -- the affine minorant lies below every real `t ≥ f y`
-  have key : ∀ t : ℝ, f y ≤ t →
-      r + ⟪y - x, (-α)⁻¹ • (InnerProductSpace.toDual ℝ H).symm w⟫_ℝ ≤ t := by
-    intro t ht
-    have h := hφ (y, t) ht
-    rw [hsplit, hsplit] at h
-    rw [real_inner_smul_right, real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub]
-    have h3 : (-α)⁻¹ * (w y - w x) ≤ t - r := by
-      rw [inv_mul_le_iff₀ hpos]
-      linarith
-    linarith
-  by_contra hlt
-  rw [not_le] at hlt
-  obtain ⟨t, ht1, ht2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-  exact (not_le.2 (EReal.coe_lt_coe_iff.1 ht2)) (key t ht1.le)
+  refine le_trans (le_of_eq ?_) (affine_le_of_forall_mem_epigraph_le φ hφ0 hφ y)
+  have hne : φ ((0 : H), (1 : ℝ)) ≠ 0 := hφ0.ne
+  rw [strongDual_prod_apply_eq_inner φ x r, inner_sub_left, real_inner_smul_right,
+    real_inner_smul_right]
+  congr 1
+  field_simp
+  ring
 
 /-- **Max formula**, the hard direction: let `f` be convex, `f x > ⊥`, and bounded above near `x`.
 If `f x + t α ≤ f (x + t • d)` for every `t > 0`, then some subgradient `v` of `f` at `x` has

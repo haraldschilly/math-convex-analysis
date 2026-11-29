@@ -13,33 +13,52 @@ public import ConvexAnalysis.SubgradientExistence
 
 ## Main results
 
-* `ConvexAnalysis.exists_affine_minorant_of_lt`: a proper lower semicontinuous convex
-  `f : H → EReal` is the supremum of its continuous affine minorants: below every point `(x, t)`
-  with `t < f x` passes an affine minorant `⟪·, u⟫ - c` with `t < ⟪x, u⟫ - c` (complete `H`).
-* `ConvexAnalysis.fenchelConjugate_fenchelConjugate_eq`: the **Fenchel–Moreau theorem**,
-  `f** = f` for proper lower semicontinuous convex `f`.
+* `ConvexAnalysis.ConvexFun.exists_affine_minorant_of_lt`: a lower semicontinuous convex
+  `f : H → EReal` that never takes the value `⊥` is the supremum of its continuous affine
+  minorants: every point `(x, t)` with `t < f x` lies strictly below some affine minorant
+  `⟪·, u⟫ - c` of `f`; `ConvexAnalysis.ConvexFun.exists_affine_minorant`: such a minorant exists.
+* `ConvexAnalysis.ConvexFun.fenchelConjugate_fenchelConjugate_eq`: the **Fenchel–Moreau
+  theorem**, `f** = f` for lower semicontinuous convex `f` that never takes the value `⊥` (proper,
+  or `≡ ⊤`).
 * `ConvexAnalysis.fenchelConjugate_fenchelConjugate_eq_iff`: `f** = f` iff `f` is convex, lower
   semicontinuous, and proper or `≡ ⊤` or `≡ ⊥`.
-* `ConvexAnalysis.hasSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂f* u ↔ u ∈ ∂f x`, that is,
-  `∂f* = (∂f)⁻¹`, for proper lower semicontinuous convex `f`.
+* `ConvexAnalysis.le_fenchelConjugate_fenchelConjugate`: `f**` lies above every proper lower
+  semicontinuous convex minorant of `f`, so it is the lower semicontinuous convex hull of `f`.
+* `ConvexAnalysis.ConvexFun.hasSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂f* u ↔ u ∈ ∂f x`, that
+  is, `∂f* = (∂f)⁻¹`.
 * `ConvexAnalysis.IsProper.isProper_fenchelConjugate`: the conjugate of a proper lower
   semicontinuous convex function is proper.
-* `ConvexAnalysis.mem_iff_forall_inner_le_supportFunction`: a closed convex set is the
-  intersection of the half-spaces `⟪·, u⟫ ≤ σ_C u`.
+* `ConvexAnalysis.fenchelConjugate_fenchelConjugate_coe`, and
+  `ConvexAnalysis.fenchelConjugate_fenchelConjugate_coe_add_convexIndicator` for `f : H → ℝ`
+  convex and lower semicontinuous on a closed convex set, the shape of Mathlib's
+  `ConvexOn.sSup_affine_eq`.
+* `ConvexAnalysis.fenchelConjugate_supportFunction`: `σ_C* = ι_C` for closed convex `C`, and
+  `ι_C** = ι` of the closed convex hull.
+* `ConvexAnalysis.mem_closedConvexHull_iff_forall_inner_le_supportFunction`: the closed convex
+  hull is the intersection of the half-spaces `⟪·, u⟫ ≤ σ_C u`.
 
 ## Implementation notes
 
 The epigraph of `f` is closed and convex in `H × ℝ`, so Hahn–Banach separates a point `(x, t)`
 below it by a functional `(y, s) ↦ ⟪y, v⟫ + s α` with `α ≤ 0`. If `α < 0`, the separating
-hyperplane is the graph of an affine minorant. If `α = 0` the hyperplane is vertical: then
-`⟪·, v⟫ < σ` on `dom f` and `⟪x, v⟫ > σ`, and adding a large multiple of `⟪·, v⟫ - σ` to some
-affine minorant (which exists by the first case, at a point of the domain) gives one above `t`
-at `x`.
+hyperplane is the graph of an affine minorant (`affine_le_of_forall_mem_epigraph_le`). If `α = 0`
+the hyperplane is vertical: then `⟪·, v⟫ < σ` on `dom f` and `⟪x, v⟫ > σ`, and adding a large
+multiple of `⟪·, v⟫ - σ` to some affine minorant (which exists by the first case, at a point of
+the domain) gives one above `t` at `x`.
+
+Completeness of `H` is needed for the results of this file (the facts on conjugates in
+`ConvexAnalysis.Conjugate` hold without it). Let `H` be the finitely supported sequences with the
+`ℓ²` inner product and `a = (1 / n) ∈ ℓ² \ H`. Then `f = ⟪·, a⟫` is continuous and linear, but
+no `u ∈ H` gives an affine minorant, so `f* ≡ ⊤` and `f** ≡ ⊥ ≠ f`.
+Mathlib's `ConvexOn.exists_affine_le_of_lt` and `ConvexOn.sSup_affine_eq` work with
+`StrongDual` functionals instead, in locally convex spaces, for real valued `f` on a closed
+convex set and points of that set; ours give vectors of `H`, allow the value `⊤`, and points
+outside the domain.
 
 ## References
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 13 and 16.
+  Spaces*, 2nd ed., Springer, 2017, Chapters 7, 9, 13 and 16.
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 12.
 -/
 
@@ -51,85 +70,82 @@ open scoped InnerProductSpace
 namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  {f : H → EReal}
+  {f g : H → EReal}
 
+omit [CompleteSpace H] in
 /-- Separation of a point below the epigraph of a lower semicontinuous convex function with
-nonempty domain: a functional `(y, s) ↦ ⟪y, v⟫ + s α` with `α ≤ 0` that is `< σ` on the epigraph
-and `> σ` at the point. -/
+nonempty domain, by a functional `φ` with `φ (0, 1) ≤ 0`. -/
 private theorem exists_separation_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hdom : (effectiveDomain f).Nonempty) {x : H} {t : ℝ} (ht : (t : EReal) < f x) :
-    ∃ v : H, ∃ α σ : ℝ, α ≤ 0 ∧ (∀ y (s : ℝ), f y ≤ s → ⟪y, v⟫_ℝ + s * α < σ) ∧
-      σ < ⟪x, v⟫_ℝ + t * α := by
+    ∃ φ : StrongDual ℝ (H × ℝ), ∃ σ : ℝ, φ ((0 : H), (1 : ℝ)) ≤ 0 ∧
+      (∀ p ∈ epigraph f, φ p < σ) ∧ σ < φ (x, t) := by
   have hcl : IsClosed (epigraph f) :=
     ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph.1 hlsc
   have hnot : ((x, t) : H × ℝ) ∉ epigraph f := fun h ↦ (not_le.2 ht) h
   obtain ⟨φ, σ, hφ, hσ⟩ := geometric_hahn_banach_closed_point hf hcl hnot
-  set v := (InnerProductSpace.toDual ℝ H).symm (φ.comp (ContinuousLinearMap.inl ℝ H ℝ))
-  have hsplit : ∀ y s, φ (y, s) = ⟪y, v⟫_ℝ + s * φ ((0 : H), (1 : ℝ)) := by
-    intro y s
-    rw [strongDual_prod_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  have hφ' : ∀ y (s : ℝ), f y ≤ s → ⟪y, v⟫_ℝ + s * φ ((0 : H), (1 : ℝ)) < σ :=
-    fun y s hs ↦ hsplit y s ▸ hφ (y, s) hs
-  refine ⟨v, _, σ, ?_, hφ', hsplit x t ▸ hσ⟩
-  -- the epigraph is unbounded above, so `α ≤ 0`
+  refine ⟨φ, σ, ?_, hφ, hσ⟩
+  -- the epigraph is unbounded above, so `φ (0, 1) ≤ 0`
   by_contra hα
   rw [not_le] at hα
   obtain ⟨y₀, hy₀⟩ := hdom
   obtain ⟨s₀, hs₀⟩ := mem_effectiveDomain_iff_exists_le.1 hy₀
   set α := φ ((0 : H), (1 : ℝ))
-  set D := σ - ⟪y₀, v⟫_ℝ - s₀ * α
+  set D := σ - φ (y₀, 0) - s₀ * α
   have hl0 : 0 ≤ |D| / α + 1 := by positivity
-  have h := hφ' y₀ (s₀ + (|D| / α + 1))
+  have h := hφ (y₀, s₀ + (|D| / α + 1))
     (hs₀.trans (EReal.coe_le_coe_iff.2 (le_add_of_nonneg_right hl0)))
+  rw [strongDual_prod_apply φ y₀] at h
+  have h0 : φ (y₀, 0) = φ.comp (ContinuousLinearMap.inl ℝ H ℝ) y₀ := rfl
   have e : (s₀ + (|D| / α + 1)) * α = s₀ * α + |D| + α := by
     rw [add_mul, add_mul, div_mul_cancel₀ _ hα.ne', one_mul]
     ring
   rw [e] at h
   linarith [le_abs_self D]
 
-omit [CompleteSpace H] in
-/-- An affine minorant from a non-vertical separating functional. -/
-private theorem affine_minorant_of_separation (hp : IsProper f) {v : H} {α σ : ℝ} (hα : α < 0)
-    (hφ : ∀ y (s : ℝ), f y ≤ s → ⟪y, v⟫_ℝ + s * α < σ) (y : H) :
-    (((⟪y, (-α)⁻¹ • v⟫_ℝ - (-α)⁻¹ * σ) : ℝ) : EReal) ≤ f y := by
-  rcases eq_or_ne (f y) ⊤ with hy | hy
-  · rw [hy]
-    exact le_top
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f y = r := ⟨(f y).toReal, (EReal.coe_toReal hy (hp.ne_bot y)).symm⟩
-  have h := hφ y r hr.le
-  rw [hr, EReal.coe_le_coe_iff, real_inner_smul_right, ← mul_sub, inv_mul_le_iff₀ (neg_pos.2 hα)]
-  linarith
-
-/-- A proper lower semicontinuous convex function has a continuous affine minorant
-[BC, Chapter 9]. -/
-theorem exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    (hp : IsProper f) : ∃ u : H, ∃ c : ℝ, ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y := by
-  obtain ⟨x₀, hx₀⟩ := hp.nonempty_effectiveDomain
+/-- A lower semicontinuous convex function that never takes the value `⊥` has a continuous
+affine minorant [BC, Chapter 9]. -/
+theorem ConvexFun.exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) : ∃ u : H, ∃ c : ℝ, ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y := by
+  rcases (effectiveDomain f).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
+  · refine ⟨0, 0, fun y ↦ ?_⟩
+    have : f y = ⊤ := by simpa [effectiveDomain] using (eq_empty_iff_forall_notMem.1 h y)
+    simp [this]
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f x₀ = r :=
-    ⟨(f x₀).toReal, (EReal.coe_toReal hx₀.ne (hp.ne_bot x₀)).symm⟩
-  obtain ⟨v, α, σ, hα, hφ, hσ⟩ := exists_separation_of_lt hf hlsc ⟨x₀, hx₀⟩
+    ⟨(f x₀).toReal, (EReal.coe_toReal hx₀.ne (hbot x₀)).symm⟩
+  obtain ⟨φ, σ, hα, hφ, hσ⟩ := exists_separation_of_lt hf hlsc ⟨x₀, hx₀⟩
     (x := x₀) (t := r - 1) (by rw [hr, EReal.coe_lt_coe_iff]; linarith)
-  rcases hα.lt_or_eq with hα | rfl
-  · exact ⟨_, _, affine_minorant_of_separation hp hα hφ⟩
+  rcases hα.lt_or_eq with hα | hα
+  · exact ⟨_, _, affine_le_of_forall_mem_epigraph_le φ hα fun p hp ↦ (hφ p hp).le⟩
   · -- a vertical hyperplane cannot separate `(x₀, r - 1)` from `(x₀, r)`
-    have h := hφ x₀ r hr.le
-    simp only [mul_zero, add_zero] at h hσ
+    have h := hφ (x₀, r) hr.le
+    rw [strongDual_prod_apply φ x₀, hα, mul_zero, add_zero] at h
+    rw [strongDual_prod_apply φ x₀, hα, mul_zero, add_zero] at hσ
     exact absurd (h.trans hσ) (lt_irrefl _)
 
-/-- A proper lower semicontinuous convex function is the supremum of its continuous affine
-minorants: if `t < f x`, there is an affine minorant `⟪·, u⟫ - c` of `f` with
+/-- A lower semicontinuous convex function that never takes the value `⊥` is the supremum of its
+continuous affine minorants: if `t < f x`, there is an affine minorant `⟪·, u⟫ - c` of `f` with
 `t < ⟪x, u⟫ - c` [BC, Chapter 9]. -/
-theorem exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    (hp : IsProper f) {x : H} {t : ℝ} (ht : (t : EReal) < f x) :
+theorem ConvexFun.exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) {x : H} {t : ℝ} (ht : (t : EReal) < f x) :
     ∃ u : H, ∃ c : ℝ, (∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y) ∧ t < ⟪x, u⟫_ℝ - c := by
-  obtain ⟨v, α, σ, hα, hφ, hσ⟩ := exists_separation_of_lt hf hlsc hp.nonempty_effectiveDomain ht
-  rcases hα.lt_or_eq with hα | rfl
-  · refine ⟨_, _, affine_minorant_of_separation hp hα hφ, ?_⟩
+  rcases (effectiveDomain f).eq_empty_or_nonempty with hdom | hdom
+  · -- `f ≡ ⊤`: every affine function is a minorant
+    refine ⟨0, -(t + 1), fun y ↦ ?_, by simp⟩
+    have : f y = ⊤ := by simpa [effectiveDomain] using (eq_empty_iff_forall_notMem.1 hdom y)
+    simp [this]
+  obtain ⟨φ, σ, hα, hφ, hσ⟩ := exists_separation_of_lt hf hlsc hdom ht
+  set v := (InnerProductSpace.toDual ℝ H).symm (φ.comp (ContinuousLinearMap.inl ℝ H ℝ))
+  rw [strongDual_prod_apply_eq_inner] at hσ
+  rcases hα.lt_or_eq with hα | hα
+  · refine ⟨_, _, affine_le_of_forall_mem_epigraph_le φ hα fun p hp ↦ (hφ p hp).le, ?_⟩
     rw [real_inner_smul_right, ← mul_sub, lt_inv_mul_iff₀ (neg_pos.2 hα)]
     linarith
   -- a vertical hyperplane: tilt an affine minorant by a large multiple of `⟪·, v⟫ - σ`
-  simp only [mul_zero, add_zero] at hφ hσ
-  obtain ⟨u₀, c₀, h₀⟩ := exists_affine_minorant hf hlsc hp
+  rw [hα, mul_zero, add_zero] at hσ
+  have hφ' : ∀ y (s : ℝ), f y ≤ s → ⟪y, v⟫_ℝ < σ := fun y s hs ↦ by
+    have h := hφ (y, s) hs
+    rwa [strongDual_prod_apply_eq_inner, hα, mul_zero, add_zero] at h
+  obtain ⟨u₀, c₀, h₀⟩ := hf.exists_affine_minorant hlsc hbot
   set a := ⟪x, u₀⟫_ℝ - c₀
   set lam := (|t - a| + 1) / (⟪x, v⟫_ℝ - σ)
   have hgap : 0 < ⟪x, v⟫_ℝ - σ := by linarith
@@ -139,7 +155,7 @@ theorem exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinu
     · rw [hy]
       exact le_top
     obtain ⟨s, hs⟩ := mem_effectiveDomain_iff_exists_le.1 (lt_top_iff_ne_top.2 hy)
-    have hyv := hφ y s hs
+    have hyv := hφ' y s hs
     refine le_trans (EReal.coe_le_coe_iff.2 ?_) (h₀ y)
     rw [inner_add_right, real_inner_smul_right]
     nlinarith
@@ -151,14 +167,15 @@ theorem exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinu
     rw [e', e]
     linarith [le_abs_self (t - a)]
 
-/-- **Fenchel–Moreau theorem** [BC, Chapter 13], [R, Section 12]: a proper lower semicontinuous
-convex function equals its biconjugate. -/
-theorem fenchelConjugate_fenchelConjugate_eq (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    (hp : IsProper f) : fenchelConjugate (fenchelConjugate f) = f := by
+/-- **Fenchel–Moreau theorem** [BC, Chapter 13], [R, Section 12]: a lower semicontinuous convex
+function that never takes the value `⊥` (a proper one, or `⊤`) equals its biconjugate. -/
+theorem ConvexFun.fenchelConjugate_fenchelConjugate_eq (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
+    fenchelConjugate (fenchelConjugate f) = f := by
   ext x
   refine le_antisymm (fenchelConjugate_fenchelConjugate_le f x) (le_of_forall_lt fun c hc ↦ ?_)
   obtain ⟨t, hct, htf⟩ := EReal.lt_iff_exists_real_btwn.1 hc
-  obtain ⟨u, d, hmin, htd⟩ := exists_affine_minorant_of_lt hf hlsc hp htf
+  obtain ⟨u, d, hmin, htd⟩ := hf.exists_affine_minorant_of_lt hlsc hbot htf
   have hfu : fenchelConjugate f u ≤ d :=
     fenchelConjugate_le_iff'.2 fun y ↦ by
       rw [← EReal.coe_sub]
@@ -188,35 +205,66 @@ theorem fenchelConjugate_fenchelConjugate_eq_iff :
         by_contra hx
         exact hdom ⟨x, lt_top_iff_ne_top.2 hx⟩
   · rintro ⟨hf, hlsc, hp | rfl | rfl⟩
-    · exact fenchelConjugate_fenchelConjugate_eq hf hlsc hp
+    · exact hf.fenchelConjugate_fenchelConjugate_eq hlsc hp.ne_bot
     · simp
     · simp
 
-/-- `∂f* = (∂f)⁻¹` for a proper lower semicontinuous convex `f` [BC, Chapter 16]:
-`x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
-theorem hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    (hp : IsProper f) {u x : H} :
+/-- `f**` lies above every proper lower semicontinuous convex minorant `g` of `f`: the
+biconjugate is the lower semicontinuous convex hull of `f`. Properness of `g` is needed. -/
+theorem le_fenchelConjugate_fenchelConjugate (hg : ConvexFun g) (hlsc : LowerSemicontinuous g)
+    (hp : IsProper g) (hgf : ∀ x, g x ≤ f x) (x : H) :
+    g x ≤ fenchelConjugate (fenchelConjugate f) x := by
+  rw [← hg.fenchelConjugate_fenchelConjugate_eq hlsc hp.ne_bot]
+  exact fenchelConjugate_anti (fenchelConjugate_anti hgf) x
+
+/-- `∂f* = (∂f)⁻¹` for a lower semicontinuous convex `f` that never takes the value `⊥`
+[BC, Chapter 16]: `x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
+theorem ConvexFun.hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) {u x : H} :
     HasSubgradientAt (fenchelConjugate f) x u ↔ HasSubgradientAt f u x :=
   ⟨fun h ↦ h.of_hasSubgradientAt_fenchelConjugate
-    (by rw [fenchelConjugate_fenchelConjugate_eq hf hlsc hp]),
+    (by rw [hf.fenchelConjugate_fenchelConjugate_eq hlsc hbot]),
     fun h ↦ h.hasSubgradientAt_fenchelConjugate⟩
 
-/-- The conjugate of a proper lower semicontinuous convex function is proper. -/
+/-- The conjugate of a proper lower semicontinuous convex function is proper [BC, Chapter 13]. -/
 theorem IsProper.isProper_fenchelConjugate (hp : IsProper f) (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) : IsProper (fenchelConjugate f) :=
-  isProper_fenchelConjugate_iff.2 ⟨hp.nonempty_effectiveDomain, exists_affine_minorant hf hlsc hp⟩
+  isProper_fenchelConjugate_iff.2
+    ⟨hp.nonempty_effectiveDomain, hf.exists_affine_minorant hlsc hp.ne_bot⟩
 
 /-- **Fenchel–Moreau for real valued functions**: a lower semicontinuous convex `f : H → ℝ` equals
 its biconjugate. -/
 theorem fenchelConjugate_fenchelConjugate_coe {f : H → ℝ} (hf : ConvexOn ℝ univ f)
     (hlsc : LowerSemicontinuous f) :
     fenchelConjugate (fenchelConjugate fun x ↦ (f x : EReal)) = fun x ↦ (f x : EReal) :=
-  fenchelConjugate_fenchelConjugate_eq (convexFun_coe_iff.2 hf)
+  (convexFun_coe_iff.2 hf).fenchelConjugate_fenchelConjugate_eq
     (continuous_coe_real_ereal.comp_lowerSemicontinuous hlsc EReal.coe_strictMono.monotone)
-    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩
+    fun _ ↦ EReal.coe_ne_bot _
+
+/-- Fenchel–Moreau for `f : H → ℝ` convex and lower semicontinuous on a closed convex set `s`
+(Mathlib's `ConvexOn.sSup_affine_eq` in this setting); also for `s = ∅`. -/
+theorem fenchelConjugate_fenchelConjugate_coe_add_convexIndicator {f : H → ℝ} {s : Set H}
+    (hs : IsClosed s) (hf : ConvexOn ℝ s f) (hlsc : LowerSemicontinuousOn f s) :
+    fenchelConjugate (fenchelConjugate ((fun x ↦ (f x : EReal)) + convexIndicator s)) =
+      (fun x ↦ (f x : EReal)) + convexIndicator s := by
+  refine fenchelConjugate_fenchelConjugate_eq_iff.2 ⟨convexFun_coe_add_convexIndicator_iff.2 hf,
+    (lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc, ?_⟩
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact .inr (.inl (by ext; simp [convexIndicator_empty]))
+  · refine .inl ⟨fun y ↦ ?_, x, ?_⟩
+    · by_cases hy : y ∈ s <;> simp [hy, convexIndicator_of_mem, convexIndicator_of_notMem]
+    · simp [hx, convexIndicator_of_mem]
+
+omit [CompleteSpace H] in
+/-- In finite dimension a convex `f : H → ℝ` is continuous, so it equals its biconjugate. -/
+theorem fenchelConjugate_fenchelConjugate_coe_of_finiteDimensional [FiniteDimensional ℝ H]
+    {f : H → ℝ} (hf : ConvexOn ℝ univ f) :
+    fenchelConjugate (fenchelConjugate fun x ↦ (f x : EReal)) = fun x ↦ (f x : EReal) :=
+  haveI : CompleteSpace H := FiniteDimensional.completeSpace ℝ H
+  fenchelConjugate_fenchelConjugate_coe hf hf.locallyLipschitz.continuous.lowerSemicontinuous
 
 /-- A closed convex set is the intersection of the half-spaces `{x | ⟪x, u⟫ ≤ σ_C u}`
-[BC, Chapter 7]. -/
+[BC, Chapter 7]; Mathlib's `RCLike.iInter_halfSpaces_eq'` is the form with dual functionals. -/
 theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
     (hcl : IsClosed C) {x : H} :
     x ∈ C ↔ ∀ u, ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u := by
@@ -224,8 +272,8 @@ theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
   rcases C.eq_empty_or_nonempty with rfl | hne
   · have h0 := h 0
     simp at h0
-  have hι := fenchelConjugate_fenchelConjugate_eq (convexFun_convexIndicator_iff.2 hC)
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
+  have hι := (convexFun_convexIndicator_iff.2 hC).fenchelConjugate_fenchelConjugate_eq
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne).ne_bot
   rw [fenchelConjugate_convexIndicator] at hι
   have hle : convexIndicator C x ≤ 0 := by
     rw [← hι]
@@ -235,5 +283,30 @@ theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
   by_contra hx
   rw [convexIndicator_of_notMem hx] at hle
   exact absurd hle (by simp)
+
+/-- The closed convex hull of any set `C` is the intersection of the half-spaces
+`{x | ⟪x, u⟫ ≤ σ_C u}`. -/
+theorem mem_closedConvexHull_iff_forall_inner_le_supportFunction {C : Set H} {x : H} :
+    x ∈ closedConvexHull ℝ C ↔ ∀ u, ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u := by
+  rw [mem_iff_forall_inner_le_supportFunction convex_closedConvexHull isClosed_closedConvexHull,
+    supportFunction_closedConvexHull]
+
+/-- The conjugate of the support function of a closed convex set is its indicator, `σ_C* = ι_C`;
+also for `C = ∅`. -/
+theorem fenchelConjugate_supportFunction {C : Set H} (hC : Convex ℝ C) (hcl : IsClosed C) :
+    fenchelConjugate (supportFunction C) = convexIndicator C := by
+  rw [← fenchelConjugate_convexIndicator]
+  exact fenchelConjugate_fenchelConjugate_eq_iff.2 ⟨convexFun_convexIndicator_iff.2 hC,
+    lowerSemicontinuous_convexIndicator_iff.2 hcl, by
+      rcases C.eq_empty_or_nonempty with rfl | hne
+      · exact .inr (.inl convexIndicator_empty)
+      · exact .inl (isProper_convexIndicator_iff.2 hne)⟩
+
+/-- `ι_C**` is the indicator of the closed convex hull of `C`. -/
+theorem fenchelConjugate_fenchelConjugate_convexIndicator (C : Set H) :
+    fenchelConjugate (fenchelConjugate (convexIndicator C)) =
+      convexIndicator (closedConvexHull ℝ C) := by
+  rw [fenchelConjugate_convexIndicator, ← supportFunction_closedConvexHull,
+    fenchelConjugate_supportFunction convex_closedConvexHull isClosed_closedConvexHull]
 
 end ConvexAnalysis

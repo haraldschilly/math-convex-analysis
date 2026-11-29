@@ -233,6 +233,18 @@ theorem HasSubgradientAt.of_hasSubgradientAt_fenchelConjugate
   · rw [← hx]
     exact (h2.le y).trans (fenchelConjugate_fenchelConjugate_le f y)
 
+/-- At a point with a subgradient, `f** x = f x`; no convexity, lower semicontinuity or
+completeness is needed. -/
+theorem HasSubgradientAt.fenchelConjugate_fenchelConjugate_apply (h : HasSubgradientAt f u x) :
+    ConvexAnalysis.fenchelConjugate (ConvexAnalysis.fenchelConjugate f) x = f x := by
+  refine le_antisymm (fenchelConjugate_fenchelConjugate_le f x) ?_
+  obtain ⟨r, hr⟩ := h.exists_coe
+  have hu := (hasSubgradientAt_iff_fenchelConjugate_eq hr).1 h
+  refine le_trans (le_of_eq ?_) (inner_sub_le_fenchelConjugate _ u x)
+  rw [hu, hr, ← EReal.coe_sub, real_inner_comm]
+  congr 1
+  ring
+
 /-- `f* u ≤ c` iff `⟪·, u⟫ - c` is an affine minorant of `f`, for every `c : EReal`. -/
 theorem fenchelConjugate_le_iff' {c : EReal} :
     fenchelConjugate f u ≤ c ↔ ∀ x, ((⟪x, u⟫_ℝ : ℝ) : EReal) - c ≤ f x :=
@@ -262,6 +274,11 @@ theorem isProper_fenchelConjugate_iff :
     refine lt_of_le_of_lt (fenchelConjugate_le_iff.2 fun x ↦ ?_) (EReal.coe_lt_top c)
     rw [ereal_sub_le_comm, ← EReal.coe_sub]
     exact hc x
+
+/-- If `f*` is proper, so is `f`. -/
+theorem IsProper.of_fenchelConjugate (h : IsProper (fenchelConjugate f)) : IsProper f := by
+  obtain ⟨hd, u, c, hc⟩ := isProper_fenchelConjugate_iff.1 h
+  exact ⟨fun x ↦ (EReal.bot_lt_coe _).trans_le (hc x), hd⟩
 
 /-- `f* u = ⊥` iff `f ≡ ⊤`. -/
 theorem fenchelConjugate_eq_bot_iff : fenchelConjugate f u = ⊥ ↔ ∀ x, f x = ⊤ := by
@@ -462,6 +479,28 @@ theorem supportFunction_smul {c : ℝ} (hc : 0 < c) (u : H) :
   rw [← mulOrderIso_apply hc, supportFunction, supportFunction, (mulOrderIso hc).map_iSup₂]
   refine iSup_congr fun x ↦ iSup_congr fun _ ↦ ?_
   rw [mulOrderIso_apply, real_inner_smul_right, EReal.coe_mul]
+
+/-- The support function does not distinguish a set from its closed convex hull. -/
+theorem supportFunction_closedConvexHull (C : Set H) :
+    supportFunction (closedConvexHull ℝ C) = supportFunction C := by
+  ext u
+  refine le_antisymm ?_ (supportFunction_mono subset_closedConvexHull u)
+  -- `{x | ⟪x, u⟫ ≤ σ_C u}` is closed and convex and contains `C`
+  have hsub : closedConvexHull ℝ C ⊆ {x | ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u} := by
+    refine closedConvexHull_min (fun x hx ↦ inner_le_supportFunction hx u) ?_ ?_
+    · intro a ha b hb s t hs ht hst
+      simp only [mem_ofPred_eq] at ha hb ⊢
+      rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
+      generalize supportFunction C u = σ at ha hb ⊢
+      induction σ with
+      | bot => exact absurd ha (by simp)
+      | top => exact le_top
+      | coe σ =>
+        rw [EReal.coe_le_coe_iff] at ha hb ⊢
+        have e : s * σ + t * σ = σ := by rw [← add_mul, hst, one_mul]
+        linarith [mul_le_mul_of_nonneg_left ha hs, mul_le_mul_of_nonneg_left hb ht]
+    · exact isClosed_le (continuous_coe_real_ereal.comp (by fun_prop)) continuous_const
+  exact iSup₂_le fun x hx ↦ hsub hx
 
 /-- The conjugate of the indicator of `C` is the support function of `C` [BC, Chapter 13]. -/
 theorem fenchelConjugate_convexIndicator (C : Set H) :
