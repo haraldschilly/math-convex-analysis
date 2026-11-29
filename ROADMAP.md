@@ -103,9 +103,11 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 
 ## M5. Duality and KKT
 - [ ] Fenchel–Rockafellar duality: weak duality; strong duality under a constraint qualification
-- [ ] Lagrangian duality for `min f₀ x` s.t. `fᵢ x ≤ 0`, `A x = b` on `ℝⁿ`: weak duality
-- [ ] Slater's condition implies strong duality and existence of a dual solution
-- [ ] KKT conditions: sufficient for convex problems; necessary under Slater
+- [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
+- [x] Slater's condition implies strong duality and existence of a dual solution (`exists_isMinOn_lagrangian_of_isMinOn`);
+  the multiplier theorem `exists_lagrangeMultipliers` needs no topology (separation in `ℝ × ℝ^ι`)
+- [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
+  `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`)
 
 For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
 point, and `ι_{Ax = b}` is the summand without continuity. The relative interior is needed only for the refined
