@@ -86,8 +86,9 @@ a lower semicontinuous convex `φ : E → ℝ` on a closed convex set is the sup
   is Cauchy by strong convexity (no weak compactness)
 - [x] `p = prox_f x ↔ x - p ∈ ∂f p` (`←` for every `f`, no completeness); `prox_f` is firmly nonexpansive;
   `prox_{ι_C}` is the nearest point of `C`, `x - p ∈ N_C p`; fixed points are minimizers; `prox_{γ f}`
-- [x] Moreau envelope: real valued, convex, Fréchet differentiable (`HasGradientAt`), `∇(e_γ f) = (id - prox_{γf}) / γ`,
-  gradient `γ⁻¹`-Lipschitz; `e_γ f ≤ f` with the same infimum; `id - prox f` nonexpansive
+- [x] Moreau envelope: real valued, convex, `C¹` with `∇(e_γ f) = (id - prox_{γf}) / γ`, `γ⁻¹`-Lipschitz; descent
+  inequality; same infimum and minimizers as `f`; `(e_γ f)* = f* + γ ‖·‖² / 2`; Moreau's identity
+  `e₁ f + e₁ f* = ‖·‖² / 2`; `id - prox f = prox f*` firmly nonexpansive
 - [x] Moreau decomposition `x = prox_f x + prox_{f*} x`
 
 Mathlib has the projection onto a complete convex set (`exists_norm_eq_iInf_of_complete_convex`) and its
@@ -242,6 +243,14 @@ or recorded here.
   counterexamples in the docstring; a wrong docstring claim on `norm_eq_iInf_iff_real_inner_le_zero`; names
   (`…_sq_le_inner`, `…_iff_hasSubgradientAt`); simpler proofs. Not done: separable sums (`PiLp 2`), shrinkage
   `prox_{γ‖·‖}`, projection onto balls, `f ∘ L` with `L L† = id`, the scaled Moreau decomposition.
+- 2026-11-29, Moreau envelope (commit `d7cfb3f`). No wrong statement. Fixed: differentiability by the sandwich
+  `0 ≤ e (x + h) - e x - ⟪g, h⟫ ≤ ‖h‖² / (2γ)` (descent inequality and a subgradient of the envelope, both for every
+  `f`), convexity from `e** = e`, so both proofs are a few lines; `id - prox f = prox f*` firmly nonexpansive, moved to
+  `Prox.lean`; new: `gradient_moreauEnvelope`, `lipschitzWith_gradient_moreauEnvelope`, `contDiff_one_moreauEnvelope`,
+  `(e_γ f)* = f* + γ ‖·‖² / 2` for every `f`, Moreau's identity, minimizers of `e_γ f`, `e_γ f x = f x` iff `x`
+  minimizes, monotonicity in `γ`, `IsProxAt.moreauEnvelope_eq` for every `f`, the public value formula; `γ ≥ 0` in
+  `iInf_moreauEnvelope`; the `γ = 0` convention in the docstring. Not done: the scaled Moreau identity (needs the
+  scaled Moreau decomposition), infimal convolution, `e_γ f ↑ f` as `γ ↓ 0`, convexity of `e_γ f` for every convex `f`.
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the

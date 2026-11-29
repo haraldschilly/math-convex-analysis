@@ -378,6 +378,27 @@ theorem ConvexFun.prox_add_prox_fenchelConjugate (hf : ConvexFun f)
     HasSubgradientAt.prox_eq (by rwa [sub_sub_cancel])
   rw [hq, add_sub_cancel]
 
+/-- `id - prox f = prox f*`, by the Moreau decomposition. -/
+theorem ConvexFun.sub_prox_eq (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    (hp : IsProper f) (x : H) : x - prox f x = prox (fenchelConjugate f) x :=
+  (eq_sub_of_add_eq' (hf.prox_add_prox_fenchelConjugate hlsc hp x)).symm
+
+/-- `id - prox f` is firmly nonexpansive. -/
+theorem ConvexFun.norm_sub_prox_sub_sub_prox_sq_le_inner (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
+    ‖(x - prox f x) - (y - prox f y)‖ ^ 2 ≤ ⟪(x - prox f x) - (y - prox f y), x - y⟫_ℝ := by
+  rw [hf.sub_prox_eq hlsc hp, hf.sub_prox_eq hlsc hp]
+  exact (convexFun_fenchelConjugate f).norm_prox_sub_prox_sq_le_inner
+    (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hlsc) x y
+
+/-- `id - prox f` is nonexpansive. -/
+theorem ConvexFun.norm_sub_prox_sub_sub_prox_le (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
+    ‖(x - prox f x) - (y - prox f y)‖ ≤ ‖x - y‖ := by
+  rw [hf.sub_prox_eq hlsc hp, hf.sub_prox_eq hlsc hp]
+  exact (convexFun_fenchelConjugate f).norm_prox_sub_prox_le
+    (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hlsc) x y
+
 /-- `prox (γ f) x = p ↔ (x - p) / γ ∈ ∂f p` for `γ > 0` [BC, Chapter 24]. -/
 theorem ConvexFun.prox_const_mul_eq_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) {γ : ℝ} (hγ : 0 < γ) :
