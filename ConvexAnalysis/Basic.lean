@@ -31,6 +31,9 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
+* `ConvexAnalysis.mem_interior_epigraph_of_eventually_le` and
+  `ConvexAnalysis.lt_of_mem_interior_epigraph`: the interior of the epigraph, as used in
+  separation arguments.
 * `ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph`: `f` is lower semicontinuous iff its
   epigraph in `E × ℝ` is closed. It is `protected`, since Mathlib has a root lemma of the same name
   for the epigraph with heights in `EReal`.
@@ -175,6 +178,36 @@ protected theorem lowerSemicontinuous_iff_isClosed_epigraph {f : α → EReal} :
       exact isClosed_iInter fun n ↦ hreal _
     | coe t => exact hreal t
     | top => simp
+
+open Filter Topology in
+/-- A function that is upper semicontinuous at a point of its domain is bounded above by a real
+number near that point. -/
+theorem exists_eventually_le_of_upperSemicontinuousAt {f : α → EReal} {x : α}
+    (hf : UpperSemicontinuousAt f x) (hx : x ∈ effectiveDomain f) :
+    ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
+  obtain ⟨M, hM, -⟩ := EReal.lt_iff_exists_real_btwn.1 (mem_effectiveDomain.1 hx)
+  exact ⟨M, (hf M hM).mono fun y hy ↦ hy.le⟩
+
+open Filter Topology in
+/-- If `f ≤ M` near `x` and `M < t`, then `(x, t)` is an interior point of the epigraph. -/
+theorem mem_interior_epigraph_of_eventually_le {f : α → EReal} {x : α} {M t : ℝ}
+    (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (ht : M < t) : ((x, t) : α × ℝ) ∈ interior (epigraph f) := by
+  rw [mem_interior_iff_mem_nhds]
+  have hprod : {y | f y ≤ (M : EReal)} ×ˢ Ioi M ∈ 𝓝 ((x, t) : α × ℝ) :=
+    prod_mem_nhds hM (Ioi_mem_nhds ht)
+  refine mem_of_superset hprod ?_
+  rintro ⟨y, s⟩ ⟨hy, hs⟩
+  exact le_trans (show f y ≤ (M : EReal) from hy) (EReal.coe_le_coe_iff.2 (le_of_lt hs))
+
+open Filter Topology in
+/-- At an interior point `p` of the epigraph, `f p.1 < p.2`. -/
+theorem lt_of_mem_interior_epigraph {f : α → EReal} {p : α × ℝ}
+    (hp : p ∈ interior (epigraph f)) : f p.1 < p.2 := by
+  rw [mem_interior_iff_mem_nhds] at hp
+  have h : ∀ᶠ t in 𝓝 p.2, ((p.1, t) : α × ℝ) ∈ epigraph f :=
+    (Continuous.continuousAt (by fun_prop)).preimage_mem_nhds (by simpa using hp)
+  obtain ⟨t, ht, htp⟩ := h.exists_lt
+  exact lt_of_le_of_lt (show f p.1 ≤ (t : EReal) from htp) (EReal.coe_lt_coe_iff.2 ht)
 
 end Topology
 

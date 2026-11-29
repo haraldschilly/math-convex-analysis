@@ -16,15 +16,27 @@ The order follows dependencies: later milestones use earlier ones.
   a version without hypotheses; a function with a subgradient is proper
 - [x] `∂f x` is convex and closed; `∂f` is a monotone operator
 - [x] normal cone `N_C x = ∂ι_C x`; `N_C x` is a closed convex cone, empty if `x ∉ C`
-- [x] nonempty and bounded subdifferential at points of continuity (Hahn–Banach): `∂f x` is bounded if `f` is
-  bounded above near `x`, and nonempty if moreover `f` is convex and `f x > ⊥` (complete `H`); in particular at
-  points of `dom f` where `f` is continuous, and in finite dimension at interior points of `dom f` for proper
-  convex `f`
+- [x] nonempty and bounded subdifferential at points of continuity (Hahn–Banach): if `f ≤ M` on a ball of radius
+  `δ` around `x`, every `u ∈ ∂f x` has `‖u‖ ≤ (M - f x) / δ` (no convexity needed); `∂f x` is nonempty if
+  moreover `f` is convex and `f x > ⊥` (complete `H`); in particular at points of `dom f` where `f` is
+  continuous, and in finite dimension at interior points of `dom f` where `f x > ⊥`
+- [x] continuity of convex functions: bounded above near `x` and `f x > ⊥` imply continuous at `x`; a convex
+  function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension continuity on the
+  interior of the domain
 - [~] sum rule (Moreau–Rockafellar) `∂(f + g) x = ∂f x + ∂g x` for proper convex `f`, `g` with `f` continuous at a
-  point of `dom g`: `⊇` done for any `f`, `g`; `=` done for continuous convex `f : H → ℝ` and `g = ι_C`, `C` convex,
-  at every `x`
-- [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces),
-  max rule for finitely many functions
+  point `x₀ ∈ dom f ∩ dom g`: `⊇` done for any `f`, `g`; `=` done for continuous convex `f : H → ℝ` and `g = ι_C`,
+  `C` convex, at every `x`. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where
+  `f ≡ ⊤` nearby. On `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but
+  `∂g 0 = ∅`, although `f` is continuous at `1 ∈ dom g`.
+  Plan: prove it by separating `interior (epi f)` from a set built from `g` (Mathlib's
+  `geometric_hahn_banach_of_nonempty_interior`) and `hasSubgradientAt_of_forall_mem_epigraph_le`; then derive
+  the optimality condition from Fermat's rule and the sum rule, and drop the separate separation proof in
+  `Subgradient.lean` (`nonempty_subdifferential_of_continuous` is then a corollary of
+  `ConvexFun.nonempty_subdifferential_of_continuousAt`).
+- [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces)
+- [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
+  weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either
+  transport it through `InnerProductSpace.toDual` or state the rule with the closed convex hull.
 - [x] constrained optimality `0 ∈ ∂f x + N_C x` for continuous convex `f : H → ℝ`, convex `C`, `x ∈ C`, complete `H`
   (generalizes `math-nonsmooth-optimality`)
 
@@ -61,6 +73,9 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 - [ ] Lagrangian duality for `min f₀ x` s.t. `fᵢ x ≤ 0`, `A x = b` on `ℝⁿ`: weak duality
 - [ ] Slater's condition implies strong duality and existence of a dual solution
 - [ ] KKT conditions: sufficient for convex problems; necessary under Slater
+
+For affine constraints the relative interior is needed: Mathlib has `intrinsicInterior` and
+`ConvexOn.locallyLipschitzOn_intrinsicInterior`.
 
 Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone.innerDual ({x} - C)`
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.
@@ -99,3 +114,11 @@ or recorded here.
   number that could not be confirmed (Rockafellar 27.4) replaced by the section; prose on PR #45868, the `∞ - ∞`
   convention and `ConvexOn`. Deferred to the milestone that needs it: the items listed under M2, M3 and M5, the chain
   rule along linear maps (with the adjoint) and a `Within` variant of subgradients (not planned).
+- 2026-11-29, existence of subgradients (commit `c934fc3`). No wrong statement. Fixed: the parts of the separation
+  proof that the sum rule, the chain rule and duality need are now public lemmas (interior of the epigraph,
+  `hasSubgradientAt_of_forall_mem_epigraph_le`); the sharp bound `‖u‖ ≤ (M - f x) / δ`; boundedness under upper
+  semicontinuity, without a domain hypothesis; continuity of convex functions in `Continuity.lean`
+  (`continuousAt_of_eventually_le` via Mathlib's `ConvexOn.continuousOn_tfae`, `eq_bot_of_mem_interior`), so the
+  finite-dimensional results need `f x > ⊥` instead of properness; the sum-rule hypothesis in this file;
+  hypothesis names; prose. Deferred: removing the duplicate separation proof in `Subgradient.lean` (with the sum
+  rule), weak compactness for the max rule.

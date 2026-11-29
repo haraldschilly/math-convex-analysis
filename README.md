@@ -16,7 +16,8 @@ Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
 |---|---|
 | [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn ℝ s f`, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
 | [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, normal cone `N_C = ∂ι_C`. For continuous convex `f : H → ℝ`, a convex set `C` and complete `H`: subgradients exist everywhere, the optimality condition `0 ∈ ∂f x + N_C x`, the sum rule `∂(f + ι_C) = ∂f + N_C` |
-| [`ConvexAnalysis/SubgradientExistence.lean`](ConvexAnalysis/SubgradientExistence.lean) | for `f : H → EReal` bounded above near `x`: `∂f x` is bounded, and nonempty if `f` is convex with `f x > ⊥` (complete `H`); hence at points of continuity, and in finite dimension at interior points of the domain of a proper convex `f` |
+| [`ConvexAnalysis/Continuity.lean`](ConvexAnalysis/Continuity.lean) | a convex `f : E → EReal` with `f x > ⊥` that is bounded above near `x` is continuous at `x`; a convex function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension, continuity on the interior of the domain |
+| [`ConvexAnalysis/SubgradientExistence.lean`](ConvexAnalysis/SubgradientExistence.lean) | for `f : H → EReal` with `f ≤ M` on a ball of radius `δ` around `x`: every subgradient has norm at most `(M - f x) / δ`, and `∂f x` is nonempty if `f` is convex with `f x > ⊥` (complete `H`); hence at points of `dom f` where `f` is continuous, and in finite dimension at interior points of the domain |
 
 The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)
 from `ℝⁿ` to Hilbert spaces.
