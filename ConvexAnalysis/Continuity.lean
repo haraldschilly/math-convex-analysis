@@ -161,6 +161,17 @@ theorem ConvexFun.continuousAt_of_mem_interior (hf : ConvexFun f)
   obtain ⟨M, hM⟩ := hf.exists_eventually_le_of_mem_interior hx
   exact hf.continuousAt_of_eventually_le hbot hM
 
+/-- In finite dimension a convex function is upper semicontinuous at every interior point of its
+domain; no hypothesis `f x > ⊥` is needed. -/
+theorem ConvexFun.upperSemicontinuousAt_of_mem_interior (hf : ConvexFun f)
+    (hx : x ∈ interior (effectiveDomain f)) : UpperSemicontinuousAt f x := by
+  rcases eq_bot_or_bot_lt (f x) with hb | hb
+  · intro y hy
+    filter_upwards [isOpen_interior.mem_nhds hx] with z hz
+    rw [hf.eq_bot_of_mem_interior hb hz]
+    exact hb ▸ hy
+  · exact (hf.continuousAt_of_mem_interior hx hb).upperSemicontinuousAt
+
 end FiniteDimensional
 
 end ConvexAnalysis

@@ -30,7 +30,7 @@ dimension, at every interior point of the domain of a convex function with `f x 
 * `ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner_iff`: the **max formula**. For a
   convex `f` with `f x > ⊥` that is bounded above near `x`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
   `f x + t α ≤ f (x + t • d)` for all `t > 0`; so the largest `⟪d, v⟫` is the directional
-  derivative (complete `H`).
+  derivative (complete `H`); it is attained, `ConvexAnalysis.ConvexFun.exists_isMaxOn_inner`.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`: a convex `f` with `f x > ⊥`
   that is bounded above near `x` has a subgradient at `x`, the case `d = 0` of the max formula.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_continuousAt`: the same at a point of the
@@ -51,7 +51,7 @@ turns it into a vector of `H`.
 ## References
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 8, 16 and 17.
+  Spaces*, 2nd ed., Springer, 2017, Chapters 8 and 16.
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 23.
 -/
 
@@ -231,10 +231,12 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot :
     le_inv_mul_iff₀ (neg_pos.2 hφ0)]
   nlinarith
 
-/-- **Max formula** [BC, Chapter 17], [R, Section 23]: for a convex `f` with `f x > ⊥` that is
-bounded above near `x`, the largest value of `⟪d, v⟫` over `v ∈ ∂f x` is the one-sided directional
-derivative of `f` at `x` in the direction `d`. Stated without directional derivatives: some
-subgradient has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every `t > 0`. -/
+/-- **Max formula** [R, Section 23]: for a convex `f` with `f x > ⊥` that is bounded above near
+`x`, the largest value of `⟪d, v⟫` over `v ∈ ∂f x` (it is attained, `exists_isMaxOn_inner`) is the
+one-sided directional derivative of `f` at `x` in the direction `d`. Stated without directional
+derivatives: some subgradient has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every
+`t > 0`. By convexity it suffices that this holds for small `t > 0`
+(`ConvexFun.forall_le_of_eventually_le`). -/
 theorem ConvexFun.exists_mem_subdifferential_le_inner_iff (hf : ConvexFun f) (hbot : ⊥ < f x)
     {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : H) (α : ℝ) :
     (∃ v ∈ subdifferential f x, α ≤ ⟪d, v⟫_ℝ) ↔
@@ -244,6 +246,45 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner_iff (hf : ConvexFun f) (hb
   have h := hv.le (x + t • d)
   rw [add_sub_cancel_left, real_inner_smul_left] at h
   exact (add_le_add le_rfl (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left hαv ht.le))).trans h
+
+/-- On a subdifferential as in the max formula, `⟪d, ·⟫` attains its maximum. -/
+theorem ConvexFun.exists_isMaxOn_inner (hf : ConvexFun f) (hbot : ⊥ < f x) {M : ℝ}
+    (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : H) :
+    ∃ v ∈ subdifferential f x, IsMaxOn (fun w ↦ ⟪d, w⟫_ℝ) (subdifferential f x) v := by
+  obtain ⟨v₀, hv₀⟩ : (subdifferential f x).Nonempty := by
+    obtain ⟨v, hv, -⟩ := hf.exists_mem_subdifferential_le_inner hbot hM (d := 0) (α := 0)
+      fun t _ ↦ by simp
+    exact ⟨v, hv⟩
+  obtain ⟨r, hr⟩ := HasSubgradientAt.exists_coe hv₀
+  obtain ⟨C, hC⟩ := (isBounded_subdifferential_of_eventually_le hM).exists_norm_le
+  have hbdd : BddAbove ((fun w ↦ ⟪d, w⟫_ℝ) '' subdifferential f x) := by
+    refine ⟨‖d‖ * C, ?_⟩
+    rintro _ ⟨w, hw, rfl⟩
+    exact (real_inner_le_norm d w).trans (mul_le_mul_of_nonneg_left (hC w hw) (norm_nonneg d))
+  set α := sSup ((fun w ↦ ⟪d, w⟫_ℝ) '' subdifferential f x)
+  suffices hα : ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d) by
+    obtain ⟨v, hv, hαv⟩ := hf.exists_mem_subdifferential_le_inner hbot hM hα
+    exact ⟨v, hv, fun w hw ↦ (le_csSup hbdd (mem_image_of_mem _ hw)).trans hαv⟩
+  intro t ht
+  -- `f (x + t • d) ≥ r + t ⟪d, w⟫` for every subgradient `w`, hence `≥ r + t α`
+  have hle : ∀ w ∈ subdifferential f x, ((r + t * ⟪d, w⟫_ℝ : ℝ) : EReal) ≤ f (x + t • d) :=
+    fun w hw ↦ by
+      have := (hasSubgradientAt_iff_of_eq_coe hr).1 hw (x + t • d)
+      rwa [add_sub_cancel_left, real_inner_smul_left] at this
+  rw [hr, ← EReal.coe_add]
+  induction hy : f (x + t • d) with
+  | bot => exact absurd (le_bot_iff.1 (hy ▸ hle v₀ hv₀)) (EReal.coe_ne_bot _)
+  | top => exact le_top
+  | coe s =>
+    rw [hy] at hle
+    refine EReal.coe_le_coe_iff.2 ?_
+    have : α ≤ (s - r) / t := csSup_le (Set.Nonempty.image _ ⟨v₀, hv₀⟩) <| by
+      rintro _ ⟨w, hw, rfl⟩
+      rw [le_div_iff₀ ht]
+      have := EReal.coe_le_coe_iff.1 (hle w hw)
+      linarith
+    rw [le_div_iff₀ ht] at this
+    linarith
 
 /-- **Existence of subgradients** [BC, Chapters 8 and 16]: a convex function `f` with `f x > ⊥`
 that is bounded above on a neighborhood of `x` has a subgradient at `x`. -/

@@ -33,6 +33,8 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
 * `ConvexAnalysis.ConvexFun.add`: the sum of two convex functions is convex if one of them never
   takes the value `⊥`; `ConvexAnalysis.ConvexFun.sum` for finite sums of such functions.
+* `ConvexAnalysis.ConvexFun.iSup`: a pointwise supremum of convex functions is convex.
+* `ConvexAnalysis.ConvexFun.apply_add_smul_lt_of_lt`: monotone difference quotients along a ray.
 * `ConvexAnalysis.ConvexFun.const_mul`, `ConvexAnalysis.IsProper.const_mul`,
   `ConvexAnalysis.lowerSemicontinuous_const_mul`: multiples `x ↦ (c : EReal) * f x`, with the
   order isomorphism `ConvexAnalysis.mulOrderIso` of `EReal`.
@@ -248,6 +250,55 @@ theorem ConvexFun.apply_smul_add_smul_eq_bot {f : E → EReal} (hf : ConvexFun f
   refine h.trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   have e : a * ((M - 1 - b * s) / a) = M - 1 - b * s := by field_simp
   linarith
+
+/-- Along a ray, a convex function lies below the chord: if `f x = r` and
+`f (x + t • d) < r + t α`, then `f (x + s • d) < r + s α` for `0 < s ≤ t`. In other words, the
+difference quotients `(f (x + t • d) - f x) / t` are monotone in `t`. -/
+theorem ConvexFun.apply_add_smul_lt_of_lt {f : E → EReal} (hf : ConvexFun f) {x d : E}
+    {r α s t : ℝ} (hx : f x = r) (hs : 0 < s) (hst : s ≤ t)
+    (ht : f (x + t • d) < ((r + t * α : ℝ) : EReal)) :
+    f (x + s • d) < ((r + s * α : ℝ) : EReal) := by
+  have ht0 : 0 < t := hs.trans_le hst
+  obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 ht
+  have hc2' : c < r + t * α := EReal.coe_lt_coe_iff.1 hc2
+  have hl : 0 < s / t := div_pos hs ht0
+  have hl1 : s / t ≤ 1 := (div_le_one ht0).2 hst
+  have hconv := hf.apply_smul_add_smul_le (x := x) (y := x + t • d) hx.le hc1.le
+    (sub_nonneg.2 hl1) hl.le (sub_add_cancel 1 (s / t))
+  have hpt : (1 - s / t) • x + (s / t) • (x + t • d) = x + s • d := by
+    rw [smul_add, smul_smul, div_mul_cancel₀ s ht0.ne', ← add_assoc, ← add_smul,
+      sub_add_cancel, one_smul]
+  rw [hpt] at hconv
+  refine hconv.trans_lt (EReal.coe_lt_coe_iff.2 ?_)
+  have h3 : s / t * c < s / t * (r + t * α) := mul_lt_mul_of_pos_left hc2' hl
+  have h4 : s / t * (r + t * α) = s / t * r + s * α := by
+    rw [mul_add, ← mul_assoc, div_mul_cancel₀ s ht0.ne']
+  linarith
+
+open Filter Topology in
+/-- For a convex `f`, the inequality `f x + t α ≤ f (x + t • d)` for small `t > 0` implies it for
+all `t > 0`. -/
+theorem ConvexFun.forall_le_of_eventually_le {f : E → EReal} (hf : ConvexFun f) {x d : E}
+    {r α : ℝ} (hx : f x = r)
+    (hd : ∀ᶠ t in 𝓝[>] (0 : ℝ), f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d)) :
+    ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d) := by
+  intro t ht
+  by_contra hlt
+  rw [not_le, hx, ← EReal.coe_add] at hlt
+  obtain ⟨s, hs, hs0, hst⟩ := (hd.and (Ioc_mem_nhdsGT ht)).exists
+  have := hf.apply_add_smul_lt_of_lt hx hs0 hst hlt
+  rw [hx, ← EReal.coe_add] at hs
+  exact (not_le.2 this) hs
+
+/-- A pointwise supremum of convex functions is convex: its epigraph is the intersection of the
+epigraphs. -/
+theorem ConvexFun.iSup {ι : Sort*} {f : ι → E → EReal} (hf : ∀ i, ConvexFun (f i)) :
+    ConvexFun (fun y ↦ ⨆ i, f i y) := by
+  have h : epigraph (fun y ↦ ⨆ i, f i y) = ⋂ i, epigraph (f i) := by
+    ext p
+    simp [mem_epigraph]
+  rw [ConvexFun, h]
+  exact convex_iInter hf
 
 /-- The sum of two convex functions is convex if the first one never takes the value `⊥`; see
 `ConvexFun.add_of_bot_lt_right` for the second. Some such hypothesis is needed, since

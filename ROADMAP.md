@@ -49,10 +49,12 @@ The order follows dependencies: later milestones use earlier ones.
   `fᵢ` takes the value `⊥`, both sides are empty). The form for KKT: `∂(g + ∑ fᵢ) = ∂g + ∑ ∂fᵢ` with all `fᵢ`
   continuous. With `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, continuity of
   `EReal` sums at points where all summands are `< ⊤`, and the easy inclusion `∑ ∂fᵢ x ⊆ ∂(∑ fᵢ) x`
-- [x] max formula: for convex `f` bounded above near `x`, `f x > ⊥`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
-  `f x + t α ≤ f (x + t • d)` for all `t > 0` (stated without directional derivatives); existence of subgradients
-  is its case `d = 0`
-- [x] max rule for finitely many convex functions upper semicontinuous at `x`: `∂(⨆ fᵢ) x` is the closed convex
+- [x] max formula: for convex `f` bounded above near `x`, `f x > ⊥` (complete `H`), some `v ∈ ∂f x` has
+  `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for all `t > 0` (equivalently for small `t > 0`), stated without
+  directional derivatives; the maximum of `⟪d, ·⟫` on `∂f x` is attained; existence of subgradients is the case
+  `d = 0`
+- [x] max rule for finitely many convex functions upper semicontinuous at `x` (complete `H`; needed for inactive and
+  active functions, counterexamples in `MaxRule.lean`): `∂(⨆ fᵢ) x` is the closed convex
   hull of `⋃ ∂fᵢ x` over the active `i`, and the convex hull in finite dimension (with `isCompact_convexHull`, the
   convex hull of a compact set in finite dimension, by Carathéodory). In infinite dimension the hull is also closed
   (each `∂fᵢ x` is weakly compact), not proved: Mathlib has Banach–Alaoglu only for `WeakDual`
@@ -187,3 +189,18 @@ or recorded here.
   `WithBot.bot_lt_sum_iff` instead of an own lemma; shorter proofs by `Finset.sum_induction`; the false claim that
   `ι_{Ax=b}` is continuous nowhere (it is continuous off the set, and everywhere for `A = 0`); citations.
   Recorded, not done: `ConvexFun.add` holds under the weaker `{f = ⊥} ⊆ dom g` (not needed so far).
+- 2026-11-29, max formula and max rule (commit `abb1a77`). No wrong statement. Fixed: the citation of [R, Section 23]
+  for the max rule (that section has the max formula, not the max rule; the max rule now has no [BC] chapter until it
+  is checked); attainment `exists_isMaxOn_inner`; the segment lemma `ConvexFun.apply_add_smul_lt_of_lt` (monotone
+  difference quotients) and the local form of the max formula, `forall_le_of_eventually_le`; `ConvexFun.iSup`;
+  `HasSubgradientAt.iSup`; the real valued rule `subdifferential_coe_iSup`; the rule at a common interior point in
+  finite dimension, with `upperSemicontinuousAt_of_mem_interior`; `isCompact_convexHull` for finite-dimensional
+  topological vector spaces; counterexamples for the upper semicontinuity hypothesis; shorter proofs
+  (`Fintype.sum_of_injective`, `Finset.sup_lt_iff`, `fun_prop`). Open: in infinite dimension the convex hull is closed
+  (weak compactness), not proved.
+
+## Open questions for the author
+
+- Chapter numbers of [BC] are cited from memory of the first edition's layout; the 2nd edition has 31 chapters
+  (sum rules, the max formula and the max rule may sit in other chapters). Please check `[BC, Chapter n]` against
+  the 2nd edition.
