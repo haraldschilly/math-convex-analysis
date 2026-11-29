@@ -6,8 +6,7 @@ Authors: Harald Schilly
 module
 
 public import ConvexAnalysis.Basic
-public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.LocallyConvex.Separation
+public import Mathlib.Analysis.InnerProductSpace.Continuous
 
 /-!
 # Subgradients and the subdifferential in a real inner product space
@@ -29,6 +28,8 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 * `ConvexAnalysis.convex_subdifferential`, `ConvexAnalysis.isClosed_subdifferential`.
 * `ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential`: `∂f` is a monotone operator.
 * `ConvexAnalysis.subdifferential_convexIndicator`: `∂ι_C x = N_C x`.
+* `ConvexAnalysis.isMinOn_of_mem_subdifferential_neg_mem_normalCone`: `0 ∈ ∂f x + N_C x` implies
+  that `x` minimizes `f` on `C`, for any `f`.
 
 The existence of subgradients is in `ConvexAnalysis.SubgradientExistence`, the sum rule and the
 optimality condition `0 ∈ ∂f x + N_C x` in `ConvexAnalysis.SumRule`.
@@ -205,7 +206,7 @@ theorem inner_sub_sub_nonneg_of_mem_subdifferential (hu : u ∈ subdifferential 
   linarith
 
 /-- The sum of subgradients is a subgradient of the sum. The converse needs a constraint
-qualification; see `subdifferential_add_convexIndicator`. -/
+qualification; see `ConvexAnalysis.subdifferential_add`. -/
 theorem HasSubgradientAt.add (hf : HasSubgradientAt f u x) (hg : HasSubgradientAt g v x) :
     HasSubgradientAt (f + g) (u + v) x := by
   obtain ⟨r, hr⟩ := hf.exists_coe
@@ -221,6 +222,12 @@ theorem HasSubgradientAt.add (hf : HasSubgradientAt f u x) (hg : HasSubgradientA
         congr 1
         ring
     _ ≤ f y + g y := add_le_add h1 h2
+
+/-- The easy inclusion of the sum rule, for any `f` and `g`: `∂f x + ∂g x ⊆ ∂(f + g) x`. -/
+theorem subdifferential_add_subset (f g : H → EReal) (x : H) :
+    subdifferential f x + subdifferential g x ⊆ subdifferential (f + g) x := by
+  rintro _ ⟨v, hv, w, hw, rfl⟩
+  exact hv.add hw
 
 section NormalCone
 
@@ -275,6 +282,21 @@ theorem subdifferential_convexIndicator (C : Set H) (x : H) :
   · simp only [mem_subdifferential, normalCone, mem_ofPred_eq, hx, false_and, iff_false]
     intro h
     exact hx (by simpa using h.mem_effectiveDomain)
+
+/-- **Sufficiency of the optimality condition**: if `u ∈ ∂f x` and `-u ∈ N_C x`, then `x`
+minimizes `f` on `C`. No convexity or continuity is needed. -/
+theorem isMinOn_of_mem_subdifferential_neg_mem_normalCone (hu : u ∈ subdifferential f x)
+    (hnu : -u ∈ normalCone C x) : IsMinOn f C x := by
+  rw [isMinOn_iff]
+  intro y hy
+  have h1 := hu.le y
+  have h2 : 0 ≤ ⟪y - x, u⟫_ℝ := by
+    have := hnu.2 y hy
+    rw [inner_neg_right] at this
+    linarith
+  calc f x ≤ f x + ((⟪y - x, u⟫_ℝ : ℝ) : EReal) := by
+        simpa using add_le_add_right (EReal.coe_nonneg.2 h2) (f x)
+    _ ≤ f y := h1
 
 theorem convex_normalCone (C : Set H) (x : H) : Convex ℝ (normalCone C x) :=
   subdifferential_convexIndicator C x ▸ convex_subdifferential _ x

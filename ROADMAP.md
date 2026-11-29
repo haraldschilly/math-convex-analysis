@@ -24,11 +24,18 @@ The order follows dependencies: later milestones use earlier ones.
   function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension continuity on the
   interior of the domain
 - [x] sum rule (Moreau–Rockafellar) `∂(f + g) x = ∂f x + ∂g x` for convex `f`, `g` with `f` continuous at a point
-  `x₀ ∈ dom f ∩ dom g` (or only bounded above near a point of `dom g`), at every `x`, complete `H`. No properness
-  is assumed. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where `f ≡ ⊤` nearby. On
+  `x₀ ∈ dom f ∩ dom g` (equivalently, for convex `f`: bounded above near a point of `dom g`), at every `x`,
+  complete `H`; also with `g` continuous, and in finite dimension at a point of `interior (dom f) ∩ dom g`. No
+  properness is assumed. The hypothesis `x₀ ∈ dom f` matters: `ContinuousAt` in `EReal` also holds where `f ≡ ⊤` nearby. On
   `ℝ`, `f = ι_{(-∞, 0]}` and `g y = -√y` (`⊤` for `y < 0`) give `∂(f + g) 0 = ℝ` but `∂g 0 = ∅`, although `f` is
   continuous at `1 ∈ dom g`. The optimality condition and `∂(f + ι_C) = ∂f + N_C` are now corollaries.
-- [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces)
+- [ ] chain rule `∂(f ∘ A) x = A* ∂f (A x)` with a bounded linear map `A` (uses the adjoint, so complete spaces).
+  Plan: prove the combined rule `∂(g + f ∘ A) x = ∂g x + A† '' ∂f (A x)` once, for `f` bounded above near
+  `A x₀` with `x₀ ∈ dom g`, by the same separation in `K × ℝ` with `B` replaced by its image under `A × id`;
+  then `subdifferential_add` is the case `A = id` and the chain rule the case `g = 0`. (The other route, the sum
+  rule on `H × K`, needs `WithLp 2 (H × K)`.)
+- [ ] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` if all but one `fᵢ` are continuous at a common point of all domains, by
+  induction; needs `ConvexFun.add` (M2) and continuity of `EReal` sums at finite values (`EReal.continuousAt_add`)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
   weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either
   transport it through `InnerProductSpace.toDual` or state the rule with the closed convex hull.
@@ -69,8 +76,16 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 - [ ] Slater's condition implies strong duality and existence of a dual solution
 - [ ] KKT conditions: sufficient for convex problems; necessary under Slater
 
-For affine constraints the relative interior is needed: Mathlib has `intrinsicInterior` and
+For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
+point, and `ι_{Ax = b}` is the summand without continuity. The relative interior is needed only for the refined
+Slater condition (affine inequality constraints need only be feasible); Mathlib has `intrinsicInterior` and
 `ConvexOn.locallyLipschitzOn_intrinsicInterior`.
+
+Fenchel–Rockafellar strong duality without attainment of the primal infimum does not follow from the pointwise
+sum rule. Two routes: a sandwich lemma (`f + g ≥ c` with `f` bounded above near a point of `dom g` gives an affine
+`ℓ` with `f ≥ ℓ ≥ c - g`, from the separation in `SumRule.lean`), or the value function
+`V z = inf_x f x + g (A x + z)`, which is bounded above near `0` and so has a subgradient there (needs convexity of
+marginal functions).
 
 Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone.innerDual ({x} - C)`
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.
@@ -116,4 +131,14 @@ or recorded here.
   (`continuousAt_of_eventually_le` via Mathlib's `ConvexOn.continuousOn_tfae`, `eq_bot_of_mem_interior`), so the
   finite-dimensional results need `f x > ⊥` instead of properness; the sum-rule hypothesis in this file;
   hypothesis names; prose. Deferred: removing the duplicate separation proof in `Subgradient.lean` (with the sum
-  rule), weak compactness for the max rule.
+  rule; done in `a96a1bb`), weak compactness for the max rule.
+- 2026-11-29, sum rule (commit `a96a1bb`). No wrong statement; the moved theorems kept their statements. Fixed:
+  companion lemmas (the sum rule with `g` continuous, in finite dimension at a point of `interior (dom f) ∩ dom g`,
+  the set inclusion `∂f x + ∂g x ⊆ ∂(f + g) x`, the indicator rule and the optimality condition for proper convex
+  `f : H → EReal`, sufficiency `0 ∈ ∂f x + N_C x → IsMinOn f C x` for any `f`); the real-valued versions renamed
+  with `_coe_` (`subdifferential_coe_add_convexIndicator`,
+  `isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone`); `nonempty_subdifferential_of_continuous` moved
+  to `SubgradientExistence.lean`; `strongDual_prod_apply` for any normed space; imports; citations (the
+  continuity form is classical, [BC] states sum rules for lower semicontinuous functions); prose. Deferred, with
+  the plan in M1 and M5: the combined rule `∂(g + f ∘ A)` (next step), finite sums, strong duality without
+  attainment.

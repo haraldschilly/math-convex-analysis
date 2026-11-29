@@ -7,6 +7,8 @@ module
 
 public import ConvexAnalysis.Continuity
 public import ConvexAnalysis.Subgradient
+public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.LocallyConvex.Separation
 
 /-!
 # Existence and boundedness of subgradients
@@ -28,7 +30,8 @@ dimension, at every interior point of the domain of a convex function with `f x 
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`: a convex `f` with `f x > ⊥`
   that is bounded above near `x` has a subgradient at `x` (complete `H`).
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_continuousAt`: the same at a point of the
-  domain where `f` is continuous.
+  domain where `f` is continuous; `ConvexAnalysis.nonempty_subdifferential_of_continuous` for a
+  continuous convex `f : H → ℝ`.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_interior`: in finite dimension, at every
   interior point of the domain where `f x > ⊥`.
 
@@ -120,11 +123,12 @@ end Bounded
 
 section Existence
 
-/-- A continuous linear functional on `H × ℝ` is `(y, t) ↦ w y + t * α`, with `w = φ (·, 0)` and
-`α = φ (0, 1)`. -/
-theorem strongDual_prod_apply (φ : StrongDual ℝ (H × ℝ)) (y : H) (t : ℝ) :
-    φ (y, t) = φ.comp (ContinuousLinearMap.inl ℝ H ℝ) y + t * φ ((0 : H), (1 : ℝ)) := by
-  have : ((y, t) : H × ℝ) = (y, 0) + t • ((0 : H), (1 : ℝ)) := by
+/-- A continuous linear functional on `E × ℝ` is `(y, t) ↦ w y + t * α`, with `w = φ (·, 0)` and
+`α = φ (0, 1)`; a special case of Mathlib's `ContinuousLinearMap.comp_inl_add_comp_inr`. -/
+theorem strongDual_prod_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (φ : StrongDual ℝ (E × ℝ)) (y : E) (t : ℝ) :
+    φ (y, t) = φ.comp (ContinuousLinearMap.inl ℝ E ℝ) y + t * φ ((0 : E), (1 : ℝ)) := by
+  have : ((y, t) : E × ℝ) = (y, 0) + t • ((0 : E), (1 : ℝ)) := by
     ext <;> simp
   rw [this, map_add, map_smul, smul_eq_mul]
   simp
@@ -198,6 +202,12 @@ theorem ConvexFun.nonempty_subdifferential_of_continuousAt (hf : ConvexFun f)
     (subdifferential f x).Nonempty := by
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hfc.upperSemicontinuousAt hx
   exact hf.nonempty_subdifferential_of_eventually_le hbot hM
+
+/-- A continuous convex function `f : H → ℝ` has a subgradient at every point [BC, Chapter 16]. -/
+theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn ℝ univ f)
+    (hfc : Continuous f) (x : H) : (subdifferential (fun y ↦ (f y : EReal)) x).Nonempty :=
+  (convexFun_coe_iff.2 hf).nonempty_subdifferential_of_continuousAt
+    (continuous_coe_real_ereal.comp hfc).continuousAt (by simp) (by simp)
 
 /-- In finite dimension, a convex function has a subgradient at every interior point of its
 domain where it is greater than `⊥`; this is the interior case of [R, Section 23], which treats
