@@ -40,8 +40,8 @@ finite-dimensional space `K`, and `b : K`; its Lagrangian is
   necessity, `isMinOn_iff_exists_kkt`.
 * `ConvexAnalysis.lagrangian_le`: weak duality; `exists_isMinOn_lagrangian_of_isMinOn` and
   `isSaddlePointOn_lagrangian`: at a minimizer, under Slater's condition, the multipliers make
-  `(x, (μ, ν))` a saddle point of the Lagrangian; `exists_le_lagrangian_of_le`: strong duality
-  with dual attainment without a primal minimizer.
+  `(x, (μ, ν))` a saddle point of the Lagrangian; `exists_le_lagrangian_of_le` and
+  `exists_iInf_lagrangian_eq`: strong duality with dual attainment without a primal minimizer.
 
 ## Implementation notes
 
@@ -535,6 +535,39 @@ theorem exists_le_lagrangian_of_le [FiniteDimensional ℝ K] (hf₀ : ConvexOn �
   simp only [lagrangian, inner_neg_right, inner_sub_left]
   simp only [L₀] at h1
   linarith
+
+/-- Strong Lagrangian duality in finite dimension, without continuity hypotheses. -/
+theorem exists_le_lagrangian_of_le_of_finiteDimensional [FiniteDimensional ℝ H]
+    [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {p : ℝ}
+    (hp : ∀ y, A y = b → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y :=
+  exists_le_lagrangian_of_le hf₀ (continuousOn_univ.mp (hf₀.continuousOn isOpen_univ)) hg
+    (fun i ↦ continuousOn_univ.mp ((hg i).continuousOn isOpen_univ)) A b hslater hp
+
+/-- **Zero duality gap with dual attainment** for the full program under Slater's condition
+[BV, Chapter 5], in `EReal`: some `μ ≥ 0`, `ν` have
+`inf_y L(y, μ, ν) = inf {f₀ y | A y = b, g y ≤ 0}`. No primal minimizer and no lower bound are
+needed; if the primal value is `⊥`, weak duality gives `⊥`. -/
+theorem exists_iInf_lagrangian_eq [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)
+    (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧
+      ⨅ y, ((lagrangian f₀ g A b μ ν y : ℝ) : EReal) =
+        ⨅ y ∈ {y | A y = b ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
+  set P := ⨅ y ∈ {y | A y = b ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal)
+  have weak : ∀ μ ν, (∀ i, 0 ≤ μ i) → ⨅ y, ((lagrangian f₀ g A b μ ν y : ℝ) : EReal) ≤ P :=
+    fun μ ν hμ ↦ le_iInf₂ fun y hy ↦ (iInf_le _ y).trans
+      (EReal.coe_le_coe_iff.2 (lagrangian_le f₀ g A b μ ν hμ hy.1 hy.2))
+  rcases eq_bot_or_bot_lt P with hP | hP
+  · exact ⟨0, 0, fun _ ↦ le_rfl, hP ▸ le_bot_iff.1 (hP ▸ weak 0 0 fun _ ↦ le_rfl)⟩
+  obtain ⟨z, hAz, hgz⟩ := hslater
+  have htop : P < ⊤ := (iInf₂_le z ⟨hAz, fun i ↦ (hgz i).le⟩).trans_lt (EReal.coe_lt_top _)
+  obtain ⟨p, hp⟩ : ∃ p : ℝ, P = p := ⟨_, (EReal.coe_toReal htop.ne hP.ne').symm⟩
+  obtain ⟨μ, ν, hμ, hL⟩ := exists_le_lagrangian_of_le hf₀ hf₀c hg hgc A b ⟨z, hAz, hgz⟩
+    (p := p) fun y hAy hgy ↦ EReal.coe_le_coe_iff.1 (hp ▸ iInf₂_le y ⟨hAy, hgy⟩)
+  exact ⟨μ, ν, hμ, le_antisymm (weak μ ν hμ)
+    (hp ▸ le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (hL y))⟩
 
 /-- **Saddle point of the Lagrangian** under Slater's condition: at a minimizer `x` there are
 multipliers `(μ, ν)` with `μ ≥ 0` such that `(x, (μ, ν))` is a saddle point of the Lagrangian on

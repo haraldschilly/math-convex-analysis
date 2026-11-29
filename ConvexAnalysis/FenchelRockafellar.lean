@@ -18,10 +18,13 @@ public import ConvexAnalysis.SumRule
   for a point `x₀ ∈ dom f`, then an affine function separates: there are `w : K` and `β : ℝ` with
   `β + ⟪z, w⟫ ≤ g z` for all `z` and `c - β - ⟪A y, w⟫ ≤ f y` for all `y`.
 * `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`: **strong Fenchel–Rockafellar
-  duality** under the same qualification: if `inf (f + g ∘ A) > -∞`, then some `w` attains
+  duality** under the same qualification: some `w` attains
   `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`; with
   `iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp` the dual value equals the primal value. No primal
   minimizer is needed.
+* `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`: the primal–dual optimality
+  conditions `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)`, and `isMinOn_add_comp_iff`, the primal optimality
+  condition.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add`: **Fenchel duality**, the case
   `A = id`.
 
@@ -35,7 +38,9 @@ functional non-vertical. Weak duality, `sup ≤ inf` for every `f`, `g` and `A`,
 ## References
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 15.
+  Spaces*, 2nd ed., Springer, 2017, Chapters 15, 19 and 27.
+* [ET] I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*, North-Holland, 1976,
+  Chapter I.
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 31.
 -/
 
@@ -51,7 +56,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
   {f : H → EReal} {g : K → EReal}
 
 omit [CompleteSpace H] in
-/-- **Sandwich theorem** [BC, Chapter 15]: if `c ≤ f y + g (A y)` for all `y`, for convex `f`, `g`
+/-- **Sandwich theorem** (Borwein–Lewis; the continuity form of [ET, Chapter I]): if
+`c ≤ f y + g (A y)` for all `y`, for convex `f`, `g`
 with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, then there are `w` and `β` with
 `β + ⟪z, w⟫ ≤ g z` for all `z` and `c - β - ⟪A y, w⟫ ≤ f y` for all `y`. -/
 theorem exists_affine_sandwich (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
@@ -149,11 +155,10 @@ theorem exists_affine_sandwich (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L
     rw [mul_sub] at h2
     linarith
 
-/-- **Strong Fenchel–Rockafellar duality** [BC, Chapter 15], [R, Section 31]: for convex `f`, `g`
-with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, if the primal value
-`inf_x f x + g (A x)` is greater than `-∞`, then some `w` attains it in the dual problem:
-`-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. No primal minimizer is needed. -/
-theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : ConvexFun g)
+/-- Strong duality when the primal value is greater than `⊥`; see
+`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`. -/
+private theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_bot_lt (hf : ConvexFun f)
+    (hg : ConvexFun g)
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
     (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (hbot : ⊥ < ⨅ x, f x + g (A x)) :
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
@@ -187,13 +192,27 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg 
         rw [← EReal.coe_add, sub_add_cancel]
     _ ≤ _ := add_le_add h1' h2'
 
+/-- **Strong Fenchel–Rockafellar duality** [BC, Chapter 15], [R, Section 31]: for convex `f`, `g`
+with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, some `w` attains the primal value in the
+dual problem: `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. No primal minimizer is needed; if the
+primal value is `⊥`, weak duality makes every dual value `⊥`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : ConvexFun g)
+    (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
+    (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) :
+    ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  rcases eq_bot_or_bot_lt (⨅ x, f x + g (A x)) with h | h
+  · refine ⟨0, ?_⟩
+    rw [h, ← le_bot_iff, ← h]
+    exact le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x 0
+  · exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_bot_lt hf hg A hx₀ hM h
+
 /-- **Zero duality gap**: under the qualification of
 `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`, the dual value equals the primal value. -/
 theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : ConvexFun g)
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
-    (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (hbot : ⊥ < ⨅ x, f x + g (A x)) :
+    (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) :
     ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
-  obtain ⟨w, hw⟩ := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM hbot
+  obtain ⟨w, hw⟩ := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
   exact le_antisymm (iSup_neg_fenchelConjugate_sub_le_iInf_add_comp f g A)
     (hw ▸ le_iSup (fun w ↦ -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)) w)
 
@@ -201,26 +220,103 @@ theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : 
 for a point `x₀ ∈ dom f` with `A x₀ ∈ dom g`. -/
 theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_continuousAt (hf : ConvexFun f)
     (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f)
-    (hAx₀ : A x₀ ∈ effectiveDomain g) (hgc : ContinuousAt g (A x₀))
-    (hbot : ⊥ < ⨅ x, f x + g (A x)) :
+    (hAx₀ : A x₀ ∈ effectiveDomain g) (hgc : ContinuousAt g (A x₀)) :
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hgc.upperSemicontinuousAt hAx₀
-  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM hbot
+  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
+
+/-- Strong Fenchel–Rockafellar duality in finite dimension, with the qualification
+`A x₀ ∈ interior (dom g)` for a point `x₀ ∈ dom f`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_mem_interior [FiniteDimensional ℝ K]
+    (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ interior (effectiveDomain g)) :
+    ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hAx₀
+  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
+
+/-- A sum of two `EReal`s that is real has real summands. -/
+theorem ereal_exists_coe_of_add_eq_coe {a b : EReal} {r : ℝ} (h : a + b = r) :
+    ∃ a' b' : ℝ, a = a' ∧ b = b' := by
+  induction a using EReal.rec <;> induction b using EReal.rec <;> simp_all [← EReal.coe_add]
+
+/-- **Primal–dual optimality conditions** [BC, Chapter 19], [R, Section 31]: at a point `x` with
+finite primal value, `A† w ∈ ∂f x` and `-w ∈ ∂g (A x)` iff the dual value at `w` equals the primal
+value at `x`; by weak duality such `x` and `w` then solve the primal and the dual problem. No
+convexity is needed. -/
+theorem hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq (A : H →L[ℝ] K) {x : H} {w : K}
+    {r : ℝ} (hr : f x + g (A x) = r) :
+    HasSubgradientAt f ((A†) w) x ∧ HasSubgradientAt g (-w) (A x) ↔
+      -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = f x + g (A x) := by
+  obtain ⟨a, c, ha, hc⟩ := ereal_exists_coe_of_add_eq_coe hr
+  rw [hasSubgradientAt_iff_fenchelConjugate_eq ha, hasSubgradientAt_iff_fenchelConjugate_eq hc,
+    ha, hc, ContinuousLinearMap.adjoint_inner_right, inner_neg_right]
+  have h1 := inner_sub_le_fenchelConjugate f x ((A†) w)
+  have h2 := inner_sub_le_fenchelConjugate g (A x) (-w)
+  rw [ha, ← EReal.coe_sub, ContinuousLinearMap.adjoint_inner_right] at h1
+  rw [hc, ← EReal.coe_sub, inner_neg_right] at h2
+  constructor
+  · rintro ⟨e1, e2⟩
+    rw [e1, e2, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add]
+    congr 1
+    ring
+  · intro h
+    have hs : fenchelConjugate f ((A†) w) ≠ ⊤ := by
+      intro ht
+      rw [ht, EReal.neg_top, EReal.bot_sub, ← EReal.coe_add] at h
+      exact EReal.bot_ne_coe _ h
+    have ht : fenchelConjugate g (-w) ≠ ⊤ := by
+      intro ht
+      rw [ht, EReal.sub_top, ← EReal.coe_add] at h
+      exact EReal.bot_ne_coe _ h
+    obtain ⟨s, es⟩ : ∃ s : ℝ, fenchelConjugate f ((A†) w) = s :=
+      ⟨_, (EReal.coe_toReal hs ((EReal.bot_lt_coe _).trans_le h1).ne').symm⟩
+    obtain ⟨t, et⟩ : ∃ t : ℝ, fenchelConjugate g (-w) = t :=
+      ⟨_, (EReal.coe_toReal ht ((EReal.bot_lt_coe _).trans_le h2).ne').symm⟩
+    rw [es, et, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
+    rw [es, EReal.coe_le_coe_iff] at h1
+    rw [et, EReal.coe_le_coe_iff] at h2
+    rw [es, et, EReal.coe_eq_coe_iff, EReal.coe_eq_coe_iff]
+    constructor <;> linarith
+
+/-- **Primal optimality condition** under the qualification of strong duality [BC, Chapter 27]:
+`x` minimizes `f + g ∘ A` (with a value greater than `⊥`) iff `-A† w ∈ ∂f x` for some
+`w ∈ ∂g (A x)`. -/
+theorem isMinOn_add_comp_iff (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) {x : H}
+    (hx : ⊥ < f x + g (A x)) :
+    IsMinOn (f + g ∘ A) univ x ↔
+      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
+  have hdom : (f + g ∘ A) x₀ < ⊤ := EReal.add_lt_top hx₀.ne
+    (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)).ne
+  have key : IsMinOn (f + g ∘ A) univ x ↔ (0 : H) ∈ subdifferential (f + g ∘ A) x := by
+    rw [mem_subdifferential, hasSubgradientAt_zero_iff]
+    exact ⟨fun h ↦ ⟨(h (mem_univ x₀)).trans_lt hdom, hx, h⟩, fun h ↦ h.2.2⟩
+  rw [key, subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀ hM]
+  constructor
+  · rintro ⟨v, hv, _, ⟨w, hw, rfl⟩, h0⟩
+    exact ⟨w, hw, by rwa [← eq_neg_of_add_eq_zero_left h0]⟩
+  · rintro ⟨w, hw, hv⟩
+    exact ⟨_, hv, _, ⟨w, hw, rfl⟩, neg_add_cancel _⟩
 
 omit [CompleteSpace K] in
 /-- **Fenchel duality** [BC, Chapter 15]: for convex `f`, `g : H → EReal` with `g` bounded above
-near a point of `dom f` and `inf (f + g) > -∞`, `sup_w -f* w - g* (-w) = inf_x f x + g x`, and the
-supremum is attained. -/
+near a point of `dom f`, some `w` attains `-f* w - g* (-w) = inf_x f x + g x`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add {g : H → EReal} (hf : ConvexFun f)
+    (hg : ConvexFun g) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
+    (hM : ∀ᶠ z in 𝓝 x₀, g z ≤ M) :
+    ∃ w : H, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  have h := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg (ContinuousLinearMap.id ℝ H)
+    hx₀ hM
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using h
+
+omit [CompleteSpace K] in
+/-- **Fenchel duality**, zero gap: `sup_w -f* w - g* (-w) = inf_x f x + g x`. -/
 theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add {g : H → EReal} (hf : ConvexFun f)
     (hg : ConvexFun g) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
-    (hM : ∀ᶠ z in 𝓝 x₀, g z ≤ M) (hbot : ⊥ < ⨅ x, f x + g x) :
-    (∃ w : H, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x) ∧
-      ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
-  have h := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg (ContinuousLinearMap.id ℝ H)
-    hx₀ hM hbot
-  have h' := iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg (ContinuousLinearMap.id ℝ H)
-    hx₀ hM hbot
-  simp only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] at h h'
-  exact ⟨h, h'⟩
+    (hM : ∀ᶠ z in 𝓝 x₀, g z ≤ M) :
+    ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  have h := iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg (ContinuousLinearMap.id ℝ H)
+    hx₀ hM
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using h
 
 end ConvexAnalysis

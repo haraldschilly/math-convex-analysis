@@ -104,11 +104,12 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 ## M5. Duality and KKT
 - [x] Fenchel–Rockafellar duality: weak duality for every `f`, `g`, `A`; strong duality with dual attainment and no
   primal minimizer if `g` is bounded above near `A x₀`, `x₀ ∈ dom f` (`FenchelRockafellar.lean`, via the sandwich
-  theorem `exists_affine_sandwich`); Fenchel duality (`A = id`)
+  theorem `exists_affine_sandwich`); primal–dual and primal optimality conditions; Fenchel duality (`A = id`)
 - [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
 - [x] Slater's condition implies strong duality and existence of a dual solution, without a primal minimizer:
   `exists_le_lagrangian_of_le` (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`; `ν` from the
-  sandwich theorem for `ι_{A y = b}`), `exists_dual_eq_primal` for inequality constraints on a convex set;
+  sandwich theorem for `ι_{A y = b}`), the `EReal` form `exists_iInf_lagrangian_eq` (no lower bound needed),
+  `exists_dual_eq_primal` for inequality constraints on a convex set;
   `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point (`isSaddlePointOn_lagrangian`)
 - [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
   `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
@@ -121,13 +122,13 @@ point, and `ι_{Ax = b}` is the summand without continuity. The relative interio
 Slater condition (affine inequality constraints need only be feasible); Mathlib has `intrinsicInterior` and
 `ConvexOn.locallyLipschitzOn_intrinsicInterior`.
 
-Fenchel–Rockafellar strong duality without attainment of the primal infimum does not follow from the pointwise
-sum rule. Two routes: a sandwich lemma with a linear map (`f + g ∘ A ≥ c` with `g` bounded above near `A x₀`,
-`x₀ ∈ dom f`, gives `w : K` and `β : ℝ` with `β + ⟪z, w⟫ ≤ g z` and `c - β - ⟪A y, w⟫ ≤ f y`; extract it from the
-separation in `SumRule.lean` and derive the combined rule from it; also gives `(f ∘ A)* u = min {f* w | A† w = u}`
-in M2), or the value function
-`V z = inf_x f x + g (A x + z)`, which is bounded above near `0` and so has a subgradient there (needs convexity of
-marginal functions).
+Strong Fenchel–Rockafellar duality without attainment of the primal infimum comes from the sandwich theorem
+(`exists_affine_sandwich`, the separation of the sum-rule proof); the qualification is the continuity form only.
+Open, not needed for M6 and M7: the relative-interior qualification of [R, Section 31] and the strong relative interior
+of [BC]; the exact formulas `(f ∘ A)* u = min {f* w | A† w = u}` and `(f + g)* = f* □ g*` under continuity (short
+corollaries of strong duality); Lagrangian strong duality without continuity of `f₀`, `gᵢ` and completeness in infinite
+dimension (via the value function on `range A`; in finite dimension it holds,
+`exists_le_lagrangian_of_le_of_finiteDimensional`); deriving the sum rule from the sandwich theorem (for the cleanup).
 
 Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone.innerDual ({x} - C)`
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.
@@ -270,6 +271,12 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `IsSaddlePointOn`; counterexamples for completeness, continuity of `g i` and the condition on `A` in the docstring;
   [BC] chapters 19 and 27 (titles checked at Crossref). Not done: equality constraints without a primal minimizer, the
   refined Slater condition, dropping the continuity of `f₀`.
+- 2026-11-30, milestone review of M5 (commit `9ebdad0`, the first review at the new cadence). No wrong statement.
+  Fixed: strong duality needs no hypothesis `⊥ < inf` (weak duality covers `⊥`), so README and ROADMAP claims are now
+  exact; the primal–dual optimality conditions (`hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`, no convexity) and
+  the primal condition `isMinOn_add_comp_iff`; the `EReal` zero-gap form `exists_iInf_lagrangian_eq` for the full
+  program; finite-dimensional variants without continuity; Fenchel duality split into two theorems; the citation of
+  the sandwich theorem; the stale ROADMAP paragraph. Recorded as open: see the paragraph above.
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
