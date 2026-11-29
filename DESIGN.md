@@ -100,5 +100,7 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   absolute polar.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
+- File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the
+  statements and proofs (see `README.md`, "Use of AI").
 - Code taken or adapted from another library (for example optlib or ReasBook, both Apache-2.0) names its source and
   authors in the file header.
