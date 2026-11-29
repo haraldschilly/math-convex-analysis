@@ -114,13 +114,14 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 - [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
   `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
   continuity, with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for
-  differentiable convex `f` (`Gradient.lean`). Open: the refined Slater condition (affine inequalities only feasible),
-  which needs Farkas (M6)
+  differentiable convex `f` (`Gradient.lean`); the refined Slater condition at a minimizer
+  (`exists_kkt_of_isMinOn_of_affine`)
 
 For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
-point, and `ι_{Ax = b}` is the summand without continuity. The relative interior is needed only for the refined
-Slater condition (affine inequality constraints need only be feasible); Mathlib has `intrinsicInterior` and
-`ConvexOn.locallyLipschitzOn_intrinsicInterior`.
+point, and `ι_{Ax = b}` is the summand without continuity. The refined Slater condition (affine inequality constraints
+need only be feasible) needs no relative interior for real valued `f₀`, `gᵢ`; at a minimizer it is
+`exists_kkt_of_isMinOn_of_affine` (`Polyhedral.lean`, via the normal cone of a polyhedron). Open: its form without a
+primal minimizer, which needs separation with a polyhedral set [R, Section 20].
 
 Strong Fenchel–Rockafellar duality without attainment of the primal infimum comes from the sandwich theorem
 (`exists_affine_sandwich`, the separation of the sum-rule proof); the qualification is the continuity form only.
@@ -135,8 +136,10 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 
 ## M6. Linear programming
 - [x] strong duality for linear programs (standard form, matrices), with attainment on both sides and no Slater
-  condition: finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
-  Minkowski–Weyl), Farkas' lemma for cones and matrices, weak duality, existence of a primal solution
+  condition, and the full duality theorem (all feasibility cases, `sInf = sSup`, the dual of the dual, the inequality
+  form): finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
+  Minkowski–Weyl), Farkas' lemma for cones (locally convex spaces) and matrices with variants, the bridge to Mathlib's
+  `PointedCone.FG` and `ProperCone`, weak duality, existence of a primal solution
 - [x] complementary slackness, and the duality gap `∑ (c j - (yᵀ A) j) x j`
 
 ## M7. Algorithms
@@ -279,6 +282,12 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   the primal condition `isMinOn_add_comp_iff`; the `EReal` zero-gap form `exists_iInf_lagrangian_eq` for the full
   program; finite-dimensional variants without continuity; Fenchel duality split into two theorems; the citation of
   the sandwich theorem; the stale ROADMAP paragraph. Recorded as open: see the paragraph above.
+- 2026-11-30, milestone review of M6 (commit `30d4821`). No wrong statement; edge cases (empty index types) checked.
+  Fixed: the full LP duality theorem with all feasibility cases and `sInf = sSup`; the `IsMinOn` form; Farkas in
+  Hausdorff locally convex spaces; Farkas variants (`A x ≤ b` with and without `x ≥ 0`) and the inequality-form LP; the
+  bridge to Mathlib's `PointedCone.FG` and `ProperCone`; the normal cone of a polyhedron and KKT under the refined
+  Slater condition at a minimizer (`Polyhedral.lean`); the Farkas citation ([R, Section 22]); helpers made private; the
+  Mathlib search and the matrix convention recorded in `DESIGN.md`.
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the

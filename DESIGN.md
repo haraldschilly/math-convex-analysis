@@ -17,6 +17,10 @@ convexity of the epigraph, are stated for real vector spaces.
 
 Status: confirmed by the author on 2026-11-29, after the first slice (M0, M1) was written.
 
+Linear programming (`LinearProgramming.lean`) is an exception: it is stated with matrices `A : Matrix m n ℝ` on
+`m → ℝ` with Mathlib's `⬝ᵥ`, `*ᵥ` and `ᵥ*`, the form in which LP duality is usually read; the KKT theorem on `ℝⁿ`
+(`exists_kkt_euclidean`) uses `EuclideanSpace` and `toEuclideanLin` instead.
+
 Linear maps are bounded linear maps `A : H →L[ℝ] K` between Hilbert spaces, and their adjoint is Mathlib's
 `ContinuousLinearMap.adjoint`, written `A†` (`open scoped InnerProduct`); it needs `CompleteSpace` on both spaces.
 Rules with a linear map follow [BC] in the roles of the functions: in `f + g ∘ A`, `f` lives on `H`, and `g` on `K`
@@ -98,6 +102,11 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   `d747d52`) there was no Fenchel conjugate, Legendre transform or support function in Mathlib, and no open PR for
   "Fenchel", "convex conjugate", "Legendre transform" or "conjugate EReal"; Mathlib's `LinearMap.polar` is the
   absolute polar.
+- The same search on 2026-11-30 for linear programming: Mathlib has no closedness of finitely generated cones and no
+  LP. It has `PointedCone.FG` and `PointedCone.DualFG` (`Geometry/Convex/Cone/DualFinite.lean`, Minkowski–Weyl
+  mentioned but not proved) and Farkas for closed cones (`ProperCone.hyperplane_separation`,
+  `ProperCone.relative_hyperplane_separation`). LP PRs #7386, #9693, #10026, #10159 and conic Carathéodory #9251 were
+  closed unmerged; #37951 (rework of `PointedCone.dual`) and #42647 (polytopes) were open.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
 - File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the
