@@ -31,6 +31,8 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
+* `ConvexAnalysis.ConvexFun.add`: the sum of two convex functions is convex if one of them never
+  takes the value `⊥`; `ConvexAnalysis.ConvexFun.sum` for finite sums of such functions.
 * `ConvexAnalysis.ConvexFun.const_mul`, `ConvexAnalysis.IsProper.const_mul`,
   `ConvexAnalysis.lowerSemicontinuous_const_mul`: multiples `x ↦ (c : EReal) * f x`, with the
   order isomorphism `ConvexAnalysis.mulOrderIso` of `EReal`.
@@ -232,6 +234,83 @@ theorem convexFun_const_mul_iff {f : E → EReal} {c : ℝ} (hc : 0 < c) :
   have h' := h.const_mul (inv_nonneg.2 hc.le)
   simpa only [← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
     using h'
+
+/-- If `f x = ⊥` and `f y < ⊤`, a convex `f` is `⊥` at every point `a • x + b • y` with `a > 0`. -/
+theorem ConvexFun.apply_smul_add_smul_eq_bot {f : E → EReal} (hf : ConvexFun f) {x y : E}
+    (hx : f x = ⊥) (hy : f y < ⊤) {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    f (a • x + b • y) = ⊥ := by
+  obtain ⟨s, hs⟩ := mem_effectiveDomain_iff_exists_le.1 hy
+  rw [EReal.eq_bot_iff_forall_lt]
+  intro M
+  have h := hf.apply_smul_add_smul_le (t := (M - 1 - b * s) / a) (by rw [hx]; exact bot_le) hs
+    ha.le hb hab
+  refine h.trans_lt (EReal.coe_lt_coe_iff.2 ?_)
+  have e : a * ((M - 1 - b * s) / a) = M - 1 - b * s := by field_simp
+  linarith
+
+/-- The sum of two convex functions is convex if one of them never takes the value `⊥`. Some
+such hypothesis is needed, since `⊥ + ⊤ = ⊥` in `EReal` (`DESIGN.md`, section 3). -/
+theorem ConvexFun.add {f g : E → EReal} (hf : ConvexFun f) (hg : ConvexFun g)
+    (hf' : ∀ x, ⊥ < f x) : ConvexFun (f + g) := by
+  rintro ⟨x, t⟩ hx ⟨y, s⟩ hy a b ha hb hab
+  simp only [mem_epigraph, Pi.add_apply, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hx hy ⊢
+  -- `g < ⊤` where `f + g` is below a real number, since `f > ⊥`
+  have hlt : ∀ z (r : ℝ), f z + g z ≤ r → g z < ⊤ := by
+    intro z r h
+    refine lt_top_iff_ne_top.2 fun hz ↦ ?_
+    rw [hz, EReal.add_top_of_ne_bot (hf' z).ne'] at h
+    exact (EReal.coe_lt_top r).not_ge h
+  by_cases hgx : g x = ⊥
+  · rcases ha.eq_or_lt with rfl | ha
+    · rw [zero_add] at hab
+      subst hab
+      simpa using hy
+    · rw [hg.apply_smul_add_smul_eq_bot hgx (hlt y s hy) ha hb hab, EReal.add_bot]
+      exact bot_le
+  by_cases hgy : g y = ⊥
+  · rcases hb.eq_or_lt with rfl | hb
+    · rw [add_zero] at hab
+      subst hab
+      simpa using hx
+    · rw [add_comm (a • x), hg.apply_smul_add_smul_eq_bot hgy (hlt x t hx) hb ha (by linarith),
+        EReal.add_bot]
+      exact bot_le
+  -- all four values are finite
+  have hflt : ∀ z (r : ℝ), g z ≠ ⊥ → f z + g z ≤ r → f z < ⊤ := by
+    intro z r hz h
+    refine lt_top_iff_ne_top.2 fun hfz ↦ ?_
+    rw [hfz, EReal.top_add_of_ne_bot hz] at h
+    exact (EReal.coe_lt_top r).not_ge h
+  have hr1 : f x = (f x).toReal := (EReal.coe_toReal (hflt x t hgx hx).ne (hf' x).ne').symm
+  have hr2 : g x = (g x).toReal := (EReal.coe_toReal (hlt x t hx).ne hgx).symm
+  have hq1 : f y = (f y).toReal := (EReal.coe_toReal (hflt y s hgy hy).ne (hf' y).ne').symm
+  have hq2 : g y = (g y).toReal := (EReal.coe_toReal (hlt y s hy).ne hgy).symm
+  have h1 := hf.apply_smul_add_smul_le hr1.le hq1.le ha hb hab
+  have h2 := hg.apply_smul_add_smul_le hr2.le hq2.le ha hb hab
+  rw [hr1, hr2, ← EReal.coe_add, EReal.coe_le_coe_iff] at hx
+  rw [hq1, hq2, ← EReal.coe_add, EReal.coe_le_coe_iff] at hy
+  have h3 := mul_le_mul_of_nonneg_left hx ha
+  have h4 := mul_le_mul_of_nonneg_left hy hb
+  calc f (a • x + b • y) + g (a • x + b • y)
+      ≤ ((a * (f x).toReal + b * (f y).toReal : ℝ) : EReal) +
+        ((a * (g x).toReal + b * (g y).toReal : ℝ) : EReal) := add_le_add h1 h2
+    _ = ((a * (f x).toReal + b * (f y).toReal + (a * (g x).toReal + b * (g y).toReal) : ℝ) :
+        EReal) := (EReal.coe_add _ _).symm
+    _ ≤ ((a * t + b * s : ℝ) : EReal) := EReal.coe_le_coe_iff.2 (by linarith)
+
+/-- A finite sum of convex functions that never take the value `⊥` is convex. -/
+theorem ConvexFun.sum {ι : Type*} {s : Finset ι} {f : ι → E → EReal}
+    (hf : ∀ i ∈ s, ConvexFun (f i)) (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) :
+    ConvexFun (∑ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using convexFun_zero
+  | insert j s hj ih =>
+    rw [Finset.sum_insert hj]
+    exact (hf j (Finset.mem_insert_self j s)).add
+      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+        fun i hi ↦ hbot i (Finset.mem_insert_of_mem hi))
+      (hbot j (Finset.mem_insert_self j s))
 
 /-- The effective domain of a convex function is convex. -/
 theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :

@@ -45,7 +45,8 @@ Functions of convex analysis take values in `EReal = [-∞, +∞]` (Mathlib's `E
 Results that depend on the convention:
 - Sums. `ConvexFun` is not closed under `+` when the summands take the value `⊥`. Let `f` be `⊥` at `0` and `⊤`
   elsewhere, and `g` be `⊥` at `1` and `⊤` elsewhere. Both are convex, but `f + g` is `⊥` exactly on `{0, 1}`, so it
-  is not convex. So `ConvexFun.add` (planned for M2) assumes that `f` and `g` never take the value `⊥`.
+  is not convex. So `ConvexFun.add` assumes that one of `f` and `g` never takes the value `⊥`; that suffices, since
+  where `g = ⊥`, convexity spreads `⊥` along every segment towards `dom g`.
 - Fenchel–Young. It is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`, which holds for every `f`. The form
   `⟪x, u⟫ ≤ f x + f* u` fails for `f ≡ ⊤`: then `f* ≡ ⊥`, and `⊤ + ⊥ = ⊥`.
 - Multiples. `EReal` has no scalar multiplication by reals, so the multiple `c f` is written

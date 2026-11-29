@@ -44,8 +44,10 @@ The order follows dependencies: later milestones use earlier ones.
   with `A† w = u`); needed in M3 for the prox of `f ∘ L` with `L L† = id`
 - [x] scaling `∂(c f) x = c • ∂f x` for `c > 0`, with `(c : EReal) * f y` (there is no `SMul ℝ EReal`), and
   `ConvexFun.const_mul` for `c ≥ 0`; needed in M3 (`prox_{γf}`) and M5 (multiples `λᵢ fᵢ`)
-- [ ] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` if all but one `fᵢ` are continuous at a common point of all domains, by
-  induction; needs `ConvexFun.add` (M2) and continuity of `EReal` sums at finite values (`EReal.continuousAt_add`)
+- [x] finite sums `∂ ∑ fᵢ x = ∑ ∂fᵢ x` for convex `fᵢ` that never take the value `⊥`, if all but one `fᵢ` are
+  continuous at a common point of all domains (in finite dimension: interior to all but one domain), by induction;
+  with `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, and continuity of `EReal`
+  sums at finite values (`EReal.continuousAt_add`)
 - [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
   weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either
   transport it through `InnerProductSpace.toDual` or state the rule with the closed convex hull.
@@ -58,8 +60,7 @@ The order follows dependencies: later milestones use earlier ones.
 - [ ] `y ∈ ∂f x ↔ f x + f* y = ⟪x, y⟫`, and `∂f* = (∂f)⁻¹` for proper lsc convex `f`
 - [ ] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
 
-Needed first (from the review of M0 and M1): `ConvexFun.add` for functions that never take the value `⊥`
-(`DESIGN.md`, section 3), `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so `f*` is convex), composition
+Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so `f*` is convex), composition
 with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
 Mathlib has `ConvexOn.univ_sSup_affine_eq` (`Mathlib/Analysis/Convex/Approximation.lean`): a lower semicontinuous
 convex `φ : E → ℝ` is the supremum of its continuous affine minorants, the core of Fenchel–Moreau for real valued `f`.
