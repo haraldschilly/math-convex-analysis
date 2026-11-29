@@ -27,8 +27,12 @@ dimension, at every interior point of the domain of a convex function with `f x 
   `ConvexAnalysis.ConvexFun.isBounded_subdifferential_of_mem_interior`: `∂f x` is bounded.
 * `ConvexAnalysis.hasSubgradientAt_of_forall_mem_epigraph_le`: a continuous linear functional on
   `H × ℝ` that is not vertical and is maximized over the epigraph at `(x, f x)` gives a subgradient.
+* `ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner_iff`: the **max formula**. For a
+  convex `f` with `f x > ⊥` that is bounded above near `x`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
+  `f x + t α ≤ f (x + t • d)` for all `t > 0`; so the largest `⟪d, v⟫` is the directional
+  derivative (complete `H`).
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`: a convex `f` with `f x > ⊥`
-  that is bounded above near `x` has a subgradient at `x` (complete `H`).
+  that is bounded above near `x` has a subgradient at `x`, the case `d = 0` of the max formula.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_continuousAt`: the same at a point of the
   domain where `f` is continuous; `ConvexAnalysis.nonempty_subdifferential_of_continuous` for a
   continuous convex `f : H → ℝ`.
@@ -37,8 +41,9 @@ dimension, at every interior point of the domain of a convex function with `f x 
 
 ## Implementation notes
 
-The existence proof separates the interior of the epigraph, which is nonempty because `f` is
-bounded above near `x`, from the point `(x, f x)` (Hahn–Banach), and extends the inequality to the
+The proof of the max formula separates the interior of the epigraph, which is nonempty because
+`f` is bounded above near `x`, from the ray `{(x + t • d, f x + t α) | t ≥ 0}` (Hahn–Banach); for
+`d = 0` and `α = 0` the ray is the point `(x, f x)`. It extends the inequality to the
 whole epigraph by `closure (interior epi f) = closure (epi f)`. The separating functional is not
 vertical because the interior contains a point `(x, t)` with `t > f x`; the Riesz representation
 turns it into a vector of `H`.
@@ -46,7 +51,7 @@ turns it into a vector of `H`.
 ## References
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 8 and 16.
+  Spaces*, 2nd ed., Springer, 2017, Chapters 8, 16 and 17.
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 23.
 -/
 
@@ -165,35 +170,88 @@ theorem hasSubgradientAt_of_forall_mem_epigraph_le (φ : StrongDual ℝ (H × �
   obtain ⟨t, ht1, ht2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
   exact (not_le.2 (EReal.coe_lt_coe_iff.1 ht2)) (key t ht1.le)
 
-/-- **Existence of subgradients** [BC, Chapters 8 and 16]: a convex function `f` with `f x > ⊥`
-that is bounded above on a neighborhood of `x` has a subgradient at `x`. -/
-theorem ConvexFun.nonempty_subdifferential_of_eventually_le (hf : ConvexFun f) (hbot : ⊥ < f x)
-    {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) : (subdifferential f x).Nonempty := by
+/-- **Max formula**, the hard direction: let `f` be convex, `f x > ⊥`, and bounded above near `x`.
+If `f x + t α ≤ f (x + t • d)` for every `t > 0`, then some subgradient `v` of `f` at `x` has
+`α ≤ ⟪d, v⟫`. The case `d = 0`, `α = 0` is the existence of subgradients. The proof separates the
+interior of the epigraph from the ray `{(x + t • d, f x + t α) | t ≥ 0}`. -/
+theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot : ⊥ < f x)
+    {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) {d : H} {α : ℝ}
+    (hd : ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d)) :
+    ∃ v ∈ subdifferential f x, α ≤ ⟪d, v⟫_ℝ := by
   have hxM : f x ≤ M := hM.self_of_nhds
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
     ⟨(f x).toReal, (EReal.coe_toReal (hxM.trans_lt (EReal.coe_lt_top M)).ne hbot.ne').symm⟩
   have hrM : r ≤ M := EReal.coe_le_coe_iff.1 (hr ▸ hxM)
   have hint := mem_interior_epigraph_of_eventually_le hM (lt_add_one M)
-  have hnot : ((x, r) : H × ℝ) ∉ interior (epigraph f) := fun h ↦ by
-    have := lt_of_mem_interior_epigraph h
-    simp [hr] at this
-  obtain ⟨φ, hφ⟩ := geometric_hahn_banach_open_point hf.interior isOpen_interior hnot
+  -- the ray from `(x, r)` in the direction `(d, α)`
+  set B : Set (H × ℝ) := (fun t : ℝ ↦ ((x + t • d, r + t * α) : H × ℝ)) '' Ici 0 with hBdef
+  have hB : Convex ℝ B := by
+    rintro _ ⟨t, ht, rfl⟩ _ ⟨s, hs, rfl⟩ a b ha hb hab
+    refine ⟨a * t + b * s, by simp only [mem_Ici] at ht hs ⊢; positivity, Prod.ext ?_ ?_⟩
+    · show x + (a * t + b * s) • d = a • (x + t • d) + b • (x + s • d)
+      conv_lhs => rw [← one_smul ℝ x, ← hab]
+      simp only [add_smul, smul_add, smul_smul]
+      abel
+    · show r + (a * t + b * s) * α = a * (r + t * α) + b * (r + s * α)
+      linear_combination (-r) * hab
+  have hdisj : Disjoint (interior (epigraph f)) B := by
+    rw [Set.disjoint_left]
+    rintro p hp ⟨t, ht, rfl⟩
+    have h := lt_of_mem_interior_epigraph hp
+    rcases (show (0 : ℝ) ≤ t from ht).eq_or_lt with rfl | ht
+    · simp [hr] at h
+    · have h' := hd t ht
+      rw [hr, ← EReal.coe_add] at h'
+      exact (not_le.2 h) h'
+  obtain ⟨φ, σ, hφ1, hφ2⟩ := geometric_hahn_banach_open hf.interior isOpen_interior hB hdisj
+  have hx0 : ((x, r) : H × ℝ) ∈ B := ⟨0, le_rfl, by simp⟩
   -- the inequality extends from the interior to the whole epigraph
-  have hφepi : ∀ p ∈ epigraph f, φ p ≤ φ (x, r) := by
+  have hφσ : ∀ p ∈ epigraph f, φ p ≤ σ := by
     intro p hp
     have hcl : p ∈ closure (interior (epigraph f)) := by
       rw [Convex.closure_interior_eq_closure_of_nonempty_interior hf ⟨_, hint⟩]
       exact subset_closure hp
-    exact closure_minimal (fun q hq ↦ (hφ q hq).le)
+    exact closure_minimal (fun q hq ↦ (hφ1 q hq).le)
       (isClosed_le φ.continuous continuous_const) hcl
+  have hφepi : ∀ p ∈ epigraph f, φ p ≤ φ (x, r) := fun p hp ↦ (hφσ p hp).trans (hφ2 _ hx0)
   -- the functional is not vertical, since `φ (x, M + 1) < φ (x, r)` and `M + 1 > r`
   have hφ0 : φ ((0 : H), (1 : ℝ)) < 0 := by
-    have h1 := hφ _ hint
+    have h1 := (hφ1 _ hint).trans_le (hφ2 _ hx0)
     rw [strongDual_prod_apply φ x, strongDual_prod_apply φ x] at h1
     by_contra hα0
     rw [not_lt] at hα0
     nlinarith [mul_nonneg (show (0 : ℝ) ≤ M + 1 - r by linarith) hα0]
-  exact ⟨_, hasSubgradientAt_of_forall_mem_epigraph_le φ hφ0 hr hφepi⟩
+  refine ⟨_, hasSubgradientAt_of_forall_mem_epigraph_le φ hφ0 hr hφepi, ?_⟩
+  -- the point `t = 1` of the ray
+  have h1 : φ (x, r) ≤ φ (x + d, r + α) := by
+    refine (hφσ _ (by simp [hr])).trans (hφ2 _ ⟨1, zero_le_one, ?_⟩)
+    simp
+  rw [strongDual_prod_apply φ x, strongDual_prod_apply φ (x + d), map_add] at h1
+  rw [real_inner_smul_right, real_inner_comm, InnerProductSpace.toDual_symm_apply,
+    le_inv_mul_iff₀ (neg_pos.2 hφ0)]
+  nlinarith
+
+/-- **Max formula** [BC, Chapter 17], [R, Section 23]: for a convex `f` with `f x > ⊥` that is
+bounded above near `x`, the largest value of `⟪d, v⟫` over `v ∈ ∂f x` is the one-sided directional
+derivative of `f` at `x` in the direction `d`. Stated without directional derivatives: some
+subgradient has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every `t > 0`. -/
+theorem ConvexFun.exists_mem_subdifferential_le_inner_iff (hf : ConvexFun f) (hbot : ⊥ < f x)
+    {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : H) (α : ℝ) :
+    (∃ v ∈ subdifferential f x, α ≤ ⟪d, v⟫_ℝ) ↔
+      ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d) := by
+  refine ⟨?_, hf.exists_mem_subdifferential_le_inner hbot hM⟩
+  rintro ⟨v, hv, hαv⟩ t ht
+  have h := hv.le (x + t • d)
+  rw [add_sub_cancel_left, real_inner_smul_left] at h
+  exact (add_le_add le_rfl (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left hαv ht.le))).trans h
+
+/-- **Existence of subgradients** [BC, Chapters 8 and 16]: a convex function `f` with `f x > ⊥`
+that is bounded above on a neighborhood of `x` has a subgradient at `x`. -/
+theorem ConvexFun.nonempty_subdifferential_of_eventually_le (hf : ConvexFun f) (hbot : ⊥ < f x)
+    {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) : (subdifferential f x).Nonempty := by
+  obtain ⟨v, hv, -⟩ := hf.exists_mem_subdifferential_le_inner hbot hM (d := 0) (α := 0)
+    fun t _ ↦ by simp
+  exact ⟨v, hv⟩
 
 /-- A convex function has a subgradient at every point of its domain where it is continuous and
 greater than `⊥` [BC, Chapter 16]. -/

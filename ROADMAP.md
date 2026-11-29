@@ -49,9 +49,13 @@ The order follows dependencies: later milestones use earlier ones.
   `fᵢ` takes the value `⊥`, both sides are empty). The form for KKT: `∂(g + ∑ fᵢ) = ∂g + ∑ ∂fᵢ` with all `fᵢ`
   continuous. With `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, continuity of
   `EReal` sums at points where all summands are `< ⊤`, and the easy inclusion `∑ ∂fᵢ x ⊆ ∂(∑ fᵢ) x`
-- [ ] max rule for finitely many functions. In infinite dimension `conv ⋃ ∂fᵢ x` is closed because each `∂fᵢ x` is
-  weakly compact; Mathlib has Banach–Alaoglu only for `WeakDual` (`WeakDual.isCompact_closedBall`), so either
-  transport it through `InnerProductSpace.toDual` or state the rule with the closed convex hull.
+- [x] max formula: for convex `f` bounded above near `x`, `f x > ⊥`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
+  `f x + t α ≤ f (x + t • d)` for all `t > 0` (stated without directional derivatives); existence of subgradients
+  is its case `d = 0`
+- [x] max rule for finitely many convex functions upper semicontinuous at `x`: `∂(⨆ fᵢ) x` is the closed convex
+  hull of `⋃ ∂fᵢ x` over the active `i`, and the convex hull in finite dimension (with `isCompact_convexHull`, the
+  convex hull of a compact set in finite dimension, by Carathéodory). In infinite dimension the hull is also closed
+  (each `∂fᵢ x` is weakly compact), not proved: Mathlib has Banach–Alaoglu only for `WeakDual`
 - [x] constrained optimality `0 ∈ ∂f x + N_C x` for continuous convex `f : H → ℝ`, convex `C`, `x ∈ C`, complete `H`
   (generalizes `math-nonsmooth-optimality`)
 
@@ -62,8 +66,7 @@ The order follows dependencies: later milestones use earlier ones.
 - [ ] examples: `ι_C* = σ_C` (support function), `‖·‖* = ι_ball`, `(½‖·‖²)* = ½‖·‖²`
 
 Needed first (from the review of M0 and M1): `ConvexFun.iSup` (the epigraph of a supremum is an intersection, so
-`f*` is convex), composition
-with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
+`f*` is convex), composition with affine maps, the convexity inequality on `dom f`. Fenchel–Young is stated as `↑⟪x, u⟫_ℝ - f x ≤ f* u`.
 Mathlib has `ConvexOn.univ_sSup_affine_eq` (`Mathlib/Analysis/Convex/Approximation.lean`): a lower semicontinuous
 convex `φ : E → ℝ` is the supremum of its continuous affine minorants, the core of Fenchel–Moreau for real valued `f`.
 
