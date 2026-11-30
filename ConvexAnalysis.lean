@@ -38,3 +38,4 @@ import ConvexAnalysis.FistaConvergence
 import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff
+import ConvexAnalysis.IntervalNewton

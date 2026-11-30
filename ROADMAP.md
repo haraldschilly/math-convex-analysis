@@ -260,8 +260,15 @@ Harald decided on 2026-11-30 to add these, with the Kantorovich theorem first. I
 global optimization; the other three fit the library as well.
 - [ ] the **Kantorovich theorem** for Newton's method in Banach spaces: existence of a zero, convergence of the iterates
   from conditions at the starting point only, uniqueness, error bounds (quadratic for `h < 1/2`)
-- [ ] **interval Newton and Krawczyk** on boxes: the existence test (from Brouwer), uniqueness, the exclusion test
-  `N(X) ∩ X = ∅`, and convergence of the nested boxes; Miranda's test is `PoincareMiranda.lean`
+- [x] **interval Newton and Krawczyk** on boxes (`IntervalNewton.lean`): for a set of matrices that encloses the slopes
+  of `f` (from entrywise Jacobian bounds by the mean value theorem), the Krawczyk test `K(X) ⊆ X` gives a zero (Brouwer
+  on the box), and `K(X) ⊆ int X` gives invertibility of `Y` and of every enclosed matrix and a unique zero; interval
+  Newton: every zero lies in `N(X)`, the exclusion test `N(X) ∩ X = ∅`, the existence test `N(X) ⊆ X` for a compact
+  convex enclosure (via Kakutani; convexity is necessary, counterexample in the docstring), uniqueness, the nested
+  iteration keeps every zero, and `diam X (k + 1) ≤ 4 β L (diam X k)²` (quadratic convergence of the boxes);
+  applied to the gradient: exclusion and localization of local minimizers in a box. Miranda's test is
+  `PoincareMiranda.lean`. The operators are the exact ranges and solution sets, so a test with an interval enclosure
+  follows by inclusion; interval arithmetic itself is not formalized
 - [ ] **cubic regularization of Newton's method** (Nesterov–Polyak): global convergence to second-order stationary
   points with rates, for functions with a Lipschitz Hessian
 - [ ] **convergence of branch and bound** for global minimization (Horst–Tuy): exhaustive subdivision and consistent
