@@ -9,7 +9,7 @@ point to the repository on GitHub.
 Usage: python3 site/build.py OUTPUT_DIR [--api-docs DOC_DIR] [--paper PDF]
 
 `DOC_DIR` is doc-gen4's output (`docbuild/.lake/build/doc`); it is copied to `OUTPUT_DIR/docs`.
-`PDF` is the newest paper release; it is copied to `OUTPUT_DIR/paper.pdf`.
+`PDF` is the newest paper release; it is copied to `OUTPUT_DIR` as `schilly-convex-analysis-lean4.pdf`.
 Requires the `markdown` package (`pip install markdown`).
 """
 
@@ -23,6 +23,7 @@ import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/haraldschilly/math-convex-analysis"
+PAPER = "schilly-convex-analysis-lean4.pdf"
 
 PAGES = [
     # (source, output, navigation label)
@@ -73,7 +74,7 @@ def page(title: str, body: str, current: str, has_docs: bool, has_paper: bool) -
     if has_docs:
         nav.append('<a href="docs/index.html">API documentation</a>')
     if has_paper:
-        nav.append('<a href="paper.pdf">Paper (PDF)</a>')
+        nav.append(f'<a href="{PAPER}">Paper (PDF)</a>')
     nav.append(f'<a href="{REPO}">GitHub</a>')
     return f"""<!doctype html>
 <html lang="en">
@@ -113,7 +114,7 @@ def main() -> None:
         shutil.copytree(args.api_docs, out / "docs", dirs_exist_ok=True)
     has_paper = args.paper is not None
     if has_paper:
-        shutil.copy(args.paper, out / "paper.pdf")
+        shutil.copy(args.paper, out / PAPER)
     shutil.copy(ROOT / "site" / "style.css", out / "style.css")
     for source, output, _ in PAGES:
         title, body = render(ROOT / source)

@@ -1,7 +1,7 @@
 name: Paper
 
 # A tag `paper-vN.M` builds `paper/paper.tex`, publishes the PDF as a GitHub release and redeploys
-# the website, which serves the newest release as `paper.pdf`. A manual run only builds the PDF and
+# the website, which serves the newest release as `schilly-convex-analysis-lean4.pdf`. A manual run only builds the PDF and
 # keeps it as a workflow artifact.
 
 on:
@@ -32,8 +32,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp paper/paper.pdf math-convex-analysis-paper.pdf
-          gh release create "$GITHUB_REF_NAME" math-convex-analysis-paper.pdf \
+          cp paper/paper.pdf schilly-convex-analysis-lean4.pdf
+          gh release create "$GITHUB_REF_NAME" schilly-convex-analysis-lean4.pdf \
             --title "Paper ${GITHUB_REF_NAME#paper-}" \
             --notes "PDF of the paper on the library, built from \`paper/\` at this tag."
           gh workflow run docs.yml --ref main

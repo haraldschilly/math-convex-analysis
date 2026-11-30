@@ -53,11 +53,11 @@ jobs:
         run: |
           tag=$(gh release list --limit 100 --json tagName,createdAt \
             --jq '[.[] | select(.tagName | startswith("paper-v"))] | sort_by(.createdAt) | last | .tagName // empty')
-          if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.pdf' --output paper.pdf; fi
+          if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.pdf' --output schilly-convex-analysis-lean4.pdf; fi
       - name: Build the website
         run: |
           python3 -m pip install --quiet markdown==3.7
-          paper=(); if [ -f paper.pdf ]; then paper=(--paper paper.pdf); fi
+          paper=(); if [ -f schilly-convex-analysis-lean4.pdf ]; then paper=(--paper schilly-convex-analysis-lean4.pdf); fi
           python3 site/build.py _site --api-docs docbuild/.lake/build/doc "${paper[@]}"
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
