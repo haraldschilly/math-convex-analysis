@@ -14,6 +14,7 @@ Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
 
 | File | Content |
 |---|---|
+| [`ConvexAnalysis/Algorithms.lean`](ConvexAnalysis/Algorithms.lean) | first-order methods with rates: the descent lemma, gradient descent and ISTA `O(1/k)`, FISTA `O(1/k²)`, the proximal point method, and the subgradient method with constant and diminishing steps |
 | [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn ℝ s f`, multiples `c f` and sums, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
 | [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, scaling `∂(c f) = c ∂f`, normal cone `N_C = ∂ι_C` |
 | [`ConvexAnalysis/Continuity.lean`](ConvexAnalysis/Continuity.lean) | a convex `f : E → EReal` with `f x > ⊥` that is bounded above near `x` is continuous at `x`; a convex function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension, continuity on the interior of the domain |

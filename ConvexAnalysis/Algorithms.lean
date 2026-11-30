@@ -26,6 +26,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
   `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` (the case `g = 0`).
 * `ConvexAnalysis.proximalPoint_rate`: the **proximal point method** with step `γ`,
   `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `f = 0`).
+* `ConvexAnalysis.fista_rate`: **FISTA** (Beck–Teboulle), `F (x (N + 1)) - F x⋆ ≤
+  L ‖x 0 - x⋆‖² / (2 t N²)`, so `O(1 / k²)` with `t k = (k + 2) / 2` (`fista_rate_of_linear`).
 * `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
   `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
   `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
@@ -228,6 +230,141 @@ theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (h
   have e : γ⁻¹ * ‖x 0 - y‖ ^ 2 / (2 * (N + 1)) = ‖x 0 - y‖ ^ 2 / (2 * γ * (N + 1)) := by
     field_simp
   linarith
+
+/-- **Rate of FISTA** (Beck–Teboulle) [Beck, Chapter 10]: with momentum weights `t 0 = 1`,
+`t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iteration `y 0 = x 0`,
+`x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
+`F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. -/
+theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f xs + s) ≤ L * ‖x 0 - xs‖ ^ 2 / (2 * t N ^ 2) := by
+  have hstep := fun k ↦ proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y k) hs
+  choose r hr hle using hstep
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  set v : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f xs + s)
+  set u : ℕ → H := fun k ↦ t k • x (k + 1) - (t k - 1) • x k - xs
+  set E : ℕ → ℝ := fun k ↦ 2 / L * t k ^ 2 * v k + ‖u k‖ ^ 2
+  have hv0 : ∀ k, 0 ≤ v k := fun k ↦ by
+    have := hmin _ _ (hrk k)
+    simp only [v]
+    linarith
+  have hE0 : E 0 ≤ ‖x 0 - xs‖ ^ 2 := by
+    have h := hle 0
+    rw [← hx 0, hy0] at h
+    have hu0 : u 0 = x 1 - xs := by simp [u, ht0]
+    simp only [E, hu0, ht0, one_pow, mul_one]
+    simp only [v]
+    have : 2 / L * (f (x 1) + r 0 - (f xs + s)) ≤ ‖x 0 - xs‖ ^ 2 - ‖x 1 - xs‖ ^ 2 := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ hL0]
+      nlinarith
+    linarith
+  have hE : ∀ k, E (k + 1) ≤ E k := by
+    intro k
+    set T := t (k + 1)
+    have hT : 0 < T := lt_of_lt_of_le one_pos (ht1 (k + 1))
+    set θ := T⁻¹
+    have hθ0 : 0 ≤ θ := inv_nonneg.2 hT.le
+    have hθ1 : θ ≤ 1 := inv_le_one_of_one_le₀ (ht1 (k + 1))
+    have hTθ : T * θ = 1 := mul_inv_cancel₀ hT.ne'
+    set z := (1 - θ) • x (k + 1) + θ • xs
+    -- the value of `g` at `z`
+    have hgz := hg.apply_smul_add_smul_le (hrk k).le hs.le (sub_nonneg.2 hθ1) hθ0
+      (sub_add_cancel 1 θ)
+    obtain ⟨sz, hsz⟩ : ∃ sz : ℝ, g z = sz :=
+      ⟨_, (EReal.coe_toReal (hgz.trans_lt (EReal.coe_lt_top _)).ne (hgp.ne_bot z)).symm⟩
+    rw [hsz, EReal.coe_le_coe_iff] at hgz
+    have hfz := hf.2 (mem_univ (x (k + 1))) (mem_univ xs) (sub_nonneg.2 hθ1) hθ0
+      (sub_add_cancel 1 θ)
+    simp only [smul_eq_mul] at hfz
+    obtain ⟨r', hr', hle'⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
+    rw [← hx (k + 1)] at hr' hle'
+    have hr'eq : r' = r (k + 1) := EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))
+    rw [hr'eq] at hle'
+    -- `T (y - z) = u k` and `T (x (k + 2) - z) = u (k + 1)`
+    have hTc : T * ((t k - 1) / T) = t k - 1 := mul_div_cancel₀ _ hT.ne'
+    have e1 : T • (y (k + 1) - z) = u k := by
+      calc T • (y (k + 1) - z) = (T * θ + T * ((t k - 1) / T)) • x (k + 1)
+            - (T * ((t k - 1) / T)) • x k - (T * θ) • xs := by
+            rw [hy k]
+            simp only [z]
+            module
+        _ = u k := by
+            rw [hTc, hTθ]
+            simp only [u]
+            module
+    have e2 : T • (x (k + 1 + 1) - z) = u (k + 1) := by
+      calc T • (x (k + 1 + 1) - z) = T • x (k + 1 + 1) - (T - T * θ) • x (k + 1)
+            - (T * θ) • xs := by
+            simp only [z]
+            module
+        _ = u (k + 1) := by
+            rw [hTθ]
+            simp only [u, T]
+            module
+    have hA : T ^ 2 * ‖y (k + 1) - z‖ ^ 2 = ‖u k‖ ^ 2 := by
+      rw [← e1, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+    have hB : T ^ 2 * ‖x (k + 1 + 1) - z‖ ^ 2 = ‖u (k + 1)‖ ^ 2 := by
+      rw [← e2, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+    have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
+    -- the decrease of `T² v (k + 1) + L / 2 ‖u (k + 1)‖²`
+    have m1 := mul_le_mul_of_nonneg_left hle' (sq_nonneg T)
+    have m3 := mul_le_mul_of_nonneg_right (htt k) (hv0 k)
+    have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
+    have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
+    have key : T ^ 2 * v (k + 1) + L / 2 * ‖u (k + 1)‖ ^ 2 ≤
+        t k ^ 2 * v k + L / 2 * ‖u k‖ ^ 2 := by
+      simp only [v]
+      have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
+          (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
+        rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
+      have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 1 + 1) - z‖ ^ 2)) =
+          T ^ 2 * (f z + sz) + L / 2 * (‖u k‖ ^ 2 - ‖u (k + 1)‖ ^ 2) := by
+        rw [← hA, ← hB]
+        ring
+      simp only [v] at m3
+      nlinarith
+    simp only [E]
+    have hL2 : 0 < 2 / L := by positivity
+    have := mul_le_mul_of_nonneg_left key hL2.le
+    have e5 : 2 / L * (L / 2) = 1 := by field_simp
+    nlinarith
+  have hEN : E N ≤ ‖x 0 - xs‖ ^ 2 := by
+    induction N with
+    | zero => exact hE0
+    | succ N ih => exact (hE N).trans ih
+  refine ⟨r N, hrk N, ?_⟩
+  have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
+  rw [le_div_iff₀ (by positivity)]
+  simp only [E] at hEN
+  have h1 : 2 / L * t N ^ 2 * v N ≤ ‖x 0 - xs‖ ^ 2 := by nlinarith [sq_nonneg ‖u N‖]
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hL0] at h1
+  simp only [v] at h1
+  linarith
+
+/-- **FISTA with `t k = (k + 2) / 2`**: `F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the
+`O(1 / k²)` rate. -/
+theorem fista_rate_of_linear (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((((k : ℝ) + 2) / 2 - 1) / (((k : ℝ) + 3) / 2)) •
+      (x (k + 1) - x k)) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f xs + s) ≤ 2 * L * ‖x 0 - xs‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
+  obtain ⟨r, hr, h⟩ := fista_rate (t := fun k ↦ ((k : ℝ) + 2) / 2) hf hf' hL0 hL hg hglsc hgp
+    (by norm_num) (fun k ↦ by have : (0 : ℝ) ≤ k := k.cast_nonneg; linarith)
+    (fun k ↦ by push_cast; nlinarith) hy0 hx
+    (fun k ↦ by rw [hy k]; congr 2; push_cast; ring) hs hmin N
+  refine ⟨r, hr, h.trans (le_of_eq ?_)⟩
+  field_simp
 
 end Smooth
 

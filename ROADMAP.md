@@ -145,10 +145,12 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] complementary slackness, and the duality gap `∑ (c j - (yᵀ A) j) x j`
 
 ## M7. Algorithms
-- [ ] gradient descent for `L`-smooth convex `f`: `f xₖ - f* ≤ L ‖x₀ - x*‖² / (2k)`
-- [ ] subgradient method with diminishing and constant step sizes
-- [ ] proximal gradient (ISTA), `O(1/k)`; proximal point method converges
-- [ ] FISTA, `O(1/k²)`
+- [x] gradient descent for `L`-smooth convex `f`: `f xₖ - f* ≤ L ‖x₀ - x*‖² / (2k)`, with the descent lemma
+- [x] subgradient method with diminishing and constant step sizes (best iterate)
+- [x] proximal gradient (ISTA), `O(1/k)`, from the fundamental inequality of the step; the proximal point method,
+  `O(1/k)` in the values; gradient descent and the proximal point method as special cases
+- [x] FISTA, `O(1/k²)`, for any momentum sequence with `t (k + 1)² - t (k + 1) ≤ t k²` (Beck–Teboulle and
+  `t k = (k + 2) / 2`)
 
 ## M8. Further topics
 - [ ] Ekeland's variational principle (complete metric spaces)
