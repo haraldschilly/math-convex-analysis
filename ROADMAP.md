@@ -366,6 +366,22 @@ interval methods of M10 and say something about verified global optimization.
   natural interval extensions of derivative expressions (interval differentiation of `ArithExpr`), which with the
   interval Krawczyk test would make the numerical tests of M10 verified computations
 
+## M12. Smoothing and lower complexity bounds
+
+From Nesterov's *Lectures on Convex Optimization* (2nd ed., 2018): the smoothing technique for nonsmooth problems,
+and lower complexity bounds, which show what no method can do better.
+- [~] **lower bound for global optimization** (`GlobalComplexity.lean`, [Nesterov, Section 1.1.3]): a model of
+  deterministic adaptive zero-order methods (a method sees `f` only through its values at its queries); for every
+  method and every `N` with `N + 1 < (⌊L / (2ε)⌋ + 1)ⁿ` there is an `L`-Lipschitz `f` (sup norm) on which the method's
+  answer after `N` queries is not `ε`-optimal on `[0, 1]ⁿ`, hence at least `⌊L / (2ε)⌋ⁿ` queries are needed
+  (Theorem 1.1.2, slightly sharper); the resisting oracle answers `0`, and a tent function hides in an unqueried grid
+  cell. Open: the uniform grid method as the matching upper bound (Theorem 1.1.1, Corollary 1.1.1), and the formal
+  comparison with the Lipschitz branch-and-bound bound `max 1 ((K ‖b - a‖ / ε)ⁿ)`
+- [ ] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1]): the smoothed max-type function, its Lipschitz
+  gradient `‖A‖² / (μ σ)`, the approximation bounds, `O(1/ε)` complexity with FISTA, the Huber function
+- [ ] **lower bound for smooth convex optimization** ([Nesterov, Section 2.1.2]): `O(1/k²)` cannot be beaten by any
+  method whose iterates lie in the span of the past gradients, so FISTA is optimal up to a constant
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community. Planned once M1 to M3 are done:

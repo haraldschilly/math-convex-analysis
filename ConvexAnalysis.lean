@@ -48,3 +48,4 @@ import ConvexAnalysis.IntervalArithmetic
 import ConvexAnalysis.BallArithmetic
 import ConvexAnalysis.ComputerAssistedProofs
 import ConvexAnalysis.RadiiPolynomial
+import ConvexAnalysis.GlobalComplexity
