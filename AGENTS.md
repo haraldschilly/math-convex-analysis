@@ -28,3 +28,12 @@ Lines are at most 100 characters.
   LLM-written comments and has strict rules on AI-generated code. A human author decides about any
   Mathlib contribution and writes all text there.
 - Code adapted from another library names its source and authors in the file header.
+- All files, comments and commit messages are in English.
+
+## Reviews
+When a milestone is done, or a substantial part of one (several roadmap items, typically one or two new
+files), have an independent reviewer (for example a subagent) check it before you report it as done, not
+after every small step. Give the reviewer the files, `DESIGN.md` and `ROADMAP.md`, not your own
+conclusions. Ask first about statements, hypotheses, definitions and the API shape later milestones need;
+proof simplifications come second. Then fix each finding or record in `ROADMAP.md` why not, rebuild,
+rerun the axiom check and commit.
