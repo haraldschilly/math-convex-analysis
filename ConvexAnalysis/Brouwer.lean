@@ -20,9 +20,10 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 
 ## Main results
 
-* `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`: **Brouwer's fixed point theorem**. A
-  continuous self-map of a nonempty compact convex set in a finite-dimensional real normed space
-  has a fixed point.
+* `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional`: **Brouwer's
+  fixed point theorem**. A continuous self-map of a nonempty compact convex set in a
+  finite-dimensional real normed space has a fixed point. Schauder's theorem
+  (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) drops the finite dimension.
 * `ConvexAnalysis.exists_isFixedPt_closedBall`, `ConvexAnalysis.exists_isFixedPt_Icc`,
   `ConvexAnalysis.exists_isFixedPt_of_retract`, `ConvexAnalysis.exists_isFixedPt_of_homeomorph`:
   closed balls, boxes, retracts of compact convex sets, and spaces homeomorphic to compact convex
@@ -520,9 +521,10 @@ end NoRetraction
 
 /-- **Brouwer's fixed point theorem**: a continuous self-map of a nonempty compact convex set in a
 finite-dimensional real normed space has a fixed point. -/
-theorem exists_isFixedPt_of_isCompact_of_convex {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
-    (hne : K.Nonempty) {f : E → E} (hf : ContinuousOn f K) (hfK : Set.MapsTo f K K) :
+theorem exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E}
+    (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {f : E → E}
+    (hf : ContinuousOn f K) (hfK : Set.MapsTo f K K) :
     ∃ x ∈ K, Function.IsFixedPt f x := by
   set e := toEuclidean (E := E)
   have hKe : Convex ℝ (e '' K) := hKc.linear_image e.toLinearEquiv.toLinearMap
@@ -546,8 +548,9 @@ theorem not_exists_continuousOn_retraction {E : Type*} [NormedAddCommGroup E]
       MapsTo r (closedBall (0 : E) 1) (sphere (0 : E) 1) ∧ EqOn r id (sphere (0 : E) 1) := by
   rintro ⟨r, hr, hrS, hid⟩
   -- `-r` has no fixed point
-  obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex (isCompact_closedBall 0 1)
-    (convex_closedBall 0 1) ⟨0, mem_closedBall_self zero_le_one⟩ (f := fun y ↦ -r y) hr.neg
+  obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional
+    (isCompact_closedBall 0 1) (convex_closedBall 0 1) ⟨0, mem_closedBall_self zero_le_one⟩
+    (f := fun y ↦ -r y) hr.neg
     fun y hy ↦ sphere_subset_closedBall (by simpa using hrS hy)
   have hx1 : x ∈ sphere (0 : E) 1 := by
     rw [← hfix.eq]
@@ -569,14 +572,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem exists_isFixedPt_closedBall {x : E} {r : ℝ} (hr : 0 ≤ r) {f : E → E}
     (hf : ContinuousOn f (closedBall x r)) (hfK : MapsTo f (closedBall x r) (closedBall x r)) :
     ∃ y ∈ closedBall x r, Function.IsFixedPt f y :=
-  exists_isFixedPt_of_isCompact_of_convex (isCompact_closedBall x r)
+  exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional (isCompact_closedBall x r)
     (convex_closedBall x r) (nonempty_closedBall.2 hr) hf hfK
 
 /-- Brouwer's fixed point theorem for boxes in `ι → ℝ`. -/
 theorem exists_isFixedPt_Icc {ι : Type*} [Fintype ι] {a b : ι → ℝ} (hab : a ≤ b)
     {f : (ι → ℝ) → ι → ℝ} (hf : ContinuousOn f (Icc a b)) (hfK : MapsTo f (Icc a b) (Icc a b)) :
     ∃ x ∈ Icc a b, Function.IsFixedPt f x :=
-  exists_isFixedPt_of_isCompact_of_convex isCompact_Icc (convex_Icc a b)
+  exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional isCompact_Icc (convex_Icc a b)
     (nonempty_Icc.2 hab) hf hfK
 
 /-- Brouwer's fixed point theorem for a space homeomorphic to a nonempty compact convex set: the
@@ -595,7 +598,7 @@ theorem exists_isFixedPt_of_homeomorph {X : Type*} [TopologicalSpace X] {K : Set
     fun_prop
   have hgK : MapsTo g K K := fun y hy ↦ by simp [g, hy]
   obtain ⟨y, hy, hfix⟩ :=
-    exists_isFixedPt_of_isCompact_of_convex hK hKc hne hg hgK
+    exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional hK hKc hne hg hgK
   refine ⟨e.symm ⟨y, hy⟩, ?_⟩
   have h : e (f (e.symm ⟨y, hy⟩)) = ⟨y, hy⟩ := Subtype.ext (by simpa [g, hy] using hfix.eq)
   exact (e.symm_apply_apply _).symm.trans (congrArg e.symm h)
@@ -605,7 +608,7 @@ theorem exists_isFixedPt_of_retract {K C : Set E} (hC : IsCompact C) (hCc : Conv
     (hne : K.Nonempty) (hKC : K ⊆ C) {r : E → E} (hr : ContinuousOn r C) (hrK : MapsTo r C K)
     (hrid : EqOn r id K) {f : E → E} (hf : ContinuousOn f K) (hfK : MapsTo f K K) :
     ∃ x ∈ K, Function.IsFixedPt f x := by
-  obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex hC hCc
+  obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional hC hCc
     (hne.mono hKC) (hf.comp hr hrK) (fun y hy ↦ hKC (hfK (hrK hy)))
   have hxK : x ∈ K := hfix.eq ▸ hfK (hrK hx)
   exact ⟨x, hxK, by simpa [Function.IsFixedPt, hrid hxK] using hfix.eq⟩

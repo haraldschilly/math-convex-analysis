@@ -12,7 +12,8 @@ public import ConvexAnalysis.Kakutani
 
 ## Main definitions
 
-* `ConvexAnalysis.mixedStrategies S`: the probability vectors on a finite set `S`.
+* `ConvexAnalysis.mixedStrategies S`: the probability vectors on a finite set `S`, the probability
+  simplex `ConvexAnalysis.probabilitySimplex S`.
 * `ConvexAnalysis.expectedPayoff u σ i`: the expected payoff of player `i` in a finite game with
   payoffs `u`, when the players use the mixed strategies `σ` independently.
 * `ConvexAnalysis.bestResponses u σ i`: the mixed strategies of player `i` that maximize their
@@ -30,15 +31,16 @@ public import ConvexAnalysis.Kakutani
   player plays a best response, iff no player gains by deviating to a pure strategy;
   `ConvexAnalysis.isNashEquilibrium_single_iff` for pure equilibria, and the indifference
   principle `ConvexAnalysis.IsNashEquilibrium.expectedPayoff_update_single_eq`.
-* `ConvexAnalysis.exists_isFixedPt_stdSimplex`: Brouwer's theorem for `Convexity.StdSimplex`.
+* `ConvexAnalysis.exists_isNashEquilibrium_stdSimplex`: Nash's theorem with profiles in
+  Mathlib's `Convexity.StdSimplex`.
 
 ## Implementation notes
 
 Mixed strategies are a set of vectors, `mixedStrategies S ⊆ S → ℝ`, so that the mixed profiles
-form a compact convex subset of the finite-dimensional space `∀ i, S i → ℝ`. This is by
-definition the set `stdSimplex ℝ S` of Mathlib, deprecated since 2026-08-29; its replacement,
-the structure `Convexity.StdSimplex` of finitely supported weights, has the same points
-(`mixedStrategies_eq_range_weights`). A pure strategy `a` is the vector `Pi.single a 1`.
+form a compact convex subset of the finite-dimensional space `∀ i, S i → ℝ`. The set is the
+probability simplex of `ConvexAnalysis.Simplex` under the name of game theory (an `abbrev`), and
+has the same points as Mathlib's `Convexity.StdSimplex` (`probabilitySimplex_eq_range_weights`).
+A pure strategy `a` is the vector `Pi.single a 1`.
 
 Mathlib has Sion's minimax theorem (`Mathlib/Topology/Sion.lean`), and the open Mathlib PR
 #39393 proposes von Neumann's minimax theorem for matrix games (`Matrix.exists_mixedNash` in
@@ -56,75 +58,11 @@ open Set Function
 
 namespace ConvexAnalysis
 
-/-! ### Mixed strategies -/
-
-section MixedStrategies
-
 /-- The **mixed strategies** on a finite set `S` of pure strategies: the probability vectors
-`p : S → ℝ`, with `p s ≥ 0` and `∑ s, p s = 1`. -/
-def mixedStrategies (S : Type*) [Fintype S] : Set (S → ℝ) :=
-  {p | (∀ s, 0 ≤ p s) ∧ ∑ s, p s = 1}
-
-variable {S : Type*} [Fintype S]
-
-/-- The mixed strategies form a convex set. -/
-theorem convex_mixedStrategies : Convex ℝ (mixedStrategies S) := by
-  refine fun p hp q hq a b ha hb hab ↦ ⟨fun s ↦ ?_, ?_⟩
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    exact add_nonneg (mul_nonneg ha (hp.1 s)) (mul_nonneg hb (hq.1 s))
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum, hp.2, hq.2, mul_one, hab]
-
-theorem isClosed_mixedStrategies : IsClosed (mixedStrategies S) := by
-  have : mixedStrategies S = (⋂ s, {p | 0 ≤ p s}) ∩ {p | ∑ s, p s = 1} := by
-    ext p
-    simp [mixedStrategies]
-  rw [this]
-  exact (isClosed_iInter fun s ↦ isClosed_le continuous_const (continuous_apply s)).inter
-    (isClosed_eq (by fun_prop) continuous_const)
-
-theorem mixedStrategies_subset_Icc : mixedStrategies S ⊆ Icc 0 1 :=
-  fun _ hp ↦ ⟨hp.1, fun s ↦
-    (Finset.single_le_sum (fun s _ ↦ hp.1 s) (Finset.mem_univ s)).trans_eq hp.2⟩
-
-/-- The mixed strategies form a compact set. -/
-theorem isCompact_mixedStrategies : IsCompact (mixedStrategies S) :=
-  isCompact_Icc.of_isClosed_subset isClosed_mixedStrategies mixedStrategies_subset_Icc
-
-/-- A pure strategy, as a mixed strategy. -/
-theorem single_mem_mixedStrategies [DecidableEq S] (a : S) : Pi.single a 1 ∈ mixedStrategies S :=
-  ⟨fun s ↦ by by_cases h : s = a <;> simp [h], by simp⟩
-
-theorem mixedStrategies_nonempty [Nonempty S] : (mixedStrategies S).Nonempty := by
-  classical
-  exact ⟨_, single_mem_mixedStrategies (Classical.arbitrary S)⟩
-
-/-- The mixed strategies are the points of Mathlib's standard simplex `Convexity.StdSimplex`. -/
-theorem mixedStrategies_eq_range_weights :
-    mixedStrategies S = range (fun p ↦ p.weights : Convexity.StdSimplex ℝ S → S → ℝ) := by
-  rw [Convexity.StdSimplex.range_toFun_comp_weights]
-  ext p
-  simp [mixedStrategies]
-
-theorem mixedStrategies_nonempty_iff : (mixedStrategies S).Nonempty ↔ Nonempty S := by
-  refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun _ ↦ mixedStrategies_nonempty⟩
-  by_contra h
-  rw [not_nonempty_iff] at h
-  have := hp.2
-  simp at this
-
-/-- Brouwer's fixed point theorem for Mathlib's standard simplex `Convexity.StdSimplex ℝ S`. -/
-theorem exists_isFixedPt_stdSimplex [Nonempty S]
-    {f : Convexity.StdSimplex ℝ S → Convexity.StdSimplex ℝ S} (hf : Continuous f) :
-    ∃ x, IsFixedPt f x := by
-  have hR := (mixedStrategies_eq_range_weights (S := S)).symm
-  exact exists_isFixedPt_of_homeomorph (K := range (fun p ↦ p.weights :
-      Convexity.StdSimplex ℝ S → S → ℝ))
-    (hR ▸ isCompact_mixedStrategies) (hR ▸ convex_mixedStrategies)
-    (hR ▸ mixedStrategies_nonempty)
-    (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ S).toHomeomorph hf
-
-end MixedStrategies
+`p : S → ℝ`, with `p s ≥ 0` and `∑ s, p s = 1`, that is, the probability simplex. The lemmas on
+it are those of `ConvexAnalysis.probabilitySimplex`. -/
+abbrev mixedStrategies (S : Type*) [Fintype S] : Set (S → ℝ) :=
+  probabilitySimplex S
 
 /-! ### Finite games and Nash equilibria -/
 
@@ -202,7 +140,7 @@ theorem expectedPayoff_single [∀ i, DecidableEq (S i)] (s : ∀ j, S j) (i : �
 the player. -/
 theorem convex_bestResponses (σ : ∀ i, S i → ℝ) (i : ι) : Convex ℝ (bestResponses u σ i) := by
   refine fun τ hτ τ' hτ' a b ha hb hab ↦
-    ⟨convex_mixedStrategies hτ.1 hτ'.1 ha hb hab, fun ρ hρ ↦ ?_⟩
+    ⟨convex_probabilitySimplex hτ.1 hτ'.1 ha hb hab, fun ρ hρ ↦ ?_⟩
   have h : expectedPayoff u (update σ i (a • τ + b • τ')) i =
       a * expectedPayoff u (update σ i τ) i + b * expectedPayoff u (update σ i τ') i := by
     simp only [expectedPayoff_update, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -219,7 +157,7 @@ theorem convex_bestResponses (σ : ∀ i, S i → ℝ) (i : ι) : Convex ℝ (be
 /-- Every player has a best response, by compactness of the mixed strategies. -/
 theorem bestResponses_nonempty (σ : ∀ i, S i → ℝ) (i : ι) [Nonempty (S i)] :
     (bestResponses u σ i).Nonempty := by
-  obtain ⟨τ, hτ, hmax⟩ := isCompact_mixedStrategies.exists_isMaxOn mixedStrategies_nonempty
+  obtain ⟨τ, hτ, hmax⟩ := isCompact_probabilitySimplex.exists_isMaxOn probabilitySimplex_nonempty
     ((continuous_expectedPayoff u i).comp (continuous_const.update i continuous_id)).continuousOn
   exact ⟨τ, hτ, fun ρ hρ ↦ hmax hρ⟩
 
@@ -232,7 +170,7 @@ theorem isClosed_setOf_mem_bestResponses (i : ι) :
     ext p
     simp [bestResponses]
   rw [this]
-  refine (isClosed_mixedStrategies.preimage continuous_snd).inter
+  refine (isClosed_probabilitySimplex.preimage continuous_snd).inter
     (isClosed_biInter fun ρ _ ↦ isClosed_le ?_ ?_)
   · exact (continuous_expectedPayoff u i).comp (continuous_fst.update i continuous_const)
   · exact (continuous_expectedPayoff u i).comp (continuous_fst.update i continuous_snd)
@@ -247,7 +185,7 @@ theorem isNashEquilibrium_iff_forall_mem_bestResponses {σ : ∀ i, S i → ℝ}
 theorem isNashEquilibrium_iff_forall_single [∀ i, DecidableEq (S i)] {σ : ∀ i, S i → ℝ} :
     IsNashEquilibrium u σ ↔ (∀ i, σ i ∈ mixedStrategies (S i)) ∧
       ∀ i (a : S i), expectedPayoff u (update σ i (Pi.single a 1)) i ≤ expectedPayoff u σ i := by
-  refine ⟨fun h ↦ ⟨h.1, fun i a ↦ h.2 i _ (single_mem_mixedStrategies a)⟩,
+  refine ⟨fun h ↦ ⟨h.1, fun i a ↦ h.2 i _ (single_mem_probabilitySimplex a)⟩,
     fun h ↦ ⟨h.1, fun i τ hτ ↦ ?_⟩⟩
   rw [expectedPayoff_update_eq_sum_single]
   calc ∑ a, τ a * expectedPayoff u (update σ i (Pi.single a 1)) i
@@ -260,9 +198,9 @@ theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilib
   obtain ⟨σ, -, hσ⟩ := exists_mem_self_of_isClosed_graph
     (K := univ.pi fun i ↦ mixedStrategies (S i))
     (Φ := fun σ ↦ univ.pi fun i ↦ bestResponses u σ i)
-    (isCompact_univ_pi fun _ ↦ isCompact_mixedStrategies)
-    (convex_pi fun _ _ ↦ convex_mixedStrategies)
-    (univ_pi_nonempty_iff.2 fun _ ↦ mixedStrategies_nonempty)
+    (isCompact_univ_pi fun _ ↦ isCompact_probabilitySimplex)
+    (convex_pi fun _ _ ↦ convex_probabilitySimplex)
+    (univ_pi_nonempty_iff.2 fun _ ↦ probabilitySimplex_nonempty)
     (fun _ _ ↦ pi_mono fun i _ ↦ sep_subset _ _)
     (fun σ _ ↦ univ_pi_nonempty_iff.2 fun i ↦ bestResponses_nonempty u σ i)
     (fun σ _ ↦ convex_pi fun i _ ↦ convex_bestResponses u σ i)
@@ -276,7 +214,7 @@ theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilib
         ext p
         simp
       rw [this]
-      exact ((isClosed_set_pi fun i _ ↦ isClosed_mixedStrategies).preimage continuous_fst).inter
+      exact ((isClosed_set_pi fun i _ ↦ isClosed_probabilitySimplex).preimage continuous_fst).inter
         (isClosed_iInter fun i ↦ (isClosed_setOf_mem_bestResponses u i).preimage
           (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))))
   exact ⟨σ, (isNashEquilibrium_iff_forall_mem_bestResponses u).2 fun i ↦ hσ i (mem_univ i)⟩
@@ -284,7 +222,7 @@ theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilib
 /-- The hypothesis of `exists_isNashEquilibrium` is necessary: a player without pure strategies
 has no mixed strategy. -/
 theorem exists_isNashEquilibrium_iff : (∃ σ, IsNashEquilibrium u σ) ↔ ∀ i, Nonempty (S i) :=
-  ⟨fun ⟨_, h⟩ i ↦ mixedStrategies_nonempty_iff.1 ⟨_, h.1 i⟩,
+  ⟨fun ⟨_, h⟩ i ↦ probabilitySimplex_nonempty_iff.1 ⟨_, h.1 i⟩,
     fun _ ↦ exists_isNashEquilibrium u⟩
 
 /-- Nash's theorem with profiles in Mathlib's `Convexity.StdSimplex`. -/
@@ -292,8 +230,8 @@ theorem exists_isNashEquilibrium_stdSimplex [∀ i, Nonempty (S i)] :
     ∃ σ : ∀ i, Convexity.StdSimplex ℝ (S i), IsNashEquilibrium u fun i ↦ ⇑(σ i).weights := by
   obtain ⟨σ, h⟩ := exists_isNashEquilibrium u
   have hσ : ∀ i, ∃ τ : Convexity.StdSimplex ℝ (S i), ⇑τ.weights = σ i := fun i ↦ by
-    have := h.1 i
-    rwa [mixedStrategies_eq_range_weights] at this
+    have : σ i ∈ probabilitySimplex (S i) := h.1 i
+    rwa [probabilitySimplex_eq_range_weights] at this
   choose τ hτ using hσ
   refine ⟨τ, ?_⟩
   rwa [show (fun i ↦ ⇑(τ i).weights) = σ from funext hτ]
@@ -310,20 +248,20 @@ theorem isNashEquilibrium_single_iff [∀ i, DecidableEq (S i)] (s : ∀ j, S j)
       ∀ i (a : S i), u i (update s i a) ≤ u i s := by
   rw [isNashEquilibrium_iff_forall_single]
   simp only [update_fun_single, expectedPayoff_single]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨fun i ↦ single_mem_mixedStrategies _, h⟩⟩
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨fun i ↦ single_mem_probabilitySimplex _, h⟩⟩
 
 /-- **Indifference principle**: at a Nash equilibrium, every pure strategy played with positive
 probability is a best response. -/
 theorem IsNashEquilibrium.expectedPayoff_update_single_eq [∀ i, DecidableEq (S i)]
     {σ : ∀ i, S i → ℝ} (h : IsNashEquilibrium u σ) {i : ι} {a : S i} (ha : 0 < σ i a) :
     expectedPayoff u (update σ i (Pi.single a 1)) i = expectedPayoff u σ i := by
-  refine le_antisymm (h.2 i _ (single_mem_mixedStrategies a)) (not_lt.1 fun hlt ↦ ?_)
+  refine le_antisymm (h.2 i _ (single_mem_probabilitySimplex a)) (not_lt.1 fun hlt ↦ ?_)
   have hsum := expectedPayoff_update_eq_sum_single u σ i i (σ i)
   rw [update_eq_self] at hsum
   have hlt' : ∑ b, σ i b * expectedPayoff u (update σ i (Pi.single b 1)) i <
       ∑ b, σ i b * expectedPayoff u σ i :=
     Finset.sum_lt_sum (fun b _ ↦ mul_le_mul_of_nonneg_left
-        (h.2 i _ (single_mem_mixedStrategies b)) ((h.1 i).1 b))
+        (h.2 i _ (single_mem_probabilitySimplex b)) ((h.1 i).1 b))
       ⟨a, Finset.mem_univ a, mul_lt_mul_of_pos_left hlt ha⟩
   rw [← Finset.sum_mul, (h.1 i).2, one_mul, ← hsum] at hlt'
   exact lt_irrefl _ hlt'

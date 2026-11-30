@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Brouwer
+public import ConvexAnalysis.Schauder
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
@@ -29,10 +29,11 @@ public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
 ## Implementation notes
 
-Kakutani's theorem is derived from Brouwer's (`ConvexAnalysis.Brouwer`): for `ε > 0`, a partition
-of unity subordinate to a finite cover of `K` by `ε`-balls and a selection `y i ∈ Φ (x i)` give a
-continuous self-map of `K` whose fixed points `z` are convex combinations of values `Φ x` at points
-`x` with `dist x z < ε` (`exists_mem_convexHull_biUnion_ball`). Upper hemicontinuity and convexity
+Kakutani's theorem is derived from Brouwer's (`ConvexAnalysis.Brouwer`): for `ε > 0`, the
+Schauder projection (`ConvexAnalysis.continuousOn_centerMass_max_sub_dist`) for a finite cover of
+`K` by `ε`-balls, with a selection `y i ∈ Φ (x i)` at the centres as values, is a continuous
+self-map of `K` whose fixed points `z` are convex combinations of values `Φ x` at points `x` with
+`dist x z < ε` (`exists_mem_convexHull_biUnion_ball`). Upper hemicontinuity and convexity
 of the values give `x ∈ cthickening δ (Φ x)` for every `δ > 0` at a limit point `x` of these `z` as
 `ε → 0`, and the values are closed. No Carathéodory argument is needed.
 
@@ -145,32 +146,24 @@ theorem exists_mem_convexHull_biUnion_ball {K : Set E} (hK : IsCompact K) (hKc :
     (hΦne : ∀ x ∈ K, (Φ x).Nonempty) {ε : ℝ} (hε : 0 < ε) :
     ∃ z ∈ K, z ∈ convexHull ℝ (⋃ x ∈ K ∩ ball z ε, Φ x) := by
   obtain ⟨t, htK, htf, hKt⟩ := finite_cover_balls_of_compact hK hε
-  lift t to Finset E using htf
+  have : Fintype t := htf.fintype
+  set a : t → E := Subtype.val
+  have hKt' : K ⊆ ⋃ i, ball (a i) ε := fun z hz ↦ by
+    obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hKt hz)
+    exact mem_iUnion.2 ⟨⟨x, hx⟩, hzx⟩
   choose! y hy using hΦne
-  have hw0 : ∀ z x : E, 0 ≤ max 0 (ε - dist z x) := fun _ _ ↦ le_max_left _ _
-  have hwpos : ∀ z ∈ K, 0 < ∑ x ∈ t, max 0 (ε - dist z x) := by
-    intro z hz
-    obtain ⟨x, hxt, hzx⟩ := mem_iUnion₂.1 (hKt hz)
-    exact Finset.sum_pos' (fun x _ ↦ hw0 z x)
-      ⟨x, hxt, lt_max_of_lt_right (sub_pos.2 (mem_ball.1 hzx))⟩
-  have hc : ∀ x : E, Continuous fun z ↦ max 0 (ε - dist z x) := fun x ↦ by fun_prop
-  obtain ⟨z, hzK, hz⟩ := exists_isFixedPt_of_isCompact_of_convex
-    (f := fun z ↦ t.centerMass (fun x ↦ max 0 (ε - dist z x)) y) hK hKc hne
-    (((continuous_finsetSum _ fun x _ ↦ hc x).continuousOn.inv₀
-      fun z hz ↦ (hwpos z hz).ne').smul
-      (continuous_finsetSum _ fun x _ ↦ (hc x).smul continuous_const).continuousOn)
-    (fun z hz ↦ hKc.centerMass_mem (fun x _ ↦ hw0 z x) (hwpos z hz)
-      fun x hx ↦ hΦK x (htK hx) (hy x (htK hx)))
-  refine ⟨z, hzK, ?_⟩
-  have := (t.filter fun x ↦ max 0 (ε - dist z x) ≠ 0).centerMass_mem_convexHull
-    (s := ⋃ x ∈ K ∩ ball z ε, Φ x) (fun x _ ↦ hw0 z x)
-    (by rw [Finset.sum_filter_ne_zero]; exact hwpos z hzK) (z := y) fun x hx ↦ by
-      rw [Finset.mem_filter] at hx
-      have hxz : dist z x < ε := by
-        by_contra! h
-        exact hx.2 (max_eq_left (sub_nonpos.2 h))
-      exact mem_biUnion ⟨htK hx.1, mem_ball_comm.1 hxz⟩ (hy x (htK hx.1))
-  rwa [Finset.centerMass_filter_ne_zero, hz.eq] at this
+  -- the Schauder projection with the values `y (a i) ∈ Φ (a i)`
+  have hmem : ∀ z ∈ K, Finset.univ.centerMass (fun i ↦ max 0 (ε - dist z (a i))) (y ∘ a) ∈
+      convexHull ℝ (⋃ x ∈ K ∩ ball z ε, Φ x) := fun z hz ↦ by
+    refine convexHull_mono ?_ (centerMass_max_sub_dist_mem_convexHull a (y ∘ a) (hKt' hz))
+    rintro _ ⟨i, hi, rfl⟩
+    exact mem_biUnion ⟨htK i.2, mem_ball'.2 hi⟩ (hy _ (htK i.2))
+  obtain ⟨z, hzK, hz⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional hK hKc hne
+    ((continuousOn_centerMass_max_sub_dist a (y ∘ a)).mono hKt') fun z hz ↦
+      convexHull_min (iUnion₂_subset fun x hx ↦ hΦK x hx.1) hKc (hmem z hz)
+  have h := hmem z hzK
+  rw [show Finset.univ.centerMass (fun i ↦ max 0 (ε - dist z (a i))) (y ∘ a) = z from hz.eq] at h
+  exact ⟨z, hzK, h⟩
 
 /-- **Kakutani's fixed point theorem**. Let `K` be a nonempty compact convex set in a
 finite-dimensional real normed space, and `Φ` a correspondence on `K` with nonempty convex

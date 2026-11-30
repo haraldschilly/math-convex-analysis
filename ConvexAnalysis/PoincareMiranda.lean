@@ -35,8 +35,11 @@ condition contradicts the direction of the clamping; so no coordinate is clamped
 
 ## References
 
+* H. Poincaré, *Sur certaines solutions particulières du problème des trois corps*, C. R. Acad.
+  Sci. Paris 97 (1883), 251–252.
 * C. Miranda, *Un'osservazione su un teorema di Brouwer*, Boll. Un. Mat. Ital. (2) 3 (1940),
   5–7.
+* W. Kulpa, *The Poincaré–Miranda theorem*, Amer. Math. Monthly 104 (1997), 545–550.
 * A. Granas, J. Dugundji, *Fixed Point Theory*, Springer, 2003.
 -/
 

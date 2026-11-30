@@ -31,7 +31,8 @@ In a real locally convex space `E`:
   `φ (x k)` for every continuous linear functional `φ`.
 * `ConvexAnalysis.Convex.isClosed_image_toWeakSpace`: closed convex sets are weakly closed, and
   `ConvexAnalysis.Convex.mem_of_tendsto_toWeakSpace`: they contain the weak limits of their
-  sequences.
+  sequences. `ConvexAnalysis.isClosed_of_isClosed_image_toWeakSpace`: weakly closed sets are
+  closed, so `ConvexAnalysis.Convex.isClosed_image_toWeakSpace_iff` for convex sets.
 * `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm`: a lower semicontinuous
   convex `f : E → EReal` is weakly lower semicontinuous, and
   `ConvexAnalysis.ConvexFun.le_liminf_of_tendsto_toWeakSpace`: `f z ≤ liminf f (x k)` for `x ⇀ z`.
@@ -57,6 +58,10 @@ In a real inner product space `H`:
   every bounded sequence in a Hilbert space has a weakly convergent subsequence. The proof
   applies the sequential Banach–Alaoglu theorem in the dual of the closed span of the sequence,
   which is separable, and the Riesz representation in that subspace.
+* `ConvexAnalysis.isCompact_image_toWeakSpace_closedBall`: **weak compactness** of closed balls
+  in a Hilbert space, the Banach–Alaoglu theorem transported from the dual by the Riesz isometry,
+  and `ConvexAnalysis.Convex.isCompact_image_toWeakSpace`: bounded closed convex sets are weakly
+  compact.
 * `ConvexAnalysis.tendsto_toWeakSpace_of_isBounded_of_forall_eq`: a bounded sequence whose weak
   sequential cluster points all equal `z` converges weakly to `z`.
 * `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub`: **Opial's lemma**: if
@@ -120,6 +125,19 @@ theorem Convex.isClosed_image_toWeakSpace {s : Set E} (hs : Convex ℝ s) (hsc :
   rw [hsc.closure_eq] at h
   rw [h]
   exact isClosed_closure
+
+omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] in
+/-- A weakly closed set is closed, since the weak topology is coarser than the topology of
+`E`. -/
+theorem isClosed_of_isClosed_image_toWeakSpace {s : Set E}
+    (hs : IsClosed (toWeakSpace ℝ E '' s)) : IsClosed s := by
+  simpa only [(toWeakSpace ℝ E).injective.preimage_image] using
+    hs.preimage WeakSpace.continuous_toWeakSpace
+
+/-- A convex set is weakly closed iff it is closed [BC, Chapter 3]. -/
+theorem Convex.isClosed_image_toWeakSpace_iff {s : Set E} (hs : Convex ℝ s) :
+    IsClosed (toWeakSpace ℝ E '' s) ↔ IsClosed s :=
+  ⟨isClosed_of_isClosed_image_toWeakSpace, Convex.isClosed_image_toWeakSpace hs⟩
 
 /-- A closed convex set contains the weak limits of its sequences [BC, Chapter 3]. -/
 theorem Convex.mem_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot] {s : Set E}
@@ -369,6 +387,46 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C 
     rw [inner_sub_left]
     linarith
   exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
+
+/-- **Weak compactness of closed balls** [BC, Chapter 2]: closed balls of a Hilbert space are
+compact in the weak topology. The inverse of the Riesz isometry `InnerProductSpace.toDual` is
+continuous from the weak-* topology of the dual to the weak topology of `H` and maps closed balls
+onto closed balls, so this is the Banach–Alaoglu theorem `WeakDual.isCompact_closedBall`. -/
+theorem isCompact_image_toWeakSpace_closedBall [CompleteSpace H] (x : H) (r : ℝ) :
+    IsCompact (toWeakSpace ℝ H '' Metric.closedBall x r) := by
+  set R := InnerProductSpace.toDual ℝ H
+  set ψ : WeakDual ℝ H → WeakSpace ℝ H := fun ℓ ↦
+    toWeakSpace ℝ H (R.symm (WeakDual.toStrongDual ℓ))
+  have hψ : Continuous ψ := by
+    refine WeakSpace.continuous_of_continuous_eval fun φ ↦ ?_
+    -- `φ (R.symm ℓ) = ⟪R.symm φ, R.symm ℓ⟫ = ℓ (R.symm φ)`
+    have h : ∀ ℓ : WeakDual ℝ H, WeakSpace.pairing ℝ H (ψ ℓ) φ = ℓ (R.symm φ) := fun ℓ ↦ by
+      simp only [ψ, WeakSpace.pairing_apply_toWeakSpace_apply]
+      rw [← InnerProductSpace.toDual_symm_apply (x := R.symm (WeakDual.toStrongDual ℓ)) (y := φ),
+        real_inner_comm, InnerProductSpace.toDual_symm_apply]
+      rfl
+    simp only [h]
+    exact WeakDual.continuous_eval continuous_id _
+  have himage : toWeakSpace ℝ H '' Metric.closedBall x r =
+      ψ '' (WeakDual.toStrongDual ⁻¹' Metric.closedBall (R x) r) := by
+    ext w
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      refine ⟨StrongDual.toWeakDual (R z), ?_, by simp [ψ]⟩
+      simpa [Metric.mem_closedBall, R.dist_map] using hz
+    · rintro ⟨ℓ, hℓ, rfl⟩
+      refine ⟨R.symm (WeakDual.toStrongDual ℓ), ?_, rfl⟩
+      rw [Metric.mem_closedBall, ← R.dist_map, LinearIsometryEquiv.apply_symm_apply]
+      exact hℓ
+  rw [himage]
+  exact (WeakDual.isCompact_closedBall (R x) r).image hψ
+
+/-- Bounded closed convex sets of a Hilbert space are weakly compact [BC, Chapter 3]. -/
+theorem Convex.isCompact_image_toWeakSpace [CompleteSpace H] {s : Set H} (hs : Convex ℝ s)
+    (hsc : IsClosed s) (hsb : IsBounded s) : IsCompact (toWeakSpace ℝ H '' s) := by
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 hsb
+  exact (isCompact_image_toWeakSpace_closedBall 0 r).of_isClosed_subset
+    (Convex.isClosed_image_toWeakSpace hs hsc) (image_mono hr)
 
 end Hilbert
 

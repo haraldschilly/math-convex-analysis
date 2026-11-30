@@ -30,4 +30,7 @@ import ConvexAnalysis.KKM
 import ConvexAnalysis.Minty
 import ConvexAnalysis.PoincareMiranda
 import ConvexAnalysis.Schauder
+import ConvexAnalysis.Simplex
 import ConvexAnalysis.PolyhedralDuality
+import ConvexAnalysis.ClarkeGradientLimits
+import ConvexAnalysis.ClarkeRegular

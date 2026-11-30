@@ -6,7 +6,9 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.SubgradientExistence
+public import ConvexAnalysis.WeakConvergence
 public import Mathlib.Analysis.Convex.Caratheodory
+public import Mathlib.Analysis.Convex.Join
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
@@ -18,15 +20,24 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
   `f i : H → EReal` that are upper semicontinuous (for example continuous) at `x`, the
   subdifferential of `F = ⨆ i, f i` at `x` is the closed convex hull of the subdifferentials of the
   active functions, those with `f i x = F x` (complete `H`).
-* `ConvexAnalysis.subdifferential_iSup_of_finiteDimensional`: in finite dimension the convex hull
-  is already closed; `ConvexAnalysis.subdifferential_iSup_of_mem_interior` at a common interior
-  point of the domains.
-* `ConvexAnalysis.subdifferential_coe_iSup`: the same for continuous convex `g i : H → ℝ`.
+* `ConvexAnalysis.subdifferential_iSup_eq_convexHull`: in every real Hilbert space the convex
+  hull is already closed, so `∂F x` is the convex hull of the subdifferentials of the active
+  functions.
+* `ConvexAnalysis.subdifferential_iSup_of_finiteDimensional`: the same in finite dimension, with
+  a proof by Carathéodory's theorem and no completeness assumption;
+  `ConvexAnalysis.subdifferential_iSup_of_mem_interior` at a common interior point of the domains.
+* `ConvexAnalysis.subdifferential_coe_iSup` and
+  `ConvexAnalysis.subdifferential_coe_iSup_eq_convexHull`: the same for continuous convex
+  `g i : H → ℝ`.
 * `ConvexAnalysis.HasSubgradientAt.iSup` and
   `ConvexAnalysis.closedConvexHull_subset_subdifferential_iSup`: the easy inclusion, for any
   family.
 * `ConvexAnalysis.isCompact_convexHull`: in finite dimension the convex hull of a compact set is
   compact (Carathéodory). Mathlib has this for finite sets only.
+* `ConvexAnalysis.isCompact_convexHull_iUnion`: in a real topological vector space the convex hull
+  of finitely many compact convex sets is compact; `ConvexAnalysis.isCompact_convexJoin`.
+* `ConvexAnalysis.isClosed_convexHull_iUnion`: in a Hilbert space the convex hull of finitely many
+  bounded closed convex sets is closed.
 
 ## Implementation notes
 
@@ -39,8 +50,12 @@ inactive `f i` satisfies the same inequality for small `t` by upper semicontinui
 `F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the subgradient
 inequality of `u`.
 
-In infinite dimension the convex hull is closed as well, because each `∂f i x` is weakly compact;
-Mathlib has Banach–Alaoglu only for `WeakDual`, so we state the rule with the closed convex hull.
+The convex hull is closed in every Hilbert space. Each `∂f i x` is bounded, closed and convex,
+hence weakly compact: closed balls are weakly compact by the Banach–Alaoglu theorem in the dual,
+transported by the Riesz isometry (`isCompact_image_toWeakSpace_closedBall`), and closed convex
+sets are weakly closed. The convex hull of finitely many compact convex sets in the topological
+vector space `WeakSpace ℝ H` is compact (`isCompact_convexHull_iUnion`, by induction with convex
+joins), so it is weakly closed (the weak topology is Hausdorff), hence closed.
 
 Upper semicontinuity is needed for inactive and for active functions. On `ℝ`, `f₁ = 0` and
 `f₂ = ι_{(-∞, 0]} - 1` (inactive at `0`, not upper semicontinuous there) give
@@ -123,6 +138,52 @@ theorem isCompact_convexHull {s : Set E} (hs : IsCompact s) : IsCompact (convexH
 
 end ConvexHull
 
+section ConvexJoin
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+  [ContinuousSMul ℝ E]
+
+/-- The convex join of two compact sets is compact: it is the image of `[0, 1] × s × t` under
+`(θ, a, b) ↦ (1 - θ) • a + θ • b`. -/
+theorem isCompact_convexJoin {s t : Set E} (hs : IsCompact s) (ht : IsCompact t) :
+    IsCompact (convexJoin ℝ s t) := by
+  have h : convexJoin ℝ s t =
+      (fun p : ℝ × E × E ↦ (1 - p.1) • p.2.1 + p.1 • p.2.2) '' (Icc 0 1 ×ˢ s ×ˢ t) := by
+    ext z
+    simp only [mem_convexJoin, segment_eq_image, mem_image, mem_prod, Prod.exists]
+    constructor
+    · rintro ⟨a, ha, b, hb, θ, hθ, rfl⟩
+      exact ⟨θ, a, b, ⟨hθ, ha, hb⟩, rfl⟩
+    · rintro ⟨θ, a, b, ⟨hθ, ha, hb⟩, rfl⟩
+      exact ⟨a, ha, b, hb, θ, hθ, rfl⟩
+  rw [h]
+  exact (isCompact_Icc.prod (hs.prod ht)).image (by fun_prop)
+
+/-- The convex hull of the union of finitely many compact convex sets is compact, in any real
+topological vector space. By induction on the number of sets: the convex hull of `s ∪ t` is the
+convex join of the convex hulls (`convexHull_union`), and `isCompact_convexJoin`. -/
+theorem isCompact_convexHull_iUnion {ι : Type*} [Finite ι] {K : ι → Set E}
+    (hK : ∀ i, IsCompact (K i)) (hKc : ∀ i, Convex ℝ (K i)) :
+    IsCompact (convexHull ℝ (⋃ i, K i)) := by
+  classical
+  have := Fintype.ofFinite ι
+  suffices h : ∀ t : Finset ι, IsCompact (convexHull ℝ (⋃ i ∈ t, K i)) by
+    simpa using h Finset.univ
+  intro t
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    rw [Finset.set_biUnion_insert]
+    rcases (K a).eq_empty_or_nonempty with h | h
+    · rwa [h, empty_union]
+    rcases (⋃ i ∈ t, K i).eq_empty_or_nonempty with h' | h'
+    · rw [h', union_empty, (hKc a).convexHull_eq]
+      exact hK a
+    rw [convexHull_union h h', (hKc a).convexHull_eq]
+    exact isCompact_convexJoin (hK a) ih
+
+end ConvexJoin
+
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*}
   {f : ι → H → EReal} {u x : H}
 
@@ -145,6 +206,19 @@ theorem closedConvexHull_subset_subdifferential_iSup (f : ι → H → EReal) (x
   exact fun i hi v hv ↦ HasSubgradientAt.iSup hv hi
 
 variable [CompleteSpace H]
+
+/-- In a Hilbert space, the convex hull of the union of finitely many bounded closed convex sets
+is closed. The sets are weakly compact (`Convex.isCompact_image_toWeakSpace`), so the convex hull
+of their union is weakly compact (`isCompact_convexHull_iUnion` in `WeakSpace ℝ H`), hence weakly
+closed, hence closed. -/
+theorem isClosed_convexHull_iUnion [Finite ι] {K : ι → Set H} (hK : ∀ i, Convex ℝ (K i))
+    (hKc : ∀ i, IsClosed (K i)) (hKb : ∀ i, Bornology.IsBounded (K i)) :
+    IsClosed (convexHull ℝ (⋃ i, K i)) := by
+  have h := isCompact_convexHull_iUnion
+    (fun i ↦ Convex.isCompact_image_toWeakSpace (hK i) (hKc i) (hKb i))
+    (fun i ↦ (hK i).linear_image (toWeakSpace ℝ H).toLinearMap)
+  rw [← image_iUnion, ← LinearEquiv.coe_toLinearMap, ← LinearMap.image_convexHull] at h
+  exact isClosed_of_isClosed_image_toWeakSpace h.isClosed
 
 /-- **Max rule**: for finitely many convex `f i : H → EReal` that are upper semicontinuous at `x`
 (for example continuous there), the subdifferential of `⨆ i, f i` at `x` is the closed convex
@@ -220,6 +294,37 @@ theorem subdifferential_coe_iSup [Finite ι] [Nonempty ι] {g : ι → H → ℝ
   simp_rw [hact]
   exact subdifferential_iSup (fun i ↦ convexFun_coe_iff.2 (hg i))
     fun i ↦ (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt
+
+/-- **Max rule** in a Hilbert space, without closure: for finitely many convex `f i : H → EReal`
+that are upper semicontinuous at `x` (for example continuous there), the subdifferential of
+`⨆ i, f i` at `x` is the convex hull of the subdifferentials of the active functions, those with
+`f i x = ⨆ j, f j x`. Each `∂f i x` is bounded, closed and convex, so the convex hull of their
+union is closed (`isClosed_convexHull_iUnion`). -/
+theorem subdifferential_iSup_eq_convexHull [Finite ι] (hf : ∀ i, ConvexFun (f i))
+    (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
+    subdifferential (fun y ↦ ⨆ i, f i y) x =
+      convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) := by
+  rw [subdifferential_iSup hf hc, closedConvexHull_eq_closure_convexHull]
+  refine (isClosed_convexHull_iUnion (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_)).closure_eq <;>
+    by_cases hi : f i x = ⨆ j, f j x <;> simp only [hi, iUnion_true, iUnion_false]
+  exacts [convex_subdifferential _ x, convex_empty, isClosed_subdifferential _ x, isClosed_empty,
+    isBounded_subdifferential_of_upperSemicontinuousAt (hc i), Bornology.isBounded_empty]
+
+/-- The max rule without closure for continuous convex `g i : H → ℝ`, for example a maximum of
+affine functions: the subdifferential is the convex hull of the subdifferentials of the active
+functions. -/
+theorem subdifferential_coe_iSup_eq_convexHull [Finite ι] [Nonempty ι] {g : ι → H → ℝ}
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (x : H) :
+    subdifferential (fun y ↦ ((⨆ i, g i y : ℝ) : EReal)) x =
+      convexHull ℝ (⋃ (i) (_ : g i x = ⨆ j, g j x),
+        subdifferential (fun y ↦ (g i y : EReal)) x) := by
+  rw [subdifferential_coe_iSup hg hgc, closedConvexHull_eq_closure_convexHull]
+  refine (isClosed_convexHull_iUnion (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_)).closure_eq <;>
+    by_cases hi : g i x = ⨆ j, g j x <;> simp only [hi, iUnion_true, iUnion_false]
+  exacts [convex_subdifferential _ x, convex_empty, isClosed_subdifferential _ x, isClosed_empty,
+    isBounded_subdifferential_of_upperSemicontinuousAt
+      (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt,
+    Bornology.isBounded_empty]
 
 omit [CompleteSpace H] in
 /-- **Max rule in finite dimension**: the subdifferential of `⨆ i, f i` at `x` is the convex hull

@@ -136,6 +136,13 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   [R, Theorem 28.2] (`Chap06/section28_part8.lean`) and defines approximate subgradients on `Fin n → ℝ`
   (`Chap05/section23_part1.lean`), with no Brøndsted–Rockafellar theorem; optlib has no ε-subgradients. Nothing was
   adapted from either.
+- Also on 2026-11-30: Mathlib's replacement for the deprecated `stdSimplex` is the structure `Convexity.StdSimplex`
+  (a type), so the library keeps the set `probabilitySimplex ι` (`Simplex.lean`) with a bridge lemma; Mathlib has no
+  one-sided directional derivative (only the two-sided `lineDeriv`), so Clarke regularity uses `derivWithin` on
+  `Ici 0`; Mathlib has no topological weak compactness in Hilbert or reflexive spaces (`NormedSpace.
+  isCompact_closure_of_isBounded`, PR #35559, needs the closure in the range of the bidual embedding), no compactness
+  of convex joins and no compact convex hull of finitely many compact convex sets; no open PR for "weakly compact",
+  "reflexive Banach", "convexJoin compact" (PR #35473, Eberlein–Šmulian, was closed).
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

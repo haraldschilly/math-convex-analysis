@@ -56,8 +56,10 @@ The order follows dependencies: later milestones use earlier ones.
 - [x] max rule for finitely many convex functions upper semicontinuous at `x` (complete `H`; needed for inactive and
   active functions, counterexamples in `MaxRule.lean`): `∂(⨆ fᵢ) x` is the closed convex
   hull of `⋃ ∂fᵢ x` over the active `i`, and the convex hull in finite dimension (with `isCompact_convexHull`, the
-  convex hull of a compact set in finite dimension, by Carathéodory). In infinite dimension the hull is also closed
-  (each `∂fᵢ x` is weakly compact), not proved: Mathlib has Banach–Alaoglu only for `WeakDual`
+  convex hull of a compact set in finite dimension, by Carathéodory). In every Hilbert space the hull is closed
+  (`subdifferential_iSup_eq_convexHull`, M9): each `∂fᵢ x` is bounded, closed and convex, hence weakly compact
+  (Banach–Alaoglu through the Riesz isometry, `WeakConvergence.lean`), and the convex hull of finitely many compact
+  convex sets is compact in any real topological vector space (`isCompact_convexHull_iUnion`)
 - [x] constrained optimality `0 ∈ ∂f x + N_C x` for continuous convex `f : H → ℝ`, convex `C`, `x ∈ C`, complete `H`
   (generalizes `math-nonsmooth-optimality`)
 
@@ -190,9 +192,16 @@ J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschk
 - [x] Clarke generalized gradient for locally Lipschitz functions (`Clarke.lean`), in real inner product spaces instead
   of `ℝⁿ`: finiteness, sublinearity, the max formula, Fermat's rule, scaling, strictly differentiable and convex `f`,
   the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem, the chain rule with a strictly
-  differentiable inner map, upper semicontinuity of `f°` and the closed graph of `∂_C f`. Open: the characterization
-  by limits of gradients (Mathlib has Rademacher's theorem), regularity and equality in the sum rule for regular
-  functions, the max rule
+  differentiable inner map, upper semicontinuity of `f°` and the closed graph of `∂_C f`
+- [x] Clarke regularity and calculus (`ClarkeRegular.lean`): `ClarkeRegularAt` (the one-sided directional derivative
+  exists and equals `f°`), for convex, strictly differentiable and `C¹` functions, nonnegative multiples, finite sums
+  and maxima; equality in the sum rule for regular functions; the max rule `∂_C (max Fᵢ) x ⊆ co ⋃ active ∂_C Fᵢ x`
+  (closed convex hull in Hilbert space, convex hull in finite dimension) with equality for regular `Fᵢ`
+- [x] **Clarke's theorem on limits of gradients** (`ClarkeGradientLimits.lean`, finite dimension):
+  `∂_C f x = convexHull {lim ∇f (x k) : x k → x, x k ∉ S, f differentiable at x k}` for every null set `S`, via
+  Rademacher's theorem, Tonelli along lines parallel to `v` and absolute continuity of `f` on segments.
+  Open: Clarke's results in Banach spaces, an equality chain rule under regularity, the convex hull (instead of its
+  closure) in the max rule in infinite dimension (a few lines with `isClosed_convexHull_iUnion`)
 - [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
   `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
   `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
@@ -203,8 +212,10 @@ J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschk
   Open: the hairy ball theorem, Kakutani–Fan–Glicksberg
 - [x] Poincaré–Miranda (`PoincareMiranda.lean`, on boxes in `ι → ℝ` and `EuclideanSpace ℝ ι`, also with signs chosen per
   coordinate as in Miranda's existence test of interval methods), the KKM lemma in any real topological vector space
-  and Ky Fan's infinite version (`KKM.lean`), and Schauder's fixed point theorem in real normed spaces, also for closed
-  convex sets with a relatively compact image (`Schauder.lean`); all from Brouwer
+  and Ky Fan's infinite version for KKM maps (`IsKKMMap`, `KKM.lean`), and Schauder's fixed point theorem in real normed
+  spaces, also in the Granas–Dugundji form (`C` convex, `f` maps `C` into a compact `L ⊆ C`, no completeness) and, in
+  Banach spaces, for closed convex `C` with a totally bounded image (`Schauder.lean`); all from Brouwer through the
+  probability simplex (`Simplex.lean`) and one Schauder projection lemma, which Kakutani's theorem now shares
 
 ## M9. Open items of M1–M8
 
@@ -214,8 +225,8 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 - [x] the converse of Minty's theorem (M4), via the Fitzpatrick function
 - [x] ε-subdifferentials and Brøndsted–Rockafellar (M8)
 - [x] KKT with affine constraints without a primal minimizer (M5)
-- [ ] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
-- [ ] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
+- [x] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
+- [x] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
 - [x] fixed points: Poincaré–Miranda, KKM (and Ky Fan's infinite version), Schauder (M8)
 - [ ] fixed points: Kakutani–Fan–Glicksberg, the hairy ball theorem (M8)
 - [ ] Newton-type methods from global optimization, to be decided: interval Newton and Krawczyk existence tests (from
@@ -294,7 +305,7 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   finite dimension, with `upperSemicontinuousAt_of_mem_interior`; `isCompact_convexHull` for finite-dimensional
   topological vector spaces; counterexamples for the upper semicontinuity hypothesis; shorter proofs
   (`Fintype.sum_of_injective`, `Finset.sup_lt_iff`, `fun_prop`). Open: in infinite dimension the convex hull is closed
-  (weak compactness), not proved.
+  (weak compactness); done in M9.
 
 - 2026-11-29, Fenchel conjugate (commit `c2cfac0`). No wrong statement, all `EReal` edge cases checked. Fixed: the
   theorem `HasSubgradientAt.fenchelConjugate` hid the definition inside its namespace (renamed
@@ -418,7 +429,20 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   Radon–Riesz, weak cluster points of minimizing sequences, `IsProper.isMinOn_coe_add_iff` for the `hmin` form,
   `∂_ε f* = (∂_ε f)⁻¹`, `ConvexFun.ne_bot_of_lowerSemicontinuous`. Kept: `∀ x, f x ≠ ⊥` in the two density results,
   which is necessary (an lsc convex `f` with a value `⊥` has no subgradients). Not done: composition of averaged maps,
-  quasi-Fejér sequences, topological weak compactness of balls (with the max rule in infinite dimension).
+  quasi-Fejér sequences; topological weak compactness of balls came with the max rule in infinite dimension.
+
+- 2026-11-30, review of the second part of M9 (commit `f0d2943`: Minty, Poincaré–Miranda, KKM, Schauder). No wrong
+  statement; all eight literature references confirmed. Fixed: Schauder's compact-image form needs no completeness
+  (Granas–Dugundji form for convex `C`), the totally bounded form does (counterexample in `c₀₀` in the docstring);
+  the probability simplex moved from `Nash.lean` to `Simplex.lean` (Mathlib's `Convexity.StdSimplex` is a type, not a
+  set), so Schauder no longer imports Nash and Kakutani shares Schauder's projection lemma; Schauder has the plain
+  name `exists_isFixedPt_of_isCompact_of_convex`, Brouwer's is `…_of_finiteDimensional`; the predicate `IsKKMMap`;
+  completeness is necessary in Minty's theorem (counterexample `2 I + S + S*` on `c₀₀` in the docstring);
+  `resolventMap` moved to `MonotoneOperator.lean`; companions for splitting methods (continuity and nonexpansiveness
+  of `J_T`, the reflected resolvent, `J_{T⁻¹} = id - J_T`, continuous monotone maps are maximal monotone, the
+  forward–backward fixed points `0 ∈ T x + B x`); "constant step" for the proximal point algorithm; Poincaré 1883
+  and Kulpa 1997 cited; "hard direction" of Minty's theorem. Not done: "finitely closed" and open-set KKM variants;
+  the function proximal point method as a corollary of the operator version.
 
 ## Open questions for the author
 

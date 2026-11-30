@@ -17,8 +17,9 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 * `ConvexAnalysis.fitzpatrick T`: the **Fitzpatrick function** of `T : H → Set H`,
   `F_T (x, u) = ⨆ (y, v) ∈ gra T, ⟪x, v⟫ + ⟪y, u⟫ - ⟪y, v⟫`, on the Hilbert product
   `WithLp 2 (H × H)`.
-* `ConvexAnalysis.resolventMap T x`: the resolvent `J_T x` as a function, the point `p` with
-  `x - p ∈ T p` if there is one, and `x` otherwise.
+
+The resolvent as a function, `ConvexAnalysis.resolventMap T`, is defined in
+`ConvexAnalysis.MonotoneOperator`.
 
 ## Main results
 
@@ -30,9 +31,10 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
   maximal monotone `T`, with equality exactly on the graph
   (`IsMaximalMonotone.fitzpatrick_eq_inner_iff`); `F_T` is proper
   (`IsMaximalMonotone.isProper_fitzpatrick`).
-* `ConvexAnalysis.IsMaximalMonotone.resolvent_nonempty`: **Minty's theorem** in a real Hilbert
-  space: if `T` is maximal monotone, then `id + T` is surjective, every `x` has a `p` with
-  `x - p ∈ T p`. With the easy direction, a monotone `T` is maximal monotone iff
+* `ConvexAnalysis.IsMaximalMonotone.resolvent_nonempty`: the hard direction of **Minty's
+  theorem** in a real Hilbert space: if `T` is maximal monotone, then `id + T` is surjective,
+  every `x` has a `p` with `x - p ∈ T p`. Completeness of `H` is necessary (see the docstring).
+  With the easy direction, a monotone `T` is maximal monotone iff
   `ran (id + T) = H` (`IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_nonempty`,
   `IsMonotoneOp.isMaximalMonotone_iff_iUnion_vadd_eq_univ`), and, for any fixed `γ > 0`, iff
   `ran (id + γ T) = H` (`IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_const_smul_nonempty`;
@@ -40,16 +42,26 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 * `ConvexAnalysis.IsMaximalMonotone.resolvent_eq_singleton`: the resolvent of a maximal monotone
   `T` is single valued and defined everywhere, `J_T x = {resolventMap T x}`. The map
   `resolventMap T` is firmly nonexpansive
-  (`IsMaximalMonotone.norm_resolventMap_sub_resolventMap_sq_le_inner`), hence `1`-Lipschitz; its
-  fixed points are the zeros of `T`; for `T = ∂f` it is `prox f`
-  (`ConvexFun.resolventMap_subdifferential`), for `T = γ ∂f` it is `prox (γ f)`.
+  (`IsMaximalMonotone.norm_resolventMap_sub_resolventMap_sq_le_inner`), hence `1`-Lipschitz and
+  continuous, and the reflected resolvent `2 J_T - id` is nonexpansive
+  (`IsMaximalMonotone.lipschitzWith_two_smul_resolventMap_sub`); its fixed points are the zeros
+  of `T` (also for `γ T`, `IsMaximalMonotone.mem_fixedPoints_resolventMap_const_smul_iff`); the
+  resolvent of the inverse is `J_{T⁻¹} = id - J_T` (`IsMaximalMonotone.resolventMap_inv`); for
+  `T = ∂f` it is `prox f` (`ConvexFun.resolventMap_subdifferential`), for `T = γ ∂f` it is
+  `prox (γ f)`. The fixed points of the forward–backward map `x ↦ J_{γ T} (x - γ B x)` are the
+  zeros of `T + B` (`IsMaximalMonotone.resolventMap_const_smul_sub_smul_eq_self_iff`).
 * `ConvexAnalysis.IsMaximalMonotone.prox_fitzpatrick`: the proximal point of `F_T` at `(x, x)` is
   `(J_T x, x - J_T x)`.
 * `ConvexAnalysis.IsMaximalMonotone.proximalPoint_exists_tendsto_toWeakSpace`: the **proximal
-  point algorithm** `x (k + 1) = J_{γ T} (x k)` converges weakly to a zero of `T` if there is one;
-  in norm in finite dimension (`IsMaximalMonotone.proximalPoint_exists_tendsto`).
+  point algorithm** with a constant step `γ > 0`, `x (k + 1) = J_{γ T} (x k)`, converges weakly
+  to a zero of `T` if there is one; in norm in finite dimension
+  (`IsMaximalMonotone.proximalPoint_exists_tendsto`). Variable steps are not covered.
 
 ## Implementation notes
+
+The multiple `γ T` of an operator is written `fun y ↦ γ • T y` throughout, also in
+`ConvexAnalysis.MonotoneOperator`. The pointwise form `γ • T` is definitionally equal, but `rw`
+with the lemmas of the library fails on it; state results with the lambda form.
 
 The Fitzpatrick function lives on `WithLp 2 (H × H)`, the product with the Hilbert norm
 `‖(x, u)‖² = ‖x‖² + ‖u‖²` and the inner product `⟪x, y⟫ + ⟪u, v⟫`, so that the results on proximal
@@ -62,7 +74,8 @@ the duality step, which makes the proof a short computation. Let `F = F_T`, `w =
 `F (a, b) ≥ ⟪a, b⟫` by maximality, so the subgradient inequality at the points of the graph gives
 `⟪y - (x - b), v - (x - a)⟫ ≥ ‖a + b - x‖²` for every `v ∈ T y`. Hence `x - a ∈ T (x - b)` by
 maximality, and the inequality at this point gives `a + b = x`, so `x - a ∈ T a`. Completeness of
-`H` enters only through the existence of proximal points on `WithLp 2 (H × H)`.
+`H` enters only through the existence of proximal points on `WithLp 2 (H × H)`, and it is needed
+(see `IsMaximalMonotone.resolvent_nonempty`).
 
 ## References
 
@@ -121,7 +134,7 @@ theorem lowerSemicontinuous_fitzpatrick (T : H → Set H) :
       exact (continuous_inner_sub _ _).lowerSemicontinuous
 
 /-- `F_T (x, u) ≤ ⟪x, u⟫` iff `(x, u)` is monotonically related to the graph of `T`. -/
-theorem fitzpatrick_le_inner_iff :
+theorem fitzpatrick_le_inner_iff_forall :
     fitzpatrick T z ≤ ((⟪z.fst, z.snd⟫_ℝ : ℝ) : EReal) ↔
       ∀ y v, v ∈ T y → 0 ≤ ⟪z.fst - y, z.snd - v⟫_ℝ := by
   simp only [fitzpatrick, iSup_le_iff, EReal.coe_le_coe_iff]
@@ -139,7 +152,8 @@ theorem inner_le_fitzpatrick_of_mem (hz : z.snd ∈ T z.fst) :
 /-- On the graph of a monotone operator, `F_T (x, u) = ⟪x, u⟫` [BC, Chapter 20]. -/
 theorem IsMonotoneOp.fitzpatrick_eq_inner (hT : IsMonotoneOp T) (hz : z.snd ∈ T z.fst) :
     fitzpatrick T z = ((⟪z.fst, z.snd⟫_ℝ : ℝ) : EReal) :=
-  le_antisymm (fitzpatrick_le_inner_iff.2 fun _ _ hv ↦ hT hz hv) (inner_le_fitzpatrick_of_mem hz)
+  le_antisymm (fitzpatrick_le_inner_iff_forall.2 fun _ _ hv ↦ hT hz hv)
+    (inner_le_fitzpatrick_of_mem hz)
 
 /-- On the graph of a monotone operator, `(u, x)` is a subgradient of `F_T` at `(x, u)`. -/
 theorem IsMonotoneOp.hasSubgradientAt_fitzpatrick (hT : IsMonotoneOp T) (hz : z.snd ∈ T z.fst) :
@@ -161,7 +175,7 @@ theorem IsMaximalMonotone.exists_mem (hT : IsMaximalMonotone T) : ∃ x u, u ∈
 /-- For a maximal monotone `T`, `F_T (x, u) ≤ ⟪x, u⟫` iff `u ∈ T x`. -/
 theorem IsMaximalMonotone.fitzpatrick_le_inner_iff (hT : IsMaximalMonotone T) :
     fitzpatrick T z ≤ ((⟪z.fst, z.snd⟫_ℝ : ℝ) : EReal) ↔ z.snd ∈ T z.fst :=
-  ⟨fun h ↦ hT.2 _ _ (ConvexAnalysis.fitzpatrick_le_inner_iff.1 h),
+  ⟨fun h ↦ hT.2 _ _ (fitzpatrick_le_inner_iff_forall.1 h),
     fun h ↦ (hT.1.fitzpatrick_eq_inner h).le⟩
 
 /-- The Fitzpatrick function of a maximal monotone operator lies above the duality pairing,
@@ -244,38 +258,21 @@ theorem isMaximalMonotone_const_smul_iff {γ : ℝ} (hγ : 0 < γ) :
 
 end Scaling
 
-section ResolventMap
-
-/-- The resolvent `J_T = (id + T)⁻¹` as a function: the point `p` with `x - p ∈ T p` if there is
-one, and `x` otherwise. Such a point is unique for monotone `T`
-(`IsMonotoneOp.resolvent_subsingleton`) and exists for maximal monotone `T` on a Hilbert space
-(Minty's theorem, `IsMaximalMonotone.resolvent_nonempty`). The set-valued resolvent is
-`ConvexAnalysis.resolvent T x`. -/
-noncomputable def resolventMap (T : H → Set H) (x : H) : H :=
-  open Classical in if h : (ConvexAnalysis.resolvent T x).Nonempty then h.choose else x
-
-omit [InnerProductSpace ℝ H] in
-/-- If the resolvent of `T` at `x` is nonempty, `resolventMap T x` lies in it. -/
-theorem resolventMap_mem_resolvent (h : (ConvexAnalysis.resolvent T x).Nonempty) :
-    resolventMap T x ∈ ConvexAnalysis.resolvent T x := by
-  rw [resolventMap, dite_eq_left h]
-  exact h.choose_spec
-
-/-- For a monotone `T`, `resolventMap T x = p` whenever `x - p ∈ T p`. -/
-theorem IsMonotoneOp.resolventMap_eq (hT : IsMonotoneOp T) (hp : x - p ∈ T p) :
-    resolventMap T x = p :=
-  hT.resolvent_subsingleton x (resolventMap_mem_resolvent ⟨p, hp⟩) hp
-
-end ResolventMap
-
 section Minty
 
 variable [CompleteSpace H]
 
-/-- **Minty's theorem** [BC, Chapter 21]: if `T` is maximal monotone on a real Hilbert space, then
-`id + T` is surjective: every `x` has a `p` with `x - p ∈ T p`. The point `p` is the first
-component of the proximal point of the Fitzpatrick function at `(x, x)`
-(`IsMaximalMonotone.prox_fitzpatrick`). -/
+/-- **Minty's theorem**, the hard direction [BC, Chapter 21]: if `T` is maximal monotone on a
+real Hilbert space, then `id + T` is surjective: every `x` has a `p` with `x - p ∈ T p`. The point
+`p` is the first component of the proximal point of the Fitzpatrick function at `(x, x)`
+(`IsMaximalMonotone.prox_fitzpatrick`).
+
+Completeness of `H` is necessary. In the space `c₀₀` of finitely supported real sequences with
+the `ℓ²` inner product, let `S` be the right shift, `S*` its adjoint (the left shift) and
+`T x = {2 x + S x + S* x}`. Since `⟪S x, x⟫ ≥ -‖x‖²`, `T` is monotone, and as a continuous
+single-valued operator it is maximal monotone (`IsMonotoneOp.isMaximalMonotone_of_continuous`).
+But the first unit vector `e₁` is not in the range of `id + T`: if `3 x + S x + S* x = e₁` and
+`N` is the last index with `x_N ≠ 0`, then coordinate `N + 1` of the left side is `x_N ≠ 0`. -/
 theorem IsMaximalMonotone.resolvent_nonempty (hT : IsMaximalMonotone T) (x : H) :
     (ConvexAnalysis.resolvent T x).Nonempty := by
   set z := prox (fitzpatrick T) (toLp 2 (x, x))
@@ -336,17 +333,50 @@ theorem IsMaximalMonotone.norm_resolventMap_sub_resolventMap_sq_le_inner
       ⟪resolventMap T x - resolventMap T y, x - y⟫_ℝ :=
   hT.1.norm_sub_sq_le_inner (hT.sub_resolventMap_mem x) (hT.sub_resolventMap_mem y)
 
+/-- The resolvent of a maximal monotone operator is nonexpansive [BC, Chapter 23]:
+`‖J_T x - J_T y‖ ≤ ‖x - y‖`. -/
+theorem IsMaximalMonotone.norm_resolventMap_sub_resolventMap_le (hT : IsMaximalMonotone T)
+    (x y : H) : ‖resolventMap T x - resolventMap T y‖ ≤ ‖x - y‖ :=
+  hT.1.norm_sub_le (hT.sub_resolventMap_mem x) (hT.sub_resolventMap_mem y)
+
 /-- The resolvent of a maximal monotone operator is nonexpansive [BC, Chapter 23]. -/
 theorem IsMaximalMonotone.lipschitzWith_resolventMap (hT : IsMaximalMonotone T) :
     LipschitzWith 1 (resolventMap T) :=
   LipschitzWith.of_dist_le_mul fun x y ↦ by
     rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-    exact hT.1.norm_sub_le (hT.sub_resolventMap_mem x) (hT.sub_resolventMap_mem y)
+    exact hT.norm_resolventMap_sub_resolventMap_le x y
+
+/-- The resolvent of a maximal monotone operator is continuous. -/
+theorem IsMaximalMonotone.continuous_resolventMap (hT : IsMaximalMonotone T) :
+    Continuous (resolventMap T) :=
+  hT.lipschitzWith_resolventMap.continuous
+
+/-- The **reflected resolvent** `2 J_T - id` of a maximal monotone operator is nonexpansive
+[BC, Chapter 23]. -/
+theorem IsMaximalMonotone.lipschitzWith_two_smul_resolventMap_sub (hT : IsMaximalMonotone T) :
+    LipschitzWith 1 fun y ↦ (2 : ℝ) • resolventMap T y - y :=
+  lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner
+    hT.norm_resolventMap_sub_resolventMap_sq_le_inner
+
+/-- The resolvent of the inverse `T⁻¹ u = {y | u ∈ T y}` of a maximal monotone `T` is
+`J_{T⁻¹} = id - J_T` [BC, Chapter 23]. -/
+theorem IsMaximalMonotone.resolventMap_inv (hT : IsMaximalMonotone T) (x : H) :
+    resolventMap (fun u ↦ {y | u ∈ T y}) x = x - resolventMap T x :=
+  hT.1.inv.resolventMap_eq (by rw [sub_sub_cancel]; exact hT.sub_resolventMap_mem x)
 
 /-- The fixed points of the resolvent of a maximal monotone `T` are the zeros of `T`. -/
 theorem IsMaximalMonotone.resolventMap_eq_self_iff (hT : IsMaximalMonotone T) :
     resolventMap T x = x ↔ 0 ∈ T x := by
   rw [hT.resolventMap_eq_iff, sub_self]
+
+/-- The fixed points of the **forward–backward map** `x ↦ J_{γ T} (x - γ B x)`, for a maximal
+monotone `T`, any `B : H → H` and `γ > 0`, are the zeros of `T + B`: `0 ∈ T x + {B x}`. -/
+theorem IsMaximalMonotone.resolventMap_const_smul_sub_smul_eq_self_iff
+    (hT : IsMaximalMonotone T) {γ : ℝ} (hγ : 0 < γ) {B : H → H} :
+    resolventMap (fun y ↦ γ • T y) (x - γ • B x) = x ↔ 0 ∈ T x + {B x} := by
+  rw [(hT.const_smul hγ).resolventMap_eq_iff, sub_sub_cancel_left, ← smul_neg,
+    smul_mem_smul_set_iff₀ hγ.ne', add_singleton, mem_image]
+  simp [add_eq_zero_iff_eq_neg]
 
 /-- The resolvent of `∂f` is `prox f`, for proper lower semicontinuous convex `f`
 [BC, Chapter 23]. -/
@@ -380,15 +410,17 @@ section ProximalPoint
 
 variable {γ : ℝ} {x : ℕ → H}
 
-private theorem IsMaximalMonotone.mem_fixedPoints_resolventMap_const_smul_iff [CompleteSpace H]
+/-- The fixed points of the resolvent `J_{γ T}` of a maximal monotone `T`, `γ > 0`, are the zeros
+of `T`. -/
+theorem IsMaximalMonotone.mem_fixedPoints_resolventMap_const_smul_iff [CompleteSpace H]
     (hT : IsMaximalMonotone T) (hγ : 0 < γ) {z : H} :
     z ∈ Function.fixedPoints (resolventMap fun y ↦ γ • T y) ↔ 0 ∈ T z := by
   rw [Function.mem_fixedPoints, Function.IsFixedPt, (hT.const_smul hγ).resolventMap_eq_self_iff,
     zero_mem_smul_set_iff hγ.ne']
 
 /-- **Convergence of the proximal point algorithm** for a maximal monotone operator (Rockafellar)
-[BC, Chapter 23]: if `T` has a zero and `γ > 0`, the iterates `x (k + 1) = J_{γ T} (x k)`
-converge weakly to a zero of `T`. -/
+[BC, Chapter 23], with a constant step: if `T` has a zero and `γ > 0`, the iterates
+`x (k + 1) = J_{γ T} (x k)` converge weakly to a zero of `T`. -/
 theorem IsMaximalMonotone.proximalPoint_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hT : IsMaximalMonotone T) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • T y) (x k)) {xs : H} (hxs : 0 ∈ T xs) :
@@ -398,8 +430,9 @@ theorem IsMaximalMonotone.proximalPoint_exists_tendsto_toWeakSpace [CompleteSpac
     ⟨xs, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).2 hxs⟩ hx
   exact ⟨z, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).1 hz, h⟩
 
-/-- **Convergence of the proximal point algorithm** in finite dimension [BC, Chapter 23]: the
-iterates `x (k + 1) = J_{γ T} (x k)` converge in norm to a zero of `T`. -/
+/-- **Convergence of the proximal point algorithm** in finite dimension [BC, Chapter 23], with a
+constant step `γ > 0`: the iterates `x (k + 1) = J_{γ T} (x k)` converge in norm to a zero of
+`T`. -/
 theorem IsMaximalMonotone.proximalPoint_exists_tendsto [FiniteDimensional ℝ H]
     (hT : IsMaximalMonotone T) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • T y) (x k)) {xs : H} (hxs : 0 ∈ T xs) :

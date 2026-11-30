@@ -18,6 +18,8 @@ public import ConvexAnalysis.Prox
   monotonically related to the graph of `T` lies on it.
 * `ConvexAnalysis.resolvent T x = {p | x - p ∈ T p}`, the resolvent `(id + T)⁻¹`. It is
   `protected`, since Mathlib has a root `resolvent` in spectral theory.
+* `ConvexAnalysis.resolventMap T x`: the resolvent `J_T x` as a function, the point `p` with
+  `x - p ∈ T p` if there is one, and `x` otherwise (`IsMonotoneOp.resolventMap_eq`).
 
 ## Main results
 
@@ -26,6 +28,8 @@ public import ConvexAnalysis.Prox
   nonexpansive.
 * `ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_of_surjective`: the easy direction of **Minty's
   theorem**: a monotone `T` with `id + T` surjective is maximal monotone.
+* `ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_of_continuous`: a continuous monotone
+  single-valued operator `x ↦ {B x}` is maximal monotone.
 * `ConvexAnalysis.ConvexFun.isMaximalMonotone_subdifferential`: **Rockafellar's theorem** for
   Hilbert spaces: the subdifferential of a proper lower semicontinuous convex function is maximal
   monotone. The surjectivity of `id + ∂f` is the existence of proximal points.
@@ -38,8 +42,8 @@ public import ConvexAnalysis.Prox
   (`IsMaximalMonotone.isClosed_apply`, `IsMaximalMonotone.convex_apply`) and a closed graph
   (`IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
 
-The converse direction of Minty's theorem (a maximal monotone operator has `id + T` surjective)
-is in `Minty.lean`.
+The hard direction of Minty's theorem (a maximal monotone operator has `id + T` surjective) is in
+`Minty.lean`, with the properties of `resolventMap` for maximal monotone operators.
 
 ## References
 
@@ -51,7 +55,7 @@ is in `Minty.lean`.
 
 @[expose] public section
 
-open Set
+open Set Filter Topology
 open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
@@ -213,6 +217,26 @@ theorem IsMonotoneOp.resolvent_subsingleton (hT : IsMonotoneOp T) (x : H) :
   rw [sub_self, norm_zero] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
+/-- The resolvent `J_T = (id + T)⁻¹` as a function: the point `p` with `x - p ∈ T p` if there is
+one, and `x` otherwise. Such a point is unique for monotone `T`
+(`IsMonotoneOp.resolvent_subsingleton`) and exists for maximal monotone `T` on a Hilbert space
+(Minty's theorem, `IsMaximalMonotone.resolvent_nonempty`). The set-valued resolvent is
+`ConvexAnalysis.resolvent T x`. -/
+noncomputable def resolventMap (T : H → Set H) (x : H) : H :=
+  open Classical in if h : (ConvexAnalysis.resolvent T x).Nonempty then h.choose else x
+
+omit [InnerProductSpace ℝ H] in
+/-- If the resolvent of `T` at `x` is nonempty, `resolventMap T x` lies in it. -/
+theorem resolventMap_mem_resolvent (h : (ConvexAnalysis.resolvent T x).Nonempty) :
+    resolventMap T x ∈ ConvexAnalysis.resolvent T x := by
+  rw [resolventMap, dite_eq_left h]
+  exact h.choose_spec
+
+/-- For a monotone `T`, `resolventMap T x = p` whenever `x - p ∈ T p`. -/
+theorem IsMonotoneOp.resolventMap_eq (hT : IsMonotoneOp T) (hp : x - p ∈ T p) :
+    resolventMap T x = p :=
+  hT.resolvent_subsingleton x (resolventMap_mem_resolvent ⟨p, hp⟩) hp
+
 /-- The easy direction of **Minty's theorem** [BC, Chapter 21]: a monotone operator `T` such that
 `id + T` is surjective (every resolvent value exists) is maximal monotone. -/
 theorem IsMonotoneOp.isMaximalMonotone_of_surjective (hT : IsMonotoneOp T)
@@ -226,6 +250,38 @@ theorem IsMonotoneOp.isMaximalMonotone_of_surjective (hT : IsMonotoneOp T)
     (le_antisymm h (sq_nonneg _))))).symm
   rw [mem_resolvent, hpx, add_sub_cancel_left] at hp
   exact hp
+
+/-- A single-valued operator `x ↦ {B x}` is monotone iff `⟪x - y, B x - B y⟫ ≥ 0` for all `x`,
+`y`. -/
+theorem isMonotoneOp_singleton_iff {B : H → H} :
+    IsMonotoneOp (fun x ↦ {B x}) ↔ ∀ x y, 0 ≤ ⟪x - y, B x - B y⟫_ℝ :=
+  ⟨fun h x y ↦ @h x y (B x) (B y) rfl rfl, fun h x y _ _ hu hv ↦ by
+    rw [mem_singleton_iff] at hu hv
+    rw [hu, hv]
+    exact h x y⟩
+
+/-- A continuous monotone single-valued operator `x ↦ {B x}` is maximal monotone
+[BC, Chapter 20]. Continuity along the segments `t ↦ B (x - t • w)` at `t = 0` is all the proof
+uses. -/
+theorem IsMonotoneOp.isMaximalMonotone_of_continuous {B : H → H}
+    (hB : IsMonotoneOp fun x ↦ {B x}) (hc : Continuous B) : IsMaximalMonotone fun x ↦ {B x} := by
+  refine ⟨hB, fun x u hrel ↦ ?_⟩
+  set w := B x - u
+  -- `⟪w, u - B (x - t • w)⟫ ≥ 0` for `t > 0`, hence for `t = 0`
+  have hpos : ∀ t : ℝ, 0 < t → 0 ≤ ⟪w, u - B (x - t • w)⟫_ℝ := fun t ht ↦ by
+    have h := hrel (x - t • w) _ rfl
+    rw [sub_sub_cancel, real_inner_smul_left] at h
+    exact (mul_nonneg_iff_of_pos_left ht).1 h
+  have hlim : Tendsto (fun t : ℝ ↦ ⟪w, u - B (x - t • w)⟫_ℝ) (𝓝[>] 0) (𝓝 ⟪w, u - B x⟫_ℝ) := by
+    have : Continuous fun t : ℝ ↦ ⟪w, u - B (x - t • w)⟫_ℝ := by fun_prop
+    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+  have h0 : 0 ≤ ⟪w, u - B x⟫_ℝ :=
+    ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t ht ↦ hpos t ht)
+  rw [show u - B x = -w by simp [w], inner_neg_right, real_inner_self_eq_norm_sq,
+    neg_nonneg] at h0
+  have hw : w = 0 :=
+    norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 (le_antisymm h0 (sq_nonneg _)))
+  exact (sub_eq_zero.1 hw).symm
 
 variable [CompleteSpace H]
 
