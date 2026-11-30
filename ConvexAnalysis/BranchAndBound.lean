@@ -27,8 +27,10 @@ and the piece with the least bound is split next (best-first selection). The val
 feasible points found so far give the incumbent, an upper bound for the infimum, and a piece may
 be deleted once none of its feasible points can beat the incumbent. The run stops when the
 incumbent is within `ε` of the least bound. This file proves the convergence theory of Horst and
-Tuy for this scheme [HT, Chapter IV][HT] and applies it to Lipschitz functions on a box with
-longest-edge bisection [HT, Chapter XI][HT].
+Tuy for this scheme ([HT, Theorem IV.3][HT] and [HT, Section IV.2][HT]) and applies it to
+Lipschitz functions on a box, with the bound (IV.14') of [HT, Section IV.4.1][HT] and the
+bisection of rectangles of [HT, Section IV.3.2][HT]; Horst and Tuy prove convergence of such
+methods in [HT, Proposition XI.3][HT] with [HT, Remark XI.1 (i)][HT].
 
 The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `ConvexAnalysis.Box`
 (boxes and their bisection); the names below are relative to `ConvexAnalysis`.
@@ -37,14 +39,16 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
 
 * `BranchAndBound.IsSubdivision D S`: the sets `S p`, indexed by the nodes `p : List ι` of a
   finitely branching rooted tree (the children of `p` are the nodes `i :: p`), subdivide `D`.
-* `BranchAndBound.IsExhaustive S`: every nested sequence of sets of the tree shrinks to a point.
+* `BranchAndBound.IsExhaustive S`: every nested sequence of sets of the tree shrinks to a point
+  [HT, Definition IV.10][HT].
 * `BranchAndBound.IsLowerBound D f S β`: `β p ≤ f y` for all `y ∈ S p ∩ D`.
 * `BranchAndBound.incumbent f x k`: the least of the values `f (x 0), …, f (x k)`.
 * `BranchAndBound.IsRun D f S β P sel x`: a **branch and bound run** with the partitions `P k`,
   the best-first selected nodes `sel k`, the evaluated feasible points `x k`, and deletion of
   nodes that cannot contain a point better than the incumbent.
-* `BranchAndBound.IsConsistentRun f β sel x`: the **consistency** of Horst and Tuy: along every
-  nested sequence of selected nodes, the gap between the incumbent and the bound tends to `0`.
+* `BranchAndBound.IsConsistentRun f β sel x`: the **consistency** of Horst and Tuy
+  [HT, Definition IV.4][HT]: along every nested sequence of selected nodes, the gap between the
+  incumbent and the bound tends to `0`.
   It depends on the run. `BranchAndBound.IsConsistent D f S β` and
   `BranchAndBound.IsConsistentOnPaths D f S β` are run-independent conditions on the bounds: the
   gap between `f` and the bound tends to `0` along every sequence of nodes whose sets shrink
@@ -56,8 +60,9 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
 * `Box.bisectionSet a b`: the tree of longest-edge bisections of the box `Icc a b`.
 * `BranchAndBound.lipschitzBound f K a b`, `BranchAndBound.lipschitzNode f K a b`,
   `BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**: the bound
-  `f c - K r` at the center `c` of a box of radius `r`, best-first selection, and evaluation at
-  the centers.
+  `f c - K r` at the center `c` of a box of radius `r` (the bound (IV.14') of
+  [HT, Section IV.4.1][HT], there with the Euclidean norm), best-first selection, and evaluation
+  at the centers.
 
 ## Main statements
 
@@ -72,30 +77,36 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
   `incumbent - β (sel k) ≤ ε` certifies that the incumbent is `ε`-optimal.
 * `BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentRun`,
   `BranchAndBound.IsRun.tendsto_bound_of_isConsistentRun`: **convergence of branch and bound**
-  in the form of Horst and Tuy. If the bounds are consistent along the run, the incumbent values
+  in the form of Horst and Tuy [HT, Theorem IV.3][HT], for best-first selection and with the
+  infimum in place of a minimum. If the bounds are consistent along the run, the incumbent values
   decrease to `m`, and if moreover the bounds do not decrease from a node to its children, the
   least bounds increase to `m`. The subdivision need not be exhaustive. By **Kőnig's lemma**
   (`BranchAndBound.exists_path_of_forall_exists_le_length`), the selected nodes contain an
   infinite nested sequence (`BranchAndBound.IsRun.exists_nested_sel`).
 * `BranchAndBound.IsConsistentOnPaths.isConsistentRun`: for an exhaustive subdivision, bounds
-  that are consistent along nested sequences are consistent along every run; hence
+  that are consistent along nested sequences are consistent along every run (compare
+  [HT, Lemma IV.5][HT], which assumes `f` continuous); hence
   `BranchAndBound.IsRun.tendsto_bound_of_isConsistentOnPaths` and
   `BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentOnPaths`.
 * `BranchAndBound.IsRun.tendsto_bound`, `BranchAndBound.IsRun.tendsto_incumbent`,
   `BranchAndBound.IsRun.tendsto_apply`: for an exhaustive subdivision and consistent lower bounds
   (`IsConsistent`), the least bounds, the incumbent values and the values at all evaluated points
-  tend to `m`, with no monotonicity of the bounds;
+  tend to `m`, with no monotonicity of the bounds (compare [HT, Proposition IV.3][HT],
+  [HT, Lemma IV.5][HT] and [HT, Corollary IV.3][HT]);
   `BranchAndBound.IsRun.exists_isMinOn_and_tendsto` is the form for a lower semicontinuous `f` on
   a compact `D`. By **Kőnig's lemma**, an exhaustive subdivision shrinks uniformly in the depth
   (`BranchAndBound.IsExhaustive.exists_forall_diam_lt`).
 * `BranchAndBound.IsRun.isMinOn_of_mapClusterPt`: every cluster point of the evaluated points is
-  a global minimizer; `BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`: under
-  the consistency of Horst and Tuy, every cluster point of points whose values are at most the
-  incumbent (for example the incumbent points) is a global minimizer.
+  a global minimizer (compare [HT, Corollary IV.5][HT]);
+  `BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`: under the consistency of
+  Horst and Tuy, every cluster point of points whose values are at most the incumbent (for
+  example the incumbent points) is a global minimizer ([HT, Corollary IV.2][HT], there for
+  continuous `f` with a bounded level set).
 * `BranchAndBound.IsRun.exists_incumbent_sub_bound_le`,
   `BranchAndBound.IsRun.exists_incumbent_sub_bound_le_of_isConsistentRun`: **finite
   termination**. For every `ε > 0`, the stopping test holds at a finite step, with an
-  `ε`-optimal point.
+  `ε`-optimal point; with the stopping rule of [HT, Remark IV.1 (iv)][HT], a consequence of
+  [HT, Theorem IV.3][HT] that Horst and Tuy do not state separately.
 * `BranchAndBound.isRun_bestFirst`, `BranchAndBound.isRun_bestFirstPruned`: the best-first runs
   without and with deletion satisfy the hypotheses, so the hypotheses are not contradictory;
   `BranchAndBound.IsLowerBound.forall_lt_of_lt` gives the deletion condition from a bound.
@@ -107,7 +118,8 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
 * `Box.halveLongest_iterate_card_le`, `Box.diam_bisectionSet_le`: `n` longest-edge bisections of a
   box in `n` dimensions halve its diameter, so the boxes at depth `n m` have diameter at most
-  `‖b - a‖ / 2 ^ m`; hence `BranchAndBound.isExhaustive_bisectionSet`.
+  `‖b - a‖ / 2 ^ m`; hence `BranchAndBound.isExhaustive_bisectionSet`. Horst and Tuy state the
+  exhaustiveness without proof and without a rate [HT, Section IV.3.2][HT].
 * `BranchAndBound.isLowerBound_lipschitzBound`, `BranchAndBound.isConsistent_lipschitzBound`,
   `BranchAndBound.isRun_lipschitz`: the Lipschitz method is a branch and bound run with valid and
   consistent bounds.
@@ -115,11 +127,13 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   `BranchAndBound.monotone_lipschitzBound_lipschitzNode`: the lower bounds increase to `min f`
   and the incumbent values decrease to `min f`;
   `BranchAndBound.isMinOn_of_mapClusterPt_lipschitzPoint`: every cluster point of the evaluated
-  centers is a global minimizer.
+  centers is a global minimizer (compare [HT, Proposition XI.3][HT] and
+  [HT, Remark XI.1 (i)][HT]).
 * `BranchAndBound.exists_lt_two_pow_incumbent_sub_lipschitzBound_le`,
   `BranchAndBound.exists_lt_incumbent_sub_lipschitzBound_le`: **iteration bound**. The stopping
   test with tolerance `ε` holds after fewer than `max 1 ((K ‖b - a‖ / ε) ^ n)` steps, `n` the
-  dimension, and the incumbent is then `ε`-optimal.
+  dimension, and the incumbent is then `ε`-optimal. This bound is not in [HT][HT], which has only
+  [HT, Theorem XI.1][HT] and the passive grid (XI.4) in dimension one.
 
 ## Implementation notes
 
@@ -131,18 +145,19 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   may be deleted. The invariants (the partitions are antichains, no node is selected twice, no
   feasible point is lost, the ancestors of selected nodes are selected) are proved from them.
 * Selection. Best-first selection is a special case of the bound improving selection of
-  [HT, Chapter IV][HT], which only asks that a piece with the least bound be selected after finitely
-  many steps, and which may refine several pieces in one step. Every selected set contains a
-  known feasible point (`BranchAndBound.IsRun.point_mem`), the point at which `f` is evaluated;
-  the pieces of uncertain feasibility of [HT, Chapter IV][HT] are outside this model. For the box
-  `D = Icc a b`, the centers serve. The incumbent is formed from the points `x k` only; an
-  implementation that also evaluates other points has an incumbent between the infimum and
-  `BranchAndBound.incumbent f x k`, which converges as well.
+  [HT, Definition IV.6][HT], which only asks that a piece with the least bound be selected after
+  finitely many steps, and which may refine several pieces in one step. Every selected set
+  contains a known feasible point (`BranchAndBound.IsRun.point_mem`), the point at which `f` is
+  evaluated; the pieces of uncertain feasibility of [HT, Definition IV.2][HT] are outside this
+  model. For the box `D = Icc a b`, the centers serve. The incumbent is formed from the points
+  `x k` only; an implementation that also evaluates other points has an incumbent between the
+  infimum and `BranchAndBound.incumbent f x k`, which converges as well.
 * Deletion. A candidate `q` may be deleted at step `k` if `incumbent f x k < f y` for all
   `y ∈ S q ∩ D`; this covers deletion by bound (`incumbent < β q`) and by infeasibility
   (`S q ∩ D = ∅`). The inequality is strict, so that a minimizer is never deleted and the run never
-  runs out of nodes; with the rule `β q ≥ incumbent` of [HT, Chapter IV][HT], a run may end with an
-  empty partition, and then the incumbent is optimal. The selected bound is at most the incumbent
+  runs out of nodes; with the rule `β q ≥ incumbent` of Step k.1 of the prototype method of
+  [HT, Section IV.1][HT], a run may end with an empty partition, and then the incumbent is optimal
+  ([HT, Remark IV.1 (i)][HT]). The selected bound is at most the incumbent
   (`BranchAndBound.IsRun.bound_le_incumbent`), so best-first selection never selects a node that
   could have been deleted by bound, and deletion by bound only saves memory. Deletion by
   infeasibility is different: an infeasible node may have the least bound, and it cannot be
@@ -151,7 +166,12 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   node.
 * Consistency. The theorems of Horst and Tuy assume `BranchAndBound.IsConsistentRun`, a condition
   on the run, and need no exhaustiveness: the ω-subdivisions of cones and simplices that Horst and
-  Tuy use for concave minimization need not be exhaustive. `BranchAndBound.IsConsistent` asks for
+  Tuy use for concave minimization need not be exhaustive ([HT, Section VII.1][HT]). Horst and
+  Tuy take the incumbent at the step where a piece enters the partition; here it is taken at the
+  later step where the piece is selected, and since the incumbent decreases, the condition here
+  is at most as strong (compare [HT, Definition IV.4][HT] and [HT, Remark IV.3 (i)][HT]). Bounds
+  that do not decrease from a node to its children are the requirement of Step k.4 of
+  [HT, Section IV.1][HT]. `BranchAndBound.IsConsistent` asks for
   the gap to vanish along every sequence of nodes whose diameters tend to `0`; the Lipschitz bound
   and inclusion functions satisfy it with a gap at most `K · diam`. With an exhaustive
   subdivision, the values at all evaluated points converge, and every cluster point of them is a
@@ -170,9 +190,14 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   broken. Both halves of a box have the same edge lengths, so the edge lengths depend only on the
   depth.
 * Lipschitz optimization. The method here is branch and bound with boxes, longest-edge bisection
-  and the bound at the center, one of the methods of [HT, Chapter XI][HT]. The methods of Piyavskii
-  and Shubert, which minimize the saw-tooth lower envelope `max_j (f (x j) - K |t - x j|)` of a
-  function of one variable, are related but not formalized here.
+  and the bound at the center: the bound (IV.14') of [HT, Section IV.4.1][HT] in the sup norm, the
+  bisection of [HT, Section IV.3.2][HT], and the maximum with the bound of the parent of
+  [HT, Section IV.4.5][HT]. It is not literally an algorithm of [HT, Chapter XI][HT], whose box
+  method, Algorithm XI.4, uses another bound; [HT, Remark XI.1 (i)][HT] extends its convergence,
+  [HT, Proposition XI.3][HT], to other bounds such as this one. The methods of Piyavskii and
+  Shubert ([HT, Section XI.1][HT]), which minimize the saw-tooth lower envelope
+  `max_j (f (x j) - K |t - x j|)` of a function of one variable, are related but not formalized
+  here.
 * Interval Newton. The exclusion test
   `ConvexAnalysis.not_isLocalMin_of_intervalNewton_inter_eq_empty` shows that a box contains no
   local minimizer of the objective; it does not show that no point of the box beats the
@@ -187,7 +212,8 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 ## References
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996.
-  Chapter IV (branch and bound), Chapter XI (Lipschitz and continuous optimization).
+  Chapter IV (branch and bound: Sections IV.1–IV.4, Definitions IV.2, IV.4, IV.6, IV.10,
+  Theorem IV.3), Chapter XI (Lipschitz and continuous optimization: Proposition XI.3).
 * [R. Horst, P. M. Pardalos, N. V. Thoai, *Introduction to Global
   Optimization*][HorstPardalosThoai2000], 2nd ed., Kluwer, 2000.
 * [S. Skelboe, *Computation of rational interval functions*][Skelboe1974], BIT 14 (1974), 87–95.
@@ -343,11 +369,11 @@ and replaces `sel k` by its children. The next partition `P (k + 1)` consists of
 because `incumbent f x k < β q` (`BranchAndBound.IsLowerBound.forall_lt_of_lt`), or because
 `S q ∩ D = ∅`.
 
-Best-first selection is a special case of the bound improving selection of [HT, Chapter IV][HT],
-which only asks that a piece with the least bound be selected after finitely many steps, and
-which may refine several pieces in one step. Every selected set contains a known feasible point
-(`point_mem`); the pieces of uncertain feasibility of [HT, Chapter IV][HT] are outside this
-model. -/
+Best-first selection is a special case of the bound improving selection of
+[HT, Definition IV.6][HT], which only asks that a piece with the least bound be selected after
+finitely many steps, and which may refine several pieces in one step. Every selected set contains
+a known feasible point (`point_mem`); the pieces of uncertain feasibility of
+[HT, Definition IV.2][HT] are outside this model. -/
 structure IsRun (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List ι → ℝ)
     (P : ℕ → Finset (List ι)) (sel : ℕ → List ι) (x : ℕ → X) : Prop where
   /-- The run starts with the root. -/
@@ -488,11 +514,13 @@ theorem monotone_bound (h : IsRun D f S β P sel x)
 end IsRun
 
 /-- `IsConsistentRun f β sel x`: the bounds are **consistent** along the run in the sense of
-Horst and Tuy [HT, Chapter IV][HT]: along every nested sequence of selected nodes
+Horst and Tuy [HT, Definition IV.4][HT]: along every nested sequence of selected nodes
 `sel (s 0), sel (s 1), …` (each a child of the previous one), the gap
 `incumbent f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`.
 Unlike `BranchAndBound.IsConsistent` and `BranchAndBound.IsConsistentOnPaths`, it depends on the
-run, and it does not ask the sets to shrink. -/
+run, and it does not ask the sets to shrink. Horst and Tuy take the incumbent at the step where
+the piece enters the partition, here at the later step where it is selected; their requirement
+that every unfathomed piece can be refined holds automatically in the tree. -/
 def IsConsistentRun (f : X → ℝ) (β : List ι → ℝ) (sel : ℕ → List ι) (x : ℕ → X) : Prop :=
   ∀ s : ℕ → ℕ, (∀ n, ∃ i, sel (s (n + 1)) = i :: sel (s n)) →
     Tendsto (fun n ↦ incumbent f x (s n) - β (sel (s n))) atTop (𝓝 0)
@@ -620,8 +648,9 @@ structure IsSubdivision (D : Set X) (S : List ι → Set X) : Prop where
   inter_subset_iUnion : ∀ p, S p ∩ D ⊆ ⋃ i, S (i :: p)
 
 /-- `IsExhaustive S`: the subdivision is **exhaustive** in the sense of Horst and Tuy
-[HT, Chapter IV][HT]: every nested sequence of sets of the tree (each the child of the previous one)
-shrinks to at most a point, `diam (S (p n)) → 0`. -/
+[HT, Definition IV.10][HT]: every nested sequence of sets of the tree (each the child of the
+previous one) shrinks to at most a point, `diam (S (p n)) → 0`. Horst and Tuy use the Euclidean
+diameter of subsets of `ℝⁿ`; here `X` is any pseudometric space. -/
 def IsExhaustive (S : List ι → Set X) : Prop :=
   ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
     Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0)
@@ -852,7 +881,8 @@ theorem tendsto_incumbent_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdiv
   h.tendsto_incumbent hS hex hβ hc (hmin.isGLB hz)
 
 /-- **Accumulation points are global minimizers**: if `D` is closed and `f` is lower
-semicontinuous on `D`, then every cluster point of the evaluated points minimizes `f` on `D`. -/
+semicontinuous on `D`, then every cluster point of the evaluated points minimizes `f` on `D`.
+Compare [HT, Corollary IV.5][HT], for continuous `f` and strongly consistent bounds. -/
 theorem isMinOn_of_mapClusterPt (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {y : X} (hy : MapClusterPt y atTop x) :
@@ -882,7 +912,8 @@ theorem exists_incumbent_sub_bound_le (h : IsRun D f S β P sel x)
 
 /-- **Convergence of branch and bound** for a lower semicontinuous function on a compact set: `f`
 has a minimizer `z` on `D`, and the lower bounds `β (sel k)` and the incumbent values tend to
-`f z`. -/
+`f z`. Compare [HT, Proposition IV.3][HT], [HT, Lemma IV.5][HT], [HT, Theorem IV.3][HT] and
+[HT, Corollary IV.3][HT]; no monotonicity of the bounds is needed here. -/
 theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) :
@@ -894,9 +925,11 @@ theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
 
 /-! #### The form of Horst and Tuy -/
 
-/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Chapter IV][HT]: if the
+/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
 bounds are consistent along the run, then the incumbent values decrease to the infimum `m` of `f`
-on `D`. The subdivision need not be exhaustive, and the bounds need not increase. -/
+on `D`. The subdivision need not be exhaustive, and the bounds need not increase. Horst and Tuy
+assume a bound improving selection and a minimizer; here the selection is best-first and `m` is
+the infimum. -/
 theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hm : IsGLB (f '' D) m) : Tendsto (incumbent f x) atTop (𝓝 m) := by
@@ -907,10 +940,10 @@ theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
   filter_upwards [eventually_ge_atTop (s n)] with k hk
   linarith [antitone_incumbent f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
 
-/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Chapter IV][HT]: if the
-bounds are consistent along the run and do not decrease from a node to its children, then the
-bounds of the selected nodes increase to the infimum `m` of `f` on `D`. The subdivision need not
-be exhaustive. -/
+/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
+bounds are consistent along the run and do not decrease from a node to its children (the
+monotonicity of Step k.4 of [HT, Section IV.1][HT]), then the bounds of the selected nodes
+increase to the infimum `m` of `f` on `D`. The subdivision need not be exhaustive. -/
 theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hmono : ∀ p i, β p ≤ β (i :: p)) (hm : IsGLB (f '' D) m) :
@@ -927,8 +960,10 @@ theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
   linarith
 
 /-- **Finite termination with an `ε`-optimal point** in the form of Horst and Tuy: for every
-`ε > 0`, the stopping test `incumbent - bound ≤ ε` holds at some step `k`, and then one of the
-points `x j`, `j ≤ k`, is `ε`-optimal. Neither exhaustiveness nor increasing bounds are needed. -/
+`ε > 0`, the stopping test `incumbent - bound ≤ ε` of [HT, Remark IV.1 (iv)][HT] holds at some
+step `k`, and then one of the points `x j`, `j ≤ k`, is `ε`-optimal. Neither exhaustiveness nor
+increasing bounds are needed. Horst and Tuy do not state this consequence of
+[HT, Theorem IV.3][HT] separately. -/
 theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     {ε : ℝ} (hε : 0 < ε) :
@@ -940,7 +975,7 @@ theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P s
 
 /-- **Finite termination** in the form of Horst and Tuy: for every `ε > 0`, the stopping test
 `incumbent - bound ≤ ε` holds from some step on, if the bounds are consistent along the run and
-do not decrease from a node to its children. -/
+do not decrease from a node to its children; a consequence of [HT, Theorem IV.3][HT]. -/
 theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hmono : ∀ p i, β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
@@ -955,7 +990,8 @@ theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β
 the bounds are consistent along the run, `D` is closed and `f` is lower semicontinuous on `D`,
 then every cluster point of points `y k ∈ D` with `f (y k) ≤ incumbent f x k` (for example the
 incumbent points) minimizes `f` on `D`. The evaluated points themselves need not have this
-property. -/
+property. [HT, Corollary IV.2][HT] assumes `f` continuous, `D` closed and a bounded level set;
+here `f` is lower semicontinuous and a cluster point is assumed instead. -/
 theorem isMinOn_of_mapClusterPt_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
@@ -970,7 +1006,8 @@ theorem isMinOn_of_mapClusterPt_of_isConsistentRun (h : IsRun D f S β P sel x)
 end IsRun
 
 /-- On an exhaustive subdivision, lower bounds that are consistent along nested sequences are
-consistent along every run in the sense of Horst and Tuy. -/
+consistent along every run in the sense of Horst and Tuy. Compare [HT, Lemma IV.5][HT], which
+derives consistency from strong consistency for continuous `f`; no continuity is needed here. -/
 theorem IsConsistentOnPaths.isConsistentRun (hc : IsConsistentOnPaths D f S β)
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) : IsConsistentRun f β sel x := by
@@ -1249,7 +1286,8 @@ theorem diam_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) (p : List Bool) :
     bisectionTree_snd_sub_fst]
 
 /-- **Explicit exhaustiveness of longest-edge bisection**: the boxes at depth at least `n m` have
-at most `1 / 2 ^ m` times the diameter of `Icc a b`, `n` the dimension. -/
+at most `1 / 2 ^ m` times the diameter of `Icc a b`, `n` the dimension. [HT, Section IV.3.2][HT]
+states the exhaustiveness without proof and without a rate. -/
 theorem diam_bisectionSet_le {a b : ι → ℝ} (hab : a ≤ b) {m : ℕ} {p : List Bool}
     (hp : Fintype.card ι * m ≤ p.length) : diam (bisectionSet a b p) ≤ ‖b - a‖ / 2 ^ m := by
   have hw : 0 ≤ b - a := sub_nonneg.2 hab
@@ -1304,7 +1342,7 @@ theorem isSubdivision_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
   subset_parent p _ := Icc_bisect_subset (bisectionTree_fst_le_snd hab p) _
   inter_subset_iUnion _ := inter_subset_left.trans (Icc_subset_iUnion_bisect _)
 
-/-- **Longest-edge bisection is exhaustive.** -/
+/-- **Longest-edge bisection is exhaustive** [HT, Section IV.3.2][HT]. -/
 theorem isExhaustive_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
     IsExhaustive (bisectionSet a b) := by
   intro p hp
@@ -1335,13 +1373,15 @@ variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] {f : (ι → �
   {a b : ι → ℝ}
 
 /-- The **Lipschitz lower bound** on the box `Icc B.1 B.2`: `f c - K r` with the center
-`c = midpoint ℝ B.1 B.2` and the radius `r = ‖B.2 - B.1‖ / 2` of the box in the sup norm. -/
+`c = midpoint ℝ B.1 B.2` and the radius `r = ‖B.2 - B.1‖ / 2` of the box in the sup norm. This is
+the bound (IV.14') of [HT, Section IV.4.1][HT], there with the Euclidean diagonal and Lipschitz
+constant. -/
 noncomputable def lipschitzBoxBound (f : (ι → ℝ) → ℝ) (K : ℝ≥0) (B : (ι → ℝ) × (ι → ℝ)) : ℝ :=
   f (midpoint ℝ B.1 B.2) - K * (‖B.2 - B.1‖ / 2)
 
 /-- The bounds of the **Lipschitz branch and bound method** on the bisection tree of `Icc a b`:
 the Lipschitz bound of the box, raised to the bound of the parent, so that the bounds do not
-decrease from a box to its halves. -/
+decrease from a box to its halves, as in [HT, Section IV.4.5][HT]. -/
 noncomputable def lipschitzBound (f : (ι → ℝ) → ℝ) (K : ℝ≥0) (a b : ι → ℝ) : List Bool → ℝ
   | [] => lipschitzBoxBound f K (a, b)
   | c :: p => max (lipschitzBound f K a b p) (lipschitzBoxBound f K (bisectionTree a b (c :: p)))
@@ -1413,7 +1453,8 @@ theorem apply_midpoint_sub_lipschitzBound_le (hab : a ≤ b) (p : List Bool) :
   rw [lipschitzBoxBound] at h
   linarith
 
-/-- The Lipschitz bounds are consistent. -/
+/-- The Lipschitz bounds are consistent. Compare [HT, Proposition IV.3][HT], which proves the
+strong consistency of a vertex bound under exhaustive subdivision. -/
 theorem isConsistent_lipschitzBound (hab : a ≤ b) (hf : LipschitzOnWith K f (Icc a b)) :
     IsConsistent (Icc a b) f (bisectionSet a b) (lipschitzBound f K a b) :=
   (isLowerBound_lipschitzBound hab hf).isConsistent (ω := fun t ↦ K * t)
@@ -1448,7 +1489,8 @@ theorem monotone_lipschitzBound_lipschitzNode (hab : a ≤ b) :
 /-- **Convergence of the Lipschitz branch and bound method**: for `f` Lipschitz with constant `K`
 on `Icc a b` (in the sup norm), `f` has a minimizer `z` on the box, and the lower bounds
 `lipschitzBound f K a b (lipschitzNode f K a b k)` (which increase) and the incumbent values
-(which decrease) tend to `f z`. -/
+(which decrease) tend to `f z`. This is [HT, Proposition XI.3][HT] for this method, which
+[HT, Remark XI.1 (i)][HT] covers. -/
 theorem exists_isMinOn_and_tendsto_lipschitz (hab : a ≤ b) (hf : LipschitzOnWith K f (Icc a b)) :
     ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
       Tendsto (fun k ↦ lipschitzBound f K a b (lipschitzNode f K a b k)) atTop (𝓝 (f z)) ∧
@@ -1458,7 +1500,7 @@ theorem exists_isMinOn_and_tendsto_lipschitz (hab : a ≤ b) (hf : LipschitzOnWi
     (isConsistent_lipschitzBound hab hf) isCompact_Icc hf.continuousOn.lowerSemicontinuousOn
 
 /-- Every cluster point of the points evaluated by the Lipschitz method minimizes `f` on the
-box. -/
+box ([HT, Proposition XI.3][HT] with [HT, Remark XI.1 (i)][HT]). -/
 theorem isMinOn_of_mapClusterPt_lipschitzPoint (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {y : ι → ℝ}
     (hy : MapClusterPt y atTop (lipschitzPoint f K a b)) : y ∈ Icc a b ∧ IsMinOn f (Icc a b) y :=
@@ -1557,7 +1599,8 @@ theorem exists_lt_two_pow_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
 
 /-- **Iteration bound for the Lipschitz method**, explicit form: for `ε > 0`, the stopping test
 `incumbent - bound ≤ ε` holds at some step `k < max 1 ((K ‖b - a‖ / ε) ^ n)`, `n` the dimension,
-and the incumbent value is then within `ε` of every value of `f` on the box. -/
+and the incumbent value is then within `ε` of every value of `f` on the box. Horst and Tuy give
+no such bound; compare the passive grid (XI.4) of [HT, Section XI.1][HT] in dimension one. -/
 theorem exists_lt_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, (k : ℝ) < max 1 ((K * ‖b - a‖ / ε) ^ Fintype.card ι) ∧

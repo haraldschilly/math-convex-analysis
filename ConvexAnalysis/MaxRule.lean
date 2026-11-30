@@ -37,7 +37,7 @@ Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC], which assumes continuity 
   `ConvexAnalysis.closedConvexHull_subset_subdifferential_iSup`: the easy inclusion, for any
   family.
 * `ConvexAnalysis.isCompact_convexHull`: in finite dimension the convex hull of a compact set is
-  compact (Carathéodory). Mathlib has this for finite sets only.
+  compact (Carathéodory; [R, Theorem 17.2][R]). Mathlib has this for finite sets only.
 * `ConvexAnalysis.isCompact_convexHull_iUnion`: in a real topological vector space the convex hull
   of finitely many compact convex sets is compact; `ConvexAnalysis.isCompact_convexJoin`.
 * `ConvexAnalysis.isClosed_convexHull_iUnion`: in a Hilbert space the convex hull of finitely many
@@ -71,8 +71,9 @@ that touch at `0` (both active) give `∂(max) 0 = ℝ²`, but the hull is a lin
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Theorem 17.18 (the max formula) and Theorem 18.5 (the max
   rule, of Dubovitskii and Milyutin).
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 17
-  (Carathéodory's theorem) and Section 23 (the max formula).
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 17.1
+  (Carathéodory's theorem) and 17.2, and Theorem 23.4 (the max formula). Section 23 has no rule
+  for the subdifferential of a maximum.
 
 ## Tags
 
@@ -92,10 +93,11 @@ section ConvexHull
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
 
-/-- In finite dimension the convex hull of a compact set is compact. By Carathéodory's theorem it
-is the image of the compact set `Δ × sⁿ⁺¹`, with `n = finrank ℝ E` and `Δ` the standard simplex in
-`ℝⁿ⁺¹`, under `(w, z) ↦ ∑ j, w j • z j`. Mathlib has the case of a finite set,
-`Set.Finite.isCompact_convexHull`; a candidate for Mathlib. -/
+/-- In finite dimension the convex hull of a compact set is compact [R, Theorem 17.2][R] (there in
+`ℝⁿ`, here in any finite-dimensional real topological vector space). By Carathéodory's theorem
+[R, Theorem 17.1][R] it is the image of the compact set `Δ × sⁿ⁺¹`, with `n = finrank ℝ E` and
+`Δ` the standard simplex in `ℝⁿ⁺¹`, under `(w, z) ↦ ∑ j, w j • z j`. Mathlib has the case of a
+finite set, `Set.Finite.isCompact_convexHull`; a candidate for Mathlib. -/
 theorem isCompact_convexHull {s : Set E} (hs : IsCompact s) : IsCompact (convexHull ℝ s) := by
   classical
   rcases s.eq_empty_or_nonempty with rfl | ⟨p, hp⟩

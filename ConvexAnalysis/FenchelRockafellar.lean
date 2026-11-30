@@ -43,7 +43,8 @@ every `f`, `g` and `A`, is `iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 15, 19 and 27.
 * [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 31.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 31.1 and
+  31.3, Corollary 31.2.1.
 
 ## Tags
 
@@ -99,13 +100,15 @@ private theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_bot_lt (hf :
         rw [← EReal.coe_add, sub_add_cancel]
     _ ≤ _ := add_le_add h1' h2'
 
-/-- **Strong Fenchel–Rockafellar duality** [BC, Theorem 15.23][BC], [R, Section 31][R]: for convex
+/-- **Strong Fenchel–Rockafellar duality** [BC, Theorem 15.23][BC], [R, Corollary 31.2.1][R]
+([R, Theorem 31.1][R] for `A = id`): for convex
 `f`, `g` with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, some `w` attains the primal value
 in the dual problem: `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. No primal minimizer is needed; if
 the primal value is `⊥`, weak duality makes every dual value `⊥`. [BC] assumes `f`, `g` proper,
 lower semicontinuous and convex with `0 ∈ sri (dom g - A (dom f))`; here `f` and `g` need not be
 lower semicontinuous, and the qualification is that `g` is bounded above near a point of
-`A (dom f)`, a continuity condition as in [BC, Proposition 15.24][BC]. -/
+`A (dom f)`, a continuity condition as in [BC, Proposition 15.24][BC]. Rockafellar works on `ℝⁿ`
+with closed `f`, `g` and a relative interior condition. -/
 theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : ConvexFun g)
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
     (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) :
@@ -144,7 +147,8 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_mem_interior [Finite
   obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hAx₀
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
 
-/-- **Primal–dual optimality conditions** [BC, Theorem 19.1][BC], [R, Section 31][R]: at a point `x`
+/-- **Primal–dual optimality conditions** [BC, Theorem 19.1][BC], the Kuhn–Tucker conditions of
+[R, Theorem 31.3][R]: at a point `x`
 with finite primal value, `A† w ∈ ∂f x` and `-w ∈ ∂g (A x)` iff the dual value at `w` equals the
 primal value at `x`; by weak duality such `x` and `w` then solve the primal and the dual problem. No
 convexity is needed. -/

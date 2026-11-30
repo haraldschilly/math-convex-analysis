@@ -44,7 +44,7 @@ with the rate `O(N^(-2/3))` for the gradient; for convex `f` the values converge
 ## Main statements
 
 Taylor bounds for a Hessian that is `L`-Lipschitz at `x` along the segment `[x, x + h]`,
-`‖A z - A x‖ ≤ L ‖z - x‖` [NP03, Lemma 1][NP03]:
+`‖A z - A x‖ ≤ L ‖z - x‖` [NP03, Lemma 1][NP03], [Nesterov, Lemma 4.1.1][Nesterov]:
 * `ConvexAnalysis.norm_sub_sub_apply_le_of_segment_subset` (in `Kantorovich.lean`):
   `‖g (x + h) - g x - A x h‖ ≤ L/2 ‖h‖²`.
 * `ConvexAnalysis.abs_sub_sub_le_of_lipschitz_hessian`:
@@ -57,31 +57,33 @@ The model [NP03, Section 2 and Section 5.1][NP03]:
   minimizer for `M > 0`; so a step exists (`ConvexAnalysis.exists_isCubicNewtonStep`).
 * `ConvexAnalysis.isMinOn_cubicModel_iff`: for symmetric `A x` and `M ≥ 0`, `h` is a global
   minimizer of the model iff `IsCubicNewtonStep g A M x h`. The necessity of the second-order
-  condition is [NP03, Proposition 1][NP03]; `ConvexAnalysis.cubicModel_sub_cubicModel` is the
-  identity behind both directions.
+  condition is [NP03, Proposition 1][NP03] and (4.1.8) in [Nesterov, Lemma 4.1.2][Nesterov];
+  `ConvexAnalysis.cubicModel_sub_cubicModel` is the identity behind both directions.
 * `ConvexAnalysis.IsCubicNewtonStep.cubicModel_le`: `m_x h ≤ f x - M/12 ‖h‖³`
-  [NP03, Lemma 4][NP03]; `ConvexAnalysis.IsCubicNewtonStep.inner_nonpos`: `⟪g x, h⟫ ≤ 0`
-  [NP03, Lemma 2][NP03].
+  [NP03, Lemma 4][NP03], [Nesterov, Lemma 4.1.5][Nesterov];
+  `ConvexAnalysis.IsCubicNewtonStep.inner_nonpos`: `⟪g x, h⟫ ≤ 0` [NP03, Lemma 2][NP03],
+  [Nesterov, Lemma 4.1.3][Nesterov].
 
 One step `x ↦ x + h`, with the Lipschitz condition at `x` along the segment `[x, x + h]`:
 * `ConvexAnalysis.IsCubicNewtonStep.apply_add_le`: `f (x + h) ≤ f x - M/12 ‖h‖³` for `M ≥ L`.
 * `ConvexAnalysis.IsCubicNewtonStep.apply_add_le_add`: `f (x + h) ≤ f y + (L + M)/6 ‖y - x‖³`
   for every `y` (with the Lipschitz condition also along `[x, y]`), for `M ≥ L`
-  [NP03, Lemma 4][NP03].
+  [NP03, Lemma 4][NP03], [Nesterov, Lemma 4.1.5][Nesterov].
 * `ConvexAnalysis.IsCubicNewtonStep.norm_gradient_le`: `‖g (x + h)‖ ≤ (L + M)/2 ‖h‖²`
-  [NP03, Lemma 3][NP03].
+  [NP03, Lemma 3][NP03], [Nesterov, Lemma 4.1.4][Nesterov].
 * `ConvexAnalysis.IsCubicNewtonStep.neg_le_inner_hessian`: `A (x + h) ⪰ -((2 L + M)/2 ‖h‖) I`
-  [NP03, Lemma 5][NP03].
+  [NP03, Lemma 5][NP03], [Nesterov, Lemma 4.1.6][Nesterov].
 * `ConvexAnalysis.IsCubicNewtonStep.segment_subset_interior`: if the level set `{y | f y ≤ c}`
   lies in `interior F`, `A` is `L`-Lipschitz at `x` on `F` and `f x ≤ c`, then the step's segment
-  lies in `interior F` [NP03, Lemma 2][NP03].
+  lies in `interior F` [NP03, Lemma 2][NP03], [Nesterov, Lemma 4.1.3][Nesterov] (there for
+  `M > 2 L / 3`, here for `M ≥ L`).
 
 The method `x (k + 1) = x k + h k` with `IsCubicNewtonStep g A M (x k) (h k)`, `0 < M`, `L ≤ M`,
 and `A` `L`-Lipschitz on `F` with `{y | f y ≤ f (x 0)} ⊆ interior F`; the iterates stay in the
 level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segments in `interior F`
 (`ConvexAnalysis.cubicNewton_segment_subset_interior`), and `f` decreases by `M/12 ‖h k‖³`
 (`ConvexAnalysis.cubicNewton_apply_succ_le`). For `m ≤ f (x k)` for all `k`
-[NP03, Theorem 1 and Theorem 2][NP03]:
+[NP03, Theorem 1 and Theorem 2][NP03], [Nesterov, Theorems 4.1.1 and 4.1.2][Nesterov]:
 * `ConvexAnalysis.cubicNewton_sum_norm_pow_le`, `ConvexAnalysis.cubicNewton_tsum_norm_pow_le`:
   `∑ ‖h k‖³ ≤ 12 (f (x 0) - m) / M`.
 * `ConvexAnalysis.cubicNewton_tendsto_step`, `ConvexAnalysis.cubicNewton_tendsto_gradient`:
@@ -94,7 +96,8 @@ level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segment
 * `ConvexAnalysis.cubicNewton_rate_of_starConvex_of_norm_sub_le`,
   `ConvexAnalysis.cubicNewton_rate_of_convexOn_of_norm_sub_le`: for `f` convex (or star-convex
   with respect to `x⋆`) and iterates with `‖x k - x⋆‖ ≤ D`,
-  `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)` [NP03, Theorem 4][NP03];
+  `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)` [NP03, Theorem 4][NP03],
+  [Nesterov, Theorem 4.1.4][Nesterov];
   `ConvexAnalysis.cubicNewton_rate_of_starConvex`, `ConvexAnalysis.cubicNewton_rate_of_convexOn`
   assume `‖y - x⋆‖ ≤ D` on the level set `{y | f y ≤ f (x 0)}` instead.
 
@@ -120,7 +123,8 @@ level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segment
   choice of global minimizers of the model, and in any Hilbert space; only the existence of the
   steps needs finite dimension. [NP] allow a parameter `M k ∈ [L₀, 2 L]` chosen by a line
   search; here `M` is a constant with `M ≥ L`. For `M = 2 L` the convex rate is the bound
-  `27 L D³ / (2 (k + 3)²)` of [NP03, Theorem 4][NP03] at `x k`, `k ≥ 1`; here `D` bounds the
+  `27 L D³ / (2 (k + 3)²)` of [NP03, Theorem 4][NP03] at `x k`, `k ≥ 1`, which
+  [Nesterov, Theorem 4.1.4][Nesterov] writes as `3 L D³ / (2 (1 + k / 3)²)`; here `D` bounds the
   distance of the iterates (or of the level set) to `x⋆` instead of the diameter of the level set,
   and `x⋆` need not be a minimizer. The lower bound `m` is needed only along the iterates,
   `m ≤ f (x k)`; [NP03, Theorem 1][NP03] assume it on `F`.
@@ -141,7 +145,8 @@ level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segment
 * [Yu. Nesterov, B. T. Polyak, *Cubic regularization of a Newton scheme and its global
   performance*][NP03], CORE Discussion Paper 2003/41, Université catholique de Louvain, 2003, the
   preprint of [NP]. Lemma and theorem numbers are cited from this preprint.
-* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018, Chapter 4.
+* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018, Section
+  4.1, Lemmas 4.1.1–4.1.6 and Theorems 4.1.1, 4.1.2 and 4.1.4; the constants agree with [NP03].
 
 ## Tags
 
@@ -225,14 +230,14 @@ theorem inner_eq (hs : IsCubicNewtonStep g A M x h) :
   linarith
 
 /-- A cubic Newton step is a direction of descent in the weak sense `⟪g x, h⟫ ≤ 0`
-[NP03, Lemma 2][NP03]. -/
+[NP03, Lemma 2][NP03], (4.1.9) in [Nesterov, Lemma 4.1.3][Nesterov]. -/
 theorem inner_nonpos (hs : IsCubicNewtonStep g A M x h) : ⟪g x, h⟫_ℝ ≤ 0 := by
   have := hs.neg_le_inner h
   rw [hs.inner_eq]
   linarith
 
 /-- The value of the model at a cubic Newton step: `m_x h ≤ f x - M/12 ‖h‖³`
-[NP03, Lemma 4][NP03]. -/
+[NP03, Lemma 4][NP03], [Nesterov, Lemma 4.1.5][Nesterov]. -/
 theorem cubicModel_le (hs : IsCubicNewtonStep g A M x h) :
     cubicModel f g A M x h ≤ f x - M / 12 * ‖h‖ ^ 3 := by
   have h1 := hs.inner_eq
@@ -240,7 +245,8 @@ theorem cubicModel_le (hs : IsCubicNewtonStep g A M x h) :
   rw [cubicModel]
   linarith
 
-/-- **The gradient after a cubic Newton step** [NP03, Lemma 3][NP03]:
+/-- **The gradient after a cubic Newton step** [NP03, Lemma 3][NP03],
+[Nesterov, Lemma 4.1.4][Nesterov]:
 `‖g (x + h)‖ ≤ (L + M)/2 ‖h‖²` for `M ≥ 0` and a Hessian that is `L`-Lipschitz at `x` along the
 step, `‖A z - A x‖ ≤ L ‖z - x‖` for `z ∈ [x, x + h]`. -/
 theorem norm_gradient_le (hA : ∀ x, HasFDerivAt g (A x) x)
@@ -258,7 +264,8 @@ theorem norm_gradient_le (hA : ∀ x, HasFDerivAt g (A x) x)
   rw [e]
   linarith [norm_sub_le (g (x + h) - g x - A x h) ((M / 2 * ‖h‖) • h)]
 
-/-- **The Hessian after a cubic Newton step** [NP03, Lemma 5][NP03]:
+/-- **The Hessian after a cubic Newton step** [NP03, Lemma 5][NP03],
+[Nesterov, Lemma 4.1.6][Nesterov]:
 `A (x + h) ⪰ -((2 L + M)/2 ‖h‖) I` if `‖A (x + h) - A x‖ ≤ L ‖h‖` (for example for an
 `L`-Lipschitz Hessian), that is `λ_min (A (x + h)) ≥ -(L + M/2) ‖h‖`. -/
 theorem neg_le_inner_hessian (hL : ‖A (x + h) - A x‖ ≤ L * ‖h‖)
@@ -325,9 +332,10 @@ theorem IsCubicNewtonStep.isMinOn {x h : H} (hs : IsCubicNewtonStep g A M x h)
   have h2 : 0 ≤ M / 12 * (‖y‖ - ‖h‖) ^ 2 * (2 * ‖y‖ + ‖h‖) := by positivity
   linarith
 
-/-- **Optimality conditions for the cubic model** [NP03, Section 2 and Proposition 1][NP03]: a
-global minimizer `h` of the model, for symmetric `A x`, satisfies `g x + A x h + (M/2 ‖h‖) h = 0`
-and `A x + (M/2 ‖h‖) I ⪰ 0`. No sign condition on `M` is needed. -/
+/-- **Optimality conditions for the cubic model** [NP03, Section 2 and Proposition 1][NP03],
+(4.1.8) in [Nesterov, Lemma 4.1.2][Nesterov]: a global minimizer `h` of the model, for symmetric
+`A x`, satisfies `g x + A x h + (M/2 ‖h‖) h = 0` and `A x + (M/2 ‖h‖) I ⪰ 0`. No sign condition on
+`M` is needed. -/
 theorem IsMinOn.isCubicNewtonStep {x h : H} (hAs : (A x : H →ₗ[ℝ] H).IsSymmetric)
     (hmin : IsMinOn (cubicModel f g A M x) univ h) : IsCubicNewtonStep g A M x h := by
   -- the first-order condition, by Fermat's rule
@@ -469,7 +477,8 @@ theorem isSymmetric_of_hasFDerivAt_gradient (hg : ∀ x, HasGradientAt f (g x) x
   have := second_derivative_symmetric (fun y ↦ (hg y).hasFDerivAt) h2 v w
   exact this.trans (real_inner_comm _ _)
 
-/-- **Taylor bound for the function** [NP03, Lemma 1][NP03]: for `f` with gradient `g` and Hessian
+/-- **Taylor bound for the function** [NP03, Lemma 1][NP03], (4.1.4) in
+[Nesterov, Lemma 4.1.1][Nesterov]: for `f` with gradient `g` and Hessian
 `A` that is `L`-Lipschitz at `x` along the segment `[x, x + h]` (`‖A z - A x‖ ≤ L ‖z - x‖`; for
 example, `A` is `L`-Lipschitz on a set containing the segment),
 `|f (x + h) - f x - ⟪g x, h⟫ - 1/2 ⟪A x h, h⟫| ≤ L/6 ‖h‖³`. The bound for the gradient is
@@ -561,7 +570,8 @@ namespace IsCubicNewtonStep
 
 variable {x h : H}
 
-/-- **Sufficient decrease of a cubic Newton step** [NP03, Lemma 4][NP03]: for `M ≥ L` and a Hessian
+/-- **Sufficient decrease of a cubic Newton step** [NP03, Lemma 4][NP03],
+[Nesterov, Lemma 4.1.5][Nesterov]: for `M ≥ L` and a Hessian
 that is `L`-Lipschitz at `x` along the step, `f (x + h) ≤ f x - M/12 ‖h‖³`. -/
 theorem apply_add_le (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
     (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) (hLM : L ≤ M)
@@ -581,7 +591,8 @@ theorem apply_add_le_add (hg : ∀ x, HasGradientAt f (g x) x)
     (hs.isMinOn (f := f) (isSymmetric_of_hasFDerivAt_gradient hg (hA x)) hM) (y - x)
   linarith [cubicModel_le_add (M := M) hg hA hLy]
 
-/-- **A cubic Newton step stays where the Hessian is Lipschitz** [NP03, Lemma 2][NP03]: let the
+/-- **A cubic Newton step stays where the Hessian is Lipschitz** [NP03, Lemma 2][NP03],
+[Nesterov, Lemma 4.1.3][Nesterov] (there for `M > 2 L / 3`): let the
 level set `{y | f y ≤ c}` lie in the interior of a set `F` on which the Hessian is `L`-Lipschitz at
 `x`, let `f x ≤ c`, `L ≤ M` and `0 ≤ M`. Then the segment `[x, x + h]` of a cubic Newton step lies
 in `interior F`. Along the segment, `f` stays below `f x` as long as the segment stays in `F` (by
@@ -804,7 +815,8 @@ theorem cubicNewton_tendsto_gradient (hg : ∀ x, HasGradientAt f (g x) x)
   exact (hs k).norm_gradient_le hA (cubicNewton_lipschitz_aux hg hA hlev hL hLM hM.le hx hs k)
     hM.le
 
-/-- **Rate of the cubic regularization of Newton's method** [NP03, Theorem 1][NP03]: for
+/-- **Rate of the cubic regularization of Newton's method** [NP03, Theorem 1][NP03],
+[Nesterov, Theorem 4.1.1][Nesterov]: for
 `m ≤ f (x k)` for all `k` and every `N`, some `k ≤ N` has, with
 `D = 12 (f (x 0) - m) / (M (N + 1))`,
 `‖g (x (k + 1))‖ ≤ (L + M)/2 D^(2/3)` and `A (x (k + 1)) ⪰ -((2 L + M)/2 D^(1/3)) I`. So the
@@ -843,9 +855,10 @@ theorem cubicNewton_rate (hg : ∀ x, HasGradientAt f (g x) x)
       gcongr
     linarith
 
-/-- **Cluster points are second-order stationary** [NP03, Theorem 2][NP03]: along the cubic
-regularization of Newton's method, every cluster point `z` of the iterates satisfies `g z = 0` and
-`A z ⪰ 0`. No lower bound on `f` is needed: the values decrease, so `f z` bounds them below. -/
+/-- **Cluster points are second-order stationary** [NP03, Theorem 2][NP03],
+[Nesterov, Theorem 4.1.2][Nesterov]: along the cubic regularization of Newton's method, every
+cluster point `z` of the iterates satisfies `g z = 0` and `A z ⪰ 0`. No lower bound on `f` is
+needed: the values decrease, so `f z` bounds them below; Nesterov assumes a bounded level set. -/
 theorem cubicNewton_eq_zero_and_isPositive_of_mapClusterPt (hg : ∀ x, HasGradientAt f (g x) x)
     (hA : ∀ x, HasFDerivAt g (A x) x) (hlev : {y | f y ≤ f (x 0)} ⊆ interior F)
     (hL : ∀ y ∈ F, ∀ z ∈ F, ‖A y - A z‖ ≤ L * ‖y - z‖) (hLM : L ≤ M) (hM : 0 < M)
@@ -895,8 +908,8 @@ theorem cubicNewton_eq_zero_and_isPositive_of_mapClusterPt (hg : ∀ x, HasGradi
   exact (hs _).neg_le_inner_hessian (cubicNewton_hessian_aux hg hA hlev hL hLM hM.le hx hs _) v
 
 /-- **Rate of the cubic regularization of Newton's method for star-convex functions**
-[NP03, Theorem 4][NP03]: if `f` is star-convex with respect to `x⋆`,
-`f ((1 - α) y + α x⋆) ≤ (1 - α) f y + α f x⋆` for `α ∈ [0, 1]`, and the iterates satisfy
+[NP03, Theorem 4][NP03], [Nesterov, Theorem 4.1.4][Nesterov]: if `f` is star-convex with respect
+to `x⋆`, `f ((1 - α) y + α x⋆) ≤ (1 - α) f y + α f x⋆` for `α ∈ [0, 1]`, and the iterates satisfy
 `‖x k - x⋆‖ ≤ D`, then `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. The point `x⋆` need
 not be a minimizer, and need not lie in `F`. -/
 theorem cubicNewton_rate_of_starConvex_of_norm_sub_le {xs : H}
@@ -991,8 +1004,9 @@ theorem cubicNewton_rate_of_starConvex_of_norm_sub_le {xs : H}
     linarith
 
 /-- **Rate of the cubic regularization of Newton's method for star-convex functions**
-[NP03, Theorem 4][NP03]: if `f` is star-convex with respect to `x⋆` and `‖y - x⋆‖ ≤ D` on the level
-set `{y | f y ≤ f (x 0)}`, then `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
+[NP03, Theorem 4][NP03], [Nesterov, Theorem 4.1.4][Nesterov]: if `f` is star-convex with respect
+to `x⋆` and `‖y - x⋆‖ ≤ D` on the level set `{y | f y ≤ f (x 0)}`, then
+`f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
 theorem cubicNewton_rate_of_starConvex {xs : H}
     (hf : ∀ y, ∀ α ∈ Icc (0 : ℝ) 1, f ((1 - α) • y + α • xs) ≤ (1 - α) * f y + α * f xs)
     (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
@@ -1005,8 +1019,8 @@ theorem cubicNewton_rate_of_starConvex {xs : H}
     (fun k ↦ hD _ (cubicNewton_apply_le_apply_zero hg hA hlev hL hLM (hL0.trans hLM) hx hs k)) k
 
 /-- **Rate of the cubic regularization of Newton's method for convex functions**
-[NP03, Theorem 4][NP03]: for convex `f` and iterates with `‖x k - x⋆‖ ≤ D`,
-`f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
+[NP03, Theorem 4][NP03], [Nesterov, Theorem 4.1.4][Nesterov]: for convex `f` and iterates with
+`‖x k - x⋆‖ ≤ D`, `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
 theorem cubicNewton_rate_of_convexOn_of_norm_sub_le (hf : ConvexOn ℝ univ f)
     (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
     (hlev : {y | f y ≤ f (x 0)} ⊆ interior F) (hL : ∀ y ∈ F, ∀ z ∈ F, ‖A y - A z‖ ≤ L * ‖y - z‖)
@@ -1020,8 +1034,8 @@ theorem cubicNewton_rate_of_convexOn_of_norm_sub_le (hf : ConvexOn ℝ univ f)
     hf.2 (mem_univ y) (mem_univ xs) (sub_nonneg.2 hα.2) hα.1 (sub_add_cancel 1 α)
 
 /-- **Rate of the cubic regularization of Newton's method for convex functions**
-[NP03, Theorem 4][NP03]: for convex `f` and `‖y - x⋆‖ ≤ D` on the level set `{y | f y ≤ f (x 0)}`,
-`f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
+[NP03, Theorem 4][NP03], [Nesterov, Theorem 4.1.4][Nesterov]: for convex `f` and `‖y - x⋆‖ ≤ D`
+on the level set `{y | f y ≤ f (x 0)}`, `f (x (k + 1)) - f x⋆ ≤ 9 (L + M) D³ / (2 (k + 4)²)`. -/
 theorem cubicNewton_rate_of_convexOn (hf : ConvexOn ℝ univ f)
     (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
     (hlev : {y | f y ≤ f (x 0)} ⊆ interior F) (hL : ∀ y ∈ F, ∀ z ∈ F, ‖A y - A z‖ ≤ L * ‖y - z‖)

@@ -18,7 +18,8 @@ classical existence test for a zero of `f` in a box (Miranda's test).
 ## Main statements
 
 * `ConvexAnalysis.exists_mem_Icc_eq_zero`: the **Poincaré–Miranda theorem** on `Icc a b` in
-  `ι → ℝ`, with `f x i ≤ 0` on the faces `x i = a i` and `0 ≤ f x i` on the faces `x i = b i`.
+  `ι → ℝ`, with `f x i ≤ 0` on the faces `x i = a i` and `0 ≤ f x i` on the faces `x i = b i`
+  ([Granas–Dugundji, Section 5.9, (C.3)][GranasDugundji2003], there on the cube `[-1, 1]ⁿ`).
 * `ConvexAnalysis.exists_mem_Icc_eq_zero'`: the same with the opposite signs, and
   `ConvexAnalysis.exists_mem_Icc_eq_zero_of_forall_or`, with the signs chosen per coordinate.
 * `ConvexAnalysis.exists_mem_eq_zero_euclideanSpace`: the theorem on a box of
@@ -40,7 +41,8 @@ condition contradicts the direction of the clamping; so no coordinate is clamped
 * [C. Miranda, *Un'osservazione su un teorema di Brouwer*][Miranda1940], Boll. Un. Mat. Ital. (2) 3
   (1940), 5–7.
 * [W. Kulpa, *The Poincaré–Miranda theorem*][Kulpa1997], Amer. Math. Monthly 104 (1997), 545–550.
-* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003, Section 5.9,
+  exercise (C.3).
 
 ## Tags
 
@@ -58,7 +60,8 @@ variable {ι : Type*} [Fintype ι] {a b : ι → ℝ}
 
 /-- The **Poincaré–Miranda theorem** ([Poincaré][Poincare1883], [Miranda][Miranda1940]): a
 continuous map `f` on a box `Icc a b` in `ι → ℝ` with `f x i ≤ 0` on the faces `x i = a i` and
-`0 ≤ f x i` on the faces `x i = b i` has a zero in the box. -/
+`0 ≤ f x i` on the faces `x i = b i` has a zero in the box. The exercise
+[Granas–Dugundji, Section 5.9, (C.3)][GranasDugundji2003] states it on the cube `[-1, 1]ⁿ`. -/
 theorem exists_mem_Icc_eq_zero (hab : a ≤ b) {f : (ι → ℝ) → ι → ℝ}
     (hf : ContinuousOn f (Icc a b)) (ha : ∀ x ∈ Icc a b, ∀ i, x i = a i → f x i ≤ 0)
     (hb : ∀ x ∈ Icc a b, ∀ i, x i = b i → 0 ≤ f x i) :

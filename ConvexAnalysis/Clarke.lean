@@ -85,6 +85,9 @@ generalized gradient in the dual of a normed space is in `ClarkeBanach.lean`.
 ## References
 
 * [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.
+* [F. H. Clarke, *Nonsmooth analysis and optimization*][Clarke1980], Proceedings of the
+  International Congress of Mathematicians (Helsinki, 1978), Acad. Sci. Fennica, 1980, 847–853,
+  Section 2 (the definitions of `f°(x; v)` and `∂_C f x`).
 * [G. Lebourg, *Valeur moyenne pour gradient généralisé*][Lebourg1975], C. R. Acad. Sci. Paris Sér.
   A 281 (1975), 795–797.
 
@@ -106,8 +109,10 @@ section Deriv
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Clarke's generalized directional derivative** `f°(x; v)`: the upper limit of the difference
-quotients `(f (y + t • v) - f y) / t` as `y → x` and `t → 0⁺` [Clarke, Chapter 2][Clarke]. It takes
-values in `EReal`; for `f` Lipschitz near `x` it is finite (`coe_toReal_clarkeDeriv`). -/
+quotients `(f (y + t • v) - f y) / t` as `y → x` and `t → 0⁺` [Clarke, Chapter 2][Clarke],
+[Clarke1980, Section 2][Clarke1980]. Clarke defines it for `f` locally Lipschitz; here it is
+defined for every `f`, with values in `EReal`, and for `f` Lipschitz near `x` it is finite
+(`coe_toReal_clarkeDeriv`). -/
 noncomputable def clarkeDeriv (f : E → ℝ) (x v : E) : EReal :=
   limsup (fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0)
 
@@ -204,7 +209,8 @@ theorem clarkeDeriv_ne_bot (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v :
     clarkeDeriv f x v ≠ ⊥ :=
   ((EReal.bot_lt_coe _).trans_le (neg_le_clarkeDeriv hU hf v)).ne'
 
-/-- For `f` Lipschitz near `x`, `f°(x; v)` is a real number. -/
+/-- For `f` Lipschitz near `x`, `f°(x; v)` is a real number
+([Clarke1980, Section 2][Clarke1980]). -/
 theorem coe_toReal_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     ((clarkeDeriv f x v).toReal : EReal) = clarkeDeriv f x v :=
   EReal.coe_toReal (clarkeDeriv_ne_top hU hf v) (clarkeDeriv_ne_bot hU hf v)
@@ -217,8 +223,8 @@ theorem abs_toReal_clarkeDeriv_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f 
   rw [← coe_toReal_clarkeDeriv hU hf v, EReal.coe_le_coe_iff] at h1 h2
   exact abs_le.2 ⟨h2, h1⟩
 
-/-- **Positive homogeneity**: `f°(x; c • v) = c f°(x; v)` for `c ≥ 0`. No hypothesis on `f` is
-needed. -/
+/-- **Positive homogeneity**: `f°(x; c • v) = c f°(x; v)` for `c ≥ 0`
+([Clarke1980, Section 2][Clarke1980]). No hypothesis on `f` is needed. -/
 theorem clarkeDeriv_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 ≤ c) :
     clarkeDeriv f x (c • v) = c * clarkeDeriv f x v := by
   rcases hc.eq_or_lt with rfl | hc
@@ -244,7 +250,8 @@ theorem clarkeDeriv_neg (f : E → ℝ) (x v : E) : clarkeDeriv (-f) x v = clark
   rw [clarkeDeriv_eq_limsup_dq, key, limsup_comp, map_shift]
   rfl
 
-/-- **Subadditivity**: `f°(x; v + w) ≤ f°(x; v) + f°(x; w)` for `f` Lipschitz near `x`. -/
+/-- **Subadditivity**: `f°(x; v + w) ≤ f°(x; v) + f°(x; w)` for `f` Lipschitz near `x`
+([Clarke1980, Section 2][Clarke1980]). -/
 theorem clarkeDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v w : E) :
     clarkeDeriv f x (v + w) ≤ clarkeDeriv f x v + clarkeDeriv f x w := by
   have key : dq f (v + w) = (dq f v ∘ fun p ↦ (p.1 + p.2 • w, p.2)) + dq f w := by
@@ -268,7 +275,7 @@ theorem clarkeDeriv_eq_coe_toReal (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f 
   funext fun v ↦ (coe_toReal_clarkeDeriv hU hf v).symm
 
 /-- For `f` Lipschitz near `x`, `v ↦ f°(x; v)` is convex: it is positively homogeneous and
-subadditive [Clarke, Chapter 2][Clarke]. -/
+subadditive [Clarke, Chapter 2][Clarke], [Clarke1980, Section 2][Clarke1980]. -/
 theorem convexFun_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     ConvexFun (clarkeDeriv f x) := by
   rw [clarkeDeriv_eq_coe_toReal hU hf, convexFun_coe_iff]
@@ -593,7 +600,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {f g : H → ℝ} {x u : H} {K L : ℝ≥0} {U V : Set H}
 
 /-- **Clarke's generalized gradient** `∂_C f x`: the vectors `u` with `⟪v, u⟫ ≤ f°(x; v)` for
-every direction `v` [Clarke, Chapter 2][Clarke]. It is the subdifferential at `0` of `f°(x; ·)`
+every direction `v` [Clarke, Chapter 2][Clarke], [Clarke1980, Section 2][Clarke1980] (there as a
+subset of the dual space, here through the Riesz map; see `ConvexAnalysis.clarkeSubdifferentialDual`
+for the dual form). It is the subdifferential at `0` of `f°(x; ·)`
 (`clarkeSubdifferential_eq_subdifferential`), a convex function when `f` is Lipschitz near `x`.
 The set is Clarke's generalized gradient only for `f` Lipschitz near `x`; for other `f`, Clarke's
 general definition through the normal cone to the epigraph gives a set contained in this one. -/

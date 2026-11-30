@@ -64,7 +64,8 @@ outside the domain.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 7, 9, 13 and 16.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 12.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 12.1,
+  12.2, 13.1 and 13.2, Corollary 23.5.1.
 
 ## Tags
 
@@ -113,7 +114,8 @@ private theorem exists_separation_of_lt (hf : ConvexFun f) (hlsc : LowerSemicont
   linarith [le_abs_self D]
 
 /-- A lower semicontinuous convex function that never takes the value `⊥` has a continuous
-affine minorant [BC, Theorem 9.20][BC] (there for proper `f`). -/
+affine minorant [BC, Theorem 9.20][BC] (there for proper `f`); compare
+[R, Corollary 12.1.2][R]. -/
 theorem ConvexFun.exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) : ∃ u : H, ∃ c : ℝ, ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y := by
   rcases (effectiveDomain f).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
@@ -134,7 +136,8 @@ theorem ConvexFun.exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicon
 
 /-- A lower semicontinuous convex function that never takes the value `⊥` is the supremum of its
 continuous affine minorants: if `t < f x`, there is an affine minorant `⟪·, u⟫ - c` of `f` with
-`t < ⟪x, u⟫ - c` [BC, Corollary 13.42][BC]. -/
+`t < ⟪x, u⟫ - c` [BC, Corollary 13.42][BC], [R, Theorem 12.1][R] (there for closed convex
+functions on `ℝⁿ`). -/
 theorem ConvexFun.exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) {x : H} {t : ℝ} (ht : (t : EReal) < f x) :
     ∃ u : H, ∃ c : ℝ, (∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y) ∧ t < ⟪x, u⟫_ℝ - c := by
@@ -177,7 +180,7 @@ theorem ConvexFun.exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerS
     rw [e', e]
     linarith [le_abs_self (t - a)]
 
-/-- **Fenchel–Moreau theorem** [BC, Theorem 13.37][BC], [R, Section 12][R]: a lower semicontinuous
+/-- **Fenchel–Moreau theorem** [BC, Theorem 13.37][BC], [R, Theorem 12.2][R]: a lower semicontinuous
 convex function that never takes the value `⊥` (a proper one, or `⊤`) equals its biconjugate. [BC]
 states it for proper `f`, as an equivalence (the converse is
 `ConvexAnalysis.fenchelConjugate_fenchelConjugate_eq_iff`). -/
@@ -230,7 +233,7 @@ theorem le_fenchelConjugate_fenchelConjugate (hg : ConvexFun g) (hlsc : LowerSem
   exact fenchelConjugate_anti (fenchelConjugate_anti hgf) x
 
 /-- `∂f* = (∂f)⁻¹` for a lower semicontinuous convex `f` that never takes the value `⊥`
-[BC, Corollary 16.30][BC]: `x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
+[BC, Corollary 16.30][BC], [R, Corollary 23.5.1][R]: `x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
 theorem ConvexFun.hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) {u x : H} :
     HasSubgradientAt (fenchelConjugate f) x u ↔ HasSubgradientAt f u x :=
@@ -239,7 +242,7 @@ theorem ConvexFun.hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f)
     fun h ↦ h.hasSubgradientAt_fenchelConjugate⟩
 
 /-- The conjugate of a proper lower semicontinuous convex function is proper
-[BC, Theorem 13.37][BC]. -/
+[BC, Theorem 13.37][BC], [R, Theorem 12.2][R]. -/
 theorem IsProper.isProper_fenchelConjugate (hp : IsProper f) (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) : IsProper (fenchelConjugate f) :=
   isProper_fenchelConjugate_iff.2
@@ -299,14 +302,14 @@ theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
   exact absurd hle (by simp)
 
 /-- The closed convex hull of any set `C` is the intersection of the half-spaces
-`{x | ⟪x, u⟫ ≤ σ_C u}`. -/
+`{x | ⟪x, u⟫ ≤ σ_C u}`; [R, Theorem 13.1][R] states this for convex `C`. -/
 theorem mem_closedConvexHull_iff_forall_inner_le_supportFunction {C : Set H} {x : H} :
     x ∈ closedConvexHull ℝ C ↔ ∀ u, ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u := by
   rw [mem_iff_forall_inner_le_supportFunction convex_closedConvexHull isClosed_closedConvexHull,
     supportFunction_closedConvexHull]
 
-/-- The conjugate of the support function of a closed convex set is its indicator, `σ_C* = ι_C`;
-also for `C = ∅`. -/
+/-- The conjugate of the support function of a closed convex set is its indicator, `σ_C* = ι_C`
+[R, Theorem 13.2][R]; also for `C = ∅`. -/
 theorem fenchelConjugate_supportFunction {C : Set H} (hC : Convex ℝ C) (hcl : IsClosed C) :
     fenchelConjugate (supportFunction C) = convexIndicator C := by
   rw [← fenchelConjugate_convexIndicator]

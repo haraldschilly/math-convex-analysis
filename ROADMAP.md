@@ -297,7 +297,7 @@ global optimization; the other three fit the library as well.
   `PoincareMiranda.lean`. The operators are the exact ranges and solution sets, so a test with an interval enclosure
   follows by inclusion; the convergence theorem covers the idealized method (the exact solution set or its interval
   hull, `diam_Icc_sInf_sSup`), not computed enclosures that overestimate it; slope enclosures come from entrywise
-  Jacobian bounds or from any compact convex set of Jacobians; interval arithmetic itself is not formalized
+  Jacobian bounds or from any compact convex set of Jacobians; interval arithmetic itself is in M11
 - [x] **cubic regularization of Newton's method** (`CubicNewton.lean`, Nesterov–Polyak 2006): for `f` whose Hessian
   is `L`-Lipschitz on a set `F` whose interior contains the level set of `x 0` (so `x⁴` and `exp` are covered; the
   steps stay in `F` by Nesterov–Polyak's first-exit argument), the Taylor bounds, the characterization of the global minimizers of the cubic model (the
@@ -382,7 +382,8 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   checked, plus `verify/check_sources.sh`); the sum rule `∂(f + ι_C) = ∂f + N_C` no longer assumes `x ∈ C`; Fermat's
   rule concludes `IsMinOn f univ x` as in PR #45868, plus `hasSubgradientAt_zero_iff`; `protected` for the lemma that
   shares its name with a Mathlib root lemma; normal cone and indicator API; the `ConvexOn ℝ s f` bridge; a citation
-  number that could not be confirmed (Rockafellar 27.4) replaced by the section; prose on PR #45868, the `∞ - ∞`
+  number that could not be confirmed (Rockafellar 27.4) replaced by the section (later confirmed against the book and
+  restored); prose on PR #45868, the `∞ - ∞`
   convention and `ConvexOn`. Deferred to the milestone that needs it: the items listed under M2, M3 and M5, the chain
   rule along linear maps (with the adjoint) and a `Within` variant of subgradients (not planned).
 - 2026-11-29, existence of subgradients (commit `c934fc3`). No wrong statement. Fixed: the parts of the separation

@@ -50,9 +50,13 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   (`apply_sub_smul_gradient_le`, `gradientDescent_le_sub`), Fejér monotonicity
   (`gradientDescent_norm_sub_sq_le`, `gradientDescent_fejerMonotone`), and the rate
   `f (x (N + 1)) - f x⋆ ≤ ‖x 0 - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`
-  (`gradientDescent_rate_of_mul_lt_two`). For `f` bounded below, without convexity, `‖f' (x k)‖²`
-  is summable and `f' (x k) → 0` (`gradientDescent_summable_norm_sq`,
-  `gradientDescent_tendsto_gradient`).
+  (`gradientDescent_rate_of_mul_lt_two`), a consequence of the bound
+  `f (x N) - f x⋆ ≤ Δ 0 r² / (r² + γ (1 - γ L / 2) N Δ 0)` of
+  [Nesterov, Theorem 2.1.14][Nesterov] with `Δ 0 = f (x 0) - f x⋆` and `r = ‖x 0 - x⋆‖`
+  (`gradientDescent_le_mul_div_of_mul_lt_two`). For `f` bounded below, without convexity,
+  `‖f' (x k)‖²` is summable and `f' (x k) → 0` (`gradientDescent_summable_norm_sq`,
+  `gradientDescent_tendsto_gradient`; [Nesterov, Section 1.2.3][Nesterov], (1.2.20) and
+  (1.2.21)).
 * The **forward–backward step** for `B = f'`: its fixed points are the minimizers of `f + g`
   (`proxGradStep_inv_eq_self_iff`, via the optimality condition `-f' x ∈ ∂g x`,
   `hasSubgradientAt_neg_iff_forall_le`); `IsProper.isMinOn_coe_add_iff` (in
@@ -63,10 +67,10 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   asymptotic regularity `x (k + 1) - x k → 0` (`forwardBackward_summable_norm_sub_sq`,
   `forwardBackward_tendsto_sub`), from the results on averaged maps in `Fejer.lean`.
 
-The rate of gradient descent follows [Nesterov, Chapter 2][Nesterov]: with `Δ k = f (x k) - f x⋆`,
-`ω = γ (1 - γ L / 2)` and `r = ‖x 0 - x⋆‖`, convexity and Fejér monotonicity give
-`Δ k ≤ r ‖f' (x k)‖`, so `Δ (k + 1) ≤ Δ k - (ω / r²) Δ k²`, and this recursion gives
-`Δ N (1 + (ω / r²) N Δ 0) ≤ Δ 0`.
+The rate of gradient descent follows the proof of [Nesterov, Theorem 2.1.14][Nesterov]: with
+`Δ k = f (x k) - f x⋆`, `ω = γ (1 - γ L / 2)` and `r = ‖x 0 - x⋆‖`, convexity and Fejér
+monotonicity give `Δ k ≤ r ‖f' (x k)‖`, so `Δ (k + 1) ≤ Δ k - (ω / r²) Δ k²`, and this recursion
+gives `Δ N (1 + (ω / r²) N Δ 0) ≤ Δ 0`.
 
 The iterates of both methods converge, weakly in Hilbert space and in norm in finite dimension:
 see `IterateConvergence.lean`.
@@ -88,8 +92,10 @@ independent of the PR.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 4, 5, 18, 26 and 28.
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Chapters 3, 5 and 10.
-* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018, Chapter 2.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorems 3.72 and 5.8,
+  Lemma 10.4 and Corollary 10.8.
+* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018, Section
+  1.2.3 and Theorems 2.1.5 and 2.1.14.
 * [J.-B. Baillon, G. Haddad, *Quelques propriétés des opérateurs angle-bornés et n-cycliquement
   monotones*][BaillonHaddad1977], Israel J. Math. 26 (1977), 137–150.
 
@@ -242,8 +248,8 @@ theorem lipschitzWith_proxGradStep_inv (hL0 : 0 < L)
 
 end ForwardBackwardStep
 
-/-- **Nesterov's recursion**: if `0 ≤ a (k + 1) ≤ a k - c a k²` with `c ≥ 0`, then
-`a N (1 + c N a 0) ≤ a 0`. -/
+/-- **Nesterov's recursion**, from the proof of [Nesterov, Theorem 2.1.14][Nesterov]: if
+`0 ≤ a (k + 1) ≤ a k - c a k²` with `c ≥ 0`, then `a N (1 + c N a 0) ≤ a 0`. -/
 private theorem mul_one_add_le_of_le_sub_mul_sq {a : ℕ → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (ha0 : ∀ k, 0 ≤ a k) (ha : ∀ k, a (k + 1) ≤ a k - c * a k ^ 2) (N : ℕ) :
     a N * (1 + c * N * a 0) ≤ a 0 := by
@@ -275,8 +281,9 @@ section Smooth
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H}
 
 /-- The gradient inequality of a convex `f` with an `L`-Lipschitz gradient `f'`, strengthened by
-the gradient difference [Beck, Chapter 5][Beck], [Nesterov, Chapter 2][Nesterov]:
-`f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y`. -/
+the gradient difference [Beck, Theorem 5.8 (iii)][Beck], (2.1.10) in
+[Nesterov, Theorem 2.1.5][Nesterov]: `f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y`. Beck
+and Nesterov work in finite dimension (Beck with any norm); here `H` is a real Hilbert space. -/
 theorem add_inner_add_norm_sub_sq_div_le (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
@@ -301,7 +308,9 @@ theorem add_inner_add_norm_sub_sq_div_le (hf : ConvexOn ℝ univ f)
 
 /-- **Baillon–Haddad theorem** [BC, Corollary 18.17][BC]: the `L`-Lipschitz gradient `f'` of a
 convex `f` is cocoercive, `‖f' x - f' y‖² ≤ L ⟪f' x - f' y, x - y⟫`, that is `f' / L` is firmly
-nonexpansive. No sign of `L` is assumed: for `L ≤ 0` the gradient is constant. -/
+nonexpansive; also [Beck, Theorem 5.8][Beck] ((i) ⇒ (iv)) and (2.1.11) in
+[Nesterov, Theorem 2.1.5][Nesterov]. No sign of `L` is assumed: for `L ≤ 0` the gradient is
+constant. -/
 theorem norm_sub_sq_le_mul_inner (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
     ‖f' x - f' y‖ ^ 2 ≤ L * ⟪f' x - f' y, x - y⟫_ℝ := by
@@ -326,8 +335,9 @@ theorem norm_sub_sq_le_mul_inner (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
   rwa [div_le_iff₀ hL0, mul_comm] at h3
 
 /-- **Baillon–Haddad theorem**, equivalence form: for a convex `f` with gradient `f'` and `L ≥ 0`,
-the gradient is `L`-cocoercive iff it is `L`-Lipschitz. The direction from cocoercivity needs
-neither convexity nor the gradient (`norm_le_mul_norm_of_norm_sq_le_mul_inner`). -/
+the gradient is `L`-cocoercive iff it is `L`-Lipschitz ([Beck, Theorem 5.8][Beck], (i) ⇔ (iv);
+[Nesterov, Theorem 2.1.5][Nesterov]). The direction from cocoercivity needs neither convexity nor
+the gradient (`norm_le_mul_norm_of_norm_sq_le_mul_inner`). -/
 theorem forall_norm_sub_sq_le_mul_inner_iff (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L) :
     (∀ x y, ‖f' x - f' y‖ ^ 2 ≤ L * ⟪f' x - f' y, x - y⟫_ℝ) ↔
@@ -336,8 +346,8 @@ theorem forall_norm_sub_sq_le_mul_inner_iff (hf : ConvexOn ℝ univ f)
     fun hL ↦ norm_sub_sq_le_mul_inner hf hf' hL⟩
 
 /-- The gradient step `x ↦ x - γ f' x` of a convex `f` with an `L`-Lipschitz gradient `f'`, for
-`γ ≥ 0` [Nesterov, Chapter 2][Nesterov]:
-`‖(x - γ f' x) - (y - γ f' y)‖² ≤ ‖x - y‖² - γ (2 / L - γ) ‖f' x - f' y‖²`. -/
+`γ ≥ 0`: `‖(x - γ f' x) - (y - γ f' y)‖² ≤ ‖x - y‖² - γ (2 / L - γ) ‖f' x - f' y‖²`. The proof of
+[Nesterov, Theorem 2.1.14][Nesterov] has this for `y = x⋆`. -/
 theorem ConvexOn.norm_sub_smul_sub_sub_smul_sq_le (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 ≤ γ) (x y : H) :
@@ -374,9 +384,10 @@ theorem isMinOn_univ_iff_gradient_eq_zero (hf : ConvexOn ℝ univ f)
   have h1 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' xs))) y
   rwa [h, inner_zero_right, add_zero] at h1
 
-/-- **Sufficient decrease** of a gradient step [Beck, Chapter 10][Beck],
-[Nesterov, Chapter 2][Nesterov]: for `f` with an `L`-Lipschitz gradient `f'` and every `γ`,
-`f (x - γ f' x) ≤ f x - γ (1 - γ L / 2) ‖f' x‖²`. No convexity is needed. -/
+/-- **Sufficient decrease** of a gradient step, (1.2.19) in [Nesterov, Section 1.2.3][Nesterov]:
+for `f` with an `L`-Lipschitz gradient `f'` and every `γ`,
+`f (x - γ f' x) ≤ f x - γ (1 - γ L / 2) ‖f' x‖²`. No convexity is needed.
+[Beck, Lemma 10.4][Beck] with `g = 0` is the case `γ ∈ (0, 2 / L)`. -/
 theorem apply_sub_smul_gradient_le (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (γ : ℝ) (x : H) :
     f (x - γ • f' x) ≤ f x - γ * (1 - γ * L / 2) * ‖f' x‖ ^ 2 := by
@@ -392,7 +403,8 @@ theorem gradientDescent_le_sub (hf' : ∀ x, HasGradientAt f (f' x) x)
     (k : ℕ) : f (x (k + 1)) ≤ f (x k) - γ * (1 - γ * L / 2) * ‖f' (x k)‖ ^ 2 :=
   hx k ▸ apply_sub_smul_gradient_le hf' hL γ (x k)
 
-/-- **Fejér monotonicity of gradient descent** [Nesterov, Chapter 2][Nesterov]: for
+/-- **Fejér monotonicity of gradient descent**, from the proof of
+[Nesterov, Theorem 2.1.14][Nesterov]: for
 `x (k + 1) = x k - γ f' (x k)` with `γ ≥ 0` and a minimizer `x⋆` of a convex `f` with an
 `L`-Lipschitz gradient, `‖x (k + 1) - x⋆‖² ≤ ‖x k - x⋆‖² - γ (2 / L - γ) ‖f' (x k)‖²`. -/
 theorem gradientDescent_norm_sub_sq_le (hf : ConvexOn ℝ univ f)
@@ -424,15 +436,19 @@ theorem gradientDescent_fejerMonotone (hf : ConvexOn ℝ univ f)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) : FejerMonotone x {z | IsMinOn f univ z} :=
   fun _ hz k ↦ gradientDescent_norm_sub_le hf hf' hL0 hL hγ hγL hx hz k
 
-/-- **Rate of gradient descent** with a constant step `γ ∈ (0, 2 / L)`
-[Nesterov, Chapter 2][Nesterov]: for a convex `f` with an `L`-Lipschitz gradient,
-`x (k + 1) = x k - γ f' (x k)` and a minimizer `x⋆`,
-`f (x (N + 1)) - f x⋆ ≤ ‖x 0 - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`. -/
-theorem gradientDescent_rate_of_mul_lt_two (hf : ConvexOn ℝ univ f)
+/-- **Rate of gradient descent** with a constant step `γ ∈ (0, 2 / L)`, the bound of
+[Nesterov, Theorem 2.1.14][Nesterov]: for a convex `f` with an `L`-Lipschitz gradient,
+`x (k + 1) = x k - γ f' (x k)` and a minimizer `x⋆`, with `Δ k = f (x k) - f x⋆`,
+`r = ‖x 0 - x⋆‖` and `ω = γ (1 - γ L / 2)`,
+`Δ N ≤ Δ 0 r² / (r² + ω N Δ 0)`. Nesterov writes the bound as
+`2 Δ 0 r² / (2 r² + N γ (2 - γ L) Δ 0)`; it holds for every `N`, also when the denominator
+vanishes (then `x 0 = x⋆`). -/
+theorem gradientDescent_le_mul_div_of_mul_lt_two (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) (hxs : IsMinOn f univ xs) (N : ℕ) :
-    f (x (N + 1)) - f xs ≤ ‖x 0 - xs‖ ^ 2 / (γ * (1 - γ * L / 2) * (N + 1)) := by
+    f (x N) - f xs ≤ (f (x 0) - f xs) * ‖x 0 - xs‖ ^ 2 /
+      (‖x 0 - xs‖ ^ 2 + γ * (1 - γ * L / 2) * N * (f (x 0) - f xs)) := by
   set ω := γ * (1 - γ * L / 2)
   have hω : 0 < ω := mul_pos hγ (by linarith)
   set a : ℕ → ℝ := fun k ↦ f (x k) - f xs
@@ -461,13 +477,12 @@ theorem gradientDescent_rate_of_mul_lt_two (hf : ConvexOn ℝ univ f)
     nlinarith
   have hanti : Antitone a :=
     antitone_nat_of_succ_le fun k ↦ by nlinarith [hdec k, sq_nonneg ‖f' (x k)‖]
-  have hden : 0 < ω * (N + 1) := by positivity
   rcases (norm_nonneg (x 0 - xs)).eq_or_lt with hr0 | hr0
   · -- `x 0 = x⋆`
     have hx0 : x 0 = xs := sub_eq_zero.1 (norm_eq_zero.1 hr0.symm)
     have h0 : a 0 = 0 := by simp [a, hx0]
-    show a (N + 1) ≤ _
-    rw [show r = 0 from hr0.symm, sq, zero_mul, zero_div]
+    show a N ≤ a 0 * r ^ 2 / (r ^ 2 + ω * N * a 0)
+    rw [h0, zero_mul, zero_div]
     exact (hanti (Nat.zero_le _)).trans h0.le
   set c := ω / r ^ 2
   have hrec : ∀ k, a (k + 1) ≤ a k - c * a k ^ 2 := by
@@ -479,21 +494,49 @@ theorem gradientDescent_rate_of_mul_lt_two (hf : ConvexOn ℝ univ f)
       rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
       nlinarith [mul_le_mul_of_nonneg_left h1 hω.le]
     linarith [hdec k]
-  have key := mul_one_add_le_of_le_sub_mul_sq (by positivity) ha0 hrec (N + 1)
+  have key := mul_one_add_le_of_le_sub_mul_sq (by positivity) ha0 hrec N
+  have h3 : c * r ^ 2 = ω := div_mul_cancel₀ ω (by positivity)
+  have hden : 0 < r ^ 2 + ω * N * a 0 := by
+    have := mul_nonneg (mul_nonneg hω.le (Nat.cast_nonneg N)) (ha0 0)
+    positivity
+  show a N ≤ a 0 * r ^ 2 / (r ^ 2 + ω * N * a 0)
   rw [le_div_iff₀ hden]
+  calc a N * (r ^ 2 + ω * N * a 0) = a N * (1 + c * N * a 0) * r ^ 2 := by
+        rw [← h3]
+        ring
+    _ ≤ a 0 * r ^ 2 := mul_le_mul_of_nonneg_right key (sq_nonneg r)
+
+/-- **Rate of gradient descent** with a constant step `γ ∈ (0, 2 / L)`
+[Nesterov, Theorem 2.1.14][Nesterov]: for a convex `f` with an `L`-Lipschitz gradient,
+`x (k + 1) = x k - γ f' (x k)` and a minimizer `x⋆`,
+`f (x (N + 1)) - f x⋆ ≤ ‖x 0 - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`. This drops the term
+`f (x 0) - f x⋆` of Nesterov's bound, `ConvexAnalysis.gradientDescent_le_mul_div_of_mul_lt_two`. -/
+theorem gradientDescent_rate_of_mul_lt_two (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
+    (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) (hxs : IsMinOn f univ xs) (N : ℕ) :
+    f (x (N + 1)) - f xs ≤ ‖x 0 - xs‖ ^ 2 / (γ * (1 - γ * L / 2) * (N + 1)) := by
+  have h := gradientDescent_le_mul_div_of_mul_lt_two hf hf' hL0 hL hγ hγL hx hxs (N + 1)
+  set ω := γ * (1 - γ * L / 2)
+  have hω : 0 < ω := mul_pos hγ (by linarith)
+  set r := ‖x 0 - xs‖
+  set a : ℕ → ℝ := fun k ↦ f (x k) - f xs
+  have ha0 : ∀ k, 0 ≤ a k := fun k ↦ sub_nonneg.2 (isMinOn_iff.1 hxs _ (mem_univ _))
+  change a (N + 1) ≤ a 0 * r ^ 2 / (r ^ 2 + ω * ↑(N + 1) * a 0) at h
+  change a (N + 1) ≤ r ^ 2 / (ω * (N + 1))
+  have hden : 0 < ω * (N + 1) := by positivity
   rcases (ha0 0).eq_or_lt with h00 | h00
-  · rw [← h00, mul_zero, add_zero, mul_one] at key
-    nlinarith [sq_nonneg r]
-  · push_cast at key
-    have h1 : a (N + 1) * c * (N + 1) * a 0 ≤ a 0 := by nlinarith [ha0 (N + 1)]
-    have h2 : a (N + 1) * c * (N + 1) ≤ 1 := by
-      rw [← mul_le_mul_iff_left₀ h00, one_mul]
-      linarith
-    have h3 : c * r ^ 2 = ω := div_mul_cancel₀ ω (by positivity)
-    nlinarith [mul_le_mul_of_nonneg_right h2 (sq_nonneg r)]
+  · -- `Δ 0 = 0`, so `Δ (N + 1) = 0`
+    rw [← h00, zero_mul, zero_div] at h
+    exact h.trans (by positivity)
+  · refine h.trans ?_
+    rw [div_le_div_iff₀ (by positivity) hden]
+    push_cast
+    nlinarith [sq_nonneg r, mul_nonneg (sq_nonneg r) (mul_nonneg hden.le (ha0 0))]
 
 /-- Along gradient descent with a step `γ ∈ (0, 2 / L)`, the squared gradient norms are summable
-when `f` is bounded below. No convexity is needed. -/
+when `f` is bounded below ((1.2.20) in [Nesterov, Section 1.2.3][Nesterov]). No convexity is
+needed. -/
 theorem gradientDescent_summable_norm_sq (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) {m : ℝ} (hm : ∀ y, m ≤ f y) :
@@ -503,7 +546,7 @@ theorem gradientDescent_summable_norm_sq (hf' : ∀ x, HasGradientAt f (f' x) x)
   linarith [gradientDescent_le_sub hf' hL hx k]
 
 /-- Along gradient descent with a step `γ ∈ (0, 2 / L)`, the gradients tend to `0` when `f` is
-bounded below. No convexity is needed. -/
+bounded below ((1.2.21) in [Nesterov, Section 1.2.3][Nesterov]). No convexity is needed. -/
 theorem gradientDescent_tendsto_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) {m : ℝ} (hm : ∀ y, m ≤ f y) :
@@ -524,7 +567,8 @@ theorem proxGradStep_inv_eq_self_iff_hasSubgradientAt (hg : ConvexFun g)
   rw [proxGradStep_inv_eq, hg.prox_const_mul_eq_iff hglsc hgp hγ, sub_sub_cancel_left, smul_neg,
     inv_smul_smul₀ hγ.ne']
 
-/-- **Optimality condition** for `f + g` with a differentiable convex `f` [Beck, Chapter 3][Beck]:
+/-- **Optimality condition** for `f + g` with a differentiable convex `f`
+[Beck, Theorem 3.72 (b)][Beck]:
 for a proper convex `g` with `g x = s` finite, `x` minimizes `f + g` iff `-f' x ∈ ∂g x`. -/
 theorem hasSubgradientAt_neg_iff_forall_le (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hgp : IsProper g) {x : H} {s : ℝ}
@@ -566,8 +610,9 @@ theorem hasSubgradientAt_neg_iff_forall_le (hf : ConvexOn ℝ univ f)
   rw [real_inner_comm] at this
   linarith
 
-/-- **Fixed points of the forward–backward step** [Beck, Chapter 10][Beck]: for `γ > 0`, `x` is a
-fixed point of `x ↦ prox_{γ g} (x - γ f' x)` iff `g x = s` is finite and `x` minimizes `f + g`. -/
+/-- **Fixed points of the forward–backward step** [Beck, Corollary 10.8][Beck]: for `γ > 0`, `x`
+is a fixed point of `x ↦ prox_{γ g} (x - γ f' x)` iff `g x = s` is finite and `x` minimizes
+`f + g`. -/
 theorem proxGradStep_inv_eq_self_iff (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) (hγ : 0 < γ) {x : H} :

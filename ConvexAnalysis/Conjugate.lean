@@ -57,7 +57,8 @@ clash with multiplication and `f⋆` with `star`.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 13, 15 and 16.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 12 and 13.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 12 and 13,
+  Theorem 23.5, Corollary 30.2.2 and Theorem 31.1.
 
 ## Tags
 
@@ -303,7 +304,8 @@ theorem fenchelConjugate_eq_bot_iff : fenchelConjugate f u = ⊥ ↔ ∀ x, f x 
     simp
 
 /-- **Fenchel–Young inequality**, additive form `⟪x, u⟫ ≤ f x + f* u`, if `f x > ⊥` and the domain
-of `f` is nonempty. Without these hypotheses it fails, since `⊥ + ⊤ = ⊥`. -/
+of `f` is nonempty; this is *Fenchel's inequality* of [R, Section 12][R]. Without these hypotheses
+it fails, since `⊥ + ⊤ = ⊥`. -/
 theorem inner_le_add_fenchelConjugate (hx : ⊥ < f x) (hf : (effectiveDomain f).Nonempty)
     (u : H) : ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ f x + fenchelConjugate f u := by
   obtain ⟨y, hy⟩ := hf
@@ -312,8 +314,8 @@ theorem inner_le_add_fenchelConjugate (hx : ⊥ < f x) (hf : (effectiveDomain f)
   rw [add_comm]
   exact (EReal.sub_le_iff_le_add (.inl hx.ne') (.inr hb.ne')).1 h
 
-/-- **Equality in Fenchel–Young** for proper `f` [BC, Proposition 16.10][BC]: `u ∈ ∂f x` iff
-`f x + f* u = ⟪x, u⟫`. -/
+/-- **Equality in Fenchel–Young** for proper `f` [BC, Proposition 16.10][BC],
+[R, Theorem 23.5][R] ((a) ⇔ (d), there for convex `f`): `u ∈ ∂f x` iff `f x + f* u = ⟪x, u⟫`. -/
 theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) :
     HasSubgradientAt f u x ↔ f x + fenchelConjugate f u = ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
   constructor
@@ -426,7 +428,8 @@ theorem fenchelConjugate_comp_continuousLinearEquiv (A : H ≃L[ℝ] K) (f : K �
   simp [ContinuousLinearMap.adjoint_inner_right]
 
 /-- **Weak Fenchel–Rockafellar duality** [BC, Propositions 15.18 and 15.21][BC] (there for proper
-`f` and `g`), for every `f`, `g` and `A`: `-f* (A† w) - g* (-w) ≤ f x + g (A x)`. -/
+`f` and `g`; compare [R, Corollary 30.2.2][R] and the proof of [R, Theorem 31.1][R]), for every
+`f`, `g` and `A`: `-f* (A† w) - g* (-w) ≤ f x + g (A x)`. -/
 theorem neg_fenchelConjugate_sub_le_add_comp (f : H → EReal) (g : K → EReal) (A : H →L[ℝ] K)
     (x : H) (w : K) :
     -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) ≤ f x + g (A x) := by

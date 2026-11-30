@@ -48,7 +48,7 @@ section 3).
 
 * [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorem 23.8.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Corollary 16.50.
 
@@ -179,8 +179,9 @@ private theorem subdifferential_sum_of_bot_lt (hf : ∀ i ∈ s, ConvexFun (f i)
 /-- **Sum rule for finitely many functions**: for convex `f i : H → EReal`, if all `f i` with
 `i ≠ i₀` are continuous at a point `x₀` of all the domains, then
 `∂(∑ i ∈ s, f i) x = ∑ i ∈ s, ∂(f i) x` at every `x`. No properness is assumed. This is the
-classical continuity form [ET, Chapter I][ET]; [R, Section 23][R] has it on `ℝⁿ` under a relative
-interior condition. -/
+classical continuity form [ET, Chapter I][ET]; [R, Theorem 23.8][R] has it on `ℝⁿ` under the
+relative interior condition `⋂ i, ri (dom (f i)) ≠ ∅`, which there follows from the condition
+here, with a refinement for polyhedral functions. -/
 theorem subdifferential_sum (hf : ∀ i ∈ s, ConvexFun (f i)) {x₀ : H}
     (hx₀ : ∀ i ∈ s, x₀ ∈ effectiveDomain (f i)) (i₀ : ι)
     (hc : ∀ i ∈ s, i ≠ i₀ → ContinuousAt (f i) x₀) (x : H) :
@@ -221,13 +222,8 @@ the domain of every `f i` and in the interior of the domain of every `f i` with 
 theorem subdifferential_sum_of_mem_interior [FiniteDimensional ℝ H]
     (hf : ∀ i ∈ s, ConvexFun (f i)) {x₀ : H} (hx₀ : ∀ i ∈ s, x₀ ∈ effectiveDomain (f i)) (i₀ : ι)
     (hint : ∀ i ∈ s, i ≠ i₀ → x₀ ∈ interior (effectiveDomain (f i))) (x : H) :
-    subdifferential (∑ i ∈ s, f i) x = ∑ i ∈ s, subdifferential (f i) x := by
-  by_cases hbot : ∀ i ∈ s, ∀ y, ⊥ < f i y
-  · exact subdifferential_sum hf hx₀ i₀
-      (fun i hi hi₀ ↦ (hf i hi).continuousAt_of_mem_interior (hint i hi hi₀) (hbot i hi x₀)) x
-  · push Not at hbot
-    obtain ⟨j, hj, y, hy⟩ := hbot
-    obtain ⟨h1, h2⟩ := subdifferential_sum_eq_empty_of_eq_bot hj (le_bot_iff.1 hy) x
-    rw [h1, h2]
+    subdifferential (∑ i ∈ s, f i) x = ∑ i ∈ s, subdifferential (f i) x :=
+  subdifferential_sum hf hx₀ i₀
+    (fun i hi hi₀ ↦ (hf i hi).continuousAt_of_mem_interior (hint i hi hi₀)) x
 
 end ConvexAnalysis

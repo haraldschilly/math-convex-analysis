@@ -13,9 +13,9 @@ public import ConvexAnalysis.SumRule
 # ε-subgradients and the Brøndsted–Rockafellar theorem
 
 An `ε`-subgradient of `f : H → EReal` at `x` is a `u` with `f x + ⟪y - x, u⟫ - ε ≤ f y` for all
-`y` [R, Section 23][R]. This file develops the `ε`-subdifferential `∂_ε f x` and proves the
-Brøndsted–Rockafellar theorem: every `ε`-subgradient is close to a subgradient at a nearby point
-[BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not treated in [BC].
+`y` [R, Section 23][R], pp. 219–220. This file develops the `ε`-subdifferential `∂_ε f x` and
+proves the Brøndsted–Rockafellar theorem: every `ε`-subgradient is close to a subgradient at a
+nearby point [BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not treated in [BC].
 
 ## Main definitions
 
@@ -86,7 +86,8 @@ either library.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Theorem 16.58 and Corollary 16.39.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23,
+  pp. 219–220 (unnumbered), and Corollary 23.5.1.
 * [A. Brøndsted, R. T. Rockafellar, *On the subdifferentiability of convex
   functions*][BrondstedRockafellar1965], Proc. Amer. Math. Soc. 16 (1965),
   605–611.
@@ -108,8 +109,9 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- `u` is an `ε`-subgradient of `f` at `x` [R, Section 23][R]: the value `f x` is finite and the
-affine function `y ↦ f x + ⟪y - x, u⟫ - ε` lies below `f`. -/
+/-- `u` is an `ε`-subgradient of `f` at `x` [R, Section 23][R], p. 219: the value `f x` is finite
+and the affine function `y ↦ f x + ⟪y - x, u⟫ - ε` lies below `f`. Rockafellar defines it for
+convex `f` and `ε > 0`; here `f` and `ε` are arbitrary. -/
 @[mk_iff]
 structure HasEpsSubgradientAt (ε : ℝ) (f : H → EReal) (u x : H) : Prop where
   /-- The value at the base point is less than `⊤`. -/
@@ -196,7 +198,7 @@ theorem HasEpsSubgradientAt.mono (h : HasEpsSubgradientAt ε f u x) (hεδ : ε 
   ⟨h.mem_effectiveDomain, h.bot_lt, fun y ↦
     (add_le_add le_rfl (EReal.coe_le_coe_iff.2 (by linarith))).trans (h.le y)⟩
 
-/-- The `ε`-subdifferential grows with `ε`. -/
+/-- The `ε`-subdifferential grows with `ε` ([R, Section 23][R], p. 220). -/
 theorem monotone_epsSubdifferential (f : H → EReal) (x : H) :
     Monotone fun ε ↦ epsSubdifferential ε f x :=
   fun _ _ h _ hu ↦ HasEpsSubgradientAt.mono hu h
@@ -231,7 +233,7 @@ theorem hasSubgradientAt_iff_forall_hasEpsSubgradientAt :
   exact fun y ↦ coe_le_of_forall_pos_coe_sub_le fun ε hε ↦
     (hasEpsSubgradientAt_iff_of_eq_coe hr).1 (h ε hε) y
 
-/-- `∂f x = ⋂ ε > 0, ∂_ε f x`. -/
+/-- `∂f x = ⋂ ε > 0, ∂_ε f x` ([R, Section 23][R], p. 220). -/
 theorem iInter_epsSubdifferential (f : H → EReal) (x : H) :
     ⋂ ε > 0, epsSubdifferential ε f x = subdifferential f x := by
   ext u
@@ -266,7 +268,7 @@ theorem HasEpsSubgradientAt.add (hf : HasEpsSubgradientAt ε f u x)
         ring
     _ ≤ f y + g y := add_le_add h1 h2
 
-/-- The `ε`-subdifferential is convex. -/
+/-- The `ε`-subdifferential is convex ([R, Section 23][R], p. 220). -/
 theorem convex_epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) :
     Convex ℝ (epsSubdifferential ε f x) := by
   intro u hu v hv a b ha hb hab
@@ -289,7 +291,7 @@ theorem convex_epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) :
     rw [hi]
     linarith
 
-/-- The `ε`-subdifferential is closed. -/
+/-- The `ε`-subdifferential is closed ([R, Section 23][R], p. 220). -/
 theorem isClosed_epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) :
     IsClosed (epsSubdifferential ε f x) := by
   by_cases hx : ∃ r : ℝ, f x = r
@@ -323,7 +325,8 @@ theorem hasEpsSubgradientAt_iff_fenchelConjugate_le {r : ℝ} (hr : f x = r) :
   rw [e]
 
 /-- **Approximate Fenchel–Young equality**: if `f x > ⊥` and the domain of `f` is nonempty (for
-example, if `f x` is finite), then `u ∈ ∂_ε f x` iff `f x + f* u ≤ ⟪x, u⟫ + ε`. -/
+example, if `f x` is finite), then `u ∈ ∂_ε f x` iff `f x + f* u ≤ ⟪x, u⟫ + ε`. Rockafellar notes
+this for convex `f` ([R, Section 23][R], p. 220). -/
 theorem hasEpsSubgradientAt_iff_add_fenchelConjugate_le (hbot : ⊥ < f x)
     (hdom : (effectiveDomain f).Nonempty) :
     HasEpsSubgradientAt ε f u x ↔
@@ -390,7 +393,8 @@ theorem forall_nonempty_epsSubdifferential_iff {r : ℝ} (hr : f x = r) :
 /-- A lower semicontinuous convex function has an `ε`-subgradient at every point where it is
 finite, for every `ε > 0`. The proof takes an affine minorant of `f` that lies
 above `f x - ε` at `x` (`ConvexFun.exists_affine_minorant_of_lt`); `f` never takes the value `⊥`
-since it is finite at `x` (`ConvexFun.ne_bot_of_lowerSemicontinuous`). -/
+since it is finite at `x` (`ConvexFun.ne_bot_of_lowerSemicontinuous`). Rockafellar does not state
+this; compare the proof of [R, Theorem 23.6][R]. -/
 theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hx : x ∈ effectiveDomain f) (hbot : ⊥ < f x)
     (hε : 0 < ε) : (epsSubdifferential ε f x).Nonempty := by
@@ -403,9 +407,10 @@ theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun 
   rw [inner_sub_left]
   linarith
 
-/-- `ε`-subgradients of the conjugate (for `ε = 0` this is [BC, Corollary 16.30][BC]): for a lower
-semicontinuous convex `f` that never takes the value `⊥`, `x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides
-say `f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau theorem `f** = f`. -/
+/-- `ε`-subgradients of the conjugate (for `ε = 0` this is [BC, Corollary 16.30][BC] and
+[R, Corollary 23.5.1][R]): for a lower semicontinuous convex `f` that never takes the value `⊥`,
+`x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides say `f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau
+theorem `f** = f`. -/
 theorem ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ y, f y ≠ ⊥) :
     HasEpsSubgradientAt ε (fenchelConjugate f) x u ↔ HasEpsSubgradientAt ε f u x := by

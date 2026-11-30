@@ -15,12 +15,12 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 
 For `f : E → ℝ` on a real normed space `E`, Clarke's generalized gradient `∂_C f x` is the set of
 continuous linear functionals `ξ ∈ E*` with `ξ v ≤ f°(x; v)` in every direction `v`
-[Clarke, Chapter 2][Clarke]. For `f` Lipschitz with constant `K` near `x`, the function `f°(x; ·)`
-is sublinear and bounded by `K ‖·‖`, and the Hahn–Banach theorem gives the main properties:
-`∂_C f x` is nonempty, convex, weak-* closed and contained in the closed ball of radius `K`, hence
-weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest value of `ξ v` over `ξ ∈ ∂_C f x`
-(the max formula). In a real inner product space, `∂_C f x` corresponds to
-`clarkeSubdifferential f x` under the Riesz map.
+[Clarke, Chapter 2][Clarke], [Clarke1980, Section 2][Clarke1980]. For `f` Lipschitz with constant
+`K` near `x`, the function `f°(x; ·)` is sublinear and bounded by `K ‖·‖`, and the Hahn–Banach
+theorem gives the main properties: `∂_C f x` is nonempty, convex, weak-* closed and contained in the
+closed ball of radius `K`, hence weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest
+value of `ξ v` over `ξ ∈ ∂_C f x` (the max formula). In a real inner product space, `∂_C f x`
+corresponds to `clarkeSubdifferential f x` under the Riesz map.
 
 ## Main definitions
 
@@ -88,6 +88,9 @@ The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
 ## References
 
 * [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.
+* [F. H. Clarke, *Nonsmooth analysis and optimization*][Clarke1980], Proceedings of the
+  International Congress of Mathematicians (Helsinki, 1978), Acad. Sci. Fennica, 1980, 847–853,
+  Section 2.
 * [G. Lebourg, *Valeur moyenne pour gradient généralisé*][Lebourg1975], C. R. Acad. Sci. Paris Sér.
   A 281 (1975), 795–797.
 
@@ -233,7 +236,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → ℝ
 
 /-- **Clarke's generalized gradient** `∂_C f x` of `f : E → ℝ` on a real normed space: the
 continuous linear functionals `ξ` with `ξ v ≤ f°(x; v)` in every direction `v`
-[Clarke, Chapter 2][Clarke]. In a real inner product space it corresponds to
+[Clarke, Chapter 2][Clarke], [Clarke1980, Section 2][Clarke1980] (there for locally Lipschitz `f`
+on a Banach space; here `E` need not be complete). In a real inner product space it corresponds to
 `clarkeSubdifferential f x` under the Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`). As
 for `clarkeSubdifferential`, the set is Clarke's generalized gradient only for `f` Lipschitz near
 `x`. -/

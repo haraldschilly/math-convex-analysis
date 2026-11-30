@@ -17,8 +17,8 @@ We consider the convex program
 with finitely many constraints, convex `f₀, g i : H → ℝ` on a real inner product space `H`, and
 possibly equality constraints `A y = b`. The **refined Slater condition** asks for a feasible point
 at which the nonaffine constraints `g i` hold strictly; the affine constraints need only hold
-[R, Section 28][R]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness of
-`H`; they hold on every real vector space, for affine constraints `ℓ k y ≤ β k` with linear
+[R, Theorem 28.2][R]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness
+of `H`; they hold on every real vector space, for affine constraints `ℓ k y ≤ β k` with linear
 functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, but no continuity of
 `f₀`.
 
@@ -54,8 +54,9 @@ functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, 
 
 ## Implementation notes
 
-[R, Section 28][R] proves the refined Slater theorem with a separation theorem in which one of the
-sets is polyhedral [R, Section 20][R], stated with relative interiors. For real valued `f₀` and
+Rockafellar proves the refined Slater theorem [R, Theorem 28.2][R] from [R, Theorem 21.2][R],
+which rests on a separation theorem in which one of the sets is polyhedral [R, Theorem 20.2][R];
+both are stated with relative interiors. For real valued `f₀` and
 `g i` ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
 (`exists_lagrangeMultipliers_of_le`, which needs no topology) gives `μ ≥ 0` with
 `p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, the constraints only see `L y = (ℓ k y)_k`, a point of the
@@ -85,8 +86,8 @@ nonaffine constraint `y ^ 2 ≤ 0` has no Slater point, and `f₀ y = y` is boun
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 20, 22 and
-  28.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 20.2, 21.2,
+  22.3, 28.2, 28.3 and 28.4, Corollaries 28.2.2, 28.3.1 and 28.4.1.
 * [S. Boyd, L. Vandenberghe, *Convex Optimization*][BV], Cambridge University Press, 2004, Chapter
   5.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
@@ -248,7 +249,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 linear functionals `ℓ k`, then there are `λ ≥ 0` with `p ≤ φ y + ∑ λ k (ℓ k y - β k)` for all `y`.
 No point of `P` needs to satisfy the constraints strictly, and no topology is needed: the problem
 reduces to the partial minimum `t ↦ inf {φ y | (ℓ k y)_k = t}` on the finite-dimensional range of
-`y ↦ (ℓ k y)_k`, which is real valued and convex, hence continuous. -/
+`y ↦ (ℓ k y)_k`, which is real valued and convex, hence continuous. Compare
+[R, Corollary 28.2.2][R], for linear constraints on `ℝⁿ` with a feasible point in the relative
+interior of the domain. -/
 theorem exists_lagrangeMultipliers_of_le_of_linear {φ : E → ℝ} (hφ : ConvexOn ℝ univ φ)
     (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ) (hP : ∃ z, ∀ k, ℓ k z ≤ β k) {p : ℝ}
     (hp : ∀ y, (∀ k, ℓ k y ≤ β k) → p ≤ φ y) :
@@ -320,7 +323,7 @@ theorem exists_lagrangeMultipliers_of_le_of_linear {φ : E → ℝ} (hφ : Conve
 
 /-- **Farkas' lemma, nonhomogeneous form**, for linear functionals on a real vector space: if the
 polyhedron `P = {y | ∀ k, ℓ k y ≤ β k}` is nonempty and `ℓ₀ ≤ δ` on `P`, then `ℓ₀ = ∑ λ k • ℓ k`
-with `λ ≥ 0` and `∑ λ k β k ≤ δ`. -/
+with `λ ≥ 0` and `∑ λ k β k ≤ δ` [R, Theorem 22.3][R]. -/
 theorem exists_nonneg_sum_smul_eq_of_forall_le (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
     (hP : ∃ z, ∀ k, ℓ k z ≤ β k) {ℓ₀ : E →ₗ[ℝ] ℝ} {δ : ℝ}
     (h : ∀ y, (∀ k, ℓ k y ≤ β k) → ℓ₀ y ≤ δ) :
@@ -367,7 +370,8 @@ theorem lagrangian_le_of_linear (f₀ : E → ℝ) (g : ι → E → ℝ) (ℓ :
 
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition** on a
 real vector space, for affine constraints `ℓ k y ≤ β k` with linear functionals `ℓ k`; the form
-with inner products is `exists_le_lagrangian_of_le_of_affine`. No topology is needed. -/
+with inner products is `exists_le_lagrangian_of_le_of_affine`. No topology is needed. Compare
+[R, Theorem 28.2][R]. -/
 theorem exists_le_lagrangian_of_le_of_linear (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) {p : ℝ}
@@ -406,7 +410,8 @@ private theorem exists_iInf_eq_iInf_of_forall_le {α Q : Type*} {F : Set α} {D 
   exact ⟨q, hq, le_antisymm (hweak q hq) (hp ▸ le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (hL y))⟩
 
 /-- **Zero duality gap with dual attainment under the refined Slater condition** in `EReal`, on a
-real vector space with linear functionals `ℓ k`; see `exists_iInf_lagrangian_eq_of_affine`. -/
+real vector space with linear functionals `ℓ k`; see `exists_iInf_lagrangian_eq_of_affine` and
+[R, Theorem 28.4][R]. -/
 theorem exists_iInf_lagrangian_eq_of_linear (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) :
@@ -457,7 +462,7 @@ theorem exists_isMinOn_lagrangian_of_isMinOn_of_linear (hf₀ : ConvexOn ℝ uni
 /-- **Saddle point of the Lagrangian** under the refined Slater condition, on a real vector space
 with linear functionals `ℓ k`: at a minimizer `x` there are `(μ, λ) ≥ 0` such that `(x, (μ, λ))` is
 a saddle point of `L(y, μ, λ) = f₀ y + ∑ μ i g i y + ∑ λ k (ℓ k y - β k)` on
-`E × {μ ≥ 0, λ ≥ 0}`. -/
+`E × {μ ≥ 0, λ ≥ 0}`. Compare [R, Theorem 28.3][R] and [R, Corollary 28.3.1][R]. -/
 theorem isSaddlePointOn_lagrangian_of_linear (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) {x : E}
@@ -482,16 +487,17 @@ end Linear
 `p` on a nonempty polyhedron `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}`, then there are `λ ≥ 0` with
 `p ≤ φ y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. No point of `P` needs to satisfy the constraints
 strictly, and neither continuity of `φ` nor completeness of `H` is needed
-(`exists_lagrangeMultipliers_of_le_of_linear`). -/
+(`exists_lagrangeMultipliers_of_le_of_linear`). Compare [R, Corollary 28.2.2][R]. -/
 theorem exists_lagrangeMultipliers_of_le_of_affine {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ)
     (a : κ → H) (β : κ → ℝ) (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {p : ℝ}
     (hp : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → p ≤ φ y) :
     ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∀ y, p ≤ φ y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) :=
   exists_lagrangeMultipliers_of_le_of_linear hφ (fun k ↦ innerₗ H (a k)) β hP hp
 
-/-- **Farkas' lemma, nonhomogeneous form** [R, Section 22][R]: if the polyhedron
+/-- **Farkas' lemma, nonhomogeneous form** [R, Theorem 22.3][R]: if the polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` is nonempty and `⟪c, y⟫ ≤ δ` for all `y ∈ P`, then
-`c = ∑ λ k • a k` with `λ ≥ 0` and `∑ λ k β k ≤ δ`. No completeness of `H` is needed. -/
+`c = ∑ λ k • a k` with `λ ≥ 0` and `∑ λ k β k ≤ δ`. Rockafellar states it on `ℝⁿ`; here `H` is
+any real inner product space, and no completeness is needed. -/
 theorem exists_nonneg_sum_smul_eq_of_forall_inner_le (a : κ → H) (β : κ → ℝ)
     (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ}
     (h : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → ⟪c, y⟫_ℝ ≤ δ) :
@@ -504,7 +510,7 @@ theorem exists_nonneg_sum_smul_eq_of_forall_inner_le (a : κ → H) (β : κ →
 
 /-- **Farkas' lemma, nonhomogeneous form**, as an equivalence: on a nonempty polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}`, `⟪c, ·⟫ ≤ δ` iff `c = ∑ λ k • a k` with `λ ≥ 0` and
-`∑ λ k β k ≤ δ`. -/
+`∑ λ k β k ≤ δ` [R, Theorem 22.3][R]. -/
 theorem forall_inner_le_iff_exists_nonneg_sum_smul_eq (a : κ → H) (β : κ → ℝ)
     (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ} :
     (∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → ⟪c, y⟫_ℝ ≤ δ) ↔
@@ -526,13 +532,15 @@ theorem lagrangian_le_of_affine (f₀ : H → ℝ) (g : ι → H → ℝ) (a : �
   lagrangian_le_of_linear f₀ g (fun k ↦ innerₗ H (a k)) β hμ hlam hay hgy
 
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition**
-[R, Section 28][R], without a primal minimizer: consider `min f₀ y` subject to `g i y ≤ 0` and
+[R, Theorem 28.2][R], without a primal minimizer: consider `min f₀ y` subject to `g i y ≤ 0` and
 `⟪a k, y⟫ ≤ β k` with convex `f₀` and `g i`. If some `z` satisfies the affine constraints and
 `g i z < 0` for all `i` (the affine constraints need not hold strictly), and `p` is a lower bound
 of `f₀` on the feasible set, then there are `μ ≥ 0` and `λ ≥ 0` with
 `p ≤ f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` for every `y`. With `p` the primal value and
 weak duality (`lagrangian_le_of_affine`), `(μ, λ)` solves the dual problem and the duality gap
-is zero. No continuity and no completeness of `H` are needed. -/
+is zero. No continuity and no completeness of `H` are needed. Rockafellar works on `ℝⁿ` with
+`f₀`, `g i` defined on a convex set `C` and a Slater point in its relative interior; here they are
+real valued on all of `H`. -/
 theorem exists_le_lagrangian_of_le_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {p : ℝ}
@@ -544,7 +552,8 @@ theorem exists_le_lagrangian_of_le_of_affine (hf₀ : ConvexOn ℝ univ f₀)
 /-- **Zero duality gap with dual attainment under the refined Slater condition**, in `EReal`:
 some `μ ≥ 0`, `λ ≥ 0` have `inf_y (f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k))` equal to the
 primal value `inf {f₀ y | ⟪a k, y⟫ ≤ β k, g y ≤ 0}`. No primal minimizer and no lower bound are
-needed; if the primal value is `⊥`, weak duality gives `⊥`. -/
+needed; if the primal value is `⊥`, weak duality gives `⊥`. Compare [R, Theorem 28.4][R] and
+[R, Corollary 28.4.1][R]. -/
 theorem exists_iInf_lagrangian_eq_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) :
@@ -569,7 +578,8 @@ theorem exists_isMinOn_lagrangian_of_isMinOn_of_affine (hf₀ : ConvexOn ℝ uni
 
 /-- **Saddle point of the Lagrangian** under the refined Slater condition: at a minimizer `x`
 there are multipliers `(μ, λ) ≥ 0` such that `(x, (μ, λ))` is a saddle point of
-`L(y, μ, λ) = f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` on `H × {μ ≥ 0, λ ≥ 0}`. -/
+`L(y, μ, λ) = f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` on `H × {μ ≥ 0, λ ≥ 0}`
+([R, Theorem 28.3][R], [R, Corollary 28.3.1][R]). -/
 theorem isSaddlePointOn_lagrangian_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
@@ -596,11 +606,12 @@ private theorem exists_stationary_of_forall_le [CompleteSpace H] (hf₀ : Convex
   obtain ⟨u₀, u, hu₀, hu, h⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hv
   exact ⟨u₀, u, hu₀, hu, by rw [h, neg_add_cancel]⟩
 
-/-- **KKT under the refined Slater condition** [R, Section 28][R]: if `x` minimizes the convex `f₀`
-subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some `z` satisfies the affine
-constraints with `g i z < 0` for all `i` (the affine constraints need only be feasible), then there
-are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with complementary slackness
-and `u₀ + ∑ μ i • u i + ∑ λ k • a k = 0`. No continuity of `f₀` is needed: for example
+/-- **KKT under the refined Slater condition** ([R, Theorem 28.3][R] and the Kuhn–Tucker theorem
+[R, Corollary 28.3.1][R], under the hypotheses of [R, Theorem 28.2][R]): if `x` minimizes the convex
+`f₀` subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some `z` satisfies the
+affine constraints with `g i z < 0` for all `i` (the affine constraints need only be feasible), then
+there are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with complementary
+slackness and `u₀ + ∑ μ i • u i + ∑ λ k • a k = 0`. No continuity of `f₀` is needed: for example
 `f₀ = |ℓ|` with a discontinuous linear functional `ℓ` on an infinite-dimensional `H`. -/
 theorem exists_kkt_of_isMinOn_of_affine [CompleteSpace H] (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (a : κ → H) (β : κ → ℝ)

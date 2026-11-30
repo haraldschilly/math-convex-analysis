@@ -26,12 +26,15 @@ Schauder's, with the gauge of a convex neighbourhood of `0` in place of the norm
   Tychonoff's theorem takes `Φ a = {a}`, the Kakutani–Fan–Glicksberg theorem
   (`ConvexAnalysis.KakutaniFanGlicksberg`) takes `g = id`.
 * `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`: **Tychonoff's
-  fixed point theorem**. A continuous self-map of a nonempty compact convex set in a Hausdorff
-  locally convex real topological vector space has a fixed point. Schauder's theorem
+  fixed point theorem** [Tychonoff][Tychonoff1935],
+  [Granas–Dugundji, Theorem (7.1.10)][GranasDugundji2003]. A continuous self-map of a nonempty
+  compact convex set in a Hausdorff locally convex real topological vector space has a fixed
+  point. Schauder's theorem
   (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) is the case of a normed space.
 * `ConvexAnalysis.exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`: the
-  form of Granas and Dugundji. A continuous map `f` of a nonempty convex set `C` into a compact
-  set `L ⊆ C` has a fixed point; `C` need not be closed nor the space complete.
+  **Schauder–Tychonoff theorem** [Granas–Dugundji, Theorem (7.1.13)][GranasDugundji2003]. A
+  continuous map `f` of a nonempty convex set `C` into a compact set `L ⊆ C` has a fixed point;
+  `C` need not be closed nor the space complete.
 
 ## Implementation notes
 
@@ -50,7 +53,8 @@ Mathlib has no Tychonoff fixed point theorem and no open pull request for it (se
 ## References
 
 * [A. Tychonoff, *Ein Fixpunktsatz*][Tychonoff1935], Math. Ann. 111 (1935), 767–776.
-* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003, Theorems
+  (7.1.10) and (7.1.13).
 
 ## Tags
 
@@ -102,10 +106,11 @@ theorem exists_mem_convexHull_biUnion_sub_mem {C L : Set E} (hC : Convex ℝ C) 
   rintro _ ⟨a, ha, rfl⟩
   exact mem_biUnion ⟨htL _ a.2, hWV (hwV a x ha)⟩ (hy _ (htL _ a.2))
 
-/-- **Tychonoff's fixed point theorem** in the form of [Granas and Dugundji][GranasDugundji2003]: a
+/-- The **Schauder–Tychonoff theorem** [Granas–Dugundji, Theorem (7.1.13)][GranasDugundji2003]: a
 continuous map `f` of a nonempty convex set `C` in a Hausdorff locally convex real topological
-vector space into a compact set `L ⊆ C` has a fixed point. Neither closedness of `C` nor
-completeness is needed.
+vector space into a compact set `L ⊆ C` (a compact map in the sense of
+[Granas–Dugundji, Definition (6.1.1) (i)][GranasDugundji2003]) has a fixed point. Neither closedness
+of `C` nor completeness is needed.
 
 The Hausdorff property is needed: for `ℝ` with the indiscrete topology, a locally convex space in
 which every set is compact, `x ↦ x + 1` is a continuous self-map without fixed points. -/
@@ -144,10 +149,11 @@ theorem exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace [T2
     (hf y (hLC hyL)).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hx, hC𝓤⟩)
   exact ⟨y, hLC hyL, tendsto_nhds_unique h2 h1⟩
 
-/-- **Tychonoff's fixed point theorem** [Tychonoff][Tychonoff1935]: a continuous self-map of a
-nonempty compact convex set in a Hausdorff locally convex real topological vector space has a fixed
-point. Schauder's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) is the case of
-a normed space. -/
+/-- **Tychonoff's fixed point theorem** [Tychonoff][Tychonoff1935],
+[Granas–Dugundji, Theorem (7.1.10)][GranasDugundji2003]: a continuous self-map of a nonempty
+compact convex set in a Hausdorff locally convex real topological vector space has a fixed
+point. Schauder's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) is the case
+of a normed space. -/
 theorem exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace [T2Space E] {K : Set E}
     (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {f : E → E} (hf : ContinuousOn f K)
     (hfK : MapsTo f K K) : ∃ x ∈ K, IsFixedPt f x :=

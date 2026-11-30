@@ -29,10 +29,11 @@ dimension, at every interior point of the domain of a convex function with `f x 
   that is not vertical and bounded above on the epigraph gives an affine minorant;
   `ConvexAnalysis.hasSubgradientAt_of_forall_mem_epigraph_le`: if it is maximized over the
   epigraph at `(x, f x)`, a subgradient.
-* `ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner_iff`: the **max formula**. For a
-  convex `f` with `f x > ⊥` that is bounded above near `x`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff
-  `f x + t α ≤ f (x + t • d)` for all `t > 0`; so the largest `⟪d, v⟫` is the directional
-  derivative (complete `H`); it is attained, `ConvexAnalysis.ConvexFun.exists_isMaxOn_inner`.
+* `ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner_iff`: the **max formula**
+  ([R, Theorem 23.4][R] on `ℝⁿ`). For a convex `f` with `f x > ⊥` that is bounded above near
+  `x`, some `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for all `t > 0`; so the
+  largest `⟪d, v⟫` is the directional derivative (complete `H`); it is attained,
+  `ConvexAnalysis.ConvexFun.exists_isMaxOn_inner`.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`: a convex `f` with `f x > ⊥`
   that is bounded above near `x` has a subgradient at `x`, the case `d = 0` of the max formula.
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_continuousAt`: the same at a point of the
@@ -56,7 +57,7 @@ Riesz representation turns the functional into a vector of `H`.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 8, 16 and 17.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorem 23.4.
 
 ## Tags
 
@@ -126,7 +127,7 @@ theorem isBounded_subdifferential_of_upperSemicontinuousAt (hf : UpperSemicontin
     exact Bornology.isBounded_empty
 
 /-- In finite dimension, `∂f x` is bounded at every interior point of the domain of a convex
-function. -/
+function; one direction of the second part of [R, Theorem 23.4][R]. -/
 theorem ConvexFun.isBounded_subdifferential_of_mem_interior [FiniteDimensional ℝ H]
     (hf : ConvexFun f) (hx : x ∈ interior (effectiveDomain f)) :
     Bornology.IsBounded (subdifferential f x) := by
@@ -258,8 +259,9 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot :
     le_inv_mul_iff₀ (neg_pos.2 hφ0)]
   nlinarith
 
-/-- **Max formula** [R, Section 23][R], [BC, Theorem 17.18][BC] (there for proper `f` continuous at
-`x`): for a convex `f` with `f x > ⊥` that is bounded above near `x`, the largest value of `⟪d, v⟫`
+/-- **Max formula** [R, Theorem 23.4][R] (there on `ℝⁿ`, at points of `ri (dom f)`),
+[BC, Theorem 17.18][BC] (there for proper `f` continuous at `x`): for a convex `f` with `f x > ⊥`
+that is bounded above near `x`, the largest value of `⟪d, v⟫`
 over `v ∈ ∂f x` (it is attained, `exists_isMaxOn_inner`) is the one-sided directional derivative of
 `f` at `x` in the direction `d`. Stated without directional derivatives: some subgradient has
 `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every `t > 0`. By convexity it suffices that this
@@ -338,8 +340,8 @@ theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn �
     (continuous_coe_real_ereal.comp hfc).continuousAt (by simp) (by simp)
 
 /-- In finite dimension, a convex function has a subgradient at every interior point of its
-domain where it is greater than `⊥`; this is the interior case of [R, Section 23][R], which treats
-the relative interior. -/
+domain where it is greater than `⊥`; this is the interior case of [R, Theorem 23.4][R], which
+treats the relative interior. -/
 theorem ConvexFun.nonempty_subdifferential_of_mem_interior [FiniteDimensional ℝ H]
     (hf : ConvexFun f) (hx : x ∈ interior (effectiveDomain f)) (hbot : ⊥ < f x) :
     (subdifferential f x).Nonempty := by

@@ -43,7 +43,7 @@ rule for surjective `A` without qualification, and the optimality condition `0 �
 * `ConvexAnalysis.subdifferential_add_convexIndicator`: `∂(f + ι_C) x = ∂f x + N_C x`.
 * `ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`: for a proper convex
   `f` that is continuous at a point of `dom f ∩ C`, a point `x ∈ C` minimizes `f` on `C` iff
-  `0 ∈ ∂f x + N_C x`.
+  `0 ∈ ∂f x + N_C x` (compare [R, Theorem 27.4][R]).
 * `ConvexAnalysis.subdifferential_coe_add_convexIndicator` and
   `ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone`: the same for a
   continuous convex `f : H → ℝ`.
@@ -75,7 +75,8 @@ in [ET, Chapter I][ET].
   Spaces*][BC], 2nd ed., Springer, 2017, Theorem 16.47, Corollaries 16.48 and 16.53.
 * [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 23 and 27.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 23.8, 23.9
+  and 27.4.
 
 ## Tags
 
@@ -204,8 +205,9 @@ theorem exists_affine_sandwich {f : H → EReal} {g : K → EReal} (hf : ConvexF
 point `x₀ ∈ dom f`, then `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`. The sum rule is the
 case `A = id`, the chain rule the case `f = 0`. Without lower semicontinuity this is the classical
 continuity form [ET, Chapter I][ET]; [BC, Theorem 16.47][BC] states it for lower semicontinuous
-functions under weaker qualifications, and [R, Section 23][R] on `ℝⁿ` under a relative interior
-condition. -/
+functions under weaker qualifications, and [R, Theorem 23.8][R] (sum rule) and
+[R, Theorem 23.9][R] (chain rule) give the two special cases on `ℝⁿ` under relative interior
+conditions. -/
 theorem subdifferential_add_comp_continuousLinearMap_of_eventually_le {f : H → EReal}
     {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
     (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (x : H) :
@@ -276,7 +278,8 @@ theorem subdifferential_comp_continuousLinearMap_of_eventually_le {f : K → ERe
 
 /-- **Chain rule**: for a convex `f : K → EReal` and a bounded linear map `A`, if `f` is continuous
 at a point `A x₀` of its domain, then `∂(f ∘ A) x = A† (∂f (A x))` for every `x`
-[ET, Chapter I][ET]; compare [BC, Corollary 16.53][BC]. The hypothesis `A x₀ ∈ dom f` is needed: for
+[ET, Chapter I][ET]; compare [BC, Corollary 16.53][BC] and, on `ℝⁿ` with a relative interior
+condition, [R, Theorem 23.9][R]. The hypothesis `A x₀ ∈ dom f` is needed: for
 `A t = (t, 0)` and `f (a, b) = -√b` on `{a ≤ 0, b ≥ 0}` (`⊤` elsewhere), `f` is continuous at
 `A 1 ∉ dom f`, and `∂(f ∘ A) 0 = [0, ∞)` while `∂f 0 = ∅`. -/
 theorem subdifferential_comp_continuousLinearMap {f : K → EReal} (hf : ConvexFun f)
@@ -422,7 +425,7 @@ theorem subdifferential_add_of_eventually_le (hf : ConvexFun f) (hg : ConvexFun 
 `x₀ ∈ dom f ∩ dom g`, then `∂(f + g) x = ∂f x + ∂g x` for every `x`. This is the classical form
 with a continuity condition and without lower semicontinuity [ET, Chapter I][ET].
 [BC, Corollary 16.48][BC] gives the sum rule for lower semicontinuous functions, and
-[R, Section 23][R] proves the rule on `ℝⁿ` under `ri (dom f) ∩ ri (dom g) ≠ ∅`. -/
+[R, Theorem 23.8][R] proves the rule on `ℝⁿ` under `ri (dom f) ∩ ri (dom g) ≠ ∅`. -/
 theorem subdifferential_add (hf : ConvexFun f) (hg : ConvexFun g) {x₀ : H}
     (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : x₀ ∈ effectiveDomain g) (hfc : ContinuousAt f x₀)
     (x : H) : subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
@@ -463,7 +466,8 @@ theorem subdifferential_add_convexIndicator (hf : ConvexFun f) (hC : Convex ℝ 
 /-- **Optimality condition for nonsmooth convex problems**: for a proper convex `f` that is
 continuous at a point of `dom f ∩ C`, with `C` convex, a point `x ∈ C` minimizes `f` on `C` iff
 there is a subgradient `u ∈ ∂f x` with `-u ∈ N_C x`, that is, `0 ∈ ∂f x + N_C x`. Rockafellar
-proves this on `ℝⁿ` under a relative interior condition [R, Section 27][R]. -/
+proves this on `ℝⁿ` under the relative interior condition `ri (dom f) ∩ ri C ≠ ∅`, which is
+weaker there, or for polyhedral `C` [R, Theorem 27.4][R]. -/
 theorem isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone (hf : ConvexFun f)
     (hp : IsProper f) (hC : Convex ℝ C) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f) (hx₀C : x₀ ∈ C)
     (hfc : ContinuousAt f x₀) {x : H} (hx : x ∈ C) :

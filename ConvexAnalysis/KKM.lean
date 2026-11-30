@@ -18,7 +18,8 @@ Fan's version for infinite families.
 ## Main definitions
 
 * `ConvexAnalysis.IsKKMMap a F`: the sets `F i` form a **KKM map** for the points `a i` (Dugundji
-  and Granas): the convex hull of the points `a i` with `i ∈ J` is covered by the `F i` with
+  and Granas, [Granas–Dugundji, Definition (3.1.1)][GranasDugundji2003], here for an indexed
+  family of points): the convex hull of the points `a i` with `i ∈ J` is covered by the `F i` with
   `i ∈ J`, for every finite `J`. Then `a i ∈ F i` (`IsKKMMap.mem`).
 
 ## Main statements
@@ -29,9 +30,12 @@ Fan's version for infinite families.
   vertices `Pi.single i 1` (`ConvexAnalysis.isKKMMap_single_iff`).
 * `ConvexAnalysis.IsKKMMap.convexHull_inter_iInter_nonempty`: the **Knaster–Kuratowski–Mazurkiewicz
   lemma**. For finitely many points `a i` of a real topological vector space and a KKM map of
-  closed sets `F i`, the intersection `⋂ i, F i` meets `convexHull ℝ (range a)`.
+  closed sets `F i`, the intersection `⋂ i, F i` meets `convexHull ℝ (range a)` (compare
+  [Granas–Dugundji, Theorems (5.8.1) and (5.8.5)][GranasDugundji2003]).
 * `ConvexAnalysis.IsKKMMap.iInter_nonempty_of_isCompact`: **Ky Fan's KKM lemma**, the same for a
-  KKM map of closed sets indexed by an arbitrary type, one of which is compact.
+  KKM map of closed sets indexed by an arbitrary type, one of which is compact
+  ([Granas–Dugundji, Theorem (5.8.2)][GranasDugundji2003], the topological KKM principle, there in
+  a Hausdorff space).
 
 ## Implementation notes
 
@@ -52,7 +56,8 @@ Mathlib has no KKM lemma and no Sperner lemma (see `ConvexAnalysis.Brouwer`).
   Simplexe*][KnasterKuratowskiMazurkiewicz1929], Fund. Math. 14 (1929), 132–137.
 * [K. Fan, *A generalization of Tychonoff's fixed point theorem*][Fan1961], Math. Ann. 142 (1961),
   305–310.
-* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003,
+  Definition (3.1.1) and Section 5.8.
 
 ## Tags
 
@@ -75,8 +80,9 @@ section KKMMap
 variable [AddCommGroup E] [Module ℝ E] {a : ι → E} {F G : ι → Set E}
 
 /-- The sets `F i` form a **KKM map** for the points `a i`
-([Granas and Dugundji][GranasDugundji2003]) if the convex hull of the points `a i` with `i ∈ J` is
-covered by the sets `F i` with `i ∈ J`, for every finite `J`. -/
+([Granas–Dugundji, Definition (3.1.1)][GranasDugundji2003]) if the convex hull of the points `a i`
+with `i ∈ J` is covered by the sets `F i` with `i ∈ J`, for every finite `J`. Granas and Dugundji
+define it for a map on a set of points; the indexed family here may repeat points. -/
 def IsKKMMap (a : ι → E) (F : ι → Set E) : Prop :=
   ∀ J : Finset ι, convexHull ℝ (a '' J) ⊆ ⋃ i ∈ J, F i
 
@@ -203,7 +209,9 @@ variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
 /-- The **Knaster–Kuratowski–Mazurkiewicz lemma** [KKM][KnasterKuratowskiMazurkiewicz1929]: for
 finitely many points `a i` of a real topological vector space and a KKM map of closed sets `F i`
 (the convex hull of `a '' J` is covered by the `F i` with `i ∈ J`, for every finite `J`), the
-intersection `⋂ i, F i` meets the convex hull of the points. -/
+intersection `⋂ i, F i` meets the convex hull of the points. Compare
+[Granas–Dugundji, Theorems (5.8.1) and (5.8.5)][GranasDugundji2003], with a weaker closedness
+condition and without the convex hull in the conclusion. -/
 theorem IsKKMMap.convexHull_inter_iInter_nonempty [Finite ι] [Nonempty ι] (h : IsKKMMap a F)
     (hF : ∀ i, IsClosed (F i)) : (convexHull ℝ (range a) ∩ ⋂ i, F i).Nonempty := by
   have := Fintype.ofFinite ι
@@ -218,9 +226,10 @@ theorem IsKKMMap.convexHull_inter_iInter_nonempty [Finite ι] [Nonempty ι] (h :
   exact (convex_convexHull ℝ _).sum_mem (fun i _ ↦ hp.1 i) hp.2 fun i _ ↦
     subset_convexHull ℝ _ (mem_range_self i)
 
-/-- **Ky Fan's KKM lemma** [Fan][Fan1961]: for points `a i` of a real topological vector space and a
-KKM map of closed sets `F i`, indexed by an arbitrary type, the intersection `⋂ i, F i` is nonempty
-if one of the `F i` is compact. -/
+/-- **Ky Fan's KKM lemma** [Fan][Fan1961], [Granas–Dugundji, Theorem (5.8.2)][GranasDugundji2003]:
+for points `a i` of a real topological vector space and a KKM map of closed sets `F i`, indexed by
+an arbitrary type, the intersection `⋂ i, F i` is nonempty if one of the `F i` is compact. The
+space need not be Hausdorff. -/
 theorem IsKKMMap.iInter_nonempty_of_isCompact (h : IsKKMMap a F) (hF : ∀ i, IsClosed (F i))
     {i₀ : ι} (hi₀ : IsCompact (F i₀)) : (⋂ i, F i).Nonempty := by
   classical

@@ -29,14 +29,15 @@ combines Fejér monotonicity, asymptotic regularity, Opial's lemma and the demic
 * `ConvexAnalysis.proximalPoint_exists_tendsto_toWeakSpace`: the **proximal point method**
   `x (k + 1) = prox_{γ g} (x k)` for a proper lower semicontinuous convex `g` with a minimizer
   converges weakly to a minimizer of `g` ([Martinet][Martinet1970], [Rockafellar][Rockafellar1976]);
-it is Fejér monotone with respect
-  to the minimizers (`ConvexAnalysis.proximalPoint_fejerMonotone`).
+  it is Fejér monotone with respect to the minimizers
+  (`ConvexAnalysis.proximalPoint_fejerMonotone`).
 * `ConvexAnalysis.forwardBackward_exists_tendsto_toWeakSpace`: the **proximal gradient method**
   with step `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f + g`; ISTA (step `1 / L`) is
   `ConvexAnalysis.ista_exists_tendsto_toWeakSpace`.
 * `ConvexAnalysis.gradientDescent_exists_tendsto_toWeakSpace`: **gradient descent** with step
   `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f`.
-* The same in finite dimension, with convergence in norm: the names without `toWeakSpace`.
+* The same in finite dimension, with convergence in norm: the names without `toWeakSpace`
+  ([Beck, Theorems 10.24 and 10.28 (b)][Beck] for ISTA and the proximal point method).
 * `ConvexAnalysis.IsMaximalMonotone.mem_of_tendsto_toWeakSpace`: the graph of a maximal monotone
   operator is sequentially closed for weak convergence in the first and norm convergence in the
   second component: `x ⇀ z`, `u → v` and `u k ∈ T (x k)` imply `v ∈ T z`;
@@ -58,6 +59,7 @@ Beck–Teboulle momentum ([Jang–Ryu][JangRyu2025]; [Boţ–Fadili–Nguyen][Bo
   successives*][Martinet1970], Rev. Française Informat. Recherche Opérationnelle 4 (1970), 154–158.
 * [R. T. Rockafellar, *Monotone operators and the proximal point algorithm*][Rockafellar1976], SIAM
   J. Control Optim. 14 (1976), 877–898.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorems 10.24 and 10.28.
 
 ## Tags
 
@@ -118,8 +120,9 @@ theorem proximalPoint_exists_tendsto_toWeakSpace [CompleteSpace H] (hg : ConvexF
   rw [hfix] at hz
   exact ⟨z, hz, h⟩
 
-/-- **Convergence of the proximal point method** in finite dimension (from [BC, Theorem 28.1][BC]):
-the iterates `x (k + 1) = prox_{γ g} (x k)` converge in norm to a minimizer of `g`. -/
+/-- **Convergence of the proximal point method** in finite dimension (from [BC, Theorem 28.1][BC];
+[Beck, Theorem 10.28 (b)][Beck]): the iterates `x (k + 1) = prox_{γ g} (x k)` converge in norm to a
+minimizer of `g`. -/
 theorem proximalPoint_exists_tendsto [FiniteDimensional ℝ H] (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = prox (fun w ↦ (γ : EReal) * g w) (x k)) {xs : H}
@@ -188,8 +191,8 @@ theorem ista_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ uni
   forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp (inv_pos.2 hL0)
     (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) (fun k ↦ by rw [inv_inv]; exact hx k) hs hmin
 
-/-- **Convergence of ISTA** in finite dimension (from [BC, Corollary 28.9][BC]): the iterates
-converge in norm to a minimizer of `f + g`. -/
+/-- **Convergence of ISTA** in finite dimension (from [BC, Corollary 28.9][BC];
+[Beck, Theorem 10.24][Beck]): the iterates converge in norm to a minimizer of `f + g`. -/
 theorem ista_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)

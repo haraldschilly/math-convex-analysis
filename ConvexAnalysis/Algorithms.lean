@@ -59,7 +59,11 @@ dimension) is in `IterateConvergence.lean`.
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Lemma 2.64, Theorems 18.15 and 28.1.
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Chapters 5, 8 and 10.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Lemmas 5.7 and 8.24,
+  Theorem 8.25, Chapter 10 (Theorems 10.16, 10.21, 10.23, 10.28, 10.29 and 10.34). Beck works in
+  finite-dimensional Euclidean spaces, the library in Hilbert spaces.
+* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
+  Lemma 1.2.3.
 * [H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
   introduction to the 2025 milestone*][BM], arXiv:2601.15398 (2026).
 * [A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
@@ -104,7 +108,8 @@ section Smooth
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ}
 
-/-- **Descent lemma** [Beck, Chapter 5][Beck], [BC, Lemma 2.64][BC]: for `f` with an `L`-Lipschitz
+/-- **Descent lemma** [Beck, Lemma 5.7][Beck], [BC, Lemma 2.64][BC], (1.2.11) in
+[Nesterov, Lemma 1.2.3][Nesterov]: for `f` with an `L`-Lipschitz
 gradient `f'`, `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed; for convex `f`
 this is one of the equivalent conditions of [BC, Theorem 18.15][BC]. -/
 theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -148,7 +153,8 @@ noncomputable def proxGradStep (f' : H → H) (g : H → EReal) (L : ℝ) (x : H
 
 variable {g : H → EReal}
 
-/-- **Fundamental inequality of the proximal gradient step** [Beck, Chapter 10][Beck], with no
+/-- **Fundamental inequality of the proximal gradient step** [Beck, Theorem 10.16][Beck] (with the
+roles of `x` and `y` exchanged), with no
 convexity of `f`: for `f` with an `L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex
 `g`, and every `y` with `g y = s` finite, the step `x⁺` has `g x⁺ = r` finite and
 `f x⁺ + r ≤ f x + ⟪f' x, y - x⟫ + s + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)`. -/
@@ -188,7 +194,9 @@ theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
 
 /-- **Fundamental inequality of the proximal gradient step**: for convex `f` with an `L`-Lipschitz
 gradient `f'`, a proper lower semicontinuous convex `g`, and every `y` with `g y = s` finite,
-the step `x⁺` has `g x⁺ = r` finite and `f x⁺ + r ≤ f y + s + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)`. -/
+the step `x⁺` has `g x⁺ = r` finite and `f x⁺ + r ≤ f y + s + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)`.
+This is [Beck, Theorem 10.16][Beck] with the linearization error dropped by convexity, as in the
+proof of [Beck, Theorem 10.21][Beck]. -/
 theorem proxGradStep_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {y : H} {s : ℝ} (hy : g y = s) :
@@ -202,7 +210,7 @@ theorem proxGradStep_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f
   linarith
 
 /-- **Sufficient decrease** of the proximal gradient step: `F x⁺ ≤ F x - L / 2 ‖x⁺ - x‖²` for
-`F = f + g`, with no convexity of `f`. -/
+`F = f + g`, with no convexity of `f` [Beck, Corollary 10.18][Beck]. -/
 theorem proxGradStep_le_self (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x : H} {s : ℝ} (hx : g x = s) :
@@ -240,7 +248,8 @@ theorem le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
   linarith
 
 /-- **Linear convergence** of the proximal gradient step for a `μ`-strongly convex `f`
-[Beck, Chapter 10][Beck]: `‖x⁺ - x⋆‖² ≤ (1 - μ / L) ‖x - x⋆‖²` for a minimizer `x⋆` of
+[Beck, Theorem 10.29 (a)][Beck] (one step with step size `1 / L`):
+`‖x⁺ - x⋆‖² ≤ (1 - μ / L) ‖x - x⋆‖²` for a minimizer `x⋆` of
 `F = f + g`. -/
 theorem proxGradStep_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -257,7 +266,8 @@ theorem proxGradStep_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongCon
   nlinarith
 
 /-- **Fejér monotonicity** of the proximal gradient step with respect to a minimizer `x⋆` of
-`F = f + g`: `‖x⁺ - x⋆‖ ≤ ‖x - x⋆‖`, the case `μ = 0` of the linear rate. -/
+`F = f + g`: `‖x⁺ - x⋆‖ ≤ ‖x - x⋆‖`, the case `μ = 0` of the linear rate
+[Beck, Theorem 10.23][Beck]. -/
 theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {xs : H} {s : ℝ} (hs : g xs = s)
@@ -268,9 +278,10 @@ theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
   rw [zero_div, sub_zero, one_mul] at h
   exact pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.1 h
 
-/-- **Rate of the proximal gradient method** (ISTA) [Beck, Chapter 10][Beck]: for the iteration
+/-- **Rate of the proximal gradient method** (ISTA) [Beck, Theorem 10.21][Beck]: for the iteration
 `x (k + 1) = prox_{g / L} (x k - f' (x k) / L)` and any `y` with `g y = s` finite,
-`f (x (N + 1)) + g (x (N + 1)) - (f y + s) ≤ L ‖x 0 - y‖² / (2 (N + 1))`. -/
+`f (x (N + 1)) + g (x (N + 1)) - (f y + s) ≤ L ‖x 0 - y‖² / (2 (N + 1))`. Beck states it for a
+minimizer `y`; here `y` is any point of the domain of `g`. -/
 theorem ista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) {x : ℕ → H} (hx : ∀ k, x (k + 1) = proxGradStep f' g L (x k)) {y : H}
@@ -333,7 +344,8 @@ theorem ista_rate_of_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f
   refine ⟨r, hr, h.trans_eq ?_⟩
   field_simp
 
-/-- **Rate of gradient descent** with step `1 / L` [Beck, Chapter 10][Beck]: for convex `f` with an
+/-- **Rate of gradient descent** with step `1 / L`, [Beck, Theorem 10.21][Beck] with `g = 0`: for
+convex `f` with an
 `L`-Lipschitz gradient and `x (k + 1) = x k - f' (x k) / L`,
 `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` for every `y`. -/
 theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -356,8 +368,9 @@ theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradien
   rw [hr0] at h
   linarith
 
-/-- **Rate of the proximal point method** [Güler][Guler1991] (the method is [BC, Theorem 28.1][BC],
-which has no rate): for a proper lower semicontinuous convex `g`, a step `γ > 0` and
+/-- **Rate of the proximal point method** [Güler][Guler1991], [Beck, Theorem 10.28 (a)][Beck] (the
+method is [BC, Theorem 28.1][BC], which has no rate): for a proper lower semicontinuous convex `g`,
+a step `γ > 0` and
 `x (k + 1) = prox_{γ g} (x k)`, `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` for every `y`
 with `g y = s` finite. -/
 theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
@@ -464,7 +477,9 @@ theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
   | succ k ih =>
     exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin k).trans ih
 
-/-- **Rate of FISTA** ([Beck–Teboulle][BeckTeboulle2009]) [Beck, Chapter 10][Beck]: with momentum
+/-- **Rate of FISTA** ([Beck–Teboulle][BeckTeboulle2009]); the bound is in the proof of
+[Beck, Theorem 10.34][Beck], and [Beck, Remark 10.35][Beck] allows the weights below when also
+`t k ≥ (k + 2) / 2`, which is not needed here. With momentum
 weights `t 0 = 1`, `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iteration `y 0 = x 0`,
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
@@ -507,7 +522,8 @@ theorem le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
     push_cast
     linarith
 
-/-- **FISTA with the Beck–Teboulle momentum** [Beck, Chapter 10][Beck]:
+/-- **FISTA with the Beck–Teboulle momentum** [Beck, Theorem 10.34][Beck], with
+[Beck, Lemma 10.33][Beck] for the growth of the weights:
 `F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the `O(1 / k²)` rate. -/
 theorem fista_rate_beckTeboulle (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -564,7 +580,8 @@ theorem fista_momentum_of_linear {a : ℝ} (ha : 2 ≤ a) :
     ring
 
 /-- **FISTA with `t k = (k + a) / a`**, `a ≥ 2`, that is with momentum `k / (k + a + 1)`:
-`F (x (N + 1)) - F x⋆ ≤ a² L ‖x 0 - x⋆‖² / (2 (N + a)²)`, the `O(1 / k²)` rate. -/
+`F (x (N + 1)) - F x⋆ ≤ a² L ‖x 0 - x⋆‖² / (2 (N + a)²)`, the `O(1 / k²)` rate. For `a > 2` the
+weights are below `(k + 2) / 2`, so [Beck, Remark 10.35][Beck] does not cover them. -/
 theorem fista_rate_of_linear (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {a : ℝ} (ha : 2 ≤ a)
@@ -583,7 +600,7 @@ theorem fista_rate_of_linear (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradien
 
 /-- **FISTA with `t k = (k + 2) / 2`**, that is with momentum `k / (k + 3)`:
 `F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the case `a = 2` of
-`fista_rate_of_linear`. -/
+`fista_rate_of_linear` ([Beck, Remark 10.35][Beck]). -/
 theorem fista_rate_of_linear_two (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
     (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
@@ -603,7 +620,8 @@ section Subgradient
 
 variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
 
-/-- **Subgradient method** [Beck, Chapter 8][Beck]: for `x (k + 1) = x k - t k • u k` with
+/-- **Subgradient method** [Beck, Lemma 8.24][Beck] (there with a constraint set and a
+minimizer `y`): for `x (k + 1) = x k - t k • u k` with
 `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G` and `t k ≥ 0`,
 `2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + G² ∑_{k < N} t k²` for every `y`. -/
 theorem subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
@@ -670,7 +688,8 @@ theorem exists_subgradientMethod_le_of_const
 
 /-- The subgradient method with **diminishing steps**: if `∑ t k = ∞` and `∑ t k² < ∞`, then for
 every `y` and `ε > 0` some iterate has `f (x k) - f y < ε`. For a minimizer `y` this says that the
-best value converges to the minimum. -/
+best value converges to the minimum; compare [Beck, Theorem 8.25][Beck], which needs only
+`∑_{k < N} t k² / ∑_{k < N} t k → 0`. -/
 theorem exists_subgradientMethod_lt_of_diminishing
     (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)

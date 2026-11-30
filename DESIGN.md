@@ -32,10 +32,12 @@ H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory i
 2017 (cited as [BC]). Docstrings cite results by number, `[BC, Theorem 5.5][BC]`, and by chapter,
 `[BC, Chapter n][BC]`, where no single result fits; the second bracket is the key in `docs/references.bib`, through
 which doc-gen4 links the citation (`AGENTS.md`, "Documentation"). A theorem number is added only after it has been
-checked against the book; all [BC] citations were checked on 2026-11-30 (`ROADMAP.md`, open questions). Where the
-library's statement is more general than the cited one or a special case of it, the docstring says so. Numbers
-recalled from memory are not reliable: the optimality condition `0 ∈ ∂f x + N_C x` was remembered as Rockafellar's
-Theorem 27.4, while the ReasBook transcription of the book (see `README.md`) numbers it 27.5. For finite-dimensional
+checked against the source; on 2026-11-30 all citations of [BC], [R], Beck, Nesterov, Horst–Tuy, Neumaier,
+Moore–Kearfott–Cloud, Granas–Dugundji, Ortega–Rheinboldt and of the cited papers were checked against the texts
+(Clarke's 1983 book was not available, so Clarke is cited by chapter). Where the library's statement is more general
+than the cited one or a special case of it, the docstring says so. Numbers recalled from memory need this check:
+the optimality condition `0 ∈ ∂f x + N_C x` is [R, Theorem 27.4], which was doubted because the ReasBook
+transcription of the book numbers it 27.5; Section 27 of the book has no Theorem 27.5. For finite-dimensional
 results (KKT, linear programming) we also cite Rockafellar, *Convex Analysis* (1970) [R], Rockafellar–Wets,
 *Variational Analysis* (1998) [RW], and Boyd–Vandenberghe, *Convex Optimization* (2004) [BV]. ε-subdifferentials are
 not treated in [BC] and are cited to [R, Section 23]. Every cited work has an entry in `docs/references.bib`.

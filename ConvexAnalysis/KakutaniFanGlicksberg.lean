@@ -18,20 +18,22 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
 ## Main statements
 
 * `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace`:
-  **Himmelberg's fixed point theorem**. An upper hemicontinuous correspondence `Φ` on a nonempty
-  convex set `C` of a locally convex real topological vector space, with nonempty closed convex
-  values in a compact set `L ⊆ C`, has a fixed point `x ∈ Φ x`. Neither closedness of `C` nor
-  completeness of the space is needed.
+  **Himmelberg's fixed point theorem** [Himmelberg, Theorem 2][Himmelberg1972]. An upper
+  hemicontinuous correspondence `Φ` on a nonempty convex set `C` of a locally convex real
+  topological vector space, with nonempty closed convex values in a compact set `L ⊆ C`, has a
+  fixed point `x ∈ Φ x`. As in Himmelberg's theorem, neither closedness of `C` nor completeness of
+  the space is needed; unlike it, the space need not be Hausdorff.
   `exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace` is the same for a
   correspondence whose graph `{(x, y) | y ∈ Φ x}` is closed in `C × E`.
 * `ConvexAnalysis.exists_mem_sub_mem_of_upperHemicontinuousOn`: approximate fixed points. Under
   the hypotheses of Himmelberg's theorem, with values that need not be closed, every
-  neighbourhood `V` of `0` contains `x - y` for some `x ∈ C` and `y ∈ Φ x`.
+  neighbourhood `V` of `0` contains `x - y` for some `x ∈ C` and `y ∈ Φ x` (compare the proof of
+  [Himmelberg, Theorem 1][Himmelberg1972]).
 * `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_locallyConvexSpace`: the
-  **Kakutani–Fan–Glicksberg fixed point theorem**, the case `C = L = K` of Himmelberg's theorem.
-  An upper hemicontinuous correspondence `Φ` on a nonempty compact convex set `K` of a locally
-  convex real topological vector space, with nonempty closed convex values in `K`, has a fixed
-  point `x ∈ Φ x`.
+  **Kakutani–Fan–Glicksberg fixed point theorem**, the case `C = L = K` of Himmelberg's theorem
+  ([Granas–Dugundji, Theorem (7.8.6)][GranasDugundji2003]). An upper hemicontinuous
+  correspondence `Φ` on a nonempty compact convex set `K` of a locally convex real topological
+  vector space, with nonempty closed convex values in `K`, has a fixed point `x ∈ Φ x`.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`: the same for a
   correspondence with closed graph `{(x, y) | x ∈ K, y ∈ Φ x}`, and
   `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace'` with a closed graph in `E × E`.
@@ -39,8 +41,9 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
   closed convex set `C` if the values lie in a compact set. In Banach spaces this is the theorem of
   Bohnenblust and Karlin. It is a case of Himmelberg's theorem; completeness is not needed.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**, the case
-  of a real normed space. A correspondence `Φ` on a nonempty compact convex set `K`, with nonempty
-  convex values in `K` and closed graph, has a fixed point `x ∈ Φ x`. The variant
+  of a real normed space (compare [Granas–Dugundji, Theorem (7.8.4)][GranasDugundji2003]). A
+  correspondence `Φ` on a nonempty compact convex set `K`, with nonempty convex values in `K` and
+  closed graph, has a fixed point `x ∈ Φ x`. The variant
   `exists_mem_self_of_isClosed_graph'` asks for a closed graph in `E × E`, and
   `exists_mem_self_of_upperHemicontinuousOn` is the textbook form with an upper hemicontinuous
   correspondence with closed values. Kakutani proved the theorem in finite dimension.
@@ -48,17 +51,20 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
 Tychonoff's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`)
 is the case `Φ x = {f x}` of a single-valued correspondence, but only in a Hausdorff (or just T1)
 space, where the values `{f x}` are closed; without this, Tychonoff's theorem fails (see
-`ConvexAnalysis.Tychonoff`). Fan, Glicksberg and Himmelberg assume a Hausdorff space; the proofs
-below do not need it.
+`ConvexAnalysis.Tychonoff`). Fan, Glicksberg and Himmelberg assume a Hausdorff space, and so do
+Granas and Dugundji throughout; the proofs below do not need it.
 
 ## Implementation notes
 
-The usual proof of Himmelberg's theorem applies the Fan–Glicksberg theorem to the correspondences
-`x ↦ (Φ x + W) ∩ convexHull t` on the convex hulls of finite sets `t ⊆ L` with
-`L ⊆ t - W`, for small convex neighbourhoods `W` of `0`. We follow it with approximate instead of
-exact fixed points of these correspondences. Then neither the convex hulls nor the values have to
-be closed (in a space that is not Hausdorff, they need not be), and the Kakutani–Fan–Glicksberg
-theorem is the case `C = L = K` instead of an ingredient.
+Himmelberg proves his Theorem 2 by passing to the completion of the space and applying his
+Theorem 1 to the closed convex hull of the compact set. In the proof of Theorem 1, Kakutani's
+finite-dimensional theorem is applied to `x ↦ (Φ x + V) ∩ K` on the convex hull of a finite set
+`x₁, …, xₘ` with `K ⊆ ⋃ i, (xᵢ + V)`, for small closed convex neighbourhoods `V` of `0`
+[Himmelberg, Theorem 1][Himmelberg1972]. We follow this idea, without the completion, on the
+convex hulls of finite sets `t ⊆ L` with `L ⊆ t - W`, for small convex neighbourhoods `W` of `0`,
+and with approximate instead of exact fixed points. Then neither the convex hulls nor the values
+have to be closed (in a space that is not Hausdorff, they need not be), and the
+Kakutani–Fan–Glicksberg theorem is the case `C = L = K` instead of an ingredient.
 
 Let `W` be a convex open neighbourhood of `0` and `t ⊆ L` finite with `L ⊆ t - W`. On the compact
 convex set `K = convexHull t ⊆ C`, the correspondence `Ψ a = (Φ a + W) ∩ t` has nonempty values,
@@ -88,7 +94,9 @@ Mathlib has no Kakutani, Fan–Glicksberg or Himmelberg theorem and no open pull
 * [I. L. Glicksberg, *A further generalization of the Kakutani fixed point theorem, with application
   to Nash equilibrium points*][Glicksberg1952], Proc. Amer. Math. Soc. 3 (1952), 170–174.
 * [C. J. Himmelberg, *Fixed points of compact multifunctions*][Himmelberg1972], J. Math. Anal. Appl.
-  38 (1972), 205–207.
+  38 (1972), 205–207, Theorems 1 and 2.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003, Theorems
+  (7.8.4) and (7.8.6), and Section 7.10, (I.7) (Himmelberg's theorem as an exercise).
 * [S. Kakutani, *A generalization of Brouwer's fixed point theorem*][Kakutani1941], Duke Math. J. 8
   (1941), 457–459.
 
@@ -113,7 +121,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 /-- **Approximate fixed points** of a compact correspondence. Let `Φ` be an upper hemicontinuous
 correspondence on a convex set `C` in a locally convex real topological vector space, with
 nonempty convex values in a compact set `L ⊆ C`. For every neighbourhood `V` of `0`, some `x ∈ C`
-has a value `y ∈ Φ x` with `x - y ∈ V`. The values need not be closed. -/
+has a value `y ∈ Φ x` with `x - y ∈ V`. The values need not be closed. Compare the sets `F_V` in
+the proof of [Himmelberg, Theorem 1][Himmelberg1972]. -/
 theorem exists_mem_sub_mem_of_upperHemicontinuousOn {C L : Set E} (hC : Convex ℝ C)
     (hne : C.Nonempty) (hL : IsCompact L) (hLC : L ⊆ C) {Φ : E → Set E}
     (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty) (hΦc : ∀ x ∈ C, Convex ℝ (Φ x))
@@ -176,11 +185,13 @@ theorem exists_mem_sub_mem_of_upperHemicontinuousOn {C L : Set E} (hC : Convex �
   dsimp only
   abel
 
-/-- **Himmelberg's fixed point theorem** [Himmelberg][Himmelberg1972]. Let `C` be a nonempty convex
-set in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
-correspondence on `C` with nonempty closed convex values in a compact set `L ⊆ C`. Then `Φ` has a
-fixed point: `x ∈ Φ x` for some `x ∈ C`. Neither closedness of `C` nor completeness of the space is
-needed, and the space need not be Hausdorff.
+/-- **Himmelberg's fixed point theorem** [Himmelberg, Theorem 2][Himmelberg1972],
+[Granas–Dugundji, Section 7.10, (I.7)][GranasDugundji2003]. Let `C` be a nonempty convex set in a
+locally convex real topological vector space, and `Φ` an upper hemicontinuous correspondence on
+`C` with nonempty closed convex values in a compact set `L ⊆ C`. Then `Φ` has a fixed point:
+`x ∈ Φ x` for some `x ∈ C`. As in Himmelberg's theorem, neither closedness of `C` nor
+completeness of the space is needed; Himmelberg assumes a separated (Hausdorff) space, which is
+not needed here.
 
 The hypothesis `L ⊆ C` is needed: on `C = Ioc 0 1` in `ℝ`, `Φ x = {x / 2}` has values in `C`
 and in the compact set `Icc 0 1`, but no fixed point. -/
@@ -242,7 +253,8 @@ theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace {C 
     (by simpa using h.forall_isOpen u hu hxu)
 
 /-- The **Kakutani–Fan–Glicksberg fixed point theorem** ([Fan][Fan1952],
-[Glicksberg][Glicksberg1952]). Let `K` be a nonempty compact convex set
+[Glicksberg][Glicksberg1952], [Granas–Dugundji, Theorem (7.8.6)][GranasDugundji2003], there in a
+Hausdorff space). Let `K` be a nonempty compact convex set
 in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
 correspondence on `K` with nonempty closed convex values in `K`. Then `Φ` has a fixed point:
 `x ∈ Φ x` for some `x ∈ K`. The space need not be Hausdorff. This is the case `C = L = K` of
@@ -292,9 +304,11 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 convex real topological vector space, a correspondence `Φ` on a nonempty closed convex set `C` with
 nonempty convex values in `C`, all contained in a compact set `L`, and with closed graph
 `{(x, y) | x ∈ C, y ∈ Φ x}`, has a fixed point. In Banach spaces this is the theorem of
-[Bohnenblust and Karlin][BohnenblustKarlin1950]. It is the case of the compact set `L ∩ C` of
-Himmelberg's theorem (`exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace`), which
-needs neither a closed `C` nor a complete space. -/
+[Bohnenblust and Karlin][BohnenblustKarlin1950]; in normed spaces
+[Granas–Dugundji, Theorem (7.8.4)][GranasDugundji2003] needs no closedness of `C`. It is the case
+of the compact set `L ∩ C` of Himmelberg's theorem
+(`exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace`), which needs neither a
+closed `C` nor a complete space. -/
 theorem exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact
     {C L : Set E} (hC : IsClosed C) (hCc : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L)
     {Φ : E → Set E} (hΦC : ∀ x ∈ C, Φ x ⊆ C) (hΦL : ∀ x ∈ C, Φ x ⊆ L)
@@ -319,7 +333,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 convex set in a real normed space, and `Φ` a correspondence on `K` with nonempty convex values in
 `K` whose graph `{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point: `x ∈ Φ x` for
 some `x ∈ K`. Kakutani proved it in finite dimension; here it is the case of a normed space of the
-Kakutani–Fan–Glicksberg theorem `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`. -/
+Kakutani–Fan–Glicksberg theorem `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`, and a
+case of [Granas–Dugundji, Theorem (7.8.4)][GranasDugundji2003]. -/
 theorem exists_mem_self_of_isClosed_graph {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
     (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
     (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))

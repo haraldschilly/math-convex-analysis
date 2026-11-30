@@ -21,52 +21,76 @@ Interval methods of global optimization prove that a box `X = Icc a b` in `ι �
 one zero of a continuous map `f : (ι → ℝ) → ι → ℝ`, or none. They work with a set `𝒜` of matrices
 that encloses the slopes of `f` on `X`: for all `x, y ∈ X`, some `A ∈ 𝒜` satisfies
 `f x - f y = A *ᵥ (x - y)`. In practice `𝒜` is an interval matrix, computed by interval arithmetic
-from bounds on the Jacobian of `f` over `X`. This file proves the existence, uniqueness and
-exclusion tests of [Moore][Moore1977], [Krawczyk][Krawczyk1969] and [Neumaier][Neumaier1990] for the
-exact ranges of the operators; a test computed with an interval enclosure of an operator (a
-superset) follows by transitivity of `⊆`.
+from bounds on the Jacobian of `f` over `X`. This file proves, for the exact ranges of the
+operators, the inclusion and exclusion properties of the Krawczyk operator of
+[Krawczyk][Krawczyk1969] and of the interval Newton operator of [Moore][Moore1966], the Krawczyk
+existence test of [Moore][Moore1977], the strict Krawczyk test (existence and uniqueness), and the
+interval Newton existence and uniqueness tests, in the forms of
+[Neumaier, Theorems 5.1.7, 5.1.8 and 5.4.2][Neumaier1990] and
+[Moore–Kearfott–Cloud, Theorems 8.1–8.4][MooreKearfottCloud2009]. Krawczyk's paper has the
+operator, the inclusion of zeros, a convergence criterion and a one-dimensional exclusion test, but
+no existence test. A test computed with an interval enclosure of an operator (a superset) follows
+by transitivity of `⊆`.
 
 ## Main definitions
 
 * `ConvexAnalysis.matrixIcc A₁ A₂`: the interval matrix of all `A` with `A₁ ≤ A ≤ A₂` entrywise.
 * `ConvexAnalysis.IsSlopeEnclosure 𝒜 f s`: `𝒜` encloses the slopes of `f` on `s`, between all
-  pairs of points.
+  pairs of points; Neumaier's *Lipschitz set* [Neumaier, Section 5.1][Neumaier1990], (6) there,
+  without his requirement that `𝒜` be closed, convex and bounded.
 * `ConvexAnalysis.IsSlopeEnclosureAt 𝒜 f x₀ s`: `𝒜` encloses the slopes of `f` at `x₀` on `s`,
-  between `x₀` and the points of `s`.
+  between `x₀` and the points of `s`; Neumaier's *slope set* at `x₀`
+  [Neumaier, Section 5.4][Neumaier1990], (3) there, again without closedness, convexity and
+  boundedness.
 * `ConvexAnalysis.krawczyk f 𝒜 Y x₀ s`: the range of the **Krawczyk operator**,
-  `{x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) | A ∈ 𝒜, x ∈ s}`.
+  `{x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) | A ∈ 𝒜, x ∈ s}`; the operator (25) of
+  [Krawczyk, Section 10][Krawczyk1969], (13) of [Neumaier, Section 5.1][Neumaier1990] and (8.13)
+  of [Moore–Kearfott–Cloud][MooreKearfottCloud2009], as an exact range.
 * `ConvexAnalysis.intervalNewton f 𝒜 x₀`: the **interval Newton operator**, the solution set
-  `{x₀ - v | A *ᵥ v = f x₀ for some A ∈ 𝒜}`.
+  `{x₀ - v | A *ᵥ v = f x₀ for some A ∈ 𝒜}`. Neumaier's Newton operator
+  `N(x̃, x) = x̃ - A^H F(x̃)` [Neumaier, Section 5.1][Neumaier1990], (11) there, uses the hull of
+  this set, which contains it, so the tests with the exact set are stronger.
 
 ## Main statements
 
 * `ConvexAnalysis.isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt`: entrywise bounds on the
   Jacobian over a convex set give a slope enclosure by an interval matrix (the mean value
-  theorem in each row); `ConvexAnalysis.isSlopeEnclosure_of_hasFDerivWithinAt`: so does any
-  compact convex set of matrices containing the Jacobians (separation and the mean value
-  theorem).
+  theorem in each row; [Neumaier, Corollary 5.1.5][Neumaier1990] for continuously differentiable
+  `f`); `ConvexAnalysis.isSlopeEnclosure_of_hasFDerivWithinAt`: so does any compact convex set of
+  matrices containing the Jacobians (separation and the mean value theorem;
+  [Neumaier, Proposition 5.1.4][Neumaier1990] for the closed convex hull of the Jacobians of a
+  continuously differentiable `f`).
 * `ConvexAnalysis.exists_isFixedPt_of_krawczyk_subset`,
-  `ConvexAnalysis.exists_eq_zero_of_krawczyk_subset`: the **Krawczyk existence test**. If
-  `K ⊆ X`, then `x ↦ x - Y *ᵥ f x` has a fixed point in `X`, and `f` has a zero in `X` if `Y` is
+  `ConvexAnalysis.exists_eq_zero_of_krawczyk_subset`: the **Krawczyk existence test**
+  [Moore][Moore1977], [Moore–Kearfott–Cloud, Theorem 8.2][MooreKearfottCloud2009]. If `K ⊆ X`,
+  then `x ↦ x - Y *ᵥ f x` has a fixed point in `X`, and `f` has a zero in `X` if `Y` is
   invertible.
 * `ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior`: the **strict Krawczyk
-  test**. If `K ⊆ interior X`, then `f` has exactly one zero in `X`, and `Y` and every `A ∈ 𝒜` are
-  invertible (`ConvexAnalysis.isUnit_of_krawczyk_subset_interior`,
-  `ConvexAnalysis.isUnit_of_mem_of_krawczyk_subset_interior`).
+  test** [Neumaier, Theorem 5.1.8 (iii)][Neumaier1990],
+  [Moore–Kearfott–Cloud, Theorem 8.3][MooreKearfottCloud2009]. If `K ⊆ interior X`, then `f` has
+  exactly one zero in `X`, and `Y` and every `A ∈ 𝒜` are invertible
+  (`ConvexAnalysis.isUnit_of_krawczyk_subset_interior`,
+  `ConvexAnalysis.isUnit_of_mem_of_krawczyk_subset_interior`; compare
+  [Neumaier, Proposition 5.1.10][Neumaier1990]).
 * `ConvexAnalysis.mem_intervalNewton_of_eq_zero`, `ConvexAnalysis.mem_krawczyk_of_eq_zero`: every
   zero of `f` in `X` lies in `N(X)` and in `K(X)`; hence the **exclusion tests**
   `ConvexAnalysis.ne_zero_of_intervalNewton_inter_eq_empty` and
-  `ConvexAnalysis.ne_zero_of_krawczyk_inter_eq_empty`, and the **interval Newton iteration**
-  `X (k + 1) ⊇ N(X k) ∩ X k` keeps every zero (`ConvexAnalysis.mem_of_intervalNewton_inter_subset`).
+  `ConvexAnalysis.ne_zero_of_krawczyk_inter_eq_empty`
+  ([Neumaier, Theorems 5.1.7 (i), (ii) and 5.1.8 (i), (ii)][Neumaier1990]), and the
+  **interval Newton iteration** `X (k + 1) ⊇ N(X k) ∩ X k` keeps every zero
+  (`ConvexAnalysis.mem_of_intervalNewton_inter_subset`).
 * `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset`: the **interval Newton existence
-  test**. If `𝒜` is compact, convex and consists of invertible matrices, and `N(X) ⊆ X`, then `f`
-  has exactly one zero in `X`.
+  test** [Neumaier, Theorems 5.1.7 (iii) and 5.4.2 (iii)][Neumaier1990]. If `𝒜` is compact,
+  convex and consists of invertible matrices, and `N(X) ⊆ X`, then `f` has exactly one zero in
+  `X`.
 * `ConvexAnalysis.intervalNewton_diam_succ_le`, `ConvexAnalysis.intervalNewton_tendsto_diam`:
   **quadratic convergence** of the idealized interval Newton iteration, with `X (k + 1)` the
   exact set `N(X k) ∩ X k` or its interval hull. If the inverses of the members of `𝒜 k` are
   bounded by `β` and `𝒜 k` lies within `L · diam (X k)` of a fixed matrix `J` (for example
   `J = f'(x*)` and a Lipschitz Jacobian), then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`, and the
-  diameters tend to `0` once `4 β L diam (X 0) < 1`.
+  diameters tend to `0` once `4 β L diam (X 0) < 1`. Neumaier's quadratic convergence results,
+  [Neumaier, Theorems 5.2.14 and 5.2.15][Neumaier1990], are for related iterations (a Newton step
+  at a point, and the Krawczyk iteration with a varying Lipschitz matrix).
 * `ConvexAnalysis.diam_Icc_sInf_sSup` (in `ConvexAnalysis.Box`): the interval hull
   `Icc (sInf s) (sSup s)` of a bounded set `s` (the smallest box containing it) has the diameter of
   `s`, in the sup norm.
@@ -83,8 +107,10 @@ not their interval hulls. This is the most general form of the tests: in practic
 `N(X)` are replaced by interval enclosures, which are supersets. Mathlib's `NonemptyInterval`
 would fix boxes as the only shape; `Matrix` has no entrywise order in Mathlib, so interval
 matrices are `ConvexAnalysis.matrixIcc`. The base point is written `x₀` (`x̃` in the literature,
-usually the midpoint of `X`); it need not be the midpoint, and for the existence tests not even
-in `X`, since only the slopes at `x₀` are used.
+usually the midpoint of `X`, the best choice for the Krawczyk operator by
+[Neumaier, Theorem 5.1.9][Neumaier1990]); it need not be the midpoint, and for the existence tests
+not even in `X`, since only the slopes at `x₀` are used. Neumaier assumes `x̃ ∈ interior X` for
+the uniqueness tests; here `x₀ ∈ X` suffices.
 
 * Krawczyk: for `x ∈ X` and a slope `A` at `x₀`,
   `x - Y *ᵥ f x = x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) ∈ K`, so `K ⊆ X` makes
@@ -97,7 +123,8 @@ in `X`, since only the slopes at `x₀` are used.
   (`ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`) applies to the
   correspondence `(x, A) ↦ {x₀ - A⁻¹ *ᵥ f x₀} × {B ∈ 𝒜 | f x - f x₀ = B *ᵥ (x - x₀)}` on
   `X × 𝒜`; at a fixed point `(x, A)`, `f x = f x₀ + A *ᵥ (x - x₀) = 0`. The values are convex
-  because `𝒜` is. Convexity cannot be dropped when only the slopes at `x₀` are enclosed: in
+  because `𝒜` is. Neumaier's Lipschitz and slope sets are convex by definition.
+  Convexity cannot be dropped when only the slopes at `x₀` are enclosed: in
   dimension one, `f x = c + |x|` with `0 < c < 1` has the slopes `±1` at `x₀ = 0`, so
   `𝒜 = {-1, 1}` is a compact set of invertible matrices enclosing them, and
   `N = {-c, c} ⊆ [-1, 1]`, but `f` has no zero.
@@ -129,7 +156,11 @@ methods (searched on 2026-11-30).
 * [R. E. Moore, *A test for existence of solutions to nonlinear systems*][Moore1977], SIAM J. Numer.
   Anal. 14 (1977), 611–615.
 * [A. Neumaier, *Interval Methods for Systems of Equations*][Neumaier1990], Cambridge University
-  Press, 1990, Chapter 5.
+  Press, 1990, Chapter 5. Neumaier credits Theorem 5.1.7 (i), (ii) to Moore (1966), 5.1.7 (iii) to
+  Nickel (1971), 5.1.8 (i), (ii) to Krawczyk (1969) and 5.1.8 (iii) to Kahan (1968) and Moore
+  (1977).
+* [R. E. Moore, R. B. Kearfott, M. J. Cloud, *Introduction to Interval
+  Analysis*][MooreKearfottCloud2009], SIAM, 2009, Chapter 8.
 * [E. Hansen, G. W. Walster, *Global Optimization Using Interval Analysis*][HansenWalster2004], 2nd
   ed., Marcel Dekker, 2004.
 * [S. M. Rump, *Verification methods: Rigorous results using floating-point arithmetic*][Rump2010],
@@ -187,8 +218,9 @@ variable {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ι → ℝ} {𝒜 ℬ :
   {s t : Set (ι → ℝ)}
 
 /-- A set `𝒜` of matrices **encloses the slopes** of `f` on `s` if for all `x, y ∈ s` some
-`A ∈ 𝒜` satisfies `f x - f y = A *ᵥ (x - y)`. For differentiable `f` on a convex set, an interval
-matrix containing the Jacobians is one
+`A ∈ 𝒜` satisfies `f x - f y = A *ᵥ (x - y)`. This is (6) of [Neumaier, Section 5.1][Neumaier1990],
+where such an `𝒜` is called a *Lipschitz set* if it is also closed, convex and bounded. For
+differentiable `f` on a convex set, an interval matrix containing the Jacobians is one
 (`ConvexAnalysis.isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt`). -/
 def IsSlopeEnclosure (𝒜 : Set (Matrix ι ι ℝ)) (f : (ι → ℝ) → ι → ℝ) (s : Set (ι → ℝ)) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, ∃ A ∈ 𝒜, f x - f y = A *ᵥ (x - y)
@@ -203,7 +235,8 @@ theorem IsSlopeEnclosure.mono (h : IsSlopeEnclosure 𝒜 f s) (h𝒜 : 𝒜 ⊆ 
 `A ∈ 𝒜` satisfies `f x - f x₀ = A *ᵥ (x - x₀)`. This is all that the exclusion tests, the
 Krawczyk and interval Newton existence tests and the convergence of the interval Newton method
 use; uniqueness needs the slopes between all pairs of points (`ConvexAnalysis.IsSlopeEnclosure`).
-The point `x₀` need not lie in `s`. -/
+The point `x₀` need not lie in `s`. A closed, convex and bounded such `𝒜` is a *slope set* at `x₀`
+in the sense of (3) in [Neumaier, Section 5.4][Neumaier1990]. -/
 def IsSlopeEnclosureAt (𝒜 : Set (Matrix ι ι ℝ)) (f : (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ)
     (s : Set (ι → ℝ)) : Prop :=
   ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀)
@@ -250,7 +283,9 @@ set `s` at every `x ∈ s`, and the Jacobian matrices of `f' x` lie in the inter
 `[A₁, A₂]` for all `x ∈ s`, then `[A₁, A₂]` encloses the slopes of `f` on `s`. The mean value
 theorem is applied to each component of `f` separately, so each row of the slope matrix is a row
 of the Jacobian at a different point of the segment; this is why interval matrices, which allow
-rows from different matrices, are the natural enclosures. -/
+rows from different matrices, are the natural enclosures. [Neumaier, Corollary 5.1.5][Neumaier1990]
+states this for continuously differentiable `f`; here `f` need only have a derivative within
+`s`. -/
 theorem isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt [DecidableEq ι]
     {f' : (ι → ℝ) → (ι → ℝ) →L[ℝ] ι → ℝ} (hs : Convex ℝ s)
     (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) {A₁ A₂ : Matrix ι ι ℝ}
@@ -293,7 +328,9 @@ convex set `𝒜` for all `x ∈ s`, then `𝒜` encloses the slopes of `f` on `
 `f x - f y` were not in the compact convex set `{A *ᵥ (x - y) | A ∈ 𝒜}`, a linear functional `ℓ`
 would separate it, contradicting the mean value theorem for `t ↦ ℓ (f (y + t (x - y)))`. For
 interval matrices, `ConvexAnalysis.isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt` needs
-neither compactness nor convexity. -/
+neither compactness nor convexity. [Neumaier, Proposition 5.1.4][Neumaier1990] proves this for the
+closed convex hull of the Jacobians of a continuously differentiable `f`; here any compact convex
+superset works and no continuity of the derivative is needed. -/
 theorem isSlopeEnclosure_of_hasFDerivWithinAt [DecidableEq ι]
     {f' : (ι → ℝ) → (ι → ℝ) →L[ℝ] ι → ℝ} (hs : Convex ℝ s)
     (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
@@ -343,7 +380,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {f : (ι → ℝ) → ι →
 /-- The range of the **Krawczyk operator**
 `K(s) = {x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) | A ∈ 𝒜, x ∈ s}`, for a matrix `Y` (usually
 an approximate inverse of the midpoint of `𝒜`) and a point `x₀` (usually the midpoint of the
-box `s`). Interval arithmetic computes a box containing it. -/
+box `s`). Interval arithmetic computes a box containing it. This is the exact range of the
+operator (25) of [Krawczyk, Section 10][Krawczyk1969], of (13) in
+[Neumaier, Section 5.1][Neumaier1990] and of (8.13) in
+[Moore–Kearfott–Cloud][MooreKearfottCloud2009], for any set of matrices `𝒜` and any `x₀`. -/
 def krawczyk (f : (ι → ℝ) → ι → ℝ) (𝒜 : Set (Matrix ι ι ℝ)) (Y : Matrix ι ι ℝ) (x₀ : ι → ℝ)
     (s : Set (ι → ℝ)) : Set (ι → ℝ) :=
   image2 (fun A x ↦ x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀)) 𝒜 s
@@ -367,13 +407,17 @@ theorem sub_mulVec_mem_krawczyk (hA : A ∈ 𝒜) (hx : x ∈ s) (h : f x - f x�
   abel
 
 /-- Every zero of `f` in `s` lies in the Krawczyk operator, if `𝒜` encloses the slopes of `f` at
-`x₀` on `s`. -/
+`x₀` on `s` ([Krawczyk, Section 10][Krawczyk1969]; [Neumaier, Theorem 5.1.8 (i)][Neumaier1990],
+and [Neumaier, Corollary 5.4.3 (i)][Neumaier1990] for slope matrices). Here `𝒜` is any set of
+matrices and `x₀` need not lie in `s`. -/
 theorem mem_krawczyk_of_eq_zero (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hx : x ∈ s) (hfx : f x = 0) : x ∈ krawczyk f 𝒜 Y x₀ s := by
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   simpa [hfx] using sub_mulVec_mem_krawczyk (Y := Y) hA hx h
 
-/-- The **Krawczyk exclusion test**: if `K(s) ∩ s = ∅`, then `f` has no zero in `s`. -/
+/-- The **Krawczyk exclusion test** [Neumaier, Theorem 5.1.8 (ii)][Neumaier1990],
+[Neumaier, Corollary 5.4.3 (ii)][Neumaier1990]: if `K(s) ∩ s = ∅`, then `f` has no zero in `s`.
+In dimension one it is part of [Krawczyk][Krawczyk1969]. -/
 theorem ne_zero_of_krawczyk_inter_eq_empty (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hK : krawczyk f 𝒜 Y x₀ s ∩ s = ∅) (hx : x ∈ s) : f x ≠ 0 := fun hfx ↦ by
   have h : x ∈ krawczyk f 𝒜 Y x₀ s ∩ s := ⟨mem_krawczyk_of_eq_zero h𝒜 hx hfx, hx⟩
@@ -392,8 +436,12 @@ theorem exists_isFixedPt_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   exact sub_mulVec_mem_krawczyk hA hx h
 
-/-- The **Krawczyk existence test** ([Moore 1977][Moore1977]): if `𝒜` encloses the slopes of `f` at
-`x₀` on the box `X = Icc a b`, `Y` is invertible and `K(X) ⊆ X`, then `f` has a zero in `X`. -/
+/-- The **Krawczyk existence test** ([Moore][Moore1977],
+[Moore–Kearfott–Cloud, Theorem 8.2][MooreKearfottCloud2009]): if `𝒜` encloses the slopes of `f` at
+`x₀` on the box `X = Icc a b`, `Y` is invertible and `K(X) ⊆ X`, then `f` has a zero in `X`.
+Moore–Kearfott–Cloud take the interval Jacobian for `𝒜` and `x₀ ∈ X`; here `𝒜` is any set of
+matrices enclosing the slopes at `x₀`, and `x₀` is arbitrary. [Neumaier][Neumaier1990] states only
+the strict form (`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior`). -/
 theorem exists_eq_zero_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
     (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b)) (hY : IsUnit Y)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ Icc a b) : ∃ x ∈ Icc a b, f x = 0 := by
@@ -464,7 +512,10 @@ private theorem abs_mulVec_lt_of_krawczyk_subset_interior (hab : a ≤ b)
   rw [hMu, abs_sub_lt_iff, Pi.sub_apply]
   constructor <;> linarith [h1i.1, h1i.2, h2i.1, h2i.2]
 
-/-- If `K(X) ⊆ interior X`, then `Y * A` is invertible for every `A ∈ 𝒜`. -/
+/-- If `K(X) ⊆ interior X`, then `Y * A` is invertible for every `A ∈ 𝒜`. For an interval matrix
+`𝒜`, [Neumaier, Proposition 5.1.10][Neumaier1990] gives the stronger conclusion that the spectral
+radius of `|Y 𝒜 - 1|` is less than one, and [Neumaier, Theorem 5.1.8 (iii)][Neumaier1990] that `𝒜`
+is strongly regular. -/
 theorem isUnit_mul_of_krawczyk_subset_interior (hab : a ≤ b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) (hA : A ∈ 𝒜) : IsUnit (Y * A) := by
   simpa using isUnit_one_sub_of_forall_abs_mulVec_lt (sub_nonneg.2 hab)
@@ -480,9 +531,13 @@ theorem isUnit_of_mem_of_krawczyk_subset_interior (hab : a ≤ b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) (hA : A ∈ 𝒜) : IsUnit A :=
   isUnit_of_mul_isUnit_right (isUnit_mul_of_krawczyk_subset_interior hab hK hA)
 
-/-- The **strict Krawczyk test** (as in [Rump's survey][Rump2010]): if `𝒜` encloses the slopes of
-the continuous map `f` on the box `X = Icc a b`, `x₀ ∈ X`, and `K(X) ⊆ interior X`, then `f` has
-exactly one zero in `X`. No invertibility of `Y` or of the members of `𝒜` is assumed: it follows. -/
+/-- The **strict Krawczyk test** [Neumaier, Theorem 5.1.8 (iii)][Neumaier1990] (credited there to
+Kahan (1968) and [Moore][Moore1977]; see also
+[Moore–Kearfott–Cloud, Theorem 8.3][MooreKearfottCloud2009] and [Rump's survey][Rump2010]): if
+`𝒜` encloses the slopes of the continuous map `f` on the box `X = Icc a b`, `x₀ ∈ X`, and
+`K(X) ⊆ interior X`, then `f` has exactly one zero in `X`. No invertibility of `Y` or of the
+members of `𝒜` is assumed: it follows. Neumaier assumes a Lipschitz matrix and
+`x₀ ∈ interior X`, Moore–Kearfott–Cloud a cube with `x₀` its midpoint. -/
 theorem existsUnique_eq_zero_of_krawczyk_subset_interior (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) :
@@ -507,7 +562,9 @@ variable {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ι → ℝ} {𝒜 : Set
 /-- The **interval Newton operator** `N = {x₀ - v | A *ᵥ v = f x₀ for some A ∈ 𝒜}`: the
 solution set of the interval linear system `𝒜 v ∋ f x₀`, subtracted from `x₀`. Interval Gaussian
 elimination computes a box containing it, and the interval Gauss–Seidel step a box containing
-its intersection with the current box. -/
+its intersection with the current box [Neumaier, Sections 4.3 and 4.5][Neumaier1990]. Neumaier's
+Newton operator `N(x̃, x) = x̃ - A^H F(x̃)`, (11) in [Neumaier, Section 5.1][Neumaier1990], is the
+interval hull of this set. -/
 def intervalNewton (f : (ι → ℝ) → ι → ℝ) (𝒜 : Set (Matrix ι ι ℝ)) (x₀ : ι → ℝ) :
     Set (ι → ℝ) :=
   {z | ∃ A ∈ 𝒜, A *ᵥ (x₀ - z) = f x₀}
@@ -523,14 +580,18 @@ theorem intervalNewton_mono {ℬ : Set (Matrix ι ι ℝ)} (h𝒜 : 𝒜 ⊆ ℬ
     intervalNewton f 𝒜 x₀ ⊆ intervalNewton f ℬ x₀ := fun _ ⟨A, hA, h⟩ ↦ ⟨A, h𝒜 hA, h⟩
 
 /-- Every zero of `f` in `s` lies in the interval Newton operator, if `𝒜` encloses the slopes of
-`f` at `x₀` on `s`. -/
+`f` at `x₀` on `s` ([Neumaier, Theorems 5.1.7 (i) and 5.4.2 (i)][Neumaier1990],
+[Moore–Kearfott–Cloud, Theorem 8.1][MooreKearfottCloud2009] in dimension one). Here `𝒜` is any
+set of matrices. -/
 theorem mem_intervalNewton_of_eq_zero (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hx : x ∈ s) (hfx : f x = 0) : x ∈ intervalNewton f 𝒜 x₀ := by
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   refine ⟨A, hA, ?_⟩
   rw [← neg_sub x x₀, mulVec_neg, ← h, hfx, zero_sub, neg_neg]
 
-/-- The **interval Newton exclusion test**: if `N ∩ s = ∅`, then `f` has no zero in `s`. -/
+/-- The **interval Newton exclusion test**
+[Neumaier, Theorems 5.1.7 (ii) and 5.4.2 (ii)][Neumaier1990]: if `N ∩ s = ∅`, then `f` has no
+zero in `s`. -/
 theorem ne_zero_of_intervalNewton_inter_eq_empty
     (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hN : intervalNewton f 𝒜 x₀ ∩ s = ∅) (hx : x ∈ s) : f x ≠ 0 := fun hfx ↦ by
@@ -542,7 +603,9 @@ theorem ne_zero_of_intervalNewton_inter_eq_empty
 `x₀ k` on `X k`, and each `X (k + 1)` contains `N(X k) ∩ X k` (for example, is equal to it, is
 the intersection of `X k` with a box enclosing `N(X k)`, or is the result of an interval
 Gauss–Seidel step), then every zero of `f` in `X 0` lies in every `X k`. In particular, if some
-`X k` is empty, `f` has no zero in `X 0`. -/
+`X k` is empty, `f` has no zero in `X 0`. Compare the iteration (1) of
+[Neumaier, Section 5.2][Neumaier1990] and, in dimension one,
+[Moore–Kearfott–Cloud, Theorem 8.1][MooreKearfottCloud2009]. -/
 theorem mem_of_intervalNewton_inter_subset {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
     {𝒜 : ℕ → Set (Matrix ι ι ℝ)}
     (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
@@ -556,7 +619,8 @@ theorem mem_of_intervalNewton_inter_subset {X : ℕ → Set (ι → ℝ)} {x₀ 
 invertible matrices (for example an interval matrix `ConvexAnalysis.matrixIcc A₁ A₂` without
 singular members) that encloses the slopes of the continuous map `f` at `x₀` on the box
 `X = Icc a b`. If `N ⊆ X`, then `f` has a zero in `X`. Convexity of `𝒜` is needed (see the
-implementation notes). -/
+implementation notes). [Neumaier, Theorem 5.4.2 (iii)][Neumaier1990] assumes `N ⊆ interior X` and
+`x₀ ∈ X`; here `N ⊆ X` suffices and `x₀` is arbitrary. -/
 theorem exists_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
     (hunit : ∀ A ∈ 𝒜, IsUnit A) (hslope : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b))
@@ -607,10 +671,13 @@ theorem exists_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
   rw [← neg_sub x₀ p.1, mulVec_neg, hp.1] at h
   exact ⟨p.1, hpK.1, by simpa using h⟩
 
-/-- The **interval Newton existence and uniqueness test** (compare
-[Neumaier, Chapter 5][Neumaier1990]): let `𝒜` be a compact convex set of invertible matrices (for
-example an interval matrix without singular members) that encloses the slopes of the continuous map
-`f` on the box `X = Icc a b`, and `x₀ ∈ X`. If `N ⊆ X`, then `f` has exactly one zero in `X`. -/
+/-- The **interval Newton existence and uniqueness test**
+[Neumaier, Theorem 5.1.7 (iii)][Neumaier1990] (credited there to Nickel (1971)): let
+`𝒜` be a compact convex set of invertible matrices (for example an interval matrix without
+singular members) that encloses the slopes of the continuous map `f` on the box `X = Icc a b`, and
+`x₀ ∈ X`. If `N ⊆ X`, then `f` has exactly one zero in `X`. Neumaier assumes
+`x₀ ∈ interior X`, and [Moore–Kearfott–Cloud, Theorem 8.4][MooreKearfottCloud2009] assumes
+`N ⊆ interior X`; here `x₀ ∈ X` and `N ⊆ X` suffice. -/
 theorem existsUnique_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
     (hunit : ∀ A ∈ 𝒜, IsUnit A) (hs : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
@@ -646,7 +713,9 @@ interval hull `Icc (sInf S) (sSup S)` of `S = N(X k) ∩ X k` has both propertie
 (`Bornology.IsBounded.subset_Icc_sInf_sSup`, `ConvexAnalysis.diam_Icc_sInf_sSup`). Let the
 inverses of the members of `𝒜 k` be bounded by `β`, and `𝒜 k` lie within `L · diam (X k)` of a
 fixed matrix `J` (for example the Jacobian at a zero, when the Jacobian is Lipschitz). If `f` has
-a zero in `X 0`, then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`.
+a zero in `X 0`, then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`. Neumaier has no such statement
+for the Newton operator with a fixed set of matrices; his quadratic convergence results
+[Neumaier, Theorems 5.2.14 and 5.2.15][Neumaier1990] are for related iterations.
 
 This is the idealized method, with the exact solution set `N(X k)` or its interval hull. A
 computed enclosure of `N(X k)` by interval arithmetic may be wider, and then the diameter

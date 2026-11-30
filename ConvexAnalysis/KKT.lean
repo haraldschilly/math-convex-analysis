@@ -71,7 +71,8 @@ condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` 
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 19 and 27.
 * [S. Boyd, L. Vandenberghe, *Convex Optimization*][BV], Cambridge University Press, 2004, Chapter
   5.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 28.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 28
+  (Corollary 28.2.1, Theorem 28.3, Corollary 28.3.1) and Theorem 29.1.
 
 ## Tags
 
@@ -101,10 +102,11 @@ private theorem nonpos_of_forall_add_mul_neg {a c : ℝ} (h : ∀ T : ℝ, 0 ≤
   rw [e] at h1
   linarith [neg_abs_le a]
 
-/-- **Lagrange multipliers under Slater's condition** [R, Section 28][R], [BV, Chapter 5][BV]: if
-`p` is a lower bound of the convex `f₀` on `{y ∈ C | ∀ i, g i y ≤ 0}` for convex `g i` and a convex
-set `C` that contains a point `z` with `g i z < 0` for all `i`, then there are `μ ≥ 0` with
-`p ≤ f₀ y + ∑ μ i g i y` for all `y ∈ C`. No minimizer is needed. -/
+/-- **Lagrange multipliers under Slater's condition** [R, Corollary 28.2.1][R], [BV, Chapter 5][BV]:
+if `p` is a lower bound of the convex `f₀` on `{y ∈ C | ∀ i, g i y ≤ 0}` for convex `g i` and a
+convex set `C` that contains a point `z` with `g i z < 0` for all `i`, then there are `μ ≥ 0` with
+`p ≤ f₀ y + ∑ μ i g i y` for all `y ∈ C`. No minimizer is needed, and `E` is any real vector space
+(Rockafellar: `ℝⁿ` and `p` the infimum). -/
 theorem exists_lagrangeMultipliers_of_le {f₀ : E → ℝ} {g : ι → E → ℝ} {C : Set E}
     (hf₀ : ConvexOn ℝ C f₀) (hg : ∀ i, ConvexOn ℝ C (g i)) (hslater : ∃ z ∈ C, ∀ i, g i z < 0)
     {p : ℝ} (hp : ∀ y ∈ C, (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
@@ -275,7 +277,8 @@ theorem exists_dual_eq_primal {f₀ : E → ℝ} {g : ι → E → ℝ} {C : Set
     rw [iInf_coe_eq_sInf_image (S := {y ∈ C | ∀ i, g i y ≤ 0}) ⟨z, hzC, fun i ↦ (hzg i).le⟩ hbdd]
     exact le_iInf₂ fun y hy ↦ EReal.coe_le_coe_iff.2 (key y hy)
 
-/-- **Sensitivity: multipliers as subgradients of the value function** [BV, Chapter 5][BV]: under
+/-- **Sensitivity: multipliers as subgradients of the value function** [BV, Chapter 5][BV],
+[R, Theorem 29.1][R] (see also the remarks in [R, Section 28][R]): under
 Slater's condition, if `f₀` is bounded below on the feasible set `{y ∈ C | ∀ i, g i y ≤ 0}`, there
 is `μ ≥ 0` such that `-μ` is a subgradient at `0` of the value function
 `v u = inf {f₀ y | y ∈ C, ∀ i, g i y ≤ u i}` of the perturbed problems, that is,
@@ -371,10 +374,10 @@ theorem isMinOn_lagrangian_of_stationary (A : H →L[ℝ] K) (b : K) {x : H} (μ
   simp only [lagrangian]
   linarith [hu₀ y]
 
-/-- **KKT conditions are sufficient** [BV, Chapter 5][BV], for any functions: if `A x = b` and there
-are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0`
-and `μ i g i x = 0`, then `f₀ x ≤ f₀ y` for every feasible `y`. (`IsMinOn` does not say that `x`
-is feasible; with `g i x ≤ 0` it is a minimizer.) -/
+/-- **KKT conditions are sufficient** [BV, Chapter 5][BV], [R, Theorem 28.3][R], for any functions:
+if `A x = b` and there are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with
+`u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`, then `f₀ x ≤ f₀ y` for every feasible `y`.
+(`IsMinOn` does not say that `x` is feasible; with `g i x ≤ 0` it is a minimizer.) -/
 theorem isMinOn_of_kkt (A : H →L[ℝ] K) (b : K) {x : H} (hAx : A x = b) (μ : ι → ℝ) (ν : K)
     (u₀ : H) (u : ι → H) (hμ : ∀ i, 0 ≤ μ i) (hcs : ∀ i, μ i * g i x = 0)
     (hu₀ : u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x)
@@ -463,10 +466,11 @@ theorem exists_kkt_of_isMinOn_of_convex {C : Set H} (hC : Convex ℝ C)
   obtain ⟨u₀, u, hu₀, hu, rfl⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hw
   exact ⟨μ, u₀, u, _, hμ, hcs, hu₀, hu, hwN, add_neg_cancel _⟩
 
-/-- **KKT conditions are necessary** under Slater's condition [BV, Chapter 5][BV]: if `x` minimizes
-the convex continuous `f₀` subject to `g i ≤ 0` (convex continuous) and `A y = b`, and some `z` has
-`A z = b` and `g i z < 0` for all `i`, then there are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`,
-`u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`.
+/-- **KKT conditions are necessary** under Slater's condition [BV, Chapter 5][BV],
+[R, Theorem 28.3][R] with the Kuhn–Tucker theorem [R, Corollary 28.3.1][R] (there on `ℝⁿ`): if `x`
+minimizes the convex continuous `f₀` subject to `g i ≤ 0` (convex continuous) and `A y = b`, and
+some `z` has `A z = b` and `g i z < 0` for all `i`, then there are `μ ≥ 0`, `ν` and subgradients
+`u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`.
 `exists_kkt_of_isMinOn_of_eq_of_affine` (`PolyhedralDuality.lean`) needs no continuity of `f₀` and
 allows affine inequality constraints. -/
 theorem exists_kkt_of_isMinOn [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)

@@ -38,10 +38,11 @@ condition `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`
 
 ## Main statements
 
-* `ConvexAnalysis.newton_kantorovich`: the **Newton–Kantorovich theorem**: the iterates are
-  defined, stay in `closedBall x₀ t⋆`, satisfy `‖x (k + 1) - x k‖ ≤ t (k + 1) - t k`, and converge
-  to a zero `x'` of `F` with `‖x' - x k‖ ≤ t⋆ - t k` and `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`;
-  for convex `D`, `x'` is the only zero of `F` in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)` with
+* `ConvexAnalysis.newton_kantorovich`: the **Newton–Kantorovich theorem**
+  [Ortega–Rheinboldt, Theorem 12.6.2][OrtegaRheinboldt1970]: the iterates are defined, stay in
+  `closedBall x₀ t⋆`, satisfy `‖x (k + 1) - x k‖ ≤ t (k + 1) - t k`, and converge to a zero `x'`
+  of `F` with `‖x' - x k‖ ≤ t⋆ - t k` and `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`; for convex `D`,
+  `x'` is the only zero of `F` in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)` with
   `t⋆⋆ = (1 + √(1 - 2 h)) / (β L)`.
 * `ConvexAnalysis.newton_kantorovich_affine`: the same in affine covariant form.
 * The parts one by one, in affine covariant form: `ConvexAnalysis.isInvertible_newtonSeq`,
@@ -49,11 +50,12 @@ condition `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`
   `ConvexAnalysis.exists_tendsto_newtonSeq`, `ConvexAnalysis.apply_eq_zero_of_tendsto_newtonSeq`,
   `ConvexAnalysis.norm_sub_newtonSeq_le`, the error bounds
   `ConvexAnalysis.norm_sub_newtonSeq_le_pow` and `ConvexAnalysis.norm_sub_newtonSeq_le_pow_div`
-  (the form `(2 h)^(2^k) η / (2^k h)` for `h > 0`), and uniqueness
+  (the form `(2 h)^(2^k) η / (2^k h)` for `h > 0`, the estimate (5) of
+  [Ortega–Rheinboldt, Theorem 12.6.2][OrtegaRheinboldt1970]), and uniqueness
   `ConvexAnalysis.eq_of_tendsto_newtonSeq`, `ConvexAnalysis.eq_of_tendsto_newtonSeq_of_mem_union`.
 * **Local quadratic convergence** near a zero `xs` with `F' xs` invertible and `F'(xs)⁻¹ F'`
-  `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3` ([TW], [Rheinboldt][Rheinboldt1978]): from every
-  `x₀ ∈ closedBall xs ρ` the iterates stay in the ball
+  `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3` ([TW, Theorem 2.1, Corollary 2.1][TW],
+  [Rheinboldt][Rheinboldt1978]): from every `x₀ ∈ closedBall xs ρ` the iterates stay in the ball
   (`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`), are defined
   (`ConvexAnalysis.isInvertible_newtonSeq_of_mem_closedBall`), satisfy
   `‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`
@@ -100,9 +102,16 @@ Minimization, for `F = ∇f` on a real Hilbert space:
   `‖y - x (k + 1)‖ ≤ ω ‖y - x k‖² / (2 (1 - ω t k))`, compared with the recursions of `t⋆ - t k`
   and `t⋆⋆ - t k`.
 * The local theorem assumes `‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` with the inverse at the zero
-  `xs`, and `ω ρ < 2 / 3`; this is the condition `r A < 1 / 3` of Traub and Woźniakowski [TW] with
-  `A = ω / 2`, and the contraction factor `q = ω ρ / (2 (1 - ω ρ))` is their `q`; the radius
-  `2 / (3 β L)` for the classical condition is due to [Rheinboldt][Rheinboldt1978]. Deuflhard's
+  `xs`, and `ω ρ < 2 / 3`; this is the condition `A₂ Γ < 1 / 3` of [TW, Corollary 2.1][TW] in
+  their notation `A₂ = ω / 2`, `Γ = ρ` (their `A₂` is a supremum over the ball, here the bound is
+  assumed on `D ⊇ closedBall xs ρ`). The contraction factor `q = ω ρ / (2 (1 - ω ρ))` is the `q`
+  of [TW, Theorem 2.1][TW] with equality in their (2.3), and the one-step bound
+  `‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))` is their (2.6). Traub and
+  Woźniakowski credit the sufficiency of `A₂ Γ < 1 / 3`, that is, the radius `2 / (3 β L)` for the
+  classical condition, to Rheinboldt (the 1975 report version of [Rheinboldt1978]) and its
+  sharpness to den Heijer. The Newton attraction theorem
+  [Ortega–Rheinboldt, Theorem 10.2.2][OrtegaRheinboldt1970] gives local convergence of order two
+  without an explicit radius. Deuflhard's
   local theorem [Deuflhard, Chapter 2][Deuflhard] uses a different, affine covariant Lipschitz
   condition with the inverse at varying points. Uniqueness of the zero needs only `ω ρ < 2`: the
   linearization error at `xs` gives `‖y - xs‖ ≤ ω / 2 ‖y - xs‖²` for every zero `y`.
@@ -125,13 +134,13 @@ Minimization, for `F = ∇f` on a real Hilbert space:
 * [L. V. Kantorovich, G. P. Akilov, *Functional Analysis*][KantorovichAkilov1982], 2nd ed., Pergamon
   1982, Chapter XVIII.
 * [J. M. Ortega, W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
-  Variables*][OrtegaRheinboldt1970], Academic Press 1970, Section 12.6.
+  Variables*][OrtegaRheinboldt1970], Academic Press 1970, Theorems 10.2.2 and 12.6.2.
 * [J. M. Ortega, *The Newton–Kantorovich theorem*][Ortega1968], Amer. Math. Monthly 75 (1968),
   658–660.
 * [P. Deuflhard, *Newton Methods for Nonlinear Problems: Affine Invariance and Adaptive
   Algorithms*][Deuflhard], Springer 2004, Chapter 2.
 * [J. F. Traub, H. Woźniakowski, *Convergence and complexity of Newton iteration for operator
-  equations*][TW], J. ACM 26 (1979), 250–258.
+  equations*][TW], J. ACM 26 (1979), 250–258, Theorem 2.1 and Corollary 2.1.
 * [W. C. Rheinboldt, *An adaptive continuation process for solving systems of nonlinear
   equations*][Rheinboldt1978], Banach Center Publ. 3 (1978), 129–142.
 
@@ -937,7 +946,8 @@ theorem norm_sub_newtonSeq_le_pow (k : ℕ) :
     (kantorovichRadius_sub_kantorovichSeq_le_pow hω ((norm_nonneg _).trans hη) hh k)
 
 /-- **Error bound** of the Kantorovich theorem in the form `‖x' - x k‖ ≤ (2 h)^(2^k) η / (2^k h)`,
-for `0 < h = ω η ≤ 1 / 2`. -/
+for `0 < h = ω η ≤ 1 / 2`; with `ω = β γ` and `h = α` this is the estimate (5) of
+[Ortega–Rheinboldt, Theorem 12.6.2][OrtegaRheinboldt1970]. -/
 theorem norm_sub_newtonSeq_le_pow_div (hh₀ : 0 < ω * η) (k : ℕ) :
     ‖x' - newtonSeq F F' x₀ k‖ ≤ (2 * (ω * η)) ^ 2 ^ k * η / (2 ^ k * (ω * η)) := by
   have hω0 : ω ≠ 0 := left_ne_zero_of_mul hh₀.ne'
@@ -997,8 +1007,8 @@ include hx₀
 
 /-- **Local convergence of Newton's method**, the iterates stay in the ball: let `xs` be a zero
 of `F` with `F' xs` invertible and `‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on
-`D ⊇ closedBall xs ρ`, `ω ρ < 2 / 3` [TW]. From any `x₀ ∈ closedBall xs ρ`, the Newton iterates
-stay in `closedBall xs ρ`. -/
+`D ⊇ closedBall xs ρ`, `ω ρ < 2 / 3` [TW, Theorem 2.1, Corollary 2.1][TW]. From any
+`x₀ ∈ closedBall xs ρ`, the Newton iterates stay in `closedBall xs ρ`. -/
 theorem newtonSeq_mem_closedBall_of_mem_closedBall (k : ℕ) :
     newtonSeq F F' x₀ k ∈ closedBall xs ρ := by
   induction k with
@@ -1021,9 +1031,10 @@ theorem isInvertible_newtonSeq_of_mem_closedBall (k : ℕ) :
   (local_step_aux hFs hA hω hD hF hL hρ
     (newtonSeq_mem_closedBall_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀ k)).1
 
-/-- **Local quadratic convergence of Newton's method** [TW]: under the hypotheses of
-`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`,
-`‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`. -/
+/-- **Local quadratic convergence of Newton's method** [TW, Theorem 2.1][TW]: under the
+hypotheses of `ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`,
+`‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`, which is (2.6) of [TW] with
+`A₂ = ω / 2`. -/
 theorem norm_newtonSeq_succ_sub_le_of_mem_closedBall (k : ℕ) :
     ‖newtonSeq F F' x₀ (k + 1) - xs‖ ≤
       ω * ‖newtonSeq F F' x₀ k - xs‖ ^ 2 / (2 * (1 - ω * ‖newtonSeq F F' x₀ k - xs‖)) := by
@@ -1033,7 +1044,8 @@ theorem norm_newtonSeq_succ_sub_le_of_mem_closedBall (k : ℕ) :
 
 /-- **Local convergence of Newton's method**, linear rate: under the hypotheses of
 `ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`, `‖x k - xs‖ ≤ q ^ k ‖x₀ - xs‖` with
-`q = ω ρ / (2 (1 - ω ρ)) < 1`. -/
+`q = ω ρ / (2 (1 - ω ρ)) < 1`, the `q` of [TW, Theorem 2.1][TW] with equality in their (2.3)
+(`A₂ Γ = q / (1 + 2 q)`), and (2.5) there. -/
 theorem norm_newtonSeq_sub_le_of_mem_closedBall (k : ℕ) :
     ‖newtonSeq F F' x₀ k - xs‖ ≤ (ω * ρ / (2 * (1 - ω * ρ))) ^ k * ‖x₀ - xs‖ := by
   have hρ1 : 0 < 1 - ω * ρ := by linarith
@@ -1058,7 +1070,7 @@ theorem norm_newtonSeq_sub_le_of_mem_closedBall (k : ℕ) :
           mul_le_mul_of_nonneg_left ih hq0
       _ = _ := by ring
 
-/-- **Local convergence of Newton's method** [TW]: under the hypotheses of
+/-- **Local convergence of Newton's method** [TW, Theorem 2.1][TW]: under the hypotheses of
 `ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`, the Newton iterates converge to
 `xs`. -/
 theorem tendsto_newtonSeq_of_mem_closedBall : Tendsto (newtonSeq F F' x₀) atTop (𝓝 xs) := by
@@ -1149,7 +1161,8 @@ theorem newton_kantorovich_affine [CompleteSpace E] (hA : (F' x₀).IsInvertible
     fun hDc y hyD hFy hy ↦ eq_of_tendsto_newtonSeq hA hη hω hh hD hF hL hx' hDc hyD hFy hy⟩
 
 /-- **Newton–Kantorovich theorem** [Kantorovich–Akilov, Chapter XVIII][KantorovichAkilov1982],
-[Ortega–Rheinboldt, Section 12.6][OrtegaRheinboldt1970]. Let `F : E → G` between Banach spaces have
+[Ortega–Rheinboldt, Theorem 12.6.2][OrtegaRheinboldt1970] (there on `ℝⁿ`, with `γ = L` and
+`α = h`). Let `F : E → G` between Banach spaces have
 the derivative `F'` on `D ⊇ closedBall x₀ t⋆`, with `F' x₀` invertible, `‖F'(x₀)⁻¹‖ ≤ β`,
 `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `‖F' x - F' y‖ ≤ L ‖x - y‖` on `D`, and `h = β L η ≤ 1 / 2`. Here
 `t⋆ = (1 - √(1 - 2 h)) / (β L) = kantorovichRadius (β * L) η` and `t k = kantorovichSeq (β * L) η k`

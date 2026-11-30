@@ -12,8 +12,9 @@ public import ConvexAnalysis.Simplex
 
 Schauder's fixed point theorem: a continuous self-map of a nonempty compact convex set in a real
 normed space has a fixed point. It follows from Brouwer's theorem through the Schauder projection
-onto the convex hull of finitely many points; the form of Granas and Dugundji needs neither a closed
-domain nor completeness.
+onto the convex hull of finitely many points; the form of Granas and Dugundji
+[Granas–Dugundji, Theorem (6.3.2)][GranasDugundji2003] needs neither a closed domain nor
+completeness.
 
 ## Main statements
 
@@ -37,8 +38,9 @@ domain nor completeness.
   (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`) the
   generalization to locally convex spaces.
 * `ConvexAnalysis.exists_isFixedPt_of_convex_of_mapsTo_isCompact`: the form of Granas and
-  Dugundji. A continuous map `f` of a nonempty convex set `C` of a real normed space into a
-  compact set `L ⊆ C` has a fixed point; `C` need not be closed nor the space complete.
+  Dugundji, [Granas–Dugundji, Theorem (6.3.2)][GranasDugundji2003]. A continuous map `f` of a
+  nonempty convex set `C` of a real normed space into a compact set `L ⊆ C` has a fixed point;
+  `C` need not be closed nor the space complete.
   `ConvexAnalysis.exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact` is the same for a
   closed `C` and any compact `L`.
 * `ConvexAnalysis.exists_isFixedPt_of_isClosed_of_convex_of_totallyBounded_image`: in a Banach
@@ -64,7 +66,8 @@ Mathlib has no Schauder theorem.
 
 * [J. Schauder, *Der Fixpunktsatz in Funktionalräumen*][Schauder1930], Studia Math. 2 (1930),
   171–180.
-* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003,
+  Theorem (6.3.2).
 
 ## Tags
 
@@ -204,9 +207,11 @@ private theorem exists_mem_norm_sub_lt_of_totallyBounded_image {C : Set E} (hCc 
   rw [mem_ball, dist_comm, dist_eq_norm] at hx'
   exact ⟨x, hxC, hx'⟩
 
-/-- **Schauder's fixed point theorem** in the form of [Granas and Dugundji][GranasDugundji2003]: a
-continuous map `f` of a nonempty convex set `C` in a real normed space into a compact set `L ⊆ C`
-has a fixed point. Neither closedness of `C` nor completeness of the space is needed. -/
+/-- **Schauder's fixed point theorem** in the form of
+[Granas–Dugundji, Theorem (6.3.2)][GranasDugundji2003]: a continuous map `f` of a nonempty convex
+set `C` in a real normed space into a compact set `L ⊆ C` (a compact map in the sense of
+[Granas–Dugundji, Definition (6.1.1) (i)][GranasDugundji2003]) has a fixed point. Neither closedness
+of `C` nor completeness of the space is needed. -/
 theorem exists_isFixedPt_of_convex_of_mapsTo_isCompact {C L : Set E} (hCc : Convex ℝ C)
     (hne : C.Nonempty) {f : E → E} (hf : ContinuousOn f C) (hL : IsCompact L) (hLC : L ⊆ C)
     (hfL : MapsTo f C L) : ∃ x ∈ C, IsFixedPt f x := by
