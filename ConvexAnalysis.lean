@@ -46,5 +46,5 @@ import ConvexAnalysis.ClarkeBanach
 import ConvexAnalysis.BranchAndBound
 import ConvexAnalysis.IntervalArithmetic
 import ConvexAnalysis.BallArithmetic
-import ConvexAnalysis.BallArithmeticExamples
+import ConvexAnalysis.ComputerAssistedProofs
 import ConvexAnalysis.RadiiPolynomial

@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.BallArithmetic
 public import ConvexAnalysis.RadiiPolynomial
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 meta import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
@@ -28,7 +29,9 @@ written into the statements as decimal literals; inside Lean they are exact rati
   use only the axioms `propext`, `Classical.choice`, `Quot.sound`).
 * For polynomial equations the bounds are rational inequalities, which `norm_num` and `linarith`
   check (second example); the operator norm bound of the system in the third example is checked
-  entrywise by `dyadic_interval`.
+  entrywise by `dyadic_interval`. The fourth example computes the bound on `|1 - a f'(x)|` over
+  the ball in ball arithmetic (`ConvexAnalysis.Ball`): `1 - a (2 x)` lies in the ball
+  `1 - a • (2 * B)` for every `x ∈ B`, whose center and radius are numbers.
 
 ## Main statements
 
@@ -39,6 +42,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `[1.41421355, 1.41421357]`.
 * `ConvexAnalysis.existsUnique_circle_inter_hyperbola`: the system `x² + y² = 4`, `x y = 1` has
   exactly one solution `(x, y)` with `|x - 1.93185165| ≤ 10⁻⁸` and `|y - 0.51763809| ≤ 10⁻⁸`.
+* `ConvexAnalysis.existsUnique_mem_ball_sq_eq_two`: `x² = 2` has exactly one solution in the ball
+  `⟨1.41421356, 10⁻⁸⟩`, with the derivative bound computed in ball arithmetic.
 
 ## Implementation notes
 
@@ -49,8 +54,10 @@ written into the statements as decimal literals; inside Lean they are exact rati
 * The precision of `dyadic_interval` is set by hand: `prec := 50` (dyadic numbers with
   resolution `2⁻⁵⁰`) resolves the tight defect bound `Y = 10⁻¹¹`, since
   `|a f(x₀)| ≈ 0.98 · 10⁻¹¹` (the tactic proves `9.7 · 10⁻¹² ≤ |a f(x₀)|` and refutes
-  `|a f(x₀)| ≤ 9 · 10⁻¹²`). For the radius `10⁻⁶` around `0.567143`, `prec := 40` suffices. The
-  whole file is checked in a few seconds.
+  `|a f(x₀)| ≤ 9 · 10⁻¹²`). The whole file is checked in a few seconds.
+* Ball arithmetic. `ConvexAnalysis.Ball ℝ` has real centers and radii, so a ball computation is
+  checked by `norm_num` on its center and radius, not by the kernel's dyadic evaluation of
+  `dyadic_interval`; there is no `inclusion` extension for balls yet.
 * `dyadic_interval` has no division for `ℝ` yet, so the approximate inverses are written as
   decimal numbers (`a = 0.63810374 ≈ 1 / (1 + exp (-Ω))`), not as quotients.
 
@@ -63,8 +70,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 
 ## Tags
 
-computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic,
-`dyadic_interval`, omega constant
+computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
+arithmetic, `dyadic_interval`, omega constant
 -/
 
 @[expose] public section
@@ -104,6 +111,40 @@ theorem existsUnique_sq_sub_two_eq_zero :
   · norm_num [abs_le]
   · rw [abs_le]
     constructor <;> linarith [hx.1, hx.2]
+
+/-- **`√2` to within `10⁻⁸`, with ball arithmetic**: `x² = 2` has exactly one solution in the
+ball `B = ⟨1.41421356, 10⁻⁸⟩`. As in `ConvexAnalysis.existsUnique_sq_sub_two_eq_zero`, the radii
+polynomial theorem is applied with `a = 0.35355339`, `Y = 3 · 10⁻⁹` and `Z = 10⁻⁷`; the bound
+`|1 - a f'(x)| ≤ Z` for all `x ∈ B` comes from ball arithmetic: `1 - a (2 x)` lies in the ball
+`1 - a • (2 * B)` (`ConvexAnalysis.Ball.sub_mem_sub`, `ConvexAnalysis.Ball.smul_mem_smul`,
+`ConvexAnalysis.Ball.mul_mem_mul`), whose center `1 - 2 a x₀` and radius `2 |a| 10⁻⁸` are
+numbers, and `|y| ≤ |c| + r` for `y` in a ball `⟨c, r⟩`. -/
+theorem existsUnique_mem_ball_sq_eq_two :
+    ∃! x : ℝ, x ∈ (⟨1.41421356, (1e-8 : ℝ).toNNReal⟩ : Ball ℝ) ∧ x ^ 2 - 2 = 0 := by
+  set B : Ball ℝ := ⟨1.41421356, (1e-8 : ℝ).toNNReal⟩
+  have hIcc : ∀ x, x ∈ B ↔ x ∈ Icc (1.41421356 - 1e-8) (1.41421356 + 1e-8) := fun x ↦ by
+    rw [Ball.mem_iff_mem_Icc]
+    simp only [B, Real.coe_toNNReal _ (by norm_num : (0 : ℝ) ≤ 1e-8)]
+  simp_rw [hIcc]
+  refine existsUnique_eq_zero_of_radii_polynomial_real (f' := fun x ↦ 2 * x)
+    (a := 0.35355339) (Y := 3e-9) (Z := 1e-7) (fun x _ ↦ ?_) ?_ (fun x hx ↦ ?_)
+    (by norm_num) (by norm_num)
+  · simpa using ((hasDerivAt_pow 2 x).sub_const 2).hasDerivWithinAt
+  · norm_num [abs_le]
+  · -- ball arithmetic: `1 - a (2 x) ∈ 1 - a • (2 * B)`
+    have h := Ball.sub_mem_sub (Ball.mem_point (1 : ℝ)) (Ball.smul_mem_smul (0.35355339 : ℝ)
+      (Ball.mul_mem_mul (Ball.mem_point (2 : ℝ)) ((hIcc x).2 hx)))
+    rw [Ball.mem_iff] at h
+    have hc : (Ball.point 1 - (0.35355339 : ℝ) • (Ball.point 2 * B)).center =
+        1 - 0.35355339 * (2 * 1.41421356) := rfl
+    have hr : ((Ball.point 1 - (0.35355339 : ℝ) • (Ball.point 2 * B)).radius : ℝ) =
+        0.35355339 * (2 * 1e-8) := by
+      simp [B, Ball.point, Real.coe_toNNReal']
+      norm_num
+    rw [hc, hr, smul_eq_mul, Real.norm_eq_abs] at h
+    have h' := abs_sub_abs_le_abs_sub (1 - 0.35355339 * (2 * x)) (1 - 0.35355339 * (2 * 1.41421356))
+    norm_num [abs_of_neg] at h h' ⊢
+    linarith
 
 /-- The sup norm of `(m₁₁ v₁ + m₁₂ v₂, m₂₁ v₁ + m₂₂ v₂)` is at most the largest absolute row sum
 of the matrix times `‖v‖`, the operator norm bound of a `2 × 2` matrix on `ℝ × ℝ`. -/

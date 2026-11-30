@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.IntervalArithmetic
 public import ConvexAnalysis.IntervalNewton
 public import ConvexAnalysis.Kantorovich
 public import Mathlib.Topology.MetricSpace.Contracting
@@ -16,21 +17,27 @@ Computer-assisted proofs in rigorous numerics show that an equation `F x = 0` on
 has a unique solution near a numerical approximation `x₀`. One picks an approximate inverse `A`
 of `F'(x₀)` and bounds, with ball or interval arithmetic,
 * the defect `‖A (F x₀)‖ ≤ Y`, and
-* the deviation of `A F'(x)` from the identity, `‖1 - A F'(x)‖ ≤ Z` for `x ∈ closedBall x₀ r`.
+* the deviation of `A F'(x)` from the identity, `‖1 - A F'(x)‖ ≤ Z` for all `x ∈ closedBall x₀ r`
+  (a bound over the whole ball, not only at its center).
 
 If the **radii polynomial** `p(r) = Y + Z r - r` is `≤ 0` and `Z < 1`, the Newton-like map
 `T x = x - A (F x)` maps `closedBall x₀ r` into itself and is a contraction there (mean value
 theorem), so by Banach's fixed point theorem `T` has a unique fixed point in the ball, which is
-the unique zero of `F` in the ball if `A` is injective [Day, Lessard, Mischaikow][DLM2007],
-[van den Berg, Lessard][vandenBergLessard2015]. The bound `Z = Z(r)` may depend on `r`; in the
-common case `Z(r) = Z₀ + Z₁ r` the polynomial `p(r) = Z₁ r² - (1 - Z₀) r + Y` is quadratic, and
-it is negative exactly between its two zeros.
+the unique zero of `F` in the ball if `A` is injective. This single-norm form is the one of the
+later literature ([van den Berg, Lessard][vandenBergLessard2015]); it is a norm form of
+[Day–Lessard–Mischaikow, Theorem 2.1][DLM2007], which is stated componentwise in a weighted sup
+norm (see `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial`). The bound `Z = Z(r)` may
+depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
+`p(r) = Z₁ r² - (1 - Z₀) r + Y` is quadratic, and it is negative exactly between its two zeros.
 
 ## Main definitions
 
 * `ConvexAnalysis.newtonLikeMap A F`: the map `x ↦ x - A (F x)`.
-* `ConvexAnalysis.radiiPolynomialRoot a b Y`: the smaller zero `2 Y / (b + √(b² - 4 a Y))` of
-  `a r² - b r + Y`.
+* `ConvexAnalysis.radiiPolynomial a b Y r`: the quadratic radii polynomial `a r² - b r + Y`.
+* `ConvexAnalysis.radiiPolynomialRoot a b Y`: its zero `2 Y / (b + √(b² - 4 a Y))`, the smaller
+  zero for `a > 0`.
+* `ConvexAnalysis.intervalKrawczyk f M Y x₀ X`: the Krawczyk operator evaluated in interval
+  arithmetic, for an interval matrix `M` and a box `X`.
 
 ## Main statements
 
@@ -54,8 +61,10 @@ it is negative exactly between its two zeros.
   `Y + Z₀ r + Z₂ / 2 r² - r` (Taylor's formula instead of the mean value theorem).
 * `ConvexAnalysis.existsUnique_eq_zero_of_kantorovich`: for `A = F'(x₀)⁻¹`, the sharper
   polynomial is Kantorovich's majorant, and for `h = ω η < 1 / 2` the radii polynomial theorem
-  gives the unique zero in `closedBall x₀ t⋆` of `ConvexAnalysis.newton_kantorovich_affine`,
-  with the simplified Newton method instead of Newton's method.
+  gives a zero in `closedBall x₀ t⋆`, the only one there, from a Lipschitz bound of `F'` at `x₀`
+  only, with the simplified Newton method instead of Newton's method;
+  `ConvexAnalysis.existsUnique_eq_zero_of_kantorovich_of_subset` is the corollary in the setting
+  of `ConvexAnalysis.newton_kantorovich_affine`.
 * `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_of_finiteDimensional`: in finite
   dimension `A` is injective as soon as `‖1 - A F'(x₀)‖ < 1`.
 * `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real`: the scalar form for
@@ -64,6 +73,10 @@ it is negative exactly between its two zeros.
   `ι → ℝ` with the sup norm: if `𝒜` encloses the slopes of `f` on the ball,
   `‖(1 - Y A) u‖ ≤ Z ‖u‖` for `A ∈ 𝒜`, and `‖Y f x₀‖ + Z r < r`, then `f` has a unique zero in
   the ball.
+* `ConvexAnalysis.krawczyk_subset_box_intervalKrawczyk`: the interval Krawczyk operator encloses
+  the Krawczyk operator `ConvexAnalysis.krawczyk` of `ConvexAnalysis.IntervalNewton`, and
+  `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk` is the Krawczyk test with the operator
+  computed in interval arithmetic.
 
 ## Implementation notes
 
@@ -79,10 +92,24 @@ it is negative exactly between its two zeros.
   polynomial condition `‖Y f x₀‖ + Z r < r`
   (`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_ball`); this file derives the ball form of
   Krawczyk from the box form, which needs no derivatives.
+* **Relation to Day–Lessard–Mischaikow.** [DLM2007, Theorem 2.1] is a componentwise
+  (Yamamoto-type) contraction theorem: in the weighted sup norm `‖u‖_W = sup_n |u_n| / |w̃_n|` of
+  a box `ū + W`, for `T u = u - J f(u)` with `J` invertible, it asks for one bound `Y_n + K_n <
+  |w̃_n|` per component; the radii polynomials are their Definitions 3.1–3.3, used in their
+  Theorem 3.4. The theorem here has a single norm and one bound `Y + Z r ≤ r`, as in the later
+  literature; in a weighted sup norm and with `Y + Z r < r` it is a special case of
+  [DLM2007, Theorem 2.1], and on general Banach spaces, with `A` only injective and `F : E → G`
+  between different spaces, a generalization.
+* **Scalars.** The theorems are stated over `𝕜` with `[RCLike 𝕜]`, for real and complex Banach
+  spaces (rigorous numerics often works in complex sequence spaces), as Mathlib's mean value
+  inequality: `E` also carries a real normed space structure, for convexity of balls. The forms
+  with a Lipschitz bound use the Taylor estimate of `ConvexAnalysis.Kantorovich`, which is stated
+  over `ℝ`, and assume `[IsScalarTower ℝ 𝕜 E]` to restrict scalars. The scalar form and the
+  Krawczyk test are over `ℝ`.
 * `F'` is a derivative within the closed ball (`HasFDerivWithinAt F (F' x) (closedBall x₀ r) x`),
   so `F` need only be defined near the ball; a derivative on a bigger set restricts with
   `HasFDerivWithinAt.mono`.
-* `F : E → G` and `A : G →L[ℝ] E` may have different spaces, as for maps between sequence spaces
+* `F : E → G` and `A : G →L[𝕜] E` may have different spaces, as for maps between sequence spaces
   in rigorous numerics. Only `E` needs to be complete. Injectivity of `A` is needed only for
   existence: every zero of `F` in the ball is a fixed point of `T`, so uniqueness holds for any
   `A`. It is assumed separately, as in the literature; in finite dimension with `G = E` it
@@ -107,7 +134,7 @@ it is negative exactly between its two zeros.
 ## References
 
 * [S. Day, J.-P. Lessard, K. Mischaikow, *Validated continuation for equilibria of
-  PDEs*][DLM2007], SIAM J. Numer. Anal. 45 (2007), 1398–1424.
+  PDEs*][DLM2007], SIAM J. Numer. Anal. 45 (2007), 1398–1424, Theorem 2.1 and Section 3.
 * [J. B. van den Berg, J.-P. Lessard, *Rigorous numerics in dynamics*][vandenBergLessard2015],
   Notices Amer. Math. Soc. 62 (2015), 1057–1061.
 * [S. M. Rump, *Verification methods: Rigorous results using floating-point arithmetic*][Rump2010],
@@ -133,8 +160,14 @@ namespace ConvexAnalysis
 
 section Scalar
 
-/-- The smaller zero `r₋ = 2 Y / (b + √(b² - 4 a Y))` of the quadratic `a r² - b r + Y`, written
-without division by `a`; for `a = 0` it is the zero `Y / b` of `-b r + Y`. -/
+/-- The **quadratic radii polynomial** `p(r) = a r² - b r + Y`. For a bound
+`‖1 - A F'(x)‖ ≤ Z₀ + Z₁ ‖x - x₀‖` it is `radiiPolynomial Z₁ (1 - Z₀) Y`, the polynomial
+`Y + (Z₀ + Z₁ r) r - r` of the radii polynomial theorem. -/
+def radiiPolynomial (a b Y r : ℝ) : ℝ := a * r ^ 2 - b * r + Y
+
+/-- The zero `r₋ = 2 Y / (b + √(b² - 4 a Y))` of the radii polynomial `a r² - b r + Y` (for
+`b > 0` and `4 a Y ≤ b²`), written without division by `a`. For `a > 0` it is the smaller of the
+two zeros, for `a = 0` the only zero `Y / b`, and for `a < 0` and `Y ≥ 0` the nonnegative zero. -/
 noncomputable def radiiPolynomialRoot (a b Y : ℝ) : ℝ := 2 * Y / (b + √(b ^ 2 - 4 * a * Y))
 
 variable {a b Y : ℝ}
@@ -153,28 +186,29 @@ theorem two_mul_mul_radiiPolynomialRoot (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2)
   linear_combination hs
 
 /-- The **factorization** `a r² - b r + Y = (r - r₋) (2 a r - (b + √Δ)) / 2` of the radii
-polynomial, with `r₋ = radiiPolynomialRoot a b Y`; the second factor vanishes at the larger
-zero `r₊`. -/
+polynomial, with `r₋ = radiiPolynomialRoot a b Y`; the second factor vanishes at the other zero
+`r₊ = (b + √Δ) / (2 a)` (for `a ≠ 0`). -/
 theorem radiiPolynomial_eq_mul (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) (r : ℝ) :
-    a * r ^ 2 - b * r + Y = (r - radiiPolynomialRoot a b Y) *
+    radiiPolynomial a b Y r = (r - radiiPolynomialRoot a b Y) *
       (2 * a * r - (b + √(b ^ 2 - 4 * a * Y))) / 2 := by
   have h2 := two_mul_mul_radiiPolynomialRoot hb hΔ
   have hpos : 0 < b + √(b ^ 2 - 4 * a * Y) := by positivity
   have hY : Y = radiiPolynomialRoot a b Y * (b + √(b ^ 2 - 4 * a * Y)) / 2 := by
     rw [radiiPolynomialRoot, div_mul_cancel₀ _ hpos.ne']
     ring
+  rw [radiiPolynomial]
   linear_combination (r / 2) * h2 + hY
 
-/-- `r₋` is a zero of `a r² - b r + Y`. -/
+/-- `r₋` is a zero of the radii polynomial. -/
 theorem radiiPolynomial_radiiPolynomialRoot (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) :
-    a * radiiPolynomialRoot a b Y ^ 2 - b * radiiPolynomialRoot a b Y + Y = 0 := by
+    radiiPolynomial a b Y (radiiPolynomialRoot a b Y) = 0 := by
   rw [radiiPolynomial_eq_mul hb hΔ]
   ring
 
 /-- The radii polynomial is `≤ 0` between its zeros: for `r₋ ≤ r` and `2 a r ≤ b + √Δ`. -/
 theorem radiiPolynomial_nonpos (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) {r : ℝ}
     (h₁ : radiiPolynomialRoot a b Y ≤ r) (h₂ : 2 * a * r ≤ b + √(b ^ 2 - 4 * a * Y)) :
-    a * r ^ 2 - b * r + Y ≤ 0 := by
+    radiiPolynomial a b Y r ≤ 0 := by
   rw [radiiPolynomial_eq_mul hb hΔ]
   exact div_nonpos_of_nonpos_of_nonneg
     (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 h₁) (sub_nonpos.2 h₂)) zero_le_two
@@ -183,14 +217,14 @@ theorem radiiPolynomial_nonpos (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) {r : ℝ
 `2 a r < b + √Δ`. -/
 theorem radiiPolynomial_neg (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) {r : ℝ}
     (h₁ : radiiPolynomialRoot a b Y < r) (h₂ : 2 * a * r < b + √(b ^ 2 - 4 * a * Y)) :
-    a * r ^ 2 - b * r + Y < 0 := by
+    radiiPolynomial a b Y r < 0 := by
   rw [radiiPolynomial_eq_mul hb hΔ]
   exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (sub_pos.2 h₁) (sub_neg.2 h₂)) two_pos
 
 /-- For `a ≥ 0`, the radii polynomial is negative **exactly between its zeros**:
 `a r² - b r + Y < 0` iff `r₋ < r` and `2 a r < b + √Δ` (that is `r < r₊` for `a > 0`). -/
 theorem radiiPolynomial_neg_iff (ha : 0 ≤ a) (hb : 0 < b) (hΔ : 4 * a * Y ≤ b ^ 2) {r : ℝ} :
-    a * r ^ 2 - b * r + Y < 0 ↔
+    radiiPolynomial a b Y r < 0 ↔
       radiiPolynomialRoot a b Y < r ∧ 2 * a * r < b + √(b ^ 2 - 4 * a * Y) := by
   refine ⟨fun h ↦ ?_, fun h ↦ radiiPolynomial_neg hb hΔ h.1 h.2⟩
   rw [radiiPolynomial_eq_mul hb hΔ, div_neg_iff] at h
@@ -217,18 +251,20 @@ end Scalar
 
 section RadiiPolynomial
 
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
-  [NormedSpace ℝ G] {F : E → G} {F' : E → E →L[ℝ] G} {A : G →L[ℝ] E} {x₀ x y : E}
-  {r Y Z : ℝ}
+variable {𝕜 E G : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {F : E → G} {F' : E → E →L[𝕜] G} {A : G →L[𝕜] E}
+  {x₀ x y : E} {r Y Z : ℝ}
 
 /-- The **Newton-like map** `x ↦ x - A (F x)` of an approximate inverse `A` of `F'(x₀)`. For
 `A = F'(x₀)⁻¹` it is the simplified Newton map. -/
-def newtonLikeMap (A : G →L[ℝ] E) (F : E → G) (x : E) : E := x - A (F x)
+def newtonLikeMap (A : G →L[𝕜] E) (F : E → G) (x : E) : E := x - A (F x)
 
+omit [NormedSpace ℝ E] in
 /-- The fixed points of the Newton-like map are the solutions of `A (F x) = 0`. -/
 theorem isFixedPt_newtonLikeMap_iff : IsFixedPt (newtonLikeMap A F) x ↔ A (F x) = 0 := by
   rw [IsFixedPt, newtonLikeMap, sub_eq_self]
 
+omit [NormedSpace ℝ E] in
 /-- The derivative of the Newton-like map is `1 - A ∘L F' x`. -/
 theorem hasFDerivWithinAt_newtonLikeMap {s : Set E} (hF : HasFDerivWithinAt F (F' x) s x) :
     HasFDerivWithinAt (newtonLikeMap A F) (1 - A ∘L F' x) s x :=
@@ -312,11 +348,20 @@ theorem mapsTo_newtonLikeMap
     _ ≤ Z * r + Y := add_le_add (hT.trans (mul_le_mul_of_nonneg_left hx hZ0)) hY
     _ ≤ r := by linarith
 
-/-- The **radii polynomial theorem** [Day, Lessard, Mischaikow][DLM2007], [van den Berg,
-Lessard][vandenBergLessard2015]. Let `F : E → G` have the derivative `F'` on `closedBall x₀ r`,
-with `E` complete, and let `A : G →L[ℝ] E` be injective. If `‖A (F x₀)‖ ≤ Y`,
-`‖1 - A F'(x)‖ ≤ Z` for all `x` in the ball, `Z < 1`, and the radii polynomial satisfies
-`Y + Z r - r ≤ 0`, then `F` has exactly one zero in `closedBall x₀ r`. -/
+/-- The **radii polynomial theorem**, the single-norm form of later literature
+([van den Berg, Lessard][vandenBergLessard2015]) of the contraction theorem
+[Day–Lessard–Mischaikow, Theorem 2.1][DLM2007]. Let `F : E → G` have the derivative `F'` on
+`closedBall x₀ r`, with `E` complete, and let `A : G →L[𝕜] E` be injective. If `‖A (F x₀)‖ ≤ Y`,
+`‖1 - A F'(x)‖ ≤ Z` for all `x` in the ball, `Z < 1`, and `Y + Z r - r ≤ 0`, then `F` has exactly
+one zero in `closedBall x₀ r`.
+
+Day, Lessard and Mischaikow state their theorem componentwise (a Yamamoto-type theorem), in a
+weighted sup norm, for the fixed point map `u - J f(u)` with an invertible `J`, and with one bound
+`Y n + K n < |w̃ n|` per component; their radii polynomials are [DLM2007, Definitions 3.1–3.3]
+and [DLM2007, Theorem 3.4]. In a weighted sup norm and with `Y + Z r < r`, the theorem here is a
+special case of [DLM2007, Theorem 2.1] (one bound for all components); with `Y + Z r ≤ r`, on a
+general Banach space, with `A` only injective and `F` between different spaces, it generalizes
+it. -/
 theorem existsUnique_eq_zero_of_radii_polynomial [CompleteSpace E]
     (hF : ∀ x ∈ closedBall x₀ r, HasFDerivWithinAt F (F' x) (closedBall x₀ r) x)
     (hA : Injective A) (hY : ‖A (F x₀)‖ ≤ Y) (hZ : ∀ x ∈ closedBall x₀ r, ‖1 - A ∘L F' x‖ ≤ Z)
@@ -348,10 +393,10 @@ theorem existsUnique_eq_zero_of_radii_polynomial_neg [CompleteSpace E]
 
 /-- The **radii polynomial theorem for an affine bound** `Z(r) = Z₀ + Z₁ r`. Let
 `‖1 - A F'(x)‖ ≤ Z₀ + Z₁ ‖x - x₀‖` on `closedBall x₀ r₀`, with `Z₀ < 1`, `Z₁ ≥ 0`, and let the
-radii polynomial `p(r) = Z₁ r² - (1 - Z₀) r + Y` have real zeros, `4 Z₁ Y ≤ (1 - Z₀)²`, the smaller
-one `r₋ ≤ r₀`. Then `F` has a zero `x` with `‖x - x₀‖ ≤ r₋`, and `x` is the only zero `y` in
-`closedBall x₀ r₀` with `‖y - x₀‖ ≤ r₋` or `‖y - x₀‖ < r₊`, the larger zero of `p`
-(`2 Z₁ r₊ = 1 - Z₀ + √Δ`, no bound for `Z₁ = 0`). -/
+radii polynomial `p(r) = Z₁ r² - (1 - Z₀) r + Y` (`ConvexAnalysis.radiiPolynomial`) have real
+zeros, `4 Z₁ Y ≤ (1 - Z₀)²`, the smaller one `r₋ ≤ r₀`. Then `F` has a zero `x` with
+`‖x - x₀‖ ≤ r₋`, and `x` is the only zero `y` in `closedBall x₀ r₀` with `‖y - x₀‖ ≤ r₋` or
+`‖y - x₀‖ < r₊`, the larger zero of `p` (`2 Z₁ r₊ = 1 - Z₀ + √Δ`, no bound for `Z₁ = 0`). -/
 theorem exists_eq_zero_of_radii_polynomial_affine [CompleteSpace E] {r₀ Z₀ Z₁ : ℝ}
     (hF : ∀ x ∈ closedBall x₀ r₀, HasFDerivWithinAt F (F' x) (closedBall x₀ r₀) x)
     (hA : Injective A) (hY : ‖A (F x₀)‖ ≤ Y)
@@ -370,6 +415,7 @@ theorem exists_eq_zero_of_radii_polynomial_affine [CompleteSpace E] {r₀ Z₀ Z
   have hρ0 : 0 ≤ ρ := radiiPolynomialRoot_nonneg hb hY0
   have h2ρ := two_mul_mul_radiiPolynomialRoot hb hΔ
   have hpρ := radiiPolynomial_radiiPolynomialRoot hb hΔ
+  rw [radiiPolynomial] at hpρ
   -- the radii polynomial theorem on the ball of radius `r ≤ r₀` with `Z = Z₀ + Z₁ r`
   have key : ∀ r, r ≤ r₀ → Z₀ + Z₁ * r < 1 → Y + (Z₀ + Z₁ * r) * r ≤ r →
       ∃! x, x ∈ closedBall x₀ r ∧ F x = 0 := fun r hrr₀ hZr hpr ↦
@@ -384,6 +430,7 @@ theorem exists_eq_zero_of_radii_polynomial_affine [CompleteSpace E] {r₀ Z₀ Z
   · exact hxu y ⟨mem_closedBall_iff_norm.2 h, hFy⟩
   · have hlt : 2 * Z₁ * ‖y - x₀‖ < 1 - Z₀ + s := hy'.resolve_left (not_le.2 h)
     have hneg := radiiPolynomial_neg hb hΔ h hlt
+    rw [radiiPolynomial] at hneg
     have hpos : 0 < ‖y - x₀‖ := hρ0.trans_lt h
     obtain ⟨z, -, hzu⟩ := key ‖y - x₀‖ (mem_closedBall_iff_norm.1 hy) (by nlinarith)
       (by nlinarith)
@@ -393,7 +440,7 @@ theorem exists_eq_zero_of_radii_polynomial_affine [CompleteSpace E] {r₀ Z₀ Z
 /-- The sharper self-map estimate for a Lipschitz bound at `x₀`: with `‖1 - A F'(x₀)‖ ≤ Z₀` and
 `‖A (F'(x) - F'(x₀))‖ ≤ Z₂ ‖x - x₀‖` on the ball, Taylor's formula gives
 `‖T x - x₀‖ ≤ Y + Z₀ ‖x - x₀‖ + Z₂ / 2 ‖x - x₀‖²`. -/
-theorem norm_newtonLikeMap_sub_le_of_lipschitz {Z₀ Z₂ : ℝ}
+theorem norm_newtonLikeMap_sub_le_of_lipschitz [IsScalarTower ℝ 𝕜 E] {Z₀ Z₂ : ℝ}
     (hF : ∀ x ∈ closedBall x₀ r, HasFDerivWithinAt F (F' x) (closedBall x₀ r) x)
     (hY : ‖A (F x₀)‖ ≤ Y) (hZ₀ : ‖1 - A ∘L F' x₀‖ ≤ Z₀)
     (hZ₂ : ∀ x ∈ closedBall x₀ r, ‖A ∘L (F' x - F' x₀)‖ ≤ Z₂ * ‖x - x₀‖)
@@ -402,11 +449,13 @@ theorem norm_newtonLikeMap_sub_le_of_lipschitz {Z₀ Z₂ : ℝ}
   have hx₀ : x₀ ∈ closedBall x₀ r := mem_closedBall_self (dist_nonneg.trans hx)
   have hseg : segment ℝ x₀ x ⊆ closedBall x₀ r := (convex_closedBall x₀ r).segment_subset hx₀ hx
   have hlin := norm_sub_sub_apply_le_of_segment_subset (F := fun z ↦ A (F z))
-    (F' := fun z ↦ A ∘L F' z) hseg
-    (fun z hz ↦ A.hasFDerivAt.comp_hasFDerivWithinAt z (hF z hz))
+    (F' := fun z ↦ (A ∘L F' z).restrictScalars ℝ) hseg
+    (fun z hz ↦ (A.hasFDerivAt.comp_hasFDerivWithinAt z (hF z hz)).restrictScalars ℝ)
     (fun z hz ↦ by
-      rw [← ContinuousLinearMap.comp_sub]
+      rw [← ContinuousLinearMap.restrictScalars_sub, ContinuousLinearMap.norm_restrictScalars,
+        ← ContinuousLinearMap.comp_sub]
       exact hZ₂ z (hseg hz))
+  rw [ContinuousLinearMap.coe_restrictScalars'] at hlin
   have heq : newtonLikeMap A F x - x₀ = -A (F x₀) -
       (A (F x) - A (F x₀) - (A ∘L F' x₀) (x - x₀)) + (1 - A ∘L F' x₀) (x - x₀) := by
     simp only [newtonLikeMap, sub_apply, one_apply_eq_self]
@@ -430,13 +479,13 @@ term of the radii polynomial. Let `‖A (F x₀)‖ ≤ Y`,
 `‖1 - A F'(x₀)‖ ≤ Z₀` and `‖A (F'(x) - F'(x₀))‖ ≤ Z₂ ‖x - x₀‖` on `closedBall x₀ r`, `r ≥ 0`,
 `Z₂ ≥ 0`. If `Y + Z₀ r + Z₂ / 2 r² ≤ r` and `Z₀ + Z₂ r < 1`, and `A` is injective, then `F` has
 exactly one zero in `closedBall x₀ r`. -/
-theorem existsUnique_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {Z₀ Z₂ : ℝ}
+theorem existsUnique_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E]
+    [IsScalarTower ℝ 𝕜 E] {Z₀ Z₂ : ℝ}
     (hF : ∀ x ∈ closedBall x₀ r, HasFDerivWithinAt F (F' x) (closedBall x₀ r) x)
     (hA : Injective A) (hY : ‖A (F x₀)‖ ≤ Y) (hZ₀ : ‖1 - A ∘L F' x₀‖ ≤ Z₀)
     (hZ₂ : ∀ x ∈ closedBall x₀ r, ‖A ∘L (F' x - F' x₀)‖ ≤ Z₂ * ‖x - x₀‖) (hZ₂0 : 0 ≤ Z₂)
     (hr0 : 0 ≤ r) (hr : Y + Z₀ * r + Z₂ / 2 * r ^ 2 ≤ r) (hZ : Z₀ + Z₂ * r < 1) :
     ∃! x, x ∈ closedBall x₀ r ∧ F x = 0 := by
-  have hZ₀0 : 0 ≤ Z₀ := (norm_nonneg _).trans hZ₀
   have hZx : ∀ x ∈ closedBall x₀ r, ‖1 - A ∘L F' x‖ ≤ Z₀ + Z₂ * r := fun x hx ↦ by
     have h1 : 1 - A ∘L F' x = (1 - A ∘L F' x₀) - A ∘L (F' x - F' x₀) := by
       rw [ContinuousLinearMap.comp_sub]
@@ -447,6 +496,7 @@ theorem existsUnique_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {Z�
   have hT : MapsTo (newtonLikeMap A F) (closedBall x₀ r) (closedBall x₀ r) := fun x hx ↦ by
     have h := norm_newtonLikeMap_sub_le_of_lipschitz hF hY hZ₀ hZ₂ hx
     have hxr := mem_closedBall_iff_norm.1 hx
+    have hZ₀0 : 0 ≤ Z₀ := (norm_nonneg _).trans hZ₀
     rw [mem_closedBall_iff_norm]
     refine h.trans (le_trans ?_ hr)
     have : ‖x - x₀‖ ^ 2 ≤ r ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hxr 2
@@ -457,9 +507,10 @@ theorem existsUnique_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {Z�
 /-- The **radii polynomial theorem with a Lipschitz bound**, explicit radii. With the
 hypotheses of `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_lipschitz` on
 `closedBall x₀ r₀`, `Z₀ < 1` and `2 Z₂ Y < (1 - Z₀)²`, let `r₋ ≤ r₀` be the smaller zero of
-`Z₂ / 2 r² - (1 - Z₀) r + Y`. Then `F` has a zero `x` with `‖x - x₀‖ ≤ r₋`, and it is the only
-zero `y` in `closedBall x₀ r₀` with `Z₂ ‖y - x₀‖ < 1 - Z₀`. -/
-theorem exists_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {r₀ Z₀ Z₂ : ℝ}
+`radiiPolynomial (Z₂ / 2) (1 - Z₀) Y`. Then `F` has a zero `x` with `‖x - x₀‖ ≤ r₋`, and it is the
+only zero `y` in `closedBall x₀ r₀` with `Z₂ ‖y - x₀‖ < 1 - Z₀`. -/
+theorem exists_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] [IsScalarTower ℝ 𝕜 E]
+    {r₀ Z₀ Z₂ : ℝ}
     (hF : ∀ x ∈ closedBall x₀ r₀, HasFDerivWithinAt F (F' x) (closedBall x₀ r₀) x)
     (hA : Injective A) (hY : ‖A (F x₀)‖ ≤ Y) (hZ₀ : ‖1 - A ∘L F' x₀‖ ≤ Z₀)
     (hZ₂ : ∀ x ∈ closedBall x₀ r₀, ‖A ∘L (F' x - F' x₀)‖ ≤ Z₂ * ‖x - x₀‖) (hZ₂0 : 0 ≤ Z₂)
@@ -478,6 +529,7 @@ theorem exists_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {r₀ Z�
   have key : ∀ r, r ≤ r₀ → ρ ≤ r → Z₂ * r < 1 - Z₀ → ∃! x, x ∈ closedBall x₀ r ∧ F x = 0 :=
     fun r hrr₀ hρr hZr ↦ by
       have hp := radiiPolynomial_nonpos hb hΔ' hρr (by linarith)
+      rw [radiiPolynomial] at hp
       exact existsUnique_eq_zero_of_radii_polynomial_lipschitz
         (fun x hx ↦ (hF x (closedBall_subset_closedBall hrr₀ hx)).mono
           (closedBall_subset_closedBall hrr₀)) hA hY hZ₀
@@ -492,24 +544,29 @@ theorem exists_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] {r₀ Z�
       hzu x ⟨closedBall_subset_closedBall h.le hx, hFx⟩]
 
 /-- **Kantorovich's theorem for the simplified Newton method**, from the radii polynomial
-theorem. In the setting of `ConvexAnalysis.newton_kantorovich_affine` with `h = ω η < 1 / 2`, take
-`A = F'(x₀)⁻¹`: then `Z₀ = 0`, `Z₂ = ω`, `Y = η`, the sharper radii polynomial is Kantorovich's
-majorant `ω / 2 r² - r + η`, its smaller zero is `t⋆`, and `ω t⋆ < 1`. So `F` has exactly one
-zero in `closedBall x₀ t⋆`, and the simplified Newton iterates `x ↦ x - F'(x₀)⁻¹ F(x)` from
-`x₀` converge to it. For `h = 1 / 2` the Lipschitz bound `ω t⋆` of the map on the ball is `1`,
-the contraction argument fails, and only Newton's method is covered (by
-`ConvexAnalysis.newton_kantorovich_affine`). -/
-theorem existsUnique_eq_zero_of_kantorovich [CompleteSpace E] {D : Set E} {ω η : ℝ}
+theorem. Let `F'(x₀)` be invertible, `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `h = ω η < 1 / 2`, and let `F'` be
+the derivative of `F` on the ball `closedBall x₀ t⋆` of Kantorovich's radius `t⋆`, with the
+center-Lipschitz bound `‖F'(x₀)⁻¹ (F'(x) - F'(x₀))‖ ≤ ω ‖x - x₀‖` there (only this bound, not the
+Lipschitz bound between all pairs of points, is needed). Take `A = F'(x₀)⁻¹`: then `Z₀ = 0`,
+`Z₂ = ω`, `Y = η`, the sharper radii polynomial is Kantorovich's majorant `ω / 2 r² - r + η`, its
+smaller zero is `t⋆`, and `ω t⋆ < 1`. So `F` has a zero `x` in `closedBall x₀ t⋆`, the only one
+there, and the simplified Newton iterates `x ↦ x - F'(x₀)⁻¹ F(x)` from `x₀` converge to it. For
+`h = 1 / 2` the Lipschitz bound `ω t⋆` of the map on the ball is `1`, the contraction argument
+fails, and only Newton's method is covered (by `ConvexAnalysis.newton_kantorovich_affine`). -/
+theorem existsUnique_eq_zero_of_kantorovich [CompleteSpace E] [IsScalarTower ℝ 𝕜 E]
+    {F : E → E} {F' : E → E →L[𝕜] E} {ω η : ℝ}
     (hA : (F' x₀).IsInvertible) (hη : ‖(F' x₀).inverse (F x₀)‖ ≤ η) (hω : 0 ≤ ω)
-    (hh : ω * η < 1 / 2) (hD : closedBall x₀ (kantorovichRadius ω η) ⊆ D)
-    (hF : ∀ x ∈ D, HasFDerivWithinAt F (F' x) D x)
-    (hL : ∀ x ∈ D, ∀ y ∈ D, ‖(F' x₀).inverse ∘L (F' x - F' y)‖ ≤ ω * ‖x - y‖) :
-    (∃! x, x ∈ closedBall x₀ (kantorovichRadius ω η) ∧ F x = 0) ∧
-      ∃ x, F x = 0 ∧ Tendsto (fun n ↦ (newtonLikeMap (F' x₀).inverse F)^[n] x₀) atTop (𝓝 x) := by
+    (hh : ω * η < 1 / 2)
+    (hF : ∀ x ∈ closedBall x₀ (kantorovichRadius ω η),
+      HasFDerivWithinAt F (F' x) (closedBall x₀ (kantorovichRadius ω η)) x)
+    (hL : ∀ x ∈ closedBall x₀ (kantorovichRadius ω η),
+      ‖(F' x₀).inverse ∘L (F' x - F' x₀)‖ ≤ ω * ‖x - x₀‖) :
+    ∃ x ∈ closedBall x₀ (kantorovichRadius ω η), F x = 0 ∧
+      Tendsto (fun n ↦ (newtonLikeMap (F' x₀).inverse F)^[n] x₀) atTop (𝓝 x) ∧
+      ∀ y ∈ closedBall x₀ (kantorovichRadius ω η), F y = 0 → y = x := by
   set t := kantorovichRadius ω η
   have hη0 : 0 ≤ η := (norm_nonneg _).trans hη
   have ht0 : 0 ≤ t := kantorovichRadius_nonneg hη0
-  have hx₀D : x₀ ∈ D := hD (mem_closedBall_self ht0)
   have hφ := majorant_kantorovichRadius hh.le
   have hωt : ω * t < 1 := by
     have hpos : 0 < 1 + √(1 - 2 * (ω * η)) := by positivity
@@ -518,23 +575,19 @@ theorem existsUnique_eq_zero_of_kantorovich [CompleteSpace E] {D : Set E} {ω η
       ring
     rw [this, div_lt_one hpos]
     linarith [Real.sqrt_nonneg (1 - 2 * (ω * η))]
-  have hF' : ∀ x ∈ closedBall x₀ t, HasFDerivWithinAt F (F' x) (closedBall x₀ t) x :=
-    fun x hx ↦ (hF x (hD hx)).mono hD
   have hZ₀ : ‖1 - (F' x₀).inverse ∘L F' x₀‖ ≤ 0 := by
     rw [hA.inverse_comp_self, ContinuousLinearMap.one_def, sub_self, norm_zero]
-  have hZ₂ : ∀ x ∈ closedBall x₀ t, ‖(F' x₀).inverse ∘L (F' x - F' x₀)‖ ≤ ω * ‖x - x₀‖ :=
-    fun x hx ↦ hL x (hD hx) x₀ hx₀D
   have hZx : ∀ x ∈ closedBall x₀ t, ‖1 - (F' x₀).inverse ∘L F' x‖ ≤ 0 + ω * t := fun x hx ↦ by
     have h1 : 1 - (F' x₀).inverse ∘L F' x =
         (1 - (F' x₀).inverse ∘L F' x₀) - (F' x₀).inverse ∘L (F' x - F' x₀) := by
       rw [ContinuousLinearMap.comp_sub]
       abel
     rw [h1]
-    exact (norm_sub_le _ _).trans (add_le_add hZ₀ ((hZ₂ x hx).trans
+    exact (norm_sub_le _ _).trans (add_le_add hZ₀ ((hL x hx).trans
       (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) hω)))
   have hT : MapsTo (newtonLikeMap (F' x₀).inverse F) (closedBall x₀ t) (closedBall x₀ t) :=
     fun x hx ↦ by
-      have h := norm_newtonLikeMap_sub_le_of_lipschitz hF' hη hZ₀ hZ₂ hx
+      have h := norm_newtonLikeMap_sub_le_of_lipschitz hF hη hZ₀ hL hx
       have hxr := mem_closedBall_iff_norm.1 hx
       rw [mem_closedBall_iff_norm]
       refine h.trans ?_
@@ -542,29 +595,48 @@ theorem existsUnique_eq_zero_of_kantorovich [CompleteSpace E] {D : Set E} {ω η
       have : ω / 2 * ‖x - x₀‖ ^ 2 ≤ ω / 2 * t ^ 2 := by gcongr
       nlinarith
   obtain ⟨x, hx, hAx, hlim, huniq⟩ :=
-    exists_apply_eq_zero_of_mapsTo hF' hZx (by linarith) ht0 hT
+    exists_apply_eq_zero_of_mapsTo hF hZx (by linarith) ht0 hT
   have hinj := hA.inverse.injective
-  have hFx : F x = 0 := hinj (by rw [hAx, map_zero])
-  exact ⟨⟨x, ⟨hx, hFx⟩, fun y hy ↦ huniq y hy.1 (by rw [hy.2, map_zero])⟩, x, hFx, hlim⟩
+  exact ⟨x, hx, hinj (by rw [hAx, map_zero]), hlim,
+    fun y hy hFy ↦ huniq y hy (by rw [hFy, map_zero])⟩
 
+/-- **Kantorovich's theorem for the simplified Newton method** in the setting of
+`ConvexAnalysis.newton_kantorovich_affine`: `F` differentiable on a set `D` that contains
+`closedBall x₀ t⋆`, with `‖F'(x₀)⁻¹ (F'(x) - F'(y))‖ ≤ ω ‖x - y‖` on `D`, and `h = ω η < 1 / 2`.
+A corollary of `ConvexAnalysis.existsUnique_eq_zero_of_kantorovich`. -/
+theorem existsUnique_eq_zero_of_kantorovich_of_subset [CompleteSpace E] [IsScalarTower ℝ 𝕜 E]
+    {F : E → E} {F' : E → E →L[𝕜] E} {D : Set E} {ω η : ℝ}
+    (hA : (F' x₀).IsInvertible) (hη : ‖(F' x₀).inverse (F x₀)‖ ≤ η) (hω : 0 ≤ ω)
+    (hh : ω * η < 1 / 2) (hD : closedBall x₀ (kantorovichRadius ω η) ⊆ D)
+    (hF : ∀ x ∈ D, HasFDerivWithinAt F (F' x) D x)
+    (hL : ∀ x ∈ D, ∀ y ∈ D, ‖(F' x₀).inverse ∘L (F' x - F' y)‖ ≤ ω * ‖x - y‖) :
+    ∃ x ∈ closedBall x₀ (kantorovichRadius ω η), F x = 0 ∧
+      Tendsto (fun n ↦ (newtonLikeMap (F' x₀).inverse F)^[n] x₀) atTop (𝓝 x) ∧
+      ∀ y ∈ closedBall x₀ (kantorovichRadius ω η), F y = 0 → y = x := by
+  have hx₀D : x₀ ∈ D :=
+    hD (mem_closedBall_self (kantorovichRadius_nonneg ((norm_nonneg _).trans hη)))
+  exact existsUnique_eq_zero_of_kantorovich hA hη hω hh (fun x hx ↦ (hF x (hD hx)).mono hD)
+    fun x hx ↦ hL x (hD hx) x₀ hx₀D
+
+omit [NormedSpace ℝ E] in
 /-- In finite dimension, an approximate inverse `A` with `‖1 - A T‖ < 1` is injective: `A T` is
 invertible (Neumann series), so `A` is surjective, hence injective. -/
-theorem injective_of_norm_one_sub_comp_lt [FiniteDimensional ℝ E] {A T : E →L[ℝ] E}
+theorem injective_of_norm_one_sub_comp_lt [FiniteDimensional 𝕜 E] {A T : E →L[𝕜] E}
     (h : ‖1 - A ∘L T‖ < 1) : Injective A := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
   have hsurj : Surjective A :=
     Surjective.of_comp (g := T) (isInvertible_of_norm_one_sub_lt h).surjective
   exact LinearMap.injective_iff_surjective.2 hsurj
 
 /-- The **radii polynomial theorem in finite dimension**: for `F : E → E` on a finite-dimensional
 space, no injectivity of `A` is assumed, since it follows from `‖1 - A F'(x₀)‖ ≤ Z < 1`. -/
-theorem existsUnique_eq_zero_of_radii_polynomial_of_finiteDimensional [FiniteDimensional ℝ E]
-    {F : E → E} {F' : E → E →L[ℝ] E} {A : E →L[ℝ] E}
+theorem existsUnique_eq_zero_of_radii_polynomial_of_finiteDimensional [FiniteDimensional 𝕜 E]
+    {F : E → E} {F' : E → E →L[𝕜] E} {A : E →L[𝕜] E}
     (hF : ∀ x ∈ closedBall x₀ r, HasFDerivWithinAt F (F' x) (closedBall x₀ r) x)
     (hY : ‖A (F x₀)‖ ≤ Y) (hZ : ∀ x ∈ closedBall x₀ r, ‖1 - A ∘L F' x‖ ≤ Z)
     (hZ1 : Z < 1) (hr : Y + Z * r ≤ r) :
     ∃! x, x ∈ closedBall x₀ r ∧ F x = 0 := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
   have hr0 : 0 ≤ r := by nlinarith [norm_nonneg (A (F x₀))]
   have hA := injective_of_norm_one_sub_comp_lt ((hZ x₀ (mem_closedBall_self hr0)).trans_lt hZ1)
   exact existsUnique_eq_zero_of_radii_polynomial hF hA hY hZ hZ1 hr
@@ -615,13 +687,6 @@ open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {f : (ι → ℝ) → ι → ℝ}
   {𝒜 : Set (Matrix ι ι ℝ)} {Y : Matrix ι ι ℝ} {x₀ : ι → ℝ} {r Z : ℝ}
 
-omit [DecidableEq ι] in
-/-- A closed ball of `ι → ℝ` with the sup norm is the box `Icc (x₀ - r) (x₀ + r)`. -/
-theorem closedBall_eq_Icc_pi (x₀ : ι → ℝ) {r : ℝ} (hr : 0 ≤ r) :
-    closedBall x₀ r = Icc (x₀ - fun _ ↦ r) (x₀ + fun _ ↦ r) := by
-  rw [closedBall_pi _ hr, ← pi_univ_Icc]
-  simp [Real.closedBall_eq_Icc]
-
 /-- If `‖(1 - Y A) u‖ ≤ Z ‖u‖` for `A ∈ 𝒜` and `‖Y f x₀‖ + Z r < r`, the Krawczyk operator of the
 ball `closedBall x₀ r` lies in the open ball `ball x₀ r`. -/
 theorem krawczyk_closedBall_subset_ball (hZ0 : 0 ≤ Z)
@@ -656,6 +721,62 @@ theorem existsUnique_eq_zero_of_krawczyk_ball (hr0 : 0 ≤ r) (hf : ContinuousOn
     linarith
   · rw [← closedBall_eq_Icc_pi x₀ hr0]
     exact mem_closedBall_self hr0
+
+/-- The **interval Krawczyk operator** `x₀ - Y f(x₀) + (1 - Y 𝐌) (X - x₀)` evaluated in interval
+arithmetic, for an interval matrix `M` (the entries `M k j` enclose the entries of the slope
+matrices), a box `X`, a point `x₀` and a matrix `Y`: the `i`-th side is
+`x₀ i - (Y f(x₀)) i + ∑ j, (δ i j - ∑ k, Y i k · M k j) · (X j - x₀ j)`. -/
+noncomputable def intervalKrawczyk (f : (ι → ℝ) → ι → ℝ) (M : ι → ι → NonemptyInterval ℝ)
+    (Y : Matrix ι ι ℝ) (x₀ : ι → ℝ) (X : ι → NonemptyInterval ℝ) : ι → NonemptyInterval ℝ :=
+  fun i ↦ NonemptyInterval.pure (x₀ i - (Y *ᵥ f x₀) i) +
+    ∑ j, IntervalArith.mul (NonemptyInterval.pure ((1 : Matrix ι ι ℝ) i j) -
+      ∑ k, IntervalArith.mul (NonemptyInterval.pure (Y i k)) (M k j))
+      (X j - NonemptyInterval.pure (x₀ j))
+
+/-- The **interval Krawczyk operator encloses the Krawczyk operator**: if every matrix of `𝒜` has
+its entries in the interval matrix `M`, then `krawczyk f 𝒜 Y x₀ (box X)` lies in the box of
+`ConvexAnalysis.intervalKrawczyk f M Y x₀ X`, by the inclusion property of the interval
+operations. -/
+theorem krawczyk_subset_box_intervalKrawczyk {M : ι → ι → NonemptyInterval ℝ}
+    {X : ι → NonemptyInterval ℝ} (hM : ∀ A ∈ 𝒜, ∀ k j, A k j ∈ M k j) :
+    krawczyk f 𝒜 Y x₀ (IntervalArith.box X) ⊆ IntervalArith.box (intervalKrawczyk f M Y x₀ X) := by
+  intro z hz
+  obtain ⟨A, hA, x, hx, rfl⟩ := mem_krawczyk.1 hz
+  refine IntervalArith.mem_box.2 fun i ↦ ?_
+  have e : (x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) : ι → ℝ) i =
+      (x₀ i - (Y *ᵥ f x₀) i) + ∑ j, (1 - Y * A) i j * (x j - x₀ j) := by
+    simp [Matrix.mulVec, dotProduct]
+  rw [e]
+  refine IntervalArith.add_mem_add (NonemptyInterval.mem_pure_self _)
+    (IntervalArith.sum_mem_sum fun j _ ↦ IntervalArith.mul_mem_mul ?_ ?_)
+  · rw [Matrix.sub_apply, Matrix.mul_apply]
+    exact NonemptyInterval.sub_mem_sub _ _ (NonemptyInterval.mem_pure_self _)
+      (IntervalArith.sum_mem_sum fun k _ ↦
+        IntervalArith.mul_mem_mul (NonemptyInterval.mem_pure_self _) (hM A hA k j))
+  · exact NonemptyInterval.sub_mem_sub _ _ (IntervalArith.mem_box.1 hx j)
+      (NonemptyInterval.mem_pure_self _)
+
+/-- The **Krawczyk test in interval arithmetic**: let the interval matrix `M` enclose the slopes
+of the continuous map `f` on the box `X` (every slope matrix has its entries in `M`), and
+`x₀ ∈ X`. If the interval Krawczyk operator lies in the interior of `X`, side by side, then `f`
+has exactly one zero in `X`. This is
+`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior` with the operator computed in
+interval arithmetic (`ConvexAnalysis.krawczyk_subset_box_intervalKrawczyk`). -/
+theorem existsUnique_eq_zero_of_intervalKrawczyk {M : ι → ι → NonemptyInterval ℝ}
+    {X : ι → NonemptyInterval ℝ} (hf : ContinuousOn f (IntervalArith.box X))
+    (h𝒜 : IsSlopeEnclosure {A | ∀ k j, A k j ∈ M k j} f (IntervalArith.box X))
+    (hx₀ : x₀ ∈ IntervalArith.box X)
+    (hK : ∀ i, (X i).fst < (intervalKrawczyk f M Y x₀ X i).fst ∧
+      (intervalKrawczyk f M Y x₀ X i).snd < (X i).snd) :
+    ∃! x, x ∈ IntervalArith.box X ∧ f x = 0 := by
+  have hsub : krawczyk f {A | ∀ k j, A k j ∈ M k j} Y x₀ (IntervalArith.box X) ⊆
+      interior (IntervalArith.box X) := fun z hz ↦ by
+    have hz' := krawczyk_subset_box_intervalKrawczyk (fun A hA ↦ hA) hz
+    rw [IntervalArith.box, interior_Icc_pi]
+    exact fun i _ ↦ ⟨(hK i).1.trans_le (IntervalArith.mem_box.1 hz' i).1,
+      (IntervalArith.mem_box.1 hz' i).2.trans_lt (hK i).2⟩
+  exact existsUnique_eq_zero_of_krawczyk_subset_interior (fun i ↦ (X i).fst_le_snd) hf h𝒜 hx₀
+    hsub
 
 end Krawczyk
 

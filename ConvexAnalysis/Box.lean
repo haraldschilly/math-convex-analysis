@@ -24,6 +24,7 @@ it needs only Mathlib.
 
 * `ConvexAnalysis.interior_Icc_pi`: the interior of a box is the open box.
 * `ConvexAnalysis.diam_Icc_eq_norm_sub`: the diameter of `Icc a b` is `‖b - a‖`.
+* `ConvexAnalysis.closedBall_eq_Icc_pi`: a closed ball in the sup norm is a box.
 * `ConvexAnalysis.Icc_sInf_sSup_subset`: the interval hull `Icc (sInf s) (sSup s)` of a nonempty
   set is the smallest box containing it.
 * `ConvexAnalysis.diam_Icc_sInf_sSup`: the interval hull of a bounded set has the diameter of the
@@ -66,6 +67,12 @@ theorem diam_Icc_eq_norm_sub [Fintype ι] {a b : ι → ℝ} (hab : a ≤ b) :
     constructor <;> linarith [hx.1 i, hx.2 i, hy.1 i, hy.2 i]
   · rw [← dist_eq_norm]
     exact Metric.dist_le_diam_of_mem isCompact_Icc.isBounded ⟨hab, le_rfl⟩ ⟨le_rfl, hab⟩
+
+/-- A closed ball of `ι → ℝ` with the sup norm is the box `Icc (x₀ - r) (x₀ + r)`. -/
+theorem closedBall_eq_Icc_pi [Fintype ι] (x₀ : ι → ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    Metric.closedBall x₀ r = Icc (x₀ - fun _ ↦ r) (x₀ + fun _ ↦ r) := by
+  rw [closedBall_pi _ hr, ← pi_univ_Icc]
+  simp [Real.closedBall_eq_Icc]
 
 /-- The **interval hull** `Icc (sInf s) (sSup s)` of a nonempty set `s` in `ι → ℝ` is the
 smallest box containing `s`; `sInf` and `sSup` in `ι → ℝ` are taken coordinatewise, so the sides

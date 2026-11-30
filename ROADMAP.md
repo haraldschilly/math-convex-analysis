@@ -329,28 +329,42 @@ Harald asked on 2026-11-30 for interval arithmetic itself and for ball (midpoint
 interval methods of M10 and say something about verified global optimization.
 - [x] **interval arithmetic** (`IntervalArithmetic.lean`, on Mathlib's `NonemptyInterval ℝ`): operations `+`, `-`,
   `*`, inverse, `exp`, `log`, `sqrt`, powers with the inclusion property, exactness, isotonicity and the least-interval
-  characterization; boxes; arithmetic expressions with their natural interval extension and **Moore's fundamental
-  theorem** (the range lies in the interval evaluation), isotonicity, the dependency problem, Moore's single-use
-  theorem (exact range), outward rounding as any enclosure of each operation; **linear convergence** of the natural
-  extension in width (for `sqrt` arguments away from `0`, which is necessary); the **mean value form** encloses the
-  range with overestimation `n L w²` (Krawczyk–Nickel, quadratic); interval branch and bound (Moore–Skelboe) with the
-  natural extension or the mean value form converges, via `BranchAndBound.lean`; a bridge to the intervals of
-  Mathlib's `inclusion` tactic. Not done: interval differentiation of expressions, the bridge for all operations
+  characterization; boxes; arithmetic expressions (with `+`, `*`, … notation) with their natural interval extension and
+  **Moore's fundamental theorem** (the range lies in the interval evaluation, [Neumaier, Theorem 1.4.1]), isotonicity,
+  the dependency problem, Moore's single-use theorem (exact range), outward rounding (the rounded results are the
+  intervals containing the natural extension); **convergence** of the natural extension in width for every expression
+  defined on the box (`√` contributes `√(width)`) and **linear convergence** for `sqrt` arguments away from `0`
+  (Neumaier's "Lipschitz at `x°`"; the condition cannot be dropped, `√x` on `[0, 1]`); the **mean value form** encloses
+  the range, with an enclosure of `f(c)`, the a posteriori overestimation bound `∑ length(Gᵢ) |Xᵢ - cᵢ|` and
+  overestimation `n L w²` (Krawczyk–Nickel, quadratic); interval branch and bound (Moore–Skelboe) with the natural
+  extension (no condition on square roots) or the mean value form (with derivative enclosures of length `O(w)` or only
+  bounded) converges, via `BranchAndBound.lean`; Mathlib's `inclusion` tactic: its `+`, `-` are exact and its `*` an
+  outward rounding of the exact product on finite intervals with endpoints in any ordered type mapped into `ℝ`. Not
+  done: interval differentiation of expressions, the bridge for `exp`, `log`, `√` and powers of the tactic
 - [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
-  order; `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the inverse (Neumann series) with the
-  inclusion property and isotonicity; rounding as any enlargement; balls in `ℝ` are intervals, and the ball product
-  overestimates the interval product by at most `3/2` (Rump); an `Inclusion.ToSet` instance for Mathlib's `inclusion`
-  tactic
-- [x] **the radii polynomial theorem** (`RadiiPolynomial.lean`, Day–Lessard–Mischaikow; van den Berg–Lessard): for
-  `F` with an injective approximate inverse `A`, `‖A F x̄‖ ≤ Y`, `‖1 - A F' x‖ ≤ Z` on the ball and `Y + Z r ≤ r`,
-  a unique zero in the ball (Banach's fixed point theorem for `x - A F x`); the forms with `Z₀ + Z₁ r`, with a
-  Lipschitz derivative (`Y + Z₀ r + Z₂ r²/2 ≤ r`) and an explicit radius, in finite dimension and on `ℝ`; Kantorovich's
-  radius as the root of a radii polynomial and convergence of the simplified Newton method; a ball Krawczyk test
-- [x] **computer-assisted existence proofs checked by Lean** (`BallArithmeticExamples.lean`): `x = exp (-x)` has
+  order (a partial order in normed groups); `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the
+  inverse (Neumann series) with the inclusion property and isotonicity; rounding as any enlargement; balls in `ℝ` are
+  intervals (an order isomorphism `Ball ℝ ≃o NonemptyInterval ℝ` that carries ball addition and negation to the
+  interval operations), and the ball product overestimates the interval product by at most `3/2` (Rump); an
+  `Inclusion.ToSet` instance for Mathlib's `inclusion` tactic
+- [x] **the radii polynomial theorem** (`RadiiPolynomial.lean`; a norm form of [DLM2007, Theorem 2.1], as in van den
+  Berg–Lessard), over real and complex Banach spaces (`RCLike 𝕜`): for `F` with an injective approximate inverse `A`,
+  `‖A F x̄‖ ≤ Y`, `‖1 - A F' x‖ ≤ Z` on the whole ball and `Y + Z r ≤ r`, a unique zero in the ball (Banach's fixed
+  point theorem for `x - A F x`); the forms with `Z₀ + Z₁ r`, with a Lipschitz derivative (`Y + Z₀ r + Z₂ r²/2 ≤ r`)
+  and an explicit radius, in finite dimension and on `ℝ`; Kantorovich's radius as the root of a radii polynomial and
+  the simplified Newton method from a Lipschitz bound of `F'` at `x₀` only, with uniqueness in `closedBall x₀ t⋆`; a
+  ball Krawczyk test
+- [x] **computer-assisted existence proofs checked by Lean** (`ComputerAssistedProofs.lean`): `x = exp (-x)` has
   exactly one solution in `0.5671432904 ± 10⁻¹⁰`, with the bounds computed by Mathlib's `dyadic_interval` tactic in
-  the kernel (no extra axioms); `x² = 2` near `1.41421356`; the intersection of the circle `x² + y² = 4` and the
-  hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Not done: an `inclusion` extension for dyadic balls, complex
-  or matrix examples
+  the kernel (no extra axioms); `x² = 2` near `1.41421356`, also with the derivative bound computed in ball arithmetic;
+  the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Not done:
+  an `inclusion` extension for dyadic balls, complex or matrix examples
+- [~] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
+  (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix
+  and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
+  (`existsUnique_eq_zero_of_intervalKrawczyk`, `RadiiPolynomial.lean`). Open: slope enclosures `IsSlopeEnclosure` from
+  natural interval extensions of derivative expressions (interval differentiation of `ArithExpr`), which with the
+  interval Krawczyk test would make the numerical tests of M10 verified computations
 
 ## Paper
 
@@ -605,6 +619,37 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `mem_sel` → `point_mem`, Mathlib's `midpoint`; a pruned best-first run; Lipschitz optimization cited to [HT, Chapter
   XI], Piyavskii and Shubert as related work; Hahn–Banach lemma names (`exists_continuous_extension_of_le_sublinear`);
   dual chain rule for regular `-f` and convex `f`. Not done: convexity only near `x` in the convex Clarke cases.
+
+- 2026-11-30, review of M11 (commit `019ff6e`: interval and ball arithmetic, the radii polynomial theorem, the
+  examples). No wrong statement and no unsound definition. Fixed: interval branch and bound needs no condition on
+  square roots (`isConsistent_intervalBound`, `exists_isMinOn_and_tendsto_interval`,
+  `exists_incumbent_sub_intervalBound_le`, same names): the natural extension converges with a modulus `ω` for every
+  expression defined on the box (`exists_length_intervalEval_le_modulus`, from `√b - √a ≤ √(b - a)`), so `e` is
+  uniformly continuous there; `SqrtArgPos` is kept for the linear rate, with the counterexample `√x` on `[0, 1]` as a
+  theorem; the radii polynomial theorem is credited as a norm form of [DLM2007, Theorem 2.1] (componentwise,
+  Yamamoto-type, weighted sup norm, `J` invertible; radii polynomials in their Definitions 3.1–3.3 and Theorem 3.4), a
+  special case in a weighted sup norm with strict inequality and a generalization on Banach spaces; the `inclusion`
+  bridge now covers `+`, `-` (exact) and `*` (outward rounding) for intervals with endpoints in any ordered type
+  (`ofInclusion`), not only `*` with real endpoints; `BallArithmeticExamples.lean` renamed
+  `ComputerAssistedProofs.lean`, with an example that uses ball arithmetic; `existsUnique_eq_zero_of_kantorovich`
+  needs only the center-Lipschitz bound and the derivative on the ball and returns the zero with convergence and
+  uniqueness in one statement (`existsUnique_eq_zero_of_kantorovich_of_subset` is the corollary in the setting of
+  `newton_kantorovich_affine`); `RadiiPolynomial.lean` over `RCLike 𝕜` (the Lipschitz forms with
+  `IsScalarTower ℝ 𝕜 E`); Neumaier citations checked against the book (Theorem 1.4.1 for the fundamental theorem and
+  isotonicity, Theorem 1.4.3 and Corollary 1.4.4 for single use, Theorem 2.1.1 and Corollary 2.1.2 for linear
+  convergence, Theorem 2.3.3 and Corollary 2.3.4 for the mean value form) and Moore–Kearfott–Cloud Theorem 5.1 and
+  Lemma 6.1; the mean value form with an enclosure of `f(c)`, Neumaier's a posteriori bound, and branch and bound with
+  bounded derivative enclosures (`…_of_length_le`); `radiiPolynomial` as a definition, the `radiiPolynomialRoot`
+  docstring for `a < 0`; `isRoundedEval_iff`; `exists_lipschitzOnWith_eval` with `K : ℝ≥0`; the `Ball` inverse's
+  radius `0` when `‖c⁻¹‖ r ≥ 1` documented; a partial order on balls in normed groups; `Ball ℝ ≃o NonemptyInterval ℝ`;
+  `ArithExpr` notation; `BranchAndBound.center` renamed `BranchAndBound.bisectionCenter`; `apply_eq_sum` from
+  Mathlib's `LinearMap.pi_apply_eq_sum_univ`; `closedBall_eq_Icc_pi` moved to `Box.lean`; stale text and PR lists.
+  New: the Krawczyk operator in interval arithmetic encloses `krawczyk` (`krawczyk_subset_box_intervalKrawczyk`) and
+  gives the Krawczyk test (`existsUnique_eq_zero_of_intervalKrawczyk`). Open: slope enclosures from derivative
+  expressions (see M11). Not changed:
+  `exists_snd_meanValueForm_le` is not derived from the lower endpoint via `-f` (both now follow from the a
+  posteriori bounds in two lines), and `exists_mul_eq_fst`/`_snd` are kept as API (endpoints of a product are
+  products of points).
 
 ## Open questions for the author
 

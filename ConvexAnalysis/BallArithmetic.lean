@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import Mathlib.Algebra.Order.Interval.Basic
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.Normed.Module.RCLike.Real
@@ -29,13 +30,18 @@ existence proofs are in `ConvexAnalysis.RadiiPolynomial`.
 * `ConvexAnalysis.Ball R`: a ball, a center and a radius in `ℝ≥0`.
 * `ConvexAnalysis.Ball.toSet B`: the set `closedBall B.center B.radius` that `B` stands for. It is
   the `Inclusion.ToSet` instance of Mathlib's `inclusion` tactic, which gives `x ∈ B`.
-* The ball order `B ≤ B'`: `‖B.center - B'.center‖ + B.radius ≤ B'.radius`.
+* The ball order `B ≤ B'`: `‖B.center - B'.center‖ + B.radius ≤ B'.radius`, a preorder, and a
+  partial order in normed groups.
 * The operations `B₁ + B₂`, `-B`, `B₁ - B₂`, `a • B`, `B₁ * B₂` with radius
   `‖c₁‖ r₂ + ‖c₂‖ r₁ + r₁ r₂`, `B ^ n` with radius `(‖c‖ + r) ^ n - ‖c‖ ^ n`, and `B⁻¹` with
-  center `c⁻¹` and radius `‖c⁻¹‖² r / (1 - ‖c⁻¹‖ r)`.
+  center `c⁻¹` and radius `‖c⁻¹‖² r / (1 - ‖c⁻¹‖ r)` (the radius is `0`, and `B⁻¹` no enclosure,
+  if `‖c⁻¹‖ r ≥ 1`).
 * `ConvexAnalysis.Ball.horner X A n`: Horner's scheme `A 0 + (A 1 + ⋯ * X) * X` in balls.
 * `ConvexAnalysis.Ball.enlarge B ε`: the ball with the radius enlarged by `ε`.
-* `ConvexAnalysis.Ball.ofIcc a b`: the ball `[a, b]` in `ℝ`.
+* `ConvexAnalysis.Ball.ofIcc a b`: the ball `[a, b]` in `ℝ`;
+  `ConvexAnalysis.Ball.toInterval`, `ConvexAnalysis.Ball.ofInterval`: the maps between balls in `ℝ`
+  and Mathlib's `NonemptyInterval ℝ`, and `ConvexAnalysis.Ball.orderIsoInterval`, the order
+  isomorphism they form.
 
 ## Main statements
 
@@ -52,7 +58,10 @@ existence proofs are in `ConvexAnalysis.RadiiPolynomial`.
   inclusion of the sets.
 * `ConvexAnalysis.Ball.toSet_add`: in a real normed space, ball addition is exact, it is the
   Minkowski sum of the two sets.
-* `ConvexAnalysis.Ball.toSet_eq_Icc`: in `ℝ`, a ball is the interval `[c - r, c + r]`.
+* `ConvexAnalysis.Ball.toSet_eq_Icc`, `ConvexAnalysis.Ball.coe_toInterval`: in `ℝ`, a ball is the
+  interval `[c - r, c + r]`; `ConvexAnalysis.Ball.orderIsoInterval`: balls in `ℝ` with the ball
+  order are intervals with inclusion, and ball addition and negation are the interval operations
+  (`ConvexAnalysis.Ball.toInterval_add`, `ConvexAnalysis.Ball.toInterval_neg`).
 * `ConvexAnalysis.Ball.radius_mul_le_of_forall_mul_mem_Icc`: **Rump's overestimation bound**: in
   `ℝ`, the radius of the ball product is at most `3 / 2` times the radius of the interval
   product, the smallest interval containing all products.
@@ -89,12 +98,12 @@ existence proofs are in `ConvexAnalysis.RadiiPolynomial`.
   computes in the kernel, so its enclosure types have computable endpoints (`Interval Dyadic` for
   `ℝ`); `Ball ℝ` has real centers and is the mathematical model, which an extension with
   dyadic centers and radii would map into `ℝ`. No inclusion extension for balls is registered
-  here; the examples in `ConvexAnalysis.BallArithmeticExamples` use the existing interval
+  here; the examples in `ConvexAnalysis.ComputerAssistedProofs` use the existing interval
   extension `dyadic_interval` to check the numerical conditions of the radii polynomial theorem.
 * On 2026-11-30 Mathlib had no ball arithmetic and no open pull request for it; searches for
   "ball arithmetic", "midpoint radius", "radii polynomial", "rigorous numerics" and "validated
-  numerics" found only the `inclusion` tactic (#42850, merged) and its extensions (#45638 merged;
-  #45720, #46628 open).
+  numerics" found only the `inclusion` tactic (#42850, merged) and its extensions (#45638 and
+  #46487 merged; #45720 and #46628 open).
 
 ## References
 
@@ -128,6 +137,12 @@ structure Ball (R : Type*) where
   center : R
   /-- The radius of the ball. -/
   radius : ℝ≥0
+
+/-- Two balls are equal if their centers and their radii are equal. -/
+add_decl_doc Ball.ext
+
+/-- Two balls are equal iff their centers and their radii are equal. -/
+add_decl_doc Ball.ext_iff
 
 namespace Ball
 
@@ -302,6 +317,17 @@ theorem smul_mono (a : 𝕜) (h : B ≤ B') : a • B ≤ a • B' := by
 end SMul
 
 end Seminormed
+
+/-- In a normed group the ball order is a **partial order**: `B ≤ B'` and `B' ≤ B` give
+`2 ‖c - c'‖ ≤ 0`, so the centers and then the radii agree. -/
+instance {R : Type*} [NormedAddCommGroup R] : PartialOrder (Ball R) where
+  __ := (inferInstance : Preorder (Ball R))
+  le_antisymm B B' h h' := by
+    rw [le_def] at h h'
+    rw [norm_sub_rev] at h'
+    have hc : ‖B.center - B'.center‖ = 0 := le_antisymm (by linarith) (norm_nonneg _)
+    have hr : (B.radius : ℝ) = B'.radius := by linarith
+    exact Ball.ext (sub_eq_zero.1 (norm_eq_zero.1 hc)) (NNReal.coe_injective hr)
 
 /-! ### The ball order and inclusion of sets -/
 
@@ -587,7 +613,9 @@ variable [NormedRing R] {B : Ball R} {x : R}
 
 /-- The ball inverse: center `c⁻¹` (`Ring.inverse c`) and radius
 `‖c⁻¹‖² r / (1 - ‖c⁻¹‖ r)`. It is an enclosure of the inverses if `c` is a unit and
-`‖c⁻¹‖ r < 1` (`ConvexAnalysis.Ball.inverse_mem_inv`). -/
+`‖c⁻¹‖ r < 1` (`ConvexAnalysis.Ball.inverse_mem_inv`). If `‖c⁻¹‖ r ≥ 1`, the truncated subtraction
+of `ℝ≥0` gives the denominator `0` and the radius `0`: then `B⁻¹` is the point `c⁻¹` and no
+enclosure (the ball may contain `0`). -/
 noncomputable instance : Inv (Ball R) := ⟨fun B ↦ ⟨Ring.inverse B.center,
   ‖Ring.inverse B.center‖₊ ^ 2 * B.radius / (1 - ‖Ring.inverse B.center‖₊ * B.radius)⟩⟩
 
@@ -751,6 +779,59 @@ noncomputable def ofIcc (a b : ℝ) : Ball ℝ := ⟨(a + b) / 2, ((b - a) / 2).
 theorem toSet_ofIcc {a b : ℝ} (hab : a ≤ b) : (ofIcc a b).toSet = Icc a b := by
   rw [toSet_eq_Icc, ofIcc, Real.coe_toNNReal _ (by linarith)]
   congr 1 <;> ring
+
+/-- The interval `[c - r, c + r]` of a ball `⟨c, r⟩` in `ℝ`. -/
+noncomputable def toInterval (B : Ball ℝ) : NonemptyInterval ℝ :=
+  ⟨(B.center - B.radius, B.center + B.radius), by
+    dsimp only
+    linarith [NNReal.coe_nonneg B.radius]⟩
+
+/-- The ball `⟨(a + b) / 2, (b - a) / 2⟩` of an interval `[a, b]`. -/
+noncomputable def ofInterval (X : NonemptyInterval ℝ) : Ball ℝ := ofIcc X.fst X.snd
+
+/-- The interval of a ball has the points of the ball. -/
+theorem coe_toInterval (B : Ball ℝ) : (B.toInterval : Set ℝ) = B.toSet :=
+  (toSet_eq_Icc B).symm
+
+/-- The ball of an interval has the points of the interval. -/
+theorem toSet_ofInterval (X : NonemptyInterval ℝ) : (ofInterval X).toSet = X :=
+  toSet_ofIcc X.fst_le_snd
+
+/-- Turning an interval into a ball and back gives the interval. -/
+@[simp] theorem toInterval_ofInterval (X : NonemptyInterval ℝ) : (ofInterval X).toInterval = X :=
+  SetLike.coe_injective (by rw [coe_toInterval, toSet_ofInterval])
+
+/-- Turning a ball into an interval and back gives the ball. -/
+@[simp] theorem ofInterval_toInterval (B : Ball ℝ) : ofInterval B.toInterval = B := by
+  ext
+  · simp only [ofInterval, ofIcc, toInterval]
+    ring
+  · simp only [ofInterval, ofIcc, toInterval, add_sub_sub_cancel, ← two_mul,
+      mul_div_cancel_left₀ _ (two_ne_zero' ℝ), Real.toNNReal_coe]
+
+/-- **Balls and intervals in `ℝ` are the same**: `ConvexAnalysis.Ball.toInterval` is an order
+isomorphism from balls with van der Hoeven's order onto intervals ordered by inclusion. -/
+noncomputable def orderIsoInterval : Ball ℝ ≃o NonemptyInterval ℝ where
+  toFun := toInterval
+  invFun := ofInterval
+  left_inv := ofInterval_toInterval
+  right_inv := toInterval_ofInterval
+  map_rel_iff' {B B'} := by
+    rw [Equiv.coe_fn_mk, ← NonemptyInterval.coe_subset_coe, coe_toInterval, coe_toInterval,
+      le_iff_toSet_subset]
+
+/-- The length of the interval of a ball is twice the radius. -/
+theorem length_toInterval (B : Ball ℝ) : B.toInterval.length = 2 * B.radius := by
+  simp only [NonemptyInterval.length, toInterval]
+  ring
+
+/-- Ball addition in `ℝ` is interval addition. -/
+theorem toInterval_add (B₁ B₂ : Ball ℝ) : (B₁ + B₂).toInterval = B₁.toInterval + B₂.toInterval :=
+  NonemptyInterval.ext (Prod.ext (by simp [toInterval]; ring) (by simp [toInterval]; ring))
+
+/-- Ball negation in `ℝ` is interval negation. -/
+theorem toInterval_neg (B : Ball ℝ) : (-B).toInterval = -B.toInterval :=
+  NonemptyInterval.ext (Prod.ext (by simp [toInterval]; ring) (by simp [toInterval]; ring))
 
 /-- **Rump's overestimation bound**: in `ℝ`, if `[l, u]` contains every product `x y` with
 `x ∈ B₁` and `y ∈ B₂`, then the radius of the ball product `B₁ * B₂` is at most `3 / 2` times the

@@ -165,14 +165,22 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
 - Interval arithmetic (2026-11-30): Mathlib's `NonemptyInterval ℝ` has `+`, `-`, the order by inclusion and the
   coercion to `Icc`, but its `*` and `⁻¹` need monotone multiplication and do not exist for `ℝ` (PR #20636 for
   interval multiplication in rings was closed); `IntervalArithmetic.lean` defines the real operations as functions
-  in `ConvexAnalysis.IntervalArith`, so a later Mathlib instance cannot clash. Mathlib's `inclusion` tactic (merged
-  PRs #42850, #45638, #46487; #46628 open) computes enclosures with dyadic intervals and has the inclusion property
-  only; `IntervalArithmetic.lean` bridges its intervals to `NonemptyInterval ℝ`.
+  in `ConvexAnalysis.IntervalArith`, so a later Mathlib instance cannot clash. Mathlib's `inclusion` tactic (PRs
+  #42850, #45638 and #46487 merged; #45720 and #46628 open) computes enclosures with dyadic intervals and has the
+  inclusion property only. `IntervalArithmetic.lean` converts the tactic's finite intervals, with endpoints in any
+  type mapped into `ℝ` (for the tactic, `Dyadic.toReal`), to `NonemptyInterval ℝ` (`IntervalArith.ofInclusion`) and
+  proves that the tactic's `+` and `-` are exact and its `*` contains the exact product, so its results for these
+  operations are outward roundings (`ArithExpr.IsRoundedEval`); its `exp`, `log`, `√` and powers are not bridged.
 - Ball arithmetic (2026-11-30): no Mathlib PR for "ball arithmetic" except the `inclusion` tactic (#42850), none for
   "radii polynomial", "midpoint radius", "computer-assisted proof", "rigorous numerics" or "validated numerics".
   `BallArithmetic.lean` registers balls as `Inclusion.ToSet` (with `Refine` and `Coarsen`) but no tactic extension,
-  since the tactic computes in the kernel with dyadic centers and `Ball ℝ` is the mathematical model. The examples use
-  `dyadic_interval`, whose proofs check in the kernel; the axiom check confirms that no extra axiom enters.
+  since the tactic computes in the kernel with dyadic centers and `Ball ℝ` is the mathematical model; balls in `ℝ` and
+  `NonemptyInterval ℝ` are related by an order isomorphism (`Ball.orderIsoInterval`). The examples
+  (`ComputerAssistedProofs.lean`) use `dyadic_interval`, whose proofs check in the kernel, and one ball computation
+  checked by `norm_num`; the axiom check confirms that no extra axiom enters.
+- Radii polynomial theorem (2026-11-30): stated over `𝕜` with `[RCLike 𝕜]` (real and complex Banach spaces), with a
+  separate `[NormedSpace ℝ E]` for convexity of balls, as Mathlib's mean value inequality; the forms with a Lipschitz
+  derivative use the real Taylor estimate of `Kantorovich.lean` and assume `[IsScalarTower ℝ 𝕜 E]`.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points
