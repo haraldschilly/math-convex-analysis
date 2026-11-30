@@ -23,22 +23,28 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 * `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`: **Brouwer's fixed point theorem**. A
   continuous self-map of a nonempty compact convex set in a finite-dimensional real normed space
   has a fixed point.
-* `ConvexAnalysis.not_exists_retraction`: there is no continuous retraction of the closed unit
-  ball onto the unit sphere, and `ConvexAnalysis.not_exists_contDiffAt_retraction`, its smooth
-  form, from which Brouwer's theorem is derived.
+* `ConvexAnalysis.exists_isFixedPt_closedBall`, `ConvexAnalysis.exists_isFixedPt_Icc`,
+  `ConvexAnalysis.exists_isFixedPt_of_retract`, `ConvexAnalysis.exists_isFixedPt_of_homeomorph`:
+  closed balls, boxes, retracts of compact convex sets, and spaces homeomorphic to compact convex
+  sets.
+* `ConvexAnalysis.not_exists_continuousOn_retraction`: there is no continuous retraction of the
+  closed unit ball onto the unit sphere, and `ConvexAnalysis.not_exists_contDiffAt_retraction`,
+  its smooth form, from which Brouwer's theorem is derived.
 
 ## Implementation notes
 
-The proof is analytic, after Milnor and Rogers, and uses Mathlib's change of variables formula
-instead of homology or Sperner's lemma. Let `r` be a `C¹` retraction of the closed unit ball `B`
-of a finite-dimensional inner product space onto the sphere, and `f_t x = x + t (r x - x)`.
+The proof is analytic and uses Mathlib's change of variables formula instead of homology or
+Sperner's lemma: Milnor's observation that the volume of the image of `x + t v x` is a polynomial
+in `t`, applied to the homotopy `f_t x = (1 - t) x + t r x = x + t (r x - x)` between the identity
+and a `C¹` retraction `r` of the closed unit ball `B` of a finite-dimensional inner product space
+onto the sphere. Let `U` be the open unit ball.
 
 1. For small `t ≥ 0`, `f_t` is injective on `B` (`r - id` is Lipschitz), a local diffeomorphism,
-   and maps the open ball onto itself (its image is open and closed in the ball, and the ball is
-   connected). By the change of variables formula `∫_B det (D f_t) = vol B`.
+   and maps `U` onto itself (its image is open and closed in `U`, and `U` is connected). By the
+   change of variables formula `∫_U det (D f_t) = vol U`.
 2. `t ↦ det (D f_t x) = det (1 + t (D r x - 1))` is a polynomial of degree at most `dim E`, so the
    integral is one too (`n + 1` values determine it, by Lagrange interpolation), hence
-   `∫_B det (D r) = vol B > 0`.
+   `∫_U det (D r) = vol U > 0`.
 3. But `‖r‖ = 1` on `B`, so `D r x` maps into `(r x)ᗮ` and `det (D r x) = 0`.
 
 A fixed-point-free `C¹` self-map `g` of `B` gives such a retraction, `r x` on the ray from `g x`
@@ -47,14 +53,17 @@ a `C¹` one with a smooth partition of unity. Compact convex sets are reduced to
 metric projection `prox (convexIndicator K)`, and normed spaces to Euclidean spaces with
 `toEuclidean`.
 
-Mathlib has neither Brouwer's theorem nor Sperner's lemma (PR #34310 for Sperner's lemma was closed
-unmerged; #42788 is open). The Lean 3 proof of Brendan Seamas Murphy listed in Mathlib's
-`docs/100.yaml` uses singular homology.
+Mathlib has Brouwer's theorem in dimension one only (`exists_mem_Icc_isFixedPt_of_mapsTo`, by the
+intermediate value theorem) and no Sperner lemma (PRs #34310 and #31755 were closed unmerged;
+#42788 and the one-dimensional parity lemma #38897 are open). The open PR #36770 (invariance of
+domain) takes Brouwer's theorem for the ball as a hypothesis, and #45968 (convex bodies are
+homeomorphic to balls) is a step towards it. The Lean 3 proof of Brendan Seamas Murphy listed in
+Mathlib's `docs/100.yaml` uses singular homology.
 
 ## References
 
 * J. Milnor, *Analytic proofs of the "hairy ball theorem" and the Brouwer fixed point theorem*,
-  Amer. Math. Monthly 85 (1978), 521–524.
+  Amer. Math. Monthly 85 (1978), no. 7, 521–524.
 * C. A. Rogers, *A less strange version of Milnor's proof of Brouwer's fixed-point theorem*,
   Amer. Math. Monthly 87 (1980), 525–527.
 -/
@@ -322,7 +331,8 @@ private theorem false_of_contDiffAt_retraction {r : E → E}
 
 /-- **No-retraction theorem**, smooth form: no map that is `C¹` near the closed unit ball of a
 finite-dimensional real inner product space maps the ball to the unit sphere and fixes the
-sphere. -/
+sphere. This is the step of the proof of Brouwer's theorem; `not_exists_continuousOn_retraction`
+is the stronger continuous form, which follows from Brouwer's theorem. -/
 theorem not_exists_contDiffAt_retraction :
     ¬∃ r : E → E, (∀ x ∈ closedBall (0 : E) 1, ContDiffAt ℝ 1 r x) ∧
       MapsTo r (closedBall (0 : E) 1) (sphere (0 : E) 1) ∧ EqOn r id (sphere (0 : E) 1) := by
@@ -332,7 +342,7 @@ theorem not_exists_contDiffAt_retraction :
 
 /-- Brouwer's fixed point theorem for `C¹` maps of the closed unit ball: a fixed-point-free map
 would give a `C¹` retraction onto the sphere, along the ray from `g x` through `x`. -/
-private theorem exists_isFixedPt_closedBall_of_contDiffAt {g : E → E}
+private theorem exists_isFixedPt_unitBall_of_contDiffAt {g : E → E}
     (hg : ∀ x ∈ closedBall (0 : E) 1, ContDiffAt ℝ 1 g x)
     (hgK : MapsTo g (closedBall (0 : E) 1) (closedBall (0 : E) 1)) :
     ∃ x ∈ closedBall (0 : E) 1, Function.IsFixedPt g x := by
@@ -406,7 +416,7 @@ private theorem exists_isFixedPt_closedBall_of_contDiffAt {g : E → E}
 /-- **Brouwer's fixed point theorem** for the closed unit ball of a finite-dimensional real inner
 product space. A fixed-point-free map is approximated, via a smooth partition of unity, by a `C¹`
 map that has no fixed point either. -/
-private theorem exists_isFixedPt_closedBall {f : E → E}
+private theorem exists_isFixedPt_unitBall {f : E → E}
     (hf : ContinuousOn f (closedBall (0 : E) 1))
     (hfK : MapsTo f (closedBall (0 : E) 1) (closedBall (0 : E) 1)) :
     ∃ x ∈ closedBall (0 : E) 1, Function.IsFixedPt f x := by
@@ -469,7 +479,7 @@ private theorem exists_isFixedPt_closedBall {f : E → E}
             rw [← dist_eq_norm]
             exact (hfη z (htB (htf.mem_toFinset.1 hz)) x hx (mem_ball'.1 hxz)).le
       _ = δ / 2 := by rw [← Finset.sum_mul, hw1 x hx, one_mul]
-  obtain ⟨x, hx, hgx⟩ := exists_isFixedPt_closedBall_of_contDiffAt hg hgK
+  obtain ⟨x, hx, hgx⟩ := exists_isFixedPt_unitBall_of_contDiffAt hg hgK
   have h1 : δ ≤ ‖f x - x‖ := hmin hx
   have h2 := hclose x hx
   rw [Function.IsFixedPt.eq hgx, norm_sub_rev] at h2
@@ -508,7 +518,7 @@ private theorem exists_isFixedPt_of_isCompact_of_convex_of_inner {K : Set E} (hK
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR'.le),
       inv_mul_le_iff₀ hR', mul_one]
     exact h.trans (le_max_left R 1)
-  obtain ⟨y, -, hy⟩ := exists_isFixedPt_closedBall hFc hFK
+  obtain ⟨y, -, hy⟩ := exists_isFixedPt_unitBall hFc hFK
   have hy' : f (P (R' • y)) = R' • y := by
     have := congrArg (fun z ↦ R' • z) hy.eq
     simpa [F, smul_smul, mul_inv_cancel₀ hR'.ne'] using this
@@ -540,8 +550,8 @@ theorem exists_isFixedPt_of_isCompact_of_convex {E : Type*} [NormedAddCommGroup 
 
 /-- **No-retraction theorem**: there is no continuous retraction of the closed unit ball of a
 finite-dimensional real normed space onto the unit sphere. -/
-theorem not_exists_retraction {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] :
+theorem not_exists_continuousOn_retraction {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
     ¬∃ r : E → E, ContinuousOn r (closedBall (0 : E) 1) ∧
       MapsTo r (closedBall (0 : E) 1) (sphere (0 : E) 1) ∧ EqOn r id (sphere (0 : E) 1) := by
   rintro ⟨r, hr, hrS, hid⟩
@@ -560,5 +570,59 @@ theorem not_exists_retraction {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     exact (smul_eq_zero.1 this).resolve_left two_ne_zero
   rw [h0, mem_sphere_zero_iff_norm, norm_zero] at hx1
   exact zero_ne_one hx1
+
+section Corollaries
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Brouwer's fixed point theorem for closed balls. -/
+theorem exists_isFixedPt_closedBall {x : E} {r : ℝ} (hr : 0 ≤ r) {f : E → E}
+    (hf : ContinuousOn f (closedBall x r)) (hfK : MapsTo f (closedBall x r) (closedBall x r)) :
+    ∃ y ∈ closedBall x r, Function.IsFixedPt f y :=
+  exists_isFixedPt_of_isCompact_of_convex (isCompact_closedBall x r)
+    (convex_closedBall x r) (nonempty_closedBall.2 hr) hf hfK
+
+/-- Brouwer's fixed point theorem for boxes in `ι → ℝ`. -/
+theorem exists_isFixedPt_Icc {ι : Type*} [Fintype ι] {a b : ι → ℝ} (hab : a ≤ b)
+    {f : (ι → ℝ) → ι → ℝ} (hf : ContinuousOn f (Icc a b)) (hfK : MapsTo f (Icc a b) (Icc a b)) :
+    ∃ x ∈ Icc a b, Function.IsFixedPt f x :=
+  exists_isFixedPt_of_isCompact_of_convex isCompact_Icc (convex_Icc a b)
+    (nonempty_Icc.2 hab) hf hfK
+
+/-- Brouwer's fixed point theorem for a space homeomorphic to a nonempty compact convex set: the
+fixed point property is topological. -/
+theorem exists_isFixedPt_of_homeomorph {X : Type*} [TopologicalSpace X] {K : Set E}
+    (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) (e : X ≃ₜ K) {f : X → X}
+    (hf : Continuous f) : ∃ x, Function.IsFixedPt f x := by
+  classical
+  set g : E → E := fun y ↦ if h : y ∈ K then (e (f (e.symm ⟨y, h⟩)) : E) else y
+  have hg : ContinuousOn g K := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have : K.domRestrict g = fun y : K ↦ (e (f (e.symm y)) : E) := by
+      ext y
+      simp [g, Set.domRestrict, y.2]
+    rw [this]
+    fun_prop
+  have hgK : MapsTo g K K := fun y hy ↦ by simp [g, hy]
+  obtain ⟨y, hy, hfix⟩ :=
+    exists_isFixedPt_of_isCompact_of_convex hK hKc hne hg hgK
+  refine ⟨e.symm ⟨y, hy⟩, ?_⟩
+  have h : e (f (e.symm ⟨y, hy⟩)) = ⟨y, hy⟩ := Subtype.ext (by simpa [g, hy] using hfix.eq)
+  exact (e.symm_apply_apply _).symm.trans (congrArg e.symm h)
+
+/-- Brouwer's fixed point theorem for a retract `K` of a compact convex set `C`. -/
+theorem exists_isFixedPt_of_retract {K C : Set E} (hC : IsCompact C) (hCc : Convex ℝ C)
+    (hne : K.Nonempty) (hKC : K ⊆ C) {r : E → E} (hr : ContinuousOn r C) (hrK : MapsTo r C K)
+    (hrid : EqOn r id K) {f : E → E} (hf : ContinuousOn f K) (hfK : MapsTo f K K) :
+    ∃ x ∈ K, Function.IsFixedPt f x := by
+  obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex hC hCc
+    (hne.mono hKC) (hf.comp hr hrK) (fun y hy ↦ hKC (hfK (hrK hy)))
+  have hxK : x ∈ K := hfix.eq ▸ hfK (hrK hx)
+  refine ⟨x, hxK, ?_⟩
+  have := hfix.eq
+  simp only [Function.comp_apply, hrid hxK, id] at this
+  exact this
+
+end Corollaries
 
 end ConvexAnalysis

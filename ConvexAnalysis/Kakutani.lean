@@ -15,13 +15,17 @@ public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 ## Main results
 
 * `ConvexAnalysis.upperHemicontinuousWithinAt_of_isClosed_graph`: a correspondence with closed
-  graph and values in a compact set is upper hemicontinuous.
+  graph and values in a compact set is upper hemicontinuous; `ConvexAnalysis.isClosed_graph_iff`:
+  for values in a compact subset of a regular space, a closed graph is the same as upper
+  hemicontinuity with closed values.
 * `ConvexAnalysis.exists_mem_convexHull_biUnion_ball`: approximate fixed points, from Brouwer's
   theorem.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**. A
   correspondence `Φ` on a nonempty compact convex set `K` of a finite-dimensional real normed
   space, with nonempty convex values in `K` and closed graph, has a fixed point `x ∈ Φ x`. The
-  variant `exists_mem_self_of_isClosed_graph'` asks for a closed graph in `E × E`.
+  variant `exists_mem_self_of_isClosed_graph'` asks for a closed graph in `E × E`, and
+  `exists_mem_self_of_upperHemicontinuousOn` is the textbook form with an upper hemicontinuous
+  correspondence with closed values.
 
 ## Implementation notes
 
@@ -32,8 +36,9 @@ continuous self-map of `K` whose fixed points `z` are convex combinations of val
 of the values give `x ∈ cthickening δ (Φ x)` for every `δ > 0` at a limit point `x` of these `z` as
 `ε → 0`, and the values are closed. No Carathéodory argument is needed.
 
-Mathlib has upper hemicontinuity of correspondences (`UpperHemicontinuousWithinAt`) but no
-Kakutani theorem, and no lemma from a closed graph to upper hemicontinuity.
+Mathlib has upper hemicontinuity of correspondences (`UpperHemicontinuousWithinAt`) and the
+sequential closed-graph criterion at a point (`UpperHemicontinuousAt.of_sequences`), but no
+topological closed-graph criterion within a set and no Kakutani theorem.
 
 ## References
 
@@ -69,12 +74,62 @@ theorem upperHemicontinuousWithinAt_of_isClosed_graph {s : Set X} {K : Set Y}
   by_contra hyU
   exact hVW (mk_mem_prod hzV (hW ⟨hΦK z hzs hy, hyU⟩)) ⟨hzs, hy⟩
 
+/-- The same with the closed graph `{(x, y) | y ∈ Φ x}` in `X × Y`. Unlike the graph over `s`,
+which is closed only if `s` is (when the values are nonempty), this works for any `s`. -/
+theorem upperHemicontinuousWithinAt_of_isClosed_graph' {s : Set X} {K : Set Y}
+    (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K)
+    (hΦg : IsClosed {p : X × Y | p.2 ∈ Φ p.1}) (x : X) :
+    UpperHemicontinuousWithinAt Φ s x := by
+  refine .of_forall_isOpen fun U hU hxU ↦ ?_
+  obtain ⟨V, W, hV, -, hxV, hW, hVW⟩ := generalized_tube_lemma isCompact_singleton
+    (hK.diff hU) hΦg.isOpen_compl (by
+      rintro ⟨z, y⟩ ⟨rfl, -, hyU⟩ hy
+      exact hyU (hxU hy))
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (hV.mem_nhds (hxV rfl)), self_mem_nhdsWithin]
+    with z hzV hzs y hy
+  by_contra hyU
+  exact hVW (mk_mem_prod hzV (hW ⟨hΦK z hzs hy, hyU⟩)) hy
+
 /-- A correspondence on `s` with closed graph and values in a compact set is upper
 hemicontinuous on `s`. -/
 theorem upperHemicontinuousOn_of_isClosed_graph {s : Set X} {K : Set Y}
     (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K)
     (hΦg : IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1}) : UpperHemicontinuousOn Φ s :=
   fun x _ ↦ upperHemicontinuousWithinAt_of_isClosed_graph hK hΦK hΦg x
+
+/-- A closed graph over `s` gives closed values at the points of `s`. -/
+theorem isClosed_of_isClosed_graph {s : Set X} {Φ : X → Set Y}
+    (hΦg : IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1}) {x : X} (hx : x ∈ s) :
+    IsClosed (Φ x) := by
+  have : Φ x = (fun y ↦ (x, y)) ⁻¹' {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1} := by
+    ext y
+    simp [hx]
+  rw [this]
+  exact hΦg.preimage (by fun_prop)
+
+/-- Conversely, an upper hemicontinuous correspondence on a closed set with closed values in a
+regular space has a closed graph. -/
+theorem isClosed_graph_of_upperHemicontinuousOn [RegularSpace Y] {s : Set X} (hs : IsClosed s)
+    {Φ : X → Set Y} (hΦ : UpperHemicontinuousOn Φ s) (hcl : ∀ x ∈ s, IsClosed (Φ x)) :
+    IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1} := by
+  refine isClosed_of_closure_subset fun p hp ↦ ?_
+  have hp1 : p.1 ∈ s := hs.closure_subset (map_mem_closure continuous_fst hp fun q hq ↦ hq.1)
+  refine ⟨hp1, by_contra fun hy ↦ ?_⟩
+  obtain ⟨t, ht, u, hu, htu⟩ := Filter.disjoint_iff.1 (RegularSpace.regular (hcl _ hp1) hy)
+  obtain ⟨W, hW, hxW, hWs⟩ := mem_nhdsWithin.1 (hΦ p.1 hp1 t ht)
+  obtain ⟨q, ⟨hqW, hqu⟩, hqs, hqΦ⟩ :=
+    mem_closure_iff_nhds.1 hp (W ×ˢ u) (prod_mem_nhds (hW.mem_nhds hxW) hu)
+  exact Set.disjoint_left.1 htu (subset_of_mem_nhdsSet (hWs ⟨hqW, hqs⟩) hqΦ) hqu
+
+/-- For a correspondence on a closed set with values in a compact subset of a regular space: the
+graph is closed iff the correspondence is upper hemicontinuous with closed values. -/
+theorem isClosed_graph_iff [RegularSpace Y] {s : Set X} (hs : IsClosed s) {K : Set Y}
+    (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K) :
+    IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1} ↔
+      UpperHemicontinuousOn Φ s ∧ ∀ x ∈ s, IsClosed (Φ x) :=
+  ⟨fun h ↦ ⟨upperHemicontinuousOn_of_isClosed_graph hK hΦK h,
+    fun _ hx ↦ isClosed_of_isClosed_graph h hx⟩,
+    fun h ↦ isClosed_graph_of_upperHemicontinuousOn hs h.1 h.2⟩
 
 end Hemicontinuity
 
@@ -132,12 +187,7 @@ theorem exists_mem_self_of_isClosed_graph {K : Set E} (hK : IsCompact K) (hKc : 
     exists_mem_convexHull_biUnion_ball hK hKc hne hΦK hΦne (Nat.one_div_pos_of_nat (n := n))
   obtain ⟨x, hxK, φ, hφ, hlim⟩ := hK.tendsto_subseq hzK
   refine ⟨x, hxK, ?_⟩
-  have hclosed : IsClosed (Φ x) := by
-    have : Φ x = (fun y ↦ (x, y)) ⁻¹' {p : E × E | p.1 ∈ K ∧ p.2 ∈ Φ p.1} := by
-      ext y
-      simp [hxK]
-    rw [this]
-    exact hΦg.preimage (by fun_prop)
+  have hclosed : IsClosed (Φ x) := isClosed_of_isClosed_graph hΦg hxK
   rw [← hclosed.closure_eq, closure_eq_iInter_cthickening]
   refine mem_iInter₂.2 fun δ hδ ↦ closure_thickening_subset_cthickening δ _ ?_
   obtain ⟨η, hη, hηΦ⟩ := Metric.mem_nhdsWithin_iff.1
@@ -163,6 +213,16 @@ theorem exists_mem_self_of_isClosed_graph' {K : Set E} (hK : IsCompact K) (hKc :
     ∃ x ∈ K, x ∈ Φ x :=
   exists_mem_self_of_isClosed_graph hK hKc hne hΦK hΦne hΦc
     ((hK.isClosed.preimage continuous_fst).inter hΦg)
+
+/-- **Kakutani's fixed point theorem**, textbook form: an upper hemicontinuous correspondence on a
+nonempty compact convex set `K` with nonempty closed convex values in `K` has a fixed point. -/
+theorem exists_mem_self_of_upperHemicontinuousOn {K : Set E} (hK : IsCompact K)
+    (hKc : Convex ℝ K) (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
+    (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
+    (hΦcl : ∀ x ∈ K, IsClosed (Φ x)) (hΦ : UpperHemicontinuousOn Φ K) :
+    ∃ x ∈ K, x ∈ Φ x :=
+  exists_mem_self_of_isClosed_graph hK hKc hne hΦK hΦne hΦc
+    (isClosed_graph_of_upperHemicontinuousOn hK.isClosed hΦ hΦcl)
 
 end Kakutani
 

@@ -114,11 +114,15 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   `fderiv_descent_le`), #41501 (Baillon–Haddad and cocoercivity). We state `L`-smoothness as
   `∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖` with `L : ℝ`; once one of these PRs is merged, a bridge from its form is a
   one-line lemma.
-- The same search on 2026-11-30 for fixed points and games: Mathlib has no Brouwer, Kakutani or Caristi theorem, no
-  Sperner lemma (Sperner's theorem on antichains is unrelated), no Ekeland principle, no Clarke gradient and no Nash
-  equilibria. PRs: #34310 (Sperner's lemma) and #42507 (Caristi) were closed unmerged; #42788 (facet incidence for a
-  future Sperner lemma) and #39393 (von Neumann's minimax theorem for matrix games, `Matrix.exists_mixedNash`) were
-  open. Mathlib has Sion's minimax theorem and upper hemicontinuity of correspondences, which `Kakutani.lean` uses.
+- The same search on 2026-11-30 for fixed points and games: Mathlib has Brouwer's theorem in dimension one only
+  (`exists_mem_Icc_isFixedPt_of_mapsTo`), no Kakutani or Caristi theorem, no Sperner lemma (Sperner's theorem on
+  antichains is unrelated), no Ekeland principle, no Clarke gradient and no Nash equilibria. PRs: #34310 and #31755
+  (Sperner's lemma) and #42507 (Caristi) were closed unmerged; #42788 (facet incidence for a future Sperner lemma),
+  #38897 (one-dimensional Sperner parity), #36770 (invariance of domain, with Brouwer for the ball as a hypothesis),
+  #45968 (convex bodies are homeomorphic to balls) and #39393 (von Neumann's minimax theorem for matrix games,
+  `Matrix.exists_mixedNash`) were open. Mathlib has upper hemicontinuity of correspondences with the sequential
+  closed-graph criterion `UpperHemicontinuousAt.of_sequences`, which `Kakutani.lean` builds on; Mathlib's Sion
+  minimax theorem is not used.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
 - File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the

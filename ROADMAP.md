@@ -164,9 +164,10 @@ monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradie
 ## M8. Further topics
 - [ ] Ekeland's variational principle (complete metric spaces)
 - [ ] Clarke generalized gradient for locally Lipschitz functions on `ℝⁿ`
-- [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof after Milnor and Rogers instead of Sperner's lemma:
+- [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
-  closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`)
+  closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
+  Open: Schauder's fixed point theorem, Poincaré–Miranda, the KKM lemma, the hairy ball theorem, Kakutani–Fan–Glicksberg
 
 ## Paper
 
@@ -315,6 +316,16 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   open: see M4 and M7. Not changed: `∃ r, g x = r ∧ …` in the rates (a `toReal` form would need a separate
   finiteness lemma; `ista_rate_coe` covers real-valued `g`), the hypothesis `hmin` instead of `IsMinOn` on the
   `EReal` sum, and the names `IsMonotoneOp` and `IsMaximalMonotone`.
+- 2026-11-30, review of the fixed-point part of M8 (commit `2f37da0`). No wrong statement; edge cases (dimension 0,
+  no players, a player without strategies) checked. Fixed: Mathlib's one-dimensional Brouwer theorem, the sequential
+  closed-graph criterion `UpperHemicontinuousAt.of_sequences` and further open PRs are now recorded; the attribution
+  (Milnor's volume polynomial for the straight-line homotopy to a retraction; Rogers is cited as a related version);
+  Brouwer for closed balls, boxes, retracts, homeomorphic spaces and `Convexity.StdSimplex`; closed graph iff upper
+  hemicontinuous with closed values (compact range, regular space), Kakutani in its textbook form, the graph in
+  `X × Y` for any domain; named projections of `IsNashEquilibrium`, `exists_isNashEquilibrium_iff`, the `StdSimplex`
+  form, pure equilibria, the indifference principle; `not_exists_retraction` renamed
+  `not_exists_continuousOn_retraction`. Not cited: Krylov's note (arXiv 2502.11311), whose abstract describes a
+  different, non-analytic approach. Recorded as open: see M8.
 
 ## Open questions for the author
 
