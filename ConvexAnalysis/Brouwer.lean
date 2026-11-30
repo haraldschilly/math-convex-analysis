@@ -125,7 +125,7 @@ end Polynomial
 section NoRetraction
 
 open MeasureTheory Filter Topology
-open scoped InnerProductSpace
+open scoped InnerProductSpace NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -153,20 +153,10 @@ omit [FiniteDimensional ℝ E] in
 /-- `1 + s • L` is injective if `|s| ‖L‖ < 1`. -/
 private theorem injective_one_add_smul {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
     Function.Injective ((1 + s • L : E →L[ℝ] E) : E → E) := by
-  intro a b hab
-  have e : a - b = -(s • L (a - b)) := by
-    have : (1 + s • L) (a - b) = 0 := by rw [map_sub, hab, sub_self]
-    simp only [add_apply, one_apply_eq_self,
-      smul_apply] at this
-    exact eq_neg_of_add_eq_zero_left this
-  have hle : ‖a - b‖ ≤ |s| * ‖L‖ * ‖a - b‖ := by
-    calc ‖a - b‖ = ‖s • L (a - b)‖ := by conv_lhs => rw [e, norm_neg]
-      _ ≤ |s| * (‖L‖ * ‖a - b‖) := by
-          rw [norm_smul, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_left (L.le_opNorm _) (abs_nonneg s)
-      _ = |s| * ‖L‖ * ‖a - b‖ := by ring
-  have : ‖a - b‖ = 0 := by nlinarith [norm_nonneg (a - b)]
-  exact sub_eq_zero.1 (norm_eq_zero.1 this)
+  have hK : ‖s • L‖₊ < (1 : ℝ≥0)⁻¹ := by
+    rw [inv_one, ← NNReal.coe_lt_coe, coe_nnNorm, norm_smul, Real.norm_eq_abs]
+    simpa using h
+  exact (AntilipschitzWith.id.add_lipschitzWith (s • L).lipschitzWith hK).injective
 
 private theorem det_one_add_smul_ne_zero {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
     (1 + s • L).det ≠ 0 := by
@@ -618,10 +608,7 @@ theorem exists_isFixedPt_of_retract {K C : Set E} (hC : IsCompact C) (hCc : Conv
   obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex hC hCc
     (hne.mono hKC) (hf.comp hr hrK) (fun y hy ↦ hKC (hfK (hrK hy)))
   have hxK : x ∈ K := hfix.eq ▸ hfK (hrK hx)
-  refine ⟨x, hxK, ?_⟩
-  have := hfix.eq
-  simp only [Function.comp_apply, hrid hxK, id] at this
-  exact this
+  exact ⟨x, hxK, by simpa [Function.IsFixedPt, hrid hxK] using hfix.eq⟩
 
 end Corollaries
 

@@ -324,6 +324,17 @@ theorem isMinOn_of_kkt (A : H →L[ℝ] K) (b : K) {x : H} (hAx : A x = b) (μ :
   rw [lagrangian_eq_of_complementary A b μ ν hAx hcs] at h
   exact h.trans (lagrangian_le f₀ g A b μ ν hμ hAy hgy)
 
+omit [CompleteSpace H] in
+/-- For `μ ≥ 0`, the Lagrangian `f₀ + ∑ μ i g i` of the inequality constraints is convex. -/
+private theorem convexOn_add_sum_mul (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) : ConvexOn ℝ univ fun y ↦ f₀ y + ∑ i, μ i * g i y := by
+  have : (fun y ↦ f₀ y + ∑ i, μ i * g i y) = f₀ + ∑ i, fun y ↦ μ i * g i y := by
+    funext y
+    simp [Finset.sum_apply]
+  rw [this]
+  exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ univ) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
+    (convexOn_const 0 convex_univ) fun i _ ↦ by simpa [smul_eq_mul] using (hg i).smul (hμ i))
+
 /-- **KKT conditions with an abstract convex constraint set** `C`, necessary under Slater's
 condition (a point of `C` with `g i < 0`; no interior point of `C` is needed): there are `μ ≥ 0`,
 subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and a normal vector `w ∈ N_C x` with
@@ -342,15 +353,8 @@ theorem exists_kkt_of_isMinOn_of_convex {C : Set H} (hC : Convex ℝ C)
   set L : H → ℝ := fun y ↦ f₀ y + ∑ i, μ i * g i y
   have hgμ : ∀ i, ConvexOn ℝ univ (fun y ↦ μ i * g i y) := fun i ↦ by
     simpa [smul_eq_mul] using (hg i).smul (hμ i)
-  have hLconv : ConvexOn ℝ univ L := by
-    have : L = f₀ + ∑ i, fun y ↦ μ i * g i y := by
-      funext y
-      simp [L, Finset.sum_apply]
-    rw [this]
-    exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ univ) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
-      (convexOn_const 0 convex_univ) fun i _ ↦ hgμ i)
-  have hLc : Continuous L := hf₀c.add (continuous_finsetSum _ fun i _ ↦
-    continuous_const.mul (hgc i))
+  have hLconv : ConvexOn ℝ univ L := convexOn_add_sum_mul hf₀ hg hμ
+  have hLc : Continuous L := by fun_prop
   have hLmin : IsMinOn L C x := fun y hy ↦ by
     change L x ≤ L y
     rw [show L x = f₀ x by simp [L, hcs]]
@@ -482,15 +486,8 @@ theorem exists_le_lagrangian_of_le [FiniteDimensional ℝ K] (hf₀ : ConvexOn �
     (fun i ↦ (hg i).subset (subset_univ _) hC) ⟨z, hzC, hgz⟩ fun y hy hgy ↦ hp y hy hgy
   -- the Lagrangian of the inequality constraints
   set L₀ : H → ℝ := fun y ↦ f₀ y + ∑ i, μ i * g i y
-  have hL₀conv : ConvexOn ℝ univ L₀ := by
-    have : L₀ = f₀ + ∑ i, fun y ↦ μ i * g i y := by
-      funext y
-      simp [L₀, Finset.sum_apply]
-    rw [this]
-    exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ univ) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
-      (convexOn_const 0 convex_univ) fun i _ ↦ by simpa [smul_eq_mul] using (hg i).smul (hμ i))
-  have hL₀c : Continuous L₀ := hf₀c.add (continuous_finsetSum _ fun i _ ↦
-    continuous_const.mul (hgc i))
+  have hL₀conv : ConvexOn ℝ univ L₀ := convexOn_add_sum_mul hf₀ hg hμ
+  have hL₀c : Continuous L₀ := by fun_prop
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt
     (continuous_coe_real_ereal.comp hL₀c).continuousAt.upperSemicontinuousAt
     (show z ∈ effectiveDomain fun y ↦ (L₀ y : EReal) from EReal.coe_lt_top _)

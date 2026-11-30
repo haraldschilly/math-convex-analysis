@@ -337,27 +337,106 @@ theorem clarkeDeriv_add_le (hU : U ∈ 𝓝 x) (hg : LipschitzOnWith K g U) (v :
   rw [clarkeDeriv_eq_limsup_dq, key]
   exact EReal.limsup_add_le (.inr (clarkeDeriv_ne_top hU hg v)) (.inr (clarkeDeriv_ne_bot hU hg v))
 
+/-- A Fréchet derivative is below Clarke's directional derivative (no Lipschitz hypothesis). -/
+theorem le_clarkeDeriv_of_hasFDerivAt {f : E → ℝ} {f' : E →L[ℝ] ℝ} {x : E}
+    (hf : HasFDerivAt f f' x) (v : E) : ((f' v : ℝ) : EReal) ≤ clarkeDeriv f x v := by
+  have hg : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (f' v) 0 := by
+    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
+    have h2 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
+    exact h2.comp_hasDerivAt (0 : ℝ) h1
+  have h := hg.tendsto_slope_zero_right
+  simp only [zero_add, zero_smul, add_zero, smul_eq_mul] at h
+  have h' : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 ((f' v : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.tendsto _).comp (h.congr fun t ↦ by rw [div_eq_inv_mul])
+  exact h'.limsup_eq.ge.trans (limsup_le_clarkeDeriv f x v)
+
+/-- `(f ∘ G)°(x; v) ≤ f°(G x; G' v)` for `G` strictly differentiable at `x` and `f` Lipschitz
+near `G x` [Clarke, Chapter 2]. -/
+theorem clarkeDeriv_comp_le_of_hasStrictFDerivAt {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : F → ℝ} {G : E → F} {G' : E →L[ℝ] F} {x : E}
+    (hG : HasStrictFDerivAt G G' x) {U : Set F} {K : ℝ≥0} (hU : U ∈ 𝓝 (G x))
+    (hf : LipschitzOnWith K f U) (v : E) :
+    clarkeDeriv (f ∘ G) x v ≤ clarkeDeriv f (G x) (G' v) := by
+  have hy : Tendsto (fun p : E × ℝ ↦ p.1) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := tendsto_fst
+  have ht0 : Tendsto (fun p : E × ℝ ↦ p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
+    tendsto_snd.mono_right nhdsWithin_le_nhds
+  have hpos : ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0, 0 < p.2 :=
+    tendsto_snd.eventually self_mem_nhdsWithin
+  have hyt : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) :=
+    tendsto_add_smul x v
+  have hGc := hG.continuousAt
+  have h1 : Tendsto (fun p : E × ℝ ↦ G (p.1 + p.2 • v)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) :=
+    hGc.tendsto.comp hyt
+  have h2 : Tendsto (fun p : E × ℝ ↦ G p.1 + p.2 • G' v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) := by
+    simpa using (hGc.tendsto.comp hy).add (ht0.smul_const (G' v))
+  -- the remainder of the linearization is `o(t)`
+  set r : E × ℝ → F := fun p ↦ G (p.1 + p.2 • v) - G p.1 - G' (p.2 • v) with hr
+  have hφ : Tendsto (fun p : E × ℝ ↦ (p.1 + p.2 • v, p.1)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (x, x)) :=
+    hyt.prodMk_nhds hy
+  have hr1 : r =o[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ (p.1 + p.2 • v) - p.1 := by
+    have := hG.isLittleO.comp_tendsto hφ
+    simpa [r, Function.comp_def] using this
+  have hr2 : (fun p : E × ℝ ↦ p.1 + p.2 • v - p.1) =O[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ p.2 :=
+    Asymptotics.IsBigO.of_bound ‖v‖ (Eventually.of_forall fun p ↦ by simp [norm_smul, mul_comm])
+  have hr3 : Tendsto (fun p ↦ ‖r p‖ / p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
+    (hr1.trans_isBigO hr2).norm_left.tendsto_div_nhds_zero
+  -- the error term `b` tends to `0`
+  set b : E × ℝ → ℝ := fun p ↦ (f (G (p.1 + p.2 • v)) - f (G p.1 + p.2 • G' v)) / p.2 with hb'
+  have hb : Tendsto b (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
+    have hK : Tendsto (fun p ↦ (K : ℝ) * (‖r p‖ / p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
+      simpa using hr3.const_mul (K : ℝ)
+    refine squeeze_zero_norm' ?_ hK
+    filter_upwards [h1.eventually hU, h2.eventually hU, hpos] with p hp1 hp2 hp
+    have h := hf.dist_le_mul _ hp1 _ hp2
+    have e : dist (G (p.1 + p.2 • v)) (G p.1 + p.2 • G' v) = ‖r p‖ := by
+      rw [dist_eq_norm, hr]
+      simp only [map_smul, sub_sub]
+    rw [Real.dist_eq, e] at h
+    rw [Real.norm_eq_abs, hb', abs_div, abs_of_pos hp, mul_div_assoc']
+    exact (div_le_div_iff_of_pos_right hp).2 h
+  have key : (fun p : E × ℝ ↦ ((((f ∘ G) (p.1 + p.2 • v) - (f ∘ G) p.1) / p.2 : ℝ) : EReal)) =
+      (fun p ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
+        fun p ↦ ((b p : ℝ) : EReal) := by
+    funext p
+    simp only [Pi.add_apply, comp_apply, hb', ← EReal.coe_add]
+    congr 1
+    ring
+  have hbl : limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) = 0 := by
+    have := ((continuous_coe_real_ereal.tendsto _).comp hb).limsup_eq
+    rw [EReal.coe_zero] at this
+    exact this
+  have ha : limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
+      (𝓝 x ×ˢ 𝓝[>] 0) ≤ clarkeDeriv f (G x) (G' v) := by
+    have ht : Tendsto (fun p : E × ℝ ↦ (G p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x) ×ˢ 𝓝[>] 0) :=
+      (hGc.tendsto.comp hy).prodMk tendsto_snd
+    exact ht.limsup_comp_le_limsup
+      (u := fun q : F × ℝ ↦ (((f (q.1 + q.2 • G' v) - f q.1) / q.2 : ℝ) : EReal))
+  calc clarkeDeriv (f ∘ G) x v
+      = limsup ((fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
+          fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) := by
+        unfold clarkeDeriv
+        rw [key]
+    _ ≤ limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
+          (𝓝 x ×ˢ 𝓝[>] 0) + limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) :=
+        EReal.limsup_add_le (.inr (by rw [hbl]; simp)) (.inr (by rw [hbl]; simp))
+    _ ≤ clarkeDeriv f (G x) (G' v) := by
+        rw [hbl, add_zero]
+        exact ha
+
+/-- The directional derivative of the identity of `ℝ`. -/
+private theorem clarkeDeriv_id (y w : ℝ) : clarkeDeriv id y w = w := by
+  refine (tendsto_const_nhds.congr' ?_).limsup_eq
+  filter_upwards [tendsto_snd.eventually self_mem_nhdsWithin] with p (hp : 0 < p.2)
+  simp [hp.ne']
+
 /-- For a strictly differentiable `f`, `f°(x; v) = f' v` [Clarke, Chapter 2]. -/
 theorem clarkeDeriv_eq_of_hasStrictFDerivAt {f' : E →L[ℝ] ℝ} (hf : HasStrictFDerivAt f f' x)
-    (v : E) : clarkeDeriv f x v = f' v := by
-  have hφ : Tendsto (fun p : E × ℝ ↦ (p.1 + p.2 • v, p.1)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (x, x)) :=
-    (tendsto_add_smul x v).prodMk_nhds tendsto_fst
-  have h1 := hf.isLittleO.comp_tendsto hφ
-  have h2 : (fun p : E × ℝ ↦ p.1 + p.2 • v - p.1) =O[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ p.2 :=
-    Asymptotics.IsBigO.of_bound ‖v‖ (Eventually.of_forall fun p ↦ by
-      simp [norm_smul, mul_comm])
-  have h3 := (h1.trans_isBigO h2).tendsto_div_nhds_zero
-  have h4 : Tendsto (fun p : E × ℝ ↦ (f (p.1 + p.2 • v) - f p.1) / p.2) (𝓝 x ×ˢ 𝓝[>] 0)
-      (𝓝 (f' v)) := by
-    have := h3.add_const (f' v)
-    rw [zero_add] at this
-    refine this.congr' ?_
-    filter_upwards [tendsto_snd.eventually self_mem_nhdsWithin] with p hp
-    have hp' : p.2 ≠ 0 := ne_of_gt hp
-    simp only [comp_apply, add_sub_cancel_left, map_smul, smul_eq_mul]
-    field_simp
-    ring
-  exact ((continuous_coe_real_ereal.tendsto _).comp h4).limsup_eq
+    (v : E) : clarkeDeriv f x v = f' v :=
+  le_antisymm ((clarkeDeriv_comp_le_of_hasStrictFDerivAt (f := id) hf univ_mem
+    LipschitzWith.id.lipschitzOnWith v).trans_eq (clarkeDeriv_id _ _))
+    (le_clarkeDeriv_of_hasFDerivAt hf.hasFDerivAt v)
 
 /-- `(f + g)°(x; v) = f°(x; v) + g' v` for `g` strictly differentiable at `x`; nothing is assumed
 on `f`. -/
@@ -480,11 +559,7 @@ theorem clarkeSubdifferential_neg (f : H → ℝ) (x : H) :
     clarkeSubdifferential (-f) x = -clarkeSubdifferential f x := by
   ext u
   simp only [Set.mem_neg, mem_clarkeSubdifferential, clarkeDeriv_neg]
-  constructor
-  · intro h v
-    simpa [inner_neg_left, inner_neg_right] using h (-v)
-  · intro h v
-    simpa [inner_neg_left, inner_neg_right] using h (-v)
+  constructor <;> intro h v <;> simpa [inner_neg_left, inner_neg_right] using h (-v)
 
 /-- **Fermat's rule** for Clarke's generalized gradient: `0 ∈ ∂_C f x` at a local maximum. -/
 theorem zero_mem_clarkeSubdifferential_of_isLocalMax (h : IsLocalMax f x) :
@@ -581,32 +656,6 @@ theorem clarkeSubdifferential_const_smul (hU : U ∈ 𝓝 x) (hf : LipschitzOnWi
     exact clarkeSubdifferential_const 0 x
   · exact clarkeSubdifferential_const_smul_of_pos f x hc
 
-/-- For a strictly differentiable `f`, Clarke's generalized gradient is the gradient:
-`∂_C f x = {∇f x}` [Clarke, Chapter 2]. -/
-theorem clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt {f' : H →L[ℝ] ℝ}
-    (hf : HasStrictFDerivAt f f' x) :
-    clarkeSubdifferential f x = {(InnerProductSpace.toDual ℝ H).symm f'} := by
-  set w := (InnerProductSpace.toDual ℝ H).symm f'
-  have hw : ∀ v, f' v = ⟪v, w⟫_ℝ := fun v ↦ by
-    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  ext u
-  simp only [mem_clarkeSubdifferential, clarkeDeriv_eq_of_hasStrictFDerivAt hf, hw,
-    EReal.coe_le_coe_iff, mem_singleton_iff]
-  constructor
-  · intro h
-    have h1 := h (u - w)
-    rw [← sub_nonpos, ← inner_sub_right, real_inner_self_nonpos] at h1
-    exact sub_eq_zero.1 h1
-  · rintro rfl v
-    exact le_rfl
-
-/-- For `f` continuously differentiable near `x`, Clarke's generalized gradient is
-`{∇f x}`. -/
-theorem clarkeSubdifferential_eq_singleton_of_contDiffAt (hf : ContDiffAt ℝ 1 f x) :
-    clarkeSubdifferential f x = {∇ f x} :=
-  clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt
-    (hf.hasStrictFDerivAt (hf.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero)
-
 /-- **Sum rule** for Clarke's generalized gradient: `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x` for `f`
 and `g` Lipschitz near `x` [Clarke, Chapter 2]. The proof applies the sum rule of convex
 analysis (`subdifferential_add`) to `f°(x; ·) + g°(x; ·)` at `0`; no weak compactness is
@@ -639,6 +688,22 @@ theorem clarkeSubdifferential_add_eq_of_hasStrictFDerivAt {g' : H →L[ℝ] ℝ}
   rw [clarkeDeriv_add_of_hasStrictFDerivAt hg, hw, inner_add_right, inner_neg_right,
     ← sub_eq_add_neg, EReal.coe_sub,
     EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))]
+
+/-- For a strictly differentiable `f`, Clarke's generalized gradient is the gradient:
+`∂_C f x = {∇f x}` [Clarke, Chapter 2]. -/
+theorem clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt {f' : H →L[ℝ] ℝ}
+    (hf : HasStrictFDerivAt f f' x) :
+    clarkeSubdifferential f x = {(InnerProductSpace.toDual ℝ H).symm f'} := by
+  have h := clarkeSubdifferential_add_eq_of_hasStrictFDerivAt (f := fun _ ↦ 0) hf
+  rwa [clarkeSubdifferential_const, singleton_add_singleton, zero_add,
+    show (fun _ ↦ (0 : ℝ)) + f = f from zero_add f] at h
+
+/-- For `f` continuously differentiable near `x`, Clarke's generalized gradient is
+`{∇f x}`. -/
+theorem clarkeSubdifferential_eq_singleton_of_contDiffAt (hf : ContDiffAt ℝ 1 f x) :
+    clarkeSubdifferential f x = {∇ f x} :=
+  clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt
+    (hf.hasStrictFDerivAt (hf.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero)
 
 /-- A lower bound `a ≤ b + ε` with real `a` and `ε` gives the bound `a - ε ≤ b`. -/
 private theorem coe_sub_le_of_le_add_coe {a ε : ℝ} {b : EReal} (h : (a : EReal) ≤ b + ε) :
@@ -682,17 +747,9 @@ theorem exists_mem_clarkeSubdifferential_sub_eq_inner {x y : H}
   have hℓd : HasStrictFDerivAt ℓ ((1 : ℝ →L[ℝ] ℝ).smulRight (1 * (f x - f y))) t₀ :=
     ((hasStrictDerivAt_id t₀).mul_const (f x - f y)).hasStrictFDerivAt
   -- `φ°(t₀; s) ≤ f°(z; s • (y - x))`: the chain rule along the line
-  have hline : ∀ s : ℝ, clarkeDeriv φ t₀ s ≤ clarkeDeriv f z (s • (y - x)) := by
-    intro s
-    have ht : Tendsto (fun p : ℝ × ℝ ↦ (x + p.1 • (y - x), p.2)) (𝓝 t₀ ×ˢ 𝓝[>] 0)
-        (𝓝 z ×ˢ 𝓝[>] 0) := by
-      have hc : Continuous fun τ : ℝ ↦ x + τ • (y - x) := by fun_prop
-      exact ((hc.tendsto t₀).comp tendsto_fst).prodMk tendsto_snd
-    have key : dq φ s = dq f (s • (y - x)) ∘ fun p : ℝ × ℝ ↦ (x + p.1 • (y - x), p.2) := by
-      funext p
-      simp only [dq, comp_apply, hφ, smul_eq_mul, add_smul, mul_smul, add_assoc]
-    rw [clarkeDeriv_eq_limsup_dq, key]
-    exact ht.limsup_comp_le_limsup
+  have hline : ∀ s : ℝ, clarkeDeriv φ t₀ s ≤ clarkeDeriv f z (s • (y - x)) := fun s ↦ by
+    have hG := (((hasStrictDerivAt_id t₀).smul_const (y - x)).const_add x).hasStrictFDerivAt
+    simpa [Function.comp_def] using clarkeDeriv_comp_le_of_hasStrictFDerivAt hG hU hL s
   -- Fermat's rule: `-(s (f x - f y)) ≤ f°(z; s • (y - x))`
   have hle : ∀ s : ℝ, ((-(s * (f x - f y)) : ℝ) : EReal) ≤ clarkeDeriv f z (s • (y - x)) := by
     intro s
@@ -746,21 +803,6 @@ theorem upperSemicontinuous_clarkeDeriv (f : E → ℝ) (v : E) :
   filter_upwards [eventually_mem_nhds_iff.2 hU] with y hy
   refine lt_of_le_of_lt ?_ hc'c
   exact limsup_le_of_le (h := eventually_of_mem (prod_mem_prod hy hT) fun p hp ↦ (hUT hp).le)
-
-/-- A Fréchet derivative is below Clarke's directional derivative (no Lipschitz hypothesis). -/
-theorem le_clarkeDeriv_of_hasFDerivAt {f : E → ℝ} {f' : E →L[ℝ] ℝ} {x : E}
-    (hf : HasFDerivAt f f' x) (v : E) : ((f' v : ℝ) : EReal) ≤ clarkeDeriv f x v := by
-  have hg : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (f' v) 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-    have h2 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
-    exact h2.comp_hasDerivAt (0 : ℝ) h1
-  have h := hg.tendsto_slope_zero_right
-  simp only [zero_add, zero_smul, add_zero, smul_eq_mul] at h
-  have h' : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
-      (𝓝 ((f' v : ℝ) : EReal)) :=
-    (continuous_coe_real_ereal.tendsto _).comp (h.congr fun t ↦ by rw [div_eq_inv_mul])
-  exact h'.limsup_eq.ge.trans (limsup_le_clarkeDeriv f x v)
 
 /-- A convex function continuous at `x` is regular: the one-sided directional derivative exists
 and equals `f°(x; v)` [Clarke, Chapter 2]. -/
@@ -860,23 +902,6 @@ theorem clarkeDeriv_eq_supportFunction {f : H → ℝ} {x : H} {K : ℝ≥0} {U 
   · rw [real_inner_comm]
     exact hu v
 
-/-- **Chain rule** with a bounded linear inner map:
-`∂_C (f ∘ A) x ⊆ A† (∂_C f (A x))` for `f` Lipschitz near `A x` [Clarke, Chapter 2]. -/
-theorem clarkeSubdifferential_comp_continuousLinearMap_subset {K' : Type*}
-    [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K'] {f : K' → ℝ}
-    (A : H →L[ℝ] K') {x : H} {U : Set K'} {L : ℝ≥0} (hU : U ∈ 𝓝 (A x))
-    (hf : LipschitzOnWith L f U) :
-    clarkeSubdifferential (f ∘ A) x ⊆
-      (ContinuousLinearMap.adjoint A) '' clarkeSubdifferential f (A x) := by
-  intro u hu
-  have hsub : u ∈ subdifferential (clarkeDeriv f (A x) ∘ A) 0 := by
-    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp)]
-    intro v
-    simpa using (hu v).trans (clarkeDeriv_comp_continuousLinearMap_le f A x v)
-  rw [subdifferential_comp_continuousLinearMap (convexFun_clarkeDeriv hU hf) A (x₀ := 0)
-    (by simp [mem_effectiveDomain]) (continuous_clarkeDeriv hU hf).continuousAt 0] at hsub
-  rwa [map_zero, ← clarkeSubdifferential_eq_subdifferential] at hsub
-
 end SubdifferentialMore
 
 /-! ### Chain rule with a strictly differentiable inner map -/
@@ -887,78 +912,6 @@ open Asymptotics
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
-
-/-- `(f ∘ G)°(x; v) ≤ f°(G x; G' v)` for `G` strictly differentiable at `x` and `f` Lipschitz
-near `G x` [Clarke, Chapter 2]. -/
-theorem clarkeDeriv_comp_le_of_hasStrictFDerivAt {f : F → ℝ} {G : E → F} {G' : E →L[ℝ] F}
-    {x : E} (hG : HasStrictFDerivAt G G' x) {U : Set F} {K : ℝ≥0} (hU : U ∈ 𝓝 (G x))
-    (hf : LipschitzOnWith K f U) (v : E) :
-    clarkeDeriv (f ∘ G) x v ≤ clarkeDeriv f (G x) (G' v) := by
-  have hy : Tendsto (fun p : E × ℝ ↦ p.1) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := tendsto_fst
-  have ht0 : Tendsto (fun p : E × ℝ ↦ p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
-    tendsto_snd.mono_right nhdsWithin_le_nhds
-  have hpos : ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0, 0 < p.2 :=
-    tendsto_snd.eventually self_mem_nhdsWithin
-  have hyt : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := by
-    simpa using hy.add (ht0.smul_const v)
-  have hGc := hG.continuousAt
-  have h1 : Tendsto (fun p : E × ℝ ↦ G (p.1 + p.2 • v)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) :=
-    hGc.tendsto.comp hyt
-  have h2 : Tendsto (fun p : E × ℝ ↦ G p.1 + p.2 • G' v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) := by
-    simpa using (hGc.tendsto.comp hy).add (ht0.smul_const (G' v))
-  -- the remainder of the linearization is `o(t)`
-  set r : E × ℝ → F := fun p ↦ G (p.1 + p.2 • v) - G p.1 - G' (p.2 • v) with hr
-  have hφ : Tendsto (fun p : E × ℝ ↦ (p.1 + p.2 • v, p.1)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (x, x)) :=
-    hyt.prodMk_nhds hy
-  have hr1 : r =o[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ (p.1 + p.2 • v) - p.1 := by
-    have := hG.isLittleO.comp_tendsto hφ
-    simpa [r, Function.comp_def] using this
-  have hr2 : (fun p : E × ℝ ↦ p.1 + p.2 • v - p.1) =O[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ p.2 :=
-    IsBigO.of_bound ‖v‖ (Eventually.of_forall fun p ↦ by simp [norm_smul, mul_comm])
-  have hr3 : Tendsto (fun p ↦ ‖r p‖ / p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
-    (hr1.trans_isBigO hr2).norm_left.tendsto_div_nhds_zero
-  -- the error term `b` tends to `0`
-  set b : E × ℝ → ℝ := fun p ↦ (f (G (p.1 + p.2 • v)) - f (G p.1 + p.2 • G' v)) / p.2 with hb'
-  have hb : Tendsto b (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
-    have hK : Tendsto (fun p ↦ (K : ℝ) * (‖r p‖ / p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
-      simpa using hr3.const_mul (K : ℝ)
-    refine squeeze_zero_norm' ?_ hK
-    filter_upwards [h1.eventually hU, h2.eventually hU, hpos] with p hp1 hp2 hp
-    have h := hf.dist_le_mul _ hp1 _ hp2
-    have e : dist (G (p.1 + p.2 • v)) (G p.1 + p.2 • G' v) = ‖r p‖ := by
-      rw [dist_eq_norm, hr]
-      simp only [map_smul, sub_sub]
-    rw [Real.dist_eq, e] at h
-    rw [Real.norm_eq_abs, hb', abs_div, abs_of_pos hp, mul_div_assoc']
-    exact (div_le_div_iff_of_pos_right hp).2 h
-  have key : (fun p : E × ℝ ↦ ((((f ∘ G) (p.1 + p.2 • v) - (f ∘ G) p.1) / p.2 : ℝ) : EReal)) =
-      (fun p ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
-        fun p ↦ ((b p : ℝ) : EReal) := by
-    funext p
-    simp only [Pi.add_apply, comp_apply, hb', ← EReal.coe_add]
-    congr 1
-    ring
-  have hbl : limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) = 0 := by
-    have := ((continuous_coe_real_ereal.tendsto _).comp hb).limsup_eq
-    rw [EReal.coe_zero] at this
-    exact this
-  have ha : limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
-      (𝓝 x ×ˢ 𝓝[>] 0) ≤ clarkeDeriv f (G x) (G' v) := by
-    have ht : Tendsto (fun p : E × ℝ ↦ (G p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x) ×ˢ 𝓝[>] 0) :=
-      (hGc.tendsto.comp hy).prodMk tendsto_snd
-    exact ht.limsup_comp_le_limsup
-      (u := fun q : F × ℝ ↦ (((f (q.1 + q.2 • G' v) - f q.1) / q.2 : ℝ) : EReal))
-  calc clarkeDeriv (f ∘ G) x v
-      = limsup ((fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
-          fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) := by
-        unfold clarkeDeriv
-        rw [key]
-    _ ≤ limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
-          (𝓝 x ×ˢ 𝓝[>] 0) + limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) :=
-        EReal.limsup_add_le (.inr (by rw [hbl]; simp)) (.inr (by rw [hbl]; simp))
-    _ ≤ clarkeDeriv f (G x) (G' v) := by
-        rw [hbl, add_zero]
-        exact ha
 
 variable {H K' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K']
@@ -978,6 +931,14 @@ theorem clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt {f : K' → ℝ} 
   rw [subdifferential_comp_continuousLinearMap (convexFun_clarkeDeriv hU hf) G' (x₀ := 0)
     (by simp [mem_effectiveDomain]) (continuous_clarkeDeriv hU hf).continuousAt 0] at hsub
   rwa [map_zero, ← clarkeSubdifferential_eq_subdifferential] at hsub
+
+/-- **Chain rule** with a bounded linear inner map:
+`∂_C (f ∘ A) x ⊆ A† (∂_C f (A x))` for `f` Lipschitz near `A x` [Clarke, Chapter 2]. -/
+theorem clarkeSubdifferential_comp_continuousLinearMap_subset {f : K' → ℝ} (A : H →L[ℝ] K')
+    {x : H} {U : Set K'} {L : ℝ≥0} (hU : U ∈ 𝓝 (A x)) (hf : LipschitzOnWith L f U) :
+    clarkeSubdifferential (f ∘ A) x ⊆
+      (ContinuousLinearMap.adjoint A) '' clarkeSubdifferential f (A x) :=
+  clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt A.hasStrictFDerivAt hU hf
 
 end ChainRule
 

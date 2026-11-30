@@ -205,11 +205,8 @@ theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
     ‖proxGradStep f' g L x - xs‖ ≤ ‖x - xs‖ := by
   obtain ⟨r, hr, h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp x hs
   have := hmin _ _ hr
-  have h2 : ‖proxGradStep f' g L x - xs‖ ^ 2 ≤ ‖x - xs‖ ^ 2 := by
-    have : 0 ≤ L / 2 * (‖x - xs‖ ^ 2 - ‖proxGradStep f' g L x - xs‖ ^ 2) := by linarith
-    have := (mul_nonneg_iff_of_pos_left (by positivity : (0:ℝ) < L / 2)).1 this
-    linarith
-  exact pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.1 h2
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  nlinarith
 
 /-- The gradient inequality of a `μ`-strongly convex `f`:
 `f x + ⟪f' x, y - x⟫ + μ / 2 ‖y - x‖² ≤ f y`. -/
@@ -276,12 +273,11 @@ theorem ista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x
     linarith
   have ha : ∀ k, a (k + 1) ≤ a k := by
     intro k
-    obtain ⟨r', hr', hle'⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (x (k + 1)) (hrk k)
+    obtain ⟨r', hr', hle'⟩ := proxGradStep_le_self hf' hL0 hL hg hglsc hgp (hrk k)
     rw [← hx (k + 1)] at hr' hle'
-    have : r' = r (k + 1) := EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))
-    rw [this, sub_self, norm_zero] at hle'
+    rw [EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))] at hle'
     simp only [a]
-    nlinarith [sq_nonneg ‖x (k + 1 + 1) - x (k + 1)‖]
+    linarith [mul_nonneg hL0.le (sq_nonneg ‖x (k + 1 + 1) - x (k + 1)‖)]
   have hc : ∀ k, 0 ≤ c k := fun k ↦ by positivity
   have h := telescope_bound ha hac hc N
   refine ⟨r N, hrk N, ?_⟩
@@ -381,20 +377,17 @@ theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' 
   have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
   set v : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f xs + s)
   set u : ℕ → H := fun k ↦ t k • x (k + 1) - (t k - 1) • x k - xs
-  set E : ℕ → ℝ := fun k ↦ 2 / L * t k ^ 2 * v k + ‖u k‖ ^ 2
+  -- the Lyapunov function `t k² v k + L / 2 ‖u k‖²` decreases
+  set E : ℕ → ℝ := fun k ↦ t k ^ 2 * v k + L / 2 * ‖u k‖ ^ 2
   have hv0 : ∀ k, 0 ≤ v k := fun k ↦ by
     have := hmin _ _ (hrk k)
     simp only [v]
     linarith
-  have hE0 : E 0 ≤ ‖x 0 - xs‖ ^ 2 := by
+  have hE0 : E 0 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
     have h := hle 0
     rw [← hx 0, hy0] at h
     have hu0 : u 0 = x 1 - xs := by simp [u, ht0]
-    simp only [E, hu0, ht0, one_pow, mul_one]
-    simp only [v]
-    have : 2 / L * (f (x 1) + r 0 - (f xs + s)) ≤ ‖x 0 - xs‖ ^ 2 - ‖x 1 - xs‖ ^ 2 := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hL0]
-      nlinarith
+    simp only [E, v, hu0, ht0]
     linarith
   have hE : ∀ k, E (k + 1) ≤ E k := by
     intro k
@@ -416,68 +409,41 @@ theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' 
     simp only [smul_eq_mul] at hfz
     obtain ⟨r', hr', hle'⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
     rw [← hx (k + 1)] at hr' hle'
-    have hr'eq : r' = r (k + 1) := EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))
-    rw [hr'eq] at hle'
+    rw [EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))] at hle'
     -- `T (y - z) = u k` and `T (x (k + 2) - z) = u (k + 1)`
     have hTc : T * ((t k - 1) / T) = t k - 1 := mul_div_cancel₀ _ hT.ne'
-    have e1 : T • (y (k + 1) - z) = u k := by
-      calc T • (y (k + 1) - z) = (T * θ + T * ((t k - 1) / T)) • x (k + 1)
-            - (T * ((t k - 1) / T)) • x k - (T * θ) • xs := by
-            rw [hy k]
-            simp only [z]
-            module
-        _ = u k := by
-            rw [hTc, hTθ]
-            simp only [u]
-            module
-    have e2 : T • (x (k + 1 + 1) - z) = u (k + 1) := by
-      calc T • (x (k + 1 + 1) - z) = T • x (k + 1 + 1) - (T - T * θ) • x (k + 1)
-            - (T * θ) • xs := by
-            simp only [z]
-            module
-        _ = u (k + 1) := by
-            rw [hTθ]
-            simp only [u, T]
-            module
     have hA : T ^ 2 * ‖y (k + 1) - z‖ ^ 2 = ‖u k‖ ^ 2 := by
-      rw [← e1, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+      have e : T • (y (k + 1) - z) = u k := by
+        rw [hy k]
+        linear_combination (norm := module) hTc • (x (k + 1) - x k) + hTθ • (x (k + 1) - xs)
+      rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
     have hB : T ^ 2 * ‖x (k + 1 + 1) - z‖ ^ 2 = ‖u (k + 1)‖ ^ 2 := by
-      rw [← e2, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+      have e : T • (x (k + 1 + 1) - z) = u (k + 1) := by
+        linear_combination (norm := module) hTθ • (x (k + 1) - xs)
+      rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
     have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
-    -- the decrease of `T² v (k + 1) + L / 2 ‖u (k + 1)‖²`
     have m1 := mul_le_mul_of_nonneg_left hle' (sq_nonneg T)
     have m3 := mul_le_mul_of_nonneg_right (htt k) (hv0 k)
     have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
     have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
-    have key : T ^ 2 * v (k + 1) + L / 2 * ‖u (k + 1)‖ ^ 2 ≤
-        t k ^ 2 * v k + L / 2 * ‖u k‖ ^ 2 := by
-      simp only [v]
-      have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
-          (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
-        rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
-      have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 1 + 1) - z‖ ^ 2)) =
-          T ^ 2 * (f z + sz) + L / 2 * (‖u k‖ ^ 2 - ‖u (k + 1)‖ ^ 2) := by
-        rw [← hA, ← hB]
-        ring
-      simp only [v] at m3
-      nlinarith
-    simp only [E]
-    have hL2 : 0 < 2 / L := by positivity
-    have := mul_le_mul_of_nonneg_left key hL2.le
-    have e5 : 2 / L * (L / 2) = 1 := by field_simp
-    nlinarith
-  have hEN : E N ≤ ‖x 0 - xs‖ ^ 2 := by
+    simp only [E, v] at m3 ⊢
+    have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
+        (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
+      rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
+    have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 1 + 1) - z‖ ^ 2)) =
+        T ^ 2 * (f z + sz) + L / 2 * (‖u k‖ ^ 2 - ‖u (k + 1)‖ ^ 2) := by
+      rw [← hA, ← hB]
+      ring
+    linarith
+  have hEN : E N ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
     induction N with
     | zero => exact hE0
     | succ N ih => exact (hE N).trans ih
   refine ⟨r N, hrk N, ?_⟩
   have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
   rw [le_div_iff₀ (by positivity)]
-  simp only [E] at hEN
-  have h1 : 2 / L * t N ^ 2 * v N ≤ ‖x 0 - xs‖ ^ 2 := by nlinarith [sq_nonneg ‖u N‖]
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hL0] at h1
-  simp only [v] at h1
-  linarith
+  simp only [E, v] at hEN
+  linarith [mul_nonneg hL0.le (sq_nonneg ‖u N‖)]
 
 /-- The **Beck–Teboulle momentum** `t 0 = 1`, `t (k + 1) = (1 + √(1 + 4 t k²)) / 2` satisfies
 `t (k + 1)² - t (k + 1) = t k²`. -/

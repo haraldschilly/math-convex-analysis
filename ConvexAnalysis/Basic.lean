@@ -420,37 +420,24 @@ variable {α : Type*} [TopologicalSpace α]
 /-- `f` is lower semicontinuous iff its epigraph in `α × ℝ` is closed [BC, Chapter 1]. -/
 protected theorem lowerSemicontinuous_iff_isClosed_epigraph {f : α → EReal} :
     LowerSemicontinuous f ↔ IsClosed (epigraph f) := by
-  constructor
-  · intro hf
-    have h := (_root_.lowerSemicontinuous_iff_isClosed_epigraph.1 hf).preimage
-      (continuous_fst.prodMk (continuous_coe_real_ereal.comp continuous_snd))
-    exact h
-  · intro h
-    rw [lowerSemicontinuous_iff_isClosed_preimage]
-    -- sublevel sets at real heights are slices of the epigraph
-    have hreal : ∀ t : ℝ, IsClosed (f ⁻¹' Iic (t : EReal)) := fun t ↦
-      h.preimage (continuous_id.prodMk continuous_const : Continuous fun x : α ↦ (x, t))
-    intro y
-    induction y with
-    | bot =>
-      have : f ⁻¹' Iic (⊥ : EReal) = ⋂ n : ℕ, f ⁻¹' Iic ((-(n : ℝ) : ℝ) : EReal) := by
-        ext x
-        simp only [mem_preimage, mem_Iic, le_bot_iff, mem_iInter]
-        constructor
-        · intro hx n
-          simp [hx]
-        · intro hx
-          by_contra hne
-          obtain ⟨r, hr⟩ : ∃ r : ℝ, (r : EReal) < f x := by
-            obtain ⟨r, -, hr⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hne)
-            exact ⟨r, hr⟩
-          obtain ⟨n, hn⟩ := exists_nat_gt (-r)
-          have hlt : ((-(n : ℝ) : ℝ) : EReal) < r := EReal.coe_lt_coe_iff.2 (by linarith)
-          exact lt_irrefl _ (((hx n).trans_lt hlt).trans hr)
-      rw [this]
-      exact isClosed_iInter fun n ↦ hreal _
-    | coe t => exact hreal t
-    | top => simp
+  refine ⟨fun hf ↦ (_root_.lowerSemicontinuous_iff_isClosed_epigraph.1 hf).preimage
+    (continuous_fst.prodMk (continuous_coe_real_ereal.comp continuous_snd)), fun h ↦ ?_⟩
+  rw [lowerSemicontinuous_iff_isClosed_preimage]
+  -- sublevel sets at real heights are slices of the epigraph
+  have hreal : ∀ t : ℝ, IsClosed (f ⁻¹' Iic (t : EReal)) := fun t ↦
+    h.preimage (continuous_id.prodMk continuous_const : Continuous fun x : α ↦ (x, t))
+  intro y
+  induction y with
+  | bot =>
+    have : f ⁻¹' Iic (⊥ : EReal) = ⋂ t : ℝ, f ⁻¹' Iic (t : EReal) := by
+      ext x
+      simp only [mem_preimage, mem_Iic, le_bot_iff, mem_iInter]
+      exact ⟨fun hx t ↦ by simp [hx], fun hx ↦ (EReal.eq_bot_iff_forall_lt _).2 fun t ↦
+        (hx (t - 1)).trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))⟩
+    rw [this]
+    exact isClosed_iInter hreal
+  | coe t => exact hreal t
+  | top => simp
 
 open Filter Topology in
 /-- A function that is upper semicontinuous at a point of its domain is bounded above by a real

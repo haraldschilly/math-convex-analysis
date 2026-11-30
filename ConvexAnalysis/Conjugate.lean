@@ -311,23 +311,13 @@ theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) 
     ring
   · intro h
     obtain ⟨y, hy⟩ := hf.nonempty_effectiveDomain
-    have hb := bot_lt_fenchelConjugate hy u
-    have hxt : f x ≠ ⊤ := by
-      intro hx
-      rw [hx, EReal.top_add_of_ne_bot hb.ne'] at h
-      exact EReal.coe_ne_top _ h.symm
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
-      ⟨(f x).toReal, (EReal.coe_toReal hxt (hf.ne_bot x)).symm⟩
-    rw [hasSubgradientAt_iff_fenchelConjugate_eq hr]
-    rw [hr] at h
-    have hut : fenchelConjugate f u ≠ ⊤ := by
-      intro ht
-      rw [ht, EReal.coe_add_top] at h
-      exact EReal.coe_ne_top _ h.symm
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, fenchelConjugate f u = s :=
-      ⟨_, (EReal.coe_toReal hut hb.ne').symm⟩
-    rw [hs, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
-    rw [hs, EReal.coe_eq_coe_iff]
+    have hb := (bot_lt_fenchelConjugate hy u).ne'
+    obtain ⟨hxt, hut⟩ :=
+      (EReal.add_ne_top_iff_ne_top₂ (hf.ne_bot x) hb).1 (h ▸ EReal.coe_ne_top _)
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨_, (EReal.coe_toReal hxt (hf.ne_bot x)).symm⟩
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, fenchelConjugate f u = s := ⟨_, (EReal.coe_toReal hut hb).symm⟩
+    rw [hr, hs, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
+    rw [hasSubgradientAt_iff_fenchelConjugate_eq hr, hs, EReal.coe_eq_coe_iff]
     linarith
 
 /-- `f*** = f*`. -/
