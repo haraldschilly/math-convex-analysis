@@ -31,6 +31,7 @@ PAGES = [
     ("ROADMAP.md", "roadmap.html", "Roadmap"),
     ("DESIGN.md", "design.html", "Design"),
 ]
+TOC_PAGES = ("roadmap.html", "design.html")
 
 
 def rewrite_link(href: str) -> str:
@@ -50,11 +51,62 @@ def rewrite_link(href: str) -> str:
     return f"{REPO}/blob/main/{path}{anchor}"
 
 
-def render(source: Path) -> tuple[str, str]:
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-*+]|\d+\.) ")
+
+# Sections of process history: shown collapsed on the website.
+COLLAPSED = ("Reviews", "Open questions")
+
+
+def separate_lists(text: str) -> str:
+    """Insert a blank line before a list that directly follows a paragraph line.
+
+    GitHub renders such a list, Python-Markdown would merge it into the paragraph.
+    """
+    out: list[str] = []
+    in_code = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        prev = out[-1] if out else ""
+        if (not in_code and LIST_ITEM.match(line) and prev.strip()
+                and not LIST_ITEM.match(prev) and not prev.startswith(" ")):
+            out.append("")
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def mark_tasks(body: str) -> str:
+    """Turn the status markers `[x]`, `[~]`, `[ ]` at the start of list items into classes."""
+    classes = {"x": "done", "~": "partial", " ": "open"}
+    return re.sub(
+        r"<li>(<p>)?\[([x~ ])\] ?",
+        lambda m: f'<li class="task {classes[m.group(2)]}">{m.group(1) or ""}', body)
+
+
+def collapse_sections(body: str) -> str:
+    """Wrap the sections listed in `COLLAPSED` in a `<details>` element."""
+    parts = re.split(r"(?=<h2[ >])", body)
+    out = []
+    for part in parts:
+        m = re.match(r"<h2([^>]*)>(.*?)</h2>(.*)", part, re.S)
+        if m and any(re.sub(r"<[^>]+>", "", m.group(2)).startswith(t) for t in COLLAPSED):
+            out.append(f"<details><summary><h2{m.group(1)}>{m.group(2)}</h2></summary>"
+                       f"{m.group(3)}</details>")
+        else:
+            out.append(part)
+    return "".join(out)
+
+
+def render(source: Path, toc: bool = False) -> tuple[str, str]:
     """Convert a Markdown file to HTML; return the title and the body."""
-    text = source.read_text(encoding="utf-8")
-    md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"])
-    body = md.convert(text)
+    text = separate_lists(source.read_text(encoding="utf-8"))
+    md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"],
+                           extension_configs={"toc": {"toc_depth": "2-2"}})
+    body = mark_tasks(md.convert(text))
+    body = collapse_sections(body)
+    if toc and md.toc_tokens:
+        body = re.sub(r"(</h1>)", r'\1<nav class="toc"><p>On this page</p>' + md.toc + "</nav>",
+                      body, count=1)
     body = re.sub(
         r'href="([^"]*)"', lambda m: f'href="{html.escape(rewrite_link(html.unescape(m.group(1))))}"',
         body)
@@ -117,7 +169,7 @@ def main() -> None:
         shutil.copy(args.paper, out / PAPER)
     shutil.copy(ROOT / "site" / "style.css", out / "style.css")
     for source, output, _ in PAGES:
-        title, body = render(ROOT / source)
+        title, body = render(ROOT / source, toc=output in TOC_PAGES)
         (out / output).write_text(page(title, body, output, has_docs, has_paper), encoding="utf-8")
     # GitHub Pages must not run Jekyll over doc-gen4's output
     (out / ".nojekyll").write_text("", encoding="utf-8")

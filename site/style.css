@@ -96,3 +96,25 @@ footer {
   font-size: 0.85rem;
   border-top: 1px solid var(--rule);
 }
+
+li.task { list-style: none; position: relative; }
+li.task::before { position: absolute; left: -1.3em; font-weight: 700; }
+li.task.done::before { content: "✓"; color: #2e7d32; }
+li.task.partial::before { content: "◐"; color: var(--muted); }
+li.task.open::before { content: "○"; color: var(--muted); }
+
+nav.toc {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.4rem 1rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 0.93rem;
+}
+nav.toc p { margin: 0.3rem 0; font-weight: 600; }
+nav.toc ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary h2 { display: inline-block; }
+details > summary h2::after { content: " ▸"; color: var(--muted); font-size: 0.9em; }
+details[open] > summary h2::after { content: " ▾"; }
