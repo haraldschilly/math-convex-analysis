@@ -12,7 +12,11 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 /-!
 # The hairy ball theorem
 
-## Main results
+On an even-dimensional sphere, the unit sphere of a real inner product space of odd dimension, every
+continuous tangent vector field vanishes somewhere. The proof is [Milnor][Milnor1978]'s analytic
+one, which shares its two main steps with `ConvexAnalysis.Brouwer`.
+
+## Main statements
 
 * `ConvexAnalysis.exists_mem_sphere_eq_zero_of_odd_finrank`: the **hairy ball theorem**. On an
   even-dimensional sphere (the unit sphere of a real inner product space of odd dimension), every
@@ -50,11 +54,17 @@ Mathlib has no hairy ball theorem (it is listed without a proof in `docs/1000.ya
 
 ## References
 
-* J. Milnor, *Analytic proofs of the "hairy ball theorem" and the Brouwer fixed point theorem*,
-  Amer. Math. Monthly 85 (1978), no. 7, 521–524.
-* H. Poincaré, *Sur les courbes définies par les équations différentielles*, J. Math. Pures Appl.
-  (4) 1 (1885), 167–244 (the case of the two-sphere).
-* L. E. J. Brouwer, *Über Abbildung von Mannigfaltigkeiten*, Math. Ann. 71 (1912), 97–115.
+* [J. Milnor, *Analytic proofs of the "hairy ball theorem" and the Brouwer fixed point
+  theorem*][Milnor1978], Amer. Math. Monthly 85 (1978), no. 7, 521–524.
+* [H. Poincaré, *Sur les courbes définies par les équations différentielles (troisième
+  partie)*][Poincare1885], J. Math. Pures Appl. (4) 1 (1885), 167–244 (the case of the
+  two-sphere).
+* [L. E. J. Brouwer, *Über Abbildung von Mannigfaltigkeiten*][Brouwer1912], Math. Ann. 71 (1912),
+  97–115.
+
+## Tags
+
+hairy ball theorem, tangent vector field, sphere, Milnor's proof, change of variables
 -/
 
 public section
@@ -214,7 +224,8 @@ private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank �
   rw [lt_div_iff₀ (by positivity)] at this
   nlinarith [ht.1]
 
-/-- **Hairy ball theorem**: on an even-dimensional sphere (the unit sphere of a real inner product
+/-- **Hairy ball theorem** ([Poincaré][Poincare1885], [Brouwer][Brouwer1912]; the proof is
+[Milnor][Milnor1978]'s): on an even-dimensional sphere (the unit sphere of a real inner product
 space of odd dimension), every continuous tangent vector field vanishes somewhere: if `v` is
 continuous on the sphere and `⟪x, v x⟫ = 0` there, then `v x = 0` for some `x` with `‖x‖ = 1`.
 Milnor's analytic proof, see the module docstring. -/

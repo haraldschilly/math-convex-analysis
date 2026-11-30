@@ -14,12 +14,13 @@ public import Mathlib.Analysis.PSeries
 `Algorithms.lean` proves the `O(1 / k²)` rate of FISTA in the function values. Here the iterates
 themselves converge: weakly to a minimizer of `F = f + g` in a Hilbert space, in norm in finite
 dimension. FISTA is not Fejér monotone, so the argument of `IterateConvergence.lean` does not
-apply. For `t k = (k + a) / a` with `a > 2` convergence was proved by Chambolle and Dossal (2015);
-for the Beck–Teboulle momentum and the critical case `a = 2` it was open until October 2025, when
-Jang and Ryu and, independently, Boţ, Fadili and Nguyen proved it. We follow the self-contained
+apply. For `t k = (k + a) / a` with `a > 2` convergence was proved by
+[Chambolle and Dossal (2015)][ChambolleDossal2015]; for the Beck–Teboulle momentum and the
+critical case `a = 2` it was open until October 2025, when [Jang and Ryu][JangRyu2025] and,
+independently, [Boţ, Fadili and Nguyen][BotFadiliNguyen2025] proved it. We follow the self-contained
 exposition of Bauschke and Moursi [BM], whose argument covers all these cases at once.
 
-## Main results
+## Main statements
 
 FISTA is the iteration `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` of `fista_rate`, for convex
@@ -33,7 +34,7 @@ weights with `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`. Let `x⋆` be 
 * `ConvexAnalysis.fista_tendsto_sub`: `y k - x k → 0` if moreover `t k → ∞`.
 * `ConvexAnalysis.fista_exists_tendsto_toWeakSpace`: if `t k → ∞`, then `x` and `y` converge
   weakly to a minimizer of `F`, for any `x 0`, `y 0` and `t 0`. This is a mild generalization of
-  [BM, Theorem 6.1], which assumes `t k ≥ (k + 2) / 2` instead of `t k → ∞`. It covers the
+  [BM, Theorem 6.1][BM], which assumes `t k ≥ (k + 2) / 2` instead of `t k → ∞`. It covers the
   Beck–Teboulle momentum (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_beckTeboulle`) and
   `t k = (k + a) / a` for every `a ≥ 2`, that is the momentum `k / (k + a + 1)`
   (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_of_linear`); for `a > 2`, which
@@ -41,15 +42,15 @@ weights with `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`. Let `x⋆` be 
 * The same in finite dimension, with convergence in norm: the names without `toWeakSpace`.
 
 A general tool: `ConvexAnalysis.tendsto_of_tendsto_mul_sub_mul`, the **averaging lemma** of
-Boţ, Chenchene, Csetnek and Hulett: if `t k ≥ 1`, `∑ 1 / t k = ∞` and
-`t k h (k + 1) - (t k - 1) h k → ℓ`, then `h k → ℓ`. Salzo's form of Opial's lemma
-(`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`) and the passage from weak to
-norm convergence in finite dimension (`ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`) are in
+[Boţ, Chenchene, Csetnek and Hulett][BotChencheneCsetnekHulett2025]: if `t k ≥ 1`, `∑ 1 / t k = ∞`
+and `t k h (k + 1) - (t k - 1) h k → ℓ`, then `h k → ℓ`. [Salzo][Salzo2025]'s form of Opial's lemma
+(`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`) and the passage from weak to norm
+convergence in finite dimension (`ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`) are in
 `ConvexAnalysis.WeakConvergence`.
 
-## Proof
+## Implementation notes
 
-As in [BM]: the energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖z (k + 1) - x⋆‖²` decreases
+The proof follows [BM]: the energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖z (k + 1) - x⋆‖²` decreases
 (`ConvexAnalysis.fista_lyapunov_succ_le`, in `Algorithms.lean`). It bounds `z` and hence `x`, and
 gives `F (x k) → F x⋆`, so the weak cluster points of `x` are minimizers (weak lower
 semicontinuity). For two minimizers `z₁`, `z₂` both energies converge, and their difference is
@@ -62,20 +63,27 @@ summability of `k ‖x (k + 1) - x k‖²`.
 
 ## References
 
-* [BM] H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
-  introduction to the 2025 milestone*, arXiv:2601.15398 (2026).
-* U. Jang, E. K. Ryu, *Point convergence of Nesterov's accelerated gradient method: an AI-assisted
-  proof*, arXiv:2510.23513 (2025).
-* R. I. Boţ, J. Fadili, D.-K. Nguyen, *The iterates of Nesterov's accelerated algorithm converge
-  in the critical regimes*, arXiv:2510.22715 (2025).
-* R. I. Boţ, E. Chenchene, E. R. Csetnek, D. A. Hulett, *Accelerating diagonal methods for bilevel
-  optimization: unified convergence via continuous-time dynamics*, arXiv:2505.14389 (2025).
-* S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
-  gradients*, arXiv:2511.12665 (2025).
-* A. Chambolle, C. Dossal, *On the convergence of the iterates of the "fast iterative
-  shrinkage/thresholding algorithm"*, J. Optim. Theory Appl. 166 (2015), 968–982.
-* A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
-  problems*, SIAM J. Imaging Sci. 2 (2009), 183–202.
+* [H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
+  introduction to the 2025 milestone*][BM], arXiv:2601.15398 (2026).
+* [U. Jang, E. K. Ryu, *Point convergence of Nesterov's accelerated gradient method: an AI-assisted
+  proof*][JangRyu2025], arXiv:2510.23513 (2025).
+* [R. I. Boţ, J. Fadili, D.-K. Nguyen, *The iterates of Nesterov's accelerated algorithm converge in
+  the critical regimes*][BotFadiliNguyen2025], arXiv:2510.22715 (2025).
+* [R. I. Boţ, E. Chenchene, E. R. Csetnek, D. A. Hulett, *Accelerating diagonal methods for bilevel
+  optimization: unified convergence via continuous-time dynamics*][BotChencheneCsetnekHulett2025],
+  arXiv:2505.14389 (2025).
+* [S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
+  gradients*][Salzo2025], arXiv:2511.12665 (2025).
+* [A. Chambolle, C. Dossal, *On the convergence of the iterates of the "fast iterative
+  shrinkage/thresholding algorithm"*][ChambolleDossal2015], J. Optim. Theory Appl. 166 (2015),
+  968–982.
+* [A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
+  problems*][BeckTeboulle2009], SIAM J. Imaging Sci. 2 (2009), 183–202.
+
+## Tags
+
+FISTA, Nesterov acceleration, accelerated proximal gradient method, weak convergence of the
+iterates, Opial's lemma, Lyapunov function
 -/
 
 @[expose] public section
@@ -85,7 +93,7 @@ open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
-/-- **Averaging lemma** (Boţ–Chenchene–Csetnek–Hulett; [BM, Lemma 4.1] with `t k = 1 + φ k`):
+/-- **Averaging lemma** (Boţ–Chenchene–Csetnek–Hulett; [BM, Lemma 4.1][BM] with `t k = 1 + φ k`):
 if `t k ≥ 1`, `∑ 1 / t k = ∞` and `G k = t k h (k + 1) - (t k - 1) h k → ℓ`, then `h k → ℓ`. Each
 `h (k + 1)` is the convex combination `(1 - 1 / t k) h k + (1 / t k) G k`, so the excess
 `max (|h k - ℓ| - ε) 0` eventually contracts by the factors `1 - 1 / t k`. -/
@@ -157,7 +165,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
   {f : H → ℝ} {f' : H → H} {L : ℝ} {g : H → EReal} {x y : ℕ → H} {t : ℕ → ℝ}
 
 /-- The auxiliary sequence `z (k + 1) = t k x (k + 1) - (t k - 1) x k` of FISTA stays in the ball
-of radius `‖x 0 - x⋆‖` around every minimizer `x⋆` of `F = f + g` [BM, Fact 2.2]. -/
+of radius `‖x 0 - x⋆‖` around every minimizer `x⋆` of `F = f + g` [BM, Fact 2.2][BM]. -/
 theorem fista_norm_aux_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
@@ -203,7 +211,7 @@ private theorem fista_norm_sub_le_of_forall_le (ht1 : ∀ k, 1 ≤ t k) {xs : H}
       nlinarith [mul_le_mul_of_nonneg_left ih htk1, hz k]
     exact le_of_mul_le_mul_left h2 htk
 
-/-- **The iterates of FISTA are bounded** [BM, Theorem 3.1]: `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖` for every
+/-- **The iterates of FISTA are bounded** [BM, Theorem 3.1][BM]: `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖` for every
 minimizer `x⋆` of `F = f + g`, although FISTA is not Fejér monotone. Each `x (k + 1)` is a convex
 combination of `x k` and `z (k + 1)` (`fista_norm_aux_sub_le`). -/
 theorem fista_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -242,7 +250,7 @@ private theorem fista_tendsto_sub_of_forall_le (ht1 : ∀ k, 1 ≤ t k)
   simpa using ((tendsto_inv_atTop_zero.comp htop).comp (tendsto_add_atTop_nat 1)).const_mul
     (2 * R)
 
-/-- **The two sequences of FISTA approach each other** [BM, Theorem 6.1]: if `t k → ∞`, then
+/-- **The two sequences of FISTA approach each other** [BM, Theorem 6.1][BM]: if `t k → ∞`, then
 `y k - x k → 0`. -/
 theorem fista_tendsto_sub (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -256,8 +264,9 @@ theorem fista_tendsto_sub (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
     (fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin)
     (fista_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin)
 
-/-- **Weak convergence of FISTA** (Jang–Ryu and Boţ–Fadili–Nguyen 2025, in the exposition of
-Bauschke–Moursi [BM, Theorem 6.1]): for convex `f` with an `L`-Lipschitz gradient `f'`, a proper
+/-- **Weak convergence of FISTA** ([Jang–Ryu][JangRyu2025] and
+[Boţ–Fadili–Nguyen][BotFadiliNguyen2025] 2025, in the exposition of Bauschke–Moursi
+[BM, Theorem 6.1][BM]): for convex `f` with an `L`-Lipschitz gradient `f'`, a proper
 lower semicontinuous convex `g`, a minimizer of `F = f + g`, and momentum weights with `t k ≥ 1`,
 `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, the iterates
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
@@ -265,13 +274,14 @@ lower semicontinuous convex `g`, a minimizer of `F = f + g`, and momentum weight
 minimizer of `F`, and so does `y`. The starting points `x 0`, `y 0` and the weight `t 0` are
 arbitrary.
 
-This is a mild generalization of [BM, Theorem 6.1], with the same proof. Bauschke and Moursi
-assume `t k ≥ (k + 2) / 2` and `t (k + 1)² - t (k + 1) ≤ t k²`; here the first condition is
-replaced by `t k → ∞`, while the second gives `t k ≤ t 0 + k`, hence `∑ 1 / t k = ∞`, which is what
-the proof uses. So the theorem also covers `t k = (k + a) / a` with `a > 2`
+This is a mild generalization of [BM, Theorem 6.1][BM], with the same proof. Bauschke and Moursi
+assume `t k ≥ (k + 2) / 2` and `t (k + 1)² - t (k + 1) ≤ t k²`; here the first condition is replaced
+by `t k → ∞`, while the second gives `t k ≤ t 0 + k`, hence `∑ 1 / t k = ∞`, which is what the proof
+uses. So the theorem also covers `t k = (k + a) / a` with `a > 2`
 (`fista_exists_tendsto_toWeakSpace_of_linear`), which `t k ≥ (k + 2) / 2` excludes; for these
-weights convergence is the theorem of Chambolle and Dossal (2015), reproved here by the argument
-of [BM]. The Beck–Teboulle momentum is `fista_exists_tendsto_toWeakSpace_beckTeboulle`. -/
+weights convergence is the theorem of [Chambolle and Dossal][ChambolleDossal2015], reproved here by
+the argument of [BM]. The Beck–Teboulle momentum is
+`fista_exists_tendsto_toWeakSpace_beckTeboulle`. -/
 theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -407,8 +417,9 @@ theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
   exact hyx.congr fun k ↦ by rw [← map_add, add_sub_cancel]
 
 /-- **Weak convergence of FISTA with the Beck–Teboulle momentum**
-`t (k + 1) = (1 + √(1 + 4 t k²)) / 2`, `t 0 = 1` (Jang–Ryu and Boţ–Fadili–Nguyen 2025;
-[BM, Theorem 6.1]): `x` and `y` converge weakly to a minimizer of `F = f + g`. -/
+`t (k + 1) = (1 + √(1 + 4 t k²)) / 2`, `t 0 = 1` ([Jang–Ryu][JangRyu2025] and
+[Boţ–Fadili–Nguyen][BotFadiliNguyen2025] 2025; [BM, Theorem 6.1][BM]): `x` and `y` converge weakly
+to a minimizer of `F = f + g`. -/
 theorem fista_exists_tendsto_toWeakSpace_beckTeboulle (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -428,9 +439,9 @@ theorem fista_exists_tendsto_toWeakSpace_beckTeboulle (hf : ConvexOn ℝ univ f)
 
 /-- **Weak convergence of FISTA with `t k = (k + a) / a`**, `a ≥ 2`, that is with momentum
 `k / (k + a + 1)`: `x` and `y` converge weakly to a minimizer of `F = f + g`. For `a > 2` this is
-the theorem of Chambolle and Dossal, reproved by the argument of [BM]; `a = 2` is the critical
-case, the momentum `k / (k + 3)` of `fista_rate_of_linear_two` (Jang–Ryu and Boţ–Fadili–Nguyen
-2025). -/
+the theorem of [Chambolle and Dossal][ChambolleDossal2015], reproved by the argument of [BM];
+`a = 2` is the critical case, the momentum `k / (k + 3)` of `fista_rate_of_linear_two`
+([Jang–Ryu][JangRyu2025] and [Boţ–Fadili–Nguyen][BotFadiliNguyen2025] 2025). -/
 theorem fista_exists_tendsto_toWeakSpace_of_linear (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)

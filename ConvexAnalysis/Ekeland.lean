@@ -26,11 +26,12 @@ point `w` with
 * `d(w, x₀) ≤ l`,
 * `f w < f x + (ε / l) d(x, w)` for every `x ≠ w`:
 
-`w` is the strict minimizer of the perturbed function `f + (ε / l) d(·, w)`. The proof builds a
+`w` is the strict minimizer of the perturbed function `f + (ε / l) d(·, w)`
+([Ekeland][Ekeland1974], [BC, Theorem 1.46][BC]). The proof builds a
 sequence of nested closed sets `S (x n)`, where `S x = {y | f y + k d(y, x) ≤ f x}`, each
 `x (n + 1)` almost minimizing `f` on `S (x n)`; it is a Cauchy sequence, and its limit is `w`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.exists_forall_lt_add_mul_dist_real`: the principle for a lower semicontinuous
   `f : X → ℝ` bounded below, with any start point and slope `k > 0`; the core of the file.
@@ -39,33 +40,45 @@ sequence of nested closed sets `S (x n)`, where `S x = {y | f y + k d(y, x) ≤ 
 * `ConvexAnalysis.exists_forall_lt_add_mul_dist`,
   `ConvexAnalysis.exists_dist_le_forall_lt_add_mul_dist`,
   `ConvexAnalysis.exists_forall_le_add_mul_dist`: the same for extended real valued `f : X → EReal`.
-* `ConvexAnalysis.exists_isFixedPt_of_dist_le_sub`: **Caristi's fixed point theorem**; no continuity
-  of the map is needed.
+* `ConvexAnalysis.exists_isFixedPt_of_dist_le_sub`: **Caristi's fixed point theorem**
+  [Caristi][Caristi1976]; no continuity of the map is needed.
 * `ConvexAnalysis.norm_le_of_hasFDerivAt_of_eventually_le_add_mul_norm`: a point where `f` is
   minimal up to `c ‖y - x‖` has `‖f' x‖ ≤ c`.
 * `ConvexAnalysis.exists_dist_le_norm_fderiv_le`,
   `ConvexAnalysis.exists_forall_le_add_norm_fderiv_le`,
   `ConvexAnalysis.exists_forall_le_add_norm_gradient_le`: a differentiable function bounded below
   on a Banach space has approximate critical points: `f x ≤ inf f + ε` and `‖f' x‖ ≤ ε`.
-* `ConvexAnalysis.exists_forall_le_of_forall_exists_ne_add_dist_le`: Takahashi's minimization
-  theorem; `ConvexAnalysis.exists_mem_of_forall_exists_dist_le_sub` and
+* `ConvexAnalysis.exists_forall_le_of_forall_exists_ne_add_dist_le`: [Takahashi][Takahashi1991]'s
+  minimization theorem; `ConvexAnalysis.exists_mem_of_forall_exists_dist_le_sub` and
   `ConvexAnalysis.exists_subset_singleton_of_forall_dist_le_sub`: the Caristi–Kirk theorem for
   set-valued maps.
 * `ConvexAnalysis.completeSpace_of_forall_exists_forall_le_add_mul_dist`: the converse, a metric
-  space where the weak form holds for continuous functions is complete (Weston, Sullivan).
+  space where the weak form holds for continuous functions is complete ([Weston][Weston1977],
+  [Sullivan][Sullivan1981]).
 
 Mathlib has neither Ekeland's principle nor Caristi's theorem; Mathlib PR #42507 (Caristi) was
 closed unmerged.
 
 ## References
 
-* I. Ekeland, *On the variational principle*, J. Math. Anal. Appl. 47 (1974).
-* J. Caristi, *Fixed point theorems for mappings satisfying inwardness conditions*, Trans. Amer.
-  Math. Soc. 215 (1976).
-* J. D. Weston, *A characterization of metric completeness*, Proc. Amer. Math. Soc. 64 (1977).
-* F. Sullivan, *A characterization of complete metric spaces*, Proc. Amer. Math. Soc. 83 (1981).
-* W. Takahashi, *Existence theorems generalizing fixed point theorems for multivalued mappings*,
-  in *Fixed Point Theory and Applications*, Pitman Res. Notes Math. 252 (1991).
+* [I. Ekeland, *On the variational principle*][Ekeland1974], J. Math. Anal. Appl. 47 (1974),
+  324–353.
+* [J. Caristi, *Fixed point theorems for mappings satisfying inwardness conditions*][Caristi1976],
+  Trans. Amer. Math. Soc. 215 (1976), 241–251.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 1.46.
+* [J. D. Weston, *A characterization of metric completeness*][Weston1977], Proc. Amer. Math. Soc. 64
+  (1977), 186–188.
+* [F. Sullivan, *A characterization of complete metric spaces*][Sullivan1981], Proc. Amer. Math.
+  Soc. 83 (1981), 345–346.
+* [W. Takahashi, *Existence theorems generalizing fixed point theorems for multivalued
+  mappings*][Takahashi1991], in *Fixed Point Theory and Applications*, Pitman Res. Notes Math. 252,
+  Longman, 1991, 397–406.
+
+## Tags
+
+Ekeland's variational principle, Caristi fixed point theorem, Takahashi's theorem, complete metric
+space, approximate minimizer
 -/
 
 public section
@@ -146,7 +159,8 @@ theorem exists_forall_lt_add_mul_dist_real {f : X → ℝ} (hf : LowerSemicontin
       exact hsmall n x (htrans _ _ (hwS n) hxS)
     exact hx (tendsto_nhds_unique hw hxt).symm
 
-/-- **Ekeland's variational principle**, strong form for a real valued function: let `f : X → ℝ`
+/-- **Ekeland's variational principle**, strong form for a real valued function
+([Ekeland][Ekeland1974], [BC, Theorem 1.46][BC]): let `f : X → ℝ`
 be lower semicontinuous on a complete metric space and `f x₀ ≤ inf f + ε`. For every `l > 0`, some
 `w` within distance `l` of `x₀` has `f w + (ε / l) d(w, x₀) ≤ f x₀` and is the strict minimizer of
 `f + (ε / l) d(·, w)`. -/
@@ -227,7 +241,8 @@ theorem exists_forall_lt_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuou
 /-- **Ekeland's variational principle**, strong form: let `f : X → EReal` be lower semicontinuous
 on a complete metric space, `f x₀ = a` finite, and `f x₀ ≤ inf f + ε`. For every `l > 0`, some `w`
 within distance `l` of `x₀` has `f w + (ε / l) d(w, x₀) ≤ f x₀` and is the strict minimizer of
-`f + (ε / l) d(·, w)` [Ekeland 1974]. The value `f w` is finite: by the first inequality and
+`f + (ε / l) d(·, w)` ([Ekeland][Ekeland1974], [BC, Theorem 1.46][BC], there for values in
+`]-∞, +∞]`). The value `f w` is finite: by the first inequality and
 `hx₀`, it lies between `a - ε` and `a`. -/
 theorem exists_dist_le_forall_lt_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuous f)
     {x₀ : X} {a : ℝ} (ha : f x₀ = a) {ε l : ℝ} (hε : 0 < ε) (hl : 0 < l)
@@ -268,7 +283,7 @@ theorem exists_forall_le_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuou
 /-- **Caristi's fixed point theorem**: let `φ : X → ℝ` be lower semicontinuous and bounded below
 on a nonempty complete metric space. A map `T : X → X` with `d(x, T x) ≤ φ x - φ (T x)` for all
 `x` has a fixed point. No continuity of `T` is needed. The proof applies the weak form of
-Ekeland's principle with `ε = 1` [Caristi 1976]. -/
+Ekeland's principle with `ε = 1` [Caristi][Caristi1976]. -/
 theorem exists_isFixedPt_of_dist_le_sub [Nonempty X] {T : X → X} {φ : X → ℝ}
     (hφ : LowerSemicontinuous φ) (hbdd : BddBelow (range φ))
     (hT : ∀ x, dist x (T x) ≤ φ x - φ (T x)) : ∃ x, IsFixedPt T x := by
@@ -366,8 +381,8 @@ section Takahashi
 
 variable {X : Type*} [MetricSpace X] [CompleteSpace X]
 
-/-- **Takahashi's minimization theorem**: if every point that is not a minimizer can be improved
-by at least its distance, `f` attains its minimum. -/
+/-- **Takahashi's minimization theorem** [Takahashi][Takahashi1991]: if every point that is not a
+minimizer can be improved by at least its distance, `f` attains its minimum. -/
 theorem exists_forall_le_of_forall_exists_ne_add_dist_le [Nonempty X] {f : X → ℝ}
     (hf : LowerSemicontinuous f) (hbdd : BddBelow (range f))
     (h : ∀ x, (∃ y, f y < f x) → ∃ y, y ≠ x ∧ f y + dist y x ≤ f x) :
@@ -403,8 +418,8 @@ theorem exists_subset_singleton_of_forall_dist_le_sub [Nonempty X] {T : X → Se
 
 end Takahashi
 
-/-- **Converse of Ekeland's principle** (Weston 1977, Sullivan 1981): a metric space in which the
-weak form holds for continuous functions bounded below is complete. -/
+/-- **Converse of Ekeland's principle** ([Weston][Weston1977], [Sullivan][Sullivan1981]): a metric
+space in which the weak form holds for continuous functions bounded below is complete. -/
 theorem completeSpace_of_forall_exists_forall_le_add_mul_dist {X : Type*} [MetricSpace X]
     (h : ∀ f : X → ℝ, Continuous f → BddBelow (range f) → ∀ ε : ℝ, 0 < ε →
       ∃ w, ∀ x, f w ≤ f x + ε * dist x w) :

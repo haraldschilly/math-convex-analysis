@@ -11,7 +11,12 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 /-!
 # The sum rule, the chain rule and the optimality condition
 
-## Main results
+Subdifferential calculus for convex functions on real Hilbert spaces with a continuity
+qualification: the sandwich theorem, the rule `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for a bounded
+linear map `A`, with the Moreau–Rockafellar sum rule and the chain rule as special cases, the chain
+rule for surjective `A` without qualification, and the optimality condition `0 ∈ ∂f x + N_C x`.
+
+## Main statements
 
 * `ConvexAnalysis.exists_affine_sandwich`: the **sandwich theorem**. If `f + g ∘ A ≥ c` for convex
   `f : H → EReal`, `g : K → EReal`, a bounded linear map `A`, and `g` is bounded above near `A x₀`
@@ -46,16 +51,15 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 ## Implementation notes
 
 All rules with a qualification are proved once, in
-`subdifferential_add_comp_continuousLinearMap_of_eventually_le`;
-the sum rule is the case `A = id` and the chain rule the case `f = 0`. The roles follow [BC]:
-`f` lives on `H`, and `g` on `K` carries the continuity condition. The inclusion `⊇` holds for all
-`f` and `g`. For `⊆`, let `u` be a subgradient of `f + g ∘ A` at `x`, with value `r`. The sandwich
-theorem for `y ↦ f y - ⟪y, u⟫`, `g` and the bound `r - ⟪x, u⟫` gives an affine function
-`β + ⟪·, w⟫` below `g` that touches `g` at `A x`, so `w ∈ ∂g (A x)`, and the other half of the
-sandwich says `u - A† w ∈ ∂f x`. The sandwich theorem itself separates the interior of `epi g`
-from the image under `A × id` of `{(y, t) | f y ≤ c - t}`
-(`ConvexFun.exists_separation_interior_epigraph`); the qualification makes the separating
-functional non-vertical.
+`subdifferential_add_comp_continuousLinearMap_of_eventually_le`; the sum rule is the case `A = id`
+and the chain rule the case `f = 0`. The roles follow [BC, Theorem 16.47][BC]: `f` lives on `H`, and
+`g` on `K` carries the continuity condition. The inclusion `⊇` holds for all `f` and `g`. For `⊆`,
+let `u` be a subgradient of `f + g ∘ A` at `x`, with value `r`. The sandwich theorem for
+`y ↦ f y - ⟪y, u⟫`, `g` and the bound `r - ⟪x, u⟫` gives an affine function `β + ⟪·, w⟫` below `g`
+that touches `g` at `A x`, so `w ∈ ∂g (A x)`, and the other half of the sandwich says
+`u - A† w ∈ ∂f x`. The sandwich theorem itself separates the interior of `epi g` from the image
+under `A × id` of `{(y, t) | f y ≤ c - t}` (`ConvexFun.exists_separation_interior_epigraph`); the
+qualification makes the separating functional non-vertical.
 
 The continuity condition must be on `g` in `K`; on `f`, or on `g ∘ A` in `H`, the rule fails. With
 `A = 0`, `f = 0` and `g t = -√t` (`⊤` for `t < 0`), `∂(f + g ∘ A) 0 = {0}` but `∂g 0 = ∅`.
@@ -63,15 +67,20 @@ The continuity condition must be on `g` in `K`; on `f`, or on `g ∘ A` in `H`, 
 No properness is assumed: if `f + g ∘ A` has a subgradient anywhere, then `f > ⊥` everywhere, and
 `g > ⊥` everywhere because `g` is convex and `A x₀` is an interior point of `dom g`. Nor is lower
 semicontinuity assumed; this is the classical form of the theorem with a continuity condition, as
-in [ET, Chapter I].
+in [ET, Chapter I][ET].
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 16.
-* [ET] I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*, North-Holland, 1976,
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 16.47, Corollaries 16.48 and 16.53.
+* [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 23 and 27.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 23 and 27.
+
+## Tags
+
+subdifferential, sum rule, chain rule, Moreau–Rockafellar theorem, sandwich theorem, constraint
+qualification, normal cone, optimality condition
 -/
 
 public section
@@ -113,7 +122,7 @@ theorem subset_subdifferential_add_comp_continuousLinearMap (f : H → EReal) (g
   exact hv.add (hw.comp_continuousLinearMap A)
 
 omit [CompleteSpace H] in
-/-- **Sandwich theorem** (Borwein–Lewis; the continuity form of [ET, Chapter I]): if
+/-- **Sandwich theorem** (Borwein–Lewis; the continuity form of [ET, Chapter I][ET]): if
 `c ≤ f y + g (A y)` for all `y`, for convex `f`, `g`
 with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, then there are `w` and `β` with
 `β + ⟪z, w⟫ ≤ g z` for all `z` and `c - β - ⟪A y, w⟫ ≤ f y` for all `y`. -/
@@ -194,8 +203,9 @@ theorem exists_affine_sandwich {f : H → EReal} {g : K → EReal} (hf : ConvexF
 `g : K → EReal` and a bounded linear map `A : H → K`, if `g` is bounded above near `A x₀` for a
 point `x₀ ∈ dom f`, then `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`. The sum rule is the
 case `A = id`, the chain rule the case `f = 0`. Without lower semicontinuity this is the classical
-continuity form [ET, Chapter I]; [BC, Chapter 16] states it for lower semicontinuous functions
-under weaker qualifications, and [R, Section 23] on `ℝⁿ` under a relative interior condition. -/
+continuity form [ET, Chapter I][ET]; [BC, Theorem 16.47][BC] states it for lower semicontinuous
+functions under weaker qualifications, and [R, Section 23][R] on `ℝⁿ` under a relative interior
+condition. -/
 theorem subdifferential_add_comp_continuousLinearMap_of_eventually_le {f : H → EReal}
     {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
     (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (x : H) :
@@ -245,7 +255,8 @@ theorem subdifferential_add_comp_continuousLinearMap_of_eventually_le {f : H →
 
 /-- **Sum rule with a linear map**: for convex `f : H → EReal` and `g : K → EReal` and a bounded
 linear map `A`, if `g` is continuous at `A x₀` for a point `x₀ ∈ dom f` with `A x₀ ∈ dom g`, then
-`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x` [ET, Chapter I]. -/
+`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x` [ET, Chapter I][ET]; compare
+[BC, Theorem 16.47][BC]. -/
 theorem subdifferential_add_comp_continuousLinearMap {f : H → EReal} {g : K → EReal}
     (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f)
     (hx₀g : A x₀ ∈ effectiveDomain g) (hgc : ContinuousAt g (A x₀)) (x : H) :
@@ -265,9 +276,9 @@ theorem subdifferential_comp_continuousLinearMap_of_eventually_le {f : K → ERe
 
 /-- **Chain rule**: for a convex `f : K → EReal` and a bounded linear map `A`, if `f` is continuous
 at a point `A x₀` of its domain, then `∂(f ∘ A) x = A† (∂f (A x))` for every `x`
-[ET, Chapter I]. The hypothesis `A x₀ ∈ dom f` is needed: for `A t = (t, 0)` and `f (a, b) = -√b`
-on `{a ≤ 0, b ≥ 0}` (`⊤` elsewhere), `f` is continuous at `A 1 ∉ dom f`, and
-`∂(f ∘ A) 0 = [0, ∞)` while `∂f 0 = ∅`. -/
+[ET, Chapter I][ET]; compare [BC, Corollary 16.53][BC]. The hypothesis `A x₀ ∈ dom f` is needed: for
+`A t = (t, 0)` and `f (a, b) = -√b` on `{a ≤ 0, b ≥ 0}` (`⊤` elsewhere), `f` is continuous at
+`A 1 ∉ dom f`, and `∂(f ∘ A) 0 = [0, ∞)` while `∂f 0 = ∅`. -/
 theorem subdifferential_comp_continuousLinearMap {f : K → EReal} (hf : ConvexFun f)
     (A : H →L[ℝ] K) {x₀ : H}
     (hx₀ : A x₀ ∈ effectiveDomain f) (hfc : ContinuousAt f (A x₀)) (x : H) :
@@ -409,9 +420,9 @@ theorem subdifferential_add_of_eventually_le (hf : ConvexFun f) (hg : ConvexFun 
 
 /-- **Sum rule** (Moreau–Rockafellar): for convex `f` and `g`, if `f` is continuous at a point
 `x₀ ∈ dom f ∩ dom g`, then `∂(f + g) x = ∂f x + ∂g x` for every `x`. This is the classical form
-with a continuity condition and without lower semicontinuity [ET, Chapter I]. [BC, Chapter 16]
-gives sum rules for lower semicontinuous functions, and [R, Section 23] proves the rule on `ℝⁿ`
-under `ri (dom f) ∩ ri (dom g) ≠ ∅`. -/
+with a continuity condition and without lower semicontinuity [ET, Chapter I][ET].
+[BC, Corollary 16.48][BC] gives the sum rule for lower semicontinuous functions, and
+[R, Section 23][R] proves the rule on `ℝⁿ` under `ri (dom f) ∩ ri (dom g) ≠ ∅`. -/
 theorem subdifferential_add (hf : ConvexFun f) (hg : ConvexFun g) {x₀ : H}
     (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : x₀ ∈ effectiveDomain g) (hfc : ContinuousAt f x₀)
     (x : H) : subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
@@ -452,7 +463,7 @@ theorem subdifferential_add_convexIndicator (hf : ConvexFun f) (hC : Convex ℝ 
 /-- **Optimality condition for nonsmooth convex problems**: for a proper convex `f` that is
 continuous at a point of `dom f ∩ C`, with `C` convex, a point `x ∈ C` minimizes `f` on `C` iff
 there is a subgradient `u ∈ ∂f x` with `-u ∈ N_C x`, that is, `0 ∈ ∂f x + N_C x`. Rockafellar
-proves this on `ℝⁿ` under a relative interior condition [R, Section 27]. -/
+proves this on `ℝⁿ` under a relative interior condition [R, Section 27][R]. -/
 theorem isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone (hf : ConvexFun f)
     (hp : IsProper f) (hC : Convex ℝ C) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f) (hx₀C : x₀ ∈ C)
     (hfc : ContinuousAt f x₀) {x : H} (hx : x ∈ C) :

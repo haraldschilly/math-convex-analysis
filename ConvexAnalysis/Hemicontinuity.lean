@@ -13,7 +13,7 @@ public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 The hypotheses of Kakutani's fixed point theorem come in two forms: a closed graph, or upper
 hemicontinuity with closed values. This file relates them.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.upperHemicontinuousWithinAt_of_isClosed_graph`: a correspondence with closed
   graph and values in a compact set is upper hemicontinuous; `ConvexAnalysis.isClosed_graph_iff`:
@@ -27,6 +27,10 @@ Kakutani–Fan–Glicksberg theorem.
 Mathlib has upper hemicontinuity of correspondences (`UpperHemicontinuousWithinAt`) and the
 sequential closed-graph criterion at a point (`UpperHemicontinuousAt.of_sequences`), but no
 topological closed-graph criterion within a set and no Kakutani theorem.
+
+## Tags
+
+correspondence, set-valued map, upper hemicontinuity, closed graph, compact range
 -/
 
 public section

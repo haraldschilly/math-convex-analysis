@@ -14,7 +14,12 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 /-!
 # The max rule
 
-## Main results
+The subdifferential of the maximum `F = ⨆ i, f i` of finitely many convex functions
+`f i : H → EReal` on a real Hilbert space, at a point `x` where all `f i` are upper
+semicontinuous, is the convex hull of the subdifferentials of the active functions: the
+Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC], which assumes continuity at `x`.
+
+## Main statements
 
 * `ConvexAnalysis.subdifferential_iSup`: the **max rule**. For finitely many convex
   `f i : H → EReal` that are upper semicontinuous (for example continuous) at `x`, the
@@ -63,11 +68,16 @@ that touch at `0` (both active) give `∂(max) 0 = ℝ²`, but the hull is a lin
 
 ## References
 
-The max rule is a classical rule of subdifferential calculus; its place in [BC] is not yet
-checked.
-
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 17
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 17.18 (the max formula) and Theorem 18.5 (the max
+  rule, of Dubovitskii and Milyutin).
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 17
   (Carathéodory's theorem) and Section 23 (the max formula).
+
+## Tags
+
+max rule, Dubovitskii–Milyutin theorem, subdifferential of a maximum, active functions,
+convex hull, weak compactness
 -/
 
 public section
@@ -222,7 +232,8 @@ theorem isClosed_convexHull_iUnion [Finite ι] {K : ι → Set H} (hK : ∀ i, C
 /-- **Max rule**: for finitely many convex `f i : H → EReal` that are upper semicontinuous at `x`
 (for example continuous there), the subdifferential of `⨆ i, f i` at `x` is the closed convex
 hull of the subdifferentials of the active functions, those with `f i x = ⨆ j, f j x`. No
-properness is assumed. -/
+properness is assumed. [BC, Theorem 18.5][BC] assumes continuity at `x`; the closure is not needed
+(`subdifferential_iSup_eq_convexHull`). -/
 theorem subdifferential_iSup [Finite ι] (hf : ∀ i, ConvexFun (f i))
     (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
@@ -278,11 +289,12 @@ theorem subdifferential_iSup [Finite ι] (hf : ∀ i, ConvexFun (f i))
   have h4 : t * σ < t * φ u := mul_lt_mul_of_pos_left hφu ht
   linarith
 
-/-- **Max rule** in a Hilbert space, without closure: for finitely many convex `f i : H → EReal`
-that are upper semicontinuous at `x` (for example continuous there), the subdifferential of
-`⨆ i, f i` at `x` is the convex hull of the subdifferentials of the active functions, those with
-`f i x = ⨆ j, f j x`. Each `∂f i x` is bounded, closed and convex, so the convex hull of their
-union is closed (`isClosed_convexHull_iUnion`). -/
+/-- **Max rule** in a Hilbert space, without closure (the Dubovitskii–Milyutin theorem
+[BC, Theorem 18.5][BC], there for functions continuous at `x`): for finitely many convex
+`f i : H → EReal` that are upper semicontinuous at `x` (for example continuous there), the
+subdifferential of `⨆ i, f i` at `x` is the convex hull of the subdifferentials of the active
+functions, those with `f i x = ⨆ j, f j x`. Each `∂f i x` is bounded, closed and convex, so the
+convex hull of their union is closed (`isClosed_convexHull_iUnion`). -/
 theorem subdifferential_iSup_eq_convexHull [Finite ι] (hf : ∀ i, ConvexFun (f i))
     (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =

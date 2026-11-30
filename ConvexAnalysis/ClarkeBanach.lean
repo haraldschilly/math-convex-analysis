@@ -15,8 +15,8 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 
 For `f : E → ℝ` on a real normed space `E`, Clarke's generalized gradient `∂_C f x` is the set of
 continuous linear functionals `ξ ∈ E*` with `ξ v ≤ f°(x; v)` in every direction `v`
-[Clarke, Chapter 2]. For `f` Lipschitz with constant `K` near `x`, the function `f°(x; ·)` is
-sublinear and bounded by `K ‖·‖`, and the Hahn–Banach theorem gives the main properties:
+[Clarke, Chapter 2][Clarke]. For `f` Lipschitz with constant `K` near `x`, the function `f°(x; ·)`
+is sublinear and bounded by `K ‖·‖`, and the Hahn–Banach theorem gives the main properties:
 `∂_C f x` is nonempty, convex, weak-* closed and contained in the closed ball of radius `K`, hence
 weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest value of `ξ v` over `ξ ∈ ∂_C f x`
 (the max formula). In a real inner product space, `∂_C f x` corresponds to
@@ -87,7 +87,9 @@ The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
 
 ## References
 
-* F. H. Clarke, *Optimization and Nonsmooth Analysis*, Wiley, 1983, Chapter 2.
+* [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.
+* [G. Lebourg, *Valeur moyenne pour gradient généralisé*][Lebourg1975], C. R. Acad. Sci. Paris Sér.
+  A 281 (1975), 795–797.
 
 ## Tags
 
@@ -231,9 +233,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → ℝ
 
 /-- **Clarke's generalized gradient** `∂_C f x` of `f : E → ℝ` on a real normed space: the
 continuous linear functionals `ξ` with `ξ v ≤ f°(x; v)` in every direction `v`
-[Clarke, Chapter 2]. In a real inner product space it corresponds to `clarkeSubdifferential f x`
-under the Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`). As for
-`clarkeSubdifferential`, the set is Clarke's generalized gradient only for `f` Lipschitz near
+[Clarke, Chapter 2][Clarke]. In a real inner product space it corresponds to
+`clarkeSubdifferential f x` under the Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`). As
+for `clarkeSubdifferential`, the set is Clarke's generalized gradient only for `f` Lipschitz near
 `x`. -/
 def clarkeSubdifferentialDual (f : E → ℝ) (x : E) : Set (StrongDual ℝ E) :=
   {ξ | ∀ v, ((ξ v : ℝ) : EReal) ≤ clarkeDeriv f x v}
@@ -341,8 +343,8 @@ theorem isBounded_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x) (hf : LipschitzO
     Bornology.IsBounded (clarkeSubdifferentialDual f x) :=
   Metric.isBounded_closedBall.subset (clarkeSubdifferentialDual_subset_closedBall hU hf)
 
-/-- For `f` Lipschitz near `x`, `∂_C f x` is **weak-* compact** [Clarke, Chapter 2]: it is weak-*
-closed and lies in a closed ball, which is weak-* compact by the Banach–Alaoglu theorem. -/
+/-- For `f` Lipschitz near `x`, `∂_C f x` is **weak-* compact** [Clarke, Chapter 2][Clarke]: it is
+weak-* closed and lies in a closed ball, which is weak-* compact by the Banach–Alaoglu theorem. -/
 theorem isCompact_toStrongDual_preimage_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) :
     IsCompact (WeakDual.toStrongDual ⁻¹' clarkeSubdifferentialDual f x) :=
@@ -350,8 +352,8 @@ theorem isCompact_toStrongDual_preimage_clarkeSubdifferentialDual (hU : U ∈ �
     (isClosed_toStrongDual_preimage_clarkeSubdifferentialDual f x)
     (preimage_mono (clarkeSubdifferentialDual_subset_closedBall hU hf))
 
-/-- **Max formula** for Clarke's generalized gradient [Clarke, Chapter 2]: for `f` Lipschitz near
-`x`, some `ξ ∈ ∂_C f x` has `ξ v = f°(x; v)`. The proof is the Hahn–Banach theorem for the
+/-- **Max formula** for Clarke's generalized gradient [Clarke, Chapter 2][Clarke]: for `f` Lipschitz
+near `x`, some `ξ ∈ ∂_C f x` has `ξ v = f°(x; v)`. The proof is the Hahn–Banach theorem for the
 sublinear function `f°(x; ·)`. -/
 theorem exists_mem_clarkeSubdifferentialDual_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v : E) : ∃ ξ ∈ clarkeSubdifferentialDual f x, ((ξ v : ℝ) : EReal) = clarkeDeriv f x v := by
@@ -361,7 +363,7 @@ theorem exists_mem_clarkeSubdifferentialDual_eq (hU : U ∈ 𝓝 x) (hf : Lipsch
     rw [hξv, coe_toReal_clarkeDeriv hU hf]⟩
 
 /-- **Max formula**: for `f` Lipschitz near `x`, `f°(x; v)` is the largest value of `ξ v` over
-`ξ ∈ ∂_C f x` [Clarke, Chapter 2]. -/
+`ξ ∈ ∂_C f x` [Clarke, Chapter 2][Clarke]. -/
 theorem isGreatest_image_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v : E) :
     IsGreatest ((fun ξ : StrongDual ℝ E ↦ ξ v) '' clarkeSubdifferentialDual f x)
@@ -373,7 +375,7 @@ theorem isGreatest_image_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x) (hf : Lip
     exact (mem_clarkeSubdifferentialDual_iff hU hf).1 hη v
 
 /-- `f°(x; ·)` is the support function of `∂_C f x`, for `f` Lipschitz near `x`
-[Clarke, Chapter 2]. -/
+[Clarke, Chapter 2][Clarke]. -/
 theorem clarkeDeriv_eq_iSup_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (v : E) :
     clarkeDeriv f x v = ⨆ ξ ∈ clarkeSubdifferentialDual f x, ((ξ v : ℝ) : EReal) := by
@@ -382,7 +384,8 @@ theorem clarkeDeriv_eq_iSup_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x)
   rw [← he]
   exact le_iSup₂ (f := fun ξ (_ : ξ ∈ clarkeSubdifferentialDual f x) ↦ ((ξ v : ℝ) : EReal)) ξ hξ
 
-/-- For `f` Lipschitz near `x`, Clarke's generalized gradient is nonempty [Clarke, Chapter 2]. -/
+/-- For `f` Lipschitz near `x`, Clarke's generalized gradient is nonempty
+[Clarke, Chapter 2][Clarke]. -/
 theorem nonempty_clarkeSubdifferentialDual (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     (clarkeSubdifferentialDual f x).Nonempty :=
   let ⟨ξ, hξ, _⟩ := exists_mem_clarkeSubdifferentialDual_eq hU hf 0
@@ -432,7 +435,7 @@ theorem clarkeSubdifferentialDual_const_smul (hU : U ∈ 𝓝 x) (hf : Lipschitz
     exact clarkeSubdifferentialDual_const 0 x
   · exact clarkeSubdifferentialDual_const_smul_of_pos f x hc
 
-/-- A Fréchet derivative lies in `∂_C f x` [Clarke, Chapter 2]; no Lipschitz hypothesis is
+/-- A Fréchet derivative lies in `∂_C f x` [Clarke, Chapter 2][Clarke]; no Lipschitz hypothesis is
 needed. -/
 theorem mem_clarkeSubdifferentialDual_of_hasFDerivAt {f' : StrongDual ℝ E}
     (hf : HasFDerivAt f f' x) : f' ∈ clarkeSubdifferentialDual f x :=
@@ -451,7 +454,7 @@ theorem clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt {g' : StrongDual �
     EReal.coe_sub, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))]
 
 /-- For a strictly differentiable `f`, Clarke's generalized gradient is the derivative:
-`∂_C f x = {f'}` [Clarke, Chapter 2]. -/
+`∂_C f x = {f'}` [Clarke, Chapter 2][Clarke]. -/
 theorem clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt {f' : StrongDual ℝ E}
     (hf : HasStrictFDerivAt f f' x) : clarkeSubdifferentialDual f x = {f'} := by
   have h := clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt (f := fun _ ↦ 0) hf
@@ -460,7 +463,7 @@ theorem clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt {f' : Strong
 
 /-- For a convex `f : E → ℝ` continuous at `x`, Clarke's generalized gradient is the
 subdifferential of convex analysis, the `ξ` with `f x + ξ (y - x) ≤ f y` for all `y`
-[Clarke, Chapter 2]. -/
+[Clarke, Chapter 2][Clarke]. -/
 theorem clarkeSubdifferentialDual_eq_of_convexOn (hf : ConvexOn ℝ univ f)
     (hfc : ContinuousAt f x) :
     clarkeSubdifferentialDual f x = {ξ | ∀ y, f x + ξ (y - x) ≤ f y} := by
@@ -477,7 +480,7 @@ theorem clarkeSubdifferentialDual_eq_of_convexOn (hf : ConvexOn ℝ univ f)
     rw [EReal.coe_le_coe_iff, le_div_iff₀ ht]
     linarith
 
-/-- **Sum rule** for Clarke's generalized gradient [Clarke, Chapter 2]:
+/-- **Sum rule** for Clarke's generalized gradient [Clarke, Chapter 2][Clarke]:
 `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x` for `f` and `g` Lipschitz near `x`. The proof is the
 Hahn–Banach theorem for `f°(x; ·) + g°(x; ·)` (`exists_continuous_le_sublinear_add`). -/
 theorem clarkeSubdifferentialDual_add_subset (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
@@ -507,7 +510,7 @@ theorem add_subset_clarkeSubdifferentialDual_add_of_clarkeRegularAt (hU : U ∈ 
   rw [hfr.clarkeDeriv_add hU hf hV hg hgr, add_apply, EReal.coe_add]
   exact add_le_add (hξ v) (hη v)
 
-/-- **Sum rule with equality** for regular functions [Clarke, Chapter 2]:
+/-- **Sum rule with equality** for regular functions [Clarke, Chapter 2][Clarke]:
 `∂_C (f + g) x = ∂_C f x + ∂_C g x` for `f` and `g` regular and Lipschitz near `x`. -/
 theorem clarkeSubdifferentialDual_add_eq_of_clarkeRegularAt (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hV : V ∈ 𝓝 x) (hg : LipschitzOnWith L g V)
@@ -517,9 +520,9 @@ theorem clarkeSubdifferentialDual_add_eq_of_clarkeRegularAt (hU : U ∈ 𝓝 x)
   (clarkeSubdifferentialDual_add_subset hU hf hV hg).antisymm
     (add_subset_clarkeSubdifferentialDual_add_of_clarkeRegularAt hU hf hV hg hfr hgr)
 
-/-- **Lebourg's mean value theorem** [Clarke, Chapter 2]: if `f` is Lipschitz near every point
-of the segment `[x, y]`, then `f y - f x = ξ (y - x)` for some `ξ ∈ ∂_C f z` at a point `z` of
-the open segment. -/
+/-- **Lebourg's mean value theorem** ([Lebourg][Lebourg1975]; [Clarke, Chapter 2][Clarke]): if `f`
+is Lipschitz near every point of the segment `[x, y]`, then `f y - f x = ξ (y - x)` for some
+`ξ ∈ ∂_C f z` at a point `z` of the open segment. -/
 theorem exists_mem_clarkeSubdifferentialDual_sub_eq {x y : E}
     (hf : ∀ z ∈ segment ℝ x y, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 z, LipschitzOnWith K f U) :
     ∃ z ∈ openSegment ℝ x y, ∃ ξ ∈ clarkeSubdifferentialDual f z, f y - f x = ξ (y - x) := by
@@ -540,7 +543,7 @@ theorem exists_mem_clarkeSubdifferentialDual_sub_eq {x y : E}
   exact ⟨z, hzmem, ξ, hξ, hξe.symm⟩
 
 /-- **Closed graph** of `∂_C f`, for every `f`, along weak-* convergent `ξᵢ`
-[Clarke, Chapter 2]. -/
+[Clarke, Chapter 2][Clarke]. -/
 theorem mem_clarkeSubdifferentialDual_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     {xs : ι → E} {ξs : ι → StrongDual ℝ E} (hx : Tendsto xs l (𝓝 x))
     (hξ : ∀ v, Tendsto (fun i ↦ ξs i v) l (𝓝 (ξ v)))
@@ -557,7 +560,7 @@ theorem mem_clarkeSubdifferentialDual_of_tendsto {ι : Type*} {l : Filter ι} [l
   exact ((hmi v).trans_lt hi).le
 
 /-- The graph of `∂_C f` is closed in `E × E*`, with the norm topology on `E` and the weak-*
-topology on `E*`, for every `f` [Clarke, Chapter 2]. -/
+topology on `E*`, for every `f` [Clarke, Chapter 2][Clarke]. -/
 theorem isClosed_graph_clarkeSubdifferentialDual (f : E → ℝ) :
     IsClosed {p : E × WeakDual ℝ E |
       WeakDual.toStrongDual p.2 ∈ clarkeSubdifferentialDual f p.1} := by
@@ -582,7 +585,7 @@ section ChainRule
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : F → ℝ} {G : E → F} {G' : E →L[ℝ] F} {x : E} {U : Set F} {L : ℝ≥0}
 
-/-- **Chain rule** [Clarke, Chapter 2]: `∂_C (f ∘ G) x ⊆ {η ∘ G' | η ∈ ∂_C f (G x)}` for `G`
+/-- **Chain rule** [Clarke, Chapter 2][Clarke]: `∂_C (f ∘ G) x ⊆ {η ∘ G' | η ∈ ∂_C f (G x)}` for `G`
 strictly differentiable at `x` and `f` Lipschitz near `G x`. -/
 theorem clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt
     (hG : HasStrictFDerivAt G G' x) (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) :
@@ -607,7 +610,7 @@ theorem image_comp_subset_clarkeSubdifferentialDual_comp
   rintro _ ⟨η, hη, rfl⟩ v
   exact (hη (G' v)).trans (h v)
 
-/-- **Chain rule with equality under regularity** [Clarke, Chapter 2]:
+/-- **Chain rule with equality under regularity** [Clarke, Chapter 2][Clarke]:
 `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly differentiable at `x` and `f`
 Lipschitz near `G x` and regular at `G x`. -/
 theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt (hG : HasStrictFDerivAt G G' x)
@@ -618,7 +621,7 @@ theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt (hG : HasStrictFDer
     (image_comp_subset_clarkeSubdifferentialDual_comp fun v ↦
       (hr.clarkeDeriv_comp hG hU hf v).ge)
 
-/-- **Chain rule with equality** if `-f` is regular at `G x` [Clarke, Chapter 2]:
+/-- **Chain rule with equality** if `-f` is regular at `G x` [Clarke, Chapter 2][Clarke]:
 `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly differentiable at `x` and `f`
 Lipschitz near `G x`. -/
 theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt_neg (hG : HasStrictFDerivAt G G' x)
@@ -629,7 +632,7 @@ theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt_neg (hG : HasStrict
     (image_comp_subset_clarkeSubdifferentialDual_comp fun v ↦
       (clarkeDeriv_comp_eq_of_clarkeRegularAt_neg hr hG hU hf v).ge)
 
-/-- **Chain rule for a convex outer function** [Clarke, Chapter 2]: for `G` strictly
+/-- **Chain rule for a convex outer function** [Clarke, Chapter 2][Clarke]: for `G` strictly
 differentiable at `x` and `f` convex and continuous at `G x`,
 `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂ f (G x)}`, with the subdifferential of convex analysis, the `η`
 with `f (G x) + η (y - G x) ≤ f y` for all `y`, on the right. -/
@@ -645,8 +648,8 @@ theorem clarkeSubdifferentialDual_comp_eq_of_convexOn (hG : HasStrictFDerivAt G 
     (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferentialDual_eq_of_convexOn hf hfc]
 
 /-- **Chain rule with equality** for a surjective derivative between Banach spaces
-[Clarke, Chapter 2]: `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly differentiable
-at `x` with `G'` surjective and `f` Lipschitz near `G x`. -/
+[Clarke, Chapter 2][Clarke]: `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly
+differentiable at `x` with `G'` surjective and `f` Lipschitz near `G x`. -/
 theorem clarkeSubdifferentialDual_comp_eq_of_surjective [CompleteSpace E] [CompleteSpace F]
     (hG : HasStrictFDerivAt G G' x) (hG' : Surjective G') (hU : U ∈ 𝓝 (G x))
     (hf : LipschitzOnWith L f U) :

@@ -49,16 +49,17 @@ The order follows dependencies: later milestones use earlier ones.
   `fᵢ` takes the value `⊥`, both sides are empty). The form for KKT: `∂(g + ∑ fᵢ) = ∂g + ∑ ∂fᵢ` with all `fᵢ`
   continuous. With `ConvexFun.add` (one summand never `⊥`), `ConvexFun.sum`, the domain of a sum, continuity of
   `EReal` sums at points where all summands are `< ⊤`, and the easy inclusion `∑ ∂fᵢ x ⊆ ∂(∑ fᵢ) x`
-- [x] max formula: for convex `f` bounded above near `x`, `f x > ⊥` (complete `H`), some `v ∈ ∂f x` has
-  `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for all `t > 0` (equivalently for small `t > 0`), stated without
-  directional derivatives; the maximum of `⟪d, ·⟫` on `∂f x` is attained; existence of subgradients is the case
-  `d = 0`
-- [x] max rule for finitely many convex functions upper semicontinuous at `x` (complete `H`; needed for inactive and
-  active functions, counterexamples in `MaxRule.lean`): `∂(⨆ fᵢ) x` is the closed convex
-  hull of `⋃ ∂fᵢ x` over the active `i`. In every Hilbert space the hull is closed
-  (`subdifferential_iSup_eq_convexHull`, M9): each `∂fᵢ x` is bounded, closed and convex, hence weakly compact
-  (Banach–Alaoglu through the Riesz isometry, `WeakConvergence.lean`), and the convex hull of finitely many compact
-  convex sets is compact in any real topological vector space (`isCompact_convexHull_iUnion`)
+- [x] max formula ([BC, Theorem 17.18]): for convex `f` bounded above near `x`, `f x > ⊥` (complete `H`), some
+  `v ∈ ∂f x` has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for all `t > 0` (equivalently for small `t > 0`),
+  stated without directional derivatives; the maximum of `⟪d, ·⟫` on `∂f x` is attained; existence of subgradients
+  is the case `d = 0`
+- [x] max rule ([BC, Theorem 18.5], of Dubovitskii and Milyutin, which assumes continuity at `x`) for finitely many
+  convex functions upper semicontinuous at `x` (complete `H`; needed for inactive and active functions,
+  counterexamples in `MaxRule.lean`): `∂(⨆ fᵢ) x` is the closed convex hull of `⋃ ∂fᵢ x` over the active `i`. In
+  every Hilbert space the hull is closed (`subdifferential_iSup_eq_convexHull`, M9): each `∂fᵢ x` is bounded, closed
+  and convex, hence weakly compact (Banach–Alaoglu through the Riesz isometry, `WeakConvergence.lean`), and the
+  convex hull of finitely many compact convex sets is compact in any real topological vector space
+  (`isCompact_convexHull_iUnion`)
 - [x] constrained optimality `0 ∈ ∂f x + N_C x` for continuous convex `f : H → ℝ`, convex `C`, `x ∈ C`, complete `H`
   (generalizes `math-nonsmooth-optimality`)
 
@@ -103,10 +104,11 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
   `prox f`
 - [x] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f` (the existence
   of proximal points) and the easy direction of Minty's theorem
-- [x] Minty's theorem (`Minty.lean`, [BC, Chapters 20, 21, 23]): `T` monotone is maximal monotone iff `id + T` is
-  surjective, also for `γ T`; via the Fitzpatrick function on `WithLp 2 (H × H)` (convex, lsc, `≥ ⟪x, u⟫` with
-  equality exactly on the graph) and its proximal point at `(x, x)`, which is `(J_T x, x - J_T x)`. The resolvent of a
-  maximal monotone operator as a function `resolventMap T`, firmly nonexpansive on all of `H`, with
+- [x] Minty's theorem (`Minty.lean`, [BC, Theorem 21.1]; Fitzpatrick function [BC, Definition 20.51, Propositions
+  20.56, 20.58]; resolvents [BC, Corollary 23.11]): `T` monotone is maximal monotone iff `id + T` is surjective,
+  also for `γ T`; via the Fitzpatrick function on `WithLp 2 (H × H)` (convex, lsc, `≥ ⟪x, u⟫` with equality exactly
+  on the graph) and its proximal point at `(x, x)`, which is `(J_T x, x - J_T x)`. The resolvent of a maximal
+  monotone operator as a function `resolventMap T`, firmly nonexpansive on all of `H`, with
   `resolventMap ∂f = prox f`; the proximal point algorithm for maximal monotone operators converges weakly to a zero
 - [x] maximal monotonicity is Mathlib's `Maximal IsMonotoneOp`; closed convex values and a closed graph; inverses,
   nonnegative multiples and sums of monotone operators; the scaled resolvent `J_{γ ∂f} = prox (γ f)`
@@ -174,8 +176,9 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   strongly convex `f`; ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
 
 - [x] weak convergence in Hilbert spaces (`WeakConvergence.lean`, Mathlib's `WeakSpace`): bounded sequences have
-  weakly convergent subsequences, convex lsc `f : H → EReal` are weakly lsc, Opial's lemma; Fejér monotone sequences,
-  the demiclosedness principle and the Krasnosel'skiĭ–Mann theorem (`Fejer.lean`, [BC, Chapters 2, 4, 5])
+  weakly convergent subsequences, convex lsc `f : H → EReal` are weakly lsc, Opial's lemma; Fejér monotone
+  sequences, the demiclosedness principle and the Krasnosel'skiĭ–Mann theorem (`Fejer.lean`;
+  [BC, Lemma 2.47, Theorems 4.27, 5.5 and 5.15])
 - [x] Baillon–Haddad: `∇f` of a convex `L`-smooth `f` is `1/L`-cocoercive, and conversely (`Cocoercive.lean`); gradient
   descent with steps `γ ∈ (0, 2 / L)`, `f (x (N + 1)) - f x⋆ ≤ ‖x₀ - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`; the
   forward–backward step with `γ ∈ (0, 2 / L)` is averaged, its fixed points are the minimizers of `f + g`
@@ -222,10 +225,11 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   `E × WeakDual ℝ E`, and the bridge to the Hilbert-space version through the Riesz map; equality in the dual chain
   rule also for regular `-f` and for convex `f`. Open: convexity only near `x` (instead of on `univ`) in the convex
   cases of the Clarke theorems
-- [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
-  `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
-  `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
-  is dense in `dom f` and the range of `∂f` is dense in `dom f*`
+- [x] ε-subdifferentials ([R, Section 23]; they are not in [BC]) and the Brøndsted–Rockafellar theorem
+  (`EpsSubdifferential.lean`, [BC, Theorem 16.58]; density of `dom ∂f`, [BC, Corollary 16.39]): `∂_ε f x` closed and
+  convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for `ε > 0` for lsc convex
+  `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f` is
+  dense in `dom f` and the range of `∂f` is dense in `dom f*`
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (then `Kakutani.lean`, now `KakutaniFanGlicksberg.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
@@ -315,9 +319,9 @@ global optimization; the other three fit the library as well.
   `max 1 ((K ‖b - a‖ / ε)ⁿ)` steps; inclusion functions give consistent bounds (interval branch and bound). Not done:
   deletion with the interval Newton exclusion test (it excludes only interior local minimizers)
 
-Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain rule for
-Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC] chapter citations checked
-against the book; the paper.
+Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain
+rule for Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC]
+citations checked against the book (done on 2026-11-30, see the open questions below); the paper.
 
 ## Paper
 
@@ -383,15 +387,16 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `WithBot.bot_lt_sum_iff` instead of an own lemma; shorter proofs by `Finset.sum_induction`; the false claim that
   `ι_{Ax=b}` is continuous nowhere (it is continuous off the set, and everywhere for `A = 0`); citations.
   Recorded, not done: `ConvexFun.add` holds under the weaker `{f = ⊥} ⊆ dom g` (not needed so far).
-- 2026-11-29, max formula and max rule (commit `abb1a77`). No wrong statement. Fixed: the citation of [R, Section 23]
-  for the max rule (that section has the max formula, not the max rule; the max rule now has no [BC] chapter until it
-  is checked); attainment `exists_isMaxOn_inner`; the segment lemma `ConvexFun.apply_add_smul_lt_of_lt` (monotone
-  difference quotients) and the local form of the max formula, `forall_le_of_eventually_le`; `ConvexFun.iSup`;
-  `HasSubgradientAt.iSup`; the real valued rule `subdifferential_coe_iSup`; the rule at a common interior point in
-  finite dimension, with `upperSemicontinuousAt_of_mem_interior`; `isCompact_convexHull` for finite-dimensional
-  topological vector spaces; counterexamples for the upper semicontinuity hypothesis; shorter proofs
-  (`Fintype.sum_of_injective`, `Finset.sup_lt_iff`, `fun_prop`). Open: in infinite dimension the convex hull is closed
-  (weak compactness); done in M9.
+- 2026-11-29, max formula and max rule (commit `abb1a77`). No wrong statement. Fixed: the citation of
+  [R, Section 23] for the max rule (that section has the max formula, not the max rule; the max rule had no [BC]
+  citation until it was checked; the check of 2026-11-30 found it as [BC, Theorem 18.5]); attainment
+  `exists_isMaxOn_inner`; the segment lemma `ConvexFun.apply_add_smul_lt_of_lt` (monotone difference quotients) and
+  the local form of the max formula, `forall_le_of_eventually_le`; `ConvexFun.iSup`; `HasSubgradientAt.iSup`; the
+  real valued rule `subdifferential_coe_iSup`; the rule at a common interior point in finite dimension, with
+  `upperSemicontinuousAt_of_mem_interior`; `isCompact_convexHull` for finite-dimensional topological vector spaces;
+  counterexamples for the upper semicontinuity hypothesis; shorter proofs (`Fintype.sum_of_injective`,
+  `Finset.sup_lt_iff`, `fun_prop`). Open: in infinite dimension the convex hull is closed (weak compactness); done
+  in M9.
 
 - 2026-11-29, Fenchel conjugate (commit `c2cfac0`). No wrong statement, all `EReal` edge cases checked. Fixed: the
   theorem `HasSubgradientAt.fenchelConjugate` hid the definition inside its namespace (renamed
@@ -457,13 +462,13 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
 - 2026-11-30, milestone review of M4 and M7 (commits `d87a00d`, `afe2397`, `16df3e6`). No wrong statement. Fixed:
   the FISTA claim in this file overstated `fista_rate`, which bounds by `t_N²` (`t ≡ 1` satisfies its hypothesis);
   the Beck–Teboulle sequence is now proved to grow linearly (`le_beckTeboulle`) with its corollary
-  `fista_rate_beckTeboulle`; the fundamental inequality without convexity of `f`
-  (`proxGradStep_le_linearization`, with `proxGradStep_le` as its corollary), sufficient decrease, Fejér
-  monotonicity, the strongly convex linear rate, `ista_rate_of_le` and `ista_rate_coe`; the M4 lemmas listed above;
-  the momentum of `fista_rate_of_linear` written as `k / (k + 3)`; the diminishing-step docstring (a bound for every
-  `y`, a limit only for a minimizer); citations (Rockafellar's theorem in [BC, Chapter 20], the descent lemma in
-  [Beck, Chapter 5], the proximal point rate from Güler 1991); the Mathlib search recorded in `DESIGN.md`. Recorded as
-  open: see M4 and M7. Not changed: `∃ r, g x = r ∧ …` in the rates (a `toReal` form would need a separate
+  `fista_rate_beckTeboulle`; the fundamental inequality without convexity of `f` (`proxGradStep_le_linearization`,
+  with `proxGradStep_le` as its corollary), sufficient decrease, Fejér monotonicity, the strongly convex linear
+  rate, `ista_rate_of_le` and `ista_rate_coe`; the M4 lemmas listed above; the momentum of `fista_rate_of_linear`
+  written as `k / (k + 3)`; the diminishing-step docstring (a bound for every `y`, a limit only for a minimizer);
+  citations (Rockafellar's theorem in [BC, Chapter 20], now [BC, Theorem 20.25], the descent lemma in
+  [Beck, Chapter 5], the proximal point rate from Güler 1991); the Mathlib search recorded in `DESIGN.md`. Recorded
+  as open: see M4 and M7. Not changed: `∃ r, g x = r ∧ …` in the rates (a `toReal` form would need a separate
   finiteness lemma; `ista_rate_coe` covers real-valued `g`), the hypothesis `hmin` instead of `IsMinOn` on the
   `EReal` sum, and the names `IsMonotoneOp` and `IsMaximalMonotone`.
 - 2026-11-30, review of the fixed-point part of M8 (commit `2f37da0`). No wrong statement; edge cases (dimension 0,
@@ -574,16 +579,19 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
 
 ## Open questions for the author
 
-- [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
-  chapter titles of the 2nd edition at Crossref (DOI `10.1007/978-3-319-48311-5_n`; 30 chapters, item 31 is the
-  erratum), and all match (1, 6, 7, 8, 9, 12, 13, 14, 15, 16, 20, 24). Theorem numbers are still not cited; please
-  confirm the chapter assignments against the book when convenient. Later additions: Rockafellar's theorem
-  (maximality of `∂f`) in Chapter 20, Minty's theorem in Chapter 21, resolvents in Chapter 23 and the proximal point
-  algorithm in Chapter 28; these were not checked against the book. Added in M9 (chapter titles checked at Crossref,
-  contents not checked against the book): Opial's lemma and the identity `‖(1 - t) u + t v‖²` in Chapter 2 (Hilbert
-  Spaces), weak closedness of closed convex sets in Chapter 3, demiclosedness and averaged maps in Chapter 4 (Convexity
-  and Notions of Nonexpansiveness), Fejér monotonicity and Krasnosel'skiĭ–Mann in Chapter 5 (Fejér Monotonicity and
-  Fixed Point Iterations), weak lower semicontinuity in Chapter 9, ε-subdifferentials and Brøndsted–Rockafellar in
-  Chapter 16, Baillon–Haddad in Chapter 18 (Further Differentiability Results), the Fitzpatrick function in Chapter 20,
-  the proximal point algorithm for maximal monotone operators in Chapter 23, forward–backward and gradient descent in
-  Chapter 28 (Proximal Minimization). [R, Section 22] for the nonhomogeneous Farkas lemma is from memory.
+- [BC] citations checked against the book on 2026-11-30: all 201 citations of [BC] in the library, `DESIGN.md` and
+  this file were compared with the 2nd edition, and the main results now cite theorem numbers, in the form
+  `[BC, Theorem 5.5][BC]` (see `AGENTS.md`). Chapter assignments that were wrong and are now fixed: minimizing
+  sequences (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`) are [BC, Proposition 11.21] in Chapter 11, not Chapter 9;
+  `Fix prox = Argmin` (`fixedPoints_prox_const_mul`) is [BC, Proposition 12.29], not Chapter 28; the averaged
+  forward–backward step (`norm_proxGradStep_inv_sub_proxGradStep_inv_sq_le` and its gradient form) is
+  [BC, Proposition 26.1], with the ingredients [BC, Propositions 4.39 and 4.44], not Chapters 4 and 28; the supremum
+  of affine minorants (`ConvexFun.exists_affine_minorant_of_lt`) is [BC, Corollary 13.42], not Chapter 9; the
+  one-step inequality of averaged maps is [BC, Proposition 4.35] in Chapter 4, not Chapter 5. ε-subdifferentials are
+  not in [BC]; they are cited to [R, Section 23], and only the Brøndsted–Rockafellar theorem ([BC, Theorem 16.58])
+  and the density of `dom ∂f` ([BC, Corollary 16.39]) to [BC]. The max rule is in [BC]: it is the
+  Dubovitskii–Milyutin theorem [BC, Theorem 18.5], which assumes continuity at `x` where the library assumes upper
+  semicontinuity; the max formula is [BC, Theorem 17.18]. Where the library states a result more generally than [BC]
+  or as a special case (constant steps in the proximal point algorithms, no relaxation in forward–backward), the
+  docstring says so.
+- [R, Section 22] for the nonhomogeneous Farkas lemma is from memory and has not been checked against the book.

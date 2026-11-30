@@ -10,13 +10,17 @@ public import ConvexAnalysis.FenchelMoreau
 /-!
 # The proximal operator
 
+The proximal point `prox f x` of `f : H → EReal` at `x` minimizes `y ↦ f y + ‖y - x‖² / 2`. For a
+proper lower semicontinuous convex `f` on a real Hilbert space it exists, is unique, is
+characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly nonexpansive.
+
 ## Main definitions
 
 * `ConvexAnalysis.IsProxAt f p x`: `p` is a proximal point of `f` at `x`, a minimizer of
   `y ↦ f y + ‖y - x‖² / 2` (the base point comes last, as in `HasSubgradientAt f u x`).
 * `ConvexAnalysis.prox f x`: the proximal point of `f` at `x`, a minimizer if one exists.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.isProxAt_iff_hasSubgradientAt`: for proper convex `f`, `p` is a proximal point
   at `x` iff `x - p ∈ ∂f p`. For every `f`, `x - p ∈ ∂f p` makes `p` the unique proximal point,
@@ -57,8 +61,13 @@ inner product, `a = (1 / n) ∈ ℓ² \ H` and `f = ⟪·, a⟫`; the only candi
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 12, 14, 16 and 24.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14 and 16.
+
+## Tags
+
+proximal operator, proximal point, firmly nonexpansive map, Moreau decomposition, projection,
+nearest point
 -/
 
 @[expose] public section
@@ -70,11 +79,14 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal} {x y p q : H}
 
-/-- `p` is a proximal point of `f` at `x`: it minimizes `y ↦ f y + ‖y - x‖² / 2`. -/
+/-- `p` is a proximal point of `f` at `x`: it minimizes `y ↦ f y + ‖y - x‖² / 2`
+[BC, Definition 12.23][BC]. -/
 def IsProxAt (f : H → EReal) (p x : H) : Prop :=
   ∀ y, f p + ((‖p - x‖ ^ 2 / 2 : ℝ) : EReal) ≤ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal)
 
 omit [InnerProductSpace ℝ H] in
+/-- `p` is a proximal point of `f` at `x` iff it minimizes `y ↦ f y + ‖y - x‖² / 2`, in the form
+of Mathlib's `IsMinOn`. -/
 theorem isProxAt_iff_isMinOn :
     IsProxAt f p x ↔ IsMinOn (fun y ↦ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal)) univ p := by
   simp [IsProxAt, isMinOn_iff]
@@ -124,7 +136,7 @@ theorem IsProxAt.lt_top (hp : IsProper f) (h : IsProxAt f p x) : f p < ⊤ := by
   exact (EReal.add_lt_top hz.ne (EReal.coe_ne_top _)).ne hpz
 
 /-- At a proximal point `p` of a proper convex `f` at `x`, `x - p ∈ ∂f p`
-[BC, Chapters 12 and 16]. -/
+[BC, Propositions 12.26 and 16.44][BC] (there for lower semicontinuous `f`). -/
 theorem IsProxAt.hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) (h : IsProxAt f p x) :
     HasSubgradientAt f (x - p) p := by
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f p = r :=
@@ -171,7 +183,7 @@ theorem IsProxAt.hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) (h : IsPr
   linarith
 
 /-- For proper convex `f`, `p` is a proximal point of `f` at `x` iff `x - p ∈ ∂f p`
-[BC, Chapters 12 and 16]. -/
+[BC, Propositions 12.26 and 16.44][BC] (there for lower semicontinuous `f`). -/
 theorem isProxAt_iff_hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) :
     IsProxAt f p x ↔ HasSubgradientAt f (x - p) p :=
   ⟨fun h ↦ h.hasSubgradientAt hf hp, fun h ↦ h.isProxAt⟩
@@ -181,8 +193,8 @@ theorem IsProxAt.eq (hf : ConvexFun f) (hp : IsProper f) (h₁ : IsProxAt f p x)
     (h₂ : IsProxAt f q x) : p = q :=
   ((h₁.hasSubgradientAt hf hp).isProxAt_iff.1 h₂).symm
 
-/-- **Firm nonexpansiveness** [BC, Chapter 12]: for proximal points `p` at `x` and `q` at `y` of a
-proper convex `f`, `‖p - q‖² ≤ ⟪p - q, x - y⟫`. -/
+/-- **Firm nonexpansiveness** [BC, Proposition 12.28][BC]: for proximal points `p` at `x` and `q` at
+`y` of a proper convex `f`, `‖p - q‖² ≤ ⟪p - q, x - y⟫`. -/
 theorem IsProxAt.norm_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper f) (h₁ : IsProxAt f p x)
     (h₂ : IsProxAt f q y) : ‖p - q‖ ^ 2 ≤ ⟪p - q, x - y⟫_ℝ := by
   have h := inner_sub_sub_nonneg_of_mem_subdifferential (h₁.hasSubgradientAt hf hp)
@@ -284,10 +296,10 @@ private theorem exists_isProxAt_of_isProper [CompleteSpace H] (hf : ConvexFun f)
     linarith
   exact ⟨p, fun w ↦ hgp.trans (hgm w)⟩
 
-/-- **Existence of proximal points** [BC, Chapter 12]: a lower semicontinuous convex function on a
-complete space has a proximal point at every `x`. The proof for proper `f` takes a minimizing
-sequence, a Cauchy sequence by strong convexity; if `f` takes the value `⊥` at `z`, then `z` is a
-proximal point, and if `f ≡ ⊤`, every point is. -/
+/-- **Existence of proximal points** [BC, Proposition 12.15, Definition 12.23][BC]: a lower
+semicontinuous convex function on a complete space has a proximal point at every `x`. The proof for
+proper `f` takes a minimizing sequence, a Cauchy sequence by strong convexity; if `f` takes the
+value `⊥` at `z`, then `z` is a proximal point, and if `f ≡ ⊤`, every point is. -/
 theorem ConvexFun.exists_isProxAt [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (x : H) : ∃ p, IsProxAt f p x := by
   by_cases hp : IsProper f
@@ -304,9 +316,10 @@ theorem ConvexFun.exists_isProxAt [CompleteSpace H] (hf : ConvexFun f)
     rw [this, EReal.top_add_coe]
     exact le_top
 
-/-- The proximal point of `f` at `x`: a minimizer of `y ↦ f y + ‖y - x‖² / 2` if one exists, and
-`x` otherwise. Minimizers are unique for proper convex `f` (`IsProxAt.eq`) and exist for lower
-semicontinuous convex `f` on a complete space (`ConvexFun.exists_isProxAt`). -/
+/-- The proximal point of `f` at `x` [BC, Definition 12.23][BC]: a minimizer of
+`y ↦ f y + ‖y - x‖² / 2` if one exists, and `x` otherwise. Minimizers are unique for proper convex
+`f` (`IsProxAt.eq`) and exist for lower semicontinuous convex `f` on a complete space
+(`ConvexFun.exists_isProxAt`). -/
 noncomputable def prox (f : H → EReal) (x : H) : H :=
   open Classical in if h : ∃ p, IsProxAt f p x then h.choose else x
 
@@ -331,7 +344,7 @@ theorem ConvexFun.isProxAt_prox (hf : ConvexFun f) (hlsc : LowerSemicontinuous f
   isProxAt_prox_of_exists (hf.exists_isProxAt hlsc x)
 
 /-- `prox f x = p ↔ x - p ∈ ∂f p` for proper lower semicontinuous convex `f`
-[BC, Chapters 12 and 16]. -/
+[BC, Proposition 16.44][BC]. -/
 theorem ConvexFun.prox_eq_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) : prox f x = p ↔ HasSubgradientAt f (x - p) p :=
   ⟨fun h ↦ h ▸ (hf.isProxAt_prox hlsc x).hasSubgradientAt hf hp, fun h ↦ h.prox_eq⟩
@@ -341,7 +354,7 @@ theorem ConvexFun.hasSubgradientAt_prox (hf : ConvexFun f) (hlsc : LowerSemicont
     (hp : IsProper f) (x : H) : HasSubgradientAt f (x - prox f x) (prox f x) :=
   (hf.prox_eq_iff hlsc hp).1 rfl
 
-/-- `prox f` is firmly nonexpansive [BC, Chapter 12]. -/
+/-- `prox f` is firmly nonexpansive [BC, Proposition 12.28][BC]. -/
 theorem ConvexFun.norm_prox_sub_prox_sq_le_inner (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
     ‖prox f x - prox f y‖ ^ 2 ≤ ⟪prox f x - prox f y, x - y⟫_ℝ :=
@@ -359,16 +372,17 @@ theorem ConvexFun.lipschitzWith_prox (hf : ConvexFun f) (hlsc : LowerSemicontinu
     rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
     exact hf.norm_prox_sub_prox_le hlsc hp x y
 
+/-- `prox f` is continuous, for a proper lower semicontinuous convex `f`. -/
 theorem ConvexFun.continuous_prox (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) : Continuous (prox f) :=
   (hf.lipschitzWith_prox hlsc hp).continuous
 
-/-- The fixed points of `prox f` are the minimizers of `f`. -/
+/-- The fixed points of `prox f` are the minimizers of `f` [BC, Proposition 12.29][BC]. -/
 theorem ConvexFun.prox_eq_self_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) : prox f x = x ↔ IsMinOn f univ x := by
   rw [hf.prox_eq_iff hlsc hp, sub_self, ← mem_subdifferential, hp.zero_mem_subdifferential_iff]
 
-/-- **Moreau decomposition** [BC, Chapter 14]: `prox f x + prox f* x = x` for proper lower
+/-- **Moreau decomposition** [BC, Theorem 14.3][BC]: `prox f x + prox f* x = x` for proper lower
 semicontinuous convex `f`. -/
 theorem ConvexFun.prox_add_prox_fenchelConjugate (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x : H) :
@@ -399,7 +413,7 @@ theorem ConvexFun.norm_sub_prox_sub_sub_prox_le (hf : ConvexFun f)
   exact (convexFun_fenchelConjugate f).norm_prox_sub_prox_le
     (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hlsc) x y
 
-/-- `prox (γ f) x = p ↔ (x - p) / γ ∈ ∂f p` for `γ > 0` [BC, Chapter 24]. -/
+/-- `prox (γ f) x = p ↔ (x - p) / γ ∈ ∂f p` for `γ > 0` [BC, Propositions 16.6 and 16.44][BC]. -/
 theorem ConvexFun.prox_const_mul_eq_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) {γ : ℝ} (hγ : 0 < γ) :
     prox (fun y ↦ (γ : EReal) * f y) x = p ↔ HasSubgradientAt f (γ⁻¹ • (x - p)) p := by
@@ -472,7 +486,7 @@ end Indicator
 section Calculus
 
 /-- The proximal point of `γ f`, `γ > 0`, is characterized by `(x - p) / γ ∈ ∂f p`
-[BC, Chapter 24]. -/
+[BC, Propositions 16.6 and 16.44][BC]. -/
 theorem isProxAt_const_mul_iff_hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) {γ : ℝ}
     (hγ : 0 < γ) :
     IsProxAt (fun y ↦ (γ : EReal) * f y) p x ↔ HasSubgradientAt f (γ⁻¹ • (x - p)) p := by

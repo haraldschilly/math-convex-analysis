@@ -11,12 +11,18 @@ public import Mathlib.Topology.MetricSpace.Sequences
 /-!
 # Fejér monotone sequences and fixed point iterations
 
+A sequence is Fejér monotone with respect to a set `C` if no step moves it away from a point of
+`C`. Such sequences are bounded, and they converge weakly to a point of `C` as soon as their weak
+cluster points lie in `C`. With the demiclosedness principle this gives the weak convergence of
+the Picard iteration of averaged maps and of the Krasnosel'skiĭ–Mann iteration of nonexpansive
+maps in Hilbert spaces, and convergence in norm in finite dimension.
+
 ## Main definitions
 
 * `ConvexAnalysis.FejerMonotone x C`: the sequence `x` is Fejér monotone with respect to `C`,
   `‖x (k + 1) - z‖ ≤ ‖x k - z‖` for every `z ∈ C` and every `k`.
 
-## Main results
+## Main statements
 
 For a Fejér monotone sequence `x` with respect to `C`:
 
@@ -51,8 +57,8 @@ For a nonexpansive `T` (`LipschitzWith 1 T`):
   `‖(1 - t) u + t v‖² = (1 - t) ‖u‖² + t ‖v‖² - t (1 - t) ‖u - v‖²` behind it.
 
 For an **averaged** map, `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` (for
-`κ = (1 - α) / α` these are the `α`-averaged maps [BC, Chapter 4]; the relaxed iteration below
-needs only `κ ≥ 0`), with a fixed point:
+`κ = (1 - α) / α` these are the `α`-averaged maps [BC, Definition 4.33, Proposition 4.35][BC]; the
+relaxed iteration below needs only `κ ≥ 0`), with a fixed point:
 
 * the Picard iteration satisfies `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - κ ‖x (k + 1) - x k‖²` for every
   fixed point `y` (`ConvexAnalysis.picard_norm_sub_sq_le_of_norm_sub_sq_le_sub`), so
@@ -74,11 +80,18 @@ needs only `κ ≥ 0`), with a fixed point:
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 2, 4 and 5.
-* M. A. Krasnosel'skiĭ, *Two remarks on the method of successive approximations*, Uspehi Mat.
-  Nauk 10 (1955), 123–127.
-* W. R. Mann, *Mean value methods in iteration*, Proc. Amer. Math. Soc. 4 (1953), 506–510.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 2, 4 and 5.
+* [M. A. Krasnosel'skiĭ, *Two remarks on the method of successive
+  approximations*][Krasnoselskii1955], Uspehi Mat. Nauk 10 (1955), no. 1,
+  123–127.
+* [W. R. Mann, *Mean value methods in iteration*][Mann1953], Proc. Amer. Math. Soc. 4 (1953),
+  506–510.
+
+## Tags
+
+Fejér monotone sequence, nonexpansive map, averaged map, firmly nonexpansive map, demiclosedness
+principle, Picard iteration, Krasnosel'skiĭ–Mann iteration, weak convergence
 -/
 
 @[expose] public section
@@ -92,8 +105,9 @@ section Normed
 
 variable {H : Type*} [NormedAddCommGroup H]
 
-/-- A sequence `x` is **Fejér monotone** with respect to a set `C` [BC, Chapter 5] if no step
-moves it away from a point of `C`: `‖x (k + 1) - z‖ ≤ ‖x k - z‖` for every `z ∈ C` and `k`. -/
+/-- A sequence `x` is **Fejér monotone** with respect to a set `C` [BC, Definition 5.1][BC] (there
+for nonempty `C`) if no step moves it away from a point of `C`: `‖x (k + 1) - z‖ ≤ ‖x k - z‖` for
+every `z ∈ C` and `k`. -/
 def FejerMonotone (x : ℕ → H) (C : Set H) : Prop :=
   ∀ z ∈ C, ∀ k, ‖x (k + 1) - z‖ ≤ ‖x k - z‖
 
@@ -113,12 +127,13 @@ theorem FejerMonotone.norm_sub_le (h : FejerMonotone x C) (hz : z ∈ C) {k m : 
     ‖x m - z‖ ≤ ‖x k - z‖ :=
   h.antitone_norm_sub hz hkm
 
-/-- For a Fejér monotone sequence and `z ∈ C`, `‖x k - z‖` converges [BC, Chapter 5]. -/
+/-- For a Fejér monotone sequence and `z ∈ C`, `‖x k - z‖` converges [BC, Proposition 5.4][BC]. -/
 theorem FejerMonotone.tendsto_norm_sub (h : FejerMonotone x C) (hz : z ∈ C) :
     Tendsto (fun k ↦ ‖x k - z‖) atTop (𝓝 (⨅ k, ‖x k - z‖)) :=
   tendsto_atTop_ciInf (h.antitone_norm_sub hz) ⟨0, by rintro _ ⟨k, rfl⟩; exact norm_nonneg _⟩
 
-/-- A Fejér monotone sequence with respect to a nonempty set is bounded [BC, Chapter 5]. -/
+/-- A Fejér monotone sequence with respect to a nonempty set is bounded
+[BC, Proposition 5.4][BC]. -/
 theorem FejerMonotone.isBounded_range (h : FejerMonotone x C) (hC : C.Nonempty) :
     IsBounded (range x) := by
   obtain ⟨c, hc⟩ := hC
@@ -128,7 +143,7 @@ theorem FejerMonotone.isBounded_range (h : FejerMonotone x C) (hC : C.Nonempty) 
   exact h.norm_sub_le hc (Nat.zero_le k)
 
 /-- If a subsequence of a Fejér monotone sequence converges to a point `z ∈ C`, then the whole
-sequence converges to `z` [BC, Chapter 5]. -/
+sequence converges to `z` [BC, Theorem 5.11][BC] (there for closed convex `C`). -/
 theorem FejerMonotone.tendsto_of_tendsto_comp (h : FejerMonotone x C) (hz : z ∈ C) {φ : ℕ → ℕ}
     (hφ : Tendsto φ atTop atTop) (hxz : Tendsto (fun k ↦ x (φ k)) atTop (𝓝 z)) :
     Tendsto x atTop (𝓝 z) := by
@@ -137,8 +152,8 @@ theorem FejerMonotone.tendsto_of_tendsto_comp (h : FejerMonotone x C) (hz : z �
   exact tendsto_iff_norm_sub_tendsto_zero.2 h1
 
 /-- **Strong convergence of Fejér monotone sequences** in a proper space, for example in finite
-dimension [BC, Chapter 5]: if `x` is Fejér monotone with respect to a nonempty `C` and every
-cluster point of `x` lies in `C`, then `x` converges to a point of `C`. -/
+dimension (compare [BC, Theorem 5.11][BC]): if `x` is Fejér monotone with respect to a nonempty `C`
+and every cluster point of `x` lies in `C`, then `x` converges to a point of `C`. -/
 theorem FejerMonotone.exists_tendsto [ProperSpace H] (h : FejerMonotone x C) (hC : C.Nonempty)
     (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ → Tendsto (fun k ↦ x (φ k)) atTop (𝓝 z) → z ∈ C) :
     ∃ z ∈ C, Tendsto x atTop (𝓝 z) := by
@@ -173,7 +188,8 @@ section Picard
 variable {E : Type*} [NormedAddCommGroup E] {T : E → E} {x : ℕ → E} {κ : ℝ}
 
 /-- The Picard iteration `x (k + 1) = T (x k)` of a nonexpansive `T` is Fejér monotone with
-respect to the fixed points of `T` [BC, Chapter 5]. -/
+respect to the fixed points of `T` (a special case of [BC, Example 5.3][BC], for quasinonexpansive
+`T`). -/
 theorem picard_fejerMonotone (hT : LipschitzWith 1 T) (hx : ∀ k, x (k + 1) = T (x k)) :
     FejerMonotone x (fixedPoints T) := by
   intro z hz k
@@ -188,8 +204,8 @@ private theorem tendsto_sub_apply_comp (hx : ∀ k, x (k + 1) = T (x k))
   exact h.congr fun k ↦ by simp [hx]
 
 /-- **Picard iteration of a nonexpansive map** in a proper space, for example in finite dimension
-[BC, Chapter 5]: if `T` is nonexpansive with a fixed point and `x (k + 1) - x k → 0`, then `x`
-converges in norm to a fixed point of `T`. -/
+(compare [BC, Theorem 5.14][BC]): if `T` is nonexpansive with a fixed point and
+`x (k + 1) - x k → 0`, then `x` converges in norm to a fixed point of `T`. -/
 theorem picard_exists_tendsto [ProperSpace E] (hT : LipschitzWith 1 T)
     (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k))
     (hreg : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0)) :
@@ -211,7 +227,7 @@ theorem lipschitzWith_of_norm_sub_sq_le_sub (hκ : 0 ≤ κ)
 
 /-- One step of the Picard iteration of an averaged map
 `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²`, towards a fixed point `y` of `T`
-[BC, Chapter 5]: `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - κ ‖x (k + 1) - x k‖²`. -/
+[BC, Proposition 4.35][BC]: `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - κ ‖x (k + 1) - x k‖²`. -/
 theorem picard_norm_sub_sq_le_of_norm_sub_sq_le_sub
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
     (hx : ∀ k, x (k + 1) = T (x k)) {y : E} (hy : IsFixedPt T y) (k : ℕ) :
@@ -219,7 +235,7 @@ theorem picard_norm_sub_sq_le_of_norm_sub_sq_le_sub
   have h := hT (x k) y
   rwa [hy.eq, sub_self, sub_zero, ← hx k, norm_sub_rev (x k) (x (k + 1))] at h
 
-/-- **Asymptotic regularity of an averaged map** [BC, Chapter 5]: if
+/-- **Asymptotic regularity of an averaged map** [BC, Proposition 5.16][BC] (with `λ_n = 1`): if
 `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T` has a fixed point,
 the steps of the Picard iteration have summable squared norms. -/
 theorem picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub (hκ : 0 < κ)
@@ -231,7 +247,7 @@ theorem picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub (hκ : 0 < κ)
     (fun _ ↦ sq_nonneg _) fun k ↦ ?_
   linarith [picard_norm_sub_sq_le_of_norm_sub_sq_le_sub hT hx hy k]
 
-/-- **Asymptotic regularity of an averaged map** [BC, Chapter 5]: under the hypotheses of
+/-- **Asymptotic regularity of an averaged map** [BC, Proposition 5.16][BC]: under the hypotheses of
 `picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub`, `x (k + 1) - x k → 0`. -/
 theorem picard_tendsto_sub_of_norm_sub_sq_le_sub (hκ : 0 < κ)
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
@@ -240,8 +256,9 @@ theorem picard_tendsto_sub_of_norm_sub_sq_le_sub (hκ : 0 < κ)
   tendsto_zero_of_summable_norm_sq (picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub hκ hT hfix hx)
 
 /-- **Iteration of an averaged map** in a proper space, for example in finite dimension
-[BC, Chapter 5]: if `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T`
-has a fixed point, then `x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
+(compare [BC, Proposition 5.16][BC]): if `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with
+`κ > 0` and `T` has a fixed point, then `x (k + 1) = T (x k)` converges in norm to a fixed point of
+`T`. -/
 theorem picard_exists_tendsto_of_norm_sub_sq_le_sub [ProperSpace E] (hκ : 0 < κ)
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
     (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k)) :
@@ -255,7 +272,7 @@ section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- **Weak convergence of Fejér monotone sequences** [BC, Chapter 5]: if `x` is Fejér monotone
+/-- **Weak convergence of Fejér monotone sequences** [BC, Theorem 5.5][BC]: if `x` is Fejér monotone
 with respect to a nonempty `C` and every weak sequential cluster point of `x` lies in `C`, then `x`
 converges weakly to a point of `C`. -/
 theorem FejerMonotone.exists_tendsto_toWeakSpace [CompleteSpace H] {x : ℕ → H} {C : Set H}
@@ -266,7 +283,8 @@ theorem FejerMonotone.exists_tendsto_toWeakSpace [CompleteSpace H] {x : ℕ → 
   exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub hC (fun _ hz ↦ ⟨_, h.tendsto_norm_sub hz⟩)
     hclus
 
-/-- `‖(1 - t) • u + t • v‖² = (1 - t) ‖u‖² + t ‖v‖² - t (1 - t) ‖u - v‖²` [BC, Chapter 2]. -/
+/-- `‖(1 - t) • u + t • v‖² = (1 - t) ‖u‖² + t ‖v‖² - t (1 - t) ‖u - v‖²`
+[BC, Corollary 2.15][BC]. -/
 theorem norm_one_sub_smul_add_smul_sq (t : ℝ) (u v : H) :
     ‖(1 - t) • u + t • v‖ ^ 2 =
       (1 - t) * ‖u‖ ^ 2 + t * ‖v‖ ^ 2 - t * (1 - t) * ‖u - v‖ ^ 2 := by
@@ -274,8 +292,9 @@ theorem norm_one_sub_smul_add_smul_sq (t : ℝ) (u v : H) :
     real_inner_smul_right, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
   ring
 
-/-- **Demiclosedness principle** [BC, Chapter 4]: for a nonexpansive `T`, if `x ⇀ z` and
-`x k - T (x k) → u` in norm, then `z - T z = u`. -/
+/-- **Demiclosedness principle** [BC, Theorem 4.27][BC] (there for `T` on a weakly sequentially
+closed subset): for a nonexpansive `T`, if `x ⇀ z` and `x k - T (x k) → u` in norm, then
+`z - T z = u`. -/
 theorem LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace {T : H → H}
     (hT : LipschitzWith 1 T) {x : ℕ → H} {z u : H}
     (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
@@ -312,7 +331,7 @@ theorem LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace {T : H → H}
   rw [sq_eq_zero_iff, norm_eq_zero] at hw
   exact sub_eq_zero.1 hw
 
-/-- **Demiclosedness principle** [BC, Chapter 4]: for a nonexpansive `T`, if `x ⇀ z` and
+/-- **Demiclosedness principle** [BC, Corollary 4.28][BC]: for a nonexpansive `T`, if `x ⇀ z` and
 `x k - T (x k) → 0` in norm, then `z` is a fixed point of `T`. -/
 theorem LipschitzWith.isFixedPt_of_tendsto_toWeakSpace {T : H → H}
     (hT : LipschitzWith 1 T) {x : ℕ → H} {z : H}
@@ -324,9 +343,9 @@ section Picard
 
 variable {T : H → H} {x : ℕ → H} {κ : ℝ}
 
-/-- **Picard iteration of a nonexpansive map** [BC, Chapter 5]: if `T` is nonexpansive with a
-fixed point and `x (k + 1) = T (x k)` is asymptotically regular, `x (k + 1) - x k → 0`, then `x`
-converges weakly to a fixed point of `T`. -/
+/-- **Picard iteration of a nonexpansive map** [BC, Theorem 5.14][BC] (there for `T` on a closed
+convex subset): if `T` is nonexpansive with a fixed point and `x (k + 1) = T (x k)` is
+asymptotically regular, `x (k + 1) - x k → 0`, then `x` converges weakly to a fixed point of `T`. -/
 theorem picard_exists_tendsto_toWeakSpace [CompleteSpace H] (hT : LipschitzWith 1 T)
     (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k))
     (hreg : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0)) :
@@ -335,7 +354,7 @@ theorem picard_exists_tendsto_toWeakSpace [CompleteSpace H] (hT : LipschitzWith 
   (picard_fejerMonotone hT hx).exists_tendsto_toWeakSpace hfix fun _ _ hφ hz ↦
     LipschitzWith.isFixedPt_of_tendsto_toWeakSpace hT hz (tendsto_sub_apply_comp hx hreg hφ)
 
-/-- **Iteration of an averaged map** [BC, Chapter 5]: if
+/-- **Iteration of an averaged map** [BC, Proposition 5.16][BC] (with `λ_n = 1`): if
 `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T` has a fixed point,
 then `x (k + 1) = T (x k)` converges weakly to a fixed point of `T`. The proof combines Fejér
 monotonicity, asymptotic regularity (`picard_tendsto_sub_of_norm_sub_sq_le_sub`), the
@@ -355,7 +374,8 @@ section KrasnoselskiiMann
 variable {T : H → H} {t : ℕ → ℝ} {x : ℕ → H}
 
 /-- One step of the **Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) - x k)`
-for a nonexpansive `T`, `t k ∈ [0, 1]` and a fixed point `y` of `T` [BC, Chapter 5]:
+for a nonexpansive `T`, `t k ∈ [0, 1]` and a fixed point `y` of `T` [BC, Proposition 4.35][BC], as
+in the proof of [BC, Theorem 5.15][BC]:
 `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - t k (1 - t k) ‖T (x k) - x k‖²`. -/
 theorem krasnoselskiiMann_norm_sub_sq_le (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) {y : H} (hy : IsFixedPt T y) (k : ℕ) :
@@ -370,7 +390,7 @@ theorem krasnoselskiiMann_norm_sub_sq_le (hT : LipschitzWith 1 T) (ht : ∀ k, t
   linarith
 
 /-- The **Krasnosel'skiĭ–Mann iteration** for a nonexpansive `T` and `t k ∈ [0, 1]` is Fejér
-monotone with respect to the fixed points of `T` [BC, Chapter 5]. -/
+monotone with respect to the fixed points of `T` [BC, Theorem 5.15][BC]. -/
 theorem krasnoselskiiMann_fejerMonotone (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) : FejerMonotone x (fixedPoints T) := by
   intro y hy k
@@ -380,7 +400,7 @@ theorem krasnoselskiiMann_fejerMonotone (hT : LipschitzWith 1 T) (ht : ∀ k, t 
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by linarith)
 
 /-- The residual `‖T (x k) - x k‖` of the **Krasnosel'skiĭ–Mann iteration** decreases
-[BC, Chapter 5]. -/
+(from the proof of [BC, Theorem 5.15][BC]). -/
 theorem krasnoselskiiMann_norm_sub_succ_le (hT : LipschitzWith 1 T)
     (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) (k : ℕ) :
     ‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ := by
@@ -414,7 +434,8 @@ theorem krasnoselskiiMann_sum_le (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ I
     rw [sum_range_succ]
     linarith [krasnoselskiiMann_norm_sub_sq_le hT ht hx hy N]
 
-/-- **Rate of the Krasnosel'skiĭ–Mann iteration** [BC, Chapter 5]: for a nonexpansive `T`,
+/-- **Rate of the Krasnosel'skiĭ–Mann iteration** (not stated in [BC]; from the proof of
+[BC, Theorem 5.15][BC]): for a nonexpansive `T`,
 `t k ∈ [0, 1]` and a fixed point `y` of `T`, the residual satisfies
 `‖T (x N) - x N‖² ∑_{k < N} t k (1 - t k) ≤ ‖x 0 - y‖²`, since it decreases
 (`krasnoselskiiMann_norm_sub_succ_le`). For `t k = 1 / 2` this is
@@ -437,7 +458,7 @@ theorem krasnoselskiiMann_norm_sub_sq_mul_sum_le (hT : LipschitzWith 1 T)
 
 /-- For the **Krasnosel'skiĭ–Mann iteration** of a nonexpansive `T` with a fixed point, with
 `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, the residual `T (x k) - x k` tends to `0`
-[BC, Chapter 5]. -/
+[BC, Theorem 5.15][BC]. -/
 theorem krasnoselskiiMann_tendsto_sub (hT : LipschitzWith 1 T) (hfix : (fixedPoints T).Nonempty)
     (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k * (1 - t k)) atTop atTop)
@@ -450,9 +471,9 @@ theorem krasnoselskiiMann_tendsto_sub (hT : LipschitzWith 1 T) (hfix : (fixedPoi
   rw [le_div_iff₀ hN]
   exact krasnoselskiiMann_norm_sub_sq_mul_sum_le hT ht hx hy N
 
-/-- **Krasnosel'skiĭ–Mann theorem** [BC, Chapter 5]: for a nonexpansive `T` with a fixed point,
-`t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, the iteration `x (k + 1) = x k + t k • (T (x k) - x k)`
-converges weakly to a fixed point of `T`. -/
+/-- **Krasnosel'skiĭ–Mann theorem** [BC, Theorem 5.15][BC], called Groetsch's theorem there: for a
+nonexpansive `T` with a fixed point, `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, the iteration
+`x (k + 1) = x k + t k • (T (x k) - x k)` converges weakly to a fixed point of `T`. -/
 theorem krasnoselskiiMann_exists_tendsto_toWeakSpace [CompleteSpace H] (hT : LipschitzWith 1 T)
     (hfix : (fixedPoints T).Nonempty) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k * (1 - t k)) atTop atTop)
@@ -464,8 +485,8 @@ theorem krasnoselskiiMann_exists_tendsto_toWeakSpace [CompleteSpace H] (hT : Lip
     fun z φ hφ hz ↦ LipschitzWith.isFixedPt_of_tendsto_toWeakSpace hT hz ?_
   simpa [Function.comp_def] using (hres.comp hφ.tendsto_atTop).neg
 
-/-- **Krasnosel'skiĭ–Mann theorem** in finite dimension [BC, Chapter 5]: the iteration converges in
-norm to a fixed point of `T`. -/
+/-- **Krasnosel'skiĭ–Mann theorem** in finite dimension (from [BC, Theorem 5.15][BC]): the iteration
+converges in norm to a fixed point of `T`. -/
 theorem krasnoselskiiMann_exists_tendsto [FiniteDimensional ℝ H] (hT : LipschitzWith 1 T)
     (hfix : (fixedPoints T).Nonempty) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k * (1 - t k)) atTop atTop)
@@ -484,7 +505,7 @@ section FirmlyNonexpansive
 variable {T : H → H} {x : ℕ → H}
 
 /-- For a firmly nonexpansive `T`, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, the reflection
-`2 T - id` is nonexpansive [BC, Chapter 4]. -/
+`2 T - id` is nonexpansive [BC, Proposition 4.4][BC]. -/
 theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) :
     LipschitzWith 1 fun y ↦ (2 : ℝ) • T y - y := by
@@ -500,7 +521,7 @@ theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner
 
 /-- A firmly nonexpansive map, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, satisfies
 `‖T u - T v‖² ≤ ‖u - v‖² - ‖(u - T u) - (v - T v)‖²`: it is averaged with `κ = 1`
-[BC, Chapter 4]. -/
+[BC, Proposition 4.4, Remark 4.34][BC]. -/
 theorem norm_sub_sq_le_sub_of_norm_sub_sq_le_inner
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (u v : H) :
     ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - ‖u - T u - (v - T v)‖ ^ 2 := by
@@ -508,10 +529,10 @@ theorem norm_sub_sq_le_sub_of_norm_sub_sq_le_inner
   rw [e, norm_sub_sq_real (u - v), real_inner_comm (T u - T v)]
   linarith [hT u v]
 
-/-- **Iteration of a firmly nonexpansive map** [BC, Chapter 5]: if `T` is firmly nonexpansive,
-`‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, and has a fixed point, then `x (k + 1) = T (x k)` converges
-weakly to a fixed point of `T`. This is the averaged case `κ = 1`; it applies to `T = prox f` (the
-proximal point method). -/
+/-- **Iteration of a firmly nonexpansive map** [BC, Example 5.18][BC]: if `T` is firmly
+nonexpansive, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, and has a fixed point, then `x (k + 1) = T (x k)`
+converges weakly to a fixed point of `T`. This is the averaged case `κ = 1`; it applies to
+`T = prox f` (the proximal point method). -/
 theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace H]
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
     (hx : ∀ k, x (k + 1) = T (x k)) :
@@ -520,8 +541,8 @@ theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace
   picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub one_pos
     (fun u v ↦ by rw [one_mul]; exact norm_sub_sq_le_sub_of_norm_sub_sq_le_inner hT u v) hfix hx
 
-/-- **Iteration of a firmly nonexpansive map** in finite dimension [BC, Chapter 5]: the iteration
-`x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
+/-- **Iteration of a firmly nonexpansive map** in finite dimension (from [BC, Example 5.18][BC]):
+the iteration `x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
 theorem picard_exists_tendsto_of_norm_sub_sq_le_inner [FiniteDimensional ℝ H]
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
     (hx : ∀ k, x (k + 1) = T (x k)) : ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) :=
@@ -535,7 +556,8 @@ section RelaxedKrasnoselskiiMann
 variable {T : H → H} {x : ℕ → H} {κ : ℝ} {ρ : ℕ → ℝ}
 
 /-- An averaged map, `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ ≥ 0`, is a
-relaxation of a nonexpansive map: `R = id + (1 + κ) (T - id)` is nonexpansive [BC, Chapter 4]. -/
+relaxation of a nonexpansive map: `R = id + (1 + κ) (T - id)` is nonexpansive
+[BC, Proposition 4.35][BC] (there for `κ > 0`). -/
 theorem lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub (hκ : 0 ≤ κ)
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2) :
     LipschitzWith 1 fun u ↦ u + (1 + κ) • (T u - u) := by
@@ -578,10 +600,11 @@ private theorem krasnoselskiiMann_relax (hκ : 0 ≤ κ) (hρ : ∀ k, ρ k ∈ 
     exact hsum.atTop_div_const (by positivity)
   · rw [hx k, add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ h1.ne']
 
-/-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** [BC, Chapter 5]: if
-`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ ≥ 0`, `T` has a fixed point,
-`ρ k ∈ [0, 1 + κ]` and `∑ ρ k (1 + κ - ρ k) = ∞`, then `x (k + 1) = x k + ρ k • (T (x k) - x k)`
-converges weakly to a fixed point of `T`. For an `α`-averaged `T`, `1 + κ = 1 / α`. -/
+/-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** [BC, Proposition 5.16][BC] (for
+`κ = 0`, [BC, Theorem 5.15][BC]): if `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with
+`κ ≥ 0`, `T` has a fixed point, `ρ k ∈ [0, 1 + κ]` and `∑ ρ k (1 + κ - ρ k) = ∞`, then
+`x (k + 1) = x k + ρ k • (T (x k) - x k)` converges weakly to a fixed point of `T`. For an
+`α`-averaged `T`, `1 + κ = 1 / α`. -/
 theorem krasnoselskiiMann_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub [CompleteSpace H]
     (hκ : 0 ≤ κ)
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
@@ -596,7 +619,7 @@ theorem krasnoselskiiMann_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub [Comp
     (lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub hκ hT) hfix ht hsum' hx'
 
 /-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** in finite dimension
-[BC, Chapter 5]: the iteration converges in norm to a fixed point of `T`. -/
+(from [BC, Proposition 5.16][BC]): the iteration converges in norm to a fixed point of `T`. -/
 theorem krasnoselskiiMann_exists_tendsto_of_norm_sub_sq_le_sub [FiniteDimensional ℝ H]
     (hκ : 0 ≤ κ)
     (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)

@@ -18,7 +18,7 @@ subdifferential at `x`. If `f` is moreover convex and `f x > ⊥`, then `f` has 
 This holds in particular at a point of the domain where `f` is continuous, and, in finite
 dimension, at every interior point of the domain of a convex function with `f x > ⊥`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.norm_le_of_mem_subdifferential`: if `f ≤ M` on the ball of radius `δ` around
   `x`, every subgradient at `x` has norm at most `(M - f x) / δ`. No convexity is needed.
@@ -54,9 +54,14 @@ Riesz representation turns the functional into a vector of `H`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 8 and 16.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 23.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 8, 16 and 17.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+
+## Tags
+
+subgradient, existence of subgradients, max formula, directional derivative, Hahn–Banach
+separation, epigraph
 -/
 
 public section
@@ -253,12 +258,12 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot :
     le_inv_mul_iff₀ (neg_pos.2 hφ0)]
   nlinarith
 
-/-- **Max formula** [R, Section 23]: for a convex `f` with `f x > ⊥` that is bounded above near
-`x`, the largest value of `⟪d, v⟫` over `v ∈ ∂f x` (it is attained, `exists_isMaxOn_inner`) is the
-one-sided directional derivative of `f` at `x` in the direction `d`. Stated without directional
-derivatives: some subgradient has `⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every
-`t > 0`. By convexity it suffices that this holds for small `t > 0`
-(`ConvexFun.forall_le_of_eventually_le`). -/
+/-- **Max formula** [R, Section 23][R], [BC, Theorem 17.18][BC] (there for proper `f` continuous at
+`x`): for a convex `f` with `f x > ⊥` that is bounded above near `x`, the largest value of `⟪d, v⟫`
+over `v ∈ ∂f x` (it is attained, `exists_isMaxOn_inner`) is the one-sided directional derivative of
+`f` at `x` in the direction `d`. Stated without directional derivatives: some subgradient has
+`⟪d, v⟫ ≥ α` iff `f x + t α ≤ f (x + t • d)` for every `t > 0`. By convexity it suffices that this
+holds for small `t > 0` (`ConvexFun.forall_le_of_eventually_le`). -/
 theorem ConvexFun.exists_mem_subdifferential_le_inner_iff (hf : ConvexFun f) (hbot : ⊥ < f x)
     {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : H) (α : ℝ) :
     (∃ v ∈ subdifferential f x, α ≤ ⟪d, v⟫_ℝ) ↔
@@ -308,8 +313,9 @@ theorem ConvexFun.exists_isMaxOn_inner (hf : ConvexFun f) (hbot : ⊥ < f x) {M 
     rw [le_div_iff₀ ht] at this
     linarith
 
-/-- **Existence of subgradients** [BC, Chapters 8 and 16]: a convex function `f` with `f x > ⊥`
-that is bounded above on a neighborhood of `x` has a subgradient at `x`. -/
+/-- **Existence of subgradients** [BC, Proposition 16.17][BC] with [BC, Theorem 8.38][BC]: a convex
+function `f` with `f x > ⊥` that is bounded above on a neighborhood of `x` has a subgradient at
+`x`. -/
 theorem ConvexFun.nonempty_subdifferential_of_eventually_le (hf : ConvexFun f) (hbot : ⊥ < f x)
     {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) : (subdifferential f x).Nonempty := by
   obtain ⟨v, hv, -⟩ := hf.exists_mem_subdifferential_le_inner hbot hM (d := 0) (α := 0)
@@ -317,21 +323,22 @@ theorem ConvexFun.nonempty_subdifferential_of_eventually_le (hf : ConvexFun f) (
   exact ⟨v, hv⟩
 
 /-- A convex function has a subgradient at every point of its domain where it is continuous and
-greater than `⊥` [BC, Chapter 16]. -/
+greater than `⊥` [BC, Proposition 16.17][BC]. -/
 theorem ConvexFun.nonempty_subdifferential_of_continuousAt (hf : ConvexFun f)
     (hfc : ContinuousAt f x) (hx : x ∈ effectiveDomain f) (hbot : ⊥ < f x) :
     (subdifferential f x).Nonempty := by
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hfc.upperSemicontinuousAt hx
   exact hf.nonempty_subdifferential_of_eventually_le hbot hM
 
-/-- A continuous convex function `f : H → ℝ` has a subgradient at every point [BC, Chapter 16]. -/
+/-- A continuous convex function `f : H → ℝ` has a subgradient at every point
+[BC, Proposition 16.17][BC]. -/
 theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn ℝ univ f)
     (hfc : Continuous f) (x : H) : (subdifferential (fun y ↦ (f y : EReal)) x).Nonempty :=
   (convexFun_coe_iff.2 hf).nonempty_subdifferential_of_continuousAt
     (continuous_coe_real_ereal.comp hfc).continuousAt (by simp) (by simp)
 
 /-- In finite dimension, a convex function has a subgradient at every interior point of its
-domain where it is greater than `⊥`; this is the interior case of [R, Section 23], which treats
+domain where it is greater than `⊥`; this is the interior case of [R, Section 23][R], which treats
 the relative interior. -/
 theorem ConvexFun.nonempty_subdifferential_of_mem_interior [FiniteDimensional ℝ H]
     (hf : ConvexFun f) (hx : x ∈ interior (effectiveDomain f)) (hbot : ⊥ < f x) :

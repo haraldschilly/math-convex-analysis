@@ -11,6 +11,10 @@ public import Mathlib.Analysis.InnerProductSpace.Continuous
 /-!
 # Subgradients and the subdifferential in a real inner product space
 
+Subgradients of an extended valued function `f : H → EReal` on a real inner product space, paired
+by the inner product, the subdifferential `∂f x`, and the normal cone `N_C x = ∂ι_C x`, with
+Fermat's rule, scaling, and the monotonicity of `∂f`.
+
 ## Main definitions
 
 * `ConvexAnalysis.HasSubgradientAt f u x`: `f x` is finite and `f x + ⟪y - x, u⟫ ≤ f y` for
@@ -19,7 +23,7 @@ public import Mathlib.Analysis.InnerProductSpace.Continuous
   literature.
 * `ConvexAnalysis.normalCone C x`: the normal cone of `C` at `x`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.IsProper.zero_mem_subdifferential_iff`: Fermat's rule, `x` minimizes a proper
   `f` iff `0 ∈ ∂f x`; `ConvexAnalysis.hasSubgradientAt_zero_iff` is the version without
@@ -38,15 +42,19 @@ optimality condition `0 ∈ ∂f x + N_C x` in `ConvexAnalysis.SumRule`.
 ## Implementation notes
 
 `HasSubgradientAt` is a structure that records that `f x` is finite, so `∂f x = ∅` whenever
-`f x = ±∞`, as in [BC, Chapter 16] for proper `f`. The open Mathlib PR #45868 does the same for
-subgradients along a bilinear pairing: there the structure is `HasSubgradientWithinAt` and
+`f x = ±∞`, as in [BC, Proposition 16.4][BC] for proper `f`. The open Mathlib PR #45868 does the
+same for subgradients along a bilinear pairing: there the structure is `HasSubgradientWithinAt` and
 `HasSubgradientAt` is its case `s = univ`. We pair with the inner product and have no `Within`
 variant.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 6, 16 and 20.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 6, 16 and 20.
+
+## Tags
+
+subgradient, subdifferential, Fermat's rule, normal cone, indicator function, monotone operator
 -/
 
 @[expose] public section
@@ -58,8 +66,8 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- `u` is a subgradient of `f` at `x`: the value `f x` is finite and the affine function
-`y ↦ f x + ⟪y - x, u⟫` lies below `f`. -/
+/-- `u` is a subgradient of `f` at `x` [BC, Definition 16.1][BC]: the value `f x` is finite and the
+affine function `y ↦ f x + ⟪y - x, u⟫` lies below `f`. -/
 @[mk_iff]
 structure HasSubgradientAt (f : H → EReal) (u x : H) : Prop where
   /-- The value at the base point is less than `⊤`. -/
@@ -69,9 +77,14 @@ structure HasSubgradientAt (f : H → EReal) (u x : H) : Prop where
   /-- The affine minorant. -/
   le : ∀ y, f x + (⟪y - x, u⟫_ℝ : ℝ) ≤ f y
 
+/-- `u` is a subgradient of `f` at `x` iff `f x` is finite and `f x + ⟪y - x, u⟫ ≤ f y` for every
+`y`. -/
+add_decl_doc hasSubgradientAt_iff
+
 /-- The subdifferential `∂f x`: the set of subgradients of `f` at `x`. -/
 def subdifferential (f : H → EReal) (x : H) : Set H := {u | HasSubgradientAt f u x}
 
+/-- Membership in the subdifferential. -/
 @[simp]
 theorem mem_subdifferential {f : H → EReal} {u x : H} :
     u ∈ subdifferential f x ↔ HasSubgradientAt f u x :=
@@ -109,11 +122,13 @@ theorem HasSubgradientAt.isProper (h : HasSubgradientAt f u x) : IsProper f := b
   refine ⟨fun y ↦ ?_, x, h.mem_effectiveDomain⟩
   exact (EReal.bot_lt_coe _).trans_le ((hasSubgradientAt_iff_of_eq_coe hr).1 h y)
 
+/-- `∂f x` is empty where `f x = ⊤`. -/
 theorem subdifferential_eq_empty_of_eq_top (hx : f x = ⊤) : subdifferential f x = ∅ := by
   ext u
   simp only [mem_subdifferential, mem_empty_iff_false, iff_false]
   exact fun h ↦ h.mem_effectiveDomain.ne hx
 
+/-- `∂f x` is empty where `f x = ⊥`. -/
 theorem subdifferential_eq_empty_of_eq_bot (hx : f x = ⊥) : subdifferential f x = ∅ := by
   ext u
   simp only [mem_subdifferential, mem_empty_iff_false, iff_false]
@@ -136,7 +151,7 @@ theorem hasSubgradientAt_zero_iff :
     HasSubgradientAt f 0 x ↔ x ∈ effectiveDomain f ∧ ⊥ < f x ∧ IsMinOn f univ x := by
   simp [hasSubgradientAt_iff, isMinOn_iff]
 
-/-- **Fermat's rule** [BC, Chapter 16]: a point minimizes a proper function `f` iff `0` is a
+/-- **Fermat's rule** [BC, Theorem 16.3][BC]: a point minimizes a proper function `f` iff `0` is a
 subgradient of `f` there. -/
 theorem IsProper.zero_mem_subdifferential_iff (hf : IsProper f) :
     0 ∈ subdifferential f x ↔ IsMinOn f univ x := by
@@ -215,9 +230,10 @@ theorem mem_subdifferential_const_mul_iff {c : ℝ} (hc : 0 < c) :
   rw [mem_subdifferential, mem_subdifferential, ← hasSubgradientAt_const_mul_iff (f := f) hc,
     smul_inv_smul₀ hc.ne']
 
-/-- Scaling: `∂(c f) x = c • ∂f x` for `c > 0` [BC, Chapter 16]. The multiple is
-`y ↦ (c : EReal) * f y`, since `EReal` has no scalar multiplication by reals. The equality fails
-at `c = 0`: for `f ≡ ⊤` the multiple is `0`, with `∂0 x = {0}`, while `0 • ∂f x = ∅`. -/
+/-- Scaling: `∂(c f) x = c • ∂f x` for `c > 0` [BC, Proposition 16.6][BC] (there for proper `f`).
+The multiple is `y ↦ (c : EReal) * f y`, since `EReal` has no scalar multiplication by reals. The
+equality fails at `c = 0`: for `f ≡ ⊤` the multiple is `0`, with `∂0 x = {0}`, while
+`0 • ∂f x = ∅`. -/
 theorem subdifferential_const_mul {c : ℝ} (hc : 0 < c) (f : H → EReal) (x : H) :
     subdifferential (fun y ↦ (c : EReal) * f y) x = c • subdifferential f x := by
   ext v
@@ -272,7 +288,7 @@ theorem isClosed_subdifferential (f : H → EReal) (x : H) : IsClosed (subdiffer
     rw [this]
     exact isClosed_empty
 
-/-- The subdifferential is a monotone operator [BC, Chapter 20]:
+/-- The subdifferential is a monotone operator [BC, Example 20.3][BC]:
 `⟪x - y, u - v⟫ ≥ 0` for `u ∈ ∂f x` and `v ∈ ∂f y`. -/
 theorem inner_sub_sub_nonneg_of_mem_subdifferential (hu : u ∈ subdifferential f x)
     (hv : v ∈ subdifferential f y) : 0 ≤ ⟪x - y, u - v⟫_ℝ := by
@@ -317,33 +333,38 @@ section NormalCone
 variable {C : Set H}
 
 /-- The normal cone of `C` at `x`: empty if `x ∉ C`, and otherwise the vectors `u` with
-`⟪y - x, u⟫ ≤ 0` for all `y ∈ C` [BC, Chapter 6]. -/
+`⟪y - x, u⟫ ≤ 0` for all `y ∈ C` [BC, Definition 6.38][BC] (there for convex `C`). -/
 def normalCone (C : Set H) (x : H) : Set H := {u | x ∈ C ∧ ∀ y ∈ C, ⟪y - x, u⟫_ℝ ≤ 0}
 
+/-- Membership in the normal cone: `x ∈ C` and `⟪y - x, u⟫ ≤ 0` for all `y ∈ C`. -/
 @[simp]
 theorem mem_normalCone : u ∈ normalCone C x ↔ x ∈ C ∧ ∀ y ∈ C, ⟪y - x, u⟫_ℝ ≤ 0 :=
   Iff.rfl
 
+/-- The normal cone at a point outside `C` is empty. -/
 theorem normalCone_of_notMem (hx : x ∉ C) : normalCone C x = ∅ := by
   ext u
   simp [hx]
 
+/-- `0` lies in the normal cone at every point of `C`. -/
 theorem zero_mem_normalCone (hx : x ∈ C) : 0 ∈ normalCone C x := by
   simp [hx]
 
+/-- The normal cone is closed under multiplication by `c ≥ 0`. -/
 theorem smul_mem_normalCone (hu : u ∈ normalCone C x) {c : ℝ} (hc : 0 ≤ c) :
     c • u ∈ normalCone C x := by
   refine ⟨hu.1, fun y hy ↦ ?_⟩
   rw [real_inner_smul_right]
   exact mul_nonpos_of_nonneg_of_nonpos hc (hu.2 y hy)
 
+/-- The normal cone is closed under addition. -/
 theorem add_mem_normalCone (hu : u ∈ normalCone C x) (hv : v ∈ normalCone C x) :
     u + v ∈ normalCone C x := by
   refine ⟨hu.1, fun y hy ↦ ?_⟩
   rw [inner_add_right]
   linarith [hu.2 y hy, hv.2 y hy]
 
-/-- The subdifferential of the indicator function is the normal cone [BC, Chapter 16]. -/
+/-- The subdifferential of the indicator function is the normal cone [BC, Example 16.13][BC]. -/
 theorem subdifferential_convexIndicator (C : Set H) (x : H) :
     subdifferential (convexIndicator C) x = normalCone C x := by
   ext u
@@ -381,9 +402,11 @@ theorem isMinOn_of_mem_subdifferential_neg_mem_normalCone (hu : u ∈ subdiffere
         simpa using add_le_add_right (EReal.coe_nonneg.2 h2) (f x)
     _ ≤ f y := h1
 
+/-- The normal cone is convex. -/
 theorem convex_normalCone (C : Set H) (x : H) : Convex ℝ (normalCone C x) :=
   subdifferential_convexIndicator C x ▸ convex_subdifferential _ x
 
+/-- The normal cone is closed. -/
 theorem isClosed_normalCone (C : Set H) (x : H) : IsClosed (normalCone C x) :=
   subdifferential_convexIndicator C x ▸ isClosed_subdifferential _ x
 

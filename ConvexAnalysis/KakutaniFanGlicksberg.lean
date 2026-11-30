@@ -11,7 +11,11 @@ public import ConvexAnalysis.Tychonoff
 /-!
 # The fixed point theorems of Kakutani, Fan–Glicksberg and Himmelberg
 
-## Main results
+Fixed point theorems for correspondences (set-valued maps) with nonempty convex values in locally
+convex spaces: Himmelberg's theorem, the Kakutani–Fan–Glicksberg theorem and Kakutani's theorem,
+with the form of Bohnenblust and Karlin for closed convex domains and compact range.
+
+## Main statements
 
 * `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace`:
   **Himmelberg's fixed point theorem**. An upper hemicontinuous correspondence `Φ` on a nonempty
@@ -77,16 +81,22 @@ Mathlib has no Kakutani, Fan–Glicksberg or Himmelberg theorem and no open pull
 
 ## References
 
-* H. F. Bohnenblust, S. Karlin, *On a theorem of Ville*, in: Contributions to the Theory of
-  Games I, Ann. of Math. Stud. 24, Princeton University Press, 1950, 155–160.
-* K. Fan, *Fixed-point and minimax theorems in locally convex topological linear spaces*,
+* [H. F. Bohnenblust, S. Karlin, *On a theorem of Ville*][BohnenblustKarlin1950], in: Contributions
+  to the Theory of Games I, Ann. of Math. Stud. 24, Princeton University Press, 1950, 155–160.
+* [K. Fan, *Fixed-point and minimax theorems in locally convex topological linear spaces*][Fan1952],
   Proc. Natl. Acad. Sci. USA 38 (1952), 121–126.
-* I. L. Glicksberg, *A further generalization of the Kakutani fixed point theorem, with
-  application to Nash equilibrium points*, Proc. Amer. Math. Soc. 3 (1952), 170–174.
-* C. J. Himmelberg, *Fixed points of compact multifunctions*, J. Math. Anal. Appl. 38 (1972),
-  205–207.
-* S. Kakutani, *A generalization of Brouwer's fixed point theorem*, Duke Math. J. 8 (1941),
-  457–459.
+* [I. L. Glicksberg, *A further generalization of the Kakutani fixed point theorem, with application
+  to Nash equilibrium points*][Glicksberg1952], Proc. Amer. Math. Soc. 3 (1952), 170–174.
+* [C. J. Himmelberg, *Fixed points of compact multifunctions*][Himmelberg1972], J. Math. Anal. Appl.
+  38 (1972), 205–207.
+* [S. Kakutani, *A generalization of Brouwer's fixed point theorem*][Kakutani1941], Duke Math. J. 8
+  (1941), 457–459.
+
+## Tags
+
+Kakutani fixed point theorem, Fan–Glicksberg theorem, Himmelberg fixed point theorem,
+Bohnenblust–Karlin theorem, correspondence, set-valued map, upper hemicontinuity, closed graph,
+locally convex space
 -/
 
 public section
@@ -166,11 +176,11 @@ theorem exists_mem_sub_mem_of_upperHemicontinuousOn {C L : Set E} (hC : Convex �
   dsimp only
   abel
 
-/-- **Himmelberg's fixed point theorem**. Let `C` be a nonempty convex set in a locally convex real
-topological vector space, and `Φ` an upper hemicontinuous correspondence on `C` with nonempty
-closed convex values in a compact set `L ⊆ C`. Then `Φ` has a fixed point: `x ∈ Φ x` for some
-`x ∈ C`. Neither closedness of `C` nor completeness of the space is needed, and the space need
-not be Hausdorff.
+/-- **Himmelberg's fixed point theorem** [Himmelberg][Himmelberg1972]. Let `C` be a nonempty convex
+set in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
+correspondence on `C` with nonempty closed convex values in a compact set `L ⊆ C`. Then `Φ` has a
+fixed point: `x ∈ Φ x` for some `x ∈ C`. Neither closedness of `C` nor completeness of the space is
+needed, and the space need not be Hausdorff.
 
 The hypothesis `L ⊆ C` is needed: on `C = Ioc 0 1` in `ℝ`, `Φ x = {x / 2}` has values in `C`
 and in the compact set `Icc 0 1`, but no fixed point. -/
@@ -231,7 +241,8 @@ theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace {C 
   exact (eventually_nhds_subtype_iff C ⟨x, hx⟩ (Φ · ⊆ u)).1
     (by simpa using h.forall_isOpen u hu hxu)
 
-/-- The **Kakutani–Fan–Glicksberg fixed point theorem**. Let `K` be a nonempty compact convex set
+/-- The **Kakutani–Fan–Glicksberg fixed point theorem** ([Fan][Fan1952],
+[Glicksberg][Glicksberg1952]). Let `K` be a nonempty compact convex set
 in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
 correspondence on `K` with nonempty closed convex values in `K`. Then `Φ` has a fixed point:
 `x ∈ Φ x` for some `x ∈ K`. The space need not be Hausdorff. This is the case `C = L = K` of
@@ -281,9 +292,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 convex real topological vector space, a correspondence `Φ` on a nonempty closed convex set `C` with
 nonempty convex values in `C`, all contained in a compact set `L`, and with closed graph
 `{(x, y) | x ∈ C, y ∈ Φ x}`, has a fixed point. In Banach spaces this is the theorem of
-Bohnenblust and Karlin. It is the case of the compact set `L ∩ C` of Himmelberg's theorem
-(`exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace`), which needs neither a
-closed `C` nor a complete space. -/
+[Bohnenblust and Karlin][BohnenblustKarlin1950]. It is the case of the compact set `L ∩ C` of
+Himmelberg's theorem (`exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace`), which
+needs neither a closed `C` nor a complete space. -/
 theorem exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact
     {C L : Set E} (hC : IsClosed C) (hCc : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L)
     {Φ : E → Set E} (hΦC : ∀ x ∈ C, Φ x ⊆ C) (hΦL : ∀ x ∈ C, Φ x ⊆ L)
@@ -304,10 +315,10 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Kakutani's fixed point theorem**. Let `K` be a nonempty compact convex set in a real
-normed space, and `Φ` a correspondence on `K` with nonempty convex values in `K` whose graph
-`{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point: `x ∈ Φ x` for some `x ∈ K`.
-Kakutani proved it in finite dimension; here it is the case of a normed space of the
+/-- **Kakutani's fixed point theorem** [Kakutani][Kakutani1941]. Let `K` be a nonempty compact
+convex set in a real normed space, and `Φ` a correspondence on `K` with nonempty convex values in
+`K` whose graph `{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point: `x ∈ Φ x` for
+some `x ∈ K`. Kakutani proved it in finite dimension; here it is the case of a normed space of the
 Kakutani–Fan–Glicksberg theorem `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`. -/
 theorem exists_mem_self_of_isClosed_graph {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
     (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)

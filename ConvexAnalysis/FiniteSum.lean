@@ -11,7 +11,11 @@ public import Mathlib.Data.EReal.BigOperators
 /-!
 # The sum rule for finitely many functions
 
-## Main results
+The subdifferential of a finite sum of convex functions `f i : H → EReal` on a real Hilbert space
+is the sum of the subdifferentials, if all but one of the functions are continuous at a common
+point of the domains [BC, Corollary 16.50][BC]; in finite dimension an interior point suffices.
+
+## Main statements
 
 * `ConvexAnalysis.subdifferential_sum`: `∂(∑ i ∈ s, f i) x = ∑ i ∈ s, ∂(f i) x` for convex
   `f i : H → EReal`, if all but one of them are continuous at a common point `x₀` of their domains
@@ -27,12 +31,14 @@ public import Mathlib.Data.EReal.BigOperators
 
 ## Implementation notes
 
-The proof is by induction on `s`, with the sum rule for two functions in each step. The
-exceptional index `i₀` may lie outside `s`; then all summands are continuous at `x₀`. In KKT
-theory the exceptional summand is the indicator of the affine constraints `{x | A x = b}`, which
-is continuous at none of its points unless `A = 0`, and the others are the objective and the
-indicators of the inequality constraints, continuous at a Slater point; this is the form of
-`subdifferential_add_sum`.
+[BC, Corollary 16.50][BC] states the rule for lower semicontinuous proper convex functions under
+conditions on the strong relative interiors of the domains; here the functions need not be lower
+semicontinuous, and the qualification is continuity. The proof is by induction on `s`, with the sum
+rule for two functions in each step. The exceptional index `i₀` may lie outside `s`; then all
+summands are continuous at `x₀`. In KKT theory the exceptional summand is the indicator of the
+affine constraints `{x | A x = b}`, which is continuous at none of its points unless `A = 0`, and
+the others are the objective and the indicators of the inequality constraints, continuous at a
+Slater point; this is the form of `subdifferential_add_sum`.
 
 No properness is assumed. If some `f i` takes the value `⊥`, both sides of the rule are empty.
 Otherwise the partial sums are convex (`ConvexAnalysis.ConvexFun.sum`, see `DESIGN.md`,
@@ -40,9 +46,15 @@ section 3).
 
 ## References
 
-* [ET] I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*, North-Holland, 1976,
+* [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 23.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Corollary 16.50.
+
+## Tags
+
+subdifferential, sum rule, Moreau–Rockafellar theorem, convex function, constraint qualification
 -/
 
 public section
@@ -167,7 +179,7 @@ private theorem subdifferential_sum_of_bot_lt (hf : ∀ i ∈ s, ConvexFun (f i)
 /-- **Sum rule for finitely many functions**: for convex `f i : H → EReal`, if all `f i` with
 `i ≠ i₀` are continuous at a point `x₀` of all the domains, then
 `∂(∑ i ∈ s, f i) x = ∑ i ∈ s, ∂(f i) x` at every `x`. No properness is assumed. This is the
-classical continuity form [ET, Chapter I]; [R, Section 23] has it on `ℝⁿ` under a relative
+classical continuity form [ET, Chapter I][ET]; [R, Section 23][R] has it on `ℝⁿ` under a relative
 interior condition. -/
 theorem subdifferential_sum (hf : ∀ i ∈ s, ConvexFun (f i)) {x₀ : H}
     (hx₀ : ∀ i ∈ s, x₀ ∈ effectiveDomain (f i)) (i₀ : ι)

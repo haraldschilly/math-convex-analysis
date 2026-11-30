@@ -24,9 +24,9 @@ conclusion. The proof compares the iterates with Newton's method for the scalar 
 `φ t = β L / 2 t² - t + η`, which starts at `0` and increases to the smaller zero
 `t⋆ = (1 - √(1 - 2 h)) / (β L)` of `φ` (Kantorovich's majorant method).
 
-Everything is proved in the affine covariant form of Deuflhard, with the single Lipschitz condition
-`‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`; the classical form is the case `ω = β L`
-(`ConvexAnalysis.norm_inverse_comp_sub_le`).
+Everything is proved in the affine covariant form of [Deuflhard], with the single Lipschitz
+condition `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`; the classical form is the case
+`ω = β L` (`ConvexAnalysis.norm_inverse_comp_sub_le`).
 
 ## Main definitions
 
@@ -52,7 +52,7 @@ Everything is proved in the affine covariant form of Deuflhard, with the single 
   (the form `(2 h)^(2^k) η / (2^k h)` for `h > 0`), and uniqueness
   `ConvexAnalysis.eq_of_tendsto_newtonSeq`, `ConvexAnalysis.eq_of_tendsto_newtonSeq_of_mem_union`.
 * **Local quadratic convergence** near a zero `xs` with `F' xs` invertible and `F'(xs)⁻¹ F'`
-  `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3` [TW, Rheinboldt]: from every
+  `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3` ([TW], [Rheinboldt][Rheinboldt1978]): from every
   `x₀ ∈ closedBall xs ρ` the iterates stay in the ball
   (`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`), are defined
   (`ConvexAnalysis.isInvertible_newtonSeq_of_mem_closedBall`), satisfy
@@ -102,10 +102,10 @@ Minimization, for `F = ∇f` on a real Hilbert space:
 * The local theorem assumes `‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` with the inverse at the zero
   `xs`, and `ω ρ < 2 / 3`; this is the condition `r A < 1 / 3` of Traub and Woźniakowski [TW] with
   `A = ω / 2`, and the contraction factor `q = ω ρ / (2 (1 - ω ρ))` is their `q`; the radius
-  `2 / (3 β L)` for the classical condition is due to Rheinboldt. Deuflhard's local theorem
-  [Deuflhard, Chapter 2] uses a different, affine covariant Lipschitz condition with the inverse
-  at varying points. Uniqueness of the zero needs only `ω ρ < 2`: the linearization error at `xs`
-  gives `‖y - xs‖ ≤ ω / 2 ‖y - xs‖²` for every zero `y`.
+  `2 / (3 β L)` for the classical condition is due to [Rheinboldt][Rheinboldt1978]. Deuflhard's
+  local theorem [Deuflhard, Chapter 2][Deuflhard] uses a different, affine covariant Lipschitz
+  condition with the inverse at varying points. Uniqueness of the zero needs only `ω ρ < 2`: the
+  linearization error at `xs` gives `‖y - xs‖ ≤ ω / 2 ‖y - xs‖²` for every zero `y`.
 * The second-order sufficient condition is proved from the Fréchet derivative of the gradient at
   the critical point alone (Peano remainder), so no Lipschitz condition near the minimizer is
   needed; in `ConvexAnalysis.newton_kantorovich_isLocalMin` the Lipschitz condition on `D`
@@ -122,16 +122,18 @@ Minimization, for `F = ∇f` on a real Hilbert space:
 
 ## References
 
-* L. V. Kantorovich, G. P. Akilov, *Functional Analysis*, 2nd ed., Pergamon 1982, Chapter XVIII.
-* J. M. Ortega, W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
-  Variables*, Academic Press 1970, Section 12.6.
-* J. M. Ortega, *The Newton–Kantorovich theorem*, Amer. Math. Monthly 75 (1968), 658–660.
-* P. Deuflhard, *Newton Methods for Nonlinear Problems: Affine Invariance and Adaptive
-  Algorithms*, Springer 2004, Chapter 2.
-* [TW] J. F. Traub, H. Woźniakowski, *Convergence and complexity of Newton iteration for
-  operator equations*, J. ACM 26 (1979), 250–258.
-* W. C. Rheinboldt, *An adaptive continuation process for solving systems of nonlinear
-  equations*, Banach Center Publ. 3 (1978), 129–142.
+* [L. V. Kantorovich, G. P. Akilov, *Functional Analysis*][KantorovichAkilov1982], 2nd ed., Pergamon
+  1982, Chapter XVIII.
+* [J. M. Ortega, W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
+  Variables*][OrtegaRheinboldt1970], Academic Press 1970, Section 12.6.
+* [J. M. Ortega, *The Newton–Kantorovich theorem*][Ortega1968], Amer. Math. Monthly 75 (1968),
+  658–660.
+* [P. Deuflhard, *Newton Methods for Nonlinear Problems: Affine Invariance and Adaptive
+  Algorithms*][Deuflhard], Springer 2004, Chapter 2.
+* [J. F. Traub, H. Woźniakowski, *Convergence and complexity of Newton iteration for operator
+  equations*][TW], J. ACM 26 (1979), 250–258.
+* [W. C. Rheinboldt, *An adaptive continuation process for solving systems of nonlinear
+  equations*][Rheinboldt1978], Banach Center Publ. 3 (1978), 129–142.
 
 ## Tags
 
@@ -518,7 +520,7 @@ theorem isFixedPt_newtonMap_iff (hx : (F' x).IsInvertible) :
   rw [Function.IsFixedPt, newtonMap, sub_eq_self, hx.inverse_apply_eq, map_zero, eq_comm]
 
 /-- **Affine covariance** of Newton's method: replacing `F` by `A ∘ F` for a continuous linear
-equivalence `A` does not change Newton's map [Deuflhard, Chapter 2]. -/
+equivalence `A` does not change Newton's map [Deuflhard, Chapter 2][Deuflhard]. -/
 theorem newtonMap_equiv_comp (A : G ≃L[𝕜] G') :
     newtonMap (fun x ↦ A (F x)) (fun x ↦ (A : G →L[𝕜] G').comp (F' x)) = newtonMap F F' := by
   funext x
@@ -1113,13 +1115,13 @@ theorem norm_inverse_comp_sub_le {β L : ℝ} (hβ : ‖(F' x₀).inverse‖ ≤
         mul_le_mul hβ (hL x hx y hy) (norm_nonneg _) ((norm_nonneg _).trans hβ)
     _ = _ := by ring
 
-/-- **Newton–Kantorovich theorem**, affine covariant form [Deuflhard, Chapter 2]. Let `F'` be the
-derivative of `F : E → G` on `D ⊇ closedBall x₀ t⋆`, `F' x₀` invertible,
-`‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on `D` and `h = ω η ≤ 1 / 2`.
-Then the Newton iterates are defined, stay in `closedBall x₀ t⋆` and converge to a zero `x'` of
-`F`, with the majorant bounds and the error bound `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`; for
-convex `D`, `x'` is the only zero in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)`. The theorem is
-semilocal: no zero of `F` is assumed to exist. -/
+/-- **Newton–Kantorovich theorem**, affine covariant form [Deuflhard, Chapter 2][Deuflhard]. Let
+`F'` be the derivative of `F : E → G` on `D ⊇ closedBall x₀ t⋆`, `F' x₀` invertible,
+`‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on `D` and `h = ω η ≤ 1 / 2`. Then
+the Newton iterates are defined, stay in `closedBall x₀ t⋆` and converge to a zero `x'` of `F`, with
+the majorant bounds and the error bound `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`; for convex `D`,
+`x'` is the only zero in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)`. The theorem is semilocal: no zero
+of `F` is assumed to exist. -/
 theorem newton_kantorovich_affine [CompleteSpace E] (hA : (F' x₀).IsInvertible)
     (hη : ‖(F' x₀).inverse (F x₀)‖ ≤ η) (hω : 0 ≤ ω) (hh : ω * η ≤ 1 / 2)
     (hD : closedBall x₀ (kantorovichRadius ω η) ⊆ D)
@@ -1146,10 +1148,10 @@ theorem newton_kantorovich_affine [CompleteSpace E] (hA : (F' x₀).IsInvertible
     norm_sub_newtonSeq_le_pow hA hη hω hh hD hF hL hx',
     fun hDc y hyD hFy hy ↦ eq_of_tendsto_newtonSeq hA hη hω hh hD hF hL hx' hDc hyD hFy hy⟩
 
-/-- **Newton–Kantorovich theorem** [Kantorovich–Akilov, Chapter XVIII],
-[Ortega–Rheinboldt, Section 12.6]. Let `F : E → G` between Banach spaces have the derivative `F'`
-on `D ⊇ closedBall x₀ t⋆`, with `F' x₀` invertible, `‖F'(x₀)⁻¹‖ ≤ β`, `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`,
-`‖F' x - F' y‖ ≤ L ‖x - y‖` on `D`, and `h = β L η ≤ 1 / 2`. Here
+/-- **Newton–Kantorovich theorem** [Kantorovich–Akilov, Chapter XVIII][KantorovichAkilov1982],
+[Ortega–Rheinboldt, Section 12.6][OrtegaRheinboldt1970]. Let `F : E → G` between Banach spaces have
+the derivative `F'` on `D ⊇ closedBall x₀ t⋆`, with `F' x₀` invertible, `‖F'(x₀)⁻¹‖ ≤ β`,
+`‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `‖F' x - F' y‖ ≤ L ‖x - y‖` on `D`, and `h = β L η ≤ 1 / 2`. Here
 `t⋆ = (1 - √(1 - 2 h)) / (β L) = kantorovichRadius (β * L) η` and `t k = kantorovichSeq (β * L) η k`
 is Newton's method for the majorant `φ t = β L / 2 t² - t + η`. Then:
 * every Newton iterate `x k` is defined (`F' (x k)` is invertible) and lies in `closedBall x₀ t⋆`;

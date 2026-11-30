@@ -17,12 +17,12 @@ We consider the convex program
 with finitely many constraints, convex `f₀, g i : H → ℝ` on a real inner product space `H`, and
 possibly equality constraints `A y = b`. The **refined Slater condition** asks for a feasible point
 at which the nonaffine constraints `g i` hold strictly; the affine constraints need only hold
-[R, Section 28]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness of
+[R, Section 28][R]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness of
 `H`; they hold on every real vector space, for affine constraints `ℓ k y ≤ β k` with linear
 functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, but no continuity of
 `f₀`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear`: a convex `φ : E → ℝ` on a real
   vector space that is bounded below by `p` on a nonempty polyhedron `{y | ∀ k, ℓ k y ≤ β k}` has
@@ -48,28 +48,28 @@ functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, 
   Slater condition, without continuity of `f₀`.
 * `ConvexAnalysis.exists_le_lagrangian_of_le`, `ConvexAnalysis.exists_iInf_lagrangian_eq`,
   `ConvexAnalysis.exists_isMinOn_lagrangian_of_isMinOn`,
-  `ConvexAnalysis.isSaddlePointOn_lagrangian`: Slater's theorems for `g i y ≤ 0` and `A y = b`
-  with the Lagrangian `lagrangian` of `KKT.lean`, without continuity of `f₀`, `g i` and without
-  completeness of `H`.
+  `ConvexAnalysis.isSaddlePointOn_lagrangian`: Slater's theorems for `g i y ≤ 0` and `A y = b` with
+  the Lagrangian `lagrangian` of `KKT.lean` (compare [BC, Corollary 19.19, Proposition 19.25][BC]),
+  without continuity of `f₀`, `g i` and without completeness of `H`.
 
 ## Implementation notes
 
-[R, Section 28] proves the refined Slater theorem with a separation theorem in which one of the
-sets is polyhedral [R, Section 20], stated with relative interiors. For real valued `f₀` and `g i`
-ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
+[R, Section 28][R] proves the refined Slater theorem with a separation theorem in which one of the
+sets is polyhedral [R, Section 20][R], stated with relative interiors. For real valued `f₀` and
+`g i` ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
 (`exists_lagrangeMultipliers_of_le`, which needs no topology) gives `μ ≥ 0` with
-`p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, the constraints only see `L y = (ℓ k y)_k`, a point of
-the finite-dimensional range `W` of `L` in `EuclideanSpace ℝ κ`. The partial minimum
+`p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, the constraints only see `L y = (ℓ k y)_k`, a point of the
+finite-dimensional range `W` of `L` in `EuclideanSpace ℝ κ`. The partial minimum
 `ψ t = inf {φ y | L y = t}` is bounded below on `W` (by convexity, with a point of `P`), so it is a
 real valued convex function on `W`, hence continuous, and `p ≤ ψ` on the polyhedron
 `{t ∈ W | ∀ k, t k ≤ β k}`. Third, in the Hilbert space `W`, the open strict epigraph of `ψ` is
 separated from this polyhedron times `(-∞, p]`. The separating hyperplane is not vertical, because
-`ψ` is finite on all of `W` and a vertical hyperplane cannot separate `W` from the polyhedron. So
-it is the graph of an affine minorant of `ψ` that is at least `p` on the polyhedron, and the
+`ψ` is finite on all of `W` and a vertical hyperplane cannot separate `W` from the polyhedron. So it
+is the graph of an affine minorant of `ψ` that is at least `p` on the polyhedron, and the
 nonhomogeneous Farkas lemma in `W` writes this affine function with multipliers. Polyhedrality
 enters only through Farkas' lemma, that is, through the closedness of finitely generated cones
-(`isClosed_finiteCone`). Farkas' lemma without completeness then follows from the multiplier
-theorem for linear `φ`.
+(`isClosed_finiteCone`). Farkas' lemma without completeness then follows from the multiplier theorem
+for linear `φ`.
 
 Equality constraints `A y = b` with finite-dimensional `K` are the affine inequalities
 `⟪e j, A y⟫ ≤ ⟪e j, b⟫` and `-⟪e j, A y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K`, with
@@ -85,10 +85,17 @@ nonaffine constraint `y ^ 2 ≤ 0` has no Slater point, and `f₀ y = y` is boun
 
 ## References
 
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 20, 22
-  and 28.
-* [BV] S. Boyd, L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
-  Chapter 5.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 20, 22 and
+  28.
+* [S. Boyd, L. Vandenberghe, *Convex Optimization*][BV], Cambridge University Press, 2004, Chapter
+  5.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Corollary 19.19 and Proposition 19.25.
+
+## Tags
+
+Lagrangian duality, refined Slater condition, strong duality, Lagrange multipliers, saddle point,
+KKT conditions, nonhomogeneous Farkas lemma
 -/
 
 public section
@@ -482,7 +489,7 @@ theorem exists_lagrangeMultipliers_of_le_of_affine {φ : H → ℝ} (hφ : Conve
     ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∀ y, p ≤ φ y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) :=
   exists_lagrangeMultipliers_of_le_of_linear hφ (fun k ↦ innerₗ H (a k)) β hP hp
 
-/-- **Farkas' lemma, nonhomogeneous form** [R, Section 22]: if the polyhedron
+/-- **Farkas' lemma, nonhomogeneous form** [R, Section 22][R]: if the polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` is nonempty and `⟪c, y⟫ ≤ δ` for all `y ∈ P`, then
 `c = ∑ λ k • a k` with `λ ≥ 0` and `∑ λ k β k ≤ δ`. No completeness of `H` is needed. -/
 theorem exists_nonneg_sum_smul_eq_of_forall_inner_le (a : κ → H) (β : κ → ℝ)
@@ -519,7 +526,7 @@ theorem lagrangian_le_of_affine (f₀ : H → ℝ) (g : ι → H → ℝ) (a : �
   lagrangian_le_of_linear f₀ g (fun k ↦ innerₗ H (a k)) β hμ hlam hay hgy
 
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition**
-[R, Section 28], without a primal minimizer: consider `min f₀ y` subject to `g i y ≤ 0` and
+[R, Section 28][R], without a primal minimizer: consider `min f₀ y` subject to `g i y ≤ 0` and
 `⟪a k, y⟫ ≤ β k` with convex `f₀` and `g i`. If some `z` satisfies the affine constraints and
 `g i z < 0` for all `i` (the affine constraints need not hold strictly), and `p` is a lower bound
 of `f₀` on the feasible set, then there are `μ ≥ 0` and `λ ≥ 0` with
@@ -589,7 +596,7 @@ private theorem exists_stationary_of_forall_le [CompleteSpace H] (hf₀ : Convex
   obtain ⟨u₀, u, hu₀, hu, h⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hv
   exact ⟨u₀, u, hu₀, hu, by rw [h, neg_add_cancel]⟩
 
-/-- **KKT under the refined Slater condition** [R, Section 28]: if `x` minimizes the convex `f₀`
+/-- **KKT under the refined Slater condition** [R, Section 28][R]: if `x` minimizes the convex `f₀`
 subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some `z` satisfies the affine
 constraints with `g i z < 0` for all `i` (the affine constraints need only be feasible), then there
 are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with complementary slackness
@@ -821,7 +828,7 @@ theorem exists_kkt_of_isMinOn_of_eq_of_affine [CompleteSpace H] (hf₀ : ConvexO
 
 /-! ### Slater's theorems for `A y = b` and `g i y ≤ 0` without continuity -/
 
-/-- **Strong Lagrangian duality with dual attainment** under Slater's condition [BV, Chapter 5],
+/-- **Strong Lagrangian duality with dual attainment** under Slater's condition [BV, Chapter 5][BV],
 without a primal minimizer: if `p` is a lower bound of `f₀` on `{y | A y = b, g y ≤ 0}`, there are
 `μ ≥ 0` and `ν` with `p ≤ L(y, μ, ν)` for every `y`, so the dual function at `(μ, ν)` is at least
 `p`; with `p` the primal value and weak duality (`lagrangian_le`), `(μ, ν)` solves the dual problem
@@ -845,7 +852,7 @@ theorem exists_le_lagrangian_of_le_of_finiteDimensional [FiniteDimensional ℝ H
     ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y :=
   exists_le_lagrangian_of_le hf₀ hg A b hslater hp
 
-/-- **Zero duality gap with dual attainment** under Slater's condition [BV, Chapter 5], in
+/-- **Zero duality gap with dual attainment** under Slater's condition [BV, Chapter 5][BV], in
 `EReal`: some `μ ≥ 0`, `ν` have `inf_y L(y, μ, ν) = inf {f₀ y | A y = b, g y ≤ 0}`. No primal
 minimizer, no lower bound, no continuity of `f₀`, `g i` and no completeness of `H` are needed; if
 the primal value is `⊥`, weak duality gives `⊥`. -/
@@ -892,7 +899,8 @@ theorem exists_isMinOn_lagrangian_of_isMinOn (hf₀ : ConvexOn ℝ univ f₀)
 /-- **Saddle point of the Lagrangian** under Slater's condition: at a minimizer `x` there are
 multipliers `(μ, ν)` with `μ ≥ 0` such that `(x, (μ, ν))` is a saddle point of the Lagrangian on
 `H × {μ ≥ 0}` (Mathlib's `IsSaddlePointOn`). No continuity of `f₀`, `g i` and no completeness of
-`H` are needed. -/
+`H` are needed. Compare [BC, Corollary 19.19][BC] and [BC, Proposition 19.25][BC], for lower
+semicontinuous functions on a Hilbert space under an interiority condition. -/
 theorem isSaddlePointOn_lagrangian (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
     (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b)
     (hgx : ∀ i, g i x ≤ 0) (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) :

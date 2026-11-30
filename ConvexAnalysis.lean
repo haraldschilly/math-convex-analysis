@@ -1,5 +1,6 @@
 import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
+import ConvexAnalysis.Box
 import ConvexAnalysis.Brouwer
 import ConvexAnalysis.Clarke
 import ConvexAnalysis.Continuity

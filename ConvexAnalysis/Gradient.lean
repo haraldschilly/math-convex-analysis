@@ -15,7 +15,11 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 /-!
 # Subgradients of differentiable functions
 
-## Main results
+The subdifferential of a convex function `f : H → ℝ` that is differentiable at `x` is the
+singleton `{∇f x}`, and at a point of differentiability every subgradient of any function is the
+gradient.
+
+## Main statements
 
 * `ConvexAnalysis.hasSubgradientAt_coe_of_hasGradientAt`: the gradient of a differentiable convex
   `f : H → ℝ` is a subgradient.
@@ -29,8 +33,12 @@ on the line through `x` and `y`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 17.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapter 17.
+
+## Tags
+
+subgradient, gradient, differentiable convex function, Fréchet derivative
 -/
 
 public section
@@ -42,7 +50,8 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- The gradient of a differentiable convex function is a subgradient [BC, Chapter 17]. -/
+/-- The gradient of a differentiable convex function is a subgradient
+[BC, Proposition 17.31][BC]. -/
 theorem hasSubgradientAt_coe_of_hasGradientAt {f : H → ℝ} (hf : ConvexOn ℝ univ f)
     {x g : H} (hg : HasGradientAt f g x) : HasSubgradientAt (fun y ↦ (f y : EReal)) g x := by
   rw [hasSubgradientAt_coe_iff]
@@ -85,7 +94,8 @@ theorem HasSubgradientAt.eq_of_hasGradientAt {f : H → ℝ} {x g u : H}
   rw [real_inner_self_nonpos, sub_eq_zero] at h3
   exact h3
 
-/-- `∂f x = {∇f x}` for a convex function differentiable at `x` [BC, Chapter 17]. -/
+/-- `∂f x = {∇f x}` for a convex function differentiable at `x` [BC, Proposition 17.31][BC] (there
+for Gâteaux differentiable `f` with values in `]-∞, +∞]`). -/
 theorem subdifferential_coe_eq_singleton_of_hasGradientAt {f : H → ℝ}
     (hf : ConvexOn ℝ univ f) {x g : H} (hg : HasGradientAt f g x) :
     subdifferential (fun y ↦ (f y : EReal)) x = {g} :=

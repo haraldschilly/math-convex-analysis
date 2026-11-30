@@ -29,12 +29,16 @@ carries the continuity condition.
 ## 2. Reference text
 
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
-2017 (cited as [BC]). Docstrings cite it by chapter, `[BC, Chapter n]`. A theorem number is added only after it has
-been checked against the book. Numbers recalled from memory are not reliable: the optimality condition
-`0 ∈ ∂f x + N_C x` was remembered as Rockafellar's Theorem 27.4, while the ReasBook transcription of the book (see
-`README.md`) numbers it 27.5. For finite-dimensional results (KKT, linear programming) we also cite Rockafellar,
-*Convex Analysis* (1970) [R], Rockafellar–Wets, *Variational Analysis* (1998) [RW], and Boyd–Vandenberghe, *Convex
-Optimization* (2004) [BV].
+2017 (cited as [BC]). Docstrings cite results by number, `[BC, Theorem 5.5][BC]`, and by chapter,
+`[BC, Chapter n][BC]`, where no single result fits; the second bracket is the key in `docs/references.bib`, through
+which doc-gen4 links the citation (`AGENTS.md`, "Documentation"). A theorem number is added only after it has been
+checked against the book; all [BC] citations were checked on 2026-11-30 (`ROADMAP.md`, open questions). Where the
+library's statement is more general than the cited one or a special case of it, the docstring says so. Numbers
+recalled from memory are not reliable: the optimality condition `0 ∈ ∂f x + N_C x` was remembered as Rockafellar's
+Theorem 27.4, while the ReasBook transcription of the book (see `README.md`) numbers it 27.5. For finite-dimensional
+results (KKT, linear programming) we also cite Rockafellar, *Convex Analysis* (1970) [R], Rockafellar–Wets,
+*Variational Analysis* (1998) [RW], and Boyd–Vandenberghe, *Convex Optimization* (2004) [BV]. ε-subdifferentials are
+not treated in [BC] and are cited to [R, Section 23]. Every cited work has an entry in `docs/references.bib`.
 
 ## 3. Extended real values: `EReal`
 
@@ -69,8 +73,8 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
 
 ## 4. Convexity of extended valued functions: via the epigraph
 
-`ConvexAnalysis.ConvexFun f` means that the epigraph `{(x, t) : H × ℝ | f x ≤ t}` is convex, as in [BC, Chapter 8] and
-[R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the codomain `β`, and there is no `SMul ℝ EReal`, so
+`ConvexAnalysis.ConvexFun f` means that the epigraph `{(x, t) : H × ℝ | f x ≤ t}` is convex, as in [BC, Definition 8.1]
+and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the codomain `β`, and there is no `SMul ℝ EReal`, so
 `ConvexOn` does not apply to `EReal` valued functions.
 
 ## 5. Names
@@ -162,8 +166,10 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points
   are written out in hypotheses (`∀ z φ, StrictMono φ → x ∘ φ ⇀ z → z ∈ C`), with no new definition.
-- Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
-  100 characters, a module docstring in every file, a docstring on every definition and main theorem.
+- Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html) and documentation
+  guidelines (https://leanprover-community.github.io/contribute/doc.html): lines of at most 100 characters, a module
+  docstring in every file with the sections in Mathlib's order and `## Tags`, and a docstring on every public
+  declaration (Batteries' `docBlame` and `docBlameThm` linters report none missing).
 - File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the
   statements and proofs (see `README.md`, "Use of AI").
 - Code taken or adapted from another library (for example optlib or ReasBook, both Apache-2.0) names its source and

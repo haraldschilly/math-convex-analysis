@@ -14,7 +14,13 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 /-!
 # First-order methods
 
-## Main results
+Rates of convergence in the function values for the basic first-order methods of convex
+optimization on a real Hilbert space `H`: gradient descent, the proximal gradient method (ISTA),
+the proximal point method, FISTA and the subgradient method. The smooth part is a convex
+`f : H → ℝ` with an `L`-Lipschitz gradient, the nonsmooth part a proper lower semicontinuous
+convex `g : H → EReal`.
+
+## Main statements
 
 For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
 
@@ -51,15 +57,20 @@ dimension) is in `IterateConvergence.lean`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 28.
-* A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, Chapters 5, 8 and 10.
-* [BM] H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
-  introduction to the 2025 milestone*, arXiv:2601.15398 (2026).
-* A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
-  problems*, SIAM J. Imaging Sci. 2 (2009), 183–202.
-* O. Güler, *On the convergence of the proximal point algorithm for convex minimization*,
-  SIAM J. Control Optim. 29 (1991), 403–419.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Lemma 2.64, Theorems 18.15 and 28.1.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Chapters 5, 8 and 10.
+* [H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
+  introduction to the 2025 milestone*][BM], arXiv:2601.15398 (2026).
+* [A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
+  problems*][BeckTeboulle2009], SIAM J. Imaging Sci. 2 (2009), 183–202.
+* [O. Güler, *On the convergence of the proximal point algorithm for convex
+  minimization*][Guler1991], SIAM J. Control Optim. 29 (1991), 403–419.
+
+## Tags
+
+first-order methods, gradient descent, proximal gradient method, ISTA, FISTA, proximal point
+method, subgradient method, descent lemma, rate of convergence
 -/
 
 @[expose] public section
@@ -93,8 +104,9 @@ section Smooth
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ}
 
-/-- **Descent lemma** [Beck, Chapter 5]: for `f` with an `L`-Lipschitz gradient `f'`,
-`f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed. -/
+/-- **Descent lemma** [Beck, Chapter 5][Beck], [BC, Lemma 2.64][BC]: for `f` with an `L`-Lipschitz
+gradient `f'`, `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed; for convex `f`
+this is one of the equivalent conditions of [BC, Theorem 18.15][BC]. -/
 theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
     f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2 := by
@@ -136,9 +148,9 @@ noncomputable def proxGradStep (f' : H → H) (g : H → EReal) (L : ℝ) (x : H
 
 variable {g : H → EReal}
 
-/-- **Fundamental inequality of the proximal gradient step** [Beck, Chapter 10], with no convexity
-of `f`: for `f` with an `L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, and
-every `y` with `g y = s` finite, the step `x⁺` has `g x⁺ = r` finite and
+/-- **Fundamental inequality of the proximal gradient step** [Beck, Chapter 10][Beck], with no
+convexity of `f`: for `f` with an `L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex
+`g`, and every `y` with `g y = s` finite, the step `x⁺` has `g x⁺ = r` finite and
 `f x⁺ + r ≤ f x + ⟪f' x, y - x⟫ + s + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)`. -/
 theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -228,7 +240,8 @@ theorem le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
   linarith
 
 /-- **Linear convergence** of the proximal gradient step for a `μ`-strongly convex `f`
-[Beck, Chapter 10]: `‖x⁺ - x⋆‖² ≤ (1 - μ / L) ‖x - x⋆‖²` for a minimizer `x⋆` of `F = f + g`. -/
+[Beck, Chapter 10][Beck]: `‖x⁺ - x⋆‖² ≤ (1 - μ / L) ‖x - x⋆‖²` for a minimizer `x⋆` of
+`F = f + g`. -/
 theorem proxGradStep_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -255,7 +268,7 @@ theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
   rw [zero_div, sub_zero, one_mul] at h
   exact pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.1 h
 
-/-- **Rate of the proximal gradient method** (ISTA) [Beck, Chapter 10]: for the iteration
+/-- **Rate of the proximal gradient method** (ISTA) [Beck, Chapter 10][Beck]: for the iteration
 `x (k + 1) = prox_{g / L} (x k - f' (x k) / L)` and any `y` with `g y = s` finite,
 `f (x (N + 1)) + g (x (N + 1)) - (f y + s) ≤ L ‖x 0 - y‖² / (2 (N + 1))`. -/
 theorem ista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
@@ -320,7 +333,7 @@ theorem ista_rate_of_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f
   refine ⟨r, hr, h.trans_eq ?_⟩
   field_simp
 
-/-- **Rate of gradient descent** with step `1 / L` [Beck, Chapter 10]: for convex `f` with an
+/-- **Rate of gradient descent** with step `1 / L` [Beck, Chapter 10][Beck]: for convex `f` with an
 `L`-Lipschitz gradient and `x (k + 1) = x k - f' (x k) / L`,
 `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` for every `y`. -/
 theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -343,9 +356,10 @@ theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradien
   rw [hr0] at h
   linarith
 
-/-- **Rate of the proximal point method** (Güler 1991; the method is in [BC, Chapter 28]): for a
-proper lower semicontinuous convex `g`, a step `γ > 0` and `x (k + 1) = prox_{γ g} (x k)`,
-`g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` for every `y` with `g y = s` finite. -/
+/-- **Rate of the proximal point method** [Güler][Guler1991] (the method is [BC, Theorem 28.1][BC],
+which has no rate): for a proper lower semicontinuous convex `g`, a step `γ > 0` and
+`x (k + 1) = prox_{γ g} (x k)`, `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` for every `y`
+with `g y = s` finite. -/
 theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
     {γ : ℝ} (hγ : 0 < γ) {x : ℕ → H}
     (hx : ∀ k, x (k + 1) = prox (fun w ↦ (γ : EReal) * g w) (x k)) {y : H} {s : ℝ}
@@ -363,10 +377,10 @@ theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (h
     field_simp
   linarith
 
-/-- **The Lyapunov function of FISTA decreases** (implicit in Beck–Teboulle; [BM, Fact 2.2]): for
-the iteration of `fista_rate` with momentum weights `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, a
-minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the energy
-`t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
+/-- **The Lyapunov function of FISTA decreases** (implicit in [Beck–Teboulle][BeckTeboulle2009];
+[BM, Fact 2.2][BM]): for the iteration of `fista_rate` with momentum weights `t k ≥ 1`,
+`t (k + 1)² - t (k + 1) ≤ t k²`, a minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the
+energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
 theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
@@ -429,7 +443,7 @@ theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradi
   linarith
 
 /-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - x⋆‖²` if `t 0 = 1` and
-`y 0 = x 0` [BM, Fact 2.2]. -/
+`y 0 = x 0` [BM, Fact 2.2][BM]. -/
 theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
@@ -450,12 +464,12 @@ theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
   | succ k ih =>
     exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin k).trans ih
 
-/-- **Rate of FISTA** (Beck–Teboulle) [Beck, Chapter 10]: with momentum weights `t 0 = 1`,
-`t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iteration `y 0 = x 0`,
+/-- **Rate of FISTA** ([Beck–Teboulle][BeckTeboulle2009]) [Beck, Chapter 10][Beck]: with momentum
+weights `t 0 = 1`, `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iteration `y 0 = x 0`,
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
-`F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. The
-Lyapunov function `fista_lyapunov_le` is at most `L / 2 ‖x 0 - x⋆‖²`. -/
+`F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. The Lyapunov
+function `fista_lyapunov_le` is at most `L / 2 ‖x 0 - x⋆‖²`. -/
 theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
@@ -493,7 +507,7 @@ theorem le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
     push_cast
     linarith
 
-/-- **FISTA with the Beck–Teboulle momentum** [Beck, Chapter 10]:
+/-- **FISTA with the Beck–Teboulle momentum** [Beck, Chapter 10][Beck]:
 `F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the `O(1 / k²)` rate. -/
 theorem fista_rate_beckTeboulle (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -589,7 +603,7 @@ section Subgradient
 
 variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
 
-/-- **Subgradient method** [Beck, Chapter 8]: for `x (k + 1) = x k - t k • u k` with
+/-- **Subgradient method** [Beck, Chapter 8][Beck]: for `x (k + 1) = x k - t k • u k` with
 `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G` and `t k ≥ 0`,
 `2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + G² ∑_{k < N} t k²` for every `y`. -/
 theorem subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))

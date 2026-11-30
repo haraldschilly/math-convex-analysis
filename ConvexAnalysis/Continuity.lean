@@ -12,7 +12,10 @@ public import Mathlib.Analysis.Convex.Topology
 /-!
 # Continuity of extended valued convex functions
 
-## Main results
+A convex function `f : E → EReal` on a real normed space with `f x > ⊥` that is bounded above near
+`x` is continuous at `x`; in finite dimension this holds at every interior point of the domain.
+
+## Main statements
 
 * `ConvexAnalysis.ConvexFun.eq_bot_of_mem_interior`: a convex function that takes the value `⊥`
   somewhere is `⊥` on the interior of its domain.
@@ -31,9 +34,13 @@ On a ball where `f` is finite, `f` is the coercion of a real valued convex funct
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 8.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 7 and 10.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapter 8.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 7 and 10.
+
+## Tags
+
+convex function, continuity, extended real valued function, effective domain
 -/
 
 public section
@@ -45,7 +52,7 @@ namespace ConvexAnalysis
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → EReal} {x : E}
 
 /-- A convex function that takes the value `⊥` somewhere is `⊥` on the interior of its domain
-[R, Section 7]. -/
+[R, Section 7][R]. -/
 theorem ConvexFun.eq_bot_of_mem_interior (hf : ConvexFun f) {z y : E} (hz : f z = ⊥)
     (hy : y ∈ interior (effectiveDomain f)) : f y = ⊥ := by
   -- write `y` as a convex combination of `z` and a point `y + ε • (y - z)` of the domain
@@ -101,7 +108,7 @@ theorem ConvexFun.convexOn_toReal (hf : ConvexFun f) {s : Set E} (hs : Convex �
   exact hf.inter (hs.prod convex_univ)
 
 /-- A convex function with `f x > ⊥` that is bounded above near `x` is continuous at `x`
-[BC, Chapter 8]. -/
+[BC, Theorem 8.38][BC] (there for proper `f` on a Hilbert space). -/
 theorem ConvexFun.continuousAt_of_eventually_le (hf : ConvexFun f) (hbot : ⊥ < f x) {M : ℝ}
     (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) : ContinuousAt f x := by
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hM
@@ -134,7 +141,7 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ E]
 
 /-- In finite dimension, a convex function is bounded above near every interior point of its
-domain [R, Section 10]. No properness is needed: if `f` is `⊥` somewhere, it is `⊥` on the
+domain [R, Section 10][R]. No properness is needed: if `f` is `⊥` somewhere, it is `⊥` on the
 interior of its domain. -/
 theorem ConvexFun.exists_eventually_le_of_mem_interior (hf : ConvexFun f)
     (hx : x ∈ interior (effectiveDomain f)) : ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
@@ -155,7 +162,7 @@ theorem ConvexFun.exists_eventually_le_of_mem_interior (hf : ConvexFun f)
   exact EReal.coe_le_coe_iff.2 hy.le
 
 /-- In finite dimension, a convex function is continuous at every interior point of its domain
-where it is greater than `⊥` [R, Section 10]. -/
+where it is greater than `⊥` [R, Section 10][R]. -/
 theorem ConvexFun.continuousAt_of_mem_interior (hf : ConvexFun f)
     (hx : x ∈ interior (effectiveDomain f)) (hbot : ⊥ < f x) : ContinuousAt f x := by
   obtain ⟨M, hM⟩ := hf.exists_eventually_le_of_mem_interior hx

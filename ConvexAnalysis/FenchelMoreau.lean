@@ -11,7 +11,12 @@ public import ConvexAnalysis.SubgradientExistence
 /-!
 # The Fenchel–Moreau theorem
 
-## Main results
+A lower semicontinuous convex function `f : H → EReal` on a real Hilbert space that never takes the
+value `⊥` is the supremum of its continuous affine minorants, and so equals its biconjugate `f**`.
+Consequences: `∂f* = (∂f)⁻¹`, properness of `f*`, `f**` as the lower semicontinuous convex hull,
+and closed convex sets through their support functions.
+
+## Main statements
 
 * `ConvexAnalysis.ConvexFun.exists_affine_minorant_of_lt`: a lower semicontinuous convex
   `f : H → EReal` that never takes the value `⊥` is the supremum of its continuous affine
@@ -57,9 +62,14 @@ outside the domain.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 7, 9, 13 and 16.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 12.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 7, 9, 13 and 16.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 12.
+
+## Tags
+
+Fenchel–Moreau theorem, biconjugate, affine minorant, lower semicontinuous convex hull, support
+function, closed convex hull
 -/
 
 public section
@@ -103,7 +113,7 @@ private theorem exists_separation_of_lt (hf : ConvexFun f) (hlsc : LowerSemicont
   linarith [le_abs_self D]
 
 /-- A lower semicontinuous convex function that never takes the value `⊥` has a continuous
-affine minorant [BC, Chapter 9]. -/
+affine minorant [BC, Theorem 9.20][BC] (there for proper `f`). -/
 theorem ConvexFun.exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) : ∃ u : H, ∃ c : ℝ, ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y := by
   rcases (effectiveDomain f).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
@@ -124,7 +134,7 @@ theorem ConvexFun.exists_affine_minorant (hf : ConvexFun f) (hlsc : LowerSemicon
 
 /-- A lower semicontinuous convex function that never takes the value `⊥` is the supremum of its
 continuous affine minorants: if `t < f x`, there is an affine minorant `⟪·, u⟫ - c` of `f` with
-`t < ⟪x, u⟫ - c` [BC, Chapter 9]. -/
+`t < ⟪x, u⟫ - c` [BC, Corollary 13.42][BC]. -/
 theorem ConvexFun.exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) {x : H} {t : ℝ} (ht : (t : EReal) < f x) :
     ∃ u : H, ∃ c : ℝ, (∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y) ∧ t < ⟪x, u⟫_ℝ - c := by
@@ -167,8 +177,10 @@ theorem ConvexFun.exists_affine_minorant_of_lt (hf : ConvexFun f) (hlsc : LowerS
     rw [e', e]
     linarith [le_abs_self (t - a)]
 
-/-- **Fenchel–Moreau theorem** [BC, Chapter 13], [R, Section 12]: a lower semicontinuous convex
-function that never takes the value `⊥` (a proper one, or `⊤`) equals its biconjugate. -/
+/-- **Fenchel–Moreau theorem** [BC, Theorem 13.37][BC], [R, Section 12][R]: a lower semicontinuous
+convex function that never takes the value `⊥` (a proper one, or `⊤`) equals its biconjugate. [BC]
+states it for proper `f`, as an equivalence (the converse is
+`ConvexAnalysis.fenchelConjugate_fenchelConjugate_eq_iff`). -/
 theorem ConvexFun.fenchelConjugate_fenchelConjugate_eq (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
     fenchelConjugate (fenchelConjugate f) = f := by
@@ -218,7 +230,7 @@ theorem le_fenchelConjugate_fenchelConjugate (hg : ConvexFun g) (hlsc : LowerSem
   exact fenchelConjugate_anti (fenchelConjugate_anti hgf) x
 
 /-- `∂f* = (∂f)⁻¹` for a lower semicontinuous convex `f` that never takes the value `⊥`
-[BC, Chapter 16]: `x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
+[BC, Corollary 16.30][BC]: `x ∈ ∂f* u ↔ u ∈ ∂f x`. -/
 theorem ConvexFun.hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) {u x : H} :
     HasSubgradientAt (fenchelConjugate f) x u ↔ HasSubgradientAt f u x :=
@@ -226,7 +238,8 @@ theorem ConvexFun.hasSubgradientAt_fenchelConjugate_iff (hf : ConvexFun f)
     (by rw [hf.fenchelConjugate_fenchelConjugate_eq hlsc hbot]),
     fun h ↦ h.hasSubgradientAt_fenchelConjugate⟩
 
-/-- The conjugate of a proper lower semicontinuous convex function is proper [BC, Chapter 13]. -/
+/-- The conjugate of a proper lower semicontinuous convex function is proper
+[BC, Theorem 13.37][BC]. -/
 theorem IsProper.isProper_fenchelConjugate (hp : IsProper f) (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) : IsProper (fenchelConjugate f) :=
   isProper_fenchelConjugate_iff.2
@@ -264,7 +277,8 @@ theorem fenchelConjugate_fenchelConjugate_coe_of_finiteDimensional [FiniteDimens
   fenchelConjugate_fenchelConjugate_coe hf hf.locallyLipschitz.continuous.lowerSemicontinuous
 
 /-- A closed convex set is the intersection of the half-spaces `{x | ⟪x, u⟫ ≤ σ_C u}`
-[BC, Chapter 7]; Mathlib's `RCLike.iInter_halfSpaces_eq'` is the form with dual functionals. -/
+[BC, Corollary 7.12][BC]; Mathlib's `RCLike.iInter_halfSpaces_eq'` is the form with dual
+functionals. -/
 theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
     (hcl : IsClosed C) {x : H} :
     x ∈ C ↔ ∀ u, ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u := by

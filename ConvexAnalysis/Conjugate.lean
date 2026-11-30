@@ -11,13 +11,17 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 /-!
 # The Fenchel conjugate
 
+The Fenchel conjugate `f* u = ⨆ x, ⟪x, u⟫ - f x` of an extended valued function `f : H → EReal` on a
+real inner product space, with the Fenchel–Young inequality, subgradients as the case of equality,
+weak Fenchel–Rockafellar duality, a calculus of conjugates, and support functions.
+
 ## Main definitions
 
 * `ConvexAnalysis.fenchelConjugate f`: the Fenchel conjugate `f* u = ⨆ x, ⟪x, u⟫ - f x` of
   `f : H → EReal`, also called the Legendre–Fenchel transform.
 * `ConvexAnalysis.supportFunction C`: the support function `σ_C u = ⨆ x ∈ C, ⟪x, u⟫`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.inner_sub_le_fenchelConjugate`: the **Fenchel–Young inequality**
   `⟪x, u⟫ - f x ≤ f* u`, for every `f`.
@@ -51,9 +55,14 @@ clash with multiplication and `f⋆` with `star`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 13, 15 and 16.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 12 and 13.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 13, 15 and 16.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 12 and 13.
+
+## Tags
+
+Fenchel conjugate, Legendre–Fenchel transform, Fenchel–Young inequality, support function,
+biconjugate, weak duality
 -/
 
 @[expose] public section
@@ -88,7 +97,8 @@ end EReal
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f g : H → EReal}
   {u x : H}
 
-/-- The **Fenchel conjugate** `f* u = ⨆ x, ⟪x, u⟫ - f x` [BC, Chapter 13], [R, Section 12]. -/
+/-- The **Fenchel conjugate** `f* u = ⨆ x, ⟪x, u⟫ - f x` [BC, Definition 13.1][BC],
+[R, Section 12][R]. -/
 noncomputable def fenchelConjugate (f : H → EReal) (u : H) : EReal :=
   ⨆ x, ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x
 
@@ -97,6 +107,7 @@ theorem inner_sub_le_fenchelConjugate (f : H → EReal) (x u : H) :
     ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x ≤ fenchelConjugate f u :=
   le_iSup (fun x ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x) x
 
+/-- `f* u ≤ c` iff `⟪x, u⟫ - f x ≤ c` for every `x`. -/
 theorem fenchelConjugate_le_iff {c : EReal} :
     fenchelConjugate f u ≤ c ↔ ∀ x, ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x ≤ c :=
   iSup_le_iff
@@ -126,11 +137,11 @@ theorem continuous_inner_sub (x : H) (c : EReal) :
       continuous_coe_real_ereal.comp (f := fun u ↦ ⟪x, u⟫_ℝ - r) (by fun_prop)
     simpa [← EReal.coe_sub] using h
 
-/-- The conjugate of any function is convex [BC, Chapter 13]. -/
+/-- The conjugate of any function is convex [BC, Proposition 13.13][BC]. -/
 theorem convexFun_fenchelConjugate (f : H → EReal) : ConvexFun (fenchelConjugate f) :=
   ConvexFun.iSup fun x ↦ convexFun_inner_sub x (f x)
 
-/-- The conjugate of any function is lower semicontinuous [BC, Chapter 13]. -/
+/-- The conjugate of any function is lower semicontinuous [BC, Proposition 13.13][BC]. -/
 theorem lowerSemicontinuous_fenchelConjugate (f : H → EReal) :
     LowerSemicontinuous (fenchelConjugate f) :=
   lowerSemicontinuous_iSup fun x ↦ (continuous_inner_sub x (f x)).lowerSemicontinuous
@@ -152,11 +163,13 @@ theorem fenchelConjugate_eq_top_of_eq_bot (hx : f x = ⊥) (u : H) : fenchelConj
   top_le_iff.1 <| by
     simpa [hx, EReal.coe_sub_bot] using inner_sub_le_fenchelConjugate f x u
 
+/-- The conjugate of the constant function `⊤` is the constant `⊥`. -/
 @[simp]
 theorem fenchelConjugate_top : fenchelConjugate (⊤ : H → EReal) = ⊥ := by
   ext u
   simp [fenchelConjugate, EReal.sub_top]
 
+/-- The conjugate of the constant function `⊥` is the constant `⊤`. -/
 @[simp]
 theorem fenchelConjugate_bot : fenchelConjugate (⊥ : H → EReal) = ⊤ := by
   ext u
@@ -183,8 +196,8 @@ theorem hasSubgradientAt_iff_fenchelConjugate_le {r : ℝ} (hr : f x = r) :
     ring
   rw [e]
 
-/-- **Equality in Fenchel–Young** [BC, Chapter 16]: if `f x = r`, then `u ∈ ∂f x` iff
-`f* u = ⟪x, u⟫ - r`. -/
+/-- **Equality in Fenchel–Young** [BC, Proposition 16.10][BC] (there for proper `f`): if `f x = r`,
+then `u ∈ ∂f x` iff `f* u = ⟪x, u⟫ - r`. -/
 theorem hasSubgradientAt_iff_fenchelConjugate_eq {r : ℝ} (hr : f x = r) :
     HasSubgradientAt f u x ↔ fenchelConjugate f u = ((⟪x, u⟫_ℝ - r : ℝ) : EReal) := by
   refine ⟨fun h ↦ le_antisymm ((hasSubgradientAt_iff_fenchelConjugate_le hr).1 h) ?_,
@@ -299,7 +312,7 @@ theorem inner_le_add_fenchelConjugate (hx : ⊥ < f x) (hf : (effectiveDomain f)
   rw [add_comm]
   exact (EReal.sub_le_iff_le_add (.inl hx.ne') (.inr hb.ne')).1 h
 
-/-- **Equality in Fenchel–Young** for proper `f` [BC, Chapter 16]: `u ∈ ∂f x` iff
+/-- **Equality in Fenchel–Young** for proper `f` [BC, Proposition 16.10][BC]: `u ∈ ∂f x` iff
 `f x + f* u = ⟪x, u⟫`. -/
 theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) :
     HasSubgradientAt f u x ↔ f x + fenchelConjugate f u = ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
@@ -412,8 +425,8 @@ theorem fenchelConjugate_comp_continuousLinearEquiv (A : H ≃L[ℝ] K) (f : K �
   refine iSup_congr fun x ↦ ?_
   simp [ContinuousLinearMap.adjoint_inner_right]
 
-/-- **Weak Fenchel–Rockafellar duality** [BC, Chapter 15], for every `f`, `g` and `A`:
-`-f* (A† w) - g* (-w) ≤ f x + g (A x)`. -/
+/-- **Weak Fenchel–Rockafellar duality** [BC, Propositions 15.18 and 15.21][BC] (there for proper
+`f` and `g`), for every `f`, `g` and `A`: `-f* (A† w) - g* (-w) ≤ f x + g (A x)`. -/
 theorem neg_fenchelConjugate_sub_le_add_comp (f : H → EReal) (g : K → EReal) (A : H →L[ℝ] K)
     (x : H) (w : K) :
     -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) ≤ f x + g (A x) := by
@@ -440,26 +453,31 @@ end LinearMap
 
 section SupportFunction
 
-/-- The **support function** `σ_C u = ⨆ x ∈ C, ⟪x, u⟫` of a set `C` [R, Section 13]; `σ_∅ = ⊥`. -/
+/-- The **support function** `σ_C u = ⨆ x ∈ C, ⟪x, u⟫` of a set `C` [R, Section 13][R];
+`σ_∅ = ⊥`. -/
 noncomputable def supportFunction (C : Set H) (u : H) : EReal :=
   ⨆ x ∈ C, ((⟪x, u⟫_ℝ : ℝ) : EReal)
 
 variable {C D : Set H}
 
+/-- `⟪x, u⟫ ≤ σ_C u` for every `x ∈ C`. -/
 theorem inner_le_supportFunction (hx : x ∈ C) (u : H) :
     ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u :=
   le_iSup₂ (f := fun x (_ : x ∈ C) ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal)) x hx
 
+/-- The support function of the empty set is the constant `⊥`. -/
 @[simp]
 theorem supportFunction_empty : supportFunction (∅ : Set H) = ⊥ := by
   ext u
   simp [supportFunction]
 
+/-- The support function of a nonempty set vanishes at `0`. -/
 theorem supportFunction_zero (hC : C.Nonempty) : supportFunction C 0 = 0 := by
   obtain ⟨x, hx⟩ := hC
   refine le_antisymm (iSup₂_le fun y _ ↦ by simp) ?_
   simpa using inner_le_supportFunction hx 0
 
+/-- The support function is monotone in the set. -/
 theorem supportFunction_mono (h : C ⊆ D) : supportFunction C ≤ supportFunction D :=
   fun _ ↦ biSup_mono h
 
@@ -492,7 +510,7 @@ theorem supportFunction_closedConvexHull (C : Set H) :
     · exact isClosed_le (continuous_coe_real_ereal.comp (by fun_prop)) continuous_const
   exact iSup₂_le fun x hx ↦ hsub hx
 
-/-- The conjugate of the indicator of `C` is the support function of `C` [BC, Chapter 13]. -/
+/-- The conjugate of the indicator of `C` is the support function of `C` [BC, Example 13.3][BC]. -/
 theorem fenchelConjugate_convexIndicator (C : Set H) :
     fenchelConjugate (convexIndicator C) = supportFunction C := by
   ext u
@@ -505,9 +523,11 @@ theorem fenchelConjugate_convexIndicator (C : Set H) :
   · refine le_trans (le_of_eq ?_) (inner_sub_le_fenchelConjugate _ x u)
     rw [convexIndicator_of_mem hx, sub_zero]
 
+/-- Support functions are convex. -/
 theorem convexFun_supportFunction (C : Set H) : ConvexFun (supportFunction C) :=
   fenchelConjugate_convexIndicator C ▸ convexFun_fenchelConjugate _
 
+/-- Support functions are lower semicontinuous. -/
 theorem lowerSemicontinuous_supportFunction (C : Set H) :
     LowerSemicontinuous (supportFunction C) :=
   fenchelConjugate_convexIndicator C ▸ lowerSemicontinuous_fenchelConjugate _
@@ -551,7 +571,7 @@ theorem fenchelConjugate_inner (a : H) :
   · rw [convexIndicator_of_notMem (by simpa [sub_eq_zero] using hu),
       convexIndicator_of_notMem (by simpa using hu)]
 
-/-- `½‖·‖²` is its own conjugate [BC, Chapter 13]. -/
+/-- `½‖·‖²` is its own conjugate [BC, Example 13.6][BC]. -/
 theorem fenchelConjugate_half_norm_sq :
     fenchelConjugate (fun x : H ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) =
       fun u ↦ ((‖u‖ ^ 2 / 2 : ℝ) : EReal) := by
@@ -564,7 +584,7 @@ theorem fenchelConjugate_half_norm_sq :
     congr 1
     ring
 
-/-- The conjugate of the norm is the indicator of the closed unit ball [BC, Chapter 13]. -/
+/-- The conjugate of the norm is the indicator of the closed unit ball [BC, Example 13.3][BC]. -/
 theorem fenchelConjugate_norm :
     fenchelConjugate (fun x : H ↦ (‖x‖ : EReal)) = convexIndicator (Metric.closedBall 0 1) := by
   ext u

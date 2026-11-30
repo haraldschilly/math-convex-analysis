@@ -6,8 +6,9 @@
   PR covers it (`gh search prs --repo leanprover-community/mathlib4 <topic>`). Look also at optlib and
   ReasBook (`README.md`), whose proofs may be adapted with attribution. Record what you find in `DESIGN.md`
   or `ROADMAP.md`.
-- Cite the reference text by chapter, `[BC, Chapter n]`. Give a theorem number only after you have checked
-  it against the book.
+- Cite the reference text by result, `[BC, Theorem 5.5][BC]`, and by chapter, `[BC, Chapter 5][BC]`, only where no
+  single result fits. Give a theorem number only after you have checked it against the book. If the library's
+  statement is more general than the cited one or a special case of it, say so in the docstring.
 
 ## Build
 ```sh
@@ -20,6 +21,23 @@ Files use the module system (`module`, `public import`, `@[expose] public sectio
 Add each new file to `ConvexAnalysis.lean`; `verify/check_sources.sh` fails otherwise. `verify/Axioms.lean`
 checks every declaration, so there is no list to maintain.
 Lines are at most 100 characters.
+
+## Documentation
+Docstrings follow Mathlib's documentation guidelines (https://leanprover-community.github.io/contribute/doc.html);
+doc-gen4 builds the API documentation from them.
+- Every work you cite needs an entry in `docs/references.bib`. Use the short keys already in use (`BC`, `R`, `RW`,
+  `BV`, `Beck`, `Clarke`, `HT`, `NP03`, `BM`, ...) and `AuthorYear` keys otherwise. Check bibliographic data you are
+  not sure of at Crossref.
+- Write citations so that doc-gen4 links them: `[BC, Theorem 5.5][BC]`, `[R, Section 23][R]`,
+  `[Kantorovich–Akilov, Chapter XVIII][KantorovichAkilov1982]`; a bare `[BC]` links as well. In the
+  `## References` section of a module, link each entry to its key:
+  `* [H. H. Bauschke, P. L. Combettes, *Convex Analysis …*][BC], 2nd ed., Springer, 2017, Chapter 5.`
+- Module docstrings start with `# Title` and a summary, followed by the sections in Mathlib's order:
+  `## Main definitions`, `## Main statements`, `## Notation` (if any), `## Implementation notes`, `## References`,
+  `## Tags` (a comma-separated keyword line). Name main results in bold and write Lean names in backticks, fully
+  qualified, so that they link.
+- Every public declaration has a docstring. Check with a scratch file containing `import ConvexAnalysis`,
+  `import Batteries.Linter` and `#lint only docBlame docBlameThm in ConvexAnalysis`.
 
 ## Rules
 - No `sorry`, `axiom` or `native_decide` in committed code. CI fails on any warning.

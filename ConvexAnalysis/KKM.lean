@@ -10,13 +10,18 @@ public import ConvexAnalysis.Simplex
 /-!
 # The Knaster–Kuratowski–Mazurkiewicz lemma
 
+The lemma of Knaster, Kuratowski and Mazurkiewicz: if closed sets `F i` cover, for every finite set
+`J` of indices, the convex hull of the points `a i` with `i ∈ J`, then the sets `F i` have a common
+point. It is proved from Brouwer's theorem, in any real topological vector space, together with Ky
+Fan's version for infinite families.
+
 ## Main definitions
 
 * `ConvexAnalysis.IsKKMMap a F`: the sets `F i` form a **KKM map** for the points `a i` (Dugundji
   and Granas): the convex hull of the points `a i` with `i ∈ J` is covered by the `F i` with
   `i ∈ J`, for every finite `J`. Then `a i ∈ F i` (`IsKKMMap.mem`).
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.probabilitySimplex_inter_iInter_nonempty`: the KKM lemma on the probability
   simplex: closed sets `G i` such that every point `p` of the simplex lies in some `G i` with
@@ -43,11 +48,16 @@ Mathlib has no KKM lemma and no Sperner lemma (see `ConvexAnalysis.Brouwer`).
 
 ## References
 
-* B. Knaster, C. Kuratowski, S. Mazurkiewicz, *Ein Beweis des Fixpunktsatzes für
-  n-dimensionale Simplexe*, Fund. Math. 14 (1929), 132–137.
-* K. Fan, *A generalization of Tychonoff's fixed point theorem*, Math. Ann. 142 (1961),
+* [B. Knaster, C. Kuratowski, S. Mazurkiewicz, *Ein Beweis des Fixpunktsatzes für n-dimensionale
+  Simplexe*][KnasterKuratowskiMazurkiewicz1929], Fund. Math. 14 (1929), 132–137.
+* [K. Fan, *A generalization of Tychonoff's fixed point theorem*][Fan1961], Math. Ann. 142 (1961),
   305–310.
-* A. Granas, J. Dugundji, *Fixed Point Theory*, Springer, 2003.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+
+## Tags
+
+KKM lemma, Knaster–Kuratowski–Mazurkiewicz lemma, KKM map, Ky Fan's lemma, probability simplex,
+Brouwer fixed point theorem
 -/
 
 @[expose] public section
@@ -64,9 +74,9 @@ section KKMMap
 
 variable [AddCommGroup E] [Module ℝ E] {a : ι → E} {F G : ι → Set E}
 
-/-- The sets `F i` form a **KKM map** for the points `a i` (Dugundji and Granas) if the convex
-hull of the points `a i` with `i ∈ J` is covered by the sets `F i` with `i ∈ J`, for every finite
-`J`. -/
+/-- The sets `F i` form a **KKM map** for the points `a i`
+([Granas and Dugundji][GranasDugundji2003]) if the convex hull of the points `a i` with `i ∈ J` is
+covered by the sets `F i` with `i ∈ J`, for every finite `J`. -/
 def IsKKMMap (a : ι → E) (F : ι → Set E) : Prop :=
   ∀ J : Finset ι, convexHull ℝ (a '' J) ⊆ ⋃ i ∈ J, F i
 
@@ -190,10 +200,10 @@ theorem probabilitySimplex_inter_iInter_nonempty [Fintype ι] [Nonempty ι]
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul ℝ E] {a : ι → E} {F : ι → Set E}
 
-/-- The **Knaster–Kuratowski–Mazurkiewicz lemma**: for finitely many points `a i` of a real
-topological vector space and a KKM map of closed sets `F i` (the convex hull of `a '' J` is
-covered by the `F i` with `i ∈ J`, for every finite `J`), the intersection `⋂ i, F i` meets the
-convex hull of the points. -/
+/-- The **Knaster–Kuratowski–Mazurkiewicz lemma** [KKM][KnasterKuratowskiMazurkiewicz1929]: for
+finitely many points `a i` of a real topological vector space and a KKM map of closed sets `F i`
+(the convex hull of `a '' J` is covered by the `F i` with `i ∈ J`, for every finite `J`), the
+intersection `⋂ i, F i` meets the convex hull of the points. -/
 theorem IsKKMMap.convexHull_inter_iInter_nonempty [Finite ι] [Nonempty ι] (h : IsKKMMap a F)
     (hF : ∀ i, IsClosed (F i)) : (convexHull ℝ (range a) ∩ ⋂ i, F i).Nonempty := by
   have := Fintype.ofFinite ι
@@ -208,9 +218,9 @@ theorem IsKKMMap.convexHull_inter_iInter_nonempty [Finite ι] [Nonempty ι] (h :
   exact (convex_convexHull ℝ _).sum_mem (fun i _ ↦ hp.1 i) hp.2 fun i _ ↦
     subset_convexHull ℝ _ (mem_range_self i)
 
-/-- **Ky Fan's KKM lemma**: for points `a i` of a real topological vector space and a KKM map of
-closed sets `F i`, indexed by an arbitrary type, the intersection `⋂ i, F i` is nonempty if one
-of the `F i` is compact. -/
+/-- **Ky Fan's KKM lemma** [Fan][Fan1961]: for points `a i` of a real topological vector space and a
+KKM map of closed sets `F i`, indexed by an arbitrary type, the intersection `⋂ i, F i` is nonempty
+if one of the `F i` is compact. -/
 theorem IsKKMMap.iInter_nonempty_of_isCompact (h : IsKKMMap a F) (hF : ∀ i, IsClosed (F i))
     {i₀ : ι} (hi₀ : IsCompact (F i₀)) : (⋂ i, F i).Nonempty := by
   classical

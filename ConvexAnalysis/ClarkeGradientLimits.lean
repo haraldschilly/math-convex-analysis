@@ -17,14 +17,14 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 For `f : H → ℝ` Lipschitz near `x` in a finite-dimensional real inner product space, `f` is
 differentiable almost everywhere near `x` (Rademacher's theorem), and Clarke's generalized
 gradient is the convex hull of the limits `lim ∇f (x k)` along sequences `x k → x` that avoid a
-given null set `S` and the points where `f` is not differentiable [Clarke, Chapter 2].
+given null set `S` and the points where `f` is not differentiable [Clarke, Chapter 2][Clarke].
 
 ## Main definitions
 
 * `ConvexAnalysis.gradientLimits f x S`: the limits `lim ∇f (x k)` along sequences `x k → x` of
   points outside `S` where `f` is differentiable.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.mem_clarkeSubdifferential_of_tendsto_gradient`,
   `ConvexAnalysis.convexHull_gradientLimits_subset`: limits of gradients lie in `∂_C f x`, in every
@@ -57,9 +57,14 @@ dense, and `f` is continuous, so the inequality holds for every `y` near `x`.
 
 ## References
 
-* F. H. Clarke, *Optimization and Nonsmooth Analysis*, Wiley, 1983, Chapter 2.
-* R. T. Rockafellar, R. J.-B. Wets, *Variational Analysis*, Springer, 1998, Chapter 9
-  (limits of gradients of strictly continuous functions on `ℝⁿ`).
+* [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.
+* [R. T. Rockafellar, R. J.-B. Wets, *Variational Analysis*][RW], Springer, 1998, Chapter 9 (limits
+  of gradients of strictly continuous functions on `ℝⁿ`).
+
+## Tags
+
+Clarke generalized gradient, limits of gradients, Rademacher's theorem, locally Lipschitz function,
+nonsmooth analysis
 -/
 
 @[expose] public section
@@ -130,8 +135,8 @@ theorem norm_le_of_mem_gradientLimits (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith 
     (gradient_mem_clarkeSubdifferential (hd k).2)
 
 /-- **Limits of gradients** lie in Clarke's generalized gradient: if `x i → x`, `f` is
-differentiable at `x i` and `∇f (x i) → u`, then `u ∈ ∂_C f x` [Clarke, Chapter 2]. No Lipschitz
-hypothesis is needed; this is the closed graph of `∂_C f`. -/
+differentiable at `x i` and `∇f (x i) → u`, then `u ∈ ∂_C f x` [Clarke, Chapter 2][Clarke]. No
+Lipschitz hypothesis is needed; this is the closed graph of `∂_C f`. -/
 theorem mem_clarkeSubdifferential_of_tendsto_gradient {ι : Type*} {l : Filter ι} [l.NeBot]
     {xs : ι → H} (hx : Tendsto xs l (𝓝 x)) (hd : ∀ᶠ i in l, DifferentiableAt ℝ f (xs i))
     (hu : Tendsto (fun i ↦ ∇ f (xs i)) l (𝓝 u)) : u ∈ clarkeSubdifferential f x :=
@@ -217,9 +222,9 @@ theorem ae_ae_add_smul_notMem {N : Set H} (hN : μ N = 0) (v : H) :
   filter_upwards [Measure.measure_ae_null_of_prod_null h0] with y hy
   exact ae_iff.2 (measure_mono_null (fun s hs ↦ hNN' (not_not.1 hs)) hy)
 
-/-- **Clarke's directional derivative is controlled by gradients** [Clarke, Chapter 2]: let `f` be
-Lipschitz near `x` in finite dimension and `N` a null set. If at every point `y ∉ N` near `x`,
-`f` is differentiable with `⟪v, ∇f y⟫ ≤ c`, then `f°(x; v) ≤ c`. -/
+/-- **Clarke's directional derivative is controlled by gradients** [Clarke, Chapter 2][Clarke]: let
+`f` be Lipschitz near `x` in finite dimension and `N` a null set. If at every point `y ∉ N` near
+`x`, `f` is differentiable with `⟪v, ∇f y⟫ ≤ c`, then `f°(x; v) ≤ c`. -/
 theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) {N : Set H} (hN : μ N = 0) {c : ℝ}
     (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y ∧ ⟪v, ∇ f y⟫_ℝ ≤ c) :
@@ -274,7 +279,7 @@ theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
 
 /-- `f°(x; v)` is at most the support function of the limits of gradients at `v`: the largest
 `⟪w, v⟫` over the limits `w` of `∇f (x k)` with `x k → x` outside a null set `S`
-[Clarke, Chapter 2]. -/
+[Clarke, Chapter 2][Clarke]. -/
 theorem clarkeDeriv_le_supportFunction_gradientLimits (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hS : μ S = 0) (v : H) :
     clarkeDeriv f x v ≤ supportFunction (gradientLimits f x S) v := by
@@ -317,12 +322,12 @@ theorem clarkeDeriv_le_supportFunction_gradientLimits (hU : U ∈ 𝓝 x)
     exact absurd ((inner_le_supportFunction hwG v).trans_lt hc)
       (not_lt.2 (EReal.coe_le_coe_iff.2 hcw))
 
-/-- **Clarke's theorem on limits of gradients** [Clarke, Chapter 2]: for `f` Lipschitz near `x`
-in a finite-dimensional real inner product space and any null set `S`, Clarke's generalized
-gradient is the convex hull of the limits `lim ∇f (x k)` along sequences `x k → x` of points
-outside `S` at which `f` is differentiable. By Rademacher's theorem
-(`LipschitzOnWith.ae_differentiableWithinAt_of_mem`) the points where `f` is not differentiable
-form a null set near `x`. -/
+/-- **Clarke's theorem on limits of gradients** [Clarke, Chapter 2][Clarke]: for `f` Lipschitz near
+`x` in a finite-dimensional real inner product space and any null set `S`, Clarke's generalized
+gradient is the convex hull of the limits `lim ∇f (x k)` along sequences `x k → x` of points outside
+`S` at which `f` is differentiable. By Rademacher's theorem
+(`LipschitzOnWith.ae_differentiableWithinAt_of_mem`) the points where `f` is not differentiable form
+a null set near `x`. -/
 theorem clarkeSubdifferential_eq_convexHull_gradientLimits (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hS : μ S = 0) :
     clarkeSubdifferential f x = convexHull ℝ (gradientLimits f x S) := by
@@ -334,9 +339,9 @@ theorem clarkeSubdifferential_eq_convexHull_gradientLimits (hU : U ∈ 𝓝 x)
   rw [closedConvexHull_eq_closure_convexHull] at hcl
   exact (isCompact_convexHull (isCompact_gradientLimits hU hf S)).isClosed.closure_subset hcl
 
-/-- **Clarke's formula for `f°` through gradients** [Clarke, Chapter 2]: for `f` Lipschitz near
-`x` in finite dimension and any null set `S`, `f°(x; v)` is the largest `⟪w, v⟫` over the limits
-`w` of `∇f (x k)` with `x k → x` outside `S`. The form as an upper limit of `⟪∇f y, v⟫` is
+/-- **Clarke's formula for `f°` through gradients** [Clarke, Chapter 2][Clarke]: for `f` Lipschitz
+near `x` in finite dimension and any null set `S`, `f°(x; v)` is the largest `⟪w, v⟫` over the
+limits `w` of `∇f (x k)` with `x k → x` outside `S`. The form as an upper limit of `⟪∇f y, v⟫` is
 `clarkeDeriv_eq_limsup_inner_gradient`. -/
 theorem clarkeDeriv_eq_supportFunction_gradientLimits (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hS : μ S = 0) (v : H) :
@@ -346,8 +351,8 @@ theorem clarkeDeriv_eq_supportFunction_gradientLimits (hU : U ∈ 𝓝 x)
   rw [real_inner_comm]
   exact convexHull_gradientLimits_subset f x S (subset_convexHull ℝ _ hw) v
 
-/-- **Clarke's formula for `f°` as an upper limit of gradients** [Clarke, Chapter 2]: for `f`
-Lipschitz near `x` in finite dimension and any null set `S`, `f°(x; v)` is the upper limit of
+/-- **Clarke's formula for `f°` as an upper limit of gradients** [Clarke, Chapter 2][Clarke]: for
+`f` Lipschitz near `x` in finite dimension and any null set `S`, `f°(x; v)` is the upper limit of
 `⟪∇f y, v⟫` as `y → x` through the points outside `S` at which `f` is differentiable. -/
 theorem clarkeDeriv_eq_limsup_inner_gradient (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (hS : μ S = 0) (v : H) :

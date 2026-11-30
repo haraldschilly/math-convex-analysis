@@ -10,6 +10,10 @@ public import ConvexAnalysis.KakutaniFanGlicksberg
 /-!
 # Nash equilibria of finite games
 
+Finite games in mixed strategies: expected payoffs, best responses, and Nash's theorem that every
+finite game has a Nash equilibrium, by Kakutani's fixed point theorem for the best-response
+correspondence.
+
 ## Main definitions
 
 * `ConvexAnalysis.mixedStrategies S`: the probability vectors on a finite set `S`, the probability
@@ -20,7 +24,7 @@ public import ConvexAnalysis.KakutaniFanGlicksberg
   expected payoff when the others play `σ`.
 * `ConvexAnalysis.IsNashEquilibrium u σ`: no player gains by deviating unilaterally from `σ`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.exists_isNashEquilibrium`: **Nash's theorem**. Every finite game has a Nash
   equilibrium in mixed strategies, by Kakutani's theorem for the best-response correspondence.
@@ -49,7 +53,13 @@ file does not depend on either.
 
 ## References
 
-* J. Nash, *Equilibrium points in n-person games*, Proc. Natl. Acad. Sci. USA 36 (1950), 48–49.
+* [J. Nash, *Equilibrium points in n-person games*][Nash1950], Proc. Natl. Acad. Sci. USA 36 (1950),
+  48–49.
+
+## Tags
+
+Nash equilibrium, finite game, mixed strategy, best response, Kakutani fixed point theorem,
+indifference principle
 -/
 
 @[expose] public section
@@ -88,10 +98,12 @@ def IsNashEquilibrium (u : ι → (∀ i, S i) → ℝ) (σ : ∀ i, S i → ℝ
   (∀ i, σ i ∈ mixedStrategies (S i)) ∧
     ∀ i, ∀ τ ∈ mixedStrategies (S i), expectedPayoff u (update σ i τ) i ≤ expectedPayoff u σ i
 
+/-- The strategies of a Nash equilibrium are mixed strategies. -/
 theorem IsNashEquilibrium.mem_mixedStrategies {u : ι → (∀ i, S i) → ℝ} {σ : ∀ i, S i → ℝ}
     (h : IsNashEquilibrium u σ) (i : ι) : σ i ∈ mixedStrategies (S i) :=
   h.1 i
 
+/-- At a Nash equilibrium no player gains by deviating unilaterally to another mixed strategy. -/
 theorem IsNashEquilibrium.expectedPayoff_update_le {u : ι → (∀ i, S i) → ℝ}
     {σ : ∀ i, S i → ℝ} (h : IsNashEquilibrium u σ) (i : ι) {τ : S i → ℝ}
     (hτ : τ ∈ mixedStrategies (S i)) : expectedPayoff u (update σ i τ) i ≤ expectedPayoff u σ i :=
@@ -193,7 +205,8 @@ theorem isNashEquilibrium_iff_forall_single [∀ i, DecidableEq (S i)] {σ : ∀
         Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (h.2 i a) (hτ.1 a)
     _ = expectedPayoff u σ i := by rw [← Finset.sum_mul, hτ.2, one_mul]
 
-/-- **Nash's theorem**: every finite game has a Nash equilibrium in mixed strategies. -/
+/-- **Nash's theorem** [Nash][Nash1950]: every finite game has a Nash equilibrium in mixed
+strategies. -/
 theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilibrium u σ := by
   obtain ⟨σ, -, hσ⟩ := exists_mem_self_of_isClosed_graph
     (K := univ.pi fun i ↦ mixedStrategies (S i))

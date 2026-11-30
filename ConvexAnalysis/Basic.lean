@@ -13,7 +13,9 @@ public import Mathlib.Topology.Semicontinuity.Basic
 # Extended real valued functions
 
 Functions of convex analysis take values in `EReal = [-∞, +∞]` (see `DESIGN.md`). This file
-defines the basic notions for `f : E → EReal`.
+defines the basic notions for `f : E → EReal` on a real vector space `E`: the effective domain,
+proper functions, the epigraph, convexity through the epigraph, and the indicator function, with
+the bridges to Mathlib's `ConvexOn`.
 
 ## Main definitions
 
@@ -24,7 +26,7 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.convexIndicator C`: the indicator function of convex analysis, `0` on `C` and
   `⊤` outside `C`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.convexFun_coe_iff`: for a real valued `f`, `ConvexFun` agrees with Mathlib's
   `ConvexOn ℝ univ f`.
@@ -53,9 +55,14 @@ defines the basic notions for `f : E → EReal`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 1 and 8.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 4.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 1, 8 and 9.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 4.
+
+## Tags
+
+extended real valued function, effective domain, proper function, epigraph, convex function,
+indicator function, lower semicontinuity
 -/
 
 @[expose] public section
@@ -71,6 +78,7 @@ variable {α : Type*}
 /-- The effective domain of `f`: the points where `f` takes a value less than `⊤`. -/
 def effectiveDomain (f : α → EReal) : Set α := {x | f x < ⊤}
 
+/-- Membership in the effective domain: `f x < ⊤`. -/
 @[simp]
 theorem mem_effectiveDomain {f : α → EReal} {x : α} : x ∈ effectiveDomain f ↔ f x < ⊤ :=
   Iff.rfl
@@ -84,13 +92,18 @@ structure IsProper (f : α → EReal) : Prop where
   /-- The function takes a value less than `⊤` somewhere. -/
   nonempty_effectiveDomain : (effectiveDomain f).Nonempty
 
+/-- `f` is proper iff it never takes the value `⊥` and is less than `⊤` somewhere. -/
+add_decl_doc isProper_iff
+
+/-- A proper function never takes the value `⊥`. -/
 theorem IsProper.ne_bot {f : α → EReal} (hf : IsProper f) (x : α) : f x ≠ ⊥ :=
   (hf.bot_lt x).ne'
 
 /-- The epigraph of `f`: the points `(x, t)` of `α × ℝ` with `f x ≤ t`. Only real heights `t` are
-used, as in [R, Section 4]. -/
+used, as in [R, Section 4][R]. -/
 def epigraph (f : α → EReal) : Set (α × ℝ) := {p | f p.1 ≤ p.2}
 
+/-- Membership in the epigraph: `(x, t) ∈ epigraph f` iff `f x ≤ t`. -/
 @[simp]
 theorem mem_epigraph {f : α → EReal} {p : α × ℝ} : p ∈ epigraph f ↔ f p.1 ≤ p.2 :=
   Iff.rfl
@@ -153,8 +166,8 @@ section Scaling
 
 /-! Multiples `x ↦ (c : EReal) * f x` of `f : α → EReal`, written with multiplication since
 `EReal` has no scalar multiplication by reals. Mathlib's `EReal` has `0 * ⊤ = 0 * ⊥ = 0`, so the
-multiple with `c = 0` is the zero function, the convention `0 · ∞ = 0` of [R, Section 4]; it is not
-the indicator of `dom f`. -/
+multiple with `c = 0` is the zero function, the convention `0 · ∞ = 0` of [R, Section 4][R]; it is
+not the indicator of `dom f`. -/
 
 /-- Multiplication by a positive real number, as an order isomorphism of `EReal`. Mathlib has no
 such lemma; a candidate for `Mathlib/Data/EReal/Inv.lean`. -/
@@ -170,6 +183,7 @@ noncomputable def mulOrderIso {c : ℝ} (hc : 0 < c) : EReal ≃o EReal :=
     (fun _ _ h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le))
     (fun _ _ h ↦ mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le)))
 
+/-- The order isomorphism `mulOrderIso hc` is the multiplication by `c`. -/
 @[simp]
 theorem mulOrderIso_apply {c : ℝ} (hc : 0 < c) (a : EReal) : mulOrderIso hc a = c * a :=
   rfl
@@ -194,6 +208,7 @@ noncomputable def addOrderIso (c : ℝ) : EReal ≃o EReal :=
       right_inv := fun _ ↦ EReal.sub_add_cancel }
     (fun _ _ h ↦ add_le_add_left h _) (fun _ _ h ↦ EReal.sub_le_sub h le_rfl)
 
+/-- The order isomorphism `addOrderIso c` is the addition of `c`. -/
 @[simp]
 theorem addOrderIso_apply (c : ℝ) (a : EReal) : addOrderIso c a = a + c :=
   rfl
@@ -208,10 +223,12 @@ theorem ereal_exists_coe_of_add_eq_coe {a b : EReal} {r : ℝ} (h : a + b = r) :
     ∃ a' b' : ℝ, a = a' ∧ b = b' := by
   induction a using EReal.rec <;> induction b using EReal.rec <;> simp_all [← EReal.coe_add]
 
+/-- For `c > 0`, `c * a < ⊤` iff `a < ⊤`. -/
 theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a < ⊤ ↔ a < ⊤ := by
   conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
   exact coe_mul_lt_coe_mul_iff hc
 
+/-- For `c > 0`, `⊥ < c * a` iff `⊥ < a`. -/
 theorem bot_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a : EReal} : ⊥ < (c : EReal) * a ↔ ⊥ < a := by
   conv_lhs => rw [← EReal.coe_mul_bot_of_pos hc]
   exact coe_mul_lt_coe_mul_iff hc
@@ -224,11 +241,13 @@ theorem isMinOn_const_mul_iff {γ : ℝ} {α : Type*} {φ : α → EReal} (hγ :
 
 variable {α : Type*} {f : α → EReal} {c : ℝ}
 
+/-- A positive multiple `c f` has the same effective domain as `f`. -/
 theorem effectiveDomain_const_mul (hc : 0 < c) :
     effectiveDomain (fun x ↦ (c : EReal) * f x) = effectiveDomain f := by
   ext x
   exact coe_mul_lt_top_iff hc
 
+/-- A positive multiple of a proper function is proper. -/
 theorem IsProper.const_mul (hf : IsProper f) (hc : 0 < c) :
     IsProper (fun x ↦ (c : EReal) * f x) :=
   ⟨fun x ↦ (bot_lt_coe_mul_iff hc).2 (hf.bot_lt x),
@@ -248,7 +267,7 @@ section Convex
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- A function `f : E → EReal` is convex if its epigraph is a convex subset of `E × ℝ`
-[R, Section 4], [BC, Chapter 8]. -/
+[R, Section 4][R], [BC, Definition 8.1][BC]. -/
 def ConvexFun (f : E → EReal) : Prop := Convex ℝ (epigraph f)
 
 /-- For a real valued function, `ConvexFun` is Mathlib's `ConvexOn ℝ univ`. -/
@@ -307,6 +326,7 @@ theorem ConvexFun.const_mul {f : E → EReal} (hf : ConvexFun f) {c : ℝ} (hc :
   · rw [ConvexFun, epigraph_const_mul hc]
     exact hf.linear_preimage ((LinearMap.fst ℝ E ℝ).prod (c⁻¹ • LinearMap.snd ℝ E ℝ))
 
+/-- For `c > 0`, the multiple `c f` is convex iff `f` is convex. -/
 theorem convexFun_const_mul_iff {f : E → EReal} {c : ℝ} (hc : 0 < c) :
     ConvexFun (fun x ↦ (c : EReal) * f x) ↔ ConvexFun f := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.const_mul hc.le⟩
@@ -462,7 +482,7 @@ section Topology
 
 variable {α : Type*} [TopologicalSpace α]
 
-/-- `f` is lower semicontinuous iff its epigraph in `α × ℝ` is closed [BC, Chapter 1]. -/
+/-- `f` is lower semicontinuous iff its epigraph in `α × ℝ` is closed [BC, Lemma 1.24][BC]. -/
 protected theorem lowerSemicontinuous_iff_isClosed_epigraph {f : α → EReal} :
     LowerSemicontinuous f ↔ IsClosed (epigraph f) := by
   refine ⟨fun hf ↦ (_root_.lowerSemicontinuous_iff_isClosed_epigraph.1 hf).preimage
@@ -533,7 +553,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
 /-- A lower semicontinuous convex function that takes the value `⊥` somewhere is `⊥` on its whole
 domain: convexity spreads `⊥` along the segment `[y, z)` from a point `y` with `f y = ⊥` to a
 point `z` of the domain (`ConvexFun.apply_smul_add_smul_eq_bot`), and lower semicontinuity at `z`
-gives `f z = ⊥` [BC, Chapter 9]. -/
+gives `f z = ⊥` [BC, Proposition 9.6][BC]. -/
 theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     {y z : E} (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
   have hc : Tendsto (fun t : ℝ ↦ (1 - t) • y + t • z) (𝓝[<] 1) (𝓝 z) := by
@@ -573,24 +593,29 @@ variable {E : Type*}
 `Set.indicator` of the complement with the constant `⊤`. -/
 noncomputable def convexIndicator (C : Set E) : E → EReal := Cᶜ.indicator fun _ ↦ ⊤
 
+/-- The indicator function of `C` is `0` on `C`. -/
 @[simp]
 theorem convexIndicator_of_mem {C : Set E} {x : E} (hx : x ∈ C) : convexIndicator C x = 0 := by
   simp [convexIndicator, hx]
 
+/-- The indicator function of `C` is `⊤` outside `C`. -/
 @[simp]
 theorem convexIndicator_of_notMem {C : Set E} {x : E} (hx : x ∉ C) :
     convexIndicator C x = ⊤ := by
   simp [convexIndicator, hx]
 
+/-- The indicator function of `C` at `x`: `0` if `x ∈ C`, and `⊤` otherwise. -/
 theorem convexIndicator_apply (C : Set E) (x : E) [Decidable (x ∈ C)] :
     convexIndicator C x = if x ∈ C then 0 else ⊤ := by
   split_ifs with hx <;> simp [hx]
 
+/-- The indicator function of the whole space is `0`. -/
 @[simp]
 theorem convexIndicator_univ : convexIndicator (univ : Set E) = 0 := by
   ext x
   simp
 
+/-- The indicator function of the empty set is the constant `⊤`. -/
 @[simp]
 theorem convexIndicator_empty : convexIndicator (∅ : Set E) = ⊤ := by
   ext x

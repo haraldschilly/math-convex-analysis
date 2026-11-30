@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.Box
 public import ConvexAnalysis.Brouwer
 public import ConvexAnalysis.KakutaniFanGlicksberg
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -16,14 +17,14 @@ public import Mathlib.Topology.Instances.Matrix
 /-!
 # Interval Newton methods and the Krawczyk test
 
-Interval methods of global optimization prove that a box `X = Icc a b` in `ι → ℝ` contains
-exactly one zero of a continuous map `f : (ι → ℝ) → ι → ℝ`, or none. They work with a set `𝒜`
-of matrices that encloses the slopes of `f` on `X`: for all `x, y ∈ X`, some `A ∈ 𝒜` satisfies
-`f x - f y = A *ᵥ (x - y)`. In practice `𝒜` is an interval matrix, computed by interval
-arithmetic from bounds on the Jacobian of `f` over `X`. This file proves the existence,
-uniqueness and exclusion tests of Moore, Krawczyk and Neumaier for the exact ranges of the
-operators; a test computed with an interval enclosure of an operator (a superset) follows by
-transitivity of `⊆`.
+Interval methods of global optimization prove that a box `X = Icc a b` in `ι → ℝ` contains exactly
+one zero of a continuous map `f : (ι → ℝ) → ι → ℝ`, or none. They work with a set `𝒜` of matrices
+that encloses the slopes of `f` on `X`: for all `x, y ∈ X`, some `A ∈ 𝒜` satisfies
+`f x - f y = A *ᵥ (x - y)`. In practice `𝒜` is an interval matrix, computed by interval arithmetic
+from bounds on the Jacobian of `f` over `X`. This file proves the existence, uniqueness and
+exclusion tests of [Moore][Moore1977], [Krawczyk][Krawczyk1969] and [Neumaier][Neumaier1990] for the
+exact ranges of the operators; a test computed with an interval enclosure of an operator (a
+superset) follows by transitivity of `⊆`.
 
 ## Main definitions
 
@@ -66,8 +67,9 @@ transitivity of `⊆`.
   bounded by `β` and `𝒜 k` lies within `L · diam (X k)` of a fixed matrix `J` (for example
   `J = f'(x*)` and a Lipschitz Jacobian), then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`, and the
   diameters tend to `0` once `4 β L diam (X 0) < 1`.
-* `ConvexAnalysis.diam_Icc_sInf_sSup`: the interval hull `Icc (sInf s) (sSup s)` of a bounded set
-  `s` (the smallest box containing it) has the diameter of `s`, in the sup norm.
+* `ConvexAnalysis.diam_Icc_sInf_sSup` (in `ConvexAnalysis.Box`): the interval hull
+  `Icc (sInf s) (sSup s)` of a bounded set `s` (the smallest box containing it) has the diameter of
+  `s`, in the sup norm.
 * `ConvexAnalysis.not_isLocalMin_of_intervalNewton_inter_eq_empty`,
   `ConvexAnalysis.exists_eq_zero_and_isLocalMin_eq_of_krawczyk_subset_interior`: global
   optimization. Applied to the gradient `g` of `φ`, the exclusion test discards boxes without a
@@ -121,17 +123,17 @@ methods (searched on 2026-11-30).
 
 ## References
 
-* R. E. Moore, *Interval Analysis*, Prentice-Hall, 1966.
-* R. Krawczyk, *Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken*,
-  Computing 4 (1969), 187–201.
-* R. E. Moore, *A test for existence of solutions to nonlinear systems*, SIAM J. Numer. Anal. 14
-  (1977), 611–615.
-* A. Neumaier, *Interval Methods for Systems of Equations*, Cambridge University Press, 1990,
-  Chapter 5.
-* E. Hansen, G. W. Walster, *Global Optimization Using Interval Analysis*, 2nd ed., Marcel
-  Dekker, 2004.
-* S. M. Rump, *Verification methods: Rigorous results using floating-point arithmetic*, Acta
-  Numerica 19 (2010).
+* [R. E. Moore, *Interval Analysis*][Moore1966], Prentice-Hall, 1966.
+* [R. Krawczyk, *Newton-Algorithmen zur Bestimmung von Nullstellen mit
+  Fehlerschranken*][Krawczyk1969], Computing 4 (1969), 187–201.
+* [R. E. Moore, *A test for existence of solutions to nonlinear systems*][Moore1977], SIAM J. Numer.
+  Anal. 14 (1977), 611–615.
+* [A. Neumaier, *Interval Methods for Systems of Equations*][Neumaier1990], Cambridge University
+  Press, 1990, Chapter 5.
+* [E. Hansen, G. W. Walster, *Global Optimization Using Interval Analysis*][HansenWalster2004], 2nd
+  ed., Marcel Dekker, 2004.
+* [S. M. Rump, *Verification methods: Rigorous results using floating-point arithmetic*][Rump2010],
+  Acta Numerica 19 (2010), 287–449.
 
 ## Tags
 
@@ -176,69 +178,6 @@ theorem isCompact_matrixIcc [Finite m] [Finite n] (A₁ A₂ : Matrix m n ℝ) :
   exact isCompact_univ_pi fun i ↦ isCompact_univ_pi fun j ↦ isCompact_Icc
 
 end MatrixIcc
-
-/-! ### Boxes in `ι → ℝ` -/
-
-section Box
-
-variable {ι : Type*}
-
-/-- The interior of a box `Icc a b` in `ι → ℝ` is the open box: `a i < x i < b i` for all `i`. -/
-theorem interior_Icc_pi [Finite ι] (a b : ι → ℝ) :
-    interior (Icc a b) = Set.pi univ fun i ↦ Ioo (a i) (b i) := by
-  rw [← pi_univ_Icc, interior_pi_set finite_univ]
-  simp
-
-/-- The diameter of a box `Icc a b` in `ι → ℝ` (with the sup norm) is its width `‖b - a‖`, the
-largest side length. -/
-theorem diam_Icc_eq_norm_sub [Fintype ι] {a b : ι → ℝ} (hab : a ≤ b) :
-    Metric.diam (Icc a b) = ‖b - a‖ := by
-  refine le_antisymm (Metric.diam_le_of_forall_dist_le (norm_nonneg _) fun x hx y hy ↦ ?_) ?_
-  · rw [dist_eq_norm]
-    refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_
-    refine le_trans ?_ (norm_le_pi_norm (b - a) i)
-    rw [Pi.sub_apply, Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_nonneg (sub_nonneg.2 (hab i)), abs_sub_le_iff]
-    constructor <;> linarith [hx.1 i, hx.2 i, hy.1 i, hy.2 i]
-  · rw [← dist_eq_norm]
-    exact Metric.dist_le_diam_of_mem isCompact_Icc.isBounded ⟨hab, le_rfl⟩ ⟨le_rfl, hab⟩
-
-/-- The **interval hull** `Icc (sInf s) (sSup s)` of a nonempty set `s` in `ι → ℝ` is the
-smallest box containing `s`; `sInf` and `sSup` in `ι → ℝ` are taken coordinatewise, so the sides
-of the hull are the ranges of the coordinates on `s`. A bounded set lies in its hull by Mathlib's
-`Bornology.IsBounded.subset_Icc_sInf_sSup`. -/
-theorem Icc_sInf_sSup_subset {s : Set (ι → ℝ)} (hne : s.Nonempty) {a b : ι → ℝ}
-    (h : s ⊆ Icc a b) : Icc (sInf s) (sSup s) ⊆ Icc a b :=
-  Icc_subset_Icc (le_csInf hne fun _ hx ↦ (h hx).1) (csSup_le hne fun _ hx ↦ (h hx).2)
-
-/-- The **interval hull of a bounded set has the same diameter** as the set, for the sup norm of
-`ι → ℝ`: each side `sSup s i - sInf s i` is the supremum of `x i - y i ≤ ‖x - y‖` over
-`x, y ∈ s`. -/
-theorem diam_Icc_sInf_sSup [Fintype ι] {s : Set (ι → ℝ)} (hs : Bornology.IsBounded s) :
-    Metric.diam (Icc (sInf s) (sSup s)) = Metric.diam s := by
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · have : sInf (∅ : Set (ι → ℝ)) = sSup ∅ := funext fun i ↦ by simp [sInf_apply, sSup_apply]
-    simp [this]
-  refine le_antisymm ?_ (Metric.diam_mono hs.subset_Icc_sInf_sSup isCompact_Icc.isBounded)
-  have hab : sInf s ≤ sSup s := csInf_le_csSup hne hs.bddBelow hs.bddAbove
-  rw [diam_Icc_eq_norm_sub hab]
-  refine (pi_norm_le_iff_of_nonneg Metric.diam_nonneg).2 fun i ↦ ?_
-  rw [Pi.sub_apply, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (hab i))]
-  have : Nonempty s := hne.to_subtype
-  rw [sSup_apply, sInf_apply, sub_le_iff_le_add]
-  refine ciSup_le fun x ↦ ?_
-  rw [← sub_le_iff_le_add']
-  refine le_ciInf fun y ↦ ?_
-  rw [sub_le_comm]
-  calc x.1 i - y.1 i ≤ ‖(x.1 - y.1) i‖ := by
-        rw [Pi.sub_apply, Real.norm_eq_abs]
-        exact le_abs_self _
-    _ ≤ ‖x.1 - y.1‖ := norm_le_pi_norm _ i
-    _ ≤ Metric.diam s := by
-        rw [← dist_eq_norm]
-        exact Metric.dist_le_diam_of_mem hs x.2 y.2
-
-end Box
 
 /-! ### Slope enclosures -/
 
@@ -409,6 +348,7 @@ def krawczyk (f : (ι → ℝ) → ι → ℝ) (𝒜 : Set (Matrix ι ι ℝ)) (
     (s : Set (ι → ℝ)) : Set (ι → ℝ) :=
   image2 (fun A x ↦ x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀)) 𝒜 s
 
+/-- Membership in the range of the Krawczyk operator. -/
 theorem mem_krawczyk {z : ι → ℝ} :
     z ∈ krawczyk f 𝒜 Y x₀ s ↔ ∃ A ∈ 𝒜, ∃ x ∈ s, x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) = z :=
   mem_image2
@@ -452,7 +392,7 @@ theorem exists_isFixedPt_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   exact sub_mulVec_mem_krawczyk hA hx h
 
-/-- The **Krawczyk existence test** (Moore 1977): if `𝒜` encloses the slopes of `f` at
+/-- The **Krawczyk existence test** ([Moore 1977][Moore1977]): if `𝒜` encloses the slopes of `f` at
 `x₀` on the box `X = Icc a b`, `Y` is invertible and `K(X) ⊆ X`, then `f` has a zero in `X`. -/
 theorem exists_eq_zero_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
     (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b)) (hY : IsUnit Y)
@@ -540,9 +480,9 @@ theorem isUnit_of_mem_of_krawczyk_subset_interior (hab : a ≤ b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) (hA : A ∈ 𝒜) : IsUnit A :=
   isUnit_of_mul_isUnit_right (isUnit_mul_of_krawczyk_subset_interior hab hK hA)
 
-/-- The **strict Krawczyk test** (as in Rump's survey): if `𝒜` encloses the slopes of the continuous
-map `f` on the box `X = Icc a b`, `x₀ ∈ X`, and `K(X) ⊆ interior X`, then `f` has exactly one
-zero in `X`. No invertibility of `Y` or of the members of `𝒜` is assumed: it follows. -/
+/-- The **strict Krawczyk test** (as in [Rump's survey][Rump2010]): if `𝒜` encloses the slopes of
+the continuous map `f` on the box `X = Icc a b`, `x₀ ∈ X`, and `K(X) ⊆ interior X`, then `f` has
+exactly one zero in `X`. No invertibility of `Y` or of the members of `𝒜` is assumed: it follows. -/
 theorem existsUnique_eq_zero_of_krawczyk_subset_interior (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) :
@@ -572,6 +512,8 @@ def intervalNewton (f : (ι → ℝ) → ι → ℝ) (𝒜 : Set (Matrix ι ι �
     Set (ι → ℝ) :=
   {z | ∃ A ∈ 𝒜, A *ᵥ (x₀ - z) = f x₀}
 
+/-- Membership in the interval Newton operator: `z ∈ N(X)` iff `A *ᵥ (x₀ - z) = f x₀` for
+some `A ∈ 𝒜`. -/
 theorem mem_intervalNewton {z : ι → ℝ} :
     z ∈ intervalNewton f 𝒜 x₀ ↔ ∃ A ∈ 𝒜, A *ᵥ (x₀ - z) = f x₀ :=
   Iff.rfl
@@ -665,10 +607,10 @@ theorem exists_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
   rw [← neg_sub x₀ p.1, mulVec_neg, hp.1] at h
   exact ⟨p.1, hpK.1, by simpa using h⟩
 
-/-- The **interval Newton existence and uniqueness test** (compare Neumaier, Chapter 5): let `𝒜`
-be a compact convex set of invertible matrices (for example an interval matrix without singular
-members) that encloses the slopes of the continuous map `f` on the box `X = Icc a b`, and
-`x₀ ∈ X`. If `N ⊆ X`, then `f` has exactly one zero in `X`. -/
+/-- The **interval Newton existence and uniqueness test** (compare
+[Neumaier, Chapter 5][Neumaier1990]): let `𝒜` be a compact convex set of invertible matrices (for
+example an interval matrix without singular members) that encloses the slopes of the continuous map
+`f` on the box `X = Icc a b`, and `x₀ ∈ X`. If `N ⊆ X`, then `f` has exactly one zero in `X`. -/
 theorem existsUnique_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
     (hunit : ∀ A ∈ 𝒜, IsUnit A) (hs : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)

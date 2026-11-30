@@ -10,7 +10,12 @@ public import ConvexAnalysis.Simplex
 /-!
 # Schauder's fixed point theorem
 
-## Main results
+Schauder's fixed point theorem: a continuous self-map of a nonempty compact convex set in a real
+normed space has a fixed point. It follows from Brouwer's theorem through the Schauder projection
+onto the convex hull of finitely many points; the form of Granas and Dugundji needs neither a closed
+domain nor completeness.
+
+## Main statements
 
 * `ConvexAnalysis.continuousOn_centerMass_max_sub_dist` and
   `ConvexAnalysis.centerMass_max_sub_dist_mem_convexHull`: the **Schauder projection**. If the
@@ -57,8 +62,14 @@ Mathlib has no Schauder theorem.
 
 ## References
 
-* J. Schauder, *Der Fixpunktsatz in Funktionalräumen*, Studia Math. 2 (1930), 171–180.
-* A. Granas, J. Dugundji, *Fixed Point Theory*, Springer, 2003.
+* [J. Schauder, *Der Fixpunktsatz in Funktionalräumen*][Schauder1930], Studia Math. 2 (1930),
+  171–180.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+
+## Tags
+
+Schauder fixed point theorem, Schauder projection, compact convex set, Brouwer fixed point theorem,
+totally bounded image
 -/
 
 public section
@@ -193,9 +204,9 @@ private theorem exists_mem_norm_sub_lt_of_totallyBounded_image {C : Set E} (hCc 
   rw [mem_ball, dist_comm, dist_eq_norm] at hx'
   exact ⟨x, hxC, hx'⟩
 
-/-- **Schauder's fixed point theorem** in the form of Granas and Dugundji: a continuous map `f`
-of a nonempty convex set `C` in a real normed space into a compact set `L ⊆ C` has a fixed point.
-Neither closedness of `C` nor completeness of the space is needed. -/
+/-- **Schauder's fixed point theorem** in the form of [Granas and Dugundji][GranasDugundji2003]: a
+continuous map `f` of a nonempty convex set `C` in a real normed space into a compact set `L ⊆ C`
+has a fixed point. Neither closedness of `C` nor completeness of the space is needed. -/
 theorem exists_isFixedPt_of_convex_of_mapsTo_isCompact {C L : Set E} (hCc : Convex ℝ C)
     (hne : C.Nonempty) {f : E → E} (hf : ContinuousOn f C) (hL : IsCompact L) (hLC : L ⊆ C)
     (hfL : MapsTo f C L) : ∃ x ∈ C, IsFixedPt f x := by
@@ -212,8 +223,8 @@ theorem exists_isFixedPt_of_convex_of_mapsTo_isCompact {C L : Set E} (hCc : Conv
       (tendsto_nhdsWithin_iff.2 ⟨hxlim, Eventually.of_forall fun n ↦ hxC (φ n)⟩)
   exact ⟨y, hLC hyL, tendsto_nhds_unique hfy hlim⟩
 
-/-- **Schauder's fixed point theorem**: a continuous self-map of a nonempty compact convex set in
-a real normed space has a fixed point. Brouwer's theorem
+/-- **Schauder's fixed point theorem** [Schauder][Schauder1930]: a continuous self-map of a nonempty
+compact convex set in a real normed space has a fixed point. Brouwer's theorem
 (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional`) is the
 finite-dimensional case. -/
 theorem exists_isFixedPt_of_isCompact_of_convex {K : Set E} (hK : IsCompact K)

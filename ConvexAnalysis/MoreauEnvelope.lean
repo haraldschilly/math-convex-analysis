@@ -12,12 +12,16 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 /-!
 # The Moreau envelope
 
+The Moreau envelope `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` of `f : H → EReal`. For a proper lower
+semicontinuous convex `f` on a real Hilbert space it is a real valued convex `C¹` function with a
+`γ⁻¹`-Lipschitz gradient `(x - prox_{γf} x) / γ`, and it has the same minimizers as `f`.
+
 ## Main definitions
 
 * `ConvexAnalysis.moreauEnvelope γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)`, the Moreau envelope (Moreau–
   Yosida regularization) of `f : H → EReal` with parameter `γ`.
 
-## Main results
+## Main statements
 
 For every `f` and `γ > 0`:
 
@@ -53,8 +57,13 @@ follows from the existence of subgradients everywhere: then `e** = e`.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 12 and 24.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 13 and 14.
+
+## Tags
+
+Moreau envelope, Moreau–Yosida regularization, proximal operator, Moreau's identity,
+infimal convolution, smoothing
 -/
 
 @[expose] public section
@@ -66,8 +75,8 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal} {γ : ℝ}
 
-/-- The **Moreau envelope** `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` [BC, Chapter 12]. It is meant
-for `γ > 0`; for `γ = 0` Lean's `a / 0 = 0` makes it the constant `⨅ y, f y`. -/
+/-- The **Moreau envelope** `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` [BC, Definition 12.20][BC]. It is
+meant for `γ > 0`; for `γ = 0` Lean's `a / 0 = 0` makes it the constant `⨅ y, f y`. -/
 noncomputable def moreauEnvelope (γ : ℝ) (f : H → EReal) (x : H) : EReal :=
   ⨅ y, f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal)
 
@@ -160,7 +169,7 @@ theorem HasSubgradientAt.hasSubgradientAt_moreauEnvelope {p x : H} (hγ : 0 < γ
   nlinarith [this]
 
 /-- The conjugate of the Moreau envelope: `(e_γ f)* = f* + γ ‖·‖² / 2`, for every `f` and `γ > 0`
-[BC, Chapter 13]. -/
+[BC, Proposition 13.24][BC] (there for `f` with values in `]-∞, +∞]`). -/
 theorem fenchelConjugate_moreauEnvelope (hγ : 0 < γ) (f : H → EReal) (u : H) :
     fenchelConjugate (moreauEnvelope γ f) u =
       fenchelConjugate f u + ((γ * ‖u‖ ^ 2 / 2 : ℝ) : EReal) := by
@@ -206,8 +215,9 @@ theorem HasSubgradientAt.moreauEnvelope_one_eq {p x : H} (h : HasSubgradientAt f
   have := h.isProxAt y
   simpa using this
 
-/-- **Moreau's identity** `e₁ f x + e₁ f* x = ‖x‖² / 2` [BC, Chapter 14], at every `x` with
-`x - p ∈ ∂f p` for some `p`, for every `f`. -/
+/-- **Moreau's identity** `e₁ f x + e₁ f* x = ‖x‖² / 2` [BC, Theorem 14.3][BC], at every `x` with
+`x - p ∈ ∂f p` for some `p`, for every `f`. [BC] states it at every `x` for proper lower
+semicontinuous convex `f`; this pointwise form implies it. -/
 theorem HasSubgradientAt.moreauEnvelope_add_moreauEnvelope_fenchelConjugate {p x : H}
     (h : HasSubgradientAt f (x - p) p) :
     moreauEnvelope 1 f x + moreauEnvelope 1 (fenchelConjugate f) x =
@@ -249,7 +259,8 @@ variable [CompleteSpace H] (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) (hp
 include hf hlsc hp hγ
 
 omit hp in
-/-- The infimum in the Moreau envelope is attained at `prox_{γf} x` [BC, Chapter 12]. -/
+/-- The infimum in the Moreau envelope is attained at `prox_{γf} x`
+[BC, Definition 12.23, Remark 12.24][BC]. -/
 theorem ConvexFun.moreauEnvelope_eq (x : H) :
     moreauEnvelope γ f x = f (prox (fun y ↦ (γ : EReal) * f y) x) +
       ((‖prox (fun y ↦ (γ : EReal) * f y) x - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) :=
@@ -283,8 +294,8 @@ theorem ConvexFun.hasSubgradientAt_moreauEnvelope (x : H) :
       (γ⁻¹ • (x - prox (fun y ↦ (γ : EReal) * f y) x)) x :=
   ((hf.prox_const_mul_eq_iff hlsc hp hγ).1 rfl).hasSubgradientAt_moreauEnvelope hγ
 
-/-- The Moreau envelope is convex [BC, Chapter 12]: it has a subgradient everywhere, so it equals
-its biconjugate. -/
+/-- The Moreau envelope is convex [BC, Proposition 12.11][BC]: it has a subgradient everywhere, so
+it equals its biconjugate. -/
 theorem ConvexFun.convexFun_moreauEnvelope : ConvexFun (moreauEnvelope γ f) := by
   have e : fenchelConjugate (fenchelConjugate (moreauEnvelope γ f)) = moreauEnvelope γ f :=
     funext fun x ↦ (hf.hasSubgradientAt_moreauEnvelope hlsc hp hγ x
@@ -300,7 +311,7 @@ theorem ConvexFun.convexOn_moreauEnvelope :
   exact hf.moreauEnvelope_eq_coe hlsc hp hγ x |>.symm
 
 /-- The Moreau envelope is Fréchet differentiable with gradient `(x - prox_{γf} x) / γ`
-[BC, Chapter 12]. -/
+[BC, Proposition 12.30][BC]. -/
 theorem ConvexFun.hasGradientAt_moreauEnvelope (x : H) :
     HasGradientAt (fun y ↦ (moreauEnvelope γ f y).toReal)
       (γ⁻¹ • (x - prox (fun y ↦ (γ : EReal) * f y) x)) x := by
@@ -327,7 +338,7 @@ theorem ConvexFun.gradient_moreauEnvelope :
       fun x ↦ γ⁻¹ • (x - prox (fun y ↦ (γ : EReal) * f y) x) :=
   funext fun x ↦ (hf.hasGradientAt_moreauEnvelope hlsc hp hγ x).gradient
 
-/-- The gradient of the Moreau envelope is `γ⁻¹`-Lipschitz [BC, Chapter 12]. -/
+/-- The gradient of the Moreau envelope is `γ⁻¹`-Lipschitz [BC, Proposition 12.30][BC]. -/
 theorem ConvexFun.lipschitzWith_gradient_moreauEnvelope :
     LipschitzWith ⟨γ⁻¹, (inv_pos.2 hγ).le⟩ (gradient fun y ↦ (moreauEnvelope γ f y).toReal) := by
   rw [hf.gradient_moreauEnvelope hlsc hp hγ]

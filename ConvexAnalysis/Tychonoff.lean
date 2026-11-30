@@ -13,7 +13,11 @@ import Mathlib.Analysis.Convex.Gauge
 /-!
 # Tychonoff's fixed point theorem
 
-## Main results
+Tychonoff's fixed point theorem: a continuous self-map of a nonempty compact convex set in a
+Hausdorff locally convex real topological vector space has a fixed point. The proof follows
+Schauder's, with the gauge of a convex neighbourhood of `0` in place of the norm.
+
+## Main statements
 
 * `ConvexAnalysis.exists_mem_convexHull_biUnion_sub_mem`: approximate fixed points in a locally
   convex space. If `g` maps a nonempty convex set `C` continuously into a compact set `L` and the
@@ -45,8 +49,13 @@ Mathlib has no Tychonoff fixed point theorem and no open pull request for it (se
 
 ## References
 
-* A. Tychonoff, *Ein Fixpunktsatz*, Math. Ann. 111 (1935), 767–776.
-* A. Granas, J. Dugundji, *Fixed Point Theory*, Springer, 2003.
+* [A. Tychonoff, *Ein Fixpunktsatz*][Tychonoff1935], Math. Ann. 111 (1935), 767–776.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+
+## Tags
+
+Tychonoff fixed point theorem, locally convex space, gauge, compact convex set, approximate fixed
+point
 -/
 
 public section
@@ -93,9 +102,10 @@ theorem exists_mem_convexHull_biUnion_sub_mem {C L : Set E} (hC : Convex ℝ C) 
   rintro _ ⟨a, ha, rfl⟩
   exact mem_biUnion ⟨htL _ a.2, hWV (hwV a x ha)⟩ (hy _ (htL _ a.2))
 
-/-- **Tychonoff's fixed point theorem** in the form of Granas and Dugundji: a continuous map `f`
-of a nonempty convex set `C` in a Hausdorff locally convex real topological vector space into a
-compact set `L ⊆ C` has a fixed point. Neither closedness of `C` nor completeness is needed.
+/-- **Tychonoff's fixed point theorem** in the form of [Granas and Dugundji][GranasDugundji2003]: a
+continuous map `f` of a nonempty convex set `C` in a Hausdorff locally convex real topological
+vector space into a compact set `L ⊆ C` has a fixed point. Neither closedness of `C` nor
+completeness is needed.
 
 The Hausdorff property is needed: for `ℝ` with the indiscrete topology, a locally convex space in
 which every set is compact, `x ↦ x + 1` is a continuous self-map without fixed points. -/
@@ -134,9 +144,10 @@ theorem exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace [T2
     (hf y (hLC hyL)).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hx, hC𝓤⟩)
   exact ⟨y, hLC hyL, tendsto_nhds_unique h2 h1⟩
 
-/-- **Tychonoff's fixed point theorem**: a continuous self-map of a nonempty compact convex set in
-a Hausdorff locally convex real topological vector space has a fixed point. Schauder's theorem
-(`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) is the case of a normed space. -/
+/-- **Tychonoff's fixed point theorem** [Tychonoff][Tychonoff1935]: a continuous self-map of a
+nonempty compact convex set in a Hausdorff locally convex real topological vector space has a fixed
+point. Schauder's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`) is the case of
+a normed space. -/
 theorem exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace [T2Space E] {K : Set E}
     (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {f : E → E} (hf : ContinuousOn f K)
     (hfK : MapsTo f K K) : ∃ x ∈ K, IsFixedPt f x :=

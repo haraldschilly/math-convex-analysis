@@ -24,7 +24,7 @@ every `y`. We express weak convergence with Mathlib's weak topology `WeakSpace �
 API (closed sets, semicontinuity, uniqueness of limits) applies. A *weak sequential cluster point*
 of `x` is a `z` with `x ∘ φ ⇀ z` for some strictly monotone `φ`; statements spell this out.
 
-## Main results
+## Main statements
 
 In a real locally convex space `E`:
 
@@ -77,12 +77,17 @@ In a real inner product space `H`:
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapters 2, 3 and 9.
-* Z. Opial, *Weak convergence of the sequence of successive approximations for nonexpansive
-  mappings*, Bull. Amer. Math. Soc. 73 (1967), 591–597.
-* S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
-  gradients*, arXiv:2511.12665 (2025).
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 2, 3, 9 and 11.
+* [Z. Opial, *Weak convergence of the sequence of successive approximations for nonexpansive
+  mappings*][Opial1967], Bull. Amer. Math. Soc. 73 (1967), 591–597.
+* [S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
+  gradients*][Salzo2025], arXiv:2511.12665 (2025).
+
+## Tags
+
+weak convergence, weak topology, Hilbert space, weak sequential compactness, Banach–Alaoglu
+theorem, weak lower semicontinuity, Opial's lemma, Radon–Riesz property
 -/
 
 @[expose] public section
@@ -119,7 +124,7 @@ theorem tendsto_apply_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : �
     Tendsto (fun k ↦ φ (x k)) l (𝓝 (φ z)) :=
   ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) φ).tendsto _).comp h
 
-/-- A closed convex set is weakly closed [BC, Chapter 3]. -/
+/-- A closed convex set is weakly closed [BC, Theorem 3.34][BC]. -/
 theorem Convex.isClosed_image_toWeakSpace {s : Set E} (hs : Convex ℝ s) (hsc : IsClosed s) :
     IsClosed (toWeakSpace ℝ E '' s) := by
   have h := hs.toWeakSpace_closure ℝ
@@ -135,12 +140,12 @@ theorem isClosed_of_isClosed_image_toWeakSpace {s : Set E}
   simpa only [(toWeakSpace ℝ E).injective.preimage_image] using
     hs.preimage WeakSpace.continuous_toWeakSpace
 
-/-- A convex set is weakly closed iff it is closed [BC, Chapter 3]. -/
+/-- A convex set is weakly closed iff it is closed [BC, Theorem 3.34][BC]. -/
 theorem Convex.isClosed_image_toWeakSpace_iff {s : Set E} (hs : Convex ℝ s) :
     IsClosed (toWeakSpace ℝ E '' s) ↔ IsClosed s :=
   ⟨isClosed_of_isClosed_image_toWeakSpace, Convex.isClosed_image_toWeakSpace hs⟩
 
-/-- A closed convex set contains the weak limits of its sequences [BC, Chapter 3]. -/
+/-- A closed convex set contains the weak limits of its sequences [BC, Corollary 3.35][BC]. -/
 theorem Convex.mem_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot] {s : Set E}
     (hs : Convex ℝ s) (hsc : IsClosed s) {x : ι → E} {z : E}
     (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z)))
@@ -149,7 +154,7 @@ theorem Convex.mem_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
     (hx.mono fun k hk ↦ mem_image_of_mem _ hk)
   rwa [(toWeakSpace ℝ E).injective hyz] at hy
 
-/-- **Weak lower semicontinuity** [BC, Chapter 9]: a lower semicontinuous convex function is
+/-- **Weak lower semicontinuity** [BC, Theorem 9.1][BC]: a lower semicontinuous convex function is
 lower semicontinuous for the weak topology. -/
 theorem ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm {f : E → EReal} (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) : LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) := by
@@ -165,7 +170,7 @@ theorem ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm {f : E → EReal} (h
   refine hyt.trans (not_le.1 fun h ↦ hw' ⟨_, h, ?_⟩)
   simp
 
-/-- **Weak lower semicontinuity**, sequential form [BC, Chapter 9]: for a lower semicontinuous
+/-- **Weak lower semicontinuity**, sequential form [BC, Theorem 9.1][BC]: for a lower semicontinuous
 convex `f` and `x ⇀ z`, `f z ≤ liminf f (x k)`. -/
 theorem ConvexFun.le_liminf_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {f : E → EReal}
     (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) {x : ι → E} {z : E}
@@ -178,7 +183,8 @@ theorem ConvexFun.le_liminf_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} 
   simpa using hk.le
 
 /-- The weak sequential cluster points of a **minimizing sequence** of a lower semicontinuous
-convex function are minimizers [BC, Chapter 9]: if `f (x k) → inf f` and `x ∘ φ ⇀ z`, then `z`
+convex function are minimizers (compare [BC, Proposition 11.21][BC], for a weakly convergent
+minimizing sequence): if `f (x k) → inf f` and `x ∘ φ ⇀ z`, then `z`
 minimizes `f`. -/
 theorem ConvexFun.isMinOn_of_tendsto_toWeakSpace {f : E → EReal} (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) {x : ℕ → E}
@@ -198,9 +204,9 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A weakly convergent sequence in a real normed space is bounded [BC, Chapter 2], by the uniform
-boundedness principle on the dual space, which is complete: the functionals
-`φ ↦ φ (x k)` on the dual are pointwise bounded. -/
+/-- A weakly convergent sequence in a real normed space is bounded [BC, Lemma 2.46][BC], by the
+uniform boundedness principle on the dual space, which is complete: the functionals `φ ↦ φ (x k)` on
+the dual are pointwise bounded. -/
 theorem isBounded_range_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
     (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
     IsBounded (range x) := by
@@ -215,7 +221,7 @@ theorem isBounded_range_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
   exact hC k
 
 /-- The norm is weakly sequentially lower semicontinuous: `x ⇀ z` implies
-`‖z‖ ≤ liminf ‖x k‖` [BC, Chapter 2]. The proof evaluates a norming functional of `z`
+`‖z‖ ≤ liminf ‖x k‖` [BC, Lemma 2.42][BC]. The proof evaluates a norming functional of `z`
 (Hahn–Banach). -/
 theorem norm_le_liminf_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
     (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
@@ -251,7 +257,8 @@ theorem tendsto_inner_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : �
   simpa [real_inner_comm y] using tendsto_apply_of_tendsto_toWeakSpace h (innerSL ℝ y)
 
 /-- In a Hilbert space, **weak convergence** `x ⇀ z` means `⟪x k, y⟫ → ⟪z, y⟫` for every `y`
-[BC, Chapter 2], since every continuous linear functional is an inner product (Riesz). -/
+(the definition of weak convergence in [BC, Section 2.4][BC]), since every continuous linear
+functional is an inner product (Riesz). -/
 theorem tendsto_toWeakSpace_iff_forall_inner_tendsto [CompleteSpace H] {ι : Type*}
     {l : Filter ι} {x : ι → H} {z : H} :
     Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z)) ↔
@@ -264,7 +271,7 @@ theorem tendsto_toWeakSpace_iff_forall_inner_tendsto [CompleteSpace H] {ι : Typ
     InnerProductSpace.toDual_symm_apply] at hf
   simpa [Function.comp_def] using hf
 
-/-- **Weak–strong convergence of inner products** [BC, Chapter 2]: if `x ⇀ z` and `u → v` in
+/-- **Weak–strong convergence of inner products** [BC, Lemma 2.51][BC]: if `x ⇀ z` and `u → v` in
 norm, then `⟪x k, u k⟫ → ⟪z, v⟫`. -/
 theorem tendsto_inner_of_tendsto_toWeakSpace_of_tendsto {x u : ℕ → H} {z v : H}
     (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
@@ -280,7 +287,7 @@ theorem tendsto_inner_of_tendsto_toWeakSpace_of_tendsto {x u : ℕ → H} {z v :
   rw [add_zero] at h2
   exact h2.congr fun k ↦ by rw [← inner_add_right, add_sub_cancel]
 
-/-- The **Radon–Riesz property** of Hilbert spaces [BC, Chapter 2]: if `x ⇀ z` and
+/-- The **Radon–Riesz property** of Hilbert spaces [BC, Corollary 2.52][BC]: if `x ⇀ z` and
 `‖x k‖ → ‖z‖`, then `x → z` in norm. -/
 theorem tendsto_of_tendsto_toWeakSpace_of_tendsto_norm {ι : Type*} {l : Filter ι} {x : ι → H}
     {z : H} (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z)))
@@ -292,7 +299,7 @@ theorem tendsto_of_tendsto_toWeakSpace_of_tendsto_norm {ι : Type*} {l : Filter 
   refine tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_tendsto_norm_sq (h.congr fun k ↦ ?_))
   rw [norm_sub_sq_real]
 
-/-- **Weak sequential compactness** [BC, Chapter 2]: every bounded sequence in a Hilbert space
+/-- **Weak sequential compactness** [BC, Lemma 2.45][BC]: every bounded sequence in a Hilbert space
 has a weakly convergent subsequence. -/
 theorem tendsto_toWeakSpace_subseq_of_isBounded [CompleteSpace H] {x : ℕ → H}
     (hx : IsBounded (range x)) :
@@ -336,7 +343,7 @@ theorem tendsto_toWeakSpace_subseq_of_isBounded [CompleteSpace H] {x : ℕ → H
   simpa [ℓ, Function.comp_def] using hy
 
 /-- A bounded sequence whose weak sequential cluster points all equal `z` converges weakly to `z`
-[BC, Chapter 2]. -/
+[BC, Lemma 2.46][BC]. -/
 theorem tendsto_toWeakSpace_of_isBounded_of_forall_eq [CompleteSpace H] {x : ℕ → H} {z : H}
     (hx : IsBounded (range x))
     (h : ∀ z' (φ : ℕ → ℕ), StrictMono φ →
@@ -351,10 +358,10 @@ theorem tendsto_toWeakSpace_of_isBounded_of_forall_eq [CompleteSpace H] {x : ℕ
   obtain ⟨k, hk⟩ := (hz'.eventually_mem hU).exists
   exact hφU _ hk
 
-/-- **Salzo's form of Opial's lemma**: if `x` is bounded, every weak sequential cluster point of
-`x` lies in `C`, and `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, then `x` converges weakly to
-a point of `C`. Two weak cluster points `z`, `z'` in `C` give the same limit `⟪z, z - z'⟫ =
-⟪z', z - z'⟫`, so they coincide. -/
+/-- **Salzo's form of Opial's lemma** [Salzo][Salzo2025]: if `x` is bounded, every weak sequential
+cluster point of `x` lies in `C`, and `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, then `x`
+converges weakly to a point of `C`. Two weak cluster points `z`, `z'` in `C` give the same limit
+`⟪z, z - z'⟫ = ⟪z', z - z'⟫`, so they coincide. -/
 theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner [CompleteSpace H] {C : Set H}
     {x : ℕ → H} (hx : IsBounded (range x))
     (hconv : ∀ z ∈ C, ∀ z' ∈ C, ∃ a, Tendsto (fun k ↦ ⟪x k, z - z'⟫_ℝ) atTop (𝓝 a))
@@ -374,10 +381,11 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner [CompleteSpace H] {C : S
     linarith
   exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
 
-/-- **Opial's lemma** [BC, Chapter 2]: if `‖x k - z‖` converges for every `z` in a nonempty set
-`C`, and every weak sequential cluster point of `x` lies in `C`, then `x` converges weakly to a
-point of `C`. This is a case of Salzo's form `exists_mem_tendsto_toWeakSpace_of_tendsto_inner`,
-since `2 ⟪x k, z - z'⟫ = ‖x k - z'‖² - ‖x k - z‖² - ‖z'‖² + ‖z‖²`. -/
+/-- **Opial's lemma** [BC, Lemma 2.47][BC] ([Opial][Opial1967]): if `‖x k - z‖` converges for every
+`z` in a nonempty set `C`, and every weak sequential cluster point of `x` lies in `C`, then `x`
+converges weakly to a point of `C`. This is a case of Salzo's form
+`exists_mem_tendsto_toWeakSpace_of_tendsto_inner`, since
+`2 ⟪x k, z - z'⟫ = ‖x k - z'‖² - ‖x k - z‖² - ‖z'‖² + ‖z‖²`. -/
 theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C : Set H}
     {x : ℕ → H} (hC : C.Nonempty) (hconv : ∀ z ∈ C, ∃ a, Tendsto (fun k ↦ ‖x k - z‖) atTop (𝓝 a))
     (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
@@ -398,7 +406,7 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C 
   rw [norm_sub_sq_real, norm_sub_sq_real, inner_sub_right]
   ring
 
-/-- **Weak compactness of closed balls** [BC, Chapter 2]: closed balls of a Hilbert space are
+/-- **Weak compactness of closed balls** [BC, Fact 2.34][BC]: closed balls of a Hilbert space are
 compact in the weak topology. The inverse of the Riesz isometry `InnerProductSpace.toDual` is
 continuous from the weak-* topology of the dual to the weak topology of `H` and maps closed balls
 onto closed balls, so this is the Banach–Alaoglu theorem `WeakDual.isCompact_closedBall`. -/
@@ -431,7 +439,7 @@ theorem isCompact_image_toWeakSpace_closedBall [CompleteSpace H] (x : H) (r : �
   rw [himage]
   exact (WeakDual.isCompact_closedBall (R x) r).image hψ
 
-/-- Bounded closed convex sets of a Hilbert space are weakly compact [BC, Chapter 3]. -/
+/-- Bounded closed convex sets of a Hilbert space are weakly compact [BC, Theorem 3.37][BC]. -/
 theorem Convex.isCompact_image_toWeakSpace [CompleteSpace H] {s : Set H} (hs : Convex ℝ s)
     (hsc : IsClosed s) (hsb : IsBounded s) : IsCompact (toWeakSpace ℝ H '' s) := by
   obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 hsb

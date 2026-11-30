@@ -12,6 +12,11 @@ public import ConvexAnalysis.SumRule
 /-!
 # ε-subgradients and the Brøndsted–Rockafellar theorem
 
+An `ε`-subgradient of `f : H → EReal` at `x` is a `u` with `f x + ⟪y - x, u⟫ - ε ≤ f y` for all
+`y` [R, Section 23][R]. This file develops the `ε`-subdifferential `∂_ε f x` and proves the
+Brøndsted–Rockafellar theorem: every `ε`-subgradient is close to a subgradient at a nearby point
+[BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not treated in [BC].
+
 ## Main definitions
 
 * `ConvexAnalysis.HasEpsSubgradientAt ε f u x`: `f x` is finite and
@@ -19,7 +24,7 @@ public import ConvexAnalysis.SumRule
 * `ConvexAnalysis.epsSubdifferential ε f x`: the set of `ε`-subgradients of `f` at `x`, `∂_ε f(x)`
   in the literature.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.HasEpsSubgradientAt.nonneg`, `ConvexAnalysis.HasEpsSubgradientAt.isProper`: a
   function with an `ε`-subgradient is proper, and `ε ≥ 0`.
@@ -52,10 +57,11 @@ public import ConvexAnalysis.SumRule
 
 ## Implementation notes
 
-`HasEpsSubgradientAt` is a structure that records that `f x` is finite, like `HasSubgradientAt`,
-so `∂_ε f x = ∅` whenever `f x = ±∞`, as in [BC, Chapter 16] for proper `f`, and `∂_0 f = ∂f`.
-Without this condition every `u` would be an `ε`-subgradient at a point where `f x = ⊥`, and at
-every point of `f ≡ ⊤`. The difference `⟪y - x, u⟫ - ε` is taken in `ℝ`.
+`HasEpsSubgradientAt` is a structure that records that `f x` is finite, like `HasSubgradientAt`, so
+`∂_ε f x = ∅` whenever `f x = ±∞`, as for the subdifferential of a proper `f` in
+[BC, Proposition 16.4][BC], and `∂_0 f = ∂f`. Without this condition every `u` would be an
+`ε`-subgradient at a point where `f x = ⊥`, and at every point of `f ≡ ⊤`. The difference
+`⟪y - x, u⟫ - ε` is taken in `ℝ`.
 
 The tolerance `ε` is a real number, not an `ℝ≥0`, like the other constants of the library: the
 statements need no coercions (`ε / μ`, `√ε`, Ekeland's principle), and nothing is lost, since
@@ -72,18 +78,25 @@ with `u ∈ ∂f x` and `‖z + u₀‖ ≤ μ`.
 
 Mathlib has no `ε`-subdifferential and no Brøndsted–Rockafellar theorem, and no open pull request
 for them (checked on 2026-11-30). optlib has neither. ReasBook defines approximate subgradients
-for Rockafellar's book [R, Section 23] on `Fin n → ℝ`, with dual vectors, `ε : ℝ≥0` and convexity
+for Rockafellar's book [R, Section 23][R] on `Fin n → ℝ`, with dual vectors, `ε : ℝ≥0` and convexity
 of `f` as part of the definition; it has no Brøndsted–Rockafellar theorem. Nothing is adapted from
 either library.
 
 ## References
 
-* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., Springer, 2017, Chapter 16.
-* [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Section 23.
-* A. Brøndsted, R. T. Rockafellar, *On the subdifferentiability of convex functions*, Proc. Amer.
-  Math. Soc. 16 (1965).
-* I. Ekeland, *On the variational principle*, J. Math. Anal. Appl. 47 (1974).
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 16.58 and Corollary 16.39.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 23.
+* [A. Brøndsted, R. T. Rockafellar, *On the subdifferentiability of convex
+  functions*][BrondstedRockafellar1965], Proc. Amer. Math. Soc. 16 (1965),
+  605–611.
+* [I. Ekeland, *On the variational principle*][Ekeland1974], J. Math. Anal. Appl. 47 (1974),
+  324–353.
+
+## Tags
+
+ε-subgradient, ε-subdifferential, approximate subgradient, Brøndsted–Rockafellar theorem,
+Ekeland's variational principle, density of the domain of the subdifferential
 -/
 
 @[expose] public section
@@ -95,8 +108,8 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- `u` is an `ε`-subgradient of `f` at `x`: the value `f x` is finite and the affine function
-`y ↦ f x + ⟪y - x, u⟫ - ε` lies below `f`. -/
+/-- `u` is an `ε`-subgradient of `f` at `x` [R, Section 23][R]: the value `f x` is finite and the
+affine function `y ↦ f x + ⟪y - x, u⟫ - ε` lies below `f`. -/
 @[mk_iff]
 structure HasEpsSubgradientAt (ε : ℝ) (f : H → EReal) (u x : H) : Prop where
   /-- The value at the base point is less than `⊤`. -/
@@ -106,11 +119,16 @@ structure HasEpsSubgradientAt (ε : ℝ) (f : H → EReal) (u x : H) : Prop wher
   /-- The affine minorant, lowered by `ε`. -/
   le : ∀ y, f x + ((⟪y - x, u⟫_ℝ - ε : ℝ) : EReal) ≤ f y
 
+/-- `u` is an `ε`-subgradient of `f` at `x` iff `f x` is finite and
+`f x + ⟪y - x, u⟫ - ε ≤ f y` for every `y`. -/
+add_decl_doc hasEpsSubgradientAt_iff
+
 /-- The `ε`-subdifferential `∂_ε f x`: the set of `ε`-subgradients of `f` at `x`. -/
 def epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) : Set H := {u | HasEpsSubgradientAt ε f u x}
 
 variable {f g : H → EReal} {ε δ : ℝ} {u v x y : H}
 
+/-- Membership in the `ε`-subdifferential. -/
 @[simp]
 theorem mem_epsSubdifferential :
     u ∈ epsSubdifferential ε f x ↔ HasEpsSubgradientAt ε f u x :=
@@ -152,9 +170,11 @@ theorem HasEpsSubgradientAt.isProper (h : HasEpsSubgradientAt ε f u x) : IsProp
   refine ⟨fun y ↦ ?_, x, h.mem_effectiveDomain⟩
   exact (EReal.bot_lt_coe _).trans_le ((hasEpsSubgradientAt_iff_of_eq_coe hr).1 h y)
 
+/-- `∂_ε f x` is empty where `f x = ⊤`. -/
 theorem epsSubdifferential_eq_empty_of_eq_top (hx : f x = ⊤) : epsSubdifferential ε f x = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ h ↦ h.mem_effectiveDomain.ne hx
 
+/-- `∂_ε f x` is empty where `f x = ⊥`. -/
 theorem epsSubdifferential_eq_empty_of_eq_bot (hx : f x = ⊥) : epsSubdifferential ε f x = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ h ↦ h.bot_lt.ne' hx
 
@@ -181,6 +201,7 @@ theorem monotone_epsSubdifferential (f : H → EReal) (x : H) :
     Monotone fun ε ↦ epsSubdifferential ε f x :=
   fun _ _ h _ hu ↦ HasEpsSubgradientAt.mono hu h
 
+/-- `∂_ε f x` grows with `ε`. -/
 theorem epsSubdifferential_mono (h : ε ≤ δ) :
     epsSubdifferential ε f x ⊆ epsSubdifferential δ f x :=
   monotone_epsSubdifferential f x h
@@ -367,7 +388,7 @@ theorem forall_nonempty_epsSubdifferential_iff {r : ℝ} (hr : f x = r) :
       linarith
 
 /-- A lower semicontinuous convex function has an `ε`-subgradient at every point where it is
-finite, for every `ε > 0` [BC, Chapter 16]. The proof takes an affine minorant of `f` that lies
+finite, for every `ε > 0`. The proof takes an affine minorant of `f` that lies
 above `f x - ε` at `x` (`ConvexFun.exists_affine_minorant_of_lt`); `f` never takes the value `⊥`
 since it is finite at `x` (`ConvexFun.ne_bot_of_lowerSemicontinuous`). -/
 theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun f)
@@ -382,9 +403,9 @@ theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun 
   rw [inner_sub_left]
   linarith
 
-/-- `ε`-subgradients of the conjugate [BC, Chapter 16]: for a lower semicontinuous convex `f` that
-never takes the value `⊥`, `x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides say
-`f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau theorem `f** = f`. -/
+/-- `ε`-subgradients of the conjugate (for `ε = 0` this is [BC, Corollary 16.30][BC]): for a lower
+semicontinuous convex `f` that never takes the value `⊥`, `x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides
+say `f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau theorem `f** = f`. -/
 theorem ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ y, f y ≠ ⊥) :
     HasEpsSubgradientAt ε (fenchelConjugate f) x u ↔ HasEpsSubgradientAt ε f u x := by
@@ -420,10 +441,10 @@ private theorem norm_add_le_of_hasSubgradientAt_dist {μ : ℝ} (hμ : 0 ≤ μ)
     ring
   nlinarith [norm_nonneg (z + a)]
 
-/-- **Brøndsted–Rockafellar theorem** [BC, Chapter 16]: let `f` be a lower semicontinuous convex
-function on a Hilbert space and `u₀` an `ε`-subgradient of `f` at `x₀`. For every `μ > 0` there is
-a subgradient `u` of `f` at a point `x` with `‖x - x₀‖ ≤ ε / μ` and `‖u - u₀‖ ≤ μ`. Moreover
-`f x + μ ‖x - x₀‖ ≤ f x₀ + ⟪x - x₀, u₀⟫`; with `f x₀ + ⟪x - x₀, u₀⟫ - ε ≤ f x`, from the
+/-- **Brøndsted–Rockafellar theorem** [BC, Theorem 16.58][BC]: let `f` be a lower semicontinuous
+convex function on a Hilbert space and `u₀` an `ε`-subgradient of `f` at `x₀`. For every `μ > 0`
+there is a subgradient `u` of `f` at a point `x` with `‖x - x₀‖ ≤ ε / μ` and `‖u - u₀‖ ≤ μ`.
+Moreover `f x + μ ‖x - x₀‖ ≤ f x₀ + ⟪x - x₀, u₀⟫`; with `f x₀ + ⟪x - x₀, u₀⟫ - ε ≤ f x`, from the
 `ε`-subgradient inequality, `f x` lies at most `ε` below `f x₀ + ⟪x - x₀, u₀⟫`.
 
 `f` is proper and `ε ≥ 0` because it has an `ε`-subgradient. The proof applies Ekeland's
@@ -548,7 +569,7 @@ section Density
 variable [CompleteSpace H]
 
 /-- The points where a lower semicontinuous convex function has a subgradient are dense in its
-domain [BC, Chapter 16]: `dom f ⊆ closure (dom ∂f)`. This is a corollary of the
+domain [BC, Corollary 16.39][BC]: `dom f ⊆ closure (dom ∂f)`. This is a corollary of the
 Brøndsted–Rockafellar theorem. The hypothesis that `f` never takes the value `⊥` cannot be dropped:
 otherwise `f` is `⊥` on its domain (`ConvexFun.eq_bot_of_lowerSemicontinuous`) and has no
 subgradient. It holds if `f` has one finite value (`ConvexFun.ne_bot_of_lowerSemicontinuous`). -/

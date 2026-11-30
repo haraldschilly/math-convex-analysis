@@ -15,7 +15,7 @@ faces `x i = a i` and `x i = b i` of the box, for every `i`, has a zero in the b
 one this is the intermediate value theorem. In interval methods of global optimization it is the
 classical existence test for a zero of `f` in a box (Miranda's test).
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.exists_mem_Icc_eq_zero`: the **Poincaré–Miranda theorem** on `Icc a b` in
   `ι → ℝ`, with `f x i ≤ 0` on the faces `x i = a i` and `0 ≤ f x i` on the faces `x i = b i`.
@@ -35,12 +35,17 @@ condition contradicts the direction of the clamping; so no coordinate is clamped
 
 ## References
 
-* H. Poincaré, *Sur certaines solutions particulières du problème des trois corps*, C. R. Acad.
-  Sci. Paris 97 (1883), 251–252.
-* C. Miranda, *Un'osservazione su un teorema di Brouwer*, Boll. Un. Mat. Ital. (2) 3 (1940),
-  5–7.
-* W. Kulpa, *The Poincaré–Miranda theorem*, Amer. Math. Monthly 104 (1997), 545–550.
-* A. Granas, J. Dugundji, *Fixed Point Theory*, Springer, 2003.
+* [H. Poincaré, *Sur certaines solutions particulières du problème des trois corps*][Poincare1883],
+  C. R. Acad. Sci. Paris 97 (1883), 251–252.
+* [C. Miranda, *Un'osservazione su un teorema di Brouwer*][Miranda1940], Boll. Un. Mat. Ital. (2) 3
+  (1940), 5–7.
+* [W. Kulpa, *The Poincaré–Miranda theorem*][Kulpa1997], Amer. Math. Monthly 104 (1997), 545–550.
+* [A. Granas, J. Dugundji, *Fixed Point Theory*][GranasDugundji2003], Springer, 2003.
+
+## Tags
+
+Poincaré–Miranda theorem, Miranda's existence test, intermediate value theorem, box, Brouwer fixed
+point theorem
 -/
 
 public section
@@ -51,9 +56,9 @@ namespace ConvexAnalysis
 
 variable {ι : Type*} [Fintype ι] {a b : ι → ℝ}
 
-/-- The **Poincaré–Miranda theorem**: a continuous map `f` on a box `Icc a b` in `ι → ℝ` with
-`f x i ≤ 0` on the faces `x i = a i` and `0 ≤ f x i` on the faces `x i = b i` has a zero in the
-box. -/
+/-- The **Poincaré–Miranda theorem** ([Poincaré][Poincare1883], [Miranda][Miranda1940]): a
+continuous map `f` on a box `Icc a b` in `ι → ℝ` with `f x i ≤ 0` on the faces `x i = a i` and
+`0 ≤ f x i` on the faces `x i = b i` has a zero in the box. -/
 theorem exists_mem_Icc_eq_zero (hab : a ≤ b) {f : (ι → ℝ) → ι → ℝ}
     (hf : ContinuousOn f (Icc a b)) (ha : ∀ x ∈ Icc a b, ∀ i, x i = a i → f x i ≤ 0)
     (hb : ∀ x ∈ Icc a b, ∀ i, x i = b i → 0 ≤ f x i) :

@@ -10,12 +10,15 @@ public import ConvexAnalysis.Brouwer
 /-!
 # The probability simplex
 
+The probability simplex `{p : ι → ℝ | p ≥ 0, ∑ i, p i = 1}` on a finite type, a compact convex set
+of vectors, and its relation to Mathlib's `Convexity.StdSimplex`.
+
 ## Main definitions
 
 * `ConvexAnalysis.probabilitySimplex ι`: the probability vectors `p : ι → ℝ` on a finite type
   `ι`, with `p i ≥ 0` and `∑ i, p i = 1`.
 
-## Main results
+## Main statements
 
 * `ConvexAnalysis.convex_probabilitySimplex`, `ConvexAnalysis.isCompact_probabilitySimplex`: the
   probability simplex is a compact convex set, nonempty iff `ι` is
@@ -33,6 +36,10 @@ weights, is a type and not a subset of `ι → ℝ`; it has the same points
 (`probabilitySimplex_eq_range_weights`). The simplex is the domain of the fixed-point arguments
 for Schauder's theorem and the KKM lemma, and the set of mixed strategies of a finite game
 (`ConvexAnalysis.mixedStrategies`).
+
+## Tags
+
+probability simplex, standard simplex, compact convex set, Brouwer fixed point theorem
 -/
 
 @[expose] public section

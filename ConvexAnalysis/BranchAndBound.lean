@@ -5,8 +5,18 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.IntervalNewton
+public import ConvexAnalysis.Box
+public import Mathlib.Algebra.CharP.Invertible
+public import Mathlib.Algebra.Order.Pi
+public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Set.Finite.List
+public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+public import Mathlib.Topology.Algebra.Order.Field
+public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.Order.MonotoneConvergence
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Convergence of branch and bound
@@ -17,8 +27,8 @@ and the piece with the least bound is split next (best-first selection). The val
 feasible points found so far give the incumbent, an upper bound for the infimum, and a piece may
 be deleted once none of its feasible points can beat the incumbent. The run stops when the
 incumbent is within `ε` of the least bound. This file proves the convergence theory of Horst and
-Tuy for this scheme [HT, Chapter IV] and applies it to Lipschitz functions on a box with
-longest-edge bisection [HT, Chapter XI].
+Tuy for this scheme [HT, Chapter IV][HT] and applies it to Lipschitz functions on a box with
+longest-edge bisection [HT, Chapter XI][HT].
 
 The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `ConvexAnalysis.Box`
 (boxes and their bisection); the names below are relative to `ConvexAnalysis`.
@@ -121,17 +131,17 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   may be deleted. The invariants (the partitions are antichains, no node is selected twice, no
   feasible point is lost, the ancestors of selected nodes are selected) are proved from them.
 * Selection. Best-first selection is a special case of the bound improving selection of
-  [HT, Chapter IV], which only asks that a piece with the least bound be selected after finitely
+  [HT, Chapter IV][HT], which only asks that a piece with the least bound be selected after finitely
   many steps, and which may refine several pieces in one step. Every selected set contains a
   known feasible point (`BranchAndBound.IsRun.point_mem`), the point at which `f` is evaluated;
-  the pieces of uncertain feasibility of [HT, Chapter IV] are outside this model. For the box
+  the pieces of uncertain feasibility of [HT, Chapter IV][HT] are outside this model. For the box
   `D = Icc a b`, the centers serve. The incumbent is formed from the points `x k` only; an
   implementation that also evaluates other points has an incumbent between the infimum and
   `BranchAndBound.incumbent f x k`, which converges as well.
 * Deletion. A candidate `q` may be deleted at step `k` if `incumbent f x k < f y` for all
   `y ∈ S q ∩ D`; this covers deletion by bound (`incumbent < β q`) and by infeasibility
   (`S q ∩ D = ∅`). The inequality is strict, so that a minimizer is never deleted and the run never
-  runs out of nodes; with the rule `β q ≥ incumbent` of [HT, Chapter IV], a run may end with an
+  runs out of nodes; with the rule `β q ≥ incumbent` of [HT, Chapter IV][HT], a run may end with an
   empty partition, and then the incumbent is optimal. The selected bound is at most the incumbent
   (`BranchAndBound.IsRun.bound_le_incumbent`), so best-first selection never selects a node that
   could have been deleted by bound, and deletion by bound only saves memory. Deletion by
@@ -160,7 +170,7 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   broken. Both halves of a box have the same edge lengths, so the edge lengths depend only on the
   depth.
 * Lipschitz optimization. The method here is branch and bound with boxes, longest-edge bisection
-  and the bound at the center, one of the methods of [HT, Chapter XI]. The methods of Piyavskii
+  and the bound at the center, one of the methods of [HT, Chapter XI][HT]. The methods of Piyavskii
   and Shubert, which minimize the saw-tooth lower envelope `max_j (f (x j) - K |t - x j|)` of a
   function of one variable, are related but not formalized here.
 * Interval Newton. The exclusion test
@@ -176,19 +186,20 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
 ## References
 
-* [HT] R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*, 3rd ed., Springer,
-  1996. Chapter IV (branch and bound), Chapter XI (Lipschitz and continuous optimization).
-* R. Horst, P. M. Pardalos, N. V. Thoai, *Introduction to Global Optimization*, 2nd ed., Kluwer,
-  2000.
-* S. Skelboe, *Computation of rational interval functions*, BIT 14 (1974), 87–95.
-* H. Ratschek, J. Rokne, *New Computer Methods for Global Optimization*, Ellis Horwood, 1988.
+* [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996.
+  Chapter IV (branch and bound), Chapter XI (Lipschitz and continuous optimization).
+* [R. Horst, P. M. Pardalos, N. V. Thoai, *Introduction to Global
+  Optimization*][HorstPardalosThoai2000], 2nd ed., Kluwer, 2000.
+* [S. Skelboe, *Computation of rational interval functions*][Skelboe1974], BIT 14 (1974), 87–95.
+* [H. Ratschek, J. Rokne, *New Computer Methods for Global Optimization*][RatschekRokne1988], Ellis
+  Horwood, 1988.
 
 Related work, not formalized here:
 
-* S. A. Piyavskii, *An algorithm for finding the absolute extremum of a function*, USSR Comput.
-  Math. Math. Phys. 12 (1972), 57–67.
-* B. O. Shubert, *A sequential method seeking the global maximum of a function*, SIAM J. Numer.
-  Anal. 9 (1972), 379–388.
+* [S. A. Piyavskii, *An algorithm for finding the absolute extremum of a function*][Piyavskii1972],
+  USSR Comput. Math. Math. Phys. 12 (1972), 57–67.
+* [B. O. Shubert, *A sequential method seeking the global maximum of a function*][Shubert1972], SIAM
+  J. Numer. Anal. 9 (1972), 379–388.
 
 ## Tags
 
@@ -332,10 +343,11 @@ and replaces `sel k` by its children. The next partition `P (k + 1)` consists of
 because `incumbent f x k < β q` (`BranchAndBound.IsLowerBound.forall_lt_of_lt`), or because
 `S q ∩ D = ∅`.
 
-Best-first selection is a special case of the bound improving selection of [HT, Chapter IV],
+Best-first selection is a special case of the bound improving selection of [HT, Chapter IV][HT],
 which only asks that a piece with the least bound be selected after finitely many steps, and
 which may refine several pieces in one step. Every selected set contains a known feasible point
-(`point_mem`); the pieces of uncertain feasibility of [HT, Chapter IV] are outside this model. -/
+(`point_mem`); the pieces of uncertain feasibility of [HT, Chapter IV][HT] are outside this
+model. -/
 structure IsRun (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List ι → ℝ)
     (P : ℕ → Finset (List ι)) (sel : ℕ → List ι) (x : ℕ → X) : Prop where
   /-- The run starts with the root. -/
@@ -476,7 +488,7 @@ theorem monotone_bound (h : IsRun D f S β P sel x)
 end IsRun
 
 /-- `IsConsistentRun f β sel x`: the bounds are **consistent** along the run in the sense of
-Horst and Tuy [HT, Chapter IV]: along every nested sequence of selected nodes
+Horst and Tuy [HT, Chapter IV][HT]: along every nested sequence of selected nodes
 `sel (s 0), sel (s 1), …` (each a child of the previous one), the gap
 `incumbent f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`.
 Unlike `BranchAndBound.IsConsistent` and `BranchAndBound.IsConsistentOnPaths`, it depends on the
@@ -608,7 +620,7 @@ structure IsSubdivision (D : Set X) (S : List ι → Set X) : Prop where
   inter_subset_iUnion : ∀ p, S p ∩ D ⊆ ⋃ i, S (i :: p)
 
 /-- `IsExhaustive S`: the subdivision is **exhaustive** in the sense of Horst and Tuy
-[HT, Chapter IV]: every nested sequence of sets of the tree (each the child of the previous one)
+[HT, Chapter IV][HT]: every nested sequence of sets of the tree (each the child of the previous one)
 shrinks to at most a point, `diam (S (p n)) → 0`. -/
 def IsExhaustive (S : List ι → Set X) : Prop :=
   ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
@@ -677,7 +689,8 @@ theorem IsLowerBound.isConsistent {D : Set X} {f : X → ℝ} {S : List ι → S
 /-- **Interval branch and bound**: an inclusion function, which encloses the values of `f` on the
 feasible part of each node in an interval `[lo p, hi p]` of width at most `ω (diam (S p))`, with
 `ω t → 0` as `t → 0`, gives consistent lower bounds `lo`. This is the setting of the
-Moore–Skelboe algorithm, best-first selection by the lower endpoint `lo`. -/
+[Moore][Moore1966]–[Skelboe][Skelboe1974] algorithm, best-first selection by the lower endpoint
+`lo`. -/
 theorem isLowerBound_and_isConsistent_of_mem_Icc {D : Set X} {f : X → ℝ} {S : List ι → Set X}
     {lo hi : List ι → ℝ} (hF : ∀ p, ∀ y ∈ S p ∩ D, f y ∈ Icc (lo p) (hi p)) {ω : ℝ → ℝ}
     (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hw : ∀ p, hi p - lo p ≤ ω (diam (S p))) :
@@ -881,7 +894,7 @@ theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
 
 /-! #### The form of Horst and Tuy -/
 
-/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Chapter IV]: if the
+/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Chapter IV][HT]: if the
 bounds are consistent along the run, then the incumbent values decrease to the infimum `m` of `f`
 on `D`. The subdivision need not be exhaustive, and the bounds need not increase. -/
 theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
@@ -894,7 +907,7 @@ theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
   filter_upwards [eventually_ge_atTop (s n)] with k hk
   linarith [antitone_incumbent f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
 
-/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Chapter IV]: if the
+/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Chapter IV][HT]: if the
 bounds are consistent along the run and do not decrease from a node to its children, then the
 bounds of the selected nodes increase to the infimum `m` of `f` on `D`. The subdivision need not
 be exhaustive. -/

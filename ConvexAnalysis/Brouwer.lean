@@ -18,7 +18,11 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 /-!
 # Brouwer's fixed point theorem
 
-## Main results
+Every continuous self-map of a nonempty compact convex set in a finite-dimensional real normed space
+has a fixed point. The proof is analytic: [Milnor][Milnor1978]'s volume polynomial and Mathlib's
+change of variables formula rule out a smooth retraction of the closed ball onto the sphere.
+
+## Main statements
 
 * `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional`: **Brouwer's
   fixed point theorem**. A continuous self-map of a nonempty compact convex set in a
@@ -69,10 +73,17 @@ Mathlib's `docs/100.yaml` uses singular homology.
 
 ## References
 
-* J. Milnor, *Analytic proofs of the "hairy ball theorem" and the Brouwer fixed point theorem*,
-  Amer. Math. Monthly 85 (1978), no. 7, 521–524.
-* C. A. Rogers, *A less strange version of Milnor's proof of Brouwer's fixed-point theorem*,
-  Amer. Math. Monthly 87 (1980), 525–527.
+* [J. Milnor, *Analytic proofs of the "hairy ball theorem" and the Brouwer fixed point
+  theorem*][Milnor1978], Amer. Math. Monthly 85 (1978), no. 7, 521–524.
+* [C. A. Rogers, *A less strange version of Milnor's proof of Brouwer's fixed-point
+  theorem*][Rogers1980], Amer. Math. Monthly 87 (1980), 525–527.
+* [L. E. J. Brouwer, *Über Abbildung von Mannigfaltigkeiten*][Brouwer1912], Math. Ann. 71 (1912),
+  97–115.
+
+## Tags
+
+Brouwer fixed point theorem, no-retraction theorem, fixed point, compact convex set, change of
+variables, Milnor's proof
 -/
 
 public section
@@ -527,8 +538,9 @@ private theorem exists_isFixedPt_of_isCompact_of_convex_of_inner {K : Set E} (hK
 
 end NoRetraction
 
-/-- **Brouwer's fixed point theorem**: a continuous self-map of a nonempty compact convex set in a
-finite-dimensional real normed space has a fixed point. -/
+/-- **Brouwer's fixed point theorem** [Brouwer][Brouwer1912] (the proof is [Milnor][Milnor1978]'s):
+a continuous self-map of a nonempty compact convex set in a finite-dimensional real normed space has
+a fixed point. -/
 theorem exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E}
     (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {f : E → E}
