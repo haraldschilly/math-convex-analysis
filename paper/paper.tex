@@ -41,8 +41,9 @@
 % A modern report: one accent colour for headings, captions, links and code.
 \definecolor{accent}{HTML}{0F5E73}
 \setkomafont{disposition}{\sffamily\bfseries\color{accent}}
-\setkomafont{title}{\sffamily\bfseries\color{accent}}
-\setkomafont{subject}{\normalfont\large\scshape\color{black!65}}
+\setkomafont{title}{\sffamily\bfseries\color{black}}
+\setkomafont{subject}{\normalfont\large\scshape\color{black}}
+\AtBeginDocument{\renewcommand*{\abstractname}{\textcolor{black}{Abstract}}}
 \setkomafont{captionlabel}{\bfseries\color{accent}}
 \setkomafont{descriptionlabel}{\bfseries}
 \setkomafont{pageheadfoot}{\normalfont\small\color{black!60}}
