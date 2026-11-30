@@ -166,8 +166,10 @@ monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradie
   approximate critical points of differentiable functions bounded below
 - [x] Clarke generalized gradient for locally Lipschitz functions (`Clarke.lean`), in real inner product spaces instead
   of `ℝⁿ`: finiteness, sublinearity, the max formula, Fermat's rule, scaling, strictly differentiable and convex `f`,
-  the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem. Open: the characterization by
-  limits of gradients (Rademacher's theorem), the chain rule
+  the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem, the chain rule with a strictly
+  differentiable inner map, upper semicontinuity of `f°` and the closed graph of `∂_C f`. Open: the characterization
+  by limits of gradients (Mathlib has Rademacher's theorem), regularity and equality in the sum rule for regular
+  functions, the max rule, Brøndsted–Rockafellar (needs ε-subdifferentials)
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
@@ -330,6 +332,16 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   form, pure equilibria, the indifference principle; `not_exists_retraction` renamed
   `not_exists_continuousOn_retraction`. Not cited: Krylov's note (arXiv 2502.11311), whose abstract describes a
   different, non-analytic approach. Recorded as open: see M8.
+- 2026-11-30, review of the second part of M8 (commit `6c51737`, Ekeland and Clarke). No wrong statement; every
+  hypothesis checked to be needed (`ε > 0`, `f x₀` finite, a real lower bound, `Nonempty X` for Caristi, completeness
+  of `H` for nonemptiness, the max formula and the sum rule). Fixed: the chain rule (strictly differentiable inner map,
+  and linear maps), upper semicontinuity of `y ↦ f°(y; v)`, the closed graph of `∂_C f`, compactness in finite
+  dimension, Fréchet derivatives and gradients lie in `∂_C f`, `f°(x; ·)` is the support function of `∂_C f x`,
+  convex functions are regular (`tendsto_clarkeDeriv_of_convexOn`); Takahashi's theorem, Caristi–Kirk for set-valued
+  maps and the converse of Ekeland's principle (Weston, Sullivan); names (`clarkeDeriv_add_le` for `f + g`,
+  `clarkeDeriv_add_le_add` for subadditivity in the direction, `clarkeSubdifferential_const_smul` for every `c`);
+  docstrings (completeness, the scope of `clarkeSubdifferential`, Rademacher). Not changed: `LocallyLipschitz`
+  corollaries, `ha : f x₀ = a` in the strong form, convexity only near `x`. Recorded as open: see M8.
 
 ## Open questions for the author
 

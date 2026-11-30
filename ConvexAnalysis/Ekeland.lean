@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.MetricSpace.Cauchy
+public import Mathlib.Topology.MetricSpace.Completion
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -45,6 +46,12 @@ sequence of nested closed sets `S (x n)`, where `S x = {y | f y + k d(y, x) ≤ 
   `ConvexAnalysis.exists_forall_le_add_norm_fderiv_le`,
   `ConvexAnalysis.exists_forall_le_add_norm_gradient_le`: a differentiable function bounded below
   on a Banach space has approximate critical points: `f x ≤ inf f + ε` and `‖f' x‖ ≤ ε`.
+* `ConvexAnalysis.exists_forall_le_of_forall_exists_ne_add_dist_le`: Takahashi's minimization
+  theorem; `ConvexAnalysis.exists_mem_of_forall_exists_dist_le_sub` and
+  `ConvexAnalysis.exists_subset_singleton_of_forall_dist_le_sub`: the Caristi–Kirk theorem for
+  set-valued maps.
+* `ConvexAnalysis.completeSpace_of_forall_exists_forall_le_add_mul_dist`: the converse, a metric
+  space where the weak form holds for continuous functions is complete (Weston, Sullivan).
 
 Mathlib has neither Ekeland's principle nor Caristi's theorem; Mathlib PR #42507 (Caristi) was
 closed unmerged.
@@ -54,6 +61,10 @@ closed unmerged.
 * I. Ekeland, *On the variational principle*, J. Math. Anal. Appl. 47 (1974).
 * J. Caristi, *Fixed point theorems for mappings satisfying inwardness conditions*, Trans. Amer.
   Math. Soc. 215 (1976).
+* J. D. Weston, *A characterization of metric completeness*, Proc. Amer. Math. Soc. 64 (1977).
+* F. Sullivan, *A characterization of complete metric spaces*, Proc. Amer. Math. Soc. 83 (1981).
+* W. Takahashi, *Existence theorems generalizing fixed point theorems for multivalued mappings*,
+  in *Fixed Point Theory and Applications*, Pitman Res. Notes Math. 252 (1991).
 -/
 
 public section
@@ -222,8 +233,8 @@ private theorem coe_sub_le_of_le_add_coe {a ε : ℝ} {b : EReal} (h : (a : ERea
 /-- **Ekeland's variational principle**, strong form: let `f : X → EReal` be lower semicontinuous
 on a complete metric space, `f x₀ = a` finite, and `f x₀ ≤ inf f + ε`. For every `l > 0`, some `w`
 within distance `l` of `x₀` has `f w + (ε / l) d(w, x₀) ≤ f x₀` and is the strict minimizer of
-`f + (ε / l) d(·, w)` [Ekeland 1974]. The value `f w` is finite: it lies between `a - ε` and
-`a`. -/
+`f + (ε / l) d(·, w)` [Ekeland 1974]. The value `f w` is finite: by the first inequality and
+`hx₀`, it lies between `a - ε` and `a`. -/
 theorem exists_dist_le_forall_lt_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuous f)
     {x₀ : X} {a : ℝ} (ha : f x₀ = a) {ε l : ℝ} (hε : 0 < ε) (hl : 0 < l)
     (hx₀ : ∀ x, f x₀ ≤ f x + ε) :
@@ -362,5 +373,77 @@ theorem exists_forall_le_add_norm_gradient_le {f : H → ℝ} (hf : Differentiab
   exact h2
 
 end Gradient
+
+/-! ### Takahashi, Caristi–Kirk, and the converse -/
+
+section Takahashi
+
+variable {X : Type*} [MetricSpace X] [CompleteSpace X]
+
+/-- **Takahashi's minimization theorem**: if every point that is not a minimizer can be improved
+by at least its distance, `f` attains its minimum. -/
+theorem exists_forall_le_of_forall_exists_ne_add_dist_le [Nonempty X] {f : X → ℝ}
+    (hf : LowerSemicontinuous f) (hbdd : BddBelow (range f))
+    (h : ∀ x, (∃ y, f y < f x) → ∃ y, y ≠ x ∧ f y + dist y x ≤ f x) :
+    ∃ w, ∀ x, f w ≤ f x := by
+  obtain ⟨w, -, hw⟩ := exists_forall_lt_add_mul_dist_real hf hbdd one_pos (Classical.arbitrary X)
+  refine ⟨w, fun x ↦ le_of_not_gt fun hlt ↦ ?_⟩
+  obtain ⟨y, hyw, hy⟩ := h w ⟨x, hlt⟩
+  have := hw y hyw
+  linarith
+
+/-- **Caristi–Kirk** for set-valued maps: some `x ∈ T x`. -/
+theorem exists_mem_of_forall_exists_dist_le_sub [Nonempty X] {T : X → Set X} {φ : X → ℝ}
+    (hφ : LowerSemicontinuous φ) (hbdd : BddBelow (range φ))
+    (hT : ∀ x, ∃ y ∈ T x, dist x y ≤ φ x - φ y) : ∃ x, x ∈ T x := by
+  obtain ⟨w, -, h⟩ := exists_forall_lt_add_mul_dist_real hφ hbdd one_pos (Classical.arbitrary X)
+  obtain ⟨y, hy, hd⟩ := hT w
+  by_cases hyw : y = w
+  · exact ⟨w, hyw ▸ hy⟩
+  · have := h y hyw
+    rw [dist_comm] at hd
+    linarith
+
+/-- Strong set-valued form (Ekeland's endpoint): some `x` has `T x ⊆ {x}`. -/
+theorem exists_subset_singleton_of_forall_dist_le_sub [Nonempty X] {T : X → Set X}
+    {φ : X → ℝ} (hφ : LowerSemicontinuous φ) (hbdd : BddBelow (range φ))
+    (hT : ∀ x, ∀ y ∈ T x, dist x y ≤ φ x - φ y) : ∃ x, T x ⊆ {x} := by
+  obtain ⟨w, -, h⟩ := exists_forall_lt_add_mul_dist_real hφ hbdd one_pos (Classical.arbitrary X)
+  refine ⟨w, fun y hy ↦ by_contra fun hyw ↦ ?_⟩
+  have h1 := h y hyw
+  have h2 := hT w y hy
+  rw [dist_comm] at h2
+  linarith
+
+end Takahashi
+
+/-- **Converse of Ekeland's principle** (Weston 1977, Sullivan 1981): a metric space in which the
+weak form holds for continuous functions bounded below is complete. -/
+theorem completeSpace_of_forall_exists_forall_le_add_mul_dist {X : Type*} [MetricSpace X]
+    (h : ∀ f : X → ℝ, Continuous f → BddBelow (range f) → ∀ ε : ℝ, 0 < ε →
+      ∃ w, ∀ x, f w ≤ f x + ε * dist x w) :
+    CompleteSpace X := by
+  refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
+  obtain ⟨a, ha⟩ := cauchySeq_tendsto_of_complete
+    ((UniformSpace.Completion.uniformContinuous_coe X).comp_cauchySeq hu)
+  obtain ⟨w, hw⟩ := h (fun x ↦ dist (x : UniformSpace.Completion X) a)
+    ((UniformSpace.Completion.continuous_coe X).dist continuous_const)
+    ⟨0, by rintro _ ⟨x, rfl⟩; exact dist_nonneg⟩ (1 / 2) (by norm_num)
+  have hd : ∀ n, dist (u n) w = dist (u n : UniformSpace.Completion X) w := fun n ↦
+    (UniformSpace.Completion.dist_eq _ _).symm
+  have h0 := tendsto_iff_dist_tendsto_zero.1 ha
+  have h1 : Tendsto (fun n ↦ dist (u n : UniformSpace.Completion X) a + 1 / 2 * dist (u n) w)
+      atTop (𝓝 (0 + 1 / 2 * dist a (w : UniformSpace.Completion X))) := by
+    simp_rw [hd]
+    exact h0.add ((ha.dist tendsto_const_nhds).const_mul _)
+  have h2 : dist (w : UniformSpace.Completion X) a ≤
+      0 + 1 / 2 * dist a (w : UniformSpace.Completion X) :=
+    ge_of_tendsto' h1 fun n ↦ hw (u n)
+  rw [dist_comm a] at h2
+  have h3 : (w : UniformSpace.Completion X) = a :=
+    dist_le_zero.1 (by linarith [dist_nonneg (x := (w : UniformSpace.Completion X)) (y := a)])
+  refine ⟨w, tendsto_iff_dist_tendsto_zero.2 ?_⟩
+  simp_rw [hd, h3]
+  exact h0
 
 end ConvexAnalysis

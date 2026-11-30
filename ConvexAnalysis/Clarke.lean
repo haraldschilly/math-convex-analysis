@@ -5,10 +5,12 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.Conjugate
 public import ConvexAnalysis.SumRule
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Topology.Order.Rolle
 
@@ -22,8 +24,8 @@ It is finite, positively homogeneous and subadditive in `v`, hence a convex func
 Lipschitz with the constant of `f`. In a real inner product space `H`, Clarke's generalized gradient
 `∂_C f x` is the set of `u` with `⟪v, u⟫ ≤ f°(x; v)` for all `v`: the subdifferential at `0` of the
 convex function `f°(x; ·)`. So the convex theory of the library applies to it: `∂_C f x` is
-nonempty (in a complete space), convex, closed and bounded by the Lipschitz constant, and
-`f°(x; v)` is the largest value of `⟪v, u⟫` over `u ∈ ∂_C f x` (the max formula).
+convex, closed and bounded by the Lipschitz constant, and, in a complete space, nonempty, with
+`f°(x; v)` the largest value of `⟪v, u⟫` over `u ∈ ∂_C f x` (the max formula).
 
 ## Main definitions
 
@@ -35,8 +37,8 @@ nonempty (in a complete space), convex, closed and bounded by the Lipschitz cons
 
 * `ConvexAnalysis.clarkeDeriv_le`, `ConvexAnalysis.neg_le_clarkeDeriv`: `|f°(x; v)| ≤ K ‖v‖` for
   `f` Lipschitz with constant `K` near `x`.
-* `ConvexAnalysis.clarkeDeriv_smul`, `ConvexAnalysis.clarkeDeriv_add_le`: positive homogeneity and
-  subadditivity; `ConvexAnalysis.convexFun_clarkeDeriv`: `f°(x; ·)` is convex;
+* `ConvexAnalysis.clarkeDeriv_smul`, `ConvexAnalysis.clarkeDeriv_add_le_add`: positive
+  homogeneity and subadditivity; `ConvexAnalysis.convexFun_clarkeDeriv`: `f°(x; ·)` is convex;
   `ConvexAnalysis.lipschitzWith_toReal_clarkeDeriv`: it is Lipschitz with constant `K`.
 * `ConvexAnalysis.clarkeDeriv_neg`: `(-f)°(x; v) = f°(x; -v)`.
 * `ConvexAnalysis.hasSubgradientAt_clarkeDeriv_iff`: `u ∈ ∂_C f x` iff `u` is a subgradient of
@@ -47,23 +49,32 @@ nonempty (in a complete space), convex, closed and bounded by the Lipschitz cons
 * `ConvexAnalysis.exists_mem_clarkeSubdifferential_inner_eq`: the max formula.
 * `ConvexAnalysis.zero_mem_clarkeSubdifferential_of_isLocalMin`,
   `ConvexAnalysis.zero_mem_clarkeSubdifferential_of_isLocalMax`: Fermat's rule.
-* `ConvexAnalysis.clarkeSubdifferential_neg`, `ConvexAnalysis.clarkeSubdifferential_const_smul`,
-  `ConvexAnalysis.clarkeSubdifferential_smul`: `∂_C (-f) x = -∂_C f x` and
+* `ConvexAnalysis.clarkeSubdifferential_neg`,
+  `ConvexAnalysis.clarkeSubdifferential_const_smul_of_pos`,
+  `ConvexAnalysis.clarkeSubdifferential_const_smul`: `∂_C (-f) x = -∂_C f x` and
   `∂_C (c f) x = c ∂_C f x`.
 * `ConvexAnalysis.clarkeDeriv_eq_of_hasStrictFDerivAt`,
   `ConvexAnalysis.clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt`,
   `ConvexAnalysis.clarkeSubdifferential_eq_singleton_of_contDiffAt`: for strictly differentiable
   `f`, `f°(x; v) = f' v` and `∂_C f x = {∇f x}`.
-* `ConvexAnalysis.clarkeDeriv_fun_add_le`, `ConvexAnalysis.clarkeSubdifferential_add_subset`: the
+* `ConvexAnalysis.clarkeDeriv_add_le`, `ConvexAnalysis.clarkeSubdifferential_add_subset`: the
   sum rule `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x`, through the convex sum rule applied to `f° + g°`;
   `ConvexAnalysis.clarkeSubdifferential_add_eq_of_hasStrictFDerivAt`: equality if `g` is strictly
   differentiable.
 * `ConvexAnalysis.clarkeSubdifferential_eq_subdifferential_coe`: for a convex `f` continuous at
   `x`, Clarke's generalized gradient is the subdifferential of convex analysis.
 * `ConvexAnalysis.exists_mem_clarkeSubdifferential_sub_eq_inner`: Lebourg's mean value theorem.
+* `ConvexAnalysis.clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt`: the chain rule
+  `∂_C (f ∘ G) x ⊆ G'† (∂_C f (G x))` for a strictly differentiable `G`, and the linear case
+  `ConvexAnalysis.clarkeSubdifferential_comp_continuousLinearMap_subset`.
+* `ConvexAnalysis.upperSemicontinuous_clarkeDeriv` and
+  `ConvexAnalysis.isClosed_graph_clarkeSubdifferential`: `y ↦ f°(y; v)` is upper semicontinuous
+  and `∂_C f` has a closed graph, for every `f`; `ConvexAnalysis.clarkeDeriv_eq_supportFunction`:
+  `f°(x; ·)` is the support function of `∂_C f x`.
 
-The characterization of `∂_C f x` in finite dimension as the convex hull of limits of gradients
-(via Rademacher's theorem) is not formalized.
+The characterization of `∂_C f x` in finite dimension as the convex hull of limits of gradients is
+not formalized; Mathlib has Rademacher's theorem (`LipschitzWith.ae_differentiableAt`), so it is
+within reach.
 
 ## References
 
@@ -225,7 +236,7 @@ theorem clarkeDeriv_neg (f : E → ℝ) (x v : E) : clarkeDeriv (-f) x v = clark
   rfl
 
 /-- **Subadditivity**: `f°(x; v + w) ≤ f°(x; v) + f°(x; w)` for `f` Lipschitz near `x`. -/
-theorem clarkeDeriv_add_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v w : E) :
+theorem clarkeDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v w : E) :
     clarkeDeriv f x (v + w) ≤ clarkeDeriv f x v + clarkeDeriv f x w := by
   have key : dq f (v + w) = (dq f v ∘ fun p ↦ (p.1 + p.2 • w, p.2)) + dq f w := by
     funext p
@@ -253,7 +264,7 @@ theorem convexFun_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     ConvexFun (clarkeDeriv f x) := by
   rw [clarkeDeriv_eq_coe_toReal hU hf, convexFun_coe_iff]
   refine ⟨convex_univ, fun v _ w _ a b ha hb _ ↦ ?_⟩
-  have h := clarkeDeriv_add_le hU hf (a • v) (b • w)
+  have h := clarkeDeriv_add_le_add hU hf (a • v) (b • w)
   rw [clarkeDeriv_smul f x v ha, clarkeDeriv_smul f x w hb, ← coe_toReal_clarkeDeriv hU hf v,
     ← coe_toReal_clarkeDeriv hU hf w, ← coe_toReal_clarkeDeriv hU hf (a • v + b • w),
     ← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
@@ -263,7 +274,7 @@ theorem convexFun_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
 theorem clarkeDeriv_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v w : E) :
     clarkeDeriv f x v ≤ clarkeDeriv f x w + ((K * ‖v - w‖ : ℝ) : EReal) :=
   calc clarkeDeriv f x v = clarkeDeriv f x (w + (v - w)) := by rw [add_sub_cancel]
-    _ ≤ clarkeDeriv f x w + clarkeDeriv f x (v - w) := clarkeDeriv_add_le hU hf _ _
+    _ ≤ clarkeDeriv f x w + clarkeDeriv f x (v - w) := clarkeDeriv_add_le_add hU hf _ _
     _ ≤ _ := add_le_add le_rfl (clarkeDeriv_le hU hf _)
 
 /-- For `f` Lipschitz with constant `K` near `x`, `v ↦ f°(x; v)` is Lipschitz with constant
@@ -316,7 +327,7 @@ theorem clarkeDeriv_const_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 < c) 
 
 /-- `(f + g)°(x; v) ≤ f°(x; v) + g°(x; v)` if `g` is Lipschitz near `x`; nothing is assumed on
 `f`. -/
-theorem clarkeDeriv_fun_add_le (hU : U ∈ 𝓝 x) (hg : LipschitzOnWith K g U) (v : E) :
+theorem clarkeDeriv_add_le (hU : U ∈ 𝓝 x) (hg : LipschitzOnWith K g U) (v : E) :
     clarkeDeriv (f + g) x v ≤ clarkeDeriv f x v + clarkeDeriv g x v := by
   have key : dq (f + g) v = dq f v + dq g v := by
     funext p
@@ -353,12 +364,12 @@ on `f`. -/
 theorem clarkeDeriv_add_of_hasStrictFDerivAt {g' : E →L[ℝ] ℝ} (hg : HasStrictFDerivAt g g' x)
     (v : E) : clarkeDeriv (f + g) x v = clarkeDeriv f x v + g' v := by
   obtain ⟨K, U, hU, hgL⟩ := hg.exists_lipschitzOnWith
-  refine le_antisymm ((clarkeDeriv_fun_add_le hU hgL v).trans_eq (by
+  refine le_antisymm ((clarkeDeriv_add_le hU hgL v).trans_eq (by
     rw [clarkeDeriv_eq_of_hasStrictFDerivAt hg v])) ?_
   -- `f = (f + g) + (-g)`
   have hng : HasStrictFDerivAt (-g) (-g') x := hg.neg
   obtain ⟨K', U', hU', hngL⟩ := hng.exists_lipschitzOnWith
-  have h := clarkeDeriv_fun_add_le (f := f + g) hU' hngL v
+  have h := clarkeDeriv_add_le (f := f + g) hU' hngL v
   rw [show f + g + -g = f by ext; simp, clarkeDeriv_eq_of_hasStrictFDerivAt hng v,
     neg_apply] at h
   calc clarkeDeriv f x v + g' v ≤ clarkeDeriv (f + g) x v + ((-g' v : ℝ) : EReal) + g' v :=
@@ -401,8 +412,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {f g : H → ℝ} {x u : H} {K L : ℝ≥0} {U V : Set H}
 
 /-- **Clarke's generalized gradient** `∂_C f x`: the vectors `u` with `⟪v, u⟫ ≤ f°(x; v)` for
-every direction `v` [Clarke, Chapter 2]. It is the subdifferential at `0` of the convex function
-`f°(x; ·)` (`clarkeSubdifferential_eq_subdifferential`). -/
+every direction `v` [Clarke, Chapter 2]. It is the subdifferential at `0` of `f°(x; ·)`
+(`clarkeSubdifferential_eq_subdifferential`), a convex function when `f` is Lipschitz near `x`.
+The set is Clarke's generalized gradient only for `f` Lipschitz near `x`; for other `f`, Clarke's
+general definition through the normal cone to the epigraph gives a set contained in this one. -/
 def clarkeSubdifferential (f : H → ℝ) (x : H) : Set H :=
   {u | ∀ v, (⟪v, u⟫_ℝ : EReal) ≤ clarkeDeriv f x v}
 
@@ -482,7 +495,7 @@ theorem zero_mem_clarkeSubdifferential_of_isLocalMax (h : IsLocalMax f x) :
   simpa using h'
 
 /-- `∂_C (c f) x = c ∂_C f x` for `c > 0`. No hypothesis on `f` is needed. -/
-theorem clarkeSubdifferential_const_smul (f : H → ℝ) (x : H) {c : ℝ} (hc : 0 < c) :
+theorem clarkeSubdifferential_const_smul_of_pos (f : H → ℝ) (x : H) {c : ℝ} (hc : 0 < c) :
     clarkeSubdifferential (c • f) x = c • clarkeSubdifferential f x := by
   ext u
   rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_clarkeSubdifferential, mem_clarkeSubdifferential]
@@ -558,15 +571,15 @@ theorem nonempty_clarkeSubdifferential (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith
 
 /-- `∂_C (c f) x = c ∂_C f x` for every real `c`, for `f` Lipschitz near `x`. For `c = 0` this
 uses that `∂_C f x` is nonempty. -/
-theorem clarkeSubdifferential_smul (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (c : ℝ) :
+theorem clarkeSubdifferential_const_smul (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (c : ℝ) :
     clarkeSubdifferential (c • f) x = c • clarkeSubdifferential f x := by
   rcases lt_trichotomy c 0 with hc | rfl | hc
   · have e : c • f = -((-c) • f) := by rw [neg_smul, neg_neg]
-    rw [e, clarkeSubdifferential_neg, clarkeSubdifferential_const_smul f x (neg_pos.2 hc),
+    rw [e, clarkeSubdifferential_neg, clarkeSubdifferential_const_smul_of_pos f x (neg_pos.2 hc),
       neg_smul_set, neg_neg]
   · rw [zero_smul_set (nonempty_clarkeSubdifferential hU hf), zero_smul]
     exact clarkeSubdifferential_const 0 x
-  · exact clarkeSubdifferential_const_smul f x hc
+  · exact clarkeSubdifferential_const_smul_of_pos f x hc
 
 /-- For a strictly differentiable `f`, Clarke's generalized gradient is the gradient:
 `∂_C f x = {∇f x}` [Clarke, Chapter 2]. -/
@@ -605,7 +618,7 @@ theorem clarkeSubdifferential_add_subset (hU : U ∈ 𝓝 x) (hf : LipschitzOnWi
   have hsub : u ∈ subdifferential (clarkeDeriv f x + clarkeDeriv g x) 0 := by
     rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp)]
     intro v
-    simpa using (hu v).trans (clarkeDeriv_fun_add_le hV hg v)
+    simpa using (hu v).trans (clarkeDeriv_add_le hV hg v)
   rw [subdifferential_add (convexFun_clarkeDeriv hU hf) (convexFun_clarkeDeriv hV hg)
     (x₀ := 0) (by simp) (by simp) (continuous_clarkeDeriv hU hf).continuousAt 0] at hsub
   rwa [clarkeSubdifferential_eq_subdifferential, clarkeSubdifferential_eq_subdifferential]
@@ -714,5 +727,258 @@ theorem exists_mem_clarkeSubdifferential_sub_eq_inner {x y : H}
 end Complete
 
 end Subdifferential
+
+/-! ### Semicontinuity, Fréchet derivatives, support function and linear maps -/
+
+section DerivMore
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- `y ↦ f°(y; v)` is upper semicontinuous, for every `f` and `v` [Clarke, Chapter 2]. -/
+theorem upperSemicontinuous_clarkeDeriv (f : E → ℝ) (v : E) :
+    UpperSemicontinuous fun y ↦ clarkeDeriv f y v := by
+  intro x c hc
+  obtain ⟨c', hc', hc'c⟩ := exists_between hc
+  have h : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[>] (0 : ℝ),
+      (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal) < c' :=
+    eventually_lt_of_limsup_lt hc'
+  obtain ⟨U, hU, T, hT, hUT⟩ := mem_prod_iff.1 h
+  filter_upwards [eventually_mem_nhds_iff.2 hU] with y hy
+  refine lt_of_le_of_lt ?_ hc'c
+  exact limsup_le_of_le (h := eventually_of_mem (prod_mem_prod hy hT) fun p hp ↦ (hUT hp).le)
+
+/-- A Fréchet derivative is below Clarke's directional derivative (no Lipschitz hypothesis). -/
+theorem le_clarkeDeriv_of_hasFDerivAt {f : E → ℝ} {f' : E →L[ℝ] ℝ} {x : E}
+    (hf : HasFDerivAt f f' x) (v : E) : ((f' v : ℝ) : EReal) ≤ clarkeDeriv f x v := by
+  have hg : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (f' v) 0 := by
+    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
+    have h2 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
+    exact h2.comp_hasDerivAt (0 : ℝ) h1
+  have h := hg.tendsto_slope_zero_right
+  simp only [zero_add, zero_smul, add_zero, smul_eq_mul] at h
+  have h' : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 ((f' v : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.tendsto _).comp (h.congr fun t ↦ by rw [div_eq_inv_mul])
+  exact h'.limsup_eq.ge.trans (limsup_le_clarkeDeriv f x v)
+
+/-- A convex function continuous at `x` is regular: the one-sided directional derivative exists
+and equals `f°(x; v)` [Clarke, Chapter 2]. -/
+theorem tendsto_clarkeDeriv_of_convexOn {f : E → ℝ} {x : E} (hf : ConvexOn ℝ univ f)
+    (hfc : ContinuousAt f x) (v : E) :
+    Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 (clarkeDeriv f x v)) := by
+  have hup : ∀ t : ℝ, 0 < t →
+      clarkeDeriv f x v ≤ (((f (x + t • v) - f x) / t : ℝ) : EReal) := by
+    intro t ht
+    have h := clarkeDeriv_le_sub_of_convexOn hf hfc (t • v)
+    rw [clarkeDeriv_smul f x v ht.le] at h
+    rw [← coe_mul_le_coe_mul_iff ht, ← EReal.coe_mul, mul_div_cancel₀ _ ht.ne']
+    exact h
+  refine tendsto_of_le_liminf_of_limsup_le ?_ (limsup_le_clarkeDeriv f x v)
+  exact le_liminf_of_le (h := eventually_nhdsWithin_of_forall fun t ht ↦ hup t ht)
+
+/-- Composition with a bounded linear map: `(f ∘ A)°(x; v) ≤ f°(A x; A v)`, no hypothesis. -/
+theorem clarkeDeriv_comp_continuousLinearMap_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (f : F → ℝ) (A : E →L[ℝ] F) (x v : E) :
+    clarkeDeriv (f ∘ A) x v ≤ clarkeDeriv f (A x) (A v) := by
+  have ht : Tendsto (fun p : E × ℝ ↦ (A p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (A x) ×ˢ 𝓝[>] 0) :=
+    ((A.continuous.tendsto x).comp tendsto_fst).prodMk tendsto_snd
+  have key : (fun p : E × ℝ ↦ ((((f ∘ A) (p.1 + p.2 • v) - (f ∘ A) p.1) / p.2 : ℝ) : EReal)) =
+      (fun q : F × ℝ ↦ (((f (q.1 + q.2 • A v) - f q.1) / q.2 : ℝ) : EReal)) ∘
+        fun p ↦ (A p.1, p.2) := by
+    funext p
+    simp
+  unfold clarkeDeriv
+  rw [key]
+  exact ht.limsup_comp_le_limsup
+
+end DerivMore
+
+section SubdifferentialMore
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- **Closed graph** of `∂_C f`, for every `f`, even along weakly convergent `uᵢ`
+[Clarke, Chapter 2]. -/
+theorem mem_clarkeSubdifferential_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {f : H → ℝ} {xs us : ι → H} {x u : H} (hx : Tendsto xs l (𝓝 x))
+    (hu : ∀ v, Tendsto (fun i ↦ ⟪v, us i⟫_ℝ) l (𝓝 ⟪v, u⟫_ℝ))
+    (hmem : ∀ᶠ i in l, us i ∈ clarkeSubdifferential f (xs i)) :
+    u ∈ clarkeSubdifferential f x := by
+  intro v
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  have h1 : ∀ᶠ i in l, clarkeDeriv f (xs i) v < c :=
+    hx.eventually (upperSemicontinuous_clarkeDeriv f v x c hc)
+  have h2 : Tendsto (fun i ↦ ((⟪v, us i⟫_ℝ : ℝ) : EReal)) l (𝓝 ((⟪v, u⟫_ℝ : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.tendsto _).comp (hu v)
+  refine le_of_tendsto h2 ?_
+  filter_upwards [h1, hmem] with i hi hmi
+  exact ((hmi v).trans_lt hi).le
+
+theorem isClosed_graph_clarkeSubdifferential (f : H → ℝ) :
+    IsClosed {p : H × H | p.2 ∈ clarkeSubdifferential f p.1} := by
+  refine isClosed_of_closure_subset fun p hp ↦ ?_
+  rw [mem_closure_iff_clusterPt] at hp
+  have := hp.neBot
+  refine mem_clarkeSubdifferential_of_tendsto
+    (l := 𝓝 p ⊓ 𝓟 {p : H × H | p.2 ∈ clarkeSubdifferential f p.1}) (xs := Prod.fst) (us := Prod.snd)
+    ((continuous_fst.tendsto p).mono_left inf_le_left) (fun v ↦ ?_)
+    (eventually_inf_principal.2 (Eventually.of_forall fun q hq ↦ hq))
+  have : Continuous fun q : H × H ↦ ⟪v, q.2⟫_ℝ := by fun_prop
+  exact (this.tendsto p).mono_left inf_le_left
+
+/-- Finite dimension: `∂_C f x` is compact. -/
+theorem isCompact_clarkeSubdifferential [FiniteDimensional ℝ H] {f : H → ℝ} {x : H}
+    {K : ℝ≥0} {U : Set H} (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
+    IsCompact (clarkeSubdifferential f x) :=
+  Metric.isCompact_of_isClosed_isBounded (isClosed_clarkeSubdifferential f x)
+    (isBounded_clarkeSubdifferential hU hf)
+
+variable [CompleteSpace H]
+
+/-- Clarke Prop. 2.2.2-type: the Fréchet gradient lies in `∂_C f x`, no Lipschitz hypothesis. -/
+theorem toDual_symm_mem_clarkeSubdifferential_of_hasFDerivAt {f : H → ℝ} {f' : H →L[ℝ] ℝ}
+    {x : H} (hf : HasFDerivAt f f' x) :
+    (InnerProductSpace.toDual ℝ H).symm f' ∈ clarkeSubdifferential f x := fun v ↦ by
+  have h := le_clarkeDeriv_of_hasFDerivAt hf v
+  rwa [← InnerProductSpace.toDual_symm_apply, real_inner_comm] at h
+
+theorem gradient_mem_clarkeSubdifferential {f : H → ℝ} {x : H} (hf : DifferentiableAt ℝ f x) :
+    ∇ f x ∈ clarkeSubdifferential f x :=
+  toDual_symm_mem_clarkeSubdifferential_of_hasFDerivAt hf.hasFDerivAt
+
+/-- `f°(x; ·)` is the support function of `∂_C f x` [Clarke, Chapter 2]. -/
+theorem clarkeDeriv_eq_supportFunction {f : H → ℝ} {x : H} {K : ℝ≥0} {U : Set H}
+    (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
+    clarkeDeriv f x = supportFunction (clarkeSubdifferential f x) := by
+  funext v
+  refine le_antisymm ?_ (iSup₂_le fun u hu ↦ ?_)
+  · obtain ⟨u, hu, he⟩ := exists_mem_clarkeSubdifferential_inner_eq hU hf v
+    rw [← he, real_inner_comm]
+    exact inner_le_supportFunction hu v
+  · rw [real_inner_comm]
+    exact hu v
+
+/-- **Chain rule** with a bounded linear inner map:
+`∂_C (f ∘ A) x ⊆ A† (∂_C f (A x))` for `f` Lipschitz near `A x` [Clarke, Chapter 2]. -/
+theorem clarkeSubdifferential_comp_continuousLinearMap_subset {K' : Type*}
+    [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K'] {f : K' → ℝ}
+    (A : H →L[ℝ] K') {x : H} {U : Set K'} {L : ℝ≥0} (hU : U ∈ 𝓝 (A x))
+    (hf : LipschitzOnWith L f U) :
+    clarkeSubdifferential (f ∘ A) x ⊆
+      (ContinuousLinearMap.adjoint A) '' clarkeSubdifferential f (A x) := by
+  intro u hu
+  have hsub : u ∈ subdifferential (clarkeDeriv f (A x) ∘ A) 0 := by
+    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp)]
+    intro v
+    simpa using (hu v).trans (clarkeDeriv_comp_continuousLinearMap_le f A x v)
+  rw [subdifferential_comp_continuousLinearMap (convexFun_clarkeDeriv hU hf) A (x₀ := 0)
+    (by simp [mem_effectiveDomain]) (continuous_clarkeDeriv hU hf).continuousAt 0] at hsub
+  rwa [map_zero, ← clarkeSubdifferential_eq_subdifferential] at hsub
+
+end SubdifferentialMore
+
+/-! ### Chain rule with a strictly differentiable inner map -/
+
+section ChainRule
+
+open Asymptotics
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- `(f ∘ G)°(x; v) ≤ f°(G x; G' v)` for `G` strictly differentiable at `x` and `f` Lipschitz
+near `G x` [Clarke, Chapter 2]. -/
+theorem clarkeDeriv_comp_le_of_hasStrictFDerivAt {f : F → ℝ} {G : E → F} {G' : E →L[ℝ] F}
+    {x : E} (hG : HasStrictFDerivAt G G' x) {U : Set F} {K : ℝ≥0} (hU : U ∈ 𝓝 (G x))
+    (hf : LipschitzOnWith K f U) (v : E) :
+    clarkeDeriv (f ∘ G) x v ≤ clarkeDeriv f (G x) (G' v) := by
+  have hy : Tendsto (fun p : E × ℝ ↦ p.1) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := tendsto_fst
+  have ht0 : Tendsto (fun p : E × ℝ ↦ p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
+    tendsto_snd.mono_right nhdsWithin_le_nhds
+  have hpos : ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0, 0 < p.2 :=
+    tendsto_snd.eventually self_mem_nhdsWithin
+  have hyt : Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) := by
+    simpa using hy.add (ht0.smul_const v)
+  have hGc := hG.continuousAt
+  have h1 : Tendsto (fun p : E × ℝ ↦ G (p.1 + p.2 • v)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) :=
+    hGc.tendsto.comp hyt
+  have h2 : Tendsto (fun p : E × ℝ ↦ G p.1 + p.2 • G' v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x)) := by
+    simpa using (hGc.tendsto.comp hy).add (ht0.smul_const (G' v))
+  -- the remainder of the linearization is `o(t)`
+  set r : E × ℝ → F := fun p ↦ G (p.1 + p.2 • v) - G p.1 - G' (p.2 • v) with hr
+  have hφ : Tendsto (fun p : E × ℝ ↦ (p.1 + p.2 • v, p.1)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (x, x)) :=
+    hyt.prodMk_nhds hy
+  have hr1 : r =o[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ (p.1 + p.2 • v) - p.1 := by
+    have := hG.isLittleO.comp_tendsto hφ
+    simpa [r, Function.comp_def] using this
+  have hr2 : (fun p : E × ℝ ↦ p.1 + p.2 • v - p.1) =O[𝓝 x ×ˢ 𝓝[>] 0] fun p ↦ p.2 :=
+    IsBigO.of_bound ‖v‖ (Eventually.of_forall fun p ↦ by simp [norm_smul, mul_comm])
+  have hr3 : Tendsto (fun p ↦ ‖r p‖ / p.2) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) :=
+    (hr1.trans_isBigO hr2).norm_left.tendsto_div_nhds_zero
+  -- the error term `b` tends to `0`
+  set b : E × ℝ → ℝ := fun p ↦ (f (G (p.1 + p.2 • v)) - f (G p.1 + p.2 • G' v)) / p.2 with hb'
+  have hb : Tendsto b (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
+    have hK : Tendsto (fun p ↦ (K : ℝ) * (‖r p‖ / p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 0) := by
+      simpa using hr3.const_mul (K : ℝ)
+    refine squeeze_zero_norm' ?_ hK
+    filter_upwards [h1.eventually hU, h2.eventually hU, hpos] with p hp1 hp2 hp
+    have h := hf.dist_le_mul _ hp1 _ hp2
+    have e : dist (G (p.1 + p.2 • v)) (G p.1 + p.2 • G' v) = ‖r p‖ := by
+      rw [dist_eq_norm, hr]
+      simp only [map_smul, sub_sub]
+    rw [Real.dist_eq, e] at h
+    rw [Real.norm_eq_abs, hb', abs_div, abs_of_pos hp, mul_div_assoc']
+    exact (div_le_div_iff_of_pos_right hp).2 h
+  have key : (fun p : E × ℝ ↦ ((((f ∘ G) (p.1 + p.2 • v) - (f ∘ G) p.1) / p.2 : ℝ) : EReal)) =
+      (fun p ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
+        fun p ↦ ((b p : ℝ) : EReal) := by
+    funext p
+    simp only [Pi.add_apply, comp_apply, hb', ← EReal.coe_add]
+    congr 1
+    ring
+  have hbl : limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) = 0 := by
+    have := ((continuous_coe_real_ereal.tendsto _).comp hb).limsup_eq
+    rw [EReal.coe_zero] at this
+    exact this
+  have ha : limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
+      (𝓝 x ×ˢ 𝓝[>] 0) ≤ clarkeDeriv f (G x) (G' v) := by
+    have ht : Tendsto (fun p : E × ℝ ↦ (G p.1, p.2)) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 (G x) ×ˢ 𝓝[>] 0) :=
+      (hGc.tendsto.comp hy).prodMk tendsto_snd
+    exact ht.limsup_comp_le_limsup
+      (u := fun q : F × ℝ ↦ (((f (q.1 + q.2 • G' v) - f q.1) / q.2 : ℝ) : EReal))
+  calc clarkeDeriv (f ∘ G) x v
+      = limsup ((fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal)) +
+          fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) := by
+        unfold clarkeDeriv
+        rw [key]
+    _ ≤ limsup (fun p : E × ℝ ↦ (((f (G p.1 + p.2 • G' v) - f (G p.1)) / p.2 : ℝ) : EReal))
+          (𝓝 x ×ˢ 𝓝[>] 0) + limsup (fun p ↦ ((b p : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] 0) :=
+        EReal.limsup_add_le (.inr (by rw [hbl]; simp)) (.inr (by rw [hbl]; simp))
+    _ ≤ clarkeDeriv f (G x) (G' v) := by
+        rw [hbl, add_zero]
+        exact ha
+
+variable {H K' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K']
+
+/-- **Chain rule** [Clarke, Chapter 2]: `∂_C (f ∘ G) x ⊆ G'† (∂_C f (G x))` for `G` strictly
+differentiable at `x` and `f` Lipschitz near `G x`. -/
+theorem clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt {f : K' → ℝ} {G : H → K'}
+    {G' : H →L[ℝ] K'} {x : H} (hG : HasStrictFDerivAt G G' x) {U : Set K'} {L : ℝ≥0}
+    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) :
+    clarkeSubdifferential (f ∘ G) x ⊆
+      (ContinuousLinearMap.adjoint G') '' clarkeSubdifferential f (G x) := by
+  intro u hu
+  have hsub : u ∈ subdifferential (clarkeDeriv f (G x) ∘ G') 0 := by
+    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp)]
+    intro v
+    simpa using (hu v).trans (clarkeDeriv_comp_le_of_hasStrictFDerivAt hG hU hf v)
+  rw [subdifferential_comp_continuousLinearMap (convexFun_clarkeDeriv hU hf) G' (x₀ := 0)
+    (by simp [mem_effectiveDomain]) (continuous_clarkeDeriv hU hf).continuousAt 0] at hsub
+  rwa [map_zero, ← clarkeSubdifferential_eq_subdifferential] at hsub
+
+end ChainRule
 
 end ConvexAnalysis
