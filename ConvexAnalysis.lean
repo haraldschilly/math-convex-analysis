@@ -40,3 +40,4 @@ import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff
 import ConvexAnalysis.IntervalNewton
 import ConvexAnalysis.Kantorovich
+import ConvexAnalysis.CubicNewton

@@ -274,8 +274,14 @@ global optimization; the other three fit the library as well.
   applied to the gradient: exclusion and localization of local minimizers in a box. Miranda's test is
   `PoincareMiranda.lean`. The operators are the exact ranges and solution sets, so a test with an interval enclosure
   follows by inclusion; interval arithmetic itself is not formalized
-- [ ] **cubic regularization of Newton's method** (Nesterov–Polyak): global convergence to second-order stationary
-  points with rates, for functions with a Lipschitz Hessian
+- [x] **cubic regularization of Newton's method** (`CubicNewton.lean`, Nesterov–Polyak 2006): for `f` with an
+  `L`-Lipschitz Hessian, the Taylor bounds, the characterization of the global minimizers of the cubic model (the
+  stationarity and the second-order condition `A + M/2 ‖h‖ ⪰ 0`, and their existence in finite dimension); for every
+  step satisfying them and `M ≥ L`: decrease by `M/12 ‖h‖³`, `‖∇f‖ ≤ (L + M)/2 ‖h‖²`, the Hessian bound
+  `⪰ -(2L + M)/2 ‖h‖`; for `f` bounded below `∑ ‖h k‖³ < ∞`, gradients tend to `0`, the rate
+  `O(N^(-2/3))` for the gradient with the matching Hessian bound at the same iterate, and every cluster point is
+  second-order stationary; for convex (or star-convex) `f` the rate `9 (L + M) D³ / (2 (k + 4)²)`. Not done: local
+  quadratic convergence, the line search for `M`
 - [ ] **convergence of branch and bound** for global minimization (Horst–Tuy): exhaustive subdivision and consistent
   bounds give convergence of the bounds to the global minimum, for example for Lipschitz functions on a box
 
