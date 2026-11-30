@@ -107,6 +107,13 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   mentioned but not proved) and Farkas for closed cones (`ProperCone.hyperplane_separation`,
   `ProperCone.relative_hyperplane_separation`). LP PRs #7386, #9693, #10026, #10159 and conic Carathéodory #9251 were
   closed unmerged; #37951 (rework of `PointedCone.dual`) and #42647 (polytopes) were open.
+- The same search on 2026-11-30 for monotone operators and first-order methods: Mathlib has no monotone or maximal
+  monotone set-valued operators, resolvents or firmly nonexpansive maps, and no open PR for them. Open PRs that
+  matter for the algorithms: #39574 (`LipschitzSmoothWith K f`, a structure with `K : ℝ≥0`), #43429 (the descent lemma
+  as `Differentiable.lipschitzSmoothWith_of_lipschitzWith_gradient` from `LipschitzWith K (∇ f)`, and
+  `fderiv_descent_le`), #41501 (Baillon–Haddad and cocoercivity). We state `L`-smoothness as
+  `∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖` with `L : ℝ`; once one of these PRs is merged, a bridge from its form is a
+  one-line lemma.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
 - File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the

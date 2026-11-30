@@ -29,7 +29,14 @@ public import ConvexAnalysis.Prox
 * `ConvexAnalysis.ConvexFun.isMaximalMonotone_subdifferential`: **Rockafellar's theorem** for
   Hilbert spaces: the subdifferential of a proper lower semicontinuous convex function is maximal
   monotone. The surjectivity of `id + ∂f` is the existence of proximal points.
-* `ConvexAnalysis.ConvexFun.resolvent_subdifferential`: the resolvent of `∂f` is `prox f`.
+* `ConvexAnalysis.ConvexFun.resolvent_subdifferential`: the resolvent of `∂f` is `prox f`; more
+  generally `J_{γ ∂f} = prox (γ f)` (`ConvexFun.resolvent_const_smul_subdifferential`). The scaled
+  resolvent `J_{γ T}` is `ConvexAnalysis.resolvent (fun x ↦ γ • T x)`, monotone for `γ ≥ 0` by
+  `IsMonotoneOp.const_smul`.
+* `ConvexAnalysis.isMaximalMonotone_iff_maximal`: `IsMaximalMonotone` is Mathlib's `Maximal`
+  for `IsMonotoneOp`. A maximal monotone operator has closed convex values
+  (`IsMaximalMonotone.isClosed_apply`, `IsMaximalMonotone.convex_apply`) and a closed graph
+  (`IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
 
 The converse direction of Minty's theorem (a maximal monotone operator has `id + T` surjective)
 is not formalized.
@@ -38,12 +45,14 @@ is not formalized.
 
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, Chapters 20, 21 and 23.
+* R. T. Rockafellar, *On the maximal monotonicity of subdifferential mappings*, Pacific J. Math.
+  33 (1970), 209–216.
 -/
 
 @[expose] public section
 
 open Set
-open scoped InnerProductSpace
+open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
 
@@ -72,6 +81,111 @@ theorem mem_resolvent : p ∈ ConvexAnalysis.resolvent T x ↔ x - p ∈ T p :=
 /-- The subdifferential of any function is monotone [BC, Chapter 20]. -/
 theorem isMonotoneOp_subdifferential (f : H → EReal) : IsMonotoneOp (subdifferential f) :=
   fun _ _ _ _ hu hv ↦ inner_sub_sub_nonneg_of_mem_subdifferential hu hv
+
+/-- `IsMaximalMonotone` is Mathlib's `Maximal` for `IsMonotoneOp`, in the pointwise order on
+`H → Set H`, that is, inclusion of graphs. -/
+theorem isMaximalMonotone_iff_maximal : IsMaximalMonotone T ↔ Maximal IsMonotoneOp T := by
+  constructor
+  · rintro ⟨hT, hmax⟩
+    exact ⟨hT, fun S hS hTS x u hu ↦ hmax x u fun y v hv ↦ hS hu (hTS y hv)⟩
+  · rintro ⟨hT, hmax⟩
+    refine ⟨hT, fun x u hrel ↦ ?_⟩
+    classical
+    -- extend `T` by the point `(x, u)`
+    let S : H → Set H := fun z ↦ if z = x then insert u (T x) else T z
+    have hTS : T ≤ S := fun z ↦ by
+      by_cases h : z = x
+      · subst h; simp [S]
+      · simp [S, h]
+    have hmemS : ∀ {z w}, w ∈ S z ↔ (z = x ∧ w = u) ∨ w ∈ T z := by
+      intro z w
+      by_cases h : z = x
+      · subst h; simp [S]
+      · simp [S, h]
+    have hS : IsMonotoneOp S := by
+      intro a b w v hw hv
+      rcases hmemS.1 hw with ⟨ha, hw'⟩ | hw <;> rcases hmemS.1 hv with ⟨hb, hv'⟩ | hv
+      · simp [ha, hb, hw', hv']
+      · rw [ha, hw']; exact hrel _ _ hv
+      · have := hrel _ _ hw
+        rw [hb, hv', ← neg_sub x a, ← neg_sub u w, inner_neg_neg]
+        exact this
+      · exact hT hw hv
+    exact hmax hS hTS x (hmemS.2 (Or.inl ⟨rfl, rfl⟩))
+
+/-- The values of a maximal monotone operator are intersections of half-spaces
+[BC, Chapter 20]. -/
+theorem IsMaximalMonotone.apply_eq_iInter (hT : IsMaximalMonotone T) (x : H) :
+    T x = ⋂ y, ⋂ v ∈ T y, {u | 0 ≤ ⟪x - y, u - v⟫_ℝ} := by
+  ext u
+  simp only [mem_iInter, mem_ofPred_eq]
+  exact ⟨fun hu y v hv ↦ hT.1 hu hv, hT.2 x u⟩
+
+/-- A maximal monotone operator has closed values [BC, Chapter 20]. -/
+theorem IsMaximalMonotone.isClosed_apply (hT : IsMaximalMonotone T) (x : H) :
+    IsClosed (T x) := by
+  rw [hT.apply_eq_iInter]
+  refine isClosed_iInter fun y ↦ isClosed_biInter fun v _ ↦ ?_
+  exact isClosed_le continuous_const (by fun_prop)
+
+/-- A maximal monotone operator has convex values [BC, Chapter 20]. -/
+theorem IsMaximalMonotone.convex_apply (hT : IsMaximalMonotone T) (x : H) :
+    Convex ℝ (T x) := by
+  rw [hT.apply_eq_iInter]
+  refine convex_iInter fun y ↦ convex_iInter₂ fun v _ ↦ ?_
+  have : {u : H | 0 ≤ ⟪x - y, u - v⟫_ℝ} =
+      (innerSL ℝ (x - y)).toLinearMap ⁻¹' Ici ⟪x - y, v⟫_ℝ := by
+    ext u
+    simp only [mem_ofPred_eq, mem_preimage, mem_Ici, ContinuousLinearMap.coe_coe,
+      innerSL_apply_apply, inner_sub_right, sub_nonneg]
+  rw [this]
+  exact (convex_Ici _).linear_preimage _
+
+/-- The graph of a maximal monotone operator is closed [BC, Chapter 20]. -/
+theorem IsMaximalMonotone.isClosed_graph (hT : IsMaximalMonotone T) :
+    IsClosed {z : H × H | z.2 ∈ T z.1} := by
+  have : {z : H × H | z.2 ∈ T z.1} =
+      ⋂ y, ⋂ v ∈ T y, {z : H × H | 0 ≤ ⟪z.1 - y, z.2 - v⟫_ℝ} := by
+    ext z
+    simp only [mem_ofPred_eq, mem_iInter]
+    exact ⟨fun hz y v hv ↦ hT.1 hz hv, hT.2 z.1 z.2⟩
+  rw [this]
+  exact isClosed_iInter fun y ↦ isClosed_biInter fun v _ ↦
+    isClosed_le continuous_const (by fun_prop)
+
+/-- The inverse `T⁻¹ u = {x | u ∈ T x}` of a monotone operator is monotone. -/
+theorem IsMonotoneOp.inv (hT : IsMonotoneOp T) : IsMonotoneOp fun u ↦ {x | u ∈ T x} :=
+  fun _ _ _ _ hu hv ↦ by rw [real_inner_comm]; exact hT hu hv
+
+/-- The inverse of a maximal monotone operator is maximal monotone. -/
+theorem IsMaximalMonotone.inv (hT : IsMaximalMonotone T) :
+    IsMaximalMonotone fun u ↦ {x | u ∈ T x} :=
+  ⟨hT.1.inv, fun u x h ↦ hT.2 x u fun y v hv ↦ by rw [real_inner_comm]; exact h v y hv⟩
+
+/-- A nonnegative multiple of a monotone operator is monotone. -/
+theorem IsMonotoneOp.const_smul (hT : IsMonotoneOp T) {γ : ℝ} (hγ : 0 ≤ γ) :
+    IsMonotoneOp fun x ↦ γ • T x := by
+  rintro x y _ _ ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩
+  rw [← smul_sub, real_inner_smul_right]
+  exact mul_nonneg hγ (hT hu hv)
+
+/-- The pointwise (Minkowski) sum of monotone operators is monotone. -/
+theorem IsMonotoneOp.add {S : H → Set H} (hT : IsMonotoneOp T) (hS : IsMonotoneOp S) :
+    IsMonotoneOp fun x ↦ T x + S x := by
+  rintro x y _ _ ⟨u, hu, u', hu', rfl⟩ ⟨v, hv, v', hv', rfl⟩
+  rw [show u + u' - (v + v') = (u - v) + (u' - v') by abel, inner_add_right]
+  exact add_nonneg (hT hu hv) (hS hu' hv')
+
+omit [InnerProductSpace ℝ H] in
+/-- The zeros of `T` are the fixed points of its resolvent. -/
+theorem mem_resolvent_self_iff : x ∈ ConvexAnalysis.resolvent T x ↔ 0 ∈ T x := by
+  simp
+
+/-- The resolvent of `∂f` is contained in `{prox f x}` for every `f`; equality is
+`ConvexFun.resolvent_subdifferential`. -/
+theorem resolvent_subdifferential_subset (f : H → EReal) (x : H) :
+    ConvexAnalysis.resolvent (subdifferential f) x ⊆ {prox f x} :=
+  fun _ hp ↦ (HasSubgradientAt.prox_eq hp).symm
 
 /-- The resolvent of a monotone operator is **firmly nonexpansive** [BC, Chapter 23]:
 `‖p - q‖² ≤ ⟪p - q, x - y⟫` for `p ∈ J_T x` and `q ∈ J_T y`. -/
@@ -122,7 +236,16 @@ theorem ConvexFun.resolvent_subdifferential (hf : ConvexFun f) (hlsc : LowerSemi
   ext q
   rw [mem_resolvent, mem_singleton_iff, mem_subdifferential, eq_comm, hf.prox_eq_iff hlsc hp]
 
-/-- **Rockafellar's theorem** for Hilbert spaces [BC, Chapter 21]: the subdifferential of a proper
+/-- The resolvent `J_{γ ∂f} = (id + γ ∂f)⁻¹` is `prox (γ f)`, for `γ > 0` [BC, Chapter 23]. -/
+theorem ConvexFun.resolvent_const_smul_subdifferential (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {γ : ℝ} (hγ : 0 < γ) (x : H) :
+    ConvexAnalysis.resolvent (fun y ↦ γ • subdifferential f y) x =
+      {prox (fun y ↦ (γ : EReal) * f y) x} := by
+  simp_rw [← subdifferential_const_mul hγ]
+  exact (hf.const_mul hγ.le).resolvent_subdifferential (lowerSemicontinuous_const_mul hlsc hγ.le)
+    (hp.const_mul hγ) x
+
+/-- **Rockafellar's theorem** for Hilbert spaces [BC, Chapter 20]: the subdifferential of a proper
 lower semicontinuous convex function is maximal monotone. -/
 theorem ConvexFun.isMaximalMonotone_subdifferential (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) : IsMaximalMonotone (subdifferential f) :=

@@ -102,6 +102,8 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
   `prox f`
 - [x] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f` (the existence
   of proximal points) and the easy direction of Minty's theorem. Open: the converse direction of Minty's theorem
+- [x] maximal monotonicity is Mathlib's `Maximal IsMonotoneOp`; closed convex values and a closed graph; inverses,
+  nonnegative multiples and sums of monotone operators; the scaled resolvent `J_{γ ∂f} = prox (γ f)`
 
 ## M5. Duality and KKT
 - [x] Fenchel–Rockafellar duality: weak duality for every `f`, `g`, `A`; strong duality with dual attainment and no
@@ -149,8 +151,15 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] subgradient method with diminishing and constant step sizes (best iterate)
 - [x] proximal gradient (ISTA), `O(1/k)`, from the fundamental inequality of the step; the proximal point method,
   `O(1/k)` in the values; gradient descent and the proximal point method as special cases
-- [x] FISTA, `O(1/k²)`, for any momentum sequence with `t (k + 1)² - t (k + 1) ≤ t k²` (Beck–Teboulle and
-  `t k = (k + 2) / 2`)
+- [x] FISTA: `F x_{N+1} - F x⋆ ≤ L ‖x₀ - x⋆‖² / (2 t_N²)` for any momentum sequence with
+  `t (k + 1)² - t (k + 1) ≤ t k²` (`fista_rate`), hence `O(1/k²)` for the Beck–Teboulle sequence
+  (`fista_rate_beckTeboulle`) and for `t k = (k + 2) / 2` (`fista_rate_of_linear`)
+- [x] sufficient decrease and Fejér monotonicity of the proximal gradient step; linear convergence of the iterates for
+  strongly convex `f`; ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
+
+Open: convergence of the iterates of ISTA, FISTA and the proximal point method (strong in finite dimension via Fejér
+monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradient descent with steps in
+`(1 / L, 2 / L)`, which needs cocoercivity of `∇f` (Baillon–Haddad, Mathlib PR #41501).
 
 ## M8. Further topics
 - [ ] Ekeland's variational principle (complete metric spaces)
@@ -292,9 +301,24 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   bridge to Mathlib's `PointedCone.FG` and `ProperCone`; the normal cone of a polyhedron and KKT under the refined
   Slater condition at a minimizer (`Polyhedral.lean`); the Farkas citation ([R, Section 22]); helpers made private; the
   Mathlib search and the matrix convention recorded in `DESIGN.md`.
+- 2026-11-30, milestone review of M4 and M7 (commits `d87a00d`, `afe2397`, `16df3e6`). No wrong statement. Fixed:
+  the FISTA claim in this file overstated `fista_rate`, which bounds by `t_N²` (`t ≡ 1` satisfies its hypothesis);
+  the Beck–Teboulle sequence is now proved to grow linearly (`le_beckTeboulle`) with its corollary
+  `fista_rate_beckTeboulle`; the fundamental inequality without convexity of `f`
+  (`proxGradStep_le_linearization`, with `proxGradStep_le` as its corollary), sufficient decrease, Fejér
+  monotonicity, the strongly convex linear rate, `ista_rate_of_le` and `ista_rate_coe`; the M4 lemmas listed above;
+  the momentum of `fista_rate_of_linear` written as `k / (k + 3)`; the diminishing-step docstring (a bound for every
+  `y`, a limit only for a minimizer); citations (Rockafellar's theorem in [BC, Chapter 20], the descent lemma in
+  [Beck, Chapter 5], the proximal point rate from Güler 1991); the Mathlib search recorded in `DESIGN.md`. Recorded as
+  open: see M4 and M7. Not changed: `∃ r, g x = r ∧ …` in the rates (a `toReal` form would need a separate
+  finiteness lemma; `ista_rate_coe` covers real-valued `g`), the hypothesis `hmin` instead of `IsMinOn` on the
+  `EReal` sum, and the names `IsMonotoneOp` and `IsMaximalMonotone`.
+
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
   chapter titles of the 2nd edition at Crossref (DOI `10.1007/978-3-319-48311-5_n`; 30 chapters, item 31 is the
   erratum), and all match (1, 6, 7, 8, 9, 12, 13, 14, 15, 16, 20, 24). Theorem numbers are still not cited; please
-  confirm the chapter assignments against the book when convenient.
+  confirm the chapter assignments against the book when convenient. Later additions: Rockafellar's theorem
+  (maximality of `∂f`) in Chapter 20, Minty's theorem in Chapter 21, resolvents in Chapter 23 and the proximal point
+  algorithm in Chapter 28; these were not checked against the book.
