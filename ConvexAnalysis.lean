@@ -26,3 +26,7 @@ import ConvexAnalysis.EpsSubdifferential
 import ConvexAnalysis.Fejer
 import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence
+import ConvexAnalysis.KKM
+import ConvexAnalysis.Minty
+import ConvexAnalysis.PoincareMiranda
+import ConvexAnalysis.Schauder

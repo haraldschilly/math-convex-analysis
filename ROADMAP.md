@@ -101,7 +101,12 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 - [x] resolvent of a monotone operator is firmly nonexpansive, single valued and nonexpansive; the resolvent of `∂f` is
   `prox f`
 - [x] `∂f` is maximal monotone for proper lsc convex `f` (Rockafellar), via surjectivity of `id + ∂f` (the existence
-  of proximal points) and the easy direction of Minty's theorem. Open: the converse direction of Minty's theorem
+  of proximal points) and the easy direction of Minty's theorem
+- [x] Minty's theorem (`Minty.lean`, [BC, Chapters 20, 21, 23]): `T` monotone is maximal monotone iff `id + T` is
+  surjective, also for `γ T`; via the Fitzpatrick function on `WithLp 2 (H × H)` (convex, lsc, `≥ ⟪x, u⟫` with
+  equality exactly on the graph) and its proximal point at `(x, x)`, which is `(J_T x, x - J_T x)`. The resolvent of a
+  maximal monotone operator as a function `resolventMap T`, firmly nonexpansive on all of `H`, with
+  `resolventMap ∂f = prox f`; the proximal point algorithm for maximal monotone operators converges weakly to a zero
 - [x] maximal monotonicity is Mathlib's `Maximal IsMonotoneOp`; closed convex values and a closed graph; inverses,
   nonnegative multiples and sums of monotone operators; the scaled resolvent `J_{γ ∂f} = prox (γ f)`
 
@@ -187,19 +192,24 @@ J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschk
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
-  Open: Schauder's fixed point theorem, Poincaré–Miranda, the KKM lemma, the hairy ball theorem, Kakutani–Fan–Glicksberg
+  Open: the hairy ball theorem, Kakutani–Fan–Glicksberg
+- [x] Poincaré–Miranda (`PoincareMiranda.lean`, on boxes in `ι → ℝ` and `EuclideanSpace ℝ ι`, also with signs chosen per
+  coordinate as in Miranda's existence test of interval methods), the KKM lemma in any real topological vector space
+  and Ky Fan's infinite version (`KKM.lean`), and Schauder's fixed point theorem in real normed spaces, also for closed
+  convex sets with a relatively compact image (`Schauder.lean`); all from Brouwer
 
 ## M9. Open items of M1–M8
 
 Harald decided on 2026-11-30 to finish the open items listed under M1–M8 before the paper. Order:
 - [x] iterate convergence (M7): Fejér monotonicity, Opial, Krasnosel'skiĭ–Mann
 - [x] Baillon–Haddad and steps in `(0, 2 / L)` (M7)
-- [ ] the converse of Minty's theorem (M4), via the Fitzpatrick function and Fenchel–Rockafellar duality
+- [x] the converse of Minty's theorem (M4), via the Fitzpatrick function
 - [x] ε-subdifferentials and Brøndsted–Rockafellar (M8)
 - [ ] KKT with affine constraints without a primal minimizer (M5)
 - [ ] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
 - [ ] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
-- [ ] fixed points: Poincaré–Miranda, KKM, Schauder, Kakutani–Fan–Glicksberg, the hairy ball theorem (M8)
+- [x] fixed points: Poincaré–Miranda, KKM (and Ky Fan's infinite version), Schauder (M8)
+- [ ] fixed points: Kakutani–Fan–Glicksberg, the hairy ball theorem (M8)
 - [ ] Newton-type methods from global optimization, to be decided: interval Newton and Krawczyk existence tests (from
   Brouwer), the Kantorovich theorem, convergence of branch and bound
 - [ ] convergence of the iterates of FISTA (M7)

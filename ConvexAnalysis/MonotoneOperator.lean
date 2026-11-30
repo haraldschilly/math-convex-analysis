@@ -39,7 +39,7 @@ public import ConvexAnalysis.Prox
   (`IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
 
 The converse direction of Minty's theorem (a maximal monotone operator has `id + T` surjective)
-is not formalized.
+is in `Minty.lean`.
 
 ## References
 
