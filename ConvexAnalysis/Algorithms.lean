@@ -35,7 +35,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
   `F (x (N + 1)) - F y ≤ L ‖x 0 - y‖² / (2 (N + 1))`; `ista_rate_of_le` for any step `γ ≤ 1 / L`,
   `ista_rate_coe` for real-valued `g`.
 * `ConvexAnalysis.gradientDescent_rate`: **gradient descent** with step `1 / L`,
-  `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` (the case `g = 0`).
+  `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` (the case `g = 0`; the proximal gradient
+  step with `g = 0` is the gradient step, `ConvexAnalysis.proxGradStep_zero`).
 * `ConvexAnalysis.proximalPoint_rate`: the **proximal point method** with step `γ`,
   `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `f = 0`).
 * `ConvexAnalysis.fista_rate`: **FISTA**, `F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for
@@ -45,9 +46,13 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
   `k / (k + a + 1)` (`fista_rate_of_linear`; `fista_rate_of_linear_two` for `a = 2`).
 * `ConvexAnalysis.fista_rate_of_sq_sub_eq`: **FISTA against any comparison point**: if
   `t (k + 1)² - t (k + 1) = t k²`, then `F (x (N + 1)) - F z ≤ L ‖x 0 - z‖² / (2 t N²)` for every
-  `z` in the domain of `g`, with no minimizer (`fista_lyapunov_succ_le_of_sq_sub_eq`,
-  `fista_lyapunov_le_of_sq_sub_eq`); for the Beck–Teboulle weights
-  `F (x (N + 1)) - F z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` (`fista_rate_beckTeboulle_of_mem_dom`).
+  `z` in the domain of `g`, with no minimizer (`ConvexAnalysis.fista_lyapunov_succ_le_of_sq_sub_eq`,
+  `ConvexAnalysis.fista_lyapunov_le_of_sq_sub_eq`); for the Beck–Teboulle weights, which are at
+  least `1` (`ConvexAnalysis.one_le_beckTeboulle`),
+  `F (x (N + 1)) - F z ≤ 2 L ‖x 0 - z‖² / (N + 2)²`
+  (`ConvexAnalysis.fista_rate_beckTeboulle_of_mem_dom`).
+* `ConvexAnalysis.acceleratedGradient_rate`: the **accelerated gradient method**, FISTA with
+  `g = 0`, `f (x (N + 1)) - f z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` for every `z`.
 * `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
   `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
   `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
@@ -156,6 +161,18 @@ theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
 /-- The proximal gradient step `prox_{g / L} (x - f' x / L)`. -/
 noncomputable def proxGradStep (f' : H → H) (g : H → EReal) (L : ℝ) (x : H) : H :=
   prox (fun y ↦ ((L⁻¹ : ℝ) : EReal) * g y) (x - L⁻¹ • f' x)
+
+omit [CompleteSpace H] in
+/-- The proximal gradient step with `g = 0` is the gradient step `x - f' x / L`. -/
+theorem proxGradStep_zero (f' : H → H) (L : ℝ) (x : H) :
+    proxGradStep f' 0 L x = x - L⁻¹ • f' x := by
+  have h0 : (fun w ↦ ((L⁻¹ : ℝ) : EReal) * (0 : H → EReal) w) = 0 := by
+    funext w
+    simp
+  rw [proxGradStep, h0]
+  refine HasSubgradientAt.prox_eq ?_
+  rw [sub_self, ← mem_subdifferential, subdifferential_zero]
+  exact mem_singleton _
 
 variable {g : H → EReal}
 
@@ -358,18 +375,9 @@ theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradien
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {x : ℕ → H}
     (hx : ∀ k, x (k + 1) = x k - L⁻¹ • f' (x k)) (y : H) (N : ℕ) :
     f (x (N + 1)) - f y ≤ L * ‖x 0 - y‖ ^ 2 / (2 * (N + 1)) := by
-  have hstep : ∀ z, proxGradStep f' 0 L z = z - L⁻¹ • f' z := by
-    intro z
-    have h0 : (fun w ↦ ((L⁻¹ : ℝ) : EReal) * (0 : H → EReal) w) = 0 := by
-      funext w
-      simp
-    rw [proxGradStep, h0]
-    refine HasSubgradientAt.prox_eq ?_
-    rw [sub_self, ← mem_subdifferential, subdifferential_zero]
-    exact mem_singleton _
   obtain ⟨r, hr, h⟩ := ista_rate hf hf' hL0 hL convexFun_zero lowerSemicontinuous_const
-    ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ (fun k ↦ (hx k).trans (hstep _).symm)
-    (y := y) (s := 0) (by simp) N
+    ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩
+    (fun k ↦ (hx k).trans (proxGradStep_zero f' L _).symm) (y := y) (s := 0) (by simp) N
   have hr0 : r = 0 := by simpa using hr.symm
   rw [hr0] at h
   linarith
@@ -619,7 +627,7 @@ theorem le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
     linarith
 
 /-- The Beck–Teboulle weights are at least `1`. -/
-private theorem one_le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
+theorem one_le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (k : ℕ) : 1 ≤ t k := by
   have := le_beckTeboulle ht0 ht k
   have : (0 : ℝ) ≤ k := k.cast_nonneg
@@ -668,6 +676,24 @@ theorem fista_rate_beckTeboulle_of_mem_dom (hf : ConvexOn ℝ univ f)
   obtain ⟨r, hr, h⟩ := fista_rate_of_sq_sub_eq hf hf' hL0 hL hg hglsc hgp ht0
     (one_le_beckTeboulle ht0 ht) (beckTeboulle_sq_sub ht) hy0 hx hy hs N
   exact ⟨r, hr, h.trans (div_beckTeboulle_le ht0 ht hL0 _ N)⟩
+
+/-- **Rate of the accelerated gradient method**, FISTA with `g = 0` and the Beck–Teboulle
+momentum ([Beck, Theorem 10.34][Beck] with `g = 0`, there for a minimizer `z`): for convex `f`
+with an `L`-Lipschitz gradient, `y 0 = x 0`, `x (k + 1) = y k - f' (y k) / L` and
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) (x (k + 1) - x k)`,
+`f (x (N + 1)) - f z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` for every `z`. -/
+theorem acceleratedGradient_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {x y : ℕ → H} {t : ℕ → ℝ}
+    (ht0 : t 0 = 1) (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) (z : H)
+    (N : ℕ) : f (x (N + 1)) - f z ≤ 2 * L * ‖x 0 - z‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
+  obtain ⟨r, hr, h⟩ := fista_rate_beckTeboulle_of_mem_dom hf hf' hL0 hL convexFun_zero
+    lowerSemicontinuous_const ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ ht0 ht hy0
+    (fun k ↦ (hx k).trans (proxGradStep_zero f' L (y k)).symm) hy (z := z) (s := 0) (by simp) N
+  have hr0 : r = 0 := by simpa using hr.symm
+  rw [hr0] at h
+  linarith
 
 /-- The momentum weights `t k = (k + a) / a` with `a ≥ 2` satisfy the hypotheses of `fista_rate`
 and of the convergence theorem `fista_exists_tendsto_toWeakSpace`: `t 0 = 1`, `t k ≥ 1`,

@@ -22,17 +22,19 @@ Nesterov's smoothing of the max-type function `f x = sup_{u ∈ Q} (⟪A x, u⟫
 prox-function: `f_μ x = sup_{u ∈ Q} (⟪A x, u⟫ - φ u - μ d u)` with `d` `σ`-strongly convex on `Q`.
 Then `f_μ` is convex and differentiable with gradient `A† (u_μ x)`, the gradient is
 `‖A‖² / (μ σ)`-Lipschitz, and `f_μ ≤ f ≤ f_μ + μ D` if `0 ≤ d ≤ D` on `Q`. For `d = ½ ‖·‖²` the
-smoothing is a Moreau envelope, and for the norm it is the Huber function. The complexity of the
-smoothing technique with FISTA is in `SmoothingComplexity.lean`.
+smoothing is a Moreau envelope, and for the norm it is the Huber function. The Moreau envelope
+of an `ℓ`-Lipschitz function approximates it within `ℓ² μ / 2`. The complexity of the smoothing
+technique with FISTA is in `SmoothingComplexity.lean`.
 
 ## Main definitions
 
 * `ConvexAnalysis.conjugateOn Q Φ y = ⨆ u : Q, ⟪y, u⟫ - Φ u`, the real valued conjugate of
   `Φ + ι_Q`.
 * `ConvexAnalysis.nesterovSmoothing A Q φ d μ x = conjugateOn Q (φ + μ d) (A x)`, Nesterov's
-  smoothing `f_μ`; `nesterovSmoothing A Q φ d 0` is the nonsmooth function `f`.
+  smoothing `f_μ`; `nesterovSmoothing A Q φ d 0` is the nonsmooth function `f`
+  (`ConvexAnalysis.nesterovSmoothing_zero`).
 * `ConvexAnalysis.huber μ x`, the Huber function: `‖x‖² / (2μ)` if `‖x‖ ≤ μ`, `‖x‖ - μ / 2`
-  otherwise.
+  otherwise; `huber 0 = ‖·‖` (`ConvexAnalysis.huber_zero`).
 
 ## Main statements
 
@@ -41,32 +43,47 @@ For `Φ` `κ`-strongly convex on `Q` with `κ > 0`:
 * `ConvexAnalysis.exists_isMaxOn_inner_sub`: the maximizer of `⟪y, ·⟫ - Φ` on `Q` exists if `V` is
   complete, `Q` is closed and nonempty and `Φ` is lower semicontinuous on `Q`; it is unique
   (`ConvexAnalysis.eq_of_isMaxOn_inner_sub`), with quadratic decay
-  `ConvexAnalysis.inner_sub_add_le_of_isMaxOn`.
+  `ConvexAnalysis.inner_sub_add_le_of_isMaxOn`, and it attains the conjugate
+  (`ConvexAnalysis.conjugateOn_eq_of_isMaxOn`).
 * `ConvexAnalysis.hasGradientAt_conjugateOn`: the **conjugate of a strongly convex function is
-  differentiable**, with gradient the maximizer, from the sandwich
-  `0 ≤ F z - F y - ⟪z - y, p⟫ ≤ ‖z - y‖² / (2κ)` (`conjugateOn_le_of_isMaxOn`,
-  `le_conjugateOn_of_isMaxOn`); the maximizers are `κ⁻¹`-Lipschitz in `y`
-  (`mul_norm_sub_le_of_isMaxOn`), so the gradient is `κ⁻¹`-Lipschitz
-  (`norm_gradient_conjugateOn_sub_le`).
+  differentiable**, with gradient the maximizer (`ConvexAnalysis.gradient_conjugateOn`), from the
+  sandwich `0 ≤ F z - F y - ⟪z - y, p⟫ ≤ ‖z - y‖² / (2κ)`
+  (`ConvexAnalysis.conjugateOn_le_of_isMaxOn`, `ConvexAnalysis.le_conjugateOn_of_isMaxOn`); the
+  maximizers are `κ⁻¹`-Lipschitz in `y` (`ConvexAnalysis.mul_norm_sub_le_of_isMaxOn`), so the
+  gradient is `κ⁻¹`-Lipschitz (`ConvexAnalysis.norm_gradient_conjugateOn_sub_le`); the conjugate
+  is convex (`ConvexAnalysis.convexOn_conjugateOn`).
 * **Nesterov's smoothing theorem**: `ConvexAnalysis.exists_isMaxOn_nesterovSmoothing` (the
-  maximizer `u_μ x` exists), `ConvexAnalysis.hasGradientAt_nesterovSmoothing` (`f_μ` has gradient
-  `A† (u_μ x)`), `ConvexAnalysis.norm_gradient_nesterovSmoothing_sub_le` (the gradient is
+  maximizer `u_μ x` exists), `ConvexAnalysis.hasGradientAt_nesterovSmoothing` and
+  `ConvexAnalysis.gradient_nesterovSmoothing` (`f_μ` has gradient `A† (u_μ x)`),
+  `ConvexAnalysis.norm_gradient_nesterovSmoothing_sub_le` (the gradient is
   `‖A‖² / (μ σ)`-Lipschitz) and `ConvexAnalysis.convexOn_nesterovSmoothing` (`f_μ` is convex).
 * `ConvexAnalysis.nesterovSmoothing_le_and_le_add`: the approximation `f_μ x ≤ f x ≤ f_μ x + μ D`,
-  from `nesterovSmoothing_le` and `le_nesterovSmoothing_add` (stated where `f x`, `f_μ x` are
-  finite).
+  from `ConvexAnalysis.nesterovSmoothing_le` and `ConvexAnalysis.le_nesterovSmoothing_add`
+  (stated where `f x`, `f_μ x` are finite). Its hypotheses force `Q` to be bounded:
+  `σ ‖u - v‖² ≤ 8 D` on `Q` (`ConvexAnalysis.mul_norm_sub_sq_le_of_strongConvexOn`), so
+  `diam Q ≤ √(8 D / σ)` (`ConvexAnalysis.diam_le_of_strongConvexOn`,
+  `ConvexAnalysis.isBounded_of_strongConvexOn`). The prox-function `½ ‖·‖²` is `1`-strongly
+  convex (`ConvexAnalysis.strongConvexOn_half_norm_sq`).
 * `ConvexAnalysis.coe_nesterovSmoothing_eq_moreauEnvelope`: for `d = ½ ‖·‖²`,
   `f_μ x = e_μ h* (A x)` with `h = φ + ι_Q`, that is `(h + μ ‖·‖² / 2)* = e_μ (h*)`; so for
   `A = id` the smoothing is the **Moreau envelope** of `f`
   (`ConvexAnalysis.moreauEnvelope_coe_nesterovSmoothing_zero`, for `f` finite, for example for
-  bounded `Q` by `bddAbove_inner_sub_of_isBounded`). The bridge to the Fenchel conjugate is
-  `fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn`.
+  bounded `Q` by `ConvexAnalysis.bddAbove_inner_sub_of_isBounded`). The bridge to the Fenchel
+  conjugate is `ConvexAnalysis.fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn`, with
+  `ConvexAnalysis.fenchelConjugate_coe_add_convexIndicator_le_iff`,
+  `ConvexAnalysis.inner_sub_le_fenchelConjugate_coe_add_convexIndicator` and
+  `ConvexAnalysis.fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn`.
+* `ConvexAnalysis.toReal_moreauEnvelope_le_and_le_add`: the **Moreau envelope of an
+  `ℓ`-Lipschitz function** approximates it, `e_μ h ≤ h ≤ e_μ h + ℓ² μ / 2`.
 * `ConvexAnalysis.nesterovSmoothing_closedBall_eq_huber`: the **Huber function is Nesterov's
   smoothing of the norm**, with `Q` the unit ball, `φ = 0`, `d = ½ ‖·‖²` and the maximizer
-  `x / max ‖x‖ μ` (`isMaxOn_huber`). So it is convex (`convexOn_huber`), has the gradient
-  `x / max ‖x‖ μ` (`hasGradientAt_huber`), which is `μ⁻¹`-Lipschitz
-  (`norm_gradient_huber_sub_le`), and `H_μ ≤ ‖·‖ ≤ H_μ + μ / 2` (`huber_le_norm`,
-  `norm_le_huber_add`); and `H_μ = e_μ ‖·‖` (`moreauEnvelope_norm`).
+  `x / max ‖x‖ μ` (`ConvexAnalysis.isMaxOn_huber`); the nonsmooth function is the norm
+  (`ConvexAnalysis.conjugateOn_closedBall_zero`). So `H_μ` is convex
+  (`ConvexAnalysis.convexOn_huber`), has the gradient `x / max ‖x‖ μ`
+  (`ConvexAnalysis.hasGradientAt_huber`, `ConvexAnalysis.gradient_huber`), which is
+  `μ⁻¹`-Lipschitz (`ConvexAnalysis.norm_gradient_huber_sub_le`), and `H_μ ≤ ‖·‖ ≤ H_μ + μ / 2`
+  (`ConvexAnalysis.huber_le_norm`, `ConvexAnalysis.norm_le_huber_add`); and `H_μ = e_μ ‖·‖`
+  (`ConvexAnalysis.moreauEnvelope_norm`).
 
 ## Implementation notes
 
@@ -74,8 +91,12 @@ Nesterov works in finite dimension with arbitrary norms and their dual norms; th
 the Euclidean (Hilbert space) case, with the norm of the inner product on both spaces, so that the
 operator norm `‖A‖₁,₂` is Mathlib's `‖A‖`. Strong convexity is Mathlib's `StrongConvexOn Q σ d`.
 The functions are real valued; `φ` and `d` matter on `Q` only, and `φ` need only be convex and
-lower semicontinuous on `Q`, `d` lower semicontinuous on `Q` (Nesterov assumes continuity). `Q`
-need not be bounded: the bound `d ≤ D` on `Q` is assumed where it is used.
+lower semicontinuous on `Q`, `d` lower semicontinuous on `Q` (Nesterov assumes continuity).
+Nesterov assumes `Q` bounded. Here only the statements of [Nesterov, Theorem 6.1.1][Nesterov]
+(the maximizer, the gradient, its Lipschitz constant, convexity) allow an unbounded `Q`. The
+approximation (6.1.16) and S-FISTA (`SmoothingComplexity.lean`) assume `0 ≤ d ≤ D` on `Q`, and
+with the `σ`-strong convexity of `d` this forces `diam Q ≤ √(8 D / σ)`
+(`ConvexAnalysis.diam_le_of_strongConvexOn`); so boundedness is not assumed separately there.
 
 The maximizer is a proximal point: with `ψ = Φ - κ/2 ‖·‖² + ι_Q`, which is convex and lower
 semicontinuous, `p` maximizes `⟪y, ·⟫ - Φ` on `Q` iff it is the proximal point of `κ⁻¹ ψ` at
@@ -98,7 +119,7 @@ assumption. The identity `(h + μ ‖·‖² / 2)* = e_μ (h*)` is proved direct
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Theorem 18.15, Proposition 14.1, Examples 13.7 and 14.5.
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, (6.43), Examples 6.54, 6.62
-  and 10.53, Definition 10.43, Section 10.8.3.
+  and 10.53, Definition 10.43, Theorem 10.51, Section 10.8.3.
 
 ## Tags
 
@@ -421,6 +442,14 @@ theorem hasGradientAt_nesterovSmoothing [CompleteSpace E] [CompleteSpace V]
   rw [hasGradientAt_iff_hasFDerivAt, e]
   exact h
 
+/-- The gradient of `f_μ` at `x` is `A† (u_μ x)` ((6.1.15) in [Nesterov, Theorem 6.1.1][Nesterov]),
+for the maximizer `u_μ x = p` of `⟪A x, ·⟫ - φ - μ d` on `Q`. -/
+theorem gradient_nesterovSmoothing [CompleteSpace E] [CompleteSpace V]
+    (hφ : ConvexOn ℝ Q φ) (hd : StrongConvexOn Q σ d) (hσ : 0 < σ) (hμ : 0 < μ) {x : E} {p : V}
+    (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪A x, u⟫_ℝ - (φ u + μ * d u)) Q p) :
+    gradient (nesterovSmoothing A Q φ d μ) x = ContinuousLinearMap.adjoint A p :=
+  (hasGradientAt_nesterovSmoothing hφ hd hσ hμ hp hmax).gradient
+
 /-- **Nesterov's smoothing theorem**, the Lipschitz constant [Nesterov, Theorem 6.1.1][Nesterov]
 (there with `σ = 1`; `L_μ = ‖A‖² / (μ σ)` in [Nesterov2005]): the gradient of `f_μ` is
 `‖A‖² / (μ σ)`-Lipschitz. -/
@@ -434,8 +463,8 @@ theorem norm_gradient_nesterovSmoothing_sub_le [CompleteSpace E] [CompleteSpace 
     hσ hμ x
   obtain ⟨q, hq, hqmax⟩ := exists_isMaxOn_nesterovSmoothing (A := A) hQ hQne hφ hφlsc hd hdlsc
     hσ hμ y
-  rw [(hasGradientAt_nesterovSmoothing hφ hd hσ hμ hp hpmax).gradient,
-    (hasGradientAt_nesterovSmoothing hφ hd hσ hμ hq hqmax).gradient, ← map_sub]
+  rw [gradient_nesterovSmoothing hφ hd hσ hμ hp hpmax,
+    gradient_nesterovSmoothing hφ hd hσ hμ hq hqmax, ← map_sub]
   have h1 := (ContinuousLinearMap.adjoint A).le_opNorm (p - q)
   rw [LinearIsometryEquiv.norm_map] at h1
   have h2 := mul_norm_sub_le_of_isMaxOn (strongConvexOn_add_mul hφ hd hμ.le) hp hpmax hq hqmax
@@ -499,6 +528,46 @@ theorem nesterovSmoothing_le_and_le_add [CompleteSpace V] (hQ : IsClosed Q) (hQn
   have h2 := mul_le_mul_of_nonneg_left (hdD u u.2) hμ.le
   simp only [nesterovSmoothing, conjugateOn] at h1 ⊢
   linarith
+
+/-- **A bounded strongly convex prox-function lives on a bounded set**: if `d` is `σ`-strongly
+convex on `Q` and `0 ≤ d ≤ D` on `Q`, then `σ ‖u - v‖² ≤ 8 D` for all `u, v ∈ Q`, by strong
+convexity at the midpoint of `u` and `v`. So the hypotheses of the approximation
+`ConvexAnalysis.nesterovSmoothing_le_and_le_add` force `Q` to be bounded
+(`ConvexAnalysis.diam_le_of_strongConvexOn`). -/
+theorem mul_norm_sub_sq_le_of_strongConvexOn (hd : StrongConvexOn Q σ d)
+    (hd0 : ∀ u ∈ Q, 0 ≤ d u) (hdD : ∀ u ∈ Q, d u ≤ D) {u v : V} (hu : u ∈ Q) (hv : v ∈ Q) :
+    σ * ‖u - v‖ ^ 2 ≤ 8 * D := by
+  have h := hd.2 hu hv (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num)
+  have hm := hd0 _ (hd.1 hu hv (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num))
+  have := hdD u hu
+  have := hdD v hv
+  simp only [smul_eq_mul] at h
+  nlinarith
+
+/-- For `σ > 0`, a `σ`-strongly convex `d` with `0 ≤ d ≤ D` on `Q` gives `dist u v ≤ √(8 D / σ)`
+on `Q` (`ConvexAnalysis.mul_norm_sub_sq_le_of_strongConvexOn`). -/
+private theorem dist_le_of_strongConvexOn (hd : StrongConvexOn Q σ d) (hσ : 0 < σ)
+    (hd0 : ∀ u ∈ Q, 0 ≤ d u) (hdD : ∀ u ∈ Q, d u ≤ D) {u v : V} (hu : u ∈ Q) (hv : v ∈ Q) :
+    dist u v ≤ √(8 * D / σ) := by
+  rw [dist_eq_norm]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [le_div_iff₀ hσ, mul_comm]
+  exact mul_norm_sub_sq_le_of_strongConvexOn hd hd0 hdD hu hv
+
+/-- The diameter of `Q` is at most `√(8 D / σ)` if `d` is `σ`-strongly convex on `Q`, `σ > 0`,
+and `0 ≤ d ≤ D` on `Q` (`ConvexAnalysis.mul_norm_sub_sq_le_of_strongConvexOn`). -/
+theorem diam_le_of_strongConvexOn (hd : StrongConvexOn Q σ d) (hσ : 0 < σ)
+    (hd0 : ∀ u ∈ Q, 0 ≤ d u) (hdD : ∀ u ∈ Q, d u ≤ D) : Metric.diam Q ≤ √(8 * D / σ) :=
+  Metric.diam_le_of_forall_dist_le (Real.sqrt_nonneg _) fun _ hu _ hv ↦
+    dist_le_of_strongConvexOn hd hσ hd0 hdD hu hv
+
+/-- `Q` is bounded if some `σ`-strongly convex `d`, `σ > 0`, satisfies `0 ≤ d ≤ D` on `Q`
+(`ConvexAnalysis.diam_le_of_strongConvexOn`). -/
+theorem isBounded_of_strongConvexOn (hd : StrongConvexOn Q σ d) (hσ : 0 < σ)
+    (hd0 : ∀ u ∈ Q, 0 ≤ d u) (hdD : ∀ u ∈ Q, d u ≤ D) : Bornology.IsBounded Q :=
+  Metric.isBounded_iff.2 ⟨_, fun _ hu _ hv ↦ dist_le_of_strongConvexOn hd hσ hd0 hdD hu hv⟩
 
 /-- The prox-function `½ ‖·‖²` is `1`-strongly convex on every convex set. -/
 theorem strongConvexOn_half_norm_sq (hQ : Convex ℝ Q) :
@@ -651,7 +720,8 @@ theorem coe_nesterovSmoothing_eq_moreauEnvelope [CompleteSpace V] (hQ : IsClosed
 function, if the supremum defining `f` is finite everywhere (for example for bounded `Q`,
 `bddAbove_inner_sub_of_isBounded`). [BC, Proposition 14.1][BC] for `φ + ι_Q`. Compare
 [Beck, Section 10.8.3][Beck]: by [Beck, Theorem 10.51][Beck] the Moreau envelope of an
-`ℓ`-Lipschitz convex function is a `μ⁻¹`-smooth approximation with `β = ℓ² / 2`; for
+`ℓ`-Lipschitz convex function is a `μ⁻¹`-smooth approximation with `β = ℓ² / 2`
+(`ConvexAnalysis.toReal_moreauEnvelope_le_and_le_add`); for
 `Q ⊆ B(0, ℓ)`, `f` is `ℓ`-Lipschitz and the constant `D = sup_Q ‖u‖² / 2` of the smoothing is at
 most `ℓ² / 2`. -/
 theorem moreauEnvelope_coe_nesterovSmoothing_zero [CompleteSpace V] (hQ : IsClosed Q)
@@ -669,13 +739,60 @@ theorem moreauEnvelope_coe_nesterovSmoothing_zero [CompleteSpace V] (hQ : IsClos
   rw [e, coe_nesterovSmoothing_eq_moreauEnvelope hQ hQne hφ hφlsc hμ x,
     ContinuousLinearMap.id_apply]
 
+omit [InnerProductSpace ℝ E] in
+/-- **The Moreau envelope of a Lipschitz function approximates it uniformly**, the bounds of
+[Beck, Theorem 10.51][Beck]: if `|h x - h y| ≤ ℓ ‖x - y‖` and `μ > 0`, then the envelope `e_μ h`
+is finite and `e_μ h x ≤ h x ≤ e_μ h x + ℓ² μ / 2`. Beck assumes `h` convex and bounds
+`h u - h x` below by a subgradient of norm at most `ℓ`; the Lipschitz bound itself suffices:
+`h u + ‖u - x‖² / (2μ) ≥ h x - ℓ ‖u - x‖ + ‖u - x‖² / (2μ) ≥ h x - ℓ² μ / 2`. For convex `h` the
+envelope is convex and has a `μ⁻¹`-Lipschitz gradient
+(`ConvexAnalysis.ConvexFun.convexOn_moreauEnvelope`,
+`ConvexAnalysis.ConvexFun.hasGradientAt_moreauEnvelope`,
+`ConvexAnalysis.ConvexFun.lipschitzWith_gradient_moreauEnvelope`), so it is a `μ⁻¹`-smooth
+approximation of `h` with parameters `(1, ℓ² / 2)` in the sense of
+[Beck, Definition 10.43][Beck]. -/
+theorem toReal_moreauEnvelope_le_and_le_add {h : E → ℝ} {ℓ : ℝ}
+    (hh : ∀ x y, |h x - h y| ≤ ℓ * ‖x - y‖) (hμ : 0 < μ) (x : E) :
+    (moreauEnvelope μ (fun y ↦ (h y : EReal)) x).toReal ≤ h x ∧
+      h x ≤ (moreauEnvelope μ (fun y ↦ (h y : EReal)) x).toReal + ℓ ^ 2 * μ / 2 := by
+  have hlow : ((h x - ℓ ^ 2 * μ / 2 : ℝ) : EReal) ≤
+      moreauEnvelope μ (fun y ↦ (h y : EReal)) x := by
+    unfold moreauEnvelope
+    refine le_iInf fun u ↦ ?_
+    rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+    have h1 := (le_abs_self _).trans (hh x u)
+    rw [norm_sub_rev] at h1
+    have e : (‖u - x‖ - ℓ * μ) ^ 2 / (2 * μ) =
+        ℓ ^ 2 * μ / 2 + ‖u - x‖ ^ 2 / (2 * μ) - ℓ * ‖u - x‖ := by
+      field_simp
+      ring
+    have : 0 ≤ (‖u - x‖ - ℓ * μ) ^ 2 / (2 * μ) := by positivity
+    linarith
+  have hup := moreauEnvelope_le μ (fun y ↦ (h y : EReal)) x
+  set e := moreauEnvelope μ (fun y ↦ (h y : EReal)) x
+  have he : ((e.toReal : ℝ) : EReal) = e :=
+    EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hup)
+      (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hlow)
+  rw [← he, EReal.coe_le_coe_iff] at hup hlow
+  constructor <;> linarith
+
 /-! ### The Huber function -/
 
 /-- The **Huber function** `H_μ x = ‖x‖² / (2μ)` if `‖x‖ ≤ μ` and `‖x‖ - μ / 2` otherwise
 [Beck, (6.43)][Beck]; [Nesterov, (6.1.43)][Nesterov] is the scalar function `ψ_μ` with
-`H_μ x = ψ_μ ‖x‖`. It is meant for `μ > 0`. -/
+`H_μ x = ψ_μ ‖x‖`. It is meant for `μ > 0`; for `μ = 0` it is the norm (`huber_zero`). -/
 noncomputable def huber (μ : ℝ) (x : E) : ℝ :=
   if ‖x‖ ≤ μ then ‖x‖ ^ 2 / (2 * μ) else ‖x‖ - μ / 2
+
+omit [InnerProductSpace ℝ E] in
+/-- `H_0 = ‖·‖`, the nonsmooth function that `H_μ` approximates. -/
+@[simp]
+theorem huber_zero (x : E) : huber 0 x = ‖x‖ := by
+  unfold huber
+  split_ifs with h
+  · have : ‖x‖ = 0 := le_antisymm h (norm_nonneg _)
+    simp [this]
+  · simp
 
 /-- The norm is the support function of the unit ball: `sup_{‖u‖ ≤ 1} ⟪x, u⟫ = ‖x‖`, that is
 `f = ‖·‖` for `Q` the unit ball and `φ = 0`. -/

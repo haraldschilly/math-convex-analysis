@@ -379,7 +379,8 @@ and lower complexity bounds, which show what no method can do better.
   (`isLeast_pow_of_two_mul_le`; otherwise no query is needed, `isLeast_ite_pow`). The textbook proof of Theorem 1.1.2
   has two repairable gaps, documented in the file: it counts test points in overlapping closed boxes
   (`exists_forall_norm_sub_gridPoint_two_le`), and the method's answer need not be a test point. For the non-strict
-  goal `≤ ε` the complexity is `⌈L/(2ε)⌉ⁿ` (`isLeast_ceil_pow_output_eq_query`, `isLeast_ite_ceil_pow`; no query if
+  goal `≤ ε` the complexity is `⌈L/(2ε)⌉ⁿ` (`isLeast_ceil_pow_output_eq_query`, `isLeast_ite_ceil_pow`; the `_mem_Icc`
+  variants for methods that answer in the cube; the lower bounds hold for globally Lipschitz `f`; no query if
   `n = 0` or `ε ≥ L/2`), so Corollary 1.1.1 uses one grid point per axis too many when `L/(2ε)` is an integer; this
   was Remark 4.6 of the note `notes/lipschitz-complexity`, where a review found an error in the unformalized case
   `ε = L/2`. Literature (checked against the originals on 2026-11-30): as an optimal worst-case error the value
@@ -390,24 +391,28 @@ and lower complexity bounds, which show what no method can do better.
 - [x] **smoothing** (`Smoothing.lean`, `SmoothingComplexity.lean`, [Nesterov, Section 6.1], Nesterov 2005): for
   `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u` and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and
   differentiable with gradient `A† u_μ x` (the unique maximizer, a proximal point), the gradient is
-  `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and `f_μ ≤ f ≤ f_μ + μ D` ((6.1.16)); `Q` need not be bounded, `φ` and `d`
-  need only be lsc on `Q`. The Huber function is the smoothing of the norm (`nesterovSmoothing_closedBall_eq_huber`,
+  `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and `f_μ ≤ f ≤ f_μ + μ D` ((6.1.16)); Theorem 6.1.1 needs no bounded `Q` (with
+  `0 ≤ d ≤ D` on `Q`, `diam Q ≤ √(8D/σ)`, `diam_le_of_strongConvexOn`), `φ` and `d` need only be lsc on `Q`. The Huber function is the smoothing of the norm (`nesterovSmoothing_closedBall_eq_huber`,
   [Nesterov, (6.1.43)], [Beck, (6.43)]) and its Moreau envelope (`moreauEnvelope_norm`); for `d = ½‖·‖²` the
   smoothing is the Moreau envelope of `f` (`coe_nesterovSmoothing_eq_moreauEnvelope`, [BC, Proposition 14.1]).
   FISTA with the Beck–Teboulle weights has its rate against every point of `dom g`, not only a minimizer
   (`fista_rate_beckTeboulle_of_mem_dom`, from `t (k + 1)² - t (k + 1) = t k²`). So S-FISTA on `f + f_μ + g` gives
   `H (x (N + 1)) - H z ≤ μ D + 2 L̃ ‖x 0 - z‖² / (N + 2)²` for every `z` (`sfista_rate`) and, with `μ` chosen for `N`
-  and `‖x 0 - z‖ ≤ R`, the `O(1/N)` bound `2√2 ‖A‖ R √(D/σ) / (N + 2) + 2 L_f R² / (N + 2)²` (`sfista_complexity`).
+  and `‖x 0 - z‖ ≤ R`, the `O(1/N)` bound `2√2 ‖A‖ R √(D/σ) / (N + 2) + 2 L_f R² / (N + 2)²` for all `x (M + 1)`,
+  `M ≥ N` (`sfista_complexity`). The rate holds for any smooth approximation in Beck's sense
+  (`sfista_rate_of_smoothApprox`, `sfista_complexity_of_smoothApprox`), with the Huber function and the Moreau
+  envelope of a Lipschitz function as instances (`sfista_complexity_huber`, `sfista_complexity_moreauEnvelope`).
   [Beck, Theorem 10.57] assumes bounded level sets and compares with a minimizer of the smoothed problem;
   [Nesterov, Theorem 6.1.3] uses another method on a bounded set and bounds the primal–dual gap
 - [x] **lower bound for smooth convex optimization** (`SmoothLowerBound.lean`, [Nesterov, Section 2.1.2]): Nesterov's
   worst function `f_k`, written with the difference operator as `f_k x = L/8 (‖D x - e₀‖² - 1)`, its minimizer and
   minimal value ((2.1.17), (2.1.19)), Lemma 2.1.5 and Corollary 2.1.1, and **Theorem 2.1.7** for any `x0` and
-  `2k + 1 ≤ n` (`exists_lowerBound`, also for `k = 0`): if the test points satisfy Assumption 2.1.4, then
-  `f (x k) - f* ≥ 3 L ‖x0 - x*‖² / (32 (k + 1)²)` and `‖x k - x*‖² ≥ ‖x0 - x*‖² / 8`, and so does every point of
-  `x0 + span` of the first `k` gradients (`exists_lowerBound_of_mem_span`). Hence FISTA (with `g = 0`) is optimal up
+  `2k + 1 ≤ n` (`LowerBound.exists_le_sub_of_forall_mem_span`, also for `k = 0`): if the test points satisfy Assumption 2.1.4, then
+  `f (x k) - f* ≥ 3 L ‖x0 - x*‖² / (32 (k + 1)²)` for the minimizer `x*` nearest to `x0` and
+  `‖x k - z‖² ≥ ‖x0 - z‖² / 8` for every minimizer `z`, and so does every point of `x0 + span` of the first `k`
+  gradients (`LowerBound.exists_le_sub_of_mem_span`). Hence FISTA (with `g = 0`) is optimal up
   to the factor `64/3`: on the worst function `3 L R² / (32 (N + 2)²) ≤ f (x (N + 1)) - f* ≤ 2 L R² / (N + 2)²` with
-  `R = ‖x0 - x*‖` (`exists_fista_lowerBound_upperBound`). ReasBook also proves Theorem 2.1.7
+  `R = ‖x0 - x*‖` (`LowerBound.exists_le_sub_le_of_fista`, with `acceleratedGradient_rate`). ReasBook also proves Theorem 2.1.7
   (`Chap02/Theorem_2_8.lean`); nothing was adapted from it
 
 ## Paper
@@ -697,6 +702,27 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `exists_snd_meanValueForm_le` is not derived from the lower endpoint via `-f` (both now follow from the a
   posteriori bounds in two lines), and `exists_mul_eq_fst`/`_snd` are kept as API (endpoints of a product are
   products of points).
+- 2026-11-30, review of M12 (commit `4744b1c`: global complexity, smoothing, S-FISTA, the lower bound for smooth
+  problems), two reviewers. No wrong theorem; all constants recomputed (Theorem 2.1.7, (2.1.17), (2.1.19), the S-FISTA
+  `μ`, `64/3`) and all citations checked against the extracts. Fixed in `GlobalComplexity.lean`: a false sentence in
+  the module docstring (pigeonhole gives one far point, not more), the case `n ≥ 1` at `ε = L/2`, "the formula of
+  Nesterov's bound" where his theorem assumes `ε < L/2`; the lower bounds assume accuracy only on globally Lipschitz
+  `f` (stronger, same proofs), and `isLeast_pow_output_eq_query` asks for answers at test points only on the class;
+  `hL` dropped where not needed; Novak's Proposition 1.3.6 (2) gives the non-strict value, the strict one needs
+  attainment in addition; variants for answers in the cube (`isLeast_ite_pow_mem_Icc` and four more), as in
+  Nesterov's (1.1.7); repair (b) is a gap only for answers that are not test points; the branch-and-bound comparison;
+  `centerMethod` shared by the two `iff` theorems; `Method.history_zero`. Fixed in the smoothing files: S-FISTA's `Q`
+  is bounded by the hypotheses (`diam_le_of_strongConvexOn`), Beck's Theorem 10.57 assumes bounded level sets, not a
+  minimizer of the smoothed problem; the lower bound now assumes `L > 0`, gives the minimizer nearest to `x0` and the
+  distance bound for every minimizer (the minimizers form an affine subspace for `n > 2k + 1`); an abstract S-FISTA
+  for Beck's smooth approximations with Huber and Moreau-envelope instances; bounds for all `M ≥ N`;
+  `gradient_nesterovSmoothing`, `proxGradStep_zero`, `acceleratedGradient_rate`, a variable step in
+  `sub_mem_span_of_accelerated`; names (`truncCoord`, `truncDiff`, `exists_le_sub_of_mem_span`,
+  `sfista_complexity_nonsmooth`); qualified names in the module docstrings, missing references. Not done:
+  `Method` for general domains and oracle values, a named predicate for the success condition and `IsEmpty ι` for
+  `Fintype.card ι = 0` (the explicit sets show what is claimed without unfolding a definition, and a published note
+  cites these statements); `IsLeast` theorems for the class of globally Lipschitz functions (the docstrings say the
+  value is the same; each is three lines from the lower bounds); renaming `grid_mem_Icc`.
 
 ## Open questions for the author
 
