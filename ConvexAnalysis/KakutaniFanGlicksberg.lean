@@ -8,23 +8,32 @@ module
 public import ConvexAnalysis.Hemicontinuity
 public import ConvexAnalysis.Tychonoff
 
-import Mathlib.Analysis.Convex.TotallyBounded
-
 /-!
-# The Kakutani–Fan–Glicksberg fixed point theorem
+# The fixed point theorems of Kakutani, Fan–Glicksberg and Himmelberg
 
 ## Main results
 
+* `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace`:
+  **Himmelberg's fixed point theorem**. An upper hemicontinuous correspondence `Φ` on a nonempty
+  convex set `C` of a locally convex real topological vector space, with nonempty closed convex
+  values in a compact set `L ⊆ C`, has a fixed point `x ∈ Φ x`. Neither closedness of `C` nor
+  completeness of the space is needed.
+  `exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace` is the same for a
+  correspondence whose graph `{(x, y) | y ∈ Φ x}` is closed in `C × E`.
+* `ConvexAnalysis.exists_mem_sub_mem_of_upperHemicontinuousOn`: approximate fixed points. Under
+  the hypotheses of Himmelberg's theorem, with values that need not be closed, every
+  neighbourhood `V` of `0` contains `x - y` for some `x ∈ C` and `y ∈ Φ x`.
 * `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_locallyConvexSpace`: the
-  **Kakutani–Fan–Glicksberg fixed point theorem**. An upper hemicontinuous correspondence `Φ` on a
-  nonempty compact convex set `K` of a locally convex real topological vector space, with
-  nonempty closed convex values in `K`, has a fixed point `x ∈ Φ x`.
+  **Kakutani–Fan–Glicksberg fixed point theorem**, the case `C = L = K` of Himmelberg's theorem.
+  An upper hemicontinuous correspondence `Φ` on a nonempty compact convex set `K` of a locally
+  convex real topological vector space, with nonempty closed convex values in `K`, has a fixed
+  point `x ∈ Φ x`.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`: the same for a
   correspondence with closed graph `{(x, y) | x ∈ K, y ∈ Φ x}`, and
   `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace'` with a closed graph in `E × E`.
-* `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_isCompact_of_completeSpace`: in a complete
-  locally convex space, the domain may be a closed convex set `C` if the values lie in a compact
-  set. In Banach spaces this is the theorem of Bohnenblust and Karlin.
+* `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact`: the domain may be a
+  closed convex set `C` if the values lie in a compact set. In Banach spaces this is the theorem of
+  Bohnenblust and Karlin. It is a case of Himmelberg's theorem; completeness is not needed.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**, the case
   of a real normed space. A correspondence `Φ` on a nonempty compact convex set `K`, with nonempty
   convex values in `K` and closed graph, has a fixed point `x ∈ Φ x`. The variant
@@ -35,25 +44,36 @@ import Mathlib.Analysis.Convex.TotallyBounded
 Tychonoff's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`)
 is the case `Φ x = {f x}` of a single-valued correspondence, but only in a Hausdorff (or just T1)
 space, where the values `{f x}` are closed; without this, Tychonoff's theorem fails (see
-`ConvexAnalysis.Tychonoff`). Fan and Glicksberg assume a Hausdorff space; the proof below does not
-need it.
+`ConvexAnalysis.Tychonoff`). Fan, Glicksberg and Himmelberg assume a Hausdorff space; the proofs
+below do not need it.
 
 ## Implementation notes
 
-The proof is Kakutani's, with neighbourhoods of `0` in place of balls and an ultrafilter in place
-of a convergent sequence. For every neighbourhood `V` of `0`, some `z ∈ K` is a convex combination
-of values `Φ a` at points `a ∈ K` with `a - z ∈ V`
-(`ConvexAnalysis.exists_mem_convexHull_biUnion_sub_mem`). These sets of approximate fixed points
-generate a filter; let `x ∈ K` be the limit of an ultrafilter finer than it. If `x ∉ Φ x`, there
-is a convex open neighbourhood `U` of `0` with `x + U` and `Φ x + U` disjoint. By upper
-hemicontinuity, `Φ a ⊆ Φ x + U` for `a ∈ K` near `x`; since `Φ x + U` is convex, approximate fixed
-points `z` close to `x` lie in `Φ x + U` and in `x + U`, a contradiction. For a closed convex
-domain `C` and values in a compact set `L`, the closed convex hull of `L ∩ C` is compact in a
-complete space (`TotallyBounded.convexHull`), and the compact case applies to it.
+The usual proof of Himmelberg's theorem applies the Fan–Glicksberg theorem to the correspondences
+`x ↦ (Φ x + W) ∩ convexHull t` on the convex hulls of finite sets `t ⊆ L` with
+`L ⊆ t - W`, for small convex neighbourhoods `W` of `0`. We follow it with approximate instead of
+exact fixed points of these correspondences. Then neither the convex hulls nor the values have to
+be closed (in a space that is not Hausdorff, they need not be), and the Kakutani–Fan–Glicksberg
+theorem is the case `C = L = K` instead of an ingredient.
 
-The relation between closed graphs and upper hemicontinuity is in `ConvexAnalysis.Kakutani`.
-Mathlib has no Kakutani or Fan–Glicksberg theorem and no open pull request for them (searched on
-2026-11-30).
+Let `W` be a convex open neighbourhood of `0` and `t ⊆ L` finite with `L ⊆ t - W`. On the compact
+convex set `K = convexHull t ⊆ C`, the correspondence `Ψ a = (Φ a + W) ∩ t` has nonempty values,
+so for every neighbourhood `V` of `0` some `z ∈ K` is a convex combination of values `Ψ a` at
+points `a ∈ K` with `a - z ∈ V` (`ConvexAnalysis.exists_mem_convexHull_biUnion_sub_mem`). Let
+`x ∈ K` be a cluster point of these approximate fixed points. By upper hemicontinuity,
+`Φ a ⊆ Φ x + W` for `a ∈ C` near `x`, so the approximate fixed points `z` near `x` lie in the
+convex set `Φ x + W + W`, and `x - y ∈ W + W - W` for some `y ∈ Φ x`. Next, let `y ∈ L` be a
+cluster point of the values `y' ∈ Φ x` with `x - y'` in smaller and smaller neighbourhoods of `0`.
+If `y ∉ Φ y`, there is an open neighbourhood `U` of `0` with `y + (U - U)` disjoint from the
+closed set `Φ y`. By upper hemicontinuity, `Φ x ⊆ Φ y + U` for `x ∈ C` near `y`; a value
+`y' ∈ Φ x` with `y' - y ∈ U` and `x` near `y'` gives a point of `Φ y` in `y + (U - U)`, a
+contradiction. A graph closed in `C × E` with values in the compact set `L` makes `Φ` upper
+hemicontinuous with closed values (`ConvexAnalysis.upperHemicontinuousWithinAt_of_isClosed_graph'`
+on the subtype `C`).
+
+The relation between closed graphs and upper hemicontinuity is in `ConvexAnalysis.Hemicontinuity`.
+Mathlib has no Kakutani, Fan–Glicksberg or Himmelberg theorem and no open pull request for them
+(searched on 2026-11-30).
 
 ## References
 
@@ -63,6 +83,8 @@ Mathlib has no Kakutani or Fan–Glicksberg theorem and no open pull request for
   Proc. Natl. Acad. Sci. USA 38 (1952), 121–126.
 * I. L. Glicksberg, *A further generalization of the Kakutani fixed point theorem, with
   application to Nash equilibrium points*, Proc. Amer. Math. Soc. 3 (1952), 170–174.
+* C. J. Himmelberg, *Fixed points of compact multifunctions*, J. Math. Anal. Appl. 38 (1972),
+  205–207.
 * S. Kakutani, *A generalization of Brouwer's fixed point theorem*, Duke Math. J. 8 (1941),
   457–459.
 -/
@@ -73,60 +95,155 @@ open Set Function Filter Topology Pointwise
 
 namespace ConvexAnalysis
 
-section CompactDomain
+section LocallyConvex
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
 
-/-- The **Kakutani–Fan–Glicksberg fixed point theorem**. Let `K` be a nonempty compact convex set
-in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
-correspondence on `K` with nonempty closed convex values in `K`. Then `Φ` has a fixed point:
-`x ∈ Φ x` for some `x ∈ K`. The space need not be Hausdorff. -/
-theorem exists_mem_self_of_upperHemicontinuousOn_of_locallyConvexSpace {K : Set E}
-    (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {Φ : E → Set E}
-    (hΦK : ∀ x ∈ K, Φ x ⊆ K) (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
-    (hΦcl : ∀ x ∈ K, IsClosed (Φ x)) (hΦ : UpperHemicontinuousOn Φ K) :
-    ∃ x ∈ K, x ∈ Φ x := by
-  -- the approximate fixed points for the neighbourhood `V` of `0`
+/-- **Approximate fixed points** of a compact correspondence. Let `Φ` be an upper hemicontinuous
+correspondence on a convex set `C` in a locally convex real topological vector space, with
+nonempty convex values in a compact set `L ⊆ C`. For every neighbourhood `V` of `0`, some `x ∈ C`
+has a value `y ∈ Φ x` with `x - y ∈ V`. The values need not be closed. -/
+theorem exists_mem_sub_mem_of_upperHemicontinuousOn {C L : Set E} (hC : Convex ℝ C)
+    (hne : C.Nonempty) (hL : IsCompact L) (hLC : L ⊆ C) {Φ : E → Set E}
+    (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty) (hΦc : ∀ x ∈ C, Convex ℝ (Φ x))
+    (hΦ : UpperHemicontinuousOn Φ C) {V : Set E} (hV : V ∈ 𝓝 0) :
+    ∃ x ∈ C, ∃ y ∈ Φ x, x - y ∈ V := by
+  -- a convex open neighbourhood `W` of `0` with `u + (v - w) ∈ V` for `u, v, w ∈ W`
+  obtain ⟨V₁, hV₁, hV₁V⟩ := exists_nhds_zero_half hV
+  obtain ⟨V₂, hV₂, hV₂V₁⟩ := exists_nhds_half_neg hV₁
+  obtain ⟨W, ⟨hW0, hWo, hWc⟩, hWV⟩ :=
+    (LocallyConvexSpace.convex_open_basis_zero ℝ E).mem_iff.1 (inter_mem hV₁ hV₂)
+  -- finitely many points `b ∈ t` of `L` with `L ⊆ ⋃ b ∈ t, {y | b - y ∈ W}`
+  obtain ⟨t, htL, hLt⟩ := hL.elim_nhds_subcover (fun b ↦ {y | b - y ∈ W}) fun b _ ↦
+    (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds
+      (by simpa using hWo.mem_nhds hW0)
+  -- the correspondence `Ψ a = (Φ a + W) ∩ t` on the compact convex set `K = convexHull t ⊆ C`
+  set K := convexHull ℝ (t : Set E)
+  have hK : IsCompact K := t.finite_toSet.isCompact_convexHull ℝ
+  have hKC : K ⊆ C := convexHull_min (fun b hb ↦ hLC (htL b hb)) hC
+  set Ψ : E → Set E := fun a ↦ (Φ a + W) ∩ t
+  have hΨne : ∀ a ∈ C, (Ψ a).Nonempty := fun a ha ↦ by
+    obtain ⟨y, hy⟩ := hΦne a ha
+    obtain ⟨b, hb, hby⟩ := mem_iUnion₂.1 (hLt (hΦL a ha hy))
+    exact ⟨b, ⟨y, hy, b - y, hby, add_sub_cancel y b⟩, hb⟩
+  obtain ⟨x₀, hx₀⟩ := hne
+  have hKne : K.Nonempty := ⟨_, subset_convexHull ℝ _ (hΨne x₀ hx₀).some_mem.2⟩
+  -- a cluster point `x ∈ K` of the approximate fixed points of `Ψ`
   set A : Set E → Set E := fun V ↦
-    {z ∈ K | z ∈ convexHull ℝ (⋃ a ∈ {a ∈ K | a - z ∈ V}, Φ a)}
+    {z ∈ K | z ∈ convexHull ℝ (⋃ a ∈ {a ∈ K | a - z ∈ V}, Ψ a)}
   have hAm : Monotone A := fun V V' hVV' z hz ↦
     ⟨hz.1, convexHull_mono (biUnion_subset_biUnion_left
       (show {a ∈ K | a - z ∈ V} ⊆ {a ∈ K | a - z ∈ V'} from fun _ ha ↦ ⟨ha.1, hVV' ha.2⟩)) hz.2⟩
   have : ((𝓝 (0 : E)).lift' A).NeBot := (lift'_neBot_iff hAm).2 fun V hV ↦
-    exists_mem_convexHull_biUnion_sub_mem hKc hne continuousOn_id hK (mapsTo_id K) hΦK hΦne hV
-  set 𝓤 := Ultrafilter.of ((𝓝 (0 : E)).lift' A)
-  have hA : ∀ V ∈ 𝓝 (0 : E), A V ∈ 𝓤 := fun V hV ↦ Ultrafilter.of_le _ (mem_lift' hV)
-  obtain ⟨x, hxK, hx⟩ := hK.ultrafilter_le_nhds 𝓤
-    (le_principal_iff.2 (mem_of_superset (hA univ univ_mem) fun z hz ↦ hz.1))
-  refine ⟨x, hxK, by_contra fun hxΦ ↦ ?_⟩
-  -- a convex open neighbourhood `U` of `0` with `x + (u - u') ∉ Φ x` for `u, u' ∈ U`
-  have hU₀ : (fun p : E × E ↦ x + (p.1 - p.2)) ⁻¹' (Φ x)ᶜ ∈ 𝓝 (0, 0) :=
-    ((hΦcl x hxK).isOpen_compl.preimage (by fun_prop)).mem_nhds (by simpa using hxΦ)
-  rw [nhds_prod_eq] at hU₀
-  obtain ⟨W, hW, hWW⟩ := mem_prod_self_iff.1 hU₀
-  obtain ⟨U, ⟨hU0, hUo, hUc⟩, hUW⟩ := (LocallyConvexSpace.convex_open_basis_zero ℝ E).mem_iff.1 hW
-  -- by upper hemicontinuity, `Φ a ⊆ Φ x + U` for `a ∈ K ∩ M`
+    exists_mem_convexHull_biUnion_sub_mem (convex_convexHull ℝ _) hKne continuousOn_id hK
+      (mapsTo_id K) (fun _ _ ↦ inter_subset_right.trans (subset_convexHull ℝ _))
+      (fun a ha ↦ hΨne a (hKC ha)) hV
+  obtain ⟨x, hxK, hx⟩ := hK (show (𝓝 (0 : E)).lift' A ≤ 𝓟 K from
+    le_principal_iff.2 (mem_of_superset (mem_lift' univ_mem) fun z hz ↦ hz.1))
+  -- by upper hemicontinuity, `Φ a ⊆ Φ x + W` for `a ∈ M ∩ C`
   obtain ⟨M, hM, hMΦ⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
-    (hΦ.forall_isOpen x hxK _ hUo.add_left (subset_add_left _ hU0))
+    (hΦ.forall_isOpen x (hKC hxK) _ hWo.add_left (subset_add_left _ hW0))
   have hadd : (fun p : E × E ↦ p.1 + p.2) ⁻¹' M ∈ 𝓝 x ×ˢ 𝓝 0 := by
     rw [← nhds_prod_eq]
     exact (continuous_add.tendsto' (x, 0) x (add_zero x)) hM
+  obtain ⟨M', hM', V', hV', hMV⟩ := mem_prod_iff.1 hadd
+  -- an approximate fixed point `z ∈ A V'` with `z ∈ M'` and `z - x ∈ W` lies in `Φ x + W + W`
+  have hxW : {z | z - x ∈ W} ∈ 𝓝 x :=
+    (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds
+      (by simpa using hWo.mem_nhds hW0)
+  obtain ⟨z, ⟨hzM', hzW⟩, -, hz⟩ :=
+    clusterPt_iff_nonempty.1 hx (inter_mem hM' hxW) (mem_lift' hV')
+  have hzΦ : z ∈ Φ x + W + W := by
+    refine convexHull_min (iUnion₂_subset fun a ha ↦ ?_)
+      (((hΦc x (hKC hxK)).add hWc).add hWc) hz
+    have haM : a ∈ M := by simpa using hMV (mk_mem_prod hzM' ha.2)
+    exact inter_subset_left.trans (add_subset_add_right (hMΦ ⟨haM, hKC ha.1⟩))
+  -- so `x - y = u + (v - (z - x))` with `y ∈ Φ x` and `u, v, z - x ∈ W`
+  obtain ⟨_, ⟨y, hy, u, hu, rfl⟩, v, hv, rfl⟩ := hzΦ
+  refine ⟨x, hKC hxK, y, hy, ?_⟩
+  convert hV₁V u (hWV hu).1 _ (hV₂V₁ v (hWV hv).2 _ (hWV hzW).2) using 1
+  dsimp only
+  abel
+
+/-- **Himmelberg's fixed point theorem**. Let `C` be a nonempty convex set in a locally convex real
+topological vector space, and `Φ` an upper hemicontinuous correspondence on `C` with nonempty
+closed convex values in a compact set `L ⊆ C`. Then `Φ` has a fixed point: `x ∈ Φ x` for some
+`x ∈ C`. Neither closedness of `C` nor completeness of the space is needed, and the space need
+not be Hausdorff.
+
+The hypothesis `L ⊆ C` is needed: on `C = Ioc 0 1` in `ℝ`, `Φ x = {x / 2}` has values in `C`
+and in the compact set `Icc 0 1`, but no fixed point. -/
+theorem exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace
+    {C L : Set E} (hC : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L) (hLC : L ⊆ C)
+    {Φ : E → Set E} (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty)
+    (hΦc : ∀ x ∈ C, Convex ℝ (Φ x)) (hΦcl : ∀ x ∈ C, IsClosed (Φ x))
+    (hΦ : UpperHemicontinuousOn Φ C) : ∃ x ∈ C, x ∈ Φ x := by
+  -- a cluster point `y ∈ L` of values `y' ∈ Φ x` with `x - y'` close to `0`
+  set B : Set E → Set E := fun V ↦ {y | ∃ x ∈ C, y ∈ Φ x ∧ x - y ∈ V}
+  have hBm : Monotone B := fun V V' hVV' _ ⟨x, hx, hy, hxy⟩ ↦ ⟨x, hx, hy, hVV' hxy⟩
+  have : ((𝓝 (0 : E)).lift' B).NeBot := (lift'_neBot_iff hBm).2 fun V hV ↦ by
+    obtain ⟨x, hx, y, hy, hxy⟩ :=
+      exists_mem_sub_mem_of_upperHemicontinuousOn hC hne hL hLC hΦL hΦne hΦc hΦ hV
+    exact ⟨y, x, hx, hy, hxy⟩
+  obtain ⟨y, hyL, hy⟩ := hL (show (𝓝 (0 : E)).lift' B ≤ 𝓟 L from
+    le_principal_iff.2 (mem_of_superset (mem_lift' univ_mem) fun _ ⟨x, hx, hy, _⟩ ↦ hΦL x hx hy))
+  have hyC := hLC hyL
+  refine ⟨y, hyC, by_contra fun hyΦ ↦ ?_⟩
+  -- an open neighbourhood `U` of `0` with `y + (u - u') ∉ Φ y` for `u, u' ∈ U`
+  have hU₀ : (fun p : E × E ↦ y + (p.1 - p.2)) ⁻¹' (Φ y)ᶜ ∈ 𝓝 (0, 0) :=
+    ((hΦcl y hyC).isOpen_compl.preimage (by fun_prop)).mem_nhds (by simpa using hyΦ)
+  rw [nhds_prod_eq] at hU₀
+  obtain ⟨W, hW, hWW⟩ := mem_prod_self_iff.1 hU₀
+  obtain ⟨U, hUW, hUo, hU0⟩ := mem_nhds_iff.1 hW
+  -- by upper hemicontinuity, `Φ x ⊆ Φ y + U` for `x ∈ M ∩ C`
+  obtain ⟨M, hM, hMΦ⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
+    (hΦ.forall_isOpen y hyC _ hUo.add_left (subset_add_left _ hU0))
+  have hadd : (fun p : E × E ↦ p.1 + p.2) ⁻¹' M ∈ 𝓝 y ×ˢ 𝓝 0 := by
+    rw [← nhds_prod_eq]
+    exact (continuous_add.tendsto' (y, 0) y (add_zero y)) hM
   obtain ⟨M', hM', V, hV, hMV⟩ := mem_prod_iff.1 hadd
-  -- an approximate fixed point `z ∈ A V` with `z ∈ M'` and `z - x ∈ U`
-  have hxU : {z | z - x ∈ U} ∈ 𝓝 x :=
+  -- `y' ∈ Φ x` with `y' ∈ M'`, `y' - y ∈ U` and `x - y' ∈ V`; then `y' ∈ Φ y + U`
+  have hyU : {z | z - y ∈ U} ∈ 𝓝 y :=
     (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds
       (by simpa using hUo.mem_nhds hU0)
-  obtain ⟨z, ⟨hzM', hzU⟩, hzK, hz⟩ :=
-    Filter.nonempty_of_mem (inter_mem (hx (inter_mem hM' hxU)) (hA V hV))
-  -- `z ∈ Φ x + U`, a contradiction
-  have hzΦ : z ∈ Φ x + U := by
-    refine convexHull_min (iUnion₂_subset fun a ha ↦ hMΦ ⟨?_, ha.1⟩)
-      ((hΦc x hxK).add hUc) hz
-    simpa using hMV (mk_mem_prod hzM' ha.2)
-  obtain ⟨φ, hφ, u, hu, rfl⟩ := hzΦ
-  refine hWW (mk_mem_prod (hUW hzU) (hUW hu)) ?_
-  simpa [add_sub_assoc] using hφ
+  obtain ⟨y', ⟨hy'M', hy'U⟩, x, hx, hy'Φ, hxy'⟩ :=
+    clusterPt_iff_nonempty.1 hy (inter_mem hM' hyU) (mem_lift' hV)
+  obtain ⟨φ, hφ, u, hu, rfl⟩ := hMΦ ⟨by simpa using hMV (mk_mem_prod hy'M' hxy'), hx⟩ hy'Φ
+  refine hWW (mk_mem_prod (hUW hy'U) (hUW hu)) ?_
+  convert hφ using 1
+  dsimp only
+  abel
+
+/-- **Himmelberg's fixed point theorem** for a correspondence `Φ` on a nonempty convex set `C`
+of a locally convex real topological vector space, with nonempty convex values in a compact set
+`L ⊆ C` and graph `{(x, y) | y ∈ Φ x}` closed in `C × E`. Neither closedness of `C` nor
+completeness of the space is needed, and the space need not be Hausdorff. -/
+theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace {C L : Set E}
+    (hC : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L) (hLC : L ⊆ C) {Φ : E → Set E}
+    (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty) (hΦc : ∀ x ∈ C, Convex ℝ (Φ x))
+    (hΦg : IsClosed {p : C × E | p.2 ∈ Φ p.1}) : ∃ x ∈ C, x ∈ Φ x := by
+  refine exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace hC hne hL
+    hLC hΦL hΦne hΦc (fun x hx ↦ hΦg.preimage (Continuous.prodMk_right (⟨x, hx⟩ : C)))
+    fun x hx ↦ UpperHemicontinuousWithinAt.of_forall_isOpen fun u hu hxu ↦ ?_
+  have h := upperHemicontinuousWithinAt_of_isClosed_graph' (s := univ) (Φ := fun z : C ↦ Φ z) hL
+    (fun z _ ↦ hΦL z z.2) hΦg ⟨x, hx⟩
+  exact (eventually_nhds_subtype_iff C ⟨x, hx⟩ (Φ · ⊆ u)).1
+    (by simpa using h.forall_isOpen u hu hxu)
+
+/-- The **Kakutani–Fan–Glicksberg fixed point theorem**. Let `K` be a nonempty compact convex set
+in a locally convex real topological vector space, and `Φ` an upper hemicontinuous
+correspondence on `K` with nonempty closed convex values in `K`. Then `Φ` has a fixed point:
+`x ∈ Φ x` for some `x ∈ K`. The space need not be Hausdorff. This is the case `C = L = K` of
+Himmelberg's theorem
+(`exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace`). -/
+theorem exists_mem_self_of_upperHemicontinuousOn_of_locallyConvexSpace {K : Set E}
+    (hK : IsCompact K) (hKc : Convex ℝ K) (hne : K.Nonempty) {Φ : E → Set E}
+    (hΦK : ∀ x ∈ K, Φ x ⊆ K) (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
+    (hΦcl : ∀ x ∈ K, IsClosed (Φ x)) (hΦ : UpperHemicontinuousOn Φ K) :
+    ∃ x ∈ K, x ∈ Φ x :=
+  exists_mem_self_of_upperHemicontinuousOn_of_isCompact_of_locallyConvexSpace hKc hne hK
+    subset_rfl hΦK hΦne hΦc hΦcl hΦ
 
 /-- The **Kakutani–Fan–Glicksberg fixed point theorem** for a correspondence `Φ` on a nonempty
 compact convex set `K` of a locally convex real topological vector space, with nonempty convex
@@ -151,43 +268,35 @@ theorem exists_mem_self_of_isClosed_graph_of_locallyConvexSpace' {K : Set E} (hK
     (fun x _ ↦ hΦg.preimage (Continuous.prodMk_right x))
     fun x _ ↦ upperHemicontinuousWithinAt_of_isClosed_graph' hK hΦK hΦg x
 
-end CompactDomain
+end LocallyConvex
 
 /-! ### Compact correspondences on closed convex sets -/
 
-section Complete
+section ClosedDomain
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [UniformSpace E] [IsUniformAddGroup E]
-  [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [CompleteSpace E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
 
-/-- The **Kakutani–Fan–Glicksberg fixed point theorem** for a compact correspondence: in a complete
-locally convex real topological vector space, a correspondence `Φ` on a nonempty closed convex set
-`C` with nonempty convex values in `C`, all contained in a compact set `L`, and with closed graph
+/-- The **Kakutani–Fan–Glicksberg fixed point theorem** for a compact correspondence: in a locally
+convex real topological vector space, a correspondence `Φ` on a nonempty closed convex set `C` with
+nonempty convex values in `C`, all contained in a compact set `L`, and with closed graph
 `{(x, y) | x ∈ C, y ∈ Φ x}`, has a fixed point. In Banach spaces this is the theorem of
-Bohnenblust and Karlin. The proof applies the compact case to the closed convex hull of `L ∩ C`,
-which is compact because the space is complete. -/
-theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_completeSpace {C L : Set E}
-    (hC : IsClosed C) (hCc : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L) {Φ : E → Set E}
-    (hΦC : ∀ x ∈ C, Φ x ⊆ C) (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty)
-    (hΦc : ∀ x ∈ C, Convex ℝ (Φ x)) (hΦg : IsClosed {p : E × E | p.1 ∈ C ∧ p.2 ∈ Φ p.1}) :
-    ∃ x ∈ C, x ∈ Φ x := by
-  set K := closure (convexHull ℝ (L ∩ C))
-  have hKC : K ⊆ C := closure_minimal (convexHull_min inter_subset_right hCc) hC
-  have hΦK : ∀ x ∈ C, Φ x ⊆ K := fun x hx y hy ↦
-    subset_closure (subset_convexHull ℝ _ ⟨hΦL x hx hy, hΦC x hx hy⟩)
-  obtain ⟨x₀, hx₀⟩ := hne
-  obtain ⟨x, hxK, hx⟩ := exists_mem_self_of_isClosed_graph_of_locallyConvexSpace (K := K)
-    ((TotallyBounded.convexHull (hL.inter_right hC).totallyBounded).closure.isCompact_of_isClosed
-      isClosed_closure)
-    (convex_convexHull ℝ _).closure ⟨_, hΦK x₀ hx₀ (hΦne x₀ hx₀).some_mem⟩
-    (fun x hx ↦ hΦK x (hKC hx)) (fun x hx ↦ hΦne x (hKC hx)) (fun x hx ↦ hΦc x (hKC hx))
+Bohnenblust and Karlin. It is the case of the compact set `L ∩ C` of Himmelberg's theorem
+(`exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace`), which needs neither a
+closed `C` nor a complete space. -/
+theorem exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact
+    {C L : Set E} (hC : IsClosed C) (hCc : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L)
+    {Φ : E → Set E} (hΦC : ∀ x ∈ C, Φ x ⊆ C) (hΦL : ∀ x ∈ C, Φ x ⊆ L)
+    (hΦne : ∀ x ∈ C, (Φ x).Nonempty) (hΦc : ∀ x ∈ C, Convex ℝ (Φ x))
+    (hΦg : IsClosed {p : E × E | p.1 ∈ C ∧ p.2 ∈ Φ p.1}) : ∃ x ∈ C, x ∈ Φ x :=
+  exists_mem_self_of_isClosed_graph_of_isCompact_of_locallyConvexSpace hCc hne
+    (hL.inter_right hC) inter_subset_right (fun x hx _ hy ↦ ⟨hΦL x hx hy, hΦC x hx hy⟩) hΦne hΦc
     (by
-      convert hΦg.inter (isClosed_closure.preimage continuous_fst) using 1
+      convert hΦg.preimage (continuous_subtypeVal.prodMap continuous_id) using 1
       ext p
-      exact ⟨fun h ↦ ⟨⟨hKC h.1, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, h.1.2⟩⟩)
-  exact ⟨x, hKC hxK, hx⟩
+      exact ⟨fun h ↦ ⟨p.1.2, h⟩, fun h ↦ h.2⟩)
 
-end Complete
+end ClosedDomain
 
 /-! ### Kakutani's fixed point theorem in normed spaces -/
 

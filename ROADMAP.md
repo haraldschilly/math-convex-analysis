@@ -226,7 +226,13 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   Hausdorff assumption needed), with Kakutani's theorem in normed spaces as a corollary and, in complete spaces, the
   form for closed convex domains and compact range (Bohnenblust–Karlin in Banach spaces); both through one
   approximation lemma with gauges of convex neighbourhoods. `Hemicontinuity.lean` (formerly `Kakutani.lean`) keeps
-  the closed-graph criteria. Open: Himmelberg's form (convex domain, values in a compact subset, no completeness)
+  the closed-graph criteria
+- [x] **Himmelberg's fixed point theorem** (`KakutaniFanGlicksberg.lean`): a correspondence on a convex (not necessarily
+  closed) set `C` of a locally convex space, with nonempty convex values in a compact `L ⊆ C`, and closed graph
+  relative to `C` (or upper hemicontinuous with closed values), has a fixed point; no completeness and no Hausdorff
+  assumption. The compact Kakutani–Fan–Glicksberg theorem and the form for closed convex domains with compact range
+  (Bohnenblust–Karlin, now `exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact`, without completeness) are
+  corollaries
 - [x] the **hairy ball theorem** (`HairyBall.lean`): on an even-dimensional sphere (the unit sphere of a space of odd
   dimension) every continuous tangent field vanishes somewhere, and every continuous map `g` of the sphere has a point
   with `g x = c x`, in particular a fixed or an antipodal point; Milnor's analytic proof, sharing the volume
@@ -285,7 +291,7 @@ global optimization; the other three fit the library as well.
 - [ ] **convergence of branch and bound** for global minimization (Horst–Tuy): exhaustive subdivision and consistent
   bounds give convergence of the bounds to the global minimum, for example for Lipschitz functions on a box
 
-Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg; an equality chain rule for
+Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain rule for
 Clarke gradients under regularity; Clarke's generalized gradient in Banach spaces; the [BC] chapter citations checked
 against the book; the paper.
 
