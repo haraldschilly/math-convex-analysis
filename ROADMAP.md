@@ -295,8 +295,15 @@ global optimization; the other three fit the library as well.
   `O(N^(-2/3))` for the gradient with the matching Hessian bound at the same iterate, and every cluster point is
   second-order stationary; for convex (or star-convex) `f` the rate `9 (L + M) D³ / (2 (k + 4)²)`. Not done: local
   quadratic convergence, the line search for `M`
-- [ ] **convergence of branch and bound** for global minimization (Horst–Tuy): exhaustive subdivision and consistent
-  bounds give convergence of the bounds to the global minimum, for example for Lipschitz functions on a box
+- [x] **convergence of branch and bound** for global minimization (`BranchAndBound.lean`, Horst–Tuy): a run is a
+  sequence of finite partitions of a finitely branching tree of sets with best-first selection and a deletion rule
+  that never loses a better point (`IsBranchAndBound`; the invariants are proved, and a best-first run exists); for an
+  exhaustive subdivision and consistent lower bounds the bounds and the incumbent converge to the global minimum, every
+  cluster point of the evaluated points is a global minimizer, and the stopping test `incumbent - bound ≤ ε` is sound;
+  also with Horst–Tuy's consistency along nested sequences (Kőnig's lemma). The Lipschitz method on a box with
+  longest-edge bisection satisfies all hypotheses and reaches `ε`-optimality within `max 1 ((2 K ‖b - a‖ / ε)ⁿ)`
+  steps; inclusion functions give consistent bounds (interval branch and bound). Not done: deletion with the interval
+  Newton exclusion test (it excludes only interior local minimizers)
 
 Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain rule for
 Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC] chapter citations checked
