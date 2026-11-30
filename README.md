@@ -1,60 +1,97 @@
 # Convex analysis and optimization in Lean 4
 
 [![Lean build](https://github.com/haraldschilly/math-convex-analysis/actions/workflows/lean.yml/badge.svg)](https://github.com/haraldschilly/math-convex-analysis/actions/workflows/lean.yml)
+[![Documentation](https://github.com/haraldschilly/math-convex-analysis/actions/workflows/docs.yml/badge.svg)](https://dev.harald.schil.ly/math-convex-analysis/)
 
-A Lean 4 library of convex analysis and convex optimization on top of the current
-[Mathlib](https://github.com/leanprover-community/mathlib4): subdifferentials, conjugate functions,
-proximal operators, duality and KKT conditions, and convergence of first-order methods. Mathlib has
-none of these yet. Our plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in
-Hilbert Spaces* (2nd ed., 2017).
+A Lean 4 library of convex and nonsmooth analysis, monotone operator theory and optimization on top of the current
+[Mathlib](https://github.com/leanprover-community/mathlib4). Lean checks every proof. The library covers
+subdifferentials and conjugate functions, proximal and monotone operators, duality and KKT conditions, the convergence
+of first-order methods, Clarke's generalized gradient, fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg,
+and tools of global optimization such as interval Newton methods. The plan follows Bauschke–Combettes, *Convex
+Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017).
 
-## Status
+**Website with the API documentation:** <https://dev.harald.schil.ly/math-convex-analysis/>
 
-Proved so far, without `sorry` (see [`ROADMAP.md`](ROADMAP.md) for the plan):
+## Contents
+
+Everything below is proved without `sorry`; [`ROADMAP.md`](ROADMAP.md) has the plan and what is still open. On the
+website each file links to its API documentation.
+
+### Convex functions and subdifferentials
 
 | File | Content |
 |---|---|
-| [`ConvexAnalysis/Algorithms.lean`](ConvexAnalysis/Algorithms.lean) | first-order methods with rates: the descent lemma, gradient descent and ISTA `O(1/k)`, FISTA `O(1/k²)` (Beck–Teboulle momentum), the proximal point method, and the subgradient method with constant and diminishing steps; sufficient decrease, Fejér monotonicity and the linear rate for strongly convex `f` |
-| [`ConvexAnalysis/Cocoercive.lean`](ConvexAnalysis/Cocoercive.lean) | the **Baillon–Haddad theorem**: the gradient of a convex `L`-smooth `f` is `1/L`-cocoercive; gradient descent with steps `γ ∈ (0, 2/L)` (Fejér monotonicity, sufficient decrease, an `O(1/k)` rate, `∇f (x k) → 0`); the forward–backward step with `γ ∈ (0, 2/L)` is averaged and its fixed points are the minimizers of `f + g` |
-| [`ConvexAnalysis/IterateConvergence.lean`](ConvexAnalysis/IterateConvergence.lean) | **convergence of the iterates**: the proximal point method, the proximal gradient method (ISTA) and gradient descent with steps in `(0, 2/L)` converge weakly to a minimizer, in norm in finite dimension; the Picard iteration of a nonexpansive map with `x (k + 1) - x k → 0` |
-| [`ConvexAnalysis/FistaConvergence.lean`](ConvexAnalysis/FistaConvergence.lean) | **convergence of the iterates of FISTA**: for the Beck–Teboulle momentum and `t k = (k + a) / a`, `a ≥ 2`, the iterates converge weakly to a minimizer of `f + g`, in norm in finite dimension (the 2025 result of Jang–Ryu and Boţ–Fadili–Nguyen, after Bauschke–Moursi) |
 | [`ConvexAnalysis/Basic.lean`](ConvexAnalysis/Basic.lean) | `f : E → EReal`: effective domain, proper functions, epigraph, convexity via the epigraph and its agreement with Mathlib's `ConvexOn ℝ s f`, multiples `c f` and sums, lower semicontinuity iff closed epigraph, the indicator function `ι_C` |
 | [`ConvexAnalysis/Subgradient.lean`](ConvexAnalysis/Subgradient.lean) | subgradients in a real inner product space, Fermat's rule, `∂f x` convex and closed, `∂f` monotone, scaling `∂(c f) = c ∂f`, normal cone `N_C = ∂ι_C` |
 | [`ConvexAnalysis/Continuity.lean`](ConvexAnalysis/Continuity.lean) | a convex `f : E → EReal` with `f x > ⊥` that is bounded above near `x` is continuous at `x`; a convex function that is `⊥` somewhere is `⊥` on the interior of its domain; in finite dimension, continuity on the interior of the domain |
 | [`ConvexAnalysis/SubgradientExistence.lean`](ConvexAnalysis/SubgradientExistence.lean) | for `f : H → EReal` with `f ≤ M` on a ball of radius `δ` around `x`: every subgradient has norm at most `(M - f x) / δ`, and `∂f x` is nonempty if `f` is convex with `f x > ⊥` (complete `H`), hence at points of `dom f` where `f` is continuous, and in finite dimension at interior points of the domain; the max formula: the largest `⟪d, v⟫`, `v ∈ ∂f x`, is attained and is the directional derivative |
 | [`ConvexAnalysis/SumRule.lean`](ConvexAnalysis/SumRule.lean) | the sandwich theorem, from which all sum and chain rules follow; for convex `f : H → EReal`, `g : K → EReal` and a bounded linear map `A` between Hilbert spaces, `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` if `g` is continuous at a point `A x₀ ∈ dom g` with `x₀ ∈ dom f`; the chain rule (`f = 0`) and the Moreau–Rockafellar sum rule (`A = id`) are special cases. For surjective `A` the chain rule holds for every `f`, with no qualification, and so for affine maps `y ↦ A y + b` and isometries. In detail: the sum rule `∂(f + g) x = ∂f x + ∂g x` for convex `f, g : H → EReal` (complete `H`), if `f` is continuous at a point of `dom f ∩ dom g`, and in finite dimension if a point of `dom g` is interior to `dom f`; as corollaries `∂(f + ι_C) = ∂f + N_C` and the optimality condition: `x ∈ C` minimizes a proper convex `f` on a convex `C` iff `0 ∈ ∂f x + N_C x`, if `f` is continuous at a point of `dom f ∩ C` |
-| [`ConvexAnalysis/FenchelRockafellar.lean`](ConvexAnalysis/FenchelRockafellar.lean) | strong Fenchel–Rockafellar duality `inf_x f x + g (A x) = max_w -f* (A† w) - g* (-w)` for convex `f`, `g` with `g` bounded above near `A x₀`, `x₀ ∈ dom f`; no primal minimizer needed; primal–dual optimality conditions; Fenchel duality |
 | [`ConvexAnalysis/FiniteSum.lean`](ConvexAnalysis/FiniteSum.lean) | the sum rule `∂(∑ fᵢ) x = ∑ ∂fᵢ x` for finitely many convex `fᵢ : H → EReal`, if all but one are continuous at a common point of the domains; in finite dimension if that point is interior to all but one domain; the form `∂(g + ∑ fᵢ) = ∂g + ∑ ∂fᵢ` used for KKT |
 | [`ConvexAnalysis/MaxRule.lean`](ConvexAnalysis/MaxRule.lean) | the max rule: for finitely many convex `fᵢ : H → EReal` upper semicontinuous at `x` (complete `H`), `∂(max fᵢ) x` is the convex hull of the subdifferentials of the active `fᵢ` (no closure needed: they are weakly compact); the convex hull of finitely many compact convex sets is compact in any real topological vector space |
 | [`ConvexAnalysis/EpsSubdifferential.lean`](ConvexAnalysis/EpsSubdifferential.lean) | the ε-subdifferential `∂_ε f x`: closed, convex, characterized by `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for `ε > 0` if `f` is convex and lsc; the **Brøndsted–Rockafellar theorem** (via Ekeland), so `dom ∂f` is dense in `dom f` and the range of `∂f` is dense in `dom f*` |
+| [`ConvexAnalysis/Gradient.lean`](ConvexAnalysis/Gradient.lean) | `∂f x = {∇f x}` for a convex `f : H → ℝ` differentiable at `x`; at a point of differentiability every subgradient is the gradient |
+
+### Conjugation, duality and optimality conditions
+
+| File | Content |
+|---|---|
 | [`ConvexAnalysis/Conjugate.lean`](ConvexAnalysis/Conjugate.lean) | the Fenchel conjugate `f* u = ⨆ x, ⟪x, u⟫ - f x`: Fenchel–Young, `f*` convex and lower semicontinuous, `f** ≤ f`, subgradients as the equality case of Fenchel–Young, properness of `f*`, weak Fenchel–Rockafellar duality, support functions, conjugates of `f + c`, `f + ⟪a, ·⟫`, `f (· + a)`, `c f`; `ι_C* = σ_C`, `(½‖·‖²)* = ½‖·‖²`, `‖·‖* = ι_B` |
 | [`ConvexAnalysis/FenchelMoreau.lean`](ConvexAnalysis/FenchelMoreau.lean) | the Fenchel–Moreau theorem `f** = f` for proper lower semicontinuous convex `f : H → EReal` (complete `H`), and `f** = f` iff `f` is convex, lsc, and proper or `≡ ±∞`; affine minorants; `∂f* = (∂f)⁻¹`; closed convex sets through their support functions |
-| [`ConvexAnalysis/Prox.lean`](ConvexAnalysis/Prox.lean) | the proximal operator of a proper lsc convex `f : H → EReal` (complete `H`): existence and uniqueness, `p = prox f x ↔ x - p ∈ ∂f p`, the three-point inequality, firm nonexpansiveness, `prox f` is 1-Lipschitz, fixed points are minimizers, `prox` of `ι_C` is the nearest point (Mathlib's orthogonal projection for subspaces), `prox (γ f)`, the Moreau decomposition `prox f x + prox f* x = x` |
-| [`ConvexAnalysis/MonotoneOperator.lean`](ConvexAnalysis/MonotoneOperator.lean) | monotone and maximal monotone operators `H → Set H`, closed convex values and closed graph of maximal monotone operators, the resolvent is firmly nonexpansive, `J_{γ∂f} = prox (γ f)`, the easy direction of Minty's theorem, and Rockafellar's theorem: `∂f` is maximal monotone for proper lsc convex `f` (complete `H`) |
-| [`ConvexAnalysis/MoreauEnvelope.lean`](ConvexAnalysis/MoreauEnvelope.lean) | the Moreau envelope `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` of a proper lsc convex `f` (complete `H`): attained at `prox_{γf} x`, convex, `C¹` with gradient `(x - prox_{γf} x) / γ`, which is `γ⁻¹`-Lipschitz; same minimizers as `f`; `(e_γ f)* = f* + γ ‖·‖² / 2` and Moreau's identity `e₁ f + e₁ f* = ‖·‖² / 2` |
-| [`ConvexAnalysis/Minty.lean`](ConvexAnalysis/Minty.lean) | **Minty's theorem**: a monotone `T : H → Set H` is maximal monotone iff `id + T` is surjective (complete `H`), via the Fitzpatrick function; the resolvent `J_T` of a maximal monotone operator as a firmly nonexpansive map on all of `H`, `J_{∂f} = prox f`, `J_{T⁻¹} = id - J_T`, and weak convergence of the proximal point algorithm with constant step to a zero of `T`; completeness of `H` is necessary |
-| [`ConvexAnalysis/Gradient.lean`](ConvexAnalysis/Gradient.lean) | `∂f x = {∇f x}` for a convex `f : H → ℝ` differentiable at `x`; at a point of differentiability every subgradient is the gradient |
-| [`ConvexAnalysis/Polyhedral.lean`](ConvexAnalysis/Polyhedral.lean) | the normal cone of a polyhedron, and KKT under the refined Slater condition (affine inequality constraints need only be feasible) |
+| [`ConvexAnalysis/FenchelRockafellar.lean`](ConvexAnalysis/FenchelRockafellar.lean) | strong Fenchel–Rockafellar duality `inf_x f x + g (A x) = max_w -f* (A† w) - g* (-w)` for convex `f`, `g` with `g` bounded above near `A x₀`, `x₀ ∈ dom f`; no primal minimizer needed; primal–dual optimality conditions; Fenchel duality |
 | [`ConvexAnalysis/KKT.lean`](ConvexAnalysis/KKT.lean) | the convex program `min f₀` s.t. `gᵢ ≤ 0`, `A x = b` (convex continuous `f₀, gᵢ : H → ℝ`, `A : H → K`, `K` finite-dimensional): Lagrange multipliers under Slater's condition (no topology needed), **KKT conditions** necessary under Slater (also with gradients, an abstract convex constraint set, and the matrix form of Boyd–Vandenberghe on `ℝⁿ`) and sufficient in general, weak duality, strong Lagrangian duality with dual attainment and no primal minimizer, and a saddle point of the Lagrangian at a minimizer |
+| [`ConvexAnalysis/Polyhedral.lean`](ConvexAnalysis/Polyhedral.lean) | the normal cone of a polyhedron, and KKT under the refined Slater condition (affine inequality constraints need only be feasible) |
 | [`ConvexAnalysis/PolyhedralDuality.lean`](ConvexAnalysis/PolyhedralDuality.lean) | Lagrangian **strong duality and KKT without continuity**: under Slater's condition, and under the **refined Slater condition** (convex inequality constraints strictly feasible, affine inequalities only feasible), also with `A x = b`, multipliers exist without a primal minimizer, with no continuity of `f₀`, `gᵢ` and no completeness (for linear functionals on any real vector space); zero duality gap, saddle points, KKT at a minimizer; the nonhomogeneous Farkas lemma |
 | [`ConvexAnalysis/LinearProgramming.lean`](ConvexAnalysis/LinearProgramming.lean) | finitely generated cones are closed (in any Hausdorff real TVS), Farkas' lemma for cones and matrices, and the **linear programming duality theorem** for `min c ⬝ᵥ x` s.t. `A x = b`, `x ≥ 0` with all feasibility cases, attainment on both sides, complementary slackness, and the inequality form |
+
+### Proximal and monotone operators
+
+| File | Content |
+|---|---|
+| [`ConvexAnalysis/Prox.lean`](ConvexAnalysis/Prox.lean) | the proximal operator of a proper lsc convex `f : H → EReal` (complete `H`): existence and uniqueness, `p = prox f x ↔ x - p ∈ ∂f p`, the three-point inequality, firm nonexpansiveness, `prox f` is 1-Lipschitz, fixed points are minimizers, `prox` of `ι_C` is the nearest point (Mathlib's orthogonal projection for subspaces), `prox (γ f)`, the Moreau decomposition `prox f x + prox f* x = x` |
+| [`ConvexAnalysis/MoreauEnvelope.lean`](ConvexAnalysis/MoreauEnvelope.lean) | the Moreau envelope `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` of a proper lsc convex `f` (complete `H`): attained at `prox_{γf} x`, convex, `C¹` with gradient `(x - prox_{γf} x) / γ`, which is `γ⁻¹`-Lipschitz; same minimizers as `f`; `(e_γ f)* = f* + γ ‖·‖² / 2` and Moreau's identity `e₁ f + e₁ f* = ‖·‖² / 2` |
+| [`ConvexAnalysis/MonotoneOperator.lean`](ConvexAnalysis/MonotoneOperator.lean) | monotone and maximal monotone operators `H → Set H`, closed convex values and closed graph of maximal monotone operators, the resolvent is firmly nonexpansive, `J_{γ∂f} = prox (γ f)`, the easy direction of Minty's theorem, and Rockafellar's theorem: `∂f` is maximal monotone for proper lsc convex `f` (complete `H`) |
+| [`ConvexAnalysis/Minty.lean`](ConvexAnalysis/Minty.lean) | **Minty's theorem**: a monotone `T : H → Set H` is maximal monotone iff `id + T` is surjective (complete `H`), via the Fitzpatrick function; the resolvent `J_T` of a maximal monotone operator as a firmly nonexpansive map on all of `H`, `J_{∂f} = prox f`, `J_{T⁻¹} = id - J_T`, and weak convergence of the proximal point algorithm with constant step to a zero of `T`; completeness of `H` is necessary |
+
+### Algorithms and their convergence
+
+| File | Content |
+|---|---|
+| [`ConvexAnalysis/Algorithms.lean`](ConvexAnalysis/Algorithms.lean) | first-order methods with rates: the descent lemma, gradient descent and ISTA `O(1/k)`, FISTA `O(1/k²)` (Beck–Teboulle momentum), the proximal point method, and the subgradient method with constant and diminishing steps; sufficient decrease, Fejér monotonicity and the linear rate for strongly convex `f` |
+| [`ConvexAnalysis/Cocoercive.lean`](ConvexAnalysis/Cocoercive.lean) | the **Baillon–Haddad theorem**: the gradient of a convex `L`-smooth `f` is `1/L`-cocoercive; gradient descent with steps `γ ∈ (0, 2/L)` (Fejér monotonicity, sufficient decrease, an `O(1/k)` rate, `∇f (x k) → 0`); the forward–backward step with `γ ∈ (0, 2/L)` is averaged and its fixed points are the minimizers of `f + g` |
 | [`ConvexAnalysis/WeakConvergence.lean`](ConvexAnalysis/WeakConvergence.lean) | weak convergence in Hilbert spaces with Mathlib's `WeakSpace`: every bounded sequence has a weakly convergent subsequence, closed convex sets are weakly closed, convex lsc `f : H → EReal` are weakly lsc, and **Opial's lemma** |
 | [`ConvexAnalysis/Fejer.lean`](ConvexAnalysis/Fejer.lean) | **Fejér monotone sequences**: bounded, weakly convergent if their weak cluster points lie in the set, in norm in finite dimension; the **demiclosedness principle**; the **Krasnosel'skiĭ–Mann theorem** and the iteration of firmly nonexpansive maps |
+| [`ConvexAnalysis/IterateConvergence.lean`](ConvexAnalysis/IterateConvergence.lean) | **convergence of the iterates**: the proximal point method, the proximal gradient method (ISTA) and gradient descent with steps in `(0, 2/L)` converge weakly to a minimizer, in norm in finite dimension; the Picard iteration of a nonexpansive map with `x (k + 1) - x k → 0` |
+| [`ConvexAnalysis/FistaConvergence.lean`](ConvexAnalysis/FistaConvergence.lean) | **convergence of the iterates of FISTA**: for the Beck–Teboulle momentum and `t k = (k + a) / a`, `a ≥ 2`, the iterates converge weakly to a minimizer of `f + g`, in norm in finite dimension (the 2025 result of Jang–Ryu and Boţ–Fadili–Nguyen, after Bauschke–Moursi) |
+
+### Nonsmooth analysis
+
+| File | Content |
+|---|---|
 | [`ConvexAnalysis/Ekeland.lean`](ConvexAnalysis/Ekeland.lean) | **Ekeland's variational principle** on complete metric spaces for lower semicontinuous `f : X → EReal` bounded below (strong and weak form, also real-valued), **Caristi's fixed point theorem** (also set-valued), Takahashi's theorem, the converse (the principle characterizes completeness), and approximate critical points `‖∇f x‖ ≤ ε` of differentiable functions bounded below |
 | [`ConvexAnalysis/Clarke.lean`](ConvexAnalysis/Clarke.lean) | **Clarke's generalized directional derivative and gradient** for functions Lipschitz near `x`: `f°(x; ·)` finite, sublinear and Lipschitz; `∂_C f x` nonempty, convex, closed and bounded, the max formula, Fermat's rule, `∂_C (c f) = c ∂_C f`, `{∇f x}` for strictly differentiable `f`, the sum rule, agreement with `∂f` for continuous convex `f`, the chain rule, upper semicontinuity and a closed graph, and Lebourg's mean value theorem |
 | [`ConvexAnalysis/ClarkeRegular.lean`](ConvexAnalysis/ClarkeRegular.lean) | **Clarke regularity**: convex, strictly differentiable, sums and maxima of regular functions are regular; equality in the sum rule for regular functions; the **max rule** `∂_C (max Fᵢ) x ⊆ co ⋃ active ∂_C Fᵢ x` in Hilbert space, with equality for regular functions |
 | [`ConvexAnalysis/ClarkeGradientLimits.lean`](ConvexAnalysis/ClarkeGradientLimits.lean) | **Clarke's theorem**: in finite dimension `∂_C f x` is the convex hull of the limits of gradients `∇f (x k)`, `x k → x`, avoiding any null set (via Rademacher's theorem), and `f°(x; v) = limsup ⟪∇f y, v⟫` |
+
+### Fixed points and games
+
+| File | Content |
+|---|---|
 | [`ConvexAnalysis/Simplex.lean`](ConvexAnalysis/Simplex.lean) | the probability simplex `{p : ι → ℝ | p ≥ 0, ∑ p = 1}`: convex, compact, Brouwer on it |
 | [`ConvexAnalysis/Brouwer.lean`](ConvexAnalysis/Brouwer.lean) | **Brouwer's fixed point theorem** for continuous self-maps of nonempty compact convex sets in finite-dimensional real normed spaces (also closed balls, boxes, retracts and homeomorphic spaces), and the no-retraction theorem (continuous and smooth form); an analytic proof with Milnor's volume polynomial and the change of variables formula |
 | [`ConvexAnalysis/PoincareMiranda.lean`](ConvexAnalysis/PoincareMiranda.lean) | the **Poincaré–Miranda theorem**: a continuous `f` on a box whose `i`-th component has opposite signs on the two faces `xᵢ = aᵢ`, `xᵢ = bᵢ` has a zero in the box |
-| [`ConvexAnalysis/IntervalNewton.lean`](ConvexAnalysis/IntervalNewton.lean) | **interval Newton and Krawczyk** on boxes: existence and uniqueness tests (from Brouwer and Kakutani), the exclusion test `N(X) ∩ X = ∅`, quadratic convergence of the nested boxes, and the localization of minimizers in global optimization |
 | [`ConvexAnalysis/KKM.lean`](ConvexAnalysis/KKM.lean) | the **KKM lemma** for KKM maps (`IsKKMMap`) in real topological vector spaces and on the probability simplex, and Ky Fan's version for infinite families with one compact member |
 | [`ConvexAnalysis/Schauder.lean`](ConvexAnalysis/Schauder.lean) | **Schauder's fixed point theorem**: a continuous self-map of a nonempty compact convex set in a real normed space has a fixed point; also if `f` maps a convex `C` into a compact subset of `C` (no completeness), and in Banach spaces for closed convex `C` with a totally bounded image |
-| [`ConvexAnalysis/Hemicontinuity.lean`](ConvexAnalysis/Hemicontinuity.lean) | correspondences: for compact range, a closed graph is the same as upper hemicontinuity with closed values |
 | [`ConvexAnalysis/Tychonoff.lean`](ConvexAnalysis/Tychonoff.lean) | **Tychonoff's fixed point theorem**: a continuous self-map of a nonempty compact convex set in a Hausdorff locally convex space has a fixed point |
+| [`ConvexAnalysis/Hemicontinuity.lean`](ConvexAnalysis/Hemicontinuity.lean) | correspondences: for compact range, a closed graph is the same as upper hemicontinuity with closed values |
 | [`ConvexAnalysis/KakutaniFanGlicksberg.lean`](ConvexAnalysis/KakutaniFanGlicksberg.lean) | the **Kakutani–Fan–Glicksberg theorem**: a correspondence with closed graph (or upper hemicontinuous with closed values) and nonempty convex values on a nonempty compact convex set of a locally convex space has a fixed point; **Kakutani's theorem** in real normed spaces as a corollary; in complete spaces for closed convex domains and compact range (Bohnenblust–Karlin) |
 | [`ConvexAnalysis/HairyBall.lean`](ConvexAnalysis/HairyBall.lean) | the **hairy ball theorem**: on an even-dimensional sphere (the unit sphere of a space of odd dimension) every continuous tangent vector field vanishes somewhere, and every continuous map `g` of it has a point with `g x = c x` (Milnor's analytic proof) |
 | [`ConvexAnalysis/Nash.lean`](ConvexAnalysis/Nash.lean) | finite games in mixed strategies: expected payoffs, best responses, and **Nash's theorem**, every finite game has a Nash equilibrium; deviations to pure strategies suffice, pure equilibria, the indifference principle |
+
+### Newton-type methods and global optimization
+
+| File | Content |
+|---|---|
+| [`ConvexAnalysis/IntervalNewton.lean`](ConvexAnalysis/IntervalNewton.lean) | **interval Newton and Krawczyk** on boxes: existence and uniqueness tests (from Brouwer and Kakutani), the exclusion test `N(X) ∩ X = ∅`, quadratic convergence of the nested boxes, and the localization of minimizers in global optimization |
 
 The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)
 from `ℝⁿ` to Hilbert spaces.
