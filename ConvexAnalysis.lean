@@ -21,3 +21,8 @@ import ConvexAnalysis.KKT
 import ConvexAnalysis.Kakutani
 import ConvexAnalysis.Nash
 import ConvexAnalysis.LinearProgramming
+import ConvexAnalysis.Cocoercive
+import ConvexAnalysis.EpsSubdifferential
+import ConvexAnalysis.Fejer
+import ConvexAnalysis.WeakConvergence
+import ConvexAnalysis.IterateConvergence

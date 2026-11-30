@@ -157,9 +157,19 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] sufficient decrease and Fejér monotonicity of the proximal gradient step; linear convergence of the iterates for
   strongly convex `f`; ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
 
-Open: convergence of the iterates of ISTA, FISTA and the proximal point method (strong in finite dimension via Fejér
-monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradient descent with steps in
-`(1 / L, 2 / L)`, which needs cocoercivity of `∇f` (Baillon–Haddad, Mathlib PR #41501).
+- [x] weak convergence in Hilbert spaces (`WeakConvergence.lean`, Mathlib's `WeakSpace`): bounded sequences have
+  weakly convergent subsequences, convex lsc `f : H → EReal` are weakly lsc, Opial's lemma; Fejér monotone sequences,
+  the demiclosedness principle and the Krasnosel'skiĭ–Mann theorem (`Fejer.lean`, [BC, Chapters 2, 4, 5])
+- [x] Baillon–Haddad: `∇f` of a convex `L`-smooth `f` is `1/L`-cocoercive, and conversely (`Cocoercive.lean`); gradient
+  descent with steps `γ ∈ (0, 2 / L)`, `f (x (N + 1)) - f x⋆ ≤ ‖x₀ - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`; the
+  forward–backward step with `γ ∈ (0, 2 / L)` is averaged, its fixed points are the minimizers of `f + g`
+- [x] convergence of the iterates (`IterateConvergence.lean`): the proximal point method, the proximal gradient method
+  with `γ ∈ (0, 2 / L)` (ISTA in particular) and gradient descent with `γ ∈ (0, 2 / L)` converge weakly to a
+  minimizer, in norm in finite dimension, all through the Picard iteration of a nonexpansive map
+
+Open: convergence of the iterates of FISTA. FISTA is not Fejér monotone, so the argument above does not apply; for the
+Beck–Teboulle momentum this was an open problem until October 2025 (U. Jang, E. K. Ryu, arXiv 2510.23513; R. I. Boţ,
+J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschke and Moursi (arXiv 2601.15398).
 
 ## M8. Further topics
 - [x] Ekeland's variational principle (complete metric spaces; `Ekeland.lean`), with Caristi's fixed point theorem and
@@ -169,11 +179,30 @@ monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradie
   the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem, the chain rule with a strictly
   differentiable inner map, upper semicontinuity of `f°` and the closed graph of `∂_C f`. Open: the characterization
   by limits of gradients (Mathlib has Rademacher's theorem), regularity and equality in the sum rule for regular
-  functions, the max rule, Brøndsted–Rockafellar (needs ε-subdifferentials)
+  functions, the max rule
+- [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
+  `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
+  `ε > 0`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
+  is dense in `dom f` and the range of `∂f` is dense in `dom f*`
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
   Open: Schauder's fixed point theorem, Poincaré–Miranda, the KKM lemma, the hairy ball theorem, Kakutani–Fan–Glicksberg
+
+## M9. Open items of M1–M8
+
+Harald decided on 2026-11-30 to finish the open items listed under M1–M8 before the paper. Order:
+- [x] iterate convergence (M7): Fejér monotonicity, Opial, Krasnosel'skiĭ–Mann
+- [x] Baillon–Haddad and steps in `(0, 2 / L)` (M7)
+- [ ] the converse of Minty's theorem (M4), via the Fitzpatrick function and Fenchel–Rockafellar duality
+- [x] ε-subdifferentials and Brøndsted–Rockafellar (M8)
+- [ ] KKT with affine constraints without a primal minimizer (M5)
+- [ ] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
+- [ ] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
+- [ ] fixed points: Poincaré–Miranda, KKM, Schauder, Kakutani–Fan–Glicksberg, the hairy ball theorem (M8)
+- [ ] Newton-type methods from global optimization, to be decided: interval Newton and Krawczyk existence tests (from
+  Brouwer), the Kantorovich theorem, convergence of branch and bound
+- [ ] convergence of the iterates of FISTA (M7)
 
 ## Paper
 

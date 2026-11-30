@@ -43,8 +43,9 @@ In the rates for ISTA, gradient descent, the proximal point method and the subgr
 comparison point `y` is arbitrary; for a minimizer they are the usual rates for `F - min F`. FISTA,
 Fejér monotonicity and the linear rate need a minimizer `x⋆`.
 
-Not formalized: convergence of the iterates (weak in Hilbert space, strong in finite dimension),
-and gradient descent with steps in `(1 / L, 2 / L)`, which needs cocoercivity (Baillon–Haddad).
+Gradient descent with steps in `(0, 2 / L)`, which needs cocoercivity (Baillon–Haddad), is in
+`Cocoercive.lean`; convergence of the iterates (weak in Hilbert space, in norm in finite
+dimension) is in `IterateConvergence.lean`.
 
 ## References
 

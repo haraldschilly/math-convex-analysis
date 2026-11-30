@@ -123,6 +123,19 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   `Matrix.exists_mixedNash`) were open. Mathlib has upper hemicontinuity of correspondences with the sequential
   closed-graph criterion `UpperHemicontinuousAt.of_sequences`, which `Kakutani.lean` builds on; Mathlib's Sion
   minimax theorem is not used.
+- The same search on 2026-11-30 for the open items of M1–M8 (Mathlib `d747d52`): Mathlib has no Opial lemma, Fejér
+  monotonicity, demiclosedness, Krasnosel'skiĭ–Mann iteration, ε-subdifferential, Brøndsted–Rockafellar theorem,
+  Minty theorem, Schauder or KKM theorem, Poincaré–Miranda, hairy ball theorem, Kantorovich theorem or interval Newton
+  method, and no open PR for them. Mathlib has sequential Banach–Alaoglu for separable spaces
+  (`WeakDual.isSeqCompact_of_isBounded_of_isClosed`) and weak closures of convex sets
+  (`Convex.toWeakSpace_closure`), from which `WeakConvergence.lean` builds weak sequential compactness in Hilbert
+  spaces. PR #41501 (open) defines `CocoerciveWith K f` for `∇ f` with `K : ℝ≥0`; `Cocoercive.lean` keeps our form
+  with a separate gradient `f'` and `L : ℝ`, defines no predicate, and states the PR's inequality as
+  `norm_sub_sq_le_mul_inner` (its proofs are our own).
+- Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
+  `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
+  `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points
+  are written out in hypotheses (`∀ z φ, StrictMono φ → x ∘ φ ⇀ z → z ∈ C`), with no new definition.
 - Code follows Mathlib's style guide (https://leanprover-community.github.io/contribute/style.html): lines of at most
   100 characters, a module docstring in every file, a docstring on every definition and main theorem.
 - File headers name the authors as `Authors: Harald Schilly, Claude Opus 5.5`, the AI model that drafts the
