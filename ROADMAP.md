@@ -422,8 +422,10 @@ A technical paper on the library for the convex analysis and optimization commun
 comparison with optlib and ReasBook, and the use of AI. A first draft described the library at commit `91b1798`;
 on 2026-11-30 it was brought up to the final state (commit `f6cda8f`, M0–M12) and revised after an independent review
 (Claude Fable: no wrong mathematical statement; fixed a table row, overclaims on the proof check and on FISTA's
-optimality, credit to optlib and to Mathlib PRs, notation, length). Open: the author's `TODO(author)` decisions
-(authorship, his own account, archive DOI, venue), then a tag `paper-v1.0`.
+optimality, credit to optlib and to Mathlib PRs, notation, length). The author's decisions (2026-11-30): Claude
+(Opus 5.5) is named as co-author, as in the short note; the review agents, not the author, check each statement
+against its docstring and source (README and paper say so); no archive DOI; venue aiXiv. Open: the author's approval
+of the final PDF, then a tag `paper-v1.0` and the aiXiv upload.
 
 ## Reviews
 

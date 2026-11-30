@@ -168,8 +168,10 @@ in `docs/references.bib`; a citation `[BC, Theorem 5.5][BC]` (or a bare `[BC]`) 
 ## Use of AI
 
 This library is written with substantial assistance from Claude (Anthropic), which drafts
-statements and proofs. Lean checks every proof. A human, the author, checks that each statement says
-what its docstring claims. Contributions to Mathlib, if any, follow Mathlib's own rules on AI use.
+statements and proofs. Lean checks every proof. Whether each statement says what its docstring claims,
+and whether it matches the cited source, is checked by independent AI review agents, not by a human
+reading every statement; the author sets the goals and makes the decisions. Contributions to Mathlib,
+if any, follow Mathlib's own rules on AI use.
 
 In practice a lead agent plans the work from `ROADMAP.md`, helper agents draft independent files in parallel, and the
 lead integrates, builds and commits them. After each milestone, or a substantial part of one, an independent review
