@@ -152,22 +152,13 @@ theorem hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq (A : H →L[ℝ] K) {x
     congr 1
     ring
   · intro h
-    have hs : fenchelConjugate f ((A†) w) ≠ ⊤ := by
-      intro ht
-      rw [ht, EReal.neg_top, EReal.bot_sub, ← EReal.coe_add] at h
-      exact EReal.bot_ne_coe _ h
-    have ht : fenchelConjugate g (-w) ≠ ⊤ := by
-      intro ht
-      rw [ht, EReal.sub_top, ← EReal.coe_add] at h
-      exact EReal.bot_ne_coe _ h
-    obtain ⟨s, es⟩ : ∃ s : ℝ, fenchelConjugate f ((A†) w) = s :=
-      ⟨_, (EReal.coe_toReal hs ((EReal.bot_lt_coe _).trans_le h1).ne').symm⟩
-    obtain ⟨t, et⟩ : ∃ t : ℝ, fenchelConjugate g (-w) = t :=
-      ⟨_, (EReal.coe_toReal ht ((EReal.bot_lt_coe _).trans_le h2).ne').symm⟩
-    rw [es, et, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
-    rw [es, EReal.coe_le_coe_iff] at h1
-    rw [et, EReal.coe_le_coe_iff] at h2
-    rw [es, et, EReal.coe_eq_coe_iff, EReal.coe_eq_coe_iff]
+    rw [sub_eq_add_neg, ← EReal.coe_add] at h
+    obtain ⟨s, t, hs, ht⟩ := ereal_exists_coe_of_add_eq_coe h
+    rw [hs, ht, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
+    rw [← neg_neg (fenchelConjugate f _), hs, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h1
+    rw [← neg_neg (fenchelConjugate g _), ht, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h2
+    rw [← neg_neg (fenchelConjugate f _), hs, ← neg_neg (fenchelConjugate g _), ht,
+      ← EReal.coe_neg, ← EReal.coe_neg, EReal.coe_eq_coe_iff, EReal.coe_eq_coe_iff]
     constructor <;> linarith
 
 /-- **Primal optimality condition** under the qualification of strong duality [BC, Chapter 27]:

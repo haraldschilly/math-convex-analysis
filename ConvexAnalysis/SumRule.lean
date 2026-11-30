@@ -513,7 +513,7 @@ theorem isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone_of_finiteD
     IsMinOn f C x ↔
       ∃ u ∈ subdifferential (fun y ↦ (f y : EReal)) x, -u ∈ normalCone C x :=
   isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone hf
-    (continuousOn_univ.mp (hf.continuousOn isOpen_univ)) hC hx
+    hf.locallyLipschitz.continuous hC hx
 
 end RealValued
 

@@ -58,24 +58,8 @@ section Hemicontinuity
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- A correspondence `Φ` on `s` with closed graph `{(x, y) | x ∈ s, y ∈ Φ x}` and values in a
-compact set is upper hemicontinuous within `s`, at every point. -/
-theorem upperHemicontinuousWithinAt_of_isClosed_graph {s : Set X} {K : Set Y}
-    (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K)
-    (hΦg : IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1}) (x : X) :
-    UpperHemicontinuousWithinAt Φ s x := by
-  refine .of_forall_isOpen fun U hU hxU ↦ ?_
-  obtain ⟨V, W, hV, -, hxV, hW, hVW⟩ := generalized_tube_lemma isCompact_singleton
-    (hK.diff hU) hΦg.isOpen_compl (by
-      rintro ⟨z, y⟩ ⟨rfl, -, hyU⟩ ⟨-, hy⟩
-      exact hyU (hxU hy))
-  filter_upwards [mem_nhdsWithin_of_mem_nhds (hV.mem_nhds (hxV rfl)), self_mem_nhdsWithin]
-    with z hzV hzs y hy
-  by_contra hyU
-  exact hVW (mk_mem_prod hzV (hW ⟨hΦK z hzs hy, hyU⟩)) ⟨hzs, hy⟩
-
-/-- The same with the closed graph `{(x, y) | y ∈ Φ x}` in `X × Y`. Unlike the graph over `s`,
-which is closed only if `s` is (when the values are nonempty), this works for any `s`. -/
+/-- A correspondence with closed graph `{(x, y) | y ∈ Φ x}` in `X × Y` and values in a compact set
+is upper hemicontinuous within any `s`, at every point. -/
 theorem upperHemicontinuousWithinAt_of_isClosed_graph' {s : Set X} {K : Set Y}
     (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K)
     (hΦg : IsClosed {p : X × Y | p.2 ∈ Φ p.1}) (x : X) :
@@ -89,6 +73,20 @@ theorem upperHemicontinuousWithinAt_of_isClosed_graph' {s : Set X} {K : Set Y}
     with z hzV hzs y hy
   by_contra hyU
   exact hVW (mk_mem_prod hzV (hW ⟨hΦK z hzs hy, hyU⟩)) hy
+
+/-- A correspondence `Φ` on `s` with closed graph `{(x, y) | x ∈ s, y ∈ Φ x}` and values in a
+compact set is upper hemicontinuous within `s`, at every point. The graph over `s` is closed only
+if `s` is (when the values are nonempty); the primed form works for any `s`. -/
+theorem upperHemicontinuousWithinAt_of_isClosed_graph {s : Set X} {K : Set Y}
+    (hK : IsCompact K) {Φ : X → Set Y} (hΦK : ∀ x ∈ s, Φ x ⊆ K)
+    (hΦg : IsClosed {p : X × Y | p.1 ∈ s ∧ p.2 ∈ Φ p.1}) (x : X) :
+    UpperHemicontinuousWithinAt Φ s x := by
+  have h := upperHemicontinuousWithinAt_of_isClosed_graph' (Φ := fun z ↦ {y | z ∈ s ∧ y ∈ Φ z})
+    hK (fun z hz _ hy ↦ hΦK z hz hy.2) hΦg x
+  rw [upperHemicontinuousWithinAt_iff_forall_isOpen] at h ⊢
+  intro U hU hxU
+  filter_upwards [h U hU fun y hy ↦ hxU hy.2, self_mem_nhdsWithin] with z hz hzs y hy
+  exact hz ⟨hzs, hy⟩
 
 /-- A correspondence on `s` with closed graph and values in a compact set is upper
 hemicontinuous on `s`. -/

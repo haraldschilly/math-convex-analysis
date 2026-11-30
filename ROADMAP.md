@@ -342,6 +342,20 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `clarkeDeriv_add_le_add` for subadditivity in the direction, `clarkeSubdifferential_const_smul` for every `c`);
   docstrings (completeness, the scope of `clarkeSubdifferential`, Rademacher). Not changed: `LocallyLipschitz`
   corollaries, `ha : f x₀ = a` in the strong form, convexity only near `x`. Recorded as open: see M8.
+- 2026-11-30, cleanup pass (`simplify`, four reviewers: reuse, simplification, compile time, altitude) over the whole
+  library, after all milestones were done. No public statement changed. The separation from the interior of an
+  epigraph is one shared lemma (`ConvexFun.exists_separation_interior_epigraph`) for the max formula and the sandwich
+  theorem, which moved to `SumRule.lean`; the sum rule is derived from the sandwich theorem, so the argument appears
+  once instead of three times. LP strong duality via the matrix Gale lemma, the inequality form from the dual standard
+  form; FISTA with a rescaled Lyapunov function and linear arithmetic only (the file compiles in 5 s instead of
+  11–17 s); Clarke's strictly differentiable case, Lebourg's line step and the linear chain rule from the chain rule;
+  Fejér monotonicity from the linear rate; duplicated private helpers replaced by Mathlib lemmas
+  (`EReal.sub_le_of_le_add`, `HasFDerivAt.hasLineDerivAt`, `Filter.map_eq_of_inverse`, `AntilipschitzWith`,
+  `ConvexOn.locallyLipschitz`). About 400 lines fewer. Skipped: replacing the remaining `nlinarith` calls that
+  `linarith` closes (gain within noise), splitting `Brouwer.lean` off `Prox` for build parallelism, trimming implied
+  Mathlib imports, and dropping the unused-by-the-new-proof hypothesis `IsProper f` of
+  `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq` (kept: the current proof uses it, and a change of statement
+  is the author's call).
 
 ## Open questions for the author
 

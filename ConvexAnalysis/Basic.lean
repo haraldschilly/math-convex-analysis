@@ -268,7 +268,7 @@ theorem ConvexFun.const_mul {f : E → EReal} (hf : ConvexFun f) {c : ℝ} (hc :
     rw [h0]
     exact convexFun_zero
   · rw [ConvexFun, epigraph_const_mul hc]
-    exact hf.linear_preimage (LinearMap.id.prodMap (c⁻¹ • LinearMap.id))
+    exact hf.linear_preimage ((LinearMap.fst ℝ E ℝ).prod (c⁻¹ • LinearMap.snd ℝ E ℝ))
 
 theorem convexFun_const_mul_iff {f : E → EReal} {c : ℝ} (hc : 0 < c) :
     ConvexFun (fun x ↦ (c : EReal) * f x) ↔ ConvexFun f := by

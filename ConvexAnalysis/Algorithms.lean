@@ -196,18 +196,6 @@ theorem proxGradStep_le_self (hf' : ∀ x, HasGradientAt f (f' x) x)
   simp only [sub_self, inner_zero_right, add_zero, norm_zero] at h
   nlinarith
 
-/-- **Fejér monotonicity** of the proximal gradient step with respect to a minimizer `x⋆` of
-`F = f + g`: `‖x⁺ - x⋆‖ ≤ ‖x - x⋆‖`. -/
-theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ‖proxGradStep f' g L x - xs‖ ≤ ‖x - xs‖ := by
-  obtain ⟨r, hr, h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp x hs
-  have := hmin _ _ hr
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  nlinarith
-
 /-- The gradient inequality of a `μ`-strongly convex `f`:
 `f x + ⟪f' x, y - x⟫ + μ / 2 ‖y - x‖² ≤ f y`. -/
 theorem le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
@@ -249,6 +237,18 @@ theorem proxGradStep_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongCon
   rw [sub_mul, one_mul, div_mul_eq_mul_div, le_sub_iff_add_le, ← le_sub_iff_add_le',
     div_le_iff₀ hL0]
   nlinarith
+
+/-- **Fejér monotonicity** of the proximal gradient step with respect to a minimizer `x⋆` of
+`F = f + g`: `‖x⁺ - x⋆‖ ≤ ‖x - x⋆‖`, the case `μ = 0` of the linear rate. -/
+theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
+    ‖proxGradStep f' g L x - xs‖ ≤ ‖x - xs‖ := by
+  have h := proxGradStep_norm_sub_sq_le_of_strongConvexOn (strongConvexOn_zero.2 hf) hf' hL0 hL
+    hg hglsc hgp x hs hmin
+  rw [zero_div, sub_zero, one_mul] at h
+  exact pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.1 h
 
 /-- **Rate of the proximal gradient method** (ISTA) [Beck, Chapter 10]: for the iteration
 `x (k + 1) = prox_{g / L} (x k - f' (x k) / L)` and any `y` with `g y = s` finite,

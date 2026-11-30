@@ -421,8 +421,8 @@ theorem exists_kkt_of_isMinOn_of_finiteDimensional [FiniteDimensional ℝ H]
       u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
       (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
       u₀ + ∑ i, μ i • u i + (A†) ν = 0 :=
-  exists_kkt_of_isMinOn hf₀ (continuousOn_univ.mp (hf₀.continuousOn isOpen_univ)) hg
-    (fun i ↦ continuousOn_univ.mp ((hg i).continuousOn isOpen_univ)) A b hslater hAx hgx hx
+  exists_kkt_of_isMinOn hf₀ hf₀.locallyLipschitz.continuous hg
+    (fun i ↦ (hg i).locallyLipschitz.continuous) A b hslater hAx hgx hx
 
 /-- Under Slater's condition, a feasible `x` is a minimizer iff the KKT conditions hold. -/
 theorem isMinOn_iff_exists_kkt [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)
@@ -538,8 +538,8 @@ theorem exists_le_lagrangian_of_le_of_finiteDimensional [FiniteDimensional ℝ H
     (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {p : ℝ}
     (hp : ∀ y, A y = b → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
     ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y :=
-  exists_le_lagrangian_of_le hf₀ (continuousOn_univ.mp (hf₀.continuousOn isOpen_univ)) hg
-    (fun i ↦ continuousOn_univ.mp ((hg i).continuousOn isOpen_univ)) A b hslater hp
+  exists_le_lagrangian_of_le hf₀ hf₀.locallyLipschitz.continuous hg
+    (fun i ↦ (hg i).locallyLipschitz.continuous) A b hslater hp
 
 /-- **Zero duality gap with dual attainment** for the full program under Slater's condition
 [BV, Chapter 5], in `EReal`: some `μ ≥ 0`, `ν` have
@@ -594,7 +594,7 @@ theorem exists_kkt_euclidean {n m p : ℕ} {f₀ : EuclideanSpace ℝ (Fin n) �
     ∃ (l : Fin m → ℝ) (ν : EuclideanSpace ℝ (Fin p)), (∀ i, 0 ≤ l i) ∧ (∀ i, l i * f i x = 0) ∧
       gradient f₀ x + ∑ i, l i • gradient (f i) x + A.transpose.toEuclideanLin ν = 0 := by
   have hc : ∀ {φ : EuclideanSpace ℝ (Fin n) → ℝ}, ConvexOn ℝ univ φ → Continuous φ :=
-    fun h ↦ continuousOn_univ.mp (h.continuousOn isOpen_univ)
+    fun h ↦ h.locallyLipschitz.continuous
   obtain ⟨l, ν, hl, hcs, h⟩ := exists_kkt_of_isMinOn_of_hasGradientAt hf₀ (hc hf₀) hf
     (fun i ↦ hc (hf i)) (LinearMap.toContinuousLinearMap A.toEuclideanLin) b hslater hAx hfx hx
     hd₀.hasGradientAt (fun i ↦ (hd i).hasGradientAt)

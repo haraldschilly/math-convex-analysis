@@ -174,11 +174,8 @@ theorem fenchelConjugate_moreauEnvelope (hγ : 0 < γ) (f : H → EReal) (u : H)
       have := sq_nonneg ‖(y - x) + γ • u‖
       rw [norm_add_sq_real, norm_smul, Real.norm_of_nonneg hγ.le, real_inner_smul_right,
         inner_sub_left] at this
-      have e : ‖y - x‖ ^ 2 / (2 * γ) = ‖y - x‖ ^ 2 * (1 / (2 * γ)) := by ring
-      rw [e]
-      have hg : 0 < 1 / (2 * γ) := by positivity
-      nlinarith [mul_le_mul_of_nonneg_right this hg.le, mul_one_div_cancel (by positivity :
-        (2 * γ) ≠ 0)]
+      rw [sub_le_comm, le_div_iff₀ (by positivity)]
+      linarith
     calc ((⟪x, u⟫_ℝ : ℝ) : EReal) - ((γ * ‖u‖ ^ 2 / 2 : ℝ) : EReal) - fenchelConjugate f u
         = (((⟪x, u⟫_ℝ - γ * ‖u‖ ^ 2 / 2 - ‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) -
             fenchelConjugate f u) + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) := by
