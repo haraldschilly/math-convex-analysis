@@ -162,6 +162,12 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   dimension), PR #43069 second-derivative signs in dimension one; merged #38739 added
   `Module.Dual.exists_continuous_extension_of_le_seminorm`, for seminorms only (Clarke's `f°(x; ·)` is not
   symmetric). optlib has no Newton methods or branch and bound.
+- Interval arithmetic (2026-11-30): Mathlib's `NonemptyInterval ℝ` has `+`, `-`, the order by inclusion and the
+  coercion to `Icc`, but its `*` and `⁻¹` need monotone multiplication and do not exist for `ℝ` (PR #20636 for
+  interval multiplication in rings was closed); `IntervalArithmetic.lean` defines the real operations as functions
+  in `ConvexAnalysis.IntervalArith`, so a later Mathlib instance cannot clash. Mathlib's `inclusion` tactic (merged
+  PRs #42850, #45638, #46487; #46628 open) computes enclosures with dyadic intervals and has the inclusion property
+  only; `IntervalArithmetic.lean` bridges its intervals to `NonemptyInterval ℝ`.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

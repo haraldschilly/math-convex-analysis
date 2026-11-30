@@ -44,3 +44,4 @@ import ConvexAnalysis.Kantorovich
 import ConvexAnalysis.CubicNewton
 import ConvexAnalysis.ClarkeBanach
 import ConvexAnalysis.BranchAndBound
+import ConvexAnalysis.IntervalArithmetic

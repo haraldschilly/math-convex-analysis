@@ -323,6 +323,21 @@ Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan�
 rule for Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC]
 citations checked against the book (done on 2026-11-30, see the open questions below); the paper.
 
+## M11. Interval and ball arithmetic
+
+Harald asked on 2026-11-30 for interval arithmetic itself and for ball (midpoint–radius) arithmetic, which fit the
+interval methods of M10 and say something about verified global optimization.
+- [x] **interval arithmetic** (`IntervalArithmetic.lean`, on Mathlib's `NonemptyInterval ℝ`): operations `+`, `-`,
+  `*`, inverse, `exp`, `log`, `sqrt`, powers with the inclusion property, exactness, isotonicity and the least-interval
+  characterization; boxes; arithmetic expressions with their natural interval extension and **Moore's fundamental
+  theorem** (the range lies in the interval evaluation), isotonicity, the dependency problem, Moore's single-use
+  theorem (exact range), outward rounding as any enclosure of each operation; **linear convergence** of the natural
+  extension in width (for `sqrt` arguments away from `0`, which is necessary); the **mean value form** encloses the
+  range with overestimation `n L w²` (Krawczyk–Nickel, quadratic); interval branch and bound (Moore–Skelboe) with the
+  natural extension or the mean value form converges, via `BranchAndBound.lean`; a bridge to the intervals of
+  Mathlib's `inclusion` tactic. Not done: interval differentiation of expressions, the bridge for all operations
+- [ ] **ball arithmetic** and the radii polynomial theorem, with a computer-assisted existence proof checked in Lean
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community. Planned once M1 to M3 are done:
