@@ -30,3 +30,4 @@ import ConvexAnalysis.KKM
 import ConvexAnalysis.Minty
 import ConvexAnalysis.PoincareMiranda
 import ConvexAnalysis.Schauder
+import ConvexAnalysis.PolyhedralDuality

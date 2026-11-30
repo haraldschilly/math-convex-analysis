@@ -132,6 +132,10 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   spaces. PR #41501 (open) defines `CocoerciveWith K f` for `∇ f` with `K : ℝ≥0`; `Cocoercive.lean` keeps our form
   with a separate gradient `f'` and `L : ℝ`, defines no predicate, and states the PR's inequality as
   `norm_sub_sq_le_mul_inner` (its proofs are our own).
+- On 2026-11-30 also: no open Mathlib PR for "Farkas", "Slater" or "Lagrangian duality"; ReasBook proves
+  [R, Theorem 28.2] (`Chap06/section28_part8.lean`) and defines approximate subgradients on `Fin n → ℝ`
+  (`Chap05/section23_part1.lean`), with no Brøndsted–Rockafellar theorem; optlib has no ε-subgradients. Nothing was
+  adapted from either.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

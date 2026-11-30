@@ -129,8 +129,16 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
 point, and `ι_{Ax = b}` is the summand without continuity. The refined Slater condition (affine inequality constraints
 need only be feasible) needs no relative interior for real valued `f₀`, `gᵢ`; at a minimizer it is
-`exists_kkt_of_isMinOn_of_affine` (`Polyhedral.lean`, via the normal cone of a polyhedron). Open: its form without a
-primal minimizer, which needs separation with a polyhedral set [R, Section 20].
+`exists_kkt_of_isMinOn_of_affine` (`Polyhedral.lean`, via the normal cone of a polyhedron). Its form without a primal
+minimizer is `exists_le_lagrangian_of_le_of_affine` (`PolyhedralDuality.lean`, [R, Section 28]): multipliers `μ ≥ 0`
+for the convex and `λ ≥ 0` for the affine inequalities with `p ≤ L(·, μ, λ)`, the zero-gap `EReal` form with dual
+attainment, a saddle point at a minimizer, and with equality constraints `A x = b` (complete `H`, finite-dimensional
+`K`). It needs neither continuity of `f₀`, `gᵢ` nor completeness: Slater for the convex constraints on the polyhedron
+(no topology), then separation of the strict epigraph of `φ = f₀ + ∑ μᵢ gᵢ` from `P × (-∞, p]` on the finite-dimensional
+span of the `a k`, where `φ` is continuous; the separating hyperplane is not vertical because `φ` is finite everywhere,
+and the nonhomogeneous Farkas lemma (from closedness of finitely generated cones) gives the multipliers. With no
+affine inequalities it is `exists_le_lagrangian_of_le` without its continuity hypotheses. ReasBook proves [R, Theorem
+28.2] on `Fin n → ℝ` via the perturbation function and relative interiors; nothing was adapted.
 
 Strong Fenchel–Rockafellar duality without attainment of the primal infimum comes from the sandwich theorem
 (`exists_affine_sandwich`, from which the sum rule is derived); the qualification is the continuity form only.
@@ -187,7 +195,7 @@ J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschk
   functions, the max rule
 - [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
   `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
-  `ε > 0`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
+  `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
   is dense in `dom f` and the range of `∂f` is dense in `dom f*`
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
@@ -205,7 +213,7 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 - [x] Baillon–Haddad and steps in `(0, 2 / L)` (M7)
 - [x] the converse of Minty's theorem (M4), via the Fitzpatrick function
 - [x] ε-subdifferentials and Brøndsted–Rockafellar (M8)
-- [ ] KKT with affine constraints without a primal minimizer (M5)
+- [x] KKT with affine constraints without a primal minimizer (M5)
 - [ ] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
 - [ ] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
 - [x] fixed points: Poincaré–Miranda, KKM (and Ky Fan's infinite version), Schauder (M8)
@@ -396,6 +404,22 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq` (kept: the current proof uses it, and a change of statement
   is the author's call).
 
+- 2026-11-30, review of the first part of M9 (commit `53e0499`: weak convergence, Fejér, Baillon–Haddad, iterate
+  convergence, ε-subdifferentials). No wrong or vacuous statement; all rate constants recomputed. Fixed: the averaged
+  and nonexpansive forward step and the forward–backward inequalities hold for any cocoercive `B : H → H`, the gradient
+  versions are corollaries (`ConvexOn.…`); one theorem for the Picard iteration of averaged maps
+  (`‖T x - T y‖² ≤ ‖x - y‖² - κ ‖(x - T x) - (y - T y)‖²`, `κ > 0`), used for the proximal point method, forward–backward
+  and gradient descent, and the relaxed Krasnosel'skiĭ–Mann iteration for averaged maps; boundedness of weakly
+  convergent sequences, weak lsc of the norm and demiclosedness without completeness; weaker hypotheses
+  (`gradient_eq_zero_of_isMinOn` at one point, a lower bound instead of a minimizer for summability of gradients,
+  `⊥ < f x` instead of `∀ y, f y ≠ ⊥` for nonempty `∂_ε f x`); names (algorithm prefix first, `picard_…`); public
+  companions: the KM residual bound (the `O(1 / √N)` rate), Fejér monotonicity of the three methods, weak–strong
+  closedness of the graph of a maximal monotone operator and of `∂f`, weak–strong limits of inner products,
+  Radon–Riesz, weak cluster points of minimizing sequences, `IsProper.isMinOn_coe_add_iff` for the `hmin` form,
+  `∂_ε f* = (∂_ε f)⁻¹`, `ConvexFun.ne_bot_of_lowerSemicontinuous`. Kept: `∀ x, f x ≠ ⊥` in the two density results,
+  which is necessary (an lsc convex `f` with a value `⊥` has no subgradients). Not done: composition of averaged maps,
+  quasi-Fejér sequences, topological weak compactness of balls (with the max rule in infinite dimension).
+
 ## Open questions for the author
 
 - [BC] chapter numbers: the review of 2026-11-29 (prox step) compared every `[BC, Chapter n]` in the library with the
@@ -403,4 +427,11 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   erratum), and all match (1, 6, 7, 8, 9, 12, 13, 14, 15, 16, 20, 24). Theorem numbers are still not cited; please
   confirm the chapter assignments against the book when convenient. Later additions: Rockafellar's theorem
   (maximality of `∂f`) in Chapter 20, Minty's theorem in Chapter 21, resolvents in Chapter 23 and the proximal point
-  algorithm in Chapter 28; these were not checked against the book.
+  algorithm in Chapter 28; these were not checked against the book. Added in M9 (chapter titles checked at Crossref,
+  contents not checked against the book): Opial's lemma and the identity `‖(1 - t) u + t v‖²` in Chapter 2 (Hilbert
+  Spaces), weak closedness of closed convex sets in Chapter 3, demiclosedness and averaged maps in Chapter 4 (Convexity
+  and Notions of Nonexpansiveness), Fejér monotonicity and Krasnosel'skiĭ–Mann in Chapter 5 (Fejér Monotonicity and
+  Fixed Point Iterations), weak lower semicontinuity in Chapter 9, ε-subdifferentials and Brøndsted–Rockafellar in
+  Chapter 16, Baillon–Haddad in Chapter 18 (Further Differentiability Results), the Fitzpatrick function in Chapter 20,
+  the proximal point algorithm for maximal monotone operators in Chapter 23, forward–backward and gradient descent in
+  Chapter 28 (Proximal Minimization). [R, Section 22] for the nonhomogeneous Farkas lemma is from memory.

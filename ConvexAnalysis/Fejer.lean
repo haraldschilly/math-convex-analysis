@@ -9,7 +9,7 @@ public import ConvexAnalysis.WeakConvergence
 public import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
-# Fejér monotone sequences and the Krasnosel'skiĭ–Mann iteration
+# Fejér monotone sequences and fixed point iterations
 
 ## Main definitions
 
@@ -29,22 +29,48 @@ For a Fejér monotone sequence `x` with respect to `C`:
 * `ConvexAnalysis.FejerMonotone.exists_tendsto`: in a proper space (finite dimension), if every
   cluster point of `x` lies in `C ≠ ∅`, then `x` converges to a point of `C`.
 
-For a nonexpansive `T : H → H` (`LipschitzWith 1 T`):
+For a nonexpansive `T` (`LipschitzWith 1 T`):
 
 * `ConvexAnalysis.LipschitzWith.isFixedPt_of_tendsto_toWeakSpace`: the **demiclosedness
-  principle**, `x ⇀ z` and `x k - T (x k) → 0` imply `T z = z`; more generally
-  `ConvexAnalysis.LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace`.
+  principle** in an inner product space, `x ⇀ z` and `x k - T (x k) → 0` imply `T z = z`; more
+  generally `ConvexAnalysis.LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace`.
+* The **Picard iteration** `x (k + 1) = T (x k)` is Fejér monotone with respect to the fixed points
+  of `T` (`ConvexAnalysis.picard_fejerMonotone`). If it is asymptotically regular,
+  `x (k + 1) - x k → 0`, and `T` has a fixed point, it converges weakly to a fixed point in a
+  Hilbert space (`ConvexAnalysis.picard_exists_tendsto_toWeakSpace`), in norm in a proper space
+  (`ConvexAnalysis.picard_exists_tendsto`).
 * The **Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) - x k)` with
-  `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, for `T` with a fixed point: it is Fejér monotone with
-  respect to the fixed points (`ConvexAnalysis.krasnoselskiiMann_fejerMonotone`), the residual
-  `T (x k) - x k` tends to `0` (`ConvexAnalysis.krasnoselskiiMann_tendsto_sub`), and `x` converges
-  weakly to a fixed point (`ConvexAnalysis.krasnoselskiiMann_exists_tendsto_toWeakSpace`), in
-  finite dimension in norm (`ConvexAnalysis.krasnoselskiiMann_exists_tendsto`).
+  `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, for `T` with a fixed point `y`: it is Fejér monotone
+  with respect to the fixed points (`ConvexAnalysis.krasnoselskiiMann_fejerMonotone`), the residual
+  satisfies `‖T (x N) - x N‖² ∑_{k < N} t k (1 - t k) ≤ ‖x 0 - y‖²`
+  (`ConvexAnalysis.krasnoselskiiMann_norm_sub_sq_mul_sum_le`), so it tends to `0`
+  (`ConvexAnalysis.krasnoselskiiMann_tendsto_sub`), and `x` converges weakly to a fixed point
+  (`ConvexAnalysis.krasnoselskiiMann_exists_tendsto_toWeakSpace`), in finite dimension in norm
+  (`ConvexAnalysis.krasnoselskiiMann_exists_tendsto`).
 * `ConvexAnalysis.norm_one_sub_smul_add_smul_sq`: the identity
   `‖(1 - t) u + t v‖² = (1 - t) ‖u‖² + t ‖v‖² - t (1 - t) ‖u - v‖²` behind it.
-* `ConvexAnalysis.exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner`: the iterates of a firmly
-  nonexpansive map with a fixed point, such as `prox f`, converge weakly to a fixed point, in
-  finite dimension in norm (`ConvexAnalysis.exists_tendsto_of_norm_sub_sq_le_inner`).
+
+For an **averaged** map, `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` (for
+`κ = (1 - α) / α` these are the `α`-averaged maps [BC, Chapter 4]; the relaxed iteration below
+needs only `κ ≥ 0`), with a fixed point:
+
+* the Picard iteration satisfies `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - κ ‖x (k + 1) - x k‖²` for every
+  fixed point `y` (`ConvexAnalysis.picard_norm_sub_sq_le_of_norm_sub_sq_le_sub`), so
+  `‖x (k + 1) - x k‖²` is summable
+  (`ConvexAnalysis.picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub`);
+* `ConvexAnalysis.picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub`: `x` converges weakly to
+  a fixed point of `T`, in norm in a proper space
+  (`ConvexAnalysis.picard_exists_tendsto_of_norm_sub_sq_le_sub`);
+* `ConvexAnalysis.krasnoselskiiMann_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub`: so does the
+  relaxed iteration `x (k + 1) = x k + ρ k • (T (x k) - x k)` with `ρ k ∈ [0, 1 + κ]` and
+  `∑ ρ k (1 + κ - ρ k) = ∞`, in finite dimension in norm
+  (`ConvexAnalysis.krasnoselskiiMann_exists_tendsto_of_norm_sub_sq_le_sub`), since
+  `id + (1 + κ) (T - id)` is nonexpansive
+  (`ConvexAnalysis.lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub`).
+* **Firmly nonexpansive** maps, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, such as `prox f`, are the
+  case `κ = 1` (`ConvexAnalysis.norm_sub_sq_le_sub_of_norm_sub_sq_le_inner`):
+  `ConvexAnalysis.picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner` and
+  `ConvexAnalysis.picard_exists_tendsto_of_norm_sub_sq_le_inner`.
 
 ## References
 
@@ -96,11 +122,10 @@ theorem FejerMonotone.tendsto_norm_sub (h : FejerMonotone x C) (hz : z ∈ C) :
 theorem FejerMonotone.isBounded_range (h : FejerMonotone x C) (hC : C.Nonempty) :
     IsBounded (range x) := by
   obtain ⟨c, hc⟩ := hC
-  refine isBounded_iff_forall_norm_le.2 ⟨‖x 0 - c‖ + ‖c‖, ?_⟩
+  refine (Metric.isBounded_iff_subset_closedBall c).2 ⟨‖x 0 - c‖, ?_⟩
   rintro _ ⟨k, rfl⟩
-  calc ‖x k‖ = ‖(x k - c) + c‖ := by rw [sub_add_cancel]
-    _ ≤ ‖x k - c‖ + ‖c‖ := norm_add_le _ _
-    _ ≤ ‖x 0 - c‖ + ‖c‖ := by gcongr; exact h.norm_sub_le hc (Nat.zero_le k)
+  rw [Metric.mem_closedBall, dist_eq_norm]
+  exact h.norm_sub_le hc (Nat.zero_le k)
 
 /-- If a subsequence of a Fejér monotone sequence converges to a point `z ∈ C`, then the whole
 sequence converges to `z` [BC, Chapter 5]. -/
@@ -122,6 +147,109 @@ theorem FejerMonotone.exists_tendsto [ProperSpace H] (h : FejerMonotone x C) (hC
   exact ⟨z, hzC, h.tendsto_of_tendsto_comp hzC hφ.tendsto_atTop hz⟩
 
 end Normed
+
+/-- If `c b k ≤ a k - a (k + 1)` with `c > 0`, `b ≥ 0` and `a ≥ 0`, then `b` is summable: the sums
+`c ∑_{k < N} b k` telescope to at most `a 0`. -/
+theorem summable_of_mul_le_sub {a b : ℕ → ℝ} {c : ℝ} (hc : 0 < c) (hb : ∀ k, 0 ≤ b k)
+    (ha : ∀ k, 0 ≤ a k) (hab : ∀ k, c * b k ≤ a k - a (k + 1)) : Summable b := by
+  have hsum : ∀ N, (∑ k ∈ range N, b k) * c ≤ a 0 - a N := by
+    intro N
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [sum_range_succ, add_mul]
+      linarith [hab N]
+  refine summable_of_sum_range_le hb (c := a 0 / c) fun N ↦ ?_
+  rw [le_div_iff₀ hc]
+  linarith [hsum N, ha N]
+
+/-- A sequence with summable squared norms tends to `0`. -/
+theorem tendsto_zero_of_summable_norm_sq {E : Type*} [SeminormedAddCommGroup E] {v : ℕ → E}
+    (h : Summable fun k ↦ ‖v k‖ ^ 2) : Tendsto v atTop (𝓝 0) :=
+  tendsto_zero_of_tendsto_norm_sq h.tendsto_atTop_zero
+
+section Picard
+
+variable {E : Type*} [NormedAddCommGroup E] {T : E → E} {x : ℕ → E} {κ : ℝ}
+
+/-- The Picard iteration `x (k + 1) = T (x k)` of a nonexpansive `T` is Fejér monotone with
+respect to the fixed points of `T` [BC, Chapter 5]. -/
+theorem picard_fejerMonotone (hT : LipschitzWith 1 T) (hx : ∀ k, x (k + 1) = T (x k)) :
+    FejerMonotone x (fixedPoints T) := by
+  intro z hz k
+  rw [hx k]
+  simpa [hz.eq] using hT.norm_sub_le (x k) z
+
+private theorem tendsto_sub_apply_comp (hx : ∀ k, x (k + 1) = T (x k))
+    (hreg : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0)) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
+    Tendsto (fun k ↦ x (φ k) - T (x (φ k))) atTop (𝓝 0) := by
+  have h := (hreg.comp hφ.tendsto_atTop).neg
+  rw [neg_zero] at h
+  exact h.congr fun k ↦ by simp [hx]
+
+/-- **Picard iteration of a nonexpansive map** in a proper space, for example in finite dimension
+[BC, Chapter 5]: if `T` is nonexpansive with a fixed point and `x (k + 1) - x k → 0`, then `x`
+converges in norm to a fixed point of `T`. -/
+theorem picard_exists_tendsto [ProperSpace E] (hT : LipschitzWith 1 T)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k))
+    (hreg : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0)) :
+    ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) := by
+  refine (picard_fejerMonotone hT hx).exists_tendsto hfix fun z φ hφ hz ↦ ?_
+  have h1 : Tendsto (fun k ↦ x (φ k) - T (x (φ k))) atTop (𝓝 (z - T z)) :=
+    hz.sub ((hT.continuous.tendsto z).comp hz)
+  exact (sub_eq_zero.1 (tendsto_nhds_unique h1 (tendsto_sub_apply_comp hx hreg hφ))).symm
+
+/-- A map with `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` for some `κ ≥ 0` is
+nonexpansive. -/
+theorem lipschitzWith_of_norm_sub_sq_le_sub (hκ : 0 ≤ κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2) :
+    LipschitzWith 1 T := by
+  refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  nlinarith [hT u v, mul_nonneg hκ (sq_nonneg ‖u - T u - (v - T v)‖)]
+
+/-- One step of the Picard iteration of an averaged map
+`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²`, towards a fixed point `y` of `T`
+[BC, Chapter 5]: `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - κ ‖x (k + 1) - x k‖²`. -/
+theorem picard_norm_sub_sq_le_of_norm_sub_sq_le_sub
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hx : ∀ k, x (k + 1) = T (x k)) {y : E} (hy : IsFixedPt T y) (k : ℕ) :
+    ‖x (k + 1) - y‖ ^ 2 ≤ ‖x k - y‖ ^ 2 - κ * ‖x (k + 1) - x k‖ ^ 2 := by
+  have h := hT (x k) y
+  rwa [hy.eq, sub_self, sub_zero, ← hx k, norm_sub_rev (x k) (x (k + 1))] at h
+
+/-- **Asymptotic regularity of an averaged map** [BC, Chapter 5]: if
+`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T` has a fixed point,
+the steps of the Picard iteration have summable squared norms. -/
+theorem picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub (hκ : 0 < κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k)) :
+    Summable fun k ↦ ‖x (k + 1) - x k‖ ^ 2 := by
+  obtain ⟨y, hy⟩ := hfix
+  refine summable_of_mul_le_sub (a := fun k ↦ ‖x k - y‖ ^ 2) hκ (fun _ ↦ sq_nonneg _)
+    (fun _ ↦ sq_nonneg _) fun k ↦ ?_
+  linarith [picard_norm_sub_sq_le_of_norm_sub_sq_le_sub hT hx hy k]
+
+/-- **Asymptotic regularity of an averaged map** [BC, Chapter 5]: under the hypotheses of
+`picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub`, `x (k + 1) - x k → 0`. -/
+theorem picard_tendsto_sub_of_norm_sub_sq_le_sub (hκ : 0 < κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k)) :
+    Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) :=
+  tendsto_zero_of_summable_norm_sq (picard_summable_norm_sub_sq_of_norm_sub_sq_le_sub hκ hT hfix hx)
+
+/-- **Iteration of an averaged map** in a proper space, for example in finite dimension
+[BC, Chapter 5]: if `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T`
+has a fixed point, then `x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
+theorem picard_exists_tendsto_of_norm_sub_sq_le_sub [ProperSpace E] (hκ : 0 < κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k)) :
+    ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) :=
+  picard_exists_tendsto (lipschitzWith_of_norm_sub_sq_le_sub hκ.le hT) hfix hx
+    (picard_tendsto_sub_of_norm_sub_sq_le_sub hκ hT hfix hx)
+
+end Picard
 
 section Hilbert
 
@@ -148,7 +276,7 @@ theorem norm_one_sub_smul_add_smul_sq (t : ℝ) (u v : H) :
 
 /-- **Demiclosedness principle** [BC, Chapter 4]: for a nonexpansive `T`, if `x ⇀ z` and
 `x k - T (x k) → u` in norm, then `z - T z = u`. -/
-theorem LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace [CompleteSpace H] {T : H → H}
+theorem LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace {T : H → H}
     (hT : LipschitzWith 1 T) {x : ℕ → H} {z u : H}
     (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
     (hTx : Tendsto (fun k ↦ x k - T (x k)) atTop (𝓝 u)) : z - T z = u := by
@@ -186,11 +314,41 @@ theorem LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace [CompleteSpace H] {T :
 
 /-- **Demiclosedness principle** [BC, Chapter 4]: for a nonexpansive `T`, if `x ⇀ z` and
 `x k - T (x k) → 0` in norm, then `z` is a fixed point of `T`. -/
-theorem LipschitzWith.isFixedPt_of_tendsto_toWeakSpace [CompleteSpace H] {T : H → H}
+theorem LipschitzWith.isFixedPt_of_tendsto_toWeakSpace {T : H → H}
     (hT : LipschitzWith 1 T) {x : ℕ → H} {z : H}
     (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
     (hTx : Tendsto (fun k ↦ x k - T (x k)) atTop (𝓝 0)) : IsFixedPt T z :=
   (sub_eq_zero.1 (LipschitzWith.sub_apply_eq_of_tendsto_toWeakSpace hT hx hTx)).symm
+
+section Picard
+
+variable {T : H → H} {x : ℕ → H} {κ : ℝ}
+
+/-- **Picard iteration of a nonexpansive map** [BC, Chapter 5]: if `T` is nonexpansive with a
+fixed point and `x (k + 1) = T (x k)` is asymptotically regular, `x (k + 1) - x k → 0`, then `x`
+converges weakly to a fixed point of `T`. -/
+theorem picard_exists_tendsto_toWeakSpace [CompleteSpace H] (hT : LipschitzWith 1 T)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k))
+    (hreg : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0)) :
+    ∃ z ∈ fixedPoints T,
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
+  (picard_fejerMonotone hT hx).exists_tendsto_toWeakSpace hfix fun _ _ hφ hz ↦
+    LipschitzWith.isFixedPt_of_tendsto_toWeakSpace hT hz (tendsto_sub_apply_comp hx hreg hφ)
+
+/-- **Iteration of an averaged map** [BC, Chapter 5]: if
+`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0` and `T` has a fixed point,
+then `x (k + 1) = T (x k)` converges weakly to a fixed point of `T`. The proof combines Fejér
+monotonicity, asymptotic regularity (`picard_tendsto_sub_of_norm_sub_sq_le_sub`), the
+demiclosedness principle and Opial's lemma. -/
+theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub [CompleteSpace H] (hκ : 0 < κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hx : ∀ k, x (k + 1) = T (x k)) :
+    ∃ z ∈ fixedPoints T,
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
+  picard_exists_tendsto_toWeakSpace (lipschitzWith_of_norm_sub_sq_le_sub hκ.le hT) hfix hx
+    (picard_tendsto_sub_of_norm_sub_sq_le_sub hκ hT hfix hx)
+
+end Picard
 
 section KrasnoselskiiMann
 
@@ -256,6 +414,27 @@ theorem krasnoselskiiMann_sum_le (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ I
     rw [sum_range_succ]
     linarith [krasnoselskiiMann_norm_sub_sq_le hT ht hx hy N]
 
+/-- **Rate of the Krasnosel'skiĭ–Mann iteration** [BC, Chapter 5]: for a nonexpansive `T`,
+`t k ∈ [0, 1]` and a fixed point `y` of `T`, the residual satisfies
+`‖T (x N) - x N‖² ∑_{k < N} t k (1 - t k) ≤ ‖x 0 - y‖²`, since it decreases
+(`krasnoselskiiMann_norm_sub_succ_le`). For `t k = 1 / 2` this is
+`‖T (x N) - x N‖ ≤ 2 ‖x 0 - y‖ / √N`. -/
+theorem krasnoselskiiMann_norm_sub_sq_mul_sum_le (hT : LipschitzWith 1 T)
+    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) {y : H}
+    (hy : IsFixedPt T y) (N : ℕ) :
+    ‖T (x N) - x N‖ ^ 2 * ∑ k ∈ range N, t k * (1 - t k) ≤ ‖x 0 - y‖ ^ 2 := by
+  have hanti : Antitone fun k ↦ ‖T (x k) - x k‖ :=
+    antitone_nat_of_succ_le (krasnoselskiiMann_norm_sub_succ_le hT ht hx)
+  have h1 : ‖T (x N) - x N‖ ^ 2 * ∑ k ∈ range N, t k * (1 - t k) ≤
+      ∑ k ∈ range N, t k * (1 - t k) * ‖T (x k) - x k‖ ^ 2 := by
+    rw [mul_sum]
+    refine sum_le_sum fun k hk ↦ ?_
+    have hk : ‖T (x N) - x N‖ ^ 2 ≤ ‖T (x k) - x k‖ ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hanti (mem_range.1 hk).le) 2
+    have h0 : 0 ≤ t k * (1 - t k) := mul_nonneg (ht k).1 (sub_nonneg.2 (ht k).2)
+    nlinarith
+  linarith [krasnoselskiiMann_sum_le hT ht hx hy N, sq_nonneg ‖x N - y‖]
+
 /-- For the **Krasnosel'skiĭ–Mann iteration** of a nonexpansive `T` with a fixed point, with
 `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, the residual `T (x k) - x k` tends to `0`
 [BC, Chapter 5]. -/
@@ -265,29 +444,11 @@ theorem krasnoselskiiMann_tendsto_sub (hT : LipschitzWith 1 T) (hfix : (fixedPoi
     (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) :
     Tendsto (fun k ↦ T (x k) - x k) atTop (𝓝 0) := by
   obtain ⟨y, hy⟩ := hfix
-  have hanti : Antitone fun k ↦ ‖T (x k) - x k‖ :=
-    antitone_nat_of_succ_le (krasnoselskiiMann_norm_sub_succ_le hT ht hx)
-  -- `‖T (x N) - x N‖² ∑_{k < N} t k (1 - t k) ≤ ‖x 0 - y‖²`
-  have hbound : ∀ N, ‖T (x N) - x N‖ ^ 2 * ∑ k ∈ range N, t k * (1 - t k) ≤ ‖x 0 - y‖ ^ 2 := by
-    intro N
-    have h1 : ‖T (x N) - x N‖ ^ 2 * ∑ k ∈ range N, t k * (1 - t k) ≤
-        ∑ k ∈ range N, t k * (1 - t k) * ‖T (x k) - x k‖ ^ 2 := by
-      rw [mul_sum]
-      refine sum_le_sum fun k hk ↦ ?_
-      have hk : ‖T (x N) - x N‖ ^ 2 ≤ ‖T (x k) - x k‖ ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) (hanti (mem_range.1 hk).le) 2
-      have h0 : 0 ≤ t k * (1 - t k) := mul_nonneg (ht k).1 (sub_nonneg.2 (ht k).2)
-      nlinarith
-    linarith [krasnoselskiiMann_sum_le hT ht hx hy N, sq_nonneg ‖x N - y‖]
-  have hsq : Tendsto (fun N ↦ ‖T (x N) - x N‖ ^ 2) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun N ↦ sq_nonneg _) ?_
-      ((tendsto_const_nhds (x := ‖x 0 - y‖ ^ 2)).div_atTop hsum)
-    filter_upwards [hsum.eventually_gt_atTop 0] with N hN
-    rw [le_div_iff₀ hN]
-    exact hbound N
-  have hd := (Real.continuous_sqrt.tendsto 0).comp hsq
-  simp only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] at hd
-  exact tendsto_zero_iff_norm_tendsto_zero.2 hd
+  refine tendsto_zero_of_tendsto_norm_sq (squeeze_zero' (Eventually.of_forall fun N ↦ sq_nonneg _)
+    ?_ ((tendsto_const_nhds (x := ‖x 0 - y‖ ^ 2)).div_atTop hsum))
+  filter_upwards [hsum.eventually_gt_atTop 0] with N hN
+  rw [le_div_iff₀ hN]
+  exact krasnoselskiiMann_norm_sub_sq_mul_sum_le hT ht hx hy N
 
 /-- **Krasnosel'skiĭ–Mann theorem** [BC, Chapter 5]: for a nonexpansive `T` with a fixed point,
 `t k ∈ [0, 1]` and `∑ t k (1 - t k) = ∞`, the iteration `x (k + 1) = x k + t k • (T (x k) - x k)`
@@ -322,10 +483,10 @@ section FirmlyNonexpansive
 
 variable {T : H → H} {x : ℕ → H}
 
-/-- For a firmly nonexpansive `T`, `‖T x - T y‖² ≤ ⟪T x - T y, x - y⟫`, the reflection
+/-- For a firmly nonexpansive `T`, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, the reflection
 `2 T - id` is nonexpansive [BC, Chapter 4]. -/
 theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner
-    (hT : ∀ x y, ‖T x - T y‖ ^ 2 ≤ ⟪T x - T y, x - y⟫_ℝ) :
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) :
     LipschitzWith 1 fun y ↦ (2 : ℝ) • T y - y := by
   refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
   rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
@@ -337,49 +498,118 @@ theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner
   rw [norm_sub_sq_real, norm_smul, real_inner_smul_left, mul_pow, Real.norm_two]
   nlinarith [hT a b]
 
-private theorem fixedPoints_two_smul_sub :
-    fixedPoints (fun y ↦ (2 : ℝ) • T y - y) = fixedPoints T := by
-  ext y
-  simp only [mem_fixedPoints, IsFixedPt]
-  rw [sub_eq_iff_eq_add, ← two_smul ℝ y, smul_right_inj two_ne_zero]
-
-private theorem tendsto_sum_half :
-    Tendsto (fun N ↦ ∑ k ∈ range N, (fun _ ↦ (1 / 2 : ℝ)) k * (1 - (fun _ ↦ (1 / 2 : ℝ)) k))
-      atTop atTop := by
-  simp only [sum_const, card_range, nsmul_eq_mul]
-  exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num)
-
-private theorem iterate_eq_krasnoselskiiMann (hx : ∀ k, x (k + 1) = T (x k)) (k : ℕ) :
-    x (k + 1) = x k + (fun _ ↦ (1 / 2 : ℝ)) k •
-      ((fun y ↦ (2 : ℝ) • T y - y) (x k) - x k) := by
-  rw [hx k]
-  module
+/-- A firmly nonexpansive map, `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, satisfies
+`‖T u - T v‖² ≤ ‖u - v‖² - ‖(u - T u) - (v - T v)‖²`: it is averaged with `κ = 1`
+[BC, Chapter 4]. -/
+theorem norm_sub_sq_le_sub_of_norm_sub_sq_le_inner
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (u v : H) :
+    ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - ‖u - T u - (v - T v)‖ ^ 2 := by
+  have e : u - T u - (v - T v) = (u - v) - (T u - T v) := by abel
+  rw [e, norm_sub_sq_real (u - v), real_inner_comm (T u - T v)]
+  linarith [hT u v]
 
 /-- **Iteration of a firmly nonexpansive map** [BC, Chapter 5]: if `T` is firmly nonexpansive,
-`‖T x - T y‖² ≤ ⟪T x - T y, x - y⟫`, and has a fixed point, then `x (k + 1) = T (x k)` converges
-weakly to a fixed point of `T`. This is the Krasnosel'skiĭ–Mann iteration of `2 T - id` with
-`t k = 1 / 2`; it applies to `T = prox f` (the proximal point method). -/
-theorem exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace H]
-    (hT : ∀ x y, ‖T x - T y‖ ^ 2 ≤ ⟪T x - T y, x - y⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
+`‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, and has a fixed point, then `x (k + 1) = T (x k)` converges
+weakly to a fixed point of `T`. This is the averaged case `κ = 1`; it applies to `T = prox f` (the
+proximal point method). -/
+theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace H]
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
     (hx : ∀ k, x (k + 1) = T (x k)) :
     ∃ z ∈ fixedPoints T,
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  rw [← fixedPoints_two_smul_sub] at hfix ⊢
-  exact krasnoselskiiMann_exists_tendsto_toWeakSpace
-    (lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner hT) hfix
-    (fun _ ↦ ⟨by norm_num, by norm_num⟩) tendsto_sum_half (iterate_eq_krasnoselskiiMann hx)
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
+  picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub one_pos
+    (fun u v ↦ by rw [one_mul]; exact norm_sub_sq_le_sub_of_norm_sub_sq_le_inner hT u v) hfix hx
 
 /-- **Iteration of a firmly nonexpansive map** in finite dimension [BC, Chapter 5]: the iteration
 `x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
-theorem exists_tendsto_of_norm_sub_sq_le_inner [FiniteDimensional ℝ H]
-    (hT : ∀ x y, ‖T x - T y‖ ^ 2 ≤ ⟪T x - T y, x - y⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
-    (hx : ∀ k, x (k + 1) = T (x k)) : ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) := by
-  rw [← fixedPoints_two_smul_sub] at hfix ⊢
-  exact krasnoselskiiMann_exists_tendsto
-    (lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner hT) hfix
-    (fun _ ↦ ⟨by norm_num, by norm_num⟩) tendsto_sum_half (iterate_eq_krasnoselskiiMann hx)
+theorem picard_exists_tendsto_of_norm_sub_sq_le_inner [FiniteDimensional ℝ H]
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ) (hfix : (fixedPoints T).Nonempty)
+    (hx : ∀ k, x (k + 1) = T (x k)) : ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) :=
+  picard_exists_tendsto_of_norm_sub_sq_le_sub one_pos
+    (fun u v ↦ by rw [one_mul]; exact norm_sub_sq_le_sub_of_norm_sub_sq_le_inner hT u v) hfix hx
 
 end FirmlyNonexpansive
+
+section RelaxedKrasnoselskiiMann
+
+variable {T : H → H} {x : ℕ → H} {κ : ℝ} {ρ : ℕ → ℝ}
+
+/-- An averaged map, `‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ ≥ 0`, is a
+relaxation of a nonexpansive map: `R = id + (1 + κ) (T - id)` is nonexpansive [BC, Chapter 4]. -/
+theorem lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub (hκ : 0 ≤ κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2) :
+    LipschitzWith 1 fun u ↦ u + (1 + κ) • (T u - u) := by
+  refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+  have h := hT u v
+  have e1 : T u - T v = (u - v) + (T u - u - (T v - v)) := by abel
+  have e2 : u - T u - (v - T v) = -(T u - u - (T v - v)) := by abel
+  have e3 : u + (1 + κ) • (T u - u) - (v + (1 + κ) • (T v - v)) =
+      (u - v) + (1 + κ) • (T u - u - (T v - v)) := by module
+  rw [e1, e2, norm_neg, norm_add_sq_real] at h
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [e3, norm_add_sq_real, real_inner_smul_right, norm_smul, mul_pow,
+    Real.norm_of_nonneg (by linarith)]
+  -- `2 ⟪u - v, d⟫ ≤ -(1 + κ) ‖d‖²` for `d = (T u - u) - (T v - v)`
+  have h2 : 2 * ⟪u - v, T u - u - (T v - v)⟫_ℝ ≤ -(1 + κ) * ‖T u - u - (T v - v)‖ ^ 2 := by
+    linarith
+  nlinarith [mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ 1 + κ by linarith)]
+
+/-- The relaxed Krasnosel'skiĭ–Mann iteration of an averaged `T` with relaxation `ρ k ∈ [0, 1 + κ]`
+is the Krasnosel'skiĭ–Mann iteration of `id + (1 + κ) (T - id)` with `t k = ρ k / (1 + κ)`. -/
+private theorem krasnoselskiiMann_relax (hκ : 0 ≤ κ) (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (1 + κ))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (1 + κ - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (T (x k) - x k)) :
+    fixedPoints (fun u ↦ u + (1 + κ) • (T u - u)) = fixedPoints T ∧
+      (∀ k, ρ k / (1 + κ) ∈ Icc (0 : ℝ) 1) ∧
+      Tendsto (fun N ↦ ∑ k ∈ range N, ρ k / (1 + κ) * (1 - ρ k / (1 + κ))) atTop atTop ∧
+      ∀ k, x (k + 1) = x k + (ρ k / (1 + κ)) • ((fun u ↦ u + (1 + κ) • (T u - u)) (x k) - x k) := by
+  have h1 : (0 : ℝ) < 1 + κ := by linarith
+  refine ⟨?_, fun k ↦ ⟨div_nonneg (hρ k).1 h1.le, (div_le_one h1).2 (hρ k).2⟩, ?_, fun k ↦ ?_⟩
+  · ext y
+    simp only [mem_fixedPoints, IsFixedPt, add_eq_left, smul_eq_zero, h1.ne', false_or,
+      sub_eq_zero]
+  · have e : ∀ N, ∑ k ∈ range N, ρ k / (1 + κ) * (1 - ρ k / (1 + κ)) =
+        (∑ k ∈ range N, ρ k * (1 + κ - ρ k)) / (1 + κ) ^ 2 := fun N ↦ by
+      rw [sum_div]
+      refine sum_congr rfl fun k _ ↦ ?_
+      field_simp
+    simp_rw [e]
+    exact hsum.atTop_div_const (by positivity)
+  · rw [hx k, add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ h1.ne']
+
+/-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** [BC, Chapter 5]: if
+`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ ≥ 0`, `T` has a fixed point,
+`ρ k ∈ [0, 1 + κ]` and `∑ ρ k (1 + κ - ρ k) = ∞`, then `x (k + 1) = x k + ρ k • (T (x k) - x k)`
+converges weakly to a fixed point of `T`. For an `α`-averaged `T`, `1 + κ = 1 / α`. -/
+theorem krasnoselskiiMann_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub [CompleteSpace H]
+    (hκ : 0 ≤ κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (1 + κ))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (1 + κ - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (T (x k) - x k)) :
+    ∃ z ∈ fixedPoints T,
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
+  obtain ⟨hfixR, ht, hsum', hx'⟩ := krasnoselskiiMann_relax hκ hρ hsum hx
+  rw [← hfixR] at hfix ⊢
+  exact krasnoselskiiMann_exists_tendsto_toWeakSpace
+    (lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub hκ hT) hfix ht hsum' hx'
+
+/-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** in finite dimension
+[BC, Chapter 5]: the iteration converges in norm to a fixed point of `T`. -/
+theorem krasnoselskiiMann_exists_tendsto_of_norm_sub_sq_le_sub [FiniteDimensional ℝ H]
+    (hκ : 0 ≤ κ)
+    (hT : ∀ u v, ‖T u - T v‖ ^ 2 ≤ ‖u - v‖ ^ 2 - κ * ‖u - T u - (v - T v)‖ ^ 2)
+    (hfix : (fixedPoints T).Nonempty) (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (1 + κ))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (1 + κ - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (T (x k) - x k)) :
+    ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) := by
+  obtain ⟨hfixR, ht, hsum', hx'⟩ := krasnoselskiiMann_relax hκ hρ hsum hx
+  rw [← hfixR] at hfix ⊢
+  exact krasnoselskiiMann_exists_tendsto
+    (lipschitzWith_add_smul_sub_of_norm_sub_sq_le_sub hκ hT) hfix ht hsum' hx'
+
+end RelaxedKrasnoselskiiMann
 
 end Hilbert
 

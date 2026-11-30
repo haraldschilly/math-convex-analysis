@@ -393,7 +393,7 @@ theorem IsMaximalMonotone.proximalPoint_exists_tendsto_toWeakSpace [CompleteSpac
     (hT : IsMaximalMonotone T) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • T y) (x k)) {xs : H} (hxs : 0 ∈ T xs) :
     ∃ z, 0 ∈ T z ∧ Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  obtain ⟨z, hz, h⟩ := exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner
+  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner
     (hT.const_smul hγ).norm_resolventMap_sub_resolventMap_sq_le_inner
     ⟨xs, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).2 hxs⟩ hx
   exact ⟨z, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).1 hz, h⟩
@@ -404,7 +404,7 @@ theorem IsMaximalMonotone.proximalPoint_exists_tendsto [FiniteDimensional ℝ H]
     (hT : IsMaximalMonotone T) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • T y) (x k)) {xs : H} (hxs : 0 ∈ T xs) :
     ∃ z, 0 ∈ T z ∧ Tendsto x atTop (𝓝 z) := by
-  obtain ⟨z, hz, h⟩ := exists_tendsto_of_norm_sub_sq_le_inner
+  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_of_norm_sub_sq_le_inner
     (hT.const_smul hγ).norm_resolventMap_sub_resolventMap_sq_le_inner
     ⟨xs, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).2 hxs⟩ hx
   exact ⟨z, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).1 hz, h⟩

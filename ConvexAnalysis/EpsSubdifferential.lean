@@ -33,7 +33,12 @@ public import ConvexAnalysis.SumRule
   `f x + f* u ≤ ⟪x, u⟫ + ε`, if `f x > ⊥` and `dom f ≠ ∅`.
 * `ConvexAnalysis.forall_nonempty_epsSubdifferential_iff`: for finite `f x`, `∂_ε f x ≠ ∅` for
   all `ε > 0` iff `f** x = f x`; `ConvexAnalysis.ConvexFun.nonempty_epsSubdifferential`: this holds
-  on `dom f` for lower semicontinuous convex `f` that never takes the value `⊥`.
+  at every point where a lower semicontinuous convex `f` is finite. Such an `f` never takes the
+  value `⊥` (`ConvexAnalysis.ConvexFun.ne_bot_of_lowerSemicontinuous`): a lower semicontinuous
+  convex function with a value `⊥` is `⊥` on its whole domain
+  (`ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`).
+* `ConvexAnalysis.ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂_ε f* u` iff
+  `u ∈ ∂_ε f x`, for lower semicontinuous convex `f` that never takes the value `⊥`.
 * `ConvexAnalysis.HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`: the
   **Brøndsted–Rockafellar theorem**. For a lower semicontinuous convex `f` on a Hilbert space,
   `u₀ ∈ ∂_ε f x₀` and `μ > 0`, some `u ∈ ∂f x` has `‖x - x₀‖ ≤ ε / μ` and `‖u - u₀‖ ≤ μ`;
@@ -42,7 +47,7 @@ public import ConvexAnalysis.SumRule
   with `|f x - f x₀| ≤ ε + (ε / μ) ‖u₀‖`.
 * `ConvexAnalysis.ConvexFun.effectiveDomain_subset_closure_setOf_nonempty_subdifferential`: the
   domain of `∂f` is dense in the domain of `f`;
-  `ConvexAnalysis.IsProper.effectiveDomain_fenchelConjugate_subset_closure_iUnion_subdifferential`:
+  `ConvexAnalysis.ConvexFun.effectiveDomain_fenchelConjugate_subset_closure_iUnion_subdifferential`:
   the range of `∂f` is dense in the domain of `f*`.
 
 ## Implementation notes
@@ -87,6 +92,46 @@ open Set Filter Topology
 open scoped InnerProductSpace
 
 namespace ConvexAnalysis
+
+section Bot
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+  [ContinuousSMul ℝ E] {f : E → EReal}
+
+/-- A lower semicontinuous convex function that takes the value `⊥` somewhere is `⊥` on its whole
+domain: convexity spreads `⊥` along the segment `[y, z)` from a point `y` with `f y = ⊥` to a
+point `z` of the domain (`ConvexFun.apply_smul_add_smul_eq_bot`), and lower semicontinuity at `z`
+gives `f z = ⊥` [BC, Chapter 9]. -/
+theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    {y z : E} (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
+  have hc : Tendsto (fun t : ℝ ↦ (1 - t) • y + t • z) (𝓝[<] 1) (𝓝 z) := by
+    have h : ContinuousAt (fun t : ℝ ↦ (1 - t) • y + t • z) 1 := by fun_prop
+    simpa using h.tendsto.mono_left nhdsWithin_le_nhds
+  have hbot : ∀ᶠ t in 𝓝[<] (1 : ℝ), f ((1 - t) • y + t • z) = ⊥ := by
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with t ht
+    exact hf.apply_smul_add_smul_eq_bot hy hz (sub_pos.2 ht.2) ht.1.le (sub_add_cancel 1 t)
+  by_contra hne
+  obtain ⟨t, ht1, ht2⟩ :=
+    ((hc.eventually (hlsc z ⊥ (bot_lt_iff_ne_bot.2 hne))).and hbot).exists
+  rw [ht2] at ht1
+  exact lt_irrefl _ ht1
+
+/-- A lower semicontinuous convex function with one finite value never takes the value `⊥`
+(`ConvexFun.eq_bot_of_lowerSemicontinuous`). -/
+theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    {x : E} {r : ℝ} (hx : f x = r) (y : E) : f y ≠ ⊥ := fun hy ↦ by
+  have h := hf.eq_bot_of_lowerSemicontinuous hlsc hy (z := x)
+    (by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r)
+  rw [hx] at h
+  exact EReal.coe_ne_bot r h
+
+/-- A lower semicontinuous convex function with one finite value is proper. -/
+theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) {x : E} {r : ℝ} (hx : f x = r) : IsProper f :=
+  ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hf.ne_bot_of_lowerSemicontinuous hlsc hx y), x,
+    by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r⟩
+
+end Bot
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
@@ -361,19 +406,39 @@ theorem forall_nonempty_epsSubdifferential_iff {r : ℝ} (hr : f x = r) :
       rw [EReal.coe_le_coe_iff, real_inner_comm]
       linarith
 
-/-- A lower semicontinuous convex function that never takes the value `⊥` has an `ε`-subgradient
-at every point of its domain, for every `ε > 0` [BC, Chapter 16]. The proof takes an affine
-minorant of `f` that lies above `f x - ε` at `x` (`ConvexFun.exists_affine_minorant_of_lt`). -/
+/-- A lower semicontinuous convex function has an `ε`-subgradient at every point where it is
+finite, for every `ε > 0` [BC, Chapter 16]. The proof takes an affine minorant of `f` that lies
+above `f x - ε` at `x` (`ConvexFun.exists_affine_minorant_of_lt`); `f` never takes the value `⊥`
+since it is finite at `x` (`ConvexFun.ne_bot_of_lowerSemicontinuous`). -/
 theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) (hbot : ∀ y, f y ≠ ⊥) (hx : x ∈ effectiveDomain f)
+    (hlsc : LowerSemicontinuous f) (hx : x ∈ effectiveDomain f) (hbot : ⊥ < f x)
     (hε : 0 < ε) : (epsSubdifferential ε f x).Nonempty := by
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨(f x).toReal, (EReal.coe_toReal hx.ne (hbot x)).symm⟩
-  obtain ⟨u, c, hc, hlt⟩ := hf.exists_affine_minorant_of_lt hlsc hbot (x := x) (t := r - ε)
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨(f x).toReal, (EReal.coe_toReal hx.ne hbot.ne').symm⟩
+  obtain ⟨u, c, hc, hlt⟩ := hf.exists_affine_minorant_of_lt hlsc
+    (hf.ne_bot_of_lowerSemicontinuous hlsc hr) (x := x) (t := r - ε)
     (by rw [hr]; exact EReal.coe_lt_coe_iff.2 (by linarith))
   refine ⟨u, (hasEpsSubgradientAt_iff_of_eq_coe hr).2 fun y ↦
     le_trans (EReal.coe_le_coe_iff.2 ?_) (hc y)⟩
   rw [inner_sub_left]
   linarith
+
+/-- `ε`-subgradients of the conjugate [BC, Chapter 16]: for a lower semicontinuous convex `f` that
+never takes the value `⊥`, `x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides say
+`f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau theorem `f** = f`. -/
+theorem ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff [CompleteSpace H] (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hbot : ∀ y, f y ≠ ⊥) :
+    HasEpsSubgradientAt ε (fenchelConjugate f) x u ↔ HasEpsSubgradientAt ε f u x := by
+  rcases (effectiveDomain f).eq_empty_or_nonempty with hdom | hdom
+  · -- `f ≡ ⊤` and `f* ≡ ⊥`: neither side holds
+    have htop : ∀ y, f y = ⊤ := fun y ↦ by
+      simpa [effectiveDomain] using eq_empty_iff_forall_notMem.1 hdom y
+    exact iff_of_false (fun h ↦ h.bot_lt.ne' (fenchelConjugate_eq_bot_iff.2 htop))
+      fun h ↦ h.mem_effectiveDomain.ne (htop x)
+  have hp : IsProper f := ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hbot y), hdom⟩
+  rw [IsProper.hasEpsSubgradientAt_iff_add_fenchelConjugate_le
+    (hp.isProper_fenchelConjugate hf hlsc), hf.fenchelConjugate_fenchelConjugate_eq hlsc hbot,
+    hp.hasEpsSubgradientAt_iff_add_fenchelConjugate_le, add_comm (fenchelConjugate f u),
+    real_inner_comm]
 
 /-! ### The Brøndsted–Rockafellar theorem -/
 
@@ -524,14 +589,17 @@ variable [CompleteSpace H]
 
 /-- The points where a lower semicontinuous convex function has a subgradient are dense in its
 domain [BC, Chapter 16]: `dom f ⊆ closure (dom ∂f)`. This is a corollary of the
-Brøndsted–Rockafellar theorem. -/
+Brøndsted–Rockafellar theorem. The hypothesis that `f` never takes the value `⊥` cannot be dropped:
+otherwise `f` is `⊥` on its domain (`ConvexFun.eq_bot_of_lowerSemicontinuous`) and has no
+subgradient. It holds if `f` has one finite value (`ConvexFun.ne_bot_of_lowerSemicontinuous`). -/
 theorem ConvexFun.effectiveDomain_subset_closure_setOf_nonempty_subdifferential
     (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
     effectiveDomain f ⊆ closure {x | (subdifferential f x).Nonempty} := by
   intro x₀ hx₀
   rw [Metric.mem_closure_iff]
   intro δ hδ
-  obtain ⟨u₀, hu₀⟩ := hf.nonempty_epsSubdifferential hlsc hbot hx₀ (half_pos hδ)
+  obtain ⟨u₀, hu₀⟩ := hf.nonempty_epsSubdifferential hlsc hx₀ (bot_lt_iff_ne_bot.2 (hbot x₀))
+    (half_pos hδ)
   obtain ⟨x, u, hu, hx, -, -⟩ := HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le hf
     hlsc hu₀ one_pos
   refine ⟨x, ⟨u, hu⟩, ?_⟩
@@ -540,7 +608,8 @@ theorem ConvexFun.effectiveDomain_subset_closure_setOf_nonempty_subdifferential
   linarith
 
 /-- The closure of the domain of `∂f` is the closure of the domain of `f`, for a lower
-semicontinuous convex `f` that never takes the value `⊥`. -/
+semicontinuous convex `f` that never takes the value `⊥` (a hypothesis that cannot be dropped, see
+`ConvexFun.effectiveDomain_subset_closure_setOf_nonempty_subdifferential`). -/
 theorem ConvexFun.closure_setOf_nonempty_subdifferential (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
     closure {x | (subdifferential f x).Nonempty} = closure (effectiveDomain f) :=
@@ -551,8 +620,8 @@ theorem ConvexFun.closure_setOf_nonempty_subdifferential (hf : ConvexFun f)
 
 /-- The range of `∂f` is dense in the domain of `f*`, for a proper lower semicontinuous convex
 `f`: apply the density of `dom ∂f*` to `f*` and use `∂f* = (∂f)⁻¹`. -/
-theorem IsProper.effectiveDomain_fenchelConjugate_subset_closure_iUnion_subdifferential
-    (hp : IsProper f) (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) :
+theorem ConvexFun.effectiveDomain_fenchelConjugate_subset_closure_iUnion_subdifferential
+    (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) (hp : IsProper f) :
     effectiveDomain (fenchelConjugate f) ⊆ closure (⋃ x, subdifferential f x) := by
   refine (ConvexFun.effectiveDomain_subset_closure_setOf_nonempty_subdifferential
     (convexFun_fenchelConjugate f) (lowerSemicontinuous_fenchelConjugate f)

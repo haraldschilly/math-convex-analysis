@@ -9,6 +9,7 @@ public import ConvexAnalysis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 
@@ -25,22 +26,33 @@ of `x` is a `z` with `x ∘ φ ⇀ z` for some strictly monotone `φ`; statement
 
 In a real locally convex space `E`:
 
-* `ConvexAnalysis.tendsto_toWeakSpace_of_tendsto`: convergence implies weak convergence.
+* `ConvexAnalysis.tendsto_toWeakSpace_of_tendsto`: convergence implies weak convergence, and
+  `ConvexAnalysis.tendsto_apply_of_tendsto_toWeakSpace`: weak convergence implies convergence of
+  `φ (x k)` for every continuous linear functional `φ`.
 * `ConvexAnalysis.Convex.isClosed_image_toWeakSpace`: closed convex sets are weakly closed, and
   `ConvexAnalysis.Convex.mem_of_tendsto_toWeakSpace`: they contain the weak limits of their
   sequences.
 * `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm`: a lower semicontinuous
   convex `f : E → EReal` is weakly lower semicontinuous, and
   `ConvexAnalysis.ConvexFun.le_liminf_of_tendsto_toWeakSpace`: `f z ≤ liminf f (x k)` for `x ⇀ z`.
+* `ConvexAnalysis.ConvexFun.isMinOn_of_tendsto_toWeakSpace`: the weak sequential cluster points of
+  a minimizing sequence of such an `f` are minimizers.
+
+In a real normed space `E`:
+
+* `ConvexAnalysis.isBounded_range_of_tendsto_toWeakSpace`: weakly convergent sequences are
+  bounded (uniform boundedness on the dual space, which is complete), and
+  `ConvexAnalysis.norm_le_liminf_of_tendsto_toWeakSpace`: `‖z‖ ≤ liminf ‖x k‖` (Hahn–Banach).
 
 In a real inner product space `H`:
 
 * `ConvexAnalysis.tendsto_toWeakSpace_iff_forall_inner_tendsto`: in a Hilbert space, weak
   convergence is convergence of the inner products with every `y` (Riesz).
 * `ConvexAnalysis.tendsto_toWeakSpace_unique`: weak limits are unique.
-* `ConvexAnalysis.isBounded_range_of_tendsto_toWeakSpace`: weakly convergent sequences in a
-  Hilbert space are bounded (uniform boundedness), and
-  `ConvexAnalysis.norm_le_liminf_of_tendsto_toWeakSpace`: `‖z‖ ≤ liminf ‖x k‖`.
+* `ConvexAnalysis.tendsto_inner_of_tendsto_toWeakSpace_of_tendsto`: if `x ⇀ z` and `u → v` in
+  norm, then `⟪x k, u k⟫ → ⟪z, v⟫`.
+* `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`: the **Radon–Riesz property**,
+  `x ⇀ z` and `‖x k‖ → ‖z‖` imply `x → z` in norm.
 * `ConvexAnalysis.tendsto_toWeakSpace_subseq_of_isBounded`: **weak sequential compactness**,
   every bounded sequence in a Hilbert space has a weakly convergent subsequence. The proof
   applies the sequential Banach–Alaoglu theorem in the dual of the closed span of the sequence,
@@ -66,6 +78,13 @@ open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
+/-- If `‖v k‖² → 0`, then `v k → 0`. -/
+theorem tendsto_zero_of_tendsto_norm_sq {E : Type*} [SeminormedAddCommGroup E] {ι : Type*}
+    {l : Filter ι} {v : ι → E} (h : Tendsto (fun k ↦ ‖v k‖ ^ 2) l (𝓝 0)) : Tendsto v l (𝓝 0) := by
+  have h1 := h.sqrt
+  simp only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] at h1
+  exact tendsto_zero_iff_norm_tendsto_zero.2 h1
+
 /-- The sublevel sets `{x | f x ≤ t}`, `t : ℝ`, of a convex function are convex. -/
 theorem ConvexFun.convex_setOf_le_coe {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → EReal}
     (hf : ConvexFun f) (t : ℝ) : Convex ℝ {x | f x ≤ t} := by
@@ -85,6 +104,14 @@ theorem tendsto_toWeakSpace_of_tendsto {ι : Type*} {l : Filter ι} {x : ι → 
     (h : Tendsto x l (𝓝 z)) :
     Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z)) :=
   (WeakSpace.continuous_toWeakSpace.tendsto z).comp h
+
+omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] in
+/-- Weak convergence implies convergence of `φ (x k)` for every continuous linear functional
+`φ`. -/
+theorem tendsto_apply_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : ι → E} {z : E}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z))) (φ : StrongDual ℝ E) :
+    Tendsto (fun k ↦ φ (x k)) l (𝓝 (φ z)) :=
+  ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) φ).tendsto _).comp h
 
 /-- A closed convex set is weakly closed [BC, Chapter 3]. -/
 theorem Convex.isClosed_image_toWeakSpace {s : Set E} (hs : Convex ℝ s) (hsc : IsClosed s) :
@@ -131,7 +158,62 @@ theorem ConvexFun.le_liminf_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} 
   filter_upwards [h.eventually hev] with k hk
   simpa using hk.le
 
+/-- The weak sequential cluster points of a **minimizing sequence** of a lower semicontinuous
+convex function are minimizers [BC, Chapter 9]: if `f (x k) → inf f` and `x ∘ φ ⇀ z`, then `z`
+minimizes `f`. -/
+theorem ConvexFun.isMinOn_of_tendsto_toWeakSpace {f : E → EReal} (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) {x : ℕ → E}
+    (hmin : Tendsto (fun k ↦ f (x k)) atTop (𝓝 (⨅ y, f y))) {z : E} {φ : ℕ → ℕ}
+    (hφ : StrictMono φ)
+    (hz : Tendsto (fun k ↦ toWeakSpace ℝ E (x (φ k))) atTop (𝓝 (toWeakSpace ℝ E z))) :
+    IsMinOn f univ z := by
+  have h := hf.le_liminf_of_tendsto_toWeakSpace hlsc hz
+  have hlim : Tendsto (fun k ↦ f (x (φ k))) atTop (𝓝 (⨅ y, f y)) :=
+    hmin.comp hφ.tendsto_atTop
+  rw [hlim.liminf_eq] at h
+  exact isMinOn_univ_iff.2 fun y ↦ h.trans (iInf_le _ y)
+
 end LocallyConvex
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A weakly convergent sequence in a real normed space is bounded [BC, Chapter 2], by the uniform
+boundedness principle on the dual space, which is complete: the functionals
+`φ ↦ φ (x k)` on the dual are pointwise bounded. -/
+theorem isBounded_range_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
+    IsBounded (range x) := by
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun k ↦ NormedSpace.inclusionInDoubleDual ℝ E (x k))
+    fun φ ↦ by
+      obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
+        (Metric.isBounded_range_of_tendsto _ (tendsto_apply_of_tendsto_toWeakSpace h φ))
+      exact ⟨C, fun k ↦ by simpa using hC _ ⟨k, rfl⟩⟩
+  refine isBounded_iff_forall_norm_le.2 ⟨C, ?_⟩
+  rintro _ ⟨k, rfl⟩
+  rw [← (NormedSpace.inclusionInDoubleDualLi ℝ).norm_map (x k)]
+  exact hC k
+
+/-- The norm is weakly sequentially lower semicontinuous: `x ⇀ z` implies
+`‖z‖ ≤ liminf ‖x k‖` [BC, Chapter 2]. The proof evaluates a norming functional of `z`
+(Hahn–Banach). -/
+theorem norm_le_liminf_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
+    ‖z‖ ≤ liminf (fun k ↦ ‖x k‖) atTop := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace h)
+  have hcob : IsCoboundedUnder (· ≥ ·) atTop (fun k ↦ ‖x k‖) :=
+    isCoboundedUnder_ge_of_le atTop fun k ↦ hC _ ⟨k, rfl⟩
+  obtain ⟨φ, hφ1, hφz⟩ := exists_dual_vector'' ℝ z
+  have hlim := tendsto_apply_of_tendsto_toWeakSpace h φ
+  simp only [hφz, RCLike.ofReal_real_eq_id, id_eq] at hlim
+  refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ le_liminf_of_le hcob ?_
+  filter_upwards [hlim.eventually (lt_mem_nhds hc)] with k hk
+  refine hk.le.trans ((le_abs_self _).trans ?_)
+  rw [← Real.norm_eq_abs]
+  exact (φ.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hφ1)
+
+end Normed
 
 section Hilbert
 
@@ -147,9 +229,7 @@ theorem tendsto_toWeakSpace_unique {ι : Type*} {l : Filter ι} [l.NeBot] {x : �
 theorem tendsto_inner_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : ι → H} {z : H}
     (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))) (y : H) :
     Tendsto (fun k ↦ ⟪x k, y⟫_ℝ) l (𝓝 ⟪z, y⟫_ℝ) := by
-  have := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) (innerSL ℝ y)).tendsto
-    _).comp h
-  simpa [Function.comp_def, real_inner_comm y] using this
+  simpa [real_inner_comm y] using tendsto_apply_of_tendsto_toWeakSpace h (innerSL ℝ y)
 
 /-- In a Hilbert space, **weak convergence** `x ⇀ z` means `⟪x k, y⟫ → ⟪z, y⟫` for every `y`
 [BC, Chapter 2], since every continuous linear functional is an inner product (Riesz). -/
@@ -165,36 +245,33 @@ theorem tendsto_toWeakSpace_iff_forall_inner_tendsto [CompleteSpace H] {ι : Typ
     InnerProductSpace.toDual_symm_apply] at hf
   simpa [Function.comp_def] using hf
 
-/-- A weakly convergent sequence in a Hilbert space is bounded [BC, Chapter 2], by the uniform
-boundedness principle. -/
-theorem isBounded_range_of_tendsto_toWeakSpace [CompleteSpace H] {x : ℕ → H} {z : H}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) :
-    IsBounded (range x) := by
-  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun k ↦ innerSL ℝ (x k)) fun y ↦ by
-    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-      (Metric.isBounded_range_of_tendsto _ (tendsto_inner_of_tendsto_toWeakSpace h y))
-    exact ⟨C, fun k ↦ by simpa using hC _ ⟨k, rfl⟩⟩
-  refine isBounded_iff_forall_norm_le.2 ⟨C, ?_⟩
-  rintro _ ⟨k, rfl⟩
-  simpa [innerSL_apply_norm] using hC k
+/-- **Weak–strong convergence of inner products** [BC, Chapter 2]: if `x ⇀ z` and `u → v` in
+norm, then `⟪x k, u k⟫ → ⟪z, v⟫`. -/
+theorem tendsto_inner_of_tendsto_toWeakSpace_of_tendsto {x u : ℕ → H} {z v : H}
+    (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
+    (hu : Tendsto u atTop (𝓝 v)) : Tendsto (fun k ↦ ⟪x k, u k⟫_ℝ) atTop (𝓝 ⟪z, v⟫_ℝ) := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hx)
+  -- `⟪x k, u k⟫ = ⟪x k, v⟫ + ⟪x k, u k - v⟫` and `|⟪x k, u k - v⟫| ≤ C ‖u k - v‖`
+  have h1 : Tendsto (fun k ↦ ⟪x k, u k - v⟫_ℝ) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun k ↦ ?_)
+      (by simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hu).const_mul C)
+    calc ‖⟪x k, u k - v⟫_ℝ‖ ≤ ‖x k‖ * ‖u k - v‖ := norm_inner_le_norm _ _
+      _ ≤ C * ‖u k - v‖ := by gcongr; exact hC _ ⟨k, rfl⟩
+  have h2 := (tendsto_inner_of_tendsto_toWeakSpace hx v).add h1
+  rw [add_zero] at h2
+  exact h2.congr fun k ↦ by rw [← inner_add_right, add_sub_cancel]
 
-/-- The norm is weakly sequentially lower semicontinuous: `x ⇀ z` implies
-`‖z‖ ≤ liminf ‖x k‖` [BC, Chapter 2]. -/
-theorem norm_le_liminf_of_tendsto_toWeakSpace [CompleteSpace H] {x : ℕ → H} {z : H}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) :
-    ‖z‖ ≤ liminf (fun k ↦ ‖x k‖) atTop := by
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace h)
-  have hcob : IsCoboundedUnder (· ≥ ·) atTop (fun k ↦ ‖x k‖) :=
-    isCoboundedUnder_ge_of_le atTop fun k ↦ hC _ ⟨k, rfl⟩
-  refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ le_liminf_of_le hcob ?_
-  rcases le_or_gt c 0 with hc0 | hc0
-  · exact Eventually.of_forall fun k ↦ hc0.trans (norm_nonneg _)
-  have hz : 0 < ‖z‖ := hc0.trans hc
-  have hlim := tendsto_inner_of_tendsto_toWeakSpace h z
-  rw [real_inner_self_eq_norm_sq] at hlim
-  have hcz : c * ‖z‖ < ‖z‖ ^ 2 := by nlinarith
-  filter_upwards [hlim.eventually (lt_mem_nhds hcz)] with k hk
-  exact (lt_of_mul_lt_mul_right (hk.trans_le (real_inner_le_norm (x k) z)) hz.le).le
+/-- The **Radon–Riesz property** of Hilbert spaces [BC, Chapter 2]: if `x ⇀ z` and
+`‖x k‖ → ‖z‖`, then `x → z` in norm. -/
+theorem tendsto_of_tendsto_toWeakSpace_of_tendsto_norm {ι : Type*} {l : Filter ι} {x : ι → H}
+    {z : H} (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z)))
+    (hn : Tendsto (fun k ↦ ‖x k‖) l (𝓝 ‖z‖)) : Tendsto x l (𝓝 z) := by
+  -- `‖x k - z‖² = ‖x k‖² - 2 ⟪x k, z⟫ + ‖z‖² → 0`
+  have h := ((hn.pow 2).sub ((tendsto_inner_of_tendsto_toWeakSpace hx z).const_mul 2)).add_const
+    (‖z‖ ^ 2)
+  rw [real_inner_self_eq_norm_sq, show ‖z‖ ^ 2 - 2 * ‖z‖ ^ 2 + ‖z‖ ^ 2 = 0 by ring] at h
+  refine tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_tendsto_norm_sq (h.congr fun k ↦ ?_))
+  rw [norm_sub_sq_real]
 
 /-- **Weak sequential compactness** [BC, Chapter 2]: every bounded sequence in a Hilbert space
 has a weakly convergent subsequence. -/
@@ -267,13 +344,9 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C 
   have hbdd : IsBounded (range x) := by
     obtain ⟨a, ha⟩ := hconv c hc
     obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ ha)
-    refine isBounded_iff_forall_norm_le.2 ⟨M + ‖c‖, ?_⟩
+    refine (Metric.isBounded_iff_subset_closedBall c).2 ⟨M, ?_⟩
     rintro _ ⟨k, rfl⟩
-    have hk := hM _ ⟨k, rfl⟩
-    rw [norm_norm] at hk
-    calc ‖x k‖ = ‖(x k - c) + c‖ := by rw [sub_add_cancel]
-      _ ≤ ‖x k - c‖ + ‖c‖ := norm_add_le _ _
-      _ ≤ M + ‖c‖ := by linarith
+    simpa [dist_eq_norm] using hM _ ⟨k, rfl⟩
   obtain ⟨z, φ, hφ, hz⟩ := tendsto_toWeakSpace_subseq_of_isBounded hbdd
   have hzC := hclus z φ hφ hz
   refine ⟨z, hzC, tendsto_toWeakSpace_of_isBounded_of_forall_eq hbdd fun z' ψ hψ hz' ↦ ?_⟩
