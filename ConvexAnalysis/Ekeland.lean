@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Ekeland's variational principle
@@ -223,13 +224,6 @@ theorem exists_forall_lt_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuou
         _ ≤ f x + ((k * dist x w : ℝ) : EReal) :=
           le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity))
 
-/-- A lower bound `a ≤ f x + ε` with real `a` and `ε` gives the real lower bound `a - ε ≤ f x`. -/
-private theorem coe_sub_le_of_le_add_coe {a ε : ℝ} {b : EReal} (h : (a : EReal) ≤ b + ε) :
-    ((a - ε : ℝ) : EReal) ≤ b := by
-  rw [EReal.coe_sub, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot ε))
-    (.inl (EReal.coe_ne_top ε))]
-  exact h
-
 /-- **Ekeland's variational principle**, strong form: let `f : X → EReal` be lower semicontinuous
 on a complete metric space, `f x₀ = a` finite, and `f x₀ ≤ inf f + ε`. For every `l > 0`, some `w`
 within distance `l` of `x₀` has `f w + (ε / l) d(w, x₀) ≤ f x₀` and is the strict minimizer of
@@ -241,7 +235,7 @@ theorem exists_dist_le_forall_lt_add_mul_dist {f : X → EReal} (hf : LowerSemic
     ∃ w, f w + ((ε / l * dist w x₀ : ℝ) : EReal) ≤ f x₀ ∧ dist w x₀ ≤ l ∧
       ∀ x, x ≠ w → f w < f x + ((ε / l * dist x w : ℝ) : EReal) := by
   have hm : ∀ x, ((a - ε : ℝ) : EReal) ≤ f x := fun x ↦
-    coe_sub_le_of_le_add_coe (ha ▸ hx₀ x)
+    (EReal.coe_sub a ε).trans_le (EReal.sub_le_of_le_add (ha ▸ hx₀ x))
   obtain ⟨w, h1, h2⟩ := exists_forall_lt_add_mul_dist hf hm (div_pos hε hl)
     (ha ▸ EReal.coe_ne_top a)
   refine ⟨w, h1, ?_, h2⟩
@@ -299,20 +293,12 @@ theorem norm_le_of_hasFDerivAt_of_eventually_le_add_mul_norm {f : E → ℝ} {f'
     (h : ∀ᶠ y in 𝓝 x, f x ≤ f y + c * ‖y - x‖) : ‖f'‖ ≤ c := by
   have key : ∀ v, -(c * ‖v‖) ≤ f' v := by
     intro v
-    have hg : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (f' v) 0 := by
-      have h1 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-      have h2 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
-      exact h2.comp_hasDerivAt (0 : ℝ) h1
-    have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) := by
-      have hc : Continuous fun t : ℝ ↦ x + t • v := by fun_prop
-      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-    refine ge_of_tendsto hg.tendsto_slope_zero_right ?_
-    filter_upwards [hline.eventually h, self_mem_nhdsWithin] with t ht ht0
-    have ht0' : 0 < t := ht0
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht0'.le] at ht
-    simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
-    rw [le_inv_mul_iff₀ ht0']
+    have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) :=
+      tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) 0 x (by simp))
+    refine ge_of_tendsto (hf.hasLineDerivAt v).tendsto_slope_zero_right ?_
+    filter_upwards [hline.eventually h, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht0.le] at ht
+    rw [smul_eq_mul, le_inv_mul_iff₀ ht0]
     nlinarith
   refine ContinuousLinearMap.opNorm_le_bound _ hc fun v ↦ ?_
   have h1 := key v

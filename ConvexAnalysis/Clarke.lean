@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Topology.Order.Rolle
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Clarke's generalized gradient
@@ -128,28 +129,19 @@ private theorem tendsto_shift (x w : E) :
 omit [NormedSpace ℝ E] in
 private theorem tendsto_scale (x : E) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun p : E × ℝ ↦ (p.1, c * p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by
-  have h : Tendsto (fun t : ℝ ↦ c * t) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have hc' : Continuous fun t : ℝ ↦ c * t := by fun_prop
-      simpa using (hc'.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht using mul_pos hc ht
+  have h : Tendsto (fun t : ℝ ↦ c * t) (𝓝[>] 0) (𝓝[>] 0) := fun _ hs ↦
+    eventually_nhdsGT_zero_mul_left hc hs
   exact tendsto_fst.prodMk (h.comp tendsto_snd)
-
-private theorem map_eq_of_leftInverse {α : Type*} {F : Filter α} {φ ψ : α → α}
-    (hφ : Tendsto φ F F) (hψ : Tendsto ψ F F) (h : ∀ a, φ (ψ a) = a) : map φ F = F := by
-  refine le_antisymm hφ ?_
-  calc F = map φ (map ψ F) := by rw [map_map, show φ ∘ ψ = id from funext h, map_id]
-    _ ≤ map φ F := map_mono hψ
 
 private theorem map_shift (x w : E) :
     map (fun p : E × ℝ ↦ (p.1 + p.2 • w, p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) = 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) :=
-  map_eq_of_leftInverse (tendsto_shift x w) (tendsto_shift x (-w)) fun p ↦ by simp
+  map_eq_of_inverse _ (funext fun p ↦ by simp) (tendsto_shift x w) (tendsto_shift x (-w))
 
 omit [NormedSpace ℝ E] in
 private theorem map_scale (x : E) {c : ℝ} (hc : 0 < c) :
     map (fun p : E × ℝ ↦ (p.1, c * p.2)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) = 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) :=
-  map_eq_of_leftInverse (tendsto_scale x hc) (tendsto_scale x (inv_pos.2 hc)) fun p ↦ by
-    simp [hc.ne']
+  map_eq_of_inverse _ (funext fun p ↦ by simp [hc.ne']) (tendsto_scale x hc)
+    (tendsto_scale x (inv_pos.2 hc))
 
 /-- Near `(x, 0⁺)` the difference quotients of a function Lipschitz near `x` are bounded by
 `K ‖v‖`. -/
@@ -308,9 +300,8 @@ theorem limsup_le_clarkeDeriv (f : E → ℝ) (x v : E) :
 theorem clarkeDeriv_nonneg_of_isLocalMin (h : IsLocalMin f x) (v : E) : 0 ≤ clarkeDeriv f x v := by
   refine le_trans ?_ (limsup_le_clarkeDeriv f x v)
   refine le_limsup_of_frequently_le (Eventually.frequently ?_)
-  have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) := by
-    have hc : Continuous fun t : ℝ ↦ x + t • v := by fun_prop
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) :=
+    (tendsto_add_smul x v).comp (tendsto_const_nhds.prodMk tendsto_id)
   filter_upwards [hline.eventually h, self_mem_nhdsWithin] with t ht ht0
   exact EReal.coe_nonneg.2 (div_nonneg (sub_nonneg.2 ht) (le_of_lt ht0))
 
@@ -340,16 +331,11 @@ theorem clarkeDeriv_add_le (hU : U ∈ 𝓝 x) (hg : LipschitzOnWith K g U) (v :
 /-- A Fréchet derivative is below Clarke's directional derivative (no Lipschitz hypothesis). -/
 theorem le_clarkeDeriv_of_hasFDerivAt {f : E → ℝ} {f' : E →L[ℝ] ℝ} {x : E}
     (hf : HasFDerivAt f f' x) (v : E) : ((f' v : ℝ) : EReal) ≤ clarkeDeriv f x v := by
-  have hg : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (f' v) 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-    have h2 : HasFDerivAt f f' (x + (0 : ℝ) • v) := by simpa using hf
-    exact h2.comp_hasDerivAt (0 : ℝ) h1
-  have h := hg.tendsto_slope_zero_right
-  simp only [zero_add, zero_smul, add_zero, smul_eq_mul] at h
   have h' : Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
       (𝓝 ((f' v : ℝ) : EReal)) :=
-    (continuous_coe_real_ereal.tendsto _).comp (h.congr fun t ↦ by rw [div_eq_inv_mul])
+    (continuous_coe_real_ereal.tendsto _).comp
+      ((hf.hasLineDerivAt v).tendsto_slope_zero_right.congr fun t ↦ by
+        rw [smul_eq_mul, div_eq_inv_mul])
   exact h'.limsup_eq.ge.trans (limsup_le_clarkeDeriv f x v)
 
 /-- `(f ∘ G)°(x; v) ≤ f°(G x; G' v)` for `G` strictly differentiable at `x` and `f` Lipschitz
@@ -705,13 +691,6 @@ theorem clarkeSubdifferential_eq_singleton_of_contDiffAt (hf : ContDiffAt ℝ 1 
   clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt
     (hf.hasStrictFDerivAt (hf.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero)
 
-/-- A lower bound `a ≤ b + ε` with real `a` and `ε` gives the bound `a - ε ≤ b`. -/
-private theorem coe_sub_le_of_le_add_coe {a ε : ℝ} {b : EReal} (h : (a : EReal) ≤ b + ε) :
-    ((a - ε : ℝ) : EReal) ≤ b := by
-  rw [EReal.coe_sub, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot ε))
-    (.inl (EReal.coe_ne_top ε))]
-  exact h
-
 /-- **Lebourg's mean value theorem** [Clarke, Chapter 2]: if `f` is Lipschitz near every point of
 the segment `[x, y]`, then `f y - f x = ⟪y - x, u⟫` for some `u ∈ ∂_C f z` at a point `z` of the
 open segment. The proof applies Fermat's rule to `t ↦ f (x + t • (y - x)) + t (f x - f y)` at an
@@ -757,7 +736,7 @@ theorem exists_mem_clarkeSubdifferential_sub_eq_inner {x y : H}
     rw [clarkeDeriv_add_of_hasStrictFDerivAt hℓd] at h1
     simp only [inner_zero_right, ContinuousLinearMap.smulRight_apply, one_apply_eq_self,
       one_mul, smul_eq_mul] at h1
-    have h2 := coe_sub_le_of_le_add_coe h1
+    have h2 := (EReal.coe_sub _ _).trans_le (EReal.sub_le_of_le_add h1)
     rw [zero_sub] at h2
     exact h2.trans (hline s)
   -- the values of `⟪y - x, ·⟫` on `∂_C f z` form an interval that contains `f y - f x`

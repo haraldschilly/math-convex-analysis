@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Subgradients of differentiable functions
@@ -55,13 +56,8 @@ theorem hasSubgradientAt_coe_of_hasGradientAt {f : H → ℝ} (hf : ConvexOn ℝ
     funext t
     simp [φ, AffineMap.lineMap_apply_module', add_comm]
   have hd : HasDerivAt φ ⟪g, y - x⟫_ℝ 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • (y - x)) (y - x) 0 := by
-      simpa using (HasDerivAt.smul_const (hasDerivAt_id (0 : ℝ)) (y - x)).const_add x
-    have h2 : HasFDerivAt f (InnerProductSpace.toDual ℝ H g) (x + (0 : ℝ) • (y - x)) := by
-      simpa using hg.hasFDerivAt
-    have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
-    rw [InnerProductSpace.toDual_apply_apply] at h3
-    exact h3
+    have h := hg.hasFDerivAt.hasLineDerivAt (y - x)
+    rwa [InnerProductSpace.toDual_apply_apply] at h
   have := hφ.le_slope_of_hasDerivAt (mem_univ 0) (mem_univ 1) zero_lt_one hd
   simp only [slope_def_field, φ, zero_smul, add_zero, one_smul, add_sub_cancel] at this
   rw [real_inner_comm]
@@ -75,25 +71,13 @@ theorem HasSubgradientAt.eq_of_hasGradientAt {f : H → ℝ} {x g u : H}
   -- `⟪h, u⟫ ≤ ⟪h, g⟫` for every direction `h`, from the right derivative along `h`
   have key : ∀ h : H, ⟪h, u⟫_ℝ ≤ ⟪h, g⟫_ℝ := by
     intro h
-    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • h) h 0 := by
-      simpa using (HasDerivAt.smul_const (hasDerivAt_id (0 : ℝ)) h).const_add x
-    have h2 : HasFDerivAt f (InnerProductSpace.toDual ℝ H g) (x + (0 : ℝ) • h) := by
-      simpa using hg.hasFDerivAt
-    have hd : HasDerivAt (fun t : ℝ ↦ f (x + t • h)) ⟪g, h⟫_ℝ 0 := by
-      have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
-      rw [InnerProductSpace.toDual_apply_apply] at h3
-      exact h3
-    have hlim := hd.tendsto_slope_zero_right
-    have hle : ∀ t ∈ Ioi (0 : ℝ),
-        ⟪h, u⟫_ℝ ≤ t⁻¹ • (f (x + (0 + t) • h) - f (x + (0 : ℝ) • h)) := by
-      intro t ht
-      have := hu (x + t • h)
-      rw [add_sub_cancel_left, real_inner_smul_left] at this
-      simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
-      rw [le_inv_mul_iff₀ ht]
-      linarith
-    rw [real_inner_comm] at hlim
-    exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall hle)
+    have hlim := (hg.hasFDerivAt.hasLineDerivAt h).tendsto_slope_zero_right
+    rw [InnerProductSpace.toDual_apply_apply, real_inner_comm] at hlim
+    refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
+    have := hu (x + t • h)
+    rw [add_sub_cancel_left, real_inner_smul_left] at this
+    rw [smul_eq_mul, le_inv_mul_iff₀ ht]
+    linarith
   have := key (u - g)
   have h3 : ⟪u - g, u - g⟫_ℝ ≤ 0 := by
     rw [inner_sub_right]

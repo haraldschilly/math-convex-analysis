@@ -501,27 +501,10 @@ theorem isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone (hf : Conv
     (hfc : Continuous f) (hC : Convex ℝ C) {x : H} (hx : x ∈ C) :
     IsMinOn f C x ↔
       ∃ u ∈ subdifferential (fun y ↦ (f y : EReal)) x, -u ∈ normalCone C x := by
-  have hp : IsProper ((fun y ↦ (f y : EReal)) + convexIndicator C) := by
-    refine ⟨fun y ↦ ?_, x, by simp [hx]⟩
-    by_cases hy : y ∈ C <;> simp [hy]
-  -- `x` minimizes `f` on `C` iff it minimizes `f + ι_C`
-  have hmin : IsMinOn f C x ↔ IsMinOn ((fun y ↦ (f y : EReal)) + convexIndicator C) univ x := by
-    simp only [isMinOn_iff, mem_univ, true_implies, Pi.add_apply]
-    constructor
-    · intro h y
-      by_cases hy : y ∈ C
-      · simpa [hx, hy] using h y hy
-      · simp [hy]
-    · intro h y hy
-      simpa [hx, hy] using h y
-  rw [hmin, ← hp.zero_mem_subdifferential_iff, subdifferential_coe_add_convexIndicator hf hfc hC x,
-    Set.mem_add]
-  constructor
-  · rintro ⟨u, hu, w, hw, huw⟩
-    refine ⟨u, hu, ?_⟩
-    rwa [neg_eq_of_add_eq_zero_right huw]
-  · rintro ⟨u, hu, hnu⟩
-    exact ⟨u, hu, -u, hnu, add_neg_cancel u⟩
+  rw [← isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone (convexFun_coe_iff.2 hf)
+    ⟨fun _ ↦ EReal.bot_lt_coe _, x, EReal.coe_lt_top _⟩ hC (x₀ := x) (EReal.coe_lt_top _) hx
+    (continuous_coe_real_ereal.comp hfc).continuousAt hx]
+  simp only [isMinOn_iff, EReal.coe_le_coe_iff]
 
 omit [CompleteSpace H] in
 /-- The optimality condition in finite dimension, where convexity implies continuity. -/
