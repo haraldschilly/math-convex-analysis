@@ -424,8 +424,11 @@ on 2026-11-30 it was brought up to the final state (commit `f6cda8f`, M0–M12) 
 (Claude Fable: no wrong mathematical statement; fixed a table row, overclaims on the proof check and on FISTA's
 optimality, credit to optlib and to Mathlib PRs, notation, length). The author's decisions (2026-11-30): Claude
 (Opus 5.5) is named as co-author, as in the short note; the review agents, not the author, check each statement
-against its docstring and source (README and paper say so); no archive DOI; venue aiXiv. Open: the author's approval
-of the final PDF, then a tag `paper-v1.0` and the aiXiv upload.
+against its docstring and source (README and paper say so); no archive DOI; venue aiXiv. Layout: KOMA-Script report
+in Fira Sans. Released on 2026-11-30 as tag `paper-v1.0` (commit `3005fdb`) and published as
+[aiXiv:2611.03751](https://aixiv.online/abs/2611.03751) (math.OC, `ai-authored`, no sessions). v2 was uploaded by
+mistake while testing `paper/aixiv-new-version.sh` (same paper, raw LaTeX abstract); v3 restores the metadata.
+Every later tag `paper-vN.M` is also uploaded to aiXiv as a new version, with `paper/aixiv-new-version.sh`.
 
 ## Reviews
 
