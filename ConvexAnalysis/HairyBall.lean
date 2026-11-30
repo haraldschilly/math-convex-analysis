@@ -14,18 +14,20 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 ## Main results
 
-* `ConvexAnalysis.exists_mem_sphere_eq_zero_of_odd_finrank`: the **hairy ball theorem**. On the
-  unit sphere of a real inner product space of odd dimension (an even-dimensional sphere), every
+* `ConvexAnalysis.exists_mem_sphere_eq_zero_of_odd_finrank`: the **hairy ball theorem**. On an
+  even-dimensional sphere (the unit sphere of a real inner product space of odd dimension), every
   continuous tangent vector field vanishes somewhere.
 * `ConvexAnalysis.exists_mem_sphere_eq_zero_euclideanSpace`: the case of the sphere `S²ᵐ` of
   `ℝ²ᵐ⁺¹`.
+* `ConvexAnalysis.exists_mem_sphere_eq_smul_of_odd_finrank`: every continuous map `g` on an
+  even-dimensional sphere has a point `x` with `g x = c • x` for some real `c`.
 * `ConvexAnalysis.exists_mem_sphere_eq_or_eq_neg_of_odd_finrank`: a continuous self-map of an
   even-dimensional sphere has a fixed point or sends some point to its antipode.
 
 ## Implementation notes
 
 The proof is Milnor's analytic one, the same idea as in `ConvexAnalysis.Brouwer`. Let `n` be the
-dimension, odd, and suppose that `v` has no zero on the unit sphere.
+dimension of the space, odd, and suppose that `v` has no zero on the unit sphere.
 
 1. A smooth approximation of `v` (from a smooth partition of unity), projected to the tangent
    spaces, normalized and extended homogeneously, gives a `C¹` map `V` with `⟪x, V x⟫ = 0` and
@@ -34,13 +36,14 @@ dimension, odd, and suppose that `v` has no zero on the unit sphere.
    a local diffeomorphism, and `‖f_t x‖ = √(1 + t²) ‖x‖` on the annulus. Hence it maps the open
    annulus `U = {1 < ‖x‖ < 2}` onto `√(1 + t²) • U`: the image is open and closed in this scaled
    annulus, which is connected as `n ≥ 2`. By the change of variables formula,
-   `∫_U det (D f_t) = (1 + t²) ^ (n / 2) vol U`.
-3. The left side is a polynomial in `t` (Lagrange interpolation, as in `ConvexAnalysis.Brouwer`),
-   but `(1 + t²) ^ (n / 2)` is not one for odd `n`: if `Q ^ 2 = c (1 + X²) ^ n`, the root `i` of
-   `1 + X²` would have even multiplicity in `Q ^ 2` and odd multiplicity `n` on the right.
+   `∫_U det (D f_t) = (1 + t²) ^ (n / 2) vol U`. This is Milnor's step of `ConvexAnalysis.Brouwer`,
+   `ConvexAnalysis.integral_det_one_add_smul_eq_measureReal`.
+3. The left side is a polynomial in `t` (`ConvexAnalysis.exists_eval_eq_integral_det_one_add_smul`,
+   by Lagrange interpolation), but `(1 + t²) ^ (n / 2)` is not one for odd `n`: if
+   `Q ^ 2 = c (1 + X²) ^ n`, the root `i` of `1 + X²` would have even multiplicity in `Q ^ 2` and
+   odd multiplicity `n` on the right.
 
-In dimension one the tangent vectors are zero, and the theorem is trivial. Three private lemmas
-on `det (1 + t • L)` are copied from `ConvexAnalysis.Brouwer`, where they are private.
+In dimension one the tangent vectors are zero, and the theorem is trivial.
 
 Mathlib has no hairy ball theorem (it is listed without a proof in `docs/1000.yaml`), and on
 2026-11-30 no open pull request mentioned it.
@@ -57,7 +60,7 @@ Mathlib has no hairy ball theorem (it is listed without a proof in `docs/1000.ya
 public section
 
 open Set Polynomial Finset Metric MeasureTheory Filter Topology
-open scoped InnerProductSpace NNReal Manifold Pointwise
+open scoped InnerProductSpace Manifold Pointwise
 
 namespace ConvexAnalysis
 
@@ -103,70 +106,11 @@ private theorem false_of_eval_eq_sqrt_pow {n : ℕ} (hn : Odd n) {c ε : ℝ} (h
   rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul, Real.sq_sqrt (by positivity)]
   ring
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- If `t ↦ det (1 + t • L x)` is integrable for every `t`, its integral is a polynomial in `t`:
-each integrand is a polynomial of degree at most `finrank ℝ E`, so Lagrange interpolation at
-`0, 1, ..., finrank ℝ E` commutes with the integral. -/
-private theorem exists_eval_eq_integral_det [MeasurableSpace E] (μ : Measure E)
-    {L : E → E →L[ℝ] E} (hint : ∀ t : ℝ, Integrable (fun x ↦ (1 + t • L x).det) μ) :
-    ∃ Q : ℝ[X], ∀ t, Q.eval t = ∫ x, (1 + t • L x).det ∂μ := by
-  set n := Module.finrank ℝ E
-  have hinj : Set.InjOn (fun j : ℕ ↦ (j : ℝ)) (Finset.range (n + 1) : Set ℕ) :=
-    fun i _ j _ h ↦ Nat.cast_injective h
-  refine ⟨Lagrange.interpolate (range (n + 1)) (fun j : ℕ ↦ (j : ℝ))
-    (fun j ↦ ∫ x, (1 + (j : ℝ) • L x).det ∂μ), fun t ↦ ?_⟩
-  have hpt : ∀ x, (1 + t • L x).det = ∑ j ∈ range (n + 1), (1 + (j : ℝ) • L x).det *
-      (Lagrange.basis (range (n + 1)) (fun j : ℕ ↦ (j : ℝ)) j).eval t := by
-    intro x
-    obtain ⟨p, hp, hpe⟩ := exists_eval_eq_det_one_add_smul (L x)
-    have hdeg : p.degree < #(range (n + 1)) := by
-      rw [card_range]
-      exact (degree_le_of_natDegree_le hp).trans_lt (by exact_mod_cast Nat.lt_succ_self n)
-    rw [← hpe]
-    conv_lhs => rw [Lagrange.eq_interpolate hinj hdeg]
-    simp [Lagrange.interpolate_apply, eval_finsetSum, hpe]
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun j _ ↦ (hint _).mul_const _]
-  simp [Lagrange.interpolate_apply, eval_finsetSum, integral_mul_const]
-
 end Polynomial
 
 section Sphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-omit [FiniteDimensional ℝ E] in
-/-- `1 + s • L` is injective if `|s| ‖L‖ < 1`. Copied from `ConvexAnalysis.Brouwer`, where it is
-private. -/
-private theorem injective_one_add_smul {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
-    Function.Injective ((1 + s • L : E →L[ℝ] E) : E → E) := by
-  have hK : ‖s • L‖₊ < (1 : ℝ≥0)⁻¹ := by
-    rw [inv_one, ← NNReal.coe_lt_coe, coe_nnNorm, norm_smul, Real.norm_eq_abs]
-    simpa using h
-  exact (AntilipschitzWith.id.add_lipschitzWith (s • L).lipschitzWith hK).injective
-
-/-- `det (1 + s • L) ≠ 0` if `|s| ‖L‖ < 1`. Copied from `ConvexAnalysis.Brouwer`, where it is
-private. -/
-private theorem det_one_add_smul_ne_zero {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
-    (1 + s • L).det ≠ 0 := by
-  intro h0
-  rw [ContinuousLinearMap.det, LinearMap.det_eq_zero_iff_ker_ne_bot] at h0
-  exact h0 (LinearMap.ker_eq_bot.2 (injective_one_add_smul h))
-
-/-- `det (1 + t • L) > 0` if `0 ≤ t` and `t ‖L‖ < 1`. Copied from `ConvexAnalysis.Brouwer`, where
-it is private. -/
-private theorem det_one_add_smul_pos {L : E →L[ℝ] E} {t : ℝ} (ht : 0 ≤ t) (h : t * ‖L‖ < 1) :
-    0 < (1 + t • L).det := by
-  by_contra hneg
-  push Not at hneg
-  have hc : ContinuousOn (fun s : ℝ ↦ (1 + s • L).det) (Icc 0 t) :=
-    (ContinuousLinearMap.continuous_det.comp (continuous_const.add
-      (continuous_id.smul continuous_const))).continuousOn
-  obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc' ht hc ⟨hneg, by simp [ContinuousLinearMap.det]⟩
-  refine det_one_add_smul_ne_zero ?_ hs0
-  rw [abs_of_nonneg hs.1]
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hs.2 (norm_nonneg L)) h
 
 omit [FiniteDimensional ℝ E] in
 /-- An open annulus is preconnected in dimension at least two. -/
@@ -193,7 +137,7 @@ private theorem isPreconnected_annulus (h : 1 < Module.rank ℝ E) {a b : ℝ} (
   exact ((isPreconnected_sphere h 0 1).prod isPreconnected_Ioo).image _
     (by fun_prop : Continuous fun p : E × ℝ ↦ p.2 • p.1).continuousOn
 
-/-- Milnor's argument: in odd dimension at least three there is no `C¹` map `v` with
+/-- Milnor's argument: in a space of odd dimension at least three there is no `C¹` map `v` with
 `⟪x, v x⟫ = 0` and `‖v x‖ = ‖x‖` on the annulus `1 ≤ ‖x‖ ≤ 2`. -/
 private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank ℝ E)
     (hodd : Odd (Module.finrank ℝ E)) {v : E → E} (hv : ContDiff ℝ 1 v)
@@ -211,9 +155,6 @@ private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank �
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) 2).exists_bound_of_continuousOn
     hv'c.continuousOn
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_closedBall_self (by norm_num)))
-  have hlip : ∀ x ∈ B, ∀ y ∈ B, ‖v y - v x‖ ≤ C * ‖y - x‖ := fun x hx y hy ↦
-    (convex_closedBall (0 : E) 2).norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (fun z _ ↦ (hv' z).hasFDerivAt.hasFDerivWithinAt) hC hx hy
   -- the open annulus `U` and the closed annulus `A`
   set U : Set E := {x | 1 < ‖x‖ ∧ ‖x‖ < 2}
   set A : Set E := {x | 1 ≤ ‖x‖ ∧ ‖x‖ ≤ 2}
@@ -230,80 +171,39 @@ private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank �
   have key : ∀ t, 0 ≤ t → t * C < 1 →
       ∫ x in U, (1 + t • v' x).det ∂μ = √(1 + t ^ 2) ^ n * μ.real U := by
     intro t ht0 htC
-    set f : E → E := fun x ↦ x + t • v x
     set s := √(1 + t ^ 2)
     have hs0 : 0 < s := Real.sqrt_pos.2 (by positivity)
     have hs2 : s ^ 2 = 1 + t ^ 2 := Real.sq_sqrt (by positivity)
-    have hf' : ∀ x, HasStrictFDerivAt f (1 + t • v' x) x := fun x ↦
-      (hasStrictFDerivAt_id x).add ((hv' x).const_smul t)
-    have hfc : Continuous f := continuous_id.add (continuous_const.smul (hv.continuous))
-    have hnf : ∀ x ∈ A, ‖f x‖ = s * ‖x‖ := by
+    have hnf : ∀ x ∈ A, ‖x + t • v x‖ = s * ‖x‖ := by
       intro x hx
       have h1 := horth x hx.1 hx.2
       have h2 := hnorm x hx.1 hx.2
-      have e : ‖f x‖ ^ 2 = (s * ‖x‖) ^ 2 := by
-        simp only [f]
+      have e : ‖x + t • v x‖ ^ 2 = (s * ‖x‖) ^ 2 := by
         rw [norm_add_sq_real, inner_smul_right, h1, norm_smul, Real.norm_of_nonneg ht0, h2,
           mul_pow, mul_pow, hs2]
         ring
       exact (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 e
-    have hmem : ∀ x ∈ A, f x ∈ s • U ↔ x ∈ U := by
+    have hmem : ∀ x ∈ A, x + t • v x ∈ s • U ↔ x ∈ U := by
       intro x hx
       rw [Set.mem_smul_set_iff_inv_smul_mem₀ hs0.ne']
       simp only [U, mem_ofPred_eq, norm_smul, norm_inv, Real.norm_of_nonneg hs0.le, hnf x hx,
         inv_mul_cancel_left₀ hs0.ne']
-    have hinj : InjOn f B := by
-      intro x hx y hy hxy
-      have h1 : x - y = t • (v y - v x) := by
-        simp only [f] at hxy
-        rw [smul_sub]
-        linear_combination (norm := module) hxy
-      have h2 : ‖x - y‖ ≤ t * C * ‖x - y‖ := by
-        calc ‖x - y‖ = t * ‖v y - v x‖ := by rw [h1, norm_smul, Real.norm_of_nonneg ht0]
-          _ ≤ t * (C * ‖y - x‖) := mul_le_mul_of_nonneg_left (hlip x hx y hy) ht0
-          _ = t * C * ‖x - y‖ := by rw [norm_sub_rev]; ring
-      have : ‖x - y‖ = 0 := by nlinarith [norm_nonneg (x - y)]
-      exact sub_eq_zero.1 (norm_eq_zero.1 this)
-    have htV : ∀ x ∈ B, |t| * ‖v' x‖ < 1 := fun x hx ↦ by
-      rw [abs_of_nonneg ht0]
-      exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hC x hx) ht0) htC
-    have himage : f '' U = s • U := by
-      refine Subset.antisymm (image_subset_iff.2 fun x hx ↦ (hmem x (hUA hx)).2 hx) ?_
-      have hopen : IsOpen (f '' U) := by
-        refine isOpen_iff_mem_nhds.2 ?_
-        rintro _ ⟨x, hx, rfl⟩
-        have hx' := hAB (hUA hx)
-        rw [← (hf' x).map_nhds_eq_of_surj (LinearMap.range_eq_top.2
-          (LinearMap.injective_iff_surjective.1 (injective_one_add_smul (htV x hx'))))]
-        exact image_mem_map (hUo.mem_nhds hx)
-      have hconn : IsPreconnected (s • U) := by
-        rw [← Set.image_smul]
-        exact (isPreconnected_annulus (by rw [← Module.finrank_eq_rank]; exact_mod_cast hrank)
-          zero_le_one).image _ (continuous_const_smul s).continuousOn
-      refine hconn.subset_of_closure_inter_subset hopen
-        ⟨f x₀, (hmem x₀ (hUA hx₀U)).2 hx₀U, x₀, hx₀U, rfl⟩ ?_
-      rintro y ⟨hy, hyU⟩
-      have hcl : IsClosed (f '' A) := (hAc.image hfc).isClosed
-      obtain ⟨x, hx, rfl⟩ := closure_minimal (image_mono hUA) hcl hy
-      exact ⟨x, (hmem x hx).1 hyU, rfl⟩
-    have hcv := integral_image_eq_integral_abs_det_fderiv_smul μ hUo.measurableSet
-      (fun x _ ↦ (hf' x).hasFDerivAt.hasFDerivWithinAt) (hinj.mono (hUA.trans hAB))
-      (fun _ ↦ (1 : ℝ))
-    rw [himage, setIntegral_const, smul_eq_mul, mul_one] at hcv
-    have hvol : μ.real (s • U) = s ^ n * μ.real U := by
-      rw [measureReal_def, Measure.addHaar_smul, ENNReal.toReal_mul,
-        ENNReal.toReal_ofReal (abs_nonneg _), abs_of_nonneg (by positivity), measureReal_def]
-    rw [← hvol, hcv]
-    refine setIntegral_congr_fun hUo.measurableSet fun x hx ↦ ?_
-    rw [smul_eq_mul, mul_one, abs_of_pos (det_one_add_smul_pos ht0 _)]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hC x (hAB (hUA hx))) ht0) htC
+    have hconn : IsPreconnected (s • U) := by
+      rw [← Set.image_smul]
+      exact (isPreconnected_annulus (by rw [← Module.finrank_eq_rank]; exact_mod_cast hrank)
+        zero_le_one).image _ (continuous_const_smul s).continuousOn
+    rw [integral_det_one_add_smul_eq_measureReal μ (convex_closedBall (0 : E) 2)
+      (fun x _ ↦ hv' x) hC ht0 htC hAc hAB hUo hUA ⟨x₀, hx₀U⟩ hconn
+      (fun x hx ↦ (hmem x (hUA hx)).2 hx) fun x hx ↦ (hmem x hx).1, measureReal_def,
+      Measure.addHaar_smul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _),
+      abs_of_nonneg (by positivity), measureReal_def]
   -- the integral is a polynomial in `t`, `(1 + t²) ^ (n / 2)` is not
   have hdc : ∀ t : ℝ, Continuous fun x ↦ (1 + t • v' x).det := fun t ↦
     ContinuousLinearMap.continuous_det.comp (continuous_const.add (hv'c.const_smul t))
   have hint : ∀ t : ℝ, IntegrableOn (fun x ↦ (1 + t • v' x).det) U μ := fun t ↦
     ((hdc t).continuousOn.integrableOn_compact (isCompact_closedBall (0 : E) 2)).mono_set
       (hUA.trans hAB)
-  obtain ⟨Q, hQ⟩ := exists_eval_eq_integral_det (μ.restrict U) hint
+  obtain ⟨Q, hQ⟩ := exists_eval_eq_integral_det_one_add_smul (μ.restrict U) hint
   have hpos : 0 < μ.real U :=
     ENNReal.toReal_pos (hUo.measure_pos μ ⟨x₀, hx₀U⟩).ne'
       ((measure_mono (hUA.trans hAB)).trans_lt measure_closedBall_lt_top).ne
@@ -314,10 +214,10 @@ private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank �
   rw [lt_div_iff₀ (by positivity)] at this
   nlinarith [ht.1]
 
-/-- **Hairy ball theorem**: on the unit sphere of a finite-dimensional real inner product space of
-odd dimension, that is, on an even-dimensional sphere, every continuous tangent vector field
-vanishes somewhere: if `v` is continuous on the sphere and `⟪x, v x⟫ = 0` there, then `v x = 0`
-for some `x` with `‖x‖ = 1`. Milnor's analytic proof, see the module docstring. -/
+/-- **Hairy ball theorem**: on an even-dimensional sphere (the unit sphere of a real inner product
+space of odd dimension), every continuous tangent vector field vanishes somewhere: if `v` is
+continuous on the sphere and `⟪x, v x⟫ = 0` there, then `v x = 0` for some `x` with `‖x‖ = 1`.
+Milnor's analytic proof, see the module docstring. -/
 theorem exists_mem_sphere_eq_zero_of_odd_finrank (hE : Odd (Module.finrank ℝ E)) {v : E → E}
     (hv : ContinuousOn v (sphere (0 : E) 1)) (hvt : ∀ x ∈ sphere (0 : E) 1, ⟪x, v x⟫_ℝ = 0) :
     ∃ x ∈ sphere (0 : E) 1, v x = 0 := by
@@ -448,22 +348,30 @@ theorem exists_mem_sphere_eq_zero_euclideanSpace {m : ℕ}
   exists_mem_sphere_eq_zero_of_odd_finrank
     (by rw [finrank_euclideanSpace_fin]; exact odd_two_mul_add_one m) hv hvt
 
-/-- A continuous self-map of an even-dimensional sphere has a fixed point or maps some point to its
-antipode: otherwise the tangential part of `g`, `x ↦ g x - ⟪x, g x⟫ x`, has no zero. -/
-theorem exists_mem_sphere_eq_or_eq_neg_of_odd_finrank (hE : Odd (Module.finrank ℝ E))
-    {g : E → E} (hg : ContinuousOn g (sphere (0 : E) 1))
-    (hgS : MapsTo g (sphere (0 : E) 1) (sphere (0 : E) 1)) :
-    ∃ x ∈ sphere (0 : E) 1, g x = x ∨ g x = -x := by
+/-- Every continuous map `g` on an even-dimensional sphere (the unit sphere of a space of odd
+dimension) has a point `x` with `g x = c • x` for some real `c`: otherwise the tangential part of
+`g`, `x ↦ g x - ⟪x, g x⟫ x`, has no zero. -/
+theorem exists_mem_sphere_eq_smul_of_odd_finrank (hE : Odd (Module.finrank ℝ E)) {g : E → E}
+    (hg : ContinuousOn g (sphere (0 : E) 1)) : ∃ x ∈ sphere (0 : E) 1, ∃ c : ℝ, g x = c • x := by
   obtain ⟨x, hx, h0⟩ := exists_mem_sphere_eq_zero_of_odd_finrank hE
     (v := fun y ↦ g y - ⟪y, g y⟫_ℝ • y)
     (hg.sub ((continuousOn_id.inner hg).smul continuousOn_id)) fun y hy ↦ by
       rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
         mem_sphere_zero_iff_norm.1 hy]
       ring
+  exact ⟨x, hx, _, sub_eq_zero.1 h0⟩
+
+/-- A continuous self-map of an even-dimensional sphere (the unit sphere of a space of odd
+dimension) has a fixed point or maps some point to its antipode: by
+`exists_mem_sphere_eq_smul_of_odd_finrank`, `g x = c • x` with `|c| = 1` for some `x`. -/
+theorem exists_mem_sphere_eq_or_eq_neg_of_odd_finrank (hE : Odd (Module.finrank ℝ E))
+    {g : E → E} (hg : ContinuousOn g (sphere (0 : E) 1))
+    (hgS : MapsTo g (sphere (0 : E) 1) (sphere (0 : E) 1)) :
+    ∃ x ∈ sphere (0 : E) 1, g x = x ∨ g x = -x := by
+  obtain ⟨x, hx, c, e⟩ := exists_mem_sphere_eq_smul_of_odd_finrank hE hg
   have hx1 : ‖x‖ = 1 := mem_sphere_zero_iff_norm.1 hx
   have hg1 : ‖g x‖ = 1 := mem_sphere_zero_iff_norm.1 (hgS hx)
-  have e : g x = ⟪x, g x⟫_ℝ • x := sub_eq_zero.1 h0
-  have hc : |⟪x, g x⟫_ℝ| = 1 := by
+  have hc : |c| = 1 := by
     have h := congrArg norm e
     rwa [norm_smul, hx1, mul_one, hg1, Real.norm_eq_abs, eq_comm] at h
   refine ⟨x, hx, ?_⟩

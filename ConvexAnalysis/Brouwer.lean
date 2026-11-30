@@ -31,6 +31,12 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 * `ConvexAnalysis.not_exists_continuousOn_retraction`: there is no continuous retraction of the
   closed unit ball onto the unit sphere, and `ConvexAnalysis.not_exists_contDiffAt_retraction`,
   its smooth form, from which Brouwer's theorem is derived.
+* `ConvexAnalysis.exists_eval_eq_integral_det_one_add_smul` and
+  `ConvexAnalysis.integral_det_one_add_smul_eq_measureReal`: the two steps of Milnor's argument,
+  shared with the hairy ball theorem (`ConvexAnalysis.HairyBall`). The integral of
+  `det (1 + t • L x)` is a polynomial in `t`; and for small `t ≥ 0`, if `x ↦ x + t • g x` maps an
+  open set `U` into a connected set `W` and nothing else of a compact neighbourhood into `W`, the
+  integral over `U` is the volume of `W`.
 
 ## Implementation notes
 
@@ -44,7 +50,7 @@ onto the sphere. Let `U` be the open unit ball.
    and maps `U` onto itself (its image is open and closed in `U`, and `U` is connected). By the
    change of variables formula `∫_U det (D f_t) = vol U`.
 2. `t ↦ det (D f_t x) = det (1 + t (D r x - 1))` is a polynomial of degree at most `dim E`, so the
-   integral is one too (`n + 1` values determine it, by Lagrange interpolation), hence
+   integral is one too (by Lagrange interpolation). It is constant for small `t`, hence
    `∫_U det (D r) = vol U > 0`.
 3. But `‖r‖ = 1` on `B`, so `D r x` maps into `(r x)ᗮ` and `det (D r x) = 0`.
 
@@ -104,29 +110,138 @@ theorem exists_eval_eq_det_one_add_smul (L : E →L[ℝ] E) :
       rw [map_add, map_smul, LinearMap.toMatrix_one]
     rw [eval_det_X_smul_add_one, ContinuousLinearMap.det, ← LinearMap.det_toMatrix b, h1, h2]
 
-/-- Values of a polynomial of degree `≤ n` at `1` are fixed linear combinations of its values at
-`0, c, ..., n c`. -/
-private theorem exists_eval_one_eq_sum (n : ℕ) {c : ℝ} (hc : c ≠ 0) :
-    ∃ w : ℕ → ℝ, ∑ j ∈ range (n + 1), w j = 1 ∧
-      ∀ p : ℝ[X], p.natDegree ≤ n → p.eval 1 = ∑ j ∈ range (n + 1), w j * p.eval (j * c) := by
-  have hinj : Set.InjOn (fun j : ℕ ↦ (j : ℝ) * c) (Finset.range (n + 1) : Set ℕ) := by
-    intro i _ j _ h
-    exact_mod_cast mul_right_cancel₀ hc h
-  refine ⟨fun j ↦ (Lagrange.basis (range (n + 1)) (fun j : ℕ ↦ (j : ℝ) * c) j).eval 1, ?_, ?_⟩
-  · rw [← eval_finsetSum, Lagrange.sum_basis hinj ⟨0, by simp⟩, eval_one]
-  · intro p hp
+/-- If `t ↦ det (1 + t • L x)` is integrable for every `t`, its integral is a polynomial in `t`:
+each integrand is a polynomial of degree at most `finrank ℝ E`
+(`exists_eval_eq_det_one_add_smul`), so Lagrange interpolation at `0, 1, ..., finrank ℝ E`
+commutes with the integral. This is Milnor's observation that the volume of the image of
+`x + t v x` is a polynomial in `t`. -/
+theorem exists_eval_eq_integral_det_one_add_smul [MeasurableSpace E] (μ : MeasureTheory.Measure E)
+    {L : E → E →L[ℝ] E} (hint : ∀ t : ℝ, MeasureTheory.Integrable (fun x ↦ (1 + t • L x).det) μ) :
+    ∃ Q : ℝ[X], ∀ t, Q.eval t = ∫ x, (1 + t • L x).det ∂μ := by
+  set n := Module.finrank ℝ E
+  have hinj : Set.InjOn (fun j : ℕ ↦ (j : ℝ)) (Finset.range (n + 1) : Set ℕ) :=
+    fun i _ j _ h ↦ Nat.cast_injective h
+  refine ⟨Lagrange.interpolate (range (n + 1)) (fun j : ℕ ↦ (j : ℝ))
+    (fun j ↦ ∫ x, (1 + (j : ℝ) • L x).det ∂μ), fun t ↦ ?_⟩
+  have hpt : ∀ x, (1 + t • L x).det = ∑ j ∈ range (n + 1), (1 + (j : ℝ) • L x).det *
+      (Lagrange.basis (range (n + 1)) (fun j : ℕ ↦ (j : ℝ)) j).eval t := by
+    intro x
+    obtain ⟨p, hp, hpe⟩ := exists_eval_eq_det_one_add_smul (L x)
     have hdeg : p.degree < #(range (n + 1)) := by
       rw [card_range]
       exact (degree_le_of_natDegree_le hp).trans_lt (by exact_mod_cast Nat.lt_succ_self n)
+    rw [← hpe]
     conv_lhs => rw [Lagrange.eq_interpolate hinj hdeg]
-    simp [Lagrange.interpolate_apply, eval_finsetSum, mul_comm]
+    simp [Lagrange.interpolate_apply, eval_finsetSum, hpe]
+  simp_rw [hpt]
+  rw [MeasureTheory.integral_finsetSum _ fun j _ ↦ (hint _).mul_const _]
+  simp [Lagrange.interpolate_apply, eval_finsetSum, MeasureTheory.integral_mul_const]
 
 end Polynomial
+
+section Milnor
+
+open MeasureTheory Filter Topology
+open scoped NNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ E] in
+/-- `1 + s • L` is injective if `|s| ‖L‖ < 1`. -/
+theorem injective_one_add_smul {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
+    Function.Injective ((1 + s • L : E →L[ℝ] E) : E → E) := by
+  have hK : ‖s • L‖₊ < (1 : ℝ≥0)⁻¹ := by
+    rw [inv_one, ← NNReal.coe_lt_coe, coe_nnNorm, norm_smul, Real.norm_eq_abs]
+    simpa using h
+  exact (AntilipschitzWith.id.add_lipschitzWith (s • L).lipschitzWith hK).injective
+
+/-- `det (1 + s • L) ≠ 0` if `|s| ‖L‖ < 1`. -/
+theorem det_one_add_smul_ne_zero {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
+    (1 + s • L).det ≠ 0 := by
+  intro h0
+  rw [ContinuousLinearMap.det, LinearMap.det_eq_zero_iff_ker_ne_bot] at h0
+  exact h0 (LinearMap.ker_eq_bot.2 (injective_one_add_smul h))
+
+/-- `det (1 + t • L) > 0` if `0 ≤ t` and `t ‖L‖ < 1`: the determinant does not vanish on the
+segment from `1` to `1 + t • L`. -/
+theorem det_one_add_smul_pos {L : E →L[ℝ] E} {t : ℝ} (ht : 0 ≤ t) (h : t * ‖L‖ < 1) :
+    0 < (1 + t • L).det := by
+  by_contra hneg
+  push Not at hneg
+  have hc : ContinuousOn (fun s : ℝ ↦ (1 + s • L).det) (Icc 0 t) :=
+    (ContinuousLinearMap.continuous_det.comp (continuous_const.add
+      (continuous_id.smul continuous_const))).continuousOn
+  obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc' ht hc ⟨hneg, by simp [ContinuousLinearMap.det]⟩
+  refine det_one_add_smul_ne_zero ?_ hs0
+  rw [abs_of_nonneg hs.1]
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hs.2 (norm_nonneg L)) h
+
+/-- **Milnor's change of variables step**, shared by the proofs of Brouwer's theorem and of the
+hairy ball theorem. Let `g` have the strict derivative `g' x` with `‖g' x‖ ≤ C` at every point of
+a convex set `B`, and let `0 ≤ t` with `t C < 1`. Then `f x = x + t • g x` is injective on `B` and
+a local diffeomorphism there. Let `U ⊆ A ⊆ B` with `U` open and nonempty and `A` compact, and let
+`W` be preconnected, with `f x ∈ W` for `x ∈ U` and `x ∈ U` whenever `x ∈ A` and `f x ∈ W`. Then
+`f '' U` is open and closed in `W`, so `f` maps `U` onto `W`, and by the change of variables
+formula `∫_U det (1 + t • g' x) = vol W`. -/
+theorem integral_det_one_add_smul_eq_measureReal [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] {A B U W : Set E} {g : E → E} {g' : E → E →L[ℝ] E}
+    (hB : Convex ℝ B) (hg' : ∀ x ∈ B, HasStrictFDerivAt g (g' x) x) {C : ℝ}
+    (hC : ∀ x ∈ B, ‖g' x‖ ≤ C) {t : ℝ} (ht0 : 0 ≤ t) (htC : t * C < 1) (hA : IsCompact A)
+    (hAB : A ⊆ B) (hUo : IsOpen U) (hUA : U ⊆ A) (hU : U.Nonempty) (hW : IsPreconnected W)
+    (hUW : ∀ x ∈ U, x + t • g x ∈ W) (hWU : ∀ x ∈ A, x + t • g x ∈ W → x ∈ U) :
+    ∫ x in U, (1 + t • g' x).det ∂μ = μ.real W := by
+  set f : E → E := fun x ↦ x + t • g x
+  have hf' : ∀ x ∈ B, HasStrictFDerivAt f (1 + t • g' x) x := fun x hx ↦
+    (hasStrictFDerivAt_id x).add ((hg' x hx).const_smul t)
+  have hfc : ContinuousOn f A := fun x hx ↦ (hf' x (hAB hx)).continuousAt.continuousWithinAt
+  have htV : ∀ x ∈ B, t * ‖g' x‖ < 1 := fun x hx ↦
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hC x hx) ht0) htC
+  -- `f` is injective on `B`, since `g` is `C`-Lipschitz there
+  have hinj : InjOn f B := by
+    intro x hx y hy hxy
+    have hlip := hB.norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (fun z hz ↦ (hg' z hz).hasFDerivAt.hasFDerivWithinAt) hC hx hy
+    have h1 : x - y = t • (g y - g x) := by
+      simp only [f] at hxy
+      rw [smul_sub]
+      linear_combination (norm := module) hxy
+    have h2 : ‖x - y‖ ≤ t * C * ‖x - y‖ := by
+      calc ‖x - y‖ = t * ‖g y - g x‖ := by rw [h1, norm_smul, Real.norm_of_nonneg ht0]
+        _ ≤ t * (C * ‖y - x‖) := mul_le_mul_of_nonneg_left hlip ht0
+        _ = t * C * ‖x - y‖ := by rw [norm_sub_rev]; ring
+    have : ‖x - y‖ = 0 := by nlinarith [norm_nonneg (x - y)]
+    exact sub_eq_zero.1 (norm_eq_zero.1 this)
+  -- `f '' U` is open (inverse function theorem) and closed in `W`, so it is `W`
+  have himage : f '' U = W := by
+    refine Subset.antisymm (image_subset_iff.2 hUW) ?_
+    have hopen : IsOpen (f '' U) := by
+      refine isOpen_iff_mem_nhds.2 ?_
+      rintro _ ⟨x, hx, rfl⟩
+      have hx' := hAB (hUA hx)
+      rw [← (hf' x hx').map_nhds_eq_of_surj (LinearMap.range_eq_top.2
+        (LinearMap.injective_iff_surjective.1 (injective_one_add_smul
+          (by rw [abs_of_nonneg ht0]; exact htV x hx'))))]
+      exact image_mem_map (hUo.mem_nhds hx)
+    obtain ⟨x₀, hx₀⟩ := hU
+    refine hW.subset_of_closure_inter_subset hopen ⟨f x₀, hUW x₀ hx₀, x₀, hx₀, rfl⟩ ?_
+    rintro y ⟨hy, hyW⟩
+    obtain ⟨x, hx, rfl⟩ :=
+      closure_minimal (image_mono hUA) (hA.image_of_continuousOn hfc).isClosed hy
+    exact ⟨x, hWU x hx hyW, rfl⟩
+  have hcv := integral_image_eq_integral_abs_det_fderiv_smul μ hUo.measurableSet
+    (fun x hx ↦ (hf' x (hAB (hUA hx))).hasFDerivAt.hasFDerivWithinAt)
+    (hinj.mono (hUA.trans hAB)) (fun _ ↦ (1 : ℝ))
+  rw [himage, setIntegral_const, smul_eq_mul, mul_one] at hcv
+  rw [hcv]
+  refine setIntegral_congr_fun hUo.measurableSet fun x hx ↦ ?_
+  rw [smul_eq_mul, mul_one, abs_of_pos (det_one_add_smul_pos ht0 (htV x (hAB (hUA hx))))]
+
+end Milnor
 
 section NoRetraction
 
 open MeasureTheory Filter Topology
-open scoped InnerProductSpace NNReal
+open scoped InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -150,116 +265,6 @@ private theorem det_eq_zero_of_hasFDerivAt_of_eventually_norm_eq {r : E → E} {
   rw [hh, real_inner_self_eq_norm_sq, h1.self_of_nhds] at this
   norm_num at this
 
-omit [FiniteDimensional ℝ E] in
-/-- `1 + s • L` is injective if `|s| ‖L‖ < 1`. -/
-private theorem injective_one_add_smul {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
-    Function.Injective ((1 + s • L : E →L[ℝ] E) : E → E) := by
-  have hK : ‖s • L‖₊ < (1 : ℝ≥0)⁻¹ := by
-    rw [inv_one, ← NNReal.coe_lt_coe, coe_nnNorm, norm_smul, Real.norm_eq_abs]
-    simpa using h
-  exact (AntilipschitzWith.id.add_lipschitzWith (s • L).lipschitzWith hK).injective
-
-private theorem det_one_add_smul_ne_zero {L : E →L[ℝ] E} {s : ℝ} (h : |s| * ‖L‖ < 1) :
-    (1 + s • L).det ≠ 0 := by
-  intro h0
-  rw [ContinuousLinearMap.det, LinearMap.det_eq_zero_iff_ker_ne_bot] at h0
-  exact h0 (LinearMap.ker_eq_bot.2 (injective_one_add_smul h))
-
-private theorem det_one_add_smul_pos {L : E →L[ℝ] E} {t : ℝ} (ht : 0 ≤ t) (h : t * ‖L‖ < 1) :
-    0 < (1 + t • L).det := by
-  by_contra hneg
-  push Not at hneg
-  have hc : ContinuousOn (fun s : ℝ ↦ (1 + s • L).det) (Icc 0 t) :=
-    (ContinuousLinearMap.continuous_det.comp (continuous_const.add
-      (continuous_id.smul continuous_const))).continuousOn
-  obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc' ht hc ⟨hneg, by simp [ContinuousLinearMap.det]⟩
-  refine det_one_add_smul_ne_zero ?_ hs0
-  rw [abs_of_nonneg hs.1]
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hs.2 (norm_nonneg L)) h
-
-/-- Milnor's step: for small `t ≥ 0`, `x ↦ x + t (r x - x)` maps the open unit ball bijectively
-onto itself, so the integral of its Jacobian is the volume of the ball. -/
-private theorem integral_det_one_add_smul_eq [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {r : E → E} {r' : E → E →L[ℝ] E}
-    (hr' : ∀ x ∈ closedBall (0 : E) 1, HasStrictFDerivAt r (r' x) x)
-    (hrS : ∀ x ∈ closedBall (0 : E) 1, ‖r x‖ = 1) (hid : ∀ x, ‖x‖ = 1 → r x = x)
-    {C : ℝ} (hC : ∀ x ∈ closedBall (0 : E) 1, ‖r' x - 1‖ ≤ C)
-    {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (htC : t * C < 1) :
-    ∫ x in ball (0 : E) 1, (1 + t • (r' x - 1)).det ∂μ = μ.real (ball (0 : E) 1) := by
-  have hv : ∀ x ∈ closedBall (0 : E) 1, ∀ y ∈ closedBall (0 : E) 1,
-      ‖(r y - y) - (r x - x)‖ ≤ C * ‖y - x‖ := fun x hx y hy ↦
-    (convex_closedBall (0 : E) 1).norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (f := fun z ↦ r z - z) (f' := fun z ↦ r' z - 1)
-      (fun z hz ↦ ((hr' z hz).hasFDerivAt.sub (hasFDerivAt_id z)).hasFDerivWithinAt) hC hx hy
-  have hrc : ContinuousOn r (closedBall (0 : E) 1) := fun x hx ↦
-    (hr' x hx).continuousAt.continuousWithinAt
-  set f : E → E := fun x ↦ x + t • (r x - x)
-  have hf' : ∀ x ∈ closedBall (0 : E) 1, HasStrictFDerivAt f (1 + t • (r' x - 1)) x :=
-    fun x hx ↦ (hasStrictFDerivAt_id x).add (((hr' x hx).sub (hasStrictFDerivAt_id x)).const_smul t)
-  have hfc : ContinuousOn f (closedBall (0 : E) 1) :=
-    continuousOn_id.add (continuousOn_const.smul (hrc.sub continuousOn_id))
-  have htV : ∀ x ∈ closedBall (0 : E) 1, |t| * ‖r' x - 1‖ < 1 := fun x hx ↦ by
-    rw [abs_of_nonneg ht0]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hC x hx) ht0) htC
-  have hinj : InjOn f (closedBall (0 : E) 1) := by
-    intro x hx y hy hxy
-    have h1 : x - y = t • ((r y - y) - (r x - x)) := by
-      simp only [f] at hxy
-      rw [smul_sub]
-      linear_combination (norm := module) hxy
-    have h2 : ‖x - y‖ ≤ t * C * ‖x - y‖ := by
-      calc ‖x - y‖ = t * ‖(r y - y) - (r x - x)‖ := by
-            rw [h1, norm_smul, Real.norm_of_nonneg ht0]
-        _ ≤ t * (C * ‖y - x‖) := mul_le_mul_of_nonneg_left (hv x hx y hy) ht0
-        _ = t * C * ‖x - y‖ := by rw [norm_sub_rev]; ring
-    have : ‖x - y‖ = 0 := by nlinarith [norm_nonneg (x - y)]
-    exact sub_eq_zero.1 (norm_eq_zero.1 this)
-  have hball : ∀ x ∈ ball (0 : E) 1, f x ∈ ball (0 : E) 1 := by
-    intro x hx
-    have hx' : x ∈ closedBall (0 : E) 1 := ball_subset_closedBall hx
-    rw [mem_ball_zero_iff] at hx ⊢
-    have e : f x = (1 - t) • x + t • r x := by simp only [f]; module
-    rw [e]
-    calc ‖(1 - t) • x + t • r x‖ ≤ (1 - t) * ‖x‖ + t * ‖r x‖ := by
-          refine (norm_add_le _ _).trans ?_
-          rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg ht0]
-      _ < 1 := by rw [hrS x hx']; nlinarith
-  have hmap : ∀ x ∈ ball (0 : E) 1, map f (𝓝 x) = 𝓝 (f x) := by
-    intro x hx
-    have hx' := ball_subset_closedBall hx
-    refine (hf' x hx').map_nhds_eq_of_surj ?_
-    rw [LinearMap.range_eq_top]
-    exact LinearMap.injective_iff_surjective.1 (injective_one_add_smul (htV x hx'))
-  have himage : f '' ball (0 : E) 1 = ball (0 : E) 1 := by
-    refine Subset.antisymm (image_subset_iff.2 hball) ?_
-    have hopen : IsOpen (f '' ball (0 : E) 1) := by
-      refine isOpen_iff_mem_nhds.2 ?_
-      rintro _ ⟨x, hx, rfl⟩
-      rw [← hmap x hx]
-      exact image_mem_map (isOpen_ball.mem_nhds hx)
-    refine (convex_ball (0 : E) 1).isPreconnected.subset_of_closure_inter_subset hopen
-      ⟨f 0, hball 0 (mem_ball_self one_pos), 0, mem_ball_self one_pos, rfl⟩ ?_
-    rintro y ⟨hy, hyb⟩
-    have hcl : IsClosed (f '' closedBall (0 : E) 1) :=
-      ((isCompact_closedBall (0 : E) 1).image_of_continuousOn hfc).isClosed
-    obtain ⟨x, hx, rfl⟩ := closure_minimal (image_mono ball_subset_closedBall) hcl hy
-    refine ⟨x, ?_, rfl⟩
-    rcases (mem_closedBall_zero_iff.1 hx).lt_or_eq with hlt | heq
-    · exact mem_ball_zero_iff.2 hlt
-    · exfalso
-      have : f x = x := by simp only [f, hid x heq, sub_self, smul_zero, add_zero]
-      rw [this, mem_ball_zero_iff, heq] at hyb
-      exact lt_irrefl _ hyb
-  have hcv := integral_image_eq_integral_abs_det_fderiv_smul μ measurableSet_ball
-    (fun x hx ↦ (hf' x (ball_subset_closedBall hx)).hasFDerivAt.hasFDerivWithinAt)
-    (hinj.mono ball_subset_closedBall) (fun _ ↦ (1 : ℝ))
-  rw [himage, setIntegral_const, smul_eq_mul, mul_one] at hcv
-  rw [hcv]
-  refine setIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_
-  have hx' := ball_subset_closedBall hx
-  rw [smul_eq_mul, mul_one, abs_of_pos (det_one_add_smul_pos ht0 _)]
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hC x hx') ht0) htC
-
 /-- Milnor's argument: a map that is `C¹` near the closed unit ball, maps it to the unit sphere and
 fixes the sphere gives `0 < vol (ball 0 1) = 0`. -/
 private theorem false_of_contDiffAt_retraction {r : E → E}
@@ -276,39 +281,42 @@ private theorem false_of_contDiffAt_retraction {r : E → E}
     (continuous_id.sub continuous_const).comp_continuousOn hr'c
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) 1).exists_bound_of_continuousOn hVc
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_closedBall_self zero_le_one))
-  -- the polynomial identity in `t` moves the value of the integral from small `t` to `t = 1`
-  set n := Module.finrank ℝ E
-  set c : ℝ := 1 / ((C + 2) * (n + 1))
-  have hc0 : 0 < c := by positivity
-  obtain ⟨w, hw1, hw⟩ := exists_eval_one_eq_sum n hc0.ne'
-  have hnodes : ∀ j ∈ range (n + 1), 0 ≤ (j : ℝ) * c ∧ (j : ℝ) * c < 1 ∧ (j : ℝ) * c * C < 1 := by
-    intro j hj
-    have hj' : (j : ℝ) ≤ n := by exact_mod_cast Nat.lt_succ_iff.1 (mem_range.1 hj)
-    have hjc : (j : ℝ) * c ≤ 1 / (C + 2) := by
-      calc (j : ℝ) * c ≤ (n + 1) * c := by gcongr; linarith
-        _ = 1 / (C + 2) := by simp only [c]; field_simp
-    refine ⟨by positivity, hjc.trans_lt ?_, ?_⟩
-    · rw [div_lt_one (by linarith)]; linarith
-    · calc (j : ℝ) * c * C ≤ 1 / (C + 2) * C := mul_le_mul_of_nonneg_right hjc hC0
-        _ < 1 := by rw [div_mul_eq_mul_div, one_mul, div_lt_one (by linarith)]; linarith
-  have hint : ∀ s : ℝ, IntegrableOn (fun x ↦ (1 + s • (r' x - 1)).det) (ball (0 : E) 1) μ :=
+  -- for small `t ≥ 0`, `x ↦ x + t (r x - x)` maps the open unit ball onto itself
+  have key : ∀ t, 0 ≤ t → t < 1 → t * C < 1 →
+      ∫ x in ball (0 : E) 1, (1 + t • (r' x - 1)).det ∂μ = μ.real (ball (0 : E) 1) := by
+    intro t ht0 ht1 htC
+    refine integral_det_one_add_smul_eq_measureReal μ (convex_closedBall (0 : E) 1)
+      (g := fun x ↦ r x - x) (fun x hx ↦ (hr' x hx).sub (hasStrictFDerivAt_id x)) hC ht0 htC
+      (isCompact_closedBall 0 1) subset_rfl isOpen_ball ball_subset_closedBall
+      ⟨0, mem_ball_self one_pos⟩ (convex_ball (0 : E) 1).isPreconnected (fun x hx ↦ ?_)
+      fun x hx hxW ↦ ?_
+    · have hx' : x ∈ closedBall (0 : E) 1 := ball_subset_closedBall hx
+      rw [mem_ball_zero_iff] at hx ⊢
+      have e : x + t • (r x - x) = (1 - t) • x + t • r x := by module
+      rw [e]
+      calc ‖(1 - t) • x + t • r x‖ ≤ (1 - t) * ‖x‖ + t * ‖r x‖ := by
+            refine (norm_add_le _ _).trans ?_
+            rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg ht0]
+        _ < 1 := by rw [hrS x hx']; nlinarith
+    · rcases (mem_closedBall_zero_iff.1 hx).lt_or_eq with hlt | heq
+      · exact mem_ball_zero_iff.2 hlt
+      · rw [hid x heq, sub_self, smul_zero, add_zero, mem_ball_zero_iff, heq] at hxW
+        exact absurd hxW (lt_irrefl _)
+  -- the integral is a polynomial in `t`, constant for small `t`, hence also at `t = 1`
+  have hint : ∀ s : ℝ, Integrable (fun x ↦ (1 + s • (r' x - 1)).det) (μ.restrict (ball 0 1)) :=
     fun s ↦ (((ContinuousLinearMap.continuous_det.comp
       ((continuous_const_smul s).const_add 1)).comp_continuousOn hVc).integrableOn_compact
       (isCompact_closedBall 0 1)).mono_set ball_subset_closedBall
-  have hpt : ∀ x, (1 + (1 : ℝ) • (r' x - 1)).det =
-      ∑ j ∈ range (n + 1), w j * (1 + ((j : ℝ) * c) • (r' x - 1)).det := by
-    intro x
-    obtain ⟨p, hp, hpe⟩ := exists_eval_eq_det_one_add_smul (r' x - 1)
-    rw [← hpe, hw p hp]
-    simp only [hpe]
-  have h1 : ∫ x in ball (0 : E) 1, (1 + (1 : ℝ) • (r' x - 1)).det ∂μ =
-      μ.real (ball (0 : E) 1) := by
-    simp_rw [hpt]
-    rw [integral_finsetSum _ fun j _ ↦ (hint _).const_mul _]
-    simp_rw [integral_const_mul]
-    rw [Finset.sum_congr rfl fun j hj ↦ by
-      rw [integral_det_one_add_smul_eq μ hr' hrS hid hC (hnodes j hj).1 (hnodes j hj).2.1
-        (hnodes j hj).2.2], ← Finset.sum_mul, hw1, one_mul]
+  obtain ⟨Q, hQ⟩ := exists_eval_eq_integral_det_one_add_smul _ hint
+  have hQc : Q = Polynomial.C (μ.real (ball (0 : E) 1)) := by
+    refine sub_eq_zero.1 (eq_zero_of_infinite_isRoot _
+      ((Set.Ico_infinite (by positivity : (0 : ℝ) < 1 / (C + 1))).mono fun t ht ↦ ?_))
+    have h := ht.2
+    rw [lt_div_iff₀ (by positivity)] at h
+    simp only [mem_ofPred_eq, IsRoot.def, eval_sub, eval_C, hQ,
+      key t ht.1 (by nlinarith [ht.1]) (by nlinarith [ht.1]), sub_self]
+  have h1 := hQ 1
+  rw [hQc, eval_C] at h1
   have h0 : ∫ x in ball (0 : E) 1, (1 + (1 : ℝ) • (r' x - 1)).det ∂μ = 0 := by
     refine setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_
     rw [one_smul, add_sub_cancel]

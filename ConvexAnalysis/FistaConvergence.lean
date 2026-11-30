@@ -17,49 +17,48 @@ dimension. FISTA is not Fejér monotone, so the argument of `IterateConvergence.
 apply. For `t k = (k + a) / a` with `a > 2` convergence was proved by Chambolle and Dossal (2015);
 for the Beck–Teboulle momentum and the critical case `a = 2` it was open until October 2025, when
 Jang and Ryu and, independently, Boţ, Fadili and Nguyen proved it. We follow the self-contained
-exposition of Bauschke and Moursi [BM], which covers all these cases at once.
+exposition of Bauschke and Moursi [BM], whose argument covers all these cases at once.
 
 ## Main results
 
-FISTA is the iteration `y 0 = x 0`, `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
+FISTA is the iteration `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` of `fista_rate`, for convex
 `f` with an `L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, and momentum
-weights with `t 0 = 1`, `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`. Let `x⋆` be a minimizer of
-`F`, and `z (k + 1) = t k x (k + 1) - (t k - 1) x k`.
+weights with `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`. Let `x⋆` be a minimizer of `F`, and
+`z (k + 1) = t k x (k + 1) - (t k - 1) x k`.
 
-* `ConvexAnalysis.fista_lyapunov_succ_le`, `ConvexAnalysis.fista_lyapunov_le`: the energy
-  `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖z (k + 1) - x⋆‖²` decreases and is at most
-  `L / 2 ‖x 0 - x⋆‖²`.
-* `ConvexAnalysis.fista_norm_sub_le`: `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖`, so the iterates are bounded
-  (`ConvexAnalysis.fista_norm_aux_sub_le` for `z`).
-* `ConvexAnalysis.fista_tendsto_sub`: `y k - x k → 0` if `t k → ∞`.
+* `ConvexAnalysis.fista_norm_sub_le`: if `t 0 = 1` and `y 0 = x 0`, then
+  `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖`, so the iterates are bounded (`ConvexAnalysis.fista_norm_aux_sub_le`
+  for `z`).
+* `ConvexAnalysis.fista_tendsto_sub`: `y k - x k → 0` if moreover `t k → ∞`.
 * `ConvexAnalysis.fista_exists_tendsto_toWeakSpace`: if `t k → ∞`, then `x` and `y` converge
-  weakly to a minimizer of `F` [BM, Theorem 6.1]. In particular for the Beck–Teboulle momentum
-  (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_beckTeboulle`) and for `t k = (k + a) / a`,
-  `a ≥ 2`, that is the momentum `k / (k + a + 1)`
-  (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_of_linear`).
+  weakly to a minimizer of `F`, for any `x 0`, `y 0` and `t 0`. This is a mild generalization of
+  [BM, Theorem 6.1], which assumes `t k ≥ (k + 2) / 2` instead of `t k → ∞`. It covers the
+  Beck–Teboulle momentum (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_beckTeboulle`) and
+  `t k = (k + a) / a` for every `a ≥ 2`, that is the momentum `k / (k + a + 1)`
+  (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_of_linear`); for `a > 2`, which
+  `t k ≥ (k + 2) / 2` excludes, this is the theorem of Chambolle and Dossal.
 * The same in finite dimension, with convergence in norm: the names without `toWeakSpace`.
 
-Three general tools:
-
-* `ConvexAnalysis.tendsto_of_tendsto_mul_sub_mul`: the **averaging lemma** of Boţ, Chenchene,
-  Csetnek and Hulett: if `t k ≥ 1`, `∑ 1 / t k = ∞` and `t k h (k + 1) - (t k - 1) h k → ℓ`, then
-  `h k → ℓ`.
-* `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`: **Salzo's form of Opial's
-  lemma**: a bounded sequence whose weak sequential cluster points lie in `C`, and for which
-  `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, converges weakly to a point of `C`.
-* `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`: in finite dimension, weak convergence implies
-  convergence in norm.
+A general tool: `ConvexAnalysis.tendsto_of_tendsto_mul_sub_mul`, the **averaging lemma** of
+Boţ, Chenchene, Csetnek and Hulett: if `t k ≥ 1`, `∑ 1 / t k = ∞` and
+`t k h (k + 1) - (t k - 1) h k → ℓ`, then `h k → ℓ`. Salzo's form of Opial's lemma
+(`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`) and the passage from weak to
+norm convergence in finite dimension (`ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`) are in
+`ConvexAnalysis.WeakConvergence`.
 
 ## Proof
 
-As in [BM]: the energy bounds `z` and hence `x`, and gives `F (x k) → F x⋆`, so the weak cluster
-points of `x` are minimizers (weak lower semicontinuity). For two minimizers `z₁`, `z₂` both
-energies converge, and their difference is `-L ⟪z (k + 1), z₁ - z₂⟫` plus a constant. So
+As in [BM]: the energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖z (k + 1) - x⋆‖²` decreases
+(`ConvexAnalysis.fista_lyapunov_succ_le`, in `Algorithms.lean`). It bounds `z` and hence `x`, and
+gives `F (x k) → F x⋆`, so the weak cluster points of `x` are minimizers (weak lower
+semicontinuity). For two minimizers `z₁`, `z₂` both energies converge, and their difference is
+`-L ⟪z (k + 1), z₁ - z₂⟫` plus a constant. So
 `⟪z (k + 1), z₁ - z₂⟫ = t k ⟪x (k + 1), z₁ - z₂⟫ - (t k - 1) ⟪x k, z₁ - z₂⟫` converges, and the
-averaging lemma, with `∑ 1 / t k = ∞` from `t k ≤ k + 1`, gives the convergence of
-`⟪x k, z₁ - z₂⟫`. Salzo's lemma concludes. Unlike the proof of Chambolle and Dossal, this needs
-neither `a > 2` nor the summability of `k ‖x (k + 1) - x k‖²`.
+averaging lemma, with `∑ 1 / t k = ∞` from `t k ≤ t 0 + k` (a consequence of
+`t (k + 1)² - t (k + 1) ≤ t k²`), gives the convergence of `⟪x k, z₁ - z₂⟫`. Salzo's lemma
+concludes. Unlike the proof of Chambolle and Dossal, this needs neither `a > 2` nor the
+summability of `k ‖x (k + 1) - x k‖²`.
 
 ## References
 
@@ -70,8 +69,7 @@ neither `a > 2` nor the summability of `k ‖x (k + 1) - x k‖²`.
 * R. I. Boţ, J. Fadili, D.-K. Nguyen, *The iterates of Nesterov's accelerated algorithm converge
   in the critical regimes*, arXiv:2510.22715 (2025).
 * R. I. Boţ, E. Chenchene, E. R. Csetnek, D. A. Hulett, *Accelerating diagonal methods for bilevel
-  optimization: unified convergence via continuous-time dynamics*, arXiv:2505.14389 (2025),
-  Lemma A.4.
+  optimization: unified convergence via continuous-time dynamics*, arXiv:2505.14389 (2025).
 * S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
   gradients*, arXiv:2511.12665 (2025).
 * A. Chambolle, C. Dossal, *On the convergence of the iterates of the "fast iterative
@@ -87,10 +85,10 @@ open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
-/-- **Averaging lemma** (Boţ–Chenchene–Csetnek–Hulett, Lemma A.4; [BM, Lemma 4.1] with
-`t k = 1 + φ k`): if `t k ≥ 1`, `∑ 1 / t k = ∞` and `G k = t k h (k + 1) - (t k - 1) h k → ℓ`, then
-`h k → ℓ`. Each `h (k + 1)` is the convex combination `(1 - 1 / t k) h k + (1 / t k) G k`, so the
-excess `max (|h k - ℓ| - ε) 0` eventually contracts by the factors `1 - 1 / t k`. -/
+/-- **Averaging lemma** (Boţ–Chenchene–Csetnek–Hulett; [BM, Lemma 4.1] with `t k = 1 + φ k`):
+if `t k ≥ 1`, `∑ 1 / t k = ∞` and `G k = t k h (k + 1) - (t k - 1) h k → ℓ`, then `h k → ℓ`. Each
+`h (k + 1)` is the convex combination `(1 - 1 / t k) h k + (1 / t k) G k`, so the excess
+`max (|h k - ℓ| - ε) 0` eventually contracts by the factors `1 - 1 / t k`. -/
 theorem tendsto_of_tendsto_mul_sub_mul {t h : ℕ → ℝ} {ℓ : ℝ} (ht : ∀ k, 1 ≤ t k)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, (t k)⁻¹) atTop atTop)
     (hg : Tendsto (fun k ↦ t k * h (k + 1) - (t k - 1) * h k) atTop (𝓝 ℓ)) :
@@ -153,139 +151,10 @@ theorem tendsto_of_tendsto_mul_sub_mul {t h : ℕ → ℝ} {ℓ : ℝ} (ht : ∀
   rw [Real.dist_eq]
   linarith [hle (n + j), hmono j]
 
-section Hilbert
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- **Salzo's form of Opial's lemma**: if `x` is bounded, every weak sequential cluster point of
-`x` lies in `C`, and `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, then `x` converges weakly to
-a point of `C`. -/
-theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner [CompleteSpace H] {C : Set H}
-    {x : ℕ → H} (hx : IsBounded (range x))
-    (hconv : ∀ z ∈ C, ∀ z' ∈ C, ∃ a, Tendsto (fun k ↦ ⟪x k, z - z'⟫_ℝ) atTop (𝓝 a))
-    (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x (φ k))) atTop (𝓝 (toWeakSpace ℝ H z)) → z ∈ C) :
-    ∃ z ∈ C, Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  obtain ⟨z, φ, hφ, hz⟩ := tendsto_toWeakSpace_subseq_of_isBounded hx
-  have hzC := hclus z φ hφ hz
-  refine ⟨z, hzC, tendsto_toWeakSpace_of_isBounded_of_forall_eq hx fun z' ψ hψ hz' ↦ ?_⟩
-  -- two weak cluster points `z`, `z'` in `C` coincide
-  obtain ⟨a, ha⟩ := hconv z hzC z' (hclus z' ψ hψ hz')
-  have e1 := tendsto_nhds_unique (tendsto_inner_of_tendsto_toWeakSpace hz (z - z'))
-    (ha.comp hφ.tendsto_atTop)
-  have e2 := tendsto_nhds_unique (tendsto_inner_of_tendsto_toWeakSpace hz' (z - z'))
-    (ha.comp hψ.tendsto_atTop)
-  have h0 : ⟪z - z', z - z'⟫_ℝ = 0 := by
-    rw [inner_sub_left]
-    linarith
-  exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
-
-/-- In finite dimension, weak convergence implies convergence in norm. -/
-theorem tendsto_of_tendsto_toWeakSpace [FiniteDimensional ℝ H] {x : ℕ → H} {z : H}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) :
-    Tendsto x atTop (𝓝 z) := by
-  have hb := isBounded_range_of_tendsto_toWeakSpace h
-  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-  obtain ⟨a, -, φ, hφ, ha⟩ := tendsto_subseq_of_bounded hb (x := fun n ↦ x (ns n))
-    fun n ↦ mem_range_self _
-  refine ⟨φ, ?_⟩
-  have h1 := tendsto_toWeakSpace_of_tendsto ha
-  have h2 : Tendsto (fun n ↦ toWeakSpace ℝ H (x (ns (φ n)))) atTop (𝓝 (toWeakSpace ℝ H z)) :=
-    (h.comp hns).comp hφ.tendsto_atTop
-  rw [tendsto_toWeakSpace_unique h1 h2] at ha
-  exact ha
-
-end Hilbert
-
 section Fista
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {f : H → ℝ} {f' : H → H} {L : ℝ} {g : H → EReal} {x y : ℕ → H} {t : ℕ → ℝ}
-
-/-- **The Lyapunov function of FISTA decreases** (implicit in Beck–Teboulle; [BM, Fact 2.2]): for
-a minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the energy
-`t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
-theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht1 : ∀ k, 1 ≤ t k)
-    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
-    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
-    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
-    t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
-        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
-      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
-  have hv0 : 0 ≤ f (x (k + 1)) + r k - (f xs + s) := by linarith [hmin _ _ (hr k)]
-  have hx' : x (k + 2) = proxGradStep f' g L (y (k + 1)) := hx (k + 1)
-  have hr' : g (x (k + 2)) = r (k + 1) := hr (k + 1)
-  set T := t (k + 1)
-  have hT : 0 < T := lt_of_lt_of_le one_pos (ht1 (k + 1))
-  set θ := T⁻¹
-  have hθ0 : 0 ≤ θ := inv_nonneg.2 hT.le
-  have hθ1 : θ ≤ 1 := inv_le_one_of_one_le₀ (ht1 (k + 1))
-  have hTθ : T * θ = 1 := mul_inv_cancel₀ hT.ne'
-  set z := (1 - θ) • x (k + 1) + θ • xs
-  -- `F z ≤ (1 - θ) F (x (k + 1)) + θ F x⋆`
-  have hgz := hg.apply_smul_add_smul_le (hr k).le hs.le (sub_nonneg.2 hθ1) hθ0
-    (sub_add_cancel 1 θ)
-  obtain ⟨sz, hsz⟩ : ∃ sz : ℝ, g z = sz :=
-    ⟨_, (EReal.coe_toReal (hgz.trans_lt (EReal.coe_lt_top _)).ne (hgp.ne_bot z)).symm⟩
-  rw [hsz, EReal.coe_le_coe_iff] at hgz
-  have hfz := hf.2 (mem_univ (x (k + 1))) (mem_univ xs) (sub_nonneg.2 hθ1) hθ0
-    (sub_add_cancel 1 θ)
-  simp only [smul_eq_mul] at hfz
-  -- the fundamental inequality of the step from `y (k + 1)`, compared with `z`
-  obtain ⟨r', hr'', hle⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
-  rw [← hx'] at hr'' hle
-  rw [EReal.coe_injective (hr''.symm.trans hr')] at hle
-  -- `T (y (k + 1) - z)` and `T (x (k + 2) - z)` are the vectors of the two energies
-  have hTc : T * ((t k - 1) / T) = t k - 1 := mul_div_cancel₀ _ hT.ne'
-  have hA : T ^ 2 * ‖y (k + 1) - z‖ ^ 2 = ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
-    have e : T • (y (k + 1) - z) = t k • x (k + 1) - (t k - 1) • x k - xs := by
-      rw [hy k]
-      linear_combination (norm := module) hTc • (x (k + 1) - x k) + hTθ • (x (k + 1) - xs)
-    rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
-  have hB : T ^ 2 * ‖x (k + 2) - z‖ ^ 2 = ‖T • x (k + 2) - (T - 1) • x (k + 1) - xs‖ ^ 2 := by
-    have e : T • (x (k + 2) - z) = T • x (k + 2) - (T - 1) • x (k + 1) - xs := by
-      linear_combination (norm := module) hTθ • (x (k + 1) - xs)
-    rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
-  have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
-  have m1 := mul_le_mul_of_nonneg_left hle (sq_nonneg T)
-  have m3 := mul_le_mul_of_nonneg_right (htt k) hv0
-  have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
-  have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
-  have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
-      (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
-    rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
-  have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 2) - z‖ ^ 2)) =
-      T ^ 2 * (f z + sz) + L / 2 * (‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 -
-        ‖T • x (k + 2) - (T - 1) • x (k + 1) - xs‖ ^ 2) := by
-    rw [← hA, ← hB]
-    ring
-  linarith
-
-/-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - x⋆‖²` [BM, Fact 2.2]. -/
-theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
-    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
-    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
-    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
-    t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
-  induction k with
-  | zero =>
-    obtain ⟨r', hr', h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y 0) hs
-    rw [← hx 0] at hr' h
-    rw [EReal.coe_injective (hr'.symm.trans (hr 0)), hy0] at h
-    simp only [ht0, one_pow, one_mul, one_smul, sub_self, zero_smul, sub_zero]
-    linarith
-  | succ k ih =>
-    exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin k).trans ih
 
 /-- The auxiliary sequence `z (k + 1) = t k x (k + 1) - (t k - 1) x k` of FISTA stays in the ball
 of radius `‖x 0 - x⋆‖` around every minimizer `x⋆` of `F = f + g` [BM, Fact 2.2]. -/
@@ -306,21 +175,16 @@ theorem fista_norm_aux_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradie
     nlinarith [mul_nonneg (sq_nonneg (t k)) hv0]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h1
 
-/-- **The iterates of FISTA are bounded** [BM, Theorem 3.1]: `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖` for every
-minimizer `x⋆` of `F = f + g`, although FISTA is not Fejér monotone. Each `x (k + 1)` is a convex
-combination of `x k` and `z (k + 1)` (`fista_norm_aux_sub_le`). -/
-theorem fista_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
-    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
-    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
-    {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
-    ‖x k - xs‖ ≤ ‖x 0 - xs‖ := by
+omit [CompleteSpace H] in
+/-- If `t k ≥ 1`, each `x (k + 1)` is a convex combination of `x k` and
+`z (k + 1) = t k x (k + 1) - (t k - 1) x k`; so if the `z (k + 1)` and `x 0` lie in the ball of
+radius `R` around `x⋆`, all `x k` do. -/
+private theorem fista_norm_sub_le_of_forall_le (ht1 : ∀ k, 1 ≤ t k) {xs : H} {R : ℝ}
+    (hz : ∀ k, ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ≤ R) (h0 : ‖x 0 - xs‖ ≤ R) (k : ℕ) :
+    ‖x k - xs‖ ≤ R := by
   induction k with
-  | zero => exact le_rfl
+  | zero => exact h0
   | succ k ih =>
-    have hz := fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin k
     have htk : 0 < t k := lt_of_lt_of_le one_pos (ht1 k)
     have htk1 : 0 ≤ t k - 1 := sub_nonneg.2 (ht1 k)
     -- `t k (x (k + 1) - x⋆) = (t k - 1) (x k - x⋆) + (z (k + 1) - x⋆)`
@@ -335,9 +199,48 @@ theorem fista_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
             norm_add_le _ _
         _ = (t k - 1) * ‖x k - xs‖ + ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ := by
             rw [norm_smul, Real.norm_of_nonneg htk1]
-    have h2 : t k * ‖x (k + 1) - xs‖ ≤ t k * ‖x 0 - xs‖ := by
-      nlinarith [mul_le_mul_of_nonneg_left ih htk1]
+    have h2 : t k * ‖x (k + 1) - xs‖ ≤ t k * R := by
+      nlinarith [mul_le_mul_of_nonneg_left ih htk1, hz k]
     exact le_of_mul_le_mul_left h2 htk
+
+/-- **The iterates of FISTA are bounded** [BM, Theorem 3.1]: `‖x k - x⋆‖ ≤ ‖x 0 - x⋆‖` for every
+minimizer `x⋆` of `F = f + g`, although FISTA is not Fejér monotone. Each `x (k + 1)` is a convex
+combination of `x k` and `z (k + 1)` (`fista_norm_aux_sub_le`). -/
+theorem fista_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
+    ‖x k - xs‖ ≤ ‖x 0 - xs‖ :=
+  fista_norm_sub_le_of_forall_le ht1
+    (fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin) le_rfl k
+
+omit [CompleteSpace H] in
+/-- If `t k → ∞` and both `x k` and `z (k + 1) = t k x (k + 1) - (t k - 1) x k` stay in the ball
+of radius `R` around `x⋆`, then `y k - x k → 0`: `t (k + 1) (y (k + 1) - x (k + 1))` is
+`z (k + 1) - x (k + 1)`. -/
+private theorem fista_tendsto_sub_of_forall_le (ht1 : ∀ k, 1 ≤ t k)
+    (htop : Tendsto t atTop atTop)
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    {R : ℝ} (hz : ∀ k, ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ≤ R)
+    (hxR : ∀ k, ‖x k - xs‖ ≤ R) : Tendsto (fun k ↦ y k - x k) atTop (𝓝 0) := by
+  have hb : ∀ k, ‖y (k + 1) - x (k + 1)‖ ≤ 2 * R * (t (k + 1))⁻¹ := by
+    intro k
+    have hT : 0 < t (k + 1) := lt_of_lt_of_le one_pos (ht1 (k + 1))
+    have e : y (k + 1) - x (k + 1) = (t (k + 1))⁻¹ •
+        ((t k • x (k + 1) - (t k - 1) • x k - xs) - (x (k + 1) - xs)) := by
+      rw [hy k, add_sub_cancel_left, div_eq_inv_mul, mul_smul]
+      congr 1
+      module
+    rw [e, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hT.le), mul_comm]
+    gcongr
+    linarith [norm_sub_le (t k • x (k + 1) - (t k - 1) • x k - xs) (x (k + 1) - xs), hz k,
+      hxR (k + 1)]
+  refine (tendsto_add_atTop_iff_nat 1).1 (squeeze_zero_norm hb ?_)
+  simpa using ((tendsto_inv_atTop_zero.comp htop).comp (tendsto_add_atTop_nat 1)).const_mul
+    (2 * R)
 
 /-- **The two sequences of FISTA approach each other** [BM, Theorem 6.1]: if `t k → ∞`, then
 `y k - x k → 0`. -/
@@ -348,41 +251,33 @@ theorem fista_tendsto_sub (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
     (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    Tendsto (fun k ↦ y k - x k) atTop (𝓝 0) := by
-  set R := ‖x 0 - xs‖
-  -- `t (k + 1) (y (k + 1) - x (k + 1)) = z (k + 1) - x (k + 1)` has norm at most `2 R`
-  have hb : ∀ k, ‖y (k + 1) - x (k + 1)‖ ≤ 2 * R * (t (k + 1))⁻¹ := by
-    intro k
-    have hT : 0 < t (k + 1) := lt_of_lt_of_le one_pos (ht1 (k + 1))
-    have hz := fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin k
-    have hxk := fista_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin (k + 1)
-    have e : y (k + 1) - x (k + 1) = (t (k + 1))⁻¹ •
-        ((t k • x (k + 1) - (t k - 1) • x k - xs) - (x (k + 1) - xs)) := by
-      rw [hy k, add_sub_cancel_left, div_eq_inv_mul, mul_smul]
-      congr 1
-      module
-    rw [e, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hT.le), mul_comm]
-    gcongr
-    linarith [norm_sub_le (t k • x (k + 1) - (t k - 1) • x k - xs) (x (k + 1) - xs)]
-  refine (tendsto_add_atTop_iff_nat 1).1 (squeeze_zero_norm hb ?_)
-  simpa using ((tendsto_inv_atTop_zero.comp htop).comp (tendsto_add_atTop_nat 1)).const_mul
-    (2 * R)
+    Tendsto (fun k ↦ y k - x k) atTop (𝓝 0) :=
+  fista_tendsto_sub_of_forall_le ht1 htop hy
+    (fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin)
+    (fista_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin)
 
 /-- **Weak convergence of FISTA** (Jang–Ryu and Boţ–Fadili–Nguyen 2025, in the exposition of
 Bauschke–Moursi [BM, Theorem 6.1]): for convex `f` with an `L`-Lipschitz gradient `f'`, a proper
-lower semicontinuous convex `g`, a minimizer of `F = f + g`, and momentum weights with `t 0 = 1`,
-`t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, the iterates
+lower semicontinuous convex `g`, a minimizer of `F = f + g`, and momentum weights with `t k ≥ 1`,
+`t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, the iterates
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
-`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)`, `y 0 = x 0`, converge
-weakly to a minimizer of `F`, and so does `y`. This covers the Beck–Teboulle momentum
-(`fista_exists_tendsto_toWeakSpace_beckTeboulle`) and `t k = (k + a) / a` for `a ≥ 2`
-(`fista_exists_tendsto_toWeakSpace_of_linear`). -/
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` converge weakly to a
+minimizer of `F`, and so does `y`. The starting points `x 0`, `y 0` and the weight `t 0` are
+arbitrary.
+
+This is a mild generalization of [BM, Theorem 6.1], with the same proof. Bauschke and Moursi
+assume `t k ≥ (k + 2) / 2` and `t (k + 1)² - t (k + 1) ≤ t k²`; here the first condition is
+replaced by `t k → ∞`, while the second gives `t k ≤ t 0 + k`, hence `∑ 1 / t k = ∞`, which is what
+the proof uses. So the theorem also covers `t k = (k + a) / a` with `a > 2`
+(`fista_exists_tendsto_toWeakSpace_of_linear`), which `t k ≥ (k + 2) / 2` excludes; for these
+weights convergence is the theorem of Chambolle and Dossal (2015), reproved here by the argument
+of [BM]. The Beck–Teboulle momentum is `fista_exists_tendsto_toWeakSpace_beckTeboulle`. -/
 theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht1 : ∀ k, 1 ≤ t k)
     (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
-    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
     ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
@@ -392,26 +287,41 @@ theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
   choose r hr _ using hstep
   have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
   set C := {z | ∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r}
-  -- `x` is bounded
+  have hv0 : ∀ k, 0 ≤ f (x (k + 1)) + r k - (f xs + s) := fun k ↦ by
+    linarith [hmin _ _ (hrk k)]
+  -- the Lyapunov function at `x⋆` is at most its first value `M`
+  set M := t 0 ^ 2 * (f (x (0 + 1)) + r 0 - (f xs + s)) +
+    L / 2 * ‖t 0 • x (0 + 1) - (t 0 - 1) • x 0 - xs‖ ^ 2
+  have hE : ∀ k, t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+      L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ M := by
+    intro k
+    induction k with
+    | zero => exact le_rfl
+    | succ k ih =>
+      exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hrk hs hmin k).trans ih
+  -- `z (k + 1) = t k x (k + 1) - (t k - 1) x k` and `x` stay in a ball around `x⋆`
+  set R := max ‖x 0 - xs‖ √(2 * M / L)
+  have hzR : ∀ k, ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ≤ R := fun k ↦ by
+    refine le_max_of_le_right (Real.le_sqrt_of_sq_le ?_)
+    rw [le_div_iff₀ hL0]
+    nlinarith [hE k, mul_nonneg (sq_nonneg (t k)) (hv0 k)]
+  have hxR := fista_norm_sub_le_of_forall_le ht1 hzR (le_max_left _ _)
   have hbdd : IsBounded (range x) := by
-    refine (Metric.isBounded_iff_subset_closedBall xs).2 ⟨‖x 0 - xs‖, ?_⟩
+    refine (Metric.isBounded_iff_subset_closedBall xs).2 ⟨R, ?_⟩
     rintro _ ⟨k, rfl⟩
     rw [Metric.mem_closedBall, dist_eq_norm]
-    exact fista_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hs hmin k
+    exact hxR k
   -- `F (x (k + 1)) = f (x (k + 1)) + r k` converges to `F x⋆`, since
-  -- `t k² (F (x (k + 1)) - F x⋆) ≤ L / 2 ‖x 0 - x⋆‖²`
+  -- `t k² (F (x (k + 1)) - F x⋆) ≤ M`
   have hval : Tendsto (fun k ↦ f (x (k + 1)) + r k) atTop (𝓝 (f xs + s)) := by
-    have hv0 : ∀ k, 0 ≤ f (x (k + 1)) + r k - (f xs + s) := fun k ↦ by
-      linarith [hmin _ _ (hrk k)]
-    have hvle : ∀ k, f (x (k + 1)) + r k - (f xs + s) ≤ L / 2 * ‖x 0 - xs‖ ^ 2 * (t k)⁻¹ := by
+    have hvle : ∀ k, f (x (k + 1)) + r k - (f xs + s) ≤ M * (t k)⁻¹ := by
       intro k
-      have hE := fista_lyapunov_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hrk hs hmin k
       have htk : 0 < t k := lt_of_lt_of_le one_pos (ht1 k)
       rw [← div_eq_mul_inv, le_div_iff₀ htk]
       nlinarith [mul_nonneg (mul_nonneg htk.le (hv0 k)) (sub_nonneg.2 (ht1 k)),
-        mul_nonneg hL0.le (sq_nonneg ‖t k • x (k + 1) - (t k - 1) • x k - xs‖)]
-    have h0 : Tendsto (fun k ↦ L / 2 * ‖x 0 - xs‖ ^ 2 * (t k)⁻¹) atTop (𝓝 0) := by
-      simpa using (tendsto_inv_atTop_zero.comp htop).const_mul (L / 2 * ‖x 0 - xs‖ ^ 2)
+        mul_nonneg hL0.le (sq_nonneg ‖t k • x (k + 1) - (t k - 1) • x k - xs‖), hE k]
+    have h0 : Tendsto (fun k ↦ M * (t k)⁻¹) atTop (𝓝 0) := by
+      simpa using (tendsto_inv_atTop_zero.comp htop).const_mul M
     simpa using (squeeze_zero hv0 hvle h0).add_const (f xs + s)
   -- weak cluster points of `x` are minimizers, by weak lower semicontinuity of `F`
   set F : H → EReal := fun w ↦ (f w : EReal) + g w with hF
@@ -440,23 +350,26 @@ theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
     simp only [F, hsz] at h
     rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h
     linarith [hmin w r hw]
-  -- `∑ 1 / t k = ∞`, since `t (k + 1) ≤ t k + 1`
+  -- `∑ 1 / t k = ∞`, since `t (k + 1) ≤ t k + 1` gives `t k ≤ t 0 + k ≤ t 0 (k + 1)`
   have hsum : Tendsto (fun N ↦ ∑ k ∈ range N, (t k)⁻¹) atTop atTop := by
     have htk1 : ∀ k, t (k + 1) ≤ t k + 1 := fun k ↦ by
       by_contra hc
       push Not at hc
       nlinarith [htt k, ht1 k, mul_pos (by linarith : 0 < t (k + 1) - t k - 1)
         (by linarith [ht1 k, ht1 (k + 1)] : 0 < t (k + 1) + t k)]
-    have htle : ∀ k : ℕ, t k ≤ k + 1 := by
+    have htle : ∀ k : ℕ, t k ≤ t 0 * (k + 1) := by
       intro k
       induction k with
-      | zero => simp [ht0]
+      | zero => simp
       | succ k ih =>
         push_cast
-        linarith [htk1 k]
-    refine tendsto_atTop_mono (fun N ↦ sum_le_sum fun k _ ↦ ?_)
-      Real.tendsto_sum_range_one_div_nat_succ_atTop
-    rw [one_div]
+        nlinarith [htk1 k, ht1 0]
+    have ht00 : 0 < t 0 := lt_of_lt_of_le one_pos (ht1 0)
+    refine tendsto_atTop_mono (fun N ↦ ?_)
+      (Real.tendsto_sum_range_one_div_nat_succ_atTop.const_mul_atTop (inv_pos.2 ht00))
+    rw [mul_sum]
+    refine sum_le_sum fun k _ ↦ ?_
+    rw [one_div, ← mul_inv]
     exact inv_anti₀ (lt_of_lt_of_le one_pos (ht1 k)) (htle k)
   -- for minimizers `z₁`, `z₂`, `⟪x k, z₁ - z₂⟫` converges: the difference of the two Lyapunov
   -- functions is `⟪z (k + 1), z₁ - z₂⟫` up to constants, and the averaging lemma applies
@@ -488,49 +401,19 @@ theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
   obtain ⟨z, hz, h⟩ := exists_mem_tendsto_toWeakSpace_of_tendsto_inner hbdd hconv hclus
   refine ⟨z, hz, h, ?_⟩
   -- `y k - x k → 0`
-  have hyx := (h.add (tendsto_toWeakSpace_of_tendsto
-    (fista_tendsto_sub hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt htop hy0 hx hy hs hmin)))
+  have hyx := h.add (tendsto_toWeakSpace_of_tendsto
+    (fista_tendsto_sub_of_forall_le ht1 htop hy hzR hxR))
   rw [map_zero, add_zero] at hyx
   exact hyx.congr fun k ↦ by rw [← map_add, add_sub_cancel]
 
-/-- The momentum weights `t k = (k + a) / a` with `a ≥ 2` satisfy the hypotheses of
-`fista_exists_tendsto_toWeakSpace`, and `(t k - 1) / t (k + 1) = k / (k + a + 1)`. -/
-private theorem linear_momentum {a : ℝ} (ha : 2 ≤ a) :
-    (fun k : ℕ ↦ ((k : ℝ) + a) / a) 0 = 1 ∧ (∀ k : ℕ, 1 ≤ ((k : ℝ) + a) / a) ∧
-      (∀ k : ℕ, ((((k + 1 : ℕ) : ℝ) + a) / a) ^ 2 - (((k + 1 : ℕ) : ℝ) + a) / a ≤
-        (((k : ℝ) + a) / a) ^ 2) ∧
-      Tendsto (fun k : ℕ ↦ ((k : ℝ) + a) / a) atTop atTop ∧
-      ∀ k : ℕ, (((k : ℝ) + a) / a - 1) / ((((k + 1 : ℕ) : ℝ) + a) / a) = (k : ℝ) / (k + a + 1) := by
-  have ha0 : 0 < a := by linarith
-  refine ⟨by simp [ha0.ne'], fun k ↦ ?_, fun k ↦ ?_,
-    (tendsto_atTop_add_const_right _ a tendsto_natCast_atTop_atTop).atTop_div_const ha0,
-    fun k ↦ ?_⟩
-  · rw [le_div_iff₀ ha0]
-    linarith [k.cast_nonneg (α := ℝ)]
-  · have hk : (0 : ℝ) ≤ k := k.cast_nonneg
-    have key : ((k : ℝ) + 1 + a) ^ 2 - a * ((k : ℝ) + 1 + a) ≤ ((k : ℝ) + a) ^ 2 := by
-      nlinarith [mul_nonneg (sub_nonneg.2 ha) (by linarith : (0 : ℝ) ≤ k + a)]
-    have e : (((k : ℝ) + 1 + a) / a) ^ 2 - ((k : ℝ) + 1 + a) / a =
-        (((k : ℝ) + 1 + a) ^ 2 - a * ((k : ℝ) + 1 + a)) / a ^ 2 := by
-      field_simp
-    push_cast
-    rw [e, div_pow]
-    gcongr
-  · have hk : (0 : ℝ) ≤ k := k.cast_nonneg
-    have h1 : (k : ℝ) + 1 + a ≠ 0 := by linarith
-    have h2 : (k : ℝ) + a + 1 ≠ 0 := by linarith
-    push_cast
-    field_simp
-    ring
-
 /-- **Weak convergence of FISTA with the Beck–Teboulle momentum**
-`t (k + 1) = (1 + √(1 + 4 t k²)) / 2` (Jang–Ryu and Boţ–Fadili–Nguyen 2025; [BM, Theorem 6.1]):
-`x` and `y` converge weakly to a minimizer of `F = f + g`. -/
+`t (k + 1) = (1 + √(1 + 4 t k²)) / 2`, `t 0 = 1` (Jang–Ryu and Boţ–Fadili–Nguyen 2025;
+[BM, Theorem 6.1]): `x` and `y` converge weakly to a minimizer of `F = f + g`. -/
 theorem fista_exists_tendsto_toWeakSpace_beckTeboulle (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1)
-    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
@@ -538,28 +421,29 @@ theorem fista_exists_tendsto_toWeakSpace_beckTeboulle (hf : ConvexOn ℝ univ f)
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
   have hle := le_beckTeboulle ht0 ht
-  refine fista_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp ht0
+  refine fista_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp
     (fun k ↦ by linarith [hle k, k.cast_nonneg (α := ℝ)]) (fun k ↦ (beckTeboulle_sq_sub ht k).le)
-    (tendsto_atTop_mono hle ?_) hy0 hx hy hs hmin
+    (tendsto_atTop_mono hle ?_) hx hy hs hmin
   exact (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop).atTop_div_const two_pos
 
 /-- **Weak convergence of FISTA with `t k = (k + a) / a`**, `a ≥ 2`, that is with momentum
 `k / (k + a + 1)`: `x` and `y` converge weakly to a minimizer of `F = f + g`. For `a > 2` this is
-the theorem of Chambolle and Dossal; `a = 2` is the critical case, the momentum `k / (k + 3)` of
-`fista_rate_of_linear` (Jang–Ryu and Boţ–Fadili–Nguyen 2025). -/
+the theorem of Chambolle and Dossal, reproved by the argument of [BM]; `a = 2` is the critical
+case, the momentum `k / (k + 3)` of `fista_rate_of_linear_two` (Jang–Ryu and Boţ–Fadili–Nguyen
+2025). -/
 theorem fista_exists_tendsto_toWeakSpace_of_linear (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {a : ℝ} (ha : 2 ≤ a) (hy0 : y 0 = x 0)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {a : ℝ} (ha : 2 ≤ a)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((k : ℝ) / (k + a + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
     ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  obtain ⟨ht0, ht1, htt, htop, hmom⟩ := linear_momentum ha
+  obtain ⟨-, ht1, htt, htop, hmom⟩ := fista_momentum_of_linear ha
   exact fista_exists_tendsto_toWeakSpace (t := fun k ↦ ((k : ℝ) + a) / a) hf hf' hL0 hL hg hglsc
-    hgp ht0 ht1 htt htop hy0 hx (fun k ↦ by rw [hy k, hmom k]) hs hmin
+    hgp ht1 htt htop hx (fun k ↦ by rw [hy k, hmom k]) hs hmin
 
 end Fista
 
@@ -573,15 +457,15 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDim
 minimizer of `F = f + g`. -/
 theorem fista_exists_tendsto (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht1 : ∀ k, 1 ≤ t k)
     (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
-    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
     ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
       Tendsto x atTop (𝓝 z) ∧ Tendsto y atTop (𝓝 z) := by
-  obtain ⟨z, hz, hxz, hyz⟩ := fista_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp ht0
-    ht1 htt htop hy0 hx hy hs hmin
+  obtain ⟨z, hz, hxz, hyz⟩ := fista_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp
+    ht1 htt htop hx hy hs hmin
   exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
 
 /-- **Convergence of FISTA with the Beck–Teboulle momentum** in finite dimension: `x` and `y`
@@ -590,14 +474,14 @@ theorem fista_exists_tendsto_beckTeboulle (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1)
-    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
     ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
       Tendsto x atTop (𝓝 z) ∧ Tendsto y atTop (𝓝 z) := by
   obtain ⟨z, hz, hxz, hyz⟩ := fista_exists_tendsto_toWeakSpace_beckTeboulle hf hf' hL0 hL hg
-    hglsc hgp ht0 ht hy0 hx hy hs hmin
+    hglsc hgp ht0 ht hx hy hs hmin
   exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
 
 /-- **Convergence of FISTA with `t k = (k + a) / a`**, `a ≥ 2`, in finite dimension: `x` and `y`
@@ -605,14 +489,14 @@ converge in norm to a minimizer of `F = f + g`. -/
 theorem fista_exists_tendsto_of_linear (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {a : ℝ} (ha : 2 ≤ a) (hy0 : y 0 = x 0)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {a : ℝ} (ha : 2 ≤ a)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((k : ℝ) / (k + a + 1)) • (x (k + 1) - x k)) {xs : H}
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
     ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
       Tendsto x atTop (𝓝 z) ∧ Tendsto y atTop (𝓝 z) := by
   obtain ⟨z, hz, hxz, hyz⟩ := fista_exists_tendsto_toWeakSpace_of_linear hf hf' hL0 hL hg hglsc
-    hgp ha hy0 hx hy hs hmin
+    hgp ha hx hy hs hmin
   exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
 
 end FiniteDimensional

@@ -49,8 +49,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   `gradientDescent_tendsto_gradient`).
 * The **forward–backward step** for `B = f'`: its fixed points are the minimizers of `f + g`
   (`proxGradStep_inv_eq_self_iff`, via the optimality condition `-f' x ∈ ∂g x`,
-  `hasSubgradientAt_neg_iff_forall_le`); `IsProper.isMinOn_coe_add_iff` translates the form used
-  there into `IsMinOn`.
+  `hasSubgradientAt_neg_iff_forall_le`); `IsProper.isMinOn_coe_add_iff` (in
+  `ConvexAnalysis.Basic`) translates the form used there into `IsMinOn`.
 * The **forward–backward method** `x (k + 1) = T (x k)` with `γ ∈ (0, 2 / L)` and a minimizer
   `x⋆` of `f + g`: Fejér monotonicity with the term `(1 - γ L / 2) ‖x (k + 1) - x k‖²`
   (`forwardBackward_norm_sub_sq_le`, `forwardBackward_fejerMonotone`), summable squared steps and
@@ -226,35 +226,6 @@ theorem lipschitzWith_proxGradStep_inv (hL0 : 0 < L)
     (norm_proxGradStep_inv_sub_proxGradStep_inv_sq_le hL0 hB hg hglsc hgp hγ)
 
 end ForwardBackwardStep
-
-/-- Minimizers of `f + g` for a real valued `f` and a proper `g`: `z` minimizes `f + g` iff
-`g z = s` is finite and `f z + s ≤ f w + r` whenever `g w = r` is finite. This is the form in
-which minimizers of `f + g` appear in `proxGradStep_inv_eq_self_iff` and in the convergence
-results for the forward–backward method. -/
-theorem IsProper.isMinOn_coe_add_iff {α : Type*} {f : α → ℝ} {g : α → EReal} (hg : IsProper g)
-    {z : α} :
-    IsMinOn (fun x ↦ (f x : EReal) + g x) univ z ↔
-      ∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r := by
-  rw [isMinOn_univ_iff]
-  constructor
-  · intro h
-    obtain ⟨w₀, hw₀⟩ := hg.nonempty_effectiveDomain
-    obtain ⟨r₀, hr₀⟩ : ∃ r : ℝ, g w₀ = r := ⟨_, (EReal.coe_toReal hw₀.ne (hg.ne_bot w₀)).symm⟩
-    have hz : g z ≠ ⊤ := fun htop ↦ by
-      have h1 := h w₀
-      rw [htop, EReal.coe_add_top, hr₀, ← EReal.coe_add, top_le_iff] at h1
-      exact EReal.coe_ne_top _ h1
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, g z = s := ⟨_, (EReal.coe_toReal hz (hg.ne_bot z)).symm⟩
-    refine ⟨s, hs, fun w r hw ↦ ?_⟩
-    have h1 := h w
-    rwa [hs, hw, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
-  · rintro ⟨s, hs, hmin⟩ w
-    rcases eq_or_ne (g w) ⊤ with htop | hw
-    · rw [htop, EReal.coe_add_top]
-      exact le_top
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, g w = r := ⟨_, (EReal.coe_toReal hw (hg.ne_bot w)).symm⟩
-    rw [hs, hr, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
-    exact hmin w r hr
 
 /-- **Nesterov's recursion**: if `0 ≤ a (k + 1) ≤ a k - c a k²` with `c ≥ 0`, then
 `a N (1 + c N a 0) ≤ a 0`. -/

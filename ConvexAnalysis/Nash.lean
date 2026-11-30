@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Kakutani
+public import ConvexAnalysis.KakutaniFanGlicksberg
 
 /-!
 # Nash equilibria of finite games

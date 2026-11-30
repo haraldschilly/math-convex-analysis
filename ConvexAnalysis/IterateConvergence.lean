@@ -71,12 +71,6 @@ section ProximalPoint
 
 variable {g : H → EReal} {γ : ℝ} {x : ℕ → H}
 
-/-- Multiplying an `EReal` valued function by a constant `γ > 0` does not change its
-minimizers. -/
-theorem isMinOn_const_mul_iff {α : Type*} {φ : α → EReal} (hγ : 0 < γ) {s : Set α} {z : α} :
-    IsMinOn (fun w ↦ (γ : EReal) * φ w) s z ↔ IsMinOn φ s z := by
-  simp only [isMinOn_iff, coe_mul_le_coe_mul_iff hγ]
-
 /-- The fixed points of `prox_{γ g}` are the minimizers of `g`, for a proper lower semicontinuous
 convex `g` and `γ > 0` [BC, Chapter 28]. -/
 theorem fixedPoints_prox_const_mul [CompleteSpace H] (hg : ConvexFun g)

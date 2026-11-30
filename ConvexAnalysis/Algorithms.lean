@@ -33,8 +33,10 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
 * `ConvexAnalysis.proximalPoint_rate`: the **proximal point method** with step `γ`,
   `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `f = 0`).
 * `ConvexAnalysis.fista_rate`: **FISTA**, `F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for
-  momentum weights with `t (k + 1)² - t (k + 1) ≤ t k²`. This is `O(1 / k²)` for the Beck–Teboulle
-  weights (`fista_rate_beckTeboulle`) and for `t k = (k + 2) / 2` (`fista_rate_of_linear`).
+  momentum weights with `t (k + 1)² - t (k + 1) ≤ t k²`, from the decrease of a Lyapunov function
+  (`fista_lyapunov_succ_le`, `fista_lyapunov_le`). This is `O(1 / k²)` for the Beck–Teboulle
+  weights (`fista_rate_beckTeboulle`) and for `t k = (k + a) / a`, `a ≥ 2`, that is the momentum
+  `k / (k + a + 1)` (`fista_rate_of_linear`; `fista_rate_of_linear_two` for `a = 2`).
 * `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
   `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
   `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
@@ -52,6 +54,8 @@ dimension) is in `IterateConvergence.lean`.
 * [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, Chapter 28.
 * A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, Chapters 5, 8 and 10.
+* [BM] H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
+  introduction to the 2025 milestone*, arXiv:2601.15398 (2026).
 * A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
   problems*, SIAM J. Imaging Sci. 2 (2009), 183–202.
 * O. Güler, *On the convergence of the proximal point algorithm for convex minimization*,
@@ -359,11 +363,99 @@ theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (h
     field_simp
   linarith
 
+/-- **The Lyapunov function of FISTA decreases** (implicit in Beck–Teboulle; [BM, Fact 2.2]): for
+the iteration of `fista_rate` with momentum weights `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, a
+minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the energy
+`t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
+theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
+    (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
+    t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
+  have hv0 : 0 ≤ f (x (k + 1)) + r k - (f xs + s) := by linarith [hmin _ _ (hr k)]
+  have hx' : x (k + 2) = proxGradStep f' g L (y (k + 1)) := hx (k + 1)
+  have hr' : g (x (k + 2)) = r (k + 1) := hr (k + 1)
+  set T := t (k + 1)
+  have hT : 0 < T := lt_of_lt_of_le one_pos (ht1 (k + 1))
+  set θ := T⁻¹
+  have hθ0 : 0 ≤ θ := inv_nonneg.2 hT.le
+  have hθ1 : θ ≤ 1 := inv_le_one_of_one_le₀ (ht1 (k + 1))
+  have hTθ : T * θ = 1 := mul_inv_cancel₀ hT.ne'
+  set z := (1 - θ) • x (k + 1) + θ • xs
+  -- `F z ≤ (1 - θ) F (x (k + 1)) + θ F x⋆`
+  have hgz := hg.apply_smul_add_smul_le (hr k).le hs.le (sub_nonneg.2 hθ1) hθ0
+    (sub_add_cancel 1 θ)
+  obtain ⟨sz, hsz⟩ : ∃ sz : ℝ, g z = sz :=
+    ⟨_, (EReal.coe_toReal (hgz.trans_lt (EReal.coe_lt_top _)).ne (hgp.ne_bot z)).symm⟩
+  rw [hsz, EReal.coe_le_coe_iff] at hgz
+  have hfz := hf.2 (mem_univ (x (k + 1))) (mem_univ xs) (sub_nonneg.2 hθ1) hθ0
+    (sub_add_cancel 1 θ)
+  simp only [smul_eq_mul] at hfz
+  -- the fundamental inequality of the step from `y (k + 1)`, compared with `z`
+  obtain ⟨r', hr'', hle⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
+  rw [← hx'] at hr'' hle
+  rw [EReal.coe_injective (hr''.symm.trans hr')] at hle
+  -- `T (y (k + 1) - z)` and `T (x (k + 2) - z)` are the vectors of the two energies
+  have hTc : T * ((t k - 1) / T) = t k - 1 := mul_div_cancel₀ _ hT.ne'
+  have hA : T ^ 2 * ‖y (k + 1) - z‖ ^ 2 = ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
+    have e : T • (y (k + 1) - z) = t k • x (k + 1) - (t k - 1) • x k - xs := by
+      rw [hy k]
+      linear_combination (norm := module) hTc • (x (k + 1) - x k) + hTθ • (x (k + 1) - xs)
+    rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+  have hB : T ^ 2 * ‖x (k + 2) - z‖ ^ 2 = ‖T • x (k + 2) - (T - 1) • x (k + 1) - xs‖ ^ 2 := by
+    have e : T • (x (k + 2) - z) = T • x (k + 2) - (T - 1) • x (k + 1) - xs := by
+      linear_combination (norm := module) hTθ • (x (k + 1) - xs)
+    rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
+  have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
+  have m1 := mul_le_mul_of_nonneg_left hle (sq_nonneg T)
+  have m3 := mul_le_mul_of_nonneg_right (htt k) hv0
+  have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
+  have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
+  have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
+      (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
+    rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
+  have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 2) - z‖ ^ 2)) =
+      T ^ 2 * (f z + sz) + L / 2 * (‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 -
+        ‖T • x (k + 2) - (T - 1) • x (k + 1) - xs‖ ^ 2) := by
+    rw [← hA, ← hB]
+    ring
+  linarith
+
+/-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - x⋆‖²` if `t 0 = 1` and
+`y 0 = x 0` [BM, Fact 2.2]. -/
+theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
+    (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2)
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
+    t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
+  induction k with
+  | zero =>
+    obtain ⟨r', hr', h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y 0) hs
+    rw [← hx 0] at hr' h
+    rw [EReal.coe_injective (hr'.symm.trans (hr 0)), hy0] at h
+    simp only [ht0, one_pow, one_mul, one_smul, sub_self, zero_smul, sub_zero]
+    linarith
+  | succ k ih =>
+    exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin k).trans ih
+
 /-- **Rate of FISTA** (Beck–Teboulle) [Beck, Chapter 10]: with momentum weights `t 0 = 1`,
 `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iteration `y 0 = x 0`,
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
-`F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. -/
+`F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. The
+Lyapunov function `fista_lyapunov_le` is at most `L / 2 ‖x 0 - x⋆‖²`. -/
 theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
@@ -374,77 +466,13 @@ theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' 
     ∃ r : ℝ, g (x (N + 1)) = r ∧
       f (x (N + 1)) + r - (f xs + s) ≤ L * ‖x 0 - xs‖ ^ 2 / (2 * t N ^ 2) := by
   have hstep := fun k ↦ proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y k) hs
-  choose r hr hle using hstep
+  choose r hr _ using hstep
   have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
-  set v : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f xs + s)
-  set u : ℕ → H := fun k ↦ t k • x (k + 1) - (t k - 1) • x k - xs
-  -- the Lyapunov function `t k² v k + L / 2 ‖u k‖²` decreases
-  set E : ℕ → ℝ := fun k ↦ t k ^ 2 * v k + L / 2 * ‖u k‖ ^ 2
-  have hv0 : ∀ k, 0 ≤ v k := fun k ↦ by
-    have := hmin _ _ (hrk k)
-    simp only [v]
-    linarith
-  have hE0 : E 0 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
-    have h := hle 0
-    rw [← hx 0, hy0] at h
-    have hu0 : u 0 = x 1 - xs := by simp [u, ht0]
-    simp only [E, v, hu0, ht0]
-    linarith
-  have hE : ∀ k, E (k + 1) ≤ E k := by
-    intro k
-    set T := t (k + 1)
-    have hT : 0 < T := lt_of_lt_of_le one_pos (ht1 (k + 1))
-    set θ := T⁻¹
-    have hθ0 : 0 ≤ θ := inv_nonneg.2 hT.le
-    have hθ1 : θ ≤ 1 := inv_le_one_of_one_le₀ (ht1 (k + 1))
-    have hTθ : T * θ = 1 := mul_inv_cancel₀ hT.ne'
-    set z := (1 - θ) • x (k + 1) + θ • xs
-    -- the value of `g` at `z`
-    have hgz := hg.apply_smul_add_smul_le (hrk k).le hs.le (sub_nonneg.2 hθ1) hθ0
-      (sub_add_cancel 1 θ)
-    obtain ⟨sz, hsz⟩ : ∃ sz : ℝ, g z = sz :=
-      ⟨_, (EReal.coe_toReal (hgz.trans_lt (EReal.coe_lt_top _)).ne (hgp.ne_bot z)).symm⟩
-    rw [hsz, EReal.coe_le_coe_iff] at hgz
-    have hfz := hf.2 (mem_univ (x (k + 1))) (mem_univ xs) (sub_nonneg.2 hθ1) hθ0
-      (sub_add_cancel 1 θ)
-    simp only [smul_eq_mul] at hfz
-    obtain ⟨r', hr', hle'⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
-    rw [← hx (k + 1)] at hr' hle'
-    rw [EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))] at hle'
-    -- `T (y - z) = u k` and `T (x (k + 2) - z) = u (k + 1)`
-    have hTc : T * ((t k - 1) / T) = t k - 1 := mul_div_cancel₀ _ hT.ne'
-    have hA : T ^ 2 * ‖y (k + 1) - z‖ ^ 2 = ‖u k‖ ^ 2 := by
-      have e : T • (y (k + 1) - z) = u k := by
-        rw [hy k]
-        linear_combination (norm := module) hTc • (x (k + 1) - x k) + hTθ • (x (k + 1) - xs)
-      rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
-    have hB : T ^ 2 * ‖x (k + 1 + 1) - z‖ ^ 2 = ‖u (k + 1)‖ ^ 2 := by
-      have e : T • (x (k + 1 + 1) - z) = u (k + 1) := by
-        linear_combination (norm := module) hTθ • (x (k + 1) - xs)
-      rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
-    have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
-    have m1 := mul_le_mul_of_nonneg_left hle' (sq_nonneg T)
-    have m3 := mul_le_mul_of_nonneg_right (htt k) (hv0 k)
-    have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
-    have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
-    simp only [E, v] at m3 ⊢
-    have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
-        (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
-      rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
-    have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 1 + 1) - z‖ ^ 2)) =
-        T ^ 2 * (f z + sz) + L / 2 * (‖u k‖ ^ 2 - ‖u (k + 1)‖ ^ 2) := by
-      rw [← hA, ← hB]
-      ring
-    linarith
-  have hEN : E N ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
-    induction N with
-    | zero => exact hE0
-    | succ N ih => exact (hE N).trans ih
+  have hE := fista_lyapunov_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hrk hs hmin N
   refine ⟨r N, hrk N, ?_⟩
   have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
   rw [le_div_iff₀ (by positivity)]
-  simp only [E, v] at hEN
-  linarith [mul_nonneg hL0.le (sq_nonneg ‖u N‖)]
+  linarith [mul_nonneg hL0.le (sq_nonneg ‖t N • x (N + 1) - (t N - 1) • x N - xs‖)]
 
 /-- The **Beck–Teboulle momentum** `t 0 = 1`, `t (k + 1) = (1 + √(1 + 4 t k²)) / 2` satisfies
 `t (k + 1)² - t (k + 1) = t k²`. -/
@@ -490,20 +518,68 @@ theorem fista_rate_beckTeboulle (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGrad
   nlinarith [sq_nonneg ‖x 0 - xs‖, mul_le_mul_of_nonneg_left this
     (mul_nonneg hL0.le (sq_nonneg ‖x 0 - xs‖))]
 
-/-- **FISTA with `t k = (k + 2) / 2`**, that is with momentum `k / (k + 3)`:
-`F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the `O(1 / k²)` rate. -/
+/-- The momentum weights `t k = (k + a) / a` with `a ≥ 2` satisfy the hypotheses of `fista_rate`
+and of the convergence theorem `fista_exists_tendsto_toWeakSpace`: `t 0 = 1`, `t k ≥ 1`,
+`t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`; and `(t k - 1) / t (k + 1) = k / (k + a + 1)`. -/
+theorem fista_momentum_of_linear {a : ℝ} (ha : 2 ≤ a) :
+    (fun k : ℕ ↦ ((k : ℝ) + a) / a) 0 = 1 ∧ (∀ k : ℕ, 1 ≤ ((k : ℝ) + a) / a) ∧
+      (∀ k : ℕ, ((((k + 1 : ℕ) : ℝ) + a) / a) ^ 2 - (((k + 1 : ℕ) : ℝ) + a) / a ≤
+        (((k : ℝ) + a) / a) ^ 2) ∧
+      Tendsto (fun k : ℕ ↦ ((k : ℝ) + a) / a) atTop atTop ∧
+      ∀ k : ℕ, (((k : ℝ) + a) / a - 1) / ((((k + 1 : ℕ) : ℝ) + a) / a) = (k : ℝ) / (k + a + 1) := by
+  have ha0 : 0 < a := by linarith
+  refine ⟨by simp [ha0.ne'], fun k ↦ ?_, fun k ↦ ?_,
+    (tendsto_atTop_add_const_right _ a tendsto_natCast_atTop_atTop).atTop_div_const ha0,
+    fun k ↦ ?_⟩
+  · rw [le_div_iff₀ ha0]
+    linarith [k.cast_nonneg (α := ℝ)]
+  · have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+    have key : ((k : ℝ) + 1 + a) ^ 2 - a * ((k : ℝ) + 1 + a) ≤ ((k : ℝ) + a) ^ 2 := by
+      nlinarith [mul_nonneg (sub_nonneg.2 ha) (by linarith : (0 : ℝ) ≤ k + a)]
+    have e : (((k : ℝ) + 1 + a) / a) ^ 2 - ((k : ℝ) + 1 + a) / a =
+        (((k : ℝ) + 1 + a) ^ 2 - a * ((k : ℝ) + 1 + a)) / a ^ 2 := by
+      field_simp
+    push_cast
+    rw [e, div_pow]
+    gcongr
+  · have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+    have h1 : (k : ℝ) + 1 + a ≠ 0 := by linarith
+    have h2 : (k : ℝ) + a + 1 ≠ 0 := by linarith
+    push_cast
+    field_simp
+    ring
+
+/-- **FISTA with `t k = (k + a) / a`**, `a ≥ 2`, that is with momentum `k / (k + a + 1)`:
+`F (x (N + 1)) - F x⋆ ≤ a² L ‖x 0 - x⋆‖² / (2 (N + a)²)`, the `O(1 / k²)` rate. -/
 theorem fista_rate_of_linear (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {a : ℝ} (ha : 2 ≤ a)
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((k : ℝ) / (k + a + 1)) • (x (k + 1) - x k)) {xs : H}
+    {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f xs + s) ≤ a ^ 2 * L * ‖x 0 - xs‖ ^ 2 / (2 * ((N : ℝ) + a) ^ 2) := by
+  obtain ⟨ht0, ht1, htt, -, hmom⟩ := fista_momentum_of_linear ha
+  obtain ⟨r, hr, h⟩ := fista_rate (t := fun k ↦ ((k : ℝ) + a) / a) hf hf' hL0 hL hg hglsc hgp
+    ht0 ht1 htt hy0 hx (fun k ↦ by rw [hy k, hmom k]) hs hmin N
+  refine ⟨r, hr, h.trans (le_of_eq ?_)⟩
+  have ha0 : 0 < a := by linarith
+  have hNa : 0 < (N : ℝ) + a := by positivity
+  field_simp
+
+/-- **FISTA with `t k = (k + 2) / 2`**, that is with momentum `k / (k + 3)`:
+`F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the case `a = 2` of
+`fista_rate_of_linear`. -/
+theorem fista_rate_of_linear_two (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((k : ℝ) / (k + 3)) • (x (k + 1) - x k)) {xs : H} {s : ℝ}
     (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
       f (x (N + 1)) + r - (f xs + s) ≤ 2 * L * ‖x 0 - xs‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
-  obtain ⟨r, hr, h⟩ := fista_rate (t := fun k ↦ ((k : ℝ) + 2) / 2) hf hf' hL0 hL hg hglsc hgp
-    (by norm_num) (fun k ↦ by have : (0 : ℝ) ≤ k := k.cast_nonneg; linarith)
-    (fun k ↦ by push_cast; nlinarith) hy0 hx
-    (fun k ↦ by rw [hy k]; congr 2; push_cast; field_simp; ring) hs hmin N
+  obtain ⟨r, hr, h⟩ := fista_rate_of_linear hf hf' hL0 hL hg hglsc hgp le_rfl hy0 hx
+    (fun k ↦ by rw [hy k]; norm_num [add_assoc]) hs hmin N
   refine ⟨r, hr, h.trans (le_of_eq ?_)⟩
   field_simp
 

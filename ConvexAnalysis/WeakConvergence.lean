@@ -10,8 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
 # Weak convergence
@@ -64,9 +66,14 @@ In a real inner product space `H`:
   compact.
 * `ConvexAnalysis.tendsto_toWeakSpace_of_isBounded_of_forall_eq`: a bounded sequence whose weak
   sequential cluster points all equal `z` converges weakly to `z`.
+* `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`: **Salzo's form of Opial's
+  lemma**: a bounded sequence whose weak sequential cluster points lie in `C`, and for which
+  `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, converges weakly to a point of `C`.
 * `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub`: **Opial's lemma**: if
   `‖x k - z‖` converges for every `z ∈ C` and every weak sequential cluster point of `x` lies in
   `C ≠ ∅`, then `x` converges weakly to a point of `C`.
+* `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`: in finite dimension, weak convergence implies
+  convergence in norm.
 
 ## References
 
@@ -74,6 +81,8 @@ In a real inner product space `H`:
   Spaces*, 2nd ed., Springer, 2017, Chapters 2, 3 and 9.
 * Z. Opial, *Weak convergence of the sequence of successive approximations for nonexpansive
   mappings*, Bull. Amer. Math. Soc. 73 (1967), 591–597.
+* S. Salzo, *The iterates of FISTA converge even under inexact computations and stochastic
+  gradients*, arXiv:2511.12665 (2025).
 -/
 
 @[expose] public section
@@ -89,14 +98,6 @@ theorem tendsto_zero_of_tendsto_norm_sq {E : Type*} [SeminormedAddCommGroup E] {
   have h1 := h.sqrt
   simp only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] at h1
   exact tendsto_zero_iff_norm_tendsto_zero.2 h1
-
-/-- The sublevel sets `{x | f x ≤ t}`, `t : ℝ`, of a convex function are convex. -/
-theorem ConvexFun.convex_setOf_le_coe {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → EReal}
-    (hf : ConvexFun f) (t : ℝ) : Convex ℝ {x | f x ≤ t} := by
-  intro x hx y hy a b ha hb hab
-  have h := hf (show (x, t) ∈ epigraph f from hx) (show (y, t) ∈ epigraph f from hy) ha hb hab
-  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at h
-  rwa [← add_mul, hab, one_mul] at h
 
 section LocallyConvex
 
@@ -350,9 +351,33 @@ theorem tendsto_toWeakSpace_of_isBounded_of_forall_eq [CompleteSpace H] {x : ℕ
   obtain ⟨k, hk⟩ := (hz'.eventually_mem hU).exists
   exact hφU _ hk
 
+/-- **Salzo's form of Opial's lemma**: if `x` is bounded, every weak sequential cluster point of
+`x` lies in `C`, and `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, then `x` converges weakly to
+a point of `C`. Two weak cluster points `z`, `z'` in `C` give the same limit `⟪z, z - z'⟫ =
+⟪z', z - z'⟫`, so they coincide. -/
+theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner [CompleteSpace H] {C : Set H}
+    {x : ℕ → H} (hx : IsBounded (range x))
+    (hconv : ∀ z ∈ C, ∀ z' ∈ C, ∃ a, Tendsto (fun k ↦ ⟪x k, z - z'⟫_ℝ) atTop (𝓝 a))
+    (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x (φ k))) atTop (𝓝 (toWeakSpace ℝ H z)) → z ∈ C) :
+    ∃ z ∈ C, Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
+  obtain ⟨z, φ, hφ, hz⟩ := tendsto_toWeakSpace_subseq_of_isBounded hx
+  have hzC := hclus z φ hφ hz
+  refine ⟨z, hzC, tendsto_toWeakSpace_of_isBounded_of_forall_eq hx fun z' ψ hψ hz' ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hconv z hzC z' (hclus z' ψ hψ hz')
+  have e1 := tendsto_nhds_unique (tendsto_inner_of_tendsto_toWeakSpace hz (z - z'))
+    (ha.comp hφ.tendsto_atTop)
+  have e2 := tendsto_nhds_unique (tendsto_inner_of_tendsto_toWeakSpace hz' (z - z'))
+    (ha.comp hψ.tendsto_atTop)
+  have h0 : ⟪z - z', z - z'⟫_ℝ = 0 := by
+    rw [inner_sub_left]
+    linarith
+  exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
+
 /-- **Opial's lemma** [BC, Chapter 2]: if `‖x k - z‖` converges for every `z` in a nonempty set
 `C`, and every weak sequential cluster point of `x` lies in `C`, then `x` converges weakly to a
-point of `C`. -/
+point of `C`. This is a case of Salzo's form `exists_mem_tendsto_toWeakSpace_of_tendsto_inner`,
+since `2 ⟪x k, z - z'⟫ = ‖x k - z'‖² - ‖x k - z‖² - ‖z'‖² + ‖z‖²`. -/
 theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C : Set H}
     {x : ℕ → H} (hC : C.Nonempty) (hconv : ∀ z ∈ C, ∃ a, Tendsto (fun k ↦ ‖x k - z‖) atTop (𝓝 a))
     (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
@@ -365,28 +390,13 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub [CompleteSpace H] {C 
     refine (Metric.isBounded_iff_subset_closedBall c).2 ⟨M, ?_⟩
     rintro _ ⟨k, rfl⟩
     simpa [dist_eq_norm] using hM _ ⟨k, rfl⟩
-  obtain ⟨z, φ, hφ, hz⟩ := tendsto_toWeakSpace_subseq_of_isBounded hbdd
-  have hzC := hclus z φ hφ hz
-  refine ⟨z, hzC, tendsto_toWeakSpace_of_isBounded_of_forall_eq hbdd fun z' ψ hψ hz' ↦ ?_⟩
-  -- two weak cluster points `z`, `z'` in `C` coincide
-  obtain ⟨a, ha⟩ := hconv z hzC
-  obtain ⟨b, hb⟩ := hconv z' (hclus z' ψ hψ hz')
-  have key : ∀ k, 2 * ⟪x k, z - z'⟫_ℝ = ‖x k - z'‖ ^ 2 - ‖x k - z‖ ^ 2 - ‖z'‖ ^ 2 + ‖z‖ ^ 2 := by
-    intro k
-    rw [norm_sub_sq_real, norm_sub_sq_real, inner_sub_right]
-    ring
-  have hlim : Tendsto (fun k ↦ 2 * ⟪x k, z - z'⟫_ℝ) atTop
-      (𝓝 (b ^ 2 - a ^ 2 - ‖z'‖ ^ 2 + ‖z‖ ^ 2)) := by
-    simp_rw [key]
-    exact (((hb.pow 2).sub (ha.pow 2)).sub_const _).add_const _
-  have e1 := tendsto_nhds_unique ((tendsto_inner_of_tendsto_toWeakSpace hz (z - z')).const_mul 2)
-    (hlim.comp hφ.tendsto_atTop)
-  have e2 := tendsto_nhds_unique ((tendsto_inner_of_tendsto_toWeakSpace hz' (z - z')).const_mul 2)
-    (hlim.comp hψ.tendsto_atTop)
-  have h0 : ⟪z - z', z - z'⟫_ℝ = 0 := by
-    rw [inner_sub_left]
-    linarith
-  exact (sub_eq_zero.1 (inner_self_eq_zero.1 h0)).symm
+  refine exists_mem_tendsto_toWeakSpace_of_tendsto_inner hbdd (fun z hz z' hz' ↦ ?_) hclus
+  obtain ⟨a, ha⟩ := hconv z hz
+  obtain ⟨b, hb⟩ := hconv z' hz'
+  refine ⟨(b ^ 2 - a ^ 2 - ‖z'‖ ^ 2 + ‖z‖ ^ 2) / 2,
+    (((((hb.pow 2).sub (ha.pow 2)).sub_const _).add_const _).div_const 2).congr fun k ↦ ?_⟩
+  rw [norm_sub_sq_real, norm_sub_sq_real, inner_sub_right]
+  ring
 
 /-- **Weak compactness of closed balls** [BC, Chapter 2]: closed balls of a Hilbert space are
 compact in the weak topology. The inverse of the Riesz isometry `InnerProductSpace.toDual` is
@@ -427,6 +437,21 @@ theorem Convex.isCompact_image_toWeakSpace [CompleteSpace H] {s : Set H} (hs : C
   obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 hsb
   exact (isCompact_image_toWeakSpace_closedBall 0 r).of_isClosed_subset
     (Convex.isClosed_image_toWeakSpace hs hsc) (image_mono hr)
+
+/-- In finite dimension, weak convergence implies convergence in norm. -/
+theorem tendsto_of_tendsto_toWeakSpace [FiniteDimensional ℝ H] {x : ℕ → H} {z : H}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) :
+    Tendsto x atTop (𝓝 z) := by
+  have hb := isBounded_range_of_tendsto_toWeakSpace h
+  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  obtain ⟨a, -, φ, hφ, ha⟩ := tendsto_subseq_of_bounded hb (x := fun n ↦ x (ns n))
+    fun n ↦ mem_range_self _
+  refine ⟨φ, ?_⟩
+  have h1 := tendsto_toWeakSpace_of_tendsto ha
+  have h2 : Tendsto (fun n ↦ toWeakSpace ℝ H (x (ns (φ n)))) atTop (𝓝 (toWeakSpace ℝ H z)) :=
+    (h.comp hns).comp hφ.tendsto_atTop
+  rw [tendsto_toWeakSpace_unique h1 h2] at ha
+  exact ha
 
 end Hilbert
 

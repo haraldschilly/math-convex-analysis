@@ -121,7 +121,8 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   #38897 (one-dimensional Sperner parity), #36770 (invariance of domain, with Brouwer for the ball as a hypothesis),
   #45968 (convex bodies are homeomorphic to balls) and #39393 (von Neumann's minimax theorem for matrix games,
   `Matrix.exists_mixedNash`) were open. Mathlib has upper hemicontinuity of correspondences with the sequential
-  closed-graph criterion `UpperHemicontinuousAt.of_sequences`, which `Kakutani.lean` builds on; Mathlib's Sion
+  closed-graph criterion `UpperHemicontinuousAt.of_sequences`; `Hemicontinuity.lean` (formerly `Kakutani.lean`)
+  builds on `generalized_tube_lemma` instead; Mathlib's Sion
   minimax theorem is not used.
 - The same search on 2026-11-30 for the open items of M1–M8 (Mathlib `d747d52`): Mathlib has no Opial lemma, Fejér
   monotonicity, demiclosedness, Krasnosel'skiĭ–Mann iteration, ε-subdifferential, Brøndsted–Rockafellar theorem,

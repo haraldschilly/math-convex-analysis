@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Kakutani
+public import ConvexAnalysis.Hemicontinuity
 public import ConvexAnalysis.Tychonoff
 
 import Mathlib.Analysis.Convex.TotallyBounded
@@ -24,27 +24,34 @@ import Mathlib.Analysis.Convex.TotallyBounded
   `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace'` with a closed graph in `E × E`.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_isCompact_of_completeSpace`: in a complete
   locally convex space, the domain may be a closed convex set `C` if the values lie in a compact
-  set (the setting of Bohnenblust and Karlin, in Banach spaces).
+  set. In Banach spaces this is the theorem of Bohnenblust and Karlin.
+* `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**, the case
+  of a real normed space. A correspondence `Φ` on a nonempty compact convex set `K`, with nonempty
+  convex values in `K` and closed graph, has a fixed point `x ∈ Φ x`. The variant
+  `exists_mem_self_of_isClosed_graph'` asks for a closed graph in `E × E`, and
+  `exists_mem_self_of_upperHemicontinuousOn` is the textbook form with an upper hemicontinuous
+  correspondence with closed values. Kakutani proved the theorem in finite dimension.
 
-Kakutani's theorem (`ConvexAnalysis.exists_mem_self_of_isClosed_graph`) is the case of a normed
-space, Tychonoff's theorem
-(`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`) the case of a
-single-valued correspondence. Fan and Glicksberg assume a Hausdorff space; the proof below does
-not need it.
+Tychonoff's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`)
+is the case `Φ x = {f x}` of a single-valued correspondence, but only in a Hausdorff (or just T1)
+space, where the values `{f x}` are closed; without this, Tychonoff's theorem fails (see
+`ConvexAnalysis.Tychonoff`). Fan and Glicksberg assume a Hausdorff space; the proof below does not
+need it.
 
 ## Implementation notes
 
-The proof is Kakutani's (`ConvexAnalysis.Kakutani`) with neighbourhoods of `0` in place of balls.
-For every neighbourhood `V` of `0`, some `z ∈ K` is a convex combination of values `Φ a` at points
-`a ∈ K` with `a - z ∈ V` (`ConvexAnalysis.exists_mem_convexHull_biUnion_sub_mem`). These sets of
-approximate fixed points generate a filter; let `x ∈ K` be the limit of an ultrafilter finer than
-it. If `x ∉ Φ x`, there is a convex open neighbourhood `U` of `0` with `x + U` and `Φ x + U`
-disjoint. By upper hemicontinuity, `Φ a ⊆ Φ x + U` for `a ∈ K` near `x`; since `Φ x + U` is
-convex, approximate fixed points `z` close to `x` lie in `Φ x + U` and in `x + U`, a
-contradiction. For a closed convex domain `C` and values in a compact set `L`, the closed convex
-hull of `L ∩ C` is compact in a complete space (`TotallyBounded.convexHull`), and the compact case
-applies to it.
+The proof is Kakutani's, with neighbourhoods of `0` in place of balls and an ultrafilter in place
+of a convergent sequence. For every neighbourhood `V` of `0`, some `z ∈ K` is a convex combination
+of values `Φ a` at points `a ∈ K` with `a - z ∈ V`
+(`ConvexAnalysis.exists_mem_convexHull_biUnion_sub_mem`). These sets of approximate fixed points
+generate a filter; let `x ∈ K` be the limit of an ultrafilter finer than it. If `x ∉ Φ x`, there
+is a convex open neighbourhood `U` of `0` with `x + U` and `Φ x + U` disjoint. By upper
+hemicontinuity, `Φ a ⊆ Φ x + U` for `a ∈ K` near `x`; since `Φ x + U` is convex, approximate fixed
+points `z` close to `x` lie in `Φ x + U` and in `x + U`, a contradiction. For a closed convex
+domain `C` and values in a compact set `L`, the closed convex hull of `L ∩ C` is compact in a
+complete space (`TotallyBounded.convexHull`), and the compact case applies to it.
 
+The relation between closed graphs and upper hemicontinuity is in `ConvexAnalysis.Kakutani`.
 Mathlib has no Kakutani or Fan–Glicksberg theorem and no open pull request for them (searched on
 2026-11-30).
 
@@ -156,9 +163,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [UniformSpace E] [IsUniform
 /-- The **Kakutani–Fan–Glicksberg fixed point theorem** for a compact correspondence: in a complete
 locally convex real topological vector space, a correspondence `Φ` on a nonempty closed convex set
 `C` with nonempty convex values in `C`, all contained in a compact set `L`, and with closed graph
-`{(x, y) | x ∈ C, y ∈ Φ x}`, has a fixed point. Bohnenblust and Karlin proved a version in Banach
-spaces. The proof applies the compact case to the closed convex hull of `L ∩ C`, which is compact
-because the space is complete. -/
+`{(x, y) | x ∈ C, y ∈ Φ x}`, has a fixed point. In Banach spaces this is the theorem of
+Bohnenblust and Karlin. The proof applies the compact case to the closed convex hull of `L ∩ C`,
+which is compact because the space is complete. -/
 theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_completeSpace {C L : Set E}
     (hC : IsClosed C) (hCc : Convex ℝ C) (hne : C.Nonempty) (hL : IsCompact L) {Φ : E → Set E}
     (hΦC : ∀ x ∈ C, Φ x ⊆ C) (hΦL : ∀ x ∈ C, Φ x ⊆ L) (hΦne : ∀ x ∈ C, (Φ x).Nonempty)
@@ -181,5 +188,43 @@ theorem exists_mem_self_of_isClosed_graph_of_isCompact_of_completeSpace {C L : S
   exact ⟨x, hKC hxK, hx⟩
 
 end Complete
+
+/-! ### Kakutani's fixed point theorem in normed spaces -/
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Kakutani's fixed point theorem**. Let `K` be a nonempty compact convex set in a real
+normed space, and `Φ` a correspondence on `K` with nonempty convex values in `K` whose graph
+`{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point: `x ∈ Φ x` for some `x ∈ K`.
+Kakutani proved it in finite dimension; here it is the case of a normed space of the
+Kakutani–Fan–Glicksberg theorem `exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`. -/
+theorem exists_mem_self_of_isClosed_graph {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
+    (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
+    (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
+    (hΦg : IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ Φ p.1}) :
+    ∃ x ∈ K, x ∈ Φ x :=
+  exists_mem_self_of_isClosed_graph_of_locallyConvexSpace hK hKc hne hΦK hΦne hΦc hΦg
+
+/-- **Kakutani's fixed point theorem**, for a correspondence `Φ` with closed graph
+`{(x, y) | y ∈ Φ x}` in `E × E` and nonempty convex values in `K` on `K`. -/
+theorem exists_mem_self_of_isClosed_graph' {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
+    (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
+    (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
+    (hΦg : IsClosed {p : E × E | p.2 ∈ Φ p.1}) :
+    ∃ x ∈ K, x ∈ Φ x :=
+  exists_mem_self_of_isClosed_graph_of_locallyConvexSpace' hK hKc hne hΦK hΦne hΦc hΦg
+
+/-- **Kakutani's fixed point theorem**, textbook form: an upper hemicontinuous correspondence on a
+nonempty compact convex set `K` with nonempty closed convex values in `K` has a fixed point. -/
+theorem exists_mem_self_of_upperHemicontinuousOn {K : Set E} (hK : IsCompact K)
+    (hKc : Convex ℝ K) (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
+    (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))
+    (hΦcl : ∀ x ∈ K, IsClosed (Φ x)) (hΦ : UpperHemicontinuousOn Φ K) :
+    ∃ x ∈ K, x ∈ Φ x :=
+  exists_mem_self_of_upperHemicontinuousOn_of_locallyConvexSpace hK hKc hne hΦK hΦne hΦc hΦcl hΦ
+
+end Normed
 
 end ConvexAnalysis

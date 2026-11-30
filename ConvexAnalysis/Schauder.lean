@@ -16,8 +16,7 @@ public import ConvexAnalysis.Simplex
   `ConvexAnalysis.centerMass_max_sub_dist_mem_convexHull`: the **Schauder projection**. If the
   balls `ball (a i) ε` cover `S`, the convex combination `∑ᵢ (wᵢ y / ∑ⱼ wⱼ y) • v i` with the
   weights `wᵢ y = max 0 (ε - dist y (a i))` depends continuously on `y ∈ S` and involves only the
-  values `v i` with `dist y (a i) < ε`. Kakutani's theorem (`ConvexAnalysis.Kakutani`) uses it
-  too. `ConvexAnalysis.continuousOn_centerMass` and
+  values `v i` with `dist y (a i) < ε`. `ConvexAnalysis.continuousOn_centerMass` and
   `ConvexAnalysis.centerMass_mem_convexHull_image` are the same for any continuous nonnegative
   weights.
 * `ConvexAnalysis.exists_isFixedPt_centerMass`: a Schauder projection

@@ -168,7 +168,8 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   `O(1/k)` in the values; gradient descent and the proximal point method as special cases
 - [x] FISTA: `F x_{N+1} - F x⋆ ≤ L ‖x₀ - x⋆‖² / (2 t_N²)` for any momentum sequence with
   `t (k + 1)² - t (k + 1) ≤ t k²` (`fista_rate`), hence `O(1/k²)` for the Beck–Teboulle sequence
-  (`fista_rate_beckTeboulle`) and for `t k = (k + 2) / 2` (`fista_rate_of_linear`)
+  (`fista_rate_beckTeboulle`) and for `t k = (k + a) / a`, `a ≥ 2` (`fista_rate_of_linear`,
+  `a² L ‖x₀ - x⋆‖² / (2 (N + a)²)`), from the Lyapunov lemmas `fista_lyapunov_succ_le`, `fista_lyapunov_le`
 - [x] sufficient decrease and Fejér monotonicity of the proximal gradient step; linear convergence of the iterates for
   strongly convex `f`; ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
 
@@ -182,15 +183,18 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   with `γ ∈ (0, 2 / L)` (ISTA in particular) and gradient descent with `γ ∈ (0, 2 / L)` converge weakly to a
   minimizer, in norm in finite dimension, all through the Picard iteration of a nonexpansive map
 
-- [x] convergence of the iterates of FISTA (`FistaConvergence.lean`): for momentum weights with `t 0 = 1`, `t k ≥ 1`,
-  `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, both `x k` and `y k` converge weakly to a minimizer of `f + g`, in
-  norm in finite dimension; this covers the Beck–Teboulle momentum and `t k = (k + a) / a` for every `a ≥ 2`, the
-  critical case `a = 2` included. FISTA is not Fejér monotone, so the argument of `IterateConvergence.lean` does not
-  apply; for the Beck–Teboulle momentum this was an open problem until October 2025 (U. Jang, E. K. Ryu, arXiv
-  2510.23513; R. I. Boţ, J. Fadili, D.-K. Nguyen, arXiv 2510.22715). The proof follows the self-contained Hilbert-space
-  account of Bauschke and Moursi (arXiv 2601.15398): the Lyapunov energy bounds the iterates, weak cluster points are
-  minimizers, the inner products `⟪x k, z₁ - z₂⟫` converge by the averaging lemma of Boţ–Chenchene–Csetnek–Hulett
-  (arXiv 2505.14389), and Salzo's form of Opial's lemma (arXiv 2511.12665) concludes.
+- [x] convergence of the iterates of FISTA (`FistaConvergence.lean`): for momentum weights with `t k ≥ 1`,
+  `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞` (no `t 0 = 1` or `y 0 = x 0` needed), both `x k` and `y k` converge
+  weakly to a minimizer of `f + g`, in norm in finite dimension; this covers the Beck–Teboulle momentum and
+  `t k = (k + a) / a` for every `a ≥ 2`, the critical case `a = 2` included. FISTA is not Fejér monotone, so the
+  argument of `IterateConvergence.lean` does not apply; for the Beck–Teboulle momentum this was an open problem until
+  October 2025 (U. Jang, E. K. Ryu, arXiv 2510.23513; R. I. Boţ, J. Fadili, D.-K. Nguyen, arXiv 2510.22715). The
+  theorem is a mild generalization of Theorem 6.1 of Bauschke and Moursi's self-contained Hilbert-space account (arXiv
+  2601.15398), whose proof it follows; they assume `t k ≥ (k + 2) / 2`, which excludes `a > 2`, the case of Chambolle
+  and Dossal (JOTA 166, 2015), here reproved by the same argument. Steps: the Lyapunov energy bounds the iterates,
+  weak cluster points are minimizers, the inner products `⟪x k, z₁ - z₂⟫` converge by an averaging lemma, and Salzo's
+  form of Opial's lemma (arXiv 2511.12665, now in `WeakConvergence.lean`, from which Opial's lemma is derived)
+  concludes.
 
 ## M8. Further topics
 - [x] Ekeland's variational principle (complete metric spaces; `Ekeland.lean`), with Caristi's fixed point theorem and
@@ -215,22 +219,25 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   is dense in `dom f` and the range of `∂f` is dense in `dom f*`
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
-  closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
-- [x] Kakutani's theorem in real normed spaces (Bohnenblust–Karlin), Tychonoff's fixed point theorem in Hausdorff locally
-  convex spaces (`Tychonoff.lean`, also in the Granas–Dugundji form) and the **Kakutani–Fan–Glicksberg theorem**
-  (`KakutaniFanGlicksberg.lean`, closed graph or upper hemicontinuous with closed values, nonempty convex values, on a
-  compact convex set of a locally convex space; no Hausdorff assumption needed), with a form for closed convex domains
-  and compact range in complete spaces; all through one approximation lemma with gauges of convex neighbourhoods
-- [x] the **hairy ball theorem** (`HairyBall.lean`): on a sphere in odd dimension every continuous tangent field vanishes
-  somewhere, and every continuous self-map of the sphere has a fixed or an antipodal point; Milnor's analytic proof with
-  the volume polynomial of `Brouwer.lean`, a smooth approximation from Mathlib's partitions of unity, and the root `i`
-  of `(1 + X²)ⁿ` with odd `n`
+  closed-graph correspondences (then `Kakutani.lean`, now `KakutaniFanGlicksberg.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
+- [x] Tychonoff's fixed point theorem in Hausdorff locally convex spaces (`Tychonoff.lean`, also in the Granas–Dugundji
+  form) and the **Kakutani–Fan–Glicksberg theorem** (`KakutaniFanGlicksberg.lean`, closed graph or upper
+  hemicontinuous with closed values, nonempty convex values, on a compact convex set of a locally convex space; no
+  Hausdorff assumption needed), with Kakutani's theorem in normed spaces as a corollary and, in complete spaces, the
+  form for closed convex domains and compact range (Bohnenblust–Karlin in Banach spaces); both through one
+  approximation lemma with gauges of convex neighbourhoods. `Hemicontinuity.lean` (formerly `Kakutani.lean`) keeps
+  the closed-graph criteria. Open: Himmelberg's form (convex domain, values in a compact subset, no completeness)
+- [x] the **hairy ball theorem** (`HairyBall.lean`): on an even-dimensional sphere (the unit sphere of a space of odd
+  dimension) every continuous tangent field vanishes somewhere, and every continuous map `g` of the sphere has a point
+  with `g x = c x`, in particular a fixed or an antipodal point; Milnor's analytic proof, sharing the volume
+  polynomial and the change of variables step with `Brouwer.lean`, a smooth approximation from Mathlib's partitions
+  of unity, and the root `i` of `(1 + X²)ⁿ` with odd `n`
 - [x] Poincaré–Miranda (`PoincareMiranda.lean`, on boxes in `ι → ℝ` and `EuclideanSpace ℝ ι`, also with signs chosen per
   coordinate as in Miranda's existence test of interval methods), the KKM lemma in any real topological vector space
   and Ky Fan's infinite version for KKM maps (`IsKKMMap`, `KKM.lean`), and Schauder's fixed point theorem in real normed
   spaces, also in the Granas–Dugundji form (`C` convex, `f` maps `C` into a compact `L ⊆ C`, no completeness) and, in
   Banach spaces, for closed convex `C` with a totally bounded image (`Schauder.lean`); all from Brouwer through the
-  probability simplex (`Simplex.lean`) and one Schauder projection lemma, which Kakutani's theorem now shares
+  probability simplex (`Simplex.lean`) and one Schauder projection lemma
 
 ## M9. Open items of M1–M8
 
@@ -469,6 +476,20 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   corollary of the Hilbert-space rule; duplicated helpers shared (`ConvexOn.add_sum_mul`,
   `strongDual_prod_apply_eq_inner`, `tendsto_add_smul`); stale docstrings; a sensitivity theorem `-μ ∈ ∂v 0`. Not done:
   an equality chain rule under regularity.
+
+- 2026-11-30, review of the fourth part of M9 (commit `cf250d8`: FISTA iterates, hairy ball, Tychonoff,
+  Kakutani–Fan–Glicksberg). No wrong statement; FISTA's conventions against Beck–Teboulle and Chambolle–Dossal, the
+  arXiv citations and Bauschke–Moursi's Theorem 6.1 checked. Fixed: the FISTA theorem is credited as a mild
+  generalization of Bauschke–Moursi (and `a > 2` to Chambolle–Dossal), and needs neither `t 0 = 1` nor `y 0 = x 0`;
+  FISTA's Lyapunov lemmas moved to `Algorithms.lean`, from which `fista_rate` follows; `fista_rate_of_linear` for every
+  `a ≥ 2` (the old statement is `fista_rate_of_linear_two`); Salzo's lemma and weak ⇒ norm convergence in finite
+  dimension in `WeakConvergence.lean`, Opial's lemma derived from Salzo's; the Milnor steps shared between
+  `Brouwer.lean` and `HairyBall.lean` (no copies); Kakutani in normed spaces as a corollary of
+  Kakutani–Fan–Glicksberg, the second proof removed, `Kakutani.lean` renamed `Hemicontinuity.lean`; the
+  Bohnenblust–Karlin attribution; "even-dimensional sphere"; Tychonoff as the single-valued case of KFG only in T1
+  spaces; the hairy ball corollary `g x = c x`; an unverified lemma number (Boţ–Chenchene–Csetnek–Hulett) dropped.
+  Moved to `Basic.lean`: `ConvexFun.convex_setOf_le_coe`, `ConvexFun.eq_bot_of_lowerSemicontinuous` and its two
+  companions, `isMinOn_const_mul_iff`, `IsProper.isMinOn_coe_add_iff`. Open: Himmelberg's form of KFG.
 
 ## Open questions for the author
 

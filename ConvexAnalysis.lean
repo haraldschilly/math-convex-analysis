@@ -18,7 +18,7 @@ import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Polyhedral
 import ConvexAnalysis.Gradient
 import ConvexAnalysis.KKT
-import ConvexAnalysis.Kakutani
+import ConvexAnalysis.Hemicontinuity
 import ConvexAnalysis.Nash
 import ConvexAnalysis.LinearProgramming
 import ConvexAnalysis.Cocoercive

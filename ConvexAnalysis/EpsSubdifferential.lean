@@ -34,9 +34,9 @@ public import ConvexAnalysis.SumRule
 * `ConvexAnalysis.forall_nonempty_epsSubdifferential_iff`: for finite `f x`, `∂_ε f x ≠ ∅` for
   all `ε > 0` iff `f** x = f x`; `ConvexAnalysis.ConvexFun.nonempty_epsSubdifferential`: this holds
   at every point where a lower semicontinuous convex `f` is finite. Such an `f` never takes the
-  value `⊥` (`ConvexAnalysis.ConvexFun.ne_bot_of_lowerSemicontinuous`): a lower semicontinuous
-  convex function with a value `⊥` is `⊥` on its whole domain
-  (`ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`).
+  value `⊥` (`ConvexAnalysis.ConvexFun.ne_bot_of_lowerSemicontinuous`, in
+  `ConvexAnalysis.Basic`): a lower semicontinuous convex function with a value `⊥` is `⊥` on its
+  whole domain (`ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`).
 * `ConvexAnalysis.ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂_ε f* u` iff
   `u ∈ ∂_ε f x`, for lower semicontinuous convex `f` that never takes the value `⊥`.
 * `ConvexAnalysis.HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`: the
@@ -92,46 +92,6 @@ open Set Filter Topology
 open scoped InnerProductSpace
 
 namespace ConvexAnalysis
-
-section Bot
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
-  [ContinuousSMul ℝ E] {f : E → EReal}
-
-/-- A lower semicontinuous convex function that takes the value `⊥` somewhere is `⊥` on its whole
-domain: convexity spreads `⊥` along the segment `[y, z)` from a point `y` with `f y = ⊥` to a
-point `z` of the domain (`ConvexFun.apply_smul_add_smul_eq_bot`), and lower semicontinuity at `z`
-gives `f z = ⊥` [BC, Chapter 9]. -/
-theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    {y z : E} (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
-  have hc : Tendsto (fun t : ℝ ↦ (1 - t) • y + t • z) (𝓝[<] 1) (𝓝 z) := by
-    have h : ContinuousAt (fun t : ℝ ↦ (1 - t) • y + t • z) 1 := by fun_prop
-    simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-  have hbot : ∀ᶠ t in 𝓝[<] (1 : ℝ), f ((1 - t) • y + t • z) = ⊥ := by
-    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with t ht
-    exact hf.apply_smul_add_smul_eq_bot hy hz (sub_pos.2 ht.2) ht.1.le (sub_add_cancel 1 t)
-  by_contra hne
-  obtain ⟨t, ht1, ht2⟩ :=
-    ((hc.eventually (hlsc z ⊥ (bot_lt_iff_ne_bot.2 hne))).and hbot).exists
-  rw [ht2] at ht1
-  exact lt_irrefl _ ht1
-
-/-- A lower semicontinuous convex function with one finite value never takes the value `⊥`
-(`ConvexFun.eq_bot_of_lowerSemicontinuous`). -/
-theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    {x : E} {r : ℝ} (hx : f x = r) (y : E) : f y ≠ ⊥ := fun hy ↦ by
-  have h := hf.eq_bot_of_lowerSemicontinuous hlsc hy (z := x)
-    (by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r)
-  rw [hx] at h
-  exact EReal.coe_ne_bot r h
-
-/-- A lower semicontinuous convex function with one finite value is proper. -/
-theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) {x : E} {r : ℝ} (hx : f x = r) : IsProper f :=
-  ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hf.ne_bot_of_lowerSemicontinuous hlsc hx y), x,
-    by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r⟩
-
-end Bot
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 

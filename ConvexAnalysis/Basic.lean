@@ -44,6 +44,9 @@ defines the basic notions for `f : E → EReal`.
 * `ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph`: `f` is lower semicontinuous iff its
   epigraph in `E × ℝ` is closed. It is `protected`, since Mathlib has a root lemma of the same name
   for the epigraph with heights in `EReal`.
+* `ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`: a lower semicontinuous convex function
+  that takes the value `⊥` somewhere is `⊥` on its domain; so it is proper as soon as it has one
+  finite value (`ConvexAnalysis.ConvexFun.isProper_of_lowerSemicontinuous`).
 * `ConvexAnalysis.convexFun_convexIndicator_iff`: the indicator of `C` is convex iff `C` is convex.
 * `ConvexAnalysis.lowerSemicontinuous_convexIndicator_iff`: the indicator of `C` is lower
   semicontinuous iff `C` is closed.
@@ -116,6 +119,34 @@ theorem epigraph_coe (f : α → ℝ) :
   ext p
   simp [EReal.coe_le_coe_iff]
 
+/-- Minimizers of `f + g` for a real valued `f` and a proper `g`: `z` minimizes `f + g` iff
+`g z = s` is finite and `f z + s ≤ f w + r` whenever `g w = r` is finite. This is the form in
+which minimizers of `f + g` appear in `proxGradStep_inv_eq_self_iff` and in the convergence
+results for the forward–backward method. -/
+theorem IsProper.isMinOn_coe_add_iff {f : α → ℝ} {g : α → EReal} (hg : IsProper g) {z : α} :
+    IsMinOn (fun x ↦ (f x : EReal) + g x) univ z ↔
+      ∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r := by
+  rw [isMinOn_univ_iff]
+  constructor
+  · intro h
+    obtain ⟨w₀, hw₀⟩ := hg.nonempty_effectiveDomain
+    obtain ⟨r₀, hr₀⟩ : ∃ r : ℝ, g w₀ = r := ⟨_, (EReal.coe_toReal hw₀.ne (hg.ne_bot w₀)).symm⟩
+    have hz : g z ≠ ⊤ := fun htop ↦ by
+      have h1 := h w₀
+      rw [htop, EReal.coe_add_top, hr₀, ← EReal.coe_add, top_le_iff] at h1
+      exact EReal.coe_ne_top _ h1
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, g z = s := ⟨_, (EReal.coe_toReal hz (hg.ne_bot z)).symm⟩
+    refine ⟨s, hs, fun w r hw ↦ ?_⟩
+    have h1 := h w
+    rwa [hs, hw, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
+  · rintro ⟨s, hs, hmin⟩ w
+    rcases eq_or_ne (g w) ⊤ with htop | hw
+    · rw [htop, EReal.coe_add_top]
+      exact le_top
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, g w = r := ⟨_, (EReal.coe_toReal hw (hg.ne_bot w)).symm⟩
+    rw [hs, hr, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    exact hmin w r hr
+
 end Order
 
 section Scaling
@@ -184,6 +215,12 @@ theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a 
 theorem bot_lt_coe_mul_iff {c : ℝ} (hc : 0 < c) {a : EReal} : ⊥ < (c : EReal) * a ↔ ⊥ < a := by
   conv_lhs => rw [← EReal.coe_mul_bot_of_pos hc]
   exact coe_mul_lt_coe_mul_iff hc
+
+/-- Multiplying an `EReal` valued function by a constant `γ > 0` does not change its
+minimizers. -/
+theorem isMinOn_const_mul_iff {γ : ℝ} {α : Type*} {φ : α → EReal} (hγ : 0 < γ) {s : Set α}
+    {z : α} : IsMinOn (fun w ↦ (γ : EReal) * φ w) s z ↔ IsMinOn φ s z := by
+  simp only [isMinOn_iff, coe_mul_le_coe_mul_iff hγ]
 
 variable {α : Type*} {f : α → EReal} {c : ℝ}
 
@@ -411,6 +448,14 @@ theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :
   rw [effectiveDomain_eq_image_epigraph]
   exact hf.linear_image (LinearMap.fst ℝ E ℝ)
 
+/-- The sublevel sets `{x | f x ≤ t}`, `t : ℝ`, of a convex function are convex. -/
+theorem ConvexFun.convex_setOf_le_coe {f : E → EReal} (hf : ConvexFun f) (t : ℝ) :
+    Convex ℝ {x | f x ≤ t} := by
+  intro x hx y hy a b ha hb hab
+  have h := hf (show (x, t) ∈ epigraph f from hx) (show (y, t) ∈ epigraph f from hy) ha hb hab
+  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at h
+  rwa [← add_mul, hab, one_mul] at h
+
 end Convex
 
 section Topology
@@ -477,6 +522,48 @@ theorem lowerSemicontinuous_const_mul {f : α → EReal} (hf : LowerSemicontinuo
   · exact (mulOrderIso hc).continuous.comp_lowerSemicontinuous hf (mulOrderIso hc).monotone
 
 end Topology
+
+section Bot
+
+open Filter Topology
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+  [ContinuousSMul ℝ E] {f : E → EReal}
+
+/-- A lower semicontinuous convex function that takes the value `⊥` somewhere is `⊥` on its whole
+domain: convexity spreads `⊥` along the segment `[y, z)` from a point `y` with `f y = ⊥` to a
+point `z` of the domain (`ConvexFun.apply_smul_add_smul_eq_bot`), and lower semicontinuity at `z`
+gives `f z = ⊥` [BC, Chapter 9]. -/
+theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    {y z : E} (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
+  have hc : Tendsto (fun t : ℝ ↦ (1 - t) • y + t • z) (𝓝[<] 1) (𝓝 z) := by
+    have h : ContinuousAt (fun t : ℝ ↦ (1 - t) • y + t • z) 1 := by fun_prop
+    simpa using h.tendsto.mono_left nhdsWithin_le_nhds
+  have hbot : ∀ᶠ t in 𝓝[<] (1 : ℝ), f ((1 - t) • y + t • z) = ⊥ := by
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with t ht
+    exact hf.apply_smul_add_smul_eq_bot hy hz (sub_pos.2 ht.2) ht.1.le (sub_add_cancel 1 t)
+  by_contra hne
+  obtain ⟨t, ht1, ht2⟩ :=
+    ((hc.eventually (hlsc z ⊥ (bot_lt_iff_ne_bot.2 hne))).and hbot).exists
+  rw [ht2] at ht1
+  exact lt_irrefl _ ht1
+
+/-- A lower semicontinuous convex function with one finite value never takes the value `⊥`
+(`ConvexFun.eq_bot_of_lowerSemicontinuous`). -/
+theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    {x : E} {r : ℝ} (hx : f x = r) (y : E) : f y ≠ ⊥ := fun hy ↦ by
+  have h := hf.eq_bot_of_lowerSemicontinuous hlsc hy (z := x)
+    (by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r)
+  rw [hx] at h
+  exact EReal.coe_ne_bot r h
+
+/-- A lower semicontinuous convex function with one finite value is proper. -/
+theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) {x : E} {r : ℝ} (hx : f x = r) : IsProper f :=
+  ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hf.ne_bot_of_lowerSemicontinuous hlsc hx y), x,
+    by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r⟩
+
+end Bot
 
 section Indicator
 
