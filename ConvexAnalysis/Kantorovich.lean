@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -15,12 +16,13 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 # The Kantorovich theorem for Newton's method
 
 Let `F : E → G` be a map between real Banach spaces with derivative `F'`. Newton's method
-`x (k + 1) = x k - F'(x k)⁻¹ F(x k)` converges from `x₀` to a zero of `F` under conditions at
-`x₀` only: `F' x₀` is invertible, `‖F'(x₀)⁻¹‖ ≤ β`, `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `F'` is `L`-Lipschitz
-on a set `D ⊇ closedBall x₀ t⋆`, and `h = β L η ≤ 1 / 2`. The proof compares the iterates with
-Newton's method for the scalar majorant `φ t = β L / 2 t² - t + η`, which starts at `0` and
-increases to the smaller zero `t⋆ = (1 - √(1 - 2 h)) / (β L)` of `φ` (Kantorovich's majorant
-method).
+`x (k + 1) = x k - F'(x k)⁻¹ F(x k)` converges from `x₀` to a zero of `F` if `F' x₀` is
+invertible, `‖F'(x₀)⁻¹‖ ≤ β`, `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `F'` is `L`-Lipschitz on a set
+`D ⊇ closedBall x₀ t⋆`, and `h = β L η ≤ 1 / 2`. The theorem is semilocal: no zero is assumed
+to exist, the hypotheses concern `x₀` and the ball around it, and the zero is part of the
+conclusion. The proof compares the iterates with Newton's method for the scalar majorant
+`φ t = β L / 2 t² - t + η`, which starts at `0` and increases to the smaller zero
+`t⋆ = (1 - √(1 - 2 h)) / (β L)` of `φ` (Kantorovich's majorant method).
 
 Everything is proved in the affine covariant form of Deuflhard, with the single Lipschitz condition
 `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`; the classical form is the case `ω = β L`
@@ -49,17 +51,33 @@ Everything is proved in the affine covariant form of Deuflhard, with the single 
   `ConvexAnalysis.norm_sub_newtonSeq_le_pow` and `ConvexAnalysis.norm_sub_newtonSeq_le_pow_div`
   (the form `(2 h)^(2^k) η / (2^k h)` for `h > 0`), and uniqueness
   `ConvexAnalysis.eq_of_tendsto_newtonSeq`, `ConvexAnalysis.eq_of_tendsto_newtonSeq_of_mem_union`.
-* `ConvexAnalysis.newtonSeq_local_quadratic`, `ConvexAnalysis.norm_newtonSeq_sub_le_of_local`,
-  `ConvexAnalysis.tendsto_newtonSeq_of_local`: **local quadratic convergence** near a zero `xs`
-  with `F' xs` invertible and `F'(xs)⁻¹ F'` `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3`.
+* **Local quadratic convergence** near a zero `xs` with `F' xs` invertible and `F'(xs)⁻¹ F'`
+  `ω`-Lipschitz on `closedBall xs ρ`, `ω ρ < 2 / 3` [TW, Rheinboldt]: from every
+  `x₀ ∈ closedBall xs ρ` the iterates stay in the ball
+  (`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`), are defined
+  (`ConvexAnalysis.isInvertible_newtonSeq_of_mem_closedBall`), satisfy
+  `‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`
+  (`ConvexAnalysis.norm_newtonSeq_succ_sub_le_of_mem_closedBall`) and
+  `‖x k - xs‖ ≤ q ^ k ‖x₀ - xs‖` (`ConvexAnalysis.norm_newtonSeq_sub_le_of_mem_closedBall`), and
+  converge to `xs` (`ConvexAnalysis.tendsto_newtonSeq_of_mem_closedBall`). For `ω ρ < 2`, `xs` is
+  the only zero in `closedBall xs ρ` (`ConvexAnalysis.eq_of_mem_closedBall_of_apply_eq_zero`).
 * `ConvexAnalysis.newtonMap_equiv_comp`, `ConvexAnalysis.newtonSeq_equiv_comp`: affine covariance,
   Newton's method for `A ∘ F` is Newton's method for `F`.
 * `ConvexAnalysis.isInvertible_of_norm_one_sub_lt`,
   `ConvexAnalysis.norm_inverse_le_of_norm_one_sub_lt`: Banach's perturbation lemma.
 * `ConvexAnalysis.norm_sub_sub_apply_le_of_segment_subset`: the linearization error
-  `‖F b - F a - F' a (b - a)‖ ≤ ω / 2 ‖b - a‖²` for `F'` Lipschitz at `a` on a segment.
+  `‖F b - F a - F' a (b - a)‖ ≤ ω / 2 ‖b - a‖²` for `F'` Lipschitz at `a` on a segment;
+  `ConvexAnalysis.norm_sub_sub_apply_le_of_lipschitz` is the case of a globally Lipschitz `F'`.
 * Scalar facts on the majorant sequence, among them the error bound
   `ConvexAnalysis.kantorovichRadius_sub_kantorovichSeq_le_pow`.
+
+Minimization, for `F = ∇f` on a real Hilbert space:
+* `ConvexAnalysis.eventually_le_of_hasFDerivAt_gradient`,
+  `ConvexAnalysis.eventually_lt_of_hasFDerivAt_gradient`: the **second-order sufficient
+  condition**. If `∇f x = 0` and the Hessian `B` at `x` satisfies `B ⪰ μ I` with `μ > 0`, then
+  `f x + c ‖y - x‖² ≤ f y` near `x` for every `c < μ / 2`, so `x` is a strict local minimizer.
+* `ConvexAnalysis.newton_kantorovich_isLocalMin`: if moreover the Hessian at `x₀` satisfies
+  `A x₀ ⪰ μ I` and `L η < μ / 2`, then Newton's method converges to a strict local minimizer.
 
 ## Implementation notes
 
@@ -81,6 +99,22 @@ Everything is proved in the affine covariant form of Deuflhard, with the single 
   `‖x (k + 1) - x k‖ ≤ t (k + 1) - t k`. Uniqueness uses
   `‖y - x (k + 1)‖ ≤ ω ‖y - x k‖² / (2 (1 - ω t k))`, compared with the recursions of `t⋆ - t k`
   and `t⋆⋆ - t k`.
+* The local theorem assumes `‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` with the inverse at the zero
+  `xs`, and `ω ρ < 2 / 3`; this is the condition `r A < 1 / 3` of Traub and Woźniakowski [TW] with
+  `A = ω / 2`, and the contraction factor `q = ω ρ / (2 (1 - ω ρ))` is their `q`; the radius
+  `2 / (3 β L)` for the classical condition is due to Rheinboldt. Deuflhard's local theorem
+  [Deuflhard, Chapter 2] uses a different, affine covariant Lipschitz condition with the inverse
+  at varying points. Uniqueness of the zero needs only `ω ρ < 2`: the linearization error at `xs`
+  gives `‖y - xs‖ ≤ ω / 2 ‖y - xs‖²` for every zero `y`.
+* The second-order sufficient condition is proved from the Fréchet derivative of the gradient at
+  the critical point alone (Peano remainder), so no Lipschitz condition near the minimizer is
+  needed; in `ConvexAnalysis.newton_kantorovich_isLocalMin` the Lipschitz condition on `D`
+  transports `A x₀ ⪰ μ I` to `A x⋆ ⪰ (μ - L t⋆) I`, and `L t⋆ < μ` follows from `L η < μ / 2`.
+  On 2026-11-30 Mathlib had second derivative tests only in dimension one
+  (`isLocalMin_of_deriv_deriv_pos`); the open PR #26803 proves `second_derivative_test`
+  (`IsLocalMin` for a `C²` function on a finite-dimensional space with positive definite second
+  derivative). The statements here are for gradients on Hilbert spaces, use only the derivative
+  of the gradient at the point, and give quadratic growth and strict minimality.
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no Kantorovich
   theorem; on 2026-11-30 no Mathlib PR mentioned "Kantorovich" except the closed PR #15212
   (fundamental theorem of calculus in Banach spaces), and optlib has no Newton method. Nothing is
@@ -94,6 +128,10 @@ Everything is proved in the affine covariant form of Deuflhard, with the single 
 * J. M. Ortega, *The Newton–Kantorovich theorem*, Amer. Math. Monthly 75 (1968), 658–660.
 * P. Deuflhard, *Newton Methods for Nonlinear Problems: Affine Invariance and Adaptive
   Algorithms*, Springer 2004, Chapter 2.
+* [TW] J. F. Traub, H. Woźniakowski, *Convergence and complexity of Newton iteration for
+  operator equations*, J. ACM 26 (1979), 250–258.
+* W. C. Rheinboldt, *An adaptive continuation process for solving systems of nonlinear
+  equations*, Banach Center Publ. 3 (1978), 129–142.
 
 ## Tags
 
@@ -561,6 +599,15 @@ theorem norm_sub_sub_apply_le_of_segment_subset (hab : segment ℝ a b ⊆ D)
     (right_mem_Icc.2 zero_le_one)
   simpa [g, d] using key
 
+/-- The linearization error of a map `F` with an `ω`-Lipschitz derivative `F'`:
+`‖F (x + h) - F x - F' x h‖ ≤ ω / 2 ‖h‖²`. This is
+`ConvexAnalysis.norm_sub_sub_apply_le_of_segment_subset` for `D = univ`. -/
+theorem norm_sub_sub_apply_le_of_lipschitz (hF : ∀ x, HasFDerivAt F (F' x) x)
+    (hL : ∀ x y, ‖F' x - F' y‖ ≤ ω * ‖x - y‖) (x h : E) :
+    ‖F (x + h) - F x - F' x h‖ ≤ ω / 2 * ‖h‖ ^ 2 := by
+  simpa using norm_sub_sub_apply_le_of_segment_subset (subset_univ (segment ℝ x (x + h)))
+    (fun y _ ↦ (hF y).hasFDerivWithinAt) (fun y _ ↦ hL y x)
+
 end Remainder
 
 section Normalized
@@ -932,48 +979,61 @@ variable [CompleteSpace E] {xs : E} {ρ : ℝ} (hFs : F xs = 0) (hA : (F' xs).Is
   (hL : ∀ x ∈ D, ∀ y ∈ D, ‖(F' xs).inverse ∘L (F' x - F' y)‖ ≤ ω * ‖x - y‖)
   (hρ : ω * ρ < 2 / 3) (hx₀ : x₀ ∈ closedBall xs ρ)
 
-include hFs hA hω hD hF hL hρ hx₀
+include hFs hA hω hD hF hL hρ
 
-/-- **Local quadratic convergence of Newton's method**, with an affine covariant Lipschitz
-condition at the zero: let `xs` be a zero of `F` with `F' xs` invertible and
-`‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on `D ⊇ closedBall xs ρ`, `ω ρ < 2 / 3`. From any
-`x₀ ∈ closedBall xs ρ`, the Newton iterates are defined, stay in `closedBall xs ρ`, and
-`‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`. -/
-theorem newtonSeq_local_quadratic (k : ℕ) :
-    newtonSeq F F' x₀ k ∈ closedBall xs ρ ∧ (F' (newtonSeq F F' x₀ k)).IsInvertible ∧
-      ‖newtonSeq F F' x₀ (k + 1) - xs‖ ≤
-        ω * ‖newtonSeq F F' x₀ k - xs‖ ^ 2 / (2 * (1 - ω * ‖newtonSeq F F' x₀ k - xs‖)) := by
+/-- One Newton step from a point of `closedBall xs ρ`. -/
+private theorem local_step_aux {x : E} (hx : x ∈ closedBall xs ρ) :
+    (F' x).IsInvertible ∧
+      ‖newtonMap F F' x - xs‖ ≤ ω * ‖x - xs‖ ^ 2 / (2 * (1 - ω * ‖x - xs‖)) := by
   obtain ⟨A, h1, -, h3, h4⟩ := normalize_aux (η := ‖(F' xs).inverse (F xs)‖) hA le_rfl hF hL
   have hFs' : A (F xs) = 0 := by simp [hFs]
-  have hρ1 : ω * ρ < 1 := by linarith
-  have hρ0 : 0 ≤ ρ := dist_nonneg.trans (mem_closedBall.1 hx₀)
-  have key : ∀ x ∈ closedBall xs ρ, (F' x).IsInvertible ∧
-      ‖newtonMap F F' x - xs‖ ≤ ω * ‖x - xs‖ ^ 2 / (2 * (1 - ω * ‖x - xs‖)) := by
-    intro x hx
-    have h := local_aux (F := fun x ↦ A (F x)) h1 hFs' hω hD h3 h4 hρ1 hx
-    rw [newtonMap_equiv_comp] at h
-    exact ⟨ContinuousLinearMap.isInvertible_equiv_comp.1 h.1, h.2⟩
-  have hmem : ∀ k, newtonSeq F F' x₀ k ∈ closedBall xs ρ := by
-    intro k
-    induction k with
-    | zero => exact hx₀
-    | succ k ih =>
-      rw [newtonSeq_succ, mem_closedBall_iff_norm]
-      have he := mem_closedBall_iff_norm.1 ih
-      have hpos : 0 < 1 - ω * ‖newtonSeq F F' x₀ k - xs‖ := by
-        nlinarith [mul_le_mul_of_nonneg_left he hω]
-      refine (key _ ih).2.trans ?_
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left he hω, norm_nonneg (newtonSeq F F' x₀ k - xs),
-        mul_nonneg hω (norm_nonneg (newtonSeq F F' x₀ k - xs))]
-  exact ⟨hmem k, key _ (hmem k) |>.1, by rw [newtonSeq_succ]; exact (key _ (hmem k)).2⟩
+  have h := local_aux (F := fun x ↦ A (F x)) h1 hFs' hω hD h3 h4 (by linarith) hx
+  rw [newtonMap_equiv_comp] at h
+  exact ⟨ContinuousLinearMap.isInvertible_equiv_comp.1 h.1, h.2⟩
 
-/-- **Local convergence of Newton's method**: under the hypotheses of
-`ConvexAnalysis.newtonSeq_local_quadratic`, `‖x k - xs‖ ≤ q ^ k ‖x₀ - xs‖` with
+include hx₀
+
+/-- **Local convergence of Newton's method**, the iterates stay in the ball: let `xs` be a zero
+of `F` with `F' xs` invertible and `‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on
+`D ⊇ closedBall xs ρ`, `ω ρ < 2 / 3` [TW]. From any `x₀ ∈ closedBall xs ρ`, the Newton iterates
+stay in `closedBall xs ρ`. -/
+theorem newtonSeq_mem_closedBall_of_mem_closedBall (k : ℕ) :
+    newtonSeq F F' x₀ k ∈ closedBall xs ρ := by
+  induction k with
+  | zero => exact hx₀
+  | succ k ih =>
+    rw [newtonSeq_succ, mem_closedBall_iff_norm]
+    have he := mem_closedBall_iff_norm.1 ih
+    have hpos : 0 < 1 - ω * ‖newtonSeq F F' x₀ k - xs‖ := by
+      nlinarith [mul_le_mul_of_nonneg_left he hω]
+    refine (local_step_aux hFs hA hω hD hF hL hρ ih).2.trans ?_
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left he hω, norm_nonneg (newtonSeq F F' x₀ k - xs),
+      mul_nonneg hω (norm_nonneg (newtonSeq F F' x₀ k - xs))]
+
+/-- **Local convergence of Newton's method**, the iterates are defined: under the hypotheses of
+`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`, `F'` is invertible at every
+iterate. -/
+theorem isInvertible_newtonSeq_of_mem_closedBall (k : ℕ) :
+    (F' (newtonSeq F F' x₀ k)).IsInvertible :=
+  (local_step_aux hFs hA hω hD hF hL hρ
+    (newtonSeq_mem_closedBall_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀ k)).1
+
+/-- **Local quadratic convergence of Newton's method** [TW]: under the hypotheses of
+`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`,
+`‖x (k + 1) - xs‖ ≤ ω ‖x k - xs‖² / (2 (1 - ω ‖x k - xs‖))`. -/
+theorem norm_newtonSeq_succ_sub_le_of_mem_closedBall (k : ℕ) :
+    ‖newtonSeq F F' x₀ (k + 1) - xs‖ ≤
+      ω * ‖newtonSeq F F' x₀ k - xs‖ ^ 2 / (2 * (1 - ω * ‖newtonSeq F F' x₀ k - xs‖)) := by
+  rw [newtonSeq_succ]
+  exact (local_step_aux hFs hA hω hD hF hL hρ
+    (newtonSeq_mem_closedBall_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀ k)).2
+
+/-- **Local convergence of Newton's method**, linear rate: under the hypotheses of
+`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`, `‖x k - xs‖ ≤ q ^ k ‖x₀ - xs‖` with
 `q = ω ρ / (2 (1 - ω ρ)) < 1`. -/
-theorem norm_newtonSeq_sub_le_of_local (k : ℕ) :
+theorem norm_newtonSeq_sub_le_of_mem_closedBall (k : ℕ) :
     ‖newtonSeq F F' x₀ k - xs‖ ≤ (ω * ρ / (2 * (1 - ω * ρ))) ^ k * ‖x₀ - xs‖ := by
-  have hq := newtonSeq_local_quadratic hFs hA hω hD hF hL hρ hx₀
   have hρ1 : 0 < 1 - ω * ρ := by linarith
   have hq0 : 0 ≤ ω * ρ / (2 * (1 - ω * ρ)) := by
     have : 0 ≤ ρ := dist_nonneg.trans (mem_closedBall.1 hx₀)
@@ -981,7 +1041,8 @@ theorem norm_newtonSeq_sub_le_of_local (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    obtain ⟨hmem, -, hstep⟩ := hq k
+    have hmem := newtonSeq_mem_closedBall_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀ k
+    have hstep := norm_newtonSeq_succ_sub_le_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀ k
     set e := ‖newtonSeq F F' x₀ k - xs‖
     have he : e ≤ ρ := mem_closedBall_iff_norm.1 hmem
     have he0 : 0 ≤ e := norm_nonneg _
@@ -995,9 +1056,10 @@ theorem norm_newtonSeq_sub_le_of_local (k : ℕ) :
           mul_le_mul_of_nonneg_left ih hq0
       _ = _ := by ring
 
-/-- **Local convergence of Newton's method**: under the hypotheses of
-`ConvexAnalysis.newtonSeq_local_quadratic`, the Newton iterates converge to `xs`. -/
-theorem tendsto_newtonSeq_of_local : Tendsto (newtonSeq F F' x₀) atTop (𝓝 xs) := by
+/-- **Local convergence of Newton's method** [TW]: under the hypotheses of
+`ConvexAnalysis.newtonSeq_mem_closedBall_of_mem_closedBall`, the Newton iterates converge to
+`xs`. -/
+theorem tendsto_newtonSeq_of_mem_closedBall : Tendsto (newtonSeq F F' x₀) atTop (𝓝 xs) := by
   have hρ1 : 0 < 1 - ω * ρ := by linarith
   have hq0 : 0 ≤ ω * ρ / (2 * (1 - ω * ρ)) := by
     have : 0 ≤ ρ := dist_nonneg.trans (mem_closedBall.1 hx₀)
@@ -1006,10 +1068,40 @@ theorem tendsto_newtonSeq_of_local : Tendsto (newtonSeq F F' x₀) atTop (𝓝 x
     rw [div_lt_one (by positivity)]; linarith
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun k ↦ norm_nonneg _)
-    (norm_newtonSeq_sub_le_of_local hFs hA hω hD hF hL hρ hx₀) ?_
+    (norm_newtonSeq_sub_le_of_mem_closedBall hFs hA hω hD hF hL hρ hx₀) ?_
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const ‖x₀ - xs‖
 
 end Local
+
+/-- **Uniqueness of a regular zero**: let `xs` be a zero of `F` with `F' xs` invertible and
+`‖F'(xs)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on `D ⊇ closedBall xs ρ`. If `ω ρ < 2`, then `xs` is the
+only zero of `F` in `closedBall xs ρ`. This covers the ball of the local convergence theorem
+(`ω ρ < 2 / 3`, `ConvexAnalysis.tendsto_newtonSeq_of_mem_closedBall`). -/
+theorem eq_of_mem_closedBall_of_apply_eq_zero {xs : E} {ρ : ℝ} (hFs : F xs = 0)
+    (hA : (F' xs).IsInvertible) (hD : closedBall xs ρ ⊆ D)
+    (hF : ∀ x ∈ D, HasFDerivWithinAt F (F' x) D x)
+    (hL : ∀ x ∈ D, ∀ y ∈ D, ‖(F' xs).inverse ∘L (F' x - F' y)‖ ≤ ω * ‖x - y‖) (hρ : ω * ρ < 2)
+    {y : E} (hy : y ∈ closedBall xs ρ) (hFy : F y = 0) : y = xs := by
+  obtain ⟨A, h1, -, h3, h4⟩ := normalize_aux (η := ‖(F' xs).inverse (F xs)‖) hA le_rfl hF hL
+  have hρ0 : 0 ≤ ρ := dist_nonneg.trans (mem_closedBall.1 hy)
+  have hsD : xs ∈ D := hD (mem_closedBall_self hρ0)
+  have hseg : segment ℝ xs y ⊆ D :=
+    ((convex_closedBall xs ρ).segment_subset (mem_closedBall_self hρ0) hy).trans hD
+  have hrem := norm_sub_sub_apply_le_of_segment_subset hseg h3
+    (fun z hz ↦ h4 z (hseg hz) xs hsD)
+  rw [h1] at hrem
+  simp only [hFy, hFs, map_zero, sub_zero, zero_sub, norm_neg, one_apply_eq_self] at hrem
+  have he : ‖y - xs‖ ≤ ρ := mem_closedBall_iff_norm.1 hy
+  have he0 : 0 ≤ ‖y - xs‖ := norm_nonneg _
+  by_contra hne
+  have hpos : 0 < ‖y - xs‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+  have h2 : 1 ≤ ω / 2 * ‖y - xs‖ := by
+    have := hrem.trans_eq (by ring : ω / 2 * ‖y - xs‖ ^ 2 = (ω / 2 * ‖y - xs‖) * ‖y - xs‖)
+    nlinarith
+  have hω : 0 < ω := by
+    by_contra! h
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left he hω.le]
 
 /-- The classical Lipschitz condition `‖F' x - F' y‖ ≤ L ‖x - y‖` with `‖F'(x₀)⁻¹‖ ≤ β` gives the
 affine covariant one with `ω = β L`. -/
@@ -1026,7 +1118,8 @@ derivative of `F : E → G` on `D ⊇ closedBall x₀ t⋆`, `F' x₀` invertibl
 `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` on `D` and `h = ω η ≤ 1 / 2`.
 Then the Newton iterates are defined, stay in `closedBall x₀ t⋆` and converge to a zero `x'` of
 `F`, with the majorant bounds and the error bound `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`; for
-convex `D`, `x'` is the only zero in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)`. -/
+convex `D`, `x'` is the only zero in `D ∩ (closedBall x₀ t⋆ ∪ ball x₀ t⋆⋆)`. The theorem is
+semilocal: no zero of `F` is assumed to exist. -/
 theorem newton_kantorovich_affine [CompleteSpace E] (hA : (F' x₀).IsInvertible)
     (hη : ‖(F' x₀).inverse (F x₀)‖ ≤ η) (hω : 0 ≤ ω) (hh : ω * η ≤ 1 / 2)
     (hD : closedBall x₀ (kantorovichRadius ω η) ⊆ D)
@@ -1064,7 +1157,9 @@ is Newton's method for the majorant `φ t = β L / 2 t² - t + η`. Then:
 * the iterates converge to a zero `x'` of `F`, with `‖x' - x k‖ ≤ t⋆ - t k` and
   `‖x' - x k‖ ≤ 2 (2 h)^(2^k - 1) η / 2^k`;
 * for convex `D`, `x'` is the only zero of `F` in `D` with `‖y - x₀‖ ≤ t⋆` or
-  `‖y - x₀‖ < t⋆⋆ = (1 + √(1 - 2 h)) / (β L)` (no bound if `β L = 0`). -/
+  `‖y - x₀‖ < t⋆⋆ = (1 + √(1 - 2 h)) / (β L)` (no bound if `β L = 0`).
+
+The theorem is semilocal: no zero of `F` is assumed to exist. -/
 theorem newton_kantorovich [CompleteSpace E] {β L : ℝ} (hA : (F' x₀).IsInvertible)
     (hβ : ‖(F' x₀).inverse‖ ≤ β) (hη : ‖(F' x₀).inverse (F x₀)‖ ≤ η) (hL₀ : 0 ≤ L)
     (hh : β * L * η ≤ 1 / 2) (hD : closedBall x₀ (kantorovichRadius (β * L) η) ⊆ D)
@@ -1086,5 +1181,148 @@ theorem newton_kantorovich [CompleteSpace E] {β L : ℝ} (hA : (F' x₀).IsInve
     (norm_inverse_comp_sub_le hβ hL)
 
 end Kantorovich
+
+section Minimization
+
+/-! ### Newton's method for minimization -/
+
+open scoped InnerProductSpace
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {f : H → ℝ} {g : H → H}
+
+/-- **Second-order sufficient condition**, quadratic growth: let `g` be the gradient of `f` near
+`x` with `g x = 0`, and let the derivative `B` of `g` at `x` (the Hessian of `f` at `x`) satisfy
+`B ⪰ μ I`, that is `μ ‖v‖² ≤ ⟪B v, v⟫` for all `v`. Then `f x + c ‖y - x‖² ≤ f y` for all `y`
+near `x`, for every `c < μ / 2`. Only the derivative of `g` at `x` itself is used. -/
+theorem eventually_le_of_hasFDerivAt_gradient {x : H} {B : H →L[ℝ] H} {μ c : ℝ}
+    (hg : ∀ᶠ y in 𝓝 x, HasGradientAt f (g y) y) (hB : HasFDerivAt g B x) (hgx : g x = 0)
+    (hμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ) (hc : c < μ / 2) :
+    ∀ᶠ y in 𝓝 x, f x + c * ‖y - x‖ ^ 2 ≤ f y := by
+  set ε := μ / 2 - c with hε_def
+  have hε : 0 < ε := by linarith
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hg.and (hB.isLittleO.def hε))
+  filter_upwards [Metric.ball_mem_nhds x hr] with y hy
+  set h := y - x with hh_def
+  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • h ∈ ball x r := by
+    intro t ht
+    rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
+    calc t * ‖h‖ ≤ 1 * ‖h‖ := by gcongr; exact ht.2
+      _ < r := by rw [one_mul]; exact mem_ball_iff_norm.1 hy
+  set ψ : ℝ → ℝ := fun t ↦ f (x + t • h) - t ^ 2 / 2 * ⟪B h, h⟫_ℝ
+  have hψ : ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt ψ ⟪g (x + t • h) - B (t • h), h⟫_ℝ (Icc 0 1) t := by
+    intro t ht
+    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • h) h t := by
+      simpa using ((hasDerivAt_id t).smul_const h).const_add x
+    have h2 := (hball _ (hmem t ht)).1.hasFDerivAt.comp_hasDerivAt t h1
+    rw [InnerProductSpace.toDual_apply_apply] at h2
+    have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 * ⟪B h, h⟫_ℝ) (t * ⟪B h, h⟫_ℝ) t := by
+      have := ((hasDerivAt_pow 2 t).div_const 2).mul_const ⟪B h, h⟫_ℝ
+      convert this using 1
+      push_cast
+      ring
+    refine ((h2.sub h3).congr_deriv ?_).hasDerivWithinAt
+    rw [map_smul, inner_sub_left, real_inner_smul_left]
+  have hbound : ∀ t ∈ Ico (0 : ℝ) 1, ‖⟪g (x + t • h) - B (t • h), h⟫_ℝ‖ ≤ ε * ‖h‖ ^ 2 := by
+    intro t ht
+    have hz := (hball _ (hmem t (Ico_subset_Icc_self ht))).2
+    rw [hgx, sub_zero, add_sub_cancel_left] at hz
+    rw [Real.norm_eq_abs]
+    calc _ ≤ ‖g (x + t • h) - B (t • h)‖ * ‖h‖ := abs_real_inner_le_norm _ _
+      _ ≤ ε * ‖t • h‖ * ‖h‖ := by gcongr
+      _ ≤ ε * ‖h‖ * ‖h‖ := by
+          gcongr
+          rw [norm_smul, Real.norm_of_nonneg ht.1]
+          exact mul_le_of_le_one_left (norm_nonneg h) ht.2.le
+      _ = ε * ‖h‖ ^ 2 := by ring
+  have key := norm_image_sub_le_of_norm_deriv_le_segment_01' hψ hbound
+  have hy' : x + h = y := by rw [hh_def, add_sub_cancel]
+  simp only [ψ, zero_smul, add_zero, one_smul, hy', Real.norm_eq_abs] at key
+  have h4 := (abs_le.1 key).1
+  have h5 := hμ h
+  rw [hε_def] at h4
+  nlinarith
+
+/-- **Second-order sufficient condition**: let `g` be the gradient of `f` near `x` with `g x = 0`,
+and let the derivative `B` of `g` at `x` satisfy `B ⪰ μ I` with `μ > 0`. Then `x` is a strict local
+minimizer of `f`: `f x < f y` for all `y ≠ x` near `x`. -/
+theorem eventually_lt_of_hasFDerivAt_gradient {x : H} {B : H →L[ℝ] H} {μ : ℝ}
+    (hg : ∀ᶠ y in 𝓝 x, HasGradientAt f (g y) y) (hB : HasFDerivAt g B x) (hgx : g x = 0)
+    (hμ0 : 0 < μ) (hμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ) : ∀ᶠ y in 𝓝[≠] x, f x < f y := by
+  filter_upwards [nhdsWithin_le_nhds (eventually_le_of_hasFDerivAt_gradient hg hB hgx hμ
+    (show μ / 4 < μ / 2 by linarith)), self_mem_nhdsWithin] with y hy hne
+  have : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+  have : 0 < μ / 4 * ‖y - x‖ ^ 2 := by positivity
+  linarith
+
+/-- **Newton's method for minimization**, the Kantorovich theorem for `F = ∇f`: let `f` have the
+gradient `g` on a real Hilbert space, let `g` have the derivative `A` (the Hessian) at the points
+of `D ⊇ closedBall x₀ t⋆`, `A` `L`-Lipschitz on `D`, `A x₀` invertible with `A x₀ ⪰ μ I` for some
+`μ > 0`, `‖A(x₀)⁻¹ g(x₀)‖ ≤ η` and `h = L η / μ < 1 / 2`. Then the Newton iterates converge to a
+critical point `x⋆ ∈ closedBall x₀ t⋆` of `f`, which is a strict local minimizer of `f`; here
+`t⋆ = kantorovichRadius (L / μ) η`. Without the condition `A x₀ ⪰ μ I`,
+`ConvexAnalysis.newton_kantorovich` applied to `g` gives convergence to a critical point. -/
+theorem newton_kantorovich_isLocalMin {A : H → H →L[ℝ] H} {x₀ : H}
+    {D : Set H} {L μ η : ℝ} (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x ∈ D, HasFDerivAt g (A x) x) (hinv : (A x₀).IsInvertible) (hμ : 0 < μ)
+    (hAμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) (hη : ‖(A x₀).inverse (g x₀)‖ ≤ η) (hL₀ : 0 ≤ L)
+    (hh : L * η < μ / 2) (hD : closedBall x₀ (kantorovichRadius (L / μ) η) ⊆ D)
+    (hL : ∀ x ∈ D, ∀ y ∈ D, ‖A x - A y‖ ≤ L * ‖x - y‖) :
+    ∃ x', g x' = 0 ∧ x' ∈ closedBall x₀ (kantorovichRadius (L / μ) η) ∧
+      Tendsto (newtonSeq g A x₀) atTop (𝓝 x') ∧ ∀ᶠ y in 𝓝[≠] x', f x' < f y := by
+  -- `‖A(x₀)⁻¹‖ ≤ 1 / μ`, from `A x₀ ⪰ μ I`
+  have hβ : ‖(A x₀).inverse‖ ≤ μ⁻¹ := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hμ.le) fun w ↦ ?_
+    set v := (A x₀).inverse w
+    have hv : A x₀ v = w := ((hinv.inverse_apply_eq (x := v) (y := w)).1 rfl).symm
+    have h1 := hAμ v
+    rw [hv] at h1
+    have h2 : ⟪w, v⟫_ℝ ≤ ‖w‖ * ‖v‖ := real_inner_le_norm w v
+    rw [inv_mul_eq_div, le_div_iff₀ hμ]
+    rcases (norm_nonneg v).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]
+      exact norm_nonneg w
+    · nlinarith
+  have hω : μ⁻¹ * L = L / μ := inv_mul_eq_div μ L
+  have hω0 : 0 ≤ L / μ := div_nonneg hL₀ hμ.le
+  have hh' : L / μ * η < 1 / 2 := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ hμ]
+    linarith
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans hη
+  obtain ⟨x', hgx', hx'mem, hx'lim, -⟩ := newton_kantorovich hinv hβ hη hL₀
+    (by rw [hω]; exact hh'.le) (by rwa [hω]) (fun x hx ↦ (hA x hx).hasFDerivWithinAt) hL
+  rw [hω] at hx'mem
+  refine ⟨x', hgx', hx'mem, hx'lim, ?_⟩
+  set t := kantorovichRadius (L / μ) η
+  -- `L t⋆ < μ`
+  have hLt : L * t < μ := by
+    have h1 := (kantorovichRadius_facts hh'.le).2
+    have h2 : 0 < √(1 - 2 * (L / μ * η)) := Real.sqrt_pos.2 (by linarith)
+    have h3 : L / μ * t < 1 := by linarith
+    rwa [div_mul_eq_mul_div, div_lt_one hμ] at h3
+  have hx₀D : x₀ ∈ D := hD (mem_closedBall_self (kantorovichRadius_nonneg hη0))
+  have hx'D : x' ∈ D := hD hx'mem
+  -- `A x⋆ ⪰ (μ - L t⋆) I`
+  have hcoer : ∀ v, (μ - L * t) * ‖v‖ ^ 2 ≤ ⟪A x' v, v⟫_ℝ := by
+    intro v
+    have h1 : |⟪(A x' - A x₀) v, v⟫_ℝ| ≤ L * t * ‖v‖ ^ 2 := by
+      calc _ ≤ ‖(A x' - A x₀) v‖ * ‖v‖ := abs_real_inner_le_norm _ _
+        _ ≤ ‖A x' - A x₀‖ * ‖v‖ * ‖v‖ := by
+            gcongr
+            exact ContinuousLinearMap.le_opNorm _ _
+        _ ≤ L * ‖x' - x₀‖ * ‖v‖ * ‖v‖ := by
+            gcongr
+            exact hL _ hx'D _ hx₀D
+        _ ≤ L * t * ‖v‖ * ‖v‖ := by
+            gcongr
+            exact mem_closedBall_iff_norm.1 hx'mem
+        _ = L * t * ‖v‖ ^ 2 := by ring
+    rw [sub_apply, inner_sub_left] at h1
+    linarith [(abs_le.1 h1).1, hAμ v]
+  exact eventually_lt_of_hasFDerivAt_gradient (Eventually.of_forall hg) (hA x' hx'D) hgx'
+    (sub_pos.2 hLt) hcoer
+
+end Minimization
 
 end ConvexAnalysis

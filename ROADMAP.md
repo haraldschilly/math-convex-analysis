@@ -219,7 +219,9 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   dual, nonempty, convex, weak-* compact and bounded by the Lipschitz constant, the max formula, Fermat's rule,
   scaling, differentiable and convex `f`, the sum and chain rules (inclusion, and equality under regularity or
   surjectivity) from one Hahn–Banach argument on `range A`, Lebourg's mean value theorem, the closed graph in
-  `E × WeakDual ℝ E`, and the bridge to the Hilbert-space version through the Riesz map
+  `E × WeakDual ℝ E`, and the bridge to the Hilbert-space version through the Riesz map; equality in the dual chain
+  rule also for regular `-f` and for convex `f`. Open: convexity only near `x` (instead of on `univ`) in the convex
+  cases of the Clarke theorems
 - [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
   `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
   `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
@@ -277,33 +279,41 @@ global optimization; the other three fit the library as well.
   radius `t* = 2η / (1 + √(1 - 2h))`, converge to a zero `x*`, with the majorant bounds `‖x* - x k‖ ≤ t* - t k`, the
   error bound `‖x* - x k‖ ≤ 2 (2h)^(2^k - 1) η / 2^k` (quadratic for `h < 1/2`), and uniqueness in
   `closedBall x₀ t* ∪ ball x₀ t**` (the closed ball of radius `t**` fails for `h < 1/2`); the Banach perturbation
-  lemma; local quadratic convergence near a regular zero (`ω ρ < 2/3`). Not done: the corollary for minimization
+  lemma; local quadratic convergence near a regular zero (`ω ρ < 2/3`, the Traub–Woźniakowski radius) and uniqueness
+  of a regular zero for `ω ρ < 2`; for minimization (`F = ∇f`), the limit is a strict local minimizer if the Hessian
+  at `x₀` is `⪰ μ` and `L η < μ / 2` (`newton_kantorovich_isLocalMin`, with a second-order sufficient condition)
 - [x] **interval Newton and Krawczyk** on boxes (`IntervalNewton.lean`): for a set of matrices that encloses the slopes
   of `f` (from entrywise Jacobian bounds by the mean value theorem), the Krawczyk test `K(X) ⊆ X` gives a zero (Brouwer
   on the box), and `K(X) ⊆ int X` gives invertibility of `Y` and of every enclosed matrix and a unique zero; interval
   Newton: every zero lies in `N(X)`, the exclusion test `N(X) ∩ X = ∅`, the existence test `N(X) ⊆ X` for a compact
-  convex enclosure (via Kakutani; convexity is necessary, counterexample in the docstring), uniqueness, the nested
+  convex enclosure (via Kakutani; convexity is necessary when only slopes at `x₀` are enclosed, counterexample in the
+  docstring), uniqueness, the nested
   iteration keeps every zero, and `diam X (k + 1) ≤ 4 β L (diam X k)²` (quadratic convergence of the boxes);
   applied to the gradient: exclusion and localization of local minimizers in a box. Miranda's test is
   `PoincareMiranda.lean`. The operators are the exact ranges and solution sets, so a test with an interval enclosure
-  follows by inclusion; interval arithmetic itself is not formalized
-- [x] **cubic regularization of Newton's method** (`CubicNewton.lean`, Nesterov–Polyak 2006): for `f` with an
-  `L`-Lipschitz Hessian, the Taylor bounds, the characterization of the global minimizers of the cubic model (the
+  follows by inclusion; the convergence theorem covers the idealized method (the exact solution set or its interval
+  hull, `diam_Icc_sInf_sSup`), not computed enclosures that overestimate it; slope enclosures come from entrywise
+  Jacobian bounds or from any compact convex set of Jacobians; interval arithmetic itself is not formalized
+- [x] **cubic regularization of Newton's method** (`CubicNewton.lean`, Nesterov–Polyak 2006): for `f` whose Hessian
+  is `L`-Lipschitz on a set `F` whose interior contains the level set of `x 0` (so `x⁴` and `exp` are covered; the
+  steps stay in `F` by Nesterov–Polyak's first-exit argument), the Taylor bounds, the characterization of the global minimizers of the cubic model (the
   stationarity and the second-order condition `A + M/2 ‖h‖ ⪰ 0`, and their existence in finite dimension); for every
   step satisfying them and `M ≥ L`: decrease by `M/12 ‖h‖³`, `‖∇f‖ ≤ (L + M)/2 ‖h‖²`, the Hessian bound
-  `⪰ -(2L + M)/2 ‖h‖`; for `f` bounded below `∑ ‖h k‖³ < ∞`, gradients tend to `0`, the rate
+  `⪰ -(2L + M)/2 ‖h‖`; for `f` bounded below along the iterates `∑ ‖h k‖³ < ∞`, gradients tend to `0`, the rate
   `O(N^(-2/3))` for the gradient with the matching Hessian bound at the same iterate, and every cluster point is
   second-order stationary; for convex (or star-convex) `f` the rate `9 (L + M) D³ / (2 (k + 4)²)`. Not done: local
   quadratic convergence, the line search for `M`
-- [x] **convergence of branch and bound** for global minimization (`BranchAndBound.lean`, Horst–Tuy): a run is a
-  sequence of finite partitions of a finitely branching tree of sets with best-first selection and a deletion rule
-  that never loses a better point (`IsBranchAndBound`; the invariants are proved, and a best-first run exists); for an
-  exhaustive subdivision and consistent lower bounds the bounds and the incumbent converge to the global minimum, every
-  cluster point of the evaluated points is a global minimizer, and the stopping test `incumbent - bound ≤ ε` is sound;
-  also with Horst–Tuy's consistency along nested sequences (Kőnig's lemma). The Lipschitz method on a box with
-  longest-edge bisection satisfies all hypotheses and reaches `ε`-optimality within `max 1 ((2 K ‖b - a‖ / ε)ⁿ)`
-  steps; inclusion functions give consistent bounds (interval branch and bound). Not done: deletion with the interval
-  Newton exclusion test (it excludes only interior local minimizers)
+- [x] **convergence of branch and bound** for global minimization (`BranchAndBound.lean`, namespace `BranchAndBound`,
+  Horst–Tuy, Chapter IV): a run (`IsRun`) is a sequence of finite partitions of a finitely branching tree of sets with
+  best-first selection (a special case of bound-improving selection), a known feasible point in every selected piece,
+  and a deletion rule that never loses a better point; its invariants are proved, and best-first runs exist, also with
+  deletion by bound and by infeasibility. For an exhaustive subdivision and consistent lower bounds the bounds and the
+  incumbent converge to the infimum of `f` on `D` (no minimizer needed), cluster points of the evaluated points are
+  global minimizers, and the stopping test `incumbent - bound ≤ ε` is sound; with Horst–Tuy's consistency along the
+  nested sequences of the run (`IsConsistentRun`) the same holds without exhaustiveness. The Lipschitz method on a box
+  with longest-edge bisection ([HT, Chapter XI]) satisfies all hypotheses and reaches `ε`-optimality within
+  `max 1 ((K ‖b - a‖ / ε)ⁿ)` steps; inclusion functions give consistent bounds (interval branch and bound). Not done:
+  deletion with the interval Newton exclusion test (it excludes only interior local minimizers)
 
 Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain rule for
 Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC] chapter citations checked
@@ -544,6 +554,23 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   spaces; the hairy ball corollary `g x = c x`; an unverified lemma number (Boţ–Chenchene–Csetnek–Hulett) dropped.
   Moved to `Basic.lean`: `ConvexFun.convex_setOf_le_coe`, `ConvexFun.eq_bot_of_lowerSemicontinuous` and its two
   companions, `isMinOn_const_mul_iff`, `IsProper.isMinOn_coe_add_iff`. Open: Himmelberg's form of KFG.
+
+- 2026-11-30, review of M10 (Kantorovich, cubic regularization, interval Newton) and Himmelberg (commits up to
+  `91b1798`). No wrong or vacuous statement; Kantorovich's radius, majorants, uniqueness region and error bounds, all
+  Nesterov–Polyak constants (checked against the 2003 CORE preprint), the Krawczyk and interval Newton tests and
+  Himmelberg's theorem without Hausdorff checked. Fixed: the cubic method needs the Lipschitz Hessian only on a set
+  containing the level set, and a lower bound only along the iterates; `IsSlopeEnclosureAt`; the hull diameter lemma
+  and the idealized scope of the interval Newton convergence theorem; Kantorovich's minimization corollary and local
+  uniqueness; one Taylor bound shared by Kantorovich and the cubic method; "semilocal" instead of "conditions at `x₀`
+  only"; the Traub–Woźniakowski citation; names (`intervalNewton_tendsto_diam`, `tendsto_newtonSeq_of_mem_closedBall`).
+- 2026-11-30, review of branch and bound and Clarke in normed spaces (commit `cb9e08d`). No wrong statement and no
+  vacuous hypotheses (the Lipschitz instance satisfies all of them). Fixed: Horst–Tuy's consistency depends on the run
+  and needs no exhaustiveness (`IsConsistentRun`); no minimizer needed (convergence to the infimum, `IsGLB`); a
+  sentence on deletion restricted to deletion by bound; best-first as a special case of bound-improving selection;
+  the iteration bound sharpened by `2ⁿ`; the namespaces `BranchAndBound` and `Box`, `IsBranchAndBound` → `IsRun`,
+  `mem_sel` → `point_mem`, Mathlib's `midpoint`; a pruned best-first run; Lipschitz optimization cited to [HT, Chapter
+  XI], Piyavskii and Shubert as related work; Hahn–Banach lemma names (`exists_continuous_extension_of_le_sublinear`);
+  dual chain rule for regular `-f` and convex `f`. Not done: convexity only near `x` in the convex Clarke cases.
 
 ## Open questions for the author
 

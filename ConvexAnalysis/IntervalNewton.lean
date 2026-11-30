@@ -28,7 +28,10 @@ transitivity of `⊆`.
 ## Main definitions
 
 * `ConvexAnalysis.matrixIcc A₁ A₂`: the interval matrix of all `A` with `A₁ ≤ A ≤ A₂` entrywise.
-* `ConvexAnalysis.IsSlopeEnclosure 𝒜 f s`: `𝒜` encloses the slopes of `f` on `s`.
+* `ConvexAnalysis.IsSlopeEnclosure 𝒜 f s`: `𝒜` encloses the slopes of `f` on `s`, between all
+  pairs of points.
+* `ConvexAnalysis.IsSlopeEnclosureAt 𝒜 f x₀ s`: `𝒜` encloses the slopes of `f` at `x₀` on `s`,
+  between `x₀` and the points of `s`.
 * `ConvexAnalysis.krawczyk f 𝒜 Y x₀ s`: the range of the **Krawczyk operator**,
   `{x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) | A ∈ 𝒜, x ∈ s}`.
 * `ConvexAnalysis.intervalNewton f 𝒜 x₀`: the **interval Newton operator**, the solution set
@@ -38,7 +41,9 @@ transitivity of `⊆`.
 
 * `ConvexAnalysis.isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt`: entrywise bounds on the
   Jacobian over a convex set give a slope enclosure by an interval matrix (the mean value
-  theorem in each row).
+  theorem in each row); `ConvexAnalysis.isSlopeEnclosure_of_hasFDerivWithinAt`: so does any
+  compact convex set of matrices containing the Jacobians (separation and the mean value
+  theorem).
 * `ConvexAnalysis.exists_isFixedPt_of_krawczyk_subset`,
   `ConvexAnalysis.exists_eq_zero_of_krawczyk_subset`: the **Krawczyk existence test**. If
   `K ⊆ X`, then `x ↦ x - Y *ᵥ f x` has a fixed point in `X`, and `f` has a zero in `X` if `Y` is
@@ -55,12 +60,14 @@ transitivity of `⊆`.
 * `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset`: the **interval Newton existence
   test**. If `𝒜` is compact, convex and consists of invertible matrices, and `N(X) ⊆ X`, then `f`
   has exactly one zero in `X`.
-* `ConvexAnalysis.diam_succ_le_of_intervalNewton`, `ConvexAnalysis.tendsto_diam_intervalNewton`:
-  **quadratic convergence** of the interval Newton iteration. If the inverses of the members of
-  `𝒜 k` are bounded by `β` and `𝒜 k` lies within `L · diam (X k)` of a fixed matrix `J` (for
-  example `J = f'(x*)` and a Lipschitz Jacobian), then
-  `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`, and the diameters tend to `0` once
-  `4 β L diam (X 0) < 1`.
+* `ConvexAnalysis.intervalNewton_diam_succ_le`, `ConvexAnalysis.intervalNewton_tendsto_diam`:
+  **quadratic convergence** of the idealized interval Newton iteration, with `X (k + 1)` the
+  exact set `N(X k) ∩ X k` or its interval hull. If the inverses of the members of `𝒜 k` are
+  bounded by `β` and `𝒜 k` lies within `L · diam (X k)` of a fixed matrix `J` (for example
+  `J = f'(x*)` and a Lipschitz Jacobian), then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`, and the
+  diameters tend to `0` once `4 β L diam (X 0) < 1`.
+* `ConvexAnalysis.diam_Icc_sInf_sSup`: the interval hull `Icc (sInf s) (sSup s)` of a bounded set
+  `s` (the smallest box containing it) has the diameter of `s`, in the sup norm.
 * `ConvexAnalysis.not_isLocalMin_of_intervalNewton_inter_eq_empty`,
   `ConvexAnalysis.exists_eq_zero_and_isLocalMin_eq_of_krawczyk_subset_interior`: global
   optimization. Applied to the gradient `g` of `φ`, the exclusion test discards boxes without a
@@ -92,11 +99,18 @@ in `X`, since only the slopes at `x₀` are used.
   dimension one, `f x = c + |x|` with `0 < c < 1` has the slopes `±1` at `x₀ = 0`, so
   `𝒜 = {-1, 1}` is a compact set of invertible matrices enclosing them, and
   `N = {-c, c} ⊆ [-1, 1]`, but `f` has no zero.
+* The tests and the convergence theorem use only the slopes at the base point
+  (`ConvexAnalysis.IsSlopeEnclosureAt`); the uniqueness statements need the slopes between all
+  pairs of points (`ConvexAnalysis.IsSlopeEnclosure`), which give the former at every point
+  (`ConvexAnalysis.IsSlopeEnclosure.isSlopeEnclosureAt`).
 * Convergence: for `z ∈ N(X)` and a zero `x*`, `A *ᵥ (z - x*) = (A - B) *ᵥ (x₀ - x*)` with
   `A, B ∈ 𝒜` (`ConvexAnalysis.norm_sub_le_of_mem_intervalNewton`). The next box is abstracted
   as any `X (k + 1)` that contains `N(X k) ∩ X k` and has at most its diameter; the interval
-  hull of `N(X k) ∩ X k` has both properties for the sup norm of `ι → ℝ`, in which
+  hull of `N(X k) ∩ X k` has both properties for the sup norm of `ι → ℝ`
+  (`Bornology.IsBounded.subset_Icc_sInf_sSup`, `ConvexAnalysis.diam_Icc_sInf_sSup`), in which
   `diam (Icc a b) = ‖b - a‖` is the width of the box (`ConvexAnalysis.diam_Icc_eq_norm_sub`).
+  The theorem covers this idealized method; boxes computed by interval arithmetic that
+  overestimate `N(X k)` do not satisfy the diameter hypothesis.
 * Gradients: `g x i` is the `i`-th partial derivative of `φ` at `x`, as a derivative of
   `t ↦ φ (Function.update x i t)`; at a local minimizer all of them vanish.
 
@@ -189,6 +203,41 @@ theorem diam_Icc_eq_norm_sub [Fintype ι] {a b : ι → ℝ} (hab : a ≤ b) :
   · rw [← dist_eq_norm]
     exact Metric.dist_le_diam_of_mem isCompact_Icc.isBounded ⟨hab, le_rfl⟩ ⟨le_rfl, hab⟩
 
+/-- The **interval hull** `Icc (sInf s) (sSup s)` of a nonempty set `s` in `ι → ℝ` is the
+smallest box containing `s`; `sInf` and `sSup` in `ι → ℝ` are taken coordinatewise, so the sides
+of the hull are the ranges of the coordinates on `s`. A bounded set lies in its hull by Mathlib's
+`Bornology.IsBounded.subset_Icc_sInf_sSup`. -/
+theorem Icc_sInf_sSup_subset {s : Set (ι → ℝ)} (hne : s.Nonempty) {a b : ι → ℝ}
+    (h : s ⊆ Icc a b) : Icc (sInf s) (sSup s) ⊆ Icc a b :=
+  Icc_subset_Icc (le_csInf hne fun _ hx ↦ (h hx).1) (csSup_le hne fun _ hx ↦ (h hx).2)
+
+/-- The **interval hull of a bounded set has the same diameter** as the set, for the sup norm of
+`ι → ℝ`: each side `sSup s i - sInf s i` is the supremum of `x i - y i ≤ ‖x - y‖` over
+`x, y ∈ s`. -/
+theorem diam_Icc_sInf_sSup [Fintype ι] {s : Set (ι → ℝ)} (hs : Bornology.IsBounded s) :
+    Metric.diam (Icc (sInf s) (sSup s)) = Metric.diam s := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · have : sInf (∅ : Set (ι → ℝ)) = sSup ∅ := funext fun i ↦ by simp [sInf_apply, sSup_apply]
+    simp [this]
+  refine le_antisymm ?_ (Metric.diam_mono hs.subset_Icc_sInf_sSup isCompact_Icc.isBounded)
+  have hab : sInf s ≤ sSup s := csInf_le_csSup hne hs.bddBelow hs.bddAbove
+  rw [diam_Icc_eq_norm_sub hab]
+  refine (pi_norm_le_iff_of_nonneg Metric.diam_nonneg).2 fun i ↦ ?_
+  rw [Pi.sub_apply, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (hab i))]
+  have : Nonempty s := hne.to_subtype
+  rw [sSup_apply, sInf_apply, sub_le_iff_le_add]
+  refine ciSup_le fun x ↦ ?_
+  rw [← sub_le_iff_le_add']
+  refine le_ciInf fun y ↦ ?_
+  rw [sub_le_comm]
+  calc x.1 i - y.1 i ≤ ‖(x.1 - y.1) i‖ := by
+        rw [Pi.sub_apply, Real.norm_eq_abs]
+        exact le_abs_self _
+    _ ≤ ‖x.1 - y.1‖ := norm_le_pi_norm _ i
+    _ ≤ Metric.diam s := by
+        rw [← dist_eq_norm]
+        exact Metric.dist_le_diam_of_mem hs x.2 y.2
+
 end Box
 
 /-! ### Slope enclosures -/
@@ -205,10 +254,48 @@ matrix containing the Jacobians is one
 def IsSlopeEnclosure (𝒜 : Set (Matrix ι ι ℝ)) (f : (ι → ℝ) → ι → ℝ) (s : Set (ι → ℝ)) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, ∃ A ∈ 𝒜, f x - f y = A *ᵥ (x - y)
 
+/-- An enclosure of the slopes stays one for a larger set of matrices and a smaller set. -/
 theorem IsSlopeEnclosure.mono (h : IsSlopeEnclosure 𝒜 f s) (h𝒜 : 𝒜 ⊆ ℬ) (hts : t ⊆ s) :
     IsSlopeEnclosure ℬ f t := fun x hx y hy ↦
   let ⟨A, hA, hxy⟩ := h x (hts hx) y (hts hy)
   ⟨A, h𝒜 hA, hxy⟩
+
+/-- A set `𝒜` of matrices **encloses the slopes of `f` at `x₀`** on `s` if for every `x ∈ s` some
+`A ∈ 𝒜` satisfies `f x - f x₀ = A *ᵥ (x - x₀)`. This is all that the exclusion tests, the
+Krawczyk and interval Newton existence tests and the convergence of the interval Newton method
+use; uniqueness needs the slopes between all pairs of points (`ConvexAnalysis.IsSlopeEnclosure`).
+The point `x₀` need not lie in `s`. -/
+def IsSlopeEnclosureAt (𝒜 : Set (Matrix ι ι ℝ)) (f : (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ)
+    (s : Set (ι → ℝ)) : Prop :=
+  ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀)
+
+/-- Unfolding `ConvexAnalysis.IsSlopeEnclosureAt`. -/
+theorem isSlopeEnclosureAt_iff {x₀ : ι → ℝ} :
+    IsSlopeEnclosureAt 𝒜 f x₀ s ↔ ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀) :=
+  Iff.rfl
+
+/-- An enclosure of the slopes at `x₀` stays one for a larger set of matrices and a smaller
+set. -/
+theorem IsSlopeEnclosureAt.mono {x₀ : ι → ℝ} (h : IsSlopeEnclosureAt 𝒜 f x₀ s) (h𝒜 : 𝒜 ⊆ ℬ)
+    (hts : t ⊆ s) : IsSlopeEnclosureAt ℬ f x₀ t := fun x hx ↦
+  let ⟨A, hA, hx'⟩ := h x (hts hx)
+  ⟨A, h𝒜 hA, hx'⟩
+
+/-- An enclosure of the slopes on `s` encloses the slopes at every `x₀ ∈ s`. -/
+theorem IsSlopeEnclosure.isSlopeEnclosureAt {x₀ : ι → ℝ} (h : IsSlopeEnclosure 𝒜 f s)
+    (hx₀ : x₀ ∈ s) : IsSlopeEnclosureAt 𝒜 f x₀ s := fun x hx ↦ h x hx x₀ hx₀
+
+/-- `𝒜` encloses the slopes of `f` on `s` iff it encloses the slopes at every point of `s`. -/
+theorem isSlopeEnclosure_iff_forall_isSlopeEnclosureAt :
+    IsSlopeEnclosure 𝒜 f s ↔ ∀ x₀ ∈ s, IsSlopeEnclosureAt 𝒜 f x₀ s :=
+  ⟨fun h _ hx₀ ↦ h.isSlopeEnclosureAt hx₀, fun h x hx y hy ↦ h y hy x hx⟩
+
+/-- The slope at `x₀` in the reverse direction: `f x₀ - f x = A *ᵥ (x₀ - x)`. -/
+theorem IsSlopeEnclosureAt.exists_sub_eq {x₀ x : ι → ℝ} (h : IsSlopeEnclosureAt 𝒜 f x₀ s)
+    (hx : x ∈ s) : ∃ A ∈ 𝒜, f x₀ - f x = A *ᵥ (x₀ - x) := by
+  obtain ⟨A, hA, hx'⟩ := h x hx
+  refine ⟨A, hA, ?_⟩
+  rw [← neg_sub x x₀, mulVec_neg, ← hx', neg_sub]
 
 /-- If `𝒜` encloses the slopes of `f` on `s` and consists of invertible matrices, then `f` is
 injective on `s`; in particular `f` has at most one zero in `s`. -/
@@ -261,6 +348,50 @@ theorem isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt [DecidableEq ι]
   rw [Pi.sub_apply, ← h]
   rfl
 
+/-- **Slope enclosure from a compact convex set of Jacobians**: if `f` has the derivative `f' x`
+within a convex set `s` at every `x ∈ s`, and the Jacobian matrices of `f' x` lie in a compact
+convex set `𝒜` for all `x ∈ s`, then `𝒜` encloses the slopes of `f` on `s`. If some slope
+`f x - f y` were not in the compact convex set `{A *ᵥ (x - y) | A ∈ 𝒜}`, a linear functional `ℓ`
+would separate it, contradicting the mean value theorem for `t ↦ ℓ (f (y + t (x - y)))`. For
+interval matrices, `ConvexAnalysis.isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt` needs
+neither compactness nor convexity. -/
+theorem isSlopeEnclosure_of_hasFDerivWithinAt [DecidableEq ι]
+    {f' : (ι → ℝ) → (ι → ℝ) →L[ℝ] ι → ℝ} (hs : Convex ℝ s)
+    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
+    (hA : ∀ x ∈ s, LinearMap.toMatrix' (f' x : (ι → ℝ) →ₗ[ℝ] ι → ℝ) ∈ 𝒜) :
+    IsSlopeEnclosure 𝒜 f s := by
+  intro x hx y hy
+  set K := (fun A : Matrix ι ι ℝ ↦ A *ᵥ (x - y)) '' 𝒜
+  have hKc : IsCompact K := h𝒜.image (by fun_prop)
+  have hKconv : Convex ℝ K :=
+    h𝒜c.is_linear_image ⟨fun A B ↦ add_mulVec A B (x - y), fun c A ↦ smul_mulVec c A (x - y)⟩
+  by_contra hne
+  have hnot : f x - f y ∉ K := by
+    rintro ⟨A, hA', h⟩
+    exact hne ⟨A, hA', h.symm⟩
+  obtain ⟨ℓ, u, hℓ1, hℓ2⟩ := geometric_hahn_banach_point_closed hKconv hKc.isClosed hnot
+  -- the mean value theorem for `t ↦ ℓ (f (y + t (x - y)))`
+  set γ : ℝ → ι → ℝ := fun t ↦ y + t • (x - y)
+  have hγs : MapsTo γ (Icc 0 1) s := fun t ht ↦ hs.add_smul_sub_mem hy hx ht
+  have hγ : ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt (fun t ↦ ℓ (f (γ t))) (ℓ (f' (γ t) (x - y))) (Icc 0 1) t := by
+    intro t ht
+    have : HasDerivAt γ (x - y) t := by
+      have h := ((hasDerivAt_id t).smul_const (x - y)).const_add y
+      rw [one_smul] at h
+      exact h
+    exact ℓ.hasFDerivAt.comp_hasDerivWithinAt t
+      ((hf (γ t) (hγs ht)).comp_hasDerivWithinAt t this.hasDerivWithinAt hγs)
+  obtain ⟨c, hc, hc'⟩ := exists_hasDerivAt_eq_slope (fun t ↦ ℓ (f (γ t)))
+    (fun t ↦ ℓ (f' (γ t) (x - y))) zero_lt_one (fun t ht ↦ (hγ t ht).continuousWithinAt)
+    fun t ht ↦ (hγ t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+  have hJ := hℓ2 _ ⟨_, hA _ (hγs (Ioo_subset_Icc_self hc)), rfl⟩
+  simp only [LinearMap.toMatrix'_mulVec, ContinuousLinearMap.coe_coe] at hJ
+  rw [hc'] at hJ
+  simp only [γ, zero_smul, add_zero, one_smul, add_sub_cancel, sub_zero, div_one] at hJ
+  rw [map_sub] at hℓ1
+  linarith
+
 end Slope
 
 /-! ### The Krawczyk operator -/
@@ -297,13 +428,13 @@ theorem sub_mulVec_mem_krawczyk (hA : A ∈ 𝒜) (hx : x ∈ s) (h : f x - f x�
 
 /-- Every zero of `f` in `s` lies in the Krawczyk operator, if `𝒜` encloses the slopes of `f` at
 `x₀` on `s`. -/
-theorem mem_krawczyk_of_eq_zero (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+theorem mem_krawczyk_of_eq_zero (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hx : x ∈ s) (hfx : f x = 0) : x ∈ krawczyk f 𝒜 Y x₀ s := by
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   simpa [hfx] using sub_mulVec_mem_krawczyk (Y := Y) hA hx h
 
 /-- The **Krawczyk exclusion test**: if `K(s) ∩ s = ∅`, then `f` has no zero in `s`. -/
-theorem ne_zero_of_krawczyk_inter_eq_empty (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+theorem ne_zero_of_krawczyk_inter_eq_empty (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hK : krawczyk f 𝒜 Y x₀ s ∩ s = ∅) (hx : x ∈ s) : f x ≠ 0 := fun hfx ↦ by
   have h : x ∈ krawczyk f 𝒜 Y x₀ s ∩ s := ⟨mem_krawczyk_of_eq_zero h𝒜 hx hfx, hx⟩
   rw [hK] at h
@@ -313,7 +444,7 @@ theorem ne_zero_of_krawczyk_inter_eq_empty (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜,
 on the box `X = Icc a b` and `K(X) ⊆ X`, then the simplified Newton map `x ↦ x - Y *ᵥ f x` has a
 fixed point in `X`. By Brouwer's theorem, since the map sends `X` into `K(X)`. -/
 theorem exists_isFixedPt_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
-    (h𝒜 : ∀ x ∈ Icc a b, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+    (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b))
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ Icc a b) :
     ∃ x ∈ Icc a b, IsFixedPt (fun x ↦ x - Y *ᵥ f x) x := by
   refine exists_isFixedPt_Icc hab (continuousOn_id.sub
@@ -324,7 +455,7 @@ theorem exists_isFixedPt_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f
 /-- The **Krawczyk existence test** (Moore 1977): if `𝒜` encloses the slopes of `f` at
 `x₀` on the box `X = Icc a b`, `Y` is invertible and `K(X) ⊆ X`, then `f` has a zero in `X`. -/
 theorem exists_eq_zero_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
-    (h𝒜 : ∀ x ∈ Icc a b, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀)) (hY : IsUnit Y)
+    (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b)) (hY : IsUnit Y)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ Icc a b) : ∃ x ∈ Icc a b, f x = 0 := by
   obtain ⟨x, hx, hfix⟩ := exists_isFixedPt_of_krawczyk_subset hab hf h𝒜 hK
   refine ⟨x, hx, mulVec_injective_iff_isUnit.2 hY ?_⟩
@@ -416,8 +547,7 @@ theorem existsUnique_eq_zero_of_krawczyk_subset_interior (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) :
     ∃! x, x ∈ Icc a b ∧ f x = 0 := by
-  have hslope : ∀ x ∈ Icc a b, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀) :=
-    fun x hx ↦ h𝒜 x hx x₀ hx₀
+  have hslope := h𝒜.isSlopeEnclosureAt hx₀
   obtain ⟨A, hA, -⟩ := hslope a ⟨le_rfl, hab⟩
   obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_krawczyk_subset hab hf hslope
     (isUnit_of_krawczyk_subset_interior hab hK hA) (hK.trans interior_subset)
@@ -452,7 +582,7 @@ theorem intervalNewton_mono {ℬ : Set (Matrix ι ι ℝ)} (h𝒜 : 𝒜 ⊆ ℬ
 
 /-- Every zero of `f` in `s` lies in the interval Newton operator, if `𝒜` encloses the slopes of
 `f` at `x₀` on `s`. -/
-theorem mem_intervalNewton_of_eq_zero (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+theorem mem_intervalNewton_of_eq_zero (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hx : x ∈ s) (hfx : f x = 0) : x ∈ intervalNewton f 𝒜 x₀ := by
   obtain ⟨A, hA, h⟩ := h𝒜 x hx
   refine ⟨A, hA, ?_⟩
@@ -460,7 +590,7 @@ theorem mem_intervalNewton_of_eq_zero (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, f x 
 
 /-- The **interval Newton exclusion test**: if `N ∩ s = ∅`, then `f` has no zero in `s`. -/
 theorem ne_zero_of_intervalNewton_inter_eq_empty
-    (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+    (h𝒜 : IsSlopeEnclosureAt 𝒜 f x₀ s)
     (hN : intervalNewton f 𝒜 x₀ ∩ s = ∅) (hx : x ∈ s) : f x ≠ 0 := fun hfx ↦ by
   have h : x ∈ intervalNewton f 𝒜 x₀ ∩ s := ⟨mem_intervalNewton_of_eq_zero h𝒜 hx hfx, hx⟩
   rw [hN] at h
@@ -473,7 +603,7 @@ Gauss–Seidel step), then every zero of `f` in `X 0` lies in every `X k`. In pa
 `X k` is empty, `f` has no zero in `X 0`. -/
 theorem mem_of_intervalNewton_inter_subset {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
     {𝒜 : ℕ → Set (Matrix ι ι ℝ)}
-    (h𝒜 : ∀ k, ∀ x ∈ X k, ∃ A ∈ 𝒜 k, f x - f (x₀ k) = A *ᵥ (x - x₀ k))
+    (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
     (hX : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1)) (hx : x ∈ X 0) (hfx : f x = 0)
     (k : ℕ) : x ∈ X k := by
   induction k with
@@ -487,7 +617,7 @@ singular members) that encloses the slopes of the continuous map `f` at `x₀` o
 implementation notes). -/
 theorem exists_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
     (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
-    (hunit : ∀ A ∈ 𝒜, IsUnit A) (hslope : ∀ x ∈ Icc a b, ∃ A ∈ 𝒜, f x - f x₀ = A *ᵥ (x - x₀))
+    (hunit : ∀ A ∈ 𝒜, IsUnit A) (hslope : IsSlopeEnclosureAt 𝒜 f x₀ (Icc a b))
     (hN : intervalNewton f 𝒜 x₀ ⊆ Icc a b) : ∃ x ∈ Icc a b, f x = 0 := by
   have : LocallyConvexSpace ℝ (Matrix ι ι ℝ) :=
     inferInstanceAs (LocallyConvexSpace ℝ (ι → ι → ℝ))
@@ -544,7 +674,7 @@ theorem existsUnique_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a 
     (hunit : ∀ A ∈ 𝒜, IsUnit A) (hs : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
     (hN : intervalNewton f 𝒜 x₀ ⊆ Icc a b) : ∃! x, x ∈ Icc a b ∧ f x = 0 := by
   obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_intervalNewton_subset hab hf h𝒜 h𝒜c hunit
-    (fun x hx ↦ hs x hx x₀ hx₀) hN
+    (hs.isSlopeEnclosureAt hx₀) hN
   exact ⟨x, ⟨hx, hfx⟩, fun y hy ↦ hs.injOn hunit hy.1 hx (hy.2.trans hfx.symm)⟩
 
 /-! ### Quadratic convergence -/
@@ -568,23 +698,27 @@ theorem norm_sub_le_of_mem_intervalNewton {β δ : ℝ} (hβ0 : 0 ≤ β) (hfx :
     _ = β * δ * ‖x₀ - x‖ := (mul_assoc _ _ _).symm
 
 /-- **Quadratic convergence of the interval Newton method**, one step. Let `X k` be bounded sets
-(boxes, in practice) with points `x₀ k ∈ X k` and slope enclosures `𝒜 k` of `f` on `X k`, such
-that `X (k + 1)` contains `N(X k) ∩ X k` and has at most its diameter (the interval hull of
-`N(X k) ∩ X k` has both properties). Let the inverses of the members of `𝒜 k` be bounded by `β`,
-and `𝒜 k` lie within `L · diam (X k)` of a fixed matrix `J` (for example the Jacobian at a zero,
-when the Jacobian is Lipschitz). If `f` has a zero in `X 0`, then
-`diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`. -/
-theorem diam_succ_le_of_intervalNewton {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
+(boxes, in practice) with points `x₀ k ∈ X k` and enclosures `𝒜 k` of the slopes of `f` at
+`x₀ k` on `X k`, such that `X (k + 1)` contains `N(X k) ∩ X k` and has at most its diameter. The
+interval hull `Icc (sInf S) (sSup S)` of `S = N(X k) ∩ X k` has both properties
+(`Bornology.IsBounded.subset_Icc_sInf_sSup`, `ConvexAnalysis.diam_Icc_sInf_sSup`). Let the
+inverses of the members of `𝒜 k` be bounded by `β`, and `𝒜 k` lie within `L · diam (X k)` of a
+fixed matrix `J` (for example the Jacobian at a zero, when the Jacobian is Lipschitz). If `f` has
+a zero in `X 0`, then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`.
+
+This is the idealized method, with the exact solution set `N(X k)` or its interval hull. A
+computed enclosure of `N(X k)` by interval arithmetic may be wider, and then the diameter
+hypothesis `hdiam` fails; such enclosures need an additional bound on their overestimation. -/
+theorem intervalNewton_diam_succ_le {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
     {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {J : Matrix ι ι ℝ} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
     (hx : x ∈ X 0) (hfx : f x = 0) (hx₀ : ∀ k, x₀ k ∈ X k)
-    (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosure (𝒜 k) f (X k))
+    (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
     (hN : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1))
     (hdiam : ∀ k, Metric.diam (X (k + 1)) ≤ Metric.diam (intervalNewton f (𝒜 k) (x₀ k) ∩ X k))
     (hβ : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖v‖ ≤ β * ‖A *ᵥ v‖)
     (hL : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖(A - J) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖) (k : ℕ) :
     Metric.diam (X (k + 1)) ≤ 4 * β * L * Metric.diam (X k) ^ 2 := by
-  have hxk : x ∈ X k :=
-    mem_of_intervalNewton_inter_subset (fun k y hy ↦ h𝒜 k y hy (x₀ k) (hx₀ k)) hN hx hfx k
+  have hxk : x ∈ X k := mem_of_intervalNewton_inter_subset h𝒜 hN hx hfx k
   set d := Metric.diam (X k)
   have hd : ‖x₀ k - x‖ ≤ d := by
     rw [← dist_eq_norm]
@@ -598,7 +732,7 @@ theorem diam_succ_le_of_intervalNewton {X : ℕ → Set (ι → ℝ)} {x₀ : �
   have hz : ∀ z ∈ intervalNewton f (𝒜 k) (x₀ k) ∩ X k, ‖z - x‖ ≤ 2 * β * L * d ^ 2 := by
     intro z hz
     calc ‖z - x‖ ≤ β * (2 * L * d) * ‖x₀ k - x‖ :=
-          norm_sub_le_of_mem_intervalNewton hβ0 hfx (h𝒜 k _ (hx₀ k) x hxk) (hβ k) hδ hz.1
+          norm_sub_le_of_mem_intervalNewton hβ0 hfx ((h𝒜 k).exists_sub_eq hxk) (hβ k) hδ hz.1
       _ ≤ β * (2 * L * d) * d := mul_le_mul_of_nonneg_left hd (by positivity)
       _ = 2 * β * L * d ^ 2 := by ring
   refine (hdiam k).trans (Metric.diam_le_of_forall_dist_le (by positivity) fun z hz₁ z' hz₂ ↦ ?_)
@@ -608,21 +742,22 @@ theorem diam_succ_le_of_intervalNewton {X : ℕ → Set (ι → ℝ)} {x₀ : �
     _ = 4 * β * L * d ^ 2 := by ring
 
 /-- **Quadratic convergence of the interval Newton method**: under the hypotheses of
-`ConvexAnalysis.diam_succ_le_of_intervalNewton`, if `4 β L diam (X 0) < 1`, then the diameters
+`ConvexAnalysis.intervalNewton_diam_succ_le`, if `4 β L diam (X 0) < 1`, then the diameters
 of the boxes `X k` tend to `0`. The rate is quadratic by the recursion
 `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`; the proof bounds `diam (X k)` by
-`diam (X 0) * q ^ k` with `q = 4 β L diam (X 0)`. -/
-theorem tendsto_diam_intervalNewton {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
+`diam (X 0) * q ^ k` with `q = 4 β L diam (X 0)`. As there, this is the idealized method with the
+exact solution sets or their interval hulls. -/
+theorem intervalNewton_tendsto_diam {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
     {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {J : Matrix ι ι ℝ} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
     (hx : x ∈ X 0) (hfx : f x = 0) (hx₀ : ∀ k, x₀ k ∈ X k)
-    (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosure (𝒜 k) f (X k))
+    (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
     (hN : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1))
     (hdiam : ∀ k, Metric.diam (X (k + 1)) ≤ Metric.diam (intervalNewton f (𝒜 k) (x₀ k) ∩ X k))
     (hβ : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖v‖ ≤ β * ‖A *ᵥ v‖)
     (hL : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖(A - J) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖)
     (hsmall : 4 * β * L * Metric.diam (X 0) < 1) :
     Tendsto (fun k ↦ Metric.diam (X k)) atTop (𝓝 0) := by
-  have hrec := diam_succ_le_of_intervalNewton hβ0 hL0 hx hfx hx₀ hbdd h𝒜 hN hdiam hβ hL
+  have hrec := intervalNewton_diam_succ_le hβ0 hL0 hx hfx hx₀ hbdd h𝒜 hN hdiam hβ hL
   set c := 4 * β * L
   set q := c * Metric.diam (X 0)
   have hc : 0 ≤ c := by positivity
@@ -671,7 +806,7 @@ a local minimizer of `φ`. In interval branch and bound, boxes in the interior o
 region are discarded this way. -/
 theorem not_isLocalMin_of_intervalNewton_inter_eq_empty
     (hg : ∀ x ∈ s, ∀ i, HasDerivAt (fun t ↦ φ (update x i t)) (g x i) (x i))
-    (h𝒜 : ∀ x ∈ s, ∃ A ∈ 𝒜, g x - g x₀ = A *ᵥ (x - x₀))
+    (h𝒜 : IsSlopeEnclosureAt 𝒜 g x₀ s)
     (hN : intervalNewton g 𝒜 x₀ ∩ s = ∅) (hx : x ∈ s) : ¬IsLocalMin φ x := fun hmin ↦
   ne_zero_of_intervalNewton_inter_eq_empty h𝒜 hN hx
     (eq_zero_of_isLocalMin_of_hasDerivAt (hg x hx) hmin)

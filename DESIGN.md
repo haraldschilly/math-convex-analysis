@@ -150,6 +150,14 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it
   (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`). The suffix `_of_linear` marks versions for
   linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`.
+- Exception to section 1: `ClarkeBanach.lean` states Clarke's generalized gradient on a real normed space with
+  subgradients in `StrongDual ℝ E`, and links it to the Hilbert-space version through the Riesz map.
+- Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
+  Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
+  Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite
+  dimension), PR #43069 second-derivative signs in dimension one; merged #38739 added
+  `Module.Dual.exists_continuous_extension_of_le_seminorm`, for seminorms only (Clarke's `f°(x; ·)` is not
+  symmetric). optlib has no Newton methods or branch and bound.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

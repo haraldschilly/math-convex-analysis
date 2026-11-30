@@ -29,10 +29,10 @@ weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest value of `ξ v
 
 ## Main statements
 
-* `ConvexAnalysis.exists_extension_strongDual_of_le_sublinear`,
-  `ConvexAnalysis.exists_strongDual_le_sublinear_eq`,
-  `ConvexAnalysis.exists_strongDual_le_sublinear_comp_eq`,
-  `ConvexAnalysis.exists_strongDual_le_sublinear_add`: the Hahn–Banach theorem for a sublinear
+* `ConvexAnalysis.exists_continuous_extension_of_le_sublinear`,
+  `ConvexAnalysis.exists_continuous_le_sublinear_eq`,
+  `ConvexAnalysis.exists_continuous_le_sublinear_comp_eq`,
+  `ConvexAnalysis.exists_continuous_le_sublinear_add`: the Hahn–Banach theorem for a sublinear
   `p` with `p v ≤ C ‖v‖`, with continuous extensions, and its consequences: `p` is the maximum of
   the continuous linear functionals below it, and the rules for `p ∘ A` and `p + q`.
 * `ConvexAnalysis.convex_clarkeSubdifferentialDual`,
@@ -51,7 +51,9 @@ weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest value of `ξ v
   `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x`, with equality for regular `f` and `g`.
 * `ConvexAnalysis.clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt`: the **chain rule**
   `∂_C (f ∘ G) x ⊆ ∂_C f (G x) ∘ G'`, with equality for regular `f`
-  (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt`) and for surjective `G'`
+  (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt`), for regular `-f`
+  (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt_neg`), for convex `f`
+  (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_convexOn`) and for surjective `G'`
   between Banach spaces (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_surjective`).
 * `ConvexAnalysis.exists_mem_clarkeSubdifferentialDual_sub_eq`: **Lebourg's mean value
   theorem**.
@@ -64,12 +66,21 @@ weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest value of `ξ v
 
 ## Implementation notes
 
+Unlike most of the library, which works in real inner product spaces and represents subgradients
+as vectors, this file works in a real normed space, and the elements of `∂_C f x` are continuous
+linear functionals; the bridge lemmas at the end relate the two.
+
+The Hahn–Banach lemmas are named after Mathlib's `exists_extension_of_le_sublinear`; `continuous`
+marks that they produce continuous linear functionals, which needs the bound `p v ≤ C ‖v‖`, as in
+Mathlib's `Module.Dual.exists_continuous_extension_of_le_seminorm_real`. That lemma needs a
+seminorm, which `f°(x; ·)` is not: it is sublinear but not symmetric.
+
 The weak-* topology is the topology of `WeakDual ℝ E`, a type synonym of `StrongDual ℝ E`; weak-*
 closedness and compactness are stated for the preimage under `WeakDual.toStrongDual`, as in
 Mathlib's `WeakDual.isCompact_closedBall`.
 
 The sum rule and the chain rule follow from one Hahn–Banach argument
-(`exists_strongDual_le_sublinear_comp_eq`): a linear functional `ζ ≤ p ∘ A` vanishes on the kernel
+(`exists_continuous_le_sublinear_comp_eq`): a linear functional `ζ ≤ p ∘ A` vanishes on the kernel
 of `A`, so it defines a linear functional on the range of `A` below `p`, which extends to `E*`.
 The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
 `p (v, w) = f°(x; v) + g°(x; w)`. No weak-* compactness or separation in `WeakDual` is needed.
@@ -106,7 +117,7 @@ private theorem sublinear_zero {p : E → ℝ}
 
 /-- **Hahn–Banach theorem** for a sublinear `p` with `p v ≤ C ‖v‖`: a linear functional on a
 subspace that lies below `p` extends to a continuous linear functional below `p`. -/
-theorem exists_extension_strongDual_of_le_sublinear (ℓ : E →ₗ.[ℝ] ℝ) {p : E → ℝ} {C : ℝ}
+theorem exists_continuous_extension_of_le_sublinear (ℓ : E →ₗ.[ℝ] ℝ) {p : E → ℝ} {C : ℝ}
     (hp_hom : ∀ c : ℝ, 0 < c → ∀ v, p (c • v) = c * p v)
     (hp_add : ∀ v w, p (v + w) ≤ p v + p w) (hp_le : ∀ v, p v ≤ C * ‖v‖)
     (hℓ : ∀ v : ℓ.domain, ℓ v ≤ p v) :
@@ -121,7 +132,7 @@ theorem exists_extension_strongDual_of_le_sublinear (ℓ : E →ₗ.[ℝ] ℝ) {
 
 /-- For a sublinear `p` with `p v ≤ C ‖v‖`, some continuous linear functional below `p` attains
 `p` at a given `v`: `p` is the maximum of the continuous linear functionals below it. -/
-theorem exists_strongDual_le_sublinear_eq {p : E → ℝ} {C : ℝ}
+theorem exists_continuous_le_sublinear_eq {p : E → ℝ} {C : ℝ}
     (hp_hom : ∀ c : ℝ, 0 < c → ∀ v, p (c • v) = c * p v)
     (hp_add : ∀ v w, p (v + w) ≤ p v + p w) (hp_le : ∀ v, p v ≤ C * ‖v‖) (v : E) :
     ∃ ξ : StrongDual ℝ E, (∀ w, ξ w ≤ p w) ∧ ξ v = p v := by
@@ -145,7 +156,7 @@ theorem exists_strongDual_le_sublinear_eq {p : E → ℝ} {C : ℝ}
       nlinarith
     · simp [hp0]
     · rw [hp_hom c hc]
-  obtain ⟨ξ, hξ, hξp⟩ := exists_extension_strongDual_of_le_sublinear
+  obtain ⟨ξ, hξ, hξp⟩ := exists_continuous_extension_of_le_sublinear
     (LinearPMap.mkSpanSingleton' v (p v) hH) hp_hom hp_add hp_le hle
   exact ⟨ξ, hξp, (hξ ⟨v, Submodule.mem_span_singleton_self v⟩).trans
     (LinearPMap.mkSpanSingleton'_apply_self v (p v) hH _)⟩
@@ -153,7 +164,7 @@ theorem exists_strongDual_le_sublinear_eq {p : E → ℝ} {C : ℝ}
 /-- **Hahn–Banach theorem for a composition**: if a linear functional `ζ` lies below `p ∘ A` for a
 linear map `A : E → F` and a sublinear `p` with `p w ≤ C ‖w‖`, then `ζ = η ∘ A` for a continuous
 linear functional `η` below `p`. -/
-theorem exists_strongDual_le_sublinear_comp_eq {p : F → ℝ} {C : ℝ}
+theorem exists_continuous_le_sublinear_comp_eq {p : F → ℝ} {C : ℝ}
     (hp_hom : ∀ c : ℝ, 0 < c → ∀ w, p (c • w) = c * p w)
     (hp_add : ∀ v w, p (v + w) ≤ p v + p w) (hp_le : ∀ w, p w ≤ C * ‖w‖) (A : E →ₗ[ℝ] F)
     (ζ : E →ₗ[ℝ] ℝ) (hζ : ∀ v, ζ v ≤ p (A v)) :
@@ -176,13 +187,13 @@ theorem exists_strongDual_le_sublinear_comp_eq {p : F → ℝ} {C : ℝ}
   have hle : ∀ w : ℓ.domain, ℓ w ≤ p w := by
     rintro ⟨_, v, rfl⟩
     exact (hℓ v).trans_le (hζ v)
-  obtain ⟨η, hη, hηp⟩ := exists_extension_strongDual_of_le_sublinear ℓ hp_hom hp_add hp_le hle
+  obtain ⟨η, hη, hηp⟩ := exists_continuous_extension_of_le_sublinear ℓ hp_hom hp_add hp_le hle
   exact ⟨η, hηp, fun v ↦ (hη ⟨A v, LinearMap.mem_range_self A v⟩).trans (hℓ v)⟩
 
 /-- **Hahn–Banach theorem for a sum**: if a linear functional `ζ` lies below `p + q` for
 sublinear `p` and `q` with `p v ≤ C ‖v‖` and `q v ≤ D ‖v‖`, then `ζ = ξ + η` for continuous
 linear functionals `ξ ≤ p` and `η ≤ q`. -/
-theorem exists_strongDual_le_sublinear_add {p q : E → ℝ} {C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+theorem exists_continuous_le_sublinear_add {p q : E → ℝ} {C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
     (hp_hom : ∀ c : ℝ, 0 < c → ∀ v, p (c • v) = c * p v)
     (hp_add : ∀ v w, p (v + w) ≤ p v + p w) (hp_le : ∀ v, p v ≤ C * ‖v‖)
     (hq_hom : ∀ c : ℝ, 0 < c → ∀ v, q (c • v) = c * q v)
@@ -191,7 +202,7 @@ theorem exists_strongDual_le_sublinear_add {p q : E → ℝ} {C D : ℝ} (hC : 0
     ∃ ξ η : StrongDual ℝ E, (∀ v, ξ v ≤ p v) ∧ (∀ v, η v ≤ q v) ∧ ∀ v, ξ v + η v = ζ v := by
   have hp0 := sublinear_zero hp_hom
   have hq0 := sublinear_zero hq_hom
-  obtain ⟨θ, hθ, hθA⟩ := exists_strongDual_le_sublinear_comp_eq
+  obtain ⟨θ, hθ, hθA⟩ := exists_continuous_le_sublinear_comp_eq
     (p := fun z : E × E ↦ p z.1 + q z.2) (C := C + D)
     (fun c hc z ↦ by simp only [Prod.smul_fst, Prod.smul_snd, hp_hom c hc, hq_hom c hc, mul_add])
     (fun z w ↦ by
@@ -344,7 +355,7 @@ theorem isCompact_toStrongDual_preimage_clarkeSubdifferentialDual (hU : U ∈ �
 sublinear function `f°(x; ·)`. -/
 theorem exists_mem_clarkeSubdifferentialDual_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v : E) : ∃ ξ ∈ clarkeSubdifferentialDual f x, ((ξ v : ℝ) : EReal) = clarkeDeriv f x v := by
-  obtain ⟨ξ, hξ, hξv⟩ := exists_strongDual_le_sublinear_eq (toReal_clarkeDeriv_smul hU hf)
+  obtain ⟨ξ, hξ, hξv⟩ := exists_continuous_le_sublinear_eq (toReal_clarkeDeriv_smul hU hf)
     (toReal_clarkeDeriv_add_le hU hf) (toReal_clarkeDeriv_le hU hf) v
   exact ⟨ξ, (mem_clarkeSubdifferentialDual_iff hU hf).2 hξ, by
     rw [hξv, coe_toReal_clarkeDeriv hU hf]⟩
@@ -468,13 +479,13 @@ theorem clarkeSubdifferentialDual_eq_of_convexOn (hf : ConvexOn ℝ univ f)
 
 /-- **Sum rule** for Clarke's generalized gradient [Clarke, Chapter 2]:
 `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x` for `f` and `g` Lipschitz near `x`. The proof is the
-Hahn–Banach theorem for `f°(x; ·) + g°(x; ·)` (`exists_strongDual_le_sublinear_add`). -/
+Hahn–Banach theorem for `f°(x; ·) + g°(x; ·)` (`exists_continuous_le_sublinear_add`). -/
 theorem clarkeSubdifferentialDual_add_subset (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (hV : V ∈ 𝓝 x) (hg : LipschitzOnWith L g V) :
     clarkeSubdifferentialDual (f + g) x ⊆
       clarkeSubdifferentialDual f x + clarkeSubdifferentialDual g x := by
   intro ζ hζ
-  obtain ⟨ξ, η, hξ, hη, hsum⟩ := exists_strongDual_le_sublinear_add K.2 L.2
+  obtain ⟨ξ, η, hξ, hη, hsum⟩ := exists_continuous_le_sublinear_add K.2 L.2
     (toReal_clarkeDeriv_smul hU hf) (toReal_clarkeDeriv_add_le hU hf) (toReal_clarkeDeriv_le hU hf)
     (toReal_clarkeDeriv_smul hV hg) (toReal_clarkeDeriv_add_le hV hg) (toReal_clarkeDeriv_le hV hg)
     ζ.toLinearMap fun v ↦ by
@@ -578,7 +589,7 @@ theorem clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt
     clarkeSubdifferentialDual (f ∘ G) x ⊆
       (fun η : StrongDual ℝ F ↦ η.comp G') '' clarkeSubdifferentialDual f (G x) := by
   intro ζ hζ
-  obtain ⟨η, hη, hηG⟩ := exists_strongDual_le_sublinear_comp_eq (toReal_clarkeDeriv_smul hU hf)
+  obtain ⟨η, hη, hηG⟩ := exists_continuous_le_sublinear_comp_eq (toReal_clarkeDeriv_smul hU hf)
     (toReal_clarkeDeriv_add_le hU hf) (toReal_clarkeDeriv_le hU hf) G'.toLinearMap
     ζ.toLinearMap fun v ↦ by
       have h := (hζ v).trans (clarkeDeriv_comp_le_of_hasStrictFDerivAt hG hU hf v)
@@ -606,6 +617,32 @@ theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt (hG : HasStrictFDer
   (clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
     (image_comp_subset_clarkeSubdifferentialDual_comp fun v ↦
       (hr.clarkeDeriv_comp hG hU hf v).ge)
+
+/-- **Chain rule with equality** if `-f` is regular at `G x` [Clarke, Chapter 2]:
+`∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly differentiable at `x` and `f`
+Lipschitz near `G x`. -/
+theorem clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt_neg (hG : HasStrictFDerivAt G G' x)
+    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) (hr : ClarkeRegularAt (-f) (G x)) :
+    clarkeSubdifferentialDual (f ∘ G) x =
+      (fun η : StrongDual ℝ F ↦ η.comp G') '' clarkeSubdifferentialDual f (G x) :=
+  (clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
+    (image_comp_subset_clarkeSubdifferentialDual_comp fun v ↦
+      (clarkeDeriv_comp_eq_of_clarkeRegularAt_neg hr hG hU hf v).ge)
+
+/-- **Chain rule for a convex outer function** [Clarke, Chapter 2]: for `G` strictly
+differentiable at `x` and `f` convex and continuous at `G x`,
+`∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂ f (G x)}`, with the subdifferential of convex analysis, the `η`
+with `f (G x) + η (y - G x) ≤ f y` for all `y`, on the right. -/
+theorem clarkeSubdifferentialDual_comp_eq_of_convexOn (hG : HasStrictFDerivAt G G' x)
+    (hf : ConvexOn ℝ univ f) (hfc : ContinuousAt f (G x)) :
+    clarkeSubdifferentialDual (f ∘ G) x =
+      (fun η : StrongDual ℝ F ↦ η.comp G') '' {η | ∀ y, f (G x) + η (y - G x) ≤ f y} := by
+  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
+  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨G x, mem_univ _, hfc⟩
+  obtain ⟨K, V, hV, hK⟩ := hloc (mem_univ (G x))
+  rw [nhdsWithin_univ] at hV
+  rw [clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt hG hV hK
+    (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferentialDual_eq_of_convexOn hf hfc]
 
 /-- **Chain rule with equality** for a surjective derivative between Banach spaces
 [Clarke, Chapter 2]: `∂_C (f ∘ G) x = {η ∘ G' | η ∈ ∂_C f (G x)}` for `G` strictly differentiable
