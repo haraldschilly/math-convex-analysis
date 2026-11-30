@@ -73,9 +73,9 @@ convex, closed and bounded by the Lipschitz constant, and, in a complete space, 
   and `∂_C f` has a closed graph, for every `f`; `ConvexAnalysis.clarkeDeriv_eq_supportFunction`:
   `f°(x; ·)` is the support function of `∂_C f x`.
 
-The characterization of `∂_C f x` in finite dimension as the convex hull of limits of gradients is
-not formalized; Mathlib has Rademacher's theorem (`LipschitzWith.ae_differentiableAt`), so it is
-within reach.
+Clarke regularity, equality in the sum rule and the max rule are in `ClarkeRegular.lean`; the
+characterization of `∂_C f x` in finite dimension as the convex hull of limits of gradients, through
+Rademacher's theorem, is in `ClarkeGradientLimits.lean`.
 
 ## References
 
@@ -112,11 +112,13 @@ variable {f g : E → ℝ} {x v w : E} {K : ℝ≥0} {U : Set E}
 /-! ### The filter `(y, t) → (x, 0⁺)` -/
 
 omit [NormedSpace ℝ E] in
-private theorem prod_nhdsGT_le_nhds (x : E) : 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 (x, 0) := by
+/-- The filter `(y, t) → (x, 0⁺)` of Clarke's directional derivative is finer than `𝓝 (x, 0)`. -/
+theorem prod_nhdsGT_le_nhds (x : E) : 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 (x, 0) := by
   rw [nhds_prod_eq]
   exact prod_mono le_rfl nhdsWithin_le_nhds
 
-private theorem tendsto_add_smul (x v : E) :
+/-- As `(y, t) → (x, 0⁺)`, the points `y + t • v` of the difference quotients tend to `x`. -/
+theorem tendsto_add_smul (x v : E) :
     Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 x) := by
   have hc : Continuous fun p : E × ℝ ↦ p.1 + p.2 • v := by fun_prop
   simpa using (hc.tendsto (x, 0)).mono_left (prod_nhdsGT_le_nhds x)
@@ -180,10 +182,12 @@ theorem neg_le_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v :
   le_limsup_of_frequently_le ((eventually_abs_le hU hf v).mono fun _ hp ↦
     EReal.coe_le_coe_iff.2 (abs_le.1 hp).1).frequently
 
+/-- For `f` Lipschitz near `x`, `f°(x; v) ≠ ⊤`. -/
 theorem clarkeDeriv_ne_top (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     clarkeDeriv f x v ≠ ⊤ :=
   ((clarkeDeriv_le hU hf v).trans_lt (EReal.coe_lt_top _)).ne
 
+/-- For `f` Lipschitz near `x`, `f°(x; v) ≠ ⊥`. -/
 theorem clarkeDeriv_ne_bot (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     clarkeDeriv f x v ≠ ⊥ :=
   ((EReal.bot_lt_coe _).trans_le (neg_le_clarkeDeriv hU hf v)).ne'
@@ -193,6 +197,7 @@ theorem coe_toReal_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) 
     ((clarkeDeriv f x v).toReal : EReal) = clarkeDeriv f x v :=
   EReal.coe_toReal (clarkeDeriv_ne_top hU hf v) (clarkeDeriv_ne_bot hU hf v)
 
+/-- For `f` Lipschitz with constant `K` near `x`, `|f°(x; v)| ≤ K ‖v‖`. -/
 theorem abs_toReal_clarkeDeriv_le (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) :
     |(clarkeDeriv f x v).toReal| ≤ K * ‖v‖ := by
   have h1 := clarkeDeriv_le hU hf v
@@ -484,6 +489,7 @@ general definition through the normal cone to the epigraph gives a set contained
 def clarkeSubdifferential (f : H → ℝ) (x : H) : Set H :=
   {u | ∀ v, (⟪v, u⟫_ℝ : EReal) ≤ clarkeDeriv f x v}
 
+/-- Membership in `∂_C f x`, unfolded. -/
 @[simp]
 theorem mem_clarkeSubdifferential :
     u ∈ clarkeSubdifferential f x ↔ ∀ v, (⟪v, u⟫_ℝ : EReal) ≤ clarkeDeriv f x v :=
@@ -511,11 +517,13 @@ theorem clarkeSubdifferential_eq_subdifferential (f : H → ℝ) (x : H) :
   ext u
   exact hasSubgradientAt_clarkeDeriv_iff.symm
 
+/-- `∂_C f x` is convex, for every `f`. -/
 theorem convex_clarkeSubdifferential (f : H → ℝ) (x : H) :
     Convex ℝ (clarkeSubdifferential f x) := by
   rw [clarkeSubdifferential_eq_subdifferential]
   exact convex_subdifferential _ _
 
+/-- `∂_C f x` is closed, for every `f`. -/
 theorem isClosed_clarkeSubdifferential (f : H → ℝ) (x : H) :
     IsClosed (clarkeSubdifferential f x) := by
   rw [clarkeSubdifferential_eq_subdifferential]
@@ -531,6 +539,7 @@ theorem norm_le_of_mem_clarkeSubdifferential (hU : U ∈ 𝓝 x) (hf : Lipschitz
     exact K.2
   · exact le_of_mul_le_mul_right h h0
 
+/-- For `f` Lipschitz near `x`, `∂_C f x` is bounded. -/
 theorem isBounded_clarkeSubdifferential (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     Bornology.IsBounded (clarkeSubdifferential f x) :=
   isBounded_iff_forall_norm_le.2 ⟨K, fun _ hu ↦ norm_le_of_mem_clarkeSubdifferential hU hf hu⟩
@@ -837,6 +846,7 @@ theorem mem_clarkeSubdifferential_of_tendsto {ι : Type*} {l : Filter ι} [l.NeB
   filter_upwards [h1, hmem] with i hi hmi
   exact ((hmi v).trans_lt hi).le
 
+/-- The graph of `∂_C f` is closed, for every `f` [Clarke, Chapter 2]. -/
 theorem isClosed_graph_clarkeSubdifferential (f : H → ℝ) :
     IsClosed {p : H × H | p.2 ∈ clarkeSubdifferential f p.1} := by
   refine isClosed_of_closure_subset fun p hp ↦ ?_
@@ -858,13 +868,16 @@ theorem isCompact_clarkeSubdifferential [FiniteDimensional ℝ H] {f : H → ℝ
 
 variable [CompleteSpace H]
 
-/-- Clarke Prop. 2.2.2-type: the Fréchet gradient lies in `∂_C f x`, no Lipschitz hypothesis. -/
+/-- The Fréchet derivative, as a vector, lies in `∂_C f x` [Clarke, Chapter 2]; no Lipschitz
+hypothesis is needed. -/
 theorem toDual_symm_mem_clarkeSubdifferential_of_hasFDerivAt {f : H → ℝ} {f' : H →L[ℝ] ℝ}
     {x : H} (hf : HasFDerivAt f f' x) :
     (InnerProductSpace.toDual ℝ H).symm f' ∈ clarkeSubdifferential f x := fun v ↦ by
   have h := le_clarkeDeriv_of_hasFDerivAt hf v
   rwa [← InnerProductSpace.toDual_symm_apply, real_inner_comm] at h
 
+/-- The gradient of a function differentiable at `x` lies in `∂_C f x`; no Lipschitz hypothesis
+is needed. -/
 theorem gradient_mem_clarkeSubdifferential {f : H → ℝ} {x : H} (hf : DifferentiableAt ℝ f x) :
     ∇ f x ∈ clarkeSubdifferential f x :=
   toDual_symm_mem_clarkeSubdifferential_of_hasFDerivAt hf.hasFDerivAt

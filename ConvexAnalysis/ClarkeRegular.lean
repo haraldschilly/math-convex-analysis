@@ -48,11 +48,8 @@ generalized gradient hold with equality.
   `(⨆ i, F i)°(x; v)` is at most the largest `F i°(x; v)` over the active `i`, those with
   `F i x = ⨆ j, F j x`; if the active `F i` are regular, so is `⨆ i, F i`, with equality.
 * `ConvexAnalysis.clarkeSubdifferential_iSup_subset`, `ConvexAnalysis.clarkeSubdifferential_iSup`:
-  the **max rule** `∂_C (⨆ i, F i) x ⊆ closedConvexHull (⋃ active i, ∂_C (F i) x)` for `F i`
-  Lipschitz near `x` (complete `H`), with equality if the active `F i` are regular;
-  `ConvexAnalysis.clarkeSubdifferential_iSup_subset_of_finiteDimensional` and
-  `ConvexAnalysis.clarkeSubdifferential_iSup_of_finiteDimensional` with the convex hull in finite
-  dimension.
+  the **max rule** `∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` for `F i` Lipschitz
+  near `x` (complete `H`), with equality if the active `F i` are regular.
 
 ## Implementation notes
 
@@ -60,12 +57,12 @@ Regularity is stated with the difference quotients in `EReal`, like `f°(x; v)`,
 definition needs no hypothesis on `f`. Clarke defines it for `f` Lipschitz near `x`; then both
 sides are finite (`clarkeRegularAt_iff_tendsto`, `clarkeRegularAt_iff_hasDerivWithinAt`).
 
-The max rule reduces to the max rule of convex analysis (`subdifferential_iSup`) for the convex
-functions `F i°(x; ·)` at `0`, all of which are active there: `∂_C (⨆ i, F i) x` is the
+The max rule reduces to the max rule of convex analysis (`subdifferential_iSup_eq_convexHull`) for
+the convex functions `F i°(x; ·)` at `0`, all of which are active there: `∂_C (⨆ i, F i) x` is the
 subdifferential of `(⨆ i, F i)°(x; ·)` at `0`, and `(⨆ i, F i)°(x; ·) ≤ ⨆ active i, F i°(x; ·)`,
-with equality for regular `F i`. In infinite dimension the convex hull of the `∂_C (F i) x` is
-closed as well, since these sets are weakly compact; the rule here is stated with the closed
-convex hull.
+with equality for regular `F i`. The convex hull needs no closure, also in infinite dimension: the
+`∂_C (F i) x` are bounded, closed and convex, hence weakly compact, so the convex hull of their
+union is weakly compact and therefore closed (`isClosed_convexHull_iUnion`).
 
 ## References
 
@@ -292,14 +289,6 @@ private theorem eventually_exists_active (hc : ∀ i, ContinuousAt (F i) x) :
   have h2 := le_ciSup (Finite.bddAbove_range fun k ↦ F k y) i₀
   linarith
 
-private theorem tendsto_add_smul' (x v : E) :
-    Tendsto (fun p : E × ℝ ↦ p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 x) := by
-  have hc : Continuous fun p : E × ℝ ↦ p.1 + p.2 • v := by fun_prop
-  have h : 𝓝 x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 (x, 0) := by
-    rw [nhds_prod_eq]
-    exact prod_mono le_rfl nhdsWithin_le_nhds
-  simpa using (hc.tendsto (x, 0)).mono_left h
-
 /-- **Directional derivative of a maximum** [Clarke, Chapter 2]: for finitely many `F i`
 continuous at `x`, `(⨆ i, F i)°(x; v)` is at most the largest `F i°(x; v)` over the active
 indices, those with `F i x = ⨆ j, F j x`. No Lipschitz hypothesis is needed. -/
@@ -316,7 +305,7 @@ theorem clarkeDeriv_iSup_le (hc : ∀ i, ContinuousAt (F i) x) (v : E) :
       exact (eventually_lt_of_limsup_lt h).mono fun p hp _ ↦ hp
     · exact Eventually.of_forall fun _ h ↦ absurd h hi
   refine limsup_le_of_le (h := ?_)
-  filter_upwards [hq, (tendsto_add_smul' x v).eventually (eventually_exists_active hc),
+  filter_upwards [hq, (tendsto_add_smul x v).eventually (eventually_exists_active hc),
     tendsto_snd.eventually self_mem_nhdsWithin] with p hp ⟨j, hj, hjF⟩ (hpos : 0 < p.2)
   refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hp j hj).le
   have h := le_ciSup (Finite.bddAbove_range fun k ↦ F k p.1) j
@@ -480,12 +469,12 @@ private theorem clarkeSubdifferential_subset_iSup (hc : ∀ i, ContinuousAt (F i
   exact (hu v).trans (le_iSup₂ (f := fun i (_ : F i x = ⨆ j, F j x) ↦ clarkeDeriv (F i) x v) i hi)
 
 /-- **Max rule** for Clarke's generalized gradient [Clarke, Chapter 2]: for finitely many
-`F i : H → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the closed convex hull of the
-`∂_C (F i) x` over the active indices, those with `F i x = ⨆ j, F j x` (complete `H`). -/
+`F i : H → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of the `∂_C (F i) x`
+over the active indices, those with `F i x = ⨆ j, F j x` (complete `H`). -/
 theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
     (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
     clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x ⊆
-      closedConvexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
+      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
   intro u hu
   have hc : ∀ i, ContinuousAt (F i) x := fun i ↦
     let ⟨_, _, hU, hK⟩ := hF i
@@ -500,13 +489,12 @@ theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
   have hGc : ∀ i, UpperSemicontinuousAt (G i) 0 := fun i ↦
     let ⟨_, _, hU, hK⟩ := hF i
     (continuous_clarkeDeriv hU hK).continuousAt.upperSemicontinuousAt
-  have hG0 : ∀ i, G i 0 = ⨆ j, G j 0 := fun i ↦ by simp [G]
   have hu' : u ∈ subdifferential (fun v ↦ ⨆ i, G i v) 0 := by
     rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp [G])]
     intro v
     simpa [G, iSup_subtype', real_inner_comm] using (hu v).trans (clarkeDeriv_iSup_le hc v)
-  rw [subdifferential_iSup hG hGc] at hu'
-  refine (closedConvexHull ℝ).monotone ?_ hu'
+  rw [subdifferential_iSup_eq_convexHull hG hGc] at hu'
+  refine convexHull_mono ?_ hu'
   simp only [iUnion_subset_iff]
   intro i _ w hw
   rw [← clarkeSubdifferential_eq_subdifferential] at hw
@@ -514,51 +502,20 @@ theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
 
 /-- **Max rule with equality** for regular functions [Clarke, Chapter 2]: for finitely many
 `F i : H → ℝ` Lipschitz near `x` whose active members are regular at `x`,
-`∂_C (⨆ i, F i) x` is the closed convex hull of the `∂_C (F i) x` over the active indices, and
+`∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over the active indices, and
 `⨆ i, F i` is regular at `x` (`clarkeRegularAt_iSup`). -/
 theorem clarkeSubdifferential_iSup [CompleteSpace H]
     (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
     clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x =
-      closedConvexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
+      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
   have hc : ∀ i, ContinuousAt (F i) x := fun i ↦
     let ⟨_, _, hU, hK⟩ := hF i
     hK.continuousOn.continuousAt hU
-  refine Subset.antisymm (clarkeSubdifferential_iSup_subset hF) (closedConvexHull_min ?_
-    (convex_clarkeSubdifferential _ x) (isClosed_clarkeSubdifferential _ x))
+  refine Subset.antisymm (clarkeSubdifferential_iSup_subset hF)
+    (convexHull_min ?_ (convex_clarkeSubdifferential _ x))
   simp only [iUnion_subset_iff]
   exact fun i hi ↦ clarkeSubdifferential_subset_iSup hc hr hi
-
-omit [Nonempty ι] in
-/-- In finite dimension the convex hull of the Clarke gradients of finitely many functions
-Lipschitz near `x` is compact, hence closed. -/
-private theorem closedConvexHull_eq_convexHull [FiniteDimensional ℝ H] (p : ι → Prop)
-    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
-    closedConvexHull ℝ (⋃ (i) (_ : p i), clarkeSubdifferential (F i) x) =
-      convexHull ℝ (⋃ (i) (_ : p i), clarkeSubdifferential (F i) x) := by
-  rw [closedConvexHull_eq_closure_convexHull]
-  refine (isCompact_convexHull ?_).isClosed.closure_eq
-  refine isCompact_iUnion fun i ↦ isCompact_iUnion fun _ ↦ ?_
-  obtain ⟨_, _, hU, hK⟩ := hF i
-  exact isCompact_clarkeSubdifferential hU hK
-
-/-- **Max rule in finite dimension**: `∂_C (⨆ i, F i) x` lies in the convex hull of the
-`∂_C (F i) x` over the active indices, for finitely many `F i` Lipschitz near `x`. -/
-theorem clarkeSubdifferential_iSup_subset_of_finiteDimensional [FiniteDimensional ℝ H]
-    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
-    clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x ⊆
-      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) :=
-  (closedConvexHull_eq_convexHull _ hF) ▸ clarkeSubdifferential_iSup_subset hF
-
-/-- **Max rule with equality in finite dimension**: for finitely many `F i` Lipschitz near `x`
-whose active members are regular, `∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over
-the active indices. -/
-theorem clarkeSubdifferential_iSup_of_finiteDimensional [FiniteDimensional ℝ H]
-    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
-    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
-    clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x =
-      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) :=
-  (closedConvexHull_eq_convexHull _ hF) ▸ clarkeSubdifferential_iSup hF hr
 
 end Max
 

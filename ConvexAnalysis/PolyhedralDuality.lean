@@ -17,46 +17,66 @@ We consider the convex program
 with finitely many constraints, convex `f₀, g i : H → ℝ` on a real inner product space `H`, and
 possibly equality constraints `A y = b`. The **refined Slater condition** asks for a feasible point
 at which the nonaffine constraints `g i` hold strictly; the affine constraints need only hold
-[R, Section 28]. At a minimizer, the KKT conditions under this condition are
-`exists_kkt_of_isMinOn_of_affine` (`Polyhedral.lean`); this file gives the duality theorem, which
-needs no minimizer.
+[R, Section 28]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness of
+`H`; they hold on every real vector space, for affine constraints `ℓ k y ≤ β k` with linear
+functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, but no continuity of
+`f₀`.
 
 ## Main results
 
-* `ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_inner_le`: **Farkas' lemma, nonhomogeneous
-  form**: if `⟪c, ·⟫ ≤ δ` on a nonempty polyhedron `{y | ∀ k, ⟪a k, y⟫ ≤ β k}` in a Hilbert
-  space, then `c = ∑ λ k • a k` for some `λ ≥ 0` with `∑ λ k β k ≤ δ`.
-* `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_affine`: a convex `φ : H → ℝ` that is
-  bounded below by `p` on a nonempty polyhedron has multipliers `λ ≥ 0` with
-  `p ≤ φ y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`, with no constraint qualification.
+* `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear`: a convex `φ : E → ℝ` on a real
+  vector space that is bounded below by `p` on a nonempty polyhedron `{y | ∀ k, ℓ k y ≤ β k}` has
+  multipliers `λ ≥ 0` with `p ≤ φ y + ∑ λ k (ℓ k y - β k)` for all `y`, with no constraint
+  qualification; `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_affine` for `ℓ k = ⟪a k, ·⟫`.
+* `ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_inner_le` and
+  `ConvexAnalysis.forall_inner_le_iff_exists_nonneg_sum_smul_eq`: **Farkas' lemma, nonhomogeneous
+  form**: on a nonempty polyhedron `{y | ∀ k, ⟪a k, y⟫ ≤ β k}`, `⟪c, ·⟫ ≤ δ` iff `c = ∑ λ k • a k`
+  for some `λ ≥ 0` with `∑ λ k β k ≤ δ`; `ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_le`
+  for linear functionals on a real vector space.
 * `ConvexAnalysis.exists_le_lagrangian_of_le_of_affine`: **strong Lagrangian duality with dual
   attainment under the refined Slater condition**, without a primal minimizer: every lower bound
   `p` of `f₀` on the feasible set has `μ ≥ 0`, `λ ≥ 0` with
-  `p ≤ f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. Variants: equality constraints
-  (`exists_le_lagrangian_add_of_le_of_affine`, for complete `H`), and the `EReal` form
-  `exists_iInf_lagrangian_eq_of_affine` (zero duality gap, no lower bound needed).
-* `ConvexAnalysis.exists_isMinOn_lagrangian_of_isMinOn_of_affine` and
-  `ConvexAnalysis.isSaddlePointOn_lagrangian_of_affine`: at a minimizer, complementary slackness
-  and a saddle point of the Lagrangian.
+  `p ≤ f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. Variants: the `EReal` form
+  `exists_iInf_lagrangian_eq_of_affine` (zero duality gap, no lower bound needed); complementary
+  slackness and a saddle point at a minimizer (`exists_isMinOn_lagrangian_of_isMinOn_of_affine`,
+  `isSaddlePointOn_lagrangian_of_affine`); linear functionals on a real vector space (the same
+  names with `_of_linear`); and equality constraints `A y = b`
+  (`exists_le_lagrangian_add_of_le_of_affine`, `exists_iInf_lagrangian_add_eq_of_affine`,
+  `exists_isMinOn_lagrangian_add_of_isMinOn_of_affine`, `isSaddlePointOn_lagrangian_add_of_affine`).
+* `ConvexAnalysis.exists_kkt_of_isMinOn_of_affine` and
+  `ConvexAnalysis.exists_kkt_of_isMinOn_of_eq_of_affine`: the **KKT conditions** under the refined
+  Slater condition, without continuity of `f₀`.
+* `ConvexAnalysis.exists_le_lagrangian_of_le`, `ConvexAnalysis.exists_iInf_lagrangian_eq`,
+  `ConvexAnalysis.exists_isMinOn_lagrangian_of_isMinOn`,
+  `ConvexAnalysis.isSaddlePointOn_lagrangian`: Slater's theorems for `g i y ≤ 0` and `A y = b`
+  with the Lagrangian `lagrangian` of `KKT.lean`, without continuity of `f₀`, `g i` and without
+  completeness of `H`.
 
 ## Implementation notes
 
 [R, Section 28] proves the refined Slater theorem with a separation theorem in which one of the
 sets is polyhedral [R, Section 20], stated with relative interiors. For real valued `f₀` and `g i`
-two ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
+ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
 (`exists_lagrangeMultipliers_of_le`, which needs no topology) gives `μ ≥ 0` with
-`p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, for continuous `φ` on a Hilbert space, the open strict
-epigraph of `φ` is separated from `P × (-∞, p]`. The separating hyperplane is not vertical,
-because `φ` is finite on all of `H` and a vertical hyperplane cannot separate `H` from `P`. So it
-is the graph of an affine minorant of `φ` that is at least `p` on `P`, and the nonhomogeneous
-Farkas lemma writes this affine function with multipliers. Polyhedrality enters only through
-Farkas' lemma, that is, through the closedness of finitely generated cones
-(`isClosed_finiteCone`).
+`p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, the constraints only see `L y = (ℓ k y)_k`, a point of
+the finite-dimensional range `W` of `L` in `EuclideanSpace ℝ κ`. The partial minimum
+`ψ t = inf {φ y | L y = t}` is bounded below on `W` (by convexity, with a point of `P`), so it is a
+real valued convex function on `W`, hence continuous, and `p ≤ ψ` on the polyhedron
+`{t ∈ W | ∀ k, t k ≤ β k}`. Third, in the Hilbert space `W`, the open strict epigraph of `ψ` is
+separated from this polyhedron times `(-∞, p]`. The separating hyperplane is not vertical, because
+`ψ` is finite on all of `W` and a vertical hyperplane cannot separate `W` from the polyhedron. So
+it is the graph of an affine minorant of `ψ` that is at least `p` on the polyhedron, and the
+nonhomogeneous Farkas lemma in `W` writes this affine function with multipliers. Polyhedrality
+enters only through Farkas' lemma, that is, through the closedness of finitely generated cones
+(`isClosed_finiteCone`). Farkas' lemma without completeness then follows from the multiplier
+theorem for linear `φ`.
 
-Continuity and completeness are removed by a reduction to the finite-dimensional span `V` of the
-`a k`: the partial minimum `ψ v = inf {φ (v + w) | w ⊥ V}` is bounded below (by convexity, with a
-point of `P`), so it is a real valued convex function on `V`, hence continuous, and the
-constraints only see the component in `V`.
+Equality constraints `A y = b` with finite-dimensional `K` are the affine inequalities
+`⟪e j, A y⟫ ≤ ⟪e j, b⟫` and `-⟪e j, A y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K`, with
+the linear functionals `⟪e j, A ·⟫`, so no Riesz vectors and no completeness of `H` are needed.
+The KKT conditions come from the sum rule for `f₀` and the continuous `μ i g i`
+(`mem_subdifferential_add_sum_mul_iff`) at a minimizer of the Lagrangian; they need completeness
+(see `KKT.lean`).
 
 On `ℝ`, two examples show what the hypotheses exclude: `-√y` for `y ≥ 0` and `+∞` for `y < 0` is
 not finite everywhere, and it is bounded below by `0` on `{y ≤ 0}` with no multiplier; the
@@ -67,22 +87,25 @@ nonaffine constraint `y ^ 2 ≤ 0` has no Slater point, and `f₀ y = y` is boun
 
 * [R] R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Sections 20, 22
   and 28.
+* [BV] S. Boyd, L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
+  Chapter 5.
 -/
 
 public section
 
 open Set
-open scoped InnerProductSpace
+open scoped InnerProductSpace InnerProduct
 
 namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {κ : Type*} [Fintype κ]
 
-/-- **Farkas' lemma, nonhomogeneous form** [R, Section 22]: if the polyhedron
-`P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` is nonempty and `⟪c, y⟫ ≤ δ` for all `y ∈ P`, then
-`c = ∑ λ k • a k` with `λ ≥ 0` and `∑ λ k β k ≤ δ`. -/
-theorem exists_nonneg_sum_smul_eq_of_forall_inner_le [CompleteSpace H] (a : κ → H) (β : κ → ℝ)
-    (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ}
+/-! ### The case of a continuous function on a Hilbert space -/
+
+/-- Farkas' lemma, nonhomogeneous form, in a Hilbert space;
+`exists_nonneg_sum_smul_eq_of_forall_inner_le` needs no completeness. -/
+private theorem exists_nonneg_sum_smul_eq_of_forall_inner_le_of_complete [CompleteSpace H]
+    (a : κ → H) (β : κ → ℝ) (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ}
     (h : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → ⟪c, y⟫_ℝ ≤ δ) :
     ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • a k = c ∧ ∑ k, lam k * β k ≤ δ := by
   classical
@@ -99,11 +122,8 @@ theorem exists_nonneg_sum_smul_eq_of_forall_inner_le [CompleteSpace H] (a : κ �
   · obtain ⟨F, hFv, hFb⟩ := exists_strongDual_of_notMem_finiteCone v hcone
     set s := F ((0 : H), (1 : ℝ))
     set d := (InnerProductSpace.toDual ℝ H).symm (F.comp (ContinuousLinearMap.inl ℝ H ℝ))
-    have hF : ∀ y r, F (y, r) = ⟪d, y⟫_ℝ + r * s := by
-      intro y r
-      have e : ((y, r) : H × ℝ) = (y, 0) + r • ((0 : H), (1 : ℝ)) := by simp
-      rw [e, map_add, map_smul, smul_eq_mul, InnerProductSpace.toDual_symm_apply, mul_comm]
-      rfl
+    have hF : ∀ y r, F (y, r) = ⟪d, y⟫_ℝ + r * s := fun y r ↦ by
+      rw [strongDual_prod_apply_eq_inner, real_inner_comm]
     have hs : s ≤ 0 := hFv none
     have ha : ∀ k, ⟪d, a k⟫_ℝ + β k * s ≤ 0 := fun k ↦ (hF _ _) ▸ hFv (some k)
     have hc : 0 < ⟪d, c⟫_ℝ + δ * s := (hF c δ) ▸ hFb
@@ -158,11 +178,8 @@ private theorem exists_lagrangeMultipliers_of_le_of_affine_of_continuous [Comple
   obtain ⟨F, u, hFS, hFT⟩ := geometric_hahn_banach_open hφ.convex_strict_epigraph hSo hT hST
   set s := F ((0 : H), (1 : ℝ))
   set d := (InnerProductSpace.toDual ℝ H).symm (F.comp (ContinuousLinearMap.inl ℝ H ℝ))
-  have hF : ∀ y r, F (y, r) = ⟪d, y⟫_ℝ + r * s := by
-    intro y r
-    have e : ((y, r) : H × ℝ) = (y, 0) + r • ((0 : H), (1 : ℝ)) := by simp
-    rw [e, map_add, map_smul, smul_eq_mul, InnerProductSpace.toDual_symm_apply, mul_comm]
-    rfl
+  have hF : ∀ y r, F (y, r) = ⟪d, y⟫_ℝ + r * s := fun y r ↦ by
+    rw [strongDual_prod_apply_eq_inner, real_inner_comm]
   have hS' : ∀ y, ∀ ε > 0, ⟪d, y⟫_ℝ + (φ y + ε) * s < u := fun y ε hε ↦ by
     rw [← hF]
     exact hFS _ ⟨mem_univ _, by simp only; linarith⟩
@@ -191,8 +208,8 @@ private theorem exists_lagrangeMultipliers_of_le_of_affine_of_continuous [Comple
     simp only [σ]
     linarith
   -- is at least `p` on `P`; Farkas gives the multipliers
-  obtain ⟨lam, hlam, hsum, hβ⟩ := exists_nonneg_sum_smul_eq_of_forall_inner_le a β ⟨z, hz⟩
-    (c := -d) (δ := -u - p * σ) fun y hy ↦ by
+  obtain ⟨lam, hlam, hsum, hβ⟩ := exists_nonneg_sum_smul_eq_of_forall_inner_le_of_complete a β
+    ⟨z, hz⟩ (c := -d) (δ := -u - p * σ) fun y hy ↦ by
       rw [inner_neg_left]
       have := hT' y hy
       simp only [σ]
@@ -213,105 +230,293 @@ private theorem exists_lagrangeMultipliers_of_le_of_affine_of_continuous [Comple
   rw [e']
   exact div_nonneg (by linarith [hmin y]) hσ.le
 
-/-- **Multipliers for affine inequality constraints**: if a convex `φ : H → ℝ` is bounded below by
-`p` on a nonempty polyhedron `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}`, then there are `λ ≥ 0` with
-`p ≤ φ y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. No point of `P` needs to satisfy the constraints
-strictly, and neither continuity of `φ` nor completeness of `H` is needed: the problem reduces to
-the finite-dimensional span `V` of the `a k` and the partial minimum `v ↦ inf_{w ⊥ V} φ (v + w)`,
-which is real valued and convex, hence continuous on `V`. -/
-theorem exists_lagrangeMultipliers_of_le_of_affine {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ)
-    (a : κ → H) (β : κ → ℝ) (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {p : ℝ}
-    (hp : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → p ≤ φ y) :
-    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∀ y, p ≤ φ y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) := by
+/-! ### Affine constraints with linear functionals on a real vector space -/
+
+section Linear
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- **Multipliers for affine inequality constraints** on a real vector space: if a convex
+`φ : E → ℝ` is bounded below by `p` on a nonempty polyhedron `P = {y | ∀ k, ℓ k y ≤ β k}` with
+linear functionals `ℓ k`, then there are `λ ≥ 0` with `p ≤ φ y + ∑ λ k (ℓ k y - β k)` for all `y`.
+No point of `P` needs to satisfy the constraints strictly, and no topology is needed: the problem
+reduces to the partial minimum `t ↦ inf {φ y | (ℓ k y)_k = t}` on the finite-dimensional range of
+`y ↦ (ℓ k y)_k`, which is real valued and convex, hence continuous. -/
+theorem exists_lagrangeMultipliers_of_le_of_linear {φ : E → ℝ} (hφ : ConvexOn ℝ univ φ)
+    (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ) (hP : ∃ z, ∀ k, ℓ k z ≤ β k) {p : ℝ}
+    (hp : ∀ y, (∀ k, ℓ k y ≤ β k) → p ≤ φ y) :
+    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∀ y, p ≤ φ y + ∑ k, lam k * (ℓ k y - β k) := by
   obtain ⟨z, hz⟩ := hP
-  set V : Submodule ℝ H := Submodule.span ℝ (range a)
-  have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (finite_range a)
-  have haV : ∀ k, a k ∈ V := fun k ↦ Submodule.subset_span (mem_range_self k)
-  have hperp : ∀ k, ∀ w ∈ Vᗮ, ⟪a k, w⟫_ℝ = 0 := fun k w hw ↦
-    Submodule.inner_right_of_mem_orthogonal (haV k) hw
-  -- `φ` is bounded below on every translate of `Vᗮ`, by convexity and `z ∈ P`
-  have hbdd : ∀ u : H, ∀ w ∈ Vᗮ, 2 * p - φ ((2 : ℝ) • z - u) ≤ φ (u + w) := by
-    intro u w hw
-    have hmid : z + (1 / 2 : ℝ) • w =
-        (1 / 2 : ℝ) • (u + w) + (1 / 2 : ℝ) • ((2 : ℝ) • z - u) := by
+  -- the map `L y = (ℓ k y)_k` into Euclidean space, and its range `W`
+  set L : E →ₗ[ℝ] EuclideanSpace ℝ κ :=
+    (WithLp.linearEquiv 2 ℝ (κ → ℝ)).symm.toLinearMap ∘ₗ LinearMap.pi ℓ
+  have hL : ∀ y k, L y k = ℓ k y := fun y k ↦ rfl
+  set W : Submodule ℝ (EuclideanSpace ℝ κ) := LinearMap.range L
+  -- `φ` is bounded below on every fibre of `L`, by convexity and `z ∈ P`
+  have hbdd : ∀ y y', L y = L y' → 2 * p - φ ((2 : ℝ) • z - y') ≤ φ y := by
+    intro y y' h
+    have hmid : z + (1 / 2 : ℝ) • (y - y') =
+        (1 / 2 : ℝ) • y + (1 / 2 : ℝ) • ((2 : ℝ) • z - y') := by
       module
-    have h1 := hp (z + (1 / 2 : ℝ) • w) fun k ↦ by
-      rw [inner_add_right, real_inner_smul_right, hperp k w hw, mul_zero, add_zero]
+    have h1 := hp (z + (1 / 2 : ℝ) • (y - y')) fun k ↦ by
+      rw [map_add, map_smul, map_sub, ← hL y, ← hL y', h, sub_self, smul_zero, add_zero]
       exact hz k
-    have h2 := hφ.2 (mem_univ (u + w)) (mem_univ ((2 : ℝ) • z - u))
+    have h2 := hφ.2 (mem_univ y) (mem_univ ((2 : ℝ) • z - y'))
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
     rw [← hmid, smul_eq_mul, smul_eq_mul] at h2
     linarith
-  -- the partial minimum of `φ` over `Vᗮ`, a real valued convex function on `V`
-  set ψ : V → ℝ := fun v ↦ ⨅ w : Vᗮ, φ (v + w)
-  have hbdd' : ∀ v : V, BddBelow (range fun w : Vᗮ ↦ φ (v + w)) := fun v ↦
-    ⟨2 * p - φ ((2 : ℝ) • z - v), by rintro _ ⟨w, rfl⟩; exact hbdd v w w.2⟩
-  have hψle : ∀ (v : V) (w : H), w ∈ Vᗮ → ψ v ≤ φ (v + w) := fun v w hw ↦
-    ciInf_le (hbdd' v) (⟨w, hw⟩ : Vᗮ)
-  have hψlt : ∀ (v : V) (ε : ℝ), 0 < ε → ∃ w ∈ Vᗮ, φ (v + w) < ψ v + ε := fun v ε hε ↦ by
-    obtain ⟨w, hw⟩ := exists_lt_of_ciInf_lt (show ψ v < ψ v + ε by linarith)
-    exact ⟨w, w.2, hw⟩
+  -- the partial minimum of `φ` over the fibres, a real valued convex function on `W`
+  set ψ : W → ℝ := fun t ↦ ⨅ y : {y // L y = (t : EuclideanSpace ℝ κ)}, φ y
+  have hne : ∀ t : W, Nonempty {y // L y = (t : EuclideanSpace ℝ κ)} := fun t ↦ by
+    obtain ⟨y, hy⟩ := t.2
+    exact ⟨⟨y, hy⟩⟩
+  have hbdd' : ∀ t : W, BddBelow (range fun y : {y // L y = (t : EuclideanSpace ℝ κ)} ↦ φ y) :=
+    fun t ↦ by
+      obtain ⟨y₀, hy₀⟩ := t.2
+      exact ⟨2 * p - φ ((2 : ℝ) • z - y₀), by
+        rintro _ ⟨y, rfl⟩
+        exact hbdd y y₀ (y.2.trans hy₀.symm)⟩
+  have hψle : ∀ (t : W) (y : E), L y = t → ψ t ≤ φ y := fun t y hy ↦
+    ciInf_le (hbdd' t) (⟨y, hy⟩ : {y // L y = (t : EuclideanSpace ℝ κ)})
+  have hψlt : ∀ (t : W) (ε : ℝ), 0 < ε → ∃ y, L y = t ∧ φ y < ψ t + ε := fun t ε hε ↦ by
+    have := hne t
+    obtain ⟨y, hy⟩ := exists_lt_of_ciInf_lt (show ψ t < ψ t + ε by linarith)
+    exact ⟨y, y.2, hy⟩
   have hψconv : ConvexOn ℝ univ ψ := by
-    refine ⟨convex_univ, fun v _ v' _ s t hs ht hst ↦ ?_⟩
+    refine ⟨convex_univ, fun t _ t' _ s r hs hr hsr ↦ ?_⟩
     simp only [smul_eq_mul]
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-    obtain ⟨w, hw, hwlt⟩ := hψlt v (ε / 2) (by positivity)
-    obtain ⟨w', hw', hwlt'⟩ := hψlt v' (ε / 2) (by positivity)
-    have h := hψle (s • v + t • v') (s • w + t • w')
-      (Submodule.add_mem _ (Submodule.smul_mem _ s hw) (Submodule.smul_mem _ t hw'))
-    have hc := hφ.2 (mem_univ ((v : H) + w)) (mem_univ ((v' : H) + w')) hs ht hst
-    have e : s • ((v : H) + w) + t • ((v' : H) + w') =
-        ((s • v + t • v' : V) : H) + (s • w + t • w') := by
-      simp only [Submodule.coe_add, Submodule.coe_smul]
-      module
-    rw [e, smul_eq_mul, smul_eq_mul] at hc
-    nlinarith [mul_le_mul_of_nonneg_left hwlt.le hs, mul_le_mul_of_nonneg_left hwlt'.le ht]
-  -- the problem on `V`
-  set a' : κ → V := fun k ↦ ⟨a k, haV k⟩
-  have ha' : ∀ k (v : V), ⟪a' k, v⟫_ℝ = ⟪a k, (v : H)⟫_ℝ := fun k v ↦ Submodule.coe_inner V _ _
-  obtain ⟨v₀, hv₀, w₀, hw₀, hz₀⟩ := V.exists_add_mem_mem_orthogonal z
-  have hpV : ∀ v : V, (∀ k, ⟪a' k, v⟫_ℝ ≤ β k) → p ≤ ψ v := fun v hv ↦ by
-    refine le_ciInf fun w ↦ hp _ fun k ↦ ?_
-    rw [inner_add_right, hperp k w w.2, add_zero, ← ha']
-    exact hv k
+    obtain ⟨y, hy, hylt⟩ := hψlt t (ε / 2) (by positivity)
+    obtain ⟨y', hy', hylt'⟩ := hψlt t' (ε / 2) (by positivity)
+    have h := hψle (s • t + r • t') (s • y + r • y') (by simp [hy, hy'])
+    have hc := hφ.2 (mem_univ y) (mem_univ y') hs hr hsr
+    rw [smul_eq_mul, smul_eq_mul] at hc
+    nlinarith [mul_le_mul_of_nonneg_left hylt.le hs, mul_le_mul_of_nonneg_left hylt'.le hr]
+  -- the problem on `W`, with the coordinate functionals written as inner products
+  set a : κ → W := fun k ↦
+    (InnerProductSpace.toDual ℝ W).symm ((EuclideanSpace.proj k).comp W.subtypeL)
+  have ha : ∀ k (t : W), ⟪a k, t⟫_ℝ = (t : EuclideanSpace ℝ κ) k := fun k t ↦ by
+    simp [a, InnerProductSpace.toDual_symm_apply]
+  have hpW : ∀ t : W, (∀ k, ⟪a k, t⟫_ℝ ≤ β k) → p ≤ ψ t := fun t ht ↦ by
+    have := hne t
+    refine le_ciInf fun y ↦ hp y fun k ↦ ?_
+    rw [← hL, y.2, ← ha]
+    exact ht k
   obtain ⟨lam, hlam, h⟩ := exists_lagrangeMultipliers_of_le_of_affine_of_continuous hψconv
-    hψconv.locallyLipschitz.continuous a' β ⟨⟨v₀, hv₀⟩, fun k ↦ by
-      rw [ha']
-      have := hz k
-      rwa [hz₀, inner_add_right, hperp k w₀ hw₀, add_zero] at this⟩ hpV
+    hψconv.locallyLipschitz.continuous a β
+    ⟨⟨L z, LinearMap.mem_range_self L z⟩, fun k ↦ by rw [ha]; exact hz k⟩ hpW
   refine ⟨lam, hlam, fun y ↦ ?_⟩
-  obtain ⟨v, hv, w, hw, rfl⟩ := V.exists_add_mem_mem_orthogonal y
-  have h1 := h ⟨v, hv⟩
-  have h2 := hψle ⟨v, hv⟩ w hw
-  have e : ∑ k, lam k * (⟪a' k, ⟨v, hv⟩⟫_ℝ - β k) = ∑ k, lam k * (⟪a k, v + w⟫_ℝ - β k) :=
-    Finset.sum_congr rfl fun k _ ↦ by rw [ha', inner_add_right, hperp k w hw, add_zero]
-  rw [e] at h1
+  have h1 := h ⟨L y, LinearMap.mem_range_self L y⟩
+  have h2 := hψle ⟨L y, LinearMap.mem_range_self L y⟩ y rfl
+  simp only [ha, hL] at h1
   linarith
 
-variable {ι : Type*} [Fintype ι] {f₀ : H → ℝ} {g : ι → H → ℝ}
+/-- **Farkas' lemma, nonhomogeneous form**, for linear functionals on a real vector space: if the
+polyhedron `P = {y | ∀ k, ℓ k y ≤ β k}` is nonempty and `ℓ₀ ≤ δ` on `P`, then `ℓ₀ = ∑ λ k • ℓ k`
+with `λ ≥ 0` and `∑ λ k β k ≤ δ`. -/
+theorem exists_nonneg_sum_smul_eq_of_forall_le (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    (hP : ∃ z, ∀ k, ℓ k z ≤ β k) {ℓ₀ : E →ₗ[ℝ] ℝ} {δ : ℝ}
+    (h : ∀ y, (∀ k, ℓ k y ≤ β k) → ℓ₀ y ≤ δ) :
+    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • ℓ k = ℓ₀ ∧ ∑ k, lam k * β k ≤ δ := by
+  obtain ⟨lam, hlam, hL⟩ := exists_lagrangeMultipliers_of_le_of_linear
+    ((-ℓ₀).convexOn convex_univ) ℓ β hP (p := -δ) fun y hy ↦ by
+      rw [LinearMap.neg_apply]
+      linarith [h y hy]
+  -- `w = ∑ λ k ℓ k - ℓ₀` is bounded below, hence zero
+  set w := ∑ k, lam k • ℓ k - ℓ₀
+  have key : ∀ y, -δ + ∑ k, lam k * β k ≤ w y := fun y ↦ by
+    have := hL y
+    have e : w y = -ℓ₀ y + ∑ k, lam k * ℓ k y := by
+      simp only [w, LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+      ring
+    rw [e]
+    simp only [LinearMap.neg_apply, mul_sub, Finset.sum_sub_distrib] at this
+    linarith
+  have hw : w = 0 := by
+    refine LinearMap.ext fun y ↦ ?_
+    rw [LinearMap.zero_apply]
+    by_contra hne
+    have := key (((-δ + ∑ k, lam k * β k - 1) / w y) • y)
+    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne] at this
+    linarith
+  refine ⟨lam, hlam, sub_eq_zero.1 hw, ?_⟩
+  have := key 0
+  rw [map_zero] at this
+  linarith
 
-/-- For `μ ≥ 0`, the Lagrangian `f₀ + ∑ μ i g i` of the inequality constraints is convex. -/
-private theorem convexOn_add_sum_mul_of_nonneg (hf₀ : ConvexOn ℝ univ f₀)
-    (hg : ∀ i, ConvexOn ℝ univ (g i)) {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
-    ConvexOn ℝ univ fun y ↦ f₀ y + ∑ i, μ i * g i y := by
-  have : (fun y ↦ f₀ y + ∑ i, μ i * g i y) = f₀ + ∑ i, fun y ↦ μ i * g i y := by
-    funext y
-    simp [Finset.sum_apply]
-  rw [this]
-  exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ univ) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
-    (convexOn_const 0 convex_univ) fun i _ ↦ by simpa [smul_eq_mul] using (hg i).smul (hμ i))
+variable {ι : Type*} [Fintype ι] {f₀ : E → ℝ} {g : ι → E → ℝ}
+
+/-- **Weak duality** for affine constraints `ℓ k y ≤ β k` with linear functionals: for `μ ≥ 0` and
+`λ ≥ 0`, the Lagrangian is at most `f₀` at every feasible point. -/
+theorem lagrangian_le_of_linear (f₀ : E → ℝ) (g : ι → E → ℝ) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    {μ : ι → ℝ} {lam : κ → ℝ} (hμ : ∀ i, 0 ≤ μ i) (hlam : ∀ k, 0 ≤ lam k) {y : E}
+    (hℓy : ∀ k, ℓ k y ≤ β k) (hgy : ∀ i, g i y ≤ 0) :
+    f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k) ≤ f₀ y := by
+  have h1 := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦
+    mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgy i)
+  have h2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦
+    mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hℓy k))
+  linarith
+
+/-- **Strong Lagrangian duality with dual attainment under the refined Slater condition** on a
+real vector space, for affine constraints `ℓ k y ≤ β k` with linear functionals `ℓ k`; the form
+with inner products is `exists_le_lagrangian_of_le_of_affine`. No topology is needed. -/
+theorem exists_le_lagrangian_of_le_of_linear (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) {p : ℝ}
+    (hp : ∀ y, (∀ k, ℓ k y ≤ β k) → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      ∀ y, p ≤ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k) := by
+  have hP : Convex ℝ {y : E | ∀ k, ℓ k y ≤ β k} := by
+    simp only [ofPred_forall]
+    exact convex_iInter fun k ↦ convex_halfSpace_le (ℓ k).isLinear _
+  obtain ⟨z, hzP, hzg⟩ := hslater
+  -- Slater's condition for the nonaffine constraints on the polyhedron
+  obtain ⟨μ, hμ, hL⟩ := exists_lagrangeMultipliers_of_le (hf₀.subset (subset_univ _) hP)
+    (fun i ↦ (hg i).subset (subset_univ _) hP) ⟨z, hzP, hzg⟩ fun y hy hgy ↦ hp y hy hgy
+  -- multipliers for the affine constraints
+  obtain ⟨lam, hlam, h⟩ := exists_lagrangeMultipliers_of_le_of_linear
+    (ConvexOn.add_sum_mul hf₀ hg hμ) ℓ β ⟨z, hzP⟩ hL
+  exact ⟨μ, lam, hμ, hlam, h⟩
+
+/-- Zero duality gap in `EReal` from weak duality and dual attainment for every real lower bound
+of the primal objective on a nonempty feasible set `F`. -/
+private theorem exists_iInf_eq_iInf_of_forall_le {α Q : Type*} {F : Set α} {D : Set Q}
+    {f : α → ℝ} {L : Q → α → ℝ} (hF : F.Nonempty) (hD : D.Nonempty)
+    (weak : ∀ q ∈ D, ∀ y ∈ F, L q y ≤ f y)
+    (strong : ∀ p : ℝ, (∀ y ∈ F, p ≤ f y) → ∃ q ∈ D, ∀ y, p ≤ L q y) :
+    ∃ q ∈ D, ⨅ y, ((L q y : ℝ) : EReal) = ⨅ y ∈ F, ((f y : ℝ) : EReal) := by
+  set P := ⨅ y ∈ F, ((f y : ℝ) : EReal)
+  have hweak : ∀ q ∈ D, ⨅ y, ((L q y : ℝ) : EReal) ≤ P := fun q hq ↦
+    le_iInf₂ fun y hy ↦ (iInf_le _ y).trans (EReal.coe_le_coe_iff.2 (weak q hq y hy))
+  rcases eq_bot_or_bot_lt P with hP | hP
+  · obtain ⟨q, hq⟩ := hD
+    exact ⟨q, hq, le_antisymm (hweak q hq) (hP ▸ bot_le)⟩
+  obtain ⟨z, hz⟩ := hF
+  have htop : P < ⊤ := (iInf₂_le z hz).trans_lt (EReal.coe_lt_top _)
+  obtain ⟨p, hp⟩ : ∃ p : ℝ, P = p := ⟨_, (EReal.coe_toReal htop.ne hP.ne').symm⟩
+  obtain ⟨q, hq, hL⟩ := strong p fun y hy ↦ EReal.coe_le_coe_iff.1 (hp ▸ iInf₂_le y hy)
+  exact ⟨q, hq, le_antisymm (hweak q hq) (hp ▸ le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (hL y))⟩
+
+/-- **Zero duality gap with dual attainment under the refined Slater condition** in `EReal`, on a
+real vector space with linear functionals `ℓ k`; see `exists_iInf_lagrangian_eq_of_affine`. -/
+theorem exists_iInf_lagrangian_eq_of_linear (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) :
+    ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      ⨅ y, ((f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k) : ℝ) : EReal) =
+        ⨅ y ∈ {y | (∀ k, ℓ k y ≤ β k) ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
+  obtain ⟨z, hz, hzg⟩ := hslater
+  obtain ⟨⟨μ, lam⟩, ⟨hμ, hlam⟩, h⟩ := exists_iInf_eq_iInf_of_forall_le
+    (F := {y | (∀ k, ℓ k y ≤ β k) ∧ ∀ i, g i y ≤ 0}) (f := f₀)
+    (D := {q : (ι → ℝ) × (κ → ℝ) | (∀ i, 0 ≤ q.1 i) ∧ ∀ k, 0 ≤ q.2 k})
+    (L := fun q y ↦ f₀ y + ∑ i, q.1 i * g i y + ∑ k, q.2 k * (ℓ k y - β k))
+    ⟨z, hz, fun i ↦ (hzg i).le⟩ ⟨0, fun _ ↦ le_rfl, fun _ ↦ le_rfl⟩
+    (fun q hq y hy ↦ lagrangian_le_of_linear f₀ g ℓ β hq.1 hq.2 hy.1 hy.2) fun p hp ↦ by
+      obtain ⟨μ, lam, hμ, hlam, h⟩ :=
+        exists_le_lagrangian_of_le_of_linear hf₀ hg ℓ β ⟨z, hz, hzg⟩ fun y hy hgy ↦ hp y ⟨hy, hgy⟩
+      exact ⟨(μ, lam), ⟨hμ, hlam⟩, h⟩
+  exact ⟨μ, lam, hμ, hlam, h⟩
+
+/-- **Strong Lagrangian duality at a minimizer** under the refined Slater condition, on a real
+vector space with linear functionals `ℓ k`: there are `μ ≥ 0` and `λ ≥ 0` with complementary
+slackness such that `x` minimizes the Lagrangian over all of `E`. -/
+theorem exists_isMinOn_lagrangian_of_isMinOn_of_linear (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) {x : E}
+    (hℓx : ∀ k, ℓ k x ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | (∀ k, ℓ k y ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧ (∀ i, μ i * g i x = 0) ∧
+      (∀ k, lam k * (ℓ k x - β k) = 0) ∧
+      IsMinOn (fun y ↦ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k)) univ x := by
+  obtain ⟨μ, lam, hμ, hlam, hL⟩ := exists_le_lagrangian_of_le_of_linear hf₀ hg ℓ β
+    hslater (p := f₀ x) fun y hℓy hgy ↦ hx ⟨hℓy, hgy⟩
+  have h1 : ∀ i, μ i * g i x ≤ 0 := fun i ↦ mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgx i)
+  have h2 : ∀ k, lam k * (ℓ k x - β k) ≤ 0 := fun k ↦
+    mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hℓx k))
+  have s1 := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦ h1 i
+  have s2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦ h2 k
+  have hx' := hL x
+  have e1 : ∑ i, μ i * g i x = 0 := by linarith
+  have e2 : ∑ k, lam k * (ℓ k x - β k) = 0 := by linarith
+  refine ⟨μ, lam, hμ, hlam, fun i ↦ ?_, fun k ↦ ?_, fun y _ ↦ ?_⟩
+  · exact (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ h1 i).1 e1 i (Finset.mem_univ i)
+  · exact (Finset.sum_eq_zero_iff_of_nonpos fun k _ ↦ h2 k).1 e2 k (Finset.mem_univ k)
+  · change f₀ x + ∑ i, μ i * g i x + ∑ k, lam k * (ℓ k x - β k) ≤
+      f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k)
+    rw [e1, e2, add_zero, add_zero]
+    exact hL y
+
+/-- **Saddle point of the Lagrangian** under the refined Slater condition, on a real vector space
+with linear functionals `ℓ k`: at a minimizer `x` there are `(μ, λ) ≥ 0` such that `(x, (μ, λ))` is
+a saddle point of `L(y, μ, λ) = f₀ y + ∑ μ i g i y + ∑ λ k (ℓ k y - β k)` on
+`E × {μ ≥ 0, λ ≥ 0}`. -/
+theorem isSaddlePointOn_lagrangian_of_linear (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
+    (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) {x : E}
+    (hℓx : ∀ k, ℓ k x ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | (∀ k, ℓ k y ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      IsSaddlePointOn univ {q : (ι → ℝ) × (κ → ℝ) | (∀ i, 0 ≤ q.1 i) ∧ ∀ k, 0 ≤ q.2 k}
+        (fun y q ↦ f₀ y + ∑ i, q.1 i * g i y + ∑ k, q.2 k * (ℓ k y - β k)) x (μ, lam) := by
+  obtain ⟨μ, lam, hμ, hlam, hcs, hcs', hmin⟩ :=
+    exists_isMinOn_lagrangian_of_isMinOn_of_linear hf₀ hg ℓ β hslater hℓx hgx hx
+  refine ⟨μ, lam, hμ, hlam, fun y _ q hq ↦ ?_⟩
+  refine (lagrangian_le_of_linear f₀ g ℓ β hq.1 hq.2 hℓx hgx).trans ?_
+  have := hmin (mem_univ y)
+  simp only [hcs, hcs', Finset.sum_const_zero, add_zero] at this
+  exact this
+
+end Linear
+
+/-! ### Affine constraints with inner products -/
+
+/-- **Multipliers for affine inequality constraints**: if a convex `φ : H → ℝ` is bounded below by
+`p` on a nonempty polyhedron `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}`, then there are `λ ≥ 0` with
+`p ≤ φ y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. No point of `P` needs to satisfy the constraints
+strictly, and neither continuity of `φ` nor completeness of `H` is needed
+(`exists_lagrangeMultipliers_of_le_of_linear`). -/
+theorem exists_lagrangeMultipliers_of_le_of_affine {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ)
+    (a : κ → H) (β : κ → ℝ) (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {p : ℝ}
+    (hp : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → p ≤ φ y) :
+    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∀ y, p ≤ φ y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) :=
+  exists_lagrangeMultipliers_of_le_of_linear hφ (fun k ↦ innerₗ H (a k)) β hP hp
+
+/-- **Farkas' lemma, nonhomogeneous form** [R, Section 22]: if the polyhedron
+`P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` is nonempty and `⟪c, y⟫ ≤ δ` for all `y ∈ P`, then
+`c = ∑ λ k • a k` with `λ ≥ 0` and `∑ λ k β k ≤ δ`. No completeness of `H` is needed. -/
+theorem exists_nonneg_sum_smul_eq_of_forall_inner_le (a : κ → H) (β : κ → ℝ)
+    (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ}
+    (h : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → ⟪c, y⟫_ℝ ≤ δ) :
+    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • a k = c ∧ ∑ k, lam k * β k ≤ δ := by
+  obtain ⟨lam, hlam, hsum, hβ⟩ :=
+    exists_nonneg_sum_smul_eq_of_forall_le (fun k ↦ innerₗ H (a k)) β hP (ℓ₀ := innerₗ H c) h
+  refine ⟨lam, hlam, ext_inner_right ℝ fun y ↦ ?_, hβ⟩
+  have := LinearMap.congr_fun hsum y
+  simpa [sum_inner, real_inner_smul_left] using this
+
+/-- **Farkas' lemma, nonhomogeneous form**, as an equivalence: on a nonempty polyhedron
+`P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}`, `⟪c, ·⟫ ≤ δ` iff `c = ∑ λ k • a k` with `λ ≥ 0` and
+`∑ λ k β k ≤ δ`. -/
+theorem forall_inner_le_iff_exists_nonneg_sum_smul_eq (a : κ → H) (β : κ → ℝ)
+    (hP : ∃ z, ∀ k, ⟪a k, z⟫_ℝ ≤ β k) {c : H} {δ : ℝ} :
+    (∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → ⟪c, y⟫_ℝ ≤ δ) ↔
+      ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • a k = c ∧ ∑ k, lam k * β k ≤ δ := by
+  refine ⟨exists_nonneg_sum_smul_eq_of_forall_inner_le a β hP, ?_⟩
+  rintro ⟨lam, hlam, rfl, hβ⟩ y hy
+  rw [sum_inner]
+  simp only [real_inner_smul_left]
+  exact (Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hy k) (hlam k)).trans hβ
+
+variable {ι : Type*} [Fintype ι] {f₀ : H → ℝ} {g : ι → H → ℝ}
 
 /-- **Weak duality** for affine inequality constraints: for `μ ≥ 0` and `λ ≥ 0`, the Lagrangian is
 at most `f₀` at every feasible point. -/
 theorem lagrangian_le_of_affine (f₀ : H → ℝ) (g : ι → H → ℝ) (a : κ → H) (β : κ → ℝ)
     {μ : ι → ℝ} {lam : κ → ℝ} (hμ : ∀ i, 0 ≤ μ i) (hlam : ∀ k, 0 ≤ lam k) {y : H}
     (hay : ∀ k, ⟪a k, y⟫_ℝ ≤ β k) (hgy : ∀ i, g i y ≤ 0) :
-    f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) ≤ f₀ y := by
-  have h1 := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦
-    mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgy i)
-  have h2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦
-    mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hay k))
-  linarith
+    f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) ≤ f₀ y :=
+  lagrangian_le_of_linear f₀ g (fun k ↦ innerₗ H (a k)) β hμ hlam hay hgy
 
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition**
 [R, Section 28], without a primal minimizer: consider `min f₀ y` subject to `g i y ≤ 0` and
@@ -326,18 +531,8 @@ theorem exists_le_lagrangian_of_le_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {p : ℝ}
     (hp : ∀ y, (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
     ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
-      ∀ y, p ≤ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) := by
-  have hP : Convex ℝ {y : H | ∀ k, ⟪a k, y⟫_ℝ ≤ β k} := by
-    simp only [ofPred_forall]
-    exact convex_iInter fun k ↦ convex_halfSpace_le (innerₗ H (a k)).isLinear _
-  obtain ⟨z, hzP, hzg⟩ := hslater
-  -- Slater's condition for the nonaffine constraints on the polyhedron
-  obtain ⟨μ, hμ, hL⟩ := exists_lagrangeMultipliers_of_le (hf₀.subset (subset_univ _) hP)
-    (fun i ↦ (hg i).subset (subset_univ _) hP) ⟨z, hzP, hzg⟩ fun y hy hgy ↦ hp y hy hgy
-  -- multipliers for the affine constraints
-  obtain ⟨lam, hlam, h⟩ := exists_lagrangeMultipliers_of_le_of_affine
-    (convexOn_add_sum_mul_of_nonneg hf₀ hg hμ) a β ⟨z, hzP⟩ hL
-  exact ⟨μ, lam, hμ, hlam, h⟩
+      ∀ y, p ≤ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) :=
+  exists_le_lagrangian_of_le_of_linear hf₀ hg (fun k ↦ innerₗ H (a k)) β hslater hp
 
 /-- **Zero duality gap with dual attainment under the refined Slater condition**, in `EReal`:
 some `μ ≥ 0`, `λ ≥ 0` have `inf_y (f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k))` equal to the
@@ -348,22 +543,8 @@ theorem exists_iInf_lagrangian_eq_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) :
     ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
       ⨅ y, ((f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) : ℝ) : EReal) =
-        ⨅ y ∈ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
-  set P := ⨅ y ∈ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal)
-  have weak : ∀ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) → (∀ k, 0 ≤ lam k) →
-      ⨅ y, ((f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) : ℝ) : EReal) ≤ P :=
-    fun μ lam hμ hlam ↦ le_iInf₂ fun y hy ↦ (iInf_le _ y).trans
-      (EReal.coe_le_coe_iff.2 (lagrangian_le_of_affine f₀ g a β hμ hlam hy.1 hy.2))
-  rcases eq_bot_or_bot_lt P with hP | hP
-  · exact ⟨0, 0, fun _ ↦ le_rfl, fun _ ↦ le_rfl,
-      hP ▸ le_bot_iff.1 (hP ▸ weak 0 0 (fun _ ↦ le_rfl) fun _ ↦ le_rfl)⟩
-  obtain ⟨z, hzP, hzg⟩ := hslater
-  have htop : P < ⊤ := (iInf₂_le z ⟨hzP, fun i ↦ (hzg i).le⟩).trans_lt (EReal.coe_lt_top _)
-  obtain ⟨p, hp⟩ : ∃ p : ℝ, P = p := ⟨_, (EReal.coe_toReal htop.ne hP.ne').symm⟩
-  obtain ⟨μ, lam, hμ, hlam, hL⟩ := exists_le_lagrangian_of_le_of_affine hf₀ hg a β
-    ⟨z, hzP, hzg⟩ (p := p) fun y hay hgy ↦ EReal.coe_le_coe_iff.1 (hp ▸ iInf₂_le y ⟨hay, hgy⟩)
-  exact ⟨μ, lam, hμ, hlam, le_antisymm (weak μ lam hμ hlam)
-    (hp ▸ le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (hL y))⟩
+        ⨅ y ∈ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) :=
+  exists_iInf_lagrangian_eq_of_linear hf₀ hg (fun k ↦ innerₗ H (a k)) β hslater
 
 /-- **Strong Lagrangian duality at a minimizer** under the refined Slater condition: there are
 `μ ≥ 0` and `λ ≥ 0` with complementary slackness such that `x` minimizes the Lagrangian over all
@@ -375,24 +556,9 @@ theorem exists_isMinOn_lagrangian_of_isMinOn_of_affine (hf₀ : ConvexOn ℝ uni
     (hx : IsMinOn f₀ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
     ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧ (∀ i, μ i * g i x = 0) ∧
       (∀ k, lam k * (⟪a k, x⟫_ℝ - β k) = 0) ∧
-      IsMinOn (fun y ↦ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k)) univ x := by
-  obtain ⟨μ, lam, hμ, hlam, hL⟩ := exists_le_lagrangian_of_le_of_affine hf₀ hg a β
-    hslater (p := f₀ x) fun y hay hgy ↦ hx ⟨hay, hgy⟩
-  have h1 : ∀ i, μ i * g i x ≤ 0 := fun i ↦ mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgx i)
-  have h2 : ∀ k, lam k * (⟪a k, x⟫_ℝ - β k) ≤ 0 := fun k ↦
-    mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hax k))
-  have s1 := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦ h1 i
-  have s2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦ h2 k
-  have hx' := hL x
-  have e1 : ∑ i, μ i * g i x = 0 := by linarith
-  have e2 : ∑ k, lam k * (⟪a k, x⟫_ℝ - β k) = 0 := by linarith
-  refine ⟨μ, lam, hμ, hlam, fun i ↦ ?_, fun k ↦ ?_, fun y _ ↦ ?_⟩
-  · exact (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ h1 i).1 e1 i (Finset.mem_univ i)
-  · exact (Finset.sum_eq_zero_iff_of_nonpos fun k _ ↦ h2 k).1 e2 k (Finset.mem_univ k)
-  · change f₀ x + ∑ i, μ i * g i x + ∑ k, lam k * (⟪a k, x⟫_ℝ - β k) ≤
-      f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k)
-    rw [e1, e2, add_zero, add_zero]
-    exact hL y
+      IsMinOn (fun y ↦ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k)) univ x :=
+  exists_isMinOn_lagrangian_of_isMinOn_of_linear hf₀ hg (fun k ↦ innerₗ H (a k)) β hslater hax
+    hgx hx
 
 /-- **Saddle point of the Lagrangian** under the refined Slater condition: at a minimizer `x`
 there are multipliers `(μ, λ) ≥ 0` such that `(x, (μ, λ))` is a saddle point of
@@ -404,79 +570,340 @@ theorem isSaddlePointOn_lagrangian_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hx : IsMinOn f₀ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
     ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
       IsSaddlePointOn univ {q : (ι → ℝ) × (κ → ℝ) | (∀ i, 0 ≤ q.1 i) ∧ ∀ k, 0 ≤ q.2 k}
-        (fun y q ↦ f₀ y + ∑ i, q.1 i * g i y + ∑ k, q.2 k * (⟪a k, y⟫_ℝ - β k)) x (μ, lam) := by
+        (fun y q ↦ f₀ y + ∑ i, q.1 i * g i y + ∑ k, q.2 k * (⟪a k, y⟫_ℝ - β k)) x (μ, lam) :=
+  isSaddlePointOn_lagrangian_of_linear hf₀ hg (fun k ↦ innerₗ H (a k)) β hslater hax hgx hx
+
+/-- KKT stationarity at a minimizer of `f₀ + ∑ μ i g i + ⟪w, ·⟫` over `H`: there are subgradients
+`u₀ ∈ ∂f₀ x` and `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + w = 0`. -/
+private theorem exists_stationary_of_forall_le [CompleteSpace H] (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) {μ : ι → ℝ}
+    (hμ : ∀ i, 0 ≤ μ i) {w x : H}
+    (hx : ∀ y, f₀ x + ∑ i, μ i * g i x + ⟪w, x⟫_ℝ ≤ f₀ y + ∑ i, μ i * g i y + ⟪w, y⟫_ℝ) :
+    ∃ (u₀ : H) (u : ι → H), u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
+      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧ u₀ + ∑ i, μ i • u i + w = 0 := by
+  have hv : -w ∈ subdifferential (fun y ↦ ((f₀ y + ∑ i, μ i * g i y : ℝ) : EReal)) x := by
+    rw [mem_subdifferential, hasSubgradientAt_coe_iff]
+    intro y
+    rw [inner_neg_right, inner_sub_left]
+    linarith [hx y, real_inner_comm w y, real_inner_comm w x]
+  obtain ⟨u₀, u, hu₀, hu, h⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hv
+  exact ⟨u₀, u, hu₀, hu, by rw [h, neg_add_cancel]⟩
+
+/-- **KKT under the refined Slater condition** [R, Section 28]: if `x` minimizes the convex `f₀`
+subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some `z` satisfies the affine
+constraints with `g i z < 0` for all `i` (the affine constraints need only be feasible), then there
+are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with complementary slackness
+and `u₀ + ∑ μ i • u i + ∑ λ k • a k = 0`. No continuity of `f₀` is needed: for example
+`f₀ = |ℓ|` with a discontinuous linear functional `ℓ` on an infinite-dimensional `H`. -/
+theorem exists_kkt_of_isMinOn_of_affine [CompleteSpace H] (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (a : κ → H) (β : κ → ℝ)
+    (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
+    (hax : ∀ k, ⟪a k, x⟫_ℝ ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (lam : κ → ℝ) (u₀ : H) (u : ι → H), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      (∀ i, μ i * g i x = 0) ∧ (∀ k, lam k * (⟪a k, x⟫_ℝ - β k) = 0) ∧
+      u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
+      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
+      u₀ + ∑ i, μ i • u i + ∑ k, lam k • a k = 0 := by
   obtain ⟨μ, lam, hμ, hlam, hcs, hcs', hmin⟩ :=
     exists_isMinOn_lagrangian_of_isMinOn_of_affine hf₀ hg a β hslater hax hgx hx
-  refine ⟨μ, lam, hμ, hlam, fun y _ q hq ↦ ?_⟩
-  refine (lagrangian_le_of_affine f₀ g a β hq.1 hq.2 hax hgx).trans ?_
-  have := hmin (mem_univ y)
-  simp only [hcs, hcs', Finset.sum_const_zero, add_zero] at this
-  exact this
+  have e : ∀ y, ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) =
+      ⟪∑ k, lam k • a k, y⟫_ℝ - ∑ k, lam k * β k := fun y ↦ by
+    rw [sum_inner]
+    simp only [real_inner_smul_left, mul_sub, Finset.sum_sub_distrib]
+  obtain ⟨u₀, u, hu₀, hu, h⟩ := exists_stationary_of_forall_le hf₀ hg hgc hμ
+    (w := ∑ k, lam k • a k) (x := x) fun y ↦ by
+      have := hmin (mem_univ y)
+      simp only [mem_ofPred_eq, e] at this
+      linarith
+  exact ⟨μ, lam, u₀, u, hμ, hlam, hcs, hcs', hu₀, hu, h⟩
+
+/-! ### Equality constraints -/
 
 section Equality
 
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [FiniteDimensional ℝ K]
+
+/-- The constraints `⟪a k, y⟫ ≤ β k` and `A y = b` as affine inequalities with linear functionals:
+`⟪a k, ·⟫`, and `±⟪e j, A ·⟫` for the standard orthonormal basis `e` of `K`. -/
+private noncomputable def eqLin (A : H →L[ℝ] K) (a : κ → H) :
+    κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → H →ₗ[ℝ] ℝ :=
+  Sum.elim (fun k ↦ innerₗ H (a k))
+    (Sum.elim (fun j ↦ innerₗ K (stdOrthonormalBasis ℝ K j) ∘ₗ (A : H →ₗ[ℝ] K))
+      fun j ↦ -(innerₗ K (stdOrthonormalBasis ℝ K j) ∘ₗ (A : H →ₗ[ℝ] K)))
+
+/-- The right-hand sides of the inequalities `eqLin`. -/
+private noncomputable def eqRhs (b : K) (β : κ → ℝ) :
+    κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → ℝ :=
+  Sum.elim β (Sum.elim (fun j ↦ ⟪stdOrthonormalBasis ℝ K j, b⟫_ℝ)
+    fun j ↦ -⟪stdOrthonormalBasis ℝ K j, b⟫_ℝ)
+
+/-- The multiplier `ν` of `A y = b` from the multipliers of the pairs of inequalities. -/
+private noncomputable def eqMult
+    (lam : κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → ℝ) : K :=
+  ∑ j, (lam (Sum.inr (Sum.inl j)) - lam (Sum.inr (Sum.inr j))) • stdOrthonormalBasis ℝ K j
+
+omit [Fintype κ] in
+private theorem eqLin_le_iff (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ) (y : H) :
+    (∀ k, eqLin A a k y ≤ eqRhs b β k) ↔ A y = b ∧ ∀ k, ⟪a k, y⟫_ℝ ≤ β k := by
+  set e := stdOrthonormalBasis ℝ K
+  simp only [eqLin, eqRhs, Sum.forall, Sum.elim_inl, Sum.elim_inr, LinearMap.neg_apply,
+    LinearMap.comp_apply, ContinuousLinearMap.coe_coe, innerₗ_apply_apply, neg_le_neg_iff]
+  constructor
+  · rintro ⟨hk, h1, h2⟩
+    refine ⟨?_, hk⟩
+    rw [← sub_eq_zero, ← e.sum_repr' (A y - b)]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rw [inner_sub_right, sub_eq_zero.2 (le_antisymm (h1 j) (h2 j)), zero_smul]
+  · rintro ⟨hAy, hk⟩
+    exact ⟨hk, fun j ↦ by rw [hAy], fun j ↦ by rw [hAy]⟩
+
+private theorem sum_eqLin (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ)
+    (lam : κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → ℝ) (y : H) :
+    ∑ k, lam k * (eqLin A a k y - eqRhs b β k) =
+      ∑ k, lam (Sum.inl k) * (⟪a k, y⟫_ℝ - β k) + ⟪A y - b, eqMult lam⟫_ℝ := by
+  have hν : ⟪A y - b, eqMult lam⟫_ℝ =
+      ∑ j, (lam (Sum.inr (Sum.inl j)) - lam (Sum.inr (Sum.inr j))) *
+        (⟪stdOrthonormalBasis ℝ K j, A y⟫_ℝ - ⟪stdOrthonormalBasis ℝ K j, b⟫_ℝ) := by
+    rw [eqMult, inner_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [real_inner_smul_right, real_inner_comm (stdOrthonormalBasis ℝ K j), inner_sub_right]
+  rw [hν, Fintype.sum_sum_type, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  simp only [eqLin, eqRhs, Sum.elim_inl, Sum.elim_inr, LinearMap.neg_apply, LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe, innerₗ_apply_apply]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+private theorem lagrangian_add_sum_eq (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ)
+    (μ : ι → ℝ) (lam : κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → ℝ) (y : H) :
+    lagrangian f₀ g A b μ (eqMult lam) y + ∑ k, lam (Sum.inl k) * (⟪a k, y⟫_ℝ - β k) =
+      f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (eqLin A a k y - eqRhs b β k) := by
+  rw [sum_eqLin, lagrangian]
+  ring
 
 /-- **Strong Lagrangian duality under the refined Slater condition with equality constraints**,
 without a primal minimizer: for `min f₀ y` subject to `g i y ≤ 0`, `A y = b` and
 `⟪a k, y⟫ ≤ β k` with convex `f₀` and `g i`, if some `z` with `A z = b` and `⟪a k, z⟫ ≤ β k` has
 `g i z < 0` for all `i`, and `p` is a lower bound of `f₀` on the feasible set, then there are
 `μ ≥ 0`, `ν` and `λ ≥ 0` with `p ≤ L(y, μ, ν) + ∑ λ k (⟪a k, y⟫ - β k)` for every `y`, where `L`
-is `lagrangian`. The equality constraints are the affine inequalities `⟪d j, y⟫ ≤ ⟪e j, b⟫` and
-`-⟪d j, y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K` and the vectors `d j` with
-`⟪d j, y⟫ = ⟪e j, A y⟫`, which exist since `H` is complete. -/
-theorem exists_le_lagrangian_add_of_le_of_affine [CompleteSpace H]
+is `lagrangian`. The equality constraints are the affine inequalities `⟪e j, A y⟫ ≤ ⟪e j, b⟫` and
+`-⟪e j, A y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K`; neither continuity of `f₀`, `g i`
+nor completeness of `H` is needed. -/
+theorem exists_le_lagrangian_add_of_le_of_affine
     (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i)) (A : H →L[ℝ] K) (b : K)
     (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, A z = b ∧ (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {p : ℝ}
     (hp : ∀ y, A y = b → (∀ k, ⟪a k, y⟫_ℝ ≤ β k) → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
     ∃ (μ : ι → ℝ) (ν : K) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
       ∀ y, p ≤ lagrangian f₀ g A b μ ν y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) := by
-  classical
-  set e := stdOrthonormalBasis ℝ K
-  -- `⟪d j, y⟫ = ⟪e j, A y⟫`
-  set d : Fin (Module.finrank ℝ K) → H :=
-    fun j ↦ (InnerProductSpace.toDual ℝ H).symm ((innerSL ℝ (e j)).comp A)
-  have hd : ∀ j y, ⟪d j, y⟫_ℝ = ⟪e j, A y⟫_ℝ := fun j y ↦ by
-    simp [d, InnerProductSpace.toDual_symm_apply]
-  -- the equality constraints as pairs of affine inequalities
-  set a' : κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → H :=
-    Sum.elim a (Sum.elim d fun j ↦ -d j)
-  set β' : κ ⊕ (Fin (Module.finrank ℝ K) ⊕ Fin (Module.finrank ℝ K)) → ℝ :=
-    Sum.elim β (Sum.elim (fun j ↦ ⟪e j, b⟫_ℝ) fun j ↦ -⟪e j, b⟫_ℝ)
-  have hfeas : ∀ y, (∀ k, ⟪a' k, y⟫_ℝ ≤ β' k) ↔ A y = b ∧ ∀ k, ⟪a k, y⟫_ℝ ≤ β k := by
-    intro y
-    simp only [a', β', Sum.forall, Sum.elim_inl, Sum.elim_inr, inner_neg_left, neg_le_neg_iff,
-      hd]
-    constructor
-    · rintro ⟨hk, h1, h2⟩
-      refine ⟨?_, hk⟩
-      rw [← sub_eq_zero, ← e.sum_repr' (A y - b)]
-      refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [inner_sub_right, sub_eq_zero.2 (le_antisymm (h1 j) (h2 j)), zero_smul]
-    · rintro ⟨hAy, hk⟩
-      exact ⟨hk, fun j ↦ by rw [hAy], fun j ↦ by rw [hAy]⟩
   obtain ⟨z, hAz, hza, hzg⟩ := hslater
-  obtain ⟨μ, lam', hμ, hlam', h⟩ := exists_le_lagrangian_of_le_of_affine hf₀ hg a' β'
-    ⟨z, (hfeas z).2 ⟨hAz, hza⟩, hzg⟩ (p := p) fun y hy hgy ↦
-      hp y ((hfeas y).1 hy).1 ((hfeas y).1 hy).2 hgy
-  set ν := ∑ j, (lam' (Sum.inr (Sum.inl j)) - lam' (Sum.inr (Sum.inr j))) • e j
-  refine ⟨μ, ν, fun k ↦ lam' (Sum.inl k), hμ, fun k ↦ hlam' _, fun y ↦ ?_⟩
-  have hν : ⟪A y - b, ν⟫_ℝ = ∑ j, (lam' (Sum.inr (Sum.inl j)) - lam' (Sum.inr (Sum.inr j))) *
-      (⟪e j, A y⟫_ℝ - ⟪e j, b⟫_ℝ) := by
-    rw [inner_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [real_inner_smul_right, real_inner_comm (e j), inner_sub_right]
-  have hsum : ∑ k', lam' k' * (⟪a' k', y⟫_ℝ - β' k') =
-      ∑ k, lam' (Sum.inl k) * (⟪a k, y⟫_ℝ - β k) + ⟪A y - b, ν⟫_ℝ := by
-    rw [hν, Fintype.sum_sum_type, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-    simp only [a', β', Sum.elim_inl, Sum.elim_inr, inner_neg_left, hd]
-    congr 1
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  have := h y
-  rw [hsum] at this
-  simp only [lagrangian]
+  obtain ⟨μ, lam, hμ, hlam, h⟩ := exists_le_lagrangian_of_le_of_linear hf₀ hg (eqLin A a)
+    (eqRhs b β) ⟨z, (eqLin_le_iff A b a β z).2 ⟨hAz, hza⟩, hzg⟩ (p := p) fun y hy hgy ↦
+      hp y ((eqLin_le_iff A b a β y).1 hy).1 ((eqLin_le_iff A b a β y).1 hy).2 hgy
+  refine ⟨μ, eqMult lam, fun k ↦ lam (Sum.inl k), hμ, fun k ↦ hlam _, fun y ↦ ?_⟩
+  rw [lagrangian_add_sum_eq]
+  exact h y
+
+omit [FiniteDimensional ℝ K] in
+/-- **Weak duality with equality constraints**: for `μ ≥ 0` and `λ ≥ 0`, the Lagrangian
+`L(y, μ, ν) + ∑ λ k (⟪a k, y⟫ - β k)` is at most `f₀` at every feasible point. -/
+theorem lagrangian_add_le_of_affine (f₀ : H → ℝ) (g : ι → H → ℝ) (A : H →L[ℝ] K) (b : K)
+    (a : κ → H) (β : κ → ℝ) {μ : ι → ℝ} (ν : K) {lam : κ → ℝ} (hμ : ∀ i, 0 ≤ μ i)
+    (hlam : ∀ k, 0 ≤ lam k) {y : H} (hAy : A y = b) (hay : ∀ k, ⟪a k, y⟫_ℝ ≤ β k)
+    (hgy : ∀ i, g i y ≤ 0) :
+    lagrangian f₀ g A b μ ν y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) ≤ f₀ y := by
+  have h1 := lagrangian_le f₀ g A b μ ν hμ hAy hgy
+  have h2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) ↦
+    mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hay k))
   linarith
+
+/-- **Zero duality gap with dual attainment under the refined Slater condition with equality
+constraints**, in `EReal`: some `μ ≥ 0`, `ν` and `λ ≥ 0` have
+`inf_y (L(y, μ, ν) + ∑ λ k (⟪a k, y⟫ - β k))` equal to the primal value
+`inf {f₀ y | A y = b, ⟪a k, y⟫ ≤ β k, g y ≤ 0}`. No primal minimizer and no lower bound are
+needed. -/
+theorem exists_iInf_lagrangian_add_eq_of_affine (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ)
+    (hslater : ∃ z, A z = b ∧ (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) :
+    ∃ (μ : ι → ℝ) (ν : K) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      ⨅ y, ((lagrangian f₀ g A b μ ν y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) : ℝ) : EReal) =
+        ⨅ y ∈ {y | A y = b ∧ (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
+  obtain ⟨z, hAz, hza, hzg⟩ := hslater
+  obtain ⟨⟨μ, ν, lam⟩, ⟨hμ, hlam⟩, h⟩ := exists_iInf_eq_iInf_of_forall_le
+    (F := {y | A y = b ∧ (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0}) (f := f₀)
+    (D := {q : (ι → ℝ) × K × (κ → ℝ) | (∀ i, 0 ≤ q.1 i) ∧ ∀ k, 0 ≤ q.2.2 k})
+    (L := fun q y ↦ lagrangian f₀ g A b q.1 q.2.1 y + ∑ k, q.2.2 k * (⟪a k, y⟫_ℝ - β k))
+    ⟨z, hAz, hza, fun i ↦ (hzg i).le⟩ ⟨0, fun _ ↦ le_rfl, fun _ ↦ le_rfl⟩
+    (fun q hq y hy ↦ lagrangian_add_le_of_affine f₀ g A b a β q.2.1 hq.1 hq.2 hy.1 hy.2.1 hy.2.2)
+    fun p hp ↦ by
+      obtain ⟨μ, ν, lam, hμ, hlam, h⟩ := exists_le_lagrangian_add_of_le_of_affine hf₀ hg A b a β
+        ⟨z, hAz, hza, hzg⟩ fun y hAy hay hgy ↦ hp y ⟨hAy, hay, hgy⟩
+      exact ⟨(μ, ν, lam), ⟨hμ, hlam⟩, h⟩
+  exact ⟨μ, ν, lam, hμ, hlam, h⟩
+
+/-- **Strong Lagrangian duality at a minimizer with equality constraints** under the refined
+Slater condition: there are `μ ≥ 0`, `ν` and `λ ≥ 0` with complementary slackness such that `x`
+minimizes `L(·, μ, ν) + ∑ λ k (⟪a k, ·⟫ - β k)` over all of `H`. -/
+theorem exists_isMinOn_lagrangian_add_of_isMinOn_of_affine (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ)
+    (hslater : ∃ z, A z = b ∧ (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
+    (hAx : A x = b) (hax : ∀ k, ⟪a k, x⟫_ℝ ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | A y = b ∧ (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (ν : K) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      (∀ i, μ i * g i x = 0) ∧ (∀ k, lam k * (⟪a k, x⟫_ℝ - β k) = 0) ∧
+      IsMinOn (fun y ↦ lagrangian f₀ g A b μ ν y + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k)) univ x := by
+  obtain ⟨z, hAz, hza, hzg⟩ := hslater
+  obtain ⟨μ, lam, hμ, hlam, hcs, hcs', hmin⟩ := exists_isMinOn_lagrangian_of_isMinOn_of_linear
+    hf₀ hg (eqLin A a) (eqRhs b β) ⟨z, (eqLin_le_iff A b a β z).2 ⟨hAz, hza⟩, hzg⟩
+    ((eqLin_le_iff A b a β x).2 ⟨hAx, hax⟩) hgx (hx.of_subset fun y hy ↦
+      ⟨((eqLin_le_iff A b a β y).1 hy.1).1, ((eqLin_le_iff A b a β y).1 hy.1).2, hy.2⟩)
+  refine ⟨μ, eqMult lam, fun k ↦ lam (Sum.inl k), hμ, fun k ↦ hlam _, hcs, fun k ↦ ?_, ?_⟩
+  · simpa [eqLin, eqRhs] using hcs' (Sum.inl k)
+  · have e : (fun y ↦ lagrangian f₀ g A b μ (eqMult lam) y +
+        ∑ k, lam (Sum.inl k) * (⟪a k, y⟫_ℝ - β k)) =
+        fun y ↦ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (eqLin A a k y - eqRhs b β k) :=
+      funext (lagrangian_add_sum_eq A b a β μ lam)
+    rw [e]
+    exact hmin
+
+/-- **Saddle point of the Lagrangian with equality constraints** under the refined Slater
+condition: at a minimizer `x` there are `μ ≥ 0`, `ν` and `λ ≥ 0` such that `(x, (μ, ν, λ))` is a
+saddle point of `L(y, μ, ν) + ∑ λ k (⟪a k, y⟫ - β k)` on `H × {μ ≥ 0, λ ≥ 0}`. -/
+theorem isSaddlePointOn_lagrangian_add_of_affine (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (A : H →L[ℝ] K) (b : K) (a : κ → H) (β : κ → ℝ)
+    (hslater : ∃ z, A z = b ∧ (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
+    (hAx : A x = b) (hax : ∀ k, ⟪a k, x⟫_ℝ ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | A y = b ∧ (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (ν : K) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
+      IsSaddlePointOn univ {q : (ι → ℝ) × K × (κ → ℝ) | (∀ i, 0 ≤ q.1 i) ∧ ∀ k, 0 ≤ q.2.2 k}
+        (fun y q ↦ lagrangian f₀ g A b q.1 q.2.1 y + ∑ k, q.2.2 k * (⟪a k, y⟫_ℝ - β k)) x
+        (μ, ν, lam) := by
+  obtain ⟨μ, ν, lam, hμ, hlam, hcs, hcs', hmin⟩ :=
+    exists_isMinOn_lagrangian_add_of_isMinOn_of_affine hf₀ hg A b a β hslater hAx hax hgx hx
+  refine ⟨μ, ν, lam, hμ, hlam, fun y _ q hq ↦ ?_⟩
+  refine (lagrangian_add_le_of_affine f₀ g A b a β q.2.1 hq.1 hq.2 hAx hax hgx).trans ?_
+  have := hmin (mem_univ y)
+  simp only [mem_ofPred_eq, hcs', Finset.sum_const_zero, add_zero,
+    lagrangian_eq_of_complementary A b μ ν hAx hcs] at this
+  exact this
+
+/-- **KKT conditions with equality and affine inequality constraints** under the refined Slater
+condition: if `x` minimizes the convex `f₀` subject to `g i ≤ 0` (convex continuous), `A y = b` and
+`⟪a k, y⟫ ≤ β k`, and some `z` with `A z = b` and `⟪a k, z⟫ ≤ β k` has `g i z < 0` for all `i`,
+then there are `μ ≥ 0`, `ν`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with
+complementary slackness and `u₀ + ∑ μ i • u i + A† ν + ∑ λ k • a k = 0`. No continuity of `f₀` is
+needed. -/
+theorem exists_kkt_of_isMinOn_of_eq_of_affine [CompleteSpace H] (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (A : H →L[ℝ] K) (b : K)
+    (a : κ → H) (β : κ → ℝ)
+    (hslater : ∃ z, A z = b ∧ (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
+    (hAx : A x = b) (hax : ∀ k, ⟪a k, x⟫_ℝ ≤ β k) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | A y = b ∧ (∀ k, ⟪a k, y⟫_ℝ ≤ β k) ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (ν : K) (lam : κ → ℝ) (u₀ : H) (u : ι → H), (∀ i, 0 ≤ μ i) ∧
+      (∀ k, 0 ≤ lam k) ∧ (∀ i, μ i * g i x = 0) ∧ (∀ k, lam k * (⟪a k, x⟫_ℝ - β k) = 0) ∧
+      u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
+      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
+      u₀ + ∑ i, μ i • u i + (A†) ν + ∑ k, lam k • a k = 0 := by
+  obtain ⟨μ, ν, lam, hμ, hlam, hcs, hcs', hmin⟩ :=
+    exists_isMinOn_lagrangian_add_of_isMinOn_of_affine hf₀ hg A b a β hslater hAx hax hgx hx
+  have e : ∀ y, ⟪A y - b, ν⟫_ℝ + ∑ k, lam k * (⟪a k, y⟫_ℝ - β k) =
+      ⟪(A†) ν + ∑ k, lam k • a k, y⟫_ℝ - (⟪b, ν⟫_ℝ + ∑ k, lam k * β k) := fun y ↦ by
+    rw [inner_add_left, sum_inner, ContinuousLinearMap.adjoint_inner_left, inner_sub_left,
+      real_inner_comm ν]
+    simp only [real_inner_smul_left, mul_sub, Finset.sum_sub_distrib]
+    ring
+  obtain ⟨u₀, u, hu₀, hu, h⟩ := exists_stationary_of_forall_le hf₀ hg hgc hμ
+    (w := (A†) ν + ∑ k, lam k • a k) (x := x) fun y ↦ by
+      have := hmin (mem_univ y)
+      simp only [mem_ofPred_eq, lagrangian, add_assoc, e] at this
+      linarith
+  exact ⟨μ, ν, lam, u₀, u, hμ, hlam, hcs, hcs', hu₀, hu, by rw [add_assoc]; exact h⟩
+
+/-! ### Slater's theorems for `A y = b` and `g i y ≤ 0` without continuity -/
+
+/-- **Strong Lagrangian duality with dual attainment** under Slater's condition [BV, Chapter 5],
+without a primal minimizer: if `p` is a lower bound of `f₀` on `{y | A y = b, g y ≤ 0}`, there are
+`μ ≥ 0` and `ν` with `p ≤ L(y, μ, ν)` for every `y`, so the dual function at `(μ, ν)` is at least
+`p`; with `p` the primal value and weak duality (`lagrangian_le`), `(μ, ν)` solves the dual problem
+and the duality gap is zero. Neither continuity of `f₀`, `g i` nor completeness of `H` is needed:
+this is `exists_le_lagrangian_add_of_le_of_affine` without affine inequalities. -/
+theorem exists_le_lagrangian_of_le (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {p : ℝ}
+    (hp : ∀ y, A y = b → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y := by
+  obtain ⟨z, hAz, hgz⟩ := hslater
+  obtain ⟨μ, ν, lam, hμ, -, h⟩ := exists_le_lagrangian_add_of_le_of_affine hf₀ hg A b
+    (Empty.elim : Empty → H) Empty.elim ⟨z, hAz, Empty.rec, hgz⟩ fun y hAy _ hgy ↦ hp y hAy hgy
+  exact ⟨μ, ν, hμ, fun y ↦ by simpa using h y⟩
+
+/-- Strong Lagrangian duality in finite dimension; `exists_le_lagrangian_of_le` needs neither
+finite dimension nor continuity. -/
+theorem exists_le_lagrangian_of_le_of_finiteDimensional [FiniteDimensional ℝ H]
+    (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {p : ℝ}
+    (hp : ∀ y, A y = b → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ ∀ y, p ≤ lagrangian f₀ g A b μ ν y :=
+  exists_le_lagrangian_of_le hf₀ hg A b hslater hp
+
+/-- **Zero duality gap with dual attainment** under Slater's condition [BV, Chapter 5], in
+`EReal`: some `μ ≥ 0`, `ν` have `inf_y L(y, μ, ν) = inf {f₀ y | A y = b, g y ≤ 0}`. No primal
+minimizer, no lower bound, no continuity of `f₀`, `g i` and no completeness of `H` are needed; if
+the primal value is `⊥`, weak duality gives `⊥`. -/
+theorem exists_iInf_lagrangian_eq (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧
+      ⨅ y, ((lagrangian f₀ g A b μ ν y : ℝ) : EReal) =
+        ⨅ y ∈ {y | A y = b ∧ ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
+  obtain ⟨z, hAz, hgz⟩ := hslater
+  obtain ⟨⟨μ, ν⟩, hμ, h⟩ := exists_iInf_eq_iInf_of_forall_le
+    (F := {y | A y = b ∧ ∀ i, g i y ≤ 0}) (f := f₀) (D := {q : (ι → ℝ) × K | ∀ i, 0 ≤ q.1 i})
+    (L := fun q y ↦ lagrangian f₀ g A b q.1 q.2 y)
+    ⟨z, hAz, fun i ↦ (hgz i).le⟩ ⟨0, fun _ ↦ le_rfl⟩
+    (fun q hq y hy ↦ lagrangian_le f₀ g A b q.1 q.2 hq hy.1 hy.2) fun p hp ↦ by
+      obtain ⟨μ, ν, hμ, h⟩ := exists_le_lagrangian_of_le hf₀ hg A b ⟨z, hAz, hgz⟩
+        fun y hAy hgy ↦ hp y ⟨hAy, hgy⟩
+      exact ⟨(μ, ν), hμ, h⟩
+  exact ⟨μ, ν, hμ, h⟩
+
+/-- **Strong Lagrangian duality at a minimizer** under Slater's condition: there are `μ ≥ 0` and
+`ν` with complementary slackness such that `x` minimizes the Lagrangian over all of `H`; so the
+dual function `inf_y L(y, μ, ν)` equals `f₀ x` (zero gap, dual attainment). No continuity of `f₀`,
+`g i` and no completeness of `H` are needed. -/
+theorem exists_isMinOn_lagrangian_of_isMinOn (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (A : H →L[ℝ] K) (b : K)
+    (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ (∀ i, μ i * g i x = 0) ∧
+      IsMinOn (lagrangian f₀ g A b μ ν) univ x := by
+  obtain ⟨μ, ν, hμ, hL⟩ := exists_le_lagrangian_of_le hf₀ hg A b hslater (p := f₀ x)
+    fun y hAy hgy ↦ hx ⟨hAy, hgy⟩
+  have h1 : ∀ i, μ i * g i x ≤ 0 := fun i ↦ mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgx i)
+  have hx' := hL x
+  rw [lagrangian, hAx, sub_self, inner_zero_left, add_zero] at hx'
+  have e : ∑ i, μ i * g i x = 0 :=
+    le_antisymm (Finset.sum_nonpos fun i _ ↦ h1 i) (by linarith)
+  have hcs : ∀ i, μ i * g i x = 0 := fun i ↦
+    (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ h1 i).1 e i (Finset.mem_univ i)
+  refine ⟨μ, ν, hμ, hcs, fun y _ ↦ ?_⟩
+  change lagrangian f₀ g A b μ ν x ≤ lagrangian f₀ g A b μ ν y
+  rw [lagrangian_eq_of_complementary A b μ ν hAx hcs]
+  exact hL y
+
+/-- **Saddle point of the Lagrangian** under Slater's condition: at a minimizer `x` there are
+multipliers `(μ, ν)` with `μ ≥ 0` such that `(x, (μ, ν))` is a saddle point of the Lagrangian on
+`H × {μ ≥ 0}` (Mathlib's `IsSaddlePointOn`). No continuity of `f₀`, `g i` and no completeness of
+`H` are needed. -/
+theorem isSaddlePointOn_lagrangian (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b)
+    (hgx : ∀ i, g i x ≤ 0) (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) :
+    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧
+      IsSaddlePointOn univ {q : (ι → ℝ) × K | ∀ i, 0 ≤ q.1 i}
+        (fun y q ↦ lagrangian f₀ g A b q.1 q.2 y) x (μ, ν) := by
+  obtain ⟨μ, ν, hμ, hcs, hmin⟩ :=
+    exists_isMinOn_lagrangian_of_isMinOn hf₀ hg A b hslater hAx hgx hx
+  refine ⟨μ, ν, hμ, fun y _ q hq ↦ ?_⟩
+  exact (lagrangian_le f₀ g A b q.1 q.2 hq hAx hgx).trans
+    ((lagrangian_eq_of_complementary A b μ ν hAx hcs).symm.le.trans (hmin (mem_univ y)))
 
 end Equality
 

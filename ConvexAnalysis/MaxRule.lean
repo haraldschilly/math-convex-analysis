@@ -23,8 +23,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 * `ConvexAnalysis.subdifferential_iSup_eq_convexHull`: in every real Hilbert space the convex
   hull is already closed, so `∂F x` is the convex hull of the subdifferentials of the active
   functions.
-* `ConvexAnalysis.subdifferential_iSup_of_finiteDimensional`: the same in finite dimension, with
-  a proof by Carathéodory's theorem and no completeness assumption;
+* `ConvexAnalysis.subdifferential_iSup_of_finiteDimensional`: the same in finite dimension, and
   `ConvexAnalysis.subdifferential_iSup_of_mem_interior` at a common interior point of the domains.
 * `ConvexAnalysis.subdifferential_coe_iSup` and
   `ConvexAnalysis.subdifferential_coe_iSup_eq_convexHull`: the same for continuous convex
@@ -279,22 +278,6 @@ theorem subdifferential_iSup [Finite ι] (hf : ∀ i, ConvexFun (f i))
   have h4 : t * σ < t * φ u := mul_lt_mul_of_pos_left hφu ht
   linarith
 
-/-- The max rule for continuous convex `g i : H → ℝ`, for example a maximum of affine
-functions. -/
-theorem subdifferential_coe_iSup [Finite ι] [Nonempty ι] {g : ι → H → ℝ}
-    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (x : H) :
-    subdifferential (fun y ↦ ((⨆ i, g i y : ℝ) : EReal)) x =
-      closedConvexHull ℝ (⋃ (i) (_ : g i x = ⨆ j, g j x),
-        subdifferential (fun y ↦ (g i y : EReal)) x) := by
-  have hcoe : ∀ y, ((⨆ i, g i y : ℝ) : EReal) = ⨆ i, (g i y : EReal) := fun y ↦
-    Finite.map_iSup_of_monotone _ EReal.coe_strictMono.monotone
-  simp_rw [hcoe]
-  have hact : ∀ i, (g i x = ⨆ j, g j x) ↔ ((g i x : EReal) = ⨆ j, (g j x : EReal)) := fun i ↦ by
-    rw [← hcoe, EReal.coe_eq_coe_iff]
-  simp_rw [hact]
-  exact subdifferential_iSup (fun i ↦ convexFun_coe_iff.2 (hg i))
-    fun i ↦ (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt
-
 /-- **Max rule** in a Hilbert space, without closure: for finitely many convex `f i : H → EReal`
 that are upper semicontinuous at `x` (for example continuous there), the subdifferential of
 `⨆ i, f i` at `x` is the convex hull of the subdifferentials of the active functions, those with
@@ -318,27 +301,34 @@ theorem subdifferential_coe_iSup_eq_convexHull [Finite ι] [Nonempty ι] {g : ι
     subdifferential (fun y ↦ ((⨆ i, g i y : ℝ) : EReal)) x =
       convexHull ℝ (⋃ (i) (_ : g i x = ⨆ j, g j x),
         subdifferential (fun y ↦ (g i y : EReal)) x) := by
-  rw [subdifferential_coe_iSup hg hgc, closedConvexHull_eq_closure_convexHull]
-  refine (isClosed_convexHull_iUnion (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_)).closure_eq <;>
-    by_cases hi : g i x = ⨆ j, g j x <;> simp only [hi, iUnion_true, iUnion_false]
-  exacts [convex_subdifferential _ x, convex_empty, isClosed_subdifferential _ x, isClosed_empty,
-    isBounded_subdifferential_of_upperSemicontinuousAt
-      (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt,
-    Bornology.isBounded_empty]
+  have hcoe : ∀ y, ((⨆ i, g i y : ℝ) : EReal) = ⨆ i, (g i y : EReal) := fun y ↦
+    Finite.map_iSup_of_monotone _ EReal.coe_strictMono.monotone
+  simp_rw [hcoe]
+  have hact : ∀ i, (g i x = ⨆ j, g j x) ↔ ((g i x : EReal) = ⨆ j, (g j x : EReal)) := fun i ↦ by
+    rw [← hcoe, EReal.coe_eq_coe_iff]
+  simp_rw [hact]
+  exact subdifferential_iSup_eq_convexHull (fun i ↦ convexFun_coe_iff.2 (hg i))
+    fun i ↦ (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt
+
+/-- The max rule for continuous convex `g i : H → ℝ`, for example a maximum of affine
+functions. -/
+theorem subdifferential_coe_iSup [Finite ι] [Nonempty ι] {g : ι → H → ℝ}
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (x : H) :
+    subdifferential (fun y ↦ ((⨆ i, g i y : ℝ) : EReal)) x =
+      closedConvexHull ℝ (⋃ (i) (_ : g i x = ⨆ j, g j x),
+        subdifferential (fun y ↦ (g i y : EReal)) x) := by
+  rw [closedConvexHull_eq_closure_convexHull, ← subdifferential_coe_iSup_eq_convexHull hg hgc,
+    (isClosed_subdifferential _ x).closure_eq]
 
 omit [CompleteSpace H] in
 /-- **Max rule in finite dimension**: the subdifferential of `⨆ i, f i` at `x` is the convex hull
-of the subdifferentials of the active functions. Each `∂f i x` is compact, so the convex hull of
-their union is compact, hence closed. -/
+of the subdifferentials of the active functions. A finite-dimensional space is complete, so this is
+`subdifferential_iSup_eq_convexHull`. -/
 theorem subdifferential_iSup_of_finiteDimensional [FiniteDimensional ℝ H] [Finite ι]
     (hf : ∀ i, ConvexFun (f i)) (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
-      convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) := by
-  rw [subdifferential_iSup hf hc, closedConvexHull_eq_closure_convexHull]
-  refine (isCompact_convexHull ?_).isClosed.closure_eq
-  refine isCompact_iUnion fun i ↦ isCompact_iUnion fun _ ↦ ?_
-  exact Metric.isCompact_of_isClosed_isBounded (isClosed_subdifferential _ x)
-    (isBounded_subdifferential_of_upperSemicontinuousAt (hc i))
+      convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) :=
+  subdifferential_iSup_eq_convexHull hf hc
 
 omit [CompleteSpace H] in
 /-- The max rule in finite dimension at a common interior point of the domains. -/

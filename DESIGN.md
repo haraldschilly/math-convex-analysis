@@ -146,6 +146,9 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
 - Also on 2026-11-30: no Mathlib PR (any state) for the Tychonoff, Schauder, Fan–Glicksberg or Himmelberg fixed point
   theorems, or for the hairy ball theorem (Mathlib's `docs/1000.yaml` lists it without a proof); optlib has rates for
   Nesterov's method and FISTA but no convergence of the iterates.
+- A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it
+  (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`). The suffix `_of_linear` marks versions for
+  linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

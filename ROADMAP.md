@@ -55,8 +55,7 @@ The order follows dependencies: later milestones use earlier ones.
   `d = 0`
 - [x] max rule for finitely many convex functions upper semicontinuous at `x` (complete `H`; needed for inactive and
   active functions, counterexamples in `MaxRule.lean`): `∂(⨆ fᵢ) x` is the closed convex
-  hull of `⋃ ∂fᵢ x` over the active `i`, and the convex hull in finite dimension (with `isCompact_convexHull`, the
-  convex hull of a compact set in finite dimension, by Carathéodory). In every Hilbert space the hull is closed
+  hull of `⋃ ∂fᵢ x` over the active `i`. In every Hilbert space the hull is closed
   (`subdifferential_iSup_eq_convexHull`, M9): each `∂fᵢ x` is bounded, closed and convex, hence weakly compact
   (Banach–Alaoglu through the Riesz isometry, `WeakConvergence.lean`), and the convex hull of finitely many compact
   convex sets is compact in any real topological vector space (`isCompact_convexHull_iUnion`)
@@ -117,38 +116,39 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
   primal minimizer if `g` is bounded above near `A x₀`, `x₀ ∈ dom f` (`FenchelRockafellar.lean`, via the sandwich
   theorem `exists_affine_sandwich` in `SumRule.lean`); primal–dual and primal optimality conditions; Fenchel duality (`A = id`)
 - [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
-- [x] Slater's condition implies strong duality and existence of a dual solution, without a primal minimizer:
-  `exists_le_lagrangian_of_le` (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`; `ν` from the
-  sandwich theorem for `ι_{A y = b}`), the `EReal` form `exists_iInf_lagrangian_eq` (no lower bound needed),
-  `exists_dual_eq_primal` for inequality constraints on a convex set;
-  `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point (`isSaddlePointOn_lagrangian`)
+- [x] Slater's condition implies strong duality and existence of a dual solution, without a primal minimizer and
+  without continuity of `f₀`, `gᵢ` or completeness (`PolyhedralDuality.lean`): `exists_le_lagrangian_of_le`
+  (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`), the `EReal` form
+  `exists_iInf_lagrangian_eq` (no lower bound needed), `exists_dual_eq_primal` for inequality constraints on a convex
+  set; `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point
+  (`isSaddlePointOn_lagrangian`); sensitivity: `-μ ∈ ∂v 0` for the value function `v` of the perturbed problem
+  (`exists_neg_mem_subdifferential_valueFunction`, `KKT.lean`)
 - [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
   `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
   continuity, with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for
-  differentiable convex `f` (`Gradient.lean`); the refined Slater condition at a minimizer
-  (`exists_kkt_of_isMinOn_of_affine`)
+  differentiable convex `f` (`Gradient.lean`); under the refined Slater condition at a minimizer with no continuity of
+  `f₀` (`exists_kkt_of_isMinOn_of_affine`, also with `A x = b`: `exists_kkt_of_isMinOn_of_eq_of_affine`)
 
 For Slater-type KKT the interior form of the sum rule suffices: `f₀ + ∑ ι_{fᵢ ≤ 0}` is continuous at a Slater
 point, and `ι_{Ax = b}` is the summand without continuity. The refined Slater condition (affine inequality constraints
-need only be feasible) needs no relative interior for real valued `f₀`, `gᵢ`; at a minimizer it is
-`exists_kkt_of_isMinOn_of_affine` (`Polyhedral.lean`, via the normal cone of a polyhedron). Its form without a primal
-minimizer is `exists_le_lagrangian_of_le_of_affine` (`PolyhedralDuality.lean`, [R, Section 28]): multipliers `μ ≥ 0`
-for the convex and `λ ≥ 0` for the affine inequalities with `p ≤ L(·, μ, λ)`, the zero-gap `EReal` form with dual
-attainment, a saddle point at a minimizer, and with equality constraints `A x = b` (complete `H`, finite-dimensional
-`K`). It needs neither continuity of `f₀`, `gᵢ` nor completeness: Slater for the convex constraints on the polyhedron
-(no topology), then separation of the strict epigraph of `φ = f₀ + ∑ μᵢ gᵢ` from `P × (-∞, p]` on the finite-dimensional
-span of the `a k`, where `φ` is continuous; the separating hyperplane is not vertical because `φ` is finite everywhere,
-and the nonhomogeneous Farkas lemma (from closedness of finitely generated cones) gives the multipliers. With no
-affine inequalities it is `exists_le_lagrangian_of_le` without its continuity hypotheses. ReasBook proves [R, Theorem
-28.2] on `Fin n → ℝ` via the perturbation function and relative interiors; nothing was adapted.
+need only be feasible) needs no relative interior for real valued `f₀`, `gᵢ`. `PolyhedralDuality.lean` ([R, Section 28])
+proves it without a primal minimizer: multipliers `μ ≥ 0` for the convex and `λ ≥ 0` for the affine inequalities with
+`p ≤ L(·, μ, λ)` (`exists_le_lagrangian_of_le_of_affine`), the zero-gap `EReal` form with dual attainment, a saddle
+point and the KKT conditions at a minimizer, also with equality constraints `A x = b` (finite-dimensional `K`). It
+needs neither continuity of `f₀`, `gᵢ` nor completeness, and holds for linear functionals on any real vector space
+(the `_of_linear` versions): Slater for the convex constraints on the polyhedron (no topology); then, for
+`φ = f₀ + ∑ μᵢ gᵢ` and `L y = (ℓ k y)_k`, the partial minimum `ψ t = inf {φ y | L y = t}` on the finite-dimensional
+range of `L` is convex and bounded below (a midpoint argument), hence continuous, and the separation of its strict
+epigraph from the polyhedron is not vertical; the nonhomogeneous Farkas lemma (from closedness of finitely generated
+cones, also without completeness and as an iff) gives the multipliers. With no affine inequalities this is Slater
+duality without continuity. ReasBook proves [R, Theorem 28.2] on `Fin n → ℝ` via the perturbation function and
+relative interiors; nothing was adapted.
 
 Strong Fenchel–Rockafellar duality without attainment of the primal infimum comes from the sandwich theorem
 (`exists_affine_sandwich`, from which the sum rule is derived); the qualification is the continuity form only.
 Open, not needed for M6 and M7: the relative-interior qualification of [R, Section 31] and the strong relative interior
 of [BC]; the exact formulas `(f ∘ A)* u = min {f* w | A† w = u}` and `(f + g)* = f* □ g*` under continuity (short
-corollaries of strong duality); Lagrangian strong duality without continuity of `f₀`, `gᵢ` and completeness in infinite
-dimension (via the value function on `range A`; in finite dimension it holds,
-`exists_le_lagrangian_of_le_of_finiteDimensional`).
+corollaries of strong duality).
 
 Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone.innerDual ({x} - C)`
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.
@@ -206,8 +206,9 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] **Clarke's theorem on limits of gradients** (`ClarkeGradientLimits.lean`, finite dimension):
   `∂_C f x = convexHull {lim ∇f (x k) : x k → x, x k ∉ S, f differentiable at x k}` for every null set `S`, via
   Rademacher's theorem, Tonelli along lines parallel to `v` and absolute continuity of `f` on segments.
-  Open: Clarke's results in Banach spaces, an equality chain rule under regularity, the convex hull (instead of its
-  closure) in the max rule in infinite dimension (a few lines with `isClosed_convexHull_iUnion`)
+  Also `f°(x; v) = limsup ⟪∇f y, v⟫` over differentiability points `y → x` outside `S`
+  (`clarkeDeriv_eq_limsup_inner_gradient`); the max rule holds with the convex hull in every Hilbert space.
+  Open: Clarke's results in Banach spaces, an equality chain rule under regularity
 - [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
   `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
   `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
@@ -457,6 +458,17 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   forward–backward fixed points `0 ∈ T x + B x`); "constant step" for the proximal point algorithm; Poincaré 1883
   and Kulpa 1997 cited; "hard direction" of Minty's theorem. Not done: "finitely closed" and open-set KKM variants;
   the function proximal point method as a corollary of the operator version.
+
+- 2026-11-30, review of the third part of M9 (commit `de7847e`: PolyhedralDuality, Clarke regularity and gradient
+  limits, the max rule in Hilbert space). No wrong or vacuous statement; [R, Theorem 28.2], Clarke's regularity, sum,
+  max and gradient-limit theorems checked. Fixed: KKT under the refined Slater condition without continuity of `f₀`,
+  also with `A x = b`; Slater duality, its `EReal` and saddle point forms without continuity of `f₀`, `gᵢ` and without
+  completeness (moved from `KKT.lean` to `PolyhedralDuality.lean` under the same names), via a multiplier theorem for
+  linear functionals on any real vector space; Farkas without completeness and as an iff; the Clarke max rule with the
+  convex hull; `f° = limsup ⟪∇f, v⟫` proved instead of only claimed; `subdifferential_iSup_of_finiteDimensional` as a
+  corollary of the Hilbert-space rule; duplicated helpers shared (`ConvexOn.add_sum_mul`,
+  `strongDual_prod_apply_eq_inner`, `tendsto_add_smul`); stale docstrings; a sensitivity theorem `-μ ∈ ∂v 0`. Not done:
+  an equality chain rule under regularity.
 
 ## Open questions for the author
 
