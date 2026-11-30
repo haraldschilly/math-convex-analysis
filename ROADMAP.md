@@ -164,7 +164,9 @@ monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradie
 ## M8. Further topics
 - [ ] Ekeland's variational principle (complete metric spaces)
 - [ ] Clarke generalized gradient for locally Lipschitz functions on `ℝⁿ`
-- [ ] fixed points: Brouwer (via Sperner) and Kakutani, existence of Nash equilibria
+- [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof after Milnor and Rogers instead of Sperner's lemma:
+  Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
+  closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`)
 
 ## Paper
 

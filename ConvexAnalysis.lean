@@ -1,5 +1,6 @@
 import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
+import ConvexAnalysis.Brouwer
 import ConvexAnalysis.Continuity
 import ConvexAnalysis.Subgradient
 import ConvexAnalysis.SubgradientExistence
@@ -15,4 +16,6 @@ import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Polyhedral
 import ConvexAnalysis.Gradient
 import ConvexAnalysis.KKT
+import ConvexAnalysis.Kakutani
+import ConvexAnalysis.Nash
 import ConvexAnalysis.LinearProgramming
