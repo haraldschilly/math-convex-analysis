@@ -159,6 +159,11 @@ This library is written with substantial assistance from Claude (Anthropic), whi
 statements and proofs. Lean checks every proof. A human, the author, checks that each statement says
 what its docstring claims. Contributions to Mathlib, if any, follow Mathlib's own rules on AI use.
 
+In practice a lead agent plans the work from `ROADMAP.md`, helper agents draft independent files in parallel, and the
+lead integrates, builds and commits them. After each milestone, or a substantial part of one, an independent review
+agent checks the new statements against the literature, the hypotheses, the definitions and the API; `ROADMAP.md`
+records every review and what it changed.
+
 ## License
 
 Apache-2.0.
