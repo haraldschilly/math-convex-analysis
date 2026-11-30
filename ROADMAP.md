@@ -419,9 +419,11 @@ and lower complexity bounds, which show what no method can do better.
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
 `paper-vN.M` publishes the PDF): design (section 3 of `DESIGN.md`), what Lean and Mathlib made easy or hard, a
-comparison with optlib and ReasBook, and the use of AI. A first draft describes the library at commit `91b1798`
-(2026-11-30); it is brought up to date after M12: statistics, the files added since, the Mathlib searches and the
-author's TODOs.
+comparison with optlib and ReasBook, and the use of AI. A first draft described the library at commit `91b1798`;
+on 2026-11-30 it was brought up to the final state (commit `f6cda8f`, M0–M12) and revised after an independent review
+(Claude Fable: no wrong mathematical statement; fixed a table row, overclaims on the proof check and on FISTA's
+optimality, credit to optlib and to Mathlib PRs, notation, length). Open: the author's `TODO(author)` decisions
+(authorship, his own account, archive DOI, venue), then a tag `paper-v1.0`.
 
 ## Reviews
 
