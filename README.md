@@ -91,6 +91,7 @@ website each file links to its API documentation.
 
 | File | Content |
 |---|---|
+| [`ConvexAnalysis/Kantorovich.lean`](ConvexAnalysis/Kantorovich.lean) | the **Kantorovich theorem** for Newton's method between Banach spaces, in the classical and the affine covariant form: from conditions at the starting point only, the iterates converge to a zero, with the majorant bounds, quadratic error bounds and uniqueness; local quadratic convergence near a regular zero |
 | [`ConvexAnalysis/IntervalNewton.lean`](ConvexAnalysis/IntervalNewton.lean) | **interval Newton and Krawczyk** on boxes: existence and uniqueness tests (from Brouwer and Kakutani), the exclusion test `N(X) ∩ X = ∅`, quadratic convergence of the nested boxes, and the localization of minimizers in global optimization |
 
 The optimality condition extends [math-nonsmooth-optimality](https://github.com/haraldschilly/math-nonsmooth-optimality)

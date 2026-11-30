@@ -39,3 +39,4 @@ import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff
 import ConvexAnalysis.IntervalNewton
+import ConvexAnalysis.Kantorovich

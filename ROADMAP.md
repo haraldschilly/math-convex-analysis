@@ -258,8 +258,13 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 
 Harald decided on 2026-11-30 to add these, with the Kantorovich theorem first. Interval Newton is what he remembered from
 global optimization; the other three fit the library as well.
-- [ ] the **Kantorovich theorem** for Newton's method in Banach spaces: existence of a zero, convergence of the iterates
-  from conditions at the starting point only, uniqueness, error bounds (quadratic for `h < 1/2`)
+- [x] the **Kantorovich theorem** for Newton's method (`Kantorovich.lean`), for `F : E → G` between Banach spaces with
+  `F'` given within a set `D`: in the affine covariant form of Deuflhard (`‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖`,
+  `h = ω η ≤ 1/2`) and the classical form (`h = β L η ≤ 1/2`), the Newton iterates are defined, stay in the ball of
+  radius `t* = 2η / (1 + √(1 - 2h))`, converge to a zero `x*`, with the majorant bounds `‖x* - x k‖ ≤ t* - t k`, the
+  error bound `‖x* - x k‖ ≤ 2 (2h)^(2^k - 1) η / 2^k` (quadratic for `h < 1/2`), and uniqueness in
+  `closedBall x₀ t* ∪ ball x₀ t**` (the closed ball of radius `t**` fails for `h < 1/2`); the Banach perturbation
+  lemma; local quadratic convergence near a regular zero (`ω ρ < 2/3`). Not done: the corollary for minimization
 - [x] **interval Newton and Krawczyk** on boxes (`IntervalNewton.lean`): for a set of matrices that encloses the slopes
   of `f` (from entrywise Jacobian bounds by the mean value theorem), the Krawczyk test `K(X) ⊆ X` gives a zero (Brouwer
   on the box), and `K(X) ⊆ int X` gives invertibility of `Y` and of every enclosed matrix and a unique zero; interval

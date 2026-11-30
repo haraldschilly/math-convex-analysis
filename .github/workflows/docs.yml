@@ -47,10 +47,18 @@ jobs:
           cd docbuild
           lake build ConvexAnalysis:docs
           du -sh .lake/build/doc
+      - name: Fetch the newest paper release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("paper-v"))] | sort_by(.createdAt) | last | .tagName // empty')
+          if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.pdf' --output paper.pdf; fi
       - name: Build the website
         run: |
           python3 -m pip install --quiet markdown==3.7
-          python3 site/build.py _site --api-docs docbuild/.lake/build/doc
+          paper=(); if [ -f paper.pdf ]; then paper=(--paper paper.pdf); fi
+          python3 site/build.py _site --api-docs docbuild/.lake/build/doc "${paper[@]}"
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
         with:
