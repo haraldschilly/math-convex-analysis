@@ -251,9 +251,25 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 - [x] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
 - [x] fixed points: Poincaré–Miranda, KKM (and Ky Fan's infinite version), Schauder (M8)
 - [x] fixed points: Kakutani–Fan–Glicksberg (with Tychonoff), the hairy ball theorem (M8)
-- [ ] Newton-type methods from global optimization, to be decided: interval Newton and Krawczyk existence tests (from
-  Brouwer), the Kantorovich theorem, convergence of branch and bound
+- [~] Newton-type methods and global optimization: moved to M10
 - [x] convergence of the iterates of FISTA (M7), including the critical case
+
+## M10. Newton-type methods and global optimization
+
+Harald decided on 2026-11-30 to add these, with the Kantorovich theorem first. Interval Newton is what he remembered from
+global optimization; the other three fit the library as well.
+- [ ] the **Kantorovich theorem** for Newton's method in Banach spaces: existence of a zero, convergence of the iterates
+  from conditions at the starting point only, uniqueness, error bounds (quadratic for `h < 1/2`)
+- [ ] **interval Newton and Krawczyk** on boxes: the existence test (from Brouwer), uniqueness, the exclusion test
+  `N(X) ∩ X = ∅`, and convergence of the nested boxes; Miranda's test is `PoincareMiranda.lean`
+- [ ] **cubic regularization of Newton's method** (Nesterov–Polyak): global convergence to second-order stationary
+  points with rates, for functions with a Lipschitz Hessian
+- [ ] **convergence of branch and bound** for global minimization (Horst–Tuy): exhaustive subdivision and consistent
+  bounds give convergence of the bounds to the global minimum, for example for Lipschitz functions on a box
+
+Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg; an equality chain rule for
+Clarke gradients under regularity; Clarke's generalized gradient in Banach spaces; the [BC] chapter citations checked
+against the book; the paper.
 
 ## Paper
 

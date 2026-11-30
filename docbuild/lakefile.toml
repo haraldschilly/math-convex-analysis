@@ -1,0 +1,15 @@
+# Nested Lake project that builds the API documentation with doc-gen4 (see "Documentation" in README.md).
+# The doc-gen4 tag must match `lean-toolchain`; update `rev` when the toolchain changes.
+name = "docbuild"
+reservoir = false
+version = "0.1.0"
+packagesDir = "../.lake/packages"
+
+[[require]]
+name = "ConvexAnalysis"
+path = "../"
+
+[[require]]
+scope = "leanprover"
+name = "doc-gen4"
+rev = "v4.37.0-rc1"

@@ -1,0 +1,66 @@
+name: Documentation
+
+# Builds the API documentation with doc-gen4 and the website from the Markdown files, and
+# deploys both to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the library
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: "ConvexAnalysis"
+          test: false
+          lint: false
+      - name: Restore the doc-gen4 build
+        uses: actions/cache@v4
+        with:
+          path: docbuild/.lake
+          key: docbuild-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            docbuild-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-
+      - name: Build the API documentation
+        run: |
+          mkdir -p docbuild/docs
+          cp docs/references.bib docbuild/docs/references.bib
+          # docbuild must pin the same Mathlib as the library (after `lake update` at the root, run
+          # `MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4` in docbuild)
+          python3 -c "import json; r = lambda f: {p['name']: p['rev'] for p in json.load(open(f))['packages'] if 'rev' in p}; a = r('lake-manifest.json'); b = r('docbuild/lake-manifest.json'); bad = [n for n in a if b.get(n) != a[n]]; assert not bad, f'docbuild/lake-manifest.json is out of date: {bad}'"
+          cd docbuild
+          lake build ConvexAnalysis:docs
+          du -sh .lake/build/doc
+      - name: Build the website
+        run: |
+          python3 -m pip install --quiet markdown==3.7
+          python3 site/build.py _site --api-docs docbuild/.lake/build/doc
+          du -sh _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
