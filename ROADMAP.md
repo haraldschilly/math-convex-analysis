@@ -162,8 +162,12 @@ monotonicity, weak in Hilbert space via Opial's lemma, [BC, Chapter 28]); gradie
 `(1 / L, 2 / L)`, which needs cocoercivity of `∇f` (Baillon–Haddad, Mathlib PR #41501).
 
 ## M8. Further topics
-- [ ] Ekeland's variational principle (complete metric spaces)
-- [ ] Clarke generalized gradient for locally Lipschitz functions on `ℝⁿ`
+- [x] Ekeland's variational principle (complete metric spaces; `Ekeland.lean`), with Caristi's fixed point theorem and
+  approximate critical points of differentiable functions bounded below
+- [x] Clarke generalized gradient for locally Lipschitz functions (`Clarke.lean`), in real inner product spaces instead
+  of `ℝⁿ`: finiteness, sublinearity, the max formula, Fermat's rule, scaling, strictly differentiable and convex `f`,
+  the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem. Open: the characterization by
+  limits of gradients (Rademacher's theorem), the chain rule
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).

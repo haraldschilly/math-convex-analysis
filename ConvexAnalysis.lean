@@ -1,6 +1,7 @@
 import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
 import ConvexAnalysis.Brouwer
+import ConvexAnalysis.Clarke
 import ConvexAnalysis.Continuity
 import ConvexAnalysis.Subgradient
 import ConvexAnalysis.SubgradientExistence
@@ -9,6 +10,7 @@ import ConvexAnalysis.FenchelRockafellar
 import ConvexAnalysis.FiniteSum
 import ConvexAnalysis.MaxRule
 import ConvexAnalysis.Conjugate
+import ConvexAnalysis.Ekeland
 import ConvexAnalysis.FenchelMoreau
 import ConvexAnalysis.Prox
 import ConvexAnalysis.MonotoneOperator
