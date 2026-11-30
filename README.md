@@ -58,6 +58,7 @@ website each file links to its API documentation.
 
 | File | Content |
 |---|---|
+| [`ConvexAnalysis/Smoothing.lean`](ConvexAnalysis/Smoothing.lean) | **Nesterov's smoothing** of nonsmooth max-type functions: the smoothed function is convex with an `‖A‖²/(μσ)`-Lipschitz gradient and approximates `f` within `μ D` |
 | [`ConvexAnalysis/Algorithms.lean`](ConvexAnalysis/Algorithms.lean) | first-order methods with rates: the descent lemma, gradient descent and ISTA `O(1/k)`, FISTA `O(1/k²)` (Beck–Teboulle momentum), the proximal point method, and the subgradient method with constant and diminishing steps; sufficient decrease, Fejér monotonicity and the linear rate for strongly convex `f` |
 | [`ConvexAnalysis/Cocoercive.lean`](ConvexAnalysis/Cocoercive.lean) | the **Baillon–Haddad theorem**: the gradient of a convex `L`-smooth `f` is `1/L`-cocoercive; gradient descent with steps `γ ∈ (0, 2/L)` (Fejér monotonicity, sufficient decrease, an `O(1/k)` rate, `∇f (x k) → 0`); the forward–backward step with `γ ∈ (0, 2/L)` is averaged and its fixed points are the minimizers of `f + g` |
 | [`ConvexAnalysis/WeakConvergence.lean`](ConvexAnalysis/WeakConvergence.lean) | weak convergence in Hilbert spaces with Mathlib's `WeakSpace`: every bounded sequence has a weakly convergent subsequence, closed convex sets are weakly closed, convex lsc `f : H → EReal` are weakly lsc, and **Opial's lemma** |

@@ -377,8 +377,12 @@ and lower complexity bounds, which show what no method can do better.
   (Theorem 1.1.2, slightly sharper); the resisting oracle answers `0`, and a tent function hides in an unqueried grid
   cell. Open: the uniform grid method as the matching upper bound (Theorem 1.1.1, Corollary 1.1.1), and the formal
   comparison with the Lipschitz branch-and-bound bound `max 1 ((K ‖b - a‖ / ε)ⁿ)`
-- [ ] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1]): the smoothed max-type function, its Lipschitz
-  gradient `‖A‖² / (μ σ)`, the approximation bounds, `O(1/ε)` complexity with FISTA, the Huber function
+- [~] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1], Nesterov 2005): for `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u`
+  and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and differentiable with gradient
+  `A† u_μ x` (the unique maximizer, a proximal point), the gradient is `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and
+  `f_μ ≤ f ≤ f_μ + μ D` ((6.1.16)); `Q` need not be bounded, `φ` and `d` need only be lsc on `Q`. Open: the `O(1/ε)`
+  complexity with FISTA (needs `fista_rate` with an arbitrary comparison point, which holds when
+  `t (k + 1)² - t (k + 1) = t k²`), the Huber function, the Moreau envelope as the case `d = ½‖·‖²`
 - [ ] **lower bound for smooth convex optimization** ([Nesterov, Section 2.1.2]): `O(1/k²)` cannot be beaten by any
   method whose iterates lie in the span of the past gradients, so FISTA is optimal up to a constant
 
