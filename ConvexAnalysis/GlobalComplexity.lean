@@ -82,6 +82,12 @@ query, and a function of slope `L` that vanishes at the queries, but whose value
   anywhere is strictly `ε`-accurate is also `(⌊L / (2 ε)⌋₊ + 1)ⁿ`;
   `ConvexAnalysis.ZeroOrder.exists_forall_output_zero_lt_add_iff`: no query is needed if and only
   if `n = 0` or `ε > L / 2`; `ConvexAnalysis.ZeroOrder.isLeast_ite_pow` combines both cases.
+* `ConvexAnalysis.ZeroOrder.isLeast_ceil_pow_output_eq_query` and
+  `ConvexAnalysis.ZeroOrder.isLeast_ite_ceil_pow`: **the exact complexity for the non-strict goal**
+  `f x̂ - min f ≤ ε` (`L > 0` for the first): `⌈L / (2 ε)⌉₊ⁿ` for methods that answer with a query,
+  and for methods that may answer anywhere `0` if `n = 0` or `ε ≥ L / 2` and `⌈L / (2 ε)⌉₊ⁿ`
+  otherwise; the uniform grid method with `⌈L / (2 ε)⌉₊` points per coordinate attains it
+  (`ConvexAnalysis.ZeroOrder.output_gridMethod_ceil_le_add`).
 * `ConvexAnalysis.ZeroOrder.exists_forall_norm_sub_gridPoint_two_le`: the closed boxes in the
   proof of [Nesterov, Theorem 1.1.2][Nesterov] overlap: for `p = 2` one point meets all `2ⁿ`.
 
@@ -92,13 +98,15 @@ query, and a function of slope `L` that vanishes at the queries, but whose value
   the only information is the list of pairs `(x j, f (x j))`, the latest first, and the next
   query and the answer are functions of it. The method is deterministic, and it may be
   adaptive. A method that stops after at most `N` queries on every function is covered by
-  running it for exactly `N` steps (it repeats its last query), so the number `N` of queries is
-  a parameter of the run, not of the method. Query points and answers may lie anywhere in
-  `ι → ℝ`, and the functions of the class are `L`-Lipschitz on `[0, 1]ⁿ` and arbitrary outside;
-  the lower bounds hold for all methods, and the uniform grid method queries and answers in the
-  box, so the complexity is the same for methods that stay in the box. The goal is strict,
+  padding: it makes further queries, whose values it ignores, until `N` queries are made; so the
+  number `N` of queries is a parameter of the run, not of the method. Query points and answers
+  may lie anywhere in `ι → ℝ`, and the functions of the class are `L`-Lipschitz on `[0, 1]ⁿ` and
+  arbitrary outside; the lower bounds hold for all methods, and the uniform grid method queries
+  and answers in the box, so the complexity is the same for methods that stay in the box. The goal is strict,
   `f x̂ - min f < ε`, as in [Nesterov, Theorem 1.1.2][Nesterov]; the goal (1.1.7) of
-  [Nesterov, Corollary 1.1.1][Nesterov] is `f x̂ - min f ≤ ε`.
+  [Nesterov, Corollary 1.1.1][Nesterov] is `f x̂ - min f ≤ ε`. The results for it follow from
+  those for the strict goal with a slightly larger `ε'`
+  (`ConvexAnalysis.ZeroOrder.exists_lt_ceil_le_floor_add_one`).
 * Two repairs of Nesterov's proof of the lower bound. With `p = ⌊L / (2 ε)⌋₊`, it counts test
   points in the `pⁿ` closed boxes `X_α = {x : ‖x - x_α‖ ≤ 1 / (2 p)}` of the uniform grid and
   places the tent `x ↦ min 0 (L ‖x - x*‖ - ε)` at the centre `x*` of a box without test points.
@@ -796,6 +804,26 @@ theorem isLeast_pow_output_eq_query [Fintype ι] (L : ℝ≥0) {ε : ℝ} (hε :
   · rintro N ⟨M, hq, hM⟩
     exact pow_le_of_forall_output_eq_query M hε (fun f _ ↦ hq f) hM
 
+/-- The centre `(1/2, …, 1/2)` of the box `[0, 1]ⁿ` is at most `L / 2` above every value on the box
+of a function that is `L`-Lipschitz on the box in the sup norm. -/
+theorem apply_const_half_le_add [Fintype ι] {L : ℝ≥0} {f : (ι → ℝ) → ℝ}
+    (hf : LipschitzOnWith L f (Icc 0 1)) {y : ι → ℝ} (hy : y ∈ Icc (0 : ι → ℝ) 1) :
+    f (fun _ ↦ 1 / 2) ≤ f y + L / 2 := by
+  set c : ι → ℝ := fun _ ↦ 1 / 2 with hc_def
+  have hc : c ∈ Icc (0 : ι → ℝ) 1 :=
+    ⟨fun _ ↦ by norm_num [hc_def], fun _ ↦ by norm_num [hc_def]⟩
+  have h1 := hf.dist_le_mul c hc y hy
+  rw [Real.dist_eq, dist_eq_norm] at h1
+  have h2 : ‖c - y‖ ≤ 1 / 2 := (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i ↦ by
+    have := hy.1 i
+    have := hy.2 i
+    simp only [Pi.sub_apply, hc_def, Real.norm_eq_abs, abs_le, Pi.zero_apply,
+      Pi.one_apply] at *
+    constructor <;> linarith
+  have h3 := (le_abs_self (f c - f y)).trans h1
+  have : (L : ℝ) * ‖c - y‖ ≤ L * (1 / 2) := by gcongr
+  linarith
+
 /-- **No query is needed** to find a point less than `ε` above the minimum on `[0, 1]ⁿ` of every
 function that is `L`-Lipschitz on the box in the sup norm if and only if `n = 0` or `ε > L / 2`:
 then the centre `(1/2, …, 1/2)` of the box is such a point, and otherwise
@@ -816,25 +844,13 @@ theorem exists_forall_output_zero_lt_add_iff [Fintype ι] {L : ℝ≥0} {ε : �
       rwa [Nat.floor_eq_zero, div_lt_one (by positivity)] at hm
   · intro h
     refine ⟨⟨fun _ ↦ 0, fun _ _ ↦ 1 / 2⟩, fun f hf y hy ↦ ?_⟩
-    set c : ι → ℝ := fun _ ↦ 1 / 2 with hc_def
-    show f c < f y + ε
-    have hc : c ∈ Icc (0 : ι → ℝ) 1 :=
-      ⟨fun _ ↦ by norm_num [hc_def], fun _ ↦ by norm_num [hc_def]⟩
-    have h1 := hf.dist_le_mul c hc y hy
-    rw [Real.dist_eq, dist_eq_norm] at h1
-    have h2 : ‖c - y‖ ≤ 1 / 2 := (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i ↦ by
-      have := hy.1 i
-      have := hy.2 i
-      simp only [Pi.sub_apply, hc_def, Real.norm_eq_abs, abs_le, Pi.zero_apply,
-        Pi.one_apply] at *
-      constructor <;> linarith
-    have h3 := (le_abs_self (f c - f y)).trans h1
+    show f (fun _ ↦ 1 / 2) < f y + ε
     rcases h with hn | hL
-    · have : c = y := funext fun i ↦ ((Fintype.card_eq_zero_iff.1 hn).false i).elim
+    · have : (fun _ ↦ 1 / 2 : ι → ℝ) = y :=
+        funext fun i ↦ ((Fintype.card_eq_zero_iff.1 hn).false i).elim
       rw [this]
       linarith
-    · have : (L : ℝ) * ‖c - y‖ ≤ L * (1 / 2) := by gcongr
-      linarith
+    · linarith [apply_const_half_le_add hf hy]
 
 /-- **The exact complexity of global optimization of Lipschitz functions** on `[0, 1]ⁿ`, for
 methods that may answer anywhere: in dimension `n ≥ 1` and for `0 < ε ≤ L / 2`, the least number
@@ -869,6 +885,153 @@ theorem isLeast_ite_pow [Fintype ι] (L : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
   · push Not at h
     have : Nonempty ι := Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero h.1)
     exact isLeast_pow_of_two_mul_le L hε h.2
+
+/-! ### The non-strict goal -/
+
+/-- For `L > 0` and `ε > 0` there is `ε' > ε` with `⌈L / (2 ε)⌉₊ ≤ ⌊L / (2 ε')⌋₊ + 1`. A method
+that finds a point at most `ε` above the minimum finds one less than `ε'` above it, so the lower
+bounds for the strict goal with `ε'` give lower bounds for the non-strict goal with `ε`. -/
+theorem exists_lt_ceil_le_floor_add_one {L : ℝ≥0} (hL : 0 < L) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ε' > ε, ⌈(L : ℝ) / (2 * ε)⌉₊ ≤ ⌊(L : ℝ) / (2 * ε')⌋₊ + 1 := by
+  have hL' : (0 : ℝ) < L := NNReal.coe_pos.2 hL
+  have ht : 0 < (L : ℝ) / (2 * ε) := div_pos hL' (by positivity)
+  have hc : 1 ≤ ⌈(L : ℝ) / (2 * ε)⌉₊ := Nat.ceil_pos.2 ht
+  obtain ⟨m, hm_def⟩ : ∃ m, m = ⌈(L : ℝ) / (2 * ε)⌉₊ - 1 := ⟨_, rfl⟩
+  have hm : (m : ℝ) < (L : ℝ) / (2 * ε) := by
+    have h1 := Nat.ceil_lt_add_one ht.le
+    have h2 : (m : ℝ) = ⌈(L : ℝ) / (2 * ε)⌉₊ - 1 := by
+      rw [hm_def, Nat.cast_sub hc, Nat.cast_one]
+    linarith
+  obtain ⟨t, ht_def⟩ : ∃ t : ℝ, t = (m + (L : ℝ) / (2 * ε)) / 2 := ⟨_, rfl⟩
+  have ht0 : 0 < t := by rw [ht_def]; positivity
+  have hmt : (m : ℝ) ≤ t := by rw [ht_def]; linarith
+  have htt : t * (2 * ε) < L := (lt_div_iff₀ (by positivity)).1 (by rw [ht_def]; linarith)
+  refine ⟨L / (2 * t), (lt_div_iff₀ (by positivity)).2 (by linarith), ?_⟩
+  have he : (L : ℝ) / (2 * (L / (2 * t))) = t := by field_simp
+  rw [he]
+  have := Nat.le_floor hmt
+  omega
+
+/-- **The uniform grid method for the non-strict goal**: for `L > 0` and `ε > 0`, the uniform grid
+method with `⌈L / (2 ε)⌉₊` points per coordinate finds, after `⌈L / (2 ε)⌉₊ⁿ` queries, a point at
+most `ε` above every value on the box `[0, 1]ⁿ` of every `f` that is `L`-Lipschitz on the box in
+the sup norm. This sharpens [Nesterov, Corollary 1.1.1][Nesterov], which uses
+`⌊L / (2 ε)⌋₊ + 1` points per coordinate, one more if `L / (2 ε)` is an integer. -/
+theorem output_gridMethod_ceil_le_add [Fintype ι] {L : ℝ≥0} (hL : 0 < L) {ε : ℝ} (hε : 0 < ε)
+    {f : (ι → ℝ) → ℝ} (hf : LipschitzOnWith L f (Icc 0 1)) {y : ι → ℝ}
+    (hy : y ∈ Icc (0 : ι → ℝ) 1) :
+    f ((gridMethod ⌈(L : ℝ) / (2 * ε)⌉₊).output f (⌈(L : ℝ) / (2 * ε)⌉₊ ^ Fintype.card ι)) ≤
+      f y + ε := by
+  have hL' : (0 : ℝ) < L := NNReal.coe_pos.2 hL
+  have hp : 0 < ⌈(L : ℝ) / (2 * ε)⌉₊ := Nat.ceil_pos.2 (div_pos hL' (by positivity))
+  have h := output_gridMethod_le_add hp le_rfl hf hy
+  have hle : (L : ℝ) / (2 * ε) ≤ ⌈(L : ℝ) / (2 * ε)⌉₊ := Nat.le_ceil _
+  have hp' : (0 : ℝ) < ⌈(L : ℝ) / (2 * ε)⌉₊ := by exact_mod_cast hp
+  have : (L : ℝ) / (2 * (⌈(L : ℝ) / (2 * ε)⌉₊ : ℝ)) ≤ ε := by
+    rw [div_le_iff₀ (by positivity)] at hle ⊢
+    nlinarith
+  linarith
+
+/-- **The lower complexity bound for the non-strict goal, for methods that answer with a query**:
+for `L > 0`, if a zero-order method `M` answers, after `N` queries, with one of its queries and
+finds a point at most `ε` above every value on the box `[0, 1]ⁿ`, for every `f` that is
+`L`-Lipschitz on the box in the sup norm, then `⌈L / (2 ε)⌉₊ⁿ ≤ N`. -/
+theorem ceil_pow_le_of_forall_output_eq_query [Fintype ι] (M : Method ι) {L : ℝ≥0} (hL : 0 < L)
+    {ε : ℝ} (hε : 0 < ε) {N : ℕ}
+    (hq : ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+      ∃ k < N, M.output f N = M.query f k)
+    (hM : ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+      ∀ y ∈ Icc (0 : ι → ℝ) 1, f (M.output f N) ≤ f y + ε) :
+    ⌈(L : ℝ) / (2 * ε)⌉₊ ^ Fintype.card ι ≤ N := by
+  obtain ⟨ε', hε', h⟩ := exists_lt_ceil_le_floor_add_one hL hε
+  exact (Nat.pow_le_pow_left h _).trans (pow_le_of_forall_output_eq_query M (hε.trans hε') hq
+    fun f hf y hy ↦ (hM f hf y hy).trans_lt (by linarith))
+
+/-- **The lower complexity bound for the non-strict goal, for methods that may answer anywhere**,
+with at least one query: for `L > 0`, if a zero-order method `M` finds, after `N ≥ 1` queries, a
+point at most `ε` above every value on the box `[0, 1]ⁿ`, for every `f` that is `L`-Lipschitz on
+the box in the sup norm, then `⌈L / (2 ε)⌉₊ⁿ ≤ N`. -/
+theorem ceil_pow_le_of_forall_output_le_add_of_ne_zero [Fintype ι] (M : Method ι) {L : ℝ≥0}
+    (hL : 0 < L) {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN0 : N ≠ 0)
+    (hM : ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+      ∀ y ∈ Icc (0 : ι → ℝ) 1, f (M.output f N) ≤ f y + ε) :
+    ⌈(L : ℝ) / (2 * ε)⌉₊ ^ Fintype.card ι ≤ N := by
+  obtain ⟨ε', hε', h⟩ := exists_lt_ceil_le_floor_add_one hL hε
+  exact (Nat.pow_le_pow_left h _).trans (pow_le_of_forall_output_lt_add_of_ne_zero M
+    (hε.trans hε') hN0 fun f hf y hy ↦ (hM f hf y hy).trans_lt (by linarith))
+
+/-- **No query is needed for the non-strict goal** of finding a point at most `ε` above the minimum
+on `[0, 1]ⁿ` of every function that is `L`-Lipschitz on the box in the sup norm if and only if
+`n = 0` or `ε ≥ L / 2`: then the centre `(1/2, …, 1/2)` of the box is such a point
+(`ConvexAnalysis.ZeroOrder.apply_const_half_le_add`). Compare
+`ConvexAnalysis.ZeroOrder.exists_forall_output_zero_lt_add_iff`, where `ε = L / 2` needs `2ⁿ`
+queries. -/
+theorem exists_forall_output_zero_le_add_iff [Fintype ι] {L : ℝ≥0} {ε : ℝ} (hε : 0 < ε) :
+    (∃ M : Method ι, ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+        ∀ y ∈ Icc (0 : ι → ℝ) 1, f (M.output f 0) ≤ f y + ε) ↔
+      Fintype.card ι = 0 ∨ (L : ℝ) ≤ 2 * ε := by
+  constructor
+  · rintro ⟨M, hM⟩
+    by_contra! h
+    rcases (exists_forall_output_zero_lt_add_iff (L := L) (ε := L / 2) (by linarith [h.2])).1
+      ⟨M, fun f hf y hy ↦ (hM f hf y hy).trans_lt (by linarith [h.2])⟩ with hn | hL
+    · exact h.1 hn
+    · linarith
+  · intro h
+    refine ⟨⟨fun _ ↦ 0, fun _ _ ↦ 1 / 2⟩, fun f hf y hy ↦ ?_⟩
+    show f (fun _ ↦ 1 / 2) ≤ f y + ε
+    rcases h with hn | hL
+    · have : (fun _ ↦ 1 / 2 : ι → ℝ) = y :=
+        funext fun i ↦ ((Fintype.card_eq_zero_iff.1 hn).false i).elim
+      rw [this]
+      linarith
+    · linarith [apply_const_half_le_add hf hy]
+
+/-- **The exact complexity for the non-strict goal, for methods that answer with a query**: for
+`L > 0` and `ε > 0`, the least number `N` of queries such that some zero-order method answers,
+after `N` queries, with one of its queries, and with a point at most `ε` above every value on the
+box `[0, 1]ⁿ`, for every `f` that is `L`-Lipschitz on the box in the sup norm, is
+`⌈L / (2 ε)⌉₊ⁿ`. It differs from the strict goal
+(`ConvexAnalysis.ZeroOrder.isLeast_pow_output_eq_query`) only if `L / (2 ε)` is an integer, and
+then it is Nesterov's lower bound `⌊L / (2 ε)⌋₊ⁿ` ([Nesterov, Theorem 1.1.2][Nesterov]). -/
+theorem isLeast_ceil_pow_output_eq_query [Fintype ι] {L : ℝ≥0} (hL : 0 < L) {ε : ℝ}
+    (hε : 0 < ε) :
+    IsLeast {N | ∃ M : Method ι, (∀ f, ∃ k < N, M.output f N = M.query f k) ∧
+        ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+          ∀ y ∈ Icc (0 : ι → ℝ) 1, f (M.output f N) ≤ f y + ε}
+      (⌈(L : ℝ) / (2 * ε)⌉₊ ^ Fintype.card ι) := by
+  have hp : 0 < ⌈(L : ℝ) / (2 * ε)⌉₊ :=
+    Nat.ceil_pos.2 (div_pos (NNReal.coe_pos.2 hL) (by positivity))
+  refine ⟨⟨gridMethod _, fun f ↦ ?_, fun f hf y hy ↦ output_gridMethod_ceil_le_add hL hε hf hy⟩,
+    ?_⟩
+  · obtain ⟨k, hk, h, -⟩ := exists_output_gridMethod_eq_query _ (pow_pos hp _) f
+    exact ⟨k, hk, h⟩
+  · rintro N ⟨M, hq, hM⟩
+    exact ceil_pow_le_of_forall_output_eq_query M hL hε (fun f _ ↦ hq f) hM
+
+/-- **The exact complexity for the non-strict goal, for methods that may answer anywhere**: for
+`ε > 0` and `L ≥ 0`, the least number `N` of queries such that some zero-order method finds,
+after `N` queries, a point at most `ε` above every value on the box `[0, 1]ⁿ`, for every `f` that
+is `L`-Lipschitz on the box in the sup norm, is `0` if `n = 0` or `ε ≥ L / 2`, and
+`⌈L / (2 ε)⌉₊ⁿ` otherwise. If `L / (2 ε)` is an integer and `ε < L / 2`, this is Nesterov's lower
+bound `⌊L / (2 ε)⌋₊ⁿ` ([Nesterov, Theorem 1.1.2][Nesterov]); for `ε = L / 2` his bound is `1`,
+but no query is needed. -/
+theorem isLeast_ite_ceil_pow [Fintype ι] (L : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
+    IsLeast {N | ∃ M : Method ι, ∀ f : (ι → ℝ) → ℝ, LipschitzOnWith L f (Icc 0 1) →
+        ∀ y ∈ Icc (0 : ι → ℝ) 1, f (M.output f N) ≤ f y + ε}
+      (if Fintype.card ι = 0 ∨ (L : ℝ) ≤ 2 * ε then 0
+        else ⌈(L : ℝ) / (2 * ε)⌉₊ ^ Fintype.card ι) := by
+  split_ifs with h
+  · exact ⟨(exists_forall_output_zero_le_add_iff hε).2 h, fun _ _ ↦ Nat.zero_le _⟩
+  · push Not at h
+    have hL : 0 < L := NNReal.coe_pos.1 (by linarith [h.2])
+    refine ⟨⟨gridMethod _, fun f hf y hy ↦ output_gridMethod_ceil_le_add hL hε hf hy⟩, ?_⟩
+    rintro N ⟨M, hM⟩
+    rcases eq_or_ne N 0 with rfl | hN0
+    · rcases (exists_forall_output_zero_le_add_iff hε).1 ⟨M, hM⟩ with hn | hle
+      · exact absurd hn h.1
+      · exact absurd hle (not_le.2 h.2)
+    · exact ceil_pow_le_of_forall_output_le_add_of_ne_zero M hL hε hN0 hM
 
 end ZeroOrder
 

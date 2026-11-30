@@ -378,8 +378,11 @@ and lower complexity bounds, which show what no method can do better.
   (`isLeast_pow_output_eq_query`) and for all deterministic methods when `n ≥ 1` and `ε ≤ L/2`
   (`isLeast_pow_of_two_mul_le`; otherwise no query is needed, `isLeast_ite_pow`). The textbook proof of Theorem 1.1.2
   has two repairable gaps, documented in the file: it counts test points in overlapping closed boxes
-  (`exists_forall_norm_sub_gridPoint_two_le`), and the method's answer need not be a test point. Open: the formal
-  comparison with the Lipschitz branch-and-bound bound
+  (`exists_forall_norm_sub_gridPoint_two_le`), and the method's answer need not be a test point. For the non-strict
+  goal `≤ ε` the complexity is `⌈L/(2ε)⌉ⁿ` (`isLeast_ceil_pow_output_eq_query`, `isLeast_ite_ceil_pow`; no query if
+  `n = 0` or `ε ≥ L/2`), so Corollary 1.1.1 uses one grid point per axis too many when `L/(2ε)` is an integer; this
+  was Remark 4.6 of the note `notes/lipschitz-complexity`, where a review found an error in the unformalized case
+  `ε = L/2`. Open: the formal comparison with the Lipschitz branch-and-bound bound
 - [~] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1], Nesterov 2005): for `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u`
   and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and differentiable with gradient
   `A† u_μ x` (the unique maximizer, a proximal point), the gradient is `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and
@@ -692,4 +695,6 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   semicontinuity; the max formula is [BC, Theorem 17.18]. Where the library states a result more generally than [BC]
   or as a special case (constant steps in the proximal point algorithms, no relaxation in forward–backward), the
   docstring says so.
-- [R, Section 22] for the nonhomogeneous Farkas lemma is from memory and has not been checked against the book.
+- Farkas citations checked against [R] on 2026-11-30: the nonhomogeneous Farkas lemma is [R, Theorem 22.3], Farkas'
+  lemma [R, Corollary 22.3.1] and Gale's inequality form [R, Theorem 22.1], as cited in `Polyhedral.lean`,
+  `PolyhedralDuality.lean` and `LinearProgramming.lean`.
