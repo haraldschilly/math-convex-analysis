@@ -1,0 +1,333 @@
+/-
+Copyright (c) 2026 Harald Schilly. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Harald Schilly, Claude Opus 5.5
+-/
+module
+
+public import ConvexAnalysis.Gradient
+public import ConvexAnalysis.Prox
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+
+/-!
+# First-order methods
+
+## Main results
+
+For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
+
+* `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`.
+* `ConvexAnalysis.proxGradStep_le`: the fundamental inequality of the proximal gradient step
+  `x⁺ = prox_{g / L} (x - f' x / L)`: `F x⁺ ≤ F y + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)` for `F = f + g`
+  and every `y` in the domain of `g`.
+* `ConvexAnalysis.ista_rate`: the **proximal gradient method** (ISTA) satisfies
+  `F (x (N + 1)) - F y ≤ L ‖x 0 - y‖² / (2 (N + 1))`.
+* `ConvexAnalysis.gradientDescent_rate`: **gradient descent** with step `1 / L`,
+  `f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` (the case `g = 0`).
+* `ConvexAnalysis.proximalPoint_rate`: the **proximal point method** with step `γ`,
+  `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `f = 0`).
+* `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
+  `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
+  `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
+
+The comparison point `y` is arbitrary; for a minimizer it gives the usual rates for `F - min F`.
+
+## References
+
+* [BC] H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., Springer, 2017, Chapters 18 and 28.
+* A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, Chapters 8 and 10.
+-/
+
+@[expose] public section
+
+open Set Filter Topology Finset
+open scoped InnerProductSpace
+
+namespace ConvexAnalysis
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- If `a` decreases and `a k ≤ c k - c (k + 1)` with `c ≥ 0`, then `(N + 1) a N ≤ c 0`. -/
+private theorem telescope_bound {a c : ℕ → ℝ} (ha : ∀ k, a (k + 1) ≤ a k)
+    (hac : ∀ k, a k ≤ c k - c (k + 1)) (hc : ∀ k, 0 ≤ c k) (N : ℕ) :
+    (N + 1) * a N ≤ c 0 := by
+  have hsum : ∀ M, ∑ k ∈ range M, a k ≤ c 0 - c M := by
+    intro M
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      rw [sum_range_succ]
+      linarith [hac M]
+  have hanti : Antitone a := antitone_nat_of_succ_le ha
+  have h1 : ∑ k ∈ range (N + 1), a N ≤ ∑ k ∈ range (N + 1), a k :=
+    sum_le_sum fun k hk ↦ hanti (Nat.lt_succ_iff.1 (mem_range.1 hk))
+  rw [sum_const, card_range, nsmul_eq_mul] at h1
+  push_cast at h1
+  linarith [hsum (N + 1), hc (N + 1)]
+
+section Smooth
+
+variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ}
+
+/-- **Descent lemma**: for `f` with an `L`-Lipschitz gradient `f'`,
+`f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed. -/
+theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
+    f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2 := by
+  set d := y - x
+  set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - t * ⟪f' x, d⟫_ℝ - L / 2 * t ^ 2 * ‖d‖ ^ 2
+  have hφ' : ∀ t, HasDerivAt φ (⟪f' (x + t • d), d⟫_ℝ - ⟪f' x, d⟫_ℝ - L * t * ‖d‖ ^ 2) t := by
+    intro t
+    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • d) d t := by
+      simpa using ((hasDerivAt_id t).smul_const d).const_add x
+    have h2 := (hf' (x + t • d)).hasFDerivAt.comp_hasDerivAt t h1
+    rw [InnerProductSpace.toDual_apply_apply] at h2
+    have h3 : HasDerivAt (fun t : ℝ ↦ t * ⟪f' x, d⟫_ℝ) ⟪f' x, d⟫_ℝ t := by
+      simpa using (hasDerivAt_id t).mul_const ⟪f' x, d⟫_ℝ
+    have h4 : HasDerivAt (fun t : ℝ ↦ L / 2 * t ^ 2 * ‖d‖ ^ 2) (L * t * ‖d‖ ^ 2) t := by
+      have := ((hasDerivAt_pow 2 t).const_mul (L / 2)).mul_const (‖d‖ ^ 2)
+      convert this using 1
+      push_cast
+      ring
+    exact (h2.sub h3).sub h4
+  have hanti : AntitoneOn φ (Icc 0 1) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 1)
+      (fun t _ ↦ (hφ' t).continuousAt.continuousWithinAt) (fun t _ ↦ (hφ' t).hasDerivWithinAt)
+      fun t ht ↦ ?_
+    rw [interior_Icc] at ht
+    have h1 := real_inner_le_norm (f' (x + t • d) - f' x) d
+    have h2 := hL (x + t • d) x
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1.le] at h2
+    rw [← inner_sub_left]
+    nlinarith [norm_nonneg d, norm_nonneg (f' (x + t • d) - f' x)]
+  have h := hanti (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  simp only [φ, zero_smul, add_zero, zero_mul, sub_zero, one_smul, one_mul, one_pow, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at h
+  rw [show x + d = y by simp [d]] at h
+  linarith
+
+/-- The proximal gradient step `prox_{g / L} (x - f' x / L)`. -/
+noncomputable def proxGradStep (f' : H → H) (g : H → EReal) (L : ℝ) (x : H) : H :=
+  prox (fun y ↦ ((L⁻¹ : ℝ) : EReal) * g y) (x - L⁻¹ • f' x)
+
+variable {g : H → EReal}
+
+/-- **Fundamental inequality of the proximal gradient step**: for convex `f` with an `L`-Lipschitz
+gradient `f'`, a proper lower semicontinuous convex `g`, and every `y` with `g y = s` finite,
+the step `x⁺` has `g x⁺ = r` finite and `f x⁺ + r ≤ f y + s + L / 2 (‖x - y‖² - ‖x⁺ - y‖²)`. -/
+theorem proxGradStep_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {y : H} {s : ℝ} (hy : g y = s) :
+    ∃ r : ℝ, g (proxGradStep f' g L x) = r ∧
+      f (proxGradStep f' g L x) + r ≤
+        f y + s + L / 2 * (‖x - y‖ ^ 2 - ‖proxGradStep f' g L x - y‖ ^ 2) := by
+  set p := proxGradStep f' g L x
+  -- the prox optimality condition: `L (x - f' x / L - p) ∈ ∂g p`
+  have hsub : HasSubgradientAt g ((L⁻¹)⁻¹ • (x - L⁻¹ • f' x - p)) p :=
+    (hg.prox_const_mul_eq_iff hglsc hgp (inv_pos.2 hL0)).1 rfl
+  rw [inv_inv] at hsub
+  obtain ⟨r, hr⟩ := hsub.exists_coe
+  refine ⟨r, hr, ?_⟩
+  have h1 := (hasSubgradientAt_iff_of_eq_coe hr).1 hsub y
+  rw [hy, EReal.coe_le_coe_iff] at h1
+  have h2 := descent_lemma hf' hL x p
+  have h3 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x))) y
+  -- expand the inner products
+  have e1 : ⟪y - p, L • (x - L⁻¹ • f' x - p)⟫_ℝ = L * ⟪y - p, x - p⟫_ℝ - ⟪y - p, f' x⟫_ℝ := by
+    rw [real_inner_smul_right, show x - L⁻¹ • f' x - p = (x - p) - L⁻¹ • f' x by abel,
+      inner_sub_right, real_inner_smul_right, mul_sub, ← mul_assoc, mul_inv_cancel₀ hL0.ne',
+      one_mul]
+  have e2 : ‖x - y‖ ^ 2 = ‖x - p‖ ^ 2 + 2 * ⟪x - p, p - y⟫_ℝ + ‖p - y‖ ^ 2 := by
+    rw [show x - y = (x - p) + (p - y) by abel, norm_add_sq_real]
+  have e3 : ⟪y - p, x - p⟫_ℝ = -⟪x - p, p - y⟫_ℝ := by
+    rw [real_inner_comm, ← inner_neg_right, neg_sub]
+  have e4 : ⟪f' x, p - x⟫_ℝ + ⟪y - p, f' x⟫_ℝ = ⟪y - x, f' x⟫_ℝ := by
+    rw [← real_inner_comm (f' x) (p - x), ← inner_add_left]
+    congr 1
+    abel
+  rw [norm_sub_rev p x] at h2
+  rw [e1] at h1
+  nlinarith
+
+/-- **Rate of the proximal gradient method** (ISTA) [Beck, Chapter 10]: for the iteration
+`x (k + 1) = prox_{g / L} (x k - f' (x k) / L)` and any `y` with `g y = s` finite,
+`f (x (N + 1)) + g (x (N + 1)) - (f y + s) ≤ L ‖x 0 - y‖² / (2 (N + 1))`. -/
+theorem ista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x : ℕ → H} (hx : ∀ k, x (k + 1) = proxGradStep f' g L (x k)) {y : H}
+    {s : ℝ} (hy : g y = s) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f y + s) ≤ L * ‖x 0 - y‖ ^ 2 / (2 * (N + 1)) := by
+  have hstep := fun k ↦ proxGradStep_le hf hf' hL0 hL hg hglsc hgp (x k) hy
+  choose r hr hle using hstep
+  -- `r k` is the value of `g` at `x (k + 1)`
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  set a : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f y + s)
+  set c : ℕ → ℝ := fun k ↦ L / 2 * ‖x k - y‖ ^ 2
+  have hac : ∀ k, a k ≤ c k - c (k + 1) := by
+    intro k
+    have := hle k
+    rw [← hx k] at this
+    simp only [a, c]
+    linarith
+  have ha : ∀ k, a (k + 1) ≤ a k := by
+    intro k
+    obtain ⟨r', hr', hle'⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (x (k + 1)) (hrk k)
+    rw [← hx (k + 1)] at hr' hle'
+    have : r' = r (k + 1) := EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))
+    rw [this, sub_self, norm_zero] at hle'
+    simp only [a]
+    nlinarith [sq_nonneg ‖x (k + 1 + 1) - x (k + 1)‖]
+  have hc : ∀ k, 0 ≤ c k := fun k ↦ by positivity
+  have h := telescope_bound ha hac hc N
+  refine ⟨r N, hrk N, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  simp only [a, c] at h
+  linarith
+
+/-- **Rate of gradient descent** with step `1 / L` [Beck, Chapter 10]: for convex `f` with an
+`L`-Lipschitz gradient and `x (k + 1) = x k - f' (x k) / L`,
+`f (x (N + 1)) - f y ≤ L ‖x 0 - y‖² / (2 (N + 1))` for every `y`. -/
+theorem gradientDescent_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {x : ℕ → H}
+    (hx : ∀ k, x (k + 1) = x k - L⁻¹ • f' (x k)) (y : H) (N : ℕ) :
+    f (x (N + 1)) - f y ≤ L * ‖x 0 - y‖ ^ 2 / (2 * (N + 1)) := by
+  have hstep : ∀ z, proxGradStep f' 0 L z = z - L⁻¹ • f' z := by
+    intro z
+    have h0 : (fun w ↦ ((L⁻¹ : ℝ) : EReal) * (0 : H → EReal) w) = 0 := by
+      funext w
+      simp
+    rw [proxGradStep, h0]
+    refine HasSubgradientAt.prox_eq ?_
+    rw [sub_self, ← mem_subdifferential, subdifferential_zero]
+    exact mem_singleton _
+  obtain ⟨r, hr, h⟩ := ista_rate hf hf' hL0 hL convexFun_zero lowerSemicontinuous_const
+    ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ (fun k ↦ (hx k).trans (hstep _).symm)
+    (y := y) (s := 0) (by simp) N
+  have hr0 : r = 0 := by simpa using hr.symm
+  rw [hr0] at h
+  linarith
+
+/-- **Rate of the proximal point method** [BC, Chapter 28]: for a proper lower semicontinuous
+convex `g`, a step `γ > 0` and `x (k + 1) = prox_{γ g} (x k)`,
+`g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` for every `y` with `g y = s` finite. -/
+theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
+    {γ : ℝ} (hγ : 0 < γ) {x : ℕ → H}
+    (hx : ∀ k, x (k + 1) = prox (fun w ↦ (γ : EReal) * g w) (x k)) {y : H} {s : ℝ}
+    (hy : g y = s) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧ r - s ≤ ‖x 0 - y‖ ^ 2 / (2 * γ * (N + 1)) := by
+  have hstep : ∀ z,
+      proxGradStep (fun _ ↦ (0 : H)) g γ⁻¹ z = prox (fun w ↦ (γ : EReal) * g w) z := by
+    intro z
+    simp [proxGradStep]
+  obtain ⟨r, hr, h⟩ := ista_rate (f := fun _ ↦ (0 : ℝ)) (convexOn_const 0 convex_univ)
+    (fun z ↦ hasGradientAt_const z (0 : ℝ)) (inv_pos.2 hγ) (fun _ _ ↦ by simp; positivity) hg
+    hglsc hgp (fun k ↦ (hx k).trans (hstep _).symm) hy N
+  refine ⟨r, hr, ?_⟩
+  have e : γ⁻¹ * ‖x 0 - y‖ ^ 2 / (2 * (N + 1)) = ‖x 0 - y‖ ^ 2 / (2 * γ * (N + 1)) := by
+    field_simp
+  linarith
+
+end Smooth
+
+section Subgradient
+
+variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
+
+/-- **Subgradient method** [Beck, Chapter 8]: for `x (k + 1) = x k - t k • u k` with
+`u k ∈ ∂f (x k)`, `‖u k‖ ≤ G` and `t k ≥ 0`,
+`2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + G² ∑_{k < N} t k²` for every `y`. -/
+theorem subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤ ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 := by
+  have hstep : ∀ k, ‖x (k + 1) - y‖ ^ 2 ≤
+      ‖x k - y‖ ^ 2 - 2 * (t k * (f (x k) - f y)) + G ^ 2 * t k ^ 2 := by
+    intro k
+    have h1 := (hasSubgradientAt_coe_iff.1 (hu k)) y
+    have hG2 : ‖u k‖ ^ 2 ≤ G ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hG k) 2
+    rw [hx k, show x k - t k • u k - y = (x k - y) - t k • u k by abel, norm_sub_sq_real,
+      real_inner_smul_right, norm_smul, Real.norm_of_nonneg (ht k), mul_pow]
+    have e : ⟪y - x k, u k⟫_ℝ = -⟪x k - y, u k⟫_ℝ := by rw [← neg_sub, inner_neg_left]
+    rw [e] at h1
+    have := mul_le_mul_of_nonneg_left (show f (x k) - f y ≤ ⟪x k - y, u k⟫_ℝ by linarith) (ht k)
+    nlinarith [mul_le_mul_of_nonneg_left hG2 (sq_nonneg (t k))]
+  have key : ∀ M, 2 * ∑ k ∈ range M, t k * (f (x k) - f y) ≤
+      ‖x 0 - y‖ ^ 2 - ‖x M - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range M, t k ^ 2 := by
+    intro M
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      rw [sum_range_succ, sum_range_succ]
+      linarith [hstep M]
+  linarith [key N, sq_nonneg ‖x N - y‖]
+
+/-- The best iterate of the subgradient method: some `k < N` has
+`f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`. -/
+theorem exists_subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    {N : ℕ} (htN : 0 < ∑ k ∈ range N, t k) :
+    ∃ k < N, f (x k) - f y ≤
+      (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) := by
+  have hN : (range N).Nonempty := by
+    rcases Nat.eq_zero_or_pos N with rfl | h
+    · simp at htN
+    · exact ⟨0, mem_range.2 h⟩
+  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image (fun k ↦ f (x k)) hN
+  refine ⟨k, mem_range.1 hk, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  have h1 := subgradientMethod_le hu hx ht hG y N
+  have h2 : (f (x k) - f y) * ∑ j ∈ range N, t j ≤ ∑ j ∈ range N, t j * (f (x j) - f y) := by
+    rw [mul_sum]
+    exact sum_le_sum fun j hj ↦ by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left (by linarith [hmin j hj]) (ht j)
+  linarith
+
+/-- The subgradient method with a **constant step** `τ > 0`: some `k < N`, `N > 0`, has
+`f (x k) - f y ≤ ‖x 0 - y‖² / (2 τ N) + G² τ / 2`. -/
+theorem exists_subgradientMethod_le_of_const
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k)) {τ : ℝ} (hτ : 0 < τ)
+    (hx : ∀ k, x (k + 1) = x k - τ • u k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ ‖x 0 - y‖ ^ 2 / (2 * τ * N) + G ^ 2 * τ / 2 := by
+  have htN : 0 < ∑ k ∈ range N, (fun _ ↦ τ) k := by
+    simp only [sum_const, card_range, nsmul_eq_mul]
+    positivity
+  obtain ⟨k, hk, h⟩ := exists_subgradientMethod_le (t := fun _ ↦ τ) hu hx (fun _ ↦ hτ.le) hG y htN
+  refine ⟨k, hk, h.trans (le_of_eq ?_)⟩
+  simp only [sum_const, card_range, nsmul_eq_mul]
+  have : (N : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- The subgradient method with **diminishing steps**: if `∑ t k = ∞` and `∑ t k² < ∞`, the best
+value converges to `f y` from above: for every `ε > 0` some iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_diminishing
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    {C : ℝ} (hsq : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ C) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε := by
+  set B := ‖x 0 - y‖ ^ 2 + G ^ 2 * C
+  obtain ⟨N, hN⟩ := (hsum.eventually (eventually_gt_atTop (B / ε + 1))).exists
+  have hB : 0 ≤ B := by
+    have := hsq 0
+    simp at this
+    positivity
+  have htN : 0 < ∑ k ∈ range N, t k := lt_of_le_of_lt (by positivity) hN
+  obtain ⟨k, -, hk⟩ := exists_subgradientMethod_le hu hx ht hG y htN
+  refine ⟨k, hk.trans_lt ?_⟩
+  rw [div_lt_iff₀ (by positivity)]
+  have h1 : ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 ≤ B := by
+    have := mul_le_mul_of_nonneg_left (hsq N) (sq_nonneg G)
+    simp only [B]
+    linarith
+  have h2 : B < ε * (2 * ∑ k ∈ range N, t k) := by
+    have : B / ε < ∑ k ∈ range N, t k := by linarith
+    rw [div_lt_iff₀ hε] at this
+    nlinarith
+  linarith
+
+end Subgradient
+
+end ConvexAnalysis

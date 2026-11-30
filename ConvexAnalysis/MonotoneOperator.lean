@@ -76,7 +76,8 @@ theorem isMonotoneOp_subdifferential (f : H → EReal) : IsMonotoneOp (subdiffer
 /-- The resolvent of a monotone operator is **firmly nonexpansive** [BC, Chapter 23]:
 `‖p - q‖² ≤ ⟪p - q, x - y⟫` for `p ∈ J_T x` and `q ∈ J_T y`. -/
 theorem IsMonotoneOp.norm_sub_sq_le_inner (hT : IsMonotoneOp T)
-    (hp : p ∈ ConvexAnalysis.resolvent T x) (hq : q ∈ ConvexAnalysis.resolvent T y) : ‖p - q‖ ^ 2 ≤ ⟪p - q, x - y⟫_ℝ := by
+    (hp : p ∈ ConvexAnalysis.resolvent T x) (hq : q ∈ ConvexAnalysis.resolvent T y) :
+    ‖p - q‖ ^ 2 ≤ ⟪p - q, x - y⟫_ℝ := by
   have h := hT hp hq
   rw [show x - p - (y - q) = (x - y) - (p - q) by abel, inner_sub_right,
     real_inner_self_eq_norm_sq] at h

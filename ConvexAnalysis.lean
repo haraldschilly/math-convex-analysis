@@ -1,3 +1,4 @@
+import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
 import ConvexAnalysis.Continuity
 import ConvexAnalysis.Subgradient
