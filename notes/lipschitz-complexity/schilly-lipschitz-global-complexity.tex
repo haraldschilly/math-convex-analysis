@@ -116,11 +116,13 @@
   $q = \fl{L/(2\varepsilon)} + 1$, every deterministic method needs at least $q^n$ evaluations
   when $n \ge 1$ and $\varepsilon \le L/2$, and the uniform grid method with $q^n$ points
   succeeds. The worst-case complexity of the class is therefore exactly
-  $(\fl{L/(2\varepsilon)} + 1)^n$, and no evaluation is needed if $\varepsilon > L/2$. For
-  methods that answer with a test point, this value can also be derived, as far as secondary
-  sources report them, from classical results of Sukharev on optimal coverings and on passive
-  versus sequential search; we give a short self-contained proof by a resisting oracle that also
-  covers methods with an arbitrary answer. The main results are formalized in Lean~4 with
+  $(\fl{L/(2\varepsilon)} + 1)^n$, and no evaluation is needed if $\varepsilon > L/2$. In the
+  equivalent form of an optimal error this value is classical: Sukharev showed that $N$
+  evaluations guarantee at best the error $L/(2\fl{N^{1/n}})$ for methods that answer with the
+  best test point, also if they choose their test points sequentially, and Novak proved the same
+  for adaptive methods whose answer may be any point. We give a short self-contained proof by a
+  resisting oracle, stated as an oracle complexity and including the boundary cases of the
+  strict goal. The main results are formalized in Lean~4 with
   Mathlib, and the gaps were found while preparing the formalization. The formal proofs and this
   note were written by an AI system; Lean checked the formal proofs.
 \end{abstract}
@@ -149,7 +151,9 @@ the method answers with a test point. Both steps fail as stated, and both can be
 \emph{The exact constant} (Section~\ref{sec:exact}): the repaired argument gives more. For
 $n \ge 1$ and $\varepsilon \le L/2$, every deterministic, possibly adaptive method needs
 $(\fl{L/(2\varepsilon)} + 1)^n$ evaluations, so the uniform grid method is exactly optimal
-(Theorem~\ref{thm:main}). The improvement comes from one observation: the hiding places of the
+(Theorem~\ref{thm:main}). In the language of optimal worst-case errors this value is known
+\cite{Sukharev1971,Novak1988}; see the related work below. The improvement comes from one
+observation: the hiding places of the
 resisting oracle need only their centres in the cube, and they may stick out of it. Along each
 axis $\fl{L/(2\varepsilon)} + 1$ of them fit, the first and the last centred on the faces of the
 cube, one more than Nesterov's boxes, which lie in the cube. \emph{A formal verification}
@@ -171,39 +175,62 @@ surveys, for example \cite[Section~2.2]{Danilova2022}.
 Global optimization of Lipschitz functions by function values has a long history, beginning in
 dimension one with Danilin \cite{Danilin1971}, Piyavskii \cite{Piyavskii1972} and Shubert
 \cite{Shubert1972}; see the surveys of Hansen and Jaumard \cite{HansenJaumard1995} and Vavasis
-\cite{Vavasis1995}, and \cite[Chapter~XI]{HorstTuy1996}. Worst-case optimal strategies were studied
-in the early 1970s. For functions of one variable, Horst and Tuy
-\cite[Section~XI.1.1]{HorstTuy1996} state that in the worst case a best sequential (adaptive)
-strategy needs as many evaluations as a best passive one, which fixes all points in advance, and
-credit this to Ivanov \cite{Ivanov1972} and Sukharev \cite{Sukharev1985}, among others. We could
-not consult Sukharev's and Ivanov's papers, and what follows about them rests on secondary
-sources: the abstract of \cite{Sukharev1972}, \cite[Section~5.2.3]{LaValle2006} and
-\cite{Zilinskas2013}. According to these, Sukharev reduced the optimal strategies for Lipschitz
-functions to optimal coverings of the domain by balls of equal radius
-\cite{Sukharev1971,Sukharev1972}; see \v{Z}ilinskas \cite{Zilinskas2013} for an extension to
-several objectives. For the cube in the sup norm the optimal covering is given by the centres of a
-grid of equal subcubes (the ``Sukharev grid''): $k$ points have covering radius at least
-$1/(2\fl{k^{1/n}})$ \cite[Section~5.2.3]{LaValle2006}, where this is credited to
-\cite{Sukharev1971}. Together these results give the exact value $(\fl{L/(2\varepsilon)} + 1)^n$
-for methods that answer with a test point (Theorem~\ref{thm:warmup} below); in dimension one Horst
-and Tuy note that $\cl{L(b-a)/(2\varepsilon)}$ equidistant evaluations suffice for the
-non-strict goal \cite[p.~606]{HorstTuy1996}, in agreement with Remark~\ref{rem:nonstrict}. We do
-not claim Theorem~\ref{thm:warmup} as new. Global optimization is also a standard problem of
-information-based complexity, which compares adaptive and nonadaptive information and lets the
-answer be any function of the information \cite{TWW1988,Novak1988,Wasilkowski1984}. We have not
-found Theorem~\ref{thm:main}, which allows the answer to be any point, stated in the sources
-available to us; it may well be contained in Sukharev's general minimax framework
-\cite[Chapter~4]{Sukharev1992} or in the literature of information-based complexity, neither of
-which we could consult. Nor have we found the two gaps of Section~\ref{sec:nesterov} discussed in
-print.
-% TODO(check): Sukharev's papers [Sukharev1971, Sukharev1972, Sukharev1985] and book
-% [Sukharev1992] and Ivanov's paper [Ivanov1972] were not accessible to us. What is attributed to
-% them rests on Horst-Tuy (p. 606-607, checked), LaValle (Section 5.2.3, checked online) and the
-% abstract of Zilinskas 2013. Check against the originals, in particular whether Sukharev treats
-% answers that are not test points. Rechecked on 30 Nov 2026: Horst-Tuy pp. 606-607 credit
-% Ivanov (1972), Archetti and Betro (1978) and Sukharev (1985); their bibliography lists the 1972
-% paper as "Sukharev (1971)" with the Russian pages 35-50. The Russian originals on mathnet.ru
-% were not reachable from here.
+\cite{Vavasis1995}, and \cite[Chapter~XI]{HorstTuy1996}. The exact worst-case value of this note
+is classical in the form of an optimal error. Sukharev \cite{Sukharev1971} considers functions
+on a set $K \subseteq \R^n$ with $|f(x) - f(y)| \le k\rho(x, y)$ for a bounded pseudometric
+$\rho$, and methods that evaluate $f$ at $\nu$ points of $K$ and answer with the best value
+found; he maximizes, with the error $\sup_K f - \max_i f(x_i)$. He shows that the least
+worst-case error of passive methods is $k$ times the least radius of a covering of $K$ by $\nu$
+balls \cite[Theorem on p.~123]{Sukharev1971}, that sequential (adaptive) methods do no better
+\cite[pp.~123--125]{Sukharev1971}, and that for the unit cube in the sup norm the least
+covering radius of $\nu$ points is $1/(2\fl{\nu^{1/n}})$, attained by the centres of a grid of
+equal subcubes \cite[(2.7)]{Sukharev1971}, the ``Sukharev grid''
+\cite[Section~5.2.3]{LaValle2006}. Sukharev \cite{Sukharev1972} reduces the best sequential
+strategies to covering problems as well and treats the number of evaluations needed for a
+given accuracy (the non-strict goal), with a grid of spacing $2\varepsilon/L$ as an optimal
+strategy \cite[pp.~55--56]{Sukharev1972}; see \v{Z}ilinskas \cite{Zilinskas2013} for an
+extension to several objectives. The equality of passive and sequential worst-case errors
+holds for much more general classes \cite[Theorem~3]{Sukharev1985}; for functions of one
+variable, Horst and Tuy credit it to Ivanov \cite{Ivanov1972} and Sukharev \cite{Sukharev1985},
+among others \cite[Section~XI.1.1]{HorstTuy1996}, and note that $\cl{L(b-a)/(2\varepsilon)}$
+equidistant evaluations suffice for the non-strict goal \cite[p.~606]{HorstTuy1996}, in
+agreement with Remark~\ref{rem:nonstrict}. Sukharev's monograph presents these results in a
+general minimax framework \cite[Chapter~4, Theorem~2.1 and Remark~3; Chapter~3,
+Section~1.3]{Sukharev1992}. They give Theorem~\ref{thm:warmup}, which we do not claim as new.
+In all of them the answer is the best test point \cite[p.~158]{Sukharev1992}.
+
+Methods whose
+answer may be any point are the natural model of information-based complexity, which compares
+adaptive and nonadaptive information and lets the answer be any function of the information
+\cite{TWW1988,Novak1988,Wasilkowski1984}. Wasilkowski bounds the error of finding a point with
+small residual $f(x) - \min f$ on $[0,1]$, up to constant factors, by the error of
+approximating $f$ \cite[Theorem~5.4]{Wasilkowski1984}. Novak proves, for every bounded metric
+space and every modulus of continuity $\omega$, that the least worst-case error
+$\sup f - f(\bar x)$ of adaptive methods with $N \ge 1$ evaluations and an arbitrary answer
+$\bar x$ is $\omega(c_N)$, where $c_N$ is the least covering radius of $N$ points
+\cite[Proposition~1.3.6]{Novak1988}; for the cube in the sup norm and $\omega(h) = Lh$ this is
+$L/(2\fl{N^{1/n}})$ \cite[Example on p.~31]{Novak1988}. Theorem~\ref{thm:main}(a), for test
+points and answers in the cube, is this result stated as a number of evaluations: if
+$1 \le N < q^n$ and $\varepsilon \le L/2$, then $\fl{N^{1/n}} \le q - 1 \le L/(2\varepsilon)$,
+so no method has worst-case error below $\varepsilon$; for the strict goal one needs, when
+$L/(2\varepsilon)$ is an integer, that the worst case is attained, and the hard function of
+Novak's proof attains it. His proof and ours rest on the same idea: the answer takes the place of
+the test point nearest to it, and the two use up one hiding place; his hard function lowers $f$
+at the answer, ours raises it. Novak also observes that answering with the best test point is in
+general not optimal for given test points \cite[p.~30]{Novak1988}, the phenomenon behind Gap~2
+below. What this note adds is the statement as an oracle complexity for the strict goal,
+including the cases $\varepsilon = L/2$ and $\varepsilon > L/2$ and test points and answers
+outside the cube, the comparison with Nesterov's bounds and the two gaps in his proof, and the
+formal verification. We have not found these gaps discussed in print; the works cited above
+predate Nesterov's book.
+% Checked on 30 Nov 2026 against the English translations of Sukharev 1971, 1972 and 1985, the
+% book Sukharev 1992, Wasilkowski 1984 and Novak 1988. In all of Sukharev's works the answer is
+% the best test point (1971, p. 120; 1972, pp. 41 and 51; 1985, criterion (14), p. 195; 1992,
+% p. 158). Theorem 4.4 in error form is Novak 1988, Proposition 1.3.6(2), p. 29 (proof pp. 29-30,
+% same idea as ours), with the covering constants of the cube on p. 31 (from Sukharev 1971,
+% (2.7), p. 127). The translation of Sukharev 1972 prints the Russian source as "18, 1, 35-50,
+% 1972" (p. 39), a misprint for volume 12. Horst-Tuy pp. 606-607 rechecked.
+% TODO(check): Ivanov 1972 was not consulted; it is cited only as Horst-Tuy credit it.
 
 \section{Setting}\label{sec:setting}
 
@@ -312,10 +339,12 @@ fails on the tent centred at $1$, but the proof does not show this.) If the meth
 return the value $f(\bar x)$, as $G(p)$ does with its output $(\bar x, f(\bar x))$
 \cite[(1.1.6)]{Nesterov2018}, then $\bar x$ would have to be evaluated, and the gap would not
 arise; but the class $P_\infty$ asks only for $\bar x$, and the scheme (1.1.3) only forms an
-output $\bar x$. There are two repairs:
-restrict the theorem to methods that answer with a test point, such as $G(p)$; or treat the
-answer as one more point that the free box must avoid, which needs $N + 1 < p^n$ and yields only
-$N \ge p^n - 1$. Section~\ref{sec:exact} shows how to do better.
+output $\bar x$. That an answer outside the test points can be better is known: for one
+evaluation on $[0,1]$, the answer $\frac12$ is optimal wherever the evaluation is made
+\cite[p.~30]{Novak1988}. There are two repairs: restrict the theorem to methods that answer
+with a test point, such as $G(p)$; or treat the answer as one more point that the free box must
+avoid, which needs $N + 1 < p^n$ and yields only $N \ge p^n - 1$ (cf.\
+\cite[Proposition~1.3.2]{Novak1988}). Section~\ref{sec:exact} shows how to do better.
 
 Finally, the hypothesis $\varepsilon < L/2$ is not needed: for $n \ge 1$ the bound
 $\fl{L/(2\varepsilon)}^n$ is $0$ for $\varepsilon > L/2$, and it is $1$ for
@@ -439,7 +468,7 @@ $j/p$, $0 \le j \le p$, of Nesterov's spacing would serve as well.)
 
 \subsection{Warm-up: methods that answer with a test point}
 
-\begin{theorem}\label{thm:warmup}
+\begin{theorem}[cf.\ {\cite{Sukharev1971,Sukharev1972}}]\label{thm:warmup}
 Let $n \ge 0$, $L \ge 0$ and $\varepsilon > 0$.
 \begin{enumerate}
   \item[(a)] Every method that solves the class with $N$ calls satisfies $N + 1 \ge q^n$.
@@ -470,7 +499,7 @@ a tent that vanishes at the answer. If the answer is not a test point, a better 
 function \emph{raises} $f$ at the answer, as far as the distances to the test points allow, and
 lowers it in a free box. This removes the gap of one.
 
-\begin{theorem}[Exact complexity]\label{thm:main}
+\begin{theorem}[Exact complexity; cf.\ {\cite[Proposition~1.3.6]{Novak1988}}]\label{thm:main}
 Let $n \ge 0$, $L \ge 0$ and $\varepsilon > 0$.
 \begin{enumerate}
   \item[(a)] Every deterministic method that solves the class with $N \ge 1$ calls satisfies
@@ -568,10 +597,13 @@ clipping the coordinates to $[0, 1]$ does not increase distances to points of $\
 of Theorem~\ref{thm:main}(a) works in any norm as well: it uses the grid only to find a point
 $c \in \B$ at distance at least $\varepsilon/L$ from $\bar x$ and from the $x_k$, $k \ne k_0$.
 So for methods with at least one call and an arbitrary answer, too, the complexity is the least
-number of open balls of radius $\varepsilon/L$ that cover $\B$. This
-is Sukharev's covering formulation \cite{Sukharev1971}. In the sup norm the cube is tiled by
-cubes, and the least covering has $q^n$ balls; in the Euclidean norm the least number has no
-closed form, and a packing argument as in Lemma~\ref{lem:grid} gives only a lower bound. This
+number of open balls of radius $\varepsilon/L$ that cover $\B$. For methods that answer with the
+best test point this is Sukharev's covering formulation \cite[Theorem on p.~123]{Sukharev1971};
+for adaptive methods with an arbitrary answer it is, in terms of errors and for every bounded
+metric space, \cite[Proposition~1.3.6]{Novak1988}. In the sup norm the cube is tiled by cubes,
+and the least covering has $q^n$ balls (cf.\ \cite[p.~127]{Sukharev1971}); in the Euclidean
+norm the least number has no closed form \cite[p.~125]{Sukharev1971}, and a packing argument as
+in Lemma~\ref{lem:grid} gives only a lower bound. This
 remark is not formalized.
 \end{remark}
 
@@ -684,9 +716,9 @@ Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.
 particular there is no \lean{sorry}. What the check cannot guarantee is that the definitions
 mean what we intend. For this reason the model is small (Listing~\ref{lst:model}), the main
 statements quantify over all methods and functions, and they can be read in full. This note
-describes commit \texttt{3989703} of the library,\footnote{Full hash
-\texttt{39897039c3200d85757d90e20b3c5360e74b4b1b}.} built with Lean \texttt{v4.37.0-rc1} and
-Mathlib commit \texttt{d747d52}. The file has 1038 lines,
+describes commit \texttt{a01c3da} of the library,\footnote{Full hash
+\texttt{a01c3da3563baeae6928fdfecffce7346a002eff}.} built with Lean \texttt{v4.37.0-rc1} and
+Mathlib commit \texttt{d747d52}. The file has 1046 lines,
 including the documentation, with 8 definitions and 40 theorems.
 
 \paragraph{How the gaps were found.}
@@ -713,9 +745,14 @@ formalized as well. The same agent searched the literature and checked the bibli
 A review of the note by Gemini, a large language model of Google, found an imprecision in
 Remark~\ref{rem:nonstrict} and an undefined variable in Remark~\ref{rem:norms}, both in remarks
 that were not formalized at the time. Both are corrected, and the coordinating agent then
-formalized Remark~\ref{rem:nonstrict}. Lean checked all formal proofs. Not formalized are
-Remark~\ref{rem:norms}, the general case of Example~\ref{ex:overlap} and the example for Gap~2. The
-human author proposed writing this note,
+formalized Remark~\ref{rem:nonstrict}. A second review, by Claude Fable, led to the present
+explanation of the source of the improvement and to more careful literature claims. Finally,
+agents read the original sources, which the human author obtained; this showed that
+Theorem~\ref{thm:warmup} is due to Sukharev and Theorem~\ref{thm:main}, in the form of an
+optimal error and with a proof based on the same idea, to Novak
+\cite[Proposition~1.3.6]{Novak1988}. Lean checked all formal proofs. Not formalized are
+Remark~\ref{rem:norms}, the general case of Example~\ref{ex:overlap} and the example for Gap~2.
+The human author proposed writing this note, obtained the original sources,
 set the direction of the library, and is responsible for the content.
 
 {\small\raggedright
