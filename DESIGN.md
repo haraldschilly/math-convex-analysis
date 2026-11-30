@@ -153,6 +153,13 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
 - Also on 2026-11-30: no Mathlib PR (any state) for the Tychonoff, Schauder, Fan–Glicksberg or Himmelberg fixed point
   theorems, or for the hairy ball theorem (Mathlib's `docs/1000.yaml` lists it without a proof); optlib has rates for
   Nesterov's method and FISTA but no convergence of the iterates.
+- Searches on 2026-11-30 for M12 (smoothing and lower bounds): no Mathlib PR for "Huber loss", "Nesterov smoothing",
+  "Moreau envelope", "FISTA", "accelerated gradient", "infimal convolution", "lower complexity bound", "oracle
+  complexity" or "first-order method", and no Huber function in Mathlib. ReasBook formalizes Nesterov's 2005 paper
+  (`Papers/SmoothMinimization_Nesterov_2004`: finite dimension, general norms, Nesterov's optimal scheme) and
+  Theorem 2.1.7 of Nesterov's book (`Chap02/Theorem_2_8.lean`, with methods as maps that satisfy the span condition
+  for every objective); optlib has Nesterov's accelerated method (`NesterovSmooth.lean`) but no smoothing technique
+  and no lower bound. Nothing was adapted.
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it
   (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`). The suffix `_of_linear` marks versions for
   linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`.

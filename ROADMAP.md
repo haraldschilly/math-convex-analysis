@@ -387,20 +387,36 @@ and lower complexity bounds, which show what no method can do better.
   arbitrary answer, Novak 1988, Proposition 1.3.6, with the same proof idea; the library adds the complexity form for
   the strict goal with all edge cases and the formal proof. Open: the formal comparison with the Lipschitz
   branch-and-bound bound
-- [~] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1], Nesterov 2005): for `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u`
-  and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and differentiable with gradient
-  `A† u_μ x` (the unique maximizer, a proximal point), the gradient is `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and
-  `f_μ ≤ f ≤ f_μ + μ D` ((6.1.16)); `Q` need not be bounded, `φ` and `d` need only be lsc on `Q`. Open: the `O(1/ε)`
-  complexity with FISTA (needs `fista_rate` with an arbitrary comparison point, which holds when
-  `t (k + 1)² - t (k + 1) = t k²`), the Huber function, the Moreau envelope as the case `d = ½‖·‖²`
-- [ ] **lower bound for smooth convex optimization** ([Nesterov, Section 2.1.2]): `O(1/k²)` cannot be beaten by any
-  method whose iterates lie in the span of the past gradients, so FISTA is optimal up to a constant
+- [x] **smoothing** (`Smoothing.lean`, `SmoothingComplexity.lean`, [Nesterov, Section 6.1], Nesterov 2005): for
+  `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u` and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and
+  differentiable with gradient `A† u_μ x` (the unique maximizer, a proximal point), the gradient is
+  `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and `f_μ ≤ f ≤ f_μ + μ D` ((6.1.16)); `Q` need not be bounded, `φ` and `d`
+  need only be lsc on `Q`. The Huber function is the smoothing of the norm (`nesterovSmoothing_closedBall_eq_huber`,
+  [Nesterov, (6.1.43)], [Beck, (6.43)]) and its Moreau envelope (`moreauEnvelope_norm`); for `d = ½‖·‖²` the
+  smoothing is the Moreau envelope of `f` (`coe_nesterovSmoothing_eq_moreauEnvelope`, [BC, Proposition 14.1]).
+  FISTA with the Beck–Teboulle weights has its rate against every point of `dom g`, not only a minimizer
+  (`fista_rate_beckTeboulle_of_mem_dom`, from `t (k + 1)² - t (k + 1) = t k²`). So S-FISTA on `f + f_μ + g` gives
+  `H (x (N + 1)) - H z ≤ μ D + 2 L̃ ‖x 0 - z‖² / (N + 2)²` for every `z` (`sfista_rate`) and, with `μ` chosen for `N`
+  and `‖x 0 - z‖ ≤ R`, the `O(1/N)` bound `2√2 ‖A‖ R √(D/σ) / (N + 2) + 2 L_f R² / (N + 2)²` (`sfista_complexity`).
+  [Beck, Theorem 10.57] assumes bounded level sets and compares with a minimizer of the smoothed problem;
+  [Nesterov, Theorem 6.1.3] uses another method on a bounded set and bounds the primal–dual gap
+- [x] **lower bound for smooth convex optimization** (`SmoothLowerBound.lean`, [Nesterov, Section 2.1.2]): Nesterov's
+  worst function `f_k`, written with the difference operator as `f_k x = L/8 (‖D x - e₀‖² - 1)`, its minimizer and
+  minimal value ((2.1.17), (2.1.19)), Lemma 2.1.5 and Corollary 2.1.1, and **Theorem 2.1.7** for any `x0` and
+  `2k + 1 ≤ n` (`exists_lowerBound`, also for `k = 0`): if the test points satisfy Assumption 2.1.4, then
+  `f (x k) - f* ≥ 3 L ‖x0 - x*‖² / (32 (k + 1)²)` and `‖x k - x*‖² ≥ ‖x0 - x*‖² / 8`, and so does every point of
+  `x0 + span` of the first `k` gradients (`exists_lowerBound_of_mem_span`). Hence FISTA (with `g = 0`) is optimal up
+  to the factor `64/3`: on the worst function `3 L R² / (32 (N + 2)²) ≤ f (x (N + 1)) - f* ≤ 2 L R² / (N + 2)²` with
+  `R = ‖x0 - x*‖` (`exists_fista_lowerBound_upperBound`). ReasBook also proves Theorem 2.1.7
+  (`Chap02/Theorem_2_8.lean`); nothing was adapted from it
 
 ## Paper
 
-A technical paper on the library for the convex analysis and optimization community. Planned once M1 to M3 are done:
-design (section 3 of `DESIGN.md`), what Lean and Mathlib made easy or hard, a comparison with optlib, and the
-use of AI.
+A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
+`paper-vN.M` publishes the PDF): design (section 3 of `DESIGN.md`), what Lean and Mathlib made easy or hard, a
+comparison with optlib and ReasBook, and the use of AI. A first draft describes the library at commit `91b1798`
+(2026-11-30); it is brought up to date after M12: statistics, the files added since, the Mathlib searches and the
+author's TODOs.
 
 ## Reviews
 

@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Prox
+public import ConvexAnalysis.MoreauEnvelope
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Calculus.Gradient.Basic
@@ -21,7 +21,9 @@ differentiable, its gradient at `y` is the unique maximizer `u y`, and `u` is `�
 Nesterov's smoothing of the max-type function `f x = sup_{u ∈ Q} (⟪A x, u⟫ - φ u)` adds a
 prox-function: `f_μ x = sup_{u ∈ Q} (⟪A x, u⟫ - φ u - μ d u)` with `d` `σ`-strongly convex on `Q`.
 Then `f_μ` is convex and differentiable with gradient `A† (u_μ x)`, the gradient is
-`‖A‖² / (μ σ)`-Lipschitz, and `f_μ ≤ f ≤ f_μ + μ D` if `0 ≤ d ≤ D` on `Q`.
+`‖A‖² / (μ σ)`-Lipschitz, and `f_μ ≤ f ≤ f_μ + μ D` if `0 ≤ d ≤ D` on `Q`. For `d = ½ ‖·‖²` the
+smoothing is a Moreau envelope, and for the norm it is the Huber function. The complexity of the
+smoothing technique with FISTA is in `SmoothingComplexity.lean`.
 
 ## Main definitions
 
@@ -29,6 +31,8 @@ Then `f_μ` is convex and differentiable with gradient `A† (u_μ x)`, the grad
   `Φ + ι_Q`.
 * `ConvexAnalysis.nesterovSmoothing A Q φ d μ x = conjugateOn Q (φ + μ d) (A x)`, Nesterov's
   smoothing `f_μ`; `nesterovSmoothing A Q φ d 0` is the nonsmooth function `f`.
+* `ConvexAnalysis.huber μ x`, the Huber function: `‖x‖² / (2μ)` if `‖x‖ ≤ μ`, `‖x‖ - μ / 2`
+  otherwise.
 
 ## Main statements
 
@@ -51,6 +55,18 @@ For `Φ` `κ`-strongly convex on `Q` with `κ > 0`:
 * `ConvexAnalysis.nesterovSmoothing_le_and_le_add`: the approximation `f_μ x ≤ f x ≤ f_μ x + μ D`,
   from `nesterovSmoothing_le` and `le_nesterovSmoothing_add` (stated where `f x`, `f_μ x` are
   finite).
+* `ConvexAnalysis.coe_nesterovSmoothing_eq_moreauEnvelope`: for `d = ½ ‖·‖²`,
+  `f_μ x = e_μ h* (A x)` with `h = φ + ι_Q`, that is `(h + μ ‖·‖² / 2)* = e_μ (h*)`; so for
+  `A = id` the smoothing is the **Moreau envelope** of `f`
+  (`ConvexAnalysis.moreauEnvelope_coe_nesterovSmoothing_zero`, for `f` finite, for example for
+  bounded `Q` by `bddAbove_inner_sub_of_isBounded`). The bridge to the Fenchel conjugate is
+  `fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn`.
+* `ConvexAnalysis.nesterovSmoothing_closedBall_eq_huber`: the **Huber function is Nesterov's
+  smoothing of the norm**, with `Q` the unit ball, `φ = 0`, `d = ½ ‖·‖²` and the maximizer
+  `x / max ‖x‖ μ` (`isMaxOn_huber`). So it is convex (`convexOn_huber`), has the gradient
+  `x / max ‖x‖ μ` (`hasGradientAt_huber`), which is `μ⁻¹`-Lipschitz
+  (`norm_gradient_huber_sub_le`), and `H_μ ≤ ‖·‖ ≤ H_μ + μ / 2` (`huber_le_norm`,
+  `norm_le_huber_add`); and `H_μ = e_μ ‖·‖` (`moreauEnvelope_norm`).
 
 ## Implementation notes
 
@@ -67,24 +83,32 @@ semicontinuous, `p` maximizes `⟪y, ·⟫ - Φ` on `Q` iff it is the proximal p
 Differentiability and the Lipschitz bound are proved directly from the quadratic decay of the
 strongly concave objective at its maximizer, as in [Nesterov, Theorem 6.1.1][Nesterov].
 
+`conjugateOn` is a real supremum, which Lean sets to `0` where it is unbounded; the Moreau envelope
+is taken of an `EReal` function, so the identification with the Moreau envelope of `f` assumes the
+supremum finite everywhere, while the form with the Fenchel conjugate `h*` needs no such
+assumption. The identity `(h + μ ‖·‖² / 2)* = e_μ (h*)` is proved directly: the maximizer
+`p = u_μ y` also maximizes `⟪y - μ p, ·⟫ - φ` on `Q`, so `y - μ p` attains the Moreau envelope.
+
 ## References
 
 * [Yu. Nesterov, *Smooth minimization of non-smooth functions*][Nesterov2005], Math. Program. 103
   (2005), 127–152.
 * [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
-  Section 6.1, Theorem 6.1.1 and (6.1.16).
+  Section 6.1, Theorem 6.1.1, (6.1.16), and (6.1.43) in Section 6.1.4.2 for the Huber function.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 18.15.
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 18.15, Proposition 14.1, Examples 13.7 and 14.5.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, (6.43), Examples 6.54, 6.62
+  and 10.53, Definition 10.43, Section 10.8.3.
 
 ## Tags
 
 smoothing, Nesterov smoothing, prox-function, strongly convex, Fenchel conjugate, Lipschitz
-gradient
+gradient, Moreau envelope, Huber function
 -/
 
 @[expose] public section
 
-open Set Filter Topology
+open Set Filter Topology Metric
 open scoped InnerProductSpace
 
 namespace ConvexAnalysis
@@ -318,10 +342,6 @@ theorem norm_gradient_conjugateOn_sub_le [CompleteSpace V] (hQ : IsClosed Q) (hQ
     inv_mul_eq_div, le_div_iff₀ hκ, mul_comm]
   exact mul_norm_sub_le_of_isMaxOn hΦ hp hpmax hq hqmax
 
-/-! ### Nesterov's smoothing -/
-
-variable {A : E →L[ℝ] V} {φ d : V → ℝ} {σ μ : ℝ}
-
 /-- The conjugate of a `κ`-strongly convex, lower semicontinuous `Φ` on a nonempty closed `Q` is
 convex. -/
 theorem convexOn_conjugateOn [CompleteSpace V] (hQ : IsClosed Q) (hQne : Q.Nonempty)
@@ -479,5 +499,368 @@ theorem nesterovSmoothing_le_and_le_add [CompleteSpace V] (hQ : IsClosed Q) (hQn
   have h2 := mul_le_mul_of_nonneg_left (hdD u u.2) hμ.le
   simp only [nesterovSmoothing, conjugateOn] at h1 ⊢
   linarith
+
+/-- The prox-function `½ ‖·‖²` is `1`-strongly convex on every convex set. -/
+theorem strongConvexOn_half_norm_sq (hQ : Convex ℝ Q) :
+    StrongConvexOn Q 1 (fun u : V ↦ ‖u‖ ^ 2 / 2) := by
+  refine strongConvexOn_iff_convex.2 ?_
+  have e : (fun u : V ↦ ‖u‖ ^ 2 / 2 - 1 / (2 : ℝ) * ‖u‖ ^ 2) = fun _ ↦ 0 := by
+    funext u
+    ring
+  rw [e]
+  exact convexOn_const 0 hQ
+
+omit [InnerProductSpace ℝ V] in
+/-- `½ ‖·‖²` is lower semicontinuous on every set. -/
+private theorem lowerSemicontinuousOn_half_norm_sq (Q : Set V) :
+    LowerSemicontinuousOn (fun u : V ↦ ‖u‖ ^ 2 / 2) Q :=
+  (Continuous.lowerSemicontinuous (by fun_prop)).lowerSemicontinuousOn Q
+
+/-! ### The Moreau envelope as a smoothing -/
+
+/-- The Fenchel conjugate of `Φ + ι_Q` is at most `c` at `y` iff `⟪y, u⟫ - Φ u ≤ c` on `Q`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_le_iff {y : V} {c : ℝ} :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y ≤ c ↔
+      ∀ u ∈ Q, ⟪y, u⟫_ℝ - Φ u ≤ c := by
+  rw [fenchelConjugate_le_iff]
+  refine ⟨fun h u hu ↦ ?_, fun h u ↦ ?_⟩
+  · have := h u
+    rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
+      real_inner_comm] at this
+  · by_cases hu : u ∈ Q
+    · rw [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
+        real_inner_comm]
+      exact h u hu
+    · rw [Pi.add_apply, convexIndicator_of_notMem hu, EReal.coe_add_top, EReal.sub_top]
+      exact bot_le
+
+/-- Fenchel–Young for `Φ + ι_Q`: `⟪y, u⟫ - Φ u ≤ (Φ + ι_Q)* y` for `u ∈ Q`. -/
+theorem inner_sub_le_fenchelConjugate_coe_add_convexIndicator {u : V} (hu : u ∈ Q) (y : V) :
+    ((⟪y, u⟫_ℝ - Φ u : ℝ) : EReal) ≤
+      fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y := by
+  have := inner_sub_le_fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) u y
+  rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, real_inner_comm] at this
+
+/-- If `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, the Fenchel conjugate of `Φ + ι_Q` at `y` is
+`⟪y, p⟫ - Φ p`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn {y p : V} (hp : p ∈ Q)
+    (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y =
+      ((⟪y, p⟫_ℝ - Φ p : ℝ) : EReal) :=
+  le_antisymm (fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun _ hu ↦ hmax hu)
+    (inner_sub_le_fenchelConjugate_coe_add_convexIndicator hp y)
+
+/-- Where the supremum is finite, `conjugateOn Q Φ y` is the Fenchel conjugate of `Φ + ι_Q`
+at `y`, for nonempty `Q`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn (hQne : Q.Nonempty) {y : V}
+    (hbdd : BddAbove (range fun u : Q ↦ ⟪y, (u : V)⟫_ℝ - Φ u)) :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y = conjugateOn Q Φ y := by
+  have : Nonempty Q := hQne.to_subtype
+  set F := fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y
+  have hle : F ≤ conjugateOn Q Φ y :=
+    fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun u hu ↦ le_ciSup hbdd ⟨u, hu⟩
+  obtain ⟨u₀, hu₀⟩ := hQne
+  have hge := inner_sub_le_fenchelConjugate_coe_add_convexIndicator (Φ := Φ) hu₀ y
+  have hF : ((F.toReal : ℝ) : EReal) = F :=
+    EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hle)
+      (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hge)
+  refine le_antisymm hle ?_
+  rw [← hF, EReal.coe_le_coe_iff]
+  refine ciSup_le fun u ↦ ?_
+  rw [← EReal.coe_le_coe_iff, hF]
+  exact inner_sub_le_fenchelConjugate_coe_add_convexIndicator u.2 y
+
+/-- On a bounded closed `Q` of a complete space, the supremum defining `conjugateOn Q φ y` is
+finite at every `y`, for `φ` convex and lower semicontinuous on `Q`: `φ + ι_Q` has a continuous
+affine minorant (`ConvexFun.exists_affine_minorant`). -/
+theorem bddAbove_inner_sub_of_isBounded [CompleteSpace V] (hQ : IsClosed Q)
+    (hQb : Bornology.IsBounded Q) (hφ : ConvexOn ℝ Q φ) (hφlsc : LowerSemicontinuousOn φ Q)
+    (y : V) : BddAbove (range fun u : Q ↦ ⟪y, (u : V)⟫_ℝ - φ u) := by
+  obtain ⟨a, c, hac⟩ := ConvexFun.exists_affine_minorant
+    (convexFun_coe_add_convexIndicator_iff.2 hφ)
+    ((lowerSemicontinuous_coe_add_convexIndicator_iff hQ).2 hφlsc) fun u ↦ by
+      by_cases hu : u ∈ Q
+      · simp [convexIndicator_of_mem hu]
+      · simp [convexIndicator_of_notMem hu]
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hQb
+  refine ⟨‖y - a‖ * R + c, ?_⟩
+  rintro _ ⟨⟨u, hu⟩, rfl⟩
+  have h1 := hac u
+  rw [Pi.add_apply, convexIndicator_of_mem hu, add_zero, EReal.coe_le_coe_iff] at h1
+  have h2 := real_inner_le_norm (y - a) u
+  have h3 := mul_le_mul_of_nonneg_left (hR u hu) (norm_nonneg (y - a))
+  rw [inner_sub_left, real_inner_comm u a] at h2
+  simp only
+  linarith
+
+/-- **The Moreau envelope is the smoothing with `d = ½ ‖·‖²`**: for the prox-function
+`d u = ‖u‖² / 2` (`σ = 1`), `f_μ x = e_μ h* (A x)` with `h = φ + ι_Q`, that is
+`(h + μ ‖·‖² / 2)* = e_μ (h*)`; for `A = id` this says that `f_μ` is the Moreau envelope of the
+nonsmooth `f = h*` (`moreauEnvelope_coe_nesterovSmoothing_zero`). This is the case
+`f = φ + ι_Q` of [BC, Proposition 14.1][BC], `(f + γ ‖·‖² / 2)* = e_γ (f*)` for `f ∈ Γ₀(H)`; here
+`Q` is closed and nonempty, `φ` real valued, convex and lower semicontinuous on `Q`, and `V`
+complete. The proof is direct: the maximizer `p = u_μ (A x)` is also the maximizer of
+`⟪A x - μ p, ·⟫ - φ` on `Q`, so `A x - μ p` attains the infimum in the Moreau envelope. -/
+theorem coe_nesterovSmoothing_eq_moreauEnvelope [CompleteSpace V] (hQ : IsClosed Q)
+    (hQne : Q.Nonempty) (hφ : ConvexOn ℝ Q φ) (hφlsc : LowerSemicontinuousOn φ Q) (hμ : 0 < μ)
+    (x : E) :
+    (nesterovSmoothing A Q φ (fun u ↦ ‖u‖ ^ 2 / 2) μ x : EReal) =
+      moreauEnvelope μ (fenchelConjugate ((fun u ↦ (φ u : EReal)) + convexIndicator Q)) (A x) := by
+  have hΦ := strongConvexOn_add_mul hφ (strongConvexOn_half_norm_sq hφ.1) hμ.le
+  rw [mul_one] at hΦ
+  obtain ⟨p, hp, hmax⟩ := exists_isMaxOn_inner_sub hQ hQne hΦ hμ
+    (lowerSemicontinuousOn_add_mul hφlsc (lowerSemicontinuousOn_half_norm_sq Q) hμ) (A x)
+  rw [nesterovSmoothing, conjugateOn_eq_of_isMaxOn hp hmax]
+  refine le_antisymm (le_iInf fun w ↦ ?_) ?_
+  · -- every `w` is above: Fenchel–Young at `p` and a completed square
+    have h1 := inner_sub_le_fenchelConjugate_coe_add_convexIndicator (Φ := φ) hp w
+    have h2 : ⟪A x, p⟫_ℝ - (φ p + μ * (‖p‖ ^ 2 / 2)) - ‖w - A x‖ ^ 2 / (2 * μ) ≤
+        ⟪w, p⟫_ℝ - φ p := by
+      have h3 := sq_nonneg ‖(w - A x) + μ • p‖
+      rw [norm_add_sq_real, norm_smul, Real.norm_of_nonneg hμ.le, real_inner_smul_right,
+        inner_sub_left] at h3
+      have h4 : 0 ≤ ‖w - A x‖ ^ 2 / (2 * μ) + (⟪w, p⟫_ℝ - ⟪A x, p⟫_ℝ) + μ * ‖p‖ ^ 2 / 2 := by
+        have : ‖w - A x‖ ^ 2 / (2 * μ) + (⟪w, p⟫_ℝ - ⟪A x, p⟫_ℝ) + μ * ‖p‖ ^ 2 / 2 =
+            (‖w - A x‖ ^ 2 + 2 * (μ * (⟪w, p⟫_ℝ - ⟪A x, p⟫_ℝ)) + (μ * ‖p‖) ^ 2) / (2 * μ) := by
+          field_simp
+        rw [this]
+        exact div_nonneg (by linarith) (by positivity)
+      linarith
+    calc ((⟪A x, p⟫_ℝ - (φ p + μ * (‖p‖ ^ 2 / 2)) : ℝ) : EReal)
+        = ((⟪A x, p⟫_ℝ - (φ p + μ * (‖p‖ ^ 2 / 2)) - ‖w - A x‖ ^ 2 / (2 * μ) : ℝ) : EReal) +
+            ((‖w - A x‖ ^ 2 / (2 * μ) : ℝ) : EReal) := by rw [← EReal.coe_add, sub_add_cancel]
+      _ ≤ _ := add_le_add ((EReal.coe_le_coe_iff.2 h2).trans h1) le_rfl
+  · -- `w = A x - μ p` attains the value
+    have hmax' : IsMaxOn (fun u ↦ ⟪A x - μ • p, u⟫_ℝ - φ u) Q p := by
+      intro v hv
+      have h1 := inner_sub_add_le_of_isMaxOn hΦ hp hmax hv
+      rw [norm_sub_sq_real] at h1
+      simp only [mem_ofPred_eq, inner_sub_left, real_inner_smul_left, real_inner_comm v p,
+        real_inner_self_eq_norm_sq]
+      linarith
+    refine (moreauEnvelope_le_add μ _ (A x) (A x - μ • p)).trans (le_of_eq ?_)
+    rw [fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn hp hmax', ← EReal.coe_add]
+    congr 1
+    rw [show A x - μ • p - A x = -(μ • p) by abel, norm_neg, norm_smul, Real.norm_of_nonneg hμ.le,
+      inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+    field_simp
+    ring
+
+/-- **The Moreau envelope of the nonsmooth function is the smoothing with `d = ½ ‖·‖²`**: for
+`A = id` and `d u = ‖u‖² / 2`, `f_μ = e_μ f` with `f = nesterovSmoothing id Q φ d 0` as an `EReal`
+function, if the supremum defining `f` is finite everywhere (for example for bounded `Q`,
+`bddAbove_inner_sub_of_isBounded`). [BC, Proposition 14.1][BC] for `φ + ι_Q`. Compare
+[Beck, Section 10.8.3][Beck]: by [Beck, Theorem 10.51][Beck] the Moreau envelope of an
+`ℓ`-Lipschitz convex function is a `μ⁻¹`-smooth approximation with `β = ℓ² / 2`; for
+`Q ⊆ B(0, ℓ)`, `f` is `ℓ`-Lipschitz and the constant `D = sup_Q ‖u‖² / 2` of the smoothing is at
+most `ℓ² / 2`. -/
+theorem moreauEnvelope_coe_nesterovSmoothing_zero [CompleteSpace V] (hQ : IsClosed Q)
+    (hQne : Q.Nonempty) (hφ : ConvexOn ℝ Q φ) (hφlsc : LowerSemicontinuousOn φ Q)
+    (hbdd : ∀ y, BddAbove (range fun u : Q ↦ ⟪y, (u : V)⟫_ℝ - φ u)) (hμ : 0 < μ) (x : V) :
+    moreauEnvelope μ (fun y ↦
+        (nesterovSmoothing (ContinuousLinearMap.id ℝ V) Q φ (fun u ↦ ‖u‖ ^ 2 / 2) 0 y : EReal)) x =
+      nesterovSmoothing (ContinuousLinearMap.id ℝ V) Q φ (fun u ↦ ‖u‖ ^ 2 / 2) μ x := by
+  have e : (fun y ↦
+      (nesterovSmoothing (ContinuousLinearMap.id ℝ V) Q φ (fun u ↦ ‖u‖ ^ 2 / 2) 0 y : EReal)) =
+      fenchelConjugate ((fun u ↦ (φ u : EReal)) + convexIndicator Q) := by
+    funext y
+    rw [nesterovSmoothing_zero, ContinuousLinearMap.id_apply,
+      fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn hQne (hbdd y)]
+  rw [e, coe_nesterovSmoothing_eq_moreauEnvelope hQ hQne hφ hφlsc hμ x,
+    ContinuousLinearMap.id_apply]
+
+/-! ### The Huber function -/
+
+/-- The **Huber function** `H_μ x = ‖x‖² / (2μ)` if `‖x‖ ≤ μ` and `‖x‖ - μ / 2` otherwise
+[Beck, (6.43)][Beck]; [Nesterov, (6.1.43)][Nesterov] is the scalar function `ψ_μ` with
+`H_μ x = ψ_μ ‖x‖`. It is meant for `μ > 0`. -/
+noncomputable def huber (μ : ℝ) (x : E) : ℝ :=
+  if ‖x‖ ≤ μ then ‖x‖ ^ 2 / (2 * μ) else ‖x‖ - μ / 2
+
+/-- The norm is the support function of the unit ball: `sup_{‖u‖ ≤ 1} ⟪x, u⟫ = ‖x‖`, that is
+`f = ‖·‖` for `Q` the unit ball and `φ = 0`. -/
+theorem conjugateOn_closedBall_zero (x : E) : conjugateOn (closedBall (0 : E) 1) 0 x = ‖x‖ := by
+  have hp : ‖x‖⁻¹ • x ∈ closedBall (0 : E) 1 := by
+    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, norm_norm]
+    rcases eq_or_ne ‖x‖ 0 with h | h
+    · simp [h]
+    · rw [inv_mul_cancel₀ h]
+  have hmax : IsMaxOn (fun u ↦ ⟪x, u⟫_ℝ - (0 : E → ℝ) u) (closedBall 0 1) (‖x‖⁻¹ • x) := by
+    intro v hv
+    rw [mem_closedBall_zero_iff] at hv
+    have h1 := real_inner_le_norm x v
+    have h2 := mul_le_mul_of_nonneg_left hv (norm_nonneg x)
+    simp only [mem_ofPred_eq, Pi.zero_apply, sub_zero, real_inner_smul_right,
+      real_inner_self_eq_norm_sq]
+    rcases eq_or_ne ‖x‖ 0 with h | h
+    · rw [h] at h1
+      simp [h]
+      linarith
+    · rw [sq, ← mul_assoc, inv_mul_cancel₀ h, one_mul]
+      linarith
+  rw [conjugateOn_eq_of_isMaxOn hp hmax, Pi.zero_apply, sub_zero, real_inner_smul_right,
+    real_inner_self_eq_norm_sq]
+  rcases eq_or_ne ‖x‖ 0 with h | h
+  · simp [h]
+  · rw [sq, ← mul_assoc, inv_mul_cancel₀ h, one_mul]
+
+/-- The objective `⟪x, ·⟫ - μ ‖·‖² / 2` of the smoothing of the norm is at most the Huber function
+on the unit ball. -/
+private theorem inner_sub_le_huber (hμ : 0 < μ) (x : E) {v : E} (hv : ‖v‖ ≤ 1) :
+    ⟪x, v⟫_ℝ - μ * (‖v‖ ^ 2 / 2) ≤ huber μ x := by
+  unfold huber
+  split_ifs with h
+  · have h1 := sq_nonneg ‖x - μ • v‖
+    rw [norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_of_nonneg hμ.le] at h1
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
+  · rw [not_le] at h
+    have h1 := real_inner_le_norm x v
+    have h2 : 0 ≤ ‖v‖ := norm_nonneg v
+    nlinarith [mul_nonneg (sub_nonneg.2 hv) (sub_nonneg.2 h.le),
+      mul_nonneg hμ.le (sq_nonneg (1 - ‖v‖))]
+
+/-- The maximizer of the smoothing of the norm is `u_μ x = x / max ‖x‖ μ`: it lies in the unit
+ball and maximizes `⟪x, ·⟫ - μ ‖·‖² / 2` there, with value `H_μ x`. -/
+theorem isMaxOn_huber (hμ : 0 < μ) (x : E) :
+    (max ‖x‖ μ)⁻¹ • x ∈ closedBall (0 : E) 1 ∧
+      IsMaxOn (fun u ↦ ⟪x, u⟫_ℝ - ((0 : E → ℝ) u + μ * (‖u‖ ^ 2 / 2))) (closedBall 0 1)
+        ((max ‖x‖ μ)⁻¹ • x) ∧
+      ⟪x, (max ‖x‖ μ)⁻¹ • x⟫_ℝ - ((0 : E → ℝ) ((max ‖x‖ μ)⁻¹ • x) +
+        μ * (‖(max ‖x‖ μ)⁻¹ • x‖ ^ 2 / 2)) = huber μ x := by
+  have hM : 0 < max ‖x‖ μ := lt_max_of_lt_right hμ
+  have hval : ⟪x, (max ‖x‖ μ)⁻¹ • x⟫_ℝ - ((0 : E → ℝ) ((max ‖x‖ μ)⁻¹ • x) +
+      μ * (‖(max ‖x‖ μ)⁻¹ • x‖ ^ 2 / 2)) = huber μ x := by
+    rw [Pi.zero_apply, zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul,
+      norm_inv, Real.norm_of_nonneg hM.le]
+    unfold huber
+    split_ifs with h
+    · rw [max_eq_right h]
+      field_simp
+      ring
+    · rw [not_le] at h
+      rw [max_eq_left h.le]
+      have hx : ‖x‖ ≠ 0 := (hμ.trans h).ne'
+      field_simp
+  refine ⟨?_, fun v hv ↦ ?_, hval⟩
+  · rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hM.le,
+      inv_mul_le_one₀ hM]
+    exact le_max_left _ _
+  · rw [mem_closedBall_zero_iff] at hv
+    simp only [mem_ofPred_eq, Pi.zero_apply, zero_add]
+    rw [Pi.zero_apply, zero_add] at hval
+    rw [hval]
+    exact inner_sub_le_huber hμ x hv
+
+/-- **The Huber function is Nesterov's smoothing of the norm** [Nesterov, (6.1.43)][Nesterov]
+(the display before it, Section 6.1.4.2, for the Euclidean norm on `ℝⁿ`): for `μ > 0`,
+`sup_{‖u‖ ≤ 1} (⟪x, u⟫ - μ ‖u‖² / 2) = H_μ x`, that is `A = id`, `Q` the unit ball, `φ = 0`
+and `d = ½ ‖·‖²`. Equivalently, `(ι_{B(0, 1)} + ½ ‖·‖²)*` is the generalized Huber function
+[BC, Example 13.7][BC], here scaled by `μ`. -/
+theorem nesterovSmoothing_closedBall_eq_huber (hμ : 0 < μ) (x : E) :
+    nesterovSmoothing (ContinuousLinearMap.id ℝ E) (closedBall 0 1) 0 (fun u ↦ ‖u‖ ^ 2 / 2) μ x =
+      huber μ x := by
+  obtain ⟨hp, hmax, hval⟩ := isMaxOn_huber hμ x
+  rw [nesterovSmoothing, ContinuousLinearMap.id_apply, conjugateOn_eq_of_isMaxOn hp hmax, hval]
+
+/-- The Huber function as a function: `nesterovSmoothing id (closedBall 0 1) 0 (½ ‖·‖²) μ`. -/
+private theorem nesterovSmoothing_closedBall_eq_huber' (hμ : 0 < μ) :
+    nesterovSmoothing (ContinuousLinearMap.id ℝ E) (closedBall 0 1) 0 (fun u ↦ ‖u‖ ^ 2 / 2) μ =
+      huber μ :=
+  funext (nesterovSmoothing_closedBall_eq_huber hμ)
+
+/-- The bound `0 ≤ ½ ‖·‖² ≤ ½` on the unit ball, and the finiteness of the suprema, for the
+smoothing of the norm. -/
+private theorem bddAbove_huber (μ : ℝ) (hμ : 0 ≤ μ) (x : E) :
+    BddAbove (range fun u : closedBall (0 : E) 1 ↦
+      ⟪(ContinuousLinearMap.id ℝ E) x, (u : E)⟫_ℝ - ((0 : E → ℝ) u + μ * (‖(u : E)‖ ^ 2 / 2))) := by
+  refine ⟨‖x‖, ?_⟩
+  rintro _ ⟨⟨u, hu⟩, rfl⟩
+  rw [mem_closedBall_zero_iff] at hu
+  have h1 := real_inner_le_norm x u
+  have h2 := mul_le_mul_of_nonneg_left hu (norm_nonneg x)
+  have h3 : 0 ≤ μ * (‖u‖ ^ 2 / 2) := by positivity
+  simp only [ContinuousLinearMap.id_apply, Pi.zero_apply, zero_add]
+  linarith
+
+/-- The Huber function is below the norm, `H_μ ≤ ‖·‖`, from `f_μ ≤ f` ((6.1.16) in
+[Nesterov, Section 6.1][Nesterov]); [Beck, Example 10.53][Beck]. -/
+theorem huber_le_norm (hμ : 0 < μ) (x : E) : huber μ x ≤ ‖x‖ := by
+  have h := nesterovSmoothing_le (A := ContinuousLinearMap.id ℝ E) (Q := closedBall 0 1)
+    (φ := 0) (d := fun u ↦ ‖u‖ ^ 2 / 2) hμ.le (fun u _ ↦ by positivity)
+    (nonempty_closedBall.2 zero_le_one) (x := x) (by simpa using bddAbove_huber 0 le_rfl x)
+  rwa [nesterovSmoothing_closedBall_eq_huber hμ, ContinuousLinearMap.id_apply,
+    conjugateOn_closedBall_zero] at h
+
+/-- The norm is at most `H_μ + μ / 2`, from `f ≤ f_μ + μ D` with `D = 1 / 2` ((6.1.16) in
+[Nesterov, Section 6.1][Nesterov]): so `H_μ` is a `μ⁻¹`-smooth approximation of the norm with
+parameters `(1, 1 / 2)` in the sense of [Beck, Definition 10.43][Beck], as in
+[Beck, Example 10.53][Beck]. -/
+theorem norm_le_huber_add (hμ : 0 < μ) (x : E) : ‖x‖ ≤ huber μ x + μ / 2 := by
+  have h := le_nesterovSmoothing_add (A := ContinuousLinearMap.id ℝ E) (Q := closedBall 0 1)
+    (φ := 0) (d := fun u ↦ ‖u‖ ^ 2 / 2) (D := 1 / 2) hμ.le (fun u hu ↦ by
+      rw [mem_closedBall_zero_iff] at hu
+      have := pow_le_one₀ (norm_nonneg u) hu (n := 2)
+      linarith)
+    (nonempty_closedBall.2 zero_le_one) (bddAbove_huber μ hμ.le x)
+  rwa [nesterovSmoothing_closedBall_eq_huber hμ, ContinuousLinearMap.id_apply,
+    conjugateOn_closedBall_zero, mul_one_div] at h
+
+/-- The Huber function is convex ([Nesterov, Theorem 6.1.1][Nesterov]). -/
+theorem convexOn_huber [CompleteSpace E] (hμ : 0 < μ) :
+    ConvexOn ℝ univ (huber μ : E → ℝ) := by
+  rw [← nesterovSmoothing_closedBall_eq_huber' hμ]
+  exact convexOn_nesterovSmoothing (φ := 0) isClosed_closedBall (nonempty_closedBall.2 zero_le_one)
+    (convexOn_const 0 (convex_closedBall 0 1))
+    ((continuous_const.lowerSemicontinuous).lowerSemicontinuousOn _)
+    (strongConvexOn_half_norm_sq (convex_closedBall 0 1)) (lowerSemicontinuousOn_half_norm_sq _)
+    one_pos hμ
+
+/-- The gradient of the Huber function is `x / max ‖x‖ μ` ([Nesterov, Theorem 6.1.1][Nesterov],
+with the maximizer `isMaxOn_huber`; [Beck, Example 6.62][Beck]). -/
+theorem hasGradientAt_huber [CompleteSpace E] (hμ : 0 < μ) (x : E) :
+    HasGradientAt (huber μ) ((max ‖x‖ μ)⁻¹ • x) x := by
+  obtain ⟨hp, hmax, -⟩ := isMaxOn_huber hμ x
+  have h := hasGradientAt_nesterovSmoothing (A := ContinuousLinearMap.id ℝ E) (φ := 0)
+    (convexOn_const 0 (convex_closedBall 0 1))
+    (strongConvexOn_half_norm_sq (convex_closedBall 0 1)) one_pos hμ hp hmax
+  rwa [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply,
+    nesterovSmoothing_closedBall_eq_huber' hμ] at h
+
+/-- The gradient of the Huber function. -/
+theorem gradient_huber [CompleteSpace E] (hμ : 0 < μ) (x : E) :
+    gradient (huber μ) x = (max ‖x‖ μ)⁻¹ • x :=
+  (hasGradientAt_huber hμ x).gradient
+
+/-- The gradient of the Huber function is `μ⁻¹`-Lipschitz ([Nesterov, Theorem 6.1.1][Nesterov]
+with `‖id‖ ≤ 1` and `σ = 1`; [Beck, Example 6.62][Beck]). -/
+theorem norm_gradient_huber_sub_le [CompleteSpace E] (hμ : 0 < μ) (x y : E) :
+    ‖gradient (huber μ) x - gradient (huber μ) y‖ ≤ μ⁻¹ * ‖x - y‖ := by
+  have h := norm_gradient_nesterovSmoothing_sub_le (A := ContinuousLinearMap.id ℝ E) (φ := 0)
+    isClosed_closedBall (nonempty_closedBall.2 zero_le_one)
+    (convexOn_const 0 (convex_closedBall 0 1))
+    ((continuous_const.lowerSemicontinuous).lowerSemicontinuousOn _)
+    (strongConvexOn_half_norm_sq (convex_closedBall 0 1)) (lowerSemicontinuousOn_half_norm_sq _)
+    one_pos hμ x y
+  rw [nesterovSmoothing_closedBall_eq_huber' hμ] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  rw [mul_one, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (inv_nonneg.2 hμ.le)
+    (pow_le_one₀ (norm_nonneg _) ContinuousLinearMap.norm_id_le)
+
+/-- **The Huber function is the Moreau envelope of the norm**, `H_μ = e_μ ‖·‖`
+[Beck, Example 6.54][Beck]; [BC, Example 14.5][BC] computes `e₁ (ρ ‖·‖) = ρ H_ρ`, which is
+`μ e_μ ‖·‖` for `ρ = μ`. Here it is the case `Q` the unit ball, `φ = 0` of
+`moreauEnvelope_coe_nesterovSmoothing_zero`. -/
+theorem moreauEnvelope_norm [CompleteSpace E] (hμ : 0 < μ) (x : E) :
+    moreauEnvelope μ (fun y ↦ (‖y‖ : EReal)) x = huber μ x := by
+  have h := moreauEnvelope_coe_nesterovSmoothing_zero (Q := closedBall (0 : E) 1) (φ := 0)
+    isClosed_closedBall (nonempty_closedBall.2 zero_le_one)
+    (convexOn_const 0 (convex_closedBall 0 1))
+    ((continuous_const.lowerSemicontinuous).lowerSemicontinuousOn _)
+    (fun y ↦ by simpa using bddAbove_huber 0 le_rfl y) hμ x
+  simp only [nesterovSmoothing_zero, ContinuousLinearMap.id_apply, conjugateOn_closedBall_zero,
+    nesterovSmoothing_closedBall_eq_huber hμ] at h
+  exact h
 
 end ConvexAnalysis

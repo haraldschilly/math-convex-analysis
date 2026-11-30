@@ -43,13 +43,19 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth):
   (`fista_lyapunov_succ_le`, `fista_lyapunov_le`). This is `O(1 / k²)` for the Beck–Teboulle
   weights (`fista_rate_beckTeboulle`) and for `t k = (k + a) / a`, `a ≥ 2`, that is the momentum
   `k / (k + a + 1)` (`fista_rate_of_linear`; `fista_rate_of_linear_two` for `a = 2`).
+* `ConvexAnalysis.fista_rate_of_sq_sub_eq`: **FISTA against any comparison point**: if
+  `t (k + 1)² - t (k + 1) = t k²`, then `F (x (N + 1)) - F z ≤ L ‖x 0 - z‖² / (2 t N²)` for every
+  `z` in the domain of `g`, with no minimizer (`fista_lyapunov_succ_le_of_sq_sub_eq`,
+  `fista_lyapunov_le_of_sq_sub_eq`); for the Beck–Teboulle weights
+  `F (x (N + 1)) - F z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` (`fista_rate_beckTeboulle_of_mem_dom`).
 * `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
   `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
   `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
 
 In the rates for ISTA, gradient descent, the proximal point method and the subgradient method the
-comparison point `y` is arbitrary; for a minimizer they are the usual rates for `F - min F`. FISTA,
-Fejér monotonicity and the linear rate need a minimizer `x⋆`.
+comparison point `y` is arbitrary; for a minimizer they are the usual rates for `F - min F`. FISTA
+with weights `t (k + 1)² - t (k + 1) ≤ t k²`, Fejér monotonicity and the linear rate need a
+minimizer `x⋆`; FISTA with `t (k + 1)² - t (k + 1) = t k²` does not.
 
 Gradient descent with steps in `(0, 2 / L)`, which needs cocoercivity (Baillon–Haddad), is in
 `Cocoercive.lean`; convergence of the iterates (weak in Hilbert space, in norm in finite
@@ -390,23 +396,21 @@ theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (h
     field_simp
   linarith
 
-/-- **The Lyapunov function of FISTA decreases** (implicit in [Beck–Teboulle][BeckTeboulle2009];
-[BM, Fact 2.2][BM]): for the iteration of `fista_rate` with momentum weights `t k ≥ 1`,
-`t (k + 1)² - t (k + 1) ≤ t k²`, a minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the
-energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
-theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
-    (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+/-- The step of the Lyapunov argument for FISTA, for any comparison point `xs` with `g xs = s`
+finite: the energy decreases as soon as `(t (k + 1)² - t (k + 1)) v ≤ t k² v` for the gap
+`v = F (x (k + 1)) - F xs`. A minimizer gives `v ≥ 0`, equal weights give equality. -/
+private theorem fista_lyapunov_succ_le_aux (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {t : ℕ → ℝ} (ht1 : ∀ k, 1 ≤ t k) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
-    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s) (k : ℕ)
+    (hv : (t (k + 1) ^ 2 - t (k + 1)) * (f (x (k + 1)) + r k - (f xs + s)) ≤
+      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s))) :
     t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
         L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
       t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
         L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
-  have hv0 : 0 ≤ f (x (k + 1)) + r k - (f xs + s) := by linarith [hmin _ _ (hr k)]
   have hx' : x (k + 2) = proxGradStep f' g L (y (k + 1)) := hx (k + 1)
   have hr' : g (x (k + 2)) = r (k + 1) := hr (k + 1)
   set T := t (k + 1)
@@ -442,7 +446,7 @@ theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradi
     rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
   have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
   have m1 := mul_le_mul_of_nonneg_left hle (sq_nonneg T)
-  have m3 := mul_le_mul_of_nonneg_right (htt k) hv0
+  have m3 := hv
   have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
   have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
   have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
@@ -455,6 +459,65 @@ theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradi
     ring
   linarith
 
+/-- **The Lyapunov function of FISTA decreases** (implicit in [Beck–Teboulle][BeckTeboulle2009];
+[BM, Fact 2.2][BM]): for the iteration of `fista_rate` with momentum weights `t k ≥ 1`,
+`t (k + 1)² - t (k + 1) ≤ t k²`, a minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the
+energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
+theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
+    (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
+    t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 :=
+  fista_lyapunov_succ_le_aux hf hf' hL0 hL hg hglsc hgp ht1 hx hy hr hs k
+    (mul_le_mul_of_nonneg_right (htt k) (by linarith [hmin _ _ (hr k)]))
+
+/-- **The Lyapunov function of FISTA decreases, for any comparison point**: if the momentum
+weights satisfy `t k ≥ 1` and `t (k + 1)² - t (k + 1) = t k²` (the Beck–Teboulle weights,
+`beckTeboulle_sq_sub`), then for every `z` with `g z = s` finite the energy
+`t k² (F (x (k + 1)) - F z) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - z‖²` decreases. Unlike
+`fista_lyapunov_succ_le`, `z` need not minimize `F = f + g`: the minimizer is used there only for
+the sign of `F (x (k + 1)) - F z`, which equality makes unnecessary. -/
+theorem fista_lyapunov_succ_le_of_sq_sub_eq (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {t : ℕ → ℝ} (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) = t k ^ 2)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {z : H} {s : ℝ} (hs : g z = s) (k : ℕ) :
+    t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f z + s)) +
+        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - z‖ ^ 2 ≤
+      t k ^ 2 * (f (x (k + 1)) + r k - (f z + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - z‖ ^ 2 :=
+  fista_lyapunov_succ_le_aux hf hf' hL0 hL hg hglsc hgp ht1 hx hy hr hs k (by rw [htt k])
+
+/-- The induction behind `fista_lyapunov_le`, from the decrease of the energy. -/
+private theorem fista_lyapunov_le_aux (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {t : ℕ → ℝ} (ht0 : t 0 = 1) (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hstep : ∀ k, t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2) (k : ℕ) :
+    t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
+  induction k with
+  | zero =>
+    obtain ⟨r', hr', h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y 0) hs
+    rw [← hx 0] at hr' h
+    rw [EReal.coe_injective (hr'.symm.trans (hr 0)), hy0] at h
+    simp only [ht0, one_pow, one_mul, one_smul, sub_self, zero_smul, sub_zero]
+    linarith
+  | succ k ih => exact (hstep k).trans ih
+
 /-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - x⋆‖²` if `t 0 = 1` and
 `y 0 = x 0` [BM, Fact 2.2][BM]. -/
 theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
@@ -466,16 +529,25 @@ theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
     {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
     (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (k : ℕ) :
     t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
-  induction k with
-  | zero =>
-    obtain ⟨r', hr', h⟩ := proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y 0) hs
-    rw [← hx 0] at hr' h
-    rw [EReal.coe_injective (hr'.symm.trans (hr 0)), hy0] at h
-    simp only [ht0, one_pow, one_mul, one_smul, sub_self, zero_smul, sub_zero]
-    linarith
-  | succ k ih =>
-    exact (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin k).trans ih
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 :=
+  fista_lyapunov_le_aux hf hf' hL0 hL hg hglsc hgp ht0 hy0 hx hr hs
+    (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin) k
+
+/-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - z‖²` for every `z` with `g z = s`
+finite, if `t 0 = 1`, `t k ≥ 1`, `t (k + 1)² - t (k + 1) = t k²` and `y 0 = x 0`; `z` need not
+minimize `F = f + g` (`fista_lyapunov_succ_le_of_sq_sub_eq`). -/
+theorem fista_lyapunov_le_of_sq_sub_eq (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) = t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {z : H} {s : ℝ} (hs : g z = s) (k : ℕ) :
+    t k ^ 2 * (f (x (k + 1)) + r k - (f z + s)) +
+        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - z‖ ^ 2 ≤ L / 2 * ‖x 0 - z‖ ^ 2 :=
+  fista_lyapunov_le_aux hf hf' hL0 hL hg hglsc hgp ht0 hy0 hx hr hs
+    (fista_lyapunov_succ_le_of_sq_sub_eq hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs) k
 
 /-- **Rate of FISTA** ([Beck–Teboulle][BeckTeboulle2009]); the bound is in the proof of
 [Beck, Theorem 10.34][Beck], and [Beck, Remark 10.35][Beck] allows the weights below when also
@@ -503,6 +575,30 @@ theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' 
   rw [le_div_iff₀ (by positivity)]
   linarith [mul_nonneg hL0.le (sq_nonneg ‖t N • x (N + 1) - (t N - 1) • x N - xs‖)]
 
+/-- **Rate of FISTA against any comparison point**: with momentum weights `t 0 = 1`, `t k ≥ 1`
+and `t (k + 1)² - t (k + 1) = t k²` (the Beck–Teboulle weights), the iteration of `fista_rate`
+satisfies `F (x (N + 1)) - F z ≤ L ‖x 0 - z‖² / (2 t N²)` for every `z` with `g z = s` finite,
+`F = f + g`. `fista_rate` needs only `t (k + 1)² - t (k + 1) ≤ t k²`, but a minimizer `z`; the
+proof of [Beck, Theorem 10.34][Beck] compares with a minimizer as well. -/
+theorem fista_rate_of_sq_sub_eq (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ} (ht0 : t 0 = 1)
+    (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) = t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : H}
+    {s : ℝ} (hs : g z = s) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f z + s) ≤ L * ‖x 0 - z‖ ^ 2 / (2 * t N ^ 2) := by
+  have hstep := fun k ↦ proxGradStep_le hf hf' hL0 hL hg hglsc hgp (y k) hs
+  choose r hr _ using hstep
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  have hE := fista_lyapunov_le_of_sq_sub_eq hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hrk
+    hs N
+  refine ⟨r N, hrk N, ?_⟩
+  have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
+  rw [le_div_iff₀ (by positivity)]
+  linarith [mul_nonneg hL0.le (sq_nonneg ‖t N • x (N + 1) - (t N - 1) • x N - z‖)]
+
 /-- The **Beck–Teboulle momentum** `t 0 = 1`, `t (k + 1) = (1 + √(1 + 4 t k²)) / 2` satisfies
 `t (k + 1)² - t (k + 1) = t k²`. -/
 theorem beckTeboulle_sq_sub {t : ℕ → ℝ} (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
@@ -522,6 +618,23 @@ theorem le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
     push_cast
     linarith
 
+/-- The Beck–Teboulle weights are at least `1`. -/
+private theorem one_le_beckTeboulle {t : ℕ → ℝ} (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (k : ℕ) : 1 ≤ t k := by
+  have := le_beckTeboulle ht0 ht k
+  have : (0 : ℝ) ≤ k := k.cast_nonneg
+  linarith
+
+/-- With the Beck–Teboulle weights, `L c² / (2 t N²) ≤ 2 L c² / (N + 2)²`. -/
+private theorem div_beckTeboulle_le {t : ℕ → ℝ} (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hL0 : 0 < L) (c : ℝ) (N : ℕ) :
+    L * c ^ 2 / (2 * t N ^ 2) ≤ 2 * L * c ^ 2 / ((N : ℝ) + 2) ^ 2 := by
+  have hN := le_beckTeboulle ht0 ht N
+  have hpos : (0 : ℝ) < (N : ℝ) + 2 := by positivity
+  rw [div_le_div_iff₀ (by nlinarith) (by positivity)]
+  have : ((N : ℝ) + 2) ^ 2 ≤ 4 * t N ^ 2 := by nlinarith
+  nlinarith [sq_nonneg c, mul_le_mul_of_nonneg_left this (mul_nonneg hL0.le (sq_nonneg c))]
+
 /-- **FISTA with the Beck–Teboulle momentum** [Beck, Theorem 10.34][Beck], with
 [Beck, Lemma 10.33][Beck] for the growth of the weights:
 `F (x (N + 1)) - F x⋆ ≤ 2 L ‖x 0 - x⋆‖² / (N + 2)²`, the `O(1 / k²)` rate. -/
@@ -534,19 +647,27 @@ theorem fista_rate_beckTeboulle (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGrad
     {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
       f (x (N + 1)) + r - (f xs + s) ≤ 2 * L * ‖x 0 - xs‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
-  have ht1 : ∀ k, 1 ≤ t k := fun k ↦ by
-    have := le_beckTeboulle ht0 ht k
-    have : (0 : ℝ) ≤ k := k.cast_nonneg
-    linarith
-  obtain ⟨r, hr, h⟩ := fista_rate hf hf' hL0 hL hg hglsc hgp ht0 ht1
+  obtain ⟨r, hr, h⟩ := fista_rate hf hf' hL0 hL hg hglsc hgp ht0 (one_le_beckTeboulle ht0 ht)
     (fun k ↦ (beckTeboulle_sq_sub ht k).le) hy0 hx hy hs hmin N
-  refine ⟨r, hr, h.trans ?_⟩
-  have hN := le_beckTeboulle ht0 ht N
-  have hpos : (0 : ℝ) < (N : ℝ) + 2 := by positivity
-  rw [div_le_div_iff₀ (by nlinarith) (by positivity)]
-  have : ((N : ℝ) + 2) ^ 2 ≤ 4 * t N ^ 2 := by nlinarith
-  nlinarith [sq_nonneg ‖x 0 - xs‖, mul_le_mul_of_nonneg_left this
-    (mul_nonneg hL0.le (sq_nonneg ‖x 0 - xs‖))]
+  exact ⟨r, hr, h.trans (div_beckTeboulle_le ht0 ht hL0 _ N)⟩
+
+/-- **FISTA with the Beck–Teboulle momentum, against any comparison point**:
+`F (x (N + 1)) - F z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` for every `z` with `g z = s` finite,
+`F = f + g`. This is the bound of [Beck, Theorem 10.34][Beck] (stated there for a minimizer `z`
+of `F`, which `fista_rate_beckTeboulle` assumes) without the minimizer: `F` need not attain its
+infimum. -/
+theorem fista_rate_beckTeboulle_of_mem_dom (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : H}
+    {s : ℝ} (hs : g z = s) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f z + s) ≤ 2 * L * ‖x 0 - z‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
+  obtain ⟨r, hr, h⟩ := fista_rate_of_sq_sub_eq hf hf' hL0 hL hg hglsc hgp ht0
+    (one_le_beckTeboulle ht0 ht) (beckTeboulle_sq_sub ht) hy0 hx hy hs N
+  exact ⟨r, hr, h.trans (div_beckTeboulle_le ht0 ht hL0 _ N)⟩
 
 /-- The momentum weights `t k = (k + a) / a` with `a ≥ 2` satisfy the hypotheses of `fista_rate`
 and of the convergence theorem `fista_exists_tendsto_toWeakSpace`: `t 0 = 1`, `t k ≥ 1`,
