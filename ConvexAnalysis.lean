@@ -41,3 +41,4 @@ import ConvexAnalysis.Tychonoff
 import ConvexAnalysis.IntervalNewton
 import ConvexAnalysis.Kantorovich
 import ConvexAnalysis.CubicNewton
+import ConvexAnalysis.ClarkeBanach

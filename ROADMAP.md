@@ -212,7 +212,14 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   Rademacher's theorem, Tonelli along lines parallel to `v` and absolute continuity of `f` on segments.
   Also `f°(x; v) = limsup ⟪∇f y, v⟫` over differentiability points `y → x` outside `S`
   (`clarkeDeriv_eq_limsup_inner_gradient`); the max rule holds with the convex hull in every Hilbert space.
-  Open: Clarke's results in Banach spaces, an equality chain rule under regularity
+- [x] equality in the chain rule (`Clarke.lean`, `ClarkeRegular.lean`): `∂_C (f ∘ G) x = G'(x)† ∂_C f (G x)` for `G`
+  strictly differentiable and `f` regular (then `f ∘ G` is regular), or `-f` regular, or `f` convex, or `G'(x)`
+  surjective (no regularity, via the open mapping property of `G`)
+- [x] Clarke's generalized gradient in normed spaces (`ClarkeBanach.lean`): `clarkeSubdifferentialDual f x` in the
+  dual, nonempty, convex, weak-* compact and bounded by the Lipschitz constant, the max formula, Fermat's rule,
+  scaling, differentiable and convex `f`, the sum and chain rules (inclusion, and equality under regularity or
+  surjectivity) from one Hahn–Banach argument on `range A`, Lebourg's mean value theorem, the closed graph in
+  `E × WeakDual ℝ E`, and the bridge to the Hilbert-space version through the Riesz map
 - [x] ε-subdifferentials and the Brøndsted–Rockafellar theorem (`EpsSubdifferential.lean`, [BC, Chapter 16]):
   `∂_ε f x` closed and convex, its conjugate characterization `f x + f* u ≤ ⟪x, u⟫ + ε`, nonempty on `dom f` for
   `ε > 0` for lsc convex `f`; Brøndsted–Rockafellar via Ekeland and the sum rule (`‖x - x₀‖ ≤ ε / μ`, `‖u - u₀‖ ≤ μ`), hence `dom ∂f`
@@ -292,7 +299,7 @@ global optimization; the other three fit the library as well.
   bounds give convergence of the bounds to the global minimum, for example for Lipschitz functions on a box
 
 Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain rule for
-Clarke gradients under regularity; Clarke's generalized gradient in Banach spaces; the [BC] chapter citations checked
+Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC] chapter citations checked
 against the book; the paper.
 
 ## Paper

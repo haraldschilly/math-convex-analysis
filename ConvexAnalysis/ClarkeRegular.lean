@@ -14,9 +14,10 @@ public import ConvexAnalysis.MaxRule
 A function `f : E → ℝ` is *regular* at `x` in the sense of Clarke if in every direction `v` the
 one-sided directional derivative `f'(x; v) = lim_{t → 0⁺} (f (x + t • v) - f x) / t` exists and
 equals Clarke's generalized directional derivative `f°(x; v)`. Convex functions and strictly
-differentiable functions are regular, and so are nonnegative multiples, finite sums and finite
-maxima of regular functions. For regular functions the sum rule and the max rule for Clarke's
-generalized gradient hold with equality.
+differentiable functions are regular, and so are nonnegative multiples, finite sums, finite
+maxima of regular functions and compositions with strictly differentiable maps. For regular
+functions the sum rule, the max rule and the chain rule for Clarke's generalized gradient hold
+with equality.
 
 ## Main definitions
 
@@ -50,6 +51,14 @@ generalized gradient hold with equality.
 * `ConvexAnalysis.clarkeSubdifferential_iSup_subset`, `ConvexAnalysis.clarkeSubdifferential_iSup`:
   the **max rule** `∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` for `F i` Lipschitz
   near `x` (complete `H`), with equality if the active `F i` are regular.
+* `ConvexAnalysis.ClarkeRegularAt.clarkeDeriv_comp`, `ConvexAnalysis.ClarkeRegularAt.comp`,
+  `ConvexAnalysis.clarkeSubdifferential_comp_eq_of_clarkeRegularAt`: the **chain rule with
+  equality** `∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f`
+  Lipschitz near `G x` and regular at `G x`, and `f ∘ G` is regular at `x`; the same if `-f` is
+  regular (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_clarkeRegularAt_neg`), and for a
+  convex `f` continuous at `G x` (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_convexOn`).
+  Equality for a surjective `G'` needs no regularity
+  (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_surjective`, in `Clarke.lean`).
 
 ## Implementation notes
 
@@ -374,6 +383,57 @@ theorem exists_lipschitzOnWith_iSup
 
 end Max
 
+section Comp
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {G : E → F} {G' : E →L[ℝ] F}
+
+/-- For `G` strictly differentiable at `x` and `φ` Lipschitz near `G x` and regular at `G x`, the
+difference quotients of `φ ∘ G` at `x` in the direction `v` tend to `φ°(G x; G' v)`. -/
+private theorem ClarkeRegularAt.tendsto_comp {φ : F → ℝ} (hr : ClarkeRegularAt φ (G x))
+    (hG : HasStrictFDerivAt G G' x) {U : Set F} (hU : U ∈ 𝓝 (G x))
+    (hf : LipschitzOnWith K φ U) (v : E) :
+    Tendsto (fun t : ℝ ↦ ((((φ ∘ G) (x + t • v) - (φ ∘ G) x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 (clarkeDeriv φ (G x) (G' v))) := by
+  rw [← coe_toReal_clarkeDeriv hU hf (G' v), EReal.tendsto_coe]
+  have hb := (tendsto_comp_sub_div_of_hasStrictFDerivAt hG hU hf v).comp
+    (tendsto_const_nhds.prodMk tendsto_id : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0)
+      (𝓝 x ×ˢ 𝓝[>] 0))
+  have h := ((clarkeRegularAt_iff_tendsto hU hf).1 hr (G' v)).add hb
+  rw [add_zero] at h
+  refine h.congr fun t ↦ ?_
+  simp only [comp_apply]
+  ring
+
+/-- **Chain rule with equality under regularity** [Clarke, Chapter 2]: for `G` strictly
+differentiable at `x` and `φ` Lipschitz near `G x` and regular at `G x`,
+`(φ ∘ G)°(x; v) = φ°(G x; G' v)`. -/
+theorem ClarkeRegularAt.clarkeDeriv_comp {φ : F → ℝ} (hr : ClarkeRegularAt φ (G x))
+    (hG : HasStrictFDerivAt G G' x) {U : Set F} (hU : U ∈ 𝓝 (G x))
+    (hf : LipschitzOnWith K φ U) (v : E) :
+    clarkeDeriv (φ ∘ G) x v = clarkeDeriv φ (G x) (G' v) :=
+  le_antisymm (clarkeDeriv_comp_le_of_hasStrictFDerivAt hG hU hf v)
+    ((hr.tendsto_comp hG hU hf v).limsup_eq.symm.trans_le (limsup_le_clarkeDeriv _ x v))
+
+/-- The composition of a function `φ` Lipschitz near `G x` and regular at `G x` with a map `G`
+strictly differentiable at `x` is regular at `x` [Clarke, Chapter 2]. -/
+theorem ClarkeRegularAt.comp {φ : F → ℝ} (hr : ClarkeRegularAt φ (G x))
+    (hG : HasStrictFDerivAt G G' x) {U : Set F} (hU : U ∈ 𝓝 (G x))
+    (hf : LipschitzOnWith K φ U) : ClarkeRegularAt (φ ∘ G) x := fun v ↦ by
+  rw [hr.clarkeDeriv_comp hG hU hf v]
+  exact hr.tendsto_comp hG hU hf v
+
+/-- `(φ ∘ G)°(x; v) = φ°(G x; G' v)` also if `-φ` is regular at `G x` [Clarke, Chapter 2]; then
+`-(φ ∘ G)` is regular at `x` (`ClarkeRegularAt.comp`). -/
+theorem clarkeDeriv_comp_eq_of_clarkeRegularAt_neg {φ : F → ℝ}
+    (hr : ClarkeRegularAt (-φ) (G x)) (hG : HasStrictFDerivAt G G' x) {U : Set F}
+    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith K φ U) (v : E) :
+    clarkeDeriv (φ ∘ G) x v = clarkeDeriv φ (G x) (G' v) := by
+  have h := hr.clarkeDeriv_comp hG hU hf.neg (-v)
+  rwa [map_neg, clarkeDeriv_neg, neg_neg, show (-φ) ∘ G = -(φ ∘ G) from rfl, clarkeDeriv_neg,
+    neg_neg] at h
+
+end Comp
+
 end Deriv
 
 section Subdifferential
@@ -520,5 +580,51 @@ theorem clarkeSubdifferential_iSup [CompleteSpace H]
 end Max
 
 end Subdifferential
+
+/-! ### Chain rule with equality -/
+
+section ChainRule
+
+variable {H K' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K'] {f : K' → ℝ} {G : H → K'}
+  {G' : H →L[ℝ] K'} {x : H} {U : Set K'} {L : ℝ≥0}
+
+/-- **Chain rule with equality under regularity** [Clarke, Chapter 2]:
+`∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f` Lipschitz near
+`G x` and regular at `G x`; `f ∘ G` is regular at `x` as well (`ClarkeRegularAt.comp`). -/
+theorem clarkeSubdifferential_comp_eq_of_clarkeRegularAt (hG : HasStrictFDerivAt G G' x)
+    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) (hr : ClarkeRegularAt f (G x)) :
+    clarkeSubdifferential (f ∘ G) x =
+      (ContinuousLinearMap.adjoint G') '' clarkeSubdifferential f (G x) :=
+  (clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
+    (image_adjoint_subset_clarkeSubdifferential_comp fun v ↦
+      (hr.clarkeDeriv_comp hG hU hf v).ge)
+
+/-- **Chain rule with equality** if `-f` is regular at `G x` [Clarke, Chapter 2]:
+`∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f` Lipschitz near
+`G x`. -/
+theorem clarkeSubdifferential_comp_eq_of_clarkeRegularAt_neg (hG : HasStrictFDerivAt G G' x)
+    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) (hr : ClarkeRegularAt (-f) (G x)) :
+    clarkeSubdifferential (f ∘ G) x =
+      (ContinuousLinearMap.adjoint G') '' clarkeSubdifferential f (G x) :=
+  (clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
+    (image_adjoint_subset_clarkeSubdifferential_comp fun v ↦
+      (clarkeDeriv_comp_eq_of_clarkeRegularAt_neg hr hG hU hf v).ge)
+
+/-- **Chain rule for a convex outer function** [Clarke, Chapter 2]: for `G` strictly
+differentiable at `x` and `f` convex and continuous at `G x`,
+`∂_C (f ∘ G) x = G'† (∂ f (G x))`, with the subdifferential of convex analysis on the right. -/
+theorem clarkeSubdifferential_comp_eq_of_convexOn (hG : HasStrictFDerivAt G G' x)
+    (hf : ConvexOn ℝ univ f) (hfc : ContinuousAt f (G x)) :
+    clarkeSubdifferential (f ∘ G) x =
+      (ContinuousLinearMap.adjoint G') '' subdifferential (fun y ↦ (f y : EReal)) (G x) := by
+  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
+  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨G x, mem_univ _, hfc⟩
+  obtain ⟨K, U, hU, hK⟩ := hloc (mem_univ (G x))
+  rw [nhdsWithin_univ] at hU
+  rw [clarkeSubdifferential_comp_eq_of_clarkeRegularAt hG hU hK
+    (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferential_eq_subdifferential_coe hf hfc]
+
+end ChainRule
 
 end ConvexAnalysis
