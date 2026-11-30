@@ -17,12 +17,21 @@ public import ConvexAnalysis.Simplex
   balls `ball (a i) ε` cover `S`, the convex combination `∑ᵢ (wᵢ y / ∑ⱼ wⱼ y) • v i` with the
   weights `wᵢ y = max 0 (ε - dist y (a i))` depends continuously on `y ∈ S` and involves only the
   values `v i` with `dist y (a i) < ε`. Kakutani's theorem (`ConvexAnalysis.Kakutani`) uses it
-  too.
+  too. `ConvexAnalysis.continuousOn_centerMass` and
+  `ConvexAnalysis.centerMass_mem_convexHull_image` are the same for any continuous nonnegative
+  weights.
+* `ConvexAnalysis.exists_isFixedPt_centerMass`: a Schauder projection
+  `x ↦ ∑ᵢ (wᵢ x / ∑ⱼ wⱼ x) • y i` with continuous weights, from a convex set `C` into the convex
+  hull of finitely many points `y i ∈ C`, has a fixed point, in any real topological vector
+  space. Schauder's and Tychonoff's theorems (`ConvexAnalysis.Tychonoff`) take their approximate
+  fixed points from it.
 * `ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex`: **Schauder's fixed point theorem**.
   A continuous self-map of a nonempty compact convex set in a real normed space has a fixed
   point. Brouwer's theorem
   (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional`) is the
-  finite-dimensional case.
+  finite-dimensional case, Tychonoff's theorem
+  (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`) the
+  generalization to locally convex spaces.
 * `ConvexAnalysis.exists_isFixedPt_of_convex_of_mapsTo_isCompact`: the form of Granas and
   Dugundji. A continuous map `f` of a nonempty convex set `C` of a real normed space into a
   compact set `L ⊆ C` has a fixed point; `C` need not be closed nor the space complete.
@@ -37,12 +46,11 @@ public import ConvexAnalysis.Simplex
 
 For `ε > 0`, cover the totally bounded set `f '' C` by finitely many balls `ball (a i) ε` with
 centres `a i ∈ f '' C`. The Schauder projection `P` with these balls maps `f '' C` into the
-convex hull of the `a i` and moves each point by less than `ε`. Instead of working in the
-finite-dimensional span of the `a i`, we apply Brouwer's theorem on the probability simplex of
-weight vectors (`ConvexAnalysis.probabilitySimplex`): `p ↦ (weights of P at f (∑ⱼ pⱼ • a j))` is
-a continuous self-map of the simplex. Both the weight vector and the point are values of the
-Schauder projection, for the values `v i = (Pi.single i 1, a i)` in `(ι → ℝ) × E`. A fixed point
-`p` gives `x = ∑ⱼ pⱼ • a j ∈ C` with `‖f x - x‖ < ε`. For a compact `L ⊆ C` with
+convex hull of the `a i` and moves each point by less than `ε`, so a fixed point `x ∈ C` of
+`P ∘ f` has `‖f x - x‖ < ε`. Such a fixed point exists by `exists_isFixedPt_centerMass`: instead
+of working in the finite-dimensional span of the points, it applies Brouwer's theorem on the
+probability simplex of weight vectors (`ConvexAnalysis.probabilitySimplex`), to the map
+`p ↦ (normalized weights at x)` with `x = ∑ⱼ pⱼ • y j`. For a compact `L ⊆ C` with
 `f '' C ⊆ L`, a subsequence of `f xₙ` converges to some `y ∈ L`, the approximate fixed points
 `xₙ` converge to `y` as well, and `f y = y`.
 
@@ -64,8 +72,68 @@ namespace ConvexAnalysis
 
 section SchauderProjection
 
-variable {X ι F : Type*} [PseudoMetricSpace X] [Fintype ι] [AddCommGroup F] [Module ℝ F]
-  {ε : ℝ}
+variable {X ι F : Type*} [Fintype ι] [AddCommGroup F] [Module ℝ F]
+
+/-- The center of mass of values `v i` with nonnegative weights `w i` of positive sum lies in the
+convex hull of the values with positive weight. -/
+theorem centerMass_mem_convexHull_image {w : ι → ℝ} (hw₀ : ∀ i, 0 ≤ w i)
+    (hw : 0 < ∑ i, w i) (v : ι → F) :
+    Finset.univ.centerMass w v ∈ convexHull ℝ (v '' {i | 0 < w i}) := by
+  classical
+  rw [← Finset.centerMass_filter_ne_zero]
+  refine Finset.centerMass_mem_convexHull _ (fun i _ ↦ hw₀ i) ?_ fun i hi ↦ ?_
+  · rwa [Finset.sum_filter_ne_zero]
+  · exact mem_image_of_mem v (lt_of_le_of_ne (hw₀ i) (Finset.mem_filter.1 hi).2.symm)
+
+/-- **Schauder projection**, continuity, for any weights: the convex combination of values `v i` in
+a real topological vector space with weights `w i`, continuous on `s` and with a positive sum on
+`s`, depends continuously on the point of `s`. -/
+theorem continuousOn_centerMass [TopologicalSpace X] [TopologicalSpace F] [ContinuousAdd F]
+    [ContinuousSMul ℝ F] {s : Set X} {w : ι → X → ℝ} (hw : ∀ i, ContinuousOn (w i) s)
+    (hpos : ∀ y ∈ s, 0 < ∑ i, w i y) (v : ι → F) :
+    ContinuousOn (fun y ↦ Finset.univ.centerMass (fun i ↦ w i y) v) s :=
+  ((continuousOn_finsetSum _ fun i _ ↦ hw i).inv₀ fun y hy ↦ (hpos y hy).ne').smul
+    (continuousOn_finsetSum _ fun i _ ↦ (hw i).smul continuousOn_const)
+
+/-- **Fixed points of Schauder projections**. Let `C` be a nonempty convex set in a real
+topological vector space, `y i` finitely many points of `C`, and `w i` weights that are
+nonnegative and continuous on `C`, with a positive sum at every point of `C`. Then the map
+`x ↦ ∑ᵢ (wᵢ x / ∑ⱼ wⱼ x) • y i` of `C` into the convex hull of the `y i` has a fixed point.
+
+This is Brouwer's theorem on the probability simplex, for `p ↦ (wᵢ x / ∑ⱼ wⱼ x)ᵢ` with
+`x = ∑ⱼ pⱼ • y j`; `C` need not be compact, and the space need not be normed or Hausdorff. -/
+theorem exists_isFixedPt_centerMass [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul ℝ F]
+    {C : Set F} (hC : Convex ℝ C) (hne : C.Nonempty) {w : ι → F → ℝ}
+    (hw : ∀ i, ContinuousOn (w i) C) (hw₀ : ∀ i, ∀ x ∈ C, 0 ≤ w i x)
+    (hpos : ∀ x ∈ C, 0 < ∑ i, w i x) {y : ι → F} (hy : ∀ i, y i ∈ C) :
+    ∃ x ∈ C, IsFixedPt (fun x ↦ Finset.univ.centerMass (fun i ↦ w i x) y) x := by
+  have : Nonempty ι := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simpa using hpos _ hne.some_mem
+  set σ : (ι → ℝ) → F := fun p ↦ ∑ i, p i • y i
+  have hσc : Continuous σ := continuous_finsetSum _ fun i _ ↦
+    (continuous_apply i).smul continuous_const
+  have hσC : MapsTo σ (probabilitySimplex ι) C := fun p hp ↦
+    hC.sum_mem (fun i _ ↦ hp.1 i) hp.2 fun i _ ↦ hy i
+  -- the normalized weights at `σ p`, a self-map of the simplex
+  set Ψ : (ι → ℝ) → ι → ℝ := fun p i ↦ w i (σ p) / ∑ j, w j (σ p)
+  have hΨc : ContinuousOn Ψ (probabilitySimplex ι) := continuousOn_pi.2 fun i ↦
+    ((hw i).comp hσc.continuousOn hσC).div
+      ((continuousOn_finsetSum _ fun j _ ↦ hw j).comp hσc.continuousOn hσC)
+      fun p hp ↦ (hpos _ (hσC hp)).ne'
+  have hΨ : MapsTo Ψ (probabilitySimplex ι) (probabilitySimplex ι) := fun p hp ↦
+    ⟨fun i ↦ div_nonneg (hw₀ i _ (hσC hp)) (hpos _ (hσC hp)).le, by
+      simp only [Ψ, ← Finset.sum_div]
+      exact div_self (hpos _ (hσC hp)).ne'⟩
+  obtain ⟨p, hp, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional
+    isCompact_probabilitySimplex convex_probabilitySimplex probabilitySimplex_nonempty hΨc hΨ
+  refine ⟨σ p, hσC hp, ?_⟩
+  have h : ∀ i, (∑ j, w j (σ p))⁻¹ • (w i (σ p) • y i) = p i • y i := fun i ↦ by
+    rw [smul_smul, ← congrFun hfix.eq i, inv_mul_eq_div]
+  simp only [IsFixedPt, Finset.centerMass, Finset.smul_sum, h, σ]
+
+variable [PseudoMetricSpace X] {ε : ℝ}
 
 /-- The weights of the Schauder projection have a positive sum on the union of the balls. -/
 private theorem sum_max_sub_dist_pos {a : ι → X} {y : X} (hy : y ∈ ⋃ i, ball (a i) ε) :
@@ -80,11 +148,8 @@ topological vector space, the convex combination of the `v i` with the weights
 theorem continuousOn_centerMass_max_sub_dist [TopologicalSpace F] [ContinuousAdd F]
     [ContinuousSMul ℝ F] (a : ι → X) (v : ι → F) :
     ContinuousOn (fun y ↦ Finset.univ.centerMass (fun i ↦ max 0 (ε - dist y (a i))) v)
-      (⋃ i, ball (a i) ε) := by
-  have hc : ∀ i, Continuous fun y ↦ max 0 (ε - dist y (a i)) := fun i ↦ by fun_prop
-  exact ((continuous_finsetSum _ fun i _ ↦ hc i).continuousOn.inv₀
-    fun y hy ↦ (sum_max_sub_dist_pos hy).ne').smul
-    (continuous_finsetSum _ fun i _ ↦ (hc i).smul continuous_const).continuousOn
+      (⋃ i, ball (a i) ε) :=
+  continuousOn_centerMass (fun i ↦ by fun_prop) (fun _ hy ↦ sum_max_sub_dist_pos hy) v
 
 /-- **Schauder projection**, values: at a point `y` of the union of the balls `ball (a i) ε`, the
 convex combination of the values `v i` with the weights `max 0 (ε - dist y (a i))` lies in the
@@ -94,13 +159,9 @@ theorem centerMass_max_sub_dist_mem_convexHull (a : ι → X) (v : ι → F) {y 
     (hy : y ∈ ⋃ i, ball (a i) ε) :
     Finset.univ.centerMass (fun i ↦ max 0 (ε - dist y (a i))) v ∈
       convexHull ℝ (v '' {i | dist y (a i) < ε}) := by
-  classical
-  rw [← Finset.centerMass_filter_ne_zero]
-  refine Finset.centerMass_mem_convexHull _ (fun i _ ↦ le_max_left _ _) ?_ fun i hi ↦ ?_
-  · rw [Finset.sum_filter_ne_zero]
-    exact sum_max_sub_dist_pos hy
-  · rw [Finset.mem_filter] at hi
-    exact mem_image_of_mem v (not_le.1 fun h ↦ hi.2 (max_eq_left (sub_nonpos.2 h)))
+  convert centerMass_mem_convexHull_image (w := fun i ↦ max 0 (ε - dist y (a i)))
+    (fun i ↦ le_max_left _ _) (sum_max_sub_dist_pos hy) v using 4 with i
+  simp
 
 end SchauderProjection
 
@@ -110,63 +171,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Approximate fixed points: a continuous self-map `f` of a nonempty convex set `C` in a real
 normed space with totally bounded image `f '' C` moves some point of `C` by less than `ε`. The
-proof applies Brouwer's theorem on the probability simplex to the composition of `f` with a
-Schauder projection onto finitely many points of `f '' C`. -/
+point is a fixed point of the composition of `f` with a Schauder projection onto finitely many
+points of `f '' C` (`exists_isFixedPt_centerMass`). -/
 private theorem exists_mem_norm_sub_lt_of_totallyBounded_image {C : Set E} (hCc : Convex ℝ C)
     (hne : C.Nonempty) {f : E → E} (hf : ContinuousOn f C) (hfC : MapsTo f C C)
     (hfb : TotallyBounded (f '' C)) {ε : ℝ} (hε : 0 < ε) : ∃ x ∈ C, ‖f x - x‖ < ε := by
-  classical
   obtain ⟨t, htS, htf, hcov⟩ := finite_approx_of_totallyBounded hfb ε hε
   have : Fintype t := htf.fintype
   set a : t → E := Subtype.val
-  have hcov' : f '' C ⊆ ⋃ i, ball (a i) ε := fun y hy ↦ by
-    obtain ⟨i, hi, hyi⟩ := mem_iUnion₂.1 (hcov hy)
+  have hcov' : ∀ x ∈ C, f x ∈ ⋃ i, ball (a i) ε := fun x hx ↦ by
+    obtain ⟨i, hi, hyi⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem f hx))
     exact mem_iUnion.2 ⟨⟨i, hi⟩, hyi⟩
-  have : Nonempty t :=
-    let ⟨i, _⟩ := mem_iUnion.1 (hcov' (mem_image_of_mem f hne.some_mem)); ⟨i⟩
-  -- convex combinations of the centres
-  set σ : (t → ℝ) → E := fun p ↦ ∑ i, p i • a i
-  have hσc : Continuous σ := continuous_finsetSum _ fun i _ ↦
-    (continuous_apply i).smul continuous_const
-  have hσC : MapsTo σ (probabilitySimplex t) C := fun p hp ↦
-    hCc.sum_mem (fun i _ ↦ hp.1 i) hp.2 fun i _ ↦ image_subset_iff.2 hfC (htS i.2)
-  have hfσ : MapsTo (f ∘ σ) (probabilitySimplex t) (⋃ i, ball (a i) ε) := fun p hp ↦
-    hcov' (mem_image_of_mem f (hσC hp))
-  -- the Schauder projection, with the weight vector in the first component
-  set v : t → (t → ℝ) × E := fun i ↦ (Pi.single i 1, a i)
-  set P : E → (t → ℝ) × E := fun y ↦
-    Finset.univ.centerMass (fun i ↦ max 0 (ε - dist y (a i))) v
-  have hgraph : Convex ℝ {q : (t → ℝ) × E | σ q.1 = q.2} := by
-    intro q hq r hr α β _ _ hαβ
-    simp only [mem_ofPred_eq, σ] at hq hr ⊢
-    simp only [Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, Pi.add_apply,
-      Pi.smul_apply, smul_eq_mul, add_smul, mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum,
-      hq, hr]
-  have hP : ∀ y ∈ ⋃ i, ball (a i) ε,
-      P y ∈ (probabilitySimplex t ×ˢ ball y ε) ∩ {q | σ q.1 = q.2} := by
-    intro y hy
-    refine convexHull_min ?_ ((convex_probabilitySimplex.prod (convex_ball y ε)).inter hgraph)
-      (centerMass_max_sub_dist_mem_convexHull a v hy)
+  obtain ⟨x, hxC, hx⟩ := exists_isFixedPt_centerMass hCc hne
+    (w := fun i x ↦ max 0 (ε - dist (f x) (a i))) (fun i ↦ by fun_prop)
+    (fun i x _ ↦ le_max_left _ _) (fun x hx ↦ sum_max_sub_dist_pos (hcov' x hx))
+    fun i ↦ image_subset_iff.2 hfC (htS i.2)
+  have h := centerMass_max_sub_dist_mem_convexHull a a (hcov' x hxC)
+  rw [show Finset.univ.centerMass (fun i ↦ max 0 (ε - dist (f x) (a i))) a = x from hx.eq] at h
+  have hx' : x ∈ ball (f x) ε := convexHull_min (by
     rintro _ ⟨i, hi, rfl⟩
-    refine ⟨⟨single_mem_probabilitySimplex i, mem_ball'.2 hi⟩, ?_⟩
-    simp [σ, v, Pi.single_apply]
-  -- a self-map of the simplex
-  set Φ : (t → ℝ) → t → ℝ := fun p ↦ (P (f (σ p))).1
-  have hΦc : ContinuousOn Φ (probabilitySimplex t) :=
-    continuous_fst.comp_continuousOn ((continuousOn_centerMass_max_sub_dist a v).comp
-      (hf.comp hσc.continuousOn hσC) hfσ)
-  have hΦ : MapsTo Φ (probabilitySimplex t) (probabilitySimplex t) := fun p hp ↦
-    (hP _ (hfσ hp)).1.1
-  obtain ⟨p, hp, hfix⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional
-    isCompact_probabilitySimplex convex_probabilitySimplex probabilitySimplex_nonempty hΦc hΦ
-  obtain ⟨⟨-, hball⟩, hσ⟩ := hP (f (σ p)) (hfσ hp)
-  have hσp : σ p = (P (f (σ p))).2 := by
-    have h : (P (f (σ p))).1 = p := hfix.eq
-    rw [mem_ofPred_eq, h] at hσ
-    exact hσ
-  refine ⟨σ p, hσC hp, ?_⟩
-  rw [mem_ball, ← hσp] at hball
-  rwa [dist_comm, dist_eq_norm] at hball
+    exact mem_ball'.2 hi) (convex_ball _ _) h
+  rw [mem_ball, dist_comm, dist_eq_norm] at hx'
+  exact ⟨x, hxC, hx'⟩
 
 /-- **Schauder's fixed point theorem** in the form of Granas and Dugundji: a continuous map `f`
 of a nonempty convex set `C` in a real normed space into a compact set `L ⊆ C` has a fixed point.

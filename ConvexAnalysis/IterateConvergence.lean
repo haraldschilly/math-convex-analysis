@@ -45,8 +45,8 @@ combines Fejér monotonicity, asymptotic regularity, Opial's lemma and the demic
 Weak convergence `x ⇀ z` is written with Mathlib's weak topology, as
 `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))`.
 
-Not covered: the iterates of FISTA. They are not Fejér monotone, and their convergence for the
-Beck–Teboulle momentum was proved only in 2025 (Jang–Ryu; Boţ–Fadili–Nguyen).
+The iterates of FISTA are not Fejér monotone; their convergence, proved only in 2025 for the
+Beck–Teboulle momentum (Jang–Ryu; Boţ–Fadili–Nguyen), is in `FistaConvergence.lean`.
 
 ## References
 

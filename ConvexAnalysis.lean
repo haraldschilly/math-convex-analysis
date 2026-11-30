@@ -34,3 +34,7 @@ import ConvexAnalysis.Simplex
 import ConvexAnalysis.PolyhedralDuality
 import ConvexAnalysis.ClarkeGradientLimits
 import ConvexAnalysis.ClarkeRegular
+import ConvexAnalysis.FistaConvergence
+import ConvexAnalysis.HairyBall
+import ConvexAnalysis.KakutaniFanGlicksberg
+import ConvexAnalysis.Tychonoff

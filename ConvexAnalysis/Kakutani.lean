@@ -18,24 +18,27 @@ public import Mathlib.Topology.Semicontinuity.Hemicontinuity
   graph and values in a compact set is upper hemicontinuous; `ConvexAnalysis.isClosed_graph_iff`:
   for values in a compact subset of a regular space, a closed graph is the same as upper
   hemicontinuity with closed values.
-* `ConvexAnalysis.exists_mem_convexHull_biUnion_ball`: approximate fixed points, from Brouwer's
+* `ConvexAnalysis.exists_mem_convexHull_biUnion_ball`: approximate fixed points, from Schauder's
   theorem.
-* `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**. A
-  correspondence `Φ` on a nonempty compact convex set `K` of a finite-dimensional real normed
+* `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem** in real
+  normed spaces. A correspondence `Φ` on a nonempty compact convex set `K` of a real normed
   space, with nonempty convex values in `K` and closed graph, has a fixed point `x ∈ Φ x`. The
   variant `exists_mem_self_of_isClosed_graph'` asks for a closed graph in `E × E`, and
   `exists_mem_self_of_upperHemicontinuousOn` is the textbook form with an upper hemicontinuous
-  correspondence with closed values.
+  correspondence with closed values. Kakutani proved the theorem in finite dimension,
+  Bohnenblust and Karlin in Banach spaces; the Kakutani–Fan–Glicksberg theorem
+  (`ConvexAnalysis.KakutaniFanGlicksberg`) extends it to locally convex spaces.
 
 ## Implementation notes
 
-Kakutani's theorem is derived from Brouwer's (`ConvexAnalysis.Brouwer`): for `ε > 0`, the
-Schauder projection (`ConvexAnalysis.continuousOn_centerMass_max_sub_dist`) for a finite cover of
-`K` by `ε`-balls, with a selection `y i ∈ Φ (x i)` at the centres as values, is a continuous
-self-map of `K` whose fixed points `z` are convex combinations of values `Φ x` at points `x` with
-`dist x z < ε` (`exists_mem_convexHull_biUnion_ball`). Upper hemicontinuity and convexity
-of the values give `x ∈ cthickening δ (Φ x)` for every `δ > 0` at a limit point `x` of these `z` as
-`ε → 0`, and the values are closed. No Carathéodory argument is needed.
+Kakutani's theorem is derived from Schauder's (`ConvexAnalysis.Schauder`), which replaces
+Brouwer's theorem in Kakutani's proof: for `ε > 0`, the Schauder projection
+(`ConvexAnalysis.continuousOn_centerMass_max_sub_dist`) for a finite cover of `K` by `ε`-balls,
+with a selection `y i ∈ Φ (x i)` at the centres as values, is a continuous self-map of `K` whose
+fixed points `z` are convex combinations of values `Φ x` at points `x` with `dist x z < ε`
+(`exists_mem_convexHull_biUnion_ball`). Upper hemicontinuity and convexity of the values give
+`x ∈ cthickening δ (Φ x)` for every `δ > 0` at a limit point `x` of these `z` as `ε → 0`, and the
+values are closed. No Carathéodory argument is needed, and no finite dimension.
 
 Mathlib has upper hemicontinuity of correspondences (`UpperHemicontinuousWithinAt`) and the
 sequential closed-graph criterion at a point (`UpperHemicontinuousAt.of_sequences`), but no
@@ -43,6 +46,8 @@ topological closed-graph criterion within a set and no Kakutani theorem.
 
 ## References
 
+* H. F. Bohnenblust, S. Karlin, *On a theorem of Ville*, in: Contributions to the Theory of
+  Games I, Ann. of Math. Stud. 24, Princeton University Press, 1950, 155–160.
 * S. Kakutani, *A generalization of Brouwer's fixed point theorem*, Duke Math. J. 8 (1941),
   457–459.
 -/
@@ -136,7 +141,7 @@ end Hemicontinuity
 
 section Kakutani
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Approximate fixed points** of a correspondence: if `Φ` has nonempty values in a nonempty
 compact convex set `K`, then for every `ε > 0` some `z ∈ K` is a convex combination of values
@@ -158,17 +163,17 @@ theorem exists_mem_convexHull_biUnion_ball {K : Set E} (hK : IsCompact K) (hKc :
     refine convexHull_mono ?_ (centerMass_max_sub_dist_mem_convexHull a (y ∘ a) (hKt' hz))
     rintro _ ⟨i, hi, rfl⟩
     exact mem_biUnion ⟨htK i.2, mem_ball'.2 hi⟩ (hy _ (htK i.2))
-  obtain ⟨z, hzK, hz⟩ := exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional hK hKc hne
+  obtain ⟨z, hzK, hz⟩ := exists_isFixedPt_of_isCompact_of_convex hK hKc hne
     ((continuousOn_centerMass_max_sub_dist a (y ∘ a)).mono hKt') fun z hz ↦
       convexHull_min (iUnion₂_subset fun x hx ↦ hΦK x hx.1) hKc (hmem z hz)
   have h := hmem z hzK
   rw [show Finset.univ.centerMass (fun i ↦ max 0 (ε - dist z (a i))) (y ∘ a) = z from hz.eq] at h
   exact ⟨z, hzK, h⟩
 
-/-- **Kakutani's fixed point theorem**. Let `K` be a nonempty compact convex set in a
-finite-dimensional real normed space, and `Φ` a correspondence on `K` with nonempty convex
-values in `K` whose graph `{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point:
-`x ∈ Φ x` for some `x ∈ K`. -/
+/-- **Kakutani's fixed point theorem**. Let `K` be a nonempty compact convex set in a real
+normed space, and `Φ` a correspondence on `K` with nonempty convex values in `K` whose graph
+`{(x, y) | x ∈ K, y ∈ Φ x}` is closed. Then `Φ` has a fixed point: `x ∈ Φ x` for some `x ∈ K`.
+Kakutani proved it in finite dimension. -/
 theorem exists_mem_self_of_isClosed_graph {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
     (hne : K.Nonempty) {Φ : E → Set E} (hΦK : ∀ x ∈ K, Φ x ⊆ K)
     (hΦne : ∀ x ∈ K, (Φ x).Nonempty) (hΦc : ∀ x ∈ K, Convex ℝ (Φ x))

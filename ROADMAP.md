@@ -182,9 +182,15 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   with `γ ∈ (0, 2 / L)` (ISTA in particular) and gradient descent with `γ ∈ (0, 2 / L)` converge weakly to a
   minimizer, in norm in finite dimension, all through the Picard iteration of a nonexpansive map
 
-Open: convergence of the iterates of FISTA. FISTA is not Fejér monotone, so the argument above does not apply; for the
-Beck–Teboulle momentum this was an open problem until October 2025 (U. Jang, E. K. Ryu, arXiv 2510.23513; R. I. Boţ,
-J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschke and Moursi (arXiv 2601.15398).
+- [x] convergence of the iterates of FISTA (`FistaConvergence.lean`): for momentum weights with `t 0 = 1`, `t k ≥ 1`,
+  `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, both `x k` and `y k` converge weakly to a minimizer of `f + g`, in
+  norm in finite dimension; this covers the Beck–Teboulle momentum and `t k = (k + a) / a` for every `a ≥ 2`, the
+  critical case `a = 2` included. FISTA is not Fejér monotone, so the argument of `IterateConvergence.lean` does not
+  apply; for the Beck–Teboulle momentum this was an open problem until October 2025 (U. Jang, E. K. Ryu, arXiv
+  2510.23513; R. I. Boţ, J. Fadili, D.-K. Nguyen, arXiv 2510.22715). The proof follows the self-contained Hilbert-space
+  account of Bauschke and Moursi (arXiv 2601.15398): the Lyapunov energy bounds the iterates, weak cluster points are
+  minimizers, the inner products `⟪x k, z₁ - z₂⟫` converge by the averaging lemma of Boţ–Chenchene–Csetnek–Hulett
+  (arXiv 2505.14389), and Salzo's form of Opial's lemma (arXiv 2511.12665) concludes.
 
 ## M8. Further topics
 - [x] Ekeland's variational principle (complete metric spaces; `Ekeland.lean`), with Caristi's fixed point theorem and
@@ -209,7 +215,15 @@ J. Fadili, D.-K. Nguyen), with a self-contained Hilbert-space account by Bauschk
 - [x] fixed points: Brouwer (`Brouwer.lean`, an analytic proof with Milnor's volume polynomial instead of Sperner's lemma:
   Mathlib's change of variables formula makes it shorter, about 550 lines), the no-retraction theorem, Kakutani for
   closed-graph correspondences (`Kakutani.lean`), Nash equilibria of finite games in mixed strategies (`Nash.lean`).
-  Open: the hairy ball theorem, Kakutani–Fan–Glicksberg
+- [x] Kakutani's theorem in real normed spaces (Bohnenblust–Karlin), Tychonoff's fixed point theorem in Hausdorff locally
+  convex spaces (`Tychonoff.lean`, also in the Granas–Dugundji form) and the **Kakutani–Fan–Glicksberg theorem**
+  (`KakutaniFanGlicksberg.lean`, closed graph or upper hemicontinuous with closed values, nonempty convex values, on a
+  compact convex set of a locally convex space; no Hausdorff assumption needed), with a form for closed convex domains
+  and compact range in complete spaces; all through one approximation lemma with gauges of convex neighbourhoods
+- [x] the **hairy ball theorem** (`HairyBall.lean`): on a sphere in odd dimension every continuous tangent field vanishes
+  somewhere, and every continuous self-map of the sphere has a fixed or an antipodal point; Milnor's analytic proof with
+  the volume polynomial of `Brouwer.lean`, a smooth approximation from Mathlib's partitions of unity, and the root `i`
+  of `(1 + X²)ⁿ` with odd `n`
 - [x] Poincaré–Miranda (`PoincareMiranda.lean`, on boxes in `ι → ℝ` and `EuclideanSpace ℝ ι`, also with signs chosen per
   coordinate as in Miranda's existence test of interval methods), the KKM lemma in any real topological vector space
   and Ky Fan's infinite version for KKM maps (`IsKKMMap`, `KKM.lean`), and Schauder's fixed point theorem in real normed
@@ -228,10 +242,10 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 - [x] Clarke: regular functions, equality in the sum rule, the max rule, limits of gradients (M8)
 - [x] the max rule in infinite dimension: the convex hull of the subdifferentials is closed (M1)
 - [x] fixed points: Poincaré–Miranda, KKM (and Ky Fan's infinite version), Schauder (M8)
-- [ ] fixed points: Kakutani–Fan–Glicksberg, the hairy ball theorem (M8)
+- [x] fixed points: Kakutani–Fan–Glicksberg (with Tychonoff), the hairy ball theorem (M8)
 - [ ] Newton-type methods from global optimization, to be decided: interval Newton and Krawczyk existence tests (from
   Brouwer), the Kantorovich theorem, convergence of branch and bound
-- [ ] convergence of the iterates of FISTA (M7)
+- [x] convergence of the iterates of FISTA (M7), including the critical case
 
 ## Paper
 

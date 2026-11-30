@@ -143,6 +143,9 @@ notions with Mathlib's `ConvexOn ℝ s f`, so Mathlib's library for real valued 
   isCompact_closure_of_isBounded`, PR #35559, needs the closure in the range of the bidual embedding), no compactness
   of convex joins and no compact convex hull of finitely many compact convex sets; no open PR for "weakly compact",
   "reflexive Banach", "convexJoin compact" (PR #35473, Eberlein–Šmulian, was closed).
+- Also on 2026-11-30: no Mathlib PR (any state) for the Tychonoff, Schauder, Fan–Glicksberg or Himmelberg fixed point
+  theorems, or for the hairy ball theorem (Mathlib's `docs/1000.yaml` lists it without a proof); optlib has rates for
+  Nesterov's method and FISTA but no convergence of the iterates.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points
