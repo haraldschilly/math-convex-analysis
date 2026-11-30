@@ -117,12 +117,12 @@
   when $n \ge 1$ and $\varepsilon \le L/2$, and the uniform grid method with $q^n$ points
   succeeds. The worst-case complexity of the class is therefore exactly
   $(\fl{L/(2\varepsilon)} + 1)^n$, and no evaluation is needed if $\varepsilon > L/2$. For
-  methods that answer with a test point, this value can also be derived from classical results of
-  Sukharev on optimal coverings and on passive versus sequential search; we give a short
-  self-contained proof by a resisting oracle that also covers methods with an arbitrary answer.
-  The main results are formalized in Lean~4 with Mathlib, and the gaps were found while preparing
-  the formalization. The formal proofs and this note were written by an AI system and
-  checked by Lean.
+  methods that answer with a test point, this value can also be derived, as far as secondary
+  sources report them, from classical results of Sukharev on optimal coverings and on passive
+  versus sequential search; we give a short self-contained proof by a resisting oracle that also
+  covers methods with an arbitrary answer. The main results are formalized in Lean~4 with
+  Mathlib, and the gaps were found while preparing the formalization. The formal proofs and this
+  note were written by an AI system; Lean checked the formal proofs.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -149,19 +149,21 @@ the method answers with a test point. Both steps fail as stated, and both can be
 \emph{The exact constant} (Section~\ref{sec:exact}): the repaired argument gives more. For
 $n \ge 1$ and $\varepsilon \le L/2$, every deterministic, possibly adaptive method needs
 $(\fl{L/(2\varepsilon)} + 1)^n$ evaluations, so the uniform grid method is exactly optimal
-(Theorem~\ref{thm:main}). The improvement comes from one observation: the hard function of the
-proof is a tent of width $2\varepsilon/L$, and this width, not the width
-$1/\fl{L/(2\varepsilon)}$ of the boxes, determines how many disjoint hiding places for the
-minimum fit into the cube. \emph{A formal verification} (Section~\ref{sec:lean}): the main
+(Theorem~\ref{thm:main}). The improvement comes from one observation: the hiding places of the
+resisting oracle need only their centres in the cube, and they may stick out of it. Along each
+axis $\fl{L/(2\varepsilon)} + 1$ of them fit, the first and the last centred on the faces of the
+cube, one more than Nesterov's boxes, which lie in the cube. \emph{A formal verification}
+(Section~\ref{sec:lean}): the main
 results are proved in the proof assistant Lean~4 \cite{deMouraUllrich2021} with its
 mathematical library Mathlib \cite{mathlib2020}, and the two gaps were found while preparing these
 formal proofs.
 
 \paragraph{Related work.}
 The framework of oracle complexity goes back to Nemirovsky and Yudin
-\cite{NemirovskyYudin1983}. The bound discussed here appears in both editions of Nesterov's book
-\cite{Nesterov2004,Nesterov2018}, and a version up to constants, with cells of the width of the
-tent, appears in surveys, for example \cite[Section~2.2]{Danilova2022}.
+\cite{NemirovskyYudin1983}. The bound discussed here appears in Nesterov's book
+\cite{Nesterov2018} and, as its second edition indicates, already in the first
+\cite{Nesterov2004}; a version up to constants, with cells of the width of the tent, appears in
+surveys, for example \cite[Section~2.2]{Danilova2022}.
 % Checked on 30 Nov 2026 against [Nesterov2018]: the footnote to Example 1.1.4 (p. 14), which
 % evaluates the lower bound of Theorem 1.1.2, says that the calculation is unchanged from its
 % reference [39], the 2004 edition. The 2004 edition itself was not available, so no theorem
@@ -170,23 +172,30 @@ Global optimization of Lipschitz functions by function values has a long history
 dimension one with Danilin \cite{Danilin1971}, Piyavskii \cite{Piyavskii1972} and Shubert
 \cite{Shubert1972}; see the surveys of Hansen and Jaumard \cite{HansenJaumard1995} and Vavasis
 \cite{Vavasis1995}, and \cite[Chapter~XI]{HorstTuy1996}. Worst-case optimal strategies were studied
-in the early 1970s. In the worst case, a best sequential (adaptive) strategy needs as many
-evaluations as a best passive one, which fixes all points in advance; Horst and Tuy
-\cite[Section~XI.1.1]{HorstTuy1996} credit this to Ivanov \cite{Ivanov1972} and Sukharev
-\cite{Sukharev1985}, among others. Sukharev reduced the optimal passive strategy for Lipschitz
-functions to an optimal covering of the domain by balls of equal radius
+in the early 1970s. For functions of one variable, Horst and Tuy
+\cite[Section~XI.1.1]{HorstTuy1996} state that in the worst case a best sequential (adaptive)
+strategy needs as many evaluations as a best passive one, which fixes all points in advance, and
+credit this to Ivanov \cite{Ivanov1972} and Sukharev \cite{Sukharev1985}, among others. We could
+not consult Sukharev's and Ivanov's papers, and what follows about them rests on secondary
+sources: the abstract of \cite{Sukharev1972}, \cite[Section~5.2.3]{LaValle2006} and
+\cite{Zilinskas2013}. According to these, Sukharev reduced the optimal strategies for Lipschitz
+functions to optimal coverings of the domain by balls of equal radius
 \cite{Sukharev1971,Sukharev1972}; see \v{Z}ilinskas \cite{Zilinskas2013} for an extension to
 several objectives. For the cube in the sup norm the optimal covering is given by the centres of a
 grid of equal subcubes (the ``Sukharev grid''): $k$ points have covering radius at least
 $1/(2\fl{k^{1/n}})$ \cite[Section~5.2.3]{LaValle2006}, where this is credited to
 \cite{Sukharev1971}. Together these results give the exact value $(\fl{L/(2\varepsilon)} + 1)^n$
 for methods that answer with a test point (Theorem~\ref{thm:warmup} below); in dimension one Horst
-and Tuy record the count $\cl{L(b-a)/(2\varepsilon)}$ for the non-strict goal
-\cite[p.~606]{HorstTuy1996}, which agrees with Remark~\ref{rem:nonstrict}. We do not claim
-Theorem~\ref{thm:warmup} as new. We have not found Theorem~\ref{thm:main}, which allows the answer
-to be any point, stated in the sources available to us; it may well be contained in Sukharev's
-general minimax framework \cite[Chapter~4]{Sukharev1992}, which we could not consult. Nor have we
-found the two gaps of Section~\ref{sec:nesterov} discussed in print.
+and Tuy note that $\cl{L(b-a)/(2\varepsilon)}$ equidistant evaluations suffice for the
+non-strict goal \cite[p.~606]{HorstTuy1996}, in agreement with Remark~\ref{rem:nonstrict}. We do
+not claim Theorem~\ref{thm:warmup} as new. Global optimization is also a standard problem of
+information-based complexity, which compares adaptive and nonadaptive information and lets the
+answer be any function of the information \cite{TWW1988,Novak1988,Wasilkowski1984}. We have not
+found Theorem~\ref{thm:main}, which allows the answer to be any point, stated in the sources
+available to us; it may well be contained in Sukharev's general minimax framework
+\cite[Chapter~4]{Sukharev1992} or in the literature of information-based complexity, neither of
+which we could consult. Nor have we found the two gaps of Section~\ref{sec:nesterov} discussed in
+print.
 % TODO(check): Sukharev's papers [Sukharev1971, Sukharev1972, Sukharev1985] and book
 % [Sukharev1992] and Ivanov's paper [Ivanov1972] were not accessible to us. What is attributed to
 % them rests on Horst-Tuy (p. 606-607, checked), LaValle (Section 5.2.3, checked online) and the
@@ -216,15 +225,19 @@ of maps $\nu_M, \omega_M$ from histories to $\R^n$: the next test point and the 
 after $N$ calls of the oracle the method answers $\bar x = \omega_M(h_N)$. The method
 \emph{solves the class with $N$ calls} if $f(\bar x) - f^* < \varepsilon$ for every
 $f \in \F_L$. It \emph{answers with a test point} if $\bar x \in \{x_0, \dots, x_{N-1}\}$ on every
-$f$. Let $C(n, L, \varepsilon)$ be the least $N$ such that some method solves the class with $N$
+$f \in \F_L$. Let $C(n, L, \varepsilon)$ be the least $N$ such that some method solves the class
+with $N$
 calls, and $\Ct(n, L, \varepsilon)$ the same for methods that answer with a test point.
 \end{definition}
 
 This is Nesterov's general iterative scheme \cite[(1.1.3)]{Nesterov2018} with a zero-order
 oracle under the local black box concept; the method may be adaptive. A method that stops after
 at most $N$ calls on every $f$ is covered by padding: it makes further calls, say at the origin,
-whose values it ignores, until $N$ calls are made. The goal is the strict inequality of Nesterov's class $P_\infty$; for the
-non-strict goal of \cite[(1.1.7)]{Nesterov2018} see Remark~\ref{rem:nonstrict}. Nesterov
+whose values it ignores, until $N$ calls are made. The scheme (1.1.3) calls the oracle at its
+starting point before anything else, so there $N \ge 1$; methods without calls, which matter
+only for $n = 0$ or $\varepsilon > L/2$, exist only in our model. The goal is the strict
+inequality of Nesterov's class $P_\infty$; for the non-strict goal of \cite[(1.1.7)]{Nesterov2018}
+see Remark~\ref{rem:nonstrict}. Nesterov
 requires $\bar x \in \B$; our lower bounds hold without this requirement, and the method that
 attains them stays in $\B$, so the complexities are the same. The lower bounds use only the
 following property of methods.
@@ -275,7 +288,8 @@ Let $n = 1$ and $p = 2$, so $X_1 = [0, \frac12]$ and $X_2 = [\frac12, 1]$. The s
 $\frac12$ lies in both boxes, although $N = 1 < 2 = p^n$. In dimension $n$, the centre
 $(\frac12, \dots, \frac12)$ lies in all $2^n$ boxes for $p = 2$ (Figure~\ref{fig:gaps}(a)).
 In general, the $\cl{p/2}^n$ points whose coordinates are of the form $(2k-1)/p$,
-$1 \le k \le \cl{p/2}$, meet every one of the $p^n$ closed boxes.
+$1 \le k \le \cl{p/2}$, meet every one of the $p^n$ closed boxes; for $p \ge 2$ these are fewer
+than $p^n$ points.
 \end{example}
 
 The repair is to count in open boxes. The tent $\bar f$ is nonzero exactly on the open box
@@ -294,7 +308,11 @@ in the free box, then $\bar f(\bar x) < 0$, and the method may succeed on $\bar 
 let $n = 1$, $\varepsilon = L/4$ (so $p = 2$), and let the method evaluate $f$ at $\frac14$ and
 answer $\frac34$ whatever it sees. The box without test points is $X_2 = [\frac12, 1]$, and
 $\bar f(x) = \min\{0, L|x - \frac34| - \varepsilon\}$ has its minimum at the answer. (The method
-fails on the tent centred at $1$, but the proof does not show this.) There are two repairs:
+fails on the tent centred at $1$, but the proof does not show this.) If the method also had to
+return the value $f(\bar x)$, as $G(p)$ does with its output $(\bar x, f(\bar x))$
+\cite[(1.1.6)]{Nesterov2018}, then $\bar x$ would have to be evaluated, and the gap would not
+arise; but the class $P_\infty$ asks only for $\bar x$, and the scheme (1.1.3) only forms an
+output $\bar x$. There are two repairs:
 restrict the theorem to methods that answer with a test point, such as $G(p)$; or treat the
 answer as one more point that the free box must avoid, which needs $N + 1 < p^n$ and yields only
 $N \ge p^n - 1$. Section~\ref{sec:exact} shows how to do better.
@@ -303,8 +321,9 @@ Finally, the hypothesis $\varepsilon < L/2$ is not needed: for $n \ge 1$ the bou
 $\fl{L/(2\varepsilon)}^n$ is $0$ for $\varepsilon > L/2$, and it is $1$ for
 $\varepsilon = L/2$, where in fact $2^n$ calls are needed, with the hard functions centred at the
 corners $\{0, 1\}^n$ of the cube (Theorem~\ref{thm:main}).\footnote{For $n = 0$ the statement
-fails: $B_0$ is a single point, no call is needed, and $\fl{L/(2\varepsilon)}^0 = 1$ (with
-$0^0 = 1$).}
+fails in our model, where a method may answer without a call: $B_0$ is a single point, and
+$\fl{L/(2\varepsilon)}^0 = 1$ (with $0^0 = 1$). In the scheme (1.1.3), which always makes a
+first call, it holds.}
 
 \begin{figure}[t]
 \centering
@@ -337,7 +356,7 @@ $0^0 = 1$).}
   \draw[<->] (0.4,0.2) -- (0.8,0.2);
   \node[above] at (0.6,0.2) {\footnotesize $2\varepsilon/L$};
   \draw[<->] (0.9,0) -- (0.9,-0.35) node[midway, right] {\footnotesize $\varepsilon$};
-  \draw[|-|, gray] (0.15,-0.5) -- (1.05,-0.5);
+  \draw[|-|, gray] (0.3,-0.5) -- (0.9,-0.5);
   \node[gray, below] at (0.6,-0.5) {\footnotesize box of width $1/p$};
 \end{tikzpicture}\\[1ex]
 {\small (b)}
@@ -371,12 +390,13 @@ $0^0 = 1$).}
 \end{minipage}
 \caption{(a) Nesterov's closed boxes $X_\alpha$ for $p = 2$ overlap on their faces; the test
 point $(\frac12, \frac12)$ lies in all four (Gap~1). (b) The tent of the resisting oracle is
-nonzero only on an open interval of width $2\varepsilon/L$, which can be narrower than the box of
-width $1/p$ that contains it. (c) The repaired and sharpened construction of
+nonzero only on an open interval of width $2\varepsilon/L$, which lies in the box of width $1/p$
+around its centre (the repair of Gap~1). (c) The repaired and sharpened construction of
 Theorem~\ref{thm:warmup}(a) for
 $L/(2\varepsilon) = 2.5$, so $p = 2$ and $q = 3$. The $q^2 = 9$ points of $\Gamma$ (circles) have
 spacing $2\varepsilon/L$, and the open squares of radius $\varepsilon/L$ around them (dashed) are
-disjoint; the outer ones stick out of the unit square (thick). Seven test points (dots) and the
+disjoint; only their centres lie in the unit square (thick), and the outer ones stick out. Seven
+test points (dots) and the
 answer $\bar x$ (cross) meet eight squares, and the tent $T_c$ hides in the ninth (shaded by
 level sets). Nesterov's count has only $p^2 = 4$ boxes.}
 \label{fig:gaps}
@@ -410,10 +430,12 @@ $\R^n$, satisfies $T_c \ge -\varepsilon$ and $T_c(c) = -\varepsilon$, so $\min_{
 \end{lemma}
 
 The open boxes $\{x : \nrm{x - c} < r\}$, $c \in \Gamma$, are the hiding places of the
-resisting oracle. Nesterov's boxes have width $1/p \ge 2r$, and only $p$ of them fit along each
-axis; boxes of the tent's own width $2r$, centred at $0, 2r, \dots, 2r(q-1)$, fit $q = p + 1$
-times, the outer ones sticking out of the cube (Figure~\ref{fig:gaps}(c)). This is the whole source
-of the improvement from $p^n$ to $q^n$.
+resisting oracle. Only their centres need to lie in $\B$; the outer ones stick out of the cube
+(Figure~\ref{fig:gaps}(c)). So $q = p + 1$ of them fit along each axis, centred at
+$0, 2r, \dots, 2r(q-1)$, the first and the last on the faces of the cube, while only $p$ of
+Nesterov's boxes, which lie in the cube, fit. This is the whole source of the improvement from
+$p^n$ to $q^n$; the width of the tent plays no role in it beyond $2r \le 1/p$. (The centres
+$j/p$, $0 \le j \le p$, of Nesterov's spacing would serve as well.)
 
 \subsection{Warm-up: methods that answer with a test point}
 
@@ -497,8 +519,13 @@ $\varepsilon \le L/2$, a method needs a call by (b), hence $q^n$ calls by (a); a
 $n = 0$ or $\varepsilon > L/2$.
 \end{proof}
 
+In Nesterov's scheme (1.1.3), which always makes a call, part (a) alone gives the complexity
+$q^n$ for all $n \ge 0$, $L \ge 0$ and $\varepsilon > 0$.
+
 The proof interpolates between two extremes. If the answer is a test point ($s = 0$), then
-$a = 0$, and $f$ is essentially the tent $T_c$ of Theorem~\ref{thm:warmup}. If the answer is far
+$a = 0$, and $f = \min\{L\, d(x, X), L\nrm{x - c} - \varepsilon\}$, which, like the tent $T_c$
+of Theorem~\ref{thm:warmup}, vanishes on $X$ and takes the value $-\varepsilon$ at $c$. If the
+answer is far
 from all test points ($s \ge r$), then $b = 0$: $f$ is raised by $\varepsilon$ at the answer and
 is $0$ at the free grid point $c$. In between, the answer may lie close to $x_{k_0}$, and then
 $x_{k_0}$ and $\bar x$ together use up only one hiding place.
@@ -529,14 +556,19 @@ formalized as well (Table~\ref{tab:names}).
 \end{remark}
 
 \begin{remark}[Other norms]\label{rem:norms}
-Let $L > 0$, let $\|\cdot\|$ be any norm on $\R^n$, and let $X$ be the test points of a method
-that answers with a test point, on the zero function. If some $z \in \B$ has
+Let $L > 0$, let $\|\cdot\|$ be any norm on $\R^n$, and let the class $\F_L$ be defined with
+$\|\cdot\|$ in place of the sup norm. Let $X$ be the test points of a method that answers with a
+test point, on the zero function. If some $z \in \B$ has
 $\|x - z\| \ge \varepsilon/L$ for all $x \in X$, then the tent $\min\{0, L\|x - z\| -
 \varepsilon\}$ of Lemma~\ref{lem:tent}, with $\|\cdot\|$ in place of the sup norm, vanishes on
 $X$, and the method fails on it. So the method fails unless the open balls of radius
 $\varepsilon/L$ around $X$ cover $\B$. Conversely, the passive method on the centres of such a
 covering succeeds if the centres lie in $\B$. This may be assumed for every $\ell_p$ norm, since
-clipping the coordinates to $[0, 1]$ does not increase distances to points of $\B$. This
+clipping the coordinates to $[0, 1]$ does not increase distances to points of $\B$. The proof
+of Theorem~\ref{thm:main}(a) works in any norm as well: it uses the grid only to find a point
+$c \in \B$ at distance at least $\varepsilon/L$ from $\bar x$ and from the $x_k$, $k \ne k_0$.
+So for methods with at least one call and an arbitrary answer, too, the complexity is the least
+number of open balls of radius $\varepsilon/L$ that cover $\B$. This
 is Sukharev's covering formulation \cite{Sukharev1971}. In the sup norm the cube is tiled by
 cubes, and the least covering has $q^n$ balls; in the Euclidean norm the least number has no
 closed form, and a packing argument as in Lemma~\ref{lem:grid} gives only a lower bound. This
@@ -597,7 +629,11 @@ theorem isLeast_ite_pow [Fintype ι] (L : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
 
 \paragraph{How faithful the model is.}
 The model is Definition~\ref{def:method}: deterministic, possibly adaptive methods with a fixed
-number of calls (stopping rules are covered by padding). Randomized methods are not covered.
+number of calls (stopping rules are covered by padding). Randomized methods are not covered. In
+\lean{isLeast_pow_output_eq_query} a method answers with a test point on every function, not
+only on $\F_L$; the lower bound \lean{pow_le_of_forall_output_eq_query} assumes it only on
+$\F_L$, and the uniform grid method does it on every function, so both readings give the same
+value.
 Test points and answers may lie anywhere, and functions of the class are arbitrary outside $\B$;
 the hard functions of the proofs are $L$-Lipschitz on all of $\R^n$, and the uniform grid method
 evaluates and answers in $\B$, so neither choice changes the complexity. The oracle is exact,
@@ -649,7 +685,8 @@ particular there is no \lean{sorry}. What the check cannot guarantee is that the
 mean what we intend. For this reason the model is small (Listing~\ref{lst:model}), the main
 statements quantify over all methods and functions, and they can be read in full. This note
 describes commit \texttt{3989703} of the library,\footnote{Full hash
-\texttt{39897039c3200d85757d90e20b3c5360e74b4b1b}.} built with Lean \texttt{v4.37.0-rc1} and Mathlib commit \texttt{d747d52}. The file has 1038 lines,
+\texttt{39897039c3200d85757d90e20b3c5360e74b4b1b}.} built with Lean \texttt{v4.37.0-rc1} and
+Mathlib commit \texttt{d747d52}. The file has 1038 lines,
 including the documentation, with 8 definitions and 40 theorems.
 
 \paragraph{How the gaps were found.}
@@ -677,7 +714,8 @@ A review of the note by Gemini, a large language model of Google, found an impre
 Remark~\ref{rem:nonstrict} and an undefined variable in Remark~\ref{rem:norms}, both in remarks
 that were not formalized at the time. Both are corrected, and the coordinating agent then
 formalized Remark~\ref{rem:nonstrict}. Lean checked all formal proofs. Not formalized are
-Remark~\ref{rem:norms}, the general case of Example~\ref{ex:overlap} and the example for Gap~2. The human author proposed writing this note,
+Remark~\ref{rem:norms}, the general case of Example~\ref{ex:overlap} and the example for Gap~2. The
+human author proposed writing this note,
 set the direction of the library, and is responsible for the content.
 
 {\small\raggedright
