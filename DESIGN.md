@@ -168,6 +168,11 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   in `ConvexAnalysis.IntervalArith`, so a later Mathlib instance cannot clash. Mathlib's `inclusion` tactic (merged
   PRs #42850, #45638, #46487; #46628 open) computes enclosures with dyadic intervals and has the inclusion property
   only; `IntervalArithmetic.lean` bridges its intervals to `NonemptyInterval ℝ`.
+- Ball arithmetic (2026-11-30): no Mathlib PR for "ball arithmetic" except the `inclusion` tactic (#42850), none for
+  "radii polynomial", "midpoint radius", "computer-assisted proof", "rigorous numerics" or "validated numerics".
+  `BallArithmetic.lean` registers balls as `Inclusion.ToSet` (with `Refine` and `Coarsen`) but no tactic extension,
+  since the tactic computes in the kernel with dyadic centers and `Ball ℝ` is the mathematical model. The examples use
+  `dyadic_interval`, whose proofs check in the kernel; the axiom check confirms that no extra axiom enters.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

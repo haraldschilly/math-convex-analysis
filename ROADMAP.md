@@ -336,7 +336,21 @@ interval methods of M10 and say something about verified global optimization.
   range with overestimation `n L w²` (Krawczyk–Nickel, quadratic); interval branch and bound (Moore–Skelboe) with the
   natural extension or the mean value form converges, via `BranchAndBound.lean`; a bridge to the intervals of
   Mathlib's `inclusion` tactic. Not done: interval differentiation of expressions, the bridge for all operations
-- [ ] **ball arithmetic** and the radii polynomial theorem, with a computer-assisted existence proof checked in Lean
+- [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
+  order; `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the inverse (Neumann series) with the
+  inclusion property and isotonicity; rounding as any enlargement; balls in `ℝ` are intervals, and the ball product
+  overestimates the interval product by at most `3/2` (Rump); an `Inclusion.ToSet` instance for Mathlib's `inclusion`
+  tactic
+- [x] **the radii polynomial theorem** (`RadiiPolynomial.lean`, Day–Lessard–Mischaikow; van den Berg–Lessard): for
+  `F` with an injective approximate inverse `A`, `‖A F x̄‖ ≤ Y`, `‖1 - A F' x‖ ≤ Z` on the ball and `Y + Z r ≤ r`,
+  a unique zero in the ball (Banach's fixed point theorem for `x - A F x`); the forms with `Z₀ + Z₁ r`, with a
+  Lipschitz derivative (`Y + Z₀ r + Z₂ r²/2 ≤ r`) and an explicit radius, in finite dimension and on `ℝ`; Kantorovich's
+  radius as the root of a radii polynomial and convergence of the simplified Newton method; a ball Krawczyk test
+- [x] **computer-assisted existence proofs checked by Lean** (`BallArithmeticExamples.lean`): `x = exp (-x)` has
+  exactly one solution in `0.5671432904 ± 10⁻¹⁰`, with the bounds computed by Mathlib's `dyadic_interval` tactic in
+  the kernel (no extra axioms); `x² = 2` near `1.41421356`; the intersection of the circle `x² + y² = 4` and the
+  hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Not done: an `inclusion` extension for dyadic balls, complex
+  or matrix examples
 
 ## Paper
 

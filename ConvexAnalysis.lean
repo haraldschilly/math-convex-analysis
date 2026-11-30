@@ -45,3 +45,6 @@ import ConvexAnalysis.CubicNewton
 import ConvexAnalysis.ClarkeBanach
 import ConvexAnalysis.BranchAndBound
 import ConvexAnalysis.IntervalArithmetic
+import ConvexAnalysis.BallArithmetic
+import ConvexAnalysis.BallArithmeticExamples
+import ConvexAnalysis.RadiiPolynomial
