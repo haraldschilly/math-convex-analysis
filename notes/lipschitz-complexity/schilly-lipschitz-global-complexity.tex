@@ -120,8 +120,8 @@
   methods that answer with a test point, this value can also be derived from classical results of
   Sukharev on optimal coverings and on passive versus sequential search; we give a short
   self-contained proof by a resisting oracle that also covers methods with an arbitrary answer.
-  The main results are formalized in Lean~4 with Mathlib, and the formalization is how the gaps
-  were found. The formal proofs and this note were written by an AI system and
+  The main results are formalized in Lean~4 with Mathlib, and the gaps were found while preparing
+  the formalization. The formal proofs and this note were written by an AI system and
   checked by Lean.
 \end{abstract}
 
@@ -154,7 +154,7 @@ proof is a tent of width $2\varepsilon/L$, and this width, not the width
 $1/\fl{L/(2\varepsilon)}$ of the boxes, determines how many disjoint hiding places for the
 minimum fit into the cube. \emph{A formal verification} (Section~\ref{sec:lean}): the main
 results are proved in the proof assistant Lean~4 \cite{deMouraUllrich2021} with its
-mathematical library Mathlib \cite{mathlib2020}, and the two gaps were found while writing these
+mathematical library Mathlib \cite{mathlib2020}, and the two gaps were found while preparing these
 formal proofs.
 
 \paragraph{Related work.}
@@ -648,19 +648,20 @@ Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.
 particular there is no \lean{sorry}. What the check cannot guarantee is that the definitions
 mean what we intend. For this reason the model is small (Listing~\ref{lst:model}), the main
 statements quantify over all methods and functions, and they can be read in full. This note
-describes the tag \texttt{lipschitz-note-v1} of the library, whose Lean code is that of commit
-\texttt{3989703},\footnote{Full hash \texttt{39897039c3200d85757d90e20b3c5360e74b4b1b}.} built
-with Lean \texttt{v4.37.0-rc1} and Mathlib commit \texttt{d747d52}. The file has 1038 lines,
+describes commit \texttt{3989703} of the library,\footnote{Full hash
+\texttt{39897039c3200d85757d90e20b3c5360e74b4b1b}.} built with Lean \texttt{v4.37.0-rc1} and Mathlib commit \texttt{d747d52}. The file has 1038 lines,
 including the documentation, with 8 definitions and 40 theorems.
 
 \paragraph{How the gaps were found.}
-The formalization first followed Nesterov's proof. The step ``$N < p^n$ test points leave a box
-free'' needs a pigeonhole argument whose hypothesis, that each test point lies in at most one
-box, is false for closed boxes; the counterexample of Example~\ref{ex:overlap} for $p = 2$ is now
-a theorem of the library. The step ``the method can find only $\bar x$ with $f(\bar x) = 0$''
-needs a hypothesis on the answer that the model of the general iterative scheme does not
-provide. A proof assistant forces both questions: which boxes a point on a face belongs to, and
-what the method may answer.
+The gaps were found while the formal proof was being prepared, before any Lean code was
+written: to state Nesterov's argument precisely enough for Lean, two points that the text leaves
+open had to be settled. The step ``$N < p^n$ test points leave a box free'' is a pigeonhole
+argument whose hypothesis, that each test point lies in at most one box, is false for closed
+boxes; the counterexample of Example~\ref{ex:overlap} for $p = 2$ is now a theorem of the
+library. The step ``the method can find only $\bar x$ with $f(\bar x) = 0$'' needs a hypothesis
+on the answer that the general iterative scheme does not provide. The first Lean version
+already used the repaired argument. A proof assistant forces both questions: which boxes a point
+on a face belongs to, and what the method may answer.
 
 \section{Use of AI}\label{sec:ai}
 
