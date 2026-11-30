@@ -382,7 +382,11 @@ and lower complexity bounds, which show what no method can do better.
   goal `≤ ε` the complexity is `⌈L/(2ε)⌉ⁿ` (`isLeast_ceil_pow_output_eq_query`, `isLeast_ite_ceil_pow`; no query if
   `n = 0` or `ε ≥ L/2`), so Corollary 1.1.1 uses one grid point per axis too many when `L/(2ε)` is an integer; this
   was Remark 4.6 of the note `notes/lipschitz-complexity`, where a review found an error in the unformalized case
-  `ε = L/2`. Open: the formal comparison with the Lipschitz branch-and-bound bound
+  `ε = L/2`. Literature (checked against the originals on 2026-11-30): as an optimal worst-case error the value
+  is Sukharev 1971 (best-query answers, passive = sequential, the cube in (2.7)) and, for adaptive methods with an
+  arbitrary answer, Novak 1988, Proposition 1.3.6, with the same proof idea; the library adds the complexity form for
+  the strict goal with all edge cases and the formal proof. Open: the formal comparison with the Lipschitz
+  branch-and-bound bound
 - [~] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1], Nesterov 2005): for `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u`
   and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and differentiable with gradient
   `A† u_μ x` (the unique maximizer, a proximal point), the gradient is `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and

@@ -26,7 +26,11 @@ may answer anywhere alike; the only exception is that the latter need no query i
 [Nesterov, Corollary 1.1.1][Nesterov]). The lower bound sharpens
 [Nesterov, Theorem 1.1.2][Nesterov]; its proof is a resisting oracle: it answers `0` to every
 query, and a function of slope `L` that vanishes at the queries, but whose value at the answer is
-`ε` above its value somewhere else in the box, is invisible to the method.
+`ε` above its value somewhere else in the box, is invisible to the method. In the equivalent form
+of an optimal worst-case error the value is classical: for methods that answer with the best
+query it is due to Sukharev ([Sukharev1971], with the covering of the cube in (2.7)), and for
+adaptive methods that may answer anywhere to Novak ([Novak, Proposition 1.3.6][Novak1988]),
+whose proof uses the same idea as `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_add_le_output`.
 
 ## Main definitions
 
@@ -102,8 +106,8 @@ query, and a function of slope `L` that vanishes at the queries, but whose value
   number `N` of queries is a parameter of the run, not of the method. Query points and answers
   may lie anywhere in `ι → ℝ`, and the functions of the class are `L`-Lipschitz on `[0, 1]ⁿ` and
   arbitrary outside; the lower bounds hold for all methods, and the uniform grid method queries
-  and answers in the box, so the complexity is the same for methods that stay in the box. The goal is strict,
-  `f x̂ - min f < ε`, as in [Nesterov, Theorem 1.1.2][Nesterov]; the goal (1.1.7) of
+  and answers in the box, so the complexity is the same for methods that stay in the box. The
+  goal is strict, `f x̂ - min f < ε`, as in [Nesterov, Theorem 1.1.2][Nesterov]; the goal (1.1.7) of
   [Nesterov, Corollary 1.1.1][Nesterov] is `f x̂ - min f ≤ ε`. The results for it follow from
   those for the strict goal with a slightly larger `ε'`
   (`ConvexAnalysis.ZeroOrder.exists_lt_ceil_le_floor_add_one`).
@@ -148,6 +152,10 @@ query, and a function of slope `L` that vanishes at the queries, but whose value
 
 * [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
   Section 1.1.3 (Theorems 1.1.1 and 1.1.2, Corollary 1.1.1).
+* [A. G. Sukharev, *Optimal strategies of the search for an extremum*][Sukharev1971], USSR
+  Comput. Math. Math. Phys. 11(4), 1971.
+* [E. Novak, *Deterministic and Stochastic Error Bounds in Numerical Analysis*][Novak1988],
+  Lecture Notes in Mathematics 1349, Springer, 1988, Section 1.3.6.
 
 ## Tags
 
