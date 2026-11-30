@@ -370,13 +370,16 @@ interval methods of M10 and say something about verified global optimization.
 
 From Nesterov's *Lectures on Convex Optimization* (2nd ed., 2018): the smoothing technique for nonsmooth problems,
 and lower complexity bounds, which show what no method can do better.
-- [~] **lower bound for global optimization** (`GlobalComplexity.lean`, [Nesterov, Section 1.1.3]): a model of
-  deterministic adaptive zero-order methods (a method sees `f` only through its values at its queries); for every
-  method and every `N` with `N + 1 < (⌊L / (2ε)⌋ + 1)ⁿ` there is an `L`-Lipschitz `f` (sup norm) on which the method's
-  answer after `N` queries is not `ε`-optimal on `[0, 1]ⁿ`, hence at least `⌊L / (2ε)⌋ⁿ` queries are needed
-  (Theorem 1.1.2, slightly sharper); the resisting oracle answers `0`, and a tent function hides in an unqueried grid
-  cell. Open: the uniform grid method as the matching upper bound (Theorem 1.1.1, Corollary 1.1.1), and the formal
-  comparison with the Lipschitz branch-and-bound bound `max 1 ((K ‖b - a‖ / ε)ⁿ)`
+- [x] **the complexity of global optimization** (`GlobalComplexity.lean`, [Nesterov, Section 1.1.3]): a model of
+  deterministic adaptive zero-order methods; the uniform grid method (Theorem 1.1.1, Corollary 1.1.1 in the strict
+  form); the resisting-oracle lower bound, sharpened from Nesterov's `⌊L/(2ε)⌋ⁿ` (Theorem 1.1.2) to
+  `(⌊L/(2ε)⌋ + 1)ⁿ`; hence the **exact complexity** `(⌊L/(2ε)⌋ + 1)ⁿ` of finding an `ε`-optimal point of an
+  `L`-Lipschitz function on `[0, 1]ⁿ` (sup norm, strict goal), for methods answering with a queried point
+  (`isLeast_pow_output_eq_query`) and for all deterministic methods when `n ≥ 1` and `ε ≤ L/2`
+  (`isLeast_pow_of_two_mul_le`; otherwise no query is needed, `isLeast_ite_pow`). The textbook proof of Theorem 1.1.2
+  has two repairable gaps, documented in the file: it counts test points in overlapping closed boxes
+  (`exists_forall_norm_sub_gridPoint_two_le`), and the method's answer need not be a test point. Open: the formal
+  comparison with the Lipschitz branch-and-bound bound
 - [~] **smoothing** (`Smoothing.lean`, [Nesterov, Section 6.1], Nesterov 2005): for `f x = sup_{u ∈ Q} ⟪A x, u⟫ - φ u`
   and a `σ`-strongly convex prox-function `d`, the smoothing `f_μ` is convex and differentiable with gradient
   `A† u_μ x` (the unique maximizer, a proximal point), the gradient is `‖A‖² / (μ σ)`-Lipschitz (Theorem 6.1.1), and
