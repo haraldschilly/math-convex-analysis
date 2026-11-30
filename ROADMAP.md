@@ -108,7 +108,7 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
 ## M5. Duality and KKT
 - [x] Fenchel–Rockafellar duality: weak duality for every `f`, `g`, `A`; strong duality with dual attainment and no
   primal minimizer if `g` is bounded above near `A x₀`, `x₀ ∈ dom f` (`FenchelRockafellar.lean`, via the sandwich
-  theorem `exists_affine_sandwich`); primal–dual and primal optimality conditions; Fenchel duality (`A = id`)
+  theorem `exists_affine_sandwich` in `SumRule.lean`); primal–dual and primal optimality conditions; Fenchel duality (`A = id`)
 - [x] Lagrangian duality for `min f₀ x` s.t. `gᵢ x ≤ 0`, `A x = b` (Hilbert `H`, finite-dimensional `K`): weak duality
 - [x] Slater's condition implies strong duality and existence of a dual solution, without a primal minimizer:
   `exists_le_lagrangian_of_le` (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`; `ν` from the
@@ -128,12 +128,12 @@ need only be feasible) needs no relative interior for real valued `f₀`, `gᵢ`
 primal minimizer, which needs separation with a polyhedral set [R, Section 20].
 
 Strong Fenchel–Rockafellar duality without attainment of the primal infimum comes from the sandwich theorem
-(`exists_affine_sandwich`, the separation of the sum-rule proof); the qualification is the continuity form only.
+(`exists_affine_sandwich`, from which the sum rule is derived); the qualification is the continuity form only.
 Open, not needed for M6 and M7: the relative-interior qualification of [R, Section 31] and the strong relative interior
 of [BC]; the exact formulas `(f ∘ A)* u = min {f* w | A† w = u}` and `(f + g)* = f* □ g*` under continuity (short
 corollaries of strong duality); Lagrangian strong duality without continuity of `f₀`, `gᵢ` and completeness in infinite
 dimension (via the value function on `range A`; in finite dimension it holds,
-`exists_le_lagrangian_of_le_of_finiteDimensional`); deriving the sum rule from the sandwich theorem (for the cleanup).
+`exists_le_lagrangian_of_le_of_finiteDimensional`).
 
 Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone.innerDual ({x} - C)`
 (`Mathlib/Analysis/Convex/Cone/InnerDual.lean`), which connects it to Mathlib's cone duality and Farkas lemmas.

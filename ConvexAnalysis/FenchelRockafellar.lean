@@ -13,12 +13,9 @@ public import ConvexAnalysis.SumRule
 
 ## Main results
 
-* `ConvexAnalysis.exists_affine_sandwich`: the **sandwich theorem**. If `f + g ∘ A ≥ c` for convex
-  `f : H → EReal`, `g : K → EReal`, a bounded linear map `A`, and `g` is bounded above near `A x₀`
-  for a point `x₀ ∈ dom f`, then an affine function separates: there are `w : K` and `β : ℝ` with
-  `β + ⟪z, w⟫ ≤ g z` for all `z` and `c - β - ⟪A y, w⟫ ≤ f y` for all `y`.
 * `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`: **strong Fenchel–Rockafellar
-  duality** under the same qualification: some `w` attains
+  duality** for convex `f : H → EReal`, `g : K → EReal` and a bounded linear map `A`, if `g` is
+  bounded above near `A x₀` for a point `x₀ ∈ dom f`: some `w` attains
   `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`; with
   `iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp` the dual value equals the primal value. No primal
   minimizer is needed.
@@ -30,10 +27,10 @@ public import ConvexAnalysis.SumRule
 
 ## Implementation notes
 
-The sandwich theorem separates the interior of `epi g` from the image under `A × id` of
-`{(y, t) | f y ≤ c - t}`, as in the proof of the sum rule; the qualification makes the separating
-functional non-vertical. Weak duality, `sup ≤ inf` for every `f`, `g` and `A`, is
-`iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in `ConvexAnalysis.Conjugate`.
+Strong duality follows from the sandwich theorem `exists_affine_sandwich` of
+`ConvexAnalysis.SumRule`, applied to the infimum `c` of `f + g ∘ A`. Weak duality, `sup ≤ inf` for
+every `f`, `g` and `A`, is `iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in
+`ConvexAnalysis.Conjugate`.
 
 ## References
 
@@ -54,106 +51,6 @@ namespace ConvexAnalysis
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
   {f : H → EReal} {g : K → EReal}
-
-omit [CompleteSpace H] in
-/-- **Sandwich theorem** (Borwein–Lewis; the continuity form of [ET, Chapter I]): if
-`c ≤ f y + g (A y)` for all `y`, for convex `f`, `g`
-with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, then there are `w` and `β` with
-`β + ⟪z, w⟫ ≤ g z` for all `z` and `c - β - ⟪A y, w⟫ ≤ f y` for all `y`. -/
-theorem exists_affine_sandwich (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
-    (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) {c : ℝ}
-    (hc : ∀ y, (c : EReal) ≤ f y + g (A y)) :
-    ∃ w : K, ∃ β : ℝ, (∀ z, ((β + ⟪z, w⟫_ℝ : ℝ) : EReal) ≤ g z) ∧
-      ∀ y, ((c - β - ⟪A y, w⟫_ℝ : ℝ) : EReal) ≤ f y := by
-  -- `f` and `g` are greater than `⊥`
-  have hb := fun y ↦ EReal.bot_lt_add_iff.1 ((EReal.bot_lt_coe c).trans_le (hc y))
-  have hfb : ∀ y, ⊥ < f y := fun y ↦ (hb y).1
-  have hint₀ : A x₀ ∈ interior (effectiveDomain g) := by
-    rw [mem_interior_iff_mem_nhds]
-    exact hM.mono fun z hz ↦ hz.trans_lt (EReal.coe_lt_top M)
-  have hgb : ∀ z, ⊥ < g z := hg.bot_lt_of_mem_interior hint₀ (hb x₀).2
-  -- the set below `c - f`, mapped to `K × ℝ`
-  set B₀ : Set (H × ℝ) := {p | f p.1 ≤ ((c - p.2 : ℝ) : EReal)}
-  have hB₀c : Convex ℝ B₀ := by
-    intro p hp q hq s t hs ht hst
-    have h := hf.apply_smul_add_smul_le (show f p.1 ≤ _ from hp) (show f q.1 ≤ _ from hq) hs ht hst
-    show f (s • p + t • q).1 ≤ ((c - (s • p + t • q).2 : ℝ) : EReal)
-    simp only [Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
-    refine h.trans_eq ?_
-    congr 1
-    obtain rfl : t = 1 - s := by linarith
-    ring
-  set L : H × ℝ →ₗ[ℝ] K × ℝ := (A : H →ₗ[ℝ] K).prodMap LinearMap.id
-  have hL' : ∀ p : H × ℝ, L p = (A p.1, p.2) := fun p ↦ rfl
-  set B : Set (K × ℝ) := L '' B₀
-  have hBc : Convex ℝ B := hB₀c.linear_image L
-  have hdisj : Disjoint (interior (epigraph g)) B := by
-    rw [Set.disjoint_left]
-    rintro _ hA ⟨⟨y, t⟩, hyB, rfl⟩
-    rw [hL'] at hA
-    have h1 : g (A y) < t := lt_of_mem_interior_epigraph hA
-    have h2 : f y ≤ ((c - t : ℝ) : EReal) := hyB
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, g (A y) = r :=
-      ⟨_, (EReal.coe_toReal (h1.trans (EReal.coe_lt_top t)).ne (hgb _).ne').symm⟩
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, f y = s :=
-      ⟨_, (EReal.coe_toReal (h2.trans_lt (EReal.coe_lt_top _)).ne (hfb y).ne').symm⟩
-    have h3 := hc y
-    rw [hr, EReal.coe_lt_coe_iff] at h1
-    rw [hs, EReal.coe_le_coe_iff] at h2
-    rw [hs, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
-    linarith
-  have hint := mem_interior_epigraph_of_eventually_le hM (lt_add_one M)
-  obtain ⟨φ, d, hφA, hφB⟩ := geometric_hahn_banach_open hg.interior isOpen_interior hBc hdisj
-  have hφepi : ∀ p ∈ epigraph g, φ p ≤ d := by
-    intro p hp
-    have hcl : p ∈ closure (interior (epigraph g)) := by
-      rw [Convex.closure_interior_eq_closure_of_nonempty_interior hg ⟨_, hint⟩]
-      exact subset_closure hp
-    exact closure_minimal (fun q hq ↦ (hφA q hq).le)
-      (isClosed_le φ.continuous continuous_const) hcl
-  -- the functional is not vertical
-  set T₀ : ℝ := c - (f x₀).toReal
-  have hx₀B : ((A x₀, min T₀ (M + 1)) : K × ℝ) ∈ B := by
-    refine ⟨(x₀, min T₀ (M + 1)), ?_, hL' _⟩
-    show f x₀ ≤ ((c - min T₀ (M + 1) : ℝ) : EReal)
-    rw [← EReal.coe_toReal (mem_effectiveDomain.1 hx₀).ne (hfb x₀).ne']
-    exact EReal.coe_le_coe_iff.2 (by have := min_le_left T₀ (M + 1); linarith)
-  have hφ0 : φ ((0 : K), (1 : ℝ)) < 0 := by
-    have h1 := hφA _ hint
-    have h2 := hφB _ hx₀B
-    rw [strongDual_prod_apply φ] at h1 h2
-    by_contra hα0
-    rw [not_lt] at hα0
-    have := mul_le_mul_of_nonneg_right (min_le_right T₀ (M + 1)) hα0
-    linarith
-  set α := φ ((0 : K), (1 : ℝ))
-  set v := (InnerProductSpace.toDual ℝ K).symm (φ.comp (ContinuousLinearMap.inl ℝ K ℝ))
-  have hsplit : ∀ z s, φ (z, s) = ⟪z, v⟫_ℝ + s * α := fun z s ↦ strongDual_prod_apply_eq_inner φ z s
-  have hpos : 0 < -α := neg_pos.2 hφ0
-  refine ⟨(-α)⁻¹ • v, (-α)⁻¹ * (-d), fun z ↦ ?_, fun y ↦ ?_⟩
-  · rcases eq_or_ne (g z) ⊤ with h | h
-    · rw [h]
-      exact le_top
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, g z = r := ⟨_, (EReal.coe_toReal h (hgb z).ne').symm⟩
-    have h1 := hφepi (z, r) (mem_epigraph.2 hr.le)
-    rw [hsplit] at h1
-    rw [hr, EReal.coe_le_coe_iff, real_inner_smul_right, ← mul_add, inv_mul_le_iff₀ hpos]
-    nlinarith
-  · rcases eq_or_ne (f y) ⊤ with h | h
-    · rw [h]
-      exact le_top
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, f y = r := ⟨_, (EReal.coe_toReal h (hfb y).ne').symm⟩
-    have hyB : ((A y, c - r) : K × ℝ) ∈ B :=
-      ⟨(y, c - r), show f y ≤ ((c - (c - r) : ℝ) : EReal) by rw [hr, sub_sub_cancel], hL' _⟩
-    have h1 := hφB _ hyB
-    rw [hsplit] at h1
-    rw [hr, EReal.coe_le_coe_iff, real_inner_smul_right]
-    have h2 : c - r ≤ (-α)⁻¹ * (⟪A y, v⟫_ℝ - d) := by
-      rw [le_inv_mul_iff₀ hpos]
-      nlinarith
-    have e : (-α)⁻¹ * (-d) = -((-α)⁻¹ * d) := by ring
-    rw [mul_sub] at h2
-    linarith
 
 /-- Strong duality when the primal value is greater than `⊥`; see
 `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`. -/
@@ -233,11 +130,6 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_mem_interior [Finite
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
   obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hAx₀
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
-
-/-- A sum of two `EReal`s that is real has real summands. -/
-theorem ereal_exists_coe_of_add_eq_coe {a b : EReal} {r : ℝ} (h : a + b = r) :
-    ∃ a' b' : ℝ, a = a' ∧ b = b' := by
-  induction a using EReal.rec <;> induction b using EReal.rec <;> simp_all [← EReal.coe_add]
 
 /-- **Primal–dual optimality conditions** [BC, Chapter 19], [R, Section 31]: at a point `x` with
 finite primal value, `A† w ∈ ∂f x` and `-w ∈ ∂g (A x)` iff the dual value at `w` equals the primal

@@ -43,12 +43,14 @@ dimension, at every interior point of the domain of a convex function with `f x 
 
 ## Implementation notes
 
-The proof of the max formula separates the interior of the epigraph, which is nonempty because
-`f` is bounded above near `x`, from the ray `{(x + t • d, f x + t α) | t ≥ 0}` (Hahn–Banach); for
-`d = 0` and `α = 0` the ray is the point `(x, f x)`. It extends the inequality to the
-whole epigraph by `closure (interior epi f) = closure (epi f)`. The separating functional is not
-vertical because the interior contains a point `(x, t)` with `t > f x`; the Riesz representation
-turns it into a vector of `H`.
+`ConvexFun.exists_separation_interior_epigraph` is the separation step shared by the max formula
+and the sandwich theorem (`ConvexAnalysis.SumRule`): the interior of the epigraph, nonempty because
+`f` is bounded above near `x₀`, is separated from a convex set `B` that meets `{x₀} × ℝ`
+(Hahn–Banach); the inequality extends to the whole epigraph by
+`closure (interior epi f) = closure (epi f)`, and the functional is not vertical because the
+interior contains points `(x₀, t)` above `B`. The max formula takes for `B` the ray
+`{(x + t • d, f x + t α) | t ≥ 0}`; for `d = 0` and `α = 0` the ray is the point `(x, f x)`. The
+Riesz representation turns the functional into a vector of `H`.
 
 ## References
 
@@ -140,6 +142,29 @@ theorem strongDual_prod_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [this, map_add, map_smul, smul_eq_mul]
   simp
 
+/-- **Non-vertical separation from the interior of an epigraph**: if a convex `f` is bounded
+above near `x₀` and a convex set `B` meets `{x₀} × ℝ` but not `interior (epi f)`, then a
+continuous linear functional `φ` with `φ (0, 1) < 0` has `φ ≤ σ` on `epi f` and `σ ≤ φ` on `B`. -/
+theorem ConvexFun.exists_separation_interior_epigraph {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → EReal} (hf : ConvexFun f) {x₀ : E} {M : ℝ}
+    (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M) {B : Set (E × ℝ)} (hB : Convex ℝ B)
+    (hdisj : Disjoint (interior (epigraph f)) B) {t₀ : ℝ} (ht₀ : (x₀, t₀) ∈ B) :
+    ∃ φ : StrongDual ℝ (E × ℝ), ∃ σ : ℝ, φ ((0 : E), (1 : ℝ)) < 0 ∧
+      (∀ p ∈ epigraph f, φ p ≤ σ) ∧ ∀ p ∈ B, σ ≤ φ p := by
+  have hint := mem_interior_epigraph_of_eventually_le hM (lt_add_one M)
+  obtain ⟨φ, σ, h1, h2⟩ := geometric_hahn_banach_open hf.interior isOpen_interior hB hdisj
+  have ht₀M : t₀ ≤ M := not_lt.1 fun h ↦
+    Set.disjoint_left.1 hdisj (mem_interior_epigraph_of_eventually_le hM h) ht₀
+  refine ⟨φ, σ, ?_, fun p hp ↦ ?_, h2⟩
+  · have h := (h1 _ hint).trans_le (h2 _ ht₀)
+    rw [strongDual_prod_apply φ x₀, strongDual_prod_apply φ x₀] at h
+    nlinarith
+  · have hcl : p ∈ closure (interior (epigraph f)) := by
+      rw [Convex.closure_interior_eq_closure_of_nonempty_interior hf ⟨_, hint⟩]
+      exact subset_closure hp
+    exact closure_minimal (fun q hq ↦ (h1 q hq).le) (isClosed_le φ.continuous continuous_const)
+      hcl
+
 variable [CompleteSpace H]
 
 /-- The functional `φ` on `H × ℝ` through the Riesz vector of `y ↦ φ (y, 0)`:
@@ -193,11 +218,8 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot :
     {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) {d : H} {α : ℝ}
     (hd : ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d)) :
     ∃ v ∈ subdifferential f x, α ≤ ⟪d, v⟫_ℝ := by
-  have hxM : f x ≤ M := hM.self_of_nhds
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
-    ⟨(f x).toReal, (EReal.coe_toReal (hxM.trans_lt (EReal.coe_lt_top M)).ne hbot.ne').symm⟩
-  have hrM : r ≤ M := EReal.coe_le_coe_iff.1 (hr ▸ hxM)
-  have hint := mem_interior_epigraph_of_eventually_le hM (lt_add_one M)
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨(f x).toReal,
+    (EReal.coe_toReal (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)).ne hbot.ne').symm⟩
   -- the ray from `(x, r)` in the direction `(d, α)`
   set B : Set (H × ℝ) := (fun t : ℝ ↦ ((x + t • d, r + t * α) : H × ℝ)) '' Ici 0 with hBdef
   have hB : Convex ℝ B := by
@@ -218,28 +240,13 @@ theorem ConvexFun.exists_mem_subdifferential_le_inner (hf : ConvexFun f) (hbot :
     · have h' := hd t ht
       rw [hr, ← EReal.coe_add] at h'
       exact (not_le.2 h) h'
-  obtain ⟨φ, σ, hφ1, hφ2⟩ := geometric_hahn_banach_open hf.interior isOpen_interior hB hdisj
-  have hx0 : ((x, r) : H × ℝ) ∈ B := ⟨0, le_rfl, by simp⟩
-  -- the inequality extends from the interior to the whole epigraph
-  have hφσ : ∀ p ∈ epigraph f, φ p ≤ σ := by
-    intro p hp
-    have hcl : p ∈ closure (interior (epigraph f)) := by
-      rw [Convex.closure_interior_eq_closure_of_nonempty_interior hf ⟨_, hint⟩]
-      exact subset_closure hp
-    exact closure_minimal (fun q hq ↦ (hφ1 q hq).le)
-      (isClosed_le φ.continuous continuous_const) hcl
+  have hx0 : ((x, r) : H × ℝ) ∈ B := ⟨0, mem_Ici.2 le_rfl, by simp⟩
+  obtain ⟨φ, σ, hφ0, hφσ, hφ2⟩ := hf.exists_separation_interior_epigraph hM hB hdisj hx0
   have hφepi : ∀ p ∈ epigraph f, φ p ≤ φ (x, r) := fun p hp ↦ (hφσ p hp).trans (hφ2 _ hx0)
-  -- the functional is not vertical, since `φ (x, M + 1) < φ (x, r)` and `M + 1 > r`
-  have hφ0 : φ ((0 : H), (1 : ℝ)) < 0 := by
-    have h1 := (hφ1 _ hint).trans_le (hφ2 _ hx0)
-    rw [strongDual_prod_apply φ x, strongDual_prod_apply φ x] at h1
-    by_contra hα0
-    rw [not_lt] at hα0
-    nlinarith [mul_nonneg (show (0 : ℝ) ≤ M + 1 - r by linarith) hα0]
   refine ⟨_, hasSubgradientAt_of_forall_mem_epigraph_le φ hφ0 hr hφepi, ?_⟩
   -- the point `t = 1` of the ray
   have h1 : φ (x, r) ≤ φ (x + d, r + α) := by
-    refine (hφσ _ (by simp [hr])).trans (hφ2 _ ⟨1, zero_le_one, ?_⟩)
+    refine (hφσ _ (by simp [hr])).trans (hφ2 _ ⟨1, mem_Ici.2 zero_le_one, ?_⟩)
     simp
   rw [strongDual_prod_apply φ x, strongDual_prod_apply φ (x + d), map_add] at h1
   rw [real_inner_smul_right, real_inner_comm, InnerProductSpace.toDual_symm_apply,

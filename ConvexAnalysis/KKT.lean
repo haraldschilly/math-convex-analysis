@@ -5,7 +5,6 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.FenchelRockafellar
 public import ConvexAnalysis.FiniteSum
 public import ConvexAnalysis.Gradient
 public import Mathlib.Order.SaddlePoint

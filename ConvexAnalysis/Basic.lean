@@ -172,6 +172,11 @@ theorem ereal_iSup_add_coe {ι : Sort*} (a : ι → EReal) (c : ℝ) :
     (⨆ i, a i) + c = ⨆ i, (a i + c) :=
   (addOrderIso c).map_iSup a
 
+/-- A sum of two `EReal`s that is real has real summands. -/
+theorem ereal_exists_coe_of_add_eq_coe {a b : EReal} {r : ℝ} (h : a + b = r) :
+    ∃ a' b' : ℝ, a = a' ∧ b = b' := by
+  induction a using EReal.rec <;> induction b using EReal.rec <;> simp_all [← EReal.coe_add]
+
 theorem coe_mul_lt_top_iff {c : ℝ} (hc : 0 < c) {a : EReal} : (c : EReal) * a < ⊤ ↔ a < ⊤ := by
   conv_lhs => rw [← EReal.coe_mul_top_of_pos hc]
   exact coe_mul_lt_coe_mul_iff hc
