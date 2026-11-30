@@ -1,7 +1,7 @@
 @Book{BC,
   author    = {Bauschke, Heinz H. and Combettes, Patrick L.},
   title     = {Convex Analysis and Monotone Operator Theory in {H}ilbert Spaces},
-  edition   = {2},
+  edition   = {Second},
   series    = {CMS Books in Mathematics},
   publisher = {Springer, Cham},
   year      = {2017},
@@ -189,11 +189,12 @@
 @Article{Krasnoselskii1955,
   author  = {Krasnosel'ski{\u\i}, Mark A.},
   title   = {Two Remarks on the Method of Successive Approximations},
-  journal = {Uspehi Matemati{\v{c}}eskih Nauk},
+  journal = {Uspekhi Matematicheskikh Nauk},
   volume  = {10},
+  number  = {1},
   pages   = {123--127},
   year    = {1955},
-  note    = {In Russian; check}
+  note    = {In Russian}
 }
 
 @Article{Mann1953,
@@ -311,9 +312,10 @@
 @Book{KantorovichAkilov1982,
   author    = {Kantorovich, L. V. and Akilov, G. P.},
   title     = {Functional Analysis},
-  edition   = {2},
+  edition   = {Second},
   publisher = {Pergamon Press, Oxford},
-  year      = {1982}
+  year      = {1982},
+  doi       = {10.1016/C2013-0-03044-7}
 }
 
 @Article{Kantorovich1948,
@@ -324,17 +326,18 @@
   number  = {6},
   pages   = {89--185},
   year    = {1948},
-  note    = {In Russian; check volume, number and pages}
+  note    = {In Russian}
 }
 
 @Book{Deuflhard2004,
   author    = {Deuflhard, Peter},
-  title     = {Newton Methods for Nonlinear Problems: Affine Invariance and Adaptive Algorithms},
+  title     = {{N}ewton Methods for Nonlinear Problems: Affine Invariance and Adaptive Algorithms},
   series    = {Springer Series in Computational Mathematics},
   volume    = {35},
   publisher = {Springer, Berlin},
   year      = {2004},
-  note      = {Check the series volume}
+  doi       = {10.1007/978-3-642-23899-4},
+  note      = {The DOI is that of the 2011 reprint}
 }
 
 @Article{Krawczyk1969,
@@ -374,7 +377,7 @@
 @Book{HorstTuy1996,
   author    = {Horst, Reiner and Tuy, Hoang},
   title     = {Global Optimization: Deterministic Approaches},
-  edition   = {3},
+  edition   = {Third},
   publisher = {Springer, Berlin},
   year      = {1996},
   doi       = {10.1007/978-3-662-03199-5}
@@ -394,18 +397,21 @@
   note         = {Apache-2.0}
 }
 
-@Misc{LiEtAl2024,
-  author       = {Li, Chenyi and Wang, Ziyu and He, Wanyi and Wu, Yuxuan and Xu, Shengyang and
-                  Wen, Zaiwen},
-  title        = {Formalization of Complexity Analysis of the First-Order Algorithms for Convex
-                  Optimization},
-  howpublished = {arXiv:2403.11437},
-  year         = {2024},
-  note         = {Published in the Journal of Automated Reasoning according to the optlib README;
-                  check volume and pages}
+@Article{LiEtAl2025a,
+  author  = {Li, Chenyi and Wang, Ziyu and He, Wanyi and Wu, Yuxuan and Xu, Shengyang and
+             Wen, Zaiwen},
+  title   = {Formalization of Convergence Rates of Four First-Order Algorithms for Convex
+             Optimization},
+  journal = {Journal of Automated Reasoning},
+  volume  = {69},
+  number  = {4},
+  pages   = {28},
+  year    = {2025},
+  doi     = {10.1007/s10817-025-09741-w},
+  note    = {Article 28; preprint arXiv:2403.11437}
 }
 
-@Misc{LiEtAl2025,
+@Misc{LiEtAl2025b,
   author       = {Li, Chenyi and Xu, Shengyang and Sun, Chumin and Zhou, Li and Wen, Zaiwen},
   title        = {Formalization of Optimality Conditions for Smooth Constrained Optimization Problems},
   howpublished = {arXiv:2503.18821},
@@ -417,4 +423,207 @@
   title        = {{ReasBook}: {L}ean~4 formalizations of textbooks and research papers},
   howpublished = {\url{https://github.com/optpku/ReasBook}},
   note         = {Apache-2.0; the {R}ockafellar formalization is on the branch \texttt{v4.26.0}}
+}
+
+% Added for the version of the paper at library commit f6cda8f. Bibliographic data checked at
+% Crossref (DOI records), mathnet.ru or the publisher on 30 November 2026; entries without a DOI are
+% copied from docs/references.bib or from the bibliography of the short note, where they were checked.
+
+@Misc{SchillyClaude2026,
+  author       = {Schilly, Harald and {Claude (Opus 5.5)}},
+  title        = {Nesterov's Lower Bound for {L}ipschitz Minimization on the Cube: Two Gaps, the
+                  Exact Constant, and a {L}ean Proof},
+  howpublished = {aiXiv:2611.03750, \url{https://aixiv.online/abs/2611.03750}},
+  year         = {2026},
+  note         = {Published 30 November 2026}
+}
+
+@Book{Nesterov2018,
+  author    = {Nesterov, Yurii},
+  title     = {Lectures on Convex Optimization},
+  edition   = {Second},
+  series    = {Springer Optimization and Its Applications},
+  volume    = {137},
+  publisher = {Springer, Cham},
+  year      = {2018},
+  doi       = {10.1007/978-3-319-91578-4}
+}
+
+@Article{Nesterov2005,
+  author  = {Nesterov, Yurii},
+  title   = {Smooth Minimization of Non-Smooth Functions},
+  journal = {Mathematical Programming},
+  volume  = {103},
+  number  = {1},
+  pages   = {127--152},
+  year    = {2005},
+  doi     = {10.1007/s10107-004-0552-5}
+}
+
+@Book{NemirovskyYudin1983,
+  author    = {Nemirovsky, A. S. and Yudin, D. B.},
+  title     = {Problem Complexity and Method Efficiency in Optimization},
+  series    = {Wiley-Interscience Series in Discrete Mathematics},
+  publisher = {John Wiley \& Sons, Chichester},
+  year      = {1983},
+  note      = {Translated from the Russian by E. R. Dawson}
+}
+
+@Article{Sukharev1971,
+  author  = {Sukharev, A. G.},
+  title   = {Optimal Strategies of the Search for an Extremum},
+  journal = {USSR Computational Mathematics and Mathematical Physics},
+  volume  = {11},
+  number  = {4},
+  pages   = {119--137},
+  year    = {1971},
+  doi     = {10.1016/0041-5553(71)90008-5},
+  note    = {Translated from Zh. Vychisl. Mat. Mat. Fiz. 11(4):910--924, 1971}
+}
+
+@Book{Novak1988,
+  author    = {Novak, Erich},
+  title     = {Deterministic and Stochastic Error Bounds in Numerical Analysis},
+  series    = {Lecture Notes in Mathematics},
+  volume    = {1349},
+  publisher = {Springer, Berlin},
+  year      = {1988},
+  doi       = {10.1007/BFb0079792}
+}
+
+@Article{DLM2007,
+  author  = {Day, Sarah and Lessard, Jean-Philippe and Mischaikow, Konstantin},
+  title   = {Validated Continuation for Equilibria of {PDE}s},
+  journal = {SIAM Journal on Numerical Analysis},
+  volume  = {45},
+  number  = {4},
+  pages   = {1398--1424},
+  year    = {2007},
+  doi     = {10.1137/050645968}
+}
+
+@Article{vandenBergLessard2015,
+  author  = {van den Berg, Jan Bouwe and Lessard, Jean-Philippe},
+  title   = {Rigorous Numerics in Dynamics},
+  journal = {Notices of the American Mathematical Society},
+  volume  = {62},
+  number  = {9},
+  pages   = {1057--1061},
+  year    = {2015},
+  doi     = {10.1090/noti1276}
+}
+
+@Article{Rump1999,
+  author  = {Rump, Siegfried M.},
+  title   = {Fast and Parallel Interval Arithmetic},
+  journal = {BIT Numerical Mathematics},
+  volume  = {39},
+  number  = {3},
+  pages   = {534--554},
+  year    = {1999},
+  doi     = {10.1023/A:1022374804152}
+}
+
+@Article{Johansson2017,
+  author  = {Johansson, Fredrik},
+  title   = {Arb: Efficient Arbitrary-Precision Midpoint-Radius Interval Arithmetic},
+  journal = {IEEE Transactions on Computers},
+  volume  = {66},
+  number  = {8},
+  pages   = {1281--1292},
+  year    = {2017},
+  doi     = {10.1109/TC.2017.2690633}
+}
+
+@InCollection{vanderHoeven2010,
+  author    = {van der Hoeven, Joris},
+  title     = {Ball Arithmetic},
+  booktitle = {Logical Approaches to Barriers in Computing and Complexity},
+  editor    = {Beckmann, Arnold and Ga{\ss}ner, Christine and L{\"o}we, Benedikt},
+  series    = {Preprint-Reihe Mathematik},
+  number    = {6},
+  publisher = {Ernst-Moritz-Arndt-Universit{\"a}t Greifswald},
+  year      = {2010},
+  pages     = {179--208},
+  note      = {HAL preprint hal-00432152 (2009)}
+}
+
+@Misc{MathlibContributing,
+  key          = {Mathlib},
+  author       = {{The Mathlib Community}},
+  title        = {Contributing to {M}athlib},
+  howpublished = {\url{https://leanprover-community.github.io/contribute/index.html}},
+  note         = {Section ``Use of AI''; accessed 30 November 2026},
+  year         = {2026}
+}
+
+@Article{Harrison2013,
+  author  = {Harrison, John},
+  title   = {The {HOL} {L}ight Theory of {E}uclidean Space},
+  journal = {Journal of Automated Reasoning},
+  volume  = {50},
+  number  = {2},
+  pages   = {173--190},
+  year    = {2013},
+  doi     = {10.1007/s10817-012-9250-9}
+}
+
+@InProceedings{HoelzlImmlerHuffman2013,
+  author    = {H{\"o}lzl, Johannes and Immler, Fabian and Huffman, Brian},
+  title     = {Type Classes and Filters for Mathematical Analysis in {I}sabelle/{HOL}},
+  booktitle = {Interactive Theorem Proving (ITP 2013)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {7998},
+  pages     = {279--294},
+  publisher = {Springer, Berlin},
+  year      = {2013},
+  doi       = {10.1007/978-3-642-39634-2_21}
+}
+
+@Article{BoldoLelayMelquiond2015,
+  author  = {Boldo, Sylvie and Lelay, Catherine and Melquiond, Guillaume},
+  title   = {Coquelicot: A User-Friendly Library of Real Analysis for {C}oq},
+  journal = {Mathematics in Computer Science},
+  volume  = {9},
+  number  = {1},
+  pages   = {41--62},
+  year    = {2015},
+  doi     = {10.1007/s11786-014-0181-1}
+}
+
+@InProceedings{AffeldtEtAl2020,
+  author    = {Affeldt, Reynald and Cohen, Cyril and Kerjean, Marie and Mahboubi, Assia and
+               Rouhling, Damien and Sakaguchi, Kazuhiko},
+  title     = {Competing Inheritance Paths in Dependent Type Theory: A Case Study in Functional
+               Analysis},
+  booktitle = {Automated Reasoning (IJCAR 2020)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12167},
+  pages     = {3--20},
+  publisher = {Springer, Cham},
+  year      = {2020},
+  doi       = {10.1007/978-3-030-51054-1_1}
+}
+
+@Article{MartinDorelMelquiond2016,
+  author  = {Martin-Dorel, {\'E}rik and Melquiond, Guillaume},
+  title   = {Proving Tight Bounds on Univariate Expressions with Elementary Functions in {C}oq},
+  journal = {Journal of Automated Reasoning},
+  volume  = {57},
+  number  = {3},
+  pages   = {187--217},
+  year    = {2016},
+  doi     = {10.1007/s10817-015-9350-4}
+}
+
+@InProceedings{ImmlerHoelzl2012,
+  author    = {Immler, Fabian and H{\"o}lzl, Johannes},
+  title     = {Numerical Analysis of Ordinary Differential Equations in {I}sabelle/{HOL}},
+  booktitle = {Interactive Theorem Proving (ITP 2012)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {7406},
+  pages     = {377--392},
+  publisher = {Springer, Berlin},
+  year      = {2012},
+  doi       = {10.1007/978-3-642-32347-8_26}
 }
