@@ -588,7 +588,14 @@ added once checked against the book.
   [BC, Proposition 6.28] and Moreau's decomposition [BC, Theorem 6.30]; the orthant and subspaces. Not done:
   `(K₁ ∩ K₂)⊖ = closure (K₁⊖ + K₂⊖)` [BC, Proposition 6.35], Farkas in the form of [BC, Theorem 6.36], polars under
   linear maps [BC, Proposition 6.37], tangent cones, gauge functions
-- [ ] sums of maximal monotone operators: Rockafellar's sum theorem, the Brezis–Haraux theorem
+- [x] sums of maximal monotone operators (`MonotoneSum.lean`): Rockafellar's sum theorem [BC, Corollary 25.4] with
+  the special cases of [BC, Corollary 25.5], `A + N_C`, `A +` continuous monotone; the sum rule `∂(f + g) = ∂f + ∂g`
+  under `cone (dom ∂f - dom ∂g) = H` and Fermat's rule for `f + g`; 3* monotone operators, Simons' theorem and the
+  Brézis–Haraux theorem [BC, Theorems 25.23, 25.24], surjectivity [BC, Corollary 25.27 (i)]. Proofs by Yosida
+  regularization and the uniform boundedness principle, not via Fitzpatrick functions and Attouch–Brézis as in
+  [BC]. Not done: [BC, Theorem 25.2] (the form with Fitzpatrick domains), composite sums `A + L* B L`
+  [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], [BC, Corollary 25.27 (ii)],
+  parallel sums [BC, Section 25.5]
 - [ ] uniformly and strongly convex functions and uniformly monotone operators, quasiconvex functions; the uniformly
   monotone cases of forward–backward and Douglas–Rachford
 - [ ] recession cones and recession functions; existence of minimizers without coercivity

@@ -64,6 +64,7 @@ import ConvexAnalysis.SmoothingComplexity
 import ConvexAnalysis.SmoothLowerBound
 import ConvexAnalysis.ProxCalculus
 import ConvexAnalysis.Yosida
+import ConvexAnalysis.MonotoneSum
 import ConvexAnalysis.SubdifferentialCalculus
 import ConvexAnalysis.SmoothConvex
 import ConvexAnalysis.ConjugateCalculus
