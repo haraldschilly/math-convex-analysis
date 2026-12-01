@@ -36,7 +36,9 @@ Fermat's rule, scaling, and the monotonicity of `∂f`.
   `ConvexAnalysis.subdifferential_add_inner`: the **tilt rule** `∂(f + ⟪a, ·⟫) x = ∂f x + a`.
 * `ConvexAnalysis.subdifferential_convexIndicator`: `∂ι_C x = N_C x`.
 * `ConvexAnalysis.isMinOn_of_mem_subdifferential_neg_mem_normalCone`: `0 ∈ ∂f x + N_C x` implies
-  that `x` minimizes `f` on `C`, for any `f`.
+  that `x` minimizes `f` on `C`, for any `f`;
+  `ConvexAnalysis.isMinOn_add_of_zero_mem_subdifferential_add`: `0 ∈ ∂f x + ∂g x` implies that `x`
+  minimizes `f + g`.
 
 The existence of subgradients is in `ConvexAnalysis.SubgradientExistence`, the sum rule and the
 optimality condition `0 ∈ ∂f x + N_C x` in `ConvexAnalysis.SumRule`.
@@ -378,6 +380,12 @@ theorem subset_subdifferential_add (f g : H → EReal) (x : H) :
     subdifferential f x + subdifferential g x ⊆ subdifferential (f + g) x := by
   rintro _ ⟨v, hv, w, hw, rfl⟩
   exact hv.add hw
+
+/-- If `0 ∈ ∂f x + ∂g x`, then `x` minimizes `f + g`, for any `f` and `g` (the easy inclusion
+`ConvexAnalysis.subset_subdifferential_add` and Fermat's rule). -/
+theorem isMinOn_add_of_zero_mem_subdifferential_add
+    (h : 0 ∈ subdifferential f x + subdifferential g x) : IsMinOn (fun w ↦ f w + g w) univ x :=
+  (hasSubgradientAt_zero_iff.1 (subset_subdifferential_add f g x h)).2.2
 
 section NormalCone
 

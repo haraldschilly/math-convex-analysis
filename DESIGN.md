@@ -204,6 +204,21 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   still hold; Mathlib still has no Farkas lemma beyond proper cones, no closedness of finitely generated cones or conic
   Carathéodory, no Ekeland, Caristi, Schauder, Tychonoff or Brouwer theorem in general dimension, no Kantorovich
   theorem and no weak sequential compactness in Hilbert spaces.
+- Searches on 2026-12-01 for M13 (Mathlib `5a27f5e`): Mathlib has no subdifferential calculus, normal cone,
+  conjugate, support function, infimal convolution, prox calculus, Yosida approximation, maximal monotone operator,
+  operator splitting, FISTA or accelerated gradient method, and its convexity-and-derivative results are
+  one-dimensional (`ConvexOn.le_slope_of_hasDerivWithinAt`). Open PR #41494 (first-order convexity inequalities)
+  proves `ConvexOn.add_hasLineDerivAt_le`, `ConvexOn.add_hasFDerivAt_le`, `ConvexOn.add_fderiv_le`,
+  `ConvexOn.fderiv_sub_nonneg`, `ConvexOn.isMinOn_of_fderiv_eq_zero` and `convexOn_iff_add_fderiv_le` on real normed
+  spaces; `ConvexAnalysis.ConvexOn.add_hasLineDerivAt_le` has its name and statement, and our gradient inequalities
+  follow its pattern of names (`add_hasLineDerivWithinAt_le`, `add_hasGradientWithinAt_le`, `add_hasGradientAt_le`).
+  No open PR for Yosida, Moreau envelopes, proximal operators, maximal monotone operators, Douglas–Rachford,
+  forward–backward or operator splitting. optlib (commit `5da27c5`) has ADMM in finite dimension and Nesterov's
+  rates, but no monotone operators, resolvents or Douglas–Rachford; nothing was adapted. Mathlib's global notation
+  `□` (`SimpleGraph.boxProd`) is why the infimal convolution has no notation.
+- Names of M13: the suffix `_of_descent` marks the descent inequality as hypothesis (Baillon–Haddad from it);
+  splitting theorems state the iteration with `forwardBackwardStep` or `douglasRachfordStep` in Krasnosel'skiĭ–Mann
+  form `x (k + 1) = x k + ρ k • (T (x k) - x k)`, with bridges to `proxGradStep` and `prox`.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

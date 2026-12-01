@@ -425,6 +425,59 @@ and lower complexity bounds, which show what no method can do better.
   `R = ‖x0 - x*‖` (`LowerBound.exists_le_sub_le_of_fista`, with `acceleratedGradient_rate`). ReasBook also proves Theorem 2.1.7
   (`Chap02/Theorem_2_8.lean`); nothing was adapted from it
 
+## M13. Coverage of the basic theory and operator splitting
+
+The coverage items of the external review of 2026-11-30 (its section 2.2), added on 2026-12-01.
+- [x] subdifferential rules without a qualification condition of the sum rule (`SubdifferentialCalculus.lean`,
+  `Subgradient.lean`): `∂(f + c) = ∂f`, the tilt `∂(f + ⟪a, ·⟫) x = ∂f x + a` (every `f`); locality of `∂`
+  (`ConvexFun.subdifferential_eq_of_le_of_eventuallyEq`); `N_C x = {0}` at interior points of any `C`
+  ([BC, Proposition 6.44 (ii)] for convex `C`); `∂(f + ι_C) x = ∂f x` for convex `f` at `x ∈ int C` (no continuity);
+  the max rule for two functions, without convexity of an inactive one
+- [x] differentiable convex functions (`Gradient.lean`, `SmoothConvex.lean`): the gradient inequality from a
+  directional derivative within a convex set (`ConvexOn.add_hasLineDerivWithinAt_le`, containing
+  [BC, Proposition 17.6]; `ConvexOn.add_hasLineDerivAt_le` has the name and statement of open Mathlib PR #41494),
+  its converse, monotone gradient ⇔ convex, `IsMinOn f C x ↔ -∇f x ∈ N_C x` for `f` convex on `C` (no closedness,
+  no qualification; [BC, Proposition 27.8] with a Fréchet in place of a Gâteaux gradient); strong convexity: the
+  gradient inequality, strong monotonicity and their converses
+- [x] infimal convolution (`InfimalConvolution.lean`, [BC, Definition 12.1]): domain ([BC, Proposition 12.6 (ii)]),
+  convexity ([BC, Proposition 12.11]), `ι_C □ ι_D = ι_{C+D}`, `(f □ g)* = f* + g*` ([BC, Proposition 13.24 (i)]),
+  `(f + g)* ≤ f* □ g*`; the Moreau envelope as an infimal convolution
+- [x] conjugate calculus (`ConjugateCalculus.lean`): `(f (-·))*`, `(f (c • ·))*`, epi-multiplication
+  ([BC, Proposition 13.23]); support functions sublinear, `σ_{C+D} = σ_C + σ_D`; `(f + g ∘ A)* u =
+  min_w f* (u - A† w) + g* w` with attainment when `g` is convex and bounded above near a point of `A (dom f)`
+  ([BC, Theorem 15.27]), with the sum rule `(f + g)* = f* □ g*` (Attouch–Brézis, [BC, Theorem 15.3]) and the
+  composition rule `(g ∘ A)* u = min {g* w | A† w = u}` as special cases; no lower semicontinuity needed
+- [x] prox calculus (`ProxCalculus.lean`): the scaled Moreau decomposition and identity for `γ > 0`
+  ([BC, Theorem 14.3], pointwise for every `f`), `prox_{γ f*}` ([BC, Proposition 24.8 (ix)]); translation, tilt,
+  constants, linear isometries `H ≃ K`, rescaling and reflection as equalities ([BC, Proposition 24.8]; all but the
+  tilt need only proper convex `f`); `e_γ f x → f x` as `γ ↓ 0` ([BC, Proposition 12.33 (ii)]; in general for `f` lsc
+  at `x` with `e_{γ₀} f x > ⊥`, no convexity)
+- [x] the Yosida approximation (`Yosida.lean`, [BC, Chapter 23]): resolvent identities ([BC, Propositions 23.20,
+  23.31]); `T_γ = γ⁻¹ (id - J_{γT})` is `γ`-cocoercive, `γ⁻¹`-Lipschitz, maximal monotone, has the zeros of `T`,
+  `T_{γ+μ} = (T_μ)_γ`; `(∂f)_γ = ∇ e_γ f`, so `∇ e_γ f` is `γ`-cocoercive; the graph of a maximal monotone operator is
+  sequentially closed in strong × weak ([BC, Proposition 20.38 (i)]); its zeros are closed and convex
+  ([BC, Proposition 23.39])
+- [x] operator splitting (`Splitting.lean`, [BC, Chapters 26 and 28]), with the steps `forwardBackwardStep` and
+  `douglasRachfordStep` iterated in Krasnosel'skiĭ–Mann form: forward–backward for maximal monotone `A` plus
+  cocoercive `B` (`L ≥ 0`, more general than [BC]'s `β > 0`), relaxed, with `B x k → B x⋆` ([BC, Theorem 26.14
+  (i), (ii)]), and the relaxed proximal gradient method ([BC, Corollary 28.9 (i), (ii)], in `IterateConvergence.lean`);
+  Douglas–Rachford, relaxed ([BC, Theorem 26.11 (i)–(iv)]: governing, shadow and dual sequences; Lions–Mercier for
+  the governing sequence, Svaiter for the shadow sequence) and for `min f + g` ([BC, Corollary 28.3 (i)–(iv)]
+  without the conjugate dual problem); weak closedness of a pair of maximal monotone operators ([BC, Corollary
+  26.6], whose printed signs are exchanged)
+- [x] Nesterov's accelerated gradient method as FISTA with `g = 0`: the rate and the weak (in finite dimension norm)
+  convergence of the iterates; FISTA's steps `x (k + 1) - x k → 0`, `O(1/k)` for the Beck–Teboulle momentum
+- [x] strongly convex `f` with `0 ≤ μ ≤ L` and `γ (L + μ) ≤ 2`: the gradient step contracts by `1 - γ μ` (sharper
+  than [Nesterov, Theorem 2.1.15], equal at `γ = 2/(L + μ)`), linear convergence of gradient descent and
+  forward–backward; Baillon–Haddad from the descent inequality alone
+- [x] the nonconvex proximal gradient method: sufficient decrease for every `γ > 0` ([Beck, Lemma 10.4]),
+  `min_{k ≤ N} ‖G(x k)‖² = O(1/N)` and `G(x k) → 0` ([Beck, Theorem 10.15])
+
+Open: the max rule `subdifferential_iSup_eq_convexHull` without convexity of inactive functions (re-indexing over the
+active indices); the prox of `γ e_μ f` ([BC, Proposition 24.8 (vii)]); cocoercive maps as Yosida approximations
+([BC, Proposition 23.21]); the uniformly monotone cases ([BC, Theorem 26.11 (v), (vi), Theorem 26.14 (iii)]); the dual
+problem of [BC, Corollary 28.3 (i)]; Tseng, Peaceman–Rachford, ADMM.
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
@@ -548,7 +601,8 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `(e_γ f)* = f* + γ ‖·‖² / 2` for every `f`, Moreau's identity, minimizers of `e_γ f`, `e_γ f x = f x` iff `x`
   minimizes, monotonicity in `γ`, `IsProxAt.moreauEnvelope_eq` for every `f`, the public value formula; `γ ≥ 0` in
   `iInf_moreauEnvelope`; the `γ = 0` convention in the docstring. Not done: the scaled Moreau identity (needs the
-  scaled Moreau decomposition), infimal convolution, `e_γ f ↑ f` as `γ ↓ 0`, convexity of `e_γ f` for every convex `f`.
+  scaled Moreau decomposition), infimal convolution, `e_γ f ↑ f` as `γ ↓ 0`, convexity of `e_γ f` for every convex `f`
+  (all done on 2026-12-01, M13 and the review pass).
 - 2026-11-30, KKT (commit `fda066c`). No wrong statement; edge cases (empty `ι`, `EuclideanSpace`) checked. Fixed:
   "strong duality" assumed a primal minimizer; now multipliers exist for any lower bound
   (`exists_lagrangeMultipliers_of_le`) and the zero gap with dual attainment holds without a minimizer for inequality
@@ -755,9 +809,9 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   constant); the converse characterization of averaged maps and `IsAveraged.mono`; citations of [BC, Definition 4.1]
   for the equivalent form; `ista_exists_tendsto*` removed as duplicates of `forwardBackward_*`; about 190 module
   docstring names qualified; the Tychonoff remark; stale names in the paper. Not done: the sharper contraction factor
-  `(1 - γ μ)²` and steps up to `2/(L + μ)` for strongly convex `f`; the max rule `⊆` in normed spaces (weak-*
+  `(1 - γ μ)²` and steps up to `2/(L + μ)` for strongly convex `f` (done in M13); the max rule `⊆` in normed spaces (weak-*
   compactness); `exists_kkt_of_isMinOn_of_convex` (abstract convex set) still assumes continuous `f₀`; `hL0` in the
-  interval Newton theorems; the coverage items of section 2.2 (planned as a milestone).
+  interval Newton theorems; the coverage items of section 2.2 (done as M13).
 - 2026-12-01, first run of the `mathlib-sync` skill (`.claude/skills/mathlib-sync`): Mathlib `d747d52` → `5a27f5e`
   (90 commits, no repair needed; no tracked PR newly merged). A search of Mathlib for the 289 theorems whose statements
   use only Mathlib's notions (`tools/MathlibOnly.lean`) found 4 identical (`IntervalArith.mem_iff`, `le_iff`,

@@ -68,7 +68,8 @@ For an `α`-**averaged** map `T` (`ConvexAnalysis.IsAveraged`) with a fixed poin
   iteration `x (k + 1) = x k + ρ k • (T (x k) - x k)` with `ρ k ∈ [0, 1 / α]` and
   `∑ ρ k (1 / α - ρ k) = ∞`, in a proper space in norm
   (`ConvexAnalysis.IsAveraged.krasnoselskiiMann_exists_tendsto`), since `id + α⁻¹ (T - id)` is
-  nonexpansive (`ConvexAnalysis.IsAveraged.lipschitzWith_add_smul_sub`).
+  nonexpansive (`ConvexAnalysis.IsAveraged.lipschitzWith_add_smul_sub`); the residual
+  `T (x k) - x k` tends to `0` (`ConvexAnalysis.IsAveraged.krasnoselskiiMann_tendsto_sub`).
 * **Firmly nonexpansive** maps, such as `prox f`, are the `1 / 2`-averaged maps
   (`ConvexAnalysis.isFirmlyNonexpansive_iff_isAveraged_half`), so their Picard iteration
   converges (`ConvexAnalysis.IsFirmlyNonexpansive.picard_exists_tendsto_toWeakSpace`,
@@ -499,6 +500,23 @@ private theorem krasnoselskiiMann_relax (hT : IsAveraged α T) (hρ : ∀ k, ρ 
     simp_rw [e]
     exact hsum.const_mul_atTop (by positivity)
   · rw [hx k, add_sub_cancel_left, smul_smul, mul_right_comm, mul_inv_cancel₀ hα.ne', one_mul]
+
+/-- The residual of the **relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** tends to `0`
+[BC, Proposition 5.16 (ii)][BC]: if `T` is `α`-averaged with a fixed point, `ρ k ∈ [0, 1 / α]` and
+`∑ ρ k (1 / α - ρ k) = ∞`, then `T (x k) - x k → 0` along
+`x (k + 1) = x k + ρ k • (T (x k) - x k)`. -/
+theorem IsAveraged.krasnoselskiiMann_tendsto_sub (hT : IsAveraged α T)
+    (hfix : (fixedPoints T).Nonempty) (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) α⁻¹)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (α⁻¹ - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (T (x k) - x k)) :
+    Tendsto (fun k ↦ T (x k) - x k) atTop (𝓝 0) := by
+  obtain ⟨hfixR, ht, hsum', hx'⟩ := krasnoselskiiMann_relax hT hρ hsum hx
+  rw [← hfixR] at hfix
+  have h := (ConvexAnalysis.krasnoselskiiMann_tendsto_sub hT.lipschitzWith_add_smul_sub hfix ht
+    hsum' hx').const_smul α
+  rw [smul_zero] at h
+  refine h.congr fun k ↦ ?_
+  rw [add_sub_cancel_left, smul_smul, mul_inv_cancel₀ hT.1.1.ne', one_smul]
 
 /-- **Relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** [BC, Proposition 5.16][BC]: if
 `T` is `α`-averaged with a fixed point, `ρ k ∈ [0, 1 / α]` and `∑ ρ k (1 / α - ρ k) = ∞`, then

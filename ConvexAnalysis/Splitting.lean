@@ -14,19 +14,23 @@ public import ConvexAnalysis.Minty
 Splitting methods find a zero of `A + B`, `0 ∈ A x + B x`, for maximal monotone operators
 `A, B : H → Set H` on a real Hilbert space, using the resolvents `J_{γ A} = (id + γ A)⁻¹` and
 `J_{γ B}` (Minty's theorem, `Minty.lean`) separately and never the resolvent of the sum. With
-`A = ∂g` and `B = ∂f` they minimize `f + g`. Both methods here are fixed point iterations of
-averaged maps, so their convergence follows from the Krasnosel'skiĭ–Mann theorem in `Fejer.lean`.
+`A = ∂g`, `B = ∇f` (forward–backward) or `A = ∂f`, `B = ∂g` (Douglas–Rachford) they minimize
+`f + g`. Both methods here are fixed point iterations of averaged maps, so their convergence
+follows from the Krasnosel'skiĭ–Mann theorem in `Fejer.lean`.
 
 * The **forward–backward method** `x (k + 1) = J_{γ A} (x k - γ B x k)` for a single-valued
   cocoercive `B`: an explicit (forward) step with `B` and an implicit (backward) step with `A`.
 * The **Douglas–Rachford method**
   `x (k + 1) = x k + ρ k (J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k)` for two set-valued
   operators. The governing sequence `x k` converges weakly to a fixed point `z` of the
-  Douglas–Rachford operator, the shadow sequence `J_{γ A} x k` weakly to the zero `J_{γ A} z`
-  of `A + B`.
+  Douglas–Rachford operator ([Lions–Mercier][LionsMercier1979] for `ρ k = 1`), the shadow sequence
+  `J_{γ A} x k` weakly to the zero `J_{γ A} z` of `A + B` ([Svaiter][Svaiter2011]).
 
 ## Main definitions
 
+* `ConvexAnalysis.forwardBackwardStep A B γ`: the forward–backward operator
+  `T x = J_{γ A} (x - γ B x)`; for `A = ∂g` it is the proximal gradient step
+  `ConvexAnalysis.proxGradStep` (`ConvexAnalysis.proxGradStep_eq_forwardBackwardStep`).
 * `ConvexAnalysis.douglasRachfordStep A B γ`: the Douglas–Rachford operator
   `T x = x + J_{γ B} (2 J_{γ A} x - x) - J_{γ A} x`, that is `(id + R_{γ B} R_{γ A}) / 2` with the
   reflected resolvents `R = 2 J - id`.
@@ -36,34 +40,43 @@ averaged maps, so their convergence follows from the Krasnosel'skiĭ–Mann theo
 * `ConvexAnalysis.IsMaximalMonotone.mem_and_neg_mem_of_tendsto_toWeakSpace`: if `u k ∈ A (x k)`,
   `v k ∈ B (y k)`, `x ⇀ z`, `u ⇀ w`, `x k - y k → 0` and `u k + v k → 0`, then `w ∈ A z` and
   `-w ∈ B z` ([BC, Corollary 26.6][BC]); this identifies the weak limits of splitting methods.
-* `ConvexAnalysis.IsMaximalMonotone.isAveraged_forwardBackward`: for a maximal monotone `A` and a
-  `1 / L`-cocoercive `B`, the forward–backward map `x ↦ J_{γ A} (x - γ B x)` is
-  `2 / (4 - γ L)`-averaged for `0 < γ < 2 / L`; its fixed points are the zeros of `A + B`
-  (`ConvexAnalysis.IsMaximalMonotone.fixedPoints_forwardBackward`).
+* `ConvexAnalysis.IsMaximalMonotone.isAveraged_forwardBackwardStep`: for a maximal monotone `A` and
+  a `1 / L`-cocoercive `B`, the forward–backward operator is `2 / (4 - γ L)`-averaged for
+  `0 < γ < 2 / L`; its fixed points are the zeros of `A + B`
+  (`ConvexAnalysis.IsMaximalMonotone.fixedPoints_forwardBackwardStep`).
 * `ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace`: the
   **forward–backward method**, relaxed with `ρ k ∈ [0, 2 - γ L / 2]` and
   `∑ ρ k (2 - γ L / 2 - ρ k) = ∞`, converges weakly to a zero of `A + B` if there is one
   ([BC, Theorem 26.14 (i)][BC]); without relaxation
-  `ConvexAnalysis.IsMaximalMonotone.forwardBackward_exists_tendsto_toWeakSpace`. With
-  `A = ∂g` and `B = f'` this is the relaxed proximal gradient method for `f + g`
-  (`ConvexAnalysis.forwardBackward_relaxed_exists_tendsto_toWeakSpace`,
-  [BC, Corollary 28.9 (i)][BC]), whose case `ρ k = 1` is
-  `ConvexAnalysis.forwardBackward_exists_tendsto_toWeakSpace` of `IterateConvergence.lean`.
+  `ConvexAnalysis.IsMaximalMonotone.forwardBackward_exists_tendsto_toWeakSpace`. For every zero
+  `x⋆`, `B (x k) → B x⋆` in norm
+  (`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_apply`,
+  [BC, Theorem 26.14 (ii)][BC]). With `A = ∂g` and `B = f'` this is the relaxed proximal gradient
+  method for `f + g`, `ConvexAnalysis.forwardBackward_relaxed_exists_tendsto_toWeakSpace` in
+  `IterateConvergence.lean`, and `f' (x k) → f' x⋆`
+  (`ConvexAnalysis.forwardBackward_relaxed_tendsto_gradient`, [BC, Corollary 28.9 (ii)][BC]).
 * `ConvexAnalysis.IsMaximalMonotone.isFirmlyNonexpansive_douglasRachfordStep`: the
   Douglas–Rachford operator is firmly nonexpansive ([BC, Proposition 26.1 (iii)(a)][BC]), and
   `J_{γ A}` maps its fixed points onto the zeros of `A + B`
   (`ConvexAnalysis.IsMaximalMonotone.image_fixedPoints_douglasRachfordStep`,
-  [BC, Proposition 26.1 (iii)(b)][BC]).
+  [BC, Proposition 26.1 (iii)(b)][BC]); at a fixed point `z`, `u = (z - J_{γ A} z) / γ` is a dual
+  solution, `u ∈ A (J_{γ A} z)` and `-u ∈ B (J_{γ A} z)`
+  (`ConvexAnalysis.IsMaximalMonotone.mem_and_neg_mem_of_douglasRachfordStep_eq`).
 * `ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`: the
   **Douglas–Rachford method** with `ρ k ∈ [0, 2]` and `∑ ρ k (2 - ρ k) = ∞`: if `A + B` has a
   zero, then `x k ⇀ z` for a fixed point `z` of the Douglas–Rachford operator,
-  `J_{γ A} z` is a zero of `A + B`, and the shadow sequence `J_{γ A} x k` converges weakly to
-  `J_{γ A} z` ([BC, Theorem 26.11 (i)–(iii)][BC]); the residual
+  `J_{γ A} z` is a zero of `A + B`, the shadow sequence `J_{γ A} x k` and the sequence
+  `J_{γ B} (2 J_{γ A} x k - x k)` converge weakly to `J_{γ A} z`, and the dual sequence
+  `(x k - J_{γ A} x k) / γ` converges weakly to `(z - J_{γ A} z) / γ`
+  ([BC, Theorem 26.11 (i)–(iv)][BC]); the residual
   `J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k` tends to `0`
-  (`ConvexAnalysis.IsMaximalMonotone.douglasRachford_tendsto_sub`).
+  (`ConvexAnalysis.IsMaximalMonotone.douglasRachford_tendsto_sub`,
+  [BC, Theorem 26.11 (ii)][BC]).
 * `ConvexAnalysis.douglasRachford_exists_tendsto_toWeakSpace`: the Douglas–Rachford method for
-  `f + g`, with `J_{γ ∂f} = prox_{γ f}`: if `∂f z + ∂g z ∋ 0` for some `z`, the shadow sequence
-  `prox_{γ f} x k` converges weakly to a minimizer of `f + g` ([BC, Corollary 28.3][BC]).
+  `f + g`, with `J_{γ ∂f} = prox_{γ f}`: if `0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆`, the shadow sequence
+  `prox_{γ f} x k` converges weakly to a minimizer of `f + g`
+  ([BC, Corollary 28.3 (i)–(iv)][BC], without the dual problem); the residual tends to `0`
+  (`ConvexAnalysis.douglasRachford_tendsto_sub`).
 * In finite dimension all these sequences converge in norm: the names without `toWeakSpace`.
 
 ## Implementation notes
@@ -74,20 +87,19 @@ The multiple `γ A` is written `fun y ↦ γ • A y` and the resolvent as the f
 `ConvexAnalysis.IsMaximalMonotone.resolventMap_const_smul_sub_smul_eq_self_iff`. Cocoercivity of
 `B` is the hypothesis `‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫` with `L ≥ 0`, as in
 `Cocoercive.lean`: `B` is `β`-cocoercive in the sense of [BC] with `β = 1 / L`, and the step
-condition `γ < 2 β` of [BC] is `γ L < 2`.
+condition `γ < 2 β` of [BC] is `γ L < 2`. [BC] assumes `β > 0`; `L = 0`, a constant `B`, is
+included here.
 
-[BC, (26.29)][BC] applies the resolvent of `B` first; here, as in [Lions–Mercier][LionsMercier1979],
-the resolvent of `A` is applied first, which is [BC]'s iteration with `A` and `B` exchanged. The
-governing sequence converges weakly by the Krasnosel'skiĭ–Mann theorem for the nonexpansive map
-`R_{γ B} R_{γ A}`. For the shadow sequence, [BC] shows that the graph of `A × B⁻¹` plus a skew
-operator is maximal monotone (Proposition 26.5); here the limit of the monotonicity inequalities
-is tested directly with the resolvents of `A` and `B`, which needs only Minty's theorem
+[BC, (26.6)][BC] defines `T_{A, B} = J_A R_B + id - J_B`, and the iteration
+[BC, (26.29)][BC] applies the resolvent of `B` first. Here the resolvent of `A` is applied first:
+`ConvexAnalysis.douglasRachfordStep A B γ` is [BC]'s `T_{γ B, γ A}`, and the results of [BC] are
+used with `A` and `B` exchanged. The orientation is chosen so that `A = ∂f` gives the shadow
+sequence `prox_{γ f} x k`. The governing sequence converges weakly by the Krasnosel'skiĭ–Mann
+theorem for the firmly nonexpansive Douglas–Rachford operator. For the shadow sequence, [BC] shows
+that the operator `A × B⁻¹` plus a skew operator is maximal monotone (Proposition 26.5); here the
+limit of the monotonicity inequalities is tested directly with the resolvents of `A` and `B`,
+which needs only Minty's theorem
 (`ConvexAnalysis.IsMaximalMonotone.mem_and_neg_mem_of_tendsto_toWeakSpace`).
-
-Searched on 2026-12-01 (Mathlib `5a27f5e`): Mathlib has no monotone operators, resolvents or
-splitting methods, and no open pull request on forward–backward or Douglas–Rachford splitting.
-optlib formalizes ADMM in finite dimension (`Optlib/Algorithm/ADMM`) but has no monotone
-operators and no Douglas–Rachford method; nothing was adapted.
 
 ## References
 
@@ -95,6 +107,8 @@ operators and no Douglas–Rachford method; nothing was adapted.
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 26 and 28.
 * [P.-L. Lions, B. Mercier, *Splitting algorithms for the sum of two nonlinear
   operators*][LionsMercier1979], SIAM J. Numer. Anal. 16 (1979), 964–979.
+* [B. F. Svaiter, *On weak convergence of the Douglas–Rachford method*][Svaiter2011], SIAM J.
+  Control Optim. 49 (2011), 280–287.
 
 ## Tags
 
@@ -117,9 +131,11 @@ section WeakClosedness
 `u k ∈ A (x k)`, `v k ∈ B (y k)`, `x ⇀ z` and `u ⇀ w` weakly, and `x k - y k → 0` and
 `u k + v k → 0` in norm, then `w ∈ A z` and `-w ∈ B z`, so `0 ∈ A z + B z`. The graph of a
 maximal monotone operator is not weakly sequentially closed; here the coupling of the two
-sequences makes the cross terms `⟪x k, u k⟫ + ⟪y k, v k⟫` converge. [BC] derives the result from
-[BC, Proposition 26.5][BC]; here the limit of the monotonicity inequalities is tested with the
-resolvents `J_A (z + w)` and `J_B (z - w)`. -/
+sequences makes the cross terms `⟪x k, u k⟫ + ⟪y k, v k⟫` converge. [BC] prints the conclusion as
+`(x, -u) ∈ gra A` and `(x, u) ∈ gra B`, a sign slip: [BC, Proposition 26.5][BC] with `L = id`
+and the proof of [BC, Theorem 26.11][BC] ((26.35)–(26.36)) give the form stated here. [BC]
+derives the result from [BC, Proposition 26.5][BC]; here the limit of the monotonicity
+inequalities is tested with the resolvents `J_A (z + w)` and `J_B (z - w)`. -/
 theorem IsMaximalMonotone.mem_and_neg_mem_of_tendsto_toWeakSpace [CompleteSpace H]
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) {x u y v : ℕ → H} {z w : H}
     (hu : ∀ k, u k ∈ A (x k)) (hv : ∀ k, v k ∈ B (y k))
@@ -183,35 +199,51 @@ section ForwardBackward
 
 variable {B : H → H} {L : ℝ} {x : ℕ → H}
 
-/-- **The forward–backward map is averaged** [BC, Proposition 26.1 (iv)(d)][BC]: for a maximal
-monotone `A` and a `1 / L`-cocoercive `B`, `‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫` with `L ≥ 0`,
-the map `x ↦ J_{γ A} (x - γ B x)` is `2 / (4 - γ L)`-averaged for `0 < γ < 2 / L`. -/
-theorem IsMaximalMonotone.isAveraged_forwardBackward [CompleteSpace H] (hA : IsMaximalMonotone A)
-    (hL0 : 0 ≤ L) (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ)
-    (hγL : γ * L < 2) :
-    IsAveraged (2 / (4 - γ * L)) fun x ↦ resolventMap (fun y ↦ γ • A y) (x - γ • B x) :=
+/-- The **forward–backward operator** of `A` and a single-valued `B` with step `γ`,
+`T x = J_{γ A} (x - γ B x)` ([BC, (26.7)][BC] is `T_{γ A, γ B}`): an explicit step with `B`
+followed by an implicit step with `A`. -/
+noncomputable def forwardBackwardStep (A : H → Set H) (B : H → H) (γ : ℝ) (x : H) : H :=
+  resolventMap (fun y ↦ γ • A y) (x - γ • B x)
+
+/-- The proximal gradient step is the forward–backward operator of `∂g` and `f'`:
+`prox_{γ g} (x - γ f' x) = J_{γ ∂g} (x - γ f' x)`, for a proper lower semicontinuous convex `g`
+and `γ > 0`. -/
+theorem proxGradStep_eq_forwardBackwardStep [CompleteSpace H] {f' : H → H} {g : H → EReal}
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) :
+    proxGradStep f' g γ = forwardBackwardStep (subdifferential g) f' γ := by
+  funext x
+  rw [proxGradStep, forwardBackwardStep, hg.resolventMap_const_smul_subdifferential hglsc hgp hγ]
+
+/-- **The forward–backward operator is averaged** [BC, Proposition 26.1 (iv)(d)][BC] (there for
+`L > 0`): for a maximal monotone `A` and a `1 / L`-cocoercive `B`,
+`‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫` with `L ≥ 0`, the operator `x ↦ J_{γ A} (x - γ B x)` is
+`2 / (4 - γ L)`-averaged for `0 < γ < 2 / L`. -/
+theorem IsMaximalMonotone.isAveraged_forwardBackwardStep [CompleteSpace H]
+    (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
+    (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2) :
+    IsAveraged (2 / (4 - γ * L)) (forwardBackwardStep A B γ) :=
   (hA.const_smul hγ).isFirmlyNonexpansive_resolventMap.isAveraged_comp_sub_smul hL0 hB hγ.le hγL
 
-/-- The fixed points of the forward–backward map `x ↦ J_{γ A} (x - γ B x)`, for a maximal monotone
-`A`, any `B : H → H` and `γ > 0`, are the zeros of `A + B` [BC, Proposition 26.1 (iv)(a)][BC]. -/
-theorem IsMaximalMonotone.fixedPoints_forwardBackward [CompleteSpace H] (hA : IsMaximalMonotone A)
-    (hγ : 0 < γ) :
-    fixedPoints (fun x ↦ resolventMap (fun y ↦ γ • A y) (x - γ • B x)) =
-      {z | 0 ∈ A z + {B z}} := by
+/-- The fixed points of the forward–backward operator `x ↦ J_{γ A} (x - γ B x)`, for a maximal
+monotone `A`, any `B : H → H` and `γ > 0`, are the zeros of `A + B`
+[BC, Proposition 26.1 (iv)(a)][BC]. -/
+theorem IsMaximalMonotone.fixedPoints_forwardBackwardStep [CompleteSpace H]
+    (hA : IsMaximalMonotone A) (hγ : 0 < γ) :
+    fixedPoints (forwardBackwardStep A B γ) = {z | 0 ∈ A z + {B z}} := by
   ext z
   exact hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ
 
-/-- **Convergence of the relaxed forward–backward method** [BC, Theorem 26.14 (i)][BC]: for a
-maximal monotone `A`, a `1 / L`-cocoercive `B` (`L ≥ 0`), a step `0 < γ < 2 / L`, relaxation
-parameters `ρ k ∈ [0, δ]` with `δ = 2 - γ L / 2` and `∑ ρ k (δ - ρ k) = ∞`, and a zero of `A + B`,
-the iterates `x (k + 1) = x k + ρ k (J_{γ A} (x k - γ B x k) - x k)` converge weakly to a zero of
-`A + B`. -/
+/-- **Convergence of the relaxed forward–backward method** [BC, Theorem 26.14 (i)][BC] (there for
+`L > 0`): for a maximal monotone `A`, a `1 / L`-cocoercive `B` (`L ≥ 0`), a step `0 < γ < 2 / L`,
+relaxation parameters `ρ k ∈ [0, δ]` with `δ = 2 - γ L / 2` and `∑ ρ k (δ - ρ k) = ∞`, and a zero
+of `A + B`, the iterates `x (k + 1) = x k + ρ k (J_{γ A} (x k - γ B x k) - x k)` converge weakly
+to a zero of `A + B`. -/
 theorem IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
     {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • A y) (x k - γ • B (x k)) - x k))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (forwardBackwardStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + {B xs}) :
     ∃ z, 0 ∈ A z + {B z} ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
@@ -219,24 +251,24 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace [Co
     rw [inv_div]
     ring
   rw [← hinv] at hρ hsum
-  have hT := hA.isAveraged_forwardBackward hL0 hB hγ hγL
-  obtain ⟨z, hz, h⟩ := hT.krasnoselskiiMann_exists_tendsto_toWeakSpace
+  obtain ⟨z, hz, h⟩ := (hA.isAveraged_forwardBackwardStep hL0 hB hγ
+    hγL).krasnoselskiiMann_exists_tendsto_toWeakSpace
     ⟨xs, (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).2 hxs⟩ hρ hsum hx
   exact ⟨z, (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).1 hz, h⟩
 
 /-- **Convergence of the forward–backward method** [BC, Theorem 26.14 (i)][BC] (the case
-`ρ k = 1`): for a maximal monotone `A`, a `1 / L`-cocoercive `B` (`L ≥ 0`), a step
-`0 < γ < 2 / L` and a zero of `A + B`, the iterates `x (k + 1) = J_{γ A} (x k - γ B x k)` converge
-weakly to a zero of `A + B`. -/
+`ρ k = 1`; there for `L > 0`): for a maximal monotone `A`, a `1 / L`-cocoercive `B` (`L ≥ 0`), a
+step `0 < γ < 2 / L` and a zero of `A + B`, the iterates `x (k + 1) = J_{γ A} (x k - γ B x k)`
+converge weakly to a zero of `A + B`. -/
 theorem IsMaximalMonotone.forwardBackward_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
-    (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • A y) (x k - γ • B (x k)))
+    (hx : ∀ k, x (k + 1) = forwardBackwardStep A B γ (x k))
     {xs : H} (hxs : 0 ∈ A xs + {B xs}) :
     ∃ z, 0 ∈ A z + {B z} ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  have hT := hA.isAveraged_forwardBackward hL0 hB hγ hγL
-  obtain ⟨z, hz, h⟩ := hT.picard_exists_tendsto_toWeakSpace
+  obtain ⟨z, hz, h⟩ := (hA.isAveraged_forwardBackwardStep hL0 hB hγ
+    hγL).picard_exists_tendsto_toWeakSpace
     ⟨xs, (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).2 hxs⟩ hx
   exact ⟨z, (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).1 hz, h⟩
 
@@ -247,7 +279,7 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto [FiniteDimensio
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
     {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • A y) (x k - γ • B (x k)) - x k))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (forwardBackwardStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + {B xs}) : ∃ z, 0 ∈ A z + {B z} ∧ Tendsto x atTop (𝓝 z) :=
   let ⟨z, hz, h⟩ :=
     hA.forwardBackward_relaxed_exists_tendsto_toWeakSpace hL0 hB hγ hγL hρ hsum hx hxs
@@ -259,10 +291,81 @@ to a zero of `A + B`. -/
 theorem IsMaximalMonotone.forwardBackward_exists_tendsto [FiniteDimensional ℝ H]
     (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
-    (hx : ∀ k, x (k + 1) = resolventMap (fun y ↦ γ • A y) (x k - γ • B (x k)))
+    (hx : ∀ k, x (k + 1) = forwardBackwardStep A B γ (x k))
     {xs : H} (hxs : 0 ∈ A xs + {B xs}) : ∃ z, 0 ∈ A z + {B z} ∧ Tendsto x atTop (𝓝 z) :=
   let ⟨z, hz, h⟩ := hA.forwardBackward_exists_tendsto_toWeakSpace hL0 hB hγ hγL hx hxs
   ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
+
+/-- **Strong convergence of the cocoercive part along the forward–backward method**
+[BC, Theorem 26.14 (ii)][BC] (there for `L > 0`): under the hypotheses of
+`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace`,
+`B (x k) → B x⋆` in norm for every zero `x⋆` of `A + B`. So `B` is constant on the zeros of
+`A + B`, and `B x⋆` is the unique dual solution. -/
+theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_apply [CompleteSpace H]
+    (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
+    (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
+    {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (forwardBackwardStep A B γ (x k) - x k))
+    {xs : H} (hxs : 0 ∈ A xs + {B xs}) :
+    Tendsto (fun k ↦ B (x k)) atTop (𝓝 (B xs)) := by
+  have hT := hA.isAveraged_forwardBackwardStep hL0 hB hγ hγL
+  have hfix' : resolventMap (fun y ↦ γ • A y) (xs - γ • B xs) = xs :=
+    (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).2 hxs
+  have hfix : forwardBackwardStep A B γ xs = xs := hfix'
+  have hinv : (2 / (4 - γ * L))⁻¹ = 2 - γ * L / 2 := by
+    rw [inv_div]
+    ring
+  rw [← hinv] at hρ hsum
+  have hres := hT.krasnoselskiiMann_tendsto_sub ⟨xs, hfix⟩ hρ hsum hx
+  -- the iterates are bounded: `‖x k - x⋆‖ ≤ M`
+  obtain ⟨z, -, hxz⟩ := hT.krasnoselskiiMann_exists_tendsto_toWeakSpace ⟨xs, hfix⟩ hρ hsum hx
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hxz)
+  set M := R + ‖xs‖
+  have hM : ∀ k, ‖x k - xs‖ ≤ M := fun k ↦
+    (norm_sub_le _ _).trans (by linarith [hR (x k) ⟨k, rfl⟩])
+  -- `γ ‖B (x k) - B x⋆‖² ≤ L M (γ L + 1) ‖T (x k) - x k‖`, from firm nonexpansiveness of the
+  -- resolvent and cocoercivity of `B`
+  have hkey : ∀ k, γ * ‖B (x k) - B xs‖ ^ 2 ≤
+      L * M * (γ * L + 1) * ‖forwardBackwardStep A B γ (x k) - x k‖ := by
+    intro k
+    set p := forwardBackwardStep A B γ (x k)
+    have hFN : ‖p - xs‖ ^ 2 ≤ ⟪p - xs, (x k - γ • B (x k)) - (xs - γ • B xs)⟫_ℝ := by
+      have h := (hA.const_smul hγ).isFirmlyNonexpansive_resolventMap (x k - γ • B (x k))
+        (xs - γ • B xs)
+      rw [hfix'] at h
+      exact h
+    have e1 : (x k - γ • B (x k)) - (xs - γ • B xs) =
+        (x k - p) + (p - xs) - γ • (B (x k) - B xs) := by
+      rw [smul_sub]
+      abel
+    rw [e1, inner_sub_right, inner_add_right, real_inner_smul_right,
+      real_inner_self_eq_norm_sq] at hFN
+    have hC := hB (x k) xs
+    rw [show x k - xs = (x k - p) + (p - xs) by abel, inner_add_right,
+      real_inner_comm (p - xs) (B (x k) - B xs)] at hC
+    have cs1 := real_inner_le_norm (B (x k) - B xs) (x k - p)
+    have cs2 := real_inner_le_norm (p - xs) (x k - p)
+    have hd : ‖B (x k) - B xs‖ ≤ L * M :=
+      (norm_le_mul_norm_of_norm_sq_le_mul_inner hL0 (hB (x k) xs)).trans
+        (mul_le_mul_of_nonneg_left (hM k) hL0)
+    have ha : ‖p - xs‖ ≤ M := by
+      have h := hT.lipschitzWith.norm_sub_le (x k) xs
+      rw [hfix, NNReal.coe_one, one_mul] at h
+      exact h.trans (hM k)
+    rw [norm_sub_rev p (x k)]
+    have hγL0 : 0 ≤ γ * L := mul_nonneg hγ.le hL0
+    have hE := norm_nonneg (x k - p)
+    nlinarith [mul_le_mul_of_nonneg_left hC hγ.le, mul_le_mul_of_nonneg_left cs1 hγL0,
+      mul_le_mul_of_nonneg_left cs2 hL0, mul_le_mul_of_nonneg_left hd (mul_nonneg hγL0 hE),
+      mul_le_mul_of_nonneg_left ha (mul_nonneg hL0 hE)]
+  have hlim : Tendsto (fun k ↦ L * M * (γ * L + 1) * ‖forwardBackwardStep A B γ (x k) - x k‖ / γ)
+      atTop (𝓝 0) := by
+    simpa only [norm_zero, mul_zero, zero_div] using
+      (hres.norm.const_mul (L * M * (γ * L + 1))).div_const γ
+  have h2 : Tendsto (fun k ↦ ‖B (x k) - B xs‖ ^ 2) atTop (𝓝 0) :=
+    squeeze_zero (fun k ↦ sq_nonneg _) (fun k ↦ (le_div_iff₀' hγ).2 (hkey k)) hlim
+  simpa using (tendsto_zero_of_tendsto_norm_sq h2).add_const (B xs)
 
 end ForwardBackward
 
@@ -278,15 +381,13 @@ theorem zero_mem_subdifferential_add_singleton_iff [CompleteSpace H] (hf : Conve
   rw [← hasSubgradientAt_neg_iff_isMinOn hf hf' hg hgp, add_singleton, mem_image]
   simp only [add_eq_zero_iff_eq_neg, exists_eq_right, mem_subdifferential]
 
-/-- **Convergence of the relaxed proximal gradient method** [BC, Corollary 28.9 (i)][BC]: for a
-convex `f` with an `L`-Lipschitz gradient `f'` (`L ≥ 0`), a proper lower semicontinuous convex
-`g`, a step `0 < γ < 2 / L`, relaxation parameters `ρ k ∈ [0, δ]`, `δ = 2 - γ L / 2`, with
-`∑ ρ k (δ - ρ k) = ∞`, and a minimizer of `f + g`, the iterates
-`x (k + 1) = x k + ρ k (prox_{γ g} (x k - γ f' (x k)) - x k)` converge weakly to a minimizer of
-`f + g`. This is the forward–backward method with `A = ∂g` and `B = f'`
-(`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace`); the case
-`ρ k = 1` is `ConvexAnalysis.forwardBackward_exists_tendsto_toWeakSpace`. -/
-theorem forwardBackward_relaxed_exists_tendsto_toWeakSpace [CompleteSpace H]
+/-- **Strong convergence of the gradients along the relaxed proximal gradient method**
+[BC, Corollary 28.9 (ii)][BC] (there with `f` and `g` exchanged and `L > 0`): under the
+hypotheses of `ConvexAnalysis.forwardBackward_relaxed_exists_tendsto_toWeakSpace`,
+`f' (x k) → f' x⋆` in norm for every minimizer `x⋆` of `f + g`. This is the forward–backward
+method with `A = ∂g` and `B = f'`
+(`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_apply`). -/
+theorem forwardBackward_relaxed_tendsto_gradient [CompleteSpace H]
     (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
@@ -294,41 +395,32 @@ theorem forwardBackward_relaxed_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
     (hx : ∀ k, x (k + 1) = x k + ρ k • (proxGradStep f' g γ (x k) - x k)) {xs : H}
     (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
-    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  have hJ := hg.resolventMap_const_smul_subdifferential hglsc hgp hγ
-  have hA := hg.isMaximalMonotone_subdifferential hglsc hgp
-  obtain ⟨z, hz, h⟩ := hA.forwardBackward_relaxed_exists_tendsto_toWeakSpace hL0
-    (norm_sub_sq_le_mul_inner hf hf' hL) hγ hγL hρ hsum (fun k ↦ by rw [hJ]; exact hx k)
+    Tendsto (fun k ↦ f' (x k)) atTop (𝓝 (f' xs)) := by
+  rw [proxGradStep_eq_forwardBackwardStep hg hglsc hgp hγ] at hx
+  exact (hg.isMaximalMonotone_subdifferential hglsc hgp).forwardBackward_relaxed_tendsto_apply hL0
+    (norm_sub_sq_le_mul_inner hf hf' hL) hγ hγL hρ hsum hx
     ((zero_mem_subdifferential_add_singleton_iff hf (hf' xs) hg hgp).2 hxs)
-  exact ⟨z, (zero_mem_subdifferential_add_singleton_iff hf (hf' z) hg hgp).1 hz, h⟩
-
-/-- **Convergence of the relaxed proximal gradient method** in finite dimension (from
-[BC, Corollary 28.9 (i)][BC]): the iterates converge in norm to a minimizer of `f + g`. -/
-theorem forwardBackward_relaxed_exists_tendsto [FiniteDimensional ℝ H]
-    (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
-    {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
-    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (proxGradStep f' g γ (x k) - x k)) {xs : H}
-    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
-    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧ Tendsto x atTop (𝓝 z) :=
-  let ⟨z, hz, h⟩ := forwardBackward_relaxed_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp
-    hγ hγL hρ hsum hx hxs
-  ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
 end ProximalGradient
 
 section DouglasRachford
 
 /-- The **Douglas–Rachford operator** of `A` and `B` with step `γ`,
-`T x = x + J_{γ B} (2 J_{γ A} x - x) - J_{γ A} x` ([BC, (26.6)][BC] is `T_{γ B, γ A}` with the
-roles of `A` and `B` exchanged). With the reflected resolvents `R = 2 J - id` it is
-`(id + R_{γ B} R_{γ A}) / 2`. -/
+`T x = x + J_{γ B} (2 J_{γ A} x - x) - J_{γ A} x`, which applies `J_{γ A}` first. This is [BC]'s
+`T_{γ B, γ A}` of [BC, (26.6)][BC]; [BC]'s theorems use `T_{γ A, γ B}`, which applies `J_{γ B}`
+first. With the reflected resolvents `R = 2 J - id` it is `(id + R_{γ B} R_{γ A}) / 2`. -/
 noncomputable def douglasRachfordStep (A B : H → Set H) (γ : ℝ) (x : H) : H :=
   x + resolventMap (fun y ↦ γ • B y) ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) x - x) -
     resolventMap (fun y ↦ γ • A y) x
+
+/-- The step of the Douglas–Rachford operator: `T x - x = J_{γ B} (2 J_{γ A} x - x) - J_{γ A} x`.
+So the relaxed iteration `x (k + 1) = x k + ρ k (T (x k) - x k)` is
+`x (k + 1) = x k + ρ k (J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k)`. -/
+theorem douglasRachfordStep_sub_self (x : H) :
+    douglasRachfordStep A B γ x - x =
+      resolventMap (fun y ↦ γ • B y) ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) x - x) -
+        resolventMap (fun y ↦ γ • A y) x := by
+  rw [douglasRachfordStep, add_sub_assoc, add_sub_cancel_left]
 
 /-- `x` is a fixed point of the Douglas–Rachford operator iff
 `J_{γ B} (2 J_{γ A} x - x) = J_{γ A} x`. -/
@@ -336,7 +428,7 @@ theorem douglasRachfordStep_eq_self_iff {x : H} :
     douglasRachfordStep A B γ x = x ↔
       resolventMap (fun y ↦ γ • B y) ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) x - x) =
         resolventMap (fun y ↦ γ • A y) x := by
-  rw [douglasRachfordStep, add_sub_assoc, add_eq_left, sub_eq_zero]
+  rw [← sub_eq_zero, douglasRachfordStep_sub_self, sub_eq_zero]
 
 /-- The Douglas–Rachford operator is `(id + R_{γ B} R_{γ A}) / 2`, with the reflected resolvents
 `R = 2 J - id`. -/
@@ -359,7 +451,7 @@ theorem IsMaximalMonotone.lipschitzWith_reflection_comp_reflection [CompleteSpac
     (hA.const_smul hγ).lipschitzWith_two_smul_resolventMap_sub
 
 /-- The **Douglas–Rachford operator is firmly nonexpansive** [BC, Proposition 26.1 (iii)(a)][BC]
-for maximal monotone `A`, `B` and `γ > 0`. -/
+(with `A` and `B` exchanged) for maximal monotone `A`, `B` and `γ > 0`. -/
 theorem IsMaximalMonotone.isFirmlyNonexpansive_douglasRachfordStep [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) :
@@ -373,11 +465,15 @@ theorem IsMaximalMonotone.isFirmlyNonexpansive_douglasRachfordStep [CompleteSpac
   funext x
   exact douglasRachfordStep_eq x
 
-/-- At a fixed point `x` of the Douglas–Rachford operator, `J_{γ A} x` is a zero of `A + B`. -/
-theorem IsMaximalMonotone.zero_mem_add_of_douglasRachfordStep_eq [CompleteSpace H]
+/-- **The dual solution at a fixed point of the Douglas–Rachford operator**
+([BC, Proposition 26.1 (iii)(b)–(c)][BC], with `A` and `B` exchanged): if `x` is a fixed point,
+`p = J_{γ A} x` and `u = (x - p) / γ`, then `u ∈ A p` and `-u ∈ B p`. -/
+theorem IsMaximalMonotone.mem_and_neg_mem_of_douglasRachfordStep_eq [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) {x : H} (hx : douglasRachfordStep A B γ x = x) :
-    0 ∈ A (resolventMap (fun y ↦ γ • A y) x) + B (resolventMap (fun y ↦ γ • A y) x) := by
+    γ⁻¹ • (x - resolventMap (fun y ↦ γ • A y) x) ∈ A (resolventMap (fun y ↦ γ • A y) x) ∧
+      -(γ⁻¹ • (x - resolventMap (fun y ↦ γ • A y) x)) ∈
+        B (resolventMap (fun y ↦ γ • A y) x) := by
   rw [douglasRachfordStep_eq_self_iff] at hx
   set p := resolventMap (fun y ↦ γ • A y) x
   have hpA : x - p ∈ γ • A p := (hA.const_smul hγ).sub_resolventMap_mem x
@@ -386,23 +482,34 @@ theorem IsMaximalMonotone.zero_mem_add_of_douglasRachfordStep_eq [CompleteSpace 
     rw [hx, show (2 : ℝ) • p - x - p = p - x by module] at h
     exact h
   rw [mem_smul_set_iff_inv_smul_mem₀ hγ.ne'] at hpA hpB
-  refine ⟨_, hpA, _, hpB, ?_⟩
-  change γ⁻¹ • (x - p) + γ⁻¹ • (p - x) = 0
-  rw [← smul_add, sub_add_sub_cancel, sub_self, smul_zero]
+  rw [← smul_neg, neg_sub]
+  exact ⟨hpA, hpB⟩
+
+/-- At a fixed point `x` of the Douglas–Rachford operator, `J_{γ A} x` is a zero of `A + B`. -/
+theorem IsMaximalMonotone.zero_mem_add_of_douglasRachfordStep_eq [CompleteSpace H]
+    (hA : IsMaximalMonotone A)
+    (hB : IsMaximalMonotone B) (hγ : 0 < γ) {x : H} (hx : douglasRachfordStep A B γ x = x) :
+    0 ∈ A (resolventMap (fun y ↦ γ • A y) x) + B (resolventMap (fun y ↦ γ • A y) x) :=
+  let h := hA.mem_and_neg_mem_of_douglasRachfordStep_eq hB hγ hx
+  ⟨_, h.1, _, h.2, add_neg_cancel _⟩
+
+/-- If `a ∈ A p`, then `J_{γ A} (p + γ a) = p`. -/
+theorem IsMaximalMonotone.resolventMap_const_smul_add_smul [CompleteSpace H]
+    (hA : IsMaximalMonotone A) (hγ : 0 < γ) {p a : H} (ha : a ∈ A p) :
+    resolventMap (fun y ↦ γ • A y) (p + γ • a) = p :=
+  (hA.const_smul hγ).resolventMap_eq_iff.2 (by
+    rw [add_sub_cancel_left]
+    exact smul_mem_smul_set ha)
 
 /-- If `0 ∈ A p + B p`, with `a ∈ A p` and `-a ∈ B p`, then `p + γ a` is a fixed point of the
-Douglas–Rachford operator, and `J_{γ A} (p + γ a) = p`. -/
-theorem IsMaximalMonotone.douglasRachfordStep_add_smul [CompleteSpace H]
+Douglas–Rachford operator (and `J_{γ A} (p + γ a) = p`,
+`ConvexAnalysis.IsMaximalMonotone.resolventMap_const_smul_add_smul`). -/
+theorem IsMaximalMonotone.douglasRachfordStep_add_smul_eq_self [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) {p a : H} (ha : a ∈ A p) (hb : -a ∈ B p) :
-    resolventMap (fun y ↦ γ • A y) (p + γ • a) = p ∧
-      douglasRachfordStep A B γ (p + γ • a) = p + γ • a := by
-  have hJA : resolventMap (fun y ↦ γ • A y) (p + γ • a) = p :=
-    (hA.const_smul hγ).resolventMap_eq_iff.2 (by
-      rw [add_sub_cancel_left]
-      exact smul_mem_smul_set ha)
-  refine ⟨hJA, douglasRachfordStep_eq_self_iff.2 ?_⟩
-  rw [hJA]
+    douglasRachfordStep A B γ (p + γ • a) = p + γ • a := by
+  refine douglasRachfordStep_eq_self_iff.2 ?_
+  rw [hA.resolventMap_const_smul_add_smul hγ ha]
   refine (hB.const_smul hγ).resolventMap_eq_iff.2 ?_
   rw [show (2 : ℝ) • p - (p + γ • a) - p = γ • -a by module]
   exact smul_mem_smul_set hb
@@ -422,8 +529,8 @@ theorem IsMaximalMonotone.image_fixedPoints_douglasRachfordStep [CompleteSpace H
   · rintro ⟨a, ha, b, hb, hab⟩
     rw [add_eq_zero_iff_eq_neg'] at hab
     subst hab
-    obtain ⟨h1, h2⟩ := hA.douglasRachfordStep_add_smul hB hγ ha hb
-    exact ⟨p + γ • a, h2, h1⟩
+    exact ⟨p + γ • a, hA.douglasRachfordStep_add_smul_eq_self hB hγ ha hb,
+      hA.resolventMap_const_smul_add_smul hγ ha⟩
 
 /-- The common core of the Douglas–Rachford theorems: the governing sequence converges weakly to a
 fixed point of the operator, and the residual tends to `0`. -/
@@ -431,180 +538,189 @@ private theorem IsMaximalMonotone.douglasRachford_aux [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop) {x : ℕ → H}
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • B y)
-      ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
-        resolventMap (fun y ↦ γ • A y) (x k)))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (douglasRachfordStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + B xs) :
     (∃ z, douglasRachfordStep A B γ z = z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) ∧
     Tendsto (fun k ↦ resolventMap (fun y ↦ γ • B y)
       ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
         resolventMap (fun y ↦ γ • A y) (x k)) atTop (𝓝 0) := by
-  set JA := resolventMap (fun y ↦ γ • A y)
-  set JB := resolventMap (fun y ↦ γ • B y)
-  set N : H → H := fun x ↦ (2 : ℝ) • JB ((2 : ℝ) • JA x - x) - ((2 : ℝ) • JA x - x)
-  have hN : LipschitzWith 1 N := hA.lipschitzWith_reflection_comp_reflection hB hγ
-  have hNx : ∀ x, N x - x = (2 : ℝ) • (JB ((2 : ℝ) • JA x - x) - JA x) := fun x ↦ by
-    simp only [N]
-    module
-  have hfixN : ∀ x, N x = x ↔ douglasRachfordStep A B γ x = x := fun x ↦ by
-    rw [douglasRachfordStep_eq_self_iff, ← sub_eq_zero, hNx, smul_eq_zero, sub_eq_zero]
-    simp only [two_ne_zero, false_or]
-    exact Iff.rfl
-  -- a fixed point of `N`
+  have hT := (hA.isFirmlyNonexpansive_douglasRachfordStep hB hγ).isAveraged
   obtain ⟨a, ha, b, hb, hab⟩ := hxs
   rw [add_eq_zero_iff_eq_neg'] at hab
   subst hab
-  have hfix : (fixedPoints N).Nonempty :=
-    ⟨_, (hfixN _).2 (hA.douglasRachfordStep_add_smul hB hγ ha hb).2⟩
-  -- the iteration is the Krasnosel'skiĭ–Mann iteration of `N` with `t k = ρ k / 2`
-  have ht : ∀ k, ρ k / 2 ∈ Icc (0 : ℝ) 1 := fun k ↦
-    ⟨by linarith [(hρ k).1], by linarith [(hρ k).2]⟩
-  have hsum' : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k / 2 * (1 - ρ k / 2)) atTop atTop := by
-    have e : ∀ N, ∑ k ∈ range N, ρ k / 2 * (1 - ρ k / 2) =
-        1 / 4 * ∑ k ∈ range N, ρ k * (2 - ρ k) := fun N ↦ by
-      rw [mul_sum]
-      exact sum_congr rfl fun k _ ↦ by ring
-    simp_rw [e]
-    exact hsum.const_mul_atTop (by norm_num)
-  have hx' : ∀ k, x (k + 1) = x k + (ρ k / 2) • (N (x k) - x k) := fun k ↦ by
-    rw [hNx, smul_smul, div_mul_cancel₀ _ two_ne_zero]
-    exact hx k
-  refine ⟨?_, ?_⟩
-  · obtain ⟨z, hz, h⟩ := krasnoselskiiMann_exists_tendsto_toWeakSpace hN hfix ht hsum' hx'
-    exact ⟨z, (hfixN z).1 hz, h⟩
-  · have h := (krasnoselskiiMann_tendsto_sub hN hfix ht hsum' hx').const_smul (1 / 2 : ℝ)
-    rw [smul_zero] at h
-    refine h.congr fun k ↦ ?_
-    rw [hNx, smul_smul]
-    norm_num
+  have hfix : (fixedPoints (douglasRachfordStep A B γ)).Nonempty :=
+    ⟨_, hA.douglasRachfordStep_add_smul_eq_self hB hγ ha hb⟩
+  -- the iteration is the relaxed Krasnosel'skiĭ–Mann iteration of a `1 / 2`-averaged map
+  have e : ((1 : ℝ) / 2)⁻¹ = 2 := by norm_num
+  have hρ' : ∀ k, ρ k ∈ Icc (0 : ℝ) (1 / 2)⁻¹ := by
+    rw [e]
+    exact hρ
+  have hsum' : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * ((1 / 2 : ℝ)⁻¹ - ρ k)) atTop atTop := by
+    rw [e]
+    exact hsum
+  refine ⟨?_, (hT.krasnoselskiiMann_tendsto_sub hfix hρ' hsum' hx).congr fun k ↦
+    douglasRachfordStep_sub_self (x k)⟩
+  obtain ⟨z, hz, h⟩ := hT.krasnoselskiiMann_exists_tendsto_toWeakSpace hfix hρ' hsum' hx
+  exact ⟨z, hz, h⟩
 
-/-- The **residual of the Douglas–Rachford method** tends to `0` [BC, Theorem 26.11 (ii)][BC]:
-under the hypotheses of
+/-- The **residual of the Douglas–Rachford method** tends to `0` [BC, Theorem 26.11 (ii)][BC]
+(with `A` and `B` exchanged): under the hypotheses of
 `ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`,
 `J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k → 0`. -/
 theorem IsMaximalMonotone.douglasRachford_tendsto_sub [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop) {x : ℕ → H}
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • B y)
-      ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
-        resolventMap (fun y ↦ γ • A y) (x k)))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (douglasRachfordStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + B xs) :
     Tendsto (fun k ↦ resolventMap (fun y ↦ γ • B y)
       ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
         resolventMap (fun y ↦ γ • A y) (x k)) atTop (𝓝 0) :=
   (hA.douglasRachford_aux hB hγ hρ hsum hx hxs).2
 
-/-- **Convergence of the Douglas–Rachford method** [BC, Theorem 26.11 (i)–(iii)][BC] (with `A`
-and `B` exchanged; [Lions–Mercier][LionsMercier1979] for `ρ k = 1`): for maximal monotone `A`
-and `B` such that `A + B` has a zero, a step `γ > 0` and relaxation parameters `ρ k ∈ [0, 2]` with
-`∑ ρ k (2 - ρ k) = ∞`, the iteration
-`x (k + 1) = x k + ρ k (J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k)` converges weakly to a fixed
-point `z` of the Douglas–Rachford operator, `J_{γ A} z` is a zero of `A + B`, and the shadow
-sequence `J_{γ A} x k` converges weakly to `J_{γ A} z`. -/
+/-- **Convergence of the Douglas–Rachford method** [BC, Theorem 26.11 (i)–(iv)][BC] (with `A`
+and `B` exchanged; [Lions–Mercier][LionsMercier1979] for the governing sequence with `ρ k = 1`,
+[Svaiter][Svaiter2011] for the shadow sequence): for maximal monotone `A` and `B` such that
+`A + B` has a zero, a step `γ > 0` and relaxation parameters `ρ k ∈ [0, 2]` with
+`∑ ρ k (2 - ρ k) = ∞`, the iteration `x (k + 1) = x k + ρ k (T (x k) - x k)` of the
+Douglas–Rachford operator `T`, that is
+`x (k + 1) = x k + ρ k (J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k)`
+(`ConvexAnalysis.douglasRachfordStep_sub_self`), converges weakly to a fixed point `z` of `T`,
+`J_{γ A} z` is a zero of `A + B` (the primal part of (i)), the shadow sequence `J_{γ A} x k` and
+the sequence `J_{γ B} (2 J_{γ A} x k - x k)` converge weakly to `J_{γ A} z` ((iii)), and the
+dual sequence `(x k - J_{γ A} x k) / γ` converges weakly to `u = (z - J_{γ A} z) / γ` ((iv)).
+The dual part of (i), `u ∈ A (J_{γ A} z)` and `-u ∈ B (J_{γ A} z)`, is
+`ConvexAnalysis.IsMaximalMonotone.mem_and_neg_mem_of_douglasRachfordStep_eq`, and (ii) is
+`ConvexAnalysis.IsMaximalMonotone.douglasRachford_tendsto_sub`. -/
 theorem IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hA : IsMaximalMonotone A)
     (hB : IsMaximalMonotone B) (hγ : 0 < γ) {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop) {x : ℕ → H}
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • B y)
-      ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
-        resolventMap (fun y ↦ γ • A y) (x k)))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (douglasRachfordStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + B xs) :
     ∃ z, douglasRachfordStep A B γ z = z ∧
       0 ∈ A (resolventMap (fun y ↦ γ • A y) z) + B (resolventMap (fun y ↦ γ • A y) z) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (resolventMap (fun y ↦ γ • A y) (x k))) atTop
-        (𝓝 (toWeakSpace ℝ H (resolventMap (fun y ↦ γ • A y) z))) := by
+        (𝓝 (toWeakSpace ℝ H (resolventMap (fun y ↦ γ • A y) z))) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (resolventMap (fun y ↦ γ • B y)
+        ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k))) atTop
+        (𝓝 (toWeakSpace ℝ H (resolventMap (fun y ↦ γ • A y) z))) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (γ⁻¹ • (x k - resolventMap (fun y ↦ γ • A y) (x k))))
+        atTop (𝓝 (toWeakSpace ℝ H (γ⁻¹ • (z - resolventMap (fun y ↦ γ • A y) z)))) := by
   obtain ⟨⟨z, hz, hxz⟩, hres⟩ := hA.douglasRachford_aux hB hγ hρ hsum hx hxs
-  refine ⟨z, hz, hA.zero_mem_add_of_douglasRachfordStep_eq hB hγ hz, hxz, ?_⟩
   have hA' := hA.const_smul hγ
   have hB' := hB.const_smul hγ
   set JA := resolventMap (fun y ↦ γ • A y)
   set JB := resolventMap (fun y ↦ γ • B y)
-  -- the shadow sequence is bounded
-  have hbdd : IsBounded (range fun k ↦ JA (x k)) := by
-    rw [show (fun k ↦ JA (x k)) = JA ∘ x from rfl, range_comp]
-    exact hA'.lipschitzWith_resolventMap.isBounded_image
-      (isBounded_range_of_tendsto_toWeakSpace hxz)
-  refine tendsto_toWeakSpace_of_isBounded_of_forall_eq hbdd fun c φ hφ hc ↦ ?_
-  -- a weak cluster point `c` of the shadow sequence is `J_{γ A} z`
-  have hu : ∀ k, γ⁻¹ • (x (φ k) - JA (x (φ k))) ∈ A (JA (x (φ k))) := fun k ↦
-    (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 (hA'.sub_resolventMap_mem _)
-  have hv : ∀ k, γ⁻¹ • ((2 : ℝ) • JA (x (φ k)) - x (φ k) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k)))
-      ∈ B (JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))) := fun k ↦
-    (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 (hB'.sub_resolventMap_mem _)
-  have hres' := hres.comp hφ.tendsto_atTop
-  have hxy : Tendsto (fun k ↦ JA (x (φ k)) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))) atTop
-      (𝓝 0) := by
-    simpa using hres'.neg
-  have huv : Tendsto (fun k ↦ γ⁻¹ • (x (φ k) - JA (x (φ k))) +
-      γ⁻¹ • ((2 : ℝ) • JA (x (φ k)) - x (φ k) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))))
-      atTop (𝓝 0) := by
-    have h := hxy.const_smul γ⁻¹
-    rw [smul_zero] at h
-    refine h.congr fun k ↦ ?_
-    rw [← smul_add]
-    congr 1
-    module
-  have hw : Tendsto (fun k ↦ toWeakSpace ℝ H (γ⁻¹ • (x (φ k) - JA (x (φ k))))) atTop
-      (𝓝 (toWeakSpace ℝ H (γ⁻¹ • (z - c)))) := by
-    have h := ((hxz.comp hφ.tendsto_atTop).sub hc).const_smul γ⁻¹
+  -- the shadow sequence converges weakly to `J_{γ A} z`
+  have hshadow : Tendsto (fun k ↦ toWeakSpace ℝ H (JA (x k))) atTop
+      (𝓝 (toWeakSpace ℝ H (JA z))) := by
+    -- the shadow sequence is bounded
+    have hbdd : IsBounded (range fun k ↦ JA (x k)) := by
+      rw [show (fun k ↦ JA (x k)) = JA ∘ x from rfl, range_comp]
+      exact hA'.lipschitzWith_resolventMap.isBounded_image
+        (isBounded_range_of_tendsto_toWeakSpace hxz)
+    refine tendsto_toWeakSpace_of_isBounded_of_forall_eq hbdd fun c φ hφ hc ↦ ?_
+    -- a weak cluster point `c` of the shadow sequence is `J_{γ A} z`
+    have hu : ∀ k, γ⁻¹ • (x (φ k) - JA (x (φ k))) ∈ A (JA (x (φ k))) := fun k ↦
+      (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 (hA'.sub_resolventMap_mem _)
+    have hv : ∀ k, γ⁻¹ • ((2 : ℝ) • JA (x (φ k)) - x (φ k) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k)))
+        ∈ B (JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))) := fun k ↦
+      (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 (hB'.sub_resolventMap_mem _)
+    have hres' := hres.comp hφ.tendsto_atTop
+    have hxy : Tendsto (fun k ↦ JA (x (φ k)) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))) atTop
+        (𝓝 0) := by
+      simpa using hres'.neg
+    have huv : Tendsto (fun k ↦ γ⁻¹ • (x (φ k) - JA (x (φ k))) +
+        γ⁻¹ • ((2 : ℝ) • JA (x (φ k)) - x (φ k) - JB ((2 : ℝ) • JA (x (φ k)) - x (φ k))))
+        atTop (𝓝 0) := by
+      have h := hxy.const_smul γ⁻¹
+      rw [smul_zero] at h
+      refine h.congr fun k ↦ ?_
+      rw [← smul_add]
+      congr 1
+      module
+    have hw : Tendsto (fun k ↦ toWeakSpace ℝ H (γ⁻¹ • (x (φ k) - JA (x (φ k))))) atTop
+        (𝓝 (toWeakSpace ℝ H (γ⁻¹ • (z - c)))) := by
+      have h := ((hxz.comp hφ.tendsto_atTop).sub hc).const_smul γ⁻¹
+      rw [← map_sub, ← map_smul] at h
+      exact h.congr fun k ↦ by simp only [Function.comp_apply, map_smul, map_sub]
+    have h := (hA.mem_and_neg_mem_of_tendsto_toWeakSpace hB hu hv hc hw hxy huv).1
+    rw [← mem_smul_set_iff_inv_smul_mem₀ hγ.ne'] at h
+    exact (hA'.resolventMap_eq_iff.2 h).symm
+  refine ⟨z, hz, hA.zero_mem_add_of_douglasRachfordStep_eq hB hγ hz, hxz, hshadow, ?_, ?_⟩
+  · -- `J_{γ B} (2 J_{γ A} x k - x k) = (J_{γ B} (2 J_{γ A} x k - x k) - J_{γ A} x k) + J_{γ A} x k`
+    have h := (tendsto_toWeakSpace_of_tendsto hres).add hshadow
+    rw [map_zero, zero_add] at h
+    exact h.congr fun k ↦ by rw [← map_add, sub_add_cancel]
+  · have h := (hxz.sub hshadow).const_smul γ⁻¹
     rw [← map_sub, ← map_smul] at h
-    exact h.congr fun k ↦ by simp only [Function.comp_apply, map_smul, map_sub]
-  have h := (hA.mem_and_neg_mem_of_tendsto_toWeakSpace hB hu hv hc hw hxy huv).1
-  rw [← mem_smul_set_iff_inv_smul_mem₀ hγ.ne'] at h
-  exact (hA'.resolventMap_eq_iff.2 h).symm
+    exact h.congr fun k ↦ by rw [map_smul, map_sub]
 
 /-- **Convergence of the Douglas–Rachford method** in finite dimension (from
-[BC, Theorem 26.11][BC]): the governing sequence `x k` converges in norm to a fixed point `z` of
-the Douglas–Rachford operator, and the shadow sequence `J_{γ A} x k` to the zero `J_{γ A} z` of
-`A + B`. -/
+[BC, Theorem 26.11 (i)–(iv)][BC]): the governing sequence `x k` converges in norm to a fixed point
+`z` of the Douglas–Rachford operator, the shadow sequence `J_{γ A} x k` and
+`J_{γ B} (2 J_{γ A} x k - x k)` to the zero `J_{γ A} z` of `A + B`, and the dual sequence
+`(x k - J_{γ A} x k) / γ` to `(z - J_{γ A} z) / γ`. -/
 theorem IsMaximalMonotone.douglasRachford_exists_tendsto [FiniteDimensional ℝ H]
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop) {x : ℕ → H}
-    (hx : ∀ k, x (k + 1) = x k + ρ k • (resolventMap (fun y ↦ γ • B y)
-      ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) -
-        resolventMap (fun y ↦ γ • A y) (x k)))
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (douglasRachfordStep A B γ (x k) - x k))
     {xs : H} (hxs : 0 ∈ A xs + B xs) :
     ∃ z, douglasRachfordStep A B γ z = z ∧
       0 ∈ A (resolventMap (fun y ↦ γ • A y) z) + B (resolventMap (fun y ↦ γ • A y) z) ∧
       Tendsto x atTop (𝓝 z) ∧
       Tendsto (fun k ↦ resolventMap (fun y ↦ γ • A y) (x k)) atTop
-        (𝓝 (resolventMap (fun y ↦ γ • A y) z)) := by
-  obtain ⟨z, hz, h0, hxz, -⟩ :=
+        (𝓝 (resolventMap (fun y ↦ γ • A y) z)) ∧
+      Tendsto (fun k ↦ resolventMap (fun y ↦ γ • B y)
+        ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k)) atTop
+        (𝓝 (resolventMap (fun y ↦ γ • A y) z)) ∧
+      Tendsto (fun k ↦ γ⁻¹ • (x k - resolventMap (fun y ↦ γ • A y) (x k))) atTop
+        (𝓝 (γ⁻¹ • (z - resolventMap (fun y ↦ γ • A y) z))) := by
+  obtain ⟨z, hz, h0, h1, h2, h3, h4⟩ :=
     hA.douglasRachford_exists_tendsto_toWeakSpace hB hγ hρ hsum hx hxs
-  have hxz' := tendsto_of_tendsto_toWeakSpace hxz
-  exact ⟨z, hz, h0, hxz',
-    ((hA.const_smul hγ).continuous_resolventMap.tendsto z).comp hxz'⟩
+  exact ⟨z, hz, h0, tendsto_of_tendsto_toWeakSpace h1, tendsto_of_tendsto_toWeakSpace h2,
+    tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
 end DouglasRachford
 
 section DouglasRachfordMin
 
-variable {f g : H → EReal} {x : ℕ → H}
+variable [CompleteSpace H] {f g : H → EReal} {x : ℕ → H}
 
-/-- If `0 ∈ ∂f p + ∂g p`, then `p` minimizes `f + g` (the easy inclusion `∂f + ∂g ⊆ ∂(f + g)`
-and Fermat's rule). -/
-theorem isMinOn_add_of_zero_mem_subdifferential_add {p : H}
-    (h : 0 ∈ subdifferential f p + subdifferential g p) : IsMinOn (fun w ↦ f w + g w) univ p := by
-  obtain ⟨a, ha, b, hb, hab⟩ := h
-  have h := HasSubgradientAt.add ha hb
-  rw [show a + b = 0 from hab] at h
-  exact (hasSubgradientAt_zero_iff.1 h).2.2
+/-- The Douglas–Rachford operator of `∂f` and `∂g`, for proper lower semicontinuous convex `f`
+and `g` and `γ > 0`: `T x = x + prox_{γ g} (2 prox_{γ f} x - x) - prox_{γ f} x`. -/
+theorem douglasRachfordStep_subdifferential (hf : ConvexFun f) (hflsc : LowerSemicontinuous f)
+    (hfp : IsProper f) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
+    (hγ : 0 < γ) (x : H) :
+    douglasRachfordStep (subdifferential f) (subdifferential g) γ x =
+      x + prox (fun y ↦ (γ : EReal) * g y) ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) x - x) -
+        prox (fun y ↦ (γ : EReal) * f y) x := by
+  rw [douglasRachfordStep, hf.resolventMap_const_smul_subdifferential hflsc hfp hγ,
+    hg.resolventMap_const_smul_subdifferential hglsc hgp hγ]
 
-/-- **Convergence of the Douglas–Rachford method for `f + g`** [BC, Corollary 28.3 (i)–(iii)][BC]
-(with `f` and `g` exchanged): for proper lower semicontinuous convex `f` and `g` such that
-`0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆` (given as `u ∈ ∂f x⋆`, `-u ∈ ∂g x⋆`), a step `γ > 0` and
-`ρ k ∈ [0, 2]` with `∑ ρ k (2 - ρ k) = ∞`, the iteration
-`x (k + 1) = x k + ρ k (prox_{γ g} (2 prox_{γ f} x k - x k) - prox_{γ f} x k)` converges weakly to
-a point `z`, `prox_{γ f} z` minimizes `f + g`, and the shadow sequence `prox_{γ f} x k` converges
-weakly to `prox_{γ f} z`. The hypothesis on `x⋆` is stronger than the existence of a minimizer;
-the sum rule `ConvexAnalysis.subdifferential_add` gives it from a minimizer when `f` is continuous
-at a point of `dom f ∩ dom g`. -/
-theorem douglasRachford_exists_tendsto_toWeakSpace [CompleteSpace H]
-    (hf : ConvexFun f)
+/-- The Douglas–Rachford iteration for `f + g` in terms of proximal maps is the iteration of
+the Douglas–Rachford operator of `∂f` and `∂g`. -/
+private theorem douglasRachford_prox_iff (hf : ConvexFun f) (hflsc : LowerSemicontinuous f)
+    (hfp : IsProper f) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
+    (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
+      ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
+        prox (fun y ↦ (γ : EReal) * f y) (x k))) (k : ℕ) :
+    x (k + 1) = x k +
+      ρ k • (douglasRachfordStep (subdifferential f) (subdifferential g) γ (x k) - x k) := by
+  rw [douglasRachfordStep_subdifferential hf hflsc hfp hg hglsc hgp hγ, add_sub_assoc,
+    add_sub_cancel_left]
+  exact hx k
+
+/-- The **residual of the Douglas–Rachford method for `f + g`** tends to `0`
+[BC, Corollary 28.3 (ii)][BC] (with `f` and `g` exchanged): under the hypotheses of
+`ConvexAnalysis.douglasRachford_exists_tendsto_toWeakSpace`,
+`prox_{γ g} (2 prox_{γ f} x k - x k) - prox_{γ f} x k → 0`. -/
+theorem douglasRachford_tendsto_sub (hf : ConvexFun f)
     (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
@@ -612,23 +728,59 @@ theorem douglasRachford_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
       ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
         prox (fun y ↦ (γ : EReal) * f y) (x k)))
-    {xs u : H} (hu : HasSubgradientAt f u xs) (hu' : HasSubgradientAt g (-u) xs) :
+    {xs : H} (hxs : 0 ∈ subdifferential f xs + subdifferential g xs) :
+    Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
+      ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
+        prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop (𝓝 0) := by
+  have h := (hf.isMaximalMonotone_subdifferential hflsc hfp).douglasRachford_tendsto_sub
+    (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum
+    (douglasRachford_prox_iff hf hflsc hfp hg hglsc hgp hγ hx) hxs
+  rwa [hf.resolventMap_const_smul_subdifferential hflsc hfp hγ,
+    hg.resolventMap_const_smul_subdifferential hglsc hgp hγ] at h
+
+/-- **Convergence of the Douglas–Rachford method for `f + g`** [BC, Corollary 28.3 (i)–(iv)][BC]
+(with `f` and `g` exchanged; the dual problem of (i) is not treated): for proper lower
+semicontinuous convex `f` and `g` such that `0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆`, a step `γ > 0`
+and `ρ k ∈ [0, 2]` with `∑ ρ k (2 - ρ k) = ∞`, the iteration
+`x (k + 1) = x k + ρ k (prox_{γ g} (2 prox_{γ f} x k - x k) - prox_{γ f} x k)` converges weakly to
+a point `z`, `prox_{γ f} z` minimizes `f + g`, the shadow sequence `prox_{γ f} x k` and
+`prox_{γ g} (2 prox_{γ f} x k - x k)` converge weakly to `prox_{γ f} z`, and
+`(x k - prox_{γ f} x k) / γ` converges weakly to `(z - prox_{γ f} z) / γ`. The residual (ii) is
+`ConvexAnalysis.douglasRachford_tendsto_sub`. The hypothesis on `x⋆` is stronger than the
+existence of a minimizer; the sum rule `ConvexAnalysis.subdifferential_add` gives it from a
+minimizer when `f` is continuous at a point of `dom f ∩ dom g`. -/
+theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
+    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
+      ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
+        prox (fun y ↦ (γ : EReal) * f y) (x k)))
+    {xs : H} (hxs : 0 ∈ subdifferential f xs + subdifferential g xs) :
     ∃ z, IsMinOn (fun w ↦ f w + g w) univ (prox (fun y ↦ (γ : EReal) * f y) z) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * f y) (x k))) atTop
-        (𝓝 (toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * f y) z))) := by
+        (𝓝 (toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * f y) z))) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * g y)
+        ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k))) atTop
+        (𝓝 (toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * f y) z))) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (γ⁻¹ • (x k - prox (fun y ↦ (γ : EReal) * f y) (x k))))
+        atTop (𝓝 (toWeakSpace ℝ H (γ⁻¹ • (z - prox (fun y ↦ (γ : EReal) * f y) z)))) := by
   have eA := hf.resolventMap_const_smul_subdifferential hflsc hfp hγ
   have eB := hg.resolventMap_const_smul_subdifferential hglsc hgp hγ
-  have hA := hf.isMaximalMonotone_subdifferential hflsc hfp
-  obtain ⟨z, -, h0, hxz, hpz⟩ := hA.douglasRachford_exists_tendsto_toWeakSpace
-    (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum
-    (fun k ↦ by rw [eA, eB]; exact hx k) ⟨u, hu, -u, hu', add_neg_cancel u⟩
-  rw [eA] at h0 hpz
-  exact ⟨z, isMinOn_add_of_zero_mem_subdifferential_add h0, hxz, hpz⟩
+  obtain ⟨z, -, h0, hxz, h1, h2, h3⟩ :=
+    (hf.isMaximalMonotone_subdifferential hflsc hfp).douglasRachford_exists_tendsto_toWeakSpace
+      (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum
+      (douglasRachford_prox_iff hf hflsc hfp hg hglsc hgp hγ hx) hxs
+  rw [eA] at h0 h1 h2 h3
+  rw [eB] at h2
+  exact ⟨z, isMinOn_add_of_zero_mem_subdifferential_add h0, hxz, h1, h2, h3⟩
 
 /-- **Convergence of the Douglas–Rachford method for `f + g`** in finite dimension (from
-[BC, Corollary 28.3][BC]): `x k → z` in norm, and the shadow sequence `prox_{γ f} x k` converges in
-norm to the minimizer `prox_{γ f} z` of `f + g`. -/
+[BC, Corollary 28.3 (i)–(iv)][BC]): `x k → z` in norm, the shadow sequence `prox_{γ f} x k` and
+`prox_{γ g} (2 prox_{γ f} x k - x k)` converge in norm to the minimizer `prox_{γ f} z` of
+`f + g`, and `(x k - prox_{γ f} x k) / γ → (z - prox_{γ f} z) / γ`. -/
 theorem douglasRachford_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexFun f)
     (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
@@ -637,17 +789,20 @@ theorem douglasRachford_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexFun
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
       ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
         prox (fun y ↦ (γ : EReal) * f y) (x k)))
-    {xs u : H} (hu : HasSubgradientAt f u xs) (hu' : HasSubgradientAt g (-u) xs) :
+    {xs : H} (hxs : 0 ∈ subdifferential f xs + subdifferential g xs) :
     ∃ z, IsMinOn (fun w ↦ f w + g w) univ (prox (fun y ↦ (γ : EReal) * f y) z) ∧
       Tendsto x atTop (𝓝 z) ∧
       Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop
-        (𝓝 (prox (fun y ↦ (γ : EReal) * f y) z)) := by
-  obtain ⟨z, hz, hxz, -⟩ :=
-    douglasRachford_exists_tendsto_toWeakSpace hf hflsc hfp hg hglsc hgp hγ hρ hsum hx hu hu'
-  have hxz' := tendsto_of_tendsto_toWeakSpace hxz
-  exact ⟨z, hz, hxz', (((hf.const_mul hγ.le).lipschitzWith_prox
-    (lowerSemicontinuous_const_mul hflsc hγ.le) (hfp.const_mul hγ)).continuous.tendsto z).comp
-    hxz'⟩
+        (𝓝 (prox (fun y ↦ (γ : EReal) * f y) z)) ∧
+      Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
+        ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k)) atTop
+        (𝓝 (prox (fun y ↦ (γ : EReal) * f y) z)) ∧
+      Tendsto (fun k ↦ γ⁻¹ • (x k - prox (fun y ↦ (γ : EReal) * f y) (x k))) atTop
+        (𝓝 (γ⁻¹ • (z - prox (fun y ↦ (γ : EReal) * f y) z))) := by
+  obtain ⟨z, hz, h1, h2, h3, h4⟩ :=
+    douglasRachford_exists_tendsto_toWeakSpace hf hflsc hfp hg hglsc hgp hγ hρ hsum hx hxs
+  exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace h1, tendsto_of_tendsto_toWeakSpace h2,
+    tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
 end DouglasRachfordMin
 

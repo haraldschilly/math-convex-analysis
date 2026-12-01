@@ -634,7 +634,8 @@ momentum weights with `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²` and `t k 
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` converge weakly to a
 minimizer of `f`, and so does `y`; `x (k + 1) - x k → 0`
 (`ConvexAnalysis.fista_tendsto_succ_sub`). The rate is
-`ConvexAnalysis.acceleratedGradient_rate`. -/
+`ConvexAnalysis.acceleratedGradient_rate`. [BM] assume `t k ≥ (k + 2) / 2` instead of `t k → ∞`,
+so this is a mild generalization, as for `ConvexAnalysis.fista_exists_tendsto_toWeakSpace`. -/
 theorem acceleratedGradient_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht1 : ∀ k, 1 ≤ t k)

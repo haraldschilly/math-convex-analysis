@@ -55,8 +55,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   `ConvexAnalysis.ConvexOn.isAveraged_proxGradStep` and
   `ConvexAnalysis.ConvexOn.lipschitzWith_proxGradStep`. Both inequalities need only the descent
   inequality `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`
-  (`ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_le`,
-  `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_le`).
+  (`ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_descent`,
+  `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_descent`).
 * For a `μ`-strongly convex `f`, `μ ≤ L`: the cocoercivity inequality
   `μ L ‖x - y‖² + ‖f' x - f' y‖² ≤ (μ + L) ⟪f' x - f' y, x - y⟫` of
   [Nesterov, Theorem 2.1.12][Nesterov]
@@ -228,9 +228,11 @@ theorem isAveraged_sub_smul (hL0 : 0 < L)
 
 /-- The **forward–backward map** `T x = P (x - γ B x)` of a firmly nonexpansive `P` and a
 `1 / L`-cocoercive `B`, `L ≥ 0`, `γ ≥ 0`, satisfies
-`‖T x - T y‖² ≤ ‖x - y‖² - (1 - γ L / 2) ‖(x - T x) - (y - T y)‖²` [BC, Proposition 26.1][BC]
-(there for `P = J_{γ A}`, a resolvent), from [BC, Propositions 4.39 and 4.44][BC]. For `L = 0`
-the operator `B` is constant and `T` is firmly nonexpansive. -/
+`‖T x - T y‖² ≤ ‖x - y‖² - (1 - γ L / 2) ‖(x - T x) - (y - T y)‖²`, which is
+[BC, Proposition 26.1 (iv)(d)][BC] in the form of [BC, Proposition 4.35 (iii)][BC] (there for
+`P = J_{γ A}`, a resolvent, and `B` `β`-cocoercive with `β = 1 / L > 0`), from
+[BC, Propositions 4.39 and 4.44][BC]. For `L = 0` the operator `B` is constant and `T` is firmly
+nonexpansive. -/
 theorem IsFirmlyNonexpansive.norm_apply_sub_smul_sub_sq_le {P : H → H}
     (hP : IsFirmlyNonexpansive P) (hL0 : 0 ≤ L)
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 ≤ γ) (x y : H) :
@@ -274,7 +276,8 @@ theorem IsFirmlyNonexpansive.norm_apply_sub_smul_sub_sq_le {P : H → H}
 
 /-- The forward–backward map `x ↦ P (x - γ B x)` of a firmly nonexpansive `P` and a
 `1 / L`-cocoercive `B`, `L ≥ 0`, is `2 / (4 - γ L)`-averaged for `0 ≤ γ < 2 / L`
-[BC, Proposition 26.1 (iv)(d)][BC] (there for `P = J_{γ A}`, a resolvent, and `γ > 0`). -/
+[BC, Proposition 26.1 (iv)(d)][BC] (there for `P = J_{γ A}`, a resolvent, `γ > 0`, and `B`
+`β`-cocoercive with `β = 1 / L > 0`; `L = 0`, a constant `B`, is included here). -/
 theorem IsFirmlyNonexpansive.isAveraged_comp_sub_smul {P : H → H} (hP : IsFirmlyNonexpansive P)
     (hL0 : 0 ≤ L) (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 ≤ γ)
     (hγL : γ * L < 2) : IsAveraged (2 / (4 - γ * L)) fun x ↦ P (x - γ • B x) := by
@@ -294,9 +297,11 @@ variable [CompleteSpace H] {B : H → H} {g : H → EReal}
 
 /-- The forward–backward step `T x = prox_{γ g} (x - γ B x)` of a `1 / L`-cocoercive `B`, `L ≥ 0`,
 satisfies, for a proper lower semicontinuous convex `g` and `γ > 0`,
-`‖T x - T y‖² ≤ ‖x - y‖² - (1 - γ L / 2) ‖(x - T x) - (y - T y)‖²` [BC, Proposition 26.1][BC],
-from [BC, Propositions 4.39 and 4.44][BC] (there with a maximal monotone operator in place of
-`∂g`: `ConvexAnalysis.IsFirmlyNonexpansive.norm_apply_sub_smul_sub_sq_le`). So `T` is averaged
+`‖T x - T y‖² ≤ ‖x - y‖² - (1 - γ L / 2) ‖(x - T x) - (y - T y)‖²`, which is
+[BC, Proposition 26.1 (iv)(d)][BC] in the form of [BC, Proposition 4.35 (iii)][BC], from
+[BC, Propositions 4.39 and 4.44][BC]. [BC] has a resolvent `J_{γ A}` in place of `prox_{γ g}`
+and `L > 0`; the form with any firmly nonexpansive map is
+`ConvexAnalysis.IsFirmlyNonexpansive.norm_apply_sub_smul_sub_sq_le`. So `T` is averaged
 for `γ < 2 / L` (`isAveraged_proxGradStep`) and nonexpansive for `γ ≤ 2 / L`
 (`lipschitzWith_proxGradStep`). For `L = 0` the operator `B` is constant and `T` is firmly
 nonexpansive. -/
@@ -309,7 +314,8 @@ theorem norm_proxGradStep_sub_proxGradStep_sq_le (hL0 : 0 ≤ L)
     (hgp.const_mul hγ)).norm_apply_sub_smul_sub_sq_le hL0 hB hγ.le x y
 
 /-- The forward–backward step `x ↦ prox_{γ g} (x - γ B x)` of a `1 / L`-cocoercive `B`, `L ≥ 0`,
-is `2 / (4 - γ L)`-averaged for `0 < γ < 2 / L` [BC, Proposition 26.1][BC]. -/
+is `2 / (4 - γ L)`-averaged for `0 < γ < 2 / L` [BC, Proposition 26.1 (iv)(d)][BC] (there for
+`L > 0`). -/
 theorem isAveraged_proxGradStep (hL0 : 0 ≤ L)
     (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2) :
@@ -361,13 +367,19 @@ section Smooth
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H}
 
 /-- The gradient inequality of a convex `f` strengthened by the gradient difference, from the
-descent inequality `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` with `L > 0` (the proof of
+descent inequality `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` with `L ≥ 0` (the proof of
 [Beck, Theorem 5.8][Beck], (ii) ⇒ (iii), and of (2.1.10) in [Nesterov, Theorem 2.1.5][Nesterov]):
-`f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y`. -/
-theorem add_inner_add_norm_sub_sq_div_le_of_le (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+`f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y`. For `L = 0` the added term is `0` (division
+by `0` is `0`), and this is the gradient inequality. -/
+theorem add_inner_add_norm_sub_sq_div_le_of_descent (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hD : ∀ x y, f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) (x y : H) :
     f x + ⟪f' x, y - x⟫_ℝ + ‖f' y - f' x‖ ^ 2 / (2 * L) ≤ f y := by
+  rcases hL0.eq_or_lt with rfl | hL0
+  · have h := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x))) y
+    simp only [mul_zero, div_zero, add_zero]
+    rw [real_inner_comm]
+    linarith
   set d := f' y - f' x
   -- compare `x` and `y` through the gradient step `y - d / L`
   have h1 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x)))
@@ -394,13 +406,13 @@ theorem add_inner_add_norm_sub_sq_div_le (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
     f x + ⟪f' x, y - x⟫_ℝ + ‖f' y - f' x‖ ^ 2 / (2 * L) ≤ f y :=
-  add_inner_add_norm_sub_sq_div_le_of_le hf hf' hL0 (descent_lemma hf' hL) x y
+  add_inner_add_norm_sub_sq_div_le_of_descent hf hf' hL0.le (descent_lemma hf' hL) x y
 
 /-- **Baillon–Haddad theorem** from the descent inequality ([Beck, Theorem 5.8][Beck], (ii) ⇒
 (iv); (2.1.11) in [Nesterov, Theorem 2.1.5][Nesterov]): for a convex `f` with gradient `f'` and
 `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` for all `x`, `y`, with `L ≥ 0`,
 `‖f' x - f' y‖² ≤ L ⟪f' x - f' y, x - y⟫`. For `L = 0` the gradient is constant. -/
-theorem norm_sub_sq_le_mul_inner_of_le (hf : ConvexOn ℝ univ f)
+theorem norm_sub_sq_le_mul_inner_of_descent (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hD : ∀ x y, f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) (x y : H) :
     ‖f' x - f' y‖ ^ 2 ≤ L * ⟪f' x - f' y, x - y⟫_ℝ := by
@@ -412,8 +424,8 @@ theorem norm_sub_sq_le_mul_inner_of_le (hf : ConvexOn ℝ univ f)
     intro M hM0 hLM
     have hD' : ∀ x y, f y ≤ f x + ⟪f' x, y - x⟫_ℝ + M / 2 * ‖y - x‖ ^ 2 := fun x y ↦
       (hD x y).trans (by gcongr)
-    have h1 := add_inner_add_norm_sub_sq_div_le_of_le hf hf' hM0 hD' x y
-    have h2 := add_inner_add_norm_sub_sq_div_le_of_le hf hf' hM0 hD' y x
+    have h1 := add_inner_add_norm_sub_sq_div_le_of_descent hf hf' hM0.le hD' x y
+    have h2 := add_inner_add_norm_sub_sq_div_le_of_descent hf hf' hM0.le hD' y x
     rw [norm_sub_rev (f' y) (f' x)] at h1
     rw [e]
     have h3 : ‖f' x - f' y‖ ^ 2 / M ≤ -(⟪f' x, y - x⟫_ℝ + ⟪f' y, x - y⟫_ℝ) := by
@@ -450,7 +462,7 @@ theorem norm_sub_sq_le_mul_inner (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
         (norm_nonneg _)
     rw [norm_eq_zero.1 h]
     simp
-  exact norm_sub_sq_le_mul_inner_of_le hf hf' hL0.le (descent_lemma hf' hL) x y
+  exact norm_sub_sq_le_mul_inner_of_descent hf hf' hL0.le (descent_lemma hf' hL) x y
 
 /-- **Baillon–Haddad theorem**, equivalence form: for a convex `f` with gradient `f'` and `L ≥ 0`,
 `‖f' x - f' y‖² ≤ L ⟪f' x - f' y, x - y⟫` for all `x`, `y` (for `L > 0`, `f'` is
@@ -860,7 +872,7 @@ variable {μ : ℝ} {g : H → EReal} {x : ℕ → H} {xs : H}
 `L`-Lipschitz gradient `f'` and `μ ≤ L`,
 `μ L ‖x - y‖² + ‖f' x - f' y‖² ≤ (μ + L) ⟪f' x - f' y, x - y⟫`. As in Nesterov's proof, this is
 the Baillon–Haddad inequality for `f - μ / 2 ‖·‖²`
-(`ConvexAnalysis.norm_sub_sq_le_mul_inner_of_le` with `L - μ`). Nesterov works in `ℝⁿ`. -/
+(`ConvexAnalysis.norm_sub_sq_le_mul_inner_of_descent` with `L - μ`). Nesterov works in `ℝⁿ`. -/
 theorem mul_norm_sub_sq_add_norm_sub_sq_le_of_strongConvexOn (hf : StrongConvexOn univ μ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
     (hμL : μ ≤ L) (x y : H) :
@@ -891,7 +903,7 @@ theorem mul_norm_sub_sq_add_norm_sub_sq_le_of_strongConvexOn (hf : StrongConvexO
     rw [e2, e1]
     rw [e1] at h
     nlinarith
-  have h := norm_sub_sq_le_mul_inner_of_le hc hφ' (sub_nonneg.2 hμL) hD x y
+  have h := norm_sub_sq_le_mul_inner_of_descent hc hφ' (sub_nonneg.2 hμL) hD x y
   have hdiff : f' x - μ • x - (f' y - μ • y) = (f' x - f' y) - μ • (x - y) := by
     rw [smul_sub]
     abel
@@ -1008,8 +1020,9 @@ theorem forwardBackward_norm_sub_le_of_strongConvexOn (hf : StrongConvexOn univ 
 [Nesterov, Theorem 2.1.15][Nesterov]): for a `μ`-strongly convex `f` with an `L`-Lipschitz
 gradient, `0 ≤ μ ≤ L`, a step `0 ≤ γ ≤ 2 / (L + μ)` and the minimizer `x⋆`,
 `‖x N - x⋆‖ ≤ (1 - γ μ)ᴺ ‖x 0 - x⋆‖`. Nesterov's bound is
-`‖x N - x⋆‖² ≤ (1 - 2 γ μ L / (μ + L))ᴺ ‖x 0 - x⋆‖²`; both give `((L - μ) / (L + μ))ᴺ` for
-`γ = 2 / (L + μ)` ((2.1.40)). -/
+`‖x N - x⋆‖² ≤ (1 - 2 γ μ L / (μ + L))ᴺ ‖x 0 - x⋆‖²`; for `γ = 2 / (L + μ)` both give
+`‖x N - x⋆‖ ≤ ((L - μ) / (L + μ))ᴺ ‖x 0 - x⋆‖`, the second bound of
+[Nesterov, Theorem 2.1.15][Nesterov], whose squared form is (2.1.40). -/
 theorem gradientDescent_norm_sub_le_of_strongConvexOn (hf : StrongConvexOn univ μ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
     (hμ : 0 ≤ μ) (hμL : μ ≤ L) (hγ : 0 ≤ γ) (hγL : γ * (L + μ) ≤ 2)
@@ -1125,7 +1138,10 @@ theorem forwardBackward_summable_norm_sub_sq_of_bddBelow (hf' : ∀ x, HasGradie
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {r : ℕ → ℝ} (hr : ∀ k, g (x k) = r k)
-    {m : ℝ} (hm : ∀ k, m ≤ f (x k) + r k) : Summable fun k ↦ ‖x (k + 1) - x k‖ ^ 2 := by
+    (hbdd : BddBelow (Set.range fun k ↦ f (x k) + r k)) :
+    Summable fun k ↦ ‖x (k + 1) - x k‖ ^ 2 := by
+  obtain ⟨m, hm⟩ := hbdd
+  replace hm : ∀ k, m ≤ f (x k) + r k := fun k ↦ hm ⟨k, rfl⟩
   have hc : 0 < γ⁻¹ - L / 2 := by
     have e : γ * (γ⁻¹ - L / 2) = 1 - γ * L / 2 := by
       rw [mul_sub, mul_inv_cancel₀ hγ.ne']
@@ -1147,9 +1163,10 @@ theorem forwardBackward_tendsto_sub_of_bddBelow (hf' : ∀ x, HasGradientAt f (f
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {r : ℕ → ℝ} (hr : ∀ k, g (x k) = r k)
-    {m : ℝ} (hm : ∀ k, m ≤ f (x k) + r k) : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) :=
+    (hbdd : BddBelow (Set.range fun k ↦ f (x k) + r k)) :
+    Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) :=
   tendsto_zero_of_summable_norm_sq
-    (forwardBackward_summable_norm_sub_sq_of_bddBelow hf' hL hg hglsc hgp hγ hγL hx hr hm)
+    (forwardBackward_summable_norm_sub_sq_of_bddBelow hf' hL hg hglsc hgp hγ hγL hx hr hbdd)
 
 end Nonconvex
 

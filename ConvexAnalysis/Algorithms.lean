@@ -193,6 +193,12 @@ theorem proxGradStep_zero (f' : H → H) (γ : ℝ) (x : H) :
   rw [sub_self, ← mem_subdifferential, subdifferential_zero]
   exact mem_singleton _
 
+omit [CompleteSpace H] [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- The minimizers of `f + 0` (the composite problem with `g = 0`) are the minimizers of `f`. -/
+theorem isMinOn_coe_add_zero_iff {z : H} :
+    IsMinOn (fun w ↦ (f w : EReal) + (0 : H → EReal) w) univ z ↔ IsMinOn f univ z := by
+  simp only [isMinOn_iff, Pi.zero_apply, add_zero, EReal.coe_le_coe_iff]
+
 variable {g : H → EReal} {γ : ℝ}
 
 /-- The proximal gradient step lies in the domain of `g`: `g x⁺` is finite. -/
@@ -268,7 +274,9 @@ theorem proxGradStep_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f
 
 /-- **Sufficient decrease** of the proximal gradient step with a step `0 < γ ≤ 1 / L`:
 `F x⁺ ≤ F x - ‖x⁺ - x‖² / (2 γ)` for `F = f + g`, with no convexity of `f`
-[Beck, Corollary 10.18][Beck]. -/
+[Beck, Corollary 10.18][Beck]. It is a corollary of
+`ConvexAnalysis.proxGradStep_le_sub_norm_sq` in `Cocoercive.lean`, which holds for every step
+`γ > 0` with the constant `1 / γ - L / 2 ≥ 1 / (2 γ)`. -/
 theorem proxGradStep_le_self (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L ≤ 1) {x : H}
