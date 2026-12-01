@@ -47,6 +47,38 @@ jobs:
           cd docbuild
           lake build ConvexAnalysis:docs
           du -sh .lake/build/doc
+      - name: Set up .NET for the declaration map
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the declaration map (LeanViz, reads the built .olean files)
+        env:
+          # pinned commits of https://github.com/keithadler/leanviz (MIT) and of the .olean reader
+          # https://github.com/keithadler/tenet (MIT or Apache-2.0); bump them together
+          LEANVIZ_REV: 1f80be49d0a8ee2210d62a86989f15035abcd083
+          TENET_REV: b35e92a31fd2988e8f0f6ded6f66a5248f7ad8d0
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          fetch() {
+            mkdir -p "$1" && git -C "$1" init -q
+            git -C "$1" fetch -q --depth 1 "https://github.com/keithadler/$1.git" "$2"
+            git -C "$1" checkout -q FETCH_HEAD
+          }
+          sysroot=$(lean --print-prefix)
+          cd "$RUNNER_TEMP"
+          fetch leanviz "$LEANVIZ_REV"
+          fetch tenet "$TENET_REV"
+          dotnet build tenet/src/Tenet.Olean -c Release -f net10.0
+          mkdir -p leanviz/lib
+          cp tenet/src/Tenet.Olean/bin/Release/net10.0/Tenet.Kernel.dll \
+             tenet/src/Tenet.Olean/bin/Release/net10.0/Tenet.Olean.dll leanviz/lib/
+          dotnet build leanviz/generator -c Release
+          LEAN_SYSROOT="$sysroot" dotnet leanviz/generator/bin/Release/net10.0/leanviz.dll "$GITHUB_WORKSPACE" \
+            --out leanviz/site/data --slug convex-analysis --title "Convex analysis in Lean 4" --jobs 4 \
+            --repo https://github.com/haraldschilly/math-convex-analysis
+          cp leanviz/LICENSE leanviz/site/LICENSE
+          du -sh leanviz/site
+          echo "LEANVIZ_SITE=$RUNNER_TEMP/leanviz/site" >> "$GITHUB_ENV"
       - name: Fetch the newest paper release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +90,7 @@ jobs:
         run: |
           python3 -m pip install --quiet markdown==3.7
           paper=(); if [ -f schilly-convex-analysis-lean4.pdf ]; then paper=(--paper schilly-convex-analysis-lean4.pdf); fi
-          python3 site/build.py _site --api-docs docbuild/.lake/build/doc "${paper[@]}"
+          python3 site/build.py _site --api-docs docbuild/.lake/build/doc --leanviz "$LEANVIZ_SITE" "${paper[@]}"
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
         with:
