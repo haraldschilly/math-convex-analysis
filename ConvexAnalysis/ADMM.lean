@@ -11,63 +11,97 @@ public import ConvexAnalysis.Splitting
 # The alternating direction method of multipliers
 
 The **alternating direction method of multipliers** (ADMM) for
-`min f x + g z` subject to `A x + B z = c`, with proper convex `f : H → EReal`, `g : G → EReal`,
+`min f x + g z` subject to `A x + B z = c`, with convex `f : H → EReal`, `g : G → EReal`,
 bounded linear `A : H →L[ℝ] K`, `B : G →L[ℝ] K` between real Hilbert spaces, `c : K` and a
 penalty `ρ > 0`, in the form of [Beck, Section 15.2][Beck]:
 * `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
 * `z (k + 1) ∈ argmin g + (ρ / 2) ‖A x (k + 1) + B · - c + y k / ρ‖²`,
 * `y (k + 1) = y k + ρ (A x (k + 1) + B z (k + 1) - c)`.
 
-The iterates are given as minimizers of the subproblems, so no uniqueness is needed; the
-subproblems are assumed solvable for every right-hand side ([Beck, Assumption 15.2 (D)][Beck]).
-The convergence proof is Gabay's: ADMM is the Douglas–Rachford method applied to the dual
-problem, a sum of two maximal monotone operators on `K`.
+The iterates are given as minimizers of the subproblems, so neither uniqueness nor the solvability
+of the subproblems for other right-hand sides is assumed. The convergence proof is Gabay's
+([Gabay][Gabay1983], [Eckstein–Bertsekas][EcksteinBertsekas1992]): ADMM is the Douglas–Rachford
+method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the convex functions
+`φ_f y = f* (-A† y)` and `φ_g y = g* (-B† y) + ⟪c, y⟫`.
 
 ## Main definitions
 
 * `ConvexAnalysis.admmDualOp f A c`: the dual operator `y ↦ {c - A x | -A† y ∈ ∂f x}`.
+* `ConvexAnalysis.admmDualTerm f A c`: the convex function `φ y = f* (-A† y) + ⟪c, y⟫`, whose
+  subdifferential contains the dual operator.
+* `ConvexAnalysis.admmDual f g A B c`: the dual function
+  `q y = -f* (-A† y) - g* (-B† y) - ⟪c, y⟫` of [Beck, (15.2)][Beck].
 
 ## Main statements
 
 * `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`: at a minimizer `p` of
   `f + (ρ / 2) ‖A · + w‖²`, `-ρ A† (A p + w) ∈ ∂f p` (no sum rule needed).
-* `ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`: the dual operator is maximal monotone
-  when the subproblems are solvable; for `B = -id` they are proximal steps and always solvable
-  (`ConvexAnalysis.ConvexFun.exists_isMinOn_add_norm_neg_id_add_sq`);
-  `ConvexAnalysis.zero_mem_admmDualOp_add_iff`: the zeros of the sum of the two dual operators
-  are the Lagrange multipliers. A Kuhn–Tucker point
-  `(x, z, y)` gives a primal solution (`ConvexAnalysis.isMinOn_add_of_kkt`) and a dual solution
-  of the dual problem `max -f* (-A† y) - g* (-B† y) - ⟪c, y⟫` of [Beck, (15.2)][Beck] with zero
-  gap (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`).
-* `ConvexAnalysis.admm_douglasRachfordStep`: **ADMM is the Douglas–Rachford method for the dual
-  problem** ([Gabay][Gabay1983]; [BC, Exercise 26.7][BC]): with
+* `ConvexAnalysis.IsProper.isMaximalMonotone_subdifferential_admmDualTerm`: `∂φ` is maximal
+  monotone for a proper `f` if `φ` is finite somewhere, for example at a Lagrange multiplier.
+  `ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`: the dual operator itself is maximal
+  monotone if the subproblems are solvable for every right-hand side, and then it is `∂φ`
+  (`ConvexAnalysis.IsMaximalMonotone.admmDualOp_eq_subdifferential`); for `B = -id` and a lower
+  semicontinuous `g` the `z`-subproblems are proximal steps and always solvable
+  (`ConvexAnalysis.ConvexFun.exists_isMinOn_add_norm_sq_neg_id`).
+* `ConvexAnalysis.zero_mem_admmDualOp_add_iff`: the zeros of the sum of the two dual operators
+  are the Lagrange multipliers. A Kuhn–Tucker point `(x, z, y)` gives a primal solution
+  (`ConvexAnalysis.isMinOn_add_of_eq_of_kkt`) and a solution of the dual problem
+  `max ConvexAnalysis.admmDual f g A B c` with zero gap (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`).
+  Conversely every `y'` with `0 ∈ ∂φ_g y' + ∂φ_f y'` is a Lagrange multiplier for the primal part
+  `(x, z)` of every Kuhn–Tucker point
+  (`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm`).
+* `ConvexAnalysis.admm_douglasRachfordStep_subdifferential`: **ADMM is the Douglas–Rachford
+  method for the dual problem** ([Gabay][Gabay1983]): with
   `w k = y (k + 1) + ρ (c - B z (k + 1))`, `w (k + 1)` is the Douglas–Rachford step
-  `ConvexAnalysis.douglasRachfordStep` of the two dual operators at `w k`, and the shadow
-  sequence is `y (k + 1)`.
+  `ConvexAnalysis.douglasRachfordStep` of `∂φ_g` and `∂φ_f` at `w k`, and the shadow sequence is
+  `y (k + 1)`; `ConvexAnalysis.admm_douglasRachfordStep` is the same for the dual operators.
 * `ConvexAnalysis.admm_exists_tendsto_toWeakSpace`: **convergence of ADMM**: if a Kuhn–Tucker
-  point exists, the multipliers `y k` converge weakly to a Lagrange multiplier (in finite
-  dimension in norm, `ConvexAnalysis.admm_exists_tendsto`), the residuals `A x k + B z k - c` and
-  `B z (k + 1) - B z k` tend to `0`, and `f (x k) + g (z k)` tends to the optimal value.
+  point `(x⋆, z⋆, y⋆)` exists, the multipliers `y k` converge weakly to a Lagrange multiplier `y'`
+  of `(x⋆, z⋆)`, `A x k` and `c - B z k` converge weakly to the same `u` with
+  `u ∈ ∂φ_g y'`, `-u ∈ ∂φ_f y'`, the residuals `A x k + B z k - c` and `B z (k + 1) - B z k` tend
+  to `0`, and `f (x k) + g (z k)` tends to the optimal value; if `K` is finite-dimensional, in
+  norm (`ConvexAnalysis.admm_exists_tendsto`). If the subproblems are solvable for every
+  right-hand side, there is a Kuhn–Tucker point `(x', z', y')` with `A x k ⇀ A x'` and
+  `B z k ⇀ B z'` (`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_solvable`).
 
 ## Implementation notes
 
-The dual operators are `T_f y = {-A x | -A† y ∈ ∂f x}` and `T_g y = {c - B z | -B† y ∈ ∂g z}`,
-contained in the subdifferentials of `y ↦ f* (-A† y)` and `y ↦ g* (-B† y) + ⟪c, y⟫`; their
-maximal monotonicity comes from the solvability of the subproblems through Minty's theorem, so
-no qualification condition for the subdifferential of `f* ∘ (-A†)` is needed. The case
-`min f x + g (L x)` is `A = L`, `B = -id`, `c = 0`. The primal iterates need not converge without
-further assumptions (for example injectivity of `A` and `B` in finite dimension). Relaxed and
-linearized variants, dual step sizes other than `ρ`, and the ergodic `O(1 / k)` rate of
-[Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
-[Gabay–Mercier][GabayMercier1976] (see the notes to [Beck, Chapter 15][Beck]). optlib formalizes
-ADMM in finite dimension for real-valued `f`, `g`, with a dual step size `τ ρ`,
-`τ ∈ (0, (1 + √5) / 2)`; the proof here is independent of it.
+The dual operators `T_f y = {-A x | -A† y ∈ ∂f x}` and `T_g y = {c - B z | -B† y ∈ ∂g z}` are
+contained in the subdifferentials of `φ_f = ConvexAnalysis.admmDualTerm f A 0` and
+`φ_g = ConvexAnalysis.admmDualTerm g B c`. These are lower semicontinuous convex functions, proper
+once a Kuhn–Tucker point exists, so `∂φ_f` and `∂φ_g` are maximal monotone (Rockafellar's
+theorem); no qualification condition for the subdifferential of `f* ∘ (-A†)` is needed. Resolvents
+of monotone operators are unique, so the resolvents of `ρ T` computed by the ADMM steps are those
+of `ρ ∂φ`, and the sequence `w k` is the Douglas–Rachford sequence of `(∂φ_g, ∂φ_f)`. Its dual
+sequence is `c - B z (k + 1)` ([BC, Theorem 26.11 (iv)][BC]).
+
+Without solvability of the subproblems, the weak limit `u` of `A x k` need not be of the form
+`A x'` for a Kuhn–Tucker point, even in finite dimension and for lower semicontinuous `f`, `g`:
+for `H = K = ℝ²`, `G = ℝ³`, `A = id`, `B z = -(z₁, z₂)`, `c = 0`, `f x = x₂² / 2 + max x₁ 0` and the
+indicator `g` of the closed convex cone `{z | z₁² ≤ z₂ z₃, z₂ ≥ 0, z₃ ≥ 0}`, the iterates with
+`z 0 = (-1, 1, 1)`, `y 0 = 0` are `x k = (-1, s ^ k)`, `z k = (-1, s ^ k, s ^ (-k))`, `y k = 0`
+with `s = ρ / (1 + ρ)` (for `k ≥ 1`), a Kuhn–Tucker point is `(0, 0, 0)`, and `B z k → (1, 0)`,
+which is not `B z` for any `z` in the cone.
+
+The case `min f x + g (L x)` is `A = L`, `B = -id`, `c = 0`. The primal iterates need not converge
+without further assumptions (for example injectivity of `A` and `B` in finite dimension). Relaxed,
+linearized and proximal variants, dual step sizes other than `ρ`, and the ergodic `O(1 / k)` rate
+of [Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
+[Glowinski–Marrocco][GlowinskiMarrocco1975] and [Gabay–Mercier][GabayMercier1976] (see the notes to
+[Beck, Chapter 15][Beck]); its identification with the Douglas–Rachford method on the dual is due
+to [Gabay][Gabay1983] (see also [Eckstein–Bertsekas][EcksteinBertsekas1992], and
+[BC, Exercise 26.7][BC] for a primal form). optlib formalizes ADMM in finite dimension for
+real-valued `f`, `g`, with a dual step size `τ ρ`, `τ ∈ (0, (1 + √5) / 2)`; the proof here is
+independent of it.
 
 ## References
 
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Chapter 15.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapter 26.
+* [R. Glowinski, A. Marroco, *Sur l'approximation, par éléments finis d'ordre un, et la
+  résolution, par pénalisation-dualité d'une classe de problèmes de Dirichlet non
+  linéaires*][GlowinskiMarrocco1975], RAIRO Anal. Numér. 9 (R2) (1975), 41–76.
 * [D. Gabay, B. Mercier, *A dual algorithm for the solution of nonlinear variational problems via
   finite element approximation*][GabayMercier1976], Comput. Math. Appl. 2 (1976), 17–40.
 * [D. Gabay, *Applications of the method of multipliers to variational inequalities*][Gabay1983],
@@ -174,8 +208,9 @@ theorem ConvexFun.exists_isMinOn_add_norm_sub_sq [CompleteSpace H] (hf : ConvexF
   simpa only [e] using h v
 
 /-- The solvability hypothesis of ADMM for `B = -id` (the problem `min f x + g (A x)` with the
-constraint `A x - z = 0`): the `z`-subproblems are proximal steps. -/
-theorem ConvexFun.exists_isMinOn_add_norm_neg_id_add_sq [CompleteSpace H] (hf : ConvexFun f)
+constraint `A x - z = 0`) and a lower semicontinuous convex `g` (here `f`): the `z`-subproblems
+are proximal steps. -/
+theorem ConvexFun.exists_isMinOn_add_norm_sq_neg_id [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) {ρ : ℝ} (hρ : 0 < ρ) (w : H) :
     ∃ v, IsMinOn (fun v ↦ f v +
       ((ρ / 2 * ‖(-ContinuousLinearMap.id ℝ H) v + w‖ ^ 2 : ℝ) : EReal)) univ v := by
@@ -193,8 +228,9 @@ variable [CompleteSpace H] [CompleteSpace K]
 /-- The **dual operator** of ADMM, `T y = {c - A x | -A† y ∈ ∂f x}`, that is
 `c - A ∘ (∂f)⁻¹ ∘ (-A†)` (the operator `-L ∘ A⁻¹ ∘ (-L*)` of [BC, Proposition 26.5 (ii)][BC],
 shifted by `c`). It is monotone for every `f` (`ConvexAnalysis.isMonotoneOp_admmDualOp`) and
-contained in the subdifferential of `y ↦ f* (-A† y) + ⟪c, y⟫`. The zeros of the sum of the two
-dual operators of `min f x + g z` subject to `A x + B z = c` are the Lagrange multipliers
+contained in the subdifferential of `ConvexAnalysis.admmDualTerm f A c`,
+`y ↦ f* (-A† y) + ⟪c, y⟫`. The zeros of the sum of the two dual operators of
+`min f x + g z` subject to `A x + B z = c` are the Lagrange multipliers
 (`ConvexAnalysis.zero_mem_admmDualOp_add_iff`). -/
 def admmDualOp (f : H → EReal) (A : H →L[ℝ] K) (c : K) (y : K) : Set K :=
   {u | ∃ x, HasSubgradientAt f (-((A†) y)) x ∧ c - A x = u}
@@ -209,18 +245,94 @@ theorem isMonotoneOp_admmDualOp (f : H → EReal) (A : H →L[ℝ] K) (c : K) :
     ← neg_sub y' y, inner_neg_neg]
   exact h
 
+/-- If `-A† y ∈ ∂f x`, then `J_{ρ S} (y + ρ (c - A x)) = y` for every monotone `S` that contains
+the dual operator of ADMM, and `ρ > 0`. -/
+private theorem resolventMap_eq_of_admmDualOp_subset {S : K → Set K} (hS : IsMonotoneOp S)
+    {A : H →L[ℝ] K} {c : K} (hT : ∀ v, admmDualOp f A c v ⊆ S v) {ρ : ℝ} (hρ : 0 < ρ) {x : H}
+    {y : K} (h : HasSubgradientAt f (-((A†) y)) x) :
+    resolventMap (fun v ↦ ρ • S v) (y + ρ • (c - A x)) = y :=
+  (hS.const_smul hρ.le).resolventMap_eq (by
+    rw [add_sub_cancel_left]
+    exact smul_mem_smul_set (hT y ⟨x, h, rfl⟩))
+
 /-- If `-A† y ∈ ∂f x`, then `J_{ρ T} (y + ρ (c - A x)) = y` for the dual operator `T` of ADMM and
 `ρ > 0`. -/
 theorem resolventMap_admmDualOp {A : H →L[ℝ] K} {c : K} {ρ : ℝ} (hρ : 0 < ρ) {x : H} {y : K}
     (h : HasSubgradientAt f (-((A†) y)) x) :
     resolventMap (fun v ↦ ρ • admmDualOp f A c v) (y + ρ • (c - A x)) = y :=
-  ((isMonotoneOp_admmDualOp f A c).const_smul hρ.le).resolventMap_eq (by
-    rw [add_sub_cancel_left]
-    exact smul_mem_smul_set ⟨x, h, rfl⟩)
+  resolventMap_eq_of_admmDualOp_subset (isMonotoneOp_admmDualOp f A c) (fun _ ↦ subset_rfl) hρ h
+
+/-- The convex function `φ y = f* (-A† y) + ⟪c, y⟫` of the dual problem of ADMM: the dual
+function is `ConvexAnalysis.admmDual f g A B c = -(φ_f + φ_g)` with `φ_f = admmDualTerm f A 0`
+and `φ_g = admmDualTerm g B c`, and the dual operator `ConvexAnalysis.admmDualOp f A c` is
+contained in `∂φ` (`ConvexAnalysis.admmDualOp_subset_subdifferential`). -/
+noncomputable def admmDualTerm (f : H → EReal) (A : H →L[ℝ] K) (c : K) (y : K) : EReal :=
+  fenchelConjugate f (-((A†) y)) + ((⟪c, y⟫_ℝ : ℝ) : EReal)
+
+/-- The dual operator of ADMM is contained in the subdifferential of
+`φ = ConvexAnalysis.admmDualTerm f A c`, for every `f`: if `-A† y ∈ ∂f x`, then
+`c - A x ∈ ∂φ y` (Fenchel–Young). -/
+theorem admmDualOp_subset_subdifferential (A : H →L[ℝ] K) (c y : K) :
+    admmDualOp f A c y ⊆ subdifferential (admmDualTerm f A c) y := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨r, hr⟩ := hx.exists_coe
+  have hy : admmDualTerm f A c y = ((⟪x, -((A†) y)⟫_ℝ - r + ⟪c, y⟫_ℝ : ℝ) : EReal) := by
+    rw [admmDualTerm, hx.fenchelConjugate_eq, hr, ← EReal.coe_sub, ← EReal.coe_add]
+  show HasSubgradientAt (admmDualTerm f A c) (c - A x) y
+  rw [hasSubgradientAt_iff_of_eq_coe hy]
+  intro v
+  have h := inner_sub_le_fenchelConjugate f x (-((A†) v))
+  rw [hr, ← EReal.coe_sub] at h
+  calc ((⟪x, -((A†) y)⟫_ℝ - r + ⟪c, y⟫_ℝ + ⟪v - y, c - A x⟫_ℝ : ℝ) : EReal)
+      = ((⟪x, -((A†) v)⟫_ℝ - r : ℝ) : EReal) + ((⟪c, v⟫_ℝ : ℝ) : EReal) := by
+        rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
+        simp only [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, inner_sub_left,
+          inner_sub_right]
+        rw [real_inner_comm v (A x), real_inner_comm y (A x), real_inner_comm v c,
+          real_inner_comm y c]
+        ring
+    _ ≤ admmDualTerm f A c v := add_le_add h le_rfl
+
+/-- The dual function piece `φ = ConvexAnalysis.admmDualTerm f A c` is finite at `y` if
+`-A† y ∈ ∂f x` for some `x`. -/
+theorem admmDualTerm_lt_top {A : H →L[ℝ] K} {c y : K} {x : H}
+    (h : HasSubgradientAt f (-((A†) y)) x) : admmDualTerm f A c y < ⊤ := by
+  obtain ⟨r, hr⟩ := h.exists_coe
+  rw [admmDualTerm, (hasSubgradientAt_iff_fenchelConjugate_eq hr).1 h, ← EReal.coe_add]
+  exact EReal.coe_lt_top _
+
+/-- The subdifferential of `φ = ConvexAnalysis.admmDualTerm f A c` is **maximal monotone** if `f`
+is proper and `φ` is finite somewhere (for example at a Lagrange multiplier,
+`ConvexAnalysis.admmDualTerm_lt_top`): `φ` is convex and lower semicontinuous as a conjugate
+composed with a bounded linear map plus a linear function, and proper, so Rockafellar's theorem
+applies. No convexity or lower semicontinuity of `f` is needed. -/
+theorem IsProper.isMaximalMonotone_subdifferential_admmDualTerm (hfp : IsProper f)
+    (A : H →L[ℝ] K) (c : K) {y₀ : K} (h₀ : admmDualTerm f A c y₀ < ⊤) :
+    IsMaximalMonotone (subdifferential (admmDualTerm f A c)) := by
+  obtain ⟨x₀, hx₀⟩ := hfp.nonempty_effectiveDomain
+  have hbot : ∀ v : K, ⊥ < fenchelConjugate f (-((A†) v)) := fun v ↦ bot_lt_fenchelConjugate hx₀ _
+  have h1 : ConvexFun (fun v : K ↦ fenchelConjugate f (-((A†) v))) :=
+    (convexFun_fenchelConjugate f).comp_linearMap (-(A† : K →L[ℝ] H)).toLinearMap
+  have h2 : ConvexFun (fun v : K ↦ ((⟪c, v⟫_ℝ : ℝ) : EReal)) :=
+    convexFun_coe_iff.2 ((innerSL ℝ c).toLinearMap.convexOn convex_univ)
+  have hconv : ConvexFun (admmDualTerm f A c) := h1.add h2 hbot
+  have hcont : Continuous fun v : K ↦ ((⟪c, v⟫_ℝ : ℝ) : EReal) :=
+    continuous_coe_real_ereal.comp (continuous_const.inner continuous_id)
+  have hlsc1 : LowerSemicontinuous (fun v : K ↦ fenchelConjugate f (-((A†) v))) :=
+    (lowerSemicontinuous_fenchelConjugate f).comp (-(A† : K →L[ℝ] H)).continuous
+  have hlsc : LowerSemicontinuous (admmDualTerm f A c) :=
+    hlsc1.add' hcont.lowerSemicontinuous fun v ↦
+      EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  refine hconv.isMaximalMonotone_subdifferential hlsc ⟨fun v ↦ ?_, ⟨y₀, h₀⟩⟩
+  exact EReal.bot_lt_add_iff.2 ⟨hbot v, EReal.bot_lt_coe _⟩
 
 /-- The dual operator of ADMM is **maximal monotone** if `f` is proper and convex and the ADMM
-subproblems `min f + (ρ / 2) ‖A · + w‖²` have solutions for every `w` ([Beck, Assumption 15.2
-(D)][Beck] with `G = 0`): `id + ρ T` is then surjective (Minty's theorem). -/
+subproblems `min f + (ρ / 2) ‖A · + w‖²` have solutions for every `w`: `id + ρ T` is then
+surjective (Minty's theorem). The hypothesis is weaker than (implied by)
+[Beck, Assumption 15.2 (D)][Beck] with `G = 0`, and no lower semicontinuity of `f` is needed.
+The convergence of ADMM does not need this (`ConvexAnalysis.admm_exists_tendsto_toWeakSpace`); it
+identifies the limits of the primal iterates
+(`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_solvable`). -/
 theorem ConvexFun.isMaximalMonotone_admmDualOp (hf : ConvexFun f) (hp : IsProper f)
     (A : H →L[ℝ] K) (c : K) {ρ : ℝ} (hρ : 0 < ρ)
     (hsol : ∀ w, ∃ x, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ x) :
@@ -237,6 +349,15 @@ theorem ConvexFun.isMaximalMonotone_admmDualOp (hf : ConvexFun f) (hp : IsProper
     module
   rw [e]
   exact smul_mem_smul_set ⟨x, h, rfl⟩
+
+/-- A maximal monotone dual operator of ADMM is the subdifferential of
+`ConvexAnalysis.admmDualTerm f A c`, which contains it and is monotone. -/
+theorem IsMaximalMonotone.admmDualOp_eq_subdifferential {A : H →L[ℝ] K} {c : K}
+    (hT : IsMaximalMonotone (admmDualOp f A c)) :
+    admmDualOp f A c = subdifferential (admmDualTerm f A c) := by
+  funext y
+  refine (admmDualOp_subset_subdifferential A c y).antisymm fun u hu ↦ hT.2 y u fun y' v hv ↦ ?_
+  exact isMonotoneOp_subdifferential _ hu (admmDualOp_subset_subdifferential A c y' hv)
 
 /-- The zeros of the sum of the dual operators of ADMM are the **Lagrange multipliers** of
 `min f x + g z` subject to `A x + B z = c`: `0 ∈ T_g y + T_f y` iff there are `x`, `z` with
@@ -259,9 +380,9 @@ theorem zero_mem_admmDualOp_add_iff [CompleteSpace G] {A : H →L[ℝ] K} {B : G
 
 /-- A **Kuhn–Tucker point** `(x, z, y)` of `min f x + g z` subject to `A x + B z = c` gives a
 minimizer `(x, z)`: no convexity or qualification is needed. -/
-theorem isMinOn_add_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y : K} {x : H}
-    {z : G} (hx : HasSubgradientAt f (-((A†) y)) x) (hz : HasSubgradientAt g (-((B†) y)) z)
-    (hc : A x + B z = c) :
+theorem isMinOn_add_of_eq_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y : K}
+    {x : H} {z : G} (hx : HasSubgradientAt f (-((A†) y)) x)
+    (hz : HasSubgradientAt g (-((B†) y)) z) (hc : A x + B z = c) :
     IsMinOn (fun p : H × G ↦ f p.1 + g p.2) {p | A p.1 + B p.2 = c} (x, z) := by
   rintro ⟨x', z'⟩ (hc' : A x' + B z' = c)
   obtain ⟨a, ha⟩ := hx.exists_coe
@@ -285,17 +406,24 @@ theorem isMinOn_add_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ
       rw [EReal.coe_add a, EReal.coe_add b]
       exact add_le_add h1 h2
 
+/-- The **dual function** of `min f x + g z` subject to `A x + B z = c`,
+`q y = -f* (-A† y) - g* (-B† y) - ⟪c, y⟫` [Beck, (15.2)][Beck], the infimum over `x`, `z` of the
+Lagrangian `f x + g z + ⟪y, A x + B z - c⟫`. For proper `f` and `g` it is
+`-(φ_f + φ_g)` with `φ_f = ConvexAnalysis.admmDualTerm f A 0` and
+`φ_g = ConvexAnalysis.admmDualTerm g B c`. -/
+noncomputable def admmDual [CompleteSpace G] (f : H → EReal) (g : G → EReal) (A : H →L[ℝ] K)
+    (B : G →L[ℝ] K) (c y : K) : EReal :=
+  -fenchelConjugate f (-((A†) y)) - fenchelConjugate g (-((B†) y)) - ((⟪c, y⟫_ℝ : ℝ) : EReal)
+
 /-- A **Kuhn–Tucker point** `(x, z, y)` of `min f x + g z` subject to `A x + B z = c` gives a
 solution `y` of the dual problem [Beck, (15.2)][Beck]: `y` maximizes the dual function
-`q v = -f* (-A† v) - g* (-B† v) - ⟪c, v⟫`, and `q y = f x + g z` (zero duality gap). No convexity
-is needed. -/
+`ConvexAnalysis.admmDual f g A B c`, `q v = -f* (-A† v) - g* (-B† v) - ⟪c, v⟫`, and
+`q y = f x + g z` (zero duality gap). No convexity is needed. -/
 theorem isMaxOn_admmDual_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y : K}
     {x : H} {z : G} (hx : HasSubgradientAt f (-((A†) y)) x)
     (hz : HasSubgradientAt g (-((B†) y)) z) (hc : A x + B z = c) :
-    IsMaxOn (fun v ↦ -fenchelConjugate f (-((A†) v)) - fenchelConjugate g (-((B†) v)) -
-        ((⟪c, v⟫_ℝ : ℝ) : EReal)) univ y ∧
-      -fenchelConjugate f (-((A†) y)) - fenchelConjugate g (-((B†) y)) -
-        ((⟪c, y⟫_ℝ : ℝ) : EReal) = f x + g z := by
+    IsMaxOn (admmDual f g A B c) univ y ∧ admmDual f g A B c y = f x + g z := by
+  unfold admmDual
   obtain ⟨a, ha⟩ := hx.exists_coe
   obtain ⟨b, hb⟩ := hz.exists_coe
   have hval : ∀ v, (-(⟪x, -((A†) v)⟫_ℝ - a) + -(⟪z, -((B†) v)⟫_ℝ - b) + -⟪c, v⟫_ℝ : ℝ) =
@@ -321,6 +449,58 @@ theorem isMaxOn_admmDual_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →
     ((⟪c, y⟫_ℝ : ℝ) : EReal)
   rw [heq, e, ← hval v, EReal.coe_add, EReal.coe_add]
   exact add_le_add (add_le_add h1 h2) le_rfl
+
+/-- **Dual solutions are Lagrange multipliers for every primal solution** (cf.
+[BC, Corollary 19.2][BC]): if `(x, z, y)` is a Kuhn–Tucker point of `min f x + g z` subject to
+`A x + B z = c` and `0 ∈ ∂φ_g y' + ∂φ_f y'`, that is `u ∈ ∂φ_g y'` and `-u ∈ ∂φ_f y'` for
+`φ_f = ConvexAnalysis.admmDualTerm f A 0` and `φ_g = ConvexAnalysis.admmDualTerm g B c`, then
+`(x, z, y')` is a Kuhn–Tucker point: `-A† y' ∈ ∂f x` and `-B† y' ∈ ∂g z`. The proof: `y'`
+minimizes `φ_f + φ_g`, whose value at `y` is `-(f x + g z)` (zero gap), and the Fenchel–Young
+inequalities at `x` and `z` add up to `φ_f y' + φ_g y' ≥ -(f x + g z)`, so both are equalities. No
+convexity is needed. -/
+theorem hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm
+    [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y y' u : K} {x : H} {z : G}
+    (hx : HasSubgradientAt f (-((A†) y)) x) (hz : HasSubgradientAt g (-((B†) y)) z)
+    (hc : A x + B z = c) (hu : u ∈ subdifferential (admmDualTerm g B c) y')
+    (hu' : -u ∈ subdifferential (admmDualTerm f A 0) y') :
+    HasSubgradientAt f (-((A†) y')) x ∧ HasSubgradientAt g (-((B†) y')) z := by
+  have hid : ∀ v, ⟪x, -((A†) v)⟫_ℝ + ⟪z, -((B†) v)⟫_ℝ + ⟪c, v⟫_ℝ = 0 := fun v ↦ by
+    rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.adjoint_inner_right, ← hc, inner_add_left]
+    ring
+  obtain ⟨p, hp⟩ := hx.exists_coe
+  obtain ⟨q, hq⟩ := hz.exists_coe
+  obtain ⟨r, hr⟩ := HasSubgradientAt.exists_coe hu
+  obtain ⟨s, hs⟩ := HasSubgradientAt.exists_coe hu'
+  -- the subgradient inequalities of `φ_g` and `φ_f` at `y`
+  have h1 := (hasSubgradientAt_iff_of_eq_coe hr).1 hu y
+  have h2 := (hasSubgradientAt_iff_of_eq_coe hs).1 hu' y
+  rw [admmDualTerm, (hasSubgradientAt_iff_fenchelConjugate_eq hq).1 hz, ← EReal.coe_add,
+    EReal.coe_le_coe_iff] at h1
+  rw [admmDualTerm, (hasSubgradientAt_iff_fenchelConjugate_eq hp).1 hx, ← EReal.coe_add,
+    EReal.coe_le_coe_iff, inner_zero_left, add_zero, inner_neg_right] at h2
+  -- the values at `y'`
+  have hF : fenchelConjugate f (-((A†) y')) = s := by
+    rw [← hs, admmDualTerm, inner_zero_left, EReal.coe_zero, add_zero]
+  have hF' := inner_sub_le_fenchelConjugate f x (-((A†) y'))
+  rw [hF, hp, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hF'
+  have hG' := inner_sub_le_fenchelConjugate g z (-((B†) y'))
+  rw [hq, ← EReal.coe_sub] at hG'
+  have hGr : fenchelConjugate g (-((B†) y')) + ((⟪c, y'⟫_ℝ : ℝ) : EReal) = r := hr
+  have hGtop : fenchelConjugate g (-((B†) y')) ≠ ⊤ := fun ht ↦ by
+    rw [ht, EReal.top_add_coe] at hGr
+    exact EReal.coe_ne_top _ hGr.symm
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, fenchelConjugate g (-((B†) y')) = t :=
+    ⟨_, (EReal.coe_toReal hGtop ((EReal.bot_lt_coe _).trans_le hG').ne').symm⟩
+  rw [ht, ← EReal.coe_add, EReal.coe_eq_coe_iff] at hGr
+  rw [ht, EReal.coe_le_coe_iff] at hG'
+  have hy := hid y
+  have hy' := hid y'
+  constructor
+  · rw [hasSubgradientAt_iff_fenchelConjugate_eq hp, hF, EReal.coe_eq_coe_iff]
+    linarith
+  · rw [hasSubgradientAt_iff_fenchelConjugate_eq hq, ht, EReal.coe_eq_coe_iff]
+    linarith
 
 end DualOperator
 
@@ -363,12 +543,45 @@ theorem admm_hasSubgradientAt_snd (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0
     module
   rwa [e, map_smul]
 
-/-- **ADMM is the Douglas–Rachford method for the dual problem** ([Gabay][Gabay1983],
-[Eckstein–Bertsekas][EcksteinBertsekas1992], [BC, Exercise 26.7][BC]): for the dual operators
-`T_g = admmDualOp g B c` and `T_f = admmDualOp f A 0` and the governing sequence
-`w k = y (k + 1) + ρ (c - B z (k + 1))`, `J_{ρ T_g} (w k) = y (k + 1)`,
+/-- The common core of `ConvexAnalysis.admm_douglasRachfordStep` and
+`ConvexAnalysis.admm_douglasRachfordStep_subdifferential`: the Douglas–Rachford step of monotone
+operators `S_g ⊇ T_g` and `S_f ⊇ T_f` along the ADMM iterates. -/
+private theorem admm_douglasRachfordStep_of_subset {Sg Sf : K → Set K} (hSg : IsMonotoneOp Sg)
+    (hSf : IsMonotoneOp Sf) (hTg : ∀ v, admmDualOp g B c v ⊆ Sg v)
+    (hTf : ∀ v, admmDualOp f A 0 v ⊆ Sf v) (hf : ConvexFun f) (hfp : IsProper f)
+    (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u +
+      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
+    (hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
+    (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)) (k : ℕ) :
+    resolventMap (fun v ↦ ρ • Sg v) (y (k + 1) + ρ • (c - B (z (k + 1)))) = y (k + 1) ∧
+      resolventMap (fun v ↦ ρ • Sf v)
+          ((2 : ℝ) • y (k + 1) - (y (k + 1) + ρ • (c - B (z (k + 1))))) =
+        y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) ∧
+      douglasRachfordStep Sg Sf ρ (y (k + 1) + ρ • (c - B (z (k + 1)))) =
+        y (k + 2) + ρ • (c - B (z (k + 2))) := by
+  have h1 := resolventMap_eq_of_admmDualOp_subset hSg hTg hρ
+    (admm_hasSubgradientAt_snd hg hgp hρ hz hy k)
+  have h2 := resolventMap_eq_of_admmDualOp_subset hSf hTf hρ
+    (admm_hasSubgradientAt_fst hf hfp hρ hx hy (k + 1))
+  have e : (2 : ℝ) • y (k + 1) - (y (k + 1) + ρ • (c - B (z (k + 1)))) =
+      y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) + ρ • (0 - A (x (k + 2))) := by
+    rw [hy (k + 1)]
+    module
+  rw [show k + 1 + 1 = k + 2 from rfl] at h2
+  refine ⟨h1, by rw [e, h2], ?_⟩
+  rw [douglasRachfordStep, h1, e, h2]
+  module
+
+/-- **ADMM is the Douglas–Rachford method for the dual operators** ([Gabay][Gabay1983],
+[Eckstein–Bertsekas][EcksteinBertsekas1992]): for `T_g = admmDualOp g B c` and
+`T_f = admmDualOp f A 0` and the governing sequence `w k = y (k + 1) + ρ (c - B z (k + 1))`,
+`J_{ρ T_g} (w k) = y (k + 1)`,
 `J_{ρ T_f} (2 y (k + 1) - w k) = y (k + 2) + ρ (B z (k + 1) - B z (k + 2))`, and `w (k + 1)` is
-the Douglas–Rachford step `ConvexAnalysis.douglasRachfordStep T_g T_f ρ` at `w k`. -/
+the Douglas–Rachford step `ConvexAnalysis.douglasRachfordStep T_g T_f ρ` at `w k`. The same holds
+for the maximal monotone `∂φ_g ⊇ T_g` and `∂φ_f ⊇ T_f`
+(`ConvexAnalysis.admm_douglasRachfordStep_subdifferential`). -/
 theorem admm_douglasRachfordStep (hf : ConvexFun f) (hfp : IsProper f) (hg : ConvexFun g)
     (hgp : IsProper g) (hρ : 0 < ρ)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
@@ -383,46 +596,68 @@ theorem admm_douglasRachfordStep (hf : ConvexFun f) (hfp : IsProper f) (hg : Con
         y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) ∧
       douglasRachfordStep (admmDualOp g B c) (admmDualOp f A 0) ρ
           (y (k + 1) + ρ • (c - B (z (k + 1)))) =
-        y (k + 2) + ρ • (c - B (z (k + 2))) := by
-  have h1 := resolventMap_admmDualOp (c := c) hρ (admm_hasSubgradientAt_snd hg hgp hρ hz hy k)
-  have h2 := resolventMap_admmDualOp (c := 0) hρ (admm_hasSubgradientAt_fst hf hfp hρ hx hy (k + 1))
-  have e : (2 : ℝ) • y (k + 1) - (y (k + 1) + ρ • (c - B (z (k + 1)))) =
-      y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) + ρ • (0 - A (x (k + 2))) := by
-    rw [hy (k + 1)]
-    module
-  rw [show k + 1 + 1 = k + 2 from rfl] at h2
-  refine ⟨h1, by rw [e, h2], ?_⟩
-  rw [douglasRachfordStep, h1, e, h2]
-  module
+        y (k + 2) + ρ • (c - B (z (k + 2))) :=
+  admm_douglasRachfordStep_of_subset (isMonotoneOp_admmDualOp g B c) (isMonotoneOp_admmDualOp f A 0)
+    (fun _ ↦ subset_rfl) (fun _ ↦ subset_rfl) hf hfp hg hgp hρ hx hz hy k
+
+/-- **ADMM is the Douglas–Rachford method for the dual problem** ([Gabay][Gabay1983],
+[Eckstein–Bertsekas][EcksteinBertsekas1992]): for the subdifferentials of
+`φ_g = ConvexAnalysis.admmDualTerm g B c` and `φ_f = ConvexAnalysis.admmDualTerm f A 0` and the
+governing sequence `w k = y (k + 1) + ρ (c - B z (k + 1))`, `J_{ρ ∂φ_g} (w k) = y (k + 1)`,
+`J_{ρ ∂φ_f} (2 y (k + 1) - w k) = y (k + 2) + ρ (B z (k + 1) - B z (k + 2))`, and `w (k + 1)` is
+the Douglas–Rachford step `ConvexAnalysis.douglasRachfordStep ∂φ_g ∂φ_f ρ` at `w k`. The dual
+problem is `0 ∈ ∂φ_g y + ∂φ_f y`; `∂φ_g` and `∂φ_f` are maximal monotone as soon as a
+Kuhn–Tucker point exists (`ConvexAnalysis.IsProper.isMaximalMonotone_subdifferential_admmDualTerm`).
+-/
+theorem admm_douglasRachfordStep_subdifferential (hf : ConvexFun f) (hfp : IsProper f)
+    (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u +
+      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
+    (hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
+    (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)) (k : ℕ) :
+    resolventMap (fun v ↦ ρ • subdifferential (admmDualTerm g B c) v)
+        (y (k + 1) + ρ • (c - B (z (k + 1)))) = y (k + 1) ∧
+      resolventMap (fun v ↦ ρ • subdifferential (admmDualTerm f A 0) v)
+          ((2 : ℝ) • y (k + 1) - (y (k + 1) + ρ • (c - B (z (k + 1))))) =
+        y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) ∧
+      douglasRachfordStep (subdifferential (admmDualTerm g B c))
+          (subdifferential (admmDualTerm f A 0)) ρ (y (k + 1) + ρ • (c - B (z (k + 1)))) =
+        y (k + 2) + ρ • (c - B (z (k + 2))) :=
+  admm_douglasRachfordStep_of_subset (isMonotoneOp_subdifferential _)
+    (isMonotoneOp_subdifferential _) (admmDualOp_subset_subdifferential B c)
+    (admmDualOp_subset_subdifferential A 0) hf hfp hg hgp hρ hx hz hy k
 
 /-- **Convergence of ADMM** for `min f x + g z` subject to `A x + B z = c`, in the form of
-[Beck, Section 15.2][Beck] (unscaled multipliers `y k`), with proper convex `f : H → EReal`,
+[Beck, Section 15.2][Beck] (unscaled multipliers `y k`), with convex `f : H → EReal`,
 `g : G → EReal`, bounded linear `A : H →L[ℝ] K`, `B : G →L[ℝ] K` between real Hilbert spaces and
-`ρ > 0`: if the subproblems `min f + (ρ / 2) ‖A · + w‖²` and `min g + (ρ / 2) ‖B · + w‖²` have
-solutions for every `w` ([Beck, Assumption 15.2 (D)][Beck] with `G = Q = 0`), the iterates
-satisfy
+`ρ > 0`: if the iterates satisfy
 `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
 `z (k + 1) ∈ argmin g + (ρ / 2) ‖A x (k + 1) + B · - c + y k / ρ‖²`,
 `y (k + 1) = y k + ρ (A x (k + 1) + B z (k + 1) - c)`,
-and a Kuhn–Tucker point `(x⋆, z⋆, y⋆)` exists, then
-* the multipliers `y k` converge weakly to a Lagrange multiplier `y'`: there are `x'`, `z'` with
-  `-A† y' ∈ ∂f x'`, `-B† y' ∈ ∂g z'` and `A x' + B z' = c`, so `(x', z')` is a solution
-  (`ConvexAnalysis.isMinOn_add_of_kkt`) and `y'` solves the dual problem
-  (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`);
+and a Kuhn–Tucker point `(x⋆, z⋆, y⋆)` exists (which makes `f` and `g` proper), then
+* the multipliers `y k` converge weakly to a Lagrange multiplier `y'` of `(x⋆, z⋆)`:
+  `-A† y' ∈ ∂f x⋆`, `-B† y' ∈ ∂g z⋆`, so `(x⋆, z⋆, y')` is a Kuhn–Tucker point and `y'` solves
+  the dual problem (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`);
+* `A x k` and `c - B z k` converge weakly to the same `u`, with `u ∈ ∂φ_g y'` and
+  `-u ∈ ∂φ_f y'` for `φ_g = ConvexAnalysis.admmDualTerm g B c` and
+  `φ_f = ConvexAnalysis.admmDualTerm f A 0` (the dual part of the Douglas–Rachford limit,
+  [BC, Theorem 26.11 (iv)][BC]); `u = A x'` and `c - u = B z'` for a Kuhn–Tucker point
+  `(x', z', y')` if the subproblems are solvable for every right-hand side
+  (`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_solvable`), but not in general (see the
+  module docstring);
 * the residual `A x k + B z k - c` and `B z (k + 1) - B z k` tend to `0`;
 * the objective values `f (x k) + g (z k)` converge to the optimal value `f x⋆ + g z⋆`.
-The proof identifies ADMM with the Douglas–Rachford method for the dual operators
-(`ConvexAnalysis.admm_douglasRachfordStep`, [Gabay][Gabay1983]), which are maximal monotone by the
-solvability of the subproblems (`ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`), and
-uses the convergence of the Douglas–Rachford method
+No lower semicontinuity of `f`, `g` and no solvability of the subproblems for other right-hand
+sides is needed. The proof identifies ADMM with the Douglas–Rachford method for `∂φ_g` and `∂φ_f`
+(`ConvexAnalysis.admm_douglasRachfordStep_subdifferential`, [Gabay][Gabay1983],
+[Eckstein–Bertsekas][EcksteinBertsekas1992]), which are maximal monotone
+(`ConvexAnalysis.IsProper.isMaximalMonotone_subdifferential_admmDualTerm`), and uses the
+convergence of the Douglas–Rachford method
 (`ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`); the objective
 values are squeezed between the bounds of
-[Boyd–Parikh–Chu–Peleato–Eckstein][BoydParikhChuPeleatoEckstein2011].
-The primal iterates `x k`, `z k` need not converge. -/
-theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hgp : IsProper g) (hρ : 0 < ρ)
-    (hfsol : ∀ w, ∃ u, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ u)
-    (hgsol : ∀ w, ∃ v, IsMinOn (fun v ↦ g v + ((ρ / 2 * ‖B v + w‖ ^ 2 : ℝ) : EReal)) univ v)
+[Boyd–Parikh–Chu–Peleato–Eckstein][BoydParikhChuPeleatoEckstein2011]. -/
+theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
       ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
     (hz : ∀ k, IsMinOn (fun v ↦ g v +
@@ -430,21 +665,28 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hfp : IsProper f) (h
     (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c))
     {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
     (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
-    ∃ y', (∃ x' z', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
-        A x' + B z' = c) ∧
+    ∃ y' u, HasSubgradientAt f (-((A†) y')) xs ∧ HasSubgradientAt g (-((B†) y')) zs ∧
+      u ∈ subdifferential (admmDualTerm g B c) y' ∧
+      -u ∈ subdifferential (admmDualTerm f A 0) y' ∧
       Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K y')) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (A (x k))) atTop (𝓝 (toWeakSpace ℝ K u)) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (c - B (z k))) atTop (𝓝 (toWeakSpace ℝ K u)) ∧
       Tendsto (fun k ↦ A (x k) + B (z k) - c) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ B (z (k + 1)) - B (z k)) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f xs + g zs)) := by
-  set Tf := admmDualOp f A 0
-  set Tg := admmDualOp g B c
-  have hTf : IsMaximalMonotone Tf := hf.isMaximalMonotone_admmDualOp hfp A 0 hρ hfsol
-  have hTg : IsMaximalMonotone Tg := hg.isMaximalMonotone_admmDualOp hgp B c hρ hgsol
+  have hfp : IsProper f := hxs.isProper
+  have hgp : IsProper g := hzs.isProper
+  set Sf := subdifferential (admmDualTerm f A 0)
+  set Sg := subdifferential (admmDualTerm g B c)
+  have hSf : IsMaximalMonotone Sf :=
+    hfp.isMaximalMonotone_subdifferential_admmDualTerm A 0 (admmDualTerm_lt_top hxs)
+  have hSg : IsMaximalMonotone Sg :=
+    hgp.isMaximalMonotone_subdifferential_admmDualTerm B c (admmDualTerm_lt_top hzs)
   set W : ℕ → K := fun k ↦ y (k + 1) + ρ • (c - B (z (k + 1))) with hWdef
-  have hgab := admm_douglasRachfordStep hf hfp hg hgp hρ hx hz hy
+  have hgab := admm_douglasRachfordStep_subdifferential hf hfp hg hgp hρ hx hz hy
   -- the Douglas–Rachford method with relaxation `1`
   have hW : ∀ k, W (k + 1) =
-      W k + (fun _ : ℕ ↦ (1 : ℝ)) k • (douglasRachfordStep Tg Tf ρ (W k) - W k) := fun k ↦ by
+      W k + (fun _ : ℕ ↦ (1 : ℝ)) k • (douglasRachfordStep Sg Sf ρ (W k) - W k) := fun k ↦ by
     simp only [one_smul, add_sub_cancel]
     exact ((hgab k).2.2).symm
   have hρ1 : ∀ k, (fun _ : ℕ ↦ (1 : ℝ)) k ∈ Icc (0 : ℝ) 2 := fun _ ↦ ⟨zero_le_one, one_le_two⟩
@@ -452,21 +694,34 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hfp : IsProper f) (h
       (fun _ : ℕ ↦ (1 : ℝ)) k * (2 - (fun _ : ℕ ↦ (1 : ℝ)) k)) atTop atTop := by
     norm_num
     exact tendsto_natCast_atTop_atTop
-  have hzero : 0 ∈ Tg ys + Tf ys := zero_mem_admmDualOp_add_iff.2 ⟨xs, zs, hxs, hzs, hcs⟩
-  obtain ⟨zf, -, h0, hWz, hsh, -, -⟩ :=
-    hTg.douglasRachford_exists_tendsto_toWeakSpace hTf hρ hρ1 hsum1 hW hzero
-  have hres := hTg.douglasRachford_tendsto_sub hTf hρ hρ1 hsum1 hW hzero
-  set y' := resolventMap (fun v ↦ ρ • Tg v) zf
+  have hzero : 0 ∈ Sg ys + Sf ys :=
+    ⟨c - B zs, admmDualOp_subset_subdifferential B c ys ⟨zs, hzs, rfl⟩, 0 - A xs,
+      admmDualOp_subset_subdifferential A 0 ys ⟨xs, hxs, rfl⟩, by
+        change c - B zs + (0 - A xs) = 0
+        rw [← hcs]
+        abel⟩
+  obtain ⟨zf, hfix, -, hWz, hsh, -, hdual⟩ :=
+    hSg.douglasRachford_exists_tendsto_toWeakSpace hSf hρ hρ1 hsum1 hW hzero
+  have hres := hSg.douglasRachford_tendsto_sub hSf hρ hρ1 hsum1 hW hzero
+  have hu := hSg.mem_and_neg_mem_of_douglasRachfordStep_eq hSf hρ hfix
+  set y' := resolventMap (fun v ↦ ρ • Sg v) zf
+  set u := ρ⁻¹ • (zf - y')
   -- the multipliers
   have hy1 : Tendsto (fun k ↦ toWeakSpace ℝ K (y (k + 1))) atTop (𝓝 (toWeakSpace ℝ K y')) :=
     hsh.congr fun k ↦ by rw [(hgab k).1]
+  -- the dual sequence `c - B z (k + 1)`
+  have hcB : Tendsto (fun k ↦ toWeakSpace ℝ K (c - B (z (k + 1)))) atTop
+      (𝓝 (toWeakSpace ℝ K u)) :=
+    hdual.congr fun k ↦ by
+      rw [(hgab k).1]
+      simp only [hWdef, add_sub_cancel_left, inv_smul_smul₀ hρ.ne']
   -- `ρ (A x (k + 2) + B z (k + 1) - c) → 0`
   have hres' : Tendsto (fun k ↦ y (k + 2) + ρ • (B (z (k + 1)) - B (z (k + 2))) - y (k + 1))
       atTop (𝓝 0) := hres.congr fun k ↦ by rw [(hgab k).1, (hgab k).2.1]
   -- `y (k + 2) - y (k + 1) → 0`
   have hdy : Tendsto (fun k ↦ y (k + 2) - y (k + 1)) atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun k ↦ ?_) (tendsto_norm_zero.comp hres')
-    have h := (hTg.const_smul hρ).norm_resolventMap_sub_resolventMap_le (W (k + 1)) (W k)
+    have h := (hSg.const_smul hρ).norm_resolventMap_sub_resolventMap_le (W (k + 1)) (W k)
     rw [(hgab k).1, (hgab (k + 1)).1, hW k, one_smul, add_sub_cancel_left,
       douglasRachfordStep_sub_self, (hgab k).1, (hgab k).2.1] at h
     exact h
@@ -480,6 +735,9 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hfp : IsProper f) (h
     (tendsto_add_atTop_iff_nat (f := fun k ↦ A (x k) + B (z k) - c) 2).1 hr2
   have hr1 : Tendsto (fun k ↦ A (x (k + 1)) + B (z (k + 1)) - c) atTop (𝓝 0) :=
     (tendsto_add_atTop_iff_nat (f := fun k ↦ A (x k) + B (z k) - c) 1).2 hr
+  -- `A x (k + 1) ⇀ u`
+  have hAx : Tendsto (fun k ↦ toWeakSpace ℝ K (A (x (k + 1)))) atTop (𝓝 (toWeakSpace ℝ K u)) :=
+    tendsto_toWeakSpace_of_tendsto_sub hcB (hr1.congr fun k ↦ by abel)
   -- `B z (k + 1) - B z k → 0`
   have hdz2 : Tendsto (fun k ↦ B (z (k + 2)) - B (z (k + 1))) atTop (𝓝 0) := by
     have h := hr2.sub (hres'.const_smul ρ⁻¹)
@@ -564,23 +822,24 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hfp : IsProper f) (h
     rw [hp, hq, ← EReal.coe_add]
     exact h.congr fun k ↦ by simp only [Function.comp_apply, EReal.coe_add, ha, hb]
   -- the Lagrange multiplier
-  obtain ⟨x', z', hx', hz', hc'⟩ := zero_mem_admmDualOp_add_iff.1 h0
-  exact ⟨y', ⟨x', z', hx', hz', hc'⟩, (tendsto_add_atTop_iff_nat (f := fun k ↦
-    toWeakSpace ℝ K (y k)) 1).1 hy1, hr, hdz,
+  have hkkt :=
+    hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm hxs hzs hcs hu.1 hu.2
+  exact ⟨y', u, hkkt.1, hkkt.2, hu.1, hu.2,
+    (tendsto_add_atTop_iff_nat (f := fun k ↦ toWeakSpace ℝ K (y k)) 1).1 hy1,
+    (tendsto_add_atTop_iff_nat (f := fun k ↦ toWeakSpace ℝ K (A (x k))) 1).1 hAx,
+    (tendsto_add_atTop_iff_nat (f := fun k ↦ toWeakSpace ℝ K (c - B (z k))) 1).1 hcB, hr, hdz,
     (tendsto_add_atTop_iff_nat (f := fun k ↦ f (x k) + g (z k)) 1).1 hobj⟩
 
-end ADMM
-
-section ADMMFinite
-
-variable [CompleteSpace H] [CompleteSpace G] [FiniteDimensional ℝ K] {x : ℕ → H} {z : ℕ → G}
-  {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ : ℝ}
-
-/-- **Convergence of ADMM** in finite dimension (from
-`ConvexAnalysis.admm_exists_tendsto_toWeakSpace`): the multipliers `y k` converge in norm to a
-Lagrange multiplier. -/
-theorem admm_exists_tendsto (hf : ConvexFun f) (hfp : IsProper f)
-    (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
+/-- **Convergence of ADMM with solvable subproblems**: under the hypotheses of
+`ConvexAnalysis.admm_exists_tendsto_toWeakSpace`, if moreover the subproblems
+`min f + (ρ / 2) ‖A · + w‖²` and `min g + (ρ / 2) ‖B · + w‖²` have solutions for every `w`
+([Beck, Assumption 15.2 (D)][Beck] with `G = Q = 0` implies this), then there is a Kuhn–Tucker
+point `(x', z', y')` with `y k ⇀ y'`, `A x k ⇀ A x'` and `B z k ⇀ B z'`: the dual operators are
+then maximal monotone (`ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`), hence equal to
+`∂φ_f` and `∂φ_g`. Without solvability `A x k` still converges weakly, but its limit need not be
+`A x'` for any Kuhn–Tucker point (see the module docstring). -/
+theorem admm_exists_tendsto_toWeakSpace_of_solvable (hf : ConvexFun f) (hg : ConvexFun g)
+    (hρ : 0 < ρ)
     (hfsol : ∀ w, ∃ u, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ u)
     (hgsol : ∀ w, ∃ v, IsMinOn (fun v ↦ g v + ((ρ / 2 * ‖B v + w‖ ^ 2 : ℝ) : EReal)) univ v)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
@@ -590,15 +849,82 @@ theorem admm_exists_tendsto (hf : ConvexFun f) (hfp : IsProper f)
     (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c))
     {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
     (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
-    ∃ y', (∃ x' z', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
-        A x' + B z' = c) ∧
-      Tendsto y atTop (𝓝 y') ∧
+    ∃ y' x' z', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
+      A x' + B z' = c ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K y')) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (A (x k))) atTop (𝓝 (toWeakSpace ℝ K (A x'))) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (B (z k))) atTop (𝓝 (toWeakSpace ℝ K (B z'))) := by
+  obtain ⟨y', u, -, -, hu, hu', hyw, hAw, hBw, -⟩ :=
+    admm_exists_tendsto_toWeakSpace hf hg hρ hx hz hy hxs hzs hcs
+  rw [← (hg.isMaximalMonotone_admmDualOp hzs.isProper B c hρ
+    hgsol).admmDualOp_eq_subdifferential] at hu
+  rw [← (hf.isMaximalMonotone_admmDualOp hxs.isProper A 0 hρ
+    hfsol).admmDualOp_eq_subdifferential] at hu'
+  obtain ⟨z', hz', hzu⟩ := hu
+  obtain ⟨x', hx', hxu⟩ := hu'
+  have hAx : A x' = u := by rwa [zero_sub, neg_inj] at hxu
+  have hBz : B z' = c - u := by rw [← hzu, sub_sub_cancel]
+  have h := (tendsto_const_nhds (x := toWeakSpace ℝ K c)).sub hBw
+  simp only [← map_sub, sub_sub_cancel] at h
+  refine ⟨y', x', z', hx', hz', by rw [hAx, ← hzu, sub_add_cancel], hyw, ?_, ?_⟩
+  · rw [hAx]
+    exact hAw
+  · rw [hBz]
+    exact h
+
+end ADMM
+
+section ADMMFinite
+
+variable [CompleteSpace H] [CompleteSpace G] [ProperSpace K] {x : ℕ → H} {z : ℕ → G}
+  {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ : ℝ}
+
+/-- **Convergence of ADMM** if `K` is finite-dimensional (from
+`ConvexAnalysis.admm_exists_tendsto_toWeakSpace`; `H` and `G` may be infinite-dimensional): the
+multipliers `y k` converge in norm to a Lagrange multiplier `y'` of the Kuhn–Tucker point
+`(x⋆, z⋆)`, and `A x k` and `c - B z k` converge in norm to the same `u`, with `u ∈ ∂φ_g y'` and
+`-u ∈ ∂φ_f y'`. -/
+theorem admm_exists_tendsto (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u +
+      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
+    (hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
+    (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c))
+    {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
+    (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
+    ∃ y' u, HasSubgradientAt f (-((A†) y')) xs ∧ HasSubgradientAt g (-((B†) y')) zs ∧
+      u ∈ subdifferential (admmDualTerm g B c) y' ∧
+      -u ∈ subdifferential (admmDualTerm f A 0) y' ∧
+      Tendsto y atTop (𝓝 y') ∧ Tendsto (fun k ↦ A (x k)) atTop (𝓝 u) ∧
+      Tendsto (fun k ↦ c - B (z k)) atTop (𝓝 u) ∧
       Tendsto (fun k ↦ A (x k) + B (z k) - c) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ B (z (k + 1)) - B (z k)) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f xs + g zs)) := by
-  obtain ⟨y', hkkt, h1, h2, h3, h4⟩ := admm_exists_tendsto_toWeakSpace hf hfp hg hgp hρ hfsol
-    hgsol hx hz hy hxs hzs hcs
-  exact ⟨y', hkkt, tendsto_of_tendsto_toWeakSpace h1, h2, h3, h4⟩
+  obtain ⟨y', u, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
+    admm_exists_tendsto_toWeakSpace hf hg hρ hx hz hy hxs hzs hcs
+  exact ⟨y', u, h1, h2, h3, h4, tendsto_of_tendsto_toWeakSpace h5,
+    tendsto_of_tendsto_toWeakSpace h6, tendsto_of_tendsto_toWeakSpace h7, h8⟩
+
+/-- **Convergence of ADMM with solvable subproblems** if `K` is finite-dimensional (from
+`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_solvable`): there is a Kuhn–Tucker point
+`(x', z', y')` with `y k → y'`, `A x k → A x'` and `B z k → B z'`. -/
+theorem admm_exists_tendsto_of_solvable (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ)
+    (hfsol : ∀ w, ∃ u, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ u)
+    (hgsol : ∀ w, ∃ v, IsMinOn (fun v ↦ g v + ((ρ / 2 * ‖B v + w‖ ^ 2 : ℝ) : EReal)) univ v)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u +
+      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
+    (hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
+    (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c))
+    {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
+    (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
+    ∃ y' x' z', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
+      A x' + B z' = c ∧ Tendsto y atTop (𝓝 y') ∧ Tendsto (fun k ↦ A (x k)) atTop (𝓝 (A x')) ∧
+      Tendsto (fun k ↦ B (z k)) atTop (𝓝 (B z')) := by
+  obtain ⟨y', x', z', h1, h2, h3, h4, h5, h6⟩ :=
+    admm_exists_tendsto_toWeakSpace_of_solvable hf hg hρ hfsol hgsol hx hz hy hxs hzs hcs
+  exact ⟨y', x', z', h1, h2, h3, tendsto_of_tendsto_toWeakSpace h4,
+    tendsto_of_tendsto_toWeakSpace h5, tendsto_of_tendsto_toWeakSpace h6⟩
 
 end ADMMFinite
 

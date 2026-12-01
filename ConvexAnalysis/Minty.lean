@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.Fejer
+public import ConvexAnalysis.IterateConvergence
 public import ConvexAnalysis.MonotoneOperator
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 
@@ -67,6 +68,11 @@ The resolvent as a function, `ConvexAnalysis.resolventMap T`, is defined in
   point algorithm** with a constant step `γ > 0`, `x (k + 1) = J_{γ T} (x k)`, converges weakly
   to a zero of `T` if there is one; in norm in finite dimension
   (`ConvexAnalysis.IsMaximalMonotone.proximalPoint_exists_tendsto`). Variable steps are not covered.
+* `ConvexAnalysis.IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace`: the
+  **preconditioned proximal point method** `-P (z (k + 1) - z k) ∈ T (z (k + 1))`, for a bounded
+  self-adjoint `P` with `c ‖u‖² ≤ ⟪P u, u⟫`, `c > 0`, converges weakly to a zero of `T` (Opial's
+  lemma in the metric `⟪P ·, ·⟫`,
+  `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map`).
 
 ## Implementation notes
 
@@ -110,7 +116,7 @@ firmly nonexpansive map, proximal point algorithm
 
 @[expose] public section
 
-open Set Filter Topology WithLp
+open Set Filter Topology WithLp Bornology
 open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
@@ -427,5 +433,117 @@ theorem IsMaximalMonotone.proximalPoint_exists_tendsto [FiniteDimensional ℝ H]
   exact ⟨z, (hT.mem_fixedPoints_resolventMap_const_smul_iff hγ).1 hz, h⟩
 
 end ProximalPoint
+
+section Preconditioned
+
+/-- The expansion `⟪P (u - v), u - v⟫ = ⟪P u, u⟫ - 2 ⟪u, P v⟫ + ⟪P v, v⟫` for a self-adjoint
+`P`. -/
+private theorem inner_map_sub_sub {P : H →L[ℝ] H} (hPs : (P : H →ₗ[ℝ] H).IsSymmetric)
+    (u v : H) : ⟪P (u - v), u - v⟫_ℝ = ⟪P u, u⟫_ℝ - 2 * ⟪u, P v⟫_ℝ + ⟪P v, v⟫_ℝ := by
+  have h1 := hPs.apply_clm u v
+  have h2 : ⟪P v, u⟫_ℝ = ⟪u, P v⟫_ℝ := real_inner_comm _ _
+  rw [map_sub, inner_sub_left, inner_sub_right, inner_sub_right]
+  linarith
+
+/-- The **Fejér inequality of the preconditioned proximal point method**: if
+`-P (z (k + 1) - z k) ∈ T (z (k + 1))` for a monotone `T` and a self-adjoint `P`, and `0 ∈ T s`,
+then `‖z (k + 1) - s‖²_P + ‖z (k + 1) - z k‖²_P ≤ ‖z k - s‖²_P`, with `‖u‖²_P = ⟪P u, u⟫`. -/
+theorem IsMonotoneOp.preconditionedProximalPoint_inner_le (hT : IsMonotoneOp T)
+    {P : H →L[ℝ] H} (hPs : (P : H →ₗ[ℝ] H).IsSymmetric) {z : ℕ → H}
+    (hz : ∀ k, -P (z (k + 1) - z k) ∈ T (z (k + 1))) {s : H} (hs : 0 ∈ T s) (k : ℕ) :
+    ⟪P (z (k + 1) - s), z (k + 1) - s⟫_ℝ + ⟪P (z (k + 1) - z k), z (k + 1) - z k⟫_ℝ ≤
+      ⟪P (z k - s), z k - s⟫_ℝ := by
+  have hmono := hT (hz k) hs
+  rw [sub_zero, inner_neg_right] at hmono
+  have e : z k - s = (z (k + 1) - s) - (z (k + 1) - z k) := by abel
+  rw [e, inner_map_sub_sub hPs (z (k + 1) - s) (z (k + 1) - z k)]
+  linarith
+
+/-- The steps of the **preconditioned proximal point method** tend to `0`: if
+`-P (z (k + 1) - z k) ∈ T (z (k + 1))` for a monotone `T` with a zero and a self-adjoint `P` with
+`c ‖u‖² ≤ ⟪P u, u⟫`, `c > 0`, then `z (k + 1) - z k → 0`. -/
+theorem IsMonotoneOp.preconditionedProximalPoint_tendsto_sub (hT : IsMonotoneOp T)
+    {P : H →L[ℝ] H} (hPs : (P : H →ₗ[ℝ] H).IsSymmetric) {c : ℝ} (hc : 0 < c)
+    (hPc : ∀ u, c * ‖u‖ ^ 2 ≤ ⟪P u, u⟫_ℝ) {z : ℕ → H}
+    (hz : ∀ k, -P (z (k + 1) - z k) ∈ T (z (k + 1))) {s : H} (hs : 0 ∈ T s) :
+    Tendsto (fun k ↦ z (k + 1) - z k) atTop (𝓝 0) := by
+  have hQ : ∀ u, 0 ≤ ⟪P u, u⟫_ℝ := fun u ↦ (by positivity : 0 ≤ c * ‖u‖ ^ 2).trans (hPc u)
+  have hsum : Summable fun k ↦ ⟪P (z (k + 1) - z k), z (k + 1) - z k⟫_ℝ :=
+    summable_of_mul_le_sub one_pos (fun k ↦ hQ _) (fun k ↦ hQ (z k - s)) fun k ↦ by
+      have := hT.preconditionedProximalPoint_inner_le hPs hz hs k
+      linarith
+  refine tendsto_zero_of_tendsto_norm_sq ?_
+  have h := hsum.tendsto_atTop_zero.div_const c
+  rw [zero_div] at h
+  refine squeeze_zero (fun k ↦ by positivity) (fun k ↦ ?_) h
+  rw [le_div_iff₀ hc, mul_comm]
+  exact hPc _
+
+/-- **Convergence of the preconditioned proximal point method**, the proximal point algorithm in
+the metric `⟪P ·, ·⟫` (for `P = γ⁻¹ id` it is
+`ConvexAnalysis.IsMaximalMonotone.proximalPoint_exists_tendsto_toWeakSpace`): for a maximal
+monotone `T` with a zero and a bounded
+self-adjoint `P` with `c ‖u‖² ≤ ⟪P u, u⟫`, `c > 0`, every sequence with
+`-P (z (k + 1) - z k) ∈ T (z (k + 1))`, that is `z (k + 1) = (P + T)⁻¹ (P z k)`, converges weakly to
+a zero of `T`. The proof is Fejér monotonicity in the norm `⟪P ·, ·⟫^(1/2)` and Opial's lemma in
+that norm (`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map`); the weak
+cluster points are zeros by the weak–strong closedness of the graph of `T`. -/
+theorem IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace [CompleteSpace H]
+    (hT : IsMaximalMonotone T) {P : H →L[ℝ] H} (hPs : (P : H →ₗ[ℝ] H).IsSymmetric) {c : ℝ}
+    (hc : 0 < c) (hPc : ∀ u, c * ‖u‖ ^ 2 ≤ ⟪P u, u⟫_ℝ) {z : ℕ → H}
+    (hz : ∀ k, -P (z (k + 1) - z k) ∈ T (z (k + 1))) {s : H} (hs : 0 ∈ T s) :
+    ∃ s', 0 ∈ T s' ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (z k)) atTop (𝓝 (toWeakSpace ℝ H s')) := by
+  set Q : H → ℝ := fun u ↦ ⟪P u, u⟫_ℝ with hQdef
+  have hQ : ∀ u, 0 ≤ Q u := fun u ↦ (by positivity : 0 ≤ c * ‖u‖ ^ 2).trans (hPc u)
+  have hfej : ∀ s, 0 ∈ T s → ∀ k, Q (z (k + 1) - s) + Q (z (k + 1) - z k) ≤ Q (z k - s) :=
+    fun s hs ↦ hT.1.preconditionedProximalPoint_inner_le hPs hz hs
+  -- `Q (z k - s)` is antitone and converges for every zero `s`
+  have hanti : ∀ s, 0 ∈ T s → Antitone fun k ↦ Q (z k - s) := fun s hs ↦
+    antitone_nat_of_succ_le fun k ↦ by
+      have := hfej s hs k
+      have := hQ (z (k + 1) - z k)
+      linarith
+  have hconvQ : ∀ s, 0 ∈ T s → ∃ a, Tendsto (fun k ↦ Q (z k - s)) atTop (𝓝 a) := fun s hs ↦
+    ⟨_, tendsto_atTop_ciInf (hanti s hs) ⟨0, by rintro _ ⟨k, rfl⟩; exact hQ _⟩⟩
+  have hstep := hT.1.preconditionedProximalPoint_tendsto_sub hPs hc hPc hz hs
+  -- boundedness
+  have hbdd : IsBounded (range z) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨‖s‖ + (1 + Q (z 0 - s) / c), ?_⟩
+    rintro _ ⟨k, rfl⟩
+    have h1 : c * ‖z k - s‖ ^ 2 ≤ Q (z 0 - s) := (hPc _).trans (hanti s hs (Nat.zero_le k))
+    have h2 : ‖z k - s‖ ^ 2 ≤ Q (z 0 - s) / c := by
+      rw [le_div_iff₀ hc, mul_comm]
+      exact h1
+    have h3 : ‖z k - s‖ ≤ 1 + ‖z k - s‖ ^ 2 := by nlinarith [norm_nonneg (z k - s)]
+    calc ‖z k‖ = ‖s + (z k - s)‖ := by rw [add_sub_cancel]
+      _ ≤ ‖s‖ + ‖z k - s‖ := norm_add_le _ _
+      _ ≤ _ := by linarith
+  refine exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map (C := {s | 0 ∈ T s}) P
+    (fun w hw ↦ ?_) hbdd (fun s hs s' hs' ↦ ?_) (fun w φ hφ hw ↦ ?_)
+  · -- `P` is positive definite
+    have h := hPc w
+    rw [real_inner_comm, hw] at h
+    have : ‖w‖ ^ 2 ≤ 0 := by nlinarith
+    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
+  · -- `⟪z k, P (s - s')⟫` converges
+    obtain ⟨a, ha⟩ := hconvQ s hs
+    obtain ⟨b, hb⟩ := hconvQ s' hs'
+    refine ⟨(b - a - Q s' + Q s) / 2, ((((hb.sub ha).sub_const (Q s')).add_const (Q s)).div_const
+      2).congr fun k ↦ ?_⟩
+    simp only [Q, inner_map_sub_sub hPs, map_sub, inner_sub_right]
+    ring
+  · -- weak cluster points are zeros
+    have hw' : Tendsto (fun k ↦ toWeakSpace ℝ H (z (φ k + 1))) atTop (𝓝 (toWeakSpace ℝ H w)) := by
+      have h := hw.add (tendsto_toWeakSpace_of_tendsto (hstep.comp hφ.tendsto_atTop))
+      rw [map_zero, add_zero] at h
+      exact h.congr fun k ↦ by simp
+    have hP0 : Tendsto (fun k ↦ -P (z (φ k + 1) - z (φ k))) atTop (𝓝 0) := by
+      have h := ((P.continuous.tendsto 0).comp (hstep.comp hφ.tendsto_atTop)).neg
+      rw [map_zero, neg_zero] at h
+      exact h
+    exact hT.mem_of_tendsto_toWeakSpace hw' hP0 fun k ↦ hz (φ k)
+
+end Preconditioned
 
 end ConvexAnalysis

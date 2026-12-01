@@ -24,6 +24,8 @@ for `τ σ ‖L‖² < 1`, as the proximal point method for the primal–dual op
 * `ConvexAnalysis.primalDualOp A B L`: the primal–dual operator
   `(x, y) ↦ (A x + L† y) × (B y - L x)` ([BC, Problem 26.30][BC], with `B` for [BC]'s `B⁻¹`).
 * `ConvexAnalysis.chambollePockMetric L τ σ`: the metric `P (x, y) = (τ⁻¹ x - L† y, σ⁻¹ y - L x)`.
+* `ConvexAnalysis.chambollePockStep A B L τ σ`: the step
+  `(x, y) ↦ (x⁺, J_{σ B} (y + σ L (2 x⁺ - x)))`, `x⁺ = J_{τ A} (x - τ L† y)`.
 
 ## Main statements
 
@@ -36,30 +38,36 @@ for `τ σ ‖L‖² < 1`, as the proximal point method for the primal–dual op
   `-L† y ∈ A x` and `L x ∈ B y` ([BC, (26.95)][BC]); for `A = ∂f` and `B = ∂g*`,
   `-L† y ∈ ∂f x` and `y ∈ ∂g (L x)` (`ConvexAnalysis.zero_mem_primalDualOp_subdifferential_iff`).
   Such `x` minimizes `f + g ∘ L`, `y` maximizes the dual function `-f* (-L† y) - g* y`, and the
-  values agree (`ConvexAnalysis.isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`, the
-  Fenchel–Rockafellar duality of `FenchelRockafellar.lean` with `w = -y`).
-* `ConvexAnalysis.IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace`:
-  the **preconditioned proximal point method** `-P (z (k + 1) - z k) ∈ M (z (k + 1))`, for a
-  maximal monotone `M` with a zero and a bounded self-adjoint `P` with `c ‖u‖² ≤ ⟪P u, u⟫`,
-  `c > 0`, converges weakly to a zero of `M`.
+  values agree (`ConvexAnalysis.isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`,
+  [BC, Theorem 19.1][BC] (ii) ⇒ (i), the Fenchel–Rockafellar duality of
+  `FenchelRockafellar.lean` with `w = -y`).
 * `ConvexAnalysis.IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace`: the
   **Chambolle–Pock method for monotone inclusions**,
   `x (k + 1) = J_{τ A} (x k - τ L† y k)`, `y (k + 1) = J_{σ B} (y k + σ L (2 x (k + 1) - x k))`,
-  converges weakly to a Kuhn–Tucker point if `τ σ ‖L‖² < 1` and there is one.
+  converges weakly to a Kuhn–Tucker point if `τ σ ‖L‖² < 1` and there is one; in the variables
+  `z = (x, y)`, `ConvexAnalysis.IsMaximalMonotone.chambollePockStep_exists_tendsto_toWeakSpace`.
 * `ConvexAnalysis.chambollePock_exists_tendsto_toWeakSpace`: the **Chambolle–Pock method** for
   `min f + g ∘ L` (the method of [Chambolle–Pock][ChambollePock2011] with `θ = 1`): the iterates
-  converge weakly to a primal solution `x⋆` and a dual solution `y⋆` with zero duality
+  converge weakly to a primal solution `x'` and a dual solution `y'` with zero duality
   gap; in finite dimension in norm (`ConvexAnalysis.chambollePock_exists_tendsto`).
 
 ## Implementation notes
 
+The library updates `x` first and then `y`, with the extrapolation `2 x (k + 1) - x k` in the
+dual step. This is Algorithm 1 of [Chambolle–Pock][ChambollePock2011] (which updates `y` first)
+up to an index shift: the library's `(x k, y k)` is their `(x^k, y^{k+1})`. The library's order
+is that of [He–Yuan][HeYuan2012] and of [Condat][Condat2013] and [Vũ][Vu2013], whose methods add a
+smooth term.
+
 The Chambolle–Pock iteration is the preconditioned proximal point method for the primal–dual
 operator `M` with the metric `P` of `ConvexAnalysis.chambollePockMetric`
 ([He–Yuan][HeYuan2012]): its optimality conditions are exactly
-`-P (z (k + 1) - z k) ∈ M (z (k + 1))` for `z k = (x k, y k)`. Instead of renorming
-`WithLp 2 (H × K)` with `⟪P ·, ·⟫`, the Fejér inequality is proved in the `P`-norm and the weak
-limit is identified with Opial's lemma in that norm
-(`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply`). The constant
+`-P (z (k + 1) - z k) ∈ M (z (k + 1))` for `z k = (x k, y k)`. The preconditioned proximal point
+method is in `Minty.lean`
+(`ConvexAnalysis.IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace`):
+instead of renorming `WithLp 2 (H × K)` with `⟪P ·, ·⟫`, the Fejér inequality is proved in the
+`P`-norm and the weak limit is identified with Opial's lemma in that norm
+(`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map`). The constant
 `c = (1 - τ σ ‖L‖²) / (τ + σ)` is the bound of the smaller eigenvalue of `P` by determinant over
 trace. [Chambolle–Pock][ChambollePock2011] prove convergence in finite dimension; the weak
 convergence in Hilbert spaces follows the proximal point interpretation of
@@ -69,11 +77,16 @@ partial primal–dual gap of [Chambolle–Pock][ChambollePock2011] is not formal
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Sections 20.2 and 26.8.
+  Spaces*][BC], 2nd ed., Springer, 2017, Sections 19.1, 20.2 and 26.8.
 * [A. Chambolle, T. Pock, *A first-order primal-dual algorithm for convex problems with
   applications to imaging*][ChambollePock2011], J. Math. Imaging Vision 40 (2011), 120–145.
 * [B. He, X. Yuan, *Convergence analysis of primal-dual algorithms for a saddle-point problem:
   from contraction perspective*][HeYuan2012], SIAM J. Imaging Sci. 5 (2012), 119–149.
+* [L. Condat, *A primal–dual splitting method for convex optimization involving Lipschitzian,
+  proximable and linear composite terms*][Condat2013], J. Optim. Theory Appl. 158 (2013),
+  460–479.
+* [B. C. Vũ, *A splitting algorithm for dual monotone inclusions involving cocoercive
+  operators*][Vu2013], Adv. Comput. Math. 38 (2013), 667–681.
 
 ## Tags
 
@@ -196,12 +209,12 @@ section Saddle
 variable [CompleteSpace H] [CompleteSpace K] {f : H → EReal} {g : K → EReal}
 
 /-- **Kuhn–Tucker points solve the primal and the dual problem** with zero duality gap
-([BC, Corollary 19.19, Proposition 19.20 (v)][BC] for proper lower semicontinuous convex `f`,
-`g`; [R, Theorem 31.3][R]): if `-L† y ∈ ∂f x` and `y ∈ ∂g (L x)`, then `x` minimizes `f + g ∘ L`,
-`y` maximizes the dual function `-f* (-L† y) - g* y` (the dual problem of
-[BC, Proposition 19.20 (iii)][BC]), and the two values agree. No convexity is needed. The dual is
-the Fenchel–Rockafellar dual `sup_w -f* (L† w) - g* (-w)` of `FenchelRockafellar.lean` with
-`w = -y`. -/
+([BC, Theorem 19.1][BC], (ii) ⇒ (i), there for `f`, `g` in `Γ₀` with
+`dom g ∩ L (dom f) ≠ ∅`; [R, Theorem 31.3][R]): if `-L† y ∈ ∂f x` and `y ∈ ∂g (L x)`, then `x`
+minimizes `f + g ∘ L`, `y` maximizes the dual function `-f* (-L† y) - g* y`, that is minimizes
+[BC]'s dual objective `f* (-L† y) + g* y`, and the two values agree. No convexity, lower
+semicontinuity or qualification condition is needed. The dual is the Fenchel–Rockafellar dual
+`sup_w -f* (L† w) - g* (-w)` of `FenchelRockafellar.lean` with `w = -y`. -/
 theorem isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt (L : H →L[ℝ] K) {x : H} {y : K}
     (hx : HasSubgradientAt f (-((L†) y)) x) (hy : HasSubgradientAt g y (L x)) :
     IsMinOn (fun u ↦ f u + g (L u)) univ x ∧
@@ -235,149 +248,16 @@ theorem zero_mem_primalDualOp_subdifferential_iff (hg : ConvexFun g)
 
 end Saddle
 
-section Preconditioned
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {M : E → Set E}
-
-/-- The expansion `⟪P (u - v), u - v⟫ = ⟪P u, u⟫ - 2 ⟪u, P v⟫ + ⟪P v, v⟫` for a self-adjoint
-`P`. -/
-private theorem inner_map_sub_sub {P : E →L[ℝ] E} (hPs : ∀ u v, ⟪P u, v⟫_ℝ = ⟪u, P v⟫_ℝ)
-    (u v : E) : ⟪P (u - v), u - v⟫_ℝ = ⟪P u, u⟫_ℝ - 2 * ⟪u, P v⟫_ℝ + ⟪P v, v⟫_ℝ := by
-  have h1 := hPs u v
-  have h2 : ⟪P v, u⟫_ℝ = ⟪u, P v⟫_ℝ := real_inner_comm _ _
-  rw [map_sub, inner_sub_left, inner_sub_right, inner_sub_right]
-  linarith
-
-/-- The **Fejér inequality of the preconditioned proximal point method**: if
-`-P (z (k + 1) - z k) ∈ M (z (k + 1))` for a monotone `M` and a self-adjoint `P`, and `0 ∈ M s`,
-then `‖z (k + 1) - s‖²_P + ‖z (k + 1) - z k‖²_P ≤ ‖z k - s‖²_P`, with `‖u‖²_P = ⟪P u, u⟫`. -/
-theorem IsMonotoneOp.preconditionedProximalPoint_inner_le (hM : IsMonotoneOp M)
-    {P : E →L[ℝ] E} (hPs : ∀ u v, ⟪P u, v⟫_ℝ = ⟪u, P v⟫_ℝ) {z : ℕ → E}
-    (hz : ∀ k, -P (z (k + 1) - z k) ∈ M (z (k + 1))) {s : E} (hs : 0 ∈ M s) (k : ℕ) :
-    ⟪P (z (k + 1) - s), z (k + 1) - s⟫_ℝ + ⟪P (z (k + 1) - z k), z (k + 1) - z k⟫_ℝ ≤
-      ⟪P (z k - s), z k - s⟫_ℝ := by
-  have hmono := hM (hz k) hs
-  rw [sub_zero, inner_neg_right] at hmono
-  have e : z k - s = (z (k + 1) - s) - (z (k + 1) - z k) := by abel
-  rw [e, inner_map_sub_sub hPs (z (k + 1) - s) (z (k + 1) - z k)]
-  linarith
-
-/-- The steps of the **preconditioned proximal point method** tend to `0`: if
-`-P (z (k + 1) - z k) ∈ M (z (k + 1))` for a monotone `M` with a zero and a self-adjoint `P` with
-`c ‖u‖² ≤ ⟪P u, u⟫`, `c > 0`, then `z (k + 1) - z k → 0`. -/
-theorem IsMonotoneOp.preconditionedProximalPoint_tendsto_sub (hM : IsMonotoneOp M)
-    {P : E →L[ℝ] E} (hPs : ∀ u v, ⟪P u, v⟫_ℝ = ⟪u, P v⟫_ℝ) {c : ℝ} (hc : 0 < c)
-    (hPc : ∀ u, c * ‖u‖ ^ 2 ≤ ⟪P u, u⟫_ℝ) {z : ℕ → E}
-    (hz : ∀ k, -P (z (k + 1) - z k) ∈ M (z (k + 1))) {s : E} (hs : 0 ∈ M s) :
-    Tendsto (fun k ↦ z (k + 1) - z k) atTop (𝓝 0) := by
-  have hQ : ∀ u, 0 ≤ ⟪P u, u⟫_ℝ := fun u ↦ (by positivity : 0 ≤ c * ‖u‖ ^ 2).trans (hPc u)
-  have hsum : Summable fun k ↦ ⟪P (z (k + 1) - z k), z (k + 1) - z k⟫_ℝ :=
-    summable_of_mul_le_sub one_pos (fun k ↦ hQ _) (fun k ↦ hQ (z k - s)) fun k ↦ by
-      have := hM.preconditionedProximalPoint_inner_le hPs hz hs k
-      linarith
-  refine tendsto_zero_of_tendsto_norm_sq ?_
-  have h := hsum.tendsto_atTop_zero.div_const c
-  rw [zero_div] at h
-  refine squeeze_zero (fun k ↦ by positivity) (fun k ↦ ?_) h
-  rw [le_div_iff₀ hc, mul_comm]
-  exact hPc _
-
-/-- **Convergence of the preconditioned proximal point method** (the proximal point algorithm in
-the metric `⟪P ·, ·⟫`; for `P = γ⁻¹ id` it is `ConvexAnalysis.IsMaximalMonotone.
-proximalPoint_exists_tendsto_toWeakSpace`): for a maximal monotone `M` with a zero and a bounded
-self-adjoint `P` with `c ‖u‖² ≤ ⟪P u, u⟫`, `c > 0`, every sequence with
-`-P (z (k + 1) - z k) ∈ M (z (k + 1))`, that is `z (k + 1) = (P + M)⁻¹ (P z k)`, converges weakly to
-a zero of `M`. The proof is Fejér monotonicity in the norm `⟪P ·, ·⟫^(1/2)` and Opial's lemma in
-that norm (`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply`); the weak
-cluster points are zeros by the weak–strong closedness of the graph of `M`. -/
-theorem IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace [CompleteSpace E]
-    (hM : IsMaximalMonotone M) {P : E →L[ℝ] E} (hPs : ∀ u v, ⟪P u, v⟫_ℝ = ⟪u, P v⟫_ℝ) {c : ℝ}
-    (hc : 0 < c) (hPc : ∀ u, c * ‖u‖ ^ 2 ≤ ⟪P u, u⟫_ℝ) {z : ℕ → E}
-    (hz : ∀ k, -P (z (k + 1) - z k) ∈ M (z (k + 1))) {s : E} (hs : 0 ∈ M s) :
-    ∃ s', 0 ∈ M s' ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ E (z k)) atTop (𝓝 (toWeakSpace ℝ E s')) := by
-  set Q : E → ℝ := fun u ↦ ⟪P u, u⟫_ℝ with hQdef
-  have hQ : ∀ u, 0 ≤ Q u := fun u ↦ (by positivity : 0 ≤ c * ‖u‖ ^ 2).trans (hPc u)
-  have hfej : ∀ s, 0 ∈ M s → ∀ k, Q (z (k + 1) - s) + Q (z (k + 1) - z k) ≤ Q (z k - s) :=
-    fun s hs ↦ hM.1.preconditionedProximalPoint_inner_le hPs hz hs
-  -- `Q (z k - s)` is antitone and converges for every zero `s`
-  have hanti : ∀ s, 0 ∈ M s → Antitone fun k ↦ Q (z k - s) := fun s hs ↦
-    antitone_nat_of_succ_le fun k ↦ by
-      have := hfej s hs k
-      have := hQ (z (k + 1) - z k)
-      linarith
-  have hconvQ : ∀ s, 0 ∈ M s → ∃ a, Tendsto (fun k ↦ Q (z k - s)) atTop (𝓝 a) := fun s hs ↦
-    ⟨_, tendsto_atTop_ciInf (hanti s hs) ⟨0, by rintro _ ⟨k, rfl⟩; exact hQ _⟩⟩
-  have hstep := hM.1.preconditionedProximalPoint_tendsto_sub hPs hc hPc hz hs
-  -- boundedness
-  have hbdd : IsBounded (range z) := by
-    refine isBounded_iff_forall_norm_le.2 ⟨‖s‖ + (1 + Q (z 0 - s) / c), ?_⟩
-    rintro _ ⟨k, rfl⟩
-    have h1 : c * ‖z k - s‖ ^ 2 ≤ Q (z 0 - s) := (hPc _).trans (hanti s hs (Nat.zero_le k))
-    have h2 : ‖z k - s‖ ^ 2 ≤ Q (z 0 - s) / c := by
-      rw [le_div_iff₀ hc, mul_comm]
-      exact h1
-    have h3 : ‖z k - s‖ ≤ 1 + ‖z k - s‖ ^ 2 := by nlinarith [norm_nonneg (z k - s)]
-    calc ‖z k‖ = ‖s + (z k - s)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖s‖ + ‖z k - s‖ := norm_add_le _ _
-      _ ≤ _ := by linarith
-  refine exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply (C := {s | 0 ∈ M s}) P
-    (fun w hw ↦ ?_) hbdd (fun s hs s' hs' ↦ ?_) (fun w φ hφ hw ↦ ?_)
-  · -- `P` is positive definite
-    have h := hPc w
-    rw [real_inner_comm, hw] at h
-    have : ‖w‖ ^ 2 ≤ 0 := by nlinarith
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
-  · -- `⟪z k, P (s - s')⟫` converges
-    obtain ⟨a, ha⟩ := hconvQ s hs
-    obtain ⟨b, hb⟩ := hconvQ s' hs'
-    refine ⟨(b - a - Q s' + Q s) / 2, ((((hb.sub ha).sub_const (Q s')).add_const (Q s)).div_const
-      2).congr fun k ↦ ?_⟩
-    simp only [Q, inner_map_sub_sub hPs, map_sub, inner_sub_right]
-    ring
-  · -- weak cluster points are zeros
-    have hw' : Tendsto (fun k ↦ toWeakSpace ℝ E (z (φ k + 1))) atTop (𝓝 (toWeakSpace ℝ E w)) := by
-      have h := hw.add (tendsto_toWeakSpace_of_tendsto (hstep.comp hφ.tendsto_atTop))
-      rw [map_zero, add_zero] at h
-      exact h.congr fun k ↦ by simp
-    have hP0 : Tendsto (fun k ↦ -P (z (φ k + 1) - z (φ k))) atTop (𝓝 0) := by
-      have h := ((P.continuous.tendsto 0).comp (hstep.comp hφ.tendsto_atTop)).neg
-      rw [map_zero, neg_zero] at h
-      exact h
-    exact hM.mem_of_tendsto_toWeakSpace hw' hP0 fun k ↦ hz (φ k)
-
-end Preconditioned
-
 section ChambollePock
-
-/-- A sequence in `WithLp 2 (H × K)` that converges weakly has weakly convergent first
-components. -/
-theorem tendsto_toWeakSpace_fst [CompleteSpace H] {ι : Type*} {l : Filter ι}
-    {z : ι → WithLp 2 (H × K)} {s : WithLp 2 (H × K)}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ (WithLp 2 (H × K)) (z k)) l
-      (𝓝 (toWeakSpace ℝ (WithLp 2 (H × K)) s))) :
-    Tendsto (fun k ↦ toWeakSpace ℝ H (z k).fst) l (𝓝 (toWeakSpace ℝ H s.fst)) :=
-  tendsto_toWeakSpace_iff_forall_inner_tendsto.2 fun v ↦ by
-    simpa using tendsto_inner_of_tendsto_toWeakSpace h (toLp 2 (v, (0 : K)))
-
-/-- A sequence in `WithLp 2 (H × K)` that converges weakly has weakly convergent second
-components. -/
-theorem tendsto_toWeakSpace_snd [CompleteSpace K] {ι : Type*} {l : Filter ι}
-    {z : ι → WithLp 2 (H × K)} {s : WithLp 2 (H × K)}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ (WithLp 2 (H × K)) (z k)) l
-      (𝓝 (toWeakSpace ℝ (WithLp 2 (H × K)) s))) :
-    Tendsto (fun k ↦ toWeakSpace ℝ K (z k).snd) l (𝓝 (toWeakSpace ℝ K s.snd)) :=
-  tendsto_toWeakSpace_iff_forall_inner_tendsto.2 fun v ↦ by
-    simpa using tendsto_inner_of_tendsto_toWeakSpace h (toLp 2 ((0 : H), v))
 
 variable [CompleteSpace H] [CompleteSpace K]
 
 /-- The **metric of the Chambolle–Pock method**,
 `P (x, y) = (τ⁻¹ x - L† y, σ⁻¹ y - L x)` on `WithLp 2 (H × K)`. It is self-adjoint
-(`ConvexAnalysis.inner_chambollePockMetric_comm`) and positive definite for
-`τ σ ‖L‖² < 1` (`ConvexAnalysis.mul_norm_sq_le_inner_chambollePockMetric`), and the
-Chambolle–Pock method is the proximal point method for the primal–dual operator in the metric
-`⟪P ·, ·⟫` ([HeYuan2012]). -/
+(`ConvexAnalysis.isSymmetric_chambollePockMetric`) and strongly positive, `c ‖u‖² ≤ ⟪P u, u⟫`
+with `c > 0`, if `τ σ ‖L‖² < 1` (`ConvexAnalysis.mul_norm_sq_le_inner_chambollePockMetric`), and
+the Chambolle–Pock method is the proximal point method for the primal–dual operator in the
+metric `⟪P ·, ·⟫` ([HeYuan2012]). -/
 noncomputable def chambollePockMetric (L : H →L[ℝ] K) (τ σ : ℝ) :
     WithLp 2 (H × K) →L[ℝ] WithLp 2 (H × K) :=
   ((prodContinuousLinearEquiv 2 ℝ H K).symm : H × K →L[ℝ] WithLp 2 (H × K)) ∘L
@@ -390,16 +270,18 @@ theorem chambollePockMetric_apply (L : H →L[ℝ] K) (τ σ : ℝ) (z : WithLp 
   rfl
 
 /-- The metric of the Chambolle–Pock method is self-adjoint. -/
-theorem inner_chambollePockMetric_comm (L : H →L[ℝ] K) (τ σ : ℝ) (u v : WithLp 2 (H × K)) :
-    ⟪chambollePockMetric L τ σ u, v⟫_ℝ = ⟪u, chambollePockMetric L τ σ v⟫_ℝ := by
-  simp only [chambollePockMetric_apply, prod_inner_apply, ofLp_fst, ofLp_snd,
-    inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
+theorem isSymmetric_chambollePockMetric (L : H →L[ℝ] K) (τ σ : ℝ) :
+    (chambollePockMetric L τ σ : WithLp 2 (H × K) →ₗ[ℝ] WithLp 2 (H × K)).IsSymmetric := by
+  intro u v
+  simp only [ContinuousLinearMap.coe_coe, chambollePockMetric_apply, prod_inner_apply, ofLp_fst,
+    ofLp_snd, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
     ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right]
   rw [real_inner_comm v.fst u.fst, real_inner_comm v.snd u.snd, real_inner_comm (L v.fst) u.snd]
   ring
 
-/-- `λ (α² + β²) ≤ σ α² + τ β² - 2 m α β` with `λ = (τ σ - m²) / (τ + σ)`, the smaller eigenvalue
-bound of a positive definite `2 × 2` matrix, for `|m| ... ` with `m² < τ σ`. -/
+/-- The smaller eigenvalue of the matrix `[[τ⁻¹, -t], [-t, σ⁻¹]]` is at least its determinant over
+its trace: `(1 - τ σ t²) / (τ + σ) (α² + β²) ≤ τ⁻¹ α² + σ⁻¹ β² - 2 t α β` for `τ, σ > 0` and
+`τ σ t² < 1`. -/
 private theorem mul_add_sq_le_of_sq_lt {τ σ t α β : ℝ} (hτ : 0 < τ) (hσ : 0 < σ)
     (hτσ : τ * σ * t ^ 2 < 1) :
     (1 - τ * σ * t ^ 2) / (τ + σ) * (α ^ 2 + β ^ 2) ≤
@@ -427,7 +309,7 @@ private theorem mul_add_sq_le_of_sq_lt {τ σ t α β : ℝ} (hτ : 0 < τ) (hσ
   rw [← e] at h3
   linarith
 
-/-- The metric of the Chambolle–Pock method is positive definite for `τ σ ‖L‖² < 1`:
+/-- The metric of the Chambolle–Pock method is strongly positive for `τ σ ‖L‖² < 1`:
 `c ‖u‖² ≤ ⟪P u, u⟫` with `c = (1 - τ σ ‖L‖²) / (τ + σ) > 0`. -/
 theorem mul_norm_sq_le_inner_chambollePockMetric (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ)
     (hσ : 0 < σ) (hτσ : τ * σ * ‖L‖ ^ 2 < 1) (u : WithLp 2 (H × K)) :
@@ -446,38 +328,49 @@ theorem mul_norm_sq_le_inner_chambollePockMetric (L : H →L[ℝ] K) {τ σ : �
   have := mul_add_sq_le_of_sq_lt (α := ‖u.fst‖) (β := ‖u.snd‖) hτ hσ hτσ
   linarith
 
-/-- **Convergence of the Chambolle–Pock method for monotone inclusions**: for maximal monotone
-`A : H → Set H`, `B : K → Set K`, `L : H →L[ℝ] K` and steps `τ, σ > 0` with `τ σ ‖L‖² < 1`, if
-the Kuhn–Tucker problem `-L† y ∈ A x`, `L x ∈ B y` has a solution, then the iteration
-`x (k + 1) = J_{τ A} (x k - τ L† y k)`,
-`y (k + 1) = J_{σ B} (y k + σ L (2 x (k + 1) - x k))`
-converges weakly to a solution `(x⋆, y⋆)`. For `A = ∂f`, `B = ∂g*` this is the method of
-[Chambolle–Pock][ChambollePock2011] with `θ = 1`
-(`ConvexAnalysis.chambollePock_exists_tendsto_toWeakSpace`); [Chambolle–Pock, Theorem
-1][ChambollePock2011] proves convergence in finite dimension. The proof is that of
-[He–Yuan][HeYuan2012]: the iteration is the preconditioned proximal point method
-`-P (z (k + 1) - z k) ∈ M (z (k + 1))` for the primal–dual operator `M` and the metric `P` of
-`ConvexAnalysis.chambollePockMetric`, which is positive definite exactly when `τ σ ‖L‖² < 1`. -/
-theorem IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace (hA : IsMaximalMonotone A)
-    (hB : IsMaximalMonotone B) (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ) (hσ : 0 < σ)
-    (hτσ : τ * σ * ‖L‖ ^ 2 < 1) {x : ℕ → H} {y : ℕ → K}
-    (hx : ∀ k, x (k + 1) = resolventMap (fun u ↦ τ • A u) (x k - τ • (L†) (y k)))
-    (hy : ∀ k, y (k + 1) =
-      resolventMap (fun v ↦ σ • B v) (y k + σ • L ((2 : ℝ) • x (k + 1) - x k)))
-    {xs : H} {ys : K} (hxs : -((L†) ys) ∈ A xs) (hys : L xs ∈ B ys) :
-    ∃ xs ys, -((L†) ys) ∈ A xs ∧ L xs ∈ B ys ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H xs)) ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K ys)) := by
-  set z : ℕ → WithLp 2 (H × K) := fun k ↦ toLp 2 (x k, y k) with hzdef
-  have hz : ∀ k, -chambollePockMetric L τ σ (z (k + 1) - z k) ∈
+/-- The **Chambolle–Pock step** `(x, y) ↦ (x⁺, J_{σ B} (y + σ L (2 x⁺ - x)))` with
+`x⁺ = J_{τ A} (x - τ L† y)` on `WithLp 2 (H × K)`: the primal variable is updated first, and the
+dual update uses the extrapolation `2 x⁺ - x`. For `A = ∂f` and `B = ∂g*` the resolvents are
+`prox_{τ f}` and `prox_{σ g*}`. -/
+noncomputable def chambollePockStep (A : H → Set H) (B : K → Set K) (L : H →L[ℝ] K) (τ σ : ℝ)
+    (z : WithLp 2 (H × K)) : WithLp 2 (H × K) :=
+  toLp 2 (resolventMap (fun u ↦ τ • A u) (z.fst - τ • (L†) z.snd),
+    resolventMap (fun v ↦ σ • B v) (z.snd + σ • L ((2 : ℝ) •
+      resolventMap (fun u ↦ τ • A u) (z.fst - τ • (L†) z.snd) - z.fst)))
+
+/-- **Convergence of the Chambolle–Pock method for monotone inclusions**, in the variables
+`z = (x, y)` of `WithLp 2 (H × K)`: for maximal monotone `A : H → Set H`, `B : K → Set K`,
+`L : H →L[ℝ] K` and steps `τ, σ > 0` with `τ σ ‖L‖² < 1`, if the primal–dual operator `M` has a
+zero, the iteration `z (k + 1) = ConvexAnalysis.chambollePockStep A B L τ σ (z k)` converges
+weakly to a zero of `M`, that is a Kuhn–Tucker point (`ConvexAnalysis.zero_mem_primalDualOp_iff`).
+The proof is that of [He–Yuan][HeYuan2012]: the iteration is the preconditioned proximal point
+method `-P (z (k + 1) - z k) ∈ M (z (k + 1))` for the metric `P` of
+`ConvexAnalysis.chambollePockMetric`, which is strongly positive since `τ σ ‖L‖² < 1`
+(`ConvexAnalysis.IsMaximalMonotone.preconditionedProximalPoint_exists_tendsto_toWeakSpace`). -/
+theorem IsMaximalMonotone.chambollePockStep_exists_tendsto_toWeakSpace
+    (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) (L : H →L[ℝ] K) {τ σ : ℝ}
+    (hτ : 0 < τ) (hσ : 0 < σ) (hτσ : τ * σ * ‖L‖ ^ 2 < 1) {z : ℕ → WithLp 2 (H × K)}
+    (hz : ∀ k, z (k + 1) = chambollePockStep A B L τ σ (z k)) {s : WithLp 2 (H × K)}
+    (hs : 0 ∈ ConvexAnalysis.primalDualOp A B L s) :
+    ∃ s', 0 ∈ ConvexAnalysis.primalDualOp A B L s' ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ (WithLp 2 (H × K)) (z k)) atTop
+        (𝓝 (toWeakSpace ℝ (WithLp 2 (H × K)) s')) := by
+  have hx : ∀ k, (z (k + 1)).fst =
+      resolventMap (fun u ↦ τ • A u) ((z k).fst - τ • (L†) (z k).snd) := fun k ↦ by
+    rw [hz k, chambollePockStep, toLp_fst]
+  have hy : ∀ k, (z (k + 1)).snd = resolventMap (fun v ↦ σ • B v)
+      ((z k).snd + σ • L ((2 : ℝ) • (z (k + 1)).fst - (z k).fst)) := fun k ↦ by
+    rw [hx k, hz k, chambollePockStep, toLp_snd]
+  have hz' : ∀ k, -chambollePockMetric L τ σ (z (k + 1) - z k) ∈
       ConvexAnalysis.primalDualOp A B L (z (k + 1)) := by
     intro k
     rw [mem_primalDualOp_iff]
-    have h1 := (hA.const_smul hτ).sub_resolventMap_mem (x k - τ • (L†) (y k))
+    have h1 := (hA.const_smul hτ).sub_resolventMap_mem ((z k).fst - τ • (L†) (z k).snd)
     rw [← hx k, mem_smul_set_iff_inv_smul_mem₀ hτ.ne'] at h1
-    have h2 := (hB.const_smul hσ).sub_resolventMap_mem (y k + σ • L ((2 : ℝ) • x (k + 1) - x k))
+    have h2 := (hB.const_smul hσ).sub_resolventMap_mem
+      ((z k).snd + σ • L ((2 : ℝ) • (z (k + 1)).fst - (z k).fst))
     rw [← hy k, mem_smul_set_iff_inv_smul_mem₀ hσ.ne'] at h2
-    simp only [hzdef, chambollePockMetric_apply, neg_fst, neg_snd, sub_fst, sub_snd, toLp_fst,
+    simp only [chambollePockMetric_apply, neg_fst, neg_snd, sub_fst, sub_snd, toLp_fst,
       toLp_snd]
     constructor
     · convert h1 using 1
@@ -487,13 +380,40 @@ theorem IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace (hA : IsMaxim
       simp only [map_sub, map_smul]
       match_scalars <;> field_simp
       norm_num
-  obtain ⟨s, hs, hzs⟩ :=
-    (hA.primalDualOp hB L).preconditionedProximalPoint_exists_tendsto_toWeakSpace
-    (inner_chambollePockMetric_comm L τ σ) (div_pos (sub_pos.2 hτσ) (add_pos hτ hσ))
-    (mul_norm_sq_le_inner_chambollePockMetric L hτ hσ hτσ) hz (s := toLp 2 (xs, ys))
+  exact (hA.primalDualOp hB L).preconditionedProximalPoint_exists_tendsto_toWeakSpace
+    (isSymmetric_chambollePockMetric L τ σ) (div_pos (sub_pos.2 hτσ) (add_pos hτ hσ))
+    (mul_norm_sq_le_inner_chambollePockMetric L hτ hσ hτσ) hz' hs
+
+/-- **Convergence of the Chambolle–Pock method for monotone inclusions**: for maximal monotone
+`A : H → Set H`, `B : K → Set K`, `L : H →L[ℝ] K` and steps `τ, σ > 0` with `τ σ ‖L‖² < 1`, if
+the Kuhn–Tucker problem `-L† y ∈ A x`, `L x ∈ B y` has a solution, then the iteration
+`x (k + 1) = J_{τ A} (x k - τ L† y k)`,
+`y (k + 1) = J_{σ B} (y k + σ L (2 x (k + 1) - x k))`
+(`ConvexAnalysis.chambollePockStep` in coordinates) converges weakly to a solution `(x', y')`. For
+`A = ∂f`, `B = ∂g*` this is the method of [Chambolle–Pock][ChambollePock2011] with `θ = 1`
+(`ConvexAnalysis.chambollePock_exists_tendsto_toWeakSpace`); [Chambolle–Pock, Theorem
+1][ChambollePock2011] proves convergence in finite dimension. The proof is that of
+[He–Yuan][HeYuan2012]
+(`ConvexAnalysis.IsMaximalMonotone.chambollePockStep_exists_tendsto_toWeakSpace`). -/
+theorem IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace (hA : IsMaximalMonotone A)
+    (hB : IsMaximalMonotone B) (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ) (hσ : 0 < σ)
+    (hτσ : τ * σ * ‖L‖ ^ 2 < 1) {x : ℕ → H} {y : ℕ → K}
+    (hx : ∀ k, x (k + 1) = resolventMap (fun u ↦ τ • A u) (x k - τ • (L†) (y k)))
+    (hy : ∀ k, y (k + 1) =
+      resolventMap (fun v ↦ σ • B v) (y k + σ • L ((2 : ℝ) • x (k + 1) - x k)))
+    {xs : H} {ys : K} (hxs : -((L†) ys) ∈ A xs) (hys : L xs ∈ B ys) :
+    ∃ x' y', -((L†) y') ∈ A x' ∧ L x' ∈ B y' ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H x')) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K y')) := by
+  have hz : ∀ k, toLp 2 (x (k + 1), y (k + 1)) =
+      chambollePockStep A B L τ σ (toLp 2 (x k, y k)) := fun k ↦ by
+    rw [chambollePockStep, toLp_fst, toLp_snd, ← hx k, ← hy k]
+  obtain ⟨s, hs, hzs⟩ := hA.chambollePockStep_exists_tendsto_toWeakSpace hB L hτ hσ hτσ
+    (z := fun k ↦ toLp 2 (x k, y k)) hz (s := toLp 2 (xs, ys))
     (zero_mem_primalDualOp_iff.2 ⟨hxs, hys⟩)
   rw [zero_mem_primalDualOp_iff] at hs
-  exact ⟨s.fst, s.snd, hs.1, hs.2, tendsto_toWeakSpace_fst hzs, tendsto_toWeakSpace_snd hzs⟩
+  exact ⟨s.fst, s.snd, hs.1, hs.2, tendsto_toWeakSpace_map (fstL 2 ℝ H K) hzs,
+    tendsto_toWeakSpace_map (sndL 2 ℝ H K) hzs⟩
 
 end ChambollePock
 
@@ -502,47 +422,48 @@ section ChambollePockMin
 variable {f : H → EReal} {g : K → EReal} {x : ℕ → H} {y : ℕ → K}
 
 /-- **Convergence of the Chambolle–Pock method** ([Chambolle–Pock][ChambollePock2011] with
-`θ = 1`, there in finite dimension) for `min f + g ∘ L`, with proper lower
-semicontinuous convex `f`, `g` and `L : H →L[ℝ] K`: with steps `τ, σ > 0`, `τ σ ‖L‖² < 1`, the
-iteration
+`θ = 1`, there in finite dimension) for `min f + g ∘ L`, with lower semicontinuous convex `f`,
+`g` and `L : H →L[ℝ] K`: with steps `τ, σ > 0`, `τ σ ‖L‖² < 1`, the iteration
 `x (k + 1) = prox_{τ f} (x k - τ L† y k)`,
 `y (k + 1) = prox_{σ g*} (y k + σ L (2 x (k + 1) - x k))`
-converges weakly to a Kuhn–Tucker point `(x⋆, y⋆)`, `-L† y⋆ ∈ ∂f x⋆` and `y⋆ ∈ ∂g (L x⋆)`, if
-there is one. Then `x⋆` minimizes `f + g ∘ L`, `y⋆` maximizes the dual function
-`-f* (-L† y) - g* y`, and the optimal values agree
+converges weakly to a Kuhn–Tucker point `(x', y')`, `-L† y' ∈ ∂f x'` and `y' ∈ ∂g (L x')`, if
+there is one (which makes `f` and `g` proper). Then `x'` minimizes `f + g ∘ L`, `y'` maximizes the
+dual function `-f* (-L† y) - g* y`, and the optimal values agree
 (`ConvexAnalysis.isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`). By
 `ConvexAnalysis.isMinOn_add_comp_iff`, a Kuhn–Tucker point exists if `f + g ∘ L` has a minimizer
 and `g` is bounded above near a point of `L (dom f)`. -/
 theorem chambollePock_exists_tendsto_toWeakSpace [CompleteSpace H] [CompleteSpace K]
-    (hf : ConvexFun f) (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ)
+    (hf : ConvexFun f) (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ)
     (hσ : 0 < σ) (hτσ : τ * σ * ‖L‖ ^ 2 < 1)
     (hx : ∀ k, x (k + 1) = prox (fun u ↦ (τ : EReal) * f u) (x k - τ • (L†) (y k)))
     (hy : ∀ k, y (k + 1) = prox (fun v ↦ (σ : EReal) * fenchelConjugate g v)
       (y k + σ • L ((2 : ℝ) • x (k + 1) - x k)))
     {xs : H} {ys : K} (hxs : HasSubgradientAt f (-((L†) ys)) xs)
     (hys : HasSubgradientAt g ys (L xs)) :
-    ∃ xs ys, HasSubgradientAt f (-((L†) ys)) xs ∧ HasSubgradientAt g ys (L xs) ∧
-      IsMinOn (fun u ↦ f u + g (L u)) univ xs ∧
-      IsMaxOn (fun v ↦ -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v) univ ys ∧
-      -fenchelConjugate f (-((L†) ys)) - fenchelConjugate g ys = f xs + g (L xs) ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H xs)) ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K ys)) := by
+    ∃ x' y', HasSubgradientAt f (-((L†) y')) x' ∧ HasSubgradientAt g y' (L x') ∧
+      IsMinOn (fun u ↦ f u + g (L u)) univ x' ∧
+      IsMaxOn (fun v ↦ -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v) univ y' ∧
+      -fenchelConjugate f (-((L†) y')) - fenchelConjugate g y' = f x' + g (L x') ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H x')) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ K (y k)) atTop (𝓝 (toWeakSpace ℝ K y')) := by
+  have hfp := hxs.isProper
+  have hgp := hys.isProper
   have hg'p := hgp.isProper_fenchelConjugate hg hglsc
   rw [← hf.resolventMap_const_smul_subdifferential hflsc hfp hτ] at hx
   rw [← (convexFun_fenchelConjugate g).resolventMap_const_smul_subdifferential
     (lowerSemicontinuous_fenchelConjugate g) hg'p hσ] at hy
-  obtain ⟨xs', ys', h1, h2, hxw, hyw⟩ :=
+  obtain ⟨x', y', h1, h2, hxw, hyw⟩ :=
     (hf.isMaximalMonotone_subdifferential hflsc hfp).chambollePock_exists_tendsto_toWeakSpace
       ((convexFun_fenchelConjugate g).isMaximalMonotone_subdifferential
         (lowerSemicontinuous_fenchelConjugate g) hg'p) L hτ hσ hτσ hx hy hxs
       hys.hasSubgradientAt_fenchelConjugate
-  have h2' : HasSubgradientAt g ys' (L xs') :=
+  have h2' : HasSubgradientAt g y' (L x') :=
     (hg.hasSubgradientAt_fenchelConjugate_iff hglsc hgp.ne_bot).1 h2
   obtain ⟨hmin, hmax, heq⟩ := isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt L h1 h2'
-  exact ⟨xs', ys', h1, h2', hmin, hmax, heq, hxw, hyw⟩
+  exact ⟨x', y', h1, h2', hmin, hmax, heq, hxw, hyw⟩
 
-variable [FiniteDimensional ℝ H] [FiniteDimensional ℝ K]
+variable [ProperSpace H] [ProperSpace K]
 
 /-- **Convergence of the Chambolle–Pock method for monotone inclusions** in finite dimension
 (from `ConvexAnalysis.IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace`): the iterates
@@ -554,31 +475,31 @@ theorem IsMaximalMonotone.chambollePock_exists_tendsto {A : H → Set H} {B : K 
     (hy : ∀ k, y (k + 1) =
       resolventMap (fun v ↦ σ • B v) (y k + σ • L ((2 : ℝ) • x (k + 1) - x k)))
     {xs : H} {ys : K} (hxs : -((L†) ys) ∈ A xs) (hys : L xs ∈ B ys) :
-    ∃ xs ys, -((L†) ys) ∈ A xs ∧ L xs ∈ B ys ∧ Tendsto x atTop (𝓝 xs) ∧
-      Tendsto y atTop (𝓝 ys) := by
-  obtain ⟨xs', ys', h1, h2, h3, h4⟩ :=
+    ∃ x' y', -((L†) y') ∈ A x' ∧ L x' ∈ B y' ∧ Tendsto x atTop (𝓝 x') ∧
+      Tendsto y atTop (𝓝 y') := by
+  obtain ⟨x', y', h1, h2, h3, h4⟩ :=
     hA.chambollePock_exists_tendsto_toWeakSpace hB L hτ hσ hτσ hx hy hxs hys
-  exact ⟨xs', ys', h1, h2, tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
+  exact ⟨x', y', h1, h2, tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
 /-- **Convergence of the Chambolle–Pock method** in finite dimension [Chambolle–Pock, Theorem
-1][ChambollePock2011]: the iterates converge in norm to a Kuhn–Tucker point `(x⋆, y⋆)`; `x⋆`
-minimizes `f + g ∘ L`, `y⋆` maximizes the dual function, and the optimal values agree. -/
+1][ChambollePock2011]: the iterates converge in norm to a Kuhn–Tucker point `(x', y')`; `x'`
+minimizes `f + g ∘ L`, `y'` maximizes the dual function, and the optimal values agree. -/
 theorem chambollePock_exists_tendsto (hf : ConvexFun f) (hflsc : LowerSemicontinuous f)
-    (hfp : IsProper f) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (L : H →L[ℝ] K) {τ σ : ℝ} (hτ : 0 < τ) (hσ : 0 < σ) (hτσ : τ * σ * ‖L‖ ^ 2 < 1)
     (hx : ∀ k, x (k + 1) = prox (fun u ↦ (τ : EReal) * f u) (x k - τ • (L†) (y k)))
     (hy : ∀ k, y (k + 1) = prox (fun v ↦ (σ : EReal) * fenchelConjugate g v)
       (y k + σ • L ((2 : ℝ) • x (k + 1) - x k)))
     {xs : H} {ys : K} (hxs : HasSubgradientAt f (-((L†) ys)) xs)
     (hys : HasSubgradientAt g ys (L xs)) :
-    ∃ xs ys, HasSubgradientAt f (-((L†) ys)) xs ∧ HasSubgradientAt g ys (L xs) ∧
-      IsMinOn (fun u ↦ f u + g (L u)) univ xs ∧
-      IsMaxOn (fun v ↦ -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v) univ ys ∧
-      -fenchelConjugate f (-((L†) ys)) - fenchelConjugate g ys = f xs + g (L xs) ∧
-      Tendsto x atTop (𝓝 xs) ∧ Tendsto y atTop (𝓝 ys) := by
-  obtain ⟨xs', ys', h1, h2, h3, h4, h5, h6, h7⟩ := chambollePock_exists_tendsto_toWeakSpace hf
-    hflsc hfp hg hglsc hgp L hτ hσ hτσ hx hy hxs hys
-  exact ⟨xs', ys', h1, h2, h3, h4, h5, tendsto_of_tendsto_toWeakSpace h6,
+    ∃ x' y', HasSubgradientAt f (-((L†) y')) x' ∧ HasSubgradientAt g y' (L x') ∧
+      IsMinOn (fun u ↦ f u + g (L u)) univ x' ∧
+      IsMaxOn (fun v ↦ -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v) univ y' ∧
+      -fenchelConjugate f (-((L†) y')) - fenchelConjugate g y' = f x' + g (L x') ∧
+      Tendsto x atTop (𝓝 x') ∧ Tendsto y atTop (𝓝 y') := by
+  obtain ⟨x', y', h1, h2, h3, h4, h5, h6, h7⟩ := chambollePock_exists_tendsto_toWeakSpace hf
+    hflsc hg hglsc L hτ hσ hτσ hx hy hxs hys
+  exact ⟨x', y', h1, h2, h3, h4, h5, tendsto_of_tendsto_toWeakSpace h6,
     tendsto_of_tendsto_toWeakSpace h7⟩
 
 end ChambollePockMin

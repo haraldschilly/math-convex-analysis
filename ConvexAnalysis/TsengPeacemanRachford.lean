@@ -68,10 +68,10 @@ Two more splitting methods for a zero of `A + B`, `0 ∈ A x + B x`, with maxima
   is uniformly monotone on bounded sets and `A + B` has a zero, the shadow sequence
   `J_{γ A} x k` converges in norm to the unique zero; if `B` is uniformly monotone on bounded sets,
   `J_{γ B} (2 J_{γ A} x k - x k)` does
-  (`ConvexAnalysis.IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone_right`). For
-  `f + g`: `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone` and
-  `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone_right`
-  ([BC, Proposition 28.8][BC]).
+  (`ConvexAnalysis.IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone_right`, a
+  variant not in [BC], with the same proof). For `f + g`:
+  `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone` ([BC, Proposition 28.8][BC]) and
+  `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone_right`.
 
 ## Implementation notes
 
@@ -151,16 +151,6 @@ theorem IsMaximalMonotone.nonempty_apply_forwardBackwardStep [CompleteSpace H]
   obtain ⟨a, ha, -⟩ := mem_smul_set.1 ((hA.const_smul hγ).sub_resolventMap_mem (x - γ • B x))
   exact ⟨a, ha⟩
 
-/-- At the forward–backward point `z = J_{γ A} (x - γ B x)`, `(x - z) / γ - B x ∈ A z`. -/
-theorem IsMaximalMonotone.inv_smul_sub_sub_mem_forwardBackwardStep [CompleteSpace H]
-    (hA : IsMaximalMonotone A) (hγ : 0 < γ) (x : H) :
-    γ⁻¹ • (x - forwardBackwardStep A B γ x) - B x ∈ A (forwardBackwardStep A B γ x) := by
-  have h := (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1
-    ((hA.const_smul hγ).sub_resolventMap_mem (x - γ • B x))
-  rwa [show x - γ • B x - resolventMap (fun y ↦ γ • A y) (x - γ • B x) =
-      (x - resolventMap (fun y ↦ γ • A y) (x - γ • B x)) - γ • B x by abel, smul_sub,
-    inv_smul_smul₀ hγ.ne'] at h
-
 /-- The vector `u = (x - z) / γ + B z - B x` of [BC, (26.66)][BC], with the forward–backward
 point `z = J_{γ A} (x - γ B x)`, lies in `(A + B) z` ([BC, (26.67)][BC]). -/
 theorem IsMaximalMonotone.mem_add_forwardBackwardStep [CompleteSpace H]
@@ -181,11 +171,7 @@ theorem IsMaximalMonotone.norm_tsengStep_sub_sq_le [CompleteSpace H] (hA : IsMax
     ‖tsengStep A B γ x - s‖ ^ 2 ≤ ‖x - s‖ ^ 2 - ‖x - forwardBackwardStep A B γ x‖ ^ 2 +
       γ ^ 2 * ‖B (forwardBackwardStep A B γ x) - B x‖ ^ 2 := by
   have ha := hA.inv_smul_sub_sub_mem_forwardBackwardStep (B := B) hγ x
-  have hs' : -B s ∈ A s := by
-    obtain ⟨a, ha, b, hb, hab⟩ := hs
-    rw [mem_singleton_iff] at hb
-    subst hb
-    rwa [eq_neg_of_add_eq_zero_left hab] at ha
+  have hs' : -B s ∈ A s := zero_mem_add_singleton_iff.1 hs
   set z := forwardBackwardStep A B γ x
   -- `γ ⟪z - s, B x - B s⟫ ≤ ⟪z - s, x - z⟫`, from the monotonicity of `A`
   have h1 : γ * ⟪z - s, B x - B s⟫_ℝ ≤ ⟪z - s, x - z⟫_ℝ := by
@@ -727,11 +713,14 @@ theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone (hA : Is
   exact tendsto_iff_norm_sub_tendsto_zero.2 (tendsto_zero_of_mul_le_sq_sub (by positivity) hφ
     (fun k ↦ norm_nonneg _) hlim hkey)
 
-/-- **Convergence of the Peaceman–Rachford method** for a uniformly monotone `B` ([BC,
-Proposition 26.13][BC] for the operator applied first in [BC]'s order): for maximal monotone `A`
-and `B` such that `A + B` has a zero, `γ > 0`, and the iteration
+/-- **Convergence of the Peaceman–Rachford method** for a uniformly monotone `B`: for maximal
+monotone `A` and `B` such that `A + B` has a zero, `γ > 0`, and the iteration
 `x (k + 1) = R_{γ B} R_{γ A} x k`, if `B` is uniformly monotone on bounded sets, then `A + B` has
-exactly one zero `p`, and `J_{γ B} (2 J_{γ A} x k - x k)` converges to `p` in norm. -/
+exactly one zero `p`, and `J_{γ B} (2 J_{γ A} x k - x k)` converges to `p` in norm. This is a
+variant of [BC, Proposition 26.13][BC] in which the operator whose resolvent is applied second is
+uniformly monotone; in [BC] it is the one applied first
+(`ConvexAnalysis.IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone`). The proof is
+the same, [BC, (26.52)][BC] with `R_{γ A}` nonexpansive. -/
 theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone_right
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = peacemanRachfordStep A B γ (x k)) {xs : H} (hxs : 0 ∈ A xs + B xs)
@@ -787,16 +776,16 @@ theorem peacemanRachfordStep_subdifferential (hf : ConvexFun f) (hflsc : LowerSe
     hg.resolventMap_const_smul_subdifferential hglsc hgp hγ]
 
 /-- **Convergence of the Peaceman–Rachford method for `f + g`** [BC, Proposition 28.8][BC] (with
-`f` and `g` exchanged): for proper lower semicontinuous convex `f` and `g` with
-`0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆`, `γ > 0` and the iteration
+`f` and `g` exchanged): for lower semicontinuous convex `f` and `g` with
+`0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆` (so `f` and `g` are proper), `γ > 0` and the iteration
 `x (k + 1) = 2 prox_{γ g} (2 prox_{γ f} x k - x k) - (2 prox_{γ f} x k - x k)`, if `∂f` is
 uniformly monotone on bounded sets, then `0 ∈ ∂f p + ∂g p` for exactly one `p`, `p` minimizes
 `f + g`, and `prox_{γ f} x k → p` in norm. [BC] assumes uniform convexity, which gives the
 hypothesis here (`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`,
 [BC, Example 22.4 (iii)][BC]). -/
 theorem peacemanRachford_tendsto_of_uniformlyMonotone (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ)
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = (2 : ℝ) • prox (fun y ↦ (γ : EReal) * g y)
       ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
         ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k))
@@ -805,6 +794,7 @@ theorem peacemanRachford_tendsto_of_uniformlyMonotone (hf : ConvexFun f)
     ∃ p, {z | 0 ∈ subdifferential f z + subdifferential g z} = {p} ∧
       IsMinOn (fun w ↦ f w + g w) univ p ∧
       Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop (𝓝 p) := by
+  obtain ⟨hfp, hgp⟩ := isProper_and_isProper_of_zero_mem_subdifferential_add hxs
   have hx' : ∀ k, x (k + 1) =
       peacemanRachfordStep (subdifferential f) (subdifferential g) γ (x k) := fun k ↦ by
     rw [peacemanRachfordStep_subdifferential hf hflsc hfp hg hglsc hgp hγ]
@@ -816,14 +806,16 @@ theorem peacemanRachford_tendsto_of_uniformlyMonotone (hf : ConvexFun f)
   have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton p
   exact ⟨p, hP, isMinOn_add_of_zero_mem_subdifferential_add hp, h⟩
 
-/-- **Convergence of the Peaceman–Rachford method for `f + g` with uniformly monotone `∂g`**
-([BC, Proposition 28.8][BC] for the function whose proximal map is applied first in [BC]'s
-order): under the hypotheses of `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone`
-with `∂g` in place of `∂f` uniformly monotone on bounded sets,
-`prox_{γ g} (2 prox_{γ f} x k - x k)` converges in norm to the unique minimizer of `f + g`. -/
+/-- **Convergence of the Peaceman–Rachford method for `f + g` with uniformly monotone `∂g`**:
+under the hypotheses of `ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone` with `∂g`
+in place of `∂f` uniformly monotone on bounded sets, `prox_{γ g} (2 prox_{γ f} x k - x k)`
+converges in norm to the unique minimizer of `f + g`. This is a variant of
+[BC, Proposition 28.8][BC] in which the function whose proximal map is applied second has a
+uniformly monotone subdifferential; in [BC] it is the one applied first
+(`ConvexAnalysis.peacemanRachford_tendsto_of_uniformlyMonotone`). -/
 theorem peacemanRachford_tendsto_of_uniformlyMonotone_right (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ)
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = (2 : ℝ) • prox (fun y ↦ (γ : EReal) * g y)
       ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
         ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k))
@@ -833,6 +825,7 @@ theorem peacemanRachford_tendsto_of_uniformlyMonotone_right (hf : ConvexFun f)
       IsMinOn (fun w ↦ f w + g w) univ p ∧
       Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
         ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k)) atTop (𝓝 p) := by
+  obtain ⟨hfp, hgp⟩ := isProper_and_isProper_of_zero_mem_subdifferential_add hxs
   have hx' : ∀ k, x (k + 1) =
       peacemanRachfordStep (subdifferential f) (subdifferential g) γ (x k) := fun k ↦ by
     rw [peacemanRachfordStep_subdifferential hf hflsc hfp hg hglsc hgp hγ]

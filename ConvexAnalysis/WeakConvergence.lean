@@ -32,7 +32,8 @@ In a real locally convex space `E`:
   (`ConvexAnalysis.tendsto_toWeakSpace_of_tendsto_sub`: `x ⇀ z` and `y k - x k → 0` give `y ⇀ z`),
   and
   `ConvexAnalysis.tendsto_apply_of_tendsto_toWeakSpace`: weak convergence implies convergence of
-  `φ (x k)` for every continuous linear functional `φ`.
+  `φ (x k)` for every continuous linear functional `φ`, and
+  `ConvexAnalysis.tendsto_toWeakSpace_map`: continuous linear maps preserve weak convergence.
 * `ConvexAnalysis.Convex.isClosed_image_toWeakSpace`: closed convex sets are weakly closed, and
   `ConvexAnalysis.Convex.mem_of_tendsto_toWeakSpace`: they contain the weak limits of their
   sequences. `ConvexAnalysis.isClosed_of_isClosed_image_toWeakSpace`: weakly closed sets are
@@ -73,7 +74,7 @@ In a real inner product space `H`:
 * `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`: **Salzo's form of Opial's
   lemma**: a bounded sequence whose weak sequential cluster points lie in `C`, and for which
   `⟪x k, z - z'⟫` converges for all `z, z' ∈ C`, converges weakly to a point of `C`; in a metric
-  `⟪P ·, ·⟫`, `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply`.
+  `⟪P ·, ·⟫`, `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map`.
 * `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub`: **Opial's lemma**: if
   `‖x k - z‖` converges for every `z ∈ C` and every weak sequential cluster point of `x` lies in
   `C ≠ ∅`, then `x` converges weakly to a point of `C`.
@@ -136,6 +137,15 @@ theorem tendsto_apply_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : �
     (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z))) (φ : StrongDual ℝ E) :
     Tendsto (fun k ↦ φ (x k)) l (𝓝 (φ z)) :=
   ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) φ).tendsto _).comp h
+
+omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] in
+/-- Continuous linear maps preserve weak convergence: `x ⇀ z` implies `T (x k) ⇀ T z`
+(Mathlib's `WeakSpace.map`). -/
+theorem tendsto_toWeakSpace_map {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    {ι : Type*} {l : Filter ι} {x : ι → E} {z : E} (T : E →L[ℝ] F)
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z))) :
+    Tendsto (fun k ↦ toWeakSpace ℝ F (T (x k))) l (𝓝 (toWeakSpace ℝ F (T z))) :=
+  ((WeakSpace.map T).continuous.tendsto _).comp h
 
 /-- A closed convex set is weakly closed [BC, Theorem 3.34][BC]. -/
 theorem Convex.isClosed_image_toWeakSpace {s : Set E} (hs : Convex ℝ s) (hsc : IsClosed s) :
@@ -386,15 +396,16 @@ theorem tendsto_toWeakSpace_of_isBounded_of_forall_eq [CompleteSpace H] {x : ℕ
   obtain ⟨k, hk⟩ := (hz'.eventually_mem hU).exists
   exact hφU _ hk
 
-/-- **Salzo's form of Opial's lemma in a metric `P`**: if `x` is bounded, every weak sequential
-cluster point of `x` lies in `C`, and `⟪x k, P (z - z')⟫` converges for all `z, z' ∈ C`, where
-`P : H → H` satisfies `⟪w, P w⟫ = 0 → w = 0` (for example a positive definite operator), then `x`
-converges weakly to a point of `C`. Two weak cluster points `z`, `z'` in `C` give the same limit
+/-- **Salzo's form of Opial's lemma in a metric `P`** (a variant of [Salzo][Salzo2025], which is
+the case `P = id`): if `x` is bounded, every weak sequential cluster point of `x` lies in `C`, and
+`⟪x k, P (z - z')⟫` converges for all `z, z' ∈ C`, where `P : H → H` satisfies
+`⟪w, P w⟫ = 0 → w = 0` (for example a positive definite operator), then `x` converges weakly to a
+point of `C`. Two weak cluster points `z`, `z'` in `C` give the same limit
 `⟪z, P (z - z')⟫ = ⟪z', P (z - z')⟫`, so they coincide. With `P = id` this is
 `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`; a positive definite
 self-adjoint `P` gives Opial's lemma in the norm `⟪P ·, ·⟫^(1/2)`, as used for preconditioned
 proximal point methods. -/
-theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply [CompleteSpace H] {C : Set H}
+theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map [CompleteSpace H] {C : Set H}
     {x : ℕ → H} (P : H → H) (hP : ∀ w, ⟪w, P w⟫_ℝ = 0 → w = 0) (hx : IsBounded (range x))
     (hconv : ∀ z ∈ C, ∀ z' ∈ C, ∃ a, Tendsto (fun k ↦ ⟪x k, P (z - z')⟫_ℝ) atTop (𝓝 a))
     (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
@@ -423,7 +434,7 @@ theorem exists_mem_tendsto_toWeakSpace_of_tendsto_inner [CompleteSpace H] {C : S
     (hclus : ∀ z (φ : ℕ → ℕ), StrictMono φ →
       Tendsto (fun k ↦ toWeakSpace ℝ H (x (φ k))) atTop (𝓝 (toWeakSpace ℝ H z)) → z ∈ C) :
     ∃ z ∈ C, Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
-  exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply id
+  exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map id
     (fun _ h ↦ inner_self_eq_zero.1 h) hx hconv hclus
 
 /-- **Opial's lemma** [BC, Lemma 2.47][BC] ([Opial][Opial1967]): if `‖x k - z‖` converges for every

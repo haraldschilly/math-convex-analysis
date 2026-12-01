@@ -220,6 +220,25 @@ followed by an implicit step with `A`. -/
 noncomputable def forwardBackwardStep (A : H → Set H) (B : H → H) (γ : ℝ) (x : H) : H :=
   resolventMap (fun y ↦ γ • A y) (x - γ • B x)
 
+omit [InnerProductSpace ℝ H] in
+/-- `0 ∈ S + {b}` iff `-b ∈ S`; for operators, `0 ∈ A s + {B s}` iff `-B s ∈ A s`. -/
+theorem zero_mem_add_singleton_iff {S : Set H} {b : H} : 0 ∈ S + {b} ↔ -b ∈ S := by
+  rw [add_singleton, mem_image]
+  constructor
+  · rintro ⟨a, ha, hab⟩
+    rwa [eq_neg_of_add_eq_zero_left hab] at ha
+  · exact fun h ↦ ⟨-b, h, neg_add_cancel b⟩
+
+/-- At the forward–backward point `z = J_{γ A} (x - γ B x)`, `(x - z) / γ - B x ∈ A z`. -/
+theorem IsMaximalMonotone.inv_smul_sub_sub_mem_forwardBackwardStep [CompleteSpace H]
+    (hA : IsMaximalMonotone A) (hγ : 0 < γ) (x : H) :
+    γ⁻¹ • (x - forwardBackwardStep A B γ x) - B x ∈ A (forwardBackwardStep A B γ x) := by
+  have h := (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1
+    ((hA.const_smul hγ).sub_resolventMap_mem (x - γ • B x))
+  rwa [show x - γ • B x - resolventMap (fun y ↦ γ • A y) (x - γ • B x) =
+      (x - resolventMap (fun y ↦ γ • A y) (x - γ • B x)) - γ • B x by abel, smul_sub,
+    inv_smul_smul₀ hγ.ne'] at h
+
 /-- The proximal gradient step is the forward–backward operator of `∂g` and `f'`:
 `prox_{γ g} (x - γ f' x) = J_{γ ∂g} (x - γ f' x)`, for a proper lower semicontinuous convex `g`
 and `γ > 0`. -/
@@ -789,6 +808,14 @@ section DouglasRachfordMin
 
 variable [CompleteSpace H] {f g : H → EReal} {x : ℕ → H}
 
+omit [CompleteSpace H] in
+/-- If `0 ∈ ∂f x + ∂g x` for some `x`, then `f` and `g` are proper
+(`ConvexAnalysis.HasSubgradientAt.isProper`). -/
+theorem isProper_and_isProper_of_zero_mem_subdifferential_add {xs : H}
+    (hxs : 0 ∈ subdifferential f xs + subdifferential g xs) : IsProper f ∧ IsProper g := by
+  obtain ⟨a, ha, b, hb, -⟩ := hxs
+  exact ⟨HasSubgradientAt.isProper ha, HasSubgradientAt.isProper hb⟩
+
 /-- The Douglas–Rachford operator of `∂f` and `∂g`, for proper lower semicontinuous convex `f`
 and `g` and `γ > 0`: `T x = x + prox_{γ g} (2 prox_{γ f} x - x) - prox_{γ f} x`. -/
 theorem douglasRachfordStep_subdifferential (hf : ConvexFun f) (hflsc : LowerSemicontinuous f)
@@ -819,8 +846,8 @@ private theorem douglasRachford_prox_iff (hf : ConvexFun f) (hflsc : LowerSemico
 `ConvexAnalysis.douglasRachford_exists_tendsto_toWeakSpace`,
 `prox_{γ g} (2 prox_{γ f} x k - x k) - prox_{γ f} x k → 0`. -/
 theorem douglasRachford_tendsto_sub (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
@@ -830,6 +857,7 @@ theorem douglasRachford_tendsto_sub (hf : ConvexFun f)
     Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
       ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
         prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop (𝓝 0) := by
+  obtain ⟨hfp, hgp⟩ := isProper_and_isProper_of_zero_mem_subdifferential_add hxs
   have h := (hf.isMaximalMonotone_subdifferential hflsc hfp).douglasRachford_tendsto_sub
     (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum
     (douglasRachford_prox_iff hf hflsc hfp hg hglsc hgp hγ hx) hxs
@@ -837,9 +865,9 @@ theorem douglasRachford_tendsto_sub (hf : ConvexFun f)
     hg.resolventMap_const_smul_subdifferential hglsc hgp hγ] at h
 
 /-- **Convergence of the Douglas–Rachford method for `f + g`** [BC, Corollary 28.3 (i)–(iv)][BC]
-(with `f` and `g` exchanged): for proper lower semicontinuous convex `f` and `g` such that
-`0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆`, a step `γ > 0` and `ρ k ∈ [0, 2]` with
-`∑ ρ k (2 - ρ k) = ∞`, the iteration
+(with `f` and `g` exchanged): for lower semicontinuous convex `f` and `g` such that
+`0 ∈ ∂f x⋆ + ∂g x⋆` for some `x⋆` (so `f` and `g` are proper), a step `γ > 0` and
+`ρ k ∈ [0, 2]` with `∑ ρ k (2 - ρ k) = ∞`, the iteration
 `x (k + 1) = x k + ρ k (prox_{γ g} (2 prox_{γ f} x k - x k) - prox_{γ f} x k)` converges weakly to
 a point `z`, `prox_{γ f} z` minimizes `f + g` and `u = (z - prox_{γ f} z) / γ` solves the dual
 problem `min_v f* v + g* (-v)` ((i); [BC, (28.12)][BC] is `min_v f* (-v) + g* v`, with `f` and
@@ -850,8 +878,8 @@ converge weakly to `prox_{γ f} z` ((iii)), and `(x k - prox_{γ f} x k) / γ` c
 existence of a minimizer; the sum rule `ConvexAnalysis.subdifferential_add` gives it from a
 minimizer when `f` is continuous at a point of `dom f ∩ dom g`. -/
 theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
@@ -869,6 +897,7 @@ theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
         (𝓝 (toWeakSpace ℝ H (prox (fun y ↦ (γ : EReal) * f y) z))) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (γ⁻¹ • (x k - prox (fun y ↦ (γ : EReal) * f y) (x k))))
         atTop (𝓝 (toWeakSpace ℝ H (γ⁻¹ • (z - prox (fun y ↦ (γ : EReal) * f y) z)))) := by
+  obtain ⟨hfp, hgp⟩ := isProper_and_isProper_of_zero_mem_subdifferential_add hxs
   have eA := hf.resolventMap_const_smul_subdifferential hflsc hfp hγ
   have eB := hg.resolventMap_const_smul_subdifferential hglsc hgp hγ
   have hA := hf.isMaximalMonotone_subdifferential hflsc hfp
@@ -887,8 +916,8 @@ theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
 `f + g`, and `(x k - prox_{γ f} x k) / γ` to the solution `(z - prox_{γ f} z) / γ` of the dual
 problem `min_v f* v + g* (-v)`. -/
 theorem douglasRachford_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
@@ -907,7 +936,7 @@ theorem douglasRachford_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexFun
       Tendsto (fun k ↦ γ⁻¹ • (x k - prox (fun y ↦ (γ : EReal) * f y) (x k))) atTop
         (𝓝 (γ⁻¹ • (z - prox (fun y ↦ (γ : EReal) * f y) z))) := by
   obtain ⟨z, hz, hd, h1, h2, h3, h4⟩ :=
-    douglasRachford_exists_tendsto_toWeakSpace hf hflsc hfp hg hglsc hgp hγ hρ hsum hx hxs
+    douglasRachford_exists_tendsto_toWeakSpace hf hflsc hg hglsc hγ hρ hsum hx hxs
   exact ⟨z, hz, hd, tendsto_of_tendsto_toWeakSpace h1, tendsto_of_tendsto_toWeakSpace h2,
     tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
@@ -1004,20 +1033,13 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
       rw [hfix, NNReal.coe_one, one_mul] at h
       exact h.trans (hxb k)
     obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hpb)
-    have ha : ∀ k, γ⁻¹ • (x k - γ • B (x k) - p k) ∈ A (p k) := fun k ↦
-      (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 ((hA.const_smul hγ).sub_resolventMap_mem _)
-    have hz' : -B z ∈ A z := by
-      obtain ⟨a, ha, b, hb, hab⟩ := hz
-      rw [mem_singleton_iff] at hb
-      subst hb
-      have hab' : a + B z = 0 := hab
-      rwa [eq_neg_of_add_eq_zero_left hab'] at ha
     have hle : ∀ k, φ ‖p k - z‖ ≤ ⟪p k - z, γ⁻¹ • (x k - p k) - (B (x k) - B z)⟫_ℝ := by
       intro k
-      have h := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) (ha k) hz'
-      rwa [show γ⁻¹ • (x k - γ • B (x k) - p k) - -B z = γ⁻¹ • (x k - p k) - (B (x k) - B z) by
-        rw [show x k - γ • B (x k) - p k = (x k - p k) - γ • B (x k) by abel, smul_sub,
-          inv_smul_smul₀ hγ.ne']
+      have ha : γ⁻¹ • (x k - p k) - B (x k) ∈ A (p k) :=
+        hA.inv_smul_sub_sub_mem_forwardBackwardStep hγ (x k)
+      have h := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) ha
+        (zero_mem_add_singleton_iff.1 hz)
+      rwa [show γ⁻¹ • (x k - p k) - B (x k) - -B z = γ⁻¹ • (x k - p k) - (B (x k) - B z) by
         abel] at h
     have hxp : Tendsto (fun k ↦ x k - p k) atTop (𝓝 0) := by
       simpa using hres.neg
@@ -1205,8 +1227,8 @@ assumes uniform convexity of `f` or `g` on bounded sets, which gives the hypothe
 convexity on balls
 `ConvexAnalysis.isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`. -/
 theorem douglasRachford_tendsto_of_uniformlyMonotone {f g : H → EReal} (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
     (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
     (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
@@ -1220,6 +1242,7 @@ theorem douglasRachford_tendsto_of_uniformlyMonotone {f g : H → EReal} (hf : C
       Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop (𝓝 p) ∧
       Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
         ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k)) atTop (𝓝 p) := by
+  obtain ⟨hfp, hgp⟩ := isProper_and_isProper_of_zero_mem_subdifferential_add hxs
   have eA := hf.resolventMap_const_smul_subdifferential hflsc hfp hγ
   have eB := hg.resolventMap_const_smul_subdifferential hglsc hgp hγ
   have hx' : ∀ k, x (k + 1) = x k +

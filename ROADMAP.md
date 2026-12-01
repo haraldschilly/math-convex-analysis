@@ -658,36 +658,49 @@ added once checked against the book.
   [BC] has a constant step; (iii) under uniform monotonicity of `A + B` on bounded sets), without projection
   [BC, Remark 26.18 (iv)], and for `f + g` [BC, Proposition 28.14]; `peacemanRachfordStep = R_{γB} R_{γA}`, Douglas–
   Rachford with relaxation `2`, which the Douglas–Rachford theorem excludes; the shadow sequence converges in norm
-  when `A` or `B` is uniformly monotone on bounded sets [BC, Proposition 26.13] (there on `H`), and for `f + g`
-  [BC, Proposition 28.8]. Not done: constant-step and finite-dimensional corollaries, [BC, Example 28.15], Tseng
+  when the operator whose resolvent is applied first is uniformly monotone on bounded sets [BC, Proposition 26.13]
+  (there on `H`), and for `f + g` [BC, Proposition 28.8]; the variant with the operator applied second uniformly
+  monotone (same proof) is not in [BC]. Not done: constant-step and finite-dimensional corollaries, [BC, Example 28.15], Tseng
   with `B` single-valued only on a set `D`
 - [x] primal–dual operators and the Chambolle–Pock method (`PrimalDual.lean`): the product operator `A × B` on
   `WithLp 2 (H × K)` [BC, Proposition 20.23] and the skew operator `(x, y) ↦ (L† y, -L x)` [BC, Example 20.35] are
   maximal monotone, so is the primal–dual operator `M (x, y) = (A x + L† y) × (B y - L x)` [BC, Proposition 26.32
   (iii)] (via `add_continuous`); its zeros are the Kuhn–Tucker points [BC, (26.95)], for `A = ∂f`, `B = ∂g*` the pairs
-  `-L† y ∈ ∂f x`, `y ∈ ∂g (L x)`, which solve `min f + g ∘ L` and the dual `max -f* (-L† y) - g* y` with zero gap [BC,
-  Corollary 19.19, Proposition 19.20] (no convexity needed; the dual of `FenchelRockafellar.lean` with `w = -y`); the
-  preconditioned proximal point method `-P (z (k + 1) - z k) ∈ M (z (k + 1))` for self-adjoint positive definite `P`
-  converges weakly to a zero (Opial's lemma in the `P`-norm, `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply`
-  in `WeakConvergence.lean`); the Chambolle–Pock method with `θ = 1` and `τ σ ‖L‖² < 1` [ChambollePock2011], proved as
-  that method with the metric `P = [[τ⁻¹, -L†], [-L, σ⁻¹]]` [HeYuan2012], converges weakly to a Kuhn–Tucker point, for
-  monotone inclusions (`J_{τA}`, `J_{σB}`) and for `min f + g ∘ L` (`prox_{τf}`, `prox_{σg*}`), in norm in finite
-  dimension
+  `-L† y ∈ ∂f x`, `y ∈ ∂g (L x)`, which solve `min f + g ∘ L` and the dual `max -f* (-L† y) - g* y` with zero gap
+  [BC, Theorem 19.1] (ii) ⇒ (i) (no convexity needed; the dual of `FenchelRockafellar.lean` with `w = -y`); the
+  preconditioned proximal point method `-P (z (k + 1) - z k) ∈ M (z (k + 1))` for a self-adjoint
+  (`LinearMap.IsSymmetric`) strongly positive `P` converges weakly to a zero (`Minty.lean`; Opial's lemma in the
+  `P`-norm, `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map` in `WeakConvergence.lean`); the Chambolle–Pock
+  method with `θ = 1` and `τ σ ‖L‖² < 1` [ChambollePock2011] (primal update first, their Algorithm 1 up to an index
+  shift, the order of [HeYuan2012], [Condat2013], [Vu2013]; `chambollePockStep` on `WithLp 2 (H × K)`), proved as the
+  preconditioned proximal point method with the metric `P = [[τ⁻¹, -L†], [-L, σ⁻¹]]` [HeYuan2012], converges weakly
+  to a Kuhn–Tucker point, for monotone inclusions (`J_{τA}`, `J_{σB}`) and for `min f + g ∘ L` (`prox_{τf}`,
+  `prox_{σg*}`; no properness assumed, the Kuhn–Tucker point gives it), in norm in finite dimension (`ProperSpace`)
 - [x] ADMM (`ADMM.lean`) for `min f x + g z` s.t. `A x + B z = c` in Hilbert spaces, in the form of [Beck, Section
-  15.2] with unscaled multipliers, `EReal`-valued proper convex `f`, `g`, the iterates given as minimizers of the
-  subproblems, which are assumed solvable for every right-hand side ([Beck, Assumption 15.2 (D)] with `G = Q = 0`;
-  automatic for `B = -id`, where the `z`-step is a proximal step): the optimality condition of the subproblems without
-  a sum rule; the dual operators `y ↦ {c - A x | -A† y ∈ ∂f x}` are monotone, maximal by the solvability (Minty), and
-  the zeros of their sum are the Lagrange multipliers; Kuhn–Tucker points solve the primal and the dual problem [Beck,
-  (15.2)] with zero gap; ADMM is the Douglas–Rachford method on the dual ([Gabay1983], [BC, Exercise 26.7]); if a
-  Kuhn–Tucker point exists, the multipliers converge weakly (in finite dimension in norm) to a Lagrange multiplier,
-  `A x k + B z k - c → 0`, `B z (k + 1) - B z k → 0` and `f (x k) + g (z k) →` the optimal value (bounds of [Boyd et
-  al. 2011]). The general form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic
-  `O(1/N)` rates of Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; convergence of the primal ADMM iterates (needs
-  e.g. injectivity of `A`, `B`); relaxed, linearized and proximal ADMM, dual step sizes other than `ρ`; Vũ–Condat with
-  a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the primal–dual
-  operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step sizes `τ ρ`,
-  `τ ∈ (0, (1 + √5)/2)`; the proof here is independent. Mathlib search (2026-12-01,
+  15.2] with unscaled multipliers, `EReal`-valued convex `f`, `g` (no lower semicontinuity, no properness: the
+  Kuhn–Tucker point gives it), the iterates given as minimizers of the subproblems, with no solvability assumed for
+  other right-hand sides: the optimality condition of the subproblems without a sum rule; the dual operators
+  `T y = {c - A x | -A† y ∈ ∂f x}` are monotone and contained in `∂φ` for `φ y = f* (-A† y) + ⟪c, y⟫`
+  (`admmDualTerm`), whose subdifferential is maximal monotone once `f` is proper and `φ` finite somewhere; the
+  zeros of `T_g + T_f` are the Lagrange multipliers; Kuhn–Tucker points solve the primal and the dual problem
+  (`admmDual`, [Beck, (15.2)]) with zero gap, and every zero of `∂φ_g + ∂φ_f` is a Lagrange multiplier for the
+  primal part of every Kuhn–Tucker point; ADMM is the Douglas–Rachford method on `(∂φ_g, ∂φ_f)` ([Gabay1983],
+  [EcksteinBertsekas1992]; resolvents of monotone operators are unique, so those of `ρ T` computed by ADMM are those
+  of `ρ ∂φ`); if a Kuhn–Tucker point `(x⋆, z⋆, y⋆)` exists, the multipliers converge weakly (in norm if `K` is
+  finite-dimensional) to a Lagrange multiplier of `(x⋆, z⋆)`, `A x k` and `c - B z k` converge weakly to the same `u`
+  (the Douglas–Rachford dual sequence, [BC, Theorem 26.11 (iv)]), `A x k + B z k - c → 0`, `B z (k + 1) - B z k → 0`
+  and `f (x k) + g (z k) →` the optimal value (bounds of [Boyd et al. 2011]); if the subproblems are solvable for
+  every right-hand side (implied by [Beck, Assumption 15.2 (D)] with `G = Q = 0`; automatic for `B = -id` and lsc
+  `g`, where the `z`-step is a proximal step), `T = ∂φ` and `u = A x'`, `c - u = B z'` for a Kuhn–Tucker point
+  `(x', z', y')`. Without solvability this fails even in finite dimension for lsc `f`, `g` (the example in the module
+  docstring: `g` the indicator of a closed convex cone whose projection `B (dom g)` is not closed). The general
+  form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic `O(1/N)` rates of
+  Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; convergence of the primal ADMM iterates (needs e.g. injectivity of
+  `A`, `B`); relaxed, linearized and proximal ADMM (for these, `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`
+  could be generalized to `f + h` with `h` differentiable at the minimizer), dual step sizes other than `ρ`;
+  Vũ–Condat with a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the
+  primal–dual operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step
+  sizes `τ ρ`, `τ ∈ (0, (1 + √5)/2)`; the proof here is independent. Mathlib search (2026-12-01,
   `gh search prs --repo leanprover-community/mathlib4` for "ADMM", "primal-dual", "Chambolle", "saddle point",
   "alternating direction", "Douglas-Rachford", "monotone operator product"): no open PR on these topics (Mathlib has
   `IsSaddlePointOn`, #31547, merged)
@@ -1222,3 +1235,50 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `A + L* B L`) recorded under M14. Left: `exists_pos_add_smul_mem_of_mem_interior` keeps its direct proof (the
   route through `absorbent_nhds_zero` needs a translation and a sign choice in `cobounded ℝ`, not shorter);
   uniform convexity on nonconvex sets ([BC, (10.3)]) is not covered.
+- 2026-12-02, M14 review: Tseng, Peaceman–Rachford, primal–dual, ADMM (`TsengPeacemanRachford.lean`,
+  `PrimalDual.lean`, `ADMM.lean` and the metric Opial lemma of `WeakConvergence.lean`, commit `c855e97`; two
+  independent reviewers). No wrong statement. Fixed: (1) ADMM no longer assumes the solvability of the subproblems
+  (`hfsol`, `hgsol`) nor properness: the Douglas–Rachford method runs on `∂φ_g`, `∂φ_f` for the new
+  `admmDualTerm f A c y = f* (-A† y) + ⟪c, y⟫`, which contain the dual operators
+  (`admmDualOp_subset_subdifferential`) and are maximal monotone once a Kuhn–Tucker point exists
+  (`IsProper.isMaximalMonotone_subdifferential_admmDualTerm`, `admmDualTerm_lt_top`); the resolvents computed by ADMM
+  are those of `ρ ∂φ` because resolvents of monotone operators are unique (`admm_douglasRachfordStep_subdifferential`,
+  with `admm_douglasRachfordStep` through a private common lemma); the limit `y'` is a Lagrange multiplier of the
+  given primal pair (`hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm`, zero gap and
+  Fenchel–Young). `ConvexFun.isMaximalMonotone_admmDualOp` stays, its hypothesis described as weaker than [Beck,
+  Assumption 15.2 (D)] with `G = 0`, with `IsMaximalMonotone.admmDualOp_eq_subdifferential`; (2) stronger
+  conclusion: `admm_exists_tendsto_toWeakSpace` and `admm_exists_tendsto` now give `-A† y' ∈ ∂f x⋆`,
+  `-B† y' ∈ ∂g z⋆` for the given Kuhn–Tucker pair and `A x k ⇀ u`, `c - B z k ⇀ u` with `u ∈ ∂φ_g y'`,
+  `-u ∈ ∂φ_f y'` (the dual sequence of [BC, Theorem 26.11 (iv)]); the Kuhn–Tucker point `(x'', z'', y')` with
+  `A x k ⇀ A x''`, `B z k ⇀ B z''` asked for holds only with solvable subproblems
+  (`admm_exists_tendsto_toWeakSpace_of_solvable`, `admm_exists_tendsto_of_solvable`); without them it fails even in
+  finite dimension for lsc `f`, `g` (counterexample in the module docstring of `ADMM.lean`: `B (dom g)` not closed);
+  (3) citations: the dual identification is credited to [Gabay1983] and [EcksteinBertsekas1992], cf.
+  [BC, Exercise 26.7] for a primal form; ADMM to [GlowinskiMarrocco1975] (new bib entry, Crossref-checked) and
+  [GabayMercier1976]; "`B = -id` always solvable" now says lsc `g`; (4) properness dropped where the Kuhn–Tucker point
+  or `0 ∈ ∂f x + ∂g x` implies it (`HasSubgradientAt.isProper`, new
+  `isProper_and_isProper_of_zero_mem_subdifferential_add`): `admm_exists_tendsto(_toWeakSpace)`, `chambollePock_exists_tendsto(_toWeakSpace)`, `douglasRachford_tendsto_sub`,
+  `douglasRachford_exists_tendsto(_toWeakSpace)`, `douglasRachford_tendsto_of_uniformlyMonotone`,
+  `peacemanRachford_tendsto_of_uniformlyMonotone(_right)`; the convention is in `DESIGN.md`, section 5 (Tseng for
+  `f + g` keeps `hgp`: a minimizer does not make `g` proper); (5) names: `isMinOn_add_of_kkt` →
+  `isMinOn_add_of_eq_of_kkt`, `ConvexFun.exists_isMinOn_add_norm_neg_id_add_sq` →
+  `ConvexFun.exists_isMinOn_add_norm_sq_neg_id`, the dual function is the new definition `admmDual`
+  (`isMaxOn_admmDual_of_kkt` is stated with it); (6) `admm_exists_tendsto` takes `[ProperSpace K]`; (7) [BC, Theorem
+  19.1] (ii) ⇒ (i) for `isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`; (8) self-adjointness is Mathlib's
+  `(P : E →ₗ[ℝ] E).IsSymmetric`, `inner_chambollePockMetric_comm` → `isSymmetric_chambollePockMetric`; (9)
+  `tendsto_toWeakSpace_fst`, `tendsto_toWeakSpace_snd` removed, replaced by `tendsto_toWeakSpace_map` (Mathlib's
+  `WeakSpace.map`, no completeness) in `WeakConvergence.lean`; (10) docstrings: `P` strongly positive if
+  `τ σ ‖L‖² < 1`, the private eigenvalue lemma, the broken code span, the update order (their Algorithm 1 up to an index
+  shift, the order of He–Yuan, [Condat2013], [Vu2013], new bib entries); (11) conclusion variables `x' y'` in the
+  Chambolle–Pock theorems; (12) `[ProperSpace H] [ProperSpace K]` there; (13) new `chambollePockStep` and
+  `IsMaximalMonotone.chambollePockStep_exists_tendsto_toWeakSpace` (the proof is now in the variables `z`), and the
+  preconditioned proximal point method moved to `Minty.lean` (same names; `Minty.lean` imports
+  `IterateConvergence.lean`); (14) the `_right` Peaceman–Rachford docstrings call them a variant of [BC, Proposition
+  26.13] / [BC, Proposition 28.8] (in [BC] the uniformly monotone operator is applied first); (15) duplication: new
+  `zero_mem_add_singleton_iff`, and `IsMaximalMonotone.inv_smul_sub_sub_mem_forwardBackwardStep` moved from
+  `TsengPeacemanRachford.lean` to `Splitting.lean`, both used in Tseng and in the uniformly monotone forward–backward
+  proof; (16) `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply` →
+  `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map`, with the [Salzo2025] attribution. Left: the optional
+  generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` to `f + h` with `h` differentiable (for
+  linearized and proximal ADMM, not formalized yet); `douglasRachford_exists_tendsto` keeps
+  `[FiniteDimensional ℝ H]` like the rest of `Splitting.lean`.

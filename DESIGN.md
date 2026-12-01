@@ -104,10 +104,16 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Operators are `T : H → Set H`, with domain `{x | (T x).Nonempty}`, range `⋃ x, T x` and sum
   `fun x ↦ A x + B x`. Pairs of primal and dual variables live in Mathlib's Hilbert product `WithLp 2 (H × K)`.
 - Methods whose steps are minimizations without a closed form (ADMM) take the iterates as hypotheses
-  `IsMinOn … univ (x (k + 1))`, with the solvability of the subproblems as a separate hypothesis.
+  `IsMinOn … univ (x (k + 1))`; the solvability of the subproblems for other data is not assumed
+  unless a result needs it.
+- Properness is not assumed where another hypothesis implies it: a subgradient
+  (`HasSubgradientAt.isProper`), so a Kuhn–Tucker point or `0 ∈ ∂f x + ∂g x`, makes the functions
+  involved proper. The splitting and primal–dual methods follow this; some older results still
+  assume properness as well.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
-  `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`); the methods iterate them, projected where needed.
+  `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
+  methods iterate them, projected where needed.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`.
