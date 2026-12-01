@@ -42,8 +42,7 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
   the domain may be a closed convex set `C` if the values lie in a compact set. In Banach spaces
   this is the theorem of Bohnenblust and Karlin. It is a case of Himmelberg's theorem; completeness
   is not needed. The variant for an upper hemicontinuous correspondence with closed values is
-  `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isClosed_of_isCompact_of_locallyConvexSpace`
-  (a name longer than a line).
+  `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isClosed_of_isCompact_of_locallyConvexSpace`.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**, the case
   of a real normed space (compare [Granas–Dugundji, Theorem (7.8.4)][GranasDugundji2003]). A
   correspondence `Φ` on a nonempty compact convex set `K`, with nonempty convex values in `K` and
