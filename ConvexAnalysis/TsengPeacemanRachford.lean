@@ -5,7 +5,6 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.BestApproximation
 public import ConvexAnalysis.Splitting
 public import ConvexAnalysis.MonotoneSum
 public import ConvexAnalysis.SmoothConvex
@@ -117,23 +116,6 @@ namespace ConvexAnalysis
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {A : H → Set H}
 
 section Auxiliary
-
-/-- If `‖a k‖ ≤ M` for all `k` and `b k → 0`, then `⟪a k, b k⟫ → 0`. -/
-private theorem tendsto_inner_zero_of_norm_le {a b : ℕ → H} {M : ℝ} (ha : ∀ k, ‖a k‖ ≤ M)
-    (hb : Tendsto b atTop (𝓝 0)) : Tendsto (fun k ↦ ⟪a k, b k⟫_ℝ) atTop (𝓝 0) := by
-  refine squeeze_zero_norm (fun k ↦ ?_) (by simpa using hb.norm.const_mul M)
-  rw [Real.norm_eq_abs]
-  exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ha k) (norm_nonneg _))
-
-omit [InnerProductSpace ℝ H] in
-/-- A sequence within distance `M` of `p`, together with `p`, is a bounded set. -/
-private theorem isBounded_insert_range {s : ℕ → H} {p : H} {M : ℝ} (h : ∀ k, ‖s k - p‖ ≤ M) :
-    IsBounded (insert p (range s)) := by
-  refine (isBounded_iff_forall_norm_le.2 ⟨M + ‖p‖, ?_⟩).insert p
-  rintro _ ⟨k, rfl⟩
-  have h1 := norm_le_norm_add_norm_sub' (s k) p
-  have h2 := h k
-  linarith
 
 omit [InnerProductSpace ℝ H] in
 /-- If `‖x k - y‖ → a` and `c φ (t k) ≤ ‖x k - y‖² - ‖x (k + 1) - y‖²` with `c > 0` and a
@@ -390,7 +372,7 @@ theorem IsMaximalMonotone.projectedTseng_tendsto_of_uniformlyMonotone (hA : IsMa
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hzz)
   have hzb : ∀ k, ‖zk k - z‖ ≤ R + ‖z‖ := fun k ↦
     (norm_sub_le _ _).trans (by linarith [hR (zk k) ⟨k, rfl⟩])
-  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range hzb)
+  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range_of_norm_sub_le hzb)
   have hle : ∀ k, φ ‖zk k - z‖ ≤
       ⟪zk k - z, (γ k)⁻¹ • (x k - zk k) + (B (zk k) - B (x k)) - 0⟫_ℝ := fun k ↦
     hU (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _)
@@ -421,7 +403,7 @@ private theorem IsMaximalMonotone.tseng_aux (hA : IsMaximalMonotone A)
     fun x _ y _ ↦ hBL x y, fun k ↦ ?_⟩
   have e : prox (convexIndicator (univ : Set H)) (tsengStep A B (γ k) (x k)) =
       tsengStep A B (γ k) (x k) :=
-    prox_convexIndicator_eq_of_inner_le (mem_univ _) fun z _ ↦ by simp
+    prox_convexIndicator_of_mem (mem_univ _)
   rw [e]
   exact hx k
 
@@ -724,7 +706,7 @@ theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone (hA : Is
   have hPb : ∀ k, ‖resolventMap (fun y ↦ γ • A y) (x k) - p‖ ≤ ‖x 0 - y‖ := fun k ↦ by
     rw [← hJA]
     exact ((hA.const_smul hγ).norm_resolventMap_sub_resolventMap_le _ _).trans (hbd k)
-  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range hPb)
+  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range_of_norm_sub_le hPb)
   have hkey : ∀ k, 4 * γ * φ ‖resolventMap (fun y ↦ γ • A y) (x k) - p‖ ≤
       ‖x k - y‖ ^ 2 - ‖x (k + 1) - y‖ ^ 2 := by
     intro k
@@ -766,7 +748,7 @@ theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone_right
     rw [← hJB]
     exact ((hB.const_smul hγ).norm_resolventMap_sub_resolventMap_le _ _).trans
       ((hRA k).trans (hbd k))
-  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range hQb)
+  obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range_of_norm_sub_le hQb)
   have hkey : ∀ k, 4 * γ * φ ‖resolventMap (fun y ↦ γ • B y)
       ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k) - p‖ ≤
       ‖x k - y‖ ^ 2 - ‖x (k + 1) - y‖ ^ 2 := by

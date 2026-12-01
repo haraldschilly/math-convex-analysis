@@ -585,7 +585,8 @@ added once checked against the book.
   `ProperCone.innerDual` and `PointedCone.dual`; the bipolar theorems for cones ([BC, Proposition 6.33,
   Corollary 6.34], via `ProperCone.innerDual_innerDual`) and for sets ([BC, Theorem 7.18, Corollary 7.19]);
   `N_K x = K⊖ ∩ {x}ᗮ` [BC, Example 6.40]; `ι_K* = σ_K = ι_{K⊖}` [BC, Example 13.3]; projections onto cones
-  [BC, Proposition 6.28] and Moreau's decomposition [BC, Theorem 6.30]; the orthant and subspaces. Not done:
+  [BC, Proposition 6.28] and Moreau's decomposition [BC, Theorem 6.30] (from the Moreau decomposition
+  `prox f + prox f* = id` of `Prox.lean` and `ι_K* = ι_{K⊖}`); the orthant and subspaces. Not done:
   `(K₁ ∩ K₂)⊖ = closure (K₁⊖ + K₂⊖)` [BC, Proposition 6.35], Farkas in the form of [BC, Theorem 6.36], polars under
   linear maps [BC, Proposition 6.37], tangent cones, gauge functions
 - [x] sums of maximal monotone operators (`MonotoneSum.lean`): Rockafellar's sum theorem [BC, Corollary 25.4] with
@@ -616,17 +617,19 @@ added once checked against the book.
   independent of the base point for closed convex `C` [R, Theorems 8.2, 8.3] via Mathlib's `asymptoticCone`,
   `rec C = {0}` iff bounded in finite dimension [BC, Corollary 6.52]; `rec f` [BC, Definition 9.28] with
   `epi (rec f) = rec (epi f)` [BC, Proposition 9.29], [BC, Proposition 9.30] (lsc, limit and supremum of
-  difference quotients, `rec f ≥ 0` if `f` is bounded below), positive homogeneity [BC, Example 10.6], level sets
+  difference quotients, `rec f ≥ 0` if `f` is bounded below, for every proper `f`), positive homogeneity
+  [BC, Example 10.6], level sets
   [R, Theorem 8.7], `rec f = σ_{dom f*}` [BC, Proposition 13.49]; existence of minimizers in a Hilbert space from a
   bounded sublevel set [BC, Theorem 11.10], and in finite dimension without directions of recession
   [R, Theorems 27.1(d), 27.2] or when every direction of recession is one of constancy [R, Theorem 27.1(b)].
   Not done: `rec C = (bar C)⊖` and the barrier cone [BC, Proposition 6.49(v)], the sequential characterizations
   [BC, Proposition 6.51], sums and compositions [BC, Proposition 9.30(vi), (vii)], `rec f* = σ_{dom f}` for `f`
   that are not lsc [R, Theorem 13.3]
-- [x] best approximation (`BestApproximation.lean`): the projection theorem [BC, Theorem 3.16]; firmly
+- [x] best approximation (`BestApproximation.lean`): the projection theorem [BC, Theorem 3.16] and the
+  properties of projections (in `Prox.lean`); firmly
   quasinonexpansive maps [BC, Definition 4.1] with `Fix T = ⋂ H(x, T x)` [BC, Corollary 4.25]; Haugazeau's
   `Q(x, y, z)` as the projection onto `H(x, y) ∩ H(y, z)` [BC, Definition 29.24, Corollary 29.25]; strong
-  convergence to a projection [BC, Proposition 4.21] (bound for every `k`); alternating projections converge
+  convergence to a projection [BC, Proposition 4.21] (with the `limsup`); alternating projections converge
   weakly [BC, Corollary 5.26] (two sets), in norm in finite dimension; odd nonexpansive iterations
   [BC, Theorem 5.14 (ii)] and von Neumann's theorem for two closed subspaces [BC, Corollary 5.30]; Dykstra's
   algorithm for two sets [BC, Theorem 30.7] with [BC, Lemma 30.6] for `m = 0`; Haugazeau's algorithm
@@ -1075,3 +1078,48 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `normBound a ≥ ‖a‖` in the module and here; (7) `sqrt_le_add_div` by Mathlib's `two_mul_le_add_sq`. Left: the name
   `exists_eval_eq_zero_of_rootDiscTest` (with `IsRoot` the conclusion would mix `IsRoot` with `eval` in the derivative
   and need an extra `simp` step).
+- 2026-12-01, M14 review: polar cones, recession, best approximation (`Polar.lean`, commit `6e4fe31`;
+  `Recession.lean`, commit `3fdea8f`; `BestApproximation.lean`, commit `7250a77`). No wrong statement, definition
+  or citation. Fixed: (1) the projection API is in one place: `prox_convexIndicator_eq_of_inner_le`,
+  `Convex.prox_convexIndicator_eq_iff` (projection theorem), `Convex.prox_convexIndicator_mem`,
+  `Convex.inner_sub_prox_convexIndicator_le`, `Convex.norm_prox_convexIndicator_sub_sq_add_le`,
+  `Convex.isFirmlyNonexpansive_prox_convexIndicator`, `Convex.lipschitzWith_prox_convexIndicator`,
+  `Convex.fixedPoints_prox_convexIndicator` moved from `BestApproximation.lean` to `Prox.lean` (same names), with
+  the new `prox_convexIndicator_of_mem` and `Convex.isProxAt_prox_convexIndicator`; `Brouwer.lean` and
+  `TsengPeacemanRachford.lean` use them (the latter no longer imports `BestApproximation.lean`);
+  `prox_convexIndicator_pointedCone_eq` is an instance of `prox_convexIndicator_eq_of_inner_le`, and Moreau's cone
+  decomposition `prox_convexIndicator_add_prox_convexIndicator_polarCone` follows from
+  `ConvexFun.prox_add_prox_fenchelConjugate` and `fenchelConjugate_convexIndicator_pointedCone`; (2) the cone
+  lemmas no longer hold generic names: `prox_convexIndicator_eq_iff (K : ProperCone ℝ H)` →
+  `prox_convexIndicator_properCone_eq_iff`; `prox_convexIndicator_mem (K)` and `isProxAt_prox_convexIndicator (K)`
+  dropped, being instances of `Convex.prox_convexIndicator_mem` and `Convex.isProxAt_prox_convexIndicator`;
+  (3) superfluous hypotheses: `ConvexFun.recessionFunction_nonneg` → `IsProper.recessionFunction_nonneg` (proper
+  and bounded below, by iterating `f (x + d) ≤ f x + η`), `ConvexFun.recessionFunction_pos_of_isBounded_setOf_le`
+  → `IsProper.recessionFunction_pos_of_isBounded_setOf_le` and `ConvexFun.recessionFunction_pos_of_isBounded` →
+  `IsProper.recessionFunction_pos_of_isBounded` (proper only), so the backward direction of
+  `ConvexFun.recessionFunction_pos_iff` is one line; `ConvexFun.exists_isMinOn_of_isBounded` →
+  `ConvexFun.exists_isMinOn_of_isBounded_setOf_le`, `exists_isMinOn_of_isCompact_setOf_le` →
+  `LowerSemicontinuous.exists_isMinOn_of_isCompact_setOf_le` (in our namespace); (4) the instance
+  `hasOrthogonalProjection_inf` gives `U ⊓ V` an orthogonal projection in a complete space, so `vonNeumann_tendsto`
+  and `vonNeumann_tendsto_pow` need only `[CompleteSpace H]` and the instances for `U` and `V`, and
+  `vonNeumann_tendsto_prox` takes `IsClosed (U : Set H)`, `IsClosed (V : Set H)` and no instances (checked with a
+  scratch `example`); (5) [BC, Proposition 4.21] in its `limsup` form,
+  `tendsto_prox_convexIndicator_of_limsup_norm_sub_le` (`‖x k - z‖ ≤ ‖P_C z - z‖ + ε` eventually for every
+  `ε > 0`; the `limsup` in `ℝ` is not used because it is junk for unbounded sequences), with
+  `tendsto_prox_convexIndicator_of_norm_sub_le` (bound for every `k`, used by Haugazeau) as a corollary;
+  (6) docstrings: `frequently_mul_sum_lt_of_summable_sq` needs no sign of `ρ`, `liminf = 0` for `ρ ≥ 0`;
+  `haugazeauQ` in the undefined case returns `y` (`haugazeauQ (0 : ℝ) 1 0 = 1`); (7) duplication: the identity
+  `‖q - y‖² + ‖q - x‖² ≤ ‖x - y‖² ↔ ⟪y - q, x - q⟫ ≤ 0` is one lemma,
+  `norm_sub_sq_add_norm_sub_sq_le_iff_inner_le` (`Prox.lean`), used for firmly quasinonexpansive maps, the
+  half-spaces `H(x, y)` and projections; the private `inner_sq_le_norm_sq_mul` replaced by Mathlib's
+  `real_inner_mul_inner_self_le`; `tendsto_toWeakSpace_of_tendsto_sub` moved to `WeakConvergence.lean`; the private copies of `tendsto_inner_zero_of_norm_le` and `isBounded_insert_range` in
+  `Splitting.lean` and `TsengPeacemanRachford.lean` are one public pair in `Splitting.lean`,
+  `tendsto_inner_zero_of_norm_le` and `isBounded_insert_range_of_norm_sub_le`; (8) finite dimension is
+  `[ProperSpace E]` in `Convex.isBounded_iff_recessionCone_subset`, the existence results of `Recession.lean`,
+  `alternatingProjections_exists_tendsto` and `tendsto_of_tendsto_toWeakSpace`, as in `Fejer.lean` (convention in
+  `DESIGN.md`, section 5); (9) the sign-flip bridges `polarCone_eq_innerDual_neg`, `coe_polarCone_eq_neg_innerDual`
+  and `polarCone_polarCone_eq_innerDual_innerDual` are one line each from `toPointedCone_polarCone`;
+  `ConvexFun.recessionFunction_smul` holds for `c ≥ 0`; (10) `DESIGN.md` notes that `Convex.foo` lemmas are called
+  as `Convex.foo hC …` inside the library. Left: the other files that state `[FiniteDimensional ℝ H]` (Splitting,
+  iterate convergence, FISTA, …) keep it until they are next touched; `isProxAt_convexIndicator_pointedCone_iff`
+  and `prox_convexIndicator_eq_and_eq_of_add` stay as cone-specific characterizations.

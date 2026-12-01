@@ -48,7 +48,8 @@ Recession functions, for proper `f`:
   `ConvexAnalysis.ConvexFun.recessionFunction_smul` (positive homogeneity),
   `ConvexAnalysis.lowerSemicontinuous_recessionFunction`,
   `ConvexAnalysis.IsProper.isProper_recessionFunction`,
-  `ConvexAnalysis.recessionFunction_convexIndicator` (`rec ι_C = ι_{rec C}`).
+  `ConvexAnalysis.recessionFunction_convexIndicator` (`rec ι_C = ι_{rec C}`),
+  `ConvexAnalysis.IsProper.recessionFunction_nonneg` (`rec f ≥ 0` if `f` is bounded below).
 * `ConvexAnalysis.ConvexFun.recessionFunction_le_coe_iff_of_le`: for lower semicontinuous convex
   `f`, `rec f d ≤ η` iff `f (x + t • d) ≤ ξ + t η` for all `t ≥ 0`, at any point `(x, ξ)` of the
   epigraph; `ConvexAnalysis.ConvexFun.recessionFunction_eq_iSup` and
@@ -60,7 +61,7 @@ Recession functions, for proper `f`:
   `ConvexAnalysis.ConvexFun.recessionFunction_fenchelConjugate`: `rec f* = σ_{dom f}`.
 
 Existence of minimizers:
-* `ConvexAnalysis.ConvexFun.exists_isMinOn_of_isBounded`: in a Hilbert space, a lower
+* `ConvexAnalysis.ConvexFun.exists_isMinOn_of_isBounded_setOf_le`: in a Hilbert space, a lower
   semicontinuous convex function with a nonempty bounded sublevel set has a minimizer (weak
   compactness).
 * `ConvexAnalysis.ConvexFun.exists_isMinOn_of_recessionFunction_pos`: **existence of minimizers
@@ -82,7 +83,7 @@ criterion in finite dimension, `isBounded_iff_asymptoticCone_subset_singleton`, 
 
 In infinite dimension, `rec f d > 0` for all `d ≠ 0` does not give bounded sublevel sets, and the
 existence results there assume a bounded sublevel set instead
-(`ConvexAnalysis.ConvexFun.exists_isMinOn_of_isBounded`).
+(`ConvexAnalysis.ConvexFun.exists_isMinOn_of_isBounded_setOf_le`).
 
 ## References
 
@@ -292,8 +293,9 @@ theorem recessionCone_subset_singleton_of_isBounded (hb : IsBounded C) (hne : C.
 /-- In finite dimension, a nonempty closed convex set is bounded iff its recession cone is `{0}`
 [BC, Corollary 6.52][BC], [R, Theorem 8.4][R]. In infinite dimension only the implication
 `ConvexAnalysis.recessionCone_subset_singleton_of_isBounded` holds. -/
-theorem Convex.isBounded_iff_recessionCone_subset [FiniteDimensional ℝ E] (hC : Convex ℝ C)
+theorem Convex.isBounded_iff_recessionCone_subset [ProperSpace E] (hC : Convex ℝ C)
     (hcl : IsClosed C) (hne : C.Nonempty) : IsBounded C ↔ recessionCone C ⊆ {0} := by
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
   rw [Convex.recessionCone_eq_asymptoticCone hC hcl hne]
   exact isBounded_iff_asymptoticCone_subset_singleton
 
@@ -415,6 +417,33 @@ theorem recessionFunction_convexIndicator (hC : C.Nonempty) :
       (by rw [effectiveDomain_convexIndicator]; exact hx) d
     rwa [convexIndicator_of_notMem hxd, convexIndicator_of_mem hx, sub_zero] at h
 
+/-- The recession function of a proper function that is bounded below is nonnegative
+[BC, Proposition 9.30][BC] (stated there for proper lower semicontinuous convex `f`): if
+`rec f d < η < 0`, then `f (x + n • d) ≤ f x + n η` for all `n : ℕ`, and this bound tends to
+`-∞`. -/
+theorem IsProper.recessionFunction_nonneg (hp : IsProper f) {m : ℝ} (hm : ∀ x, (m : EReal) ≤ f x)
+    (d : E) : 0 ≤ recessionFunction f d := by
+  by_contra h
+  obtain ⟨η, hη, hη0⟩ := EReal.lt_iff_exists_real_btwn.1 (not_le.1 h)
+  rw [← EReal.coe_zero, EReal.coe_lt_coe_iff] at hη0
+  have step := (hp.recessionFunction_le_coe_iff (d := d) (η := η)).1 hη.le
+  obtain ⟨x, hx⟩ := hp.nonempty_effectiveDomain
+  have hr := EReal.coe_toReal (lt_top_iff_ne_top.1 hx) (hp.ne_bot x)
+  have hn : ∀ n : ℕ, f (x + n • d) ≤ (((f x).toReal + n * η : ℝ) : EReal) := by
+    intro n
+    induction n with
+    | zero => simp [hr]
+    | succ n ih =>
+      rw [succ_nsmul, ← add_assoc]
+      refine (step _).trans ?_
+      calc f (x + n • d) + (η : EReal) ≤ (((f x).toReal + n * η : ℝ) : EReal) + η := by gcongr
+        _ = _ := by rw [← EReal.coe_add]; congr 1; push_cast; ring
+  obtain ⟨n, hn'⟩ := exists_nat_gt (((f x).toReal - m) / (-η))
+  have h1 := (hm _).trans (hn n)
+  rw [EReal.coe_le_coe_iff] at h1
+  rw [div_lt_iff₀ (by linarith)] at hn'
+  nlinarith
+
 /-- For `t > 0`, `(y - r) / t ≤ α` iff `y ≤ r + t α`, in `EReal` with real `r`, `t` and `α`. -/
 theorem ereal_inv_mul_sub_le_iff {y : EReal} {r t α : ℝ} (ht : 0 < t) :
     ((t⁻¹ : ℝ) : EReal) * (y - r) ≤ α ↔ y ≤ ((r + t * α : ℝ) : EReal) := by
@@ -441,9 +470,12 @@ theorem ConvexFun.convexFun_recessionFunction (hf : ConvexFun f) (hp : IsProper 
   exact Convex.convex_recessionCone hf
 
 /-- The recession function of a proper convex function is positively homogeneous
-[BC, Example 10.6][BC] (stated there for lower semicontinuous `f`), [R, Theorem 8.5][R]. -/
-theorem ConvexFun.recessionFunction_smul (hf : ConvexFun f) (hp : IsProper f) {c : ℝ} (hc : 0 < c)
+[BC, Example 10.6][BC] (stated there for lower semicontinuous `f` and `c > 0`),
+[R, Theorem 8.5][R]; for `c = 0` both sides vanish. -/
+theorem ConvexFun.recessionFunction_smul (hf : ConvexFun f) (hp : IsProper f) {c : ℝ} (hc : 0 ≤ c)
     (d : E) : recessionFunction f (c • d) = c * recessionFunction f d := by
+  rcases hc.eq_or_lt with rfl | hc
+  · rw [zero_smul, hp.recessionFunction_zero, EReal.coe_zero, zero_mul]
   -- `rec f (c • d) ≤ c * rec f d` for all `c > 0` and `d`
   have key : ∀ c : ℝ, 0 < c → ∀ d, recessionFunction f (c • d) ≤ c * recessionFunction f d := by
     intro c hc d
@@ -594,39 +626,15 @@ theorem ConvexFun.tendsto_recessionFunction (hf : ConvexFun f) (hlsc : LowerSemi
     exact lt_of_le_of_lt (le_iSup₂ (f := fun (t : ℝ) (_ : 0 < t) ↦
       ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) t ht) ha
 
-/-- The recession function of a proper lower semicontinuous convex function that is bounded below
-is nonnegative [BC, Proposition 9.30][BC]. -/
-theorem ConvexFun.recessionFunction_nonneg (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    (hp : IsProper f) {m : ℝ} (hm : ∀ x, (m : EReal) ≤ f x) (d : E) :
-    0 ≤ recessionFunction f d := by
-  by_contra h
-  obtain ⟨η, hη, hη0⟩ := EReal.lt_iff_exists_real_btwn.1 (not_le.1 h)
-  rw [← EReal.coe_zero, EReal.coe_lt_coe_iff] at hη0
-  obtain ⟨x, hx⟩ := hp.nonempty_effectiveDomain
-  have hr := EReal.coe_toReal (lt_top_iff_ne_top.1 hx) (hp.ne_bot x)
-  have hray := (hf.recessionFunction_le_coe_iff_of_le hlsc hp hr.ge).1 hη.le
-  have hmr : m ≤ (f x).toReal := by
-    have := hm x
-    rwa [← hr, EReal.coe_le_coe_iff] at this
-  set t := ((f x).toReal - m + 1) / (-η)
-  have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-  have htη : t * η = -((f x).toReal - m + 1) := by
-    have hη' : η ≠ 0 := hη0.ne
-    simp only [t]
-    field_simp
-  have h1 := (hm _).trans (hray t ht)
-  rw [EReal.coe_le_coe_iff, htη] at h1
-  linarith
-
 end FunctionTopology
 
 section Existence
 
 /-- A lower semicontinuous function with a nonempty compact sublevel set `{x | f x ≤ a}` has a
 global minimizer. -/
-theorem exists_isMinOn_of_isCompact_setOf_le {X β : Type*} [TopologicalSpace X] [LinearOrder β]
-    {f : X → β} (hf : LowerSemicontinuous f) {a : β} (hne : {x | f x ≤ a}.Nonempty)
-    (hc : IsCompact {x | f x ≤ a}) : ∃ z, IsMinOn f univ z := by
+theorem LowerSemicontinuous.exists_isMinOn_of_isCompact_setOf_le {X β : Type*}
+    [TopologicalSpace X] [LinearOrder β] {f : X → β} (hf : LowerSemicontinuous f) {a : β}
+    (hne : {x | f x ≤ a}.Nonempty) (hc : IsCompact {x | f x ≤ a}) : ∃ z, IsMinOn f univ z := by
   obtain ⟨z, hz, hmin⟩ := (hf.lowerSemicontinuousOn _).exists_isMinOn hne hc
   refine ⟨z, isMinOn_univ_iff.2 fun y ↦ ?_⟩
   by_cases hy : f y ≤ a
@@ -640,9 +648,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 `f` and a constraint set `C`; here `C = H` and `f` convex): a lower semicontinuous convex
 `f : H → EReal` with a nonempty bounded sublevel set has a global minimizer. The proof uses weak
 compactness of bounded closed convex sets and weak lower semicontinuity of `f`. -/
-theorem ConvexFun.exists_isMinOn_of_isBounded (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    {α : ℝ} (hne : {x | f x ≤ α}.Nonempty) (hb : IsBounded {x | f x ≤ α}) :
-    ∃ z, IsMinOn f univ z := by
+theorem ConvexFun.exists_isMinOn_of_isBounded_setOf_le (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) {α : ℝ} (hne : {x | f x ≤ α}.Nonempty)
+    (hb : IsBounded {x | f x ≤ α}) : ∃ z, IsMinOn f univ z := by
   have hK := Convex.isCompact_image_toWeakSpace (hf.convex_setOf_le_coe α)
     (hlsc.isClosed_preimage α) hb
   have himg : {w | (f ∘ (toWeakSpace ℝ H).symm) w ≤ α} = toWeakSpace ℝ H '' {x | f x ≤ α} := by
@@ -650,7 +658,7 @@ theorem ConvexFun.exists_isMinOn_of_isBounded (hf : ConvexFun f) (hlsc : LowerSe
     refine ⟨fun hw ↦ ⟨(toWeakSpace ℝ H).symm w, hw, by simp⟩, ?_⟩
     rintro ⟨x, hx, rfl⟩
     simpa using hx
-  obtain ⟨w, hw⟩ := exists_isMinOn_of_isCompact_setOf_le
+  obtain ⟨w, hw⟩ := LowerSemicontinuous.exists_isMinOn_of_isCompact_setOf_le
     (hf.lowerSemicontinuous_comp_toWeakSpace_symm hlsc) (by rw [himg]; exact hne.image _)
     (by rw [himg]; exact hK)
   refine ⟨(toWeakSpace ℝ H).symm w, isMinOn_univ_iff.2 fun y ↦ ?_⟩
@@ -681,32 +689,30 @@ section NoRecession
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → EReal}
 
-/-- If one sublevel set `{x | f x ≤ α}` of a proper lower semicontinuous convex function is
-nonempty and bounded, then `f` has no direction of recession; this holds in every real normed
-space. In finite dimension all sublevel sets are then bounded
-(`ConvexAnalysis.ConvexFun.isBounded_setOf_le`) [R, Corollary 8.7.1][R]; in the language of
-[BC, Proposition 11.13][BC], `f` is coercive. -/
-theorem ConvexFun.recessionFunction_pos_of_isBounded_setOf_le (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {α : ℝ} {x : E} (hx : f x ≤ α)
-    (hb : IsBounded {y | f y ≤ α}) {d : E} (hd : d ≠ 0) : 0 < recessionFunction f d := by
+/-- If one sublevel set `{x | f x ≤ α}` of a proper function is nonempty and bounded, then `f`
+has no direction of recession; this holds in every real normed space and needs neither convexity
+nor lower semicontinuity. For lower semicontinuous convex `f` in finite dimension all sublevel sets
+are then bounded (`ConvexAnalysis.ConvexFun.isBounded_setOf_le`) [R, Corollary 8.7.1][R]; in the
+language of [BC, Proposition 11.13][BC], `f` is coercive. -/
+theorem IsProper.recessionFunction_pos_of_isBounded_setOf_le (hp : IsProper f) {α : ℝ} {x : E}
+    (hx : f x ≤ α) (hb : IsBounded {y | f y ≤ α}) {d : E} (hd : d ≠ 0) :
+    0 < recessionFunction f d := by
   by_contra h
-  have hmem : d ∈ recessionCone {y | f y ≤ α} := by
-    rw [hf.recessionCone_setOf_le hlsc hp hx]
-    exact not_lt.1 h
+  have hmem : d ∈ recessionCone {y | f y ≤ α} := fun y hy ↦
+    ((hp.recessionFunction_nonpos_iff.1 (not_lt.1 h)) y).trans hy
   exact hd (recessionCone_subset_singleton_of_isBounded hb ⟨x, hx⟩ hmem)
 
-/-- If a proper lower semicontinuous convex function has a nonempty bounded set of minimizers, then
-it has no direction of recession: `rec f d > 0` for `d ≠ 0`. This half of
-[R, Theorem 27.1(d)][R] holds in every real normed space. -/
-theorem ConvexFun.recessionFunction_pos_of_isBounded (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {z : E} (hz : IsMinOn f univ z)
-    (hb : IsBounded {y | IsMinOn f univ y}) {d : E} (hd : d ≠ 0) :
+/-- If a proper function has a nonempty bounded set of minimizers, then it has no direction of
+recession: `rec f d > 0` for `d ≠ 0`. This half of [R, Theorem 27.1(d)][R] (there for proper
+lower semicontinuous convex `f` on `ℝⁿ`) holds for every proper `f` on a real normed space. -/
+theorem IsProper.recessionFunction_pos_of_isBounded (hp : IsProper f) {z : E}
+    (hz : IsMinOn f univ z) (hb : IsBounded {y | IsMinOn f univ y}) {d : E} (hd : d ≠ 0) :
     0 < recessionFunction f d := by
   have hr := hp.coe_toReal_of_isMinOn hz
   rw [setOf_isMinOn_eq hz, ← hr] at hb
-  exact hf.recessionFunction_pos_of_isBounded_setOf_le hlsc hp hr.ge hb hd
+  exact hp.recessionFunction_pos_of_isBounded_setOf_le hr.ge hb hd
 
-variable [FiniteDimensional ℝ E]
+variable [ProperSpace E]
 
 /-- In finite dimension, a proper lower semicontinuous convex function without directions of
 recession, `rec f d > 0` for `d ≠ 0`, has bounded sublevel sets ([R, Theorem 8.4][R] and
@@ -732,7 +738,7 @@ theorem ConvexFun.exists_isMinOn_of_recessionFunction_pos (hf : ConvexFun f)
     (h : ∀ d, d ≠ 0 → 0 < recessionFunction f d) : ∃ z, IsMinOn f univ z := by
   obtain ⟨x, hx⟩ := hp.nonempty_effectiveDomain
   have hr := EReal.coe_toReal (lt_top_iff_ne_top.1 hx) (hp.ne_bot x)
-  exact exists_isMinOn_of_isCompact_setOf_le hlsc ⟨x, hr.ge⟩
+  exact LowerSemicontinuous.exists_isMinOn_of_isCompact_setOf_le hlsc ⟨x, hr.ge⟩
     (Metric.isCompact_of_isClosed_isBounded (hlsc.isClosed_preimage _)
       (hf.isBounded_setOf_le hlsc hp h _))
 
@@ -743,8 +749,7 @@ theorem ConvexFun.recessionFunction_pos_iff (hf : ConvexFun f) (hlsc : LowerSemi
     (hp : IsProper f) :
     (∀ d, d ≠ 0 → 0 < recessionFunction f d) ↔
       {z | IsMinOn f univ z}.Nonempty ∧ IsBounded {z | IsMinOn f univ z} := by
-  refine ⟨fun h ↦ ?_, fun ⟨⟨z, hz⟩, hb⟩ d hd ↦
-    hf.recessionFunction_pos_of_isBounded hlsc hp hz hb hd⟩
+  refine ⟨fun h ↦ ?_, fun ⟨⟨z, hz⟩, hb⟩ _ hd ↦ hp.recessionFunction_pos_of_isBounded hz hb hd⟩
   obtain ⟨z, hz⟩ := hf.exists_isMinOn_of_recessionFunction_pos hlsc hp h
   refine ⟨⟨z, hz⟩, ?_⟩
   rw [setOf_isMinOn_eq hz, ← hp.coe_toReal_of_isMinOn hz]
@@ -767,7 +772,7 @@ theorem ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp (hf : ConvexFun
     intro c hc d hd
     rcases hc.eq_or_lt with rfl | hc
     · rw [zero_smul, hp.recessionFunction_zero]
-    · rw [hf.recessionFunction_smul hp hc]
+    · rw [hf.recessionFunction_smul hp hc.le]
       calc (c : EReal) * recessionFunction f d ≤ c * 0 := (coe_mul_le_coe_mul_iff hc).2 hd
         _ = 0 := mul_zero _
   -- the constancy space of `f`
@@ -787,6 +792,7 @@ theorem ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp (hf : ConvexFun
   have hKeq : ∀ k ∈ K, ∀ x, f (x + k) = f x := fun k hk x ↦
     le_antisymm ((hK k).1 hk x) (by simpa using (hK (-k)).1 (h k hk) (x + k))
   obtain ⟨L, hKL⟩ := Submodule.exists_isCompl K
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
   have hdec : ∀ y : E, ∃ l : L, f y = f l := by
     intro y
     have hy : y ∈ K ⊔ L := by rw [hKL.sup_eq_top]; exact Submodule.mem_top

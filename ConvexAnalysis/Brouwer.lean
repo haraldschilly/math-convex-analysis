@@ -505,17 +505,11 @@ private theorem exists_isFixedPt_of_isCompact_of_convex_of_inner {K : Set E} (hK
   set R' := max R 1
   have hR' : 0 < R' := lt_of_lt_of_le one_pos (le_max_right R 1)
   -- the metric projection onto `K`
-  have hι : ConvexFun (convexIndicator K) := convexFun_convexIndicator_iff.2 hKc
-  have hιl : LowerSemicontinuous (convexIndicator K) :=
-    lowerSemicontinuous_convexIndicator_iff.2 hK.isClosed
-  have hιp : IsProper (convexIndicator K) := isProper_convexIndicator_iff.2 hne
   set P := prox (convexIndicator K)
-  have hPK : ∀ y, P y ∈ K := fun y ↦
-    ((isProxAt_convexIndicator_iff hne).1 (hι.isProxAt_prox hιl y)).1
-  have hPid : ∀ y ∈ K, P y = y := fun y hy ↦ (hι.prox_eq_self_iff hιl hιp).2 fun z _ ↦ by
-    simp only [convexIndicator_of_mem hy]
-    by_cases hz : z ∈ K <;> simp [convexIndicator, hz]
-  have hPc : Continuous P := hι.continuous_prox hιl hιp
+  have hPK : ∀ y, P y ∈ K := Convex.prox_convexIndicator_mem hKc hK.isClosed hne
+  have hPid : ∀ y ∈ K, P y = y := fun _ hy ↦ prox_convexIndicator_of_mem hy
+  have hPc : Continuous P :=
+    (Convex.lipschitzWith_prox_convexIndicator hKc hK.isClosed hne).continuous
   -- a self-map of the closed unit ball
   set F : E → E := fun y ↦ R'⁻¹ • f (P (R' • y))
   have hFc : ContinuousOn F (closedBall (0 : E) 1) := by

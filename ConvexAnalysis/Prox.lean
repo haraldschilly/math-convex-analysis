@@ -41,6 +41,12 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
 * `ConvexAnalysis.isProxAt_convexIndicator_iff`: the proximal point of `ι_C` is the nearest point
   of `C`, characterized by `x - p ∈ N_C p` for convex `C`; Mathlib's orthogonal projection onto a
   subspace is `prox` of its indicator (`ConvexAnalysis.prox_convexIndicator_submodule`).
+* `ConvexAnalysis.Convex.prox_convexIndicator_eq_iff`: the **projection theorem**,
+  `P_C x = p ↔ p ∈ C ∧ ∀ y ∈ C, ⟪y - p, x - p⟫ ≤ 0` for a nonempty closed convex `C`
+  [BC, Theorem 3.16][BC], with `ConvexAnalysis.prox_convexIndicator_eq_of_inner_le` (`←` for every
+  set, no completeness); the projection is firmly nonexpansive
+  (`ConvexAnalysis.Convex.isFirmlyNonexpansive_prox_convexIndicator`) and its fixed points are `C`
+  (`ConvexAnalysis.Convex.fixedPoints_prox_convexIndicator`).
 * `ConvexAnalysis.isProxAt_const_mul_iff_hasSubgradientAt`: the proximal point of `γ f` is
   characterized by `(x - p) / γ ∈ ∂f p`; `ConvexAnalysis.isProxAt_const_mul_iff_forall` in the form
   `f y + ‖y - x‖² / (2γ)`.
@@ -67,7 +73,7 @@ inner product, `a = (1 / n) ∈ ℓ² \ H` and `f = ⟪·, a⟫`; the only candi
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14 and 16.
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 3, 4, 12, 14, 16 and 29.
 
 ## Tags
 
@@ -485,18 +491,103 @@ theorem exists_isProxAt_convexIndicator {C : Set H} (hne : C.Nonempty) (hcomp : 
   rw [norm_sub_rev, heq, norm_sub_rev]
   exact ciInf_le ⟨0, forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨y, hy⟩ : C)
 
+/-- A point `p ∈ C` with `⟪y - p, x - p⟫ ≤ 0` for all `y ∈ C` is the projection of `x` onto `C`,
+for every set `C` and without completeness (the easy half of [BC, Theorem 3.16][BC]). -/
+theorem prox_convexIndicator_eq_of_inner_le {C : Set H} (hp : p ∈ C)
+    (h : ∀ y ∈ C, ⟪y - p, x - p⟫_ℝ ≤ 0) : prox (convexIndicator C) x = p := by
+  refine HasSubgradientAt.prox_eq ?_
+  rw [← mem_subdifferential, subdifferential_convexIndicator, mem_normalCone]
+  exact ⟨hp, h⟩
+
+/-- A point of `C` is its own projection onto `C`, for every set `C`. -/
+theorem prox_convexIndicator_of_mem {C : Set H} (hx : x ∈ C) : prox (convexIndicator C) x = x :=
+  prox_convexIndicator_eq_of_inner_le hx fun y _ ↦ by simp
+
 /-- Mathlib's orthogonal projection onto a subspace `K` is `prox` of the indicator of `K`. -/
 theorem prox_convexIndicator_submodule (K : Submodule ℝ H) [K.HasOrthogonalProjection] (x : H) :
     prox (convexIndicator (K : Set H)) x = K.starProjection x := by
-  refine HasSubgradientAt.prox_eq ?_
-  rw [← mem_subdifferential, subdifferential_convexIndicator]
-  refine ⟨K.starProjection_apply_mem x, fun y hy ↦ ?_⟩
+  refine prox_convexIndicator_eq_of_inner_le (K.starProjection_apply_mem x) fun y hy ↦ ?_
   have := K.starProjection_inner_eq_zero x (y - K.starProjection x)
     (K.sub_mem hy (K.starProjection_apply_mem x))
   rw [real_inner_comm] at this
   exact this.le
 
 end Indicator
+
+/-! ### Projections onto closed convex sets -/
+
+section Projection
+
+/-- `‖q - y‖² + ‖q - x‖² ≤ ‖x - y‖²` iff `⟪y - q, x - q⟫ ≤ 0`: the inequality of a firmly
+quasinonexpansive map `T` at `x` and a fixed point `y`, with `q = T x`, is the variational
+inequality of the projection. -/
+theorem norm_sub_sq_add_norm_sub_sq_le_iff_inner_le (x y q : H) :
+    ‖q - y‖ ^ 2 + ‖q - x‖ ^ 2 ≤ ‖x - y‖ ^ 2 ↔ ⟪y - q, x - q⟫_ℝ ≤ 0 := by
+  have e := norm_sub_sq_real (x - q) (y - q)
+  rw [show x - q - (y - q) = x - y by abel, real_inner_comm] at e
+  rw [norm_sub_rev q y, norm_sub_rev q x]
+  constructor <;> intro h <;> linarith
+
+variable [CompleteSpace H] {C : Set H}
+
+/-- For a closed convex `C`, `P_C x` is a nearest point of `C` to `x` (for `C = ∅` every point
+is one). -/
+theorem Convex.isProxAt_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C) (x : H) :
+    IsProxAt (convexIndicator C) (prox (convexIndicator C) x) x :=
+  (convexFun_convexIndicator_iff.2 hC).isProxAt_prox
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) x
+
+/-- The **projection theorem** [BC, Theorem 3.16][BC]: for a nonempty closed convex `C`,
+`P_C x = p` iff `p ∈ C` and `⟪y - p, x - p⟫ ≤ 0` for all `y ∈ C`. The implication `←` holds for
+every set (`ConvexAnalysis.prox_convexIndicator_eq_of_inner_le`). -/
+theorem Convex.prox_convexIndicator_eq_iff (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) :
+    prox (convexIndicator C) x = p ↔ p ∈ C ∧ ∀ y ∈ C, ⟪y - p, x - p⟫_ℝ ≤ 0 := by
+  rw [(convexFun_convexIndicator_iff.2 hC).prox_eq_iff
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne),
+    ← mem_subdifferential, subdifferential_convexIndicator, mem_normalCone]
+
+/-- The projection onto a nonempty closed convex set lies in the set. -/
+theorem Convex.prox_convexIndicator_mem (hC : Convex ℝ C) (hcl : IsClosed C) (hne : C.Nonempty)
+    (x : H) : prox (convexIndicator C) x ∈ C :=
+  ((Convex.prox_convexIndicator_eq_iff hC hcl hne).1 rfl).1
+
+/-- The variational inequality of the projection [BC, (29.1)][BC]:
+`⟪y - P_C x, x - P_C x⟫ ≤ 0` for all `y ∈ C`. -/
+theorem Convex.inner_sub_prox_convexIndicator_le (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) (x : H) {y : H} (hy : y ∈ C) :
+    ⟪y - prox (convexIndicator C) x, x - prox (convexIndicator C) x⟫_ℝ ≤ 0 :=
+  ((Convex.prox_convexIndicator_eq_iff hC hcl hne).1 rfl).2 y hy
+
+/-- The projection is firmly quasinonexpansive: `‖P_C x - y‖² + ‖P_C x - x‖² ≤ ‖x - y‖²` for
+`y ∈ C`, by the variational inequality of [BC, Theorem 3.16][BC]. -/
+theorem Convex.norm_prox_convexIndicator_sub_sq_add_le (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) (x : H) {y : H} (hy : y ∈ C) :
+    ‖prox (convexIndicator C) x - y‖ ^ 2 + ‖prox (convexIndicator C) x - x‖ ^ 2 ≤
+      ‖x - y‖ ^ 2 :=
+  (norm_sub_sq_add_norm_sub_sq_le_iff_inner_le _ _ _).2
+    (Convex.inner_sub_prox_convexIndicator_le hC hcl hne x hy)
+
+/-- The projection onto a nonempty closed convex set is firmly nonexpansive
+[BC, Proposition 4.16][BC]. -/
+theorem Convex.isFirmlyNonexpansive_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) : IsFirmlyNonexpansive (prox (convexIndicator C)) :=
+  (convexFun_convexIndicator_iff.2 hC).isFirmlyNonexpansive_prox
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
+
+/-- The projection onto a nonempty closed convex set is nonexpansive. -/
+theorem Convex.lipschitzWith_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) : LipschitzWith 1 (prox (convexIndicator C)) :=
+  (convexFun_convexIndicator_iff.2 hC).lipschitzWith_prox
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
+
+/-- The fixed points of the projection onto `C` are the points of `C` [BC, (4.19)][BC]. -/
+theorem Convex.fixedPoints_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) : Function.fixedPoints (prox (convexIndicator C)) = C :=
+  Set.ext fun y ↦ ⟨fun h ↦ h.eq ▸ Convex.prox_convexIndicator_mem hC hcl hne y,
+    prox_convexIndicator_of_mem⟩
+
+end Projection
 
 section Calculus
 

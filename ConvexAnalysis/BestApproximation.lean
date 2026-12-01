@@ -31,18 +31,15 @@ quasinonexpansive maps.
 
 ## Main statements
 
-* `ConvexAnalysis.Convex.prox_convexIndicator_eq_iff`: the **projection theorem**,
-  `P_C x = p ↔ p ∈ C ∧ ∀ y ∈ C, ⟪y - p, x - p⟫ ≤ 0` [BC, Theorem 3.16][BC], with
-  `ConvexAnalysis.prox_convexIndicator_eq_of_inner_le` (no convexity or completeness needed for
-  `←`).
 * `ConvexAnalysis.IsFirmlyQuasiNonexpansive.fixedPoints_eq_iInter`: the fixed points of a firmly
   quasinonexpansive map are `⋂ x, H(x, T x)`, so they form a closed convex set.
 * `ConvexAnalysis.prox_convexIndicator_inter_haugazeauHalfSpace`: **Haugazeau's formula**
   `P_{H(x, y) ∩ H(y, z)} x = Q(x, y, z)` whenever the intersection is nonempty, and
   `ConvexAnalysis.inter_haugazeauHalfSpace_nonempty_iff` [BC, Corollary 29.25][BC].
-* `ConvexAnalysis.tendsto_prox_convexIndicator_of_norm_sub_le`: if `‖x k - z‖ ≤ ‖P_C z - z‖` and the
-  weak cluster points of `x` lie in `C`, then `x → P_C z` [BC, Proposition 4.21][BC]; the
-  underlying criterion is `ConvexAnalysis.tendsto_of_norm_sub_sq_le_inner_add`.
+* `ConvexAnalysis.tendsto_prox_convexIndicator_of_limsup_norm_sub_le`: if
+  `limsup ‖x k - z‖ ≤ ‖P_C z - z‖` and the weak cluster points of `x` lie in `C`, then
+  `x → P_C z` [BC, Proposition 4.21][BC]; the underlying criterion is
+  `ConvexAnalysis.tendsto_of_norm_sub_sq_le_inner_add`.
 * `ConvexAnalysis.haugazeau_tendsto`: **Haugazeau's algorithm**
   `x (n + 1) = Q(x₀, x n, T_{s n} (x n))` for firmly quasinonexpansive `T i` with demiclosed
   `id - T i` and a quasi-periodic control converges in norm to the projection of `x₀` onto the
@@ -68,8 +65,12 @@ quasinonexpansive maps.
 ## Implementation notes
 
 Projections onto closed convex sets are `prox (convexIndicator C)`, as everywhere in the library;
-for closed subspaces von Neumann's theorem is stated with Mathlib's `Submodule.starProjection`, and
-`ConvexAnalysis.prox_convexIndicator_submodule` translates. Mathlib has no metric projection onto
+the projection theorem [BC, Theorem 3.16][BC] and the basic properties of projections are in
+`ConvexAnalysis.Prox` (`ConvexAnalysis.Convex.prox_convexIndicator_eq_iff`). For closed subspaces
+von Neumann's theorem is stated with Mathlib's `Submodule.starProjection`, and
+`ConvexAnalysis.prox_convexIndicator_submodule` translates; the instance
+`ConvexAnalysis.hasOrthogonalProjection_inf` gives `U ⊓ V` an orthogonal projection in a complete
+space, so that only `U` and `V` need one. Mathlib has no metric projection onto
 convex sets and none of these algorithms, and no open Mathlib pull request adds them (searched on
 2026-12-01); neither do optlib and ReasBook.
 
@@ -116,78 +117,6 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-! ### Projections onto closed convex sets -/
-
-section Projection
-
-variable {C : Set H} {x p : H}
-
-/-- A point `p ∈ C` with `⟪y - p, x - p⟫ ≤ 0` for all `y ∈ C` is the projection of `x` onto `C`,
-for every set `C` and without completeness (the easy half of [BC, Theorem 3.16][BC]). -/
-theorem prox_convexIndicator_eq_of_inner_le (hp : p ∈ C) (h : ∀ y ∈ C, ⟪y - p, x - p⟫_ℝ ≤ 0) :
-    prox (convexIndicator C) x = p := by
-  refine HasSubgradientAt.prox_eq ?_
-  rw [← mem_subdifferential, subdifferential_convexIndicator, mem_normalCone]
-  exact ⟨hp, h⟩
-
-variable [CompleteSpace H]
-
-/-- The **projection theorem** [BC, Theorem 3.16][BC]: for a nonempty closed convex `C`,
-`P_C x = p` iff `p ∈ C` and `⟪y - p, x - p⟫ ≤ 0` for all `y ∈ C`. -/
-theorem Convex.prox_convexIndicator_eq_iff (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) :
-    prox (convexIndicator C) x = p ↔ p ∈ C ∧ ∀ y ∈ C, ⟪y - p, x - p⟫_ℝ ≤ 0 := by
-  rw [(convexFun_convexIndicator_iff.2 hC).prox_eq_iff
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne),
-    ← mem_subdifferential, subdifferential_convexIndicator, mem_normalCone]
-
-/-- The projection onto a nonempty closed convex set lies in the set. -/
-theorem Convex.prox_convexIndicator_mem (hC : Convex ℝ C) (hcl : IsClosed C) (hne : C.Nonempty)
-    (x : H) : prox (convexIndicator C) x ∈ C :=
-  ((Convex.prox_convexIndicator_eq_iff hC hcl hne).1 rfl).1
-
-/-- The variational inequality of the projection [BC, (29.1)][BC]:
-`⟪y - P_C x, x - P_C x⟫ ≤ 0` for all `y ∈ C`. -/
-theorem Convex.inner_sub_prox_convexIndicator_le (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) (x : H) {y : H} (hy : y ∈ C) :
-    ⟪y - prox (convexIndicator C) x, x - prox (convexIndicator C) x⟫_ℝ ≤ 0 :=
-  ((Convex.prox_convexIndicator_eq_iff hC hcl hne).1 rfl).2 y hy
-
-/-- The projection is firmly quasinonexpansive: `‖P_C x - y‖² + ‖P_C x - x‖² ≤ ‖x - y‖²` for
-`y ∈ C`, by the variational inequality of [BC, Theorem 3.16][BC]. -/
-theorem Convex.norm_prox_convexIndicator_sub_sq_add_le (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) (x : H) {y : H} (hy : y ∈ C) :
-    ‖prox (convexIndicator C) x - y‖ ^ 2 + ‖prox (convexIndicator C) x - x‖ ^ 2 ≤
-      ‖x - y‖ ^ 2 := by
-  set q := prox (convexIndicator C) x
-  have h := Convex.inner_sub_prox_convexIndicator_le hC hcl hne x hy
-  have e := norm_sub_sq_real (x - q) (y - q)
-  rw [show x - q - (y - q) = x - y by abel, real_inner_comm] at e
-  rw [norm_sub_rev q x, norm_sub_rev q y]
-  linarith
-
-/-- The projection onto a nonempty closed convex set is firmly nonexpansive
-[BC, Proposition 4.16][BC]. -/
-theorem Convex.isFirmlyNonexpansive_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) : IsFirmlyNonexpansive (prox (convexIndicator C)) :=
-  (convexFun_convexIndicator_iff.2 hC).isFirmlyNonexpansive_prox
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
-
-/-- The projection onto a nonempty closed convex set is nonexpansive. -/
-theorem Convex.lipschitzWith_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) : LipschitzWith 1 (prox (convexIndicator C)) :=
-  (convexFun_convexIndicator_iff.2 hC).lipschitzWith_prox
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
-
-/-- The fixed points of the projection onto `C` are the points of `C` [BC, (4.19)][BC]. -/
-theorem Convex.fixedPoints_prox_convexIndicator (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) : Function.fixedPoints (prox (convexIndicator C)) = C := by
-  ext y
-  refine ⟨fun h ↦ h.eq ▸ Convex.prox_convexIndicator_mem hC hcl hne y, fun hy ↦ ?_⟩
-  exact (Convex.prox_convexIndicator_eq_iff hC hcl hne).2 ⟨hy, fun z _ ↦ by simp⟩
-
-end Projection
-
 /-! ### The half-spaces `H(x, y)` and firmly quasinonexpansive maps -/
 
 section HalfSpace
@@ -232,9 +161,8 @@ theorem convex_haugazeauHalfSpace (x y : H) : Convex ℝ (haugazeauHalfSpace x y
 `‖x - y‖² + ‖z - y‖² ≤ ‖x - z‖²`. -/
 theorem norm_sub_sq_add_norm_sub_sq_le_of_mem_haugazeauHalfSpace (hz : z ∈ haugazeauHalfSpace x y) :
     ‖x - y‖ ^ 2 + ‖z - y‖ ^ 2 ≤ ‖x - z‖ ^ 2 := by
-  rw [mem_haugazeauHalfSpace] at hz
-  have e := norm_sub_sq_real (x - y) (z - y)
-  rw [show x - y - (z - y) = x - z by abel, real_inner_comm] at e
+  have h := (norm_sub_sq_add_norm_sub_sq_le_iff_inner_le x z y).2 hz
+  rw [norm_sub_rev y x, norm_sub_rev y z] at h
   linarith
 
 end HalfSpace
@@ -251,15 +179,9 @@ def IsFirmlyQuasiNonexpansive (T : H → H) : Prop :=
 /-- `T` is firmly quasinonexpansive iff every fixed point lies in every half-space `H(x, T x)`,
 `⟪y - T x, x - T x⟫ ≤ 0` (compare [BC, Corollary 4.25][BC]). -/
 theorem isFirmlyQuasiNonexpansive_iff_subset_haugazeauHalfSpace :
-    IsFirmlyQuasiNonexpansive T ↔ ∀ x, Function.fixedPoints T ⊆ haugazeauHalfSpace x (T x) := by
-  have key : ∀ x y : H, ‖T x - y‖ ^ 2 + ‖T x - x‖ ^ 2 ≤ ‖x - y‖ ^ 2 ↔
-      ⟪y - T x, x - T x⟫_ℝ ≤ 0 := by
-    intro x y
-    have e := norm_sub_sq_real (x - T x) (y - T x)
-    rw [show x - T x - (y - T x) = x - y by abel, real_inner_comm] at e
-    rw [norm_sub_rev (T x) y, norm_sub_rev (T x) x]
-    constructor <;> intro h <;> linarith
-  exact forall_congr' fun x ↦ forall₂_congr fun y _ ↦ key x y
+    IsFirmlyQuasiNonexpansive T ↔ ∀ x, Function.fixedPoints T ⊆ haugazeauHalfSpace x (T x) :=
+  forall_congr' fun x ↦ forall₂_congr fun y _ ↦
+    norm_sub_sq_add_norm_sub_sq_le_iff_inner_le x y (T x)
 
 /-- A firmly nonexpansive map is firmly quasinonexpansive. -/
 theorem IsFirmlyNonexpansive.isFirmlyQuasiNonexpansive (hT : IsFirmlyNonexpansive T) :
@@ -309,8 +231,9 @@ variable {x y z : H}
 `μ = ‖x - y‖²`, `ν = ‖y - z‖²` and `ρ = μ ν - χ²`, it is `z` if `ρ = 0` and `χ ≥ 0`,
 `x + (1 + χ / ν) (z - y)` if `ρ > 0` and `χ ν ≥ ρ`, and `y + (ν / ρ) (χ (x - y) + μ (z - y))`
 otherwise. It is the projection of `x` onto `H(x, y) ∩ H(y, z)` whenever this set is nonempty
-(`ConvexAnalysis.prox_convexIndicator_inter_haugazeauHalfSpace`); [BC] leaves it undefined in the
-remaining case `ρ = 0`, `χ < 0`, where the set is empty. -/
+(`ConvexAnalysis.prox_convexIndicator_inter_haugazeauHalfSpace`). [BC] leaves it undefined in the
+remaining case `ρ = 0`, `χ < 0`, where the set is empty; there the formula of the last case
+divides by `ρ = 0` and gives `y` (for example `haugazeauQ (0 : ℝ) 1 0 = 1`). -/
 noncomputable def haugazeauQ (x y z : H) : H :=
   if ‖x - y‖ ^ 2 * ‖y - z‖ ^ 2 - ⟪x - y, y - z⟫_ℝ ^ 2 = 0 ∧ 0 ≤ ⟪x - y, y - z⟫_ℝ then z
   else if 0 < ‖x - y‖ ^ 2 * ‖y - z‖ ^ 2 - ⟪x - y, y - z⟫_ℝ ^ 2 ∧
@@ -350,11 +273,6 @@ private theorem smul_eq_smul_of_norm_sq_mul_eq {u v : H}
     mul_pow, sq_abs, sq_abs]
   linear_combination ‖v‖ ^ 2 * h
 
-/-- The Cauchy–Schwarz inequality in the form `⟪u, v⟫² ≤ ‖u‖² ‖v‖²`. -/
-private theorem inner_sq_le_norm_sq_mul (u v : H) : ⟪u, v⟫_ℝ ^ 2 ≤ ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-  rw [← mul_pow, ← sq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm u v) 2
-
 /-- If `ρ = 0` and `χ < 0`, then `H(x, y) ∩ H(y, z)` is empty ([BC, Corollary 29.25 (i)][BC]). -/
 private theorem inter_haugazeauHalfSpace_eq_empty
     (hρ : ‖x - y‖ ^ 2 * ‖y - z‖ ^ 2 - ⟪x - y, y - z⟫_ℝ ^ 2 = 0) (hχ : ⟪x - y, y - z⟫_ℝ < 0) :
@@ -382,7 +300,9 @@ private theorem haugazeauQ_spec
     haugazeauQ x y z ∈ haugazeauHalfSpace x y ∩ haugazeauHalfSpace y z ∧
       ∀ c ∈ haugazeauHalfSpace x y ∩ haugazeauHalfSpace y z,
         ⟪c - haugazeauQ x y z, x - haugazeauQ x y z⟫_ℝ ≤ 0 := by
-  have hCS := inner_sq_le_norm_sq_mul (x - y) (y - z)
+  have hCS : ⟪x - y, y - z⟫_ℝ ^ 2 ≤ ‖x - y‖ ^ 2 * ‖y - z‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, sq]
+    exact real_inner_mul_inner_self_le _ _
   unfold haugazeauQ
   set u := x - y with hu
   set v := y - z with hv
@@ -510,15 +430,6 @@ end HaugazeauQ
 
 section StrongConvergence
 
-/-- If `x ⇀ z` and `y k - x k → 0` in norm, then `y ⇀ z`. -/
-theorem tendsto_toWeakSpace_of_tendsto_sub {ι : Type*} {l : Filter ι} {x y : ι → H} {z : H}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z)))
-    (hxy : Tendsto (fun k ↦ y k - x k) l (𝓝 0)) :
-    Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) l (𝓝 (toWeakSpace ℝ H z)) := by
-  have h := hx.add (tendsto_toWeakSpace_of_tendsto hxy)
-  simp only [← map_add, add_sub_cancel, map_zero, add_zero] at h
-  exact h
-
 variable [CompleteSpace H]
 
 /-- A criterion for strong convergence: if `x` is bounded, its weak sequential cluster points lie
@@ -548,22 +459,39 @@ theorem tendsto_of_norm_sub_sq_le_inner_add {C : Set H} {x : ℕ → H} {p w : H
   have := ge_of_tendsto' hlim hge
   linarith [hw z hzC, pow_pos hε 2]
 
-/-- Strong convergence to a projection, in the form of [BC, Proposition 4.21][BC] with the
-bound `‖x k - z‖ ≤ ‖P_C z - z‖` for every `k` (in [BC] for the `limsup`): if moreover every weak
-sequential cluster point of `x` lies in the nonempty closed convex set `C`, then `x → P_C z`. -/
-theorem tendsto_prox_convexIndicator_of_norm_sub_le {C : Set H} (hC : Convex ℝ C)
+/-- **Strong convergence to a projection** [BC, Proposition 4.21][BC]: if
+`limsup ‖x k - z‖ ≤ ‖P_C z - z‖`, written as `‖x k - z‖ ≤ ‖P_C z - z‖ + ε` eventually for every
+`ε > 0`, and every weak sequential cluster point of `x` lies in the nonempty closed convex set
+`C`, then `x → P_C z`. -/
+theorem tendsto_prox_convexIndicator_of_limsup_norm_sub_le {C : Set H} (hC : Convex ℝ C)
     (hcl : IsClosed C) (hne : C.Nonempty) {x : ℕ → H} {z : H}
-    (hle : ∀ k, ‖x k - z‖ ≤ ‖prox (convexIndicator C) z - z‖)
+    (hle : ∀ ε > 0, ∀ᶠ k in atTop, ‖x k - z‖ ≤ ‖prox (convexIndicator C) z - z‖ + ε)
     (hclus : ∀ c (φ : ℕ → ℕ), StrictMono φ →
       Tendsto (fun k ↦ toWeakSpace ℝ H (x (φ k))) atTop (𝓝 (toWeakSpace ℝ H c)) → c ∈ C) :
     Tendsto x atTop (𝓝 (prox (convexIndicator C) z)) := by
   set p := prox (convexIndicator C) z
+  set r := ‖p - z‖ with hr
+  have hr0 : 0 ≤ r := norm_nonneg _
   have hbdd : Bornology.IsBounded (range x) := by
-    refine (isBounded_iff_subset_closedBall z).2 ⟨‖p - z‖, ?_⟩
+    obtain ⟨M, hM⟩ := (isBoundedUnder_of_eventually_le (hle 1 one_pos)).bddAbove_range
+    refine (isBounded_iff_subset_closedBall z).2 ⟨M, ?_⟩
     rintro _ ⟨k, rfl⟩
-    simpa [dist_eq_norm] using hle k
-  refine tendsto_of_norm_sub_sq_le_inner_add (e := 0) (w := (2 : ℝ) • (z - p)) hbdd hclus
-    (fun c hc ↦ ?_) tendsto_const_nhds fun k ↦ ?_
+    rw [mem_closedBall, dist_eq_norm]
+    exact hM ⟨k, rfl⟩
+  -- the error term `e k = max 0 (‖x k - z‖² - ‖P_C z - z‖²)` tends to `0`
+  set e : ℕ → ℝ := fun k ↦ max 0 (‖x k - z‖ ^ 2 - r ^ 2) with he
+  have hetend : Tendsto e atTop (𝓝 0) := by
+    refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le (le_max_left _ _),
+      fun a ha ↦ ?_⟩
+    set ε := min 1 (a / (2 * r + 2))
+    have hε : 0 < ε := lt_min one_pos (by positivity)
+    have hε1 : ε ≤ 1 := min_le_left _ _
+    have hεa : ε * (2 * r + 2) ≤ a := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+    filter_upwards [hle ε hε] with k hk
+    have h1 := pow_le_pow_left₀ (norm_nonneg _) hk 2
+    exact max_lt ha (by nlinarith)
+  refine tendsto_of_norm_sub_sq_le_inner_add (e := e) (w := (2 : ℝ) • (z - p)) hbdd hclus
+    (fun c hc ↦ ?_) hetend fun k ↦ ?_
   · rw [real_inner_smul_right]
     linarith [Convex.inner_sub_prox_convexIndicator_le hC hcl hne z hc]
   · have e1 := norm_add_sq_real (x k - z) (z - p)
@@ -572,11 +500,21 @@ theorem tendsto_prox_convexIndicator_of_norm_sub_le {C : Set H} (hC : Convex ℝ
       congr 1
       abel
     rw [show x k - z + (z - p) = x k - p by abel] at e1
-    have h3 : ‖x k - z‖ ^ 2 ≤ ‖z - p‖ ^ 2 := by
-      rw [norm_sub_rev z p]
-      exact pow_le_pow_left₀ (norm_nonneg _) (hle k) 2
-    rw [real_inner_smul_right, Pi.zero_apply, add_zero, e2]
-    linarith
+    rw [real_inner_smul_right, e2, norm_sub_rev z p, ← hr] at *
+    linarith [le_max_right 0 (‖x k - z‖ ^ 2 - r ^ 2)]
+
+/-- Strong convergence to a projection with the bound `‖x k - z‖ ≤ ‖P_C z - z‖` for every `k`,
+a special case of [BC, Proposition 4.21][BC]
+(`ConvexAnalysis.tendsto_prox_convexIndicator_of_limsup_norm_sub_le`): if moreover every weak
+sequential cluster point of `x` lies in the nonempty closed convex set `C`, then `x → P_C z`. -/
+theorem tendsto_prox_convexIndicator_of_norm_sub_le {C : Set H} (hC : Convex ℝ C)
+    (hcl : IsClosed C) (hne : C.Nonempty) {x : ℕ → H} {z : H}
+    (hle : ∀ k, ‖x k - z‖ ≤ ‖prox (convexIndicator C) z - z‖)
+    (hclus : ∀ c (φ : ℕ → ℕ), StrictMono φ →
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x (φ k))) atTop (𝓝 (toWeakSpace ℝ H c)) → c ∈ C) :
+    Tendsto x atTop (𝓝 (prox (convexIndicator C) z)) :=
+  tendsto_prox_convexIndicator_of_limsup_norm_sub_le hC hcl hne
+    (fun _ hε ↦ Eventually.of_forall fun k ↦ (hle k).trans (le_add_of_nonneg_right hε.le)) hclus
 
 end StrongConvergence
 
@@ -768,11 +706,10 @@ theorem alternatingProjections_exists_tendsto_toWeakSpace [CompleteSpace H] (hC 
 
 /-- **Alternating projections in finite dimension**: `x (k + 1) = P_C (P_D (x k))` converges in
 norm to a point of `C ∩ D`. -/
-theorem alternatingProjections_exists_tendsto [FiniteDimensional ℝ H] (hC : Convex ℝ C)
+theorem alternatingProjections_exists_tendsto [ProperSpace H] (hC : Convex ℝ C)
     (hCc : IsClosed C) (hD : Convex ℝ D) (hDc : IsClosed D) (hCD : (C ∩ D).Nonempty)
     {x : ℕ → H} (hx : ∀ k, x (k + 1) = prox (convexIndicator C) (prox (convexIndicator D) (x k))) :
     ∃ z ∈ C ∩ D, Tendsto x atTop (𝓝 z) := by
-  have := FiniteDimensional.completeSpace ℝ H
   obtain ⟨z, hz, h⟩ := alternatingProjections_exists_tendsto_toWeakSpace hC hCc hD hDc hCD hx
   exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
@@ -858,8 +795,23 @@ theorem picard_exists_tendsto_of_odd [CompleteSpace H] {T : H → H} (hT : Lipsc
     ((hT.continuous.tendsto z).comp hz).congr fun k ↦ (hx k).symm
   exact tendsto_nhds_unique h1 (hz.comp (tendsto_add_atTop_nat 1))
 
-variable [CompleteSpace H] (U V : Submodule ℝ H) [U.HasOrthogonalProjection]
-  [V.HasOrthogonalProjection] [(U ⊓ V).HasOrthogonalProjection]
+variable [CompleteSpace H] (U V : Submodule ℝ H)
+
+/-- In a complete space, the intersection of two subspaces with orthogonal projections has an
+orthogonal projection: both are closed, so `U ⊓ V` is closed and complete. -/
+instance hasOrthogonalProjection_inf [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] :
+    (U ⊓ V).HasOrthogonalProjection := by
+  have hU : IsClosed (U : Set H) := U.orthogonal_orthogonal ▸ Uᗮ.isClosed_orthogonal
+  have hV : IsClosed (V : Set H) := V.orthogonal_orthogonal ▸ Vᗮ.isClosed_orthogonal
+  have hUV : IsClosed ((U ⊓ V : Submodule ℝ H) : Set H) := by
+    rw [Submodule.coe_inf]
+    exact hU.inter hV
+  have := hUV.completeSpace_coe
+  infer_instance
+
+section StarProjection
+
+variable [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
 
 /-- **Von Neumann's alternating projection theorem** [BC, Corollary 5.30][BC] (the
 von Neumann–Halperin theorem, here for two closed subspaces; [von Neumann][vonNeumann1949]): for
@@ -930,12 +882,17 @@ theorem vonNeumann_tendsto_pow (v : H) :
   simpa using vonNeumann_tendsto U V (x := fun k ↦ ((U.starProjection ∘L V.starProjection) ^ k) v)
     fun k ↦ by rw [pow_succ']; rfl
 
+end StarProjection
+
 /-- **Von Neumann's theorem** with projections written as `prox` of indicators, the form of
 `ConvexAnalysis.alternatingProjections_exists_tendsto_toWeakSpace`: for closed subspaces the
 alternating projections converge in norm, to `P_{U ∩ V} (x 0)`. -/
-theorem vonNeumann_tendsto_prox {x : ℕ → H} (hx : ∀ k, x (k + 1) =
+theorem vonNeumann_tendsto_prox (hU : IsClosed (U : Set H)) (hV : IsClosed (V : Set H))
+    {x : ℕ → H} (hx : ∀ k, x (k + 1) =
       prox (convexIndicator (U : Set H)) (prox (convexIndicator (V : Set H)) (x k))) :
     Tendsto x atTop (𝓝 (prox (convexIndicator ((U : Set H) ∩ V)) (x 0))) := by
+  have := hU.completeSpace_coe
+  have := hV.completeSpace_coe
   simp_rw [prox_convexIndicator_submodule] at hx
   rw [← Submodule.coe_inf, prox_convexIndicator_submodule]
   exact vonNeumann_tendsto U V hx
@@ -946,8 +903,9 @@ end AlternatingProjections
 
 section Dykstra
 
-/-- [BC, Lemma 30.6][BC] for `m = 0`: if `ρ ≥ 0` is square summable and `σ k = ∑_{j ≤ k} ρ j`,
-then `ρ k σ k < ε` for infinitely many `k`, that is, `liminf ρ k σ k = 0`. Otherwise
+/-- [BC, Lemma 30.6][BC] for `m = 0`: if `ρ` is square summable and `σ k = ∑_{j ≤ k} ρ j`, then
+`ρ k σ k < ε` for infinitely many `k`; no sign of `ρ` is needed. For `ρ ≥ 0` this says
+`liminf ρ k σ k = 0`, the form of [BC]. Otherwise
 `ρ k² ≥ ε² / ((k + 1) ∑ ρ²)` eventually, by Cauchy–Schwarz `σ k² ≤ (k + 1) ∑ ρ²`, and the
 harmonic series would converge. -/
 theorem frequently_mul_sum_lt_of_summable_sq {ρ : ℕ → ℝ} (hs : Summable fun k ↦ ρ k ^ 2) {ε : ℝ}

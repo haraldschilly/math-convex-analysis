@@ -35,7 +35,8 @@ space.
   `ConvexAnalysis.fenchelConjugate_convexIndicator_polarCone`: `ι_{K⊖}* = ι_K` for a closed convex
   cone.
 * `ConvexAnalysis.isProxAt_convexIndicator_pointedCone_iff`: `p = P_K x` iff `p ∈ K`,
-  `x - p ∈ K⊖` and `⟪p, x - p⟫ = 0`.
+  `x - p ∈ K⊖` and `⟪p, x - p⟫ = 0`; `ConvexAnalysis.prox_convexIndicator_properCone_eq_iff` for
+  the projection onto a closed convex cone.
 * `ConvexAnalysis.prox_convexIndicator_add_prox_convexIndicator_polarCone`: **Moreau's
   decomposition** `P_K x + P_{K⊖} x = x`, with `ConvexAnalysis.inner_prox_convexIndicator_polarCone`
   (`P_K x ⊥ P_{K⊖} x`), `ConvexAnalysis.norm_sq_eq_norm_prox_convexIndicator_sq_add` (Pythagoras)
@@ -130,25 +131,16 @@ theorem toPointedCone_polarCone (C : Set H) :
     rw [inner_neg_left] at this
     linarith
 
+/-- The polar cone is Mathlib's inner dual cone of `-C` [BC, Definition 6.22][BC]. -/
+theorem polarCone_eq_innerDual_neg [CompleteSpace H] (C : Set H) :
+    polarCone C = ProperCone.innerDual (-C) :=
+  ProperCone.toPointedCone_injective (toPointedCone_polarCone C)
+
 /-- `C⊖ = -C^*`, the negative of Mathlib's inner dual cone `ProperCone.innerDual C`. -/
 theorem coe_polarCone_eq_neg_innerDual [CompleteSpace H] (C : Set H) :
     (polarCone C : Set H) = -(ProperCone.innerDual C : Set H) := by
   ext u
-  simp only [SetLike.mem_coe, mem_polarCone, mem_neg, ProperCone.mem_innerDual, inner_neg_right]
-  exact forall₂_congr fun _ _ ↦ by constructor <;> intro h <;> linarith
-
-/-- The polar cone is Mathlib's inner dual cone of `-C` [BC, Definition 6.22][BC]. -/
-theorem polarCone_eq_innerDual_neg [CompleteSpace H] (C : Set H) :
-    polarCone C = ProperCone.innerDual (-C) := by
-  ext u
-  rw [mem_polarCone, ProperCone.mem_innerDual]
-  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-  · have := h _ hx
-    rw [inner_neg_left] at this
-    linarith
-  · have := h (x := -x) (by rwa [mem_neg, neg_neg])
-    rw [inner_neg_left] at this
-    linarith
+  simp [mem_polarCone, inner_neg_right]
 
 /-- Polar cones reverse inclusions [BC, Proposition 6.24][BC]. -/
 theorem polarCone_anti (h : C ⊆ D) : polarCone D ≤ polarCone C :=
@@ -242,19 +234,7 @@ theorem polarCone_add (hC : (0 : H) ∈ C) (hD : (0 : H) ∈ D) :
 theorem polarCone_polarCone_eq_innerDual_innerDual [CompleteSpace H] (C : Set H) :
     polarCone (polarCone C : Set H) =
       ProperCone.innerDual (ProperCone.innerDual C : Set H) := by
-  ext x
-  rw [mem_polarCone, ProperCone.mem_innerDual]
-  refine ⟨fun h y hy ↦ ?_, fun h u hu ↦ ?_⟩
-  · have := h (-y) fun z hz ↦ by
-      rw [inner_neg_right]
-      linarith [ProperCone.mem_innerDual.1 (SetLike.mem_coe.1 hy) hz]
-    rw [inner_neg_left] at this
-    linarith
-  · have := h (x := -u) (ProperCone.mem_innerDual.2 fun z hz ↦ by
-      rw [inner_neg_right]
-      linarith [hu z hz])
-    rw [inner_neg_left] at this
-    linarith
+  rw [polarCone_eq_innerDual_neg, coe_polarCone_eq_neg_innerDual, neg_neg]
 
 /-- The **bipolar theorem for closed convex cones**: `K⊖⊖ = K` [BC, Corollary 6.34][BC],
 [R, Theorem 14.1][R]. This is Mathlib's `ProperCone.innerDual_innerDual`. -/
@@ -487,47 +467,32 @@ theorem isProxAt_convexIndicator_pointedCone_iff (K : PointedCone ℝ H) :
 convex cone `K`, without completeness [BC, Proposition 6.28][BC]. -/
 theorem prox_convexIndicator_pointedCone_eq {K : PointedCone ℝ H} (hp : p ∈ K)
     (hxp : x - p ∈ polarCone (K : Set H)) (h : ⟪p, x - p⟫_ℝ = 0) :
-    prox (convexIndicator (K : Set H)) x = p := by
-  refine HasSubgradientAt.prox_eq ?_
-  rw [← mem_subdifferential, subdifferential_convexIndicator, normalCone_pointedCone K hp]
-  exact ⟨hxp, Submodule.mem_orthogonal_singleton_iff_inner_right.2 h⟩
+    prox (convexIndicator (K : Set H)) x = p :=
+  prox_convexIndicator_eq_of_inner_le hp fun y hy ↦ by
+    rw [inner_sub_left, h, sub_zero]
+    exact hxp y hy
 
 variable [CompleteSpace H]
 
-/-- `P_K x` is the nearest point of the closed convex cone `K` to `x`. -/
-theorem isProxAt_prox_convexIndicator (K : ProperCone ℝ H) (x : H) :
-    IsProxAt (convexIndicator (K : Set H)) (prox (convexIndicator (K : Set H)) x) x :=
-  (convexFun_convexIndicator_iff.2 K.toPointedCone.convex).isProxAt_prox
-    (lowerSemicontinuous_convexIndicator_iff.2 K.isClosed) x
-
 /-- The projection onto a closed convex cone `K`: `P_K x = p` iff `p ∈ K`, `x - p ∈ K⊖` and
 `⟪p, x - p⟫ = 0` [BC, Proposition 6.28][BC]. -/
-theorem prox_convexIndicator_eq_iff (K : ProperCone ℝ H) :
+theorem prox_convexIndicator_properCone_eq_iff (K : ProperCone ℝ H) :
     prox (convexIndicator (K : Set H)) x = p ↔
       p ∈ K ∧ x - p ∈ polarCone (K : Set H) ∧ ⟪p, x - p⟫_ℝ = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hp, hxp, h⟩ ↦ prox_convexIndicator_pointedCone_eq (K := K) hp hxp h⟩
   exact h ▸ (isProxAt_convexIndicator_pointedCone_iff (K : PointedCone ℝ H)).1
-    (isProxAt_prox_convexIndicator K x)
-
-/-- `P_K x ∈ K` for a closed convex cone `K`. -/
-theorem prox_convexIndicator_mem (K : ProperCone ℝ H) (x : H) :
-    prox (convexIndicator (K : Set H)) x ∈ K :=
-  ((prox_convexIndicator_eq_iff K).1 rfl).1
+    (Convex.isProxAt_prox_convexIndicator K.toPointedCone.convex K.isClosed x)
 
 /-- **Moreau's decomposition** for a closed convex cone: `P_K x + P_{K⊖} x = x`
-[BC, Theorem 6.30][BC]. -/
+[BC, Theorem 6.30][BC]. This is `ConvexAnalysis.ConvexFun.prox_add_prox_fenchelConjugate` for
+`f = ι_K`, since `ι_K* = ι_{K⊖}`. -/
 theorem prox_convexIndicator_add_prox_convexIndicator_polarCone (K : ProperCone ℝ H) (x : H) :
     prox (convexIndicator (K : Set H)) x + prox (convexIndicator (polarCone (K : Set H) : Set H)) x
       = x := by
-  obtain ⟨hp, hxp, h⟩ := (prox_convexIndicator_eq_iff K).1 (rfl : prox _ x = _)
-  set p := prox (convexIndicator (K : Set H)) x
-  have : prox (convexIndicator (polarCone (K : Set H) : Set H)) x = x - p := by
-    refine prox_convexIndicator_pointedCone_eq (K := (polarCone (K : Set H)).toPointedCone)
-      hxp ?_ ?_
-    · rw [sub_sub_cancel]
-      exact subset_polarCone_polarCone _ hp
-    · rw [sub_sub_cancel, real_inner_comm, h]
-  rw [this, add_sub_cancel]
+  have h := (convexFun_convexIndicator_iff.2 K.toPointedCone.convex).prox_add_prox_fenchelConjugate
+    (lowerSemicontinuous_convexIndicator_iff.2 K.isClosed)
+    (isProper_convexIndicator_iff.2 ⟨0, K.zero_mem⟩) x
+  rwa [fenchelConjugate_convexIndicator_pointedCone K.toPointedCone] at h
 
 /-- `P_{K⊖} x = x - P_K x` for a closed convex cone `K` [BC, Theorem 6.30][BC]. -/
 theorem prox_convexIndicator_polarCone (K : ProperCone ℝ H) (x : H) :
@@ -540,7 +505,7 @@ theorem inner_prox_convexIndicator_polarCone (K : ProperCone ℝ H) (x : H) :
     ⟪prox (convexIndicator (K : Set H)) x,
       prox (convexIndicator (polarCone (K : Set H) : Set H)) x⟫_ℝ = 0 := by
   rw [prox_convexIndicator_polarCone]
-  exact ((prox_convexIndicator_eq_iff K).1 rfl).2.2
+  exact ((prox_convexIndicator_properCone_eq_iff K).1 rfl).2.2
 
 /-- Pythagoras for Moreau's decomposition: `‖x‖² = ‖P_K x‖² + ‖P_{K⊖} x‖²`. Since
 `‖x - P_K x‖ = ‖P_{K⊖} x‖` and `‖x - P_{K⊖} x‖ = ‖P_K x‖`, this is
@@ -579,15 +544,15 @@ theorem prox_convexIndicator_eq_and_eq_iff (K : ProperCone ℝ H) {y z : H} :
   refine ⟨?_, fun ⟨hx, hy, hz, hyz⟩ ↦
     prox_convexIndicator_eq_and_eq_of_add (K := K.toPointedCone) hx hy hz hyz⟩
   rintro ⟨rfl, rfl⟩
-  refine ⟨(prox_convexIndicator_add_prox_convexIndicator_polarCone K x).symm,
-    prox_convexIndicator_mem K x, ?_, inner_prox_convexIndicator_polarCone K x⟩
-  rw [prox_convexIndicator_polarCone]
-  exact ((prox_convexIndicator_eq_iff K).1 rfl).2.1
+  obtain ⟨hp, hxp, -⟩ := (prox_convexIndicator_properCone_eq_iff K).1 (rfl : prox _ x = _)
+  refine ⟨(prox_convexIndicator_add_prox_convexIndicator_polarCone K x).symm, hp, ?_,
+    inner_prox_convexIndicator_polarCone K x⟩
+  rwa [prox_convexIndicator_polarCone]
 
 /-- If `⟪x, x - P_K x⟫ ≤ 0`, then `x ∈ K` [BC, Proposition 6.32][BC]. -/
 theorem mem_of_inner_sub_prox_convexIndicator_nonpos (K : ProperCone ℝ H)
     (h : ⟪x, x - prox (convexIndicator (K : Set H)) x⟫_ℝ ≤ 0) : x ∈ K := by
-  obtain ⟨hp, -, hpx⟩ := (prox_convexIndicator_eq_iff K).1 (rfl : prox _ x = _)
+  obtain ⟨hp, -, hpx⟩ := (prox_convexIndicator_properCone_eq_iff K).1 (rfl : prox _ x = _)
   set p := prox (convexIndicator (K : Set H)) x
   have : ‖x - p‖ ^ 2 ≤ 0 := by
     rw [← real_inner_self_eq_norm_sq, inner_sub_left, hpx, sub_zero]

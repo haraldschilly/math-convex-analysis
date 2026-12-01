@@ -821,17 +821,19 @@ section UniformlyMonotone
 
 variable {x : ℕ → H}
 
-/-- If `‖a k‖ ≤ M` for all `k` and `b k → 0`, then `⟪a k, b k⟫ → 0`. -/
-private theorem tendsto_inner_zero_of_norm_le {a b : ℕ → H} {M : ℝ} (ha : ∀ k, ‖a k‖ ≤ M)
+/-- If `‖a k‖ ≤ M` for all `k` and `b k → 0`, then `⟪a k, b k⟫ → 0`: the inner product of a
+bounded sequence and a null sequence is a null sequence. -/
+theorem tendsto_inner_zero_of_norm_le {a b : ℕ → H} {M : ℝ} (ha : ∀ k, ‖a k‖ ≤ M)
     (hb : Tendsto b atTop (𝓝 0)) : Tendsto (fun k ↦ ⟪a k, b k⟫_ℝ) atTop (𝓝 0) := by
   refine squeeze_zero_norm (fun k ↦ ?_) (by simpa using hb.norm.const_mul M)
   rw [Real.norm_eq_abs]
   exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ha k) (norm_nonneg _))
 
 omit [InnerProductSpace ℝ H] in
-/-- A sequence within distance `M` of `p`, together with `p`, is a bounded set. -/
-private theorem isBounded_insert_range {s : ℕ → H} {p : H} {M : ℝ} (h : ∀ k, ‖s k - p‖ ≤ M) :
-    IsBounded (insert p (range s)) := by
+/-- A sequence within distance `M` of `p`, together with `p`, is a bounded set; the form in which
+the uniform monotonicity of an operator on bounded sets is applied to a sequence and its limit. -/
+theorem isBounded_insert_range_of_norm_sub_le {s : ℕ → H} {p : H} {M : ℝ}
+    (h : ∀ k, ‖s k - p‖ ≤ M) : IsBounded (insert p (range s)) := by
   refine (isBounded_iff_forall_norm_le.2 ⟨M + ‖p‖, ?_⟩).insert p
   rintro _ ⟨k, rfl⟩
   have h1 := norm_le_norm_add_norm_sub' (s k) p
@@ -905,7 +907,7 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
       have h := hT.lipschitzWith.norm_sub_le (x k) z
       rw [hfix, NNReal.coe_one, one_mul] at h
       exact h.trans (hxb k)
-    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hpb)
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hpb)
     have ha : ∀ k, γ⁻¹ • (x k - γ • B (x k) - p k) ∈ A (p k) := fun k ↦
       (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 ((hA.const_smul hγ).sub_resolventMap_mem _)
     have hz' : -B z ∈ A z := by
@@ -930,7 +932,7 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
       (fun k ↦ norm_sub_le_norm_sub_add_norm_sub (x k) (p k) z) ?_
     simpa using hxp.norm.add hp0
   · -- `B` uniformly monotone: `φ ‖x k - z‖ ≤ ⟪x k - z, B (x k) - B z⟫`
-    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hxb)
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hxb)
     exact hφ.tendsto_zero (fun k ↦ norm_nonneg _)
       (fun k ↦ hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) (mem_singleton _)
         (mem_singleton _))
@@ -1071,7 +1073,7 @@ theorem IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone
     ring
   rcases hunif with hU | hU
   · -- `A` uniformly monotone on bounded sets
-    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hPb)
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hPb)
     have hle : ∀ k, φ ‖P k - p‖ ≤
         ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
       have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hPa k) haA
@@ -1082,7 +1084,7 @@ theorem IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone
     refine ⟨hPp, ?_⟩
     simpa using hD.add hPp
   · -- `B` uniformly monotone on bounded sets
-    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hQb')
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hQb')
     have hle : ∀ k, φ ‖Q k - p‖ ≤
         ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
       have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hQb k) haB

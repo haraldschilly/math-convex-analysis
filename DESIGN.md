@@ -73,6 +73,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   the descent inequality as hypothesis, `_real` for the form on `ℝ` instead of `ι → ℝ`, `_deriv` for the scalar form
   `f : 𝕜 → 𝕜` with `HasDerivWithinAt`.
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it.
+- Lemmas on Mathlib's predicates, such as `Convex.foo` or `LowerSemicontinuous.foo`, are declared in the namespace
+  `ConvexAnalysis` (as `ConvexAnalysis.Convex.foo`). Inside `namespace ConvexAnalysis` dot notation `hC.foo` does
+  not resolve them, so the library calls them as `Convex.foo hC …`; after `open ConvexAnalysis`, `hC.foo` works.
+- Finite dimension is `[ProperSpace E]` where the proof works with it (directly, or through Mathlib's
+  `FiniteDimensional.of_locallyCompactSpace`): `[FiniteDimensional ℝ E]` gives `ProperSpace E` by instance, and for
+  real normed spaces the two are equivalent. Older files still state `[FiniteDimensional ℝ E]`.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`.
 - Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`.

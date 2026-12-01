@@ -28,7 +28,9 @@ of `x` is a `z` with `x ∘ φ ⇀ z` for some strictly monotone `φ`; statement
 
 In a real locally convex space `E`:
 
-* `ConvexAnalysis.tendsto_toWeakSpace_of_tendsto`: convergence implies weak convergence, and
+* `ConvexAnalysis.tendsto_toWeakSpace_of_tendsto`: convergence implies weak convergence
+  (`ConvexAnalysis.tendsto_toWeakSpace_of_tendsto_sub`: `x ⇀ z` and `y k - x k → 0` give `y ⇀ z`),
+  and
   `ConvexAnalysis.tendsto_apply_of_tendsto_toWeakSpace`: weak convergence implies convergence of
   `φ (x k)` for every continuous linear functional `φ`.
 * `ConvexAnalysis.Convex.isClosed_image_toWeakSpace`: closed convex sets are weakly closed, and
@@ -115,6 +117,16 @@ theorem tendsto_toWeakSpace_of_tendsto {ι : Type*} {l : Filter ι} {x : ι → 
     (h : Tendsto x l (𝓝 z)) :
     Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z)) :=
   (WeakSpace.continuous_toWeakSpace.tendsto z).comp h
+
+omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] in
+/-- If `x ⇀ z` and `y k - x k → 0`, then `y ⇀ z`. -/
+theorem tendsto_toWeakSpace_of_tendsto_sub {ι : Type*} {l : Filter ι} {x y : ι → E} {z : E}
+    (hx : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z)))
+    (hxy : Tendsto (fun k ↦ y k - x k) l (𝓝 0)) :
+    Tendsto (fun k ↦ toWeakSpace ℝ E (y k)) l (𝓝 (toWeakSpace ℝ E z)) := by
+  have h := hx.add (tendsto_toWeakSpace_of_tendsto hxy)
+  simp only [← map_add, add_sub_cancel, map_zero, add_zero] at h
+  exact h
 
 omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] in
 /-- Weak convergence implies convergence of `φ (x k)` for every continuous linear functional
@@ -244,8 +256,8 @@ theorem tendsto_toWeakSpace_unique {ι : Type*} {l : Filter ι} [l.NeBot] {x : �
     (h' : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z'))) : z = z' :=
   (toWeakSpace ℝ E).injective (tendsto_nhds_unique h h')
 
-/-- In finite dimension, weak convergence implies convergence in norm. -/
-theorem tendsto_of_tendsto_toWeakSpace [FiniteDimensional ℝ E] {x : ℕ → E} {z : E}
+/-- In finite dimension (a proper space), weak convergence implies convergence in norm. -/
+theorem tendsto_of_tendsto_toWeakSpace [ProperSpace E] {x : ℕ → E} {z : E}
     (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
     Tendsto x atTop (𝓝 z) := by
   have hb := isBounded_range_of_tendsto_toWeakSpace h
