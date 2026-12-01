@@ -577,6 +577,21 @@ active indices); the prox of `γ e_μ f` ([BC, Proposition 24.8 (vii)]); cocoerc
 ([BC, Proposition 23.21]); the uniformly monotone cases ([BC, Theorem 26.11 (v), (vi), Theorem 26.14 (iii)]); the dual
 problem of [BC, Corollary 28.3 (i)]; Tseng, Peaceman–Rachford, ADMM.
 
+## M14. Remaining basic theory and primal–dual methods
+
+The topics of [BC] the library does not cover yet, and the splitting methods built on M13. Theorem numbers are
+added once checked against the book.
+- [ ] polar sets and cones: the bipolar theorem, the polar cone, Moreau's decomposition `x = P_K x + P_{K°} x` for a
+  closed convex cone `K`, normal cones and projections onto cones
+- [ ] sums of maximal monotone operators: Rockafellar's sum theorem, the Brezis–Haraux theorem
+- [ ] uniformly and strongly convex functions and uniformly monotone operators, quasiconvex functions; the uniformly
+  monotone cases of forward–backward and Douglas–Rachford
+- [ ] recession cones and recession functions; existence of minimizers without coercivity
+- [ ] best approximation: alternating projections (von Neumann), Dykstra's and Haugazeau's algorithms
+- [ ] Tseng's forward–backward–forward method and the Peaceman–Rachford method
+- [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method
+- [ ] the open items of M13 (see above), where they fit
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
