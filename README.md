@@ -12,7 +12,10 @@ ball arithmetic, and computer-assisted existence proofs with the radii polynomia
 checks as well. The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*
 (2nd ed., 2017).
 
-**Website with the API documentation:** <https://dev.harald.schil.ly/math-convex-analysis/>
+**Website:** [overview](https://dev.harald.schil.ly/math-convex-analysis/) (this page),
+[API documentation](https://dev.harald.schil.ly/math-convex-analysis/docs/) (doc-gen4) and
+[declaration map](https://dev.harald.schil.ly/math-convex-analysis/leanviz/) (every declaration with what it uses and
+what uses it).
 
 **Papers:**
 - H. Schilly, Claude (Opus 5.5), *Convex analysis and optimization in Lean 4*, technical report on this library,
