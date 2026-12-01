@@ -76,8 +76,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`.
 - Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`.
-- Smoothness and cocoercivity are explicit inequalities with a separate gradient `f'` and `L : ℝ`; averaged and
-  firmly nonexpansive maps are predicates whose definitions are the inequalities.
+- Smoothness and cocoercivity are explicit inequalities with a separate gradient `f'` and `L : ℝ`; averaged,
+  firmly nonexpansive and firmly quasinonexpansive maps are predicates whose definitions are the inequalities;
+  demiclosedness of `id - T` is a hypothesis in sequential form, not a definition.
 - Projections onto a set `C` are `prox (convexIndicator C)`. Polar cones are `ProperCone`s, like Mathlib's
   `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a `PointedCone`, or for
   nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.

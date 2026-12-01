@@ -623,7 +623,18 @@ added once checked against the book.
   Not done: `rec C = (bar C)⊖` and the barrier cone [BC, Proposition 6.49(v)], the sequential characterizations
   [BC, Proposition 6.51], sums and compositions [BC, Proposition 9.30(vi), (vii)], `rec f* = σ_{dom f}` for `f`
   that are not lsc [R, Theorem 13.3]
-- [ ] best approximation: alternating projections (von Neumann), Dykstra's and Haugazeau's algorithms
+- [x] best approximation (`BestApproximation.lean`): the projection theorem [BC, Theorem 3.16]; firmly
+  quasinonexpansive maps [BC, Definition 4.1] with `Fix T = ⋂ H(x, T x)` [BC, Corollary 4.25]; Haugazeau's
+  `Q(x, y, z)` as the projection onto `H(x, y) ∩ H(y, z)` [BC, Definition 29.24, Corollary 29.25]; strong
+  convergence to a projection [BC, Proposition 4.21] (bound for every `k`); alternating projections converge
+  weakly [BC, Corollary 5.26] (two sets), in norm in finite dimension; odd nonexpansive iterations
+  [BC, Theorem 5.14 (ii)] and von Neumann's theorem for two closed subspaces [BC, Corollary 5.30]; Dykstra's
+  algorithm for two sets [BC, Theorem 30.7] with [BC, Lemma 30.6] for `m = 0`; Haugazeau's algorithm
+  [BC, Theorem 30.8, Corollaries 30.10, 30.15], for one firmly nonexpansive map (resolvents: [BC, Corollary 30.11]).
+  Not done: Dykstra for `m` sets, von Neumann–Halperin for `m` affine subspaces and POCS with `m` sets
+  [BC, Theorem 5.23, Corollaries 5.24, 5.30], [BC, Corollary 30.9] (subgradient projectors), the strongly
+  convergent forward–backward method [BC, Corollary 30.12, Example 30.13], Halpern-type iterations
+  [BC, Section 30.1]
 - [ ] Tseng's forward–backward–forward method and the Peaceman–Rachford method
 - [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method
 - [ ] the open items of M13 (see above), where they fit
