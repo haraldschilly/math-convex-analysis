@@ -211,15 +211,6 @@ section Operations
 
 variable {X X' Y Y' G : NonemptyInterval ℝ} {x y : ℝ}
 
-/-- Membership in an interval `X = [a, b]`: `a ≤ x ≤ b`. -/
-theorem mem_iff : x ∈ X ↔ X.fst ≤ x ∧ x ≤ X.snd := Iff.rfl
-
-/-- An interval denotes the set `Icc a b` of its points. -/
-theorem coe_eq_Icc (X : NonemptyInterval ℝ) : (X : Set ℝ) = Icc X.fst X.snd := rfl
-
-/-- The order of `NonemptyInterval` is inclusion: `[a, b] ≤ [c, d]` iff `c ≤ a` and `b ≤ d`. -/
-theorem le_iff : X ≤ Y ↔ Y.fst ≤ X.fst ∧ X.snd ≤ Y.snd := Iff.rfl
-
 /-- The lower endpoint is a point of the interval. -/
 theorem fst_mem (X : NonemptyInterval ℝ) : X.fst ∈ X := ⟨le_rfl, X.fst_le_snd⟩
 
@@ -235,9 +226,8 @@ theorem le_of_forall_mem (h : ∀ x ∈ X, x ∈ Y) : X ≤ Y :=
   NonemptyInterval.coe_subset_coe.1 h
 
 /-- Two points of an interval differ by at most its length. -/
-theorem abs_sub_le_length (hx : x ∈ X) (hy : y ∈ X) : |x - y| ≤ X.length := by
-  rw [NonemptyInterval.length, abs_sub_le_iff]
-  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2]
+theorem abs_sub_le_length (hx : x ∈ X) (hy : y ∈ X) : |x - y| ≤ X.length :=
+  Real.dist_le_of_mem_Icc hx hy
 
 /-- A subinterval is not longer than the interval. -/
 theorem length_mono (h : X ≤ Y) : X.length ≤ Y.length := by
@@ -267,9 +257,6 @@ protected theorem add_le_iff : X + Y ≤ G ↔ ∀ x ∈ X, ∀ y ∈ Y, x + y �
 /-- Negation is exact. -/
 theorem coe_neg (X : NonemptyInterval ℝ) : ((-X : NonemptyInterval ℝ) : Set ℝ) = -(X : Set ℝ) :=
   (neg_Icc _ _).symm
-
-/-- The **inclusion property** of interval negation. -/
-theorem neg_mem_neg (hx : x ∈ X) : -x ∈ -X := NonemptyInterval.neg_mem_neg X x hx
 
 /-- **Inclusion isotonicity** of interval negation. -/
 theorem neg_mono (hX : X ≤ X') : -X ≤ -X' :=
@@ -360,7 +347,7 @@ theorem mag_nonneg (X : NonemptyInterval ℝ) : 0 ≤ mag X := (abs_nonneg _).tr
 /-- Every point of `X` has absolute value at most `|X|`. -/
 theorem abs_le_mag (hx : x ∈ X) : |x| ≤ mag X := by
   rw [abs_le, mag]
-  have := mem_iff.1 hx
+  have := NonemptyInterval.mem_def.1 hx
   constructor
   · linarith [neg_abs_le X.fst, le_max_left |X.fst| |X.snd|]
   · linarith [le_abs_self X.snd, le_max_right |X.fst| |X.snd|]
@@ -388,7 +375,7 @@ theorem mig_le_mag (X : NonemptyInterval ℝ) : mig X ≤ mag X :=
 
 /-- `0 ∉ [a, b]` iff `0 < a` or `b < 0`. -/
 protected theorem zero_notMem_iff : (0 : ℝ) ∉ X ↔ 0 < X.fst ∨ X.snd < 0 := by
-  rw [mem_iff, not_and_or, not_le, not_le]
+  rw [NonemptyInterval.mem_def, not_and_or, not_le, not_le]
 
 /-- An interval not containing `0` has positive mignitude. -/
 theorem mig_pos (h : (0 : ℝ) ∉ X) : 0 < mig X := by
@@ -449,7 +436,7 @@ theorem exists_mul_eq_snd (X Y : NonemptyInterval ℝ) : ∃ x ∈ X, ∃ y ∈ 
 
 /-- The points of `X - c` are the numbers `x - c` with `x ∈ X`. -/
 theorem mem_sub_pure_iff {c : ℝ} : x ∈ X - NonemptyInterval.pure c ↔ x + c ∈ X := by
-  simp only [mem_iff, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub]
+  simp only [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub]
   simp only [NonemptyInterval.pure]
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
@@ -698,7 +685,7 @@ def box (X : ι → NonemptyInterval ℝ) : Set (ι → ℝ) :=
 
 /-- Membership in a box is membership of every coordinate in its side. -/
 theorem mem_box : x ∈ box X ↔ ∀ i, x i ∈ X i := by
-  simp only [box, mem_Icc, Pi.le_def, mem_iff]
+  simp only [box, mem_Icc, Pi.le_def, NonemptyInterval.mem_def]
   exact ⟨fun h i ↦ ⟨h.1 i, h.2 i⟩, fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2⟩⟩
 
 /-- The box is monotone in the interval vector. -/
@@ -737,7 +724,7 @@ theorem ofCorners_mono {a' b' : ι → ℝ} (hab : a ≤ b) (h : Icc a b ⊆ Icc
   have hb := (h (right_mem_Icc.2 hab)).2
   have hab' := ha.trans (hab.trans hb)
   intro i
-  simp only [ofCorners, le_iff, min_eq_left (hab i), max_eq_right (hab i),
+  simp only [ofCorners, NonemptyInterval.le_def, min_eq_left (hab i), max_eq_right (hab i),
     min_eq_left (hab' i), max_eq_right (hab' i)]
   exact ⟨ha i, hb i⟩
 
@@ -995,7 +982,7 @@ theorem eval_mem_of_intervalEval_eq_some (h : e.intervalEval X = some F) (hx : x
     exact add_mem_add (ih₁ h₁) (ih₂ h₂)
   | neg e ih =>
     obtain ⟨F, h₁, rfl⟩ := intervalEval_neg_eq_some.1 h
-    exact neg_mem_neg (ih h₁)
+    exact NonemptyInterval.neg_mem_neg _ _ (ih h₁)
   | mul e₁ e₂ ih₁ ih₂ =>
     obtain ⟨F₁, F₂, h₁, h₂, rfl⟩ := intervalEval_mul_eq_some.1 h
     exact mul_mem_mul (ih₁ h₁) (ih₂ h₂)
@@ -1721,10 +1708,8 @@ variable [Fintype ι]
 standard basis (the partial derivatives, for a derivative). -/
 theorem apply_eq_sum [DecidableEq ι] (L : StrongDual ℝ (ι → ℝ)) (v : ι → ℝ) :
     L v = ∑ i, v i * L (Pi.single i 1) := by
-  have h (i : ι) : (Pi.single i 1 : ι → ℝ) = fun j ↦ if i = j then 1 else 0 := by
-    ext j
-    simp [Pi.single_apply, eq_comm]
-  simpa [h] using (L : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ v
+  conv_lhs => rw [pi_eq_sum_univ' v]
+  simp [map_sum, map_smul]
 
 /-- The **mean value form** `f(c) + ∑ i, G i · (X i - c i)` on the interval vector `X` with
 center `c`, for the value `fc = f c` and intervals `G i` that enclose the partial derivatives of
@@ -2209,7 +2194,7 @@ def toInclusion (X : NonemptyInterval ℝ) : Inclusion.Interval ℝ := ⟨X.fst,
 theorem toSet_toInclusion (X : NonemptyInterval ℝ) :
     Inclusion.ToSet.toSet (toInclusion X) = (X : Set ℝ) := by
   ext x
-  simp [Inclusion.ToSet.toSet, Inclusion.Interval.toSet, toInclusion, mem_iff]
+  simp [Inclusion.ToSet.toSet, Inclusion.Interval.toSet, toInclusion, NonemptyInterval.mem_def]
 
 /-- The multiplication of the `inclusion` tactic (`Inclusion.Interval.mul`, which selects the
 products of endpoints by the signs of the endpoints) contains the exact product
@@ -2283,7 +2268,7 @@ theorem ofInclusion_eq_some_iff : ofInclusion f I = some X ↔
 `x ∈ I.map f`, the membership of the `inclusion` tactic. -/
 theorem mem_ofInclusion_iff (h : ofInclusion f I = some X) {x : ℝ} : x ∈ X ↔ x ∈ I.map f := by
   obtain ⟨a, b, rfl, h1, h2⟩ := ofInclusion_eq_some_iff.1 h
-  rw [Inclusion.Interval.mem_map_iff, mem_iff, h1, h2]
+  rw [Inclusion.Interval.mem_map_iff, NonemptyInterval.mem_def, h1, h2]
   simp
 
 /-- A finite interval `X` of reals is the conversion of `toInclusion X`. -/

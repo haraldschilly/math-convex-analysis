@@ -405,11 +405,7 @@ variable {x : ℕ → H} {xs : H}
 is needed. -/
 theorem gradient_eq_zero_of_isMinOn {u : H} (hf' : HasGradientAt f u xs)
     (hxs : IsMinOn f univ xs) : u = 0 := by
-  have h : HasSubgradientAt (fun y ↦ (f y : EReal)) 0 xs := by
-    rw [hasSubgradientAt_coe_iff]
-    intro y
-    simpa using isMinOn_iff.1 hxs y (mem_univ y)
-  exact (h.eq_of_hasGradientAt hf').symm
+  simpa using (hxs.isLocalMin Filter.univ_mem).hasFDerivAt_eq_zero hf'.hasFDerivAt
 
 /-- A point `x⋆` minimizes a convex `f` with gradient `f' x⋆` at `x⋆` iff `f' x⋆ = 0`. -/
 theorem isMinOn_univ_iff_gradient_eq_zero (hf : ConvexOn ℝ univ f)

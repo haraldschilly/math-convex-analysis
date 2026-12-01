@@ -198,11 +198,10 @@ theorem inner_sub_add_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) {y p v : V} (
 theorem eq_of_isMaxOn_inner_sub (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p q : V}
     (hp : p ∈ Q) (hpmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (hq : q ∈ Q)
     (hqmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q q) : p = q := by
-  have h1 := inner_sub_add_le_of_isMaxOn hΦ hp hpmax hq
-  have h2 : ⟪y, p⟫_ℝ - Φ p ≤ ⟪y, q⟫_ℝ - Φ q := hqmax hp
-  have h3 : ‖q - p‖ ^ 2 ≤ 0 := by nlinarith
-  have h4 : ‖q - p‖ = 0 := by nlinarith [norm_nonneg (q - p)]
-  exact (sub_eq_zero.1 (norm_eq_zero.1 h4)).symm
+  have hs : StrictConvexOn ℝ Q (fun u ↦ Φ u - ⟪y, u⟫_ℝ) :=
+    (hΦ.strictConvexOn hκ).sub_concaveOn ((innerₗ V y).concaveOn hΦ.1)
+  exact hs.eq_of_isMinOn (fun u hu ↦ by have := hpmax hu; simp at this ⊢; linarith)
+    (fun u hu ↦ by have := hqmax hu; simp at this ⊢; linarith) hp hq
 
 /-- **Existence of the maximizer** of `⟪y, ·⟫ - Φ` on a nonempty closed `Q` in a complete space,
 for `Φ` `κ`-strongly convex (`κ > 0`) and lower semicontinuous on `Q`. It is the proximal point of

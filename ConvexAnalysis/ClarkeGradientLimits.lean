@@ -209,20 +209,16 @@ variable [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H] {μ : Meas
   [μ.IsAddHaarMeasure]
 
 /-- **Fubini along lines**: for a null set `N` and a direction `v`, for almost every `y` the line
-`s ↦ y + s • v` meets `N` in a null set of parameters. -/
+`s ↦ y + s • v` meets `N` in a null set of parameters. The case `L = toSpanSingleton v` of
+Mathlib's `MeasureTheory.ae_ae_add_linearMap_mem_iff`. -/
 theorem ae_ae_add_smul_notMem {N : Set H} (hN : μ N = 0) (v : H) :
     ∀ᵐ y ∂μ, ∀ᵐ s : ℝ, y + s • v ∉ N := by
-  obtain ⟨N', hNN', hN'm, hN'0⟩ := exists_measurable_superset_of_null hN
-  have hT : MeasurableSet {p : H × ℝ | p.1 + p.2 • v ∈ N'} :=
-    hN'm.preimage (by fun_prop : Continuous fun p : H × ℝ ↦ p.1 + p.2 • v).measurable
-  have h0 : μ.prod volume {p : H × ℝ | p.1 + p.2 • v ∈ N'} = 0 := by
-    rw [Measure.prod_apply_symm hT]
-    have h : ∀ s : ℝ, μ {y | y + s • v ∈ N'} = 0 := fun s ↦ by
-      rw [show {y | y + s • v ∈ N'} = (· + s • v) ⁻¹' N' from rfl, measure_preimage_add_right]
-      exact hN'0
-    simp [h]
-  filter_upwards [Measure.measure_ae_null_of_prod_null h0] with y hy
-  exact ae_iff.2 (measure_mono_null (fun s hs ↦ hNN' (not_not.1 hs)) hy)
+  have h := (ae_ae_add_linearMap_mem_iff (LinearMap.toSpanSingleton ℝ H v) volume μ
+    (measurableSet_toMeasurable μ N).compl).2
+    (measure_eq_zero_iff_ae_notMem.1 (by rwa [measure_toMeasurable]))
+  filter_upwards [h] with y hy
+  filter_upwards [hy] with s hs
+  exact fun hN' ↦ hs (subset_toMeasurable μ N hN')
 
 /-- **Rademacher's theorem** near `x`: the points of the interior of `U` at which a function
 Lipschitz on `U` is not differentiable form a null set. -/
