@@ -7,7 +7,7 @@ module
 
 public import ConvexAnalysis.BallArithmetic
 public import ConvexAnalysis.HansenSengupta
-public import ConvexAnalysis.IntervalDyadic
+public import ConvexAnalysis.IntervalBranchAndBound
 public import ConvexAnalysis.RadiiPolynomial
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 meta import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
@@ -43,6 +43,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `v 0 = 1` of a rational matrix, in the unknowns `λ, v 1, …, v n`.
 * `ConvexAnalysis.RatArithExpr.mulSelfSystem A`: the system `X * X - A = 0` of a rational square
   matrix, in the entries of `X`, flattened by `ConvexAnalysis.matrixFinEquiv`.
+* `ConvexAnalysis.sixHumpCamel`: the six-hump camel function, a test function of global
+  optimization.
 
 ## Main statements
 
@@ -78,6 +80,15 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `v = (1, 1 + √3, 2 + √3)`.
 * `ConvexAnalysis.existsUnique_matrix_sqrt`: the matrix `[[4, 1], [2, 3]]` has exactly one square
   root within `10⁻¹⁴` (entrywise) of its principal square root.
+* `ConvexAnalysis.exists_isMinOn_sixHumpCamel`: the six-hump camel function attains its minimum
+  on `[-2, 2] × [-1, 1]`, and the minimum lies in `[-1.035, -1.03162]`, by the branch and bound
+  minimum test `ConvexAnalysis.RatArithExpr.minimumTest`.
+* `ConvexAnalysis.mul_exp_neg_lt`,
+  `ConvexAnalysis.lt_sub_one_mul_sub_two_mul_sub_three_mul_sub_four`:
+  `x e⁻ˣ < 0.3679` on `[0, 10]` and `(x - 1)(x - 2)(x - 3)(x - 4) > -1.01` on `[0, 5]`, by the
+  strict bound tests of `ConvexAnalysis.IntervalBranchAndBound`.
+* `ConvexAnalysis.not_exists_sq_add_sq_eq_one_and_mul_eq`: `x² + y² = 1`, `x y = 0.51` has no real
+  solution, by the exclusion test `ConvexAnalysis.RatArithExpr.exclusionTest`.
 
 ## Implementation notes
 
@@ -88,7 +99,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 * The precision of `dyadic_interval` is set by hand: `prec := 50` (dyadic numbers with
   resolution `2⁻⁵⁰`) resolves the tight defect bound `Y = 10⁻¹¹`, since
   `|a f(x₀)| ≈ 0.98 · 10⁻¹¹` (the tactic proves `9.7 · 10⁻¹² ≤ |a f(x₀)|` and refutes
-  `|a f(x₀)| ≤ 9 · 10⁻¹²`). The whole file is checked in a few seconds.
+  `|a f(x₀)| ≤ 9 · 10⁻¹²`). The whole file is checked in about `12` seconds, most of it in the
+  branch and bound examples at the end.
 * Ball arithmetic. `ConvexAnalysis.Ball ℝ` has real centers and radii, so a ball computation is
   checked by `norm_num` on its center and radius, not by the kernel's dyadic evaluation of
   `dyadic_interval`; there is no `inclusion` extension for balls yet.
@@ -112,6 +124,14 @@ written into the statements as decimal literals; inside Lean they are exact rati
   eigenvalue; this is the formulation going back to Krawczyk ([Rump, Section 13.4][Rump2010]).
 * Matrix square roots. The unknowns are the entries of `X`, flattened row by row
   (`ConvexAnalysis.matrixFinEquiv`, by `finProdFinEquiv`), since the test works on `Fin n`.
+* Branch and bound. The bound, minimum and exclusion tests bisect the box adaptively
+  (`ConvexAnalysis.DyadicInterval.allPieces`) and are checked by `decide +kernel` at the precision
+  `2⁻³⁰`, which is far below the tolerances. Their kernel checks take `1`–`3.5` seconds each, much
+  longer than the Krawczyk tests, since every box costs up to a few hundred interval operations:
+  the four examples test `201`, `61`, `59` and `299` boxes. The form of the expression matters:
+  the camel function is evaluated as `x² ((x² - 63/20)² / 3 + 277/400) + x y + 4 (y² - 1/2)² - 1`
+  (equal by `ring`), with a much tighter natural extension than the expanded form, which needs
+  `3229` boxes for the same test; its symmetry `f (-x, -y) = f (x, y)` halves the box.
 
 ## References
 
@@ -124,7 +144,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 
 computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
 arithmetic, `dyadic_interval`, Krawczyk test, Hansen–Sengupta test, omega constant, complex root,
-eigenpair, matrix square root
+eigenpair, matrix square root, branch and bound, verified global minimum, six-hump camel
+function, exclusion test
 -/
 
 @[expose] public section
@@ -630,5 +651,116 @@ theorem existsUnique_matrix_sqrt :
   rw [hA] at h
   refine (existsUnique_congr fun X ↦ ?_).1 h
   simp [Fin.forall_fin_two, and_assoc]
+
+
+/-! ### Verified bounds, a global minimum and an exclusion by branch and bound
+
+The tests of `ConvexAnalysis.IntervalBranchAndBound` bisect a box until the natural interval
+extension or the mean value form of an expression proves the bound on every piece. As above,
+`decide +kernel` checks the computation and `simp` and `ring` translate the expressions. -/
+
+/-- The **six-hump camel function** `(4 - 2.1 x² + x⁴ / 3) x² + x y + (-4 + 4 y²) y²`, a standard
+test function of global optimization. On `[-2, 2] × [-1, 1]` it has six local minima, and its
+global minimum `-1.0316284535…` is attained at the two points `±(0.0898…, -0.7126…)`
+(`ConvexAnalysis.exists_isMinOn_sixHumpCamel`). -/
+noncomputable def sixHumpCamel (x y : ℝ) : ℝ :=
+  (4 - 2.1 * x ^ 2 + x ^ 4 / 3) * x ^ 2 + x * y + (-4 + 4 * y ^ 2) * y ^ 2
+
+/-- The six-hump camel function as an expression with rational constants, in the form
+`x² ((x² - 63/20)² / 3 + 277/400) + x y + 4 (y² - 1/2)² - 1`, whose natural interval extension is
+much tighter than that of the expanded form. -/
+private def sixHumpCamelExpr : RatArithExpr (Fin 2) :=
+  .var 0 ^ 2 * (.const (1 / 3) * (.var 0 ^ 2 - .const (63 / 20)) ^ 2 + .const (277 / 400)) +
+    .var 0 * .var 1 + .const 4 * (.var 1 ^ 2 - .const (1 / 2)) ^ 2 - .const 1
+
+/-- **The global minimum of the six-hump camel function, verified by branch and bound**: on
+`[-2, 2] × [-1, 1]` the function `ConvexAnalysis.sixHumpCamel` attains its minimum, and the
+minimum lies in `[-1.035, -1.03162]`. The minimum test `ConvexAnalysis.RatArithExpr.minimumTest`
+runs on the half `[0, 2] × [-1, 1]`, which suffices since `f (-x, -y) = f (x, y)`: the upper
+bound `-1.03162` bounds the value `-1.03162842…` at `(0.0898, -0.7126)`, and the lower bound
+`-1.035` is proved on every piece of an adaptive bisection, by the natural interval extension
+or, on pieces of width at most `1/64`, by the mean value form
+(`ConvexAnalysis.RatArithExpr.exists_isMinOn_of_minimumTest`). The function is evaluated in the
+form `x² ((x² - 63/20)² / 3 + 277/400) + x y + 4 (y² - 1/2)² - 1`, equal to it by `ring`. The
+kernel check takes about `3.5` seconds (`201` boxes); the lower bound `-1.032` would take about
+`8` seconds and `1.5` GB more memory. -/
+theorem exists_isMinOn_sixHumpCamel :
+    ∃ p ∈ Icc (-2 : ℝ) 2 ×ˢ Icc (-1 : ℝ) 1,
+      IsMinOn (fun p : ℝ × ℝ ↦ sixHumpCamel p.1 p.2) (Icc (-2) 2 ×ˢ Icc (-1) 1) p ∧
+        sixHumpCamel p.1 p.2 ∈ Icc (-1.035) (-1.03162) := by
+  obtain ⟨x, hx, hmin, hval⟩ := RatArithExpr.exists_isMinOn_of_minimumTest (prec := 30)
+    (e := sixHumpCamelExpr) (lo := ![0, -1]) (hi := ![2, 1]) (p := ![0.0898, -0.7126])
+    (L := -1.035) (U := -1.03162) (depth := 40) (mvfWidth := 1 / 64) (by decide +kernel)
+  have he : ∀ z : Fin 2 → ℝ,
+      ArithExpr.eval z sixHumpCamelExpr.toArithExpr = sixHumpCamel (z 0) (z 1) := fun z ↦ by
+    simp only [sixHumpCamelExpr, RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval,
+      RatArithExpr.add_eq, RatArithExpr.mul_eq, RatArithExpr.pow_eq, RatArithExpr.sub_eq,
+      sixHumpCamel]
+    push_cast
+    ring
+  simp only [he] at hmin hval
+  have hmem : ∀ a b : ℝ, 0 ≤ a → a ≤ 2 → -1 ≤ b → b ≤ 1 →
+      ![a, b] ∈ Icc (fun i ↦ ((![0, -1] : Fin 2 → ℚ) i : ℝ))
+        fun i ↦ ((![2, 1] : Fin 2 → ℚ) i : ℝ) := fun a b h₁ h₂ h₃ h₄ ↦
+    ⟨fun i ↦ by fin_cases i <;> simp [*], fun i ↦ by fin_cases i <;> simp [*]⟩
+  have hx₀ := hx.1 0
+  have hx₁ := hx.1 1
+  have hx₀' := hx.2 0
+  have hx₁' := hx.2 1
+  simp at hx₀ hx₁ hx₀' hx₁'
+  have hval' : sixHumpCamel (x 0) (x 1) ∈ Icc (-1.035 : ℝ) (-1.03162) := by
+    simpa [Rat.cast_neg, Rat.cast_ofScientific] using hval
+  refine ⟨(x 0, x 1), ⟨⟨by linarith, hx₀'⟩, hx₁, hx₁'⟩, fun q ⟨⟨hq₁, hq₂⟩, hq₃, hq₄⟩ ↦ ?_, hval'⟩
+  rcases le_total 0 q.1 with h | h
+  · simpa using hmin (hmem q.1 q.2 h hq₂ hq₃ hq₄)
+  · have := hmin (hmem (-q.1) (-q.2) (by linarith) (by linarith) (by linarith) (by linarith))
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mem_ofPred_eq] at this
+    exact this.trans_eq (by simp only [sixHumpCamel]; ring)
+
+/-- **A strict upper bound with the exponential, by branch and bound**: `x e⁻ˣ < 0.3679` for
+`0 ≤ x ≤ 10`; the maximum is `1/e = 0.36787944…` at `x = 1`, so the margin is about `2 · 10⁻⁵`.
+The strict upper bound test `ConvexAnalysis.RatArithExpr.strictUpperBoundTest` succeeds mostly by
+the mean value form (on `26` of the `31` final pieces; the natural extension alone needs `1755`
+boxes instead of `61`; `ConvexAnalysis.RatArithExpr.eval_lt_of_strictUpperBoundTest`); the
+kernel check takes about `2.4` seconds, most of it in the dyadic exponential. -/
+theorem mul_exp_neg_lt : ∀ x ∈ Icc (0 : ℝ) 10, x * Real.exp (-x) < 0.3679 := by
+  have h := RatArithExpr.eval_lt_of_strictUpperBoundTest (prec := 30)
+    (e := .var 0 * .exp (-.var 0)) (lo := ![0]) (hi := ![10]) (c := 0.3679) (depth := 40)
+    (mvfWidth := 4) (by decide +kernel)
+  intro x hx
+  simpa [RatArithExpr.toArithExpr, ArithExpr.eval] using
+    h ![x] ⟨fun i ↦ by fin_cases i; simp [hx.1], fun i ↦ by fin_cases i; simp [hx.2]⟩
+
+/-- **A polynomial bounded below, by branch and bound**: `(x - 1)(x - 2)(x - 3)(x - 4) > -1.01`
+for `0 ≤ x ≤ 5`; the minimum `-1` is attained at `x = (5 ± √5) / 2`. The strict lower bound test
+`ConvexAnalysis.RatArithExpr.strictLowerBoundTest` succeeds
+(`ConvexAnalysis.RatArithExpr.lt_eval_of_strictLowerBoundTest`); the kernel check takes about
+`1` second. -/
+theorem lt_sub_one_mul_sub_two_mul_sub_three_mul_sub_four :
+    ∀ x ∈ Icc (0 : ℝ) 5, -1.01 < (x - 1) * (x - 2) * (x - 3) * (x - 4) := by
+  have h := RatArithExpr.lt_eval_of_strictLowerBoundTest (prec := 30)
+    (e := (.var 0 - 1) * (.var 0 - 2) * (.var 0 - 3) * (.var 0 - 4)) (lo := ![0]) (hi := ![5])
+    (c := -1.01) (depth := 40) (mvfWidth := 4) (by decide +kernel)
+  intro x hx
+  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg] using
+    h ![x] ⟨fun i ↦ by fin_cases i; simp [hx.1], fun i ↦ by fin_cases i; simp [hx.2]⟩
+
+/-- **A near miss excluded by branch and bound**: the system `x² + y² = 1`, `x y = 0.51` has no
+real solution. On the unit circle `x y ≤ 1/2`, with equality at `±(1/√2, 1/√2)`, where both
+equations hold up to `0.01`. Every solution lies in `[-1, 1]²`, and the exclusion test
+`ConvexAnalysis.RatArithExpr.exclusionTest` with the natural interval extension shows that one of
+the two equations fails on every piece of a bisection of `[-1, 1]²`
+(`ConvexAnalysis.RatArithExpr.exists_ne_zero_of_exclusionTest`); the kernel check takes about
+`1.2` seconds. (The inequality `2 x y ≤ x² + y²` proves the statement by hand.) -/
+theorem not_exists_sq_add_sq_eq_one_and_mul_eq :
+    ¬ ∃ x y : ℝ, x ^ 2 + y ^ 2 = 1 ∧ x * y = 0.51 := by
+  have h := RatArithExpr.exists_ne_zero_of_exclusionTest (prec := 30)
+    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 1, .var 0 * .var 1 - .const 0.51]) (lo := ![-1, -1])
+    (hi := ![1, 1]) (depth := 40) (mvfWidth := 0) (by decide +kernel)
+  rintro ⟨x, y, h₁, h₂⟩
+  obtain ⟨k, hk⟩ := h ![x, y]
+    ⟨fun i ↦ by fin_cases i <;> simp <;> nlinarith [sq_nonneg x, sq_nonneg y],
+      fun i ↦ by fin_cases i <;> simp <;> nlinarith [sq_nonneg x, sq_nonneg y]⟩
+  fin_cases k <;> simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, h₁, h₂] at hk
 
 end ConvexAnalysis

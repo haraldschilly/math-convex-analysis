@@ -407,8 +407,24 @@ something about verified global optimization.
   (`isRoundedEval_dyadicEval`), and the dyadic Krawczyk test `krawczykTest` with
   `existsUnique_eq_zero_of_krawczykTest`, run by `decide +kernel` (`x = exp(-x)` within `10⁻¹⁵`, `x log x = 1`, circle
   ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). A dyadic Hansen–Sengupta test (`existsUnique_eq_zero_of_hansenSenguptaTest`; circle ∩
-  hyperbola on a box of half-widths `1/2 × 1/20`, where the Krawczyk test fails, in 0.11 s). Not done: dyadic bound
-  and branch-and-bound tests, automatic reification of real expressions
+  hyperbola on a box of half-widths `1/2 × 1/20`, where the Krawczyk test fails, in 0.11 s). Not done: automatic
+  reification of real expressions
+- [x] **dyadic bound tests and branch and bound** (`IntervalBranchAndBound.lean`): bisection of dyadic boxes along a
+  widest side (`DyadicInterval.bisect`) and the adaptive bisection test `DyadicInterval.allPieces` (structural
+  recursion on a depth bound, evaluated by the kernel, `forall_of_allPieces`); the mean value form computed in dyadic
+  arithmetic with the symbolic derivatives (`RatArithExpr.meanValueEval`, `eval_mem_of_meanValueEval`, [Neumaier,
+  Theorem 2.3.3]); a box test with the natural extension and, on pieces of width at most `mvfWidth`, the mean value
+  form; bound tests for `c ≤ e`, `c < e`, `e ≤ c`, `e < c` (`le_eval_of_lowerBoundTest`, …), an exclusion test for
+  systems (`exists_ne_zero_of_exclusionTest`) and a global minimum test (`exists_isMinOn_of_minimumTest`,
+  `sInf_mem_Icc_of_minimumTest`: the minimum exists and lies in `[L, U]`; Moore–Kearfott–Cloud, Algorithm 11.1, with
+  the incumbent given). Examples in `ComputerAssistedProofs.lean`: the global minimum of the six-hump camel function
+  on `[-2, 2] × [-1, 1]` in `[-1.035, -1.03162]` (3.5 s, 201 boxes, by the symmetry `f (-x, -y) = f (x, y)` on half
+  the box), `x e⁻ˣ < 0.3679` on `[0, 10]` (2.4 s), `(x - 1)(x - 2)(x - 3)(x - 4) > -1.01` on `[0, 5]` (1 s), no real
+  solution of `x² + y² = 1`, `x y = 0.51` (1.2 s). Not done: a best-first search with an incumbent updated in the
+  kernel, monotonicity and Newton-based pruning, a verified simplification of the derivative expressions (they are
+  evaluated unsimplified), a lighter dyadic interval type for the kernel; continuity from the final pieces instead
+  of the natural extension on the whole box (the minimum test needs the latter, which fails for `(x² - x + 1)⁻¹` on
+  `[0, 1]`); one-variable `_real` forms of the bound tests and default values for `prec`, `depth`, `mvfWidth`
 
 ## M12. Smoothing and lower complexity bounds
 
@@ -859,6 +875,19 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ConvexFun.apply_smul_add_smul_eq_bot`; 31804 → 31743 lines, no statement changed. Left: Schauder as a corollary of
   Schauder–Tychonoff (it would drop the classical normed proof, Granas–Dugundji (6.3.2)); subgradient rules as the
   case `ε = 0` (a change of definition, against the shape of Mathlib PR #45868).
+- 2026-12-01, review of the dyadic branch and bound (`IntervalBranchAndBound.lean` and its examples; uncommitted
+  work). No unsound definition and no wrong statement; `#eval` counter-tests (a lower bound above the minimum, `p`
+  outside the box, `U` below `e(p)`, an exclusion box containing a solution, an empty system, a strict bound below
+  `1/e`) all returned `false`, and all numbers and box counts were recomputed. Fixed: box counts in the
+  implementation notes, the upper bound of the camel example (`-1.03162`, a bound for the value at `p`, not the
+  value), the share of the mean value form in the exponential example, the convergence references (the uniform
+  convergence `exists_length_intervalEval_le` with its square-root condition, not only the best-first theorems), the
+  exclusion conclusion (`∃ k, F k ≠ 0` instead of a function inequality), one parameter order (`ok` before
+  `mvfWidth`), `isNarrow` moved to `DyadicInterval`, the name
+  `lt_sub_one_mul_sub_two_mul_sub_three_mul_sub_four`, the camel expression bound once. Not changed (recorded above
+  as not done): the continuity condition of `minimumTest` (documented), `_real` forms and defaults; the lower bound
+  of the camel example stays `-1.035` (`-1.032` costs about `8` s and `1.5` GB more), and `meanValueEval` evaluates
+  each derivative once in the `isSome` check and once in the sum, which the kernel cache shares.
 - 2026-12-01, review of the open M11 items (interval differentiation, the `inclusion` bridge and dyadic evaluator,
   complex and matrix examples; commits `173f765`, `4155ac6`, `95be091`). No unsound statement; a counter-test campaign
   (`#eval` of `krawczykTest` on boxes without a zero, with two zeros, a continuum of zeros, a negative logarithm

@@ -242,6 +242,25 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   a row order `l` and `0 ∉ Gᵢᵢ`, and returns an `Option` (`none` = empty). The existence test needs `l.Nodup` and gets
   regularity from the affine point sweep (no H-matrix theory). The dyadic test checks each side as it goes instead of
   intersecting, and goes through the real theorem like the Krawczyk test.
+- Dyadic branch and bound (`IntervalBranchAndBound.lean`, 2026-12-01; Mathlib `5a27f5e`, no PR for "branch and
+  bound", "global optimization", "interval bisection", "verified minimum"; Mathlib's `dyadic_interval [binSplit := n]`
+  splits uniformly and takes the hull). Design: depth-first bisection along a widest side at the dyadic midpoint
+  (no rounding of the pieces), defined by structural recursion on a depth bound (fuel), so the kernel evaluates it
+  and `||`/`&&` stop early; soundness uses only that the halves cover the box. On each piece the natural interval
+  extension is tried first, then the mean value form with the symbolic derivatives (`O(w)` against `O(w²)`
+  overestimation; near a minimum the mean value form cuts the number of boxes by orders of magnitude, from about
+  25000 to 700 for the camel function within `10⁻⁴`). The mean value form costs about three evaluations and almost
+  always fails on wide boxes, so it is computed only on pieces of width at most `mvfWidth`. The incumbent `U` of the
+  minimum test is a point found outside Lean; the test proves only the lower bound on every piece, so no list of
+  boxes is kept in the kernel. Kernel cost (measured 2026-12-01): one dyadic interval operation takes about `0.5` ms
+  in the kernel (`Int` arithmetic, unlike `Nat`, is not accelerated; `Dyadic.ble` alone about `0.2` ms), so a box
+  costs `10`–`50` ms for a degree-six polynomial in two variables, and the kernel's caches grow by about `0.2` GB per
+  second of evaluation (they live until the declaration is checked, so a long check can exhaust the memory). The
+  depth costs nothing by itself: a piece at depth `d` is a nested
+  `bisect` term, and its evaluation is as fast as that of the same box written directly. What matters is the number
+  of boxes, hence the expression form (the camel function in completed-square form needs `201` boxes where the
+  expanded form needs `3229`), symmetry (half the box) and a moderate tolerance. Examples are kept under about
+  `3.5` s and `1` GB above the imports each.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite
