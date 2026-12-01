@@ -33,7 +33,16 @@ jobs:
       - name: Restore the doc-gen4 build
         uses: actions/cache@v4
         with:
-          path: docbuild/.lake
+          # doc-gen4 and its own dependencies are cloned and built under ../.lake/packages (see docbuild/lakefile.toml);
+          # without them in the cache, doc-gen4 is rebuilt, and every module's documentation entry, which
+          # depends on the doc-gen4 executable, is regenerated (about 30 minutes for the Mathlib modules)
+          path: |
+            docbuild/.lake
+            .lake/packages/doc-gen4
+            .lake/packages/leansqlite
+            .lake/packages/MD4Lean
+            .lake/packages/BibtexQuery
+            .lake/packages/UnicodeBasic
           key: docbuild-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
             docbuild-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'docbuild/lake-manifest.json') }}-
