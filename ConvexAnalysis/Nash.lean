@@ -40,11 +40,11 @@ correspondence.
 
 ## Implementation notes
 
-Mixed strategies are a set of vectors, `mixedStrategies S ⊆ S → ℝ`, so that the mixed profiles
-form a compact convex subset of the finite-dimensional space `∀ i, S i → ℝ`. The set is the
-probability simplex of `ConvexAnalysis.Simplex` under the name of game theory (an `abbrev`), and
-has the same points as Mathlib's `Convexity.StdSimplex` (`probabilitySimplex_eq_range_weights`).
-A pure strategy `a` is the vector `Pi.single a 1`.
+Mixed strategies are a set of vectors, `mixedStrategies S ⊆ S → ℝ`, so that the mixed profiles form
+a compact convex subset of the finite-dimensional space `∀ i, S i → ℝ`. The set is the probability
+simplex of `ConvexAnalysis.Simplex` under the name of game theory (an `abbrev`), and has the same
+points as Mathlib's `Convexity.StdSimplex` (`ConvexAnalysis.probabilitySimplex_eq_range_weights`). A
+pure strategy `a` is the vector `Pi.single a 1`.
 
 Mathlib has Sion's minimax theorem (`Mathlib/Topology/Sion.lean`), and the open Mathlib PR
 #39393 proposes von Neumann's minimax theorem for matrix games (`Matrix.exists_mixedNash` in

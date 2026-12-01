@@ -66,7 +66,7 @@ results from the ones here.
   `ConvexAnalysis.clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt`: equality if `g` is
   strictly differentiable; `ConvexAnalysis.clarkeSubdifferentialDual_sum_subset`,
   `ConvexAnalysis.clarkeSubdifferentialDual_sum_eq_of_clarkeRegularAt`: finite sums.
-* `ConvexAnalysis.clarkeSubdifferentialDual_subset_iSup`,
+* `ConvexAnalysis.clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup`,
   `ConvexAnalysis.convexHull_subset_clarkeSubdifferentialDual_iSup`: one inclusion of the max rule
   for regular functions, `convexHull (⋃ active i, ∂_C (F i) x) ⊆ ∂_C (⨆ i, F i) x`.
 * `ConvexAnalysis.clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt`: the **chain rule**
@@ -103,9 +103,9 @@ closedness and compactness are stated for the preimage under `WeakDual.toStrongD
 Mathlib's `WeakDual.isCompact_closedBall`.
 
 The sum rule and the chain rule follow from one Hahn–Banach argument
-(`exists_continuous_le_sublinear_comp_eq`): a linear functional `ζ ≤ p ∘ A` vanishes on the kernel
-of `A`, so it defines a linear functional on the range of `A` below `p`, which extends to `E*`.
-The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
+(`ConvexAnalysis.exists_continuous_le_sublinear_comp_eq`): a linear functional `ζ ≤ p ∘ A` vanishes
+on the kernel of `A`, so it defines a linear functional on the range of `A` below `p`, which extends
+to `E*`. The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
 `p (v, w) = f°(x; v) + g°(x; w)`. No weak-* compactness or separation in `WeakDual` is needed.
 
 ## References
@@ -624,7 +624,8 @@ variable {ι : Type*} [Finite ι] [Nonempty ι] {F : ι → E → ℝ}
 /-- For finitely many `F i` continuous at `x` whose active members (those with
 `F i x = ⨆ j, F j x`) are regular, the Clarke gradient of an active `F i` lies in that of
 `⨆ j, F j`. -/
-theorem clarkeSubdifferentialDual_subset_iSup (hc : ∀ i, ContinuousAt (F i) x)
+theorem clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup
+    (hc : ∀ i, ContinuousAt (F i) x)
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) {i : ι} (hi : F i x = ⨆ j, F j x) :
     clarkeSubdifferentialDual (F i) x ⊆ clarkeSubdifferentialDual (fun y ↦ ⨆ j, F j y) x := by
   intro ξ hξ v
@@ -639,7 +640,8 @@ theorem convexHull_subset_clarkeSubdifferentialDual_iSup (hc : ∀ i, Continuous
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
     convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferentialDual (F i) x) ⊆
       clarkeSubdifferentialDual (fun y ↦ ⨆ i, F i y) x :=
-  convexHull_min (iUnion₂_subset fun _ hi ↦ clarkeSubdifferentialDual_subset_iSup hc hr hi)
+  convexHull_min (iUnion₂_subset fun _ hi ↦
+    clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup hc hr hi)
     (convex_clarkeSubdifferentialDual _ x)
 
 end Max

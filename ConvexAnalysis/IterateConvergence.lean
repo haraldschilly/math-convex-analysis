@@ -33,13 +33,16 @@ dimension weak convergence is convergence in norm (`ConvexAnalysis.tendsto_of_te
   it is Fejér monotone with respect to the minimizers
   (`ConvexAnalysis.proximalPoint_fejerMonotone`).
 * `ConvexAnalysis.forwardBackward_exists_tendsto_toWeakSpace`: the **proximal gradient method**
-  with step `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f + g` (written
-  `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`); ISTA (step `1 / L`) is
-  `ConvexAnalysis.ista_exists_tendsto_toWeakSpace`.
+  (forward–backward splitting) with step `γ ∈ (0, 2 / L)` converges weakly to a minimizer of
+  `f + g` (written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`). This covers ISTA, which in
+  this library is the proximal gradient method with a step `γ ≤ 1 / L` (the rates
+  `ConvexAnalysis.ista_rate` of `Algorithms.lean`); the iterates converge for steps up to
+  `2 / L`.
 * `ConvexAnalysis.gradientDescent_exists_tendsto_toWeakSpace`: **gradient descent** with step
   `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f`.
 * The same in finite dimension, with convergence in norm: the names without `toWeakSpace`
-  ([Beck, Theorems 10.24 and 10.28 (b)][Beck] for ISTA and the proximal point method).
+  ([Beck, Theorems 10.24 and 10.28 (b)][Beck] for the proximal gradient method with step `1 / L`
+  and the proximal point method).
 * `ConvexAnalysis.IsMaximalMonotone.mem_of_tendsto_toWeakSpace`: the graph of a maximal monotone
   operator is sequentially closed for weak convergence in the first and norm convergence in the
   second component: `x ⇀ z`, `u → v` and `u k ∈ T (x k)` imply `v ∈ T z`;
@@ -156,8 +159,8 @@ theorem forwardBackward_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : Conve
   exact ⟨z, (proxGradStep_eq_self_iff hf (hf' z) hg hglsc hgp hγ).1 hz, h⟩
 
 /-- **Convergence of the proximal gradient method** in finite dimension (from
-[BC, Corollary 28.9][BC]): with a step `γ ∈ (0, 2 / L)` the iterates converge in norm to a minimizer
-of `f + g`. -/
+[BC, Corollary 28.9][BC]; [Beck, Theorem 10.24][Beck] for the step `1 / L` of ISTA): with a step
+`γ ∈ (0, 2 / L)` the iterates converge in norm to a minimizer of `f + g`. -/
 theorem forwardBackward_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
@@ -168,32 +171,6 @@ theorem forwardBackward_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn 
   let ⟨z, hz, h⟩ :=
     forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp hγ hγL hx hxs
   ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
-
-/-- **Convergence of ISTA** [BC, Corollary 28.9][BC]: the proximal gradient method with step
-`1 / L`, `x (k + 1) = prox_{g / L} (x k - f' (x k) / L)`, converges weakly to a minimizer of
-`f + g`. -/
-theorem ista_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (x k)) {xs : H}
-    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
-    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧
-      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
-  forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0.le hL hg hglsc hgp (inv_pos.2 hL0)
-    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) hx hxs
-
-/-- **Convergence of ISTA** in finite dimension (from [BC, Corollary 28.9][BC];
-[Beck, Theorem 10.24][Beck]): the iterates converge in norm to a minimizer of `f + g`. -/
-theorem ista_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (x k)) {xs : H}
-    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
-    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧ Tendsto x atTop (𝓝 z) :=
-  forwardBackward_exists_tendsto hf hf' hL0.le hL hg hglsc hgp (inv_pos.2 hL0)
-    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) hx hxs
 
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
 /-- Minimizers of `f + 0` are minimizers of `f`. -/

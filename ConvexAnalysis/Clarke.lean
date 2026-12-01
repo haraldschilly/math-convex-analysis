@@ -79,13 +79,13 @@ the max rule of convex analysis (`MaxRule.lean`).
 ## Implementation notes
 
 The generalized directional derivative `f°` and regularity are in `ClarkeDeriv.lean` and
-`ClarkeRegular.lean`, for normed spaces. The calculus of the generalized gradient is proved once,
-in the dual space (`ClarkeBanach.lean`), and transported here: membership through
-`clarkeSubdifferential_eq_preimage_toDualMap`, which needs no completeness, and images of sets
-through `clarkeSubdifferential_eq_image_toDual_symm`, which needs the Riesz representation theorem
-and hence a complete space. The max rule has no dual-space version yet: its proof needs the max
-rule of convex analysis in Hilbert space, and the convex hull is closed because the
-`∂_C (F i) x` are weakly compact (`isClosed_convexHull_iUnion`).
+`ClarkeRegular.lean`, for normed spaces. The calculus of the generalized gradient is proved once, in
+the dual space (`ClarkeBanach.lean`), and transported here: membership through
+`ConvexAnalysis.clarkeSubdifferential_eq_preimage_toDualMap`, which needs no completeness, and
+images of sets through `ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`, which needs the
+Riesz representation theorem and hence a complete space. The max rule has no dual-space version yet:
+its proof needs the max rule of convex analysis in Hilbert space, and the convex hull is closed
+because the `∂_C (F i) x` are weakly compact (`ConvexAnalysis.isClosed_convexHull_iUnion`).
 
 ## References
 
@@ -499,7 +499,7 @@ theorem clarkeSubdifferential_iSup [CompleteSpace H]
   refine Subset.antisymm (clarkeSubdifferential_iSup_subset hF)
     (convexHull_min (iUnion₂_subset fun i hi u hu ↦ ?_) (convex_clarkeSubdifferential _ x))
   rw [clarkeSubdifferential_eq_preimage_toDualMap] at hu ⊢
-  exact clarkeSubdifferentialDual_subset_iSup hc hr hi hu
+  exact clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup hc hr hi hu
 
 end Max
 

@@ -23,13 +23,13 @@ lower semicontinuous convex function on a Hilbert space.
 * `ConvexAnalysis.resolvent T x = {p | x - p ∈ T p}`, the resolvent `(id + T)⁻¹`. It is
   `protected`, since Mathlib has a root `resolvent` in spectral theory.
 * `ConvexAnalysis.resolventMap T x`: the resolvent `J_T x` as a function, the point `p` with
-  `x - p ∈ T p` if there is one, and `x` otherwise (`IsMonotoneOp.resolventMap_eq`).
+  `x - p ∈ T p` if there is one, and `x` otherwise (`ConvexAnalysis.IsMonotoneOp.resolventMap_eq`).
 
 ## Main statements
 
-* `ConvexAnalysis.IsMonotoneOp.norm_sub_sq_le_inner`: the resolvent of a monotone operator is
-  firmly nonexpansive, in particular single valued (`IsMonotoneOp.resolvent_subsingleton`) and
-  nonexpansive.
+* `ConvexAnalysis.IsMonotoneOp.norm_sub_sq_le_inner`: the resolvent of a monotone operator is firmly
+  nonexpansive, in particular single valued (`ConvexAnalysis.IsMonotoneOp.resolvent_subsingleton`)
+  and nonexpansive.
 * `ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_of_surjective`: the easy direction of **Minty's
   theorem**: a monotone `T` with `id + T` surjective is maximal monotone.
 * `ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_of_continuous`: a continuous monotone
@@ -39,15 +39,18 @@ lower semicontinuous convex function on a Hilbert space.
   proper lower semicontinuous convex function is maximal monotone. The surjectivity of `id + ∂f` is
   the existence of proximal points.
 * `ConvexAnalysis.ConvexFun.resolvent_subdifferential`: the resolvent of `∂f` is `prox f`; more
-  generally `J_{γ ∂f} = prox (γ f)` (`ConvexFun.resolvent_const_smul_subdifferential`), also as
-  functions (`ConvexFun.resolventMap_subdifferential`,
-  `ConvexFun.resolventMap_const_smul_subdifferential`). The scaled resolvent `J_{γ T}` is
-  `ConvexAnalysis.resolvent (fun x ↦ γ • T x)`, monotone for `γ ≥ 0` by `IsMonotoneOp.const_smul`;
-  for `γ > 0`, `γ T` is maximal monotone iff `T` is (`isMaximalMonotone_const_smul_iff`).
-* `ConvexAnalysis.isMaximalMonotone_iff_maximal`: `IsMaximalMonotone` is Mathlib's `Maximal`
-  for `IsMonotoneOp`. A maximal monotone operator has closed convex values
-  (`IsMaximalMonotone.isClosed_apply`, `IsMaximalMonotone.convex_apply`) and a closed graph
-  (`IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
+  generally `J_{γ ∂f} = prox (γ f)`
+  (`ConvexAnalysis.ConvexFun.resolvent_const_smul_subdifferential`), also as functions
+  (`ConvexAnalysis.ConvexFun.resolventMap_subdifferential`,
+  `ConvexAnalysis.ConvexFun.resolventMap_const_smul_subdifferential`). The scaled resolvent
+  `J_{γ T}` is `ConvexAnalysis.resolvent (fun x ↦ γ • T x)`, monotone for `γ ≥ 0` by
+  `ConvexAnalysis.IsMonotoneOp.const_smul`; for `γ > 0`, `γ T` is maximal monotone iff `T` is
+  (`ConvexAnalysis.isMaximalMonotone_const_smul_iff`).
+* `ConvexAnalysis.isMaximalMonotone_iff_maximal`: `ConvexAnalysis.IsMaximalMonotone` is Mathlib's
+  `Maximal` for `ConvexAnalysis.IsMonotoneOp`. A maximal monotone operator has closed convex values
+  (`ConvexAnalysis.IsMaximalMonotone.isClosed_apply`,
+  `ConvexAnalysis.IsMaximalMonotone.convex_apply`) and a closed graph
+  (`ConvexAnalysis.IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
 
 The hard direction of Minty's theorem (a maximal monotone operator has `id + T` surjective) is in
 `Minty.lean`, with the properties of `resolventMap` for maximal monotone operators.
@@ -236,7 +239,7 @@ theorem IsMonotoneOp.norm_sub_sq_le_inner (hT : IsMonotoneOp T)
 /-- The resolvent of a monotone operator is nonexpansive. -/
 theorem IsMonotoneOp.norm_sub_le (hT : IsMonotoneOp T) (hp : p ∈ ConvexAnalysis.resolvent T x)
     (hq : q ∈ ConvexAnalysis.resolvent T y) : ‖p - q‖ ≤ ‖x - y‖ :=
-  norm_le_norm_of_sq_le_inner (hT.norm_sub_sq_le_inner hp hq)
+  norm_le_norm_of_norm_sq_le_inner (hT.norm_sub_sq_le_inner hp hq)
 
 /-- The resolvent of a monotone operator has at most one value at each point. -/
 theorem IsMonotoneOp.resolvent_subsingleton (hT : IsMonotoneOp T) (x : H) :

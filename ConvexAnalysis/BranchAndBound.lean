@@ -33,159 +33,179 @@ bisection of rectangles of [HT, Section IV.3.2][HT]; Horst and Tuy prove converg
 methods in [HT, Proposition XI.3][HT] with [HT, Remark XI.1 (i)][HT].
 
 The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `ConvexAnalysis.Box`
-(boxes and their bisection); the names below are relative to `ConvexAnalysis`.
+(boxes and their bisection).
 
 ## Main definitions
 
-* `BranchAndBound.IsSubdivision D S`: the sets `S p`, indexed by the nodes `p : List ι` of a
-  finitely branching rooted tree (the children of `p` are the nodes `i :: p`), subdivide `D`.
-* `BranchAndBound.IsExhaustive S`: every nested sequence of sets of the tree shrinks to a point
-  [HT, Definition IV.10][HT], in the extended diameter `Metric.ediam`; for a bounded root this is
-  the condition on `Metric.diam` (`BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`).
-* `BranchAndBound.IsLowerBound D f S β`: `β p ≤ f y` for all `y ∈ S p ∩ D`.
-* `BranchAndBound.incumbent f x k`: the least of the values `f (x 0), …, f (x k)`.
-* `BranchAndBound.IsRun D f S β P sel x`: a **branch and bound run** with the partitions `P k`,
-  the best-first selected nodes `sel k`, the evaluated feasible points `x k`, and deletion of
-  nodes that cannot contain a point better than the incumbent.
-* `BranchAndBound.IsConsistentRun f β sel x`: the **consistency** of Horst and Tuy
+* `ConvexAnalysis.BranchAndBound.IsSubdivision D S`: the sets `S p`, indexed by the nodes
+  `p : List ι` of a finitely branching rooted tree (the children of `p` are the nodes `i :: p`),
+  subdivide `D`.
+* `ConvexAnalysis.BranchAndBound.IsExhaustive S`: every nested sequence of sets of the tree shrinks
+  to a point [HT, Definition IV.10][HT], in the extended diameter `Metric.ediam`; for a bounded root
+  this is the condition on `Metric.diam`
+  (`ConvexAnalysis.BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`).
+* `ConvexAnalysis.BranchAndBound.IsLowerBound D f S β`: `β p ≤ f y` for all `y ∈ S p ∩ D`.
+* `ConvexAnalysis.BranchAndBound.incumbent f x k`: the least of the values `f (x 0), …, f (x k)`.
+* `ConvexAnalysis.BranchAndBound.IsRun D f S β P sel x`: a **branch and bound run** with the
+  partitions `P k`, the best-first selected nodes `sel k`, the evaluated feasible points `x k`, and
+  deletion of nodes that cannot contain a point better than the incumbent.
+* `ConvexAnalysis.BranchAndBound.IsConsistentRun f β sel x`: the **consistency** of Horst and Tuy
   [HT, Definition IV.4][HT]: along every nested sequence of selected nodes, the gap between the
-  incumbent and the bound tends to `0`.
-  It depends on the run. `BranchAndBound.IsConsistent D f S β` and
-  `BranchAndBound.IsConsistentOnPaths D f S β` are run-independent conditions on the bounds: the
-  gap between `f` and the bound tends to `0` along every sequence of nodes whose sets shrink
-  (along nested sequences only, in the second form).
-* `BranchAndBound.bestFirstPartition β`, `BranchAndBound.bestFirstNode β`: the best-first run
-  without deletion; `BranchAndBound.bestFirstPrunedPartition D f S β pt`,
-  `BranchAndBound.bestFirstPrunedNode D f S β pt`: the best-first run that deletes by bound and
-  by infeasibility.
-* `Box.bisectionSet a b`: the tree of longest-edge bisections of the box `Icc a b`.
-* `BranchAndBound.lipschitzBound f K a b`, `BranchAndBound.lipschitzNode f K a b`,
-  `BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**: the bound
-  `f c - K r` at the center `c` of a box of radius `r` (the bound (IV.14') of
-  [HT, Section IV.4.1][HT], there with the Euclidean norm), best-first selection, and evaluation
-  at the centers.
+  incumbent and the bound tends to `0`. It depends on the run.
+  `ConvexAnalysis.BranchAndBound.IsConsistent D f S β` and
+  `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths D f S β` are run-independent conditions on the
+  bounds: the gap between `f` and the bound tends to `0` along every sequence of nodes whose sets
+  shrink in `Metric.ediam` (along nested sequences only, in the second form).
+* `ConvexAnalysis.BranchAndBound.bestFirstPartition β`,
+  `ConvexAnalysis.BranchAndBound.bestFirstNode β`: the best-first run without deletion;
+  `ConvexAnalysis.BranchAndBound.bestFirstPrunedPartition D f S β pt`,
+  `ConvexAnalysis.BranchAndBound.bestFirstPrunedNode D f S β pt`: the best-first run that deletes by
+  bound and by infeasibility.
+* `ConvexAnalysis.Box.bisectionSet a b`: the tree of longest-edge bisections of the box `Icc a b`.
+* `ConvexAnalysis.BranchAndBound.lipschitzBound f K a b`,
+  `ConvexAnalysis.BranchAndBound.lipschitzNode f K a b`,
+  `ConvexAnalysis.BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**:
+  the bound `f c - K r` at the center `c` of a box of radius `r` (the bound (IV.14') of
+  [HT, Section IV.4.1][HT], there with the Euclidean norm), best-first selection, and evaluation at
+  the centers.
 
 ## Main statements
 
 For a run `h : IsRun D f S β P sel x` on a subdivision `S` of `D`, with lower bounds `β`, and the
 infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 
-* `BranchAndBound.IsRun.injective_sel`: no node is selected twice, so the depth of the selected
-  nodes tends to infinity (`BranchAndBound.IsRun.tendsto_length_sel`).
-* `BranchAndBound.IsRun.bound_le`, `BranchAndBound.IsRun.bound_le_incumbent`: the least bound
-  `β (sel k)` is at most every value of `f` on `D`, and at most the incumbent;
-  `BranchAndBound.IsRun.incumbent_le_add_of_sub_le`: the **stopping test**
+* `ConvexAnalysis.BranchAndBound.IsRun.injective_sel`: no node is selected twice, so the depth of
+  the selected nodes tends to infinity (`ConvexAnalysis.BranchAndBound.IsRun.tendsto_length_sel`).
+* `ConvexAnalysis.BranchAndBound.IsRun.bound_le`,
+  `ConvexAnalysis.BranchAndBound.IsRun.bound_le_incumbent`: the least bound `β (sel k)` is at most
+  every value of `f` on `D`, and at most the incumbent;
+  `ConvexAnalysis.BranchAndBound.IsRun.incumbent_le_add_of_sub_le`: the **stopping test**
   `incumbent - β (sel k) ≤ ε` certifies that the incumbent is `ε`-optimal.
-* `BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentRun`,
-  `BranchAndBound.IsRun.tendsto_bound_of_isConsistentRun`: **convergence of branch and bound**
-  in the form of Horst and Tuy [HT, Theorem IV.3][HT], for best-first selection and with the
-  infimum in place of a minimum. If the bounds are consistent along the run, the incumbent values
-  decrease to `m`, and if moreover the bounds do not decrease from a node to its children, the
-  least bounds increase to `m`. The subdivision need not be exhaustive. By **Kőnig's lemma**
-  (`BranchAndBound.exists_path_of_forall_exists_le_length`), the selected nodes contain an
-  infinite nested sequence (`BranchAndBound.IsRun.exists_nested_sel`).
-* `BranchAndBound.IsConsistentOnPaths.isConsistentRun`: for an exhaustive subdivision, bounds
-  that are consistent along nested sequences are consistent along every run (compare
-  [HT, Lemma IV.5][HT], which assumes `f` continuous); hence
-  `BranchAndBound.IsRun.tendsto_bound_of_isConsistentOnPaths` and
-  `BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentOnPaths`.
-* `BranchAndBound.IsRun.tendsto_bound`, `BranchAndBound.IsRun.tendsto_incumbent`,
-  `BranchAndBound.IsRun.tendsto_apply`: for an exhaustive subdivision and consistent lower bounds
-  (`IsConsistent`), the least bounds, the incumbent values and the values at all evaluated points
-  tend to `m`, with no monotonicity of the bounds (compare [HT, Proposition IV.3][HT],
-  [HT, Lemma IV.5][HT] and [HT, Corollary IV.3][HT]);
-  `BranchAndBound.IsRun.exists_isMinOn_and_tendsto` is the form for a lower semicontinuous `f` on
-  a compact `D`. By **Kőnig's lemma**, an exhaustive subdivision shrinks uniformly in the depth
-  (`BranchAndBound.IsExhaustive.exists_forall_diam_lt`).
-* `BranchAndBound.IsRun.isMinOn_of_mapClusterPt`: every cluster point of the evaluated points is
-  a global minimizer (compare [HT, Corollary IV.5][HT]);
-  `BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`: under the consistency of
-  Horst and Tuy, every cluster point of points whose values are at most the incumbent (for
-  example the incumbent points) is a global minimizer ([HT, Corollary IV.2][HT], there for
+* `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentRun`,
+  `ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound_of_isConsistentRun`: **convergence of branch
+  and bound** in the form of Horst and Tuy [HT, Theorem IV.3][HT], for best-first selection and with
+  the infimum in place of a minimum. If the bounds are consistent along the run, the incumbent
+  values decrease to `m`, and if moreover the bounds do not decrease from a node to its children,
+  the least bounds increase to `m`. The subdivision need not be exhaustive. By **Kőnig's lemma**
+  (`ConvexAnalysis.BranchAndBound.exists_path_of_forall_exists_le_length`), the selected nodes
+  contain an infinite nested sequence (`ConvexAnalysis.BranchAndBound.IsRun.exists_nested_sel`).
+* `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isConsistentRun`: for an exhaustive
+  subdivision, bounds that are consistent along nested sequences are consistent along every run
+  (compare [HT, Lemma IV.5][HT], which assumes `f` continuous); hence
+  `ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound_of_isConsistentOnPaths` and
+  `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentOnPaths`.
+* `ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound`,
+  `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent`,
+  `ConvexAnalysis.BranchAndBound.IsRun.tendsto_apply`: for an exhaustive subdivision and consistent
+  lower bounds (`ConvexAnalysis.BranchAndBound.IsConsistent`), the least bounds, the incumbent
+  values and the values at all evaluated points tend to `m`, with no monotonicity of the bounds
+  (compare [HT, Proposition IV.3][HT], [HT, Lemma IV.5][HT] and [HT, Corollary IV.3][HT]);
+  `ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto` is the form for a lower
+  semicontinuous `f` on a compact `D`. By **Kőnig's lemma**, an exhaustive subdivision shrinks
+  uniformly in the depth (`ConvexAnalysis.BranchAndBound.IsExhaustive.exists_forall_ediam_lt`,
+  `ConvexAnalysis.BranchAndBound.IsExhaustive.exists_forall_diam_lt`).
+* `ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt`: every cluster point of the
+  evaluated points is a global minimizer (compare [HT, Corollary IV.5][HT]);
+  `ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`: under the
+  consistency of Horst and Tuy, every cluster point of points whose values are at most the incumbent
+  (for example the incumbent points) is a global minimizer ([HT, Corollary IV.2][HT], there for
   continuous `f` with a bounded level set).
-* `BranchAndBound.IsRun.exists_incumbent_sub_bound_le`,
-  `BranchAndBound.IsRun.exists_incumbent_sub_bound_le_of_isConsistentRun`: **finite
+* `ConvexAnalysis.BranchAndBound.IsRun.exists_incumbent_sub_bound_le`,
+  `ConvexAnalysis.BranchAndBound.IsRun.exists_incumbent_sub_bound_le_of_isConsistentRun`: **finite
   termination**. For every `ε > 0`, the stopping test holds at a finite step, with an
   `ε`-optimal point; with the stopping rule of [HT, Remark IV.1 (iv)][HT], a consequence of
   [HT, Theorem IV.3][HT] that Horst and Tuy do not state separately.
-* `BranchAndBound.isRun_bestFirst`, `BranchAndBound.isRun_bestFirstPruned`: the best-first runs
-  without and with deletion satisfy the hypotheses, so the hypotheses are not contradictory;
-  `BranchAndBound.IsLowerBound.forall_lt_of_lt` gives the deletion condition from a bound.
-* `BranchAndBound.isLowerBound_and_isConsistent_of_mem_Icc`: **interval branch and bound**. The
-  lower endpoints of an inclusion function whose width tends to `0` with the diameter are
-  consistent lower bounds.
+* `ConvexAnalysis.BranchAndBound.isRun_bestFirst`,
+  `ConvexAnalysis.BranchAndBound.isRun_bestFirstPruned`: the best-first runs without and with
+  deletion satisfy the hypotheses, so the hypotheses are not contradictory;
+  `ConvexAnalysis.BranchAndBound.IsLowerBound.forall_lt_of_lt` gives the deletion condition from a
+  bound.
+* `ConvexAnalysis.BranchAndBound.isLowerBound_and_isConsistent_of_mem_Icc`: **interval branch and
+  bound**. The lower endpoints of an inclusion function whose width on bounded nodes tends to `0`
+  with the diameter are consistent lower bounds.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
-* `Box.halveLongest_iterate_card_le`, `Box.diam_bisectionSet_le`: `n` longest-edge bisections of a
-  box in `n` dimensions halve its diameter, so the boxes at depth `n m` have diameter at most
-  `‖b - a‖ / 2 ^ m`; hence `BranchAndBound.isExhaustive_bisectionSet`. Horst and Tuy state the
-  exhaustiveness without proof and without a rate [HT, Section IV.3.2][HT].
-* `BranchAndBound.isLowerBound_lipschitzBound`, `BranchAndBound.isConsistent_lipschitzBound`,
-  `BranchAndBound.isRun_lipschitz`: the Lipschitz method is a branch and bound run with valid and
-  consistent bounds.
-* `BranchAndBound.exists_isMinOn_and_tendsto_lipschitz`,
-  `BranchAndBound.monotone_lipschitzBound_lipschitzNode`: the lower bounds increase to `min f`
-  and the incumbent values decrease to `min f`;
-  `BranchAndBound.isMinOn_of_mapClusterPt_lipschitzPoint`: every cluster point of the evaluated
-  centers is a global minimizer (compare [HT, Proposition XI.3][HT] and
+* `ConvexAnalysis.Box.halveLongest_iterate_card_le`, `ConvexAnalysis.Box.diam_bisectionSet_le`: `n`
+  longest-edge bisections of a box in `n` dimensions halve its diameter, so the boxes at depth `n m`
+  have diameter at most `‖b - a‖ / 2 ^ m`; hence
+  `ConvexAnalysis.BranchAndBound.isExhaustive_bisectionSet`. Horst and Tuy state the exhaustiveness
+  without proof and without a rate [HT, Section IV.3.2][HT].
+* `ConvexAnalysis.BranchAndBound.isLowerBound_lipschitzBound`,
+  `ConvexAnalysis.BranchAndBound.isConsistent_lipschitzBound`,
+  `ConvexAnalysis.BranchAndBound.isRun_lipschitz`: the Lipschitz method is a branch and bound run
+  with valid and consistent bounds.
+* `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_lipschitz`,
+  `ConvexAnalysis.BranchAndBound.monotone_lipschitzBound_lipschitzNode`: the lower bounds increase
+  to `min f` and the incumbent values decrease to `min f`;
+  `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_lipschitzPoint`: every cluster point of the
+  evaluated centers is a global minimizer (compare [HT, Proposition XI.3][HT] and
   [HT, Remark XI.1 (i)][HT]).
-* `BranchAndBound.exists_lt_two_pow_incumbent_sub_lipschitzBound_le`,
-  `BranchAndBound.exists_lt_incumbent_sub_lipschitzBound_le`: **iteration bound**. The stopping
-  test with tolerance `ε` holds after fewer than `max 1 ((K ‖b - a‖ / ε) ^ n)` steps, `n` the
-  dimension, and the incumbent is then `ε`-optimal. This bound is not in [HT][HT], which has only
-  [HT, Theorem XI.1][HT] and the passive grid (XI.4) in dimension one.
+* `ConvexAnalysis.BranchAndBound.exists_lt_two_pow_incumbent_sub_lipschitzBound_le`,
+  `ConvexAnalysis.BranchAndBound.exists_lt_incumbent_sub_lipschitzBound_le`: **iteration bound**.
+  The stopping test with tolerance `ε` holds after fewer than `max 1 ((K ‖b - a‖ / ε) ^ n)` steps,
+  `n` the dimension, and the incumbent is then `ε`-optimal. This bound is not in [HT][HT], which has
+  only [HT, Theorem XI.1][HT] and the passive grid (XI.4) in dimension one.
 
 ## Implementation notes
 
 * State of a run. The pieces are the nodes of the tree `List ι`, not sets: two nodes may carry the
   same set (for example a degenerate box), the depth of a node is its length, and each depth has
   finitely many nodes. The partition at step `k` is a finite set of nodes `P k`. The hypotheses of
-  `BranchAndBound.IsRun` describe one step of the algorithm: the selection, the evaluation,
-  `P (k + 1) ⊆ (P k \ {sel k}) ∪ children (sel k)`, and the condition under which a candidate
-  may be deleted. The invariants (the partitions are antichains, no node is selected twice, no
-  feasible point is lost, the ancestors of selected nodes are selected) are proved from them.
+  `ConvexAnalysis.BranchAndBound.IsRun` describe one step of the algorithm: the selection, the
+  evaluation, `P (k + 1) ⊆ (P k \ {sel k}) ∪ children (sel k)`, and the condition under which a
+  candidate may be deleted. The invariants (the partitions are antichains, no node is selected
+  twice, no feasible point is lost, the ancestors of selected nodes are selected) are proved from
+  them.
 * Selection. Best-first selection is a special case of the bound improving selection of
   [HT, Definition IV.6][HT], which only asks that a piece with the least bound be selected after
-  finitely many steps, and which may refine several pieces in one step. Every selected set
-  contains a known feasible point (`BranchAndBound.IsRun.point_mem`), the point at which `f` is
-  evaluated; the pieces of uncertain feasibility of [HT, Definition IV.2][HT] are outside this
-  model. For the box `D = Icc a b`, the centers serve. The incumbent is formed from the points
-  `x k` only; an implementation that also evaluates other points has an incumbent between the
-  infimum and `BranchAndBound.incumbent f x k`, which converges as well.
+  finitely many steps, and which may refine several pieces in one step. Every selected set contains
+  a known feasible point (`ConvexAnalysis.BranchAndBound.IsRun.point_mem`), the point at which `f`
+  is evaluated; the pieces of uncertain feasibility of [HT, Definition IV.2][HT] are outside this
+  model. For the box `D = Icc a b`, the centers serve. The incumbent is formed from the points `x k`
+  only; an implementation that also evaluates other points has an incumbent between the infimum and
+  `ConvexAnalysis.BranchAndBound.incumbent f x k`, which converges as well.
 * Deletion. A candidate `q` may be deleted at step `k` if `incumbent f x k < f y` for all
   `y ∈ S q ∩ D`; this covers deletion by bound (`incumbent < β q`) and by infeasibility
   (`S q ∩ D = ∅`). The inequality is strict, so that a minimizer is never deleted and the run never
   runs out of nodes; with the rule `β q ≥ incumbent` of Step k.1 of the prototype method of
   [HT, Section IV.1][HT], a run may end with an empty partition, and then the incumbent is optimal
   ([HT, Remark IV.1 (i)][HT]). The selected bound is at most the incumbent
-  (`BranchAndBound.IsRun.bound_le_incumbent`), so best-first selection never selects a node that
-  could have been deleted by bound, and deletion by bound only saves memory. Deletion by
+  (`ConvexAnalysis.BranchAndBound.IsRun.bound_le_incumbent`), so best-first selection never selects
+  a node that could have been deleted by bound, and deletion by bound only saves memory. Deletion by
   infeasibility is different: an infeasible node may have the least bound, and it cannot be
-  selected, since every selected node must contain a feasible point, so it has to be deleted.
-  The run without deletion, `BranchAndBound.isRun_bestFirst`, needs a feasible point in every
-  node.
-* Consistency. The theorems of Horst and Tuy assume `BranchAndBound.IsConsistentRun`, a condition
-  on the run, and need no exhaustiveness: the ω-subdivisions of cones and simplices that Horst and
-  Tuy use for concave minimization need not be exhaustive ([HT, Section VII.1][HT]). Horst and
-  Tuy take the incumbent at the step where a piece enters the partition; here it is taken at the
-  later step where the piece is selected, and since the incumbent decreases, the condition here
-  is at most as strong (compare [HT, Definition IV.4][HT] and [HT, Remark IV.3 (i)][HT]). Bounds
-  that do not decrease from a node to its children are the requirement of Step k.4 of
-  [HT, Section IV.1][HT]. `BranchAndBound.IsConsistent` asks for
-  the gap to vanish along every sequence of nodes whose diameters tend to `0`; the Lipschitz bound
-  and inclusion functions satisfy it with a gap at most `K · diam`. With an exhaustive
-  subdivision, the values at all evaluated points converge, and every cluster point of them is a
-  minimizer.
-  `BranchAndBound.IsConsistentOnPaths` constrains the bounds along nested sequences only; it is a
-  run-independent sufficient condition for `BranchAndBound.IsConsistentRun` when the subdivision is
-  exhaustive. The convergence of the least bounds then needs bounds that do not decrease from a
-  node to its children, which can always be arranged by taking the maximum with the bound of the
-  parent (as `BranchAndBound.lipschitzBound` does).
-* Diameters. Mathlib's `Metric.diam` is `0` for unbounded sets, so `BranchAndBound.IsExhaustive`
-  is stated with the extended diameter `Metric.ediam`, and a subdivision need not have a bounded
-  root. The theorems that do not assume exhaustiveness (the form of Horst and Tuy, the stopping
-  test, the best-first runs) need no metric on `X`, and a topology only for cluster points.
+  selected, since every selected node must contain a feasible point, so it has to be deleted. The
+  run without deletion, `ConvexAnalysis.BranchAndBound.isRun_bestFirst`, needs a feasible point in
+  every node.
+* Consistency. The theorems of Horst and Tuy assume `ConvexAnalysis.BranchAndBound.IsConsistentRun`,
+  a condition on the run, and need no exhaustiveness: the ω-subdivisions of cones and simplices that
+  Horst and Tuy use for concave minimization need not be exhaustive ([HT, Section VII.1][HT]). Horst
+  and Tuy take the incumbent at the step where a piece enters the partition; here it is taken at the
+  later step where the piece is selected, and since the incumbent decreases, the condition here is
+  at most as strong (compare [HT, Definition IV.4][HT] and [HT, Remark IV.3 (i)][HT]). Bounds that
+  do not decrease from a node to its children are the requirement of Step k.4 of
+  [HT, Section IV.1][HT]. `ConvexAnalysis.BranchAndBound.IsConsistent` asks for the gap to vanish
+  along every sequence of nodes whose extended diameters tend to `0`; the Lipschitz bound and
+  inclusion functions satisfy it with a gap at most `K · diam`
+  (`ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent`). With an exhaustive subdivision, the
+  values at all evaluated points converge, and every cluster point of them is a minimizer.
+  `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths` constrains the bounds along nested sequences
+  only; it is a run-independent sufficient condition for
+  `ConvexAnalysis.BranchAndBound.IsConsistentRun` when the subdivision is exhaustive. The
+  convergence of the least bounds then needs bounds that do not decrease from a node to its
+  children, which can always be arranged by taking the maximum with the bound of the parent (as
+  `ConvexAnalysis.BranchAndBound.lipschitzBound` does).
+* Diameters. Mathlib's `Metric.diam` is `0` for unbounded sets, so
+  `ConvexAnalysis.BranchAndBound.IsExhaustive`, `ConvexAnalysis.BranchAndBound.IsConsistent` and
+  `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths` are stated with the extended diameter
+  `Metric.ediam`, and a subdivision need not have a bounded root. With `Metric.diam`, consistency
+  would test constant sequences of unbounded nodes, for example `p n = []`, and on an unbounded root
+  it would force `f` to be constant on `D`. For a bounded root, both forms agree
+  (`ConvexAnalysis.BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`,
+  `ConvexAnalysis.BranchAndBound.IsSubdivision.isConsistent_iff_of_isBounded`,
+  `ConvexAnalysis.BranchAndBound.IsSubdivision.isConsistentOnPaths_iff_of_isBounded`). The theorems
+  that do not assume exhaustiveness (the form of Horst and Tuy, the stopping test, the best-first
+  runs) need no metric on `X`, and a topology only for cluster points.
 * Boxes. A box is given by its corners `B : (ι → ℝ) × (ι → ℝ)`, and `ι → ℝ` carries the sup norm,
   in which the diameter of `Icc a b` is `‖b - a‖` (`ConvexAnalysis.diam_Icc_eq_norm_sub`) and the
   Lipschitz constant `K` is taken. The center is Mathlib's `midpoint ℝ B.1 B.2`. The longest edge
@@ -239,6 +259,7 @@ optimization, bisection, interval branch and bound, Moore–Skelboe algorithm, K
 @[expose] public section
 
 open Set Function Filter Topology Metric
+open scoped ENNReal
 
 namespace ConvexAnalysis
 
@@ -356,7 +377,7 @@ def IsLowerBound (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **Deletion by bound**: if a value `c` (for example the incumbent value) is less than the lower
 bound `β q`, then it is less than every value of `f` on the feasible part of `q`, so the
-deletion condition of `BranchAndBound.IsRun` holds for `q`. -/
+deletion condition of `ConvexAnalysis.BranchAndBound.IsRun` holds for `q`. -/
 theorem IsLowerBound.forall_lt_of_lt {D : Set X} {f : X → ℝ} {S : List ι → Set X}
     {β : List ι → ℝ} (hβ : IsLowerBound D f S β) {c : ℝ} {q : List ι} (h : c < β q) :
     ∀ y ∈ S q ∩ D, c < f y :=
@@ -367,10 +388,10 @@ subdivision tree `S` with the bounds `β`. At step `k`, the current partition is
 nodes `P k`, starting with the root, `P 0 = {[]}`. The run selects a node `sel k ∈ P k` with the
 least bound (**best-first selection**), evaluates `f` at a feasible point `x k ∈ S (sel k) ∩ D`,
 and replaces `sel k` by its children. The next partition `P (k + 1)` consists of candidates
-(`BranchAndBound.candidates`), and a candidate `q` may be deleted only if no feasible point of
-`S q` is as good as the incumbent: `incumbent f x k < f y` for all `y ∈ S q ∩ D`, for example
-because `incumbent f x k < β q` (`BranchAndBound.IsLowerBound.forall_lt_of_lt`), or because
-`S q ∩ D = ∅`.
+(`ConvexAnalysis.BranchAndBound.candidates`), and a candidate `q` may be deleted only if no
+feasible point of `S q` is as good as the incumbent: `incumbent f x k < f y` for all
+`y ∈ S q ∩ D`, for example because `incumbent f x k < β q`
+(`ConvexAnalysis.BranchAndBound.IsLowerBound.forall_lt_of_lt`), or because `S q ∩ D = ∅`.
 
 Best-first selection is a special case of the bound improving selection of
 [HT, Definition IV.6][HT], which only asks that a piece with the least bound be selected after
@@ -516,14 +537,15 @@ theorem monotone_bound (h : IsRun D f S β P sel x)
 
 end IsRun
 
-/-- `IsConsistentRun f β sel x`: the bounds are **consistent** along the run in the sense of
-Horst and Tuy [HT, Definition IV.4][HT]: along every nested sequence of selected nodes
+/-- `IsConsistentRun f β sel x`: the bounds are **consistent** along the run in the sense of Horst
+and Tuy [HT, Definition IV.4][HT]: along every nested sequence of selected nodes
 `sel (s 0), sel (s 1), …` (each a child of the previous one), the gap
-`incumbent f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`.
-Unlike `BranchAndBound.IsConsistent` and `BranchAndBound.IsConsistentOnPaths`, it depends on the
-run, and it does not ask the sets to shrink. Horst and Tuy take the incumbent at the step where
-the piece enters the partition, here at the later step where it is selected; their requirement
-that every unfathomed piece can be refined holds automatically in the tree. -/
+`incumbent f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`. Unlike
+`ConvexAnalysis.BranchAndBound.IsConsistent` and
+`ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`, it depends on the run, and it does not ask the
+sets to shrink. Horst and Tuy take the incumbent at the step where the piece enters the partition,
+here at the later step where it is selected; their requirement that every unfathomed piece can be
+refined holds automatically in the tree. -/
 def IsConsistentRun (f : X → ℝ) (β : List ι → ℝ) (sel : ℕ → List ι) (x : ℕ → X) : Prop :=
   ∀ s : ℕ → ℕ, (∀ n, ∃ i, sel (s (n + 1)) = i :: sel (s n)) →
     Tendsto (fun n ↦ incumbent f x (s n) - β (sel (s n))) atTop (𝓝 0)
@@ -601,7 +623,8 @@ noncomputable def bestFirstPrunedNode (D : Set X) (f : X → ℝ) (S : List ι �
     (β : List ι → ℝ) (pt : List ι → X) (k : ℕ) : List ι :=
   argminBound β (bestFirstPrunedPartition D f S β pt k)
 
-/-- The second component of `BranchAndBound.bestFirstPrunedState` is the incumbent value. -/
+/-- The second component of `ConvexAnalysis.BranchAndBound.bestFirstPrunedState` is the incumbent
+value. -/
 theorem bestFirstPrunedState_snd (pt : List ι → X) (k : ℕ) :
     (bestFirstPrunedState D f S β pt k).2 =
       incumbent f (fun j ↦ pt (bestFirstPrunedNode D f S β pt j)) k := by
@@ -690,22 +713,28 @@ def IsExhaustive (S : List ι → Set X) : Prop :=
     Tendsto (fun n ↦ ediam (S (p n))) atTop (𝓝 0)
 
 /-- `IsConsistent D f S β`: the bounds are **consistent** along every sequence of nodes whose sets
-shrink: if `diam (S (p n)) → 0`, then the gap `f (y n) - β (p n)` tends to `0` for all feasible
-points `y n ∈ S (p n) ∩ D`. It does not depend on a run. -/
+shrink: if `ediam (S (p n)) → 0`, then the gap `f (y n) - β (p n)` tends to `0` for all feasible
+points `y n ∈ S (p n) ∩ D`. It does not depend on a run. The extended diameter `Metric.ediam` is
+used for the reason given at `ConvexAnalysis.BranchAndBound.IsExhaustive`; for a tree with a bounded
+root this is the condition on `Metric.diam`
+(`ConvexAnalysis.BranchAndBound.IsSubdivision.isConsistent_iff_of_isBounded`). -/
 def IsConsistent (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List ι → ℝ) : Prop :=
   ∀ (p : ℕ → List ι) (y : ℕ → X), (∀ n, y n ∈ S (p n) ∩ D) →
-    Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) →
+    Tendsto (fun n ↦ ediam (S (p n))) atTop (𝓝 0) →
     Tendsto (fun n ↦ f (y n) - β (p n)) atTop (𝓝 0)
 
 /-- `IsConsistentOnPaths D f S β`: the bounds are consistent along nested sequences: along every
-nested sequence of nodes (each a child of the previous one) whose sets shrink, the gap
-`f (y n) - β (p n)` tends to `0` for all feasible points `y n ∈ S (p n) ∩ D`. It is weaker than
-`BranchAndBound.IsConsistent`, and it is a run-independent sufficient condition for the
-consistency of Horst and Tuy (`BranchAndBound.IsConsistentRun`) on an exhaustive subdivision
-(`BranchAndBound.IsConsistentOnPaths.isConsistentRun`). -/
+nested sequence of nodes (each a child of the previous one) whose sets shrink,
+`ediam (S (p n)) → 0`, the gap `f (y n) - β (p n)` tends to `0` for all feasible points
+`y n ∈ S (p n) ∩ D`. It is weaker than `ConvexAnalysis.BranchAndBound.IsConsistent`, and it is a
+run-independent sufficient condition for the consistency of Horst and Tuy
+(`ConvexAnalysis.BranchAndBound.IsConsistentRun`) on an exhaustive subdivision
+(`ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isConsistentRun`). For a tree with a bounded
+root, `Metric.diam` may replace `Metric.ediam`
+(`ConvexAnalysis.BranchAndBound.IsSubdivision.isConsistentOnPaths_iff_of_isBounded`). -/
 def IsConsistentOnPaths (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List ι → ℝ) : Prop :=
   ∀ (p : ℕ → List ι) (y : ℕ → X), (∀ n, ∃ i, p (n + 1) = i :: p n) →
-    (∀ n, y n ∈ S (p n) ∩ D) → Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) →
+    (∀ n, y n ∈ S (p n) ∩ D) → Tendsto (fun n ↦ ediam (S (p n))) atTop (𝓝 0) →
     Tendsto (fun n ↦ f (y n) - β (p n)) atTop (𝓝 0)
 
 /-- Consistent bounds are consistent along nested sequences. -/
@@ -718,62 +747,112 @@ theorem IsSubdivision.isBounded {D : Set X} {S : List ι → Set X} (hS : IsSubd
     (hb : Bornology.IsBounded (S [])) (p : List ι) : Bornology.IsBounded (S p) :=
   hb.subset (by simpa using hS.subset_append p [])
 
+/-- If the extended diameters tend to `0`, so do the diameters. -/
+private theorem tendsto_diam_of_tendsto_ediam {s : ℕ → Set X}
+    (h : Tendsto (fun n ↦ ediam (s n)) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ diam (s n)) atTop (𝓝 0) :=
+  (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+
+/-- For bounded sets, the extended diameters tend to `0` if and only if the diameters do. -/
+private theorem tendsto_ediam_iff_of_isBounded {s : ℕ → Set X}
+    (hb : ∀ n, Bornology.IsBounded (s n)) :
+    Tendsto (fun n ↦ ediam (s n)) atTop (𝓝 0) ↔ Tendsto (fun n ↦ diam (s n)) atTop (𝓝 0) := by
+  refine ⟨tendsto_diam_of_tendsto_ediam, fun h ↦ ?_⟩
+  have e : ∀ n, ediam (s n) = ENNReal.ofReal (diam (s n)) := fun n ↦
+    (ENNReal.ofReal_toReal (hb n).ediam_ne_top).symm
+  simp_rw [e]
+  simpa using ENNReal.tendsto_ofReal h
+
+/-- On a subdivision tree with a bounded root, `ConvexAnalysis.BranchAndBound.IsConsistent` may be
+stated with `Metric.diam` in place of `Metric.ediam`. -/
+theorem IsSubdivision.isConsistent_iff_of_isBounded {D : Set X} {f : X → ℝ}
+    {S : List ι → Set X} {β : List ι → ℝ} (hS : IsSubdivision D S)
+    (hb : Bornology.IsBounded (S [])) :
+    IsConsistent D f S β ↔ ∀ (p : ℕ → List ι) (y : ℕ → X), (∀ n, y n ∈ S (p n) ∩ D) →
+      Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) →
+      Tendsto (fun n ↦ f (y n) - β (p n)) atTop (𝓝 0) := by
+  refine forall_congr' fun p ↦ forall_congr' fun y ↦ forall_congr' fun _ ↦ ?_
+  rw [tendsto_ediam_iff_of_isBounded fun n ↦ hS.isBounded hb (p n)]
+
+/-- On a subdivision tree with a bounded root, `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`
+may be stated with `Metric.diam` in place of `Metric.ediam`. -/
+theorem IsSubdivision.isConsistentOnPaths_iff_of_isBounded {D : Set X} {f : X → ℝ}
+    {S : List ι → Set X} {β : List ι → ℝ} (hS : IsSubdivision D S)
+    (hb : Bornology.IsBounded (S [])) :
+    IsConsistentOnPaths D f S β ↔ ∀ (p : ℕ → List ι) (y : ℕ → X),
+      (∀ n, ∃ i, p (n + 1) = i :: p n) → (∀ n, y n ∈ S (p n) ∩ D) →
+      Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) →
+      Tendsto (fun n ↦ f (y n) - β (p n)) atTop (𝓝 0) := by
+  refine forall_congr' fun p ↦ forall_congr' fun y ↦ forall_congr' fun _ ↦
+    forall_congr' fun _ ↦ ?_
+  rw [tendsto_ediam_iff_of_isBounded fun n ↦ hS.isBounded hb (p n)]
+
 /-- Along a nested sequence of an exhaustive subdivision, the diameters tend to `0`. -/
 theorem IsExhaustive.tendsto_diam {S : List ι → Set X} (hex : IsExhaustive S) {p : ℕ → List ι}
     (hp : ∀ n, ∃ i, p (n + 1) = i :: p n) :
     Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) :=
-  (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hex p hp)
+  tendsto_diam_of_tendsto_ediam (hex p hp)
 
 /-- A subdivision tree with a bounded root is exhaustive if the diameters tend to `0` along every
 nested sequence. -/
 theorem IsSubdivision.isExhaustive_of_tendsto_diam {D : Set X} {S : List ι → Set X}
     (hS : IsSubdivision D S) (hb : Bornology.IsBounded (S []))
     (h : ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
-      Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0)) : IsExhaustive S := by
-  intro p hp
-  have e : ∀ n, ediam (S (p n)) = ENNReal.ofReal (diam (S (p n))) := fun n ↦
-    (ENNReal.ofReal_toReal (hS.isBounded hb (p n)).ediam_ne_top).symm
-  simp_rw [e]
-  simpa using ENNReal.tendsto_ofReal (h p hp)
+      Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0)) : IsExhaustive S :=
+  fun p hp ↦ (tendsto_ediam_iff_of_isBounded fun n ↦ hS.isBounded hb (p n)).2 (h p hp)
 
 /-- **Kőnig's lemma** for exhaustive subdivisions: if every nested sequence of sets of a finitely
 branching subdivision tree shrinks, then the sets shrink uniformly in the depth: for every
-`δ > 0`, all nodes of depth at least some `d` have sets of diameter `< δ`. -/
-theorem IsExhaustive.exists_forall_diam_lt [Finite ι] {D : Set X} {S : List ι → Set X}
-    (hex : IsExhaustive S) (hS : IsSubdivision D S) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ d, ∀ p : List ι, d ≤ p.length → diam (S p) < δ := by
+`δ > 0`, all nodes of depth at least some `d` have sets of extended diameter `< δ`. -/
+theorem IsExhaustive.exists_forall_ediam_lt [Finite ι] {D : Set X} {S : List ι → Set X}
+    (hex : IsExhaustive S) (hS : IsSubdivision D S) {δ : ℝ≥0∞} (hδ : 0 < δ) :
+    ∃ d, ∀ p : List ι, d ≤ p.length → ediam (S p) < δ := by
   by_contra! hcon
   obtain ⟨path, -, hpath, hdiam⟩ := exists_path_of_forall_exists_le_length
-    (G := {p | ENNReal.ofReal δ ≤ ediam (S p)})
+    (G := {p | δ ≤ ediam (S p)})
     (fun t p h ↦ le_trans h (ediam_mono (hS.subset_append t p)))
-    fun d ↦ by
-      obtain ⟨p, hp, hpd⟩ := hcon d
-      refine ⟨p, show ENNReal.ofReal δ ≤ ediam (S p) from ?_, hp⟩
-      by_contra! hlt
-      exact (ENNReal.toReal_lt_of_lt_ofReal hlt).not_ge hpd
-  obtain ⟨n, hn⟩ := ((hex path hpath).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))).exists
+    fun d ↦ (hcon d).imp fun p hp ↦ ⟨hp.2, hp.1⟩
+  obtain ⟨n, hn⟩ := ((hex path hpath).eventually (gt_mem_nhds hδ)).exists
   exact (hdiam n).not_gt hn
 
-/-- Lower bounds whose gap on a node is at most `ω` of the diameter of its set, with `ω t → 0` as
-`t → 0`, are consistent. -/
+/-- **Kőnig's lemma** for exhaustive subdivisions, with `Metric.diam`: for every `δ > 0`, all
+nodes of depth at least some `d` have sets of diameter `< δ`
+(`ConvexAnalysis.BranchAndBound.IsExhaustive.exists_forall_ediam_lt`). -/
+theorem IsExhaustive.exists_forall_diam_lt [Finite ι] {D : Set X} {S : List ι → Set X}
+    (hex : IsExhaustive S) (hS : IsSubdivision D S) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ d, ∀ p : List ι, d ≤ p.length → diam (S p) < δ :=
+  (hex.exists_forall_ediam_lt hS (ENNReal.ofReal_pos.2 hδ)).imp fun _ hd p hp ↦
+    ENNReal.toReal_lt_of_lt_ofReal (hd p hp)
+
+/-- Lower bounds whose gap on a bounded node is at most `ω` of the diameter of its set, with
+`ω t → 0` as `t → 0`, are consistent. Nothing is asked of unbounded nodes, since the sets of a
+sequence of nodes with `ediam (S (p n)) → 0` are eventually bounded. -/
 theorem IsLowerBound.isConsistent {D : Set X} {f : X → ℝ} {S : List ι → Set X}
     {β : List ι → ℝ} (hβ : IsLowerBound D f S β) {ω : ℝ → ℝ} (hω : Tendsto ω (𝓝 0) (𝓝 0))
-    (h : ∀ p, ∀ y ∈ S p ∩ D, f y - β p ≤ ω (diam (S p))) : IsConsistent D f S β :=
-  fun _ _ hy hd ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hω.comp hd)
-    (fun n ↦ sub_nonneg.2 (hβ _ _ (hy n))) (fun n ↦ h _ _ (hy n))
+    (h : ∀ p, Bornology.IsBounded (S p) → ∀ y ∈ S p ∩ D, f y - β p ≤ ω (diam (S p))) :
+    IsConsistent D f S β := by
+  intro p y hy hd
+  have hb : ∀ᶠ n in atTop, Bornology.IsBounded (S (p n)) :=
+    (hd.eventually (gt_mem_nhds ENNReal.zero_lt_top)).mono fun _ hn ↦
+      isBounded_iff_ediam_ne_top.2 hn.ne
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (hω.comp (tendsto_diam_of_tendsto_ediam hd))
+    (Eventually.of_forall fun n ↦ sub_nonneg.2 (hβ _ _ (hy n)))
+    (hb.mono fun n hn ↦ h _ hn _ (hy n))
 
 /-- **Interval branch and bound**: an inclusion function, which encloses the values of `f` on the
-feasible part of each node in an interval `[lo p, hi p]` of width at most `ω (diam (S p))`, with
-`ω t → 0` as `t → 0`, gives consistent lower bounds `lo`. This is the setting of the
-[Moore][Moore1966]–[Skelboe][Skelboe1974] algorithm, best-first selection by the lower endpoint
-`lo`. -/
+feasible part of each node in an interval `[lo p, hi p]`, of width at most `ω (diam (S p))` on
+bounded nodes, with `ω t → 0` as `t → 0`, gives consistent lower bounds `lo`. This is the setting
+of the [Moore][Moore1966]–[Skelboe][Skelboe1974] algorithm, best-first selection by the lower
+endpoint `lo`. -/
 theorem isLowerBound_and_isConsistent_of_mem_Icc {D : Set X} {f : X → ℝ} {S : List ι → Set X}
     {lo hi : List ι → ℝ} (hF : ∀ p, ∀ y ∈ S p ∩ D, f y ∈ Icc (lo p) (hi p)) {ω : ℝ → ℝ}
-    (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hw : ∀ p, hi p - lo p ≤ ω (diam (S p))) :
+    (hω : Tendsto ω (𝓝 0) (𝓝 0))
+    (hw : ∀ p, Bornology.IsBounded (S p) → hi p - lo p ≤ ω (diam (S p))) :
     IsLowerBound D f S lo ∧ IsConsistent D f S lo := by
   have hlo : IsLowerBound D f S lo := fun p y hy ↦ (hF p y hy).1
-  exact ⟨hlo, hlo.isConsistent hω fun p y hy ↦ (sub_le_sub_right (hF p y hy).2 _).trans (hw p)⟩
+  exact ⟨hlo, hlo.isConsistent hω fun p hp y hy ↦
+    (sub_le_sub_right (hF p y hy).2 _).trans (hw p hp)⟩
 
 end Metric
 
@@ -933,9 +1012,9 @@ theorem isMinOn_of_mapClusterPt_of_isConsistentRun [TopologicalSpace X]
 end IsRun
 
 /-- The best-first run that deletes by bound and by infeasibility
-(`BranchAndBound.bestFirstPrunedPartition`) is a branch and bound run, for lower bounds `β` on a
-subdivision of a nonempty `D`, if `f` is evaluated at a feasible point `pt p ∈ S p ∩ D` of every
-node `p` that has one. -/
+(`ConvexAnalysis.BranchAndBound.bestFirstPrunedPartition`) is a branch and bound run, for lower
+bounds `β` on a subdivision of a nonempty `D`, if `f` is evaluated at a feasible point
+`pt p ∈ S p ∩ D` of every node `p` that has one. -/
 theorem isRun_bestFirstPruned (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
     (hD : D.Nonempty) {pt : List ι → X} (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) :
     IsRun D f S β (bestFirstPrunedPartition D f S β pt) (bestFirstPrunedNode D f S β pt)
@@ -991,20 +1070,24 @@ variable {X : Type*} [PseudoMetricSpace X] {ι : Type*} [Fintype ι] [DecidableE
 
 namespace IsRun
 
+/-- The extended diameters of the selected sets tend to `0`. -/
+theorem tendsto_ediam (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
+    (hex : IsExhaustive S) : Tendsto (fun k ↦ ediam (S (sel k))) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ (ENNReal.not_lt_zero ha).elim, fun δ hδ ↦ ?_⟩
+  obtain ⟨d, hd⟩ := hex.exists_forall_ediam_lt hS hδ
+  exact (h.tendsto_length_sel.eventually_ge_atTop d).mono fun k hk ↦ hd _ hk
+
 /-- The diameters of the selected sets tend to `0`. -/
 theorem tendsto_diam (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
-    (hex : IsExhaustive S) : Tendsto (fun k ↦ diam (S (sel k))) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le diam_nonneg,
-    fun δ hδ ↦ ?_⟩
-  obtain ⟨d, hd⟩ := hex.exists_forall_diam_lt hS hδ
-  exact (h.tendsto_length_sel.eventually_ge_atTop d).mono fun k hk ↦ hd _ hk
+    (hex : IsExhaustive S) : Tendsto (fun k ↦ diam (S (sel k))) atTop (𝓝 0) :=
+  (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (h.tendsto_ediam hS hex)
 
 /-- The gap between the value at the evaluated point and the bound of the selected node tends
 to `0`. -/
 theorem tendsto_sub_bound (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hc : IsConsistent D f S β) :
     Tendsto (fun k ↦ f (x k) - β (sel k)) atTop (𝓝 0) :=
-  hc sel x h.point_mem (h.tendsto_diam hS hex)
+  hc sel x h.point_mem (h.tendsto_ediam hS hex)
 
 /-- **Convergence of the lower bounds**: the bounds `β (sel k)` of the selected nodes, the least
 bounds of the current partitions, tend to the infimum `m` of `f` on `D`. -/
@@ -1037,19 +1120,19 @@ theorem tendsto_incumbent (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) fun k ↦ (h.point_mem k).2)
     fun _ ↦ incumbent_le le_rfl
 
-/-- `BranchAndBound.IsRun.tendsto_bound` for a minimizer `z` of `f` on `D`. -/
+/-- `ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound` for a minimizer `z` of `f` on `D`. -/
 theorem tendsto_bound_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hz : z ∈ D) (hmin : IsMinOn f D z) : Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) :=
   h.tendsto_bound hS hex hβ hc (hmin.isGLB hz)
 
-/-- `BranchAndBound.IsRun.tendsto_apply` for a minimizer `z` of `f` on `D`. -/
+/-- `ConvexAnalysis.BranchAndBound.IsRun.tendsto_apply` for a minimizer `z` of `f` on `D`. -/
 theorem tendsto_apply_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hz : z ∈ D) (hmin : IsMinOn f D z) : Tendsto (fun k ↦ f (x k)) atTop (𝓝 (f z)) :=
   h.tendsto_apply hS hex hβ hc (hmin.isGLB hz)
 
-/-- `BranchAndBound.IsRun.tendsto_incumbent` for a minimizer `z` of `f` on `D`. -/
+/-- `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent` for a minimizer `z` of `f` on `D`. -/
 theorem tendsto_incumbent_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hz : z ∈ D) (hmin : IsMinOn f D z) : Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
@@ -1107,8 +1190,7 @@ theorem IsConsistentOnPaths.isConsistentRun (hc : IsConsistentOnPaths D f S β)
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) : IsConsistentRun f β sel x := by
   intro s hs
-  have hgap := hc (fun n ↦ sel (s n)) (fun n ↦ x (s n)) hs (fun _ ↦ h.point_mem _)
-    (hex.tendsto_diam hs)
+  have hgap := hc (fun n ↦ sel (s n)) (fun n ↦ x (s n)) hs (fun _ ↦ h.point_mem _) (hex _ hs)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hgap
     (fun n ↦ sub_nonneg.2 (h.bound_le_incumbent hS hβ (s n))) fun n ↦ ?_
   exact sub_le_sub_right (incumbent_le le_rfl) _
@@ -1199,7 +1281,7 @@ theorem bisect_snd_sub_fst (B : (ι → ℝ) × (ι → ℝ)) (c : Bool) :
   · cases c <;> simp [bisect, halveLongest, hj]
 
 /-- Both halves of a box have the same edge lengths; at depth `d`, they are the `d`-th iterate of
-`Box.halveLongest` on `b - a`. -/
+`ConvexAnalysis.Box.halveLongest` on `b - a`. -/
 theorem bisectionTree_snd_sub_fst (a b : ι → ℝ) (p : List Bool) :
     (bisectionTree a b p).2 - (bisectionTree a b p).1 = halveLongest^[p.length] (b - a) := by
   induction p with
@@ -1508,10 +1590,11 @@ theorem isConsistent_lipschitzBound (hab : a ≤ b) (hf : LipschitzOnWith K f (I
     IsConsistent (Icc a b) f (bisectionSet a b) (lipschitzBound f K a b) :=
   (isLowerBound_lipschitzBound hab hf).isConsistent (ω := fun t ↦ K * t)
     (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul (K : ℝ))
-    fun _ _ hy ↦ sub_lipschitzBound_le hab hf hy.1
+    fun _ _ _ hy ↦ sub_lipschitzBound_le hab hf hy.1
 
 /-- The node selected at step `k` of the **Lipschitz branch and bound method** on `Icc a b`:
-best-first selection on the bisection tree with the bounds `BranchAndBound.lipschitzBound`. -/
+best-first selection on the bisection tree with the bounds
+`ConvexAnalysis.BranchAndBound.lipschitzBound`. -/
 noncomputable def lipschitzNode (f : (ι → ℝ) → ℝ) (K : ℝ≥0) (a b : ι → ℝ) (k : ℕ) : List Bool :=
   bestFirstNode (lipschitzBound f K a b) k
 
@@ -1621,8 +1704,8 @@ private theorem exists_lt_two_pow_le_length {s : ℕ → List Bool} (hs : Inject
 /-- **Iteration bound for the Lipschitz method**: if `K ‖b - a‖ ≤ 2 ^ (m + 1) ε`, then at some
 step `k < 2 ^ (n m)`, `n` the dimension, the stopping test `incumbent - bound ≤ ε` holds, and the
 incumbent value is then within `ε` of every value of `f` on the box. The gap at the center of a
-box is half the gap `K · diam` of `BranchAndBound.sub_lipschitzBound_le`
-(`BranchAndBound.apply_midpoint_sub_lipschitzBound_le`). -/
+box is half the gap `K · diam` of `ConvexAnalysis.BranchAndBound.sub_lipschitzBound_le`
+(`ConvexAnalysis.BranchAndBound.apply_midpoint_sub_lipschitzBound_le`). -/
 theorem exists_lt_two_pow_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} {m : ℕ} (hm : K * ‖b - a‖ ≤ 2 ^ (m + 1) * ε) :
     ∃ k < 2 ^ (Fintype.card ι * m),

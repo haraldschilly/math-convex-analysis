@@ -43,22 +43,22 @@ Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC], which assumes continuity 
 
 ## Implementation notes
 
-For the inclusion `⊆`, let `u ∈ ∂F x` lie outside the closed convex hull `K` (that the convex
-hull is closed is shown afterwards). A separating vector `d` gives `⟪d, v⟫ < σ < ⟪d, u⟫` for
-`v ∈ K`. For an active `f i`, the max formula
-(`ConvexFun.exists_mem_subdifferential_le_inner`) gives a `t₀ > 0` with
-`f i (x + t₀ • d) < F x + t₀ σ`, and convexity on the segment
-(`ConvexFun.apply_add_smul_lt_of_lt`) gives `f i (x + t • d) < F x + t σ` for `0 < t ≤ t₀`. An
-inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity. So
-`F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the subgradient
+For the inclusion `⊆`, let `u ∈ ∂F x` lie outside the closed convex hull `K` (that the convex hull
+is closed is shown afterwards). A separating vector `d` gives `⟪d, v⟫ < σ < ⟪d, u⟫` for `v ∈ K`. For
+an active `f i`, the max formula (`ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner`)
+gives a `t₀ > 0` with `f i (x + t₀ • d) < F x + t₀ σ`, and convexity on the segment
+(`ConvexAnalysis.ConvexFun.apply_add_smul_lt_of_lt`) gives `f i (x + t • d) < F x + t σ` for
+`0 < t ≤ t₀`. An inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity.
+So `F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the subgradient
 inequality of `u`.
 
-The convex hull is closed in every Hilbert space. Each `∂f i x` is bounded, closed and convex,
-hence weakly compact: closed balls are weakly compact by the Banach–Alaoglu theorem in the dual,
-transported by the Riesz isometry (`isCompact_image_toWeakSpace_closedBall`), and closed convex
-sets are weakly closed. The convex hull of finitely many compact convex sets in the topological
-vector space `WeakSpace ℝ H` is compact (`isCompact_convexHull_iUnion`, by induction with convex
-joins), so it is weakly closed (the weak topology is Hausdorff), hence closed.
+The convex hull is closed in every Hilbert space. Each `∂f i x` is bounded, closed and convex, hence
+weakly compact: closed balls are weakly compact by the Banach–Alaoglu theorem in the dual,
+transported by the Riesz isometry (`ConvexAnalysis.isCompact_image_toWeakSpace_closedBall`), and
+closed convex sets are weakly closed. The convex hull of finitely many compact convex sets in the
+topological vector space `WeakSpace ℝ H` is compact (`ConvexAnalysis.isCompact_convexHull_iUnion`,
+by induction with convex joins), so it is weakly closed (the weak topology is Hausdorff), hence
+closed.
 
 Upper semicontinuity is needed for inactive and for active functions. On `ℝ`, `f₁ = 0` and
 `f₂ = ι_{(-∞, 0]} - 1` (inactive at `0`, not upper semicontinuous there) give

@@ -28,8 +28,8 @@ the bridges to Mathlib's `ConvexOn`.
 
 ## Main statements
 
-* `ConvexAnalysis.convexFun_coe_iff`: for a real valued `f`, `ConvexFun` agrees with Mathlib's
-  `ConvexOn ℝ univ f`.
+* `ConvexAnalysis.convexFun_coe_iff`: for a real valued `f`, `ConvexAnalysis.ConvexFun` agrees with
+  Mathlib's `ConvexOn ℝ univ f`.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.

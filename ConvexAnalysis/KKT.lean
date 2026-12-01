@@ -23,13 +23,13 @@ Lagrange multipliers under Slater's condition, the KKT conditions, and weak dual
 ## Main statements
 
 * `ConvexAnalysis.exists_lagrangeMultipliers_of_le`: under Slater's condition (a point `z` of a
-  convex set `C` with `g i z < 0` for all `i`), every lower bound `p` of `f₀` on
-  `{y ∈ C | g y ≤ 0}` is a lower bound of `f₀ + ∑ μ i g i` on `C` for some `μ ≥ 0`; no minimizer,
-  no topology and no continuity are needed. `exists_lagrangeMultipliers` adds complementary
-  slackness at a minimizer, and `exists_dual_eq_primal` is the resulting zero duality gap with
-  dual attainment, with no lower bound needed. `exists_neg_mem_subdifferential_valueFunction`:
-  sensitivity, `-μ` is a subgradient at `0` of the value function of the perturbed problems
-  `g i y ≤ u i`.
+  convex set `C` with `g i z < 0` for all `i`), every lower bound `p` of `f₀` on `{y ∈ C | g y ≤ 0}`
+  is a lower bound of `f₀ + ∑ μ i g i` on `C` for some `μ ≥ 0`; no minimizer, no topology and no
+  continuity are needed. `ConvexAnalysis.exists_lagrangeMultipliers` adds complementary slackness at
+  a minimizer, and `ConvexAnalysis.exists_dual_eq_primal` is the resulting zero duality gap with
+  dual attainment, with no lower bound needed.
+  `ConvexAnalysis.exists_neg_mem_subdifferential_valueFunction`: sensitivity, `-μ` is a subgradient
+  at `0` of the value function of the perturbed problems `g i y ≤ u i`.
 * `ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`: **KKT conditions are necessary** under
   Slater's condition with an abstract convex constraint set `C` (compare
   [BC, Proposition 27.21][BC]): there are `μ ≥ 0`, subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and
@@ -41,11 +41,13 @@ Lagrange multipliers under Slater's condition, the KKT conditions, and weak dual
 * `ConvexAnalysis.lagrangian_le`: weak duality.
 
 Strong Lagrangian duality for `A y = b`, `g i y ≤ 0` with dual attainment without a primal minimizer
-(`exists_le_lagrangian_of_le`, `exists_iInf_lagrangian_eq`), the saddle point of the Lagrangian at
-a minimizer (`exists_isMinOn_lagrangian_of_isMinOn`, `isSaddlePointOn_lagrangian`) and the
-necessary KKT conditions with `A† ν` (`exists_kkt_of_isMinOn`, `isMinOn_iff_exists_kkt`,
-`exists_kkt_of_isMinOn_of_hasGradientAt`, `exists_kkt_euclidean`) need no continuity of `f₀`. They
-are in `PolyhedralDuality.lean`, as cases of duality under the refined Slater condition.
+(`ConvexAnalysis.exists_le_lagrangian_of_le`, `ConvexAnalysis.exists_iInf_lagrangian_eq`), the
+saddle point of the Lagrangian at a minimizer
+(`ConvexAnalysis.exists_isMinOn_lagrangian_of_isMinOn`, `ConvexAnalysis.isSaddlePointOn_lagrangian`)
+and the necessary KKT conditions with `A† ν` (`ConvexAnalysis.exists_kkt_of_isMinOn`,
+`ConvexAnalysis.isMinOn_iff_exists_kkt`, `ConvexAnalysis.exists_kkt_of_isMinOn_of_hasGradientAt`,
+`ConvexAnalysis.exists_kkt_euclidean`) need no continuity of `f₀`. They are in
+`PolyhedralDuality.lean`, as cases of duality under the refined Slater condition.
 
 ## Implementation notes
 

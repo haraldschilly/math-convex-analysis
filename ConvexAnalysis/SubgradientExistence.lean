@@ -44,10 +44,10 @@ dimension, at every interior point of the domain of a convex function with `f x 
 
 ## Implementation notes
 
-`ConvexFun.exists_separation_interior_epigraph` is the separation step shared by the max formula
-and the sandwich theorem (`ConvexAnalysis.SumRule`): the interior of the epigraph, nonempty because
-`f` is bounded above near `x₀`, is separated from a convex set `B` that meets `{x₀} × ℝ`
-(Hahn–Banach); the inequality extends to the whole epigraph by
+`ConvexAnalysis.ConvexFun.exists_separation_interior_epigraph` is the separation step shared by the
+max formula and the sandwich theorem (`ConvexAnalysis.SumRule`): the interior of the epigraph,
+nonempty because `f` is bounded above near `x₀`, is separated from a convex set `B` that meets
+`{x₀} × ℝ` (Hahn–Banach); the inequality extends to the whole epigraph by
 `closure (interior epi f) = closure (epi f)`, and the functional is not vertical because the
 interior contains points `(x₀, t)` above `B`. The max formula takes for `B` the ray
 `{(x + t • d, f x + t α) | t ≥ 0}`; for `d = 0` and `α = 0` the ray is the point `(x, f x)`. The

@@ -172,17 +172,21 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`, `clarkeSubdifferential_eq_image_toDual_symm`,
   `toDual_symm_comp`), so each result has one proof (since 2026-12-01).
 - Step sizes (2026-12-01): `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)` takes the step `γ`, like
-  `gradientDescent`, `proximalPoint`, [BC, Chapter 28] and [Beck, Chapter 10]; the basic rates hold for `0 < γ`,
+  the gradient-descent and proximal-point theorems, [BC, Chapter 28] and [Beck, Chapter 10]; the basic rates hold for `0 < γ`,
   `γ L ≤ 1` (so `L = 0` is allowed), while FISTA and S-FISTA use the step `L⁻¹`, as Beck and Bauschke–Moursi do.
+  Names: `ista_` for the proximal gradient method with `0 < γ ≤ 1/L`, `forwardBackward_` for steps up to `2/L`.
 - Minimizers of `f + g` (2026-12-01) are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`; rate statements
   whose conclusion is a real difference `f x + r - (f z + s)` keep `g z = s` as an extra hypothesis.
-- Averaged and firmly nonexpansive maps (2026-12-01): `IsAveraged α T` with [BC]'s `α ∈ (0, 1)` and
-  `IsFirmlyNonexpansive T` ([BC, Definition 4.1]) are predicates on maps of a normed group whose definitions are the
-  inequalities (`isAveraged_iff`, `isFirmlyNonexpansive_iff`), so results stated with the bare inequality still apply.
+- Averaged and firmly nonexpansive maps (2026-12-01, `Averaged.lean`): `IsAveraged α T` with [BC]'s `α ∈ (0, 1)`
+  ([BC, Proposition 4.35 (iii)], equivalent to Definition 4.33) and `IsFirmlyNonexpansive T` in the form
+  `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫` ([BC, Proposition 4.4 (iv)], equivalent to Definition 4.1) are predicates
+  whose definitions are the inequalities (`isAveraged_iff`, `isFirmlyNonexpansive_iff`), so results stated with the bare inequality still apply.
   Mathlib has neither, and no open PR (searched 2026-12-01). Smoothness and cocoercivity stay explicit inequalities
   because of the open Mathlib PRs above.
 - Branch and bound (2026-12-01): exhaustiveness uses the extended diameter `Metric.ediam`, so subdivisions need no
-  bounded root and the non-exhaustive (Horst–Tuy) convergence theorems need no metric on the space.
+  bounded root and the non-exhaustive (Horst–Tuy) convergence theorems need no metric on the space; `IsConsistent`
+  and `IsConsistentOnPaths` use `ediam` too (with `diam`, which is `0` on unbounded sets, an unbounded root would
+  force `f` to be constant on `D`, as a review found).
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

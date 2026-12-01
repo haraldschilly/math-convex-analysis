@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Fejer
+public import ConvexAnalysis.Averaged
 public import ConvexAnalysis.FenchelMoreau
 
 /-!
@@ -18,17 +18,18 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
 ## Main definitions
 
 * `ConvexAnalysis.IsProxAt f p x`: `p` is a proximal point of `f` at `x`, a minimizer of
-  `y ↦ f y + ‖y - x‖² / 2` (the base point comes last, as in `HasSubgradientAt f u x`).
+  `y ↦ f y + ‖y - x‖² / 2` (the base point comes last, as in
+  `ConvexAnalysis.HasSubgradientAt f u x`).
 * `ConvexAnalysis.prox f x`: the proximal point of `f` at `x`, a minimizer if one exists.
 
 ## Main statements
 
 * `ConvexAnalysis.isProxAt_iff_hasSubgradientAt`: for proper convex `f`, `p` is a proximal point
   at `x` iff `x - p ∈ ∂f p`. For every `f`, `x - p ∈ ∂f p` makes `p` the unique proximal point,
-  by the three-point inequality `HasSubgradientAt.add_norm_sq_le`, so `prox f x = p`
-  (`HasSubgradientAt.prox_eq`).
-* `ConvexAnalysis.ConvexFun.exists_isProxAt`: existence of a proximal point for lower
-  semicontinuous convex `f` (complete `H`); uniqueness for proper convex `f`, `IsProxAt.eq`.
+  by the three-point inequality `ConvexAnalysis.HasSubgradientAt.add_norm_sq_le`, so `prox f x = p`
+  (`ConvexAnalysis.HasSubgradientAt.prox_eq`).
+* `ConvexAnalysis.ConvexFun.exists_isProxAt`: existence of a proximal point for lower semicontinuous
+  convex `f` (complete `H`); uniqueness for proper convex `f`, `ConvexAnalysis.IsProxAt.eq`.
 * `ConvexAnalysis.ConvexFun.prox_eq_iff`: `prox f x = p ↔ x - p ∈ ∂f p`.
 * `ConvexAnalysis.ConvexFun.norm_prox_sub_prox_sq_le_inner`: `prox f` is firmly nonexpansive,
   `‖prox f x - prox f y‖² ≤ ⟪prox f x - prox f y, x - y⟫`
@@ -39,21 +40,21 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
   `prox f x + prox f* x = x`.
 * `ConvexAnalysis.isProxAt_convexIndicator_iff`: the proximal point of `ι_C` is the nearest point
   of `C`, characterized by `x - p ∈ N_C p` for convex `C`; Mathlib's orthogonal projection onto a
-  subspace is `prox` of its indicator (`prox_convexIndicator_submodule`).
+  subspace is `prox` of its indicator (`ConvexAnalysis.prox_convexIndicator_submodule`).
 * `ConvexAnalysis.isProxAt_const_mul_iff_hasSubgradientAt`: the proximal point of `γ f` is
-  characterized by `(x - p) / γ ∈ ∂f p`; `isProxAt_const_mul_iff_forall` in the form
+  characterized by `(x - p) / γ ∈ ∂f p`; `ConvexAnalysis.isProxAt_const_mul_iff_forall` in the form
   `f y + ‖y - x‖² / (2γ)`.
-* Calculus: `isProxAt_add_inner_iff`, `isProxAt_comp_add_right_iff`; the example
-  `prox (½‖·‖²) x = x / 2`.
+* Calculus: `ConvexAnalysis.isProxAt_add_inner_iff`, `ConvexAnalysis.isProxAt_comp_add_right_iff`;
+  the example `prox (½‖·‖²) x = x / 2`.
 
 ## Implementation notes
 
 Existence needs no weak compactness. The objective `g y = f y + ‖y - x‖² / 2` is bounded below,
-because `f` has an affine minorant (`ConvexFun.exists_affine_minorant`), and it is strongly
-convex: by the parallelogram law, `‖a - b‖² / 4 ≤ g a + g b - 2 inf g`. So a minimizing sequence
-is a Cauchy sequence, and its limit is a minimizer because `g` is lower semicontinuous. The
-characterization `x - p ∈ ∂f p` is proved directly, by comparing `p` with the points
-`p + t (y - p)` and letting `t → 0`, so it needs neither the sum rule nor completeness.
+because `f` has an affine minorant (`ConvexAnalysis.ConvexFun.exists_affine_minorant`), and it is
+strongly convex: by the parallelogram law, `‖a - b‖² / 4 ≤ g a + g b - 2 inf g`. So a minimizing
+sequence is a Cauchy sequence, and its limit is a minimizer because `g` is lower semicontinuous. The
+characterization `x - p ∈ ∂f p` is proved directly, by comparing `p` with the points `p + t (y - p)`
+and letting `t → 0`, so it needs neither the sum rule nor completeness.
 
 Completeness is needed for existence. Let `H` be the finitely supported sequences with the `ℓ²`
 inner product, `a = (1 / n) ∈ ℓ² \ H` and `f = ⟪·, a⟫`; the only candidate for a proximal point at
@@ -210,7 +211,7 @@ theorem IsProxAt.norm_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper f) (h₁
 /-- Proximal points depend nonexpansively on the base point. -/
 theorem IsProxAt.norm_sub_le (hf : ConvexFun f) (hp : IsProper f) (h₁ : IsProxAt f p x)
     (h₂ : IsProxAt f q y) : ‖p - q‖ ≤ ‖x - y‖ :=
-  norm_le_norm_of_sq_le_inner (h₁.norm_sub_sq_le_inner hf hp h₂)
+  norm_le_norm_of_norm_sq_le_inner (h₁.norm_sub_sq_le_inner hf hp h₂)
 
 /-- **Firm nonexpansiveness of `id - prox`**: for proximal points `p` at `x` and `q` at `y` of a
 proper convex `f`, `‖(x - p) - (y - q)‖² ≤ ⟪(x - p) - (y - q), x - y⟫`. -/
@@ -218,7 +219,7 @@ theorem IsProxAt.norm_sub_sub_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper 
     (h₁ : IsProxAt f p x) (h₂ : IsProxAt f q y) :
     ‖(x - p) - (y - q)‖ ^ 2 ≤ ⟪(x - p) - (y - q), x - y⟫_ℝ := by
   rw [show (x - p) - (y - q) = (x - y) - (p - q) by abel]
-  exact sq_norm_le_inner_iff_sq_norm_sub_le_inner.1 (h₁.norm_sub_sq_le_inner hf hp h₂)
+  exact norm_sq_le_inner_iff_norm_sub_sq_le_inner.1 (h₁.norm_sub_sq_le_inner hf hp h₂)
 
 /-- A lower bound `y ↦ ⟪y, u⟫ - c ≤ f y` bounds the proximal objective below. -/
 private theorem coe_le_add_norm_sq {u : H} {c : ℝ} (hmin : ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y)
@@ -420,7 +421,7 @@ theorem ConvexFun.norm_sub_prox_sub_sub_prox_sq_le_inner (hf : ConvexFun f)
 theorem ConvexFun.norm_sub_prox_sub_sub_prox_le (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
     ‖(x - prox f x) - (y - prox f y)‖ ≤ ‖x - y‖ :=
-  norm_le_norm_of_sq_le_inner (hf.norm_sub_prox_sub_sub_prox_sq_le_inner hlsc hp x y)
+  norm_le_norm_of_norm_sq_le_inner (hf.norm_sub_prox_sub_sub_prox_sq_le_inner hlsc hp x y)
 
 /-- `prox (γ f) x = p ↔ (x - p) / γ ∈ ∂f p` for `γ > 0` [BC, Propositions 16.6 and 16.44][BC]. -/
 theorem ConvexFun.prox_const_mul_eq_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)

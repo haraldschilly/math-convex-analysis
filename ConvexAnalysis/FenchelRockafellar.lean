@@ -22,19 +22,19 @@ solvable, and no primal minimizer is needed.
   duality** for convex `f : H → EReal`, `g : K → EReal` and a bounded linear map `A`, if `g` is
   bounded above near `A x₀` for a point `x₀ ∈ dom f`: some `w` attains
   `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`; with
-  `iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp` the dual value equals the primal value. No primal
-  minimizer is needed.
+  `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp` the dual value equals the primal
+  value. No primal minimizer is needed.
 * `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`: the primal–dual optimality
-  conditions `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)`, and `isMinOn_add_comp_iff`, the primal optimality
-  condition.
+  conditions `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)`, and `ConvexAnalysis.isMinOn_add_comp_iff`, the primal
+  optimality condition.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add`: **Fenchel duality**, the case
   `A = id`.
 
 ## Implementation notes
 
-Strong duality follows from the sandwich theorem `exists_affine_sandwich` of
+Strong duality follows from the sandwich theorem `ConvexAnalysis.exists_affine_sandwich` of
 `ConvexAnalysis.SumRule`, applied to the infimum `c` of `f + g ∘ A`. Weak duality, `sup ≤ inf` for
-every `f`, `g` and `A`, is `iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in
+every `f`, `g` and `A`, is `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in
 `ConvexAnalysis.Conjugate`.
 
 ## References

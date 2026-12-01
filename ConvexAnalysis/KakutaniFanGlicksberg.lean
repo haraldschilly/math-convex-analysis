@@ -41,8 +41,8 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact_of_locallyConvexSpace`:
   the domain may be a closed convex set `C` if the values lie in a compact set. In Banach spaces
   this is the theorem of Bohnenblust and Karlin. It is a case of Himmelberg's theorem; completeness
-  is not needed. Its docstring names the variant for an upper hemicontinuous correspondence with
-  closed values.
+  is not needed. The variant for an upper hemicontinuous correspondence with closed values is
+  `ConvexAnalysis.exists_mem_self_of_upperHemicontinuousOn_of_isClosed_of_isCompact_of_locallyConvexSpace`.
 * `ConvexAnalysis.exists_mem_self_of_isClosed_graph`: **Kakutani's fixed point theorem**, the case
   of a real normed space (compare [Granas–Dugundji, Theorem (7.8.4)][GranasDugundji2003]). A
   correspondence `Φ` on a nonempty compact convex set `K`, with nonempty convex values in `K` and
@@ -52,9 +52,9 @@ with the form of Bohnenblust and Karlin for closed convex domains and compact ra
   hemicontinuous correspondence with closed values. Kakutani proved the theorem in finite dimension.
 
 Tychonoff's theorem (`ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_locallyConvexSpace`)
-is the case `Φ x = {f x}` of a single-valued correspondence, but only in a Hausdorff space, where
-the values `{f x}` are closed (a topological vector space that is T₀ is already Hausdorff, so no
-weaker separation axiom suffices); without this, Tychonoff's theorem fails (see
+is the case `Φ x = {f x}` of Himmelberg's theorem for a single-valued correspondence on `K` when
+the values `{f x}` are closed relative to `K`, for instance when the points of `K` are closed in
+`K`, as they are when `E` is Hausdorff; without such a condition, Tychonoff's theorem fails (see
 `ConvexAnalysis.Tychonoff`). Fan, Glicksberg and Himmelberg assume a Hausdorff space, and so do
 Granas and Dugundji throughout; the proofs below do not need it.
 

@@ -56,9 +56,10 @@ The model [NP03, Section 2 and Section 5.1][NP03]:
 * `ConvexAnalysis.exists_isMinOn_cubicModel`: in finite dimension the model has a global
   minimizer for `M > 0`; so a step exists (`ConvexAnalysis.exists_isCubicNewtonStep`).
 * `ConvexAnalysis.isMinOn_cubicModel_iff`: for symmetric `A x` and `M ≥ 0`, `h` is a global
-  minimizer of the model iff `IsCubicNewtonStep g A M x h`. The necessity of the second-order
-  condition is [NP03, Proposition 1][NP03] and (4.1.8) in [Nesterov, Lemma 4.1.2][Nesterov];
-  `ConvexAnalysis.cubicModel_sub_cubicModel` is the identity behind both directions.
+  minimizer of the model iff `ConvexAnalysis.IsCubicNewtonStep g A M x h`. The necessity of the
+  second-order condition is [NP03, Proposition 1][NP03] and (4.1.8) in
+  [Nesterov, Lemma 4.1.2][Nesterov]; `ConvexAnalysis.cubicModel_sub_cubicModel` is the identity
+  behind both directions.
 * `ConvexAnalysis.IsCubicNewtonStep.cubicModel_le`: `m_x h ≤ f x - M/12 ‖h‖³`
   [NP03, Lemma 4][NP03], [Nesterov, Lemma 4.1.5][Nesterov];
   `ConvexAnalysis.IsCubicNewtonStep.inner_nonpos`: `⟪g x, h⟫ ≤ 0` [NP03, Lemma 2][NP03],
@@ -78,11 +79,11 @@ One step `x ↦ x + h`, with the Lipschitz condition at `x` along the segment `[
   lies in `interior F` [NP03, Lemma 2][NP03], [Nesterov, Lemma 4.1.3][Nesterov] (there for
   `M > 2 L / 3`, here for `M ≥ L`).
 
-The method `x (k + 1) = x k + h k` with `IsCubicNewtonStep g A M (x k) (h k)`, `0 < M`, `L ≤ M`,
-and `A` `L`-Lipschitz on `F` with `{y | f y ≤ f (x 0)} ⊆ interior F`; the iterates stay in the
-level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segments in `interior F`
-(`ConvexAnalysis.cubicNewton_segment_subset_interior`), and `f` decreases by `M/12 ‖h k‖³`
-(`ConvexAnalysis.cubicNewton_apply_succ_le`). For `m ≤ f (x k)` for all `k`
+The method `x (k + 1) = x k + h k` with `ConvexAnalysis.IsCubicNewtonStep g A M (x k) (h k)`,
+`0 < M`, `L ≤ M`, and `A` `L`-Lipschitz on `F` with `{y | f y ≤ f (x 0)} ⊆ interior F`; the iterates
+stay in the level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segments in
+`interior F` (`ConvexAnalysis.cubicNewton_segment_subset_interior`), and `f` decreases by
+`M/12 ‖h k‖³` (`ConvexAnalysis.cubicNewton_apply_succ_le`). For `m ≤ f (x k)` for all `k`
 [NP03, Theorem 1 and Theorem 2][NP03], [Nesterov, Theorems 4.1.1 and 4.1.2][Nesterov]:
 * `ConvexAnalysis.cubicNewton_sum_norm_pow_le`, `ConvexAnalysis.cubicNewton_tsum_norm_pow_le`:
   `∑ ‖h k‖³ ≤ 12 (f (x 0) - m) / M`.
@@ -134,9 +135,9 @@ level set (`ConvexAnalysis.cubicNewton_apply_le_apply_zero`), the steps' segment
   `m ≤ f (x k)`; [NP03, Theorem 1][NP03] assume it on `F`.
 * The constants were derived along [NP03] and checked against it: `M/12` in the decrease,
   `(L + M)/2` for the gradient, `(2 L + M)/2` for the Hessian.
-* The second-order condition at a global minimizer `h ≠ 0` comes from comparing with the points
-  `y` with `‖y‖ = ‖h‖`, where `cubicModel_sub_cubicModel` leaves only the quadratic term, and a
-  continuity argument for the directions orthogonal to `h`.
+* The second-order condition at a global minimizer `h ≠ 0` comes from comparing with the points `y`
+  with `‖y‖ = ‖h‖`, where `ConvexAnalysis.cubicModel_sub_cubicModel` leaves only the quadratic term,
+  and a continuity argument for the directions orthogonal to `h`.
 * On 2026-11-30 Mathlib had no Newton-type methods, and no open or closed PR for "cubic
   regularization", "Newton method" (the hits are Newton polygons and Newton identities) or
   "Lipschitz Hessian"; PR #42957 ("Hessian", differential geometry) is unrelated. optlib has no

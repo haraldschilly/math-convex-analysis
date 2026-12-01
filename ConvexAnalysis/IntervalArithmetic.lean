@@ -1997,7 +1997,7 @@ theorem isConsistent_intervalBound (hab : a ≤ b)
     IsConsistent (Icc a b) (fun x ↦ e.eval x) (bisectionSet a b) (intervalBound e a b) := by
   obtain ⟨ω, hω, hb⟩ := ArithExpr.exists_length_intervalEval_le_modulus h₀
   refine (isLowerBound_and_isConsistent_of_mem_Icc (hi := intervalUpperBound e a b)
-    (fun p y hy ↦ eval_mem_Icc_intervalBound hab h₀ p hy.1) hω fun p ↦ ?_).2
+    (fun p y hy ↦ eval_mem_Icc_intervalBound hab h₀ p hy.1) hω fun p _ ↦ ?_).2
   obtain ⟨F, hF, -, hlo, hhi⟩ := exists_intervalEval_intervalBox hab h₀ p
   rw [hlo, hhi, ← width_intervalBox hab]
   exact hb _ (intervalBox_le hab p) F hF
@@ -2093,7 +2093,7 @@ theorem isConsistent_meanValueBound (hab : a ≤ b)
     IsConsistent (Icc a b) f (bisectionSet a b) (meanValueBound f G a b) := by
   set M := ∑ i, mag (G (ofCorners a b) i)
   refine (isLowerBound_meanValueBound hab hf hG).isConsistent
-    (ω := fun t ↦ M * t + Fintype.card ι * L * t ^ 2) ?_ fun p y hy ↦ ?_
+    (ω := fun t ↦ M * t + Fintype.card ι * L * t ^ 2) ?_ fun p _ y hy ↦ ?_
   · have : Continuous fun t : ℝ ↦ M * t + Fintype.card ι * L * t ^ 2 := by fun_prop
     simpa using this.tendsto 0
   have hX := intervalBox_le hab p
@@ -2122,7 +2122,7 @@ theorem isConsistent_meanValueBound_of_length_le (hab : a ≤ b)
     IsConsistent (Icc a b) f (bisectionSet a b) (meanValueBound f G a b) := by
   set M := ∑ i, mag (G (ofCorners a b) i)
   refine (isLowerBound_meanValueBound hab hf hG).isConsistent
-    (ω := fun t ↦ (M + Fintype.card ι * K) * t) ?_ fun p y hy ↦ ?_
+    (ω := fun t ↦ (M + Fintype.card ι * K) * t) ?_ fun p _ y hy ↦ ?_
   · simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul (M + Fintype.card ι * K)
   have hX := intervalBox_le hab p
   have hc : bisectionCenter a b p ∈ box (intervalBox a b p) :=

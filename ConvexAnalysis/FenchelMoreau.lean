@@ -45,12 +45,12 @@ and closed convex sets through their support functions.
 
 ## Implementation notes
 
-The epigraph of `f` is closed and convex in `H × ℝ`, so Hahn–Banach separates a point `(x, t)`
-below it by a functional `(y, s) ↦ ⟪y, v⟫ + s α` with `α ≤ 0`. If `α < 0`, the separating
-hyperplane is the graph of an affine minorant (`affine_le_of_forall_mem_epigraph_le`). If `α = 0`
+The epigraph of `f` is closed and convex in `H × ℝ`, so Hahn–Banach separates a point `(x, t)` below
+it by a functional `(y, s) ↦ ⟪y, v⟫ + s α` with `α ≤ 0`. If `α < 0`, the separating hyperplane is
+the graph of an affine minorant (`ConvexAnalysis.affine_le_of_forall_mem_epigraph_le`). If `α = 0`
 the hyperplane is vertical: then `⟪·, v⟫ < σ` on `dom f` and `⟪x, v⟫ > σ`, and adding a large
-multiple of `⟪·, v⟫ - σ` to some affine minorant (which exists by the first case, at a point of
-the domain) gives one above `t` at `x`.
+multiple of `⟪·, v⟫ - σ` to some affine minorant (which exists by the first case, at a point of the
+domain) gives one above `t` at `x`.
 
 Completeness of `H` is needed for the results of this file (the facts on conjugates in
 `ConvexAnalysis.Conjugate` hold without it). Let `H` be the finitely supported sequences with the

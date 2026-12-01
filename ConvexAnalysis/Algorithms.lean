@@ -32,27 +32,29 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
 
 * `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`.
 * `ConvexAnalysis.proxGradStep_le`: the fundamental inequality of the proximal gradient step
-  `x⁺ = prox_{γ g} (x - γ f' x)`: `F x⁺ ≤ F y + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)` for `F = f + g`
-  and every `y` in the domain of `g`. `proxGradStep_le_linearization` is the form without
-  convexity of `f`; it gives sufficient decrease (`proxGradStep_le_self`). Fejér monotonicity
-  (`proxGradStep_norm_sub_le`) and, for `μ`-strongly convex `f`, the one-step contraction
-  `‖x⁺ - x⋆‖² ≤ (1 - γ μ) ‖x - x⋆‖²` (`proxGradStep_norm_sub_sq_le_of_strongConvexOn`) follow;
-  iterated, the iterates converge linearly, `‖x N - x⋆‖² ≤ (1 - γ μ)ᴺ ‖x 0 - x⋆‖²`
-  (`ista_norm_sub_sq_le_of_strongConvexOn`).
+  `x⁺ = prox_{γ g} (x - γ f' x)`: `F x⁺ ≤ F y + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)` for `F = f + g` and
+  every `y` in the domain of `g`. `ConvexAnalysis.proxGradStep_le_linearization` is the form without
+  convexity of `f`; it gives sufficient decrease (`ConvexAnalysis.proxGradStep_le_self`). Fejér
+  monotonicity (`ConvexAnalysis.proxGradStep_norm_sub_le`) and, for `μ`-strongly convex `f`, the
+  one-step contraction `‖x⁺ - x⋆‖² ≤ (1 - γ μ) ‖x - x⋆‖²`
+  (`ConvexAnalysis.proxGradStep_norm_sub_sq_le_of_strongConvexOn`) follow; iterated, the iterates
+  converge linearly, `‖x N - x⋆‖² ≤ (1 - γ μ)ᴺ ‖x 0 - x⋆‖²`
+  (`ConvexAnalysis.ista_norm_sub_sq_le_of_strongConvexOn`).
 * `ConvexAnalysis.ista_rate`: the **proximal gradient method** (ISTA) satisfies
   `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 γ (N + 1))`, for `γ = 1 / L` the bound
-  `L ‖x 0 - y‖² / (2 (N + 1))`; `ista_rate_coe` for real-valued `g`.
+  `L ‖x 0 - y‖² / (2 (N + 1))`; `ConvexAnalysis.ista_rate_coe` for real-valued `g`.
 * `ConvexAnalysis.gradientDescent_rate`: **gradient descent** with step `γ`,
   `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `g = 0`; the proximal gradient
   step with `g = 0` is the gradient step, `ConvexAnalysis.proxGradStep_zero`).
 * `ConvexAnalysis.proximalPoint_rate`: the **proximal point method** with step `γ`,
   `g (x (N + 1)) - g y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `f = 0`, `L = 0`).
 * `ConvexAnalysis.fista_rate`: **FISTA** with step `1 / L`,
-  `F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for
-  momentum weights with `t (k + 1)² - t (k + 1) ≤ t k²`, from the decrease of a Lyapunov function
-  (`fista_lyapunov_succ_le`, `fista_lyapunov_le`). This is `O(1 / k²)` for the Beck–Teboulle
-  weights (`fista_rate_beckTeboulle`) and for `t k = (k + a) / a`, `a ≥ 2`, that is the momentum
-  `k / (k + a + 1)` (`fista_rate_of_linear`; `fista_rate_of_linear_two` for `a = 2`).
+  `F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for momentum weights with
+  `t (k + 1)² - t (k + 1) ≤ t k²`, from the decrease of a Lyapunov function
+  (`ConvexAnalysis.fista_lyapunov_succ_le`, `ConvexAnalysis.fista_lyapunov_le`). This is `O(1 / k²)`
+  for the Beck–Teboulle weights (`ConvexAnalysis.fista_rate_beckTeboulle`) and for
+  `t k = (k + a) / a`, `a ≥ 2`, that is the momentum `k / (k + a + 1)`
+  (`ConvexAnalysis.fista_rate_of_linear`; `ConvexAnalysis.fista_rate_of_linear_two` for `a = 2`).
 * `ConvexAnalysis.fista_rate_of_sq_sub_eq`: **FISTA against any comparison point**: if
   `t (k + 1)² - t (k + 1) = t k²`, then `F (x (N + 1)) - F z ≤ L ‖x 0 - z‖² / (2 t N²)` for every
   `z` in the domain of `g`, with no minimizer (`ConvexAnalysis.fista_lyapunov_succ_le_of_sq_sub_eq`,
@@ -82,8 +84,10 @@ dimension) is in `IterateConvergence.lean`.
 The step is parameterized by its size `γ`, like the gradient step `x - γ f' x` and the proximal
 point step `prox_{γ g} x` here and in [BC, Chapter 28][BC]. The results for ISTA, gradient descent
 and the proximal point method hold for every `0 < γ ≤ 1 / L`, also for `L = 0`; FISTA is stated
-with the step `1 / L`, that is
-`proxGradStep f' g L⁻¹`, as in [Beck, Theorem 10.34][Beck] and [BM].
+with the step `1 / L`, that is `proxGradStep f' g L⁻¹`, as in [Beck, Theorem 10.34][Beck] and
+[BM]. In names, ISTA (`ista_`) is the proximal gradient method with a step `0 < γ ≤ 1 / L`; the
+same iteration with steps up to `2 / L`, which needs cocoercivity, is called forward–backward
+(`forwardBackward_`, in `Cocoercive.lean` and `IterateConvergence.lean`).
 
 ## References
 
@@ -326,7 +330,8 @@ theorem proxGradStep_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongCon
 
 /-- **Fejér monotonicity** of the proximal gradient step with a step `0 < γ ≤ 1 / L`, with respect
 to a minimizer `x⋆` of `F = f + g`: `‖x⁺ - x⋆‖ ≤ ‖x - x⋆‖`, the case `μ = 0` of the contraction
-[Beck, Theorem 10.23][Beck]. -/
+[Beck, Theorem 10.23][Beck]. By the Baillon–Haddad theorem, the iterates are Fejér monotone also
+for steps `γ ≤ 2 / L` (`ConvexAnalysis.forwardBackward_norm_sub_le`). -/
 theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L ≤ 1) (x : H)

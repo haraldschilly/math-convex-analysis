@@ -34,16 +34,19 @@ section 1).
   `(∃ x ≥ 0, A x = b) ↔ ∀ y, yᵀ A ≥ 0 → b ⬝ᵥ y ≥ 0`.
 * `ConvexAnalysis.isClosed_of_fg`, `ConvexAnalysis.properConeOfFG`: the bridge to Mathlib's
   `PointedCone.FG` and `ProperCone`, to which Mathlib's Farkas and double-dual theorems apply.
-* Farkas variants `exists_nonneg_mulVec_le_iff` and `exists_mulVec_le_iff`.
+* Farkas variants `ConvexAnalysis.exists_nonneg_mulVec_le_iff` and
+  `ConvexAnalysis.exists_mulVec_le_iff`.
 * For the linear program `min c ⬝ᵥ x` s.t. `A x = b`, `x ≥ 0` and its dual `max b ⬝ᵥ y` s.t.
-  `yᵀ A ≤ c`, the **LP duality theorem** with all cases (`lp_feasible_and_dual_feasible_iff`,
-  `not_bddBelow_lp_of_dual_infeasible`, `not_bddAbove_lp_dual_of_infeasible`, `lp_sInf_eq_sSup`),
-  the inequality form `exists_lp_strong_duality_le`, and:
-  - `ConvexAnalysis.lp_weak_duality`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`;
-  - `ConvexAnalysis.exists_isMinOn_lp`: a feasible primal bounded below has a minimizer;
-  - `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value;
-  - `ConvexAnalysis.lp_complementary_slackness`: feasible `x`, `y` have equal values iff
-    `x j (c j - (yᵀ A) j) = 0` for all `j`.
+  `yᵀ A ≤ c`, the **LP duality theorem** with all cases
+  (`ConvexAnalysis.lp_feasible_and_dual_feasible_iff`,
+  `ConvexAnalysis.not_bddBelow_lp_of_dual_infeasible`,
+  `ConvexAnalysis.not_bddAbove_lp_dual_of_infeasible`, `ConvexAnalysis.lp_sInf_eq_sSup`), the
+  inequality form `ConvexAnalysis.exists_lp_strong_duality_le`, and: -
+  `ConvexAnalysis.lp_weak_duality`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`; -
+  `ConvexAnalysis.exists_isMinOn_lp`: a feasible primal bounded below has a minimizer; -
+  `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value; -
+  `ConvexAnalysis.lp_complementary_slackness`: feasible `x`, `y` have equal values iff
+  `x j (c j - (yᵀ A) j) = 0` for all `j`.
 
 ## Implementation notes
 

@@ -514,7 +514,7 @@ and $g_i(z) < 0$ for all $i$: the affine constraints need only be feasible.
      \quad \text{for all } y \in H. \]
 \end{theorem}
 \noindent Lean: \lean{exists_le_lagrangian_of_le_of_affine}; with equality constraints $Ay = b$
-into a finite-dimensional space, \lean{exists_le_lagrangian_add_of_le_of_affine}; on any real vector
+into a finite-dimensional space, \lean{exists_le_lagrangian_of_le_of_eq_of_affine}; on any real vector
 space with linear functionals in place of $\ip{a_k}{\cdot}$, the versions with suffix
 \lean{_of_linear}.
 
@@ -583,8 +583,9 @@ the demiclosedness principle, the convergence of Fej\'er monotone sequences and 
 Krasnosel'ski\u{\i}--Mann theorem~\cite{Krasnoselskii1955,Mann1953}
 (\lean{krasnoselskiiMann_exists_tendsto_toWeakSpace}). The proximal point method, the forward--backward
 method with steps $\gamma \in (0, 2/L)$ and gradient descent converge weakly through one theorem on the
-Picard iteration of a map with $\|Tu - Tv\|^2 \le \|u - v\|^2 - \kappa \|(u - Tu) - (v - Tv)\|^2$,
-$\kappa > 0$ (\lean{picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub}); for forward--backward
+Picard iteration of an averaged map, that is, a map with
+$\|Tu - Tv\|^2 \le \|u - v\|^2 - \tfrac{1 - \alpha}{\alpha} \|(u - Tu) - (v - Tv)\|^2$ for some
+$\alpha \in (0, 1)$ (\lean{IsAveraged.picard_exists_tendsto_toWeakSpace}); for forward--backward
 steps this needs the Baillon--Haddad theorem (\lean{norm_sub_sq_le_mul_inner}). In finite dimension the
 convergence is in norm.
 
@@ -617,18 +618,18 @@ from an averaging lemma of Bo\c{t}, Chenchene, Csetnek and Hulett~\cite{BotChenc
 concludes with Salzo's form of Opial's lemma~\cite{Salzo2025}.
 
 \begin{lstlisting}[float=!htb, caption={Theorem~\ref{thm:fista} in Lean (proof omitted). \texttt{f'} is the
-  gradient of \texttt{f}, \texttt{proxGradStep f' g L y} is
-  $\prox_{g/L}(y - \nabla f(y)/L)$, and the minimizers of $f + g$ are written out
-  (Section~\ref{sec:hypotheses}).}, label={lst:fista}]
+  gradient of \texttt{f}, \texttt{proxGradStep f' g γ y} is
+  $\prox_{\gamma g}(y - \gamma \nabla f(y))$, here with the step $\gamma = 1/L$, and minimizers of
+  $f + g$ are stated with \texttt{IsMinOn} (Section~\ref{sec:hypotheses}).}, label={lst:fista}]
 theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht1 : ∀ k, 1 ≤ t k)
     (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
-    {s : ℝ} (hs : g xs = s) (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) atTop (𝓝 (toWeakSpace ℝ H z))
 \end{lstlisting}
@@ -762,7 +763,7 @@ with interval arithmetic, which gives supersets, follows by inclusion (Section~\
 cubic regularization of Newton's method~\cite{NesterovPolyak2006} with a Hessian that is
 $L$-Lipschitz and a regularization parameter $M \ge L$, the library proves the decrease per step, the
 rate $O(N^{-2/3})$ for the gradient, second-order stationarity of cluster points, and for convex
-functions the rate $9(L + M)R^3/(2(k + 4)^2)$, where $R$ bounds the distance of the initial level set
+functions the rate $f(x_{k+1}) - f^\star \le 9(L + M)R^3/(2(k + 5)^2)$, where $R$ bounds the distance of the initial level set
 to a minimizer (\lean{cubicNewton_rate}, \lean{cubicNewton_rate_of_convexOn}).
 
 \paragraph{Branch and bound.}
@@ -774,8 +775,8 @@ formalizes the convergence theory of Horst and Tuy~\cite[Chapter~IV]{HorstTuy199
 \begin{theorem}[convergence of branch and bound]\label{thm:bb}
   Let $X$ be a pseudometric space, $\Omega \subseteq X$ nonempty, and $f \colon X \to \R$ bounded
   below on $\Omega$, with $m = \inf_\Omega f$. Let $(S_p)$ be a subdivision of $\Omega$ indexed by the
-  nodes $p$ of a tree in which every node has the same finite number of children: the root set is
-  bounded and contains $\Omega$, every child lies in its parent, and the children of $p$ cover
+  nodes $p$ of a tree in which every node has the same finite number of children: the root set contains
+  $\Omega$, every child lies in its parent, and the children of $p$ cover
   $S_p \cap \Omega$. Assume that the subdivision is exhaustive (along every nested sequence of nodes the
   diameters tend to $0$), and that the lower bounds $\underline f_p \le \inf_{S_p \cap \Omega} f$ are
   consistent (if $\diam S_{p_n} \to 0$ and $y_n \in S_{p_n} \cap \Omega$, then
@@ -786,7 +787,9 @@ formalizes the convergence theory of Horst and Tuy~\cite[Chapter~IV]{HorstTuy199
 \end{theorem}
 \noindent Lean: \lean{BranchAndBound.IsRun.tendsto_bound} and
 \lean{BranchAndBound.IsRun.tendsto_incumbent}; the hypothesis on $m$ is \verb|IsGLB (f '' D) m|,
-with \texttt{D} for $\Omega$.
+with \texttt{D} for $\Omega$. Since \verb|Metric.diam| is $0$ on unbounded sets, exhaustiveness and
+consistency use the extended diameter \verb|Metric.ediam|, which is $\infty$ there, as $\diam$ is in
+the theorem.
 
 No minimizer is needed. A run (\lean{BranchAndBound.IsRun}) is described by the hypotheses of one
 step, and runs with and without deletion exist (\lean{BranchAndBound.isRun_bestFirst},
@@ -1098,14 +1101,18 @@ with $x \circ \varphi \weakto z$, $z \in C$'', without a new definition.
 
 \section{Hypotheses written out}\label{sec:hypotheses}
 
-The library prefers explicit hypotheses to new predicates. $L$-smoothness is the hypothesis
+The library introduces few predicates of its own, and those it has unfold to the inequality of the
+book. $L$-smoothness is the hypothesis
 $\|f'(x) - f'(y)\| \le L\|x - y\|$ for a given gradient function $f'$ and $L \in \R$, and cocoercivity
 of an operator $B$ is the hypothesis $\|Bx - By\|^2 \le L\ip{Bx - By}{x - y}$. Open Mathlib pull
 requests propose predicates for both (\#39574 \texttt{LipschitzSmoothWith}, \#41501
-\texttt{CocoerciveWith}); once one is merged, a bridge from its form is a one-line lemma. A minimizer
-of $f + g$ with $f \colon H \to \R$ and $g \colon H \to \Rbar$ is written out as in
-Listing~\ref{lst:fista} (hypothesis \texttt{hmin}); a review considered \texttt{IsMinOn} instead and
-kept the explicit form. In the same way, Beck's smooth
+\texttt{CocoerciveWith}); once one is merged, a bridge from its form is a one-line lemma. Averaged and firmly nonexpansive maps are predicates (\lean{IsAveraged},
+\lean{IsFirmlyNonexpansive}) whose definitions are the inequalities of Bauschke and
+Combettes~\cite[Propositions~4.4 and~4.35]{BC}, so a result stated with the bare inequality still
+applies. A minimizer of $f + g$ with $f \colon H \to \R$ and $g \colon H \to \Rbar$ is stated with
+Mathlib's \texttt{IsMinOn} on $f + g$ in $\Rbar$, as in Listing~\ref{lst:fista}; rate statements, whose
+conclusion is a difference of real values, also take the value of $g$ at the minimizer as a real number.
+Beck's smooth
 approximations are hypotheses, not a structure, and the success condition of a method in
 Theorem~\ref{thm:global} is written into the set whose least element is taken. The review of the last
 milestone considered a named predicate for it and kept the explicit set, which shows what is claimed
@@ -1120,7 +1127,7 @@ proposes a name, the library uses it: \#45868 uses \texttt{HasSubgradientAt}, \t
 \texttt{IsProper}, \texttt{subdifferential}, and Fermat's rule
 \texttt{IsProper.zero\_mem\_subdifferential\_iff}; it pairs subgradients through a bilinear form, so
 composition with a linear map differs. A theorem that later work proves under weaker hypotheses keeps its name and moves to the file
-that proves it; the Slater theorems moved this way from \texttt{KKT.lean} to
+that proves it; the Slater and KKT theorems moved this way from \texttt{KKT.lean} to
 \texttt{PolyhedralDuality.lean}. The real interval operations are functions in a namespace
 \texttt{IntervalArith}, not instances, so that a later Mathlib instance cannot clash with them.
 
@@ -1478,7 +1485,7 @@ all three. The same holds for prose: docstrings, the README, citations and claim
 are text that Lean does not read. The risk of an AI-written library is thus a statement that looks
 faithful but differs subtly from the intended one, not a wrong proof. The library addresses it in
 three ways: definitions are short and close to the books (Listing~\ref{lst:defs}); hypotheses are
-written out rather than hidden in new predicates; and statements are reviewed against the literature,
+written out, and the few new predicates unfold to the inequalities of the books; and statements are reviewed against the literature,
 with counterexamples for hypotheses that are kept. None of this is a proof that the statements are
 right; a reader who relies on a theorem should read its Lean statement.
 

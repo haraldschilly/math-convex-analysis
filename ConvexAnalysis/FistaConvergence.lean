@@ -24,10 +24,10 @@ exposition of Bauschke and Moursi [BM], whose argument covers all these cases at
 
 FISTA is the iteration `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`, that is
 `x (k + 1) = proxGradStep f' g L⁻¹ (y k)`,
-`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` of `fista_rate`, for convex
-`f` with an `L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, and momentum
-weights with `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`. Let `x⋆` be a minimizer of `F`
-(`IsMinOn (fun w ↦ (f w : EReal) + g w) univ x⋆`), and
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` of
+`ConvexAnalysis.fista_rate`, for convex `f` with an `L`-Lipschitz gradient `f'`, a proper lower
+semicontinuous convex `g`, and momentum weights with `t k ≥ 1` and `t (k + 1)² - t (k + 1) ≤ t k²`.
+Let `x⋆` be a minimizer of `F` (`IsMinOn (fun w ↦ (f w : EReal) + g w) univ x⋆`), and
 `z (k + 1) = t k x (k + 1) - (t k - 1) x k`.
 
 * `ConvexAnalysis.fista_norm_sub_le`: if `t 0 = 1` and `y 0 = x 0`, then

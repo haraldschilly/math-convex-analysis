@@ -21,8 +21,11 @@ possibly equality constraints `A y = b`. The **refined Slater condition** asks f
 at which the nonaffine constraints `g i` hold strictly; the affine constraints need only hold
 [R, Theorem 28.2][R]. The duality theorems need neither continuity of `f₀`, `g i` nor completeness
 of `H`; they hold on every real vector space, for affine constraints `ℓ k y ≤ β k` with linear
-functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, but no continuity of
-`f₀`.
+functionals `ℓ k`. The KKT conditions use the adjoint `A†` and need complete spaces. With
+subgradients (`ConvexAnalysis.exists_kkt_of_isMinOn`) they need continuous `g i` for the sum rule,
+but no continuity of `f₀`; in finite dimension
+(`ConvexAnalysis.exists_kkt_of_isMinOn_of_finiteDimensional`) and with gradients
+(`ConvexAnalysis.exists_kkt_of_isMinOn_of_hasGradientAt`) they need no continuity.
 
 ## Main statements
 
@@ -38,13 +41,14 @@ functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, 
 * `ConvexAnalysis.normalCone_polyhedron`: the **normal cone of a polyhedron** at `x` is generated
   by the active `a k`.
 * `ConvexAnalysis.exists_le_lagrangian_of_le_of_affine`: **strong Lagrangian duality with dual
-  attainment under the refined Slater condition**, without a primal minimizer: every lower bound
-  `p` of `f₀` on the feasible set has `μ ≥ 0`, `λ ≥ 0` with
+  attainment under the refined Slater condition**, without a primal minimizer: every lower bound `p`
+  of `f₀` on the feasible set has `μ ≥ 0`, `λ ≥ 0` with
   `p ≤ f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` for all `y`. Variants: the `EReal` form
-  `exists_iInf_lagrangian_eq_of_affine` (zero duality gap, no lower bound needed); complementary
-  slackness and a saddle point at a minimizer (`exists_isMinOn_lagrangian_of_isMinOn_of_affine`,
-  `isSaddlePointOn_lagrangian_of_affine`); linear functionals on a real vector space (the same
-  names with `_of_linear`); and equality constraints `A y = b` (the same names with
+  `ConvexAnalysis.exists_iInf_lagrangian_eq_of_affine` (zero duality gap, no lower bound needed);
+  complementary slackness and a saddle point at a minimizer
+  (`ConvexAnalysis.exists_isMinOn_lagrangian_of_isMinOn_of_affine`,
+  `ConvexAnalysis.isSaddlePointOn_lagrangian_of_affine`); linear functionals on a real vector space
+  (the same names with `_of_linear`); and equality constraints `A y = b` (the same names with
   `_of_eq_of_affine`).
 * `ConvexAnalysis.exists_kkt_of_isMinOn_of_affine` and
   `ConvexAnalysis.exists_kkt_of_isMinOn_of_eq_of_affine`: the **KKT conditions** under the refined
@@ -62,11 +66,11 @@ functionals `ℓ k`. The KKT conditions need completeness and continuous `g i`, 
 
 ## Implementation notes
 
-Rockafellar proves the refined Slater theorem [R, Theorem 28.2][R] from [R, Theorem 21.2][R],
-which rests on a separation theorem in which one of the sets is polyhedral [R, Theorem 20.2][R];
-both are stated with relative interiors. For real valued `f₀` and
-`g i` ordinary steps suffice. First, Slater's condition for the `g i` on the polyhedron `P`
-(`exists_lagrangeMultipliers_of_le`, which needs no topology) gives `μ ≥ 0` with
+Rockafellar proves the refined Slater theorem [R, Theorem 28.2][R] from [R, Theorem 21.2][R], which
+rests on a separation theorem in which one of the sets is polyhedral [R, Theorem 20.2][R]; both are
+stated with relative interiors. For real valued `f₀` and `g i` ordinary steps suffice. First,
+Slater's condition for the `g i` on the polyhedron `P`
+(`ConvexAnalysis.exists_lagrangeMultipliers_of_le`, which needs no topology) gives `μ ≥ 0` with
 `p ≤ φ := f₀ + ∑ μ i g i` on `P`. Second, the constraints only see `L y = (ℓ k y)_k`, a point of the
 finite-dimensional range `W` of `L` in `EuclideanSpace ℝ κ`. The partial minimum
 `ψ t = inf {φ y | L y = t}` is bounded below on `W` (by convexity, with a point of `P`), so it is a
@@ -77,16 +81,16 @@ separated from this polyhedron times `(-∞, p]`. The separating hyperplane is n
 is the graph of an affine minorant of `ψ` that is at least `p` on the polyhedron, and the
 nonhomogeneous Farkas lemma in `W` writes this affine function with multipliers. Polyhedrality
 enters only through Farkas' lemma, that is, through the closedness of finitely generated cones
-(`isClosed_finiteCone`). Farkas' lemma without completeness then follows from the multiplier theorem
-for linear `φ`.
+(`ConvexAnalysis.isClosed_finiteCone`). Farkas' lemma without completeness then follows from the
+multiplier theorem for linear `φ`.
 
 Equality constraints `A y = b` with finite-dimensional `K` are the affine inequalities
-`⟪e j, A y⟫ ≤ ⟪e j, b⟫` and `-⟪e j, A y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K`, with
-the linear functionals `⟪e j, A ·⟫`, so no Riesz vectors and no completeness of `H` are needed.
-The KKT conditions come from the sum rule for `f₀` and the continuous `μ i g i`
-(`mem_subdifferential_add_sum_mul_iff`) at a minimizer of the Lagrangian; they need completeness
-(see `KKT.lean`). With gradients, Fermat's rule at the minimizer of the Lagrangian suffices, so no
-continuity of `f₀`, `g i` is needed.
+`⟪e j, A y⟫ ≤ ⟪e j, b⟫` and `-⟪e j, A y⟫ ≤ -⟪e j, b⟫` for an orthonormal basis `e` of `K`, with the
+linear functionals `⟪e j, A ·⟫`, so no Riesz vectors and no completeness of `H` are needed. The KKT
+conditions come from the sum rule for `f₀` and the continuous `μ i g i`
+(`ConvexAnalysis.mem_subdifferential_add_sum_mul_iff`) at a minimizer of the Lagrangian; they need
+completeness (see `KKT.lean`). With gradients, Fermat's rule at the minimizer of the Lagrangian
+suffices, so no continuity of `f₀`, `g i` is needed.
 
 On `ℝ`, two examples show what the hypotheses exclude: `-√y` for `y ≥ 0` and `+∞` for `y < 0` is
 not finite everywhere, and it is bounded below by `0` on `{y ≤ 0}` with no multiplier; the

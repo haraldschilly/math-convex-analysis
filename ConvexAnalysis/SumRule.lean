@@ -33,13 +33,16 @@ rule for surjective `A` without qualification, and the optimality condition `0 �
   surjective `A`, for every `f`, with no qualification; it has its own proof, by the open mapping
   theorem and Riesz instead of separation. Corollaries for affine maps and isometries.
 * `ConvexAnalysis.normalCone_preimage_singleton`: the normal cone of `{y | A y = b}` is `(ker A)ᗮ`,
-  and the range of `A†` in finite dimension (`normalCone_preimage_singleton_eq_range`).
+  and the range of `A†` in finite dimension
+  (`ConvexAnalysis.normalCone_preimage_singleton_eq_range`).
 * `ConvexAnalysis.subdifferential_add`: the **Moreau–Rockafellar sum rule**
   `∂(f + g) x = ∂f x + ∂g x` for convex `f`, `g : H → EReal` on a Hilbert space, if `f` is
-  continuous at a point of `dom f ∩ dom g`. Variants: `subdifferential_add_of_continuousAt_right`
-  (`g` continuous), `subdifferential_add_of_eventually_le` (`f` bounded above near a point of
-  `dom g`, which for convex `f` is the same condition), and `subdifferential_add_of_mem_interior`
-  (finite dimension, a point of `interior (dom f) ∩ dom g`).
+  continuous at a point of `dom f ∩ dom g`. Variants:
+  `ConvexAnalysis.subdifferential_add_of_continuousAt_right` (`g` continuous),
+  `ConvexAnalysis.subdifferential_add_of_eventually_le` (`f` bounded above near a point of `dom g`,
+  which for convex `f` is the same condition), and
+  `ConvexAnalysis.subdifferential_add_of_mem_interior` (finite dimension, a point of
+  `interior (dom f) ∩ dom g`).
 * `ConvexAnalysis.subdifferential_add_convexIndicator`: `∂(f + ι_C) x = ∂f x + N_C x`.
 * `ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`: for a proper convex
   `f` that is continuous at a point of `dom f ∩ C`, a point `x ∈ C` minimizes `f` on `C` iff
@@ -51,15 +54,16 @@ rule for surjective `A` without qualification, and the optimality condition `0 �
 ## Implementation notes
 
 All rules with a qualification are proved once, in
-`subdifferential_add_comp_continuousLinearMap_of_eventually_le`; the sum rule is the case `A = id`
-and the chain rule the case `f = 0`. The roles follow [BC, Theorem 16.47][BC]: `f` lives on `H`, and
-`g` on `K` carries the continuity condition. The inclusion `⊇` holds for all `f` and `g`. For `⊆`,
-let `u` be a subgradient of `f + g ∘ A` at `x`, with value `r`. The sandwich theorem for
-`y ↦ f y - ⟪y, u⟫`, `g` and the bound `r - ⟪x, u⟫` gives an affine function `β + ⟪·, w⟫` below `g`
-that touches `g` at `A x`, so `w ∈ ∂g (A x)`, and the other half of the sandwich says
+`ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_eventually_le`; the sum rule is the
+case `A = id` and the chain rule the case `f = 0`. The roles follow [BC, Theorem 16.47][BC]: `f`
+lives on `H`, and `g` on `K` carries the continuity condition. The inclusion `⊇` holds for all `f`
+and `g`. For `⊆`, let `u` be a subgradient of `f + g ∘ A` at `x`, with value `r`. The sandwich
+theorem for `y ↦ f y - ⟪y, u⟫`, `g` and the bound `r - ⟪x, u⟫` gives an affine function `β + ⟪·, w⟫`
+below `g` that touches `g` at `A x`, so `w ∈ ∂g (A x)`, and the other half of the sandwich says
 `u - A† w ∈ ∂f x`. The sandwich theorem itself separates the interior of `epi g` from the image
-under `A × id` of `{(y, t) | f y ≤ c - t}` (`ConvexFun.exists_separation_interior_epigraph`); the
-qualification makes the separating functional non-vertical.
+under `A × id` of `{(y, t) | f y ≤ c - t}`
+(`ConvexAnalysis.ConvexFun.exists_separation_interior_epigraph`); the qualification makes the
+separating functional non-vertical.
 
 The continuity condition must be on `g` in `K`; on `f`, or on `g ∘ A` in `H`, the rule fails. With
 `A = 0`, `f = 0` and `g t = -√t` (`⊤` for `t < 0`), `∂(f + g ∘ A) 0 = {0}` but `∂g 0 = ∅`.

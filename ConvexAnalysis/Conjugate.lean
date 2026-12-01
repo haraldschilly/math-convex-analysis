@@ -32,18 +32,20 @@ weak Fenchel–Rockafellar duality, a calculus of conjugates, and support functi
 * `ConvexAnalysis.hasSubgradientAt_iff_fenchelConjugate_eq`: `u ∈ ∂f x` iff equality holds in
   Fenchel–Young, and then `x ∈ ∂f* u`
   (`ConvexAnalysis.HasSubgradientAt.hasSubgradientAt_fenchelConjugate`); the additive forms
-  `inner_le_add_fenchelConjugate` and `hasSubgradientAt_iff_add_fenchelConjugate_eq` (for every
-  `f`, since both sides fail unless `f` is proper).
+  `ConvexAnalysis.inner_le_add_fenchelConjugate` and
+  `ConvexAnalysis.hasSubgradientAt_iff_add_fenchelConjugate_eq` (for every `f`, since both sides
+  fail unless `f` is proper).
 * `ConvexAnalysis.isProper_fenchelConjugate_iff`: `f*` is proper iff `dom f ≠ ∅` and `f` has an
   affine minorant; in particular if `f` has a subgradient somewhere.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp`: **weak Fenchel–Rockafellar
   duality**, `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)`, for every `f`, `g` and `A`.
-* Calculus: `fenchelConjugate_add_const`, `fenchelConjugate_add_inner`,
-  `fenchelConjugate_comp_add_right`, `fenchelConjugate_const_mul`, `fenchelConjugate_iInf`,
-  composition with isometries and invertible linear maps; `f*** = f*`, `f* 0 = -inf f`.
-* Examples: `ι_C* = σ_C` (`fenchelConjugate_convexIndicator`), `0* = ι_{0}`, `⟪a, ·⟫* = ι_{a}`,
-  `(½‖·‖²)* = ½‖·‖²` (`fenchelConjugate_half_norm_sq`), `‖·‖* = ι_B` for the closed unit ball
-  (`fenchelConjugate_norm`).
+* Calculus: `ConvexAnalysis.fenchelConjugate_add_const`,
+  `ConvexAnalysis.fenchelConjugate_add_inner`, `ConvexAnalysis.fenchelConjugate_comp_add_right`,
+  `ConvexAnalysis.fenchelConjugate_const_mul`, `ConvexAnalysis.fenchelConjugate_iInf`, composition
+  with isometries and invertible linear maps; `f*** = f*`, `f* 0 = -inf f`.
+* Examples: `ι_C* = σ_C` (`ConvexAnalysis.fenchelConjugate_convexIndicator`), `0* = ι_{0}`,
+  `⟪a, ·⟫* = ι_{a}`, `(½‖·‖²)* = ½‖·‖²` (`ConvexAnalysis.fenchelConjugate_half_norm_sq`),
+  `‖·‖* = ι_B` for the closed unit ball (`ConvexAnalysis.fenchelConjugate_norm`).
 
 ## Implementation notes
 

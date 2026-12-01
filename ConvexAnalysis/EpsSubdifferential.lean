@@ -57,24 +57,25 @@ nearby point [BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not tre
 
 ## Implementation notes
 
-`HasEpsSubgradientAt` is a structure that records that `f x` is finite, like `HasSubgradientAt`, so
-`∂_ε f x = ∅` whenever `f x = ±∞`, as for the subdifferential of a proper `f` in
-[BC, Proposition 16.4][BC], and `∂_0 f = ∂f`. Without this condition every `u` would be an
-`ε`-subgradient at a point where `f x = ⊥`, and at every point of `f ≡ ⊤`. The difference
-`⟪y - x, u⟫ - ε` is taken in `ℝ`.
+`ConvexAnalysis.HasEpsSubgradientAt` is a structure that records that `f x` is finite, like
+`ConvexAnalysis.HasSubgradientAt`, so `∂_ε f x = ∅` whenever `f x = ±∞`, as for the subdifferential
+of a proper `f` in [BC, Proposition 16.4][BC], and `∂_0 f = ∂f`. Without this condition every `u`
+would be an `ε`-subgradient at a point where `f x = ⊥`, and at every point of `f ≡ ⊤`. The
+difference `⟪y - x, u⟫ - ε` is taken in `ℝ`.
 
 The tolerance `ε` is a real number, not an `ℝ≥0`, like the other constants of the library: the
 statements need no coercions (`ε / μ`, `√ε`, Ekeland's principle), and nothing is lost, since
 `∂_ε f x = ∅` for `ε < 0` and every `ε`-subgradient forces `ε ≥ 0`
-(`HasEpsSubgradientAt.nonneg`). So the Brøndsted–Rockafellar theorem has no hypothesis on `ε`,
-and none on properness. The argument order `HasEpsSubgradientAt ε f u x` and
-`epsSubdifferential ε f x` follows the notation `∂_ε f(x)`, as in Mathlib's `LipschitzWith K f`.
+(`ConvexAnalysis.HasEpsSubgradientAt.nonneg`). So the Brøndsted–Rockafellar theorem has no
+hypothesis on `ε`, and none on properness. The argument order
+`ConvexAnalysis.HasEpsSubgradientAt ε f u x` and `epsSubdifferential ε f x` follows the notation
+`∂_ε f(x)`, as in Mathlib's `LipschitzWith K f`.
 
 The Brøndsted–Rockafellar theorem is proved by Ekeland's principle
-(`exists_dist_le_forall_lt_add_mul_dist`) for `f - ⟪·, u₀⟫`, which `x₀` minimizes up to `ε`,
-with radius `ε / μ`. The point `x` it gives minimizes `f + μ ‖· - x‖ - ⟪·, u₀⟫`, and the sum rule
-with the continuous summand (`subdifferential_add_of_continuousAt_right`) writes `0` as `u + z`
-with `u ∈ ∂f x` and `‖z + u₀‖ ≤ μ`.
+(`ConvexAnalysis.exists_dist_le_forall_lt_add_mul_dist`) for `f - ⟪·, u₀⟫`, which `x₀` minimizes up
+to `ε`, with radius `ε / μ`. The point `x` it gives minimizes `f + μ ‖· - x‖ - ⟪·, u₀⟫`, and the sum
+rule with the continuous summand (`ConvexAnalysis.subdifferential_add_of_continuousAt_right`) writes
+`0` as `u + z` with `u ∈ ∂f x` and `‖z + u₀‖ ≤ μ`.
 
 Mathlib has no `ε`-subdifferential and no Brøndsted–Rockafellar theorem, and no open pull request
 for them (checked on 2026-11-30). optlib has neither. ReasBook defines approximate subgradients

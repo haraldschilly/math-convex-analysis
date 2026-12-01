@@ -38,7 +38,7 @@ rule for two functions in each step. The exceptional index `i₀` may lie outsid
 summands are continuous at `x₀`. In KKT theory the exceptional summand is the indicator of the
 affine constraints `{x | A x = b}`, which is continuous at none of its points unless `A = 0`, and
 the others are the objective and the indicators of the inequality constraints, continuous at a
-Slater point; this is the form of `subdifferential_add_sum`.
+Slater point; this is the form of `ConvexAnalysis.subdifferential_add_sum`.
 
 No properness is assumed. If some `f i` takes the value `⊥`, both sides of the rule are empty.
 Otherwise the partial sums are convex (`ConvexAnalysis.ConvexFun.sum`, see `DESIGN.md`,

@@ -55,12 +55,13 @@ are in `ClarkeBanach.lean` and `Clarke.lean`.
 
 ## Implementation notes
 
-Regularity is stated with the difference quotients in `EReal`, like `f°(x; v)`, as a `Tendsto`
-along `𝓝[>] 0`, so that the definition needs no hypothesis on `f`. Clarke defines it for `f`
-Lipschitz near `x`; then both sides are finite (`clarkeRegularAt_iff_tendsto`), and the limit is
-the right derivative of `t ↦ f (x + t • v)` at `0` (`clarkeRegularAt_iff_hasDerivWithinAt`).
-Mathlib has no one-sided directional derivative, and `derivWithin` is `0` where the derivative
-does not exist, so it is not used in the definition.
+Regularity is stated with the difference quotients in `EReal`, like `f°(x; v)`, as a `Tendsto` along
+`𝓝[>] 0`, so that the definition needs no hypothesis on `f`. Clarke defines it for `f` Lipschitz
+near `x`; then both sides are finite (`ConvexAnalysis.clarkeRegularAt_iff_tendsto`), and the limit
+is the right derivative of `t ↦ f (x + t • v)` at `0`
+(`ConvexAnalysis.clarkeRegularAt_iff_hasDerivWithinAt`). Mathlib has no one-sided directional
+derivative, and `derivWithin` is `0` where the derivative does not exist, so it is not used in the
+definition.
 
 ## References
 

@@ -23,18 +23,18 @@ For an operator `B : H → H` with `‖B x - B y‖² ≤ L ⟪B x - B y, x - y�
 `B` is `1 / L`-**cocoercive**, that is `B / L` is firmly nonexpansive; for `L = 0`, `B` is
 constant):
 
-* `ConvexAnalysis.norm_le_mul_norm_of_norm_sq_le_mul_inner`: `‖u‖² ≤ L ⟪u, v⟫` implies
-  `‖u‖ ≤ L ‖v‖`, so `B` is `L`-Lipschitz.
+* `B` is `L`-Lipschitz, since `‖u‖² ≤ L ⟪u, v⟫` implies `‖u‖ ≤ L ‖v‖`
+  (`ConvexAnalysis.norm_le_mul_norm_of_norm_sq_le_mul_inner`, in `Averaged.lean`).
 * `ConvexAnalysis.norm_sub_smul_sub_sub_smul_sq_le`: the forward step `x ↦ x - γ B x`, `γ ≥ 0`,
-  satisfies `‖(x - γ B x) - (y - γ B y)‖² ≤ ‖x - y‖² - γ (2 / L - γ) ‖B x - B y‖²` (`L > 0`); it
-  is nonexpansive for `γ ≤ 2 / L` (`lipschitzWith_sub_smul`) and `γ L / 2`-averaged for
-  `0 < γ < 2 / L` (`isAveraged_sub_smul`).
+  satisfies `‖(x - γ B x) - (y - γ B y)‖² ≤ ‖x - y‖² - γ (2 / L - γ) ‖B x - B y‖²` (`L > 0`); it is
+  nonexpansive for `γ ≤ 2 / L` (`ConvexAnalysis.lipschitzWith_sub_smul`) and `γ L / 2`-averaged for
+  `0 < γ < 2 / L` (`ConvexAnalysis.isAveraged_sub_smul`).
 * `ConvexAnalysis.norm_proxGradStep_sub_proxGradStep_sq_le`: the **forward–backward step**
-  `T x = prox_{γ g} (x - γ B x)`, which is `proxGradStep B g γ x`, for a proper lower
-  semicontinuous convex `g` and `γ > 0`, satisfies
+  `T x = prox_{γ g} (x - γ B x)`, which is `proxGradStep B g γ x`, for a proper lower semicontinuous
+  convex `g` and `γ > 0`, satisfies
   `‖T x - T y‖² ≤ ‖x - y‖² - (1 - γ L / 2) ‖(x - T x) - (y - T y)‖²`; so it is
-  `2 / (4 - γ L)`-averaged for `γ < 2 / L` (`isAveraged_proxGradStep`) and nonexpansive for
-  `γ ≤ 2 / L` (`lipschitzWith_proxGradStep`).
+  `2 / (4 - γ L)`-averaged for `γ < 2 / L` (`ConvexAnalysis.isAveraged_proxGradStep`) and
+  nonexpansive for `γ ≤ 2 / L` (`ConvexAnalysis.lipschitzWith_proxGradStep`).
 
 For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
 `‖f' x - f' y‖ ≤ L ‖x - y‖` of `Algorithms.lean`:
@@ -42,31 +42,37 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
 * `ConvexAnalysis.add_inner_add_norm_sub_sq_div_le`: the strengthened gradient inequality
   `f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y`.
 * `ConvexAnalysis.norm_sub_sq_le_mul_inner`: the **Baillon–Haddad theorem**, the gradient is
-  cocoercive, `‖f' x - f' y‖² ≤ L ⟪f' x - f' y, x - y⟫`; `forall_norm_sub_sq_le_mul_inner_iff`
-  is the equivalence of this inequality and the Lipschitz condition for `L ≥ 0`. So the results on
-  cocoercive operators apply to `B = f'`: `ConvexOn.norm_sub_smul_sub_sub_smul_sq_le`,
-  `ConvexOn.lipschitzWith_sub_smul`, `ConvexOn.norm_proxGradStep_sub_proxGradStep_sq_le`,
-  `ConvexOn.isAveraged_proxGradStep` and `ConvexOn.lipschitzWith_proxGradStep`.
-* **Gradient descent** `x (k + 1) = x k - γ f' (x k)` with `γ ∈ (0, 2 / L)` and a minimizer
-  `x⋆` (the zeros of `f'`, `isMinOn_univ_iff_gradient_eq_zero`): sufficient decrease
-  (`apply_sub_smul_gradient_le`, `gradientDescent_le_sub`), Fejér monotonicity
-  (`gradientDescent_norm_sub_sq_le`, `gradientDescent_fejerMonotone`), and the rate
+  cocoercive, `‖f' x - f' y‖² ≤ L ⟪f' x - f' y, x - y⟫`;
+  `ConvexAnalysis.forall_norm_sub_sq_le_mul_inner_iff` is the equivalence of this inequality and the
+  Lipschitz condition for `L ≥ 0`. So the results on cocoercive operators apply to `B = f'`:
+  `ConvexAnalysis.ConvexOn.norm_sub_smul_sub_sub_smul_sq_le`,
+  `ConvexAnalysis.ConvexOn.lipschitzWith_sub_smul`,
+  `ConvexAnalysis.ConvexOn.norm_proxGradStep_sub_proxGradStep_sq_le`,
+  `ConvexAnalysis.ConvexOn.isAveraged_proxGradStep` and
+  `ConvexAnalysis.ConvexOn.lipschitzWith_proxGradStep`.
+* **Gradient descent** `x (k + 1) = x k - γ f' (x k)` with `γ ∈ (0, 2 / L)` and a minimizer `x⋆`
+  (the zeros of `f'`, `ConvexAnalysis.isMinOn_univ_iff_gradient_eq_zero`): sufficient decrease
+  (`ConvexAnalysis.apply_sub_smul_gradient_le`, `ConvexAnalysis.gradientDescent_le_sub`), Fejér
+  monotonicity (`ConvexAnalysis.gradientDescent_norm_sub_sq_le`,
+  `ConvexAnalysis.gradientDescent_fejerMonotone`), and the rate
   `f (x (N + 1)) - f x⋆ ≤ ‖x 0 - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`
-  (`gradientDescent_rate_of_mul_lt_two`), a consequence of the bound
-  `f (x N) - f x⋆ ≤ Δ 0 r² / (r² + γ (1 - γ L / 2) N Δ 0)` of
-  [Nesterov, Theorem 2.1.14][Nesterov] with `Δ 0 = f (x 0) - f x⋆` and `r = ‖x 0 - x⋆‖`
-  (`gradientDescent_le_mul_div_of_mul_lt_two`). For `f` bounded below, without convexity,
-  `‖f' (x k)‖²` is summable and `f' (x k) → 0` (`gradientDescent_summable_norm_sq`,
-  `gradientDescent_tendsto_gradient`; [Nesterov, Section 1.2.3][Nesterov], (1.2.20) and
-  (1.2.21)).
+  (`ConvexAnalysis.gradientDescent_rate_of_mul_lt_two`), a consequence of the bound
+  `f (x N) - f x⋆ ≤ Δ 0 r² / (r² + γ (1 - γ L / 2) N Δ 0)` of [Nesterov, Theorem 2.1.14][Nesterov]
+  with `Δ 0 = f (x 0) - f x⋆` and `r = ‖x 0 - x⋆‖`
+  (`ConvexAnalysis.gradientDescent_le_mul_div_of_mul_lt_two`). For `f` bounded below, without
+  convexity, `‖f' (x k)‖²` is summable and `f' (x k) → 0`
+  (`ConvexAnalysis.gradientDescent_summable_norm_sq`,
+  `ConvexAnalysis.gradientDescent_tendsto_gradient`; [Nesterov, Section 1.2.3][Nesterov], (1.2.20)
+  and (1.2.21)).
 * The **forward–backward step** for `B = f'`: its fixed points are the minimizers of `f + g`
-  (`proxGradStep_eq_self_iff`, via the optimality condition `-f' x ∈ ∂g x`,
-  `hasSubgradientAt_neg_iff_isMinOn`).
-* The **forward–backward method** `x (k + 1) = T (x k)` with `γ ∈ (0, 2 / L)` and a minimizer
-  `x⋆` of `f + g`: Fejér monotonicity with the term `(1 - γ L / 2) ‖x (k + 1) - x k‖²`
-  (`forwardBackward_norm_sub_sq_le`, `forwardBackward_fejerMonotone`), summable squared steps and
-  asymptotic regularity `x (k + 1) - x k → 0` (`forwardBackward_summable_norm_sub_sq`,
-  `forwardBackward_tendsto_sub`), from the results on averaged maps in `Fejer.lean`.
+  (`ConvexAnalysis.proxGradStep_eq_self_iff`, via the optimality condition `-f' x ∈ ∂g x`,
+  `ConvexAnalysis.hasSubgradientAt_neg_iff_isMinOn`).
+* The **forward–backward method** `x (k + 1) = T (x k)` with `γ ∈ (0, 2 / L)` and a minimizer `x⋆`
+  of `f + g`: Fejér monotonicity with the term `(1 - γ L / 2) ‖x (k + 1) - x k‖²`
+  (`ConvexAnalysis.forwardBackward_norm_sub_sq_le`, `ConvexAnalysis.forwardBackward_fejerMonotone`),
+  summable squared steps and asymptotic regularity `x (k + 1) - x k → 0`
+  (`ConvexAnalysis.forwardBackward_summable_norm_sub_sq`,
+  `ConvexAnalysis.forwardBackward_tendsto_sub`), from the results on averaged maps in `Fejer.lean`.
 
 Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ x⋆`.
 
@@ -80,17 +86,16 @@ see `IterateConvergence.lean`.
 
 ## Implementation notes
 
-Mathlib PR #41501 (open) proves the Baillon–Haddad theorem for `LipschitzSmoothWith K f`
-(`K : ℝ≥0`, the gradient `∇ f`) with the predicate
+Mathlib PR #41501 (open) proves the Baillon–Haddad theorem for `LipschitzSmoothWith K f` (`K : ℝ≥0`,
+the gradient `∇ f`) with the predicate
 `CocoerciveWith K f := ∀ x y, ‖∇ f y - ∇ f x‖² ≤ K ⟪∇ f y - ∇ f x, y - x⟫` and the equivalence
 `ConvexOn.cocoerciveWith_iff_lipschitzWith_gradient`. Here the gradient is a function `f'` with
-`HasGradientAt f (f' x) x` and `L : ℝ`, as in `Algorithms.lean`, and no cocoercivity predicate
-is defined: cocoercivity of an operator `B` is the hypothesis
-`∀ x y, ‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫`,
-`norm_sub_sq_le_mul_inner hf hf' hL` is this hypothesis for `B = f'` (the body of
-`CocoerciveWith L f` for `f' = ∇ f`), and `forall_norm_sub_sq_le_mul_inner_iff` is the
-equivalence (with `lipschitzWith_iff_norm_sub_le` for `LipschitzWith`). The proofs here are
-independent of the PR.
+`HasGradientAt f (f' x) x` and `L : ℝ`, as in `Algorithms.lean`, and no cocoercivity predicate is
+defined: cocoercivity of an operator `B` is the hypothesis
+`∀ x y, ‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫`, `ConvexAnalysis.norm_sub_sq_le_mul_inner hf hf' hL` is
+this hypothesis for `B = f'` (the body of `CocoerciveWith L f` for `f' = ∇ f`), and
+`ConvexAnalysis.forall_norm_sub_sq_le_mul_inner_iff` is the equivalence (with
+`lipschitzWith_iff_norm_sub_le` for `LipschitzWith`). The proofs here are independent of the PR.
 
 ## References
 
@@ -121,18 +126,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {L γ : �
 section Cocoercive
 
 variable {B : H → H}
-
-/-- If `‖u‖² ≤ L ⟪u, v⟫` with `L ≥ 0`, then `‖u‖ ≤ L ‖v‖` (Cauchy–Schwarz). Applied to
-`u = B x - B y` and `v = x - y`: a `1 / L`-cocoercive operator `B` is `L`-Lipschitz. -/
-theorem norm_le_mul_norm_of_norm_sq_le_mul_inner {u v : H} (hL0 : 0 ≤ L)
-    (h : ‖u‖ ^ 2 ≤ L * ⟪u, v⟫_ℝ) : ‖u‖ ≤ L * ‖v‖ := by
-  have h2 := real_inner_le_norm u v
-  rcases (norm_nonneg u).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  have h3 : ‖u‖ ^ 2 ≤ ‖u‖ * (L * ‖v‖) := by nlinarith
-  rw [sq] at h3
-  exact le_of_mul_le_mul_left h3 h0
 
 /-- If `‖u‖² ≤ L ⟪u, v⟫` with `L ≥ 0`, then `⟪u, v⟫ ≥ 0`: a cocoercive operator is monotone. -/
 private theorem inner_nonneg_of_norm_sq_le_mul_inner {u v : H} (hL0 : 0 ≤ L)
@@ -378,7 +371,7 @@ theorem norm_sub_sq_le_mul_inner (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
 `1 / L`-cocoercive) iff `‖f' x - f' y‖ ≤ L ‖x - y‖` for all `x`, `y` ([Beck, Theorem 5.8][Beck],
 (i) ⇔ (iv);
 [Nesterov, Theorem 2.1.5][Nesterov]). The direction from cocoercivity needs neither convexity nor
-the gradient (`norm_le_mul_norm_of_norm_sq_le_mul_inner`). -/
+the gradient (`ConvexAnalysis.norm_le_mul_norm_of_norm_sq_le_mul_inner`). -/
 theorem forall_norm_sub_sq_le_mul_inner_iff (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L) :
     (∀ x y, ‖f' x - f' y‖ ^ 2 ≤ L * ⟪f' x - f' y, x - y⟫_ℝ) ↔
@@ -726,7 +719,8 @@ theorem forwardBackward_norm_sub_sq_le (hf : ConvexOn ℝ univ f)
   exact proxGradStep_norm_sub_sq_le hf hf' hL0 hL hg hglsc hgp hγ hxs (x k)
 
 /-- **Fejér monotonicity of the forward–backward method** with step `0 < γ ≤ 2 / L`:
-`‖x (k + 1) - x⋆‖ ≤ ‖x k - x⋆‖` for every minimizer `x⋆` of `f + g`. -/
+`‖x (k + 1) - x⋆‖ ≤ ‖x k - x⋆‖` for every minimizer `x⋆` of `f + g`. For `γ ≤ 1 / L` this is
+`ConvexAnalysis.proxGradStep_norm_sub_le`, which needs no cocoercivity. -/
 theorem forwardBackward_norm_sub_le (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)

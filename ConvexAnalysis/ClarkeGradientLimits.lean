@@ -48,9 +48,9 @@ given null set `S` and the points where `f` is not differentiable [Clarke, Chapt
 
 ## Implementation notes
 
-The proof of `f°(x; v) ≤ c` follows Clarke. For almost every base point `y` the line
-`s ↦ y + s • v` meets the null set in a null set of parameters (`ae_ae_add_smul_notMem`, Tonelli
-for `(y, s) ↦ y + s • v` and translation invariance of the Haar measure). Along such a line,
+The proof of `f°(x; v) ≤ c` follows Clarke. For almost every base point `y` the line `s ↦ y + s • v`
+meets the null set in a null set of parameters (`ConvexAnalysis.ae_ae_add_smul_notMem`, Tonelli for
+`(y, s) ↦ y + s • v` and translation invariance of the Haar measure). Along such a line,
 `s ↦ f (y + s • v)` is Lipschitz, hence absolutely continuous, so the fundamental theorem of
 calculus for absolutely continuous functions
 (`AbsolutelyContinuousOnInterval.integral_deriv_eq_sub`) gives

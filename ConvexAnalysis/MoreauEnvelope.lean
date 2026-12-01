@@ -26,9 +26,9 @@ semicontinuous convex `f` on a real Hilbert space it is a real valued convex `C�
 For every `f` and `γ > 0`:
 
 * `ConvexAnalysis.moreauEnvelope_le`, `ConvexAnalysis.iInf_moreauEnvelope`: `e_γ f ≤ f`, with the
-  same infimum; `moreauEnvelope_anti`: the envelope decreases in `γ`.
+  same infimum; `ConvexAnalysis.moreauEnvelope_anti`: the envelope decreases in `γ`.
 * `ConvexAnalysis.IsProxAt.moreauEnvelope_eq`: a proximal point of `γ f` at `x` attains the
-  envelope; `IsProxAt.moreauEnvelope_le_add_inner`: the descent inequality
+  envelope; `ConvexAnalysis.IsProxAt.moreauEnvelope_le_add_inner`: the descent inequality
   `e y ≤ e x + ⟪(x - p) / γ, y - x⟫ + ‖y - x‖² / (2γ)`.
 * `ConvexAnalysis.HasSubgradientAt.hasSubgradientAt_moreauEnvelope`: if `(x - p) / γ ∈ ∂f p`, it is
   a subgradient of the envelope at `x`.
@@ -47,17 +47,18 @@ With `γ = 1`, for every `f`:
 * `ConvexAnalysis.HasSubgradientAt.moreauEnvelope_add_moreauEnvelope_fenchelConjugate`: **Moreau's
   identity** `e₁ f x + e₁ f* x = ‖x‖² / 2` at every `x` with `x - p ∈ ∂f p` for some `p`; at every
   `x` for proper lower semicontinuous convex `f` on a complete space
-  (`ConvexFun.moreauEnvelope_add_moreauEnvelope_fenchelConjugate`).
+  (`ConvexAnalysis.ConvexFun.moreauEnvelope_add_moreauEnvelope_fenchelConjugate`).
 
 For proper lower semicontinuous convex `f`, `γ > 0` and complete `H`, with
 `prox_{γf} = prox (fun y ↦ (γ : EReal) * f y)`:
 
 * `ConvexAnalysis.ConvexFun.moreauEnvelope_eq`: the infimum is attained at `prox_{γf} x`; the
-  envelope is real valued (`ConvexFun.toReal_moreauEnvelope`) and convex as a real function
-  (`ConvexFun.convexOn_moreauEnvelope`).
+  envelope is real valued (`ConvexAnalysis.ConvexFun.toReal_moreauEnvelope`) and convex as a real
+  function (`ConvexAnalysis.ConvexFun.convexOn_moreauEnvelope`).
 * `ConvexAnalysis.ConvexFun.hasGradientAt_moreauEnvelope`: it is Fréchet differentiable with
-  gradient `(x - prox_{γf} x) / γ` (`gradient_moreauEnvelope`), which is `γ⁻¹`-Lipschitz
-  (`lipschitzWith_gradient_moreauEnvelope`); so the envelope is `C¹`.
+  gradient `(x - prox_{γf} x) / γ` (`ConvexAnalysis.ConvexFun.gradient_moreauEnvelope`), which is
+  `γ⁻¹`-Lipschitz (`ConvexAnalysis.ConvexFun.lipschitzWith_gradient_moreauEnvelope`); so the
+  envelope is `C¹`.
 * `ConvexAnalysis.ConvexFun.isMinOn_moreauEnvelope_iff`: `e_γ f` and `f` have the same minimizers.
 
 ## Implementation notes
@@ -89,7 +90,8 @@ namespace ConvexAnalysis
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal} {γ : ℝ}
 
 /-- The **Moreau envelope** `e_γ f x = ⨅ y, f y + ‖y - x‖² / (2γ)` [BC, Definition 12.20][BC]. It is
-meant for `γ > 0`; for `γ = 0` Lean's `a / 0 = 0` makes it the constant `⨅ y, f y`. -/
+meant for `γ > 0`; for `γ = 0` Lean's `a / 0 = 0` makes it the constant `⨅ y, f y`
+(`ConvexAnalysis.moreauEnvelope_zero`). -/
 noncomputable def moreauEnvelope (γ : ℝ) (f : H → EReal) (x : H) : EReal :=
   ⨅ y, f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal)
 
@@ -101,6 +103,10 @@ omit [InnerProductSpace ℝ H]
 theorem moreauEnvelope_le_add (γ : ℝ) (f : H → EReal) (x y : H) :
     moreauEnvelope γ f x ≤ f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) :=
   iInf_le (fun y ↦ f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal)) y
+
+/-- At `γ = 0`, where Lean's `a / 0 = 0` applies, the envelope is the constant `⨅ y, f y`. -/
+theorem moreauEnvelope_zero (f : H → EReal) (x : H) : moreauEnvelope 0 f x = ⨅ y, f y := by
+  simp [moreauEnvelope]
 
 /-- The envelope lies below the function. -/
 theorem moreauEnvelope_le (γ : ℝ) (f : H → EReal) (x : H) : moreauEnvelope γ f x ≤ f x := by
@@ -266,7 +272,8 @@ theorem ConvexFun.moreauEnvelope_eq_self_iff (hf : ConvexFun f) (hp : IsProper f
 /-- The Moreau envelope of a convex function is convex, for every `γ ≥ 0`: it is the infimal
 convolution of `f` with the convex function `‖·‖² / (2γ)`, and [BC, Proposition 12.11][BC] (there
 for convex functions with values in `]-∞, +∞]`) says that infimal convolutions of convex functions
-are convex. No lower semicontinuity, properness or completeness is needed. -/
+are convex. No lower semicontinuity, properness or completeness is needed. At `γ = 0` the
+envelope is the constant `⨅ y, f y` (`ConvexAnalysis.moreauEnvelope_zero`). -/
 theorem ConvexFun.convexFun_moreauEnvelope (hf : ConvexFun f) (hγ : 0 ≤ γ) :
     ConvexFun (moreauEnvelope γ f) := by
   rintro ⟨x₁, t₁⟩ h₁ ⟨x₂, t₂⟩ h₂ a b ha hb hab

@@ -179,7 +179,8 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] weak convergence in Hilbert spaces (`WeakConvergence.lean`, Mathlib's `WeakSpace`): bounded sequences have
   weakly convergent subsequences, convex lsc `f : H → EReal` are weakly lsc, Opial's lemma; Fejér monotone
   sequences, the demiclosedness principle and the Krasnosel'skiĭ–Mann theorem (`Fejer.lean`;
-  [BC, Lemma 2.47, Theorems 4.27, 5.5 and 5.15])
+  [BC, Lemma 2.47, Theorems 4.27, 5.5 and 5.15]), relaxed for averaged maps ([BC, Proposition 5.16]); averaged and
+  firmly nonexpansive maps as predicates (`Averaged.lean`)
 - [x] Baillon–Haddad: `∇f` of a convex `L`-smooth `f` is `1/L`-cocoercive, and conversely (`Cocoercive.lean`); gradient
   descent with steps `γ ∈ (0, 2 / L)`, `f (x (N + 1)) - f x⋆ ≤ ‖x₀ - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`; the
   forward–backward step with `γ ∈ (0, 2 / L)` is averaged, its fixed points are the minimizers of `f + g`
@@ -739,6 +740,24 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `Fintype.card ι = 0` (the explicit sets show what is claimed without unfolding a definition, and a published note
   cites these statements); `IsLeast` theorems for the class of globally Lipschitz functions (the docstrings say the
   value is the same; each is three lines from the lower bounds); renaming `grid_mem_Icc`.
+- 2026-12-01, the pass on the external review of 2026-11-30 (Gemini, baseline `c99feb5`, M0–M10), commits
+  `0f3fd79` to the commit of this entry. Done: all of its sections 1 (docstrings, weaker hypotheses), 2.1 (structure
+  and API) and 3 (proofs). The two large refactors: `proxGradStep` takes the step `γ` (rates for `0 < γ`, `γ L ≤ 1`,
+  `L = 0` allowed; FISTA with `L⁻¹`), and the Clarke files are split `ClarkeDeriv` → `ClarkeRegular` → `ClarkeBanach`
+  → `Clarke`, with every Hilbert-space result derived from the normed-space one. Further: minimizers of `f + g` as
+  `IsMinOn`; `IsAveraged`, `IsFirmlyNonexpansive` (`Averaged.lean`); the iterated linear rate for strongly convex
+  `f`; KKT for `A x = b` without continuity and `normalCone_polyhedron` without completeness (`Polyhedral.lean`
+  removed); Himmelberg with relative closedness; invertibility from coercivity in Kantorovich (Lax–Milgram); branch
+  and bound without a bounded root (`ediam`); interval Newton with `2 β L` and the explicit rate; the cubic Newton
+  rate with `(k + 5)²` (the review's `(k + 3)²` would have been weaker); conic Carathéodory. Two independent reviews of
+  the pass (Claude) found no wrong theorem; fixed after them: consistency in branch and bound still used `diam`, so
+  "no bounded root" was empty for the exhaustive theorems (a reviewer proved that an unbounded root forced `f` to be
+  constant); the converse characterization of averaged maps and `IsAveraged.mono`; citations of [BC, Definition 4.1]
+  for the equivalent form; `ista_exists_tendsto*` removed as duplicates of `forwardBackward_*`; about 190 module
+  docstring names qualified; the Tychonoff remark; stale names in the paper. Not done: the sharper contraction factor
+  `(1 - γ μ)²` and steps up to `2/(L + μ)` for strongly convex `f`; the max rule `⊆` in normed spaces (weak-*
+  compactness); `exists_kkt_of_isMinOn_of_convex` (abstract convex set) still assumes continuous `f₀`; `hL0` in the
+  interval Newton theorems; the coverage items of section 2.2 (planned as a milestone).
 
 ## Open questions for the author
 
@@ -747,7 +766,7 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `[BC, Theorem 5.5][BC]` (see `AGENTS.md`). Chapter assignments that were wrong and are now fixed: minimizing
   sequences (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`) are [BC, Proposition 11.21] in Chapter 11, not Chapter 9;
   `Fix prox = Argmin` (`fixedPoints_prox_const_mul`) is [BC, Proposition 12.29], not Chapter 28; the averaged
-  forward–backward step (`norm_proxGradStep_inv_sub_proxGradStep_inv_sq_le` and its gradient form) is
+  forward–backward step (`norm_proxGradStep_sub_proxGradStep_sq_le` and its gradient form) is
   [BC, Proposition 26.1], with the ingredients [BC, Propositions 4.39 and 4.44], not Chapters 4 and 28; the supremum
   of affine minorants (`ConvexFun.exists_affine_minorant_of_lt`) is [BC, Corollary 13.42], not Chapter 9; the
   one-step inequality of averaged maps is [BC, Proposition 4.35] in Chapter 4, not Chapter 5. ε-subdifferentials are

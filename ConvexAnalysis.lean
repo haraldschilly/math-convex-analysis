@@ -24,6 +24,7 @@ import ConvexAnalysis.Nash
 import ConvexAnalysis.LinearProgramming
 import ConvexAnalysis.Cocoercive
 import ConvexAnalysis.EpsSubdifferential
+import ConvexAnalysis.Averaged
 import ConvexAnalysis.Fejer
 import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence
