@@ -52,8 +52,8 @@ has no zero in a box.
   `ConvexAnalysis.RatArithExpr.eval_le_of_upperBoundTest`,
   `ConvexAnalysis.RatArithExpr.eval_lt_of_strictUpperBoundTest`: if a bound test returns `true`,
   the bound holds at every point of the box.
-* `ConvexAnalysis.RatArithExpr.exists_ne_zero_of_exclusionTest`: if the exclusion test returns
-  `true`, the system has no zero in the box.
+* `ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`: if the exclusion test
+  returns `true`, the system has no zero in the box.
 * `ConvexAnalysis.RatArithExpr.exists_isMinOn_of_minimumTest`,
   `ConvexAnalysis.RatArithExpr.sInf_mem_Icc_of_minimumTest`: if the minimum test returns `true`,
   `e` attains its minimum on the box, and the minimum lies in `[L, U]`.
@@ -427,7 +427,7 @@ theorem eval_lt_of_strictUpperBoundTest
 `[lo, hi]`: the bisection test of depth `depth` in which a piece passes if the enclosure of some
 component `F k` (the natural interval extension, or the mean value form on pieces of width at
 most `mvfWidth`, `ConvexAnalysis.RatArithExpr.boxTest`) does not contain `0`
-(`ConvexAnalysis.RatArithExpr.exists_ne_zero_of_exclusionTest`). -/
+(`ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`). -/
 def exclusionTest {m : ℕ} (prec : ℕ) (F : Fin m → RatArithExpr (Fin n)) (lo hi : Fin n → ℚ)
     (depth : ℕ) (mvfWidth : ℚ) : Bool :=
   allPieces (fun X ↦ (List.finRange m).any fun k ↦
@@ -437,7 +437,7 @@ def exclusionTest {m : ℕ} (prec : ℕ) (F : Fin m → RatArithExpr (Fin n)) (l
 /-- **A verified exclusion of zeros**: if the exclusion test
 `ConvexAnalysis.RatArithExpr.exclusionTest` succeeds, the system `(F k).toArithExpr.eval x = 0`
 has no solution `x` in the box `[lo, hi]`: at every point some equation fails. -/
-theorem exists_ne_zero_of_exclusionTest {m : ℕ} {F : Fin m → RatArithExpr (Fin n)}
+theorem forall_exists_ne_zero_of_exclusionTest {m : ℕ} {F : Fin m → RatArithExpr (Fin n)}
     (h : exclusionTest prec F lo hi depth mvfWidth = true) :
     ∀ x ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)), ∃ k, (F k).toArithExpr.eval x ≠ 0 := by
   refine fun x hx ↦ forall_of_allPieces (Q := fun x ↦ ∃ k, (F k).toArithExpr.eval x ≠ 0)

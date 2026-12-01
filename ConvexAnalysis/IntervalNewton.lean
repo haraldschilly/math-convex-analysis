@@ -61,6 +61,8 @@ by transitivity of `⊆`.
   matrices containing the Jacobians (separation and the mean value theorem;
   [Neumaier, Proposition 5.1.4][Neumaier1990] for the closed convex hull of the Jacobians of a
   continuously differentiable `f`).
+* `ConvexAnalysis.IsSlopeEnclosure.continuousOn`: a map with a compact slope enclosure is
+  continuous.
 * `ConvexAnalysis.exists_isFixedPt_of_krawczyk_subset`,
   `ConvexAnalysis.exists_eq_zero_of_krawczyk_subset`: the **Krawczyk existence test**
   [Moore][Moore1977], [Moore–Kearfott–Cloud, Theorem 8.2][MooreKearfottCloud2009]. If `K ⊆ X`,
@@ -280,6 +282,30 @@ theorem IsSlopeEnclosure.injOn [DecidableEq ι] (h : IsSlopeEnclosure 𝒜 f s)
   obtain ⟨A, hA, h⟩ := h x hx y hy
   rw [hxy, sub_self, eq_comm, ← mulVec_zero A] at h
   exact sub_eq_zero.1 (mulVec_injective_iff_isUnit.2 (hunit A hA) h)
+
+/-- **A map with a compact slope enclosure is continuous**: if a compact set `𝒜` of matrices (for
+example an interval matrix) encloses the slopes of `f` on `s`, then `f` is continuous on `s`, since
+`f y - f x = A *ᵥ (y - x)` with `A` in a bounded set. -/
+theorem IsSlopeEnclosure.continuousOn (h : IsSlopeEnclosure 𝒜 f s) (h𝒜 : IsCompact 𝒜) :
+    ContinuousOn f s := by
+  intro x hx
+  rw [ContinuousWithinAt, ← tendsto_sub_nhds_zero_iff]
+  intro U hU
+  have hv : ∀ᶠ v in 𝓝 (0 : ι → ℝ), ∀ A ∈ 𝒜, A *ᵥ v ∈ U :=
+    h𝒜.eventually_forall_of_forall_eventually fun A _ ↦ by
+      have hc : ContinuousAt (fun p : (ι → ℝ) × Matrix ι ι ℝ ↦ p.2 *ᵥ p.1) (0, A) :=
+        (Continuous.matrix_mulVec continuous_snd continuous_fst).continuousAt
+      exact hc.preimage_mem_nhds (by simpa using hU)
+  have hlim : Tendsto (fun y ↦ y - x) (𝓝[s] x) (𝓝 0) := by
+    have h0 : Tendsto (fun y ↦ y - x) (𝓝 x) (𝓝 (x - x)) :=
+      (continuous_id.sub continuous_const).tendsto x
+    rw [sub_self] at h0
+    exact tendsto_nhdsWithin_of_tendsto_nhds h0
+  rw [Filter.mem_map]
+  filter_upwards [hlim.eventually hv, self_mem_nhdsWithin] with y hy hys
+  obtain ⟨A, hA, hxy⟩ := h y hys x hx
+  rw [mem_preimage, hxy]
+  exact hy A hA
 
 /-- **Slope enclosure from Jacobian bounds**: if `f` has the derivative `f' x` within a convex
 set `s` at every `x ∈ s`, and the Jacobian matrices of `f' x` lie in the interval matrix
@@ -691,16 +717,17 @@ theorem exists_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
 /-- The **interval Newton existence and uniqueness test**
 [Neumaier, Theorem 5.1.7 (iii)][Neumaier1990] (credited there to Nickel (1971)): let
 `𝒜` be a compact convex set of invertible matrices (for example an interval matrix without
-singular members) that encloses the slopes of the continuous map `f` on the box `X = Icc a b`, and
-`x₀ ∈ X`. If `N ⊆ X`, then `f` has exactly one zero in `X`. Neumaier assumes
+singular members) that encloses the slopes of `f` on the box `X = Icc a b`, and `x₀ ∈ X`. If
+`N ⊆ X`, then `f` has exactly one zero in `X`. The continuity of `f` follows from the slope
+enclosure (`ConvexAnalysis.IsSlopeEnclosure.continuousOn`). Neumaier assumes
 `x₀ ∈ interior X`, and [Moore–Kearfott–Cloud, Theorem 8.4][MooreKearfottCloud2009] assumes
 `N ⊆ interior X`; here `x₀ ∈ X` and `N ⊆ X` suffice. -/
 theorem existsUnique_eq_zero_of_intervalNewton_subset [DecidableEq ι] (hab : a ≤ b)
-    (hf : ContinuousOn f (Icc a b)) (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
+    (h𝒜 : IsCompact 𝒜) (h𝒜c : Convex ℝ 𝒜)
     (hunit : ∀ A ∈ 𝒜, IsUnit A) (hs : IsSlopeEnclosure 𝒜 f (Icc a b)) (hx₀ : x₀ ∈ Icc a b)
     (hN : intervalNewton f 𝒜 x₀ ⊆ Icc a b) : ∃! x, x ∈ Icc a b ∧ f x = 0 := by
-  obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_intervalNewton_subset hab hf h𝒜 h𝒜c hunit
-    (hs.isSlopeEnclosureAt hx₀) hN
+  obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_intervalNewton_subset hab (hs.continuousOn h𝒜) h𝒜
+    h𝒜c hunit (hs.isSlopeEnclosureAt hx₀) hN
   exact ⟨x, ⟨hx, hfx⟩, fun y hy ↦ hs.injOn hunit hy.1 hx (hy.2.trans hfx.symm)⟩
 
 /-! ### Quadratic convergence -/

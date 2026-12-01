@@ -368,10 +368,13 @@ something about verified global optimization.
   `G ∋ Y A` and `b ∋ Y f(x₀)`: every zero lies in it, an empty result excludes zeros ([Neumaier, Theorem 5.1.8 (i),
   (ii)]), and if `X' ⊂ int X` (rows without repetition) every matrix of `G` is invertible and the zero is unique
   ([Neumaier, Theorem 5.1.8 (iii)], Moore–Qi; `existsUnique_eq_zero_of_hansenSengupta`, `_pderiv`), so the test
-  certifies regularity itself; the dyadic `hansenSenguptaTest` is proved through it. Not done: genuine slope
-  arithmetic, second derivatives, the H-matrix conclusion, extended division for `0 ∈ Gᵢᵢ`, iterated sweeps
-  (numerical examples: see
-  `IntervalDyadic.lean`)
+  certifies regularity itself; with slopes at `x₀` only, a zero in `X'` ([Neumaier, Corollary 5.4.3 (iii)];
+  `exists_eq_zero_of_hansenSengupta`). Rows with `0 ∈ Gᵢᵢ` are skipped, intersections are Mathlib's `Interval ℝ`
+  `⊓`. The dyadic operator `RatArithExpr.hansenSenguptaBox` (intersecting sweep) gives exclusion
+  (`exists_ne_zero_of_hansenSenguptaBox_eq_none`), enclosure (`mem_hansenSenguptaBox_of_eq_zero`,
+  `mem_Icc_of_hansenSenguptaEnclosureTest`) and the test `hansenSenguptaTest`, proved through the real theorem. Not
+  done: genuine slope arithmetic, second derivatives, the H-matrix conclusion, extended division for `0 ∈ Gᵢᵢ`,
+  iterated sweeps, Hansen–Sengupta pruning in branch and bound
 - [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
   order (a partial order in normed groups); `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the
   inverse (Neumann series) with the inclusion property and isotonicity; rounding as any enlargement; balls in `ℝ` are
@@ -388,13 +391,15 @@ something about verified global optimization.
 - [x] **computer-assisted existence proofs checked by Lean** (`ComputerAssistedProofs.lean`): `x = exp (-x)` has
   exactly one solution in `0.5671432904 ± 10⁻¹⁰`, with the bounds computed by Mathlib's `dyadic_interval` tactic in
   the kernel (no extra axioms); `x² = 2` near `1.41421356`, also with the derivative bound computed in ball arithmetic;
-  the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Complex and matrix examples by the
-  dyadic Krawczyk test, with reusable bridges: a zero of `f : ℂ → ℂ` in a rectangle `[a, b] ×ℂ [c, d]` from the system
-  of real and imaginary parts (`RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`; `z³ - 2z + 2` near
-  `0.88465 + 0.58974 i` within `10⁻¹⁴`); eigenpairs `A *ᵥ v = λ • v`, `v 0 = 1` (`RatArithExpr.eigenSystem`,
-  `existsUnique_eigenpair_of_krawczykTest`, [Rump, Section 13.4]; the eigenpair `(3 + √3, (1, 1 + √3, 2 + √3))` of a
+  the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Complex and
+  matrix examples by the dyadic Krawczyk test, with reusable bridges from a unique zero of a real system in a box
+  (`RatArithExpr.HasUniqueZero`, the conclusion of the Krawczyk and Hansen–Sengupta tests): a zero of `f : ℂ → ℂ` in a
+  rectangle `[a, b] ×ℂ [c, d]` from the system of real and imaginary parts
+  (`RatArithExpr.existsUnique_eq_zero_complex_of_hasUniqueZero`; `z³ - 2z + 2` near `0.88465 + 0.58974 i` within
+  `10⁻¹⁴`); eigenpairs `A *ᵥ v = λ • v`, `v 0 = 1` (`RatArithExpr.eigenSystem`,
+  `existsUnique_eigenpair_of_hasUniqueZero`, [Rump, Section 13.4]; the eigenpair `(3 + √3, (1, 1 + √3, 2 + √3))` of a
   3×3 matrix); matrix square roots `X * X = A` (`RatArithExpr.mulSelfSystem`,
-  `existsUnique_mul_self_eq_of_krawczykTest`; the principal root of `[[4, 1], [2, 3]]`). Kernel times 0.11 s, 0.15 s
+  `existsUnique_mul_self_eq_of_hasUniqueZero`; the principal root of `[[4, 1], [2, 3]]`). Kernel times 0.11 s, 0.15 s
   and 0.34 s. Not done: an `inclusion` extension for dyadic balls, a disc version of complex zeros via the radii
   polynomial theorem over `ℂ`, automatic real/imaginary splitting of complex expressions
 - [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
@@ -406,8 +411,10 @@ something about verified global optimization.
   constants (`RatArithExpr.dyadicEval`, `IntervalDyadic.lean`) whose results satisfy `IsRoundedEval`
   (`isRoundedEval_dyadicEval`), and the dyadic Krawczyk test `krawczykTest` with
   `existsUnique_eq_zero_of_krawczykTest`, run by `decide +kernel` (`x = exp(-x)` within `10⁻¹⁵`, `x log x = 1`, circle
-  ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). A dyadic Hansen–Sengupta test (`existsUnique_eq_zero_of_hansenSenguptaTest`; circle ∩
-  hyperbola on a box of half-widths `1/2 × 1/20`, where the Krawczyk test fails, in 0.11 s). Not done: automatic
+  ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). A dyadic
+  Hansen–Sengupta test (`existsUnique_eq_zero_of_hansenSenguptaTest`; circle ∩ hyperbola on a box of half-widths
+  `1/2 × 1/20`, where the Krawczyk test fails, in about 0.09 s, and the enclosure `[1.9246, 1.9391] × [0.5166, 0.5187]`
+  of the solution from the operator, in about 0.07 s). Not done: automatic
   reification of real expressions
 - [x] **dyadic bound tests and branch and bound** (`IntervalBranchAndBound.lean`): bisection of dyadic boxes along a
   widest side (`DyadicInterval.bisect`) and the adaptive bisection test `DyadicInterval.allPieces` (structural
@@ -415,7 +422,7 @@ something about verified global optimization.
   arithmetic with the symbolic derivatives (`RatArithExpr.meanValueEval`, `eval_mem_of_meanValueEval`, [Neumaier,
   Theorem 2.3.3]); a box test with the natural extension and, on pieces of width at most `mvfWidth`, the mean value
   form; bound tests for `c ≤ e`, `c < e`, `e ≤ c`, `e < c` (`le_eval_of_lowerBoundTest`, …), an exclusion test for
-  systems (`exists_ne_zero_of_exclusionTest`) and a global minimum test (`exists_isMinOn_of_minimumTest`,
+  systems (`forall_exists_ne_zero_of_exclusionTest`) and a global minimum test (`exists_isMinOn_of_minimumTest`,
   `sInf_mem_Icc_of_minimumTest`: the minimum exists and lies in `[L, U]`; Moore–Kearfott–Cloud, Algorithm 11.1, with
   the incumbent given). Examples in `ComputerAssistedProofs.lean`: the global minimum of the six-hump camel function
   on `[-2, 2] × [-1, 1]` in `[-1.035, -1.03162]` (3.5 s, 201 boxes, by the symmetry `f (-x, -y) = f (x, y)` on half
@@ -900,3 +907,37 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `DyadicInterval.isInside`); docstrings (`IsSmoothAt` sufficient, not necessary; Moore–Kearfott–Cloud cited). Not
   changed: `RatArithExpr` stays separate from `ArithExpr` (parametrizing `ArithExpr` by the constant type would touch
   every statement about it to save about 90 lines); `_real` keeps marking the form stated on `ℝ`.
+- 2026-12-01, Hansen–Sengupta and branch-and-bound review (`HansenSengupta.lean`, commit `fdaeed9`;
+  `IntervalBranchAndBound.lean`, commit `7e0c2ab`). No unsound statement. Findings and what was done: (1) the complex,
+  eigenpair, matrix square root and one-variable bridges took `krawczykTest … = true` but used only its conclusion; they
+  now take `RatArithExpr.HasUniqueZero F lo hi` (an `abbrev` for that conclusion) and serve every test
+  (`existsUnique_eq_zero_complex_of_hasUniqueZero`, `existsUnique_eigenpair_of_hasUniqueZero`,
+  `existsUnique_mul_self_eq_of_hasUniqueZero`, `existsUnique_eq_zero_real_of_hasUniqueZero`, replacing the
+  `_of_krawczykTest` forms; `existsUnique_eq_zero_of_krawczykTest_real` kept and
+  `existsUnique_eq_zero_of_hansenSenguptaTest_real` added as one-liners); (2) the dyadic sweep checked each side
+  instead of intersecting, so it gave neither exclusion nor enclosure: the sweep now intersects
+  (`DyadicInterval.inter`, on Mathlib's `Inclusion.Interval.inter`), `RatArithExpr.hansenSenguptaBox` gives exclusion
+  (`exists_ne_zero_of_hansenSenguptaBox_eq_none`), enclosure (`mem_hansenSenguptaBox_of_eq_zero`,
+  `hansenSenguptaEnclosureTest`, `mem_Icc_of_hansenSenguptaEnclosureTest`) and the existence test; the circle ∩
+  hyperbola example also states the enclosure `[1.9246, 1.9391] × [0.5166, 0.5187]` (the review's
+  `[1.9247, 1.9390]` rounded to nearest; the computed sides are `[1.924664, 1.939040] × [0.516605, 0.518672]`); the
+  kernel time of the test went from about `0.05` to `0.09` s (the sweep no longer stops early), the enclosure test
+  adds `0.07` s; (3) the hypothesis `hG : ∀ i, 0 ∉ G i i` is gone: a row with `0 ∈ Gᵢᵢ` keeps its side
+  (`hansenSenguptaStep_of_zero_mem`), so inclusion and exclusion hold unconditionally, and the existence test proves
+  that no row was skipped (`zero_notMem_of_hansenSengupta`); (4) the existence form with slopes at `x₀`, a zero in `X'`
+  (`exists_eq_zero_of_hansenSengupta`, [Neumaier, Corollary 5.4.3 (iii)]), which also gives the zero of
+  `existsUnique_eq_zero_of_hansenSengupta` in `X'`; (5) `hf : ContinuousOn f (box X)` dropped from
+  `existsUnique_eq_zero_of_hansenSengupta`, `existsUnique_eq_zero_of_intervalKrawczyk` and also
+  `existsUnique_eq_zero_of_intervalNewton_subset`, by `IsSlopeEnclosure.continuousOn` (a compact slope enclosure gives
+  continuity; `isCompact_setOf_forall_mem`, `convex_setOf_forall_mem`, with `setOf_forall_mem_eq_matrixIcc` moved to
+  `RadiiPolynomial.lean`); (6) `IntervalArith.inter` and its four lemmas replaced by the lattice `Interval ℝ` of
+  Mathlib (`⊓`, `Interval.coe_inf`; `IntervalArith.mem_of_inf_eq_coe`, `exists_inf_eq_coe`,
+  `mem_of_inf_eq_coe_of_lt`); the real operator is not computed, so the kernel is not affected; (7) the stale pointer
+  to examples in `IntervalDyadic.lean` removed; (8) Moore–Kearfott–Cloud cited: the interval Gauss–Seidel iteration
+  (7.10) is in Section 7.5 of the book, not 7.4 as the review said (checked against the book), and Theorem 8.4, with
+  the note that it assumes an enclosure of the whole solution set, which the intersected sweep does not give; (9)
+  `existsUnique_eq_zero_of_hansenSengupta` and `_pderiv` take `hx₀` before the enclosure `hb` of `Y f(x₀)`, as the
+  Krawczyk forms; (10) `exists_ne_zero_of_exclusionTest` renamed `forall_exists_ne_zero_of_exclusionTest`. Left:
+  Hansen–Sengupta pruning inside `allPieces` (the exclusion form fits as a predicate on dyadic boxes, see `DESIGN.md`,
+  but a preconditioner per piece needs an approximate inverse computed in the kernel); extended division for
+  `0 ∈ Gᵢᵢ`.

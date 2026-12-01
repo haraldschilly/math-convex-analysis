@@ -65,14 +65,17 @@ written into the statements as decimal literals; inside Lean they are exact rati
   derivatives are computed symbolically, and no bound is proved by hand.
 * `ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`: the circle and the
   hyperbola in the box of half-widths `1/2` and `1/20`, by the dyadic Hansen–Sengupta test
-  `ConvexAnalysis.RatArithExpr.hansenSenguptaTest`; the Krawczyk test with the same data fails
-  there (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`).
-* `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`,
-  `ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_krawczykTest`,
-  `ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest`: the dyadic Krawczyk
-  test proves that a function `f : ℂ → ℂ` has exactly one zero in a rectangle `[a, b] ×ℂ [c, d]`,
-  that a matrix has exactly one eigenpair `(λ, v)` with `v 0 = 1` in a box, and that a matrix has
-  exactly one square root in a box, stated with Mathlib's `ℂ`, `Matrix`, `*ᵥ` and `*`.
+  `ConvexAnalysis.RatArithExpr.hansenSenguptaTest`, and the tighter enclosure
+  `[1.9246, 1.9391] × [0.5166, 0.5187]` of the solution from the operator; the Krawczyk test with
+  the same data fails there (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`).
+* `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_complex_of_hasUniqueZero`,
+  `ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_hasUniqueZero`,
+  `ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_hasUniqueZero`: a unique zero of a
+  real system in a box (`ConvexAnalysis.RatArithExpr.HasUniqueZero`, the conclusion of the dyadic
+  Krawczyk and Hansen–Sengupta tests) proves that a function `f : ℂ → ℂ` has exactly one zero in
+  a rectangle `[a, b] ×ℂ [c, d]`, that a matrix has exactly one eigenpair `(λ, v)` with
+  `v 0 = 1` in a box, and that a matrix has exactly one square root in a box, stated with
+  Mathlib's `ℂ`, `Matrix`, `*ᵥ` and `*`.
 * `ConvexAnalysis.existsUnique_cubic_complex_root`: `z³ - 2 z + 2` has exactly one root in the
   square of radius `10⁻¹⁴` around `0.8846461771193157 + 0.5897428050222055 i`.
 * `ConvexAnalysis.existsUnique_eigenpair_three`: the matrix `[[2, 1, 0], [1, 3, 1], [0, 1, 4]]`
@@ -113,9 +116,14 @@ written into the statements as decimal literals; inside Lean they are exact rati
   into the usual notation. The kernel checks of the six examples take between `0.03` seconds (one
   variable) and `0.35` seconds (the matrix square root, four variables).
 * The Hansen–Sengupta example uses
-  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`
-  (`ConvexAnalysis.HansenSengupta`) in the same way; its kernel check takes about `0.11` seconds,
-  the failing Krawczyk test about `0.06` seconds.
+  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest` and
+  `ConvexAnalysis.RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest`
+  (`ConvexAnalysis.HansenSengupta`) in the same way; the kernel checks of the two tests take
+  about `0.09` and `0.07` seconds, the failing Krawczyk test about `0.06` seconds.
+* The complex, eigenpair and matrix examples go through theorems whose hypothesis is the
+  conclusion `ConvexAnalysis.RatArithExpr.HasUniqueZero` of a test, not the test itself, so they
+  serve the Krawczyk and the Hansen–Sengupta test alike; an example passes the test theorem to
+  them.
 * Complex zeros are found by the test on the real system of the real and imaginary parts; the
   expressions for them are written by hand and checked by `simp` and `ring` against `f`. The
   conclusion is a rectangle `Complex.reProdIm`, the natural shape for a box in `ℝ²`, not a disc.
@@ -361,27 +369,54 @@ theorem existsUnique_circle_inter_hyperbola_krawczyk :
 
 /-- **The circle and the hyperbola on a larger box, by the Hansen–Sengupta test**: the system
 `x² + y² = 4`, `x y = 1` has exactly one solution with `|x - 1.93185165257814| ≤ 1/2` and
-`|y - 0.51763809020504| ≤ 1/20`. The dyadic Hansen–Sengupta test
-`ConvexAnalysis.RatArithExpr.hansenSenguptaTest` succeeds with the center and the preconditioner
-`Y` of `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`, where the Krawczyk test with
-the same data fails (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`): the
-Gauss–Seidel sweep first narrows the side of `x` to about `[1.9247, 1.9390]` and then uses it in
-the row of `y`, while the Krawczyk operator keeps the full width `1/2` of `x` in the row of `y`
-(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`). -/
+`|y - 0.51763809020504| ≤ 1/20`, and it lies in `[1.9246, 1.9391] × [0.5166, 0.5187]`. The dyadic
+Hansen–Sengupta test `ConvexAnalysis.RatArithExpr.hansenSenguptaTest` succeeds with the center and
+the preconditioner `Y` of `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`, where the
+Krawczyk test with the same data fails
+(`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`): the Gauss–Seidel sweep first
+narrows the side of `x` to about `[1.92466, 1.93904]` and then uses it in the row of `y`, which it
+narrows to about `[0.51660, 0.51868]`, while the Krawczyk operator keeps the full width `1/2` of
+`x` in the row of `y`
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`). The enclosure test
+`ConvexAnalysis.RatArithExpr.hansenSenguptaEnclosureTest` checks the narrowed box
+(`ConvexAnalysis.RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest`). -/
 theorem existsUnique_circle_inter_hyperbola_hansenSengupta :
-    ∃! x : Fin 2 → ℝ, (x 0 ∈ Icc (1.93185165257814 - 0.5) (1.93185165257814 + 0.5) ∧
+    (∃! x : Fin 2 → ℝ, (x 0 ∈ Icc (1.93185165257814 - 0.5) (1.93185165257814 + 0.5) ∧
       x 1 ∈ Icc (0.51763809020504 - 0.05) (0.51763809020504 + 0.05)) ∧
-      x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := by
+      x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1) ∧
+    ∀ x : Fin 2 → ℝ, x 0 ∈ Icc (1.93185165257814 - 0.5) (1.93185165257814 + 0.5) →
+      x 1 ∈ Icc (0.51763809020504 - 0.05) (0.51763809020504 + 0.05) →
+      x 0 ^ 2 + x 1 ^ 2 = 4 → x 0 * x 1 = 1 →
+      x 0 ∈ Icc 1.9246 1.9391 ∧ x 1 ∈ Icc 0.5166 0.5187 := by
   have h := RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest (prec := 60)
     (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
     (lo := ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05])
     (hi := ![1.93185165257814 + 0.5, 0.51763809020504 + 0.05])
     (x₀ := ![1.93185165257814, 0.51763809020504])
     (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (by decide +kernel)
-  refine (existsUnique_congr fun x ↦ ?_).1 h
-  simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
-    Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
-  tauto
+  have he := fun x ↦ RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest (prec := 60) (x := x)
+    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
+    (lo := ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05])
+    (hi := ![1.93185165257814 + 0.5, 0.51763809020504 + 0.05])
+    (x₀ := ![1.93185165257814, 0.51763809020504])
+    (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (lo' := ![1.9246, 0.5166])
+    (hi' := ![1.9391, 0.5187]) (by decide +kernel)
+  have hF : ∀ x : Fin 2 → ℝ, (fun k ↦ ((![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1] :
+      Fin 2 → RatArithExpr (Fin 2)) k).toArithExpr.eval x) = 0 ↔
+      x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := fun x ↦ by
+    simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
+      Fin.forall_fin_two, add_neg_eq_zero]
+  constructor
+  · refine (existsUnique_congr fun x ↦ ?_).1 h
+    rw [hF]
+    simp [Pi.le_def, Fin.forall_fin_two]
+    tauto
+  · intro x h₀ h₁ h₂ h₃
+    have hx := he x ⟨fun i ↦ ?_, fun i ↦ ?_⟩ ((hF x).2 ⟨h₂, h₃⟩)
+    · simp only [mem_Icc, Pi.le_def, Fin.forall_fin_two] at hx
+      norm_num at hx ⊢
+      exact ⟨⟨hx.1.1, hx.2.1⟩, hx.1.2, hx.2.2⟩
+    all_goals fin_cases i <;> norm_num at h₀ h₁ ⊢ <;> linarith [h₀.1, h₀.2, h₁.1, h₁.2]
 
 /-- **The Krawczyk test fails where the Hansen–Sengupta test succeeds**: on the box of
 `ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`, with the same center,
@@ -421,21 +456,23 @@ namespace RatArithExpr
 
 variable {n prec : ℕ}
 
-/-- **The dyadic Krawczyk test for a zero in `ℂ`**: let `P` and `Q` be expressions in two real
+/-- **A zero in `ℂ` from a zero of the real system**: let `P` and `Q` be expressions in two real
 variables that give the real and imaginary parts of `f : ℂ → ℂ`, as functions of the real and
-imaginary parts of `z`. If the dyadic Krawczyk test succeeds for the system `(P, Q)` on the box
-`[lo, hi]`, then `f` has exactly one zero in the rectangle `[lo 0, hi 0] ×ℂ [lo 1, hi 1]`.
-For holomorphic `f` the Jacobian of `(P, Q)` is the matrix `[[a, -b], [b, a]]` of
-multiplication by `f'(z) = a + b i`, so `Y` can be taken as the matrix of an approximation of
-`1 / f'(z₀)`. -/
-theorem existsUnique_eq_zero_of_krawczykTest_complex {f : ℂ → ℂ}
-    {P Q : RatArithExpr (Fin 2)} {lo hi x₀ : Fin 2 → ℚ} {Y : Matrix (Fin 2) (Fin 2) ℚ}
+imaginary parts of `z`. If the system `(P, Q)` has exactly one zero in the box `[lo, hi]`
+(`ConvexAnalysis.RatArithExpr.HasUniqueZero`, for example by the dyadic Krawczyk test
+`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest` or the Hansen–Sengupta test
+`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`), then `f` has exactly
+one zero in the rectangle `[lo 0, hi 0] ×ℂ [lo 1, hi 1]`. For holomorphic `f` the Jacobian of
+`(P, Q)` is the matrix `[[a, -b], [b, a]]` of multiplication by `f'(z) = a + b i`, so the
+preconditioner `Y` of a test can be taken as the matrix of an approximation of `1 / f'(z₀)`. -/
+theorem existsUnique_eq_zero_complex_of_hasUniqueZero {f : ℂ → ℂ}
+    {P Q : RatArithExpr (Fin 2)} {lo hi : Fin 2 → ℚ}
     (hP : ∀ z : ℂ, P.toArithExpr.eval ![z.re, z.im] = (f z).re)
     (hQ : ∀ z : ℂ, Q.toArithExpr.eval ![z.re, z.im] = (f z).im)
-    (h : krawczykTest prec ![P, Q] lo hi x₀ Y = true) :
+    (h : HasUniqueZero ![P, Q] lo hi) :
     ∃! z : ℂ, z ∈ Icc (lo 0 : ℝ) (hi 0) ×ℂ Icc (lo 1 : ℝ) (hi 1) ∧ f z = 0 := by
   refine (((finTwoArrowEquiv ℝ).trans Complex.equivRealProd.symm).existsUnique_congr
-    fun x ↦ ?_).1 (existsUnique_eq_zero_of_krawczykTest h)
+    fun x ↦ ?_).1 h
   have hx : ![x 0, x 1] = x := by ext i; fin_cases i <;> rfl
   simp [Complex.mem_reProdIm, Complex.ext_iff, funext_iff, Fin.forall_fin_two, Pi.le_def,
     ← hP, ← hQ, hx]
@@ -479,19 +516,19 @@ theorem eval_eigenSystem (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) (x : Fin (
   simp only [eigenSystem, sub, toArithExpr, ArithExpr.eval, key, eval_eigenVecVar]
   simp [Matrix.mulVec, dotProduct, Fin.sum_univ_def, sub_eq_add_neg]
 
-/-- **The dyadic Krawczyk test for an eigenpair**: if the test succeeds for the eigenpair system
-`ConvexAnalysis.RatArithExpr.eigenSystem A` on the box `[lo, hi]` (coordinate `0` for the
-eigenvalue, coordinates `i ≠ 0` for the eigenvector), then the matrix `A` has exactly one
-eigenpair `(λ, v)` with `λ ∈ [lo 0, hi 0]`, `v i ∈ [lo i, hi i]` for `i ≠ 0` and `v 0 = 1`. This
-is the verification of an eigenpair by a nonlinear system with one frozen component of the
-eigenvector ([Rump, Section 13.4][Rump2010]). -/
-theorem existsUnique_eigenpair_of_krawczykTest {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ}
-    {lo hi x₀ : Fin (n + 1) → ℚ} {Y : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ}
-    (h : krawczykTest prec (eigenSystem A) lo hi x₀ Y = true) :
+/-- **An eigenpair from a zero of the eigenpair system**: if the eigenpair system
+`ConvexAnalysis.RatArithExpr.eigenSystem A` has exactly one zero in the box `[lo, hi]`
+(coordinate `0` for the eigenvalue, coordinates `i ≠ 0` for the eigenvector; for example by a
+dyadic Krawczyk or Hansen–Sengupta test), then the matrix `A` has exactly one eigenpair `(λ, v)`
+with `λ ∈ [lo 0, hi 0]`, `v i ∈ [lo i, hi i]` for `i ≠ 0` and `v 0 = 1`. This is the verification
+of an eigenpair by a nonlinear system with one frozen component of the eigenvector
+([Rump, Section 13.4][Rump2010]). -/
+theorem existsUnique_eigenpair_of_hasUniqueZero {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ}
+    {lo hi : Fin (n + 1) → ℚ} (h : HasUniqueZero (eigenSystem A) lo hi) :
     ∃! p : ℝ × (Fin (n + 1) → ℝ), (p.1 ∈ Icc (lo 0 : ℝ) (hi 0) ∧
       ∀ i, i ≠ 0 → p.2 i ∈ Icc (lo i : ℝ) (hi i)) ∧ p.2 0 = 1 ∧
       A.map (Rat.cast : ℚ → ℝ) *ᵥ p.2 = p.1 • p.2 := by
-  obtain ⟨x, ⟨hx, hF⟩, huniq⟩ := existsUnique_eq_zero_of_krawczykTest h
+  obtain ⟨x, ⟨hx, hF⟩, huniq⟩ := h
   set v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ := fun x j ↦ if j = 0 then 1 else x j with hv
   have hsys : ∀ x : Fin (n + 1) → ℝ, (fun k ↦ (eigenSystem A k).toArithExpr.eval x) = 0 ↔
       A.map (Rat.cast : ℚ → ℝ) *ᵥ v x = x 0 • v x := fun x ↦ by
@@ -546,19 +583,17 @@ theorem eval_mulSelfSystem {m : ℕ} (A : Matrix (Fin m) (Fin m) ℚ)
   simp only [mulSelfSystem, Equiv.symm_apply_apply, sub, toArithExpr, ArithExpr.eval, key]
   simp [Matrix.mul_apply, Fin.sum_univ_def, sub_eq_add_neg]
 
-/-- **The dyadic Krawczyk test for a matrix square root**: if the test succeeds for the system
-`ConvexAnalysis.RatArithExpr.mulSelfSystem A` on the box of the matrices `lo ≤ X ≤ hi` (entrywise,
-flattened by `ConvexAnalysis.matrixFinEquiv`), with the center `X₀` and the approximate inverse
-`Y` of the Jacobian `H ↦ X₀ H + H X₀` (in the flattened coordinates), then `A` has exactly one
-square root `X * X = A` with `lo i j ≤ X i j ≤ hi i j` for all `i`, `j`. -/
-theorem existsUnique_mul_self_eq_of_krawczykTest {m : ℕ} {A lo hi X₀ : Matrix (Fin m) (Fin m) ℚ}
-    {Y : Matrix (Fin (m * m)) (Fin (m * m)) ℚ}
-    (h : krawczykTest prec (mulSelfSystem A) (matrixFinEquiv ℚ m m lo) (matrixFinEquiv ℚ m m hi)
-      (matrixFinEquiv ℚ m m X₀) Y = true) :
+/-- **A matrix square root from a zero of the square root system**: if the system
+`ConvexAnalysis.RatArithExpr.mulSelfSystem A` has exactly one zero in the box of the matrices
+`lo ≤ X ≤ hi` (entrywise, flattened by `ConvexAnalysis.matrixFinEquiv`; for example by a dyadic
+Krawczyk test with the center `X₀` and an approximate inverse `Y` of the Jacobian
+`H ↦ X₀ H + H X₀` in the flattened coordinates), then `A` has exactly one square root `X * X = A`
+with `lo i j ≤ X i j ≤ hi i j` for all `i`, `j`. -/
+theorem existsUnique_mul_self_eq_of_hasUniqueZero {m : ℕ} {A lo hi : Matrix (Fin m) (Fin m) ℚ}
+    (h : HasUniqueZero (mulSelfSystem A) (matrixFinEquiv ℚ m m lo) (matrixFinEquiv ℚ m m hi)) :
     ∃! X : Matrix (Fin m) (Fin m) ℝ, (∀ i j, X i j ∈ Icc (lo i j : ℝ) (hi i j)) ∧
       X * X = A.map (Rat.cast : ℚ → ℝ) := by
-  refine ((matrixFinEquiv ℝ m m).existsUnique_congr fun X ↦ ?_).2
-    (existsUnique_eq_zero_of_krawczykTest h)
+  refine ((matrixFinEquiv ℝ m m).existsUnique_congr fun X ↦ ?_).2 h
   simp only [mem_Icc, Pi.le_def, funext_iff, Pi.zero_apply, ← forall_and,
     ← finProdFinEquiv.forall_congr_right, Prod.forall, eval_mulSelfSystem,
     matrixFinEquiv_apply_finProdFinEquiv, sub_eq_zero, Matrix.ext_iff.symm, Matrix.map_apply]
@@ -571,25 +606,25 @@ polynomial `z³ - 2 z + 2` has exactly one root in the square of side `2 · 10�
 discriminant `-76` is negative, and this root and its conjugate.) The test is applied to the
 real and imaginary parts `x³ - 3 x y² - 2 x + 2` and `3 x² y - y³ - 2 y` with the matrix of
 `1 / f'(z₀) ≈ -0.06764814 - 0.30442763 i` as `Y`
-(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`). -/
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_complex_of_hasUniqueZero`). -/
 theorem existsUnique_cubic_complex_root :
     ∃! z : ℂ, z ∈ Icc (0.8846461771193157 - 1e-14) (0.8846461771193157 + 1e-14) ×ℂ
       Icc (0.5897428050222055 - 1e-14) (0.5897428050222055 + 1e-14) ∧ z ^ 3 - 2 * z + 2 = 0 := by
-  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex (prec := 60)
+  have h := RatArithExpr.existsUnique_eq_zero_complex_of_hasUniqueZero
     (f := fun z ↦ z ^ 3 - 2 * z + 2)
     (P := .var 0 ^ 3 - 3 * .var 0 * .var 1 ^ 2 - 2 * .var 0 + 2)
     (Q := 3 * .var 0 ^ 2 * .var 1 - .var 1 ^ 3 - 2 * .var 1)
-    (lo := ![0.8846461771193157 - 1e-14, 0.5897428050222055 - 1e-14])
-    (hi := ![0.8846461771193157 + 1e-14, 0.5897428050222055 + 1e-14])
-    (x₀ := ![0.8846461771193157, 0.5897428050222055])
-    (Y := !![-0.06764814, 0.30442763; -0.30442763, -0.06764814])
     (fun z ↦ by
       simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, pow_succ]
       ring)
     (fun z ↦ by
       simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, pow_succ]
       ring)
-    (by decide +kernel)
+    (RatArithExpr.existsUnique_eq_zero_of_krawczykTest (prec := 60)
+      (lo := ![0.8846461771193157 - 1e-14, 0.5897428050222055 - 1e-14])
+      (hi := ![0.8846461771193157 + 1e-14, 0.5897428050222055 + 1e-14])
+      (x₀ := ![0.8846461771193157, 0.5897428050222055])
+      (Y := !![-0.06764814, 0.30442763; -0.30442763, -0.06764814]) (by decide +kernel))
   simpa using h
 
 /-- **An eigenpair with an irrational eigenvalue, by a Krawczyk test computed in the kernel**:
@@ -598,21 +633,22 @@ the matrix `A = [[2, 1, 0], [1, 3, 1], [0, 1, 4]]` has exactly one eigenpair `(�
 `10⁻¹⁴` of `2.732050807568877` and `3.732050807568877`. (The exact eigenpair is `λ = 3 + √3`,
 `v = (1, 1 + √3, 2 + √3)`; the other eigenvalues are `3` and `3 - √3`.) The test is applied to
 `ConvexAnalysis.RatArithExpr.eigenSystem A`
-(`ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_krawczykTest`). -/
+(`ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_hasUniqueZero`). -/
 theorem existsUnique_eigenpair_three :
     ∃! p : ℝ × (Fin 3 → ℝ),
       (p.1 ∈ Icc (4.732050807568877 - 1e-14) (4.732050807568877 + 1e-14) ∧
         p.2 1 ∈ Icc (2.732050807568877 - 1e-14) (2.732050807568877 + 1e-14) ∧
         p.2 2 ∈ Icc (3.732050807568877 - 1e-14) (3.732050807568877 + 1e-14)) ∧
       p.2 0 = 1 ∧ !![2, 1, 0; 1, 3, 1; 0, 1, 4] *ᵥ p.2 = p.1 • p.2 := by
-  have h := RatArithExpr.existsUnique_eigenpair_of_krawczykTest (prec := 60)
+  have h := RatArithExpr.existsUnique_eigenpair_of_hasUniqueZero
     (A := !![2, 1, 0; 1, 3, 1; 0, 1, 4])
-    (lo := ![4.732050807568877 - 1e-14, 2.732050807568877 - 1e-14, 3.732050807568877 - 1e-14])
-    (hi := ![4.732050807568877 + 1e-14, 2.732050807568877 + 1e-14, 3.732050807568877 + 1e-14])
-    (x₀ := ![4.732050807568877, 2.732050807568877, 3.732050807568877])
-    (Y := !![-0.04465820, -0.12200847, -0.16666667; 0.95534180, -0.12200847, -0.16666667;
-      1.53269207, 0.45534180, -0.74401694])
-    (by decide +kernel)
+    (RatArithExpr.existsUnique_eq_zero_of_krawczykTest (prec := 60)
+      (lo := ![4.732050807568877 - 1e-14, 2.732050807568877 - 1e-14, 3.732050807568877 - 1e-14])
+      (hi := ![4.732050807568877 + 1e-14, 2.732050807568877 + 1e-14, 3.732050807568877 + 1e-14])
+      (x₀ := ![4.732050807568877, 2.732050807568877, 3.732050807568877])
+      (Y := !![-0.04465820, -0.12200847, -0.16666667; 0.95534180, -0.12200847, -0.16666667;
+        1.53269207, 0.45534180, -0.74401694])
+      (by decide +kernel))
   have hA : (!![2, 1, 0; 1, 3, 1; 0, 1, 4] : Matrix (Fin 3) (Fin 3) ℚ).map (Rat.cast : ℚ → ℝ) =
       !![2, 1, 0; 1, 3, 1; 0, 1, 4] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
@@ -625,7 +661,7 @@ theorem existsUnique_eigenpair_three :
 of those of `[[1.962116505790891, 0.2739514717088982], [0.5479029434177964, 1.688165034081993]]`.
 (This is the principal square root `(√5 (A - 2) - √2 (A - 5)) / 3`, with the eigenvalues `√5`
 and `√2`.) The test is applied to `ConvexAnalysis.RatArithExpr.mulSelfSystem A` in four
-variables (`ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest`). -/
+variables (`ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_hasUniqueZero`). -/
 theorem existsUnique_matrix_sqrt :
     ∃! X : Matrix (Fin 2) (Fin 2) ℝ,
       (X 0 0 ∈ Icc (1.962116505790891 - 1e-14) (1.962116505790891 + 1e-14) ∧
@@ -633,18 +669,19 @@ theorem existsUnique_matrix_sqrt :
         X 1 0 ∈ Icc (0.5479029434177964 - 1e-14) (0.5479029434177964 + 1e-14) ∧
         X 1 1 ∈ Icc (1.688165034081993 - 1e-14) (1.688165034081993 + 1e-14)) ∧
       X * X = !![4, 1; 2, 3] := by
-  have h := RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest (prec := 60)
-    (A := !![4, 1; 2, 3])
+  have h := RatArithExpr.existsUnique_mul_self_eq_of_hasUniqueZero (A := !![4, 1; 2, 3])
     (lo := !![1.962116505790891 - 1e-14, 0.2739514717088982 - 1e-14;
       0.5479029434177964 - 1e-14, 1.688165034081993 - 1e-14])
     (hi := !![1.962116505790891 + 1e-14, 0.2739514717088982 + 1e-14;
       0.5479029434177964 + 1e-14, 1.688165034081993 + 1e-14])
-    (X₀ := !![1.962116505790891, 0.2739514717088982; 0.5479029434177964, 1.688165034081993])
-    (Y := !![0.26042072, -0.04006473, -0.02003236, 0.00650161;
-      -0.02003236, 0.28045308, 0.00325080, -0.02328317;
-      -0.04006473, 0.01300322, 0.28045308, -0.04656634;
-      0.00650161, -0.04656634, -0.02328317, 0.30373625])
-    (by decide +kernel)
+    (RatArithExpr.existsUnique_eq_zero_of_krawczykTest (prec := 60)
+      (x₀ := matrixFinEquiv ℚ 2 2
+        !![1.962116505790891, 0.2739514717088982; 0.5479029434177964, 1.688165034081993])
+      (Y := !![0.26042072, -0.04006473, -0.02003236, 0.00650161;
+        -0.02003236, 0.28045308, 0.00325080, -0.02328317;
+        -0.04006473, 0.01300322, 0.28045308, -0.04656634;
+        0.00650161, -0.04656634, -0.02328317, 0.30373625])
+      (by decide +kernel))
   have hA : (!![4, 1; 2, 3] : Matrix (Fin 2) (Fin 2) ℚ).map (Rat.cast : ℚ → ℝ) =
       !![4, 1; 2, 3] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
@@ -750,11 +787,11 @@ real solution. On the unit circle `x y ≤ 1/2`, with equality at `±(1/√2, 1/
 equations hold up to `0.01`. Every solution lies in `[-1, 1]²`, and the exclusion test
 `ConvexAnalysis.RatArithExpr.exclusionTest` with the natural interval extension shows that one of
 the two equations fails on every piece of a bisection of `[-1, 1]²`
-(`ConvexAnalysis.RatArithExpr.exists_ne_zero_of_exclusionTest`); the kernel check takes about
+(`ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`); the kernel check takes about
 `1.2` seconds. (The inequality `2 x y ≤ x² + y²` proves the statement by hand.) -/
 theorem not_exists_sq_add_sq_eq_one_and_mul_eq :
     ¬ ∃ x y : ℝ, x ^ 2 + y ^ 2 = 1 ∧ x * y = 0.51 := by
-  have h := RatArithExpr.exists_ne_zero_of_exclusionTest (prec := 30)
+  have h := RatArithExpr.forall_exists_ne_zero_of_exclusionTest (prec := 30)
     (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 1, .var 0 * .var 1 - .const 0.51]) (lo := ![-1, -1])
     (hi := ![1, 1]) (depth := 40) (mvfWidth := 0) (by decide +kernel)
   rintro ⟨x, y, h₁, h₂⟩

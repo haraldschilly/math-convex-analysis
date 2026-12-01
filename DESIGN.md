@@ -238,10 +238,27 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   (2026-12-01). `RatArithExpr` stays a separate type from `ArithExpr`. The suffix `_real` marks the form stated on
   `ℝ` instead of `ι → ℝ` (`existsUnique_eq_zero_of_krawczykTest_real`, as `exists_mem_Icc_eq_zero_real`).
 - Hansen–Sengupta (2026-12-01; Mathlib `5a27f5e`; no PR for interval Newton, Gauss–Seidel, Hansen(-Sengupta),
-  Krawczyk or interval linear systems): `hansenSengupta G b x₀ hG l X` takes any enclosures `G ∋ Y A`, `b ∋ Y f(x₀)`,
-  a row order `l` and `0 ∉ Gᵢᵢ`, and returns an `Option` (`none` = empty). The existence test needs `l.Nodup` and gets
-  regularity from the affine point sweep (no H-matrix theory). The dyadic test checks each side as it goes instead of
-  intersecting, and goes through the real theorem like the Krawczyk test.
+  Krawczyk or interval linear systems): `hansenSengupta G b x₀ l X` takes any enclosures `G ∋ Y A`, `b ∋ Y f(x₀)` and
+  a row order `l`, and returns an `Option` (`none` = empty). A row with `0 ∈ Gᵢᵢ` leaves its side unchanged (no
+  extended division), so inclusion and exclusion hold for every interval matrix and the existence test fails by itself
+  on such a row. Intersections use Mathlib's lattice `Interval ℝ = WithBot (NonemptyInterval ℝ)` (`⊓`,
+  `Interval.coe_inf`); the real operator is never computed, so the kernel is not affected. The existence test needs
+  `l.Nodup` and gets regularity from the affine point sweep (no H-matrix theory); Moore–Kearfott–Cloud, Theorem 8.4,
+  assumes an enclosure of the whole solution set, which the intersected sweep does not give. Continuity is not a
+  hypothesis of the tests with slopes between all points (`IsSlopeEnclosure.continuousOn` from a compact enclosure);
+  only the existence form with slopes at `x₀` (`exists_eq_zero_of_hansenSengupta`, Neumaier, Corollary 5.4.3 (iii))
+  assumes it. The dyadic sweep intersects with Mathlib's `Inclusion.Interval.inter` (`DyadicInterval.inter` adds the
+  emptiness check) and skips rows whose diagonal entry does not exclude `0`; `RatArithExpr.hansenSenguptaBox` works on a
+  dyadic box and gives exclusion (`none`), enclosure of the zeros and, inside the rational box, the existence test,
+  which goes through the real theorem like the Krawczyk test. Its exclusion form fits `DyadicInterval.allPieces` of
+  branch and bound as a pruning predicate (`fun X ↦ (hansenSenguptaBox prec F x₀ Y X).isNone`, with `x₀` a point of
+  the piece and a fixed `Y`; soundness from `exists_ne_zero_of_hansenSenguptaBox_eq_none`); it is not wired in, since a
+  good `Y` per piece needs an approximate inverse computed in the kernel.
+- Bridges keyed on the conclusion (2026-12-01): the complex, eigenpair, matrix square root and one-variable forms take
+  `RatArithExpr.HasUniqueZero F lo hi` (an `abbrev` for the conclusion `∃! x ∈ [lo, hi], F x = 0` of the dyadic tests),
+  not `krawczykTest … = true`, so they serve the Krawczyk test, the Hansen–Sengupta test and future tests; an example
+  passes the test theorem to them. The `_real` forms of both tests are one-liners through
+  `existsUnique_eq_zero_real_of_hasUniqueZero`.
 - Dyadic branch and bound (`IntervalBranchAndBound.lean`, 2026-12-01; Mathlib `5a27f5e`, no PR for "branch and
   bound", "global optimization", "interval bisection", "verified minimum"; Mathlib's `dyadic_interval [binSplit := n]`
   splits uniformly and takes the hull). Design: depth-first bisection along a widest side at the dyadic midpoint

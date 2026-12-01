@@ -38,6 +38,8 @@ a box; no inequality has to be proved by hand.
 * `ConvexAnalysis.DyadicInterval.krawczyk`, `ConvexAnalysis.RatArithExpr.krawczykTest`: the
   Krawczyk operator in dyadic interval arithmetic and the **dyadic Krawczyk test** for a system
   `F : Fin n → RatArithExpr (Fin n)` on a rational box.
+* `ConvexAnalysis.RatArithExpr.HasUniqueZero F lo hi`: the system has exactly one zero in the
+  rational box `[lo, hi]`, the conclusion of the dyadic existence tests.
 
 ## Main statements
 
@@ -68,7 +70,9 @@ a box; no inequality has to be proved by hand.
 * `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`: if the dyadic Krawczyk test
   returns `true`, the system has exactly one zero in the box;
   `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real` is the case of one
-  equation in one variable, stated on `ℝ`.
+  equation in one variable, stated on `ℝ` by
+  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_real_of_hasUniqueZero`, which serves every
+  test.
 
 ## Implementation notes
 
@@ -759,18 +763,25 @@ theorem existsUnique_eq_zero_of_krawczykTest {prec : ℕ} {F : Fin n → RatArit
     (fun j y hy ↦ mem_toReal_iff.1 (hXd j y hy)) i y hy)
   exact ⟨(hI _ (IntervalArith.fst_mem _)).1, (hI _ (IntervalArith.snd_mem _)).2⟩
 
-/-- **The dyadic Krawczyk test for one equation** `e(x) = 0` in one real variable (the case
-`n = 1` of `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`, stated on `ℝ`
-instead of `Fin 1 → ℝ`, with the suffix `_real` as in
-`ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real`): if the test succeeds with the
-rational interval `[lo, hi]`, the point `x₀` and the approximate inverse `y` of `e'(x₀)`, then
-`e(x) = 0` has exactly one solution in `[lo, hi]`. -/
-theorem existsUnique_eq_zero_of_krawczykTest_real {prec : ℕ} {e : RatArithExpr (Fin 1)}
-    {lo hi x₀ y : ℚ} (h : krawczykTest prec (fun _ ↦ e) (fun _ ↦ lo) (fun _ ↦ hi) (fun _ ↦ x₀)
-      (fun _ _ ↦ y) = true) :
+/-- `HasUniqueZero F lo hi`: the system of equations `(F k).toArithExpr.eval x = 0` has exactly
+one solution `x` in the rational box `[lo, hi]`. This is the conclusion of the dyadic existence
+tests (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`,
+`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`), and the hypothesis of
+the theorems that restate it for one variable, complex zeros, eigenpairs and matrix square roots
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_real_of_hasUniqueZero`), so that these serve
+every test. -/
+abbrev HasUniqueZero (F : Fin n → RatArithExpr (Fin n)) (lo hi : Fin n → ℚ) : Prop :=
+  ∃! x, x ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)) ∧ (fun k ↦ (F k).toArithExpr.eval x) = 0
+
+/-- **One equation in one variable**: if the system `fun _ ↦ e` in one variable has exactly one
+zero in the box `[lo, hi]` (for example by
+`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`), then `e(x) = 0` has exactly
+one solution `x : ℝ` in `[lo, hi]`; the statement on `ℝ` instead of `Fin 1 → ℝ`, with the suffix
+`_real` as in `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real`. -/
+theorem existsUnique_eq_zero_real_of_hasUniqueZero {e : RatArithExpr (Fin 1)} {lo hi : ℚ}
+    (h : HasUniqueZero (fun _ ↦ e) (fun _ ↦ lo) (fun _ ↦ hi)) :
     ∃! x : ℝ, x ∈ Icc (lo : ℝ) hi ∧ e.toArithExpr.eval (fun _ ↦ x) = 0 := by
-  refine ((Equiv.funUnique (Fin 1) ℝ).existsUnique_congr fun x ↦ ?_).1
-    (existsUnique_eq_zero_of_krawczykTest h)
+  refine ((Equiv.funUnique (Fin 1) ℝ).existsUnique_congr fun x ↦ ?_).1 h
   have hx : (fun _ ↦ x 0) = x := funext fun i ↦ by rw [Subsingleton.elim i 0]
   simp only [Equiv.funUnique_apply, Fin.default_eq_zero, hx, funext_iff, Pi.zero_apply,
     forall_const]
@@ -779,6 +790,17 @@ theorem existsUnique_eq_zero_of_krawczykTest_real {prec : ℕ} {e : RatArithExpr
     exact ⟨⟨h1 0, h2 0⟩, h3⟩
   · rintro ⟨⟨h1, h2⟩, h3⟩
     refine ⟨⟨fun i ↦ ?_, fun i ↦ ?_⟩, h3⟩ <;> rwa [Subsingleton.elim i 0]
+
+/-- **The dyadic Krawczyk test for one equation** `e(x) = 0` in one real variable (the case
+`n = 1` of `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`, stated on `ℝ`
+by `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_real_of_hasUniqueZero`): if the test
+succeeds with the rational interval `[lo, hi]`, the point `x₀` and the approximate inverse `y` of
+`e'(x₀)`, then `e(x) = 0` has exactly one solution in `[lo, hi]`. -/
+theorem existsUnique_eq_zero_of_krawczykTest_real {prec : ℕ} {e : RatArithExpr (Fin 1)}
+    {lo hi x₀ y : ℚ} (h : krawczykTest prec (fun _ ↦ e) (fun _ ↦ lo) (fun _ ↦ hi) (fun _ ↦ x₀)
+      (fun _ _ ↦ y) = true) :
+    ∃! x : ℝ, x ∈ Icc (lo : ℝ) hi ∧ e.toArithExpr.eval (fun _ ↦ x) = 0 :=
+  existsUnique_eq_zero_real_of_hasUniqueZero (existsUnique_eq_zero_of_krawczykTest h)
 
 end RatArithExpr
 

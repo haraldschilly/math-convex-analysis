@@ -542,16 +542,6 @@ open IntervalArith ArithExpr
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : ι → ArithExpr ι}
   {M : ι → ι → NonemptyInterval ℝ} {X : ι → NonemptyInterval ℝ} {x₀ : ι → ℝ}
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- An interval matrix `M` of `NonemptyInterval`s, as a set of matrices, is the interval matrix
-`ConvexAnalysis.matrixIcc` of its lower and upper endpoints. -/
-theorem setOf_forall_mem_eq_matrixIcc (M : ι → ι → NonemptyInterval ℝ) :
-    {A : Matrix ι ι ℝ | ∀ k j, A k j ∈ M k j} =
-      matrixIcc (fun k j ↦ (M k j).fst) (fun k j ↦ (M k j).snd) := by
-  ext A
-  exact ⟨fun h ↦ mem_matrixIcc.2 fun k j ↦ NonemptyInterval.mem_def.1 (h k j),
-    fun h k j ↦ NonemptyInterval.mem_def.2 (mem_matrixIcc.1 h k j)⟩
-
 /-- **Slope enclosure by interval differentiation**: for a system `F : ι → ArithExpr ι` (the map
 `x ↦ (F k (x))ₖ`), if every `M k j` is a rounded evaluation on `X` of the partial derivative
 `ArithExpr.pderiv j (F k)` (for example its natural interval extension,
@@ -603,8 +593,8 @@ theorem existsUnique_eq_zero_of_intervalKrawczyk_pderiv {Fx₀ : ι → Nonempty
     (hK : ∀ i, (X i).fst < (intervalKrawczyk Fx₀ M Y x₀ X i).fst ∧
       (intervalKrawczyk Fx₀ M Y x₀ X i).snd < (X i).snd) :
     ∃! x, x ∈ box X ∧ (fun k ↦ (F k).eval x) = 0 :=
-  existsUnique_eq_zero_of_intervalKrawczyk (continuousOn_of_isRoundedEval_pderiv hM)
-    (isSlopeEnclosure_of_isRoundedEval_pderiv hM) hx₀ hFx₀ hK
+  existsUnique_eq_zero_of_intervalKrawczyk (isSlopeEnclosure_of_isRoundedEval_pderiv hM) hx₀
+    hFx₀ hK
 
 /-- **The interval Newton test with automatic derivatives**: with `M` as in
 `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, if every matrix in the interval
@@ -627,7 +617,6 @@ theorem existsUnique_eq_zero_of_intervalNewton_subset_pderiv
   have hs := isSlopeEnclosure_of_isRoundedEval_pderiv hM
   rw [setOf_forall_mem_eq_matrixIcc] at hs
   exact existsUnique_eq_zero_of_intervalNewton_subset (fun i ↦ (X i).fst_le_snd)
-    (continuousOn_of_isRoundedEval_pderiv hM)
     (isCompact_matrixIcc (fun k j ↦ (M k j).fst) (fun k j ↦ (M k j).snd))
     (convex_matrixIcc _ _) hunit' hs hx₀ hN
 
