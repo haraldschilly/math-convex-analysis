@@ -581,8 +581,13 @@ problem of [BC, Corollary 28.3 (i)]; Tseng, Peaceman–Rachford, ADMM.
 
 The topics of [BC] the library does not cover yet, and the splitting methods built on M13. Theorem numbers are
 added once checked against the book.
-- [ ] polar sets and cones: the bipolar theorem, the polar cone, Moreau's decomposition `x = P_K x + P_{K°} x` for a
-  closed convex cone `K`, normal cones and projections onto cones
+- [x] polar sets and cones (`Polar.lean`): the polar cone as a `ProperCone` with bridges to Mathlib's
+  `ProperCone.innerDual` and `PointedCone.dual`; the bipolar theorems for cones ([BC, Proposition 6.33,
+  Corollary 6.34], via `ProperCone.innerDual_innerDual`) and for sets ([BC, Theorem 7.18, Corollary 7.19]);
+  `N_K x = K⊖ ∩ {x}ᗮ` [BC, Example 6.40]; `ι_K* = σ_K = ι_{K⊖}` [BC, Example 13.3]; projections onto cones
+  [BC, Proposition 6.28] and Moreau's decomposition [BC, Theorem 6.30]; the orthant and subspaces. Not done:
+  `(K₁ ∩ K₂)⊖ = closure (K₁⊖ + K₂⊖)` [BC, Proposition 6.35], Farkas in the form of [BC, Theorem 6.36], polars under
+  linear maps [BC, Proposition 6.37], tangent cones, gauge functions
 - [ ] sums of maximal monotone operators: Rockafellar's sum theorem, the Brezis–Haraux theorem
 - [ ] uniformly and strongly convex functions and uniformly monotone operators, quasiconvex functions; the uniformly
   monotone cases of forward–backward and Douglas–Rachford

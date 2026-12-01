@@ -78,6 +78,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`.
 - Smoothness and cocoercivity are explicit inequalities with a separate gradient `f'` and `L : ℝ`; averaged and
   firmly nonexpansive maps are predicates whose definitions are the inequalities.
+- Projections onto a set `C` are `prox (convexIndicator C)`. Polar cones are `ProperCone`s, like Mathlib's
+  `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a `PointedCone`, or for
+  nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
@@ -111,4 +114,5 @@ Open Mathlib pull requests the library follows:
 | #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
 | #46311, #45432, #46628, #45720 | inverse, `rpow`, cosine, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
+| #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
