@@ -118,3 +118,12 @@ details > summary::-webkit-details-marker { display: none; }
 details > summary h2 { display: inline-block; }
 details > summary h2::after { content: " ▸"; color: var(--muted); font-size: 0.9em; }
 details[open] > summary h2::after { content: " ▾"; }
+
+/* the two ways into the library, at the top of the overview */
+.entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: 1.2rem 0 1.8rem; }
+.entry-card { display: block; padding: 1rem 1.2rem; border: 1px solid var(--rule); border-left: 4px solid var(--accent);
+  border-radius: 6px; background: var(--code-bg); color: var(--fg); text-decoration: none; }
+.entry-card b { display: block; font-size: 1.15rem; color: var(--accent); margin-bottom: 0.3rem; }
+.entry-card span { color: var(--muted); font-size: 0.95rem; }
+.entry-card:hover { border-color: var(--accent); }
+.entry-card:hover b { text-decoration: underline; }

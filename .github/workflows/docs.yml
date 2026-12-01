@@ -51,7 +51,7 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Build the declaration map (LeanViz, reads the built .olean files)
+      - name: Re-check the library with Tenet and build the declaration map (LeanViz)
         env:
           # pinned commits of https://github.com/keithadler/leanviz (MIT) and of the .olean reader
           # https://github.com/keithadler/tenet (MIT or Apache-2.0); bump them together
@@ -73,9 +73,14 @@ jobs:
           cp tenet/src/Tenet.Olean/bin/Release/net10.0/Tenet.Kernel.dll \
              tenet/src/Tenet.Olean/bin/Release/net10.0/Tenet.Olean.dll leanviz/lib/
           dotnet build leanviz/generator -c Release
+          # Tenet, an independent implementation of the Lean kernel, re-checks every declaration of the
+          # library and of everything it imports from the .olean files; LeanViz shows the verdict.
+          dotnet build tenet/src/Tenet.Cli -c Release -f net10.0
+          LEAN_SYSROOT="$sysroot" dotnet tenet/src/Tenet.Cli/bin/Release/net10.0/tenet.dll check \
+            "$GITHUB_WORKSPACE" --all --quiet --jobs 4 --report check.json
           LEAN_SYSROOT="$sysroot" dotnet leanviz/generator/bin/Release/net10.0/leanviz.dll "$GITHUB_WORKSPACE" \
             --out leanviz/site/data --slug convex-analysis --title "Convex analysis in Lean 4" --jobs 4 \
-            --repo https://github.com/haraldschilly/math-convex-analysis
+            --check check.json --repo https://github.com/haraldschilly/math-convex-analysis
           cp leanviz/LICENSE leanviz/site/LICENSE
           du -sh leanviz/site
           echo "LEANVIZ_SITE=$RUNNER_TEMP/leanviz/site" >> "$GITHUB_ENV"
