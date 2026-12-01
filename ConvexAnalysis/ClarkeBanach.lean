@@ -19,8 +19,10 @@ continuous linear functionals `ξ ∈ E*` with `ξ v ≤ f°(x; v)` in every dir
 `K` near `x`, the function `f°(x; ·)` is sublinear and bounded by `K ‖·‖`, and the Hahn–Banach
 theorem gives the main properties: `∂_C f x` is nonempty, convex, weak-* closed and contained in the
 closed ball of radius `K`, hence weak-* compact (Banach–Alaoglu), and `f°(x; v)` is the largest
-value of `ξ v` over `ξ ∈ ∂_C f x` (the max formula). In a real inner product space, `∂_C f x`
-corresponds to `clarkeSubdifferential f x` under the Riesz map.
+value of `ξ v` over `ξ ∈ ∂_C f x` (the max formula). This file is the single source of the
+calculus of the generalized gradient: in a real inner product space, `∂_C f x` corresponds to
+`clarkeSubdifferential f x` under the Riesz map, and `Clarke.lean` derives the Hilbert-space
+results from the ones here.
 
 ## Main definitions
 
@@ -46,11 +48,31 @@ corresponds to `clarkeSubdifferential f x` under the Riesz map.
   `f°(x; v) = max {ξ v | ξ ∈ ∂_C f x}`; `ConvexAnalysis.nonempty_clarkeSubdifferentialDual`.
 * `ConvexAnalysis.zero_mem_clarkeSubdifferentialDual_of_isLocalMin`,
   `ConvexAnalysis.zero_mem_clarkeSubdifferentialDual_of_isLocalMax`: **Fermat's rule**.
+* `ConvexAnalysis.clarkeSubdifferentialDual_neg`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_const_smul`: `∂_C (-f) x = -∂_C f x` and
+  `∂_C (c f) x = c ∂_C f x`.
+* `ConvexAnalysis.mem_clarkeSubdifferentialDual_of_hasFDerivAt`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_eq_singleton_of_contDiffAt`: a Fréchet derivative lies
+  in `∂_C f x`, and `∂_C f x = {f'}` for a strict derivative `f'`.
+* `ConvexAnalysis.setOf_forall_add_le_subset_clarkeSubdifferentialDual`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_eq_of_convexOn`: subgradients of convex analysis lie
+  in `∂_C f x`, and for a convex `f` continuous at `x` they are all of `∂_C f x`.
+* `ConvexAnalysis.ClarkeRegularAt.mem_clarkeSubdifferentialDual_iff`: for regular `f`, the
+  generalized gradient in terms of one-sided directional derivatives.
 * `ConvexAnalysis.clarkeSubdifferentialDual_add_subset`,
   `ConvexAnalysis.clarkeSubdifferentialDual_add_eq_of_clarkeRegularAt`: the **sum rule**
-  `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x`, with equality for regular `f` and `g`.
+  `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x`, with equality for regular `f` and `g`;
+  `ConvexAnalysis.clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt`: equality if `g` is
+  strictly differentiable; `ConvexAnalysis.clarkeSubdifferentialDual_sum_subset`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_sum_eq_of_clarkeRegularAt`: finite sums.
+* `ConvexAnalysis.clarkeSubdifferentialDual_subset_iSup`,
+  `ConvexAnalysis.convexHull_subset_clarkeSubdifferentialDual_iSup`: one inclusion of the max rule
+  for regular functions, `convexHull (⋃ active i, ∂_C (F i) x) ⊆ ∂_C (⨆ i, F i) x`.
 * `ConvexAnalysis.clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt`: the **chain rule**
-  `∂_C (f ∘ G) x ⊆ ∂_C f (G x) ∘ G'`, with equality for regular `f`
+  `∂_C (f ∘ G) x ⊆ ∂_C f (G x) ∘ G'`, and the linear case
+  `ConvexAnalysis.clarkeSubdifferentialDual_comp_continuousLinearMap_subset`; equality for regular
+  `f`
   (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt`), for regular `-f`
   (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt_neg`), for convex `f`
   (`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_convexOn`) and for surjective `G'`
@@ -60,15 +82,16 @@ corresponds to `clarkeSubdifferential f x` under the Riesz map.
 * `ConvexAnalysis.mem_clarkeSubdifferentialDual_of_tendsto`,
   `ConvexAnalysis.isClosed_graph_clarkeSubdifferentialDual`: the graph of `∂_C f` is closed for the
   norm topology on `E` and the weak-* topology on `E*`.
-* `ConvexAnalysis.clarkeSubdifferential_eq_preimage_toDualMap`,
-  `ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`: the bridge to
-  `clarkeSubdifferential` in a real inner product space.
 
 ## Implementation notes
 
 Unlike most of the library, which works in real inner product spaces and represents subgradients
 as vectors, this file works in a real normed space, and the elements of `∂_C f x` are continuous
-linear functionals; the bridge lemmas at the end relate the two.
+linear functionals; the bridge lemmas in `Clarke.lean`
+(`ConvexAnalysis.clarkeSubdifferential_eq_preimage_toDualMap`,
+`ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`) relate the two. The max rule
+`∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` is proved only in Hilbert space so far,
+through the max rule of convex analysis (`MaxRule.lean`).
 
 The Hahn–Banach lemmas are named after Mathlib's `exists_extension_of_le_sublinear`; `continuous`
 marks that they produce continuous linear functionals, which needs the bound `p v ≤ C ‖v‖`, as in
@@ -96,13 +119,14 @@ The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × E` and of
 
 ## Tags
 
-Clarke generalized gradient, nonsmooth analysis, Hahn–Banach theorem, Banach–Alaoglu theorem
+Clarke generalized gradient, nonsmooth analysis, Hahn–Banach theorem, Banach–Alaoglu theorem, sum
+rule, chain rule
 -/
 
 @[expose] public section
 
 open Set Filter Topology Function
-open scoped InnerProductSpace Pointwise NNReal
+open scoped Pointwise NNReal
 
 namespace ConvexAnalysis
 
@@ -198,7 +222,7 @@ theorem exists_continuous_le_sublinear_comp_eq {p : F → ℝ} {C : ℝ}
 /-- **Hahn–Banach theorem for a sum**: if a linear functional `ζ` lies below `p + q` for
 sublinear `p` and `q` with `p v ≤ C ‖v‖` and `q v ≤ D ‖v‖`, then `ζ = ξ + η` for continuous
 linear functionals `ξ ≤ p` and `η ≤ q`. -/
-theorem exists_continuous_le_sublinear_add {p q : E → ℝ} {C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+theorem exists_continuous_le_sublinear_add {p q : E → ℝ} {C D : ℝ}
     (hp_hom : ∀ c : ℝ, 0 < c → ∀ v, p (c • v) = c * p v)
     (hp_add : ∀ v w, p (v + w) ≤ p v + p w) (hp_le : ∀ v, p v ≤ C * ‖v‖)
     (hq_hom : ∀ c : ℝ, 0 < c → ∀ v, q (c • v) = c * q v)
@@ -208,14 +232,16 @@ theorem exists_continuous_le_sublinear_add {p q : E → ℝ} {C D : ℝ} (hC : 0
   have hp0 := sublinear_zero hp_hom
   have hq0 := sublinear_zero hq_hom
   obtain ⟨θ, hθ, hθA⟩ := exists_continuous_le_sublinear_comp_eq
-    (p := fun z : E × E ↦ p z.1 + q z.2) (C := C + D)
+    (p := fun z : E × E ↦ p z.1 + q z.2) (C := max C 0 + max D 0)
     (fun c hc z ↦ by simp only [Prod.smul_fst, Prod.smul_snd, hp_hom c hc, hq_hom c hc, mul_add])
     (fun z w ↦ by
       simp only [Prod.fst_add, Prod.snd_add]
       linarith [hp_add z.1 w.1, hq_add z.2 w.2])
     (fun z ↦ by
-      have h1 := mul_le_mul_of_nonneg_left (norm_fst_le z) hC
-      have h2 := mul_le_mul_of_nonneg_left (norm_snd_le z) hD
+      have h1 := mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg z.1)
+      have h2 := mul_le_mul_of_nonneg_right (le_max_left D 0) (norm_nonneg z.2)
+      have h3 := mul_le_mul_of_nonneg_left (norm_fst_le z) (le_max_right C 0)
+      have h4 := mul_le_mul_of_nonneg_left (norm_snd_le z) (le_max_right D 0)
       linarith [hp_le z.1, hq_le z.2])
     (LinearMap.id.prod LinearMap.id) ζ hζ
   refine ⟨θ.comp (ContinuousLinearMap.inl ℝ E E), θ.comp (ContinuousLinearMap.inr ℝ E E),
@@ -421,7 +447,7 @@ theorem clarkeSubdifferentialDual_const_smul_of_pos (f : E → ℝ) (x : E) {c :
   rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_clarkeSubdifferentialDual,
     mem_clarkeSubdifferentialDual]
   refine forall_congr' fun v ↦ ?_
-  rw [clarkeDeriv_const_smul f x v hc,
+  rw [clarkeDeriv_const_smul f x v hc.le,
     ← coe_mul_le_coe_mul_iff hc (a := ((((c⁻¹ • ξ) v : ℝ)) : EReal)), ← EReal.coe_mul,
     smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hc.ne']
 
@@ -465,24 +491,37 @@ theorem clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt {f' : Strong
   rwa [clarkeSubdifferentialDual_const, singleton_add_singleton, zero_add,
     show (fun _ ↦ (0 : ℝ)) + f = f from zero_add f] at h
 
+/-- For `f` continuously differentiable near `x`, Clarke's generalized gradient is
+`{fderiv ℝ f x}`. -/
+theorem clarkeSubdifferentialDual_eq_singleton_of_contDiffAt (hf : ContDiffAt ℝ 1 f x) :
+    clarkeSubdifferentialDual f x = {fderiv ℝ f x} :=
+  clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+    (hf.hasStrictFDerivAt (hf.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero)
+
+/-- Every subgradient of convex analysis, a `ξ` with `f x + ξ (y - x) ≤ f y` for all `y`, lies in
+Clarke's generalized gradient; no convexity is needed. -/
+theorem setOf_forall_add_le_subset_clarkeSubdifferentialDual (f : E → ℝ) (x : E) :
+    {ξ : StrongDual ℝ E | ∀ y, f x + ξ (y - x) ≤ f y} ⊆ clarkeSubdifferentialDual f x := by
+  intro ξ hξ v
+  refine le_trans ?_ (limsup_le_clarkeDeriv f x v)
+  refine le_limsup_of_frequently_le (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  have h := hξ (x + t • v)
+  rw [add_sub_cancel_left, map_smul, smul_eq_mul] at h
+  rw [EReal.coe_le_coe_iff, le_div_iff₀ ht]
+  linarith
+
 /-- For a convex `f : E → ℝ` continuous at `x`, Clarke's generalized gradient is the
 subdifferential of convex analysis, the `ξ` with `f x + ξ (y - x) ≤ f y` for all `y`
 [Clarke, Chapter 2][Clarke]. -/
 theorem clarkeSubdifferentialDual_eq_of_convexOn (hf : ConvexOn ℝ univ f)
     (hfc : ContinuousAt f x) :
     clarkeSubdifferentialDual f x = {ξ | ∀ y, f x + ξ (y - x) ≤ f y} := by
-  ext ξ
-  refine ⟨fun hξ y ↦ ?_, fun hξ v ↦ ?_⟩
-  · have h := (hξ (y - x)).trans (clarkeDeriv_le_sub_of_convexOn hf hfc (y - x))
-    rw [add_sub_cancel, EReal.coe_le_coe_iff] at h
-    linarith
-  · refine le_trans ?_ (limsup_le_clarkeDeriv f x v)
-    refine le_limsup_of_frequently_le (Eventually.frequently ?_)
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    have h := hξ (x + t • v)
-    rw [add_sub_cancel_left, map_smul, smul_eq_mul] at h
-    rw [EReal.coe_le_coe_iff, le_div_iff₀ ht]
-    linarith
+  refine subset_antisymm (fun ξ hξ y ↦ ?_)
+    (setOf_forall_add_le_subset_clarkeSubdifferentialDual f x)
+  have h := (hξ (y - x)).trans (clarkeDeriv_le_sub_of_convexOn hf hfc (y - x))
+  rw [add_sub_cancel, EReal.coe_le_coe_iff] at h
+  linarith
 
 /-- **Sum rule** for Clarke's generalized gradient [Clarke, Chapter 2][Clarke]:
 `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x` for `f` and `g` Lipschitz near `x`. The proof is the
@@ -492,7 +531,7 @@ theorem clarkeSubdifferentialDual_add_subset (hU : U ∈ 𝓝 x) (hf : Lipschitz
     clarkeSubdifferentialDual (f + g) x ⊆
       clarkeSubdifferentialDual f x + clarkeSubdifferentialDual g x := by
   intro ζ hζ
-  obtain ⟨ξ, η, hξ, hη, hsum⟩ := exists_continuous_le_sublinear_add K.2 L.2
+  obtain ⟨ξ, η, hξ, hη, hsum⟩ := exists_continuous_le_sublinear_add
     (toReal_clarkeDeriv_smul hU hf) (toReal_clarkeDeriv_add_le hU hf) (toReal_clarkeDeriv_le hU hf)
     (toReal_clarkeDeriv_smul hV hg) (toReal_clarkeDeriv_add_le hV hg) (toReal_clarkeDeriv_le hV hg)
     ζ.toLinearMap fun v ↦ by
@@ -523,6 +562,87 @@ theorem clarkeSubdifferentialDual_add_eq_of_clarkeRegularAt (hU : U ∈ 𝓝 x)
       clarkeSubdifferentialDual f x + clarkeSubdifferentialDual g x :=
   (clarkeSubdifferentialDual_add_subset hU hf hV hg).antisymm
     (add_subset_clarkeSubdifferentialDual_add_of_clarkeRegularAt hU hf hV hg hfr hgr)
+
+/-- For a regular `f` Lipschitz near `x`, `ξ ∈ ∂_C f x` iff `ξ v ≤ f'(x; v)` for every `v`, where
+`f'(x; v)` is the right derivative of `t ↦ f (x + t • v)` at `0` [Clarke, Chapter 2][Clarke]. -/
+theorem ClarkeRegularAt.mem_clarkeSubdifferentialDual_iff (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x) :
+    ξ ∈ clarkeSubdifferentialDual f x ↔
+      ∀ v, ξ v ≤ derivWithin (fun t : ℝ ↦ f (x + t • v)) (Ici 0) 0 := by
+  rw [ConvexAnalysis.mem_clarkeSubdifferentialDual_iff hU hf]
+  exact forall_congr' fun v ↦ by rw [hr.derivWithin_eq hU hf v]
+
+section Sum
+
+variable {ι : Type*} {s : Finset ι} {F : ι → E → ℝ}
+
+/-- **Sum rule** for finitely many functions Lipschitz near `x`:
+`∂_C (∑ i, F i) x ⊆ ∑ i, ∂_C (F i) x` [Clarke, Chapter 2][Clarke]. -/
+theorem clarkeSubdifferentialDual_sum_subset
+    (hF : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
+    clarkeSubdifferentialDual (∑ i ∈ s, F i) x ⊆ ∑ i ∈ s, clarkeSubdifferentialDual (F i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, Finset.sum_empty, Pi.zero_def, clarkeSubdifferentialDual_const,
+      Set.singleton_zero]
+  | insert a s ha ih =>
+    have hF' : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U :=
+      fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)
+    obtain ⟨K, U, hU, hK⟩ := hF a (Finset.mem_insert_self a s)
+    obtain ⟨L, V, hV, hL⟩ := exists_lipschitzOnWith_sum hF'
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (clarkeSubdifferentialDual_add_subset hU hK hV hL).trans (add_subset_add_left (ih hF'))
+
+/-- For finitely many regular functions Lipschitz near `x`,
+`∑ i, ∂_C (F i) x ⊆ ∂_C (∑ i, F i) x`. -/
+theorem sum_subset_clarkeSubdifferentialDual_sum_of_clarkeRegularAt
+    (hF : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
+    (hr : ∀ i ∈ s, ClarkeRegularAt (F i) x) :
+    ∑ i ∈ s, clarkeSubdifferentialDual (F i) x ⊆ clarkeSubdifferentialDual (∑ i ∈ s, F i) x := by
+  intro ξ hξ v
+  obtain ⟨g, hg, rfl⟩ := (Set.mem_finsetSum _ _ _).1 hξ
+  rw [clarkeDeriv_sum_of_clarkeRegularAt hF hr v, sum_apply,
+    ← Real.coe_toERealAddHom, map_sum]
+  exact Finset.sum_le_sum fun i hi ↦ hg hi v
+
+/-- **Sum rule with equality** for finitely many regular functions Lipschitz near `x`:
+`∂_C (∑ i, F i) x = ∑ i, ∂_C (F i) x` [Clarke, Chapter 2][Clarke]. -/
+theorem clarkeSubdifferentialDual_sum_eq_of_clarkeRegularAt
+    (hF : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
+    (hr : ∀ i ∈ s, ClarkeRegularAt (F i) x) :
+    clarkeSubdifferentialDual (∑ i ∈ s, F i) x = ∑ i ∈ s, clarkeSubdifferentialDual (F i) x :=
+  (clarkeSubdifferentialDual_sum_subset hF).antisymm
+    (sum_subset_clarkeSubdifferentialDual_sum_of_clarkeRegularAt hF hr)
+
+end Sum
+
+section Max
+
+variable {ι : Type*} [Finite ι] [Nonempty ι] {F : ι → E → ℝ}
+
+/-- For finitely many `F i` continuous at `x` whose active members (those with
+`F i x = ⨆ j, F j x`) are regular, the Clarke gradient of an active `F i` lies in that of
+`⨆ j, F j`. -/
+theorem clarkeSubdifferentialDual_subset_iSup (hc : ∀ i, ContinuousAt (F i) x)
+    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) {i : ι} (hi : F i x = ⨆ j, F j x) :
+    clarkeSubdifferentialDual (F i) x ⊆ clarkeSubdifferentialDual (fun y ↦ ⨆ j, F j y) x := by
+  intro ξ hξ v
+  rw [clarkeDeriv_iSup hc hr v]
+  exact (hξ v).trans (le_iSup₂ (f := fun i (_ : F i x = ⨆ j, F j x) ↦ clarkeDeriv (F i) x v) i hi)
+
+/-- One half of the **max rule with equality** [Clarke, Chapter 2][Clarke]: for finitely many `F i`
+continuous at `x` whose active members are regular, the convex hull of the `∂_C (F i) x` over the
+active indices lies in `∂_C (⨆ i, F i) x`. The other inclusion is proved in Hilbert space
+(`ConvexAnalysis.clarkeSubdifferential_iSup_subset`). -/
+theorem convexHull_subset_clarkeSubdifferentialDual_iSup (hc : ∀ i, ContinuousAt (F i) x)
+    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
+    convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferentialDual (F i) x) ⊆
+      clarkeSubdifferentialDual (fun y ↦ ⨆ i, F i y) x :=
+  convexHull_min (iUnion₂_subset fun _ hi ↦ clarkeSubdifferentialDual_subset_iSup hc hr hi)
+    (convex_clarkeSubdifferentialDual _ x)
+
+end Max
 
 /-- **Lebourg's mean value theorem** ([Lebourg][Lebourg1975]; [Clarke, Chapter 2][Clarke]): if `f`
 is Lipschitz near every point of the segment `[x, y]`, then `f y - f x = ξ (y - x)` for some
@@ -605,6 +725,15 @@ theorem clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt
   ext v
   exact hηG v
 
+/-- **Chain rule** with a bounded linear inner map:
+`∂_C (f ∘ A) x ⊆ {η ∘ A | η ∈ ∂_C f (A x)}` for `f` Lipschitz near `A x`
+[Clarke, Chapter 2][Clarke]. -/
+theorem clarkeSubdifferentialDual_comp_continuousLinearMap_subset (A : E →L[ℝ] F)
+    (hU : U ∈ 𝓝 (A x)) (hf : LipschitzOnWith L f U) :
+    clarkeSubdifferentialDual (f ∘ A) x ⊆
+      (fun η : StrongDual ℝ F ↦ η.comp A) '' clarkeSubdifferentialDual f (A x) :=
+  clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt A.hasStrictFDerivAt hU hf
+
 /-- If `f°(G x; G' v) ≤ (f ∘ G)°(x; v)` in every direction `v`, then
 `{η ∘ G' | η ∈ ∂_C f (G x)} ⊆ ∂_C (f ∘ G) x`; with the chain rule this gives equality. -/
 theorem image_comp_subset_clarkeSubdifferentialDual_comp
@@ -664,40 +793,5 @@ theorem clarkeSubdifferentialDual_comp_eq_of_surjective [CompleteSpace E] [Compl
       (clarkeDeriv_comp_eq_of_surjective hG hG' hU hf v).ge)
 
 end ChainRule
-
-/-! ### Inner product spaces -/
-
-section InnerProduct
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- In a real inner product space, `u ∈ clarkeSubdifferential f x` iff the functional
-`⟪u, ·⟫` lies in `clarkeSubdifferentialDual f x`. -/
-theorem clarkeSubdifferential_eq_preimage_toDualMap (f : H → ℝ) (x : H) :
-    clarkeSubdifferential f x =
-      InnerProductSpace.toDualMap ℝ H ⁻¹' clarkeSubdifferentialDual f x := by
-  ext u
-  rw [mem_preimage, mem_clarkeSubdifferential, mem_clarkeSubdifferentialDual]
-  refine forall_congr' fun v ↦ ?_
-  rw [InnerProductSpace.toDualMap_apply_apply, real_inner_comm]
-
-/-- In a real Hilbert space, Clarke's generalized gradient `clarkeSubdifferential f x` is the
-image of `clarkeSubdifferentialDual f x` under the inverse of the Riesz map. -/
-theorem clarkeSubdifferential_eq_image_toDual_symm [CompleteSpace H] (f : H → ℝ) (x : H) :
-    clarkeSubdifferential f x =
-      (InnerProductSpace.toDual ℝ H).symm '' clarkeSubdifferentialDual f x := by
-  rw [LinearIsometryEquiv.image_eq_preimage_symm, LinearIsometryEquiv.symm_symm,
-    clarkeSubdifferential_eq_preimage_toDualMap]
-  rfl
-
-/-- In a real Hilbert space, the Riesz map sends `clarkeSubdifferential f x` onto
-`clarkeSubdifferentialDual f x`. -/
-theorem image_toDual_clarkeSubdifferential [CompleteSpace H] (f : H → ℝ) (x : H) :
-    InnerProductSpace.toDual ℝ H '' clarkeSubdifferential f x =
-      clarkeSubdifferentialDual f x := by
-  rw [clarkeSubdifferential_eq_image_toDual_symm, ← image_comp]
-  simp
-
-end InnerProduct
 
 end ConvexAnalysis

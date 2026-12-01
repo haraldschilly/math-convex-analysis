@@ -3,6 +3,7 @@ import ConvexAnalysis.Basic
 import ConvexAnalysis.Box
 import ConvexAnalysis.Brouwer
 import ConvexAnalysis.Clarke
+import ConvexAnalysis.ClarkeDeriv
 import ConvexAnalysis.Continuity
 import ConvexAnalysis.Subgradient
 import ConvexAnalysis.SubgradientExistence

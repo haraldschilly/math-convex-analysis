@@ -7,7 +7,7 @@ module
 
 public import ConvexAnalysis.Clarke
 public import ConvexAnalysis.FenchelMoreau
-public import ConvexAnalysis.MaxRule
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -33,8 +33,10 @@ given null set `S` and the points where `f` is not differentiable [Clarke, Chapt
   is at most `f°(x; v)`.
 * `ConvexAnalysis.ae_ae_add_smul_notMem`: almost every line parallel to `v` meets a null set in a
   null set (Fubini).
+* `ConvexAnalysis.measure_interior_inter_setOf_not_differentiableAt`: Rademacher's theorem near
+  `x`, in the form used here.
 * `ConvexAnalysis.clarkeDeriv_le_of_eventually_inner_gradient_le`: if `⟪v, ∇f y⟫ ≤ c` at the points
-  `y` near `x` outside a null set, then `f°(x; v) ≤ c`.
+  `y` near `x` outside a null set at which `f` is differentiable, then `f°(x; v) ≤ c`.
 * `ConvexAnalysis.clarkeDeriv_le_supportFunction_gradientLimits`: `f°(x; v)` is at most the
   largest `⟪w, v⟫` over the limits of gradients `w`.
 * `ConvexAnalysis.clarkeSubdifferential_eq_convexHull_gradientLimits`: **Clarke's theorem**
@@ -222,10 +224,17 @@ theorem ae_ae_add_smul_notMem {N : Set H} (hN : μ N = 0) (v : H) :
   filter_upwards [Measure.measure_ae_null_of_prod_null h0] with y hy
   exact ae_iff.2 (measure_mono_null (fun s hs ↦ hNN' (not_not.1 hs)) hy)
 
-/-- **Clarke's directional derivative is controlled by gradients** [Clarke, Chapter 2][Clarke]: let
-`f` be Lipschitz near `x` in finite dimension and `N` a null set. If at every point `y ∉ N` near
-`x`, `f` is differentiable with `⟪v, ∇f y⟫ ≤ c`, then `f°(x; v) ≤ c`. -/
-theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
+/-- **Rademacher's theorem** near `x`: the points of the interior of `U` at which a function
+Lipschitz on `U` is not differentiable form a null set. -/
+theorem measure_interior_inter_setOf_not_differentiableAt (hf : LipschitzOnWith K f U) :
+    μ (interior U ∩ {y | ¬DifferentiableAt ℝ f y}) = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem]
+  filter_upwards [hf.ae_differentiableWithinAt_of_mem (μ := μ)] with y hy ⟨hyU, hnd⟩
+  exact hnd ((hy (interior_subset hyU)).differentiableAt (mem_interior_iff_mem_nhds.1 hyU))
+
+/-- The case of `clarkeDeriv_le_of_eventually_inner_gradient_le` in which `f` is assumed to be
+differentiable outside `N`. -/
+private theorem clarkeDeriv_le_of_eventually_inner_gradient_le_aux (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) {N : Set H} (hN : μ N = 0) {c : ℝ}
     (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y ∧ ⟪v, ∇ f y⟫_ℝ ≤ c) :
     clarkeDeriv f x v ≤ c := by
@@ -277,36 +286,43 @@ theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
   rw [EReal.coe_le_coe_iff, div_le_iff₀ htpos']
   exact hall p.1 hp p.2 htpos'.le htv
 
+/-- **Clarke's directional derivative is controlled by gradients** [Clarke, Chapter 2][Clarke]: let
+`f` be Lipschitz near `x` in finite dimension and `N` a null set. If `⟪v, ∇f y⟫ ≤ c` at every
+point `y ∉ N` near `x` at which `f` is differentiable, then `f°(x; v) ≤ c`. By Rademacher's
+theorem the points near `x` at which `f` is not differentiable form a null set
+(`measure_interior_inter_setOf_not_differentiableAt`), which is added to `N`. -/
+theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) {N : Set H} (hN : μ N = 0) {c : ℝ}
+    (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y → ⟪v, ∇ f y⟫_ℝ ≤ c) :
+    clarkeDeriv f x v ≤ c := by
+  refine clarkeDeriv_le_of_eventually_inner_gradient_le_aux (μ := μ)
+    (N := N ∪ (interior U ∩ {y | ¬DifferentiableAt ℝ f y})) hU hf
+    (measure_union_null hN (measure_interior_inter_setOf_not_differentiableAt hf)) ?_
+  filter_upwards [hc, interior_mem_nhds.2 hU] with y hy hyU hyN
+  have hd : DifferentiableAt ℝ f y := by
+    by_contra h
+    exact hyN (Or.inr ⟨hyU, h⟩)
+  exact ⟨hd, hy (fun h ↦ hyN (Or.inl h)) hd⟩
+
 /-- `f°(x; v)` is at most the support function of the limits of gradients at `v`: the largest
 `⟪w, v⟫` over the limits `w` of `∇f (x k)` with `x k → x` outside a null set `S`
 [Clarke, Chapter 2][Clarke]. -/
 theorem clarkeDeriv_le_supportFunction_gradientLimits (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hS : μ S = 0) (v : H) :
     clarkeDeriv f x v ≤ supportFunction (gradientLimits f x S) v := by
-  -- the null set of points outside `S` where `f` is not differentiable
-  set N := S ∪ (interior U ∩ {y | ¬DifferentiableAt ℝ f y})
-  have hN : μ N = 0 := by
-    refine measure_union_null hS ?_
-    rw [measure_eq_zero_iff_ae_notMem]
-    filter_upwards [hf.ae_differentiableWithinAt_of_mem (μ := μ)] with y hy ⟨hyU, hnd⟩
-    exact hnd ((hy (interior_subset hyU)).differentiableAt (mem_interior_iff_mem_nhds.1 hyU))
   refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
   induction c with
   | bot => exact absurd hc not_lt_bot
   | top => exact le_top
   | coe c =>
-    refine clarkeDeriv_le_of_eventually_inner_gradient_le (μ := μ) hU hf hN ?_
+    refine clarkeDeriv_le_of_eventually_inner_gradient_le (μ := μ) hU hf hS ?_
     by_contra hne
     rw [not_eventually] at hne
     have hfr : ∃ᶠ y in 𝓝 x, y ∈ interior U ∧ y ∉ S ∧ DifferentiableAt ℝ f y ∧
         c < ⟪v, ∇ f y⟫_ℝ := by
       refine (hne.and_eventually (interior_mem_nhds.2 hU)).mono fun y ⟨h1, h2⟩ ↦ ?_
       push Not at h1
-      have hyS : y ∉ S := fun h ↦ h1.1 (Or.inl h)
-      have hd : DifferentiableAt ℝ f y := by
-        by_contra h
-        exact h1.1 (Or.inr ⟨h2, h⟩)
-      exact ⟨h2, hyS, hd, h1.2 hd⟩
+      exact ⟨h2, h1.1, h1.2.1, h1.2.2⟩
     obtain ⟨ys, hys, hP⟩ := exists_seq_forall_of_frequently hfr
     have hbd : ∀ k, ∇ f (ys k) ∈ closedBall (0 : H) K := fun k ↦ by
       rw [mem_closedBall_zero_iff]

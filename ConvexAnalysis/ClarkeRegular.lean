@@ -5,19 +5,21 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Clarke
-public import ConvexAnalysis.MaxRule
+public import ConvexAnalysis.ClarkeDeriv
+public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.Data.Fintype.Order
 
 /-!
 # Regular functions in the sense of Clarke
 
-A function `f : E → ℝ` is *regular* at `x` in the sense of Clarke if in every direction `v` the
-one-sided directional derivative `f'(x; v) = lim_{t → 0⁺} (f (x + t • v) - f x) / t` exists and
-equals Clarke's generalized directional derivative `f°(x; v)`. Convex functions and strictly
-differentiable functions are regular, and so are nonnegative multiples, finite sums, finite
-maxima of regular functions and compositions with strictly differentiable maps. For regular
-functions the sum rule, the max rule and the chain rule for Clarke's generalized gradient hold
-with equality.
+A function `f : E → ℝ` on a real normed space is *regular* at `x` in the sense of Clarke if in
+every direction `v` the one-sided directional derivative
+`f'(x; v) = lim_{t → 0⁺} (f (x + t • v) - f x) / t` exists and equals Clarke's generalized
+directional derivative `f°(x; v)`. Convex functions and strictly differentiable functions are
+regular, and so are nonnegative multiples, finite sums, finite maxima of regular functions and
+compositions with strictly differentiable maps. For regular functions the sum rule, the max rule
+and the chain rule for `f°` hold with equality; the consequences for Clarke's generalized gradient
+are in `ClarkeBanach.lean` and `Clarke.lean`.
 
 ## Main definitions
 
@@ -28,50 +30,37 @@ with equality.
 * `ConvexAnalysis.clarkeRegularAt_iff_le_liminf`: `f` is regular at `x` iff `f°(x; v)` is at most
   the lower Dini derivative in every direction;
   `ConvexAnalysis.clarkeRegularAt_iff_hasDerivWithinAt`: for `f` Lipschitz near `x`, iff
-  `t ↦ f (x + t • v)` has the right derivative `f°(x; v)` at `0`.
+  `t ↦ f (x + t • v)` has the right derivative `f°(x; v)` at `0`;
+  `ConvexAnalysis.ClarkeRegularAt.derivWithin_eq`: then `f°(x; v)` is Mathlib's right derivative
+  `derivWithin (fun t ↦ f (x + t • v)) (Ici 0) 0`.
 * `ConvexAnalysis.clarkeRegularAt_of_convexOn`,
-  `ConvexAnalysis.clarkeRegularAt_of_hasStrictFDerivAt`: convex functions continuous at `x` and
-  strictly differentiable functions are regular.
+  `ConvexAnalysis.clarkeRegularAt_of_hasStrictFDerivAt`,
+  `ConvexAnalysis.clarkeRegularAt_of_contDiffAt`: convex functions continuous at `x` and strictly
+  differentiable functions are regular.
 * `ConvexAnalysis.ClarkeRegularAt.const_smul`, `ConvexAnalysis.ClarkeRegularAt.add`,
   `ConvexAnalysis.clarkeRegularAt_sum`: nonnegative multiples, and sums of finitely many regular
   functions Lipschitz near `x`, are regular, with `(f + g)°(x; v) = f°(x; v) + g°(x; v)`
-  (`ConvexAnalysis.ClarkeRegularAt.clarkeDeriv_add`).
-* `ConvexAnalysis.ClarkeRegularAt.mem_clarkeSubdifferential_iff`: for regular `f`,
-  `u ∈ ∂_C f x` iff `⟪v, u⟫ ≤ f'(x; v)` for every `v`, with Mathlib's right derivative
-  `derivWithin (fun t ↦ f (x + t • v)) (Ici 0) 0` as `f'(x; v)`.
-* `ConvexAnalysis.clarkeSubdifferential_add_eq_of_clarkeRegularAt`,
-  `ConvexAnalysis.clarkeSubdifferential_sum_eq_of_clarkeRegularAt`: equality in the sum rule,
-  `∂_C (f + g) x = ∂_C f x + ∂_C g x` for regular `f` and `g`;
-  `ConvexAnalysis.clarkeSubdifferential_sum_subset`: the inclusion for finite sums of functions
-  Lipschitz near `x`.
+  (`ConvexAnalysis.ClarkeRegularAt.clarkeDeriv_add`,
+  `ConvexAnalysis.clarkeDeriv_sum_of_clarkeRegularAt`).
 * `ConvexAnalysis.clarkeDeriv_iSup_le`, `ConvexAnalysis.clarkeRegularAt_iSup`,
   `ConvexAnalysis.clarkeDeriv_iSup`: for finitely many `F i` continuous at `x`,
   `(⨆ i, F i)°(x; v)` is at most the largest `F i°(x; v)` over the active `i`, those with
   `F i x = ⨆ j, F j x`; if the active `F i` are regular, so is `⨆ i, F i`, with equality.
-* `ConvexAnalysis.clarkeSubdifferential_iSup_subset`, `ConvexAnalysis.clarkeSubdifferential_iSup`:
-  the **max rule** `∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` for `F i` Lipschitz
-  near `x` (complete `H`), with equality if the active `F i` are regular.
-* `ConvexAnalysis.ClarkeRegularAt.clarkeDeriv_comp`, `ConvexAnalysis.ClarkeRegularAt.comp`,
-  `ConvexAnalysis.clarkeSubdifferential_comp_eq_of_clarkeRegularAt`: the **chain rule with
-  equality** `∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f`
-  Lipschitz near `G x` and regular at `G x`, and `f ∘ G` is regular at `x`; the same if `-f` is
-  regular (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_clarkeRegularAt_neg`), and for a
-  convex `f` continuous at `G x` (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_convexOn`).
-  Equality for a surjective `G'` needs no regularity
-  (`ConvexAnalysis.clarkeSubdifferential_comp_eq_of_surjective`, in `Clarke.lean`).
+* `ConvexAnalysis.ClarkeRegularAt.clarkeDeriv_comp`, `ConvexAnalysis.ClarkeRegularAt.comp`: for
+  `G` strictly differentiable at `x` and `f` Lipschitz near `G x` and regular at `G x`,
+  `(f ∘ G)°(x; v) = f°(G x; G' v)` and `f ∘ G` is regular at `x`; the same equality if `-f` is
+  regular (`ConvexAnalysis.clarkeDeriv_comp_eq_of_clarkeRegularAt_neg`).
+* `ConvexAnalysis.exists_lipschitzOnWith_sum`, `ConvexAnalysis.exists_lipschitzOnWith_iSup`:
+  finite sums and maxima of functions Lipschitz near `x` are Lipschitz near `x`.
 
 ## Implementation notes
 
-Regularity is stated with the difference quotients in `EReal`, like `f°(x; v)`, so that the
-definition needs no hypothesis on `f`. Clarke defines it for `f` Lipschitz near `x`; then both
-sides are finite (`clarkeRegularAt_iff_tendsto`, `clarkeRegularAt_iff_hasDerivWithinAt`).
-
-The max rule reduces to the max rule of convex analysis (`subdifferential_iSup_eq_convexHull`) for
-the convex functions `F i°(x; ·)` at `0`, all of which are active there: `∂_C (⨆ i, F i) x` is the
-subdifferential of `(⨆ i, F i)°(x; ·)` at `0`, and `(⨆ i, F i)°(x; ·) ≤ ⨆ active i, F i°(x; ·)`,
-with equality for regular `F i`. The convex hull needs no closure, also in infinite dimension: the
-`∂_C (F i) x` are bounded, closed and convex, hence weakly compact, so the convex hull of their
-union is weakly compact and therefore closed (`isClosed_convexHull_iUnion`).
+Regularity is stated with the difference quotients in `EReal`, like `f°(x; v)`, as a `Tendsto`
+along `𝓝[>] 0`, so that the definition needs no hypothesis on `f`. Clarke defines it for `f`
+Lipschitz near `x`; then both sides are finite (`clarkeRegularAt_iff_tendsto`), and the limit is
+the right derivative of `t ↦ f (x + t • v)` at `0` (`clarkeRegularAt_iff_hasDerivWithinAt`).
+Mathlib has no one-sided directional derivative, and `derivWithin` is `0` where the derivative
+does not exist, so it is not used in the definition.
 
 ## References
 
@@ -81,18 +70,16 @@ union is weakly compact and therefore closed (`isClosed_convexHull_iUnion`).
 
 ## Tags
 
-Clarke regularity, regular function, generalized gradient, sum rule, max rule, chain rule, nonsmooth
-analysis
+Clarke regularity, regular function, generalized directional derivative, sum rule, max rule, chain
+rule, nonsmooth analysis
 -/
 
 @[expose] public section
 
 open Set Filter Topology Function
-open scoped InnerProductSpace Pointwise NNReal
+open scoped NNReal
 
 namespace ConvexAnalysis
-
-section Deriv
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → ℝ} {x v : E}
   {K L : ℝ≥0} {U V : Set E}
@@ -183,7 +170,7 @@ theorem ClarkeRegularAt.const_smul (h : ClarkeRegularAt f x) {c : ℝ} (hc : 0 �
   · rw [zero_smul, Pi.zero_def]
     exact clarkeRegularAt_const 0 x
   intro v
-  rw [clarkeDeriv_const_smul f x v hc]
+  rw [clarkeDeriv_const_smul f x v hc.le]
   refine (((mulOrderIso hc).continuous.tendsto _).comp (h v)).congr fun t ↦ ?_
   simp only [comp_apply, mulOrderIso_apply, Pi.smul_apply, smul_eq_mul, ← EReal.coe_mul]
   congr 1
@@ -360,18 +347,20 @@ theorem clarkeDeriv_iSup (hc : ∀ i, ContinuousAt (F i) x)
   exact clarkeDeriv_le_liminf_iSup hi (hr i hi) v
 
 omit [NormedSpace ℝ E] in
-/-- The maximum of finitely many functions Lipschitz near `x` is Lipschitz near `x`. -/
+/-- The maximum of finitely many functions Lipschitz near `x` is Lipschitz near `x`; the proof
+takes the largest of the constants. -/
 theorem exists_lipschitzOnWith_iSup
     (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
     ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (fun y ↦ ⨆ i, F i y) U := by
   choose K U hU hK using hF
   have := Fintype.ofFinite ι
-  refine ⟨∑ i, K i, ⋂ i, U i, iInter_mem.2 hU, LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_⟩
-  have hle : ∀ i, |F i y - F i z| ≤ (∑ i, K i : ℝ≥0) * dist y z := fun i ↦ by
+  refine ⟨Finset.univ.sup K, ⋂ i, U i, iInter_mem.2 hU,
+    LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_⟩
+  have hle : ∀ i, |F i y - F i z| ≤ (Finset.univ.sup K : ℝ≥0) * dist y z := fun i ↦ by
     have h := (hK i).dist_le_mul y (mem_iInter.1 hy i) z (mem_iInter.1 hz i)
     rw [Real.dist_eq] at h
-    refine h.trans (mul_le_mul_of_nonneg_right ?_ dist_nonneg)
-    exact NNReal.coe_le_coe.2 (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i))
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (NNReal.coe_le_coe.2 (Finset.le_sup (Finset.mem_univ i))) dist_nonneg)
   have hbdd : ∀ w, BddAbove (range fun i ↦ F i w) := fun w ↦ Finite.bddAbove_range _
   rw [Real.dist_eq, abs_le]
   constructor
@@ -439,198 +428,5 @@ theorem clarkeDeriv_comp_eq_of_clarkeRegularAt_neg {φ : F → ℝ}
 
 end Comp
 
-end Deriv
-
-section Subdifferential
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f g : H → ℝ} {x u : H}
-  {K L : ℝ≥0} {U V : Set H}
-
-/-- For a regular `f` Lipschitz near `x`, `u ∈ ∂_C f x` iff `⟪v, u⟫ ≤ f'(x; v)` for every `v`,
-where `f'(x; v)` is the right derivative of `t ↦ f (x + t • v)` at `0`
-[Clarke, Chapter 2][Clarke]. -/
-theorem ClarkeRegularAt.mem_clarkeSubdifferential_iff (hU : U ∈ 𝓝 x)
-    (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x) :
-    u ∈ clarkeSubdifferential f x ↔
-      ∀ v, ⟪v, u⟫_ℝ ≤ derivWithin (fun t : ℝ ↦ f (x + t • v)) (Ici 0) 0 := by
-  refine forall_congr' fun v ↦ ?_
-  rw [hr.derivWithin_eq hU hf v, ← EReal.coe_le_coe_iff, coe_toReal_clarkeDeriv hU hf v]
-
-/-- For regular `f` and `g` Lipschitz near `x`, `∂_C f x + ∂_C g x ⊆ ∂_C (f + g) x`. -/
-theorem add_subset_clarkeSubdifferential_add_of_clarkeRegularAt (hU : U ∈ 𝓝 x)
-    (hf : LipschitzOnWith K f U) (hV : V ∈ 𝓝 x) (hg : LipschitzOnWith L g V)
-    (hfr : ClarkeRegularAt f x) (hgr : ClarkeRegularAt g x) :
-    clarkeSubdifferential f x + clarkeSubdifferential g x ⊆ clarkeSubdifferential (f + g) x := by
-  rintro _ ⟨u, hu, w, hw, rfl⟩ v
-  rw [hfr.clarkeDeriv_add hU hf hV hg hgr, inner_add_right, EReal.coe_add]
-  exact add_le_add (hu v) (hw v)
-
-/-- **Sum rule with equality** for regular functions [Clarke, Chapter 2][Clarke]:
-`∂_C (f + g) x = ∂_C f x + ∂_C g x` for `f` and `g` regular and Lipschitz near `x`; `f + g` is
-regular as well (`ClarkeRegularAt.add`). -/
-theorem clarkeSubdifferential_add_eq_of_clarkeRegularAt [CompleteSpace H] (hU : U ∈ 𝓝 x)
-    (hf : LipschitzOnWith K f U) (hV : V ∈ 𝓝 x) (hg : LipschitzOnWith L g V)
-    (hfr : ClarkeRegularAt f x) (hgr : ClarkeRegularAt g x) :
-    clarkeSubdifferential (f + g) x = clarkeSubdifferential f x + clarkeSubdifferential g x :=
-  Subset.antisymm (clarkeSubdifferential_add_subset hU hf hV hg)
-    (add_subset_clarkeSubdifferential_add_of_clarkeRegularAt hU hf hV hg hfr hgr)
-
-section Sum
-
-variable {ι : Type*} {s : Finset ι} {F : ι → H → ℝ}
-
-/-- **Sum rule** for finitely many functions Lipschitz near `x`:
-`∂_C (∑ i, F i) x ⊆ ∑ i, ∂_C (F i) x` [Clarke, Chapter 2][Clarke]. -/
-theorem clarkeSubdifferential_sum_subset [CompleteSpace H]
-    (hF : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
-    clarkeSubdifferential (∑ i ∈ s, F i) x ⊆ ∑ i ∈ s, clarkeSubdifferential (F i) x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty, Finset.sum_empty, Pi.zero_def, clarkeSubdifferential_const,
-      Set.singleton_zero]
-  | insert a s ha ih =>
-    have hF' : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U :=
-      fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)
-    obtain ⟨K, U, hU, hK⟩ := hF a (Finset.mem_insert_self a s)
-    obtain ⟨L, V, hV, hL⟩ := exists_lipschitzOnWith_sum hF'
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (clarkeSubdifferential_add_subset hU hK hV hL).trans (add_subset_add_left (ih hF'))
-
-/-- **Sum rule with equality** for finitely many regular functions Lipschitz near `x`:
-`∂_C (∑ i, F i) x = ∑ i, ∂_C (F i) x` [Clarke, Chapter 2][Clarke]. -/
-theorem clarkeSubdifferential_sum_eq_of_clarkeRegularAt [CompleteSpace H]
-    (hF : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
-    (hr : ∀ i ∈ s, ClarkeRegularAt (F i) x) :
-    clarkeSubdifferential (∑ i ∈ s, F i) x = ∑ i ∈ s, clarkeSubdifferential (F i) x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty, Finset.sum_empty, Pi.zero_def, clarkeSubdifferential_const,
-      Set.singleton_zero]
-  | insert a s ha ih =>
-    have hF' : ∀ i ∈ s, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U :=
-      fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)
-    have hr' : ∀ i ∈ s, ClarkeRegularAt (F i) x := fun i hi ↦ hr i (Finset.mem_insert_of_mem hi)
-    obtain ⟨K, U, hU, hK⟩ := hF a (Finset.mem_insert_self a s)
-    obtain ⟨L, V, hV, hL⟩ := exists_lipschitzOnWith_sum hF'
-    rw [Finset.sum_insert ha, Finset.sum_insert ha,
-      clarkeSubdifferential_add_eq_of_clarkeRegularAt hU hK hV hL
-        (hr a (Finset.mem_insert_self a s)) (clarkeRegularAt_sum hF' hr'), ih hF' hr']
-
-end Sum
-
-section Max
-
-variable {ι : Type*} [Finite ι] [Nonempty ι] {F : ι → H → ℝ}
-
-/-- The Clarke gradient of an active function `F i` with `F i°(x; ·) ≤ (⨆ j, F j)°(x; ·)` lies in
-the Clarke gradient of the maximum; this holds for every active `F i` if the active functions are
-regular. -/
-private theorem clarkeSubdifferential_subset_iSup (hc : ∀ i, ContinuousAt (F i) x)
-    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) {i : ι} (hi : F i x = ⨆ j, F j x) :
-    clarkeSubdifferential (F i) x ⊆ clarkeSubdifferential (fun y ↦ ⨆ j, F j y) x := by
-  intro u hu v
-  rw [clarkeDeriv_iSup hc hr v]
-  exact (hu v).trans (le_iSup₂ (f := fun i (_ : F i x = ⨆ j, F j x) ↦ clarkeDeriv (F i) x v) i hi)
-
-/-- **Max rule** for Clarke's generalized gradient [Clarke, Chapter 2][Clarke]: for finitely many
-`F i : H → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of the `∂_C (F i) x`
-over the active indices, those with `F i x = ⨆ j, F j x` (complete `H`). -/
-theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
-    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
-    clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x ⊆
-      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
-  intro u hu
-  have hc : ∀ i, ContinuousAt (F i) x := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    hK.continuousOn.continuousAt hU
-  set I := {i // F i x = ⨆ j, F j x}
-  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun j ↦ F j x)
-  have : Nonempty I := ⟨⟨i₀, hi₀⟩⟩
-  set G : I → H → EReal := fun i ↦ clarkeDeriv (F i) x
-  have hG : ∀ i, ConvexFun (G i) := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    convexFun_clarkeDeriv hU hK
-  have hGc : ∀ i, UpperSemicontinuousAt (G i) 0 := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    (continuous_clarkeDeriv hU hK).continuousAt.upperSemicontinuousAt
-  have hu' : u ∈ subdifferential (fun v ↦ ⨆ i, G i v) 0 := by
-    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp [G])]
-    intro v
-    simpa [G, iSup_subtype', real_inner_comm] using (hu v).trans (clarkeDeriv_iSup_le hc v)
-  rw [subdifferential_iSup_eq_convexHull hG hGc] at hu'
-  refine convexHull_mono ?_ hu'
-  simp only [iUnion_subset_iff]
-  intro i _ w hw
-  rw [← clarkeSubdifferential_eq_subdifferential] at hw
-  exact mem_iUnion₂.2 ⟨i.1, i.2, hw⟩
-
-/-- **Max rule with equality** for regular functions [Clarke, Chapter 2][Clarke]: for finitely many
-`F i : H → ℝ` Lipschitz near `x` whose active members are regular at `x`,
-`∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over the active indices, and
-`⨆ i, F i` is regular at `x` (`clarkeRegularAt_iSup`). -/
-theorem clarkeSubdifferential_iSup [CompleteSpace H]
-    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
-    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
-    clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x =
-      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
-  have hc : ∀ i, ContinuousAt (F i) x := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    hK.continuousOn.continuousAt hU
-  refine Subset.antisymm (clarkeSubdifferential_iSup_subset hF)
-    (convexHull_min ?_ (convex_clarkeSubdifferential _ x))
-  simp only [iUnion_subset_iff]
-  exact fun i hi ↦ clarkeSubdifferential_subset_iSup hc hr hi
-
-end Max
-
-end Subdifferential
-
-/-! ### Chain rule with equality -/
-
-section ChainRule
-
-variable {H K' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  [NormedAddCommGroup K'] [InnerProductSpace ℝ K'] [CompleteSpace K'] {f : K' → ℝ} {G : H → K'}
-  {G' : H →L[ℝ] K'} {x : H} {U : Set K'} {L : ℝ≥0}
-
-/-- **Chain rule with equality under regularity** [Clarke, Chapter 2][Clarke]:
-`∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f` Lipschitz near
-`G x` and regular at `G x`; `f ∘ G` is regular at `x` as well (`ClarkeRegularAt.comp`). -/
-theorem clarkeSubdifferential_comp_eq_of_clarkeRegularAt (hG : HasStrictFDerivAt G G' x)
-    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) (hr : ClarkeRegularAt f (G x)) :
-    clarkeSubdifferential (f ∘ G) x =
-      (ContinuousLinearMap.adjoint G') '' clarkeSubdifferential f (G x) :=
-  (clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
-    (image_adjoint_subset_clarkeSubdifferential_comp fun v ↦
-      (hr.clarkeDeriv_comp hG hU hf v).ge)
-
-/-- **Chain rule with equality** if `-f` is regular at `G x` [Clarke, Chapter 2][Clarke]:
-`∂_C (f ∘ G) x = G'† (∂_C f (G x))` for `G` strictly differentiable at `x` and `f` Lipschitz near
-`G x`. -/
-theorem clarkeSubdifferential_comp_eq_of_clarkeRegularAt_neg (hG : HasStrictFDerivAt G G' x)
-    (hU : U ∈ 𝓝 (G x)) (hf : LipschitzOnWith L f U) (hr : ClarkeRegularAt (-f) (G x)) :
-    clarkeSubdifferential (f ∘ G) x =
-      (ContinuousLinearMap.adjoint G') '' clarkeSubdifferential f (G x) :=
-  (clarkeSubdifferential_comp_subset_of_hasStrictFDerivAt hG hU hf).antisymm
-    (image_adjoint_subset_clarkeSubdifferential_comp fun v ↦
-      (clarkeDeriv_comp_eq_of_clarkeRegularAt_neg hr hG hU hf v).ge)
-
-/-- **Chain rule for a convex outer function** [Clarke, Chapter 2][Clarke]: for `G` strictly
-differentiable at `x` and `f` convex and continuous at `G x`,
-`∂_C (f ∘ G) x = G'† (∂ f (G x))`, with the subdifferential of convex analysis on the right. -/
-theorem clarkeSubdifferential_comp_eq_of_convexOn (hG : HasStrictFDerivAt G G' x)
-    (hf : ConvexOn ℝ univ f) (hfc : ContinuousAt f (G x)) :
-    clarkeSubdifferential (f ∘ G) x =
-      (ContinuousLinearMap.adjoint G') '' subdifferential (fun y ↦ (f y : EReal)) (G x) := by
-  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
-  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨G x, mem_univ _, hfc⟩
-  obtain ⟨K, U, hU, hK⟩ := hloc (mem_univ (G x))
-  rw [nhdsWithin_univ] at hU
-  rw [clarkeSubdifferential_comp_eq_of_clarkeRegularAt hG hU hK
-    (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferential_eq_subdifferential_coe hf hfc]
-
-end ChainRule
 
 end ConvexAnalysis
