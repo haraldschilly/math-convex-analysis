@@ -145,8 +145,10 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   adapted from either.
 - Also on 2026-11-30: Mathlib's replacement for the deprecated `stdSimplex` is the structure `Convexity.StdSimplex`
   (a type), so the library keeps the set `probabilitySimplex ι` (`Simplex.lean`) with a bridge lemma; Mathlib has no
-  one-sided directional derivative (only the two-sided `lineDeriv`), so Clarke regularity uses `derivWithin` on
-  `Ici 0`; Mathlib has no topological weak compactness in Hilbert or reflexive spaces (`NormedSpace.
+  one-sided directional derivative (only the two-sided `lineDeriv`), so `ClarkeRegularAt` is defined as `Tendsto` of
+  the `EReal` difference quotients along `𝓝[>] 0`, which needs no hypothesis on `f` and avoids the junk value `0` of
+  `derivWithin` where the derivative does not exist; `derivWithin` on `Ici 0` appears only in the equivalent forms for
+  `f` Lipschitz near `x` (`clarkeRegularAt_iff_hasDerivWithinAt`, `ClarkeRegularAt.derivWithin_eq`); Mathlib has no topological weak compactness in Hilbert or reflexive spaces (`NormedSpace.
   isCompact_closure_of_isBounded`, PR #35559, needs the closure in the range of the bidual embedding), no compactness
   of convex joins and no compact convex hull of finitely many compact convex sets; no open PR for "weakly compact",
   "reflexive Banach", "convexJoin compact" (PR #35473, Eberlein–Šmulian, was closed).
@@ -163,8 +165,20 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it
   (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`). The suffix `_of_linear` marks versions for
   linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`.
-- Exception to section 1: `ClarkeBanach.lean` states Clarke's generalized gradient on a real normed space with
-  subgradients in `StrongDual ℝ E`, and links it to the Hilbert-space version through the Riesz map.
+- Exception to section 1: `ClarkeDeriv.lean`, `ClarkeRegular.lean` and `ClarkeBanach.lean` work on a real normed
+  space, with subgradients in `StrongDual ℝ E`; `Clarke.lean` derives the Hilbert-space results from them through the
+  Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`, `clarkeSubdifferential_eq_image_toDual_symm`,
+  `toDual_symm_comp`), so each result has one proof (since 2026-12-01).
+- Step sizes (2026-12-01): `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)` takes the step `γ`, like
+  `gradientDescent`, `proximalPoint`, [BC, Chapter 28] and [Beck, Chapter 10]; the basic rates hold for `0 < γ`,
+  `γ L ≤ 1` (so `L = 0` is allowed), while FISTA and S-FISTA use the step `L⁻¹`, as Beck and Bauschke–Moursi do.
+- Minimizers of `f + g` (2026-12-01) are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`; rate statements
+  whose conclusion is a real difference `f x + r - (f z + s)` keep `g z = s` as an extra hypothesis.
+- Averaged and firmly nonexpansive maps (2026-12-01): `IsAveraged α T` with [BC]'s `α ∈ (0, 1)` and
+  `IsFirmlyNonexpansive T` ([BC, Definition 4.1]) are predicates on maps of a normed group whose definitions are the
+  inequalities (`isAveraged_iff`, `isFirmlyNonexpansive_iff`), so results stated with the bare inequality still apply.
+  Mathlib has neither, and no open PR (searched 2026-12-01). Smoothness and cocoercivity stay explicit inequalities
+  because of the open Mathlib PRs above.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

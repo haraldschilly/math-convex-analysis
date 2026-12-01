@@ -13,13 +13,14 @@ public import ConvexAnalysis.MonotoneOperator
 
 The rates in `Algorithms.lean` and `Cocoercive.lean` bound function values. Here the iterates
 themselves converge: weakly to a minimizer in a Hilbert space, in norm in finite dimension. Each
-method is the Picard iteration `x (k + 1) = T (x k)` of an averaged map,
-`‖T u - T v‖² ≤ ‖u - v‖² - κ ‖(u - T u) - (v - T v)‖²` with `κ > 0`, whose fixed points are the
-minimizers: the proximal point method with `κ = 1` (`prox` is firmly nonexpansive), the
-forward–backward method with `κ = 1 - γ L / 2`, and gradient descent with `κ = 2 / (γ L) - 1`. So
-all proofs go through one abstract result, `picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub`
-(in finite dimension `picard_exists_tendsto_of_norm_sub_sq_le_sub`) in `Fejer.lean`, which
-combines Fejér monotonicity, asymptotic regularity, Opial's lemma and the demiclosedness principle.
+method is the Picard iteration `x (k + 1) = T (x k)` of an `α`-averaged map
+(`ConvexAnalysis.IsAveraged`), whose fixed points are the
+minimizers: the proximal point method with `α = 1 / 2` (`prox` is firmly nonexpansive), the
+forward–backward method with `α = 2 / (4 - γ L)`, and gradient descent, the forward–backward
+method with `g = 0`. So all proofs go through one abstract result,
+`ConvexAnalysis.IsAveraged.picard_exists_tendsto_toWeakSpace` in `Fejer.lean`, which combines
+Fejér monotonicity, asymptotic regularity, Opial's lemma and the demiclosedness principle; in finite
+dimension weak convergence is convergence in norm (`ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`).
 
 ## Main statements
 
@@ -32,7 +33,8 @@ combines Fejér monotonicity, asymptotic regularity, Opial's lemma and the demic
   it is Fejér monotone with respect to the minimizers
   (`ConvexAnalysis.proximalPoint_fejerMonotone`).
 * `ConvexAnalysis.forwardBackward_exists_tendsto_toWeakSpace`: the **proximal gradient method**
-  with step `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f + g`; ISTA (step `1 / L`) is
+  with step `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f + g` (written
+  `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`); ISTA (step `1 / L`) is
   `ConvexAnalysis.ista_exists_tendsto_toWeakSpace`.
 * `ConvexAnalysis.gradientDescent_exists_tendsto_toWeakSpace`: **gradient descent** with step
   `γ ∈ (0, 2 / L)` converges weakly to a minimizer of `f`.
@@ -126,14 +128,9 @@ minimizer of `g`. -/
 theorem proximalPoint_exists_tendsto [FiniteDimensional ℝ H] (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ)
     (hx : ∀ k, x (k + 1) = prox (fun w ↦ (γ : EReal) * g w) (x k)) {xs : H}
-    (hxs : IsMinOn g univ xs) : ∃ z, IsMinOn g univ z ∧ Tendsto x atTop (𝓝 z) := by
-  have hfix := fixedPoints_prox_const_mul hg hglsc hgp hγ
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_of_norm_sub_sq_le_inner
-    ((hg.const_mul hγ.le).norm_prox_sub_prox_sq_le_inner
-      (lowerSemicontinuous_const_mul hglsc hγ.le) (hgp.const_mul hγ))
-    (hfix ▸ ⟨xs, hxs⟩) hx
-  rw [hfix] at hz
-  exact ⟨z, hz, h⟩
+    (hxs : IsMinOn g univ xs) : ∃ z, IsMinOn g univ z ∧ Tendsto x atTop (𝓝 z) :=
+  let ⟨z, hz, h⟩ := proximalPoint_exists_tendsto_toWeakSpace hg hglsc hgp hγ hx hxs
+  ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
 end ProximalPoint
 
@@ -143,39 +140,35 @@ variable {f : H → ℝ} {f' : H → H} {L : ℝ} {g : H → EReal} {γ : ℝ} {
 
 /-- **Convergence of the proximal gradient method** (forward–backward splitting)
 [BC, Corollary 28.9][BC] (a special case: [BC] also allows relaxation): for convex `f` with an
-`L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, a step `γ ∈ (0, 2 / L)` and a
-minimizer of `f + g`, the iterates `x (k + 1) = prox_{γ g} (x k - γ f' (x k))` converge weakly to a
-minimizer of `f + g`. -/
+`L`-Lipschitz gradient `f'`, `L ≥ 0`, a proper lower semicontinuous convex `g`, a step
+`γ ∈ (0, 2 / L)` and a minimizer of `f + g`, the iterates
+`x (k + 1) = prox_{γ g} (x k - γ f' (x k))` converge weakly to a minimizer of `f + g`. -/
 theorem forwardBackward_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g γ⁻¹ (x k)) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {xs : H}
+    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub
-    (by linarith : (0 : ℝ) < 1 - γ * L / 2)
-    (ConvexOn.norm_proxGradStep_inv_sub_proxGradStep_inv_sq_le hf hf' hL0 hL hg hglsc hgp hγ)
-    ⟨xs, (proxGradStep_inv_eq_self_iff hf hf' hg hglsc hgp hγ).2 ⟨s, hs, hmin⟩⟩ hx
-  exact ⟨z, (proxGradStep_inv_eq_self_iff hf hf' hg hglsc hgp hγ).1 hz, h⟩
+  have hT := ConvexOn.isAveraged_proxGradStep hf hf' hL0 hL hg hglsc hgp hγ hγL
+  obtain ⟨z, hz, h⟩ := hT.picard_exists_tendsto_toWeakSpace
+    ⟨xs, (proxGradStep_eq_self_iff hf (hf' xs) hg hglsc hgp hγ).2 hxs⟩ hx
+  exact ⟨z, (proxGradStep_eq_self_iff hf (hf' z) hg hglsc hgp hγ).1 hz, h⟩
 
 /-- **Convergence of the proximal gradient method** in finite dimension (from
 [BC, Corollary 28.9][BC]): with a step `γ ∈ (0, 2 / L)` the iterates converge in norm to a minimizer
 of `f + g`. -/
 theorem forwardBackward_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g γ⁻¹ (x k)) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
-      Tendsto x atTop (𝓝 z) := by
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_of_norm_sub_sq_le_sub
-    (by linarith : (0 : ℝ) < 1 - γ * L / 2)
-    (ConvexOn.norm_proxGradStep_inv_sub_proxGradStep_inv_sq_le hf hf' hL0 hL hg hglsc hgp hγ)
-    ⟨xs, (proxGradStep_inv_eq_self_iff hf hf' hg hglsc hgp hγ).2 ⟨s, hs, hmin⟩⟩ hx
-  exact ⟨z, (proxGradStep_inv_eq_self_iff hf hf' hg hglsc hgp hγ).1 hz, h⟩
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {xs : H}
+    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧ Tendsto x atTop (𝓝 z) :=
+  let ⟨z, hz, h⟩ :=
+    forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp hγ hγL hx hxs
+  ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
 /-- **Convergence of ISTA** [BC, Corollary 28.9][BC]: the proximal gradient method with step
 `1 / L`, `x (k + 1) = prox_{g / L} (x k - f' (x k) / L)`, converges weakly to a minimizer of
@@ -184,12 +177,12 @@ theorem ista_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ uni
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (x k)) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (x k)) {xs : H}
+    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) :=
-  forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0 hL hg hglsc hgp (inv_pos.2 hL0)
-    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) (fun k ↦ by rw [inv_inv]; exact hx k) hs hmin
+  forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0.le hL hg hglsc hgp (inv_pos.2 hL0)
+    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) hx hxs
 
 /-- **Convergence of ISTA** in finite dimension (from [BC, Corollary 28.9][BC];
 [Beck, Theorem 10.24][Beck]): the iterates converge in norm to a minimizer of `f + g`. -/
@@ -197,58 +190,50 @@ theorem ista_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L (x k)) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hmin : ∀ z (r : ℝ), g z = r → f xs + s ≤ f z + r) :
-    ∃ z, (∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r) ∧
-      Tendsto x atTop (𝓝 z) :=
-  forwardBackward_exists_tendsto hf hf' hL0 hL hg hglsc hgp (inv_pos.2 hL0)
-    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) (fun k ↦ by rw [inv_inv]; exact hx k) hs hmin
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (x k)) {xs : H}
+    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    ∃ z, IsMinOn (fun w ↦ (f w : EReal) + g w) univ z ∧ Tendsto x atTop (𝓝 z) :=
+  forwardBackward_exists_tendsto hf hf' hL0.le hL hg hglsc hgp (inv_pos.2 hL0)
+    (by rw [inv_mul_cancel₀ hL0.ne']; norm_num) hx hxs
+
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- Minimizers of `f + 0` are minimizers of `f`. -/
+private theorem isMinOn_coe_add_zero_iff {z : H} :
+    IsMinOn (fun w ↦ (f w : EReal) + (0 : H → EReal) w) univ z ↔ IsMinOn f univ z := by
+  simp only [isMinOn_iff, Pi.zero_apply, add_zero, EReal.coe_le_coe_iff]
 
 /-- The fixed points of the gradient step `y ↦ y - γ f' y`, `γ ≠ 0`, of a convex `f` with
-gradient `f'` are the minimizers of `f`. -/
-theorem isFixedPt_sub_smul_iff [CompleteSpace H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hγ : γ ≠ 0) {z : H} :
+gradient `f' z` at `z` are the minimizers of `f`. -/
+theorem isFixedPt_sub_smul_iff [CompleteSpace H] (hf : ConvexOn ℝ univ f) {z : H}
+    (hf' : HasGradientAt f (f' z) z) (hγ : γ ≠ 0) :
     IsFixedPt (fun y ↦ y - γ • f' y) z ↔ IsMinOn f univ z := by
   rw [IsFixedPt, sub_eq_self, smul_eq_zero, or_iff_right hγ,
     isMinOn_univ_iff_gradient_eq_zero hf hf']
 
-/-- The gradient step `y ↦ y - γ f' y` with `γ ∈ (0, 2 / L)` is averaged with
-`κ = 2 / (γ L) - 1 > 0`. -/
-private theorem gradientStep_averaged [CompleteSpace H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2) :
-    0 < 2 / (γ * L) - 1 ∧ ∀ u v, ‖u - γ • f' u - (v - γ • f' v)‖ ^ 2 ≤
-      ‖u - v‖ ^ 2 - (2 / (γ * L) - 1) * ‖u - (u - γ • f' u) - (v - (v - γ • f' v))‖ ^ 2 := by
-  refine ⟨?_, norm_sub_smul_sub_sub_smul_sq_le_sub hL0 (norm_sub_sq_le_mul_inner hf hf' hL) hγ⟩
-  rw [sub_pos, lt_div_iff₀ (mul_pos hγ hL0)]
-  linarith
-
 /-- **Convergence of gradient descent** [BC, Corollary 28.10][BC] (the projected gradient method,
-here with `C = H` and no relaxation): for convex `f` with an `L`-Lipschitz gradient `f'` and a
-minimizer, the iterates `x (k + 1) = x k - γ f' (x k)` with a step `γ ∈ (0, 2 / L)` converge weakly
-to a minimizer of `f`. -/
+here with `C = H` and no relaxation): for convex `f` with an `L`-Lipschitz gradient `f'`, `L ≥ 0`,
+and a minimizer, the iterates `x (k + 1) = x k - γ f' (x k)` with a step `γ ∈ (0, 2 / L)` converge
+weakly to a minimizer of `f`. This is the forward–backward method with `g = 0`. -/
 theorem gradientDescent_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) {xs : H} (hxs : IsMinOn f univ xs) :
     ∃ z, IsMinOn f univ z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
-  obtain ⟨hκ, hT⟩ := gradientStep_averaged hf hf' hL0 hL hγ hγL
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_sub
-    (T := fun y ↦ y - γ • f' y) hκ hT ⟨xs, (isFixedPt_sub_smul_iff hf hf' hγ.ne').2 hxs⟩ hx
-  exact ⟨z, (isFixedPt_sub_smul_iff hf hf' hγ.ne').1 hz, h⟩
+  obtain ⟨z, hz, h⟩ := forwardBackward_exists_tendsto_toWeakSpace hf hf' hL0 hL convexFun_zero
+    lowerSemicontinuous_const ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ hγ hγL
+    (fun k ↦ (hx k).trans (proxGradStep_zero f' γ _).symm) (isMinOn_coe_add_zero_iff.2 hxs)
+  exact ⟨z, isMinOn_coe_add_zero_iff.1 hz, h⟩
 
 /-- **Convergence of gradient descent** in finite dimension (from [BC, Corollary 28.10][BC]): with a
 step `γ ∈ (0, 2 / L)` the iterates converge in norm to a minimizer of `f`. -/
 theorem gradientDescent_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) {xs : H} (hxs : IsMinOn f univ xs) :
-    ∃ z, IsMinOn f univ z ∧ Tendsto x atTop (𝓝 z) := by
-  obtain ⟨hκ, hT⟩ := gradientStep_averaged hf hf' hL0 hL hγ hγL
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_of_norm_sub_sq_le_sub
-    (T := fun y ↦ y - γ • f' y) hκ hT ⟨xs, (isFixedPt_sub_smul_iff hf hf' hγ.ne').2 hxs⟩ hx
-  exact ⟨z, (isFixedPt_sub_smul_iff hf hf' hγ.ne').1 hz, h⟩
+    ∃ z, IsMinOn f univ z ∧ Tendsto x atTop (𝓝 z) :=
+  let ⟨z, hz, h⟩ := gradientDescent_exists_tendsto_toWeakSpace hf hf' hL0 hL hγ hγL hx hxs
+  ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
 end Smooth
 

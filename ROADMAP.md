@@ -173,7 +173,7 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   (`fista_rate_beckTeboulle`) and for `t k = (k + a) / a`, `a ≥ 2` (`fista_rate_of_linear`,
   `a² L ‖x₀ - x⋆‖² / (2 (N + a)²)`), from the Lyapunov lemmas `fista_lyapunov_succ_le`, `fista_lyapunov_le`
 - [x] sufficient decrease and Fejér monotonicity of the proximal gradient step; linear convergence of the iterates for
-  strongly convex `f`; ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
+  strongly convex `f` (`ista_norm_sub_sq_le_of_strongConvexOn`, factor `1 - γ μ`); ISTA with any step `γ ≤ 1 / L` and for real-valued `g`
 
 - [x] weak convergence in Hilbert spaces (`WeakConvergence.lean`, Mathlib's `WeakSpace`): bounded sequences have
   weakly convergent subsequences, convex lsc `f : H → EReal` are weakly lsc, Opial's lemma; Fejér monotone
@@ -202,11 +202,12 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 ## M8. Further topics
 - [x] Ekeland's variational principle (complete metric spaces; `Ekeland.lean`), with Caristi's fixed point theorem and
   approximate critical points of differentiable functions bounded below
-- [x] Clarke generalized gradient for locally Lipschitz functions (`Clarke.lean`), in real inner product spaces instead
-  of `ℝⁿ`: finiteness, sublinearity, the max formula, Fermat's rule, scaling, strictly differentiable and convex `f`,
+- [x] Clarke generalized gradient for locally Lipschitz functions (`Clarke.lean`, with `f°` in `ClarkeDeriv.lean`; since
+  2026-12-01 derived from `ClarkeBanach.lean`), in real inner product spaces instead of `ℝⁿ`: finiteness, sublinearity, the max formula, Fermat's rule, scaling, strictly differentiable and convex `f`,
   the sum rule (via the convex sum rule for `f° + g°`), Lebourg's mean value theorem, the chain rule with a strictly
   differentiable inner map, upper semicontinuity of `f°` and the closed graph of `∂_C f`
-- [x] Clarke regularity and calculus (`ClarkeRegular.lean`): `ClarkeRegularAt` (the one-sided directional derivative
+- [x] Clarke regularity and calculus (`ClarkeRegular.lean` in normed spaces; the subdifferential equality rules and the
+  max rule in `Clarke.lean` and `ClarkeBanach.lean`): `ClarkeRegularAt` (the one-sided directional derivative
   exists and equals `f°`), for convex, strictly differentiable and `C¹` functions, nonnegative multiples, finite sums
   and maxima; equality in the sum rule for regular functions; the max rule `∂_C (max Fᵢ) x ⊆ co ⋃ active ∂_C Fᵢ x`
   (closed convex hull in Hilbert space, convex hull in finite dimension) with equality for regular `Fᵢ`
@@ -215,14 +216,15 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   Rademacher's theorem, Tonelli along lines parallel to `v` and absolute continuity of `f` on segments.
   Also `f°(x; v) = limsup ⟪∇f y, v⟫` over differentiability points `y → x` outside `S`
   (`clarkeDeriv_eq_limsup_inner_gradient`); the max rule holds with the convex hull in every Hilbert space.
-- [x] equality in the chain rule (`Clarke.lean`, `ClarkeRegular.lean`): `∂_C (f ∘ G) x = G'(x)† ∂_C f (G x)` for `G`
+- [x] equality in the chain rule (`Clarke.lean`, `ClarkeBanach.lean`): `∂_C (f ∘ G) x = G'(x)† ∂_C f (G x)` for `G`
   strictly differentiable and `f` regular (then `f ∘ G` is regular), or `-f` regular, or `f` convex, or `G'(x)`
   surjective (no regularity, via the open mapping property of `G`)
 - [x] Clarke's generalized gradient in normed spaces (`ClarkeBanach.lean`): `clarkeSubdifferentialDual f x` in the
   dual, nonempty, convex, weak-* compact and bounded by the Lipschitz constant, the max formula, Fermat's rule,
-  scaling, differentiable and convex `f`, the sum and chain rules (inclusion, and equality under regularity or
+  scaling, differentiable, `C¹` and convex `f`, the sum, finite-sum and chain rules (inclusion, and equality under regularity or
   surjectivity) from one Hahn–Banach argument on `range A`, Lebourg's mean value theorem, the closed graph in
-  `E × WeakDual ℝ E`, and the bridge to the Hilbert-space version through the Riesz map; equality in the dual chain
+  `E × WeakDual ℝ E`, the `⊇` half of the max rule for regular functions (the bridge to the Hilbert-space version
+  through the Riesz map is in `Clarke.lean`); equality in the dual chain
   rule also for regular `-f` and for convex `f`. Open: convexity only near `x` (instead of on `univ`) in the convex
   cases of the Clarke theorems
 - [x] ε-subdifferentials ([R, Section 23]; they are not in [BC]) and the Brøndsted–Rockafellar theorem

@@ -123,7 +123,7 @@ theorem sfista_rate_of_smoothApprox {h hμ : E → ℝ} {hμ' : E → E} {α β 
     (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hL0 : 0 < L)
     (hL : α / μ + Lf ≤ L) {x y : ℕ → E} {t : ℕ → ℝ} (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + hμ' w) g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + hμ' w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     {s : ℝ} (hs : g z = s) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
@@ -165,7 +165,7 @@ theorem sfista_complexity_of_smoothApprox {h hμ : E → ℝ} {hμ' : E → E} {
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {N : ℕ} {R : ℝ} (hR0 : 0 < R)
     (hμ : μ = √(2 * α / β) * R / ((N : ℝ) + 2)) (hL : L = α / μ + Lf) {x y : ℕ → E}
     {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
-    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + hμ' w) g L (y k))
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + hμ' w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     (hR : ‖x 0 - z‖ ≤ R) {s : ℝ} (hs : g z = s) {M : ℕ} (hM : N ≤ M) :
     ∃ r : ℝ, g (x (M + 1)) = r ∧
@@ -251,7 +251,7 @@ theorem sfista_rate (hQ : IsClosed Q) (hQne : Q.Nonempty) (hφ : ConvexOn ℝ Q 
     (hL : ‖A‖ ^ 2 / (μ * σ) + Lf ≤ L) {x y : ℕ → E} {t : ℕ → ℝ} (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
     (hx : ∀ k, x (k + 1) =
-      proxGradStep (fun w ↦ f' w + gradient (nesterovSmoothing A Q φ d μ) w) g L (y k))
+      proxGradStep (fun w ↦ f' w + gradient (nesterovSmoothing A Q φ d μ) w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     {s : ℝ} (hs : g z = s) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
@@ -284,7 +284,7 @@ theorem sfista_complexity (hQ : IsClosed Q) (hQne : Q.Nonempty) (hφ : ConvexOn 
     {x y : ℕ → E} {t : ℕ → ℝ} (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
     (hx : ∀ k, x (k + 1) =
-      proxGradStep (fun w ↦ f' w + gradient (nesterovSmoothing A Q φ d μ) w) g L (y k))
+      proxGradStep (fun w ↦ f' w + gradient (nesterovSmoothing A Q φ d μ) w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     (hR : ‖x 0 - z‖ ≤ R) {s : ℝ} (hs : g z = s) {M : ℕ} (hM : N ≤ M) :
     ∃ r : ℝ, g (x (M + 1)) = r ∧
@@ -325,7 +325,7 @@ theorem sfista_complexity_nonsmooth (hQ : IsClosed Q) (hQne : Q.Nonempty) (hφ :
     (hμ : μ = √2 * ‖A‖ * R / (((N : ℝ) + 2) * √(σ * D))) (hL : L = ‖A‖ ^ 2 / (μ * σ))
     {x y : ℕ → E} {t : ℕ → ℝ} (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep (gradient (nesterovSmoothing A Q φ d μ)) g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep (gradient (nesterovSmoothing A Q φ d μ)) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     (hR : ‖x 0 - z‖ ≤ R) {s : ℝ} (hs : g z = s) {M : ℕ} (hM : N ≤ M) :
     ∃ r : ℝ, g (x (M + 1)) = r ∧
@@ -356,7 +356,7 @@ theorem sfista_complexity_moreauEnvelope {h : E → ℝ} {ℓ : ℝ} (hh : Conve
     (hμ : μ = 2 * R / (ℓ * ((N : ℝ) + 2))) (hL : L = 1 / μ + Lf) {x y : ℕ → E} {t : ℕ → ℝ}
     (ht0 : t 0 = 1) (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
     (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w +
-      gradient (fun v ↦ (moreauEnvelope μ (fun u ↦ (h u : EReal)) v).toReal) w) g L (y k))
+      gradient (fun v ↦ (moreauEnvelope μ (fun u ↦ (h u : EReal)) v).toReal) w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     (hR : ‖x 0 - z‖ ≤ R) {s : ℝ} (hs : g z = s) {M : ℕ} (hM : N ≤ M) :
     ∃ r : ℝ, g (x (M + 1)) = r ∧
@@ -400,7 +400,7 @@ theorem sfista_complexity_huber (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGrad
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {N : ℕ} {R : ℝ} (hR0 : 0 < R)
     (hμ : μ = 2 * R / ((N : ℝ) + 2)) (hL : L = 1 / μ + Lf) {x y : ℕ → E} {t : ℕ → ℝ}
     (ht0 : t 0 = 1) (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + gradient (huber μ) w) g L (y k))
+    (hx : ∀ k, x (k + 1) = proxGradStep (fun w ↦ f' w + gradient (huber μ) w) g L⁻¹ (y k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {z : E}
     (hR : ‖x 0 - z‖ ≤ R) {s : ℝ} (hs : g z = s) {M : ℕ} (hM : N ≤ M) :
     ∃ r : ℝ, g (x (M + 1)) = r ∧

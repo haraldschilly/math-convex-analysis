@@ -133,9 +133,9 @@ theorem epigraph_coe (f : α → ℝ) :
   simp [EReal.coe_le_coe_iff]
 
 /-- Minimizers of `f + g` for a real valued `f` and a proper `g`: `z` minimizes `f + g` iff
-`g z = s` is finite and `f z + s ≤ f w + r` whenever `g w = r` is finite. This is the form in
-which minimizers of `f + g` appear in `proxGradStep_inv_eq_self_iff` and in the convergence
-results for the forward–backward method. -/
+`g z = s` is finite and `f z + s ≤ f w + r` whenever `g w = r` is finite. This links the
+statements about minimizers of `f + g` in the forward–backward method and FISTA, written with
+`IsMinOn`, with the rates, which compare finite values. -/
 theorem IsProper.isMinOn_coe_add_iff {f : α → ℝ} {g : α → EReal} (hg : IsProper g) {z : α} :
     IsMinOn (fun x ↦ (f x : EReal) + g x) univ z ↔
       ∃ s : ℝ, g z = s ∧ ∀ w (r : ℝ), g w = r → f z + s ≤ f w + r := by
