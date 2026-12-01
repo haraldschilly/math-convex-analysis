@@ -55,6 +55,8 @@ import ConvexAnalysis.IntervalDerivative
 import ConvexAnalysis.IntervalDyadic
 import ConvexAnalysis.IntervalBranchAndBound
 import ConvexAnalysis.HansenSengupta
+import ConvexAnalysis.IntervalTactic
+import ConvexAnalysis.IntervalTacticTests
 import ConvexAnalysis.GlobalComplexity
 import ConvexAnalysis.Smoothing
 import ConvexAnalysis.SmoothingComplexity

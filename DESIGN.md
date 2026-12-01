@@ -278,6 +278,35 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   of boxes, hence the expression form (the camel function in completed-square form needs `201` boxes where the
   expanded form needs `3229`), symmetry (half the box) and a moderate tolerance. Examples are kept under about
   `3.5` s and `1` GB above the imports each.
+- Reification and tactics (`IntervalTactic.lean`, 2026-12-01). Reification produces proofs: each node of the real term
+  yields the expression (as a value for the computations in the elaborator and as a term) and a proof of
+  `e.toArithExpr.eval v = t` from one lemma per operation (`RatArithExpr.eval_add_of`, …); variables are `rfl`
+  (`v = ![x₀, …]` for real variables, `x` itself for `x : Fin n → ℝ` with atoms `x i`), and a closed subterm with a
+  rational value found by `norm_num` becomes a constant with a `norm_num` proof of `(q : ℝ) = t`, so the user's
+  numerals (`0.3679`, `1/3`) stay in the statement. Building the expression first and proving the equation by
+  `simp`/`ring` was rejected: the proof would depend on normal forms of `simp`, and the hand-written versions needed
+  goal-specific `simp` sets. `|x|` is reified as `√(x²)` (exact; its derivative is undefined at `0`), integer powers
+  as inverses of natural powers, `x ^ (k : ℝ)` only for integer `k`; other definitions are unfolded. The tactics
+  `dyadic_bound` and `dyadic_unique_zero` (names after Mathlib's `dyadic_interval`, distinct from LeanCert's
+  `interval_*` and Mathlib's `interval_cases`) end with lemmas whose conclusions have the goal's form
+  (`IntervalTactic.lt_of_strictUpperBoundTest`, `IntervalTactic.existsUnique_of_hasUniqueZero`, …), with the user's
+  terms related to the rational box by equations (`IntervalTactic.cast_vecCons`, `IntervalTactic.vecCons_mem_Icc`,
+  `IntervalTactic.mem_Icc_vecCons_iff`) and to the expressions by the reification. Parameters are found by running
+  the same computable tests in compiled code in the elaborator (`meta import` of the test modules): the bisection is
+  rerun with counts and a budget of boxes, which also gives error messages without a kernel run; Newton's method and
+  the inverse Jacobian in floating point give `x₀` and `Y`. Floating point never enters a proof, so the search can
+  only make the tactic fail, not prove something false. The width of the mean value form is chosen among
+  `W, W/4, …, W/256, 0` by the number of evaluations (a mean value form counts as `n + 2` natural extensions);
+  this does not always pick the fastest width (with `exp` the natural extensions are undercounted), and the kernel
+  times of the examples stay within about 25 % of the hand-chosen widths, in both directions. The default budget is
+  `300` boxes, about the size of the largest example, to keep a kernel check near `10` s and a few GB. Options use a syntax of their own, `(name := value)`, since
+  `declare_config_elab` cannot evaluate a field of type `Option ℚ`. Searches (2026-12-01, Mathlib `5a27f5e`): no
+  Mathlib PR for "reify interval", "interval_bound", "verified bound tactic", "Krawczyk", "unique root tactic" or
+  "global minimum interval"; Mathlib's `inclusion` reifies operation by operation into membership proofs of the goal
+  term and has no expression type to reuse; `Mathlib.Tactic.Bound` (monotonicity) and `polyrith` do not evaluate
+  numerically. LeanCert (`alerad/leancert`) reifies into its own expression type with trigonometric functions and
+  proves bounds, roots and integrals, trusting compiled code by default (a kernel-only mode exists); nothing was
+  adapted. Mathlib's cosine extension of `inclusion` (#46628) was merged after our pin; `ArithExpr` has no cosine yet.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

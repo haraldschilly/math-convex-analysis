@@ -13,6 +13,7 @@ public import ConvexAnalysis.RadiiPolynomial
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 meta import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
+import ConvexAnalysis.IntervalTactic
 
 /-!
 # Computer-assisted existence proofs checked by Lean
@@ -67,8 +68,9 @@ written into the statements as decimal literals; inside Lean they are exact rati
 * `ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`: the circle and the
   hyperbola in the box of half-widths `1/2` and `1/20`, by the dyadic Hansen–Sengupta test
   `ConvexAnalysis.RatArithExpr.hansenSenguptaTest`, and the tighter enclosure
-  `[1.9246, 1.9391] × [0.5166, 0.5187]` of the solution from the operator; the Krawczyk test with
-  the same data fails there (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`).
+  `[1.9246, 1.9391] × [0.5166, 0.5187]` of the solution from the operator; the Krawczyk test
+  fails there, with the data of the tactic `dyadic_unique_zero` and with the hand-written data
+  (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`).
 * `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_complex_of_hasUniqueZero`,
   `ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_hasUniqueZero`,
   `ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_hasUniqueZero`: a unique zero of a
@@ -116,17 +118,22 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `dyadic_interval`; there is no `inclusion` extension for balls yet.
 * `dyadic_interval` has no division for `ℝ` yet, so the approximate inverses are written as
   decimal numbers (`a = 0.63810374 ≈ 1 / (1 + exp (-Ω))`), not as quotients.
-* The last three examples use `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`
-  (`ConvexAnalysis.IntervalDyadic`): the system is written as expressions with rational
-  constants, the test evaluates it and its symbolic Jacobian in dyadic interval arithmetic with
-  precision `2⁻⁶⁰`, and `decide +kernel` checks the result; `simp` translates the expressions
-  into the usual notation. The kernel checks of the six examples take between `0.03` seconds (one
+* The examples with the dyadic Krawczyk test
+  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`
+  (`ConvexAnalysis.IntervalDyadic`) evaluate the system and its symbolic Jacobian in dyadic
+  interval arithmetic, and `decide +kernel` checks the result. For the three examples stated
+  with real expressions, the tactic `dyadic_unique_zero` of `ConvexAnalysis.IntervalTactic` does
+  all of it: it translates the equations into expressions with rational constants (with a proof
+  that their values are the given terms), computes the center and the preconditioner in floating
+  point, chooses the precision (`2⁻⁶⁴`–`2⁻⁷⁰` here) and runs the test outside the kernel before
+  the kernel checks it. The complex, eigenpair and matrix examples write the systems as
+  expressions and call the test directly. The kernel checks take between `0.03` seconds (one
   variable) and `0.35` seconds (the matrix square root, four variables).
-* The Hansen–Sengupta example uses
-  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest` and
-  `ConvexAnalysis.RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest`
-  (`ConvexAnalysis.HansenSengupta`) in the same way; the kernel checks of the two tests take
-  about `0.09` and `0.07` seconds, the failing Krawczyk test about `0.06` seconds.
+* The Hansen–Sengupta example proves the unique zero by `dyadic_unique_zero`, which falls back
+  to `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`
+  (`ConvexAnalysis.HansenSengupta`) when the Krawczyk test fails, and the enclosure by
+  `ConvexAnalysis.RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest`; the kernel checks of the
+  two tests take about `0.06` and `0.07` seconds, the failing Krawczyk test about `0.06` seconds.
 * The complex, eigenpair and matrix examples go through theorems whose hypothesis is the
   conclusion `ConvexAnalysis.RatArithExpr.HasUniqueZero` of a test, not the test itself, so they
   serve the Krawczyk and the Hansen–Sengupta test alike; an example passes the test theorem to
@@ -151,7 +158,7 @@ written into the statements as decimal literals; inside Lean they are exact rati
   (`ConvexAnalysis.DyadicInterval.allPieces`) and are checked by `decide +kernel` at the precision
   `2⁻³⁰`, which is far below the tolerances. Their kernel checks take `1`–`3.5` seconds each, much
   longer than the Krawczyk tests, since every box costs up to a few hundred interval operations:
-  the four examples test `201`, `61`, `59` and `299` boxes. The form of the expression matters:
+  the four examples test `201`, `85`, `63` and `299` boxes. The form of the expression matters:
   the camel function is evaluated as `x² ((x² - 63/20)² / 3 + 277/400) + x y + 4 (y² - 1/2)² - 1`
   (equal by `ring`), with a much tighter natural extension than the expanded form, which needs
   `3229` boxes for the same test; its symmetry `f (-x, -y) = f (x, y)` halves the box.
@@ -327,68 +334,53 @@ theorem existsUnique_circle_inter_hyperbola :
 The following examples need no bound proved by hand: the dyadic Krawczyk test
 `ConvexAnalysis.RatArithExpr.krawczykTest` evaluates the system and its symbolic partial
 derivatives in dyadic interval arithmetic, and `decide +kernel` checks that it returns `true`.
-Only the translation of the expression trees into the usual notation is done by `simp`. -/
+The tactic `dyadic_unique_zero` (`ConvexAnalysis.IntervalTactic`) builds the expressions from the
+statement, with a proof that their values are the given terms, and finds the data of the test. -/
 
 /-- **The omega constant to within `10⁻¹⁵`, by a Krawczyk test computed in the kernel**: the
 equation `x = exp (-x)` has exactly one solution in `[x₀ - 10⁻¹⁵, x₀ + 10⁻¹⁵]` for
-`x₀ = 0.5671432904097838`. The derivative `1 + exp (-x)` is computed symbolically, the slopes
-are enclosed in dyadic interval arithmetic with precision `2⁻⁶⁰`, and the Krawczyk operator with
-`y = 0.63810374 ≈ 1 / (1 + exp (-x₀))` lies inside the interval
+`x₀ = 0.5671432904097838`. The tactic `dyadic_unique_zero` turns the equation into the expression
+`x - exp (-x)`, whose derivative `1 + exp (-x)` is computed symbolically; the slopes are enclosed
+in dyadic interval arithmetic with precision `2⁻⁷⁰`, and the Krawczyk operator with the center
+and `y ≈ 1 / (1 + exp (-x₀))` from Newton's method in floating point lies inside the interval
 (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real`). -/
 theorem existsUnique_eq_exp_neg_krawczyk :
     ∃! x : ℝ, x ∈ Icc (0.5671432904097838 - 1e-15) (0.5671432904097838 + 1e-15) ∧
       x = Real.exp (-x) := by
-  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)
-    (e := .var 0 - .exp (-.var 0)) (lo := 0.5671432904097838 - 1e-15)
-    (hi := 0.5671432904097838 + 1e-15) (x₀ := 0.5671432904097838) (y := 0.63810374)
-    (by decide +kernel)
-  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg,
-    add_neg_eq_zero] using h
+  dyadic_unique_zero
 
 /-- **`x log x = 1` by a Krawczyk test computed in the kernel**: the equation has exactly one
 solution in `[x₀ - 10⁻¹⁴, x₀ + 10⁻¹⁴]` for `x₀ = 1.763222834351897` (the solution is
 `1 / W(1) = e^Ω`). The symbolic derivative `log x + x x⁻¹` uses the logarithm and the inverse in
-dyadic interval arithmetic; `y = 0.63817 ≈ 1 / (1 + log x₀)`. -/
+dyadic interval arithmetic; `y ≈ 1 / (1 + log x₀)` (by `dyadic_unique_zero`). -/
 theorem existsUnique_mul_log_eq_one_krawczyk :
     ∃! x : ℝ, x ∈ Icc (1.763222834351897 - 1e-14) (1.763222834351897 + 1e-14) ∧
       x * Real.log x = 1 := by
-  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)
-    (e := .var 0 * .log (.var 0) - 1) (lo := 1.763222834351897 - 1e-14)
-    (hi := 1.763222834351897 + 1e-14) (x₀ := 1.763222834351897) (y := 0.63817)
-    (by decide +kernel)
-  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg,
-    add_neg_eq_zero] using h
+  dyadic_unique_zero
 
 /-- **The circle and the hyperbola, by a Krawczyk test computed in the kernel**: the system
 `x² + y² = 4`, `x y = 1` has exactly one solution in the box of radius `10⁻¹³` around
 `(1.93185165257814, 0.51763809020504)` (the exact point is `(√(2 + √3), √(2 - √3))`). The
 Jacobian is computed symbolically and enclosed in dyadic interval arithmetic, with the
-approximate inverse `Y = [[0.27883877, -0.14942925], [-0.07471462, 0.55767754]]` of the Jacobian
-at the center (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`). Compare
-`ConvexAnalysis.existsUnique_circle_inter_hyperbola`, where the derivative and the bound on
-`‖1 - A F'(p)‖` are written by hand. -/
+approximate inverse `Y ≈ [[0.27883877, -0.14942925], [-0.07471462, 0.55767754]]` of the Jacobian
+at the center (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`, applied by
+`dyadic_unique_zero`). Compare `ConvexAnalysis.existsUnique_circle_inter_hyperbola`, where the
+derivative and the bound on `‖1 - A F'(p)‖` are written by hand. -/
 theorem existsUnique_circle_inter_hyperbola_krawczyk :
     ∃! x : Fin 2 → ℝ, (x 0 ∈ Icc (1.93185165257814 - 1e-13) (1.93185165257814 + 1e-13) ∧
       x 1 ∈ Icc (0.51763809020504 - 1e-13) (0.51763809020504 + 1e-13)) ∧
       x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := by
-  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest (prec := 60)
-    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
-    (lo := ![1.93185165257814 - 1e-13, 0.51763809020504 - 1e-13])
-    (hi := ![1.93185165257814 + 1e-13, 0.51763809020504 + 1e-13])
-    (x₀ := ![1.93185165257814, 0.51763809020504])
-    (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (by decide +kernel)
-  refine (existsUnique_congr fun x ↦ ?_).1 h
-  simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
-    Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
-  tauto
+  dyadic_unique_zero
 
 /-- **The circle and the hyperbola on a larger box, by the Hansen–Sengupta test**: the system
 `x² + y² = 4`, `x y = 1` has exactly one solution with `|x - 1.93185165257814| ≤ 1/2` and
 `|y - 0.51763809020504| ≤ 1/20`, and it lies in `[1.9246, 1.9391] × [0.5166, 0.5187]`. The dyadic
 Hansen–Sengupta test `ConvexAnalysis.RatArithExpr.hansenSenguptaTest` succeeds with the center and
-the preconditioner `Y` of `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`, where the
-Krawczyk test with the same data fails
-(`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`): the Gauss–Seidel sweep first
+the preconditioner `Y` of `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk` (the
+tactic `dyadic_unique_zero` computes its own center by Newton's method and `Y` to `12` digits,
+finds that the Krawczyk test fails with them and turns to this test); the Krawczyk test also
+fails with the hand-written data of
+`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`: the Gauss–Seidel sweep first
 narrows the side of `x` to about `[1.92466, 1.93904]` and then uses it in the row of `y`, which it
 narrows to about `[0.51660, 0.51868]`, while the Krawczyk operator keeps the full width `1/2` of
 `x` in the row of `y`
@@ -403,12 +395,6 @@ theorem existsUnique_circle_inter_hyperbola_hansenSengupta :
       x 1 ∈ Icc (0.51763809020504 - 0.05) (0.51763809020504 + 0.05) →
       x 0 ^ 2 + x 1 ^ 2 = 4 → x 0 * x 1 = 1 →
       x 0 ∈ Icc 1.9246 1.9391 ∧ x 1 ∈ Icc 0.5166 0.5187 := by
-  have h := RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest (prec := 60)
-    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
-    (lo := ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05])
-    (hi := ![1.93185165257814 + 0.5, 0.51763809020504 + 0.05])
-    (x₀ := ![1.93185165257814, 0.51763809020504])
-    (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (by decide +kernel)
   have he := fun x ↦ RatArithExpr.mem_Icc_of_hansenSenguptaEnclosureTest (prec := 60) (x := x)
     (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
     (lo := ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05])
@@ -421,17 +407,13 @@ theorem existsUnique_circle_inter_hyperbola_hansenSengupta :
       x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := fun x ↦ by
     simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
       Fin.forall_fin_two, add_neg_eq_zero]
-  constructor
-  · refine (existsUnique_congr fun x ↦ ?_).1 h
-    rw [hF]
-    simp [Pi.le_def, Fin.forall_fin_two]
-    tauto
-  · intro x h₀ h₁ h₂ h₃
-    have hx := he x ⟨fun i ↦ ?_, fun i ↦ ?_⟩ ((hF x).2 ⟨h₂, h₃⟩)
-    · simp only [mem_Icc, Pi.le_def, Fin.forall_fin_two] at hx
-      norm_num at hx ⊢
-      exact ⟨⟨hx.1.1, hx.2.1⟩, hx.1.2, hx.2.2⟩
-    all_goals fin_cases i <;> norm_num at h₀ h₁ ⊢ <;> linarith [h₀.1, h₀.2, h₁.1, h₁.2]
+  -- `dyadic_unique_zero` tries the Krawczyk test, which fails, and then the Hansen–Sengupta test
+  refine ⟨by dyadic_unique_zero, fun x h₀ h₁ h₂ h₃ ↦ ?_⟩
+  have hx := he x ⟨fun i ↦ ?_, fun i ↦ ?_⟩ ((hF x).2 ⟨h₂, h₃⟩)
+  · simp only [mem_Icc, Pi.le_def, Fin.forall_fin_two] at hx
+    norm_num at hx ⊢
+    exact ⟨⟨hx.1.1, hx.2.1⟩, hx.1.2, hx.2.2⟩
+  all_goals fin_cases i <;> norm_num at h₀ h₁ ⊢ <;> linarith [h₀.1, h₀.2, h₁.1, h₁.2]
 
 /-- **The Krawczyk test fails where the Hansen–Sengupta test succeeds**: on the box of
 `ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`, with the same center,
@@ -782,7 +764,10 @@ theorem exists_roots_sq_eq_I : ∃ x : Fin 2 → ℂ, Function.Injective x ∧
 
 The tests of `ConvexAnalysis.IntervalBranchAndBound` bisect a box until the natural interval
 extension or the mean value form of an expression proves the bound on every piece. As above,
-`decide +kernel` checks the computation and `simp` and `ring` translate the expressions. -/
+`decide +kernel` checks the computation; the tactic `dyadic_bound` (`ConvexAnalysis.IntervalTactic`)
+builds the expressions from the statement and chooses the width of the mean value form, and the
+camel function is translated by hand (`simp` and `ring`), since its fast form is not the one in
+the statement. -/
 
 /-- The **six-hump camel function** `(4 - 2.1 x² + x⁴ / 3) x² + x y + (-4 + 4 y²) y²`, a standard
 test function of global optimization. On `[-2, 2] × [-1, 1]` it has six local minima, and its
@@ -844,48 +829,36 @@ theorem exists_isMinOn_sixHumpCamel :
 
 /-- **A strict upper bound with the exponential, by branch and bound**: `x e⁻ˣ < 0.3679` for
 `0 ≤ x ≤ 10`; the maximum is `1/e = 0.36787944…` at `x = 1`, so the margin is about `2 · 10⁻⁵`.
-The strict upper bound test `ConvexAnalysis.RatArithExpr.strictUpperBoundTest` succeeds mostly by
-the mean value form (on `26` of the `31` final pieces; the natural extension alone needs `1755`
-boxes instead of `61`; `ConvexAnalysis.RatArithExpr.eval_lt_of_strictUpperBoundTest`); the
-kernel check takes about `2.4` seconds, most of it in the dyadic exponential. -/
+The strict upper bound test `ConvexAnalysis.RatArithExpr.strictUpperBoundTest`, applied by
+`dyadic_bound`, succeeds mostly by the mean value form (the natural extension alone needs more
+than `1700` boxes, while the tactic needs `85`, with the mean value form on pieces of width at
+most `5/128`; `ConvexAnalysis.RatArithExpr.eval_lt_of_strictUpperBoundTest`); the kernel check
+takes about `3` seconds, most of it in the dyadic exponential. -/
 theorem mul_exp_neg_lt : ∀ x ∈ Icc (0 : ℝ) 10, x * Real.exp (-x) < 0.3679 := by
-  have h := RatArithExpr.eval_lt_of_strictUpperBoundTest (prec := 30)
-    (e := .var 0 * .exp (-.var 0)) (lo := ![0]) (hi := ![10]) (c := 0.3679) (depth := 40)
-    (mvfWidth := 4) (by decide +kernel)
-  intro x hx
-  simpa [RatArithExpr.toArithExpr, ArithExpr.eval] using
-    h ![x] ⟨fun i ↦ by fin_cases i; simp [hx.1], fun i ↦ by fin_cases i; simp [hx.2]⟩
+  dyadic_bound
 
 /-- **A polynomial bounded below, by branch and bound**: `(x - 1)(x - 2)(x - 3)(x - 4) > -1.01`
 for `0 ≤ x ≤ 5`; the minimum `-1` is attained at `x = (5 ± √5) / 2`. The strict lower bound test
-`ConvexAnalysis.RatArithExpr.strictLowerBoundTest` succeeds
+`ConvexAnalysis.RatArithExpr.strictLowerBoundTest` succeeds by `dyadic_bound`
 (`ConvexAnalysis.RatArithExpr.lt_eval_of_strictLowerBoundTest`); the kernel check takes about
 `1` second. -/
 theorem lt_sub_one_mul_sub_two_mul_sub_three_mul_sub_four :
     ∀ x ∈ Icc (0 : ℝ) 5, -1.01 < (x - 1) * (x - 2) * (x - 3) * (x - 4) := by
-  have h := RatArithExpr.lt_eval_of_strictLowerBoundTest (prec := 30)
-    (e := (.var 0 - 1) * (.var 0 - 2) * (.var 0 - 3) * (.var 0 - 4)) (lo := ![0]) (hi := ![5])
-    (c := -1.01) (depth := 40) (mvfWidth := 4) (by decide +kernel)
-  intro x hx
-  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg] using
-    h ![x] ⟨fun i ↦ by fin_cases i; simp [hx.1], fun i ↦ by fin_cases i; simp [hx.2]⟩
+  dyadic_bound
 
 /-- **A near miss excluded by branch and bound**: the system `x² + y² = 1`, `x y = 0.51` has no
 real solution. On the unit circle `x y ≤ 1/2`, with equality at `±(1/√2, 1/√2)`, where both
 equations hold up to `0.01`. Every solution lies in `[-1, 1]²`, and the exclusion test
 `ConvexAnalysis.RatArithExpr.exclusionTest` with the natural interval extension shows that one of
 the two equations fails on every piece of a bisection of `[-1, 1]²`
-(`ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`); the kernel check takes about
-`1.2` seconds. (The inequality `2 x y ≤ x² + y²` proves the statement by hand.) -/
+(`ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`, applied by `dyadic_bound`
+to `¬ (x² + y² = 1 ∧ x y = 0.51)`); the kernel check takes about `1.5` seconds. (The inequality
+`2 x y ≤ x² + y²` proves the statement by hand.) -/
 theorem not_exists_sq_add_sq_eq_one_and_mul_eq :
     ¬ ∃ x y : ℝ, x ^ 2 + y ^ 2 = 1 ∧ x * y = 0.51 := by
-  have h := RatArithExpr.forall_exists_ne_zero_of_exclusionTest (prec := 30)
-    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 1, .var 0 * .var 1 - .const 0.51]) (lo := ![-1, -1])
-    (hi := ![1, 1]) (depth := 40) (mvfWidth := 0) (by decide +kernel)
+  have h : ∀ x ∈ Icc (-1 : ℝ) 1, ∀ y ∈ Icc (-1 : ℝ) 1, ¬ (x ^ 2 + y ^ 2 = 1 ∧ x * y = 0.51) := by
+    dyadic_bound
   rintro ⟨x, y, h₁, h₂⟩
-  obtain ⟨k, hk⟩ := h ![x, y]
-    ⟨fun i ↦ by fin_cases i <;> simp <;> nlinarith [sq_nonneg x, sq_nonneg y],
-      fun i ↦ by fin_cases i <;> simp <;> nlinarith [sq_nonneg x, sq_nonneg y]⟩
-  fin_cases k <;> simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, h₁, h₂] at hk
+  exact h x ⟨by nlinarith, by nlinarith⟩ y ⟨by nlinarith, by nlinarith⟩ ⟨h₁, h₂⟩
 
 end ConvexAnalysis

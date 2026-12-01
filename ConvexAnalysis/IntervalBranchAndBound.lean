@@ -35,7 +35,8 @@ has no zero in a box.
   used.
 * `ConvexAnalysis.RatArithExpr.lowerBoundTest`, `ConvexAnalysis.RatArithExpr.strictLowerBoundTest`,
   `ConvexAnalysis.RatArithExpr.upperBoundTest`, `ConvexAnalysis.RatArithExpr.strictUpperBoundTest`:
-  the **bound tests** for `c ≤ e`, `c < e`, `e ≤ c` and `e < c` on a rational box, by bisection.
+  the **bound tests** for `c ≤ e`, `c < e`, `e ≤ c` and `e < c` on a rational box, by bisection;
+  `ConvexAnalysis.RatArithExpr.neTest` for `e ≠ c`.
 * `ConvexAnalysis.RatArithExpr.exclusionTest`: the **exclusion test** for a system of equations:
   on every piece some component of the system has an enclosure without `0`.
 * `ConvexAnalysis.RatArithExpr.minimumTest`: the **verified global minimum test**: a point
@@ -51,7 +52,8 @@ has no zero in a box.
   `ConvexAnalysis.RatArithExpr.lt_eval_of_strictLowerBoundTest`,
   `ConvexAnalysis.RatArithExpr.eval_le_of_upperBoundTest`,
   `ConvexAnalysis.RatArithExpr.eval_lt_of_strictUpperBoundTest`: if a bound test returns `true`,
-  the bound holds at every point of the box.
+  the bound holds at every point of the box; `ConvexAnalysis.RatArithExpr.eval_ne_of_neTest` for
+  `e ≠ c`.
 * `ConvexAnalysis.RatArithExpr.forall_exists_ne_zero_of_exclusionTest`: if the exclusion test
   returns `true`, the system has no zero in the box.
 * `ConvexAnalysis.RatArithExpr.exists_isMinOn_of_minimumTest`,
@@ -422,6 +424,22 @@ theorem eval_lt_of_strictUpperBoundTest
     ∀ x ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)), e.toArithExpr.eval x < c :=
   forall_of_boundTest (fun _ _ hb _ _ hy ↦
     hy.trans_lt (Rat.cast_lt.2 (of_decide_eq_true hb))) h
+
+/-- The **test for `e(x) ≠ c`** on the box `[lo, hi]`: the bisection test in which a piece passes
+if the enclosure of `e` lies strictly on one side of `c`
+(`ConvexAnalysis.RatArithExpr.eval_ne_of_neTest`). -/
+def neTest (prec : ℕ) (e : RatArithExpr (Fin n)) (lo hi : Fin n → ℚ) (c : ℚ) (depth : ℕ)
+    (mvfWidth : ℚ) : Bool :=
+  boundTest prec e (fun a b ↦ decide (c < a.toRat ∨ b.toRat < c)) lo hi depth mvfWidth
+
+/-- **A verified exclusion of a value**: if the test `ConvexAnalysis.RatArithExpr.neTest`
+succeeds, then `e(x) ≠ c` for every `x` in the box `[lo, hi]`. -/
+theorem eval_ne_of_neTest (h : neTest prec e lo hi c depth mvfWidth = true) :
+    ∀ x ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)), e.toArithExpr.eval x ≠ c :=
+  forall_of_boundTest (Q := fun y ↦ y ≠ c) (fun a b hab y hay hyb hyc ↦ by
+    rcases of_decide_eq_true hab with h | h
+    · exact (Rat.cast_lt.2 h).not_ge (hyc ▸ hay)
+    · exact (Rat.cast_lt.2 h).not_ge (hyc ▸ hyb)) h
 
 /-- The **exclusion test** for the system `F : Fin m → RatArithExpr (Fin n)` on the box
 `[lo, hi]`: the bisection test of depth `depth` in which a piece passes if the enclosure of some

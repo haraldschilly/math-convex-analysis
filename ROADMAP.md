@@ -433,8 +433,8 @@ something about verified global optimization.
   ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). A dyadic
   Hansen–Sengupta test (`existsUnique_eq_zero_of_hansenSenguptaTest`; circle ∩ hyperbola on a box of half-widths
   `1/2 × 1/20`, where the Krawczyk test fails, in about 0.09 s, and the enclosure `[1.9246, 1.9391] × [0.5166, 0.5187]`
-  of the solution from the operator, in about 0.07 s). Not done: automatic
-  reification of real expressions
+  of the solution from the operator, in about 0.07 s). Automatic reification of real expressions: see the
+  tactics below
 - [x] **dyadic bound tests and branch and bound** (`IntervalBranchAndBound.lean`): bisection of dyadic boxes along a
   widest side (`DyadicInterval.bisect`) and the adaptive bisection test `DyadicInterval.allPieces` (structural
   recursion on a depth bound, evaluated by the kernel, `forall_of_allPieces`); the mean value form computed in dyadic
@@ -450,7 +450,27 @@ something about verified global optimization.
   kernel, monotonicity and Newton-based pruning, a verified simplification of the derivative expressions (they are
   evaluated unsimplified), a lighter dyadic interval type for the kernel; continuity from the final pieces instead
   of the natural extension on the whole box (the minimum test needs the latter, which fails for `(x² - x + 1)⁻¹` on
-  `[0, 1]`); one-variable `_real` forms of the bound tests and default values for `prec`, `depth`, `mvfWidth`
+  `[0, 1]`). One-variable forms and default values for `prec`, `depth`, `mvfWidth` are provided by the tactic
+  `dyadic_bound` below
+- [x] **reification and tactics** (`IntervalTactic.lean`, 2026-12-01): proof-producing reification of real terms
+  (rational constants found by `norm_num`, the variables, `+`, `-`, `*`, `/`, `⁻¹`, natural, integer and
+  integer-valued real powers, `exp`, `log`, `√`, `|·| = √(·²)`, unfolding of other definitions) into
+  `RatArithExpr` with a proof of `e.toArithExpr.eval v = t` (lemmas `RatArithExpr.eval_add_of`, …). The tactic
+  `dyadic_bound` proves `∀ x ∈ Icc a b, f x < c` (also `≤`, `>`, `≥`, `≠`, conjunctions and `¬ (f₁ = g₁ ∧ …)`,
+  the latter by the exclusion test) for one or several real variables or `x : Fin n → ℝ` (boxes `Icc ![…] ![…]`, `Icc 0 1`, or coordinatewise);
+  `dyadic_unique_zero` proves `∃! x ∈ Icc a b, f x = g x` and square systems on boxes in `Fin n → ℝ` (given as
+  `x ∈ Icc L H` or coordinatewise) by the Krawczyk test or, if it fails, the Hansen–Sengupta test. The tests run
+  first in compiled code in the elaborator: `x₀` by Newton's method and `Y` by inverting the Jacobian in floating
+  point, the precision from the box, the width of the mean value form as the cheapest of six, a budget of boxes,
+  and error messages with the failing box and, if one is found, a point that refutes the bound; then
+  `decide +kernel`. Options `(prec := …) (depth := …) (mvfWidth := …) (maxBoxes := …)`. Seven examples of
+  `ComputerAssistedProofs.lean` now use the tactics (statements unchanged; kernel times within about 25 % of
+  the hand-written proofs in both directions: `x e⁻ˣ < 0.3679` 3.2 s against 2.9 s, the quartic 0.9 s against
+  1.2 s, the exclusion 1.6 s against 1.35 s in the same run; the Krawczyk examples as fast or faster, without the
+  `simp` translation); tests with error messages in `IntervalTacticTests.lean`. New test
+  `RatArithExpr.neTest` for `e ≠ c`. Not done: trigonometric functions (no `ArithExpr` constructor), other real
+  powers, open boxes, boxes depending on other variables, `∃!` in several separate variables, a tactic for global
+  minima, complex zeros with automatic splitting into real and imaginary parts
 
 ## M12. Smoothing and lower complexity bounds
 
