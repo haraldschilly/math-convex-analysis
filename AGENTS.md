@@ -1,11 +1,12 @@
 # Notes for coding agents
 
 ## Before you write Lean
-- Read `DESIGN.md` (setting, `EReal`, names, proof standards) and `ROADMAP.md` (what is done, what is next).
+- Read `DESIGN.md` (setting, `EReal`, names, proof standards, relation to Mathlib) and `ROADMAP.md`
+  (what is done, what is next).
 - Before you start a topic, check that Mathlib master does not already have it and that no open Mathlib
   PR covers it (`gh search prs --repo leanprover-community/mathlib4 <topic>`). Look also at optlib and
-  ReasBook (`README.md`), whose proofs may be adapted with attribution. Record what you find in `DESIGN.md`
-  or `ROADMAP.md`.
+  ReasBook (`README.md`), whose proofs may be adapted with attribution. Record what you find in the module
+  docstring, and update section 7 of `DESIGN.md` if a Mathlib PR is worth following.
 - Cite the reference text by result, `[BC, Theorem 5.5][BC]`, and by chapter, `[BC, Chapter 5][BC]`, only where no
   single result fits. Give a theorem number only after you have checked it against the book. If the library's
   statement is more general than the cited one or a special case of it, say so in the docstring.

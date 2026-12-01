@@ -10,7 +10,7 @@ value, and every result proved twice inside the library can drift apart. This re
 current, repairs what the update breaks, and then replaces our proofs by Mathlib's (or by one proof
 of ours) wherever that does not weaken a statement.
 
-Read `AGENTS.md`, `DESIGN.md` (sections 5 and 6: names, the dated "Mathlib has no …" searches and
+Read `AGENTS.md`, `DESIGN.md` (section 5, names, and section 7: what the library adds to Mathlib and
 the tracked Mathlib PRs) and the Reviews section of `ROADMAP.md` first. All the usual rules hold:
 `--wfail`, no `sorry`, docstrings, English, 100-character lines.
 
@@ -46,14 +46,14 @@ and the state of every Mathlib PR number named in `DESIGN.md`, `ROADMAP.md` and 
 over-reports; read it for:
 
 - **Tracked PRs that were merged** (for example `LipschitzSmoothWith`, `CocoerciveWith`, Mathlib's
-  subgradients). `DESIGN.md` says for each what we do when it lands: usually a bridge lemma from
-  Mathlib's form, or switching to Mathlib's definition and deleting ours. Switching a definition is a
+  subgradients). The table in `DESIGN.md`, section 7, says for each what we do when it lands:
+  usually a bridge lemma from Mathlib's form, or switching to Mathlib's definition and deleting ours. Switching a definition is a
   design change: propose it with a sketch of the consequences, do not do it unasked.
 - **New Mathlib results in our areas** (convexity, conjugates, subgradients, inner product spaces,
   weak topologies, fixed points, `EReal`, semicontinuity): compare them with our files.
-- **Claims in `DESIGN.md` that Mathlib lacks something**: re-check each dated "Mathlib has no …"
-  claim against the new Mathlib, and update its date and Mathlib commit, or act on it if it no longer
-  holds.
+- **Claims that Mathlib lacks something**: re-check the list in `DESIGN.md`, section 7, and the
+  "Mathlib has no …" notes in module docstrings against the new Mathlib, and act on any that no
+  longer holds.
 
 ## Phase 3: dock onto Mathlib
 
@@ -101,7 +101,7 @@ keep the statement and derive it.
   checks them as `AGENTS.md` says: give it the diff, `DESIGN.md` and `ROADMAP.md`, not your
   conclusions, and ask it to compare old and new statements (`git show <old>:<file>`) so that nothing
   got weaker. Fix its findings.
-- Record: in `DESIGN.md`, updated dated Mathlib searches and any decision on tracked PRs; in
+- Record: in `DESIGN.md`, section 7, changes to the list and the tracked PRs; in
   `ROADMAP.md`, a Reviews entry with the Mathlib commits (old..new), what was replaced, removed or
   derived, line counts before and after (`wc -l ConvexAnalysis/*.lean`), and what was left and why;
   `README.md` if file contents changed.

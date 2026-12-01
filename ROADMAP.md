@@ -331,7 +331,7 @@ Kantorovich theorem first.
 
 Further open items: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain
 rule for Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC]
-citations checked against the book (done on 2026-11-30, see `DESIGN.md`, section 2); the paper.
+citations checked against the book (done on 2026-11-30); the paper.
 
 ## M11. Interval and ball arithmetic
 
@@ -980,7 +980,7 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   the note that it assumes an enclosure of the whole solution set, which the intersected sweep does not give; (9)
   `existsUnique_eq_zero_of_hansenSengupta` and `_pderiv` take `hx₀` before the enclosure `hb` of `Y f(x₀)`, as the
   Krawczyk forms; (10) `exists_ne_zero_of_exclusionTest` renamed `forall_exists_ne_zero_of_exclusionTest`. Left:
-  Hansen–Sengupta pruning inside `allPieces` (the exclusion form fits as a predicate on dyadic boxes, see `DESIGN.md`,
+  Hansen–Sengupta pruning inside `allPieces` (the exclusion form fits as a predicate on dyadic boxes, see the module docstring,
   but a preconditioner per piece needs an approximate inverse computed in the kernel); extended division for
   `0 ∈ Gᵢᵢ`.
 - 2026-12-01, complex roots and reification tactic review (`ComplexRoots.lean` and the `RadiiPolynomial.lean` changes,
@@ -1004,4 +1004,4 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   with tests; `dyadic_unique_zero` already reported such a box as degenerate (now tested); (6) `Z₂` is written with
   `normBound a ≥ ‖a‖` in the module and here; (7) `sqrt_le_add_div` by Mathlib's `two_mul_le_add_sq`. Left: the name
   `exists_eval_eq_zero_of_rootDiscTest` (with `IsRoot` the conclusion would mix `IsRoot` with `eval` in the derivative
-  and need an extra `simp` step; see `DESIGN.md`).
+  and need an extra `simp` step).
