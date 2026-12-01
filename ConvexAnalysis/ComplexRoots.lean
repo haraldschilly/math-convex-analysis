@@ -476,11 +476,13 @@ theorem existsUnique_eval_eq_zero_of_rootDiscTest {p : List GaussRat} {z₀ a : 
 (`p` has length at most `n + 1` after its trailing zeros are removed by
 `ConvexAnalysis.CoeffList.trim`), `n > 0`, the disc test `ConvexAnalysis.GaussRat.rootDiscTest`
 succeeds for each center `c i` with the approximate inverse `a i` and the radius `r i` (as
-existence and uniqueness radius), and the discs are disjoint, `(r i + r j)² < ‖c i - c j‖²` for `i < j`.
+existence and uniqueness radius), and the discs are disjoint, `(r i + r j)² < ‖c i - c j‖²` for
+`i < j`.
 Soundness: `ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest`. -/
 def rootsTest {n : ℕ} (p : List GaussRat) (c a : Fin n → GaussRat) (r : Fin n → ℚ) : Bool :=
   decide (0 < n ∧ (CoeffList.trim p).length ≤ n + 1 ∧
-    (∀ i, rootDiscTest p (c i) (a i) (r i) (r i) = true) ∧ ∀ i j : Fin n, i < j → (r i + r j) * (r i + r j) < QuadraticAlgebra.norm (c i - c j))
+    (∀ i, rootDiscTest p (c i) (a i) (r i) (r i) = true) ∧
+    ∀ i j : Fin n, i < j → (r i + r j) * (r i + r j) < QuadraticAlgebra.norm (c i - c j))
 
 /- Trailing zero coefficients are removed before the degree is checked: `z² - 1` with the
 coefficient list `[-1, 0, 1, 0]` has its two roots `±1` in discs of radius `1/10`. -/
