@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.IterateConvergence
 public import ConvexAnalysis.Minty
+public import ConvexAnalysis.UniformConvexity
 
 /-!
 # Splitting methods for the sum of two maximal monotone operators
@@ -78,6 +79,15 @@ follows from the Krasnosel'skiĭ–Mann theorem in `Fejer.lean`.
   ([BC, Corollary 28.3 (i)–(iv)][BC], without the dual problem); the residual tends to `0`
   (`ConvexAnalysis.douglasRachford_tendsto_sub`).
 * In finite dimension all these sequences converge in norm: the names without `toWeakSpace`.
+* `ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone` and
+  `ConvexAnalysis.IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone`: **strong
+  convergence for uniformly monotone operators**. If `A` or `B` is uniformly monotone on bounded
+  sets (`ConvexAnalysis.IsUniformlyMonotoneOnBounded`), for example strongly monotone, then `A + B`
+  has exactly one zero, and the forward–backward iterates ([BC, Theorem 26.14 (iii)][BC]) and the
+  Douglas–Rachford shadow sequences ([BC, Theorem 26.11 (vi)][BC]) converge to it in norm. For
+  `f + g`: `ConvexAnalysis.forwardBackward_relaxed_tendsto_of_uniformlyMonotone`
+  ([BC, Corollary 28.9 (iii)][BC]) and `ConvexAnalysis.douglasRachford_tendsto_of_uniformlyMonotone`
+  ([BC, Corollary 28.3 (v)][BC]).
 
 ## Implementation notes
 
@@ -113,7 +123,8 @@ which needs only Minty's theorem
 ## Tags
 
 operator splitting, forward–backward splitting, Douglas–Rachford splitting, maximal monotone
-operator, resolvent, cocoercive operator, Krasnosel'skiĭ–Mann iteration, weak convergence
+operator, resolvent, cocoercive operator, Krasnosel'skiĭ–Mann iteration, weak convergence,
+uniformly monotone operator, strong convergence
 -/
 
 @[expose] public section
@@ -805,5 +816,323 @@ theorem douglasRachford_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexFun
     tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
 end DouglasRachfordMin
+
+section UniformlyMonotone
+
+variable {x : ℕ → H}
+
+/-- If `‖a k‖ ≤ M` for all `k` and `b k → 0`, then `⟪a k, b k⟫ → 0`. -/
+private theorem tendsto_inner_zero_of_norm_le {a b : ℕ → H} {M : ℝ} (ha : ∀ k, ‖a k‖ ≤ M)
+    (hb : Tendsto b atTop (𝓝 0)) : Tendsto (fun k ↦ ⟪a k, b k⟫_ℝ) atTop (𝓝 0) := by
+  refine squeeze_zero_norm (fun k ↦ ?_) (by simpa using hb.norm.const_mul M)
+  rw [Real.norm_eq_abs]
+  exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ha k) (norm_nonneg _))
+
+omit [InnerProductSpace ℝ H] in
+/-- A sequence within distance `M` of `p`, together with `p`, is a bounded set. -/
+private theorem isBounded_insert_range {s : ℕ → H} {p : H} {M : ℝ} (h : ∀ k, ‖s k - p‖ ≤ M) :
+    IsBounded (insert p (range s)) := by
+  refine (isBounded_iff_forall_norm_le.2 ⟨M + ‖p‖, ?_⟩).insert p
+  rintro _ ⟨k, rfl⟩
+  have h1 := norm_le_norm_add_norm_sub' (s k) p
+  have h2 := h k
+  linarith
+
+/-- A `1 / L`-cocoercive single-valued operator, `L ≥ 0`, is monotone. -/
+private theorem isMonotoneOp_singleton_of_cocoercive {B : H → H} {L : ℝ} (hL0 : 0 ≤ L)
+    (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) :
+    IsMonotoneOp fun x ↦ ({B x} : Set H) := by
+  refine isMonotoneOp_singleton_iff.2 fun x y ↦ ?_
+  rw [real_inner_comm]
+  by_contra hneg
+  rw [not_le] at hneg
+  have h1 : ‖B x - B y‖ ^ 2 ≤ 0 := (hB x y).trans (mul_nonpos_of_nonneg_of_nonpos hL0 hneg.le)
+  have h2 : B x - B y = 0 := by
+    rw [← norm_eq_zero]
+    nlinarith [norm_nonneg (B x - B y)]
+  rw [h2, inner_zero_left] at hneg
+  exact lt_irrefl _ hneg
+
+variable [CompleteSpace H]
+
+/-- **Strong convergence of the forward–backward method for uniformly monotone operators**
+[BC, Theorem 26.14 (iii)][BC] (there for `L > 0`): under the hypotheses of
+`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_exists_tendsto_toWeakSpace`, if `A` or
+`B` is uniformly monotone on bounded sets, then `A + B` has exactly one zero `z`, and the iterates
+converge to it in norm. Strongly monotone operators are uniformly monotone on bounded sets
+(`ConvexAnalysis.IsStronglyMonotone.isUniformlyMonotoneOnBounded`). -/
+theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
+    {B : H → H} {L : ℝ} (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
+    (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
+    {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (forwardBackwardStep A B γ (x k) - x k))
+    {xs : H} (hxs : 0 ∈ A xs + {B xs})
+    (hunif : IsUniformlyMonotoneOnBounded A ∨ IsUniformlyMonotoneOnBounded fun x ↦ {B x}) :
+    ∃ z, {z' | 0 ∈ A z' + {B z'}} = {z} ∧ Tendsto x atTop (𝓝 z) := by
+  have hBmono := isMonotoneOp_singleton_of_cocoercive hL0 hB
+  have hsumU : IsUniformlyMonotoneOnBounded fun x ↦ A x + {B x} :=
+    hunif.elim (fun h ↦ h.add hBmono) (fun h ↦ h.add_left hA.1)
+  obtain ⟨z, hz, hxz⟩ :=
+    hA.forwardBackward_relaxed_exists_tendsto_toWeakSpace hL0 hB hγ hγL hρ hsum hx hxs
+  refine ⟨z, (hsumU.subsingleton_setOf_mem 0).eq_singleton_of_mem hz, ?_⟩
+  -- the residual `T (x k) - x k` and `B (x k) - B z` tend to `0`
+  have hT := hA.isAveraged_forwardBackwardStep hL0 hB hγ hγL
+  have hfix : forwardBackwardStep A B γ z = z :=
+    (hA.resolventMap_const_smul_sub_smul_eq_self_iff hγ).2 hz
+  have hinv : (2 / (4 - γ * L))⁻¹ = 2 - γ * L / 2 := by
+    rw [inv_div]
+    ring
+  have hρ' : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 / (4 - γ * L))⁻¹ := by
+    rw [hinv]
+    exact hρ
+  have hsum' : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * ((2 / (4 - γ * L))⁻¹ - ρ k)) atTop
+      atTop := by
+    rw [hinv]
+    exact hsum
+  have hres := hT.krasnoselskiiMann_tendsto_sub ⟨z, hfix⟩ hρ' hsum' hx
+  have hBx : Tendsto (fun k ↦ B (x k) - B z) atTop (𝓝 0) := by
+    simpa using (hA.forwardBackward_relaxed_tendsto_apply hL0 hB hγ hγL hρ hsum hx hz).sub_const
+      (B z)
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hxz)
+  have hxb : ∀ k, ‖x k - z‖ ≤ R + ‖z‖ := fun k ↦
+    (norm_sub_le _ _).trans (by linarith [hR (x k) ⟨k, rfl⟩])
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  rcases hunif with hU | hU
+  · -- `A` uniformly monotone: `φ ‖p k - z‖ ≤ ⟪p k - z, (x k - p k) / γ - (B (x k) - B z)⟫`
+    set p := fun k ↦ forwardBackwardStep A B γ (x k) with hp_def
+    have hpb : ∀ k, ‖p k - z‖ ≤ R + ‖z‖ := fun k ↦ by
+      have h := hT.lipschitzWith.norm_sub_le (x k) z
+      rw [hfix, NNReal.coe_one, one_mul] at h
+      exact h.trans (hxb k)
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hpb)
+    have ha : ∀ k, γ⁻¹ • (x k - γ • B (x k) - p k) ∈ A (p k) := fun k ↦
+      (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 ((hA.const_smul hγ).sub_resolventMap_mem _)
+    have hz' : -B z ∈ A z := by
+      obtain ⟨a, ha, b, hb, hab⟩ := hz
+      rw [mem_singleton_iff] at hb
+      subst hb
+      have hab' : a + B z = 0 := hab
+      rwa [eq_neg_of_add_eq_zero_left hab'] at ha
+    have hle : ∀ k, φ ‖p k - z‖ ≤ ⟪p k - z, γ⁻¹ • (x k - p k) - (B (x k) - B z)⟫_ℝ := by
+      intro k
+      have h := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) (ha k) hz'
+      rwa [show γ⁻¹ • (x k - γ • B (x k) - p k) - -B z = γ⁻¹ • (x k - p k) - (B (x k) - B z) by
+        rw [show x k - γ • B (x k) - p k = (x k - p k) - γ • B (x k) by abel, smul_sub,
+          inv_smul_smul₀ hγ.ne']
+        abel] at h
+    have hxp : Tendsto (fun k ↦ x k - p k) atTop (𝓝 0) := by
+      simpa using hres.neg
+    have hp0 : Tendsto (fun k ↦ ‖p k - z‖) atTop (𝓝 0) := by
+      refine hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle (tendsto_inner_zero_of_norm_le hpb ?_)
+      simpa using (hxp.const_smul γ⁻¹).sub hBx
+    refine squeeze_zero (fun k ↦ norm_nonneg _)
+      (fun k ↦ norm_sub_le_norm_sub_add_norm_sub (x k) (p k) z) ?_
+    simpa using hxp.norm.add hp0
+  · -- `B` uniformly monotone: `φ ‖x k - z‖ ≤ ⟪x k - z, B (x k) - B z⟫`
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hxb)
+    exact hφ.tendsto_zero (fun k ↦ norm_nonneg _)
+      (fun k ↦ hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) (mem_singleton _)
+        (mem_singleton _))
+      (tendsto_inner_zero_of_norm_le hxb hBx)
+
+/-- **Strong convergence of the forward–backward method for uniformly monotone operators**
+[BC, Theorem 26.14 (iii)][BC] (the case `ρ k = 1`; there for `L > 0`): for a maximal monotone
+`A`, a `1 / L`-cocoercive `B` (`L ≥ 0`), a step `0 < γ < 2 / L` and a zero of `A + B`, if `A` or
+`B` is uniformly monotone on bounded sets, then the iterates `x (k + 1) = J_{γ A} (x k - γ B x k)`
+converge in norm to the unique zero of `A + B`. -/
+theorem IsMaximalMonotone.forwardBackward_tendsto_of_uniformlyMonotone
+    {B : H → H} {L : ℝ} (hA : IsMaximalMonotone A) (hL0 : 0 ≤ L)
+    (hB : ∀ x y, ‖B x - B y‖ ^ 2 ≤ L * ⟪B x - B y, x - y⟫_ℝ) (hγ : 0 < γ) (hγL : γ * L < 2)
+    (hx : ∀ k, x (k + 1) = forwardBackwardStep A B γ (x k))
+    {xs : H} (hxs : 0 ∈ A xs + {B xs})
+    (hunif : IsUniformlyMonotoneOnBounded A ∨ IsUniformlyMonotoneOnBounded fun x ↦ {B x}) :
+    ∃ z, {z' | 0 ∈ A z' + {B z'}} = {z} ∧ Tendsto x atTop (𝓝 z) := by
+  refine hA.forwardBackward_relaxed_tendsto_of_uniformlyMonotone hL0 hB hγ hγL (ρ := fun _ ↦ 1)
+    (fun _ ↦ ⟨zero_le_one, by linarith⟩) ?_ (fun k ↦ by rw [hx k, one_smul, add_sub_cancel])
+    hxs hunif
+  simp only [one_mul, sum_const, card_range, nsmul_eq_mul]
+  exact tendsto_natCast_atTop_atTop.atTop_mul_const (by linarith)
+
+/-- **Strong convergence of the proximal gradient method for uniformly monotone `∂g` or `f'`**
+([BC, Corollary 28.9 (iii)][BC], with `f` and `g` exchanged and `L > 0` there): under the
+hypotheses of `ConvexAnalysis.forwardBackward_relaxed_exists_tendsto_toWeakSpace`, if `∂g` or `f'`
+is uniformly monotone on bounded sets, then `f + g` has exactly one minimizer `z`, and the iterates
+converge to it in norm. [BC] assumes uniform convexity of `g` or `f` on bounded sets, which gives
+the hypothesis here by [BC, Example 22.5][BC]; for a global modulus this is
+`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`. The proof applies
+`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone` to
+`A = ∂g` and `B = f'`. -/
+theorem forwardBackward_relaxed_tendsto_of_uniformlyMonotone {f : H → ℝ} {f' : H → H} {L : ℝ}
+    {g : H → EReal} (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L < 2)
+    {ρ : ℕ → ℝ} (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) (2 - γ * L / 2))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - γ * L / 2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (proxGradStep f' g γ (x k) - x k)) {xs : H}
+    (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs)
+    (hunif : IsUniformlyMonotoneOnBounded (subdifferential g) ∨
+      IsUniformlyMonotoneOnBounded fun x ↦ {f' x}) :
+    ∃ z, {z' | IsMinOn (fun w ↦ (f w : EReal) + g w) univ z'} = {z} ∧ Tendsto x atTop (𝓝 z) := by
+  rw [proxGradStep_eq_forwardBackwardStep hg hglsc hgp hγ] at hx
+  have hA := hg.isMaximalMonotone_subdifferential hglsc hgp
+  obtain ⟨z, hz, hxz⟩ := hA.forwardBackward_relaxed_tendsto_of_uniformlyMonotone hL0
+    (norm_sub_sq_le_mul_inner hf hf' hL) hγ hγL hρ hsum hx
+    ((zero_mem_subdifferential_add_singleton_iff hf (hf' xs) hg hgp).2 hxs) hunif
+  refine ⟨z, ?_, hxz⟩
+  rw [← hz]
+  ext w
+  exact (zero_mem_subdifferential_add_singleton_iff hf (hf' w) hg hgp).symm
+
+/-- **Strong convergence of the Douglas–Rachford method for uniformly monotone operators**
+[BC, Theorem 26.11 (vi)][BC] (with `A` and `B` exchanged): under the hypotheses of
+`ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`, if `A` or `B` is
+uniformly monotone on bounded sets, then `A + B` has exactly one zero `p`, and the shadow sequence
+`J_{γ A} x k` and the sequence `J_{γ B} (2 J_{γ A} x k - x k)` converge to `p` in norm. With
+`a k = (x k - J_{γ A} x k) / γ ∈ A (J_{γ A} x k)`, `b k ∈ B (J_{γ B} (2 J_{γ A} x k - x k))` and the
+dual solution `a`, both cases rest on the bound of [BC, (26.43)–(26.44)][BC]: the modulus of the
+distance to `p` is at most `⟪J_{γ A} x k - p, a k + b k⟫ + ⟪J_{γ B} (…) - J_{γ A} x k, b k + a⟫`,
+a bounded sequence paired with one that tends to `0`. -/
+theorem IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone
+    (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (douglasRachfordStep A B γ (x k) - x k))
+    {xs : H} (hxs : 0 ∈ A xs + B xs)
+    (hunif : IsUniformlyMonotoneOnBounded A ∨ IsUniformlyMonotoneOnBounded B) :
+    ∃ p, {z | 0 ∈ A z + B z} = {p} ∧
+      Tendsto (fun k ↦ resolventMap (fun y ↦ γ • A y) (x k)) atTop (𝓝 p) ∧
+      Tendsto (fun k ↦ resolventMap (fun y ↦ γ • B y)
+        ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k)) atTop (𝓝 p) := by
+  have hsumU : IsUniformlyMonotoneOnBounded fun x ↦ A x + B x :=
+    hunif.elim (fun h ↦ h.add hB.1) (fun h ↦ h.add_left hA.1)
+  obtain ⟨z, hz, h0, hxz, -, -, -⟩ :=
+    hA.douglasRachford_exists_tendsto_toWeakSpace hB hγ hρ hsum hx hxs
+  have hres := hA.douglasRachford_tendsto_sub hB hγ hρ hsum hx hxs
+  obtain ⟨haA, haB⟩ := hA.mem_and_neg_mem_of_douglasRachfordStep_eq hB hγ hz
+  set JA := resolventMap (fun y ↦ γ • A y) with hJA
+  set JB := resolventMap (fun y ↦ γ • B y) with hJB
+  set p := JA z with hp_def
+  refine ⟨p, (hsumU.subsingleton_setOf_mem 0).eq_singleton_of_mem h0, ?_⟩
+  set a := γ⁻¹ • (z - p) with ha_def
+  set P := fun k ↦ JA (x k) with hP
+  set Q := fun k ↦ JB ((2 : ℝ) • JA (x k) - x k) with hQ
+  set ak := fun k ↦ γ⁻¹ • (x k - P k) with hak
+  set bk := fun k ↦ γ⁻¹ • ((2 : ℝ) • P k - x k - Q k) with hbk
+  have hPa : ∀ k, ak k ∈ A (P k) := fun k ↦
+    (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 ((hA.const_smul hγ).sub_resolventMap_mem _)
+  have hQb : ∀ k, bk k ∈ B (Q k) := fun k ↦
+    (mem_smul_set_iff_inv_smul_mem₀ hγ.ne' _ _).1 ((hB.const_smul hγ).sub_resolventMap_mem _)
+  have hD : Tendsto (fun k ↦ Q k - P k) atTop (𝓝 0) := hres
+  -- bounds
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hxz)
+  obtain ⟨S, hS⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hD)
+  have hxb : ∀ k, ‖x k‖ ≤ R := fun k ↦ hR _ ⟨k, rfl⟩
+  have hDb : ∀ k, ‖Q k - P k‖ ≤ S := fun k ↦ hS _ ⟨k, rfl⟩
+  have hPb : ∀ k, ‖P k - p‖ ≤ R + ‖z‖ := fun k ↦
+    ((hA.const_smul hγ).norm_resolventMap_sub_resolventMap_le (x k) z).trans
+      ((norm_sub_le _ _).trans (by linarith [hxb k]))
+  have hQb' : ∀ k, ‖Q k - p‖ ≤ S + (R + ‖z‖) := fun k ↦ by
+    have := norm_sub_le_norm_sub_add_norm_sub (Q k) (P k) p
+    linarith [hDb k, hPb k]
+  have hbb : ∀ k, ‖bk k + a‖ ≤ γ⁻¹ * (R + ‖z‖ + ‖p‖ + R + S) + ‖a‖ := by
+    intro k
+    have e : bk k + a = γ⁻¹ • ((P k - x k) - (Q k - P k)) + a := by
+      simp only [hbk]
+      congr 2
+      module
+    rw [e]
+    have hmain : ‖γ⁻¹ • ((P k - x k) - (Q k - P k))‖ ≤ γ⁻¹ * (R + ‖z‖ + ‖p‖ + R + S) := by
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hγ.le)]
+      refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hγ.le)
+      have h1 := norm_sub_le (P k - x k) (Q k - P k)
+      have h2 := norm_sub_le (P k) (x k)
+      have h3 := norm_le_norm_add_norm_sub' (P k) p
+      linarith [hPb k, hxb k, hDb k]
+    linarith [norm_add_le (γ⁻¹ • ((P k - x k) - (Q k - P k))) a]
+  -- `a k + b k = (J_{γ A} x k - J_{γ B} (…)) / γ → 0`
+  have hab : Tendsto (fun k ↦ ak k + bk k) atTop (𝓝 0) := by
+    have h := hD.neg.const_smul γ⁻¹
+    simp only [neg_zero, smul_zero] at h
+    refine h.congr fun k ↦ ?_
+    simp only [hak, hbk]
+    rw [← smul_add]
+    congr 1
+    module
+  -- the bound of [BC, (26.43)–(26.44)]
+  have hRk : Tendsto (fun k ↦ ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ) atTop
+      (𝓝 0) := by
+    have h1 := tendsto_inner_zero_of_norm_le hPb hab
+    have h2 := tendsto_inner_zero_of_norm_le hbb hD
+    simpa [real_inner_comm] using h1.add h2
+  have hid : ∀ k, ⟪P k - p, ak k - a⟫_ℝ + ⟪Q k - p, bk k - -a⟫_ℝ =
+      ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
+    simp only [inner_sub_left, inner_sub_right, inner_add_right, inner_neg_right]
+    ring
+  rcases hunif with hU | hU
+  · -- `A` uniformly monotone on bounded sets
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hPb)
+    have hle : ∀ k, φ ‖P k - p‖ ≤
+        ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
+      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hPa k) haA
+      have h2 := hB.1 (hQb k) haB
+      linarith [hid k]
+    have hP0 := hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle hRk
+    have hPp : Tendsto P atTop (𝓝 p) := tendsto_iff_norm_sub_tendsto_zero.2 hP0
+    refine ⟨hPp, ?_⟩
+    simpa using hD.add hPp
+  · -- `B` uniformly monotone on bounded sets
+    obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range hQb')
+    have hle : ∀ k, φ ‖Q k - p‖ ≤
+        ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
+      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hQb k) haB
+      have h2 := hA.1 (hPa k) haA
+      linarith [hid k]
+    have hQ0 := hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle hRk
+    have hQp : Tendsto Q atTop (𝓝 p) := tendsto_iff_norm_sub_tendsto_zero.2 hQ0
+    refine ⟨?_, hQp⟩
+    simpa using hQp.sub hD
+
+/-- **Strong convergence of the Douglas–Rachford method for `f + g` with uniformly monotone `∂f`
+or `∂g`** ([BC, Corollary 28.3 (v)][BC], with `f` and `g` exchanged): under the hypotheses of
+`ConvexAnalysis.douglasRachford_exists_tendsto_toWeakSpace`, if `∂f` or `∂g` is uniformly monotone
+on bounded sets, then `0 ∈ ∂f p + ∂g p` for exactly one `p`, `p` minimizes `f + g`, and the shadow
+sequence `prox_{γ f} x k` and `prox_{γ g} (2 prox_{γ f} x k - x k)` converge to `p` in norm. [BC]
+assumes uniform convexity of `f` or `g` on bounded sets, which gives the hypothesis here by
+[BC, Example 22.5][BC]; for a global modulus this is
+`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`. -/
+theorem douglasRachford_tendsto_of_uniformlyMonotone {f g : H → EReal} (hf : ConvexFun f)
+    (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
+    (hρ : ∀ k, ρ k ∈ Icc (0 : ℝ) 2)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (2 - ρ k)) atTop atTop)
+    (hx : ∀ k, x (k + 1) = x k + ρ k • (prox (fun y ↦ (γ : EReal) * g y)
+      ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k) -
+        prox (fun y ↦ (γ : EReal) * f y) (x k)))
+    {xs : H} (hxs : 0 ∈ subdifferential f xs + subdifferential g xs)
+    (hunif : IsUniformlyMonotoneOnBounded (subdifferential f) ∨
+      IsUniformlyMonotoneOnBounded (subdifferential g)) :
+    ∃ p, {z | 0 ∈ subdifferential f z + subdifferential g z} = {p} ∧
+      IsMinOn (fun w ↦ f w + g w) univ p ∧
+      Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * f y) (x k)) atTop (𝓝 p) ∧
+      Tendsto (fun k ↦ prox (fun y ↦ (γ : EReal) * g y)
+        ((2 : ℝ) • prox (fun y ↦ (γ : EReal) * f y) (x k) - x k)) atTop (𝓝 p) := by
+  have eA := hf.resolventMap_const_smul_subdifferential hflsc hfp hγ
+  have eB := hg.resolventMap_const_smul_subdifferential hglsc hgp hγ
+  have hx' : ∀ k, x (k + 1) = x k +
+      ρ k • (douglasRachfordStep (subdifferential f) (subdifferential g) γ (x k) - x k) := by
+    intro k
+    rw [douglasRachfordStep_subdifferential hf hflsc hfp hg hglsc hgp hγ, add_sub_assoc,
+      add_sub_cancel_left]
+    exact hx k
+  obtain ⟨p, hP, h1, h2⟩ :=
+    (hf.isMaximalMonotone_subdifferential hflsc hfp).douglasRachford_tendsto_of_uniformlyMonotone
+      (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum hx' hxs hunif
+  rw [eA] at h1 h2
+  rw [eB] at h2
+  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton p
+  exact ⟨p, hP, isMinOn_add_of_zero_mem_subdifferential_add hp, h1, h2⟩
+
+end UniformlyMonotone
 
 end ConvexAnalysis

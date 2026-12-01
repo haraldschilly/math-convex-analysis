@@ -574,7 +574,7 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
 
 Open: the max rule `subdifferential_iSup_eq_convexHull` without convexity of inactive functions (re-indexing over the
 active indices); the prox of `γ e_μ f` ([BC, Proposition 24.8 (vii)]); cocoercive maps as Yosida approximations
-([BC, Proposition 23.21]); the uniformly monotone cases ([BC, Theorem 26.11 (v), (vi), Theorem 26.14 (iii)]); the dual
+([BC, Proposition 23.21]); [BC, Theorem 26.11 (v)] (`A = N_C`, affine `C`); the dual
 problem of [BC, Corollary 28.3 (i)]; Tseng, Peaceman–Rachford, ADMM.
 
 ## M14. Remaining basic theory and primal–dual methods
@@ -596,8 +596,21 @@ added once checked against the book.
   [BC]. Not done: [BC, Theorem 25.2] (the form with Fitzpatrick domains), composite sums `A + L* B L`
   [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], [BC, Corollary 25.27 (ii)],
   parallel sums [BC, Section 25.5]
-- [ ] uniformly and strongly convex functions and uniformly monotone operators, quasiconvex functions; the uniformly
-  monotone cases of forward–backward and Douglas–Rachford
+- [x] uniformly and strongly convex functions, uniformly and strongly monotone operators, quasiconvex functions
+  (`UniformConvexity.lean`): `UniformConvexFun φ f`, `StrongConvexFun m f` for `f : E → EReal` ([BC, Definition
+  10.7], with real upper bounds as for `ConvexFun`; Mathlib's `UniformConvexOn` and `StrongConvexOn` for real `f`);
+  [BC, Proposition 10.8]; the subgradient inequality and uniform or strong monotonicity of `∂f` [BC, Proposition
+  17.26 (i), Example 22.4 (iii), (iv)]; supercoercivity and exactly one minimizer [BC, Proposition 17.26 (ii), (iii),
+  Corollary 11.17]; `IsUniformlyMonotoneOn`, `IsStronglyMonotone` [BC, Definition 22.1]; strongly monotone maximal
+  monotone operators are surjective with unique preimages [BC, Proposition 22.11 (ii), Corollary 23.37 (ii)];
+  [BC, Theorem 18.15 (i) ⇔ (vii)]: `f*` is `L⁻¹`-strongly convex iff `∇f` is `L`-Lipschitz; quasiconvexity as
+  Mathlib's `QuasiconvexOn` [BC, Definition 10.20, Examples 10.21, 10.23, Propositions 10.24, 10.25]. In
+  `Splitting.lean`: forward–backward [BC, Theorem 26.14 (iii)] and Douglas–Rachford [BC, Theorem 26.11 (vi)] with `A`
+  or `B` uniformly monotone on bounded sets converge in norm to the unique zero, and for `f + g` [BC, Corollaries
+  28.9 (iii), 28.3 (v)]. Not done: the exact modulus [BC, Definition 10.11, Propositions 10.12–10.15],
+  [BC, Proposition 10.17, Corollary 10.18], strictly and uniformly quasiconvex functions [BC, Definition 10.27],
+  supercoercive moduli [BC, Proposition 22.11 (i), Corollary 23.37 (i)], [BC, Theorem 26.11 (v)], [BC, Theorem
+  11.10] for quasiconvex `f`
 - [x] recession cones and recession functions; existence of minimizers without coercivity
   (`Recession.lean`): `rec C` [BC, Definition 6.48] as a convex cone [BC, Proposition 6.49], closed and
   independent of the base point for closed convex `C` [R, Theorems 8.2, 8.3] via Mathlib's `asymptoticCone`,

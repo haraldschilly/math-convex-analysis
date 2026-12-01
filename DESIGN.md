@@ -84,6 +84,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Recession cones are sets, `recessionCone C = {d | ∀ x ∈ C, x + d ∈ C}` as in [BC], equal to Mathlib's
   `asymptoticCone` for nonempty closed convex sets; recession functions use [BC]'s formula
   `⨆ x ∈ dom f, f (x + d) - f x`.
+- Uniform and strong convexity of `f : E → EReal` are stated like `ConvexFun`, with real upper bounds in place of
+  values (`UniformConvexFun φ f`, `StrongConvexFun m f` with Mathlib's modulus `m / 2 * r ^ 2`); quasiconvexity is
+  Mathlib's `QuasiconvexOn ℝ univ f`, which works for `EReal` values.
 - Operators are `T : H → Set H`, with domain `{x | (T x).Nonempty}`, range `⋃ x, T x` and sum
   `fun x ↦ A x + B x`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
