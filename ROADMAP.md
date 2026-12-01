@@ -598,7 +598,18 @@ added once checked against the book.
   parallel sums [BC, Section 25.5]
 - [ ] uniformly and strongly convex functions and uniformly monotone operators, quasiconvex functions; the uniformly
   monotone cases of forward–backward and Douglas–Rachford
-- [ ] recession cones and recession functions; existence of minimizers without coercivity
+- [x] recession cones and recession functions; existence of minimizers without coercivity
+  (`Recession.lean`): `rec C` [BC, Definition 6.48] as a convex cone [BC, Proposition 6.49], closed and
+  independent of the base point for closed convex `C` [R, Theorems 8.2, 8.3] via Mathlib's `asymptoticCone`,
+  `rec C = {0}` iff bounded in finite dimension [BC, Corollary 6.52]; `rec f` [BC, Definition 9.28] with
+  `epi (rec f) = rec (epi f)` [BC, Proposition 9.29], [BC, Proposition 9.30] (lsc, limit and supremum of
+  difference quotients, `rec f ≥ 0` if `f` is bounded below), positive homogeneity [BC, Example 10.6], level sets
+  [R, Theorem 8.7], `rec f = σ_{dom f*}` [BC, Proposition 13.49]; existence of minimizers in a Hilbert space from a
+  bounded sublevel set [BC, Theorem 11.10], and in finite dimension without directions of recession
+  [R, Theorems 27.1(d), 27.2] or when every direction of recession is one of constancy [R, Theorem 27.1(b)].
+  Not done: `rec C = (bar C)⊖` and the barrier cone [BC, Proposition 6.49(v)], the sequential characterizations
+  [BC, Proposition 6.51], sums and compositions [BC, Proposition 9.30(vi), (vii)], `rec f* = σ_{dom f}` for `f`
+  that are not lsc [R, Theorem 13.3]
 - [ ] best approximation: alternating projections (von Neumann), Dykstra's and Haugazeau's algorithms
 - [ ] Tseng's forward–backward–forward method and the Peaceman–Rachford method
 - [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method

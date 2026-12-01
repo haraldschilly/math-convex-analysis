@@ -16,6 +16,7 @@ import ConvexAnalysis.Ekeland
 import ConvexAnalysis.FenchelMoreau
 import ConvexAnalysis.Prox
 import ConvexAnalysis.Polar
+import ConvexAnalysis.Recession
 import ConvexAnalysis.MonotoneOperator
 import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Gradient

@@ -81,6 +81,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Projections onto a set `C` are `prox (convexIndicator C)`. Polar cones are `ProperCone`s, like Mathlib's
   `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a `PointedCone`, or for
   nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.
+- Recession cones are sets, `recessionCone C = {d | ∀ x ∈ C, x + d ∈ C}` as in [BC], equal to Mathlib's
+  `asymptoticCone` for nonempty closed convex sets; recession functions use [BC]'s formula
+  `⨆ x ∈ dom f, f (x + d) - f x`.
 - Operators are `T : H → Set H`, with domain `{x | (T x).Nonempty}`, range `⋃ x, T x` and sum
   `fun x ↦ A x + B x`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
