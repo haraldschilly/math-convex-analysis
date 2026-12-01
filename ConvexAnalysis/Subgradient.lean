@@ -31,7 +31,9 @@ Fermat's rule, scaling, and the monotonicity of `∂f`.
 * `ConvexAnalysis.HasSubgradientAt.isProper`: a function with a subgradient somewhere is proper.
 * `ConvexAnalysis.convex_subdifferential`, `ConvexAnalysis.isClosed_subdifferential`.
 * `ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential`: `∂f` is a monotone operator.
-* `ConvexAnalysis.subdifferential_const_mul`: scaling, `∂(c f) x = c • ∂f x` for `c > 0`.
+* `ConvexAnalysis.subdifferential_const_mul`: scaling, `∂(c f) x = c • ∂f x` for `c > 0`;
+  `ConvexAnalysis.subdifferential_add_const`: `∂(f + c) x = ∂f x` for a real constant `c`;
+  `ConvexAnalysis.subdifferential_add_inner`: the **tilt rule** `∂(f + ⟪a, ·⟫) x = ∂f x + a`.
 * `ConvexAnalysis.subdifferential_convexIndicator`: `∂ι_C x = N_C x`.
 * `ConvexAnalysis.isMinOn_of_mem_subdifferential_neg_mem_normalCone`: `0 ∈ ∂f x + N_C x` implies
   that `x` minimizes `f` on `C`, for any `f`.
@@ -90,7 +92,7 @@ theorem mem_subdifferential {f : H → EReal} {u x : H} :
     u ∈ subdifferential f x ↔ HasSubgradientAt f u x :=
   Iff.rfl
 
-variable {f g : H → EReal} {u v x y : H}
+variable {f g : H → EReal} {a u v x y : H}
 
 /-- At a point with a subgradient, the value of `f` is a real number. -/
 theorem HasSubgradientAt.exists_coe (h : HasSubgradientAt f u x) : ∃ r : ℝ, f x = r :=
@@ -183,6 +185,53 @@ theorem subdifferential_zero (x : H) : subdifferential (0 : H → EReal) x = {0}
     ext
     simp
   rw [h0, subdifferential_const]
+
+/-- Adding a real number does not change finiteness from above. -/
+private theorem add_coe_lt_top_iff (b : EReal) (c : ℝ) : b + c < ⊤ ↔ b < ⊤ := by
+  induction b using EReal.rec <;> simp [← EReal.coe_add]
+
+/-- Adding a real number does not change finiteness from below. -/
+private theorem bot_lt_add_coe_iff (b : EReal) (c : ℝ) : ⊥ < b + c ↔ ⊥ < b := by
+  simp [EReal.bot_lt_add_iff]
+
+/-- Adding a real constant does not change the subgradients. -/
+theorem hasSubgradientAt_add_const_iff (c : ℝ) :
+    HasSubgradientAt (fun y ↦ f y + c) u x ↔ HasSubgradientAt f u x := by
+  simp only [hasSubgradientAt_iff, mem_effectiveDomain]
+  refine and_congr (add_coe_lt_top_iff _ c) (and_congr (bot_lt_add_coe_iff _ c)
+    (forall_congr' fun y ↦ ?_))
+  rw [add_right_comm, ← addOrderIso_apply c, ← addOrderIso_apply c, OrderIso.le_iff_le]
+
+/-- `∂(f + c) x = ∂f x` for a real constant `c`, for every `f`. -/
+@[simp]
+theorem subdifferential_add_const (f : H → EReal) (c : ℝ) (x : H) :
+    subdifferential (fun y ↦ f y + c) x = subdifferential f x := by
+  ext u
+  exact hasSubgradientAt_add_const_iff c
+
+/-- The tilt rule for one subgradient: `u` is a subgradient of `f + ⟪a, ·⟫` at `x` iff `u - a` is
+a subgradient of `f` at `x`, for every `f`. -/
+theorem hasSubgradientAt_add_inner_iff :
+    HasSubgradientAt (fun y ↦ f y + ⟪a, y⟫_ℝ) u x ↔ HasSubgradientAt f (u - a) x := by
+  simp only [hasSubgradientAt_iff, mem_effectiveDomain]
+  refine and_congr (add_coe_lt_top_iff _ _) (and_congr (bot_lt_add_coe_iff _ _)
+    (forall_congr' fun y ↦ ?_))
+  have e : ⟪a, x⟫_ℝ + ⟪y - x, u⟫_ℝ = ⟪y - x, u - a⟫_ℝ + ⟪a, y⟫_ℝ := by
+    simp only [inner_sub_left, inner_sub_right, real_inner_comm a]
+    ring
+  rw [add_assoc, ← EReal.coe_add, e, EReal.coe_add, ← add_assoc,
+    ← addOrderIso_apply ⟪a, y⟫_ℝ (f x + _), ← addOrderIso_apply ⟪a, y⟫_ℝ (f y),
+    OrderIso.le_iff_le]
+
+/-- The **tilt rule** `∂(f + ⟪a, ·⟫) x = ∂f x + a`, for every `f`. -/
+theorem subdifferential_add_inner (f : H → EReal) (a x : H) :
+    subdifferential (fun y ↦ f y + ⟪a, y⟫_ℝ) x = subdifferential f x + {a} := by
+  ext u
+  rw [mem_subdifferential, hasSubgradientAt_add_inner_iff, add_singleton]
+  constructor
+  · exact fun h ↦ ⟨u - a, h, sub_add_cancel u a⟩
+  · rintro ⟨v, hv, rfl⟩
+    simpa using hv
 
 /-- Translation: the subgradients of `y ↦ f (y + b)` at `z` are those of `f` at `z + b`. -/
 theorem subdifferential_comp_add_right (f : H → EReal) (b z : H) :

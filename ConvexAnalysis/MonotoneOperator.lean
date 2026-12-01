@@ -50,7 +50,9 @@ lower semicontinuous convex function on a Hilbert space.
   `Maximal` for `ConvexAnalysis.IsMonotoneOp`. A maximal monotone operator has closed convex values
   (`ConvexAnalysis.IsMaximalMonotone.isClosed_apply`,
   `ConvexAnalysis.IsMaximalMonotone.convex_apply`) and a closed graph
-  (`ConvexAnalysis.IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone.
+  (`ConvexAnalysis.IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone, and its
+  set of zeros is closed and convex (`ConvexAnalysis.IsMaximalMonotone.isClosed_setOf_zero_mem`,
+  `ConvexAnalysis.IsMaximalMonotone.convex_setOf_zero_mem`, [BC, Proposition 23.39][BC]).
 
 The hard direction of Minty's theorem (a maximal monotone operator has `id + T` surjective) is in
 `Minty.lean`, with the properties of `resolventMap` for maximal monotone operators.
@@ -182,6 +184,16 @@ theorem IsMonotoneOp.inv (hT : IsMonotoneOp T) : IsMonotoneOp fun u ↦ {x | u �
 theorem IsMaximalMonotone.inv (hT : IsMaximalMonotone T) :
     IsMaximalMonotone fun u ↦ {x | u ∈ T x} :=
   ⟨hT.1.inv, fun u x h ↦ hT.2 x u fun y v hv ↦ by rw [real_inner_comm]; exact h v y hv⟩
+
+/-- The set of zeros of a maximal monotone operator is closed [BC, Proposition 23.39][BC]. -/
+theorem IsMaximalMonotone.isClosed_setOf_zero_mem (hT : IsMaximalMonotone T) :
+    IsClosed {x | 0 ∈ T x} :=
+  hT.inv.isClosed_apply 0
+
+/-- The set of zeros of a maximal monotone operator is convex [BC, Proposition 23.39][BC]. -/
+theorem IsMaximalMonotone.convex_setOf_zero_mem (hT : IsMaximalMonotone T) :
+    Convex ℝ {x | 0 ∈ T x} :=
+  hT.inv.convex_apply 0
 
 /-- A nonnegative multiple of a monotone operator is monotone. -/
 theorem IsMonotoneOp.const_smul (hT : IsMonotoneOp T) {γ : ℝ} (hγ : 0 ≤ γ) :

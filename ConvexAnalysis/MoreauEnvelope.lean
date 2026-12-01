@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.InfimalConvolution
 public import ConvexAnalysis.Prox
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -26,7 +27,9 @@ semicontinuous convex `f` on a real Hilbert space it is a real valued convex `C�
 For every `f` and `γ > 0`:
 
 * `ConvexAnalysis.moreauEnvelope_le`, `ConvexAnalysis.iInf_moreauEnvelope`: `e_γ f ≤ f`, with the
-  same infimum; `ConvexAnalysis.moreauEnvelope_anti`: the envelope decreases in `γ`.
+  same infimum; `ConvexAnalysis.moreauEnvelope_anti`: the envelope decreases in `γ`, and
+  increases as `γ > 0` decreases (`ConvexAnalysis.antitoneOn_moreauEnvelope`).
+* `ConvexAnalysis.moreauEnvelope_eq_infimalConvolution`: `e_γ f = f □ ‖·‖² / (2γ)`.
 * `ConvexAnalysis.IsProxAt.moreauEnvelope_eq`: a proximal point of `γ f` at `x` attains the
   envelope; `ConvexAnalysis.IsProxAt.moreauEnvelope_le_add_inner`: the descent inequality
   `e y ≤ e x + ⟪(x - p) / γ, y - x⟫ + ‖y - x‖² / (2γ)`.
@@ -124,6 +127,18 @@ theorem moreauEnvelope_anti {γ₁ γ₂ : ℝ} (h₁ : 0 < γ₁) (h : γ₁ �
     moreauEnvelope γ₂ f x ≤ moreauEnvelope γ₁ f x :=
   iInf_mono fun y ↦ add_le_add le_rfl (EReal.coe_le_coe_iff.2
     (div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith)))
+
+/-- The Moreau envelope at `x` increases as `γ > 0` decreases. -/
+theorem antitoneOn_moreauEnvelope (f : H → EReal) (x : H) :
+    AntitoneOn (fun γ ↦ moreauEnvelope γ f x) (Ioi 0) :=
+  fun _ hγ₁ _ _ h ↦ moreauEnvelope_anti hγ₁ h f x
+
+/-- The Moreau envelope is the infimal convolution of `f` with `‖·‖² / (2γ)`
+[BC, Definition 12.20][BC]. -/
+theorem moreauEnvelope_eq_infimalConvolution (γ : ℝ) (f : H → EReal) :
+    moreauEnvelope γ f = infimalConvolution f (fun z ↦ ((‖z‖ ^ 2 / (2 * γ) : ℝ) : EReal)) := by
+  ext x
+  simp only [moreauEnvelope, infimalConvolution, norm_sub_rev]
 
 /-- The envelope is less than `⊤` everywhere if `f` is somewhere less than `⊤`, for every `γ`. -/
 theorem moreauEnvelope_lt_top (γ : ℝ) {z : H} (hz : f z < ⊤) (x : H) :

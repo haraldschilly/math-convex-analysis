@@ -339,6 +339,11 @@ theorem isProxAt_prox_of_exists (h : ∃ p, IsProxAt f p x) : IsProxAt f (prox f
   rw [prox, dite_eq_left_of_eq_true (eq_true h)]
   exact h.choose_spec
 
+omit [InnerProductSpace ℝ H] in
+/-- Without a proximal point at `x`, `prox f x = x`. -/
+theorem prox_of_not_exists (h : ¬∃ q, IsProxAt f q x) : prox f x = x := by
+  simp [prox, h]
+
 /-- `prox f x = p` whenever `x - p ∈ ∂f p`, for every `f`. -/
 theorem HasSubgradientAt.prox_eq (h : HasSubgradientAt f (x - p) p) : prox f x = p :=
   h.isProxAt_iff.1 (isProxAt_prox_of_exists ⟨p, h.isProxAt⟩)
@@ -503,6 +508,13 @@ theorem isProxAt_const_mul_iff_hasSubgradientAt (hf : ConvexFun f) (hp : IsPrope
   rw [isProxAt_iff_hasSubgradientAt (hf.const_mul hγ.le) (hp.const_mul hγ), ← mem_subdifferential,
     mem_subdifferential_const_mul_iff hγ, mem_subdifferential]
 
+/-- If `γ⁻¹ (x - p) ∈ ∂f p` with `γ > 0`, then `prox_{γf} x = p`, for every `f`. -/
+theorem HasSubgradientAt.prox_const_mul_eq {γ : ℝ} (hγ : 0 < γ)
+    (h : HasSubgradientAt f (γ⁻¹ • (x - p)) p) : prox (fun y ↦ (γ : EReal) * f y) x = p := by
+  have h' := h.const_mul hγ.le
+  rw [smul_inv_smul₀ hγ.ne'] at h'
+  exact h'.prox_eq
+
 omit [InnerProductSpace ℝ H] in
 /-- A proximal point of `γ f` minimizes `y ↦ f y + ‖y - x‖² / (2γ)`, for every `f`. -/
 theorem isProxAt_const_mul_iff_forall {γ : ℝ} (hγ : 0 < γ) :
@@ -521,7 +533,9 @@ theorem isProxAt_const_mul_iff_forall {γ : ℝ} (hγ : 0 < γ) :
     (EReal.coe_ne_top γ), ← EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hγ.le)
     (EReal.coe_ne_top γ), coe_mul_le_coe_mul_iff hγ]
 
-/-- Tilting `f` by `⟪a, ·⟫` shifts the base point: `prox_{f + ⟪a, ·⟫} x = prox_f (x - a)`. -/
+/-- Tilting `f` by `⟪a, ·⟫` shifts the base point: `p` is a proximal point of `f + ⟪a, ·⟫` at
+`x` iff it is one of `f` at `x - a`. The rule `prox_{f + ⟪a, ·⟫} x = prox_f (x - a)` is
+`ConvexAnalysis.ConvexFun.prox_add_inner`. -/
 theorem isProxAt_add_inner_iff (a : H) :
     IsProxAt (fun y ↦ f y + (⟪a, y⟫_ℝ : EReal)) p x ↔ IsProxAt f p (x - a) := by
   have key : ∀ y : H, ‖y - (x - a)‖ ^ 2 / 2 =
@@ -536,7 +550,9 @@ theorem isProxAt_add_inner_iff (a : H) :
   simp only [addOrderIso_apply, EReal.coe_add, add_assoc]
 
 omit [InnerProductSpace ℝ H] in
-/-- Translation: `prox_{f (· + z)} x = prox_f (x + z) - z`. -/
+/-- Translation: `p` is a proximal point of `f (· + z)` at `x` iff `p + z` is a proximal point of
+`f` at `x + z`. The rule `prox_{f (· + z)} x = prox_f (x + z) - z` is
+`ConvexAnalysis.ConvexFun.prox_comp_sub_right` with `-z`. -/
 theorem isProxAt_comp_add_right_iff (z : H) :
     IsProxAt (fun y ↦ f (y + z)) p x ↔ IsProxAt f (p + z) (x + z) := by
   simp only [IsProxAt]

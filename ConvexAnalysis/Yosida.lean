@@ -13,9 +13,9 @@ public import ConvexAnalysis.MoreauEnvelope
 
 Identities between the resolvents `J_{γT} = (id + γ T)⁻¹` of a maximal monotone operator
 `T : H → Set H` for different `γ` and for the inverse `T⁻¹`, the Yosida approximation
-`T_γ = γ⁻¹ (id - J_{γT})`, and two closedness properties of maximal monotone operators: the
-graph is sequentially closed in the strong × weak topology, and the set of zeros is closed and
-convex.
+`T_γ = γ⁻¹ (id - J_{γT})`, and a closedness property of maximal monotone operators: the graph is
+sequentially closed in the strong × weak topology. That the set of zeros is closed and convex is
+in `ConvexAnalysis.MonotoneOperator`.
 
 ## Main definitions
 
@@ -62,9 +62,6 @@ For a maximal monotone `T` on a real Hilbert space and `γ > 0`:
   monotone operator is sequentially closed in `H_strong × H_weak`
   ([BC, Proposition 20.38 (i)][BC]); no completeness is needed. The case `H_weak × H_strong` is
   `ConvexAnalysis.IsMaximalMonotone.mem_of_tendsto_toWeakSpace`.
-* `ConvexAnalysis.IsMaximalMonotone.isClosed_setOf_zero_mem`,
-  `ConvexAnalysis.IsMaximalMonotone.convex_setOf_zero_mem`: the set of zeros of a maximal monotone
-  operator is closed and convex ([BC, Proposition 23.39][BC]).
 
 ## Implementation notes
 
@@ -133,16 +130,6 @@ theorem IsMaximalMonotone.mem_of_tendsto_of_tendsto_toWeakSpace (hT : IsMaximalM
   refine ge_of_tendsto h (Eventually.of_forall fun k ↦ ?_)
   rw [real_inner_comm]
   exact hT.1 (hmem k) hv
-
-/-- The set of zeros of a maximal monotone operator is closed [BC, Proposition 23.39][BC]. -/
-theorem IsMaximalMonotone.isClosed_setOf_zero_mem (hT : IsMaximalMonotone T) :
-    IsClosed {x | 0 ∈ T x} :=
-  hT.inv.isClosed_apply 0
-
-/-- The set of zeros of a maximal monotone operator is convex [BC, Proposition 23.39][BC]. -/
-theorem IsMaximalMonotone.convex_setOf_zero_mem (hT : IsMaximalMonotone T) :
-    Convex ℝ {x | 0 ∈ T x} :=
-  hT.inv.convex_apply 0
 
 end Closed
 

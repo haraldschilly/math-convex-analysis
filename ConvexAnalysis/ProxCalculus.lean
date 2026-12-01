@@ -80,13 +80,6 @@ variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedA
 
 section Decomposition
 
-/-- If `γ⁻¹ (x - p) ∈ ∂f p` with `γ > 0`, then `prox_{γf} x = p`, for every `f`. -/
-theorem HasSubgradientAt.prox_const_mul_eq (hγ : 0 < γ)
-    (h : HasSubgradientAt f (γ⁻¹ • (x - p)) p) : prox (fun y ↦ (γ : EReal) * f y) x = p := by
-  have h' := h.const_mul hγ.le
-  rw [smul_inv_smul₀ hγ.ne'] at h'
-  exact h'.prox_eq
-
 /-- If `γ⁻¹ (x - p) ∈ ∂f p` with `γ > 0`, then `prox_{γ⁻¹ f*} (γ⁻¹ x) = γ⁻¹ (x - p)`, for
 every `f`. -/
 theorem HasSubgradientAt.prox_inv_mul_fenchelConjugate_eq (hγ : 0 < γ)
@@ -181,11 +174,6 @@ theorem ConvexFun.moreauEnvelope_add_moreauEnvelope_inv_fenchelConjugate (hf : C
 end Decomposition
 
 section Calculus
-
-omit [InnerProductSpace ℝ H] in
-/-- Without a proximal point at `x`, `prox f x = x`. -/
-theorem prox_of_not_exists (h : ¬∃ q, IsProxAt f q x) : prox f x = x := by
-  simp [prox, h]
 
 omit [InnerProductSpace ℝ H] in
 /-- Transfer of proximal points along a bijection `e` of the base points: if the proximal points
@@ -328,12 +316,6 @@ theorem ConvexFun.prox_comp_neg (hf : ConvexFun f) (hp : IsProper f) (x : H) :
 end Calculus
 
 section Envelope
-
-omit [InnerProductSpace ℝ H] in
-/-- The Moreau envelope at `x` increases as `γ > 0` decreases. -/
-theorem antitoneOn_moreauEnvelope (f : H → EReal) (x : H) :
-    AntitoneOn (fun γ ↦ moreauEnvelope γ f x) (Ioi 0) :=
-  fun _ hγ₁ _ _ h ↦ moreauEnvelope_anti hγ₁ h f x
 
 omit [InnerProductSpace ℝ H] in
 /-- **Convergence of the Moreau envelope** as `γ ↓ 0`: `e_γ f x → f x`, for every `f` that is

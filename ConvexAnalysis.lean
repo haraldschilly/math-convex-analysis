@@ -59,3 +59,4 @@ import ConvexAnalysis.Yosida
 import ConvexAnalysis.SubdifferentialCalculus
 import ConvexAnalysis.SmoothConvex
 import ConvexAnalysis.ConjugateCalculus
+import ConvexAnalysis.InfimalConvolution

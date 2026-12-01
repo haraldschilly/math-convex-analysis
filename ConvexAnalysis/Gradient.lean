@@ -9,16 +9,29 @@ public import ConvexAnalysis.Subgradient
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
-# Subgradients of differentiable functions
+# The gradient inequality and subgradients of differentiable functions
 
-The subdifferential of a convex function `f : H → ℝ` that is differentiable at `x` is the
-singleton `{∇f x}`, and at a point of differentiability every subgradient of any function is the
-gradient.
+The **gradient inequality** `f x + ⟪∇f x, y - x⟫ ≤ f y` for a real valued convex function, from a
+derivative of `f` at `x` along the segment towards `y`, its form `f x + ⟪∇f x, y - x⟫ +
+(m / 2) ‖y - x‖² ≤ f y` for an `m`-strongly convex function, and the subdifferential of a convex
+function `f : H → ℝ` that is differentiable at `x`: the singleton `{∇f x}`. At a point of
+differentiability every subgradient of any function is the gradient.
 
 ## Main statements
 
+* `ConvexAnalysis.ConvexOn.add_hasLineDerivWithinAt_le`: the **gradient inequality**
+  `f x + f' ≤ f y` for `f` convex on `s`, `x, y ∈ s` and a derivative `f'` of `f` at `x` in the
+  direction `y - x`, within `s`; `ConvexAnalysis.ConvexOn.add_hasLineDerivAt_le` with a two-sided
+  directional derivative.
+* `ConvexAnalysis.ConvexOn.add_hasGradientWithinAt_le`: the gradient inequality
+  `f x + ⟪g, y - x⟫ ≤ f y` with a gradient `g` of `f` at `x` within `s`, and
+  `ConvexAnalysis.ConvexOn.add_hasGradientAt_le`.
+* `ConvexAnalysis.StrongConvexOn.add_hasGradientWithinAt_add_le`: the gradient inequality
+  `f x + ⟪g, y - x⟫ + (m / 2) ‖y - x‖² ≤ f y` of an `m`-strongly convex function.
 * `ConvexAnalysis.hasSubgradientAt_coe_of_hasGradientAt`: the gradient of a differentiable convex
   `f : H → ℝ` is a subgradient.
 * `ConvexAnalysis.HasSubgradientAt.eq_of_hasGradientAt`: at a point of differentiability, every
@@ -26,17 +39,31 @@ gradient.
 * `ConvexAnalysis.subdifferential_coe_eq_singleton_of_hasGradientAt`: `∂f x = {∇f x}` for a convex
   `f` differentiable at `x`.
 
-Mathlib has the one-dimensional case, `ConvexOn.le_slope_of_hasDerivAt`, which the proof applies
-on the line through `x` and `y`.
+## Implementation notes
+
+The gradient inequality is proved on the line through `x` and `y` with Mathlib's
+one-dimensional `ConvexOn.le_slope_of_hasDerivWithinAt`. It needs only a directional derivative
+within `s` (Mathlib's `HasLineDerivWithinAt`, a derivative of `t ↦ f (x + t • (y - x))` at `0`
+within the preimage of `s`), so `f` may be arbitrary outside `s`; a Fréchet derivative within `s`
+(`HasGradientWithinAt`) or a Gâteaux derivative at `x` gives one. The forms with a directional
+derivative need no inner product and hold on every real vector space.
+
+The open Mathlib PR #41494 (first-order convexity inequalities, open on 2026-12-01) proves
+`ConvexOn.add_hasLineDerivAt_le`, `ConvexOn.add_hasFDerivAt_le`, `ConvexOn.add_fderiv_le`,
+`ConvexOn.fderiv_sub_nonneg`, `ConvexOn.isMinOn_of_fderiv_eq_zero` and
+`convexOn_iff_add_fderiv_le` on a real normed space. `ConvexAnalysis.ConvexOn.add_hasLineDerivAt_le`
+has the name and the statement of the PR's lemma (on a real vector space); the forms within a set
+and with a gradient follow the PR's pattern of names.
 
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Chapter 17.
+  Spaces*][BC], 2nd ed., Springer, 2017, Propositions 10.8, 17.6 and 17.31.
 
 ## Tags
 
-subgradient, gradient, differentiable convex function, Fréchet derivative
+subgradient, gradient, gradient inequality, directional derivative, differentiable convex
+function, strongly convex function, Fréchet derivative
 -/
 
 public section
@@ -46,30 +73,109 @@ open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
+section LineDeriv
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → ℝ} {s : Set E} {x y : E} {f' : ℝ}
+
+/-- The **gradient inequality** with a directional derivative: if `f` is convex on `s`, `x, y ∈ s`,
+and `f'` is the derivative of `f` at `x` in the direction `y - x` within `s`, then
+`f x + f' ≤ f y`. This contains [BC, Proposition 17.6][BC] (there with a Gâteaux gradient at `x`
+and `f : H → ]-∞, +∞]` convex, which is the case `s = dom f` here); only the derivative of
+`t ↦ f (x + t • (y - x))` at `0` within the preimage of `s` is used. -/
+theorem ConvexOn.add_hasLineDerivWithinAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hf' : HasLineDerivWithinAt ℝ f f' s x (y - x)) : f x + f' ≤ f y := by
+  have hl : ⇑(AffineMap.lineMap (k := ℝ) x y) = fun t : ℝ ↦ x + t • (y - x) := by
+    ext t
+    rw [AffineMap.lineMap_apply_module', add_comm]
+  have hφ := hf.comp_affineMap (AffineMap.lineMap (k := ℝ) x y)
+  rw [hl] at hφ
+  have h0 : (0 : ℝ) ∈ (fun t : ℝ ↦ x + t • (y - x)) ⁻¹' s := by simpa using hx
+  have h1 : (1 : ℝ) ∈ (fun t : ℝ ↦ x + t • (y - x)) ⁻¹' s := by simpa using hy
+  have h := hφ.le_slope_of_hasDerivWithinAt h0 h1 zero_lt_one hf'
+  simp only [slope_def_field, Function.comp_def, zero_smul, add_zero, one_smul, add_sub_cancel,
+    sub_zero, div_one] at h
+  linarith
+
+/-- The **gradient inequality** with a directional derivative at `x`: if `f` is convex on `s`,
+`x, y ∈ s`, and `f'` is the derivative of `f` at `x` in the direction `y - x`, then
+`f x + f' ≤ f y`. This is the statement of `ConvexOn.add_hasLineDerivAt_le` in the open Mathlib
+PR #41494. -/
+theorem ConvexOn.add_hasLineDerivAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hf' : HasLineDerivAt ℝ f f' x (y - x)) : f x + f' ≤ f y :=
+  ConvexOn.add_hasLineDerivWithinAt_le hf hx hy (hf'.hasLineDerivWithinAt s)
+
+end LineDeriv
+
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {f : H → ℝ} {s : Set H} {g x y : H}
+
+/-- The **gradient inequality** [BC, Proposition 17.6][BC]: if `f` is convex on `s` and has the
+gradient `g` within `s` at `x ∈ s`, then `f x + ⟪g, y - x⟫ ≤ f y` for every `y ∈ s`. [BC] assumes
+a Gâteaux gradient at `x`; here the gradient is a Fréchet gradient, but only within `s`, so the
+two statements are incomparable. Both are cases of
+`ConvexAnalysis.ConvexOn.add_hasLineDerivWithinAt_le`. -/
+theorem ConvexOn.add_hasGradientWithinAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hg : HasGradientWithinAt f g s x) : f x + ⟪g, y - x⟫_ℝ ≤ f y := by
+  have h := (hasGradientWithinAt_iff_hasFDerivWithinAt.1 hg).hasLineDerivWithinAt (y - x)
+  rw [InnerProductSpace.toDual_apply_apply] at h
+  exact ConvexOn.add_hasLineDerivWithinAt_le hf hx hy h
+
+/-- The **gradient inequality** [BC, Proposition 17.6][BC] with the gradient at `x` (a Fréchet
+gradient, where [BC] assumes a Gâteaux gradient): if `f` is convex on `s` and `x, y ∈ s`, then
+`f x + ⟪g, y - x⟫ ≤ f y`. -/
+theorem ConvexOn.add_hasGradientAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hg : HasGradientAt f g x) : f x + ⟪g, y - x⟫_ℝ ≤ f y := by
+  have h := (hasGradientAt_iff_hasFDerivAt.1 hg).hasLineDerivAt (y - x)
+  rw [InnerProductSpace.toDual_apply_apply] at h
+  exact ConvexOn.add_hasLineDerivAt_le hf hx hy h
+
+/-- `(m / 2) ‖·‖²` has the gradient `m • x` at `x`. -/
+private theorem hasGradientAt_const_mul_norm_sq (m : ℝ) (x : H) :
+    HasGradientAt (fun w : H ↦ m / (2 : ℝ) * ‖w‖ ^ 2) (m • x) x := by
+  have h := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (m / 2)
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert h using 1
+  ext w
+  simp [innerSL_apply_apply]
+  ring
+
+/-- A gradient `g` of `f` at `x` gives the gradient `g - m • x` of `f - (m / 2) ‖·‖²`. -/
+theorem HasGradientAt.sub_const_mul_norm_sq (hg : HasGradientAt f g x) (m : ℝ) :
+    HasGradientAt (fun w ↦ f w - m / (2 : ℝ) * ‖w‖ ^ 2) (g - m • x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt, map_sub]
+  exact (hasGradientAt_iff_hasFDerivAt.1 hg).sub
+    (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_const_mul_norm_sq m x))
+
+/-- A gradient `g` of `f` at `x` within `s` gives the gradient `g - m • x` of
+`f - (m / 2) ‖·‖²` within `s`. -/
+theorem HasGradientWithinAt.sub_const_mul_norm_sq (hg : HasGradientWithinAt f g s x) (m : ℝ) :
+    HasGradientWithinAt (fun w ↦ f w - m / (2 : ℝ) * ‖w‖ ^ 2) (g - m • x) s x := by
+  rw [hasGradientWithinAt_iff_hasFDerivWithinAt, map_sub]
+  exact (hasGradientWithinAt_iff_hasFDerivWithinAt.1 hg).sub
+    (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_const_mul_norm_sq m x)).hasFDerivWithinAt
+
+/-- The **gradient inequality of a strongly convex function**: if `f` is `m`-strongly convex on
+`s` and has the gradient `g` within `s` at `x ∈ s`, then
+`f x + ⟪g, y - x⟫ + (m / 2) ‖y - x‖² ≤ f y` for every `y ∈ s`. The proof applies the gradient
+inequality to the convex function `f - (m / 2) ‖·‖²` (Mathlib's `strongConvexOn_iff_convex`,
+[BC, Proposition 10.8][BC]). -/
+theorem StrongConvexOn.add_hasGradientWithinAt_add_le {m : ℝ} (hf : StrongConvexOn s m f)
+    (hx : x ∈ s) (hy : y ∈ s) (hg : HasGradientWithinAt f g s x) :
+    f x + ⟪g, y - x⟫_ℝ + m / 2 * ‖y - x‖ ^ 2 ≤ f y := by
+  have h := ConvexOn.add_hasGradientWithinAt_le (strongConvexOn_iff_convex.1 hf) hx hy
+    (HasGradientWithinAt.sub_const_mul_norm_sq hg m)
+  rw [inner_sub_left, real_inner_smul_left, inner_sub_right, inner_sub_right,
+    real_inner_self_eq_norm_sq, real_inner_comm y x] at h
+  rw [norm_sub_sq_real, inner_sub_right]
+  linarith
 
 /-- The gradient of a differentiable convex function is a subgradient
-[BC, Proposition 17.31][BC]. -/
-theorem hasSubgradientAt_coe_of_hasGradientAt {f : H → ℝ} (hf : ConvexOn ℝ univ f)
-    {x g : H} (hg : HasGradientAt f g x) : HasSubgradientAt (fun y ↦ (f y : EReal)) g x := by
-  rw [hasSubgradientAt_coe_iff]
-  intro y
-  -- the convex function `φ t = f (x + t • (y - x))` on `ℝ`
-  set φ : ℝ → ℝ := fun t ↦ f (x + t • (y - x))
-  have hφ : ConvexOn ℝ univ φ := by
-    have := hf.comp_affineMap (AffineMap.lineMap x y)
-    simp only [preimage_univ] at this
-    convert this using 1
-    funext t
-    simp [φ, AffineMap.lineMap_apply_module', add_comm]
-  have hd : HasDerivAt φ ⟪g, y - x⟫_ℝ 0 := by
-    have h := hg.hasFDerivAt.hasLineDerivAt (y - x)
-    rwa [InnerProductSpace.toDual_apply_apply] at h
-  have := hφ.le_slope_of_hasDerivAt (mem_univ 0) (mem_univ 1) zero_lt_one hd
-  simp only [slope_def_field, φ, zero_smul, add_zero, one_smul, add_sub_cancel] at this
+[BC, Proposition 17.31 (i)][BC] (there with a Gâteaux gradient, for `f : H → ]-∞, +∞]`). -/
+theorem hasSubgradientAt_coe_of_hasGradientAt (hf : ConvexOn ℝ univ f) (hg : HasGradientAt f g x) :
+    HasSubgradientAt (fun y ↦ (f y : EReal)) g x := by
+  refine hasSubgradientAt_coe_iff.2 fun y ↦ ?_
   rw [real_inner_comm]
-  norm_num at this
-  linarith
+  exact ConvexOn.add_hasGradientAt_le hf (mem_univ x) (mem_univ y) hg
 
 /-- At a point of differentiability, a subgradient is the gradient; no convexity is needed. -/
 theorem HasSubgradientAt.eq_of_hasGradientAt {f : H → ℝ} {x g u : H}

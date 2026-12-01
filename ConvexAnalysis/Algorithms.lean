@@ -283,30 +283,13 @@ theorem proxGradStep_le_self (hf' : ∀ x, HasGradientAt f (f' x) x)
   linarith
 
 /-- The gradient inequality of a `μ`-strongly convex `f`:
-`f x + ⟪f' x, y - x⟫ + μ / 2 ‖y - x‖² ≤ f y`. -/
+`f x + ⟪f' x, y - x⟫ + μ / 2 ‖y - x‖² ≤ f y`, the case `s = univ` of
+`ConvexAnalysis.StrongConvexOn.add_hasGradientWithinAt_add_le`. -/
 theorem le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (x y : H) :
-    f x + ⟪f' x, y - x⟫_ℝ + μ / 2 * ‖y - x‖ ^ 2 ≤ f y := by
-  have hc := strongConvexOn_iff_convex.1 hf
-  have hq : ∀ z, HasGradientAt (fun w : H ↦ μ / (2 : ℝ) * ‖w‖ ^ 2) (μ • z) z := by
-    intro z
-    have h := (hasStrictFDerivAt_norm_sq z).hasFDerivAt.const_mul (μ / 2)
-    rw [hasGradientAt_iff_hasFDerivAt]
-    convert h using 1
-    ext w
-    simp [innerSL_apply_apply]
-    ring
-  have hd : HasGradientAt (fun w ↦ f w - μ / (2 : ℝ) * ‖w‖ ^ 2) (f' x - μ • x) x := by
-    rw [hasGradientAt_iff_hasFDerivAt, map_sub]
-    exact (hf' x).hasFDerivAt.sub (hq x).hasFDerivAt
-  have hg := hasSubgradientAt_coe_of_hasGradientAt hc hd
-  have := (hasSubgradientAt_coe_iff.1 hg) y
-  rw [inner_sub_right, real_inner_smul_right] at this
-  have e : ‖y - x‖ ^ 2 = ‖y‖ ^ 2 - 2 * ⟪y, x⟫_ℝ + ‖x‖ ^ 2 := by
-    rw [norm_sub_sq_real]
-  rw [inner_sub_left y x x, real_inner_self_eq_norm_sq, real_inner_comm (f' x) (y - x)] at this
-  rw [e]
-  linarith
+    f x + ⟪f' x, y - x⟫_ℝ + μ / 2 * ‖y - x‖ ^ 2 ≤ f y :=
+  StrongConvexOn.add_hasGradientWithinAt_add_le hf (mem_univ x) (mem_univ y)
+    (hasGradientWithinAt_univ.2 (hf' x))
 
 /-- **Contraction of the proximal gradient step** for a `μ`-strongly convex `f`
 [Beck, Theorem 10.29 (a)][Beck] (one step, there with `γ = 1 / L`): for a step `0 < γ ≤ 1 / L`

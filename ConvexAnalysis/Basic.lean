@@ -618,6 +618,10 @@ theorem convexIndicator_apply (C : Set E) (x : E) [Decidable (x ∈ C)] :
 theorem convexIndicator_ne_bot (C : Set E) (x : E) : convexIndicator C x ≠ ⊥ := by
   by_cases hx : x ∈ C <;> simp [hx]
 
+/-- The indicator function is nonnegative. -/
+theorem convexIndicator_nonneg (C : Set E) (x : E) : 0 ≤ convexIndicator C x := by
+  by_cases hx : x ∈ C <;> simp [hx]
+
 /-- The indicator function of the whole space is `0`. -/
 @[simp]
 theorem convexIndicator_univ : convexIndicator (univ : Set E) = 0 := by
