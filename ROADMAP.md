@@ -410,17 +410,20 @@ something about verified global optimization.
   `ℂ` for polynomials with Gaussian rational coefficients (Mathlib's `QuadraticAlgebra ℚ (-1) 0` as `GaussRat`,
   coefficient lists as Mathlib's `Polynomial.ofCoeffList`). The test `GaussRat.rootDiscTest p z₀ a r R` computes the
   Taylor coefficients `bⱼ` at `z₀` (`CoeffList.taylor`, proved equal to `Polynomial.taylor`), `Z₀ ≥ ‖1 - a b₁‖` and
-  `Z₂ = ‖a‖ ∑_{j ≥ 2} j ‖bⱼ‖ R^{j-2}` with sqrt-free modulus bounds (`GaussRat.normBound`, one Newton step for the
-  square root), checks `‖a b₀‖² ≤ (r - Z₀ r - Z₂ r²/2)²` exactly and `Z₀ + Z₂ R < 1`, in exact rational arithmetic;
-  soundness (`GaussRat.exists_eval_eq_zero_of_rootDiscTest`): a simple root in `closedBall z₀ r`, the only root in
-  `closedBall z₀ R`. The test for all roots (`GaussRat.rootsTest`, `GaussRat.exists_roots_eq_of_rootsTest`): `n`
-  disjoint discs, each with a root, for a polynomial of degree at most `n`, give all roots with multiplicity
-  (`Polynomial.roots`). Examples (`ComputerAssistedProofs.lean`): the root of `z³ - 2z + 2` within `10⁻¹⁷`, unique
-  within `0.4` (kernel 0.03 s; the rectangle test with half-side `10⁻¹⁷` needs precision `2⁻⁸⁰` and 0.1 s and proves
-  uniqueness only in the square), all five roots of `z⁵ - z - 1` within `10⁻¹⁶` (0.3 s), both square roots of `i`
-  (0.03 s); the kernel's peak memory stays about 0.1 GB above the imports. Not done: systems in `ℂⁿ` (the theorem
-  covers them; a test would need complex matrix norms), analytic functions other than polynomials, multiple roots and
-  clusters (Rouché-type tests), automatic computation of the centers and approximate inverses in Lean
+  `Z₂ = normBound a · ∑_{j ≥ 2} j ‖bⱼ‖ R^{j-2}` with sqrt-free modulus bounds (`GaussRat.normBound w ≥ ‖w‖`, one
+  Newton step for the square root), checks `‖a b₀‖² ≤ (r - Z₀ r - Z₂ r²/2)²` exactly and `Z₀ + Z₂ R < 1`, in exact
+  rational arithmetic; soundness (`GaussRat.exists_eval_eq_zero_of_rootDiscTest`): a simple root in `closedBall z₀ r`,
+  the only root in `closedBall z₀ R`. The test for all roots (`GaussRat.rootsTest`,
+  `GaussRat.exists_roots_eq_of_rootsTest`): `n` disjoint discs, each with a root, for a polynomial of degree at most
+  `n` (trailing zero coefficients removed by `CoeffList.trim`), give all roots with multiplicity (`Polynomial.roots`),
+  each simple; the forms `…_of_toPoly_eq` state the results for the user's `P : ℂ[X]` with `toPoly p = P`. Examples
+  (`ComputerAssistedProofs.lean`): the root of `z³ - 2z + 2` within `10⁻¹⁷`, unique within `0.4` (kernel 0.03 s; the
+  rectangle test with half-side `10⁻¹⁷` needs precision `2⁻⁸⁰` and 0.1 s and proves uniqueness only in the square),
+  all five roots of `z⁵ - z - 1` within `10⁻¹⁶`, all simple (0.3 s), both square roots of `i` (0.03 s); the kernel's
+  peak memory stays about 0.1 GB above the imports. Not done: systems in `ℂⁿ` (the theorem covers them; a test would
+  need complex matrix norms), analytic functions other than polynomials, multiple roots and clusters (Rouché-type
+  tests; Neumaier's criterion for `k` roots of an analytic function in a disc and the method of Rump and Oishi, [Rump,
+  Section 13.3]), automatic computation of the centers and approximate inverses in Lean
 - [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
   (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix,
   an interval enclosure `Fx₀` of `f x₀`, and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
@@ -454,23 +457,23 @@ something about verified global optimization.
   `dyadic_bound` below
 - [x] **reification and tactics** (`IntervalTactic.lean`, 2026-12-01): proof-producing reification of real terms
   (rational constants found by `norm_num`, the variables, `+`, `-`, `*`, `/`, `⁻¹`, natural, integer and
-  integer-valued real powers, `exp`, `log`, `√`, `|·| = √(·²)`, unfolding of other definitions) into
-  `RatArithExpr` with a proof of `e.toArithExpr.eval v = t` (lemmas `RatArithExpr.eval_add_of`, …). The tactic
-  `dyadic_bound` proves `∀ x ∈ Icc a b, f x < c` (also `≤`, `>`, `≥`, `≠`, conjunctions and `¬ (f₁ = g₁ ∧ …)`,
-  the latter by the exclusion test) for one or several real variables or `x : Fin n → ℝ` (boxes `Icc ![…] ![…]`, `Icc 0 1`, or coordinatewise);
+  integer-valued real powers, `exp`, `log`, `√`, `|·| = √(·²)`, unfolding of other definitions) into `RatArithExpr`
+  with a proof of `e.toArithExpr.eval v = t` (lemmas `RatArithExpr.eval_add_of`, …). The tactic `dyadic_bound` proves
+  `∀ x ∈ Icc a b, f x < c` (also `≤`, `>`, `≥`, `≠`, conjunctions and `¬ (f₁ = g₁ ∧ …)`, the latter by the exclusion
+  test) for one or several real variables or `x : Fin n → ℝ` (boxes `Icc ![…] ![…]`, `Icc 0 1`, or coordinatewise);
   `dyadic_unique_zero` proves `∃! x ∈ Icc a b, f x = g x` and square systems on boxes in `Fin n → ℝ` (given as
-  `x ∈ Icc L H` or coordinatewise) by the Krawczyk test or, if it fails, the Hansen–Sengupta test. The tests run
-  first in compiled code in the elaborator: `x₀` by Newton's method and `Y` by inverting the Jacobian in floating
-  point, the precision from the box, the width of the mean value form as the cheapest of six, a budget of boxes,
-  and error messages with the failing box and, if one is found, a point that refutes the bound; then
-  `decide +kernel`. Options `(prec := …) (depth := …) (mvfWidth := …) (maxBoxes := …)`. Seven examples of
-  `ComputerAssistedProofs.lean` now use the tactics (statements unchanged; kernel times within about 25 % of
-  the hand-written proofs in both directions: `x e⁻ˣ < 0.3679` 3.2 s against 2.9 s, the quartic 0.9 s against
-  1.2 s, the exclusion 1.6 s against 1.35 s in the same run; the Krawczyk examples as fast or faster, without the
-  `simp` translation); tests with error messages in `IntervalTacticTests.lean`. New test
-  `RatArithExpr.neTest` for `e ≠ c`. Not done: trigonometric functions (no `ArithExpr` constructor), other real
-  powers, open boxes, boxes depending on other variables, `∃!` in several separate variables, a tactic for global
-  minima, complex zeros with automatic splitting into real and imaginary parts
+  `x ∈ Icc L H` or coordinatewise) by the Krawczyk test or, if it fails, the Hansen–Sengupta test. The tests run first
+  in compiled code in the elaborator: `x₀` by Newton's method and `Y` by inverting the Jacobian in floating point, the
+  precision from the box, the width of the mean value form as the cheapest of six, a budget of boxes, and error
+  messages with the failing box and, if one is found, a point that refutes the bound; then `decide +kernel`. Options
+  `(prec := …) (depth := …) (mvfWidth := …) (maxBoxes := …)`. Seven examples of `ComputerAssistedProofs.lean` now use
+  the tactics (statements unchanged; kernel times within about 25 % of the hand-written proofs in both directions:
+  `x e⁻ˣ < 0.3679` 3.2 s against 2.9 s, the quartic 0.9 s against 1.2 s, the exclusion 1.6 s against 1.35 s in the
+  same run; the Krawczyk examples as fast or faster, without the `simp` translation); tests with error messages in
+  `IntervalTacticTests.lean`. New test `RatArithExpr.neTest` for `e ≠ c`. On an empty box `dyadic_bound` proves the
+  goal vacuously. Not done: trigonometric functions (no `ArithExpr` constructor), other real powers, open boxes, boxes
+  depending on other variables, `∃!` in several separate variables, a tactic for global minima, complex zeros with
+  automatic splitting into real and imaginary parts
 
 ## M12. Smoothing and lower complexity bounds
 
@@ -980,3 +983,25 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   Hansen–Sengupta pruning inside `allPieces` (the exclusion form fits as a predicate on dyadic boxes, see `DESIGN.md`,
   but a preconditioner per piece needs an approximate inverse computed in the kernel); extended division for
   `0 ∈ Gᵢᵢ`.
+- 2026-12-01, complex roots and reification tactic review (`ComplexRoots.lean` and the `RadiiPolynomial.lean` changes,
+  commit `2b34424`; `IntervalTactic.lean`, commit `aada715`, whose tactic part had an earlier review by the
+  implementing agent's reviewer). No unsound statement. Fixed: (1) the Rump citation: [Rump, Section 13.4] is on
+  simple and multiple eigenvalues and only remarks that Theorem 13.3 and Algorithm 13.4 imply a verification algorithm
+  for simple roots of polynomials; the module now says so, credits complex discs to Sunaga (new entry `Sunaga1958`,
+  RAAG Memoirs 2 (1958), checked against the 2009 reprint, DOI `10.1007/BF03186528`) and their use for polynomial
+  zeros to Gargantini–Henrici, both as in [Rump, Section 5.1], and cites [Rump, Section 13.3] (Neumaier's criterion
+  for `k` roots in a disc, Rump–Oishi) at the not-done item on clusters, here and in the module (`DESIGN.md` had no
+  such wording); (2) `GaussRat.exists_roots_eq_of_rootsTest` also concludes
+  `∀ i, (toPoly p).derivative.eval (x i) ≠ 0` (after the disc membership), and `exists_roots_quintic` states
+  `∀ i, 5 * x i ^ 4 - 1 ≠ 0`, so its "all roots are simple" is proved; the other examples' docstrings claim nothing
+  more than their statements; (3) `GaussRat.exists_eval_eq_zero_of_rootDiscTest_of_toPoly_eq` and
+  `GaussRat.exists_roots_eq_of_rootsTest_of_toPoly_eq` take `hP : toPoly p = P` for the user's `P : ℂ[X]`; the three
+  examples use them (statements unchanged apart from the quintic's new clause), with `hP` by
+  `simp [GaussRat.toPoly_cons]; ring` and the clauses translated by `simp` instead of `linear_combination`; (4)
+  `rootsTest` removes trailing zeros (`CoeffList.trim`, `CoeffList.ofCoeffList_trim`) before the length check, with
+  `[-1, 0, 1, 0]` and `n = 2` as a kernel test; (5) `dyadic_bound` on an empty box (`b < a` in some coordinate) proves
+  the goal vacuously (`IntervalTactic.false_of_mem_Icc_of_lt`) instead of reporting a counterexample outside the box,
+  with tests; `dyadic_unique_zero` already reported such a box as degenerate (now tested); (6) `Z₂` is written with
+  `normBound a ≥ ‖a‖` in the module and here; (7) `sqrt_le_add_div` by Mathlib's `two_mul_le_add_sq`. Left: the name
+  `exists_eval_eq_zero_of_rootDiscTest` (with `IsRoot` the conclusion would mix `IsRoot` with `eval` in the derivative
+  and need an extra `simp` step; see `DESIGN.md`).

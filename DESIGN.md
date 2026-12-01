@@ -299,8 +299,10 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   `W, W/4, …, W/256, 0` by the number of evaluations (a mean value form counts as `n + 2` natural extensions);
   this does not always pick the fastest width (with `exp` the natural extensions are undercounted), and the kernel
   times of the examples stay within about 25 % of the hand-chosen widths, in both directions. The default budget is
-  `300` boxes, about the size of the largest example, to keep a kernel check near `10` s and a few GB. Options use a syntax of their own, `(name := value)`, since
-  `declare_config_elab` cannot evaluate a field of type `Option ℚ`. Searches (2026-12-01, Mathlib `5a27f5e`): no
+  `300` boxes, about the size of the largest example, to keep a kernel check near `10` s and a few GB. On an empty
+  box (`b < a` in some coordinate) `dyadic_bound` proves the goal vacuously (`IntervalTactic.false_of_mem_Icc_of_lt`,
+  the comparison by `decide +kernel`) before it reifies anything; `dyadic_unique_zero` reports it. Options use a
+  syntax of their own, `(name := value)`, since `declare_config_elab` cannot evaluate a field of type `Option ℚ`. Searches (2026-12-01, Mathlib `5a27f5e`): no
   Mathlib PR for "reify interval", "interval_bound", "verified bound tactic", "Krawczyk", "unique root tactic" or
   "global minimum interval"; Mathlib's `inclusion` reifies operation by operation into membership proofs of the goal
   term and has no expression type to reuse; `Mathlib.Tactic.Bound` (monotonicity) and `polyrith` do not evaluate
@@ -357,7 +359,12 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   test on `ℝ²` and works for any expression; the disc is natural for holomorphic `f`, gives simple roots and a
   uniqueness radius, and allows the test for all roots by counting (a nonzero polynomial of degree `≤ n` has at most
   `n` roots). Kernel cost (measured with `Elab.async false`): `0.03` s for the cubic, `0.3` s for all five roots of a
-  quintic, peak memory `0.1` GB above the imports.
+  quintic, peak memory `0.1` GB above the imports. The forms `…_of_toPoly_eq` take the user's polynomial
+  `P : ℂ[X]` with a proof of `toPoly p = P` (by `simp` and `ring`), so the conclusions (`P.eval`, `P.derivative`,
+  `P.roots`) are evaluated by `simp` and the examples need no hand translation of each clause. The test for all roots
+  removes trailing zero coefficients (`CoeffList.trim`, proved not to change `ofCoeffList`) before it compares the
+  length of the list with `n + 1`. The name `exists_eval_eq_zero_of_rootDiscTest` was kept: the conclusion also
+  states `f'(z) ≠ 0` and uniqueness with `eval`, and `IsRoot` would only add an unfolding step for `simp`.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

@@ -62,6 +62,17 @@ example : ∀ x : Fin 2 → ℝ, x 0 ∈ Icc (-1) 1 ∧ x 1 ∈ Icc (-1) 1 →
 
 example : ∀ x ∈ Icc (1 : ℝ) 2, x ^ (-1 : ℝ) ≤ 1 ∧ x ^ (2 : ℝ) ≥ 1 := by dyadic_bound
 
+/-! Empty boxes: the bounds hold vacuously, and no counterexample is reported. -/
+
+example : ∀ x ∈ Icc (1 : ℝ) 0, x ≤ -5 := by dyadic_bound
+
+example : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0.5 : ℝ) 0.25, x * y ≥ 3 := by dyadic_bound
+
+example : ∀ x : Fin 2 → ℝ, x ∈ Icc ![0, 1] ![1, 0] → x 0 + x 1 > 7 := by dyadic_bound
+
+example : ∀ x : Fin 2 → ℝ, x 0 ∈ Icc 0 1 ∧ x 1 ∈ Icc 2 1 → Real.exp (x 0) < 0 := by
+  dyadic_bound
+
 /-! ### `dyadic_unique_zero` -/
 
 example : ∃! x ∈ Icc (1 : ℝ) 2, x ^ 2 = 2 := by dyadic_unique_zero
@@ -159,6 +170,12 @@ error: the box is degenerate: a lower endpoint is not below the upper one
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃! x ∈ Icc (1 : ℝ) 1, x = 1 := by dyadic_unique_zero
+
+/--
+error: the box is degenerate: a lower endpoint is not below the upper one
+-/
+#guard_msgs (whitespace := lax) in
+example : ∃! x ∈ Icc (1 : ℝ) 0, x = 1 := by dyadic_unique_zero
 
 /--
 error: the bound was not proved at the precision 2^-30 (mean value form on pieces of width at most

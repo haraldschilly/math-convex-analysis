@@ -273,6 +273,13 @@ theorem vecCons_mem_Icc {y : ℝ} {v : Fin n → ℝ} {q r : ℚ} {a b : ℝ} {l
   · simpa using hy.2
   · simpa using hv.2 j
 
+/-- A box with rational endpoints and `hi i < lo i` for some `i` is empty: `dyadic_bound` proves
+bounds on such a box vacuously. -/
+theorem false_of_mem_Icc_of_lt {lo hi : Fin n → ℚ} {v : Fin n → ℝ}
+    (hv : v ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ))) (i : Fin n) (h : hi i < lo i) :
+    False :=
+  (not_le.2 (Rat.cast_lt.2 h)) ((hv.1 i).trans (hv.2 i))
+
 /-- Membership in a box of dimension one, by its coordinate. -/
 theorem mem_Icc_vecCons_iff_one {q r : ℚ} {a b : ℝ} (hq : (q : ℝ) = a) (hr : (r : ℝ) = b)
     (x : Fin 1 → ℝ) :
@@ -1200,7 +1207,8 @@ branch and bound in dyadic interval arithmetic, checked by the kernel (`decide +
 ∀ x : Fin n → ℝ, x 0 ∈ Set.Icc a₀ b₀ ∧ … → ¬ (f₁ x = g₁ x ∧ f₂ x = g₂ x)
 ```
 The endpoints must have rational values (`norm_num` computes them; vectors may also be
-`fun _ ↦ a` or numerals such as `0`, `1`, `-1`). The expressions may use rational constants,
+`fun _ ↦ a` or numerals such as `0`, `1`, `-1`). On an empty box (`b < a` in some coordinate)
+the goal holds vacuously and is proved so. The expressions may use rational constants,
 `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral exponents (natural or integer, also as real
 exponents), `Real.exp`, `Real.log`, `√`, `|·|` and definitions that unfold to these. If one side
 is a rational constant, the other side is bounded; otherwise their difference is compared with
@@ -1218,8 +1226,17 @@ elab_rules : tactic
   | `(tactic| dyadic_bound $opts:dyadicOption*) => do
     let cfg ← elabConfig opts
     let g ← getMainGoal
-    let (vars, ⟨_, box⟩, g) ← introBox g
-    proveBody cfg vars box g
+    let (vars, ⟨N, box⟩, g) ← introBox g
+    -- an empty box: the goal holds vacuously
+    if let some i := (List.finRange N).find? (fun i ↦ box.hi i < box.lo i) then
+      g.withContext do
+        let iE ← finLit N i.val
+        let h ← proveByKernel (← mkAppM ``LT.lt #[mkApp box.hiE iE, mkApp box.loE iE])
+        let pf ← mkAppOptM ``false_of_mem_Icc_of_lt
+          #[mkNatLit N, box.loE, box.hiE, box.v, box.hv, iE, h]
+        g.assign (← mkFalseElim (← g.getType) pf)
+    else
+      proveBody cfg vars box g
     replaceMainGoal []
 
 /-! #### `dyadic_unique_zero` -/

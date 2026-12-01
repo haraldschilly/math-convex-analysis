@@ -28,8 +28,9 @@ For the center `z₀`, an approximate inverse `a` of `f'(z₀)` (both Gaussian r
 at `z₀` and the bounds
 * `‖a f(z₀)‖ ≤ Y`, checked as `‖a b₀‖² ≤ Y²`, with `Y = r - Z₀ r - Z₂ / 2 r²`;
 * `Z₀ ≥ ‖1 - a f'(z₀)‖`;
-* `Z₂ = ‖a‖ ∑_{j ≥ 2} j ‖b_j‖ R^{j-2} ≥ ‖a (f'(z) - f'(z₀))‖ / ‖z - z₀‖` on the disc of radius `R`,
-  from `f'(z₀ + h) - f'(z₀) = h ∑_{j ≥ 2} j b_j h^{j-2}`;
+* `Z₂ = normBound a · ∑_{j ≥ 2} j ‖b_j‖ R^{j-2} ≥ ‖a (f'(z) - f'(z₀))‖ / ‖z - z₀‖` on the disc of
+  radius `R`, with `normBound a ≥ ‖a‖` (and the same bound for each `‖b_j‖`), from
+  `f'(z₀ + h) - f'(z₀) = h ∑_{j ≥ 2} j b_j h^{j-2}`;
 and checks `Y ≥ 0` (that is, the radii polynomial `Z₂ / 2 r² - (1 - Z₀) r + ‖a f(z₀)‖ ≤ 0`) and
 `Z₀ + Z₂ R < 1`. Then `f` has a root in the disc of radius `r`, the only root in the disc of
 radius `R`, and the root is simple.
@@ -47,6 +48,7 @@ radius `R`, and the root is simple.
   `toPoly p` near `z₀`, with existence radius `r` and uniqueness radius `R`.
 * `ConvexAnalysis.GaussRat.rootsTest p c a r`: the test for all roots, one in each of `n`
   disjoint discs, for a polynomial of degree at most `n`.
+* `ConvexAnalysis.CoeffList.trim l`: the coefficient list without its trailing zeros.
 
 ## Main statements
 
@@ -58,7 +60,11 @@ radius `R`, and the root is simple.
   `∃! z ∈ closedBall z₀ r, f z = 0`.
 * `ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest`: if the test for all roots succeeds,
   the roots of the polynomial, counted with multiplicity, are `n` distinct points, one in each
-  disc; so every root is simple and every disc contains exactly one root.
+  disc, and the derivative does not vanish at any of them; so every root is simple and every
+  disc contains exactly one root.
+* `ConvexAnalysis.GaussRat.exists_eval_eq_zero_of_rootDiscTest_of_toPoly_eq`,
+  `ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest_of_toPoly_eq`: the same for a polynomial
+  `P : ℂ[X]` with `toPoly p = P`, so that the conclusions are stated with the user's `P`.
 
 ## Implementation notes
 
@@ -68,11 +74,17 @@ radius `R`, and the root is simple.
   ball of the radii polynomial theorem over `𝕜 = ℂ`, with the modulus as norm: `ℂ` is a
   one-dimensional space over itself, so the approximate inverse is a number and every bound is
   the modulus of a complex number. The theorem gives a uniqueness radius `R`, often many orders of
-  magnitude larger than the existence radius `r`, and simple roots. Discs as enclosures of
-  polynomial zeros go back to circular arithmetic ([Gargantini, Henrici][GargantiniHenrici1971];
-  [Rump, Section 5.1][Rump2010]); [Rump, Section 13.4][Rump2010] verifies simple roots of
-  polynomials with the Krawczyk-type test of his Theorem 13.3 for real systems, as the rectangle
-  version does.
+  magnitude larger than the existence radius `r`, and simple roots. Complex discs as an
+  arithmetic go back to Sunaga ([Sunaga][Sunaga1958], credited in [Rump, Section 5.1][Rump2010])
+  and their use as enclosures of polynomial zeros to circular arithmetic
+  ([Gargantini, Henrici][GargantiniHenrici1971], also credited in [Rump, Section 5.1][Rump2010]).
+  [Rump, Section 13.4][Rump2010], on simple and multiple eigenvalues, remarks that his
+  Theorem 13.3 and Algorithm 13.4 imply a verification algorithm for simple roots of
+  polynomials.
+* **Not done: clusters and multiple roots.** A test for `k` roots of an analytic function in a
+  disc (Neumaier's criterion of 1988 and the method of Rump and Oishi of 2009, presented in
+  [Rump, Section 13.3][Rump2010]) would cover clusters and multiple roots, where the radii
+  polynomial test fails since `f'` vanishes or is small near the roots.
 * **Moduli without square roots.** The defect bound `Y` is checked exactly, by comparing squares,
   `‖a b₀‖² ≤ Y²` with `Y ≥ 0`. All other moduli enter only as upper bounds:
   `ConvexAnalysis.GaussRat.normBound w` is one Newton step `(M + ‖w‖² / M) / 2` for `√(‖w‖²)`
@@ -92,9 +104,11 @@ radius `R`, and the root is simple.
   carries the identity to `ℂ`.
 * **All roots.** `ConvexAnalysis.GaussRat.rootsTest` checks a disc for each of `n` roots, that the
   discs are disjoint (`(r i + r j)² < ‖c i - c j‖²`) and that the coefficient list has length at
-  most `n + 1`. The `n` distinct roots found are then all roots, since a nonzero polynomial of
-  degree at most `n` has at most `n` roots counted with multiplicity
-  (`Polynomial.card_roots'`).
+  most `n + 1` after its trailing zeros are removed (`ConvexAnalysis.CoeffList.trim`, as
+  `Mathlib.Tactic.RealRootCount.trim`; `ConvexAnalysis.CoeffList.ofCoeffList_trim`), so a list
+  such as `[-1, 0, 1, 0]` is accepted with `n = 2`. The `n` distinct roots found are then all
+  roots, since a nonzero polynomial of degree at most `n` has at most `n` roots counted with
+  multiplicity (`Polynomial.card_roots'`).
 
 ## References
 
@@ -103,7 +117,10 @@ radius `R`, and the root is simple.
 * [S. Day, J.-P. Lessard, K. Mischaikow, *Validated continuation for equilibria of
   PDEs*][DLM2007], SIAM J. Numer. Anal. 45 (2007), 1398–1424.
 * [S. M. Rump, *Verification methods: Rigorous results using floating-point arithmetic*][Rump2010],
-  Acta Numerica 19 (2010), 287–449, Sections 5.1 and 13.4.
+  Acta Numerica 19 (2010), 287–449, Sections 5.1, 13.3 and 13.4.
+* [T. Sunaga, *Theory of an interval algebra and its application to numerical
+  analysis*][Sunaga1958], RAAG Memoirs 2 (1958), 29–46; reprinted in Japan J. Ind. Appl. Math. 26
+  (2009), 125–143.
 * [I. Gargantini, P. Henrici, *Circular arithmetic and the determination of polynomial
   zeros*][GargantiniHenrici1971], Numer. Math. 18 (1971), 305–320.
 
@@ -143,6 +160,24 @@ theorem natDegree_ofCoeffList_le {l : List R} {n : ℕ} (h : l.length ≤ n + 1)
   rw [natDegree_le_iff_coeff_eq_zero]
   intro i hi
   rw [coeff_ofCoeffList, List.getD_eq_default _ _ (h.trans hi)]
+
+/-- The coefficient list without its trailing zeros (as `Mathlib.Tactic.RealRootCount.trim`
+for lists of rationals); `CoeffList.ofCoeffList_trim` shows that the polynomial is the same. -/
+def trim [DecidableEq R] : List R → List R
+  | [] => []
+  | c :: l => if (trim l).isEmpty ∧ c = 0 then [] else c :: trim l
+
+/-- Trailing zeros do not change the polynomial. -/
+@[simp] theorem ofCoeffList_trim [DecidableEq R] (l : List R) :
+    ofCoeffList (trim l) = ofCoeffList l := by
+  induction l with
+  | nil => rfl
+  | cons c l ih =>
+    rw [trim]
+    split_ifs with h
+    · rw [ofCoeffList_cons, ← ih, List.isEmpty_iff.1 h.1, h.2]
+      simp
+    · rw [ofCoeffList_cons, ofCoeffList_cons, ih]
 
 end Semiring
 
@@ -226,10 +261,8 @@ def normBound (w : GaussRat) : ℚ :=
 /-- One Newton step for `√q` from any `M > 0` is an upper bound of `√q`. -/
 private theorem sqrt_le_add_div {q M : ℝ} (hq : 0 ≤ q) (hM : 0 < M) :
     √q ≤ (M + q / M) / 2 := by
-  have key : √q * (2 * M) ≤ M ^ 2 + q := by
-    nlinarith [sq_nonneg (M - √q), Real.sq_sqrt hq]
   rw [show (M + q / M) / 2 = (M ^ 2 + q) / (2 * M) by field_simp, le_div_iff₀ (by positivity)]
-  exact key
+  linarith [two_mul_le_add_sq M √q, Real.sq_sqrt hq]
 
 /-- `ConvexAnalysis.GaussRat.normBound w` bounds the modulus of `w`. -/
 theorem norm_toComplex_le_normBound (w : GaussRat) : ‖toComplex w‖ ≤ normBound w := by
@@ -414,6 +447,15 @@ theorem exists_eval_eq_zero_of_rootDiscTest {p : List GaussRat} {z₀ a : GaussR
     linarith
   · simp at h
 
+/-- `ConvexAnalysis.GaussRat.exists_eval_eq_zero_of_rootDiscTest` for a polynomial `P` given by
+the user, with a proof of `toPoly p = P` (by `simp [GaussRat.toPoly_cons]` and `ring`, say), so
+that the conclusion is stated with `P` and `simp` can evaluate it. -/
+theorem exists_eval_eq_zero_of_rootDiscTest_of_toPoly_eq {p : List GaussRat} {z₀ a : GaussRat}
+    {r R : ℚ} {P : ℂ[X]} (hP : toPoly p = P) (h : rootDiscTest p z₀ a r R = true) :
+    ∃ z ∈ closedBall (toComplex z₀) r, P.eval z = 0 ∧ P.derivative.eval z ≠ 0 ∧
+      ∀ y ∈ closedBall (toComplex z₀) R, P.eval y = 0 → y = z :=
+  hP ▸ exists_eval_eq_zero_of_rootDiscTest h
+
 /-- **A unique root in a disc**: if `ConvexAnalysis.GaussRat.rootDiscTest p z₀ a r R` succeeds,
 then `toPoly p` has exactly one root in `closedBall z₀ r`. -/
 theorem existsUnique_eval_eq_zero_of_rootDiscTest {p : List GaussRat} {z₀ a : GaussRat}
@@ -431,21 +473,30 @@ theorem existsUnique_eval_eq_zero_of_rootDiscTest {p : List GaussRat} {z₀ a : 
 /-! ### All roots -/
 
 /-- The **test for all roots**: the polynomial with coefficient list `p` has degree at most `n`
-(`p.length ≤ n + 1`), `n > 0`, the disc test `ConvexAnalysis.GaussRat.rootDiscTest` succeeds for
-each center `c i` with the approximate inverse `a i` and the radius `r i` (as existence and
-uniqueness radius), and the discs are disjoint, `(r i + r j)² < ‖c i - c j‖²` for `i < j`.
+(`p` has length at most `n + 1` after its trailing zeros are removed by
+`ConvexAnalysis.CoeffList.trim`), `n > 0`, the disc test `ConvexAnalysis.GaussRat.rootDiscTest`
+succeeds for each center `c i` with the approximate inverse `a i` and the radius `r i` (as
+existence and uniqueness radius), and the discs are disjoint, `(r i + r j)² < ‖c i - c j‖²` for `i < j`.
 Soundness: `ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest`. -/
 def rootsTest {n : ℕ} (p : List GaussRat) (c a : Fin n → GaussRat) (r : Fin n → ℚ) : Bool :=
-  decide (0 < n ∧ p.length ≤ n + 1 ∧ (∀ i, rootDiscTest p (c i) (a i) (r i) (r i) = true) ∧
-    ∀ i j : Fin n, i < j → (r i + r j) * (r i + r j) < QuadraticAlgebra.norm (c i - c j))
+  decide (0 < n ∧ (CoeffList.trim p).length ≤ n + 1 ∧
+    (∀ i, rootDiscTest p (c i) (a i) (r i) (r i) = true) ∧ ∀ i j : Fin n, i < j → (r i + r j) * (r i + r j) < QuadraticAlgebra.norm (c i - c j))
+
+/- Trailing zero coefficients are removed before the degree is checked: `z² - 1` with the
+coefficient list `[-1, 0, 1, 0]` has its two roots `±1` in discs of radius `1/10`. -/
+example : CoeffList.trim ([1, 0, 2, 0, 0] : List ℚ) = [1, 0, 2] := by decide
+example :
+    rootsTest (n := 2) [-1, 0, 1, 0] ![1, -1] ![⟨1/2, 0⟩, ⟨-1/2, 0⟩] (fun _ ↦ 1/10) = true := by
+  decide +kernel
 
 /-- **All roots of a polynomial, each in its own disc**: if
 `ConvexAnalysis.GaussRat.rootsTest p c a r` succeeds, then the roots of `toPoly p`, counted with
-multiplicity, are `n` distinct points `x i` with `‖x i - c i‖ ≤ r i`. So `toPoly p` has exactly
-`n` roots, all simple, one in each disc. -/
+multiplicity, are `n` distinct points `x i` with `‖x i - c i‖ ≤ r i`, and each is simple
+(`f'(x i) ≠ 0`). So `toPoly p` has exactly `n` roots, all simple, one in each disc. -/
 theorem exists_roots_eq_of_rootsTest {n : ℕ} {p : List GaussRat} {c a : Fin n → GaussRat}
     {r : Fin n → ℚ} (h : rootsTest p c a r = true) :
     ∃ x : Fin n → ℂ, Injective x ∧ (∀ i, x i ∈ closedBall (toComplex (c i)) (r i)) ∧
+      (∀ i, (toPoly p).derivative.eval (x i) ≠ 0) ∧
       (toPoly p).roots = Finset.univ.val.map x ∧
       ∀ z, (toPoly p).eval z = 0 ↔ ∃ i, x i = z := by
   simp only [rootsTest, decide_eq_true_eq] at h
@@ -489,11 +540,23 @@ theorem exists_roots_eq_of_rootsTest {n : ℕ} {p : List GaussRat} {c a : Fin n 
     rw [← hZ]
     refine (Multiset.eq_of_le_of_card_le hle ?_).symm
     calc Multiset.card (toPoly p).roots ≤ (toPoly p).natDegree := card_roots' _
-      _ ≤ n := natDegree_map_le.trans (CoeffList.natDegree_ofCoeffList_le hlen)
+      _ ≤ n := natDegree_map_le.trans
+          (CoeffList.ofCoeffList_trim p ▸ CoeffList.natDegree_ofCoeffList_le hlen)
       _ = Multiset.card Z.val := by simp [Z]
-  refine ⟨x, hinj, hx, hroots, fun z ↦ ?_⟩
+  refine ⟨x, hinj, hx, hf'x, hroots, fun z ↦ ?_⟩
   rw [← IsRoot.def, ← mem_roots hp, hroots]
   simp
+
+/-- `ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest` for a polynomial `P` given by the user,
+with a proof of `toPoly p = P` (by `simp [GaussRat.toPoly_cons]` and `ring`, say), so that the
+conclusion is stated with `P` and `simp` can evaluate it. -/
+theorem exists_roots_eq_of_rootsTest_of_toPoly_eq {n : ℕ} {p : List GaussRat}
+    {c a : Fin n → GaussRat} {r : Fin n → ℚ} {P : ℂ[X]} (hP : toPoly p = P)
+    (h : rootsTest p c a r = true) :
+    ∃ x : Fin n → ℂ, Injective x ∧ (∀ i, x i ∈ closedBall (toComplex (c i)) (r i)) ∧
+      (∀ i, P.derivative.eval (x i) ≠ 0) ∧ P.roots = Finset.univ.val.map x ∧
+      ∀ z, P.eval z = 0 ↔ ∃ i, x i = z :=
+  hP ▸ exists_roots_eq_of_rootsTest h
 
 end GaussRat
 
