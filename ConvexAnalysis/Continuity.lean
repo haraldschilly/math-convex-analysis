@@ -87,31 +87,18 @@ variable [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
 is any real topological vector space and the interior is taken. -/
 theorem ConvexFun.eq_bot_of_mem_interior (hf : ConvexFun f) {z y : E} (hz : f z = ⊥)
     (hy : y ∈ interior (effectiveDomain f)) : f y = ⊥ := by
-  -- write `y` as a convex combination of `z` and a point `y + ε • (y - z)` of the domain
+  -- `y` lies on the open segment from `z` to a point `y + ε • (y - z)` of the domain
   have hc : ContinuousAt (fun ε : ℝ ↦ y + ε • (y - z)) 0 := by fun_prop
   have hev : ∀ᶠ ε in 𝓝 (0 : ℝ), y + ε • (y - z) ∈ effectiveDomain f :=
     Filter.Eventually.mono (hc.preimage_mem_nhds (by simpa using isOpen_interior.mem_nhds hy))
       fun _ h ↦ interior_subset h
   obtain ⟨ε, hε, hεdom⟩ := hev.exists_gt
-  obtain ⟨t', ht'⟩ := mem_effectiveDomain_iff_exists_le.1 hεdom
-  set a : ℝ := (1 + ε)⁻¹
-  set b : ℝ := ε * (1 + ε)⁻¹
-  have h1 : 1 + ε ≠ 0 := by linarith
-  have hab : a + b = 1 := by
-    simp only [a, b]
-    field_simp
-  have hyeq : a • (y + ε • (y - z)) + b • z = y := by
-    simp only [a, b, smul_add, smul_sub, smul_smul, mul_comm ε]
-    rw [add_assoc, sub_add_cancel, ← add_smul, ← mul_one_add, inv_mul_cancel₀ h1, one_smul]
-  by_contra hne
-  obtain ⟨c, -, hc⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hne)
-  have hb : 0 < b := by positivity
-  have hle := hf.apply_smul_add_smul_le ht' (show f z ≤ ((c - a * t' - 1) / b : ℝ) by simp [hz])
-    (by positivity) hb.le hab
-  rw [hyeq] at hle
-  have := EReal.coe_lt_coe_iff.1 (hc.trans_le hle)
-  rw [mul_div_cancel₀ _ hb.ne'] at this
-  linarith
+  have hyeq : (ε * (1 + ε)⁻¹) • z + (1 + ε)⁻¹ • (y + ε • (y - z)) = y := by
+    match_scalars <;> field_simp
+    ring
+  rw [← hyeq]
+  exact hf.apply_smul_add_smul_eq_bot hz hεdom (by positivity) (by positivity)
+    (by field_simp; ring)
 
 /-- If a convex function is greater than `⊥` at an interior point of its domain, it is greater
 than `⊥` everywhere. -/

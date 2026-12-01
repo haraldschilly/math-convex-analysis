@@ -758,3 +758,16 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `(1 - γ μ)²` and steps up to `2/(L + μ)` for strongly convex `f`; the max rule `⊆` in normed spaces (weak-*
   compactness); `exists_kkt_of_isMinOn_of_convex` (abstract convex set) still assumes continuous `f₀`; `hL0` in the
   interval Newton theorems; the coverage items of section 2.2 (planned as a milestone).
+- 2026-12-01, first run of the `mathlib-sync` skill (`.claude/skills/mathlib-sync`): Mathlib `d747d52` → `5a27f5e`
+  (90 commits, no repair needed; no tracked PR newly merged). A search of Mathlib for the 289 theorems whose statements
+  use only Mathlib's notions (`tools/MathlibOnly.lean`) found 4 identical (`IntervalArith.mem_iff`, `le_iff`,
+  `coe_eq_Icc`, `neg_mem_neg`, removed in favour of `NonemptyInterval.mem_def`, `le_def`, `coe_def`, `neg_mem_neg`)
+  and a handful of shorter proofs from Mathlib (`abs_sub_le_length`, `apply_eq_sum`, `gradient_eq_zero_of_isMinOn`,
+  `eq_of_isMaxOn_inner_sub`, `ae_ae_add_smul_notMem` from `MeasureTheory.ae_ae_add_linearMap_mem_iff`); the other
+  theorems have no counterpart in Mathlib. Inside the library: `ArithExpr.intervalEval_mono` derived from
+  `ArithExpr.IsRoundedEval.of_box_le`, the mean-value branch-and-bound theorems derived from their `_of_length_le`
+  forms, the convexity and closedness proofs of `∂f x` and `∂_ε f x` shared (`convex_setOf_forall_coe_add_inner_le`,
+  `isClosed_setOf_forall_coe_add_inner_le`), `ConvexFun.eq_bot_of_mem_interior` from
+  `ConvexFun.apply_smul_add_smul_eq_bot`; 31804 → 31743 lines, no statement changed. Left: Schauder as a corollary of
+  Schauder–Tychonoff (it would drop the classical normed proof, Granas–Dugundji (6.3.2)); subgradient rules as the
+  case `ε = 0` (a change of definition, against the shape of Mathlib PR #45868).

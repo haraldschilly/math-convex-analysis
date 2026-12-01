@@ -200,6 +200,10 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   bounded root and the non-exhaustive (Horst–Tuy) convergence theorems need no metric on the space; `IsConsistent`
   and `IsConsistentOnPaths` use `ediam` too (with `diam`, which is `0` on unbounded sets, an unbounded root would
   force `f` to be constant on `D`, as a review found).
+- Re-checked on 2026-12-01 against Mathlib `5a27f5e` (the `mathlib-sync` run, see `ROADMAP.md`): the claims above
+  still hold; Mathlib still has no Farkas lemma beyond proper cones, no closedness of finitely generated cones or conic
+  Carathéodory, no Ekeland, Caristi, Schauder, Tychonoff or Brouwer theorem in general dimension, no Kantorovich
+  theorem and no weak sequential compactness in Hilbert spaces.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

@@ -269,46 +269,29 @@ theorem HasEpsSubgradientAt.add (hf : HasEpsSubgradientAt ε f u x)
         ring
     _ ≤ f y + g y := add_le_add h1 h2
 
+/-- Where `f x = r`, the `ε`-subdifferential is the set of `u` with `r - ε + ⟪y - x, u⟫ ≤ f y`
+for all `y`. -/
+private theorem epsSubdifferential_eq_setOf_of_eq_coe {r : ℝ} (hr : f x = r) :
+    epsSubdifferential ε f x = {u | ∀ y, ((r - ε + ⟪y - x, u⟫_ℝ : ℝ) : EReal) ≤ f y} :=
+  ext fun _ ↦ (hasEpsSubgradientAt_iff_of_eq_coe hr).trans <| by simp only [add_sub_right_comm]; rfl
+
 /-- The `ε`-subdifferential is convex ([R, Section 23][R], p. 220). -/
 theorem convex_epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) :
     Convex ℝ (epsSubdifferential ε f x) := by
-  intro u hu v hv a b ha hb hab
+  intro u hu
   obtain ⟨r, hr⟩ := HasEpsSubgradientAt.exists_coe hu
-  rw [mem_epsSubdifferential, hasEpsSubgradientAt_iff_of_eq_coe hr] at hu hv ⊢
-  intro y
-  have hi : ⟪y - x, a • u + b • v⟫_ℝ = a * ⟪y - x, u⟫_ℝ + b * ⟪y - x, v⟫_ℝ := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
-  rcases le_total (⟪y - x, u⟫_ℝ) (⟪y - x, v⟫_ℝ) with h | h
-  · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hv y)
-    have h1 := mul_le_mul_of_nonneg_left h ha
-    have h2 : a * ⟪y - x, v⟫_ℝ + b * ⟪y - x, v⟫_ℝ = ⟪y - x, v⟫_ℝ := by
-      rw [← add_mul, hab, one_mul]
-    rw [hi]
-    linarith
-  · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hu y)
-    have h1 := mul_le_mul_of_nonneg_left h hb
-    have h2 : a * ⟪y - x, u⟫_ℝ + b * ⟪y - x, u⟫_ℝ = ⟪y - x, u⟫_ℝ := by
-      rw [← add_mul, hab, one_mul]
-    rw [hi]
-    linarith
+  rw [epsSubdifferential_eq_setOf_of_eq_coe hr] at hu ⊢
+  exact convex_setOf_forall_coe_add_inner_le (r - ε) f x hu
 
 /-- The `ε`-subdifferential is closed ([R, Section 23][R], p. 220). -/
 theorem isClosed_epsSubdifferential (ε : ℝ) (f : H → EReal) (x : H) :
     IsClosed (epsSubdifferential ε f x) := by
   by_cases hx : ∃ r : ℝ, f x = r
   · obtain ⟨r, hr⟩ := hx
-    have : epsSubdifferential ε f x =
-        ⋂ y, {u | ((r + ⟪y - x, u⟫_ℝ - ε : ℝ) : EReal) ≤ f y} := by
-      ext u
-      simp only [mem_iInter, mem_ofPred_eq, mem_epsSubdifferential,
-        hasEpsSubgradientAt_iff_of_eq_coe hr]
-    rw [this]
-    refine isClosed_iInter fun y ↦ isClosed_le ?_ continuous_const
-    exact continuous_coe_real_ereal.comp
-      ((continuous_const.add (continuous_const.inner continuous_id)).sub continuous_const)
-  · have : epsSubdifferential ε f x = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun u hu ↦ hx (HasEpsSubgradientAt.exists_coe hu)
-    rw [this]
+    rw [epsSubdifferential_eq_setOf_of_eq_coe hr]
+    exact isClosed_setOf_forall_coe_add_inner_le (r - ε) f x
+  · rw [show epsSubdifferential ε f x = ∅ from eq_empty_iff_forall_notMem.2 fun u hu ↦ hx
+      (HasEpsSubgradientAt.exists_coe hu)]
     exact isClosed_empty
 
 /-! ### The conjugate characterization -/

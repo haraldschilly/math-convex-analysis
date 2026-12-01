@@ -246,46 +246,48 @@ theorem smul_subset_subdifferential_const_mul {c : ℝ} (hc : 0 ≤ c) (f : H �
   rintro _ ⟨u, hu, rfl⟩
   exact HasSubgradientAt.const_mul hu hc
 
+/-- The set of `u` with `c + ⟪y - x, u⟫ ≤ b y` for every `y` (`c : ℝ`, `b : H → EReal`) is convex:
+it is an intersection of half-spaces. Subdifferentials and `ε`-subdifferentials are such sets. -/
+theorem convex_setOf_forall_coe_add_inner_le (c : ℝ) (b : H → EReal) (x : H) :
+    Convex ℝ {u | ∀ y, ((c + ⟪y - x, u⟫_ℝ : ℝ) : EReal) ≤ b y} := by
+  intro u hu v hv s t hs ht hst y
+  have e : c + ⟪y - x, s • u + t • v⟫_ℝ = s • (c + ⟪y - x, u⟫_ℝ) + t • (c + ⟪y - x, v⟫_ℝ) := by
+    simp only [inner_add_right, real_inner_smul_right, smul_eq_mul]
+    linear_combination c * hst.symm
+  rw [e]
+  rcases max_choice (c + ⟪y - x, u⟫_ℝ) (c + ⟪y - x, v⟫_ℝ) with h | h <;>
+    refine (EReal.coe_le_coe_iff.2 ((Convex.combo_le_max _ _ hs ht hst).trans h.le)).trans ?_
+  exacts [hu y, hv y]
+
+/-- The set of `u` with `c + ⟪y - x, u⟫ ≤ b y` for every `y` (`c : ℝ`, `b : H → EReal`) is closed:
+it is an intersection of closed half-spaces. -/
+theorem isClosed_setOf_forall_coe_add_inner_le (c : ℝ) (b : H → EReal) (x : H) :
+    IsClosed {u | ∀ y, ((c + ⟪y - x, u⟫_ℝ : ℝ) : EReal) ≤ b y} := by
+  simp only [ofPred_forall]
+  exact isClosed_iInter fun y ↦ isClosed_le (continuous_coe_real_ereal.comp
+    (continuous_const.add (continuous_const.inner continuous_id))) continuous_const
+
+/-- Where `f x = r`, the subdifferential is the set of `u` with `r + ⟪y - x, u⟫ ≤ f y` for all
+`y`. -/
+theorem subdifferential_eq_setOf_of_eq_coe {r : ℝ} (hr : f x = r) :
+    subdifferential f x = {u | ∀ y, ((r + ⟪y - x, u⟫_ℝ : ℝ) : EReal) ≤ f y} :=
+  ext fun _ ↦ hasSubgradientAt_iff_of_eq_coe hr
+
 /-- The subdifferential is convex. -/
 theorem convex_subdifferential (f : H → EReal) (x : H) : Convex ℝ (subdifferential f x) := by
-  intro u hu v hv a b ha hb hab
+  intro u hu
   obtain ⟨r, hr⟩ := HasSubgradientAt.exists_coe hu
-  rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe hr] at hu hv ⊢
-  intro y
-  have hi : ⟪y - x, a • u + b • v⟫_ℝ =
-      a * ⟪y - x, u⟫_ℝ + b * ⟪y - x, v⟫_ℝ := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
-  rcases le_total (⟪y - x, u⟫_ℝ) (⟪y - x, v⟫_ℝ) with h | h
-  · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hv y)
-    have h1 := mul_le_mul_of_nonneg_left h ha
-    have h2 : a * ⟪y - x, v⟫_ℝ + b * ⟪y - x, v⟫_ℝ = ⟪y - x, v⟫_ℝ := by
-      rw [← add_mul, hab, one_mul]
-    rw [hi]
-    linarith
-  · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hu y)
-    have h1 := mul_le_mul_of_nonneg_left h hb
-    have h2 : a * ⟪y - x, u⟫_ℝ + b * ⟪y - x, u⟫_ℝ = ⟪y - x, u⟫_ℝ := by
-      rw [← add_mul, hab, one_mul]
-    rw [hi]
-    linarith
+  rw [subdifferential_eq_setOf_of_eq_coe hr] at hu ⊢
+  exact convex_setOf_forall_coe_add_inner_le r f x hu
 
 /-- The subdifferential is closed. -/
 theorem isClosed_subdifferential (f : H → EReal) (x : H) : IsClosed (subdifferential f x) := by
   by_cases hx : ∃ r : ℝ, f x = r
   · obtain ⟨r, hr⟩ := hx
-    have : subdifferential f x = ⋂ y, {u | ((r + ⟪y - x, u⟫_ℝ : ℝ) : EReal) ≤ f y} := by
-      ext u
-      simp only [mem_iInter, mem_ofPred_eq, mem_subdifferential,
-        hasSubgradientAt_iff_of_eq_coe hr]
-    rw [this]
-    refine isClosed_iInter fun y ↦ isClosed_le ?_ continuous_const
-    exact continuous_coe_real_ereal.comp
-      (continuous_const.add (continuous_const.inner continuous_id))
-  · have : subdifferential f x = ∅ := by
-      ext u
-      simp only [mem_empty_iff_false, iff_false]
-      exact fun hu ↦ hx (HasSubgradientAt.exists_coe hu)
-    rw [this]
+    rw [subdifferential_eq_setOf_of_eq_coe hr]
+    exact isClosed_setOf_forall_coe_add_inner_le r f x
+  · rw [show subdifferential f x = ∅ from eq_empty_iff_forall_notMem.2 fun u hu ↦ hx
+      (HasSubgradientAt.exists_coe hu)]
     exact isClosed_empty
 
 /-- The subdifferential is a monotone operator [BC, Example 20.3][BC]:

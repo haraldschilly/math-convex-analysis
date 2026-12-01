@@ -1044,56 +1044,6 @@ theorem isDefinedAt_of_intervalEval_eq_some (h : e.intervalEval X = some F) (hx 
     obtain ⟨F, h₁, -⟩ := intervalEval_pow_eq_some.1 h
     exact ih h₁
 
-/-- **Inclusion isotonicity** of the natural interval extension
-([Neumaier, Theorem 1.4.1][Neumaier1990], due to Moore): if it is defined on `X'` and `X ≤ X'`
-(that is, `X i ⊆ X' i` for all `i`), then it is defined on `X`, with a smaller value. -/
-theorem intervalEval_mono (hX : X ≤ X') (h : e.intervalEval X' = some F') :
-    ∃ F, e.intervalEval X = some F ∧ F ≤ F' := by
-  induction e generalizing F' with
-  | const c =>
-    cases h
-    exact ⟨_, rfl, le_rfl⟩
-  | var i =>
-    cases h
-    exact ⟨_, rfl, hX i⟩
-  | add e₁ e₂ ih₁ ih₂ =>
-    obtain ⟨F₁, F₂, h₁, h₂, rfl⟩ := intervalEval_add_eq_some.1 h
-    obtain ⟨G₁, hG₁, hle₁⟩ := ih₁ h₁
-    obtain ⟨G₂, hG₂, hle₂⟩ := ih₂ h₂
-    exact ⟨_, intervalEval_add_eq_some.2 ⟨G₁, G₂, hG₁, hG₂, rfl⟩, add_mono hle₁ hle₂⟩
-  | neg e ih =>
-    obtain ⟨F, h₁, rfl⟩ := intervalEval_neg_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    exact ⟨_, intervalEval_neg_eq_some.2 ⟨G, hG, rfl⟩, neg_mono hle⟩
-  | mul e₁ e₂ ih₁ ih₂ =>
-    obtain ⟨F₁, F₂, h₁, h₂, rfl⟩ := intervalEval_mul_eq_some.1 h
-    obtain ⟨G₁, hG₁, hle₁⟩ := ih₁ h₁
-    obtain ⟨G₂, hG₂, hle₂⟩ := ih₂ h₂
-    exact ⟨_, intervalEval_mul_eq_some.2 ⟨G₁, G₂, hG₁, hG₂, rfl⟩, mul_mono hle₁ hle₂⟩
-  | inv e ih =>
-    obtain ⟨F, h₀, h₁, rfl⟩ := intervalEval_inv_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    have h₀' : (0 : ℝ) ∉ G := fun h0 ↦ h₀ (IntervalArith.mem_of_le_of_mem hle h0)
-    exact ⟨_, intervalEval_inv_eq_some.2 ⟨G, h₀', hG, rfl⟩, inv_mono h₀' h₀ hle⟩
-  | exp e ih =>
-    obtain ⟨F, h₁, rfl⟩ := intervalEval_exp_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    exact ⟨_, intervalEval_exp_eq_some.2 ⟨G, hG, rfl⟩, exp_mono hle⟩
-  | log e ih =>
-    obtain ⟨F, h₀, h₁, rfl⟩ := intervalEval_log_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    have h₀' : 0 < G.fst := h₀.trans_le hle.1
-    exact ⟨_, intervalEval_log_eq_some.2 ⟨G, h₀', hG, rfl⟩, log_mono h₀' h₀ hle⟩
-  | sqrt e ih =>
-    obtain ⟨F, h₀, h₁, rfl⟩ := intervalEval_sqrt_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    exact ⟨_, intervalEval_sqrt_eq_some.2 ⟨G, h₀.trans hle.1, hG, rfl⟩, sqrt_mono hle⟩
-  | pow e k ih =>
-    obtain ⟨F, h₁, rfl⟩ := intervalEval_pow_eq_some.1 h
-    obtain ⟨G, hG, hle⟩ := ih h₁
-    exact ⟨_, intervalEval_pow_eq_some.2 ⟨G, hG, rfl⟩, pow_mono hle k⟩
-
-
 /-- The **dependency problem**: the natural interval extension of `x i - x i` on `X` is
 `X i - X i`, of twice the length of `X i`, although the expression is `0` everywhere. For
 `X i = [0, 1]` it is `[-1, 1]`. Each occurrence of a variable is treated as an independent
@@ -1241,6 +1191,28 @@ interval extension: `G` is a rounded result iff the natural extension is defined
 theorem isRoundedEval_iff : IsRoundedEval X e G ↔ ∃ F, e.intervalEval X = some F ∧ F ≤ G :=
   ⟨IsRoundedEval.exists_intervalEval_le, fun ⟨_, hF, hle⟩ ↦
     (isRoundedEval_of_intervalEval_eq_some hF).mono hle⟩
+
+/-- A rounded evaluation on a box `X'` is a rounded evaluation on every smaller box `X ≤ X'`. -/
+theorem IsRoundedEval.of_box_le (hX : X ≤ X') (h : IsRoundedEval X' e G) :
+    IsRoundedEval X e G := by
+  induction h with
+  | const hc => exact .const hc
+  | var h => exact .var ((hX _).trans h)
+  | add _ _ h ih₁ ih₂ => exact .add ih₁ ih₂ h
+  | neg _ h ih => exact .neg ih h
+  | mul _ _ h ih₁ ih₂ => exact .mul ih₁ ih₂ h
+  | inv h₀ _ h ih => exact .inv h₀ ih h
+  | exp _ h ih => exact .exp ih h
+  | log h₀ _ h ih => exact .log h₀ ih h
+  | sqrt h₀ _ h ih => exact .sqrt h₀ ih h
+  | pow _ h ih => exact .pow ih h
+
+/-- **Inclusion isotonicity** of the natural interval extension
+([Neumaier, Theorem 1.4.1][Neumaier1990], due to Moore): if it is defined on `X'` and `X ≤ X'`
+(that is, `X i ⊆ X' i` for all `i`), then it is defined on `X`, with a smaller value. -/
+theorem intervalEval_mono (hX : X ≤ X') (h : e.intervalEval X' = some F') :
+    ∃ F, e.intervalEval X = some F ∧ F ≤ F' :=
+  ((isRoundedEval_of_intervalEval_eq_some h).of_box_le hX).exists_intervalEval_le
 
 /-! ### Moore's single-use theorem -/
 
@@ -2068,31 +2040,14 @@ theorem isLowerBound_meanValueBound (hab : a ≤ b)
     ((box_intervalBox hab p).symm ▸ (bisectionCenter_mem hab p).1)
     ((box_intervalBox hab p).symm ▸ hy.1)).1
 
-/-- **Consistency of the mean value bounds**: if `G` encloses the partial derivatives of `f` on
-the subboxes `X` of `Icc a b`, with `length (G X i) ≤ L · width X`, then the gap between `f` and
-the mean value bound on a box is at most `M d + n L d²`, `d` its diameter. -/
-theorem isConsistent_meanValueBound (hab : a ≤ b)
-    (hf : ∀ x ∈ Icc a b, HasFDerivWithinAt f (f' x) (Icc a b) x)
-    (hG : ∀ X ≤ ofCorners a b, ∀ x ∈ box X, ∀ i, f' x (Pi.single i 1) ∈ G X i)
+omit [DecidableEq ι] [Nonempty ι] in
+/-- Enclosures of length at most `L · width X` on the subboxes `X` of `Icc a b` have length at most
+`|L| · width (Icc a b)`. -/
+private theorem length_le_of_le_mul_width
     (hGw : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ L * width X) :
-    IsConsistent (Icc a b) f (bisectionSet a b) (meanValueBound f G a b) := by
-  set M := ∑ i, mag (G (ofCorners a b) i)
-  refine (isLowerBound_meanValueBound hab hf hG).isConsistent
-    (ω := fun t ↦ M * t + Fintype.card ι * L * t ^ 2) ?_ fun p _ y hy ↦ ?_
-  · have : Continuous fun t : ℝ ↦ M * t + Fintype.card ι * L * t ^ 2 := by fun_prop
-    simpa using this.tendsto 0
-  have hX := intervalBox_le hab p
-  have hc : bisectionCenter a b p ∈ box (intervalBox a b p) :=
-    (box_intervalBox hab p).symm ▸ (bisectionCenter_mem hab p).1
-  have hy' : y ∈ box (intervalBox a b p) := (box_intervalBox hab p).symm ▸ hy.1
-  obtain ⟨y', hy'X, hle⟩ := exists_le_fst_meanValueForm (hasFDerivWithinAt_intervalBox hab hf p)
-    (hG _ hX) hc (hGw _ hX)
-  have hvar := abs_sub_le_sum_mag_mul_width (hasFDerivWithinAt_intervalBox hab hf p)
-    (G := G (ofCorners a b)) (fun x hx i ↦ hG _ le_rfl x (box_mono hX hx) i) hy'X hy'
-  rw [← width_intervalBox hab]
-  have := le_abs_self (f y - f y')
-  simp only [meanValueBound]
-  linarith
+    ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ |L| * width (ofCorners a b) :=
+  fun X hX i ↦ (hGw X hX i).trans <| (mul_le_mul_of_nonneg_right (le_abs_self L)
+    (width_nonneg X)).trans (mul_le_mul_of_nonneg_left (width_mono hX) (abs_nonneg L))
 
 /-- **Consistency of the mean value bounds for bounded derivative enclosures**: if `G` encloses
 the partial derivatives of `f` on the subboxes `X` of `Icc a b` and `length (G X i) ≤ K` (for
@@ -2135,33 +2090,29 @@ theorem isConsistent_meanValueBound_of_length_le (hab : a ≤ b)
   simp only [meanValueBound]
   linarith
 
+/-- **Consistency of the mean value bounds**: if `G` encloses the partial derivatives of `f` on
+the subboxes `X` of `Icc a b`, with `length (G X i) ≤ L · width X`, then the mean value bounds are
+consistent: the case `K = |L| · width (Icc a b)` of
+`ConvexAnalysis.BranchAndBound.isConsistent_meanValueBound_of_length_le`. For such enclosures the
+lower endpoint of the mean value form on a box of diameter `d` is within `n L d²` of a value of `f`
+(`ConvexAnalysis.IntervalArith.exists_le_fst_meanValueForm`). -/
+theorem isConsistent_meanValueBound (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc a b, HasFDerivWithinAt f (f' x) (Icc a b) x)
+    (hG : ∀ X ≤ ofCorners a b, ∀ x ∈ box X, ∀ i, f' x (Pi.single i 1) ∈ G X i)
+    (hGw : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ L * width X) :
+    IsConsistent (Icc a b) f (bisectionSet a b) (meanValueBound f G a b) :=
+  isConsistent_meanValueBound_of_length_le hab hf hG (length_le_of_le_mul_width hGw)
+
 /-- The node selected at step `k` of interval branch and bound with the **mean value form**. -/
 noncomputable def meanValueNode (f : (ι → ℝ) → ℝ)
     (G : (ι → NonemptyInterval ℝ) → ι → NonemptyInterval ℝ) (a b : ι → ℝ) (k : ℕ) : List Bool :=
   bestFirstNode (meanValueBound f G a b) k
 
-/-- **Convergence of interval branch and bound with the mean value form**: for `f`
-differentiable on `Icc a b` and an enclosure `G` of its partial derivatives on the subboxes whose
-length is at most `L` times the width, `f` has a minimizer `z` on the box, and the mean value
-lower bounds of the selected boxes and the incumbent values at their centers tend to `f z`. -/
-theorem exists_isMinOn_and_tendsto_meanValue (hab : a ≤ b)
-    (hf : ∀ x ∈ Icc a b, HasFDerivWithinAt f (f' x) (Icc a b) x)
-    (hG : ∀ X ≤ ofCorners a b, ∀ x ∈ box X, ∀ i, f' x (Pi.single i 1) ∈ G X i)
-    (hGw : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ L * width X) :
-    ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
-      Tendsto (fun k ↦ meanValueBound f G a b (meanValueNode f G a b k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
-        (𝓝 (f z)) :=
-  (isRun_bestFirst (D := Icc a b) (f := f) (pt := bisectionCenter a b)
-    (bisectionCenter_mem hab)).exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hab)
-    (isExhaustive_bisectionSet hab) (isLowerBound_meanValueBound hab hf hG)
-    (isConsistent_meanValueBound hab hf hG hGw)
-    isCompact_Icc (show ContinuousOn f (Icc a b) from
-      fun x hx ↦ (hf x hx).continuousWithinAt).lowerSemicontinuousOn
-
 /-- **Convergence of interval branch and bound with the mean value form for bounded derivative
-enclosures**: as `BranchAndBound.exists_isMinOn_and_tendsto_meanValue`, with `length (G X i) ≤ K`
-(for example for an inclusion isotone `G`) instead of `length (G X i) ≤ L · width X`. -/
+enclosures**: for `f` differentiable on `Icc a b` and an enclosure `G` of its partial derivatives
+on the subboxes whose length is at most `K` (for example an inclusion isotone `G`), `f` has a
+minimizer `z` on the box, and the mean value lower bounds of the selected boxes and the incumbent
+values at their centers tend to `f z`. -/
 theorem exists_isMinOn_and_tendsto_meanValue_of_length_le (hab : a ≤ b)
     (hf : ∀ x ∈ Icc a b, HasFDerivWithinAt f (f' x) (Icc a b) x)
     (hG : ∀ X ≤ ofCorners a b, ∀ x ∈ box X, ∀ i, f' x (Pi.single i 1) ∈ G X i) {K : ℝ}
@@ -2176,6 +2127,22 @@ theorem exists_isMinOn_and_tendsto_meanValue_of_length_le (hab : a ≤ b)
     (isConsistent_meanValueBound_of_length_le hab hf hG hGb)
     isCompact_Icc (show ContinuousOn f (Icc a b) from
       fun x hx ↦ (hf x hx).continuousWithinAt).lowerSemicontinuousOn
+
+/-- **Convergence of interval branch and bound with the mean value form**: for `f`
+differentiable on `Icc a b` and an enclosure `G` of its partial derivatives on the subboxes whose
+length is at most `L` times the width, `f` has a minimizer `z` on the box, and the mean value
+lower bounds of the selected boxes and the incumbent values at their centers tend to `f z`. The
+case `K = |L| · width (Icc a b)` of
+`ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_meanValue_of_length_le`. -/
+theorem exists_isMinOn_and_tendsto_meanValue (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc a b, HasFDerivWithinAt f (f' x) (Icc a b) x)
+    (hG : ∀ X ≤ ofCorners a b, ∀ x ∈ box X, ∀ i, f' x (Pi.single i 1) ∈ G X i)
+    (hGw : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ L * width X) :
+    ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
+      Tendsto (fun k ↦ meanValueBound f G a b (meanValueNode f G a b k)) atTop (𝓝 (f z)) ∧
+      Tendsto (incumbent f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
+        (𝓝 (f z)) :=
+  exists_isMinOn_and_tendsto_meanValue_of_length_le hab hf hG (length_le_of_le_mul_width hGw)
 
 end MeanValueForm
 
