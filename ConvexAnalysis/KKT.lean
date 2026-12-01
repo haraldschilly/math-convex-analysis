@@ -6,7 +6,6 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.FiniteSum
-public import ConvexAnalysis.Gradient
 public import Mathlib.Order.SaddlePoint
 
 /-!
@@ -28,36 +27,32 @@ Lagrange multipliers under Slater's condition, the KKT conditions, and weak dual
   `{y ∈ C | g y ≤ 0}` is a lower bound of `f₀ + ∑ μ i g i` on `C` for some `μ ≥ 0`; no minimizer,
   no topology and no continuity are needed. `exists_lagrangeMultipliers` adds complementary
   slackness at a minimizer, and `exists_dual_eq_primal` is the resulting zero duality gap with
-  dual attainment. `exists_neg_mem_subdifferential_valueFunction`: sensitivity, `-μ` is a
-  subgradient at `0` of the value function of the perturbed problems `g i y ≤ u i`.
-* `ConvexAnalysis.exists_kkt_of_isMinOn`: **KKT conditions are necessary** under Slater's
-  condition ([BC, Proposition 27.21][BC], [BC, Corollary 19.30][BC]): there are `μ ≥ 0`, `ν : K` and
-  subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0` and
-  `μ i g i x = 0`. Variants: an abstract convex constraint set (`exists_kkt_of_isMinOn_of_convex`,
-  with `w ∈ N_C x` in place of `A† ν`), finite dimension without continuity hypotheses, gradients
-  for differentiable functions (`exists_kkt_of_isMinOn_of_hasGradientAt`), and the form of [BV] on
-  `ℝⁿ` with a matrix (`exists_kkt_euclidean`).
-* `ConvexAnalysis.isMinOn_of_kkt`: **KKT conditions are sufficient**, for any functions; with
-  necessity, `isMinOn_iff_exists_kkt`.
+  dual attainment, with no lower bound needed. `exists_neg_mem_subdifferential_valueFunction`:
+  sensitivity, `-μ` is a subgradient at `0` of the value function of the perturbed problems
+  `g i y ≤ u i`.
+* `ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`: **KKT conditions are necessary** under
+  Slater's condition with an abstract convex constraint set `C` (compare
+  [BC, Proposition 27.21][BC]): there are `μ ≥ 0`, subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and
+  `w ∈ N_C x` with `u₀ + ∑ μ i • u i + w = 0` and `μ i g i x = 0`.
+* `ConvexAnalysis.isMinOn_of_kkt`: **KKT conditions are sufficient**, for any functions.
 * `ConvexAnalysis.ConvexOn.add_sum_mul`: `f₀ + ∑ μ i g i` is convex for `μ ≥ 0`;
   `ConvexAnalysis.mem_subdifferential_add_sum_mul_iff`: its subgradients are the sums
   `u₀ + ∑ μ i • u i` of subgradients, with no continuity of `f₀`.
 * `ConvexAnalysis.lagrangian_le`: weak duality.
 
-Strong Lagrangian duality with dual attainment without a primal minimizer
-(`exists_le_lagrangian_of_le`, `exists_iInf_lagrangian_eq`) and the saddle point of the Lagrangian
-at a minimizer (`exists_isMinOn_lagrangian_of_isMinOn`, `isSaddlePointOn_lagrangian`) need neither
-continuity of `f₀`, `g i` nor completeness. They are in `PolyhedralDuality.lean`, as cases of
-duality under the refined Slater condition, with the KKT conditions for discontinuous `f₀`
-(`exists_kkt_of_isMinOn_of_eq_of_affine`).
+Strong Lagrangian duality for `A y = b`, `g i y ≤ 0` with dual attainment without a primal minimizer
+(`exists_le_lagrangian_of_le`, `exists_iInf_lagrangian_eq`), the saddle point of the Lagrangian at
+a minimizer (`exists_isMinOn_lagrangian_of_isMinOn`, `isSaddlePointOn_lagrangian`) and the
+necessary KKT conditions with `A† ν` (`exists_kkt_of_isMinOn`, `isMinOn_iff_exists_kkt`,
+`exists_kkt_of_isMinOn_of_hasGradientAt`, `exists_kkt_euclidean`) need no continuity of `f₀`. They
+are in `PolyhedralDuality.lean`, as cases of duality under the refined Slater condition.
 
 ## Implementation notes
 
 The multipliers come from separating `0` from the open convex set
 `{(t, s) ∈ ℝ × ℝ^ι | ∃ y ∈ C, f₀ y - p < t, g y < s}` in finite dimension; Slater's condition
 makes the multiplier of `f₀` positive. The KKT conditions follow from the optimality condition
-for the Lagrangian on the constraint set, the sum rule for its continuous summands, and the normal
-cone `range A†` of `{A y = b}`.
+for the Lagrangian on the constraint set and the sum rule for its continuous summands.
 
 Completeness of `H` is needed for the KKT conditions: on the finitely supported sequences with the
 `ℓ²` norm and `a = (1 / n) ∉ H`, minimizing `-⟪a, y⟫` subject to `⟪a, y⟫ ≤ 1` has the minimizer
@@ -82,7 +77,7 @@ Lagrangian duality, weak duality, sensitivity, convex program
 
 @[expose] public section
 
-open Set Filter Topology
+open Set
 open scoped InnerProductSpace InnerProduct Pointwise
 
 namespace ConvexAnalysis
@@ -194,10 +189,14 @@ theorem exists_lagrangeMultipliers_of_le {f₀ : E → ℝ} {g : ι → E → �
         simp only [A, B, add_mul, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
         ring
       linarith
-    have ht : Tendsto (fun ε : ℝ ↦ A + ε * B) (𝓝[>] 0) (𝓝 A) := by
-      have : Continuous (fun ε : ℝ ↦ A + ε * B) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    exact le_of_tendsto ht (eventually_nhdsWithin_of_forall fun ε hε' ↦ (hε ε hε').le)
+    have hB : B ≤ 0 := add_nonpos hμ₀le (Finset.sum_nonpos fun i _ ↦ hμle i)
+    refine le_of_forall_pos_lt_add fun ε hε' ↦ ?_
+    -- `A < -δ B ≤ ε` for `δ = ε / (1 - B)`
+    have hne : 1 - B ≠ 0 := by linarith
+    have e : ε / (1 - B) - ε / (1 - B) * B = ε := by
+      rw [← mul_one_sub, div_mul_cancel₀ _ hne]
+    have hδ : 0 < ε / (1 - B) := div_pos hε' (by linarith)
+    linarith [hε _ hδ]
   have hμ₀ : μ₀ < 0 := by
     rcases hμ₀le.lt_or_eq with h | h
     · exact h
@@ -253,29 +252,40 @@ private theorem iInf_coe_eq_sInf_image {f : E → ℝ} {S : Set E} (hS : S.Nonem
   exact (iInf₂_le y hy).trans (EReal.coe_le_coe_iff.2 hy'.le)
 
 /-- **Zero duality gap with dual attainment** for inequality constraints under Slater's condition
-[BV, Chapter 5][BV]: if `f₀` is bounded below on the feasible set `{y ∈ C | ∀ i, g i y ≤ 0}`, there
-are `μ ≥ 0` with `⨅ y ∈ C, f₀ y + ∑ μ i g i y = ⨅ feasible f₀` (in `EReal`). No primal minimizer
-is needed; by weak duality, `μ` solves the dual problem. -/
+[BV, Chapter 5][BV]: there are `μ ≥ 0` with `⨅ y ∈ C, f₀ y + ∑ μ i g i y = ⨅ feasible f₀` in
+`EReal`, where the feasible set is `{y ∈ C | ∀ i, g i y ≤ 0}`. No primal minimizer and no lower
+bound are needed: if `f₀` is unbounded below on the feasible set, both sides are `⊥` (with
+`μ = 0`). By weak duality, `μ` solves the dual problem. -/
 theorem exists_dual_eq_primal {f₀ : E → ℝ} {g : ι → E → ℝ} {C : Set E}
-    (hf₀ : ConvexOn ℝ C f₀) (hg : ∀ i, ConvexOn ℝ C (g i)) (hslater : ∃ z ∈ C, ∀ i, g i z < 0)
-    (hbdd : BddBelow (f₀ '' {y ∈ C | ∀ i, g i y ≤ 0})) :
+    (hf₀ : ConvexOn ℝ C f₀) (hg : ∀ i, ConvexOn ℝ C (g i)) (hslater : ∃ z ∈ C, ∀ i, g i z < 0) :
     ∃ μ : ι → ℝ, (∀ i, 0 ≤ μ i) ∧
       ⨅ y ∈ C, ((f₀ y + ∑ i, μ i * g i y : ℝ) : EReal) =
         ⨅ y ∈ {y ∈ C | ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := by
   obtain ⟨z, hzC, hzg⟩ := hslater
-  set p := sInf (f₀ '' {y ∈ C | ∀ i, g i y ≤ 0})
-  have hp : ∀ y ∈ C, (∀ i, g i y ≤ 0) → p ≤ f₀ y := fun y hy hgy ↦
-    csInf_le hbdd ⟨y, ⟨hy, hgy⟩, rfl⟩
-  obtain ⟨μ, hμ, key⟩ := exists_lagrangeMultipliers_of_le hf₀ hg ⟨z, hzC, hzg⟩ hp
-  refine ⟨μ, hμ, le_antisymm ?_ ?_⟩
-  · -- weak duality
-    refine le_iInf₂ fun y hy ↦ (iInf₂_le y hy.1).trans ?_
-    have : ∑ i, μ i * g i y ≤ 0 := Finset.sum_nonpos fun i _ ↦
-      mul_nonpos_of_nonneg_of_nonpos (hμ i) (hy.2 i)
-    exact_mod_cast (by linarith : f₀ y + ∑ i, μ i * g i y ≤ f₀ y)
-  · -- strong duality: both sides are `≥ p`, and the primal infimum is `p`
+  -- weak duality
+  have hweak : ∀ μ : ι → ℝ, (∀ i, 0 ≤ μ i) → ⨅ y ∈ C, ((f₀ y + ∑ i, μ i * g i y : ℝ) : EReal) ≤
+      ⨅ y ∈ {y ∈ C | ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) := fun μ hμ ↦
+    le_iInf₂ fun y hy ↦ (iInf₂_le y hy.1).trans <| by
+      have : ∑ i, μ i * g i y ≤ 0 := Finset.sum_nonpos fun i _ ↦
+        mul_nonpos_of_nonneg_of_nonpos (hμ i) (hy.2 i)
+      exact_mod_cast (by linarith : f₀ y + ∑ i, μ i * g i y ≤ f₀ y)
+  by_cases hbdd : BddBelow (f₀ '' {y ∈ C | ∀ i, g i y ≤ 0})
+  · set p := sInf (f₀ '' {y ∈ C | ∀ i, g i y ≤ 0})
+    have hp : ∀ y ∈ C, (∀ i, g i y ≤ 0) → p ≤ f₀ y := fun y hy hgy ↦
+      csInf_le hbdd ⟨y, ⟨hy, hgy⟩, rfl⟩
+    obtain ⟨μ, hμ, key⟩ := exists_lagrangeMultipliers_of_le hf₀ hg ⟨z, hzC, hzg⟩ hp
+    refine ⟨μ, hμ, le_antisymm (hweak μ hμ) ?_⟩
+    -- strong duality: both sides are `≥ p`, and the primal infimum is `p`
     rw [iInf_coe_eq_sInf_image (S := {y ∈ C | ∀ i, g i y ≤ 0}) ⟨z, hzC, fun i ↦ (hzg i).le⟩ hbdd]
     exact le_iInf₂ fun y hy ↦ EReal.coe_le_coe_iff.2 (key y hy)
+  · -- the primal value is `⊥`
+    refine ⟨0, fun _ ↦ le_rfl, le_antisymm (hweak 0 fun _ ↦ le_rfl) ?_⟩
+    have : ⨅ y ∈ {y ∈ C | ∀ i, g i y ≤ 0}, ((f₀ y : ℝ) : EReal) = ⊥ := by
+      refine (EReal.eq_bot_iff_forall_lt _).2 fun r ↦ ?_
+      obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ := not_bddBelow_iff.1 hbdd r
+      exact (iInf₂_le y hy).trans_lt (EReal.coe_lt_coe_iff.2 hlt)
+    rw [this]
+    exact bot_le
 
 /-- **Sensitivity: multipliers as subgradients of the value function** [BV, Chapter 5][BV],
 [R, Theorem 29.1][R] (see also the remarks in [R, Section 28][R]): under
@@ -465,90 +475,5 @@ theorem exists_kkt_of_isMinOn_of_convex {C : Set H} (hC : Convex ℝ C)
     (ConvexOn.add_sum_mul hf₀ hg hμ) hLc hC hxC).1 hLmin
   obtain ⟨u₀, u, hu₀, hu, rfl⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hw
   exact ⟨μ, u₀, u, _, hμ, hcs, hu₀, hu, hwN, add_neg_cancel _⟩
-
-/-- **KKT conditions are necessary** under Slater's condition [BV, Chapter 5][BV],
-[R, Theorem 28.3][R] with the Kuhn–Tucker theorem [R, Corollary 28.3.1][R] (there on `ℝⁿ`): if `x`
-minimizes the convex continuous `f₀` subject to `g i ≤ 0` (convex continuous) and `A y = b`, and
-some `z` has `A z = b` and `g i z < 0` for all `i`, then there are `μ ≥ 0`, `ν` and subgradients
-`u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`.
-`exists_kkt_of_isMinOn_of_eq_of_affine` (`PolyhedralDuality.lean`) needs no continuity of `f₀` and
-allows affine inequality constraints. -/
-theorem exists_kkt_of_isMinOn [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)
-    (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i))
-    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b)
-    (hgx : ∀ i, g i x ≤ 0) (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) :
-    ∃ (μ : ι → ℝ) (ν : K) (u₀ : H) (u : ι → H), (∀ i, 0 ≤ μ i) ∧ (∀ i, μ i * g i x = 0) ∧
-      u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
-      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
-      u₀ + ∑ i, μ i • u i + (A†) ν = 0 := by
-  obtain ⟨μ, u₀, u, w, hμ, hcs, hu₀, hu, hw, h⟩ := exists_kkt_of_isMinOn_of_convex
-    (C := A ⁻¹' {b}) ((convex_singleton b).linear_preimage (A : H →ₗ[ℝ] K)) hf₀ hf₀c hg hgc
-    hslater hAx hgx hx
-  rw [normalCone_preimage_singleton_eq_range A hAx] at hw
-  obtain ⟨ν, rfl⟩ := hw
-  exact ⟨μ, ν, u₀, u, hμ, hcs, hu₀, hu, h⟩
-
-/-- KKT conditions in finite dimension, where convex functions are continuous. -/
-theorem exists_kkt_of_isMinOn_of_finiteDimensional [FiniteDimensional ℝ H]
-    [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
-    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b)
-    (hgx : ∀ i, g i x ≤ 0) (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) :
-    ∃ (μ : ι → ℝ) (ν : K) (u₀ : H) (u : ι → H), (∀ i, 0 ≤ μ i) ∧ (∀ i, μ i * g i x = 0) ∧
-      u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
-      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
-      u₀ + ∑ i, μ i • u i + (A†) ν = 0 :=
-  exists_kkt_of_isMinOn hf₀ hf₀.locallyLipschitz.continuous hg
-    (fun i ↦ (hg i).locallyLipschitz.continuous) A b hslater hAx hgx hx
-
-/-- Under Slater's condition, a feasible `x` is a minimizer iff the KKT conditions hold. -/
-theorem isMinOn_iff_exists_kkt [FiniteDimensional ℝ K] (hf₀ : ConvexOn ℝ univ f₀)
-    (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i))
-    (A : H →L[ℝ] K) (b : K) (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b)
-    (hgx : ∀ i, g i x ≤ 0) :
-    IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x ↔
-    ∃ (μ : ι → ℝ) (ν : K) (u₀ : H) (u : ι → H), (∀ i, 0 ≤ μ i) ∧ (∀ i, μ i * g i x = 0) ∧
-      u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
-      (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧
-      u₀ + ∑ i, μ i • u i + (A†) ν = 0 :=
-  ⟨exists_kkt_of_isMinOn hf₀ hf₀c hg hgc A b hslater hAx hgx,
-    fun ⟨μ, ν, u₀, u, hμ, hcs, hu₀, hu, h⟩ ↦ isMinOn_of_kkt A b hAx μ ν u₀ u hμ hcs hu₀ hu h⟩
-
-/-- **KKT conditions with gradients**: for differentiable `f₀` and `g i`,
-`∇f₀ x + ∑ μ i • ∇(g i) x + A† ν = 0`. -/
-theorem exists_kkt_of_isMinOn_of_hasGradientAt [FiniteDimensional ℝ K]
-    (hf₀ : ConvexOn ℝ univ f₀) (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
-    (hgc : ∀ i, Continuous (g i)) (A : H →L[ℝ] K) (b : K)
-    (hslater : ∃ z, A z = b ∧ ∀ i, g i z < 0) {x : H} (hAx : A x = b) (hgx : ∀ i, g i x ≤ 0)
-    (hx : IsMinOn f₀ {y | A y = b ∧ ∀ i, g i y ≤ 0} x) {d₀ : H} {d : ι → H}
-    (hd₀ : HasGradientAt f₀ d₀ x) (hd : ∀ i, HasGradientAt (g i) (d i) x) :
-    ∃ (μ : ι → ℝ) (ν : K), (∀ i, 0 ≤ μ i) ∧ (∀ i, μ i * g i x = 0) ∧
-      d₀ + ∑ i, μ i • d i + (A†) ν = 0 := by
-  obtain ⟨μ, ν, u₀, u, hμ, hcs, hu₀, hu, h⟩ :=
-    exists_kkt_of_isMinOn hf₀ hf₀c hg hgc A b hslater hAx hgx hx
-  obtain rfl := HasSubgradientAt.eq_of_hasGradientAt hu₀ hd₀
-  obtain rfl : u = d := funext fun i ↦ HasSubgradientAt.eq_of_hasGradientAt (hu i) (hd i)
-  exact ⟨μ, ν, hμ, hcs, h⟩
-
-/-- **KKT conditions on `ℝⁿ`** in the form of [BV, Chapter 5][BV]: for convex differentiable `f₀`,
-`f i` and a matrix `A` with a Slater point, a minimizer `x` of `f₀` subject to `f i ≤ 0` and
-`A x = b` has `l ≥ 0` and `ν` with `∇f₀ x + ∑ l i ∇f i x + Aᵀ ν = 0` and `l i f i x = 0`. -/
-theorem exists_kkt_euclidean {n m p : ℕ} {f₀ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {f : Fin m → EuclideanSpace ℝ (Fin n) → ℝ} (A : Matrix (Fin p) (Fin n) ℝ)
-    (b : EuclideanSpace ℝ (Fin p)) (hf₀ : ConvexOn ℝ univ f₀) (hf : ∀ i, ConvexOn ℝ univ (f i))
-    (hslater : ∃ z, A.toEuclideanLin z = b ∧ ∀ i, f i z < 0) {x : EuclideanSpace ℝ (Fin n)}
-    (hAx : A.toEuclideanLin x = b) (hfx : ∀ i, f i x ≤ 0)
-    (hx : IsMinOn f₀ {y | A.toEuclideanLin y = b ∧ ∀ i, f i y ≤ 0} x)
-    (hd₀ : DifferentiableAt ℝ f₀ x) (hd : ∀ i, DifferentiableAt ℝ (f i) x) :
-    ∃ (l : Fin m → ℝ) (ν : EuclideanSpace ℝ (Fin p)), (∀ i, 0 ≤ l i) ∧ (∀ i, l i * f i x = 0) ∧
-      gradient f₀ x + ∑ i, l i • gradient (f i) x + A.transpose.toEuclideanLin ν = 0 := by
-  have hc : ∀ {φ : EuclideanSpace ℝ (Fin n) → ℝ}, ConvexOn ℝ univ φ → Continuous φ :=
-    fun h ↦ h.locallyLipschitz.continuous
-  obtain ⟨l, ν, hl, hcs, h⟩ := exists_kkt_of_isMinOn_of_hasGradientAt hf₀ (hc hf₀) hf
-    (fun i ↦ hc (hf i)) (LinearMap.toContinuousLinearMap A.toEuclideanLin) b hslater hAx hfx hx
-    hd₀.hasGradientAt (fun i ↦ (hd i).hasGradientAt)
-  refine ⟨l, ν, hl, hcs, ?_⟩
-  rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
-    Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_eq_toCLM_adjoint]
-  exact h
 
 end ConvexAnalysis

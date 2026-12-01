@@ -6,8 +6,8 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.Brouwer
-public import Mathlib.Analysis.Normed.Module.Connected
-public import Mathlib.Geometry.Manifold.PartitionOfUnity
+import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 /-!
 # The hairy ball theorem
@@ -154,7 +154,7 @@ private theorem false_of_contDiff_of_inner_eq_zero (hrank : 1 < Module.finrank �
     (horth : ∀ x : E, 1 ≤ ‖x‖ → ‖x‖ ≤ 2 → ⟪x, v x⟫_ℝ = 0)
     (hnorm : ∀ x : E, 1 ≤ ‖x‖ → ‖x‖ ≤ 2 → ‖v x‖ = ‖x‖) : False := by
   borelize E
-  obtain ⟨μ, hμ⟩ : ∃ μ : Measure E, μ.IsAddHaarMeasure := ⟨Measure.addHaar, inferInstance⟩
+  let μ : Measure E := Measure.addHaar
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hrank)
   set n := Module.finrank ℝ E
   set v' := fderiv ℝ v

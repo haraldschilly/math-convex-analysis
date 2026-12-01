@@ -208,7 +208,7 @@ theorem isNashEquilibrium_iff_forall_single [∀ i, DecidableEq (S i)] {σ : ∀
 /-- **Nash's theorem** [Nash][Nash1950]: every finite game has a Nash equilibrium in mixed
 strategies. -/
 theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilibrium u σ := by
-  obtain ⟨σ, -, hσ⟩ := exists_mem_self_of_isClosed_graph
+  obtain ⟨σ, -, hσ⟩ := exists_mem_self_of_isClosed_graph'
     (K := univ.pi fun i ↦ mixedStrategies (S i))
     (Φ := fun σ ↦ univ.pi fun i ↦ bestResponses u σ i)
     (isCompact_univ_pi fun _ ↦ isCompact_probabilitySimplex)
@@ -218,18 +218,9 @@ theorem exists_isNashEquilibrium [∀ i, Nonempty (S i)] : ∃ σ, IsNashEquilib
     (fun σ _ ↦ univ_pi_nonempty_iff.2 fun i ↦ bestResponses_nonempty u σ i)
     (fun σ _ ↦ convex_pi fun i _ ↦ convex_bestResponses u σ i)
     (by
-      have : {p : (∀ i, S i → ℝ) × (∀ i, S i → ℝ) |
-          p.1 ∈ univ.pi (fun i ↦ mixedStrategies (S i)) ∧
-            p.2 ∈ univ.pi fun i ↦ bestResponses u p.1 i} =
-          {p | p.1 ∈ univ.pi (fun i ↦ mixedStrategies (S i))} ∩
-            ⋂ i, (fun p ↦ (p.1, p.2 i)) ⁻¹'
-              {q : (∀ i, S i → ℝ) × (S i → ℝ) | q.2 ∈ bestResponses u q.1 i} := by
-        ext p
-        simp
-      rw [this]
-      exact ((isClosed_set_pi fun i _ ↦ isClosed_probabilitySimplex).preimage continuous_fst).inter
-        (isClosed_iInter fun i ↦ (isClosed_setOf_mem_bestResponses u i).preimage
-          (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))))
+      simp only [mem_pi, mem_univ, true_implies, ofPred_forall]
+      exact isClosed_iInter fun i ↦ (isClosed_setOf_mem_bestResponses u i).preimage
+        (f := fun p : (∀ i, S i → ℝ) × (∀ i, S i → ℝ) ↦ (p.1, p.2 i)) (by fun_prop))
   exact ⟨σ, (isNashEquilibrium_iff_forall_mem_bestResponses u).2 fun i ↦ hσ i (mem_univ i)⟩
 
 /-- The hypothesis of `exists_isNashEquilibrium` is necessary: a player without pure strategies

@@ -122,12 +122,12 @@ characterization `norm_eq_iInf_iff_real_inner_le_zero`, which says `x - p ∈ N_
   without continuity of `f₀`, `gᵢ` or completeness (`PolyhedralDuality.lean`): `exists_le_lagrangian_of_le`
   (multipliers `μ ≥ 0`, `ν` with `p ≤ L(·, μ, ν)` for any lower bound `p`), the `EReal` form
   `exists_iInf_lagrangian_eq` (no lower bound needed), `exists_dual_eq_primal` for inequality constraints on a convex
-  set; `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point
+  set (no lower bound on the primal needed); `exists_lagrangeMultipliers_of_le` needs no topology; at a minimizer, a saddle point
   (`isSaddlePointOn_lagrangian`); sensitivity: `-μ ∈ ∂v 0` for the value function `v` of the perturbed problem
   (`exists_neg_mem_subdifferential_valueFunction`, `KKT.lean`)
-- [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex continuous
-  `f₀`, `gᵢ` (`exists_kkt_of_isMinOn`), with an abstract convex constraint set, in finite dimension without
-  continuity, with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for
+- [x] KKT conditions: sufficient for any functions (`isMinOn_of_kkt`); necessary under Slater for convex `f₀`, `gᵢ`
+  without continuity (`exists_kkt_of_isMinOn`, in `PolyhedralDuality.lean` since 2026-12-01), with an abstract convex
+  constraint set (`KKT.lean`, continuous `f₀`), with gradients, and in the matrix form of [BV] on `ℝⁿ` (`exists_kkt_euclidean`); `∂f x = {∇f x}` for
   differentiable convex `f` (`Gradient.lean`); under the refined Slater condition at a minimizer with no continuity of
   `f₀` (`exists_kkt_of_isMinOn_of_affine`, also with `A x = b`: `exists_kkt_of_isMinOn_of_eq_of_affine`)
 
@@ -158,7 +158,8 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 ## M6. Linear programming
 - [x] strong duality for linear programs (standard form, matrices), with attainment on both sides and no Slater
   condition, and the full duality theorem (all feasibility cases, `sInf = sSup`, the dual of the dual, the inequality
-  form): finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
+  form): Carathéodory's theorem for cones (`exists_linearIndepOn_of_mem_finiteCone`, [R, Corollary 17.1.2]),
+  finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
   Minkowski–Weyl), Farkas' lemma for cones (locally convex spaces) and matrices with variants, the bridge to Mathlib's
   `PointedCone.FG` and `ProperCone`, weak duality, existence of a primal solution
 - [x] complementary slackness, and the duality gap `∑ (c j - (yᵀ A) j) x j`
@@ -246,8 +247,10 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
   closed) set `C` of a locally convex space, with nonempty convex values in a compact `L ⊆ C`, and closed graph
   relative to `C` (or upper hemicontinuous with closed values), has a fixed point; no completeness and no Hausdorff
   assumption. The compact Kakutani–Fan–Glicksberg theorem and the form for closed convex domains with compact range
-  (Bohnenblust–Karlin, now `exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact`, without completeness) are
-  corollaries
+  (Bohnenblust–Karlin, now
+  `exists_mem_self_of_isClosed_graph_of_isClosed_of_isCompact_of_locallyConvexSpace`, without completeness, also
+  for upper hemicontinuous correspondences) are corollaries; since 2026-12-01 the values and the graph need be closed
+  only relative to `C` and `C × C`
 - [x] the **hairy ball theorem** (`HairyBall.lean`): on an even-dimensional sphere (the unit sphere of a space of odd
   dimension) every continuous tangent field vanishes somewhere, and every continuous map `g` of the sphere has a point
   with `g x = c x`, in particular a fixed or an antipodal point; Milnor's analytic proof, sharing the volume
@@ -295,7 +298,9 @@ global optimization; the other three fit the library as well.
   Newton: every zero lies in `N(X)`, the exclusion test `N(X) ∩ X = ∅`, the existence test `N(X) ⊆ X` for a compact
   convex enclosure (via Kakutani; convexity is necessary when only slopes at `x₀` are enclosed, counterexample in the
   docstring), uniqueness, the nested
-  iteration keeps every zero, and `diam X (k + 1) ≤ 4 β L (diam X k)²` (quadratic convergence of the boxes);
+  iteration keeps every zero, and `diam X (k + 1) ≤ 2 β L (diam X k)²` if `‖(A - B) v‖ ≤ L diam X k ‖v‖` on the enclosures,
+  so `diam X k ≤ q^(2^k - 1) diam X 0` with `q = 2 β L diam X 0` (`intervalNewton_diam_le_pow`, quadratic convergence
+  of the boxes);
   applied to the gradient: exclusion and localization of local minimizers in a box. Miranda's test is
   `PoincareMiranda.lean`. The operators are the exact ranges and solution sets, so a test with an interval enclosure
   follows by inclusion; the convergence theorem covers the idealized method (the exact solution set or its interval
@@ -753,5 +758,5 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   or as a special case (constant steps in the proximal point algorithms, no relaxation in forward–backward), the
   docstring says so.
 - Farkas citations checked against [R] on 2026-11-30: the nonhomogeneous Farkas lemma is [R, Theorem 22.3], Farkas'
-  lemma [R, Corollary 22.3.1] and Gale's inequality form [R, Theorem 22.1], as cited in `Polyhedral.lean`,
+  lemma [R, Corollary 22.3.1] and Gale's inequality form [R, Theorem 22.1], as cited in
   `PolyhedralDuality.lean` and `LinearProgramming.lean`.

@@ -17,7 +17,6 @@ import ConvexAnalysis.FenchelMoreau
 import ConvexAnalysis.Prox
 import ConvexAnalysis.MonotoneOperator
 import ConvexAnalysis.MoreauEnvelope
-import ConvexAnalysis.Polyhedral
 import ConvexAnalysis.Gradient
 import ConvexAnalysis.KKT
 import ConvexAnalysis.Hemicontinuity

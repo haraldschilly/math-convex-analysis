@@ -163,8 +163,10 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   for every objective); optlib has Nesterov's accelerated method (`NesterovSmooth.lean`) but no smoothing technique
   and no lower bound. Nothing was adapted.
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it
-  (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`). The suffix `_of_linear` marks versions for
-  linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`.
+  (the Slater theorems moved from `KKT.lean` to `PolyhedralDuality.lean`; on 2026-12-01 the KKT theorems for
+  `A x = b` followed, and `normalCone_polyhedron` from the removed `Polyhedral.lean`). The suffix `_of_linear` marks versions for
+  linear functionals on a real vector space, `_of_affine` those for affine inequalities `⟪a k, x⟫ ≤ β k`,
+  and `_of_eq_of_affine` those that also have `A x = b` (since 2026-12-01; before, some were named `_add_…_of_affine`).
 - Exception to section 1: `ClarkeDeriv.lean`, `ClarkeRegular.lean` and `ClarkeBanach.lean` work on a real normed
   space, with subgradients in `StrongDual ℝ E`; `Clarke.lean` derives the Hilbert-space results from them through the
   Riesz map (`clarkeSubdifferential_eq_preimage_toDualMap`, `clarkeSubdifferential_eq_image_toDual_symm`,

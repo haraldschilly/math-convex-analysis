@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
 # Interval Newton methods and the Krawczyk test
@@ -83,12 +84,14 @@ by transitivity of `⊆`.
   test** [Neumaier, Theorems 5.1.7 (iii) and 5.4.2 (iii)][Neumaier1990]. If `𝒜` is compact,
   convex and consists of invertible matrices, and `N(X) ⊆ X`, then `f` has exactly one zero in
   `X`.
-* `ConvexAnalysis.intervalNewton_diam_succ_le`, `ConvexAnalysis.intervalNewton_tendsto_diam`:
-  **quadratic convergence** of the idealized interval Newton iteration, with `X (k + 1)` the
-  exact set `N(X k) ∩ X k` or its interval hull. If the inverses of the members of `𝒜 k` are
-  bounded by `β` and `𝒜 k` lies within `L · diam (X k)` of a fixed matrix `J` (for example
-  `J = f'(x*)` and a Lipschitz Jacobian), then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`, and the
-  diameters tend to `0` once `4 β L diam (X 0) < 1`. Neumaier's quadratic convergence results,
+* `ConvexAnalysis.intervalNewton_diam_succ_le`, `ConvexAnalysis.intervalNewton_diam_le_pow`,
+  `ConvexAnalysis.intervalNewton_tendsto_diam`: **quadratic convergence** of the idealized interval
+  Newton iteration, with `X (k + 1)` the exact set `N(X k) ∩ X k` or its interval hull. If the
+  inverses of the members of `𝒜 k` are bounded by `β` and the members of `𝒜 k` differ by at most
+  `L · diam (X k)` (for example, `L = 2 L'` if they lie within `L' · diam (X k)` of `f'(x*)`, for
+  a Lipschitz Jacobian), then `diam (X (k + 1)) ≤ 2 β L diam (X k) ^ 2`, hence
+  `diam (X k) ≤ q ^ (2 ^ k - 1) diam (X 0)` with `q = 2 β L diam (X 0)`, and the diameters tend
+  to `0` once `q < 1`. Neumaier's quadratic convergence results,
   [Neumaier, Theorems 5.2.14 and 5.2.15][Neumaier1990], are for related iterations (a Newton step
   at a point, and the Krawczyk iteration with a varying Lipschitz matrix).
 * `ConvexAnalysis.diam_Icc_sInf_sSup` (in `ConvexAnalysis.Box`): the interval hull
@@ -711,86 +714,99 @@ theorem norm_sub_le_of_mem_intervalNewton {β δ : ℝ} (hβ0 : 0 ≤ β) (hfx :
 `x₀ k` on `X k`, such that `X (k + 1)` contains `N(X k) ∩ X k` and has at most its diameter. The
 interval hull `Icc (sInf S) (sSup S)` of `S = N(X k) ∩ X k` has both properties
 (`Bornology.IsBounded.subset_Icc_sInf_sSup`, `ConvexAnalysis.diam_Icc_sInf_sSup`). Let the
-inverses of the members of `𝒜 k` be bounded by `β`, and `𝒜 k` lie within `L · diam (X k)` of a
-fixed matrix `J` (for example the Jacobian at a zero, when the Jacobian is Lipschitz). If `f` has
-a zero in `X 0`, then `diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`. Neumaier has no such statement
-for the Newton operator with a fixed set of matrices; his quadratic convergence results
-[Neumaier, Theorems 5.2.14 and 5.2.15][Neumaier1990] are for related iterations.
+inverses of the members of `𝒜 k` be bounded by `β`, and the members of `𝒜 k` differ by at most
+`L · diam (X k)` (as operators). If `f` has a zero in `X 0`, then
+`diam (X (k + 1)) ≤ 2 β L diam (X k) ^ 2`. If `𝒜 k` lies within `L' · diam (X k)` of a fixed
+matrix `J` (for example the Jacobian at a zero, when the Jacobian is Lipschitz), this holds with
+`L = 2 L'`. Neumaier has no such statement for the Newton operator with a fixed set of matrices;
+his quadratic convergence results [Neumaier, Theorems 5.2.14 and 5.2.15][Neumaier1990] are for
+related iterations.
 
 This is the idealized method, with the exact solution set `N(X k)` or its interval hull. A
 computed enclosure of `N(X k)` by interval arithmetic may be wider, and then the diameter
 hypothesis `hdiam` fails; such enclosures need an additional bound on their overestimation. -/
 theorem intervalNewton_diam_succ_le {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
-    {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {J : Matrix ι ι ℝ} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
+    {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
     (hx : x ∈ X 0) (hfx : f x = 0) (hx₀ : ∀ k, x₀ k ∈ X k)
     (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
     (hN : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1))
     (hdiam : ∀ k, Metric.diam (X (k + 1)) ≤ Metric.diam (intervalNewton f (𝒜 k) (x₀ k) ∩ X k))
     (hβ : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖v‖ ≤ β * ‖A *ᵥ v‖)
-    (hL : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖(A - J) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖) (k : ℕ) :
-    Metric.diam (X (k + 1)) ≤ 4 * β * L * Metric.diam (X k) ^ 2 := by
+    (hδ : ∀ k, ∀ A ∈ 𝒜 k, ∀ B ∈ 𝒜 k, ∀ v, ‖(A - B) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖)
+    (k : ℕ) : Metric.diam (X (k + 1)) ≤ 2 * β * L * Metric.diam (X k) ^ 2 := by
   have hxk : x ∈ X k := mem_of_intervalNewton_inter_subset h𝒜 hN hx hfx k
   set d := Metric.diam (X k)
   have hd : ‖x₀ k - x‖ ≤ d := by
     rw [← dist_eq_norm]
     exact Metric.dist_le_diam_of_mem (hbdd k) (hx₀ k) hxk
-  have hδ : ∀ A ∈ 𝒜 k, ∀ B ∈ 𝒜 k, ∀ v, ‖(A - B) *ᵥ v‖ ≤ 2 * L * d * ‖v‖ := by
-    intro A hA B hB v
-    rw [← sub_sub_sub_cancel_right A B J, sub_mulVec]
-    calc _ ≤ ‖(A - J) *ᵥ v‖ + ‖(B - J) *ᵥ v‖ := norm_sub_le _ _
-      _ ≤ L * d * ‖v‖ + L * d * ‖v‖ := add_le_add (hL k A hA v) (hL k B hB v)
-      _ = 2 * L * d * ‖v‖ := by ring
-  have hz : ∀ z ∈ intervalNewton f (𝒜 k) (x₀ k) ∩ X k, ‖z - x‖ ≤ 2 * β * L * d ^ 2 := by
+  have hz : ∀ z ∈ intervalNewton f (𝒜 k) (x₀ k) ∩ X k, ‖z - x‖ ≤ β * L * d ^ 2 := by
     intro z hz
-    calc ‖z - x‖ ≤ β * (2 * L * d) * ‖x₀ k - x‖ :=
-          norm_sub_le_of_mem_intervalNewton hβ0 hfx ((h𝒜 k).exists_sub_eq hxk) (hβ k) hδ hz.1
-      _ ≤ β * (2 * L * d) * d := mul_le_mul_of_nonneg_left hd (by positivity)
-      _ = 2 * β * L * d ^ 2 := by ring
+    calc ‖z - x‖ ≤ β * (L * d) * ‖x₀ k - x‖ :=
+          norm_sub_le_of_mem_intervalNewton hβ0 hfx ((h𝒜 k).exists_sub_eq hxk) (hβ k) (hδ k)
+            hz.1
+      _ ≤ β * (L * d) * d := mul_le_mul_of_nonneg_left hd (by positivity)
+      _ = β * L * d ^ 2 := by ring
   refine (hdiam k).trans (Metric.diam_le_of_forall_dist_le (by positivity) fun z hz₁ z' hz₂ ↦ ?_)
   calc dist z z' ≤ dist z x + dist z' x := dist_triangle_right z z' x
     _ = ‖z - x‖ + ‖z' - x‖ := by rw [dist_eq_norm, dist_eq_norm]
-    _ ≤ 2 * β * L * d ^ 2 + 2 * β * L * d ^ 2 := add_le_add (hz z hz₁) (hz z' hz₂)
-    _ = 4 * β * L * d ^ 2 := by ring
+    _ ≤ β * L * d ^ 2 + β * L * d ^ 2 := add_le_add (hz z hz₁) (hz z' hz₂)
+    _ = 2 * β * L * d ^ 2 := by ring
 
-/-- **Quadratic convergence of the interval Newton method**: under the hypotheses of
-`ConvexAnalysis.intervalNewton_diam_succ_le`, if `4 β L diam (X 0) < 1`, then the diameters
-of the boxes `X k` tend to `0`. The rate is quadratic by the recursion
-`diam (X (k + 1)) ≤ 4 β L diam (X k) ^ 2`; the proof bounds `diam (X k)` by
-`diam (X 0) * q ^ k` with `q = 4 β L diam (X 0)`. As there, this is the idealized method with the
-exact solution sets or their interval hulls. -/
-theorem intervalNewton_tendsto_diam {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
-    {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {J : Matrix ι ι ℝ} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
+/-- **Quadratic convergence of the interval Newton method**, the explicit rate: under the
+hypotheses of `ConvexAnalysis.intervalNewton_diam_succ_le`, with `q = 2 β L diam (X 0)`,
+`diam (X k) ≤ q ^ (2 ^ k - 1) * diam (X 0)` for every `k`. This is the recursion
+`diam (X (k + 1)) ≤ 2 β L diam (X k) ^ 2`, solved; it is useful when `q < 1`
+(`ConvexAnalysis.intervalNewton_tendsto_diam`). -/
+theorem intervalNewton_diam_le_pow {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
+    {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
     (hx : x ∈ X 0) (hfx : f x = 0) (hx₀ : ∀ k, x₀ k ∈ X k)
     (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
     (hN : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1))
     (hdiam : ∀ k, Metric.diam (X (k + 1)) ≤ Metric.diam (intervalNewton f (𝒜 k) (x₀ k) ∩ X k))
     (hβ : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖v‖ ≤ β * ‖A *ᵥ v‖)
-    (hL : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖(A - J) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖)
-    (hsmall : 4 * β * L * Metric.diam (X 0) < 1) :
-    Tendsto (fun k ↦ Metric.diam (X k)) atTop (𝓝 0) := by
-  have hrec := intervalNewton_diam_succ_le hβ0 hL0 hx hfx hx₀ hbdd h𝒜 hN hdiam hβ hL
-  set c := 4 * β * L
-  set q := c * Metric.diam (X 0)
+    (hδ : ∀ k, ∀ A ∈ 𝒜 k, ∀ B ∈ 𝒜 k, ∀ v, ‖(A - B) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖)
+    (k : ℕ) :
+    Metric.diam (X k) ≤ (2 * β * L * Metric.diam (X 0)) ^ (2 ^ k - 1) * Metric.diam (X 0) := by
+  have hrec := intervalNewton_diam_succ_le hβ0 hL0 hx hfx hx₀ hbdd h𝒜 hN hdiam hβ hδ
+  set c := 2 * β * L
+  set d₀ := Metric.diam (X 0)
   have hc : 0 ≤ c := by positivity
-  have hq0 : 0 ≤ q := mul_nonneg hc Metric.diam_nonneg
-  have key : ∀ k, Metric.diam (X k) ≤ Metric.diam (X 0) * q ^ k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have h1 : c * Metric.diam (X k) ≤ q :=
-        calc c * Metric.diam (X k) ≤ c * (Metric.diam (X 0) * q ^ k) :=
-              mul_le_mul_of_nonneg_left ih hc
-          _ = q * q ^ k := by ring
-          _ ≤ q * 1 := mul_le_mul_of_nonneg_left (pow_le_one₀ hq0 hsmall.le) hq0
-          _ = q := mul_one q
-      calc Metric.diam (X (k + 1)) ≤ c * Metric.diam (X k) ^ 2 := hrec k
-        _ = c * Metric.diam (X k) * Metric.diam (X k) := by ring
-        _ ≤ q * (Metric.diam (X 0) * q ^ k) := mul_le_mul h1 ih Metric.diam_nonneg hq0
-        _ = Metric.diam (X 0) * q ^ (k + 1) := by ring
-  have hlim : Tendsto (fun k ↦ Metric.diam (X 0) * q ^ k) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hsmall).const_mul (Metric.diam (X 0))
-  exact squeeze_zero (fun k ↦ Metric.diam_nonneg) key hlim
+  induction k with
+  | zero => simp [d₀]
+  | succ k ih =>
+    have h2 : 2 ^ (k + 1) - 1 = 2 * (2 ^ k - 1) + 1 := by
+      have := Nat.one_le_two_pow (n := k)
+      rw [pow_succ]
+      omega
+    calc Metric.diam (X (k + 1)) ≤ c * Metric.diam (X k) ^ 2 := hrec k
+      _ ≤ c * ((c * d₀) ^ (2 ^ k - 1) * d₀) ^ 2 :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ Metric.diam_nonneg ih 2) hc
+      _ = (c * d₀) ^ (2 ^ (k + 1) - 1) * d₀ := by rw [h2]; ring
+
+/-- **Quadratic convergence of the interval Newton method**: under the hypotheses of
+`ConvexAnalysis.intervalNewton_diam_succ_le`, if `2 β L diam (X 0) < 1`, then the diameters
+of the boxes `X k` tend to `0`, by the quadratic rate of
+`ConvexAnalysis.intervalNewton_diam_le_pow`. As there, this is the idealized method with the
+exact solution sets or their interval hulls. -/
+theorem intervalNewton_tendsto_diam {X : ℕ → Set (ι → ℝ)} {x₀ : ℕ → ι → ℝ}
+    {𝒜 : ℕ → Set (Matrix ι ι ℝ)} {β L : ℝ} (hβ0 : 0 ≤ β) (hL0 : 0 ≤ L)
+    (hx : x ∈ X 0) (hfx : f x = 0) (hx₀ : ∀ k, x₀ k ∈ X k)
+    (hbdd : ∀ k, Bornology.IsBounded (X k)) (h𝒜 : ∀ k, IsSlopeEnclosureAt (𝒜 k) f (x₀ k) (X k))
+    (hN : ∀ k, intervalNewton f (𝒜 k) (x₀ k) ∩ X k ⊆ X (k + 1))
+    (hdiam : ∀ k, Metric.diam (X (k + 1)) ≤ Metric.diam (intervalNewton f (𝒜 k) (x₀ k) ∩ X k))
+    (hβ : ∀ k, ∀ A ∈ 𝒜 k, ∀ v, ‖v‖ ≤ β * ‖A *ᵥ v‖)
+    (hδ : ∀ k, ∀ A ∈ 𝒜 k, ∀ B ∈ 𝒜 k, ∀ v, ‖(A - B) *ᵥ v‖ ≤ L * Metric.diam (X k) * ‖v‖)
+    (hsmall : 2 * β * L * Metric.diam (X 0) < 1) :
+    Tendsto (fun k ↦ Metric.diam (X k)) atTop (𝓝 0) := by
+  have hq0 : 0 ≤ 2 * β * L * Metric.diam (X 0) := by positivity
+  have hlim : Tendsto (fun k : ℕ ↦ (2 * β * L * Metric.diam (X 0)) ^ (2 ^ k - 1) *
+      Metric.diam (X 0)) atTop (𝓝 0) := by
+    have h2 : Tendsto (fun k : ℕ ↦ 2 ^ k - 1) atTop atTop :=
+      (tendsto_sub_atTop_nat 1).comp (tendsto_pow_atTop_atTop_of_one_lt (α := ℕ) one_lt_two)
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hsmall).comp h2).mul_const
+      (Metric.diam (X 0))
+  exact squeeze_zero (fun k ↦ Metric.diam_nonneg)
+    (intervalNewton_diam_le_pow hβ0 hL0 hx hfx hx₀ hbdd h𝒜 hN hdiam hβ hδ) hlim
 
 end IntervalNewton
 

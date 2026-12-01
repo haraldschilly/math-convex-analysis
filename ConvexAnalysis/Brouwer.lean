@@ -5,15 +5,16 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Prox
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.Matrix.Polynomial
 public import Mathlib.MeasureTheory.Function.Jacobian
+import ConvexAnalysis.Prox
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.LinearAlgebra.Lagrange
 
 /-!
 # Brouwer's fixed point theorem
@@ -282,7 +283,7 @@ private theorem false_of_contDiffAt_retraction {r : E → E}
     (hr : ∀ x ∈ closedBall (0 : E) 1, ContDiffAt ℝ 1 r x)
     (hrS : ∀ x ∈ closedBall (0 : E) 1, ‖r x‖ = 1) (hid : ∀ x, ‖x‖ = 1 → r x = x) : False := by
   borelize E
-  obtain ⟨μ, hμ⟩ : ∃ μ : Measure E, μ.IsAddHaarMeasure := ⟨Measure.addHaar, inferInstance⟩
+  let μ : Measure E := Measure.addHaar
   set r' := fderiv ℝ r
   have hr' : ∀ x ∈ closedBall (0 : E) 1, HasStrictFDerivAt r (r' x) x := fun x hx ↦
     (hr x hx).hasStrictFDerivAt ((hr x hx).differentiableAt one_ne_zero).hasFDerivAt one_ne_zero
