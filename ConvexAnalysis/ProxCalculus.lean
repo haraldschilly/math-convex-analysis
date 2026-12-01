@@ -36,7 +36,9 @@ Throughout, `prox_{γf}` is `prox (fun y ↦ (γ : EReal) * f y)` and `e_γ f` i
   `prox_{f ∘ U} = U⁻¹ ∘ prox_f ∘ U`), `ConvexAnalysis.ConvexFun.prox_comp_smul_sub` and
   `ConvexAnalysis.ConvexFun.prox_comp_smul` (rescaling the argument,
   `prox_{f(μ · - z)} x = μ⁻¹ (z + prox_{μ² f} (μ x - z))`), `ConvexAnalysis.ConvexFun.prox_comp_neg`
-  (reflection), `ConvexAnalysis.ConvexFun.prox_const_mul_fenchelConjugate` (the conjugate,
+  (reflection), `ConvexAnalysis.ConvexFun.prox_const_mul_moreauEnvelope` (the Moreau envelope,
+  `prox_{γ e_μ f} x = x + γ/(γ+μ) (prox_{(γ+μ) f} x - x)`),
+  `ConvexAnalysis.ConvexFun.prox_const_mul_fenchelConjugate` (the conjugate,
   `prox_{γ f*} x = x - γ prox_{γ⁻¹ f} (γ⁻¹ x)`). Translation, isometries and rescaling
   need only convexity and properness, not lower semicontinuity or completeness.
 * `ConvexAnalysis.ConvexFun.tendsto_moreauEnvelope_nhdsGT_zero`: for a lower semicontinuous
@@ -312,6 +314,39 @@ theorem ConvexFun.prox_comp_neg (hf : ConvexFun f) (hp : IsProper f) (x : H) :
   have h := hf.prox_comp_smul hp (μ := -1) (by norm_num) x
   simp only [neg_smul, one_smul, inv_neg, inv_one, neg_one_sq, EReal.coe_one, one_mul] at h
   exact h
+
+/-- The proximal point of `γ e_μ f` from a subgradient, for every `f` and `γ, μ > 0`: if
+`(x - p) / (γ + μ) ∈ ∂f p`, then `prox_{γ e_μ f} x = x + γ/(γ+μ) (p - x)`. The point
+`q = x + γ/(γ+μ) (p - x)` satisfies `(q - p) / μ = (x - p) / (γ + μ) = (x - q) / γ`, so `p` is the
+proximal point of `μ f` at `q` and `(x - q) / γ ∈ ∂(e_μ f) q`. -/
+theorem HasSubgradientAt.prox_const_mul_moreauEnvelope_eq {μ : ℝ} (hγ : 0 < γ) (hμ : 0 < μ)
+    (h : HasSubgradientAt f ((γ + μ)⁻¹ • (x - p)) p) :
+    prox (fun y ↦ (γ : EReal) * moreauEnvelope μ f y) x = x + (γ / (γ + μ)) • (p - x) := by
+  have hγμ : γ + μ ≠ 0 := (add_pos hγ hμ).ne'
+  refine HasSubgradientAt.prox_const_mul_eq hγ ?_
+  have e1 : μ⁻¹ • (x + (γ / (γ + μ)) • (p - x) - p) = (γ + μ)⁻¹ • (x - p) := by
+    rw [show x + (γ / (γ + μ)) • (p - x) - p = (μ / (γ + μ)) • (x - p) by
+      rw [smul_sub, smul_sub, div_eq_mul_inv, div_eq_mul_inv]
+      match_scalars <;> field_simp <;> ring, smul_smul]
+    congr 1
+    field_simp
+  have e2 : γ⁻¹ • (x - (x + (γ / (γ + μ)) • (p - x))) = (γ + μ)⁻¹ • (x - p) := by
+    rw [sub_add_cancel_left, ← smul_neg, neg_sub, smul_smul]
+    congr 1
+    field_simp
+  rw [e2]
+  have h' := HasSubgradientAt.hasSubgradientAt_moreauEnvelope hμ (x := x + (γ / (γ + μ)) • (p - x))
+    (by rwa [e1])
+  rwa [e1] at h'
+
+/-- **The proximal operator of a Moreau envelope** [BC, Proposition 24.8 (vii)][BC]: for proper
+lower semicontinuous convex `f` and `γ, μ > 0`,
+`prox_{γ e_μ f} x = x + γ/(γ+μ) (prox_{(γ+μ) f} x - x)`. -/
+theorem ConvexFun.prox_const_mul_moreauEnvelope [CompleteSpace H] (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {μ : ℝ} (hγ : 0 < γ) (hμ : 0 < μ) (x : H) :
+    prox (fun y ↦ (γ : EReal) * moreauEnvelope μ f y) x =
+      x + (γ / (γ + μ)) • (prox (fun y ↦ ((γ + μ : ℝ) : EReal) * f y) x - x) :=
+  ((hf.prox_const_mul_eq_iff hlsc hp (add_pos hγ hμ)).1 rfl).prox_const_mul_moreauEnvelope_eq hγ hμ
 
 end Calculus
 

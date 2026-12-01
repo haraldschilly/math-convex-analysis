@@ -80,8 +80,8 @@ domain of `A` is `{x | (A x).Nonempty}`, its range `⋃ x, A x`. The conical hul
 
 The proofs avoid the route of [BC] through Fitzpatrick functions, the Attouch–Brézis theorem and
 the domains of Fitzpatrick functions ([BC, Theorem 25.2 and Corollary 21.14][BC]), which would
-need the Attouch–Brézis theorem and the continuity of lower semicontinuous convex functions on
-Banach spaces, both missing from the library. Instead, both theorems regularize and pass to the
+need the Attouch–Brézis theorem under the condition `0 ∈ sri (dom f - dom g)` of
+[BC, Theorem 15.3][BC], not in the library. Instead, both theorems regularize and pass to the
 limit; Mathlib's Banach–Steinhaus theorem (`banach_steinhaus`) gives the bounds that [BC] obtains
 from local boundedness.
 * Rockafellar's sum theorem: `y - x ∈ A x + B_γ x`, with the Yosida approximation `B_γ`, has a

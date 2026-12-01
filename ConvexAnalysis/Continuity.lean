@@ -8,14 +8,16 @@ module
 public import ConvexAnalysis.Basic
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Topology.Baire.CompleteMetrizable
+public import Mathlib.Topology.Baire.Lemmas
 
 /-!
 # Continuity of extended valued convex functions
 
 A convex function `f : E → EReal` on a real normed space that is bounded above near `x` is
-continuous at `x`; in finite dimension this holds at every interior point of the domain. No
-properness is needed: a convex function that takes the value `⊥` is `⊥` on the interior of its
-domain, and so continuous there.
+continuous at `x`; in finite dimension, and for lower semicontinuous `f` on a Banach space, this
+holds at every interior point of the domain. No properness is needed: a convex function that takes
+the value `⊥` is `⊥` on the interior of its domain, and so continuous there.
 
 ## Main statements
 
@@ -25,7 +27,13 @@ domain, and so continuous there.
 * `ConvexAnalysis.ConvexFun.convexOn_toReal`: on a convex subset of the domain where `f > ⊥`, the
   real part of `f` is convex in the sense of Mathlib's `ConvexOn` (no topology needed).
 * `ConvexAnalysis.ConvexFun.continuousAt_of_eventually_le`: a convex function that is bounded
-  above near `x` is continuous at `x`.
+  above near `x` is continuous at `x`; if it is bounded above near one point, it is bounded above
+  near every interior point of its domain
+  (`ConvexAnalysis.ConvexFun.exists_eventually_le_of_eventually_le`, [BC, Theorem 8.38][BC]).
+* `ConvexAnalysis.ConvexFun.continuousAt_of_lowerSemicontinuous`: on a Banach space, a lower
+  semicontinuous convex function is continuous at every interior point of its domain
+  ([BC, Corollary 8.39 (ii)][BC]), and so bounded above near it
+  (`ConvexAnalysis.ConvexFun.exists_eventually_le_of_lowerSemicontinuous`).
 * `ConvexAnalysis.ConvexFun.continuousAt_of_mem_interior`,
   `ConvexAnalysis.ConvexFun.exists_eventually_le_of_mem_interior`: in finite dimension, a convex
   function is continuous at every interior point of its domain, and so bounded above near it
@@ -36,18 +44,21 @@ domain, and so continuous there.
 On a ball where `f` is finite, `f` is the coercion of a real valued convex function, and Mathlib's
 `ConvexOn.continuousOn_tfae` (bounded above near one point iff continuous on the open set) applies.
 In finite dimension Mathlib's `ConvexOn.continuousOn` gives continuity on the interior of the
-domain directly.
+domain directly. For a lower semicontinuous `f` on a Banach space, Baire's theorem applied to the
+closed sets `{f ≤ n} ∪ (int dom f)ᶜ`, which cover the space, gives a ball in `int dom f` on which
+`f` is bounded above, and convexity moves the bound to every interior point of the domain.
 
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Chapter 8.
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 8.38 and Corollary 8.39.
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 7.2 and
   10.1.
 
 ## Tags
 
-convex function, continuity, extended real valued function, effective domain
+convex function, continuity, extended real valued function, effective domain, Baire category
+theorem
 -/
 
 public section
@@ -143,6 +154,79 @@ theorem ConvexFun.continuousAt_of_eventually_le (hf : ConvexFun f) {M : ℝ}
   refine hca.congr ?_
   filter_upwards [hxs] with y hy
   exact (hfs y hy).symm
+
+/-- A convex function that is bounded above near one point `z` is bounded above near every
+interior point `x` of its domain, the last part of [BC, Theorem 8.38][BC] (there for proper `f` on
+a Hilbert space). With `y₁ = x + ε (x - z) ∈ dom f` and `α = ε / (1 + ε)`, every `y` near `x` is
+`α w + (1 - α) y₁` with `w = z + α⁻¹ (y - x)` near `z`. No properness is needed. -/
+theorem ConvexFun.exists_eventually_le_of_eventually_le (hf : ConvexFun f) {z : E} {M : ℝ}
+    (hM : ∀ᶠ y in 𝓝 z, f y ≤ M) (hx : x ∈ interior (effectiveDomain f)) :
+    ∃ M' : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M' := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 hM
+  -- a point `y₁ = x + ε (x - z)` of the domain beyond `x`
+  have hray : Tendsto (fun t : ℝ ↦ x + t • (x - z)) (𝓝[>] 0) (𝓝 x) :=
+    tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) 0 x (by simp))
+  obtain ⟨ε, hεdom, hε⟩ :=
+    ((hray.eventually (mem_interior_iff_mem_nhds.1 hx)).and self_mem_nhdsWithin).exists
+  have hε' : (0 : ℝ) < 1 + ε := by linarith [mem_Ioi.1 hε]
+  have hε0 : 0 < ε := hε
+  set T := (f (x + ε • (x - z))).toReal
+  have hT : f (x + ε • (x - z)) ≤ T := EReal.le_coe_toReal (mem_effectiveDomain.1 hεdom).ne
+  have ha : 0 < ε / (1 + ε) := div_pos hε0 hε'
+  refine ⟨ε / (1 + ε) * M + 1 / (1 + ε) * T, ?_⟩
+  filter_upwards [Metric.ball_mem_nhds x (mul_pos ha hr)] with y hy
+  have hw : f (z + (ε / (1 + ε))⁻¹ • (y - x)) ≤ M := by
+    refine hball ?_
+    rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha.le), ← dist_eq_norm,
+      inv_mul_lt_iff₀ ha]
+    exact hy
+  have h := hf.apply_smul_add_smul_le hw hT ha.le (div_pos one_pos hε').le
+    (by field_simp; ring)
+  convert h using 2
+  rw [smul_add, smul_smul, mul_inv_cancel₀ ha.ne', one_smul, smul_add, smul_sub, smul_sub,
+    smul_smul, smul_smul]
+  match_scalars <;> field_simp <;> ring
+
+section Complete
+
+variable [CompleteSpace E]
+
+/-- On a Banach space, a lower semicontinuous convex function is bounded above near every interior
+point of its domain ([BC, Corollary 8.39 (ii)][BC], there for proper `f` on a Hilbert space). By
+Baire's theorem one of the closed sets `{f ≤ n} ∪ (int dom f)ᶜ` has an interior point in
+`int dom f`, near which `f ≤ n`; then
+`ConvexAnalysis.ConvexFun.exists_eventually_le_of_eventually_le`. No properness is needed. -/
+theorem ConvexFun.exists_eventually_le_of_lowerSemicontinuous (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hx : x ∈ interior (effectiveDomain f)) :
+    ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
+  set U := interior (effectiveDomain f)
+  set F : ℕ → Set E := fun n ↦ {y | f y ≤ ((n : ℝ) : EReal)} ∪ Uᶜ
+  have hFc : ∀ n, IsClosed (F n) := fun n ↦
+    (hlsc.isClosed_preimage ((n : ℝ) : EReal)).union isOpen_interior.isClosed_compl
+  have hFU : ⋃ n, F n = univ := by
+    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
+    by_cases hy : y ∈ U
+    · obtain ⟨n, hn⟩ := exists_nat_ge (f y).toReal
+      exact ⟨n, Or.inl ((EReal.le_coe_toReal (mem_effectiveDomain.1 (interior_subset hy)).ne).trans
+        (EReal.coe_le_coe_iff.2 hn))⟩
+    · exact ⟨0, Or.inr hy⟩
+  obtain ⟨z, hzU, hz⟩ :=
+    (dense_iUnion_interior_of_closed hFc hFU).inter_open_nonempty U isOpen_interior ⟨x, hx⟩
+  obtain ⟨n, hn⟩ := mem_iUnion.1 hz
+  have hM : ∀ᶠ y in 𝓝 z, f y ≤ ((n : ℝ) : EReal) := by
+    filter_upwards [isOpen_interior.mem_nhds hzU, isOpen_interior.mem_nhds hn] with y hyU hyF
+    exact (interior_subset hyF).resolve_right (not_not_intro hyU)
+  exact hf.exists_eventually_le_of_eventually_le hM hx
+
+/-- On a Banach space, a lower semicontinuous convex function is continuous at every interior
+point of its domain: `cont f = int dom f` [BC, Corollary 8.39 (ii)][BC] (there for proper `f` on a
+Hilbert space). No properness is needed. -/
+theorem ConvexFun.continuousAt_of_lowerSemicontinuous (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hx : x ∈ interior (effectiveDomain f)) : ContinuousAt f x :=
+  let ⟨_, hM⟩ := hf.exists_eventually_le_of_lowerSemicontinuous hlsc hx
+  hf.continuousAt_of_eventually_le hM
+
+end Complete
 
 section FiniteDimensional
 

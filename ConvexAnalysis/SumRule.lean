@@ -42,7 +42,11 @@ rule for surjective `A` without qualification, and the optimality condition `0 �
   `ConvexAnalysis.subdifferential_add_of_eventually_le` (`f` bounded above near a point of `dom g`,
   which for convex `f` is the same condition), and
   `ConvexAnalysis.subdifferential_add_of_mem_interior` (finite dimension, a point of
-  `interior (dom f) ∩ dom g`).
+  `interior (dom f) ∩ dom g`), and for lower semicontinuous `g`
+  `ConvexAnalysis.subdifferential_add_of_lowerSemicontinuous` (a point of
+  `dom f ∩ interior (dom g)`, [BC, Corollary 16.48 (ii)][BC]) and
+  `ConvexAnalysis.subdifferential_add_of_effectiveDomain_eq_univ` (`dom g = H`,
+  [BC, Corollary 16.48 (iii)][BC]).
 * `ConvexAnalysis.subdifferential_add_convexIndicator`: `∂(f + ι_C) x = ∂f x + N_C x`.
 * `ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`: for a proper convex
   `f` that is continuous at a point of `dom f ∩ C`, a point `x ∈ C` minimizes `f` on `C` iff
@@ -437,7 +441,9 @@ theorem subdifferential_add_of_eventually_le (hf : ConvexFun f) (hg : ConvexFun 
 /-- **Sum rule** (Moreau–Rockafellar): for convex `f` and `g`, if `f` is continuous at a point
 `x₀ ∈ dom f ∩ dom g`, then `∂(f + g) x = ∂f x + ∂g x` for every `x`. This is the classical form
 with a continuity condition and without lower semicontinuity [ET, Chapter I][ET].
-[BC, Corollary 16.48][BC] gives the sum rule for lower semicontinuous functions, and
+[BC, Corollary 16.48][BC] gives the sum rule for lower semicontinuous functions (its parts (ii)
+and (iii) are `ConvexAnalysis.subdifferential_add_of_lowerSemicontinuous` and
+`ConvexAnalysis.subdifferential_add_of_effectiveDomain_eq_univ`), and
 [R, Theorem 23.8][R] proves the rule on `ℝⁿ` under `ri (dom f) ∩ ri (dom g) ≠ ∅`. -/
 theorem subdifferential_add (hf : ConvexFun f) (hg : ConvexFun g) {x₀ : H}
     (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : x₀ ∈ effectiveDomain g) (hfc : ContinuousAt f x₀)
@@ -460,6 +466,37 @@ theorem subdifferential_add_of_mem_interior [FiniteDimensional ℝ H] (hf : Conv
     subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
   obtain ⟨M, hM⟩ := hf.exists_eventually_le_of_mem_interior hx₀f
   exact subdifferential_add_of_eventually_le hf hg hx₀g hM x
+
+/-- **Sum rule** for a lower semicontinuous function [BC, Corollary 16.48 (ii)][BC]: for convex
+`f` and `g` with `g` lower semicontinuous, if `dom f ∩ int dom g ≠ ∅`, then
+`∂(f + g) x = ∂f x + ∂g x` for every `x`. [BC] assumes `f`, `g ∈ Γ₀(H)`; here `f` need not be
+lower semicontinuous and neither function need be proper. A lower semicontinuous convex function
+is bounded above near every interior point of its domain (Baire,
+`ConvexAnalysis.ConvexFun.exists_eventually_le_of_lowerSemicontinuous`). -/
+theorem subdifferential_add_of_lowerSemicontinuous (hf : ConvexFun f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f)
+    (hx₀g : x₀ ∈ interior (effectiveDomain g)) (x : H) :
+    subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_lowerSemicontinuous hglsc hx₀g
+  rw [add_comm f g, subdifferential_add_of_eventually_le hg hf hx₀f hM x, add_comm]
+
+/-- **Sum rule** for a lower semicontinuous function that is finite everywhere
+[BC, Corollary 16.48 (iii)][BC]: for convex `f` and `g`, with `g` lower semicontinuous and
+`dom g = H`, `∂(f + g) x = ∂f x + ∂g x` for every `x`. If `dom f = ∅`, both sides are empty. -/
+theorem subdifferential_add_of_effectiveDomain_eq_univ (hf : ConvexFun f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hdom : effectiveDomain g = univ) (x : H) :
+    subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
+  by_cases hne : (effectiveDomain f).Nonempty
+  · obtain ⟨x₀, hx₀⟩ := hne
+    exact subdifferential_add_of_lowerSemicontinuous hf hg hglsc hx₀
+      (by rw [hdom, interior_univ]; trivial) x
+  · have hfx : f x = ⊤ := by
+      by_contra h
+      exact hne ⟨x, mem_effectiveDomain.2 (lt_top_iff_ne_top.2 h)⟩
+    rw [subdifferential_eq_empty_of_eq_top hfx, Set.empty_add]
+    rcases eq_or_ne (g x) ⊥ with hb | hb
+    · exact subdifferential_eq_empty_of_eq_bot (by simp [hfx, hb])
+    · exact subdifferential_eq_empty_of_eq_top (by simp [hfx, EReal.top_add_of_ne_bot hb])
 
 end SumRule
 

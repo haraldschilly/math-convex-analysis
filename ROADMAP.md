@@ -531,7 +531,8 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
   `Subgradient.lean`): `∂(f + c) = ∂f`, the tilt `∂(f + ⟪a, ·⟫) x = ∂f x + a` (every `f`); locality of `∂`
   (`ConvexFun.subdifferential_eq_of_le_of_eventuallyEq`); `N_C x = {0}` at interior points of any `C`
   ([BC, Proposition 6.44 (ii)] for convex `C`); `∂(f + ι_C) x = ∂f x` for convex `f` at `x ∈ int C` (no continuity);
-  the max rule for two functions, without convexity of an inactive one
+  the max rule for two functions, and `subdifferential_iSup_eq_convexHull` for finitely many, without convexity of the
+  inactive functions
 - [x] differentiable convex functions (`Gradient.lean`, `SmoothConvex.lean`): the gradient inequality from a
   directional derivative within a convex set (`ConvexOn.add_hasLineDerivWithinAt_le`, containing
   [BC, Proposition 17.6]; `ConvexOn.add_hasLineDerivAt_le` has the name and statement of open Mathlib PR #41494),
@@ -549,11 +550,12 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
 - [x] prox calculus (`ProxCalculus.lean`): the scaled Moreau decomposition and identity for `γ > 0`
   ([BC, Theorem 14.3], pointwise for every `f`), `prox_{γ f*}` ([BC, Proposition 24.8 (ix)]); translation, tilt,
   constants, linear isometries `H ≃ K`, rescaling and reflection as equalities ([BC, Proposition 24.8]; all but the
-  tilt need only proper convex `f`); `e_γ f x → f x` as `γ ↓ 0` ([BC, Proposition 12.33 (ii)]; in general for `f` lsc
-  at `x` with `e_{γ₀} f x > ⊥`, no convexity)
+  tilt need only proper convex `f`), `prox_{γ e_μ f}` ([BC, Proposition 24.8 (vii)]); `e_γ f x → f x` as `γ ↓ 0`
+  ([BC, Proposition 12.33 (ii)]; in general for `f` lsc at `x` with `e_{γ₀} f x > ⊥`, no convexity)
 - [x] the Yosida approximation (`Yosida.lean`, [BC, Chapter 23]): resolvent identities ([BC, Propositions 23.20,
   23.31]); `T_γ = γ⁻¹ (id - J_{γT})` is `γ`-cocoercive, `γ⁻¹`-Lipschitz, maximal monotone, has the zeros of `T`,
-  `T_{γ+μ} = (T_μ)_γ`; `(∂f)_γ = ∇ e_γ f`, so `∇ e_γ f` is `γ`-cocoercive; the graph of a maximal monotone operator is
+  `T_{γ+μ} = (T_μ)_γ`; every `γ`-cocoercive `B : H → H` is such a `T_γ` ([BC, Proposition 23.21 (ii)]);
+  `(∂f)_γ = ∇ e_γ f`, so `∇ e_γ f` is `γ`-cocoercive; the graph of a maximal monotone operator is
   sequentially closed in strong × weak ([BC, Proposition 20.38 (i)]); its zeros are closed and convex
   ([BC, Proposition 23.39])
 - [x] operator splitting (`Splitting.lean`, [BC, Chapters 26 and 28]), with the steps `forwardBackwardStep` and
@@ -561,8 +563,9 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
   cocoercive `B` (`L ≥ 0`, more general than [BC]'s `β > 0`), relaxed, with `B x k → B x⋆` ([BC, Theorem 26.14
   (i), (ii)]), and the relaxed proximal gradient method ([BC, Corollary 28.9 (i), (ii)], in `IterateConvergence.lean`);
   Douglas–Rachford, relaxed ([BC, Theorem 26.11 (i)–(iv)]: governing, shadow and dual sequences; Lions–Mercier for
-  the governing sequence, Svaiter for the shadow sequence) and for `min f + g` ([BC, Corollary 28.3 (i)–(iv)]
-  without the conjugate dual problem); weak closedness of a pair of maximal monotone operators ([BC, Corollary
+  the governing sequence, Svaiter for the shadow sequence), with `B = N_C` for a closed affine subspace `C`
+  ([BC, Theorem 26.11 (v)]), and for `min f + g` ([BC, Corollary 28.3 (i)–(iv)], with the dual problem
+  `min f* + g* (-·)`); weak closedness of a pair of maximal monotone operators ([BC, Corollary
   26.6], whose printed signs are exchanged)
 - [x] Nesterov's accelerated gradient method as FISTA with `g = 0`: the rate and the weak (in finite dimension norm)
   convergence of the iterates; FISTA's steps `x (k + 1) - x k → 0`, `O(1/k)` for the Beck–Teboulle momentum
@@ -572,10 +575,11 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
 - [x] the nonconvex proximal gradient method: sufficient decrease for every `γ > 0` ([Beck, Lemma 10.4]),
   `min_{k ≤ N} ‖G(x k)‖² = O(1/N)` and `G(x k) → 0` ([Beck, Theorem 10.15])
 
-Open: the max rule `subdifferential_iSup_eq_convexHull` without convexity of inactive functions (re-indexing over the
-active indices); the prox of `γ e_μ f` ([BC, Proposition 24.8 (vii)]); cocoercive maps as Yosida approximations
-([BC, Proposition 23.21]); [BC, Theorem 26.11 (v)] (`A = N_C`, affine `C`); the dual
-problem of [BC, Corollary 28.3 (i)]; Tseng, Peaceman–Rachford, ADMM.
+The items left open here are done in M14: the max rule without convexity of inactive functions, `prox_{γ e_μ f}`,
+cocoercive maps as Yosida approximations, [BC, Theorem 26.11 (v)], the dual problem of [BC, Corollary 28.3 (i)]
+(see the last item of M14); Tseng, Peaceman–Rachford and ADMM (`TsengPeacemanRachford.lean`, `ADMM.lean`). Open:
+[BC, Proposition 23.21 (i)] (cocoercive maps on a subset `D` as Yosida approximations of monotone, not maximal
+monotone, operators; the library's Yosida approximation is a function on `H`).
 
 ## M14. Remaining basic theory and primal–dual methods
 
@@ -596,9 +600,9 @@ added once checked against the book.
   Yosida regularization and the uniform boundedness principle, not via Fitzpatrick functions and Attouch–Brézis as
   in [BC]. Not done: [BC, Theorem 25.2] (the form with Fitzpatrick domains), composite sums `A + L* B L`
   [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], parallel sums
-  [BC, Section 25.5]; the convenient sum rule [BC, Corollary 16.48 (ii)] (`∂(f + g) = ∂f + ∂g` under
-  `0 ∈ int (dom f - dom g)` and its variants), which would need the continuity of lower semicontinuous convex
-  functions on `int dom` in Banach spaces (the sum rule of `MonotoneSum.lean` needs `cone (dom ∂f - dom ∂g) = H`)
+  [BC, Section 25.5]. The convenient sum rule [BC, Corollary 16.48 (ii)] (`dom f ∩ int dom g ≠ ∅`, lower
+  semicontinuous `g`) is in `SumRule.lean` (last item of M14); [BC, Corollary 16.48 (i)] (`0 ∈ sri (dom f - dom g)`)
+  is not done (the sum rule of `MonotoneSum.lean` needs `cone (dom ∂f - dom ∂g) = H`)
 - [x] uniformly and strongly convex functions, uniformly and strongly monotone operators, quasiconvex functions
   (`UniformConvexFun.lean`, `UniformConvexity.lean`): `UniformConvexFun φ f`, `StrongConvexFun m f` for
   `f : E → EReal` ([BC, Definition 10.7], with real upper bounds as for `ConvexFun`; Mathlib's `UniformConvexOn`
@@ -617,9 +621,9 @@ added once checked against the book.
   or `B` uniformly monotone on bounded sets converge in norm to the unique zero, and for `f + g` [BC, Corollaries
   28.9 (iii), 28.3 (v)]. Not done: the exact modulus [BC, Definition 10.11, Propositions 10.12–10.15],
   [BC, Proposition 10.17, Corollary 10.18], strictly and uniformly quasiconvex functions [BC, Definition 10.27],
-  supercoercive moduli [BC, Proposition 22.11 (i), Corollary 23.37 (i)], [BC, Theorem 26.11 (v)], [BC, Theorem
-  11.10] for quasiconvex `f`, uniform convexity on a nonconvex subset of `dom f` ([BC, (10.3)]; here uniform
-  convexity on `C` is that of `f + ι_C`). Mathlib search (2026-12-01, `gh search prs` for "maximal monotone",
+  supercoercive moduli [BC, Proposition 22.11 (i), Corollary 23.37 (i)], [BC, Theorem 11.10] for quasiconvex `f`,
+  uniform convexity on a nonconvex subset of `dom f` ([BC, (10.3)]; here uniform convexity on `C` is that of
+  `f + ι_C`). Mathlib search (2026-12-01, `gh search prs` for "maximal monotone",
   "strongly monotone", "monotone operator", "Fitzpatrick", "strongly convex conjugate", "uniformly convex
   function", "quasiconvex"): no open PR on these topics
 - [x] recession cones and recession functions; existence of minimizers without coercivity
@@ -687,7 +691,27 @@ added once checked against the book.
   `gh search prs --repo leanprover-community/mathlib4` for "ADMM", "primal-dual", "Chambolle", "saddle point",
   "alternating direction", "Douglas-Rachford", "monotone operator product"): no open PR on these topics (Mathlib has
   `IsSaddlePointOn`, #31547, merged)
-- [ ] the open items of M13 (see above), where they fit
+- [x] the open items of M13: the max rule `subdifferential_iSup_eq_convexHull` needs convexity only of the active
+  functions (`MaxRule.lean`; the separation proof uses convexity only there, so no re-indexing was needed);
+  `prox_{γ e_μ f} x = x + γ/(γ+μ) (prox_{(γ+μ) f} x - x)` [BC, Proposition 24.8 (vii)]
+  (`ConvexFun.prox_const_mul_moreauEnvelope`, `ProxCalculus.lean`, with a pointwise form for every `f`); every
+  `γ`-cocoercive `B : H → H` is the Yosida approximation of index `γ` of the maximal monotone
+  `T y = {B x | x - γ B x = y}` [BC, Proposition 23.21 (ii)] (`exists_isMaximalMonotone_yosidaApprox_eq`, no
+  completeness, and the equivalence `forall_mul_norm_sub_sq_le_inner_iff_exists_yosidaApprox_eq`, `Yosida.lean`);
+  the dual problem of [BC, Corollary 28.3 (i)]: `(z - prox_{γ f} z) / γ` minimizes `f* + g* (-·)`
+  (`douglasRachford_exists_tendsto_toWeakSpace` and its finite-dimensional form now include it, from
+  `isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt` in `Conjugate.lean`); Douglas–Rachford with
+  `B = N_C` for a closed affine subspace `C`: `P_C (x k)` converges weakly to the zero [BC, Theorem 26.11 (v)]
+  (`IsMaximalMonotone.douglasRachford_normalCone_tendsto_toWeakSpace`); and from the M14 reviews, a lower
+  semicontinuous convex function on a Banach space is continuous on `int dom f` [BC, Corollary 8.39 (ii)]
+  (`ConvexFun.continuousAt_of_lowerSemicontinuous`, by Baire's theorem, with the bound moved by convexity
+  [BC, Theorem 8.38], `ConvexFun.exists_eventually_le_of_eventually_le`, `Continuity.lean`; no properness), hence the
+  sum rule `∂(f + g) = ∂f + ∂g` under `dom f ∩ int dom g ≠ ∅` for lower semicontinuous `g`
+  [BC, Corollary 16.48 (ii), (iii)] (`subdifferential_add_of_lowerSemicontinuous`,
+  `subdifferential_add_of_effectiveDomain_eq_univ`, `SumRule.lean`). Not done: [BC, Proposition 23.21 (i)] (see
+  M13); [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`). Mathlib search (2026-12-02,
+  `gh search prs` for "lower semicontinuous convex continuous", "convex Baire", "cocoercive", "Moreau envelope",
+  "proximal operator", "Douglas-Rachford", "subdifferential sum"): only #41501 (Baillon–Haddad), already tracked
 
 ## Paper
 

@@ -38,7 +38,9 @@ weak Fenchel–Rockafellar duality, a calculus of conjugates, and support functi
 * `ConvexAnalysis.isProper_fenchelConjugate_iff`: `f*` is proper iff `dom f ≠ ∅` and `f` has an
   affine minorant; in particular if `f` has a subgradient somewhere.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp`: **weak Fenchel–Rockafellar
-  duality**, `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)`, for every `f`, `g` and `A`.
+  duality**, `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)`, for every `f`, `g` and `A`;
+  `ConvexAnalysis.isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`: if `u ∈ ∂f x` and
+  `-u ∈ ∂g x`, then `u` minimizes `f* + g* (-·)`.
 * Calculus: `ConvexAnalysis.fenchelConjugate_add_const`,
   `ConvexAnalysis.fenchelConjugate_add_inner`, `ConvexAnalysis.fenchelConjugate_comp_add_right`,
   `ConvexAnalysis.fenchelConjugate_const_mul`, `ConvexAnalysis.fenchelConjugate_iInf`, composition
@@ -458,6 +460,31 @@ theorem iSup_neg_fenchelConjugate_sub_le_iInf_add_comp (f : H → EReal) (g : K 
   iSup_le fun w ↦ le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x w
 
 end LinearMap
+
+/-- **Dual solutions of `min f + g`** ([BC, Proposition 19.20][BC] with `L = id`, there for
+proper lower semicontinuous convex `f`, `g`): if `u ∈ ∂f x` and `-u ∈ ∂g x`, then `u` solves the
+Fenchel dual problem `min_v f* v + g* (-v)`, for every `f` and `g`. By Fenchel–Young,
+`f* v + g* (-v) ≥ (⟪x, v⟫ - f x) + (⟪x, -v⟫ - g x) = -f x - g x`, with equality at `v = u`. -/
+theorem isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt {x u : H}
+    (hf : HasSubgradientAt f u x) (hg : HasSubgradientAt g (-u) x) :
+    IsMinOn (fun v ↦ fenchelConjugate f v + fenchelConjugate g (-v)) univ u := by
+  obtain ⟨a, ha⟩ := hf.exists_coe
+  obtain ⟨c, hc⟩ := hg.exists_coe
+  refine isMinOn_univ_iff.2 fun v ↦ ?_
+  have h1 := inner_sub_le_fenchelConjugate f x v
+  have h2 := inner_sub_le_fenchelConjugate g x (-v)
+  rw [ha, ← EReal.coe_sub] at h1
+  rw [hc, ← EReal.coe_sub] at h2
+  rw [(hasSubgradientAt_iff_fenchelConjugate_eq ha).1 hf,
+    (hasSubgradientAt_iff_fenchelConjugate_eq hc).1 hg, ← EReal.coe_add]
+  calc ((⟪x, u⟫_ℝ - a + (⟪x, -u⟫_ℝ - c) : ℝ) : EReal)
+      = ((⟪x, v⟫_ℝ - a + (⟪x, -v⟫_ℝ - c) : ℝ) : EReal) := by
+        congr 1
+        simp only [inner_neg_right]
+        ring
+    _ ≤ fenchelConjugate f v + fenchelConjugate g (-v) := by
+        rw [EReal.coe_add]
+        exact add_le_add h1 h2
 
 section SupportFunction
 

@@ -45,6 +45,11 @@ For a maximal monotone `T` on a real Hilbert space and `γ > 0`:
   ([BC, Corollary 23.11 (iii)–(v)][BC]); the form with `γ⁻¹` on the right, as in the
   forward–backward theorems, is
   `ConvexAnalysis.IsMaximalMonotone.norm_yosidaApprox_sub_sq_le_inv_mul_inner`.
+* `ConvexAnalysis.exists_isMaximalMonotone_yosidaApprox_eq`: conversely, every `γ`-cocoercive
+  `B : H → H` is the Yosida approximation of index `γ` of a maximal monotone operator, so the
+  `γ`-cocoercive maps are exactly these Yosida approximations
+  (`ConvexAnalysis.forall_mul_norm_sub_sq_le_inner_iff_exists_yosidaApprox_eq`,
+  [BC, Proposition 23.21 (ii)][BC]).
 * `ConvexAnalysis.IsMaximalMonotone.norm_yosidaApprox_le`: `‖T_γ x‖ ≤ ‖u‖` for `u ∈ T x`, and
   `ConvexAnalysis.IsMaximalMonotone.norm_yosidaApprox_add_le`: `‖T_γ x‖` decreases in `γ`
   ([BC, Proposition 23.43][BC]).
@@ -212,6 +217,38 @@ theorem IsMaximalMonotone.norm_resolventMap_const_smul_sub_le (hT : IsMaximalMon
 
 end Resolvent
 
+section Cocoercive
+
+/-- **A cocoercive map is a Yosida approximation** [BC, Proposition 23.21 (ii)][BC]: if
+`B : H → H` is `γ`-cocoercive, `γ ‖B x - B y‖² ≤ ⟪B x - B y, x - y⟫`, with `γ > 0`, then `B` is the
+Yosida approximation of index `γ` of a maximal monotone operator, namely of
+`T y = {B x | x - γ B x = y}`, whose resolvent `J_{γT} = id - γ B` is defined everywhere. No
+completeness is needed. The converse is
+`ConvexAnalysis.IsMaximalMonotone.mul_norm_yosidaApprox_sub_sq_le_inner`, and
+`ConvexAnalysis.forall_mul_norm_sub_sq_le_inner_iff_exists_yosidaApprox_eq` is the equivalence. -/
+theorem exists_isMaximalMonotone_yosidaApprox_eq (hγ : 0 < γ) {B : H → H}
+    (hB : ∀ x y, γ * ‖B x - B y‖ ^ 2 ≤ ⟪B x - B y, x - y⟫_ℝ) :
+    ∃ T : H → Set H, IsMaximalMonotone T ∧ yosidaApprox γ T = B := by
+  set T : H → Set H := fun y ↦ B '' {x | x - γ • B x = y}
+  have hT : IsMonotoneOp T := by
+    rintro _ _ _ _ ⟨x, rfl, rfl⟩ ⟨y, rfl, rfl⟩
+    have h := hB x y
+    rw [show x - γ • B x - (y - γ • B y) = (x - y) - γ • (B x - B y) by module, inner_sub_left,
+      real_inner_smul_left, real_inner_self_eq_norm_sq, real_inner_comm]
+    linarith
+  -- the resolvent of `γ T` at `x` is `x - γ B x`
+  have hres : ∀ x, x - (x - γ • B x) ∈ γ • T (x - γ • B x) := fun x ↦ by
+    rw [sub_sub_cancel]
+    exact smul_mem_smul_set ⟨x, rfl, rfl⟩
+  have hTγ : IsMaximalMonotone T :=
+    (isMaximalMonotone_const_smul_iff hγ).1
+      ((hT.const_smul hγ.le).isMaximalMonotone_of_surjective fun x ↦ ⟨_, hres x⟩)
+  refine ⟨T, hTγ, funext fun x ↦ ?_⟩
+  rw [yosidaApprox_apply, (hT.const_smul hγ.le).resolventMap_eq (hres x), sub_sub_cancel,
+    inv_smul_smul₀ hγ.ne']
+
+end Cocoercive
+
 section Yosida
 
 variable [CompleteSpace H]
@@ -266,6 +303,16 @@ theorem IsMaximalMonotone.mul_norm_yosidaApprox_sub_sq_le_inner (hT : IsMaximalM
       γ⁻¹ * ‖x - resolventMap (fun y ↦ γ • T y) x -
       (y - resolventMap (fun y ↦ γ • T y) y)‖ ^ 2 by field_simp]
   exact mul_le_mul_of_nonneg_left h (inv_nonneg.2 hγ.le)
+
+/-- **Cocoercive maps are the Yosida approximations** [BC, Proposition 23.21 (ii)][BC]: for
+`γ > 0`, a map `B : H → H` is `γ`-cocoercive iff it is the Yosida approximation of index `γ` of a
+maximal monotone operator. -/
+theorem forall_mul_norm_sub_sq_le_inner_iff_exists_yosidaApprox_eq (hγ : 0 < γ) {B : H → H} :
+    (∀ x y, γ * ‖B x - B y‖ ^ 2 ≤ ⟪B x - B y, x - y⟫_ℝ) ↔
+      ∃ T : H → Set H, IsMaximalMonotone T ∧ yosidaApprox γ T = B := by
+  refine ⟨exists_isMaximalMonotone_yosidaApprox_eq hγ, ?_⟩
+  rintro ⟨T, hT, rfl⟩
+  exact hT.mul_norm_yosidaApprox_sub_sq_le_inner hγ
 
 /-- The Yosida approximation of a maximal monotone `T` is **`γ`-cocoercive**
 [BC, Corollary 23.11 (iii)][BC], in the form `‖B x - B y‖² ≤ L ⟪B x - B y, x - y⟫` with

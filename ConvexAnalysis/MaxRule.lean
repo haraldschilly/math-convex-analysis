@@ -14,18 +14,20 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 /-!
 # The max rule
 
-The subdifferential of the maximum `F = ⨆ i, f i` of finitely many convex functions
+The subdifferential of the maximum `F = ⨆ i, f i` of finitely many functions
 `f i : H → EReal` on a real Hilbert space, at a point `x` where all `f i` are upper
-semicontinuous, is the convex hull of the subdifferentials of the active functions: the
-Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC], which assumes continuity at `x`.
+semicontinuous and the active ones are convex, is the convex hull of the subdifferentials of the
+active functions: the Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC], which assumes convexity
+of all `f i` and continuity at `x`.
 
 ## Main statements
 
-* `ConvexAnalysis.subdifferential_iSup_eq_convexHull`: the **max rule**. For finitely many convex
+* `ConvexAnalysis.subdifferential_iSup_eq_convexHull`: the **max rule**. For finitely many
   `f i : H → EReal` on a real Hilbert space that are upper semicontinuous (for example
   continuous) at `x`, the subdifferential of `F = ⨆ i, f i` at `x` is the convex hull of the
-  subdifferentials of the active functions, those with `f i x = F x`. The convex hull is closed,
-  so it is also the closed convex hull.
+  subdifferentials of the active functions, those with `f i x = F x`, if these are convex; the
+  inactive functions need not be convex. The convex hull is closed, so it is also the closed
+  convex hull.
 * `ConvexAnalysis.subdifferential_iSup_of_finiteDimensional`: the same in finite dimension, and
   `ConvexAnalysis.subdifferential_iSup_of_mem_interior` at a common interior point of the domains.
 * `ConvexAnalysis.subdifferential_coe_iSup_eq_convexHull`: the same for continuous convex
@@ -48,9 +50,9 @@ is closed is shown afterwards). A separating vector `d` gives `⟪d, v⟫ < σ <
 an active `f i`, the max formula (`ConvexAnalysis.ConvexFun.exists_mem_subdifferential_le_inner`)
 gives a `t₀ > 0` with `f i (x + t₀ • d) < F x + t₀ σ`, and convexity on the segment
 (`ConvexAnalysis.ConvexFun.apply_add_smul_lt_of_lt`) gives `f i (x + t • d) < F x + t σ` for
-`0 < t ≤ t₀`. An inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity.
-So `F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small `t > 0`, against the subgradient
-inequality of `u`.
+`0 < t ≤ t₀`. An inactive `f i` satisfies the same inequality for small `t` by upper semicontinuity
+alone, so its convexity is not needed. So `F (x + t • d) < F x + t σ < F x + t ⟪d, u⟫` for small
+`t > 0`, against the subgradient inequality of `u`.
 
 The convex hull is closed in every Hilbert space. Each `∂f i x` is bounded, closed and convex, hence
 weakly compact: closed balls are weakly compact by the Banach–Alaoglu theorem in the dual,
@@ -232,8 +234,8 @@ theorem isClosed_convexHull_iUnion [Finite ι] {K : ι → Set H} (hK : ∀ i, C
 
 /-- The max rule with the closed convex hull, by separation; `subdifferential_iSup_eq_convexHull`
 shows that the closure is not needed. -/
-private theorem subdifferential_iSup_eq_closedConvexHull [Finite ι] (hf : ∀ i, ConvexFun (f i))
-    (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
+private theorem subdifferential_iSup_eq_closedConvexHull [Finite ι]
+    (hf : ∀ i, f i x = ⨆ j, f j x → ConvexFun (f i)) (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
       closedConvexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) := by
   refine Subset.antisymm (fun u hu ↦ ?_) (closedConvexHull_subset_subdifferential_iSup f x)
@@ -266,7 +268,8 @@ private theorem subdifferential_iSup_eq_closedConvexHull [Finite ι] (hf : ∀ i
       have hnot : ¬∀ t : ℝ, 0 < t → f i x + ((t * σ : ℝ) : EReal) ≤ f i (x + t • d) := by
         intro h
         obtain ⟨v, hv, hσv⟩ :=
-          (hf i).exists_mem_subdifferential_le_inner (by rw [hfi]; exact EReal.bot_lt_coe r) hM h
+          (hf i heq).exists_mem_subdifferential_le_inner (by rw [hfi]; exact EReal.bot_lt_coe r)
+            hM h
         have hvK := hφK v (subset_closedConvexHull (mem_iUnion₂.2 ⟨i, heq, hv⟩))
         rw [← hd] at hvK
         linarith
@@ -274,7 +277,7 @@ private theorem subdifferential_iSup_eq_closedConvexHull [Finite ι] (hf : ∀ i
       obtain ⟨t₀, ht₀, hlt⟩ := hnot
       rw [hfi, ← EReal.coe_add] at hlt
       filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
-      exact (hf i).apply_add_smul_lt_of_lt hfi.le ht.1 ht.2 hlt
+      exact (hf i heq).apply_add_smul_lt_of_lt hfi.le ht.1 ht.2 hlt
   -- a small `t > 0` where every `f i` is below `r + t σ`
   obtain ⟨t, hti, ht⟩ := ((Filter.eventually_all.2 hev).and self_mem_nhdsWithin).exists
   have := Fintype.ofFinite ι
@@ -288,14 +291,14 @@ private theorem subdifferential_iSup_eq_closedConvexHull [Finite ι] (hf : ∀ i
   linarith
 
 /-- **Max rule** in a Hilbert space (the Dubovitskii–Milyutin theorem [BC, Theorem 18.5][BC],
-there for functions continuous at `x`): for finitely many convex `f i : H → EReal` that are upper
-semicontinuous at `x` (for example continuous there), the subdifferential of `⨆ i, f i` at `x` is
-the convex hull of the subdifferentials of the active functions, those with
-`f i x = ⨆ j, f j x`. No properness is assumed. Separation gives the closed convex hull; each
-`∂f i x` is bounded, closed and convex, so the convex hull of their union is already closed
-(`isClosed_convexHull_iUnion`). -/
-theorem subdifferential_iSup_eq_convexHull [Finite ι] (hf : ∀ i, ConvexFun (f i))
-    (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
+there for convex functions continuous at `x`): for finitely many `f i : H → EReal` that are upper
+semicontinuous at `x` (for example continuous there), of which the active ones, those with
+`f i x = ⨆ j, f j x`, are convex, the subdifferential of `⨆ i, f i` at `x` is the convex hull of
+the subdifferentials of the active functions. The inactive functions need not be convex, and no
+properness is assumed. Separation gives the closed convex hull; each `∂f i x` is bounded, closed
+and convex, so the convex hull of their union is already closed (`isClosed_convexHull_iUnion`). -/
+theorem subdifferential_iSup_eq_convexHull [Finite ι]
+    (hf : ∀ i, f i x = ⨆ j, f j x → ConvexFun (f i)) (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
       convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) := by
   rw [subdifferential_iSup_eq_closedConvexHull hf hc, closedConvexHull_eq_closure_convexHull]
@@ -318,15 +321,15 @@ theorem subdifferential_coe_iSup_eq_convexHull [Finite ι] [Nonempty ι] {g : ι
   have hact : ∀ i, (g i x = ⨆ j, g j x) ↔ ((g i x : EReal) = ⨆ j, (g j x : EReal)) := fun i ↦ by
     rw [← hcoe, EReal.coe_eq_coe_iff]
   simp_rw [hact]
-  exact subdifferential_iSup_eq_convexHull (fun i ↦ convexFun_coe_iff.2 (hg i))
+  exact subdifferential_iSup_eq_convexHull (fun i _ ↦ convexFun_coe_iff.2 (hg i))
     fun i ↦ (continuous_coe_real_ereal.comp (hgc i)).continuousAt.upperSemicontinuousAt
 
 omit [CompleteSpace H] in
 /-- **Max rule in finite dimension**: the subdifferential of `⨆ i, f i` at `x` is the convex hull
-of the subdifferentials of the active functions. A finite-dimensional space is complete, so this is
-`subdifferential_iSup_eq_convexHull`. -/
+of the subdifferentials of the active functions, which are assumed convex. A finite-dimensional
+space is complete, so this is `subdifferential_iSup_eq_convexHull`. -/
 theorem subdifferential_iSup_of_finiteDimensional [FiniteDimensional ℝ H] [Finite ι]
-    (hf : ∀ i, ConvexFun (f i)) (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
+    (hf : ∀ i, f i x = ⨆ j, f j x → ConvexFun (f i)) (hc : ∀ i, UpperSemicontinuousAt (f i) x) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
       convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) :=
   subdifferential_iSup_eq_convexHull hf hc
@@ -337,7 +340,7 @@ theorem subdifferential_iSup_of_mem_interior [FiniteDimensional ℝ H] [Finite �
     (hf : ∀ i, ConvexFun (f i)) (hx : ∀ i, x ∈ interior (effectiveDomain (f i))) :
     subdifferential (fun y ↦ ⨆ i, f i y) x =
       convexHull ℝ (⋃ (i) (_ : f i x = ⨆ j, f j x), subdifferential (f i) x) :=
-  subdifferential_iSup_of_finiteDimensional hf
+  subdifferential_iSup_of_finiteDimensional (fun i _ ↦ hf i)
     fun i ↦ (hf i).upperSemicontinuousAt_of_mem_interior (hx i)
 
 end ConvexAnalysis

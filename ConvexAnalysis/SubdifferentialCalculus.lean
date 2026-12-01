@@ -168,8 +168,8 @@ theorem subdifferential_max_of_eq (hf : ConvexFun f) (hg : ConvexFun g)
     (hfc : UpperSemicontinuousAt f x) (hgc : UpperSemicontinuousAt g x) (h : f x = g x) :
     subdifferential (fun y ↦ max (f y) (g y)) x =
       convexHull ℝ (subdifferential f x ∪ subdifferential g x) := by
-  rw [max_eq_iSup_cond, subdifferential_iSup_eq_convexHull (fun b ↦ by cases b <;> assumption)
-    (fun b ↦ by cases b <;> assumption)]
+  rw [max_eq_iSup_cond, subdifferential_iSup_eq_convexHull
+    (fun b _ ↦ by cases b <;> assumption) (fun b ↦ by cases b <;> assumption)]
   congr 1
   ext v
   simp [iSup_bool_eq, h, or_comm]

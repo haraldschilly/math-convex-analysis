@@ -477,7 +477,7 @@ theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
     rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp [G])]
     intro v
     simpa [G, iSup_subtype', real_inner_comm] using (hu v).trans (clarkeDeriv_iSup_le hc v)
-  rw [subdifferential_iSup_eq_convexHull hG hGc] at hu'
+  rw [subdifferential_iSup_eq_convexHull (fun i _ ↦ hG i) hGc] at hu'
   refine convexHull_mono ?_ hu'
   simp only [iUnion_subset_iff]
   intro i _ w hw
