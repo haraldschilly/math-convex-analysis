@@ -379,8 +379,15 @@ something about verified global optimization.
 - [x] **computer-assisted existence proofs checked by Lean** (`ComputerAssistedProofs.lean`): `x = exp (-x)` has
   exactly one solution in `0.5671432904 ± 10⁻¹⁰`, with the bounds computed by Mathlib's `dyadic_interval` tactic in
   the kernel (no extra axioms); `x² = 2` near `1.41421356`, also with the derivative bound computed in ball arithmetic;
-  the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Not done:
-  an `inclusion` extension for dyadic balls, complex or matrix examples
+  the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Complex and matrix examples by the
+  dyadic Krawczyk test, with reusable bridges: a zero of `f : ℂ → ℂ` in a rectangle `[a, b] ×ℂ [c, d]` from the system
+  of real and imaginary parts (`RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`; `z³ - 2z + 2` near
+  `0.88465 + 0.58974 i` within `10⁻¹⁴`); eigenpairs `A *ᵥ v = λ • v`, `v 0 = 1` (`RatArithExpr.eigenSystem`,
+  `existsUnique_eigenpair_of_krawczykTest`, [Rump, Section 13.4]; the eigenpair `(3 + √3, (1, 1 + √3, 2 + √3))` of a
+  3×3 matrix); matrix square roots `X * X = A` (`RatArithExpr.mulSelfSystem`,
+  `existsUnique_mul_self_eq_of_krawczykTest`; the principal root of `[[4, 1], [2, 3]]`). Kernel times 0.11 s, 0.15 s
+  and 0.34 s. Not done: an `inclusion` extension for dyadic balls, a disc version of complex zeros via the radii
+  polynomial theorem over `ℂ`, automatic real/imaginary splitting of complex expressions
 - [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
   (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix
   and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
@@ -390,7 +397,7 @@ something about verified global optimization.
   constants (`RatArithExpr.dyadicEval`, `IntervalDyadic.lean`) whose results satisfy `IsRoundedEval`
   (`isRoundedEval_dyadicEval`), and the dyadic Krawczyk test `krawczykTest` with
   `existsUnique_eq_zero_of_krawczykTest`, run by `decide +kernel` (`x = exp(-x)` within `10⁻¹⁵`, `x log x = 1`, circle
-  ∩ hyperbola within `10⁻¹³`, each under 0.3 s). Not done: a dyadic interval Newton test, dyadic bound and
+  ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). Not done: a dyadic interval Newton test, dyadic bound and
   branch-and-bound tests, automatic reification of real expressions
 
 ## M12. Smoothing and lower complexity bounds

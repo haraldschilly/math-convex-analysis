@@ -101,7 +101,7 @@ a box; no inequality has to be proved by hand.
   dimension is `Fin n`, so that sums are folds over `List.finRange n`, which the kernel evaluates.
 * Kernel evaluation. The test is a `Bool` computed by `decide +kernel`, without native code; the
   examples in `ConvexAnalysis.ComputerAssistedProofs` (precision `2⁻⁶⁰`, boxes of radius down to
-  `10⁻¹⁵`) are checked by the kernel in about `0.1`–`0.2` seconds each.
+  `10⁻¹⁵`, up to four variables) are checked by the kernel in `0.03`–`0.35` seconds each.
 * Searches on 2026-12-01 (Mathlib `5a27f5e`): no Mathlib pull request (any state) matches
   "Krawczyk", "interval Newton", "interval evaluation" or "arithmetic expression interval"; the
   `inclusion` pull requests are listed above.

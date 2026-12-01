@@ -34,6 +34,13 @@ written into the statements as decimal literals; inside Lean they are exact rati
   the ball in ball arithmetic (`ConvexAnalysis.Ball`): `1 - a (2 x)` lies in the ball
   `1 - a • (2 * B)` for every `x ∈ B`, whose center and radius are numbers.
 
+## Main definitions
+
+* `ConvexAnalysis.RatArithExpr.eigenSystem A`: the eigenpair system `A v - λ v = 0` with
+  `v 0 = 1` of a rational matrix, in the unknowns `λ, v 1, …, v n`.
+* `ConvexAnalysis.RatArithExpr.mulSelfSystem A`: the system `X * X - A = 0` of a rational square
+  matrix, in the entries of `X`, flattened by `ConvexAnalysis.matrixFinEquiv`.
+
 ## Main statements
 
 * `ConvexAnalysis.existsUnique_sub_exp_neg_eq_zero`: the equation `x = exp (-x)` has exactly one
@@ -51,6 +58,19 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `x log x = 1` within `10⁻¹⁴` and the circle and the hyperbola within `10⁻¹³`, by the dyadic
   Krawczyk test `ConvexAnalysis.RatArithExpr.krawczykTest`, evaluated by the kernel: the
   derivatives are computed symbolically, and no bound is proved by hand.
+* `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`,
+  `ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_krawczykTest`,
+  `ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest`: the dyadic Krawczyk
+  test proves that a function `f : ℂ → ℂ` has exactly one zero in a rectangle `[a, b] ×ℂ [c, d]`,
+  that a matrix has exactly one eigenpair `(λ, v)` with `v 0 = 1` in a box, and that a matrix has
+  exactly one square root in a box, stated with Mathlib's `ℂ`, `Matrix`, `*ᵥ` and `*`.
+* `ConvexAnalysis.existsUnique_cubic_complex_root`: `z³ - 2 z + 2` has exactly one root in the
+  square of radius `10⁻¹⁴` around `0.8846461771193157 + 0.5897428050222055 i`.
+* `ConvexAnalysis.existsUnique_eigenpair_three`: the matrix `[[2, 1, 0], [1, 3, 1], [0, 1, 4]]`
+  has exactly one eigenpair with `v 0 = 1` within `10⁻¹⁴` of `λ = 3 + √3`,
+  `v = (1, 1 + √3, 2 + √3)`.
+* `ConvexAnalysis.existsUnique_matrix_sqrt`: the matrix `[[4, 1], [2, 3]]` has exactly one square
+  root within `10⁻¹⁴` (entrywise) of its principal square root.
 
 ## Implementation notes
 
@@ -70,8 +90,17 @@ written into the statements as decimal literals; inside Lean they are exact rati
 * The last three examples use `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`
   (`ConvexAnalysis.IntervalDyadic`): the system is written as expressions with rational
   constants, the test evaluates it and its symbolic Jacobian in dyadic interval arithmetic with
-  precision `2⁻⁶⁰`, and `decide +kernel` checks the result (about `0.1`–`0.2` seconds each);
-  `simp` translates the expressions into the usual notation.
+  precision `2⁻⁶⁰`, and `decide +kernel` checks the result; `simp` translates the expressions
+  into the usual notation. The kernel checks of the six examples take between `0.03` seconds (one
+  variable) and `0.35` seconds (the matrix square root, four variables).
+* Complex zeros are found by the test on the real system of the real and imaginary parts; the
+  expressions for them are written by hand and checked by `simp` and `ring` against `f`. The
+  conclusion is a rectangle `Complex.reProdIm`, the natural shape for a box in `ℝ²`, not a disc.
+* Eigenpairs. The unknowns are the eigenvalue and the eigenvector with one component fixed,
+  `v 0 = 1`, which makes the system square and its solution locally unique for a simple
+  eigenvalue; this is the formulation going back to Krawczyk ([Rump, Section 13.4][Rump2010]).
+* Matrix square roots. The unknowns are the entries of `X`, flattened row by row
+  (`ConvexAnalysis.matrixFinEquiv`, by `finProdFinEquiv`), since the test works on `Fin n`.
 
 ## References
 
@@ -83,12 +112,14 @@ written into the statements as decimal literals; inside Lean they are exact rati
 ## Tags
 
 computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
-arithmetic, `dyadic_interval`, Krawczyk test, omega constant
+arithmetic, `dyadic_interval`, Krawczyk test, omega constant, complex root, eigenpair, matrix
+square root
 -/
 
 @[expose] public section
 
 open Set Metric
+open scoped Matrix
 
 namespace ConvexAnalysis
 
@@ -294,5 +325,263 @@ theorem existsUnique_circle_inter_hyperbola_krawczyk :
   simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
     Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
   tauto
+
+/-! ### Complex zeros, eigenpairs and matrix square roots
+
+The dyadic Krawczyk test works on `Fin n → ℝ`. The following theorems carry its result over to
+problems stated in `ℂ` and with Mathlib's `Matrix`: a zero of a function `f : ℂ → ℂ` in a
+rectangle, from the system of its real and imaginary parts; an eigenpair `(λ, v)` of a rational
+matrix with the normalization `v 0 = 1`; a square root `X * X = A` of a rational matrix. Each
+bridge is proved once, so an example needs only the test, checked by `decide +kernel`, and a
+translation of the statement by `simp`. -/
+
+/-- Matrices with rows in `Fin m` and columns in `Fin n` as vectors indexed by `Fin (m * n)`,
+row by row: the entry `M i j` is the coordinate `finProdFinEquiv (i, j) = n i + j`. -/
+def matrixFinEquiv (α : Type*) (m n : ℕ) : Matrix (Fin m) (Fin n) α ≃ (Fin (m * n) → α) :=
+  (Equiv.curry _ _ _).symm.trans (finProdFinEquiv.arrowCongr (Equiv.refl α))
+
+/-- The coordinate `finProdFinEquiv (i, j)` of `ConvexAnalysis.matrixFinEquiv α m n M` is the entry
+`M i j`. -/
+@[simp] theorem matrixFinEquiv_apply_finProdFinEquiv {α : Type*} {m n : ℕ}
+    (M : Matrix (Fin m) (Fin n) α) (i : Fin m) (j : Fin n) :
+    matrixFinEquiv α m n M (finProdFinEquiv (i, j)) = M i j := by
+  change Function.uncurry M (finProdFinEquiv.symm (finProdFinEquiv (i, j))) = M i j
+  rw [Equiv.symm_apply_apply]
+  rfl
+
+namespace RatArithExpr
+
+variable {n prec : ℕ}
+
+/-- **The dyadic Krawczyk test for a zero in `ℂ`**: let `P` and `Q` be expressions in two real
+variables that give the real and imaginary parts of `f : ℂ → ℂ`, as functions of the real and
+imaginary parts of `z`. If the dyadic Krawczyk test succeeds for the system `(P, Q)` on the box
+`[lo, hi]`, then `f` has exactly one zero in the rectangle `[lo 0, hi 0] ×ℂ [lo 1, hi 1]`.
+For holomorphic `f` the Jacobian of `(P, Q)` is the matrix `[[a, -b], [b, a]]` of
+multiplication by `f'(z) = a + b i`, so `Y` can be taken as the matrix of an approximation of
+`1 / f'(z₀)`. -/
+theorem existsUnique_eq_zero_of_krawczykTest_complex {f : ℂ → ℂ}
+    {P Q : RatArithExpr (Fin 2)} {lo hi x₀ : Fin 2 → ℚ} {Y : Matrix (Fin 2) (Fin 2) ℚ}
+    (hP : ∀ z : ℂ, P.toArithExpr.eval ![z.re, z.im] = (f z).re)
+    (hQ : ∀ z : ℂ, Q.toArithExpr.eval ![z.re, z.im] = (f z).im)
+    (h : krawczykTest prec ![P, Q] lo hi x₀ Y = true) :
+    ∃! z : ℂ, z ∈ Icc (lo 0 : ℝ) (hi 0) ×ℂ Icc (lo 1 : ℝ) (hi 1) ∧ f z = 0 := by
+  refine (((finTwoArrowEquiv ℝ).trans Complex.equivRealProd.symm).existsUnique_congr
+    fun x ↦ ?_).1 (existsUnique_eq_zero_of_krawczykTest h)
+  have hx : ![x 0, x 1] = x := by ext i; fin_cases i <;> rfl
+  simp [Complex.mem_reProdIm, Complex.ext_iff, funext_iff, Fin.forall_fin_two, Pi.le_def,
+    ← hP, ← hQ, hx]
+  tauto
+
+/-- The coordinate `v j` of the eigenvector in `ConvexAnalysis.RatArithExpr.eigenSystem`: the
+constant `1` for `j = 0` (the normalization `v 0 = 1`), the variable `x j` otherwise. -/
+def eigenVecVar (j : Fin (n + 1)) : RatArithExpr (Fin (n + 1)) :=
+  if j = 0 then const 1 else var j
+
+/-- The value of `ConvexAnalysis.RatArithExpr.eigenVecVar j` at `x`. -/
+theorem eval_eigenVecVar (x : Fin (n + 1) → ℝ) (j : Fin (n + 1)) :
+    (eigenVecVar j).toArithExpr.eval x = if j = 0 then 1 else x j := by
+  unfold eigenVecVar
+  split_ifs <;> simp [toArithExpr, ArithExpr.eval]
+
+/-- **The eigenpair system** of a rational matrix `A` of size `n + 1`: the equations
+`(A v)ᵢ - λ vᵢ = 0` for `i : Fin (n + 1)` in the variables `x : Fin (n + 1) → ℝ`, where
+`x 0 = λ` is the eigenvalue and `x j` for `j ≠ 0` are the coordinates of the eigenvector `v`,
+normalized by `v 0 = 1` (`ConvexAnalysis.RatArithExpr.eval_eigenSystem`). -/
+def eigenSystem (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) (i : Fin (n + 1)) :
+    RatArithExpr (Fin (n + 1)) :=
+  sub ((List.finRange (n + 1)).foldr (fun j acc ↦ add (mul (const (A i j)) (eigenVecVar j)) acc)
+    (const 0)) (mul (var 0) (eigenVecVar i))
+
+/-- The value of the eigenpair system `ConvexAnalysis.RatArithExpr.eigenSystem A` at `x` is
+`(A v)ᵢ - λ vᵢ` for `λ = x 0` and `v = (1, x 1, …, x n)`. -/
+theorem eval_eigenSystem (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) (x : Fin (n + 1) → ℝ)
+    (i : Fin (n + 1)) :
+    (eigenSystem A i).toArithExpr.eval x =
+      (A.map (Rat.cast : ℚ → ℝ) *ᵥ fun j ↦ if j = 0 then 1 else x j) i -
+        x 0 * if i = 0 then 1 else x i := by
+  have key : ∀ l : List (Fin (n + 1)),
+      (l.foldr (fun j acc ↦ add (mul (const (A i j)) (eigenVecVar j)) acc)
+        (const 0)).toArithExpr.eval x =
+        (l.map fun j ↦ (A i j : ℝ) * (eigenVecVar j).toArithExpr.eval x).sum := by
+    intro l
+    induction l with
+    | nil => simp [toArithExpr, ArithExpr.eval]
+    | cons j l ih => simp [toArithExpr, ArithExpr.eval, ih]
+  simp only [eigenSystem, sub, toArithExpr, ArithExpr.eval, key, eval_eigenVecVar]
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_def, sub_eq_add_neg]
+
+/-- **The dyadic Krawczyk test for an eigenpair**: if the test succeeds for the eigenpair system
+`ConvexAnalysis.RatArithExpr.eigenSystem A` on the box `[lo, hi]` (coordinate `0` for the
+eigenvalue, coordinates `i ≠ 0` for the eigenvector), then the matrix `A` has exactly one
+eigenpair `(λ, v)` with `λ ∈ [lo 0, hi 0]`, `v i ∈ [lo i, hi i]` for `i ≠ 0` and `v 0 = 1`. This
+is the verification of an eigenpair by a nonlinear system with one frozen component of the
+eigenvector ([Rump, Section 13.4][Rump2010]). -/
+theorem existsUnique_eigenpair_of_krawczykTest {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ}
+    {lo hi x₀ : Fin (n + 1) → ℚ} {Y : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ}
+    (h : krawczykTest prec (eigenSystem A) lo hi x₀ Y = true) :
+    ∃! p : ℝ × (Fin (n + 1) → ℝ), (p.1 ∈ Icc (lo 0 : ℝ) (hi 0) ∧
+      ∀ i, i ≠ 0 → p.2 i ∈ Icc (lo i : ℝ) (hi i)) ∧ p.2 0 = 1 ∧
+      A.map (Rat.cast : ℚ → ℝ) *ᵥ p.2 = p.1 • p.2 := by
+  obtain ⟨x, ⟨hx, hF⟩, huniq⟩ := existsUnique_eq_zero_of_krawczykTest h
+  set v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ := fun x j ↦ if j = 0 then 1 else x j with hv
+  have hsys : ∀ x : Fin (n + 1) → ℝ, (fun k ↦ (eigenSystem A k).toArithExpr.eval x) = 0 ↔
+      A.map (Rat.cast : ℚ → ℝ) *ᵥ v x = x 0 • v x := fun x ↦ by
+    simp only [funext_iff, eval_eigenSystem, Pi.zero_apply, sub_eq_zero, Pi.smul_apply,
+      smul_eq_mul, hv]
+  refine ⟨(x 0, v x), ⟨⟨⟨hx.1 0, hx.2 0⟩, fun i hi ↦ ?_⟩, by simp [v], (hsys x).1 hF⟩, ?_⟩
+  · simpa [v, hi] using And.intro (hx.1 i) (hx.2 i)
+  · rintro ⟨μ, w⟩ ⟨⟨hμ, hw⟩, hw0, hA⟩
+    dsimp only at hμ hw hw0 hA
+    set y : Fin (n + 1) → ℝ := fun j ↦ if j = 0 then μ else w j with hy
+    have hvy : v y = w := funext fun j ↦ by
+      by_cases hj : j = 0
+      · subst hj; simp [v, hw0]
+      · simp [v, y, hj]
+    have hyx : y = x := by
+      refine huniq y ⟨⟨fun i ↦ ?_, fun i ↦ ?_⟩, (hsys y).2 ?_⟩
+      · by_cases hi : i = 0
+        · subst hi; simpa [y] using hμ.1
+        · simpa [y, hi] using (hw i hi).1
+      · by_cases hi : i = 0
+        · subst hi; simpa [y] using hμ.2
+        · simpa [y, hi] using (hw i hi).2
+      · rw [hvy]; simpa [y] using hA
+    subst hyx
+    simp only [Prod.mk.injEq]
+    exact ⟨by simp [y], hvy.symm⟩
+
+/-- **The matrix square root system** of a rational `m × m` matrix `A`: the equations
+`(X * X) i j - A i j = 0` in the variables `x : Fin (m * m) → ℝ`, the entries of `X` row by row
+(`ConvexAnalysis.matrixFinEquiv`, `ConvexAnalysis.RatArithExpr.eval_mulSelfSystem`); the
+equation for the entry `(i, j)` has the index `finProdFinEquiv (i, j)`. -/
+def mulSelfSystem {m : ℕ} (A : Matrix (Fin m) (Fin m) ℚ) (k : Fin (m * m)) :
+    RatArithExpr (Fin (m * m)) :=
+  sub ((List.finRange m).foldr (fun l acc ↦ add (mul (var (finProdFinEquiv
+    ((finProdFinEquiv.symm k).1, l))) (var (finProdFinEquiv (l, (finProdFinEquiv.symm k).2)))) acc)
+    (const 0)) (const (A (finProdFinEquiv.symm k).1 (finProdFinEquiv.symm k).2))
+
+/-- The value of the matrix square root system `ConvexAnalysis.RatArithExpr.mulSelfSystem A` at
+the entries of `X` is `(X * X) i j - A i j`. -/
+theorem eval_mulSelfSystem {m : ℕ} (A : Matrix (Fin m) (Fin m) ℚ)
+    (X : Matrix (Fin m) (Fin m) ℝ) (i j : Fin m) :
+    (mulSelfSystem A (finProdFinEquiv (i, j))).toArithExpr.eval (matrixFinEquiv ℝ m m X) =
+      (X * X) i j - A i j := by
+  have key : ∀ l : List (Fin m),
+      (l.foldr (fun l acc ↦ add (mul (var (finProdFinEquiv (i, l)))
+        (var (finProdFinEquiv (l, j)))) acc) (const 0)).toArithExpr.eval
+          (matrixFinEquiv ℝ m m X) = (l.map fun l ↦ X i l * X l j).sum := by
+    intro l
+    induction l with
+    | nil => simp [toArithExpr, ArithExpr.eval]
+    | cons j l ih => simp [toArithExpr, ArithExpr.eval, ih]
+  simp only [mulSelfSystem, Equiv.symm_apply_apply, sub, toArithExpr, ArithExpr.eval, key]
+  simp [Matrix.mul_apply, Fin.sum_univ_def, sub_eq_add_neg]
+
+/-- **The dyadic Krawczyk test for a matrix square root**: if the test succeeds for the system
+`ConvexAnalysis.RatArithExpr.mulSelfSystem A` on the box of the matrices `lo ≤ X ≤ hi` (entrywise,
+flattened by `ConvexAnalysis.matrixFinEquiv`), with the center `X₀` and the approximate inverse
+`Y` of the Jacobian `H ↦ X₀ H + H X₀` (in the flattened coordinates), then `A` has exactly one
+square root `X * X = A` with `lo i j ≤ X i j ≤ hi i j` for all `i`, `j`. -/
+theorem existsUnique_mul_self_eq_of_krawczykTest {m : ℕ} {A lo hi X₀ : Matrix (Fin m) (Fin m) ℚ}
+    {Y : Matrix (Fin (m * m)) (Fin (m * m)) ℚ}
+    (h : krawczykTest prec (mulSelfSystem A) (matrixFinEquiv ℚ m m lo) (matrixFinEquiv ℚ m m hi)
+      (matrixFinEquiv ℚ m m X₀) Y = true) :
+    ∃! X : Matrix (Fin m) (Fin m) ℝ, (∀ i j, X i j ∈ Icc (lo i j : ℝ) (hi i j)) ∧
+      X * X = A.map (Rat.cast : ℚ → ℝ) := by
+  refine ((matrixFinEquiv ℝ m m).existsUnique_congr fun X ↦ ?_).2
+    (existsUnique_eq_zero_of_krawczykTest h)
+  simp only [mem_Icc, Pi.le_def, funext_iff, Pi.zero_apply, ← forall_and,
+    ← finProdFinEquiv.forall_congr_right, Prod.forall, eval_mulSelfSystem,
+    matrixFinEquiv_apply_finProdFinEquiv, sub_eq_zero, Matrix.ext_iff.symm, Matrix.map_apply]
+
+end RatArithExpr
+
+/-- **A complex root of a real cubic, by a Krawczyk test computed in the kernel**: the
+polynomial `z³ - 2 z + 2` has exactly one root in the square of side `2 · 10⁻¹⁴` around
+`0.8846461771193157 + 0.5897428050222055 i`. (It has one real root, near `-1.7693`, since its
+discriminant `-76` is negative, and this root and its conjugate.) The test is applied to the
+real and imaginary parts `x³ - 3 x y² - 2 x + 2` and `3 x² y - y³ - 2 y` with the matrix of
+`1 / f'(z₀) ≈ -0.06764814 - 0.30442763 i` as `Y`
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`). -/
+theorem existsUnique_cubic_complex_root :
+    ∃! z : ℂ, z ∈ Icc (0.8846461771193157 - 1e-14) (0.8846461771193157 + 1e-14) ×ℂ
+      Icc (0.5897428050222055 - 1e-14) (0.5897428050222055 + 1e-14) ∧ z ^ 3 - 2 * z + 2 = 0 := by
+  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex (prec := 60)
+    (f := fun z ↦ z ^ 3 - 2 * z + 2)
+    (P := .var 0 ^ 3 - 3 * .var 0 * .var 1 ^ 2 - 2 * .var 0 + 2)
+    (Q := 3 * .var 0 ^ 2 * .var 1 - .var 1 ^ 3 - 2 * .var 1)
+    (lo := ![0.8846461771193157 - 1e-14, 0.5897428050222055 - 1e-14])
+    (hi := ![0.8846461771193157 + 1e-14, 0.5897428050222055 + 1e-14])
+    (x₀ := ![0.8846461771193157, 0.5897428050222055])
+    (Y := !![-0.06764814, 0.30442763; -0.30442763, -0.06764814])
+    (fun z ↦ by
+      simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, pow_succ]
+      ring)
+    (fun z ↦ by
+      simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, pow_succ]
+      ring)
+    (by decide +kernel)
+  simpa using h
+
+/-- **An eigenpair with an irrational eigenvalue, by a Krawczyk test computed in the kernel**:
+the matrix `A = [[2, 1, 0], [1, 3, 1], [0, 1, 4]]` has exactly one eigenpair `(λ, v)`,
+`A v = λ v`, with `v 0 = 1`, `λ` within `10⁻¹⁴` of `4.732050807568877` and `v 1`, `v 2` within
+`10⁻¹⁴` of `2.732050807568877` and `3.732050807568877`. (The exact eigenpair is `λ = 3 + √3`,
+`v = (1, 1 + √3, 2 + √3)`; the other eigenvalues are `3` and `3 - √3`.) The test is applied to
+`ConvexAnalysis.RatArithExpr.eigenSystem A`
+(`ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_krawczykTest`). -/
+theorem existsUnique_eigenpair_three :
+    ∃! p : ℝ × (Fin 3 → ℝ),
+      (p.1 ∈ Icc (4.732050807568877 - 1e-14) (4.732050807568877 + 1e-14) ∧
+        p.2 1 ∈ Icc (2.732050807568877 - 1e-14) (2.732050807568877 + 1e-14) ∧
+        p.2 2 ∈ Icc (3.732050807568877 - 1e-14) (3.732050807568877 + 1e-14)) ∧
+      p.2 0 = 1 ∧ !![2, 1, 0; 1, 3, 1; 0, 1, 4] *ᵥ p.2 = p.1 • p.2 := by
+  have h := RatArithExpr.existsUnique_eigenpair_of_krawczykTest (prec := 60)
+    (A := !![2, 1, 0; 1, 3, 1; 0, 1, 4])
+    (lo := ![4.732050807568877 - 1e-14, 2.732050807568877 - 1e-14, 3.732050807568877 - 1e-14])
+    (hi := ![4.732050807568877 + 1e-14, 2.732050807568877 + 1e-14, 3.732050807568877 + 1e-14])
+    (x₀ := ![4.732050807568877, 2.732050807568877, 3.732050807568877])
+    (Y := !![-0.04465820, -0.12200847, -0.16666667; 0.95534180, -0.12200847, -0.16666667;
+      1.53269207, 0.45534180, -0.74401694])
+    (by decide +kernel)
+  have hA : (!![2, 1, 0; 1, 3, 1; 0, 1, 4] : Matrix (Fin 3) (Fin 3) ℚ).map (Rat.cast : ℚ → ℝ) =
+      !![2, 1, 0; 1, 3, 1; 0, 1, 4] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [hA] at h
+  refine (existsUnique_congr fun p ↦ ?_).1 h
+  simp [Fin.forall_fin_succ]
+
+/-- **A matrix square root, by a Krawczyk test computed in the kernel**: the matrix
+`A = [[4, 1], [2, 3]]` has exactly one square root `X * X = A` whose entries lie within `10⁻¹⁴`
+of those of `[[1.962116505790891, 0.2739514717088982], [0.5479029434177964, 1.688165034081993]]`.
+(This is the principal square root `(√5 (A - 2) - √2 (A - 5)) / 3`, with the eigenvalues `√5`
+and `√2`.) The test is applied to `ConvexAnalysis.RatArithExpr.mulSelfSystem A` in four
+variables (`ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest`). -/
+theorem existsUnique_matrix_sqrt :
+    ∃! X : Matrix (Fin 2) (Fin 2) ℝ,
+      (X 0 0 ∈ Icc (1.962116505790891 - 1e-14) (1.962116505790891 + 1e-14) ∧
+        X 0 1 ∈ Icc (0.2739514717088982 - 1e-14) (0.2739514717088982 + 1e-14) ∧
+        X 1 0 ∈ Icc (0.5479029434177964 - 1e-14) (0.5479029434177964 + 1e-14) ∧
+        X 1 1 ∈ Icc (1.688165034081993 - 1e-14) (1.688165034081993 + 1e-14)) ∧
+      X * X = !![4, 1; 2, 3] := by
+  have h := RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest (prec := 60)
+    (A := !![4, 1; 2, 3])
+    (lo := !![1.962116505790891 - 1e-14, 0.2739514717088982 - 1e-14;
+      0.5479029434177964 - 1e-14, 1.688165034081993 - 1e-14])
+    (hi := !![1.962116505790891 + 1e-14, 0.2739514717088982 + 1e-14;
+      0.5479029434177964 + 1e-14, 1.688165034081993 + 1e-14])
+    (X₀ := !![1.962116505790891, 0.2739514717088982; 0.5479029434177964, 1.688165034081993])
+    (Y := !![0.26042072, -0.04006473, -0.02003236, 0.00650161;
+      -0.02003236, 0.28045308, 0.00325080, -0.02328317;
+      -0.04006473, 0.01300322, 0.28045308, -0.04656634;
+      0.00650161, -0.04656634, -0.02328317, 0.30373625])
+    (by decide +kernel)
+  have hA : (!![4, 1; 2, 3] : Matrix (Fin 2) (Fin 2) ℚ).map (Rat.cast : ℚ → ℝ) =
+      !![4, 1; 2, 3] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [hA] at h
+  refine (existsUnique_congr fun X ↦ ?_).1 h
+  simp [Fin.forall_fin_two, and_assoc]
 
 end ConvexAnalysis
