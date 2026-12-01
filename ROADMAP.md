@@ -287,7 +287,8 @@ global optimization; the other three fit the library as well.
   `closedBall x₀ t* ∪ ball x₀ t**` (the closed ball of radius `t**` fails for `h < 1/2`); the Banach perturbation
   lemma; local quadratic convergence near a regular zero (`ω ρ < 2/3`, the Traub–Woźniakowski radius) and uniqueness
   of a regular zero for `ω ρ < 2`; for minimization (`F = ∇f`), the limit is a strict local minimizer if the Hessian
-  at `x₀` is `⪰ μ` and `L η < μ / 2` (`newton_kantorovich_isLocalMin`, with a second-order sufficient condition)
+  at `x₀` is `⪰ μ` and `L η < μ / 2` (`newton_kantorovich_eventually_lt`, with a second-order sufficient condition; `newton_kantorovich_isLocalMin` for
+  `IsLocalMin`; invertibility of the Hessian follows from `⪰ μ` by Lax–Milgram)
 - [x] **interval Newton and Krawczyk** on boxes (`IntervalNewton.lean`): for a set of matrices that encloses the slopes
   of `f` (from entrywise Jacobian bounds by the mean value theorem), the Krawczyk test `K(X) ⊆ X` gives a zero (Brouwer
   on the box), and `K(X) ⊆ int X` gives invertibility of `Y` and of every enclosed matrix and a unique zero; interval
@@ -307,7 +308,8 @@ global optimization; the other three fit the library as well.
   step satisfying them and `M ≥ L`: decrease by `M/12 ‖h‖³`, `‖∇f‖ ≤ (L + M)/2 ‖h‖²`, the Hessian bound
   `⪰ -(2L + M)/2 ‖h‖`; for `f` bounded below along the iterates `∑ ‖h k‖³ < ∞`, gradients tend to `0`, the rate
   `O(N^(-2/3))` for the gradient with the matching Hessian bound at the same iterate, and every cluster point is
-  second-order stationary; for convex (or star-convex) `f` the rate `9 (L + M) D³ / (2 (k + 4)²)`. Not done: local
+  second-order stationary; for convex (or star-convex) `f` the rate `9 (L + M) D³ / (2 (k + 5)²)` at
+  `x (k + 1)`, one index better than [Nesterov, (4.1.26)] and without its hypothesis `f x₀ - f* ≤ 3c`. Not done: local
   quadratic convergence, the line search for `M`
 - [x] **convergence of branch and bound** for global minimization (`BranchAndBound.lean`, namespace `BranchAndBound`,
   Horst–Tuy, Chapter IV): a run (`IsRun`) is a sequence of finite partitions of a finitely branching tree of sets with
@@ -607,8 +609,8 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ConvexOn.locallyLipschitz`). About 400 lines fewer. Skipped: replacing the remaining `nlinarith` calls that
   `linarith` closes (gain within noise), splitting `Brouwer.lean` off `Prox` for build parallelism, trimming implied
   Mathlib imports, and dropping the unused-by-the-new-proof hypothesis `IsProper f` of
-  `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq` (kept: the current proof uses it, and a change of statement
-  is the author's call).
+  `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq` (done on 2026-12-01: now
+  `hasSubgradientAt_iff_add_fenchelConjugate_eq` for every `f`).
 
 - 2026-11-30, review of the first part of M9 (commit `53e0499`: weak convergence, Fejér, Baillon–Haddad, iterate
   convergence, ε-subdifferentials). No wrong or vacuous statement; all rate constants recomputed. Fixed: the averaged

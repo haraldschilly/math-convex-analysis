@@ -32,7 +32,8 @@ weak Fenchel–Rockafellar duality, a calculus of conjugates, and support functi
 * `ConvexAnalysis.hasSubgradientAt_iff_fenchelConjugate_eq`: `u ∈ ∂f x` iff equality holds in
   Fenchel–Young, and then `x ∈ ∂f* u`
   (`ConvexAnalysis.HasSubgradientAt.hasSubgradientAt_fenchelConjugate`); the additive forms
-  `inner_le_add_fenchelConjugate` and `IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq`.
+  `inner_le_add_fenchelConjugate` and `hasSubgradientAt_iff_add_fenchelConjugate_eq` (for every
+  `f`, since both sides fail unless `f` is proper).
 * `ConvexAnalysis.isProper_fenchelConjugate_iff`: `f*` is proper iff `dom f ≠ ∅` and `f` has an
   affine minorant; in particular if `f` has a subgradient somewhere.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp`: **weak Fenchel–Rockafellar
@@ -314,9 +315,11 @@ theorem inner_le_add_fenchelConjugate (hx : ⊥ < f x) (hf : (effectiveDomain f)
   rw [add_comm]
   exact (EReal.sub_le_iff_le_add (.inl hx.ne') (.inr hb.ne')).1 h
 
-/-- **Equality in Fenchel–Young** for proper `f` [BC, Proposition 16.10][BC],
-[R, Theorem 23.5][R] ((a) ⇔ (d), there for convex `f`): `u ∈ ∂f x` iff `f x + f* u = ⟪x, u⟫`. -/
-theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) :
+/-- **Equality in Fenchel–Young** [BC, Proposition 16.10][BC] (there for proper `f`),
+[R, Theorem 23.5][R] ((a) ⇔ (d), there for convex `f`): `u ∈ ∂f x` iff `f x + f* u = ⟪x, u⟫`, for
+every `f`. If `f` is not proper, both sides fail: then `f x = ⊥`, `f* u = ⊥` (for `f ≡ ⊤`) or
+`f* u = ⊤` (if `f` takes the value `⊥`), and `⊥ + ⊤ = ⊥` in `EReal`. -/
+theorem hasSubgradientAt_iff_add_fenchelConjugate_eq :
     HasSubgradientAt f u x ↔ f x + fenchelConjugate f u = ((⟪x, u⟫_ℝ : ℝ) : EReal) := by
   constructor
   · intro h
@@ -325,11 +328,10 @@ theorem IsProper.hasSubgradientAt_iff_add_fenchelConjugate_eq (hf : IsProper f) 
     congr 1
     ring
   · intro h
-    obtain ⟨y, hy⟩ := hf.nonempty_effectiveDomain
-    have hb := (bot_lt_fenchelConjugate hy u).ne'
-    obtain ⟨hxt, hut⟩ :=
-      (EReal.add_ne_top_iff_ne_top₂ (hf.ne_bot x) hb).1 (h ▸ EReal.coe_ne_top _)
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨_, (EReal.coe_toReal hxt (hf.ne_bot x)).symm⟩
+    have hxb : f x ≠ ⊥ := fun hx ↦ by simp [hx] at h
+    have hb : fenchelConjugate f u ≠ ⊥ := fun hu ↦ by simp [hu] at h
+    obtain ⟨hxt, hut⟩ := (EReal.add_ne_top_iff_ne_top₂ hxb hb).1 (h ▸ EReal.coe_ne_top _)
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨_, (EReal.coe_toReal hxt hxb).symm⟩
     obtain ⟨s, hs⟩ : ∃ s : ℝ, fenchelConjugate f u = s := ⟨_, (EReal.coe_toReal hut hb).symm⟩
     rw [hr, hs, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
     rw [hasSubgradientAt_iff_fenchelConjugate_eq hr, hs, EReal.coe_eq_coe_iff]
@@ -388,8 +390,9 @@ theorem fenchelConjugate_const_mul {c : ℝ} (hc : 0 < c) (f : H → EReal) (u :
   rw [mulOrderIso_apply, EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le)
     (EReal.coe_ne_top c), ← EReal.coe_mul, real_inner_smul_right, mul_inv_cancel_left₀ hc.ne']
 
-/-- Composition with a linear isometry equivalence: `(f ∘ U)* = f* ∘ U`. -/
-theorem fenchelConjugate_comp_linearIsometryEquiv (U : H ≃ₗᵢ[ℝ] H) (f : H → EReal) :
+/-- Composition with a linear isometry equivalence `U : H ≃ K`: `(f ∘ U)* = f* ∘ U`. -/
+theorem fenchelConjugate_comp_linearIsometryEquiv {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℝ K] (U : H ≃ₗᵢ[ℝ] K) (f : K → EReal) :
     fenchelConjugate (f ∘ U) = fenchelConjugate f ∘ U := by
   ext u
   simp only [fenchelConjugate, Function.comp_apply]

@@ -76,10 +76,11 @@ For an `α`-**averaged** map `T` with a fixed point:
   (`ConvexAnalysis.IsAveraged.krasnoselskiiMann_exists_tendsto`), since `id + α⁻¹ (T - id)` is
   nonexpansive (`ConvexAnalysis.IsAveraged.lipschitzWith_add_smul_sub`).
 * **Firmly nonexpansive** maps, such as `prox f`, are the `1 / 2`-averaged maps
-  (`ConvexAnalysis.IsFirmlyNonexpansive.isAveraged`); their reflection `2 T - id` is nonexpansive
-  (`ConvexAnalysis.lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner`), and their Picard
-  iteration converges (`ConvexAnalysis.picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner`,
-  `ConvexAnalysis.picard_exists_tendsto_of_norm_sub_sq_le_inner`).
+  (`ConvexAnalysis.IsFirmlyNonexpansive.isAveraged`); with `T` also `id - T` is firmly
+  nonexpansive (`ConvexAnalysis.isFirmlyNonexpansive_id_sub_iff`), the reflection `2 T - id` is
+  nonexpansive (`ConvexAnalysis.IsFirmlyNonexpansive.lipschitzWith_two_smul_sub`), and the Picard
+  iteration converges (`ConvexAnalysis.IsFirmlyNonexpansive.picard_exists_tendsto_toWeakSpace`,
+  `ConvexAnalysis.IsFirmlyNonexpansive.picard_exists_tendsto`).
 
 ## Implementation notes
 
@@ -619,9 +620,26 @@ section FirmlyNonexpansive
 
 variable {T : H → H} {x : ℕ → H}
 
+/-- If `‖a‖² ≤ ⟪a, b⟫`, then `‖a‖ ≤ ‖b‖`: the inequality of a firmly nonexpansive map implies
+nonexpansiveness. -/
+theorem norm_le_norm_of_sq_le_inner {a b : H} (h : ‖a‖ ^ 2 ≤ ⟪a, b⟫_ℝ) : ‖a‖ ≤ ‖b‖ := by
+  have h' := h.trans (real_inner_le_norm a b)
+  rcases (norm_nonneg a).eq_or_lt with h0 | h0
+  · rw [← h0]
+    exact norm_nonneg _
+  · nlinarith
+
+/-- `‖a‖² ≤ ⟪a, b⟫` iff `‖b - a‖² ≤ ⟪b - a, b⟫`: with `a = T u - T v` and `b = u - v`, the
+inequality of a firmly nonexpansive map holds for `T` iff it holds for `id - T`. -/
+theorem sq_norm_le_inner_iff_sq_norm_sub_le_inner {a b : H} :
+    ‖a‖ ^ 2 ≤ ⟪a, b⟫_ℝ ↔ ‖b - a‖ ^ 2 ≤ ⟪b - a, b⟫_ℝ := by
+  rw [norm_sub_sq_real, inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm b a]
+  constructor <;> intro h <;> linarith
+
 /-- A map `T` is **firmly nonexpansive** if `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫` for all `u` and `v`
 [BC, Definition 4.1][BC]; for example `prox f`
-(`ConvexAnalysis.ConvexFun.norm_prox_sub_prox_sq_le_inner` is the unfolded statement). -/
+(`ConvexAnalysis.ConvexFun.isFirmlyNonexpansive_prox`) and the resolvent of a maximal monotone
+operator (`ConvexAnalysis.IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`). -/
 def IsFirmlyNonexpansive (T : H → H) : Prop :=
   ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ
 
@@ -643,10 +661,22 @@ theorem IsFirmlyNonexpansive.isAveraged (hT : IsFirmlyNonexpansive T) : IsAverag
 theorem IsFirmlyNonexpansive.lipschitzWith (hT : IsFirmlyNonexpansive T) : LipschitzWith 1 T :=
   hT.isAveraged.lipschitzWith
 
+/-- `T` is firmly nonexpansive iff `id - T` is [BC, Proposition 4.4][BC]. -/
+theorem isFirmlyNonexpansive_id_sub_iff :
+    IsFirmlyNonexpansive (fun u ↦ u - T u) ↔ IsFirmlyNonexpansive T := by
+  refine forall₂_congr fun u v ↦ ?_
+  rw [show u - T u - (v - T v) = (u - v) - (T u - T v) by abel,
+    ← sq_norm_le_inner_iff_sq_norm_sub_le_inner]
+
+/-- If `T` is firmly nonexpansive, so is `id - T` [BC, Proposition 4.4][BC]. -/
+theorem IsFirmlyNonexpansive.id_sub (hT : IsFirmlyNonexpansive T) :
+    IsFirmlyNonexpansive fun u ↦ u - T u :=
+  isFirmlyNonexpansive_id_sub_iff.2 hT
+
 /-- For a firmly nonexpansive `T`, the reflection `2 T - id` is nonexpansive
 [BC, Proposition 4.4][BC]: the case `α = 1 / 2` of
 `ConvexAnalysis.IsAveraged.lipschitzWith_add_smul_sub`. -/
-theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner (hT : IsFirmlyNonexpansive T) :
+theorem IsFirmlyNonexpansive.lipschitzWith_two_smul_sub (hT : IsFirmlyNonexpansive T) :
     LipschitzWith 1 fun y ↦ (2 : ℝ) • T y - y := by
   have e : (fun y ↦ (2 : ℝ) • T y - y) = fun u ↦ u + (1 / 2 : ℝ)⁻¹ • (T u - u) := by
     funext u
@@ -659,7 +689,7 @@ theorem lipschitzWith_two_smul_sub_of_norm_sub_sq_le_inner (hT : IsFirmlyNonexpa
 nonexpansive and has a fixed point, then `x (k + 1) = T (x k)` converges weakly to a fixed point of
 `T`. This is the averaged case `α = 1 / 2`; it applies to `T = prox f` (the proximal point
 method). -/
-theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace H]
+theorem IsFirmlyNonexpansive.picard_exists_tendsto_toWeakSpace [CompleteSpace H]
     (hT : IsFirmlyNonexpansive T) (hfix : (fixedPoints T).Nonempty)
     (hx : ∀ k, x (k + 1) = T (x k)) :
     ∃ z ∈ fixedPoints T,
@@ -668,7 +698,7 @@ theorem picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner [CompleteSpace
 
 /-- **Iteration of a firmly nonexpansive map** in finite dimension (from [BC, Example 5.18][BC]):
 the iteration `x (k + 1) = T (x k)` converges in norm to a fixed point of `T`. -/
-theorem picard_exists_tendsto_of_norm_sub_sq_le_inner [FiniteDimensional ℝ H]
+theorem IsFirmlyNonexpansive.picard_exists_tendsto [FiniteDimensional ℝ H]
     (hT : IsFirmlyNonexpansive T) (hfix : (fixedPoints T).Nonempty)
     (hx : ∀ k, x (k + 1) = T (x k)) : ∃ z ∈ fixedPoints T, Tendsto x atTop (𝓝 z) :=
   hT.isAveraged.picard_exists_tendsto hfix hx

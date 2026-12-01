@@ -43,7 +43,7 @@ nearby point [BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not tre
   `ConvexAnalysis.Basic`): a lower semicontinuous convex function with a value `⊥` is `⊥` on its
   whole domain (`ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`).
 * `ConvexAnalysis.ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂_ε f* u` iff
-  `u ∈ ∂_ε f x`, for lower semicontinuous convex `f` that never takes the value `⊥`.
+  `u ∈ ∂_ε f x`, for lower semicontinuous convex `f`.
 * `ConvexAnalysis.HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`: the
   **Brøndsted–Rockafellar theorem**. For a lower semicontinuous convex `f` on a Hilbert space,
   `u₀ ∈ ∂_ε f x₀` and `μ > 0`, some `u ∈ ∂f x` has `‖x - x₀‖ ≤ ε / μ` and `‖u - u₀‖ ≤ μ`;
@@ -400,7 +400,7 @@ theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun 
     (hε : 0 < ε) : (epsSubdifferential ε f x).Nonempty := by
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨(f x).toReal, (EReal.coe_toReal hx.ne hbot.ne').symm⟩
   obtain ⟨u, c, hc, hlt⟩ := hf.exists_affine_minorant_of_lt hlsc
-    (hf.ne_bot_of_lowerSemicontinuous hlsc hr) (x := x) (t := r - ε)
+    (hf.ne_bot_of_lowerSemicontinuous (hlsc x) hr) (x := x) (t := r - ε)
     (by rw [hr]; exact EReal.coe_lt_coe_iff.2 (by linarith))
   refine ⟨u, (hasEpsSubgradientAt_iff_of_eq_coe hr).2 fun y ↦
     le_trans (EReal.coe_le_coe_iff.2 ?_) (hc y)⟩
@@ -408,12 +408,19 @@ theorem ConvexFun.nonempty_epsSubdifferential [CompleteSpace H] (hf : ConvexFun 
   linarith
 
 /-- `ε`-subgradients of the conjugate (for `ε = 0` this is [BC, Corollary 16.30][BC] and
-[R, Corollary 23.5.1][R]): for a lower semicontinuous convex `f` that never takes the value `⊥`,
+[R, Corollary 23.5.1][R]): for a lower semicontinuous convex `f`,
 `x ∈ ∂_ε f* u ↔ u ∈ ∂_ε f x`. Both sides say `f x + f* u ≤ ⟪x, u⟫ + ε`, by the Fenchel–Moreau
-theorem `f** = f`. -/
+theorem `f** = f`. If `f` takes the value `⊥`, then `f* ≡ ⊤` and neither side holds. -/
 theorem ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff [CompleteSpace H] (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) (hbot : ∀ y, f y ≠ ⊥) :
+    (hlsc : LowerSemicontinuous f) :
     HasEpsSubgradientAt ε (fenchelConjugate f) x u ↔ HasEpsSubgradientAt ε f u x := by
+  by_cases hbot : ∃ y, f y = ⊥
+  · -- `f* ≡ ⊤`: neither side holds
+    obtain ⟨y, hy⟩ := hbot
+    exact iff_of_false
+      (fun h ↦ h.mem_effectiveDomain.ne (fenchelConjugate_eq_top_of_eq_bot hy u))
+      fun h ↦ h.isProper.ne_bot y hy
+  push Not at hbot
   rcases (effectiveDomain f).eq_empty_or_nonempty with hdom | hdom
   · -- `f ≡ ⊤` and `f* ≡ ⊥`: neither side holds
     have htop : ∀ y, f y = ⊤ := fun y ↦ by

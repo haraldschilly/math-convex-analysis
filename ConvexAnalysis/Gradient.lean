@@ -7,8 +7,6 @@ module
 
 public import ConvexAnalysis.Subgradient
 public import Mathlib.Analysis.Convex.Deriv
-public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 

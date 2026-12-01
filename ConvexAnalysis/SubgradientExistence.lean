@@ -339,6 +339,7 @@ theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn �
   (convexFun_coe_iff.2 hf).nonempty_subdifferential_of_continuousAt
     (continuous_coe_real_ereal.comp hfc).continuousAt (by simp) (by simp)
 
+omit [CompleteSpace H] in
 /-- In finite dimension, a convex function has a subgradient at every interior point of its
 domain where it is greater than `⊥`; this is the interior case of [R, Theorem 23.4][R], which
 treats the relative interior. -/

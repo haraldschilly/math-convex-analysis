@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Basic
@@ -78,8 +79,11 @@ Minimization, for `F = ∇f` on a real Hilbert space:
   `ConvexAnalysis.eventually_lt_of_hasFDerivAt_gradient`: the **second-order sufficient
   condition**. If `∇f x = 0` and the Hessian `B` at `x` satisfies `B ⪰ μ I` with `μ > 0`, then
   `f x + c ‖y - x‖² ≤ f y` near `x` for every `c < μ / 2`, so `x` is a strict local minimizer.
-* `ConvexAnalysis.newton_kantorovich_isLocalMin`: if moreover the Hessian at `x₀` satisfies
-  `A x₀ ⪰ μ I` and `L η < μ / 2`, then Newton's method converges to a strict local minimizer.
+* `ConvexAnalysis.newton_kantorovich_eventually_lt`: if moreover the Hessian at `x₀` satisfies
+  `A x₀ ⪰ μ I` and `L η < μ / 2`, then Newton's method converges to a strict local minimizer;
+  `ConvexAnalysis.newton_kantorovich_isLocalMin` states this with `IsLocalMin`. `A x₀` is
+  invertible by Lax–Milgram (`ConvexAnalysis.isInvertible_of_mul_norm_sq_le_inner`,
+  `ConvexAnalysis.norm_inverse_le_of_mul_norm_sq_le_inner`).
 
 ## Implementation notes
 
@@ -117,7 +121,7 @@ Minimization, for `F = ∇f` on a real Hilbert space:
   linearization error at `xs` gives `‖y - xs‖ ≤ ω / 2 ‖y - xs‖²` for every zero `y`.
 * The second-order sufficient condition is proved from the Fréchet derivative of the gradient at
   the critical point alone (Peano remainder), so no Lipschitz condition near the minimizer is
-  needed; in `ConvexAnalysis.newton_kantorovich_isLocalMin` the Lipschitz condition on `D`
+  needed; in `ConvexAnalysis.newton_kantorovich_eventually_lt` the Lipschitz condition on `D`
   transports `A x₀ ⪰ μ I` to `A x⋆ ⪰ (μ - L t⋆) I`, and `L t⋆ < μ` follows from `L η < μ / 2`.
   On 2026-11-30 Mathlib had second derivative tests only in dimension one
   (`isLocalMin_of_deriv_deriv_pos`); the open PR #26803 proves `second_derivative_test`
@@ -1271,34 +1275,57 @@ theorem eventually_lt_of_hasFDerivAt_gradient {x : H} {B : H →L[ℝ] H} {μ : 
   have : 0 < μ / 4 * ‖y - x‖ ^ 2 := by positivity
   linarith
 
+/-- **Lax–Milgram** for an operator: a coercive `T`, `μ ‖v‖² ≤ ⟪T v, v⟫` for all `v` with
+`μ > 0`, on a real Hilbert space is invertible (Mathlib's
+`IsCoercive.continuousLinearEquivOfBilin` for the bilinear form `⟪T ·, ·⟫`). -/
+theorem isInvertible_of_mul_norm_sq_le_inner {T : H →L[ℝ] H} {μ : ℝ} (hμ : 0 < μ)
+    (hT : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : T.IsInvertible := by
+  let B : H →L[ℝ] H →L[ℝ] ℝ := (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp T
+  have hB : IsCoercive B := ⟨μ, hμ, fun u ↦ by
+    have := hT u
+    simp only [B, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+    nlinarith⟩
+  refine ⟨hB.continuousLinearEquivOfBilin, ?_⟩
+  ext v
+  exact ext_inner_right ℝ fun w ↦ by simp [B]
+
+/-- The inverse of a coercive operator, `μ ‖v‖² ≤ ⟪T v, v⟫` for all `v` with `μ > 0`, on a real
+Hilbert space has norm at most `μ⁻¹`. -/
+theorem norm_inverse_le_of_mul_norm_sq_le_inner {T : H →L[ℝ] H} {μ : ℝ} (hμ : 0 < μ)
+    (hT : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : ‖T.inverse‖ ≤ μ⁻¹ := by
+  have hinv := isInvertible_of_mul_norm_sq_le_inner hμ hT
+  refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hμ.le) fun w ↦ ?_
+  set v := T.inverse w
+  have hv : T v = w := ((hinv.inverse_apply_eq (x := v) (y := w)).1 rfl).symm
+  have h1 := hT v
+  rw [hv] at h1
+  have h2 : ⟪w, v⟫_ℝ ≤ ‖w‖ * ‖v‖ := real_inner_le_norm w v
+  rw [inv_mul_eq_div, le_div_iff₀ hμ]
+  rcases (norm_nonneg v).eq_or_lt with h0 | h0
+  · rw [← h0, zero_mul]
+    exact norm_nonneg w
+  · nlinarith
+
 /-- **Newton's method for minimization**, the Kantorovich theorem for `F = ∇f`: let `f` have the
 gradient `g` on a real Hilbert space, let `g` have the derivative `A` (the Hessian) at the points
-of `D ⊇ closedBall x₀ t⋆`, `A` `L`-Lipschitz on `D`, `A x₀` invertible with `A x₀ ⪰ μ I` for some
-`μ > 0`, `‖A(x₀)⁻¹ g(x₀)‖ ≤ η` and `h = L η / μ < 1 / 2`. Then the Newton iterates converge to a
-critical point `x⋆ ∈ closedBall x₀ t⋆` of `f`, which is a strict local minimizer of `f`; here
-`t⋆ = kantorovichRadius (L / μ) η`. Without the condition `A x₀ ⪰ μ I`,
-`ConvexAnalysis.newton_kantorovich` applied to `g` gives convergence to a critical point. -/
-theorem newton_kantorovich_isLocalMin {A : H → H →L[ℝ] H} {x₀ : H}
+of `D ⊇ closedBall x₀ t⋆`, `A` `L`-Lipschitz on `D`, `A x₀ ⪰ μ I` for some `μ > 0`,
+`‖A(x₀)⁻¹ g(x₀)‖ ≤ η` and `h = L η / μ < 1 / 2`. Then the Newton iterates converge to a critical
+point `x⋆ ∈ closedBall x₀ t⋆` of `f`, which is a strict local minimizer of `f`:
+`f x⋆ < f y` for all `y ≠ x⋆` near `x⋆`. Here `t⋆ = kantorovichRadius (L / μ) η`. `A x₀` is
+invertible by Lax–Milgram (`ConvexAnalysis.isInvertible_of_mul_norm_sq_le_inner`). Without the
+condition `A x₀ ⪰ μ I`, `ConvexAnalysis.newton_kantorovich` applied to `g` gives convergence to a
+critical point. `ConvexAnalysis.newton_kantorovich_isLocalMin` states the conclusion with
+`IsLocalMin`. -/
+theorem newton_kantorovich_eventually_lt {A : H → H →L[ℝ] H} {x₀ : H}
     {D : Set H} {L μ η : ℝ} (hg : ∀ x, HasGradientAt f (g x) x)
-    (hA : ∀ x ∈ D, HasFDerivAt g (A x) x) (hinv : (A x₀).IsInvertible) (hμ : 0 < μ)
+    (hA : ∀ x ∈ D, HasFDerivAt g (A x) x) (hμ : 0 < μ)
     (hAμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) (hη : ‖(A x₀).inverse (g x₀)‖ ≤ η) (hL₀ : 0 ≤ L)
     (hh : L * η < μ / 2) (hD : closedBall x₀ (kantorovichRadius (L / μ) η) ⊆ D)
     (hL : ∀ x ∈ D, ∀ y ∈ D, ‖A x - A y‖ ≤ L * ‖x - y‖) :
     ∃ x', g x' = 0 ∧ x' ∈ closedBall x₀ (kantorovichRadius (L / μ) η) ∧
       Tendsto (newtonSeq g A x₀) atTop (𝓝 x') ∧ ∀ᶠ y in 𝓝[≠] x', f x' < f y := by
-  -- `‖A(x₀)⁻¹‖ ≤ 1 / μ`, from `A x₀ ⪰ μ I`
-  have hβ : ‖(A x₀).inverse‖ ≤ μ⁻¹ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hμ.le) fun w ↦ ?_
-    set v := (A x₀).inverse w
-    have hv : A x₀ v = w := ((hinv.inverse_apply_eq (x := v) (y := w)).1 rfl).symm
-    have h1 := hAμ v
-    rw [hv] at h1
-    have h2 : ⟪w, v⟫_ℝ ≤ ‖w‖ * ‖v‖ := real_inner_le_norm w v
-    rw [inv_mul_eq_div, le_div_iff₀ hμ]
-    rcases (norm_nonneg v).eq_or_lt with h0 | h0
-    · rw [← h0, zero_mul]
-      exact norm_nonneg w
-    · nlinarith
+  have hinv : (A x₀).IsInvertible := isInvertible_of_mul_norm_sq_le_inner hμ hAμ
+  have hβ : ‖(A x₀).inverse‖ ≤ μ⁻¹ := norm_inverse_le_of_mul_norm_sq_le_inner hμ hAμ
   have hω : μ⁻¹ * L = L / μ := inv_mul_eq_div μ L
   have hω0 : 0 ≤ L / μ := div_nonneg hL₀ hμ.le
   have hh' : L / μ * η < 1 / 2 := by
@@ -1337,6 +1364,26 @@ theorem newton_kantorovich_isLocalMin {A : H → H →L[ℝ] H} {x₀ : H}
     linarith [(abs_le.1 h1).1, hAμ v]
   exact eventually_lt_of_hasFDerivAt_gradient (Eventually.of_forall hg) (hA x' hx'D) hgx'
     (sub_pos.2 hLt) hcoer
+
+/-- **Newton's method for minimization** with the conclusion `IsLocalMin`: under the hypotheses
+of `ConvexAnalysis.newton_kantorovich_eventually_lt`, the Newton iterates converge to a critical
+point `x⋆ ∈ closedBall x₀ t⋆` of `f` that is a local minimizer of `f`; the theorem cited proves
+that it is a strict local minimizer. -/
+theorem newton_kantorovich_isLocalMin {A : H → H →L[ℝ] H} {x₀ : H}
+    {D : Set H} {L μ η : ℝ} (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x ∈ D, HasFDerivAt g (A x) x) (hμ : 0 < μ)
+    (hAμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) (hη : ‖(A x₀).inverse (g x₀)‖ ≤ η) (hL₀ : 0 ≤ L)
+    (hh : L * η < μ / 2) (hD : closedBall x₀ (kantorovichRadius (L / μ) η) ⊆ D)
+    (hL : ∀ x ∈ D, ∀ y ∈ D, ‖A x - A y‖ ≤ L * ‖x - y‖) :
+    ∃ x', g x' = 0 ∧ x' ∈ closedBall x₀ (kantorovichRadius (L / μ) η) ∧
+      Tendsto (newtonSeq g A x₀) atTop (𝓝 x') ∧ IsLocalMin f x' := by
+  obtain ⟨x', h1, h2, h3, h4⟩ :=
+    newton_kantorovich_eventually_lt hg hA hμ hAμ hη hL₀ hh hD hL
+  refine ⟨x', h1, h2, h3, ?_⟩
+  filter_upwards [eventually_nhdsWithin_iff.1 h4] with y hy
+  rcases eq_or_ne y x' with rfl | hne
+  · exact le_rfl
+  · exact (hy hne).le
 
 end Minimization
 

@@ -95,7 +95,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 
 section LinearMap
 
-variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
+variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+
+section Complete
+
+variable [CompleteSpace K]
 
 /-- A subgradient `w` of `f` at `A x` gives the subgradient `A† w` of `f ∘ A` at `x`. -/
 theorem HasSubgradientAt.comp_continuousLinearMap {f : K → EReal} {w : K} {x : H}
@@ -289,16 +293,6 @@ theorem subdifferential_comp_continuousLinearMap {f : K → EReal} (hf : ConvexF
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hfc.upperSemicontinuousAt hx₀
   exact subdifferential_comp_continuousLinearMap_of_eventually_le hf A hM x
 
-/-- The sum rule with a linear map in finite dimension: it suffices that `A x₀` is an interior
-point of `dom g` for some `x₀ ∈ dom f`. -/
-theorem subdifferential_add_comp_continuousLinearMap_of_mem_interior [FiniteDimensional ℝ K]
-    {f : H → EReal} {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
-    {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : A x₀ ∈ interior (effectiveDomain g))
-    (x : H) :
-    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) := by
-  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hx₀g
-  exact subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀f hM x
-
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- The normal cone of the affine subspace `{y | A y = b}` at one of its points is the orthogonal
 complement of `ker A`. Unless `A = 0`, the indicator of this set is continuous at none of its
@@ -319,18 +313,6 @@ theorem normalCone_preimage_singleton (A : H →L[ℝ] K) {b : K} {x : H} (hx : 
   · intro h
     refine ⟨hx, fun y hy ↦ ?_⟩
     rw [h (y - x) (by rw [map_sub, hy, hx, sub_self])]
-
-/-- In finite dimension the normal cone of `{y | A y = b}` is the range of `A†`: the normal
-vectors are the vectors `A† ν`, the form in which Lagrange multipliers of equality constraints
-appear. -/
-theorem normalCone_preimage_singleton_eq_range [FiniteDimensional ℝ K] (A : H →L[ℝ] K) {b : K}
-    {x : H} (hx : A x = b) : normalCone (A ⁻¹' {b}) x = Set.range (A†) := by
-  rw [normalCone_preimage_singleton A hx, A.orthogonal_ker]
-  have hcl : IsClosed (((A†).range : Submodule ℝ H) : Set H) :=
-    Submodule.isClosed_of_finiteDimensional _
-  rw [hcl.submodule_topologicalClosure_eq]
-  ext v
-  simp
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- Every subgradient of `f ∘ A` is orthogonal to `ker A`, for any `f` and `A`: `f ∘ A` is constant
@@ -403,6 +385,32 @@ theorem subdifferential_comp_linearIsometryEquiv (f : K → EReal) (e : H ≃ₗ
   rw [LinearIsometryEquiv.adjoint_eq_symm] at h
   exact h
 
+end Complete
+
+/-! In finite dimension `K` is complete, and an interior point of `dom g` suffices. -/
+
+/-- The sum rule with a linear map in finite dimension: it suffices that `A x₀` is an interior
+point of `dom g` for some `x₀ ∈ dom f`. -/
+theorem subdifferential_add_comp_continuousLinearMap_of_mem_interior [FiniteDimensional ℝ K]
+    {f : H → EReal} {g : K → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
+    {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f) (hx₀g : A x₀ ∈ interior (effectiveDomain g))
+    (x : H) :
+    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) := by
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hx₀g
+  exact subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀f hM x
+
+/-- In finite dimension the normal cone of `{y | A y = b}` is the range of `A†`: the normal
+vectors are the vectors `A† ν`, the form in which Lagrange multipliers of equality constraints
+appear. -/
+theorem normalCone_preimage_singleton_eq_range [FiniteDimensional ℝ K] (A : H →L[ℝ] K) {b : K}
+    {x : H} (hx : A x = b) : normalCone (A ⁻¹' {b}) x = Set.range (A†) := by
+  rw [normalCone_preimage_singleton A hx, A.orthogonal_ker]
+  have hcl : IsClosed (((A†).range : Submodule ℝ H) : Set H) :=
+    Submodule.isClosed_of_finiteDimensional _
+  rw [hcl.submodule_topologicalClosure_eq]
+  ext v
+  simp
+
 end LinearMap
 
 section SumRule
@@ -411,7 +419,8 @@ variable {f g : H → EReal}
 
 /-- **Sum rule** (Moreau–Rockafellar): for convex `f` and `g`, if `f` is bounded above near a point
 `x₀` of `dom g`, then `∂(f + g) x = ∂f x + ∂g x` for every `x`. For convex `f`, being bounded above
-near `x₀` is the same as `x₀ ∈ dom f` with `f` continuous at `x₀` (`subdifferential_add`). -/
+near `x₀` is the same as `x₀ ∈ dom f` with `f` continuous at `x₀`
+(`ConvexAnalysis.ConvexFun.continuousAt_of_eventually_le`, `subdifferential_add`). -/
 theorem subdifferential_add_of_eventually_le (hf : ConvexFun f) (hg : ConvexFun g) {x₀ : H}
     (hx₀ : x₀ ∈ effectiveDomain g) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M) (x : H) :
     subdifferential (f + g) x = subdifferential f x + subdifferential g x := by

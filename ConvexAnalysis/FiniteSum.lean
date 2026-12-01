@@ -73,10 +73,10 @@ theorem sum_lt_top {a : ι → EReal} (h : ∀ i ∈ s, a i < ⊤) : ∑ i ∈ s
   Finset.sum_induction a (· < ⊤) (fun _ _ ha hb ↦ EReal.add_lt_top ha.ne hb.ne)
     EReal.zero_lt_top h
 
-/-- A finite sum of functions that never take the value `⊥` never takes the value `⊥`. -/
-theorem bot_lt_sum_apply (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) (x : α) : ⊥ < (∑ i ∈ s, f i) x := by
+/-- A finite sum of functions is greater than `⊥` at a point where every summand is. -/
+theorem bot_lt_sum_apply {x : α} (hbot : ∀ i ∈ s, ⊥ < f i x) : ⊥ < (∑ i ∈ s, f i) x := by
   rw [Finset.sum_apply]
-  exact WithBot.bot_lt_sum_iff.2 fun i hi ↦ hbot i hi x
+  exact WithBot.bot_lt_sum_iff.2 hbot
 
 /-- The effective domain of a finite sum contains the intersection of the effective domains. -/
 theorem iInter_effectiveDomain_subset_effectiveDomain_sum :
@@ -97,7 +97,8 @@ theorem effectiveDomain_sum (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) :
     have hbot' : ∀ i ∈ s, ∀ x, ⊥ < f i x := fun i hi ↦ hbot i (Finset.mem_insert_of_mem hi)
     rw [Finset.sum_insert hj, Pi.add_apply, lt_top_iff_ne_top,
       EReal.add_ne_top_iff_ne_top₂ (hbot j (Finset.mem_insert_self j s) x).ne'
-        (bot_lt_sum_apply hbot' x).ne', ← lt_top_iff_ne_top, ← lt_top_iff_ne_top, ih hbot']
+        (bot_lt_sum_apply fun i hi ↦ hbot' i hi x).ne', ← lt_top_iff_ne_top,
+      ← lt_top_iff_ne_top, ih hbot']
     simp
 
 /-- A finite sum of `EReal` valued functions is continuous at a point where every summand is

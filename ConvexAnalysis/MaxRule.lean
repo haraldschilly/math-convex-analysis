@@ -278,7 +278,7 @@ theorem subdifferential_iSup [Finite ι] (hf : ∀ i, ConvexFun (f i))
       obtain ⟨t₀, ht₀, hlt⟩ := hnot
       rw [hfi, ← EReal.coe_add] at hlt
       filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
-      exact (hf i).apply_add_smul_lt_of_lt hfi ht.1 ht.2 hlt
+      exact (hf i).apply_add_smul_lt_of_lt hfi.le ht.1 ht.2 hlt
   -- a small `t > 0` where every `f i` is below `r + t σ`
   obtain ⟨t, hti, ht⟩ := ((Filter.eventually_all.2 hev).and self_mem_nhdsWithin).exists
   have := Fintype.ofFinite ι

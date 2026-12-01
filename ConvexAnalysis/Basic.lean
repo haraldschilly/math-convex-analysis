@@ -348,11 +348,11 @@ theorem ConvexFun.apply_smul_add_smul_eq_bot {f : E → EReal} (hf : ConvexFun f
   have e : a * ((M - 1 - b * s) / a) = M - 1 - b * s := by field_simp
   linarith
 
-/-- Along a ray, a convex function lies below the chord: if `f x = r` and
+/-- Along a ray, a convex function lies below the chord: if `f x ≤ r` and
 `f (x + t • d) < r + t α`, then `f (x + s • d) < r + s α` for `0 < s ≤ t`. In other words, the
 difference quotients `(f (x + t • d) - f x) / t` are monotone in `t`. -/
 theorem ConvexFun.apply_add_smul_lt_of_lt {f : E → EReal} (hf : ConvexFun f) {x d : E}
-    {r α s t : ℝ} (hx : f x = r) (hs : 0 < s) (hst : s ≤ t)
+    {r α s t : ℝ} (hx : f x ≤ r) (hs : 0 < s) (hst : s ≤ t)
     (ht : f (x + t • d) < ((r + t * α : ℝ) : EReal)) :
     f (x + s • d) < ((r + s * α : ℝ) : EReal) := by
   have ht0 : 0 < t := hs.trans_le hst
@@ -360,7 +360,7 @@ theorem ConvexFun.apply_add_smul_lt_of_lt {f : E → EReal} (hf : ConvexFun f) {
   have hc2' : c < r + t * α := EReal.coe_lt_coe_iff.1 hc2
   have hl : 0 < s / t := div_pos hs ht0
   have hl1 : s / t ≤ 1 := (div_le_one ht0).2 hst
-  have hconv := hf.apply_smul_add_smul_le (x := x) (y := x + t • d) hx.le hc1.le
+  have hconv := hf.apply_smul_add_smul_le (x := x) (y := x + t • d) hx hc1.le
     (sub_nonneg.2 hl1) hl.le (sub_add_cancel 1 (s / t))
   have hpt : (1 - s / t) • x + (s / t) • (x + t • d) = x + s • d := by
     rw [smul_add, smul_smul, div_mul_cancel₀ s ht0.ne', ← add_assoc, ← add_smul,
@@ -373,18 +373,22 @@ theorem ConvexFun.apply_add_smul_lt_of_lt {f : E → EReal} (hf : ConvexFun f) {
   linarith
 
 open Filter Topology in
-/-- For a convex `f`, the inequality `f x + t α ≤ f (x + t • d)` for small `t > 0` implies it for
-all `t > 0`. -/
+/-- For a convex `f` and `x ∈ dom f`, the inequality `f x + t α ≤ f (x + t • d)` for small
+`t > 0` implies it for all `t > 0`. -/
 theorem ConvexFun.forall_le_of_eventually_le {f : E → EReal} (hf : ConvexFun f) {x d : E}
-    {r α : ℝ} (hx : f x = r)
+    {α : ℝ} (hx : x ∈ effectiveDomain f)
     (hd : ∀ᶠ t in 𝓝[>] (0 : ℝ), f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d)) :
     ∀ t : ℝ, 0 < t → f x + ((t * α : ℝ) : EReal) ≤ f (x + t • d) := by
   intro t ht
+  rcases eq_bot_or_bot_lt (f x) with hbot | hbot
+  · rw [hbot, EReal.bot_add]
+    exact bot_le
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r := ⟨_, (EReal.coe_toReal hx.ne hbot.ne').symm⟩
   by_contra hlt
-  rw [not_le, hx, ← EReal.coe_add] at hlt
+  rw [not_le, hr, ← EReal.coe_add] at hlt
   obtain ⟨s, hs, hs0, hst⟩ := (hd.and (Ioc_mem_nhdsGT ht)).exists
-  have := hf.apply_add_smul_lt_of_lt hx hs0 hst hlt
-  rw [hx, ← EReal.coe_add] at hs
+  have := hf.apply_add_smul_lt_of_lt hr.le hs0 hst hlt
+  rw [hr, ← EReal.coe_add] at hs
   exact (not_le.2 this) hs
 
 /-- A pointwise supremum of convex functions is convex: its epigraph is the intersection of the
@@ -553,9 +557,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
 /-- A lower semicontinuous convex function that takes the value `⊥` somewhere is `⊥` on its whole
 domain: convexity spreads `⊥` along the segment `[y, z)` from a point `y` with `f y = ⊥` to a
 point `z` of the domain (`ConvexFun.apply_smul_add_smul_eq_bot`), and lower semicontinuity at `z`
-gives `f z = ⊥` [BC, Proposition 9.6][BC]. -/
-theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    {y z : E} (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
+gives `f z = ⊥` [BC, Proposition 9.6][BC]. Only lower semicontinuity at `z` is used. -/
+theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) {y z : E}
+    (hlsc : LowerSemicontinuousAt f z) (hy : f y = ⊥) (hz : z ∈ effectiveDomain f) : f z = ⊥ := by
   have hc : Tendsto (fun t : ℝ ↦ (1 - t) • y + t • z) (𝓝[<] 1) (𝓝 z) := by
     have h : ContinuousAt (fun t : ℝ ↦ (1 - t) • y + t • z) 1 := by fun_prop
     simpa using h.tendsto.mono_left nhdsWithin_le_nhds
@@ -564,22 +568,23 @@ theorem ConvexFun.eq_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : Lower
     exact hf.apply_smul_add_smul_eq_bot hy hz (sub_pos.2 ht.2) ht.1.le (sub_add_cancel 1 t)
   by_contra hne
   obtain ⟨t, ht1, ht2⟩ :=
-    ((hc.eventually (hlsc z ⊥ (bot_lt_iff_ne_bot.2 hne))).and hbot).exists
+    ((hc.eventually (hlsc ⊥ (bot_lt_iff_ne_bot.2 hne))).and hbot).exists
   rw [ht2] at ht1
   exact lt_irrefl _ ht1
 
-/-- A lower semicontinuous convex function with one finite value never takes the value `⊥`
-(`ConvexFun.eq_bot_of_lowerSemicontinuous`). -/
-theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
-    {x : E} {r : ℝ} (hx : f x = r) (y : E) : f y ≠ ⊥ := fun hy ↦ by
-  have h := hf.eq_bot_of_lowerSemicontinuous hlsc hy (z := x)
+/-- A convex function with a finite value at a point `x` where it is lower semicontinuous never
+takes the value `⊥` (`ConvexFun.eq_bot_of_lowerSemicontinuous`). -/
+theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) {x : E}
+    (hlsc : LowerSemicontinuousAt f x) {r : ℝ} (hx : f x = r) (y : E) : f y ≠ ⊥ := fun hy ↦ by
+  have h := hf.eq_bot_of_lowerSemicontinuous hlsc hy
     (by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r)
   rw [hx] at h
   exact EReal.coe_ne_bot r h
 
-/-- A lower semicontinuous convex function with one finite value is proper. -/
-theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) {x : E} {r : ℝ} (hx : f x = r) : IsProper f :=
+/-- A convex function with a finite value at a point where it is lower semicontinuous is
+proper. -/
+theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f) {x : E}
+    (hlsc : LowerSemicontinuousAt f x) {r : ℝ} (hx : f x = r) : IsProper f :=
   ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hf.ne_bot_of_lowerSemicontinuous hlsc hx y), x,
     by rw [ConvexAnalysis.mem_effectiveDomain, hx]; exact EReal.coe_lt_top r⟩
 
@@ -608,6 +613,10 @@ theorem convexIndicator_of_notMem {C : Set E} {x : E} (hx : x ∉ C) :
 theorem convexIndicator_apply (C : Set E) (x : E) [Decidable (x ∈ C)] :
     convexIndicator C x = if x ∈ C then 0 else ⊤ := by
   split_ifs with hx <;> simp [hx]
+
+/-- The indicator function never takes the value `⊥`. -/
+theorem convexIndicator_ne_bot (C : Set E) (x : E) : convexIndicator C x ≠ ⊥ := by
+  by_cases hx : x ∈ C <;> simp [hx]
 
 /-- The indicator function of the whole space is `0`. -/
 @[simp]

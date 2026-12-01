@@ -282,8 +282,10 @@ theorem exists_forall_le_add_mul_dist {f : X → EReal} (hf : LowerSemicontinuou
 
 /-- **Caristi's fixed point theorem**: let `φ : X → ℝ` be lower semicontinuous and bounded below
 on a nonempty complete metric space. A map `T : X → X` with `d(x, T x) ≤ φ x - φ (T x)` for all
-`x` has a fixed point. No continuity of `T` is needed. The proof applies the weak form of
-Ekeland's principle with `ε = 1` [Caristi][Caristi1976]. -/
+`x` has a fixed point. No continuity of `T` is needed [Caristi][Caristi1976]. The proof applies
+the core form `ConvexAnalysis.exists_forall_lt_add_mul_dist_real` with slope `k = 1`: its point
+`w` is the strict minimizer of `φ + d(·, w)`, which `T w ≠ w` would contradict. The weak form
+with `ε = 1` does not suffice, since its inequality is not strict. -/
 theorem exists_isFixedPt_of_dist_le_sub [Nonempty X] {T : X → X} {φ : X → ℝ}
     (hφ : LowerSemicontinuous φ) (hbdd : BddBelow (range φ))
     (hT : ∀ x, dist x (T x) ≤ φ x - φ (T x)) : ∃ x, IsFixedPt T x := by

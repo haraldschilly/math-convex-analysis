@@ -33,27 +33,40 @@ For every `f` and `γ > 0`:
 * `ConvexAnalysis.HasSubgradientAt.hasSubgradientAt_moreauEnvelope`: if `(x - p) / γ ∈ ∂f p`, it is
   a subgradient of the envelope at `x`.
 * `ConvexAnalysis.fenchelConjugate_moreauEnvelope`: `(e_γ f)* = f* + γ ‖·‖² / 2`.
+* `ConvexAnalysis.isMinOn_moreauEnvelope_iff`: if `⨅ f > ⊥` and `f` is lower semicontinuous at `x`,
+  then `x` minimizes `e_γ f` iff it minimizes `f`.
+
+For convex `f`:
+
+* `ConvexAnalysis.ConvexFun.convexFun_moreauEnvelope`: the envelope is convex, for every `γ ≥ 0`.
+* `ConvexAnalysis.ConvexFun.moreauEnvelope_eq_self_iff`: for proper `f` and `γ > 0`,
+  `e_γ f x = f x` iff `x` minimizes `f`.
+
+With `γ = 1`, for every `f`:
+
 * `ConvexAnalysis.HasSubgradientAt.moreauEnvelope_add_moreauEnvelope_fenchelConjugate`: **Moreau's
-  identity** `e₁ f x + e₁ f* x = ‖x‖² / 2`.
+  identity** `e₁ f x + e₁ f* x = ‖x‖² / 2` at every `x` with `x - p ∈ ∂f p` for some `p`; at every
+  `x` for proper lower semicontinuous convex `f` on a complete space
+  (`ConvexFun.moreauEnvelope_add_moreauEnvelope_fenchelConjugate`).
 
 For proper lower semicontinuous convex `f`, `γ > 0` and complete `H`, with
 `prox_{γf} = prox (fun y ↦ (γ : EReal) * f y)`:
 
 * `ConvexAnalysis.ConvexFun.moreauEnvelope_eq`: the infimum is attained at `prox_{γf} x`; the
-  envelope is real valued (`ConvexFun.toReal_moreauEnvelope`).
-* `ConvexAnalysis.ConvexFun.convexFun_moreauEnvelope`, `convexOn_moreauEnvelope`: it is convex.
+  envelope is real valued (`ConvexFun.toReal_moreauEnvelope`) and convex as a real function
+  (`ConvexFun.convexOn_moreauEnvelope`).
 * `ConvexAnalysis.ConvexFun.hasGradientAt_moreauEnvelope`: it is Fréchet differentiable with
   gradient `(x - prox_{γf} x) / γ` (`gradient_moreauEnvelope`), which is `γ⁻¹`-Lipschitz
   (`lipschitzWith_gradient_moreauEnvelope`); so the envelope is `C¹`.
-* `ConvexAnalysis.ConvexFun.isMinOn_moreauEnvelope_iff`: `e_γ f` and `f` have the same minimizers;
-  `ConvexFun.moreauEnvelope_eq_self_iff`: `e_γ f x = f x` iff `x` minimizes `f`.
+* `ConvexAnalysis.ConvexFun.isMinOn_moreauEnvelope_iff`: `e_γ f` and `f` have the same minimizers.
 
 ## Implementation notes
 
 Differentiability follows from a sandwich: with `p = prox_{γf} x` and `g = (x - p) / γ`,
 `0 ≤ e (x + h) - e x - ⟪g, h⟫ ≤ ‖h‖² / (2γ)`. The upper bound is the descent inequality (`p` is a
 candidate at `x + h`), the lower bound says that `g` is a subgradient of the envelope. Convexity
-follows from the existence of subgradients everywhere: then `e** = e`.
+is proved on the epigraph: near-optimal points `y₁`, `y₂` for `x₁`, `x₂` give the candidate
+`a y₁ + b y₂` for `a x₁ + b x₂`, and `‖·‖²` is convex.
 
 ## References
 
@@ -106,8 +119,9 @@ theorem moreauEnvelope_anti {γ₁ γ₂ : ℝ} (h₁ : 0 < γ₁) (h : γ₁ �
   iInf_mono fun y ↦ add_le_add le_rfl (EReal.coe_le_coe_iff.2
     (div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith)))
 
-/-- The envelope is finite above if `f` is somewhere finite. -/
-theorem moreauEnvelope_lt_top {z : H} (hz : f z < ⊤) (x : H) : moreauEnvelope γ f x < ⊤ :=
+/-- The envelope is less than `⊤` everywhere if `f` is somewhere less than `⊤`, for every `γ`. -/
+theorem moreauEnvelope_lt_top (γ : ℝ) {z : H} (hz : f z < ⊤) (x : H) :
+    moreauEnvelope γ f x < ⊤ :=
   (moreauEnvelope_le_add γ f x z).trans_lt (EReal.add_lt_top hz.ne (EReal.coe_ne_top _))
 
 /-- Minimizers of `f` minimize the envelope, for `γ ≥ 0`. -/
@@ -145,16 +159,12 @@ theorem HasSubgradientAt.hasSubgradientAt_moreauEnvelope {p x : H} (hγ : 0 < γ
     HasSubgradientAt (moreauEnvelope γ f) (γ⁻¹ • (x - p)) x := by
   obtain ⟨r, hr⟩ := h.exists_coe
   have hle := (hasSubgradientAt_iff_of_eq_coe hr).1 h
+  have hprox : IsProxAt (fun y ↦ (γ : EReal) * f y) p x := by
+    have h' := h.const_mul hγ.le
+    rw [smul_inv_smul₀ hγ.ne'] at h'
+    exact h'.isProxAt
   have hex : moreauEnvelope γ f x = ((r + ‖p - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) := by
-    refine le_antisymm ((moreauEnvelope_le_add γ f x p).trans_eq (by rw [hr, ← EReal.coe_add]))
-      (le_iInf fun z ↦ ((add_le_add (hle z) le_rfl).trans' ?_))
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-    have : 0 ≤ ‖z - x - (p - x)‖ ^ 2 / (2 * γ) := by positivity
-    rw [show z - x - (p - x) = z - p by abel] at this
-    rw [show z - x = (z - p) + (p - x) by abel, norm_add_sq_real, real_inner_smul_right,
-      show x - p = -(p - x) by abel, inner_neg_right, real_inner_comm]
-    field_simp
-    nlinarith [this]
+    rw [hprox.moreauEnvelope_eq hγ, hr, EReal.coe_add]
   rw [hasSubgradientAt_iff_of_eq_coe hex]
   intro y
   refine le_iInf fun z ↦ (add_le_add (hle z) le_rfl).trans' ?_
@@ -225,7 +235,7 @@ theorem HasSubgradientAt.moreauEnvelope_add_moreauEnvelope_fenchelConjugate {p x
   have h' : HasSubgradientAt (fenchelConjugate f) (x - (x - p)) (x - p) := by
     rw [sub_sub_cancel]
     exact h.hasSubgradientAt_fenchelConjugate
-  have hFY := h.isProper.hasSubgradientAt_iff_add_fenchelConjugate_eq.1 h
+  have hFY := hasSubgradientAt_iff_add_fenchelConjugate_eq.1 h
   obtain ⟨r, hr⟩ := h.exists_coe
   obtain ⟨s, hs⟩ := h'.exists_coe
   rw [h.moreauEnvelope_one_eq, h'.moreauEnvelope_one_eq, hr, hs, ← EReal.coe_add,
@@ -236,7 +246,8 @@ theorem HasSubgradientAt.moreauEnvelope_add_moreauEnvelope_fenchelConjugate {p x
   rw [e, norm_add_sq_real, norm_sub_rev p x]
   linarith
 
-/-- `e_γ f x = f x` iff `x` minimizes `f`, for proper convex `f`. -/
+/-- `e_γ f x = f x` iff `x` minimizes `f`, for proper convex `f` [BC, Proposition 17.5][BC]
+(there also for lower semicontinuous `f`). -/
 theorem ConvexFun.moreauEnvelope_eq_self_iff (hf : ConvexFun f) (hp : IsProper f) (hγ : 0 < γ)
     {x : H} : moreauEnvelope γ f x = f x ↔ IsMinOn f univ x := by
   constructor
@@ -251,6 +262,94 @@ theorem ConvexFun.moreauEnvelope_eq_self_iff (hf : ConvexFun f) (hp : IsProper f
   · intro h
     refine le_antisymm (moreauEnvelope_le γ f x) (le_iInf fun y ↦ ?_)
     exact (h (mem_univ y)).trans (le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity)))
+
+/-- The Moreau envelope of a convex function is convex, for every `γ ≥ 0`: it is the infimal
+convolution of `f` with the convex function `‖·‖² / (2γ)`, and [BC, Proposition 12.11][BC] (there
+for convex functions with values in `]-∞, +∞]`) says that infimal convolutions of convex functions
+are convex. No lower semicontinuity, properness or completeness is needed. -/
+theorem ConvexFun.convexFun_moreauEnvelope (hf : ConvexFun f) (hγ : 0 ≤ γ) :
+    ConvexFun (moreauEnvelope γ f) := by
+  rintro ⟨x₁, t₁⟩ h₁ ⟨x₂, t₂⟩ h₂ a b ha hb hab
+  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at h₁ h₂ ⊢
+  obtain rfl : a = 1 - b := by linarith
+  refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
+  set ε := z - ((1 - b) * t₁ + b * t₂) with hε_def
+  have hε : 0 < ε := sub_pos.2 (EReal.coe_lt_coe_iff.1 hz)
+  -- near-optimal points for the two envelopes
+  have key : ∀ x (t : ℝ), moreauEnvelope γ f x ≤ t →
+      ∃ y, ∃ s : ℝ, f y ≤ s ∧ s + ‖y - x‖ ^ 2 / (2 * γ) < t + ε := by
+    intro x t h
+    obtain ⟨y, hy⟩ :=
+      iInf_lt_iff.1 (h.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right t hε)))
+    have hlt := (EReal.lt_sub_iff_add_lt (.inl (EReal.coe_ne_bot _))
+      (.inl (EReal.coe_ne_top _))).2 hy
+    rw [← EReal.coe_sub] at hlt
+    obtain ⟨s, hs1, hs2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+    refine ⟨y, s, hs1.le, ?_⟩
+    have := EReal.coe_lt_coe_iff.1 hs2
+    linarith
+  obtain ⟨y₁, s₁, hs₁, hq₁⟩ := key x₁ t₁ h₁
+  obtain ⟨y₂, s₂, hs₂, hq₂⟩ := key x₂ t₂ h₂
+  have hfy := hf.apply_smul_add_smul_le hs₁ hs₂ ha hb (by ring)
+  -- convexity of `‖·‖²`
+  have hn : ‖(1 - b) • y₁ + b • y₂ - ((1 - b) • x₁ + b • x₂)‖ ^ 2 ≤
+      (1 - b) * ‖y₁ - x₁‖ ^ 2 + b * ‖y₂ - x₂‖ ^ 2 := by
+    rw [show (1 - b) • y₁ + b • y₂ - ((1 - b) • x₁ + b • x₂) =
+      (1 - b) • (y₁ - x₁) + b • (y₂ - x₂) by module, norm_one_sub_smul_add_smul_sq]
+    nlinarith [mul_nonneg hb ha, sq_nonneg ‖y₁ - x₁ - (y₂ - x₂)‖]
+  have hq := div_le_div_of_nonneg_right hn (by positivity : (0 : ℝ) ≤ 2 * γ)
+  refine (moreauEnvelope_le_add γ f _ ((1 - b) • y₁ + b • y₂)).trans ?_
+  refine (add_le_add hfy (EReal.coe_le_coe_iff.2 hq)).trans ?_
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  have e : ((1 - b) * ‖y₁ - x₁‖ ^ 2 + b * ‖y₂ - x₂‖ ^ 2) / (2 * γ) =
+      (1 - b) * (‖y₁ - x₁‖ ^ 2 / (2 * γ)) + b * (‖y₂ - x₂‖ ^ 2 / (2 * γ)) := by ring
+  rw [e]
+  nlinarith [mul_le_mul_of_nonneg_left hq₁.le ha, mul_le_mul_of_nonneg_left hq₂.le hb]
+
+omit [InnerProductSpace ℝ H] in
+/-- The Moreau envelope and `f` have the same minimizers, for `γ > 0` and every `f` with
+`⨅ f > ⊥` that is lower semicontinuous at the point; no convexity is needed, while
+[BC, Proposition 17.5][BC] states it for proper lower semicontinuous convex `f`. A minimizer `x` of
+the envelope has `e_γ f x = ⨅ f`; if `f x > ⨅ f`, then `f > c > ⨅ f` near `x` and the quadratic
+term is at least `δ² / (2γ)` away from `x`, so `e_γ f x > ⨅ f`. Some bound `⨅ f > ⊥` is needed:
+if `f y = ⊥` somewhere, then `e_γ f ≡ ⊥`. -/
+theorem isMinOn_moreauEnvelope_iff (hγ : 0 < γ) (hbot : ⊥ < ⨅ y, f y) {x : H}
+    (hlsc : LowerSemicontinuousAt f x) :
+    IsMinOn (moreauEnvelope γ f) univ x ↔ IsMinOn f univ x := by
+  refine ⟨fun h ↦ ?_, isMinOn_moreauEnvelope_of_isMinOn hγ.le⟩
+  have hex : moreauEnvelope γ f x ≤ ⨅ y, f y := by
+    rw [← iInf_moreauEnvelope hγ.le f]
+    exact le_iInf fun y ↦ h (mem_univ y)
+  suffices hfx : f x ≤ ⨅ y, f y from fun y _ ↦ hfx.trans (iInf_le f y)
+  by_contra hlt
+  rw [not_le] at hlt
+  obtain ⟨c, hmc, hcx⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+  obtain ⟨μ, hμ⟩ : ∃ μ : ℝ, ⨅ y, f y = μ :=
+    ⟨_, (EReal.coe_toReal (hmc.trans (EReal.coe_lt_top c)).ne hbot.ne').symm⟩
+  have hμy : ∀ y, (μ : EReal) ≤ f y := fun y ↦ hμ ▸ iInf_le f y
+  rw [hμ, EReal.coe_lt_coe_iff] at hmc
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (hlsc c hcx)
+  have hδγ : 0 < δ ^ 2 / (2 * γ) := by positivity
+  -- the envelope at `x` is at least `min c (μ + δ² / (2γ)) > μ`
+  have hde : ((min c (μ + δ ^ 2 / (2 * γ)) : ℝ) : EReal) ≤ moreauEnvelope γ f x := by
+    refine le_iInf fun y ↦ ?_
+    by_cases hy : dist y x < δ
+    · calc ((min c (μ + δ ^ 2 / (2 * γ)) : ℝ) : EReal) ≤ c :=
+            EReal.coe_le_coe_iff.2 (min_le_left _ _)
+        _ ≤ f y := (hball hy).le
+        _ ≤ f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) :=
+            le_add_of_nonneg_right (EReal.coe_nonneg.2 (by positivity))
+    · rw [not_lt, dist_eq_norm] at hy
+      calc ((min c (μ + δ ^ 2 / (2 * γ)) : ℝ) : EReal)
+          ≤ (μ : EReal) + ((δ ^ 2 / (2 * γ) : ℝ) : EReal) := by
+            rw [← EReal.coe_add]
+            exact EReal.coe_le_coe_iff.2 (min_le_right _ _)
+        _ ≤ f y + ((‖y - x‖ ^ 2 / (2 * γ) : ℝ) : EReal) :=
+            add_le_add (hμy y) (EReal.coe_le_coe_iff.2 (div_le_div_of_nonneg_right
+              (pow_le_pow_left₀ hδ.le hy 2) (by positivity)))
+  have h1 := EReal.coe_le_coe_iff.1 ((hde.trans hex).trans_eq hμ)
+  have h2 : μ < min c (μ + δ ^ 2 / (2 * γ)) := lt_min hmc (by linarith)
+  linarith
 
 section Envelope
 
@@ -271,7 +370,7 @@ private theorem apply_prox_const_mul_eq_coe (x : H) :
     f (prox (fun y ↦ (γ : EReal) * f y) x) =
       ((f (prox (fun y ↦ (γ : EReal) * f y) x)).toReal : EReal) := by
   have h := ((hf.const_mul hγ.le).isProxAt_prox (lowerSemicontinuous_const_mul hlsc hγ.le) x
-    ).lt_top (hp.const_mul hγ)
+    ).lt_top (hp.const_mul hγ).nonempty_effectiveDomain
   exact (EReal.coe_toReal ((coe_mul_lt_top_iff hγ).1 h).ne (hp.ne_bot _)).symm
 
 /-- The Moreau envelope is real valued. -/
@@ -294,19 +393,11 @@ theorem ConvexFun.hasSubgradientAt_moreauEnvelope (x : H) :
       (γ⁻¹ • (x - prox (fun y ↦ (γ : EReal) * f y) x)) x :=
   ((hf.prox_const_mul_eq_iff hlsc hp hγ).1 rfl).hasSubgradientAt_moreauEnvelope hγ
 
-/-- The Moreau envelope is convex [BC, Proposition 12.11][BC]: it has a subgradient everywhere, so
-it equals its biconjugate. -/
-theorem ConvexFun.convexFun_moreauEnvelope : ConvexFun (moreauEnvelope γ f) := by
-  have e : fenchelConjugate (fenchelConjugate (moreauEnvelope γ f)) = moreauEnvelope γ f :=
-    funext fun x ↦ (hf.hasSubgradientAt_moreauEnvelope hlsc hp hγ x
-      ).fenchelConjugate_fenchelConjugate_apply
-  exact e ▸ convexFun_fenchelConjugate _
-
 /-- The Moreau envelope is convex, as a real valued function. -/
 theorem ConvexFun.convexOn_moreauEnvelope :
     ConvexOn ℝ univ (fun y ↦ (moreauEnvelope γ f y).toReal) := by
   rw [← convexFun_coe_iff]
-  convert hf.convexFun_moreauEnvelope hlsc hp hγ using 1
+  convert hf.convexFun_moreauEnvelope hγ.le using 1
   funext x
   exact hf.moreauEnvelope_eq_coe hlsc hp hγ x |>.symm
 
@@ -361,23 +452,18 @@ theorem ConvexFun.contDiff_one_moreauEnvelope :
   exact (InnerProductSpace.toDual ℝ H).continuous.comp
     (hf.lipschitzWith_gradient_moreauEnvelope hlsc hp hγ).continuous
 
-/-- The Moreau envelope and `f` have the same minimizers. -/
+/-- The Moreau envelope and `f` have the same minimizers [BC, Proposition 17.5][BC]. Here
+`⨅ f = ⨅ e_γ f` is attained if the envelope has a minimizer, and the envelope is real valued, so
+`ConvexAnalysis.isMinOn_moreauEnvelope_iff` applies. -/
 theorem ConvexFun.isMinOn_moreauEnvelope_iff {x : H} :
     IsMinOn (moreauEnvelope γ f) univ x ↔ IsMinOn f univ x := by
-  refine ⟨fun h ↦ ?_, isMinOn_moreauEnvelope_of_isMinOn hγ.le⟩
-  set p := prox (fun y ↦ (γ : EReal) * f y) x
-  have hs := (hf.prox_const_mul_eq_iff hlsc hp hγ).1 (rfl : p = p)
-  obtain ⟨r, hr⟩ := hs.exists_coe
-  have h1 := (h (mem_univ p)).trans (moreauEnvelope_le γ f p)
-  rw [hf.moreauEnvelope_eq hlsc hγ x, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
-  have h2 : ‖p - x‖ ^ 2 / (2 * γ) ≤ 0 := by linarith
-  have h3 : p = x := by
-    have : ‖p - x‖ ^ 2 ≤ 0 := by
-      rwa [div_le_iff₀ (by positivity), zero_mul] at h2
-    rw [← sub_eq_zero, ← norm_eq_zero]
-    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _))
-  rw [h3, sub_self, smul_zero] at hs
-  exact hp.zero_mem_subdifferential_iff.1 hs
+  refine ⟨fun h ↦ (ConvexAnalysis.isMinOn_moreauEnvelope_iff hγ ?_ (hlsc x)).1 h,
+    isMinOn_moreauEnvelope_of_isMinOn hγ.le⟩
+  have hm : ⨅ y, f y = moreauEnvelope γ f x := by
+    rw [← iInf_moreauEnvelope hγ.le f]
+    exact le_antisymm (iInf_le _ x) (le_iInf fun y ↦ h (mem_univ y))
+  rw [hm, hf.moreauEnvelope_eq_coe hlsc hp hγ x]
+  exact EReal.bot_lt_coe _
 
 omit hγ in
 /-- **Moreau's identity** for proper lower semicontinuous convex `f`, at every `x`. -/

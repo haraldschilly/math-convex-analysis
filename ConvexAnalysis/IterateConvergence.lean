@@ -115,10 +115,9 @@ theorem proximalPoint_exists_tendsto_toWeakSpace [CompleteSpace H] (hg : ConvexF
     ∃ z, IsMinOn g univ z ∧
       Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
   have hfix := fixedPoints_prox_const_mul hg hglsc hgp hγ
-  obtain ⟨z, hz, h⟩ := picard_exists_tendsto_toWeakSpace_of_norm_sub_sq_le_inner
-    ((hg.const_mul hγ.le).norm_prox_sub_prox_sq_le_inner
-      (lowerSemicontinuous_const_mul hglsc hγ.le) (hgp.const_mul hγ))
-    (hfix ▸ ⟨xs, hxs⟩) hx
+  have hT := (hg.const_mul hγ.le).isFirmlyNonexpansive_prox
+    (lowerSemicontinuous_const_mul hglsc hγ.le) (hgp.const_mul hγ)
+  obtain ⟨z, hz, h⟩ := hT.picard_exists_tendsto_toWeakSpace (hfix ▸ ⟨xs, hxs⟩) hx
   rw [hfix] at hz
   exact ⟨z, hz, h⟩
 
@@ -258,15 +257,46 @@ theorem IsMaximalMonotone.mem_of_tendsto_toWeakSpace (hT : IsMaximalMonotone T)
 
 /-- The graph of the subdifferential of a lower semicontinuous convex function is **sequentially
 closed in the weak–strong topology** [BC, Proposition 16.36][BC]: if `x ⇀ z`, `u → v` in norm and
-`u k ∈ ∂f (x k)`, then `v ∈ ∂f z`. The function is proper since it has a subgradient, so `∂f` is
-maximal monotone (Rockafellar's theorem, `ConvexFun.isMaximalMonotone_subdifferential`). -/
-theorem ConvexFun.mem_subdifferential_of_tendsto_toWeakSpace [CompleteSpace H] {f : H → EReal}
+`u k ∈ ∂f (x k)`, then `v ∈ ∂f z`. No completeness is needed: the subgradient inequalities
+`f (x k) + ⟪y - x k, u k⟫ ≤ f y` pass to the limit by the weak lower semicontinuity of `f`
+(`ConvexFun.le_liminf_of_tendsto_toWeakSpace`) and the weak–strong convergence of the inner
+products. -/
+theorem ConvexFun.mem_subdifferential_of_tendsto_toWeakSpace {f : H → EReal}
     (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)))
     (hu : Tendsto u atTop (𝓝 v)) (h : ∀ k, u k ∈ subdifferential f (x k)) :
-    v ∈ subdifferential f z :=
-  IsMaximalMonotone.mem_of_tendsto_toWeakSpace
-    (hf.isMaximalMonotone_subdifferential hlsc (HasSubgradientAt.isProper (h 0))) hx hu h
+    v ∈ subdifferential f z := by
+  have hp : IsProper f := HasSubgradientAt.isProper (h 0)
+  have hlim : ∀ y, Tendsto (fun k ↦ ⟪y - x k, u k⟫_ℝ) atTop (𝓝 ⟪y - z, v⟫_ℝ) := fun y ↦ by
+    simp only [inner_sub_left]
+    exact (tendsto_const_nhds.inner hu).sub (tendsto_inner_of_tendsto_toWeakSpace_of_tendsto hx hu)
+  -- the subgradient inequality at `z`
+  have hle : ∀ y, f z + ((⟪y - z, v⟫_ℝ : ℝ) : EReal) ≤ f y := by
+    intro y
+    rcases eq_or_ne (f y) ⊤ with hy | hy
+    · rw [hy]
+      exact le_top
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, f y = s := ⟨_, (EReal.coe_toReal hy (hp.ne_bot y)).symm⟩
+    have hk : ∀ k, f (x k) ≤ ((s - ⟪y - x k, u k⟫_ℝ : ℝ) : EReal) := fun k ↦ by
+      have h' := (h k).le y
+      rw [hs] at h'
+      rw [EReal.coe_sub]
+      exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).2 h'
+    have hlim' : Tendsto (fun k ↦ ((s - ⟪y - x k, u k⟫_ℝ : ℝ) : EReal)) atTop
+        (𝓝 ((s - ⟪y - z, v⟫_ℝ : ℝ) : EReal)) :=
+      (continuous_coe_real_ereal.tendsto _).comp ((hlim y).const_sub s)
+    have h3 := (hf.le_liminf_of_tendsto_toWeakSpace hlsc hx).trans
+      ((liminf_le_liminf (Eventually.of_forall hk)).trans_eq hlim'.liminf_eq)
+    rw [hs]
+    rw [EReal.coe_sub] at h3
+    exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).1 h3
+  have hz : f z < ⊤ := by
+    obtain ⟨y, hy⟩ := hp.nonempty_effectiveDomain
+    refine lt_top_iff_ne_top.2 fun hzt ↦ ?_
+    have h' := hle y
+    rw [hzt, EReal.top_add_coe, top_le_iff] at h'
+    exact hy.ne h'
+  exact ⟨hz, bot_lt_iff_ne_bot.2 (hp.ne_bot z), hle⟩
 
 end WeakStrongClosedness
 

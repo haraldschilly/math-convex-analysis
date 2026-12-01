@@ -179,6 +179,8 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   inequalities (`isAveraged_iff`, `isFirmlyNonexpansive_iff`), so results stated with the bare inequality still apply.
   Mathlib has neither, and no open PR (searched 2026-12-01). Smoothness and cocoercivity stay explicit inequalities
   because of the open Mathlib PRs above.
+- Branch and bound (2026-12-01): exhaustiveness uses the extended diameter `Metric.ediam`, so subdivisions need no
+  bounded root and the non-exhaustive (Horst–Tuy) convergence theorems need no metric on the space.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

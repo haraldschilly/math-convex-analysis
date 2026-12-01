@@ -40,7 +40,8 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
 * `BranchAndBound.IsSubdivision D S`: the sets `S p`, indexed by the nodes `p : List ι` of a
   finitely branching rooted tree (the children of `p` are the nodes `i :: p`), subdivide `D`.
 * `BranchAndBound.IsExhaustive S`: every nested sequence of sets of the tree shrinks to a point
-  [HT, Definition IV.10][HT].
+  [HT, Definition IV.10][HT], in the extended diameter `Metric.ediam`; for a bounded root this is
+  the condition on `Metric.diam` (`BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`).
 * `BranchAndBound.IsLowerBound D f S β`: `β p ≤ f y` for all `y ∈ S p ∩ D`.
 * `BranchAndBound.incumbent f x k`: the least of the values `f (x 0), …, f (x k)`.
 * `BranchAndBound.IsRun D f S β P sel x`: a **branch and bound run** with the partitions `P k`,
@@ -181,8 +182,10 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   exhaustive. The convergence of the least bounds then needs bounds that do not decrease from a
   node to its children, which can always be arranged by taking the maximum with the bound of the
   parent (as `BranchAndBound.lipschitzBound` does).
-* Diameters. Mathlib's `Metric.diam` is `0` for unbounded sets, so `BranchAndBound.IsSubdivision`
-  requires a bounded root.
+* Diameters. Mathlib's `Metric.diam` is `0` for unbounded sets, so `BranchAndBound.IsExhaustive`
+  is stated with the extended diameter `Metric.ediam`, and a subdivision need not have a bounded
+  root. The theorems that do not assume exhaustiveness (the form of Horst and Tuy, the stopping
+  test, the best-first runs) need no metric on `X`, and a topology only for cluster points.
 * Boxes. A box is given by its corners `B : (ι → ℝ) × (ι → ℝ)`, and `ι → ℝ` carries the sup norm,
   in which the diameter of `Icc a b` is `‖b - a‖` (`ConvexAnalysis.diam_Icc_eq_norm_sub`) and the
   Lipschitz constant `K` is taken. The center is Mathlib's `midpoint ℝ B.1 B.2`. The longest edge
@@ -630,30 +633,61 @@ end Run
 
 section Tree
 
-variable {X : Type*} [PseudoMetricSpace X] {ι : Type*}
+variable {X : Type*} {ι : Type*}
 
 /-- `IsSubdivision D S`: the sets `S p` form a **subdivision tree** of the feasible set `D`. The
 nodes are the lists `p : List ι`, the root is `[]`, and the children of `p` are the nodes `i :: p`
-(so `p` lists the branching decisions from the last to the first). The root contains `D` and is
-bounded, every child lies in its parent, and the children cover the feasible part of their
-parent. -/
+(so `p` lists the branching decisions from the last to the first). The root contains `D`, every
+child lies in its parent, and the children cover the feasible part of their parent. No metric is
+needed. -/
 structure IsSubdivision (D : Set X) (S : List ι → Set X) : Prop where
   /-- The root contains the feasible set. -/
   subset_root : D ⊆ S []
-  /-- The root is bounded. -/
-  isBounded_root : Bornology.IsBounded (S [])
   /-- Every child lies in its parent. -/
   subset_parent : ∀ p i, S (i :: p) ⊆ S p
   /-- The children cover the feasible part of their parent. -/
   inter_subset_iUnion : ∀ p, S p ∩ D ⊆ ⋃ i, S (i :: p)
 
+/-- The set of a descendant lies in the set of the node. -/
+theorem IsSubdivision.subset_append {D : Set X} {S : List ι → Set X} (hS : IsSubdivision D S)
+    (t p : List ι) : S (t ++ p) ⊆ S p := by
+  induction t with
+  | nil => exact subset_rfl
+  | cons i t ih => exact (hS.subset_parent _ i).trans ih
+
+/-- Every cluster point of points `y k ∈ D` whose values tend to the infimum `m` of `f` on the
+closed set `D` minimizes the lower semicontinuous `f` on `D`. -/
+private theorem isMinOn_of_mapClusterPt_of_tendsto [TopologicalSpace X] {D : Set X} {f : X → ℝ}
+    {y : ℕ → X} {m : ℝ}
+    (hm : IsGLB (f '' D) m) (hyD : ∀ k, y k ∈ D) (hy : Tendsto (fun k ↦ f (y k)) atTop (𝓝 m))
+    (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {z : X} (hz : MapClusterPt z atTop y) :
+    z ∈ D ∧ IsMinOn f D z := by
+  have hzD : z ∈ D := hD.mem_of_mapClusterPt hz (Eventually.of_forall hyD)
+  refine ⟨hzD, isMinOn_iff.2 fun w hw ↦ le_trans ?_ (hm.1 ⟨w, hw, rfl⟩)⟩
+  by_contra! hlt
+  obtain ⟨c, hmc, hcz⟩ := exists_between hlt
+  have h1 : ∀ᶠ w in 𝓝 z, w ∈ D → c < f w := eventually_nhdsWithin_iff.1 (hf z hzD c hcz)
+  have h2 : ∀ᶠ k in atTop, f (y k) < c := hy.eventually (gt_mem_nhds hmc)
+  obtain ⟨k, hk1, hk2⟩ := ((hz.frequently h1).and_eventually h2).exists
+  exact (hk1 (hyD k)).not_gt hk2
+
+end Tree
+
+section Metric
+
+variable {X : Type*} [PseudoMetricSpace X] {ι : Type*}
+
 /-- `IsExhaustive S`: the subdivision is **exhaustive** in the sense of Horst and Tuy
 [HT, Definition IV.10][HT]: every nested sequence of sets of the tree (each the child of the
-previous one) shrinks to at most a point, `diam (S (p n)) → 0`. Horst and Tuy use the Euclidean
-diameter of subsets of `ℝⁿ`; here `X` is any pseudometric space. -/
+previous one) shrinks to at most a point, `ediam (S (p n)) → 0`. Horst and Tuy use the Euclidean
+diameter of subsets of `ℝⁿ`; here `X` is any pseudometric space. The extended diameter
+`Metric.ediam` is used because `Metric.diam` is `0` for unbounded sets; for a tree with a bounded
+root the condition is `diam (S (p n)) → 0`
+(`ConvexAnalysis.BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`), and it implies this
+(`ConvexAnalysis.BranchAndBound.IsExhaustive.tendsto_diam`). -/
 def IsExhaustive (S : List ι → Set X) : Prop :=
   ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
-    Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0)
+    Tendsto (fun n ↦ ediam (S (p n))) atTop (𝓝 0)
 
 /-- `IsConsistent D f S β`: the bounds are **consistent** along every sequence of nodes whose sets
 shrink: if `diam (S (p n)) → 0`, then the gap `f (y n) - β (p n)` tends to `0` for all feasible
@@ -679,17 +713,28 @@ theorem IsConsistent.isConsistentOnPaths {D : Set X} {f : X → ℝ} {S : List �
     {β : List ι → ℝ} (h : IsConsistent D f S β) : IsConsistentOnPaths D f S β :=
   fun p y _ hy hd ↦ h p y hy hd
 
-/-- The set of a descendant lies in the set of the node. -/
-theorem IsSubdivision.subset_append {D : Set X} {S : List ι → Set X} (hS : IsSubdivision D S)
-    (t p : List ι) : S (t ++ p) ⊆ S p := by
-  induction t with
-  | nil => exact subset_rfl
-  | cons i t ih => exact (hS.subset_parent _ i).trans ih
-
-/-- The sets of a subdivision tree are bounded. -/
+/-- The sets of a subdivision tree with a bounded root are bounded. -/
 theorem IsSubdivision.isBounded {D : Set X} {S : List ι → Set X} (hS : IsSubdivision D S)
-    (p : List ι) : Bornology.IsBounded (S p) :=
-  hS.isBounded_root.subset (by simpa using hS.subset_append p [])
+    (hb : Bornology.IsBounded (S [])) (p : List ι) : Bornology.IsBounded (S p) :=
+  hb.subset (by simpa using hS.subset_append p [])
+
+/-- Along a nested sequence of an exhaustive subdivision, the diameters tend to `0`. -/
+theorem IsExhaustive.tendsto_diam {S : List ι → Set X} (hex : IsExhaustive S) {p : ℕ → List ι}
+    (hp : ∀ n, ∃ i, p (n + 1) = i :: p n) :
+    Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0) :=
+  (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hex p hp)
+
+/-- A subdivision tree with a bounded root is exhaustive if the diameters tend to `0` along every
+nested sequence. -/
+theorem IsSubdivision.isExhaustive_of_tendsto_diam {D : Set X} {S : List ι → Set X}
+    (hS : IsSubdivision D S) (hb : Bornology.IsBounded (S []))
+    (h : ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
+      Tendsto (fun n ↦ diam (S (p n))) atTop (𝓝 0)) : IsExhaustive S := by
+  intro p hp
+  have e : ∀ n, ediam (S (p n)) = ENNReal.ofReal (diam (S (p n))) := fun n ↦
+    (ENNReal.ofReal_toReal (hS.isBounded hb (p n)).ediam_ne_top).symm
+  simp_rw [e]
+  simpa using ENNReal.tendsto_ofReal (h p hp)
 
 /-- **Kőnig's lemma** for exhaustive subdivisions: if every nested sequence of sets of a finitely
 branching subdivision tree shrinks, then the sets shrink uniformly in the depth: for every
@@ -699,12 +744,15 @@ theorem IsExhaustive.exists_forall_diam_lt [Finite ι] {D : Set X} {S : List ι 
     ∃ d, ∀ p : List ι, d ≤ p.length → diam (S p) < δ := by
   by_contra! hcon
   obtain ⟨path, -, hpath, hdiam⟩ := exists_path_of_forall_exists_le_length
-    (G := {p | δ ≤ diam (S p)})
-    (fun t p h ↦ le_trans h (diam_mono (hS.subset_append t p) (hS.isBounded p)))
+    (G := {p | ENNReal.ofReal δ ≤ ediam (S p)})
+    (fun t p h ↦ le_trans h (ediam_mono (hS.subset_append t p)))
     fun d ↦ by
       obtain ⟨p, hp, hpd⟩ := hcon d
-      exact ⟨p, hpd, hp⟩
-  obtain ⟨n, hn⟩ := ((hex path hpath).eventually (gt_mem_nhds hδ)).exists
+      refine ⟨p, show ENNReal.ofReal δ ≤ ediam (S p) from ?_, hp⟩
+      by_contra! hlt
+      exact (ENNReal.toReal_lt_of_lt_ofReal hlt).not_ge hpd
+  obtain ⟨n, hn⟩ := ((hex path hpath).eventually
+    (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))).exists
   exact (hdiam n).not_gt hn
 
 /-- Lower bounds whose gap on a node is at most `ω` of the diameter of its set, with `ω t → 0` as
@@ -727,28 +775,13 @@ theorem isLowerBound_and_isConsistent_of_mem_Icc {D : Set X} {f : X → ℝ} {S 
   have hlo : IsLowerBound D f S lo := fun p y hy ↦ (hF p y hy).1
   exact ⟨hlo, hlo.isConsistent hω fun p y hy ↦ (sub_le_sub_right (hF p y hy).2 _).trans (hw p)⟩
 
-/-- Every cluster point of points `y k ∈ D` whose values tend to the infimum `m` of `f` on the
-closed set `D` minimizes the lower semicontinuous `f` on `D`. -/
-private theorem isMinOn_of_mapClusterPt_of_tendsto {D : Set X} {f : X → ℝ} {y : ℕ → X} {m : ℝ}
-    (hm : IsGLB (f '' D) m) (hyD : ∀ k, y k ∈ D) (hy : Tendsto (fun k ↦ f (y k)) atTop (𝓝 m))
-    (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {z : X} (hz : MapClusterPt z atTop y) :
-    z ∈ D ∧ IsMinOn f D z := by
-  have hzD : z ∈ D := hD.mem_of_mapClusterPt hz (Eventually.of_forall hyD)
-  refine ⟨hzD, isMinOn_iff.2 fun w hw ↦ le_trans ?_ (hm.1 ⟨w, hw, rfl⟩)⟩
-  by_contra! hlt
-  obtain ⟨c, hmc, hcz⟩ := exists_between hlt
-  have h1 : ∀ᶠ w in 𝓝 z, w ∈ D → c < f w := eventually_nhdsWithin_iff.1 (hf z hzD c hcz)
-  have h2 : ∀ᶠ k in atTop, f (y k) < c := hy.eventually (gt_mem_nhds hmc)
-  obtain ⟨k, hk1, hk2⟩ := ((hz.frequently h1).and_eventually h2).exists
-  exact (hk1 (hyD k)).not_gt hk2
-
-end Tree
+end Metric
 
 /-! ### Convergence -/
 
 section Convergence
 
-variable {X : Type*} [PseudoMetricSpace X] {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {X : Type*} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
   {P : ℕ → Finset (List ι)} {sel : ℕ → List ι} {x : ℕ → X} {z : X} {m : ℝ}
 
@@ -815,6 +848,148 @@ theorem incumbent_le_add_of_sub_le (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {ε : ℝ} {k : ℕ}
     (hk : incumbent f x k - β (sel k) ≤ ε) {y : X} (hy : y ∈ D) : incumbent f x k ≤ f y + ε := by
   linarith [h.bound_le hS hβ k hy]
+
+/-! #### The form of Horst and Tuy -/
+
+/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
+bounds are consistent along the run, then the incumbent values decrease to the infimum `m` of `f`
+on `D`. The subdivision need not be exhaustive, and the bounds need not increase. Horst and Tuy
+assume a bound improving selection and a minimizer; here the selection is best-first and `m` is
+the infimum. -/
+theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    (hm : IsGLB (f '' D) m) : Tendsto (incumbent f x) atTop (𝓝 m) := by
+  obtain ⟨s, hs⟩ := h.exists_nested_sel
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
+    (le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) k), fun c hmc ↦ ?_⟩
+  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hmc))).exists
+  filter_upwards [eventually_ge_atTop (s n)] with k hk
+  linarith [antitone_incumbent f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
+
+/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
+bounds are consistent along the run and do not decrease from a node to its children (the
+monotonicity of Step k.4 of [HT, Section IV.1][HT]), then the bounds of the selected nodes
+increase to the infimum `m` of `f` on `D`. The subdivision need not be exhaustive. -/
+theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    (hmono : ∀ p i, β p ≤ β (i :: p)) (hm : IsGLB (f '' D) m) :
+    Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m) := by
+  have hbm := h.bound_le_of_isGLB hS hβ hm
+  have hbdd : BddAbove (range fun k ↦ β (sel k)) := ⟨m, forall_mem_range.2 hbm⟩
+  have hlim := tendsto_atTop_ciSup (h.monotone_bound hmono) hbdd
+  suffices hL : ⨆ k, β (sel k) = m by rwa [hL] at hlim
+  refine le_antisymm (ciSup_le hbm) (le_of_not_gt fun hlt ↦ ?_)
+  obtain ⟨s, hs⟩ := h.exists_nested_sel
+  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hlt))).exists
+  have h1 := le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) (s n)
+  have h2 : β (sel (s n)) ≤ ⨆ k, β (sel k) := le_ciSup hbdd (s n)
+  linarith
+
+/-- **Finite termination with an `ε`-optimal point** in the form of Horst and Tuy: for every
+`ε > 0`, the stopping test `incumbent - bound ≤ ε` of [HT, Remark IV.1 (iv)][HT] holds at some
+step `k`, and then one of the points `x j`, `j ≤ k`, is `ε`-optimal. Neither exhaustiveness nor
+increasing bounds are needed. Horst and Tuy do not state this consequence of
+[HT, Theorem IV.3][HT] separately. -/
+theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, incumbent f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
+  obtain ⟨s, hs⟩ := h.exists_nested_sel
+  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds hε)).exists
+  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_incumbent f x (s n)
+  exact ⟨s n, hn.le, j, hjk, fun y hy ↦ hj ▸ h.incumbent_le_add_of_sub_le hS hβ hn.le hy⟩
+
+/-- **Finite termination** in the form of Horst and Tuy: for every `ε > 0`, the stopping test
+`incumbent - bound ≤ ε` holds from some step on, if the bounds are consistent along the run and
+do not decrease from a node to its children; a consequence of [HT, Theorem IV.3][HT]. -/
+theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    (hmono : ∀ p i, β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε := by
+  have hm := h.isGLB_csInf_image hS hβ
+  have := (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm).sub
+    (h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm)
+  rw [sub_self] at this
+  exact (this.eventually (gt_mem_nhds hε)).mono fun _ hk ↦ hk.le
+
+/-- **Cluster points of incumbent points are global minimizers** in the form of Horst and Tuy: if
+the bounds are consistent along the run, `D` is closed and `f` is lower semicontinuous on `D`,
+then every cluster point of points `y k ∈ D` with `f (y k) ≤ incumbent f x k` (for example the
+incumbent points) minimizes `f` on `D`. The evaluated points themselves need not have this
+property. [HT, Corollary IV.2][HT] assumes `f` continuous, `D` closed and a bounded level set;
+here `f` is lower semicontinuous and a cluster point is assumed instead. -/
+theorem isMinOn_of_mapClusterPt_of_isConsistentRun [TopologicalSpace X]
+    (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
+    (hy : ∀ k, f (y k) ≤ incumbent f x k) {z : X} (hz : MapClusterPt z atTop y) :
+    z ∈ D ∧ IsMinOn f D z := by
+  have hm := h.isGLB_csInf_image hS hβ
+  exact isMinOn_of_mapClusterPt_of_tendsto hm hyD
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm) (fun k ↦ hm.1 ⟨y k, hyD k, rfl⟩) hy)
+    hD hf hz
+
+end IsRun
+
+/-- The best-first run that deletes by bound and by infeasibility
+(`BranchAndBound.bestFirstPrunedPartition`) is a branch and bound run, for lower bounds `β` on a
+subdivision of a nonempty `D`, if `f` is evaluated at a feasible point `pt p ∈ S p ∩ D` of every
+node `p` that has one. -/
+theorem isRun_bestFirstPruned (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
+    (hD : D.Nonempty) {pt : List ι → X} (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) :
+    IsRun D f S β (bestFirstPrunedPartition D f S β pt) (bestFirstPrunedNode D f S β pt)
+      fun k ↦ pt (bestFirstPrunedNode D f S β pt k) := by
+  set P := bestFirstPrunedPartition D f S β pt
+  set sel := bestFirstPrunedNode D f S β pt
+  set x : ℕ → X := fun k ↦ pt (sel k)
+  have hP0 : P 0 = {[]} := rfl
+  have hdel : ∀ k, ∀ q ∈ candidates (P k) (sel k), q ∉ P (k + 1) →
+      ∀ y ∈ S q ∩ D, incumbent f x k < f y := by
+    intro k q hq hnq y hy
+    by_contra! hle
+    exact hnq (mem_bestFirstPrunedPartition_succ.2 ⟨hq, (hβ q y hy).trans hle, y, hy⟩)
+  have key : ∀ k, sel k ∈ P k ∧ x k ∈ S (sel k) ∩ D := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      cases k with
+      | zero =>
+        have h0 : sel 0 ∈ P 0 := argminBound_mem (Finset.singleton_nonempty _)
+        refine ⟨h0, hpt _ ?_⟩
+        rw [hP0, Finset.mem_singleton] at h0
+        obtain ⟨y, hy⟩ := hD
+        exact h0 ▸ ⟨y, hS.subset_root hy, hy⟩
+      | succ k =>
+        obtain ⟨i, hik, hi⟩ := exists_le_and_apply_eq_incumbent f x k
+        have hne : (P (k + 1)).Nonempty := by
+          rcases exists_mem_or_exists_lt_of_forall_notMem hP0 hdel hS.subset_root
+              hS.inter_subset_iUnion (ih i (Nat.lt_succ_of_le hik)).2.2 (k + 1) with
+            ⟨q, hq, -⟩ | ⟨j, hj, hlt⟩
+          · exact ⟨q, hq⟩
+          · rw [hi] at hlt
+            exact absurd (antitone_incumbent f x (Nat.lt_succ_iff.1 hj)) (not_le.2 hlt)
+        have hsel : sel (k + 1) ∈ P (k + 1) := argminBound_mem hne
+        exact ⟨hsel, hpt _ (mem_bestFirstPrunedPartition_succ.1 hsel).2.2⟩
+  exact
+    { part_zero := hP0
+      sel_mem := fun k ↦ (key k).1
+      le_of_mem := fun _ _ hq ↦ argminBound_le hq
+      point_mem := fun k ↦ (key k).2
+      part_succ_subset := fun _ _ hq ↦ (mem_bestFirstPrunedPartition_succ.1 hq).1
+      lt_of_notMem := hdel }
+
+end Convergence
+
+/-! ### Convergence on exhaustive subdivisions -/
+
+section Exhaustive
+
+variable {X : Type*} [PseudoMetricSpace X] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
+  {P : ℕ → Finset (List ι)} {sel : ℕ → List ι} {x : ℕ → X} {z : X} {m : ℝ}
+
+namespace IsRun
 
 /-- The diameters of the selected sets tend to `0`. -/
 theorem tendsto_diam (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
@@ -923,86 +1098,6 @@ theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
   exact ⟨z, hz, hmin, h.tendsto_bound_of_isMinOn hS hex hβ hc hz hmin,
     h.tendsto_incumbent_of_isMinOn hS hex hβ hc hz hmin⟩
 
-/-! #### The form of Horst and Tuy -/
-
-/-- **Convergence of the upper bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
-bounds are consistent along the run, then the incumbent values decrease to the infimum `m` of `f`
-on `D`. The subdivision need not be exhaustive, and the bounds need not increase. Horst and Tuy
-assume a bound improving selection and a minimizer; here the selection is best-first and `m` is
-the infimum. -/
-theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
-    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hm : IsGLB (f '' D) m) : Tendsto (incumbent f x) atTop (𝓝 m) := by
-  obtain ⟨s, hs⟩ := h.exists_nested_sel
-  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
-    (le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) k), fun c hmc ↦ ?_⟩
-  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hmc))).exists
-  filter_upwards [eventually_ge_atTop (s n)] with k hk
-  linarith [antitone_incumbent f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
-
-/-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
-bounds are consistent along the run and do not decrease from a node to its children (the
-monotonicity of Step k.4 of [HT, Section IV.1][HT]), then the bounds of the selected nodes
-increase to the infimum `m` of `f` on `D`. The subdivision need not be exhaustive. -/
-theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
-    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) (hm : IsGLB (f '' D) m) :
-    Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m) := by
-  have hbm := h.bound_le_of_isGLB hS hβ hm
-  have hbdd : BddAbove (range fun k ↦ β (sel k)) := ⟨m, forall_mem_range.2 hbm⟩
-  have hlim := tendsto_atTop_ciSup (h.monotone_bound hmono) hbdd
-  suffices hL : ⨆ k, β (sel k) = m by rwa [hL] at hlim
-  refine le_antisymm (ciSup_le hbm) (le_of_not_gt fun hlt ↦ ?_)
-  obtain ⟨s, hs⟩ := h.exists_nested_sel
-  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hlt))).exists
-  have h1 := le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) (s n)
-  have h2 : β (sel (s n)) ≤ ⨆ k, β (sel k) := le_ciSup hbdd (s n)
-  linarith
-
-/-- **Finite termination with an `ε`-optimal point** in the form of Horst and Tuy: for every
-`ε > 0`, the stopping test `incumbent - bound ≤ ε` of [HT, Remark IV.1 (iv)][HT] holds at some
-step `k`, and then one of the points `x j`, `j ≤ k`, is `ε`-optimal. Neither exhaustiveness nor
-increasing bounds are needed. Horst and Tuy do not state this consequence of
-[HT, Theorem IV.3][HT] separately. -/
-theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
-    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
-  obtain ⟨s, hs⟩ := h.exists_nested_sel
-  obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds hε)).exists
-  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_incumbent f x (s n)
-  exact ⟨s n, hn.le, j, hjk, fun y hy ↦ hj ▸ h.incumbent_le_add_of_sub_le hS hβ hn.le hy⟩
-
-/-- **Finite termination** in the form of Horst and Tuy: for every `ε > 0`, the stopping test
-`incumbent - bound ≤ ε` holds from some step on, if the bounds are consistent along the run and
-do not decrease from a node to its children; a consequence of [HT, Theorem IV.3][HT]. -/
-theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
-    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε := by
-  have hm := h.isGLB_csInf_image hS hβ
-  have := (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm).sub
-    (h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm)
-  rw [sub_self] at this
-  exact (this.eventually (gt_mem_nhds hε)).mono fun _ hk ↦ hk.le
-
-/-- **Cluster points of incumbent points are global minimizers** in the form of Horst and Tuy: if
-the bounds are consistent along the run, `D` is closed and `f` is lower semicontinuous on `D`,
-then every cluster point of points `y k ∈ D` with `f (y k) ≤ incumbent f x k` (for example the
-incumbent points) minimizes `f` on `D`. The evaluated points themselves need not have this
-property. [HT, Corollary IV.2][HT] assumes `f` continuous, `D` closed and a bounded level set;
-here `f` is lower semicontinuous and a cluster point is assumed instead. -/
-theorem isMinOn_of_mapClusterPt_of_isConsistentRun (h : IsRun D f S β P sel x)
-    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, f (y k) ≤ incumbent f x k) {z : X} (hz : MapClusterPt z atTop y) :
-    z ∈ D ∧ IsMinOn f D z := by
-  have hm := h.isGLB_csInf_image hS hβ
-  exact isMinOn_of_mapClusterPt_of_tendsto hm hyD
-    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm) (fun k ↦ hm.1 ⟨y k, hyD k, rfl⟩) hy)
-    hD hf hz
-
 end IsRun
 
 /-- On an exhaustive subdivision, lower bounds that are consistent along nested sequences are
@@ -1012,7 +1107,8 @@ theorem IsConsistentOnPaths.isConsistentRun (hc : IsConsistentOnPaths D f S β)
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) : IsConsistentRun f β sel x := by
   intro s hs
-  have hgap := hc (fun n ↦ sel (s n)) (fun n ↦ x (s n)) hs (fun _ ↦ h.point_mem _) (hex _ hs)
+  have hgap := hc (fun n ↦ sel (s n)) (fun n ↦ x (s n)) hs (fun _ ↦ h.point_mem _)
+    (hex.tendsto_diam hs)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hgap
     (fun n ↦ sub_nonneg.2 (h.bound_le_incumbent hS hβ (s n))) fun n ↦ ?_
   exact sub_le_sub_right (incumbent_le le_rfl) _
@@ -1049,54 +1145,7 @@ theorem eventually_incumbent_sub_bound_le_of_isConsistentOnPaths
 
 end IsRun
 
-/-- The best-first run that deletes by bound and by infeasibility
-(`BranchAndBound.bestFirstPrunedPartition`) is a branch and bound run, for lower bounds `β` on a
-subdivision of a nonempty `D`, if `f` is evaluated at a feasible point `pt p ∈ S p ∩ D` of every
-node `p` that has one. -/
-theorem isRun_bestFirstPruned (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
-    (hD : D.Nonempty) {pt : List ι → X} (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) :
-    IsRun D f S β (bestFirstPrunedPartition D f S β pt) (bestFirstPrunedNode D f S β pt)
-      fun k ↦ pt (bestFirstPrunedNode D f S β pt k) := by
-  set P := bestFirstPrunedPartition D f S β pt
-  set sel := bestFirstPrunedNode D f S β pt
-  set x : ℕ → X := fun k ↦ pt (sel k)
-  have hP0 : P 0 = {[]} := rfl
-  have hdel : ∀ k, ∀ q ∈ candidates (P k) (sel k), q ∉ P (k + 1) →
-      ∀ y ∈ S q ∩ D, incumbent f x k < f y := by
-    intro k q hq hnq y hy
-    by_contra! hle
-    exact hnq (mem_bestFirstPrunedPartition_succ.2 ⟨hq, (hβ q y hy).trans hle, y, hy⟩)
-  have key : ∀ k, sel k ∈ P k ∧ x k ∈ S (sel k) ∩ D := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | _ k ih =>
-      cases k with
-      | zero =>
-        have h0 : sel 0 ∈ P 0 := argminBound_mem (Finset.singleton_nonempty _)
-        refine ⟨h0, hpt _ ?_⟩
-        rw [hP0, Finset.mem_singleton] at h0
-        obtain ⟨y, hy⟩ := hD
-        exact h0 ▸ ⟨y, hS.subset_root hy, hy⟩
-      | succ k =>
-        obtain ⟨i, hik, hi⟩ := exists_le_and_apply_eq_incumbent f x k
-        have hne : (P (k + 1)).Nonempty := by
-          rcases exists_mem_or_exists_lt_of_forall_notMem hP0 hdel hS.subset_root
-              hS.inter_subset_iUnion (ih i (Nat.lt_succ_of_le hik)).2.2 (k + 1) with
-            ⟨q, hq, -⟩ | ⟨j, hj, hlt⟩
-          · exact ⟨q, hq⟩
-          · rw [hi] at hlt
-            exact absurd (antitone_incumbent f x (Nat.lt_succ_iff.1 hj)) (not_le.2 hlt)
-        have hsel : sel (k + 1) ∈ P (k + 1) := argminBound_mem hne
-        exact ⟨hsel, hpt _ (mem_bestFirstPrunedPartition_succ.1 hsel).2.2⟩
-  exact
-    { part_zero := hP0
-      sel_mem := fun k ↦ (key k).1
-      le_of_mem := fun _ _ hq ↦ argminBound_le hq
-      point_mem := fun k ↦ (key k).2
-      part_succ_subset := fun _ _ hq ↦ (mem_bestFirstPrunedPartition_succ.1 hq).1
-      lt_of_notMem := hdel }
-
-end Convergence
+end Exhaustive
 
 end BranchAndBound
 
@@ -1338,14 +1387,14 @@ variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
 theorem isSubdivision_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
     IsSubdivision (Icc a b) (bisectionSet a b) where
   subset_root := subset_rfl
-  isBounded_root := isCompact_Icc.isBounded
   subset_parent p _ := Icc_bisect_subset (bisectionTree_fst_le_snd hab p) _
   inter_subset_iUnion _ := inter_subset_left.trans (Icc_subset_iUnion_bisect _)
 
 /-- **Longest-edge bisection is exhaustive** [HT, Section IV.3.2][HT]. -/
 theorem isExhaustive_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
     IsExhaustive (bisectionSet a b) := by
-  intro p hp
+  refine (isSubdivision_bisectionSet hab).isExhaustive_of_tendsto_diam isCompact_Icc.isBounded
+    fun p hp ↦ ?_
   have hlen : ∀ n, n ≤ (p n).length := by
     intro n
     induction n with

@@ -27,8 +27,9 @@ and closed convex sets through their support functions.
   or `≡ ⊤`).
 * `ConvexAnalysis.fenchelConjugate_fenchelConjugate_eq_iff`: `f** = f` iff `f` is convex, lower
   semicontinuous, and proper or `≡ ⊤` or `≡ ⊥`.
-* `ConvexAnalysis.le_fenchelConjugate_fenchelConjugate`: `f**` lies above every proper lower
-  semicontinuous convex minorant of `f`, so it is the lower semicontinuous convex hull of `f`.
+* `ConvexAnalysis.le_fenchelConjugate_fenchelConjugate`: `f**` lies above every lower
+  semicontinuous convex minorant of `f` that never takes the value `⊥`, so it is the lower
+  semicontinuous convex hull of `f` if `f` has a continuous affine minorant.
 * `ConvexAnalysis.ConvexFun.hasSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂f* u ↔ u ∈ ∂f x`, that
   is, `∂f* = (∂f)⁻¹`.
 * `ConvexAnalysis.IsProper.isProper_fenchelConjugate`: the conjugate of a proper lower
@@ -224,12 +225,16 @@ theorem fenchelConjugate_fenchelConjugate_eq_iff :
     · simp
     · simp
 
-/-- `f**` lies above every proper lower semicontinuous convex minorant `g` of `f`: the
-biconjugate is the lower semicontinuous convex hull of `f`. Properness of `g` is needed. -/
+/-- `f**` lies above every lower semicontinuous convex minorant `g` of `f` that never takes the
+value `⊥` (a proper one, or `g ≡ ⊤`). Since `f** ≤ f` is itself lower semicontinuous and convex,
+it follows that `f**` is the lower semicontinuous convex hull of `f` whenever `f` has a continuous
+affine minorant, and for `f ≡ ⊥`. The hypothesis on `g` cannot be dropped, and without an affine
+minorant `f**` need not be the hull: for `g 0 = ⊥` and `g x = ⊤` elsewhere, `g` is lower
+semicontinuous and convex, but `g* ≡ ⊤` and `g** ≡ ⊥ ≠ g`. -/
 theorem le_fenchelConjugate_fenchelConjugate (hg : ConvexFun g) (hlsc : LowerSemicontinuous g)
-    (hp : IsProper g) (hgf : ∀ x, g x ≤ f x) (x : H) :
+    (hbot : ∀ x, g x ≠ ⊥) (hgf : ∀ x, g x ≤ f x) (x : H) :
     g x ≤ fenchelConjugate (fenchelConjugate f) x := by
-  rw [← hg.fenchelConjugate_fenchelConjugate_eq hlsc hp.ne_bot]
+  rw [← hg.fenchelConjugate_fenchelConjugate_eq hlsc hbot]
   exact fenchelConjugate_anti (fenchelConjugate_anti hgf) x
 
 /-- `∂f* = (∂f)⁻¹` for a lower semicontinuous convex `f` that never takes the value `⊥`
@@ -263,13 +268,9 @@ theorem fenchelConjugate_fenchelConjugate_coe_add_convexIndicator {f : H → ℝ
     (hs : IsClosed s) (hf : ConvexOn ℝ s f) (hlsc : LowerSemicontinuousOn f s) :
     fenchelConjugate (fenchelConjugate ((fun x ↦ (f x : EReal)) + convexIndicator s)) =
       (fun x ↦ (f x : EReal)) + convexIndicator s := by
-  refine fenchelConjugate_fenchelConjugate_eq_iff.2 ⟨convexFun_coe_add_convexIndicator_iff.2 hf,
-    (lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc, ?_⟩
-  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · exact .inr (.inl (by ext; simp [convexIndicator_empty]))
-  · refine .inl ⟨fun y ↦ ?_, x, ?_⟩
-    · by_cases hy : y ∈ s <;> simp [hy, convexIndicator_of_mem, convexIndicator_of_notMem]
-    · simp [hx, convexIndicator_of_mem]
+  refine (convexFun_coe_add_convexIndicator_iff.2 hf).fenchelConjugate_fenchelConjugate_eq
+    ((lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc) fun y ↦ ?_
+  by_cases hy : y ∈ s <;> simp [hy]
 
 omit [CompleteSpace H] in
 /-- In finite dimension a convex `f : H → ℝ` is continuous, so it equals its biconjugate. -/
@@ -286,11 +287,8 @@ theorem mem_iff_forall_inner_le_supportFunction {C : Set H} (hC : Convex ℝ C)
     (hcl : IsClosed C) {x : H} :
     x ∈ C ↔ ∀ u, ((⟪x, u⟫_ℝ : ℝ) : EReal) ≤ supportFunction C u := by
   refine ⟨fun hx u ↦ inner_le_supportFunction hx u, fun h ↦ ?_⟩
-  rcases C.eq_empty_or_nonempty with rfl | hne
-  · have h0 := h 0
-    simp at h0
   have hι := (convexFun_convexIndicator_iff.2 hC).fenchelConjugate_fenchelConjugate_eq
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne).ne_bot
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (convexIndicator_ne_bot C)
   rw [fenchelConjugate_convexIndicator] at hι
   have hle : convexIndicator C x ≤ 0 := by
     rw [← hι]
@@ -313,11 +311,8 @@ theorem mem_closedConvexHull_iff_forall_inner_le_supportFunction {C : Set H} {x 
 theorem fenchelConjugate_supportFunction {C : Set H} (hC : Convex ℝ C) (hcl : IsClosed C) :
     fenchelConjugate (supportFunction C) = convexIndicator C := by
   rw [← fenchelConjugate_convexIndicator]
-  exact fenchelConjugate_fenchelConjugate_eq_iff.2 ⟨convexFun_convexIndicator_iff.2 hC,
-    lowerSemicontinuous_convexIndicator_iff.2 hcl, by
-      rcases C.eq_empty_or_nonempty with rfl | hne
-      · exact .inr (.inl convexIndicator_empty)
-      · exact .inl (isProper_convexIndicator_iff.2 hne)⟩
+  exact (convexFun_convexIndicator_iff.2 hC).fenchelConjugate_fenchelConjugate_eq
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (convexIndicator_ne_bot C)
 
 /-- `ι_C**` is the indicator of the closed convex hull of `C`. -/
 theorem fenchelConjugate_fenchelConjugate_convexIndicator (C : Set H) :

@@ -60,8 +60,12 @@ open scoped InnerProductSpace InnerProduct
 namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
+  {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
   {f : H → EReal} {g : K → EReal}
+
+section Complete
+
+variable [CompleteSpace K]
 
 /-- Strong duality when the primal value is greater than `⊥`; see
 `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`. -/
@@ -138,15 +142,6 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_continuousAt (hf : C
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hgc.upperSemicontinuousAt hAx₀
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
 
-/-- Strong Fenchel–Rockafellar duality in finite dimension, with the qualification
-`A x₀ ∈ interior (dom g)` for a point `x₀ ∈ dom f`. -/
-theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_mem_interior [FiniteDimensional ℝ K]
-    (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
-    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ interior (effectiveDomain g)) :
-    ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
-  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hAx₀
-  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
-
 /-- **Primal–dual optimality conditions** [BC, Theorem 19.1][BC], the Kuhn–Tucker conditions of
 [R, Theorem 31.3][R]: at a point `x`
 with finite primal value, `A† w ∈ ∂f x` and `-w ∈ ∂g (A x)` iff the dual value at `w` equals the
@@ -199,7 +194,17 @@ theorem isMinOn_add_comp_iff (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[�
   · rintro ⟨w, hw, hv⟩
     exact ⟨_, hv, _, ⟨w, hw, rfl⟩, neg_add_cancel _⟩
 
-omit [CompleteSpace K] in
+end Complete
+
+/-- Strong Fenchel–Rockafellar duality in finite dimension, with the qualification
+`A x₀ ∈ interior (dom g)` for a point `x₀ ∈ dom f`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_mem_interior [FiniteDimensional ℝ K]
+    (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ interior (effectiveDomain g)) :
+    ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_mem_interior hAx₀
+  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
+
 /-- **Fenchel duality** [BC, Proposition 15.13][BC]: for convex `f`, `g : H → EReal` with `g`
 bounded above near a point of `dom f`, some `w` attains `-f* w - g* (-w) = inf_x f x + g x`. -/
 theorem exists_neg_fenchelConjugate_sub_eq_iInf_add {g : H → EReal} (hf : ConvexFun f)
@@ -210,7 +215,6 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add {g : H → EReal} (hf : Conv
     hx₀ hM
   simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using h
 
-omit [CompleteSpace K] in
 /-- **Fenchel duality**, zero gap: `sup_w -f* w - g* (-w) = inf_x f x + g x`. -/
 theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add {g : H → EReal} (hf : ConvexFun f)
     (hg : ConvexFun g) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}

@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.Fejer
 public import ConvexAnalysis.FenchelMoreau
 
 /-!
@@ -30,7 +31,10 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
   semicontinuous convex `f` (complete `H`); uniqueness for proper convex `f`, `IsProxAt.eq`.
 * `ConvexAnalysis.ConvexFun.prox_eq_iff`: `prox f x = p ↔ x - p ∈ ∂f p`.
 * `ConvexAnalysis.ConvexFun.norm_prox_sub_prox_sq_le_inner`: `prox f` is firmly nonexpansive,
-  `‖prox f x - prox f y‖² ≤ ⟪prox f x - prox f y, x - y⟫`, hence `1`-Lipschitz.
+  `‖prox f x - prox f y‖² ≤ ⟪prox f x - prox f y, x - y⟫`
+  (`ConvexAnalysis.ConvexFun.isFirmlyNonexpansive_prox`), hence `1`-Lipschitz; so is `id - prox f`
+  (`ConvexAnalysis.ConvexFun.norm_sub_prox_sub_sub_prox_sq_le_inner`, and
+  `ConvexAnalysis.IsProxAt.norm_sub_sub_sub_sq_le_inner` without completeness).
 * `ConvexAnalysis.ConvexFun.prox_add_prox_fenchelConjugate`: the **Moreau decomposition**
   `prox f x + prox f* x = x`.
 * `ConvexAnalysis.isProxAt_convexIndicator_iff`: the proximal point of `ι_C` is the nearest point
@@ -123,12 +127,12 @@ theorem HasSubgradientAt.isProxAt_iff (h : HasSubgradientAt f (x - p) p) :
   rw [hr, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h2
   have : ‖q - p‖ ^ 2 ≤ 0 := by linarith
   rw [← sub_eq_zero, ← norm_eq_zero]
-  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _))
+  exact (sq_nonpos_iff _).1 this
 
 omit [InnerProductSpace ℝ H] in
-/-- At a proximal point of a proper `f`, the value of `f` is finite. -/
-theorem IsProxAt.lt_top (hp : IsProper f) (h : IsProxAt f p x) : f p < ⊤ := by
-  obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
+/-- At a proximal point of an `f` with nonempty domain, the value of `f` is less than `⊤`. -/
+theorem IsProxAt.lt_top (hdom : (effectiveDomain f).Nonempty) (h : IsProxAt f p x) : f p < ⊤ := by
+  obtain ⟨z, hz⟩ := hdom
   have hpz := h z
   by_contra hne
   rw [not_lt, top_le_iff] at hne
@@ -140,7 +144,7 @@ theorem IsProxAt.lt_top (hp : IsProper f) (h : IsProxAt f p x) : f p < ⊤ := by
 theorem IsProxAt.hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) (h : IsProxAt f p x) :
     HasSubgradientAt f (x - p) p := by
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f p = r :=
-    ⟨_, (EReal.coe_toReal (h.lt_top hp).ne (hp.ne_bot p)).symm⟩
+    ⟨_, (EReal.coe_toReal (h.lt_top hp.nonempty_effectiveDomain).ne (hp.ne_bot p)).symm⟩
   rw [hasSubgradientAt_iff_of_eq_coe hr]
   intro y
   rcases eq_or_ne (f y) ⊤ with hy | hy
@@ -205,12 +209,16 @@ theorem IsProxAt.norm_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper f) (h₁
 
 /-- Proximal points depend nonexpansively on the base point. -/
 theorem IsProxAt.norm_sub_le (hf : ConvexFun f) (hp : IsProper f) (h₁ : IsProxAt f p x)
-    (h₂ : IsProxAt f q y) : ‖p - q‖ ≤ ‖x - y‖ := by
-  have h := (h₁.norm_sub_sq_le_inner hf hp h₂).trans (real_inner_le_norm _ _)
-  rcases (norm_nonneg (p - q)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    exact norm_nonneg _
-  · nlinarith
+    (h₂ : IsProxAt f q y) : ‖p - q‖ ≤ ‖x - y‖ :=
+  norm_le_norm_of_sq_le_inner (h₁.norm_sub_sq_le_inner hf hp h₂)
+
+/-- **Firm nonexpansiveness of `id - prox`**: for proximal points `p` at `x` and `q` at `y` of a
+proper convex `f`, `‖(x - p) - (y - q)‖² ≤ ⟪(x - p) - (y - q), x - y⟫`. -/
+theorem IsProxAt.norm_sub_sub_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper f)
+    (h₁ : IsProxAt f p x) (h₂ : IsProxAt f q y) :
+    ‖(x - p) - (y - q)‖ ^ 2 ≤ ⟪(x - p) - (y - q), x - y⟫_ℝ := by
+  rw [show (x - p) - (y - q) = (x - y) - (p - q) by abel]
+  exact sq_norm_le_inner_iff_sq_norm_sub_le_inner.1 (h₁.norm_sub_sq_le_inner hf hp h₂)
 
 /-- A lower bound `y ↦ ⟪y, u⟫ - c ≤ f y` bounds the proximal objective below. -/
 private theorem coe_le_add_norm_sq {u : H} {c : ℝ} (hmin : ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y)
@@ -360,6 +368,11 @@ theorem ConvexFun.norm_prox_sub_prox_sq_le_inner (hf : ConvexFun f)
     ‖prox f x - prox f y‖ ^ 2 ≤ ⟪prox f x - prox f y, x - y⟫_ℝ :=
   (hf.isProxAt_prox hlsc x).norm_sub_sq_le_inner hf hp (hf.isProxAt_prox hlsc y)
 
+/-- `prox f` is firmly nonexpansive [BC, Proposition 12.28][BC], as a map. -/
+theorem ConvexFun.isFirmlyNonexpansive_prox (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
+    (hp : IsProper f) : IsFirmlyNonexpansive (prox f) :=
+  hf.norm_prox_sub_prox_sq_le_inner hlsc hp
+
 /-- `prox f` is nonexpansive. -/
 theorem ConvexFun.norm_prox_sub_prox_le (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) (x y : H) : ‖prox f x - prox f y‖ ≤ ‖x - y‖ :=
@@ -397,21 +410,17 @@ theorem ConvexFun.sub_prox_eq (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) (x : H) : x - prox f x = prox (fenchelConjugate f) x :=
   (eq_sub_of_add_eq' (hf.prox_add_prox_fenchelConjugate hlsc hp x)).symm
 
-/-- `id - prox f` is firmly nonexpansive. -/
+/-- `id - prox f` is firmly nonexpansive [BC, Proposition 12.28][BC]. -/
 theorem ConvexFun.norm_sub_prox_sub_sub_prox_sq_le_inner (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
-    ‖(x - prox f x) - (y - prox f y)‖ ^ 2 ≤ ⟪(x - prox f x) - (y - prox f y), x - y⟫_ℝ := by
-  rw [hf.sub_prox_eq hlsc hp, hf.sub_prox_eq hlsc hp]
-  exact (convexFun_fenchelConjugate f).norm_prox_sub_prox_sq_le_inner
-    (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hlsc) x y
+    ‖(x - prox f x) - (y - prox f y)‖ ^ 2 ≤ ⟪(x - prox f x) - (y - prox f y), x - y⟫_ℝ :=
+  (hf.isFirmlyNonexpansive_prox hlsc hp).id_sub x y
 
 /-- `id - prox f` is nonexpansive. -/
 theorem ConvexFun.norm_sub_prox_sub_sub_prox_le (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x y : H) :
-    ‖(x - prox f x) - (y - prox f y)‖ ≤ ‖x - y‖ := by
-  rw [hf.sub_prox_eq hlsc hp, hf.sub_prox_eq hlsc hp]
-  exact (convexFun_fenchelConjugate f).norm_prox_sub_prox_le
-    (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hlsc) x y
+    ‖(x - prox f x) - (y - prox f y)‖ ≤ ‖x - y‖ :=
+  norm_le_norm_of_sq_le_inner (hf.norm_sub_prox_sub_sub_prox_sq_le_inner hlsc hp x y)
 
 /-- `prox (γ f) x = p ↔ (x - p) / γ ∈ ∂f p` for `γ > 0` [BC, Propositions 16.6 and 16.44][BC]. -/
 theorem ConvexFun.prox_const_mul_eq_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)

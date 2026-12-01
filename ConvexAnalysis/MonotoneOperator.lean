@@ -39,9 +39,11 @@ lower semicontinuous convex function on a Hilbert space.
   proper lower semicontinuous convex function is maximal monotone. The surjectivity of `id + ∂f` is
   the existence of proximal points.
 * `ConvexAnalysis.ConvexFun.resolvent_subdifferential`: the resolvent of `∂f` is `prox f`; more
-  generally `J_{γ ∂f} = prox (γ f)` (`ConvexFun.resolvent_const_smul_subdifferential`). The scaled
-  resolvent `J_{γ T}` is `ConvexAnalysis.resolvent (fun x ↦ γ • T x)`, monotone for `γ ≥ 0` by
-  `IsMonotoneOp.const_smul`.
+  generally `J_{γ ∂f} = prox (γ f)` (`ConvexFun.resolvent_const_smul_subdifferential`), also as
+  functions (`ConvexFun.resolventMap_subdifferential`,
+  `ConvexFun.resolventMap_const_smul_subdifferential`). The scaled resolvent `J_{γ T}` is
+  `ConvexAnalysis.resolvent (fun x ↦ γ • T x)`, monotone for `γ ≥ 0` by `IsMonotoneOp.const_smul`;
+  for `γ > 0`, `γ T` is maximal monotone iff `T` is (`isMaximalMonotone_const_smul_iff`).
 * `ConvexAnalysis.isMaximalMonotone_iff_maximal`: `IsMaximalMonotone` is Mathlib's `Maximal`
   for `IsMonotoneOp`. A maximal monotone operator has closed convex values
   (`IsMaximalMonotone.isClosed_apply`, `IsMaximalMonotone.convex_apply`) and a closed graph
@@ -185,6 +187,24 @@ theorem IsMonotoneOp.const_smul (hT : IsMonotoneOp T) {γ : ℝ} (hγ : 0 ≤ γ
   rw [← smul_sub, real_inner_smul_right]
   exact mul_nonneg hγ (hT hu hv)
 
+/-- A positive multiple of a maximal monotone operator is maximal monotone
+[BC, Proposition 20.22][BC]. -/
+theorem IsMaximalMonotone.const_smul (hT : IsMaximalMonotone T) {γ : ℝ} (hγ : 0 < γ) :
+    IsMaximalMonotone fun x ↦ γ • T x := by
+  refine ⟨hT.1.const_smul hγ.le, fun x u hrel ↦ ?_⟩
+  have hu : γ⁻¹ • u ∈ T x := hT.2 x _ fun y v hv ↦ by
+    have h := hrel y (γ • v) (smul_mem_smul_set hv)
+    rw [show γ⁻¹ • u - v = γ⁻¹ • (u - γ • v) by
+      rw [smul_sub, inv_smul_smul₀ hγ.ne'], real_inner_smul_right]
+    exact mul_nonneg (inv_nonneg.2 hγ.le) h
+  simpa only [smul_inv_smul₀ hγ.ne'] using smul_mem_smul_set (a := γ) hu
+
+/-- For `γ > 0`, `γ T` is maximal monotone iff `T` is. -/
+theorem isMaximalMonotone_const_smul_iff {γ : ℝ} (hγ : 0 < γ) :
+    IsMaximalMonotone (fun x ↦ γ • T x) ↔ IsMaximalMonotone T := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul hγ⟩
+  simpa only [inv_smul_smul₀ hγ.ne'] using h.const_smul (inv_pos.2 hγ)
+
 /-- The pointwise (Minkowski) sum of monotone operators is monotone. -/
 theorem IsMonotoneOp.add {S : H → Set H} (hT : IsMonotoneOp T) (hS : IsMonotoneOp S) :
     IsMonotoneOp fun x ↦ T x + S x := by
@@ -215,12 +235,8 @@ theorem IsMonotoneOp.norm_sub_sq_le_inner (hT : IsMonotoneOp T)
 
 /-- The resolvent of a monotone operator is nonexpansive. -/
 theorem IsMonotoneOp.norm_sub_le (hT : IsMonotoneOp T) (hp : p ∈ ConvexAnalysis.resolvent T x)
-    (hq : q ∈ ConvexAnalysis.resolvent T y) : ‖p - q‖ ≤ ‖x - y‖ := by
-  have h := (hT.norm_sub_sq_le_inner hp hq).trans (real_inner_le_norm _ _)
-  rcases (norm_nonneg (p - q)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    exact norm_nonneg _
-  · nlinarith
+    (hq : q ∈ ConvexAnalysis.resolvent T y) : ‖p - q‖ ≤ ‖x - y‖ :=
+  norm_le_norm_of_sq_le_inner (hT.norm_sub_sq_le_inner hp hq)
 
 /-- The resolvent of a monotone operator has at most one value at each point. -/
 theorem IsMonotoneOp.resolvent_subsingleton (hT : IsMonotoneOp T) (x : H) :
@@ -258,8 +274,7 @@ theorem IsMonotoneOp.isMaximalMonotone_of_surjective (hT : IsMonotoneOp T)
   have h := hrel p (x + u - p) hp
   rw [show u - (x + u - p) = -(x - p) by abel, inner_neg_right, real_inner_self_eq_norm_sq,
     neg_nonneg] at h
-  have hpx : p = x := (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm h (sq_nonneg _))))).symm
+  have hpx : p = x := (sub_eq_zero.1 (norm_eq_zero.1 ((sq_nonpos_iff _).1 h))).symm
   rw [mem_resolvent, hpx, add_sub_cancel_left] at hp
   exact hp
 
@@ -291,8 +306,7 @@ theorem IsMonotoneOp.isMaximalMonotone_of_continuous {B : H → H}
     ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t ht ↦ hpos t ht)
   rw [show u - B x = -w by simp [w], inner_neg_right, real_inner_self_eq_norm_sq,
     neg_nonneg] at h0
-  have hw : w = 0 :=
-    norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 (le_antisymm h0 (sq_nonneg _)))
+  have hw : w = 0 := norm_eq_zero.1 ((sq_nonpos_iff _).1 h0)
   exact (sub_eq_zero.1 hw).symm
 
 variable [CompleteSpace H]
@@ -312,6 +326,24 @@ theorem ConvexFun.resolvent_const_smul_subdifferential (hf : ConvexFun f)
   simp_rw [← subdifferential_const_mul hγ]
   exact (hf.const_mul hγ.le).resolvent_subdifferential (lowerSemicontinuous_const_mul hlsc hγ.le)
     (hp.const_mul hγ) x
+
+/-- The resolvent of `∂f` is `prox f`, for proper lower semicontinuous convex `f`
+[BC, Example 23.3][BC]. -/
+theorem ConvexFun.resolventMap_subdifferential (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) :
+    resolventMap (subdifferential f) = prox f :=
+  funext fun x ↦
+    (isMonotoneOp_subdifferential f).resolventMap_eq (hf.hasSubgradientAt_prox hlsc hp x)
+
+/-- The resolvent `J_{γ ∂f}` is `prox (γ f)`, for proper lower semicontinuous convex `f` and
+`γ > 0` [BC, Example 23.3][BC]. -/
+theorem ConvexFun.resolventMap_const_smul_subdifferential (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {γ : ℝ} (hγ : 0 < γ) :
+    resolventMap (fun y ↦ γ • subdifferential f y) = prox (fun y ↦ (γ : EReal) * f y) :=
+  funext fun x ↦ by
+    have h := hf.resolvent_const_smul_subdifferential hlsc hp hγ x
+    have hmem := resolventMap_mem_resolvent (h ▸ singleton_nonempty _)
+    rwa [h, mem_singleton_iff] at hmem
 
 /-- **Rockafellar's theorem** for Hilbert spaces [BC, Theorem 20.25][BC] (Moreau's theorem in [BC];
 also [BC, Theorems 20.48 and 21.2][BC]): the subdifferential of a proper lower semicontinuous convex

@@ -46,12 +46,14 @@ In a real normed space `E`:
 * `ConvexAnalysis.isBounded_range_of_tendsto_toWeakSpace`: weakly convergent sequences are
   bounded (uniform boundedness on the dual space, which is complete), and
   `ConvexAnalysis.norm_le_liminf_of_tendsto_toWeakSpace`: `‖z‖ ≤ liminf ‖x k‖` (Hahn–Banach).
+* `ConvexAnalysis.tendsto_toWeakSpace_unique`: weak limits are unique.
+* `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`: in finite dimension, weak convergence implies
+  convergence in norm.
 
 In a real inner product space `H`:
 
 * `ConvexAnalysis.tendsto_toWeakSpace_iff_forall_inner_tendsto`: in a Hilbert space, weak
   convergence is convergence of the inner products with every `y` (Riesz).
-* `ConvexAnalysis.tendsto_toWeakSpace_unique`: weak limits are unique.
 * `ConvexAnalysis.tendsto_inner_of_tendsto_toWeakSpace_of_tendsto`: if `x ⇀ z` and `u → v` in
   norm, then `⟪x k, u k⟫ → ⟪z, v⟫`.
 * `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`: the **Radon–Riesz property**,
@@ -72,8 +74,6 @@ In a real inner product space `H`:
 * `ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_norm_sub`: **Opial's lemma**: if
   `‖x k - z‖` converges for every `z ∈ C` and every weak sequential cluster point of `x` lies in
   `C ≠ ∅`, then `x` converges weakly to a point of `C`.
-* `ConvexAnalysis.tendsto_of_tendsto_toWeakSpace`: in finite dimension, weak convergence implies
-  convergence in norm.
 
 ## References
 
@@ -238,17 +238,32 @@ theorem norm_le_liminf_of_tendsto_toWeakSpace {x : ℕ → E} {z : E}
   rw [← Real.norm_eq_abs]
   exact (φ.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hφ1)
 
+/-- Weak limits are unique. -/
+theorem tendsto_toWeakSpace_unique {ι : Type*} {l : Filter ι} [l.NeBot] {x : ι → E} {z z' : E}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z)))
+    (h' : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E z'))) : z = z' :=
+  (toWeakSpace ℝ E).injective (tendsto_nhds_unique h h')
+
+/-- In finite dimension, weak convergence implies convergence in norm. -/
+theorem tendsto_of_tendsto_toWeakSpace [FiniteDimensional ℝ E] {x : ℕ → E} {z : E}
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
+    Tendsto x atTop (𝓝 z) := by
+  have hb := isBounded_range_of_tendsto_toWeakSpace h
+  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  obtain ⟨a, -, φ, hφ, ha⟩ := tendsto_subseq_of_bounded hb (x := fun n ↦ x (ns n))
+    fun n ↦ mem_range_self _
+  refine ⟨φ, ?_⟩
+  have h1 := tendsto_toWeakSpace_of_tendsto ha
+  have h2 : Tendsto (fun n ↦ toWeakSpace ℝ E (x (ns (φ n)))) atTop (𝓝 (toWeakSpace ℝ E z)) :=
+    (h.comp hns).comp hφ.tendsto_atTop
+  rw [tendsto_toWeakSpace_unique h1 h2] at ha
+  exact ha
+
 end Normed
 
 section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- Weak limits are unique. -/
-theorem tendsto_toWeakSpace_unique {ι : Type*} {l : Filter ι} [l.NeBot] {x : ι → H} {z z' : H}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z)))
-    (h' : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z'))) : z = z' :=
-  (toWeakSpace ℝ H).injective (tendsto_nhds_unique h h')
 
 /-- Weak convergence implies convergence of the inner products with every `y`. -/
 theorem tendsto_inner_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} {x : ι → H} {z : H}
@@ -445,21 +460,6 @@ theorem Convex.isCompact_image_toWeakSpace [CompleteSpace H] {s : Set H} (hs : C
   obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 hsb
   exact (isCompact_image_toWeakSpace_closedBall 0 r).of_isClosed_subset
     (Convex.isClosed_image_toWeakSpace hs hsc) (image_mono hr)
-
-/-- In finite dimension, weak convergence implies convergence in norm. -/
-theorem tendsto_of_tendsto_toWeakSpace [FiniteDimensional ℝ H] {x : ℕ → H} {z : H}
-    (h : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z))) :
-    Tendsto x atTop (𝓝 z) := by
-  have hb := isBounded_range_of_tendsto_toWeakSpace h
-  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-  obtain ⟨a, -, φ, hφ, ha⟩ := tendsto_subseq_of_bounded hb (x := fun n ↦ x (ns n))
-    fun n ↦ mem_range_self _
-  refine ⟨φ, ?_⟩
-  have h1 := tendsto_toWeakSpace_of_tendsto ha
-  have h2 : Tendsto (fun n ↦ toWeakSpace ℝ H (x (ns (φ n)))) atTop (𝓝 (toWeakSpace ℝ H z)) :=
-    (h.comp hns).comp hφ.tendsto_atTop
-  rw [tendsto_toWeakSpace_unique h1 h2] at ha
-  exact ha
 
 end Hilbert
 
