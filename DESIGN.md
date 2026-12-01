@@ -42,6 +42,19 @@ results (KKT, linear programming) we also cite Rockafellar, *Convex Analysis* (1
 *Variational Analysis* (1998) [RW], and Boyd–Vandenberghe, *Convex Optimization* (2004) [BV]. ε-subdifferentials are
 not treated in [BC] and are cited to [R, Section 23]. Every cited work has an entry in `docs/references.bib`.
 
+The check of 2026-11-30 compared all 201 citations of [BC] in the library, this file and `ROADMAP.md` with the 2nd
+edition; the main results now cite theorem numbers. Chapter assignments it corrected: minimizing sequences
+(`ConvexFun.isMinOn_of_tendsto_toWeakSpace`) are [BC, Proposition 11.21] in Chapter 11, not Chapter 9;
+`Fix prox = Argmin` (`fixedPoints_prox_const_mul`) is [BC, Proposition 12.29], not Chapter 28; the averaged
+forward–backward step (`norm_proxGradStep_sub_proxGradStep_sq_le` and its gradient form) is [BC, Proposition 26.1],
+with the ingredients [BC, Propositions 4.39 and 4.44]; the supremum of affine minorants
+(`ConvexFun.exists_affine_minorant_of_lt`) is [BC, Corollary 13.42], not Chapter 9; the one-step inequality of averaged
+maps is [BC, Proposition 4.35] in Chapter 4, not Chapter 5. Only the Brøndsted–Rockafellar theorem
+([BC, Theorem 16.58]) and the density of `dom ∂f` ([BC, Corollary 16.39]) are cited to [BC] among the
+ε-subdifferential results. The max rule is the Dubovitskii–Milyutin theorem [BC, Theorem 18.5], which assumes
+continuity at `x` where the library assumes upper semicontinuity; the max formula is [BC, Theorem 17.18]. Farkas'
+lemmas are [R, Theorem 22.3] (nonhomogeneous), [R, Corollary 22.3.1] and Gale's inequality form [R, Theorem 22.1].
+
 ## 3. Extended real values: `EReal`
 
 Functions of convex analysis take values in `EReal = [-∞, +∞]` (Mathlib's `EReal`, which is `WithBot (WithTop ℝ)`).

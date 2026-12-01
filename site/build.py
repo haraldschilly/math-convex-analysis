@@ -54,7 +54,7 @@ def rewrite_link(href: str) -> str:
 LIST_ITEM = re.compile(r"^ {0,3}(?:[-*+]|\d+\.) ")
 
 # Sections of process history: shown collapsed on the website.
-COLLAPSED = ("Reviews", "Open questions")
+COLLAPSED = ("Reviews",)
 
 
 def separate_lists(text: str) -> str:

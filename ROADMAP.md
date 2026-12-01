@@ -266,7 +266,7 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 
 ## M9. Open items of M1–M8
 
-Harald decided on 2026-11-30 to finish the open items listed under M1–M8 before the paper. Order:
+The open items listed under M1–M8, finished before the paper, in this order:
 - [x] iterate convergence (M7): Fejér monotonicity, Opial, Krasnosel'skiĭ–Mann
 - [x] Baillon–Haddad and steps in `(0, 2 / L)` (M7)
 - [x] the converse of Minty's theorem (M4), via the Fitzpatrick function
@@ -281,8 +281,8 @@ Harald decided on 2026-11-30 to finish the open items listed under M1–M8 befor
 
 ## M10. Newton-type methods and global optimization
 
-Harald decided on 2026-11-30 to add these, with the Kantorovich theorem first. Interval Newton is what he remembered from
-global optimization; the other three fit the library as well.
+Newton-type methods for zeros and minimizers, interval methods and branch and bound from global optimization, with the
+Kantorovich theorem first.
 - [x] the **Kantorovich theorem** for Newton's method (`Kantorovich.lean`), for `F : E → G` between Banach spaces with
   `F'` given within a set `D`: in the affine covariant form of Deuflhard (`‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖`,
   `h = ω η ≤ 1/2`) and the classical form (`h = β L η ≤ 1/2`), the Newton iterates are defined, stay in the ball of
@@ -329,14 +329,14 @@ global optimization; the other three fit the library as well.
   `max 1 ((K ‖b - a‖ / ε)ⁿ)` steps; inclusion functions give consistent bounds (interval branch and bound). Not done:
   deletion with the interval Newton exclusion test (it excludes only interior local minimizers)
 
-Further open items, decided on 2026-11-30: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain
+Further open items: Himmelberg's form of Kakutani–Fan–Glicksberg (done); an equality chain
 rule for Clarke gradients under regularity (done); Clarke's generalized gradient in Banach spaces (done); the [BC]
-citations checked against the book (done on 2026-11-30, see the open questions below); the paper.
+citations checked against the book (done on 2026-11-30, see `DESIGN.md`, section 2); the paper.
 
 ## M11. Interval and ball arithmetic
 
-Harald asked on 2026-11-30 for interval arithmetic itself and for ball (midpoint–radius) arithmetic, which fit the
-interval methods of M10 and say something about verified global optimization.
+Interval arithmetic itself and ball (midpoint–radius) arithmetic, which fit the interval methods of M10 and say
+something about verified global optimization.
 - [x] **interval arithmetic** (`IntervalArithmetic.lean`, on Mathlib's `NonemptyInterval ℝ`): operations `+`, `-`,
   `*`, inverse, `exp`, `log`, `sqrt`, powers with the inclusion property, exactness, isotonicity and the least-interval
   characterization; boxes; arithmetic expressions (with `+`, `*`, … notation) with their natural interval extension and
@@ -758,24 +758,3 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `(1 - γ μ)²` and steps up to `2/(L + μ)` for strongly convex `f`; the max rule `⊆` in normed spaces (weak-*
   compactness); `exists_kkt_of_isMinOn_of_convex` (abstract convex set) still assumes continuous `f₀`; `hL0` in the
   interval Newton theorems; the coverage items of section 2.2 (planned as a milestone).
-
-## Open questions for the author
-
-- [BC] citations checked against the book on 2026-11-30: all 201 citations of [BC] in the library, `DESIGN.md` and
-  this file were compared with the 2nd edition, and the main results now cite theorem numbers, in the form
-  `[BC, Theorem 5.5][BC]` (see `AGENTS.md`). Chapter assignments that were wrong and are now fixed: minimizing
-  sequences (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`) are [BC, Proposition 11.21] in Chapter 11, not Chapter 9;
-  `Fix prox = Argmin` (`fixedPoints_prox_const_mul`) is [BC, Proposition 12.29], not Chapter 28; the averaged
-  forward–backward step (`norm_proxGradStep_sub_proxGradStep_sq_le` and its gradient form) is
-  [BC, Proposition 26.1], with the ingredients [BC, Propositions 4.39 and 4.44], not Chapters 4 and 28; the supremum
-  of affine minorants (`ConvexFun.exists_affine_minorant_of_lt`) is [BC, Corollary 13.42], not Chapter 9; the
-  one-step inequality of averaged maps is [BC, Proposition 4.35] in Chapter 4, not Chapter 5. ε-subdifferentials are
-  not in [BC]; they are cited to [R, Section 23], and only the Brøndsted–Rockafellar theorem ([BC, Theorem 16.58])
-  and the density of `dom ∂f` ([BC, Corollary 16.39]) to [BC]. The max rule is in [BC]: it is the
-  Dubovitskii–Milyutin theorem [BC, Theorem 18.5], which assumes continuity at `x` where the library assumes upper
-  semicontinuity; the max formula is [BC, Theorem 17.18]. Where the library states a result more generally than [BC]
-  or as a special case (constant steps in the proximal point algorithms, no relaxation in forward–backward), the
-  docstring says so.
-- Farkas citations checked against [R] on 2026-11-30: the nonhomogeneous Farkas lemma is [R, Theorem 22.3], Farkas'
-  lemma [R, Corollary 22.3.1] and Gale's inequality form [R, Theorem 22.1], as cited in
-  `PolyhedralDuality.lean` and `LinearProgramming.lean`.
