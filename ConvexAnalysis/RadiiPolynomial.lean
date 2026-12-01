@@ -59,6 +59,9 @@ depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
   `ConvexAnalysis.exists_eq_zero_of_radii_polynomial_lipschitz`: the sharper form for a
   Lipschitz bound `‖A (F'(x) - F'(x₀))‖ ≤ Z₂ ‖x - x₀‖`, with the polynomial
   `Y + Z₀ r + Z₂ / 2 r² - r` (Taylor's formula instead of the mean value theorem).
+* `ConvexAnalysis.exists_eq_zero_of_radii_polynomial_lipschitz_of_le`: the Lipschitz form with
+  two radii, a zero in `closedBall x₀ r` that is the only zero in `closedBall x₀ R`, for
+  `Y + Z₀ r + Z₂ / 2 r² ≤ r` and `Z₀ + Z₂ R < 1`.
 * `ConvexAnalysis.existsUnique_eq_zero_of_kantorovich`: for `A = F'(x₀)⁻¹`, the sharper
   polynomial is Kantorovich's majorant, and for `h = ω η < 1 / 2` the radii polynomial theorem
   gives a zero in `closedBall x₀ t⋆`, the only one there, from a Lipschitz bound of `F'` at `x₀`
@@ -67,8 +70,12 @@ depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
   of `ConvexAnalysis.newton_kantorovich_affine`.
 * `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_of_finiteDimensional`: in finite
   dimension `A` is injective as soon as `‖1 - A F'(x₀)‖ < 1`.
-* `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real`: the scalar form for
-  `f : ℝ → ℝ`, with a number `a` as approximate inverse.
+* `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_deriv` and
+  `ConvexAnalysis.exists_eq_zero_of_radii_polynomial_lipschitz_of_le_deriv`: the scalar forms for
+  `f : 𝕜 → 𝕜` (`𝕜 = ℝ` or `ℂ`), with a number `a` as approximate inverse; for `𝕜 = ℂ` the balls
+  are discs (used for polynomials in `ConvexAnalysis.ComplexRoots`).
+  `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real` is the case `𝕜 = ℝ` with an
+  interval.
 * `ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_ball`: the **Krawczyk test on a ball** of
   `ι → ℝ` with the sup norm: if `𝒜` encloses the slopes of `f` on the ball,
   `‖(1 - Y A) u‖ ≤ Z ‖u‖` for `A ∈ 𝒜`, and `‖Y f x₀‖ + Z r < r`, then `f` has a unique zero in
@@ -104,8 +111,8 @@ depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
   spaces (rigorous numerics often works in complex sequence spaces), as Mathlib's mean value
   inequality: `E` also carries a real normed space structure, for convexity of balls. The forms
   with a Lipschitz bound use the Taylor estimate of `ConvexAnalysis.Kantorovich`, which is stated
-  over `ℝ`, and assume `[IsScalarTower ℝ 𝕜 E]` to restrict scalars. The scalar form and the
-  Krawczyk test are over `ℝ`.
+  over `ℝ`, and assume `[IsScalarTower ℝ 𝕜 E]` to restrict scalars. The scalar forms are over
+  `𝕜` too (`f : ℂ → ℂ` on a disc); the Krawczyk test is over `ℝ`.
 * `F'` is a derivative within the closed ball (`HasFDerivWithinAt F (F' x) (closedBall x₀ r) x`),
   so `F` need only be defined near the ball; a derivative on a bigger set restricts with
   `HasFDerivWithinAt.mono`.
@@ -543,6 +550,37 @@ theorem exists_eq_zero_of_radii_polynomial_lipschitz [CompleteSpace E] [IsScalar
     rw [hzu y ⟨mem_closedBall_iff_norm.2 le_rfl, hFy⟩,
       hzu x ⟨closedBall_subset_closedBall h.le hx, hFx⟩]
 
+/-- The **radii polynomial theorem with a Lipschitz bound and two radii**: existence in a small
+ball, uniqueness in a big one. Let the hypotheses of
+`ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_lipschitz` hold on `closedBall x₀ R`,
+let `0 ≤ r ≤ R`, `Y + Z₀ r + Z₂ / 2 r² ≤ r` and `Z₀ + Z₂ R < 1`. Then `F` has a zero `x` in
+`closedBall x₀ r`, and it is the only zero in `closedBall x₀ R`. The radius `r` may be as small
+as the defect allows, about `Y / (1 - Z₀)`, while `R` is bounded only by `Z₀ + Z₂ R < 1`: an
+existence radius and a uniqueness radius. The radii polynomial decreases on `[r, R]`, so the
+theorem on one ball applies on every ball of radius between `r` and `R`. -/
+theorem exists_eq_zero_of_radii_polynomial_lipschitz_of_le [CompleteSpace E]
+    [IsScalarTower ℝ 𝕜 E] {R Z₀ Z₂ : ℝ}
+    (hF : ∀ x ∈ closedBall x₀ R, HasFDerivWithinAt F (F' x) (closedBall x₀ R) x)
+    (hA : Injective A) (hY : ‖A (F x₀)‖ ≤ Y) (hZ₀ : ‖1 - A ∘L F' x₀‖ ≤ Z₀)
+    (hZ₂ : ∀ x ∈ closedBall x₀ R, ‖A ∘L (F' x - F' x₀)‖ ≤ Z₂ * ‖x - x₀‖) (hZ₂0 : 0 ≤ Z₂)
+    (hr0 : 0 ≤ r) (hrR : r ≤ R) (hr : Y + Z₀ * r + Z₂ / 2 * r ^ 2 ≤ r)
+    (hZ : Z₀ + Z₂ * R < 1) :
+    ∃ x ∈ closedBall x₀ r, F x = 0 ∧ ∀ y ∈ closedBall x₀ R, F y = 0 → y = x := by
+  -- the theorem on every ball of radius `s ∈ [r, R]`: the radii polynomial decreases on `[r, R]`
+  have key : ∀ s, r ≤ s → s ≤ R → ∃! x, x ∈ closedBall x₀ s ∧ F x = 0 := fun s hrs hsR ↦ by
+    have hsub := closedBall_subset_closedBall (x := x₀) hsR
+    refine existsUnique_eq_zero_of_radii_polynomial_lipschitz
+      (fun x hx ↦ (hF x (hsub hx)).mono hsub) hA hY hZ₀ (fun x hx ↦ hZ₂ x (hsub hx)) hZ₂0
+      (hr0.trans hrs) ?_ (by nlinarith)
+    have h₁ : 0 ≤ 1 - Z₀ - Z₂ / 2 * (s + r) := by nlinarith
+    nlinarith [mul_nonneg (sub_nonneg.2 hrs) h₁]
+  obtain ⟨x, ⟨hx, hFx⟩, -⟩ := key r le_rfl hrR
+  refine ⟨x, hx, hFx, fun y hy hFy ↦ ?_⟩
+  obtain ⟨z, -, hzu⟩ := key (max r ‖y - x₀‖) (le_max_left _ _)
+    (max_le hrR (mem_closedBall_iff_norm.1 hy))
+  rw [hzu y ⟨mem_closedBall_iff_norm.2 (le_max_right _ _), hFy⟩,
+    hzu x ⟨closedBall_subset_closedBall (le_max_left _ _) hx, hFx⟩]
+
 /-- **Kantorovich's theorem for the simplified Newton method**, from the radii polynomial
 theorem. Let `F'(x₀)` be invertible, `‖F'(x₀)⁻¹ F(x₀)‖ ≤ η`, `h = ω η < 1 / 2`, and let `F'` be
 the derivative of `F` on the ball `closedBall x₀ t⋆` of Kantorovich's radius `t⋆`, with the
@@ -643,40 +681,102 @@ theorem existsUnique_eq_zero_of_radii_polynomial_of_finiteDimensional [FiniteDim
 
 end RadiiPolynomial
 
-/-! ### The scalar case -/
+/-! ### Scalar functions -/
 
-section Real
+section Deriv
+
+variable {𝕜 : Type*} [RCLike 𝕜] {f f' : 𝕜 → 𝕜} {x₀ a : 𝕜} {r R Y Z Z₀ Z₂ : ℝ}
+
+/-- `‖smulRight 1 c‖ = ‖c‖`: multiplication by `c` on `𝕜` has norm `‖c‖`. -/
+private theorem norm_smulRight_one (c : 𝕜) :
+    ‖ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) c‖ = ‖c‖ := by
+  rw [ContinuousLinearMap.norm_smulRight_apply, norm_one, one_mul]
+
+private theorem smulRight_one_comp_smulRight_one (a c : 𝕜) :
+    (ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) a) ∘L
+      ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) c =
+      ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (a * c) := by
+  ext
+  simp [mul_comm]
+
+private theorem one_sub_smulRight_one (c : 𝕜) :
+    1 - ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) c =
+      ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (1 - c) := by
+  ext
+  simp
+
+private theorem injective_smulRight_one (ha : a ≠ 0) :
+    Injective (ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) a) := fun u v huv ↦ by
+  simpa [ha] using huv
+
+/-- The **radii polynomial theorem for `f : 𝕜 → 𝕜`** (`𝕜 = ℝ` or `ℂ`): with an approximate
+inverse `a` of `f'(x₀)`, if `‖a f(x₀)‖ ≤ Y`, `‖1 - a f'(x)‖ ≤ Z < 1` on `closedBall x₀ r` and
+`Y + Z r ≤ r`, then `f` has exactly one zero in `closedBall x₀ r`. (`a ≠ 0` follows from
+`‖1 - a f'(x₀)‖ < 1`.) For `𝕜 = ℂ` the ball is a closed disc. -/
+theorem existsUnique_eq_zero_of_radii_polynomial_deriv
+    (hf : ∀ x ∈ closedBall x₀ r, HasDerivWithinAt f (f' x) (closedBall x₀ r) x)
+    (hY : ‖a * f x₀‖ ≤ Y) (hZ : ∀ x ∈ closedBall x₀ r, ‖1 - a * f' x‖ ≤ Z)
+    (hZ1 : Z < 1) (hr : Y + Z * r ≤ r) :
+    ∃! x, x ∈ closedBall x₀ r ∧ f x = 0 := by
+  have hr0 : 0 ≤ r := by nlinarith [norm_nonneg (a * f x₀)]
+  have ha : a ≠ 0 := by
+    rintro rfl
+    have := hZ x₀ (mem_closedBall_self hr0)
+    simp at this
+    linarith
+  refine existsUnique_eq_zero_of_radii_polynomial
+    (F' := fun x ↦ ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (f' x))
+    (A := ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) a) hf (injective_smulRight_one ha)
+    (by simpa [mul_comm] using hY) (fun x hx ↦ ?_) hZ1 hr
+  rw [smulRight_one_comp_smulRight_one, one_sub_smulRight_one, norm_smulRight_one]
+  exact hZ x hx
+
+/-- The **radii polynomial theorem with a Lipschitz bound and two radii for `f : 𝕜 → 𝕜`**, the
+scalar form of `ConvexAnalysis.exists_eq_zero_of_radii_polynomial_lipschitz_of_le`: let `f` have
+the derivative `f'` on `closedBall x₀ R`, `‖a f(x₀)‖ ≤ Y`, `‖1 - a f'(x₀)‖ ≤ Z₀` and
+`‖a (f'(x) - f'(x₀))‖ ≤ Z₂ ‖x - x₀‖` on `closedBall x₀ R`, `Z₂ ≥ 0`. If `0 ≤ r ≤ R`,
+`Y + Z₀ r + Z₂ / 2 r² ≤ r` and `Z₀ + Z₂ R < 1`, then `f` has a zero in `closedBall x₀ r`, and it
+is the only zero in `closedBall x₀ R`. For `𝕜 = ℂ` the balls are closed discs. -/
+theorem exists_eq_zero_of_radii_polynomial_lipschitz_of_le_deriv
+    (hf : ∀ x ∈ closedBall x₀ R, HasDerivWithinAt f (f' x) (closedBall x₀ R) x)
+    (hY : ‖a * f x₀‖ ≤ Y) (hZ₀ : ‖1 - a * f' x₀‖ ≤ Z₀)
+    (hZ₂ : ∀ x ∈ closedBall x₀ R, ‖a * (f' x - f' x₀)‖ ≤ Z₂ * ‖x - x₀‖) (hZ₂0 : 0 ≤ Z₂)
+    (hr0 : 0 ≤ r) (hrR : r ≤ R) (hr : Y + Z₀ * r + Z₂ / 2 * r ^ 2 ≤ r)
+    (hZ : Z₀ + Z₂ * R < 1) :
+    ∃ x ∈ closedBall x₀ r, f x = 0 ∧ ∀ y ∈ closedBall x₀ R, f y = 0 → y = x := by
+  have ha : a ≠ 0 := by
+    rintro rfl
+    simp at hZ₀
+    nlinarith
+  refine exists_eq_zero_of_radii_polynomial_lipschitz_of_le
+    (F' := fun x ↦ ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (f' x))
+    (A := ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) a) hf (injective_smulRight_one ha)
+    (by simpa [mul_comm] using hY) ?_ (fun x hx ↦ ?_) hZ₂0 hr0 hrR hr hZ
+  · rw [smulRight_one_comp_smulRight_one, one_sub_smulRight_one, norm_smulRight_one]
+    exact hZ₀
+  · have h : ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) a ∘L
+        (ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (f' x) -
+          ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (f' x₀)) =
+        ContinuousLinearMap.smulRight (1 : 𝕜 →L[𝕜] 𝕜) (a * (f' x - f' x₀)) := by
+      ext
+      simp [mul_comm, mul_sub]
+    rw [h, norm_smulRight_one]
+    exact hZ₂ x hx
+
+end Deriv
 
 /-- The **radii polynomial theorem for `f : ℝ → ℝ`**: with an approximate inverse `a` of
 `f'(x₀)`, if `|a f(x₀)| ≤ Y`, `|1 - a f'(x)| ≤ Z < 1` on `[x₀ - r, x₀ + r]` and `Y + Z r ≤ r`, then
-`f` has exactly one zero in `[x₀ - r, x₀ + r]`. (`a ≠ 0` follows from `|1 - a f'(x₀)| < 1`.) -/
+`f` has exactly one zero in `[x₀ - r, x₀ + r]`. (`a ≠ 0` follows from `|1 - a f'(x₀)| < 1`.) The
+case `𝕜 = ℝ` of `ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_deriv`, with an
+interval for the ball. -/
 theorem existsUnique_eq_zero_of_radii_polynomial_real {f f' : ℝ → ℝ} {x₀ r a Y Z : ℝ}
     (hf : ∀ x ∈ Icc (x₀ - r) (x₀ + r), HasDerivWithinAt f (f' x) (Icc (x₀ - r) (x₀ + r)) x)
     (hY : |a * f x₀| ≤ Y) (hZ : ∀ x ∈ Icc (x₀ - r) (x₀ + r), |1 - a * f' x| ≤ Z)
     (hZ1 : Z < 1) (hr : Y + Z * r ≤ r) :
     ∃! x, x ∈ Icc (x₀ - r) (x₀ + r) ∧ f x = 0 := by
-  have hr0 : 0 ≤ r := by nlinarith [abs_nonneg (a * f x₀)]
-  have ha : a ≠ 0 := by
-    rintro rfl
-    have := hZ x₀ ⟨by linarith, by linarith⟩
-    norm_num at this
-    linarith
-  set A : ℝ →L[ℝ] ℝ := a • ContinuousLinearMap.id ℝ ℝ
-  have hA : Injective A := fun u v huv ↦ by
-    simpa [A, ha] using huv
-  have hcomp : ∀ x, 1 - A ∘L (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (f' x)) =
-      (1 - a * f' x) • ContinuousLinearMap.id ℝ ℝ := fun x ↦ by
-    ext
-    simp [A]
   rw [← Real.closedBall_eq_Icc] at hf hZ ⊢
-  exact existsUnique_eq_zero_of_radii_polynomial (F' := fun x ↦
-      ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (f' x)) (A := A) (fun x hx ↦ hf x hx)
-    hA (by simpa [A] using hY)
-    (fun x hx ↦ by
-      rw [hcomp, norm_smul, ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs]
-      exact hZ x hx) hZ1 hr
-
-end Real
+  exact existsUnique_eq_zero_of_radii_polynomial_deriv hf hY hZ hZ1 hr
 
 /-! ### The Krawczyk test on a ball -/
 

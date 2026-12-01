@@ -49,6 +49,7 @@ import ConvexAnalysis.BranchAndBound
 import ConvexAnalysis.IntervalArithmetic
 import ConvexAnalysis.BallArithmetic
 import ConvexAnalysis.ComputerAssistedProofs
+import ConvexAnalysis.ComplexRoots
 import ConvexAnalysis.RadiiPolynomial
 import ConvexAnalysis.IntervalDerivative
 import ConvexAnalysis.IntervalDyadic

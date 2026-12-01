@@ -302,7 +302,33 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   checked by `norm_num`; the axiom check confirms that no extra axiom enters.
 - Radii polynomial theorem (2026-11-30): stated over `𝕜` with `[RCLike 𝕜]` (real and complex Banach spaces), with a
   separate `[NormedSpace ℝ E]` for convexity of balls, as Mathlib's mean value inequality; the forms with a Lipschitz
-  derivative use the real Taylor estimate of `Kantorovich.lean` and assume `[IsScalarTower ℝ 𝕜 E]`.
+  derivative use the real Taylor estimate of `Kantorovich.lean` and assume `[IsScalarTower ℝ 𝕜 E]`. The suffix
+  `_deriv` marks the scalar forms for `f : 𝕜 → 𝕜` with `HasDerivWithinAt` (2026-12-01).
+- Complex roots in discs (`ComplexRoots.lean`, 2026-12-01). Searches (Mathlib `5a27f5e`; PRs of any state): Mathlib
+  has no Newton–Kantorovich theorem, radii polynomial, Rouché theorem or verified complex root isolation; its
+  `Polynomial.newtonMap` (`Mathlib/Dynamics/Newton.lean`) is the algebraic Newton map for Hensel-type lemmas. It counts
+  real roots: `Mathlib/Tactic/RealRootCount/SturmCertificate.lean` checks Sturm certificates in the kernel (merged
+  #46274), open #46276 adds the `norm_real_root_count` simprocs and open #43512 certified real root counting via Hex;
+  no PR for "radii polynomial", "root isolation", "verified root", "Rouche", "Newton iteration polynomial", "complex
+  root" (beyond unrelated lemmas) or "interval arithmetic complex"; the only "Kantorovich" PR (#15212, closed) is a
+  fundamental theorem of calculus. Design: the radii polynomial theorem was already stated over `RCLike 𝕜`, so the
+  disc is its ball over `𝕜 = ℂ` with the modulus as norm, and the approximate inverse is a number; new are the scalar
+  forms for `f : 𝕜 → 𝕜` (`_deriv`; the `_real` form on an interval is derived from it) and the two-radii form
+  (existence in `closedBall x₀ r`, uniqueness in `closedBall x₀ R`), whose condition `Z₀ + Z₂ R < 1` is what makes
+  the uniqueness radius large. The test computes in exact rational arithmetic, not in dyadic intervals: the kernel
+  computes `ℚ` with GMP `Nat` arithmetic, numbers grow only polynomially with the degree, and there is no precision to
+  choose. Moduli: the defect is checked exactly by squares (`‖a b₀‖² ≤ Y²` with `Y ≥ 0`), the decisive bound; the
+  other moduli enter multiplied by `r`, `r²` or `R`, so an upper bound suffices, one Newton step `(M + ‖w‖²/M)/2` from
+  `M = max |re w| |im w|` (at most `6 %` above `‖w‖`), not `|re w| + |im w|` (up to `41 %`). Coefficients are
+  Mathlib's `QuadraticAlgebra ℚ (-1) 0` (a commutative ring with `QuadraticAlgebra.lift` to `ℂ`) and lists
+  `Polynomial.ofCoeffList`, so the Taylor shift is proved from Mathlib's lemmas (`ofCoeffList_map_mul`,
+  `ofCoeffList_zipWithAll_add`, `Polynomial.taylor`) and only the abbreviation `GaussRat` is new. `simp` does not apply
+  `map_ofNat` to numerals of `GaussRat` (instance paths through `instCommSemiring` and `instCommRing` differ at
+  reducible transparency), hence `GaussRat.toComplex_ofNat` with `no_index`. A rectangle is the natural result of a
+  test on `ℝ²` and works for any expression; the disc is natural for holomorphic `f`, gives simple roots and a
+  uniqueness radius, and allows the test for all roots by counting (a nonzero polynomial of degree `≤ n` has at most
+  `n` roots). Kernel cost (measured with `Elab.async false`): `0.03` s for the cubic, `0.3` s for all five roots of a
+  quintic, peak memory `0.1` GB above the imports.
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`, so that Mathlib's filter API applies;
   `tendsto_toWeakSpace_iff_forall_inner_tendsto` is the form with inner products. Weak sequential cluster points

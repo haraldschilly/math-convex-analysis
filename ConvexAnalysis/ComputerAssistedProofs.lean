@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.BallArithmetic
+public import ConvexAnalysis.ComplexRoots
 public import ConvexAnalysis.HansenSengupta
 public import ConvexAnalysis.IntervalBranchAndBound
 public import ConvexAnalysis.RadiiPolynomial
@@ -78,6 +79,12 @@ written into the statements as decimal literals; inside Lean they are exact rati
   Mathlib's `ℂ`, `Matrix`, `*ᵥ` and `*`.
 * `ConvexAnalysis.existsUnique_cubic_complex_root`: `z³ - 2 z + 2` has exactly one root in the
   square of radius `10⁻¹⁴` around `0.8846461771193157 + 0.5897428050222055 i`.
+* `ConvexAnalysis.exists_cubic_complex_root_disc`: the same root of `z³ - 2 z + 2` in the disc of
+  radius `10⁻¹⁷`, the only root in the disc of radius `0.4`, by the radii polynomial theorem over
+  `ℂ` (`ConvexAnalysis.GaussRat.rootDiscTest`).
+* `ConvexAnalysis.exists_roots_quintic`, `ConvexAnalysis.exists_roots_sq_eq_I`: all five roots of
+  `z⁵ - z - 1` and both roots of `z² - i`, each within `10⁻¹⁶` of its approximation, by the test
+  for all roots `ConvexAnalysis.GaussRat.rootsTest`.
 * `ConvexAnalysis.existsUnique_eigenpair_three`: the matrix `[[2, 1, 0], [1, 3, 1], [0, 1, 4]]`
   has exactly one eigenpair with `v 0 = 1` within `10⁻¹⁴` of `λ = 3 + √3`,
   `v = (1, 1 + √3, 2 + √3)`.
@@ -124,9 +131,17 @@ written into the statements as decimal literals; inside Lean they are exact rati
   conclusion `ConvexAnalysis.RatArithExpr.HasUniqueZero` of a test, not the test itself, so they
   serve the Krawczyk and the Hansen–Sengupta test alike; an example passes the test theorem to
   them.
-* Complex zeros are found by the test on the real system of the real and imaginary parts; the
-  expressions for them are written by hand and checked by `simp` and `ring` against `f`. The
-  conclusion is a rectangle `Complex.reProdIm`, the natural shape for a box in `ℝ²`, not a disc.
+* Complex zeros are found in two ways. The Krawczyk test on the real system of the real and
+  imaginary parts works for any expression; the expressions for the parts are written by hand
+  and checked by `simp` and `ring` against `f`, and the conclusion is a rectangle
+  `Complex.reProdIm`, the natural shape for a box in `ℝ²`. For polynomials the disc test of
+  `ConvexAnalysis.ComplexRoots` applies the radii polynomial theorem over `ℂ` and computes its
+  bounds exactly from the Taylor coefficients: the conclusion is a disc, with a uniqueness radius
+  much larger than the existence radius, and no precision has to be chosen. For `z³ - 2 z + 2`
+  the disc test proves a root within `10⁻¹⁷` of the center, unique within `0.4`, in about `0.03`
+  seconds of kernel time; the rectangle test with the same half-side `10⁻¹⁷` needs the dyadic
+  precision `2⁻⁸⁰` and about `0.1` seconds, and proves uniqueness only in the square. The test
+  for all five roots of the quintic takes about `0.3` seconds.
 * Eigenpairs. The unknowns are the eigenvalue and the eigenvector with one component fixed,
   `v 0 = 1`, which makes the system square and its solution locally unique for a simple
   eigenvalue; this is the formulation going back to Krawczyk ([Rump, Section 13.4][Rump2010]).
@@ -152,8 +167,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 
 computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
 arithmetic, `dyadic_interval`, Krawczyk test, Hansen–Sengupta test, omega constant, complex root,
-eigenpair, matrix square root, branch and bound, verified global minimum, six-hump camel
-function, exclusion test
+eigenpair, matrix square root, root isolation, branch and bound, verified global minimum,
+six-hump camel function, exclusion test
 -/
 
 @[expose] public section
@@ -689,6 +704,79 @@ theorem existsUnique_matrix_sqrt :
   refine (existsUnique_congr fun X ↦ ?_).1 h
   simp [Fin.forall_fin_two, and_assoc]
 
+
+/-! ### Complex roots in discs
+
+The test `ConvexAnalysis.GaussRat.rootDiscTest` of `ConvexAnalysis.ComplexRoots` applies the
+radii polynomial theorem over `ℂ` to a polynomial with Gaussian rational coefficients, with all
+bounds computed exactly from its Taylor coefficients at the center; `decide +kernel` checks it,
+and `simp` translates the coefficient list into the polynomial. -/
+
+/-- **A complex root of a real cubic in a disc, by the radii polynomial theorem over `ℂ`**: the
+polynomial `z³ - 2 z + 2` has a root within `10⁻¹⁷` of `z₀ = 0.8846461771193157 +
+0.5897428050222055 i`, and it is its only root within `0.4` of `z₀`. The rectangle version
+`ConvexAnalysis.existsUnique_cubic_complex_root` (a Krawczyk test on the real system, at dyadic
+precision `2⁻⁶⁰`) proves uniqueness only in the square of half-side `10⁻¹⁴`; the disc test
+computes exactly and needs about `0.03` seconds of kernel time. -/
+theorem exists_cubic_complex_root_disc :
+    ∃ z ∈ closedBall (0.8846461771193157 + 0.5897428050222055 * Complex.I) 1e-17,
+      z ^ 3 - 2 * z + 2 = 0 ∧
+      ∀ y ∈ closedBall (0.8846461771193157 + 0.5897428050222055 * Complex.I) 0.4,
+        y ^ 3 - 2 * y + 2 = 0 → y = z := by
+  have hp : ∀ z : ℂ, (GaussRat.toPoly [2, -2, 0, 1]).eval z = z ^ 3 - 2 * z + 2 := fun z ↦ by
+    simp
+    ring
+  obtain ⟨z, hz, hfz, -, hu⟩ := GaussRat.exists_eval_eq_zero_of_rootDiscTest
+    (p := [2, -2, 0, 1]) (z₀ := ⟨0.8846461771193157, 0.5897428050222055⟩)
+    (a := ⟨-0.06764814, -0.30442763⟩) (r := 1e-17) (R := 0.4) (by decide +kernel)
+  simp only [hp] at hfz hu
+  exact ⟨z, by simpa using hz, hfz, fun y hy ↦ hu y (by simpa using hy)⟩
+
+/-- **All five roots of `z⁵ - z - 1`, each in its own disc**: the polynomial has exactly five
+roots, one within `10⁻¹⁶` of each of `1.1673039782614187`, `0.1812324444698754 ±
+1.0839541013177107 i` and `-0.7648844336005847 ± 0.3524715460317262 i`, so all its roots are
+simple. (It is the standard example of a quintic not solvable by radicals.) By the test
+`ConvexAnalysis.GaussRat.rootsTest` for all roots
+(`ConvexAnalysis.GaussRat.exists_roots_eq_of_rootsTest`), about `0.3` seconds of kernel time. -/
+theorem exists_roots_quintic : ∃ x : Fin 5 → ℂ, Function.Injective x ∧
+    (∀ i, ‖x i - ![1.1673039782614187, 0.1812324444698754 + 1.0839541013177107 * Complex.I,
+      0.1812324444698754 - 1.0839541013177107 * Complex.I,
+      -0.7648844336005847 + 0.3524715460317262 * Complex.I,
+      -0.7648844336005847 - 0.3524715460317262 * Complex.I] i‖ ≤ 1e-16) ∧
+    ∀ z : ℂ, z ^ 5 - z - 1 = 0 ↔ ∃ i, x i = z := by
+  obtain ⟨x, hinj, hx, -, hiff⟩ := GaussRat.exists_roots_eq_of_rootsTest
+    (p := [-1, -1, 0, 0, 0, 1])
+    (c := ![⟨1.1673039782614187, 0⟩, ⟨0.1812324444698754, 1.0839541013177107⟩,
+      ⟨0.1812324444698754, -1.0839541013177107⟩, ⟨-0.7648844336005847, 0.3524715460317262⟩,
+      ⟨-0.7648844336005847, -0.3524715460317262⟩])
+    (a := ![⟨0.12072375, 0⟩, ⟨0.11124511, 0.10508701⟩, ⟨0.11124511, -0.10508701⟩,
+      ⟨-0.17160698, 0.30632796⟩, ⟨-0.17160698, -0.30632796⟩])
+    (r := fun _ ↦ 1e-16) (by decide +kernel)
+  refine ⟨x, hinj, fun i ↦ ?_, fun z ↦ ?_⟩
+  · have := mem_closedBall_iff_norm.1 (hx i)
+    fin_cases i <;> simpa [sub_eq_add_neg] using this
+  · rw [← hiff]
+    simp
+    constructor <;> intro h <;> linear_combination h
+
+/-- **The two square roots of `i`, a polynomial with a non-real coefficient**: `z² = i` has
+exactly two solutions, one within `10⁻¹⁶` of each of `±0.7071067811865475 (1 + i)` (they are
+`±(1 + i) / √2`), by the test for all roots of `z² - i`. -/
+theorem exists_roots_sq_eq_I : ∃ x : Fin 2 → ℂ, Function.Injective x ∧
+    (∀ i, ‖x i - ![0.7071067811865475 + 0.7071067811865475 * Complex.I,
+      -0.7071067811865475 - 0.7071067811865475 * Complex.I] i‖ ≤ 1e-16) ∧
+    ∀ z : ℂ, z ^ 2 = Complex.I ↔ ∃ i, x i = z := by
+  obtain ⟨x, hinj, hx, -, hiff⟩ := GaussRat.exists_roots_eq_of_rootsTest (p := [⟨0, -1⟩, 0, 1])
+    (c := ![⟨0.7071067811865475, 0.7071067811865475⟩,
+      ⟨-0.7071067811865475, -0.7071067811865475⟩])
+    (a := ![⟨0.35355339, -0.35355339⟩, ⟨-0.35355339, 0.35355339⟩]) (r := fun _ ↦ 1e-16)
+    (by decide +kernel)
+  refine ⟨x, hinj, fun i ↦ ?_, fun z ↦ ?_⟩
+  · have := mem_closedBall_iff_norm.1 (hx i)
+    fin_cases i <;> simpa [sub_eq_add_neg] using this
+  · rw [← hiff]
+    simp
+    constructor <;> intro h <;> linear_combination h
 
 /-! ### Verified bounds, a global minimum and an exclusion by branch and bound
 

@@ -385,9 +385,13 @@ something about verified global optimization.
   Berg–Lessard), over real and complex Banach spaces (`RCLike 𝕜`): for `F` with an injective approximate inverse `A`,
   `‖A F x̄‖ ≤ Y`, `‖1 - A F' x‖ ≤ Z` on the whole ball and `Y + Z r ≤ r`, a unique zero in the ball (Banach's fixed
   point theorem for `x - A F x`); the forms with `Z₀ + Z₁ r`, with a Lipschitz derivative (`Y + Z₀ r + Z₂ r²/2 ≤ r`)
-  and an explicit radius, in finite dimension and on `ℝ`; Kantorovich's radius as the root of a radii polynomial and
-  the simplified Newton method from a Lipschitz bound of `F'` at `x₀` only, with uniqueness in `closedBall x₀ t⋆`; a
-  ball Krawczyk test
+  and an explicit radius, with an existence radius `r` and a uniqueness radius `R ≥ r`
+  (`exists_eq_zero_of_radii_polynomial_lipschitz_of_le`: `Y + Z₀ r + Z₂ r²/2 ≤ r`, `Z₀ + Z₂ R < 1`), in finite
+  dimension and for scalar `f : 𝕜 → 𝕜` (`existsUnique_eq_zero_of_radii_polynomial_deriv`,
+  `exists_eq_zero_of_radii_polynomial_lipschitz_of_le_deriv`; discs for `𝕜 = ℂ`; the form on `ℝ` with an interval,
+  `existsUnique_eq_zero_of_radii_polynomial_real`, is now a corollary); Kantorovich's radius as the root of a radii
+  polynomial and the simplified Newton method from a Lipschitz bound of `F'` at `x₀` only, with uniqueness in
+  `closedBall x₀ t⋆`; a ball Krawczyk test
 - [x] **computer-assisted existence proofs checked by Lean** (`ComputerAssistedProofs.lean`): `x = exp (-x)` has
   exactly one solution in `0.5671432904 ± 10⁻¹⁰`, with the bounds computed by Mathlib's `dyadic_interval` tactic in
   the kernel (no extra axioms); `x² = 2` near `1.41421356`, also with the derivative bound computed in ball arithmetic;
@@ -400,8 +404,23 @@ something about verified global optimization.
   `existsUnique_eigenpair_of_hasUniqueZero`, [Rump, Section 13.4]; the eigenpair `(3 + √3, (1, 1 + √3, 2 + √3))` of a
   3×3 matrix); matrix square roots `X * X = A` (`RatArithExpr.mulSelfSystem`,
   `existsUnique_mul_self_eq_of_hasUniqueZero`; the principal root of `[[4, 1], [2, 3]]`). Kernel times 0.11 s, 0.15 s
-  and 0.34 s. Not done: an `inclusion` extension for dyadic balls, a disc version of complex zeros via the radii
-  polynomial theorem over `ℂ`, automatic real/imaginary splitting of complex expressions
+  and 0.34 s. Not done: an `inclusion` extension for dyadic balls, automatic real/imaginary splitting of complex
+  expressions
+- [x] **complex roots of polynomials in discs** (`ComplexRoots.lean`, 2026-12-01): the radii polynomial theorem over
+  `ℂ` for polynomials with Gaussian rational coefficients (Mathlib's `QuadraticAlgebra ℚ (-1) 0` as `GaussRat`,
+  coefficient lists as Mathlib's `Polynomial.ofCoeffList`). The test `GaussRat.rootDiscTest p z₀ a r R` computes the
+  Taylor coefficients `bⱼ` at `z₀` (`CoeffList.taylor`, proved equal to `Polynomial.taylor`), `Z₀ ≥ ‖1 - a b₁‖` and
+  `Z₂ = ‖a‖ ∑_{j ≥ 2} j ‖bⱼ‖ R^{j-2}` with sqrt-free modulus bounds (`GaussRat.normBound`, one Newton step for the
+  square root), checks `‖a b₀‖² ≤ (r - Z₀ r - Z₂ r²/2)²` exactly and `Z₀ + Z₂ R < 1`, in exact rational arithmetic;
+  soundness (`GaussRat.exists_eval_eq_zero_of_rootDiscTest`): a simple root in `closedBall z₀ r`, the only root in
+  `closedBall z₀ R`. The test for all roots (`GaussRat.rootsTest`, `GaussRat.exists_roots_eq_of_rootsTest`): `n`
+  disjoint discs, each with a root, for a polynomial of degree at most `n`, give all roots with multiplicity
+  (`Polynomial.roots`). Examples (`ComputerAssistedProofs.lean`): the root of `z³ - 2z + 2` within `10⁻¹⁷`, unique
+  within `0.4` (kernel 0.03 s; the rectangle test with half-side `10⁻¹⁷` needs precision `2⁻⁸⁰` and 0.1 s and proves
+  uniqueness only in the square), all five roots of `z⁵ - z - 1` within `10⁻¹⁶` (0.3 s), both square roots of `i`
+  (0.03 s); the kernel's peak memory stays about 0.1 GB above the imports. Not done: systems in `ℂⁿ` (the theorem
+  covers them; a test would need complex matrix norms), analytic functions other than polynomials, multiple roots and
+  clusters (Rouché-type tests), automatic computation of the centers and approximate inverses in Lean
 - [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
   (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix,
   an interval enclosure `Fx₀` of `f x₀`, and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
