@@ -50,6 +50,7 @@ import ConvexAnalysis.IntervalArithmetic
 import ConvexAnalysis.BallArithmetic
 import ConvexAnalysis.ComputerAssistedProofs
 import ConvexAnalysis.RadiiPolynomial
+import ConvexAnalysis.IntervalDerivative
 import ConvexAnalysis.GlobalComplexity
 import ConvexAnalysis.Smoothing
 import ConvexAnalysis.SmoothingComplexity

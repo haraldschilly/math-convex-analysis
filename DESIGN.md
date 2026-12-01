@@ -219,6 +219,11 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
 - Names of M13: the suffix `_of_descent` marks the descent inequality as hypothesis (Baillon–Haddad from it);
   splitting theorems state the iteration with `forwardBackwardStep` or `douglasRachfordStep` in Krasnosel'skiĭ–Mann
   form `x (k + 1) = x k + ρ k • (T (x k) - x k)`, with bridges to `proxGradStep` and `prox`.
+- Searches on 2026-12-01 for interval differentiation (Mathlib `5a27f5e`): Mathlib has no symbolic or automatic
+  differentiation of expressions and no derivative or slope enclosures (`MvPolynomial.pderiv` is algebraic; the
+  `inclusion` tactic bounds values only); no PR (any state) for "automatic differentiation", "interval derivative",
+  "derivative enclosure" or "symbolic derivative". `ArithExpr.pderiv` is symbolic, not dual-number AD, so that the
+  derivative is again an `ArithExpr` and Moore's theorem, rounding and convergence apply unchanged.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

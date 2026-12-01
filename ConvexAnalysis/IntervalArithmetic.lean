@@ -161,8 +161,8 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   `ConvexAnalysis.IntervalArith.box X` is an `Icc` in `ι → ℝ`, and its width is its diameter in the
   sup norm (`ConvexAnalysis.IntervalArith.diam_box`), the convention of `ConvexAnalysis.Box`.
 * Mean value form. It is stated for any function `G` of boxes that encloses the partial derivatives
-  `f' x (Pi.single i 1)`; computing such a `G` from an expression (automatic differentiation in
-  interval arithmetic) is not formalized. A rounded value of `f c` may be used
+  `f' x (Pi.single i 1)`; `ConvexAnalysis.IntervalDerivative` computes such a `G` from an
+  expression by interval differentiation. A rounded value of `f c` may be used
   (`ConvexAnalysis.IntervalArith.mem_add_sum_of_mem`).
 * Branch and bound. The boxes are those of longest-edge bisection
   (`ConvexAnalysis.Box.bisectionSet`), and the points evaluated are their centers
