@@ -357,11 +357,15 @@ something about verified global optimization.
   correctness; derivative enclosures by Moore's theorem, also with outward rounding, converging linearly with no
   condition on square roots; the mean value form with computed derivatives encloses the range and converges
   quadratically, and interval branch and bound with it converges; slope enclosures of systems `F : ι → ArithExpr ι`
-  from the interval Jacobian, hence the interval Krawczyk and interval Newton tests with automatically computed slopes
-  (`existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, `existsUnique_eq_zero_of_intervalNewton_subset_pderiv`). The
+  from the interval Jacobian, hence the interval Krawczyk test with automatically computed slopes and an enclosure
+  `Fx₀` of `F(x₀)` (`existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, needing only `x₀ ∈ X` and the computed
+  inclusions); the interval Newton test with these slopes (`existsUnique_eq_zero_of_intervalNewton_subset_pderiv`)
+  still assumes the interval matrix regular and the exact Newton set included (`IsSmoothAt` is a sufficient syntactic
+  condition, not equivalent to smoothness). The
   symbolic form was chosen over interval dual numbers because the derivative is again an `ArithExpr`, so the whole
   theory applies unchanged; the intervals are those of forward-mode automatic differentiation (Rall; Neumaier,
-  Section 2.2). Not done: genuine slope arithmetic, second derivatives, (numerical examples: see
+  Section 2.2). Not done: genuine slope arithmetic, second derivatives, a computable interval Newton (Hansen–Sengupta)
+  operator (numerical examples: see
   `IntervalDyadic.lean`)
 - [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
   order (a partial order in normed groups); `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the
@@ -389,8 +393,8 @@ something about verified global optimization.
   and 0.34 s. Not done: an `inclusion` extension for dyadic balls, a disc version of complex zeros via the radii
   polynomial theorem over `ℂ`, automatic real/imaginary splitting of complex expressions
 - [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
-  (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix
-  and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
+  (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix,
+  an interval enclosure `Fx₀` of `f x₀`, and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
   (`existsUnique_eq_zero_of_intervalKrawczyk`, `RadiiPolynomial.lean`). Slope enclosures from interval
   differentiation (`isSlopeEnclosure_of_isRoundedEval_pderiv`, `IntervalDerivative.lean`) and the Krawczyk and
   interval Newton tests with them. A computable dyadic evaluator of expressions with rational
@@ -849,3 +853,15 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ConvexFun.apply_smul_add_smul_eq_bot`; 31804 → 31743 lines, no statement changed. Left: Schauder as a corollary of
   Schauder–Tychonoff (it would drop the classical normed proof, Granas–Dugundji (6.3.2)); subgradient rules as the
   case `ε = 0` (a change of definition, against the shape of Mathlib PR #45868).
+- 2026-12-01, review of the open M11 items (interval differentiation, the `inclusion` bridge and dyadic evaluator,
+  complex and matrix examples; commits `173f765`, `4155ac6`, `95be091`). No unsound statement; a counter-test campaign
+  (`#eval` of `krawczykTest` on boxes without a zero, with two zeros, a continuum of zeros, a negative logarithm
+  argument, `x₀` outside the box, `Y = 0`, low precision, a shifted 2-D box) returned `false` every time; all numerical
+  values recomputed. Fixed: the claim that the interval Newton test needs nothing besides the computed inclusion (it
+  still needs regularity and the exact Newton set); `intervalKrawczyk` takes an enclosure `Fx₀` of `f x₀`, so the
+  dyadic test is an instance of the real-interval statement (`DyadicInterval.mem_krawczyk_of_mem_intervalKrawczyk`)
+  and the Krawczyk argument is proved once; `[Nonempty ι]` dropped from the mean value form with computed derivatives;
+  redundant bridge lemmas removed; names (`existsUnique_eq_exp_neg_krawczyk`, `existsUnique_mul_log_eq_one_krawczyk`,
+  `DyadicInterval.isInside`); docstrings (`IsSmoothAt` sufficient, not necessary; Moore–Kearfott–Cloud cited). Not
+  changed: `RatArithExpr` stays separate from `ArithExpr` (parametrizing `ArithExpr` by the constant type would touch
+  every statement about it to save about 90 lines); `_real` keeps marking the form stated on `ℝ`.

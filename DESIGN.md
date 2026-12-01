@@ -233,6 +233,10 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   inverse, and evaluates `RatArithExpr` (rational constants; `ArithExpr`'s real constants are not computable), mapped
   to `ArithExpr` by `toArithExpr`, which commutes with `pderiv`. Kernel checks use `decide +kernel`, which adds no
   axiom (unlike `native_decide`).
+- `intervalKrawczyk` takes an interval enclosure `Fx₀` of `f x₀` (the exact value is the point-interval case), so
+  the dyadic Krawczyk test is an instance of the real-interval statement and the Krawczyk argument is proved once
+  (2026-12-01). `RatArithExpr` stays a separate type from `ArithExpr`. The suffix `_real` marks the form stated on
+  `ℝ` instead of `ι → ℝ` (`existsUnique_eq_zero_of_krawczykTest_real`, as `exists_mem_Icc_eq_zero_real`).
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

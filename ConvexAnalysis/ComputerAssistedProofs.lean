@@ -36,6 +36,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 
 ## Main definitions
 
+* `ConvexAnalysis.matrixFinEquiv α m n`: matrices `Matrix (Fin m) (Fin n) α` as vectors
+  `Fin (m * n) → α`, row by row.
 * `ConvexAnalysis.RatArithExpr.eigenSystem A`: the eigenpair system `A v - λ v = 0` with
   `v 0 = 1` of a rational matrix, in the unknowns `λ, v 1, …, v n`.
 * `ConvexAnalysis.RatArithExpr.mulSelfSystem A`: the system `X * X - A = 0` of a rational square
@@ -52,8 +54,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
   exactly one solution `(x, y)` with `|x - 1.93185165| ≤ 10⁻⁸` and `|y - 0.51763809| ≤ 10⁻⁸`.
 * `ConvexAnalysis.existsUnique_mem_ball_sq_eq_two`: `x² = 2` has exactly one solution in the ball
   `⟨1.41421356, 10⁻⁸⟩`, with the derivative bound computed in ball arithmetic.
-* `ConvexAnalysis.existsUnique_sub_exp_neg_eq_zero_krawczyk`,
-  `ConvexAnalysis.existsUnique_mul_log_eq_one`,
+* `ConvexAnalysis.existsUnique_eq_exp_neg_krawczyk`,
+  `ConvexAnalysis.existsUnique_mul_log_eq_one_krawczyk`,
   `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`: `x = exp (-x)` within `10⁻¹⁵`,
   `x log x = 1` within `10⁻¹⁴` and the circle and the hyperbola within `10⁻¹³`, by the dyadic
   Krawczyk test `ConvexAnalysis.RatArithExpr.krawczykTest`, evaluated by the kernel: the
@@ -280,20 +282,21 @@ equation `x = exp (-x)` has exactly one solution in `[x₀ - 10⁻¹⁵, x₀ + 
 are enclosed in dyadic interval arithmetic with precision `2⁻⁶⁰`, and the Krawczyk operator with
 `y = 0.63810374 ≈ 1 / (1 + exp (-x₀))` lies inside the interval
 (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real`). -/
-theorem existsUnique_sub_exp_neg_eq_zero_krawczyk :
+theorem existsUnique_eq_exp_neg_krawczyk :
     ∃! x : ℝ, x ∈ Icc (0.5671432904097838 - 1e-15) (0.5671432904097838 + 1e-15) ∧
-      x - Real.exp (-x) = 0 := by
+      x = Real.exp (-x) := by
   have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)
     (e := .var 0 - .exp (-.var 0)) (lo := 0.5671432904097838 - 1e-15)
     (hi := 0.5671432904097838 + 1e-15) (x₀ := 0.5671432904097838) (y := 0.63810374)
     (by decide +kernel)
-  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg] using h
+  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg,
+    add_neg_eq_zero] using h
 
 /-- **`x log x = 1` by a Krawczyk test computed in the kernel**: the equation has exactly one
 solution in `[x₀ - 10⁻¹⁴, x₀ + 10⁻¹⁴]` for `x₀ = 1.763222834351897` (the solution is
 `1 / W(1) = e^Ω`). The symbolic derivative `log x + x x⁻¹` uses the logarithm and the inverse in
 dyadic interval arithmetic; `y = 0.63817 ≈ 1 / (1 + log x₀)`. -/
-theorem existsUnique_mul_log_eq_one :
+theorem existsUnique_mul_log_eq_one_krawczyk :
     ∃! x : ℝ, x ∈ Icc (1.763222834351897 - 1e-14) (1.763222834351897 + 1e-14) ∧
       x * Real.log x = 1 := by
   have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)

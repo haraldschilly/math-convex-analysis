@@ -44,26 +44,31 @@ a box; no inequality has to be proved by hand.
 * `ConvexAnalysis.IntervalArith.exp_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.log_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.sqrt_le_of_ofInclusion`,
-  `ConvexAnalysis.IntervalArith.pow_le_of_ofInclusion`,
+  `ConvexAnalysis.DyadicInterval.inv_le_of_ofInclusion`: the **bridge** for the exponential,
+  logarithm (of positive intervals) and square root of the `inclusion` tactic and for the dyadic
+  inverse: they contain the exact interval operations of `ConvexAnalysis.IntervalArithmetic`, so
+  they are outward roundings; the evaluator uses them for these operations.
+* `ConvexAnalysis.IntervalArith.pow_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.le_of_ofInclusion_roundOut`,
-  `ConvexAnalysis.IntervalArith.ratCast_mem_of_ofInclusion`: the **bridge** for the dyadic
-  operations of the `inclusion` tactic: its exponential, logarithm (of positive intervals),
-  square root, natural powers, outward rounding and rational constants contain the exact
-  interval operations of `ConvexAnalysis.IntervalArithmetic`, so they are outward roundings;
-  `ConvexAnalysis.DyadicInterval.inv_le_of_ofInclusion` is the same for the dyadic inverse.
-  Together with `ConvexAnalysis.IntervalArith.ofInclusion_add`,
-  `ConvexAnalysis.IntervalArith.ofInclusion_neg` and
-  `ConvexAnalysis.IntervalArith.mul_le_of_ofInclusion` this covers every operation of
-  `ConvexAnalysis.ArithExpr`.
+  `ConvexAnalysis.IntervalArith.ratCast_mem_of_ofInclusion`: the same for the tactic's natural
+  powers, outward rounding and rational constants. With
+  `ConvexAnalysis.IntervalArith.ofInclusion_add`, `ConvexAnalysis.IntervalArith.ofInclusion_neg`
+  and `ConvexAnalysis.IntervalArith.mul_le_of_ofInclusion` of
+  `ConvexAnalysis.IntervalArithmetic` they connect the results of the tactic (for example of
+  `dyadic_interval`) for every operation of `ConvexAnalysis.ArithExpr` with the library's exact
+  operations. The evaluator does not need them: it rounds products and powers outward in one
+  step and proves those cases from the membership lemmas of the tactic.
 * `ConvexAnalysis.RatArithExpr.toArithExpr_pderiv`: the symbolic derivatives agree.
 * `ConvexAnalysis.RatArithExpr.isRoundedEval_dyadicEval`: **the dyadic evaluation is an outward
   rounding**: its result, as a real interval, satisfies `ConvexAnalysis.ArithExpr.IsRoundedEval`
   for `e.toArithExpr`, so every theorem with `IsRoundedEval` hypotheses applies to it;
   `ConvexAnalysis.RatArithExpr.eval_mem_of_dyadicEval` is the fundamental theorem for it.
+* `ConvexAnalysis.DyadicInterval.mem_krawczyk_of_mem_intervalKrawczyk`: the dyadic Krawczyk
+  operator encloses the interval Krawczyk operator `ConvexAnalysis.intervalKrawczyk`.
 * `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`: if the dyadic Krawczyk test
   returns `true`, the system has exactly one zero in the box;
   `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real` is the case of one
-  equation in one variable.
+  equation in one variable, stated on `ℝ`.
 
 ## Implementation notes
 
@@ -93,12 +98,15 @@ a box; no inequality has to be proved by hand.
   `ConvexAnalysis.DyadicInterval.ofInterval`, which fails on unbounded intervals; therefore the
   bridge lemmas are stated for results whose conversion is defined, and no lemma about the
   boundedness of the tactic's results is needed.
-* The Krawczyk test. `ConvexAnalysis.intervalKrawczyk` uses the exact value `F(x₀)` and exact
-  real interval arithmetic; the dyadic operator encloses `F(x₀)` by evaluating on a dyadic interval
-  around `x₀` and is proved to enclose the Krawczyk operator `ConvexAnalysis.krawczyk` directly, by
-  the inclusion property of each operation. The box is rational and is enclosed in a dyadic box
-  for the computation of the slopes; the operator is compared with the rational box. The
-  dimension is `Fin n`, so that sums are folds over `List.finRange n`, which the kernel evaluates.
+* The Krawczyk test. The dyadic operator `ConvexAnalysis.DyadicInterval.krawczyk` is the
+  interval Krawczyk operator `ConvexAnalysis.intervalKrawczyk` computed with dyadic endpoints:
+  `F(x₀)` is enclosed by evaluating `F` on a dyadic interval around `x₀`, and each operation
+  contains the corresponding real interval operation point by point. So the test is the
+  real-interval statement `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv` with
+  computed inputs, and no part of the Krawczyk argument is proved twice. The box is rational and
+  is enclosed in a dyadic box for the computation of the slopes; the operator is compared with
+  the rational box. The dimension is `Fin n`, so that sums are folds over `List.finRange n`, which
+  the kernel evaluates.
 * Kernel evaluation. The test is a `Bool` computed by `decide +kernel`, without native code; the
   examples in `ConvexAnalysis.ComputerAssistedProofs` (precision `2⁻⁶⁰`, boxes of radius down to
   `10⁻¹⁵`, up to four variables) are checked by the kernel in `0.03`–`0.35` seconds each.
@@ -138,12 +146,6 @@ theorem le_of_ofInclusion_of_forall_mem (hK : ofInclusion Dyadic.toReal K = some
     (h : ∀ y ∈ Y, y ∈ K) : Y ≤ Z :=
   le_of_forall_mem fun y hy ↦ (mem_ofInclusion_iff hK).2 (h y hy)
 
-/-- The points of an interval `I` of the `inclusion` tactic with dyadic endpoints are the points
-of its conversion. -/
-theorem mem_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X) {x : ℝ} (hx : x ∈ X) :
-    x ∈ I :=
-  (mem_ofInclusion_iff hI).1 hx
-
 /-- **Rational constants** of the `inclusion` tactic (`Inclusion.IntervalDyadicReal.rat`): the
 dyadic interval of a rational number `q` contains `q`. -/
 theorem ratCast_mem_of_ofInclusion {q : ℚ} (hZ : ofInclusion Dyadic.toReal (rat q prec) = some Z) :
@@ -154,7 +156,7 @@ theorem ratCast_mem_of_ofInclusion {q : ℚ} (hZ : ofInclusion Dyadic.toReal (ra
 endpoints rounded outward to multiples of `2⁻ᵖʳᵉᶜ`) contains the interval it rounds. -/
 theorem le_of_ofInclusion_roundOut (hI : ofInclusion Dyadic.toReal I = some X)
     (hZ : ofInclusion Dyadic.toReal (roundOut I prec) = some Z) : X ≤ Z :=
-  le_of_ofInclusion_of_forall_mem hZ fun _ hx ↦ roundOut_mem (mem_of_ofInclusion hI hx) prec
+  le_of_ofInclusion_of_forall_mem hZ fun _ hx ↦ roundOut_mem ((mem_ofInclusion_iff hI).1 hx) prec
 
 /-- **The exponential of the `inclusion` tactic is an outward rounding**: the dyadic interval
 `Inclusion.IntervalDyadicReal.exp I prec` (Taylor series with remainder bound at the endpoints),
@@ -162,7 +164,7 @@ whenever its conversion is defined, contains the exact interval exponential
 `ConvexAnalysis.IntervalArith.exp` of the conversion of `I`. -/
 theorem exp_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X)
     (hZ : ofInclusion Dyadic.toReal (IntervalDyadicReal.exp I prec) = some Z) : exp X ≤ Z :=
-  exp_le_iff.2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (exp_mem (mem_of_ofInclusion hI hx) prec)
+  exp_le_iff.2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (exp_mem ((mem_ofInclusion_iff hI).1 hx) prec)
 
 /-- **The logarithm of the `inclusion` tactic is an outward rounding**: for an interval of
 positive numbers, the dyadic interval `Inclusion.IntervalDyadicReal.log I prec`, whenever its
@@ -171,7 +173,8 @@ conversion is defined, contains the exact interval logarithm `ConvexAnalysis.Int
 `log x = log |x|`; the library's logarithm needs positivity.) -/
 theorem log_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X) (h : 0 < X.fst)
     (hZ : ofInclusion Dyadic.toReal (IntervalDyadicReal.log I prec) = some Z) : log X h ≤ Z :=
-  (log_le_iff h).2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (log_mem prec (mem_of_ofInclusion hI hx))
+  (log_le_iff h).2 fun _ hx ↦
+    (mem_ofInclusion_iff hZ).2 (log_mem prec ((mem_ofInclusion_iff hI).1 hx))
 
 /-- **The square root of the `inclusion` tactic is an outward rounding**: the dyadic interval
 `Inclusion.IntervalDyadicReal.sqrt I prec` (from `Nat.sqrt` of the scaled endpoints), whenever its
@@ -179,7 +182,8 @@ conversion is defined, contains the exact interval square root `ConvexAnalysis.I
 No sign condition is needed, since both use Mathlib's `Real.sqrt`. -/
 theorem sqrt_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X)
     (hZ : ofInclusion Dyadic.toReal (IntervalDyadicReal.sqrt I prec) = some Z) : sqrt X ≤ Z :=
-  sqrt_le_iff.2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (sqrt_mem prec (mem_of_ofInclusion hI hx))
+  sqrt_le_iff.2 fun _ hx ↦
+    (mem_ofInclusion_iff hZ).2 (sqrt_mem prec ((mem_ofInclusion_iff hI).1 hx))
 
 /-- **The power of the `inclusion` tactic is an outward rounding**: the dyadic interval
 `I.pow k` (`Inclusion.Interval.pow`, exact on the dyadic endpoints, with the case of an even
@@ -187,7 +191,7 @@ power of an interval containing `0`), whenever its conversion is defined, contai
 interval power `ConvexAnalysis.IntervalArith.pow`. -/
 theorem pow_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X) (k : ℕ)
     (hZ : ofInclusion Dyadic.toReal (I.pow k) = some Z) : pow X k ≤ Z :=
-  (pow_le_iff k).2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (pow_mem k (mem_of_ofInclusion hI hx))
+  (pow_le_iff k).2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (pow_mem k ((mem_ofInclusion_iff hI).1 hx))
 
 end IntervalArith
 
@@ -263,7 +267,7 @@ theorem inv_le_of_ofInclusion {I : Inclusion.Interval Dyadic} {X Z : NonemptyInt
     IntervalArith.inv X h ≤ Z :=
   (IntervalArith.inv_le_iff h).2 fun _ hx ↦
     (IntervalArith.mem_ofInclusion_iff hZ).2
-      (DyadicInterval.inv_mem (IntervalArith.mem_of_ofInclusion hI hx) prec)
+      (DyadicInterval.inv_mem ((IntervalArith.mem_ofInclusion_iff hI).1 hx) prec)
 
 /-! ### Intervals with dyadic endpoints -/
 
@@ -313,12 +317,6 @@ theorem mem_toReal_iff : x ∈ toReal D ↔ x ∈ toInterval D :=
 /-- If `ofInterval I = some D`, the points of `toReal D` are the real points of `I`. -/
 theorem mem_toReal_iff_of_ofInterval (h : ofInterval I = some D) : x ∈ toReal D ↔ x ∈ I :=
   IntervalArith.mem_ofInclusion_iff (ofInclusion_of_ofInterval h)
-
-/-- An interval of reals lies in `toReal D` if `ofInterval I = some D` and all its points lie in
-`I`. -/
-theorem le_toReal_of_ofInterval {X : NonemptyInterval ℝ} (h : ofInterval I = some D)
-    (hX : ∀ x ∈ X, x ∈ I) : X ≤ toReal D :=
-  IntervalArith.le_of_ofInclusion_of_forall_mem (ofInclusion_of_ofInterval h) hX
 
 /-- The dyadic interval `[⌊a⌋, ⌈b⌉]` (endpoints rounded outward to multiples of `2⁻ᵖʳᵉᶜ`) for
 rational `a`, `b`; it contains `[a, b]`. If `b < a`, the upper endpoint is raised to the lower
@@ -576,29 +574,18 @@ addition. -/
 protected def sum (f : Fin n → Inclusion.Interval Dyadic) : Inclusion.Interval Dyadic :=
   (List.finRange n).foldr (fun j acc ↦ (f j).add acc) (Interval.singleton 0)
 
-/-- The **inclusion property** of `ConvexAnalysis.DyadicInterval.sum`. -/
-theorem sum_mem_sum {f : Fin n → Inclusion.Interval Dyadic} {x : Fin n → ℝ}
-    (h : ∀ j, x j ∈ f j) : ∑ j, x j ∈ DyadicInterval.sum f := by
-  rw [Fin.sum_univ_def, DyadicInterval.sum]
-  induction List.finRange n with
-  | nil =>
-    have h0 := Interval.mem_map_singleton (0 : Dyadic) Dyadic.toReal
-    rw [Dyadic.toReal_zero] at h0
-    simpa [mem_iff_mem_map] using h0
-  | cons j l ih => simpa using add_mem (h j) ih
-
-/-- `inside I a b`: the interval `I` of the `inclusion` tactic is bounded, and its dyadic
+/-- `isInside I a b`: the interval `I` of the `inclusion` tactic is bounded, and its dyadic
 endpoints lie strictly between the rationals `a` and `b`. -/
-def inside (I : Inclusion.Interval Dyadic) (a b : ℚ) : Bool :=
+def isInside (I : Inclusion.Interval Dyadic) (a b : ℚ) : Bool :=
   match I with
   | ⟨some l, some u⟩ => decide (a < l.toRat ∧ u.toRat < b)
   | _ => false
 
-/-- The points of an interval `I` with `inside I a b` lie in the open interval `(a, b)`. -/
-theorem mem_Ioo_of_inside {I : Inclusion.Interval Dyadic} {a b : ℚ} (h : inside I a b = true)
-    {x : ℝ} (hx : x ∈ I) : x ∈ Ioo (a : ℝ) b := by
+/-- The points of an interval `I` with `isInside I a b` lie in the open interval `(a, b)`. -/
+theorem mem_Ioo_of_isInside {I : Inclusion.Interval Dyadic} {a b : ℚ}
+    (h : isInside I a b = true) {x : ℝ} (hx : x ∈ I) : x ∈ Ioo (a : ℝ) b := by
   rw [mem_iff_mem_map, Interval.mem_map_iff] at hx
-  rcases I with ⟨_ | l, _ | u⟩ <;> simp only [inside, Bool.false_eq_true] at h
+  rcases I with ⟨_ | l, _ | u⟩ <;> simp only [isInside, Bool.false_eq_true] at h
   rw [decide_eq_true_eq] at h
   have hl := hx.1 l rfl
   have hu := hx.2 u rfl
@@ -608,7 +595,8 @@ theorem mem_Ioo_of_inside {I : Inclusion.Interval Dyadic} {a b : ℚ} (h : insid
 /-- The `i`-th side of the **Krawczyk operator** `x₀ - Y F(x₀) + (1 - Y M) (X - x₀)` in dyadic
 interval arithmetic, for enclosures `Fx₀ k` of the values `F k (x₀)`, an interval matrix `M`,
 a rational matrix `Y`, a rational point `x₀` and a box `X`; products are rounded outward to
-multiples of `2⁻ᵖʳᵉᶜ`. -/
+multiples of `2⁻ᵖʳᵉᶜ`. It encloses the interval Krawczyk operator `ConvexAnalysis.intervalKrawczyk`
+(`ConvexAnalysis.DyadicInterval.mem_krawczyk_of_mem_intervalKrawczyk`). -/
 protected def krawczyk (prec : ℕ) (Fx₀ : Fin n → Inclusion.Interval Dyadic)
     (M : Fin n → Fin n → Inclusion.Interval Dyadic) (Y : Matrix (Fin n) (Fin n) ℚ)
     (x₀ : Fin n → ℚ) (X : Fin n → Inclusion.Interval Dyadic) (i : Fin n) :
@@ -619,29 +607,80 @@ protected def krawczyk (prec : ℕ) (Fx₀ : Fin n → Inclusion.Interval Dyadic
       (DyadicInterval.sum fun k ↦ roundOut ((rat (Y i k) prec).mul (M k j)) prec)).mul
         ((X j).sub (rat (x₀ j) prec))) prec)
 
-/-- The **inclusion property** of `ConvexAnalysis.DyadicInterval.krawczyk`: if the intervals
-enclose `F k (x₀)`, the entries of a matrix `A` and the coordinates of a point `x`, then the
-`i`-th coordinate of `x₀ - Y F(x₀) + (1 - Y A) (x - x₀)` lies in the `i`-th side. -/
-protected theorem mem_krawczyk {prec : ℕ} {Fx₀ : Fin n → Inclusion.Interval Dyadic}
+/-! The operations of real interval arithmetic and of the `inclusion` tactic, compared point by
+point: if the real arguments lie in the tactic's arguments, so does the real result. -/
+
+section Enclose
+
+variable {R₁ R₂ : NonemptyInterval ℝ} {I₁ I₂ : Inclusion.Interval Dyadic}
+
+/-- A rational point interval lies in the tactic's interval of the rational. -/
+private theorem forall_mem_pure {q : ℚ} (prec : ℕ) :
+    ∀ y ∈ NonemptyInterval.pure (q : ℝ), y ∈ rat q prec := fun _ hy ↦
+  (NonemptyInterval.mem_pure.1 hy) ▸ ratCast_mem q prec
+
+/-- Interval addition, compared with the tactic's addition. -/
+private theorem forall_mem_add (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
+    ∀ y ∈ R₁ + R₂, y ∈ I₁.add I₂ := by
+  intro y hy
+  rw [← SetLike.mem_coe, IntervalArith.coe_add] at hy
+  obtain ⟨a, ha, b, hb, rfl⟩ := hy
+  exact add_mem (h₁ a ha) (h₂ b hb)
+
+/-- Interval subtraction, compared with the tactic's subtraction. -/
+private theorem forall_mem_sub (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
+    ∀ y ∈ R₁ - R₂, y ∈ I₁.sub I₂ := by
+  intro y hy
+  rw [sub_eq_add_neg, ← SetLike.mem_coe, IntervalArith.coe_add, IntervalArith.coe_neg] at hy
+  obtain ⟨a, ha, b, hb, rfl⟩ := hy
+  simpa [sub_eq_add_neg] using sub_mem (h₁ a ha) (h₂ (-b) hb)
+
+/-- Interval multiplication, compared with the tactic's multiplication rounded outward. -/
+private theorem forall_mem_roundOut_mul (prec : ℕ) (h₁ : ∀ y ∈ R₁, y ∈ I₁)
+    (h₂ : ∀ y ∈ R₂, y ∈ I₂) : ∀ y ∈ IntervalArith.mul R₁ R₂, y ∈ roundOut (I₁.mul I₂) prec := by
+  intro y hy
+  rw [← SetLike.mem_coe, IntervalArith.coe_mul] at hy
+  obtain ⟨a, ha, b, hb, rfl⟩ := hy
+  exact roundOut_mem (mul_mem (h₁ a ha) (h₂ b hb)) prec
+
+/-- Sums of intervals, compared with `ConvexAnalysis.DyadicInterval.sum`. -/
+private theorem forall_mem_sum {R : Fin n → NonemptyInterval ℝ}
+    {f : Fin n → Inclusion.Interval Dyadic} (h : ∀ j, ∀ y ∈ R j, y ∈ f j) :
+    ∀ y ∈ ∑ j, R j, y ∈ DyadicInterval.sum f := by
+  rw [Fin.sum_univ_def, DyadicInterval.sum]
+  induction List.finRange n with
+  | nil =>
+    intro y hy
+    have h0 := Interval.mem_map_singleton (0 : Dyadic) Dyadic.toReal
+    rw [Dyadic.toReal_zero] at h0
+    rw [List.map_nil, List.sum_nil, ← NonemptyInterval.pure_zero,
+      NonemptyInterval.mem_pure] at hy
+    simpa [mem_iff_mem_map, hy] using h0
+  | cons j l ih =>
+    rw [List.map_cons, List.sum_cons, List.foldr_cons]
+    exact forall_mem_add (h j) ih
+
+end Enclose
+
+/-- **The dyadic Krawczyk operator encloses the interval Krawczyk operator**: if the points of
+the real intervals `Fr k`, `Mr k j` and `Xr j` lie in the dyadic intervals `Fx₀ k`, `M k j` and
+`X j`, then every point of the side `i` of `ConvexAnalysis.intervalKrawczyk` with the rational
+matrix `Y` and point `x₀` lies in the side `i` of `ConvexAnalysis.DyadicInterval.krawczyk`. -/
+theorem mem_krawczyk_of_mem_intervalKrawczyk {prec : ℕ} {Fx₀ : Fin n → Inclusion.Interval Dyadic}
     {M : Fin n → Fin n → Inclusion.Interval Dyadic} {Y : Matrix (Fin n) (Fin n) ℚ}
-    {x₀ : Fin n → ℚ} {X : Fin n → Inclusion.Interval Dyadic} {f : Fin n → ℝ}
-    {A : Matrix (Fin n) (Fin n) ℝ} {x : Fin n → ℝ} (hf : ∀ k, f k ∈ Fx₀ k)
-    (hA : ∀ k j, A k j ∈ M k j) (hx : ∀ j, x j ∈ X j) (i : Fin n) :
-    ((fun j ↦ (x₀ j : ℝ)) - Y.map (Rat.cast : ℚ → ℝ) *ᵥ f +
-      (1 - Y.map (Rat.cast : ℚ → ℝ) * A) *ᵥ (x - fun j ↦ (x₀ j : ℝ)) : Fin n → ℝ) i ∈
-        DyadicInterval.krawczyk prec Fx₀ M Y x₀ X i := by
-  have e : ((fun j ↦ (x₀ j : ℝ)) - Y.map (Rat.cast : ℚ → ℝ) *ᵥ f +
-      (1 - Y.map (Rat.cast : ℚ → ℝ) * A) *ᵥ (x - fun j ↦ (x₀ j : ℝ)) : Fin n → ℝ) i =
-        ((x₀ i : ℝ) - ∑ k, (Y i k : ℝ) * f k) +
-          ∑ j, (((if i = j then 1 else 0 : ℚ) : ℝ) - ∑ k, (Y i k : ℝ) * A k j) * (x j - x₀ j) := by
-    simp [Matrix.mulVec, dotProduct, Matrix.sub_apply, Matrix.mul_apply, Matrix.one_apply,
-      apply_ite]
-  rw [e]
-  exact add_mem (sub_mem (ratCast_mem _ prec) (sum_mem_sum fun k ↦
-    roundOut_mem (mul_mem (ratCast_mem _ prec) (hf k)) prec)) (sum_mem_sum fun j ↦
-      roundOut_mem (mul_mem (sub_mem (ratCast_mem _ prec) (sum_mem_sum fun k ↦
-        roundOut_mem (mul_mem (ratCast_mem _ prec) (hA k j)) prec))
-          (sub_mem (hx j) (ratCast_mem _ prec))) prec)
+    {x₀ : Fin n → ℚ} {X : Fin n → Inclusion.Interval Dyadic} {Fr Xr : Fin n → NonemptyInterval ℝ}
+    {Mr : Fin n → Fin n → NonemptyInterval ℝ} (hF : ∀ k, ∀ y ∈ Fr k, y ∈ Fx₀ k)
+    (hM : ∀ k j, ∀ y ∈ Mr k j, y ∈ M k j) (hX : ∀ j, ∀ y ∈ Xr j, y ∈ X j) (i : Fin n) :
+    ∀ y ∈ intervalKrawczyk Fr Mr (Y.map (Rat.cast : ℚ → ℝ)) (fun j ↦ (x₀ j : ℝ)) Xr i,
+      y ∈ DyadicInterval.krawczyk prec Fx₀ M Y x₀ X i := by
+  have h1 : ∀ j, (1 : Matrix (Fin n) (Fin n) ℝ) i j = ((if i = j then 1 else 0 : ℚ) : ℝ) :=
+    fun j ↦ by rw [Matrix.one_apply]; split_ifs <;> simp
+  simp only [intervalKrawczyk, Matrix.map_apply, h1]
+  exact forall_mem_add (forall_mem_sub (forall_mem_pure prec) (forall_mem_sum fun k ↦
+    forall_mem_roundOut_mul prec (forall_mem_pure prec) (hF k))) (forall_mem_sum fun j ↦
+      forall_mem_roundOut_mul prec (forall_mem_sub (forall_mem_pure prec) (forall_mem_sum fun k ↦
+        forall_mem_roundOut_mul prec (forall_mem_pure prec) (hM k j)))
+          (forall_mem_sub (hX j) (forall_mem_pure prec)))
 
 end DyadicInterval
 
@@ -669,7 +708,8 @@ def krawczykTest (prec : ℕ) (F : Fin n → RatArithExpr (Fin n)) (lo hi x₀ :
   (List.finRange n).all fun i ↦
     decide (lo i ≤ x₀ i ∧ x₀ i ≤ hi i) && (Fx₀ i).isSome &&
       (List.finRange n).all (fun j ↦ (M i j).isSome) &&
-      inside (DyadicInterval.krawczyk prec (fun k ↦ (Fx₀ k).elim (Interval.univ Dyadic) toInterval)
+      isInside (DyadicInterval.krawczyk prec
+        (fun k ↦ (Fx₀ k).elim (Interval.univ Dyadic) toInterval)
         (fun k j ↦ (M k j).elim (Interval.univ Dyadic) toInterval) Y x₀
         (fun j ↦ toInterval (X j)) i) (lo i) (hi i)
 
@@ -677,13 +717,13 @@ def krawczykTest (prec : ℕ) (F : Fin n → RatArithExpr (Fin n)) (lo hi x₀ :
 `ConvexAnalysis.RatArithExpr.krawczykTest` succeeds, the system of equations
 `(F k).toArithExpr.eval x = 0` has exactly one solution `x` in the box `[lo, hi]`. Nothing else
 is assumed: differentiability, the slope enclosure and the inclusion of the Krawczyk operator in
-the interior of the box follow from the computation
-(`ConvexAnalysis.RatArithExpr.isRoundedEval_dyadicEval`,
-`ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`), so the hypothesis can be proved by
+the interior of the box follow from the computation, so the hypothesis can be proved by
 `decide +kernel`. This is the strict Krawczyk test
-([Neumaier, Theorem 5.1.8 (iii)][Neumaier1990],
-`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior`) with the slopes from interval
-differentiation and the operator computed in dyadic interval arithmetic. -/
+([Neumaier, Theorem 5.1.8 (iii)][Neumaier1990]) in the form
+`ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, with slopes from interval
+differentiation and all inputs computed in dyadic interval arithmetic
+(`ConvexAnalysis.RatArithExpr.isRoundedEval_dyadicEval`,
+`ConvexAnalysis.DyadicInterval.mem_krawczyk_of_mem_intervalKrawczyk`). -/
 theorem existsUnique_eq_zero_of_krawczykTest {prec : ℕ} {F : Fin n → RatArithExpr (Fin n)}
     {lo hi x₀ : Fin n → ℚ} {Y : Matrix (Fin n) (Fin n) ℚ}
     (h : krawczykTest prec F lo hi x₀ Y = true) :
@@ -700,34 +740,31 @@ theorem existsUnique_eq_zero_of_krawczykTest {prec : ℕ} {F : Fin n → RatArit
   choose DM hDM using hM
   have hK := fun i ↦ (h i).2
   simp only [hDF, hDM, Option.elim] at hK
-  set f : (Fin n → ℝ) → Fin n → ℝ := fun x k ↦ (F k).toArithExpr.eval x
-  set Xd : Fin n → NonemptyInterval ℝ := fun i ↦ toReal (ofRat (lo i) (hi i) prec)
   have hab : (fun i ↦ (lo i : ℝ)) ≤ fun i ↦ (hi i : ℝ) := fun i ↦
     Rat.cast_le.2 ((hx₀ i).1.trans (hx₀ i).2)
-  have hsub : Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)) ⊆ IntervalArith.box Xd :=
-    fun x hx ↦ IntervalArith.mem_box.2 fun i ↦ mem_toReal_ofRat prec (hx.1 i) (hx.2 i)
-  have hMr : ∀ k j, ArithExpr.IsRoundedEval Xd (ArithExpr.pderiv j (F k).toArithExpr)
+  let Xr : Fin n → NonemptyInterval ℝ := fun i ↦ ⟨((lo i : ℝ), (hi i : ℝ)), hab i⟩
+  have hXd : ∀ i, ∀ x ∈ Xr i, x ∈ toReal (ofRat (lo i) (hi i) prec) := fun i _ hx ↦
+    mem_toReal_ofRat prec hx.1 hx.2
+  have hMr : ∀ k j, ArithExpr.IsRoundedEval Xr (ArithExpr.pderiv j (F k).toArithExpr)
       (toReal (DM k j)) := fun k j ↦ by
     rw [← toArithExpr_pderiv]
-    exact isRoundedEval_dyadicEval_toReal (hDM k j)
-  have hslope := (isSlopeEnclosure_of_isRoundedEval_pderiv hMr).mono subset_rfl hsub
-  have hcont := (continuousOn_of_isRoundedEval_pderiv hMr).mono hsub
-  have hx₀' : (fun i ↦ (x₀ i : ℝ)) ∈ Icc (fun i ↦ (lo i : ℝ)) (fun i ↦ (hi i : ℝ)) :=
-    ⟨fun i ↦ Rat.cast_le.2 (hx₀ i).1, fun i ↦ Rat.cast_le.2 (hx₀ i).2⟩
-  refine existsUnique_eq_zero_of_krawczyk_subset_interior (Y := Y.map (Rat.cast : ℚ → ℝ)) hab
-    hcont hslope hx₀' fun z hz ↦ ?_
-  obtain ⟨A, hA, x, hx, rfl⟩ := mem_krawczyk.1 hz
-  rw [interior_Icc_pi]
-  refine fun i _ ↦ mem_Ioo_of_inside (hK i) (DyadicInterval.mem_krawczyk (fun k ↦ ?_)
-    (fun k j ↦ mem_toReal_iff.1 (hA k j)) (fun j ↦ mem_toReal_iff.1 ?_) i)
-  · refine mem_toReal_iff.1 (eval_mem_of_dyadicEval (fun _ ↦ le_rfl) (hDF k) ?_)
-    exact IntervalArith.mem_box.2 fun i ↦ mem_toReal_ofRat prec le_rfl le_rfl
-  · exact IntervalArith.mem_box.1 (hsub hx) j
+    exact isRoundedEval_dyadicEval (fun i ↦ IntervalArith.le_of_forall_mem (hXd i)) (hDM k j)
+  have hFx₀ : ∀ k, (F k).toArithExpr.eval (fun i ↦ (x₀ i : ℝ)) ∈ toReal (DF k) := fun k ↦
+    eval_mem_of_dyadicEval (fun _ ↦ le_rfl) (hDF k)
+      (IntervalArith.mem_box.2 fun i ↦ mem_toReal_ofRat prec le_rfl le_rfl)
+  refine existsUnique_eq_zero_of_intervalKrawczyk_pderiv (Y := Y.map (Rat.cast : ℚ → ℝ)) hMr
+    ⟨fun i ↦ Rat.cast_le.2 (hx₀ i).1, fun i ↦ Rat.cast_le.2 (hx₀ i).2⟩ hFx₀ fun i ↦ ?_
+  have hI := fun y hy ↦ mem_Ioo_of_isInside (hK i) (mem_krawczyk_of_mem_intervalKrawczyk
+    (fun k _ hy ↦ mem_toReal_iff.1 hy) (fun k j _ hy ↦ mem_toReal_iff.1 hy)
+    (fun j y hy ↦ mem_toReal_iff.1 (hXd j y hy)) i y hy)
+  exact ⟨(hI _ (IntervalArith.fst_mem _)).1, (hI _ (IntervalArith.snd_mem _)).2⟩
 
 /-- **The dyadic Krawczyk test for one equation** `e(x) = 0` in one real variable (the case
-`n = 1` of `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`): if the test
-succeeds with the rational interval `[lo, hi]`, the point `x₀` and the approximate inverse `y` of
-`e'(x₀)`, then `e(x) = 0` has exactly one solution in `[lo, hi]`. -/
+`n = 1` of `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`, stated on `ℝ`
+instead of `Fin 1 → ℝ`, with the suffix `_real` as in
+`ConvexAnalysis.existsUnique_eq_zero_of_radii_polynomial_real`): if the test succeeds with the
+rational interval `[lo, hi]`, the point `x₀` and the approximate inverse `y` of `e'(x₀)`, then
+`e(x) = 0` has exactly one solution in `[lo, hi]`. -/
 theorem existsUnique_eq_zero_of_krawczykTest_real {prec : ℕ} {e : RatArithExpr (Fin 1)}
     {lo hi x₀ y : ℚ} (h : krawczykTest prec (fun _ ↦ e) (fun _ ↦ lo) (fun _ ↦ hi) (fun _ ↦ x₀)
       (fun _ _ ↦ y) = true) :

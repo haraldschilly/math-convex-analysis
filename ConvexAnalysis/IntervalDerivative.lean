@@ -20,8 +20,11 @@ derivatives or slopes. This file computes them automatically for arithmetic expr
 arithmetic expression, so its natural interval extension, or any evaluation of it with outward
 rounding, encloses the partial derivative of `e` on a box by the fundamental theorem of interval
 arithmetic. With these derivative enclosures the mean value form encloses the range, interval
-branch and bound with the mean value form converges, and the interval Krawczyk and interval Newton
-tests need no hypothesis besides the computed inclusion.
+branch and bound with the mean value form converges, and the interval matrix of the computed
+partial derivatives of a system encloses its slopes. So the interval Krawczyk test needs no
+hypothesis besides the computed inclusion; the interval Newton test needs in addition that every
+matrix of the interval matrix is invertible, and its operator is the exact Newton set, not a
+computed hull.
 
 ## Main definitions
 
@@ -29,7 +32,7 @@ tests need no hypothesis besides the computed inclusion.
   to the variable `x i` (sum, product, chain and power rules, `exp' = exp`, `log' = x⁻¹`,
   `√' = (2 √x)⁻¹`, `(x⁻¹)' = -(x⁻¹)²`), without simplification.
 * `ConvexAnalysis.ArithExpr.IsSmoothAt x e`: no inverse, logarithm or square root in `e` has the
-  argument `0` at `x`.
+  argument `0` at `x`, a syntactic condition sufficient for smoothness.
 * `ConvexAnalysis.ArithExpr.intervalGradient e X`: the natural interval extensions of the partial
   derivatives on the box `X`, used as derivative enclosures in branch and bound.
 
@@ -56,20 +59,24 @@ tests need no hypothesis besides the computed inclusion.
   **interval branch and bound** with it converges.
 * `ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`: the interval matrix of computed
   partial derivatives of a system `F : ι → ArithExpr ι` **encloses the slopes** on the box;
-  `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv`,
-  `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset_pderiv`: the **interval Krawczyk
-  and interval Newton tests** with automatically computed slopes.
+  `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv`: the **interval Krawczyk
+  test** with automatically computed slopes and an enclosure of `F(x₀)`, whose hypotheses
+  besides `x₀ ∈ X` are computed inclusions;
+  `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset_pderiv`: the **interval Newton
+  test** with these slopes, which also assumes that every matrix of the interval matrix is
+  invertible and that the exact Newton set lies in the box.
 
 ## Implementation notes
 
 * Symbolic differentiation or automatic differentiation. Forward-mode automatic differentiation
   in interval arithmetic ([Rall1981]; the recursive differentiation of
-  [Neumaier, Section 2.2][Neumaier1990]) evaluates pairs (value, derivative) of intervals. The
-  natural interval extension of `ArithExpr.pderiv i e` computes the same intervals as forward
-  mode with the same differentiation rules, since its subexpressions are those of `e` and their
-  derivatives; only the sharing of common subexpressions is lost, which costs time but does not
-  change the results. The symbolic form is used
-  because the derivative is again an `ArithExpr`: the fundamental theorem, inclusion isotonicity,
+  [Neumaier, Section 2.2][Neumaier1990]; for Taylor coefficients,
+  [Moore–Kearfott–Cloud, Section 9.3][MooreKearfottCloud2009]) evaluates pairs (value,
+  derivative) of intervals. The natural interval extension of `ArithExpr.pderiv i e` computes the
+  same intervals as forward mode with the same differentiation rules, since its subexpressions
+  are those of `e` and their derivatives; only the sharing of common subexpressions is lost,
+  which costs time but does not change the results. The symbolic form is used because the
+  derivative is again an `ArithExpr`: the fundamental theorem, inclusion isotonicity,
   outward rounding (`ConvexAnalysis.ArithExpr.IsRoundedEval`) and the convergence theory of
   `ConvexAnalysis.IntervalArithmetic` apply to it unchanged, with no second evaluator to verify.
 * No simplification. `ArithExpr.pderiv` keeps every subexpression, also those with derivative
@@ -89,7 +96,13 @@ tests need no hypothesis besides the computed inclusion.
   computation needs an evaluator with dyadic or floating-point endpoints whose results are
   `ConvexAnalysis.ArithExpr.IsRoundedEval`. The theorems with `IsRoundedEval` hypotheses are
   stated for this use; `ConvexAnalysis.IntervalDyadic` provides such an evaluator
-  (`ConvexAnalysis.RatArithExpr.dyadicEval`) and a Krawczyk test evaluated by the kernel.
+  (`ConvexAnalysis.RatArithExpr.dyadicEval`) and a Krawczyk test evaluated by the kernel
+  (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`).
+* Not done: a computable interval Newton or Hansen–Sengupta operator, which would enclose the
+  Newton set `ConvexAnalysis.intervalNewton` by solving the interval linear system (for example
+  by Gauss–Seidel steps); `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset_pderiv`
+  asks for the inclusion of the exact Newton set and for the invertibility of every matrix of the
+  interval matrix.
 * Searches on 2026-12-01 (Mathlib `5a27f5e`): Mathlib has no automatic or symbolic
   differentiation of expressions and no derivative enclosures (`MvPolynomial.pderiv` is the
   algebraic derivative of polynomials); its `inclusion` tactic (`Mathlib/Tactic/Inclusion`)
@@ -150,8 +163,10 @@ def pderiv (i : ι) : ArithExpr ι → ArithExpr ι
 end PDeriv
 
 /-- `e.IsSmoothAt x`: every inverse, logarithm and square root in `e` is applied to a nonzero
-number at `x`. Then the real value of `e` is smooth near `x` (`ArithExpr.contDiffAt_eval`), with
-the partial derivatives given by `ArithExpr.pderiv` (`ArithExpr.hasFDerivAt_eval`). The real
+number at `x`. This syntactic condition is sufficient for smoothness, not necessary: then the real
+value of `e` is smooth near `x` (`ArithExpr.contDiffAt_eval`), with the partial derivatives given
+by `ArithExpr.pderiv` (`ArithExpr.hasFDerivAt_eval`), but for example `(x - x)⁻¹` is constant and
+not `IsSmoothAt` anywhere. The real
 value uses Mathlib's total functions, which are smooth away from `0` (`Real.log x = log |x|`, and
 `Real.sqrt x = 0` for `x < 0`); where `e` is defined (`ArithExpr.IsDefinedAt`), the condition says
 that every square root has a positive argument. -/
@@ -410,12 +425,16 @@ theorem IsRoundedEval.isSmoothAt_of_pderiv (h : IsRoundedEval X (pderiv i e) G)
   let ⟨_, hF, _⟩ := h.exists_intervalEval_le
   isSmoothAt_of_intervalEval_pderiv_eq_some hF hx
 
-/-- `e` is differentiable at the points of a box on which a partial derivative of `e` has a
-rounded evaluation; the derivative within any set is `fderiv`. -/
-private theorem hasFDerivWithinAt_of_isRoundedEval [Fintype ι]
-    (h : IsRoundedEval X (pderiv i e) G) (hx : x ∈ box X) {s : Set (ι → ℝ)} :
-    HasFDerivWithinAt (fun y ↦ e.eval y) (fderiv ℝ (fun y ↦ e.eval y) x) s x :=
-  (hasFDerivAt_eval (h.isSmoothAt_of_pderiv hx)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+/-- `e` is differentiable at the points of a box on which all partial derivatives of `e` have
+rounded evaluations; the derivative within any set is `fderiv`. (Without variables, every function
+is differentiable.) -/
+private theorem hasFDerivWithinAt_of_isRoundedEval [Fintype ι] {G : ι → NonemptyInterval ℝ}
+    (h : ∀ i, IsRoundedEval X (pderiv i e) (G i)) (hx : x ∈ box X) {s : Set (ι → ℝ)} :
+    HasFDerivWithinAt (fun y ↦ e.eval y) (fderiv ℝ (fun y ↦ e.eval y) x) s x := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact differentiable_of_subsingleton.differentiableAt.hasFDerivAt.hasFDerivWithinAt
+  · exact (hasFDerivAt_eval ((h (Classical.arbitrary ι)).isSmoothAt_of_pderiv
+      hx)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
 
 /-! ### The mean value form with automatic derivative enclosures -/
 
@@ -426,11 +445,11 @@ evaluations of the partial derivatives `ArithExpr.pderiv i e` on `X` (for exampl
 interval extensions, `ArithExpr.isRoundedEval_of_intervalEval_eq_some`) and `c ∈ X`, then
 `e(x) ∈ e(c) + ∑ i, G i · (X i - c i)` for all `x ∈ X`. No condition on `e` itself is needed:
 the derivative enclosures make `e` differentiable on `X`. -/
-theorem mem_meanValueForm_pderiv [Fintype ι] [Nonempty ι] {G : ι → NonemptyInterval ℝ}
+theorem mem_meanValueForm_pderiv [Fintype ι] {G : ι → NonemptyInterval ℝ}
     {c : ι → ℝ} (hG : ∀ i, IsRoundedEval X (pderiv i e) (G i)) (hc : c ∈ box X)
     (hx : x ∈ box X) : e.eval x ∈ meanValueForm (e.eval c) G X c :=
   mem_meanValueForm (f := fun y ↦ e.eval y)
-    (fun _ hy ↦ hasFDerivWithinAt_of_isRoundedEval (hG (Classical.arbitrary ι)) hy)
+    (fun _ hy ↦ hasFDerivWithinAt_of_isRoundedEval hG hy)
     (fun _ hy i ↦ (hG i).fderiv_eval_apply_single_mem hy) hc hx
 
 /-- **Quadratic convergence of the mean value form with interval derivatives**
@@ -440,7 +459,7 @@ such that on every subbox `X` of `X₀` both endpoints of the mean value form wi
 interval extensions `G i` of the partial derivatives on `X` are within `n L (width X)²` of values
 of `e` on `X`. The derivative enclosures converge linearly
 (`ArithExpr.exists_length_intervalEval_pderiv_le`), with no condition on square roots. -/
-theorem exists_meanValueForm_pderiv_approx [Fintype ι] [Nonempty ι]
+theorem exists_meanValueForm_pderiv_approx [Fintype ι]
     {G₀ : ι → NonemptyInterval ℝ} (h₀ : ∀ i, (pderiv i e).intervalEval X₀ = some (G₀ i)) :
     ∃ L, ∀ X ≤ X₀, ∀ G : ι → NonemptyInterval ℝ,
       (∀ i, (pderiv i e).intervalEval X = some (G i)) → ∀ c ∈ box X,
@@ -454,7 +473,7 @@ theorem exists_meanValueForm_pderiv_approx [Fintype ι] [Nonempty ι]
     (hC i X hX (G i) (hG i)).trans (mul_le_mul_of_nonneg_right
       (Finset.single_le_sum (fun j _ ↦ hC0 j) (Finset.mem_univ i)) (width_nonneg X))
   have hf := fun y (hy : y ∈ box X) ↦ hasFDerivWithinAt_of_isRoundedEval (s := box X)
-    (isRoundedEval_of_intervalEval_eq_some (hG (Classical.arbitrary ι))) hy
+    (fun i ↦ isRoundedEval_of_intervalEval_eq_some (hG i)) hy
   have hG' := fun y (hy : y ∈ box X) i ↦ fderiv_eval_apply_single_mem (hG i) hy
   exact ⟨exists_le_fst_meanValueForm hf hG' hc hGw, exists_snd_meanValueForm_le hf hG' hc hGw⟩
 
@@ -564,28 +583,37 @@ theorem continuousOn_of_isRoundedEval_pderiv
 
 /-- **The interval Krawczyk test with automatic derivatives**: let `F : ι → ArithExpr ι` be a
 system of expressions, `M k j` a rounded evaluation on the box `X` of the partial derivative
-`ArithExpr.pderiv j (F k)` (for example its natural interval extension), `x₀ ∈ X` and `Y` any
-matrix. If the interval Krawczyk operator `ConvexAnalysis.intervalKrawczyk` with the interval
-matrix `M` lies in the interior of `X`, side by side, then the system `F x = 0` has exactly one
-solution in `X`. Besides the computed inclusions, nothing is assumed: differentiability and the
+`ArithExpr.pderiv j (F k)` (for example its natural interval extension), `x₀ ∈ X`, `Fx₀` an
+interval vector enclosing `F(x₀)` (for example rounded evaluations of `F k` on the point box of
+`x₀`, by `ConvexAnalysis.ArithExpr.IsRoundedEval.eval_mem`) and `Y` any matrix. If the interval
+Krawczyk operator `ConvexAnalysis.intervalKrawczyk` with `Fx₀` and the interval matrix `M` lies in
+the interior of `X`, side by side, then the system `F x = 0` has exactly one solution in `X`.
+Besides `x₀ ∈ X` and the computed inclusions, nothing is assumed: differentiability and the
 slope enclosure follow (`ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`). This is the
 strict Krawczyk test ([Neumaier, Theorem 5.1.8 (iii)][Neumaier1990], see
-`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior`) in the form in which it is
-computed. -/
-theorem existsUnique_eq_zero_of_intervalKrawczyk_pderiv {Y : Matrix ι ι ℝ}
-    (hM : ∀ k j, IsRoundedEval X (pderiv j (F k)) (M k j)) (hx₀ : x₀ ∈ box X)
-    (hK : ∀ i, (X i).fst < (intervalKrawczyk (fun x k ↦ (F k).eval x) M Y x₀ X i).fst ∧
-      (intervalKrawczyk (fun x k ↦ (F k).eval x) M Y x₀ X i).snd < (X i).snd) :
+`ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior`) with the operator in real
+interval arithmetic, which is not computable itself; with dyadic endpoints it is computed by
+`ConvexAnalysis.RatArithExpr.krawczykTest`, and
+`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest` is the form for a computed
+result. -/
+theorem existsUnique_eq_zero_of_intervalKrawczyk_pderiv {Fx₀ : ι → NonemptyInterval ℝ}
+    {Y : Matrix ι ι ℝ} (hM : ∀ k j, IsRoundedEval X (pderiv j (F k)) (M k j))
+    (hx₀ : x₀ ∈ box X) (hFx₀ : ∀ k, (F k).eval x₀ ∈ Fx₀ k)
+    (hK : ∀ i, (X i).fst < (intervalKrawczyk Fx₀ M Y x₀ X i).fst ∧
+      (intervalKrawczyk Fx₀ M Y x₀ X i).snd < (X i).snd) :
     ∃! x, x ∈ box X ∧ (fun k ↦ (F k).eval x) = 0 :=
   existsUnique_eq_zero_of_intervalKrawczyk (continuousOn_of_isRoundedEval_pderiv hM)
-    (isSlopeEnclosure_of_isRoundedEval_pderiv hM) hx₀ hK
+    (isSlopeEnclosure_of_isRoundedEval_pderiv hM) hx₀ hFx₀ hK
 
 /-- **The interval Newton test with automatic derivatives**: with `M` as in
 `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, if every matrix in the interval
 matrix `M` is invertible, `x₀ ∈ X` and the interval Newton operator
 `ConvexAnalysis.intervalNewton` of `M` lies in `X`, then the system `F x = 0` has exactly one
 solution in `X`. This is `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset` with the
-slope enclosure `ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`. -/
+slope enclosure `ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`. Unlike the Krawczyk
+test, the invertibility `hunit` is a hypothesis, and `hN` is the inclusion of the exact Newton
+set, not of a computed hull: a computable interval Newton or Hansen–Sengupta operator is not part
+of the library. -/
 theorem existsUnique_eq_zero_of_intervalNewton_subset_pderiv
     (hM : ∀ k j, IsRoundedEval X (pderiv j (F k)) (M k j))
     (hunit : ∀ A : Matrix ι ι ℝ, (∀ k j, A k j ∈ M k j) → IsUnit A) (hx₀ : x₀ ∈ box X)

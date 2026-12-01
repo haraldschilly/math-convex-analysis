@@ -36,8 +36,8 @@ depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
 * `ConvexAnalysis.radiiPolynomial a b Y r`: the quadratic radii polynomial `a r² - b r + Y`.
 * `ConvexAnalysis.radiiPolynomialRoot a b Y`: its zero `2 Y / (b + √(b² - 4 a Y))`, the smaller
   zero for `a > 0`.
-* `ConvexAnalysis.intervalKrawczyk f M Y x₀ X`: the Krawczyk operator evaluated in interval
-  arithmetic, for an interval matrix `M` and a box `X`.
+* `ConvexAnalysis.intervalKrawczyk Fx₀ M Y x₀ X`: the Krawczyk operator evaluated in interval
+  arithmetic, for an enclosure `Fx₀` of `f(x₀)`, an interval matrix `M` and a box `X`.
 
 ## Main statements
 
@@ -76,7 +76,7 @@ depend on `r`; in the common case `Z(r) = Z₀ + Z₁ r` the polynomial
 * `ConvexAnalysis.krawczyk_subset_box_intervalKrawczyk`: the interval Krawczyk operator encloses
   the Krawczyk operator `ConvexAnalysis.krawczyk` of `ConvexAnalysis.IntervalNewton`, and
   `ConvexAnalysis.existsUnique_eq_zero_of_intervalKrawczyk` is the Krawczyk test with the operator
-  computed in interval arithmetic.
+  computed in interval arithmetic, from an enclosure of `f(x₀)`.
 
 ## Implementation notes
 
@@ -722,32 +722,42 @@ theorem existsUnique_eq_zero_of_krawczyk_ball (hr0 : 0 ≤ r) (hf : ContinuousOn
   · rw [← closedBall_eq_Icc_pi x₀ hr0]
     exact mem_closedBall_self hr0
 
-/-- The **interval Krawczyk operator** `x₀ - Y f(x₀) + (1 - Y 𝐌) (X - x₀)` evaluated in interval
-arithmetic, for an interval matrix `M` (the entries `M k j` enclose the entries of the slope
-matrices), a box `X`, a point `x₀` and a matrix `Y`: the `i`-th side is
-`x₀ i - (Y f(x₀)) i + ∑ j, (δ i j - ∑ k, Y i k · M k j) · (X j - x₀ j)`. -/
-noncomputable def intervalKrawczyk (f : (ι → ℝ) → ι → ℝ) (M : ι → ι → NonemptyInterval ℝ)
-    (Y : Matrix ι ι ℝ) (x₀ : ι → ℝ) (X : ι → NonemptyInterval ℝ) : ι → NonemptyInterval ℝ :=
-  fun i ↦ NonemptyInterval.pure (x₀ i - (Y *ᵥ f x₀) i) +
+/-- The **interval Krawczyk operator** `x₀ - Y 𝐅 + (1 - Y 𝐌) (X - x₀)` evaluated in interval
+arithmetic, for an interval vector `Fx₀` enclosing the value `f(x₀)` (`Fx₀ k ∋ f(x₀) k`), an
+interval matrix `M` (the entries `M k j` enclose the entries of the slope matrices), a box `X`, a
+point `x₀` and a matrix `Y`: the `i`-th side is
+`x₀ i - ∑ k, Y i k · Fx₀ k + ∑ j, (δ i j - ∑ k, Y i k · M k j) · (X j - x₀ j)`. With the point
+intervals `Fx₀ k = [f(x₀) k, f(x₀) k]` it is the operator with the exact value `f(x₀)`; in a
+verified computation `Fx₀` is an interval evaluation of `f` at `x₀`, since `f(x₀)` itself is not
+computable. -/
+noncomputable def intervalKrawczyk (Fx₀ : ι → NonemptyInterval ℝ)
+    (M : ι → ι → NonemptyInterval ℝ) (Y : Matrix ι ι ℝ) (x₀ : ι → ℝ)
+    (X : ι → NonemptyInterval ℝ) : ι → NonemptyInterval ℝ :=
+  fun i ↦ NonemptyInterval.pure (x₀ i) -
+      ∑ k, IntervalArith.mul (NonemptyInterval.pure (Y i k)) (Fx₀ k) +
     ∑ j, IntervalArith.mul (NonemptyInterval.pure ((1 : Matrix ι ι ℝ) i j) -
       ∑ k, IntervalArith.mul (NonemptyInterval.pure (Y i k)) (M k j))
       (X j - NonemptyInterval.pure (x₀ j))
 
-/-- The **interval Krawczyk operator encloses the Krawczyk operator**: if every matrix of `𝒜` has
-its entries in the interval matrix `M`, then `krawczyk f 𝒜 Y x₀ (box X)` lies in the box of
-`ConvexAnalysis.intervalKrawczyk f M Y x₀ X`, by the inclusion property of the interval
-operations. -/
-theorem krawczyk_subset_box_intervalKrawczyk {M : ι → ι → NonemptyInterval ℝ}
-    {X : ι → NonemptyInterval ℝ} (hM : ∀ A ∈ 𝒜, ∀ k j, A k j ∈ M k j) :
-    krawczyk f 𝒜 Y x₀ (IntervalArith.box X) ⊆ IntervalArith.box (intervalKrawczyk f M Y x₀ X) := by
+/-- The **interval Krawczyk operator encloses the Krawczyk operator**: if `Fx₀` encloses `f(x₀)`
+and every matrix of `𝒜` has its entries in the interval matrix `M`, then
+`krawczyk f 𝒜 Y x₀ (box X)` lies in the box of `ConvexAnalysis.intervalKrawczyk Fx₀ M Y x₀ X`, by
+the inclusion property of the interval operations. -/
+theorem krawczyk_subset_box_intervalKrawczyk {Fx₀ : ι → NonemptyInterval ℝ}
+    {M : ι → ι → NonemptyInterval ℝ} {X : ι → NonemptyInterval ℝ} (hFx₀ : ∀ k, f x₀ k ∈ Fx₀ k)
+    (hM : ∀ A ∈ 𝒜, ∀ k j, A k j ∈ M k j) :
+    krawczyk f 𝒜 Y x₀ (IntervalArith.box X) ⊆
+      IntervalArith.box (intervalKrawczyk Fx₀ M Y x₀ X) := by
   intro z hz
   obtain ⟨A, hA, x, hx, rfl⟩ := mem_krawczyk.1 hz
   refine IntervalArith.mem_box.2 fun i ↦ ?_
   have e : (x₀ - Y *ᵥ f x₀ + (1 - Y * A) *ᵥ (x - x₀) : ι → ℝ) i =
-      (x₀ i - (Y *ᵥ f x₀) i) + ∑ j, (1 - Y * A) i j * (x j - x₀ j) := by
+      (x₀ i - ∑ k, Y i k * f x₀ k) + ∑ j, (1 - Y * A) i j * (x j - x₀ j) := by
     simp [Matrix.mulVec, dotProduct]
   rw [e]
-  refine IntervalArith.add_mem_add (NonemptyInterval.mem_pure_self _)
+  refine IntervalArith.add_mem_add (NonemptyInterval.sub_mem_sub _ _
+    (NonemptyInterval.mem_pure_self _) (IntervalArith.sum_mem_sum fun k _ ↦
+      IntervalArith.mul_mem_mul (NonemptyInterval.mem_pure_self _) (hFx₀ k)))
     (IntervalArith.sum_mem_sum fun j _ ↦ IntervalArith.mul_mem_mul ?_ ?_)
   · rw [Matrix.sub_apply, Matrix.mul_apply]
     exact NonemptyInterval.sub_mem_sub _ _ (NonemptyInterval.mem_pure_self _)
@@ -757,21 +767,23 @@ theorem krawczyk_subset_box_intervalKrawczyk {M : ι → ι → NonemptyInterval
       (NonemptyInterval.mem_pure_self _)
 
 /-- The **Krawczyk test in interval arithmetic**: let the interval matrix `M` enclose the slopes
-of the continuous map `f` on the box `X` (every slope matrix has its entries in `M`), and
-`x₀ ∈ X`. If the interval Krawczyk operator lies in the interior of `X`, side by side, then `f`
-has exactly one zero in `X`. This is
+of the continuous map `f` on the box `X` (every slope matrix has its entries in `M`), let
+`x₀ ∈ X`, and let the interval vector `Fx₀` enclose `f(x₀)` (for the exact value take the point
+intervals `NonemptyInterval.pure (f x₀ k)`). If the interval Krawczyk operator lies in the
+interior of `X`, side by side, then `f` has exactly one zero in `X`. This is
 `ConvexAnalysis.existsUnique_eq_zero_of_krawczyk_subset_interior` with the operator computed in
 interval arithmetic (`ConvexAnalysis.krawczyk_subset_box_intervalKrawczyk`). -/
-theorem existsUnique_eq_zero_of_intervalKrawczyk {M : ι → ι → NonemptyInterval ℝ}
-    {X : ι → NonemptyInterval ℝ} (hf : ContinuousOn f (IntervalArith.box X))
+theorem existsUnique_eq_zero_of_intervalKrawczyk {Fx₀ : ι → NonemptyInterval ℝ}
+    {M : ι → ι → NonemptyInterval ℝ} {X : ι → NonemptyInterval ℝ}
+    (hf : ContinuousOn f (IntervalArith.box X))
     (h𝒜 : IsSlopeEnclosure {A | ∀ k j, A k j ∈ M k j} f (IntervalArith.box X))
-    (hx₀ : x₀ ∈ IntervalArith.box X)
-    (hK : ∀ i, (X i).fst < (intervalKrawczyk f M Y x₀ X i).fst ∧
-      (intervalKrawczyk f M Y x₀ X i).snd < (X i).snd) :
+    (hx₀ : x₀ ∈ IntervalArith.box X) (hFx₀ : ∀ k, f x₀ k ∈ Fx₀ k)
+    (hK : ∀ i, (X i).fst < (intervalKrawczyk Fx₀ M Y x₀ X i).fst ∧
+      (intervalKrawczyk Fx₀ M Y x₀ X i).snd < (X i).snd) :
     ∃! x, x ∈ IntervalArith.box X ∧ f x = 0 := by
   have hsub : krawczyk f {A | ∀ k j, A k j ∈ M k j} Y x₀ (IntervalArith.box X) ⊆
       interior (IntervalArith.box X) := fun z hz ↦ by
-    have hz' := krawczyk_subset_box_intervalKrawczyk (fun A hA ↦ hA) hz
+    have hz' := krawczyk_subset_box_intervalKrawczyk hFx₀ (fun A hA ↦ hA) hz
     rw [IntervalArith.box, interior_Icc_pi]
     exact fun i _ ↦ ⟨(hK i).1.trans_le (IntervalArith.mem_box.1 hz' i).1,
       (IntervalArith.mem_box.1 hz' i).2.trans_lt (hK i).2⟩
