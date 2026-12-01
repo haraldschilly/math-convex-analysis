@@ -55,3 +55,10 @@ after every small step. Give the reviewer the files, `DESIGN.md` and `ROADMAP.md
 conclusions. Ask first about statements, hypotheses, definitions and the API shape later milestones need;
 proof simplifications come second. Then fix each finding or record in `ROADMAP.md` why not, rebuild,
 rerun the axiom check and commit.
+
+## Mathlib updates and docking
+To update Mathlib, or to look for lemmas and proofs that Mathlib already has, follow
+`.claude/skills/mathlib-sync/SKILL.md` (a skill for Claude Code; other agents can read it as a procedure). Its tools:
+`tools/mathlib_changes.sh OLD_REV` (what changed in Mathlib since the previous pin, and the state of the Mathlib PRs
+we track) and `tools/MathlibOnly.lean` (our theorems whose statements use only Mathlib's notions). The aim is less
+code of our own: replace our lemmas and proofs by Mathlib's where no statement gets weaker, and prove each result once.
