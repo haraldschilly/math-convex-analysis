@@ -453,23 +453,21 @@ theorem exists_eq_zero_of_krawczyk_subset (hab : a ≤ b) (hf : ContinuousOn f (
   rw [mulVec_zero]
   exact sub_eq_self.1 hfix.eq
 
-/-- A matrix `M` that maps the box `|u j| ≤ w j` strictly into the open box `|v i| < w i` has no
-fixed vector other than `0`, so `1 - M` is invertible. -/
-private theorem isUnit_one_sub_of_forall_abs_mulVec_lt {M : Matrix ι ι ℝ} {w : ι → ℝ}
-    (hw : 0 ≤ w) (h : ∀ u : ι → ℝ, (∀ j, |u j| ≤ w j) → ∀ i, |(M *ᵥ u) i| < w i) :
-    IsUnit (1 - M) := by
-  rw [← mulVec_injective_iff_isUnit]
-  intro v₁ v₂ hv
+omit [DecidableEq ι] in
+/-- A homogeneous map `ψ` (for example a linear map) that sends the box `|u j| ≤ w j` into the
+open box `|v i| < w i` has no fixed point other than `0`: a fixed point `v ≠ 0`, scaled so that
+the largest ratio `|v j| / w j` is `1`, would satisfy `|v k| < |v k|` at a coordinate `k` where the
+ratio is largest. -/
+theorem eq_zero_of_isFixedPt_of_forall_abs_lt {ψ : (ι → ℝ) → ι → ℝ} {w v : ι → ℝ} (hw : 0 ≤ w)
+    (hψ : ∀ (t : ℝ) u, ψ (t • u) = t • ψ u)
+    (h : ∀ u : ι → ℝ, (∀ j, |u j| ≤ w j) → ∀ i, |ψ u i| < w i) (hv : IsFixedPt ψ v) : v = 0 := by
   by_contra hne
-  set v := v₁ - v₂ with hv_def
-  have hMv : M *ᵥ v = v := by
-    have h0 : (1 - M) *ᵥ v = 0 := by rw [hv_def, mulVec_sub, hv, sub_self]
-    rw [sub_mulVec, one_mulVec, sub_eq_zero] at h0
-    exact h0.symm
-  have hwpos : ∀ i, 0 < w i := fun i ↦ by simpa using h 0 (fun j ↦ by simpa using hw j) i
+  have h0 : ψ 0 = 0 := by simpa using hψ 0 0
+  have hwpos : ∀ i, 0 < w i := fun i ↦ by
+    simpa [h0] using h 0 (fun j ↦ by simpa using hw j) i
   obtain ⟨j₀, hj₀⟩ : ∃ j, v j ≠ 0 := by
     by_contra! h0
-    exact hne (sub_eq_zero.1 (funext h0))
+    exact hne (funext h0)
   have : Nonempty ι := ⟨j₀⟩
   obtain ⟨k, hk⟩ := Finite.exists_max fun j ↦ |v j| / w j
   set r := |v k| / w k
@@ -480,9 +478,38 @@ private theorem isUnit_one_sub_of_forall_abs_mulVec_lt {M : Matrix ι ι ℝ} {w
     rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hr, inv_mul_le_iff₀ hr]
     exact (div_le_iff₀ (hwpos j)).1 (hk j)
   have hlt := h _ hu k
-  rw [mulVec_smul, hMv, Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hr, inv_div,
+  rw [hψ, hv.eq, Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hr, inv_div,
     div_mul_cancel₀ _ hvk] at hlt
   exact lt_irrefl _ hlt
+
+/-- A matrix `M` that maps the box `|u j| ≤ w j` strictly into the open box `|v i| < w i` has no
+fixed vector other than `0`, so `1 - M` is invertible. -/
+private theorem isUnit_one_sub_of_forall_abs_mulVec_lt {M : Matrix ι ι ℝ} {w : ι → ℝ}
+    (hw : 0 ≤ w) (h : ∀ u : ι → ℝ, (∀ j, |u j| ≤ w j) → ∀ i, |(M *ᵥ u) i| < w i) :
+    IsUnit (1 - M) := by
+  rw [← mulVec_injective_iff_isUnit]
+  intro v₁ v₂ hv
+  refine sub_eq_zero.1 (eq_zero_of_isFixedPt_of_forall_abs_lt (ψ := (M *ᵥ ·)) hw
+    (fun t u ↦ mulVec_smul M t u) h ?_)
+  have h0 : (1 - M) *ᵥ (v₁ - v₂) = 0 := by rw [mulVec_sub, hv, sub_self]
+  rw [sub_mulVec, one_mulVec, sub_eq_zero] at h0
+  exact h0.symm
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Every vector `u` with `|u j| ≤ b j - a j` for all `j` is the difference `x - x'` of two
+points of the box `Icc a b`. -/
+theorem exists_mem_Icc_sub_eq (hab : a ≤ b) {u : ι → ℝ} (hu : ∀ j, |u j| ≤ (b - a) j) :
+    ∃ x ∈ Icc a b, ∃ x' ∈ Icc a b, x - x' = u := by
+  refine ⟨fun j ↦ a j + max (u j) 0, ⟨fun j ↦ le_add_of_nonneg_right (le_max_right _ _),
+    fun j ↦ ?_⟩, fun j ↦ a j + max (-u j) 0, ⟨fun j ↦ le_add_of_nonneg_right (le_max_right _ _),
+    fun j ↦ ?_⟩, funext fun j ↦ ?_⟩
+  · have := max_le ((le_abs_self (u j)).trans (hu j)) (sub_nonneg.2 (hab j))
+    simp only [Pi.sub_apply] at this
+    linarith
+  · have := max_le ((neg_le_abs (u j)).trans (hu j)) (sub_nonneg.2 (hab j))
+    simp only [Pi.sub_apply] at this
+    linarith
+  · simp only [Pi.sub_apply, add_sub_add_left_eq_sub, max_zero_sub_max_neg_zero_eq_self]
 
 /-- If `K(X) ⊆ interior X`, then `|((1 - Y * A) *ᵥ u) i| < w i` for every `A ∈ 𝒜` and every `u`
 with `|u j| ≤ w j`, where `w = b - a` is the vector of side lengths of the box. -/
@@ -490,20 +517,7 @@ private theorem abs_mulVec_lt_of_krawczyk_subset_interior (hab : a ≤ b)
     (hK : krawczyk f 𝒜 Y x₀ (Icc a b) ⊆ interior (Icc a b)) (hA : A ∈ 𝒜) (u : ι → ℝ)
     (hu : ∀ j, |u j| ≤ (b - a) j) (i : ι) : |((1 - Y * A) *ᵥ u) i| < (b - a) i := by
   set M := 1 - Y * A
-  set x : ι → ℝ := fun j ↦ a j + max (u j) 0
-  set x' : ι → ℝ := fun j ↦ a j + max (-u j) 0
-  have hx : x ∈ Icc a b := ⟨fun j ↦ le_add_of_nonneg_right (le_max_right _ _), fun j ↦ by
-    have := max_le ((le_abs_self (u j)).trans (hu j)) (sub_nonneg.2 (hab j))
-    simp only [Pi.sub_apply] at this
-    simp only [x]
-    linarith⟩
-  have hx' : x' ∈ Icc a b := ⟨fun j ↦ le_add_of_nonneg_right (le_max_right _ _), fun j ↦ by
-    have := max_le ((neg_le_abs (u j)).trans (hu j)) (sub_nonneg.2 (hab j))
-    simp only [Pi.sub_apply] at this
-    simp only [x']
-    linarith⟩
-  have hxx' : x - x' = u := funext fun j ↦ by
-    simp only [Pi.sub_apply, x, x', add_sub_add_left_eq_sub, max_zero_sub_max_neg_zero_eq_self]
+  obtain ⟨x, hx, x', hx', hxx'⟩ := exists_mem_Icc_sub_eq hab hu
   have h1 := hK (mem_krawczyk.2 ⟨A, hA, x, hx, rfl⟩)
   have h2 := hK (mem_krawczyk.2 ⟨A, hA, x', hx', rfl⟩)
   rw [interior_Icc_pi, mem_univ_pi] at h1 h2

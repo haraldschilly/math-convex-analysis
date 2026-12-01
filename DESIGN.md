@@ -237,6 +237,11 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   the dyadic Krawczyk test is an instance of the real-interval statement and the Krawczyk argument is proved once
   (2026-12-01). `RatArithExpr` stays a separate type from `ArithExpr`. The suffix `_real` marks the form stated on
   `ℝ` instead of `ι → ℝ` (`existsUnique_eq_zero_of_krawczykTest_real`, as `exists_mem_Icc_eq_zero_real`).
+- Hansen–Sengupta (2026-12-01; Mathlib `5a27f5e`; no PR for interval Newton, Gauss–Seidel, Hansen(-Sengupta),
+  Krawczyk or interval linear systems): `hansenSengupta G b x₀ hG l X` takes any enclosures `G ∋ Y A`, `b ∋ Y f(x₀)`,
+  a row order `l` and `0 ∉ Gᵢᵢ`, and returns an `Option` (`none` = empty). The existence test needs `l.Nodup` and gets
+  regularity from the affine point sweep (no H-matrix theory). The dyadic test checks each side as it goes instead of
+  intersecting, and goes through the real theorem like the Krawczyk test.
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

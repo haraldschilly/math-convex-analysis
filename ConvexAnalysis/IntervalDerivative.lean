@@ -24,7 +24,8 @@ branch and bound with the mean value form converges, and the interval matrix of 
 partial derivatives of a system encloses its slopes. So the interval Krawczyk test needs no
 hypothesis besides the computed inclusion; the interval Newton test needs in addition that every
 matrix of the interval matrix is invertible, and its operator is the exact Newton set, not a
-computed hull.
+computed hull. The Hansen–Sengupta test (`ConvexAnalysis.HansenSengupta`) computes an enclosure of
+the Newton set and needs no regularity hypothesis.
 
 ## Main definitions
 
@@ -98,11 +99,11 @@ computed hull.
   stated for this use; `ConvexAnalysis.IntervalDyadic` provides such an evaluator
   (`ConvexAnalysis.RatArithExpr.dyadicEval`) and a Krawczyk test evaluated by the kernel
   (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`).
-* Not done: a computable interval Newton or Hansen–Sengupta operator, which would enclose the
-  Newton set `ConvexAnalysis.intervalNewton` by solving the interval linear system (for example
-  by Gauss–Seidel steps); `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset_pderiv`
-  asks for the inclusion of the exact Newton set and for the invertibility of every matrix of the
-  interval matrix.
+* `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset_pderiv` asks for the inclusion
+  of the exact Newton set and for the invertibility of every matrix of the interval matrix. The
+  computable form is the Hansen–Sengupta operator, one interval Gauss–Seidel sweep, whose test
+  certifies both (`ConvexAnalysis.existsUnique_eq_zero_of_hansenSengupta_pderiv`, and with dyadic
+  intervals `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`).
 * Searches on 2026-12-01 (Mathlib `5a27f5e`): Mathlib has no automatic or symbolic
   differentiation of expressions and no derivative enclosures (`MvPolynomial.pderiv` is the
   algebraic derivative of polynomials); its `inclusion` tactic (`Mathlib/Tactic/Inclusion`)
@@ -612,8 +613,9 @@ matrix `M` is invertible, `x₀ ∈ X` and the interval Newton operator
 solution in `X`. This is `ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset` with the
 slope enclosure `ConvexAnalysis.isSlopeEnclosure_of_isRoundedEval_pderiv`. Unlike the Krawczyk
 test, the invertibility `hunit` is a hypothesis, and `hN` is the inclusion of the exact Newton
-set, not of a computed hull: a computable interval Newton or Hansen–Sengupta operator is not part
-of the library. -/
+set, not of a computed hull. The Hansen–Sengupta test
+`ConvexAnalysis.existsUnique_eq_zero_of_hansenSengupta_pderiv` computes an enclosure of the Newton
+set and certifies the invertibility. -/
 theorem existsUnique_eq_zero_of_intervalNewton_subset_pderiv
     (hM : ∀ k j, IsRoundedEval X (pderiv j (F k)) (M k j))
     (hunit : ∀ A : Matrix ι ι ℝ, (∀ k j, A k j ∈ M k j) → IsUnit A) (hx₀ : x₀ ∈ box X)

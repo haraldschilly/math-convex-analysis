@@ -615,12 +615,12 @@ section Enclose
 variable {R₁ R₂ : NonemptyInterval ℝ} {I₁ I₂ : Inclusion.Interval Dyadic}
 
 /-- A rational point interval lies in the tactic's interval of the rational. -/
-private theorem forall_mem_pure {q : ℚ} (prec : ℕ) :
+theorem forall_mem_pure {q : ℚ} (prec : ℕ) :
     ∀ y ∈ NonemptyInterval.pure (q : ℝ), y ∈ rat q prec := fun _ hy ↦
   (NonemptyInterval.mem_pure.1 hy) ▸ ratCast_mem q prec
 
 /-- Interval addition, compared with the tactic's addition. -/
-private theorem forall_mem_add (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
+theorem forall_mem_add (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
     ∀ y ∈ R₁ + R₂, y ∈ I₁.add I₂ := by
   intro y hy
   rw [← SetLike.mem_coe, IntervalArith.coe_add] at hy
@@ -628,7 +628,7 @@ private theorem forall_mem_add (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y
   exact add_mem (h₁ a ha) (h₂ b hb)
 
 /-- Interval subtraction, compared with the tactic's subtraction. -/
-private theorem forall_mem_sub (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
+theorem forall_mem_sub (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y ∈ R₂, y ∈ I₂) :
     ∀ y ∈ R₁ - R₂, y ∈ I₁.sub I₂ := by
   intro y hy
   rw [sub_eq_add_neg, ← SetLike.mem_coe, IntervalArith.coe_add, IntervalArith.coe_neg] at hy
@@ -636,7 +636,7 @@ private theorem forall_mem_sub (h₁ : ∀ y ∈ R₁, y ∈ I₁) (h₂ : ∀ y
   simpa [sub_eq_add_neg] using sub_mem (h₁ a ha) (h₂ (-b) hb)
 
 /-- Interval multiplication, compared with the tactic's multiplication rounded outward. -/
-private theorem forall_mem_roundOut_mul (prec : ℕ) (h₁ : ∀ y ∈ R₁, y ∈ I₁)
+theorem forall_mem_roundOut_mul (prec : ℕ) (h₁ : ∀ y ∈ R₁, y ∈ I₁)
     (h₂ : ∀ y ∈ R₂, y ∈ I₂) : ∀ y ∈ IntervalArith.mul R₁ R₂, y ∈ roundOut (I₁.mul I₂) prec := by
   intro y hy
   rw [← SetLike.mem_coe, IntervalArith.coe_mul] at hy
@@ -644,7 +644,7 @@ private theorem forall_mem_roundOut_mul (prec : ℕ) (h₁ : ∀ y ∈ R₁, y �
   exact roundOut_mem (mul_mem (h₁ a ha) (h₂ b hb)) prec
 
 /-- Sums of intervals, compared with `ConvexAnalysis.DyadicInterval.sum`. -/
-private theorem forall_mem_sum {R : Fin n → NonemptyInterval ℝ}
+theorem forall_mem_sum {R : Fin n → NonemptyInterval ℝ}
     {f : Fin n → Inclusion.Interval Dyadic} (h : ∀ j, ∀ y ∈ R j, y ∈ f j) :
     ∀ y ∈ ∑ j, R j, y ∈ DyadicInterval.sum f := by
   rw [Fin.sum_univ_def, DyadicInterval.sum]

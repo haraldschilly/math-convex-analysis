@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.BallArithmetic
+public import ConvexAnalysis.HansenSengupta
 public import ConvexAnalysis.IntervalDyadic
 public import ConvexAnalysis.RadiiPolynomial
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -60,6 +61,10 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `x log x = 1` within `10⁻¹⁴` and the circle and the hyperbola within `10⁻¹³`, by the dyadic
   Krawczyk test `ConvexAnalysis.RatArithExpr.krawczykTest`, evaluated by the kernel: the
   derivatives are computed symbolically, and no bound is proved by hand.
+* `ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`: the circle and the
+  hyperbola in the box of half-widths `1/2` and `1/20`, by the dyadic Hansen–Sengupta test
+  `ConvexAnalysis.RatArithExpr.hansenSenguptaTest`; the Krawczyk test with the same data fails
+  there (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`).
 * `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_complex`,
   `ConvexAnalysis.RatArithExpr.existsUnique_eigenpair_of_krawczykTest`,
   `ConvexAnalysis.RatArithExpr.existsUnique_mul_self_eq_of_krawczykTest`: the dyadic Krawczyk
@@ -95,6 +100,10 @@ written into the statements as decimal literals; inside Lean they are exact rati
   precision `2⁻⁶⁰`, and `decide +kernel` checks the result; `simp` translates the expressions
   into the usual notation. The kernel checks of the six examples take between `0.03` seconds (one
   variable) and `0.35` seconds (the matrix square root, four variables).
+* The Hansen–Sengupta example uses
+  `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`
+  (`ConvexAnalysis.HansenSengupta`) in the same way; its kernel check takes about `0.11` seconds,
+  the failing Krawczyk test about `0.06` seconds.
 * Complex zeros are found by the test on the real system of the real and imaginary parts; the
   expressions for them are written by hand and checked by `simp` and `ring` against `f`. The
   conclusion is a rectangle `Complex.reProdIm`, the natural shape for a box in `ℝ²`, not a disc.
@@ -114,8 +123,8 @@ written into the statements as decimal literals; inside Lean they are exact rati
 ## Tags
 
 computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
-arithmetic, `dyadic_interval`, Krawczyk test, omega constant, complex root, eigenpair, matrix
-square root
+arithmetic, `dyadic_interval`, Krawczyk test, Hansen–Sengupta test, omega constant, complex root,
+eigenpair, matrix square root
 -/
 
 @[expose] public section
@@ -328,6 +337,41 @@ theorem existsUnique_circle_inter_hyperbola_krawczyk :
   simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
     Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
   tauto
+
+/-- **The circle and the hyperbola on a larger box, by the Hansen–Sengupta test**: the system
+`x² + y² = 4`, `x y = 1` has exactly one solution with `|x - 1.93185165257814| ≤ 1/2` and
+`|y - 0.51763809020504| ≤ 1/20`. The dyadic Hansen–Sengupta test
+`ConvexAnalysis.RatArithExpr.hansenSenguptaTest` succeeds with the center and the preconditioner
+`Y` of `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`, where the Krawczyk test with
+the same data fails (`ConvexAnalysis.krawczykTest_circle_inter_hyperbola_eq_false`): the
+Gauss–Seidel sweep first narrows the side of `x` to about `[1.9247, 1.9390]` and then uses it in
+the row of `y`, while the Krawczyk operator keeps the full width `1/2` of `x` in the row of `y`
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`). -/
+theorem existsUnique_circle_inter_hyperbola_hansenSengupta :
+    ∃! x : Fin 2 → ℝ, (x 0 ∈ Icc (1.93185165257814 - 0.5) (1.93185165257814 + 0.5) ∧
+      x 1 ∈ Icc (0.51763809020504 - 0.05) (0.51763809020504 + 0.05)) ∧
+      x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := by
+  have h := RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest (prec := 60)
+    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
+    (lo := ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05])
+    (hi := ![1.93185165257814 + 0.5, 0.51763809020504 + 0.05])
+    (x₀ := ![1.93185165257814, 0.51763809020504])
+    (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (by decide +kernel)
+  refine (existsUnique_congr fun x ↦ ?_).1 h
+  simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
+    Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
+  tauto
+
+/-- **The Krawczyk test fails where the Hansen–Sengupta test succeeds**: on the box of
+`ConvexAnalysis.existsUnique_circle_inter_hyperbola_hansenSengupta`, with the same center,
+preconditioner and precision, the dyadic Krawczyk test returns `false`; its operator in the row
+of `y` is about `[0.452, 0.583]`, wider than the side `[0.4676, 0.5676]` of the box. -/
+theorem krawczykTest_circle_inter_hyperbola_eq_false :
+    RatArithExpr.krawczykTest 60 ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1]
+      ![1.93185165257814 - 0.5, 0.51763809020504 - 0.05]
+      ![1.93185165257814 + 0.5, 0.51763809020504 + 0.05] ![1.93185165257814, 0.51763809020504]
+      !![0.27883877, -0.14942925; -0.07471462, 0.55767754] = false := by
+  decide +kernel
 
 /-! ### Complex zeros, eigenpairs and matrix square roots
 

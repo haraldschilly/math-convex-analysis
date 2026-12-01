@@ -364,8 +364,13 @@ something about verified global optimization.
   condition, not equivalent to smoothness). The
   symbolic form was chosen over interval dual numbers because the derivative is again an `ArithExpr`, so the whole
   theory applies unchanged; the intervals are those of forward-mode automatic differentiation (Rall; Neumaier,
-  Section 2.2). Not done: genuine slope arithmetic, second derivatives, a computable interval Newton (Hansen–Sengupta)
-  operator (numerical examples: see
+  Section 2.2). The Hansen–Sengupta operator (`HansenSengupta.lean`), one interval Gauss–Seidel sweep with enclosures
+  `G ∋ Y A` and `b ∋ Y f(x₀)`: every zero lies in it, an empty result excludes zeros ([Neumaier, Theorem 5.1.8 (i),
+  (ii)]), and if `X' ⊂ int X` (rows without repetition) every matrix of `G` is invertible and the zero is unique
+  ([Neumaier, Theorem 5.1.8 (iii)], Moore–Qi; `existsUnique_eq_zero_of_hansenSengupta`, `_pderiv`), so the test
+  certifies regularity itself; the dyadic `hansenSenguptaTest` is proved through it. Not done: genuine slope
+  arithmetic, second derivatives, the H-matrix conclusion, extended division for `0 ∈ Gᵢᵢ`, iterated sweeps
+  (numerical examples: see
   `IntervalDyadic.lean`)
 - [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
   order (a partial order in normed groups); `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the
@@ -401,8 +406,9 @@ something about verified global optimization.
   constants (`RatArithExpr.dyadicEval`, `IntervalDyadic.lean`) whose results satisfy `IsRoundedEval`
   (`isRoundedEval_dyadicEval`), and the dyadic Krawczyk test `krawczykTest` with
   `existsUnique_eq_zero_of_krawczykTest`, run by `decide +kernel` (`x = exp(-x)` within `10⁻¹⁵`, `x log x = 1`, circle
-  ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). Not done: a dyadic interval Newton test, dyadic bound and
-  branch-and-bound tests, automatic reification of real expressions
+  ∩ hyperbola within `10⁻¹³`, each under 0.1 s; the complex and matrix examples take up to 0.35 s). A dyadic Hansen–Sengupta test (`existsUnique_eq_zero_of_hansenSenguptaTest`; circle ∩
+  hyperbola on a box of half-widths `1/2 × 1/20`, where the Krawczyk test fails, in 0.11 s). Not done: dyadic bound
+  and branch-and-bound tests, automatic reification of real expressions
 
 ## M12. Smoothing and lower complexity bounds
 
