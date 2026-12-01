@@ -40,6 +40,7 @@ import ConvexAnalysis.ClarkeGradientLimits
 import ConvexAnalysis.ClarkeRegular
 import ConvexAnalysis.FistaConvergence
 import ConvexAnalysis.Splitting
+import ConvexAnalysis.UniformConvexFun
 import ConvexAnalysis.UniformConvexity
 import ConvexAnalysis.TsengPeacemanRachford
 import ConvexAnalysis.HairyBall

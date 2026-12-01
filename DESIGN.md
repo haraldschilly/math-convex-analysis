@@ -82,9 +82,16 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Weak convergence `x ⇀ z` is written with Mathlib's weak topology,
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`.
 - Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`.
-- Smoothness and cocoercivity are explicit inequalities with a separate gradient `f'` and `L : ℝ`; averaged,
+- Smoothness and cocoercivity of functions are explicit inequalities with a separate gradient `f'` and `L : ℝ`,
+  because the open Mathlib PRs of section 7 (`LipschitzSmoothWith`, `CocoerciveWith`) will fix their form; averaged,
   firmly nonexpansive and firmly quasinonexpansive maps are predicates whose definitions are the inequalities;
   demiclosedness of `id - T` is a hypothesis in sequential form, not a definition.
+- Monotonicity notions of operators are predicates: `IsMonotoneOp T`, `IsMaximalMonotone T`,
+  `IsStronglyMonotone β T`, `IsUniformlyMonotoneOn C φ T`, `IsUniformlyMonotoneOnBounded T`. Constants and sets
+  come before the operator, as in Mathlib's `LipschitzWith K f`, `StrongConvexOn s m f` and `UniformConvexOn s φ f`. A
+  single-valued `B : H → H` enters as `fun x ↦ {B x}`, and the `_singleton_iff` lemmas unfold the predicates to the
+  inequalities. A modulus `φ` (`IsModulus φ`: increasing on `[0, ∞)`, `φ 0 = 0`, positive on `(0, ∞)`) is a separate
+  hypothesis, as Mathlib's `UniformConvexOn` puts no condition on `φ`.
 - Projections onto a set `C` are `prox (convexIndicator C)`. Polar cones are `ProperCone`s, like Mathlib's
   `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a `PointedCone`, or for
   nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.

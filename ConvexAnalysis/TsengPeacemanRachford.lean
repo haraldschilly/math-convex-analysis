@@ -564,7 +564,9 @@ on bounded sets, then `f + g` has exactly one minimizer `z`, it lies in `C`, and
 `prox_{γ k g} (x k - γ k ∇f (x k))` converge to it in norm. [BC] assumes uniform convexity of `f`
 or `g` on bounded subsets of `dom ∂g`; for a global modulus,
 `ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential` gives the
-hypothesis here. -/
+hypothesis here, for uniform convexity on balls
+`ConvexAnalysis.isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`, and for
+strongly convex `f` `ConvexAnalysis.StrongConvexOn.isUniformlyMonotoneOnBounded_gradient`. -/
 theorem projectedTseng_tendsto_of_uniformlyMonotone (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) (hC : Convex ℝ C) (hCcl : IsClosed C) (hL0 : 0 ≤ L)
@@ -644,7 +646,7 @@ maximal monotone `T` that is uniformly monotone on a set `S` with modulus `φ`, 
 `‖R_{γ T} u - R_{γ T} v‖² + 4 γ φ ‖J_{γ T} u - J_{γ T} v‖ ≤ ‖u - v‖²` with `R = 2 J - id`. -/
 theorem IsMaximalMonotone.norm_reflection_sub_sq_add_le [CompleteSpace H] {T : H → Set H}
     (hT : IsMaximalMonotone T) (hγ : 0 < γ) {S : Set H} {φ : ℝ → ℝ}
-    (hU : IsUniformlyMonotoneOn T S φ) {u v : H} (hu : resolventMap (fun y ↦ γ • T y) u ∈ S)
+    (hU : IsUniformlyMonotoneOn S φ T) {u v : H} (hu : resolventMap (fun y ↦ γ • T y) u ∈ S)
     (hv : resolventMap (fun y ↦ γ • T y) v ∈ S) :
     ‖((2 : ℝ) • resolventMap (fun y ↦ γ • T y) u - u) -
         ((2 : ℝ) • resolventMap (fun y ↦ γ • T y) v - v)‖ ^ 2 +

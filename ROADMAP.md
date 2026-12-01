@@ -592,26 +592,36 @@ added once checked against the book.
 - [x] sums of maximal monotone operators (`MonotoneSum.lean`): Rockafellar's sum theorem [BC, Corollary 25.4] with
   the special cases of [BC, Corollary 25.5], `A + N_C`, `A +` continuous monotone; the sum rule `∂(f + g) = ∂f + ∂g`
   under `cone (dom ∂f - dom ∂g) = H` and Fermat's rule for `f + g`; 3* monotone operators, Simons' theorem and the
-  Brézis–Haraux theorem [BC, Theorems 25.23, 25.24], surjectivity [BC, Corollary 25.27 (i)]. Proofs by Yosida
-  regularization and the uniform boundedness principle, not via Fitzpatrick functions and Attouch–Brézis as in
-  [BC]. Not done: [BC, Theorem 25.2] (the form with Fitzpatrick domains), composite sums `A + L* B L`
-  [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], [BC, Corollary 25.27 (ii)],
-  parallel sums [BC, Section 25.5]
+  Brézis–Haraux theorem [BC, Theorems 25.23, 25.24], surjectivity [BC, Corollary 25.27 (i), (ii)]. Proofs by
+  Yosida regularization and the uniform boundedness principle, not via Fitzpatrick functions and Attouch–Brézis as
+  in [BC]. Not done: [BC, Theorem 25.2] (the form with Fitzpatrick domains), composite sums `A + L* B L`
+  [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], parallel sums
+  [BC, Section 25.5]; the convenient sum rule [BC, Corollary 16.48 (ii)] (`∂(f + g) = ∂f + ∂g` under
+  `0 ∈ int (dom f - dom g)` and its variants), which would need the continuity of lower semicontinuous convex
+  functions on `int dom` in Banach spaces (the sum rule of `MonotoneSum.lean` needs `cone (dom ∂f - dom ∂g) = H`)
 - [x] uniformly and strongly convex functions, uniformly and strongly monotone operators, quasiconvex functions
-  (`UniformConvexity.lean`): `UniformConvexFun φ f`, `StrongConvexFun m f` for `f : E → EReal` ([BC, Definition
-  10.7], with real upper bounds as for `ConvexFun`; Mathlib's `UniformConvexOn` and `StrongConvexOn` for real `f`);
+  (`UniformConvexFun.lean`, `UniformConvexity.lean`): `UniformConvexFun φ f`, `StrongConvexFun m f` for
+  `f : E → EReal` ([BC, Definition 10.7], with real upper bounds as for `ConvexFun`; Mathlib's `UniformConvexOn`
+  and `StrongConvexOn` for real `f`), exactly one minimizer when bounded below (also used for proximal points);
   [BC, Proposition 10.8]; the subgradient inequality and uniform or strong monotonicity of `∂f` [BC, Proposition
   17.26 (i), Example 22.4 (iii), (iv)]; supercoercivity and exactly one minimizer [BC, Proposition 17.26 (ii), (iii),
-  Corollary 11.17]; `IsUniformlyMonotoneOn`, `IsStronglyMonotone` [BC, Definition 22.1]; strongly monotone maximal
+  Corollary 11.17]; `IsUniformlyMonotoneOn C φ T`, `IsStronglyMonotone β T` [BC, Definition 22.1], with
+  `_singleton_iff` forms, the strongly monotone gradient of a strongly convex `f : H → ℝ`, and uniform monotonicity
+  of `∂f` on `C` from uniform convexity of `f + ι_C` (on bounded sets from uniform convexity on balls,
+  [BC, Example 22.5]); strongly monotone maximal
   monotone operators are surjective with unique preimages [BC, Proposition 22.11 (ii), Corollary 23.37 (ii)];
-  [BC, Theorem 18.15 (i) ⇔ (vii)]: `f*` is `L⁻¹`-strongly convex iff `∇f` is `L`-Lipschitz; quasiconvexity as
+  [BC, Theorem 18.15 (i) ⇔ (vii)]: `f*` is `L⁻¹`-strongly convex iff `∇f` is `L`-Lipschitz (and `f*` is
+  differentiable at every subgradient of a strongly convex `f`, without lsc); quasiconvexity as
   Mathlib's `QuasiconvexOn` [BC, Definition 10.20, Examples 10.21, 10.23, Propositions 10.24, 10.25]. In
   `Splitting.lean`: forward–backward [BC, Theorem 26.14 (iii)] and Douglas–Rachford [BC, Theorem 26.11 (vi)] with `A`
   or `B` uniformly monotone on bounded sets converge in norm to the unique zero, and for `f + g` [BC, Corollaries
   28.9 (iii), 28.3 (v)]. Not done: the exact modulus [BC, Definition 10.11, Propositions 10.12–10.15],
   [BC, Proposition 10.17, Corollary 10.18], strictly and uniformly quasiconvex functions [BC, Definition 10.27],
   supercoercive moduli [BC, Proposition 22.11 (i), Corollary 23.37 (i)], [BC, Theorem 26.11 (v)], [BC, Theorem
-  11.10] for quasiconvex `f`
+  11.10] for quasiconvex `f`, uniform convexity on a nonconvex subset of `dom f` ([BC, (10.3)]; here uniform
+  convexity on `C` is that of `f + ι_C`). Mathlib search (2026-12-01, `gh search prs` for "maximal monotone",
+  "strongly monotone", "monotone operator", "Fitzpatrick", "strongly convex conjugate", "uniformly convex
+  function", "quasiconvex"): no open PR on these topics
 - [x] recession cones and recession functions; existence of minimizers without coercivity
   (`Recession.lean`): `rec C` [BC, Definition 6.48] as a convex cone [BC, Proposition 6.49], closed and
   independent of the base point for closed convex `C` [R, Theorems 8.2, 8.3] via Mathlib's `asymptoticCone`,
@@ -647,7 +657,9 @@ added once checked against the book.
   when `A` or `B` is uniformly monotone on bounded sets [BC, Proposition 26.13] (there on `H`), and for `f + g`
   [BC, Proposition 28.8]. Not done: constant-step and finite-dimensional corollaries, [BC, Example 28.15], Tseng
   with `B` single-valued only on a set `D`
-- [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method
+- [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method. Missing
+  prerequisites: maximal monotonicity of the product operator `A × B` on `WithLp 2 (H × K)` and of the composite
+  sum `A + L* B L` ([BC, Theorem 25.3, Corollary 25.6])
 - [ ] the open items of M13 (see above), where they fit
 
 ## Paper
@@ -1123,3 +1135,39 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   as `Convex.foo hC …` inside the library. Left: the other files that state `[FiniteDimensional ℝ H]` (Splitting,
   iterate convergence, FISTA, …) keep it until they are next touched; `isProxAt_convexIndicator_pointedCone_iff`
   and `prox_convexIndicator_eq_and_eq_of_add` stay as cone-specific characterizations.
+- 2026-12-01, M14 review: sums of monotone operators, uniform convexity (`MonotoneSum.lean`, commit `d5b5a46`;
+  `UniformConvexity.lean` and the `section UniformlyMonotone` of `Splitting.lean`, commit `8463dcc`). No wrong
+  statement and no wrong citation. Fixed: (1) duplicated arguments: `IsModulus`, `UniformConvexFun`,
+  `StrongConvexFun`, their bridges to Mathlib and the new
+  `UniformConvexFun.existsUnique_isMinOn_of_coe_le` (proper, lsc, bounded below, uniformly convex ⇒ exactly one
+  minimizer) moved to the new `UniformConvexFun.lean`, upstream of `Prox.lean`; the existence of proximal points
+  (`Prox.lean`) and `UniformConvexFun.existsUnique_isMinOn` are derived from it, with the new
+  `ConvexFun.strongConvexFun_add_norm_sub_sq` (`ConvexFun.strongConvexFun_add` is its case `z = 0`) and the public
+  `mul_norm_sq_add_mul_norm_sq`, `ereal_sub_coe_le_coe_iff`, `ereal_add_coe_le_coe_iff` (were private);
+  `Smoothing.lean` imports `UniformConvexity.lean` and derives `inner_sub_add_le_of_isMaxOn`,
+  `eq_of_isMaxOn_inner_sub`, `exists_isMaxOn_inner_sub`, `mul_norm_sub_le_of_isMaxOn`, `conjugateOn_le_of_isMaxOn`
+  and `hasGradientAt_conjugateOn` (statements unchanged) from the results on `f = Φ + ι_Q` through the new
+  `hasSubgradientAt_coe_add_convexIndicator_iff` and `strongConvexFun_coe_add_convexIndicator_iff`; the private
+  `add_le_of_isMinOn` and `strongConvexOn_sub_inner` are gone. For this `StrongConvexFun.hasGradientAt_fenchelConjugate`
+  no longer assumes lower semicontinuity or properness (differentiability at every `u ∈ ∂f x`), from the new
+  descent inequality `StrongConvexFun.fenchelConjugate_le_add`; (2) `IsModulus` has the field `map_zero : φ 0 = 0`
+  (as in [BC]; before, `φ 0 > 0` was allowed and made `UniformConvexFun φ f` exclude finite values), with
+  `IsModulus.const_mul`, and `IsModulus.nonneg` holds on `[0, ∞)`; the docstrings no longer say that `φ 0` plays
+  no role; (3) API: `isStronglyMonotone_singleton_iff`, `isUniformlyMonotoneOn_singleton_iff`,
+  `IsStronglyMonotone.mul_norm_sub_le` (no sign of `β`; `IsStronglyMonotone.norm_sub_le` follows),
+  `StrongConvexOn.isUniformlyMonotoneOn_gradient`, `StrongConvexOn.isStronglyMonotone_gradient`,
+  `StrongConvexOn.isUniformlyMonotoneOnBounded_gradient`;
+  `UniformConvexFun.isUniformlyMonotoneOn_subdifferential_of_add_convexIndicator` (`f + ι_C` uniformly convex ⇒
+  `∂f` uniformly monotone on `C` with `2 φ`) and `isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`;
+  argument order with the constant first: `IsStronglyMonotone T β` → `IsStronglyMonotone β T`,
+  `IsUniformlyMonotoneOn T C φ` → `IsUniformlyMonotoneOn C φ T` (all users updated), and the rule in `DESIGN.md`,
+  section 5; (4) [BC, Corollary 25.27 (ii)] as `IsMaximalMonotone.iUnion_add_eq_univ_of_subset` (with (i) through a
+  private common step); (5) the docstring of `IsMaximalMonotone.closure_range_subdifferential_add` no longer
+  claims `∂(f + g) = ∂f + ∂g` as a conclusion; (6) `isMaximalMonotone_normalCone` and `setOf_normalCone_nonempty`
+  moved to `MonotoneOperator.lean` (same names); `IsMaximalMonotone.eq_of_le` by Mathlib's `Maximal.eq_of_ge`;
+  `quasiconvexOn_iSup` for any convex set and values in a complete lattice, `QuasiconvexOn.min_const` for any set
+  and values in a linear order (the old forms are the case `univ`, `EReal`); (7) the Mathlib PR search, the
+  convenient sum rule [BC, Corollary 16.48 (ii)] and the missing primal–dual prerequisites (product operator,
+  `A + L* B L`) recorded under M14. Left: `exists_pos_add_smul_mem_of_mem_interior` keeps its direct proof (the
+  route through `absorbent_nhds_zero` needs a translation and a sign choice in `cobounded ℝ`, not shorter);
+  uniform convexity on nonconvex sets ([BC, (10.3)]) is not covered.

@@ -7,40 +7,36 @@ module
 
 public import ConvexAnalysis.Algorithms
 public import ConvexAnalysis.Minty
+public import ConvexAnalysis.SmoothConvex
+public import ConvexAnalysis.UniformConvexFun
 public import Mathlib.Analysis.Convex.Quasiconvex
 
 /-!
 # Uniform and strong convexity, uniform and strong monotonicity, quasiconvexity
 
 Variants of convexity and monotonicity [BC, Chapters 10 and 22]: uniformly and strongly convex
-functions `f : H → EReal`, uniformly and strongly monotone operators `T : H → Set H`, and
-quasiconvex functions. A proper lower semicontinuous uniformly convex function is supercoercive and
-has exactly one minimizer, and its subdifferential is uniformly monotone; a strongly monotone
-maximal monotone operator is surjective. Strong convexity of `f*` is dual to a Lipschitz gradient
-of `f` [BC, Theorem 18.15][BC]. The uniformly monotone cases of the splitting methods are in
-`Splitting.lean`.
+functions `f : H → EReal` (defined in `UniformConvexFun.lean`), uniformly and strongly monotone
+operators `T : H → Set H`, and quasiconvex functions. A proper lower semicontinuous uniformly
+convex function is supercoercive and has exactly one minimizer, and its subdifferential is
+uniformly monotone; a strongly monotone maximal monotone operator is surjective. Strong convexity
+of `f*` is dual to a Lipschitz gradient of `f` [BC, Theorem 18.15][BC]. The uniformly monotone
+cases of the splitting methods are in `Splitting.lean`.
 
 ## Main definitions
 
-* `ConvexAnalysis.IsModulus φ`: `φ : ℝ → ℝ` is increasing on `[0, ∞)` and positive on `(0, ∞)`,
-  the conditions on a modulus in [BC, Definitions 10.7 and 22.1][BC].
-* `ConvexAnalysis.UniformConvexFun φ f`: `f : E → EReal` is uniformly convex with modulus `φ`,
-  `f (a x + b y) ≤ a s + b t - a b φ ‖x - y‖` for real `s ≥ f x`, `t ≥ f y`
-  [BC, Definition 10.7][BC]; `ConvexAnalysis.StrongConvexFun m f` is the modulus
-  `r ↦ m / 2 * r ^ 2`.
-* `ConvexAnalysis.IsUniformlyMonotoneOn T C φ` ([BC, Definition 22.1 (iii)][BC],
-  [BC, Remark 22.3][BC]), `ConvexAnalysis.IsStronglyMonotone T β`
+* `ConvexAnalysis.IsUniformlyMonotoneOn C φ T` ([BC, Definition 22.1 (iii)][BC],
+  [BC, Remark 22.3][BC]), `ConvexAnalysis.IsStronglyMonotone β T`
   ([BC, Definition 22.1 (iv)][BC]) and `ConvexAnalysis.IsUniformlyMonotoneOnBounded T` (uniformly
   monotone on every bounded set, the hypothesis of [BC, Theorems 26.11 (vi) and 26.14 (iii)][BC]).
+  The constant comes first, as in `UniformConvexOn s φ f` and `LipschitzWith K f`;
+  `ConvexAnalysis.isStronglyMonotone_singleton_iff` and
+  `ConvexAnalysis.isUniformlyMonotoneOn_singleton_iff` unfold them for single-valued operators.
 * Quasiconvexity is Mathlib's `QuasiconvexOn ℝ univ f`, which applies to `f : E → EReal`
   directly; `ConvexAnalysis.quasiconvexOn_univ_iff_convex_setOf_le_coe` gives the form of
   [BC, Definition 10.20][BC] with real levels.
 
 ## Main statements
 
-* `ConvexAnalysis.uniformConvexFun_coe_iff`, `ConvexAnalysis.strongConvexFun_coe_iff`,
-  `ConvexAnalysis.uniformConvexFun_coe_add_convexIndicator_iff`: for real valued `f` the notions
-  are Mathlib's `UniformConvexOn` and `StrongConvexOn`.
 * `ConvexAnalysis.strongConvexFun_iff_convexFun_sub`: `f` is `m`-strongly convex iff
   `f - (m / 2) ‖·‖²` is convex [BC, Proposition 10.8][BC].
 * `ConvexAnalysis.UniformConvexFun.add_inner_add_le`: `f x + ⟪y - x, u⟫ + φ ‖y - x‖ ≤ f y` for
@@ -48,7 +44,14 @@ of `f` [BC, Theorem 18.15][BC]. The uniformly monotone cases of the splitting me
   `2 φ` and strongly monotone for strongly convex `f`
   (`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOn_subdifferential`,
   `ConvexAnalysis.StrongConvexFun.isStronglyMonotone_subdifferential`,
-  [BC, Example 22.4 (iii), (iv)][BC]).
+  [BC, Example 22.4 (iii), (iv)][BC]). Uniform convexity of `f + ι_C` gives uniform monotonicity
+  of `∂f` on `C`
+  (`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOn_subdifferential_of_add_convexIndicator`,
+  and on bounded sets
+  `ConvexAnalysis.isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`); the
+  gradient of a strongly convex differentiable `f : H → ℝ` is strongly monotone
+  (`ConvexAnalysis.StrongConvexOn.isStronglyMonotone_gradient`,
+  `ConvexAnalysis.StrongConvexOn.isUniformlyMonotoneOnBounded_gradient`).
 * `ConvexAnalysis.UniformConvexFun.eventually_mul_norm_le` and
   `ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn`: a proper lower semicontinuous uniformly
   convex function on a Hilbert space is **supercoercive** and has **exactly one minimizer**
@@ -61,11 +64,12 @@ of `f` [BC, Theorem 18.15][BC]. The uniformly monotone cases of the splitting me
   operator uniformly monotone on bounded sets has at most one zero
   (`ConvexAnalysis.IsUniformlyMonotoneOnBounded.subsingleton_setOf_mem`).
 * `ConvexAnalysis.StrongConvexFun.hasGradientAt_fenchelConjugate` and
-  `ConvexAnalysis.StrongConvexFun.exists_hasGradientAt_fenchelConjugate`: the conjugate of a
-  proper lower semicontinuous `m`-strongly convex function is Fréchet differentiable with an
-  `m⁻¹`-Lipschitz gradient, the point `x` with `u ∈ ∂f x`. Conversely
-  `ConvexAnalysis.strongConvexFun_fenchelConjugate_of_descent`: the descent inequality with
-  constant `L` makes `f*` `L⁻¹`-strongly convex. Together
+  `ConvexAnalysis.StrongConvexFun.exists_hasGradientAt_fenchelConjugate`: the conjugate of an
+  `m`-strongly convex function is Fréchet differentiable at every `u ∈ ∂f x`, with gradient `x`
+  (from the descent inequality `ConvexAnalysis.StrongConvexFun.fenchelConjugate_le_add`); for
+  proper lower semicontinuous `f` this holds at every `u`, and the gradient is `m⁻¹`-Lipschitz.
+  Conversely `ConvexAnalysis.strongConvexFun_fenchelConjugate_of_descent`: the descent inequality
+  with constant `L` makes `f*` `L⁻¹`-strongly convex. Together
   `ConvexAnalysis.strongConvexFun_fenchelConjugate_iff`: a lower semicontinuous convex
   `f : H → ℝ` has an `L`-Lipschitz gradient iff `f*` is `L⁻¹`-strongly convex
   ([BC, Theorem 18.15][BC], (i) ⇔ (vii)).
@@ -80,20 +84,19 @@ of `f` [BC, Theorem 18.15][BC]. The uniformly monotone cases of the splitting me
 
 ## Implementation notes
 
-As for `ConvexAnalysis.ConvexFun`, uniform convexity of `f : E → EReal` is stated with real upper
-bounds `s ≥ f x`, `t ≥ f y` in place of the values, so it needs no arithmetic in `EReal`; for
-proper `f` it is the inequality [BC, (10.2)][BC] on `dom f`, and points outside `dom f` impose no
-condition. The modulus `φ : ℝ → ℝ` has real values, as in Mathlib's `UniformConvexOn`; the
-conditions on it are a separate hypothesis `ConvexAnalysis.IsModulus φ`, and a modulus of [BC]
-with values in `[0, ∞]` can be replaced by its minimum with `1`.
-
 [BC] proves supercoercivity with the exact modulus of convexity and its growth
 `ϕ (γ t) ≥ γ² ϕ t` [BC, Proposition 10.12][BC]. Here the second differences of `f` at `n + 1`
 equally spaced points of a segment give the quadratic growth directly
 (`ConvexAnalysis.UniformConvexFun.eventually_mul_norm_le`). The minimizer is the limit of a
-minimizing sequence, a Cauchy sequence by uniform convexity, and the surjectivity of a strongly
-monotone maximal monotone `T` follows from Minty's theorem for `T - β id`, without the coercivity
-argument of [BC, Corollary 21.24][BC].
+minimizing sequence, a Cauchy sequence by uniform convexity
+(`ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn_of_coe_le`, which also gives the proximal
+points of `Prox.lean`), and the surjectivity of a strongly monotone maximal monotone `T` follows
+from Minty's theorem for `T - β id`, without the coercivity argument of
+[BC, Corollary 21.24][BC].
+
+[BC, (10.3)][BC] defines uniform convexity on any subset `C` of `dom f`, not only on convex sets;
+that form is not covered: here uniform convexity on `C` is that of `f + ι_C`, which forces
+`C ∩ dom f` to be convex.
 
 ## References
 
@@ -114,165 +117,6 @@ open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
 
-section Modulus
-
-variable {φ : ℝ → ℝ}
-
-/-- `φ : ℝ → ℝ` is a **modulus** of uniform convexity or monotonicity: it is increasing on
-`[0, ∞)` and positive on `(0, ∞)`, the conditions of [BC, Definitions 10.7 and 22.1][BC]
-("increasing and vanishing only at `0`"). The value `φ 0` plays no role, and `φ` is real valued:
-a modulus with values in `[0, ∞]` can be replaced by its minimum with `1`. -/
-structure IsModulus (φ : ℝ → ℝ) : Prop where
-  /-- A modulus is increasing on `[0, ∞)`. -/
-  monotoneOn : MonotoneOn φ (Ici 0)
-  /-- A modulus is positive on `(0, ∞)`. -/
-  pos : ∀ ⦃t : ℝ⦄, 0 < t → 0 < φ t
-
-/-- `t ↦ c t²` is a modulus for `c > 0`; it is the modulus of strong convexity and strong
-monotonicity. -/
-theorem isModulus_const_mul_sq {c : ℝ} (hc : 0 < c) : IsModulus fun t ↦ c * t ^ 2 where
-  monotoneOn _ ha _ _ hab := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha hab 2) hc.le
-  pos _ ht := by positivity
-
-/-- A modulus is nonnegative on `(0, ∞)`. -/
-theorem IsModulus.nonneg (hφ : IsModulus φ) {t : ℝ} (ht : 0 < t) : 0 ≤ φ t :=
-  (hφ.pos ht).le
-
-/-- If `φ t ≤ 0` for a modulus `φ` and `t ≥ 0`, then `t = 0`. -/
-theorem IsModulus.eq_zero_of_le_zero (hφ : IsModulus φ) {t : ℝ} (ht : 0 ≤ t) (h : φ t ≤ 0) :
-    t = 0 := by
-  by_contra hne
-  exact (hφ.pos (lt_of_le_of_ne ht (Ne.symm hne))).not_ge h
-
-/-- If `φ (t k) ≤ r k` for a modulus `φ`, `t k ≥ 0` and `r k → 0`, then `t k → 0`. This is how a
-modulus turns convergence of the monotonicity or convexity defect into convergence in norm. -/
-theorem IsModulus.tendsto_zero {ι : Type*} {l : Filter ι} {t r : ι → ℝ} (hφ : IsModulus φ)
-    (ht : ∀ k, 0 ≤ t k) (h : ∀ k, φ (t k) ≤ r k) (hr : Tendsto r l (𝓝 0)) :
-    Tendsto t l (𝓝 0) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  filter_upwards [hr.eventually (gt_mem_nhds (hφ.pos hε))] with k hk
-  rw [Real.dist_0_eq_abs, abs_of_nonneg (ht k)]
-  by_contra hle
-  rw [not_lt] at hle
-  have := hφ.monotoneOn (mem_Ici.2 hε.le) (mem_Ici.2 (ht k)) hle
-  linarith [h k]
-
-end Modulus
-
-section Functions
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ ψ : ℝ → ℝ} {f : E → EReal}
-  {m : ℝ}
-
-/-- `f : E → EReal` is **uniformly convex with modulus `φ`** [BC, Definition 10.7][BC]: for
-`f x ≤ s`, `f y ≤ t` (real `s`, `t`) and `a, b ≥ 0` with `a + b = 1`,
-`f (a x + b y) ≤ a s + b t - a b φ ‖x - y‖`. As for `ConvexAnalysis.ConvexFun`, the values of `f`
-enter through real upper bounds, so no arithmetic in `EReal` is needed; for proper `f` this is
-[BC, (10.2)][BC], and for real valued `f` it is Mathlib's `UniformConvexOn univ φ f`
-(`ConvexAnalysis.uniformConvexFun_coe_iff`). The conditions on `φ` are separate
-(`ConvexAnalysis.IsModulus`). -/
-def UniformConvexFun (φ : ℝ → ℝ) (f : E → EReal) : Prop :=
-  ∀ ⦃x y : E⦄ ⦃s t : ℝ⦄, f x ≤ s → f y ≤ t → ∀ ⦃a b : ℝ⦄, 0 ≤ a → 0 ≤ b → a + b = 1 →
-    f (a • x + b • y) ≤ ((a * s + b * t - a * b * φ ‖x - y‖ : ℝ) : EReal)
-
-/-- `f : E → EReal` is **`m`-strongly convex** [BC, Definition 10.7][BC]: uniformly convex with
-modulus `r ↦ m / 2 * r ^ 2`, the modulus of Mathlib's `StrongConvexOn`
-(`ConvexAnalysis.strongConvexFun_coe_iff`). [BC] calls this "strongly convex with constant
-`m`". -/
-def StrongConvexFun (m : ℝ) (f : E → EReal) : Prop :=
-  UniformConvexFun (fun r ↦ m / (2 : ℝ) * r ^ 2) f
-
-/-- For a real valued function, `ConvexAnalysis.UniformConvexFun` is Mathlib's
-`UniformConvexOn univ`. -/
-theorem uniformConvexFun_coe_iff {f : E → ℝ} :
-    UniformConvexFun φ (fun x ↦ (f x : EReal)) ↔ UniformConvexOn univ φ f := by
-  constructor
-  · intro h
-    refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-    have h1 := h (s := f x) (t := f y) le_rfl le_rfl ha hb hab
-    rw [EReal.coe_le_coe_iff] at h1
-    simpa only [smul_eq_mul] using h1
-  · rintro ⟨-, h⟩ x y s t hs ht a b ha hb hab
-    rw [EReal.coe_le_coe_iff] at hs ht ⊢
-    have h1 := h (mem_univ x) (mem_univ y) ha hb hab
-    simp only [smul_eq_mul] at h1
-    nlinarith [mul_le_mul_of_nonneg_left hs ha, mul_le_mul_of_nonneg_left ht hb]
-
-/-- For a real valued function, `ConvexAnalysis.StrongConvexFun` is Mathlib's
-`StrongConvexOn univ`. -/
-theorem strongConvexFun_coe_iff {f : E → ℝ} :
-    StrongConvexFun m (fun x ↦ (f x : EReal)) ↔ StrongConvexOn univ m f :=
-  uniformConvexFun_coe_iff
-
-/-- `f + ι_s` is uniformly convex with modulus `φ` iff `f` is uniformly convex on `s` with modulus
-`φ` in the sense of Mathlib's `UniformConvexOn s φ f` (which includes the convexity of `s`); this
-is the uniform convexity on `s` of [BC, (10.3)][BC] for convex `s`. -/
-theorem uniformConvexFun_coe_add_convexIndicator_iff {f : E → ℝ} {s : Set E} :
-    UniformConvexFun φ (fun x ↦ (f x : EReal) + convexIndicator s x) ↔ UniformConvexOn s φ f := by
-  have hval : ∀ {x} {c : ℝ}, (f x : EReal) + convexIndicator s x ≤ c ↔ x ∈ s ∧ f x ≤ c := by
-    intro x c
-    by_cases hx : x ∈ s
-    · simp [hx]
-    · simp [hx]
-  constructor
-  · intro h
-    have hs : Convex ℝ s := fun x hx y hy a b ha hb hab ↦
-      (hval.1 (h (s := f x) (t := f y) (hval.2 ⟨hx, le_rfl⟩) (hval.2 ⟨hy, le_rfl⟩) ha hb
-        hab)).1
-    refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
-    have h1 := (hval.1 (h (s := f x) (t := f y) (hval.2 ⟨hx, le_rfl⟩) (hval.2 ⟨hy, le_rfl⟩) ha hb
-      hab)).2
-    simpa only [smul_eq_mul] using h1
-  · rintro ⟨hs, h⟩ x y s' t hx hy a b ha hb hab
-    obtain ⟨hxs, hx⟩ := hval.1 hx
-    obtain ⟨hys, hy⟩ := hval.1 hy
-    refine hval.2 ⟨hs hxs hys ha hb hab, ?_⟩
-    have h1 := h hxs hys ha hb hab
-    simp only [smul_eq_mul] at h1
-    nlinarith [mul_le_mul_of_nonneg_left hx ha, mul_le_mul_of_nonneg_left hy hb]
-
-/-- A uniformly convex function is uniformly convex with every smaller modulus. -/
-theorem UniformConvexFun.mono (hf : UniformConvexFun φ f) (hψφ : ∀ r, 0 ≤ r → ψ r ≤ φ r) :
-    UniformConvexFun ψ f := fun x y _ _ hx hy a b ha hb hab ↦
-  (hf hx hy ha hb hab).trans (EReal.coe_le_coe_iff.2 (by
-    nlinarith [mul_le_mul_of_nonneg_left (hψφ _ (norm_nonneg (x - y))) (mul_nonneg ha hb)]))
-
-/-- An `m`-strongly convex function is `m'`-strongly convex for `m' ≤ m`. -/
-theorem StrongConvexFun.mono {m' : ℝ} (hf : StrongConvexFun m f) (hm : m' ≤ m) :
-    StrongConvexFun m' f :=
-  UniformConvexFun.mono hf fun r _ ↦ by
-    have := sq_nonneg r
-    nlinarith
-
-/-- A uniformly convex function with a modulus that is nonnegative on `(0, ∞)` is convex
-([BC, Definition 10.7][BC] and the remark after it). -/
-theorem UniformConvexFun.convexFun (hf : UniformConvexFun φ f) (hφ : ∀ r, 0 < r → 0 ≤ φ r) :
-    ConvexFun f := by
-  rintro ⟨x, s⟩ hx ⟨y, t⟩ hy a b ha hb hab
-  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hx hy ⊢
-  by_cases hxy : x = y
-  · subst hxy
-    rw [Convex.combo_self hab]
-    obtain rfl : a = 1 - b := by linarith
-    rcases le_total s t with hst | hst
-    · exact hx.trans (EReal.coe_le_coe_iff.2 (by nlinarith [mul_nonneg hb (sub_nonneg.2 hst)]))
-    · exact hy.trans (EReal.coe_le_coe_iff.2 (by nlinarith [mul_nonneg ha (sub_nonneg.2 hst)]))
-  · refine (hf hx hy ha hb hab).trans (EReal.coe_le_coe_iff.2 ?_)
-    have := hφ _ (norm_pos_iff.2 (sub_ne_zero.2 hxy))
-    nlinarith [mul_nonneg (mul_nonneg ha hb) this]
-
-/-- An `m`-strongly convex function with `m ≥ 0` is convex. -/
-theorem StrongConvexFun.convexFun (hf : StrongConvexFun m f) (hm : 0 ≤ m) : ConvexFun f :=
-  UniformConvexFun.convexFun hf fun _ _ ↦ by positivity
-
-/-- A uniformly convex function with a modulus `φ` (`ConvexAnalysis.IsModulus`) is convex. -/
-theorem UniformConvexFun.convexFun_of_isModulus (hf : UniformConvexFun φ f) (hφ : IsModulus φ) :
-    ConvexFun f :=
-  hf.convexFun fun _ hr ↦ hφ.nonneg hr
-
-end Functions
-
 section InnerProduct
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {φ : ℝ → ℝ} {f : H → EReal}
@@ -280,26 +124,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {φ : ℝ 
 
 /-- The identity behind [BC, Proposition 10.8][BC] (Mathlib's private `aux_sub` in
 `Mathlib.Analysis.Convex.Strong`, with real bounds in place of values). -/
-private theorem combo_add_half_norm_sq {a b s t : ℝ} (hb : 0 ≤ b) (ha : 0 ≤ a) (hab : a + b = 1)
-    (x y : H) :
+private theorem combo_add_half_norm_sq {a b s t : ℝ} (hab : a + b = 1) (x y : H) :
     a * (s + m / 2 * ‖x‖ ^ 2) + b * (t + m / 2 * ‖y‖ ^ 2) - a * b * (m / 2 * ‖x - y‖ ^ 2) =
       a * s + b * t + m / 2 * ‖a • x + b • y‖ ^ 2 := by
-  rw [norm_add_sq_real, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left,
-    real_inner_smul_right, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb, mul_pow, mul_pow]
-  obtain rfl := eq_sub_of_add_eq hab
-  ring
-
-/-- For real `c` and `s`, `f x - c ≤ s ↔ f x ≤ s + c`. -/
-private theorem sub_coe_le_coe_iff {a : EReal} {c s : ℝ} :
-    a - (c : EReal) ≤ (s : EReal) ↔ a ≤ ((s + c : ℝ) : EReal) := by
-  rw [EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot c)) (.inl (EReal.coe_ne_top c)),
-    EReal.coe_add]
-
-/-- For real `c` and `s`, `a + c ≤ s ↔ a ≤ s - c`. -/
-private theorem add_coe_le_coe_iff {a : EReal} {c s : ℝ} :
-    a + (c : EReal) ≤ (s : EReal) ↔ a ≤ ((s - c : ℝ) : EReal) := by
-  rw [EReal.coe_sub, EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot c))
-    (.inl (EReal.coe_ne_top c))]
+  linear_combination (m / 2) * mul_norm_sq_add_mul_norm_sq hab x y
 
 /-- **Strong convexity via convexity** [BC, Proposition 10.8][BC]: `f` is `m`-strongly convex iff
 `f - (m / 2) ‖·‖²` is convex, for every `f : H → EReal` and every `m` ([BC] states it for proper
@@ -309,37 +137,35 @@ theorem strongConvexFun_iff_convexFun_sub :
   constructor
   · rintro hf ⟨x, s⟩ hx ⟨y, t⟩ hy a b ha hb hab
     simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hx hy ⊢
-    rw [sub_coe_le_coe_iff] at hx hy ⊢
+    rw [ereal_sub_coe_le_coe_iff] at hx hy ⊢
     have h := hf hx hy ha hb hab
-    rwa [combo_add_half_norm_sq hb ha hab] at h
+    rwa [combo_add_half_norm_sq hab] at h
   · intro hg x y s t hx hy a b ha hb hab
     have hx' : f x - ((m / 2 * ‖x‖ ^ 2 : ℝ) : EReal) ≤ ((s - m / 2 * ‖x‖ ^ 2 : ℝ) : EReal) := by
-      rw [sub_coe_le_coe_iff, sub_add_cancel]
+      rw [ereal_sub_coe_le_coe_iff, sub_add_cancel]
       exact hx
     have hy' : f y - ((m / 2 * ‖y‖ ^ 2 : ℝ) : EReal) ≤ ((t - m / 2 * ‖y‖ ^ 2 : ℝ) : EReal) := by
-      rw [sub_coe_le_coe_iff, sub_add_cancel]
+      rw [ereal_sub_coe_le_coe_iff, sub_add_cancel]
       exact hy
     have h := hg.apply_smul_add_smul_le hx' hy' ha hb hab
-    rw [sub_coe_le_coe_iff] at h
+    rw [ereal_sub_coe_le_coe_iff] at h
     refine h.trans (le_of_eq ?_)
     have e := combo_add_half_norm_sq (m := m) (s := s - m / 2 * ‖x‖ ^ 2)
-      (t := t - m / 2 * ‖y‖ ^ 2) hb ha hab x y
+      (t := t - m / 2 * ‖y‖ ^ 2) hab x y
     simp only [sub_add_cancel] at e
     rw [e]
 
 /-- For a convex `g`, `g + (m / 2) ‖·‖²` is `m`-strongly convex. -/
 theorem ConvexFun.strongConvexFun_add (hg : ConvexFun f) (m : ℝ) :
     StrongConvexFun m fun x ↦ f x + ((m / 2 * ‖x‖ ^ 2 : ℝ) : EReal) := by
-  rw [strongConvexFun_iff_convexFun_sub]
-  convert hg using 2 with x
-  rw [EReal.add_sub_cancel_right]
+  simpa using hg.strongConvexFun_add_norm_sub_sq m 0
 
 /-- The tilt `f + ⟪a, ·⟫` of a uniformly convex function is uniformly convex with the same
 modulus. -/
 theorem UniformConvexFun.add_inner (hf : UniformConvexFun φ f) (a : H) :
     UniformConvexFun φ fun x ↦ f x + ⟪a, x⟫_ℝ := by
   intro x y s t hx hy α β hα hβ hαβ
-  rw [add_coe_le_coe_iff] at hx hy ⊢
+  rw [ereal_add_coe_le_coe_iff] at hx hy ⊢
   refine (hf hx hy hα hβ hαβ).trans (le_of_eq ?_)
   rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
   congr 1
@@ -397,29 +223,49 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {T S : H �
 ([BC, Definition 22.1 (iii)][BC], and [BC, Remark 22.3][BC] for a subset `C`):
 `⟪x - y, u - v⟫ ≥ φ ‖x - y‖` for `x, y ∈ C`, `u ∈ T x`, `v ∈ T y`. With `C = univ` this is
 uniform monotonicity. The conditions on `φ` are separate (`ConvexAnalysis.IsModulus`). -/
-def IsUniformlyMonotoneOn (T : H → Set H) (C : Set H) (φ : ℝ → ℝ) : Prop :=
+def IsUniformlyMonotoneOn (C : Set H) (φ : ℝ → ℝ) (T : H → Set H) : Prop :=
   ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → ∀ ⦃u v⦄, u ∈ T x → v ∈ T y → φ ‖x - y‖ ≤ ⟪x - y, u - v⟫_ℝ
 
 /-- `T : H → Set H` is **`β`-strongly monotone** [BC, Definition 22.1 (iv)][BC]:
 `⟪x - y, u - v⟫ ≥ β ‖x - y‖²` for `u ∈ T x`, `v ∈ T y`; that is, `T - β id` is monotone
 (`ConvexAnalysis.isStronglyMonotone_iff_isMonotoneOp_sub`). -/
-def IsStronglyMonotone (T : H → Set H) (β : ℝ) : Prop :=
+def IsStronglyMonotone (β : ℝ) (T : H → Set H) : Prop :=
   ∀ ⦃x y u v⦄, u ∈ T x → v ∈ T y → β * ‖x - y‖ ^ 2 ≤ ⟪x - y, u - v⟫_ℝ
 
 /-- `T : H → Set H` is **uniformly monotone on bounded sets**: on every bounded set `C`, `T` is
 uniformly monotone with some modulus. This is the hypothesis "uniformly monotone on every nonempty
 bounded subset of `dom T`" of [BC, Theorems 26.11 (vi) and 26.14 (iii)][BC]. -/
 def IsUniformlyMonotoneOnBounded (T : H → Set H) : Prop :=
-  ∀ C : Set H, IsBounded C → ∃ φ, IsModulus φ ∧ IsUniformlyMonotoneOn T C φ
+  ∀ C : Set H, IsBounded C → ∃ φ, IsModulus φ ∧ IsUniformlyMonotoneOn C φ T
+
+/-- A single-valued operator `x ↦ {B x}` is uniformly monotone on `C` with modulus `φ` iff
+`φ ‖x - y‖ ≤ ⟪x - y, B x - B y⟫` for `x, y ∈ C`. -/
+theorem isUniformlyMonotoneOn_singleton_iff {B : H → H} :
+    IsUniformlyMonotoneOn C φ (fun x ↦ {B x}) ↔
+      ∀ x ∈ C, ∀ y ∈ C, φ ‖x - y‖ ≤ ⟪x - y, B x - B y⟫_ℝ := by
+  refine ⟨fun h x hx y hy ↦ h hx hy rfl rfl, fun h x hx y hy u v hu hv ↦ ?_⟩
+  rw [mem_singleton_iff] at hu hv
+  rw [hu, hv]
+  exact h x hx y hy
+
+/-- A single-valued operator `x ↦ {B x}` is `β`-strongly monotone iff
+`β ‖x - y‖² ≤ ⟪x - y, B x - B y⟫` for all `x`, `y` (compare
+`ConvexAnalysis.isMonotoneOp_singleton_iff`). -/
+theorem isStronglyMonotone_singleton_iff {B : H → H} :
+    IsStronglyMonotone β (fun x ↦ {B x}) ↔ ∀ x y, β * ‖x - y‖ ^ 2 ≤ ⟪x - y, B x - B y⟫_ℝ := by
+  refine ⟨fun h x y ↦ h rfl rfl, fun h x y u v hu hv ↦ ?_⟩
+  rw [mem_singleton_iff] at hu hv
+  rw [hu, hv]
+  exact h x y
 
 /-- Uniform monotonicity on a set passes to subsets. -/
-theorem IsUniformlyMonotoneOn.mono (hT : IsUniformlyMonotoneOn T C φ) (hDC : D ⊆ C) :
-    IsUniformlyMonotoneOn T D φ :=
+theorem IsUniformlyMonotoneOn.mono (hT : IsUniformlyMonotoneOn C φ T) (hDC : D ⊆ C) :
+    IsUniformlyMonotoneOn D φ T :=
   fun _ hx _ hy _ _ hu hv ↦ hT (hDC hx) (hDC hy) hu hv
 
 /-- A uniformly monotone operator (on all of `H`, with a modulus nonnegative on `(0, ∞)`) is
 monotone. -/
-theorem IsUniformlyMonotoneOn.isMonotoneOp (hT : IsUniformlyMonotoneOn T univ φ)
+theorem IsUniformlyMonotoneOn.isMonotoneOp (hT : IsUniformlyMonotoneOn univ φ T)
     (hφ : ∀ t, 0 < t → 0 ≤ φ t) : IsMonotoneOp T := by
   intro x y u v hu hv
   by_cases hxy : x = y
@@ -428,7 +274,7 @@ theorem IsUniformlyMonotoneOn.isMonotoneOp (hT : IsUniformlyMonotoneOn T univ φ
 
 /-- `T` is `β`-strongly monotone iff `T - β id` is monotone [BC, Definition 22.1 (iv)][BC]. -/
 theorem isStronglyMonotone_iff_isMonotoneOp_sub :
-    IsStronglyMonotone T β ↔ IsMonotoneOp fun x ↦ T x - {β • x} := by
+    IsStronglyMonotone β T ↔ IsMonotoneOp fun x ↦ T x - {β • x} := by
   constructor
   · rintro h x y _ _ ⟨u, hu, _, rfl, rfl⟩ ⟨v, hv, _, rfl, rfl⟩
     have h1 := h hu hv
@@ -443,37 +289,47 @@ theorem isStronglyMonotone_iff_isMonotoneOp_sub :
     linarith
 
 /-- A `β`-strongly monotone operator is uniformly monotone with modulus `t ↦ β t²` on every set. -/
-theorem IsStronglyMonotone.isUniformlyMonotoneOn (hT : IsStronglyMonotone T β) (C : Set H) :
-    IsUniformlyMonotoneOn T C fun t ↦ β * t ^ 2 :=
+theorem IsStronglyMonotone.isUniformlyMonotoneOn (hT : IsStronglyMonotone β T) (C : Set H) :
+    IsUniformlyMonotoneOn C (fun t ↦ β * t ^ 2) T :=
   fun _ _ _ _ _ _ hu hv ↦ hT hu hv
 
 /-- A `β`-strongly monotone operator with `β ≥ 0` is monotone. -/
-theorem IsStronglyMonotone.isMonotoneOp (hT : IsStronglyMonotone T β) (hβ : 0 ≤ β) :
+theorem IsStronglyMonotone.isMonotoneOp (hT : IsStronglyMonotone β T) (hβ : 0 ≤ β) :
     IsMonotoneOp T :=
   fun _ _ _ _ hu hv ↦ (by positivity : 0 ≤ β * _).trans (hT hu hv)
 
+/-- The inverse of a `β`-strongly monotone operator is `β⁻¹`-Lipschitz, in the form without
+division: if `u ∈ T x` and `v ∈ T y`, then `β ‖x - y‖ ≤ ‖u - v‖` (for every `β`). -/
+theorem IsStronglyMonotone.mul_norm_sub_le (hT : IsStronglyMonotone β T) {x y u v : H}
+    (hu : u ∈ T x) (hv : v ∈ T y) : β * ‖x - y‖ ≤ ‖u - v‖ := by
+  have h := (hT hu hv).trans (real_inner_le_norm (x - y) (u - v))
+  rcases (norm_nonneg (x - y)).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  · nlinarith
+
 /-- A uniformly monotone operator with a modulus is uniformly monotone on bounded sets. -/
-theorem IsUniformlyMonotoneOn.isUniformlyMonotoneOnBounded (hT : IsUniformlyMonotoneOn T univ φ)
+theorem IsUniformlyMonotoneOn.isUniformlyMonotoneOnBounded (hT : IsUniformlyMonotoneOn univ φ T)
     (hφ : IsModulus φ) : IsUniformlyMonotoneOnBounded T :=
   fun _ _ ↦ ⟨φ, hφ, hT.mono (subset_univ _)⟩
 
 /-- A `β`-strongly monotone operator with `β > 0` is uniformly monotone on bounded sets. -/
-theorem IsStronglyMonotone.isUniformlyMonotoneOnBounded (hT : IsStronglyMonotone T β)
+theorem IsStronglyMonotone.isUniformlyMonotoneOnBounded (hT : IsStronglyMonotone β T)
     (hβ : 0 < β) : IsUniformlyMonotoneOnBounded T :=
   (hT.isUniformlyMonotoneOn univ).isUniformlyMonotoneOnBounded (isModulus_const_mul_sq hβ)
 
 /-- The sum of an operator uniformly monotone on `C` and a monotone operator is uniformly monotone
 on `C` with the same modulus. -/
-theorem IsUniformlyMonotoneOn.add (hT : IsUniformlyMonotoneOn T C φ) (hS : IsMonotoneOp S) :
-    IsUniformlyMonotoneOn (fun x ↦ T x + S x) C φ := by
+theorem IsUniformlyMonotoneOn.add (hT : IsUniformlyMonotoneOn C φ T) (hS : IsMonotoneOp S) :
+    IsUniformlyMonotoneOn C φ fun x ↦ T x + S x := by
   rintro x hx y hy _ _ ⟨u, hu, u', hu', rfl⟩ ⟨v, hv, v', hv', rfl⟩
   rw [show u + u' - (v + v') = (u - v) + (u' - v') by abel, inner_add_right]
   linarith [hT hx hy hu hv, hS hu' hv']
 
 /-- The sum of a monotone operator and an operator uniformly monotone on `C` is uniformly
 monotone on `C` with the same modulus. -/
-theorem IsUniformlyMonotoneOn.add_left (hT : IsUniformlyMonotoneOn T C φ) (hS : IsMonotoneOp S) :
-    IsUniformlyMonotoneOn (fun x ↦ S x + T x) C φ := by
+theorem IsUniformlyMonotoneOn.add_left (hT : IsUniformlyMonotoneOn C φ T) (hS : IsMonotoneOp S) :
+    IsUniformlyMonotoneOn C φ fun x ↦ S x + T x := by
   simpa only [add_comm (S _)] using hT.add hS
 
 /-- The sum of an operator uniformly monotone on bounded sets and a monotone operator is uniformly
@@ -492,7 +348,7 @@ theorem IsUniformlyMonotoneOnBounded.add_left (hT : IsUniformlyMonotoneOnBounded
 
 /-- An operator uniformly monotone on `C` takes no value at two different points of `C`: if
 `w ∈ T x` and `w ∈ T y` with `x, y ∈ C`, then `x = y`. -/
-theorem IsUniformlyMonotoneOn.eq_of_mem (hT : IsUniformlyMonotoneOn T C φ) (hφ : IsModulus φ)
+theorem IsUniformlyMonotoneOn.eq_of_mem (hT : IsUniformlyMonotoneOn C φ T) (hφ : IsModulus φ)
     {x y w : H} (hx : x ∈ C) (hy : y ∈ C) (hwx : w ∈ T x) (hwy : w ∈ T y) : x = y := by
   have h := hT hx hy hwx hwy
   rw [sub_self, inner_zero_right] at h
@@ -511,7 +367,7 @@ theorem IsUniformlyMonotoneOnBounded.subsingleton_setOf_mem (hT : IsUniformlyMon
 subdifferential of a function uniformly convex with modulus `φ` is uniformly monotone with
 modulus `2 φ`. -/
 theorem UniformConvexFun.isUniformlyMonotoneOn_subdifferential (hf : UniformConvexFun φ f) :
-    IsUniformlyMonotoneOn (subdifferential f) univ fun t ↦ 2 * φ t := by
+    IsUniformlyMonotoneOn univ (fun t ↦ 2 * φ t) (subdifferential f) := by
   intro x _ y _ u v hu hv
   have h1 := hf.add_inner_add_le hu y
   have h2 := hf.add_inner_add_le hv x
@@ -530,7 +386,7 @@ subdifferential of an `m`-strongly convex function is `m`-strongly monotone. For
 differentiable `f` this is
 `ConvexAnalysis.StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt`. -/
 theorem StrongConvexFun.isStronglyMonotone_subdifferential (hf : StrongConvexFun m f) :
-    IsStronglyMonotone (subdifferential f) m := fun x y _ _ hu hv ↦ by
+    IsStronglyMonotone m (subdifferential f) := fun x y _ _ hu hv ↦ by
   have h := UniformConvexFun.isUniformlyMonotoneOn_subdifferential hf (mem_univ x) (mem_univ y)
     hu hv
   simp only at h
@@ -541,13 +397,40 @@ bounded sets. -/
 theorem UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential
     (hf : UniformConvexFun φ f) (hφ : IsModulus φ) :
     IsUniformlyMonotoneOnBounded (subdifferential f) :=
-  hf.isUniformlyMonotoneOn_subdifferential.isUniformlyMonotoneOnBounded
-    ⟨fun _ ha _ hb hab ↦ by linarith [hφ.monotoneOn ha hb hab],
-      fun _ ht ↦ by linarith [hφ.pos ht]⟩
+  hf.isUniformlyMonotoneOn_subdifferential.isUniformlyMonotoneOnBounded (hφ.const_mul two_pos)
+
+/-- **Uniform convexity on a set gives uniform monotonicity there** (the step from
+[BC, (10.3)][BC] to [BC, Example 22.5][BC] for one set): if `f + ι_C` is uniformly convex with
+modulus `φ`, then `∂f` is uniformly monotone on `C` with modulus `2 φ`. For real valued `f`,
+uniform convexity of `f + ι_C` is Mathlib's `UniformConvexOn C φ f`
+(`ConvexAnalysis.uniformConvexFun_coe_add_convexIndicator_iff`). -/
+theorem UniformConvexFun.isUniformlyMonotoneOn_subdifferential_of_add_convexIndicator
+    (hf : UniformConvexFun φ fun x ↦ f x + convexIndicator C x) :
+    IsUniformlyMonotoneOn C (fun t ↦ 2 * φ t) (subdifferential f) := by
+  intro x hx y hy u v hu hv
+  have hsub : ∀ {z w}, z ∈ C → w ∈ subdifferential f z →
+      w ∈ subdifferential (fun x ↦ f x + convexIndicator C x) z := fun {z w} hz hw ↦
+    subset_subdifferential_add f (convexIndicator C) z
+      ⟨w, hw, 0, (subdifferential_convexIndicator C z).symm ▸ zero_mem_normalCone hz, add_zero w⟩
+  exact hf.isUniformlyMonotoneOn_subdifferential (mem_univ x) (mem_univ y) (hsub hx hu)
+    (hsub hy hv)
+
+/-- **Uniform convexity on balls gives uniform monotonicity on bounded sets**
+([BC, Example 22.5][BC] for the balls centred at `0`): if for every `r` the function
+`f + ι_{closedBall 0 r}` is uniformly convex with some modulus, then `∂f` is uniformly monotone on
+bounded sets, the hypothesis of the uniformly monotone cases of the splitting methods. -/
+theorem isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall
+    (hf : ∀ r : ℝ, ∃ φ, IsModulus φ ∧
+      UniformConvexFun φ fun x ↦ f x + convexIndicator (Metric.closedBall 0 r) x) :
+    IsUniformlyMonotoneOnBounded (subdifferential f) := fun C hC ↦ by
+  obtain ⟨r, hr⟩ := hC.subset_closedBall 0
+  obtain ⟨φ, hφ, h⟩ := hf r
+  exact ⟨_, hφ.const_mul two_pos,
+    (h.isUniformlyMonotoneOn_subdifferential_of_add_convexIndicator).mono hr⟩
 
 /-- `T - β id` is maximal monotone if `T` is maximal monotone and `β`-strongly monotone,
 `β ≥ 0`. -/
-theorem IsMaximalMonotone.sub_smul_id (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone T β)
+theorem IsMaximalMonotone.sub_smul_id (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone β T)
     (hβ : 0 ≤ β) : IsMaximalMonotone fun x ↦ T x - {β • x} := by
   refine ⟨isStronglyMonotone_iff_isMonotoneOp_sub.1 hs, fun x w hrel ↦ ?_⟩
   have hmem : w + β • x ∈ T x := hT.2 x _ fun y v hv ↦ by
@@ -564,7 +447,7 @@ theorem IsMaximalMonotone.sub_smul_id (hT : IsMaximalMonotone T) (hs : IsStrongl
 then every `w` has exactly one `x` with `w ∈ T x`. The proof applies Minty's theorem to the
 maximal monotone operator `T - β id` instead of the coercivity argument of [BC]. -/
 theorem IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone [CompleteSpace H]
-    (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone T β) (hβ : 0 < β) (w : H) :
+    (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone β T) (hβ : 0 < β) (w : H) :
     ∃! x, w ∈ T x := by
   have hR := ((hT.sub_smul_id hs hβ.le).const_smul (inv_pos.2 hβ)).resolvent_nonempty (β⁻¹ • w)
   obtain ⟨p, hp⟩ := hR
@@ -581,11 +464,44 @@ theorem IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone [CompleteSpace 
 /-- A strongly monotone maximal monotone operator has exactly one zero
 ([BC, Proposition 22.11 (ii)][BC] and [BC, Corollary 23.37 (ii)][BC]). -/
 theorem IsMaximalMonotone.existsUnique_zero_mem_of_isStronglyMonotone [CompleteSpace H]
-    (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone T β) (hβ : 0 < β) :
+    (hT : IsMaximalMonotone T) (hs : IsStronglyMonotone β T) (hβ : 0 < β) :
     ∃! x, 0 ∈ T x :=
   hT.existsUnique_mem_of_isStronglyMonotone hs hβ 0
 
 end Operators
+
+section Gradient
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {f : H → ℝ} {f' : H → H} {s : Set H} {m : ℝ}
+
+/-- **The gradient of a strongly convex function is strongly monotone on its set**: if `f` is
+`m`-strongly convex on `s` with gradients `f' x` within `s` at the points of `s`, then
+`x ↦ {f' x}` is uniformly monotone on `s` with modulus `t ↦ m t²`
+(`ConvexAnalysis.StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt`). -/
+theorem StrongConvexOn.isUniformlyMonotoneOn_gradient (hf : StrongConvexOn s m f)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x) :
+    IsUniformlyMonotoneOn s (fun t ↦ m * t ^ 2) fun x ↦ {f' x} :=
+  isUniformlyMonotoneOn_singleton_iff.2 fun x hx y hy ↦
+    StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hf hx hy (hf' x hx) (hf' y hy)
+
+/-- **The gradient of a strongly convex function is strongly monotone**
+([BC, Example 22.4 (iv)][BC] for a differentiable function): if `f` is `m`-strongly convex with
+gradient `f'`, then `x ↦ {f' x}` is `m`-strongly monotone. -/
+theorem StrongConvexOn.isStronglyMonotone_gradient (hf : StrongConvexOn univ m f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) : IsStronglyMonotone m fun x ↦ {f' x} :=
+  isStronglyMonotone_singleton_iff.2 fun x y ↦
+    (strongConvexOn_iff_mul_norm_sub_sq_le_inner convex_univ fun x _ ↦ hf' x).1 hf x (mem_univ x)
+      y (mem_univ y)
+
+/-- The gradient of an `m`-strongly convex function, `m > 0`, is uniformly monotone on bounded
+sets, the hypothesis of the uniformly monotone cases of the splitting methods for `f + g`. -/
+theorem StrongConvexOn.isUniformlyMonotoneOnBounded_gradient (hf : StrongConvexOn univ m f)
+    (hm : 0 < m) (hf' : ∀ x, HasGradientAt f (f' x) x) :
+    IsUniformlyMonotoneOnBounded fun x ↦ {f' x} :=
+  (StrongConvexOn.isStronglyMonotone_gradient hf hf').isUniformlyMonotoneOnBounded hm
+
+end Gradient
 
 section Minimizers
 
@@ -785,66 +701,13 @@ theorem UniformConvexFun.exists_coe_le [CompleteSpace H] (hf : UniformConvexFun 
 
 /-- **A uniformly convex function has exactly one minimizer** [BC, Proposition 17.26 (iii)][BC]:
 a proper lower semicontinuous function on a Hilbert space, uniformly convex with a modulus `φ`,
-has a unique minimizer. The proof takes a minimizing sequence, a Cauchy sequence by uniform
-convexity (as in [BC, Corollary 11.30 (iii)][BC]), once `f` is known to be bounded below
-(`ConvexAnalysis.UniformConvexFun.exists_coe_le`). -/
+has a unique minimizer. It is bounded below (`ConvexAnalysis.UniformConvexFun.exists_coe_le`), so
+`ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn_of_coe_le` applies. -/
 theorem UniformConvexFun.existsUnique_isMinOn [CompleteSpace H] (hf : UniformConvexFun φ f)
     (hφ : IsModulus φ) (hlsc : LowerSemicontinuous f) (hp : IsProper f) :
-    ∃! x, IsMinOn f univ x := by
-  obtain ⟨b, hb⟩ := hf.exists_coe_le hφ hlsc hp
-  obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
-  have hMbot : ⊥ < ⨅ y, f y := lt_of_lt_of_le (EReal.bot_lt_coe b) (le_iInf hb)
-  have hMtop : (⨅ y, f y) < ⊤ := (iInf_le f z).trans_lt hz
-  obtain ⟨m, hm⟩ : ∃ m : ℝ, (⨅ y, f y) = m := ⟨_, (EReal.coe_toReal hMtop.ne hMbot.ne').symm⟩
-  have hfm : ∀ y, (m : EReal) ≤ f y := fun y ↦ hm ▸ iInf_le f y
-  -- the midpoint inequality: `φ ‖a - a'‖ ≤ 2 s + 2 s' - 4 m`
-  have hmid : ∀ a a' (s s' : ℝ), f a ≤ s → f a' ≤ s' → φ ‖a - a'‖ ≤ 2 * s + 2 * s' - 4 * m := by
-    intro a a' s s' ha ha'
-    have h := hf ha ha' (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)
-    have h2 := EReal.coe_le_coe_iff.1 ((hfm _).trans h)
-    linarith
-  -- a minimizing sequence
-  have hseq : ∀ n : ℕ, ∃ y, f y < ((m + 1 / ((n : ℝ) + 1) : ℝ) : EReal) := fun n ↦ by
-    refine iInf_lt_iff.1 ?_
-    rw [hm, EReal.coe_lt_coe_iff]
-    have : 0 < 1 / ((n : ℝ) + 1) := by positivity
-    linarith
-  choose y hy using hseq
-  have hcau : CauchySeq y := by
-    rw [Metric.cauchySeq_iff']
-    intro ε hε
-    have hφε := hφ.pos hε
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt (show 0 < φ ε / 4 by positivity)
-    refine ⟨N, fun n hn ↦ ?_⟩
-    rw [dist_eq_norm]
-    by_contra hle
-    rw [not_lt] at hle
-    have h := hmid (y n) (y N) _ _ (hy n).le (hy N).le
-    have hmono := hφ.monotoneOn (mem_Ici.2 hε.le) (mem_Ici.2 (norm_nonneg _)) hle
-    have hn' : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hn 1)
-    linarith
-  obtain ⟨p, hpl⟩ := cauchySeq_tendsto_of_complete hcau
-  -- the limit is a minimizer, by lower semicontinuity
-  have hfp : f p ≤ m := by
-    by_contra hlt
-    rw [not_le] at hlt
-    obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    have h1 : ∀ᶠ n in atTop, (c : EReal) < f (y n) := hpl.eventually (hlsc p c hc2)
-    have h2 : ∀ᶠ n : ℕ in atTop, m + 1 / ((n : ℝ) + 1) < c := by
-      have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add m
-      rw [add_zero] at ht
-      exact ht.eventually (gt_mem_nhds (EReal.coe_lt_coe_iff.1 hc1))
-    obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
-    have := hn1.trans (hy n)
-    rw [EReal.coe_lt_coe_iff] at this
-    linarith
-  refine ⟨p, isMinOn_univ_iff.2 fun w ↦ hfp.trans (hfm w), fun q hq ↦ ?_⟩
-  -- uniqueness
-  have h := hmid q p m m ((isMinOn_univ_iff.1 hq p).trans hfp) hfp
-  have h0 : ‖q - p‖ = 0 := hφ.eq_zero_of_le_zero (norm_nonneg _) (by linarith)
-  exact sub_eq_zero.1 (norm_eq_zero.1 h0)
+    ∃! x, IsMinOn f univ x :=
+  let ⟨_, hb⟩ := hf.exists_coe_le hφ hlsc hp
+  hf.existsUnique_isMinOn_of_coe_le hφ hlsc hp hb
 
 /-- **Supercoercivity of strongly convex functions** [BC, Corollary 11.17][BC]: a proper lower
 semicontinuous `m`-strongly convex function, `m > 0`, satisfies `M ‖y‖ ≤ f y` for all `y` of large
@@ -889,35 +752,38 @@ Mathlib's `ConvexOn.quasiconvexOn`. -/
 theorem ConvexFun.quasiconvexOn (hf : ConvexFun f) : QuasiconvexOn ℝ univ f :=
   quasiconvexOn_univ_iff_convex_setOf_le_coe.2 hf.convex_setOf_le_coe
 
-/-- The supremum of a family of quasiconvex functions is quasiconvex [BC, Proposition 10.24][BC].
-For two functions this is Mathlib's `QuasiconvexOn.sup`. -/
-theorem quasiconvexOn_iSup {ι : Sort*} {f : ι → E → EReal}
-    (hf : ∀ i, QuasiconvexOn ℝ univ (f i)) : QuasiconvexOn ℝ univ fun x ↦ ⨆ i, f i x := by
+/-- The supremum of a family of quasiconvex functions is quasiconvex [BC, Proposition 10.24][BC],
+on any convex set `s` and with values in any complete lattice. For two functions this is
+Mathlib's `QuasiconvexOn.sup`. -/
+theorem quasiconvexOn_iSup {F : Type*} [AddCommGroup F] [Module ℝ F] {ι : Sort*} {β : Type*}
+    [CompleteLattice β] {s : Set F} {f : ι → F → β} (hs : Convex ℝ s)
+    (hf : ∀ i, QuasiconvexOn ℝ s (f i)) : QuasiconvexOn ℝ s fun x ↦ ⨆ i, f i x := by
   intro r
-  have e : {x | x ∈ univ ∧ ⨆ i, f i x ≤ r} = ⋂ i, {x | x ∈ univ ∧ f i x ≤ r} := by
+  have e : {x | x ∈ s ∧ ⨆ i, f i x ≤ r} = s ∩ ⋂ i, {x | x ∈ s ∧ f i x ≤ r} := by
     ext x
-    simp only [mem_univ, true_and, mem_ofPred_eq, mem_iInter, iSup_le_iff]
-  change Convex ℝ {x | x ∈ univ ∧ ⨆ i, f i x ≤ r}
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, iSup_le_iff]
+    exact ⟨fun ⟨hx, h⟩ ↦ ⟨hx, fun i ↦ ⟨hx, h i⟩⟩, fun ⟨hx, h⟩ ↦ ⟨hx, fun i ↦ (h i).2⟩⟩
+  change Convex ℝ {x | x ∈ s ∧ ⨆ i, f i x ≤ r}
   rw [e]
-  exact convex_iInter fun i ↦ hf i r
+  exact hs.inter (convex_iInter fun i ↦ hf i r)
 
 /-- The minimum of a quasiconvex function and a constant is quasiconvex
-[BC, Example 10.23][BC]. -/
-theorem QuasiconvexOn.min_const (hf : QuasiconvexOn ℝ univ f) (η : EReal) :
-    QuasiconvexOn ℝ univ fun x ↦ min (f x) η := by
+[BC, Example 10.23][BC], on any set and with values in any linear order. -/
+theorem QuasiconvexOn.min_const {F : Type*} [AddCommGroup F] [Module ℝ F] {β : Type*}
+    [LinearOrder β] {s : Set F} {g : F → β} (hg : QuasiconvexOn ℝ s g) (η : β) :
+    QuasiconvexOn ℝ s fun x ↦ min (g x) η := by
   intro r
+  change Convex ℝ {x | x ∈ s ∧ min (g x) η ≤ r}
   by_cases hη : η ≤ r
-  · have e : {x | x ∈ univ ∧ min (f x) η ≤ r} = univ :=
-      eq_univ_of_forall fun x ↦ ⟨mem_univ x, (min_le_right _ _).trans hη⟩
-    change Convex ℝ {x | x ∈ univ ∧ min (f x) η ≤ r}
+  · have e : {x | x ∈ s ∧ min (g x) η ≤ r} = s :=
+      Set.ext fun x ↦ ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, (min_le_right _ _).trans hη⟩⟩
     rw [e]
-    exact convex_univ
-  · have e : {x | x ∈ univ ∧ min (f x) η ≤ r} = {x | x ∈ univ ∧ f x ≤ r} := by
+    exact hg.convex
+  · have e : {x | x ∈ s ∧ min (g x) η ≤ r} = {x | x ∈ s ∧ g x ≤ r} := by
       ext x
-      simp only [mem_univ, true_and, mem_ofPred_eq, min_le_iff, hη, or_false]
-    change Convex ℝ {x | x ∈ univ ∧ min (f x) η ≤ r}
+      simp only [mem_ofPred_eq, min_le_iff, hη, or_false]
     rw [e]
-    exact hf r
+    exact hg r
 
 /-- **Weak lower semicontinuity of quasiconvex functions** [BC, Proposition 10.25][BC]: a lower
 semicontinuous quasiconvex function is lower semicontinuous for the weak topology, since its
@@ -948,14 +814,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H →
 /-- The inverse of a `β`-strongly monotone operator, `β > 0`, is `β⁻¹`-Lipschitz: if `u ∈ T x` and
 `v ∈ T y`, then `‖x - y‖ ≤ β⁻¹ ‖u - v‖` (compare [BC, Example 22.7][BC]: `T⁻¹` is even
 `β`-cocoercive). -/
-theorem IsStronglyMonotone.norm_sub_le (hT : IsStronglyMonotone T β) (hβ : 0 < β) {x y u v : H}
-    (hu : u ∈ T x) (hv : v ∈ T y) : ‖x - y‖ ≤ β⁻¹ * ‖u - v‖ := by
-  have h := (hT hu hv).trans (real_inner_le_norm (x - y) (u - v))
-  rw [le_inv_mul_iff₀ hβ]
-  rcases (norm_nonneg (x - y)).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · nlinarith
+theorem IsStronglyMonotone.norm_sub_le (hT : IsStronglyMonotone β T) (hβ : 0 < β) {x y u v : H}
+    (hu : u ∈ T x) (hv : v ∈ T y) : ‖x - y‖ ≤ β⁻¹ * ‖u - v‖ :=
+  (le_inv_mul_iff₀ hβ).2 (hT.mul_norm_sub_le hu hv)
 
 /-- The tilt `f + ⟪a, ·⟫` of a lower semicontinuous function is lower semicontinuous. -/
 private theorem lowerSemicontinuous_add_inner (hlsc : LowerSemicontinuous f) (a : H) :
@@ -984,6 +845,72 @@ theorem StrongConvexFun.norm_sub_le_of_hasSubgradientAt (hf : StrongConvexFun m 
     ‖x - y‖ ≤ m⁻¹ * ‖u - v‖ :=
   (StrongConvexFun.isStronglyMonotone_subdifferential hf).norm_sub_le hm hx hy
 
+/-- **The descent inequality for the conjugate of a strongly convex function**: if `f` is
+`m`-strongly convex, `m > 0`, and `u ∈ ∂f x`, then
+`f* v ≤ f* u + ⟪x, v - u⟫ + ‖v - u‖² / (2 m)` for every `v`. With the Fenchel–Young inequality
+`f* u + ⟪x, v - u⟫ ≤ f* v` this sandwiches `f*` near `u`. -/
+theorem StrongConvexFun.fenchelConjugate_le_add (hf : StrongConvexFun m f) (hm : 0 < m)
+    {u x : H} (hx : HasSubgradientAt f u x) (v : H) :
+    fenchelConjugate f v ≤
+      fenchelConjugate f u + ((⟪x, v - u⟫_ℝ + ‖v - u‖ ^ 2 / (2 * m) : ℝ) : EReal) := by
+  obtain ⟨r, hr⟩ := hx.exists_coe
+  rw [hx.fenchelConjugate_eq_coe, hr, EReal.toReal_coe, ← EReal.coe_add, fenchelConjugate_le_iff']
+  intro y
+  refine le_trans ?_ (hf.add_inner_add_le hx y)
+  rw [hr, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  have h1 := real_inner_le_norm (y - x) (v - u)
+  have h2 : ‖y - x‖ * ‖v - u‖ ≤ ‖v - u‖ ^ 2 / (2 * m) + m / 2 * ‖y - x‖ ^ 2 := by
+    rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
+    nlinarith [sq_nonneg (‖v - u‖ - m * ‖y - x‖)]
+  have e : ⟪y - x, v - u⟫_ℝ = ⟪y, v⟫_ℝ - ⟪x, v - u⟫_ℝ - ⟪x, u⟫_ℝ - ⟪y - x, u⟫_ℝ := by
+    simp only [inner_sub_left, inner_sub_right]
+    ring
+  linarith
+
+/-- **The conjugate of a strongly convex function is differentiable** ([BC, Theorem 18.15][BC],
+(vii) ⇒ (i), applied to `f*`): if `f` is `m`-strongly convex, `m > 0`, and `u ∈ ∂f x`, then `f*`
+is finite everywhere and Fréchet differentiable at `u` with gradient `x`. No lower
+semicontinuity or properness is needed. Where every `u` is a subgradient, the
+gradient is `m⁻¹`-Lipschitz (`ConvexAnalysis.StrongConvexFun.norm_sub_le_of_hasSubgradientAt`).
+The proof bounds `f* v - f* u - ⟪x, v - u⟫` between `0` (Fenchel–Young) and `‖v - u‖² / (2 m)`
+(`ConvexAnalysis.StrongConvexFun.fenchelConjugate_le_add`). -/
+theorem StrongConvexFun.hasGradientAt_fenchelConjugate [CompleteSpace H]
+    (hf : StrongConvexFun m f) (hm : 0 < m) {u x : H} (hx : HasSubgradientAt f u x) :
+    HasGradientAt (fun v ↦ (fenchelConjugate f v).toReal) x u := by
+  obtain ⟨r, hr⟩ := hx.exists_coe
+  have hu : fenchelConjugate f u = ((⟪x, u⟫_ℝ - r : ℝ) : EReal) := by
+    rw [hx.fenchelConjugate_eq_coe, hr, EReal.toReal_coe]
+  -- `⟪x, v⟫ - r ≤ f* v ≤ ⟪x, v⟫ - r + ‖v - u‖² / (2 m)`
+  have key : ∀ v, ⟪x, v⟫_ℝ - r ≤ (fenchelConjugate f v).toReal ∧
+      (fenchelConjugate f v).toReal ≤ ⟪x, v⟫_ℝ - r + ‖v - u‖ ^ 2 / (2 * m) := by
+    intro v
+    have hlo : ((⟪x, v⟫_ℝ - r : ℝ) : EReal) ≤ fenchelConjugate f v := by
+      have := inner_sub_le_fenchelConjugate f x v
+      rwa [hr, ← EReal.coe_sub] at this
+    have hup : fenchelConjugate f v ≤ ((⟪x, v⟫_ℝ - r + ‖v - u‖ ^ 2 / (2 * m) : ℝ) : EReal) := by
+      have := hf.fenchelConjugate_le_add hm hx v
+      rw [hu, ← EReal.coe_add] at this
+      refine this.trans (le_of_eq ?_)
+      rw [inner_sub_right]
+      ring_nf
+    have hne_bot := ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hlo
+    have hne_top := ne_top_of_le_ne_top (EReal.coe_ne_top _) hup
+    have h1 := EReal.toReal_le_toReal hlo (EReal.coe_ne_bot _) hne_top
+    have h2 := EReal.toReal_le_toReal hup hne_bot (EReal.coe_ne_top _)
+    rw [EReal.toReal_coe] at h1 h2
+    exact ⟨h1, h2⟩
+  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleO_nhds_zero]
+  refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : H ↦ ‖h‖ ^ 2) ?_
+    (Asymptotics.isLittleO_norm_pow_id one_lt_two)
+  refine Asymptotics.IsBigO.of_bound (1 / (2 * m)) (Eventually.of_forall fun h ↦ ?_)
+  obtain ⟨h1, h2⟩ := key (u + h)
+  have h3 : (fenchelConjugate f u).toReal = ⟪x, u⟫_ℝ - r := by rw [hu, EReal.toReal_coe]
+  rw [InnerProductSpace.toDual_apply_apply, Real.norm_eq_abs, abs_le, norm_pow, norm_norm]
+  simp only [add_sub_cancel_left, inner_add_right] at h1 h2 ⊢
+  have h0 : 0 ≤ 1 / (2 * m) * ‖h‖ ^ 2 := by positivity
+  have e : ‖h‖ ^ 2 / (2 * m) = 1 / (2 * m) * ‖h‖ ^ 2 := by ring
+  constructor <;> nlinarith
+
 variable [CompleteSpace H]
 
 /-- **The subdifferential of a strongly convex function is surjective**: for a proper lower
@@ -1005,45 +932,6 @@ theorem StrongConvexFun.fenchelConjugate_eq_coe_toReal (hf : StrongConvexFun m f
   obtain ⟨x, hx⟩ := hf.exists_hasSubgradientAt hm hlsc hp u
   rw [hx.fenchelConjugate_eq_coe, EReal.toReal_coe]
 
-/-- **The conjugate of a strongly convex function is differentiable** ([BC, Theorem 18.15][BC],
-(vii) ⇒ (i), applied to `f*`): for a proper lower semicontinuous `m`-strongly convex `f`, `m > 0`,
-the conjugate `f*` is Fréchet differentiable, and its gradient at `u` is the point `x` with
-`u ∈ ∂f x`. The gradient is `m⁻¹`-Lipschitz
-(`ConvexAnalysis.StrongConvexFun.norm_sub_le_of_hasSubgradientAt`). The proof bounds
-`f* v - f* u - ⟪x, v - u⟫` between `0` and `‖v - u‖² / m` by the Fenchel–Young inequality and the
-strong monotonicity of `∂f`. -/
-theorem StrongConvexFun.hasGradientAt_fenchelConjugate (hf : StrongConvexFun m f) (hm : 0 < m)
-    (hlsc : LowerSemicontinuous f) (hp : IsProper f) {u x : H} (hx : HasSubgradientAt f u x) :
-    HasGradientAt (fun v ↦ (fenchelConjugate f v).toReal) x u := by
-  have hmono := StrongConvexFun.isStronglyMonotone_subdifferential hf
-  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleO_nhds_zero]
-  refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : H ↦ ‖h‖ ^ 2) ?_
-    (Asymptotics.isLittleO_norm_pow_id one_lt_two)
-  refine Asymptotics.IsBigO.of_bound m⁻¹ (Eventually.of_forall fun h ↦ ?_)
-  obtain ⟨y, hy⟩ := hf.exists_hasSubgradientAt hm hlsc hp (u + h)
-  -- `f* (u + h) = ⟪y, u + h⟫ - f y` and `f* u = ⟪x, u⟫ - f x`
-  rw [hy.fenchelConjugate_eq_coe, hx.fenchelConjugate_eq_coe, EReal.toReal_coe, EReal.toReal_coe,
-    InnerProductSpace.toDual_apply_apply, Real.norm_eq_abs, abs_le, norm_pow, norm_norm]
-  -- Fenchel–Young at `(x, u + h)` and at `(y, u)`
-  have h1 := inner_sub_le_fenchelConjugate f x (u + h)
-  have h2 := inner_sub_le_fenchelConjugate f y u
-  obtain ⟨r, hr⟩ := hx.exists_coe
-  obtain ⟨t, ht⟩ := hy.exists_coe
-  rw [hy.fenchelConjugate_eq_coe, hr, ht, EReal.toReal_coe, ← EReal.coe_sub,
-    EReal.coe_le_coe_iff] at h1
-  rw [hx.fenchelConjugate_eq_coe, hr, ht, EReal.toReal_coe, ← EReal.coe_sub,
-    EReal.coe_le_coe_iff] at h2
-  rw [hr, ht, EReal.toReal_coe, EReal.toReal_coe]
-  -- strong monotonicity: `‖y - x‖ ≤ m⁻¹ ‖h‖`
-  have h3 := hmono.norm_sub_le hm hy hx
-  rw [add_sub_cancel_left] at h3
-  have h4 : ⟪y - x, h⟫_ℝ ≤ m⁻¹ * ‖h‖ ^ 2 := by
-    have := real_inner_le_norm (y - x) h
-    nlinarith [norm_nonneg h]
-  simp only [inner_add_right] at h1 ⊢
-  rw [inner_sub_left] at h4
-  constructor <;> nlinarith [norm_nonneg h, sq_nonneg ‖h‖, inv_pos.2 hm]
-
 /-- **Lipschitz gradient of the conjugate of a strongly convex function** ([BC, Theorem 18.15][BC],
 (vii) ⇒ (i), applied to `f*`): for a proper lower semicontinuous `m`-strongly convex `f`, `m > 0`,
 the conjugate `f*` is real valued, Fréchet differentiable, and has an `m⁻¹`-Lipschitz gradient. -/
@@ -1052,17 +940,8 @@ theorem StrongConvexFun.exists_hasGradientAt_fenchelConjugate (hf : StrongConvex
     ∃ G : H → H, (∀ u, HasGradientAt (fun v ↦ (fenchelConjugate f v).toReal) (G u) u) ∧
       ∀ u v, ‖G u - G v‖ ≤ m⁻¹ * ‖u - v‖ := by
   choose G hG using hf.exists_hasSubgradientAt hm hlsc hp
-  exact ⟨G, fun u ↦ hf.hasGradientAt_fenchelConjugate hm hlsc hp (hG u),
+  exact ⟨G, fun u ↦ hf.hasGradientAt_fenchelConjugate hm (hG u),
     fun u v ↦ hf.norm_sub_le_of_hasSubgradientAt hm (hG u) (hG v)⟩
-
-omit [CompleteSpace H] in
-/-- `a ‖p‖² + b ‖q‖² = ‖a p + b q‖² + a b ‖p - q‖²` for `a + b = 1`. -/
-private theorem mul_norm_sq_add_mul_norm_sq {a b : ℝ} (hab : a + b = 1) (p q : H) :
-    a * ‖p‖ ^ 2 + b * ‖q‖ ^ 2 = ‖a • p + b • q‖ ^ 2 + a * b * ‖p - q‖ ^ 2 := by
-  rw [norm_add_sq_real, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left,
-    real_inner_smul_right, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
-  obtain rfl := eq_sub_of_add_eq hab
-  ring
 
 omit [CompleteSpace H] in
 /-- **Strong convexity of the conjugate from the descent inequality** ([BC, Theorem 18.15][BC],

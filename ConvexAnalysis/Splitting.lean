@@ -962,8 +962,11 @@ hypotheses of `ConvexAnalysis.forwardBackward_relaxed_exists_tendsto_toWeakSpace
 is uniformly monotone on bounded sets, then `f + g` has exactly one minimizer `z`, and the iterates
 converge to it in norm. [BC] assumes uniform convexity of `g` or `f` on bounded sets, which gives
 the hypothesis here by [BC, Example 22.5][BC]; for a global modulus this is
-`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`. The proof applies
-`ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone` to
+`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`, for uniform
+convexity on balls
+`ConvexAnalysis.isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`, and for
+strongly convex `f` `ConvexAnalysis.StrongConvexOn.isUniformlyMonotoneOnBounded_gradient`. The proof
+applies `ConvexAnalysis.IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone` to
 `A = ∂g` and `B = f'`. -/
 theorem forwardBackward_relaxed_tendsto_of_uniformlyMonotone {f : H → ℝ} {f' : H → H} {L : ℝ}
     {g : H → EReal} (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
@@ -1102,7 +1105,9 @@ on bounded sets, then `0 ∈ ∂f p + ∂g p` for exactly one `p`, `p` minimizes
 sequence `prox_{γ f} x k` and `prox_{γ g} (2 prox_{γ f} x k - x k)` converge to `p` in norm. [BC]
 assumes uniform convexity of `f` or `g` on bounded sets, which gives the hypothesis here by
 [BC, Example 22.5][BC]; for a global modulus this is
-`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`. -/
+`ConvexAnalysis.UniformConvexFun.isUniformlyMonotoneOnBounded_subdifferential`, and for uniform
+convexity on balls
+`ConvexAnalysis.isUniformlyMonotoneOnBounded_subdifferential_of_forall_closedBall`. -/
 theorem douglasRachford_tendsto_of_uniformlyMonotone {f g : H → EReal} (hf : ConvexFun f)
     (hflsc : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) {ρ : ℕ → ℝ}

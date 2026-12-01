@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.Averaged
 public import ConvexAnalysis.FenchelMoreau
+public import ConvexAnalysis.UniformConvexFun
 
 /-!
 # The proximal operator
@@ -57,8 +58,9 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
 
 Existence needs no weak compactness. The objective `g y = f y + ‖y - x‖² / 2` is bounded below,
 because `f` has an affine minorant (`ConvexAnalysis.ConvexFun.exists_affine_minorant`), and it is
-strongly convex: by the parallelogram law, `‖a - b‖² / 4 ≤ g a + g b - 2 inf g`. So a minimizing
-sequence is a Cauchy sequence, and its limit is a minimizer because `g` is lower semicontinuous. The
+`1`-strongly convex (`ConvexAnalysis.ConvexFun.strongConvexFun_add_norm_sub_sq`). So a minimizing
+sequence is a Cauchy sequence, and its limit is a minimizer because `g` is lower semicontinuous
+(`ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn_of_coe_le`). The
 characterization `x - p ∈ ∂f p` is proved directly, by comparing `p` with the points `p + t (y - p)`
 and letting `t → 0`, so it needs neither the sum rule nor completeness.
 
@@ -236,80 +238,26 @@ private theorem coe_le_add_norm_sq {u : H} {c : ℝ} (hmin : ∀ y, ((⟪y, u⟫
   have e : ⟪y, u⟫_ℝ = ⟪y - x, u⟫_ℝ + ⟪x, u⟫_ℝ := by rw [inner_sub_left]; ring
   nlinarith [norm_add_sq_real (y - x) u, sq_nonneg ‖y - x + u‖]
 
-/-- Existence of proximal points for proper `f`; see `ConvexFun.exists_isProxAt`. -/
+/-- Existence of proximal points for proper `f`; see `ConvexFun.exists_isProxAt`. The objective
+`f + ‖· - x‖² / 2` is `1`-strongly convex and bounded below, so it has a minimizer
+(`ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn_of_coe_le`). -/
 private theorem exists_isProxAt_of_isProper [CompleteSpace H] (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) (x : H) : ∃ p, IsProxAt f p x := by
   set g : H → EReal := fun y ↦ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal) with hg
   obtain ⟨u, c, hmin⟩ := hf.exists_affine_minorant hlsc hp.ne_bot
-  have hL : ∀ y, ((⟪x, u⟫_ℝ - ‖u‖ ^ 2 / 2 - c : ℝ) : EReal) ≤ g y := coe_le_add_norm_sq hmin
-  obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
-  have hMbot : ⊥ < ⨅ y, g y := lt_of_lt_of_le (EReal.bot_lt_coe _) (le_iInf hL)
-  have hMtop : (⨅ y, g y) < ⊤ :=
-    (iInf_le g z).trans_lt (EReal.add_lt_top hz.ne (EReal.coe_ne_top _))
-  obtain ⟨m, hm⟩ : ∃ m : ℝ, (⨅ y, g y) = m := ⟨_, (EReal.coe_toReal hMtop.ne hMbot.ne').symm⟩
-  have hgm : ∀ y, (m : EReal) ≤ g y := fun y ↦ hm ▸ iInf_le g y
-  -- a minimizing sequence
-  have hseq : ∀ n : ℕ, ∃ y, g y < ((m + 1 / ((n : ℝ) + 1) : ℝ) : EReal) := fun n ↦ by
-    refine iInf_lt_iff.1 ?_
-    rw [hm, EReal.coe_lt_coe_iff]
-    have : 0 < 1 / ((n : ℝ) + 1) := by positivity
-    linarith
-  choose y hy using hseq
-  -- strong convexity: `‖a - b‖² / 4 ≤ g a + g b - 2 m`
-  have hmid : ∀ a b (sa sb : ℝ), g a ≤ sa → g b ≤ sb → ‖a - b‖ ^ 2 / 4 ≤ sa + sb - 2 * m := by
-    intro a b sa sb ha hb
-    have ha' : f a ≤ ((sa - ‖a - x‖ ^ 2 / 2 : ℝ) : EReal) := by
-      rw [EReal.coe_sub]
-      exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
-        (.inl (EReal.coe_ne_top _))).2 ha
-    have hb' : f b ≤ ((sb - ‖b - x‖ ^ 2 / 2 : ℝ) : EReal) := by
-      rw [EReal.coe_sub]
-      exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
-        (.inl (EReal.coe_ne_top _))).2 hb
-    have hc := hf.apply_smul_add_smul_le ha' hb' (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have h3 := (hgm ((1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b)).trans (add_le_add hc le_rfl)
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h3
-    have e1 : (1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b - x = (1 / 2 : ℝ) • ((a - x) + (b - x)) := by
-      module
-    have hpar := parallelogram_law_with_norm ℝ (a - x) (b - x)
-    rw [show a - x - (b - x) = a - b by abel] at hpar
-    rw [e1, norm_smul, mul_pow, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)] at h3
-    nlinarith
-  -- the minimizing sequence is a Cauchy sequence
-  have hcau : CauchySeq y := by
-    refine cauchySeq_of_le_tendsto_0 (fun N : ℕ ↦ Real.sqrt (8 * (1 / ((N : ℝ) + 1))))
-      (fun n k N hn hk ↦ ?_) ?_
-    · have h := hmid (y n) (y k) _ _ (hy n).le (hy k).le
-      have hn' : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
-        one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hn 1)
-      have hk' : 1 / ((k : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
-        one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hk 1)
-      rw [dist_eq_norm, Real.le_sqrt (norm_nonneg _) (by positivity)]
-      linarith
-    · have h1 := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 8
-      rw [mul_zero] at h1
-      have h := (Real.continuous_sqrt.tendsto 0).comp h1
-      rwa [Real.sqrt_zero] at h
-  obtain ⟨p, hp⟩ := cauchySeq_tendsto_of_complete hcau
-  -- the limit is a minimizer, by lower semicontinuity of `g`
+  have hs : StrongConvexFun 1 g := by
+    convert hf.strongConvexFun_add_norm_sub_sq 1 x using 4 with y
+    ring
   have hlscg : LowerSemicontinuous g :=
     hlsc.add' (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
       fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
-  have hgp : g p ≤ m := by
-    by_contra hlt
-    rw [not_le] at hlt
-    obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    have h1 : ∀ᶠ n in atTop, (c : EReal) < g (y n) := hp.eventually (hlscg p c hc2)
-    have h2 : ∀ᶠ n : ℕ in atTop, m + 1 / ((n : ℝ) + 1) < c := by
-      have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add m
-      rw [add_zero] at ht
-      exact ht.eventually (gt_mem_nhds (EReal.coe_lt_coe_iff.1 hc1))
-    obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
-    have := hn1.trans (hy n)
-    rw [EReal.coe_lt_coe_iff] at this
-    linarith
-  exact ⟨p, fun w ↦ hgp.trans (hgm w)⟩
+  obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
+  have hgp : IsProper g :=
+    ⟨fun y ↦ EReal.bot_lt_add_iff.2 ⟨hp.bot_lt y, EReal.bot_lt_coe _⟩,
+      ⟨z, EReal.add_lt_top hz.ne (EReal.coe_ne_top _)⟩⟩
+  obtain ⟨p, hpmin, -⟩ := UniformConvexFun.existsUnique_isMinOn_of_coe_le hs
+    (isModulus_const_mul_sq one_half_pos) hlscg hgp (coe_le_add_norm_sq hmin)
+  exact ⟨p, isProxAt_iff_isMinOn.2 hpmin⟩
 
 /-- **Existence of proximal points** [BC, Proposition 12.15, Definition 12.23][BC]: a lower
 semicontinuous convex function on a complete space has a proximal point at every `x`. The proof for

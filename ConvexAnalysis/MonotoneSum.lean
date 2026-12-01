@@ -64,7 +64,8 @@ subdifferentials, and the Brézis–Haraux theorem on the range of a sum.
   `ConvexAnalysis.IsMaximalMonotone.interior_range_subdifferential_add`. If moreover `A` or `B`
   is surjective, so is `A + B`
   (`ConvexAnalysis.IsMaximalMonotone.iUnion_add_eq_univ_of_isThreeStarMonotone`,
-  [BC, Corollary 25.27 (i)][BC]).
+  `ConvexAnalysis.IsMaximalMonotone.iUnion_add_eq_univ_of_subset`,
+  [BC, Corollary 25.27 (i), (ii)][BC]).
 * `ConvexAnalysis.exists_norm_le_of_forall_inner_le`: the **uniform boundedness principle** in
   the form used here: vectors whose inner products with each point of a set `s` with
   `cone s = H` are bounded above are bounded.
@@ -127,7 +128,7 @@ section Preliminaries
 /-- A monotone operator whose graph contains the graph of a maximal monotone `T` is `T`. -/
 theorem IsMaximalMonotone.eq_of_le {S : H → Set H} (hT : IsMaximalMonotone T)
     (hS : IsMonotoneOp S) (hTS : T ≤ S) : S = T :=
-  le_antisymm ((isMaximalMonotone_iff_maximal.1 hT).2 hS hTS) hTS
+  (isMaximalMonotone_iff_maximal.1 hT).eq_of_ge hS hTS
 
 /-- From an interior point `x` of `s`, every direction stays in `s` for a while: for every `z`
 there is `t > 0` with `x + t • z ∈ s`. -/
@@ -413,21 +414,6 @@ theorem IsMaximalMonotone.add_continuous (hA : IsMaximalMonotone A) {C : H → H
     (hC : IsMonotoneOp fun x ↦ {C x}) (hc : Continuous C) :
     IsMaximalMonotone fun x ↦ A x + {C x} :=
   hA.add_of_forall_nonempty (hC.isMaximalMonotone_of_continuous hc) fun _ ↦ singleton_nonempty _
-
-/-- The normal cone operator `N_C` of a nonempty closed convex set is maximal monotone
-[BC, Example 20.26][BC]. -/
-theorem isMaximalMonotone_normalCone {C : Set H} (hC : Convex ℝ C) (hcl : IsClosed C)
-    (hne : C.Nonempty) : IsMaximalMonotone (normalCone C) := by
-  have h := (convexFun_convexIndicator_iff.2 hC).isMaximalMonotone_subdifferential
-    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
-  rwa [show subdifferential (convexIndicator C) = normalCone C from
-    funext (subdifferential_convexIndicator C)] at h
-
-omit [CompleteSpace H] in
-/-- The domain of the normal cone operator `N_C` is `C`. -/
-theorem setOf_normalCone_nonempty (C : Set H) : {x | (normalCone C x).Nonempty} = C := by
-  ext x
-  exact ⟨fun ⟨_, hu⟩ ↦ (mem_normalCone.1 hu).1, fun hx ↦ ⟨0, zero_mem_normalCone hx⟩⟩
 
 /-- `A + N_C` is maximal monotone for a maximal monotone `A` and a closed convex set `C` that
 contains a point of `dom A` in its interior ([BC, Corollary 25.5 (ii)][BC] with `B = N_C`, as in
@@ -756,12 +742,13 @@ theorem IsMaximalMonotone.interior_range_add_of_subset
     interior (⋃ x, (A x + B x)) = interior ((⋃ x, A x) + ⋃ x, B x) :=
   hAB.interior_range_add_of_fitzpatrick (fitzpatrick_cond_of_subset hA hdom hB)
 
-/-- **Surjectivity of a sum** [BC, Corollary 25.27 (i)][BC]: if `A` and `B` are 3* monotone,
-`A + B` is maximal monotone and `A` or `B` is surjective, then `A + B` is surjective. -/
-theorem IsMaximalMonotone.iUnion_add_eq_univ_of_isThreeStarMonotone
-    (hAB : IsMaximalMonotone fun x ↦ A x + B x) (hA : IsThreeStarMonotone A)
-    (hB : IsThreeStarMonotone B) (hsurj : (⋃ x, A x) = univ ∨ (⋃ x, B x) = univ) :
-    (⋃ x, (A x + B x)) = univ := by
+omit [CompleteSpace H] in
+/-- If `int ran (A + B) = int (ran A + ran B)` and `A` or `B` is surjective, then `A + B` is
+surjective; the step from [BC, Theorem 25.24][BC] to [BC, Corollary 25.27][BC]. -/
+private theorem IsMaximalMonotone.iUnion_add_eq_univ_of_interior
+    (hAB : IsMaximalMonotone fun x ↦ A x + B x)
+    (h : interior (⋃ x, (A x + B x)) = interior ((⋃ x, A x) + ⋃ x, B x))
+    (hsurj : (⋃ x, A x) = univ ∨ (⋃ x, B x) = univ) : (⋃ x, (A x + B x)) = univ := by
   obtain ⟨z, -, a, ha, b, hb, -⟩ := hAB.exists_mem
   have hS : (⋃ x, A x) + (⋃ x, B x) = univ := by
     rcases hsurj with h | h
@@ -769,15 +756,32 @@ theorem IsMaximalMonotone.iUnion_add_eq_univ_of_isThreeStarMonotone
       exact univ_add ⟨b, mem_iUnion.2 ⟨z, hb⟩⟩
     · rw [h]
       exact add_univ ⟨a, mem_iUnion.2 ⟨z, ha⟩⟩
-  have h := hAB.interior_range_add_of_isThreeStarMonotone hA hB
   rw [hS, interior_univ] at h
   exact eq_univ_of_univ_subset (h ▸ interior_subset)
+
+/-- **Surjectivity of a sum** [BC, Corollary 25.27 (i)][BC]: if `A` and `B` are 3* monotone,
+`A + B` is maximal monotone and `A` or `B` is surjective, then `A + B` is surjective. -/
+theorem IsMaximalMonotone.iUnion_add_eq_univ_of_isThreeStarMonotone
+    (hAB : IsMaximalMonotone fun x ↦ A x + B x) (hA : IsThreeStarMonotone A)
+    (hB : IsThreeStarMonotone B) (hsurj : (⋃ x, A x) = univ ∨ (⋃ x, B x) = univ) :
+    (⋃ x, (A x + B x)) = univ :=
+  hAB.iUnion_add_eq_univ_of_interior (hAB.interior_range_add_of_isThreeStarMonotone hA hB) hsurj
+
+/-- **Surjectivity of a sum** [BC, Corollary 25.27 (ii)][BC]: if `A` is monotone,
+`dom A ⊆ dom B`, `B` is 3* monotone, `A + B` is maximal monotone and `A` or `B` is surjective,
+then `A + B` is surjective. [BC] assumes `A` maximal monotone. -/
+theorem IsMaximalMonotone.iUnion_add_eq_univ_of_subset
+    (hAB : IsMaximalMonotone fun x ↦ A x + B x) (hA : IsMonotoneOp A)
+    (hdom : {x | (A x).Nonempty} ⊆ {x | (B x).Nonempty}) (hB : IsThreeStarMonotone B)
+    (hsurj : (⋃ x, A x) = univ ∨ (⋃ x, B x) = univ) : (⋃ x, (A x + B x)) = univ :=
+  hAB.iUnion_add_eq_univ_of_interior (hAB.interior_range_add_of_subset hA hdom hB) hsurj
 
 variable {f g : H → EReal}
 
 /-- The **Brézis–Haraux theorem for subdifferentials** ([BC, Theorem 25.24 (i)][BC] with
 [BC, Example 25.13][BC]), closure part: if `∂f + ∂g` is maximal monotone, then
-`∂(f + g) = ∂f + ∂g` and `cl ran ∂(f + g) = cl (ran ∂f + ran ∂g)`. The maximality holds for
+`cl ran ∂(f + g) = cl (ran ∂f + ran ∂g)`; the proof uses `∂(f + g) = ∂f + ∂g`
+(`ConvexAnalysis.subdifferential_add_eq_of_isMaximalMonotone`). The maximality holds for
 proper lower semicontinuous convex `f`, `g` under the condition of Rockafellar's sum theorem
 (`ConvexAnalysis.IsMaximalMonotone.add`, with
 `ConvexAnalysis.ConvexFun.isMaximalMonotone_subdifferential`). -/

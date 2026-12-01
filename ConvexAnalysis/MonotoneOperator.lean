@@ -53,6 +53,9 @@ lower semicontinuous convex function on a Hilbert space.
   (`ConvexAnalysis.IsMaximalMonotone.isClosed_graph`); its inverse is maximal monotone, and its
   set of zeros is closed and convex (`ConvexAnalysis.IsMaximalMonotone.isClosed_setOf_zero_mem`,
   `ConvexAnalysis.IsMaximalMonotone.convex_setOf_zero_mem`, [BC, Proposition 23.39][BC]).
+* `ConvexAnalysis.isMaximalMonotone_normalCone`: the normal cone operator of a nonempty closed
+  convex set is maximal monotone ([BC, Example 20.26][BC]); its domain is the set
+  (`ConvexAnalysis.setOf_normalCone_nonempty`).
 
 The hard direction of Minty's theorem (a maximal monotone operator has `id + T` surjective) is in
 `Minty.lean`, with the properties of `resolventMap` for maximal monotone operators.
@@ -324,6 +327,11 @@ theorem IsMonotoneOp.isMaximalMonotone_of_continuous {B : H → H}
   have hw : w = 0 := norm_eq_zero.1 ((sq_nonpos_iff _).1 h0)
   exact (sub_eq_zero.1 hw).symm
 
+/-- The domain of the normal cone operator `N_C` is `C`. -/
+theorem setOf_normalCone_nonempty (C : Set H) : {x | (normalCone C x).Nonempty} = C := by
+  ext x
+  exact ⟨fun ⟨_, hu⟩ ↦ (mem_normalCone.1 hu).1, fun hx ↦ ⟨0, zero_mem_normalCone hx⟩⟩
+
 variable [CompleteSpace H]
 
 /-- The resolvent of `∂f` is `prox f`, for proper lower semicontinuous convex `f`
@@ -368,5 +376,14 @@ theorem ConvexFun.isMaximalMonotone_subdifferential (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) (hp : IsProper f) : IsMaximalMonotone (subdifferential f) :=
   (isMonotoneOp_subdifferential f).isMaximalMonotone_of_surjective fun z ↦
     ⟨prox f z, hf.hasSubgradientAt_prox hlsc hp z⟩
+
+/-- The normal cone operator `N_C` of a nonempty closed convex set is maximal monotone
+[BC, Example 20.26][BC]: it is the subdifferential of `ι_C`. -/
+theorem isMaximalMonotone_normalCone {C : Set H} (hC : Convex ℝ C) (hcl : IsClosed C)
+    (hne : C.Nonempty) : IsMaximalMonotone (normalCone C) := by
+  have h := (convexFun_convexIndicator_iff.2 hC).isMaximalMonotone_subdifferential
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne)
+  rwa [show subdifferential (convexIndicator C) = normalCone C from
+    funext (subdifferential_convexIndicator C)] at h
 
 end ConvexAnalysis

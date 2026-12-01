@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.MoreauEnvelope
+public import ConvexAnalysis.UniformConvexity
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Calculus.Gradient.Basic
@@ -98,11 +99,15 @@ approximation (6.1.16) and S-FISTA (`SmoothingComplexity.lean`) assume `0 ≤ d 
 with the `σ`-strong convexity of `d` this forces `diam Q ≤ √(8 D / σ)`
 (`ConvexAnalysis.diam_le_of_strongConvexOn`); so boundedness is not assumed separately there.
 
-The maximizer is a proximal point: with `ψ = Φ - κ/2 ‖·‖² + ι_Q`, which is convex and lower
-semicontinuous, `p` maximizes `⟪y, ·⟫ - Φ` on `Q` iff it is the proximal point of `κ⁻¹ ψ` at
-`κ⁻¹ y`. So existence comes from `ConvexAnalysis.ConvexFun.exists_isProxAt`, with no compactness.
-Differentiability and the Lipschitz bound are proved directly from the quadratic decay of the
-strongly concave objective at its maximizer, as in [Nesterov, Theorem 6.1.1][Nesterov].
+The results on the maximizer are those on `f = Φ + ι_Q` in `UniformConvexity.lean`: `p`
+maximizes `⟪y, ·⟫ - Φ` on `Q` iff `y ∈ ∂f p`
+(`ConvexAnalysis.hasSubgradientAt_coe_add_convexIndicator_iff`), and `f` is `κ`-strongly convex
+(`ConvexAnalysis.strongConvexFun_coe_add_convexIndicator_iff`). So existence is the surjectivity of
+`∂f` (`ConvexAnalysis.StrongConvexFun.exists_hasSubgradientAt`, with no compactness), quadratic
+decay and the Lipschitz bound are the subgradient inequality and the strong monotonicity of `∂f`,
+and differentiability is that of `f*`
+(`ConvexAnalysis.StrongConvexFun.hasGradientAt_fenchelConjugate`), as in
+[Nesterov, Theorem 6.1.1][Nesterov].
 
 `conjugateOn` is a real supremum, which Lean sets to `0` where it is unbounded; the Moreau envelope
 is taken of an `EReal` function, so the identification with the Moreau envelope of `f` assumes the
@@ -151,97 +156,145 @@ noncomputable def nesterovSmoothing (A : E →L[ℝ] V) (Q : Set V) (φ d : V �
 
 variable {Q : Set V} {Φ : V → ℝ} {κ : ℝ}
 
-/-- Quadratic growth at a minimizer of a strongly convex function on a convex set. -/
-private theorem add_le_of_isMinOn {g : V → ℝ} (hg : StrongConvexOn Q κ g) {p v : V}
-    (hp : p ∈ Q) (hmin : IsMinOn g Q p) (hv : v ∈ Q) :
-    g p + κ / 2 * ‖v - p‖ ^ 2 ≤ g v := by
-  have key : ∀ t : ℝ, 0 < t → t < 1 → g p + (1 - t) * (κ / 2 * ‖v - p‖ ^ 2) ≤ g v := by
-    intro t ht0 ht1
-    have h1 := hg.2 hp hv (by linarith : (0 : ℝ) ≤ 1 - t) ht0.le (by ring)
-    have h2 : g p ≤ g ((1 - t) • p + t • v) :=
-      hmin (hg.1 hp hv (by linarith) ht0.le (by ring))
-    simp only [smul_eq_mul] at h1
-    rw [norm_sub_rev] at h1
-    have h3 : t * (g p + (1 - t) * (κ / 2 * ‖v - p‖ ^ 2)) ≤ t * g v := by
-      linear_combination h1 + h2
-    exact le_of_mul_le_mul_left h3 ht0
-  have hlim : Tendsto (fun t : ℝ ↦ g p + (1 - t) * (κ / 2 * ‖v - p‖ ^ 2)) (𝓝[>] 0)
-      (𝓝 (g p + (1 - 0) * (κ / 2 * ‖v - p‖ ^ 2))) :=
-    ((continuous_const.add ((continuous_const.sub continuous_id).mul continuous_const)).tendsto
-      0).mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), g p + (1 - t) * (κ / 2 * ‖v - p‖ ^ 2) ≤ g v := by
-    filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with t ht using key t ht.1 ht.2
-  simpa using le_of_tendsto hlim hev
+/-- The Fenchel conjugate of `Φ + ι_Q` is at most `c` at `y` iff `⟪y, u⟫ - Φ u ≤ c` on `Q`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_le_iff {y : V} {c : ℝ} :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y ≤ c ↔
+      ∀ u ∈ Q, ⟪y, u⟫_ℝ - Φ u ≤ c := by
+  rw [fenchelConjugate_le_iff]
+  refine ⟨fun h u hu ↦ ?_, fun h u ↦ ?_⟩
+  · have := h u
+    rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
+      real_inner_comm] at this
+  · by_cases hu : u ∈ Q
+    · rw [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
+        real_inner_comm]
+      exact h u hu
+    · rw [Pi.add_apply, convexIndicator_of_notMem hu, EReal.coe_add_top, EReal.sub_top]
+      exact bot_le
 
-/-- Subtracting a linear function keeps strong convexity. -/
-private theorem strongConvexOn_sub_inner (h : StrongConvexOn Q κ Φ) (y : V) :
-    StrongConvexOn Q κ (fun u ↦ Φ u - ⟪y, u⟫_ℝ) := by
-  refine ⟨h.1, fun a ha b hb s t hs ht hst ↦ ?_⟩
-  have := h.2 ha hb hs ht hst
-  simp only [smul_eq_mul] at this ⊢
-  rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
-  linear_combination this
+/-- Fenchel–Young for `Φ + ι_Q`: `⟪y, u⟫ - Φ u ≤ (Φ + ι_Q)* y` for `u ∈ Q`. -/
+theorem inner_sub_le_fenchelConjugate_coe_add_convexIndicator {u : V} (hu : u ∈ Q) (y : V) :
+    ((⟪y, u⟫_ℝ - Φ u : ℝ) : EReal) ≤
+      fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y := by
+  have := inner_sub_le_fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) u y
+  rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, real_inner_comm] at this
+
+/-- If `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, the Fenchel conjugate of `Φ + ι_Q` at `y` is
+`⟪y, p⟫ - Φ p`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn {y p : V} (hp : p ∈ Q)
+    (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y =
+      ((⟪y, p⟫_ℝ - Φ p : ℝ) : EReal) :=
+  le_antisymm (fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun _ hu ↦ hmax hu)
+    (inner_sub_le_fenchelConjugate_coe_add_convexIndicator hp y)
+
+/-- Where the supremum is finite, `conjugateOn Q Φ y` is the Fenchel conjugate of `Φ + ι_Q`
+at `y`, for nonempty `Q`. -/
+theorem fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn (hQne : Q.Nonempty) {y : V}
+    (hbdd : BddAbove (range fun u : Q ↦ ⟪y, (u : V)⟫_ℝ - Φ u)) :
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y = conjugateOn Q Φ y := by
+  have : Nonempty Q := hQne.to_subtype
+  set F := fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y
+  have hle : F ≤ conjugateOn Q Φ y :=
+    fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun u hu ↦ le_ciSup hbdd ⟨u, hu⟩
+  obtain ⟨u₀, hu₀⟩ := hQne
+  have hge := inner_sub_le_fenchelConjugate_coe_add_convexIndicator (Φ := Φ) hu₀ y
+  have hF : ((F.toReal : ℝ) : EReal) = F :=
+    EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hle)
+      (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hge)
+  refine le_antisymm hle ?_
+  rw [← hF, EReal.coe_le_coe_iff]
+  refine ciSup_le fun u ↦ ?_
+  rw [← EReal.coe_le_coe_iff, hF]
+  exact inner_sub_le_fenchelConjugate_coe_add_convexIndicator u.2 y
+
+/-- **Maximizers are subgradients of `Φ + ι_Q`**: `y ∈ ∂(Φ + ι_Q) p` iff `p ∈ Q` and `p`
+maximizes `⟪y, ·⟫ - Φ` on `Q`. This identifies the results below with those on `∂f` and `f*` for
+`f = Φ + ι_Q` in `UniformConvexity.lean`. -/
+theorem hasSubgradientAt_coe_add_convexIndicator_iff {y p : V} :
+    HasSubgradientAt ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y p ↔
+      p ∈ Q ∧ IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p := by
+  constructor
+  · intro h
+    have hpQ : p ∈ Q := by
+      by_contra hpQ
+      have := h.mem_effectiveDomain
+      simp [mem_effectiveDomain, convexIndicator_of_notMem hpQ] at this
+    refine ⟨hpQ, fun v hv ↦ ?_⟩
+    have := h.le v
+    simp only [Pi.add_apply, convexIndicator_of_mem hpQ, convexIndicator_of_mem hv, add_zero,
+      ← EReal.coe_add, EReal.coe_le_coe_iff] at this
+    simp only [mem_ofPred_eq, inner_sub_left] at this ⊢
+    rw [real_inner_comm y v, real_inner_comm y p] at this
+    linarith
+  · rintro ⟨hpQ, hmax⟩
+    have hr : ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) p = ((Φ p : ℝ) : EReal) := by
+      simp [convexIndicator_of_mem hpQ]
+    refine (hasSubgradientAt_iff_of_eq_coe hr).2 fun v ↦ ?_
+    by_cases hv : v ∈ Q
+    · have := hmax hv
+      simp only [mem_ofPred_eq] at this
+      simp only [Pi.add_apply, convexIndicator_of_mem hv, add_zero, EReal.coe_le_coe_iff,
+        inner_sub_left]
+      rw [real_inner_comm y v, real_inner_comm y p]
+      linarith
+    · simp [convexIndicator_of_notMem hv]
+
+/-- A function `Φ` that is `κ`-strongly convex on `Q` gives the `κ`-strongly convex `Φ + ι_Q`. -/
+private theorem strongConvexFun_of_strongConvexOn (hΦ : StrongConvexOn Q κ Φ) :
+    StrongConvexFun κ ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) :=
+  strongConvexFun_coe_add_convexIndicator_iff.2 hΦ
 
 /-- **Quadratic decay at the maximizer**: if `p` maximizes `⟪y, ·⟫ - Φ` on `Q` and `Φ` is
-`κ`-strongly convex on `Q`, then `⟪y, v⟫ - Φ v + κ / 2 ‖v - p‖² ≤ ⟪y, p⟫ - Φ p` on `Q`. -/
+`κ`-strongly convex on `Q`, then `⟪y, v⟫ - Φ v + κ / 2 ‖v - p‖² ≤ ⟪y, p⟫ - Φ p` on `Q`. This is
+the subgradient inequality `ConvexAnalysis.StrongConvexFun.add_inner_add_le` for `Φ + ι_Q`. -/
 theorem inner_sub_add_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) {y p v : V} (hp : p ∈ Q)
     (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (hv : v ∈ Q) :
     ⟪y, v⟫_ℝ - Φ v + κ / 2 * ‖v - p‖ ^ 2 ≤ ⟪y, p⟫_ℝ - Φ p := by
-  have hmin : IsMinOn (fun u ↦ Φ u - ⟪y, u⟫_ℝ) Q p := fun u hu ↦ by
-    have := hmax hu
-    simp only [mem_ofPred_eq] at this ⊢
-    linarith
-  have := add_le_of_isMinOn (strongConvexOn_sub_inner hΦ y) hp hmin hv
+  have h := StrongConvexFun.add_inner_add_le (strongConvexFun_of_strongConvexOn hΦ)
+    (hasSubgradientAt_coe_add_convexIndicator_iff.2 ⟨hp, hmax⟩) v
+  simp only [Pi.add_apply, convexIndicator_of_mem hp, convexIndicator_of_mem hv, add_zero,
+    ← EReal.coe_add, EReal.coe_le_coe_iff, inner_sub_left] at h
+  rw [real_inner_comm y v, real_inner_comm y p] at h
   linarith
+
+/-- The maximizers are `κ⁻¹`-Lipschitz: if `p` maximizes at `y` and `q` at `z`, then
+`κ ‖p - q‖ ≤ ‖y - z‖` (indeed `κ ‖p - q‖² ≤ ⟪y - z, p - q⟫`). This is the strong monotonicity of
+`∂(Φ + ι_Q)` (`ConvexAnalysis.StrongConvexFun.isStronglyMonotone_subdifferential`). -/
+theorem mul_norm_sub_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) {y z p q : V}
+    (hp : p ∈ Q) (hpmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (hq : q ∈ Q)
+    (hqmax : IsMaxOn (fun u ↦ ⟪z, u⟫_ℝ - Φ u) Q q) : κ * ‖p - q‖ ≤ ‖y - z‖ :=
+  (StrongConvexFun.isStronglyMonotone_subdifferential
+    (strongConvexFun_of_strongConvexOn hΦ)).mul_norm_sub_le
+    (hasSubgradientAt_coe_add_convexIndicator_iff.2 ⟨hp, hpmax⟩)
+    (hasSubgradientAt_coe_add_convexIndicator_iff.2 ⟨hq, hqmax⟩)
 
 /-- The maximizer of `⟪y, ·⟫ - Φ` on `Q` is unique for strongly convex `Φ` (`κ > 0`). -/
 theorem eq_of_isMaxOn_inner_sub (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p q : V}
     (hp : p ∈ Q) (hpmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (hq : q ∈ Q)
     (hqmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q q) : p = q := by
-  have hs : StrictConvexOn ℝ Q (fun u ↦ Φ u - ⟪y, u⟫_ℝ) :=
-    (hΦ.strictConvexOn hκ).sub_concaveOn ((innerₗ V y).concaveOn hΦ.1)
-  exact hs.eq_of_isMinOn (fun u hu ↦ by have := hpmax hu; simp at this ⊢; linarith)
-    (fun u hu ↦ by have := hqmax hu; simp at this ⊢; linarith) hp hq
+  have h := mul_norm_sub_le_of_isMaxOn hΦ hp hpmax hq hqmax
+  rw [sub_self, norm_zero] at h
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h hκ))
 
 /-- **Existence of the maximizer** of `⟪y, ·⟫ - Φ` on a nonempty closed `Q` in a complete space,
-for `Φ` `κ`-strongly convex (`κ > 0`) and lower semicontinuous on `Q`. It is the proximal point of
-`κ⁻¹ (Φ - κ/2 ‖·‖² + ι_Q)` at `κ⁻¹ y`. -/
+for `Φ` `κ`-strongly convex (`κ > 0`) and lower semicontinuous on `Q`: `y` is a subgradient of the
+proper lower semicontinuous strongly convex `Φ + ι_Q` somewhere
+(`ConvexAnalysis.StrongConvexFun.exists_hasSubgradientAt`). -/
 theorem exists_isMaxOn_inner_sub [CompleteSpace V] (hQ : IsClosed Q) (hQne : Q.Nonempty)
     (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) (hlsc : LowerSemicontinuousOn Φ Q) (y : V) :
     ∃ p ∈ Q, IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p := by
-  set ψ : V → ℝ := fun u ↦ Φ u - κ / 2 * ‖u‖ ^ 2 with hψ
-  set h : V → EReal := (fun u ↦ (ψ u : EReal)) + convexIndicator Q with hh
-  have hc : ConvexFun h := convexFun_coe_add_convexIndicator_iff.2 (strongConvexOn_iff_convex.1 hΦ)
-  have hl : LowerSemicontinuous h := by
-    refine (lowerSemicontinuous_coe_add_convexIndicator_iff hQ).2 ?_
-    have hc2 : LowerSemicontinuousOn (fun u : V ↦ -(κ / 2 * ‖u‖ ^ 2)) Q :=
-      (Continuous.lowerSemicontinuous (by fun_prop)).lowerSemicontinuousOn Q
-    simpa [hψ, sub_eq_add_neg] using hlsc.add hc2
-  have hκ' : 0 < κ⁻¹ := inv_pos.2 hκ
-  obtain ⟨p, hp⟩ := (hc.const_mul hκ'.le).exists_isProxAt (lowerSemicontinuous_const_mul hl hκ'.le)
-    (κ⁻¹ • y)
-  rw [isProxAt_const_mul_iff_forall hκ'] at hp
   obtain ⟨q, hq⟩ := hQne
-  have hpQ : p ∈ Q := by
-    by_contra hpQ
-    have := hp q
-    simp only [hh, Pi.add_apply, convexIndicator_of_notMem hpQ, convexIndicator_of_mem hq,
-      add_zero, EReal.coe_add_top, EReal.top_add_coe] at this
-    exact absurd this (not_le.2 (by
-      rw [← EReal.coe_add]; exact EReal.coe_lt_top _))
-  refine ⟨p, hpQ, fun v hv ↦ ?_⟩
-  have := hp v
-  simp only [hh, Pi.add_apply, convexIndicator_of_mem hpQ, convexIndicator_of_mem hv, add_zero,
-    ← EReal.coe_add, EReal.coe_le_coe_iff, hψ] at this
-  simp only [mem_ofPred_eq]
-  have e : ∀ w : V, ‖w - κ⁻¹ • y‖ ^ 2 / (2 * κ⁻¹) =
-      κ / 2 * ‖w‖ ^ 2 - ⟪y, w⟫_ℝ + ‖y‖ ^ 2 / (2 * κ) := by
-    intro w
-    rw [norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_of_nonneg hκ'.le,
-      real_inner_comm]
-    field_simp
-  rw [e, e] at this
-  linarith
+  have hprop : IsProper ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) := by
+    refine ⟨fun u ↦ ?_, q, ?_⟩
+    · by_cases hu : u ∈ Q
+      · simp [convexIndicator_of_mem hu]
+      · simp [convexIndicator_of_notMem hu]
+    · simp [mem_effectiveDomain, convexIndicator_of_mem hq]
+  obtain ⟨p, hp⟩ := StrongConvexFun.exists_hasSubgradientAt (strongConvexFun_of_strongConvexOn hΦ)
+    hκ ((lowerSemicontinuous_coe_add_convexIndicator_iff hQ).2 hlsc) hprop y
+  obtain ⟨hpQ, hmax⟩ := hasSubgradientAt_coe_add_convexIndicator_iff.1 hp
+  exact ⟨p, hpQ, hmax⟩
 
 /-- The value of `conjugateOn` at `y` is attained at a maximizer. -/
 theorem conjugateOn_eq_of_isMaxOn {y p : V} (hp : p ∈ Q)
@@ -253,48 +306,44 @@ theorem conjugateOn_eq_of_isMaxOn {y p : V} (hp : p ∈ Q)
   rintro _ ⟨u, rfl⟩
   exact hmax u.2
 
-/-- The upper half of the sandwich (a descent lemma): if `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, then
-`conjugateOn Q Φ z ≤ conjugateOn Q Φ y + ⟪z - y, p⟫ + ‖z - y‖² / (2κ)` for every `z`. -/
-theorem conjugateOn_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p : V}
+/-- The descent inequality for `(Φ + ι_Q)*` at a maximizer
+(`ConvexAnalysis.StrongConvexFun.fenchelConjugate_le_add`). -/
+private theorem fenchelConjugate_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p : V}
     (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (z : V) :
-    conjugateOn Q Φ z ≤ conjugateOn Q Φ y + ⟪z - y, p⟫_ℝ + ‖z - y‖ ^ 2 / (2 * κ) := by
-  have : Nonempty Q := ⟨⟨p, hp⟩⟩
-  rw [conjugateOn_eq_of_isMaxOn hp hmax]
-  refine ciSup_le fun ⟨u, hu⟩ ↦ ?_
-  have h1 := inner_sub_add_le_of_isMaxOn hΦ hp hmax hu
-  have h2 := real_inner_le_norm (z - y) (u - p)
-  have h3 : ‖z - y‖ * ‖u - p‖ ≤ ‖z - y‖ ^ 2 / (2 * κ) + κ / 2 * ‖u - p‖ ^ 2 := by
-    rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg (‖z - y‖ - κ * ‖u - p‖)]
-  have e : ⟪z, u⟫_ℝ = ⟪y, u⟫_ℝ + ⟪z - y, p⟫_ℝ + ⟪z - y, u - p⟫_ℝ := by
-    simp only [inner_sub_left, inner_sub_right]
-    ring
-  simp only
-  linarith
+    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) z ≤
+      ((conjugateOn Q Φ y + ⟪z - y, p⟫_ℝ + ‖z - y‖ ^ 2 / (2 * κ) : ℝ) : EReal) := by
+  have h := StrongConvexFun.fenchelConjugate_le_add (strongConvexFun_of_strongConvexOn hΦ) hκ
+    (hasSubgradientAt_coe_add_convexIndicator_iff.2 ⟨hp, hmax⟩) z
+  rwa [fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn hp hmax, ← EReal.coe_add,
+    ← conjugateOn_eq_of_isMaxOn hp hmax, real_inner_comm, ← add_assoc] at h
 
-/-- The upper half of the sandwich shows that `conjugateOn` is finite near a maximizer. -/
+/-- The descent inequality shows that `conjugateOn` is finite near a maximizer. -/
 private theorem bddAbove_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p : V}
     (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (z : V) :
     BddAbove (range fun u : Q ↦ ⟪z, (u : V)⟫_ℝ - Φ u) := by
   refine ⟨conjugateOn Q Φ y + ⟪z - y, p⟫_ℝ + ‖z - y‖ ^ 2 / (2 * κ), ?_⟩
   rintro _ ⟨⟨u, hu⟩, rfl⟩
-  have : Nonempty Q := ⟨⟨p, hp⟩⟩
-  refine le_trans ?_ (conjugateOn_le_of_isMaxOn hΦ hκ hp hmax z)
-  have hb : BddAbove (range fun u : Q ↦ ⟪z, (u : V)⟫_ℝ - Φ u) := by
-    refine ⟨conjugateOn Q Φ y + ⟪z - y, p⟫_ℝ + ‖z - y‖ ^ 2 / (2 * κ), ?_⟩
-    rintro _ ⟨⟨w, hw⟩, rfl⟩
-    rw [conjugateOn_eq_of_isMaxOn hp hmax]
-    have h1 := inner_sub_add_le_of_isMaxOn hΦ hp hmax hw
-    have h2 := real_inner_le_norm (z - y) (w - p)
-    have h3 : ‖z - y‖ * ‖w - p‖ ≤ ‖z - y‖ ^ 2 / (2 * κ) + κ / 2 * ‖w - p‖ ^ 2 := by
-      rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
-      nlinarith [sq_nonneg (‖z - y‖ - κ * ‖w - p‖)]
-    have e : ⟪z, w⟫_ℝ = ⟪y, w⟫_ℝ + ⟪z - y, p⟫_ℝ + ⟪z - y, w - p⟫_ℝ := by
-      simp only [inner_sub_left, inner_sub_right]
-      ring
-    simp only
-    linarith
-  exact le_ciSup hb ⟨u, hu⟩
+  exact fenchelConjugate_coe_add_convexIndicator_le_iff.1
+    (fenchelConjugate_le_of_isMaxOn hΦ hκ hp hmax z) u hu
+
+/-- `conjugateOn Q Φ` is the real valued Fenchel conjugate of `Φ + ι_Q` if a maximizer exists at
+some point. -/
+private theorem conjugateOn_eq_toReal_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ)
+    {y p : V} (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
+    conjugateOn Q Φ =
+      fun z ↦ (fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) z).toReal :=
+  funext fun z ↦ by
+    rw [fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn ⟨p, hp⟩
+      (bddAbove_of_isMaxOn hΦ hκ hp hmax z), EReal.toReal_coe]
+
+/-- The upper half of the sandwich (a descent lemma): if `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, then
+`conjugateOn Q Φ z ≤ conjugateOn Q Φ y + ⟪z - y, p⟫ + ‖z - y‖² / (2κ)` for every `z`. -/
+theorem conjugateOn_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) {y p : V}
+    (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (z : V) :
+    conjugateOn Q Φ z ≤ conjugateOn Q Φ y + ⟪z - y, p⟫_ℝ + ‖z - y‖ ^ 2 / (2 * κ) := by
+  rw [← EReal.coe_le_coe_iff, ← fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn ⟨p, hp⟩
+    (bddAbove_of_isMaxOn hΦ hκ hp hmax z)]
+  exact fenchelConjugate_le_of_isMaxOn hΦ hκ hp hmax z
 
 /-- The lower half of the sandwich: a maximizer `p` at `y` is a subgradient,
 `conjugateOn Q Φ y + ⟪z - y, p⟫ ≤ conjugateOn Q Φ z`. -/
@@ -309,47 +358,20 @@ theorem le_conjugateOn_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ) 
 /-- **The conjugate of a strongly convex function is differentiable**
 ([BC, Theorem 18.15][BC], the implication from strong convexity of `f*` to Lipschitz continuity of
 `∇f`, here for `Φ + ι_Q` with real valued `Φ`): if `Φ` is `κ`-strongly convex on `Q` (`κ > 0`)
-and `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, then `conjugateOn Q Φ` has gradient `p` at `y`. -/
+and `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, then `conjugateOn Q Φ` has gradient `p` at `y`. This is
+`ConvexAnalysis.StrongConvexFun.hasGradientAt_fenchelConjugate` for `Φ + ι_Q`. -/
 theorem hasGradientAt_conjugateOn [CompleteSpace V] (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ)
     {y p : V} (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
     HasGradientAt (conjugateOn Q Φ) p y := by
-  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleO_nhds_zero]
-  refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : V ↦ ‖h‖ ^ 2) ?_
-    (Asymptotics.isLittleO_norm_pow_id one_lt_two)
-  refine Asymptotics.IsBigO.of_bound (1 / (2 * κ)) (Eventually.of_forall fun h ↦ ?_)
-  have hu := conjugateOn_le_of_isMaxOn hΦ hκ hp hmax (y + h)
-  have hl := le_conjugateOn_of_isMaxOn hΦ hκ hp hmax (y + h)
-  rw [InnerProductSpace.toDual_apply_apply, Real.norm_eq_abs, abs_le, norm_pow, norm_norm]
-  simp only [add_sub_cancel_left] at hl hu
-  rw [real_inner_comm] at hl hu
-  have h0 : 0 ≤ 1 / (2 * κ) * ‖h‖ ^ 2 := by positivity
-  rw [one_div_mul_eq_div]
-  rw [one_div_mul_eq_div] at h0
-  constructor <;> linarith
+  rw [conjugateOn_eq_toReal_of_isMaxOn hΦ hκ hp hmax]
+  exact StrongConvexFun.hasGradientAt_fenchelConjugate (strongConvexFun_of_strongConvexOn hΦ) hκ
+    (hasSubgradientAt_coe_add_convexIndicator_iff.2 ⟨hp, hmax⟩)
 
 /-- The gradient of `conjugateOn Q Φ` at `y` is the maximizer. -/
 theorem gradient_conjugateOn [CompleteSpace V] (hΦ : StrongConvexOn Q κ Φ) (hκ : 0 < κ)
     {y p : V} (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
     gradient (conjugateOn Q Φ) y = p :=
   (hasGradientAt_conjugateOn hΦ hκ hp hmax).gradient
-
-/-- The maximizers are `κ⁻¹`-Lipschitz: if `p` maximizes at `y` and `q` at `z`, then
-`κ ‖p - q‖ ≤ ‖y - z‖` (indeed `κ ‖p - q‖² ≤ ⟪y - z, p - q⟫`). -/
-theorem mul_norm_sub_le_of_isMaxOn (hΦ : StrongConvexOn Q κ Φ) {y z p q : V}
-    (hp : p ∈ Q) (hpmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) (hq : q ∈ Q)
-    (hqmax : IsMaxOn (fun u ↦ ⟪z, u⟫_ℝ - Φ u) Q q) : κ * ‖p - q‖ ≤ ‖y - z‖ := by
-  have h1 := inner_sub_add_le_of_isMaxOn hΦ hp hpmax hq
-  have h2 := inner_sub_add_le_of_isMaxOn hΦ hq hqmax hp
-  have e : ⟪y - z, p - q⟫_ℝ = ⟪y, p⟫_ℝ - ⟪y, q⟫_ℝ - ⟪z, p⟫_ℝ + ⟪z, q⟫_ℝ := by
-    simp only [inner_sub_left, inner_sub_right]
-    ring
-  have h3 := real_inner_le_norm (y - z) (p - q)
-  rw [norm_sub_rev q p] at h1
-  have h4 : κ * ‖p - q‖ ^ 2 ≤ ‖y - z‖ * ‖p - q‖ := by linarith
-  rcases (norm_nonneg (p - q)).eq_or_lt with h5 | h5
-  · rw [← h5, mul_zero]
-    exact norm_nonneg _
-  · nlinarith
 
 /-- The gradient of the conjugate of a `κ`-strongly convex function is `κ⁻¹`-Lipschitz
 ([BC, Theorem 18.15][BC]), if the maximizers exist everywhere (`exists_isMaxOn_inner_sub`). -/
@@ -585,58 +607,6 @@ private theorem lowerSemicontinuousOn_half_norm_sq (Q : Set V) :
   (Continuous.lowerSemicontinuous (by fun_prop)).lowerSemicontinuousOn Q
 
 /-! ### The Moreau envelope as a smoothing -/
-
-/-- The Fenchel conjugate of `Φ + ι_Q` is at most `c` at `y` iff `⟪y, u⟫ - Φ u ≤ c` on `Q`. -/
-theorem fenchelConjugate_coe_add_convexIndicator_le_iff {y : V} {c : ℝ} :
-    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y ≤ c ↔
-      ∀ u ∈ Q, ⟪y, u⟫_ℝ - Φ u ≤ c := by
-  rw [fenchelConjugate_le_iff]
-  refine ⟨fun h u hu ↦ ?_, fun h u ↦ ?_⟩
-  · have := h u
-    rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
-      real_inner_comm] at this
-  · by_cases hu : u ∈ Q
-    · rw [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, EReal.coe_le_coe_iff,
-        real_inner_comm]
-      exact h u hu
-    · rw [Pi.add_apply, convexIndicator_of_notMem hu, EReal.coe_add_top, EReal.sub_top]
-      exact bot_le
-
-/-- Fenchel–Young for `Φ + ι_Q`: `⟪y, u⟫ - Φ u ≤ (Φ + ι_Q)* y` for `u ∈ Q`. -/
-theorem inner_sub_le_fenchelConjugate_coe_add_convexIndicator {u : V} (hu : u ∈ Q) (y : V) :
-    ((⟪y, u⟫_ℝ - Φ u : ℝ) : EReal) ≤
-      fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y := by
-  have := inner_sub_le_fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) u y
-  rwa [Pi.add_apply, convexIndicator_of_mem hu, add_zero, ← EReal.coe_sub, real_inner_comm] at this
-
-/-- If `p` maximizes `⟪y, ·⟫ - Φ` on `Q`, the Fenchel conjugate of `Φ + ι_Q` at `y` is
-`⟪y, p⟫ - Φ p`. -/
-theorem fenchelConjugate_coe_add_convexIndicator_eq_of_isMaxOn {y p : V} (hp : p ∈ Q)
-    (hmax : IsMaxOn (fun u ↦ ⟪y, u⟫_ℝ - Φ u) Q p) :
-    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y =
-      ((⟪y, p⟫_ℝ - Φ p : ℝ) : EReal) :=
-  le_antisymm (fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun _ hu ↦ hmax hu)
-    (inner_sub_le_fenchelConjugate_coe_add_convexIndicator hp y)
-
-/-- Where the supremum is finite, `conjugateOn Q Φ y` is the Fenchel conjugate of `Φ + ι_Q`
-at `y`, for nonempty `Q`. -/
-theorem fenchelConjugate_coe_add_convexIndicator_eq_conjugateOn (hQne : Q.Nonempty) {y : V}
-    (hbdd : BddAbove (range fun u : Q ↦ ⟪y, (u : V)⟫_ℝ - Φ u)) :
-    fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y = conjugateOn Q Φ y := by
-  have : Nonempty Q := hQne.to_subtype
-  set F := fenchelConjugate ((fun u ↦ (Φ u : EReal)) + convexIndicator Q) y
-  have hle : F ≤ conjugateOn Q Φ y :=
-    fenchelConjugate_coe_add_convexIndicator_le_iff.2 fun u hu ↦ le_ciSup hbdd ⟨u, hu⟩
-  obtain ⟨u₀, hu₀⟩ := hQne
-  have hge := inner_sub_le_fenchelConjugate_coe_add_convexIndicator (Φ := Φ) hu₀ y
-  have hF : ((F.toReal : ℝ) : EReal) = F :=
-    EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) hle)
-      (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hge)
-  refine le_antisymm hle ?_
-  rw [← hF, EReal.coe_le_coe_iff]
-  refine ciSup_le fun u ↦ ?_
-  rw [← EReal.coe_le_coe_iff, hF]
-  exact inner_sub_le_fenchelConjugate_coe_add_convexIndicator u.2 y
 
 /-- On a bounded closed `Q` of a complete space, the supremum defining `conjugateOn Q φ y` is
 finite at every `y`, for `φ` convex and lower semicontinuous on `Q`: `φ + ι_Q` has a continuous
