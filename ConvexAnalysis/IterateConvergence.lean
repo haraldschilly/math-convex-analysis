@@ -173,8 +173,8 @@ theorem forwardBackward_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn 
   ⟨z, hz, tendsto_of_tendsto_toWeakSpace h⟩
 
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
-/-- Minimizers of `f + 0` are minimizers of `f`. -/
-private theorem isMinOn_coe_add_zero_iff {z : H} :
+/-- The minimizers of `f + 0` (the composite problem with `g = 0`) are the minimizers of `f`. -/
+theorem isMinOn_coe_add_zero_iff {z : H} :
     IsMinOn (fun w ↦ (f w : EReal) + (0 : H → EReal) w) univ z ↔ IsMinOn f univ z := by
   simp only [isMinOn_iff, Pi.zero_apply, add_zero, EReal.coe_le_coe_iff]
 

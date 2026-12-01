@@ -43,6 +43,20 @@ Let `x⋆` be a minimizer of `F` (`IsMinOn (fun w ↦ (f w : EReal) + g w) univ 
   (`ConvexAnalysis.fista_exists_tendsto_toWeakSpace_of_linear`); for `a > 2`, which
   `t k ≥ (k + 2) / 2` excludes, this is the theorem of Chambolle and Dossal.
 * The same in finite dimension, with convergence in norm: the names without `toWeakSpace`.
+* `ConvexAnalysis.fista_tendsto_succ_sub`: if `t k → ∞`, then `x (k + 1) - x k → 0`, since
+  `z (k + 1) - x (k + 1) = (t k - 1) (x (k + 1) - x k)` is bounded; with `t 0 = 1` and
+  `y 0 = x 0`, `(t k - 1) ‖x (k + 1) - x k‖ ≤ 2 ‖x 0 - x⋆‖`
+  (`ConvexAnalysis.fista_mul_norm_sub_le`), so `k ‖x (k + 1) - x k‖ ≤ 4 ‖x 0 - x⋆‖` for the
+  Beck–Teboulle momentum (`ConvexAnalysis.fista_mul_norm_sub_le_beckTeboulle`).
+* **Nesterov's accelerated gradient method**, FISTA with `g = 0`,
+  `x (k + 1) = y k - f' (y k) / L`: its iterates converge weakly to a minimizer of `f`
+  (`ConvexAnalysis.acceleratedGradient_exists_tendsto_toWeakSpace`,
+  `ConvexAnalysis.acceleratedGradient_exists_tendsto_toWeakSpace_beckTeboulle`), in norm in finite
+  dimension (`ConvexAnalysis.acceleratedGradient_exists_tendsto`,
+  `ConvexAnalysis.acceleratedGradient_exists_tendsto_beckTeboulle`), and
+  `x (k + 1) - x k → 0` (`ConvexAnalysis.acceleratedGradient_tendsto_succ_sub`). The rate
+  `f (x (N + 1)) - f z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` is `ConvexAnalysis.acceleratedGradient_rate`
+  in `Algorithms.lean`.
 
 A general tool: `ConvexAnalysis.tendsto_of_tendsto_mul_sub_mul`, the **averaging lemma** of
 [Boţ, Chenchene, Csetnek and Hulett][BotChencheneCsetnekHulett2025]: if `t k ≥ 1`, `∑ 1 / t k = ∞`
@@ -484,6 +498,73 @@ theorem fista_exists_tendsto_toWeakSpace_of_linear (hf : ConvexOn ℝ univ f)
   exact fista_exists_tendsto_toWeakSpace (t := fun k ↦ ((k : ℝ) + a) / a) hf hf' hL0 hL hg hglsc
     hgp ht1 htt htop hx (fun k ↦ by rw [hy k, hmom k]) hmin
 
+omit [CompleteSpace H] in
+/-- `z (k + 1) - x (k + 1) = (t k - 1) (x (k + 1) - x k)` for
+`z (k + 1) = t k x (k + 1) - (t k - 1) x k`; so if `z (k + 1)` and `x (k + 1)` lie in the ball
+of radius `R` around `x⋆`, then `(t k - 1) ‖x (k + 1) - x k‖ ≤ 2 R`. -/
+private theorem fista_mul_norm_sub_le_of_le (ht1 : ∀ k, 1 ≤ t k) {xs : H} {R : ℝ} (k : ℕ)
+    (hz : ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ≤ R) (hx : ‖x (k + 1) - xs‖ ≤ R) :
+    (t k - 1) * ‖x (k + 1) - x k‖ ≤ 2 * R := by
+  have e : (t k - 1) • (x (k + 1) - x k) =
+      (t k • x (k + 1) - (t k - 1) • x k - xs) - (x (k + 1) - xs) := by module
+  rw [← Real.norm_of_nonneg (sub_nonneg.2 (ht1 k)), ← norm_smul, e]
+  linarith [norm_sub_le (t k • x (k + 1) - (t k - 1) • x k - xs) (x (k + 1) - xs)]
+
+/-- **The steps of FISTA are bounded by the momentum**: if `t 0 = 1` and `y 0 = x 0`, then
+`(t k - 1) ‖x (k + 1) - x k‖ ≤ 2 ‖x 0 - x⋆‖` for every minimizer `x⋆` of `F = f + g`. For the
+Beck–Teboulle momentum this is `‖x (k + 1) - x k‖ ≤ 4 ‖x 0 - x⋆‖ / k`
+(`ConvexAnalysis.fista_mul_norm_sub_le_beckTeboulle`). -/
+theorem fista_mul_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (k : ℕ) :
+    (t k - 1) * ‖x (k + 1) - x k‖ ≤ 2 * ‖x 0 - xs‖ :=
+  fista_mul_norm_sub_le_of_le ht1 k
+    (fista_norm_aux_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hmin k)
+    (fista_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hmin (k + 1))
+
+/-- **The steps of FISTA with the Beck–Teboulle momentum** are `O(1 / k)`:
+`k ‖x (k + 1) - x k‖ ≤ 4 ‖x 0 - x⋆‖` for every minimizer `x⋆` of `F = f + g`, if `y 0 = x 0`. -/
+theorem fista_mul_norm_sub_le_beckTeboulle (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (k : ℕ) :
+    k * ‖x (k + 1) - x k‖ ≤ 4 * ‖x 0 - xs‖ := by
+  have h := fista_mul_norm_sub_le hf hf' hL0 hL hg hglsc hgp ht0 (one_le_beckTeboulle ht0 ht)
+    (fun k ↦ (beckTeboulle_sq_sub ht k).le) hy0 hx hy hmin k
+  have hk : (k : ℝ) / 2 ≤ t k - 1 := by linarith [le_beckTeboulle ht0 ht k]
+  nlinarith [mul_le_mul_of_nonneg_right hk (norm_nonneg (x (k + 1) - x k))]
+
+/-- **Asymptotic regularity of FISTA**: if `t k → ∞`, then `x (k + 1) - x k → 0`, for any `x 0`,
+`y 0` and `t 0`; the steps are `O(1 / t k)`, since `(t k - 1) (x (k + 1) - x k)` is bounded. -/
+theorem fista_tendsto_succ_sub (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) :
+    Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) := by
+  obtain ⟨s, hs, -⟩ := hgp.isMinOn_coe_add_iff.1 hmin
+  choose r hr using fun k ↦ exists_coe_proxGradStep hg hglsc hgp (inv_pos.2 hL0) f' (y k)
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  obtain ⟨-, R, -, hzR, hxR⟩ :=
+    fista_bounded hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hs hmin hrk
+  have hlim : Tendsto (fun k ↦ 2 * R * (t k - 1)⁻¹) atTop (𝓝 0) := by
+    simpa [sub_eq_add_neg] using
+      (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ (-1) htop)).const_mul (2 * R)
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [htop.eventually_gt_atTop 1] with k hk
+  rw [le_mul_inv_iff₀ (by linarith), mul_comm]
+  exact fista_mul_norm_sub_le_of_le ht1 k (hzR k) (hxR (k + 1))
+
 end Fista
 
 section FiniteDimensional
@@ -539,5 +620,100 @@ theorem fista_exists_tendsto_of_linear (hf : ConvexOn ℝ univ f)
   exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
 
 end FiniteDimensional
+
+section AcceleratedGradient
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {f : H → ℝ} {f' : H → H} {L : ℝ} {x y : ℕ → H} {t : ℕ → ℝ}
+
+/-- **Weak convergence of Nesterov's accelerated gradient method**, FISTA with `g = 0`
+([Jang–Ryu][JangRyu2025] and [Boţ–Fadili–Nguyen][BotFadiliNguyen2025] 2025; [BM, Theorem 6.1][BM]
+with `g = 0`): for convex `f` with an `L`-Lipschitz gradient `f'`, a minimizer of `f`, and
+momentum weights with `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²` and `t k → ∞`, the iterates
+`x (k + 1) = y k - f' (y k) / L`,
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` converge weakly to a
+minimizer of `f`, and so does `y`; `x (k + 1) - x k → 0`
+(`ConvexAnalysis.fista_tendsto_succ_sub`). The rate is
+`ConvexAnalysis.acceleratedGradient_rate`. -/
+theorem acceleratedGradient_exists_tendsto_toWeakSpace [CompleteSpace H] (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn f univ xs) :
+    ∃ z, IsMinOn f univ z ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
+  obtain ⟨z, hz, h⟩ := fista_exists_tendsto_toWeakSpace hf hf' hL0 hL convexFun_zero
+    lowerSemicontinuous_const ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ ht1 htt htop
+    (fun k ↦ (hx k).trans (proxGradStep_zero f' L⁻¹ (y k)).symm) hy
+    (isMinOn_coe_add_zero_iff.2 hmin)
+  exact ⟨z, isMinOn_coe_add_zero_iff.1 hz, h⟩
+
+/-- **Weak convergence of Nesterov's accelerated gradient method with the Beck–Teboulle
+momentum** `t 0 = 1`, `t (k + 1) = (1 + √(1 + 4 t k²)) / 2`: `x` and `y` converge weakly to a
+minimizer of `f`. -/
+theorem acceleratedGradient_exists_tendsto_toWeakSpace_beckTeboulle [CompleteSpace H]
+    (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn f univ xs) :
+    ∃ z, IsMinOn f univ z ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (y k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
+  have hle := le_beckTeboulle ht0 ht
+  refine acceleratedGradient_exists_tendsto_toWeakSpace hf hf' hL0 hL
+    (one_le_beckTeboulle ht0 ht) (fun k ↦ (beckTeboulle_sq_sub ht k).le)
+    (tendsto_atTop_mono hle ?_) hx hy hmin
+  exact (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop).atTop_div_const two_pos
+
+/-- **Convergence of Nesterov's accelerated gradient method** in finite dimension: under the
+hypotheses of `ConvexAnalysis.acceleratedGradient_exists_tendsto_toWeakSpace`, `x` and `y`
+converge in norm to a minimizer of `f`. -/
+theorem acceleratedGradient_exists_tendsto [FiniteDimensional ℝ H] (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn f univ xs) :
+    ∃ z, IsMinOn f univ z ∧ Tendsto x atTop (𝓝 z) ∧ Tendsto y atTop (𝓝 z) := by
+  obtain ⟨z, hz, hxz, hyz⟩ := acceleratedGradient_exists_tendsto_toWeakSpace hf hf' hL0 hL ht1
+    htt htop hx hy hmin
+  exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
+
+/-- **Convergence of Nesterov's accelerated gradient method with the Beck–Teboulle momentum** in
+finite dimension: `x` and `y` converge in norm to a minimizer of `f`. -/
+theorem acceleratedGradient_exists_tendsto_beckTeboulle [FiniteDimensional ℝ H]
+    (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn f univ xs) :
+    ∃ z, IsMinOn f univ z ∧ Tendsto x atTop (𝓝 z) ∧ Tendsto y atTop (𝓝 z) := by
+  obtain ⟨z, hz, hxz, hyz⟩ := acceleratedGradient_exists_tendsto_toWeakSpace_beckTeboulle hf hf'
+    hL0 hL ht0 ht hx hy hmin
+  exact ⟨z, hz, tendsto_of_tendsto_toWeakSpace hxz, tendsto_of_tendsto_toWeakSpace hyz⟩
+
+/-- **Asymptotic regularity of Nesterov's accelerated gradient method**: if `t k → ∞` and `f` has
+a minimizer, then `x (k + 1) - x k → 0`, the case `g = 0` of
+`ConvexAnalysis.fista_tendsto_succ_sub`. -/
+theorem acceleratedGradient_tendsto_succ_sub [CompleteSpace H] (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, t (k + 1) ^ 2 - t (k + 1) ≤ t k ^ 2) (htop : Tendsto t atTop atTop)
+    (hx : ∀ k, x (k + 1) = y k - L⁻¹ • f' (y k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    (hmin : IsMinOn f univ xs) : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) :=
+  fista_tendsto_succ_sub hf hf' hL0 hL convexFun_zero lowerSemicontinuous_const
+    ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩ ht1 htt htop
+    (fun k ↦ (hx k).trans (proxGradStep_zero f' L⁻¹ (y k)).symm) hy
+    (isMinOn_coe_add_zero_iff.2 hmin)
+
+end AcceleratedGradient
 
 end ConvexAnalysis

@@ -37,6 +37,7 @@ import ConvexAnalysis.PolyhedralDuality
 import ConvexAnalysis.ClarkeGradientLimits
 import ConvexAnalysis.ClarkeRegular
 import ConvexAnalysis.FistaConvergence
+import ConvexAnalysis.Splitting
 import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff
@@ -53,3 +54,8 @@ import ConvexAnalysis.GlobalComplexity
 import ConvexAnalysis.Smoothing
 import ConvexAnalysis.SmoothingComplexity
 import ConvexAnalysis.SmoothLowerBound
+import ConvexAnalysis.ProxCalculus
+import ConvexAnalysis.Yosida
+import ConvexAnalysis.SubdifferentialCalculus
+import ConvexAnalysis.SmoothConvex
+import ConvexAnalysis.ConjugateCalculus
