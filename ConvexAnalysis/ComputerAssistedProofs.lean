@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.BallArithmetic
+public import ConvexAnalysis.IntervalDyadic
 public import ConvexAnalysis.RadiiPolynomial
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 meta import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
@@ -44,6 +45,12 @@ written into the statements as decimal literals; inside Lean they are exact rati
   exactly one solution `(x, y)` with `|x - 1.93185165| ≤ 10⁻⁸` and `|y - 0.51763809| ≤ 10⁻⁸`.
 * `ConvexAnalysis.existsUnique_mem_ball_sq_eq_two`: `x² = 2` has exactly one solution in the ball
   `⟨1.41421356, 10⁻⁸⟩`, with the derivative bound computed in ball arithmetic.
+* `ConvexAnalysis.existsUnique_sub_exp_neg_eq_zero_krawczyk`,
+  `ConvexAnalysis.existsUnique_mul_log_eq_one`,
+  `ConvexAnalysis.existsUnique_circle_inter_hyperbola_krawczyk`: `x = exp (-x)` within `10⁻¹⁵`,
+  `x log x = 1` within `10⁻¹⁴` and the circle and the hyperbola within `10⁻¹³`, by the dyadic
+  Krawczyk test `ConvexAnalysis.RatArithExpr.krawczykTest`, evaluated by the kernel: the
+  derivatives are computed symbolically, and no bound is proved by hand.
 
 ## Implementation notes
 
@@ -60,6 +67,11 @@ written into the statements as decimal literals; inside Lean they are exact rati
   `dyadic_interval`; there is no `inclusion` extension for balls yet.
 * `dyadic_interval` has no division for `ℝ` yet, so the approximate inverses are written as
   decimal numbers (`a = 0.63810374 ≈ 1 / (1 + exp (-Ω))`), not as quotients.
+* The last three examples use `ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`
+  (`ConvexAnalysis.IntervalDyadic`): the system is written as expressions with rational
+  constants, the test evaluates it and its symbolic Jacobian in dyadic interval arithmetic with
+  precision `2⁻⁶⁰`, and `decide +kernel` checks the result (about `0.1`–`0.2` seconds each);
+  `simp` translates the expressions into the usual notation.
 
 ## References
 
@@ -71,7 +83,7 @@ written into the statements as decimal literals; inside Lean they are exact rati
 ## Tags
 
 computer-assisted proof, rigorous numerics, radii polynomial, interval arithmetic, ball
-arithmetic, `dyadic_interval`, omega constant
+arithmetic, `dyadic_interval`, Krawczyk test, omega constant
 -/
 
 @[expose] public section
@@ -223,5 +235,64 @@ theorem existsUnique_circle_inter_hyperbola :
       Real.norm_eq_abs, fst, snd, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
       smul_eq_mul]
     norm_num [abs_le]
+
+/-! ### Krawczyk tests computed in the kernel
+
+The following examples need no bound proved by hand: the dyadic Krawczyk test
+`ConvexAnalysis.RatArithExpr.krawczykTest` evaluates the system and its symbolic partial
+derivatives in dyadic interval arithmetic, and `decide +kernel` checks that it returns `true`.
+Only the translation of the expression trees into the usual notation is done by `simp`. -/
+
+/-- **The omega constant to within `10⁻¹⁵`, by a Krawczyk test computed in the kernel**: the
+equation `x = exp (-x)` has exactly one solution in `[x₀ - 10⁻¹⁵, x₀ + 10⁻¹⁵]` for
+`x₀ = 0.5671432904097838`. The derivative `1 + exp (-x)` is computed symbolically, the slopes
+are enclosed in dyadic interval arithmetic with precision `2⁻⁶⁰`, and the Krawczyk operator with
+`y = 0.63810374 ≈ 1 / (1 + exp (-x₀))` lies inside the interval
+(`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real`). -/
+theorem existsUnique_sub_exp_neg_eq_zero_krawczyk :
+    ∃! x : ℝ, x ∈ Icc (0.5671432904097838 - 1e-15) (0.5671432904097838 + 1e-15) ∧
+      x - Real.exp (-x) = 0 := by
+  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)
+    (e := .var 0 - .exp (-.var 0)) (lo := 0.5671432904097838 - 1e-15)
+    (hi := 0.5671432904097838 + 1e-15) (x₀ := 0.5671432904097838) (y := 0.63810374)
+    (by decide +kernel)
+  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg] using h
+
+/-- **`x log x = 1` by a Krawczyk test computed in the kernel**: the equation has exactly one
+solution in `[x₀ - 10⁻¹⁴, x₀ + 10⁻¹⁴]` for `x₀ = 1.763222834351897` (the solution is
+`1 / W(1) = e^Ω`). The symbolic derivative `log x + x x⁻¹` uses the logarithm and the inverse in
+dyadic interval arithmetic; `y = 0.63817 ≈ 1 / (1 + log x₀)`. -/
+theorem existsUnique_mul_log_eq_one :
+    ∃! x : ℝ, x ∈ Icc (1.763222834351897 - 1e-14) (1.763222834351897 + 1e-14) ∧
+      x * Real.log x = 1 := by
+  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest_real (prec := 60)
+    (e := .var 0 * .log (.var 0) - 1) (lo := 1.763222834351897 - 1e-14)
+    (hi := 1.763222834351897 + 1e-14) (x₀ := 1.763222834351897) (y := 0.63817)
+    (by decide +kernel)
+  simpa [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, sub_eq_add_neg,
+    add_neg_eq_zero] using h
+
+/-- **The circle and the hyperbola, by a Krawczyk test computed in the kernel**: the system
+`x² + y² = 4`, `x y = 1` has exactly one solution in the box of radius `10⁻¹³` around
+`(1.93185165257814, 0.51763809020504)` (the exact point is `(√(2 + √3), √(2 - √3))`). The
+Jacobian is computed symbolically and enclosed in dyadic interval arithmetic, with the
+approximate inverse `Y = [[0.27883877, -0.14942925], [-0.07471462, 0.55767754]]` of the Jacobian
+at the center (`ConvexAnalysis.RatArithExpr.existsUnique_eq_zero_of_krawczykTest`). Compare
+`ConvexAnalysis.existsUnique_circle_inter_hyperbola`, where the derivative and the bound on
+`‖1 - A F'(p)‖` are written by hand. -/
+theorem existsUnique_circle_inter_hyperbola_krawczyk :
+    ∃! x : Fin 2 → ℝ, (x 0 ∈ Icc (1.93185165257814 - 1e-13) (1.93185165257814 + 1e-13) ∧
+      x 1 ∈ Icc (0.51763809020504 - 1e-13) (0.51763809020504 + 1e-13)) ∧
+      x 0 ^ 2 + x 1 ^ 2 = 4 ∧ x 0 * x 1 = 1 := by
+  have h := RatArithExpr.existsUnique_eq_zero_of_krawczykTest (prec := 60)
+    (F := ![.var 0 ^ 2 + .var 1 ^ 2 - 4, .var 0 * .var 1 - 1])
+    (lo := ![1.93185165257814 - 1e-13, 0.51763809020504 - 1e-13])
+    (hi := ![1.93185165257814 + 1e-13, 0.51763809020504 + 1e-13])
+    (x₀ := ![1.93185165257814, 0.51763809020504])
+    (Y := !![0.27883877, -0.14942925; -0.07471462, 0.55767754]) (by decide +kernel)
+  refine (existsUnique_congr fun x ↦ ?_).1 h
+  simp [RatArithExpr.toArithExpr, RatArithExpr.sub, ArithExpr.eval, funext_iff,
+    Fin.forall_fin_two, Pi.le_def, sub_eq_add_neg, add_neg_eq_zero]
+  tauto
 
 end ConvexAnalysis

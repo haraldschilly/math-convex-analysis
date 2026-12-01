@@ -224,6 +224,15 @@ and [R, Section 4]. Mathlib's `ConvexOn 𝕜 s f` needs `SMul 𝕜 β` on the co
   `inclusion` tactic bounds values only); no PR (any state) for "automatic differentiation", "interval derivative",
   "derivative enclosure" or "symbolic derivative". `ArithExpr.pderiv` is symbolic, not dual-number AD, so that the
   derivative is again an `ArithExpr` and Moore's theorem, rounding and convergence apply unchanged.
+- Searches on 2026-12-01 for the `inclusion` bridge and a computable evaluator (Mathlib `5a27f5e`): the
+  `interval_dyadic_real` family of the `inclusion` tactic has `+`, `-`, `*`, `|·|`, natural powers, `exp`, `log`, `√`,
+  rational constants and `roundOut` on `Inclusion.Interval Dyadic`, no inverse or division (open PR #46311), no `rpow`
+  (open #45432), no cosine (open #46628); open #45720 replaces `Dyadic.toReal` by the coercion. No PR (any state) for
+  "Krawczyk", "interval Newton", "interval evaluation" or "arithmetic expression interval". `IntervalDyadic.lean`
+  bridges each operation (outward rounding of the exact operation, for results with finite endpoints), adds a dyadic
+  inverse, and evaluates `RatArithExpr` (rational constants; `ArithExpr`'s real constants are not computable), mapped
+  to `ArithExpr` by `toArithExpr`, which commutes with `pderiv`. Kernel checks use `decide +kernel`, which adds no
+  axiom (unlike `native_decide`).
 - Searches on 2026-11-30 for M10: no Mathlib PR (any state) for the Kantorovich theorem, Newton's method,
   Krawczyk or interval Newton methods, cubic regularization, branch and bound, Lipschitz or global optimization,
   Clarke's generalized gradient or "nonsmooth"; open PR #26803 proves a second derivative test (`C²`, finite

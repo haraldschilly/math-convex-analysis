@@ -152,7 +152,8 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   `ConvexAnalysis.IntervalArith.ofInclusion f` converts its finite intervals to
   `NonemptyInterval ℝ`; the conversion of the tactic's sum, negative and difference is the exact
   interval result, and the conversion of its product contains `ConvexAnalysis.IntervalArith.mul`.
-  The other operations of the tactic (`exp`, `log`, `√`, powers) are not bridged here. No
+  The other operations of the tactic (`exp`, `log`, `√`, powers) are bridged in
+  `ConvexAnalysis.IntervalDyadic`, which also builds a computable evaluator from them. No
   `Inclusion.ToSet` instance is declared for `NonemptyInterval ℝ`: the tactic's generic `Membership`
   instance for `ToSet` types would duplicate the `SetLike` membership. The tactic has no inclusion
   isotonicity, single-use theorem or convergence theory, which this file supplies for the exact

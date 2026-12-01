@@ -349,8 +349,9 @@ something about verified global optimization.
   overestimation `n L w²` (Krawczyk–Nickel, quadratic); interval branch and bound (Moore–Skelboe) with the natural
   extension (no condition on square roots) or the mean value form (with derivative enclosures of length `O(w)` or only
   bounded) converges, via `BranchAndBound.lean`; Mathlib's `inclusion` tactic: its `+`, `-` are exact and its `*` an
-  outward rounding of the exact product on finite intervals with endpoints in any ordered type mapped into `ℝ`. Not
-  done: the bridge for `exp`, `log`, `√` and powers of the tactic
+  outward rounding of the exact product on finite intervals with endpoints in any ordered type mapped into `ℝ`. The
+  bridge for its `exp`, `log`, `√`, natural powers, `roundOut` and rational constants, and a dyadic inverse (the tactic
+  has none; open PR #46311), is in `IntervalDyadic.lean`
 - [x] **interval differentiation** (`IntervalDerivative.lean`): symbolic partial derivatives `ArithExpr.pderiv` (no
   simplification, so a defined enclosure certifies smoothness on the box) with `HasFDerivAt`/`ContDiffAt`
   correctness; derivative enclosures by Moore's theorem, also with outward rounding, converging linearly with no
@@ -360,8 +361,8 @@ something about verified global optimization.
   (`existsUnique_eq_zero_of_intervalKrawczyk_pderiv`, `existsUnique_eq_zero_of_intervalNewton_subset_pderiv`). The
   symbolic form was chosen over interval dual numbers because the derivative is again an `ArithExpr`, so the whole
   theory applies unchanged; the intervals are those of forward-mode automatic differentiation (Rall; Neumaier,
-  Section 2.2). Not done: genuine slope arithmetic, second derivatives, a numerical example (needs a computable
-  evaluator giving `IsRoundedEval`, i.e. the `inclusion` bridge)
+  Section 2.2). Not done: genuine slope arithmetic, second derivatives, (numerical examples: see
+  `IntervalDyadic.lean`)
 - [x] **ball arithmetic** (`BallArithmetic.lean`): balls (center, radius) in normed rings with van der Hoeven's ball
   order (a partial order in normed groups); `+`, `-`, scalars, `*`, powers, Horner's scheme for polynomials and the
   inverse (Neumann series) with the inclusion property and isotonicity; rounding as any enlargement; balls in `ℝ` are
@@ -380,13 +381,17 @@ something about verified global optimization.
   the kernel (no extra axioms); `x² = 2` near `1.41421356`, also with the derivative bound computed in ball arithmetic;
   the intersection of the circle `x² + y² = 4` and the hyperbola `x y = 1` near `(1.93185165, 0.51763809)`. Not done:
   an `inclusion` extension for dyadic balls, complex or matrix examples
-- [~] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
+- [x] **links between the interval models** (from the review of M11): balls in `ℝ` and intervals
   (`Ball.orderIsoInterval`); the Krawczyk operator in interval arithmetic (`intervalKrawczyk`, with an interval matrix
   and interval sums and products) encloses `krawczyk f 𝒜 Y x₀ (box X)`, and the Krawczyk test holds with it
   (`existsUnique_eq_zero_of_intervalKrawczyk`, `RadiiPolynomial.lean`). Slope enclosures from interval
   differentiation (`isSlopeEnclosure_of_isRoundedEval_pderiv`, `IntervalDerivative.lean`) and the Krawczyk and
-  interval Newton tests with them. Open: a computable (dyadic) evaluator of `ArithExpr` producing `IsRoundedEval`,
-  via the `inclusion` bridge, to run these tests as verified computations
+  interval Newton tests with them. A computable dyadic evaluator of expressions with rational
+  constants (`RatArithExpr.dyadicEval`, `IntervalDyadic.lean`) whose results satisfy `IsRoundedEval`
+  (`isRoundedEval_dyadicEval`), and the dyadic Krawczyk test `krawczykTest` with
+  `existsUnique_eq_zero_of_krawczykTest`, run by `decide +kernel` (`x = exp(-x)` within `10⁻¹⁵`, `x log x = 1`, circle
+  ∩ hyperbola within `10⁻¹³`, each under 0.3 s). Not done: a dyadic interval Newton test, dyadic bound and
+  branch-and-bound tests, automatic reification of real expressions
 
 ## M12. Smoothing and lower complexity bounds
 

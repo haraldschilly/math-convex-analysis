@@ -87,9 +87,9 @@ tests need no hypothesis besides the computed inclusion.
   `v ↦ ∑ i, ∂ᵢe(x) v i`.
 * Computation. `ArithExpr.intervalEval` has real endpoints and is not computable; a verified
   computation needs an evaluator with dyadic or floating-point endpoints whose results are
-  `ConvexAnalysis.ArithExpr.IsRoundedEval`, such as Mathlib's `inclusion` tactic once its `exp`,
-  `log`, `√` and powers are bridged. The theorems with `IsRoundedEval` hypotheses are stated for
-  this use.
+  `ConvexAnalysis.ArithExpr.IsRoundedEval`. The theorems with `IsRoundedEval` hypotheses are
+  stated for this use; `ConvexAnalysis.IntervalDyadic` provides such an evaluator
+  (`ConvexAnalysis.RatArithExpr.dyadicEval`) and a Krawczyk test evaluated by the kernel.
 * Searches on 2026-12-01 (Mathlib `5a27f5e`): Mathlib has no automatic or symbolic
   differentiation of expressions and no derivative enclosures (`MvPolynomial.pderiv` is the
   algebraic derivative of polynomials); its `inclusion` tactic (`Mathlib/Tactic/Inclusion`)
