@@ -635,7 +635,15 @@ added once checked against the book.
   [BC, Theorem 5.23, Corollaries 5.24, 5.30], [BC, Corollary 30.9] (subgradient projectors), the strongly
   convergent forward–backward method [BC, Corollary 30.12, Example 30.13], Halpern-type iterations
   [BC, Section 30.1]
-- [ ] Tseng's forward–backward–forward method and the Peaceman–Rachford method
+- [x] Tseng's forward–backward–forward method and the Peaceman–Rachford method (`TsengPeacemanRachford.lean`):
+  `tsengStep`; Tseng's method with projection onto a closed convex `C` [BC, Theorem 26.17 (i)–(iii)] (`B` monotone
+  on `dom A` and Lipschitz on `C ∪ dom A`, `A + B` maximal monotone; variable steps `γ k ∈ [ε, (1 - ε) / L]` where
+  [BC] has a constant step; (iii) under uniform monotonicity of `A + B` on bounded sets), without projection
+  [BC, Remark 26.18 (iv)], and for `f + g` [BC, Proposition 28.14]; `peacemanRachfordStep = R_{γB} R_{γA}`, Douglas–
+  Rachford with relaxation `2`, which the Douglas–Rachford theorem excludes; the shadow sequence converges in norm
+  when `A` or `B` is uniformly monotone on bounded sets [BC, Proposition 26.13] (there on `H`), and for `f + g`
+  [BC, Proposition 28.8]. Not done: constant-step and finite-dimensional corollaries, [BC, Example 28.15], Tseng
+  with `B` single-valued only on a set `D`
 - [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method
 - [ ] the open items of M13 (see above), where they fit
 

@@ -41,6 +41,7 @@ import ConvexAnalysis.ClarkeRegular
 import ConvexAnalysis.FistaConvergence
 import ConvexAnalysis.Splitting
 import ConvexAnalysis.UniformConvexity
+import ConvexAnalysis.TsengPeacemanRachford
 import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff

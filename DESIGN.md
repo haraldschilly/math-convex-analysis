@@ -91,6 +91,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Operators are `T : H → Set H`, with domain `{x | (T x).Nonempty}`, range `⋃ x, T x` and sum
   `fun x ↦ A x + B x`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
+  Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
+  `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`); the methods iterate them, projected where needed.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`.
