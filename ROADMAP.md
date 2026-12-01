@@ -657,9 +657,36 @@ added once checked against the book.
   when `A` or `B` is uniformly monotone on bounded sets [BC, Proposition 26.13] (there on `H`), and for `f + g`
   [BC, Proposition 28.8]. Not done: constant-step and finite-dimensional corollaries, [BC, Example 28.15], Tseng
   with `B` single-valued only on a set `D`
-- [ ] ADMM (as Douglas–Rachford on the dual problem) and the Chambolle–Pock primal–dual method. Missing
-  prerequisites: maximal monotonicity of the product operator `A × B` on `WithLp 2 (H × K)` and of the composite
-  sum `A + L* B L` ([BC, Theorem 25.3, Corollary 25.6])
+- [x] primal–dual operators and the Chambolle–Pock method (`PrimalDual.lean`): the product operator `A × B` on
+  `WithLp 2 (H × K)` [BC, Proposition 20.23] and the skew operator `(x, y) ↦ (L† y, -L x)` [BC, Example 20.35] are
+  maximal monotone, so is the primal–dual operator `M (x, y) = (A x + L† y) × (B y - L x)` [BC, Proposition 26.32
+  (iii)] (via `add_continuous`); its zeros are the Kuhn–Tucker points [BC, (26.95)], for `A = ∂f`, `B = ∂g*` the pairs
+  `-L† y ∈ ∂f x`, `y ∈ ∂g (L x)`, which solve `min f + g ∘ L` and the dual `max -f* (-L† y) - g* y` with zero gap [BC,
+  Corollary 19.19, Proposition 19.20] (no convexity needed; the dual of `FenchelRockafellar.lean` with `w = -y`); the
+  preconditioned proximal point method `-P (z (k + 1) - z k) ∈ M (z (k + 1))` for self-adjoint positive definite `P`
+  converges weakly to a zero (Opial's lemma in the `P`-norm, `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_apply`
+  in `WeakConvergence.lean`); the Chambolle–Pock method with `θ = 1` and `τ σ ‖L‖² < 1` [ChambollePock2011], proved as
+  that method with the metric `P = [[τ⁻¹, -L†], [-L, σ⁻¹]]` [HeYuan2012], converges weakly to a Kuhn–Tucker point, for
+  monotone inclusions (`J_{τA}`, `J_{σB}`) and for `min f + g ∘ L` (`prox_{τf}`, `prox_{σg*}`), in norm in finite
+  dimension
+- [x] ADMM (`ADMM.lean`) for `min f x + g z` s.t. `A x + B z = c` in Hilbert spaces, in the form of [Beck, Section
+  15.2] with unscaled multipliers, `EReal`-valued proper convex `f`, `g`, the iterates given as minimizers of the
+  subproblems, which are assumed solvable for every right-hand side ([Beck, Assumption 15.2 (D)] with `G = Q = 0`;
+  automatic for `B = -id`, where the `z`-step is a proximal step): the optimality condition of the subproblems without
+  a sum rule; the dual operators `y ↦ {c - A x | -A† y ∈ ∂f x}` are monotone, maximal by the solvability (Minty), and
+  the zeros of their sum are the Lagrange multipliers; Kuhn–Tucker points solve the primal and the dual problem [Beck,
+  (15.2)] with zero gap; ADMM is the Douglas–Rachford method on the dual ([Gabay1983], [BC, Exercise 26.7]); if a
+  Kuhn–Tucker point exists, the multipliers converge weakly (in finite dimension in norm) to a Lagrange multiplier,
+  `A x k + B z k - c → 0`, `B z (k + 1) - B z k → 0` and `f (x k) + g (z k) →` the optimal value (bounds of [Boyd et
+  al. 2011]). The general form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic
+  `O(1/N)` rates of Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; convergence of the primal ADMM iterates (needs
+  e.g. injectivity of `A`, `B`); relaxed, linearized and proximal ADMM, dual step sizes other than `ρ`; Vũ–Condat with
+  a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the primal–dual
+  operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step sizes `τ ρ`,
+  `τ ∈ (0, (1 + √5)/2)`; the proof here is independent. Mathlib search (2026-12-01,
+  `gh search prs --repo leanprover-community/mathlib4` for "ADMM", "primal-dual", "Chambolle", "saddle point",
+  "alternating direction", "Douglas-Rachford", "monotone operator product"): no open PR on these topics (Mathlib has
+  `IsSaddlePointOn`, #31547, merged)
 - [ ] the open items of M13 (see above), where they fit
 
 ## Paper

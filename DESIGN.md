@@ -102,7 +102,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   values (`UniformConvexFun φ f`, `StrongConvexFun m f` with Mathlib's modulus `m / 2 * r ^ 2`); quasiconvexity is
   Mathlib's `QuasiconvexOn ℝ univ f`, which works for `EReal` values.
 - Operators are `T : H → Set H`, with domain `{x | (T x).Nonempty}`, range `⋃ x, T x` and sum
-  `fun x ↦ A x + B x`.
+  `fun x ↦ A x + B x`. Pairs of primal and dual variables live in Mathlib's Hilbert product `WithLp 2 (H × K)`.
+- Methods whose steps are minimizations without a closed form (ADMM) take the iterates as hypotheses
+  `IsMinOn … univ (x (k + 1))`, with the solvability of the subproblems as a separate hypothesis.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`); the methods iterate them, projected where needed.
