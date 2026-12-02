@@ -28,59 +28,74 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
 
 ## Main definitions
 
+* `ConvexAnalysis.IsProx R`: `R` is a proximity operator, `x - R x ∈ ∂f (R x)` for all `x` and a
+  proper lower semicontinuous convex `f`; then `R = prox f`, and in complete spaces this is the
+  same as `R = prox f` (`ConvexAnalysis.isProx_iff_exists_prox_eq`).
+* `ConvexAnalysis.IsProxActivation R`: in addition `f` has a minimum at `0`, the class `A(H)` of
+  activation operators of [CombettesPesquet2020a, Definition 2.20][CombettesPesquet2020a]
+  (`ConvexAnalysis.isProxActivation_iff_exists_prox_eq` is the form `R = prox f` of
+  [CombettesPesquet2020a]); `ConvexAnalysis.isProxActivation_iff`: `IsProx R ∧ R 0 = 0`.
 * `ConvexAnalysis.proxPotential h R`: for maps `h : H → ℝ` and `R : H → H`, the supremum of the
   affine functions `y ↦ ⟪x, R x⟫ - h x - ‖R x‖² / 2 + ⟪y - R x, x - R x⟫`. If `R` is the gradient
   of `h` and `‖·‖² / 2 - h` is convex, its proximity operator is `R`.
-* `ConvexAnalysis.IsProxActivation R`: `R = prox f` for a proper lower semicontinuous convex `f`
-  with a minimum at `0`, the class `A(H)` of activation operators of
-  [CombettesPesquet2020a, Definition 2.20][CombettesPesquet2020a].
 
 ## Main statements
 
 * `ConvexAnalysis.prox_proxPotential`: if `h x + ⟪R x, z - x⟫ ≤ h z ≤ h x + ⟪R x, z - x⟫ +
   ‖z - x‖² / 2` for all `x` and `z`, then `prox (proxPotential h R) = R`, and `proxPotential h R`
   is proper, lower semicontinuous and convex: a gradient `R` of a convex `h` with convex
-  `‖·‖² / 2 - h` is a proximity operator, the implication (vi) ⇒ (ix) of
-  [BC, Theorem 18.15][BC] for `β = 1`, without differentiability or continuity assumptions.
-* `ConvexAnalysis.exists_prox_eq_iff_real`: **[BC, Proposition 24.31][BC]**, `φ : ℝ → ℝ` is the
-  proximity operator of a proper lower semicontinuous convex function iff `φ` is monotone and
-  `1`-Lipschitz.
+  `‖·‖² / 2 - h` is a proximity operator. This is the implication (iii) or (vi) ⇒ (ix) of
+  [BC, Theorem 18.15][BC] for `β = 1`; differentiability of `h` is not assumed (it follows from
+  the two inequalities), and no completeness is needed.
+* `ConvexAnalysis.isProx_iff_real` and `ConvexAnalysis.exists_prox_eq_iff_real`:
+  **[BC, Proposition 24.31][BC]**, `φ : ℝ → ℝ` is the proximity operator of a proper lower
+  semicontinuous convex function iff `φ` is monotone and `1`-Lipschitz.
 * `ConvexAnalysis.isProxActivation_iff_real`:
   **[CombettesPesquet2020a, Proposition 2.3][CombettesPesquet2020a]**, `φ : ℝ → ℝ` is in `A(ℝ)`
   iff `φ` is monotone, `1`-Lipschitz and `φ 0 = 0`; equivalently iff `φ` and `id - φ` are monotone
   and `φ 0 = 0` (`ConvexAnalysis.isProxActivation_iff_monotone_real`).
-* Properties of `A(H)` [CombettesPesquet2020a, Propositions 2.21 and 2.22][CombettesPesquet2020a]:
-  `R 0 = 0`, `R` is firmly nonexpansive, `‖R x‖ ≤ ‖x‖`, and `id - R ∈ A(H)`
-  (`ConvexAnalysis.IsProxActivation.id_sub`, by Moreau's decomposition).
-* Closure of `A(ℝ)` [CombettesPesquet2020a, Proposition 2.18][CombettesPesquet2020a]: under
-  `φ ↦ a φ (b ·)` with `a b ≤ 1`, convex combinations, composition, `φ ↦ id - φ` and
+* Properties of `A(H)` [CombettesPesquet2020a, Proposition 2.21 (i)–(iii)][CombettesPesquet2020a]:
+  `R 0 = 0`, `R` is firmly nonexpansive, `‖R x‖ ≤ ‖x‖`; and `id - R ∈ A(H)`
+  [CombettesPesquet2020a, Proposition 2.22 (iii)][CombettesPesquet2020a]
+  (`ConvexAnalysis.IsProxActivation.id_sub`, by Moreau's decomposition). None of them needs
+  completeness.
+* Closure of `A(ℝ)` [CombettesPesquet2020a, Proposition 2.18 (i)–(v)][CombettesPesquet2020a]:
+  under `φ ↦ a φ (b ·)` with `a b ≤ 1`, convex combinations, composition, `φ ↦ id - φ` and
   `(φ₁, φ₂) ↦ (φ₁ - φ₂ + id) / 2`.
 * Examples [CombettesPesquet2020a, Section 2.1][CombettesPesquet2020a], [BC, Example 24.34][BC]:
   `ConvexAnalysis.prox_convexIndicator_Ici_zero` (ReLU is the projection onto `[0, ∞)`),
   `ConvexAnalysis.prox_convexIndicator_Icc` (saturation is the projection onto `[a, b]`),
   `ConvexAnalysis.prox_parametricReLU_potential` (parametric ReLU `max x (a x)`, `0 < a ≤ 1`),
   `ConvexAnalysis.prox_const_mul_abs` (soft thresholding is the proximity operator of `γ |·|`);
-  `ConvexAnalysis.isProxActivation_tanh`, `ConvexAnalysis.isProxActivation_sigmoid_sub_half`,
-  `ConvexAnalysis.isProxActivation_arctan`, `ConvexAnalysis.isProxActivation_arsinh`.
-* `ConvexAnalysis.IsProxActivation.euclideanSpace`: **separable activation operators**
-  [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a], applying activation functions
-  `φ i` coordinatewise on `EuclideanSpace ℝ ι` gives an activation operator, the proximity
-  operator of `x ↦ ∑ i, f i (x i)` (`ConvexAnalysis.prox_sum_apply_euclideanSpace`).
+  activation functions `ConvexAnalysis.isProxActivation_relu`,
+  `ConvexAnalysis.isProxActivation_saturation`, `ConvexAnalysis.isProxActivation_parametricReLU`,
+  `ConvexAnalysis.isProxActivation_softThreshold`, `ConvexAnalysis.isProxActivation_tanh`,
+  `ConvexAnalysis.isProxActivation_sigmoid_sub_half`, `ConvexAnalysis.isProxActivation_arctan`,
+  `ConvexAnalysis.isProxActivation_arsinh`. The identity `tanh x = 2 σ (2 x) - 1`
+  (`ConvexAnalysis.Real.tanh_eq_two_mul_sigmoid_sub_one`,
+  [CombettesPesquet2020a, Remark 2.14][CombettesPesquet2020a]) is a candidate for Mathlib, which
+  has neither a relation between `tanh` and the sigmoid nor a derivative of the real `tanh`.
+* `ConvexAnalysis.prox_sum_apply_euclideanSpace`: the proximity operator of a separable sum
+  `x ↦ ∑ i, f i (x i)` on `EuclideanSpace ℝ ι` acts coordinatewise; **separable activation
+  operators** [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a]
+  (`ConvexAnalysis.IsProxActivation.euclideanSpace`, `ConvexAnalysis.IsProx.euclideanSpace`).
 
 ## Implementation notes
 
 [BC] proves Proposition 24.31 through [BC, Corollary 23.9][BC] (firmly nonexpansive maps are
 resolvents) and [BC, Corollary 22.23][BC] (maximally monotone operators on `ℝ` are
 subdifferentials, by Rockafellar's theorem on cyclically monotone operators). The proof here
-constructs the function: for an
-increasing `φ` with increasing `id - φ`, the integral `h x = ∫₀ˣ φ` is convex with derivative `φ`
-and `x² / 2 - h x` is convex, and `ConvexAnalysis.proxPotential h φ` has the proximity operator
-`φ`. The construction works in every inner product space (`ConvexAnalysis.prox_proxPotential`),
-where it is the implication (vi) ⇒ (ix) of [BC, Theorem 18.15][BC] for `β = 1` (`∇h = prox_g`
-with `g = h* - ‖·‖² / 2`), and it needs neither completeness nor the convex conjugate:
-`proxPotential h R` is a supremum of affine functions, it agrees with `h* - ‖·‖² / 2` at the
-points `R x`, and `x - R x` is a subgradient at `R x` because of the inequality
-`h x' ≥ h x + ⟪R x, x' - x⟫ + ‖R x' - R x‖² / 2`.
+constructs the function: for an increasing `φ` with increasing `id - φ`, the integral
+`h x = ∫₀ˣ φ` is convex with derivative `φ` and `x² / 2 - h x` is convex, and
+`ConvexAnalysis.proxPotential h φ` has the proximity operator `φ`. The construction works in every
+inner product space (`ConvexAnalysis.prox_proxPotential`) and needs neither completeness nor the
+convex conjugate: `proxPotential h R` is a supremum of affine functions, it agrees with
+`h* - ‖·‖² / 2` at the points `R x`, and `x - R x` is a subgradient at `R x` because of the
+inequality `h x' ≥ h x + ⟪R x, x' - x⟫ + ‖R x' - R x‖² / 2`.
+
+`ConvexAnalysis.IsProx` and `ConvexAnalysis.IsProxActivation` are stated with subgradients,
+`x - R x ∈ ∂f (R x)`, instead of `R = prox f`: the two agree in complete spaces, and the
+subgradient form makes the results of this file independent of completeness.
 
 The explicit potentials of [CombettesPesquet2020a, Examples 2.11–2.13][CombettesPesquet2020a] for
 the arctangent, `tanh` and the sigmoid involve `log cos` and entropies near the boundary of their
@@ -94,10 +109,12 @@ are not formalized; each needs only monotonicity and the bound `0 ≤ φ' ≤ 1`
 [CombettesPesquet2020a, Example 2.23][CombettesPesquet2020a] is not covered: it is the proximity
 operator of an entropy on the simplex, and the proof needs the conjugate of the entropy
 (log-sum-exp) and the bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖² / 2` for probability weights `s` (a
-Hoeffding-type inequality). The operator `L* ∘ R ∘ L` and convex combinations in `A(H)`
-[CombettesPesquet2020a, Proposition 2.22 (i), (ii)][CombettesPesquet2020a] need the proximal
-average and are not covered either, nor is [CombettesPesquet2020a, Proposition 2.18 (vi)]
-[CombettesPesquet2020a].
+Hoeffding-type inequality). Also not covered: the boundedness criterion
+[CombettesPesquet2020a, Proposition 2.21 (iv)][CombettesPesquet2020a];
+[CombettesPesquet2020a, Proposition 2.22 (i), (ii), (iv)][CombettesPesquet2020a] (`L* ∘ R ∘ L`,
+convex combinations and `(R₁ - R₂ + id) / 2` in `A(H)`, which need the proximal average; on `ℝ`,
+(ii) and (iv) are [CombettesPesquet2020a, Proposition 2.18 (ii), (v)][CombettesPesquet2020a]
+and are proved); and [CombettesPesquet2020a, Proposition 2.18 (vi)][CombettesPesquet2020a].
 
 Mathlib has no proximity operators, no activation functions besides `Real.sigmoid`, and no open
 pull request on them (searched on 2026-12-02 for "proximal", "prox", "activation", "relu",
@@ -105,10 +122,13 @@ pull request on them (searched on 2026-12-02 for "proximal", "prox", "activation
 
 ## References
 
+The numbers of results of [CombettesPesquet2020a] are those of its arXiv version 1808.07526.
+
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14, 18 and 24.
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14, 18, 22–24.
 * [P. L. Combettes, J.-C. Pesquet, *Deep neural network structures solving variational
-  inequalities*][CombettesPesquet2020a], Set-Valued Var. Anal. 28 (2020), Section 2.
+  inequalities*][CombettesPesquet2020a], Set-Valued Var. Anal. 28 (2020), Section 2;
+  arXiv:1808.07526.
 * [P. L. Combettes, V. R. Wajs, *Signal recovery by proximal forward-backward
   splitting*][CombettesWajs2005], Multiscale Model. Simul. 4 (2005).
 
@@ -201,9 +221,10 @@ theorem hasSubgradientAt_proxPotential (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ
 /-- **Gradients as proximity operators**: if `h x + ⟪R x, z - x⟫ ≤ h z ≤ h x + ⟪R x, z - x⟫ +
 ‖z - x‖² / 2` for all `x` and `z` (so `R` is the gradient of the convex function `h`, and
 `‖·‖² / 2 - h` is convex), then `R` is the proximity operator of the proper lower semicontinuous
-convex function `ConvexAnalysis.proxPotential h R`: the implication (vi) ⇒ (ix) of
-[BC, Theorem 18.15][BC] for `β = 1` (`∇h = prox_g`, `g = h* - ‖·‖² / 2`), here without
-differentiability, continuity or completeness. -/
+convex function `ConvexAnalysis.proxPotential h R`. This is the implication (iii) or (vi) ⇒ (ix)
+of [BC, Theorem 18.15][BC] for `β = 1` (`∇h = prox_g`, `g = h* - ‖·‖² / 2`); differentiability of
+`h` is not assumed (it follows from the two inequalities, with gradient `R`), and no completeness
+is needed. -/
 theorem prox_proxPotential (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ ≤ h z)
     (hu : ∀ x z, h z ≤ h x + ⟪R x, z - x⟫_ℝ + ‖z - x‖ ^ 2 / 2) :
     prox (proxPotential h R) = R :=
@@ -216,6 +237,122 @@ theorem isProper_proxPotential (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ ≤ h z
   (hasSubgradientAt_proxPotential hl hu 0).isProper
 
 end Potential
+
+section Prox
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {R : H → H}
+
+/-- `R` is a **proximity operator**: `x - R x ∈ ∂f (R x)` for every `x`, for a proper lower
+semicontinuous convex `f`. Then `R = prox f` (`ConvexAnalysis.IsProx.exists_prox_eq`), and in a
+complete space this is the same as `R = prox f` (`ConvexAnalysis.isProx_iff_exists_prox_eq`); the
+subgradient form needs no completeness. -/
+def IsProx (R : H → H) : Prop :=
+  ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
+    ∀ x, HasSubgradientAt f (x - R x) (R x)
+
+/-- A proximity operator is `prox f` for a proper lower semicontinuous convex `f`. -/
+theorem IsProx.exists_prox_eq (hR : IsProx R) :
+    ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ prox f = R := by
+  obtain ⟨f, hf, hlsc, hp, hsub⟩ := hR
+  exact ⟨f, hf, hlsc, hp, funext fun x ↦ (hsub x).prox_eq⟩
+
+/-- In a complete space, `R` is a proximity operator iff `R = prox f` for a proper lower
+semicontinuous convex `f`. -/
+theorem isProx_iff_exists_prox_eq [CompleteSpace H] :
+    IsProx R ↔ ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ prox f = R := by
+  refine ⟨IsProx.exists_prox_eq, ?_⟩
+  rintro ⟨f, hf, hlsc, hp, rfl⟩
+  exact ⟨f, hf, hlsc, hp, hf.hasSubgradientAt_prox hlsc hp⟩
+
+/-- A proximity operator is firmly nonexpansive [BC, Proposition 12.28][BC]. -/
+theorem IsProx.isFirmlyNonexpansive (hR : IsProx R) : IsFirmlyNonexpansive R := by
+  obtain ⟨f, hf, -, hp, hsub⟩ := hR
+  exact fun x y ↦ (hsub x).isProxAt.norm_sub_sq_le_inner hf hp (hsub y).isProxAt
+
+/-- The gradient `R` of a convex `h` with convex `‖·‖² / 2 - h` is a proximity operator
+(`ConvexAnalysis.prox_proxPotential`). -/
+theorem isProx_of_le_of_le {h : H → ℝ} (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ ≤ h z)
+    (hu : ∀ x z, h z ≤ h x + ⟪R x, z - x⟫_ℝ + ‖z - x‖ ^ 2 / 2) : IsProx R :=
+  ⟨proxPotential h R, convexFun_proxPotential h R, lowerSemicontinuous_proxPotential h R,
+    isProper_proxPotential hl hu, hasSubgradientAt_proxPotential hl hu⟩
+
+/-- With `R`, also `id - R` is a proximity operator, of the conjugate: `x - R x ∈ ∂f (R x)` gives
+`R x ∈ ∂f* (x - R x)`, which is Moreau's decomposition `id - prox f = prox f*`
+[BC, Theorem 14.3][BC]. -/
+theorem IsProx.id_sub (hR : IsProx R) : IsProx fun x ↦ x - R x := by
+  obtain ⟨f, hf, hlsc, hp, hsub⟩ := hR
+  refine ⟨fenchelConjugate f, convexFun_fenchelConjugate f, lowerSemicontinuous_fenchelConjugate f,
+    (hsub 0).isProper_fenchelConjugate, fun x ↦ ?_⟩
+  show HasSubgradientAt _ (x - (x - R x)) (x - R x)
+  rw [sub_sub_cancel]
+  exact (hsub x).hasSubgradientAt_fenchelConjugate
+
+/-- An **activation operator** in the sense of
+[CombettesPesquet2020a, Definition 2.20][CombettesPesquet2020a]: `x - R x ∈ ∂f (R x)` for every
+`x`, for a proper lower semicontinuous convex `f` with a minimum at `0`. This is the class `A(H)`
+of [CombettesPesquet2020a], whose form `R = prox f` is
+`ConvexAnalysis.isProxActivation_iff_exists_prox_eq` (complete `H`); on `ℝ` it is the class of
+increasing `1`-Lipschitz functions vanishing at `0` (`ConvexAnalysis.isProxActivation_iff_real`). -/
+def IsProxActivation (R : H → H) : Prop :=
+  ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ IsMinOn f univ 0 ∧
+    ∀ x, HasSubgradientAt f (x - R x) (R x)
+
+/-- An activation operator is a proximity operator with `R 0 = 0`: `0` minimizes `f` iff it is a
+fixed point of `prox f` [BC, Proposition 12.29][BC]. -/
+theorem isProxActivation_iff : IsProxActivation R ↔ IsProx R ∧ R 0 = 0 := by
+  constructor
+  · rintro ⟨f, hf, hlsc, hp, hmin, hsub⟩
+    refine ⟨⟨f, hf, hlsc, hp, hsub⟩, ?_⟩
+    obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
+    have h0 : HasSubgradientAt f (0 - 0) 0 := by
+      rw [sub_zero]
+      exact hasSubgradientAt_zero_iff.2 ⟨mem_effectiveDomain.2
+        ((isMinOn_univ_iff.1 hmin z).trans_lt (mem_effectiveDomain.1 hz)), hp.bot_lt 0, hmin⟩
+    exact (hsub 0).prox_eq.symm.trans h0.prox_eq
+  · rintro ⟨⟨f, hf, hlsc, hp, hsub⟩, h0⟩
+    have := hsub 0
+    rw [h0, sub_zero] at this
+    exact ⟨f, hf, hlsc, hp, (hasSubgradientAt_zero_iff.1 this).2.2, hsub⟩
+
+/-- The form of [CombettesPesquet2020a, Definition 2.20][CombettesPesquet2020a] in a complete
+space: `R = prox f` for a proper lower semicontinuous convex `f` with a minimum at `0`. -/
+theorem isProxActivation_iff_exists_prox_eq [CompleteSpace H] :
+    IsProxActivation R ↔ ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
+      IsMinOn f univ 0 ∧ prox f = R := by
+  constructor
+  · rintro ⟨f, hf, hlsc, hp, hmin, hsub⟩
+    exact ⟨f, hf, hlsc, hp, hmin, funext fun x ↦ (hsub x).prox_eq⟩
+  · rintro ⟨f, hf, hlsc, hp, hmin, rfl⟩
+    exact ⟨f, hf, hlsc, hp, hmin, hf.hasSubgradientAt_prox hlsc hp⟩
+
+/-- An activation operator is a proximity operator. -/
+theorem IsProxActivation.isProx (hR : IsProxActivation R) : IsProx R :=
+  (isProxActivation_iff.1 hR).1
+
+/-- An activation operator vanishes at `0`
+[CombettesPesquet2020a, Proposition 2.21 (i)][CombettesPesquet2020a]. -/
+theorem IsProxActivation.map_zero (hR : IsProxActivation R) : R 0 = 0 :=
+  (isProxActivation_iff.1 hR).2
+
+/-- An activation operator is firmly nonexpansive
+[CombettesPesquet2020a, Proposition 2.21 (ii)][CombettesPesquet2020a]. -/
+theorem IsProxActivation.isFirmlyNonexpansive (hR : IsProxActivation R) :
+    IsFirmlyNonexpansive R :=
+  hR.isProx.isFirmlyNonexpansive
+
+/-- An activation operator does not increase norms
+[CombettesPesquet2020a, Proposition 2.21 (iii)][CombettesPesquet2020a]. -/
+theorem IsProxActivation.norm_le (hR : IsProxActivation R) (x : H) : ‖R x‖ ≤ ‖x‖ := by
+  have h := hR.isFirmlyNonexpansive.lipschitzWith.dist_le_mul x 0
+  rwa [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, hR.map_zero, sub_zero, sub_zero] at h
+
+/-- With `R`, also `id - R` is an activation operator
+[CombettesPesquet2020a, Proposition 2.22 (iii)][CombettesPesquet2020a]: by Moreau's decomposition
+[BC, Theorem 14.3][BC], `id - prox f = prox f*`. -/
+theorem IsProxActivation.id_sub (hR : IsProxActivation R) : IsProxActivation fun x ↦ x - R x :=
+  isProxActivation_iff.2 ⟨hR.isProx.id_sub, by simp [hR.map_zero]⟩
+
+end Prox
 
 section Real
 
@@ -237,11 +374,6 @@ private theorem add_mul_sub_le_of_hasDerivAt {g g' : ℝ → ℝ} (hg : ∀ x, H
         rw [(hg t).deriv]
         exact hg' (le_of_lt ht)) z hzx x self_mem_Iic hzx
     linarith
-
-/-- The inner product on `ℝ` is the product. -/
-private theorem real_inner_eq_mul' (a b : ℝ) : ⟪a, b⟫_ℝ = a * b := by
-  simp only [RCLike.inner_apply, conj_trivial]
-  ring
 
 /-- For a monotone `φ : ℝ → ℝ`, `1`-Lipschitz continuity is monotonicity of `id - φ`. -/
 theorem lipschitzWith_one_iff_monotone_sub {φ : ℝ → ℝ} (hφ : Monotone φ) :
@@ -269,27 +401,22 @@ theorem lipschitzWith_one_iff_monotone_sub {φ : ℝ → ℝ} (hφ : Monotone φ
       linarith
 
 /-- **An increasing `φ : ℝ → ℝ` with increasing `id - φ` is a proximity operator**: with
-`h x = ∫₀ˣ φ`, the function `ConvexAnalysis.proxPotential h φ` is proper, lower semicontinuous and
-convex, `x - φ x` is a subgradient of it at `φ x`, and its proximity operator is `φ`
+`h x = ∫₀ˣ φ`, `x - φ x` is a subgradient of `ConvexAnalysis.proxPotential h φ` at `φ x`
 [BC, Proposition 24.31][BC]. -/
-theorem exists_prox_eq_of_monotone {φ : ℝ → ℝ} (hφ : Monotone φ) (hψ : Monotone fun x ↦ x - φ x) :
-    ∃ f : ℝ → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
-      (∀ x, HasSubgradientAt f (x - φ x) (φ x)) ∧ prox f = φ := by
+theorem isProx_of_monotone {φ : ℝ → ℝ} (hφ : Monotone φ) (hψ : Monotone fun x ↦ x - φ x) :
+    IsProx φ := by
   have hcont : Continuous φ := ((lipschitzWith_one_iff_monotone_sub hφ).2 hψ).continuous
   set h : ℝ → ℝ := fun x ↦ ∫ t in (0 : ℝ)..x, φ t
   have hd : ∀ x, HasDerivAt h (φ x) x := fun x ↦ (hcont.integral_hasStrictDerivAt 0 x).hasDerivAt
-  have hl : ∀ x z, h x + ⟪φ x, z - x⟫_ℝ ≤ h z := fun x z ↦ by
-    rw [real_inner_eq_mul']
+  refine isProx_of_le_of_le (h := h) (fun x z ↦ ?_) fun x z ↦ ?_
+  · rw [Real.inner_apply]
     exact add_mul_sub_le_of_hasDerivAt hd hφ x z
-  have hu : ∀ x z, h z ≤ h x + ⟪φ x, z - x⟫_ℝ + ‖z - x‖ ^ 2 / 2 := fun x z ↦ by
-    have hd' : ∀ t, HasDerivAt (fun t ↦ t * t / 2 - h t) (t - φ t) t := fun t ↦ by
-      exact ((((hasDerivAt_id' t).mul (hasDerivAt_id' t)).div_const 2).sub (hd t)).congr_deriv
+  · have hd' : ∀ t, HasDerivAt (fun t ↦ t * t / 2 - h t) (t - φ t) t := fun t ↦
+      ((((hasDerivAt_id' t).mul (hasDerivAt_id' t)).div_const 2).sub (hd t)).congr_deriv
         (by ring)
     have := add_mul_sub_le_of_hasDerivAt hd' hψ x z
-    rw [real_inner_eq_mul', Real.norm_eq_abs, sq_abs]
+    rw [Real.inner_apply, Real.norm_eq_abs, sq_abs]
     nlinarith
-  exact ⟨proxPotential h φ, convexFun_proxPotential h φ, lowerSemicontinuous_proxPotential h φ,
-    isProper_proxPotential hl hu, hasSubgradientAt_proxPotential hl hu, prox_proxPotential hl hu⟩
 
 /-- On `ℝ` the inequality of a firmly nonexpansive map makes it monotone. -/
 private theorem IsFirmlyNonexpansive.monotone_real {φ : ℝ → ℝ} (hφ : IsFirmlyNonexpansive φ) :
@@ -298,88 +425,24 @@ private theorem IsFirmlyNonexpansive.monotone_real {φ : ℝ → ℝ} (hφ : IsF
   by_contra hlt
   replace hlt := lt_of_not_ge hlt
   have h := hφ y x
-  rw [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] at h
+  rw [Real.inner_apply, Real.norm_eq_abs, sq_abs] at h
   nlinarith [mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hlt.le) (sub_nonneg.2 hxy)]
 
-/-- **Proximity operators on `ℝ`** [BC, Proposition 24.31][BC]: `φ : ℝ → ℝ` is the proximity
-operator of a proper lower semicontinuous convex function iff it is monotone and `1`-Lipschitz. -/
+/-- **Proximity operators on `ℝ`** [BC, Proposition 24.31][BC]: `φ : ℝ → ℝ` is a proximity
+operator iff it is monotone and `1`-Lipschitz. -/
+theorem isProx_iff_real {φ : ℝ → ℝ} : IsProx φ ↔ Monotone φ ∧ LipschitzWith 1 φ := by
+  refine ⟨fun hR ↦ ⟨hR.isFirmlyNonexpansive.monotone_real, hR.isFirmlyNonexpansive.lipschitzWith⟩,
+    fun ⟨hφ, hL⟩ ↦ isProx_of_monotone hφ ((lipschitzWith_one_iff_monotone_sub hφ).1 hL)⟩
+
+/-- **Proximity operators on `ℝ`** [BC, Proposition 24.31][BC], in the form of [BC]: `φ : ℝ → ℝ`
+is the proximity operator of a proper lower semicontinuous convex function iff it is monotone and
+`1`-Lipschitz. -/
 theorem exists_prox_eq_iff_real {φ : ℝ → ℝ} :
     (∃ f : ℝ → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ prox f = φ) ↔
       Monotone φ ∧ LipschitzWith 1 φ := by
-  constructor
-  · rintro ⟨f, hf, hlsc, hp, rfl⟩
-    have hF := hf.isFirmlyNonexpansive_prox hlsc hp
-    exact ⟨hF.monotone_real, hF.lipschitzWith⟩
-  · rintro ⟨hφ, hL⟩
-    obtain ⟨f, hf, hlsc, hp, -, hprox⟩ :=
-      exists_prox_eq_of_monotone hφ ((lipschitzWith_one_iff_monotone_sub hφ).1 hL)
-    exact ⟨f, hf, hlsc, hp, hprox⟩
+  rw [← isProx_iff_exists_prox_eq, isProx_iff_real]
 
 end Real
-
-section Activation
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {R : H → H}
-
-/-- An **activation operator** in the sense of
-[CombettesPesquet2020a, Definition 2.20][CombettesPesquet2020a]: `R = prox f` for a proper lower
-semicontinuous convex `f` with a minimum at `0`. This is the class `A(H)` of
-[CombettesPesquet2020a]; on `ℝ` it is the class of increasing `1`-Lipschitz functions vanishing
-at `0` (`ConvexAnalysis.isProxActivation_iff_real`). -/
-def IsProxActivation (R : H → H) : Prop :=
-  ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ IsMinOn f univ 0 ∧
-    prox f = R
-
-variable [CompleteSpace H]
-
-/-- An activation operator vanishes at `0` [CombettesPesquet2020a, Proposition 2.21 (i)]
-[CombettesPesquet2020a], since the fixed points of `prox f` are the minimizers of `f`
-[BC, Proposition 12.29][BC]. -/
-theorem IsProxActivation.map_zero (hR : IsProxActivation R) : R 0 = 0 := by
-  obtain ⟨f, hf, hlsc, hp, hmin, rfl⟩ := hR
-  exact (hf.prox_eq_self_iff hlsc hp).2 hmin
-
-/-- `R = prox f` is an activation operator iff `R 0 = 0`: by [BC, Proposition 12.29][BC], `0`
-minimizes `f` iff it is a fixed point of `prox f`. -/
-theorem isProxActivation_iff_exists_prox_eq :
-    IsProxActivation R ↔ R 0 = 0 ∧
-      ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ prox f = R := by
-  constructor
-  · intro hR
-    refine ⟨hR.map_zero, ?_⟩
-    obtain ⟨f, hf, hlsc, hp, -, hprox⟩ := hR
-    exact ⟨f, hf, hlsc, hp, hprox⟩
-  · rintro ⟨h0, f, hf, hlsc, hp, rfl⟩
-    exact ⟨f, hf, hlsc, hp, (hf.prox_eq_self_iff hlsc hp).1 h0, rfl⟩
-
-/-- An activation operator is firmly nonexpansive
-[CombettesPesquet2020a, Proposition 2.21 (ii)][CombettesPesquet2020a]. -/
-theorem IsProxActivation.isFirmlyNonexpansive (hR : IsProxActivation R) :
-    IsFirmlyNonexpansive R := by
-  obtain ⟨f, hf, hlsc, hp, -, rfl⟩ := hR
-  exact hf.isFirmlyNonexpansive_prox hlsc hp
-
-/-- An activation operator does not increase norms
-[CombettesPesquet2020a, Proposition 2.21 (iii)][CombettesPesquet2020a]. -/
-theorem IsProxActivation.norm_le (hR : IsProxActivation R) (x : H) : ‖R x‖ ≤ ‖x‖ := by
-  have h := hR.isFirmlyNonexpansive.lipschitzWith.dist_le_mul x 0
-  rwa [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, hR.map_zero, sub_zero, sub_zero] at h
-
-/-- With `R`, also `id - R` is an activation operator
-[CombettesPesquet2020a, Proposition 2.22 (iii)][CombettesPesquet2020a]: by Moreau's decomposition
-[BC, Theorem 14.3][BC], `id - prox f = prox f*`. -/
-theorem IsProxActivation.id_sub (hR : IsProxActivation R) : IsProxActivation fun x ↦ x - R x := by
-  have h0 := hR.map_zero
-  obtain ⟨f, hf, hlsc, hp, -, rfl⟩ := hR
-  have e : prox (fenchelConjugate f) = fun x ↦ x - prox f x := by
-    funext x
-    rw [eq_sub_iff_add_eq, add_comm]
-    exact hf.prox_add_prox_fenchelConjugate hlsc hp x
-  rw [isProxActivation_iff_exists_prox_eq, ← e]
-  refine ⟨by simp [h0], fenchelConjugate f, convexFun_fenchelConjugate f,
-    lowerSemicontinuous_fenchelConjugate f, hp.isProper_fenchelConjugate hf hlsc, rfl⟩
-
-end Activation
 
 section ActivationReal
 
@@ -391,7 +454,7 @@ minimum at `0` iff `φ` is increasing, `1`-Lipschitz and `φ 0 = 0` (the class `
 [CombettesPesquet2020a, Definition 2.2][CombettesPesquet2020a]). -/
 theorem isProxActivation_iff_real :
     IsProxActivation φ ↔ Monotone φ ∧ LipschitzWith 1 φ ∧ φ 0 = 0 := by
-  rw [isProxActivation_iff_exists_prox_eq, exists_prox_eq_iff_real]
+  rw [isProxActivation_iff, isProx_iff_real]
   tauto
 
 /-- `φ : ℝ → ℝ` is an activation function iff `φ` and `id - φ` are increasing and `φ 0 = 0`. -/
@@ -432,7 +495,8 @@ theorem IsProxActivation.const_mul_comp_mul_real (hφ : IsProxActivation φ) {a 
       mul_le_mul_of_nonneg_right hab (sub_nonneg.2 hxy)]
 
 /-- A convex combination of activation functions is an activation function
-[CombettesPesquet2020a, Proposition 2.18 (ii)][CombettesPesquet2020a]. -/
+[CombettesPesquet2020a, Proposition 2.18 (ii)][CombettesPesquet2020a] (there with weights in
+`(0, 1]`; here weights `ω i ≥ 0`). -/
 theorem isProxActivation_sum_real {ι : Type*} (s : Finset ι) {ω : ι → ℝ} {φ : ι → ℝ → ℝ}
     (hω : ∀ i ∈ s, 0 ≤ ω i) (hω1 : ∑ i ∈ s, ω i = 1) (hφ : ∀ i ∈ s, IsProxActivation (φ i)) :
     IsProxActivation fun x ↦ ∑ i ∈ s, ω i * φ i x := by
@@ -481,7 +545,7 @@ theorem IsProxActivation.sub_add_id_div_two_real (h₁ : IsProxActivation φ₁)
 theorem prox_convexIndicator_Ici_zero (x : ℝ) :
     prox (convexIndicator (Ici (0 : ℝ))) x = max x 0 := by
   refine prox_convexIndicator_eq_of_inner_le (mem_Ici.2 (le_max_right x 0)) fun y hy ↦ ?_
-  rw [real_inner_eq_mul']
+  rw [Real.inner_apply]
   rcases le_total 0 x with hx | hx
   · rw [max_eq_left hx]
     simp
@@ -489,13 +553,13 @@ theorem prox_convexIndicator_Ici_zero (x : ℝ) :
     nlinarith [mem_Ici.1 hy]
 
 /-- **Saturation** (the saturated linear activation, or clipping to `[a, b]`) is the projection onto
-`[a, b]` [CombettesPesquet2020a, Example 2.5][CombettesPesquet2020a],
-[BC, Example 24.34 (i)][BC]. -/
+`[a, b]` [BC, Example 24.34 (i)][BC], for any `a ≤ b`;
+[CombettesPesquet2020a, Example 2.5][CombettesPesquet2020a] is the case `[-1, 1]`. -/
 theorem prox_convexIndicator_Icc {a b : ℝ} (hab : a ≤ b) (x : ℝ) :
     prox (convexIndicator (Icc a b)) x = max a (min x b) := by
   refine prox_convexIndicator_eq_of_inner_le
     (mem_Icc.2 ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩) fun y hy ↦ ?_
-  rw [real_inner_eq_mul']
+  rw [Real.inner_apply]
   obtain ⟨hya, hyb⟩ := mem_Icc.1 hy
   rcases le_total x a with hxa | hax
   · rw [min_eq_left (hxa.trans hab), max_eq_left hxa]
@@ -516,7 +580,7 @@ theorem prox_parametricReLU_potential {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (x 
   intro y
   have hk : 0 ≤ a⁻¹ - 1 := by rw [sub_nonneg]; exact one_le_inv_iff₀.2 ⟨ha, ha1⟩
   have hka : (a⁻¹ - 1) * a = 1 - a := by field_simp
-  rw [real_inner_eq_mul']
+  rw [Real.inner_apply]
   rcases le_total 0 x with hx | hx
   · rw [max_eq_left (by nlinarith), min_eq_right hx, sub_self]
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_div,
@@ -533,14 +597,15 @@ theorem prox_parametricReLU_potential {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (x 
         mul_nonneg hk (sq_nonneg (a * x))]
 
 /-- **Soft thresholding** is the proximity operator of `γ |·|`, `γ ≥ 0`
-[BC, Example 24.34 (iii)][BC]: `x ↦ x - max (-γ) (min x γ)`, which is `x - γ` for `x > γ`, `0` on
-`[-γ, γ]` and `x + γ` for `x < -γ` [CombettesPesquet2020a, Remark 2.19][CombettesPesquet2020a]. -/
+[BC, Example 24.34 (iii)][BC] (there `γ > 0`): `x ↦ x - max (-γ) (min x γ)`, which is `x - γ` for
+`x > γ`, `0` on `[-γ, γ]` and `x + γ` for `x < -γ`
+[CombettesPesquet2020a, Remark 2.19][CombettesPesquet2020a]. -/
 theorem prox_const_mul_abs {γ : ℝ} (hγ : 0 ≤ γ) (x : ℝ) :
     prox (fun ξ ↦ ((γ * |ξ| : ℝ) : EReal)) x = x - max (-γ) (min x γ) := by
   refine HasSubgradientAt.prox_eq ?_
   rw [hasSubgradientAt_coe_iff]
   intro y
-  rw [real_inner_eq_mul', sub_sub_cancel]
+  rw [Real.inner_apply, sub_sub_cancel]
   have hy := le_abs_self y
   have hy' := neg_abs_le y
   rcases le_total x (-γ) with hx | hx
@@ -559,6 +624,31 @@ theorem isProxActivation_relu : IsProxActivation fun x : ℝ ↦ max x 0 :=
   isProxActivation_iff_real.2 ⟨monotone_id.max monotone_const,
     by simpa using LipschitzWith.id.max_const (0 : ℝ), by simp⟩
 
+/-- **Saturation**, clipping to `[a, b]` with `a ≤ 0 ≤ b`, is an activation function
+[CombettesPesquet2020a, Example 2.5][CombettesPesquet2020a] (there `[-1, 1]`). -/
+theorem isProxActivation_saturation {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) :
+    IsProxActivation fun x ↦ max a (min x b) :=
+  isProxActivation_iff_real.2 ⟨monotone_const.max (monotone_id.min monotone_const),
+    by simpa using (LipschitzWith.id.min_const b).const_max a,
+    by simp [min_eq_left hb, max_eq_right ha]⟩
+
+/-- **Parametric ReLU** `x ↦ max x (a x)`, `0 < a ≤ 1`, is an activation function
+[CombettesPesquet2020a, Example 2.7][CombettesPesquet2020a]. -/
+theorem isProxActivation_parametricReLU {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
+    IsProxActivation fun x ↦ max x (a * x) := by
+  refine isProxActivation_iff_real.2 ⟨monotone_id.max (monotone_id.const_mul ha.le),
+    LipschitzWith.of_dist_le_mul fun x y ↦ ?_, by simp⟩
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
+  refine (abs_max_sub_max_le_max _ _ _ _).trans (max_le le_rfl ?_)
+  rw [← mul_sub, abs_mul, abs_of_pos ha]
+  exact mul_le_of_le_one_left (abs_nonneg _) ha1
+
+/-- **Soft thresholding** `x ↦ x - max (-γ) (min x γ)`, `γ ≥ 0`, is an activation function
+[CombettesPesquet2020a, Remark 2.19][CombettesPesquet2020a]: it is `id` minus saturation. -/
+theorem isProxActivation_softThreshold {γ : ℝ} (hγ : 0 ≤ γ) :
+    IsProxActivation fun x ↦ x - max (-γ) (min x γ) :=
+  (isProxActivation_saturation (neg_nonpos.2 hγ) hγ).id_sub
+
 /-- The sigmoid has derivative `σ (1 - σ) ∈ [0, 1 / 4]`. -/
 private theorem sigmoid_deriv_bounds (x : ℝ) :
     0 ≤ Real.sigmoid x * (1 - Real.sigmoid x) ∧ Real.sigmoid x * (1 - Real.sigmoid x) ≤ 1 / 4 :=
@@ -572,7 +662,7 @@ theorem isProxActivation_sigmoid_sub_half : IsProxActivation fun x ↦ Real.sigm
     (fun x ↦ (sigmoid_deriv_bounds x).1) (fun x ↦ (sigmoid_deriv_bounds x).2.trans (by norm_num))
     (by rw [Real.sigmoid_zero]; norm_num)
 
-/-- `tanh x = 2 σ (2 x) - 1`. -/
+/-- `tanh x = 2 σ (2 x) - 1` [CombettesPesquet2020a, Remark 2.14][CombettesPesquet2020a]. -/
 theorem Real.tanh_eq_two_mul_sigmoid_sub_one (x : ℝ) :
     Real.tanh x = 2 * Real.sigmoid (2 * x) - 1 := by
   rw [Real.tanh_eq, Real.sigmoid_def]
@@ -622,60 +712,27 @@ end ActivationReal
 
 section Separable
 
-variable {ι : Type*}
+variable {ι : Type*} [Fintype ι] {f : ι → ℝ → EReal}
 
-/-- The coercion `ℝ → EReal` commutes with finite sums. -/
-private theorem coe_finset_sum_ereal (s : Finset ι) (a : ι → ℝ) :
-    ((∑ i ∈ s, a i : ℝ) : EReal) = ∑ i ∈ s, (a i : EReal) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, EReal.coe_add, ih]
-
-/-- A finite sum of lower semicontinuous functions into `EReal` that never take the value `⊥` is
-lower semicontinuous. -/
-private theorem lowerSemicontinuous_sum_of_bot_lt {α : Type*} [TopologicalSpace α]
-    (s : Finset ι) {f : ι → α → EReal} (hf : ∀ i, LowerSemicontinuous (f i))
-    (hbot : ∀ i x, ⊥ < f i x) : LowerSemicontinuous fun x ↦ ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using lowerSemicontinuous_const
-  | insert i s hi ih =>
-    simp only [Finset.sum_insert hi]
-    refine (hf i).add' ih fun x ↦ EReal.continuousAt_add (Or.inr ?_) (Or.inl (hbot i x).ne')
-    have hs : ⊥ < ∑ j ∈ s, f j x := by
-      simpa [Finset.sum_apply] using bot_lt_sum_apply (s := s) (f := f) (x := x) fun j _ ↦ hbot j x
-    exact hs.ne'
-
-/-- **The proximity operator of a separable sum** acts coordinatewise: for proper lower
-semicontinuous convex `f i : ℝ → EReal`, the proximity operator of `x ↦ ∑ i, f i (x i)` on
-`EuclideanSpace ℝ ι` is `x ↦ (prox (f i) (x i))_i`. This is the case of the standard basis of
-the result on orthonormal bases that [CombettesPesquet2020a, Proposition 2.24]
-[CombettesPesquet2020a] cites from [CombettesWajs2005]. The function is again
-proper, lower semicontinuous and convex (`ConvexAnalysis.convexFun_sum_apply_euclideanSpace`,
-`ConvexAnalysis.lowerSemicontinuous_sum_apply_euclideanSpace`). -/
-theorem prox_sum_apply_euclideanSpace [Fintype ι] {f : ι → ℝ → EReal}
-    (hf : ∀ i, ConvexFun (f i)) (hlsc : ∀ i, LowerSemicontinuous (f i)) (hp : ∀ i, IsProper (f i))
-    (x : EuclideanSpace ℝ ι) :
-    prox (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) x =
-      WithLp.toLp 2 fun i ↦ prox (f i) (x i) := by
-  refine HasSubgradientAt.prox_eq ?_
-  have hsub := fun i ↦ (hf i).hasSubgradientAt_prox (hlsc i) (hp i) (x i)
-  choose r hr using fun i ↦ (hsub i).exists_coe
-  have hF : (∑ i, f i ((WithLp.toLp 2 fun i ↦ prox (f i) (x i) : EuclideanSpace ℝ ι) i)) =
-      ((∑ i, r i : ℝ) : EReal) := by
-    simp only [hr, coe_finset_sum_ereal]
+/-- Coordinatewise subgradients `u i ∈ ∂(f i) (p i)` give a subgradient of the separable sum
+`y ↦ ∑ i, f i (y i)` on `EuclideanSpace ℝ ι`. -/
+theorem hasSubgradientAt_sum_apply_euclideanSpace {u p : ι → ℝ}
+    (h : ∀ i, HasSubgradientAt (f i) (u i) (p i)) :
+    HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) (WithLp.toLp 2 u)
+      (WithLp.toLp 2 p) := by
+  choose r hr using fun i ↦ (h i).exists_coe
+  have hF : (∑ i, f i ((WithLp.toLp 2 p : EuclideanSpace ℝ ι) i)) = ((∑ i, r i : ℝ) : EReal) := by
+    simp only [hr, EReal.coe_finsetSum]
   rw [hasSubgradientAt_iff_of_eq_coe (f := fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) hF]
   intro y
-  rw [PiLp.inner_apply, ← Finset.sum_add_distrib, coe_finset_sum_ereal]
+  rw [PiLp.inner_apply, ← Finset.sum_add_distrib, EReal.coe_finsetSum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  have := (hasSubgradientAt_iff_of_eq_coe (hr i)).1 (hsub i) (y i)
+  have := (hasSubgradientAt_iff_of_eq_coe (hr i)).1 (h i) (y i)
   simpa using this
 
 /-- A separable sum `x ↦ ∑ i, f i (x i)` of convex functions that never take the value `⊥` is
 convex. -/
-theorem convexFun_sum_apply_euclideanSpace [Fintype ι] {f : ι → ℝ → EReal}
-    (hf : ∀ i, ConvexFun (f i)) (hbot : ∀ i x, ⊥ < f i x) :
+theorem convexFun_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i)) (hbot : ∀ i x, ⊥ < f i x) :
     ConvexFun fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) := by
   have hc : ∀ i ∈ Finset.univ, ConvexFun fun x : EuclideanSpace ℝ ι ↦ f i (x i) := fun i _ ↦
     (hf i).comp_linearMap (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).toLinearMap
@@ -686,12 +743,46 @@ theorem convexFun_sum_apply_euclideanSpace [Fintype ι] {f : ι → ℝ → ERea
 
 /-- A separable sum `x ↦ ∑ i, f i (x i)` of lower semicontinuous functions that never take the
 value `⊥` is lower semicontinuous. -/
-theorem lowerSemicontinuous_sum_apply_euclideanSpace [Fintype ι] {f : ι → ℝ → EReal}
-    (hlsc : ∀ i, LowerSemicontinuous (f i)) (hbot : ∀ i x, ⊥ < f i x) :
-    LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
-  lowerSemicontinuous_sum_of_bot_lt Finset.univ
-    (fun i ↦ (hlsc i).comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous)
-    fun i x ↦ hbot i (x i)
+theorem lowerSemicontinuous_sum_apply_euclideanSpace (hlsc : ∀ i, LowerSemicontinuous (f i))
+    (hbot : ∀ i x, ⊥ < f i x) : LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
+  lowerSemicontinuous_sum_of_bot_lt
+    (fun i _ ↦ (hlsc i).comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous)
+    fun i _ x ↦ hbot i (x i)
+
+/-- **The proximity operator of a separable sum** acts coordinatewise: for proper lower
+semicontinuous convex `f i : ℝ → EReal`, the proximity operator of `x ↦ ∑ i, f i (x i)` on
+`EuclideanSpace ℝ ι` is `x ↦ (prox (f i) (x i))_i`, the case of the standard basis of
+[CombettesWajs2005, Example 2.19][CombettesWajs2005] (for an orthonormal basis of a separable
+Hilbert space), which [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a] uses. -/
+theorem prox_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i))
+    (hlsc : ∀ i, LowerSemicontinuous (f i)) (hp : ∀ i, IsProper (f i)) (x : EuclideanSpace ℝ ι) :
+    prox (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) x =
+      WithLp.toLp 2 fun i ↦ prox (f i) (x i) := by
+  refine HasSubgradientAt.prox_eq ?_
+  have e : x - WithLp.toLp 2 (fun i ↦ prox (f i) (x i)) =
+      WithLp.toLp 2 fun i ↦ x i - prox (f i) (x i) := by
+    ext i
+    simp
+  rw [e]
+  exact hasSubgradientAt_sum_apply_euclideanSpace fun i ↦
+    (hf i).hasSubgradientAt_prox (hlsc i) (hp i) (x i)
+
+/-- Applying proximity operators `φ i` of functions on `ℝ` coordinatewise gives a proximity
+operator on `EuclideanSpace ℝ ι`, of the separable sum. -/
+theorem IsProx.euclideanSpace {φ : ι → ℝ → ℝ} (hφ : ∀ i, IsProx (φ i)) :
+    IsProx fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i) := by
+  choose f hf hlsc hp hsub using hφ
+  have hbot : ∀ i x, ⊥ < f i x := fun i x ↦ (hp i).bot_lt x
+  have key : ∀ x : EuclideanSpace ℝ ι, HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦
+      ∑ i, f i (y i)) (x - WithLp.toLp 2 fun i ↦ φ i (x i)) (WithLp.toLp 2 fun i ↦ φ i (x i)) :=
+    fun x ↦ by
+      have e : x - WithLp.toLp 2 (fun i ↦ φ i (x i)) = WithLp.toLp 2 fun i ↦ x i - φ i (x i) := by
+        ext i
+        simp
+      rw [e]
+      exact hasSubgradientAt_sum_apply_euclideanSpace fun i ↦ hsub i (x i)
+  exact ⟨_, convexFun_sum_apply_euclideanSpace hf hbot,
+    lowerSemicontinuous_sum_apply_euclideanSpace hlsc hbot, (key 0).isProper, key⟩
 
 /-- **Separable activation operators**
 [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a]: applying activation
@@ -700,23 +791,11 @@ functions `φ i` coordinatewise gives an activation operator on `EuclideanSpace 
 (`ConvexAnalysis.prox_sum_apply_euclideanSpace`). [CombettesPesquet2020a] states this for an
 orthonormal basis of a separable Hilbert space; the finite-dimensional case with the standard
 basis is the one used in networks. -/
-theorem IsProxActivation.euclideanSpace [Fintype ι] {φ : ι → ℝ → ℝ}
-    (hφ : ∀ i, IsProxActivation (φ i)) :
+theorem IsProxActivation.euclideanSpace {φ : ι → ℝ → ℝ} (hφ : ∀ i, IsProxActivation (φ i)) :
     IsProxActivation fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i) := by
-  choose f hf hlsc hp hmin hprox using hφ
-  have hbot : ∀ i x, ⊥ < f i x := fun i x ↦ (hp i).bot_lt x
-  refine ⟨fun x ↦ ∑ i, f i (x i), convexFun_sum_apply_euclideanSpace hf hbot,
-    lowerSemicontinuous_sum_apply_euclideanSpace hlsc hbot, ⟨fun x ↦ ?_, 0, ?_⟩, ?_, ?_⟩
-  · simpa [Finset.sum_apply] using bot_lt_sum_apply (s := Finset.univ)
-      (f := fun i (x : EuclideanSpace ℝ ι) ↦ f i (x i)) fun i _ ↦ hbot i (x i)
-  · refine sum_lt_top fun i _ ↦ ?_
-    obtain ⟨z, hz⟩ := (hp i).nonempty_effectiveDomain
-    exact (isMinOn_univ_iff.1 (hmin i) z).trans_lt hz
-  · refine isMinOn_univ_iff.2 fun x ↦ Finset.sum_le_sum fun i _ ↦ ?_
-    exact isMinOn_univ_iff.1 (hmin i) (x i)
-  · funext x
-    rw [prox_sum_apply_euclideanSpace hf hlsc hp]
-    simp only [hprox]
+  refine isProxActivation_iff.2 ⟨IsProx.euclideanSpace fun i ↦ (hφ i).isProx, ?_⟩
+  ext i
+  simp [(hφ i).map_zero]
 
 end Separable
 

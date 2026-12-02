@@ -738,40 +738,48 @@ Smooth reverse-mode differentiation (backpropagation computes the adjoint of the
 checking for interval and linear bound propagation are formalized in TorchLean (arXiv 2602.22631); this milestone
 covers what it leaves open: activations as proximal operators, equilibrium networks, and backpropagation at kinks.
 - [x] activation functions as proximal operators (`ProxActivation.lean`, after Combettes–Pesquet 2020, "Deep neural
-  network structures solving variational inequalities", Section 2): the characterization on `ℝ`
-  [BC, Proposition 24.31] (`exists_prox_eq_iff_real`: `φ` is `prox f` of a proper lsc convex `f` iff `φ` is monotone
-  and 1-Lipschitz) and [Combettes–Pesquet, Proposition 2.3] (`isProxActivation_iff_real`, with `φ 0 = 0` iff `0`
-  minimizes `f`), proved by constructing `f` (the supremum of affine functions `proxPotential h φ` with
-  `h x = ∫₀ˣ φ`), not through Minty and Rockafellar as in [BC]; the construction is the Hilbert-space theorem
-  `prox_proxPotential` (a gradient `R` of a convex `h` with convex `‖·‖²/2 - h` is a prox, [BC, Theorem 18.15]
-  (vi) ⇒ (ix) with `β = 1`, without differentiability); the class `A(H)` as `IsProxActivation` with
-  [Combettes–Pesquet, Propositions 2.21, 2.22 (iii)] (`R 0 = 0`, firmly nonexpansive, `‖R x‖ ≤ ‖x‖`, `id - R`); the
-  closure properties [Proposition 2.18 (i)–(v)] on `ℝ`; examples: ReLU and saturation as projections, parametric
-  ReLU with its explicit potential, soft thresholding as `prox (γ |·|)` [BC, Example 24.34], and `tanh`, the shifted
-  sigmoid, `(2/π) arctan`, `arsinh` as activation functions via `isProxActivation_of_hasDerivAt` (`0 ≤ φ' ≤ 1`);
-  separable activations on `EuclideanSpace ℝ ι` [Proposition 2.24] with `prox` of a separable sum
-  (`prox_sum_apply_euclideanSpace`); layers `x ↦ R (W x + b)` are the steps of `layeredNetwork` in
-  `LipschitzCertificate.lean`. In `Averaged.lean`: the composition of averaged maps [BC, Proposition 4.44]
-  (`IsAveraged.comp`). Not done: softmax [Example 2.23] (needs the conjugate of the entropy on the simplex,
-  log-sum-exp, and a Hoeffding-type bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖²/2`); the explicit potentials of `tanh`,
-  sigmoid, arctan [Examples 2.11–2.13] (the abstract characterization gives the potentials' existence); bent
-  identity, ISRU, ISRLU, Elliot, logarithmic [Examples 2.8–2.10, 2.15, 2.17]; [Proposition 2.18 (vi)];
-  `L* ∘ R ∘ L` and convex combinations in `A(H)` [Proposition 2.22 (i), (ii)] (proximal average). Theorem numbers
-  of Combettes–Pesquet are those of the arXiv version (1808.07526)
+  network structures solving variational inequalities", Section 2): `IsProx R` (`x - R x ∈ ∂f (R x)` for a proper
+  lsc convex `f`; equal to `R = prox f` in complete spaces, `isProx_iff_exists_prox_eq`) and `IsProxActivation R`
+  (in addition `0` minimizes `f`; `isProxActivation_iff : IsProx R ∧ R 0 = 0`, and the form `R = prox f` of
+  [Definition 2.20], `isProxActivation_iff_exists_prox_eq`), both without completeness; the characterization on `ℝ`
+  [BC, Proposition 24.31] (`isProx_iff_real`, `exists_prox_eq_iff_real`: monotone and 1-Lipschitz) and
+  [Combettes–Pesquet, Proposition 2.3] (`isProxActivation_iff_real`), proved by constructing `f` (the supremum of
+  affine functions `proxPotential h φ` with `h x = ∫₀ˣ φ`), not through Minty and Rockafellar as in [BC]; the
+  construction is the Hilbert-space theorem `prox_proxPotential` (a gradient `R` of a convex `h` with convex
+  `‖·‖²/2 - h` is a prox, [BC, Theorem 18.15] (iii)/(vi) ⇒ (ix) with `β = 1`; differentiability is not assumed but
+  follows from the two inequalities); [Propositions 2.21 (i)–(iii), 2.22 (iii)] (`R 0 = 0`, firmly nonexpansive,
+  `‖R x‖ ≤ ‖x‖`, `id - R`); the closure properties [Proposition 2.18 (i)–(v)] on `ℝ`; examples: ReLU and saturation
+  as projections, parametric ReLU with its explicit potential, soft thresholding as `prox (γ |·|)`
+  [BC, Example 24.34], and activation-function lemmas for ReLU, saturation, parametric ReLU, soft thresholding,
+  `tanh`, the shifted sigmoid, `(2/π) arctan`, `arsinh` (via `isProxActivation_of_hasDerivAt`, `0 ≤ φ' ≤ 1`);
+  separable activations on `EuclideanSpace ℝ ι` [Proposition 2.24] with the prox of a separable sum
+  (`prox_sum_apply_euclideanSpace`, [Combettes–Wajs, Example 2.19] for the standard basis). In `Averaged.lean`:
+  `IsAveraged.comp` [BC, Proposition 4.44] and the norm form `IsNormAveraged` (`α ∈ [0, 1]`, normed spaces). In
+  `FiniteSum.lean`: `lowerSemicontinuous_sum_of_bot_lt`. Not done: softmax [Example 2.23] (needs the conjugate of
+  the entropy on the simplex, log-sum-exp, and a Hoeffding-type bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖²/2`); the
+  explicit potentials of `tanh`, sigmoid, arctan [Examples 2.11–2.13] (only their existence follows from the
+  characterization); bent identity, ISRU, ISRLU, Elliot, logarithmic [Examples 2.8–2.10, 2.15, 2.17];
+  [Proposition 2.18 (vi)]; [Proposition 2.21 (iv)] (bounded range iff bounded domain); [Proposition 2.22 (i), (ii),
+  (iv)] in `A(H)` (`L* ∘ R ∘ L`, convex combinations, `(R₁ - R₂ + id)/2`; they need the proximal average; (ii) and
+  (iv) are done on `ℝ` as [Proposition 2.18 (ii), (v)]). Theorem numbers of Combettes–Pesquet are those of the
+  arXiv version (1808.07526)
 - [x] Lipschitz certificates for layered networks driven by averaged activation operators
-  (`LipschitzCertificate.lean`, after Combettes–Pesquet 2020, SIAM J. Math. Data Sci.): the network
-  `layeredNetwork W b R` on a family of normed spaces `H : ℕ → Type u`; the bound `networkLipschitzBound W α n L` by the
-  recursion `θ(n+1, L) = (1 - α n) θ(n, L ∘ W n) + α n ‖L‖ θ(n, W n)`, with the closed form (4.4) as a theorem
-  (`networkLipschitzBound_eq_sum`, sum over subsets `J ⊆ range n` of `bernoulliWeight α n J * blockNormProd W n L J`);
-  [Theorem 4.2] `norm_layeredNetwork_sub_le` for activations with `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`,
-  `α ∈ [0, 1]` (also `IsAveraged`, firmly nonexpansive and `IsProxActivation` corollaries in Hilbert spaces);
+  (`LipschitzCertificate.lean`, after Combettes–Pesquet 2020, SIAM J. Math. Data Sci.): layers `layer W b R`
+  (`x ↦ R (W x + b)`), the network `layeredNetwork W b R` on a family of normed spaces `H : ℕ → Type u`, its parts
+  `layeredNetworkFrom W b R k j` (layers `k, …, k + j - 1`) with the splitting lemma; the bound
+  `networkLipschitzBound W α n L` by the recursion `θ(n+1, L) = (1 - α n) θ(n, L ∘ W n) + α n ‖L‖ θ(n, W n)`,
+  with the closed form (4.4) as a theorem (`networkLipschitzBound_eq_sum`, sum over subsets `J ⊆ range n` of
+  `bernoulliWeight α n J * blockNormProd W n L J`); [Theorem 4.2] `norm_layeredNetwork_sub_le` for `R k`
+  `α k`-averaged in norm form (`IsNormAveraged`) for `k < n` and nonexpansive `R n`, in normed spaces with
+  `α k ∈ [0, 1]` and any `L` (also `IsAveraged`, firmly nonexpansive and `IsProx` corollaries in Hilbert spaces);
   [Proposition 4.3 (i)–(iv)] (`‖W_{m-1} ∘ ⋯ ∘ W_0‖ ≤ θ ≤ ∏ ‖W k‖`, equality cases `α ≡ 0`, `α ≡ 1`, the formula
-  for `α ≡ 1/2`); [Proposition 4.5] monotonicity in `α`; strictness for two layers and an example with a nilpotent
-  weight on `EuclideanSpace ℝ (Fin 2)` (`θ = ‖N‖²/2 < ‖N‖²`). Layers and constants are numbered from 0 (`W k` is
-  the paper's `W_{k+1}`). Not done: [Proposition 4.3 (v)] (the recursion over the last nonlinear layer), the
-  sharper bounds for separable activations [Section 5] (suprema over diagonal operators with entries in
-  `[1 - 2α, 1]`) and the positivity result for nonnegative weights. Theorem numbers are those of the arXiv
-  version (1903.01014)
+  for `α ≡ 1/2`), `networkLipschitzBound_congr`; [Proposition 4.5] monotonicity in `α`; [Example 3.4] separable
+  averaged activations on `EuclideanSpace ℝ ι` and on `ι → ℝ` with the sup norm; strictness for two layers and an
+  example with a nilpotent weight on `EuclideanSpace ℝ (Fin 2)` (`θ = ‖N‖²/2 < ‖N‖²`). Layers and constants are
+  numbered from 0 (`W k` is the paper's `W_{k+1}`). Not done: [Proposition 4.3 (v)] (the recursion over the last
+  nonlinear layer), the sharper bounds for separable activations [Section 5] (suprema over diagonal operators with
+  entries in `[1 - 2α, 1]`) and the positivity result for nonnegative weights. Theorem numbers are those of the
+  arXiv version (1903.01014)
 - [ ] monotone operator equilibrium networks (Winston–Kolter 2020): existence and uniqueness of the equilibrium
   `z = R (W z + U x + b)` when `I - W` is strongly monotone, convergence of forward–backward and Peaceman–Rachford
   iterations to it, Lipschitz dependence on the input, and the backward pass through the equilibrium by the
@@ -1377,3 +1385,18 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   for lower semicontinuous convex `f` on a Hilbert space, cited as [BC, Proposition 16.27] (the inclusion is stated
   there; [BC, Corollary 16.49] refines it with `sri`). Left: `paper/paper.tex` (its max-rule theorem states the old,
   stronger hypothesis) is revised separately.
+- 2026-12-02, M15 review: activations as proximity operators and Lipschitz certificates (`ProxActivation.lean`,
+  `LipschitzCertificate.lean`, commit `125ed1c`). No wrong statement or definition; all theorem numbers checked.
+  Fixed: the certificate theorems assumed every hypothesis for all `n ∈ ℕ` (now `k < n`, and only nonexpansiveness
+  of the last activation; `networkLipschitzBound_congr`); a docstring claimed that `α = 0` means `R = id` (it means a
+  translation, `isNormAveraged_zero_iff`); the norm form of averagedness is now the predicate `IsNormAveraged` with
+  bridges to `IsAveraged`, the representation `(1 - α) id + α Q`, and the separable case [Combettes–Pesquet,
+  Example 3.4] on `EuclideanSpace ℝ ι` and on `ι → ℝ` with the sup norm; API for later parts of M15: `layer`,
+  `layeredNetworkFrom` with the splitting lemma, `IsProx` (prox without `0 ∈ argmin`), and `IsProx` and
+  `IsProxActivation` in subgradient form, so that nothing needs completeness; activation lemmas for saturation,
+  parametric ReLU and soft thresholding; arXiv numbering in the module docstrings and `eprint` fields; overclaims
+  (only [Proposition 2.21 (i)–(iii)]; [BC, Theorem 18.15] (iii)/(vi) ⇒ (ix)); generalizations stated in
+  docstrings; `Real.inner_apply`, `EReal.coe_finsetSum`, `lowerSemicontinuous_sum_of_bot_lt` moved to
+  `FiniteSum.lean`; the example now proves `θ = ‖N‖²/2`. `Real.tanh_eq_two_mul_sigmoid_sub_one` stays public and is
+  named in the module docstring as a Mathlib candidate. Left: deriving the sigmoid case from `tanh` (optional; both
+  proofs are short).

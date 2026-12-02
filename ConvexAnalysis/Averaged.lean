@@ -25,6 +25,10 @@ iterations of these maps are in `Fejer.lean`.
   [BC, Proposition 4.35 (iii)][BC] of [BC, Definition 4.33][BC].
 * `ConvexAnalysis.IsFirmlyNonexpansive T`: `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫`, the form
   [BC, Proposition 4.4 (iv)][BC] of [BC, Definition 4.1][BC].
+* `ConvexAnalysis.IsNormAveraged α R`: averagedness in norm form,
+  `‖(R x - R y) - (1 - α) (x - y)‖ ≤ α ‖x - y‖` with `α ∈ [0, 1]`, in normed spaces; it is
+  `ConvexAnalysis.IsAveraged` for `α ∈ (0, 1)` in inner product spaces
+  (`ConvexAnalysis.IsAveraged.isNormAveraged`, `ConvexAnalysis.IsNormAveraged.isAveraged`).
 
 ## Main statements
 
@@ -147,6 +151,108 @@ theorem IsAveraged.lipschitzWith (hT : IsAveraged α T) : LipschitzWith 1 T :=
   lipschitzWith_of_norm_sub_sq_le_sub hT.one_sub_div_pos.le hT.2
 
 end Normed
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {R Q : E → E} {α β : ℝ}
+
+/-- `R` is **`α`-averaged in norm form**, `α ∈ [0, 1]`:
+`‖(R x - R y) - (1 - α) (x - y)‖ ≤ α ‖x - y‖`. For `α > 0` this says that
+`R = (1 - α) id + α Q` with a nonexpansive `Q` (`ConvexAnalysis.IsNormAveraged.exists_eq`,
+`ConvexAnalysis.isNormAveraged_one_sub_smul_add_smul`), the definition of
+[BC, Definition 4.33][BC] without the inner product; for `α = 0` it says that `R` is a translation
+(`ConvexAnalysis.isNormAveraged_zero_iff`), and for `α = 1` that `R` is nonexpansive. This is the
+form in which [CombettesPesquet2020b] uses averaged activation operators. In an inner product
+space and for `α ∈ (0, 1)` it is `ConvexAnalysis.IsAveraged`
+(`ConvexAnalysis.IsAveraged.isNormAveraged`, `ConvexAnalysis.IsNormAveraged.isAveraged`). -/
+def IsNormAveraged (α : ℝ) (R : E → E) : Prop :=
+  α ∈ Set.Icc 0 1 ∧ ∀ x y, ‖R x - R y - (1 - α) • (x - y)‖ ≤ α * ‖x - y‖
+
+/-- The unfolding of `ConvexAnalysis.IsNormAveraged`. -/
+theorem isNormAveraged_iff : IsNormAveraged α R ↔ α ∈ Set.Icc 0 1 ∧
+    ∀ x y, ‖R x - R y - (1 - α) • (x - y)‖ ≤ α * ‖x - y‖ :=
+  Iff.rfl
+
+/-- The inequality of a map that is `α`-averaged in norm form. -/
+theorem IsNormAveraged.norm_sub_sub_smul_le (h : IsNormAveraged α R) (x y : E) :
+    ‖R x - R y - (1 - α) • (x - y)‖ ≤ α * ‖x - y‖ :=
+  h.2 x y
+
+/-- A map that is averaged in norm form is nonexpansive. -/
+theorem IsNormAveraged.lipschitzWith (h : IsNormAveraged α R) : LipschitzWith 1 R :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+    calc ‖R x - R y‖ = ‖(R x - R y - (1 - α) • (x - y)) + (1 - α) • (x - y)‖ := by
+          rw [sub_add_cancel]
+      _ ≤ α * ‖x - y‖ + (1 - α) * ‖x - y‖ := by
+          refine (norm_add_le _ _).trans (add_le_add (h.2 x y) ?_)
+          rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 h.1.2)]
+      _ = ‖x - y‖ := by ring
+
+/-- `1`-averaged in norm form means nonexpansive. -/
+theorem isNormAveraged_one_iff : IsNormAveraged 1 R ↔ LipschitzWith 1 R := by
+  refine ⟨IsNormAveraged.lipschitzWith, fun hR ↦ ⟨⟨zero_le_one, le_rfl⟩, fun x y ↦ ?_⟩⟩
+  simpa [dist_eq_norm] using hR.dist_le_mul x y
+
+/-- `0`-averaged in norm form means a translation `x ↦ x + c`. -/
+theorem isNormAveraged_zero_iff : IsNormAveraged 0 R ↔ ∃ c, ∀ x, R x = x + c := by
+  constructor
+  · intro h
+    refine ⟨R 0, fun x ↦ ?_⟩
+    have := h.2 x 0
+    simp only [sub_zero, one_smul, zero_mul, norm_le_zero_iff] at this
+    rw [sub_sub, sub_eq_zero] at this
+    rw [this, add_comm]
+  · rintro ⟨c, hc⟩
+    refine ⟨⟨le_rfl, zero_le_one⟩, fun x y ↦ ?_⟩
+    simp [hc]
+
+/-- An `α`-averaged map in norm form is `β`-averaged for `α ≤ β ≤ 1`. -/
+theorem IsNormAveraged.mono (h : IsNormAveraged α R) (hαβ : α ≤ β) (hβ : β ≤ 1) :
+    IsNormAveraged β R := by
+  refine ⟨⟨h.1.1.trans hαβ, hβ⟩, fun x y ↦ ?_⟩
+  calc ‖R x - R y - (1 - β) • (x - y)‖ =
+        ‖(R x - R y - (1 - α) • (x - y)) + (β - α) • (x - y)‖ := by congr 1; module
+    _ ≤ α * ‖x - y‖ + (β - α) * ‖x - y‖ := by
+        refine (norm_add_le _ _).trans (add_le_add (h.2 x y) ?_)
+        rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hαβ)]
+    _ = β * ‖x - y‖ := by ring
+
+/-- Averagedness in norm form is invariant under translation of the argument, `x ↦ R (x + b)`. -/
+theorem IsNormAveraged.comp_add_right (h : IsNormAveraged α R) (b : E) :
+    IsNormAveraged α fun x ↦ R (x + b) := by
+  refine ⟨h.1, fun x y ↦ ?_⟩
+  simpa only [add_sub_add_right_eq_sub] using h.2 (x + b) (y + b)
+
+/-- For `α > 0`, an `α`-averaged map in norm form is `(1 - α) id + α Q` with a nonexpansive `Q`,
+namely `Q = id + α⁻¹ (R - id)`. -/
+theorem IsNormAveraged.exists_eq (h : IsNormAveraged α R) (hα : 0 < α) :
+    ∃ Q : E → E, LipschitzWith 1 Q ∧ ∀ x, R x = (1 - α) • x + α • Q x := by
+  refine ⟨fun x ↦ x + α⁻¹ • (R x - x), LipschitzWith.of_dist_le_mul fun x y ↦ ?_, fun x ↦ ?_⟩
+  · rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+    have e : x + α⁻¹ • (R x - x) - (y + α⁻¹ • (R y - y)) =
+        α⁻¹ • (R x - R y - (1 - α) • (x - y)) := by
+      rw [smul_sub α⁻¹ (R x - R y) ((1 - α) • (x - y)), smul_smul, mul_sub,
+        inv_mul_cancel₀ hα.ne', mul_one]
+      module
+    rw [e, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hα.le)]
+    calc α⁻¹ * ‖R x - R y - (1 - α) • (x - y)‖ ≤ α⁻¹ * (α * ‖x - y‖) :=
+          mul_le_mul_of_nonneg_left (h.2 x y) (inv_nonneg.2 hα.le)
+      _ = ‖x - y‖ := by field_simp
+  · rw [smul_add, smul_smul, mul_inv_cancel₀ hα.ne', one_smul]
+    module
+
+/-- `(1 - α) id + α Q` with a nonexpansive `Q` and `α ∈ [0, 1]` is `α`-averaged in norm form. -/
+theorem isNormAveraged_one_sub_smul_add_smul (hα : α ∈ Set.Icc 0 1) (hQ : LipschitzWith 1 Q) :
+    IsNormAveraged α fun x ↦ (1 - α) • x + α • Q x := by
+  refine ⟨hα, fun x y ↦ ?_⟩
+  have e : (1 - α) • x + α • Q x - ((1 - α) • y + α • Q y) - (1 - α) • (x - y) =
+      α • (Q x - Q y) := by module
+  rw [e, norm_smul, Real.norm_of_nonneg hα.1]
+  refine mul_le_mul_of_nonneg_left ?_ hα.1
+  simpa [dist_eq_norm] using hQ.dist_le_mul x y
+
+end NormedSpace
 
 section Hilbert
 
@@ -304,6 +410,18 @@ theorem isAveraged_iff_lipschitzWith_add_smul_sub :
     rw [smul_add, smul_smul, mul_inv_cancel₀ hα.1.ne', one_smul]
     module
   simpa only [e] using isAveraged_one_sub_smul_add_smul hR hα
+
+/-- An `α`-averaged map is `α`-averaged in norm form. -/
+theorem IsAveraged.isNormAveraged (hT : IsAveraged α T) : IsNormAveraged α T :=
+  ⟨Set.Ioo_subset_Icc_self hT.1, hT.norm_sub_sub_smul_le⟩
+
+/-- For `α ∈ (0, 1)`, averagedness in norm form is `ConvexAnalysis.IsAveraged`. -/
+theorem IsNormAveraged.isAveraged (hT : IsNormAveraged α T) (hα : α ∈ Set.Ioo 0 1) :
+    IsAveraged α T := by
+  obtain ⟨Q, hQ, hTQ⟩ := hT.exists_eq hα.1
+  have e : T = fun u ↦ (1 - α) • u + α • Q u := funext hTQ
+  rw [e]
+  exact isAveraged_one_sub_smul_add_smul hQ hα
 
 /-- A map `T` is **firmly nonexpansive** [BC, Definition 4.1][BC] if
 `‖T u - T v‖² ≤ ⟪T u - T v, u - v⟫` for all `u` and `v`. The definition here is this equivalent

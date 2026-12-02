@@ -28,6 +28,8 @@ point of the domains [BC, Corollary 16.50][BC]; in finite dimension an interior 
 * `ConvexAnalysis.subset_subdifferential_sum`: the easy inclusion, for any `f i`.
 * `ConvexAnalysis.continuousAt_sum`: a finite sum of `EReal` valued functions is continuous at a
   point where all summands are continuous and less than `⊤`.
+* `ConvexAnalysis.lowerSemicontinuous_sum_of_bot_lt`: a finite sum of lower semicontinuous `EReal`
+  valued functions that never take the value `⊥` is lower semicontinuous.
 
 ## Implementation notes
 
@@ -111,6 +113,26 @@ theorem continuousAt_sum [TopologicalSpace α] {x : α} (hc : ∀ i ∈ s, Conti
       (.inr hψ.2.ne)).comp (f := fun y ↦ (φ y, ψ y)) (hφ.1.prodMk hψ.1),
       EReal.add_lt_top hφ.2.ne hψ.2.ne⟩)
     ⟨continuousAt_const, EReal.zero_lt_top⟩ fun i hi ↦ ⟨hc i hi, htop i hi⟩).1
+
+/-- A finite sum of lower semicontinuous `EReal` valued functions that never take the value `⊥` is
+lower semicontinuous. Mathlib's `lowerSemicontinuous_sum` needs `ContinuousAdd`, which `EReal`
+does not have; addition is continuous away from `(⊥, ⊤)` and `(⊤, ⊥)`. -/
+theorem lowerSemicontinuous_sum_of_bot_lt [TopologicalSpace α]
+    (hf : ∀ i ∈ s, LowerSemicontinuous (f i)) (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) :
+    LowerSemicontinuous fun x ↦ ∑ i ∈ s, f i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using lowerSemicontinuous_const
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    have hs : ∀ x, ⊥ < ∑ j ∈ s, f j x := fun x ↦ by
+      simpa [Finset.sum_apply] using bot_lt_sum_apply (s := s) (f := f) (x := x)
+        fun j hj ↦ hbot j (Finset.mem_insert_of_mem hj) x
+    refine (hf i (Finset.mem_insert_self i s)).add'
+      (ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+        fun j hj ↦ hbot j (Finset.mem_insert_of_mem hj))
+      fun x ↦ EReal.continuousAt_add (Or.inr (hs x).ne')
+        (Or.inl (hbot i (Finset.mem_insert_self i s) x).ne')
 
 end Sum
 
