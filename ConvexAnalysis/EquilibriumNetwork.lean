@@ -88,7 +88,8 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
   (`ConvexAnalysis.convex_setOf_isFirmlyNonexpansive`,
   `ConvexAnalysis.isClosed_setOf_isFirmlyNonexpansive`), which contains the diagonal maps with
   entries in `[0, 1]` (`ConvexAnalysis.isFirmlyNonexpansive_toEuclideanCLM_diagonal`), the
-  derivatives of separable activations (`ConvexAnalysis.hasFDerivAt_euclideanSpace_apply`).
+  derivatives of separable activations (`ConvexAnalysis.hasFDerivAt_euclideanSpace_apply`, a
+  case of the chain rule at kinks `ConvexAnalysis.hasFDerivAt_separableActivation_comp`).
 * `ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`: **`I - D W` is invertible** for
   firmly nonexpansive linear `D` and strongly monotone `I - W`
   [WinstonKolter2020, Theorem 2][WinstonKolter2020], with
@@ -959,9 +960,37 @@ theorem isClosed_setOf_isFirmlyNonexpansive :
 
 end Derivative
 
+section ZeroDerivative
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- If `g` has derivative `0` at `x` and `φ` is Lipschitz near `g x`, then `φ ∘ g` has derivative
+`0` at `x`; `φ` need not be differentiable at `g x`. -/
+theorem HasFDerivAt.comp_of_eq_zero {g : E → F} {φ : F → G} {x : E} {K : NNReal} {U : Set F}
+    (hg : HasFDerivAt g (0 : E →L[ℝ] F) x) (hU : U ∈ 𝓝 (g x)) (hφ : LipschitzOnWith K φ U) :
+    HasFDerivAt (φ ∘ g) (0 : E →L[ℝ] G) x := by
+  have hev : ∀ᶠ y in 𝓝 x, g y ∈ U := hg.continuousAt.preimage_mem_nhds hU
+  have hO : (fun y ↦ φ (g y) - φ (g x)) =O[𝓝 x] fun y ↦ g y - g x := by
+    refine IsBigO.of_bound K (hev.mono fun y hy ↦ ?_)
+    rw [← dist_eq_norm, ← dist_eq_norm]
+    exact hφ.dist_le_mul _ hy _ (mem_of_mem_nhds hU)
+  have ho := hg.isLittleO
+  simp only [zero_apply, sub_zero] at ho
+  refine HasFDerivAt.of_isLittleO ?_
+  simpa only [Function.comp_apply, zero_apply, sub_zero] using hO.trans_isLittleO ho
+
+end ZeroDerivative
+
 section Separable
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The diagonal map `v ↦ (d i * v i)ᵢ` of `EuclideanSpace ℝ ι`, applied. -/
+@[simp]
+theorem Matrix.toEuclideanCLM_diagonal_apply (d : ι → ℝ) (v : EuclideanSpace ℝ ι) (i : ι) :
+    Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v i = d i * v i := by
+  simp [Matrix.mulVec_diagonal]
 
 /-- **A diagonal map with entries in `[0, 1]` is firmly nonexpansive**: `v ↦ (d i * v i)ᵢ` on
 `EuclideanSpace ℝ ι` with `d i ∈ [0, 1]`, as a matrix `Matrix.toEuclideanCLM (diagonal d)`. It is
@@ -971,10 +1000,10 @@ choice of `relu' 0 ∈ [0, 1]`. -/
 theorem isFirmlyNonexpansive_toEuclideanCLM_diagonal {d : ι → ℝ} (hd : ∀ i, d i ∈ Icc 0 1) :
     IsFirmlyNonexpansive (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) := by
   have e : ⇑(Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) =
-      fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ d i * x i := by
+      separableActivation fun i t ↦ d i * t := by
     funext x
     ext i
-    simp [Matrix.mulVec_diagonal]
+    simp
   rw [e]
   refine (IsProx.euclideanSpace fun i ↦
     isProx_iff_real.2 ⟨fun x y hxy ↦ ?_, ?_⟩).isFirmlyNonexpansive
@@ -984,22 +1013,48 @@ theorem isFirmlyNonexpansive_toEuclideanCLM_diagonal {d : ι → ℝ} (hd : ∀ 
       one_mul]
     exact mul_le_of_le_one_left (abs_nonneg _) (hd i).2
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The chain rule through a separable activation at kinks**: let `G` have the derivative `G'`
+at `x`. If for every coordinate `i` either `φ i` has the derivative `d i` at `G x i`, or `φ i` is
+Lipschitz near `G x i` and the coordinate `G · i` has derivative `0` at `x`, then
+`y ↦ (φ i (G y i))ᵢ` has the derivative `diag d ∘ G'` at `x`. In the second case `d i` is
+arbitrary: it multiplies a zero row. -/
+theorem hasFDerivAt_separableActivation_comp {G : E → EuclideanSpace ℝ ι}
+    {G' : E →L[ℝ] EuclideanSpace ℝ ι} {x : E} {φ : ι → ℝ → ℝ} {d : ι → ℝ}
+    (hG : HasFDerivAt G G' x)
+    (hφ : ∀ i, HasDerivAt (φ i) (d i) (G x i) ∨
+      ((∃ K : NNReal, ∃ U ∈ 𝓝 (G x i), LipschitzOnWith K (φ i) U) ∧
+        (PiLp.proj 2 (fun _ ↦ ℝ) i).comp G' = 0)) :
+    HasFDerivAt (fun y ↦ separableActivation φ (G y))
+      ((Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)).comp G') x := by
+  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_piLp] at hG ⊢
+  intro i
+  have hGi := hasFDerivWithinAt_univ.1 (hG i)
+  rw [hasFDerivWithinAt_univ]
+  have e : (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
+      ((Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)).comp G') =
+      d i • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp G' := by
+    ext v
+    simp
+  rw [e]
+  rcases hφ i with h | ⟨⟨K, U, hU, hL⟩, h0⟩
+  · exact h.comp_hasFDerivAt x hGi
+  · rw [h0, smul_zero]
+    rw [h0] at hGi
+    exact HasFDerivAt.comp_of_eq_zero hGi hU hL
+
 /-- **The derivative of a separable activation** on `EuclideanSpace ℝ ι`: if every `φ i` has the
-derivative `d i` at `y i`, then `x ↦ (φ i (x i))ᵢ` has the diagonal derivative
-`Matrix.toEuclideanCLM (diagonal d)` at `y`. For activation functions that are proximity
-operators, `d i ∈ [0, 1]`, and the derivative is firmly nonexpansive
+derivative `d i` at `y i`, then `separableActivation φ` has the diagonal derivative
+`Matrix.toEuclideanCLM (diagonal d)` at `y`; the case `G = id` of
+`ConvexAnalysis.hasFDerivAt_separableActivation_comp`. For activation functions that are
+proximity operators, `d i ∈ [0, 1]`, and the derivative is firmly nonexpansive
 (`ConvexAnalysis.isFirmlyNonexpansive_toEuclideanCLM_diagonal`). -/
 theorem hasFDerivAt_euclideanSpace_apply {φ : ι → ℝ → ℝ} {d : ι → ℝ} {y : EuclideanSpace ℝ ι}
     (hφ : ∀ i, HasDerivAt (φ i) (d i) (y i)) :
-    HasFDerivAt (fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i))
-      (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) y := by
-  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_piLp]
-  intro i
-  rw [hasFDerivWithinAt_univ]
-  have h := (hφ i).hasFDerivAt.comp y (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 y i)
-  refine h.congr_fderiv ?_
-  ext v
-  simp [Matrix.mulVec_diagonal, mul_comm]
+    HasFDerivAt (separableActivation φ) (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d))
+      y := by
+  simpa using hasFDerivAt_separableActivation_comp (hasFDerivAt_id y) fun i ↦ Or.inl (hφ i)
 
 end Separable
 

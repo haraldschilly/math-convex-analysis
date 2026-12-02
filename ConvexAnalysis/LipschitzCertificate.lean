@@ -571,7 +571,7 @@ variable {ι : Type*} [Fintype ι] {φ : ι → ℝ → ℝ} {a : ℝ}
 `a`-averaged map on `EuclideanSpace ℝ ι` (in [CombettesPesquet2020b] for an orthonormal basis of
 a separable Hilbert space, with `φ i 0 = 0`, which is not needed in finite dimension). -/
 theorem isNormAveraged_euclideanSpace (ha : a ∈ Icc 0 1) (hφ : ∀ i, IsNormAveraged a (φ i)) :
-    IsNormAveraged a fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i) := by
+    IsNormAveraged a (separableActivation φ) := by
   refine ⟨ha, fun x y ↦ ?_⟩
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg ha.1 (norm_nonneg _))
     two_ne_zero).1 ?_

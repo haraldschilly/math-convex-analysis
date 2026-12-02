@@ -824,34 +824,48 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   numbers are those of the arXiv versions
 - [x] backpropagation at kinks, without conservative fields (`NonsmoothBackprop.lean`): networks
   `layeredNetwork W b (fun k ↦ separableActivation (σ k))` on `EuclideanSpace ℝ (ι n)` with a scalar activation
-  `σ k i` and a chosen derivative `σ' k i : ℝ → ℝ` per neuron (the only hypothesis on `σ'`: it is the derivative
-  wherever that exists); `backprop W b σ σ' n x` is the product `diag (σ' (y_{n-1})) W (n-1) ⋯ diag (σ' (y_0)) W 0`
-  at the pre-activations, as one continuous linear map, with the reverse-mode recursion of its adjoint
-  (`adjoint_backprop_succ`) and the gradient `J† ∇ℓ` of a loss; correct where every activation is differentiable at
-  its pre-activation (`hasFDerivAt_layeredNetwork_backprop`); **correct almost everywhere** for locally Lipschitz
-  activations differentiable outside a countable set, with any values at the kinks
-  (`ae_hasFDerivAt_layeredNetwork_backprop`, ReLU with any `relu' 0 = s k i` in `ae_hasFDerivAt_layeredNetwork_relu`,
-  two choices agree a.e. in `ae_backprop_eq`, the loss gradient in `ae_hasGradientAt_comp_layeredNetwork`), by
-  induction over the layers with the chain rule at kinks: at almost every point of a level set the derivative of any
+  `σ k i` and a chosen derivative `σ' k i : ℝ → ℝ` per neuron, which must be the derivative outside a countable set
+  `K k i` near whose points `σ k i` is Lipschitz; `jacobianProduct W d n` (the `linearNetwork` of the factors
+  `diag (d k) ∘ W k`, with `norm_jacobianProduct_le`) and `backprop W b σ σ' n x`, its value at
+  `d k i = σ' k i (y_k i)`, with the reverse-mode recursion of the adjoint (`adjoint_backprop_succ`) and the gradient
+  `J† ∇ℓ` of a loss; correct where every activation is differentiable at its pre-activation
+  (`hasFDerivAt_layeredNetwork_backprop`); **correct almost everywhere, uniformly in the choice**
+  (`ae_forall_hasFDerivAt_layeredNetwork`; `ae_hasFDerivAt_layeredNetwork_backprop` for locally Lipschitz
+  activations with countably many kinks, `ae_forall_hasFDerivAt_layeredNetwork_relu` for all values of `relu' 0` at
+  once, `ae_hasFDerivAt_layeredNetwork_deriv` for Mathlib's `deriv`, `ae_backprop_eq`, the loss gradient in
+  `ae_hasGradientAt_comp_layeredNetwork`). For the input and ReLU this is Berner–Elbrächter–Grohs–Jentzen 2019
+  [Theorem III.1], with the same induction, and their Section IV sketches it for locally Lipschitz activations with
+  countably many kinks; the file adds the formalization, a separate activation and choice per neuron, an exceptional
+  set independent of the choice, and the derivative in any parameter: networks `paramNetwork x A σ` whose
+  pre-activations `A k p (z k p)` depend on `p` in a finite-dimensional space, automatic differentiation
+  `paramBackprop` in `p`, and the a.e. theorem `ae_forall_hasFDerivAt_paramNetwork`, with weights, biases and input
+  depending differentiably on `p` in `ae_forall_hasFDerivAt_layeredNetwork_param` (for ReLU and `p` the weights and
+  biases the setting of Bertoin–Bolte–Gerchinovitz–Pauwels 2021 [Theorem 1], without the loss); the input case is
+  `p = x` (`paramBackprop_eq_backprop`). The key lemma: at almost every point of a level set the derivative of any
   `g : E → F` vanishes where it exists (`ae_eq_zero_of_hasFDerivAt_of_eq`, from unique differentiability at Lebesgue
-  density points, `ae_uniqueDiffWithinAt`), and a Lipschitz `φ` after a map with derivative `0` has derivative `0`.
-  This needs no definability, unlike [Bolte–Pauwels 2021, Corollaries 5, 6] (their Remark 11 leaves open whether it
-  is needed) and the PAP functions of Lee–Yu–Rival–Yang 2020, but covers only separable activations in layered
-  networks, the derivative in the input (not in the weights; the induction step
-  `ae_hasFDerivAt_separableActivation_comp` would apply there), and a null set instead of a finite union of
-  manifolds. The counterexample `relu x - relu (-x) = x` [Bolte–Pauwels 2020, Section 1.1] as a network of widths
-  1, 2, 1: backpropagation with `relu' 0 = s` returns `2 s • id` at `0`, the derivative iff `s = 1/2`; Clarke's sum
-  rule [Clarke, Proposition 2.3.3] gives `∂f 0 = {1} ⊂ [0, 1] + [0, 1] = [0, 2]`, and `2 s ∈ ∂f 0` iff `s = 1/2`,
-  `2 s ∈ [0, 2]` iff `s ∈ [0, 1]`. Clarke's gradient formula [Clarke, Theorem 2.5.1] for an oracle equal to the
-  gradient off a null set, and for a network loss: `∂_C (ℓ ∘ network) x` is the convex hull of limits of
-  backpropagation outputs at nearby points off a null set. Also `deriv relu = reluDeriv 0` (PyTorch's choice).
-  Not done: Clarke generalized Jacobians of vector-valued maps (the library has only the scalar Clarke gradient, so
-  the counterexample is stated with `∂_C` on `ℝ`); the a.e. theorem in the weights
+  density points, `ae_uniqueDiffWithinAt`); classical for Lipschitz `g` [Evans–Gariepy, Theorem 3.3 (i), as cited by
+  Berner et al.]. No definability [Bolte–Pauwels 2021, Corollaries 5, 6] or piecewise analyticity
+  (Lee–Yu–Rival–Yang 2020) is needed; in turn those cover general programs, and Lee et al. non-Lipschitz primitives.
+  The counterexample `relu x - relu (-x) = x` (a variant of [Bolte–Pauwels 2020, Section 1.1]) as a network of
+  widths 1, 2, 1 (`ReluSubReluNeg`): backpropagation with `relu' 0 = s` returns `2 s • id` at `0`, the derivative iff
+  `s = 1/2`; for the loss `v ↦ v 0` the output `2 s e₀` lies in `∂_C (ℓ ∘ network) 0 = {e₀}` iff `s = 1/2`; on `ℝ`,
+  Clarke's sum rule [Clarke, Proposition 2.3.3] gives `∂f 0 = {1} ⊂ [0, 1] + [0, 1] = [0, 2]`, and `2 s ∈ [0, 2]` iff
+  `s ∈ [0, 1]`. Clarke's gradient formula [Clarke, Theorem 2.5.1] for an oracle equal to the gradient off a null set,
+  and for a network loss: `∂_C (ℓ ∘ network) x` is the convex hull of limits of backpropagation outputs at nearby
+  points off a null set. Also `locallyLipschitz_layeredNetwork`, `deriv relu = reluDeriv 0` (PyTorch's choice).
+  Not done: arbitrary locally Lipschitz activations (the derivative of `G · i` vanishes a.e. on the preimage of any
+  null set, by the coarea formula or Ambrosio–Dal Maso; the proof here needs countably many kinks); the finite union
+  of manifolds of Bolte–Pauwels; explicit formulas for the derivative in the weights (`paramBackprop` uses `fderiv`
+  of the affine maps); generalized Jacobians of vector-valued maps; the matrix form of `jacobianProduct`
+  (`W k = toEuclideanLin (A k)`, the product of diagonal and weight matrices), left for the interval bound
+  propagation item
 - [ ] conservative fields (Bolte–Pauwels 2021): definition (set-valued `D : ℝⁿ ⇒ ℝⁿ` with the chain rule along
   absolutely continuous curves), the Clarke gradient as the minimal convex conservative field [Corollary 1],
-  conservative fields are gradients a.e. [Theorem 1], their chain rule and product [Lemmas 3–6]; for any choice of
-  `relu' 0 ∈ [0, 1]` (or of `σ' k i t ∈ ∂_C (σ k i) t`) backpropagation returns an element of a conservative field
-  [Corollary 6]; `backprop` of `NonsmoothBackprop.lean` is the intended selection
+  conservative fields are gradients a.e. [Theorem 1], their chain rule and product [Lemmas 3–6]; backpropagation with
+  `σ' k i t` in a conservative field of `σ k i` returns an element of a conservative field [Corollary 6].
+  `jacobianProduct W d n` over sets of values `d k i` is the intended form. Taking `d k i ∈ ∂_C (σ k i) (y_k i)` gives
+  a conservative field only for path-differentiable activations [Corollary 2, Proposition 2] (convex, Clarke regular,
+  definable, …); a Volterra-type Lipschitz activation is a counterexample
 - [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
 
 ## Paper
@@ -1486,3 +1500,29 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `IsStronglyMonotone.add` and `add_left` are in `UniformConvexity.lean`, and the stability bound is derived from
   `IsStronglyMonotone.mul_norm_sub_le`; the pages of the NeurIPS entry are from the proceedings site;
   `IsFirmlyNonexpansive` points to its resolvent form.
+- 2026-12-02, M15 review: backpropagation at kinks (`NonsmoothBackprop.lean`, commit `84f34b1`). No wrong Lean
+  statement; the main theorem and all citation numbers checked. Found and fixed: (1) prior work: the a.e. theorem
+  and its proof by induction with the level-set lemma are Berner–Elbrächter–Grohs–Jentzen 2019 [Theorem III.1,
+  Section IV] (SampTA, arXiv:1905.04992); now cited in the module docstring, the main theorems, README and here, with
+  what the file adds, and the Remark 11 sentence of Bolte–Pauwels reworded; the level-set lemma is called classical
+  (Evans–Gariepy, as cited by Berner et al.); (2) a false claim that `∂_C σ` at the kinks always gives a conservative
+  field (only for path-differentiable `σ`, Bolte–Pauwels [Corollary 2, Proposition 2]); (3) countability of the
+  kinks is a limit of the proof, not of the mathematics (coarea / Ambrosio–Dal Maso), and Lee et al. Proposition 3
+  shows that Lipschitz matters; (4) the a.e. theorems are now uniform in the choice (`ae_forall_…`, one exceptional
+  set for all `σ'`), with the choice the derivative outside countable sets `K k i` and Lipschitz continuity only near
+  them; `ae_backprop_eq` for all pairs of choices; (5) `jacobianProduct` separates the product from the forward pass
+  (a `linearNetwork`, with a norm bound), and the a.e. theorem is proved once in a parameter (`paramNetwork`,
+  `paramBackprop`, `ae_forall_hasFDerivAt_paramNetwork`), covering weights, biases and input jointly; (7) the
+  comparison with Lee et al. (no piecewise analyticity; theirs needs no Lipschitz and covers all variables); (8) the
+  ReLU theorem cites Berner et al. instead of Bertoin et al., whose Theorem 1 concerns training problems with
+  log-exp losses; (9) the counterexample is a variant of Bolte–Pauwels 2020, and only Clarke is cited for the sum
+  rule; (10) the counterexample in the network with the loss `v ↦ v 0` and its Clarke gradient; (11)
+  `hℓ` only at the outputs of the network, `locallyLipschitz_layeredNetwork`, the corollary for `deriv`; (12) the
+  counterexample lives in the namespace `ReluSubReluNeg` with statements on `EuclideanSpace ℝ (Fin 1)`; (13)
+  `separableActivation` moved to `ProxActivation.lean` and used there, in `LipschitzCertificate.lean` and
+  `EquilibriumNetwork.lean`; `ConvexAnalysis.Matrix.toEuclideanCLM_diagonal_apply`, `HasFDerivAt.comp_of_eq_zero` and
+  the chain rule at kinks moved to `EquilibriumNetwork.lean`, where `hasFDerivAt_euclideanSpace_apply` is now its case
+  `G = id`; (14) the Clarke gradients of `relu x - relu (-x)` and `-relu (-x)` from the strict derivative and the
+  surjective chain rule; (15) a docstring title, the arXiv eprint of Bolte–Pauwels 2021. Left: (6) the matrix form of
+  the Jacobian product, for the interval bound propagation item; an explicit formula for the derivative in the
+  weights (`paramBackprop` uses `fderiv` of the affine maps, which is exact); arbitrary locally Lipschitz activations.

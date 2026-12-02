@@ -38,6 +38,7 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
 * `ConvexAnalysis.proxPotential h R`: for maps `h : H → ℝ` and `R : H → H`, the supremum of the
   affine functions `y ↦ ⟪x, R x⟫ - h x - ‖R x‖² / 2 + ⟪y - R x, x - R x⟫`. If `R` is the gradient
   of `h` and `‖·‖² / 2 - h` is convex, its proximity operator is `R`.
+* `ConvexAnalysis.separableActivation φ`: the map `x ↦ (φ i (x i))ᵢ` on `EuclideanSpace ℝ ι`.
 
 ## Main statements
 
@@ -77,7 +78,8 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
   has neither a relation between `tanh` and the sigmoid nor a derivative of the real `tanh`.
 * `ConvexAnalysis.prox_sum_apply_euclideanSpace`: the proximity operator of a separable sum
   `x ↦ ∑ i, f i (x i)` on `EuclideanSpace ℝ ι` acts coordinatewise; **separable activation
-  operators** [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a]
+  operators** `ConvexAnalysis.separableActivation φ`
+  [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a]
   (`ConvexAnalysis.IsProxActivation.euclideanSpace`, `ConvexAnalysis.IsProx.euclideanSpace`).
 
 ## Implementation notes
@@ -712,6 +714,18 @@ end ActivationReal
 
 section Separable
 
+/-- The **separable activation** `x ↦ (φ i (x i))ᵢ` on `EuclideanSpace ℝ ι`: the scalar function
+`φ i` acts on the coordinate `i`. -/
+def separableActivation {ι : Type*} (φ : ι → ℝ → ℝ) (x : EuclideanSpace ℝ ι) :
+    EuclideanSpace ℝ ι :=
+  WithLp.toLp 2 fun i ↦ φ i (x i)
+
+/-- The coordinates of a separable activation. -/
+@[simp]
+theorem separableActivation_apply {ι : Type*} (φ : ι → ℝ → ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
+    separableActivation φ x i = φ i (x i) :=
+  rfl
+
 variable {ι : Type*} [Fintype ι] {f : ι → ℝ → EReal}
 
 /-- Coordinatewise subgradients `u i ∈ ∂(f i) (p i)` give a subgradient of the separable sum
@@ -757,9 +771,9 @@ Hilbert space), which [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet
 theorem prox_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i))
     (hlsc : ∀ i, LowerSemicontinuous (f i)) (hp : ∀ i, IsProper (f i)) (x : EuclideanSpace ℝ ι) :
     prox (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) x =
-      WithLp.toLp 2 fun i ↦ prox (f i) (x i) := by
+      separableActivation (fun i ↦ prox (f i)) x := by
   refine HasSubgradientAt.prox_eq ?_
-  have e : x - WithLp.toLp 2 (fun i ↦ prox (f i) (x i)) =
+  have e : x - separableActivation (fun i ↦ prox (f i)) x =
       WithLp.toLp 2 fun i ↦ x i - prox (f i) (x i) := by
     ext i
     simp
@@ -770,13 +784,13 @@ theorem prox_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i))
 /-- Applying proximity operators `φ i` of functions on `ℝ` coordinatewise gives a proximity
 operator on `EuclideanSpace ℝ ι`, of the separable sum. -/
 theorem IsProx.euclideanSpace {φ : ι → ℝ → ℝ} (hφ : ∀ i, IsProx (φ i)) :
-    IsProx fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i) := by
+    IsProx (separableActivation φ) := by
   choose f hf hlsc hp hsub using hφ
   have hbot : ∀ i x, ⊥ < f i x := fun i x ↦ (hp i).bot_lt x
   have key : ∀ x : EuclideanSpace ℝ ι, HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦
-      ∑ i, f i (y i)) (x - WithLp.toLp 2 fun i ↦ φ i (x i)) (WithLp.toLp 2 fun i ↦ φ i (x i)) :=
+      ∑ i, f i (y i)) (x - separableActivation φ x) (separableActivation φ x) :=
     fun x ↦ by
-      have e : x - WithLp.toLp 2 (fun i ↦ φ i (x i)) = WithLp.toLp 2 fun i ↦ x i - φ i (x i) := by
+      have e : x - separableActivation φ x = WithLp.toLp 2 fun i ↦ x i - φ i (x i) := by
         ext i
         simp
       rw [e]
@@ -792,7 +806,7 @@ functions `φ i` coordinatewise gives an activation operator on `EuclideanSpace 
 orthonormal basis of a separable Hilbert space; the finite-dimensional case with the standard
 basis is the one used in networks. -/
 theorem IsProxActivation.euclideanSpace {φ : ι → ℝ → ℝ} (hφ : ∀ i, IsProxActivation (φ i)) :
-    IsProxActivation fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i) := by
+    IsProxActivation (separableActivation φ) := by
   refine isProxActivation_iff.2 ⟨IsProx.euclideanSpace fun i ↦ (hφ i).isProx, ?_⟩
   ext i
   simp [(hφ i).map_zero]
