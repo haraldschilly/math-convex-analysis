@@ -731,6 +731,27 @@ added once checked against the book.
   `gh search prs` for "lower semicontinuous convex continuous", "convex Baire", "cocoercive", "Moreau envelope",
   "proximal operator", "Douglas-Rachford", "subdifferential sum"): only #41501 (Baillon–Haddad), already tracked
 
+## M15. Neural networks
+
+Forward and backward propagation through layered networks, seen through convex analysis and nonsmooth calculus.
+Smooth reverse-mode differentiation (backpropagation computes the adjoint of the derivative) and certificate
+checking for interval and linear bound propagation are formalized in TorchLean (arXiv 2602.22631); this milestone
+covers what it leaves open: activations as proximal operators, equilibrium networks, and backpropagation at kinks.
+- [ ] activation functions as proximal operators (Combettes–Pesquet 2020, "Deep neural network structures solving
+  variational inequalities"): an increasing, 1-Lipschitz `φ : ℝ → ℝ` with `φ 0 = 0` is the proximity operator of a
+  convex lower semicontinuous function with minimum at 0, and conversely; ReLU, clipping, tanh, the shifted
+  sigmoid, soft thresholding, softmax as examples; layers `x ↦ R (W x + b)` with averaged activation operators
+- [ ] Lipschitz certificates for layered networks driven by averaged activation operators (Combettes–Pesquet 2020,
+  SIAM J. Math. Data Sci.), sharper than the product of the layer norms
+- [ ] monotone operator equilibrium networks (Winston–Kolter 2020): existence and uniqueness of the equilibrium
+  `z = R (W z + U x + b)` when `I - W` is strongly monotone, convergence of forward–backward and Peaceman–Rachford
+  iterations to it, Lipschitz dependence on the input, and the backward pass through the equilibrium by the
+  implicit function theorem
+- [ ] backpropagation at kinks: the Clarke chain rule is only an inclusion (the counterexample
+  `relu x - relu (-x) = x`); backpropagation through a ReLU network returns the gradient outside a null set; for
+  any choice of `relu' 0 ∈ [0, 1]` it returns an element of a conservative field (Bolte–Pauwels 2021)
+- [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
