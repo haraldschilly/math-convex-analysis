@@ -20,3 +20,7 @@ jobs:
         run: verify/check_sources.sh
       - name: Check axioms of every declaration (only propext, Classical.choice, Quot.sound)
         run: lake env lean verify/Axioms.lean
+      - name: Scan for inconsistent hypotheses and trivial predicates (a few minutes)
+        run: lake env lean verify/Vacuity.lean
+      - name: Apply the main theorems to concrete data
+        run: lake env lean -DwarningAsError=true verify/NonVacuity.lean

@@ -196,10 +196,23 @@ lake exe cache get                   # Mathlib build cache
 lake build ConvexAnalysis --wfail    # any warning, including `sorry`, fails the build
 verify/check_sources.sh              # every file imported, no kernel bypass
 lake env lean verify/Axioms.lean     # axioms of every declaration
+lake env lean verify/Vacuity.lean    # scan for inconsistent hypotheses and trivial predicates
+lake env lean -DwarningAsError=true verify/NonVacuity.lean  # main theorems on concrete data
 ```
 
-CI runs all three on every push. The axiom check covers every declaration of the library and allows only `propext`,
+CI runs all of them on every push. The axiom check covers every declaration of the library and allows only `propext`,
 `Classical.choice` and `Quot.sound`; it also catches a `sorry` hidden from `--wfail` by `set_option warn.sorry false`.
+The kernel does not check whether a statement says something: a theorem whose hypotheses can never hold together is
+proved vacuously. `verify/Vacuity.lean` tries, with bounded automation (for theorems `contradiction`, `linarith`, `nlinarith`, `omega`,
+`simp_all`, `positivity`, `aesop`; for definitions `simp_all`, `linarith`, `constructor`, `cases`, `aesop`), to derive
+`False` from the hypotheses of every theorem, and to prove or refute every `Prop`-valued definition for all
+arguments; at its first run it found nothing in about 3,000 theorems
+and 45 predicates. This is a heuristic: automation cannot prove that hypotheses are consistent.
+`verify/NonVacuity.lean` does that for at least one main theorem of each file (92 examples): it applies them to
+concrete data (`x²` with step
+sizes at the edge of the allowed range, the projection onto `[0, 1]`, a ReLU network with given weights, a monotone
+equilibrium network), so the kernel checks that their hypotheses can hold; for the files on verified computation the
+concrete theorems of the library play this role.
 
 ## Documentation
 

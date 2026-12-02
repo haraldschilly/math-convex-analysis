@@ -132,6 +132,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - `verify/Axioms.lean` checks every declaration for the axioms used (only `propext`, `Classical.choice` and
   `Quot.sound`); `verify/check_sources.sh` checks that every file is part of the build and that no escape hatch
   (`implemented_by`, `extern`, debug options) is used.
+- Against vacuous statements: `verify/Vacuity.lean` tries, by bounded automation, to refute the hypotheses of every
+  theorem and to prove or refute every `Prop`-valued definition for all arguments, with an allow-list for intended
+  hits; `verify/NonVacuity.lean` applies at least one main theorem of each file to concrete data (the files on
+  verified computation through the concrete theorems of the library).
 - Code follows Mathlib's style guide and documentation guidelines, and every public declaration has a docstring.
 - File headers name the authors, `Harald Schilly, Claude Opus 5.5` (see `README.md`, "Use of AI"); code adapted
   from another library names its source and authors.

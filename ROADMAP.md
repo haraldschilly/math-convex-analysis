@@ -950,12 +950,31 @@ of compiled code.
 ## Checks against vacuous statements
 
 The kernel checks proofs, not whether a statement says something. Two checks beyond the axiom check:
-- [ ] a scan that tries, with a short time limit, to derive `False` from the hypotheses of every theorem and to
-  prove every new `Prop`-valued predicate for all arguments; each hit is examined by hand
-- [ ] `verify/NonVacuity.lean`: concrete objects that satisfy the hypotheses of the main theorems (for example a
-  ReLU network with given weights for the Lipschitz certificates, a weight matrix for the equilibrium networks),
-  checked by the kernel
-- [ ] describe both in the paper, in the section on what the machine checks
+- [x] **the scan** (`verify/Vacuity.lean`, in CI): for every theorem of the library, private ones included (and
+  the lemmas Lean generates, such as `eq_def`), the hypotheses become local assumptions and a `positivity` check (a
+  hypothesis `a < 0`, `a ≤ 0` or `a = 0` with `0 ≤ a` or `0 < a` by `positivity`), `contradiction`, `linarith`,
+  `omega`, `nlinarith`, `simp_all`, `simp_all; linarith` and a bounded `aesop` try to prove `False`, each under
+  2,000 (thousand) heartbeats; theorems with conclusion `False` are skipped, negated conclusions are not opened, so
+  their hypotheses are scanned too. Every `Prop`-valued definition and inductive predicate is tried for
+  `∀ args, P args` and `∀ args, ¬ P args` (`simp_all`, `linarith`, `constructor` and `cases` for structures, `aesop`),
+  and every `Set`-valued definition for `univ` and `∅`. Thirteen canaries in the file check that each check finds
+  what it should and by the expected tactic; an unknown module in `VACUITY_MODULES` or an empty scan is an error.
+  A review of the scan found that structures were not split, the class test was dead and the canaries did not
+  check which tactic fired; fixed. `aesop` has no canary of its own. Result at the first run: 3,017 theorems scanned (51 more without hypotheses
+  or with conclusion `False`), 45 predicates, 33 set-valued definitions, **no hit**, so nothing to fix and an empty
+  allow-list; about 3.5 min and 2.8 GB on the development machine. This is a heuristic: it finds only contradictions
+  that this automation sees, and the absence of hits proves nothing about consistency
+- [x] **`verify/NonVacuity.lean`** (in CI with `-DwarningAsError=true`, about 6 s; `check_sources.sh` also greps it
+  for `sorry` and the escape hatches): 92 examples apply at least one main theorem of each file to concrete data
+  (`x²` and `ι_[0,1]` on `ℝ`, step sizes at the edge of the allowed range, iterates defined by recursion, a ReLU
+  network on `ℝ²` with weights `[[1, -1], [2, 1/2]]`, `W = ½ id` for the equilibrium networks, `√2` by the radii
+  polynomial, Newton–Kantorovich for `x²/2 - 1/4`, KKT with an active constraint, a tangent field on `S²`). The verified
+  computation files are covered by the concrete theorems of `ComputerAssistedProofs.lean`, `IntervalTacticTests.lean`
+  and `ConvexAnalysis.ToyClassifier`, which instantiate their soundness theorems. The header of the file lists
+  the covered theorems by file and what is not covered (among others `intervalNewton_tendsto_diam`,
+  `peacemanRachford_tendsto_of_isFixedPt_layer`, the lower bounds of `GlobalComplexity` for general methods) and the
+  degenerate witnesses (ADMM with `f = g = 0`)
+- [x] both described in the paper, in the section on what the machine checks and in the proof standards
 
 ## M16. Coverage of optlib, line search, stochastic and quasi-Newton methods
 

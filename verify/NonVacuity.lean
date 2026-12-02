@@ -1,0 +1,1067 @@
+import ConvexAnalysis
+
+/-!
+# Non-vacuity witnesses
+
+Lean's kernel checks proofs, not whether the hypotheses of a theorem can hold. This file applies
+the main theorems of the library to concrete data, so that the kernel checks that their
+hypotheses are satisfiable together; each `example` proves the conclusion in a concrete case.
+`verify/Vacuity.lean` complements it with a scan of all theorems for hypotheses that cheap
+automation refutes. CI runs `lake env lean verify/NonVacuity.lean`.
+
+The data are simple on purpose: `ℝ`, `ℝ²` or `EuclideanSpace ℝ (Fin n)`; `x²` with gradient `2 x`
+and `L = 2`, which is `2`-strongly convex; the indicator `ι_[0,1]` and its projection; `|x|`; a
+ReLU network on `ℝ²` with the weights `[[1, -1], [2, 1/2]]`; the weight `W = ½ id`, for which
+`I - W` is `½`-strongly monotone; iterates defined by recursion, so that the iteration hypotheses
+hold by definition. Step sizes are chosen at the edge of the allowed range where this is cheap
+(gradient descent with `γ (L + μ) = 2`, ISTA with `γ L = 1`); Newton–Kantorovich is applied with
+`β L η = 1/4 < 1/2`.
+
+## Coverage
+
+Every file of the library is covered, by an example below or by a concrete theorem of the library
+itself. Witnesses that the library already contains are cited, not repeated:
+* `ConvexAnalysis.isConservativeField_relu`, `ConvexAnalysis.isProxActivation_relu` and the other
+  `isProxActivation_*` lemmas are witnesses of the predicates `IsConservativeField`, `IsProx` and
+  `IsProxActivation`; `ConvexAnalysis.BranchAndBound.isRun_lipschitz` of `IsRun`.
+* Verified computation (`IntervalArithmetic`, `IntervalDyadic`, `IntervalDerivative`,
+  `IntervalNewton`, `HansenSengupta`, `IntervalBranchAndBound`, `ComplexRoots`, `IntervalTactic`,
+  `NetworkVerification`): the theorems of `ComputerAssistedProofs.lean`, `IntervalTacticTests.lean`
+  and of the namespace `ConvexAnalysis.ToyClassifier` in `NetworkVerification.lean` apply the
+  soundness theorems of the tests to concrete functions, and the proofs of these apply the
+  real-valued theorems
+  (`existsUnique_eq_zero_of_krawczyk_subset_interior`,
+  `RatArithExpr.existsUnique_eq_zero_of_krawczykTest`,
+  `RatArithExpr.existsUnique_eq_zero_of_hansenSenguptaTest`,
+  `RatArithExpr.exists_isMinOn_of_minimumTest`, `RatArithExpr.eval_lt_of_strictUpperBoundTest`,
+  `RatArithExpr.forall_exists_ne_zero_of_exclusionTest`,
+  `GaussRat.exists_roots_eq_of_rootsTest_of_toPoly_eq`,
+  `GaussRat.exists_eval_eq_zero_of_rootDiscTest_of_toPoly_eq`,
+  `layeredNetwork_lt_of_ibpRobustTest`, `layeredNetwork_lt_of_lipschitzRobustTest`); so their
+  hypotheses are satisfied by the data there.
+
+Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_exists_tendsto`),
+`AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
+`eq_of_ae_hasFDerivAt_zero`), `Algorithms` (`ista_rate`, `ista_norm_sub_sq_le_of_strongConvexOn`,
+`fista_rate`, `subgradientMethod_le`), `Averaged` (`IsAveraged.comp`), `BallArithmetic`
+(`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic` (`ConvexFun.add`,
+`ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation` (`dykstra_tendsto`,
+`haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box` (`diam_Icc_sInf_sSup`),
+`BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Brouwer` (`exists_isFixedPt_Icc`),
+`Clarke`, `ClarkeBanach`, `ClarkeDeriv`, `ClarkeGradientLimits`, `ClarkeRegular`
+(`clarkeSubdifferential_add_eq_of_clarkeRegularAt`, `zero_mem_clarkeSubdifferential_of_isLocalMin`,
+`exists_mem_clarkeSubdifferentialDual_eq`, `exists_mem_openSegment_le_clarkeDeriv`,
+`clarkeSubdifferential_eq_convexHull_gradientLimits`, `clarkeRegularAt_iSup`,
+`ClarkeRegularAt.add`), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
+`ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`), `Conjugate`
+(`isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`), `ConjugateCalculus`
+(`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `ConservativeField`
+(`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
+(`ConvexFun.continuousAt_of_mem_interior`), `CubicNewton` (`cubicNewton_rate`, with steps from
+`exists_isCubicNewtonStep`), `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
+`EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
+`ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
+`lipschitzWith_of_forall_isFixedPt_layer`, `forwardBackward_tendsto_of_isFixedPt_layer`), `Fejer`
+(`krasnoselskiiMann_exists_tendsto`, `IsAveraged.picard_exists_tendsto`), `FenchelMoreau`
+(`ConvexFun.fenchelConjugate_fenchelConjugate_eq`), `FenchelRockafellar`
+(`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`), `FiniteSum`
+(`subdifferential_sum_of_mem_interior`), `FistaConvergence`
+(`fista_exists_tendsto_toWeakSpace_beckTeboulle`, `acceleratedGradient_exists_tendsto`),
+`GlobalComplexity` (`ZeroOrder.isLeast_pow_of_two_mul_le`), `Gradient`
+(`StrongConvexOn.add_hasGradientWithinAt_add_le`), `HairyBall`
+(`exists_mem_sphere_eq_zero_of_odd_finrank`, with a tangent rotation field on `S²`),
+`Hemicontinuity` (`IsLocallyBoundedClosedGraph.image2`), `InfimalConvolution`
+(`fenchelConjugate_infimalConvolution`), `IterateConvergence`
+(`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
+`KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
+with an active constraint and a Slater point), `KakutaniFanGlicksberg`
+(`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`), `LinearProgramming`
+(`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
+`MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
+(`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
+(`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
+`MoreauEnvelope` (`ConvexFun.lipschitzWith_gradient_moreauEnvelope`), `Nash`
+(`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NonsmoothBackprop`
+(`ae_forall_hasFDerivAt_layeredNetwork_relu`), `PoincareMiranda`
+(`exists_mem_Icc_eq_zero_real`), `Polar`
+(`prox_convexIndicator_add_prox_convexIndicator_polarCone`),
+`PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `PrimalDual`
+(`chambollePock_exists_tendsto`), `Prox` (`ConvexFun.isFirmlyNonexpansive_prox`), `ProxActivation`
+(`IsProx.euclideanSpace`), `ProxCalculus`
+(`ConvexFun.prox_const_mul_add_smul_prox_fenchelConjugate`),
+`RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
+(`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
+(`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
+(`exists_isFixedPt_stdSimplex`), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`),
+`SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
+(`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
+`Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SubdifferentialCalculus`
+(`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`),
+`SubgradientExistence` (`ConvexFun.nonempty_subdifferential_of_mem_interior`), `SumRule`
+(`subdifferential_add_of_mem_interior`), `TsengPeacemanRachford` (`projectedTseng_tendsto_sub`,
+`peacemanRachford_tendsto_of_uniformlyMonotone`), `Tychonoff`
+(`exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`), `UniformConvexFun`
+(`UniformConvexFun.existsUnique_isMinOn_of_coe_le`), `UniformConvexity`
+(`StrongConvexFun.existsUnique_isMinOn`,
+`IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone`),
+`WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
+(`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
+
+Not covered: the other main statements (the module docstrings name about 1,470 declarations in
+all, and the examples here apply 92 of them). Most of them share their hypotheses with a covered
+theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
+only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
+hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
+`peacemanRachford_tendsto_of_isFixedPt_layer` and the damped projection for equilibrium networks,
+the `Polar` results on cones other than `[0, ∞)`, and the lower bounds of `GlobalComplexity` for
+general methods. Some witnesses are degenerate where a nondegenerate one would cost much more:
+ADMM with `f = g = 0` and `A = B = id`, `exists_isFixedPt_stdSimplex` with the identity,
+`eq_of_ae_hasFDerivAt_zero` with a constant function, `PathDifferentiable.sub_eq_sub_of_subset`
+with `f = g`, `ConvexFun.eq_bot_of_lowerSemicontinuous` with the constant `⊥`,
+`subgradientMethod_le` with the steps `1/2, 0, 0, …`, `fista_rate` with the weights `t k = 1`
+(so `y = x`, the proximal gradient method), and `exists_kkt_of_isMinOn_of_affine` without convex
+constraints (`ι = Fin 0`).
+-/
+
+open ConvexAnalysis Set Filter
+open scoped Pointwise
+
+noncomputable section
+
+namespace NonVacuity
+
+/-! ### Shared data -/
+
+/-- The indicator of `[0, 1]`, a proper lower semicontinuous convex function on `ℝ`. -/
+abbrev ι01 : ℝ → EReal := convexIndicator (Icc 0 1)
+
+/-- `ι_[0,1]` is convex. -/
+theorem ι01_convex : ConvexFun ι01 := convexFun_convexIndicator_iff.2 (convex_Icc 0 1)
+
+/-- `ι_[0,1]` is lower semicontinuous. -/
+theorem ι01_lsc : LowerSemicontinuous ι01 := lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc
+
+/-- `ι_[0,1]` is proper. -/
+theorem ι01_proper : IsProper ι01 := isProper_convexIndicator_iff.2 (nonempty_Icc.2 zero_le_one)
+
+/-- `ι_[0,1] 0 = 0`. -/
+theorem ι01_zero : ι01 0 = ((0 : ℝ) : EReal) := by
+  simp
+
+/-- `x ↦ x²` is convex on `ℝ`. -/
+theorem sq_convex : ConvexOn ℝ univ (fun x : ℝ ↦ x ^ 2) := even_two.convexOn_pow
+
+/-- The gradient of `x ↦ x²` is `x ↦ 2 x`. -/
+theorem sq_hasGradientAt (x : ℝ) : HasGradientAt (fun x : ℝ ↦ x ^ 2) (2 * x) x := by
+  simpa using (hasDerivAt_pow 2 x).hasGradientAt
+
+/-- `x ↦ 2 x` is `2`-Lipschitz. -/
+theorem two_mul_lipschitz (x y : ℝ) : ‖2 * x - 2 * y‖ ≤ 2 * ‖x - y‖ := by
+  rw [← mul_sub, norm_mul]; norm_num
+
+/-- `x ↦ x²` is `2`-strongly convex. -/
+theorem sq_strongConvex : StrongConvexOn univ 2 (fun x : ℝ ↦ x ^ 2) := by
+  refine strongConvexOn_iff_convex.2 ?_
+  have e : (fun x : ℝ ↦ x ^ 2 - 2 / (2 : ℝ) * ‖x‖ ^ 2) = fun _ ↦ 0 := by
+    funext x; simp
+  rw [e]; exact convexOn_const 0 convex_univ
+
+/-- `0` minimizes `x² + ι_[0,1]`. -/
+theorem isMinOn_sq_ι01 : IsMinOn (fun w : ℝ ↦ ((w ^ 2 : ℝ) : EReal) + ι01 w) univ 0 :=
+  fun w _ ↦ by
+    simp only [mem_ofPred_eq, ι01_zero]
+    norm_num
+    exact add_nonneg (EReal.coe_nonneg.2 (sq_nonneg w)) (convexIndicator_nonneg _ _)
+
+/-- `0` is a subgradient of `ι_[0,1]` at `0`. -/
+theorem ι01_hasSubgradientAt : HasSubgradientAt ι01 0 0 :=
+  hasSubgradientAt_zero_iff.2 ⟨by simp [effectiveDomain], by simp, fun y _ ↦ by
+    simpa using convexIndicator_nonneg _ y⟩
+
+/-- `0` is a subgradient of `x²` at `0`. -/
+theorem sq_hasSubgradientAt : HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) 0 0 :=
+  hasSubgradientAt_coe_iff.2 fun y ↦ by simp; positivity
+
+/-- `0` minimizes `x²`. -/
+theorem isMinOn_sq : IsMinOn (fun y : ℝ ↦ y ^ 2) univ 0 := fun y _ ↦ by simp; positivity
+
+/-- The projection onto `[0, 1]` as a proximal point. -/
+theorem ι01_prox_hasSubgradientAt (x : ℝ) : HasSubgradientAt ι01 (x - prox ι01 x) (prox ι01 x) :=
+  ι01_convex.hasSubgradientAt_prox ι01_lsc ι01_proper x
+
+/-- The projection onto `[0, 1]` is firmly nonexpansive. -/
+theorem ι01_firmlyNonexpansive : IsFirmlyNonexpansive (prox ι01) :=
+  ι01_convex.isFirmlyNonexpansive_prox ι01_lsc ι01_proper
+
+/-- `0` is a fixed point of the projection onto `[0, 1]`. -/
+theorem ι01_prox_zero : prox ι01 0 = 0 :=
+  HasSubgradientAt.prox_eq (by simpa using ι01_hasSubgradientAt)
+
+/-- The Beck–Teboulle weights. -/
+def btWeights : ℕ → ℝ
+  | 0 => 1
+  | k + 1 => (1 + √(1 + 4 * btWeights k ^ 2)) / 2
+
+/-- FISTA as one sequence of pairs `(x k, y k)`. -/
+def fistaSeq (step : ℝ → ℝ) (t : ℕ → ℝ) (x₀ : ℝ) : ℕ → ℝ × ℝ
+  | 0 => (x₀, x₀)
+  | k + 1 =>
+    let x := step (fistaSeq step t x₀ k).2
+    (x, x + ((t k - 1) / t (k + 1)) • (x - (fistaSeq step t x₀ k).1))
+
+/-- `∂ι_[0,1]` is maximally monotone. -/
+theorem ι01_maximalMonotone : IsMaximalMonotone (subdifferential ι01) :=
+  ι01_convex.isMaximalMonotone_subdifferential ι01_lsc ι01_proper
+
+/-- `x²` is lower semicontinuous as an `EReal`-valued function. -/
+theorem sq_lsc : LowerSemicontinuous fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
+  (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+
+/-- `x²` is proper. -/
+theorem sq_proper : IsProper fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
+  ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩
+
+/-- `x²` is `2`-strongly convex as an `EReal`-valued function. -/
+theorem sq_strongConvexFun : StrongConvexFun 2 fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
+  strongConvexFun_coe_iff.2 sq_strongConvex
+
+/-- `0 ∈ ∂ι_[0,1] 0 + ∂(x²) 0`. -/
+theorem zero_mem_add : (0 : ℝ) ∈ subdifferential ι01 0 +
+    subdifferential (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) 0 :=
+  ⟨0, ι01_hasSubgradientAt, 0, sq_hasSubgradientAt, by simp⟩
+
+/-- The projection onto `[0, 1]` maps into `[0, 1]`. -/
+theorem prox_mem_Icc (x : ℝ) : prox ι01 x ∈ Icc (0 : ℝ) 1 := by
+  simpa [effectiveDomain_convexIndicator] using
+    (ι01_convex.hasSubgradientAt_prox ι01_lsc ι01_proper x).mem_effectiveDomain
+
+/-! ### `Algorithms` -/
+
+/-- ISTA for `x² + ι_[0,1]` on `ℝ` with step `1/2`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  ista_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01) (γ := 1 / 2)
+    sq_convex sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper (by norm_num)
+    (by norm_num) (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2))^[k] x₀)
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _) ι01_zero N
+
+/-- The linear rate for the `2`-strongly convex `x²`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  ista_norm_sub_sq_le_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (g := ι01) (γ := 1 / 2) (μ := 2) sq_strongConvex
+    sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper (by norm_num) (by norm_num)
+    (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2))^[k] x₀)
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _) isMinOn_sq_ι01 N
+
+/-- FISTA with the weights `t k = 1`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  fista_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
+    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
+    (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 2⁻¹)^[k] x₀)
+    (y := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 2⁻¹)^[k] x₀) (t := fun _ ↦ 1) rfl
+    (fun _ ↦ le_rfl) (fun _ ↦ by norm_num) rfl (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+    (fun k ↦ by simp) ι01_zero isMinOn_sq_ι01 N
+
+/-- The subgradient method for `|x|`, from `1` with step `1/2` and then `0`. -/
+example (N : ℕ) :=
+  subgradientMethod_le (f := fun x : ℝ ↦ |x|) (x := fun k ↦ if k = 0 then 1 else 1 / 2)
+    (u := fun _ ↦ 1) (t := fun k ↦ if k = 0 then 1 / 2 else 0) (G := 1)
+    (fun k ↦ hasSubgradientAt_coe_iff.2 fun y ↦ by
+      split_ifs <;> simp [abs_of_pos] <;> linarith [le_abs_self y])
+    (fun k ↦ by rcases k with _ | k <;> norm_num)
+    (fun k ↦ by split_ifs <;> norm_num) (fun k ↦ by simp) 0 N
+
+/-! ### `ADMM` -/
+
+/-- ADMM for `f = g = 0`, `A = B = id`, `c = 0`, started at `0`. -/
+example :=
+  admm_exists_tendsto (H := ℝ) (G := ℝ) (K := ℝ) (f := 0) (g := 0) (x := 0) (z := 0) (y := 0)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1)
+    convexFun_zero convexFun_zero one_pos
+    (fun k w _ ↦ by simp; exact_mod_cast (by positivity : (0 : ℝ) ≤ 2⁻¹ * w ^ 2))
+    (fun k w _ ↦ by simp; exact_mod_cast (by positivity : (0 : ℝ) ≤ 2⁻¹ * w ^ 2)) (fun k ↦ by simp)
+    (xs := 0) (zs := 0) (ys := 0)
+    (by simp [hasSubgradientAt_zero_iff, effectiveDomain, isMinOn_iff])
+    (by simp [hasSubgradientAt_zero_iff, effectiveDomain, isMinOn_iff]) (by simp)
+
+/-! ### `AbsoluteContinuity` -/
+
+/-- `|·|` after the identity on `[0, 1]`. -/
+example :=
+  LocallyLipschitz.comp_absolutelyContinuousOnInterval (F := fun x : ℝ ↦ ‖x‖)
+    lipschitzWith_one_norm.locallyLipschitz
+    ((LipschitzWith.id (α := ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval (a := 0) (b := 1))
+
+/-- A locally Lipschitz function with derivative `0` everywhere. -/
+example :=
+  eq_of_ae_hasFDerivAt_zero (E := ℝ) MeasureTheory.volume (h := fun _ ↦ 1)
+    (LipschitzWith.const 1).locallyLipschitz (Eventually.of_forall fun x ↦ hasFDerivAt_const 1 x)
+
+/-! ### `Averaged` -/
+
+/-- The projection onto `[0, 1]` is `1/2`-averaged, so its square is `2/3`-averaged. -/
+example :=
+  IsAveraged.comp (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive)
+    (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive)
+
+/-! ### `BallArithmetic` -/
+
+/-- The product of `[1/2, 3/2]` with itself lies in `[1/4, 9/4]`. -/
+example :=
+  Ball.radius_mul_le_of_forall_mul_mem_Icc ⟨(1 : ℝ), 1 / 2⟩ ⟨1, 1 / 2⟩ (l := 1 / 4) (u := 9 / 4)
+    fun x hx y hy ↦ by
+      simp only [Ball.mem_iff, Real.norm_eq_abs, abs_le] at hx hy
+      norm_num at hx hy
+      constructor <;> nlinarith [hx.1, hx.2, hy.1, hy.2]
+
+/-! ### `Basic` -/
+
+/-- `x² + ι_[0,1]` is convex. -/
+example :=
+  ConvexFun.add (convexFun_coe_iff.2 sq_convex) ι01_convex fun _ ↦ EReal.bot_lt_coe _
+
+/-- The constant `⊥` is `⊥` on its domain. -/
+example :=
+  ConvexFun.eq_bot_of_lowerSemicontinuous (E := ℝ) convexFun_bot (y := 0) (z := 1)
+    lowerSemicontinuousAt_const rfl (by simp [effectiveDomain])
+
+/-! ### `BestApproximation` -/
+
+/-- Dykstra's iteration for `C = [0, 1]`, `D = [1/2, 2]`, as one sequence of triples
+`(x k, p k, q k)`. -/
+def dykstraSeq (C D : Set ℝ) (x₀ : ℝ) : ℕ → ℝ × ℝ × ℝ
+  | 0 => (x₀, 0, 0)
+  | k + 1 =>
+    let s := dykstraSeq C D x₀ k
+    let y := prox (convexIndicator D) (s.1 + s.2.1)
+    let x := prox (convexIndicator C) (y + s.2.2)
+    (x, s.1 + s.2.1 - y, y + s.2.2 - x)
+
+/-- Dykstra's algorithm for `[0, 1]` and `[1/2, 2]`. -/
+example (x₀ : ℝ) :=
+  let C : Set ℝ := Icc 0 1
+  let D : Set ℝ := Icc (1 / 2) 2
+  dykstra_tendsto (C := C) (D := D) (convex_Icc _ _) isClosed_Icc (convex_Icc _ _) isClosed_Icc
+    ⟨1, by norm_num [C, D]⟩ (x := fun k ↦ (dykstraSeq C D x₀ k).1)
+    (y := fun k ↦ prox (convexIndicator D) ((dykstraSeq C D x₀ k).1 + (dykstraSeq C D x₀ k).2.1))
+    (p := fun k ↦ (dykstraSeq C D x₀ k).2.1) (q := fun k ↦ (dykstraSeq C D x₀ k).2.2)
+    rfl rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl)
+
+/-- Haugazeau's method for the two sets `[0, 1]` and `[1/2, 2]`. -/
+example (x₀ : ℝ) :=
+  let C : Fin 2 → Set ℝ := ![Icc 0 1, Icc (1 / 2) 2]
+  haugazeau_prox_convexIndicator_tendsto (C := C) (fun i ↦ by fin_cases i <;> exact convex_Icc _ _)
+    (fun i ↦ by fin_cases i <;> exact isClosed_Icc) ⟨1, by simp [C, Fin.forall_fin_two]; norm_num⟩
+    (x := fun n ↦ Nat.rec x₀ (fun n xn ↦ haugazeauQ x₀ xn
+      (prox (convexIndicator (C (Fin.ofNat 2 n))) xn)) n) (fun _ ↦ rfl)
+
+/-- Von Neumann's alternating projections onto two lines in the plane. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) :=
+  let U := ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
+  let V := ℝ ∙ (EuclideanSpace.single 0 1 + EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 2))
+  vonNeumann_tendsto U V (x := fun k ↦ (fun z ↦ U.starProjection (V.starProjection z))^[k] x₀)
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+
+/-! ### `Box` -/
+
+/-- The interval hull of the unit square. -/
+example := diam_Icc_sInf_sSup (s := Icc (0 : Fin 2 → ℝ) 1) (Metric.isBounded_Icc 0 1)
+
+/-! ### `Brouwer` -/
+
+/-- `x ↦ 1 - x` on the unit square. -/
+example :=
+  exists_isFixedPt_Icc (a := (0 : Fin 2 → ℝ)) (b := 1) zero_le_one (f := fun x ↦ 1 - x)
+    (continuous_const.sub continuous_id).continuousOn
+    fun x hx ↦ ⟨by simpa using hx.2, by simpa using hx.1⟩
+
+/-! ### `Clarke`, `ClarkeBanach`, `ClarkeDeriv`, `ClarkeGradientLimits`, `ClarkeRegular` -/
+
+/-- `|x|` is `1`-Lipschitz. -/
+theorem norm_lipschitzOnWith : LipschitzOnWith 1 (fun x : ℝ ↦ ‖x‖) univ :=
+  lipschitzWith_one_norm.lipschitzOnWith
+
+/-- `|x|` is Clarke regular. -/
+theorem norm_clarkeRegularAt (x : ℝ) : ClarkeRegularAt (fun x : ℝ ↦ ‖x‖) x :=
+  clarkeRegularAt_of_convexOn (convexOn_norm convex_univ) continuous_norm.continuousAt
+
+/-- The sum rule for `|x| + |x|`, at `0`. -/
+example :=
+  clarkeSubdifferential_add_eq_of_clarkeRegularAt (f := fun x : ℝ ↦ ‖x‖) (g := fun x ↦ ‖x‖)
+    (x := 0) univ_mem norm_lipschitzOnWith univ_mem norm_lipschitzOnWith (norm_clarkeRegularAt 0)
+    (norm_clarkeRegularAt 0)
+
+/-- Fermat's rule for `|x|` at `0`. -/
+example := zero_mem_clarkeSubdifferential_of_isLocalMin (f := fun x : ℝ ↦ ‖x‖) (x := 0)
+  (Eventually.of_forall fun y ↦ by simp)
+
+/-- The Clarke derivative of `|x|` at `0` is attained. -/
+example := exists_mem_clarkeSubdifferentialDual_eq (f := fun x : ℝ ↦ ‖x‖) (x := 0) univ_mem
+  norm_lipschitzOnWith
+
+/-- Lebourg's mean value theorem for `|x|` on `[-1, 1]`. -/
+example := exists_mem_openSegment_le_clarkeDeriv (f := fun x : ℝ ↦ ‖x‖) (x := -1) (y := 1)
+  fun _ _ ↦ ⟨1, univ, univ_mem, norm_lipschitzOnWith⟩
+
+/-- Clarke's gradient formula for `|x|` at `0`, with the null set `{0}`. -/
+example := clarkeSubdifferential_eq_convexHull_gradientLimits (f := fun x : ℝ ↦ ‖x‖) (x := 0)
+  (μ := MeasureTheory.volume) univ_mem norm_lipschitzOnWith (S := {0}) Real.volume_singleton
+
+/-- `|x| = max x (-x)` is regular. -/
+example (x : ℝ) := clarkeRegularAt_iSup (x := x) (F := ![fun y ↦ y, fun y ↦ -y])
+  (fun i ↦ by fin_cases i <;> simp <;> fun_prop) fun i _ ↦ by
+    fin_cases i
+    · exact clarkeRegularAt_of_convexOn (f := fun y : ℝ ↦ y) (convexOn_id convex_univ)
+        continuous_id.continuousAt
+    · exact clarkeRegularAt_of_convexOn (f := fun y : ℝ ↦ -y) (concaveOn_id convex_univ).neg
+        continuous_neg.continuousAt
+
+/-- `|x| + |x|` is regular. -/
+example (x : ℝ) := ClarkeRegularAt.add (f := fun x : ℝ ↦ ‖x‖) (g := fun x ↦ ‖x‖) univ_mem
+  norm_lipschitzOnWith univ_mem norm_lipschitzOnWith (norm_clarkeRegularAt x)
+  (norm_clarkeRegularAt x)
+
+/-! ### `Cocoercive` -/
+
+/-- Gradient descent for `x²` with the longest step `γ = 2 / (L + μ) = 1/2`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  gradientDescent_norm_sub_le_of_strongConvexOn (L := 2) (γ := 1 / 2) (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (μ := 2) (x := fun k ↦ (fun x ↦ x - (1 / 2 : ℝ) • (2 * x))^[k] x₀)
+    sq_strongConvex sq_hasGradientAt two_mul_lipschitz (by norm_num) le_rfl (by norm_num)
+    (by norm_num) (fun _ ↦ Function.iterate_succ_apply' _ _ _) isMinOn_sq N
+
+/-- The proximal gradient step for `x² + ι_[0,1]` with step `1/2` is `2/3`-averaged. -/
+example := ConvexOn.isAveraged_proxGradStep (L := 2) (γ := 1 / 2) (f := fun x : ℝ ↦ x ^ 2)
+  (f' := fun x ↦ 2 * x) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex
+  ι01_lsc ι01_proper (by norm_num) (by norm_num)
+
+/-- The linear rate of forward-backward for `x² + ι_[0,1]` with step `1/2`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  forwardBackward_norm_sub_le_of_strongConvexOn (L := 2) (γ := 1 / 2) (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (μ := 2) (g := ι01)
+    (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2))^[k] x₀)
+    sq_strongConvex sq_hasGradientAt two_mul_lipschitz (by norm_num) le_rfl ι01_convex ι01_lsc
+    ι01_proper (by norm_num) (by norm_num) (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+    isMinOn_sq_ι01 N
+
+/-! ### `Conjugate`, `ConjugateCalculus` -/
+
+/-- Fenchel duality for `ι_[0,1] + x²` at `x = 0`, `w = 0`. -/
+example := isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt (f := ι01)
+  (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (ContinuousLinearMap.id ℝ ℝ) (x := 0) (w := 0)
+  (by simpa using ι01_hasSubgradientAt) (by simpa using sq_hasSubgradientAt)
+
+/-- The conjugate of `x² + ι_[0,1]` is an infimal convolution. -/
+example := fenchelConjugate_add_eq_infimalConvolution_of_continuousAt
+  (f := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (g := ι01) (convexFun_coe_iff.2 sq_convex) ι01_convex
+  (x₀ := 0) (by simp [effectiveDomain]) (by simp [effectiveDomain])
+  (continuous_coe_real_ereal.comp (continuous_pow 2)).continuousAt
+
+/-! ### `ConservativeField` -/
+
+/-- The sum of two ReLU fields (`ConvexAnalysis.isConservativeField_relu` is itself a witness of
+`ConvexAnalysis.IsConservativeField`). -/
+example := IsConservativeField.add (isConservativeField_relu 0) (isConservativeField_relu 1)
+
+/-- Two path differentiable functions with nested Clarke subdifferentials. -/
+example := PathDifferentiable.sub_eq_sub_of_subset ⟨_, isConservativeField_relu 0⟩
+  ⟨_, isConservativeField_relu 0⟩ fun _ ↦ subset_rfl
+
+/-! ### `Continuity` -/
+
+/-- `ι_[0,1]` is continuous at `1/2`. -/
+example := ConvexFun.continuousAt_of_mem_interior (x := (1 / 2 : ℝ)) ι01_convex
+  (by rw [effectiveDomain_convexIndicator, interior_Icc]; norm_num)
+
+/-! ### `CubicNewton` -/
+
+/-- The derivative of `x ↦ 2 x`. -/
+theorem two_mul_hasFDerivAt (x : ℝ) :
+    HasFDerivAt (fun x : ℝ ↦ 2 * x) ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x :=
+  (hasFDerivAt_id x).const_mul (2 : ℝ)
+
+/-- A cubic Newton step for `x²`, chosen by `ConvexAnalysis.exists_isCubicNewtonStep`. -/
+def cubicStep (x : ℝ) : ℝ :=
+  (exists_isCubicNewtonStep (f := fun x : ℝ ↦ x ^ 2) (g := fun x ↦ 2 * x)
+    (A := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (M := 1) sq_hasGradientAt
+    two_mul_hasFDerivAt one_pos x).choose
+
+/-- The cubic Newton method for `x²` with `L = 0`, `M = 1`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  cubicNewton_rate (f := fun x : ℝ ↦ x ^ 2) (g := fun x ↦ 2 * x)
+    (A := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (L := 0) (M := 1)
+    (x := fun k ↦ (fun x ↦ x + cubicStep x)^[k] x₀)
+    (h := fun k ↦ cubicStep ((fun x ↦ x + cubicStep x)^[k] x₀))
+    (m := 0) (F := univ) sq_hasGradientAt
+    two_mul_hasFDerivAt (by simp) (by simp) le_rfl
+    zero_le_one one_pos (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+    (fun k ↦ (exists_isCubicNewtonStep (f := fun x : ℝ ↦ x ^ 2) (g := fun x ↦ 2 * x)
+      (A := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (M := 1) sq_hasGradientAt
+      two_mul_hasFDerivAt one_pos _).choose_spec)
+    (fun k ↦ sq_nonneg _) N
+
+/-! ### `Ekeland` -/
+
+/-- Ekeland's principle for `x²` with `ε = 1`. -/
+example := exists_forall_le_add_norm_gradient_le (f := fun x : ℝ ↦ x ^ 2) (by fun_prop)
+  ⟨0, by rintro _ ⟨y, rfl⟩; positivity⟩ one_pos
+
+/-! ### `EpsSubdifferential` -/
+
+/-- `1` is a `1/4`-subgradient of `x²` at `0`, but not a subgradient. -/
+theorem sq_hasEpsSubgradientAt :
+    HasEpsSubgradientAt (1 / 4) (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) 1 0 :=
+  ⟨by simp [effectiveDomain], by simp, fun y ↦ by
+    have : y - 1 / 4 ≤ y ^ 2 := by nlinarith [sq_nonneg (y - 1 / 2)]
+    simpa using (EReal.coe_le_coe_iff.2 this)⟩
+
+/-- The Brøndsted–Rockafellar theorem for `x²` with `μ = 1`. -/
+example := HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le
+  (convexFun_coe_iff.2 sq_convex) sq_lsc
+  sq_hasEpsSubgradientAt one_pos
+
+/-! ### `EquilibriumNetwork` -/
+
+/-- The weight `W = ½ id` on `ℝ`: `I - W = ½ id` is strongly monotone with `m = ½`. -/
+abbrev halfW : ℝ →L[ℝ] ℝ := (1 / 2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+
+/-- `I - W` is `½`-strongly monotone. -/
+theorem halfW_monotone (v : ℝ) : 1 / 2 * ‖v‖ ^ 2 ≤ inner ℝ (v - halfW v) v := by
+  simp [sq]; ring_nf; rfl
+
+/-- A monotone equilibrium layer with the projection onto `[0, 1]` has a unique fixed point. -/
+example (c : ℝ) :=
+  existsUnique_isFixedPt_layer ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2)
+    halfW_monotone c
+
+/-- The equilibrium is a Lipschitz function of the input. -/
+example := lipschitzWith_of_forall_isFixedPt_layer (U := ContinuousLinearMap.id ℝ ℝ) (b := 0)
+  ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2) halfW_monotone
+  (z := fun x ↦ (existsUnique_isFixedPt_layer ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2)
+    halfW_monotone (ContinuousLinearMap.id ℝ ℝ x + 0)).exists.choose)
+  fun x ↦ (existsUnique_isFixedPt_layer ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2)
+    halfW_monotone _).exists.choose_spec
+
+/-- Forward-backward splitting converges to the equilibrium, with step
+`α = 1 < 2 m / ‖I - W‖² = 4`. -/
+example (c x₀ : ℝ) :=
+  let zs := (existsUnique_isFixedPt_layer ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2)
+    halfW_monotone c).exists.choose
+  forwardBackward_tendsto_of_isFixedPt_layer (T := subdifferential ι01) (R := prox ι01)
+    (Rα := prox ι01) (W := halfW) (c := c) (zs := zs) (m := 1 / 2) (α := 1)
+    (x := fun k ↦ (fun x ↦ prox ι01 (x - (1 : ℝ) • (x - halfW x - c)))^[k] x₀)
+    (isMonotoneOp_subdifferential _) ι01_prox_hasSubgradientAt one_pos
+    (by
+      have : ‖ContinuousLinearMap.id ℝ ℝ - halfW‖ = 1 / 2 := by
+        rw [show ContinuousLinearMap.id ℝ ℝ - halfW = (1 / 2 : ℝ) • ContinuousLinearMap.id ℝ ℝ by
+          ext; simp; norm_num, norm_smul, ContinuousLinearMap.norm_id]
+        norm_num
+      rw [this]; norm_num)
+    (fun y ↦ Set.mem_smul_set.2 ⟨_, ι01_prox_hasSubgradientAt y, one_smul _ _⟩) halfW_monotone
+    (existsUnique_isFixedPt_layer ι01_firmlyNonexpansive (by norm_num : (0 : ℝ) < 1 / 2)
+      halfW_monotone c).exists.choose_spec
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+
+/-! ### `Fejer` -/
+
+/-- The Krasnosel'skiĭ–Mann iteration with `t k = 1/2` for the projection onto `[0, 1]`. -/
+example (x₀ : ℝ) := krasnoselskiiMann_exists_tendsto (T := prox ι01) (t := fun _ ↦ 1 / 2)
+  (x := fun k ↦ (fun x ↦ x + (1 / 2 : ℝ) • (prox ι01 x - x))^[k] x₀)
+  ι01_firmlyNonexpansive.lipschitzWith ⟨0, ι01_prox_zero⟩ (fun _ ↦ by norm_num)
+  (by
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num))
+  (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+
+/-- The Picard iteration of the `½`-averaged projection onto `[0, 1]`. -/
+example (x₀ : ℝ) := IsAveraged.picard_exists_tendsto (T := prox ι01)
+  (x := fun k ↦ (prox ι01)^[k] x₀)
+  (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive) ⟨0, ι01_prox_zero⟩
+  (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+
+/-! ### `FenchelMoreau`, `FenchelRockafellar`, `FiniteSum`, `InfimalConvolution` -/
+
+/-- `ι_[0,1]** = ι_[0,1]`. -/
+example :=
+  ConvexFun.fenchelConjugate_fenchelConjugate_eq ι01_convex ι01_lsc (convexIndicator_ne_bot _)
+
+/-- Fenchel–Rockafellar duality for `ι_[0,1] + x²`. -/
+example := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (f := ι01)
+  (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) ι01_convex (convexFun_coe_iff.2 sq_convex)
+  (ContinuousLinearMap.id ℝ ℝ) (x₀ := 0) (by simp [effectiveDomain]) (M := 1)
+  ((((continuous_pow 2).tendsto (0 : ℝ)).eventually
+    (Iic_mem_nhds (by norm_num : (0 : ℝ) ^ 2 < 1))).mono fun _ hz ↦ EReal.coe_le_coe_iff.2 hz)
+
+/-- The sum rule for `ι_[0,1] + x²`, at an interior point. -/
+example := subdifferential_sum_of_mem_interior (s := Finset.univ)
+  (f := ![ι01, fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)])
+  (fun i _ ↦ by fin_cases i; exacts [ι01_convex, convexFun_coe_iff.2 sq_convex]) (x₀ := 1 / 2)
+  (fun i _ ↦ by
+    fin_cases i
+    · simp [effectiveDomain]; norm_num
+    · exact EReal.coe_lt_top _) 0
+  (fun i _ hi ↦ by
+    fin_cases i
+    · simp at hi
+    · show (1 / 2 : ℝ) ∈ interior (effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)))
+      rw [show effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) = univ from
+        eq_univ_of_forall fun y ↦ EReal.coe_lt_top _, interior_univ]
+      trivial)
+
+/-- The conjugate of the infimal convolution of `ι_[0,1]` and `x²`. -/
+example := fenchelConjugate_infimalConvolution (f := ι01) (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal))
+  ⟨0, by simp [effectiveDomain]⟩ ⟨0, by simp [effectiveDomain]⟩
+
+/-! ### `FistaConvergence` -/
+
+/-- FISTA with the Beck–Teboulle weights for `x² + ι_[0,1]` converges weakly. -/
+example (x₀ : ℝ) :=
+  fista_exists_tendsto_toWeakSpace_beckTeboulle (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+    (L := 2) (g := ι01)
+    (x := fun k ↦ (fistaSeq (proxGradStep (fun x ↦ 2 * x) ι01 2⁻¹) btWeights x₀ k).1)
+    (y := fun k ↦ (fistaSeq (proxGradStep (fun x ↦ 2 * x) ι01 2⁻¹) btWeights x₀ k).2)
+    (t := btWeights) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc
+    ι01_proper rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) isMinOn_sq_ι01
+
+/-- The accelerated gradient method for `x²` with `t k = (k + 2) / 2` converges. -/
+example (x₀ : ℝ) :=
+  acceleratedGradient_exists_tendsto (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (t := fun k ↦ (k + 2) / 2)
+    (x := fun k ↦ (fistaSeq (fun y ↦ y - 2⁻¹ • (2 * y)) (fun k ↦ (k + 2) / 2) x₀ k).1)
+    (y := fun k ↦ (fistaSeq (fun y ↦ y - 2⁻¹ • (2 * y)) (fun k ↦ (k + 2) / 2) x₀ k).2)
+    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz
+    (fun k ↦ by rw [le_div_iff₀ two_pos]; linarith [k.cast_nonneg (α := ℝ)])
+    (fun k ↦ by push_cast; nlinarith)
+    (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop |>.atTop_div_const two_pos)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) isMinOn_sq
+
+/-! ### `GlobalComplexity` -/
+
+/-- The exact complexity for `L = 1`, `ε = 1/4` on `[0, 1]`. -/
+example := ZeroOrder.isLeast_pow_of_two_mul_le (ι := Fin 1) 1 (ε := 1 / 4) (by norm_num)
+  (by norm_num)
+
+/-! ### `Gradient` -/
+
+/-- The strong convexity inequality for `x²`. -/
+example (x y : ℝ) := StrongConvexOn.add_hasGradientWithinAt_add_le sq_strongConvex (mem_univ x)
+  (mem_univ y) (HasFDerivAt.hasFDerivWithinAt (sq_hasGradientAt x))
+
+/-! ### `HairyBall` -/
+
+/-- The rotation `(x₀, x₁, x₂) ↦ (-x₁, x₀, 0)` on the sphere in `ℝ³` is tangent. -/
+example := exists_mem_sphere_eq_zero_of_odd_finrank (E := EuclideanSpace ℝ (Fin 3))
+  (by simp; decide) (v := fun x ↦ WithLp.toLp 2 ![-x 1, x 0, 0]) (by fun_prop)
+  fun x _ ↦ by simp [PiLp.inner_apply, Fin.sum_univ_three]; ring
+
+/-! ### `Hemicontinuity`, `KakutaniFanGlicksberg` -/
+
+/-- The sum of two ReLU fields has a locally bounded closed graph. -/
+example :=
+  IsLocallyBoundedClosedGraph.image2 (isConservativeField_relu 0).toIsLocallyBoundedClosedGraph
+  (isConservativeField_relu 1).toIsLocallyBoundedClosedGraph (· + ·) continuous_add
+
+/-- Kakutani's theorem for `Φ x = [x / 2, 1]` on `[0, 1]`. -/
+example := exists_mem_self_of_isClosed_graph (K := Icc (0 : ℝ) 1) isCompact_Icc (convex_Icc 0 1)
+  (nonempty_Icc.2 zero_le_one) (Φ := fun x ↦ Icc (x / 2) 1)
+  (fun x hx y hy ↦ ⟨by linarith [hx.1, hy.1], hy.2⟩)
+  (fun x hx ↦ nonempty_Icc.2 (by linarith [hx.2]))
+  (fun _ _ ↦ convex_Icc _ _)
+  ((isClosed_Icc.preimage continuous_fst).inter ((isClosed_le (continuous_fst.div_const 2)
+    continuous_snd).inter (isClosed_le continuous_snd continuous_const)))
+
+/-! ### `BranchAndBound` -/
+
+/-- The Lipschitz branch and bound method for `‖x‖` on the unit square: a run, with all
+hypotheses of `ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto`. -/
+example :=
+  let a : Fin 2 → ℝ := 0
+  let b : Fin 2 → ℝ := 1
+  have hab : a ≤ b := zero_le_one
+  have hf : LipschitzOnWith 1 (fun x : Fin 2 → ℝ ↦ ‖x‖) (Icc a b) :=
+    lipschitzWith_one_norm.lipschitzOnWith
+  (BranchAndBound.isRun_lipschitz (K := 1) hab).exists_isMinOn_and_tendsto
+    (BranchAndBound.isSubdivision_bisectionSet hab) (BranchAndBound.isExhaustive_bisectionSet hab)
+    (BranchAndBound.isLowerBound_lipschitzBound hab hf)
+    (BranchAndBound.isConsistent_lipschitzBound hab hf) isCompact_Icc
+    hf.continuousOn.lowerSemicontinuousOn
+
+/-! ### `IterateConvergence` -/
+
+/-- Forward-backward splitting for `x² + ι_[0,1]` with step `γ = 1/2`, `γ L = 1 < 2`. -/
+example (x₀ : ℝ) := forwardBackward_exists_tendsto_toWeakSpace (f := fun x : ℝ ↦ x ^ 2)
+  (f' := fun x ↦ 2 * x) (L := 2) (g := ι01) (γ := 1 / 2)
+  (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2))^[k] x₀)
+  sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
+  (by norm_num) (by norm_num) (fun _ ↦ Function.iterate_succ_apply' _ _ _) isMinOn_sq_ι01
+
+/-- Gradient descent for `x²` with step `γ = 3/4`, `γ L = 3/2 < 2`. -/
+example (x₀ : ℝ) := gradientDescent_exists_tendsto_toWeakSpace (f := fun x : ℝ ↦ x ^ 2)
+  (f' := fun x ↦ 2 * x) (L := 2) (γ := 3 / 4)
+  (x := fun k ↦ (fun x ↦ x - (3 / 4 : ℝ) • (2 * x))^[k] x₀)
+  sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz (by norm_num) (by norm_num)
+  (fun _ ↦ Function.iterate_succ_apply' _ _ _) isMinOn_sq
+
+/-! ### `KKM` -/
+
+/-- The sets `{p | 1/2 ≤ p i}` form a KKM map on the vertices of the simplex in `ℝ²`. -/
+example := IsKKMMap.convexHull_inter_iInter_nonempty (a := fun i : Fin 2 ↦ Pi.single i (1 : ℝ))
+  (F := fun i ↦ {p : Fin 2 → ℝ | 1 / 2 ≤ p i})
+  (isKKMMap_single_iff.2 fun p ⟨hp0, hp1⟩ ↦ by
+    simp only [Fin.sum_univ_two] at hp1
+    by_cases h : 1 / 2 ≤ p 0
+    · exact ⟨0, by linarith, h⟩
+    · exact ⟨1, by linarith, show 1 / 2 ≤ p 1 by linarith⟩)
+  fun i ↦ isClosed_le continuous_const (continuous_apply i)
+
+/-! ### `KKT` -/
+
+/-- Minimize `x²` subject to `1 - x ≤ 0`: the constraint is active at the minimizer `1`, and
+`z = 2` is a Slater point. -/
+example := exists_kkt_of_isMinOn_of_convex (H := ℝ) (ι := Fin 1) (f₀ := fun x ↦ x ^ 2)
+  (g := fun _ x ↦ 1 - x) (C := univ) convex_univ sq_convex (continuous_pow 2)
+  (fun _ ↦ (convexOn_const 1 convex_univ).sub (concaveOn_id convex_univ)) (fun _ ↦ by fun_prop)
+  ⟨2, mem_univ _, fun _ ↦ by norm_num⟩ (x := 1) (mem_univ _) (fun _ ↦ by norm_num)
+  (fun y hy ↦ by have := hy.2 0; show (1 : ℝ) ^ 2 ≤ y ^ 2; nlinarith)
+
+/-! ### `Kantorovich` -/
+
+/-- The derivative of `x ↦ x² / 2 - 1/4`. -/
+def kantDeriv (x : ℝ) : ℝ →L[ℝ] ℝ := x • ContinuousLinearMap.id ℝ ℝ
+
+/-- The Newton–Kantorovich theorem for `x² / 2 - 1/4` from `x₀ = 1`: `β = 1`, `η = 1/4`, `L = 1`,
+`β L η = 1/4 ≤ 1/2`. -/
+example := newton_kantorovich (F := fun x : ℝ ↦ x ^ 2 / 2 - 1 / 4) (F' := kantDeriv) (x₀ := 1)
+  (D := univ) (η := 1 / 4) (β := 1) (L := 1)
+  ⟨ContinuousLinearEquiv.refl ℝ ℝ, by ext; simp [kantDeriv]⟩
+  (by simp [kantDeriv]) (by simp [kantDeriv]; norm_num) zero_le_one (by norm_num)
+  (subset_univ _)
+  (fun x _ ↦ by
+    have := ((hasDerivAt_pow 2 x).div_const 2 |>.sub_const (1 / 4)).hasFDerivAt.hasFDerivWithinAt
+      (s := univ)
+    convert this using 1
+    ext; simp [kantDeriv])
+  (fun x _ y _ ↦ by simp [kantDeriv, ← sub_smul, norm_smul])
+
+/-! ### `RadiiPolynomial` -/
+
+/-- `√2` by the radii polynomial approach: `f x = x² - 2` near `x₀ = 3/2` with `a = 1/3`,
+`r = 1/10`, `Y = 1/12`, `Z = 1/15`. -/
+example := existsUnique_eq_zero_of_radii_polynomial_real (f := fun x ↦ x ^ 2 - 2)
+  (f' := fun x ↦ 2 * x) (x₀ := 3 / 2) (r := 1 / 10) (a := 1 / 3) (Y := 1 / 12) (Z := 1 / 15)
+  (fun x _ ↦ by simpa using ((hasDerivAt_pow 2 x).sub_const 2).hasDerivWithinAt)
+  (by norm_num [abs_of_pos])
+  (fun x hx ↦ by
+    obtain ⟨h1, h2⟩ := hx
+    rw [abs_le]; constructor <;> norm_num at h1 h2 ⊢ <;> linarith)
+  (by norm_num) (by norm_num)
+
+/-! ### `LinearProgramming` -/
+
+/-- Minimize `x₀ + 2 x₁` over `x ≥ 0`, `x₀ + x₁ = 1`. -/
+example := exists_lp_strong_duality !![(1 : ℝ), 1] ![1] ![1, 2]
+  ⟨![1, 0], fun i ↦ by fin_cases i <;> simp,
+    by ext i; fin_cases i; simp [Matrix.mulVec, dotProduct]⟩
+  ⟨0, by
+    rintro _ ⟨x, ⟨hx, -⟩, rfl⟩
+    simp only [dotProduct, Fin.sum_univ_two]
+    have := hx 0; have := hx 1; simp_all; linarith⟩
+
+/-! ### `LipschitzCertificate`, `NonsmoothBackprop`, `ProxActivation` -/
+
+/-- A ReLU network on `ℝ²` with the weight matrix `[[1, -1], [2, 1/2]]` in every layer. -/
+abbrev reluW : ∀ k : ℕ, Matrix ((fun _ ↦ Fin 2) (k + 1)) ((fun _ ↦ Fin 2) k) ℝ :=
+  fun _ ↦ !![1, -1; 2, 1 / 2]
+
+/-- ReLU on `ℝ²` is a proximity operator (`ConvexAnalysis.isProxActivation_relu`,
+`ConvexAnalysis.IsProx.euclideanSpace`). -/
+theorem relu_isProx : IsProx (separableActivation (ι := Fin 2) fun _ t ↦ max t 0) :=
+  IsProx.euclideanSpace fun _ ↦ isProxActivation_relu.isProx
+
+/-- The Lipschitz certificate of the ReLU network. -/
+example (n : ℕ) :=
+  norm_layeredNetwork_sub_le_of_isProx (H := fun _ ↦ EuclideanSpace ℝ (Fin 2))
+    (W := matrixWeight reluW) (b := 0) (R := fun _ ↦ separableActivation fun _ t ↦ max t 0) n
+    fun _ _ ↦ relu_isProx
+
+/-- The ReLU network is differentiable almost everywhere, with the derivative computed by
+backpropagation. -/
+example (n : ℕ) :=
+  ae_forall_hasFDerivAt_layeredNetwork_relu (ι := fun _ ↦ Fin 2) (W := matrixWeight reluW) (b := 0)
+    MeasureTheory.volume n
+
+/-! ### `MaxRule` -/
+
+/-- The subdifferential of `max x (-x)` at `0`. -/
+example := subdifferential_iSup_of_finiteDimensional (x := (0 : ℝ))
+  (f := ![fun y ↦ ((y : ℝ) : EReal), fun y ↦ ((-y : ℝ) : EReal)])
+  (fun i _ ↦ by
+    fin_cases i
+    · exact convexFun_coe_iff.2 (convexOn_id convex_univ)
+    · exact convexFun_coe_iff.2 (concaveOn_id convex_univ).neg)
+  (fun i ↦ by
+    fin_cases i
+    · exact continuous_coe_real_ereal.continuousAt.upperSemicontinuousAt
+    · exact (continuous_coe_real_ereal.comp continuous_neg).continuousAt.upperSemicontinuousAt)
+
+/-! ### `Minty`, `MonotoneOperator`, `MonotoneSum`, `MoreauEnvelope` -/
+
+/-- The resolvent of `∂ι_[0,1]` is firmly nonexpansive. -/
+example := ι01_maximalMonotone.isFirmlyNonexpansive_resolventMap
+
+/-- The continuous monotone map `x ↦ 2 x` is maximally monotone. -/
+example := IsMonotoneOp.isMaximalMonotone_of_continuous (B := fun x : ℝ ↦ 2 * x)
+  (isMonotoneOp_singleton_iff.2 fun x y ↦ by simp; nlinarith [sq_nonneg (x - y)]) (by fun_prop)
+
+/-- Rockafellar's sum theorem for `∂ι_[0,1] + ∂(x²)`. -/
+example := IsMaximalMonotone.add ι01_maximalMonotone
+  ((convexFun_coe_iff.2 sq_convex).isMaximalMonotone_subdifferential
+    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩)
+  fun z ↦ ⟨1, one_pos, 0, ⟨0, ι01_hasSubgradientAt⟩, -z,
+    ⟨_, hasSubgradientAt_coe_of_hasGradientAt sq_convex (sq_hasGradientAt _)⟩, by simp⟩
+
+/-- The gradient of the Moreau envelope of `ι_[0,1]` is `1`-Lipschitz. -/
+example := ι01_convex.lipschitzWith_gradient_moreauEnvelope ι01_lsc ι01_proper one_pos
+
+/-! ### `Nash` -/
+
+/-- Matching pennies: player `0` wins if the coins agree. -/
+def pennies (i : Fin 2) (s : Fin 2 → Bool) : ℝ :=
+  if (s 0 == s 1) = (i == 0) then 1 else -1
+
+/-- A mixed strategy gives some pure strategy a positive weight. -/
+theorem exists_pos_weight (w : Convexity.StdSimplex ℝ Bool) : ∃ a, 0 < w.weights a := by
+  obtain ⟨a, ha⟩ : w.weights.support.Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
+    intro h
+    have := w.total
+    simp [Finsupp.sum, h] at this
+  exact ⟨a, lt_of_le_of_ne (w.nonneg a) (Ne.symm (Finsupp.mem_support_iff.1 ha))⟩
+
+/-- A Nash equilibrium of matching pennies, from
+`ConvexAnalysis.exists_isNashEquilibrium_stdSimplex`; a pure strategy in its support is a best
+response. -/
+example :=
+  (exists_isNashEquilibrium_stdSimplex pennies).choose_spec.expectedPayoff_update_single_eq
+    pennies (i := 0) (exists_pos_weight _).choose_spec
+
+/-! ### `PoincareMiranda` -/
+
+/-- The intermediate value theorem for `x - 1/2` on `[0, 1]`. -/
+example := exists_mem_Icc_eq_zero_real (a := 0) (b := 1) zero_le_one (f := fun x ↦ x - 1 / 2)
+  (by fun_prop) (by norm_num) (by norm_num)
+
+/-! ### `Polar` -/
+
+/-- Moreau's decomposition for the cone `[0, ∞)`. -/
+example (x : ℝ) :=
+  prox_convexIndicator_add_prox_convexIndicator_polarCone (ProperCone.positive ℝ ℝ) x
+
+/-! ### `PolyhedralDuality` -/
+
+/-- Minimize `x²` subject to the affine constraint `x ≤ -1`. -/
+example := exists_kkt_of_isMinOn_of_affine (H := ℝ) (κ := Fin 1) (ι := Fin 0) (f₀ := fun x ↦ x ^ 2)
+  (g := Fin.elim0) sq_convex (fun i ↦ i.elim0) (fun i ↦ i.elim0) (fun _ ↦ 1) (fun _ ↦ -1)
+  ⟨-1, fun _ ↦ by simp, fun i ↦ i.elim0⟩ (x := -1) (fun _ ↦ by simp) (fun i ↦ i.elim0)
+  (fun y hy ↦ by
+    have := hy.1 0
+    simp at this
+    show (-1 : ℝ) ^ 2 ≤ y ^ 2
+    nlinarith)
+
+/-! ### `PrimalDual` -/
+
+/-- The Chambolle–Pock iteration as one sequence of pairs. -/
+def chambollePockSeq (f g : ℝ → EReal) (τ σ : ℝ) (x₀ y₀ : ℝ) : ℕ → ℝ × ℝ
+  | 0 => (x₀, y₀)
+  | k + 1 =>
+    let s := chambollePockSeq f g τ σ x₀ y₀ k
+    let x := prox (fun u ↦ (τ : EReal) * f u) (s.1 - τ • s.2)
+    (x, prox (fun v ↦ (σ : EReal) * fenchelConjugate g v) (s.2 + σ • (2 • x - s.1)))
+
+/-- Chambolle–Pock for `ι_[0,1] + x²` with `L = id`, `τ = σ = 1/2`. -/
+example (x₀ y₀ : ℝ) :=
+  let g : ℝ → EReal := fun y ↦ ((y ^ 2 : ℝ) : EReal)
+  chambollePock_exists_tendsto (f := ι01) (g := g)
+    (x := fun k ↦ (chambollePockSeq ι01 g (1 / 2) (1 / 2) x₀ y₀ k).1)
+    (y := fun k ↦ (chambollePockSeq ι01 g (1 / 2) (1 / 2) x₀ y₀ k).2)
+    ι01_convex ι01_lsc (convexFun_coe_iff.2 sq_convex)
+    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+    (ContinuousLinearMap.id ℝ ℝ) (τ := 1 / 2) (σ := 1 / 2) (by norm_num) (by norm_num)
+    (by rw [ContinuousLinearMap.norm_id]; norm_num) (fun _ ↦ by simp [chambollePockSeq])
+    (fun _ ↦ by simp [chambollePockSeq]) (xs := 0) (ys := 0) (by simpa using ι01_hasSubgradientAt)
+    sq_hasSubgradientAt
+
+/-! ### `Prox`, `ProxCalculus` -/
+
+/-- The projection onto `[0, 1]` is firmly nonexpansive (`ι01_firmlyNonexpansive`). -/
+example := ι01_convex.isFirmlyNonexpansive_prox ι01_lsc ι01_proper
+
+/-- Moreau's decomposition with a parameter, for `ι_[0,1]` and `γ = 2`. -/
+example (x : ℝ) := ι01_convex.prox_const_mul_add_smul_prox_fenchelConjugate ι01_lsc ι01_proper
+  two_pos x
+
+/-! ### `Recession` -/
+
+/-- `ι_[0,1]` has a bounded nonempty sublevel set, so it has a minimizer. -/
+example := ι01_convex.exists_isMinOn_of_isBounded_setOf_le ι01_lsc (α := 0) ⟨0, by simp⟩
+  ((Metric.isBounded_Icc (0 : ℝ) 1).subset fun x hx ↦ by
+    by_contra h
+    simp [convexIndicator_of_notMem h] at hx)
+
+/-! ### `Schauder`, `Simplex`, `Tychonoff` -/
+
+/-- The projection onto `[0, 1]` maps `ℝ` into the compact set `[0, 1]`. -/
+example := exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact (C := univ)
+  (L := Icc (0 : ℝ) 1)
+  isClosed_univ convex_univ univ_nonempty (f := prox ι01)
+  ι01_firmlyNonexpansive.lipschitzWith.continuous.continuousOn (mapsTo_univ _ _) isCompact_Icc
+  fun x _ ↦ prox_mem_Icc x
+
+/-- The same in a locally convex space. -/
+example := exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace (C := univ)
+  (L := Icc (0 : ℝ) 1) convex_univ univ_nonempty (f := prox ι01)
+  ι01_firmlyNonexpansive.lipschitzWith.continuous.continuousOn isCompact_Icc (subset_univ _)
+  fun x _ ↦ prox_mem_Icc x
+
+/-- The identity on the standard simplex of `ℝ²`. -/
+example := exists_isFixedPt_stdSimplex (ι := Fin 2) (f := id) continuous_id
+
+/-! ### `SmoothConvex` -/
+
+/-- The strong monotonicity of the gradient of `x²`. -/
+example := (strongConvexOn_iff_mul_norm_sub_sq_le_inner (f := fun x : ℝ ↦ x ^ 2)
+  (f' := fun x ↦ 2 * x) convex_univ fun x _ ↦ sq_hasGradientAt x).1 sq_strongConvex
+
+/-! ### `SmoothLowerBound` -/
+
+/-- The lower bound for FISTA in `ℝ⁵` after `N + 1 = 2` steps. -/
+example (x0 : EuclideanSpace ℝ (Fin 5)) := LowerBound.exists_le_sub_le_of_fista (L := 1) one_pos
+  (N := 1) (by norm_num) x0
+
+/-! ### `Smoothing`, `SmoothingComplexity` -/
+
+/-- Nesterov's smoothing of `|x| = max_{|u| ≤ 1} x u` with `d u = u²/2`. -/
+example := norm_gradient_nesterovSmoothing_sub_le (E := ℝ) (Q := Icc (-1 : ℝ) 1)
+  (A := ContinuousLinearMap.id ℝ ℝ) (φ := 0) (d := fun u ↦ ‖u‖ ^ 2 / 2) (σ := 1) (μ := 1)
+  isClosed_Icc (nonempty_Icc.2 (by norm_num)) (convexOn_const 0 (convex_Icc _ _))
+  continuousOn_const.lowerSemicontinuousOn (strongConvexOn_half_norm_sq (convex_Icc _ _))
+  (by fun_prop : Continuous fun u : ℝ ↦ ‖u‖ ^ 2 / 2).continuousOn.lowerSemicontinuousOn one_pos
+  one_pos
+
+/-- S-FISTA with the Huber smoothing for `x² + |x| + ι_[0,1]`, from `x 0 = 0`, `R = 1`. -/
+example (N : ℕ) :=
+  let μ : ℝ := 2 * 1 / (N + 2)
+  let L : ℝ := 1 / μ + 2
+  let step := proxGradStep (fun w ↦ 2 * w + gradient (huber μ) w) ι01 L⁻¹
+  sfista_complexity_huber (μ := μ) (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (Lf := 2)
+    (L := L) (g := ι01) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex
+    ι01_lsc ι01_proper (N := N) (R := 1) one_pos rfl rfl
+    (x := fun k ↦ (fistaSeq step btWeights 0 k).1)
+    (y := fun k ↦ (fistaSeq step btWeights 0 k).2) (t := btWeights) rfl (fun _ ↦ rfl) rfl
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (z := 0) (by simp [fistaSeq]) ι01_zero (M := N) le_rfl
+
+/-! ### `Splitting` -/
+
+/-- Douglas–Rachford for `ι_[0,1] + x²` with `γ = 1` and `ρ k = 1`. -/
+example (x₀ : ℝ) :=
+  let pf := prox (fun y ↦ ((1 : ℝ) : EReal) * ι01 y)
+  let pg := prox (fun y ↦ ((1 : ℝ) : EReal) * ((y ^ 2 : ℝ) : EReal))
+  douglasRachford_exists_tendsto_toWeakSpace (γ := 1) (f := ι01)
+    (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (x := fun k ↦ (fun x ↦ x + (1 : ℝ) •
+      (pg (2 • pf x - x) - pf x))^[k] x₀) ι01_convex ι01_lsc (convexFun_coe_iff.2 sq_convex) sq_lsc
+    one_pos (ρ := fun _ ↦ 1) (fun _ ↦ by norm_num)
+    (by convert tendsto_natCast_atTop_atTop (R := ℝ) using 1; ext N; simp; ring)
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+    zero_mem_add
+
+/-! ### `SubdifferentialCalculus`, `Subgradient`, `SubgradientExistence`, `SumRule` -/
+
+/-- The subdifferential of `max x (-x)` at the kink `0`. -/
+example := subdifferential_max_of_eq (f := fun y : ℝ ↦ ((y : ℝ) : EReal))
+  (g := fun y ↦ ((-y : ℝ) : EReal)) (x := 0) (convexFun_coe_iff.2 (convexOn_id convex_univ))
+  (convexFun_coe_iff.2 (concaveOn_id convex_univ).neg)
+  continuous_coe_real_ereal.continuousAt.upperSemicontinuousAt
+  (continuous_coe_real_ereal.comp continuous_neg).continuousAt.upperSemicontinuousAt (by simp)
+
+/-- Fermat's rule for `ι_[0,1] + x²` at `0`. -/
+example := isMinOn_add_of_zero_mem_subdifferential_add zero_mem_add
+
+/-- `ι_[0,1]` has a subgradient at the interior point `1/2`. -/
+example := ι01_convex.nonempty_subdifferential_of_mem_interior (x := 1 / 2)
+  (by rw [effectiveDomain_convexIndicator, interior_Icc]; norm_num)
+  (bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
+
+/-- The sum rule for `x² + ι_[0,1]`. -/
+example := subdifferential_add_of_mem_interior (convexFun_coe_iff.2 sq_convex) ι01_convex (x₀ := 0)
+  (by
+    rw [show effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) = univ from
+      eq_univ_of_forall fun y ↦ EReal.coe_lt_top _, interior_univ]
+    trivial)
+  (by simp [effectiveDomain])
+
+/-! ### `TsengPeacemanRachford` -/
+
+/-- The projected Tseng method for `x² + ι_[0,1]` on `C = [0, 1]` with steps `1/4`, from
+`x 0 = 1`. -/
+example :=
+  let T := proxGradStep (fun x ↦ 2 * x) ι01 (1 / 4)
+  projectedTseng_tendsto_sub (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (g := ι01)
+    (C := Icc 0 1) (L := 2) (ε := 1 / 4) (γ := fun _ ↦ 1 / 4)
+    (x := fun k ↦ (fun x ↦ prox (convexIndicator (Icc 0 1))
+      (T x - (1 / 4 : ℝ) • (2 * T x - 2 * x)))^[k] 1)
+    sq_convex sq_hasGradientAt ι01_convex ι01_lsc ι01_proper (convex_Icc 0 1) isClosed_Icc
+    (by norm_num) (fun x _ y _ ↦ two_mul_lipschitz x y) (by norm_num) (fun _ ↦ le_rfl)
+    (fun _ ↦ by norm_num) ⟨zero_le_one, le_rfl⟩ (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+    (xs := 0)     ⟨le_rfl, zero_le_one⟩ isMinOn_sq_ι01
+
+/-- Peaceman–Rachford for `x² + ι_[0,1]`; `∂(x²)` is uniformly monotone on bounded sets. -/
+example (x₀ : ℝ) :=
+  let pf := prox (fun y ↦ ((1 : ℝ) : EReal) * ((y ^ 2 : ℝ) : EReal))
+  let pg := prox (fun y ↦ ((1 : ℝ) : EReal) * ι01 y)
+  peacemanRachford_tendsto_of_uniformlyMonotone (f := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal))
+    (g := ι01) (γ := 1) (x := fun k ↦ (fun x ↦ 2 • pg (2 • pf x - x) - (2 • pf x - x))^[k] x₀)
+    (convexFun_coe_iff.2 sq_convex) sq_lsc ι01_convex ι01_lsc one_pos
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _) (xs := 0)
+    ⟨0, sq_hasSubgradientAt, 0, ι01_hasSubgradientAt, by simp⟩
+    (sq_strongConvexFun.isStronglyMonotone_subdifferential.isUniformlyMonotoneOnBounded two_pos)
+
+/-! ### `UniformConvexFun`, `UniformConvexity` -/
+
+/-- `x²` is uniformly convex with modulus `t ↦ t²` and bounded below by `0`. -/
+example := UniformConvexFun.existsUnique_isMinOn_of_coe_le (φ := fun t ↦ 2 / 2 * t ^ 2)
+  (uniformConvexFun_coe_iff.2 sq_strongConvex) (isModulus_const_mul_sq (by norm_num)) sq_lsc
+  sq_proper (b := 0) fun y ↦ EReal.coe_le_coe_iff.2 (sq_nonneg y)
+
+/-- A strongly convex function has a unique minimizer. -/
+example := sq_strongConvexFun.existsUnique_isMinOn two_pos sq_lsc sq_proper
+
+/-- `∂(x²)` is maximally and strongly monotone, so every `w` is attained once. -/
+example (w : ℝ) := IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone
+  ((convexFun_coe_iff.2 sq_convex).isMaximalMonotone_subdifferential sq_lsc sq_proper)
+  sq_strongConvexFun.isStronglyMonotone_subdifferential two_pos w
+
+/-! ### `WeakConvergence` -/
+
+/-- The infimum of `x²` is `0`. -/
+theorem iInf_sq : ⨅ y : ℝ, ((y ^ 2 : ℝ) : EReal) = 0 :=
+  le_antisymm (iInf_le_of_le 0 (by simp)) (le_iInf fun y ↦ EReal.coe_nonneg.2 (sq_nonneg y))
+
+/-- A minimizing sequence `1 / (k + 1)` of `x²` and its limit. -/
+example := ConvexFun.isMinOn_of_tendsto_toWeakSpace (convexFun_coe_iff.2 sq_convex) sq_lsc
+  (x := fun k : ℕ ↦ 1 / ((k : ℝ) + 1))
+  (by
+    rw [iInf_sq]
+    have h : Tendsto (fun k : ℕ ↦ (1 / ((k : ℝ) + 1)) ^ 2) atTop (nhds 0) := by
+      simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).pow 2
+    have := (continuous_coe_real_ereal.tendsto 0).comp h
+    rwa [EReal.coe_zero] at this)
+  (z := 0) (φ := id) strictMono_id
+  (tendsto_toWeakSpace_of_tendsto tendsto_one_div_add_atTop_nhds_zero_nat)
+
+/-! ### `Yosida` -/
+
+/-- The Yosida approximation of `∂ι_[0,1]` with `γ = 1` is `1`-Lipschitz. -/
+example := ι01_maximalMonotone.lipschitzWith_yosidaApprox one_pos
+
+end NonVacuity

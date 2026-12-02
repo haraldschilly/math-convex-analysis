@@ -1603,8 +1603,16 @@ of the library, private ones included, and fails unless each depends only on
 is imported, so that the build and the axiom check see it,
 and that no option or command appears that could get a proof past the kernel or hide part of a file
 (\texttt{debug.} options, \texttt{\#exit}, \texttt{native\_decide}, \texttt{implemented\_by},
-\texttt{extern}). Every file has a module docstring with its main results and references, every
-public declaration a docstring, and the website is generated from these. References are cited by
+\texttt{extern}). Two further checks look at the statements rather than the proofs.
+\texttt{verify/Vacuity.lean} is a metaprogram that introduces the hypotheses of every theorem as local
+assumptions and tries to derive \texttt{False} from them with bounded automation
+(\texttt{contradiction}, \texttt{linarith}, \texttt{nlinarith}, \texttt{omega}, \texttt{simp\_all},
+\texttt{aesop} and a \texttt{positivity} check, each under a heartbeat limit), and that tries to prove
+every \texttt{Prop}-valued definition, or its negation, for all arguments (with \texttt{simp\_all},
+\texttt{linarith}, \texttt{constructor}, \texttt{cases} and \texttt{aesop}); it fails on a hit that is not
+on an allow-list with a reason. \texttt{verify/NonVacuity.lean} applies main theorems to concrete
+data. Continuous integration runs both. Every file has a module docstring with its main results and
+references, every public declaration a docstring, and the website is generated from these. References are cited by
 result, and a theorem number is given only after it was checked against the source; where the
 library's statement is more general than the cited one, or a special case of it, the docstring says
 so.
@@ -1994,7 +2002,7 @@ and from 21:47 to 07:43.
 Lean's kernel checks every proof, and the axiom check confirms that no proof is missing and no axiom
 was added. A wrong proof therefore cannot enter the library unless Lean's kernel or the checking scripts
 are faulty; the scripts are short and can be read: \texttt{verify/Axioms.lean} has 30 lines and
-\texttt{verify/check\_sources.sh} 20, and the GitHub Actions workflow
+\texttt{verify/check\_sources.sh} 22, and the GitHub Actions workflow
 \texttt{.github/workflows/lean.yml} runs them after a build with \texttt{--wfail}. In the
 computer-assisted proofs the kernel also checks the numerical bounds, so these are proofs like any
 other; for the tests evaluated with \texttt{decide +kernel} this includes the kernel's arithmetic on
@@ -2015,6 +2023,22 @@ written out, and the few new predicates unfold to the inequalities of the books;
 reviewed against the literature,
 with counterexamples for hypotheses that are kept. None of this is a proof that the statements are
 right; a reader who relies on a theorem should read its Lean statement.
+
+Two checks address vacuous statements. The scan \texttt{verify/Vacuity.lean}
+(Section~\ref{sec:standards}) tried to refute the hypotheses of 3{,}017 theorems and to prove or
+refute 45 predicates and 33 set-valued definitions for all arguments, in about three minutes, and found nothing, so its allow-list
+is empty. This is evidence of a limited kind: the automation finds contradictions among numeric
+hypotheses and in definitions that unfold to something trivial, but not hypotheses that are
+inconsistent for a deeper reason, and the absence of hits proves nothing about consistency. The second
+check is positive: \texttt{verify/NonVacuity.lean} applies 92 main theorems to concrete data,
+for example ISTA, FISTA and gradient descent to $x^2$ and the indicator of $[0,1]$ with step sizes at
+the edge of the allowed range, the Lipschitz certificate and almost-everywhere backpropagation to a
+ReLU network on $\mathbb{R}^2$ with given weights, the equilibrium theorems to the weight
+$W = \tfrac12 I$, Newton--Kantorovich and the radii polynomial theorem to quadratic equations, and
+the KKT theorem to a problem with an active constraint. The kernel checks these instances, so the
+hypotheses of these theorems can hold together. They cover every file except those on verified
+computation, where the concrete theorems of the library play this role. Most of the about 1{,}470 declarations named as main statements are not
+instantiated separately; many share their hypotheses with an instantiated one.
 
 \section{What the reviews found}\label{sec:findings}
 
