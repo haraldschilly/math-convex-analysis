@@ -1032,14 +1032,22 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `f (x 0)` may be `⊤`, no sign condition on `b`), for every `f` in any real inner product space: no lower
   semicontinuity, completeness or finite dimension is needed, since (H3) gives the cluster point and the convergence
   of the values. The bounded form `IsKLFunction.exists_tendsto_of_descent` (finite dimension, `f > ⊥`, (H3) along
-  every convergent subsequence, as [BST, Lemma 3.5] gives for PALM) [BST, Theorem 3.1]. The proximal point method
+  every convergent subsequence, as [BST, Lemma 3.5] gives for PALM), the abstract form of the argument of [BST,
+  Theorem 3.1] and [ABS, Theorem 4.2]. Tools for package C: `antitone_of_descent`, `tendsto_apply_of_descent`,
+  square-summable steps under (H1) with values bounded below (`summable_norm_sub_sq_of_descent`,
+  `tendsto_norm_sub_of_descent`), `LowerSemicontinuousAt.exists_tendsto_of_descent` (real limit of the values, steps
+  → 0 and `x (ψ j + 1) → z`), `Antitone.tendsto_of_tendsto_comp`, `isKLFunction_iff` (KL at critical points suffices),
+  and the instance `instProperSpaceWithLpProd` (in `LimitingSubdifferential.lean`) for `WithLp p (H × K)`. The proximal
+  point method
   for nonconvex `f` [ABS, Section 4]: sufficient decrease of an exact step `f p + ‖p - x‖² / (2γ) ≤ f x` for every
   `f`, (H3) for lower semicontinuous `f > ⊥` along every convergent subsequence ([ABS, Remark 5.2 (a)]), and
   convergence of bounded iterates `x (k + 1) ∈ prox_{γ_k f}(x k)`, `γ_k ∈ [γ₀, γ₁]`, to a critical point of a lower
   semicontinuous KL function `f > ⊥` (`proximalPoint_exists_tendsto_of_isKLFunction`; [ABS, Theorem 4.2] treats an
-  inexact method for `f` continuous on its domain), and in any space at a KL cluster point. Witnesses in
+  inexact method for `f` continuous on its domain), and in any space at a KL cluster point, where lower
+  semicontinuity alone suffices (`dom f ≠ ∅` and `f > ⊥` follow). Witnesses in
   `verify/NonVacuity.lean`: `|x|` and `‖x‖²/2` are KL functions, the uniformized property for `|x|` on `{0}`, the
-  abstract theorem and both proximal point theorems for `‖x‖²/2` with the iterates `2⁻ᵏ`. Left out: the
+  abstract theorem and both proximal point theorems for `‖x‖²/2` with the iterates `2⁻ᵏ`, and a staircase
+  `1 / ⌊1 / |x|⌋` without the KL property at `0` [ABS, Remark 2.5 (d)]. Left out: the
   convergence rates under a Łojasiewicz exponent (finite, linear, sublinear; Attouch–Bolte 2009, [BST, Remark
   3.4]), as nothing in M16 needs them and they need a separate case analysis; the KL property of semi-algebraic
   and tame functions (needs o-minimal geometry); the local convergence theorems [ABS, Theorems 2.10, 2.12] and the
@@ -1798,3 +1806,21 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   differentiability cites [RW, Exercise 10.10]; (14) the private ray lemma is replaced by `tendsto_add_smul`, and
   the README is rewrapped. Left: no `dom ∂_L f` definition (optional; `{x | (∂_L f x).Nonempty}` serves until the KL
   item shows which form it needs).
+- 2026-12-02, M16 review: the Kurdyka–Łojasiewicz property and the abstract convergence theorem
+  (`KurdykaLojasiewicz.lean`, commit `a79783d`). No wrong statement; numbers and bibliographic data checked. Fixed:
+  (1) `proximalPoint_tendsto_of_hasKLPropertyAt` no longer assumes `dom f ≠ ∅` and `f > ⊥` (both follow from KL at
+  `z`, lower semicontinuity and the proximal steps; the `IsKLFunction` form keeps them, where they are needed); (2)
+  public tools for package C: `antitone_of_descent`, `summable_norm_sub_sq_of_descent`, `tendsto_norm_sub_of_descent`,
+  `tendsto_add_one_of_tendsto_norm_sub`, `LowerSemicontinuousAt.exists_tendsto_of_descent` (the common first part of
+  the (H3) proofs), `Antitone.tendsto_of_tendsto_comp`; the duplicated blocks are gone, and (H3) for the proximal
+  method needs only lower semicontinuity at `z` and `f z > ⊥`; (3) the instance `instProperSpaceWithLpProd`, since
+  Mathlib does not infer `ProperSpace (WithLp p (H × K))`; (4) `isKLFunction_iff` (KL at critical points suffices)
+  and `tendsto_apply_of_descent` (`f (x k) → f z`, [ABS, Lemma 2.6]); (5) the bounded form is cited as the abstract
+  form of the argument of [BST, Theorem 3.1] and [ABS, Theorem 4.2]; (6) optlib's KL uses its limiting
+  subdifferential, and its `KL_property_with_regularization` is named as not formalized; (7) the module summary says
+  "for `x` near `x₀`"; (8) the README introduction is rewrapped; (9) the growth lemma is called elementary (no
+  source with a checked number), and its docstring says that `p ≥ 1` is needed only for the exponent form; (10) a
+  negative witness, the staircase `1 / ⌊1 / |x|⌋` without the KL property at `0`; (11)
+  `proximalPoint_tendsto_apply` renamed `proximalPoint_tendsto_apply_of_tendsto`. Left: the optional bounded form
+  with values bounded below instead of `f > ⊥` (the current form suffices for PALM), and the optional linear-`φ`
+  version of the growth lemma for `0 < p < 1` (stated in the docstring, not formalized).

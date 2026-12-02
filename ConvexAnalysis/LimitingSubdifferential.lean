@@ -73,7 +73,8 @@ Kurdyka–Łojasiewicz analysis and of the PALM method
   `ConvexAnalysis.mem_limitingSubdifferential_prod_add_iff`
   (`∂_L(f ⊕ g + Φ) z = (∂_L f + ∇_x Φ) × (∂_L g + ∇_y Φ)` for `C¹` `Φ`)
   [BST, Proposition 2.1][BolteSabachTeboulle2014], and its Fréchet form; the blocks of `∇Φ` are the
-  partial gradients (`ConvexAnalysis.gradient_comp_toLp_fst`).
+  partial gradients (`ConvexAnalysis.gradient_comp_toLp_fst`). The instance
+  `ConvexAnalysis.instProperSpaceWithLpProd` makes `WithLp p (H × K)` proper for proper `H`, `K`.
 * Clarke's generalized gradient:
   `ConvexAnalysis.limitingSubdifferential_coe_subset_clarkeSubdifferential` (`∂_L f ⊆ ∂_C f` for
   every real valued `f`, where for `f` not Lipschitz near `x` the library's `∂_C f x`, the
@@ -158,7 +159,7 @@ critical point, Fermat's rule, separable sum, proximal point, nonconvex optimiza
 @[expose] public section
 
 open Set Filter Topology Metric
-open scoped InnerProductSpace Pointwise Gradient NNReal
+open scoped InnerProductSpace Pointwise Gradient NNReal ENNReal
 
 namespace ConvexAnalysis
 
@@ -905,6 +906,17 @@ section Product
 open WithLp
 
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+
+/-- The `Lᵖ` product of two proper real normed spaces is proper, so that finite dimension can be
+written `[ProperSpace H] [ProperSpace K]` for the Hilbert product `WithLp 2 (H × K)` too: both
+factors are finite dimensional, hence so is the product. Mathlib has the instance for `H × K` but
+not for `WithLp p (H × K)`. -/
+instance instProperSpaceWithLpProd {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [ProperSpace E] [ProperSpace F] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] : ProperSpace (WithLp p (E × F)) := by
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := F)
+  exact FiniteDimensional.proper ℝ _
 
 /-- A sum of two values in `EReal` is finite only if both are. -/
 private theorem finite_of_add_finite {a b : EReal} (h1 : a + b < ⊤) (h2 : ⊥ < a + b) :

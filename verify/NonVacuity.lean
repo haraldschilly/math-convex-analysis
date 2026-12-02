@@ -81,7 +81,7 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`,
 `HasKLPropertyAt.summable_norm_sub_of_descent`, `HasKLPropertyAt.tendsto_of_descent`,
 `HasKLPropertyAt.isCriticalPoint_of_descent`, `proximalPoint_exists_tendsto_of_isKLFunction`,
-`proximalPoint_tendsto_of_hasKLPropertyAt`),
+`proximalPoint_tendsto_of_hasKLPropertyAt`; a staircase without the KL property at `0`),
 `LimitingSubdifferential` (with `-|x|`, `|x|` and their separable sum on `ℝ²`:
 `frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
 `IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
@@ -1058,9 +1058,66 @@ example : ∃ z, IsCriticalPoint halfSq z ∧
 example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds 0) :=
   (proximalPoint_tendsto_of_hasKLPropertyAt (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
     (isKLFunction_norm_sq 0 ⟨0, isCriticalPoint_halfSq_zero⟩)
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-    (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩ one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩)
-    isProxAt_halfSq strictMono_id tendsto_half_pow).2.1
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous one_pos
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) isProxAt_halfSq strictMono_id tendsto_half_pow).2.1
+
+/-- A staircase without the KL property at its minimizer `0` (Attouch–Bolte–Svaiter, Remark 2.5
+(d)): `f x = 1 / ⌊1 / |x|⌋` is `1 / n` on `1 / (n + 1) < |x| ≤ 1 / n` and `f 0 = 0`. -/
+abbrev stair : ℝ → EReal := fun y ↦ ((1 / (⌊1 / |y|⌋ : ℝ) : ℝ) : EReal)
+
+/-- The staircase is constant `1 / n` near `2 / (2 n + 1)`. -/
+theorem stair_eventually_eq (n : ℕ) :
+    ∀ᶠ y in nhds (2 / (2 * n + 1) : ℝ), stair y = ((1 / n : ℝ) : EReal) := by
+  have hp : (0 : ℝ) < 2 / (2 * n + 1) := by positivity
+  have hc : ContinuousAt (fun y : ℝ ↦ 1 / |y|) (2 / (2 * n + 1)) :=
+    continuousAt_const.div continuous_abs.continuousAt (abs_pos.2 hp.ne').ne'
+  have hval : 1 / |(2 / (2 * n + 1) : ℝ)| = n + 1 / 2 := by
+    rw [abs_of_pos hp]
+    field_simp
+  have hmem : Ioo (n : ℝ) (n + 1) ∈ nhds (1 / |(2 / (2 * n + 1) : ℝ)|) := by
+    rw [hval]
+    exact Ioo_mem_nhds (by linarith) (by linarith)
+  filter_upwards [hc.preimage_mem_nhds hmem] with y hy
+  have hfl : ⌊1 / |y|⌋ = (n : ℤ) := by
+    rw [Int.floor_eq_iff]
+    push_cast
+    exact ⟨hy.1.le, hy.2⟩
+  simp only [stair, hfl, Int.cast_natCast]
+
+/-- `0` is a critical point of the staircase, which has the critical values `1 / n → 0` nearby,
+so it does not have the KL property at `0`. -/
+example : ¬HasKLPropertyAt stair 0 := by
+  rintro ⟨-, η, hη, φ, -, hev⟩
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (lt_min hδ hη)
+  have hn1 : (0 : ℝ) < n + 1 := by positivity
+  set p : ℝ := 2 / (2 * ((n + 1 : ℕ) : ℝ) + 1)
+  have hp : 0 < p := by positivity
+  have hp1 : p < 1 / (n + 1) := by
+    rw [div_lt_div_iff₀ (by positivity) hn1]
+    push_cast
+    linarith
+  have hev' := stair_eventually_eq (n + 1)
+  have hsp : stair p = ((1 / (n + 1) : ℝ) : EReal) := by
+    rw [hev'.self_of_nhds]
+    push_cast
+    rfl
+  have hcrit : IsCriticalPoint stair p := by
+    refine IsLocalMin.isCriticalPoint ?_
+      (by rw [mem_effectiveDomain, hsp]; exact EReal.coe_lt_top _)
+      (by rw [hsp]; exact EReal.bot_lt_coe _)
+    filter_upwards [hev'] with y hy
+    rw [hy, hev'.self_of_nhds]
+  have hs0 : stair 0 = ((0 : ℝ) : EReal) := by simp [stair]
+  have hdist : dist p 0 < δ := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos hp]
+    exact hp1.trans (hn.trans_le (min_le_left _ _))
+  have h := hball hdist (by rw [hs0, hsp]; exact EReal.coe_lt_coe_iff.2 (by positivity))
+    (by
+      rw [hs0, hsp, ← EReal.coe_add, EReal.coe_lt_coe_iff, zero_add]
+      exact hn.trans_le (min_le_right _ _)) 0 hcrit
+  simp only [norm_zero, mul_zero] at h
+  exact absurd h (by norm_num)
 
 /-! ### `LinearProgramming` -/
 

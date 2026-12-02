@@ -7,10 +7,10 @@ A Lean 4 library of convex and nonsmooth analysis, monotone operator theory and 
 [Mathlib](https://github.com/leanprover-community/mathlib4). Lean checks every proof. The library covers
 subdifferentials and conjugate functions, proximal and monotone operators, duality and KKT conditions, the convergence
 of first-order and operator splitting methods, Clarke's generalized gradient, Fréchet and limiting subdifferentials
-and the Kurdyka–Łojasiewicz property, fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg, and tools of global optimization and rigorous numerics:
-interval Newton methods and branch and bound, interval and ball arithmetic, and computer-assisted existence proofs
-with the radii polynomial theorem, whose numerical bounds Lean checks as well. The plan follows Bauschke–Combettes,
-*Convex Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017).
+and the Kurdyka–Łojasiewicz property, fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg, and tools of
+global optimization and rigorous numerics: interval Newton methods and branch and bound, interval and ball arithmetic,
+and computer-assisted existence proofs with the radii polynomial theorem, whose numerical bounds Lean checks as well.
+The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017).
 
 **Website:** [overview](https://dev.harald.schil.ly/math-convex-analysis/) (this page),
 [API documentation](https://dev.harald.schil.ly/math-convex-analysis/docs/) (doc-gen4) and
