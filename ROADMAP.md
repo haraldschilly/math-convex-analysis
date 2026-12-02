@@ -1078,6 +1078,19 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ConvexFun.apply_smul_add_smul_eq_bot`; 31804 → 31743 lines, no statement changed. Left: Schauder as a corollary of
   Schauder–Tychonoff (it would drop the classical normed proof, Granas–Dugundji (6.3.2)); subgradient rules as the
   case `ε = 0` (a change of definition, against the shape of Mathlib PR #45868).
+- 2026-12-01, M13 reviews (commit `dcdffce`): the review of the calculus files, acted on in `a533be6`, and the
+  reviews of the splitting files, acted on in `b302bc6`. This entry was written afterwards from the two commit
+  messages; no verdict beyond the fixes below was recorded. Fixed after the calculus review: the gradient inequality
+  from a directional derivative (PR #41494's name and shape for `ConvexOn.add_hasLineDerivAt_le`), first-order
+  characterizations of strong convexity, locality of the subdifferential (the max rule without convexity of the
+  inactive function), `InfimalConvolution.lean` with domain, convexity and indicators, the conjugate of `f + g ∘ A`
+  with attainment ([BC, Theorem 15.27]), citations with item numbers, and lemmas moved to `Subgradient.lean`,
+  `Gradient.lean`, `Prox.lean`, `MoreauEnvelope.lean` and `MonotoneOperator.lean`. Fixed after the splitting
+  reviews: Svaiter credited for the shadow sequence of Douglas–Rachford, the sign slip of [BC, Corollary 26.6],
+  [BC, Theorem 26.11 (i)–(iv)] and [BC, Corollary 28.3 (i)–(iv)] with the dual sequence, `B x k → B x⋆`
+  ([BC, Theorem 26.14 (ii)]), `forwardBackwardStep`, the iterations in Krasnosel'skiĭ–Mann form, the relaxed proximal
+  gradient method next to its unrelaxed sibling, and `_of_descent` names. The second commit also documented M13 in
+  this file, the README file table and the `DESIGN.md` searches and names.
 - 2026-12-01, review of the dyadic branch and bound (`IntervalBranchAndBound.lean` and its examples; uncommitted
   work). No unsound definition and no wrong statement; `#eval` counter-tests (a lower bound above the minimum, `p`
   outside the box, `U` below `e(p)`, an exclusion box containing a solution, an empty system, a strict bound below
