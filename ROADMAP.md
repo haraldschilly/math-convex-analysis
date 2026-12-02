@@ -1427,8 +1427,56 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   with Hessian modification [NW, Section 3.4]. Mathlib has no line search, and no open Mathlib PR proposes one
   (searched for Wolfe, Armijo, line search, Zoutendijk, steepest descent, descent direction); optlib and ReasBook have
   none either.
-- [ ] stochastic gradient methods: rates in expectation for convex and strongly convex problems, almost sure
-  convergence (Robbins–Siegmund)
+- [x] stochastic gradient methods: rates in expectation for convex and strongly convex problems, almost sure
+  convergence (Robbins–Siegmund). Done in `StochasticGradient.lean`, citing Bottou–Curtis–Nocedal
+  [BottouCurtisNocedal2018] by the numbers of arXiv version 3 (checked against that text),
+  Nemirovski–Juditsky–Lan–Shapiro [NemirovskiJuditskyLanShapiro2009] (numbers checked against the authors' public
+  version) and Robbins–Siegmund [RobbinsSiegmund1971] without a result number (new bib entries, Crossref-checked).
+  Setting: a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`, any real inner product space `H`
+  (complete where a vector-valued conditional expectation or the descent lemma is needed), and the predicate
+  `IsSGDSeq ℱ P α x g` (`x (k + 1) = x k - α k • g k`, `x 0` `ℱ 0`-measurable, `g k` `ℱ (k + 1)`-measurable,
+  `x 0` and `g k` in `L²`); `x k` adapted and in `L²`, and all other integrability facts are derived. Unbiasedness is
+  assumed in the scalar forms the proofs use, `E[⟪g k, x k - x⋆⟫ | ℱ k] = ⟪u k, x k - x⋆⟫` and BCN's (4.7a)
+  `μ ‖∇f (x k)‖² ≤ E[⟪∇f (x k), g k⟫ | ℱ k]`, which allow biased (scaled) directions; the vector form
+  `E[g k | ℱ k] = u` gives them by the pull-out property of the inner product
+  (`condExp_inner_ae_eq_of_condExp_ae_eq`, `IsSGDSeq.condExp_inner_sub_ae_eq`, `IsSGDSeq.condExp_inner_gradient_ae_eq`,
+  the last with `μ = 1` and equality). Results: (1) convex `f` (continuous, subgradients `u k ∈ ∂f (x k)`, minimizer
+  `x⋆`, `E ‖g k‖² ≤ G²`): `2 ∑_{k<N} α k (E f (x k) - f x⋆) ≤ E ‖x 0 - x⋆‖² + G² ∑ α k²`
+  (`two_mul_sum_mul_integral_sub_le`, NJLS (2.14)), the best iterate and the weighted average
+  (`exists_integral_sub_le`, `integral_average_sub_le`, NJLS (2.15), (2.16); their (2.18) (a) with the diameter);
+  (2) Robbins–Siegmund for deterministic `a k`, `b k` (`ae_tendsto_and_summable_of_condExp_le`: nonnegative adapted
+  `V`, `c`, `V k` integrable, `E[V (k+1) | ℱ k] ≤ (1 + a k) V k + b k - c k` a.s.; `V k` converges and `∑ c k < ∞`
+  a.s.), through Mathlib's `Submartingale.exists_ae_tendsto_of_bdd` for the nonnegative supermartingale
+  `V k / π k + ∑_{j<k} c j / π (j+1) + ∑_{j≥k} b j / π (j+1)`, `π k = ∏_{j<k} (1 + a j)`; the integrability of `c k`
+  is derived; almost sure convergence of SGD for `∑ α k² < ∞` and `E[‖g k‖² | ℱ k] ≤ A ‖x k - x⋆‖² + B`
+  (deterministic `a k = A α k²`, `b k = B α k²`): `‖x k - x⋆‖` converges and `∑ α k ⟪u k, x k - x⋆⟫ < ∞` a.s. when
+  `⟪u k, x k - x⋆⟫ ≥ 0` (`ae_tendsto_norm_sub_and_summable`), `x k → x⋆` a.s. when `m ‖x k - x⋆‖² ≤ ⟪u k, x k - x⋆⟫`,
+  `m > 0`, `∑ α k = ∞` (`ae_tendsto_of_mul_norm_sq_le`), and the forms for convex `f`
+  (`ae_tendsto_norm_sub_of_hasSubgradientAt` with `∑ α k (f (x k) - f x⋆) < ∞`, `ae_frequently_lt_of_hasSubgradientAt`:
+  `liminf f (x k) = f x⋆` a.s. for `∑ α k = ∞`) and for strongly convex `f` (`ae_tendsto_of_strongConvexOn`, with
+  subgradients); (3) `f` with an `L`-Lipschitz gradient: BCN's Lemma 4.4 in conditional expectation and in
+  expectation (`condExp_comp_succ_le`, `integral_comp_succ_le`, under (4.7a) and (4.9)); under the
+  Polyak–Łojasiewicz inequality (4.12), which strong convexity gives (`two_mul_mul_sub_le_norm_sq_of_strongConvexOn`),
+  Theorem 4.6 (`integral_sub_le_of_pl_const`) and Theorem 4.7 (`integral_sub_le_div_of_pl`), both with the extra
+  hypothesis `α c μ ≤ 1` that BCN derive in (4.16) from `M_G ≥ μ²` and `c ≤ L`, and with iterates from `0`;
+  (4) nonconvex `f`: `∑_{k<N} α k E ‖∇f (x k)‖² ≤ 2 (E f (x 0) - f_inf) / μ + L M / μ ∑ α k²` for `α k L M_G ≤ μ`
+  (`sum_mul_integral_norm_sq_le`), Theorem 4.8 (`sum_integral_norm_sq_le_of_const`), (4.30a) with the condition only
+  eventually (`summable_mul_integral_norm_sq`), (4.30b) (`tendsto_sum_mul_integral_norm_sq_div`) and Theorem 4.9 as
+  `∃ᶠ k, E ‖∇f (x k)‖² < ε` (`frequently_integral_norm_sq_lt`). Helpers: `abs_le_of_lipschitz_gradient` (quadratic
+  growth), `le_add_pow_mul_of_le_mul_add` and `le_div_of_le_mul_add` (the two recursions),
+  `frequently_lt_of_summable_mul`. Witnesses in `verify/NonVacuity.lean`: SGD on `x²` with the noisy gradients
+  `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` (the product of fair coins, Mathlib's
+  `Measure.infinitePi`, the natural filtration, `iIndepFun.condExp_natural_ae_eq_of_lt`), from `x 0 = 1`, with the
+  steps `1 / (4 + k)` (the convex bound, almost sure convergence, Theorems 4.7 and 4.9) and `1/4` (Theorems 4.6, 4.8);
+  the noise is nondegenerate at every step. Left out: Robbins–Siegmund with adapted random `a k`, `b k` (needs a
+  localization by stopping times; the SGD applications need only deterministic ones), mirror descent and NJLS's step
+  policies (special `α k` in the bounds above), rates of averaged iterates for strongly convex objectives, BCN's
+  Corollaries 4.11, 4.12 and the mini-batch, noise-reduction and second-order methods of BCN Sections 5–6, and
+  convergence of the iterates for nonconvex objectives. Neither Mathlib nor an open Mathlib PR has the
+  Robbins–Siegmund lemma or stochastic approximation (searched for Robbins, Siegmund, Robbins-Monro, almost
+  supermartingale, supermartingale convergence, nonnegative supermartingale, stochastic approximation, stochastic
+  gradient, SGD; only Ville's inequality, #45429, concerns nonnegative supermartingales); optlib and ReasBook have
+  no stochastic methods.
 - [x] quasi-Newton methods: the BFGS update (secant equation, positive definiteness under the curvature condition),
   global convergence for strongly convex functions with Wolfe steps, the Dennis–Moré characterization of
   superlinear convergence. Done in `QuasiNewton.lean`, citing [NW, Chapters 3, 6] by result (numbers checked against

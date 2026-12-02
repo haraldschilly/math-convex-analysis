@@ -95,3 +95,4 @@ import ConvexAnalysis.AcceleratedVariants
 import ConvexAnalysis.Lasso
 import ConvexAnalysis.LineSearch
 import ConvexAnalysis.QuasiNewton
+import ConvexAnalysis.StochasticGradient

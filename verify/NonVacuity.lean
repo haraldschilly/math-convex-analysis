@@ -1,4 +1,7 @@
 import ConvexAnalysis
+import Mathlib.Analysis.PSeries
+import Mathlib.Probability.BorelCantelli
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # Non-vacuity witnesses
@@ -174,7 +177,15 @@ with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k`
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
-`Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SubdifferentialCalculus`
+`Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `StochasticGradient` (SGD on `x²` on
+`ℝ` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` on the
+product of fair coins, with their natural filtration, from `x 0 = 1`: unbiasedness through
+`IsSGDSeq.condExp_inner_sub_ae_eq` and `IsSGDSeq.condExp_inner_gradient_ae_eq`;
+`IsSGDSeq.two_mul_sum_mul_integral_sub_le` and, for the steps `1 / (4 + k)`,
+`IsSGDSeq.ae_tendsto_of_strongConvexOn` (almost sure convergence through the Robbins–Siegmund
+lemma), `IsSGDSeq.integral_sub_le_div_of_pl` and `IsSGDSeq.frequently_integral_norm_sq_lt`; for
+the step `1/4`, `IsSGDSeq.integral_sub_le_of_pl_const` and
+`IsSGDSeq.sum_integral_norm_sq_le_of_const`), `SubdifferentialCalculus`
 (`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`,
 `subdifferential_abs_zero`, `subdifferential_norm_of_ne_zero`),
 `SubgradientExistence` (`ConvexFun.nonempty_subdifferential_of_mem_interior`), `SumRule`
@@ -189,7 +200,7 @@ with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 163 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 171 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -3246,5 +3257,297 @@ example : ((fun k ↦ dmA (k + 1) • e0 - 0) =o[atTop] fun k ↦ dmA k • e0 -
   ext i; fin_cases i <;> simp [dmB, inner_euclidean_two, norm_e1]
 
 end QuasiNewton
+
+section StochasticGradient
+
+open MeasureTheory ProbabilityTheory Topology Finset
+open scoped InnerProductSpace
+
+/-! The coin model: fair coins `ω k`, the Rademacher noise `ξ k ω = ±1`, their natural filtration,
+and SGD on `x²` with the noisy gradient `2 x k + ξ (k + 1)` from `x 0 = 1`. The noise is
+nondegenerate: every step is random. -/
+/-- Infinitely many fair coins. -/
+abbrev Coins := ℕ → Bool
+
+/-- A fair coin. -/
+noncomputable def coin : Measure Bool :=
+  (2 : ENNReal)⁻¹ • (Measure.dirac true + Measure.dirac false)
+
+instance : IsProbabilityMeasure coin :=
+  ⟨by simp [coin, ENNReal.inv_two_add_inv_two]⟩
+
+/-- The product of fair coins. -/
+noncomputable def coinMeasure : Measure Coins := Measure.infinitePi fun _ ↦ coin
+
+instance : IsProbabilityMeasure coinMeasure := by
+  unfold coinMeasure; infer_instance
+
+/-- The Rademacher sign of a coin. -/
+def rad (b : Bool) : ℝ := if b then 1 else -1
+
+/-- The `k`-th Rademacher noise. -/
+def ξ (k : ℕ) (ω : Coins) : ℝ := rad (ω k)
+
+/-- The sign of a coin is measurable. -/
+theorem measurable_rad : Measurable rad := measurable_of_countable _
+
+/-- The noise is measurable. -/
+theorem stronglyMeasurable_ξ (k : ℕ) : StronglyMeasurable (ξ k) :=
+  (measurable_rad.comp (measurable_pi_apply k)).stronglyMeasurable
+
+/-- The noise is a sign. -/
+theorem abs_ξ (k : ℕ) (ω : Coins) : |ξ k ω| = 1 := by
+  unfold ξ rad; split <;> simp
+
+/-- The filtration of the coins. -/
+noncomputable def coinFiltration : Filtration ℕ (inferInstance : MeasurableSpace Coins) :=
+  Filtration.natural ξ stronglyMeasurable_ξ
+
+/-- The noise has mean `0`. -/
+theorem integral_ξ (k : ℕ) : ∫ ω, ξ k ω ∂coinMeasure = 0 := by
+  have h := integral_map (μ := coinMeasure) (measurable_pi_apply k).aemeasurable
+    (measurable_rad.aestronglyMeasurable (μ := coinMeasure.map (fun ω : Coins ↦ ω k)))
+  unfold coinMeasure at h ⊢
+  rw [Measure.infinitePi_map_eval] at h
+  simp only [ξ]
+  rw [← h, coin, integral_smul_measure, integral_add_measure (Integrable.of_finite)
+    (Integrable.of_finite)]
+  simp [rad]
+
+/-- The noise of step `k + 1` is independent of the past: `E[ξ (k + 1) | ℱ k] = 0`. -/
+theorem condExp_ξ (k : ℕ) :
+    coinMeasure[ξ (k + 1) | coinFiltration k] =ᵐ[coinMeasure] 0 := by
+  have hind' : iIndepFun (fun i (ω : Coins) ↦ rad (ω i)) (Measure.infinitePi fun _ ↦ coin) :=
+    iIndepFun_infinitePi (P := fun _ ↦ coin) (X := fun _ ↦ rad) fun _ ↦ measurable_rad
+  have hind : iIndepFun ξ coinMeasure := hind'
+  filter_upwards [hind.condExp_natural_ae_eq_of_lt stronglyMeasurable_ξ (Nat.lt_succ_self k)]
+    with ω h
+  exact h.trans (by rw [integral_ξ]; rfl)
+
+
+
+/-- SGD on `x²` with the noisy gradient `2 x + ξ (k + 1)` from `x 0 = 1`. -/
+noncomputable def coinIter (α : ℕ → ℝ) : ℕ → Coins → ℝ
+  | 0 => fun _ ↦ 1
+  | k + 1 => fun ω ↦ coinIter α k ω - α k * (2 * coinIter α k ω + ξ (k + 1) ω)
+
+/-- The noisy gradient `2 x k + ξ (k + 1)` of `x²`. -/
+noncomputable def coinDir (α : ℕ → ℝ) (k : ℕ) (ω : Coins) : ℝ :=
+  2 * coinIter α k ω + ξ (k + 1) ω
+
+variable {α : ℕ → ℝ}
+
+/-- The iterates stay in `[-1, 1]` for steps in `[0, 1/2]`. -/
+theorem abs_coinIter_le (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) (ω : Coins) :
+    |coinIter α k ω| ≤ 1 := by
+  induction k with
+  | zero => simp [coinIter]
+  | succ k ih =>
+    simp only [coinIter]
+    have e : coinIter α k ω - α k * (2 * coinIter α k ω + ξ (k + 1) ω) =
+        (1 - 2 * α k) * coinIter α k ω - α k * ξ (k + 1) ω := by ring
+    rw [e]
+    obtain ⟨h0, h1⟩ := hα k
+    calc |(1 - 2 * α k) * coinIter α k ω - α k * ξ (k + 1) ω|
+        ≤ |(1 - 2 * α k) * coinIter α k ω| + |α k * ξ (k + 1) ω| := abs_sub _ _
+      _ = (1 - 2 * α k) * |coinIter α k ω| + α k := by
+          rw [abs_mul, abs_mul, abs_ξ, abs_of_nonneg (by linarith), abs_of_nonneg h0, mul_one]
+      _ ≤ 1 := by nlinarith
+
+/-- The noisy gradients stay in `[-3, 3]`. -/
+theorem abs_coinDir_le (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) (ω : Coins) :
+    |coinDir α k ω| ≤ 3 := by
+  have h1 := abs_coinIter_le hα k ω
+  have h2 := abs_ξ (k + 1) ω
+  calc |coinDir α k ω| ≤ |2 * coinIter α k ω| + |ξ (k + 1) ω| := abs_add_le _ _
+    _ ≤ 3 := by rw [abs_mul, h2]; norm_num; linarith
+
+/-- The iterates are adapted. -/
+theorem stronglyMeasurable_coinIter (k : ℕ) :
+    StronglyMeasurable[coinFiltration k] (coinIter α k) := by
+  induction k with
+  | zero => exact stronglyMeasurable_const
+  | succ k ih =>
+    have hξ : StronglyMeasurable[coinFiltration (k + 1)] (ξ (k + 1)) :=
+      Filtration.stronglyAdapted_natural stronglyMeasurable_ξ (k + 1)
+    have ih' := ih.mono (coinFiltration.mono k.le_succ)
+    exact ih'.sub (((ih'.const_mul 2).add hξ).const_mul (α k))
+
+/-- The noisy gradient of step `k` is `ℱ (k + 1)`-measurable. -/
+theorem stronglyMeasurable_coinDir (k : ℕ) :
+    StronglyMeasurable[coinFiltration (k + 1)] (coinDir α k) :=
+  (((stronglyMeasurable_coinIter k).mono (coinFiltration.mono k.le_succ)).const_mul 2).add
+    (Filtration.stronglyAdapted_natural stronglyMeasurable_ξ (k + 1))
+
+/-- The coin model is a run of the stochastic gradient method. -/
+theorem isSGDSeq_coin (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) :
+    IsSGDSeq coinFiltration coinMeasure α (coinIter α) (coinDir α) where
+  step k := by funext ω; simp [coinIter, coinDir]
+  stronglyMeasurable_zero := stronglyMeasurable_coinIter 0
+  stronglyMeasurable_dir k := stronglyMeasurable_coinDir k
+  memLp_zero := memLp_const 1
+  memLp_dir k := MemLp.of_bound ((stronglyMeasurable_coinDir k).mono
+    (coinFiltration.le _)).aestronglyMeasurable 3
+    (ae_of_all _ fun ω ↦ by rw [Real.norm_eq_abs]; exact abs_coinDir_le hα k ω)
+
+/-- The noisy gradient is unbiased: `E[g k | ℱ k] = 2 x k`. -/
+theorem condExp_coinDir (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    coinMeasure[coinDir α k | coinFiltration k] =ᵐ[coinMeasure]
+      fun ω ↦ 2 * coinIter α k ω := by
+  have e : coinDir α k = (fun ω ↦ 2 * coinIter α k ω) + ξ (k + 1) := rfl
+  have hm : StronglyMeasurable[coinFiltration k] fun ω ↦ 2 * coinIter α k ω :=
+    (stronglyMeasurable_coinIter k).const_mul 2
+  have hi1 : Integrable (fun ω ↦ 2 * coinIter α k ω) coinMeasure :=
+    Integrable.of_bound (hm.mono (coinFiltration.le k)).aestronglyMeasurable 2
+      (ae_of_all _ fun ω ↦ by
+        rw [Real.norm_eq_abs, abs_mul]; norm_num; exact abs_coinIter_le hα k ω)
+  have hi2 : Integrable (ξ (k + 1)) coinMeasure :=
+    Integrable.of_bound (stronglyMeasurable_ξ _).aestronglyMeasurable 1
+      (ae_of_all _ fun ω ↦ by rw [Real.norm_eq_abs, abs_ξ])
+  rw [e]
+  filter_upwards [condExp_add hi1 hi2 (coinFiltration k), condExp_ξ k] with ω h1 h2
+  rw [h1, Pi.add_apply, h2, condExp_of_stronglyMeasurable (coinFiltration.le k) hm hi1]
+  simp
+
+/-- The second moment of the noisy gradient: `E[g k² | ℱ k] ≤ 2 + 2 (2 x k)²`. -/
+theorem condExp_coinDir_sq_le (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    coinMeasure[fun ω ↦ ‖coinDir α k ω‖ ^ 2 | coinFiltration k] ≤ᵐ[coinMeasure]
+      fun ω ↦ 2 + 2 * ‖2 * coinIter α k ω‖ ^ 2 := by
+  have hm : StronglyMeasurable[coinFiltration k] fun ω ↦ 2 + 2 * ‖2 * coinIter α k ω‖ ^ 2 :=
+    stronglyMeasurable_const.add
+      ((((stronglyMeasurable_coinIter k).const_mul 2).norm.pow 2).const_mul 2)
+  have hi : Integrable (fun ω ↦ 2 + 2 * ‖2 * coinIter α k ω‖ ^ 2) coinMeasure :=
+    Integrable.of_bound (hm.mono (coinFiltration.le k)).aestronglyMeasurable 10
+      (ae_of_all _ fun ω ↦ by
+        have := abs_coinIter_le hα k ω
+        rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity), sq_abs]
+        nlinarith [abs_nonneg (coinIter α k ω), sq_abs (coinIter α k ω)])
+  have hg := ((isSGDSeq_coin hα).integrable_norm_dir_sq k)
+  have hle : (fun ω ↦ ‖coinDir α k ω‖ ^ 2) ≤ᵐ[coinMeasure]
+      fun ω ↦ 2 + 2 * ‖2 * coinIter α k ω‖ ^ 2 := ae_of_all _ fun ω ↦ by
+    have h := abs_ξ (k + 1) ω
+    simp only [coinDir, Real.norm_eq_abs, sq_abs]
+    nlinarith [sq_abs (ξ (k + 1) ω), sq_nonneg (2 * coinIter α k ω - ξ (k + 1) ω)]
+  filter_upwards [condExp_mono (m := coinFiltration k) hg hi hle] with ω h
+  rwa [condExp_of_stronglyMeasurable (coinFiltration.le k) hm hi] at h
+
+/-- `2 x` is a subgradient of `x²` at `x`. -/
+theorem sq_hasSubgradientAt_two_mul (x : ℝ) :
+    HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (2 * x) x :=
+  hasSubgradientAt_coe_iff.2 fun y ↦ by
+    rw [real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial]
+    simp only [RCLike.re_to_real]
+    nlinarith [sq_nonneg (y - x)]
+
+/-- The steps `1 / (4 + k)`. -/
+noncomputable def dimStep (k : ℕ) : ℝ := 1 / (4 + k)
+
+/-- The steps `1 / (4 + k)` lie in `[0, 1/2]`. -/
+theorem dimStep_mem (k : ℕ) : 0 ≤ dimStep k ∧ dimStep k ≤ 1 / 2 := by
+  unfold dimStep
+  refine ⟨by positivity, ?_⟩
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  linarith
+
+/-- `∑ 1 / (4 + k)² < ∞`. -/
+theorem summable_dimStep_sq : Summable fun k ↦ dimStep k ^ 2 := by
+  have h := (summable_nat_add_iff 4).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+  refine h.congr fun k ↦ ?_
+  simp only [dimStep, Nat.cast_add, div_pow, one_pow]
+  ring_nf
+
+/-- `∑ 1 / (4 + k) = ∞`. -/
+theorem not_summable_dimStep : ¬Summable dimStep := by
+  intro h
+  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 4).1 (h.congr fun k ↦ ?_))
+  simp only [dimStep, Nat.cast_add]
+  ring_nf
+
+/-- The step `1/4` lies in `[0, 1/2]`. -/
+theorem constStep_mem (k : ℕ) : 0 ≤ (fun _ : ℕ ↦ (1 / 4 : ℝ)) k ∧
+    (fun _ : ℕ ↦ (1 / 4 : ℝ)) k ≤ 1 / 2 := by norm_num
+
+/-- The stochastic subgradient method on `x²` with Rademacher noise
+[NJLS, Section 2.2][NemirovskiJuditskyLanShapiro2009]. -/
+example (N : ℕ) :
+    2 * ∑ k ∈ range N, dimStep k * (∫ ω, coinIter dimStep k ω ^ 2 ∂coinMeasure - 0 ^ 2) ≤
+      ∫ ω, ‖coinIter dimStep 0 ω - 0‖ ^ 2 ∂coinMeasure + 3 ^ 2 * ∑ k ∈ range N, dimStep k ^ 2 :=
+  (isSGDSeq_coin dimStep_mem).two_mul_sum_mul_integral_sub_le (fun k ↦ (dimStep_mem k).1)
+    (f := fun y ↦ y ^ 2) (by fun_prop) (u := fun k ω ↦ 2 * coinIter dimStep k ω)
+    (fun k ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq
+    (fun k ↦ (isSGDSeq_coin dimStep_mem).condExp_inner_sub_ae_eq 0 (condExp_coinDir dimStep_mem k))
+    (fun k ↦ by
+      have h := integral_mono ((isSGDSeq_coin dimStep_mem).integrable_norm_dir_sq k)
+        (integrable_const (3 ^ 2 : ℝ)) fun ω ↦ by
+          have := abs_coinDir_le dimStep_mem k ω
+          rw [Real.norm_eq_abs, sq_abs]
+          nlinarith [abs_nonneg (coinDir dimStep k ω), sq_abs (coinDir dimStep k ω)]
+      simpa using h) N
+
+/-- **SGD converges almost surely** on `x²` with Rademacher noise and steps `1 / (4 + k)`
+(Robbins–Siegmund). -/
+example : ∀ᵐ ω ∂coinMeasure, Tendsto (fun k ↦ coinIter dimStep k ω) atTop (𝓝 0) :=
+  (isSGDSeq_coin dimStep_mem).ae_tendsto_of_strongConvexOn (fun k ↦ (dimStep_mem k).1)
+    summable_dimStep_sq not_summable_dimStep sq_strongConvex two_pos
+    (u := fun k ω ↦ 2 * coinIter dimStep k ω) (fun k ω ↦ sq_hasSubgradientAt_two_mul _)
+    isMinOn_sq (A := 8) (B := 2) (by norm_num) (by norm_num)
+    (fun k ↦ (isSGDSeq_coin dimStep_mem).condExp_inner_sub_ae_eq 0 (condExp_coinDir dimStep_mem k))
+    (fun k ↦ by
+      filter_upwards [condExp_coinDir_sq_le dimStep_mem k] with ω h
+      simp only [sub_zero, Real.norm_eq_abs, abs_mul, mul_pow] at h ⊢
+      norm_num at h ⊢
+      linarith)
+
+/-- [BCN, (4.7a)][BottouCurtisNocedal2018] with `μ = 1` for the coin model. -/
+theorem coin_hdesc (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    ∀ᵐ ω ∂coinMeasure, 1 * ‖2 * coinIter α k ω‖ ^ 2 ≤
+      coinMeasure[fun ω ↦ ⟪2 * coinIter α k ω, coinDir α k ω⟫_ℝ | coinFiltration k] ω := by
+  filter_upwards [(isSGDSeq_coin hα).condExp_inner_gradient_ae_eq (f' := fun y ↦ 2 * y)
+    (by norm_num : (0 : ℝ) ≤ 2) two_mul_lipschitz (condExp_coinDir hα k)] with ω h
+  rw [h, one_mul]
+
+/-- **SGD with a fixed step converges linearly to a noise floor** [BCN, Theorem 4.6][BCN]:
+`x²` with Rademacher noise, step `1/4`. -/
+example (k : ℕ) : ∫ ω, coinIter (fun _ ↦ 1 / 4) k ω ^ 2 ∂coinMeasure - 0 ≤
+    1 / 4 * 2 * 2 / (2 * 2 * 1) + (1 - 1 / 4 * 2 * 1) ^ k *
+      (∫ ω, coinIter (fun _ ↦ 1 / 4) 0 ω ^ 2 ∂coinMeasure - 0 - 1 / 4 * 2 * 2 / (2 * 2 * 1)) :=
+  (isSGDSeq_coin constStep_mem).integral_sub_le_of_pl_const (f := fun y ↦ y ^ 2)
+    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (c := 2) (fs := 0)
+    two_pos (fun y ↦ by rw [Real.norm_eq_abs, sq_abs]; nlinarith) (μ := 1) (M := 2) (MG := 2)
+    one_pos (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num)
+    (by norm_num) (by norm_num) k
+
+/-- **SGD with diminishing steps has the rate `O(1 / k)`** [BCN, Theorem 4.7][BCN]: `x²` with
+Rademacher noise, steps `1 / (4 + k)`. -/
+example (k : ℕ) : ∫ ω, coinIter dimStep k ω ^ 2 ∂coinMeasure - 0 ≤
+    max (1 ^ 2 * 2 * 2 / (2 * (1 * 2 * 1 - 1)))
+      (4 * (∫ ω, coinIter dimStep 0 ω ^ 2 ∂coinMeasure - 0)) / (4 + k) :=
+  (isSGDSeq_coin dimStep_mem).integral_sub_le_div_of_pl (f := fun y ↦ y ^ 2)
+    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (c := 2) (fs := 0)
+    two_pos (fun y ↦ by rw [Real.norm_eq_abs, sq_abs]; nlinarith) (μ := 1) (M := 2) (MG := 2)
+    one_pos (by norm_num) (coin_hdesc dimStep_mem) (condExp_coinDir_sq_le dimStep_mem)
+    (β := 1) (γ := 4) (fun k ↦ rfl) (by norm_num) (by norm_num) (by norm_num) (by norm_num) k
+
+/-- **SGD for nonconvex objectives** [BCN, Theorem 4.9][BCN], applied to `x²` with Rademacher
+noise and steps `1 / (4 + k)`: `E (2 x k)² < ε` infinitely often. -/
+example {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ k in atTop, ∫ ω, ‖2 * coinIter dimStep k ω‖ ^ 2 ∂coinMeasure < ε :=
+  (isSGDSeq_coin dimStep_mem).frequently_integral_norm_sq_lt (f := fun y ↦ y ^ 2)
+    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (finf := 0)
+    (fun k ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos (by norm_num)
+    (coin_hdesc dimStep_mem) (condExp_coinDir_sq_le dimStep_mem) (fun k ↦ (dimStep_mem k).1)
+    summable_dimStep_sq not_summable_dimStep hε
+
+/-- [BCN, Theorem 4.8][BCN] for `x²` with Rademacher noise and step `1/4`. -/
+example (N : ℕ) : ∑ k ∈ range N, ∫ ω, ‖2 * coinIter (fun _ ↦ 1 / 4) k ω‖ ^ 2 ∂coinMeasure ≤
+    N * (1 / 4) * 2 * 2 / 1 + 2 * (∫ ω, coinIter (fun _ ↦ 1 / 4) 0 ω ^ 2 ∂coinMeasure - 0) /
+      (1 * (1 / 4)) :=
+  (isSGDSeq_coin constStep_mem).sum_integral_norm_sq_le_of_const (f := fun y ↦ y ^ 2)
+    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (finf := 0)
+    (fun k ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos
+    (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num) (by norm_num) N
+
+end StochasticGradient
 
 end NonVacuity
