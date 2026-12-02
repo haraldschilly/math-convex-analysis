@@ -209,17 +209,9 @@ theorem eval_abs_of (ha : a.toArithExpr.eval x = s) :
     (sqrt (pow a 2)).toArithExpr.eval x = |s| := by
   rw [← Real.sqrt_sq_eq_abs, ← ha]; rfl
 
-/-- The maximum `max e₁ e₂ = (e₁ + e₂ + |e₁ - e₂|) / 2`, with the absolute value written as in
-`ConvexAnalysis.RatArithExpr.eval_abs_of`. `ConvexAnalysis.ArithExpr` has no maximum; this form
-lets the reification handle `max`, for example ReLU `max t 0`. -/
-protected def max (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
-  mul (const (1 / 2)) (add (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
-
-/-- The minimum `min e₁ e₂ = (e₁ + e₂ - |e₁ - e₂|) / 2`. -/
-protected def min (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
-  mul (const (1 / 2)) (sub (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
-
-/-- The value of a maximum. -/
+/-- The value of a maximum, `max s t = (s + t + |s - t|) / 2`, with the absolute value as in
+`ConvexAnalysis.RatArithExpr.eval_abs_of`; the symbolic derivative of this form is undefined where
+`s = t`. -/
 theorem eval_max_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x = t) :
     (RatArithExpr.max a b).toArithExpr.eval x = max s t := by
   rw [RatArithExpr.max, eval_mul_of (eval_const_of x (c := 1 / 2) (by norm_num))
@@ -228,7 +220,8 @@ theorem eval_max_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x =
   · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]; ring
   · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]; ring
 
-/-- The value of a minimum. -/
+/-- The value of a minimum, `min s t = (s + t - |s - t|) / 2`; the symbolic derivative of this
+form is undefined where `s = t`. -/
 theorem eval_min_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x = t) :
     (RatArithExpr.min a b).toArithExpr.eval x = min s t := by
   rw [RatArithExpr.min, eval_mul_of (eval_const_of x (c := 1 / 2) (by norm_num))
@@ -867,12 +860,9 @@ partial def reify (N : ℕ) (vars : Vars) (v : Expr) (t : Expr) (fuel : ℕ := 6
     return (.sqrt (.pow va 2), ← mkAppM ``RatArithExpr.sqrt
       #[← mkAppM ``RatArithExpr.pow #[ea, mkNatLit 2]], ← mkAppM ``RatArithExpr.eval_abs_of #[pa])
   | (``Max.max, #[_, _, a, b]) =>
-    -- the value of `RatArithExpr.max`, which is not available at `meta` level
-    bin (fun e₁ e₂ ↦ .mul (.const (1 / 2)) (.add (.add e₁ e₂) (.sqrt (.pow (e₁.sub e₂) 2))))
-      ``RatArithExpr.max ``RatArithExpr.eval_max_of a b
+    bin RatArithExpr.max ``RatArithExpr.max ``RatArithExpr.eval_max_of a b
   | (``Min.min, #[_, _, a, b]) =>
-    bin (fun e₁ e₂ ↦ .mul (.const (1 / 2)) ((e₁.add e₂).sub (.sqrt (.pow (e₁.sub e₂) 2))))
-      ``RatArithExpr.min ``RatArithExpr.eval_min_of a b
+    bin RatArithExpr.min ``RatArithExpr.min ``RatArithExpr.eval_min_of a b
   | (``HPow.hPow, #[_, β, _, _, a, k]) => do
     unless ← isReal a do unsupported
     let β ← whnfR β

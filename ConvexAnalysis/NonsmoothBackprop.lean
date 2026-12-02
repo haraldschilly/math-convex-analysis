@@ -49,6 +49,7 @@ have it.
   `EuclideanSpace ℝ (ι n)` (`ConvexAnalysis.separableActivation` is in `ProxActivation.lean`).
 * `ConvexAnalysis.jacobianProduct W d n`: the product `diag (d (n-1)) W (n-1) ⋯ diag (d 0) W 0`
   for given diagonal values `d k i`, a `ConvexAnalysis.linearNetwork`.
+* `ConvexAnalysis.matrixWeight A`: the weights `x ↦ A k x` of matrices `A k`.
 * `ConvexAnalysis.backprop W b σ σ' n x`: backpropagation with the chosen derivatives `σ' k i` of
   the activations, the Jacobian product with `d k i = σ' k i (y_k i)` at the pre-activations `y_k`.
 * `ConvexAnalysis.paramNetwork x A σ n`, `ConvexAnalysis.paramBackprop x A σ σ' n`: a network
@@ -172,9 +173,10 @@ covers them (searched on 2026-12-02 for "relu", "level set fderiv", "density poi
 differentiation", "backpropagation", "tangentConeAt density", "uniqueDiffWithinAt ae").
 
 Conservative fields and their chain rule along absolutely continuous curves are in
-`ConservativeField.lean`. Not formalized: arbitrary locally Lipschitz activations (see above), the
-finite union of manifolds of [BoltePauwels2021], and the matrix form of the Jacobian product for
-interval bound propagation.
+`ConservativeField.lean`; the matrix form of the Jacobian product for weights
+`ConvexAnalysis.matrixWeight A` is `ConvexAnalysis.jacobianProduct_matrixWeight` in
+`NetworkVerification.lean`. Not formalized: arbitrary locally Lipschitz activations (see above)
+and the finite union of manifolds of [BoltePauwels2021].
 
 ## References
 
@@ -535,6 +537,19 @@ universe u
 variable {ι : ℕ → Type u} [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n)]
   {W : ∀ n, EuclideanSpace ℝ (ι n) →L[ℝ] EuclideanSpace ℝ (ι (n + 1))}
   {b : ∀ n, EuclideanSpace ℝ (ι (n + 1))} {σ σ' : ∀ n, ι (n + 1) → ℝ → ℝ}
+
+/-- The weight `x ↦ A k x` on `EuclideanSpace ℝ (ι k)` of a matrix `A k`. The matrix form of
+`ConvexAnalysis.jacobianProduct` and `ConvexAnalysis.backprop` for these weights is
+`ConvexAnalysis.jacobianProduct_matrixWeight` in `NetworkVerification.lean`. -/
+noncomputable def matrixWeight (A : ∀ k, Matrix (ι (k + 1)) (ι k) ℝ) (k : ℕ) :
+    EuclideanSpace ℝ (ι k) →L[ℝ] EuclideanSpace ℝ (ι (k + 1)) :=
+  LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin (A k))
+
+/-- The coordinates of `ConvexAnalysis.matrixWeight`. -/
+theorem ofLp_matrixWeight_apply (A : ∀ k, Matrix (ι (k + 1)) (ι k) ℝ) (k : ℕ)
+    (x : EuclideanSpace ℝ (ι k)) :
+    WithLp.ofLp (matrixWeight A k x) = (A k).mulVec (WithLp.ofLp x) :=
+  rfl
 
 /-- The **pre-activation** `W n x_n + b n` of layer `n` of the network with separable activations
 `σ k`, where `x_n` is the output of the first `n` layers. -/
@@ -973,12 +988,16 @@ abbrev width : ℕ → ℕ
   | 1 => 2
   | _ => 1
 
+/-- The weight matrices of the network `x ↦ relu x - relu (-x)`: `(1, -1)ᵀ`, then `(1, -1)`. -/
+def weightMatrix : ∀ n, Matrix (Fin (width (n + 1))) (Fin (width n)) ℝ
+  | 0 => !![1; -1]
+  | 1 => !![1, -1]
+  | _ + 2 => 0
+
 /-- The weights of the network `x ↦ relu x - relu (-x)`: `x ↦ (x, -x)`, then `(a, c) ↦ a - c`. -/
 noncomputable def weight : ∀ n,
-    EuclideanSpace ℝ (Fin (width n)) →L[ℝ] EuclideanSpace ℝ (Fin (width (n + 1)))
-  | 0 => LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin !![(1 : ℝ); -1])
-  | 1 => LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin !![(1 : ℝ), -1])
-  | _ + 2 => 0
+    EuclideanSpace ℝ (Fin (width n)) →L[ℝ] EuclideanSpace ℝ (Fin (width (n + 1))) :=
+  matrixWeight (ι := fun n ↦ Fin (width n)) weightMatrix
 
 /-- The activations of the network `x ↦ relu x - relu (-x)`: ReLU in layer `0`, the identity
 after it. -/
@@ -1002,7 +1021,7 @@ theorem network_apply (x : EuclideanSpace ℝ (Fin 1)) :
   rw [e]
   ext i
   fin_cases i
-  simp [weight, activation, Matrix.mulVec, dotProduct]
+  simp [weight, matrixWeight, weightMatrix, activation, Matrix.mulVec, dotProduct]
   change ∑ j : Fin 2, ![(1 : ℝ), -1] j *
     max (∑ k : Fin 1, Matrix.vecCons (1 : ℝ) (fun _ ↦ -1) j * x k) 0 = x 0
   simp only [Fin.sum_univ_two, Fin.sum_univ_one]
@@ -1017,8 +1036,8 @@ theorem backprop_eq_apply (s : ℝ) (v : EuclideanSpace ℝ (Fin 1)) :
     backprop weight (fun _ ↦ 0) activation (activationDeriv s) 2 0 v = (2 * s) • v := by
   ext i
   fin_cases i
-  simp [backprop, jacobianProduct, preactivation, weight, activationDeriv, Matrix.mulVec,
-    dotProduct, reluDeriv]
+  simp [backprop, jacobianProduct, preactivation, weight, matrixWeight, weightMatrix,
+    activationDeriv, Matrix.mulVec, dotProduct, reluDeriv]
   change ∑ j : Fin 2, _ = _
   simp only [Fin.sum_univ_two]
   change _ * (s * ∑ k : Fin 1, _) + _ * (s * ∑ k : Fin 1, _) = _

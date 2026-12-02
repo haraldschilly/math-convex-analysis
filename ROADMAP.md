@@ -736,7 +736,10 @@ added once checked against the book.
 Forward and backward propagation through layered networks, seen through convex analysis and nonsmooth calculus.
 Smooth reverse-mode differentiation (backpropagation computes the adjoint of the derivative) and certificate
 checking for interval and linear bound propagation are formalized in TorchLean (arXiv 2602.22631); this milestone
-covers what it leaves open: activations as proximal operators, equilibrium networks, and backpropagation at kinks.
+covers what it leaves open: activations as proximal operators, equilibrium networks, backpropagation at kinks and
+conservative fields. It also redoes interval bound propagation, for robustness certificates of this library's
+`layeredNetwork` (the networks of the Lipschitz certificates and of backpropagation), checked by the kernel instead
+of compiled code.
 - [x] activation functions as proximal operators (`ProxActivation.lean`, after Combettes–Pesquet 2020, "Deep neural
   network structures solving variational inequalities", Section 2): `IsProx R` (`x - R x ∈ ∂f (R x)` for a proper
   lsc convex `f`; equal to `R = prox f` in complete spaces, `isProx_iff_exists_prox_eq`) and `IsProxActivation R`
@@ -910,34 +913,39 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   continuous functions, the FTC and Rademacher's theorem but no conservative fields; no open PR covers them (open PR
   #44098: a translation lemma for absolute continuity, contained in `comp_mul_add`)
 - [x] kernel-checked robustness bounds for small networks (`NetworkVerification.lean`): networks with matrix weights,
-  `matrixWeight A` on `EuclideanSpace ℝ (ι k)` and `matrixWeightPi A` on `ι k → ℝ` with the sup norm, both equal to
-  `matrixNetwork A c σ` (the layers `x ↦ (σ k i ((A k x + c k) i))ᵢ` over any linearly ordered ring, computable over
-  `ℚ`); **the matrix form of backpropagation** (`jacobianProduct_matrixWeight`, `backprop_matrixWeight`: the matrix
-  `jacobianMatrix A d n = diag (d (n-1)) A (n-1) ⋯ diag (d 0) A 0` at the pre-activations `A k x_k + c k`, entries by
-  `jacobianMatrix_succ_apply`); **interval bound propagation** [Gowal et al. 2018, Section 3, (5)–(7)]: the image
-  box `[A⁺ l + A⁻ u, A⁺ u + A⁻ l]` of a matrix (`mulVecBox`, its form with `A⁺ = max A 0`, `A⁻ = min A 0` in
-  `mulVecBox_fst`), monotone activations at the corners (`ibpLayer`), `ibp A c τ n B`, sound over any linearly
-  ordered ring (`matrixNetwork_mem_ibp`, `image_matrixNetwork_subset_ibp`, on Euclidean spaces
-  `ofLp_layeredNetwork_mem_ibp`), and over `ℚ` equal to the real computation with the cast data
-  (`matrixNetwork_ratCast`, `ibp_ratCast`; ReLU is exact over `ℚ`, so no rounding and no dyadics are needed);
-  the test `ibpRobustTest` with the last layer elided into the margin [(9)] and its soundness
-  (`matrixNetwork_lt_of_ibpRobustTest`, `layeredNetwork_lt_of_ibpRobustTest`); the Lipschitz route (a) of
-  [Combettes–Pesquet, Theorem 4.2] for the sup norm: `matrixLipschitzBound`, the recursion of
-  `networkLipschitzBound` with maximal absolute row sums (`rowSumNorm`, `norm_mulVecLin_le`), bounds it
-  (`networkLipschitzBound_matrixWeightPi_le`), and `lipschitzRobustTest` compares it with the margin at `x₀`
-  (`layeredNetwork_lt_of_lipschitzRobustTest`, with `isNormAveraged_pi`); a toy classifier `ℝ² → ℝ²` with three
-  hidden ReLU neurons (`ToyClassifier`): robust at `x₀ = (1/2, -1/4)` with radius `0.37` in the sup norm by IBP
-  (`network_one_lt_zero`, kernel time about `0.04` s), not with `3/8` (`network_tie`), with radius `1/6` by the
-  Lipschitz bound `33/4` (`networkPi_one_lt_zero`, about `0.03` s), and with radius `0.37` by `dyadic_bound` on
-  the explicit margin (`network_one_lt_zero_of_dyadicBound`, about `1.3` s with up to `3000` boxes); for this the
-  reification of `IntervalTactic.lean` now handles `max` and `min` as `(s + t ± |s - t|) / 2`. Not done: route (b),
-  interval enclosures of `backpropJacobians` over a box with `IsConservativeMap.norm_sub_le` (local Lipschitz
-  constants valid at kinks; needs bounds on the Euclidean operator norm of interval matrices or a sup-norm mean value
-  inequality, and the forward boxes of IBP to decide the sign of each pre-activation); linear relaxations
-  (CROWN/DeepPoly); outward rounding to dyadics for deep networks, where exact rationals grow. TorchLean (arXiv 2602.22631) has interval and
-  affine bound propagation and CROWN-style certificate checking over its own computation-graph semantics; the
-  difference here is that the tests are stated for this library's `layeredNetwork` and evaluated by the kernel. No
-  Mathlib PR covers neural networks or bound propagation (searched 2026-12-02)
+  `matrixWeight A` on `EuclideanSpace ℝ (ι k)` (in `NonsmoothBackprop.lean`, also used for `ReluSubReluNeg`) and
+  `matrixWeightPi A` on `ι k → ℝ` with the sup norm, both equal to `matrixNetwork A b σ` (the layers `x ↦ (σ k i ((A
+  k x + b k) i))ᵢ` over any ring, computable over `ℚ`); **the matrix form of backpropagation**
+  (`jacobianProduct_matrixWeight`, `backprop_matrixWeight`: the matrix `jacobianMatrix A d n = diag (d (n-1)) A (n-1)
+  ⋯ diag (d 0) A 0` at the pre-activations `A k x_k + b k`, entries by `jacobianMatrix_succ_apply`); **interval bound
+  propagation** [Gowal et al. 2018, Section 3, (5)–(7)]: the image box `[A⁺ l + A⁻ u, A⁺ u + A⁻ l]` of a matrix
+  (`mulVecBox`, with `A⁺ = max A 0`, `A⁻ = min A 0` in `mulVecBox_fst`; equivalent to the midpoint–radius form (6)),
+  monotone activations at the corners (`ibpLayer`), `ibp A b τ n B`, sound over any linearly ordered ring
+  (`matrixNetwork_mem_ibp`, `image_matrixNetwork_subset_ibp`, on Euclidean spaces `ofLp_layeredNetwork_mem_ibp`), and
+  over `ℚ` equal to the real computation with the cast data (`matrixNetwork_ratCast`, `ibp_ratCast`; ReLU is exact
+  over `ℚ`, so no rounding and no dyadics are needed); the test `ibpRobustTest` with the last layer elided into the
+  margin [(9)] and its soundness (`matrixNetwork_lt_of_ibpRobustTest`, `layeredNetwork_lt_of_ibpRobustTest`, for a
+  common strictly increasing last activation, the identity for logits; closed balls, where Gowal et al. take open
+  ones); the Lipschitz route (a) of [Combettes–Pesquet, Theorem 4.2] for the sup norm: `matrixLipschitzBound`, the
+  recursion of `networkLipschitzBound` with maximal absolute row sums, equal to it (`norm_mulVecLin_eq` from
+  Mathlib's `Matrix.linfty_opNorm_eq_opNorm`, `networkLipschitzBound_matrixWeightPi`), and `lipschitzRobustTest`
+  compares it with the margin at `x₀` (`layeredNetwork_lt_of_lipschitzRobustTest`, with `isNormAveraged_pi`); a toy
+  classifier `ℝ² → ℝ²` with three hidden ReLU neurons (`ToyClassifier`, on Euclidean space and on `Fin 2 → ℝ`,
+  related by `networkPi_ofLp`): robust at `x₀ = (1/2, -1/4)` with radius `0.37` in the sup norm by IBP
+  (`network_one_lt_zero`, kernel time about `0.04` s; IBP is exact here, its lower bound `3/2 - 4 ε` certifies every
+  `ε < 3/8`), not with `3/8` (`network_tie`; the failing tests are kernel-checked examples), with radius `1/6` by the
+  Lipschitz bound `33/4` (`networkPi_one_lt_zero`, `network_one_lt_zero_by_lipschitz`, about `0.03` s), and with
+  radius `0.37` by `dyadic_bound` on the explicit margin (`network_one_lt_zero_by_dyadicBound`, about `1.3` s with up
+  to `3000` boxes); for this the reification of `IntervalTactic.lean` handles `max` and `min` as `(s + t ± |s - t|) /
+  2` (`RatArithExpr.max`, `RatArithExpr.min` in `IntervalDyadic.lean`). Not done: route (b), interval enclosures of
+  `backpropJacobians` over a box with `IsConservativeMap.norm_sub_le` (local Lipschitz constants valid at kinks;
+  needs bounds on the Euclidean operator norm of interval matrices or a sup-norm mean value inequality, and the
+  forward boxes of IBP to decide the sign of each pre-activation); linear relaxations (CROWN/DeepPoly); outward
+  rounding to dyadics and boxes materialized as vectors for deep networks. TorchLean (arXiv 2602.22631) proves IBP
+  sound for its own computation-graph semantics and checks IBP and CROWN-style certificates with a checker of the
+  same shape, run as compiled code (runtime floats for VNN-COMP); here the tests are stated for this library's
+  `layeredNetwork` and run in the kernel by `decide +kernel` on exact rationals. No Mathlib PR covers neural networks
+  or bound propagation (searched 2026-12-02)
 
 ## Checks against vacuous statements
 
@@ -1666,3 +1674,28 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   citations in the module docstring; (16) Corollary 2 in the faithful form; (17) conjunctions split, finite
   dimension and the junk value of `deriv` explained, `isCompact` for proper spaces, the remark on `D(0) = {0}` for
   `|·|`. Left: nothing.
+- 2026-12-02, M15 review: robustness certificates by interval bound propagation (`NetworkVerification.lean`, commit
+  `cb72276`). No wrong, unsound or vacuous statement; the kernel times were confirmed. Fixed: (1)
+  `NonsmoothBackprop.lean` points to `jacobianProduct_matrixWeight` instead of listing the matrix form as not done;
+  (2) the M15 introduction names conservative fields and the IBP certificates, and why IBP is redone here (on
+  `layeredNetwork`, checked by the kernel); (3) the comparison with TorchLean: it also proves IBP sound (its Section
+  2.4) and has checkers of the same shape, which run as compiled code (runtime floats for VNN-COMP), here under
+  `decide +kernel` on exact rationals; (4) the endpoint form is equivalent to the midpoint–radius form (6) of Gowal
+  et al.; their ball is open, ours closed; the ICCV version (doi:10.1109/ICCV.2019.00494, pp. 4841–4850, checked at
+  Crossref) in the bib entry; (5) the claimed equality of the matrix Lipschitz bound is now proved:
+  `norm_mulVecLin_eq` (from Mathlib's `Matrix.linfty_opNorm_eq_opNorm` and `Matrix.linfty_opNorm_def`) replaces
+  `norm_mulVecLin_le`, and `networkLipschitzBound_matrixWeightPi` is an equality without hypotheses; (6)
+  `networkPi_ofLp` relates the two forms of the toy classifier, and `network_one_lt_zero_by_lipschitz` states the
+  Lipschitz certificate for `network`; (7) the failing tests (IBP at `3/8`, Lipschitz at `2/11`) and the value `θ =
+  33/4` are kernel-checked examples, and the docstring says that IBP is exact on this network (lower bound `3/2 - 4
+  ε`); (8) the last layer may have any common strictly increasing activation; (9) the universe `Type` of the
+  Lipschitz section is explained, the biases are `b` as in `layeredNetwork W b R`, and the `dyadic_bound` route is
+  `network_one_lt_zero_by_dyadicBound`; (10) `RatArithExpr.max`, `RatArithExpr.min` moved to `IntervalDyadic.lean`
+  and are called by the meta code, so the compiled run and the kernel term cannot diverge; the symbolic derivative
+  fails at `s = t`; (11) the `erw` for sums over `Fin (width k)` stays, with a comment (rewriting `Finset.univ` by
+  `rfl` does not change the type index of the sum); (12) the performance note says that the cost can grow like the
+  product of the widths and that deeper networks need materialized vectors; (13) `matrixWeight` and
+  `ofLp_matrixWeight_apply` moved to `NonsmoothBackprop.lean`, where `ReluSubReluNeg.weight` is now `matrixWeight` of
+  `ReluSubReluNeg.weightMatrix`. Left: `hα` in the Lipschitz test is kept (implied by `hσ` except for empty layers);
+  `lipschitzWith_relu` keeps its one-line proof from Mathlib (deriving it from `isProxActivation_relu` would add a
+  dependency and no simplification). With this, M15 is complete.

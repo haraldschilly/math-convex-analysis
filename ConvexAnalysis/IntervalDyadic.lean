@@ -375,6 +375,16 @@ def sub (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι := add e₁ (neg e₂)
 /-- The quotient `e₁ / e₂ = e₁ * e₂⁻¹`. -/
 def div (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι := mul e₁ (inv e₂)
 
+/-- The maximum `max e₁ e₂ = (e₁ + e₂ + √((e₁ - e₂)²)) / 2`. `ConvexAnalysis.ArithExpr` has no
+maximum or absolute value; this form lets the reification of `ConvexAnalysis.IntervalTactic`
+handle `max`, for example ReLU `max t 0`. -/
+protected def max (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
+  mul (const (1 / 2)) (add (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
+
+/-- The minimum `min e₁ e₂ = (e₁ + e₂ - √((e₁ - e₂)²)) / 2`. -/
+protected def min (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
+  mul (const (1 / 2)) (sub (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
+
 /-- The notation `e₁ + e₂` for `RatArithExpr.add`. -/
 instance : Add (RatArithExpr ι) := ⟨add⟩
 /-- The notation `-e` for `RatArithExpr.neg`. -/
