@@ -182,6 +182,7 @@ Open Mathlib pull requests the library follows:
 | PR | Content | When it lands |
 |---|---|---|
 | #45868 | subgradients along a bilinear pairing | our names already match; bridge lemma |
+| #39168 | subgradients of `\|·\|` and `ℓ¹` (`IsAbsSubgradient`) | bridge from `subdifferential_abs_*` |
 | #41494 | first-order convexity inequalities | our statements match; use Mathlib's |
 | #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |

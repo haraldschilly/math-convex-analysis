@@ -78,7 +78,21 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
   `g = 0`, `f (x (N + 1)) - f z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` for every `z`.
 * `ConvexAnalysis.subgradientMethod_le` and its corollaries: the **subgradient method**
   `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`: the best iterate satisfies
-  `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant and diminishing step sizes.
+  `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`; constant steps; convergence of the best
+  value under `∑ t k = ∞` and `∑_{k < N} t k² / ∑_{k < N} t k → 0`
+  (`ConvexAnalysis.exists_subgradientMethod_lt_of_tendsto_div`, [Beck, Theorem 8.25][Beck]), in
+  particular for `t k → 0` (`ConvexAnalysis.exists_subgradientMethod_lt_of_tendsto_zero`,
+  `ConvexAnalysis.subgradientMethod_tendsto_inf'_of_tendsto_zero`) and for square-summable steps;
+  normalized steps of length `h k = t k ‖u k‖`, with the bound
+  `G (‖x 0 - y‖² + ∑ h k²) / (2 ∑ h k)`
+  (`ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq`,
+  [Nesterov, Theorem 3.2.2][Nesterov]), the fixed length `h k = s` with
+  `G ‖x 0 - y‖² / (2 N s) + G s / 2`
+  (`ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq_const`), and `h k → 0`, `∑ h k = ∞`.
+* `ConvexAnalysis.lipschitzWith_iff_norm_le`: a continuous convex `f : H → ℝ` is `K`-Lipschitz
+  iff its subgradients are bounded by `K` ([Beck, Theorem 3.61][Beck]), with the form on open sets
+  `ConvexAnalysis.lipschitzOnWith_iff_norm_le`; so `G` in the subgradient method is the Lipschitz
+  constant.
 
 In the rates for ISTA, gradient descent, the proximal point method and the subgradient method the
 comparison point `y` is arbitrary; for a minimizer they are the usual rates for `F - min F`. FISTA
@@ -104,15 +118,24 @@ ISTA (`ista_`) is the proximal gradient method with a step `0 < γ ≤ 1 / L`; t
 with steps up to `2 / L`, which needs cocoercivity, is called forward–backward (`forwardBackward_`,
 in `Cocoercive.lean` and `IterateConvergence.lean`).
 
+The subgradient method takes the subgradients `u k` and steps `t k` as data; normalized steps
+are the hypothesis `t k ‖u k‖ = h k`, so `u k = 0` (a minimizer reached) is excluded for
+`h k > 0`, where Nesterov's scheme would divide by `0`. optlib's
+`Optlib/Algorithm/SubgradientMethod.lean` (diminishing steps, fixed distance, Lipschitz iff
+bounded subgradients) is covered in Hilbert spaces; no proof was adapted from it. Mathlib has
+no subgradients and no subgradient method, and no open Mathlib PR proposes them beyond the
+subgradients of #45868 and #39168 (searched for subgradient method, subgradient, subdifferential,
+Lipschitz gradient).
+
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Lemma 2.64, Theorems 18.15 and 28.1.
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Lemmas 5.7 and 8.24,
-  Theorem 8.25, Chapter 10 (Theorems 10.16, 10.21, 10.23, 10.28, 10.29 and 10.34). Beck works in
-  finite-dimensional Euclidean spaces, the library in Hilbert spaces.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 3.61, Lemmas 5.7 and
+  8.24, Theorem 8.25, Chapter 10 (Theorems 10.16, 10.21, 10.23, 10.28, 10.29 and 10.34). Beck works
+  in finite-dimensional Euclidean spaces, the library in Hilbert spaces.
 * [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
-  Lemma 1.2.3.
+  Lemma 1.2.3 and Theorem 3.2.2.
 * [H. H. Bauschke, W. M. Moursi, *Understanding FISTA's weak convergence: A step-by-step
   introduction to the 2025 milestone*][BM], arXiv:2601.15398 (2026).
 * [A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
@@ -1032,6 +1055,32 @@ section Subgradient
 
 variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
 
+/-- The **basic inequality of the subgradient method** with the subgradient norms: for
+`x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)` and `t k ≥ 0`,
+`2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + ∑_{k < N} t k² ‖u k‖²` for every `y`
+([Beck, Lemma 8.24][Beck] before bounding `‖u k‖`). -/
+theorem subgradientMethod_le_of_norm
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (y : H) (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤
+      ‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 := by
+  have hstep : ∀ k, ‖x (k + 1) - y‖ ^ 2 ≤
+      ‖x k - y‖ ^ 2 - 2 * (t k * (f (x k) - f y)) + t k ^ 2 * ‖u k‖ ^ 2 := by
+    intro k
+    have h1 := (hasSubgradientAt_coe_iff.1 (hu k)) y
+    rw [hx k, show x k - t k • u k - y = (x k - y) - t k • u k by abel, norm_sub_sq_real,
+      real_inner_smul_right, norm_smul, Real.norm_of_nonneg (ht k), mul_pow]
+    have e : ⟪y - x k, u k⟫_ℝ = -⟪x k - y, u k⟫_ℝ := by rw [← neg_sub, inner_neg_left]
+    rw [e] at h1
+    have := mul_le_mul_of_nonneg_left (show f (x k) - f y ≤ ⟪x k - y, u k⟫_ℝ by linarith) (ht k)
+    linarith
+  have key : 2 * ∑ k ∈ range N, t k * (f (x k) - f y) - ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 ≤
+      ‖x 0 - y‖ ^ 2 - ‖x N - y‖ ^ 2 := by
+    rw [mul_sum, ← sum_sub_distrib]
+    exact (sum_le_sum fun k _ ↦ by linarith [hstep k]).trans_eq
+      (sum_range_sub' (fun k ↦ ‖x k - y‖ ^ 2) N)
+  linarith [sq_nonneg ‖x N - y‖]
+
 /-- **Subgradient method** [Beck, Lemma 8.24][Beck] (there with a constraint set and a
 minimizer `y`): for `x (k + 1) = x k - t k • u k` with
 `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G` and `t k ≥ 0`,
@@ -1040,23 +1089,11 @@ theorem subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : ERe
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
     (N : ℕ) :
     2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤ ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 := by
-  have hstep : ∀ k, ‖x (k + 1) - y‖ ^ 2 ≤
-      ‖x k - y‖ ^ 2 - 2 * (t k * (f (x k) - f y)) + G ^ 2 * t k ^ 2 := by
-    intro k
-    have h1 := (hasSubgradientAt_coe_iff.1 (hu k)) y
-    have hG2 : ‖u k‖ ^ 2 ≤ G ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hG k) 2
-    rw [hx k, show x k - t k • u k - y = (x k - y) - t k • u k by abel, norm_sub_sq_real,
-      real_inner_smul_right, norm_smul, Real.norm_of_nonneg (ht k), mul_pow]
-    have e : ⟪y - x k, u k⟫_ℝ = -⟪x k - y, u k⟫_ℝ := by rw [← neg_sub, inner_neg_left]
-    rw [e] at h1
-    have := mul_le_mul_of_nonneg_left (show f (x k) - f y ≤ ⟪x k - y, u k⟫_ℝ by linarith) (ht k)
-    nlinarith [mul_le_mul_of_nonneg_left hG2 (sq_nonneg (t k))]
-  have key : 2 * ∑ k ∈ range N, t k * (f (x k) - f y) - G ^ 2 * ∑ k ∈ range N, t k ^ 2 ≤
-      ‖x 0 - y‖ ^ 2 - ‖x N - y‖ ^ 2 := by
-    rw [mul_sum, mul_sum, ← sum_sub_distrib]
-    exact (sum_le_sum fun k _ ↦ by linarith [hstep k]).trans_eq
-      (sum_range_sub' (fun k ↦ ‖x k - y‖ ^ 2) N)
-  linarith [sq_nonneg ‖x N - y‖]
+  refine (subgradientMethod_le_of_norm hu hx ht y N).trans (add_le_add le_rfl ?_)
+  rw [mul_sum]
+  exact sum_le_sum fun k _ ↦ by
+    rw [mul_comm (G ^ 2)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hG k) 2) (sq_nonneg _)
 
 /-- The best iterate of the subgradient method: some `k < N` has
 `f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`. -/
@@ -1095,35 +1132,297 @@ theorem exists_subgradientMethod_le_of_const
   have : (N : ℝ) ≠ 0 := by positivity
   field_simp
 
+/-- **Square-summed steps over summed steps**: for steps `t k ≥ 0` with `t k → 0` and
+`∑ t k = ∞`, `∑_{k < N} t k² / ∑_{k < N} t k → 0`, the condition (8.28) of
+[Beck, Theorem 8.25][Beck]. -/
+theorem tendsto_sum_sq_div_sum_of_tendsto_zero (ht : ∀ k, 0 ≤ t k)
+    (h0 : Tendsto t atTop (𝓝 0)) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
+    Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨K, hK⟩ := Metric.tendsto_atTop.1 h0 (ε / 2) (half_pos hε)
+  set C := ∑ k ∈ range K, t k ^ 2
+  -- `t k² ≤ (ε / 2) t k` from `K` on, so `∑_{k < N} t k² ≤ C + (ε / 2) ∑_{k < N} t k`
+  have hbound : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ C + ε / 2 * ∑ k ∈ range N, t k := by
+    intro N
+    have h1 : ∀ k ∈ range N, t k ^ 2 ≤ (if k < K then t k ^ 2 else 0) + ε / 2 * t k := by
+      intro k _
+      split_ifs with hk
+      · nlinarith [ht k]
+      · have h := hK k (not_lt.1 hk)
+        rw [Real.dist_eq, sub_zero, abs_of_nonneg (ht k)] at h
+        nlinarith [ht k]
+    calc ∑ k ∈ range N, t k ^ 2
+        ≤ ∑ k ∈ range N, ((if k < K then t k ^ 2 else 0) + ε / 2 * t k) := sum_le_sum h1
+      _ = ∑ k ∈ range N, (if k < K then t k ^ 2 else 0) + ε / 2 * ∑ k ∈ range N, t k := by
+        rw [sum_add_distrib, mul_sum]
+      _ ≤ C + ε / 2 * ∑ k ∈ range N, t k := by
+        gcongr
+        rw [← sum_filter]
+        exact sum_le_sum_of_subset_of_nonneg
+          (fun k hk ↦ by
+            simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢
+            exact hk.2)
+          fun _ _ _ ↦ sq_nonneg _
+  have hC : 0 ≤ C := sum_nonneg fun _ _ ↦ sq_nonneg _
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (tendsto_atTop.1 hsum (2 * C / ε + 1))
+  refine ⟨N₀, fun N hN ↦ ?_⟩
+  have hS := hN₀ N hN
+  have hSpos : 0 < ∑ k ∈ range N, t k := by
+    have : 0 ≤ 2 * C / ε := by positivity
+    linarith
+  rw [Real.dist_eq, sub_zero,
+    abs_of_nonneg (div_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) hSpos.le), div_lt_iff₀ hSpos]
+  have h1 : 2 * C / ε < ∑ k ∈ range N, t k := by linarith
+  rw [div_lt_iff₀ hε] at h1
+  linarith [hbound N]
+
+/-- Steps `t k ≥ 0` with `t 0 > 0` and `∑_{k < N} t k² / ∑_{k < N} t k → 0` (the condition
+(8.28) of [Beck, Theorem 8.25][Beck]) satisfy `∑ t k = ∞`, as [Beck] remarks in the proof. -/
+theorem tendsto_sum_atTop_of_tendsto_sum_sq_div (ht : ∀ k, 0 ≤ t k) (ht0 : 0 < t 0)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
+    Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop := by
+  have hmono : Monotone fun N ↦ ∑ k ∈ range N, t k := fun a b hab ↦
+    sum_le_sum_of_subset_of_nonneg (range_mono hab) fun k _ _ ↦ ht k
+  refine tendsto_atTop_atTop_of_monotone' hmono ?_
+  rintro ⟨B, hB⟩
+  have hB1 : t 0 ≤ B := by simpa using hB ⟨1, rfl⟩
+  have hBpos : 0 < B := ht0.trans_le hB1
+  obtain ⟨N, hN, hN1⟩ := ((hdiv.eventually (gt_mem_nhds (show (0 : ℝ) < t 0 ^ 2 / B by
+    positivity))).and (eventually_ge_atTop 1)).exists
+  have hS : 0 < ∑ k ∈ range N, t k := ht0.trans_le (by simpa using hmono hN1)
+  have hsq : t 0 ^ 2 ≤ ∑ k ∈ range N, t k ^ 2 :=
+    single_le_sum (f := fun k ↦ t k ^ 2) (fun k _ ↦ sq_nonneg _) (mem_range.2 (by omega))
+  have := div_le_div₀ (sum_nonneg fun _ _ ↦ sq_nonneg _) hsq hS (hB ⟨N, rfl⟩)
+  linarith
+
+/-- **Convergence of the subgradient method** [Beck, Theorem 8.25][Beck]: if `∑ t k = ∞` and
+`∑_{k < N} t k² / ∑_{k < N} t k → 0`, then for every `y` and `ε > 0` some iterate has
+`f (x k) - f y < ε`; for a minimizer `y` the best value converges to the minimum. [Beck] assumes
+positive steps, which give `∑ t k = ∞` (`ConvexAnalysis.tendsto_sum_atTop_of_tendsto_sum_sq_div`);
+here steps may vanish. -/
+theorem exists_subgradientMethod_lt_of_tendsto_div
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε := by
+  have h1 : Tendsto (fun N ↦ ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, t k)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hsum.const_mul_atTop two_pos)
+  have h2 : Tendsto (fun N ↦ G ^ 2 / 2 * ((∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k))
+      atTop (𝓝 0) := by
+    simpa using hdiv.const_mul (G ^ 2 / 2)
+  obtain ⟨N, hN1, hN2, hN3⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
+    ((h2.eventually (gt_mem_nhds (half_pos hε))).and (hsum.eventually_gt_atTop 0))).exists
+  obtain ⟨k, -, hk⟩ := exists_subgradientMethod_le hu hx ht hG y hN3
+  refine ⟨k, hk.trans_lt ?_⟩
+  have e : (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) =
+      ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, t k) +
+        G ^ 2 / 2 * ((∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) := by
+    field_simp
+  rw [e]
+  linarith
+
+/-- The subgradient method with **steps `t k → 0` and `∑ t k = ∞`** [Beck, Theorem 8.25][Beck]
+(whose condition (8.28) these steps satisfy,
+`ConvexAnalysis.tendsto_sum_sq_div_sum_of_tendsto_zero`):
+for every `y` and `ε > 0` some iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (h0 : Tendsto t atTop (𝓝 0)) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_subgradientMethod_lt_of_tendsto_div hu hx ht hG y hsum
+    (tendsto_sum_sq_div_sum_of_tendsto_zero ht h0 hsum) hε
+
+/-- **The best value of the subgradient method converges to the minimum** for steps `t k → 0`,
+`∑ t k = ∞` [Beck, Theorem 8.25][Beck]: for a minimizer `y` of `f`,
+`min_{k ≤ N} f (x k) → f y`. -/
+theorem subgradientMethod_tendsto_inf'_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
+    (hy : IsMinOn f univ y) (h0 : Tendsto t atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+      (𝓝 (f y)) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun N ↦
+    ha.trans_le ((le_inf'_iff _ _).2 fun k _ ↦ isMinOn_univ_iff.1 hy (x k)), fun b hb ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_subgradientMethod_lt_of_tendsto_zero hu hx ht hG y h0 hsum
+    (sub_pos.2 hb)
+  filter_upwards [eventually_ge_atTop k] with N hN
+  exact (inf'_le _ (mem_range.2 (Nat.lt_succ_of_le hN))).trans_lt (by linarith)
+
 /-- The subgradient method with **diminishing steps**: if `∑ t k = ∞` and `∑ t k² < ∞`, then for
 every `y` and `ε > 0` some iterate has `f (x k) - f y < ε`. For a minimizer `y` this says that the
-best value converges to the minimum; compare [Beck, Theorem 8.25][Beck], which needs only
-`∑_{k < N} t k² / ∑_{k < N} t k → 0`. -/
+best value converges to the minimum. Square-summable steps tend to `0`, so this is a case of
+`ConvexAnalysis.exists_subgradientMethod_lt_of_tendsto_zero`. -/
 theorem exists_subgradientMethod_lt_of_diminishing
     (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
     {C : ℝ} (hsq : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∃ k, f (x k) - f y < ε := by
-  set B := ‖x 0 - y‖ ^ 2 + G ^ 2 * C
-  obtain ⟨N, hN⟩ := (hsum.eventually (eventually_gt_atTop (B / ε + 1))).exists
-  have hB : 0 ≤ B := by
-    have := hsq 0
-    simp at this
+  have h2 : Tendsto (fun k ↦ t k ^ 2) atTop (𝓝 0) :=
+    (summable_of_sum_range_le (fun k ↦ sq_nonneg (t k)) hsq).tendsto_atTop_zero
+  have e : (fun k ↦ √(t k ^ 2)) = t := funext fun k ↦ Real.sqrt_sq (ht k)
+  have h0 : Tendsto t atTop (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).comp h2
+    rwa [Real.sqrt_zero, Function.comp_def, e] at this
+  exact exists_subgradientMethod_lt_of_tendsto_zero hu hx ht hG y h0 hsum hε
+
+/-- The subgradient method with **normalized steps** [Nesterov, Theorem 3.2.2][Nesterov]: for
+`x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`, `‖u k‖ ≤ G`, `t k ≥ 0` and step lengths
+`h k = t k ‖u k‖ = ‖x (k + 1) - x k‖`, some `k < N` has
+`f (x k) - f y ≤ G (‖x 0 - y‖² + ∑_{k < N} h k²) / (2 ∑_{k < N} h k)`, for every `y` and `N` with
+`∑_{k < N} h k > 0`. [Nesterov] takes `t k = h k / ‖u k‖`, a constraint set and the Lipschitz
+constant of `f` on a ball around a minimizer `y` for `G`. -/
+theorem exists_subgradientMethod_le_of_mul_norm_eq
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {h : ℕ → ℝ}
+    (hh : ∀ k, t k * ‖u k‖ = h k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ}
+    (hN : 0 < ∑ k ∈ range N, h k) :
+    ∃ k < N, f (x k) - f y ≤
+      G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) := by
+  have hNe : (range N).Nonempty := by
+    rcases Nat.eq_zero_or_pos N with rfl | h
+    · simp at hN
+    · exact ⟨0, mem_range.2 h⟩
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image (fun k ↦ f (x k)) hNe
+  refine ⟨k, mem_range.1 hk, ?_⟩
+  have h1 := subgradientMethod_le_of_norm hu hx ht y N
+  have e : ∑ j ∈ range N, t j ^ 2 * ‖u j‖ ^ 2 = ∑ j ∈ range N, h j ^ 2 :=
+    sum_congr rfl fun j _ ↦ by rw [← hh j, mul_pow]
+  rw [e] at h1
+  rcases le_or_gt (f (x k) - f y) 0 with hm | hm
+  · exact hm.trans (by positivity)
+  rw [le_div_iff₀ (by positivity)]
+  -- `h j m ≤ G t j (f (x j) - f y)` with `m = f (x k) - f y > 0`
+  have h2 : (f (x k) - f y) * ∑ j ∈ range N, h j ≤ G * ∑ j ∈ range N, t j * (f (x j) - f y) := by
+    rw [mul_sum, mul_sum]
+    refine sum_le_sum fun j hj ↦ ?_
+    have hj1 : h j ≤ t j * G := hh j ▸ mul_le_mul_of_nonneg_left (hG j) (ht j)
+    have hj2 : f (x k) - f y ≤ f (x j) - f y := by linarith [hmin j hj]
+    calc (f (x k) - f y) * h j ≤ (f (x k) - f y) * (t j * G) :=
+          mul_le_mul_of_nonneg_left hj1 hm.le
+      _ ≤ G * (t j * (f (x j) - f y)) := by
+          nlinarith [mul_nonneg (ht j) hG0, mul_le_mul_of_nonneg_left hj2 (mul_nonneg (ht j) hG0)]
+  nlinarith [mul_le_mul_of_nonneg_left h1 hG0]
+
+/-- The subgradient method with **steps of fixed length** `t k ‖u k‖ = s > 0` (so
+`‖x (k + 1) - x k‖ = s`; the case `h k = s` of [Nesterov, Theorem 3.2.2][Nesterov]): some `k < N`,
+`N > 0`, has `f (x k) - f y ≤ G ‖x 0 - y‖² / (2 N s) + G s / 2`. -/
+theorem exists_subgradientMethod_le_of_mul_norm_eq_const
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {s : ℝ} (hs : 0 < s)
+    (hts : ∀ k, t k * ‖u k‖ = s) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ G * ‖x 0 - y‖ ^ 2 / (2 * N * s) + G * s / 2 := by
+  have hNs : 0 < ∑ k ∈ range N, (fun _ ↦ s) k := by
+    simp only [sum_const, card_range, nsmul_eq_mul]
     positivity
-  have htN : 0 < ∑ k ∈ range N, t k := lt_of_le_of_lt (by positivity) hN
-  obtain ⟨k, -, hk⟩ := exists_subgradientMethod_le hu hx ht hG y htN
+  obtain ⟨k, hk, h⟩ := exists_subgradientMethod_le_of_mul_norm_eq (h := fun _ ↦ s) hu hx ht hts hG
+    y hNs
+  refine ⟨k, hk, h.trans (le_of_eq ?_)⟩
+  simp only [sum_const, card_range, nsmul_eq_mul]
+  have : (N : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- The subgradient method with **normalized steps** `t k ‖u k‖ = h k`, `h k → 0` and
+`∑ h k = ∞` [Nesterov, Theorem 3.2.2][Nesterov] (the step lengths (3.2.14)): for every `y` and
+`ε > 0` some iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_mul_norm_eq_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {h : ℕ → ℝ}
+    (hh : ∀ k, t k * ‖u k‖ = h k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) (h0 : Tendsto h atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, h k) atTop atTop) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε := by
+  have hh0 : ∀ k, 0 ≤ h k := fun k ↦ hh k ▸ mul_nonneg (ht k) (norm_nonneg _)
+  have hdiv := tendsto_sum_sq_div_sum_of_tendsto_zero hh0 h0 hsum
+  have h1 : Tendsto (fun N ↦ G * ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, h k)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hsum.const_mul_atTop two_pos)
+  have h2 : Tendsto (fun N ↦ G / 2 * ((∑ k ∈ range N, h k ^ 2) / ∑ k ∈ range N, h k))
+      atTop (𝓝 0) := by
+    simpa using hdiv.const_mul (G / 2)
+  obtain ⟨N, hN1, hN2, hN3⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
+    ((h2.eventually (gt_mem_nhds (half_pos hε))).and (hsum.eventually_gt_atTop 0))).exists
+  obtain ⟨k, -, hk⟩ := exists_subgradientMethod_le_of_mul_norm_eq hu hx ht hh hG y hN3
   refine ⟨k, hk.trans_lt ?_⟩
-  rw [div_lt_iff₀ (by positivity)]
-  have h1 : ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 ≤ B := by
-    have := mul_le_mul_of_nonneg_left (hsq N) (sq_nonneg G)
-    simp only [B]
-    linarith
-  have h2 : B < ε * (2 * ∑ k ∈ range N, t k) := by
-    have : B / ε < ∑ k ∈ range N, t k := by linarith
-    rw [div_lt_iff₀ hε] at this
-    nlinarith
+  have e : G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) =
+      G * ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, h k) +
+        G / 2 * ((∑ k ∈ range N, h k ^ 2) / ∑ k ∈ range N, h k) := by
+    field_simp
+  rw [e]
   linarith
+
+section Lipschitz
+
+open scoped NNReal
+
+/-- **Lipschitz functions have bounded subgradients** [Beck, Theorem 3.61][Beck] (b), (i) ⇒ (ii):
+if `f` is `K`-Lipschitz on a neighbourhood `U` of `x`, every subgradient of `f` at `x` has norm at
+most `K`. No convexity is needed. -/
+theorem LipschitzOnWith.norm_le_of_hasSubgradientAt {K : ℝ≥0} {U : Set H} {x₀ u₀ : H}
+    (hU : U ∈ 𝓝 x₀) (hf : LipschitzOnWith K f U)
+    (hu : HasSubgradientAt (fun y ↦ (f y : EReal)) u₀ x₀) : ‖u₀‖ ≤ K := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hU
+  have hM : ∀ y ∈ Metric.ball x₀ δ, (f y : EReal) ≤ ((f x₀ + K * δ : ℝ) : EReal) := by
+    intro y hy
+    rw [EReal.coe_le_coe_iff]
+    have h1 := hf.dist_le_mul y (hball hy) x₀ (hball (Metric.mem_ball_self hδ))
+    rw [Real.dist_eq] at h1
+    have h2 : K * dist y x₀ ≤ K * δ :=
+      mul_le_mul_of_nonneg_left (Metric.mem_ball.1 hy).le K.2
+    linarith [le_abs_self (f y - f x₀)]
+  have h := norm_le_of_mem_subdifferential hδ hM hu
+  rwa [EReal.toReal_coe, add_sub_cancel_left, mul_div_assoc, div_self hδ.ne', mul_one] at h
+
+/-- **Bounded subgradients give a Lipschitz function** [Beck, Theorem 3.61][Beck] (a): if `f` has
+a subgradient at every point of `U` and all of them have norm at most `K`, then `f` is
+`K`-Lipschitz on `U`. No convexity of `f` and no convexity or openness of `U` is needed. -/
+theorem lipschitzOnWith_of_norm_le {K : ℝ≥0} {U : Set H}
+    (hsub : ∀ z ∈ U, (subdifferential (fun y ↦ (f y : EReal)) z).Nonempty)
+    (hK : ∀ z ∈ U, ∀ v, HasSubgradientAt (fun y ↦ (f y : EReal)) v z → ‖v‖ ≤ K) :
+    LipschitzOnWith K f U := by
+  refine LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ ?_
+  obtain ⟨v, hv⟩ := hsub a ha
+  obtain ⟨w, hw⟩ := hsub b hb
+  have h1 := hasSubgradientAt_coe_iff.1 hv b
+  have h2 := hasSubgradientAt_coe_iff.1 hw a
+  have h3 := real_inner_le_norm (a - b) v
+  have h4 := real_inner_le_norm (b - a) w
+  have h5 := mul_le_mul_of_nonneg_left (hK a ha v hv) (norm_nonneg (a - b))
+  have h6 := mul_le_mul_of_nonneg_left (hK b hb w hw) (norm_nonneg (b - a))
+  have e1 : ⟪b - a, v⟫_ℝ = -⟪a - b, v⟫_ℝ := by rw [← inner_neg_left, neg_sub]
+  have e2 : ⟪a - b, w⟫_ℝ = -⟪b - a, w⟫_ℝ := by rw [← inner_neg_left, neg_sub]
+  rw [norm_sub_rev b a] at h4 h6
+  rw [Real.dist_eq, dist_eq_norm, abs_le]
+  constructor <;> linarith
+
+/-- **Lipschitz continuity and bounded subgradients** [Beck, Theorem 3.61][Beck] (b): a convex
+`f : H → ℝ` continuous on an open set `U` is `K`-Lipschitz on `U` iff all its subgradients at
+points of `U` have norm at most `K`. [Beck] states it in finite dimension, where convex functions
+are continuous; continuity gives the subgradients. -/
+theorem lipschitzOnWith_iff_norm_le [CompleteSpace H] (hf : ConvexOn ℝ univ f) {U : Set H}
+    (hU : IsOpen U) (hc : ContinuousOn f U) {K : ℝ≥0} :
+    LipschitzOnWith K f U ↔
+      ∀ z ∈ U, ∀ v, HasSubgradientAt (fun y ↦ (f y : EReal)) v z → ‖v‖ ≤ K := by
+  refine ⟨fun hL z hz v hv ↦ LipschitzOnWith.norm_le_of_hasSubgradientAt (hU.mem_nhds hz) hL hv,
+    lipschitzOnWith_of_norm_le fun z hz ↦ ?_⟩
+  exact (convexFun_coe_iff.2 hf).nonempty_subdifferential_of_continuousAt
+    (continuous_coe_real_ereal.continuousAt.comp (hc.continuousAt (hU.mem_nhds hz)))
+    (by simp [effectiveDomain]) (EReal.bot_lt_coe _)
+
+/-- **Lipschitz continuity and bounded subgradients**, global form: a continuous convex
+`f : H → ℝ` is `K`-Lipschitz iff all its subgradients have norm at most `K`
+([Beck, Theorem 3.61][Beck] with `X = H`). So the bound `‖u k‖ ≤ G` of the subgradient method
+holds with `G = K` for a `K`-Lipschitz `f`. -/
+theorem lipschitzWith_iff_norm_le [CompleteSpace H] (hf : ConvexOn ℝ univ f) (hc : Continuous f)
+    {K : ℝ≥0} :
+    LipschitzWith K f ↔ ∀ z v, HasSubgradientAt (fun y ↦ (f y : EReal)) v z → ‖v‖ ≤ K := by
+  rw [← lipschitzOnWith_univ, lipschitzOnWith_iff_norm_le hf isOpen_univ hc.continuousOn]
+  simp
+
+end Lipschitz
 
 end Subgradient
 

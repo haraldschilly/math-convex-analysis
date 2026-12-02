@@ -32,6 +32,9 @@ Throughout, `prox_{γf}` is `prox (fun y ↦ (γ : EReal) * f y)` and `e_γ f` i
   `prox_{f(· - z)} x = z + prox_f (x - z)`),
   `ConvexAnalysis.ConvexFun.prox_add_inner` (tilt, `prox_{f + ⟪u, ·⟫} x = prox_f (x - u)`),
   `ConvexAnalysis.prox_add_const` (adding a constant),
+  `ConvexAnalysis.ConvexFun.prox_add_mul_norm_sub_sq` (quadratic perturbation,
+  `prox_{f + (l/2) ‖· - a‖²} x = prox_{(l+1)⁻¹ f} ((l+1)⁻¹ (x + l a))` for `l > -1`,
+  also [Beck, Theorem 6.13][Beck]),
   `ConvexAnalysis.ConvexFun.prox_comp_linearIsometryEquiv` (linear isometries,
   `prox_{f ∘ U} = U⁻¹ ∘ prox_f ∘ U`), `ConvexAnalysis.ConvexFun.prox_comp_smul_sub` and
   `ConvexAnalysis.ConvexFun.prox_comp_smul` (rescaling the argument,
@@ -54,7 +57,10 @@ Throughout, `prox_{γf}` is `prox (fun y ↦ (γ : EReal) * f y)` and `e_γ f` i
 correspond under a bijection `e` of the base points with `e x` the new base point (translation,
 isometries, rescaling), both sides fall back to `x` together when no proximal point exists, so
 uniqueness (convexity and properness) suffices. The tilt rule moves the base point to `x - u`
-without moving `x`, so it also needs existence: lower semicontinuity and completeness.
+without moving `x`, so it also needs existence: lower semicontinuity and completeness. The
+quadratic perturbation moves the base point as well, but both sides have the same set of proximal
+points, from which `prox` chooses, so existence alone suffices
+(`ConvexAnalysis.prox_eq_prox_of_isProxAt_iff`).
 
 The convergence of the envelope is proved directly from the definition: near `x`, `f > c` by
 lower semicontinuity; away from `x`, the quadratic term `‖y - x‖² / (2γ)` exceeds the lower bound
@@ -64,10 +70,12 @@ lower semicontinuity; away from `x`, the quadratic term `‖y - x‖² / (2γ)` 
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14 and 24.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 6.13.
 
 ## Tags
 
-proximal operator, Moreau decomposition, Moreau envelope, Moreau's identity, prox calculus
+proximal operator, Moreau decomposition, Moreau envelope, Moreau's identity, prox calculus,
+quadratic perturbation
 -/
 
 @[expose] public section
@@ -239,6 +247,66 @@ theorem ConvexFun.prox_add_inner [CompleteSpace H] (hf : ConvexFun f)
   have h₂ : IsProxAt (fun y ↦ f y + (⟪u, y⟫_ℝ : EReal)) (prox f (x - u)) x :=
     (isProxAt_add_inner_iff u).2 h₁
   exact ((isProxAt_add_inner_iff u).1 (isProxAt_prox_of_exists ⟨_, h₂⟩)).eq hf hp h₁
+
+omit [InnerProductSpace ℝ H] in
+/-- Two functions with the same proximal points at `x` and `x'`, one of which exists, have the same
+proximal operator values: `prox g x = prox g' x'`, for every `g`, `g'` (no uniqueness needed,
+since `prox` chooses from the same set). -/
+theorem prox_eq_prox_of_isProxAt_iff {g g' : H → EReal} {x' : H}
+    (h : ∀ q, IsProxAt g q x ↔ IsProxAt g' q x') (hex : ∃ q, IsProxAt g' q x') :
+    prox g x = prox g' x' := by
+  have hP : (fun q ↦ IsProxAt g q x) = fun q ↦ IsProxAt g' q x' :=
+    funext fun q ↦ propext (h q)
+  have hex' : ∃ q, IsProxAt g q x := hex.imp fun q hq ↦ (h q).2 hq
+  have key : ∀ (P Q : H → Prop), P = Q → ∀ (hP : ∃ q, P q) (hQ : ∃ q, Q q),
+      hP.choose = hQ.choose := by
+    rintro P _ rfl hP hQ
+    rfl
+  rw [prox, prox, dite_eq_left hex', dite_eq_left hex]
+  exact key _ _ hP hex' hex
+
+/-- **Quadratic perturbation**: for `l > -1`, `p` is a proximal point of `f + (l / 2) ‖· - a‖²` at
+`x` iff it is one of `(l + 1)⁻¹ f` at `(l + 1)⁻¹ (x + l a)`, for every `f`. -/
+theorem isProxAt_add_mul_norm_sub_sq_iff {l : ℝ} (hl : -1 < l) (a : H) :
+    IsProxAt (fun y ↦ f y + ((l / 2 * ‖y - a‖ ^ 2 : ℝ) : EReal)) p x ↔
+      IsProxAt (fun y ↦ (((l + 1)⁻¹ : ℝ) : EReal) * f y) p ((l + 1)⁻¹ • (x + l • a)) := by
+  have hl1 : 0 < l + 1 := by linarith
+  rw [isProxAt_const_mul_iff_forall (inv_pos.2 hl1)]
+  set c := (l + 1)⁻¹ • (x + l • a)
+  set K := l / 2 * ‖a‖ ^ 2 + ‖x‖ ^ 2 / 2 - (l + 1) / 2 * ‖c‖ ^ 2
+  have key : ∀ y : H, l / 2 * ‖y - a‖ ^ 2 + ‖y - x‖ ^ 2 / 2 =
+      ‖y - c‖ ^ 2 / (2 * (l + 1)⁻¹) + K := by
+    intro y
+    have hc : ⟪y, c⟫_ℝ = (l + 1)⁻¹ * (⟪y, x⟫_ℝ + l * ⟪y, a⟫_ℝ) := by
+      simp only [c, real_inner_smul_right, inner_add_right]
+    simp only [K]
+    rw [norm_sub_sq_real, norm_sub_sq_real, norm_sub_sq_real y c, hc]
+    field_simp
+    ring
+  simp only [IsProxAt]
+  refine forall_congr' fun y ↦ ?_
+  rw [add_assoc, add_assoc, ← EReal.coe_add, ← EReal.coe_add, key, key, EReal.coe_add,
+    EReal.coe_add, ← add_assoc, ← add_assoc]
+  simpa only [addOrderIso_apply] using
+    (addOrderIso K).le_iff_le (x := f p + ((‖p - c‖ ^ 2 / (2 * (l + 1)⁻¹) : ℝ) : EReal))
+      (y := f y + ((‖y - c‖ ^ 2 / (2 * (l + 1)⁻¹) : ℝ) : EReal))
+
+/-- **Proximal point of a quadratic perturbation** [BC, Proposition 24.8 (i)][BC] (with `γ = 1`,
+`u = 0`, `β = 0`), [Beck, Theorem 6.13][Beck]: for a lower semicontinuous convex `f` on a
+complete space and `l > -1`,
+`prox_{f + (l / 2) ‖· - a‖²} x = prox_{(l + 1)⁻¹ f} ((l + 1)⁻¹ (x + l a))`. [BC] states it for
+`f ∈ Γ₀(H)` and `l ≥ 0`, [Beck] in finite dimension for `l > 0`; for `-1 < l < 0` the
+perturbed function need not be convex, and the rule still holds. Neither properness nor uniqueness
+is needed (`ConvexAnalysis.prox_eq_prox_of_isProxAt_iff`); the form with proximal points,
+`ConvexAnalysis.isProxAt_add_mul_norm_sub_sq_iff`, holds for every `f`. The tilt `⟪u, ·⟫` of
+[BC] is `ConvexAnalysis.ConvexFun.prox_add_inner`. -/
+theorem ConvexFun.prox_add_mul_norm_sub_sq [CompleteSpace H] (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuous f) {l : ℝ} (hl : -1 < l) (a x : H) :
+    prox (fun y ↦ f y + ((l / 2 * ‖y - a‖ ^ 2 : ℝ) : EReal)) x =
+      prox (fun y ↦ (((l + 1)⁻¹ : ℝ) : EReal) * f y) ((l + 1)⁻¹ • (x + l • a)) := by
+  have hl1 : 0 ≤ (l + 1)⁻¹ := inv_nonneg.2 (by linarith)
+  exact prox_eq_prox_of_isProxAt_iff (fun q ↦ isProxAt_add_mul_norm_sub_sq_iff hl a)
+    ((hf.const_mul hl1).exists_isProxAt (lowerSemicontinuous_const_mul hlsc hl1) _)
 
 /-- Composition with a linear isometry equivalence `U`: `p` is a proximal point of `f ∘ U` at `x`
 iff `U p` is one of `f` at `U x`. -/

@@ -58,7 +58,10 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `nesterovSecond_rate`, `threeSequence_rate_of_weights` with the steps `1/4, 1/8, 1/8, …` below
 `1 / L`, so that the iterates do not reach the minimizer in one step; `threeSequence_rate` with
 `L = 4`), `Algorithms` (`ista_rate`,
-`ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `subgradientMethod_le`), `Averaged`
+`ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `subgradientMethod_le`,
+`subgradientMethod_tendsto_inf'_of_tendsto_zero` with the steps `1 / (2 (k + 2))` for `x²`,
+`exists_subgradientMethod_le_of_mul_norm_eq_const` with the iterates `(-1)ᵏ` of `|x|`,
+`lipschitzWith_iff_norm_le`), `Averaged`
 (`IsAveraged.comp`), `BallArithmetic` (`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
@@ -70,7 +73,8 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `clarkeSubdifferential_eq_convexHull_gradientLimits`, `clarkeRegularAt_iSup`,
 `ClarkeRegularAt.add`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the PALM
 iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
-`ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`), `Conjugate`
+`ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
+`convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_div_le_sub_of_isMinOn`), `Conjugate`
 (`isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`), `ConjugateCalculus`
 (`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `CirculationField`
 (`IsCirculationPotential.locallyLipschitz`, `IsCirculationPotential.sub_eq_integral`,
@@ -102,6 +106,8 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `HasKLPropertyAt.summable_norm_sub_of_descent`, `HasKLPropertyAt.tendsto_of_descent`,
 `HasKLPropertyAt.isCriticalPoint_of_descent`, `proximalPoint_exists_tendsto_of_isKLFunction`,
 `proximalPoint_tendsto_of_hasKLPropertyAt`; a staircase without the KL property at `0`),
+`Lasso` (`ista_rate_lasso`, `fista_rate_lasso` for `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁` on `ℝ²`,
+where `A = ⟪(1, 1), ·⟫` has rank one, so one step does not solve the problem),
 `LimitingSubdifferential` (with `-|x|`, `|x|` and their separable sum on `ℝ²`:
 `frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
 `IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
@@ -143,27 +149,30 @@ their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smo
 `PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `PrimalDual`
 (`chambollePock_exists_tendsto`), `Prox` (`ConvexFun.isFirmlyNonexpansive_prox`), `ProxActivation`
 (`IsProx.euclideanSpace`), `ProxCalculus`
-(`ConvexFun.prox_const_mul_add_smul_prox_fenchelConjugate`),
+(`ConvexFun.prox_const_mul_add_smul_prox_fenchelConjugate`, `ConvexFun.prox_add_mul_norm_sub_sq`),
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
-(`exists_isFixedPt_stdSimplex`), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`),
+(`exists_isFixedPt_stdSimplex`), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
+`strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
 `Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SubdifferentialCalculus`
-(`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`),
+(`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`,
+`subdifferential_abs_zero`, `subdifferential_norm_of_ne_zero`),
 `SubgradientExistence` (`ConvexFun.nonempty_subdifferential_of_mem_interior`), `SumRule`
 (`subdifferential_add_of_mem_interior`), `TsengPeacemanRachford` (`projectedTseng_tendsto_sub`,
 `peacemanRachford_tendsto_of_uniformlyMonotone`), `Tychonoff`
 (`exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`), `UniformConvexFun`
 (`UniformConvexFun.existsUnique_isMinOn_of_coe_le`), `UniformConvexity`
 (`StrongConvexFun.existsUnique_isMinOn`,
-`IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone`),
+`IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone`,
+`QuasiconvexOn.inner_sub_nonpos_of_hasGradientAt` for the nonconvex `x³`),
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 139 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 151 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -2647,5 +2656,143 @@ example := ConvexFun.isMinOn_of_tendsto_toWeakSpace (convexFun_coe_iff.2 sq_conv
 
 /-- The Yosida approximation of `∂ι_[0,1]` with `γ = 1` is `1`-Lipschitz. -/
 example := ι01_maximalMonotone.lipschitzWith_yosidaApprox one_pos
+
+/-! ### Smaller items of M16
+
+`SmoothConvex`, `UniformConvexity` (quasiconvexity), `Cocoercive`, `ProxCalculus`, `Subgradient`,
+`Algorithms` (subgradient method) and `Lasso`. -/
+
+/-- `x²` is strictly convex, from its strictly monotone gradient `2 x`. -/
+example : StrictConvexOn ℝ univ (fun x : ℝ ↦ x ^ 2) :=
+  strictConvexOn_of_inner_sub_sub_pos convex_univ (fun x _ ↦ sq_hasGradientAt x)
+    fun x _ y _ hxy ↦ by
+      have := sq_pos_of_ne_zero (sub_ne_zero.2 hxy)
+      rw [Real.inner_apply]
+      nlinarith
+
+/-- The first-order condition for the quasiconvex, nonconvex `x³` at `1`, with `y = 0`. -/
+example := QuasiconvexOn.inner_sub_nonpos_of_hasGradientAt (f := fun x : ℝ ↦ x ^ 3) (s := univ)
+  (x := 1) (y := 0) (g := 3) (Odd.strictMono_pow (by decide : Odd 3)).monotone.quasiconvexOn
+  (mem_univ _) (mem_univ _) (by simpa using (hasDerivAt_pow 3 (1 : ℝ)).hasGradientAt)
+  (by norm_num)
+
+/-- `x²` has a `2`-Lipschitz gradient since `‖x‖² - x² = 0` is convex. -/
+example := (convexOn_div_two_mul_norm_sq_sub_iff (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+  (L := 2) sq_convex sq_hasGradientAt (by norm_num)).1 (by
+    have e : (fun x : ℝ ↦ 2 / 2 * ‖x‖ ^ 2 - x ^ 2) = fun _ ↦ 0 := by
+      funext x
+      simp
+    rw [e]
+    exact convexOn_const 0 convex_univ)
+
+/-- The gradient `2 x` of `x²` and its suboptimality, `(2 x)² / 4 ≤ x² - 0`. -/
+example (x : ℝ) := norm_sq_div_le_sub_of_isMinOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+  (L := 2) sq_hasGradientAt (by norm_num) two_mul_lipschitz isMinOn_sq x
+
+/-- The projection onto `[0, 1]` perturbed by `(y - 1)² / 2`. -/
+example (x : ℝ) := ι01_convex.prox_add_mul_norm_sub_sq ι01_lsc (l := 1) (by norm_num) 1 x
+
+/-- `1/2 ∈ ∂|·| 0`. -/
+example : (1 / 2 : ℝ) ∈ subdifferential (fun y : ℝ ↦ ((|y| : ℝ) : EReal)) 0 := by
+  rw [subdifferential_abs_zero]
+  norm_num
+
+/-- `∂‖·‖ (1, 0) = {(1, 0)}` on `ℝ²`. -/
+example : subdifferential (fun y : EuclideanSpace ℝ (Fin 2) ↦ (‖y‖ : EReal))
+    (EuclideanSpace.single 0 1) = {(‖EuclideanSpace.single (0 : Fin 2) (1 : ℝ)‖⁻¹ •
+      EuclideanSpace.single 0 1)} :=
+  subdifferential_norm_of_ne_zero (by simp)
+
+/-- The subgradient method for `x²` from `1` with the steps `1 / (2 (k + 2))`: the iterates are
+`1 / (k + 1)`, and the best value tends to `0`. -/
+example := subgradientMethod_tendsto_inf'_of_tendsto_zero (f := fun x : ℝ ↦ x ^ 2)
+  (x := fun k ↦ 1 / ((k : ℝ) + 1)) (u := fun k ↦ 2 * (1 / ((k : ℝ) + 1)))
+  (t := fun k ↦ 1 / (2 * ((k : ℝ) + 2))) (G := 2)
+  (fun k ↦ hasSubgradientAt_coe_of_hasGradientAt sq_convex (sq_hasGradientAt _))
+  (fun k ↦ by
+    simp only [smul_eq_mul]
+    push_cast
+    field_simp
+    ring)
+  (fun k ↦ by positivity)
+  (fun k ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have : (1 : ℝ) ≤ k + 1 := by linarith [k.cast_nonneg (α := ℝ)]
+    have : 1 / ((k : ℝ) + 1) ≤ 1 := by rw [div_le_one (by positivity)]; exact this
+    linarith)
+  isMinOn_sq
+  (tendsto_const_nhds.div_atTop
+    ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).const_mul_atTop two_pos))
+  (by
+    refine tendsto_atTop_mono (fun N ↦ ?_)
+      (Real.tendsto_sum_range_one_div_nat_succ_atTop.const_mul_atTop
+        (show (0 : ℝ) < 1 / 4 by norm_num))
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have hi : (0 : ℝ) ≤ i := i.cast_nonneg
+    rw [mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith)
+
+/-- The subgradient method for `|x|` with steps of fixed length `2`: the iterates `(-1)ᵏ`. -/
+example (y : ℝ) {N : ℕ} (hN : 0 < N) :=
+  exists_subgradientMethod_le_of_mul_norm_eq_const (f := fun x : ℝ ↦ |x|)
+    (x := fun k ↦ (-1) ^ k) (u := fun k ↦ (-1) ^ k) (t := fun _ ↦ 2) (G := 1) (s := 2)
+    (fun k ↦ hasSubgradientAt_coe_iff.2 fun y ↦ by
+      rw [Real.inner_apply]
+      rcases neg_one_pow_eq_or ℝ k with h | h <;> simp only [h, abs_one, abs_neg] <;>
+        linarith [le_abs_self y, neg_abs_le y])
+    (fun k ↦ by simp only [pow_succ, smul_eq_mul]; ring)
+    (fun _ ↦ by norm_num) (by norm_num) (fun k ↦ by simp) (fun k ↦ by simp) y hN
+
+/-- `|·|` is `1`-Lipschitz, so its subgradients have norm at most `1`. -/
+example := (lipschitzWith_iff_norm_le (f := fun x : ℝ ↦ |x|)
+  (by convert convexOn_norm (convex_univ (𝕜 := ℝ) (E := ℝ)) using 1)
+  continuous_abs (K := 1)).1 (LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [Real.dist_eq] using abs_abs_sub_abs_le_abs_sub x y)
+
+/-- The vector `(1, 1)`. -/
+abbrev oneOne : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1, 1]
+
+/-- The LASSO operator `x ↦ x₁ + x₂ = ⟪(1, 1), x⟫`, from `ℝ²` to `ℝ`, with `‖A‖² = 2`. -/
+abbrev lassoA : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := innerSL ℝ oneOne
+
+/-- `‖A‖² = ‖(1, 1)‖² = 2`. -/
+theorem norm_lassoA_sq : ‖lassoA‖ ^ 2 = 2 := by
+  rw [innerSL_apply_norm, EuclideanSpace.norm_sq_eq]
+  simp [Fin.sum_univ_two]
+  norm_num
+
+/-- ISTA iterates for LASSO. -/
+def lassoIstaSeq {ι K : Type*} [Fintype ι] [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+    [CompleteSpace K] (A : EuclideanSpace ℝ ι →L[ℝ] K) (b : K) (μ γ : ℝ)
+    (x₀ : EuclideanSpace ℝ ι) : ℕ → EuclideanSpace ℝ ι
+  | 0 => x₀
+  | k + 1 => WithLp.toLp 2 fun i ↦ softThreshold (γ * μ)
+      ((lassoIstaSeq A b μ γ x₀ k - γ • A.adjoint (A (lassoIstaSeq A b μ γ x₀ k) - b)) i)
+
+/-- FISTA iterates for LASSO, as pairs `(x k, y k)`. -/
+def lassoFistaSeq {ι K : Type*} [Fintype ι] [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+    [CompleteSpace K] (A : EuclideanSpace ℝ ι →L[ℝ] K) (b : K) (μ : ℝ) (t : ℕ → ℝ)
+    (x₀ : EuclideanSpace ℝ ι) : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι
+  | 0 => (x₀, x₀)
+  | k + 1 =>
+    let p := lassoFistaSeq A b μ t x₀ k
+    let x := WithLp.toLp 2 fun i ↦ softThreshold ((‖A‖ ^ 2)⁻¹ * μ)
+      ((p.2 - (‖A‖ ^ 2)⁻¹ • A.adjoint (A p.2 - b)) i)
+    (x, x + ((t k - 1) / t (k + 1)) • (x - p.1))
+
+/-- ISTA for the LASSO problem `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁` on `ℝ²` with step `1/2`. -/
+example (x₀ y : EuclideanSpace ℝ (Fin 2)) (N : ℕ) :=
+  ista_rate_lasso lassoA 1 (μ := 1) zero_le_one (γ := 1 / 2) (by norm_num)
+    (by rw [norm_lassoA_sq]; norm_num) (x := lassoIstaSeq lassoA 1 1 (1 / 2) x₀)
+    (fun _ ↦ rfl) y N
+
+/-- FISTA for the same LASSO problem, with the step `1 / ‖A‖² = 1/2`. -/
+example (x₀ z : EuclideanSpace ℝ (Fin 2)) (N : ℕ) :=
+  fista_rate_lasso lassoA 1 (μ := 1)
+    (fun h ↦ by simpa [h] using norm_lassoA_sq) zero_le_one
+    (x := fun k ↦ (lassoFistaSeq lassoA 1 1 btWeights x₀ k).1)
+    (y := fun k ↦ (lassoFistaSeq lassoA 1 1 btWeights x₀ k).2) (t := btWeights) rfl
+    (fun _ ↦ rfl) rfl (fun _ ↦ rfl) (fun _ ↦ rfl) z N
 
 end NonVacuity

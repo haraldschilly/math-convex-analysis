@@ -39,6 +39,11 @@ Fermat's rule, scaling, and the monotonicity of `∂f`.
   that `x` minimizes `f` on `C`, for any `f`;
   `ConvexAnalysis.isMinOn_add_of_zero_mem_subdifferential_add`: `0 ∈ ∂f x + ∂g x` implies that `x`
   minimizes `f + g`.
+* `ConvexAnalysis.subdifferential_norm_zero`, `ConvexAnalysis.subdifferential_norm_of_ne_zero`:
+  **the subdifferential of the norm**, `∂‖·‖ 0 = B(0; 1)` and `∂‖·‖ x = {x / ‖x‖}` for `x ≠ 0`
+  ([BC, Example 16.32][BC]); for `|·|` on `ℝ`, `∂|·| 0 = [-1, 1]` and `{±1}` elsewhere
+  (`ConvexAnalysis.subdifferential_abs_zero`, `ConvexAnalysis.subdifferential_abs_of_pos`,
+  `ConvexAnalysis.subdifferential_abs_of_neg`, [BC, Example 16.15][BC]).
 
 The existence of subgradients is in `ConvexAnalysis.SubgradientExistence`, the sum rule and the
 optimality condition `0 ∈ ∂f x + N_C x` in `ConvexAnalysis.SumRule`.
@@ -51,14 +56,22 @@ same for subgradients along a bilinear pairing: there the structure is `HasSubgr
 `HasSubgradientAt` is its case `s = univ`. We pair with the inner product and have no `Within`
 variant.
 
+The open Mathlib PR #39168 (open on 2026-12-02) defines a predicate `Convex.IsAbsSubgradient x g`
+for subgradients of `|·|` on `ℝ` with the same three cases, and its componentwise lift
+`IsL1Subgradient` on `Fin n → ℝ`; the statements here are in terms of `HasSubgradientAt` and the
+subdifferential, and cover the norm of any real inner product space. Mathlib has no subdifferential
+of the norm.
+
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 6, 16 and 20.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Example 3.34.
 
 ## Tags
 
-subgradient, subdifferential, Fermat's rule, normal cone, indicator function, monotone operator
+subgradient, subdifferential, Fermat's rule, normal cone, indicator function, monotone operator,
+subdifferential of the norm, absolute value
 -/
 
 @[expose] public section
@@ -470,5 +483,92 @@ theorem isClosed_normalCone (C : Set H) (x : H) : IsClosed (normalCone C x) :=
   subdifferential_convexIndicator C x ▸ isClosed_subdifferential _ x
 
 end NormalCone
+
+section Norm
+
+/-- The **subdifferential of the norm at `0`** is the closed unit ball,
+[BC, Example 16.32][BC], [Beck, Example 3.34][Beck]: `∂‖·‖ 0 = B(0; 1)`. -/
+theorem subdifferential_norm_zero :
+    subdifferential (fun y : H ↦ (‖y‖ : EReal)) 0 = Metric.closedBall 0 1 := by
+  ext u
+  rw [mem_subdifferential, hasSubgradientAt_coe_iff (f := fun y : H ↦ ‖y‖),
+    mem_closedBall_zero_iff]
+  simp only [norm_zero, zero_add, sub_zero]
+  constructor
+  · intro h
+    rcases eq_or_ne u 0 with rfl | hu
+    · simp
+    have h1 := h u
+    rw [real_inner_self_eq_norm_sq] at h1
+    have hn : 0 < ‖u‖ := norm_pos_iff.2 hu
+    nlinarith
+  · intro h y
+    calc ⟪y, u⟫_ℝ ≤ ‖y‖ * ‖u‖ := real_inner_le_norm y u
+      _ ≤ ‖y‖ := mul_le_of_le_one_right (norm_nonneg y) h
+
+/-- The **subdifferential of the norm away from `0`** is the unit vector in the direction of `x`,
+[BC, Example 16.32][BC], [Beck, Example 3.34][Beck]: `∂‖·‖ x = {x / ‖x‖}` for `x ≠ 0`. -/
+theorem subdifferential_norm_of_ne_zero (hx : x ≠ 0) :
+    subdifferential (fun y : H ↦ (‖y‖ : EReal)) x = {‖x‖⁻¹ • x} := by
+  have hn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  ext u
+  rw [mem_subdifferential, hasSubgradientAt_coe_iff (f := fun y : H ↦ ‖y‖), mem_singleton_iff]
+  constructor
+  · intro h
+    -- testing at `0` and `2 x` gives `⟪x, u⟫ = ‖x‖`
+    have hxu : ⟪x, u⟫_ℝ = ‖x‖ := by
+      have h0 := h 0
+      have h2 := h ((2 : ℝ) • x)
+      rw [zero_sub, inner_neg_left, norm_zero] at h0
+      rw [show (2 : ℝ) • x - x = x by module, norm_smul,
+        Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at h2
+      linarith
+    -- testing at `u` gives `‖u‖ ≤ 1`
+    have hu : ‖u‖ ≤ 1 := by
+      have h1 := h u
+      rw [inner_sub_left, hxu, real_inner_self_eq_norm_sq] at h1
+      rcases eq_or_ne u 0 with rfl | hu0
+      · simp
+      have : 0 < ‖u‖ := norm_pos_iff.2 hu0
+      nlinarith
+    have hsq : ‖u - ‖x‖⁻¹ • x‖ ^ 2 ≤ 0 := by
+      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, real_inner_comm x u, hxu,
+        Real.norm_of_nonneg (inv_nonneg.2 hn.le), inv_mul_cancel₀ hn.ne']
+      nlinarith [norm_nonneg u]
+    have h0 : ‖u - ‖x‖⁻¹ • x‖ = 0 :=
+      pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (le_antisymm hsq (sq_nonneg _))
+    exact sub_eq_zero.1 (norm_eq_zero.1 h0)
+  · rintro rfl y
+    rw [inner_sub_left, real_inner_smul_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
+    have h1 := real_inner_le_norm y x
+    have h2 : ‖x‖⁻¹ * ⟪y, x⟫_ℝ ≤ ‖y‖ := by
+      rw [inv_mul_le_iff₀ hn]
+      linarith [mul_comm ‖y‖ ‖x‖]
+    have e : ‖x‖⁻¹ * ‖x‖ ^ 2 = ‖x‖ := by
+      field_simp
+    linarith
+
+/-- The **subdifferential of the absolute value at `0`** is `[-1, 1]` [BC, Example 16.15][BC]. -/
+theorem subdifferential_abs_zero :
+    subdifferential (fun y : ℝ ↦ ((|y| : ℝ) : EReal)) 0 = Icc (-1) 1 := by
+  have h := subdifferential_norm_zero (H := ℝ)
+  simp only [Real.norm_eq_abs] at h
+  rw [h, Real.closedBall_eq_Icc, zero_sub, zero_add]
+
+/-- The subdifferential of the absolute value at `x > 0` is `{1}` [BC, Example 16.15][BC]. -/
+theorem subdifferential_abs_of_pos {x : ℝ} (hx : 0 < x) :
+    subdifferential (fun y : ℝ ↦ ((|y| : ℝ) : EReal)) x = {1} := by
+  have h := subdifferential_norm_of_ne_zero (H := ℝ) hx.ne'
+  simp only [Real.norm_eq_abs] at h
+  rw [h, abs_of_pos hx, smul_eq_mul, inv_mul_cancel₀ hx.ne']
+
+/-- The subdifferential of the absolute value at `x < 0` is `{-1}` [BC, Example 16.15][BC]. -/
+theorem subdifferential_abs_of_neg {x : ℝ} (hx : x < 0) :
+    subdifferential (fun y : ℝ ↦ ((|y| : ℝ) : EReal)) x = {-1} := by
+  have h := subdifferential_norm_of_ne_zero (H := ℝ) hx.ne
+  simp only [Real.norm_eq_abs] at h
+  rw [h, abs_of_neg hx, smul_eq_mul, inv_neg, neg_mul, inv_mul_cancel₀ hx.ne]
+
+end Norm
 
 end ConvexAnalysis

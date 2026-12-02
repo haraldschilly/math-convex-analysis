@@ -80,7 +80,9 @@ cases of the splitting methods are in `Splitting.lean`.
   weakly lower semicontinuous
   (`ConvexAnalysis.QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm`,
   [BC, Proposition 10.25][BC]). The characterization by `f (a x + b y) ≤ max (f x) (f y)`
-  [BC, Proposition 10.26][BC] is Mathlib's `quasiconvexOn_iff_le_max`.
+  [BC, Proposition 10.26][BC] is Mathlib's `quasiconvexOn_iff_le_max`. The **first-order
+  condition**: for differentiable quasiconvex `f : H → ℝ`, `f y ≤ f x` implies
+  `⟪∇f x, y - x⟫ ≤ 0` (`ConvexAnalysis.QuasiconvexOn.inner_sub_nonpos_of_hasGradientWithinAt`).
 
 ## Implementation notes
 
@@ -815,6 +817,33 @@ theorem QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (hf : Quasiconve
   filter_upwards [hS.isOpen_compl.mem_nhds hw] with w' hw'
   refine hyt.trans (not_le.1 fun h ↦ hw' ⟨_, h, ?_⟩)
   simp
+
+/-- **First-order necessary condition for quasiconvexity**: if `f : H → ℝ` is quasiconvex on `s`,
+`x, y ∈ s`, `f` has the gradient `g` within `s` at `x` and `f y ≤ f x`, then `⟪g, y - x⟫ ≤ 0`. On
+the segment `[x, y]` the function is at most `f x`, so `x` maximizes `f` there; no further
+hypothesis on `f` is needed. This is the necessary half of the first-order characterization of
+quasiconvexity of differentiable functions on open convex sets (Arrow–Enthoven); optlib states it
+as `Quasiconvex_first_order_condition_right`. -/
+theorem QuasiconvexOn.inner_sub_nonpos_of_hasGradientWithinAt {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {f : H → ℝ} {s : Set H} {g x y : H}
+    (hf : QuasiconvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s) (hg : HasGradientWithinAt f g s x)
+    (hxy : f y ≤ f x) : ⟪g, y - x⟫_ℝ ≤ 0 := by
+  have hmax : IsMaxOn f (segment ℝ x y) x := fun z hz ↦
+    ((hf (f x)).segment_subset ⟨hx, le_rfl⟩ ⟨hy, hxy⟩ hz).2
+  have h := hmax.isLocalMaxOn.hasFDerivWithinAt_nonpos
+    ((hasGradientWithinAt_iff_hasFDerivWithinAt.1 hg).mono (hf.convex.segment_subset hx hy))
+    (sub_mem_posTangentConeAt_of_segment_subset subset_rfl)
+  rwa [InnerProductSpace.toDual_apply_apply] at h
+
+/-- The first-order condition for quasiconvexity with the gradient at `x`: for `f` quasiconvex on
+`s`, `x, y ∈ s`, `HasGradientAt f g x` and `f y ≤ f x`, `⟪g, y - x⟫ ≤ 0`. -/
+theorem QuasiconvexOn.inner_sub_nonpos_of_hasGradientAt {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {f : H → ℝ} {s : Set H} {g x y : H}
+    (hf : QuasiconvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s) (hg : HasGradientAt f g x)
+    (hxy : f y ≤ f x) : ⟪g, y - x⟫_ℝ ≤ 0 :=
+  QuasiconvexOn.inner_sub_nonpos_of_hasGradientWithinAt hf hx hy
+    (hasGradientWithinAt_iff_hasFDerivWithinAt.2
+      (hasGradientAt_iff_hasFDerivAt.1 hg).hasFDerivWithinAt) hxy
 
 end Quasiconvex
 
