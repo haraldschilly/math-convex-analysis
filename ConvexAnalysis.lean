@@ -93,3 +93,5 @@ import ConvexAnalysis.PALM
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants
 import ConvexAnalysis.Lasso
+import ConvexAnalysis.LineSearch
+import ConvexAnalysis.QuasiNewton

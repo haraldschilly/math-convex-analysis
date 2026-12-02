@@ -1379,12 +1379,92 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `LipschitzSmoothWith`, prox and proximal, subgradient method, subgradient, subdifferential, LASSO, soft
   thresholding and least squares gradient: only #41494 (strict gradient inequality with `fderiv`), #39574, #43429
   and #41501 (`LipschitzSmoothWith`, already followed) and #39168 (above) touch these items.
-- [ ] line search: Armijo and Wolfe conditions, existence of Wolfe steps, Zoutendijk's theorem, backtracking
+- [x] line search: Armijo and Wolfe conditions, existence of Wolfe steps, Zoutendijk's theorem, backtracking. Done in
+  `LineSearch.lean`, citing [NW, Chapter 3] by result (numbers checked against the book). The predicates
+  `ArmijoCondition f f' c₁ x p α` ((3.4)), `WolfeConditions` ((3.6)) and `StrongWolfeConditions` ((3.7)) on a step `α`,
+  with the gradient `f'` as a separate map, and `StrongWolfeConditions.wolfeConditions` (along `⟪f' x, p⟫ ≤ 0`).
+  Existence: every `α ∈ (0, δ]` satisfies the Armijo condition for `f` with a gradient at `x` and `c₁ < 1`
+  (`exists_forall_armijoCondition`), so Armijo backtracking terminates (`armijoCondition_backtrack`, [NW, Algorithm
+  3.1], with the library's `backtrack`); [NW, Lemma 3.1] for `f` with gradients along the ray `x + t p`, `t ≥ 0`,
+  bounded below on it, `0 < c₁ < 1`, `c₁ < c₂` (NW: `c₁ < c₂ < 1`, `f` `C¹`): a strong Wolfe step exists with no
+  continuity of the gradient (`exists_strongWolfeConditions`; the step is an interior minimizer of `f (x + t p) - c₁ t
+  ⟪f' x, p⟫` on `[0, T]`, where Armijo holds strictly and the slope is `c₁ ⟪f' x, p⟫`), and an interval `(a, b)`, `0 <
+  a < b`, of strong Wolfe steps if the gradient is continuous along the ray (`exists_Ioo_strongWolfeConditions`).
+  Zoutendijk [NW, Theorem 3.2]: one step `c₁ (1 - c₂) ⟪f' x, p⟫² / ‖p‖² ≤ L (f x - f (x + α p))` from the Wolfe
+  conditions and a Lipschitz bound between the two points only (`WolfeConditions.mul_inner_sq_div_le`, which also
+  gives `L > 0`), and `∑ ⟪f' (x k), p k⟫² / ‖p k‖² < ∞` (`= ∑ cos² θ k ‖f' (x k)‖²`) for Wolfe steps `α k ≥ 0` along
+  descent directions, `0 < c₁`, `c₂ < 1`, values bounded below along the iterates and `f'` `L`-Lipschitz on the level
+  set `{f ≤ f (x 0)}` (`summable_inner_sq_div_norm_sq_of_wolfeConditions`; NW: `f` bounded below, `C¹` with a Lipschitz
+  gradient on an open neighbourhood of the level set; here `f'` is any map and `f` need not be differentiable), and
+  `f' (x k) → 0` under the angle condition `δ ‖f' (x k)‖ ‖p k‖ ≤ -⟪f' (x k), p k⟫` ([NW, (3.17), (3.18)],
+  `tendsto_gradient_of_wolfeConditions`). Steepest descent with Armijo backtracking, for an `L`-Lipschitz gradient,
+  trial steps `σ k ≥ min τ (2 β (1 - c₁) / L)` (a fixed `τ`, or the previous step, as in
+  `ista_rate_backtrack_of_trial`) and steps `backtrack (ArmijoCondition f f' c₁ (x k) (-f' (x k))) (σ k) β`: the
+  steps lie in `[min τ (2 β (1 - c₁) / L), σ k]` (`armijoCondition_backtrack_neg`, through
+  `armijoCondition_of_mul_le`, the descent lemma), the decrease `f (x (k + 1)) ≤ f (x k) - c₁ min τ (…) ‖f' (x k)‖²`,
+  and for values bounded below along the iterates `∑ ‖f' (x k)‖² < ∞`, `f' (x k) → 0`, with no convexity
+  (`steepestDescent_armijo_summable`); for convex `f` and `1/2 ≤ c₁ < 1` the rate `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² /
+  (2 (N + 1) min τ (2 β (1 - c₁) / L))` (`steepestDescent_armijo_rate`), derived from `ista_rate_of_descent` with `g =
+  0` (for `c₁ ≥ 1/2` the Armijo condition along `-f' x` implies Beck's (10.20); for `c₁ = 1/2` the bound is that of
+  `ista_rate_backtrack_of_trial`). Witnesses in `verify/NonVacuity.lean`, all for `x²` on `ℝ`: the strong Wolfe step
+  `1/2` from `1` along `-1` (`c₁ = 1/4`, `c₂ = 1/2`) and an interval of them; Armijo backtracking from `1` with `β =
+  1/3`, `c₁ = 1/2`, where the step `1` is rejected and `1/3` accepted (`backtrack_armijo_sq_one`), in both
+  steepest-descent theorems; Zoutendijk with the angle condition for the Wolfe steps `1/2` and the iterates `2⁻ᵏ`.
+  Left out: the Goldstein conditions, the rate `O(1 / k)` for `c₁ < 1/2` (it needs bounded level sets), the rates
+  of steepest descent with exact line searches on quadratics [NW, Theorems 3.3, 3.4] (Kantorovich's inequality), the
+  line search algorithms with interpolation and zoom [NW, Section 3.5, Algorithms 3.5, 3.6], and Newton's method
+  with Hessian modification [NW, Section 3.4]. Mathlib has no line search, and no open Mathlib PR proposes one
+  (searched for Wolfe, Armijo, line search, Zoutendijk, steepest descent, descent direction); optlib and ReasBook have
+  none either.
 - [ ] stochastic gradient methods: rates in expectation for convex and strongly convex problems, almost sure
   convergence (Robbins–Siegmund)
-- [ ] quasi-Newton methods: the BFGS update (secant equation, positive definiteness under the curvature condition),
+- [x] quasi-Newton methods: the BFGS update (secant equation, positive definiteness under the curvature condition),
   global convergence for strongly convex functions with Wolfe steps, the Dennis–Moré characterization of
-  superlinear convergence
+  superlinear convergence. Done in `QuasiNewton.lean`, citing [NW, Chapters 3, 6] by result (numbers checked against
+  the book) and Byrd–Nocedal–Yuan [ByrdNocedalYuan1987] and Dennis–Moré [DennisMore1974] as sources without numbers
+  (new bib entries, Crossref-checked). Hessian approximations are `E →L[ℝ] E`, rank-one terms Mathlib's
+  `InnerProductSpace.rankOne`, symmetry `LinearMap.IsSymmetric`, positive definiteness `∀ z ≠ 0, 0 < ⟪B z, z⟫`.
+  Updates, in any real inner product space: `bfgsUpdate B s y = B - (B s)(B s)ᵀ / ⟪s, B s⟫ + y yᵀ / ⟪y, s⟫` ((6.19))
+  and `bfgsInvUpdate Hm s y = (I - ρ s yᵀ) Hm (I - ρ y sᵀ) + ρ s sᵀ` ((6.17)), with their formulas and quadratic
+  forms; the secant equations `B⁺ s = y` ((6.6)) and `H⁺ y = s`; symmetry preserved (`isSymmetric_bfgsUpdate`,
+  `isSymmetric_bfgsInvUpdate`); positive definiteness preserved under `⟪y, s⟫ > 0` ([NW, Section 6.1]; for `H⁺` with
+  no symmetry of `Hm`, for `B⁺` with symmetric `B`); the two updates inverse to each other
+  (`bfgsUpdate_apply_bfgsInvUpdate_apply`: `B (Hm z) = z` and symmetric `B` give `B⁺ (H⁺ z) = z`); Wolfe steps give
+  `(c₂ - 1) α ⟪f' x, p⟫ ≤ ⟪y, s⟫` and `⟪y, s⟫ > 0` ((6.7), (6.8), `WolfeConditions.inner_sub_smul_pos`); along the
+  method with Wolfe steps all `B k` stay symmetric positive definite and all `p k` are descent directions
+  (`bfgs_isSymmetric_and_pos`). In finite dimension: the Weinstein–Aronszajn identity for linear maps
+  (`det_one_add_comp_comm`, from `Matrix.det_one_add_mul_comm`), the rank-two determinant formula, `0 < det B` and
+  `log det B ≤ trace B` for symmetric positive definite `B` (Mathlib's spectral theorem), `trace B⁺` ((6.44)), `det B⁺ =
+  det B ⟪y, s⟫ / ⟪s, B s⟫` ((6.45)), and the step `ψ B⁺ ≤ ψ B + (M - 1 - log m) + log cos² θ` of `ψ = trace - log det`
+  ((6.50), `trace_sub_log_det_bfgsUpdate_le`). Global convergence [NW, Theorem 6.5]: `liminf ‖f' (x k)‖ = 0` (as `∃ᶠ
+  k, ‖f' (x k)‖ < ε` for every `ε > 0`) for the method `B k (p k) = -f' (x k)`, `x (k + 1) = x k + α k p k`, `B (k +
+  1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k))`, Wolfe steps (`0 < c₁`, `c₂ < 1`), values
+  bounded below along the iterates and nonzero gradients, for any map `f'` that is `m`-strongly monotone and
+  `1/M`-cocoercive on the level set (NW's (6.40), (6.41); `bfgs_frequently_norm_lt`, no differentiability of `f`;
+  the counting step is `exists_frequently_le_of_sum_neg_log_le`); `x k → x⋆` with `x⋆` the minimizer, which exists,
+  for `f` with a gradient, `StrongConvexOn` its level set (which includes convexity of the level set) and `f'`
+  cocoercive there (`bfgs_tendsto`), and for `f` strongly convex on `E` with a Lipschitz gradient
+  (`bfgs_tendsto_of_strongConvexOn`, through Baillon–Haddad). NW's Assumption 6.1 (`C²`, Hessian bounds on a convex
+  level set) gives these hypotheses; no second derivative is used. The theorem is stated for the `B`-form, in which
+  NW prove it; the `H`-form of Algorithm 6.1 is the same method when `B 0 (H 0 z) = z`, by
+  `bfgsUpdate_apply_bfgsInvUpdate_apply`, but a separate statement in the `H`-form is not given. Dennis–Moré [NW,
+  Theorem 3.7] (the iff; NW's Theorem 3.6 is the related admissibility of the unit step) for any map `G` between real
+  normed spaces with a derivative `A` at its zero `x⋆` (NW: `G = ∇f`, `f` `C²`, `A = ∇²f x⋆` positive definite), the
+  iteration `x (k + 1) = x k + p k`, `B k (p k) = -G (x k)`, `x k → x⋆`: `(B k - A) (p k) = o(p k)` implies
+  `x (k + 1) - x⋆ = o(x k - x⋆)` if `μ ‖v‖ ≤ ‖A v‖`, `μ > 0` (`isLittleO_sub_of_dennisMore`), the converse holds with
+  no condition on `A` (`dennisMore_of_isLittleO_sub`), the iff (`isLittleO_sub_iff_dennisMore`) and its form for
+  injective `A` in finite dimension (`isLittleO_sub_iff_dennisMore_of_injective`). Witnesses in
+  `verify/NonVacuity.lean`: one BFGS step on `ℝ²` from `B = id` with `s = (1, 0)`, `y = (2, 1)` (positive definite,
+  secant equation, determinant `2`; `B⁺ = [[2, 1], [1, 3/2]]`); a BFGS run for `x²` on `ℝ` from `B 0 = id` with the
+  Wolfe steps `1/4, 1/2, 1/2, …`, the iterates `2⁻ᵏ` and `B k = 2 id` for `k ≥ 1`, in
+  `bfgs_tendsto_of_strongConvexOn`; Dennis–Moré for `G x = 2 x` with `B k = (2 + 2⁻ᵏ) id`, superlinear although `B k ≠
+  2 id`. Left out: the superlinear convergence of BFGS [NW, Theorem 6.6] (Lipschitz Hessian at `x⋆` and the
+  summability (6.52), whose proof NW omit), the R-linear rate behind (6.52), the admissibility of the unit step [NW,
+  Theorem 3.6], the `H`-form of the convergence theorem as a separate statement, DFP, SR1 and the Broyden class, the
+  variational characterization (6.16), limited-memory BFGS. Mathlib has no quasi-Newton method, BFGS update or
+  Dennis–Moré theorem, and no open Mathlib PR proposes one (searched for BFGS, quasi-Newton, Dennis, superlinear,
+  secant); the open PR #34875 (Sherman–Morrison for matrices) and the closed PR #43776 (rank-one determinant formula)
+  touch the determinant computation. optlib and ReasBook have no quasi-Newton methods.
 
 ## Paper
 

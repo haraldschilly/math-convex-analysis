@@ -140,6 +140,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
   methods iterate them, projected where needed.
+- Line search conditions are predicates on the step (`ArmijoCondition f f' c₁ x p α`, `WolfeConditions`,
+  `StrongWolfeConditions`) with the gradient `f'` as a separate map, so that the convergence theorems need no
+  differentiability of `f`. Quasi-Newton matrices are `B : E →L[ℝ] E` with `(B : E →ₗ[ℝ] E).IsSymmetric` and positive
+  definiteness as the inequality `∀ z ≠ 0, 0 < ⟪B z, z⟫`; trace and determinant are `LinearMap.trace` and
+  `LinearMap.det`. Superlinear convergence is `(fun k ↦ x (k + 1) - x⋆) =o[atTop] fun k ↦ x k - x⋆`.
 - Layered networks act on a family of spaces `H : ℕ → Type u`, with weights `W k : H k →L[ℝ] H (k + 1)` and
   layers numbered from `0`; averagedness of activations is the predicate `IsNormAveraged α R`,
   `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`, which allows `α ∈ [0, 1]` and normed spaces (`IsAveraged` gives it
