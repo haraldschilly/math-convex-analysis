@@ -787,24 +787,38 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   for `R = prox f` [Theorem 1]; a firmly nonexpansive `R` is the resolvent of the maximal monotone `R⁻¹ - id`
   [BC, Proposition 23.8], without completeness; existence and uniqueness for every bias in Hilbert spaces
   (`existsUnique_isFixedPt_layer`, via [BC, Proposition 22.11 (ii)]); `m ‖z - z'‖ ≤ ‖c - c'‖` and the
-  `‖U‖ / m`-Lipschitz equilibrium map; the parameterization `W = (1 - m) I - A† A + B - B†` (`monDEQWeight`) gives
-  strong monotonicity, and in finite dimensions every such `W` has this form [Proposition 1], with
-  `A : H →L[ℝ] EuclideanSpace ℝ (Fin n)` from the rank-one decomposition of a positive operator; forward–backward
-  `x (k + 1) = J_{α T} (x k - α ((I - W) x k - c))` with the linear rate `√(1 - 2 α m + α² ‖I - W‖²)^k` for
-  `0 < α < 2 m / ‖I - W‖²` [(6)], [BC, Proposition 26.16 (ii)], and the `prox_{α f}` form; `J_{α T} = R` when the
-  values of `T` are cones (ReLU); Peaceman–Rachford for every `α > 0` [(7)] from
-  `IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone`; the derivative of a firmly nonexpansive map
-  and the adjoint of a firmly nonexpansive linear map are firmly nonexpansive; `I - D W` is invertible
-  (`isUnit_id_sub_comp`, by solving `(I - D W) v = w` as an equilibrium with the linear activation `D`, instead of
-  the eigenvalue argument of [Theorem 2]); the equilibrium map has the derivative `(I - D W)⁻¹ D U` if `R` has the
-  Fréchet derivative `D` at the one point `W z x₀ + U x₀ + b` (no implicit function theorem: `z` is Lipschitz);
-  backpropagation `∇(ℓ ∘ z) = U† v` with the backward equilibrium `v = D† (W† v + ∇ℓ)` [Theorems 2, 3], which
-  exists and is unique. Also [Combettes–Pesquet 2020a, Theorem 3.8] and [Theorem 4.7 (ii)] for one repeated layer
-  (`m = 1` of their Model 4.1): `P (W · + b)` is `α`-averaged if `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`, and the
-  relaxed deep weight-tied network converges weakly to a fixed point, the solution of `b ∈ z - W z + ∂φ z`. Not
-  done: Clarke generalized Jacobians where `R` is not differentiable [Theorem 2]; strict differentiability; a
-  linear rate for Peaceman–Rachford; the convolutional and multi-tier parameterizations [Section 4]; the converse
-  of [Proposition 1] in infinite dimensions (needs square roots of positive operators); Combettes–Pesquet for
+  `‖U‖ / m`-Lipschitz equilibrium map (Pabbaraju–Winston–Kolter, ICLR 2021); the parameterization
+  `W = (1 - m) I - A† A + B - B†` (`monDEQWeight`) gives strong monotonicity, and in finite dimensions every such `W`
+  has this form with square `A, B : H →L[ℝ] H` [Proposition 1] (`A` the square root of the symmetric part in an
+  eigenbasis); forward–backward `x (k + 1) = J_{α T} (x k - α ((I - W) x k - c))` with the linear rate
+  `√(1 - 2 α m + α² ‖I - W‖²)^k` for `0 < α < 2 m / ‖I - W‖²` [(6)], [BC, Proposition 26.16 (ii)] (the paper's
+  boundary case `α = 2 m / L²` has factor `1` and is excluded), the `prox_{α f}` form, and the damped iteration
+  `P_C ((1 - α) z + α (W z + c))` for projections (`prox_{α ι_C} = P_C`); `J_{α T} = R` when the values of `T` are
+  cones (ReLU); Peaceman–Rachford in the order of [(7), Algorithm 2] (reflect in `T` first, output
+  `z k = J_{α T} u k`) with the linear rate `√(1 - 4 α m / (1 + α ‖I - W‖)²)^k` for every `α > 0`, from the
+  contraction of the reflected resolvent of the affine `B = (I - W) · - c`, with `J_{α B} y = (I + α (I - W))⁻¹
+  (y + α c)` (the `V` of Algorithm 2; (7) has the sign of `α (U x + b)` wrong), and in the order of [BC, (26.51)]
+  (its iterates are their `2 z k - u k`) by `IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone`; the
+  derivative of a firmly nonexpansive map and the adjoint of a firmly nonexpansive linear map are firmly
+  nonexpansive, and these linear maps form a closed convex set containing the diagonal maps with entries in `[0, 1]`
+  (all choices `relu' 0 ∈ [0, 1]`) and the derivatives of separable activations; `I - D W` is invertible
+  (`IsFirmlyNonexpansive.isUnit_id_sub_comp`, by solving `(I - D W) v = w` as an equilibrium with the linear
+  activation `D`, instead of the eigenvalue argument of [Theorem 2]) with `‖(I - D W)⁻¹‖ ≤ 1 + ‖W‖ / m`; the
+  equilibrium is differentiable in parameters `θ` of `W θ` and `c θ`, with derivative
+  `(I - D W θ₀)⁻¹ D (W' (·) z⋆ + c')`, if `R` has the Fréchet derivative `D` at the one point `W z⋆ + c` (no
+  implicit function theorem: the equilibrium is calm, `m ‖z θ - z θ₀‖ ≤ ‖c θ - c θ₀ + (W θ - W θ₀) z θ₀‖`); the
+  backward equilibrium `v = D† (W† v + g)` exists and is unique, `(I - D W)⁻† g = g + W† v` [(11)–(13)] and
+  `⟪g, (I - D W)⁻¹ D e⟫ = ⟪v, e⟫` for every firmly nonexpansive linear `D` (no derivative, for the kinks item);
+  backpropagation [Theorems 2, 3]: the derivative of `ℓ ∘ z` in the parameters is `h ↦ ⟪v, W' h z⋆ + c' h⟫`, the
+  gradients in the input, the bias, `U` and `W` are `U† v`, `v`, `v ⊗ x` and `v ⊗ z⋆`. Also
+  [Combettes–Pesquet 2020a, Theorem 3.8] and [Theorem 4.7 (ii)] for one repeated layer (`m = 1` of their Model 4.1,
+  Condition 3.1 with its index `m = 0`): `P (W · + b)` is `α`-averaged if `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`,
+  which follows from `‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` [Proposition 3.6 (iii)], and the relaxed deep weight-tied
+  network converges weakly to a fixed point, the solution of `b ∈ z - W z + ∂φ z`; generalized to firmly
+  nonexpansive `P`, `α ∈ (0, 1]` and `ρ k ∈ [0, 1 / α]`. Not done: Clarke generalized Jacobians where `R` is not
+  differentiable [Theorem 2] (the next item); strict differentiability; the convolutional and multi-tier
+  parameterizations [Section 4]; the converse of [Proposition 1] in infinite dimensions (needs square roots of
+  positive operators); the Lipschitz bound in the weights of Pabbaraju–Winston–Kolter; Combettes–Pesquet for
   `m ≥ 2` layers (Condition 3.1 for products of weights between different spaces, [Lemma 3.7], the variational
   inequality on the product space), [Theorem 4.7 (i), (iii)–(vi)] and the non-autonomous [Section 5]. Theorem
   numbers are those of the arXiv versions
@@ -1424,3 +1438,24 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `FiniteSum.lean`; the example now proves `θ = ‖N‖²/2`. `Real.tanh_eq_two_mul_sigmoid_sub_one` stays public and is
   named in the module docstring as a Mathlib candidate. Left: deriving the sigmoid case from `tanh` (optional; both
   proofs are short).
+- 2026-12-02, M15 review: monotone operator equilibrium networks (`EquilibriumNetwork.lean`, commit `c14b7ca`). No
+  wrong statement; all citations checked. Fixed: the Peaceman–Rachford theorem followed [BC, (26.51)], not
+  Winston–Kolter's (7) and Algorithm 2 (reflect in `T` first, output `J_{α T} u k`), so the convergence of their
+  output was not proved; now the reflected resolvent of the affine `B` is shown to be a contraction, which gives a
+  linear rate for `u k` and the outputs, with the formula `J_{α B} y = (I + α (I - W))⁻¹ (y + α c)` and the
+  Algorithm 2 form for `prox_{α f}`; the correspondence of the variables is stated, the old theorem is renamed
+  `peacemanRachfordStep_tendsto_of_isFixedPt_layer`. The derivative now covers parameters (`W θ`, `c θ`, with
+  strong monotonicity near `θ₀`, by calmness); the vector–Jacobian identity is a lemma without derivatives;
+  `(I - D W)⁻† g = g + W† v`; gradients in the bias, `U` and `W`; the norm bound of `(I - D W)⁻¹`; for the kinks
+  item, convexity and closedness of the firmly nonexpansive linear maps, diagonal maps with entries in `[0, 1]` and
+  the derivative of separable activations. Forward–backward for projections (`prox_{α ι_C} = P_C`, the damped
+  iteration, the rewrite `x - α ((I - W) x - c) = (1 - α) x + α (W x + c)`); the boundary step size and the sign
+  error in (7) are documented; `A` in the converse of [Proposition 1] is square; the `‖U‖ / m` bound is credited to
+  Pabbaraju–Winston–Kolter (ICLR 2021; it is not on arXiv and the PDF could not be fetched, so it is cited
+  without a theorem number); the Combettes–Pesquet docstrings state Condition 3.1 with index `0`, the
+  generalizations and the lemma for [Proposition 3.6 (iii)]; renames
+  (`HasFDerivAt.isFirmlyNonexpansive`, `IsFirmlyNonexpansive.isUnit_id_sub_comp`,
+  `sub_mem_const_smul_of_resolvent_of_cone`); the strong monotonicity of `(I - W) · - c` is one lemma,
+  `IsStronglyMonotone.add` and `add_left` are in `UniformConvexity.lean`, and the stability bound is derived from
+  `IsStronglyMonotone.mul_norm_sub_le`; the pages of the NeurIPS entry are from the proceedings site;
+  `IsFirmlyNonexpansive` points to its resolvent form.

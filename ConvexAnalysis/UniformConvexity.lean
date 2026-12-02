@@ -346,6 +346,18 @@ theorem IsUniformlyMonotoneOnBounded.add_left (hT : IsUniformlyMonotoneOnBounded
   let ⟨φ, hφ, h⟩ := hT C hC
   ⟨φ, hφ, h.add_left hS⟩
 
+/-- The sum of a `β`-strongly monotone operator and a monotone operator is `β`-strongly
+monotone. -/
+theorem IsStronglyMonotone.add (hT : IsStronglyMonotone β T) (hS : IsMonotoneOp S) :
+    IsStronglyMonotone β fun x ↦ T x + S x := fun x y _ _ hu hv ↦
+  (hT.isUniformlyMonotoneOn univ).add hS (mem_univ x) (mem_univ y) hu hv
+
+/-- The sum of a monotone operator and a `β`-strongly monotone operator is `β`-strongly
+monotone. -/
+theorem IsStronglyMonotone.add_left (hT : IsStronglyMonotone β T) (hS : IsMonotoneOp S) :
+    IsStronglyMonotone β fun x ↦ S x + T x := fun x y _ _ hu hv ↦
+  (hT.isUniformlyMonotoneOn univ).add_left hS (mem_univ x) (mem_univ y) hu hv
+
 /-- An operator uniformly monotone on `C` takes no value at two different points of `C`: if
 `w ∈ T x` and `w ∈ T y` with `x, y ∈ C`, then `x = y`. -/
 theorem IsUniformlyMonotoneOn.eq_of_mem (hT : IsUniformlyMonotoneOn C φ T) (hφ : IsModulus φ)

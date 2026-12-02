@@ -428,7 +428,10 @@ theorem IsNormAveraged.isAveraged (hT : IsNormAveraged α T) (hα : α ∈ Set.I
 form [BC, Proposition 4.4 (iv)][BC] of the inequality
 `‖T u - T v‖² + ‖(u - T u) - (v - T v)‖² ≤ ‖u - v‖²` of [BC]. Examples are `prox f`
 (`ConvexAnalysis.ConvexFun.isFirmlyNonexpansive_prox`) and the resolvent of a maximal monotone
-operator (`ConvexAnalysis.IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`). -/
+operator (`ConvexAnalysis.IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`); conversely,
+every firmly nonexpansive `T : H → H` is the resolvent of the maximal monotone operator
+`T⁻¹ - id` (`ConvexAnalysis.IsFirmlyNonexpansive.isMaximalMonotone_inv_sub`, in
+`EquilibriumNetwork.lean`). -/
 def IsFirmlyNonexpansive (T : H → H) : Prop :=
   ∀ u v, ‖T u - T v‖ ^ 2 ≤ ⟪T u - T v, u - v⟫_ℝ
 

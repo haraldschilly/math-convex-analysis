@@ -9,6 +9,8 @@ public import ConvexAnalysis.LipschitzCertificate
 public import ConvexAnalysis.TsengPeacemanRachford
 public import ConvexAnalysis.UniformConvexity
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.Calculus.FDeriv.WithLp
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Banach
@@ -24,8 +26,9 @@ An equilibrium (implicit, infinitely deep, weight-tied) network maps an input `x
 equilibrium exists, is unique and is found by operator splitting when `I - W` is strongly
 monotone. This file proves their results in real Hilbert spaces, for activations that are
 firmly nonexpansive (every proximity operator is, `ConvexAnalysis.IsProx.isFirmlyNonexpansive`)
-or resolvents of monotone operators, and the limit of a deep weight-tied network of
-Combettes and Pesquet [CombettesPesquet2020a] for one repeated layer.
+or resolvents of monotone operators, the Lipschitz bound of Pabbaraju, Winston and Kolter
+[PabbarajuWinstonKolter2021], and the limit of a deep weight-tied network of Combettes and Pesquet
+[CombettesPesquet2020a] for one repeated layer.
 
 Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ ⟪v - W v, v⟫` for all `v`.
 
@@ -41,6 +44,8 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
   monotone inclusion** [WinstonKolter2020, Theorem 1][WinstonKolter2020], `z = R (W z + c)` iff
   `0 ∈ T z + (I - W) z - c` for the resolvent `R` of a monotone `T`, in particular iff
   `0 ∈ ∂f z + (I - W) z - c` for `R = prox f`.
+* `ConvexAnalysis.IsFirmlyNonexpansive.isMaximalMonotone_inv_sub`: a firmly nonexpansive `R` is
+  the resolvent of the maximal monotone operator `R⁻¹ - id` [BC, Proposition 23.8][BC].
 * `ConvexAnalysis.existsUnique_isFixedPt_layer`: **existence and uniqueness of the equilibrium**
   for every bias, for firmly nonexpansive `R` and strongly monotone `I - W`
   [WinstonKolter2020, Section 3.3][WinstonKolter2020];
@@ -48,11 +53,12 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
 * `ConvexAnalysis.mul_norm_sub_le_of_isFixedPt_layer`,
   `ConvexAnalysis.norm_sub_le_of_forall_isFixedPt_layer`,
   `ConvexAnalysis.lipschitzWith_of_forall_isFixedPt_layer`: **Lipschitz dependence** on the bias,
-  `m ‖z - z'‖ ≤ ‖c - c'‖`, and on the input, `‖z x - z x'‖ ≤ ‖U‖ / m * ‖x - x'‖`.
+  `m ‖z - z'‖ ≤ ‖c - c'‖`, and on the input, `‖z x - z x'‖ ≤ ‖U‖ / m * ‖x - x'‖`
+  [PabbarajuWinstonKolter2021][PabbarajuWinstonKolter2021].
 * `ConvexAnalysis.mul_norm_sq_le_inner_sub_monDEQWeight_apply` and
   `ConvexAnalysis.exists_eq_monDEQWeight`: [WinstonKolter2020, Proposition 1][WinstonKolter2020],
-  `I - W` is `m`-strongly monotone if `W = (1 - m) I - A† A + B - B†`, and in finite dimensions
-  only then.
+  `W = (1 - m) I - A† A + B - B†` makes `I - W` `m`-strongly monotone in every Hilbert space, and
+  in finite dimensions every such `W` has this form with `A, B : H →L[ℝ] H`.
 * `ConvexAnalysis.forwardBackward_norm_sub_le_of_isFixedPt_layer` and
   `ConvexAnalysis.forwardBackward_tendsto_of_isFixedPt_layer`: **linear convergence of the
   forward–backward iteration** `x (k + 1) = J_{α T} (x k - α ((I - W) x k - c))`
@@ -60,28 +66,57 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
   `q = √(1 - 2 α m + α² ‖I - W‖²) < 1` for `0 < α < 2 m / ‖I - W‖²`
   ([BC, Proposition 26.16 (ii)][BC]);
   `ConvexAnalysis.exists_isFixedPt_layer_forwardBackward_prox_tendsto` is the form with
-  `prox_{α f}`. For activations whose `T` takes cone values (ReLU), `J_{α T} = R`
-  (`ConvexAnalysis.sub_mem_smul_of_forall_smul_mem`).
-* `ConvexAnalysis.peacemanRachford_tendsto_of_isFixedPt_layer`: **convergence of the
-  Peaceman–Rachford iteration** [WinstonKolter2020, (7)][WinstonKolter2020] for every step
-  `α > 0`, from [BC, Proposition 26.13][BC]
-  (`ConvexAnalysis.IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone`).
-* `ConvexAnalysis.IsFirmlyNonexpansive.of_hasFDerivAt`: the derivative of a firmly nonexpansive
-  map is firmly nonexpansive; `ConvexAnalysis.IsFirmlyNonexpansive.adjoint`: so is the adjoint of
-  a firmly nonexpansive bounded linear map.
-* `ConvexAnalysis.isUnit_id_sub_comp`: **`I - D W` is invertible** for firmly nonexpansive
-  linear `D` and strongly monotone `I - W` [WinstonKolter2020, Theorem 2][WinstonKolter2020].
-* `ConvexAnalysis.hasFDerivAt_of_forall_isFixedPt_layer`: **differentiability of the
-  equilibrium** [WinstonKolter2020, Theorem 2][WinstonKolter2020], if `R` has the derivative `D`
-  at `W z x₀ + U x₀ + b`, then the equilibrium map has the derivative `(I - D W)⁻¹ D U` at `x₀`;
-  it solves `J = D (W J + U)` (`ConvexAnalysis.inverse_comp_eq_comp_add`).
-* `ConvexAnalysis.hasGradientAt_comp_of_forall_isFixedPt_layer`: **backpropagation through the
-  equilibrium** [WinstonKolter2020, Theorems 2 and 3][WinstonKolter2020], the gradient of
-  `ℓ ∘ z` at `x₀` is `U† v`, where `v = D† (W† v + ∇ℓ (z x₀))` is the equilibrium of the
-  transposed linear network (`ConvexAnalysis.existsUnique_isFixedPt_layer_adjoint`).
+  `prox_{α f}`, and `ConvexAnalysis.exists_isFixedPt_layer_damped_projection_tendsto` the damped
+  iteration `z ↦ P_C ((1 - α) z + α (W z + c))` for projections (ReLU, saturation), where
+  `prox_{α ι_C} = P_C` (`ConvexAnalysis.prox_const_mul_convexIndicator`). For activations whose
+  `T` takes cone values, `J_{α T} = R`
+  (`ConvexAnalysis.sub_mem_const_smul_of_resolvent_of_cone`).
+* `ConvexAnalysis.peacemanRachford_norm_sub_le_of_isFixedPt_layer`,
+  `ConvexAnalysis.peacemanRachford_tendsto_of_isFixedPt_layer` and
+  `ConvexAnalysis.exists_isFixedPt_layer_peacemanRachford_prox_tendsto`: **linear convergence of
+  the Peaceman–Rachford iteration** of [WinstonKolter2020, (7) and Algorithm 2][WinstonKolter2020]
+  for every step `α > 0`, `u (k + 1) = (2 J_{α B} - id) (2 J_{α T} - id) (u k)` with
+  `B = (I - W) · - c`, with the factor `√(1 - 4 α m / (1 + α ‖I - W‖)²)` for `u k` and the
+  outputs `J_{α T} (u k)`: the reflection in `B` is a contraction
+  (`ConvexAnalysis.norm_two_smul_sub_sub_sq_le`), and
+  `J_{α B} y = (I + α (I - W))⁻¹ (y + α c)` (`ConvexAnalysis.resolventMap_smul_sub_apply_sub`).
+  `ConvexAnalysis.peacemanRachfordStep_tendsto_of_isFixedPt_layer` is the iteration in the order
+  of [BC, (26.51)][BC], from [BC, Proposition 26.13][BC].
+* `ConvexAnalysis.HasFDerivAt.isFirmlyNonexpansive`: the derivative of a firmly nonexpansive map
+  is firmly nonexpansive; `ConvexAnalysis.IsFirmlyNonexpansive.adjoint`: so is the adjoint of a
+  firmly nonexpansive bounded linear map; these maps form a closed convex set
+  (`ConvexAnalysis.convex_setOf_isFirmlyNonexpansive`,
+  `ConvexAnalysis.isClosed_setOf_isFirmlyNonexpansive`), which contains the diagonal maps with
+  entries in `[0, 1]` (`ConvexAnalysis.isFirmlyNonexpansive_toEuclideanCLM_diagonal`), the
+  derivatives of separable activations (`ConvexAnalysis.hasFDerivAt_euclideanSpace_apply`).
+* `ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`: **`I - D W` is invertible** for
+  firmly nonexpansive linear `D` and strongly monotone `I - W`
+  [WinstonKolter2020, Theorem 2][WinstonKolter2020], with
+  `‖(I - D W)⁻¹‖ ≤ 1 + ‖W‖ / m` (`ConvexAnalysis.IsFirmlyNonexpansive.norm_inverse_id_sub_comp_le`).
+* `ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer`: **differentiability of the
+  equilibrium in the parameters** [WinstonKolter2020, Theorem 2][WinstonKolter2020], for weights
+  `W θ` and biases `c θ` differentiable at `θ₀`, if `R` has the derivative `D` at the
+  equilibrium, then `z` has the derivative `(I - D W θ₀)⁻¹ D (W' (·) z θ₀ + c')`;
+  `ConvexAnalysis.hasFDerivAt_of_forall_isFixedPt_layer` is the input derivative
+  `(I - D W)⁻¹ D U`, which solves `J = D (W J + U)` (`ConvexAnalysis.inverse_comp_eq_comp_add`).
+* `ConvexAnalysis.adjoint_inverse_id_sub_comp_apply` and
+  `ConvexAnalysis.inner_inverse_id_sub_comp_apply`: **the backward equilibrium**
+  [WinstonKolter2020, Theorems 2 and 3, (11)–(13)][WinstonKolter2020], for `v = D† (W† v + g)`
+  (which exists, `ConvexAnalysis.existsUnique_isFixedPt_layer_adjoint`),
+  `(I - D W)⁻† g = g + W† v` and `⟪g, (I - D W)⁻¹ D e⟫ = ⟪v, e⟫`, for every firmly nonexpansive
+  linear `D`, without derivatives.
+* **Backpropagation through the equilibrium**: with `g = ∇ℓ (z⋆)`, the derivative of `ℓ ∘ z` in
+  the parameters is `h ↦ ⟪v, W' h z⋆ + c' h⟫`
+  (`ConvexAnalysis.hasFDerivAt_comp_of_eventually_isFixedPt_layer`); the gradient in the input is
+  `U† v` (`ConvexAnalysis.hasGradientAt_comp_of_forall_isFixedPt_layer`), in the bias `v`
+  (`ConvexAnalysis.hasGradientAt_comp_of_forall_isFixedPt_layer_bias`), in `U` the map
+  `δU ↦ ⟪v, δU x⟫` (`ConvexAnalysis.hasFDerivAt_comp_of_forall_isFixedPt_layer_inputWeight`),
+  and in `W` the map `δW ↦ ⟪v, δW z⋆⟫`
+  (`ConvexAnalysis.hasFDerivAt_comp_of_eventually_isFixedPt_layer_weight`).
 * `ConvexAnalysis.IsFirmlyNonexpansive.isNormAveraged_layer`:
   [CombettesPesquet2020a, Theorem 3.8][CombettesPesquet2020a] for one layer, `P (W · + b)` is
-  `α`-averaged if `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`.
+  `α`-averaged if `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`, which follows from
+  `‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` (`ConvexAnalysis.norm_apply_sub_smul_add_norm_apply_le`).
 * `ConvexAnalysis.layer_relaxed_exists_tendsto_toWeakSpace`,
   `ConvexAnalysis.layer_iterate_exists_tendsto_toWeakSpace`: **the deep limit**
   [CombettesPesquet2020a, Theorem 4.7 (ii)][CombettesPesquet2020a] for one repeated layer, the
@@ -90,37 +125,42 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
 
 ## Implementation notes
 
-The equilibrium is not a definition: the theorems take a point `z` or a map `z : X → H` with
+The equilibrium is not a definition: the theorems take a point `z` or a map `z` with
 `Function.IsFixedPt (layer W (U x + b) R) (z x)`, and `ConvexAnalysis.existsUnique_isFixedPt_layer`
-provides it in complete spaces. The activation is a firmly nonexpansive `R`, which is the
-resolvent of the maximal monotone operator `R⁻¹ - id`
-(`ConvexAnalysis.IsFirmlyNonexpansive.isMaximalMonotone_inv_sub`, [BC, Proposition 23.8][BC]);
-the splitting theorems take a monotone `T` with `y - R y ∈ T (R y)` and a resolvent `Rα` of
-`α T` as hypotheses, so that they need no completeness. Existence is
-[BC, Proposition 22.11 (ii)][BC] for the maximal monotone and strongly monotone operator
-`(R⁻¹ - id) + (I - W) - c`
+provides it in complete spaces. The activation is a firmly nonexpansive `R`, the resolvent of the
+maximal monotone operator `R⁻¹ - id`; the splitting theorems take a monotone `T` with
+`y - R y ∈ T (R y)` and resolvents `Rα` of `α T` and `J` of `α ((I - W) · - c)` as hypotheses, so
+that they need no completeness. Existence is [BC, Proposition 22.11 (ii)][BC] for the maximal
+monotone and strongly monotone operator `(R⁻¹ - id) + (I - W) - c`
 (`ConvexAnalysis.IsMaximalMonotone.existsUnique_zero_mem_of_isStronglyMonotone`).
 
-Uniqueness and the Lipschitz bounds follow from firm nonexpansiveness alone:
-`‖z - z'‖² ≤ ⟪z - z', W (z - z') + c - c'⟫` and strong monotonicity give
-`m ‖z - z'‖² ≤ ⟪z - z', c - c'⟫`. The same argument applied to the linear activation `D` (the
-derivative of `R`, firmly nonexpansive as a limit of difference quotients) shows that
-`(I - D W) v = w` has exactly one solution, `v = w + v'` with `v' = D (W v' + W w)`, so `I - D W`
-is invertible by the open mapping theorem (`ContinuousLinearMap.isUnit_iff_bijective`).
+Uniqueness and the Lipschitz bounds follow from strong monotonicity of
+`(R⁻¹ - id) + (I - W)`, which takes the value `c` at the equilibrium for `c`
+(`ConvexAnalysis.IsStronglyMonotone.mul_norm_sub_le`). The same bound applied to the linear
+activation `D` (the derivative of `R`, firmly nonexpansive as a limit of difference quotients)
+shows that `(I - D W) v = w` has exactly one solution, `v = w + v'` with `v' = D (W v' + W w)`, so
+`I - D W` is invertible by the open mapping theorem (`ContinuousLinearMap.isUnit_iff_bijective`).
 [WinstonKolter2020] proves this for diagonal `D` with entries in `[0, 1]` (the Clarke Jacobian of
 a separable activation) by an eigenvalue argument in finite dimensions. Differentiability needs
-only a Fréchet derivative of `R` at the one point: since the equilibrium map is Lipschitz, the
-remainder of `R` composed with it is `o(‖x - x₀‖)`, and no implicit function theorem is needed.
+only a Fréchet derivative of `R` at the one point: the equilibrium is calm,
+`m ‖z θ - z θ₀‖ ≤ ‖c θ - c θ₀ + (W θ - W θ₀) z θ₀‖`, so the remainder of `R` composed with it is
+`o(‖θ - θ₀‖)`, and no implicit function theorem is needed.
 [WinstonKolter2020, Theorem 2][WinstonKolter2020] also allows Clarke generalized Jacobians at
-points where `R` is not differentiable; this is not formalized. The backward equilibrium
-`v = D† (W† v + g)` is our form of [WinstonKolter2020, Theorem 3][WinstonKolter2020], which
-writes `D = (I + D')⁻¹` for diagonal `D` and solves the splitting problem for `D'`.
+points where `R` is not differentiable; this is not formalized, but the vector–Jacobian identity
+`ConvexAnalysis.inner_inverse_id_sub_comp_apply` holds for every firmly nonexpansive `D`. The
+backward equilibrium `v = D† (W† v + g)` is our form of
+[WinstonKolter2020, Theorem 3][WinstonKolter2020], which writes `D = (I + D')⁻¹` for diagonal `D`
+and solves the splitting problem for `D'`; `(I - D W)⁻† g = g + W† v` is their (13).
 
 The forward–backward theorem is [BC, Proposition 26.16 (ii)][BC] with an explicit rate and
 without its assumption `m ≤ ‖I - W‖`; the step uses the resolvent of `α T`, which is `R` itself
-only when the values of `T` are cones. [WinstonKolter2020] writes `prox_f^α` for it. No linear rate
-is proved for Peaceman–Rachford (it holds since `I - W` is strongly monotone and Lipschitz, but the
-library's theorem gives convergence only).
+only when the values of `T` are cones. [WinstonKolter2020] writes `prox_f^α` for it and allows
+`α ≤ 2 m / ‖I - W‖²`, but at equality the factor is `1`; the boundary case is excluded. The
+Peaceman–Rachford iteration of [WinstonKolter2020, (7)][WinstonKolter2020] reflects in `T` first
+and outputs `z k = J_{α T} (u k)`; the library's `ConvexAnalysis.peacemanRachfordStep` follows
+[BC, (26.51)][BC] and reflects in `B` first, and its iterates are `x k = 2 z k - u k`. In (7) the
+linear step reads `- α (U x + b)`; Algorithm 2 has `+`, which is correct and agrees with their
+(A6), `R_F x = (I + α G)⁻¹ (x - α h)` for `F x = G x + h` with `h = -(U x + b)`.
 
 From [CombettesPesquet2020a, Sections 3–4][CombettesPesquet2020a] only the case of one repeated
 layer (`m = 1` in their Model 4.1) is formalized. The general case composes `m` layers with
@@ -141,7 +181,9 @@ The numbers of results of [WinstonKolter2020] and [CombettesPesquet2020a] are th
 versions 2006.08591 and 1808.07526.
 
 * [E. Winston, J. Z. Kolter, *Monotone operator equilibrium networks*][WinstonKolter2020],
-  Advances in Neural Information Processing Systems 33 (2020); arXiv:2006.08591.
+  Advances in Neural Information Processing Systems 33 (2020), 10718–10728; arXiv:2006.08591.
+* [C. Pabbaraju, E. Winston, J. Z. Kolter, *Estimating Lipschitz constants of monotone deep
+  equilibrium models*][PabbarajuWinstonKolter2021], ICLR 2021.
 * [P. L. Combettes, J.-C. Pesquet, *Deep neural network structures solving variational
   inequalities*][CombettesPesquet2020a], Set-Valued Var. Anal. 28 (2020), Sections 3–4;
   arXiv:1808.07526.
@@ -154,7 +196,6 @@ equilibrium network, implicit layer, deep equilibrium model, monotone operator, 
 nonexpansive, forward–backward splitting, Peaceman–Rachford splitting, implicit differentiation,
 backpropagation, averaged operator
 -/
-
 @[expose] public section
 
 open Set Filter Function Topology Asymptotics
@@ -193,24 +234,53 @@ theorem isFixedPt_layer_iff_zero_mem_subdifferential_add {f : H → EReal}
     IsFixedPt (layer W c R) z ↔ 0 ∈ subdifferential f z + ({z - W z - c} : Set H) :=
   isFixedPt_layer_iff_zero_mem_add (isMonotoneOp_subdifferential f) hR
 
+omit [InnerProductSpace ℝ H] in
+/-- A map `R` is the resolvent of `T z = {u | R (z + u) = z}`: `y - R y ∈ T (R y)`. -/
+theorem sub_mem_inv_sub (R : H → H) (y : H) : y - R y ∈ {u | R (R y + u) = R y} :=
+  show R (R y + (y - R y)) = R y by rw [add_sub_cancel]
+
+/-- The operator `T z = {u | R (z + u) = z}`, that is `R⁻¹ - id`, of a firmly nonexpansive `R`
+is monotone [BC, Proposition 23.8 (ii)][BC]. -/
+theorem IsFirmlyNonexpansive.isMonotoneOp_inv_sub (hR : IsFirmlyNonexpansive R) :
+    IsMonotoneOp fun z ↦ {u | R (z + u) = z} := by
+  intro x y u v hu hv
+  have h := hR (x + u) (y + v)
+  have hu : R (x + u) = x := hu
+  have hv : R (y + v) = y := hv
+  rw [hu, hv, show x + u - (y + v) = (x - y) + (u - v) by abel, inner_add_right,
+    real_inner_self_eq_norm_sq] at h
+  linarith
+
+/-- **A firmly nonexpansive map is a resolvent** [BC, Proposition 23.8 (iii)][BC]: if
+`R : H → H` is firmly nonexpansive, then `T z = {u | R (z + u) = z}` (that is, `R⁻¹ - id`) is
+maximal monotone, and `R` is its resolvent (`ConvexAnalysis.sub_mem_inv_sub`). This direction
+needs no completeness. -/
+theorem IsFirmlyNonexpansive.isMaximalMonotone_inv_sub (hR : IsFirmlyNonexpansive R) :
+    IsMaximalMonotone fun z ↦ {u | R (z + u) = z} :=
+  hR.isMonotoneOp_inv_sub.isMaximalMonotone_of_surjective fun y ↦ ⟨R y, sub_mem_inv_sub R y⟩
+
+/-- If `I - W` is `m`-strongly monotone, `m ‖v‖² ≤ ⟪(I - W) v, v⟫`, then so is the affine operator
+`z ↦ {(I - W) z - c}`. -/
+theorem isStronglyMonotone_sub_apply_sub (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (c : H) :
+    IsStronglyMonotone m fun z ↦ ({z - W z - c} : Set H) :=
+  isStronglyMonotone_singleton_iff.2 fun x y ↦ by
+    rw [show x - W x - c - (y - W y - c) = (x - y) - W (x - y) by rw [map_sub]; abel,
+      real_inner_comm]
+    exact hW (x - y)
+
 /-- **Stability of the equilibrium**: if `R` is firmly nonexpansive and
 `m ‖v‖² ≤ ⟪(I - W) v, v⟫` for all `v`, then the equilibria `z = R (W z + c)` and
-`z' = R (W z' + c')` satisfy `m ‖z - z'‖ ≤ ‖c - c'‖`. -/
+`z' = R (W z' + c')` satisfy `m ‖z - z'‖ ≤ ‖c - c'‖`: `c` lies in the value at `z` of the
+`m`-strongly monotone operator `(R⁻¹ - id) + (I - W)`. -/
 theorem mul_norm_sub_le_of_isFixedPt_layer (hR : IsFirmlyNonexpansive R)
     (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hz : IsFixedPt (layer W c R) z)
     (hz' : IsFixedPt (layer W c' R) z') : m * ‖z - z'‖ ≤ ‖c - c'‖ := by
-  have h := hR (W z + c) (W z' + c')
-  rw [show R (W z + c) = z from hz, show R (W z' + c') = z' from hz',
-    show W z + c - (W z' + c') = W (z - z') + (c - c') by rw [map_sub]; abel,
-    inner_add_right] at h
-  have h2 := hW (z - z')
-  rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm] at h2
-  have h3 : ⟪z - z', c - c'⟫_ℝ ≤ ‖z - z'‖ * ‖c - c'‖ := real_inner_le_norm _ _
-  have key : m * ‖z - z'‖ * ‖z - z'‖ ≤ ‖c - c'‖ * ‖z - z'‖ := by nlinarith
-  rcases (norm_nonneg (z - z')).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_right key h0
+  have hS := (isStronglyMonotone_sub_apply_sub hW 0).add_left hR.isMonotoneOp_inv_sub
+  have hmem : ∀ {c z : H}, IsFixedPt (layer W c R) z →
+      c ∈ {u | R (z + u) = z} + ({z - W z - 0} : Set H) := fun {c z} hz ↦
+    ⟨W z + c - z, show R (z + (W z + c - z)) = z by rw [add_sub_cancel]; exact hz,
+      z - W z - 0, rfl, by simp⟩
+  exact hS.mul_norm_sub_le (hmem hz) (hmem hz')
 
 /-- **Lipschitz dependence of the equilibrium on the bias**: if `R` is firmly nonexpansive and
 `I - W` is `m`-strongly monotone, `m > 0`, then the equilibria for the biases `c` and `c'` satisfy
@@ -230,31 +300,6 @@ theorem eq_of_isFixedPt_layer (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
   rw [sub_self, norm_zero, zero_div] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
-/-- The operator `T z = {u | R (z + u) = z}`, that is `R⁻¹ - id`, of a firmly nonexpansive `R`
-is monotone [BC, Proposition 23.8 (ii)][BC]. -/
-theorem IsFirmlyNonexpansive.isMonotoneOp_inv_sub (hR : IsFirmlyNonexpansive R) :
-    IsMonotoneOp fun z ↦ {u | R (z + u) = z} := by
-  intro x y u v hu hv
-  have h := hR (x + u) (y + v)
-  have hu : R (x + u) = x := hu
-  have hv : R (y + v) = y := hv
-  rw [hu, hv, show x + u - (y + v) = (x - y) + (u - v) by abel, inner_add_right,
-    real_inner_self_eq_norm_sq] at h
-  linarith
-
-omit [InnerProductSpace ℝ H] in
-/-- A map `R` is the resolvent of `T z = {u | R (z + u) = z}`: `y - R y ∈ T (R y)`. -/
-theorem sub_mem_inv_sub (R : H → H) (y : H) : y - R y ∈ {u | R (R y + u) = R y} :=
-  show R (R y + (y - R y)) = R y by rw [add_sub_cancel]
-
-/-- **A firmly nonexpansive map is a resolvent** [BC, Proposition 23.8 (iii)][BC]: if
-`R : H → H` is firmly nonexpansive, then `T z = {u | R (z + u) = z}` (that is, `R⁻¹ - id`) is
-maximal monotone, and `R` is its resolvent (`ConvexAnalysis.sub_mem_inv_sub`). This direction
-needs no completeness. -/
-theorem IsFirmlyNonexpansive.isMaximalMonotone_inv_sub (hR : IsFirmlyNonexpansive R) :
-    IsMaximalMonotone fun z ↦ {u | R (z + u) = z} :=
-  hR.isMonotoneOp_inv_sub.isMaximalMonotone_of_surjective fun y ↦ ⟨R y, sub_mem_inv_sub R y⟩
-
 /-- **Existence and uniqueness of the equilibrium**
 [WinstonKolter2020, Section 3.3][WinstonKolter2020]: if `R` is firmly nonexpansive (for example a
 proximity operator, `ConvexAnalysis.IsProx.isFirmlyNonexpansive`) and `I - W` is `m`-strongly
@@ -264,18 +309,9 @@ theorem existsUnique_isFixedPt_layer [CompleteSpace H] (hR : IsFirmlyNonexpansiv
     (hm : 0 < m) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (c : H) :
     ∃! z, IsFixedPt (layer W c R) z := by
   have hT := hR.isMaximalMonotone_inv_sub
-  have hB : IsStronglyMonotone m fun z ↦ ({z - W z - c} : Set H) :=
-    isStronglyMonotone_singleton_iff.2 fun x y ↦ by
-      rw [show x - W x - c - (y - W y - c) = (x - y) - W (x - y) by rw [map_sub]; abel,
-        real_inner_comm]
-      exact hW (x - y)
+  have hB := isStronglyMonotone_sub_apply_sub hW c
   have hsum := hT.add_continuous (hB.isMonotoneOp hm.le) (by fun_prop)
-  have hs : IsStronglyMonotone m fun z ↦ {u | R (z + u) = z} + ({z - W z - c} : Set H) := by
-    rintro x y _ _ ⟨a, ha, b, hb, rfl⟩ ⟨a', ha', b', hb', rfl⟩
-    have h1 := hT.1 ha ha'
-    have h2 := hB hb hb'
-    rw [show a + b - (a' + b') = (a - a') + (b - b') by abel, inner_add_right]
-    linarith
+  have hs := hB.add_left hT.1
   obtain ⟨z, hz, -⟩ := hsum.existsUnique_zero_mem_of_isStronglyMonotone hs hm
   have hz' : IsFixedPt (layer W c R) z :=
     (isFixedPt_layer_iff_zero_mem_add hT.1 (sub_mem_inv_sub R)).2 hz
@@ -337,7 +373,9 @@ theorem norm_sub_smul_sub_sq_le (hα : 0 ≤ α) (hW : ∀ v, m * ‖v‖ ^ 2 �
   rw [norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_of_nonneg hα]
   nlinarith
 
-/-- The square root of the contraction factor is less than `1` for `0 < α < 2 m / ‖I - W‖²`. -/
+/-- The square root of the contraction factor is less than `1` for `0 < α < 2 m / ‖I - W‖²`.
+[WinstonKolter2020, Section 3.4][WinstonKolter2020] allows `α ≤ 2 m / ‖I - W‖²`, but at equality
+the factor is `1`; the boundary case is excluded here. -/
 theorem forwardBackward_rate_lt_one (hα : 0 < α)
     (hα2 : α < 2 * m / ‖ContinuousLinearMap.id ℝ H - W‖ ^ 2) :
     √(1 - 2 * α * m + α ^ 2 * ‖ContinuousLinearMap.id ℝ H - W‖ ^ 2) < 1 := by
@@ -432,11 +470,34 @@ theorem forwardBackward_tendsto_of_isFixedPt_layer (hT : IsMonotoneOp T)
 /-- If every `T z` is a cone, the resolvent `R` of `T` is also the resolvent of `α T` for
 `α > 0`; then the forward–backward step is `R (v - α ((I - W) v - c))`, as for ReLU, the
 projection onto the nonnegative orthant, whose `T` is a normal cone. -/
-theorem sub_mem_smul_of_forall_smul_mem (hR : ∀ y, y - R y ∈ T (R y))
+theorem sub_mem_const_smul_of_resolvent_of_cone (hR : ∀ y, y - R y ∈ T (R y))
     (hcone : ∀ z, ∀ t : ℝ, 0 < t → ∀ u ∈ T z, t • u ∈ T z) (hα : 0 < α) (y : H) :
     y - R y ∈ α • T (R y) := by
   refine (mem_smul_set_iff_inv_smul_mem₀ hα.ne' _ _).2 ?_
   exact hcone _ _ (inv_pos.2 hα) _ (hR y)
+
+/-- The forward step is a damped layer: `x - α ((I - W) x - c) = (1 - α) x + α (W x + c)`
+[WinstonKolter2020, (6)][WinstonKolter2020]. -/
+theorem sub_smul_sub_sub_eq (W : H →L[ℝ] H) (c x : H) (α : ℝ) :
+    x - α • (x - W x - c) = (1 - α) • x + α • (W x + c) := by
+  module
+
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- A positive multiple of an indicator function is the indicator function: `α ι_C = ι_C`. -/
+theorem const_mul_convexIndicator {C : Set H} (hα : 0 < α) :
+    (fun y ↦ (α : EReal) * convexIndicator C y) = convexIndicator C := by
+  funext y
+  by_cases hy : y ∈ C
+  · simp [convexIndicator_of_mem hy]
+  · rw [convexIndicator_of_notMem hy]
+    exact EReal.coe_mul_top_of_pos hα
+
+omit [InnerProductSpace ℝ H] in
+/-- The projection onto `C` is the proximity operator of `α ι_C` for every `α > 0`:
+`prox_{α ι_C} = prox_{ι_C}`. -/
+theorem prox_const_mul_convexIndicator {C : Set H} (hα : 0 < α) :
+    prox (fun y ↦ (α : EReal) * convexIndicator C y) = prox (convexIndicator C) := by
+  rw [const_mul_convexIndicator hα]
 
 /-- **Convergence of the forward–backward iteration for a proximity operator**: in a Hilbert
 space, for a proper lower semicontinuous convex `f`, `I - W` `m`-strongly monotone with `m > 0`,
@@ -466,23 +527,273 @@ theorem exists_isFixedPt_layer_forwardBackward_prox_tendsto [CompleteSpace H] {f
   exact ⟨zs, hz, forwardBackward_tendsto_of_isFixedPt_layer hT hR hα hα2 hRα hW hz hx,
     forwardBackward_norm_sub_le_of_isFixedPt_layer hT hR hα.le hRα hW hz hx⟩
 
-/-- **Convergence of the Peaceman–Rachford iteration** to the equilibrium for every step
-`α > 0` [WinstonKolter2020, (7)][WinstonKolter2020]: if `R` is the resolvent of a maximal
-monotone `T`, `I - W` is `m`-strongly monotone with `m > 0`, `z⋆ = R (W z⋆ + c)`, and
+/-- **Linear convergence of the damped iteration for projections** (ReLU, saturation): for a
+nonempty closed convex `C`, `I - W` `m`-strongly monotone with `m > 0`,
+`0 < α < 2 m / ‖I - W‖²`, and the damped layers `x (k + 1) = P_C ((1 - α) x k + α (W x k + c))`,
+the iterates converge linearly to the unique `z⋆ = P_C (W z⋆ + c)`
+[WinstonKolter2020, (6)][WinstonKolter2020]. Since `prox_{α ι_C} = P_C`, this is the
+forward–backward iteration
+(`ConvexAnalysis.exists_isFixedPt_layer_forwardBackward_prox_tendsto`). -/
+theorem exists_isFixedPt_layer_damped_projection_tendsto [CompleteSpace H] {C : Set H}
+    (hC : Convex ℝ C) (hcl : IsClosed C) (hne : C.Nonempty) (hm : 0 < m) (hα : 0 < α)
+    (hα2 : α < 2 * m / ‖ContinuousLinearMap.id ℝ H - W‖ ^ 2)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ)
+    (hx : ∀ k, x (k + 1) = prox (convexIndicator C) ((1 - α) • x k + α • (W (x k) + c))) :
+    ∃ zs, IsFixedPt (layer W c (prox (convexIndicator C))) zs ∧ Tendsto x atTop (𝓝 zs) ∧ ∀ k,
+      ‖x k - zs‖ ≤
+        √(1 - 2 * α * m + α ^ 2 * ‖ContinuousLinearMap.id ℝ H - W‖ ^ 2) ^ k * ‖x 0 - zs‖ :=
+  exists_isFixedPt_layer_forwardBackward_prox_tendsto (convexFun_convexIndicator_iff.2 hC)
+    (lowerSemicontinuous_convexIndicator_iff.2 hcl) (isProper_convexIndicator_iff.2 hne) hm hα
+    hα2 hW fun k ↦ (hx k).trans (by rw [prox_const_mul_convexIndicator hα, sub_smul_sub_sub_eq])
+
+/-- The resolvent of the affine operator `α ((I - W) · - c)` is unique: if `I - W` is monotone
+(`m ≥ 0`), `α ≥ 0`, `y - p = α ((I - W) p - c)` and `y - p' = α ((I - W) p' - c)`, then
+`p = p'`. -/
+theorem eq_of_sub_eq_smul_sub_sub (hα : 0 ≤ α) (hm : 0 ≤ m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) {y p p' : H} (hp : y - p = α • (p - W p - c))
+    (hp' : y - p' = α • (p' - W p' - c)) : p = p' := by
+  have h : -(p - p') = α • ((p - p') - W (p - p')) := by
+    rw [map_sub]
+    linear_combination (norm := module) hp - hp'
+  have h2 := congrArg (fun v ↦ ⟪p - p', v⟫_ℝ) h
+  simp only [inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq] at h2
+  have h3 := mul_le_mul_of_nonneg_left (hW (p - p')) hα
+  rw [real_inner_comm] at h3
+  have h4 : ‖p - p'‖ ^ 2 ≤ 0 := by nlinarith [mul_nonneg hα hm, sq_nonneg ‖p - p'‖]
+  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (le_antisymm h4 (sq_nonneg _))))
+
+/-- **The reflected resolvent of the affine operator is a contraction**: if `I - W` is
+`m`-strongly monotone with `m ≥ 0`, `α ≥ 0` and `J` is the resolvent of `α ((I - W) · - c)`,
+`y - J y = α ((I - W) (J y) - c)`, then the reflection `2 J - id` satisfies
+`‖(2 J u - u) - (2 J u' - u')‖² ≤ (1 - 4 α m / (1 + α ‖I - W‖)²) ‖u - u'‖²`. With `w = (I + α B) v`
+and `v = J u - J u'`, this is `‖(I - α B) v‖² = ‖w‖² - 4 α ⟪B v, v⟫` and `‖w‖ ≤ (1 + α ‖B‖) ‖v‖`
+for `B = I - W`. -/
+theorem norm_two_smul_sub_sub_sq_le {J : H → H} (hα : 0 ≤ α) (hm : 0 ≤ m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hJ : ∀ y, y - J y = α • (J y - W (J y) - c))
+    (u u' : H) :
+    ‖((2 : ℝ) • J u - u) - ((2 : ℝ) • J u' - u')‖ ^ 2 ≤
+      (1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2) * ‖u - u'‖ ^ 2 := by
+  set L := ‖ContinuousLinearMap.id ℝ H - W‖
+  have hw : u - u' = (J u - J u') + α • ((J u - J u') - W (J u - J u')) := by
+    rw [map_sub]
+    linear_combination (norm := module) hJ u - hJ u'
+  have hr : (2 : ℝ) • J u - u - ((2 : ℝ) • J u' - u') =
+      (J u - J u') - α • ((J u - J u') - W (J u - J u')) := by
+    rw [show (2 : ℝ) • J u - u - ((2 : ℝ) • J u' - u') = (2 : ℝ) • (J u - J u') - (u - u') by
+      module, hw]
+    module
+  set v := J u - J u'
+  have hAv : ‖v - W v‖ ≤ L * ‖v‖ := by
+    simpa using (ContinuousLinearMap.id ℝ H - W).le_opNorm v
+  have hL : 0 ≤ L := norm_nonneg _
+  have hwn : ‖u - u'‖ ≤ (1 + α * L) * ‖v‖ := by
+    rw [hw]
+    calc ‖v + α • (v - W v)‖ ≤ ‖v‖ + α * ‖v - W v‖ := by
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_smul, Real.norm_of_nonneg hα]
+      _ ≤ ‖v‖ + α * (L * ‖v‖) := by gcongr
+      _ = (1 + α * L) * ‖v‖ := by ring
+  have hkey : ‖v - α • (v - W v)‖ ^ 2 = ‖u - u'‖ ^ 2 - 4 * α * ⟪v - W v, v⟫_ℝ := by
+    rw [hw, norm_sub_sq_real, norm_add_sq_real, real_inner_smul_right, real_inner_comm]
+    ring
+  have hpos : 0 < 1 + α * L := by positivity
+  have h1 : ‖u - u'‖ ^ 2 / (1 + α * L) ^ 2 ≤ ‖v‖ ^ 2 := by
+    rw [div_le_iff₀ (by positivity), ← mul_pow, mul_comm ‖v‖]
+    exact pow_le_pow_left₀ (norm_nonneg _) hwn 2
+  have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 4 * α * m)
+  have h3 := mul_le_mul_of_nonneg_left (hW v) hα
+  have e : (1 - 4 * α * m / (1 + α * L) ^ 2) * ‖u - u'‖ ^ 2 =
+      ‖u - u'‖ ^ 2 - 4 * α * m * (‖u - u'‖ ^ 2 / (1 + α * L) ^ 2) := by ring
+  rw [hr, hkey, e]
+  nlinarith
+
+/-- The Peaceman–Rachford contraction factor is less than `1` for `α > 0` and `m > 0`. -/
+theorem peacemanRachford_rate_lt_one (hα : 0 < α) (hm : 0 < m) :
+    √(1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2) < 1 := by
+  rw [Real.sqrt_lt' one_pos]
+  have : 0 < 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2 := by positivity
+  linarith
+
+/-- The linear map `I + α (I - W)` is invertible for `α > 0` when `I - W` is monotone, in a
+Hilbert space; its inverse is the `V` of [WinstonKolter2020, Algorithm 2][WinstonKolter2020]. -/
+theorem isUnit_id_add_smul_id_sub [CompleteSpace H] (hα : 0 < α) (hm : 0 ≤ m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) :
+    IsUnit (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W)) := by
+  refine ContinuousLinearMap.isUnit_iff_bijective.2 ⟨fun p p' h ↦ ?_, fun y ↦ ?_⟩
+  · have h' : p + α • (p - W p) = p' + α • (p' - W p') := h
+    refine eq_of_sub_eq_smul_sub_sub (c := 0) hα.le hm hW (y := p + α • (p - W p)) ?_ ?_
+    · simp
+    · rw [h']
+      simp
+  · have hmax := (((isStronglyMonotone_sub_apply_sub hW 0).isMonotoneOp
+      hm).isMaximalMonotone_of_continuous (by fun_prop)).const_smul hα
+    obtain ⟨p, hp⟩ := hmax.resolvent_nonempty y
+    rw [mem_resolvent, Set.smul_set_singleton, mem_singleton_iff, sub_zero] at hp
+    exact ⟨p, show p + α • (p - W p) = y by rw [← hp]; abel⟩
+
+/-- The resolvent of the affine operator `α ((I - W) · - c)` is
+`V (y + α c)` with `V = (I + α (I - W))⁻¹`. -/
+theorem sub_inverse_apply_eq_smul [CompleteSpace H] (hα : 0 < α) (hm : 0 ≤ m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (y : H) :
+    y - Ring.inverse (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W))
+        (y + α • c) =
+      α • (Ring.inverse (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W))
+        (y + α • c) - W (Ring.inverse (ContinuousLinearMap.id ℝ H +
+          α • (ContinuousLinearMap.id ℝ H - W)) (y + α • c)) - c) := by
+  set E := ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W)
+  have h : E (Ring.inverse E (y + α • c)) = y + α • c :=
+    congrArg (fun A : H →L[ℝ] H ↦ A (y + α • c)) (Ring.mul_inverse_cancel E
+      (isUnit_id_add_smul_id_sub hα hm hW))
+  have h' : Ring.inverse E (y + α • c) + α • (Ring.inverse E (y + α • c) -
+      W (Ring.inverse E (y + α • c))) = y + α • c := h
+  linear_combination (norm := module) -h'
+
+/-- **The resolvent of the affine operator** `B z = (I - W) z - c` with step `α > 0`, for monotone
+`I - W` in a Hilbert space: `J_{α B} y = (I + α (I - W))⁻¹ (y + α c)`
+[WinstonKolter2020, (7)][WinstonKolter2020]. -/
+theorem resolventMap_smul_sub_apply_sub [CompleteSpace H] (hα : 0 < α) (hm : 0 ≤ m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (y : H) :
+    resolventMap (fun z ↦ α • ({z - W z - c} : Set H)) y =
+      Ring.inverse (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W))
+        (y + α • c) := by
+  refine (((isStronglyMonotone_sub_apply_sub hW c).isMonotoneOp hm).const_smul
+    hα.le).resolventMap_eq ?_
+  rw [Set.smul_set_singleton, mem_singleton_iff]
+  exact sub_inverse_apply_eq_smul hα hm hW y
+
+/-- **Linear convergence of the Peaceman–Rachford iteration** of
+[WinstonKolter2020, (7) and Algorithm 2][WinstonKolter2020]: let `R` be the resolvent of a
+monotone `T` (`R = prox f`, `T = ∂f`), `Rα` that of `α T`, `J` that of `α B` with
+`B z = (I - W) z - c` (`J y = (I + α (I - W))⁻¹ (y + α c)`,
+`ConvexAnalysis.sub_inverse_apply_eq_smul`), `I - W` `m`-strongly monotone with `m ≥ 0`,
+`α ≥ 0`, and `z⋆ = R (W z⋆ + c)`. The iteration `u (k + 1) = (2 J - id) ((2 Rα - id) (u k))`
+reflects in `T` first and outputs `z k = Rα (u k)`. With `u⋆ = z⋆ + α (W z⋆ + c - z⋆)` and
+`q = √(1 - 4 α m / (1 + α ‖I - W‖)²)`, `‖u k - u⋆‖ ≤ q ^ k ‖u 0 - u⋆‖` and
+`‖Rα (u k) - z⋆‖ ≤ q ^ k ‖u 0 - u⋆‖`; `q < 1` for `α, m > 0`
+(`ConvexAnalysis.peacemanRachford_rate_lt_one`), since the reflection in `B` is a contraction
+(`ConvexAnalysis.norm_two_smul_sub_sub_sq_le`) and the one in `T` is nonexpansive. -/
+theorem peacemanRachford_norm_sub_le_of_isFixedPt_layer (hT : IsMonotoneOp T)
+    (hR : ∀ y, y - R y ∈ T (R y)) (hα : 0 ≤ α) (hm : 0 ≤ m)
+    (hRα : ∀ y, y - Rα y ∈ α • T (Rα y)) {J : H → H}
+    (hJ : ∀ y, y - J y = α • (J y - W (J y) - c)) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ)
+    (hz : IsFixedPt (layer W c R) zs) {u : ℕ → H}
+    (hu : ∀ k, u (k + 1) = (2 : ℝ) • J ((2 : ℝ) • Rα (u k) - u k) - ((2 : ℝ) • Rα (u k) - u k))
+    (k : ℕ) :
+    ‖u k - (zs + α • (W zs + c - zs))‖ ≤
+        √(1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2) ^ k *
+          ‖u 0 - (zs + α • (W zs + c - zs))‖ ∧
+      ‖Rα (u k) - zs‖ ≤
+        √(1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2) ^ k *
+          ‖u 0 - (zs + α • (W zs + c - zs))‖ := by
+  set q := √(1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2)
+  set us := zs + α • (W zs + c - zs)
+  have hfne : IsFirmlyNonexpansive Rα := fun u v ↦
+    (hT.const_smul hα).norm_sub_sq_le_inner (hRα u) (hRα v)
+  have hRus : Rα us = zs := by
+    refine (hT.const_smul hα).resolvent_subsingleton us (hRα us) ?_
+    show us - zs ∈ α • T zs
+    rw [show us - zs = α • (W zs + c - zs) by simp [us]]
+    exact smul_mem_smul_set ((isFixedPt_layer_iff_mem hT hR).1 hz)
+  have hJus : J ((2 : ℝ) • zs - us) = zs :=
+    eq_of_sub_eq_smul_sub_sub hα hm hW (hJ _) (by simp only [us]; module)
+  have hfix : (2 : ℝ) • J ((2 : ℝ) • Rα us - us) - ((2 : ℝ) • Rα us - us) = us := by
+    rw [hRus, hJus]
+    module
+  have hC : ∀ y y' : H, ‖((2 : ℝ) • J y - y) - ((2 : ℝ) • J y' - y')‖ ≤ q * ‖y - y'‖ :=
+    fun y y' ↦ by
+      rw [← Real.sqrt_sq (norm_nonneg (_ - _)), ← Real.sqrt_sq (norm_nonneg (y - y')),
+        ← Real.sqrt_mul' _ (sq_nonneg _)]
+      exact Real.sqrt_le_sqrt (norm_two_smul_sub_sub_sq_le hα hm hW hJ y y')
+  have hstep : ∀ k, ‖u (k + 1) - us‖ ≤ q * ‖u k - us‖ := fun k ↦ by
+    have h := hC ((2 : ℝ) • Rα (u k) - u k) ((2 : ℝ) • Rα us - us)
+    rw [hfix, ← hu k] at h
+    refine h.trans (mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _))
+    simpa [dist_eq_norm] using hfne.lipschitzWith_two_smul_sub.dist_le_mul (u k) us
+  have hu' : ∀ k, ‖u k - us‖ ≤ q ^ k * ‖u 0 - us‖ := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', mul_assoc]
+      exact (hstep k).trans (mul_le_mul_of_nonneg_left ih (Real.sqrt_nonneg _))
+  refine ⟨hu' k, ?_⟩
+  have h := hfne.lipschitzWith.dist_le_mul (u k) us
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, hRus] at h
+  exact h.trans (hu' k)
+
+/-- **Convergence of the Peaceman–Rachford iteration** of
+[WinstonKolter2020, (7)][WinstonKolter2020] for every step `α > 0`: under the hypotheses of
+`ConvexAnalysis.peacemanRachford_norm_sub_le_of_isFixedPt_layer` with `α, m > 0`, the outputs
+`Rα (u k)` converge linearly to the equilibrium `z⋆`. -/
+theorem peacemanRachford_tendsto_of_isFixedPt_layer (hT : IsMonotoneOp T)
+    (hR : ∀ y, y - R y ∈ T (R y)) (hα : 0 < α) (hm : 0 < m)
+    (hRα : ∀ y, y - Rα y ∈ α • T (Rα y)) {J : H → H}
+    (hJ : ∀ y, y - J y = α • (J y - W (J y) - c)) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ)
+    (hz : IsFixedPt (layer W c R) zs) {u : ℕ → H}
+    (hu : ∀ k, u (k + 1) = (2 : ℝ) • J ((2 : ℝ) • Rα (u k) - u k) - ((2 : ℝ) • Rα (u k) - u k)) :
+    Tendsto (fun k ↦ Rα (u k)) atTop (𝓝 zs) := by
+  have hq := tendsto_pow_atTop_nhds_zero_of_lt_one (Real.sqrt_nonneg _)
+    (peacemanRachford_rate_lt_one (W := W) hα hm)
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
+    (fun k ↦ (peacemanRachford_norm_sub_le_of_isFixedPt_layer hT hR hα.le hm.le hRα hJ hW hz
+      hu k).2) ?_)
+  simpa using hq.mul_const ‖u 0 - (zs + α • (W zs + c - zs))‖
+
+/-- **Algorithm 2 of [WinstonKolter2020][WinstonKolter2020]** (Peaceman–Rachford for a proximity
+operator): in a Hilbert space, for a proper lower semicontinuous convex `f`, `I - W` `m`-strongly
+monotone with `m > 0`, `α > 0`, `V = (I + α (I - W))⁻¹`, and
+`u (k + 1) = 2 V (u' + α c) - u'` with `u' = 2 prox_{α f} (u k) - u k`, the outputs
+`prox_{α f} (u k)` converge linearly to the unique `z⋆ = prox_f (W z⋆ + c)`.
+[WinstonKolter2020, (7)][WinstonKolter2020] writes `- α (U x + b)` in the linear step, a sign
+error; Algorithm 2 has `+`, as here. -/
+theorem exists_isFixedPt_layer_peacemanRachford_prox_tendsto [CompleteSpace H] {f : H → EReal}
+    (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) (hp : IsProper f) (hm : 0 < m) (hα : 0 < α)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) {u : ℕ → H}
+    (hu : ∀ k, u (k + 1) =
+      (2 : ℝ) • Ring.inverse (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W))
+        ((2 : ℝ) • prox (fun y ↦ (α : EReal) * f y) (u k) - u k + α • c) -
+      ((2 : ℝ) • prox (fun y ↦ (α : EReal) * f y) (u k) - u k)) :
+    ∃ zs, IsFixedPt (layer W c (prox f)) zs ∧
+      Tendsto (fun k ↦ prox (fun y ↦ (α : EReal) * f y) (u k)) atTop (𝓝 zs) ∧ ∀ k,
+        ‖prox (fun y ↦ (α : EReal) * f y) (u k) - zs‖ ≤
+          √(1 - 4 * α * m / (1 + α * ‖ContinuousLinearMap.id ℝ H - W‖) ^ 2) ^ k *
+            ‖u 0 - (zs + α • (W zs + c - zs))‖ := by
+  have hR : ∀ y, y - prox f y ∈ subdifferential f (prox f y) :=
+    hf.hasSubgradientAt_prox hlsc hp
+  have hRα : ∀ y, y - prox (fun y ↦ (α : EReal) * f y) y ∈
+      α • subdifferential f (prox (fun y ↦ (α : EReal) * f y) y) := fun y ↦ by
+    have h := hf.resolvent_const_smul_subdifferential hlsc hp hα y
+    exact (h ▸ mem_singleton _ :
+      prox (fun y ↦ (α : EReal) * f y) y ∈
+        ConvexAnalysis.resolvent (fun y ↦ α • subdifferential f y) y)
+  have hT := isMonotoneOp_subdifferential f
+  have hfne : IsFirmlyNonexpansive (prox f) :=
+    (show IsProx (prox f) from ⟨f, hf, hlsc, hp, hR⟩).isFirmlyNonexpansive
+  obtain ⟨zs, hz, -⟩ := existsUnique_isFixedPt_layer hfne hm hW c
+  have hJ := sub_inverse_apply_eq_smul (c := c) hα hm.le hW
+  exact ⟨zs, hz, peacemanRachford_tendsto_of_isFixedPt_layer hT hR hα hm hRα (J := fun y ↦
+      Ring.inverse (ContinuousLinearMap.id ℝ H + α • (ContinuousLinearMap.id ℝ H - W))
+        (y + α • c)) hJ hW hz hu,
+    fun k ↦ (peacemanRachford_norm_sub_le_of_isFixedPt_layer hT hR hα.le hm.le hRα hJ hW hz hu
+      k).2⟩
+
+/-- **Convergence of the Peaceman–Rachford iteration in the order of [BC, (26.51)][BC]** to the
+equilibrium for every step `α > 0`: if `R` is the resolvent of a maximal monotone `T`, `I - W`
+is `m`-strongly monotone with `m > 0`, `z⋆ = R (W z⋆ + c)`, and
 `x (k + 1) = (2 J_{α T} - id) ((2 J_{α B} - id) (x k))` with `B z = (I - W) z - c`
-(`ConvexAnalysis.peacemanRachfordStep`), then `J_{α B} x k → z⋆`. Here
-`J_{α B} y = (I + α (I - W))⁻¹ (y + α c)`. The proof is [BC, Proposition 26.13][BC] (`B` is
-strongly monotone). -/
-theorem peacemanRachford_tendsto_of_isFixedPt_layer [CompleteSpace H] (hT : IsMaximalMonotone T)
+(`ConvexAnalysis.peacemanRachfordStep`, which reflects in `B` first), then `J_{α B} x k → z⋆`.
+This is [BC, Proposition 26.13][BC] (`B` is strongly monotone).
+[WinstonKolter2020, (7)][WinstonKolter2020] reflects in `T` first; with their `u k` and
+`z k = J_{α T} (u k)`, `x k = 2 z k - u k` and `J_{α B} x k` is their `z^{k+1/2}`. The linear
+rate and the convergence of their output `z k` are
+`ConvexAnalysis.peacemanRachford_norm_sub_le_of_isFixedPt_layer`. -/
+theorem peacemanRachfordStep_tendsto_of_isFixedPt_layer [CompleteSpace H]
+    (hT : IsMaximalMonotone T)
     (hR : ∀ y, y - R y ∈ T (R y)) (hm : 0 < m) (hα : 0 < α)
     (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hz : IsFixedPt (layer W c R) zs)
     (hx : ∀ k, x (k + 1) = peacemanRachfordStep (fun z ↦ {z - W z - c}) T α (x k)) :
     Tendsto (fun k ↦ resolventMap (fun y ↦ α • ({y - W y - c} : Set H)) (x k)) atTop (𝓝 zs) := by
-  have hB : IsStronglyMonotone m fun z ↦ ({z - W z - c} : Set H) :=
-    isStronglyMonotone_singleton_iff.2 fun x y ↦ by
-      rw [show x - W x - c - (y - W y - c) = (x - y) - W (x - y) by rw [map_sub]; abel,
-        real_inner_comm]
-      exact hW (x - y)
+  have hB := isStronglyMonotone_sub_apply_sub hW c
   have hBmax : IsMaximalMonotone fun z ↦ ({z - W z - c} : Set H) :=
     (hB.isMonotoneOp hm.le).isMaximalMonotone_of_continuous (by fun_prop)
   have hzs : 0 ∈ ({zs - W zs - c} : Set H) + T zs := by
@@ -501,15 +812,18 @@ section Derivative
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {R : H → H}
   {W D : H →L[ℝ] H} {m : ℝ}
 
+/-- A bounded linear map `D` is firmly nonexpansive iff `‖D h‖² ≤ ⟪D h, h⟫` for all `h`. -/
+theorem isFirmlyNonexpansive_coe_iff :
+    IsFirmlyNonexpansive D ↔ ∀ h, ‖D h‖ ^ 2 ≤ ⟪D h, h⟫_ℝ := by
+  refine ⟨fun hD h ↦ by simpa using hD h 0, fun hD u v ↦ ?_⟩
+  rw [← map_sub]
+  exact hD (u - v)
+
 /-- **The derivative of a firmly nonexpansive map is firmly nonexpansive**:
 `‖D h‖² ≤ ⟪D h, h⟫` for the Fréchet derivative `D` of a firmly nonexpansive `R` at any point. -/
-theorem IsFirmlyNonexpansive.of_hasFDerivAt (hR : IsFirmlyNonexpansive R) {y : H}
-    (hD : HasFDerivAt R D y) : IsFirmlyNonexpansive D := by
-  suffices h : ∀ h : H, ‖D h‖ ^ 2 ≤ ⟪D h, h⟫_ℝ by
-    intro u v
-    rw [← map_sub]
-    exact h (u - v)
-  intro h
+theorem HasFDerivAt.isFirmlyNonexpansive {y : H} (hD : HasFDerivAt R D y)
+    (hR : IsFirmlyNonexpansive R) : IsFirmlyNonexpansive D := by
+  refine isFirmlyNonexpansive_coe_iff.2 fun h ↦ ?_
   have hl : HasDerivAt (fun t : ℝ ↦ y + t • h) h 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const h).const_add y
   have hD' : HasFDerivAt R D (y + (0 : ℝ) • h) := by simpa using hD
@@ -556,12 +870,13 @@ theorem IsFirmlyNonexpansive.adjoint [CompleteSpace H] (hD : IsFirmlyNonexpansiv
 
 /-- **Invertibility of `I - D W`** [WinstonKolter2020, Theorem 2][WinstonKolter2020]: if `D` is a
 firmly nonexpansive bounded linear map (the derivative of a proximity operator, by
-`ConvexAnalysis.IsFirmlyNonexpansive.of_hasFDerivAt`) and `I - W` is `m`-strongly monotone with
+`ConvexAnalysis.HasFDerivAt.isFirmlyNonexpansive`) and `I - W` is `m`-strongly monotone with
 `m > 0`, then `I - D W` is invertible. The proof solves `(I - D W) v = w` as the equilibrium
 `v - w = D (W (v - w) + W w)` of a network with the linear activation `D`
 (`ConvexAnalysis.existsUnique_isFixedPt_layer`); [WinstonKolter2020] argues with eigenvalues of
 diagonal `D` in finite dimensions. -/
-theorem isUnit_id_sub_comp [CompleteSpace H] (hD : IsFirmlyNonexpansive D) (hm : 0 < m)
+theorem IsFirmlyNonexpansive.isUnit_id_sub_comp [CompleteSpace H] (hD : IsFirmlyNonexpansive D)
+    (hm : 0 < m)
     (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) :
     IsUnit (ContinuousLinearMap.id ℝ H - D ∘L W) := by
   refine ContinuousLinearMap.isUnit_iff_bijective.2 ⟨fun v v' hv ↦ ?_, fun w ↦ ?_⟩
@@ -584,7 +899,109 @@ theorem isUnit_id_sub_comp [CompleteSpace H] (hD : IsFirmlyNonexpansive D) (hm :
       ContinuousLinearMap.comp_apply, map_add]
     linear_combination (norm := module) -hv'
 
+/-- **A bound for the inverse**: under the hypotheses of
+`ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`, `‖(I - D W)⁻¹‖ ≤ 1 + ‖W‖ / m`. -/
+theorem IsFirmlyNonexpansive.norm_inverse_id_sub_comp_le [CompleteSpace H]
+    (hD : IsFirmlyNonexpansive D) (hm : 0 < m) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) :
+    ‖Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W)‖ ≤ 1 + ‖W‖ / m := by
+  have hE := hD.isUnit_id_sub_comp hm hW
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  set v := Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) w
+  have hv : v - D (W v) = w :=
+    congrArg (fun A : H →L[ℝ] H ↦ A w) (Ring.mul_inverse_cancel _ hE)
+  have h1 : IsFixedPt (layer W (W w) D) (v - w) := by
+    show D (W (v - w) + W w) = v - w
+    rw [← map_add, sub_add_cancel, ← hv]
+    abel
+  have h0 : IsFixedPt (layer W 0 D) 0 := by
+    show D (W 0 + 0) = 0
+    simp
+  have h2 := norm_sub_le_of_isFixedPt_layer hD hm hW h1 h0
+  rw [sub_zero, sub_zero] at h2
+  calc ‖v‖ = ‖(v - w) + w‖ := by rw [sub_add_cancel]
+    _ ≤ ‖v - w‖ + ‖w‖ := norm_add_le _ _
+    _ ≤ ‖W w‖ / m + ‖w‖ := by gcongr
+    _ ≤ ‖W‖ * ‖w‖ / m + ‖w‖ := by gcongr; exact W.le_opNorm w
+    _ = (1 + ‖W‖ / m) * ‖w‖ := by ring
+
+/-- The firmly nonexpansive bounded linear maps form a convex set. -/
+theorem convex_setOf_isFirmlyNonexpansive :
+    Convex ℝ {D : H →L[ℝ] H | IsFirmlyNonexpansive D} := by
+  intro D₁ h₁ D₂ h₂ a b ha hb hab
+  have h₁' := isFirmlyNonexpansive_coe_iff.1 h₁
+  have h₂' := isFirmlyNonexpansive_coe_iff.1 h₂
+  refine isFirmlyNonexpansive_coe_iff.2 fun h ↦ ?_
+  have e : (a • D₁ + b • D₂) h = a • D₁ h + b • D₂ h := rfl
+  have hn : ‖(a • D₁ + b • D₂) h‖ ≤ a * ‖D₁ h‖ + b * ‖D₂ h‖ := by
+    rw [e]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
+  rw [e, inner_add_left, real_inner_smul_left, real_inner_smul_left]
+  have h3 := pow_le_pow_left₀ (norm_nonneg _) hn 2
+  rw [e] at h3
+  have h4 := h₁' h
+  have h5 := h₂' h
+  have h6 := mul_nonneg (mul_nonneg ha hb) (sq_nonneg (‖D₁ h‖ - ‖D₂ h‖))
+  have hb' : b = 1 - a := by linarith
+  subst hb'
+  nlinarith
+
+/-- The firmly nonexpansive bounded linear maps form a closed set. -/
+theorem isClosed_setOf_isFirmlyNonexpansive :
+    IsClosed {D : H →L[ℝ] H | IsFirmlyNonexpansive D} := by
+  have e : {D : H →L[ℝ] H | IsFirmlyNonexpansive D} =
+      ⋂ h : H, {D : H →L[ℝ] H | ‖D h‖ ^ 2 ≤ ⟪D h, h⟫_ℝ} := by
+    ext D
+    simp only [mem_iInter]
+    exact isFirmlyNonexpansive_coe_iff
+  rw [e]
+  exact isClosed_iInter fun h ↦ isClosed_le (by fun_prop) (by fun_prop)
+
 end Derivative
+
+section Separable
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **A diagonal map with entries in `[0, 1]` is firmly nonexpansive**: `v ↦ (d i * v i)ᵢ` on
+`EuclideanSpace ℝ ι` with `d i ∈ [0, 1]`, as a matrix `Matrix.toEuclideanCLM (diagonal d)`. It is
+the separable activation of the functions `t ↦ d i * t`, which are proximity operators
+(`ConvexAnalysis.isProx_iff_real`). This covers the derivatives `relu' t ∈ {0, 1}` and every
+choice of `relu' 0 ∈ [0, 1]`. -/
+theorem isFirmlyNonexpansive_toEuclideanCLM_diagonal {d : ι → ℝ} (hd : ∀ i, d i ∈ Icc 0 1) :
+    IsFirmlyNonexpansive (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) := by
+  have e : ⇑(Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) =
+      fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ d i * x i := by
+    funext x
+    ext i
+    simp [Matrix.mulVec_diagonal]
+  rw [e]
+  refine (IsProx.euclideanSpace fun i ↦
+    isProx_iff_real.2 ⟨fun x y hxy ↦ ?_, ?_⟩).isFirmlyNonexpansive
+  · exact mul_le_mul_of_nonneg_left hxy (hd i).1
+  · refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+    rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg (hd i).1, NNReal.coe_one,
+      one_mul]
+    exact mul_le_of_le_one_left (abs_nonneg _) (hd i).2
+
+/-- **The derivative of a separable activation** on `EuclideanSpace ℝ ι`: if every `φ i` has the
+derivative `d i` at `y i`, then `x ↦ (φ i (x i))ᵢ` has the diagonal derivative
+`Matrix.toEuclideanCLM (diagonal d)` at `y`. For activation functions that are proximity
+operators, `d i ∈ [0, 1]`, and the derivative is firmly nonexpansive
+(`ConvexAnalysis.isFirmlyNonexpansive_toEuclideanCLM_diagonal`). -/
+theorem hasFDerivAt_euclideanSpace_apply {φ : ι → ℝ → ℝ} {d : ι → ℝ} {y : EuclideanSpace ℝ ι}
+    (hφ : ∀ i, HasDerivAt (φ i) (d i) (y i)) :
+    HasFDerivAt (fun x : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ φ i (x i))
+      (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) y := by
+  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_piLp]
+  intro i
+  rw [hasFDerivWithinAt_univ]
+  have h := (hφ i).hasFDerivAt.comp y (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 y i)
+  refine h.congr_fderiv ?_
+  ext v
+  simp [Matrix.mulVec_diagonal, mul_comm]
+
+end Separable
 
 section Backward
 
@@ -606,48 +1023,6 @@ theorem inverse_comp_eq_comp_add (hE : IsUnit (ContinuousLinearMap.id ℝ H - D 
   simp only [ContinuousLinearMap.comp_apply, add_apply, map_add]
   linear_combination (norm := module) hv
 
-/-- **Differentiability of the equilibrium** [WinstonKolter2020, Theorem 2][WinstonKolter2020]:
-if `R` is firmly nonexpansive, `I - W` is `m`-strongly monotone with `m > 0`,
-`z x = R (W z x + U x + b)` for every input `x`, and `R` has the Fréchet derivative `D` at
-`W z x₀ + U x₀ + b`, then `I - D W` is invertible (`ConvexAnalysis.isUnit_id_sub_comp`) and `z`
-has the derivative `(I - D W)⁻¹ D U` at `x₀`. Only differentiability of `R` at the one point
-is assumed; the proof uses that `z` is Lipschitz instead of the implicit function theorem. -/
-theorem hasFDerivAt_of_forall_isFixedPt_layer (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
-    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hz : ∀ x, IsFixedPt (layer W (U x + b) R) (z x))
-    (hD : HasFDerivAt R D (W (z x₀) + (U x₀ + b))) :
-    HasFDerivAt z (Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) ∘L D ∘L U) x₀ := by
-  set E := ContinuousLinearMap.id ℝ H - D ∘L W
-  have hE : IsUnit E := isUnit_id_sub_comp (hR.of_hasFDerivAt hD) hm hW
-  set y : X → H := fun x ↦ W (z x) + (U x + b)
-  have hzy : ∀ x, R (y x) = z x := hz
-  have hyc : Continuous y := by
-    have := (lipschitzWith_of_forall_isFixedPt_layer hR hm hW hz).continuous
-    fun_prop
-  have e : ∀ x, y x - y x₀ = W (z x - z x₀) + U (x - x₀) := fun x ↦ by
-    simp only [y, map_sub]
-    abel
-  have h1 := hD.isLittleO.comp_tendsto (hyc.tendsto x₀)
-  have h2 : (fun x ↦ y x - y x₀) =O[𝓝 x₀] (fun x ↦ x - x₀) := by
-    refine IsBigO.of_bound (‖W‖ * (‖U‖ / m) + ‖U‖) (Eventually.of_forall fun x ↦ ?_)
-    rw [e]
-    calc ‖W (z x - z x₀) + U (x - x₀)‖ ≤ ‖W (z x - z x₀)‖ + ‖U (x - x₀)‖ := norm_add_le _ _
-      _ ≤ ‖W‖ * ‖z x - z x₀‖ + ‖U‖ * ‖x - x₀‖ := add_le_add (W.le_opNorm _) (U.le_opNorm _)
-      _ ≤ ‖W‖ * (‖U‖ / m * ‖x - x₀‖) + ‖U‖ * ‖x - x₀‖ := by
-        gcongr
-        exact norm_sub_le_of_forall_isFixedPt_layer hR hm hW hz x x₀
-      _ = _ := by ring
-  have h3 := ((Ring.inverse E).isBigO_comp _ _).trans_isLittleO (h1.trans_isBigO h2)
-  refine HasFDerivAt.of_isLittleO (h3.congr_left fun x ↦ ?_)
-  have hinv : Ring.inverse E (E (z x - z x₀)) = z x - z x₀ :=
-    congrArg (fun A : H →L[ℝ] H ↦ A (z x - z x₀)) (Ring.inverse_mul_cancel E hE)
-  have e2 : R (y x) - R (y x₀) - D (y x - y x₀) = E (z x - z x₀) - D (U (x - x₀)) := by
-    simp only [hzy, e, map_add, E, sub_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply]
-    abel
-  show Ring.inverse E (R (y x) - R (y x₀) - D (y x - y x₀)) = _
-  rw [e2, map_sub, hinv]
-  rfl
-
 /-- **The backward equilibrium exists**: if `D` is firmly nonexpansive and `I - W` is
 `m`-strongly monotone with `m > 0`, then for every `g` there is exactly one `v` with
 `v = D† (W† v + g)`, the equilibrium of the network with weight `W†` and linear activation
@@ -660,51 +1035,274 @@ theorem existsUnique_isFixedPt_layer_adjoint (hD : IsFirmlyNonexpansive D) (hm :
     rw [inner_sub_left, real_inner_comm v (W v)] at h
     rwa [inner_sub_left, ContinuousLinearMap.adjoint_inner_left]) g
 
+/-- **The transposed inverse through the backward equilibrium**
+[WinstonKolter2020, (11)–(13)][WinstonKolter2020]: if `D` is firmly nonexpansive, `I - W` is
+`m`-strongly monotone with `m > 0` and `v = D† (W† v + g)`, then
+`(I - D W)⁻† g = g + W† v`. -/
+theorem adjoint_inverse_id_sub_comp_apply (hD : IsFirmlyNonexpansive D) (hm : 0 < m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) {g v : H}
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W) g (ContinuousLinearMap.adjoint D)) v) :
+    ContinuousLinearMap.adjoint (Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W)) g =
+      g + ContinuousLinearMap.adjoint W v := by
+  have hE := hD.isUnit_id_sub_comp hm hW
+  have hv' : ContinuousLinearMap.adjoint D (ContinuousLinearMap.adjoint W v + g) = v := hv
+  refine ext_inner_right ℝ fun e ↦ ?_
+  rw [ContinuousLinearMap.adjoint_inner_left]
+  set q := Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) e
+  have hq : q - D (W q) = e := congrArg (fun A : H →L[ℝ] H ↦ A e) (Ring.mul_inverse_cancel _ hE)
+  rw [← hq, inner_sub_right, ← ContinuousLinearMap.adjoint_inner_left D, add_comm g, hv',
+    inner_add_left, ContinuousLinearMap.adjoint_inner_left W]
+  ring
+
+/-- **The vector–Jacobian identity of the backward pass**
+[WinstonKolter2020, Theorems 2 and 3][WinstonKolter2020]: if `D` is firmly nonexpansive, `I - W`
+is `m`-strongly monotone with `m > 0` and `v = D† (W† v + g)`, then
+`⟪g, (I - D W)⁻¹ D e⟫ = ⟪v, e⟫` for every `e`. No derivative is involved: `D` may be any firmly
+nonexpansive linear map, for example an element of a generalized Jacobian of the activation. -/
+theorem inner_inverse_id_sub_comp_apply (hD : IsFirmlyNonexpansive D) (hm : 0 < m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) {g v : H}
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W) g (ContinuousLinearMap.adjoint D)) v)
+    (e : H) : ⟪g, Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) (D e)⟫_ℝ = ⟪v, e⟫_ℝ := by
+  have hv' : ContinuousLinearMap.adjoint D (ContinuousLinearMap.adjoint W v + g) = v := hv
+  rw [← ContinuousLinearMap.adjoint_inner_left, adjoint_inverse_id_sub_comp_apply hD hm hW hv,
+    ← ContinuousLinearMap.adjoint_inner_left, add_comm, hv']
+
+variable {Θ : Type*} [NormedAddCommGroup Θ] [NormedSpace ℝ Θ] {W : Θ → H →L[ℝ] H} {c : Θ → H}
+  {W' : Θ →L[ℝ] H →L[ℝ] H} {c' : Θ →L[ℝ] H} {z : Θ → H} {θ₀ : Θ}
+
+/-- **Differentiability of the equilibrium in the parameters**
+[WinstonKolter2020, Theorem 2][WinstonKolter2020]: let the weight `W θ` and the bias `c θ`
+depend on a parameter `θ`, with Fréchet derivatives `W'` and `c'` at `θ₀`, let `R` be firmly
+nonexpansive, `I - W θ` `m`-strongly monotone with `m > 0` for `θ` near `θ₀`, and
+`z θ = R (W θ z θ + c θ)` near `θ₀`. If `R` has the derivative `D` at `W θ₀ z θ₀ + c θ₀`, then `z`
+has the derivative `(I - D W θ₀)⁻¹ D (W' (·) z θ₀ + c')` at `θ₀`. The proof uses the calmness
+`m ‖z θ - z θ₀‖ ≤ ‖c θ - c θ₀ + (W θ - W θ₀) z θ₀‖` instead of the implicit function theorem. -/
+theorem hasFDerivAt_of_eventually_isFixedPt_layer (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
+    (hW : ∀ᶠ θ in 𝓝 θ₀, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ)
+    (hz : ∀ᶠ θ in 𝓝 θ₀, IsFixedPt (layer (W θ) (c θ) R) (z θ)) (hWd : HasFDerivAt W W' θ₀)
+    (hcd : HasFDerivAt c c' θ₀) (hD : HasFDerivAt R D (W θ₀ (z θ₀) + c θ₀)) :
+    HasFDerivAt z (Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W θ₀) ∘L D ∘L
+      ((ContinuousLinearMap.apply ℝ H (z θ₀)).comp W' + c')) θ₀ := by
+  set z₀ := z θ₀
+  set W₀ := W θ₀
+  set c₀ := c θ₀
+  set E := ContinuousLinearMap.id ℝ H - D ∘L W₀
+  set G := (ContinuousLinearMap.apply ℝ H z₀).comp W' + c'
+  have hz₀ : IsFixedPt (layer W₀ c₀ R) z₀ := hz.self_of_nhds
+  have hE : IsUnit E :=
+    (HasFDerivAt.isFirmlyNonexpansive hD hR).isUnit_id_sub_comp hm hW.self_of_nhds
+  -- calmness of the equilibrium
+  have hcalm : ∀ᶠ θ in 𝓝 θ₀, m * ‖z θ - z₀‖ ≤ ‖c θ - c₀ + (W θ - W₀) z₀‖ := by
+    filter_upwards [hW, hz] with θ hWθ hzθ
+    have h' : IsFixedPt (layer (W θ) (c₀ + (W₀ - W θ) z₀) R) z₀ := by
+      show R (W θ z₀ + (c₀ + (W₀ - W θ) z₀)) = z₀
+      rw [show W θ z₀ + (c₀ + (W₀ - W θ) z₀) = W₀ z₀ + c₀ by rw [sub_apply]; abel]
+      exact hz₀
+    have h := mul_norm_sub_le_of_isFixedPt_layer hR hWθ hzθ h'
+    rwa [show c θ - (c₀ + (W₀ - W θ) z₀) = c θ - c₀ + (W θ - W₀) z₀ by
+      rw [sub_apply, sub_apply]; abel] at h
+  have hWz : (fun θ ↦ (W θ - W₀) z₀) =O[𝓝 θ₀] (fun θ ↦ W θ - W₀) :=
+    IsBigO.of_bound ‖z₀‖ (Eventually.of_forall fun θ ↦ by
+      rw [mul_comm]
+      exact (W θ - W₀).le_opNorm z₀)
+  have hgO : (fun θ ↦ c θ - c₀ + (W θ - W₀) z₀) =O[𝓝 θ₀] (fun θ ↦ θ - θ₀) :=
+    hcd.isBigO_sub.add (hWz.trans hWd.isBigO_sub)
+  have hzO : (fun θ ↦ z θ - z₀) =O[𝓝 θ₀] (fun θ ↦ θ - θ₀) := by
+    refine (IsBigO.of_bound m⁻¹ ?_).trans hgO
+    filter_upwards [hcalm] with θ h
+    exact (le_inv_mul_iff₀ hm).2 h
+  have hzc : ContinuousAt z θ₀ := by
+    have h := hzO.trans_tendsto (tendsto_sub_nhds_zero_iff.2 (tendsto_id (x := 𝓝 θ₀)))
+    exact tendsto_sub_nhds_zero_iff.1 h
+  set y : Θ → H := fun θ ↦ W θ (z θ) + c θ
+  have hyc : ContinuousAt y θ₀ := (hWd.continuousAt.clm_apply hzc).add hcd.continuousAt
+  have h1 := hD.isLittleO.comp_tendsto hyc
+  -- the remainder of `y`
+  have hquad : (fun θ ↦ (W θ - W₀) (z θ - z₀)) =o[𝓝 θ₀] (fun θ ↦ θ - θ₀) := by
+    have hWo : (fun θ ↦ ‖W θ - W₀‖) =o[𝓝 θ₀] (fun _ ↦ (1 : ℝ)) := by
+      refine (isLittleO_one_iff ℝ).2 ?_
+      simpa using (tendsto_sub_nhds_zero_iff.2 hWd.continuousAt).norm
+    have h2 := hWo.mul_isBigO hzO.norm_left.norm_right
+    simp only [one_mul] at h2
+    refine (IsBigO.of_bound 1 (Eventually.of_forall fun θ ↦ ?_)).trans_isLittleO
+      (h2.trans_isBigO (isBigO_refl _ _).norm_left)
+    rw [one_mul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    exact (W θ - W₀).le_opNorm _
+  have hWrem : (fun θ ↦ (W θ - W₀) z₀ - W' (θ - θ₀) z₀) =o[𝓝 θ₀] (fun θ ↦ θ - θ₀) :=
+    (((ContinuousLinearMap.apply ℝ H z₀).isBigO_comp _ _).trans_isLittleO
+      hWd.isLittleO).congr_left fun θ ↦ by simp [sub_apply, W₀]
+  have he : (fun θ ↦ (W θ - W₀) (z θ - z₀) + ((W θ - W₀) z₀ - W' (θ - θ₀) z₀) +
+      (c θ - c₀ - c' (θ - θ₀))) =o[𝓝 θ₀] (fun θ ↦ θ - θ₀) :=
+    (hquad.add hWrem).add hcd.isLittleO
+  have hy : ∀ θ, y θ - y θ₀ = W₀ (z θ - z₀) + G (θ - θ₀) + ((W θ - W₀) (z θ - z₀) +
+      ((W θ - W₀) z₀ - W' (θ - θ₀) z₀) + (c θ - c₀ - c' (θ - θ₀))) := fun θ ↦ by
+    simp only [y, G, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.apply_apply, sub_apply, map_sub]
+    abel
+  have hyO : (fun θ ↦ y θ - y θ₀) =O[𝓝 θ₀] (fun θ ↦ θ - θ₀) :=
+    ((((W₀.isBigO_comp _ _).trans hzO).add (G.isBigO_comp _ _)).add he.isBigO).congr_left
+      fun θ ↦ (hy θ).symm
+  have h3 := ((Ring.inverse E).isBigO_comp _ _).trans_isLittleO
+    (((D.isBigO_comp _ _).trans_isLittleO he).add (h1.trans_isBigO hyO))
+  refine HasFDerivAt.of_isLittleO (h3.congr' ?_ EventuallyEq.rfl)
+  filter_upwards [hz] with θ hzθ
+  have hzy : R (y θ) = z θ := hzθ
+  have hinv : Ring.inverse E (E (z θ - z₀)) = z θ - z₀ :=
+    congrArg (fun A : H →L[ℝ] H ↦ A (z θ - z₀)) (Ring.inverse_mul_cancel E hE)
+  have e2 : D ((W θ - W₀) (z θ - z₀) + ((W θ - W₀) z₀ - W' (θ - θ₀) z₀) +
+      (c θ - c₀ - c' (θ - θ₀))) + (R (y θ) - R (y θ₀) - D (y θ - y θ₀)) =
+      E (z θ - z₀) - D (G (θ - θ₀)) := by
+    rw [hzy, show R (y θ₀) = z₀ from hz₀, hy θ]
+    simp only [map_add, map_sub, E, sub_apply, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.comp_apply]
+    abel
+  show Ring.inverse E (D ((W θ - W₀) (z θ - z₀) + ((W θ - W₀) z₀ - W' (θ - θ₀) z₀) +
+      (c θ - c₀ - c' (θ - θ₀))) + (R (y θ) - R (y θ₀) - D (y θ - y θ₀))) = _
+  rw [e2, map_sub, hinv]
+  rfl
+
 end Backward
+
+section Input
+
+variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup X] [NormedSpace ℝ X] {R : H → H} {W D : H →L[ℝ] H} {U : X →L[ℝ] H} {b : H}
+  {m : ℝ} {z : X → H} {x₀ : X}
+
+/-- **Differentiability of the equilibrium in the input**
+[WinstonKolter2020, Theorem 2][WinstonKolter2020]: if `R` is firmly nonexpansive, `I - W` is
+`m`-strongly monotone with `m > 0`, `z x = R (W z x + U x + b)` for every input `x`, and `R` has
+the Fréchet derivative `D` at `W z x₀ + U x₀ + b`, then `I - D W` is invertible
+(`ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`) and `z` has the derivative
+`(I - D W)⁻¹ D U` at `x₀`; the case of constant weights of
+`ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer`. -/
+theorem hasFDerivAt_of_forall_isFixedPt_layer (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hz : ∀ x, IsFixedPt (layer W (U x + b) R) (z x))
+    (hD : HasFDerivAt R D (W (z x₀) + (U x₀ + b))) :
+    HasFDerivAt z (Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) ∘L D ∘L U) x₀ := by
+  have h := hasFDerivAt_of_eventually_isFixedPt_layer (W := fun _ ↦ W) (c := fun x ↦ U x + b)
+    (W' := 0) (c' := U) hR hm (Eventually.of_forall fun _ ↦ hW) (Eventually.of_forall hz)
+    (hasFDerivAt_const W x₀) (U.hasFDerivAt.add_const b) hD
+  simpa using h
+
+end Input
 
 section Backpropagation
 
 variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X] {R : H → H}
-  {W D : H →L[ℝ] H} {U : X →L[ℝ] H} {b : H} {m : ℝ} {z : X → H} {x₀ : X}
+  {R : H → H} {D : H →L[ℝ] H} {m : ℝ} {ℓ : H → ℝ} {g v : H}
 
-/-- **Backpropagation through the equilibrium**
+/-- **Backpropagation to the parameters**
+[WinstonKolter2020, Theorems 2 and 3][WinstonKolter2020]: under the hypotheses of
+`ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer`, if a loss `ℓ` has the gradient `g`
+at `z θ₀` and `v = D† (W θ₀† v + g)` (the backward equilibrium), then the derivative of
+`ℓ ∘ z` at `θ₀` is `h ↦ ⟪v, W' h z θ₀ + c' h⟫`. -/
+theorem hasFDerivAt_comp_of_eventually_isFixedPt_layer {Θ : Type*} [NormedAddCommGroup Θ]
+    [NormedSpace ℝ Θ] {W : Θ → H →L[ℝ] H} {c : Θ → H} {W' : Θ →L[ℝ] H →L[ℝ] H}
+    {c' : Θ →L[ℝ] H} {z : Θ → H} {θ₀ : Θ} (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
+    (hW : ∀ᶠ θ in 𝓝 θ₀, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ)
+    (hz : ∀ᶠ θ in 𝓝 θ₀, IsFixedPt (layer (W θ) (c θ) R) (z θ)) (hWd : HasFDerivAt W W' θ₀)
+    (hcd : HasFDerivAt c c' θ₀) (hD : HasFDerivAt R D (W θ₀ (z θ₀) + c θ₀))
+    (hℓ : HasGradientAt ℓ g (z θ₀))
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint (W θ₀)) g
+      (ContinuousLinearMap.adjoint D)) v) :
+    HasFDerivAt (ℓ ∘ z) ((innerSL ℝ v).comp
+      ((ContinuousLinearMap.apply ℝ H (z θ₀)).comp W' + c')) θ₀ := by
+  have hzD := hasFDerivAt_of_eventually_isFixedPt_layer hR hm hW hz hWd hcd hD
+  convert hℓ.hasFDerivAt.comp θ₀ hzD using 1
+  ext h
+  simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    InnerProductSpace.toDual_apply_apply]
+  exact (inner_inverse_id_sub_comp_apply (HasFDerivAt.isFirmlyNonexpansive hD hR) hm
+    hW.self_of_nhds hv _).symm
+
+/-- **The gradient with respect to the bias** is the backward equilibrium:
+for `z b = R (W z b + b)`, `∇(ℓ ∘ z) (b₀) = v` with `v = D† (W† v + ∇ℓ (z b₀))`. -/
+theorem hasGradientAt_comp_of_forall_isFixedPt_layer_bias {W : H →L[ℝ] H} {z : H → H} {b₀ : H}
+    (hR : IsFirmlyNonexpansive R) (hm : 0 < m) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ)
+    (hz : ∀ b, IsFixedPt (layer W b R) (z b)) (hD : HasFDerivAt R D (W (z b₀) + b₀))
+    (hℓ : HasGradientAt ℓ g (z b₀))
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W) g (ContinuousLinearMap.adjoint D)) v) :
+    HasGradientAt (ℓ ∘ z) v b₀ := by
+  have h := hasFDerivAt_comp_of_eventually_isFixedPt_layer (W := fun _ ↦ W) (c := id) (W' := 0)
+    (c' := ContinuousLinearMap.id ℝ H) hR hm (Eventually.of_forall fun _ ↦ hW)
+    (Eventually.of_forall hz) (hasFDerivAt_const W b₀) (hasFDerivAt_id b₀) hD hℓ hv
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert h using 1
+  ext e
+  simp
+
+/-- **The gradient with respect to the input weight** `U`, for a fixed input `x`: for
+`z U = R (W z U + U x + b)`, the derivative of `ℓ ∘ z` at `U₀` is `δU ↦ ⟪v, δU x⟫`, that is the
+gradient `v ⊗ x`, with the backward equilibrium `v = D† (W† v + ∇ℓ (z U₀))`. -/
+theorem hasFDerivAt_comp_of_forall_isFixedPt_layer_inputWeight [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {W : H →L[ℝ] H} {b : H} {x : X} {z : (X →L[ℝ] H) → H} {U₀ : X →L[ℝ] H}
+    (hR : IsFirmlyNonexpansive R) (hm : 0 < m) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ)
+    (hz : ∀ U : X →L[ℝ] H, IsFixedPt (layer W (U x + b) R) (z U))
+    (hD : HasFDerivAt R D (W (z U₀) + (U₀ x + b))) (hℓ : HasGradientAt ℓ g (z U₀))
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W) g (ContinuousLinearMap.adjoint D)) v) :
+    HasFDerivAt (ℓ ∘ z) ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ H x)) U₀ := by
+  have h := hasFDerivAt_comp_of_eventually_isFixedPt_layer (W := fun _ ↦ W)
+    (c := fun U : X →L[ℝ] H ↦ U x + b) (W' := 0) (c' := ContinuousLinearMap.apply ℝ H x) hR hm
+    (Eventually.of_forall fun _ ↦ hW) (Eventually.of_forall hz) (hasFDerivAt_const W U₀)
+    ((ContinuousLinearMap.apply ℝ H x).hasFDerivAt.add_const b) hD hℓ hv
+  simpa using h
+
+/-- **The gradient with respect to the weight** `W`: if `I - W₀` is `m`-strongly monotone with
+`m > 0` and `z W = R (W z W + c)` for `W` near `W₀`, the derivative of `ℓ ∘ z` at `W₀` is
+`δW ↦ ⟪v, δW z⋆⟫`, that is the gradient `v ⊗ z⋆` with `z⋆ = z W₀`, and the backward
+equilibrium `v = D† (W₀† v + ∇ℓ z⋆)`. Strong monotonicity holds with `m / 2` near `W₀`. -/
+theorem hasFDerivAt_comp_of_eventually_isFixedPt_layer_weight {c : H} {z : (H →L[ℝ] H) → H}
+    {W₀ : H →L[ℝ] H} (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W₀ v, v⟫_ℝ)
+    (hz : ∀ᶠ W in 𝓝 W₀, IsFixedPt (layer W c R) (z W)) (hD : HasFDerivAt R D (W₀ (z W₀) + c))
+    (hℓ : HasGradientAt ℓ g (z W₀))
+    (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W₀) g (ContinuousLinearMap.adjoint D)) v) :
+    HasFDerivAt (ℓ ∘ z) ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ H (z W₀))) W₀ := by
+  have hW' : ∀ᶠ W in 𝓝 W₀, ∀ v, m / 2 * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ := by
+    filter_upwards [Metric.ball_mem_nhds W₀ (half_pos hm)] with W hWb v
+    rw [Metric.mem_ball, dist_eq_norm] at hWb
+    have h1 := hW v
+    have h2 : ⟪(W - W₀) v, v⟫_ℝ ≤ ‖W - W₀‖ * ‖v‖ ^ 2 := by
+      calc ⟪(W - W₀) v, v⟫_ℝ ≤ ‖(W - W₀) v‖ * ‖v‖ := real_inner_le_norm _ _
+        _ ≤ ‖W - W₀‖ * ‖v‖ * ‖v‖ := by gcongr; exact (W - W₀).le_opNorm v
+        _ = ‖W - W₀‖ * ‖v‖ ^ 2 := by ring
+    have e : ⟪v - W v, v⟫_ℝ = ⟪v - W₀ v, v⟫_ℝ - ⟪(W - W₀) v, v⟫_ℝ := by
+      rw [sub_apply, ← inner_sub_left]
+      congr 1
+      abel
+    rw [e]
+    nlinarith [sq_nonneg ‖v‖]
+  have h := hasFDerivAt_comp_of_eventually_isFixedPt_layer (W := id) (c := fun _ ↦ c)
+    (W' := ContinuousLinearMap.id ℝ (H →L[ℝ] H)) (c' := 0) hR (half_pos hm) hW' hz
+    (hasFDerivAt_id W₀) (hasFDerivAt_const c W₀) hD hℓ hv
+  simpa using h
+
+variable [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X] {W : H →L[ℝ] H}
+  {U : X →L[ℝ] H} {b : H} {z : X → H} {x₀ : X}
+
+/-- **Backpropagation through the equilibrium** to the input
 [WinstonKolter2020, Theorems 2 and 3][WinstonKolter2020]: under the hypotheses of
 `ConvexAnalysis.hasFDerivAt_of_forall_isFixedPt_layer`, if a loss `ℓ` has the gradient `g` at
 `z x₀` and `v = D† (W† v + g)` (the backward equilibrium,
 `ConvexAnalysis.existsUnique_isFixedPt_layer_adjoint`), then `ℓ ∘ z` has the gradient `U† v` at
-`x₀`. Equivalently `∇(ℓ ∘ z) = U† D† (I - D W)⁻† g`: the vector–Jacobian product is the
+`x₀`. Equivalently `∇(ℓ ∘ z) = U† D† (I - D W)⁻† g`
+(`ConvexAnalysis.adjoint_inverse_id_sub_comp_apply`): the vector–Jacobian product is the
 equilibrium of a linear network with weight `W†` and activation `D†`, to which the
 forward–backward and Peaceman–Rachford iterations apply. -/
 theorem hasGradientAt_comp_of_forall_isFixedPt_layer (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
     (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) (hz : ∀ x, IsFixedPt (layer W (U x + b) R) (z x))
-    (hD : HasFDerivAt R D (W (z x₀) + (U x₀ + b))) {ℓ : H → ℝ} {g v : H}
-    (hℓ : HasGradientAt ℓ g (z x₀))
+    (hD : HasFDerivAt R D (W (z x₀) + (U x₀ + b))) (hℓ : HasGradientAt ℓ g (z x₀))
     (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W) g (ContinuousLinearMap.adjoint D)) v) :
     HasGradientAt (ℓ ∘ z) (ContinuousLinearMap.adjoint U v) x₀ := by
   have hzD := hasFDerivAt_of_forall_isFixedPt_layer hR hm hW hz hD
-  have hJ := inverse_comp_eq_comp_add (U := U) (isUnit_id_sub_comp (hR.of_hasFDerivAt hD) hm hW)
-  set J := Ring.inverse (ContinuousLinearMap.id ℝ H - D ∘L W) ∘L D ∘L U
   rw [hasGradientAt_iff_hasFDerivAt]
   convert hℓ.hasFDerivAt.comp x₀ hzD using 1
   ext h
-  have hq : J h = D (W (J h) + U h) := by
-    conv_lhs => rw [hJ]
-    rfl
-  have hv' : ContinuousLinearMap.adjoint D (ContinuousLinearMap.adjoint W v + g) = v := hv
   simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply,
     ContinuousLinearMap.adjoint_inner_left]
-  symm
-  calc ⟪g, J h⟫_ℝ = ⟪ContinuousLinearMap.adjoint W v + g, J h⟫_ℝ - ⟪v, W (J h)⟫_ℝ := by
-        rw [inner_add_left, ContinuousLinearMap.adjoint_inner_left]
-        ring
-    _ = ⟪ContinuousLinearMap.adjoint W v + g, D (W (J h) + U h)⟫_ℝ - ⟪v, W (J h)⟫_ℝ := by
-        rw [← hq]
-    _ = ⟪v, W (J h) + U h⟫_ℝ - ⟪v, W (J h)⟫_ℝ := by
-        rw [← ContinuousLinearMap.adjoint_inner_left, hv']
-    _ = ⟪v, U h⟫_ℝ := by
-        rw [inner_add_right]
-        ring
+  exact (inner_inverse_id_sub_comp_apply (HasFDerivAt.isFirmlyNonexpansive hD hR) hm hW hv
+    _).symm
 
 end Backpropagation
 
@@ -743,14 +1341,13 @@ theorem mul_norm_sq_le_inner_sub_monDEQWeight_apply (m : ℝ) (A : H →L[ℝ] K
 
 /-- **Every strongly monotone `I - W` has the form of a monotone operator equilibrium network**
 [WinstonKolter2020, Proposition 1][WinstonKolter2020] (the other direction, in finite
-dimensions): if `m ‖v‖² ≤ ⟪(I - W) v, v⟫` for all `v`, then
-`W = (1 - m) I - A† A + B - B†` for some `A : H →L[ℝ] EuclideanSpace ℝ (Fin n)` and `B`. The
-symmetric part of `(1 - m) I - W` is positive, hence a sum of rank-one operators `u i ⊗ u i`
-(`ContinuousLinearMap.isPositive_iff_eq_sum_rankOne`), and `A v = (⟪u i, v⟫)ᵢ`. -/
+dimensions): if `m ‖v‖² ≤ ⟪(I - W) v, v⟫` for all `v`, then `W = (1 - m) I - A† A + B - B†` for
+some `A, B : H →L[ℝ] H`. The symmetric part `P` of `(1 - m) I - W` is positive; `A` is its square
+root `∑ i, √λᵢ eᵢ ⊗ eᵢ` in an orthonormal eigenbasis, and `B = ((1 - m) I - W)† - ((1 - m) I - W)`
+over `4`. -/
 theorem exists_eq_monDEQWeight [FiniteDimensional ℝ H] {W : H →L[ℝ] H} {m : ℝ}
     (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ) :
-    ∃ (n : ℕ) (A : H →L[ℝ] EuclideanSpace ℝ (Fin n)) (B : H →L[ℝ] H),
-      W = monDEQWeight m A B := by
+    ∃ A B : H →L[ℝ] H, W = monDEQWeight m A B := by
   set S := (1 - m) • ContinuousLinearMap.id ℝ H - W
   set P := (2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S)
   have hP : P.IsPositive := by
@@ -768,17 +1365,28 @@ theorem exists_eq_monDEQWeight [FiniteDimensional ℝ H] {W : H →L[ℝ] H} {m 
         real_inner_smul_right, real_inner_self_eq_norm_sq] at h ⊢
       rw [real_inner_comm x (W x)] at *
       nlinarith
-  obtain ⟨n, u, hu⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.1 hP
-  set A : H →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ∑ i, InnerProductSpace.rankOne ℝ (EuclideanSpace.single i (1 : ℝ)) (u i)
+  have hsymm := hP.isSymmetric
+  set e := hsymm.eigenvectorBasis rfl
+  set ev := hsymm.eigenvalues rfl
+  have hev : ∀ i, 0 ≤ ev i := fun i ↦ hP.toLinearMap.nonneg_eigenvalues rfl i
+  have hPe : ∀ i, P (e i) = ev i • e i := fun i ↦ hsymm.apply_eigenvectorBasis rfl i
+  set A : H →L[ℝ] H := ∑ i, √(ev i) • InnerProductSpace.rankOne ℝ (e i) (e i)
   have hA : ContinuousLinearMap.adjoint A ∘L A = P := by
-    rw [hu]
     ext v
     refine ext_inner_right ℝ fun w ↦ ?_
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left]
-    simp [A, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
-      EuclideanSpace.inner_single_left, PiLp.single_apply, mul_comm]
-  refine ⟨n, A, (4 : ℝ)⁻¹ • (ContinuousLinearMap.adjoint S - S), ?_⟩
+    have hPv : P v = ∑ i, (ev i * ⟪e i, v⟫_ℝ) • e i := by
+      conv_lhs => rw [← e.sum_repr' v]
+      simp only [map_sum, map_smul, hPe, smul_smul, mul_comm]
+    have hAv : ∀ u, A u = ∑ i, (√(ev i) * ⟪e i, u⟫_ℝ) • e i := fun u ↦ by
+      simp [A, smul_smul]
+    rw [hPv, hAv, hAv, sum_inner]
+    simp only [inner_sum, sum_inner, real_inner_smul_left, real_inner_smul_right,
+      e.inner_eq_ite, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have := Real.mul_self_sqrt (hev i)
+    linear_combination ⟪e i, v⟫_ℝ * ⟪e i, w⟫_ℝ * this
+  refine ⟨A, (4 : ℝ)⁻¹ • (ContinuousLinearMap.adjoint S - S), ?_⟩
   ext v
   have hv := congrArg (fun T : H →L[ℝ] H ↦ T v) hA
   simp only [ContinuousLinearMap.comp_apply] at hv
@@ -794,13 +1402,27 @@ section DeepLimit
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {P : H → H}
   {W : H →L[ℝ] H} {b : H} {α : ℝ} {ρ : ℕ → ℝ} {x : ℕ → H}
 
+/-- The operator-norm condition `‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` implies the condition
+`‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖` of Theorem 3.8 for one layer
+[CombettesPesquet2020a, Proposition 3.6 (iii)][CombettesPesquet2020a] (there with index
+`m = 0`, where `θ₁ = ‖W‖`). -/
+theorem norm_apply_sub_smul_add_norm_apply_le
+    (hW : ‖W - (2 * (1 - α)) • ContinuousLinearMap.id ℝ H‖ + ‖W‖ ≤ 2 * α) (v : H) :
+    ‖W v - (2 * (1 - α)) • v‖ + ‖W v‖ ≤ 2 * α * ‖v‖ := by
+  have h1 := (W - (2 * (1 - α)) • ContinuousLinearMap.id ℝ H).le_opNorm v
+  have h2 := W.le_opNorm v
+  simp only [sub_apply, smul_apply, ContinuousLinearMap.id_apply] at h1
+  nlinarith [norm_nonneg v]
+
 /-- **A layer with a firmly nonexpansive activation is averaged**
-[CombettesPesquet2020a, Theorem 3.8][CombettesPesquet2020a] for one layer (`m = 1`, where
-Condition 3.1 reads `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`): if `P` is firmly nonexpansive and
-`α ∈ [0, 1]`, then `x ↦ P (W x + b)` is `α`-averaged (in norm form). The condition holds if
-`‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α`
-[CombettesPesquet2020a, Proposition 3.6 (iii)][CombettesPesquet2020a], and it forces
-`α ≥ 1 / 2` unless `H = 0` [CombettesPesquet2020a, Remark 3.2][CombettesPesquet2020a]. -/
+[CombettesPesquet2020a, Theorem 3.8][CombettesPesquet2020a] for one layer: if `P` is firmly
+nonexpansive, `α ∈ [0, 1]` and `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖` for all `v` (Condition 3.1
+of [CombettesPesquet2020a] for a single weight, that is with its index `m = 0`), then
+`x ↦ P (W x + b)` is `α`-averaged (in norm form). The condition follows from
+`‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` (`ConvexAnalysis.norm_apply_sub_smul_add_norm_apply_le`,
+[CombettesPesquet2020a, Proposition 3.6 (iii)][CombettesPesquet2020a]), and it forces
+`α ≥ 1 / 2` unless `H = 0` [CombettesPesquet2020a, Remark 3.2][CombettesPesquet2020a].
+[CombettesPesquet2020a] assumes `α ∈ [1 / 2, 1]`; `α ≥ 1 / 2` is not needed. -/
 theorem IsFirmlyNonexpansive.isNormAveraged_layer (hP : IsFirmlyNonexpansive P)
     (hα : α ∈ Icc 0 1) (hW : ∀ v, ‖W v - (2 * (1 - α)) • v‖ + ‖W v‖ ≤ 2 * α * ‖v‖) (b : H) :
     IsNormAveraged α (layer W b P) := by
@@ -827,7 +1449,10 @@ point, and `ρ k ∈ [0, 1 / α]` with `∑ ρ k (1 - α ρ k) = ∞`, then the 
 network of depth `k`, `x (k + 1) = x k + ρ k (T (x k) - x k)`, converge weakly to a fixed point
 `z` of `T`, that is a solution of the variational inequality
 `b ∈ z - W z + ∂φ z` [CombettesPesquet2020a, Proposition 4.3 (i)][CombettesPesquet2020a]
-(`ConvexAnalysis.isFixedPt_layer_iff_zero_mem_subdifferential_add`). -/
+(`ConvexAnalysis.isFixedPt_layer_iff_zero_mem_subdifferential_add`). Generalizations: a firmly
+nonexpansive `P` instead of `prox φ` with `φ` minimal at `0` (their Remark 4.11 suggests firmly
+nonexpansive `P` with `P 0 = 0`; `P 0 = 0` is not needed either),
+`α ∈ (0, 1]` instead of `[1 / 2, 1]`, and `ρ k ∈ [0, 1 / α]` instead of `(0, 1 / α)`. -/
 theorem layer_relaxed_exists_tendsto_toWeakSpace [CompleteSpace H] (hP : IsFirmlyNonexpansive P)
     (hα : α ∈ Ioc 0 1) (hW : ∀ v, ‖W v - (2 * (1 - α)) • v‖ + ‖W v‖ ≤ 2 * α * ‖v‖)
     (hfix : ∃ z, IsFixedPt (layer W b P) z) (hρ : ∀ k, ρ k ∈ Icc 0 α⁻¹)
@@ -860,9 +1485,10 @@ theorem layer_relaxed_exists_tendsto_toWeakSpace [CompleteSpace H] (hP : IsFirml
   exact ⟨z, (hfixQ z).1 hz, hlim⟩
 
 /-- **Convergence of a deep weight-tied network** with the plain layers
-`x (k + 1) = P (W x k + b)` (`ρ k = 1`) when the layer is `α`-averaged with `α < 1`
+`x (k + 1) = P (W x k + b)` (`ρ k = 1`) when the layer is `α`-averaged with `α ∈ (0, 1)`
 [CombettesPesquet2020a, Theorem 4.7 (ii)][CombettesPesquet2020a]: the outputs converge weakly to
-a fixed point of the layer. -/
+a fixed point of the layer. As in `ConvexAnalysis.layer_relaxed_exists_tendsto_toWeakSpace`, `P`
+is any firmly nonexpansive map and `α < 1 / 2` is allowed. -/
 theorem layer_iterate_exists_tendsto_toWeakSpace [CompleteSpace H] (hP : IsFirmlyNonexpansive P)
     (hα : α ∈ Ioo 0 1) (hW : ∀ v, ‖W v - (2 * (1 - α)) • v‖ + ‖W v‖ ≤ 2 * α * ‖v‖)
     (hfix : ∃ z, IsFixedPt (layer W b P) z) (hx : ∀ k, x (k + 1) = layer W b P (x k)) :
