@@ -212,7 +212,7 @@ theorem exists_coe_proxGradStep (hg : ConvexFun g) (hglsc : LowerSemicontinuous 
 /-- The descent lemma for a step `0 < γ ≤ 1 / L`:
 `f y ≤ f x + ⟪f' x, y - x⟫ + ‖y - x‖² / (2 γ)`. This is the sufficient decrease condition
 [Beck, (10.20)][Beck] that a backtracking procedure checks, so a step `γ ≤ 1 / L` is always
-accepted [Beck, Remark 10.19][Beck]. -/
+accepted ([Beck, Remark 10.17][Beck], there for `γ = 1 / L`). -/
 theorem descent_lemma_of_mul_le_one (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L ≤ 1) (x y : H) :
     f y ≤ f x + ⟪f' x, y - x⟫_ℝ + ‖y - x‖ ^ 2 / (2 * γ) := by
@@ -803,7 +803,7 @@ condition `f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫ + ‖x (k
 assumes nonincreasing steps and `t (k + 1)² - t (k + 1) ≤ t k²` (his `L k` nondecreasing), which
 imply the condition on `γ` and `t`; with `θ k = 1 / t k` it is the condition
 `(1 - θ (k + 1)) γ (k + 1) / θ (k + 1)² ≤ γ k / θ k²` of [Tseng2008, (15)][Tseng2008] for variable
-steps (`ConvexAnalysis.fista_rate_of_steps`). -/
+steps (`ConvexAnalysis.fista_rate_of_weights`). -/
 theorem fista_rate_of_descent (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
     {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)

@@ -52,9 +52,12 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `τ = 3/2`, `τ = 1` and nontrivial iterates),
 `AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
 `eq_of_ae_hasFDerivAt_zero`), `AcceleratedVariants` (`ista_rate_backtrack`,
-`fista_rate_backtrack_beckTeboulle` with steps found by backtracking from `1 > 1 / L`, a step that
-the sufficient decrease condition can reject; `fista_rate_of_steps`, `nesterovSecond_rate` with
-the steps `1/2, 1/4, 1/4, …`; `threeSequence_rate`), `Algorithms` (`ista_rate`,
+`fista_rate_backtrack_beckTeboulle` with steps found by backtracking from `1 > 1 / L` with
+`β = 1/3`, where at `x₀ = 1` the first step backtracks (`backtrack_sqDecrease_one`), and
+`ista_rate_backtrack_of_trial` with the fixed trial step `1`; `fista_rate_of_weights`,
+`nesterovSecond_rate`, `threeSequence_rate_of_weights` with the steps `1/4, 1/8, 1/8, …` below
+`1 / L`, so that the iterates do not reach the minimizer in one step; `threeSequence_rate` with
+`L = 4`), `Algorithms` (`ista_rate`,
 `ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `subgradientMethod_le`), `Averaged`
 (`IsAveraged.comp`), `BallArithmetic` (`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation`
@@ -328,10 +331,51 @@ example (N : ℕ) :=
 abbrev sqDecrease (x : ℝ) : ℝ → Prop :=
   ProxGradSufficientDecrease (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) ι01 x
 
-/-- The step `1 > 1 / L` fails the sufficient decrease condition for `x²` (`g = 0`) at `1`, so
-backtracking from `1` must reduce the step. -/
-example : ¬ ProxGradSufficientDecrease (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) 0 1 1 := by
-  simp only [ProxGradSufficientDecrease, proxGradStep_zero]
+/-- A subgradient of `ι_[0,1]` at `p ∈ [0, 1]`: a normal vector. -/
+theorem ι01_hasSubgradientAt_of {p u : ℝ} (hp : p ∈ Icc (0 : ℝ) 1)
+    (h : ∀ y ∈ Icc (0 : ℝ) 1, (y - p) * u ≤ 0) : HasSubgradientAt ι01 u p := by
+  rw [hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp [convexIndicator_of_mem hp])]
+  intro y
+  by_cases hy : y ∈ Icc (0 : ℝ) 1
+  · have h1 : ι01 y = ((0 : ℝ) : EReal) := by simp [convexIndicator_of_mem hy]
+    rw [h1, EReal.coe_le_coe_iff, zero_add, RCLike.inner_apply, conj_trivial]
+    linarith [h y hy]
+  · have h1 : ι01 y = ⊤ := convexIndicator_of_notMem hy
+    rw [h1]
+    exact le_top
+
+/-- The proximal gradient step for `x² + ι_[0,1]` with step `τ` at `x` is `p` if `p ∈ [0, 1]` and
+`x - 2 τ x - p` is normal to `[0, 1]` at `p`. -/
+theorem sq_proxGradStep_eq {τ x p : ℝ} (hτ : 0 < τ) (hp : p ∈ Icc (0 : ℝ) 1)
+    (h : ∀ y ∈ Icc (0 : ℝ) 1, (y - p) * (x - τ * (2 * x) - p) ≤ 0) :
+    proxGradStep (fun x ↦ 2 * x) ι01 τ x = p := by
+  refine (ι01_convex.prox_const_mul_eq_iff ι01_lsc ι01_proper hτ).2
+    (ι01_hasSubgradientAt_of hp fun y hy ↦ ?_)
+  have := h y hy
+  simp only [smul_eq_mul]
+  have e : (y - p) * (τ⁻¹ * (x - τ * (2 * x) - p)) = τ⁻¹ * ((y - p) * (x - τ * (2 * x) - p)) := by
+    ring
+  rw [e]
+  exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 hτ.le) this
+
+/-- **Backtracking backtracks**: at `1`, the step `1 > 1 / L` fails the sufficient decrease
+condition for `x² + ι_[0,1]` (the step goes to `0`), and the next trial step `1/3` passes it. -/
+theorem backtrack_sqDecrease_one : backtrack (sqDecrease 1) 1 (1 / 3) = 1 / 3 := by
+  have h0 : ¬ sqDecrease 1 (1 * (1 / 3) ^ 0) := by
+    have hp : proxGradStep (fun x ↦ 2 * x) ι01 (1 * (1 / 3) ^ 0) 1 = 0 :=
+      sq_proxGradStep_eq (by norm_num) (by simp) fun y hy ↦ by norm_num; nlinarith [hy.1]
+    simp only [sqDecrease, ProxGradSufficientDecrease, hp]
+    norm_num
+  have h1 : sqDecrease 1 (1 * (1 / 3) ^ 1) := by
+    have hp : proxGradStep (fun x ↦ 2 * x) ι01 (1 * (1 / 3) ^ 1) 1 = 1 / 3 :=
+      sq_proxGradStep_eq (by norm_num) (by norm_num) fun y _ ↦ by norm_num
+    simp only [sqDecrease, ProxGradSufficientDecrease, hp]
+    norm_num
+  have hm : sInf {i : ℕ | sqDecrease 1 (1 * (1 / 3) ^ i)} = 1 := by
+    refine le_antisymm (Nat.sInf_le h1) (Nat.one_le_iff_ne_zero.2 fun h ↦ h0 ?_)
+    have := Nat.sInf_mem (s := {i : ℕ | sqDecrease 1 (1 * (1 / 3) ^ i)}) ⟨1, h1⟩
+    rwa [h] at this
+  rw [backtrack, hm]
   norm_num
 
 /-- The proximal gradient method with backtracking for `x² + ι_[0,1]`, as one sequence of pairs
@@ -343,13 +387,30 @@ noncomputable def istaBacktrack (τ β x₀ : ℝ) : ℕ → ℝ × ℝ
       (istaBacktrack τ β x₀ k).1
     (x, backtrack (sqDecrease x) (istaBacktrack τ β x₀ k).2 β)
 
-/-- The proximal gradient method with backtracking from the step `1`, with `β = 1/2`. -/
+/-- The proximal gradient method with backtracking from the step `1`, with `β = 1/3` (the first
+step backtracks, `backtrack_sqDecrease_one`). -/
 example (x₀ : ℝ) (N : ℕ) :=
   ista_rate_backtrack (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
     sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
-    (τ := 1) (β := 1 / 2) one_pos (by norm_num) (by norm_num)
-    (γ := fun k ↦ (istaBacktrack 1 (1 / 2) x₀ k).2) (x := fun k ↦ (istaBacktrack 1 (1 / 2) x₀ k).1)
+    (τ := 1) (β := 1 / 3) one_pos (by norm_num) (by norm_num)
+    (γ := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).2) (x := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).1)
     (fun _ ↦ rfl) rfl (fun _ ↦ rfl) ι01_zero N
+
+/-- The proximal gradient method for `x² + ι_[0,1]` with backtracking restarted at the trial step
+`1` in every iteration. -/
+noncomputable def istaRestart (β x₀ : ℝ) : ℕ → ℝ
+  | 0 => x₀
+  | k + 1 => proxGradStep (fun x ↦ 2 * x) ι01
+    (backtrack (sqDecrease (istaRestart β x₀ k)) 1 β) (istaRestart β x₀ k)
+
+/-- Backtracking from the fixed trial step `1` with `β = 1/3` (steps may grow again). -/
+example (x₀ : ℝ) (N : ℕ) :=
+  ista_rate_backtrack_of_trial (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (g := ι01) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc
+    ι01_proper (τ := 1) (β := 1 / 3) one_pos (by norm_num) (by norm_num) (σ := fun _ ↦ 1)
+    (γ := fun k ↦ backtrack (sqDecrease (istaRestart (1 / 3) x₀ k)) 1 (1 / 3))
+    (x := istaRestart (1 / 3) x₀) (fun _ ↦ rfl) (fun _ ↦ min_le_left _ _) (fun _ ↦ rfl)
+    ι01_zero N
 
 /-- FISTA with backtracking for `x² + ι_[0,1]`, as one sequence of triples `(x k, y k, γ k)`. -/
 noncomputable def fistaBacktrack (t : ℕ → ℝ) (τ β x₀ : ℝ) : ℕ → ℝ × ℝ × ℝ
@@ -360,14 +421,14 @@ noncomputable def fistaBacktrack (t : ℕ → ℝ) (τ β x₀ : ℝ) : ℕ → 
     let y := x + ((t k - 1) / t (k + 1)) • (x - (fistaBacktrack t τ β x₀ k).1)
     (x, y, backtrack (sqDecrease y) (fistaBacktrack t τ β x₀ k).2.2 β)
 
-/-- FISTA with backtracking from the step `1`, `β = 1/2` and the Beck–Teboulle weights. -/
+/-- FISTA with backtracking from the step `1`, `β = 1/3` and the Beck–Teboulle weights. -/
 example (x₀ : ℝ) (N : ℕ) :=
   fista_rate_backtrack_beckTeboulle (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
     (g := ι01) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc
-    ι01_proper (τ := 1) (β := 1 / 2) one_pos (by norm_num) (by norm_num) (t := btWeights)
-    (γ := fun k ↦ (fistaBacktrack btWeights 1 (1 / 2) x₀ k).2.2)
-    (x := fun k ↦ (fistaBacktrack btWeights 1 (1 / 2) x₀ k).1)
-    (y := fun k ↦ (fistaBacktrack btWeights 1 (1 / 2) x₀ k).2.1) rfl (fun _ ↦ rfl) rfl
+    ι01_proper (τ := 1) (β := 1 / 3) one_pos (by norm_num) (by norm_num) (t := btWeights)
+    (γ := fun k ↦ (fistaBacktrack btWeights 1 (1 / 3) x₀ k).2.2)
+    (x := fun k ↦ (fistaBacktrack btWeights 1 (1 / 3) x₀ k).1)
+    (y := fun k ↦ (fistaBacktrack btWeights 1 (1 / 3) x₀ k).2.1) rfl (fun _ ↦ rfl) rfl
     (fun _ ↦ rfl) (fun _ ↦ rfl) rfl (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
 
 /-- FISTA with variable steps `step k` and momentum coefficients `m k`, as one sequence of pairs
@@ -378,37 +439,38 @@ noncomputable def fistaSeqSteps (step : ℕ → ℝ → ℝ) (m : ℕ → ℝ) (
     let x := step k (fistaSeqSteps step m x₀ k).2
     (x, x + m k • (x - (fistaSeqSteps step m x₀ k).1))
 
-/-- The steps `1/2, 1/4, 1/4, …`, nonincreasing with `γ k L ≤ 1` for `L = 2`. -/
-def halfQuarter (k : ℕ) : ℝ := if k = 0 then 1 / 2 else 1 / 4
+/-- The steps `1/4, 1/8, 1/8, …`, below `1 / L` for `L = 2`, so that the iterates for `x²` do not
+reach `0` in one step. -/
+def quarterEighth (k : ℕ) : ℝ := if k = 0 then 1 / 4 else 1 / 8
 
-/-- The steps `1/2, 1/4, 1/4, …` are positive. -/
-theorem halfQuarter_pos (k : ℕ) : 0 < halfQuarter k := by
-  unfold halfQuarter; split_ifs <;> norm_num
+/-- The steps `1/4, 1/8, 1/8, …` are positive. -/
+theorem quarterEighth_pos (k : ℕ) : 0 < quarterEighth k := by
+  unfold quarterEighth; split_ifs <;> norm_num
 
-/-- The steps `1/2, 1/4, 1/4, …` are at most `1 / L` for `L = 2`. -/
-theorem halfQuarter_mul_le (k : ℕ) : halfQuarter k * 2 ≤ 1 := by
-  unfold halfQuarter; split_ifs <;> norm_num
+/-- The steps `1/4, 1/8, 1/8, …` are at most `1 / L` for `L = 2`. -/
+theorem quarterEighth_mul_le (k : ℕ) : quarterEighth k * 2 ≤ 1 := by
+  unfold quarterEighth; split_ifs <;> norm_num
 
-/-- The steps `1/2, 1/4, 1/4, …` are nonincreasing. -/
-theorem halfQuarter_succ_le (k : ℕ) : halfQuarter (k + 1) ≤ halfQuarter k := by
-  simp only [halfQuarter, Nat.add_one_ne_zero, ↓reduceIte]
+/-- The steps `1/4, 1/8, 1/8, …` are nonincreasing. -/
+theorem quarterEighth_succ_le (k : ℕ) : quarterEighth (k + 1) ≤ quarterEighth k := by
+  simp only [quarterEighth, Nat.add_one_ne_zero, ↓reduceIte]
   split_ifs <;> norm_num
 
 /-- The weights `θ k = 2 / (k + 2)`. -/
 noncomputable def twoDiv (k : ℕ) : ℝ := 2 / ((k : ℝ) + 2)
 
-/-- FISTA with the steps `1/2, 1/4, 1/4, …` and the weights `θ k = 2 / (k + 2)`. -/
+/-- FISTA with the steps `1/4, 1/8, 1/8, …` and the weights `θ k = 2 / (k + 2)`. -/
 example (x₀ : ℝ) (N : ℕ) :=
-  fista_rate_of_steps (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
+  fista_rate_of_weights (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
     sq_convex sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
-    (γ := halfQuarter) (θ := twoDiv)
-    (x := fun k ↦ (fistaSeqSteps (fun k ↦ proxGradStep (fun x ↦ 2 * x) ι01 (halfQuarter k))
+    (γ := quarterEighth) (θ := twoDiv)
+    (x := fun k ↦ (fistaSeqSteps (fun k ↦ proxGradStep (fun x ↦ 2 * x) ι01 (quarterEighth k))
       (fun k ↦ twoDiv (k + 1) * ((twoDiv k)⁻¹ - 1)) x₀ k).1)
-    (y := fun k ↦ (fistaSeqSteps (fun k ↦ proxGradStep (fun x ↦ 2 * x) ι01 (halfQuarter k))
+    (y := fun k ↦ (fistaSeqSteps (fun k ↦ proxGradStep (fun x ↦ 2 * x) ι01 (quarterEighth k))
       (fun k ↦ twoDiv (k + 1) * ((twoDiv k)⁻¹ - 1)) x₀ k).2)
-    halfQuarter_pos halfQuarter_mul_le (by norm_num [twoDiv]) two_div_add_two_pos_le_one
-    (two_div_weights_le (fun k ↦ (halfQuarter_pos k).le) halfQuarter_succ_le) rfl (fun _ ↦ rfl)
-    (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
+    quarterEighth_pos quarterEighth_mul_le (by norm_num [twoDiv]) two_div_add_two_pos_le_one
+    (two_div_weights_le (fun k ↦ (quarterEighth_pos k).le) quarterEighth_succ_le) rfl
+    (fun _ ↦ rfl) (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
 
 /-- Nesterov's second method for `x² + ι_[0,1]` with steps `γ k` and weights `θ k`, as one
 sequence of pairs `(x k, z k)`. -/
@@ -420,34 +482,53 @@ noncomputable def nesterovSecondSeq (γ θ : ℕ → ℝ) (x₀ z₀ : ℝ) : �
       (p.2 - (γ k / θ k) • (2 * ((1 - θ k) • p.1 + θ k • p.2)))
     ((1 - θ k) • p.1 + θ k • z, z)
 
-/-- Nesterov's second method with the steps `1/2, 1/4, 1/4, …` and `θ k = 2 / (k + 2)`. -/
+/-- Nesterov's second method with the steps `1/4, 1/8, 1/8, …` and `θ k = 2 / (k + 2)`. -/
 example (x₀ z₀ : ℝ) (N : ℕ) :=
   nesterovSecond_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
     sq_convex sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
-    (γ := halfQuarter) (θ := twoDiv)
-    (x := fun k ↦ (nesterovSecondSeq halfQuarter twoDiv x₀ z₀ k).1)
-    (z := fun k ↦ (nesterovSecondSeq halfQuarter twoDiv x₀ z₀ k).2)
-    (y := fun k ↦ (1 - twoDiv k) • (nesterovSecondSeq halfQuarter twoDiv x₀ z₀ k).1 +
-      twoDiv k • (nesterovSecondSeq halfQuarter twoDiv x₀ z₀ k).2)
-    halfQuarter_pos halfQuarter_mul_le (by norm_num [twoDiv]) two_div_add_two_pos_le_one
-    (two_div_weights_le (fun k ↦ (halfQuarter_pos k).le) halfQuarter_succ_le) (fun _ ↦ rfl)
+    (γ := quarterEighth) (θ := twoDiv)
+    (x := fun k ↦ (nesterovSecondSeq quarterEighth twoDiv x₀ z₀ k).1)
+    (z := fun k ↦ (nesterovSecondSeq quarterEighth twoDiv x₀ z₀ k).2)
+    (y := fun k ↦ (1 - twoDiv k) • (nesterovSecondSeq quarterEighth twoDiv x₀ z₀ k).1 +
+      twoDiv k • (nesterovSecondSeq quarterEighth twoDiv x₀ z₀ k).2)
+    quarterEighth_pos quarterEighth_mul_le (by norm_num [twoDiv]) two_div_add_two_pos_le_one
+    (two_div_weights_le (fun k ↦ (quarterEighth_pos k).le) quarterEighth_succ_le) (fun _ ↦ rfl)
     (fun _ ↦ rfl) (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
 
-/-- The three-sequence form for `x² + ι_[0,1]` with step `1/2` and `θ k = 2 / (k + 2)`, as one
+/-- The three-sequence form for `x² + ι_[0,1]` with steps `γ k` and `θ k = 2 / (k + 2)`, as one
 sequence of pairs `(x k, z k)`. -/
-noncomputable def threeSeq (x₀ z₀ : ℝ) : ℕ → ℝ × ℝ
+noncomputable def threeSeq (γ : ℕ → ℝ) (x₀ z₀ : ℝ) : ℕ → ℝ × ℝ
   | 0 => (x₀, z₀)
   | k + 1 =>
-    let p := threeSeq x₀ z₀ k
-    let x := proxGradStep (fun x ↦ 2 * x) ι01 2⁻¹ ((1 - twoDiv k) • p.1 + twoDiv k • p.2)
+    let p := threeSeq γ x₀ z₀ k
+    let x := proxGradStep (fun x ↦ 2 * x) ι01 (γ k) ((1 - twoDiv k) • p.1 + twoDiv k • p.2)
     (x, p.1 + (twoDiv k)⁻¹ • (x - p.1))
 
-/-- The three-sequence form with step `1/2` and `θ k = 2 / (k + 2)`. -/
+/-- The three-sequence form with the steps `1/4, 1/8, 1/8, …` and `θ k = 2 / (k + 2)`. -/
 example (x₀ z₀ : ℝ) (N : ℕ) :=
-  threeSequence_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
-    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
-    (x := fun k ↦ (threeSeq x₀ z₀ k).1) (z := fun k ↦ (threeSeq x₀ z₀ k).2)
-    (y := fun k ↦ (1 - twoDiv k) • (threeSeq x₀ z₀ k).1 + twoDiv k • (threeSeq x₀ z₀ k).2)
+  threeSequence_rate_of_weights (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (g := ι01) sq_convex sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
+    (γ := quarterEighth) (θ := twoDiv)
+    (x := fun k ↦ (threeSeq quarterEighth x₀ z₀ k).1)
+    (z := fun k ↦ (threeSeq quarterEighth x₀ z₀ k).2)
+    (y := fun k ↦ (1 - twoDiv k) • (threeSeq quarterEighth x₀ z₀ k).1 +
+      twoDiv k • (threeSeq quarterEighth x₀ z₀ k).2)
+    quarterEighth_pos quarterEighth_mul_le (by norm_num [twoDiv]) two_div_add_two_pos_le_one
+    (two_div_weights_le (fun k ↦ (quarterEighth_pos k).le) quarterEighth_succ_le) (fun _ ↦ rfl)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
+
+/-- `x ↦ 2 x` is also `4`-Lipschitz. -/
+theorem two_mul_lipschitz_four (x y : ℝ) : ‖2 * x - 2 * y‖ ≤ 4 * ‖x - y‖ :=
+  (two_mul_lipschitz x y).trans (by nlinarith [norm_nonneg (x - y)])
+
+/-- The three-sequence form with `L = 4`, step `1/4` and `θ k = 2 / (k + 2)`. -/
+example (x₀ z₀ : ℝ) (N : ℕ) :=
+  threeSequence_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 4) (g := ι01)
+    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz_four ι01_convex ι01_lsc ι01_proper
+    (x := fun k ↦ (threeSeq (fun _ ↦ 4⁻¹) x₀ z₀ k).1)
+    (z := fun k ↦ (threeSeq (fun _ ↦ 4⁻¹) x₀ z₀ k).2)
+    (y := fun k ↦ (1 - twoDiv k) • (threeSeq (fun _ ↦ 4⁻¹) x₀ z₀ k).1 +
+      twoDiv k • (threeSeq (fun _ ↦ 4⁻¹) x₀ z₀ k).2)
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
 
 /-! ### `ADMM` -/

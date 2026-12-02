@@ -1247,41 +1247,53 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `fista_lyapunov_le`, `fista_lyapunov_le_of_sq_sub_eq`, `fista_rate`) are now derived from these, with unchanged
   statements; one private Lyapunov step serves both the minimizer and the equal-weights forms. In
   `AcceleratedVariants.lean`: `backtrack P s β` (the first trial step `s β^i` with `P`), `backtrack_spec` and
-  `backtrack_steps_spec` (if `P` holds on `(0, δ]`, the step satisfies `P` and lies in `[min s (β δ), s]`; along a
-  sequence that backtracks from the previous step, the steps are nonincreasing [Beck, Remark 10.19]; generic in `P`,
-  for reuse by the line-search item); the predicate `ProxGradSufficientDecrease f f' g x τ` [Beck, (10.20)] and
-  `proxGradSufficientDecrease_of_mul_le_one`; the proximal gradient method and FISTA with backtracking (Beck's
-  procedures B2 and B3 for step sizes, `β = 1 / η`): `ista_rate_backtrack` (`‖x 0 - y‖² / (2 (N + 1) min τ (β /
-  L))`, [Beck, Theorem 10.21]), `fista_rate_backtrack` (weights `t (k + 1)² - t (k + 1) ≤ t k²`) and
-  `fista_rate_backtrack_beckTeboulle` (`2 ‖x 0 - x⋆‖² / (min τ (β / L) (N + 2)²)`, [Beck, Theorem 10.34]; Beck's `α
-  L_f` is `1 / min τ (β / L)`); FISTA with variable steps `0 < γ k ≤ 1 / L` and weights `θ 0 = 1`, `θ k ∈ (0, 1]`,
-  `(1 - θ (k + 1)) γ (k + 1) / θ (k + 1)² ≤ γ k / θ k²` (`fista_rate_of_steps`, `θ N² / (2 γ N) ‖x 0 - x⋆‖²`,
-  [Tseng2008, Algorithm 2, Proposition 2] with variable steps, optlib's `NesterovAccelerationFirst`; it is
-  `fista_rate_of_descent` with `t = 1 / θ`), with `two_div_add_two_pos_le_one` and `two_div_weights_le` (`θ k = 2 /
-  (k + 2)` is admissible for nonincreasing steps, [Tseng2008, (19)]); the fixed step `1 / L` with `θ k = 2 / (k +
-  2)` is the existing `fista_rate_of_linear_two`; Nesterov's second method `y k = (1 - θ k) x k + θ k z k`, `z (k +
-  1) = prox_{(γ k / θ k) g} (z k - (γ k / θ k) f' (y k))`, `x (k + 1) = (1 - θ k) x k + θ k z (k + 1)`: the step
-  inequality for any comparison point `w ∈ dom g` (`nesterovSecond_step_le`, [Tseng2008, (24)] without the term `Δ_f
-  / θ`, under the sufficient decrease condition), the rate `θ N² / (2 γ N) ‖z 0 - x⋆‖²` with variable steps
-  `γ k ≤ 1 / L` (`nesterovSecond_rate`, [Tseng2008, Corollary 1 (a)], optlib's `NesterovAccelerationSecond`) and `2 L
-  ‖z 0 - x⋆‖² / (N + 2)²` for `θ k = 2 / (k + 2)`, `γ k = 1 / L` (`nesterovSecond_rate_of_linear`); the
-  three-sequence form `threeSequence_eq` (`y (k + 1) = x (k + 1) + θ (k + 1) (1 / θ k - 1) (x (k + 1) - x k)`, the
-  momentum of `fista_rate_of_steps`, for any rule computing `x (k + 1)`) with `threeSequence_rate` (`θ k = 2 / (k +
-  2)`, step `1 / L`, via `fista_rate_of_linear_two`) and `acceleratedGradient_threeSequence_rate` (`g = 0`, optlib's
-  `NesterovSmooth`). Since `θ 0 = 1`, `x 0` does not enter the second method or the three-sequence form (optlib and
-  Tseng take `x 0 = z 0`), and the bounds use `z 0`. Witnesses in `verify/NonVacuity.lean`: `x² + ι_[0,1]` on `ℝ`
-  with steps found by backtracking from `1` with `β = 1/2` (ISTA, FISTA with the Beck–Teboulle weights; the step `1`
-  fails the condition for `x²` at `1`), and with the steps `1/2, 1/4, 1/4, …` and `θ k = 2 / (k + 2)` (FISTA with
-  weights in `(0, 1]`, Nesterov's second method), the three-sequence form with step `1/2`. Left out: rates against
-  any comparison point for variable steps (Tseng's case (20) with equality; the fixed-step form is
-  `fista_rate_of_sq_sub_eq`), Tseng's bound for the best iterate against `ε`-minimizers [Tseng2008, Corollary 1 (a)]
-  and his Bregman distances, non-Euclidean norms and constraint sets `X_k`; the second method with backtracking
-  (`nesterovSecond_step_le` already takes the sufficient decrease condition, only the step sequence would be new);
-  Armijo backtracking for gradient descent as a separate statement (it is `ista_rate_backtrack` with `g = 0`, where
+  `backtrack_steps_spec` (if `P` holds on `(0, δ]`, the step satisfies `P` and lies in `[min s (β δ), s]` [Beck, Remark
+  10.19]; along a sequence that backtracks from the previous step, the steps are nonincreasing [Beck, Section 10.4.2],
+  which the rates do not need [Beck, Remark 10.22]; generic in `P`, for reuse by the line-search item); the
+  predicate `ProxGradSufficientDecrease f f' g x τ` [Beck, (10.20)] and `proxGradSufficientDecrease_of_mul_le_one`
+  [Beck, Remark 10.17]; the proximal gradient method and FISTA with backtracking (Beck's procedures B2 and B3 for
+  step sizes, `β = 1 / η`; both start each search at the previous step): `ista_rate_backtrack` (`‖x 0 - y‖² / (2 (N
+  + 1) min τ (β / L))`, [Beck, Theorem 10.21]) and `ista_rate_backtrack_of_trial` (any trial steps `σ k ≥ min τ (β /
+  L)`, so also restarts at `τ` and growing steps, [Beck, Remark 10.22]), `fista_rate_backtrack` (weights `t (k + 1)²
+  - t (k + 1) ≤ t k²`, the proof of [Beck, Theorem 10.34] with [Beck, Remark 10.35]) and
+  `fista_rate_backtrack_beckTeboulle`
+  (`2 ‖x 0 - x⋆‖² / (min τ (β / L) (N + 2)²)`, [Beck, Theorem 10.34]; Beck's `α L_f` is `1 / min τ (β / L)`); FISTA
+  with variable steps and weights `θ 0 = 1`, `θ k ∈ (0, 1]`, `(1 - θ (k + 1)) γ (k + 1) / θ (k + 1)² ≤ γ k / θ k²`
+  (`fista_rate_of_weights_of_descent` under the sufficient decrease condition, `fista_rate_of_weights` for
+  `0 < γ k ≤ 1 / L`; `θ N² / (2 γ N) ‖x 0 - x⋆‖²`, [Tseng2008, Algorithm 2] with variable steps, the bound (26) in
+  the proof of [Tseng2008, Corollary 2 (a)], optlib's `NesterovAccelerationFirst`; it is `fista_rate_of_descent`
+  with `t = 1 / θ`, and the translation is public: `fista_weights_inv_iff`, `fista_momentum_inv_eq`), with
+  `two_div_add_two_pos_le_one` and `two_div_weights_le` (`θ k = 2 / (k + 2)` is admissible for nonincreasing steps,
+  [Tseng2008, (19)]); the fixed step `1 / L` with `θ k = 2 / (k + 2)` is the existing `fista_rate_of_linear_two`;
+  Nesterov's second method `y k = (1 - θ k) x k + θ k z k`, `z (k + 1) = prox_{(γ k / θ k) g} (z k - (γ k / θ k) f'
+  (y k))`, `x (k + 1) = (1 - θ k) x k + θ k z (k + 1)`: the step inequality for any comparison point `w ∈ dom g`
+  (`nesterovSecond_step_le`, [Tseng2008, (24)] without the term `Δ_f / θ`, under the sufficient decrease condition),
+  the rate `θ N² / (2 γ N) ‖z 0 - x⋆‖²` under the sufficient decrease condition (`nesterovSecond_rate_of_descent`)
+  and for `γ k ≤ 1 / L` (`nesterovSecond_rate`; the bound (26) in the proof of [Tseng2008, Corollary 1 (a)], optlib's
+  `NesterovAccelerationSecond`), and `2 L ‖z 0 - x⋆‖² / (N + 2)²` for `θ k = 2 / (k + 2)`, `γ k = 1 / L`
+  (`nesterovSecond_rate_two_div`); Tseng needs `f` smooth only on `dom g` for Algorithm 1, here `f` is smooth on
+  `H`; the three-sequence form `threeSequence_eq` (`y (k + 1) = x (k + 1) + θ (k + 1) (1 / θ k - 1) (x (k + 1) - x
+  k)`, the momentum of `fista_rate_of_weights`, for any rule computing `x (k + 1)`; Tseng uses these `z k` in the
+  proof of [Tseng2008, Proposition 2]) with `threeSequence_rate_of_weights` (variable steps, weights in `(0, 1]`),
+  `threeSequence_rate` (`θ k = 2 / (k + 2)`, step `1 / L`) and `acceleratedGradient_threeSequence_rate` (`g = 0`,
+  optlib's `NesterovSmooth`). Since `θ 0 = 1`, `x 0` does not enter the second method or the three-sequence form
+  (optlib and Tseng take `x 0 = z 0`), and the bounds use `z 0`. Witnesses in `verify/NonVacuity.lean`: `x² +
+  ι_[0,1]` on `ℝ` with steps found by backtracking from `1` with `β = 1/3` (ISTA, FISTA with the Beck–Teboulle
+  weights; at `1` the step `1` is rejected and `1/3` accepted, `backtrack_sqDecrease_one`), ISTA with the trial
+  step `1` restarted in every iteration, with the steps `1/4,
+  1/8, 1/8, …` below `1 / L` and `θ k = 2 / (k + 2)` (FISTA with weights in `(0, 1]`, Nesterov's second method, the
+  three-sequence form), and the three-sequence form with `L = 4`. Left out: rates against any comparison point for
+  variable steps (Tseng's case (20) with equality; the fixed-step form is `fista_rate_of_sq_sub_eq`); Tseng's
+  Corollaries 1 (a) and 2 (a) themselves (best-iterate bounds against `ε`-minimizers) and his Bregman distances,
+  non-Euclidean norms and constraint sets `X_k`; the second method with backtracking (`nesterovSecond_rate_of_descent`
+  already takes the sufficient decrease condition, only the step sequence would be new); Armijo backtracking for
+  gradient descent as a separate statement (it is `ista_rate_backtrack` with `g = 0`, where
   `ProxGradSufficientDecrease` is Armijo's condition with the constant `1/2`); Armijo and Wolfe conditions for
   general descent directions are the line-search item, which can reuse `backtrack` and `backtrack_steps_spec`.
-  optlib's `Optlib/Algorithm/Nesterov` (finite dimension, real-valued `h`) is covered; no proof was adapted from it,
-  and its Lean files have no backtracking. Mathlib has no accelerated or proximal gradient method and no
+  optlib's `Optlib/Algorithm/Nesterov` (Hilbert spaces, convex real-valued `h`, the proximal minimizer as hypothesis,
+  no lower semicontinuity) is covered for lower semicontinuous `h` (automatic in finite dimension); a form with the
+  prox optimality condition as hypothesis is not stated; no proof was adapted from optlib, and its Lean files have no
+  backtracking. Mathlib has no accelerated or proximal gradient method and no
   backtracking, and no open Mathlib PR proposes one (searched for FISTA, Nesterov, accelerated, backtracking, line
   search, Armijo, proximal gradient, gradient descent).
 - [ ] smaller items: strictly convex iff strictly monotone gradient; the first-order condition for quasiconvex
@@ -2143,3 +2155,27 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   now defined for every `τ`, and `convexOn_sq_sub_div` from `sq_convex` by translation and scaling; (11) the reason
   for leaving out the convergence of `A x k`, `B z k` for `τ ≠ 1` (the counterexample of `ADMM.lean`, whose iterates
   are `τ`-ADMM iterates for every `τ`). Left: nothing.
+- 2026-12-02, M16 review: variants of accelerated methods (`AcceleratedVariants.lean` and the generalization of
+  `Algorithms.lean`, commit `20d0592`). No wrong statement, no regression (the old statements of `Algorithms.lean`
+  are unchanged). Fixed: (1) `nesterovSecond_rate_of_descent` under the sufficient decrease condition, with no `L`,
+  and `fista_rate_of_weights_of_descent`; `nesterovSecond_rate` and `fista_rate_of_weights` are derived from them;
+  (2) Tseng citations: Proposition 2 is only the one-step inequality (22); the last-iterate bounds are (26) in the
+  proofs of Corollaries 1 (a) and 2 (a), which themselves bound the best iterate against `ε`-minimizers; (3) optlib's
+  Nesterov files work in Hilbert spaces with convex real-valued `h` and the proximal minimizer as hypothesis, so they
+  are covered for lower semicontinuous `h` (automatic in finite dimension); (4) witnesses that do not collapse:
+  backtracking with `β = 1/3`, where the step `1` is rejected (`backtrack_sqDecrease_one`), steps `1/4, 1/8, …`
+  below `1 / L`, the three-sequence form with `L = 4`; (5) `nesterovSecond_rate_of_linear` renamed
+  `nesterovSecond_rate_two_div`, `fista_rate_of_steps` renamed `fista_rate_of_weights`, and the old
+  `fista_rate_of_linear*` names recorded as an exception in `DESIGN.md`; (6) `fista_weights_inv_iff` and
+  `fista_momentum_inv_eq` are public; (7) Beck citations: Remark 10.17 for steps `≤ 1 / L`, Section 10.4.2 and
+  Remark 10.22 for nonincreasing steps; (8) the docstrings say that Tseng needs `f` smooth only on `dom g`; (9) a
+  line over 100 characters; (10) `threeSequence_rate_of_weights` for Tseng's general `θ` (`threeSequence_rate` is
+  derived from it), and the private `mul_le_one_of_le_inv` replaced by Mathlib's `le_div_iff₀`. A second review by
+  Gemini (Google), run alongside the Claude reviewer, found no mathematical error either; fixed from it: (A)
+  `ista_rate_backtrack_of_trial` for any trial steps `σ k ≥ min τ (β / L)` (restarts, warm starts, growing steps),
+  with `ista_rate_backtrack` derived from it; its claim that Beck's B2 restarts at `s` in every iteration was
+  checked against the book and is not right (B2 starts at `L (k - 1)`, like B3; B1 of Section 10.3.3 restarts), and
+  the docstrings now say so; (B) the rejection witness `backtrack_sqDecrease_one` is for `ι_[0,1]`, as used in the
+  examples; (C) `fista_rate_backtrack` cites the proof of Theorem 10.34 with Remark 10.35. Left: the optional
+  variant with the prox optimality condition as hypothesis instead of lower semicontinuity of `g` (the library's
+  `ConvexFun`/`prox` setting assumes a proper lsc `g` throughout; noted in `ROADMAP.md`).

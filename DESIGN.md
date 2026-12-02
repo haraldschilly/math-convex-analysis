@@ -71,7 +71,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Suffixes: `_of_linear` for linear functionals on a real vector space, `_of_affine` for affine inequality
   constraints `⟪a k, x⟫ ≤ β k`, `_of_eq_of_affine` when equality constraints `A x = b` are added, `_of_descent` for
   the descent inequality as hypothesis, `_real` for the form on `ℝ` instead of `ι → ℝ`, `_deriv` for the scalar form
-  `f : 𝕜 → 𝕜` with `HasDerivWithinAt`.
+  `f : 𝕜 → 𝕜` with `HasDerivWithinAt`. Exception: in `fista_rate_of_linear`, `fista_rate_of_linear_two` and
+  `fista_momentum_of_linear`, `_of_linear` means the linear momentum weights `t k = (k + a) / a`; newer names use
+  `_two_div` for the weights `θ k = 2 / (k + 2)` and `_of_weights` for general weights `θ k ∈ (0, 1]`.
 - A theorem that later work proves under weaker hypotheses keeps its name and moves to the file that can prove it.
 - Lemmas on Mathlib's predicates, such as `Convex.foo` or `LowerSemicontinuous.foo`, are declared in the namespace
   `ConvexAnalysis` (as `ConvexAnalysis.Convex.foo`). Inside `namespace ConvexAnalysis` dot notation `hC.foo` does
