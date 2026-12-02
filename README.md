@@ -9,8 +9,8 @@ subdifferentials and conjugate functions, proximal and monotone operators, duali
 of first-order and operator splitting methods, Clarke's generalized gradient, Fréchet and limiting subdifferentials,
 fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg, and tools of global optimization and rigorous numerics:
 interval Newton methods and branch and bound, interval and ball arithmetic, and computer-assisted existence proofs
-with the radii polynomial theorem, whose numerical bounds Lean checks as well. The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*
-(2nd ed., 2017).
+with the radii polynomial theorem, whose numerical bounds Lean checks as well. The plan follows Bauschke–Combettes,
+*Convex Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017).
 
 **Website:** [overview](https://dev.harald.schil.ly/math-convex-analysis/) (this page),
 [API documentation](https://dev.harald.schil.ly/math-convex-analysis/docs/) (doc-gen4) and
@@ -110,7 +110,7 @@ website each file links to its API documentation.
 
 | File | Content |
 |---|---|
-| [`ConvexAnalysis/LimitingSubdifferential.lean`](ConvexAnalysis/LimitingSubdifferential.lean) | **Fréchet and limiting subdifferentials** of nonconvex `f : H → EReal` (Rockafellar–Wets, Chapter 8): the `ε`-form and the lower-limit form, `∂̂f x` closed and convex, `∂̂f ⊆ ∂_L f`, `∂_L f x` closed, the closed graph of `∂_L f` along `f`-attentive convergence, critical points and the distance from `0` to `∂_L f x`; `∂̂f = ∂_L f = ∂f` for convex `f`, `∂̂f x = {∇f x}` where `f` is differentiable and `∂_L f x = {∇f x}` where it is strictly differentiable, Fermat's rule, scaling, sums with a differentiable or `C¹` function, separable sums `∂(f ⊕ g) = ∂f × ∂g` on `WithLp 2 (H × K)` (for `∂_L` with lower semicontinuity at the point); `∂_L f ⊆ ∂_C f` for every real valued `f`, and Clarke's generalized gradient is the convex hull of `∂_L f` for locally Lipschitz `f` in finite dimension; **proximal points of nonconvex functions**: for lower semicontinuous `f ≥ a - b ‖·‖²` with `2 γ b < 1` in finite dimension the proximal points of `γ f` form a nonempty compact set, and `(x - p) / γ ∈ ∂̂f p` at each of them |
+| [`ConvexAnalysis/LimitingSubdifferential.lean`](ConvexAnalysis/LimitingSubdifferential.lean) | **Fréchet and limiting subdifferentials** of nonconvex `f : H → EReal` (Rockafellar–Wets, Chapter 8): the `ε`-form and the lower-limit form, `∂̂f x` closed and convex, `∂̂f ⊆ ∂_L f`, `∂_L f x` closed, the closed graph of `∂_L f` along `f`-attentive convergence, critical points and the distance from `0` to `∂_L f x`; `∂̂f = ∂_L f = ∂f` for convex `f`, `∂̂f x = {∇f x}` where `f` is differentiable and `∂_L f x = {∇f x}` where it is strictly differentiable, Fermat's rule, scaling, sums with a differentiable or `C¹` function, separable sums `∂(f ⊕ g) = ∂f × ∂g` on `WithLp 2 (H × K)` (for `∂_L` with lower semicontinuity at the point); separable sums with a `C¹` coupling term (Bolte–Sabach–Teboulle) and partial gradients on products; `∂_L f ⊆ ∂_C f` for every real valued `f` (for `f` not Lipschitz the library's `∂_C`, the polar of `f°`, contains Clarke's set and can be larger), and Clarke's generalized gradient is the convex hull of `∂_L f` for locally Lipschitz `f` in finite dimension, where `∂_L f` is nonempty and compact; **proximal points of nonconvex functions**: for lower semicontinuous `f ≥ a - b ‖·‖²` with `2 γ b < 1` in finite dimension the proximal points of `γ f` form a nonempty compact set, and `(x - p) / γ ∈ ∂̂f p` at each of them |
 
 ### Fixed points and games
 

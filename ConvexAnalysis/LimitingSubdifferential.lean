@@ -18,10 +18,12 @@ or Mordukhovich) subdifferential `∂_L f x`, which closes the graph of `∂̂f`
 convergence `x k → x`, `f (x k) → f x`, and the critical points `0 ∈ ∂_L f x`. For convex `f` both
 are the subdifferential `∂f` of convex analysis, where `f` is differentiable `∂̂f x = {∇f x}`, and
 where `f` is strictly differentiable `∂_L f x = {∇f x}`; for `f` Lipschitz near `x` in finite
-dimension, Clarke's generalized gradient is the convex hull of `∂_L f x`. Proximal points of
-lower semicontinuous nonconvex functions exist in finite dimension, form a compact set, and
-satisfy `(x - p) / γ ∈ ∂̂f p`. This is the setting of the Kurdyka–Łojasiewicz analysis and of the
-PALM method [BST, Section 2][BolteSabachTeboulle2014].
+dimension, Clarke's generalized gradient is the convex hull of `∂_L f x`. For a lower
+semicontinuous, possibly nonconvex `f` that is prox-bounded, `f ≥ a - b ‖·‖²`, and `2 γ b < 1`,
+the proximal points of `γ f` exist in finite dimension and form a compact set, and every proximal
+point `p` of `γ f` at `x` satisfies `(x - p) / γ ∈ ∂̂f p`. This is the setting of the
+Kurdyka–Łojasiewicz analysis and of the PALM method
+[BST, Definition 2.1, Propositions 2.1, 2.2][BolteSabachTeboulle2014].
 
 ## Main definitions
 
@@ -38,44 +40,56 @@ PALM method [BST, Section 2][BolteSabachTeboulle2014].
   `liminf_{y → x, y ≠ x} (f y - f x - ⟪y - x, u⟫) / ‖y - x‖ ≥ 0` [RW, Definition 8.3][RW].
 * `ConvexAnalysis.isClosed_frechetSubdifferential`, `ConvexAnalysis.convex_frechetSubdifferential`,
   `ConvexAnalysis.frechetSubdifferential_subset_limitingSubdifferential`,
-  `ConvexAnalysis.isClosed_limitingSubdifferential` [RW, Theorem 8.6][RW].
+  `ConvexAnalysis.isClosed_limitingSubdifferential` [RW, Theorem 8.6][RW] (there in `ℝⁿ`).
 * `ConvexAnalysis.mem_limitingSubdifferential_of_tendsto`: the **closed graph** of `∂_L f` along
-  `f`-attentive convergence [RW, Proposition 8.7][RW], for any filter;
+  `f`-attentive convergence [RW, Proposition 8.7][RW], [BST, Remark 2.1][BolteSabachTeboulle2014]
+  (there in `ℝⁿ`), for any filter;
   `ConvexAnalysis.isCriticalPoint_iff_infEDist_eq_zero`: `x` is critical iff the distance from `0`
-  to `∂_L f x` is `0`.
+  to `∂_L f x` is `0`, and `ConvexAnalysis.ofReal_le_infEDist_zero_limitingSubdifferential_iff`.
 * `ConvexAnalysis.ConvexFun.frechetSubdifferential_eq`,
   `ConvexAnalysis.ConvexFun.limitingSubdifferential_eq`: `∂̂f = ∂_L f = ∂f` for convex `f`
-  [RW, Proposition 8.12][RW].
+  [RW, Proposition 8.12][RW] (there for proper `f`).
 * `ConvexAnalysis.frechetSubdifferential_coe_of_hasGradientAt`: `∂̂φ x = {∇φ x}` where `φ` is
   differentiable; `ConvexAnalysis.hasGradientAt_iff_hasFrechetSubgradientAt`: `φ` is differentiable
   with gradient `u` iff `u ∈ ∂̂φ x` and `-u ∈ ∂̂(-φ) x`;
   `ConvexAnalysis.limitingSubdifferential_coe_of_hasStrictFDerivAt`,
   `ConvexAnalysis.limitingSubdifferential_coe_of_contDiffAt`: `∂_L φ x = {∇φ x}` where `φ` is
-  strictly differentiable or `C¹` [RW, Exercise 8.8][RW].
+  strictly differentiable [RW, Theorem 9.18][RW] or `C¹` [RW, Exercise 8.8][RW].
 * **Fermat's rule** `ConvexAnalysis.IsLocalMin.hasFrechetSubgradientAt_zero`,
-  `ConvexAnalysis.IsLocalMin.isCriticalPoint` [RW, Theorem 10.1][RW].
+  `ConvexAnalysis.IsLocalMin.isCriticalPoint` [RW, Theorem 10.1][RW] (there for proper `f`; here
+  `f x` finite).
 * Scaling: `ConvexAnalysis.frechetSubdifferential_const_mul`,
   `ConvexAnalysis.limitingSubdifferential_const_mul`, `∂(c f) x = c • ∂f x` for `c > 0`.
 * Sum rules: `ConvexAnalysis.HasFrechetSubgradientAt.add` (`∂̂f + ∂̂g ⊆ ∂̂(f + g)`),
   `ConvexAnalysis.frechetSubdifferential_add_coe_of_hasGradientAt` (`∂̂(f + φ) = ∂̂f + ∇φ` for
-  differentiable `φ`), `ConvexAnalysis.limitingSubdifferential_add_coe_of_hasGradientAt` and
-  `ConvexAnalysis.limitingSubdifferential_add_coe_of_contDiffAt` (`∂_L(f + φ) = ∂_L f + ∇φ` for
-  `C¹` `φ`) [RW, Exercise 8.8][RW].
-* **Separable sums** on the Hilbert product `WithLp 2 (H × K)`:
-  `ConvexAnalysis.hasFrechetSubgradientAt_prod_iff` (`∂̂(f ⊕ g) = ∂̂f × ∂̂g`) and
-  `ConvexAnalysis.mem_limitingSubdifferential_prod_iff` (`∂_L(f ⊕ g) = ∂_L f × ∂_L g` for `f`, `g`
-  lower semicontinuous at the point) [BST, Section 2][BolteSabachTeboulle2014].
+  `φ` differentiable at `x`), `ConvexAnalysis.limitingSubdifferential_add_coe_of_hasGradientAt`
+  and `ConvexAnalysis.limitingSubdifferential_add_coe_of_contDiffAt` (`∂_L(f + φ) = ∂_L f + ∇φ` for
+  `φ` with a gradient near `x` continuous at `x`, so `C¹` `φ`) [RW, Exercise 8.8][RW] (there for
+  `φ` smooth near `x`).
+* **Separable sums** on the Hilbert product `WithLp 2 (H × K)` [RW, Proposition 10.5][RW]:
+  `ConvexAnalysis.hasFrechetSubgradientAt_prod_iff` (`∂̂(f ⊕ g) = ∂̂f × ∂̂g`, for every `f`, `g`)
+  and `ConvexAnalysis.mem_limitingSubdifferential_prod_iff` (`∂_L(f ⊕ g) = ∂_L f × ∂_L g` for `f`,
+  `g` lower semicontinuous at the point); with a coupling term `Φ`,
+  `ConvexAnalysis.mem_limitingSubdifferential_prod_add_iff`
+  (`∂_L(f ⊕ g + Φ) z = (∂_L f + ∇_x Φ) × (∂_L g + ∇_y Φ)` for `C¹` `Φ`)
+  [BST, Proposition 2.1][BolteSabachTeboulle2014], and its Fréchet form; the blocks of `∇Φ` are the
+  partial gradients (`ConvexAnalysis.gradient_comp_toLp_fst`).
 * Clarke's generalized gradient:
   `ConvexAnalysis.limitingSubdifferential_coe_subset_clarkeSubdifferential` (`∂_L f ⊆ ∂_C f` for
-  every real valued `f`) and
+  every real valued `f`, where for `f` not Lipschitz near `x` the library's `∂_C f x`, the
+  subgradients of `f°(x; ·)`, can be larger than Clarke's set) and
   `ConvexAnalysis.clarkeSubdifferential_eq_convexHull_limitingSubdifferential`
-  (`∂_C f x = conv ∂_L f x` for `f` Lipschitz near `x` in finite dimension) [RW, Theorem 9.61][RW].
+  (`∂_C f x = conv ∂_L f x` for `f` Lipschitz near `x` in finite dimension) [RW, Theorem 9.61][RW];
+  then `∂_L f x` is nonempty, compact and bounded by the Lipschitz constant
+  (`ConvexAnalysis.nonempty_limitingSubdifferential`,
+  `ConvexAnalysis.isCompact_limitingSubdifferential`).
 * Proximal points: `ConvexAnalysis.IsProxAt.add_inner_sub_le` (the proximal subgradient
   inequality, for every `f`), `ConvexAnalysis.IsProxAt.hasFrechetSubgradientAt_const_mul`
   (`(x - p) / γ ∈ ∂̂f p`), and for lower semicontinuous `f ≥ a - b ‖·‖²` with `2 γ b < 1` in finite
-  dimension `ConvexAnalysis.nonempty_setOf_isProxAt_const_mul` and
-  `ConvexAnalysis.isCompact_setOf_isProxAt_const_mul`: the proximal points of `γ f` at `x` form a
-  nonempty compact set [RW, Theorem 1.25][RW].
+  dimension `ConvexAnalysis.LowerSemicontinuous.exists_isProxAt_const_mul` and
+  `ConvexAnalysis.LowerSemicontinuous.isCompact_setOf_isProxAt_const_mul`: the proximal points of
+  `γ f` at `x` form a nonempty compact set [RW, Theorem 1.25][RW],
+  [BST, Proposition 2.2][BolteSabachTeboulle2014].
 
 ## Implementation notes
 
@@ -84,6 +98,12 @@ no division in `EReal`; the lower-limit form of [RW] is
 `ConvexAnalysis.hasFrechetSubgradientAt_iff_le_liminf`. As for
 `ConvexAnalysis.HasSubgradientAt`, the definitions record that `f x` is finite, so `∂̂f x` and
 `∂_L f x` are empty where `f x = ±∞` ([RW] defines them only where `f x` is finite).
+
+[RW] works in `ℝⁿ`; in finite dimension `limitingSubdifferential` is its general subdifferential.
+In an infinite-dimensional Hilbert space the definition (norm limits of exact Fréchet
+subgradients) is the strong limiting subdifferential, which is contained in Mordukhovich's
+limiting subdifferential with weak* limits; the results here that need no finite dimension hold
+for the strong one.
 
 The limiting subdifferential is defined with sequences, as in [RW] and [BST]. Equivalently
 (`ConvexAnalysis.mem_limitingSubdifferential_iff_mem_closure`), `(x, f x, u)` lies in the closure
@@ -94,13 +114,19 @@ Gradients are Mathlib's `HasGradientAt`, which needs a complete space (the Riesz
 with gradients assume `[CompleteSpace H]`. The link to Clarke's generalized gradient is for real
 valued `f`, the setting of `ConvexAnalysis.clarkeSubdifferential`; the inclusion `∂_L f ⊆ ∂_C f`
 needs no Lipschitz hypothesis, since Fréchet subgradients lie in `∂_C f` and its graph is closed.
-Strict differentiability at `x` alone gives `∂_L f x = {∇f x}`, through this inclusion.
+For `f` not Lipschitz near `x`, `ConvexAnalysis.clarkeSubdifferential f x` is the set of `u` with
+`⟪v, u⟫ ≤ f°(x; v)` for all `v`, which can be larger than Clarke's generalized gradient (for
+`√|x|` at `0` it is all of `ℝ`); for general `f` [RW, Theorem 8.49][RW] relates `∂_L f` to
+Clarke's set. Strict differentiability at `x` alone gives `∂_L f x = {∇f x}`, through this
+inclusion.
 
 The inclusion `∂_L(f ⊕ g) (x, y) ⊆ ∂_L f x × ∂_L g y` needs lower semicontinuity: it splits
-`f (x k) + g (y k) → f x + g y` into `f (x k) → f x` and `g (y k) → g y`. Without it the inclusion
-fails, for `f = -|·|` and `g = |·|` changed to the constants `1` and `-1` on small pairwise
-disjoint closed intervals around the points `1 / k`: then `(0, 0) ∈ ∂_L(f ⊕ g) (0, 0)` but
-`0 ∉ ∂_L f 0 = {-1, 1}`.
+`f (x k) + g (y k) → f x + g y` into `f (x k) → f x` and `g (y k) → g y`. [RW, Proposition 10.5][RW]
+assumes `f`, `g` lsc everywhere and `df (x̄)(0) = 0`; here lower semicontinuity at the point
+suffices, and the Fréchet rule needs no hypothesis. It cannot be dropped: let `f = -|·|` and
+`g = |·|`, changed to the constants `1` and `-1` on small pairwise disjoint closed intervals around
+the points `1 / k`. Then `f` is lower semicontinuous at `0` and `g` is not, and
+`(0, 0) ∈ ∂_L(f ⊕ g) (0, 0)` but `0 ∉ ∂_L f 0 = {-1, 1}`.
 
 The hypothesis `f ≥ a - b ‖·‖²` with `2 γ b < 1` for proximal points is prox-boundedness with
 threshold at least `1 / (2b)` [RW, Exercise 1.24][RW], and `γ` below the threshold as in
@@ -119,8 +145,9 @@ convex subgradients).
 * [R. T. Rockafellar, R. J.-B. Wets, *Variational Analysis*][RW], Springer, 1998, Chapters 1, 8,
   9 and 10.
 * [J. Bolte, S. Sabach, M. Teboulle, *Proximal alternating linearized minimization for nonconvex
-  and nonsmooth problems*][BolteSabachTeboulle2014], Math. Program. 146 (2014), 459–494, Section 2.
-* [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.
+  and nonsmooth problems*][BolteSabachTeboulle2014], Math. Program. 146 (2014), 459–494; results
+  are cited with the numbers of the authors' public version (Definition 2.1, Remark 2.1,
+  Propositions 2.1 and 2.2).
 
 ## Tags
 
@@ -162,8 +189,10 @@ subgradients of `f` at `x`. -/
 def frechetSubdifferential (f : H → EReal) (x : H) : Set H := {u | HasFrechetSubgradientAt f u x}
 
 /-- The **limiting subdifferential** `∂_L f x` (general, or Mordukhovich, subdifferential)
-[RW, Definition 8.3][RW]: `f x` is finite and `u` is a limit of Fréchet subgradients
-`u k ∈ ∂̂f (x k)` at points `x k → x` with `f (x k) → f x` (`f`-attentive convergence). -/
+[RW, Definition 8.3][RW], [BST, Definition 2.1][BolteSabachTeboulle2014]: `f x` is finite and `u`
+is a limit of Fréchet subgradients `u k ∈ ∂̂f (x k)` at points `x k → x` with `f (x k) → f x`
+(`f`-attentive convergence). In infinite dimension this is the strong limiting subdifferential
+(norm limits). -/
 def limitingSubdifferential (f : H → EReal) (x : H) : Set H :=
   {u | x ∈ effectiveDomain f ∧ ⊥ < f x ∧ ∃ xs us : ℕ → H, Tendsto xs atTop (𝓝 x) ∧
     Tendsto (fun k ↦ f (xs k)) atTop (𝓝 (f x)) ∧
@@ -205,13 +234,6 @@ private theorem tendsto_add_coe {ι : Type*} {l : Filter ι} {a : ι → EReal} 
     Tendsto (fun i ↦ a i + (b i : EReal)) l (𝓝 (A + B)) :=
   (EReal.continuousAt_add (p := (A, (B : EReal))) (.inr (EReal.coe_ne_bot B))
     (.inr (EReal.coe_ne_top B))).tendsto.comp (ha.prodMk_nhds (EReal.tendsto_coe.2 hb))
-
-/-- The ray `t ↦ x + t • v` tends to `x` as `t → 0⁺`. -/
-private theorem tendsto_add_smul_nhdsGT (x v : H) :
-    Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) := by
-  have : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝 0) (𝓝 (x + (0 : ℝ) • v)) :=
-    (continuous_const.add (continuous_id.smul continuous_const)).tendsto 0
-  simpa using this.mono_left nhdsWithin_le_nhds
 
 /-! ### Fréchet subgradients -/
 
@@ -296,7 +318,7 @@ theorem subdifferential_subset_frechetSubdifferential (f : H → EReal) (x : H) 
   fun _ h ↦ HasSubgradientAt.hasFrechetSubgradientAt h
 
 /-- **Fermat's rule** [RW, Theorem 10.1][RW]: at a local minimum where `f` is finite,
-`0 ∈ ∂̂f x`. -/
+`0 ∈ ∂̂f x` (there for proper `f`; here only `f x` needs to be finite). -/
 theorem IsLocalMin.hasFrechetSubgradientAt_zero (h : IsLocalMin f x)
     (hx : x ∈ effectiveDomain f) (hbot : ⊥ < f x) : HasFrechetSubgradientAt f 0 x := by
   refine ⟨hx, hbot, fun ε hε ↦ h.mono fun y hy ↦ le_trans ?_ hy⟩
@@ -309,8 +331,10 @@ private theorem eq_zero_of_forall_eventually_inner_le {w : H}
     (h : ∀ ε > 0, ∀ᶠ y in 𝓝 x, ⟪y - x, w⟫_ℝ ≤ ε * ‖y - x‖) : w = 0 := by
   by_contra hw
   have hpos : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have hline : Tendsto (fun t : ℝ ↦ x + t • w) (𝓝[>] 0) (𝓝 x) :=
+    (tendsto_add_smul x w).comp (tendsto_const_nhds.prodMk tendsto_id)
   obtain ⟨t, ht, ht0⟩ :=
-    (((tendsto_add_smul_nhdsGT x w).eventually (h (‖w‖ / 2) (half_pos hpos))).and
+    ((hline.eventually (h (‖w‖ / 2) (half_pos hpos))).and
       self_mem_nhdsWithin).exists
   rw [add_sub_cancel_left, real_inner_smul_left, real_inner_self_eq_norm_sq, norm_smul,
     Real.norm_of_nonneg (le_of_lt ht0)] at ht
@@ -362,7 +386,7 @@ theorem HasFrechetSubgradientAt.eq_neg_of_neg {φ : H → ℝ}
   rw [e, ← mem_frechetSubdifferential, frechetSubdifferential_const, mem_singleton_iff] at h
   rw [eq_neg_iff_add_eq_zero, add_comm, h]
 
-/-- The **closedness** of the Fréchet subdifferential [RW, Theorem 8.6][RW]. -/
+/-- The **closedness** of the Fréchet subdifferential [RW, Theorem 8.6][RW] (there in `ℝⁿ`). -/
 theorem isClosed_frechetSubdifferential (f : H → EReal) (x : H) :
     IsClosed (frechetSubdifferential f x) := by
   refine isClosed_of_closure_subset fun u hu ↦ ?_
@@ -381,7 +405,7 @@ theorem isClosed_frechetSubdifferential (f : H → EReal) (x : H) :
   rw [inner_sub_right] at h1
   linarith
 
-/-- The **convexity** of the Fréchet subdifferential [RW, Theorem 8.6][RW]. -/
+/-- The **convexity** of the Fréchet subdifferential [RW, Theorem 8.6][RW] (there in `ℝⁿ`). -/
 theorem convex_frechetSubdifferential (f : H → EReal) (x : H) :
     Convex ℝ (frechetSubdifferential f x) := by
   intro u hu w hw a b ha hb hab
@@ -443,7 +467,8 @@ theorem exists_coe_of_mem_limitingSubdifferential (h : u ∈ limitingSubdifferen
 
 /-- **Closed graph of `∂_L f` along `f`-attentive convergence** [RW, Proposition 8.7][RW]: if
 `x i → x`, `f (x i) → f x`, `u i ∈ ∂_L f (x i)` and `u i → u`, and `f x` is finite, then
-`u ∈ ∂_L f x`. Any filter is allowed, so this applies to sequences and to subsequences. -/
+`u ∈ ∂_L f x` ([BST, Remark 2.1][BolteSabachTeboulle2014]; there in `ℝⁿ`, here in a real inner
+product space). Any filter is allowed, so this applies to sequences and to subsequences. -/
 theorem mem_limitingSubdifferential_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     {xs us : ι → H} (hx : x ∈ effectiveDomain f) (hbot : ⊥ < f x)
     (hxs : Tendsto xs l (𝓝 x)) (hfx : Tendsto (fun i ↦ f (xs i)) l (𝓝 (f x)))
@@ -452,6 +477,16 @@ theorem mem_limitingSubdifferential_of_tendsto {ι : Type*} {l : Filter ι} [l.N
   simp only [mem_limitingSubdifferential_iff_mem_closure] at hmem ⊢
   refine ⟨hx, hbot, isClosed_closure.mem_of_tendsto (hxs.prodMk_nhds (hfx.prodMk_nhds hus)) ?_⟩
   exact hmem.mono fun i hi ↦ closure_closure (s := frechetGraph f) ▸ hi.2.2
+
+/-- The closed graph of `∂_L f` along `f`-attentive convergence
+(`ConvexAnalysis.mem_limitingSubdifferential_of_tendsto`), with `f x = r` real as hypothesis. -/
+theorem mem_limitingSubdifferential_of_tendsto_of_eq_coe {ι : Type*} {l : Filter ι} [l.NeBot]
+    {xs us : ι → H} {r : ℝ} (hr : f x = r) (hxs : Tendsto xs l (𝓝 x))
+    (hfx : Tendsto (fun i ↦ f (xs i)) l (𝓝 (r : EReal))) (hus : Tendsto us l (𝓝 u))
+    (hmem : ∀ᶠ i in l, us i ∈ limitingSubdifferential f (xs i)) :
+    u ∈ limitingSubdifferential f x :=
+  mem_limitingSubdifferential_of_tendsto (by rw [mem_effectiveDomain, hr]; exact EReal.coe_lt_top r)
+    (by rw [hr]; exact EReal.bot_lt_coe r) hxs (hr ▸ hfx) hus hmem
 
 /-- The Fréchet form of the closed graph: limits of Fréchet subgradients along `f`-attentive
 convergence are limiting subgradients. -/
@@ -463,7 +498,7 @@ theorem mem_limitingSubdifferential_of_tendsto_of_frechet {ι : Type*} {l : Filt
   mem_limitingSubdifferential_of_tendsto hx hbot hxs hfx hus
     (hmem.mono fun _ h ↦ h.mem_limitingSubdifferential)
 
-/-- The limiting subdifferential is closed [RW, Theorem 8.6][RW]. -/
+/-- The limiting subdifferential is closed [RW, Theorem 8.6][RW] (there in `ℝⁿ`). -/
 theorem isClosed_limitingSubdifferential (f : H → EReal) (x : H) :
     IsClosed (limitingSubdifferential f x) := by
   by_cases hfin : x ∈ effectiveDomain f ∧ ⊥ < f x
@@ -478,7 +513,7 @@ theorem isClosed_limitingSubdifferential (f : H → EReal) (x : H) :
     exact eq_empty_iff_forall_notMem.2 fun u hu ↦ hfin ⟨hu.1, hu.2.1⟩
 
 /-- **Fermat's rule** [RW, Theorem 10.1][RW]: a local minimum where `f` is finite is a critical
-point. -/
+point (there for proper `f`; here only `f x` needs to be finite). -/
 theorem IsLocalMin.isCriticalPoint (h : IsLocalMin f x) (hx : x ∈ effectiveDomain f)
     (hbot : ⊥ < f x) : IsCriticalPoint f x :=
   (IsLocalMin.hasFrechetSubgradientAt_zero h hx hbot).mem_limitingSubdifferential
@@ -496,6 +531,16 @@ theorem isCriticalPoint_iff_infEDist_eq_zero :
   rw [IsCriticalPoint, ← mem_closure_iff_infEDist_zero,
     (isClosed_limitingSubdifferential f x).closure_eq]
 
+/-- The distance from `0` to `∂_L f x` is at least `r` iff every limiting subgradient has norm at
+least `r`. -/
+theorem ofReal_le_infEDist_zero_limitingSubdifferential_iff {r : ℝ} :
+    ENNReal.ofReal r ≤ infEDist 0 (limitingSubdifferential f x) ↔
+      ∀ u ∈ limitingSubdifferential f x, r ≤ ‖u‖ := by
+  rw [le_infEDist]
+  refine forall₂_congr fun u _ ↦ ?_
+  rw [edist_comm, edist_zero_right, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)
+
 /-! ### Convex functions -/
 
 /-- For a convex `f`, the Fréchet subgradients are the subgradients of convex analysis
@@ -508,7 +553,9 @@ theorem ConvexFun.hasFrechetSubgradientAt_iff (hf : ConvexFun f) :
   refine coe_le_of_forall_sub_mul_le (c := ‖y - x‖) fun ε hε ↦ ?_
   have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), f x + ((t * (⟪y - x, u⟫_ℝ - ε * ‖y - x‖) : ℝ) : EReal) ≤
       f (x + t • (y - x)) := by
-    filter_upwards [(tendsto_add_smul_nhdsGT x (y - x)).eventually (h.eventually_le ε hε),
+    have hline : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[>] 0) (𝓝 x) :=
+      (tendsto_add_smul x (y - x)).comp (tendsto_const_nhds.prodMk tendsto_id)
+    filter_upwards [hline.eventually (h.eventually_le ε hε),
       self_mem_nhdsWithin] with t ht ht0
     refine le_trans (le_of_eq ?_) ht
     rw [add_sub_cancel_left, real_inner_smul_left, norm_smul,
@@ -519,7 +566,8 @@ theorem ConvexFun.hasFrechetSubgradientAt_iff (hf : ConvexFun f) :
   rw [one_smul, add_sub_cancel, one_mul, hr, ← EReal.coe_add] at h1
   rwa [add_sub_assoc]
 
-/-- For a convex `f`, `∂̂f x = ∂f x` [RW, Proposition 8.12][RW]. -/
+/-- For a convex `f`, `∂̂f x = ∂f x` [RW, Proposition 8.12][RW] (there for proper `f`; here no
+further hypothesis is needed). -/
 theorem ConvexFun.frechetSubdifferential_eq (hf : ConvexFun f) (x : H) :
     frechetSubdifferential f x = subdifferential f x := by
   ext u
@@ -666,7 +714,8 @@ theorem hasGradientAt_iff_hasFrechetSubgradientAt :
   constructor <;> linarith
 
 /-- **Sum rule with a differentiable function** [RW, Exercise 8.8][RW]:
-`∂̂(f + φ) x = ∂̂f x + ∇φ x` for `φ` differentiable at `x`, for every `f`. -/
+`∂̂(f + φ) x = ∂̂f x + ∇φ x` for `φ` differentiable at `x`, for every `f` (there for `φ` smooth
+near `x`; here differentiability at `x` suffices). -/
 theorem frechetSubdifferential_add_coe_of_hasGradientAt (f : H → EReal)
     (hφ : HasGradientAt φ φ' x) :
     frechetSubdifferential (fun y ↦ f y + φ y) x = frechetSubdifferential f x + {φ'} := by
@@ -716,7 +765,8 @@ theorem add_mem_limitingSubdifferential_add_coe {φ' : H → H}
     exact (hus k).add (HasGradientAt.hasFrechetSubgradientAt hk)
 
 /-- **Sum rule with a `C¹` function** [RW, Exercise 8.8][RW]: `∂_L(f + φ) x = ∂_L f x + ∇φ x`
-if `φ` has a gradient `φ'` near `x` that is continuous at `x`, for every `f`. -/
+if `φ` has a gradient `φ'` near `x` that is continuous at `x`, for every `f` (there for `φ` smooth
+near `x`). -/
 theorem limitingSubdifferential_add_coe_of_hasGradientAt (f : H → EReal) {φ' : H → H}
     (hφ : ∀ᶠ y in 𝓝 x, HasGradientAt φ (φ' y) y) (hφ' : ContinuousAt φ' x) :
     limitingSubdifferential (fun y ↦ f y + φ y) x = limitingSubdifferential f x + {φ' x} := by
@@ -754,7 +804,9 @@ theorem HasFrechetSubgradientAt.mem_clarkeSubdifferential {f : H → ℝ}
   refine le_trans ?_ (limsup_le_clarkeDeriv f x v)
   refine coe_le_of_forall_sub_mul_le (c := ‖v‖) fun ε hε ↦ ?_
   refine le_limsup_of_frequently_le (Eventually.frequently ?_)
-  filter_upwards [(tendsto_add_smul_nhdsGT x v).eventually (h ε hε), self_mem_nhdsWithin]
+  have hline : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝[>] 0) (𝓝 x) :=
+    (tendsto_add_smul x v).comp (tendsto_const_nhds.prodMk tendsto_id)
+  filter_upwards [hline.eventually (h ε hε), self_mem_nhdsWithin]
     with t ht ht0
   rw [add_sub_cancel_left, real_inner_smul_left, norm_smul, Real.norm_of_nonneg (le_of_lt ht0)]
     at ht
@@ -762,8 +814,11 @@ theorem HasFrechetSubgradientAt.mem_clarkeSubdifferential {f : H → ℝ}
   linarith
 
 /-- **Limiting subgradients are Clarke subgradients**: `∂_L f x ⊆ ∂_C f x` for every real valued
-`f` (for `f` Lipschitz near `x`, [Clarke, Chapter 2][Clarke] and [RW, Theorem 9.61][RW]). The proof
-needs no Lipschitz hypothesis: Fréchet subgradients lie in `∂_C`, whose graph is closed. -/
+`f` ([RW, Theorem 9.61][RW] for `f` Lipschitz near `x`, [RW, Theorem 8.49][RW] for general `f`).
+The proof needs no Lipschitz hypothesis: Fréchet subgradients lie in `∂_C`, whose graph is closed.
+For `f` not Lipschitz near `x`, `ConvexAnalysis.clarkeSubdifferential f x` is the set of `u` with
+`⟪v, u⟫ ≤ f°(x; v)`, which contains Clarke's generalized gradient and can be larger (it is all of
+`ℝ` at `0` for `√|x|`). -/
 theorem limitingSubdifferential_coe_subset_clarkeSubdifferential (f : H → ℝ) (x : H) :
     limitingSubdifferential (fun y ↦ (f y : EReal)) x ⊆ clarkeSubdifferential f x := by
   rintro u ⟨-, -, xs, us, hxs, -, hus, hlim⟩
@@ -771,8 +826,7 @@ theorem limitingSubdifferential_coe_subset_clarkeSubdifferential (f : H → ℝ)
     (fun _ ↦ ((continuous_const.inner continuous_id).tendsto u).comp hlim)
     (Eventually.of_forall fun k ↦ HasFrechetSubgradientAt.mem_clarkeSubdifferential (hus k))
 
-/-- For a strictly differentiable `f`, `∂_L f x = {∇f x}` [RW, Exercise 8.8][RW] (there for `f`
-smooth near `x`). -/
+/-- For a strictly differentiable `f`, `∂_L f x = {∇f x}` [RW, Theorem 9.18][RW]. -/
 theorem limitingSubdifferential_coe_of_hasStrictFDerivAt [CompleteSpace H] {f : H → ℝ}
     {f' : H →L[ℝ] ℝ} (hf : HasStrictFDerivAt f f' x) :
     limitingSubdifferential (fun y ↦ (f y : EReal)) x =
@@ -819,6 +873,30 @@ theorem clarkeSubdifferential_eq_convexHull_limitingSubdifferential [FiniteDimen
     (S := ∅) MeasureTheory.measure_empty]
   exact convexHull_mono
     (gradientLimits_subset_limitingSubdifferential (hf.continuousOn.continuousAt hU) ∅)
+
+/-- For `f` Lipschitz with constant `K` near `x`, every limiting subgradient has norm at most
+`K` (through `∂_L f ⊆ ∂_C f`). -/
+theorem norm_le_of_mem_limitingSubdifferential {f : H → ℝ} {K : ℝ≥0} {U : Set H} (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (hu : u ∈ limitingSubdifferential (fun y ↦ (f y : EReal)) x) :
+    ‖u‖ ≤ K :=
+  norm_le_of_mem_clarkeSubdifferential hU hf
+    (limitingSubdifferential_coe_subset_clarkeSubdifferential f x hu)
+
+/-- For `f` Lipschitz near `x` in finite dimension, `∂_L f x` is nonempty, since its convex hull
+is Clarke's generalized gradient. -/
+theorem nonempty_limitingSubdifferential [FiniteDimensional ℝ H] {f : H → ℝ} {K : ℝ≥0}
+    {U : Set H} (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
+    (limitingSubdifferential (fun y ↦ (f y : EReal)) x).Nonempty := by
+  have h := nonempty_clarkeSubdifferential hU hf
+  rwa [clarkeSubdifferential_eq_convexHull_limitingSubdifferential hU hf,
+    convexHull_nonempty_iff] at h
+
+/-- For `f` Lipschitz near `x` in finite dimension, `∂_L f x` is compact. -/
+theorem isCompact_limitingSubdifferential [FiniteDimensional ℝ H] {f : H → ℝ} {K : ℝ≥0}
+    {U : Set H} (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
+    IsCompact (limitingSubdifferential (fun y ↦ (f y : EReal)) x) :=
+  Metric.isCompact_of_isClosed_isBounded (isClosed_limitingSubdifferential _ x)
+    (isBounded_iff_forall_norm_le.2 ⟨K, fun _ hu ↦ norm_le_of_mem_limitingSubdifferential hU hf hu⟩)
 
 /-! ### Separable sums on products -/
 
@@ -876,7 +954,8 @@ private theorem inner_norm_toLp_snd_sub (z w : WithLp 2 (H × K)) (y : K) :
   simp
 
 /-- **Fréchet subgradients of a separable sum** `(x, y) ↦ f x + g y` on the Hilbert product
-`WithLp 2 (H × K)`: `∂̂(f ⊕ g) (x, y) = ∂̂f x × ∂̂g y`, for every `f`, `g`. -/
+`WithLp 2 (H × K)`: `∂̂(f ⊕ g) (x, y) = ∂̂f x × ∂̂g y` [RW, Proposition 10.5][RW], for every `f`,
+`g` (there for lsc `f`, `g` with `df (x̄)(0) = 0`). -/
 theorem hasFrechetSubgradientAt_prod_iff {f : H → EReal} {g : K → EReal}
     {z w : WithLp 2 (H × K)} :
     HasFrechetSubgradientAt (fun z : WithLp 2 (H × K) ↦ f z.fst + g z.snd) w z ↔
@@ -956,10 +1035,11 @@ theorem mem_limitingSubdifferential_prod {f : H → EReal} {g : K → EReal}
       (.inr (EReal.coe_ne_top _))).tendsto.comp (hfx.prodMk_nhds hgy)
   · exact (hcont.tendsto (w.fst, w.snd)).comp (hu.prodMk_nhds hv)
 
-/-- **Limiting subgradients of a separable sum** [BST, Section 2][BolteSabachTeboulle2014]:
+/-- **Limiting subgradients of a separable sum** [RW, Proposition 10.5][RW]:
 `∂_L(f ⊕ g) (x, y) = ∂_L f x × ∂_L g y` on the Hilbert product `WithLp 2 (H × K)`, if `f` and `g`
-are lower semicontinuous at `x` and `y` (there for proper lsc `f`, `g` on `ℝⁿ`, `ℝᵐ`). Lower
-semicontinuity makes the convergence `f (x k) + g (y k) → f x + g y` split into
+are lower semicontinuous at `x` and `y` (there for `f`, `g` lsc everywhere with
+`df (x̄)(0) = 0`, on `ℝⁿ`). Lower semicontinuity at the point cannot be dropped (see the module
+docstring). It makes the convergence `f (x k) + g (y k) → f x + g y` split into
 `f (x k) → f x` and `g (y k) → g y`. -/
 theorem mem_limitingSubdifferential_prod_iff {f : H → EReal} {g : K → EReal}
     {z w : WithLp 2 (H × K)} (hf : LowerSemicontinuousAt f z.fst)
@@ -1000,6 +1080,85 @@ theorem mem_limitingSubdifferential_prod_iff {f : H → EReal} {g : K → EReal}
   · simpa [ha, hr] using EReal.tendsto_coe.2 hta
   · simpa [hb, hs] using EReal.tendsto_coe.2 htb
 
+/-! #### Coupling terms -/
+
+section Coupling
+
+variable [CompleteSpace H] [CompleteSpace K] {Φ : WithLp 2 (H × K) → ℝ} {Φ' : WithLp 2 (H × K)}
+
+/-- The partial gradient in the first block: if `Φ` has the gradient `Φ'` at `z`, then
+`y ↦ Φ (y, z.snd)` has the gradient `Φ'.fst` at `z.fst`. -/
+theorem HasGradientAt.comp_toLp_fst {z : WithLp 2 (H × K)} (h : HasGradientAt Φ Φ' z) :
+    HasGradientAt (fun y ↦ Φ (toLp 2 (y, z.snd))) Φ'.fst z.fst := by
+  rw [hasGradientAt_iff_isLittleO] at h ⊢
+  refine ((h.comp_tendsto (tendsto_toLp_fst z)).congr_left fun y ↦ ?_).trans_isBigO
+    (Asymptotics.isBigO_of_le _ fun y ↦ le_of_eq ?_)
+  · simp only [Function.comp_apply]
+    rw [real_inner_comm, (inner_norm_toLp_fst_sub z Φ' y).1, real_inner_comm]
+    rfl
+  · simp only [Function.comp_apply]
+    rw [(inner_norm_toLp_fst_sub z Φ' y).2]
+
+/-- The partial gradient in the second block: if `Φ` has the gradient `Φ'` at `z`, then
+`y ↦ Φ (z.fst, y)` has the gradient `Φ'.snd` at `z.snd`. -/
+theorem HasGradientAt.comp_toLp_snd {z : WithLp 2 (H × K)} (h : HasGradientAt Φ Φ' z) :
+    HasGradientAt (fun y ↦ Φ (toLp 2 (z.fst, y))) Φ'.snd z.snd := by
+  rw [hasGradientAt_iff_isLittleO] at h ⊢
+  refine ((h.comp_tendsto (tendsto_toLp_snd z)).congr_left fun y ↦ ?_).trans_isBigO
+    (Asymptotics.isBigO_of_le _ fun y ↦ le_of_eq ?_)
+  · simp only [Function.comp_apply]
+    rw [real_inner_comm, (inner_norm_toLp_snd_sub z Φ' y).1, real_inner_comm]
+    rfl
+  · simp only [Function.comp_apply]
+    rw [(inner_norm_toLp_snd_sub z Φ' y).2]
+
+/-- The blocks of the gradient are the partial gradients: `(∇Φ z).fst = ∇_x Φ z`. -/
+theorem gradient_comp_toLp_fst {z : WithLp 2 (H × K)} (h : DifferentiableAt ℝ Φ z) :
+    ∇ (fun y ↦ Φ (toLp 2 (y, z.snd))) z.fst = (∇ Φ z).fst :=
+  (HasGradientAt.comp_toLp_fst h.hasGradientAt).gradient
+
+/-- The blocks of the gradient are the partial gradients: `(∇Φ z).snd = ∇_y Φ z`. -/
+theorem gradient_comp_toLp_snd {z : WithLp 2 (H × K)} (h : DifferentiableAt ℝ Φ z) :
+    ∇ (fun y ↦ Φ (toLp 2 (z.fst, y))) z.snd = (∇ Φ z).snd :=
+  (HasGradientAt.comp_toLp_snd h.hasGradientAt).gradient
+
+omit [InnerProductSpace ℝ H] [InnerProductSpace ℝ K] [CompleteSpace H] [CompleteSpace K] in
+/-- `w ∈ S + {a} ↔ w - a ∈ S`. -/
+private theorem mem_add_singleton_iff_sub_mem {S : Set (WithLp 2 (H × K))}
+    {a w : WithLp 2 (H × K)} :
+    w ∈ S + {a} ↔ w - a ∈ S := by
+  rw [add_singleton, image_add_right, mem_preimage, ← sub_eq_add_neg]
+
+/-- **Fréchet subgradients of a separable sum with a coupling term**, the Fréchet form of
+[BST, Proposition 2.1][BolteSabachTeboulle2014]: for `Ψ (x, y) = f x + g y + Φ (x, y)` with `Φ`
+differentiable at `z`, `w ∈ ∂̂Ψ z` iff `w.fst - (∇Φ z).fst ∈ ∂̂f z.fst` and
+`w.snd - (∇Φ z).snd ∈ ∂̂g z.snd`, for every `f`, `g`. -/
+theorem hasFrechetSubgradientAt_prod_add_iff {f : H → EReal} {g : K → EReal}
+    {z w : WithLp 2 (H × K)} (hΦ : HasGradientAt Φ Φ' z) :
+    HasFrechetSubgradientAt (fun z : WithLp 2 (H × K) ↦ f z.fst + g z.snd + Φ z) w z ↔
+      HasFrechetSubgradientAt f (w.fst - Φ'.fst) z.fst ∧
+        HasFrechetSubgradientAt g (w.snd - Φ'.snd) z.snd := by
+  rw [← mem_frechetSubdifferential, frechetSubdifferential_add_coe_of_hasGradientAt _ hΦ,
+    mem_add_singleton_iff_sub_mem, mem_frechetSubdifferential, hasFrechetSubgradientAt_prod_iff,
+    sub_fst, sub_snd]
+
+/-- **Limiting subgradients of a separable sum with a coupling term**
+[BST, Proposition 2.1][BolteSabachTeboulle2014]: for `Ψ (x, y) = f x + g y + Φ (x, y)` with `Φ`
+`C¹` near `z` and `f`, `g` lower semicontinuous at `z.fst`, `z.snd`,
+`w ∈ ∂_L Ψ z` iff `w.fst - (∇Φ z).fst ∈ ∂_L f z.fst` and `w.snd - (∇Φ z).snd ∈ ∂_L g z.snd`
+(there for proper lsc `f`, `g` on `ℝⁿ`, `ℝᵐ`). The blocks of `∇Φ z` are the partial gradients
+(`ConvexAnalysis.gradient_comp_toLp_fst`). -/
+theorem mem_limitingSubdifferential_prod_add_iff {f : H → EReal} {g : K → EReal}
+    {z w : WithLp 2 (H × K)} (hf : LowerSemicontinuousAt f z.fst)
+    (hg : LowerSemicontinuousAt g z.snd) (hΦ : ContDiffAt ℝ 1 Φ z) :
+    w ∈ limitingSubdifferential (fun z : WithLp 2 (H × K) ↦ f z.fst + g z.snd + Φ z) z ↔
+      w.fst - (∇ Φ z).fst ∈ limitingSubdifferential f z.fst ∧
+        w.snd - (∇ Φ z).snd ∈ limitingSubdifferential g z.snd := by
+  rw [limitingSubdifferential_add_coe_of_contDiffAt _ hΦ, mem_add_singleton_iff_sub_mem,
+    mem_limitingSubdifferential_prod_iff hf hg, sub_fst, sub_snd]
+
+end Coupling
+
 end Product
 
 /-! ### Proximal points of nonconvex functions -/
@@ -1029,14 +1188,14 @@ theorem IsProxAt.hasFrechetSubgradientAt (hdom : (effectiveDomain f).Nonempty) (
   rw [mem_ball, dist_eq_norm] at hy
   nlinarith [norm_nonneg (y - p)]
 
-/-- At a proximal point `p` of `γ f` at `x`, `γ > 0`, `(x - p) / γ ∈ ∂̂f p`, for proper `f`
-(`ConvexAnalysis.isProxAt_const_mul_iff_hasSubgradientAt` is the convex form). -/
-theorem IsProxAt.hasFrechetSubgradientAt_const_mul (hf : IsProper f) (hγ : 0 < γ)
-    (h : IsProxAt (fun y ↦ (γ : EReal) * f y) p x) :
+/-- At a proximal point `p` of `γ f` at `x`, `γ > 0`, `(x - p) / γ ∈ ∂̂f p`, if `dom f ≠ ∅` and
+`f p > ⊥` (`ConvexAnalysis.isProxAt_const_mul_iff_hasSubgradientAt` is the convex form). -/
+theorem IsProxAt.hasFrechetSubgradientAt_const_mul (hdom : (effectiveDomain f).Nonempty)
+    (hbot : ⊥ < f p) (hγ : 0 < γ) (h : IsProxAt (fun y ↦ (γ : EReal) * f y) p x) :
     HasFrechetSubgradientAt f (γ⁻¹ • (x - p)) p := by
-  have hp := hf.const_mul hγ
   rw [← hasFrechetSubgradientAt_const_mul_iff hγ, smul_inv_smul₀ hγ.ne']
-  exact h.hasFrechetSubgradientAt hp.nonempty_effectiveDomain (hp.ne_bot p).bot_lt
+  exact h.hasFrechetSubgradientAt ((effectiveDomain_const_mul hγ).symm ▸ hdom)
+    ((bot_lt_coe_mul_iff hγ).2 hbot)
 
 omit [InnerProductSpace ℝ H] in
 /-- The objective `f y + ‖y - x‖² / 2` of the proximal problem is lower semicontinuous with `f`. -/
@@ -1099,7 +1258,7 @@ omit [InnerProductSpace ℝ H] in
 /-- **Existence of proximal points of nonconvex functions**: a lower semicontinuous
 `f : H → EReal` with `dom f ≠ ∅` and `f ≥ a - b ‖·‖²`, `2 b < 1`, has a proximal point at every
 `x`, in finite dimension [RW, Theorem 1.25][RW]; for `f` bounded below take `b = 0`. -/
-theorem exists_isProxAt_of_lowerSemicontinuous [ProperSpace H] (hlsc : LowerSemicontinuous f)
+theorem LowerSemicontinuous.exists_isProxAt [ProperSpace H] (hlsc : LowerSemicontinuous f)
     (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
     (hb : ∀ y, ((a - b * ‖y‖ ^ 2 : ℝ) : EReal) ≤ f y) (hb1 : 2 * b < 1) (x : H) :
     ∃ p, IsProxAt f p x := by
@@ -1116,7 +1275,7 @@ theorem exists_isProxAt_of_lowerSemicontinuous [ProperSpace H] (hlsc : LowerSemi
 omit [InnerProductSpace ℝ H] in
 /-- **Compactness of the set of proximal points** of a lower semicontinuous `f : H → EReal` with
 `dom f ≠ ∅` and `f ≥ a - b ‖·‖²`, `2 b < 1`, in finite dimension [RW, Theorem 1.25][RW]. -/
-theorem isCompact_setOf_isProxAt [ProperSpace H] (hlsc : LowerSemicontinuous f)
+theorem LowerSemicontinuous.isCompact_setOf_isProxAt [ProperSpace H] (hlsc : LowerSemicontinuous f)
     (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
     (hb : ∀ y, ((a - b * ‖y‖ ^ 2 : ℝ) : EReal) ≤ f y) (hb1 : 2 * b < 1) (x : H) :
     IsCompact {p | IsProxAt f p x} := by
@@ -1145,26 +1304,27 @@ private theorem const_mul_bound {a b : ℝ} (hb : ∀ y, ((a - b * ‖y‖ ^ 2 :
 
 omit [InnerProductSpace ℝ H] in
 /-- **Existence of proximal points of nonconvex functions**
-[BST, Section 2][BolteSabachTeboulle2014], [RW, Theorem 1.25][RW]: for a lower semicontinuous
+[BST, Proposition 2.2][BolteSabachTeboulle2014], [RW, Theorem 1.25][RW]: for a lower semicontinuous
 `f : H → EReal` with `dom f ≠ ∅` and `f ≥ a - b ‖·‖²`, the set of proximal points of `γ f` at
-`x` is nonempty for `0 < γ`, `2 γ b < 1`, in finite dimension. -/
-theorem nonempty_setOf_isProxAt_const_mul [ProperSpace H] (hlsc : LowerSemicontinuous f)
-    (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
+`x` is nonempty for `0 < γ`, `2 γ b < 1`, in finite dimension ([BST] assumes `f` bounded below,
+the case `b = 0`). -/
+theorem LowerSemicontinuous.exists_isProxAt_const_mul [ProperSpace H]
+    (hlsc : LowerSemicontinuous f) (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
     (hb : ∀ y, ((a - b * ‖y‖ ^ 2 : ℝ) : EReal) ≤ f y) (hγ : 0 < γ) (hγb : 2 * γ * b < 1)
-    (x : H) : {p | IsProxAt (fun y ↦ (γ : EReal) * f y) p x}.Nonempty :=
-  exists_isProxAt_of_lowerSemicontinuous (lowerSemicontinuous_const_mul hlsc hγ.le)
+    (x : H) : ∃ p, IsProxAt (fun y ↦ (γ : EReal) * f y) p x :=
+  LowerSemicontinuous.exists_isProxAt (lowerSemicontinuous_const_mul hlsc hγ.le)
     ((effectiveDomain_const_mul hγ).symm ▸ hdom) (const_mul_bound hb hγ)
     (by rw [← mul_assoc]; exact hγb) x
 
 omit [InnerProductSpace ℝ H] in
 /-- **Compactness of the set of proximal points** of `γ f`
-[BST, Section 2][BolteSabachTeboulle2014], [RW, Theorem 1.25][RW], under the hypotheses of
-`ConvexAnalysis.nonempty_setOf_isProxAt_const_mul`. -/
-theorem isCompact_setOf_isProxAt_const_mul [ProperSpace H] (hlsc : LowerSemicontinuous f)
-    (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
+[BST, Proposition 2.2][BolteSabachTeboulle2014], [RW, Theorem 1.25][RW], under the hypotheses of
+`ConvexAnalysis.LowerSemicontinuous.exists_isProxAt_const_mul`. -/
+theorem LowerSemicontinuous.isCompact_setOf_isProxAt_const_mul [ProperSpace H]
+    (hlsc : LowerSemicontinuous f) (hdom : (effectiveDomain f).Nonempty) {a b : ℝ}
     (hb : ∀ y, ((a - b * ‖y‖ ^ 2 : ℝ) : EReal) ≤ f y) (hγ : 0 < γ) (hγb : 2 * γ * b < 1)
     (x : H) : IsCompact {p | IsProxAt (fun y ↦ (γ : EReal) * f y) p x} :=
-  isCompact_setOf_isProxAt (lowerSemicontinuous_const_mul hlsc hγ.le)
+  LowerSemicontinuous.isCompact_setOf_isProxAt (lowerSemicontinuous_const_mul hlsc hγ.le)
     ((effectiveDomain_const_mul hγ).symm ▸ hdom) (const_mul_bound hb hγ)
     (by rw [← mul_assoc]; exact hγb) x
 

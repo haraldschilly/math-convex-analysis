@@ -80,8 +80,10 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
 `IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
 `limitingSubdifferential_add_coe_of_hasGradientAt`, `mem_limitingSubdifferential_prod_iff`,
-`nonempty_setOf_isProxAt_const_mul`, `isCompact_setOf_isProxAt_const_mul`,
-`IsProxAt.hasFrechetSubgradientAt_const_mul`; the proximal points of `-|x|` at `0` are `±1`),
+`LowerSemicontinuous.exists_isProxAt_const_mul`,
+`LowerSemicontinuous.isCompact_setOf_isProxAt_const_mul`,
+`IsProxAt.hasFrechetSubgradientAt_const_mul`, `isCompact_limitingSubdifferential`,
+`mem_limitingSubdifferential_prod_add_iff`; the proximal points of `-|x|` at `0` are `±1`),
 `LinearProgramming`
 (`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
@@ -115,7 +117,7 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 101 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 103 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -905,18 +907,19 @@ theorem setOf_isProxAt_negAbs : {p | IsProxAt negAbs p 0} = {-1, 1} := by
   · rintro (rfl | rfl) y <;> norm_num <;> nlinarith [sq_abs y, sq_nonneg (|y| - 1)]
 
 /-- The proximal points of `γ (-|x|)` exist and form a compact set (`γ = 1/2`, `b = 1/4`). -/
-example : {p | IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0}.Nonempty ∧
+example : (∃ p, IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0) ∧
     IsCompact {p | IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0} :=
-  ⟨nonempty_setOf_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
+  ⟨LowerSemicontinuous.exists_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
       ⟨0, EReal.coe_lt_top _⟩ negAbs_ge (by norm_num) (by norm_num) 0,
-    isCompact_setOf_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
+    LowerSemicontinuous.isCompact_setOf_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
       ⟨0, EReal.coe_lt_top _⟩ negAbs_ge (by norm_num) (by norm_num) 0⟩
 
 /-- With `γ = 1` (`2 γ b = 1/2 < 1`), the set of proximal points `{-1, 1}` of `-|x|` at `0` is
 nonempty and compact by the general theorem, and `0 - 1 ∈ ∂̂(-|·|) 1` at the proximal point `1`. -/
 example : IsCompact {p | IsProxAt negAbs p 0} ∧
     HasFrechetSubgradientAt negAbs (0 - 1) 1 :=
-  ⟨isCompact_setOf_isProxAt negAbs_continuous.lowerSemicontinuous ⟨0, EReal.coe_lt_top _⟩
+  ⟨LowerSemicontinuous.isCompact_setOf_isProxAt negAbs_continuous.lowerSemicontinuous
+      ⟨0, EReal.coe_lt_top _⟩
       negAbs_ge (by norm_num) 0,
     IsProxAt.hasFrechetSubgradientAt ⟨0, EReal.coe_lt_top _⟩ (EReal.bot_lt_coe _)
       (show (1 : ℝ) ∈ {p | IsProxAt negAbs p 0} by simp [setOf_isProxAt_negAbs])⟩
@@ -924,8 +927,26 @@ example : IsCompact {p | IsProxAt negAbs p 0} ∧
 /-- The proximal points of `γ (-|x|)` satisfy `(x - p) / γ ∈ ∂̂(-|·|) p`. -/
 example (p : ℝ) (h : IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0) :
     HasFrechetSubgradientAt negAbs ((1 / 2 : ℝ)⁻¹ • (0 - p)) p :=
-  h.hasFrechetSubgradientAt_const_mul ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
-    (by norm_num)
+  h.hasFrechetSubgradientAt_const_mul ⟨0, EReal.coe_lt_top _⟩ (EReal.bot_lt_coe _) (by norm_num)
+
+/-- `∂_L(-|·|) 0` is compact, as for every function Lipschitz near the point. -/
+example : IsCompact (limitingSubdifferential negAbs 0) :=
+  isCompact_limitingSubdifferential univ_mem negAbs_lipschitz.lipschitzOnWith
+
+/-- A separable sum with the coupling term `‖z‖²` (BST's `Ψ = f + g + H`), at `0`, where
+`∇‖·‖² = 0`. -/
+example (w : WithLp 2 (ℝ × ℝ)) :
+    w ∈ limitingSubdifferential
+        (fun z : WithLp 2 (ℝ × ℝ) ↦ negAbs z.fst + absE z.snd + ((‖z‖ ^ 2 : ℝ) : EReal)) 0 ↔
+      w.fst ∈ ({-1, 1} : Set ℝ) ∧ w.snd ∈ Icc (-1 : ℝ) 1 := by
+  have hΦ : ContDiffAt ℝ 1 (fun z : WithLp 2 (ℝ × ℝ) ↦ ‖z‖ ^ 2) 0 :=
+    (contDiff_norm_sq ℝ).contDiffAt
+  have hg : gradient (fun z : WithLp 2 (ℝ × ℝ) ↦ ‖z‖ ^ 2) 0 = 0 := by
+    rw [((hasStrictFDerivAt_norm_sq (0 : WithLp 2 (ℝ × ℝ))).hasFDerivAt.hasGradientAt).gradient]
+    simp
+  rw [mem_limitingSubdifferential_prod_add_iff (negAbs_continuous.lowerSemicontinuous _)
+    (absE_continuous.lowerSemicontinuous _) hΦ, hg]
+  simp [limitingSubdifferential_negAbs_zero, limitingSubdifferential_absE_zero]
 
 /-! ### `LinearProgramming` -/
 

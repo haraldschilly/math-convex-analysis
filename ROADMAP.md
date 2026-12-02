@@ -981,31 +981,36 @@ The kernel checks proofs, not whether a statement says something. Two checks bey
 The library together with Mathlib should cover what optlib (`optsuite/optlib`) proves, in this library's setting;
 a comparison of the two found the following gaps. Proofs are written anew; where an optlib proof is adapted, the file
 header names its authors. Line search, stochastic gradient and quasi-Newton methods are in neither library.
-- [x] Fréchet and limiting subdifferentials (`f : H → EReal`): ε-characterization, Fréchet ⊆ limiting, equal to
-  `∂f` for convex `f` and to `{∇f}` where `f` is differentiable, Fermat's rule, sums with smooth functions, closed
-  limiting graph along `f`-attentive sequences, separable sums on products, proximal points of nonconvex functions
-  (existence for proper lsc `f` bounded below in finite dimension, `x - p ∈ ∂̂f p`), limiting ⊆ Clarke for
-  locally Lipschitz `f` [RW, Chapters 8, 10]. Done in `LimitingSubdifferential.lean`: `HasFrechetSubgradientAt`
-  (ε-form, equivalent to the lower-limit form of [RW, Definition 8.3]), `frechetSubdifferential`,
-  `limitingSubdifferential` (sequences, `f x` finite), `IsCriticalPoint`; `∂̂f x` closed and convex, `∂_L f x`
-  closed (via a closure in `H × EReal × H`), the closed graph of `∂_L f` along `f`-attentive convergence for any
-  filter, `IsCriticalPoint f x ↔ infEDist 0 (∂_L f x) = 0`; `∂̂f = ∂_L f = ∂f` for convex `f` with no further
-  hypothesis; `∂̂φ x = {∇φ x}` for differentiable `φ`, `φ` differentiable iff `u ∈ ∂̂φ x` and `-u ∈ ∂̂(-φ) x`,
-  `∂_L φ x = {∇φ x}` for strictly differentiable `φ` (through `∂_L ⊆ ∂_C`); Fermat's rule; scaling by `c > 0`;
-  `∂̂f + ∂̂g ⊆ ∂̂(f + g)`, `∂̂(f + φ) = ∂̂f + ∇φ` for differentiable `φ`, `∂_L(f + φ) = ∂_L f + ∇φ` for `φ` with a
-  gradient near `x` continuous at `x` (so `C¹`); separable sums on `WithLp 2 (H × K)`, for `∂̂` with no hypothesis
-  and for `∂_L` with `f`, `g` lower semicontinuous at the point (more general than [BST], and necessary: a
-  counterexample is in the module docstring); `∂_L f ⊆ ∂_C f` for every real valued `f` (no Lipschitz hypothesis)
-  and `∂_C f x = conv ∂_L f x` for `f` Lipschitz near `x` in finite dimension [RW, Theorem 9.61]; proximal points:
-  the proximal subgradient inequality for every `f`, `(x - p) / γ ∈ ∂̂f p` for proper `f`, and nonempty compact
-  sets of proximal points of `γ f` for lsc `f ≥ a - b ‖·‖²` with `2 γ b < 1` and `dom f ≠ ∅` in a proper space
-  (prox-boundedness, [RW, Theorem 1.25]; bounded below is `b = 0`). Witnesses in `verify/NonVacuity.lean`:
-  `∂̂(-|·|) 0 = ∅`, `∂_L(-|·|) 0 = {-1, 1}`, `∂_L |·| 0 = [-1, 1]`, the proximal points `±1` of `-|·|` at `0`.
-  Left out, as not needed by the KL and PALM items: horizon subgradients `∂^∞f`, proximal subgradients as a set,
-  the rest of [RW, Theorem 1.25] (continuity of the Moreau envelope, outer semicontinuity of the proximal map),
-  sum and chain rules for two nonsmooth functions (they need qualification conditions), and the `∂_L` sum rule
-  under strict differentiability of `φ` at `x` alone. Neither subdifferential is in Mathlib or an open Mathlib PR
-  (searched for Fréchet, limiting and regular subdifferentials and proximal points).
+- [x] Fréchet and limiting subdifferentials (`f : H → EReal`): ε-characterization, Fréchet ⊆ limiting, equal to `∂f`
+  for convex `f` and to `{∇f}` where `f` is differentiable, Fermat's rule, sums with smooth functions, closed limiting
+  graph along `f`-attentive sequences, separable sums on products, proximal points of nonconvex functions (existence
+  for proper lsc `f` bounded below in finite dimension, `x - p ∈ ∂̂f p`), limiting ⊆ Clarke for locally Lipschitz `f`
+  [RW, Chapters 8, 10]. Done in `LimitingSubdifferential.lean`: `HasFrechetSubgradientAt` (ε-form, equivalent to the
+  lower-limit form of [RW, Definition 8.3]), `frechetSubdifferential`, `limitingSubdifferential` (sequences, `f x`
+  finite; in infinite dimension the strong limiting subdifferential, inside Mordukhovich's weak* one),
+  `IsCriticalPoint`; `∂̂f x` closed and convex, `∂_L f x` closed (via a closure in `H × EReal × H`), the closed graph
+  of `∂_L f` along `f`-attentive convergence for any filter, `IsCriticalPoint f x ↔ infEDist 0 (∂_L f x) = 0` and the
+  bridge `ENNReal.ofReal r ≤ infEDist 0 (∂_L f x) ↔ ∀ u ∈ ∂_L f x, r ≤ ‖u‖`; `∂̂f = ∂_L f = ∂f` for convex `f` with no
+  further hypothesis; `∂̂φ x = {∇φ x}` for differentiable `φ`, `φ` differentiable iff `u ∈ ∂̂φ x` and `-u ∈ ∂̂(-φ) x`,
+  `∂_L φ x = {∇φ x}` for strictly differentiable `φ` (through `∂_L ⊆ ∂_C`, [RW, Theorem 9.18]); Fermat's rule; scaling
+  by `c > 0`; `∂̂f + ∂̂g ⊆ ∂̂(f + g)`, `∂̂(f + φ) = ∂̂f + ∇φ` for differentiable `φ`, `∂_L(f + φ) = ∂_L f + ∇φ` for
+  `φ` with a gradient near `x` continuous at `x` (so `C¹`); separable sums on `WithLp 2 (H × K)`, for `∂̂` with no
+  hypothesis and for `∂_L` with `f`, `g` lower semicontinuous at the point (more general than [RW, Proposition 10.5],
+  which also assumes `df (x̄)(0) = 0`; lower semicontinuity at the point cannot be dropped, a counterexample is in the
+  module docstring), and with a `C¹` coupling term `Φ` as in [BST, Proposition 2.1], with the blocks of `∇Φ` as
+  partial gradients; `∂_L f ⊆ ∂_C f` for every real valued `f` (no Lipschitz hypothesis; for `f` not Lipschitz near
+  `x` the library's `∂_C f x`, the polar of `f°(x; ·)`, contains Clarke's set and can be larger) and `∂_C f x = conv
+  ∂_L f x` for `f` Lipschitz near `x` in finite dimension [RW, Theorem 9.61], where `∂_L f x` is then nonempty,
+  compact and bounded by the Lipschitz constant; proximal points: the proximal subgradient inequality for every `f`,
+  `(x - p) / γ ∈ ∂̂f p` if `dom f ≠ ∅` and `f p > ⊥`, and nonempty compact sets of proximal points of `γ f` for lsc `f
+  ≥ a - b ‖·‖²` with `2 γ b < 1` and `dom f ≠ ∅` in a proper space (prox-boundedness, [RW, Theorem 1.25]; bounded
+  below is `b = 0`). Witnesses in `verify/NonVacuity.lean`: `∂̂(-|·|) 0 = ∅`, `∂_L(-|·|) 0 = {-1, 1}`, `∂_L |·| 0 =
+  [-1, 1]`, the proximal points `±1` of `-|·|` at `0`. Left out, as not needed by the KL and PALM items: horizon
+  subgradients `∂^∞f`, proximal subgradients as a set, the rest of [RW, Theorem 1.25] (continuity of the Moreau
+  envelope, outer semicontinuity of the proximal map), sum and chain rules for two nonsmooth functions (they need
+  qualification conditions), and the `∂_L` sum rule under strict differentiability of `φ` at `x` alone [RW, Exercise
+  10.10]. Neither subdifferential is in Mathlib or an open Mathlib PR (searched for Fréchet, limiting and regular
+  subdifferentials and proximal points).
 - [ ] the Kurdyka–Łojasiewicz property: desingularizing functions, KL at noncritical points, the uniformized KL
   property on compact sets, Łojasiewicz exponents, and the abstract convergence theorem of Attouch–Bolte–Svaiter
   (sufficient decrease, relative error and continuity give finite length and convergence to a critical point)
@@ -1738,3 +1743,26 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ReluSubReluNeg.weightMatrix`. Left: `hα` in the Lipschitz test is kept (implied by `hσ` except for empty layers);
   `lipschitzWith_relu` keeps its one-line proof from Mathlib (deriving it from `isProxActivation_relu` would add a
   dependency and no simplification). With this, M15 is complete.
+- 2026-12-02, M16 review: Fréchet and limiting subdifferentials and nonconvex proximal points
+  (`LimitingSubdifferential.lean`, commit `74ba939`). No wrong statement; the definitions match [RW, Definition 8.3]
+  and the inclusion `∂_L f ⊆ ∂_C f` for every real valued `f` is correct for the library's `∂_C`. Fixed: (1) the
+  implementation notes say that in infinite dimension the definition is the strong limiting subdifferential, inside
+  Mordukhovich's weak* one; (2) strict differentiability cites [RW, Theorem 9.18]; (3) separable sums cite
+  [RW, Proposition 10.5] and [BST, Proposition 2.1] and say that the library needs no hypothesis for `∂̂` and only
+  lower semicontinuity at the point for `∂_L` (which cannot be dropped: the counterexample drops it for `g` alone);
+  (4) the Clarke inclusion cites [RW, Theorems 9.61 and 8.49] instead of [Clarke], and docstring, README and this
+  file say that for non-Lipschitz `f` the library's `∂_C` (the polar of `f°`) contains Clarke's set and can be
+  larger; (5) docstrings state where results are more general than cited (sum rules, Fermat's rule, convex case,
+  Hilbert space); (6) the module summary names the prox-boundedness hypothesis; (7) BST is cited by result
+  (Definition 2.1, Remark 2.1, Propositions 2.1, 2.2) with the numbering of the authors' public version, noted in
+  the module references and the bib entry; (8) for the KL item: `ofReal_le_infEDist_zero_limitingSubdifferential_iff`
+  and `mem_limitingSubdifferential_of_tendsto_of_eq_coe`; (9) for PALM: the partial gradients on `WithLp 2 (H × K)`
+  (`HasGradientAt.comp_toLp_fst`, `gradient_comp_toLp_fst` and the `snd` forms) and BST's Proposition 2.1 as
+  `mem_limitingSubdifferential_prod_add_iff`, with the Fréchet form `hasFrechetSubgradientAt_prod_add_iff`; (10)
+  `IsProxAt.hasFrechetSubgradientAt_const_mul` needs only `dom f ≠ ∅` and `f p > ⊥`; (11) for `f` Lipschitz near `x`
+  in finite dimension `∂_L f x` is nonempty and compact with `‖u‖ ≤ K` (the bound in any space); (12) the existence
+  and compactness theorems are `LowerSemicontinuous.exists_isProxAt`, `LowerSemicontinuous.isCompact_setOf_isProxAt`
+  and their `_const_mul` forms, both existence forms with `∃`; (13) the left-out `∂_L` sum rule under strict
+  differentiability cites [RW, Exercise 10.10]; (14) the private ray lemma is replaced by `tendsto_add_smul`, and
+  the README is rewrapped. Left: no `dom ∂_L f` definition (optional; `{x | (∂_L f x).Nonempty}` serves until the KL
+  item shows which form it needs).
