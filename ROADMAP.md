@@ -822,9 +822,36 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   `m ≥ 2` layers (Condition 3.1 for products of weights between different spaces, [Lemma 3.7], the variational
   inequality on the product space), [Theorem 4.7 (i), (iii)–(vi)] and the non-autonomous [Section 5]. Theorem
   numbers are those of the arXiv versions
-- [ ] backpropagation at kinks: the Clarke chain rule is only an inclusion (the counterexample
-  `relu x - relu (-x) = x`); backpropagation through a ReLU network returns the gradient outside a null set; for
-  any choice of `relu' 0 ∈ [0, 1]` it returns an element of a conservative field (Bolte–Pauwels 2021)
+- [x] backpropagation at kinks, without conservative fields (`NonsmoothBackprop.lean`): networks
+  `layeredNetwork W b (fun k ↦ separableActivation (σ k))` on `EuclideanSpace ℝ (ι n)` with a scalar activation
+  `σ k i` and a chosen derivative `σ' k i : ℝ → ℝ` per neuron (the only hypothesis on `σ'`: it is the derivative
+  wherever that exists); `backprop W b σ σ' n x` is the product `diag (σ' (y_{n-1})) W (n-1) ⋯ diag (σ' (y_0)) W 0`
+  at the pre-activations, as one continuous linear map, with the reverse-mode recursion of its adjoint
+  (`adjoint_backprop_succ`) and the gradient `J† ∇ℓ` of a loss; correct where every activation is differentiable at
+  its pre-activation (`hasFDerivAt_layeredNetwork_backprop`); **correct almost everywhere** for locally Lipschitz
+  activations differentiable outside a countable set, with any values at the kinks
+  (`ae_hasFDerivAt_layeredNetwork_backprop`, ReLU with any `relu' 0 = s k i` in `ae_hasFDerivAt_layeredNetwork_relu`,
+  two choices agree a.e. in `ae_backprop_eq`, the loss gradient in `ae_hasGradientAt_comp_layeredNetwork`), by
+  induction over the layers with the chain rule at kinks: at almost every point of a level set the derivative of any
+  `g : E → F` vanishes where it exists (`ae_eq_zero_of_hasFDerivAt_of_eq`, from unique differentiability at Lebesgue
+  density points, `ae_uniqueDiffWithinAt`), and a Lipschitz `φ` after a map with derivative `0` has derivative `0`.
+  This needs no definability, unlike [Bolte–Pauwels 2021, Corollaries 5, 6] (their Remark 11 leaves open whether it
+  is needed) and the PAP functions of Lee–Yu–Rival–Yang 2020, but covers only separable activations in layered
+  networks, the derivative in the input (not in the weights; the induction step
+  `ae_hasFDerivAt_separableActivation_comp` would apply there), and a null set instead of a finite union of
+  manifolds. The counterexample `relu x - relu (-x) = x` [Bolte–Pauwels 2020, Section 1.1] as a network of widths
+  1, 2, 1: backpropagation with `relu' 0 = s` returns `2 s • id` at `0`, the derivative iff `s = 1/2`; Clarke's sum
+  rule [Clarke, Proposition 2.3.3] gives `∂f 0 = {1} ⊂ [0, 1] + [0, 1] = [0, 2]`, and `2 s ∈ ∂f 0` iff `s = 1/2`,
+  `2 s ∈ [0, 2]` iff `s ∈ [0, 1]`. Clarke's gradient formula [Clarke, Theorem 2.5.1] for an oracle equal to the
+  gradient off a null set, and for a network loss: `∂_C (ℓ ∘ network) x` is the convex hull of limits of
+  backpropagation outputs at nearby points off a null set. Also `deriv relu = reluDeriv 0` (PyTorch's choice).
+  Not done: Clarke generalized Jacobians of vector-valued maps (the library has only the scalar Clarke gradient, so
+  the counterexample is stated with `∂_C` on `ℝ`); the a.e. theorem in the weights
+- [ ] conservative fields (Bolte–Pauwels 2021): definition (set-valued `D : ℝⁿ ⇒ ℝⁿ` with the chain rule along
+  absolutely continuous curves), the Clarke gradient as the minimal convex conservative field [Corollary 1],
+  conservative fields are gradients a.e. [Theorem 1], their chain rule and product [Lemmas 3–6]; for any choice of
+  `relu' 0 ∈ [0, 1]` (or of `σ' k i t ∈ ∂_C (σ k i) t`) backpropagation returns an element of a conservative field
+  [Corollary 6]; `backprop` of `NonsmoothBackprop.lean` is the intended selection
 - [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
 
 ## Paper
