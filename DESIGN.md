@@ -118,7 +118,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   layers numbered from `0`; averagedness of activations is the predicate `IsNormAveraged α R`,
   `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`, which allows `α ∈ [0, 1]` and normed spaces (`IsAveraged` gives it
   in Hilbert spaces). Proximity operators are `IsProx R`, `x - R x ∈ ∂f (R x)` for a proper lsc convex `f`, which
-  needs no completeness and is `R = prox f` in complete spaces.
+  needs no completeness and is `R = prox f` in complete spaces. Equilibria of equilibrium networks are hypotheses
+  `IsFixedPt (layer W (U x + b) R) (z x)`, not a definition, with a firmly nonexpansive activation `R`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`.

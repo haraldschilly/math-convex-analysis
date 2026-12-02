@@ -780,10 +780,34 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   nonlinear layer), the sharper bounds for separable activations [Section 5] (suprema over diagonal operators with
   entries in `[1 - 2α, 1]`) and the positivity result for nonnegative weights. Theorem numbers are those of the
   arXiv version (1903.01014)
-- [ ] monotone operator equilibrium networks (Winston–Kolter 2020): existence and uniqueness of the equilibrium
-  `z = R (W z + U x + b)` when `I - W` is strongly monotone, convergence of forward–backward and Peaceman–Rachford
-  iterations to it, Lipschitz dependence on the input, and the backward pass through the equilibrium by the
-  implicit function theorem
+- [x] monotone operator equilibrium networks (`EquilibriumNetwork.lean`, after Winston–Kolter 2020, NeurIPS,
+  arXiv 2006.08591): equilibria are hypotheses `IsFixedPt (layer W (U x + b) R) (z x)` with a firmly nonexpansive
+  `R` (every `IsProx`), and `I - W` is `m`-strongly monotone in the form `m ‖v‖² ≤ ⟪v - W v, v⟫`. The equilibrium
+  as the inclusion `0 ∈ T z + (I - W) z - c` for the resolvent `R` of a monotone `T`, and `0 ∈ ∂f z + (I - W) z - c`
+  for `R = prox f` [Theorem 1]; a firmly nonexpansive `R` is the resolvent of the maximal monotone `R⁻¹ - id`
+  [BC, Proposition 23.8], without completeness; existence and uniqueness for every bias in Hilbert spaces
+  (`existsUnique_isFixedPt_layer`, via [BC, Proposition 22.11 (ii)]); `m ‖z - z'‖ ≤ ‖c - c'‖` and the
+  `‖U‖ / m`-Lipschitz equilibrium map; the parameterization `W = (1 - m) I - A† A + B - B†` (`monDEQWeight`) gives
+  strong monotonicity, and in finite dimensions every such `W` has this form [Proposition 1], with
+  `A : H →L[ℝ] EuclideanSpace ℝ (Fin n)` from the rank-one decomposition of a positive operator; forward–backward
+  `x (k + 1) = J_{α T} (x k - α ((I - W) x k - c))` with the linear rate `√(1 - 2 α m + α² ‖I - W‖²)^k` for
+  `0 < α < 2 m / ‖I - W‖²` [(6)], [BC, Proposition 26.16 (ii)], and the `prox_{α f}` form; `J_{α T} = R` when the
+  values of `T` are cones (ReLU); Peaceman–Rachford for every `α > 0` [(7)] from
+  `IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone`; the derivative of a firmly nonexpansive map
+  and the adjoint of a firmly nonexpansive linear map are firmly nonexpansive; `I - D W` is invertible
+  (`isUnit_id_sub_comp`, by solving `(I - D W) v = w` as an equilibrium with the linear activation `D`, instead of
+  the eigenvalue argument of [Theorem 2]); the equilibrium map has the derivative `(I - D W)⁻¹ D U` if `R` has the
+  Fréchet derivative `D` at the one point `W z x₀ + U x₀ + b` (no implicit function theorem: `z` is Lipschitz);
+  backpropagation `∇(ℓ ∘ z) = U† v` with the backward equilibrium `v = D† (W† v + ∇ℓ)` [Theorems 2, 3], which
+  exists and is unique. Also [Combettes–Pesquet 2020a, Theorem 3.8] and [Theorem 4.7 (ii)] for one repeated layer
+  (`m = 1` of their Model 4.1): `P (W · + b)` is `α`-averaged if `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖`, and the
+  relaxed deep weight-tied network converges weakly to a fixed point, the solution of `b ∈ z - W z + ∂φ z`. Not
+  done: Clarke generalized Jacobians where `R` is not differentiable [Theorem 2]; strict differentiability; a
+  linear rate for Peaceman–Rachford; the convolutional and multi-tier parameterizations [Section 4]; the converse
+  of [Proposition 1] in infinite dimensions (needs square roots of positive operators); Combettes–Pesquet for
+  `m ≥ 2` layers (Condition 3.1 for products of weights between different spaces, [Lemma 3.7], the variational
+  inequality on the product space), [Theorem 4.7 (i), (iii)–(vi)] and the non-autonomous [Section 5]. Theorem
+  numbers are those of the arXiv versions
 - [ ] backpropagation at kinks: the Clarke chain rule is only an inclusion (the counterexample
   `relu x - relu (-x) = x`); backpropagation through a ReLU network returns the gradient outside a null set; for
   any choice of `relu' 0 ∈ [0, 1]` it returns an element of a conservative field (Bolte–Pauwels 2021)
