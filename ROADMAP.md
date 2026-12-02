@@ -695,9 +695,10 @@ added once checked against the book.
   `(x', z', y')`. Without solvability this fails even in finite dimension for lsc `f`, `g` (the example in the module
   docstring: `g` the indicator of a closed convex cone whose projection `B (dom g)` is not closed). The general
   form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic `O(1/N)` rates of
-  Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; convergence of the primal ADMM iterates (needs e.g. injectivity of
-  `A`, `B`); relaxed, linearized and proximal ADMM (for these, `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`
-  could be generalized to `f + h` with `h` differentiable at the minimizer), dual step sizes other than `ρ`;
+  Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; relaxed, linearized and proximal ADMM (for these,
+  `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` could be generalized to `f + h` with `h` differentiable at the
+  minimizer). Convergence of the primal ADMM iterates (injective `A`, `B`, finite-dimensional `K`) and dual steps
+  `τ ρ`, `0 < τ < (1 + √5) / 2`, were done in M16 (`ADMMStep.lean`);
   Vũ–Condat with a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the
   primal–dual operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step
   sizes `τ ρ`, `τ ∈ (0, (1 + √5)/2)`; the proof here is independent. Mathlib search (2026-12-01,
@@ -1177,8 +1178,41 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   form `mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually`); no open PR covers the rest (searched for KKT,
   Karush, LICQ, Mangasarian, constraint qualification, tangent cone, Lagrange multiplier, Lyusternik, critical
   cone, second order optimality, Taylor second order).
-- [ ] ADMM with dual step `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (Fazel–Pong–Sun–Tseng 2013), and convergence of the primal
-  iterates when the linear maps are injective
+- [x] ADMM with dual step `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (Fazel–Pong–Sun–Tseng 2013), and convergence of the primal
+  iterates when the linear maps are injective. Done in `ADMMStep.lean`, citing [FPST, Theorem B.1] by the numbers of
+  the authors' public version (new bib entry `FazelPongSunTseng2013`, Crossref-checked), for `min f x + g z` s.t. `A x
+  + B z = c` in Hilbert spaces with `EReal`-valued convex `f`, `g`, the subproblems of `ADMM.lean` (iterates as
+  `IsMinOn` hypotheses, no uniqueness or solvability for other data) and `y (k + 1) = y k + τ ρ r (k + 1)`. The
+  Lyapunov inequality [FPST, (B.13)] with `S = T = 0`, `Σ_f = Σ_g = 0` for every `τ > 0` (`admm_norm_sub_sq_add_le`;
+  FPST's multiplier is `-y`), from the monotonicity of `∂f`, `∂g` at the iterates, at the Kuhn–Tucker point and
+  between consecutive `z`-iterates; for `0 < τ < (1 + √5) / 2` a Lyapunov function `‖y - y⋆‖² + τ ρ² ‖B z - B z⋆‖² + τ
+  ρ² a ‖r‖²` decreases by `τ ρ² α (‖r‖² + ‖B Δz‖²)` (the cases (B.8), (B.9) in one private lemma). If a Kuhn–Tucker
+  point `(x⋆, z⋆, y⋆)` exists: `y k` converges weakly to a Lagrange multiplier of `(x⋆, z⋆)`, the residuals `A x k + B
+  z k - c` and `B z (k + 1) - B z k` tend to `0`, and `f (x k) + g (z k)` tends to the optimal value
+  (`admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`; in norm for finite-dimensional `K`,
+  `admm_exists_tendsto_of_lt_goldenRatio`), with no lower semicontinuity, constraint qualification or finite dimension
+  (FPST assume all three): the weak limit comes from Salzo's form of Opial's lemma on the multipliers of `(x⋆, z⋆)`
+  (the Lyapunov functions of two multipliers differ by `-2 ⟪y (k + 1), y₁ - y₂⟫` plus a constant), and weak cluster
+  points are multipliers by the limit of the subgradient inequalities at the iterates (no closed graph of `∂f`, `∂g`
+  needed). Primal convergence: for lower semicontinuous `f`, `g`, finite-dimensional `K` and injective `A`, `B`
+  (FPST's positive definiteness of `λ A* A`, `λ B* B`; `H`, `G` are then finite-dimensional), `(x k, z k, y k)`
+  converges to a Kuhn–Tucker point (`admm_exists_tendsto_of_injective_of_lt_goldenRatio`, [FPST, Theorem B.1 (c)]),
+  and the case `τ = 1` in the form of `ADMM.lean` (`admm_exists_tendsto_of_injective`, derived from the general
+  theorem). Witnesses in `verify/NonVacuity.lean`: `f = (x - 1)² / 2`, `g = z² / 2` on `ℝ`, `A = id`, `B = -id`, `c =
+  0`, `ρ = 1`, `τ = 3/2`, with the recursively defined iterates from `(0, 0)` (`(x 1, z 1, y 1) = (1/2, 1/4, 3/8)`)
+  and the Kuhn–Tucker point `(1/2, 1/2, 1/2)`, for the norm and the primal theorem. Left out: the semi-proximal terms
+  `S`, `T` and the moduli `Σ_f`, `Σ_g` of FPST (they need the optimality condition of the subproblems with an added
+  `‖· - x k‖²_S`, a generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`); `τ ∈ (0, 2)` when one
+  block is absent [FPST, Theorem B.1 (d)]; weak convergence of `A x k`, `B z k` for `τ ≠ 1` (for `τ = 1` in
+  `ADMM.lean`); primal convergence in infinite dimension; an example where `τ ≥ (1 + √5) / 2` fails (a numerical
+  search over the scalar quadratic problems `f = a x² / 2`, `g = b z² / 2`, `A = 1`, `B = -1` found no divergence for
+  `τ < 2`, so none is claimed); the ergodic `O(1/N)` rate of [Beck, Theorem 15.4] (checked against the book: AD-PMM,
+  rates (15.13), (15.14) for the averages of `x k`, `z k`; it needs averaged iterates and Beck's Theorem 3.60, a
+  separate item). Glowinski's book, the classical source of the bound `(1 + √5) / 2`, is not cited (no result number
+  checked); FPST base their proof on ideas of Fortin–Glowinski. optlib's `Optlib/Algorithm/ADMM` (finite dimension,
+  real-valued lsc `f`, `g`, unique subproblem solutions, injective `A`, `B`) is covered; no proof was adapted from it.
+  Mathlib has no ADMM, and no open Mathlib PR proposes one (searched for ADMM, alternating direction, method of
+  multipliers, augmented Lagrangian, Lagrange multiplier).
 - [ ] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
   method (Auslender–Teboulle), the three-sequence form as FISTA
 - [ ] smaller items: strictly convex iff strictly monotone gradient; the first-order condition for quasiconvex

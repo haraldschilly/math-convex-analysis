@@ -46,6 +46,7 @@ import ConvexAnalysis.UniformConvexity
 import ConvexAnalysis.TsengPeacemanRachford
 import ConvexAnalysis.PrimalDual
 import ConvexAnalysis.ADMM
+import ConvexAnalysis.ADMMStep
 import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
 import ConvexAnalysis.Tychonoff

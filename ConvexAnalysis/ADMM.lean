@@ -84,15 +84,16 @@ with `s = ρ / (1 + ρ)` (for `k ≥ 1`), a Kuhn–Tucker point is `(0, 0, 0)`, 
 which is not `B z` for any `z` in the cone.
 
 The case `min f x + g (L x)` is `A = L`, `B = -id`, `c = 0`. The primal iterates need not converge
-without further assumptions (for example injectivity of `A` and `B` in finite dimension). Relaxed,
-linearized and proximal variants, dual step sizes other than `ρ`, and the ergodic `O(1 / k)` rate
-of [Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
+without further assumptions; for injective `A` and `B` and finite-dimensional `K` they do
+(`ConvexAnalysis.admm_exists_tendsto_of_injective` in `ConvexAnalysis/ADMMStep.lean`, which also
+treats dual steps `τ ρ`, `0 < τ < (1 + √5) / 2`). Relaxed, linearized and proximal variants and the
+ergodic `O(1 / k)` rate of [Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
 [Glowinski–Marrocco][GlowinskiMarrocco1975] and [Gabay–Mercier][GabayMercier1976] (see the notes to
 [Beck, Chapter 15][Beck]); its identification with the Douglas–Rachford method on the dual is due
 to [Gabay][Gabay1983] (see also [Eckstein–Bertsekas][EcksteinBertsekas1992], and
 [BC, Exercise 26.7][BC] for a primal form). optlib formalizes ADMM in finite dimension for
-real-valued `f`, `g`, with a dual step size `τ ρ`, `τ ∈ (0, (1 + √5) / 2)`; the proof here is
-independent of it.
+real-valued `f`, `g`, with a dual step size `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (see
+`ConvexAnalysis/ADMMStep.lean`); the proof here is independent of it.
 
 ## References
 
