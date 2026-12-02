@@ -91,3 +91,4 @@ import ConvexAnalysis.KurdykaLojasiewicz
 import ConvexAnalysis.ClusterPoints
 import ConvexAnalysis.PALM
 import ConvexAnalysis.NonlinearProgramming
+import ConvexAnalysis.AcceleratedVariants

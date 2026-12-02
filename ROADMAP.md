@@ -1229,8 +1229,61 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `Admm_sub_Isunique` holds trivially) is covered; no proof was adapted from it. Mathlib has no ADMM, and no open
   Mathlib PR proposes one (searched for ADMM, alternating direction, method of multipliers, augmented Lagrangian,
   Lagrange multiplier).
-- [ ] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
-  method (Auslender–Teboulle), the three-sequence form as FISTA
+- [x] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
+  method (Auslender–Teboulle), the three-sequence form as FISTA. Done in `AcceleratedVariants.lean`, with the general
+  results in `Algorithms.lean`, citing [Beck, Chapter 10] and Tseng's 2008 manuscript [Tseng2008] by the numbers of
+  its public version (new bib entries `Tseng2008` and `AuslenderTeboulle2006`, the latter Crossref-checked; Tseng
+  relates his Algorithm 1 to Auslender–Teboulle, whose paper was not checked, so no result of it is cited). In
+  `Algorithms.lean`: the fundamental inequality of the proximal gradient step under the sufficient decrease
+  condition `f x⁺ ≤ f x + ⟪f' x, x⁺ - x⟫ + ‖x⁺ - x‖² / (2 γ)` [Beck, Theorem 10.16, (10.20)], with no Lipschitz
+  constant and for any map `f'` (`proxGradStep_le_linearization_of_descent`, `proxGradStep_le_of_descent`), and
+  `descent_lemma_of_mul_le_one` (steps `γ ≤ 1 / L` satisfy it); the proximal gradient method with variable steps
+  under it, `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 ∑_{k ≤ N} γ k)` for every `y ∈ dom g` (`ista_rate_of_descent`,
+  [Beck, Theorem 10.21]); FISTA with variable steps under it and weights `γ (k + 1) (t (k + 1)² - t (k + 1)) ≤ γ k t
+  k²`: the Lyapunov step `fista_lyapunov_succ_le_of_descent` (energy `2 γ k t k² (F (x (k + 1)) - F x⋆) + ‖t k x (k +
+  1) - (t k - 1) x k - x⋆‖²`), `fista_lyapunov_le_of_descent` and the rate `fista_rate_of_descent`, `F (x (N + 1)) -
+  F x⋆ ≤ ‖x 0 - x⋆‖² / (2 γ N t N²)` [Beck, Theorem 10.34]. The fixed-step results (`proxGradStep_le_linearization`,
+  `proxGradStep_le`, `ista_rate`, `fista_lyapunov_succ_le`, `fista_lyapunov_succ_le_of_sq_sub_eq`,
+  `fista_lyapunov_le`, `fista_lyapunov_le_of_sq_sub_eq`, `fista_rate`) are now derived from these, with unchanged
+  statements; one private Lyapunov step serves both the minimizer and the equal-weights forms. In
+  `AcceleratedVariants.lean`: `backtrack P s β` (the first trial step `s β^i` with `P`), `backtrack_spec` and
+  `backtrack_steps_spec` (if `P` holds on `(0, δ]`, the step satisfies `P` and lies in `[min s (β δ), s]`; along a
+  sequence that backtracks from the previous step, the steps are nonincreasing [Beck, Remark 10.19]; generic in `P`,
+  for reuse by the line-search item); the predicate `ProxGradSufficientDecrease f f' g x τ` [Beck, (10.20)] and
+  `proxGradSufficientDecrease_of_mul_le_one`; the proximal gradient method and FISTA with backtracking (Beck's
+  procedures B2 and B3 for step sizes, `β = 1 / η`): `ista_rate_backtrack` (`‖x 0 - y‖² / (2 (N + 1) min τ (β /
+  L))`, [Beck, Theorem 10.21]), `fista_rate_backtrack` (weights `t (k + 1)² - t (k + 1) ≤ t k²`) and
+  `fista_rate_backtrack_beckTeboulle` (`2 ‖x 0 - x⋆‖² / (min τ (β / L) (N + 2)²)`, [Beck, Theorem 10.34]; Beck's `α
+  L_f` is `1 / min τ (β / L)`); FISTA with variable steps `0 < γ k ≤ 1 / L` and weights `θ 0 = 1`, `θ k ∈ (0, 1]`,
+  `(1 - θ (k + 1)) γ (k + 1) / θ (k + 1)² ≤ γ k / θ k²` (`fista_rate_of_steps`, `θ N² / (2 γ N) ‖x 0 - x⋆‖²`,
+  [Tseng2008, Algorithm 2, Proposition 2] with variable steps, optlib's `NesterovAccelerationFirst`; it is
+  `fista_rate_of_descent` with `t = 1 / θ`), with `two_div_add_two_pos_le_one` and `two_div_weights_le` (`θ k = 2 /
+  (k + 2)` is admissible for nonincreasing steps, [Tseng2008, (19)]); the fixed step `1 / L` with `θ k = 2 / (k +
+  2)` is the existing `fista_rate_of_linear_two`; Nesterov's second method `y k = (1 - θ k) x k + θ k z k`, `z (k +
+  1) = prox_{(γ k / θ k) g} (z k - (γ k / θ k) f' (y k))`, `x (k + 1) = (1 - θ k) x k + θ k z (k + 1)`: the step
+  inequality for any comparison point `w ∈ dom g` (`nesterovSecond_step_le`, [Tseng2008, (24)] without the term `Δ_f
+  / θ`, under the sufficient decrease condition), the rate `θ N² / (2 γ N) ‖z 0 - x⋆‖²` with variable steps
+  `γ k ≤ 1 / L` (`nesterovSecond_rate`, [Tseng2008, Corollary 1 (a)], optlib's `NesterovAccelerationSecond`) and `2 L
+  ‖z 0 - x⋆‖² / (N + 2)²` for `θ k = 2 / (k + 2)`, `γ k = 1 / L` (`nesterovSecond_rate_of_linear`); the
+  three-sequence form `threeSequence_eq` (`y (k + 1) = x (k + 1) + θ (k + 1) (1 / θ k - 1) (x (k + 1) - x k)`, the
+  momentum of `fista_rate_of_steps`, for any rule computing `x (k + 1)`) with `threeSequence_rate` (`θ k = 2 / (k +
+  2)`, step `1 / L`, via `fista_rate_of_linear_two`) and `acceleratedGradient_threeSequence_rate` (`g = 0`, optlib's
+  `NesterovSmooth`). Since `θ 0 = 1`, `x 0` does not enter the second method or the three-sequence form (optlib and
+  Tseng take `x 0 = z 0`), and the bounds use `z 0`. Witnesses in `verify/NonVacuity.lean`: `x² + ι_[0,1]` on `ℝ`
+  with steps found by backtracking from `1` with `β = 1/2` (ISTA, FISTA with the Beck–Teboulle weights; the step `1`
+  fails the condition for `x²` at `1`), and with the steps `1/2, 1/4, 1/4, …` and `θ k = 2 / (k + 2)` (FISTA with
+  weights in `(0, 1]`, Nesterov's second method), the three-sequence form with step `1/2`. Left out: rates against
+  any comparison point for variable steps (Tseng's case (20) with equality; the fixed-step form is
+  `fista_rate_of_sq_sub_eq`), Tseng's bound for the best iterate against `ε`-minimizers [Tseng2008, Corollary 1 (a)]
+  and his Bregman distances, non-Euclidean norms and constraint sets `X_k`; the second method with backtracking
+  (`nesterovSecond_step_le` already takes the sufficient decrease condition, only the step sequence would be new);
+  Armijo backtracking for gradient descent as a separate statement (it is `ista_rate_backtrack` with `g = 0`, where
+  `ProxGradSufficientDecrease` is Armijo's condition with the constant `1/2`); Armijo and Wolfe conditions for
+  general descent directions are the line-search item, which can reuse `backtrack` and `backtrack_steps_spec`.
+  optlib's `Optlib/Algorithm/Nesterov` (finite dimension, real-valued `h`) is covered; no proof was adapted from it,
+  and its Lean files have no backtracking. Mathlib has no accelerated or proximal gradient method and no
+  backtracking, and no open Mathlib PR proposes one (searched for FISTA, Nesterov, accelerated, backtracking, line
+  search, Armijo, proximal gradient, gradient descent).
 - [ ] smaller items: strictly convex iff strictly monotone gradient; the first-order condition for quasiconvex
   functions; `(L/2)‖·‖² - f` convex iff `∇f` is `L`-Lipschitz for convex `f`; `prox` of `f + (l/2)‖· - a‖²`;
   subgradient method with steps `t_k → 0`, `∑ t_k = ∞` and with fixed-distance steps; Lipschitz iff bounded

@@ -30,19 +30,26 @@ convex `g : H → EReal`.
 For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) and a step
 `0 < γ ≤ 1 / L` (written `γ L ≤ 1`):
 
-* `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`.
+* `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`; for a step
+  `γ ≤ 1 / L` it gives the sufficient decrease condition
+  `f y ≤ f x + ⟪f' x, y - x⟫ + ‖y - x‖² / (2 γ)` (`ConvexAnalysis.descent_lemma_of_mul_le_one`).
 * `ConvexAnalysis.proxGradStep_le`: the fundamental inequality of the proximal gradient step
   `x⁺ = prox_{γ g} (x - γ f' x)`: `F x⁺ ≤ F y + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)` for `F = f + g` and
   every `y` in the domain of `g`. `ConvexAnalysis.proxGradStep_le_linearization` is the form without
-  convexity of `f`; it gives sufficient decrease (`ConvexAnalysis.proxGradStep_le_self`). Fejér
-  monotonicity (`ConvexAnalysis.proxGradStep_norm_sub_le`) and, for `μ`-strongly convex `f`, the
-  one-step contraction `‖x⁺ - x⋆‖² ≤ (1 - γ μ) ‖x - x⋆‖²`
+  convexity of `f`; it gives sufficient decrease (`ConvexAnalysis.proxGradStep_le_self`). Both
+  hold for every step `γ > 0` at which the step satisfies the sufficient decrease condition, with
+  no Lipschitz constant (`ConvexAnalysis.proxGradStep_le_of_descent`,
+  `ConvexAnalysis.proxGradStep_le_linearization_of_descent`), the form that backtracking needs.
+  Fejér monotonicity (`ConvexAnalysis.proxGradStep_norm_sub_le`) and, for `μ`-strongly convex
+  `f`, the one-step contraction `‖x⁺ - x⋆‖² ≤ (1 - γ μ) ‖x - x⋆‖²`
   (`ConvexAnalysis.proxGradStep_norm_sub_sq_le_of_strongConvexOn`) follow; iterated, the iterates
   converge linearly, `‖x N - x⋆‖² ≤ (1 - γ μ)ᴺ ‖x 0 - x⋆‖²`
   (`ConvexAnalysis.ista_norm_sub_sq_le_of_strongConvexOn`).
 * `ConvexAnalysis.ista_rate`: the **proximal gradient method** (ISTA) satisfies
   `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 γ (N + 1))`, for `γ = 1 / L` the bound
-  `L ‖x 0 - y‖² / (2 (N + 1))`; `ConvexAnalysis.ista_rate_coe` for real-valued `g`.
+  `L ‖x 0 - y‖² / (2 (N + 1))`; `ConvexAnalysis.ista_rate_coe` for real-valued `g`. With variable
+  steps `γ k` that satisfy the sufficient decrease condition,
+  `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 ∑_{k ≤ N} γ k)` (`ConvexAnalysis.ista_rate_of_descent`).
 * `ConvexAnalysis.gradientDescent_rate`: **gradient descent** with step `γ`,
   `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` (the case `g = 0`; the proximal gradient
   step with `g = 0` is the gradient step, `ConvexAnalysis.proxGradStep_zero`).
@@ -55,6 +62,11 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
   for the Beck–Teboulle weights (`ConvexAnalysis.fista_rate_beckTeboulle`) and for
   `t k = (k + a) / a`, `a ≥ 2`, that is the momentum `k / (k + a + 1)`
   (`ConvexAnalysis.fista_rate_of_linear`; `ConvexAnalysis.fista_rate_of_linear_two` for `a = 2`).
+  These are the case `γ k = 1 / L` of **FISTA with variable steps** `γ k` that satisfy the
+  sufficient decrease condition, with weights `γ (k + 1) (t (k + 1)² - t (k + 1)) ≤ γ k t k²`:
+  `F (x (N + 1)) - F x⋆ ≤ ‖x 0 - x⋆‖² / (2 γ N t N²)` (`ConvexAnalysis.fista_rate_of_descent`,
+  from `ConvexAnalysis.fista_lyapunov_succ_le_of_descent`). Backtracking, weights in `(0, 1]`,
+  Nesterov's second method and the three-sequence form are in `AcceleratedVariants.lean`.
 * `ConvexAnalysis.fista_rate_of_sq_sub_eq`: **FISTA against any comparison point**: if
   `t (k + 1)² - t (k + 1) = t k²`, then `F (x (N + 1)) - F z ≤ L ‖x 0 - z‖² / (2 t N²)` for every
   `z` in the domain of `g`, with no minimizer (`ConvexAnalysis.fista_lyapunov_succ_le_of_sq_sub_eq`,
@@ -85,9 +97,12 @@ The step is parameterized by its size `γ`, like the gradient step `x - γ f' x`
 point step `prox_{γ g} x` here and in [BC, Chapter 28][BC]. The results for ISTA, gradient descent
 and the proximal point method hold for every `0 < γ ≤ 1 / L`, also for `L = 0`; FISTA is stated
 with the step `1 / L`, that is `proxGradStep f' g L⁻¹`, as in [Beck, Theorem 10.34][Beck] and
-[BM]. In names, ISTA (`ista_`) is the proximal gradient method with a step `0 < γ ≤ 1 / L`; the
-same iteration with steps up to `2 / L`, which needs cocoercivity, is called forward–backward
-(`forwardBackward_`, in `Cocoercive.lean` and `IterateConvergence.lean`).
+[BM], and with variable steps under the sufficient decrease condition; the energy of the
+variable-step form, `2 γ k t k² (F (x (k + 1)) - F x⋆) + ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²`, is
+`2 / L` times the one of the fixed step, so each Lyapunov inequality is proved once. In names,
+ISTA (`ista_`) is the proximal gradient method with a step `0 < γ ≤ 1 / L`; the same iteration
+with steps up to `2 / L`, which needs cocoercivity, is called forward–backward (`forwardBackward_`,
+in `Cocoercive.lean` and `IterateConvergence.lean`).
 
 ## References
 
@@ -119,19 +134,6 @@ open scoped InnerProductSpace
 namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- If `a` decreases and `a k ≤ c k - c (k + 1)` with `c ≥ 0`, then `(N + 1) a N ≤ c 0`. -/
-private theorem telescope_bound {a c : ℕ → ℝ} (ha : ∀ k, a (k + 1) ≤ a k)
-    (hac : ∀ k, a k ≤ c k - c (k + 1)) (hc : ∀ k, 0 ≤ c k) (N : ℕ) :
-    (N + 1) * a N ≤ c 0 := by
-  have hsum : ∀ M, ∑ k ∈ range M, a k ≤ c 0 - c M := fun M ↦
-    (sum_le_sum fun k _ ↦ hac k).trans_eq (sum_range_sub' c M)
-  have hanti : Antitone a := antitone_nat_of_succ_le ha
-  have h1 : ∑ k ∈ range (N + 1), a N ≤ ∑ k ∈ range (N + 1), a k :=
-    sum_le_sum fun k hk ↦ hanti (Nat.lt_succ_iff.1 (mem_range.1 hk))
-  rw [sum_const, card_range, nsmul_eq_mul] at h1
-  push_cast at h1
-  linarith [hsum (N + 1), hc (N + 1)]
 
 section Smooth
 
@@ -207,14 +209,31 @@ theorem exists_coe_proxGradStep (hg : ConvexFun g) (hglsc : LowerSemicontinuous 
     ∃ r : ℝ, g (proxGradStep f' g γ x) = r :=
   ((hg.prox_const_mul_eq_iff hglsc hgp hγ).1 rfl).exists_coe
 
-/-- **Fundamental inequality of the proximal gradient step** [Beck, Theorem 10.16][Beck] (with the
-roles of `x` and `y` exchanged, and `L = 1 / γ`), with no convexity of `f`: for `f` with an
-`L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, a step `0 < γ ≤ 1 / L` and
-every `y` with `g y = s` finite, the step `x⁺` has `g x⁺ = r` finite and
-`f x⁺ + r ≤ f x + ⟪f' x, y - x⟫ + s + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)`. -/
-theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
-    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L ≤ 1) (x : H)
+/-- The descent lemma for a step `0 < γ ≤ 1 / L`:
+`f y ≤ f x + ⟪f' x, y - x⟫ + ‖y - x‖² / (2 γ)`. This is the sufficient decrease condition
+[Beck, (10.20)][Beck] that a backtracking procedure checks, so a step `γ ≤ 1 / L` is always
+accepted [Beck, Remark 10.19][Beck]. -/
+theorem descent_lemma_of_mul_le_one (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L ≤ 1) (x y : H) :
+    f y ≤ f x + ⟪f' x, y - x⟫_ℝ + ‖y - x‖ ^ 2 / (2 * γ) := by
+  have h := descent_lemma hf' hL x y
+  have h1 : L / 2 * ‖y - x‖ ^ 2 ≤ ‖y - x‖ ^ 2 / (2 * γ) := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith [sq_nonneg ‖y - x‖]
+  linarith
+
+/-- **Fundamental inequality of the proximal gradient step under the sufficient decrease
+condition** [Beck, Theorem 10.16][Beck] (with the roles of `x` and `y` exchanged, and
+`L = 1 / γ`), with no convexity or smoothness of `f`: for a proper lower semicontinuous convex
+`g`, a step `γ > 0` such that the step `x⁺` satisfies
+`f x⁺ ≤ f x + ⟪f' x, x⁺ - x⟫ + ‖x⁺ - x‖² / (2 γ)` (Beck's condition (10.20), which a backtracking
+procedure checks), and every `y` with `g y = s` finite, `g x⁺ = r` is finite and
+`f x⁺ + r ≤ f x + ⟪f' x, y - x⟫ + s + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)`. Here `f'` is any map; it is
+the gradient of `f` in the applications. -/
+theorem proxGradStep_le_linearization_of_descent (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (x : H)
+    (hdesc : f (proxGradStep f' g γ x) ≤ f x + ⟪f' x, proxGradStep f' g γ x - x⟫_ℝ +
+      ‖proxGradStep f' g γ x - x‖ ^ 2 / (2 * γ))
     {y : H} {s : ℝ} (hy : g y = s) :
     ∃ r : ℝ, g (proxGradStep f' g γ x) = r ∧
       f (proxGradStep f' g γ x) + r ≤ f x + ⟪f' x, y - x⟫_ℝ + s +
@@ -227,7 +246,6 @@ theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
   refine ⟨r, hr, ?_⟩
   have h1 := (hasSubgradientAt_iff_of_eq_coe hr).1 hsub y
   rw [hy, EReal.coe_le_coe_iff] at h1
-  have h2 := descent_lemma hf' hL x p
   -- expand the inner products
   have e1 : ⟪y - p, γ⁻¹ • (x - γ • f' x - p)⟫_ℝ =
       γ⁻¹ * ⟪y - p, x - p⟫_ℝ - ⟪y - p, f' x⟫_ℝ := by
@@ -243,16 +261,53 @@ theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
     congr 1
     abel
   have e5 : ⟪f' x, y - x⟫_ℝ = ⟪y - x, f' x⟫_ℝ := real_inner_comm _ _
+  have h2 := hdesc
   rw [norm_sub_rev p x] at h2
   rw [e1] at h1
-  -- multiply by `γ`, and use `γ L ≤ 1`
+  -- multiply by `γ`
   have h1' := mul_le_mul_of_nonneg_left h1 hγ.le
   rw [mul_add, mul_sub, ← mul_assoc, mul_inv_cancel₀ hγ.ne', one_mul] at h1'
   have h2' := mul_le_mul_of_nonneg_left h2 hγ.le
-  have h3 : γ * (L / 2 * ‖x - p‖ ^ 2) ≤ ‖x - p‖ ^ 2 / 2 := by
-    nlinarith [sq_nonneg ‖x - p‖]
+  have h3 : γ * (‖x - p‖ ^ 2 / (2 * γ)) = ‖x - p‖ ^ 2 / 2 := by
+    field_simp
   rw [add_div' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
   nlinarith
+
+/-- **Fundamental inequality of the proximal gradient step** [Beck, Theorem 10.16][Beck] (with the
+roles of `x` and `y` exchanged, and `L = 1 / γ`), with no convexity of `f`: for `f` with an
+`L`-Lipschitz gradient `f'`, a proper lower semicontinuous convex `g`, a step `0 < γ ≤ 1 / L` and
+every `y` with `g y = s` finite, the step `x⁺` has `g x⁺ = r` finite and
+`f x⁺ + r ≤ f x + ⟪f' x, y - x⟫ + s + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)`. -/
+theorem proxGradStep_le_linearization (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L ≤ 1) (x : H)
+    {y : H} {s : ℝ} (hy : g y = s) :
+    ∃ r : ℝ, g (proxGradStep f' g γ x) = r ∧
+      f (proxGradStep f' g γ x) + r ≤ f x + ⟪f' x, y - x⟫_ℝ + s +
+        (‖x - y‖ ^ 2 - ‖proxGradStep f' g γ x - y‖ ^ 2) / (2 * γ) :=
+  proxGradStep_le_linearization_of_descent hg hglsc hgp hγ x
+    (descent_lemma_of_mul_le_one hf' hL hγ hγL x _) hy
+
+/-- **Fundamental inequality of the proximal gradient step under the sufficient decrease
+condition**, for convex `f`: if the step `x⁺` with step size `γ > 0` satisfies
+`f x⁺ ≤ f x + ⟪f' x, x⁺ - x⟫ + ‖x⁺ - x‖² / (2 γ)` [Beck, (10.20)][Beck], then for every `y` with
+`g y = s` finite, `g x⁺ = r` is finite and `f x⁺ + r ≤ f y + s + (‖x - y‖² - ‖x⁺ - y‖²) / (2 γ)`.
+This is [Beck, Theorem 10.16][Beck] with the linearization error dropped by convexity, as in the
+proof of [Beck, Theorem 10.21][Beck]; no Lipschitz constant is needed. -/
+theorem proxGradStep_le_of_descent (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) (hγ : 0 < γ) (x : H)
+    (hdesc : f (proxGradStep f' g γ x) ≤ f x + ⟪f' x, proxGradStep f' g γ x - x⟫_ℝ +
+      ‖proxGradStep f' g γ x - x‖ ^ 2 / (2 * γ))
+    {y : H} {s : ℝ} (hy : g y = s) :
+    ∃ r : ℝ, g (proxGradStep f' g γ x) = r ∧
+      f (proxGradStep f' g γ x) + r ≤
+        f y + s + (‖x - y‖ ^ 2 - ‖proxGradStep f' g γ x - y‖ ^ 2) / (2 * γ) := by
+  obtain ⟨r, hr, h⟩ := proxGradStep_le_linearization_of_descent hg hglsc hgp hγ x hdesc hy
+  refine ⟨r, hr, ?_⟩
+  have h3 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x))) y
+  rw [real_inner_comm] at h3
+  linarith
 
 /-- **Fundamental inequality of the proximal gradient step**: for convex `f` with an `L`-Lipschitz
 gradient `f'`, a proper lower semicontinuous convex `g`, a step `0 < γ ≤ 1 / L` and every `y` with
@@ -265,12 +320,9 @@ theorem proxGradStep_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f
     {y : H} {s : ℝ} (hy : g y = s) :
     ∃ r : ℝ, g (proxGradStep f' g γ x) = r ∧
       f (proxGradStep f' g γ x) + r ≤
-        f y + s + (‖x - y‖ ^ 2 - ‖proxGradStep f' g γ x - y‖ ^ 2) / (2 * γ) := by
-  obtain ⟨r, hr, h⟩ := proxGradStep_le_linearization hf' hL hg hglsc hgp hγ hγL x hy
-  refine ⟨r, hr, ?_⟩
-  have h3 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x))) y
-  rw [real_inner_comm] at h3
-  linarith
+        f y + s + (‖x - y‖ ^ 2 - ‖proxGradStep f' g γ x - y‖ ^ 2) / (2 * γ) :=
+  proxGradStep_le_of_descent hf hf' hg hglsc hgp hγ x
+    (descent_lemma_of_mul_le_one hf' hL hγ hγL x _) hy
 
 /-- **Sufficient decrease** of the proximal gradient step with a step `0 < γ ≤ 1 / L`:
 `F x⁺ ≤ F x - ‖x⁺ - x‖² / (2 γ)` for `F = f + g`, with no convexity of `f`
@@ -362,6 +414,68 @@ theorem ista_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn un
       | succ N ih => nlinarith [hstep N, sq_nonneg ‖x (N + 1) - xs‖]
     rw [hN, h0, mul_zero]
 
+/-- **Rate of the proximal gradient method with variable steps** under the sufficient decrease
+condition [Beck, Theorem 10.21][Beck] (there with constant steps or the backtracking procedure
+B2): for steps `γ k > 0`, the iteration `x (k + 1) = prox_{γ k g} (x k - γ k f' (x k))` such that
+every step satisfies `f (x (k + 1)) ≤ f (x k) + ⟪f' (x k), x (k + 1) - x k⟫ + ‖x (k + 1) - x k‖² /
+(2 γ k)` [Beck, (10.23)][Beck], and any `y` with `g y = s` finite,
+`f (x (N + 1)) + g (x (N + 1)) - (f y + s) ≤ ‖x 0 - y‖² / (2 ∑_{k ≤ N} γ k)`. No Lipschitz
+constant is needed; steps found by backtracking are bounded below
+(`ConvexAnalysis.ista_rate_backtrack` in `AcceleratedVariants.lean`). -/
+theorem ista_rate_of_descent (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {γ : ℕ → ℝ}
+    (hγ : ∀ k, 0 < γ k) {x : ℕ → H} (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (x k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (x k) + ⟪f' (x k), x (k + 1) - x k⟫_ℝ +
+      ‖x (k + 1) - x k‖ ^ 2 / (2 * γ k))
+    {y : H} {s : ℝ} (hy : g y = s) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f y + s) ≤ ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range (N + 1), γ k) := by
+  have hd : ∀ k, f (proxGradStep f' g (γ k) (x k)) ≤ f (x k) +
+      ⟪f' (x k), proxGradStep f' g (γ k) (x k) - x k⟫_ℝ +
+        ‖proxGradStep f' g (γ k) (x k) - x k‖ ^ 2 / (2 * γ k) := fun k ↦ by
+    rw [← hx k]
+    exact hdesc k
+  choose r hr hle using fun k ↦
+    proxGradStep_le_of_descent hf hf' hg hglsc hgp (hγ k) (x k) (hd k) hy
+  -- `r k` is the value of `g` at `x (k + 1)`
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  set a : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f y + s)
+  have hac : ∀ k, 2 * γ k * a k ≤ ‖x k - y‖ ^ 2 - ‖x (k + 1) - y‖ ^ 2 := by
+    intro k
+    have h := hle k
+    rw [← hx k] at h
+    have h' : a k ≤ (‖x k - y‖ ^ 2 - ‖x (k + 1) - y‖ ^ 2) / (2 * γ k) := by
+      simp only [a]
+      linarith
+    rw [le_div_iff₀ (by linarith [hγ k])] at h'
+    linarith
+  -- the values decrease
+  have ha : Antitone a := by
+    refine antitone_nat_of_succ_le fun k ↦ ?_
+    obtain ⟨r', hr', h⟩ := proxGradStep_le_linearization_of_descent hg hglsc hgp (hγ (k + 1))
+      (x (k + 1)) (hd (k + 1)) (hrk k)
+    rw [← hx (k + 1)] at hr' h
+    rw [EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))] at h
+    simp only [sub_self, inner_zero_right, add_zero, norm_zero] at h
+    have h0 : (0 ^ 2 - ‖x (k + 1 + 1) - x (k + 1)‖ ^ 2) / (2 * γ (k + 1)) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg ‖x (k + 1 + 1) - x (k + 1)‖])
+        (by linarith [hγ (k + 1)])
+    simp only [a]
+    linarith
+  have hsum : ∑ k ∈ range (N + 1), 2 * γ k * a k ≤ ‖x 0 - y‖ ^ 2 :=
+    (sum_le_sum fun k _ ↦ hac k).trans
+      ((sum_range_sub' (fun k ↦ ‖x k - y‖ ^ 2) (N + 1)).trans_le
+        (by linarith [sq_nonneg ‖x (N + 1) - y‖]))
+  have hN : ∑ k ∈ range (N + 1), 2 * γ k * a N ≤ ∑ k ∈ range (N + 1), 2 * γ k * a k :=
+    sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_left (ha (Nat.lt_succ_iff.1 (mem_range.1 hk)))
+      (by linarith [hγ k])
+  have hpos : 0 < ∑ k ∈ range (N + 1), γ k := sum_pos (fun k _ ↦ hγ k) nonempty_range_add_one
+  refine ⟨r N, hrk N, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  rw [← sum_mul, ← mul_sum] at hN
+  simp only [a] at hN
+  linarith
+
 /-- **Rate of the proximal gradient method** (ISTA) [Beck, Theorem 10.21][Beck] (there with the
 step `1 / L̄`, `L̄ ≥ L`): for a step `0 < γ ≤ 1 / L`, the iteration
 `x (k + 1) = prox_{γ g} (x k - γ f' (x k))` and any `y` with `g y = s` finite,
@@ -373,34 +487,12 @@ theorem ista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x
     (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {y : H} {s : ℝ} (hy : g y = s) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
       f (x (N + 1)) + r - (f y + s) ≤ ‖x 0 - y‖ ^ 2 / (2 * γ * (N + 1)) := by
-  have hstep := fun k ↦ proxGradStep_le hf hf' hL hg hglsc hgp hγ hγL (x k) hy
-  choose r hr hle using hstep
-  -- `r k` is the value of `g` at `x (k + 1)`
-  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
-  set a : ℕ → ℝ := fun k ↦ f (x (k + 1)) + r k - (f y + s)
-  set c : ℕ → ℝ := fun k ↦ ‖x k - y‖ ^ 2 / (2 * γ)
-  have hac : ∀ k, a k ≤ c k - c (k + 1) := by
-    intro k
-    have := hle k
-    rw [← hx k] at this
-    simp only [a, c]
-    rw [← sub_div]
-    linarith
-  have ha : ∀ k, a (k + 1) ≤ a k := by
-    intro k
-    obtain ⟨r', hr', hle'⟩ := proxGradStep_le_self hf' hL hg hglsc hgp hγ hγL (hrk k)
-    rw [← hx (k + 1)] at hr' hle'
-    rw [EReal.coe_injective (hr'.symm.trans (hrk (k + 1)))] at hle'
-    simp only [a]
-    have : 0 ≤ ‖x (k + 1 + 1) - x (k + 1)‖ ^ 2 / (2 * γ) := by positivity
-    linarith
-  have hc : ∀ k, 0 ≤ c k := fun k ↦ by positivity
-  have h := telescope_bound ha hac hc N
-  refine ⟨r N, hrk N, ?_⟩
-  rw [le_div_iff₀ (by positivity)]
-  simp only [a, c] at h
-  have e : ‖x 0 - y‖ ^ 2 / (2 * γ) * (2 * γ) = ‖x 0 - y‖ ^ 2 := div_mul_cancel₀ _ (by positivity)
-  nlinarith
+  obtain ⟨r, hr, h⟩ := ista_rate_of_descent (γ := fun _ ↦ γ) hf hf' hg hglsc hgp (fun _ ↦ hγ) hx
+    (fun k ↦ descent_lemma_of_mul_le_one hf' hL hγ hγL _ _) hy N
+  refine ⟨r, hr, h.trans_eq ?_⟩
+  rw [sum_const, card_range, nsmul_eq_mul]
+  push_cast
+  ring_nf
 
 /-- ISTA for a real-valued convex `g` (such as `λ ‖·‖₁`), with no `EReal` in the statement: for a
 step `0 < γ ≤ 1 / L`,
@@ -445,19 +537,6 @@ theorem proximalPoint_rate (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (h
     hg hglsc hgp hγ (by simp) (fun k ↦ by rw [hx k]; simp [proxGradStep]) hy N
   exact ⟨r, hr, by linarith⟩
 
-/-- The fundamental inequality for the step `1 / L`, the form used for FISTA. -/
-private theorem proxGradStep_inv_le (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
-    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (x : H) {y : H}
-    {s : ℝ} (hy : g y = s) :
-    ∃ r : ℝ, g (proxGradStep f' g L⁻¹ x) = r ∧
-      f (proxGradStep f' g L⁻¹ x) + r ≤
-        f y + s + L / 2 * (‖x - y‖ ^ 2 - ‖proxGradStep f' g L⁻¹ x - y‖ ^ 2) := by
-  obtain ⟨r, hr, h⟩ := proxGradStep_le hf hf' hL hg hglsc hgp (inv_pos.2 hL0)
-    (inv_mul_cancel₀ hL0.ne').le x hy
-  refine ⟨r, hr, h.trans_eq ?_⟩
-  field_simp
-
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] in
 /-- A minimizer `z` of `f + g` with `g z = s` finite has `f z + s ≤ f w + r` whenever `g w = r`. -/
 private theorem add_le_add_of_isMinOn {z : H}
@@ -466,24 +545,30 @@ private theorem add_le_add_of_isMinOn {z : H}
   have h1 := isMinOn_iff.1 h w (mem_univ w)
   rwa [hs, hw, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
 
-/-- The step of the Lyapunov argument for FISTA, for any comparison point `xs` with `g xs = s`
-finite: the energy decreases as soon as `(t (k + 1)² - t (k + 1)) v ≤ t k² v` for the gap
-`v = F (x (k + 1)) - F xs`. A minimizer gives `v ≥ 0`, equal weights give equality. -/
+/-- The step of the Lyapunov argument for FISTA with variable steps `γ k` that satisfy the
+sufficient decrease condition, for any comparison point `xs` with `g xs = s` finite: the energy
+`2 γ k t k² (F (x (k + 1)) - F xs) + ‖t k x (k + 1) - (t k - 1) x k - xs‖²` decreases as soon as
+`γ (k + 1) (t (k + 1)² - t (k + 1)) v ≤ γ k t k² v` for the gap `v = F (x (k + 1)) - F xs`. A
+minimizer gives `v ≥ 0`, equality of the weights makes the sign of `v` irrelevant. -/
 private theorem fista_lyapunov_succ_le_aux (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
-    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
-    {t : ℕ → ℝ} (ht1 : ∀ k, 1 ≤ t k) (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x y : ℕ → H} {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht1 : ∀ k, 1 ≤ t k)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (y k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * γ k))
     (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
     {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s) (k : ℕ)
-    (hv : (t (k + 1) ^ 2 - t (k + 1)) * (f (x (k + 1)) + r k - (f xs + s)) ≤
-      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s))) :
-    t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
-        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
-      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
-  have hx' : x (k + 2) = proxGradStep f' g L⁻¹ (y (k + 1)) := hx (k + 1)
+    (hv : γ (k + 1) * (t (k + 1) ^ 2 - t (k + 1)) * (f (x (k + 1)) + r k - (f xs + s)) ≤
+      γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s))) :
+    2 * γ (k + 1) * t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      2 * γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 := by
+  have hx' : x (k + 2) = proxGradStep f' g (γ (k + 1)) (y (k + 1)) := hx (k + 1)
   have hr' : g (x (k + 2)) = r (k + 1) := hr (k + 1)
   set T := t (k + 1)
+  set G := γ (k + 1)
+  have hG : 0 < G := hγ (k + 1)
   have hT : 0 < T := lt_of_lt_of_le one_pos (ht1 (k + 1))
   set θ := T⁻¹
   have hθ0 : 0 ≤ θ := inv_nonneg.2 hT.le
@@ -500,7 +585,12 @@ private theorem fista_lyapunov_succ_le_aux (hf : ConvexOn ℝ univ f)
     (sub_add_cancel 1 θ)
   simp only [smul_eq_mul] at hfz
   -- the fundamental inequality of the step from `y (k + 1)`, compared with `z`
-  obtain ⟨r', hr'', hle⟩ := proxGradStep_inv_le hf hf' hL0 hL hg hglsc hgp (y (k + 1)) hsz
+  have hd : f (proxGradStep f' g G (y (k + 1))) ≤ f (y (k + 1)) +
+      ⟪f' (y (k + 1)), proxGradStep f' g G (y (k + 1)) - y (k + 1)⟫_ℝ +
+        ‖proxGradStep f' g G (y (k + 1)) - y (k + 1)‖ ^ 2 / (2 * G) := by
+    rw [← hx']
+    exact hdesc (k + 1)
+  obtain ⟨r', hr'', hle⟩ := proxGradStep_le_of_descent hf hf' hg hglsc hgp hG (y (k + 1)) hd hsz
   rw [← hx'] at hr'' hle
   rw [EReal.coe_injective (hr''.symm.trans hr')] at hle
   -- `T (y (k + 1) - z)` and `T (x (k + 2) - z)` are the vectors of the two energies
@@ -515,24 +605,72 @@ private theorem fista_lyapunov_succ_le_aux (hf : ConvexOn ℝ univ f)
       linear_combination (norm := module) hTθ • (x (k + 1) - xs)
     rw [← e, norm_smul, Real.norm_of_nonneg hT.le, mul_pow]
   have hT2θ : T ^ 2 * θ = T := by rw [sq, mul_assoc, hTθ, mul_one]
-  have m1 := mul_le_mul_of_nonneg_left hle (sq_nonneg T)
-  have m3 := hv
+  have m1 := mul_le_mul_of_nonneg_left hle (by positivity : (0 : ℝ) ≤ 2 * G * T ^ 2)
   have hcomb : f z + sz ≤ (1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s) := by linarith
-  have m2 := mul_le_mul_of_nonneg_left hcomb (sq_nonneg T)
-  have e3 : T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
-      (T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s) := by
-    rw [mul_add, ← mul_assoc, ← mul_assoc, mul_sub, mul_one, hT2θ]
-  have e4 : T ^ 2 * (f z + sz + L / 2 * (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 2) - z‖ ^ 2)) =
-      T ^ 2 * (f z + sz) + L / 2 * (‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 -
+  have m2 := mul_le_mul_of_nonneg_left hcomb (by positivity : (0 : ℝ) ≤ 2 * G * T ^ 2)
+  have e3 : 2 * G * T ^ 2 * ((1 - θ) * (f (x (k + 1)) + r k) + θ * (f xs + s)) =
+      2 * G * ((T ^ 2 - T) * (f (x (k + 1)) + r k) + T * (f xs + s)) := by
+    linear_combination (2 * G * ((f xs + s) - (f (x (k + 1)) + r k))) * hT2θ
+  have e4 : 2 * G * T ^ 2 *
+      (f z + sz + (‖y (k + 1) - z‖ ^ 2 - ‖x (k + 2) - z‖ ^ 2) / (2 * G)) =
+      2 * G * T ^ 2 * (f z + sz) + (‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 -
         ‖T • x (k + 2) - (T - 1) • x (k + 1) - xs‖ ^ 2) := by
     rw [← hA, ← hB]
-    ring
+    field_simp
   linarith
+
+/-- `2 / L` times an inequality, scaled back by `L / 2`. -/
+private theorem fista_scale (hL0 : 0 < L) {T a b c : ℝ} (h : 2 * L⁻¹ * T * a + b ≤ c) :
+    T * a + L / 2 * b ≤ L / 2 * c := by
+  have h' := mul_le_mul_of_nonneg_left h (by positivity : (0 : ℝ) ≤ L / 2)
+  have e : L / 2 * (2 * L⁻¹ * T * a) = T * a := by field_simp
+  rw [mul_add, e] at h'
+  exact h'
+
+/-- The step of the Lyapunov argument scaled by `L / 2`, for the step `1 / L`. -/
+private theorem fista_scale_succ (hL0 : 0 < L) {T a b T' c d : ℝ}
+    (h : 2 * L⁻¹ * T * a + b ≤ 2 * L⁻¹ * T' * c + d) :
+    T * a + L / 2 * b ≤ T' * c + L / 2 * d := by
+  have h' := fista_scale hL0 h
+  have e : L / 2 * (2 * L⁻¹ * T' * c + d) = T' * c + L / 2 * d := by field_simp
+  rwa [e] at h'
+
+/-- The step `1 / L` satisfies the sufficient decrease condition. -/
+private theorem fista_descent_inv (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {x y : ℕ → H} (k : ℕ) :
+    f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * (fun _ ↦ L⁻¹) k) :=
+  descent_lemma_of_mul_le_one hf' hL (inv_pos.2 hL0) (inv_mul_cancel₀ hL0.ne').le _ _
+
+/-- **The Lyapunov function of FISTA with variable steps decreases** (the proof of
+[Beck, Theorem 10.34][Beck], there with backtracking): for steps `γ k > 0` that satisfy the
+sufficient decrease condition `f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫ +
+‖x (k + 1) - y k‖² / (2 γ k)` [Beck, (10.39)][Beck], momentum weights `t k ≥ 1` with
+`γ (k + 1) (t (k + 1)² - t (k + 1)) ≤ γ k t k²`, a minimizer `x⋆` of `F = f + g` and
+`r k = g (x (k + 1))`, the energy
+`2 γ k t k² (F (x (k + 1)) - F x⋆) + ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
+theorem fista_lyapunov_succ_le_of_descent (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x y : ℕ → H} {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, γ (k + 1) * (t (k + 1) ^ 2 - t (k + 1)) ≤ γ k * t k ^ 2)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (y k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * γ k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (k : ℕ) :
+    2 * γ (k + 1) * t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      2 * γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 :=
+  fista_lyapunov_succ_le_aux hf hf' hg hglsc hgp hγ ht1 hx hdesc hy hr hs k
+    (mul_le_mul_of_nonneg_right (htt k) (by linarith [add_le_add_of_isMinOn hmin hs (hr k)]))
 
 /-- **The Lyapunov function of FISTA decreases** (implicit in [Beck–Teboulle][BeckTeboulle2009];
 [BM, Fact 2.2][BM]): for the iteration of `fista_rate` with momentum weights `t k ≥ 1`,
 `t (k + 1)² - t (k + 1) ≤ t k²`, a minimizer `x⋆` of `F = f + g` and `r k = g (x (k + 1))`, the
-energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. -/
+energy `t k² (F (x (k + 1)) - F x⋆) + L / 2 ‖t k x (k + 1) - (t k - 1) x k - x⋆‖²` decreases. It
+is the case `γ k = 1 / L` of `fista_lyapunov_succ_le_of_descent`, scaled by `L / 2`. -/
 theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ}
@@ -545,8 +683,9 @@ theorem fista_lyapunov_succ_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradi
         L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
       t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
         L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 :=
-  fista_lyapunov_succ_le_aux hf hf' hL0 hL hg hglsc hgp ht1 hx hy hr hs k
-    (mul_le_mul_of_nonneg_right (htt k) (by linarith [add_le_add_of_isMinOn hmin hs (hr k)]))
+  fista_scale_succ hL0 (fista_lyapunov_succ_le_of_descent (γ := fun _ ↦ L⁻¹) hf hf' hg hglsc hgp
+    (fun _ ↦ inv_pos.2 hL0) ht1 (fun k ↦ mul_le_mul_of_nonneg_left (htt k) (inv_pos.2 hL0).le)
+    hx (fista_descent_inv hf' hL0 hL) hy hr hs hmin k)
 
 /-- **The Lyapunov function of FISTA decreases, for any comparison point**: if the momentum
 weights satisfy `t k ≥ 1` and `t (k + 1)² - t (k + 1) = t k²` (the Beck–Teboulle weights,
@@ -565,29 +704,58 @@ theorem fista_lyapunov_succ_le_of_sq_sub_eq (hf : ConvexOn ℝ univ f)
         L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - z‖ ^ 2 ≤
       t k ^ 2 * (f (x (k + 1)) + r k - (f z + s)) +
         L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - z‖ ^ 2 :=
-  fista_lyapunov_succ_le_aux hf hf' hL0 hL hg hglsc hgp ht1 hx hy hr hs k (by rw [htt k])
+  fista_scale_succ hL0 (fista_lyapunov_succ_le_aux (γ := fun _ ↦ L⁻¹) hf hf' hg hglsc hgp
+    (fun _ ↦ inv_pos.2 hL0) ht1 hx (fista_descent_inv hf' hL0 hL) hy hr hs k
+    (by rw [mul_assoc, mul_assoc, htt k]))
 
-/-- The induction behind `fista_lyapunov_le`, from the decrease of the energy. -/
+/-- The induction behind `fista_lyapunov_le_of_descent`, from the decrease of the energy. -/
 private theorem fista_lyapunov_le_aux (hf : ConvexOn ℝ univ f)
-    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
-    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
-    {t : ℕ → ℝ} (ht0 : t 0 = 1) (hy0 : y 0 = x 0)
-    (hx : ∀ k, x (k + 1) = proxGradStep f' g L⁻¹ (y k))
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x y : ℕ → H} {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht0 : t 0 = 1)
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (y k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * γ k))
     {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
-    (hstep : ∀ k, t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
-        L / 2 * ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
-      t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2) (k : ℕ) :
-    t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
-        L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 := by
+    (hstep : ∀ k, 2 * γ (k + 1) * t (k + 1) ^ 2 * (f (x (k + 2)) + r (k + 1) - (f xs + s)) +
+        ‖t (k + 1) • x (k + 2) - (t (k + 1) - 1) • x (k + 1) - xs‖ ^ 2 ≤
+      2 * γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2) (k : ℕ) :
+    2 * γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ ‖x 0 - xs‖ ^ 2 := by
   induction k with
   | zero =>
-    obtain ⟨r', hr', h⟩ := proxGradStep_inv_le hf hf' hL0 hL hg hglsc hgp (y 0) hs
+    have hd : f (proxGradStep f' g (γ 0) (y 0)) ≤ f (y 0) +
+        ⟪f' (y 0), proxGradStep f' g (γ 0) (y 0) - y 0⟫_ℝ +
+          ‖proxGradStep f' g (γ 0) (y 0) - y 0‖ ^ 2 / (2 * γ 0) := by
+      rw [← hx 0]
+      exact hdesc 0
+    obtain ⟨r', hr', h⟩ := proxGradStep_le_of_descent hf hf' hg hglsc hgp (hγ 0) (y 0) hd hs
     rw [← hx 0] at hr' h
     rw [EReal.coe_injective (hr'.symm.trans (hr 0)), hy0] at h
-    simp only [ht0, one_pow, one_mul, one_smul, sub_self, zero_smul, sub_zero]
+    simp only [ht0, one_pow, mul_one, one_smul, sub_self, zero_smul, sub_zero]
+    have h' : f (x 1) + r 0 - (f xs + s) ≤ (‖x 0 - xs‖ ^ 2 - ‖x 1 - xs‖ ^ 2) / (2 * γ 0) := by
+      simp only [zero_add] at h
+      linarith
+    rw [le_div_iff₀ (by linarith [hγ 0])] at h'
     linarith
   | succ k ih => exact (hstep k).trans ih
+
+/-- The Lyapunov function of FISTA with variable steps is at most `‖x 0 - x⋆‖²` if `t 0 = 1` and
+`y 0 = x 0` (the proof of [Beck, Theorem 10.34][Beck]). -/
+theorem fista_lyapunov_le_of_descent (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
+    (hgp : IsProper g) {x y : ℕ → H} {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht0 : t 0 = 1)
+    (ht1 : ∀ k, 1 ≤ t k) (htt : ∀ k, γ (k + 1) * (t (k + 1) ^ 2 - t (k + 1)) ≤ γ k * t k ^ 2)
+    (hy0 : y 0 = x 0) (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (y k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * γ k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k))
+    {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {xs : H} {s : ℝ} (hs : g xs = s)
+    (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (k : ℕ) :
+    2 * γ k * t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
+        ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ ‖x 0 - xs‖ ^ 2 :=
+  fista_lyapunov_le_aux hf hf' hg hglsc hgp hγ ht0 hy0 hx hdesc hr hs
+    (fista_lyapunov_succ_le_of_descent hf hf' hg hglsc hgp hγ ht1 htt hx hdesc hy hr hs hmin) k
 
 /-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - x⋆‖²` if `t 0 = 1` and
 `y 0 = x 0` [BM, Fact 2.2][BM]. -/
@@ -601,8 +769,9 @@ theorem fista_lyapunov_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt
     (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (k : ℕ) :
     t k ^ 2 * (f (x (k + 1)) + r k - (f xs + s)) +
         L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - xs‖ ^ 2 ≤ L / 2 * ‖x 0 - xs‖ ^ 2 :=
-  fista_lyapunov_le_aux hf hf' hL0 hL hg hglsc hgp ht0 hy0 hx hr hs
-    (fista_lyapunov_succ_le hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs hmin) k
+  fista_scale hL0 (fista_lyapunov_le_of_descent (γ := fun _ ↦ L⁻¹) hf hf' hg hglsc hgp
+    (fun _ ↦ inv_pos.2 hL0) ht0 ht1 (fun k ↦ mul_le_mul_of_nonneg_left (htt k) (inv_pos.2 hL0).le)
+    hy0 hx (fista_descent_inv hf' hL0 hL) hy hr hs hmin k)
 
 /-- The Lyapunov function of FISTA is at most `L / 2 ‖x 0 - z‖²` for every `z` with `g z = s`
 finite, if `t 0 = 1`, `t k ≥ 1`, `t (k + 1)² - t (k + 1) = t k²` and `y 0 = x 0`; `z` need not
@@ -617,8 +786,44 @@ theorem fista_lyapunov_le_of_sq_sub_eq (hf : ConvexOn ℝ univ f)
     {r : ℕ → ℝ} (hr : ∀ k, g (x (k + 1)) = r k) {z : H} {s : ℝ} (hs : g z = s) (k : ℕ) :
     t k ^ 2 * (f (x (k + 1)) + r k - (f z + s)) +
         L / 2 * ‖t k • x (k + 1) - (t k - 1) • x k - z‖ ^ 2 ≤ L / 2 * ‖x 0 - z‖ ^ 2 :=
-  fista_lyapunov_le_aux hf hf' hL0 hL hg hglsc hgp ht0 hy0 hx hr hs
-    (fista_lyapunov_succ_le_of_sq_sub_eq hf hf' hL0 hL hg hglsc hgp ht1 htt hx hy hr hs) k
+  fista_scale hL0 (fista_lyapunov_le_aux (γ := fun _ ↦ L⁻¹) hf hf' hg hglsc hgp
+    (fun _ ↦ inv_pos.2 hL0) ht0 hy0 hx (fista_descent_inv hf' hL0 hL) hr hs
+    (fun k ↦ fista_lyapunov_succ_le_aux hf hf' hg hglsc hgp (fun _ ↦ inv_pos.2 hL0) ht1 hx
+      (fista_descent_inv hf' hL0 hL) hy hr hs k (by rw [mul_assoc, mul_assoc, htt k])) k)
+
+/-- **Rate of FISTA with variable steps** ([Beck, Theorem 10.34][Beck], there with backtracking
+and the Beck–Teboulle weights): for steps `γ k > 0` that satisfy the sufficient decrease
+condition `f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫ + ‖x (k + 1) - y k‖² / (2 γ k)`
+[Beck, (10.39)][Beck] (no Lipschitz constant is assumed; steps `γ k ≤ 1 / L` satisfy it by
+`descent_lemma_of_mul_le_one`), momentum weights `t 0 = 1`, `t k ≥ 1`,
+`γ (k + 1) (t (k + 1)² - t (k + 1)) ≤ γ k t k²`, the iteration `y 0 = x 0`,
+`x (k + 1) = prox_{γ k g} (y k - γ k f' (y k))`,
+`y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
+`F (x (N + 1)) - F x⋆ ≤ ‖x 0 - x⋆‖² / (2 γ N t N²)` for a minimizer `x⋆` of `F = f + g`. Beck
+assumes nonincreasing steps and `t (k + 1)² - t (k + 1) ≤ t k²` (his `L k` nondecreasing), which
+imply the condition on `γ` and `t`; with `θ k = 1 / t k` it is the condition
+`(1 - θ (k + 1)) γ (k + 1) / θ (k + 1)² ≤ γ k / θ k²` of [Tseng2008, (15)][Tseng2008] for variable
+steps (`ConvexAnalysis.fista_rate_of_steps`). -/
+theorem fista_rate_of_descent (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {x y : ℕ → H}
+    {γ t : ℕ → ℝ} (hγ : ∀ k, 0 < γ k) (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
+    (htt : ∀ k, γ (k + 1) * (t (k + 1) ^ 2 - t (k + 1)) ≤ γ k * t k ^ 2) (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (y k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤ f (y k) + ⟪f' (y k), x (k + 1) - y k⟫_ℝ +
+      ‖x (k + 1) - y k‖ ^ 2 / (2 * γ k))
+    (hy : ∀ k, y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)) {xs : H}
+    {s : ℝ} (hs : g xs = s) (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f xs + s) ≤ ‖x 0 - xs‖ ^ 2 / (2 * γ N * t N ^ 2) := by
+  choose r hr using fun k ↦ exists_coe_proxGradStep hg hglsc hgp (hγ k) f' (y k)
+  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
+  have hE := fista_lyapunov_le_of_descent hf hf' hg hglsc hgp hγ ht0 ht1 htt hy0 hx hdesc hy hrk
+    hs hmin N
+  refine ⟨r N, hrk N, ?_⟩
+  have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
+  have hγN := hγ N
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg ‖t N • x (N + 1) - (t N - 1) • x N - xs‖]
 
 /-- **Rate of FISTA** ([Beck–Teboulle][BeckTeboulle2009]); the bound is in the proof of
 [Beck, Theorem 10.34][Beck], and [Beck, Remark 10.35][Beck] allows the weights below when also
@@ -627,7 +832,8 @@ weights `t 0 = 1`, `t k ≥ 1`, `t (k + 1)² - t (k + 1) ≤ t k²`, the iterati
 `x (k + 1) = prox_{g / L} (y k - f' (y k) / L)`,
 `y (k + 1) = x (k + 1) + ((t k - 1) / t (k + 1)) • (x (k + 1) - x k)` satisfies
 `F (x (N + 1)) - F x⋆ ≤ L ‖x 0 - x⋆‖² / (2 t N²)` for a minimizer `x⋆` of `F = f + g`. The Lyapunov
-function `fista_lyapunov_le` is at most `L / 2 ‖x 0 - x⋆‖²`. -/
+function `fista_lyapunov_le` is at most `L / 2 ‖x 0 - x⋆‖²`. This is the case `γ k = 1 / L` of
+`fista_rate_of_descent`. -/
 theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g) (hglsc : LowerSemicontinuous g)
     (hgp : IsProper g) {x y : ℕ → H} {t : ℕ → ℝ} (ht0 : t 0 = 1) (ht1 : ∀ k, 1 ≤ t k)
@@ -637,13 +843,11 @@ theorem fista_rate (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (f' 
     {s : ℝ} (hs : g xs = s) (hmin : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (N : ℕ) :
     ∃ r : ℝ, g (x (N + 1)) = r ∧
       f (x (N + 1)) + r - (f xs + s) ≤ L * ‖x 0 - xs‖ ^ 2 / (2 * t N ^ 2) := by
-  choose r hr using fun k ↦ exists_coe_proxGradStep hg hglsc hgp (inv_pos.2 hL0) f' (y k)
-  have hrk : ∀ k, g (x (k + 1)) = r k := fun k ↦ (hx k).symm ▸ hr k
-  have hE := fista_lyapunov_le hf hf' hL0 hL hg hglsc hgp ht0 ht1 htt hy0 hx hy hrk hs hmin N
-  refine ⟨r N, hrk N, ?_⟩
-  have htN : 0 < t N := lt_of_lt_of_le one_pos (ht1 N)
-  rw [le_div_iff₀ (by positivity)]
-  linarith [mul_nonneg hL0.le (sq_nonneg ‖t N • x (N + 1) - (t N - 1) • x N - xs‖)]
+  obtain ⟨r, hr, h⟩ := fista_rate_of_descent (γ := fun _ ↦ L⁻¹) hf hf' hg hglsc hgp
+    (fun _ ↦ inv_pos.2 hL0) ht0 ht1 (fun k ↦ mul_le_mul_of_nonneg_left (htt k) (inv_pos.2 hL0).le)
+    hy0 hx (fista_descent_inv hf' hL0 hL) hy hs hmin N
+  refine ⟨r, hr, h.trans_eq ?_⟩
+  field_simp
 
 /-- **Rate of FISTA against any comparison point**: with momentum weights `t 0 = 1`, `t k ≥ 1`
 and `t (k + 1)² - t (k + 1) = t k²` (the Beck–Teboulle weights), the iteration of `fista_rate`

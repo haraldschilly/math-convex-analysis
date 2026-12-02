@@ -131,7 +131,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   MFCQ or LICQ, differentiability for the active inequality constraints, continuity for the inactive ones; twice
   differentiability at `x` (differentiability near `x` plus differentiability of `fderiv` at `x`) for the active
   constraints in the second-order necessary conditions and for those with `λ i ≠ 0` in the sufficient ones.
-- Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
+- Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`. Variable steps
+  are a sequence `γ k`; results that need only the sufficient decrease condition at the steps take it as hypothesis
+  (`_of_descent`), and backtracking is the hypothesis `γ (k + 1) = backtrack (P (k + 1)) (γ k) β` with the condition
+  as a predicate on the step (`ProxGradSufficientDecrease f f' g x`).
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
   methods iterate them, projected where needed.
