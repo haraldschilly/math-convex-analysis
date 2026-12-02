@@ -282,6 +282,28 @@ theorem tendsto_of_tendsto_toWeakSpace [ProperSpace E] {x : ℕ → E} {z : E}
   rw [tendsto_toWeakSpace_unique h1 h2] at ha
   exact ha
 
+/-- A weakly convergent sequence in a finite-dimensional subspace `W` converges in norm (`E` itself
+may be infinite-dimensional). -/
+theorem tendsto_of_tendsto_toWeakSpace_of_forall_mem {W : Submodule ℝ E} [FiniteDimensional ℝ W]
+    {x : ℕ → E} {z : E} (hW : ∀ k, x k ∈ W)
+    (h : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) atTop (𝓝 (toWeakSpace ℝ E z))) :
+    Tendsto x atTop (𝓝 z) := by
+  set u : ℕ → W := fun k ↦ ⟨x k, hW k⟩
+  have hb : IsBounded (range u) := by
+    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace h)
+    exact isBounded_iff_forall_norm_le.2 ⟨C, by rintro _ ⟨k, rfl⟩; exact hC _ ⟨k, rfl⟩⟩
+  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  obtain ⟨a, -, φ, hφ, ha⟩ := tendsto_subseq_of_bounded hb (x := fun n ↦ u (ns n))
+    fun n ↦ mem_range_self _
+  refine ⟨φ, ?_⟩
+  have ha' : Tendsto (fun n ↦ x (ns (φ n))) atTop (𝓝 (a : E)) :=
+    (continuous_subtypeVal.tendsto a).comp ha
+  have h1 := tendsto_toWeakSpace_of_tendsto ha'
+  have h2 : Tendsto (fun n ↦ toWeakSpace ℝ E (x (ns (φ n)))) atTop (𝓝 (toWeakSpace ℝ E z)) :=
+    (h.comp hns).comp hφ.tendsto_atTop
+  rw [tendsto_toWeakSpace_unique h1 h2] at ha'
+  exact ha'
+
 end Normed
 
 section Hilbert

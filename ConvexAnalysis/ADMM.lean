@@ -45,7 +45,8 @@ method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the conve
   (`ConvexAnalysis.ConvexFun.exists_isMinOn_add_norm_sq_neg_id`).
 * `ConvexAnalysis.zero_mem_admmDualOp_add_iff`: the zeros of the sum of the two dual operators
   are the Lagrange multipliers. A Kuhn–Tucker point `(x, z, y)` gives a primal solution
-  (`ConvexAnalysis.isMinOn_add_of_eq_of_kkt`) and a solution of the dual problem
+  (`ConvexAnalysis.isMinOn_add_of_eq_of_kkt`, from the Lagrangian bound
+  `ConvexAnalysis.add_sub_inner_le_of_kkt`) and a solution of the dual problem
   `max ConvexAnalysis.admmDual f g A B c` with zero gap (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`).
   Conversely every `y'` with `0 ∈ ∂φ_g y' + ∂φ_f y'` is a Lagrange multiplier for the primal part
   `(x, z)` of every Kuhn–Tucker point
@@ -59,7 +60,8 @@ method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the conve
   point `(x⋆, z⋆, y⋆)` exists, the multipliers `y k` converge weakly to a Lagrange multiplier `y'`
   of `(x⋆, z⋆)`, `A x k` and `c - B z k` converge weakly to the same `u` with
   `u ∈ ∂φ_g y'`, `-u ∈ ∂φ_f y'`, the residuals `A x k + B z k - c` and `B z (k + 1) - B z k` tend
-  to `0`, and `f (x k) + g (z k)` tends to the optimal value; if `K` is finite-dimensional, in
+  to `0`, and `f (x k) + g (z k)` tends to the optimal value (squeezed by
+  `ConvexAnalysis.tendsto_add_of_hasSubgradientAt_of_kkt`); if `K` is finite-dimensional, in
   norm (`ConvexAnalysis.admm_exists_tendsto`). If the subproblems are solvable for every
   right-hand side, there is a Kuhn–Tucker point `(x', z', y')` with `A x k ⇀ A x'` and
   `B z k ⇀ B z'` (`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_solvable`).
@@ -84,7 +86,7 @@ with `s = ρ / (1 + ρ)` (for `k ≥ 1`), a Kuhn–Tucker point is `(0, 0, 0)`, 
 which is not `B z` for any `z` in the cone.
 
 The case `min f x + g (L x)` is `A = L`, `B = -id`, `c = 0`. The primal iterates need not converge
-without further assumptions; for injective `A` and `B` and finite-dimensional `K` they do
+without further assumptions; for injective `A` and `B` on finite-dimensional `H` and `G` they do
 (`ConvexAnalysis.admm_exists_tendsto_of_injective` in `ConvexAnalysis/ADMMStep.lean`, which also
 treats dual steps `τ ρ`, `0 < τ < (1 + √5) / 2`). Relaxed, linearized and proximal variants and the
 ergodic `O(1 / k)` rate of [Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
@@ -379,6 +381,42 @@ theorem zero_mem_admmDualOp_add_iff [CompleteSpace G] {A : H →L[ℝ] K} {B : G
     rw [← h]
     abel
 
+/-- **The subgradient inequalities of `f` and `g`, added**: if `-A† p ∈ ∂f x₀` and
+`-B† q ∈ ∂g z₀`, then `f x₀ + g z₀ - ⟪A u - A x₀, p⟫ - ⟪B v - B z₀, q⟫ ≤ f u + g v` for all `u`,
+`v`. -/
+theorem add_sub_inner_le_of_hasSubgradientAt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K}
+    {x₀ : H} {z₀ : G} {p q : K} (hp : HasSubgradientAt f (-((A†) p)) x₀)
+    (hq : HasSubgradientAt g (-((B†) q)) z₀) (u : H) (v : G) :
+    f x₀ + g z₀ + ((-⟪A u - A x₀, p⟫_ℝ - ⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) ≤ f u + g v := by
+  obtain ⟨s, hs⟩ := hp.exists_coe
+  obtain ⟨t, ht⟩ := hq.exists_coe
+  have h1 := (hasSubgradientAt_iff_of_eq_coe hs).1 hp u
+  have h2 := (hasSubgradientAt_iff_of_eq_coe ht).1 hq v
+  rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, map_sub] at h1
+  rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, map_sub] at h2
+  rw [hs, ht]
+  calc ((s : ℝ) : EReal) + t + ((-⟪A u - A x₀, p⟫_ℝ - ⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) =
+      ((s + -⟪A u - A x₀, p⟫_ℝ : ℝ) : EReal) + ((t + -⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) := by
+        norm_cast
+        ring_nf
+    _ ≤ f u + g v := add_le_add h1 h2
+
+/-- **The Lagrangian bound of a Kuhn–Tucker point** `(x, z, y)` of `min f x + g z` subject to
+`A x + B z = c`: `f x + g z - ⟪A u + B v - c, y⟫ ≤ f u + g v` for all `u`, `v`, that is,
+`(x, z)` minimizes the Lagrangian `f u + g v + ⟪A u + B v - c, y⟫`. No convexity is needed. -/
+theorem add_sub_inner_le_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y : K}
+    {x : H} {z : G} (hx : HasSubgradientAt f (-((A†) y)) x)
+    (hz : HasSubgradientAt g (-((B†) y)) z) (hc : A x + B z = c) (u : H) (v : G) :
+    f x + g z + ((-⟪A u + B v - c, y⟫_ℝ : ℝ) : EReal) ≤ f u + g v := by
+  have h := add_sub_inner_le_of_hasSubgradientAt hx hz u v
+  have e : -⟪A u - A x, y⟫_ℝ - ⟪B v - B z, y⟫_ℝ = -⟪A u + B v - c, y⟫_ℝ := by
+    have e' : A u + B v - c = (A u - A x) + (B v - B z) := by
+      rw [← hc]
+      abel
+    rw [e', inner_add_left]
+    ring
+  rwa [e] at h
+
 /-- A **Kuhn–Tucker point** `(x, z, y)` of `min f x + g z` subject to `A x + B z = c` gives a
 minimizer `(x, z)`: no convexity or qualification is needed. -/
 theorem isMinOn_add_of_eq_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y : K}
@@ -386,26 +424,8 @@ theorem isMinOn_add_of_eq_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G �
     (hz : HasSubgradientAt g (-((B†) y)) z) (hc : A x + B z = c) :
     IsMinOn (fun p : H × G ↦ f p.1 + g p.2) {p | A p.1 + B p.2 = c} (x, z) := by
   rintro ⟨x', z'⟩ (hc' : A x' + B z' = c)
-  obtain ⟨a, ha⟩ := hx.exists_coe
-  obtain ⟨b, hb⟩ := hz.exists_coe
-  have h1 := hx.le x'
-  have h2 := hz.le z'
-  rw [ha] at h1
-  rw [hb] at h2
-  change f x + g z ≤ f x' + g z'
-  rw [ha, hb]
-  have e : ⟪x' - x, -((A†) y)⟫_ℝ + ⟪z' - z, -((B†) y)⟫_ℝ = 0 := by
-    rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      ContinuousLinearMap.adjoint_inner_right, ← neg_add, ← inner_add_left, map_sub, map_sub,
-      show A x' - A x + (B z' - B z) = (A x' + B z') - (A x + B z) by abel, hc', hc, sub_self,
-      inner_zero_left, neg_zero]
-  calc ((a : EReal) + b) = ((a + ⟪x' - x, -((A†) y)⟫_ℝ : ℝ) : EReal) +
-        ((b + ⟪z' - z, -((B†) y)⟫_ℝ : ℝ) : EReal) := by
-          rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_eq_coe_iff]
-          linarith
-    _ ≤ f x' + g z' := by
-      rw [EReal.coe_add a, EReal.coe_add b]
-      exact add_le_add h1 h2
+  have h := add_sub_inner_le_of_kkt hx hz hc x' z'
+  rwa [hc', sub_self, inner_zero_left, neg_zero, EReal.coe_zero, add_zero] at h
 
 /-- The **dual function** of `min f x + g z` subject to `A x + B z = c`,
 `q y = -f* (-A† y) - g* (-B† y) - ⟪c, y⟫` [Beck, (15.2)][Beck], the infimum over `x`, `z` of the
@@ -511,6 +531,39 @@ variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {
   {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ : ℝ}
 
 omit [CompleteSpace G] in
+/-- The optimality condition of the `x`-step of ADMM, written with `y k` and for any update of the
+multipliers: `-A† (y k + ρ (A x (k + 1) + B z k - c)) ∈ ∂f (x (k + 1))`. -/
+theorem admm_hasSubgradientAt_fst_of_isMinOn (hf : ConvexFun f) (hfp : IsProper f) (hρ : 0 < ρ)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u +
+      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1))) (k : ℕ) :
+    HasSubgradientAt f (-((A†) (y k + ρ • (A (x (k + 1)) + B (z k) - c)))) (x (k + 1)) := by
+  have h := hf.hasSubgradientAt_of_isMinOn_add_norm_sq hfp A (w := B (z k) - c + ρ⁻¹ • y k)
+    (by simpa only [add_sub_assoc, add_assoc] using hx k)
+  have e : y k + ρ • (A (x (k + 1)) + B (z k) - c) =
+      ρ • (A (x (k + 1)) + (B (z k) - c + ρ⁻¹ • y k)) := by
+    rw [smul_add, smul_add, smul_inv_smul₀ hρ.ne']
+    module
+  rwa [e, map_smul]
+
+omit [CompleteSpace H] in
+/-- The optimality condition of the `z`-step of ADMM, written with `y k` and for any update of the
+multipliers: `-B† (y k + ρ (A x (k + 1) + B z (k + 1) - c)) ∈ ∂g (z (k + 1))`. -/
+theorem admm_hasSubgradientAt_snd_of_isMinOn (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
+    (hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
+    (k : ℕ) :
+    HasSubgradientAt g (-((B†) (y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)))) (z (k + 1)) := by
+  have e' : ∀ v, A (x (k + 1)) + B v - c + ρ⁻¹ • y k =
+      B v + (A (x (k + 1)) - c + ρ⁻¹ • y k) := fun v ↦ by abel
+  have h := hg.hasSubgradientAt_of_isMinOn_add_norm_sq hgp B (w := A (x (k + 1)) - c + ρ⁻¹ • y k)
+    (by simpa only [e'] using hz k)
+  have e : y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c) =
+      ρ • (B (z (k + 1)) + (A (x (k + 1)) - c + ρ⁻¹ • y k)) := by
+    rw [smul_add, smul_add, smul_inv_smul₀ hρ.ne']
+    module
+  rwa [e, map_smul]
+
+omit [CompleteSpace G] in
 /-- The optimality condition of the `x`-step of ADMM:
 `-A† (y (k + 1) + ρ (B z k - B z (k + 1))) ∈ ∂f (x (k + 1))` ([Beck, (15.15)][Beck] with `G = 0`,
 written with `y (k + 1)`). -/
@@ -519,13 +572,11 @@ theorem admm_hasSubgradientAt_fst (hf : ConvexFun f) (hfp : IsProper f) (hρ : 0
       ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
     (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)) (k : ℕ) :
     HasSubgradientAt f (-((A†) (y (k + 1) + ρ • (B (z k) - B (z (k + 1)))))) (x (k + 1)) := by
-  have h := hf.hasSubgradientAt_of_isMinOn_add_norm_sq hfp A (w := B (z k) - c + ρ⁻¹ • y k)
-    (by simpa only [add_sub_assoc, add_assoc] using hx k)
-  have e : y (k + 1) + ρ • (B (z k) - B (z (k + 1))) =
-      ρ • (A (x (k + 1)) + (B (z k) - c + ρ⁻¹ • y k)) := by
-    rw [hy k, smul_add, smul_add, smul_inv_smul₀ hρ.ne']
+  have e : y (k + 1) + ρ • (B (z k) - B (z (k + 1))) = y k + ρ • (A (x (k + 1)) + B (z k) - c) := by
+    rw [hy k]
     module
-  rwa [e, map_smul]
+  rw [e]
+  exact admm_hasSubgradientAt_fst_of_isMinOn hf hfp hρ hx k
 
 omit [CompleteSpace H] in
 /-- The optimality condition of the `z`-step of ADMM: `-B† y (k + 1) ∈ ∂g (z (k + 1))`
@@ -535,14 +586,71 @@ theorem admm_hasSubgradientAt_snd (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0
       ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
     (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)) (k : ℕ) :
     HasSubgradientAt g (-((B†) (y (k + 1)))) (z (k + 1)) := by
-  have e' : ∀ v, A (x (k + 1)) + B v - c + ρ⁻¹ • y k =
-      B v + (A (x (k + 1)) - c + ρ⁻¹ • y k) := fun v ↦ by abel
-  have h := hg.hasSubgradientAt_of_isMinOn_add_norm_sq hgp B (w := A (x (k + 1)) - c + ρ⁻¹ • y k)
-    (by simpa only [e'] using hz k)
-  have e : y (k + 1) = ρ • (B (z (k + 1)) + (A (x (k + 1)) - c + ρ⁻¹ • y k)) := by
-    rw [hy k, smul_add, smul_add, smul_inv_smul₀ hρ.ne']
-    module
-  rwa [e, map_smul]
+  rw [hy k]
+  exact admm_hasSubgradientAt_snd_of_isMinOn hg hgp hρ hz k
+
+/-- **Convergence of the values along subgradient pairs**: if `(x⋆, z⋆, y⋆)` is a Kuhn–Tucker
+point, `-A† p k ∈ ∂f (x' k)`, `-B† q k ∈ ∂g (z' k)`, the residuals `A x' k + B z' k - c` and
+`p k - q k` tend to `0`, and `q k` and `B z' k` are bounded, then `f (x' k) + g (z' k)` tends to
+the optimal value `f x⋆ + g z⋆`. The values are squeezed between the Lagrangian bound of the
+Kuhn–Tucker point (`ConvexAnalysis.add_sub_inner_le_of_kkt`) and the subgradient inequalities at
+`(x' k, z' k)` (`ConvexAnalysis.add_sub_inner_le_of_hasSubgradientAt`), as in
+[Boyd–Parikh–Chu–Peleato–Eckstein][BoydParikhChuPeleatoEckstein2011]. -/
+theorem tendsto_add_of_hasSubgradientAt_of_kkt {x' : ℕ → H} {z' : ℕ → G} {p q : ℕ → K}
+    {Mq MB : ℝ} (hp : ∀ k, HasSubgradientAt f (-((A†) (p k))) (x' k))
+    (hq : ∀ k, HasSubgradientAt g (-((B†) (q k))) (z' k))
+    (hr : Tendsto (fun k ↦ A (x' k) + B (z' k) - c) atTop (𝓝 0))
+    (hpq : Tendsto (fun k ↦ p k - q k) atTop (𝓝 0)) (hqM : ∀ k, ‖q k‖ ≤ Mq)
+    {xs : H} {zs : G} {ys : K} (hBM : ∀ k, ‖B (z' k) - B zs‖ ≤ MB)
+    (hxs : HasSubgradientAt f (-((A†) ys)) xs) (hzs : HasSubgradientAt g (-((B†) ys)) zs)
+    (hcs : A xs + B zs = c) :
+    Tendsto (fun k ↦ f (x' k) + g (z' k)) atTop (𝓝 (f xs + g zs)) := by
+  choose a ha using fun k ↦ (hp k).exists_coe
+  choose b hb using fun k ↦ (hq k).exists_coe
+  obtain ⟨s, hs⟩ := hxs.exists_coe
+  obtain ⟨t, ht⟩ := hzs.exists_coe
+  obtain ⟨Mr, hMr⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hr)
+  have hAM : ∀ k, ‖A xs - A (x' k)‖ ≤ Mr + MB := fun k ↦ by
+    have e : A xs - A (x' k) = -(A (x' k) + B (z' k) - c) + (B (z' k) - B zs) := by
+      rw [← hcs]
+      abel
+    rw [e]
+    exact (norm_add_le _ _).trans (add_le_add (by rw [norm_neg]; exact hMr _ ⟨k, rfl⟩) (hBM k))
+  have hlow : ∀ k, s + t + -⟪A (x' k) + B (z' k) - c, ys⟫_ℝ ≤ a k + b k := fun k ↦ by
+    have h := add_sub_inner_le_of_kkt hxs hzs hcs (x' k) (z' k)
+    rw [hs, ht, ha, hb] at h
+    exact_mod_cast h
+  have hup : ∀ k, a k + b k ≤ s + t - (⟪q k, A (x' k) + B (z' k) - c⟫_ℝ -
+      ⟪A xs - A (x' k), p k - q k⟫_ℝ) := fun k ↦ by
+    have h := add_sub_inner_le_of_hasSubgradientAt (hp k) (hq k) xs zs
+    rw [hs, ht, ha, hb] at h
+    have h' : a k + b k + (-⟪A xs - A (x' k), p k⟫_ℝ - ⟪B zs - B (z' k), q k⟫_ℝ) ≤ s + t := by
+      exact_mod_cast h
+    have e : -⟪A xs - A (x' k), p k⟫_ℝ - ⟪B zs - B (z' k), q k⟫_ℝ =
+        ⟪q k, A (x' k) + B (z' k) - c⟫_ℝ - ⟪A xs - A (x' k), p k - q k⟫_ℝ := by
+      have e' : A (x' k) + B (z' k) - c = -((A xs - A (x' k)) + (B zs - B (z' k))) := by
+        rw [← hcs]
+        abel
+      have alg : ∀ a b p q : K, -⟪a, p⟫_ℝ - ⟪b, q⟫_ℝ = ⟪q, -(a + b)⟫_ℝ - ⟪a, p - q⟫_ℝ := by
+        intro a b p q
+        rw [inner_neg_right, inner_add_right, inner_sub_right, real_inner_comm q a,
+          real_inner_comm q b]
+        ring
+      rw [e']
+      exact alg _ _ _ _
+    linarith
+  have hL : Tendsto (fun k ↦ s + t + -⟪A (x' k) + B (z' k) - c, ys⟫_ℝ) atTop (𝓝 (s + t)) := by
+    have h := ((hr.inner (tendsto_const_nhds (x := ys))).neg).const_add (s + t)
+    rwa [inner_zero_left, neg_zero, add_zero] at h
+  have hU : Tendsto (fun k ↦ s + t - (⟪q k, A (x' k) + B (z' k) - c⟫_ℝ -
+      ⟪A xs - A (x' k), p k - q k⟫_ℝ)) atTop (𝓝 (s + t)) := by
+    have h := ((tendsto_inner_zero_of_norm_le hqM hr).sub
+      (tendsto_inner_zero_of_norm_le hAM hpq)).const_sub (s + t)
+    rwa [sub_zero, sub_zero] at h
+  have hab := tendsto_of_tendsto_of_tendsto_of_le_of_le hL hU hlow hup
+  have h := (continuous_coe_real_ereal.tendsto _).comp hab
+  rw [hs, ht, ← EReal.coe_add]
+  exact h.congr fun k ↦ by simp only [Function.comp_apply, EReal.coe_add, ha, hb]
 
 /-- The common core of `ConvexAnalysis.admm_douglasRachfordStep` and
 `ConvexAnalysis.admm_douglasRachfordStep_subdifferential`: the Douglas–Rachford step of monotone
@@ -749,7 +857,7 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hg : ConvexFun g) (h
     abel
   have hdz : Tendsto (fun k ↦ B (z (k + 1)) - B (z k)) atTop (𝓝 0) :=
     (tendsto_add_atTop_iff_nat (f := fun k ↦ B (z (k + 1)) - B (z k)) 1).1 hdz2
-  -- the objective values: bounds
+  -- bounds
   obtain ⟨My, hMy⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hy1)
   obtain ⟨MW, hMW⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto_toWeakSpace hWz)
   have hBz : ∀ k, ‖B (z (k + 1)) - B zs‖ ≤ ‖c‖ + ρ⁻¹ * (MW + My) + ‖B zs‖ := fun k ↦ by
@@ -762,66 +870,14 @@ theorem admm_exists_tendsto_toWeakSpace (hf : ConvexFun f) (hg : ConvexFun g) (h
       _ ≤ _ := by
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hρ.le)]
         gcongr
-  have sfx := admm_hasSubgradientAt_fst hf hfp hρ hx hy
-  have sgz := admm_hasSubgradientAt_snd hg hgp hρ hz hy
-  choose a ha using fun k ↦ (sfx k).exists_coe
-  choose b hb using fun k ↦ (sgz k).exists_coe
-  obtain ⟨p, hp⟩ := hxs.exists_coe
-  obtain ⟨q, hq⟩ := hzs.exists_coe
-  set r1 : ℕ → K := fun k ↦ A (x (k + 1)) + B (z (k + 1)) - c
-  set d : ℕ → K := fun k ↦ B (z k) - B (z (k + 1))
-  have hlow : ∀ k, p + q - ⟪r1 k, ys⟫_ℝ ≤ a k + b k := fun k ↦ by
-    have h1 := (hasSubgradientAt_iff_of_eq_coe hp).1 hxs (x (k + 1))
-    have h2 := (hasSubgradientAt_iff_of_eq_coe hq).1 hzs (z (k + 1))
-    rw [ha, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right] at h1
-    rw [hb, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right] at h2
-    have e : r1 k = A (x (k + 1) - xs) + B (z (k + 1) - zs) := by
-      simp only [r1, map_sub, ← hcs]
-      abel
-    rw [e, inner_add_left]
-    linarith
-  have hup : ∀ k, a k + b k ≤
-      p + q - ⟪r1 k, y (k + 1)⟫_ℝ - ρ * ⟪r1 k, d k⟫_ℝ + ρ * ⟪B (z (k + 1)) - B zs, d k⟫_ℝ :=
-    fun k ↦ by
-    have h1 := (hasSubgradientAt_iff_of_eq_coe (ha k)).1 (sfx k) xs
-    have h2 := (hasSubgradientAt_iff_of_eq_coe (hb k)).1 (sgz k) zs
-    rw [hp, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right] at h1
-    rw [hq, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right] at h2
-    have e1 : A (xs - x (k + 1)) = -r1 k + (B (z (k + 1)) - B zs) := by
-      simp only [r1, map_sub, ← hcs]
-      abel
-    have e2 : B (zs - z (k + 1)) = -(B (z (k + 1)) - B zs) := by rw [map_sub, neg_sub]
-    rw [e1, inner_add_right, inner_add_left, inner_add_left, inner_smul_right, inner_smul_right,
-      inner_neg_left, inner_neg_left] at h1
-    rw [e2, inner_neg_left] at h2
-    simp only [d] at h1 ⊢
-    linarith
-  -- the objective values: limits
-  have hd : Tendsto d atTop (𝓝 0) := by
-    have h := hdz.neg
-    rw [neg_zero] at h
-    exact h.congr fun k ↦ by simp only [d, neg_sub]
-  have hL : Tendsto (fun k ↦ p + q - ⟪r1 k, ys⟫_ℝ) atTop (𝓝 (p + q)) := by
-    have h := (hr1.inner (tendsto_const_nhds (x := ys))).const_sub (p + q)
-    rwa [inner_zero_left, sub_zero] at h
-  have hU : Tendsto (fun k ↦ p + q - ⟪r1 k, y (k + 1)⟫_ℝ - ρ * ⟪r1 k, d k⟫_ℝ +
-      ρ * ⟪B (z (k + 1)) - B zs, d k⟫_ℝ) atTop (𝓝 (p + q)) := by
-    have h1 : Tendsto (fun k ↦ ⟪r1 k, y (k + 1)⟫_ℝ) atTop (𝓝 0) := by
-      have h := tendsto_inner_zero_of_norm_le (fun k ↦ hMy _ ⟨k, rfl⟩) hr1
-      exact h.congr fun k ↦ real_inner_comm _ _
-    have h2 : Tendsto (fun k ↦ ⟪r1 k, d k⟫_ℝ) atTop (𝓝 0) := by
-      have h := Filter.Tendsto.inner (𝕜 := ℝ) hr1 hd
-      rwa [inner_zero_left] at h
-    have h3 : Tendsto (fun k ↦ ⟪B (z (k + 1)) - B zs, d k⟫_ℝ) atTop (𝓝 0) :=
-      tendsto_inner_zero_of_norm_le hBz hd
-    have h := (((h1.const_sub (p + q)).sub (h2.const_mul ρ)).add (h3.const_mul ρ))
-    simpa using h
-  have hab : Tendsto (fun k ↦ a k + b k) atTop (𝓝 (p + q)) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le hL hU hlow hup
-  have hobj : Tendsto (fun k ↦ f (x (k + 1)) + g (z (k + 1))) atTop (𝓝 (f xs + g zs)) := by
-    have h := (continuous_coe_real_ereal.tendsto _).comp hab
-    rw [hp, hq, ← EReal.coe_add]
-    exact h.congr fun k ↦ by simp only [Function.comp_apply, EReal.coe_add, ha, hb]
+  have hpq : Tendsto (fun k ↦ y (k + 1) + ρ • (B (z k) - B (z (k + 1))) - y (k + 1)) atTop
+      (𝓝 0) := by
+    have h := hdz.const_smul (-ρ)
+    rw [smul_zero] at h
+    exact h.congr fun k ↦ by rw [add_sub_cancel_left, neg_smul, ← smul_neg, neg_sub]
+  have hobj : Tendsto (fun k ↦ f (x (k + 1)) + g (z (k + 1))) atTop (𝓝 (f xs + g zs)) :=
+    tendsto_add_of_hasSubgradientAt_of_kkt (admm_hasSubgradientAt_fst hf hfp hρ hx hy)
+      (admm_hasSubgradientAt_snd hg hgp hρ hz hy) hr1 hpq (fun k ↦ hMy _ ⟨k, rfl⟩) hBz hxs hzs hcs
   -- the Lagrange multiplier
   have hkkt :=
     hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm hxs hzs hcs hu.1 hu.2

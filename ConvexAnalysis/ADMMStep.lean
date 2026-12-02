@@ -17,16 +17,20 @@ The **alternating direction method of multipliers** for `min f x + g z` subject 
 * `z (k + 1) ∈ argmin g + (ρ / 2) ‖A x (k + 1) + B · - c + y k / ρ‖²`,
 * `y (k + 1) = y k + τ ρ (A x (k + 1) + B z (k + 1) - c)`,
 
-with `0 < τ < (1 + √5) / 2`. The subproblems are those of `ConvexAnalysis/ADMM.lean` (where
-`τ = 1`): `f u + ⟪y k, A u⟫ + (ρ / 2) ‖A u + B z k - c‖²` differs from the objective above by a
-constant. For `τ ≠ 1` ADMM is not the Douglas–Rachford method on the dual, so the proof here is
-the direct Lyapunov argument of Fazel, Pong, Sun and Tseng
-[FPST, Theorem B.1][FazelPongSunTseng2013], with their proximal terms `S`, `T` and the moduli
+with `0 < τ < (1 + √5) / 2`, the golden ratio (Mathlib's `Real.goldenRatio`; the theorems state the
+bound as `(1 + √5) / 2`, and the names say `goldenRatio`). The subproblems are those of
+`ConvexAnalysis/ADMM.lean` (where `τ = 1`): `f u + ⟪y k, A u⟫ + (ρ / 2) ‖A u + B z k - c‖²`
+differs from the objective above by a constant. For `τ ≠ 1` ADMM is not the Douglas–Rachford
+method on the dual, so the proof here is the direct Lyapunov argument of Fazel, Pong, Sun and
+Tseng [FPST, Theorem B.1][FazelPongSunTseng2013], with their proximal terms `S`, `T` and the moduli
 `Σ_f`, `Σ_g` set to `0`.
 
 ## Main definitions
 
-None: as in `ConvexAnalysis/ADMM.lean`, the iterates enter as hypotheses `IsMinOn … univ`, and a
+* `ConvexAnalysis.admmLyapunov`: the Lyapunov function
+  `‖y (k + 1) - y⋆‖² + τ ρ² ‖B z (k + 1) - B z⋆‖² + τ ρ² a ‖A x (k + 1) + B z (k + 1) - c‖²`.
+
+As in `ConvexAnalysis/ADMM.lean`, the iterates enter as hypotheses `IsMinOn … univ`, and a
 Kuhn–Tucker point `(x⋆, z⋆, y⋆)` (`-A† y⋆ ∈ ∂f x⋆`, `-B† y⋆ ∈ ∂g z⋆`, `A x⋆ + B z⋆ = c`) as
 hypotheses on `ConvexAnalysis.HasSubgradientAt`.
 
@@ -39,7 +43,9 @@ hypotheses on `ConvexAnalysis.HasSubgradientAt`.
   - 2 (1 - τ) ⟪d, r (k + 1)⟫) ≤ ‖y (k + 1) - y⋆‖² + τ ρ² ‖B z (k + 1) - B z⋆‖²`. For
   `0 < τ < (1 + √5) / 2` the last terms on the left dominate a positive multiple of
   `‖r (k + 2)‖² + ‖d‖²` up to a telescoping multiple of `‖r‖²` (the cases (B.8) and (B.9) of
-  FPST), so a Lyapunov function decreases.
+  FPST): the Lyapunov function `ConvexAnalysis.admmLyapunov` decreases
+  (`ConvexAnalysis.admmLyapunov_succ_add_le`, with the constants of
+  `ConvexAnalysis.exists_admmLyapunov_constants`).
 * `ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`: **convergence of ADMM with
   dual step `τ ρ`**: if a Kuhn–Tucker point `(x⋆, z⋆, y⋆)` exists and
   `0 < τ < (1 + √5) / 2`, the multipliers `y k` converge weakly to a Lagrange multiplier `y'` of
@@ -48,8 +54,9 @@ hypotheses on `ConvexAnalysis.HasSubgradientAt`.
   (`ConvexAnalysis.admm_exists_tendsto_of_lt_goldenRatio`). No lower semicontinuity of `f`, `g`
   is needed.
 * `ConvexAnalysis.admm_exists_tendsto_of_injective_of_lt_goldenRatio`: **convergence of the primal
-  iterates**: if moreover `K` is finite-dimensional, `A` and `B` are injective and `f`, `g` are
-  lower semicontinuous, then `(x k, z k, y k)` converges to a Kuhn–Tucker point
+  iterates**: if moreover `H` and `G` are finite-dimensional, `A` and `B` are injective and `f`,
+  `g` are lower semicontinuous, then `(x k, z k, y k)` converges to a Kuhn–Tucker point and the
+  values converge (`K` may be infinite-dimensional)
   ([FPST, Theorem B.1 (c)][FazelPongSunTseng2013]);
   `ConvexAnalysis.admm_exists_tendsto_of_injective` is the case `τ = 1`.
 
@@ -62,8 +69,10 @@ proper convex `f`, `g`, a constraint qualification and positive definite `Σ_f +
 and the values, in Hilbert spaces and for `EReal`-valued convex `f`, `g`:
 * the Lyapunov inequality uses only the monotonicity of `∂f` and `∂g`
   (`ConvexAnalysis.inner_sub_sub_nonneg_of_mem_subdifferential`) at the iterates, given by the
-  optimality condition `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` of the
-  subproblems;
+  optimality conditions `ConvexAnalysis.admm_hasSubgradientAt_fst_of_isMinOn` and
+  `ConvexAnalysis.admm_hasSubgradientAt_snd_of_isMinOn` of the subproblems;
+* the values converge by `ConvexAnalysis.tendsto_add_of_hasSubgradientAt_of_kkt`, shared with
+  `ConvexAnalysis/ADMM.lean`;
 * the multipliers converge weakly by Salzo's form of Opial's lemma
   (`ConvexAnalysis.exists_mem_tendsto_toWeakSpace_of_tendsto_inner`) on the set of Lagrange
   multipliers of the given `(x⋆, z⋆)`: for two of them the Lyapunov functions differ by
@@ -71,8 +80,10 @@ and the values, in Hilbert spaces and for `EReal`-valued convex `f`, `g`:
   `f x⋆ + g z⋆ ≤ f u + g v + ⟪A u + B v - c, y'⟫` for all `u`, `v` (the limit of the subgradient
   inequalities at the iterates, with the values converging to the optimum), so it is a Lagrange
   multiplier; no closedness of the graphs of `∂f`, `∂g` is needed;
-* for the primal iterates, `K` finite-dimensional and `A`, `B` injective make `H` and `G`
-  finite-dimensional and the iterates bounded; a cluster point `(x', z')` is feasible, and lower
+* for the primal iterates, finite-dimensional `H`, `G` and injective `A`, `B` make the iterates
+  bounded, and the multipliers converge in norm since `y k - y 0` lies in the finite-dimensional
+  `range A + range B + ℝ c` (`ConvexAnalysis.tendsto_of_tendsto_toWeakSpace_of_forall_mem`); a
+  cluster point `(x', z')` is feasible, and lower
   semicontinuity gives `f x' + g z' ≤ f x⋆ + g z⋆`, so `(x', z', y')` is a Kuhn–Tucker point; its
   Lyapunov function decreases and tends to `0` along the subsequence, hence along the sequence.
 
@@ -91,7 +102,8 @@ for `B = id` (the remarks before their Theorem B.1).
 
 optlib (`Optlib/Algorithm/ADMM`) proves the convergence of `(x k, z k, y k)` to a Kuhn–Tucker
 point for `0 < τ < (1 + √5) / 2` in finite dimension, for real-valued convex lower semicontinuous
-`f`, `g` with unique solutions of the subproblems and injective `A`, `B`; this is covered by
+`f`, `g` and injective `A`, `B`, assuming that a minimizer exists and a Kuhn–Tucker point is given;
+this is covered by
 `ConvexAnalysis.admm_exists_tendsto_of_injective_of_lt_goldenRatio`. The proof here follows FPST;
 no proof was adapted from optlib. Mathlib has no ADMM, and no open Mathlib pull request proposes
 one (searched for ADMM, alternating direction, method of multipliers, augmented Lagrangian).
@@ -129,12 +141,13 @@ private theorem sq_lt_add_one_of_lt {τ : ℝ} (hτ : 0 < τ) (hτ' : τ < (1 + 
   have h0 : 0 ≤ √5 := Real.sqrt_nonneg 5
   nlinarith [mul_pos (sub_pos.2 hτ') (show 0 < τ - (1 - √5) / 2 by nlinarith)]
 
-/-- The constants of the Lyapunov function of [FPST, Theorem B.1][FazelPongSunTseng2013]: for
-`0 < τ` with `τ ^ 2 < τ + 1` there are `a ≥ 0` and `α > 0` such that
+/-- The constants of the Lyapunov function `ConvexAnalysis.admmLyapunov` of
+[FPST, Theorem B.1][FazelPongSunTseng2013]: for `0 < τ` with `τ ^ 2 < τ + 1` (that is,
+`τ < (1 + √5) / 2`) there are `a ≥ 0` and `α > 0` such that
 `a R' + α (R' + D) ≤ (2 - τ) R' + D - 2 (1 - τ) P + a R` whenever `D - 2 P + R ≥ 0` and
 `τ ^ 2 D + 2 τ P + R ≥ 0` (the cases `τ ≤ 1` and `τ > 1` of the reference, with
 `P = ⟪d, r⟫`, `D = ‖d‖ ^ 2`, `R = ‖r‖ ^ 2`). -/
-private theorem admm_lyapunov_constants {τ : ℝ} (hτ : 0 < τ) (hτ' : τ ^ 2 < τ + 1) :
+theorem exists_admmLyapunov_constants {τ : ℝ} (hτ : 0 < τ) (hτ' : τ ^ 2 < τ + 1) :
     ∃ a α : ℝ, 0 ≤ a ∧ 0 < α ∧ ∀ P D R R' : ℝ, 0 ≤ R' → 0 ≤ D → 0 ≤ D - 2 * P + R →
       0 ≤ τ ^ 2 * D + 2 * τ * P + R →
       a * R' + α * (R' + D) ≤ (2 - τ) * R' + D - 2 * (1 - τ) * P + a * R := by
@@ -176,39 +189,6 @@ private theorem admm_lyapunov_aux {ρ τ : ℝ} (hρ : 0 < ρ) (hτ : 0 < τ) (e
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {z : ℕ → G}
   {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ τ : ℝ}
 
-omit [CompleteSpace G] in
-/-- The optimality condition of the `x`-step, written with `y k`:
-`-A† (y k + ρ (A x (k + 1) + B z k - c)) ∈ ∂f (x (k + 1))`. -/
-private theorem admm_hasSubgradientAt_fst' (hf : ConvexFun f) (hfp : IsProper f) (hρ : 0 < ρ)
-    (hx : ∀ k, IsMinOn (fun u ↦ f u +
-      ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1))) (k : ℕ) :
-    HasSubgradientAt f (-((A†) (y k + ρ • (A (x (k + 1)) + B (z k) - c)))) (x (k + 1)) := by
-  have h := hf.hasSubgradientAt_of_isMinOn_add_norm_sq hfp A (w := B (z k) - c + ρ⁻¹ • y k)
-    (by simpa only [add_sub_assoc, add_assoc] using hx k)
-  have e : y k + ρ • (A (x (k + 1)) + B (z k) - c) =
-      ρ • (A (x (k + 1)) + (B (z k) - c + ρ⁻¹ • y k)) := by
-    rw [smul_add, smul_add, smul_inv_smul₀ hρ.ne']
-    module
-  rwa [e, map_smul]
-
-omit [CompleteSpace H] in
-/-- The optimality condition of the `z`-step, written with `y k`:
-`-B† (y k + ρ (A x (k + 1) + B z (k + 1) - c)) ∈ ∂g (z (k + 1))`. -/
-private theorem admm_hasSubgradientAt_snd' (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
-    (hz : ∀ k, IsMinOn (fun v ↦ g v +
-      ((ρ / 2 * ‖A (x (k + 1)) + B v - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (z (k + 1)))
-    (k : ℕ) :
-    HasSubgradientAt g (-((B†) (y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)))) (z (k + 1)) := by
-  have e' : ∀ v, A (x (k + 1)) + B v - c + ρ⁻¹ • y k =
-      B v + (A (x (k + 1)) - c + ρ⁻¹ • y k) := fun v ↦ by abel
-  have h := hg.hasSubgradientAt_of_isMinOn_add_norm_sq hgp B (w := A (x (k + 1)) - c + ρ⁻¹ • y k)
-    (by simpa only [e'] using hz k)
-  have e : y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c) =
-      ρ • (B (z (k + 1)) + (A (x (k + 1)) - c + ρ⁻¹ • y k)) := by
-    rw [smul_add, smul_add, smul_inv_smul₀ hρ.ne']
-    module
-  rwa [e, map_smul]
-
 /-- **The Lyapunov inequality of ADMM with dual step `τ ρ`** ([FPST, Theorem B.1, (B.13)]
 [FazelPongSunTseng2013] with `S = T = 0` and `Σ_f = Σ_g = 0`): for iterates
 `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
@@ -233,10 +213,10 @@ theorem admm_norm_sub_sq_add_le (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 <
             ⟪B (z (k + 2)) - B (z (k + 1)), A (x (k + 1)) + B (z (k + 1)) - c⟫_ℝ) ≤
       ‖y (k + 1) - ys‖ ^ 2 + τ * ρ ^ 2 * ‖B (z (k + 1)) - B zs‖ ^ 2 := by
   have sfx : HasSubgradientAt f (-((A†) (y (k + 1) + ρ • (A (x (k + 2)) + B (z (k + 1)) - c))))
-      (x (k + 2)) := admm_hasSubgradientAt_fst' hf hxs.isProper hρ hx (k + 1)
+      (x (k + 2)) := admm_hasSubgradientAt_fst_of_isMinOn hf hxs.isProper hρ hx (k + 1)
   have sgz : HasSubgradientAt g (-((B†) (y (k + 1) + ρ • (A (x (k + 2)) + B (z (k + 2)) - c))))
-      (z (k + 2)) := admm_hasSubgradientAt_snd' hg hzs.isProper hρ hz (k + 1)
-  have sgz' := admm_hasSubgradientAt_snd' hg hzs.isProper hρ hz k
+      (z (k + 2)) := admm_hasSubgradientAt_snd_of_isMinOn hg hzs.isProper hρ hz (k + 1)
+  have sgz' := admm_hasSubgradientAt_snd_of_isMinOn hg hzs.isProper hρ hz k
   have i1 := inner_sub_sub_nonneg_of_mem_subdifferential sfx hxs
   have i2 := inner_sub_sub_nonneg_of_mem_subdifferential sgz hzs
   have i3 := inner_sub_sub_nonneg_of_mem_subdifferential sgz sgz'
@@ -270,16 +250,24 @@ theorem admm_norm_sub_sq_add_le (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 <
     abel
   rwa [e5, e6]
 
-/-- The Lyapunov function of [FPST, Theorem B.1][FazelPongSunTseng2013] (FPST's `ψ` plus the
-multiple of `‖r‖²` of (B.8), (B.9), scaled by `τ ρ`), at the iterates `k + 1`. -/
-private noncomputable def admmLyapunov (A : H →L[ℝ] K) (B : G →L[ℝ] K) (c : K) (ρ τ a : ℝ)
+/-- The **Lyapunov function of ADMM with dual step `τ ρ`** at the iterates `k + 1`, for a
+Kuhn–Tucker point `(x⋆, z⋆, y⋆)`:
+`‖y (k + 1) - y⋆‖² + τ ρ² ‖B z (k + 1) - B z⋆‖² + τ ρ² a ‖A x (k + 1) + B z (k + 1) - c‖²`.
+This is `τ ρ` times FPST's `ψ` plus the multiple of `‖h - c‖²` in their (B.8), (B.9)
+[FPST, Theorem B.1][FazelPongSunTseng2013] (with `S = T = 0`); it decreases for the constants
+`a` of `ConvexAnalysis.exists_admmLyapunov_constants` (`ConvexAnalysis.admmLyapunov_succ_add_le`).
+-/
+noncomputable def admmLyapunov (A : H →L[ℝ] K) (B : G →L[ℝ] K) (c : K) (ρ τ a : ℝ)
     (x : ℕ → H) (z : ℕ → G) (y : ℕ → K) (zs : G) (ys : K) (k : ℕ) : ℝ :=
   ‖y (k + 1) - ys‖ ^ 2 + τ * ρ ^ 2 * ‖B (z (k + 1)) - B zs‖ ^ 2 +
     τ * ρ ^ 2 * a * ‖A (x (k + 1)) + B (z (k + 1)) - c‖ ^ 2
 
-/-- Sufficient decrease of the Lyapunov function, with the constants `a`, `α` of
-`ConvexAnalysis.admm_lyapunov_constants`. -/
-private theorem admm_lyapunov_descent (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ)
+/-- **Sufficient decrease of the Lyapunov function** of ADMM with dual step `τ ρ`
+([FPST, Theorem B.1, (B.8), (B.9)][FazelPongSunTseng2013] with `S = T = 0`): with constants `a`, `α`
+as given by `ConvexAnalysis.exists_admmLyapunov_constants` for `0 < τ < (1 + √5) / 2`,
+`V (k + 1) + τ ρ² α (‖A x (k + 2) + B z (k + 2) - c‖² + ‖B z (k + 2) - B z (k + 1)‖²) ≤ V k` for
+`V = ConvexAnalysis.admmLyapunov A B c ρ τ a x z y z⋆ y⋆`. -/
+theorem admmLyapunov_succ_add_le (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ)
     (hτ : 0 < τ)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
       ((ρ / 2 * ‖A u + B (z k) - c + ρ⁻¹ • y k‖ ^ 2 : ℝ) : EReal)) univ (x (k + 1)))
@@ -312,6 +300,11 @@ private theorem admm_lyapunov_descent (hf : ConvexFun f) (hg : ConvexFun g) (hρ
   rw [show k + 1 + 1 = k + 2 from rfl]
   nlinarith
 
+/-- `‖w‖ ≤ 1 + ‖w‖²`. -/
+private theorem norm_le_one_add_sq {E : Type*} [SeminormedAddCommGroup E] (w : E) :
+    ‖w‖ ≤ 1 + ‖w‖ ^ 2 := by
+  nlinarith [sq_nonneg (‖w‖ - 1 / 2)]
+
 /-- The consequences of the Lyapunov inequality: the Lyapunov function is antitone and
 nonnegative, the residuals `A x k + B z k - c` and `B z (k + 1) - B z k` tend to `0`, and
 `y (k + 1)`, `B z (k + 1)` stay in balls around `y⋆`, `B z⋆`. -/
@@ -332,10 +325,11 @@ private theorem admm_lyapunov_consequences (hf : ConvexFun f) (hg : ConvexFun g)
       (∀ k, 0 ≤ admmLyapunov A B c ρ τ a x z y zs ys k) ∧
       Tendsto (fun k ↦ A (x k) + B (z k) - c) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ B (z (k + 1)) - B (z k)) atTop (𝓝 0) ∧
-      (∀ k, ‖y (k + 1) - ys‖ ^ 2 ≤ admmLyapunov A B c ρ τ a x z y zs ys 0) ∧
-      (∀ k, τ * ρ ^ 2 * ‖B (z (k + 1)) - B zs‖ ^ 2 ≤ admmLyapunov A B c ρ τ a x z y zs ys 0) := by
+      (∀ k, ‖y (k + 1) - ys‖ ≤ 1 + admmLyapunov A B c ρ τ a x z y zs ys 0) ∧
+      (∀ k, ‖B (z (k + 1)) - B zs‖ ≤
+        1 + admmLyapunov A B c ρ τ a x z y zs ys 0 / (τ * ρ ^ 2)) := by
   set V := admmLyapunov A B c ρ τ a x z y zs ys
-  have hdesc := admm_lyapunov_descent hf hg hρ hτ hx hz hy hcα hxs hzs hcs
+  have hdesc := admmLyapunov_succ_add_le hf hg hρ hτ hx hz hy hcα hxs hzs hcs
   have hτρ : 0 < τ * ρ ^ 2 := by positivity
   have hV0 : ∀ k, 0 ≤ V k := fun k ↦ by
     simp only [V, admmLyapunov]
@@ -362,12 +356,17 @@ private theorem admm_lyapunov_consequences (hf : ConvexFun f) (hg : ConvexFun g)
   · have h1 := hanti (Nat.zero_le k)
     have : 0 ≤ τ * ρ ^ 2 * a * ‖A (x (k + 1)) + B (z (k + 1)) - c‖ ^ 2 := by positivity
     have : 0 ≤ τ * ρ ^ 2 * ‖B (z (k + 1)) - B zs‖ ^ 2 := by positivity
+    have h2 := norm_le_one_add_sq (y (k + 1) - ys)
     simp only [V, admmLyapunov] at h1 ⊢
     linarith
   · have h1 := hanti (Nat.zero_le k)
     have : 0 ≤ τ * ρ ^ 2 * a * ‖A (x (k + 1)) + B (z (k + 1)) - c‖ ^ 2 := by positivity
     have : 0 ≤ ‖y (k + 1) - ys‖ ^ 2 := by positivity
-    simp only [V, admmLyapunov] at h1 ⊢
+    have h2 := norm_le_one_add_sq (B (z (k + 1)) - B zs)
+    have h3 : ‖B (z (k + 1)) - B zs‖ ^ 2 ≤ V 0 / (τ * ρ ^ 2) := by
+      rw [le_div_iff₀ hτρ]
+      simp only [V, admmLyapunov] at h1 ⊢
+      linarith
     linarith
 
 end Lyapunov
@@ -376,41 +375,6 @@ section Lagrangian
 
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {A : H →L[ℝ] K} {B : G →L[ℝ] K}
   {c : K}
-
-/-- The subgradient inequalities of `f` at `x₀` and of `g` at `z₀`, added:
-`f x₀ + g z₀ - ⟪A u - A x₀, p⟫ - ⟪B v - B z₀, q⟫ ≤ f u + g v` for `-A† p ∈ ∂f x₀`,
-`-B† q ∈ ∂g z₀`. -/
-private theorem add_le_add_of_hasSubgradientAt {x₀ : H} {z₀ : G} {p q : K}
-    (hp : HasSubgradientAt f (-((A†) p)) x₀) (hq : HasSubgradientAt g (-((B†) q)) z₀)
-    (u : H) (v : G) :
-    f x₀ + g z₀ + ((-⟪A u - A x₀, p⟫_ℝ - ⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) ≤ f u + g v := by
-  obtain ⟨s, hs⟩ := hp.exists_coe
-  obtain ⟨t, ht⟩ := hq.exists_coe
-  have h1 := (hasSubgradientAt_iff_of_eq_coe hs).1 hp u
-  have h2 := (hasSubgradientAt_iff_of_eq_coe ht).1 hq v
-  rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, map_sub] at h1
-  rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, map_sub] at h2
-  rw [hs, ht]
-  calc ((s : ℝ) : EReal) + t + ((-⟪A u - A x₀, p⟫_ℝ - ⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) =
-      ((s + -⟪A u - A x₀, p⟫_ℝ : ℝ) : EReal) + ((t + -⟪B v - B z₀, q⟫_ℝ : ℝ) : EReal) := by
-        norm_cast
-        ring_nf
-    _ ≤ f u + g v := add_le_add h1 h2
-
-/-- **The Lagrangian bound of a Kuhn–Tucker point**: if `-A† y⋆ ∈ ∂f x⋆`, `-B† y⋆ ∈ ∂g z⋆` and
-`A x⋆ + B z⋆ = c`, then `f x⋆ + g z⋆ - ⟪A u + B v - c, y⋆⟫ ≤ f u + g v` for all `u`, `v`. -/
-private theorem add_le_lagrangian_of_kkt {xs : H} {zs : G} {ys : K}
-    (hxs : HasSubgradientAt f (-((A†) ys)) xs) (hzs : HasSubgradientAt g (-((B†) ys)) zs)
-    (hcs : A xs + B zs = c) (u : H) (v : G) :
-    f xs + g zs + ((-⟪A u + B v - c, ys⟫_ℝ : ℝ) : EReal) ≤ f u + g v := by
-  have h := add_le_add_of_hasSubgradientAt hxs hzs u v
-  have e : -⟪A u - A xs, ys⟫_ℝ - ⟪B v - B zs, ys⟫_ℝ = -⟪A u + B v - c, ys⟫_ℝ := by
-    have e' : A u + B v - c = (A u - A xs) + (B v - B zs) := by
-      rw [← hcs]
-      abel
-    rw [e', inner_add_left]
-    ring
-  rwa [e] at h
 
 /-- **A minimizer of the Lagrangian is a Kuhn–Tucker point**: if `(x₀, z₀)` is feasible, `f x₀`,
 `g z₀` are finite and `f x₀ + g z₀ - ⟪A u + B v - c, y'⟫ ≤ f u + g v` for all `u`, `v`, then
@@ -460,15 +424,11 @@ section Convergence
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {z : ℕ → G}
   {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ τ : ℝ}
 
-/-- `‖w‖ ≤ 1 + ‖w‖²`. -/
-private theorem norm_le_one_add_sq {E : Type*} [SeminormedAddCommGroup E] (w : E) :
-    ‖w‖ ≤ 1 + ‖w‖ ^ 2 := by
-  nlinarith [sq_nonneg (‖w‖ - 1 / 2)]
-
-/-- **Convergence of ADMM with dual step `τ ρ`** ([FPST, Theorem B.1][FazelPongSunTseng2013] with
-`S = T = 0`, for the multipliers, the residuals and the values) for `min f x + g z` subject to
-`A x + B z = c`, with convex `f : H → EReal`, `g : G → EReal`, bounded linear `A`, `B` between
-real Hilbert spaces, `ρ > 0` and `0 < τ < (1 + √5) / 2`: if the iterates satisfy
+/-- **Convergence of ADMM with dual step `τ ρ`** (cf. [FPST, Theorem B.1 (c) and (B.14)]
+[FazelPongSunTseng2013] with `S = T = 0`) for `min f x + g z` subject to `A x + B z = c`, with
+convex `f : H → EReal`, `g : G → EReal`, bounded linear `A`, `B` between real Hilbert spaces,
+`ρ > 0` and `0 < τ < (1 + √5) / 2` (the golden ratio, Mathlib's `Real.goldenRatio`): if the
+iterates satisfy
 `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
 `z (k + 1) ∈ argmin g + (ρ / 2) ‖A x (k + 1) + B · - c + y k / ρ‖²`,
 `y (k + 1) = y k + τ ρ (A x (k + 1) + B z (k + 1) - c)`,
@@ -477,10 +437,12 @@ and a Kuhn–Tucker point `(x⋆, z⋆, y⋆)` exists, then
   `-A† y' ∈ ∂f x⋆` and `-B† y' ∈ ∂g z⋆`;
 * the residuals `A x k + B z k - c` and `B z (k + 1) - B z k` tend to `0`;
 * the objective values `f (x k) + g (z k)` converge to the optimal value `f x⋆ + g z⋆`.
-No lower semicontinuity of `f`, `g` and no solvability of the subproblems for other right-hand
-sides is assumed; FPST assume finite dimension, closed `f`, `g` and a constraint qualification.
-For `τ = 1` this is part of `ConvexAnalysis.admm_exists_tendsto_toWeakSpace`, proved there through
-the Douglas–Rachford method. -/
+This is more general than the corresponding parts of FPST's theorem, which assume finite
+dimension, closed `f`, `g`, a constraint qualification and the positive definiteness of
+`Σ_f + S + λ A* A` and `Σ_g + T + λ B* B` (here: no injectivity of `A`, `B`); the convergence of
+the values is not stated there. No solvability of the subproblems for other right-hand sides is
+assumed. For `τ = 1` this is part of `ConvexAnalysis.admm_exists_tendsto_toWeakSpace`, proved
+there through the Douglas–Rachford method. -/
 theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg : ConvexFun g)
     (hρ : 0 < ρ) (hτ : 0 < τ) (hτ' : τ < (1 + √5) / 2)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
@@ -495,28 +457,22 @@ theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg
       Tendsto (fun k ↦ A (x k) + B (z k) - c) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ B (z (k + 1)) - B (z k)) atTop (𝓝 0) ∧
       Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f xs + g zs)) := by
-  obtain ⟨a, α, ha, hα, hcα⟩ := admm_lyapunov_constants hτ (sq_lt_add_one_of_lt hτ hτ')
+  obtain ⟨a, α, ha, hα, hcα⟩ := exists_admmLyapunov_constants hτ (sq_lt_add_one_of_lt hτ hτ')
   have hfp := hxs.isProper
   have hgp := hzs.isProper
   obtain ⟨-, hV, hr, hd, hyb, hzb⟩ :=
     admm_lyapunov_consequences hf hg hρ hτ hx hz hy ha hα hcα hxs hzs hcs
   set V0 := admmLyapunov A B c ρ τ a x z y zs ys 0
   have hV0 : 0 ≤ V0 := hV 0
-  have hτρ : 0 < τ * ρ ^ 2 := by positivity
   -- bounds
   set My := ‖y 0‖ + ‖ys‖ + 1 + V0
   have hyM : ∀ k, ‖y k‖ ≤ My := fun k ↦ by
     rcases k with _ | k
     · linarith [norm_nonneg ys]
-    · have h1 := norm_sub_norm_le (y (k + 1)) ys
-      linarith [norm_le_one_add_sq (y (k + 1) - ys), hyb k, norm_nonneg (y 0)]
-  set MB := ‖B zs‖ + 1 + V0 / (τ * ρ ^ 2)
+    · linarith [norm_sub_norm_le (y (k + 1)) ys, hyb k, norm_nonneg (y 0)]
+  set MB := ‖B zs‖ + (1 + V0 / (τ * ρ ^ 2))
   have hBM : ∀ k, ‖B (z (k + 1))‖ ≤ MB := fun k ↦ by
-    have h1 := norm_sub_norm_le (B (z (k + 1))) (B zs)
-    have h2 : ‖B (z (k + 1)) - B zs‖ ^ 2 ≤ V0 / (τ * ρ ^ 2) := by
-      rw [le_div_iff₀ hτρ]
-      linarith [hzb k]
-    linarith [norm_le_one_add_sq (B (z (k + 1)) - B zs)]
+    linarith [norm_sub_norm_le (B (z (k + 1))) (B zs), hzb k]
   obtain ⟨Mr, hMr⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hr)
   have hrM : ∀ k, ‖A (x k) + B (z k) - c‖ ≤ Mr := fun k ↦ hMr _ ⟨k, rfl⟩
   have hr1 : Tendsto (fun k ↦ A (x (k + 1)) + B (z (k + 1)) - c) atTop (𝓝 0) :=
@@ -525,9 +481,9 @@ theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg
   set pk : ℕ → K := fun k ↦ y k + ρ • (A (x (k + 1)) + B (z k) - c)
   set qk : ℕ → K := fun k ↦ y k + ρ • (A (x (k + 1)) + B (z (k + 1)) - c)
   have sfx : ∀ k, HasSubgradientAt f (-((A†) (pk k))) (x (k + 1)) :=
-    admm_hasSubgradientAt_fst' hf hfp hρ hx
+    admm_hasSubgradientAt_fst_of_isMinOn hf hfp hρ hx
   have sgz : ∀ k, HasSubgradientAt g (-((B†) (qk k))) (z (k + 1)) :=
-    admm_hasSubgradientAt_snd' hg hgp hρ hz
+    admm_hasSubgradientAt_snd_of_isMinOn hg hgp hρ hz
   have hqM : ∀ k, ‖qk k‖ ≤ My + ρ * Mr := fun k ↦ by
     calc ‖qk k‖ ≤ ‖y k‖ + ‖ρ • (A (x (k + 1)) + B (z (k + 1)) - c)‖ := norm_add_le _ _
       _ ≤ My + ρ * Mr := by
@@ -565,43 +521,30 @@ theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg
         ρ * ⟪A u - A (x (k + 1)), B (z (k + 1)) - B (z k)⟫_ℝ : ℝ) : EReal) ≤ f u + g v :=
     fun k u v ↦ by
       rw [← hT]
-      exact add_le_add_of_hasSubgradientAt (sfx k) (sgz k) u v
+      exact add_sub_inner_le_of_hasSubgradientAt (sfx k) (sgz k) u v
   have hqr : Tendsto (fun k ↦ ⟪qk k, A (x (k + 1)) + B (z (k + 1)) - c⟫_ℝ) atTop (𝓝 0) :=
     tendsto_inner_zero_of_norm_le hqM hr1
   have hAd : ∀ u, Tendsto (fun k ↦ ⟪A u - A (x (k + 1)), B (z (k + 1)) - B (z k)⟫_ℝ) atTop
       (𝓝 0) := fun u ↦ tendsto_inner_zero_of_norm_le (hAM u) hd
   -- the objective values
+  have hpq : Tendsto (fun k ↦ pk k - qk k) atTop (𝓝 0) := by
+    have h := hd.const_smul (-ρ)
+    rw [smul_zero] at h
+    refine h.congr fun k ↦ ?_
+    simp only [pk, qk]
+    module
+  have hval1 : Tendsto (fun k ↦ f (x (k + 1)) + g (z (k + 1))) atTop (𝓝 (f xs + g zs)) :=
+    tendsto_add_of_hasSubgradientAt_of_kkt sfx sgz hr1 hpq hqM hzb hxs hzs hcs
+  have hval : Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f xs + g zs)) :=
+    (tendsto_add_atTop_iff_nat (f := fun k ↦ f (x k) + g (z k)) 1).1 hval1
   choose a1 ha1 using fun k ↦ (sfx k).exists_coe
   choose b1 hb1 using fun k ↦ (sgz k).exists_coe
   obtain ⟨p, hp⟩ := hxs.exists_coe
   obtain ⟨q, hq⟩ := hzs.exists_coe
-  have hlow : ∀ k, p + q + -⟪A (x (k + 1)) + B (z (k + 1)) - c, ys⟫_ℝ ≤ a1 k + b1 k := fun k ↦ by
-    have h := add_le_lagrangian_of_kkt hxs hzs hcs (x (k + 1)) (z (k + 1))
-    rw [hp, hq, ha1, hb1] at h
-    exact_mod_cast h
-  have hup : ∀ k, a1 k + b1 k ≤ p + q - (⟪qk k, A (x (k + 1)) + B (z (k + 1)) - c⟫_ℝ +
-      ρ * ⟪A xs - A (x (k + 1)), B (z (k + 1)) - B (z k)⟫_ℝ) := fun k ↦ by
-    have h := hIL k xs zs
-    rw [hp, hq, ha1, hb1, hcs, sub_self, inner_zero_right, neg_zero, zero_add] at h
-    have h' : a1 k + b1 k + (⟪qk k, A (x (k + 1)) + B (z (k + 1)) - c⟫_ℝ +
-        ρ * ⟪A xs - A (x (k + 1)), B (z (k + 1)) - B (z k)⟫_ℝ) ≤ p + q := by exact_mod_cast h
-    linarith
   have hab : Tendsto (fun k ↦ a1 k + b1 k) atTop (𝓝 (p + q)) := by
-    have hL : Tendsto (fun k ↦ p + q + -⟪A (x (k + 1)) + B (z (k + 1)) - c, ys⟫_ℝ) atTop
-        (𝓝 (p + q)) := by
-      have h := ((hr1.inner (tendsto_const_nhds (x := ys))).neg).const_add (p + q)
-      rwa [inner_zero_left, neg_zero, add_zero] at h
-    have hU : Tendsto (fun k ↦ p + q - (⟪qk k, A (x (k + 1)) + B (z (k + 1)) - c⟫_ℝ +
-        ρ * ⟪A xs - A (x (k + 1)), B (z (k + 1)) - B (z k)⟫_ℝ)) atTop (𝓝 (p + q)) := by
-      have h := (hqr.add ((hAd xs).const_mul ρ)).const_sub (p + q)
-      rwa [mul_zero, add_zero, sub_zero] at h
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le hL hU hlow hup
-  have hval1 : Tendsto (fun k ↦ f (x (k + 1)) + g (z (k + 1))) atTop (𝓝 (f xs + g zs)) := by
-    have h := (continuous_coe_real_ereal.tendsto _).comp hab
-    rw [hp, hq, ← EReal.coe_add]
-    exact h.congr fun k ↦ by simp only [Function.comp_apply, EReal.coe_add, ha1, hb1]
-  have hval : Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f xs + g zs)) :=
-    (tendsto_add_atTop_iff_nat (f := fun k ↦ f (x k) + g (z k)) 1).1 hval1
+    refine EReal.tendsto_coe.1 ?_
+    rw [EReal.coe_add p q, ← hp, ← hq]
+    exact hval1.congr fun k ↦ by rw [EReal.coe_add, ← ha1, ← hb1]
   -- Opial's lemma in Salzo's form on the Lagrange multipliers of `(x⋆, z⋆)`
   set C : Set K := {y' | HasSubgradientAt f (-((A†) y')) xs ∧ HasSubgradientAt g (-((B†) y')) zs}
   have hybdd : IsBounded (range y) :=
@@ -660,9 +603,10 @@ theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg
   obtain ⟨y', hy'C, hyw⟩ := exists_mem_tendsto_toWeakSpace_of_tendsto_inner hybdd hconv hclus
   exact ⟨y', hy'C.1, hy'C.2, hyw, hr, hd, hval⟩
 
-/-- **Convergence of ADMM with dual step `τ ρ`**, `0 < τ < (1 + √5) / 2`, if `K` is
-finite-dimensional (from `ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`; `H`
-and `G` may be infinite-dimensional): the multipliers `y k` converge in norm to a Lagrange
+/-- **Convergence of ADMM with dual step `τ ρ`**, `0 < τ < (1 + √5) / 2` (the golden ratio), if
+`K` is finite-dimensional (from
+`ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`; `H` and `G` may be
+infinite-dimensional): the multipliers `y k` converge in norm to a Lagrange
 multiplier `y'` of the Kuhn–Tucker pair `(x⋆, z⋆)`, the residuals `A x k + B z k - c` and
 `B z (k + 1) - B z k` tend to `0`, and the values converge to the optimal value. -/
 theorem admm_exists_tendsto_of_lt_goldenRatio [ProperSpace K] (hf : ConvexFun f)
@@ -682,16 +626,20 @@ theorem admm_exists_tendsto_of_lt_goldenRatio [ProperSpace K] (hf : ConvexFun f)
     admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio hf hg hρ hτ hτ' hx hz hy hxs hzs hcs
   exact ⟨y', h1, h2, tendsto_of_tendsto_toWeakSpace h3, h4, h5, h6⟩
 
-/-- **Convergence of the primal ADMM iterates** with dual step `τ ρ`,
-`0 < τ < (1 + √5) / 2` ([FPST, Theorem B.1 (c)][FazelPongSunTseng2013] with `S = T = 0`): under
-the hypotheses of `ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`, if moreover
-`K` is finite-dimensional, `A` and `B` are injective (FPST's positive definiteness of `λ A* A` and
-`λ B* B`; then `H` and `G` are finite-dimensional) and `f`, `g` are lower semicontinuous, then
-`(x k, z k, y k)` converges to a Kuhn–Tucker point `(x', z', y')`. This is optlib's
-`ADMM_convergence`, there for real-valued `f`, `g` and subproblems with unique solutions. Without
+/-- **Convergence of the primal ADMM iterates** with dual step `τ ρ`, `0 < τ < (1 + √5) / 2`
+(the golden ratio) ([FPST, Theorem B.1 (c)][FazelPongSunTseng2013] with `S = T = 0`): under the
+hypotheses of `ConvexAnalysis.admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`, if moreover
+`H` and `G` are finite-dimensional, `A` and `B` are injective (FPST's positive definiteness of
+`λ A* A` and `λ B* B`) and `f`, `g` are lower semicontinuous, then `(x k, z k, y k)` converges in
+norm to a Kuhn–Tucker point `(x', z', y')`, `y'` is also a Lagrange multiplier of `(x⋆, z⋆)`, and
+`f (x k) + g (z k)` tends to the optimal value `f x' + g z'`. `K` may be infinite-dimensional:
+the multipliers stay in `y 0 + range A + range B + ℝ c`, a finite-dimensional affine subspace, so
+their weak convergence is convergence in norm. This covers optlib's `ADMM_convergence`, there in
+finite dimension for real-valued `f`, `g` and with the existence of a minimizer assumed. Without
 injectivity the primal iterates need not converge (the example in the module docstring of
 `ConvexAnalysis/ADMM.lean`). -/
-theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [ProperSpace K] (hf : ConvexFun f)
+theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [FiniteDimensional ℝ H]
+    [FiniteDimensional ℝ G] (hf : ConvexFun f)
     (hg : ConvexFun g) (hflsc : LowerSemicontinuous f) (hglsc : LowerSemicontinuous g)
     (hA : Function.Injective A) (hB : Function.Injective B) (hρ : 0 < ρ) (hτ : 0 < τ)
     (hτ' : τ < (1 + √5) / 2)
@@ -703,11 +651,9 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [ProperSpace K] (hf :
     {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
     (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
     ∃ x' z' y', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
-      A x' + B z' = c ∧ Tendsto x atTop (𝓝 x') ∧ Tendsto z atTop (𝓝 z') ∧
-      Tendsto y atTop (𝓝 y') := by
-  have : FiniteDimensional ℝ K := FiniteDimensional.of_locallyCompactSpace ℝ
-  have : FiniteDimensional ℝ H := FiniteDimensional.of_injective (A : H →ₗ[ℝ] K) hA
-  have : FiniteDimensional ℝ G := FiniteDimensional.of_injective (B : G →ₗ[ℝ] K) hB
+      A x' + B z' = c ∧ HasSubgradientAt f (-((A†) y')) xs ∧
+      HasSubgradientAt g (-((B†) y')) zs ∧ Tendsto x atTop (𝓝 x') ∧ Tendsto z atTop (𝓝 z') ∧
+      Tendsto y atTop (𝓝 y') ∧ Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f x' + g z')) := by
   obtain ⟨KA, -, hKA⟩ := (A : H →ₗ[ℝ] K).exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hA)
   obtain ⟨KB, -, hKB⟩ := (B : G →ₗ[ℝ] K).exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hB)
   have hAn : ∀ u u', ‖u - u'‖ ≤ KA * ‖A u - A u'‖ := fun u u' ↦ by
@@ -717,21 +663,34 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [ProperSpace K] (hf :
   have hfp := hxs.isProper
   have hgp := hzs.isProper
   have hτρ : 0 < τ * ρ ^ 2 := by positivity
-  obtain ⟨a, α, ha, hα, hcα⟩ := admm_lyapunov_constants hτ (sq_lt_add_one_of_lt hτ hτ')
-  obtain ⟨y', hy'1, hy'2, hyc, hr, -, hval⟩ :=
-    admm_exists_tendsto_of_lt_goldenRatio hf hg hρ hτ hτ' hx hz hy hxs hzs hcs
-  obtain ⟨-, -, -, -, -, hzb⟩ :=
+  obtain ⟨a, α, ha, hα, hcα⟩ := exists_admmLyapunov_constants hτ (sq_lt_add_one_of_lt hτ hτ')
+  obtain ⟨y', hy'1, hy'2, hyw, hr, -, hval⟩ :=
+    admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio hf hg hρ hτ hτ' hx hz hy hxs hzs hcs
+  obtain ⟨-, -, -, -, -, hBz⟩ :=
     admm_lyapunov_consequences hf hg hρ hτ hx hz hy ha hα hcα hxs hzs hcs
   set V0 := admmLyapunov A B c ρ τ a x z y zs ys 0
+  -- the multipliers stay in `y 0 + W` with `W = range A + range B + ℝ c` finite-dimensional, so
+  -- they converge in norm
+  set W : Submodule ℝ K :=
+    LinearMap.range (A : H →ₗ[ℝ] K) ⊔ LinearMap.range (B : G →ₗ[ℝ] K) ⊔ ℝ ∙ c
+  have hW : ∀ k, y k - y 0 ∈ W := fun k ↦ by
+    induction k with
+    | zero => rw [sub_self]; exact W.zero_mem
+    | succ k ih =>
+      rw [hy k, add_sub_right_comm]
+      refine W.add_mem ih (W.smul_mem _ (W.sub_mem (W.add_mem ?_ ?_) ?_))
+      · exact Submodule.mem_sup_left (Submodule.mem_sup_left (LinearMap.mem_range_self _ _))
+      · exact Submodule.mem_sup_left (Submodule.mem_sup_right (LinearMap.mem_range_self _ _))
+      · exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self c)
+  have hyc : Tendsto y atTop (𝓝 y') := by
+    have h := hyw.sub_const (toWeakSpace ℝ K (y 0))
+    simp only [← map_sub] at h
+    have h' := (tendsto_of_tendsto_toWeakSpace_of_forall_mem hW h).add_const (y 0)
+    simpa only [sub_add_cancel] using h'
   have hr1 : Tendsto (fun k ↦ A (x (k + 1)) + B (z (k + 1)) - c) atTop (𝓝 0) :=
     (tendsto_add_atTop_iff_nat (f := fun k ↦ A (x k) + B (z k) - c) 1).2 hr
   obtain ⟨Mr, hMr⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hr1)
   -- the primal iterates are bounded
-  have hBz : ∀ k, ‖B (z (k + 1)) - B zs‖ ≤ 1 + V0 / (τ * ρ ^ 2) := fun k ↦ by
-    have h2 : ‖B (z (k + 1)) - B zs‖ ^ 2 ≤ V0 / (τ * ρ ^ 2) := by
-      rw [le_div_iff₀ hτρ]
-      linarith [hzb k]
-    linarith [norm_le_one_add_sq (B (z (k + 1)) - B zs)]
   have hzM : ∀ k, ‖z (k + 1)‖ ≤ ‖zs‖ + KB * (1 + V0 / (τ * ρ ^ 2)) := fun k ↦ by
     have := hBn (z (k + 1)) zs
     have := norm_sub_norm_le (z (k + 1)) zs
@@ -786,7 +745,7 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [ProperSpace K] (hf :
     exact (EReal.add_lt_top (EReal.coe_ne_top p) (EReal.coe_ne_top q)).ne hle
   -- `(x', z', y')` is a Kuhn–Tucker point
   have hkkt := hasSubgradientAt_of_le_lagrangian hfp hgp hfx hgz hfeas fun u v ↦
-    (add_le_add_left hle _).trans (add_le_lagrangian_of_kkt hy'1 hy'2 hcs u v)
+    (add_le_add_left hle _).trans (add_sub_inner_le_of_kkt hy'1 hy'2 hcs u v)
   -- the Lyapunov function of `(x', z', y')` tends to `0`
   obtain ⟨hanti, hV, -⟩ :=
     admm_lyapunov_consequences hf hg hρ hτ hx hz hy ha hα hcα hkkt.1 hkkt.2 hfeas
@@ -829,15 +788,24 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [ProperSpace K] (hf :
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun k ↦ hAn _ _) ?_)
     simpa using hAx.norm.const_mul (KA : ℝ)
-  exact ⟨w.1, w.2, y', hkkt.1, hkkt.2, hfeas, (tendsto_add_atTop_iff_nat (f := x) 1).1 hx1,
-    (tendsto_add_atTop_iff_nat (f := z) 1).1 hz1, hyc⟩
+  -- the values: `f x' + g z'` is the optimal value
+  have e : f xs + g zs = f w.1 + g w.2 :=
+    le_antisymm (isMinOn_add_of_eq_of_kkt hxs hzs hcs (show (w.1, w.2) ∈ {p : H × G |
+      A p.1 + B p.2 = c} from hfeas))
+      (isMinOn_add_of_eq_of_kkt hkkt.1 hkkt.2 hfeas (show (xs, zs) ∈ {p : H × G |
+        A p.1 + B p.2 = c} from hcs))
+  exact ⟨w.1, w.2, y', hkkt.1, hkkt.2, hfeas, hy'1, hy'2,
+    (tendsto_add_atTop_iff_nat (f := x) 1).1 hx1, (tendsto_add_atTop_iff_nat (f := z) 1).1 hz1, hyc,
+    e ▸ hval⟩
 
 /-- **Convergence of the primal ADMM iterates** for the classical dual step `ρ` (`τ = 1`, the
-form of `ConvexAnalysis.admm_exists_tendsto`): if `K` is finite-dimensional, `A` and `B` are
-injective, `f`, `g` are convex and lower semicontinuous and a Kuhn–Tucker point exists, then
-`(x k, z k, y k)` converges to a Kuhn–Tucker point. The case `τ = 1` of
+form of `ConvexAnalysis.admm_exists_tendsto`): if `H` and `G` are finite-dimensional, `A` and `B`
+are injective, `f`, `g` are convex and lower semicontinuous and a Kuhn–Tucker point `(x⋆, z⋆, y⋆)`
+exists, then `(x k, z k, y k)` converges to a Kuhn–Tucker point `(x', z', y')`, `y'` is a Lagrange
+multiplier of `(x⋆, z⋆)`, and the values converge to the optimal value. The case `τ = 1` of
 `ConvexAnalysis.admm_exists_tendsto_of_injective_of_lt_goldenRatio`. -/
-theorem admm_exists_tendsto_of_injective [ProperSpace K] (hf : ConvexFun f) (hg : ConvexFun g)
+theorem admm_exists_tendsto_of_injective [FiniteDimensional ℝ H] [FiniteDimensional ℝ G]
+    (hf : ConvexFun f) (hg : ConvexFun g)
     (hflsc : LowerSemicontinuous f) (hglsc : LowerSemicontinuous g) (hA : Function.Injective A)
     (hB : Function.Injective B) (hρ : 0 < ρ)
     (hx : ∀ k, IsMinOn (fun u ↦ f u +
@@ -848,8 +816,9 @@ theorem admm_exists_tendsto_of_injective [ProperSpace K] (hf : ConvexFun f) (hg 
     {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
     (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) :
     ∃ x' z' y', HasSubgradientAt f (-((A†) y')) x' ∧ HasSubgradientAt g (-((B†) y')) z' ∧
-      A x' + B z' = c ∧ Tendsto x atTop (𝓝 x') ∧ Tendsto z atTop (𝓝 z') ∧
-      Tendsto y atTop (𝓝 y') :=
+      A x' + B z' = c ∧ HasSubgradientAt f (-((A†) y')) xs ∧
+      HasSubgradientAt g (-((B†) y')) zs ∧ Tendsto x atTop (𝓝 x') ∧ Tendsto z atTop (𝓝 z') ∧
+      Tendsto y atTop (𝓝 y') ∧ Tendsto (fun k ↦ f (x k) + g (z k)) atTop (𝓝 (f x' + g z')) :=
   admm_exists_tendsto_of_injective_of_lt_goldenRatio (τ := 1) hf hg hflsc hglsc hA hB hρ one_pos
     (by nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num), Real.sqrt_nonneg 5]) hx hz
     (fun k ↦ by rw [one_mul]; exact hy k) hxs hzs hcs

@@ -48,7 +48,8 @@ itself. Witnesses that the library already contains are cited, not repeated:
 
 Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_exists_tendsto`),
 `ADMMStep` (`admm_exists_tendsto_of_lt_goldenRatio`,
-`admm_exists_tendsto_of_injective_of_lt_goldenRatio`, with `τ = 3/2` and nontrivial iterates),
+`admm_exists_tendsto_of_injective_of_lt_goldenRatio`, `admm_exists_tendsto_of_injective`, with
+`τ = 3/2`, `τ = 1` and nontrivial iterates),
 `AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
 `eq_of_ae_hasFDerivAt_zero`), `Algorithms` (`ista_rate`, `ista_norm_sub_sq_le_of_strongConvexOn`,
 `fista_rate`, `subgradientMethod_le`), `Averaged` (`IsAveraged.comp`), `BallArithmetic`
@@ -337,61 +338,63 @@ section ADMMStep
 /-- The objective `(x - a)² / 2`. -/
 abbrev sqHalf (a : ℝ) : ℝ → EReal := fun u ↦ (((u - a) ^ 2 / 2 : ℝ) : EReal)
 
-/-- `(x - a)² / 2` is convex on `ℝ`. -/
-theorem convexOn_sq_sub_div (a : ℝ) : ConvexOn ℝ univ (fun u : ℝ ↦ (u - a) ^ 2 / 2) :=
-  ⟨convex_univ, fun x _ y _ s t hs ht hst ↦ by
-    simp only [smul_eq_mul]
-    obtain rfl : t = 1 - s := by linarith
-    nlinarith [mul_nonneg (mul_nonneg hs ht) (sq_nonneg (x - y))]⟩
+/-- `(x - a)² / 2` is convex on `ℝ`: `x ↦ x²` translated and scaled. -/
+theorem convexOn_sq_sub_div (a : ℝ) : ConvexOn ℝ univ (fun u : ℝ ↦ (u - a) ^ 2 / 2) := by
+  have h := (sq_convex.translate_right (-a)).smul (by norm_num : (0 : ℝ) ≤ 1 / 2)
+  rw [preimage_univ] at h
+  convert h using 1
+  ext u
+  simp only [Function.comp_apply, smul_eq_mul]
+  ring
 
 /-- `(x - a)² / 2` is continuous, so lower semicontinuous. -/
 theorem sqHalf_lsc (a : ℝ) : LowerSemicontinuous (sqHalf a) :=
   (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
 
-/-- The pairs `(z k, y k)` of ADMM with `ρ = 1` and dual step `τ ρ = 3/2` for
+/-- The pairs `(z k, y k)` of ADMM with `ρ = 1` and dual step `τ ρ = τ` for
 `min (x - 1)² / 2 + z² / 2` subject to `x - z = 0` (`A = id`, `B = -id`, `c = 0`), started at
 `(0, 0)`: `x (k + 1) = (1 + z k - y k) / 2`, `z (k + 1) = (x (k + 1) + y k) / 2`,
-`y (k + 1) = y k + (3/2) (x (k + 1) - z (k + 1))`. -/
-def admmZY : ℕ → ℝ × ℝ
+`y (k + 1) = y k + τ (x (k + 1) - z (k + 1))`. -/
+def admmZY (τ : ℝ) : ℕ → ℝ × ℝ
   | 0 => (0, 0)
   | k + 1 =>
-    (((1 + (admmZY k).1 - (admmZY k).2) / 2 + (admmZY k).2) / 2,
-      (admmZY k).2 + 3 / 2 * ((1 + (admmZY k).1 - (admmZY k).2) / 2 -
-        ((1 + (admmZY k).1 - (admmZY k).2) / 2 + (admmZY k).2) / 2))
+    (((1 + (admmZY τ k).1 - (admmZY τ k).2) / 2 + (admmZY τ k).2) / 2,
+      (admmZY τ k).2 + τ * ((1 + (admmZY τ k).1 - (admmZY τ k).2) / 2 -
+        ((1 + (admmZY τ k).1 - (admmZY τ k).2) / 2 + (admmZY τ k).2) / 2))
 
 /-- The `x`-iterates of the same ADMM run. -/
-def admmX : ℕ → ℝ
+def admmX (τ : ℝ) : ℕ → ℝ
   | 0 => 0
-  | k + 1 => (1 + (admmZY k).1 - (admmZY k).2) / 2
+  | k + 1 => (1 + (admmZY τ k).1 - (admmZY τ k).2) / 2
 
-/-- The dynamics are not trivial: `(x 1, z 1, y 1) = (1/2, 1/4, 3/8)`. -/
-example : admmX 1 = 1 / 2 ∧ admmZY 1 = (1 / 4, 3 / 8) := by
+/-- The dynamics are not trivial: `(x 1, z 1, y 1) = (1/2, 1/4, 3/8)` for `τ = 3/2`. -/
+example : admmX (3 / 2) 1 = 1 / 2 ∧ admmZY (3 / 2) 1 = (1 / 4, 3 / 8) := by
   norm_num [admmX, admmZY]
 
 /-- The `x`-steps of `admmX`, `admmZY`. -/
-theorem admmX_isMinOn (k : ℕ) :
+theorem admmX_isMinOn (τ : ℝ) (k : ℕ) :
     IsMinOn (fun u ↦ sqHalf 1 u + ((1 / 2 * ‖ContinuousLinearMap.id ℝ ℝ u +
-      (-ContinuousLinearMap.id ℝ ℝ) (admmZY k).1 - 0 + (1 : ℝ)⁻¹ • (admmZY k).2‖ ^ 2 : ℝ) :
-        EReal)) univ (admmX (k + 1)) := fun u _ ↦ by
+      (-ContinuousLinearMap.id ℝ ℝ) (admmZY τ k).1 - 0 + (1 : ℝ)⁻¹ • (admmZY τ k).2‖ ^ 2 : ℝ) :
+        EReal)) univ (admmX τ (k + 1)) := fun u _ ↦ by
   simp only [mem_ofPred_eq, admmX, ContinuousLinearMap.id_apply, neg_apply, sub_zero, inv_one,
     one_smul, Real.norm_eq_abs, sq_abs]
   norm_cast
-  nlinarith [sq_nonneg (u - (1 + (admmZY k).1 - (admmZY k).2) / 2)]
+  nlinarith [sq_nonneg (u - (1 + (admmZY τ k).1 - (admmZY τ k).2) / 2)]
 
 /-- The `z`-steps of `admmX`, `admmZY`. -/
-theorem admmZY_isMinOn (k : ℕ) :
-    IsMinOn (fun v ↦ sqHalf 0 v + ((1 / 2 * ‖ContinuousLinearMap.id ℝ ℝ (admmX (k + 1)) +
-      (-ContinuousLinearMap.id ℝ ℝ) v - 0 + (1 : ℝ)⁻¹ • (admmZY k).2‖ ^ 2 : ℝ) : EReal)) univ
-      (admmZY (k + 1)).1 := fun v _ ↦ by
+theorem admmZY_isMinOn (τ : ℝ) (k : ℕ) :
+    IsMinOn (fun v ↦ sqHalf 0 v + ((1 / 2 * ‖ContinuousLinearMap.id ℝ ℝ (admmX τ (k + 1)) +
+      (-ContinuousLinearMap.id ℝ ℝ) v - 0 + (1 : ℝ)⁻¹ • (admmZY τ k).2‖ ^ 2 : ℝ) : EReal)) univ
+      (admmZY τ (k + 1)).1 := fun v _ ↦ by
   simp only [mem_ofPred_eq, admmX, admmZY, ContinuousLinearMap.id_apply, neg_apply, sub_zero,
     inv_one, one_smul, Real.norm_eq_abs, sq_abs]
   norm_cast
-  nlinarith [sq_nonneg (v - ((1 + (admmZY k).1 - (admmZY k).2) / 2 + (admmZY k).2) / 2)]
+  nlinarith [sq_nonneg (v - ((1 + (admmZY τ k).1 - (admmZY τ k).2) / 2 + (admmZY τ k).2) / 2)]
 
-/-- The multiplier steps of `admmX`, `admmZY`, with `τ ρ = 3/2`. -/
-theorem admmZY_snd (k : ℕ) :
-    (admmZY (k + 1)).2 = (admmZY k).2 + (3 / 2 * 1 : ℝ) • (ContinuousLinearMap.id ℝ ℝ
-      (admmX (k + 1)) + (-ContinuousLinearMap.id ℝ ℝ) (admmZY (k + 1)).1 - 0) := by
+/-- The multiplier steps of `admmX`, `admmZY`, with `τ ρ = τ`. -/
+theorem admmZY_snd (τ : ℝ) (k : ℕ) :
+    (admmZY τ (k + 1)).2 = (admmZY τ k).2 + (τ * 1 : ℝ) • (ContinuousLinearMap.id ℝ ℝ
+      (admmX τ (k + 1)) + (-ContinuousLinearMap.id ℝ ℝ) (admmZY τ (k + 1)).1 - 0) := by
   simp only [admmX, admmZY, ContinuousLinearMap.id_apply, neg_apply, sub_zero, smul_eq_mul]
   ring
 
@@ -412,23 +415,38 @@ theorem admmEx_kkt :
 /-- **ADMM with dual step `3/2 ρ`** on `ℝ`: the multipliers converge, the residuals tend to `0`
 and the values converge to the optimum. -/
 example :=
-  admm_exists_tendsto_of_lt_goldenRatio (f := sqHalf 1) (g := sqHalf 0) (x := admmX)
-    (z := fun k ↦ (admmZY k).1) (y := fun k ↦ (admmZY k).2) (A := ContinuousLinearMap.id ℝ ℝ)
-    (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1) (τ := 3 / 2)
-    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
-    one_pos (by norm_num) three_halves_lt_goldenRatio admmX_isMinOn admmZY_isMinOn admmZY_snd
-    admmEx_kkt.1 admmEx_kkt.2 (by simp)
+  admm_exists_tendsto_of_lt_goldenRatio (f := sqHalf 1) (g := sqHalf 0) (x := admmX (3 / 2))
+    (z := fun k ↦ (admmZY (3 / 2) k).1) (y := fun k ↦ (admmZY (3 / 2) k).2)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1)
+    (τ := 3 / 2) (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) one_pos (by norm_num) three_halves_lt_goldenRatio
+    (admmX_isMinOn _) (admmZY_isMinOn _) (admmZY_snd _) admmEx_kkt.1 admmEx_kkt.2 (by simp)
 
 /-- **Convergence of the primal ADMM iterates** with dual step `3/2 ρ` on `ℝ`, `A = id`,
 `B = -id` injective. -/
 example :=
   admm_exists_tendsto_of_injective_of_lt_goldenRatio (f := sqHalf 1) (g := sqHalf 0)
-    (x := admmX) (z := fun k ↦ (admmZY k).1) (y := fun k ↦ (admmZY k).2)
+    (x := admmX (3 / 2)) (z := fun k ↦ (admmZY (3 / 2) k).1) (y := fun k ↦ (admmZY (3 / 2) k).2)
     (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1)
     (τ := 3 / 2) (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
     (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (sqHalf_lsc 1) (sqHalf_lsc 0)
     Function.injective_id neg_injective one_pos (by norm_num) three_halves_lt_goldenRatio
-    admmX_isMinOn admmZY_isMinOn admmZY_snd admmEx_kkt.1 admmEx_kkt.2 (by simp)
+    (admmX_isMinOn _) (admmZY_isMinOn _) (admmZY_snd _) admmEx_kkt.1 admmEx_kkt.2 (by simp)
+
+/-- The dynamics for `τ = 1`: `(x 1, z 1, y 1) = (1/2, 1/4, 1/4)`. -/
+example : admmX 1 1 = 1 / 2 ∧ admmZY 1 1 = (1 / 4, 1 / 4) := by
+  norm_num [admmX, admmZY]
+
+/-- **Convergence of the primal ADMM iterates** for the classical dual step `ρ` (`τ = 1`, the case
+`τ ≤ 1` of the Lyapunov constants) on `ℝ`. -/
+example :=
+  admm_exists_tendsto_of_injective (f := sqHalf 1) (g := sqHalf 0) (x := admmX 1)
+    (z := fun k ↦ (admmZY 1 k).1) (y := fun k ↦ (admmZY 1 k).2)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1)
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
+    (sqHalf_lsc 1) (sqHalf_lsc 0) Function.injective_id neg_injective one_pos
+    (admmX_isMinOn _) (admmZY_isMinOn _) (fun k ↦ by rw [admmZY_snd 1 k, one_mul])
+    admmEx_kkt.1 admmEx_kkt.2 (by simp)
 
 end ADMMStep
 

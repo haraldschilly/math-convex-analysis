@@ -697,7 +697,7 @@ added once checked against the book.
   form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic `O(1/N)` rates of
   Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; relaxed, linearized and proximal ADMM (for these,
   `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` could be generalized to `f + h` with `h` differentiable at the
-  minimizer). Convergence of the primal ADMM iterates (injective `A`, `B`, finite-dimensional `K`) and dual steps
+  minimizer). Convergence of the primal ADMM iterates (injective `A`, `B`, finite-dimensional `H`, `G`) and dual steps
   `τ ρ`, `0 < τ < (1 + √5) / 2`, were done in M16 (`ADMMStep.lean`);
   Vũ–Condat with a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the
   primal–dual operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step
@@ -1182,37 +1182,53 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   iterates when the linear maps are injective. Done in `ADMMStep.lean`, citing [FPST, Theorem B.1] by the numbers of
   the authors' public version (new bib entry `FazelPongSunTseng2013`, Crossref-checked), for `min f x + g z` s.t. `A x
   + B z = c` in Hilbert spaces with `EReal`-valued convex `f`, `g`, the subproblems of `ADMM.lean` (iterates as
-  `IsMinOn` hypotheses, no uniqueness or solvability for other data) and `y (k + 1) = y k + τ ρ r (k + 1)`. The
-  Lyapunov inequality [FPST, (B.13)] with `S = T = 0`, `Σ_f = Σ_g = 0` for every `τ > 0` (`admm_norm_sub_sq_add_le`;
-  FPST's multiplier is `-y`), from the monotonicity of `∂f`, `∂g` at the iterates, at the Kuhn–Tucker point and
-  between consecutive `z`-iterates; for `0 < τ < (1 + √5) / 2` a Lyapunov function `‖y - y⋆‖² + τ ρ² ‖B z - B z⋆‖² + τ
-  ρ² a ‖r‖²` decreases by `τ ρ² α (‖r‖² + ‖B Δz‖²)` (the cases (B.8), (B.9) in one private lemma). If a Kuhn–Tucker
-  point `(x⋆, z⋆, y⋆)` exists: `y k` converges weakly to a Lagrange multiplier of `(x⋆, z⋆)`, the residuals `A x k + B
-  z k - c` and `B z (k + 1) - B z k` tend to `0`, and `f (x k) + g (z k)` tends to the optimal value
-  (`admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`; in norm for finite-dimensional `K`,
-  `admm_exists_tendsto_of_lt_goldenRatio`), with no lower semicontinuity, constraint qualification or finite dimension
-  (FPST assume all three): the weak limit comes from Salzo's form of Opial's lemma on the multipliers of `(x⋆, z⋆)`
-  (the Lyapunov functions of two multipliers differ by `-2 ⟪y (k + 1), y₁ - y₂⟫` plus a constant), and weak cluster
-  points are multipliers by the limit of the subgradient inequalities at the iterates (no closed graph of `∂f`, `∂g`
-  needed). Primal convergence: for lower semicontinuous `f`, `g`, finite-dimensional `K` and injective `A`, `B`
-  (FPST's positive definiteness of `λ A* A`, `λ B* B`; `H`, `G` are then finite-dimensional), `(x k, z k, y k)`
-  converges to a Kuhn–Tucker point (`admm_exists_tendsto_of_injective_of_lt_goldenRatio`, [FPST, Theorem B.1 (c)]),
-  and the case `τ = 1` in the form of `ADMM.lean` (`admm_exists_tendsto_of_injective`, derived from the general
-  theorem). Witnesses in `verify/NonVacuity.lean`: `f = (x - 1)² / 2`, `g = z² / 2` on `ℝ`, `A = id`, `B = -id`, `c =
-  0`, `ρ = 1`, `τ = 3/2`, with the recursively defined iterates from `(0, 0)` (`(x 1, z 1, y 1) = (1/2, 1/4, 3/8)`)
-  and the Kuhn–Tucker point `(1/2, 1/2, 1/2)`, for the norm and the primal theorem. Left out: the semi-proximal terms
-  `S`, `T` and the moduli `Σ_f`, `Σ_g` of FPST (they need the optimality condition of the subproblems with an added
-  `‖· - x k‖²_S`, a generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`); `τ ∈ (0, 2)` when one
-  block is absent [FPST, Theorem B.1 (d)]; weak convergence of `A x k`, `B z k` for `τ ≠ 1` (for `τ = 1` in
-  `ADMM.lean`); primal convergence in infinite dimension; an example where `τ ≥ (1 + √5) / 2` fails (a numerical
-  search over the scalar quadratic problems `f = a x² / 2`, `g = b z² / 2`, `A = 1`, `B = -1` found no divergence for
-  `τ < 2`, so none is claimed); the ergodic `O(1/N)` rate of [Beck, Theorem 15.4] (checked against the book: AD-PMM,
-  rates (15.13), (15.14) for the averages of `x k`, `z k`; it needs averaged iterates and Beck's Theorem 3.60, a
-  separate item). Glowinski's book, the classical source of the bound `(1 + √5) / 2`, is not cited (no result number
-  checked); FPST base their proof on ideas of Fortin–Glowinski. optlib's `Optlib/Algorithm/ADMM` (finite dimension,
-  real-valued lsc `f`, `g`, unique subproblem solutions, injective `A`, `B`) is covered; no proof was adapted from it.
-  Mathlib has no ADMM, and no open Mathlib PR proposes one (searched for ADMM, alternating direction, method of
-  multipliers, augmented Lagrangian, Lagrange multiplier).
+  `IsMinOn` hypotheses, no uniqueness or solvability for other data) and `y (k + 1) = y k + τ ρ r (k + 1)`. The bound
+  `(1 + √5) / 2` is written as this expression (the golden ratio; Mathlib's `Real.goldenRatio` is the same abbrev, but
+  its import pulls in Fibonacci and irrationality files), the names say `goldenRatio`. The Lyapunov inequality [FPST,
+  (B.13)] with `S = T = 0`, `Σ_f = Σ_g = 0` for every `τ > 0` (`admm_norm_sub_sq_add_le`; FPST's multiplier is `-y`),
+  from the monotonicity of `∂f`, `∂g` at the iterates, at the Kuhn–Tucker point and between consecutive `z`-iterates;
+  for `0 < τ < (1 + √5) / 2` the Lyapunov function `admmLyapunov` (`‖y - y⋆‖² + τ ρ² ‖B z - B z⋆‖² + τ ρ² a ‖r‖²`)
+  decreases by `τ ρ² α (‖r‖² + ‖B Δz‖²)` (`admmLyapunov_succ_add_le`, with the constants of
+  `exists_admmLyapunov_constants`; FPST's cases (B.8), (B.9) in one lemma). If a Kuhn–Tucker point `(x⋆, z⋆, y⋆)`
+  exists: `y k` converges weakly to a Lagrange multiplier of `(x⋆, z⋆)`, the residuals `A x k + B z k - c` and `B z (k
+  + 1) - B z k` tend to `0`, and `f (x k) + g (z k)` tends to the optimal value
+  (`admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`, cf. [FPST, Theorem B.1 (c), (B.14)]; in norm for
+  finite-dimensional `K`, `admm_exists_tendsto_of_lt_goldenRatio`), with no lower semicontinuity, constraint
+  qualification, injectivity or finite dimension (FPST assume all of them, and do not state the values): the weak
+  limit comes from Salzo's form of Opial's lemma on the multipliers of `(x⋆, z⋆)` (the Lyapunov functions of two
+  multipliers differ by `-2 ⟪y (k + 1), y₁ - y₂⟫` plus a constant), and weak cluster points are multipliers by the
+  limit of the subgradient inequalities at the iterates (no closed graph of `∂f`, `∂g` needed). Primal convergence:
+  for lower semicontinuous `f`, `g`, finite-dimensional `H`, `G` and injective `A`, `B` (FPST's positive definiteness
+  of `λ A* A`, `λ B* B`), with any Hilbert space `K`, `(x k, z k, y k)` converges in norm to a Kuhn–Tucker point `(x',
+  z', y')`, `y'` is a multiplier of `(x⋆, z⋆)`, and the values converge to `f x' + g z'`
+  (`admm_exists_tendsto_of_injective_of_lt_goldenRatio`, [FPST, Theorem B.1 (c)]; the multipliers converge in norm
+  because `y k - y 0` lies in the finite-dimensional `range A + range B + ℝ c`, new
+  `tendsto_of_tendsto_toWeakSpace_of_forall_mem` in `WeakConvergence.lean`), and the case `τ = 1` in the form of
+  `ADMM.lean` (`admm_exists_tendsto_of_injective`, derived from the general theorem). Shared with `ADMM.lean` (now
+  public there): the optimality conditions of the subproblems for any multiplier update
+  (`admm_hasSubgradientAt_fst_of_isMinOn`, `admm_hasSubgradientAt_snd_of_isMinOn`), the Lagrangian bounds
+  (`add_sub_inner_le_of_hasSubgradientAt`, `add_sub_inner_le_of_kkt`, from which `isMinOn_add_of_eq_of_kkt` follows)
+  and the squeeze of the values (`tendsto_add_of_hasSubgradientAt_of_kkt`, used by both convergence proofs). Witnesses
+  in `verify/NonVacuity.lean`: `f = (x - 1)² / 2`, `g = z² / 2` on `ℝ`, `A = id`, `B = -id`, `c = 0`, `ρ = 1`, with
+  the recursively defined iterates from `(0, 0)` for every `τ` and the Kuhn–Tucker point `(1/2, 1/2, 1/2)`: `τ = 3/2`
+  (`(x 1, z 1, y 1) = (1/2, 1/4, 3/8)`) for the norm and the primal theorem, `τ = 1` for
+  `admm_exists_tendsto_of_injective` (the branch `τ ≤ 1` of the constants). Left out: the semi-proximal terms `S`, `T`
+  and the moduli `Σ_f`, `Σ_g` of FPST (they need the optimality condition of the subproblems with an added `‖· - x
+  k‖²_S`, a generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`); `τ ∈ (0, 2)` when one block is
+  absent [FPST, Theorem B.1 (d)]; convergence of `A x k`, `B z k` for `τ ≠ 1` (for `τ = 1` weakly in `ADMM.lean`): the
+  counterexample in the module docstring of `ADMM.lean` has `y k = 0` and zero residuals, so its iterates are `τ`-ADMM
+  iterates for every `τ`, and there `B z k` does not converge into the closure of the set of `B z⋆` of solutions, so
+  only an unidentified limit could be stated, which for `τ ≠ 1` has no Douglas–Rachford proof here; primal convergence
+  in infinite-dimensional `H`, `G`; an example where `τ ≥ (1 + √5) / 2` fails (a numerical search over the scalar
+  quadratic problems `f = a x² / 2`, `g = b z² / 2`, `A = 1`, `B = -1` found no divergence for `τ < 2`, so none is
+  claimed); the ergodic `O(1/N)` rate of [Beck, Theorem 15.4] (checked against the book: AD-PMM, rates (15.13),
+  (15.14) for the averages of `x k`, `z k`; it needs averaged iterates and Beck's Theorem 3.60, a separate item).
+  Glowinski's book, the classical source of the bound `(1 + √5) / 2`, is not cited (no result number checked); FPST
+  base their proof on ideas of Fortin–Glowinski. optlib's `Optlib/Algorithm/ADMM` (finite dimension, real-valued lsc
+  `f`, `g`, injective `A`, `B`, a minimizer assumed to exist and a Kuhn–Tucker point given; its uniqueness condition
+  `Admm_sub_Isunique` holds trivially) is covered; no proof was adapted from it. Mathlib has no ADMM, and no open
+  Mathlib PR proposes one (searched for ADMM, alternating direction, method of multipliers, augmented Lagrangian,
+  Lagrange multiplier).
 - [ ] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
   method (Auslender–Teboulle), the three-sequence form as FISTA
 - [ ] smaller items: strictly convex iff strictly monotone gradient; the first-order condition for quasiconvex
@@ -2052,3 +2068,25 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   Lyusternik's theorem (the current name states the conclusion; no caller needs the other form), and the link of
   `IsKKTPoint.isMinOn_of_convex` to `isMinOn_of_kkt` as a proof (it is proved directly; the docstring names the
   relation).
+- 2026-12-02, M16 review: ADMM with dual step `τ ρ` and convergence of the primal iterates (`ADMMStep.lean`, commit
+  `ad19afd`). No wrong statement. Fixed: (1) optlib's setting described correctly (its `Admm_sub_Isunique` holds
+  trivially; it assumes a minimizer and a given Kuhn–Tucker point); (2) the primal theorem and its case `τ = 1` also
+  give the convergence of the values to `f x' + g z'` and that `y'` is a multiplier of the given `(x⋆, z⋆)`; (3) the
+  primal theorems take finite-dimensional `H`, `G` and any Hilbert space `K` (was: finite-dimensional `K`): the
+  multipliers stay in `y 0 + range A + range B + ℝ c`, and weak convergence in a finite-dimensional subspace is
+  convergence in norm (new `tendsto_of_tendsto_toWeakSpace_of_forall_mem` in `WeakConvergence.lean`); (4) the weak
+  theorem is attributed as cf. [FPST, Theorem B.1 (c), (B.14)], more general (no injectivity or positive definiteness)
+  and with the values, which FPST do not state; (5) the bound stays `(1 + √5) / 2`, named as the golden ratio
+  (Mathlib's `Real.goldenRatio`) in the docstrings, since the Mathlib import pulls in Fibonacci, linear recurrences,
+  irrationality and `norm_num` prime extensions (build time not measured); (6) README wording; (7) `admmLyapunov`,
+  `exists_admmLyapunov_constants` and `admmLyapunov_succ_add_le` are public, as the module docstring describes them;
+  (8) the optimality conditions without the multiplier update, `admm_hasSubgradientAt_fst_of_isMinOn` and
+  `admm_hasSubgradientAt_snd_of_isMinOn`, are public in `ADMM.lean`, and `admm_hasSubgradientAt_fst`/`_snd` are
+  derived from them (the private duplicates removed); (9) the Lagrangian bounds `add_sub_inner_le_of_hasSubgradientAt`
+  and `add_sub_inner_le_of_kkt` are public in `ADMM.lean` and give `isMinOn_add_of_eq_of_kkt`; the squeeze of the
+  values is the new `tendsto_add_of_hasSubgradientAt_of_kkt`, used by `admm_exists_tendsto_toWeakSpace` and
+  `admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio`; the bound on `B z (k + 1) - B z⋆` comes once from the Lyapunov
+  consequences; (10) a witness for `τ = 1` (`admm_exists_tendsto_of_injective`, the branch `τ ≤ 1`) with the iterates
+  now defined for every `τ`, and `convexOn_sq_sub_div` from `sq_convex` by translation and scaling; (11) the reason
+  for leaving out the convergence of `A x k`, `B z k` for `τ ≠ 1` (the counterexample of `ADMM.lean`, whose iterates
+  are `τ`-ADMM iterates for every `τ`). Left: nothing.
