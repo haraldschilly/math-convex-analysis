@@ -981,11 +981,31 @@ The kernel checks proofs, not whether a statement says something. Two checks bey
 The library together with Mathlib should cover what optlib (`optsuite/optlib`) proves, in this library's setting;
 a comparison of the two found the following gaps. Proofs are written anew; where an optlib proof is adapted, the file
 header names its authors. Line search, stochastic gradient and quasi-Newton methods are in neither library.
-- [ ] Fréchet and limiting subdifferentials (`f : H → EReal`): ε-characterization, Fréchet ⊆ limiting, equal to
+- [x] Fréchet and limiting subdifferentials (`f : H → EReal`): ε-characterization, Fréchet ⊆ limiting, equal to
   `∂f` for convex `f` and to `{∇f}` where `f` is differentiable, Fermat's rule, sums with smooth functions, closed
   limiting graph along `f`-attentive sequences, separable sums on products, proximal points of nonconvex functions
   (existence for proper lsc `f` bounded below in finite dimension, `x - p ∈ ∂̂f p`), limiting ⊆ Clarke for
-  locally Lipschitz `f` [RW, Chapters 8, 10]
+  locally Lipschitz `f` [RW, Chapters 8, 10]. Done in `LimitingSubdifferential.lean`: `HasFrechetSubgradientAt`
+  (ε-form, equivalent to the lower-limit form of [RW, Definition 8.3]), `frechetSubdifferential`,
+  `limitingSubdifferential` (sequences, `f x` finite), `IsCriticalPoint`; `∂̂f x` closed and convex, `∂_L f x`
+  closed (via a closure in `H × EReal × H`), the closed graph of `∂_L f` along `f`-attentive convergence for any
+  filter, `IsCriticalPoint f x ↔ infEDist 0 (∂_L f x) = 0`; `∂̂f = ∂_L f = ∂f` for convex `f` with no further
+  hypothesis; `∂̂φ x = {∇φ x}` for differentiable `φ`, `φ` differentiable iff `u ∈ ∂̂φ x` and `-u ∈ ∂̂(-φ) x`,
+  `∂_L φ x = {∇φ x}` for strictly differentiable `φ` (through `∂_L ⊆ ∂_C`); Fermat's rule; scaling by `c > 0`;
+  `∂̂f + ∂̂g ⊆ ∂̂(f + g)`, `∂̂(f + φ) = ∂̂f + ∇φ` for differentiable `φ`, `∂_L(f + φ) = ∂_L f + ∇φ` for `φ` with a
+  gradient near `x` continuous at `x` (so `C¹`); separable sums on `WithLp 2 (H × K)`, for `∂̂` with no hypothesis
+  and for `∂_L` with `f`, `g` lower semicontinuous at the point (more general than [BST], and necessary: a
+  counterexample is in the module docstring); `∂_L f ⊆ ∂_C f` for every real valued `f` (no Lipschitz hypothesis)
+  and `∂_C f x = conv ∂_L f x` for `f` Lipschitz near `x` in finite dimension [RW, Theorem 9.61]; proximal points:
+  the proximal subgradient inequality for every `f`, `(x - p) / γ ∈ ∂̂f p` for proper `f`, and nonempty compact
+  sets of proximal points of `γ f` for lsc `f ≥ a - b ‖·‖²` with `2 γ b < 1` and `dom f ≠ ∅` in a proper space
+  (prox-boundedness, [RW, Theorem 1.25]; bounded below is `b = 0`). Witnesses in `verify/NonVacuity.lean`:
+  `∂̂(-|·|) 0 = ∅`, `∂_L(-|·|) 0 = {-1, 1}`, `∂_L |·| 0 = [-1, 1]`, the proximal points `±1` of `-|·|` at `0`.
+  Left out, as not needed by the KL and PALM items: horizon subgradients `∂^∞f`, proximal subgradients as a set,
+  the rest of [RW, Theorem 1.25] (continuity of the Moreau envelope, outer semicontinuity of the proximal map),
+  sum and chain rules for two nonsmooth functions (they need qualification conditions), and the `∂_L` sum rule
+  under strict differentiability of `φ` at `x` alone. Neither subdifferential is in Mathlib or an open Mathlib PR
+  (searched for Fréchet, limiting and regular subdifferentials and proximal points).
 - [ ] the Kurdyka–Łojasiewicz property: desingularizing functions, KL at noncritical points, the uniformized KL
   property on compact sets, Łojasiewicz exponents, and the abstract convergence theorem of Attouch–Bolte–Svaiter
   (sufficient decrease, relative error and continuity give finite length and convergence to a critical point)

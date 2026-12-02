@@ -75,7 +75,14 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
-(`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`), `LinearProgramming`
+(`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`),
+`LimitingSubdifferential` (with `-|x|`, `|x|` and their separable sum on `ℝ²`:
+`frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
+`IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
+`limitingSubdifferential_add_coe_of_hasGradientAt`, `mem_limitingSubdifferential_prod_iff`,
+`nonempty_setOf_isProxAt_const_mul`, `isCompact_setOf_isProxAt_const_mul`,
+`IsProxAt.hasFrechetSubgradientAt_const_mul`; the proximal points of `-|x|` at `0` are `±1`),
+`LinearProgramming`
 (`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
@@ -107,8 +114,8 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
-Not covered: the other main statements (the module docstrings name about 1,470 declarations in
-all, and the examples here apply 92 of them). Most of them share their hypotheses with a covered
+Not covered: the other main statements (the module docstrings name about 1,500 declarations in
+all, and the examples here apply 101 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -754,6 +761,171 @@ example := existsUnique_eq_zero_of_radii_polynomial_real (f := fun x ↦ x ^ 2 -
     obtain ⟨h1, h2⟩ := hx
     rw [abs_le]; constructor <;> norm_num at h1 h2 ⊢ <;> linarith)
   (by norm_num) (by norm_num)
+
+/-! ### `LimitingSubdifferential` -/
+
+/-- `-|x|`, a nonconvex function with `∂̂ = ∅` and `∂_L = {-1, 1}` at `0`. -/
+abbrev negAbs : ℝ → EReal := fun y ↦ ((-|y| : ℝ) : EReal)
+
+/-- `-|x|` is continuous. -/
+theorem negAbs_continuous : Continuous negAbs :=
+  continuous_coe_real_ereal.comp continuous_abs.neg
+
+/-- The gradient of `-|x|` is `-1` at `x > 0`. -/
+theorem negAbs_hasGradientAt_pos {t : ℝ} (ht : 0 < t) :
+    HasGradientAt (fun y : ℝ ↦ -|y|) (-1) t :=
+  HasDerivAt.hasGradientAt' (g := fun y : ℝ ↦ -|y|) (hasDerivAt_abs_pos ht).neg
+
+/-- The gradient of `-|x|` is `1` at `x < 0`. -/
+theorem negAbs_hasGradientAt_neg {t : ℝ} (ht : t < 0) :
+    HasGradientAt (fun y : ℝ ↦ -|y|) 1 t := by
+  have h : HasDerivAt (fun y : ℝ ↦ -|y|) (-(-1)) t := (hasDerivAt_abs_neg ht).neg
+  rw [neg_neg] at h
+  exact h.hasGradientAt'
+
+/-- The inner product on `ℝ` is the product. -/
+theorem inner_real (a b : ℝ) : inner ℝ a b = a * b := by simp [RCLike.inner_apply, mul_comm]
+
+/-- `∂̂(-|·|) 0 = ∅`: no Fréchet subgradient at the kink. -/
+theorem frechetSubdifferential_negAbs_zero : frechetSubdifferential negAbs 0 = ∅ := by
+  refine eq_empty_iff_forall_notMem.2 fun u hu ↦ ?_
+  rw [mem_frechetSubdifferential, hasFrechetSubgradientAt_coe_iff] at hu
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (hu (1 / 2) (by norm_num))
+  have hδ2 : 0 < δ / 2 := half_pos hδ
+  have h1 := hball (y := δ / 2) (by rw [Real.dist_eq, sub_zero, abs_of_pos hδ2]; linarith)
+  have h2 := hball (y := -(δ / 2))
+    (by rw [Real.dist_eq, sub_zero, abs_neg, abs_of_pos hδ2]; linarith)
+  simp only [abs_zero, neg_zero, sub_zero, zero_add, Real.norm_eq_abs, abs_neg,
+    abs_of_pos hδ2, inner_real] at h1 h2
+  nlinarith
+
+open Topology in
+/-- `∂_L(-|·|) 0 = {-1, 1}`: the limits of the gradients `∓1` on both sides. -/
+theorem limitingSubdifferential_negAbs_zero : limitingSubdifferential negAbs 0 = {-1, 1} := by
+  ext u
+  constructor
+  · rintro ⟨-, -, xs, us, -, -, hus, hlim⟩
+    have hmem : ∀ k, us k ∈ ({-1, 1} : Set ℝ) := by
+      intro k
+      have hk : us k ∈ frechetSubdifferential (fun y : ℝ ↦ ((-|y| : ℝ) : EReal)) (xs k) := hus k
+      rcases lt_trichotomy (xs k) 0 with h | h | h
+      · rw [frechetSubdifferential_coe_of_hasGradientAt (negAbs_hasGradientAt_neg h)] at hk
+        exact Or.inr hk
+      · rw [h, frechetSubdifferential_negAbs_zero] at hk
+        exact absurd hk (notMem_empty _)
+      · rw [frechetSubdifferential_coe_of_hasGradientAt (negAbs_hasGradientAt_pos h)] at hk
+        exact Or.inl hk
+    exact (toFinite _).isClosed.mem_of_tendsto hlim (Eventually.of_forall hmem)
+  · rintro (rfl | rfl)
+    · refine mem_limitingSubdifferential_of_tendsto_of_frechet (l := 𝓝[>] (0 : ℝ)) (xs := id)
+        (us := fun _ ↦ -1) (EReal.coe_lt_top _) (EReal.bot_lt_coe _) nhdsWithin_le_nhds
+        ((negAbs_continuous.tendsto 0).mono_left nhdsWithin_le_nhds) tendsto_const_nhds ?_
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      exact HasGradientAt.hasFrechetSubgradientAt (negAbs_hasGradientAt_pos ht)
+    · refine mem_limitingSubdifferential_of_tendsto_of_frechet (l := 𝓝[<] (0 : ℝ)) (xs := id)
+        (us := fun _ ↦ 1) (EReal.coe_lt_top _) (EReal.bot_lt_coe _) nhdsWithin_le_nhds
+        ((negAbs_continuous.tendsto 0).mono_left nhdsWithin_le_nhds) tendsto_const_nhds ?_
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      exact HasGradientAt.hasFrechetSubgradientAt (negAbs_hasGradientAt_neg ht)
+
+/-- `|x|` as an `EReal`-valued function. -/
+abbrev absE : ℝ → EReal := fun y ↦ ((|y| : ℝ) : EReal)
+
+/-- `|x|` is continuous. -/
+theorem absE_continuous : Continuous absE := continuous_coe_real_ereal.comp continuous_abs
+
+/-- `∂_L |·| 0 = [-1, 1]`, through the convex case. -/
+theorem limitingSubdifferential_absE_zero : limitingSubdifferential absE 0 = Icc (-1) 1 := by
+  have h : ConvexOn ℝ univ (fun x : ℝ ↦ ‖x‖) := convexOn_norm convex_univ
+  have hconv : ConvexFun absE := convexFun_coe_iff.2 (by simpa only [Real.norm_eq_abs] using h)
+  rw [hconv.limitingSubdifferential_eq]
+  ext u
+  rw [mem_subdifferential, hasSubgradientAt_coe_iff, mem_Icc]
+  simp only [abs_zero, sub_zero, zero_add, inner_real]
+  constructor
+  · intro h
+    have h1 := h 1
+    have h2 := h (-1)
+    norm_num at h1 h2
+    constructor <;> linarith
+  · rintro ⟨h1, h2⟩ y
+    calc y * u ≤ |y * u| := le_abs_self _
+      _ = |u| * |y| := by rw [abs_mul, mul_comm]
+      _ ≤ 1 * |y| := mul_le_mul_of_nonneg_right (abs_le.2 ⟨h1, h2⟩) (abs_nonneg _)
+      _ = |y| := one_mul _
+
+/-- `0` is a critical point of `|x|`, by Fermat's rule. -/
+example : IsCriticalPoint absE 0 :=
+  IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by simp) (EReal.coe_lt_top _)
+    (EReal.bot_lt_coe _)
+
+/-- `-|x|` is `1`-Lipschitz. -/
+theorem negAbs_lipschitz : LipschitzWith 1 fun y : ℝ ↦ -|y| :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [Real.dist_eq, abs_sub_comm] using abs_abs_sub_abs_le_abs_sub y x
+
+/-- Clarke's generalized gradient of `-|x|` at `0` is `conv {-1, 1}`. -/
+example : clarkeSubdifferential (fun y : ℝ ↦ -|y|) 0 = convexHull ℝ {-1, 1} := by
+  rw [clarkeSubdifferential_eq_convexHull_limitingSubdifferential univ_mem
+    negAbs_lipschitz.lipschitzOnWith, limitingSubdifferential_negAbs_zero]
+
+/-- The sum rule with the smooth function `x²`: `∂_L(-|x| + x²) 0 = {-1, 1}`. -/
+example : limitingSubdifferential (fun y ↦ negAbs y + ((y ^ 2 : ℝ) : EReal)) 0 = {-1, 1} := by
+  rw [limitingSubdifferential_add_coe_of_hasGradientAt negAbs
+    (Eventually.of_forall sq_hasGradientAt) (continuous_const.mul continuous_id).continuousAt,
+    limitingSubdifferential_negAbs_zero]
+  simp
+
+/-- A separable sum on `ℝ × ℝ` with the `L²` norm: `∂_L(-|x| + |y|) (0, 0) = {-1, 1} × [-1, 1]`. -/
+example (w : WithLp 2 (ℝ × ℝ)) :
+    w ∈ limitingSubdifferential (fun z : WithLp 2 (ℝ × ℝ) ↦ negAbs z.fst + absE z.snd) 0 ↔
+      w.fst ∈ ({-1, 1} : Set ℝ) ∧ w.snd ∈ Icc (-1 : ℝ) 1 := by
+  rw [mem_limitingSubdifferential_prod_iff (negAbs_continuous.lowerSemicontinuous _)
+    (absE_continuous.lowerSemicontinuous _)]
+  simp [limitingSubdifferential_negAbs_zero, limitingSubdifferential_absE_zero]
+
+/-- `-|x| ≥ -1 - x² / 4`. -/
+theorem negAbs_ge (y : ℝ) : ((-1 - 1 / 4 * ‖y‖ ^ 2 : ℝ) : EReal) ≤ negAbs y := by
+  rw [EReal.coe_le_coe_iff, Real.norm_eq_abs]
+  nlinarith [sq_nonneg (|y| / 2 - 1), sq_abs y]
+
+/-- The proximal points of `-|x|` at `0` are `-1` and `1`. -/
+theorem setOf_isProxAt_negAbs : {p | IsProxAt negAbs p 0} = {-1, 1} := by
+  ext p
+  simp only [mem_ofPred_eq, IsProxAt, sub_zero, Real.norm_eq_abs, sq_abs, ← EReal.coe_add,
+    EReal.coe_le_coe_iff, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · intro h
+    have h1 := h 1
+    norm_num at h1
+    have : |p| = 1 := by nlinarith [sq_abs p, abs_nonneg p, sq_nonneg (|p| - 1)]
+    rcases (abs_eq zero_le_one).1 this with h | h
+    · exact Or.inr h
+    · exact Or.inl h
+  · rintro (rfl | rfl) y <;> norm_num <;> nlinarith [sq_abs y, sq_nonneg (|y| - 1)]
+
+/-- The proximal points of `γ (-|x|)` exist and form a compact set (`γ = 1/2`, `b = 1/4`). -/
+example : {p | IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0}.Nonempty ∧
+    IsCompact {p | IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0} :=
+  ⟨nonempty_setOf_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
+      ⟨0, EReal.coe_lt_top _⟩ negAbs_ge (by norm_num) (by norm_num) 0,
+    isCompact_setOf_isProxAt_const_mul negAbs_continuous.lowerSemicontinuous
+      ⟨0, EReal.coe_lt_top _⟩ negAbs_ge (by norm_num) (by norm_num) 0⟩
+
+/-- With `γ = 1` (`2 γ b = 1/2 < 1`), the set of proximal points `{-1, 1}` of `-|x|` at `0` is
+nonempty and compact by the general theorem, and `0 - 1 ∈ ∂̂(-|·|) 1` at the proximal point `1`. -/
+example : IsCompact {p | IsProxAt negAbs p 0} ∧
+    HasFrechetSubgradientAt negAbs (0 - 1) 1 :=
+  ⟨isCompact_setOf_isProxAt negAbs_continuous.lowerSemicontinuous ⟨0, EReal.coe_lt_top _⟩
+      negAbs_ge (by norm_num) 0,
+    IsProxAt.hasFrechetSubgradientAt ⟨0, EReal.coe_lt_top _⟩ (EReal.bot_lt_coe _)
+      (show (1 : ℝ) ∈ {p | IsProxAt negAbs p 0} by simp [setOf_isProxAt_negAbs])⟩
+
+/-- The proximal points of `γ (-|x|)` satisfy `(x - p) / γ ∈ ∂̂(-|·|) p`. -/
+example (p : ℝ) (h : IsProxAt (fun y ↦ ((1 / 2 : ℝ) : EReal) * negAbs y) p 0) :
+    HasFrechetSubgradientAt negAbs ((1 / 2 : ℝ)⁻¹ • (0 - p)) p :=
+  h.hasFrechetSubgradientAt_const_mul ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
+    (by norm_num)
 
 /-! ### `LinearProgramming` -/
 

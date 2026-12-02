@@ -110,6 +110,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   (`HasSubgradientAt.isProper`), so a Kuhn–Tucker point or `0 ∈ ∂f x + ∂g x`, makes the functions
   involved proper. The splitting and primal–dual methods follow this; some older results still
   assume properness as well.
+- Subgradients of nonconvex functions: `HasFrechetSubgradientAt f u x` in the `ε`-form
+  `f x + ⟪y - x, u⟫ - ε ‖y - x‖ ≤ f y` near `x`, and `limitingSubdifferential f x` by sequences with
+  `f (x k) → f x`; both record that `f x` is finite, like `HasSubgradientAt`. Critical points are
+  `IsCriticalPoint f x` (`0 ∈ ∂_L f x`), the distance from `0` to `∂_L f x` is `infEDist 0 (∂_L f x)` (`⊤` for
+  the empty set), and the proximal points of a nonconvex `f` are the set `{p | IsProxAt (γ f) p x}`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
@@ -144,10 +149,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 
 The library builds on Mathlib master and adds what Mathlib does not have: convex analysis with `EReal` values
 (conjugates, subdifferentials, normal cones, infimal convolution), monotone operators, proximal maps and splitting
-methods, first-order methods and their rates, nonsmooth analysis (Clarke), fixed point theorems beyond dimension one
-(Brouwer, Schauder, Kakutani, KKM), duality and linear programming, and verified interval computation. Before a new
-notion is defined, Mathlib and its open pull requests are searched; the `mathlib-sync` procedure re-checks this
-list and the PRs below when Mathlib is updated.
+methods, first-order methods and their rates, nonsmooth analysis (Clarke, Fréchet and limiting subdifferentials),
+fixed point theorems beyond dimension one (Brouwer, Schauder, Kakutani, KKM), duality and linear programming, and
+verified interval computation. Before a new notion is defined, Mathlib and its open pull requests are searched; the
+`mathlib-sync` procedure re-checks this list and the PRs below when Mathlib is updated.
 
 Open Mathlib pull requests the library follows:
 
