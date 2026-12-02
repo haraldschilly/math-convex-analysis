@@ -25,8 +25,8 @@ what uses it).
 - H. Schilly, Claude (Opus 5.5), *Nesterov's lower bound for Lipschitz minimization on the cube: two gaps, the exact
   constant, and a Lean proof*, [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750); source in
   [`notes/lipschitz-complexity/`](notes/lipschitz-complexity/).
-- H. Schilly, Claude (Opus 5.5), *A remark on local boundedness of conservative set-valued fields* (draft, not yet
-  published); source in [`notes/conservative-local-boundedness/`](notes/conservative-local-boundedness/).
+- H. Schilly, Claude (Opus 5.5), *A remark on local boundedness of conservative set-valued fields*,
+  [aiXiv:2612.01069](https://aixiv.online/abs/2612.01069); source in [`notes/conservative-local-boundedness/`](notes/conservative-local-boundedness/).
 
 ## Contents
 
