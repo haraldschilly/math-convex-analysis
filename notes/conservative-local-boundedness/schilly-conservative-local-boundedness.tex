@@ -110,7 +110,7 @@
   are defined there by a closed graph, nonempty compact values and vanishing circulations along
   absolutely continuous loops. A remark in that paper states that such fields are locally
   bounded. We note that this does not follow from the definition: a field on $\R$ that equals
-  $\{0, n+1\}$ at $1/(n+1)$ and $\{0\}$ elsewhere satisfies the definition, with constant
+  $\{0, n+1\}$ at $1/(n+1)$ for $n\in\N$ and $\{0\}$ elsewhere satisfies the definition, with constant
   potential, and is not locally bounded. The conclusion that the remark draws, local Lipschitz
   continuity of the potentials, is nevertheless true, and we give a proof. Some statements depend
   on the missing property: the convex hull of a conservative field need not be conservative; the
@@ -144,7 +144,7 @@ semicontinuous map with nonempty compact values) is locally bounded. A map with 
 compact values need not be upper semicontinuous, and need not be locally bounded. Bolte and
 Pauwels evidently intended conservative fields to be locally bounded: Remark~3(d) asserts it,
 Lemma~2 assumes it, and their later papers include it in the definition. The issue is the
-definition as printed, and one word fixes it.
+definition as printed, and one hypothesis fixes it.
 
 This note records the consequences. We show:
 \begin{enumerate}[label=(\roman*), leftmargin=2em]
@@ -284,7 +284,8 @@ state them with the hypotheses that their proofs use.
   invariant under increasing affine reparametrization. Fix $f(0)$ and define $f(x)$ by
   Definition~\ref{def:bp}; for $\gamma$ from $x$ to $y$, concatenate a curve from $0$ to $x$ with
   $\gamma$.
-  (c) By (b) applied to $\gamma|_{[0,s]}$, $f(\gamma(s)) = f(\gamma(0)) + \int_0^s h_\gamma$, an
+  (c) Let $a < b$. For $a\le s\le b$, (b) applied to $\gamma|_{[a,s]}$ gives
+  $f(\gamma(s)) = f(\gamma(a)) + \int_a^s h_\gamma$, an
   indefinite integral of an $L^1$ function, so $f\circ\gamma$ is AC with derivative $h_\gamma$
   almost everywhere. Where moreover $h_\gamma = g_\gamma$, $\ip{\gamma'(t)}{v}$ does not depend on
   $v\in D(\gamma(t))$.
@@ -323,7 +324,8 @@ $f$ is known to be locally Lipschitz; Theorem~\ref{thm:lip} below shows that it 
 \section{The spike field}\label{sec:spike}
 
 \begin{proposition}\label{prop:spike}
-  Let $D\colon\R\rightrightarrows\R$ be given by $D(1/(n+1)) = \{0, n+1\}$ for $n\in\N$ and
+  Let $D\colon\R\rightrightarrows\R$ be given by $D(1/(n+1)) = \{0, n+1\}$ for
+  $n\in\N = \{0, 1, 2, \dots\}$ and
   $D(x) = \{0\}$ for all other $x$. Then:
   \begin{enumerate}[label=(\alph*)]
   \item $D$ has a closed graph and nonempty finite, hence compact, values;
@@ -343,7 +345,7 @@ $f$ is known to be locally Lipschitz; Theorem~\ref{thm:lip} below shows that it 
   Lemma~\ref{lem:zero}. In both cases $\ip{\gamma'(t)}{v} = 0 = (0\circ\gamma)'(t)$ for all
   $v\in D(\gamma(t))$. Lemma~\ref{lem:chain} with $f = 0$ applies.
   (c) $1/(n+1)\to 0$ and $n+1\in D(1/(n+1))$. The open set $W = (-1, 1)$ contains $D(0)$, but
-  $D(1/(n+1))\not\subset W$ for every $n\ge 1$.
+  $D(1/(n+1))\not\subset W$ for every $n\in\N$.
 \end{proof}
 
 The values at the points $1/(n+1)$ are invisible to every AC curve, since a curve can sit at a
@@ -399,8 +401,8 @@ along every Lipschitz curve $\gamma$; and a function with this property is local
 \eqref{eq:steep}, each pair repeated as in the blocks above, are listed as one sequence $(p_j)$
 whose polygon has finite length, and along which $\sum_j|f(p_{j+1}) - f(p_j)| = \infty$. Instead
 of parametrizing the polygon, Lean defines the curve on the times
-$\tau_j = \frac{1}{17}\sum_{i<j}\|p_{i+1} - p_i\|$ by $\tau_j\mapsto p_j$, which is Lipschitz on
-this set, and extends it to a Lipschitz map on $\R$ (Mathlib's
+$\tau_j = \frac{1}{17}\sum_{i<j}\|p_{i+1} - p_i\|$ by $\tau_j\mapsto p_j$ (the polygon has length
+at most $16$, so $\tau_j\in[0, 1)$), which is Lipschitz on this set, and extends it to a Lipschitz map on $\R$ (Mathlib's
 \lean{LipschitzOnWith.extend_finite_dimension}); the variation of $f\circ\gamma$ on $[0,1]$ is
 then at least $\sum_{j<J}|f(p_{j+1}) - f(p_j)|$ for every $J$.
 
@@ -571,6 +573,20 @@ the potential and the selection $d$ are semialgebraic. The step sizes are not, a
 the standing assumption of Section~6 of \BP{} that all objects are definable cannot apply to the
 step-size sequence, since the graph of a sequence is an infinite discrete set and hence not
 definable in an o-minimal structure; read literally, it would exclude $\alpha_k = 1/k$ as well.
+For any $n\ge 2$ the same sequence arises with $f_i = f$ and $D_i = D$ for all $i$ and genuinely
+random mini-batches, since every batch average $\frac{1}{|B_k|}\sum_{i\in B_k}D(w)$ contains
+$d(w)$, and $D_J = \conv D$ as before.
+
+The step sizes of Proposition~\ref{prop:sgd} are not monotone. Nonincreasing step sizes also
+work: take $N_1 = 4$ and $N_m = \lceil 1/\sigma_{m-1}\rceil$ for $m\ge 2$. Then
+$1/N_{m+1}\le\sigma_m$, and $\sigma_m\le\sigma_{m-1}/e < \sigma_{m-1}/(1 + \sigma_{m-1}) < 1/N_m$
+(and $\sigma_1 = \frac12(\frac34)^4 < \frac14$), so the steps decrease. Since
+$(1 - 1/N)^N\ge\frac14$ for $N\ge 2$ and $s_{m-1}\ge\sigma_{m-1}/2$, we have
+$\sigma_m\ge\sigma_{m-1}/8$, hence $N_m\le C8^m$ and $K_m\le C'8^m$, while
+$\alpha_k\le 1/N_m\le\sigma_{m-1}\le Ce^{-m}$ on cycle $m$. So $\alpha_k\log k = O(me^{-m})\to 0$,
+each cycle still contributes $1$ to $\sum_k\alpha_k$, $\sum_k\alpha_k^2\le\sum_m(\sigma_{m-1} +
+\sigma_m^2) < \infty$, $N_m\to\infty$, and the rest of the proof is unchanged. (The library
+formalizes the version with $N_m = (m+1)^2$.)
 
 In Lean (Appendix~\ref{app:lean}), Example~\ref{ex:sgd} and Propositions~\ref{prop:sgdfield}
 and~\ref{prop:sgd} are formalized with the cycles numbered from $0$ (so
@@ -624,7 +640,9 @@ the closed graph can be lost.
   spike field as its conservative field, and $x_3 = g_3(x_1, x_2) = x_1x_2$ with
   $\nabla g_3 = (x_2, x_1)$. Forward mode returns
   $x_2\cdot 1 + x_1d_2 = x_1d_2$ with $d_2$ in the spike field at $x_1$, so the AD field of $f\equiv 0$ is
-  $\{0, 1\}$ at $1/(n+1)$ and $\{0\}$ elsewhere, which has no closed graph.
+  $\{0, 1\}$ at $1/(n+1)$ and $\{0\}$ elsewhere, which has no closed graph. The same computation
+  shows that the outer chain rule (Lemma~6) applied to $g_3\circ F$, $F(x_1) = (x_1, g_2(x_1))$,
+  with the conservative mapping $\{(1, d_2)\}$ of $F$, gives a field without closed graph.
 \end{example}
 
 In both cases the chain rule holds; only the closed graph fails. If the elementary fields are
@@ -640,13 +658,15 @@ the case in all applications of \BP{}, where the elementary fields are Clarke su
 \begin{definition}[Definition~\ref{def:bp} with local boundedness]\label{def:fix}
   $D\colon\R^p\rightrightarrows\R^p$ is a conservative field if it has a closed graph, nonempty
   compact values, \emph{is locally bounded}, and $\int_0^1h_\gamma = 0$ for every AC loop
-  $\gamma$. Equivalently (Lemmas~\ref{lem:paths} and~\ref{lem:chain}): $D$ is locally bounded with
-  closed graph and nonempty values, and there is a locally Lipschitz $f$ that satisfies the chain
-  rule $(f\circ\gamma)' = \ip{\gamma'}{v}$ for all $v\in D(\gamma(t))$, for almost every $t$,
+  $\gamma$. Equivalently: $D$ is locally bounded with closed graph and nonempty values, and there
+  is a locally Lipschitz $f$ that satisfies the chain rule $(f\circ\gamma)' = \ip{\gamma'}{v}$ for all $v\in D(\gamma(t))$, for almost every $t$,
   along every AC curve.
 \end{definition}
 
-The second form is Lemma~2 of \BP{} and is the definition in the library
+The two forms are equivalent by Lemmas~\ref{lem:paths} and~\ref{lem:chain}: from the first to the
+second, the potential is locally Lipschitz by Theorem~\ref{thm:lip} (for locally bounded $D$ also by
+the argument of Remark~3(d)); from the second to the first, a closed graph and local boundedness
+in $\R^p$ give compact values. The second form is Lemma~2 of \BP{} and is the definition in the library
 (Listing~\ref{lst:def} in Appendix~\ref{app:lean}), in Lewis and Tian \cite{LewisTian2021} and in most later work
 (Section~\ref{sec:lit}).
 
@@ -676,7 +696,7 @@ Remark~3(e), $\conv D$ conservative & false (Prop.~\ref{prop:conv}) & true (Prop
 Lemma~2, chain rule & true (Lemmas~\ref{lem:paths}, \ref{lem:chain}) & true \\
 Theorem~1, Corollaries~1--3, Proposition~1 & true (see text) & true \\
 Corollary~4, Lemma~6, Theorem~8: closed graph & can fail (Example~\ref{ex:calc}) & true \\
-Theorem~7 & expected to hold (see text) & true \\
+Theorem~7 & expected (see text) & true \\
 Theorem~9 & false (Prop.~\ref{prop:sgd}) & obstruction removed (see text) \\
 \bottomrule
 \end{tabular}
@@ -685,17 +705,37 @@ cited argument here applies; for Section~4 of \BP{} see the text.}
 \label{tab:status}
 \end{table}
 
-Table~\ref{tab:status} summarizes. Theorem~1 holds under Definition~\ref{def:bp}: its proof uses
-that $f$ is locally Lipschitz (for Rademacher's theorem), which Theorem~\ref{thm:lip} supplies,
-and the integral formula along segments for a measurable selection, which follows from
-Lemma~\ref{lem:paths}(a),(b). Corollaries~1--3 and Proposition~1 then follow as in \BP{}, with
+Table~\ref{tab:status} summarizes. Theorem~1 holds under Definition~\ref{def:bp}. Its proof in
+\BP{} uses that $f$ is locally Lipschitz (for Rademacher's theorem), which Theorem~\ref{thm:lip}
+supplies, the integral formula along lines for a measurable selection, which follows from
+Lemma~\ref{lem:paths}(a),(b), and Fubini's theorem for the indicator of a measurable set; local
+boundedness is not used. A self-contained variant avoids measurable selections. For a
+coordinate $i$, $M_i(x) = \max_{v\in D(x)}v_i$ and $m_i(x) = \min_{v\in D(x)}v_i$ are Borel:
+$\{M_i\ge c\}$ is the projection of the closed, hence $\sigma$-compact, set
+$\gph D\cap\{v_i\ge c\}$, so it is $\sigma$-compact, and likewise for $m_i$. On every line parallel
+to $e_i$, Lemma~\ref{lem:paths}(c) gives $\partial_if = M_i = m_i$ almost everywhere. By Fubini's
+theorem for the indicator of the Borel set where this fails, and Rademacher's theorem for the
+locally Lipschitz $f$, $m_i(x) = M_i(x) = \partial_if(x)$ for all $i$ and almost every $x$, so
+$D(x) = \{\nabla f(x)\}$ almost everywhere. Corollaries~1--3 and Proposition~1 then follow as in \BP{}, with
 the remark after Proposition~\ref{prop:conv} for Corollary~1. We have not re-examined Section~4
 of \BP{} (Theorems~2--7) in detail; of these, only the proof of Theorem~7 uses Remark~3(e), in
-its first line, and we expect Theorem~7 to be unaffected. Its proof needs the chain rule for
-$\conv D$, which holds by Lemma~\ref{lem:paths}(c) as in the argument for Corollary~1 above, and
-the Kurdyka--{\L}ojasiewicz inequality for $\conv D$, which follows from the projection formula
-for $D$, since $P_T\conv D(x) = \conv P_TD(x) = \{\operatorname{grad} f(x)\}$ for the projection
-$P_T$ onto the tangent space of the stratum through $x$. Corollary~7 (SGD for ReLU networks) is derived from Theorem~9; with the Clarke
+its first line. Theorem~7 states that a bounded solution of $\dot x\in-\conv D(x)$ has finite
+length and converges; it does not state that the limit is critical, and nothing after it in
+\BP{} does. We expect finite length and convergence to hold under Definition~\ref{def:bp}. The
+proof needs the chain rule for $\conv D$ along the trajectory, which holds by
+Lemma~\ref{lem:paths}(c) as in the argument for Corollary~1 above, and the
+Kurdyka--{\L}ojasiewicz inequality for $\conv D$ near the limit set; this follows from the
+projection formula for $D$ as in \cite[Theorem~6]{BoltePauwels2021}, since
+$P_T\conv D(x) = \conv P_TD(x) = \{\operatorname{grad} f(x)\}$ for the projection $P_T$ onto the
+tangent space of the stratum through $x$. We found no use of local boundedness in the proofs of
+Theorems~4 and~6 of \BP{}, but have not checked them line by line. The limit, however, need not
+be critical without local boundedness: for the field of Example~\ref{ex:sgd},
+$x(t) = (0, e^{-t})$ satisfies $\dot x(t) = -(0, e^{-t})\in-\conv D(x(t))$, is bounded, has finite
+length and converges to $(0, 0)$, which is not critical, since $\crit J = \emptyset$. For locally
+bounded $D$ the limit $\bar x$ of a bounded solution is critical: $\conv D$ is then upper
+semicontinuous with compact values, so if $0\notin\conv D(\bar x)$, a unit vector $u$ and $\delta > 0$
+with $\ip{u}{w}\ge\delta$ for all $w\in\conv D(y)$ and $y$ near $\bar x$ exist, and
+$\ip{u}{x(t)}\to-\infty$, a contradiction. Corollary~7 (SGD for ReLU networks) is derived from Theorem~9; with the Clarke
 subgradients that \BP{} propose for the activations and the loss, all fields are locally
 bounded, and the counterexample does not apply.
 
@@ -751,7 +791,9 @@ found the proof of Theorem~\ref{thm:lip}, the counterexample to Theorem~9 and
 Example~\ref{ex:sqrt}. Further agents wrote this note, read the original texts for the
 quotations, checked the bibliographic data, formalized the results listed in
 Table~\ref{tab:names} and reviewed the formalization; an independent referee read the note and
-the formalization.
+the formalization. The human author also obtained an external review of the note by another
+language model (Gemini, Google); its points were checked against the sources and adopted where
+correct.
 
 {\small\raggedright
 \bibliographystyle{plainurl}
