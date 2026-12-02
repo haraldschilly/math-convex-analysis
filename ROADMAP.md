@@ -859,13 +859,41 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   of the affine maps); generalized Jacobians of vector-valued maps; the matrix form of `jacobianProduct`
   (`W k = toEuclideanLin (A k)`, the product of diagonal and weight matrices), left for the interval bound
   propagation item
-- [ ] conservative fields (Bolte–Pauwels 2021): definition (set-valued `D : ℝⁿ ⇒ ℝⁿ` with the chain rule along
-  absolutely continuous curves), the Clarke gradient as the minimal convex conservative field [Corollary 1],
-  conservative fields are gradients a.e. [Theorem 1], their chain rule and product [Lemmas 3–6]; backpropagation with
-  `σ' k i t` in a conservative field of `σ k i` returns an element of a conservative field [Corollary 6].
-  `jacobianProduct W d n` over sets of values `d k i` is the intended form. Taking `d k i ∈ ∂_C (σ k i) (y_k i)` gives
-  a conservative field only for path-differentiable activations [Corollary 2, Proposition 2] (convex, Clarke regular,
-  definable, …); a Volterra-type Lipschitz activation is a counterexample
+- [x] conservative fields (`ConservativeField.lean`, after Bolte–Pauwels 2021, Math. Program., journal numbering):
+  `IsConservativeMap F J` (conservative Jacobians, [Definition 4]) and `IsConservativeField f D` ([Definitions 1,
+  2] in the chain-rule form of [Lemma 2]): `F` locally Lipschitz, `J` with nonempty values, closed graph and locally
+  bounded, and along every curve absolutely continuous on `[0, 1]` (Mathlib's `AbsolutelyContinuousOnInterval`),
+  for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`; the two are related through the Riesz map
+  (`isConservativeField_iff_isConservativeMap`); `PathDifferentiable f` [Definition 3]; compact values; the integral
+  formula `f (γ 1) - f (γ 0) = ∫₀¹ ⟪v t, γ' t⟫` for every selection, measurable or not; uniqueness of the potential
+  up to a constant. **Theorem 1** for maps and fields (`IsConservativeMap.ae_hasFDerivAt`,
+  `IsConservativeField.ae_eq_singleton_gradient`): along lines with the disintegration of Haar measure, measurability
+  from the closed graph (no measurable selections), Rademacher for locally Lipschitz maps. **Corollary 1**
+  (`∂_C f x ⊆ conv (D x)`, `∂_C f` conservative), Fermat's rule [Proposition 1], **Corollary 2** in both directions
+  (`pathDifferentiable_iff_isConservativeField_clarkeSubdifferential`, and `IsConservativeField.of_clarkeSubdifferential`:
+  `∂_C f` conservative for some potential `g` makes `f - g` constant, via Theorem 1 and Rademacher instead of
+  Valadier's chain rule), Corollary 3; examples: `{∇F}` for `C¹` maps, `∂_C f` for locally Lipschitz Clarke regular
+  `f` and `∂f` for convex `f` [Proposition 2 (i), (ii)], `-D` for `-f`, fields that are gradients outside a countable
+  set with arbitrary values on it, and ReLU with `reluField s` (`{0}`, `{1}`, and `[min s 0, max s 1] = conv {0, 1, s}`
+  at the kink; the closed graph forces `0, 1` into it); calculus: the chain rule [Lemma 5] (`IsConservativeMap.comp`),
+  the outer chain rule `A† g` [Lemma 6], sums of maps and fields and finite sums [Corollary 4], pairs (`prodMk`),
+  convex hulls and smaller closed-graph fields [Remark 3 (e)] (with Carathéodory for a fixed number of points), and the
+  separable activation with diagonal values in scalar fields (a case of [Lemma 3]). **Backpropagation**
+  ([Theorem 8, Corollary 6] for layered networks): `backpropJacobians W b σ D n x`, the `jacobianProduct W d n` over
+  `d k i ∈ D k i (y_k i)`, is a conservative Jacobian of the network when every `D k i` is conservative for `σ k i`,
+  and contains `backprop W b σ σ' n x` for every choice `σ' k i t ∈ D k i t`; the same in a parameter
+  (`paramBackpropJacobians`, `paramBackprop`, for `C¹` input and pre-activation maps, e.g. weights and biases); hence
+  backpropagation is the derivative almost everywhere for such choices [Corollaries 5, 6] without definability (a null
+  set instead of a finite union of manifolds); ReLU networks with any `relu' 0 = s`; the counterexample: the output
+  `2 s • id` of `x ↦ relu x - relu (-x) = x` lies in a conservative Jacobian of the identity, and for the loss
+  `v ↦ v 0` the output `2 s e₀` lies in a conservative field of the loss but in `∂_C = {e₀}` only for `s = 1/2`. Not
+  done: the equivalence with the circulation definition [Definitions 1, 2] (one direction, the integral formula, is
+  done; the other needs measurable selections); general componentwise aggregation [Lemma 3] and its converse
+  [Lemma 4]; prox-regular and definable functions [Proposition 2 (iii), (iv)]; Section 4 (variational
+  stratification, Morse–Sard, KL inequality, finite length) and the finite union of manifolds of [Corollaries 5, 6];
+  general computational graphs [Theorem 8]; stochastic gradient methods [Section 6]. Mathlib has absolutely
+  continuous functions, the FTC and Rademacher's theorem but no conservative fields; no open PR covers them (open PR
+  #44098: a translation lemma for absolute continuity)
 - [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
 
 ## Checks against vacuous statements

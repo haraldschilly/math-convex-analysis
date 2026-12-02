@@ -115,8 +115,8 @@ that automatic differentiation computes: `jacobianProduct W d n`, the linear net
 `EquilibriumNetwork.lean`, at `d k i = σ' k i (y_k i)`. Forward and reverse mode multiply the same
 factors in different orders; reverse mode computes the vector–Jacobian product `J_n† v` from the
 last layer down (`ConvexAnalysis.adjoint_backprop_succ`). Separating the product from the forward
-pass serves the next steps: a conservative field collects `jacobianProduct W d n` over sets of
-values `d k i`, and a bound on the backward pass by interval arithmetic bounds the same product
+pass serves the next steps: a conservative Jacobian collects `jacobianProduct W d n` over sets of
+values `d k i` (`ConvexAnalysis.backpropJacobians` in `ConservativeField.lean`), and a bound on the backward pass by interval arithmetic bounds the same product
 factor by factor. Taking `d k i ∈ ∂_C (σ k i) (y_k i)` gives a conservative field only for
 activations that are path differentiable [BoltePauwels2021, Corollary 2, Proposition 2]
 [BoltePauwels2021] (for example convex, Clarke regular or definable ones); for a general Lipschitz
@@ -170,10 +170,10 @@ differentiability at density points, ReLU, or automatic differentiation; no open
 covers them (searched on 2026-12-02 for "relu", "level set fderiv", "density point", "automatic
 differentiation", "backpropagation", "tangentConeAt density", "uniqueDiffWithinAt ae").
 
-Not formalized: conservative fields and their chain rule along absolutely continuous curves
-(the next item of the roadmap), arbitrary locally Lipschitz activations (see above), the finite
-union of manifolds of [BoltePauwels2021], and the matrix form of the Jacobian product for interval
-bound propagation.
+Conservative fields and their chain rule along absolutely continuous curves are in
+`ConservativeField.lean`. Not formalized: arbitrary locally Lipschitz activations (see above), the
+finite union of manifolds of [BoltePauwels2021], and the matrix form of the Jacobian product for
+interval bound propagation.
 
 ## References
 
