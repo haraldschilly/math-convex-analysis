@@ -5,11 +5,12 @@
 
 A Lean 4 library of convex and nonsmooth analysis, monotone operator theory and optimization on top of the current
 [Mathlib](https://github.com/leanprover-community/mathlib4). Lean checks every proof. The library covers
-subdifferentials and conjugate functions, proximal and monotone operators, duality and KKT conditions, the convergence
-of first-order and operator splitting methods, Clarke's generalized gradient, Fréchet and limiting subdifferentials,
-the Kurdyka–Łojasiewicz property and PALM, fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg, and tools of
-global optimization and rigorous numerics: interval Newton methods and branch and bound, interval and ball arithmetic,
-and computer-assisted existence proofs with the radii polynomial theorem, whose numerical bounds Lean checks as well.
+subdifferentials and conjugate functions, proximal and monotone operators, duality and KKT conditions, first- and
+second-order optimality conditions for smooth nonlinear programs, the convergence of first-order and operator splitting
+methods, Clarke's generalized gradient, Fréchet and limiting subdifferentials, the Kurdyka–Łojasiewicz property and
+PALM, fixed point theorems from Brouwer to Kakutani–Fan–Glicksberg, and tools of global optimization and rigorous
+numerics: interval Newton methods and branch and bound, interval and ball arithmetic, and computer-assisted existence
+proofs with the radii polynomial theorem, whose numerical bounds Lean checks as well.
 The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017).
 
 **Website:** [overview](https://dev.harald.schil.ly/math-convex-analysis/) (this page),
@@ -60,6 +61,7 @@ website each file links to its API documentation.
 | [`ConvexAnalysis/KKT.lean`](ConvexAnalysis/KKT.lean) | the convex program `min f₀` s.t. `gᵢ ≤ 0`, `A x = b` (`f₀, gᵢ : H → ℝ`, `A : H → K`): Lagrange multipliers under Slater's condition (no topology needed), strong duality `exists_dual_eq_primal` with dual attainment and no lower bound on the primal, the sensitivity theorem `-μ ∈ ∂v 0`, **KKT conditions** with an abstract convex constraint set, KKT sufficient in general, weak duality |
 | [`ConvexAnalysis/PolyhedralDuality.lean`](ConvexAnalysis/PolyhedralDuality.lean) | Lagrangian **strong duality and KKT without continuity**: under Slater's condition, and under the **refined Slater condition** (convex inequality constraints strictly feasible, affine inequalities only feasible), also with `A x = b`, multipliers exist without a primal minimizer, with no continuity of `f₀`, `gᵢ` and no completeness (for linear functionals on any real vector space); zero duality gap, saddle points, KKT at a minimizer; the nonhomogeneous Farkas lemma; the **KKT conditions** for `A x = b` necessary under Slater without continuity (with subgradients, with gradients, and in the matrix form of Boyd–Vandenberghe on `ℝⁿ`); the normal cone of a polyhedron |
 | [`ConvexAnalysis/LinearProgramming.lean`](ConvexAnalysis/LinearProgramming.lean) | Carathéodory's theorem for cones (`exists_linearIndepOn_of_mem_finiteCone`), finitely generated cones are closed (in any Hausdorff real TVS), Farkas' lemma for cones and matrices, and the **linear programming duality theorem** for `min c ⬝ᵥ x` s.t. `A x = b`, `x ≥ 0` with all feasibility cases, attainment on both sides, complementary slackness, and the inequality form |
+| [`ConvexAnalysis/NonlinearProgramming.lean`](ConvexAnalysis/NonlinearProgramming.lean) | first- and second-order optimality conditions for the smooth, possibly nonconvex program `min f` s.t. `cᵢ = 0` (`i ∈ E`), `cᵢ ≥ 0` (Nocedal–Wright, Chapter 12) in a real Hilbert space: active set, linearized cone, the tangent cone `T ⊆ F`, **KKT under the Abadie condition** (Farkas' lemma), `T = F` under **LICQ**, under **MFCQ** and for affine active constraints, hence KKT with **unique multipliers under LICQ**, KKT under MFCQ with a **bounded multiplier set** (Gauvin), **Lyusternik's theorem** as a curve from Mathlib's inverse function theorem, Taylor's formula of order two with Peano remainder, the **second-order necessary conditions** under LICQ and the **second-order sufficient conditions** (quadratic growth, strict local minimizer, finite dimension); first order with strictly differentiable active constraints, second order with twice differentiable data (no `C²` needed) |
 
 ### Proximal and monotone operators
 

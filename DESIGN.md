@@ -24,8 +24,8 @@ Exceptions:
 
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
 2017, cited as [BC]. Finite-dimensional results also cite Rockafellar's *Convex Analysis* [R], Rockafellar–Wets
-[RW] and Boyd–Vandenberghe [BV]; other topics cite the standard texts for them (Beck, Nesterov, Clarke, Horst–Tuy,
-Neumaier, Moore–Kearfott–Cloud, …). Citations name a result, `[BC, Theorem 5.5][BC]`, or a chapter where no single
+[RW] and Boyd–Vandenberghe [BV]; other topics cite the standard texts for them (Beck, Nesterov, Nocedal–Wright,
+Clarke, Horst–Tuy, Neumaier, Moore–Kearfott–Cloud, …). Citations name a result, `[BC, Theorem 5.5][BC]`, or a chapter where no single
 result fits; every cited work has an entry in `docs/references.bib`.
 
 ## 3. Extended real values: `EReal`
@@ -123,6 +123,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   of Bolte–Sabach–Teboulle) and the partial gradients as the blocks of `Φ'`; proximal gradient iterates for
   nonconvex `g` are hypotheses `IsProxAt (γ k g) (x (k + 1)) (x k - γ k • f' (x k))`, and their results have the prefix
   `proxGrad_` (the `forwardBackward_` results are for convex `g` with single-valued steps).
+- Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
+  `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
+  `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,
+  and Mathlib's `fderiv ℝ (fderiv ℝ L) x w w` for `⟪w, ∇²L w⟫`. Strict differentiability is written
+  `HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x`, twice differentiability at `x` as differentiability near `x` plus
+  differentiability of `fderiv` at `x`.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
@@ -173,3 +179,4 @@ Open Mathlib pull requests the library follows:
 | #46311, #45432, #46628, #45720 | inverse, `rpow`, cosine, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
+| #45891 | positive tangent cone through curves | ours is the local form; derive theirs or keep both |

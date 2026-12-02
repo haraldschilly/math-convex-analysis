@@ -106,7 +106,13 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
 `MoreauEnvelope` (`ConvexFun.lipschitzWith_gradient_moreauEnvelope`), `Nash`
-(`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NonsmoothBackprop`
+(`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NonlinearProgramming` (with
+[NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`, an affine constraint, a problem with
+MFCQ but not LICQ, and a degenerate problem without KKT multipliers:
+`IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`, `IsLocalMinOn.exists_isKKTPoint_of_mfcqAt`,
+`IsLocalMinOn.exists_isKKTPoint_of_linearCQAt`, `LICQAt.mfcqAt`,
+`MFCQAt.isBounded_setOf_isKKTPoint`, `IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg`,
+`IsKKTPoint.eventually_lt`), `NonsmoothBackprop`
 (`ae_forall_hasFDerivAt_layeredNetwork_relu`), `PALM` (with the indicator `ι` of the nonconvex set
 `{-1, 1}`, the coupling `(x - y)² / 2` on `ℝ²` and the PALM iterates `(1, -1), (-1, -1), …`, and
 `x² / 2 + ι` on `ℝ` with the proximal gradient iterates `0, -1, -1, …`, both KL functions since
@@ -144,7 +150,7 @@ their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smo
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 129 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 136 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -1250,6 +1256,196 @@ response. -/
 example :=
   (exists_isNashEquilibrium_stdSimplex pennies).choose_spec.expectedPayoff_update_single_eq
     pennies (i := 0) (exists_pos_weight _).choose_spec
+
+/-! ### `NonlinearProgramming` -/
+
+section NonlinearProgramming
+
+open scoped InnerProductSpace Topology
+
+/-- The Euclidean plane. -/
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- The vector `(1, 1)`. -/
+def nwOne : ℝ² := !₂[1, 1]
+
+/-- `‖(1, 1)‖² = 2`. -/
+theorem norm_nwOne_sq : ‖nwOne‖ ^ 2 = 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  simp [nwOne, Fin.sum_univ_two]
+  norm_num
+
+/-- The circle constraint `‖y‖² - 2 = 0` of [NW, Example 12.1]. -/
+def nwCircle : Fin 1 → ℝ² → ℝ := fun _ y ↦ ‖y‖ ^ 2 - 2
+
+/-- The gradient of `y ↦ ⟪(1, 1), y⟫` is `(1, 1)`. -/
+theorem gradient_inner_nwOne (y : ℝ²) : gradient (fun y ↦ ⟪nwOne, y⟫_ℝ) y = nwOne := by
+  have : HasGradientAt (fun y ↦ ⟪nwOne, y⟫_ℝ) nwOne y := by
+    have hdual : InnerProductSpace.toDual ℝ ℝ² nwOne = innerSL ℝ nwOne := by
+      ext z
+      simp [InnerProductSpace.toDual_apply_apply]
+    rw [hasGradientAt_iff_hasFDerivAt, hdual]
+    exact (innerSL ℝ nwOne).hasFDerivAt
+  exact this.gradient
+
+/-- The gradient of `‖y‖² - 2` is `2 y`. -/
+theorem gradient_nwCircle (i : Fin 1) (y : ℝ²) : gradient (nwCircle i) y = (2 : ℝ) • y := by
+  have : HasGradientAt (nwCircle i) ((2 : ℝ) • y) y := by
+    have hdual :
+        InnerProductSpace.toDual ℝ ℝ² ((2 : ℝ) • y) = (2 : ℕ) • innerSL ℝ y := by
+      ext z
+      simp [InnerProductSpace.toDual_apply_apply]
+    rw [hasGradientAt_iff_hasFDerivAt, hdual]
+    exact (hasStrictFDerivAt_norm_sq y).hasFDerivAt.sub_const 2
+  exact this.gradient
+
+/-- `(-1, -1)` lies on the circle. -/
+theorem nwCircle_mem : -nwOne ∈ feasibleSet univ nwCircle :=
+  ⟨fun _ _ ↦ by simp [nwCircle, norm_neg, norm_nwOne_sq], fun i hi ↦ absurd (mem_univ i) hi⟩
+
+/-- `(-1, -1)` minimizes `x₁ + x₂` on the circle: `x₁ + x₂ + 2 = ‖x + (1, 1)‖² / 2` there. -/
+theorem nwCircle_isMinOn :
+    IsMinOn (fun y ↦ ⟪nwOne, y⟫_ℝ) (feasibleSet univ nwCircle) (-nwOne) := by
+  refine isMinOn_iff.2 fun y hy ↦ ?_
+  have hy2 : ‖y‖ ^ 2 = 2 := by have := hy.1 0 (mem_univ 0); simp [nwCircle] at this; linarith
+  have := norm_add_sq_real y nwOne
+  rw [inner_neg_right, real_inner_self_eq_norm_sq, norm_nwOne_sq, real_inner_comm]
+  nlinarith [sq_nonneg ‖y + nwOne‖, norm_nwOne_sq]
+
+/-- The constraint is smooth. -/
+theorem nwCircle_contDiff (i : Fin 1) : ContDiff ℝ 2 (nwCircle i) :=
+  contDiff_norm_sq ℝ |>.sub contDiff_const
+
+/-- LICQ holds at `(-1, -1)`: the constraint gradient `(-2, -2)` is nonzero. -/
+theorem nwCircle_licqAt : LICQAt univ nwCircle (-nwOne) := by
+  refine (linearIndependent_subsingleton_index_iff _).2 fun i ↦ ?_
+  rw [gradient_nwCircle]
+  intro h
+  have : ‖(2 : ℝ) • -nwOne‖ ^ 2 = 0 := by rw [h, norm_zero]; norm_num
+  rw [norm_smul, mul_pow, norm_neg, norm_nwOne_sq] at this
+  norm_num at this
+
+/-- [NW, Example 12.1]: minimize `x₁ + x₂` on the circle `x₁² + x₂² = 2`, a nonconvex problem;
+LICQ holds at the minimizer `(-1, -1)`, so it has a unique KKT multiplier. -/
+example : ∃! lam, IsKKTPoint univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) lam :=
+  IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt nwCircle_isMinOn.isLocalMinOn nwCircle_mem
+    (innerSL ℝ nwOne).differentiableAt nwCircle_licqAt
+    (fun i _ ↦ (nwCircle_contDiff i).contDiffAt.hasStrictFDerivAt_fderiv (by norm_num))
+    fun i hi ↦ absurd (Or.inl (mem_univ i)) hi
+
+/-- The multiplier is `λ = -1/2`. -/
+theorem nwCircle_isKKTPoint :
+    IsKKTPoint univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) fun _ ↦ -1 / 2 where
+  mem_feasibleSet := nwCircle_mem
+  gradient_eq := by
+    rw [gradient_inner_nwOne]
+    simp only [gradient_nwCircle, Finset.univ_unique, Finset.sum_singleton, smul_smul, smul_neg]
+    norm_num
+  nonneg i hi := absurd (mem_univ i) hi
+  complementary i := by rw [nwCircle_mem.1 i (mem_univ i), mul_zero]
+
+/-- The Hessian of the Lagrangian with `λ = -1/2` is the identity. -/
+theorem nwCircle_hessian (w : ℝ²) :
+    fderiv ℝ (fderiv ℝ (nlpLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle fun _ ↦ -1 / 2)) (-nwOne)
+      w w = ‖w‖ ^ 2 := by
+  have hL : fderiv ℝ (nlpLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle fun _ ↦ -1 / 2) =
+      fun y ↦ innerSL ℝ nwOne + innerSL ℝ y := by
+    funext y
+    have h1 : HasFDerivAt (fun y ↦ ⟪nwOne, y⟫_ℝ) (innerSL ℝ nwOne) y :=
+      (innerSL ℝ nwOne).hasFDerivAt
+    have h2 : ∀ i, HasFDerivAt (nwCircle i) ((2 : ℕ) • innerSL ℝ y) y := fun i ↦
+      (hasStrictFDerivAt_norm_sq y).hasFDerivAt.sub_const 2
+    rw [(hasFDerivAt_nlpLagrangian h1.differentiableAt fun i ↦ (h2 i).differentiableAt).fderiv,
+      h1.fderiv]
+    simp only [(h2 _).fderiv]
+    ext z
+    simp
+    ring
+  rw [hL, ((innerSL ℝ).hasFDerivAt.const_add (innerSL ℝ nwOne)).fderiv]
+  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+
+/-- A `C²` function is twice differentiable in the sense of the second-order theorems. -/
+theorem nwTwice {g : ℝ² → ℝ} (hg : ContDiff ℝ 2 g) (x : ℝ²) :
+    (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y) ∧ DifferentiableAt ℝ (fderiv ℝ g) x :=
+  ⟨.of_forall fun y ↦ hg.differentiable (by norm_num) y,
+    (hg.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x⟩
+
+/-- [NW, Example 12.1], second order: the Hessian of the Lagrangian is the identity, so
+`(-1, -1)` is a strict local minimizer by the second-order sufficient conditions. -/
+example : ∀ᶠ y in 𝓝[feasibleSet univ nwCircle \ {-nwOne}] (-nwOne),
+    ⟪nwOne, -nwOne⟫_ℝ < ⟪nwOne, y⟫_ℝ :=
+  nwCircle_isKKTPoint.eventually_lt
+    (nwTwice (innerSL ℝ nwOne).contDiff _).1
+    (nwTwice (innerSL ℝ nwOne).contDiff _).2
+    (fun i ↦ (nwTwice (nwCircle_contDiff i) _).1)
+    (fun i ↦ (nwTwice (nwCircle_contDiff i) _).2)
+    fun w _ hw ↦ by rw [nwCircle_hessian]; positivity
+
+/-- The second-order necessary conditions at `(-1, -1)`. -/
+example (w : ℝ²) (hw : w ∈ criticalCone univ nwCircle (-nwOne) fun _ ↦ -1 / 2) :=
+  IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg nwCircle_isMinOn.isLocalMinOn
+    nwCircle_isKKTPoint nwCircle_licqAt (nwTwice (innerSL ℝ nwOne).contDiff _).1
+    (nwTwice (innerSL ℝ nwOne).contDiff _).2
+    (fun i ↦ (nwTwice (nwCircle_contDiff i) _).1)
+    (fun i ↦ (nwTwice (nwCircle_contDiff i) _).2) hw
+
+/-- MFCQ holds at `(-1, -1)`, so the set of KKT multipliers is bounded. -/
+example := nwCircle_licqAt.mfcqAt.isBounded_setOf_isKKTPoint (f := fun y ↦ ⟪nwOne, y⟫_ℝ)
+
+/-- Affine constraints: minimize `x²` subject to `x - 1 ≥ 0` on `ℝ`. -/
+example : ∃ lam, IsKKTPoint ∅ (fun x : ℝ ↦ x ^ 2) (fun (_ : Fin 1) x ↦ x - 1) 1 lam := by
+  have hx : (1 : ℝ) ∈ feasibleSet ∅ fun (_ : Fin 1) (x : ℝ) ↦ x - 1 :=
+    ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ by norm_num⟩
+  refine IsLocalMinOn.exists_isKKTPoint_of_linearCQAt
+    (isMinOn_iff.2 fun y hy ↦ ?_).isLocalMinOn hx (by fun_prop)
+    (fun _ _ ↦ ⟨1, -1, fun y ↦ by simp [sub_eq_add_neg]⟩)
+    fun i hi ↦ by fun_prop
+  have := hy.2 0 (notMem_empty 0)
+  nlinarith
+
+/-- MFCQ without LICQ: minimize `x` subject to `x ≥ 0`, written twice. The constraint gradients
+`1, 1` are linearly dependent, but `w = 1` satisfies MFCQ, so KKT multipliers exist. -/
+example : ¬LICQAt ∅ (fun (_ : Fin 2) (x : ℝ) ↦ x) 0 ∧
+    ∃ lam, IsKKTPoint ∅ (fun x : ℝ ↦ x) (fun (_ : Fin 2) x ↦ x) 0 lam := by
+  have hg : ∀ y : ℝ, gradient (fun x : ℝ ↦ x) y = 1 := fun y ↦ by
+    rw [gradient_eq_deriv']
+    simp
+  have hx : (0 : ℝ) ∈ feasibleSet ∅ fun (_ : Fin 2) (x : ℝ) ↦ x :=
+    ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ le_rfl⟩
+  have hA : ∀ i : Fin 2, i ∈ activeSet ∅ (fun (_ : Fin 2) (x : ℝ) ↦ x) 0 := fun _ ↦ Or.inr rfl
+  have hmin : IsLocalMinOn (fun x : ℝ ↦ x) (feasibleSet ∅ fun (_ : Fin 2) (x : ℝ) ↦ x) 0 := by
+    refine (isMinOn_iff.2 fun y hy ↦ ?_).isLocalMinOn
+    exact hy.2 0 (notMem_empty 0)
+  refine ⟨fun hL ↦ ?_, IsLocalMinOn.exists_isKKTPoint_of_mfcqAt hmin hx (by fun_prop)
+    ⟨linearIndependent_empty_type, 1, fun i hi ↦ absurd hi (notMem_empty i),
+      fun i _ _ ↦ by simp [hg]⟩
+    (fun i _ ↦ (hasStrictFDerivAt_id (0 : ℝ)).congr_fderiv (by simp))
+    fun i hi ↦ absurd (hA i) hi⟩
+  have := hL.injective.ne (show (⟨0, hA 0⟩ : activeSet ∅ (fun (_ : Fin 2) (x : ℝ) ↦ x) 0) ≠
+    ⟨1, hA 1⟩ by simp)
+  simp [hg] at this
+
+/-- A degenerate problem without KKT multipliers: minimize `x` subject to `-x² ≥ 0` on `ℝ`, a
+one-dimensional form of [NW, (12.32)]. The only feasible point `0` is a minimizer, the constraint
+gradient vanishes there, so LICQ fails, and `∇f 0 = 1` is no multiple of it. -/
+example : IsLocalMinOn (fun x : ℝ ↦ x) (feasibleSet ∅ fun (_ : Fin 1) x ↦ -x ^ 2) 0 ∧
+    ¬LICQAt ∅ (fun (_ : Fin 1) (x : ℝ) ↦ -x ^ 2) 0 ∧
+    ¬∃ lam, IsKKTPoint ∅ (fun x : ℝ ↦ x) (fun (_ : Fin 1) x ↦ -x ^ 2) 0 lam := by
+  have hc : gradient (fun x : ℝ ↦ -x ^ 2) 0 = 0 := by
+    rw [gradient_eq_deriv']
+    simp
+  have hf : gradient (fun x : ℝ ↦ x) 0 = 1 := by
+    rw [gradient_eq_deriv']
+    simp
+  refine ⟨(isMinOn_iff.2 fun y hy ↦ ?_).isLocalMinOn, fun hL ↦ ?_, fun ⟨lam, h⟩ ↦ ?_⟩
+  · have := hy.2 0 (notMem_empty 0)
+    nlinarith [sq_nonneg y]
+  · exact hL.ne_zero ⟨0, Or.inr (by simp)⟩ hc
+  · have := h.gradient_eq
+    rw [hf, hc] at this
+    simp at this
+
+end NonlinearProgramming
 
 /-! ### `PALM` -/
 
