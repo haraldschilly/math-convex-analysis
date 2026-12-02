@@ -905,13 +905,32 @@ of compiled code.
   reparametrization, Rademacher for locally Lipschitz maps, Fubini along lines, `eq_of_ae_hasFDerivAt_zero`),
   `Hemicontinuity.lean` (closed projections, `IsLocallyBoundedClosedGraph`), `MaxRule.lean` (Carathéodory with
   `finrank + 1` points, `convexHull_eq_image_fin`), `Clarke.lean`, `ClarkeRegular.lean`, `EquilibriumNetwork.lean`.
-  Not done: the converse direction of the equivalence with the circulation definition [Definitions 1, 2] (the integral
-  formula is done; the converse needs measurable selections); general componentwise aggregation [Lemma 3] and its
+  Not done (the equivalence with the circulation definition [Definitions 1, 2] is the next item): general
+  componentwise aggregation [Lemma 3] and its
   converse [Lemma 4]; prox-regular and definable functions [Proposition 2 (iii), (iv)]; Section 4 (variational
   stratification, Morse–Sard, KL inequality, finite length) and the finite union of manifolds of [Corollaries 5, 6];
   general computational graphs [Theorem 8]; stochastic gradient methods [Section 6]. Mathlib has absolutely
   continuous functions, the FTC and Rademacher's theorem but no conservative fields; no open PR covers them (open PR
   #44098: a translation lemma for absolute continuity, contained in `comp_mul_add`)
+- [x] results for the note on Bolte–Pauwels Definition 1 (`CirculationField.lean`,
+  `ConservativeFieldCounterexamples.lean`, `notes/conservative-local-boundedness/`): [Definitions 1, 2] by
+  circulations (`IsCirculationConservative`, with integrability along loops as a field, and `IsCirculationPotential`;
+  integrands `maxPairing`, `minPairing` as `sSup`, `sInf`); along every curve the integrands are integrable and agree
+  a.e. [Remarks 1, 3 (a)], path independence, existence and uniqueness of the potential, `f (γ b) - f (γ a) = ∫ₐᵇ`;
+  the chain rule from circulations and back ([Lemma 2] without local boundedness, no measurable selections: Lebesgue
+  differentiation for `f ∘ γ`); **every potential is locally Lipschitz** (the claim of [Remark 3 (d)], whose argument
+  via local boundedness fails): `locallyLipschitz_of_boundedVariationOn_comp`, a zigzag curve through pairs with
+  `|f x - f y| > 4ᵏ ‖x - y‖` obtained by Lipschitz extension; `isConservativeField_iff_isCirculationConservative`
+  (the library's definition is Definitions 1, 2 plus local boundedness). Counterexamples: the spike field is
+  circulation-conservative and not locally bounded (`not_forall_locallyBounded_of_isCirculationConservative`, chain-rule
+  form `not_forall_locallyBounded_of_hasDerivAt_comp`); its convex hull has no closed graph ([Remark 3 (e)], second sentence); a field on
+  `ℝ²` (`sgdField`, potential `w₁ + w₂²/2`, `{(1, s), (-1/s, s)}` on `{0} × (0, ∞)`) with closed graph, no critical
+  point and SGD iterates with steps `o(1 / log k)`, `∑ α = ∞`, `∑ α² < ∞`, bounded, whose cluster points are
+  `[0, 1] × {0}`: `not_theorem9` ([Theorem 9] fails as stated). In `AbsoluteContinuity.lean`: `comp_neg`, `comp_mul_add`
+  for `c ≠ 0`, `trans` (adjacent intervals). Not formalized: semialgebraicity (Mathlib has no o-minimal structures) and
+  the probabilistic setting of Theorem 9; that potentials in the sense of Definition 2 are path differentiable in the
+  library's sense (needs Theorem 1 for fields that are not locally bounded); the note's examples with `√|x|` and for
+  sums and automatic differentiation. Reviewed, see Reviews
 - [x] kernel-checked robustness bounds for small networks (`NetworkVerification.lean`): networks with matrix weights,
   `matrixWeight A` on `EuclideanSpace ℝ (ι k)` (in `NonsmoothBackprop.lean`, also used for `ReluSubReluNeg`) and
   `matrixWeightPi A` on `ι k → ℝ` with the sup norm, both equal to `matrixNetwork A b σ` (the layers `x ↦ (σ k i ((A
@@ -965,7 +984,7 @@ The kernel checks proofs, not whether a statement says something. Two checks bey
   allow-list; about 3.5 min and 2.8 GB on the development machine. This is a heuristic: it finds only contradictions
   that this automation sees, and the absence of hits proves nothing about consistency
 - [x] **`verify/NonVacuity.lean`** (in CI with `-DwarningAsError=true`, about 6 s; `check_sources.sh` also greps it
-  for `sorry` and the escape hatches): 92 examples apply at least one main theorem of each file to concrete data
+  for `sorry` and the escape hatches): 111 examples apply at least one main theorem of each file to concrete data
   (`x²` and `ι_[0,1]` on `ℝ`, step sizes at the edge of the allowed range, iterates defined by recursion, a ReLU
   network on `ℝ²` with weights `[[1, -1], [2, 1/2]]`, `W = ½ id` for the equilibrium networks, `√2` by the radii
   polynomial, Newton–Kantorovich for `x²/2 - 1/4`, KKT with an active constraint, a tangent field on `S²`). The verified
@@ -1783,6 +1802,28 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `ReluSubReluNeg.weightMatrix`. Left: `hα` in the Lipschitz test is kept (implied by `hσ` except for empty layers);
   `lipschitzWith_relu` keeps its one-line proof from Mathlib (deriving it from `isProxActivation_relu` would add a
   dependency and no simplification). With this, M15 is complete.
+- 2026-12-02, M15 review: results for the note on Bolte–Pauwels Definition 1 (`CirculationField.lean`,
+  `ConservativeFieldCounterexamples.lean`, additions to `AbsoluteContinuity.lean`; uncommitted). No wrong statement or
+  definition; `IsCirculationConservative` and `IsCirculationPotential` match [Definitions 1, 2], `not_theorem9` meets
+  the hypotheses of [Section 6.1, Theorem 9] as printed; citations checked. Fixed: (1) "the class of potentials is the
+  same" is now hedged in `ConservativeField.lean` (one direction is formal, the other needs Theorem 1 for fields
+  that are not locally bounded); (2) the docstring of `IsCirculationPotential.locallyLipschitz` says that the bound
+  `M` of [Remark 3 (d)] can be infinite (not that no bound in terms of `D` exists); (3) `not_theorem9` states that
+  `f₁` is locally Lipschitz, and `not_locallyBounded_sgdField` backs the claim that the field is not locally bounded;
+  (4) integrability along all curves is cited as implicit in [Remark 3 (a)] and as an extension of [Remark 1];
+  (5) README: only the second sentence of [Remark 3 (e)] fails; (6) "step size" instead of "length"; (7) the
+  Benaïm–Hofbauer–Sorin citation without a result number is dropped from the Lean docstrings, and the docstring of
+  `IsCirculationPotential` says that it is meant for circulation-conservative `D`; (8) `comp_one_sub` moved to
+  `AbsoluteContinuity.lean`; (9) `isCirculationConservative_sgdField` and `isCirculationPotential_sgdField` split;
+  (10) `not_forall_locallyBounded` renamed `not_forall_locallyBounded_of_hasDerivAt_comp`; (11) `[ProperSpace E]`
+  instead of `[FiniteDimensional ℝ E]`; (12) change-of-variable and clamping helpers private, `spikeField_zero` moved
+  to `ConservativeField.lean`, one section for `ℝ²`; (13) redundant hypotheses dropped (`0 ≤ S`, nonemptiness of all
+  values in `maxPairing_const`); (14) non-terminal `simp` replaced by `simp only`; (15) duplicated calls removed.
+  Left: (16) factoring the affine reparametrization shared by `of_le`, `sub_eq_integral` and
+  `IsConservativeMap.ae_hasDerivAt_comp_uIcc`, and a general-bounds form of `integral_mul_comp_mul_add` (a
+  simplification only); Theorem 1 for closed-graph fields that are not locally bounded (the bad set is σ-compact, so
+  the proof along lines should go through), which would formalize that potentials in the sense of Definition 2 are
+  path differentiable.
 - 2026-12-02, M16 review: Fréchet and limiting subdifferentials and nonconvex proximal points
   (`LimitingSubdifferential.lean`, commit `74ba939`). No wrong statement; the definitions match [RW, Definition 8.3]
   and the inclusion `∂_L f ⊆ ∂_C f` for every real valued `f` is correct for the library's `∂_C`. Fixed: (1) the

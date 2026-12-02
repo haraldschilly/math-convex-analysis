@@ -129,12 +129,20 @@ function, hence has vanishing circulations, but is not locally bounded at `0`
 (`ConvexAnalysis.not_locallyBounded_spikeField`).
 [BoltePauwels2021, Remark 3 (d)][BoltePauwels2021] states that conservative fields are locally
 bounded, citing another paper. So `IsConservativeField` is in
-general strictly stronger than Definitions 1 and 2; the class of potentials is the same, since
-path differentiability is characterized by the chain rule for `∂_C f`, which is locally bounded
-(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`). The
-integral formula along curves follows from the chain rule
-(`ConvexAnalysis.IsConservativeField.sub_eq_integral`); the converse, from circulations to the
-chain rule, needs measurable selections and is not formalized.
+general strictly stronger than Definitions 1 and 2. Definitions 1 and 2 themselves are
+`ConvexAnalysis.IsCirculationConservative` and `ConvexAnalysis.IsCirculationPotential` in
+`CirculationField.lean`, which proves that they are the chain rule for a locally Lipschitz `f`
+without local boundedness, and that `IsConservativeField` is Definitions 1 and 2 plus local
+boundedness (`ConvexAnalysis.isConservativeField_iff_isCirculationConservative`); the
+counterexamples are in `ConservativeFieldCounterexamples.lean`. On paper the class of potentials
+is the same, since path differentiability is characterized by the chain rule for `∂_C f`, which
+is locally bounded
+(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`). One
+direction is `ConvexAnalysis.isConservativeField_iff_isCirculationConservative`; the other, that
+every potential of a field satisfying Definitions 1 and 2 is path differentiable in this sense,
+needs Theorem 1 for fields that are not locally bounded and is not formalized. The integral
+formula along curves follows from the chain rule
+(`ConvexAnalysis.IsConservativeField.sub_eq_integral`).
 
 The definitions are meant for finite dimension: curves are functions `γ : ℝ → E` absolutely
 continuous on `[0, 1]` in the sense of Mathlib's `AbsolutelyContinuousOnInterval`, and the chain
@@ -176,8 +184,7 @@ along lines, but no conservative fields, path differentiability, or chain rule a
 continuous curves; no open pull request covers them (searched on 2026-12-02 for "conservative
 field", "path differentiable", "absolutely continuous curve", "chain rule absolutely continuous",
 "AbsolutelyContinuousOnInterval"; the open PR #44098 adds a translation lemma for absolute
-continuity on intervals). Not formalized: the converse direction of the equivalence with the
-circulation definition (see above), the general componentwise aggregation
+continuity on intervals). Not formalized: the general componentwise aggregation
 [BoltePauwels2021, Lemma 3][BoltePauwels2021] and its converse
 [BoltePauwels2021, Lemma 4][BoltePauwels2021] for arbitrary rows,
 [BoltePauwels2021, Proposition 2 (iii), (iv)][BoltePauwels2021] (prox-regular and definable
@@ -185,8 +192,10 @@ functions), Section 4 of [BoltePauwels2021] (variational stratification, the non
 Morse–Sard theorem and the Kurdyka–Łojasiewicz inequality for conservative fields), the
 description of the exceptional set as a finite union of manifolds
 [BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021], general programs with arbitrary
-computational graphs [BoltePauwels2021, Theorem 8][BoltePauwels2021], and stochastic gradient
-methods (Section 6 of [BoltePauwels2021]).
+computational graphs [BoltePauwels2021, Theorem 8][BoltePauwels2021], and the convergence of
+stochastic gradient methods (Section 6 of [BoltePauwels2021]), of which
+`ConservativeFieldCounterexamples.lean` shows that Theorem 9 fails as stated, for a field that is
+not locally bounded (`ConvexAnalysis.not_theorem9`, `ConvexAnalysis.not_locallyBounded_sgdField`).
 
 ## References
 
@@ -274,10 +283,13 @@ hypotheses include local boundedness. It is strictly stronger than
 [BoltePauwels2021, Definitions 1, 2][BoltePauwels2021] (vanishing circulations, closed graph,
 nonempty compact values), which do not imply local boundedness: the field
 `ConvexAnalysis.spikeField` of the zero function satisfies the chain rule but is not locally
-bounded (`ConvexAnalysis.not_locallyBounded_spikeField`). The class of potentials is the same:
-`ConvexAnalysis.PathDifferentiable` agrees with path differentiability of Bolte and Pauwels, as
-both are characterized by the chain rule for `∂_C f`
-(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`). -/
+bounded (`ConvexAnalysis.not_locallyBounded_spikeField`); with local boundedness added they are
+equivalent (`ConvexAnalysis.isConservativeField_iff_isCirculationConservative`). On paper the
+class of potentials is the same: `ConvexAnalysis.PathDifferentiable` agrees with path
+differentiability of Bolte and Pauwels, as both are characterized by the chain rule for `∂_C f`
+(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`); the
+direction from Definitions 1 and 2 needs Theorem 1 for fields that are not locally bounded and
+is not formalized. -/
 structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop
     extends IsLocallyBoundedClosedGraph D where
   /-- `f` is locally Lipschitz. -/
@@ -380,7 +392,7 @@ theorem IsConservativeMap.ae_hasDerivAt_comp_uIcc (h : IsConservativeMap F J) {�
   set c := b - a with hc
   have hc0 : 0 < c := sub_pos.2 hab
   have hγ' : AbsolutelyContinuousOnInterval (fun s ↦ γ (c * s + a)) 0 1 :=
-    AbsolutelyContinuousOnInterval.comp_mul_add hc0 (by simpa [hc] using hγ)
+    AbsolutelyContinuousOnInterval.comp_mul_add hc0.ne' (by simpa [hc] using hγ)
   have h1 := (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hc0.ne')).ae
     (h.hasDerivAt_comp _ hγ')
   have h2 := (measurePreserving_sub_right volume a).quasiMeasurePreserving.ae h1
@@ -944,6 +956,14 @@ theorem isClosed_graph_spikeField : IsClosed {p : ℝ × ℝ | p.2 ∈ spikeFiel
     ((isClosed_eq (continuous_fst.mul continuous_snd) continuous_const).inter
       (hR.preimage continuous_snd))
 
+/-- The spike field is `{0}` at `0`. -/
+theorem spikeField_zero : spikeField 0 = {0} := by
+  ext y
+  simp only [spikeField, mem_insert_iff, mem_ofPred_eq, mem_singleton_iff]
+  refine ⟨fun h ↦ h.elim id fun ⟨n, hn, _⟩ ↦ ?_, Or.inl⟩
+  have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+  exact absurd hn this.ne
+
 /-- The spike field satisfies the chain rule of a conservative field for the zero function: the
 curve can sit at the points `1 / (n + 1)` only with velocity `0` almost everywhere. -/
 theorem ae_hasDerivAt_comp_spikeField {γ : ℝ → ℝ} (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
@@ -957,8 +977,9 @@ theorem ae_hasDerivAt_comp_spikeField {γ : ℝ → ℝ} (hγ : AbsolutelyContin
 
 /-- **The spike field is not locally bounded** at `0`; so it is not a conservative field in the
 sense of `ConvexAnalysis.IsConservativeField`, although it has a closed graph, nonempty compact
-values and satisfies the chain rule (and so has vanishing circulations, Definition 1 of
-[BoltePauwels2021][BoltePauwels2021]). -/
+values and satisfies the chain rule (and so has vanishing circulations,
+[BoltePauwels2021, Definition 1][BoltePauwels2021]:
+`ConvexAnalysis.isCirculationConservative_spikeField`). -/
 theorem not_locallyBounded_spikeField :
     ¬∃ U ∈ 𝓝 (0 : ℝ), Bornology.IsBounded (⋃ y ∈ U, spikeField y) := by
   rintro ⟨U, hU, hB⟩

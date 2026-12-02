@@ -75,6 +75,8 @@ import ConvexAnalysis.LipschitzCertificate
 import ConvexAnalysis.EquilibriumNetwork
 import ConvexAnalysis.NonsmoothBackprop
 import ConvexAnalysis.ConservativeField
+import ConvexAnalysis.CirculationField
+import ConvexAnalysis.ConservativeFieldCounterexamples
 import ConvexAnalysis.NetworkVerification
 import ConvexAnalysis.Yosida
 import ConvexAnalysis.MonotoneSum

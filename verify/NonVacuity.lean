@@ -23,7 +23,13 @@ Every file of the library is covered, by an example below or by a concrete theor
 itself. Witnesses that the library already contains are cited, not repeated:
 * `ConvexAnalysis.isConservativeField_relu`, `ConvexAnalysis.isProxActivation_relu` and the other
   `isProxActivation_*` lemmas are witnesses of the predicates `IsConservativeField`, `IsProx` and
-  `IsProxActivation`; `ConvexAnalysis.BranchAndBound.isRun_lipschitz` of `IsRun`.
+  `IsProxActivation`; `ConvexAnalysis.BranchAndBound.isRun_lipschitz` of `IsRun`;
+  `ConvexAnalysis.isCirculationConservative_spikeField` and
+  `ConvexAnalysis.isCirculationConservative_sgdField` of `IsCirculationConservative` and
+  `IsCirculationPotential`.
+* `ConservativeFieldCounterexamples`: its theorems are statements about concrete fields and
+  iterates (`ConvexAnalysis.not_theorem9` collects the hypotheses of Theorem 9 of Bolte and
+  Pauwels for them).
 * Verified computation (`IntervalArithmetic`, `IntervalDyadic`, `IntervalDerivative`,
   `IntervalNewton`, `HansenSengupta`, `IntervalBranchAndBound`, `ComplexRoots`, `IntervalTactic`,
   `NetworkVerification`): the theorems of `ComputerAssistedProofs.lean`, `IntervalTacticTests.lean`
@@ -55,7 +61,10 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `ClarkeRegularAt.add`), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`), `Conjugate`
 (`isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`), `ConjugateCalculus`
-(`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `ConservativeField`
+(`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `CirculationField`
+(`IsCirculationPotential.locallyLipschitz`, `IsCirculationPotential.sub_eq_integral`,
+`IsCirculationPotential.hasDerivAt_comp`, `isConservativeField_iff_isCirculationConservative`,
+for the fields `sgdField`, `spikeField` and the ReLU field), `ConservativeField`
 (`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
 (`ConvexFun.continuousAt_of_mem_interior`), `CubicNewton` (`cubicNewton_rate`, with steps from
 `exists_isCubicNewtonStep`), `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
@@ -123,7 +132,7 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 111 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 115 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -480,6 +489,27 @@ example := IsConservativeField.add (isConservativeField_relu 0) (isConservativeF
 /-- Two path differentiable functions with nested Clarke subdifferentials. -/
 example := PathDifferentiable.sub_eq_sub_of_subset ⟨_, isConservativeField_relu 0⟩
   ⟨_, isConservativeField_relu 0⟩ fun _ ↦ subset_rfl
+
+/-! ### `CirculationField` -/
+
+/-- Potentials of a field that is conservative in the sense of circulations are locally
+Lipschitz: the field of the counterexample to Theorem 9 of Bolte and Pauwels, which is not locally
+bounded. -/
+example : LocallyLipschitz sgdPotential :=
+  isCirculationPotential_sgdField.locallyLipschitz isCirculationConservative_sgdField
+
+/-- The potential along the segment from `0` to `(0, 1)`, which runs inside the half-line where
+`sgdField` has two values. -/
+example := isCirculationPotential_sgdField.sub_eq_integral isCirculationConservative_sgdField
+  (absolutelyContinuousOnInterval_add_smul (0 : EuclideanSpace ℝ (Fin 2))
+    (EuclideanSpace.single 1 1) 0 1)
+
+/-- The chain rule from vanishing circulations, for the spike field. -/
+example {γ : ℝ → ℝ} (hγ : AbsolutelyContinuousOnInterval γ 0 1) :=
+  isCirculationPotential_spikeField.hasDerivAt_comp isCirculationConservative_spikeField hγ
+
+/-- The ReLU field is conservative in the sense of circulations, with potential ReLU. -/
+example := isConservativeField_iff_isCirculationConservative.1 (isConservativeField_relu 0)
 
 /-! ### `Continuity` -/
 

@@ -24,7 +24,11 @@ locally Lipschitz maps in finite dimension, used for the chain rule along curves
 * `ConvexAnalysis.AbsolutelyContinuousOnInterval.ae_hasDerivAt`: an absolutely continuous curve in
   a finite-dimensional space is differentiable almost everywhere.
 * `ConvexAnalysis.AbsolutelyContinuousOnInterval.comp_mul_add`: absolute continuity is preserved
-  by increasing affine reparametrizations.
+  by affine reparametrizations, `ConvexAnalysis.AbsolutelyContinuousOnInterval.comp_neg` by the
+  reflection `s ↦ -s` and `ConvexAnalysis.AbsolutelyContinuousOnInterval.comp_one_sub` by the
+  reversal of a curve on `[0, 1]`.
+* `ConvexAnalysis.AbsolutelyContinuousOnInterval.trans`: a function absolutely continuous on
+  `[a, b]` and on `[b, c]` is absolutely continuous on `[a, c]`, so curves can be concatenated.
 * `ConvexAnalysis.LipschitzOnWith.ae_differentiableAt_of_mem_interior` and
   `ConvexAnalysis.LocallyLipschitz.ae_differentiableAt`: **Rademacher's theorem** on the interior
   of a set and for locally Lipschitz maps, from Mathlib's
@@ -40,7 +44,9 @@ Mathlib has absolutely continuous functions on intervals, their composition with
 and the fundamental theorem of calculus for real functions, Rademacher's theorem for maps that
 are Lipschitz on a set, and the disintegration of Haar measure along lines. The open Mathlib pull
 request #44098 adds a translation lemma for absolute continuity on intervals; the affine
-reparametrization here contains it.
+reparametrization here contains it. Mathlib has no lemma for adjacent intervals; `trans` splits
+each interval of a family at the common endpoint `b` by clamping its endpoints to `(-∞, b]` and
+`[b, ∞)`.
 
 ## Tags
 
@@ -73,10 +79,33 @@ theorem mem_uIoc_mul_add {c d x y z : ℝ} (hc : 0 < c) :
   simp only [mem_uIoc, add_lt_add_iff_right, add_le_add_iff_right, mul_lt_mul_iff_right₀ hc,
     mul_le_mul_iff_right₀ hc]
 
-/-- **Increasing affine reparametrizations preserve absolute continuity**: if `γ` is absolutely
-continuous on `uIcc (c * a + d) (c * b + d)` and `c > 0`, then `s ↦ γ (c * s + d)` is absolutely
-continuous on `uIcc a b`. With `c = 1` this is a translation. -/
-theorem AbsolutelyContinuousOnInterval.comp_mul_add {γ : ℝ → X} {c d : ℝ} (hc : 0 < c)
+/-- Reflection `s ↦ -s` keeps two intervals disjoint. -/
+theorem disjoint_uIoc_neg_neg {a b c d : ℝ} :
+    Disjoint (uIoc (-a) (-b)) (uIoc (-c) (-d)) ↔ Disjoint (uIoc a b) (uIoc c d) := by
+  simp only [uIoc, Ioc_disjoint_Ioc]
+  rw [min_neg_neg, max_neg_neg, min_neg_neg, max_neg_neg, min_neg_neg, max_neg_neg,
+    neg_le_neg_iff]
+
+/-- **The reflection `s ↦ -s` preserves absolute continuity**: if `γ` is absolutely continuous
+on `uIcc (-a) (-b)`, then `s ↦ γ (-s)` is absolutely continuous on `uIcc a b`. -/
+theorem AbsolutelyContinuousOnInterval.comp_neg {γ : ℝ → X}
+    (hγ : AbsolutelyContinuousOnInterval γ (-a) (-b)) :
+    AbsolutelyContinuousOnInterval (fun s ↦ γ (-s)) a b := by
+  rw [absolutelyContinuousOnInterval_iff] at hγ ⊢
+  intro ε hε
+  obtain ⟨δ, hδ, h⟩ := hγ ε hε
+  refine ⟨δ, hδ, fun E hE hlen ↦ ?_⟩
+  have hmem : ∀ z ∈ uIcc a b, -z ∈ uIcc (-a) (-b) := fun z hz ↦ by
+    rcases mem_uIcc.1 hz with h | h
+    · exact mem_uIcc.2 (Or.inr ⟨neg_le_neg h.2, neg_le_neg h.1⟩)
+    · exact mem_uIcc.2 (Or.inl ⟨neg_le_neg h.2, neg_le_neg h.1⟩)
+  exact h (E.1, fun i ↦ (-(E.2 i).1, -(E.2 i).2))
+    ⟨fun i hi ↦ ⟨hmem _ (hE.1 i hi).1, hmem _ (hE.1 i hi).2⟩,
+      fun i hi j hj hij ↦ disjoint_uIoc_neg_neg.2 (hE.2 hi hj hij)⟩
+    (by simpa only [dist_neg_neg] using hlen)
+
+private theorem AbsolutelyContinuousOnInterval.comp_mul_add_of_pos {γ : ℝ → X} {c d : ℝ}
+    (hc : 0 < c)
     (hγ : AbsolutelyContinuousOnInterval γ (c * a + d) (c * b + d)) :
     AbsolutelyContinuousOnInterval (fun s ↦ γ (c * s + d)) a b := by
   rw [absolutelyContinuousOnInterval_iff] at hγ ⊢
@@ -101,6 +130,102 @@ theorem AbsolutelyContinuousOnInterval.comp_mul_add {γ : ℝ → X} {c d : ℝ}
             abs_of_pos hc]
       _ < c * (δ / c) := mul_lt_mul_of_pos_left hlen hc
       _ = δ := by field_simp
+
+/-- **Affine reparametrizations preserve absolute continuity**: if `γ` is absolutely continuous
+on `uIcc (c * a + d) (c * b + d)` and `c ≠ 0`, then `s ↦ γ (c * s + d)` is absolutely continuous
+on `uIcc a b`. With `c = 1` this is a translation, with `c = -1` a reversal. -/
+theorem AbsolutelyContinuousOnInterval.comp_mul_add {γ : ℝ → X} {c d : ℝ} (hc : c ≠ 0)
+    (hγ : AbsolutelyContinuousOnInterval γ (c * a + d) (c * b + d)) :
+    AbsolutelyContinuousOnInterval (fun s ↦ γ (c * s + d)) a b := by
+  rcases hc.lt_or_gt with hc | hc
+  · have h' : AbsolutelyContinuousOnInterval (fun u ↦ γ (-u)) (-c * a + -d) (-c * b + -d) :=
+      comp_neg (by simpa only [neg_mul, ← neg_add, neg_neg] using hγ)
+    have := AbsolutelyContinuousOnInterval.comp_mul_add_of_pos (neg_pos.2 hc) h'
+    simpa only [neg_mul, ← neg_add, neg_neg] using this
+  · exact AbsolutelyContinuousOnInterval.comp_mul_add_of_pos hc hγ
+
+/-- **Reversal** `s ↦ γ (1 - s)` of a curve absolutely continuous on `[0, 1]`. -/
+theorem AbsolutelyContinuousOnInterval.comp_one_sub {γ : ℝ → X}
+    (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
+    AbsolutelyContinuousOnInterval (fun s ↦ γ (1 - s)) 0 1 := by
+  have h := AbsolutelyContinuousOnInterval.comp_mul_add (c := -1) (d := 1) (a := 0) (b := 1)
+    (by norm_num) (by convert hγ.symm using 1 <;> norm_num)
+  refine h.congr fun s _ ↦ ?_
+  simp only
+  ring_nf
+
+/-- The interval `uIoc (min x b) (min y b)` lies in `uIoc x y`. -/
+private theorem uIoc_min_subset (x y b : ℝ) : uIoc (min x b) (min y b) ⊆ uIoc x y := by
+  intro z hz
+  simp only [uIoc, mem_Ioc] at hz ⊢
+  constructor <;> grind
+
+/-- The interval `uIoc (max x b) (max y b)` lies in `uIoc x y`. -/
+private theorem uIoc_max_subset (x y b : ℝ) : uIoc (max x b) (max y b) ⊆ uIoc x y := by
+  intro z hz
+  simp only [uIoc, mem_Ioc] at hz ⊢
+  constructor <;> grind
+
+/-- Splitting at `b`: the increment of `f` over `[x, y]` is at most the increments over the parts
+of `[x, y]` below and above `b`. -/
+private theorem dist_le_dist_min_add_dist_max (f : ℝ → X) (x y b : ℝ) :
+    dist (f x) (f y) ≤ dist (f (min x b)) (f (min y b)) + dist (f (max x b)) (f (max y b)) := by
+  rcases le_total x b with hx | hx <;> rcases le_total y b with hy | hy
+  · simp [min_eq_left hx, min_eq_left hy, max_eq_right hx, max_eq_right hy]
+  · rw [min_eq_left hx, min_eq_right hy, max_eq_right hx, max_eq_left hy]
+    exact dist_triangle _ _ _
+  · rw [min_eq_right hx, min_eq_left hy, max_eq_left hx, max_eq_right hy, add_comm]
+    exact dist_triangle _ _ _
+  · simp [min_eq_right hx, min_eq_right hy, max_eq_left hx, max_eq_left hy]
+
+private theorem AbsolutelyContinuousOnInterval.trans_of_le {f : ℝ → X} {c : ℝ}
+    (hab : AbsolutelyContinuousOnInterval f a b) (hbc : AbsolutelyContinuousOnInterval f b c)
+    (h₁ : a ≤ b) (h₂ : b ≤ c) : AbsolutelyContinuousOnInterval f a c := by
+  rw [absolutelyContinuousOnInterval_iff] at hab hbc ⊢
+  intro ε hε
+  obtain ⟨δ₁, hδ₁, k₁⟩ := hab (ε / 2) (half_pos hε)
+  obtain ⟨δ₂, hδ₂, k₂⟩ := hbc (ε / 2) (half_pos hε)
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun E hE hlen ↦ ?_⟩
+  have hac : a ≤ c := h₁.trans h₂
+  have m₁ := k₁ (E.1, fun i ↦ (min (E.2 i).1 b, min (E.2 i).2 b)) ⟨fun i hi ↦ ?_, ?_⟩ ?_
+  · have m₂ := k₂ (E.1, fun i ↦ (max (E.2 i).1 b, max (E.2 i).2 b)) ⟨fun i hi ↦ ?_, ?_⟩ ?_
+    · calc ∑ i ∈ Finset.range E.1, dist (f (E.2 i).1) (f (E.2 i).2)
+          ≤ ∑ i ∈ Finset.range E.1, (dist (f (min (E.2 i).1 b)) (f (min (E.2 i).2 b)) +
+              dist (f (max (E.2 i).1 b)) (f (max (E.2 i).2 b))) :=
+            Finset.sum_le_sum fun i _ ↦ dist_le_dist_min_add_dist_max f _ _ b
+        _ < ε / 2 + ε / 2 := by rw [Finset.sum_add_distrib]; exact add_lt_add m₁ m₂
+        _ = ε := add_halves ε
+    · have := hE.1 i hi
+      rw [uIcc_of_le hac] at this
+      rw [uIcc_of_le h₂]
+      exact ⟨⟨le_max_right _ _, max_le this.1.2 h₂⟩, ⟨le_max_right _ _, max_le this.2.2 h₂⟩⟩
+    · exact fun i hi j hj hij ↦ (hE.2 hi hj hij).mono (uIoc_max_subset _ _ b)
+        (uIoc_max_subset _ _ b)
+    · refine lt_of_le_of_lt (Finset.sum_le_sum fun i _ ↦ ?_) (hlen.trans_le (min_le_right _ _))
+      simp only [Real.dist_eq]
+      exact abs_max_sub_max_le_abs _ _ _
+  · have := hE.1 i hi
+    rw [uIcc_of_le hac] at this
+    rw [uIcc_of_le h₁]
+    exact ⟨⟨le_min this.1.1 h₁, min_le_right _ _⟩, ⟨le_min this.2.1 h₁, min_le_right _ _⟩⟩
+  · exact fun i hi j hj hij ↦ (hE.2 hi hj hij).mono (uIoc_min_subset _ _ b)
+      (uIoc_min_subset _ _ b)
+  · refine lt_of_le_of_lt (Finset.sum_le_sum fun i _ ↦ ?_) (hlen.trans_le (min_le_left _ _))
+    simp only [Real.dist_eq]
+    exact (abs_min_sub_min_le_max _ _ _ _).trans (by simp)
+
+/-- **Adjacent intervals**: a function absolutely continuous on `uIcc a b` and on `uIcc b c` is
+absolutely continuous on `uIcc a c`. -/
+theorem AbsolutelyContinuousOnInterval.trans {f : ℝ → X} {c : ℝ}
+    (hab : AbsolutelyContinuousOnInterval f a b) (hbc : AbsolutelyContinuousOnInterval f b c) :
+    AbsolutelyContinuousOnInterval f a c := by
+  wlog hac : a ≤ c generalizing a c
+  · exact (this hbc.symm hab.symm (le_of_not_ge hac)).symm
+  rcases le_total a b with h₁ | h₁
+  · rcases le_total b c with h₂ | h₂
+    · exact AbsolutelyContinuousOnInterval.trans_of_le hab hbc h₁ h₂
+    · exact hab.mono (uIcc_subset_uIcc_left (mem_uIcc.2 (Or.inl ⟨hac, h₂⟩)))
+  · exact hbc.mono (uIcc_subset_uIcc (mem_uIcc.2 (Or.inl ⟨h₁, hac⟩)) right_mem_uIcc)
 
 /-- An absolutely continuous curve in a finite-dimensional space is differentiable almost
 everywhere on its interval. -/
