@@ -868,6 +868,49 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   definable, …); a Volterra-type Lipschitz activation is a counterexample
 - [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
 
+## Checks against vacuous statements
+
+The kernel checks proofs, not whether a statement says something. Two checks beyond the axiom check:
+- [ ] a scan that tries, with a short time limit, to derive `False` from the hypotheses of every theorem and to
+  prove every new `Prop`-valued predicate for all arguments; each hit is examined by hand
+- [ ] `verify/NonVacuity.lean`: concrete objects that satisfy the hypotheses of the main theorems (for example a
+  ReLU network with given weights for the Lipschitz certificates, a weight matrix for the equilibrium networks),
+  checked by the kernel
+- [ ] describe both in the paper, in the section on what the machine checks
+
+## M16. Coverage of optlib, line search, stochastic and quasi-Newton methods
+
+The library together with Mathlib should cover what optlib (`optsuite/optlib`) proves, in this library's setting;
+a comparison of the two found the following gaps. Proofs are written anew; where an optlib proof is adapted, the file
+header names its authors. Line search, stochastic gradient and quasi-Newton methods are in neither library.
+- [ ] Fréchet and limiting subdifferentials (`f : H → EReal`): ε-characterization, Fréchet ⊆ limiting, equal to
+  `∂f` for convex `f` and to `{∇f}` where `f` is differentiable, Fermat's rule, sums with smooth functions, closed
+  limiting graph along `f`-attentive sequences, separable sums on products, proximal points of nonconvex functions
+  (existence for proper lsc `f` bounded below in finite dimension, `x - p ∈ ∂̂f p`), limiting ⊆ Clarke for
+  locally Lipschitz `f` [RW, Chapters 8, 10]
+- [ ] the Kurdyka–Łojasiewicz property: desingularizing functions, KL at noncritical points, the uniformized KL
+  property on compact sets, Łojasiewicz exponents, and the abstract convergence theorem of Attouch–Bolte–Svaiter
+  (sufficient decrease, relative error and continuity give finite length and convergence to a critical point)
+- [ ] PALM / two-block coordinate descent (Bolte–Sabach–Teboulle 2014) and the nonconvex proximal gradient
+  method under KL: sufficient decrease, subgradient bound, the limit set, finite length, convergence of the iterates
+- [ ] first-order conditions for smooth nonlinear programs: linearized cone, tangent cone ⊆ linearized cone, KKT
+  under the Abadie condition, under LICQ and under linear constraints [Nocedal–Wright, Chapter 12]; the
+  Mangasarian–Fromovitz condition; second-order necessary and sufficient conditions
+- [ ] ADMM with dual step `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (Fazel–Pong–Sun–Tseng 2013), and convergence of the primal
+  iterates when the linear maps are injective
+- [ ] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
+  method (Auslender–Teboulle), the three-sequence form as FISTA
+- [ ] smaller items: strictly convex iff strictly monotone gradient; the first-order condition for quasiconvex
+  functions; `(L/2)‖·‖² - f` convex iff `∇f` is `L`-Lipschitz for convex `f`; `prox` of `f + (l/2)‖· - a‖²`;
+  subgradient method with steps `t_k → 0`, `∑ t_k = ∞` and with fixed-distance steps; Lipschitz iff bounded
+  subgradients; `∂‖·‖` and `∂|·|`; LASSO as an example of ISTA and FISTA
+- [ ] line search: Armijo and Wolfe conditions, existence of Wolfe steps, Zoutendijk's theorem, backtracking
+- [ ] stochastic gradient methods: rates in expectation for convex and strongly convex problems, almost sure
+  convergence (Robbins–Siegmund)
+- [ ] quasi-Newton methods: the BFGS update (secant equation, positive definiteness under the curvature condition),
+  global convergence for strongly convex functions with Wolfe steps, the Dennis–Moré characterization of
+  superlinear convergence
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
