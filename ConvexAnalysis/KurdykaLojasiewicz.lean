@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.ClusterPoints
 public import ConvexAnalysis.LimitingSubdifferential
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
@@ -71,10 +72,22 @@ a critical point.
   (square-summable steps under (H1) with values bounded below),
   `ConvexAnalysis.LowerSemicontinuousAt.exists_tendsto_of_descent` (real limit of the values,
   steps `→ 0` and `x (ψ j + 1) → z` at a point of lower semicontinuity),
-  `ConvexAnalysis.Antitone.tendsto_of_tendsto_comp`.
+  `ConvexAnalysis.Antitone.tendsto_of_tendsto_comp`;
+  `ConvexAnalysis.isCriticalPoint_of_tendsto_of_descent` (cluster points with convergent values are
+  critical, no KL property needed) and `ConvexAnalysis.exists_forall_mapClusterPt_eq_of_descent`
+  (`f` is finite and constant on the cluster points of a bounded sequence), the abstract forms of
+  [BST, Lemma 3.5 (i), (iv)][BolteSabachTeboulle2014].
+* `ConvexAnalysis.hasKLPropertyAt_of_eventually_eq_top`: **KL at isolated points of the domain**,
+  for example for smooth functions plus indicators of discrete sets.
+* Proximal steps on a linearization: `ConvexAnalysis.IsProxAt.add_inner_add_norm_sq_le` (a
+  proximal point of `s f` at `x - s v` minimizes `f y + ⟪y - x, v⟫ + ‖y - x‖² / (2 s)`) and
+  `ConvexAnalysis.tendsto_apply_of_isProxAt` (convergence of the values along proximal steps at a
+  point of lower semicontinuity), used for the proximal point method here and for PALM and the
+  proximal gradient method in `PALM.lean`.
 * The **proximal point method** for nonconvex `f` [ABS, Section 4][AttouchBolteSvaiter2013]:
   `ConvexAnalysis.IsProxAt.add_norm_sub_sq_div_le` (sufficient decrease of a step),
-  `ConvexAnalysis.proximalPoint_tendsto_apply_of_tendsto` (H3 for lower semicontinuous `f`),
+  `ConvexAnalysis.proximalPoint_tendsto_apply_of_tendsto` (H3 for lower semicontinuous `f`, the
+  case `v = 0` of `ConvexAnalysis.tendsto_apply_of_isProxAt`),
   `ConvexAnalysis.proximalPoint_exists_tendsto_of_isKLFunction` (bounded iterates with steps
   `γ k ∈ [γ₀, γ₁]` converge to a critical point) and
   `ConvexAnalysis.proximalPoint_tendsto_of_hasKLPropertyAt`.
@@ -369,6 +382,25 @@ theorem isKLFunction_iff : IsKLFunction f ↔ ∀ x, IsCriticalPoint f x → Has
     by_cases hc : IsCriticalPoint f x
     · exact h x hc
     · exact hasKLPropertyAt_of_not_isCriticalPoint hx hc⟩
+
+/-- **KL at isolated points of the domain**: if `f x₀` is finite and `f = ⊤` at all other points
+near `x₀`, then `f` has the Kurdyka–Łojasiewicz property at `x₀`, with any desingularizing
+function: the KL inequality is vacuous near `x₀`, and `x₀` is a local minimum, hence critical.
+This covers sums of smooth functions and indicators of discrete sets. -/
+theorem hasKLPropertyAt_of_eventually_eq_top (h0 : x₀ ∈ effectiveDomain f) (h1 : ⊥ < f x₀)
+    (h : ∀ᶠ y in 𝓝 x₀, y ≠ x₀ → f y = ⊤) : HasKLPropertyAt f x₀ := by
+  have hmin : IsLocalMin f x₀ := h.mono fun y hy ↦ by
+    by_cases hyx : y = x₀
+    · rw [hyx]
+    · rw [hy hyx]; exact le_top
+  refine ⟨⟨0, IsLocalMin.isCriticalPoint hmin h0 h1⟩, 1, one_pos, _,
+    isDesingularizing_const_mul one_pos 1, h.mono fun y hy hlt hlt' ↦ ?_⟩
+  by_cases hyx : y = x₀
+  · rw [hyx] at hlt; exact absurd hlt (lt_irrefl _)
+  · rw [hy hyx] at hlt'
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x₀ = r := ⟨_, (EReal.coe_toReal h0.ne h1.ne').symm⟩
+    rw [hr, ← EReal.coe_add] at hlt'
+    exact absurd hlt' (not_lt.2 le_top)
 
 /-- **Łojasiewicz inequality ⇒ KL**: if `(f x - f x₀) ^ θ ≤ c ‖u‖` for `u ∈ ∂_L f x` near `x₀`
 with `f x₀ < f x < f x₀ + η`, `θ ∈ [0, 1)`, then `f` has the Kurdyka–Łojasiewicz property at
@@ -915,6 +947,60 @@ theorem HasKLPropertyAt.isCriticalPoint_of_descent (hKL : HasKLPropertyAt f z) (
     IsCriticalPoint f z :=
   (descent_core hKL ha h1 h2 h3).2.2
 
+/-- **Cluster points of descent sequences are critical**: under (H1) and (H2) of
+`ConvexAnalysis.HasKLPropertyAt.summable_norm_sub_of_descent`, if `x (ψ j) → z`,
+`f (x (ψ j)) → f z` and `f z > ⊥`, then `0 ∈ ∂_L f z`, for every `f` in any real inner product
+space (the closedness argument of [BST, Lemma 3.5 (i)][BolteSabachTeboulle2014]); no KL property
+is needed. -/
+theorem isCriticalPoint_of_tendsto_of_descent (ha : 0 < a)
+    (h1 : ∀ k, f (x (k + 1)) + ((a * ‖x (k + 1) - x k‖ ^ 2 : ℝ) : EReal) ≤ f (x k))
+    (h2 : ∀ k, ∃ w ∈ limitingSubdifferential f (x (k + 1)), ‖w‖ ≤ b * ‖x (k + 1) - x k‖)
+    (hbot : ⊥ < f z) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) (hxψ : Tendsto (x ∘ ψ) atTop (𝓝 z))
+    (h3 : Tendsto (fun j ↦ f (x (ψ j))) atTop (𝓝 (f z))) : IsCriticalPoint f z := by
+  have hanti := antitone_of_descent ha h1
+  have hlim := tendsto_apply_of_descent ha h1 ⟨ψ, hψ, hxψ, h3⟩
+  have htop : f (x 1) < ⊤ := by
+    obtain ⟨w, hw, -⟩ := h2 0
+    exact hw.1
+  have hztop : f z < ⊤ := lt_of_le_of_lt (hanti.le_of_tendsto hlim 1) htop
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, f z = r := ⟨(f z).toReal, (EReal.coe_toReal hztop.ne hbot.ne').symm⟩
+  rw [hr] at hlim
+  have hd := tendsto_norm_sub_of_descent ha h1 htop (hanti.le_of_tendsto hlim)
+  choose w hw hwb using h2
+  refine mem_limitingSubdifferential_of_tendsto_of_eq_coe (l := atTop)
+    (xs := fun j ↦ x (ψ j + 1)) (us := fun j ↦ w (ψ j)) hr
+    (tendsto_add_one_of_tendsto_norm_sub hd hψ.tendsto_atTop hxψ)
+    (hlim.comp ((tendsto_add_atTop_nat 1).comp hψ.tendsto_atTop)) ?_
+    (Eventually.of_forall fun j ↦ hw (ψ j))
+  exact squeeze_zero_norm (fun j ↦ hwb (ψ j))
+    (by simpa using (hd.comp hψ.tendsto_atTop).const_mul b)
+
+omit [InnerProductSpace ℝ H] in
+/-- **A descent sequence has finite and constant values on its cluster points**
+(the abstract form of [BST, Lemma 3.5 (iv)][BolteSabachTeboulle2014]): under (H1), if
+`f (x 1) < ⊤`, `x` is bounded in finite dimension, `f > ⊥` at its cluster points, and the values
+converge along every convergent subsequence, `x (ψ j) → z ⇒ f (x (ψ j)) → f z`, then the values
+`f (x k)` converge to a real `ℓ` and `f w = ℓ` at every cluster point `w`. -/
+theorem exists_forall_mapClusterPt_eq_of_descent [ProperSpace H] (ha : 0 < a)
+    (h1 : ∀ k, f (x (k + 1)) + ((a * ‖x (k + 1) - x k‖ ^ 2 : ℝ) : EReal) ≤ f (x k))
+    (htop : f (x 1) < ⊤) (hbdd : Bornology.IsBounded (range x))
+    (hbot : ∀ w, MapClusterPt w atTop x → ⊥ < f w)
+    (h3 : ∀ (z : H) (ψ : ℕ → ℕ), StrictMono ψ → Tendsto (x ∘ ψ) atTop (𝓝 z) →
+      Tendsto (fun j ↦ f (x (ψ j))) atTop (𝓝 (f z))) :
+    ∃ ℓ : ℝ, Tendsto (fun k ↦ f (x k)) atTop (𝓝 (ℓ : EReal)) ∧
+      ∀ w, MapClusterPt w atTop x → f w = ℓ := by
+  have hlim : ∀ w, MapClusterPt w atTop x → Tendsto (fun k ↦ f (x k)) atTop (𝓝 (f w)) :=
+    fun w hw ↦
+      let ⟨ψ, hψ, hxψ⟩ := hw.tendsto_subseq
+      tendsto_apply_of_descent ha h1 ⟨ψ, hψ, hxψ, h3 w ψ hψ hxψ⟩
+  obtain ⟨w₀, hw₀⟩ := nonempty_setOf_mapClusterPt hbdd
+  have hw₀top : f w₀ < ⊤ :=
+    lt_of_le_of_lt ((antitone_of_descent ha h1).le_of_tendsto (hlim w₀ hw₀) 1) htop
+  have he := EReal.coe_toReal hw₀top.ne (hbot w₀ hw₀).ne'
+  refine ⟨(f w₀).toReal, he ▸ hlim w₀ hw₀, fun w hw ↦ ?_⟩
+  rw [he]
+  exact tendsto_nhds_unique (hlim w hw) (hlim w₀ hw₀)
+
 /-- **Bounded sequences of KL functions converge**: if `f` is a KL function that never takes the
 value `⊥`, `x` is bounded and satisfies (H1) and (H2) of
 `ConvexAnalysis.HasKLPropertyAt.summable_norm_sub_of_descent`, and the values converge along every
@@ -933,27 +1019,8 @@ theorem IsKLFunction.exists_tendsto_of_descent [ProperSpace H] (hKL : IsKLFuncti
     ∃ z, IsCriticalPoint f z ∧ Tendsto x atTop (𝓝 z) ∧ Summable fun k ↦ ‖x (k + 1) - x k‖ := by
   obtain ⟨z, -, ψ, hψ, hxψ⟩ := tendsto_subseq_of_bounded hbdd fun n ↦ mem_range_self n
   have hfψ := h3 z ψ hψ hxψ
-  have hanti := antitone_of_descent ha h1
-  have hlim := tendsto_apply_of_descent ha h1 ⟨ψ, hψ, hxψ, hfψ⟩
-  have htop : f (x 1) < ⊤ := by
-    obtain ⟨w, hw, -⟩ := h2 0
-    exact hw.1
-  have hztop : f z < ⊤ := lt_of_le_of_lt (hanti.le_of_tendsto hlim 1) htop
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f z = r :=
-    ⟨(f z).toReal, (EReal.coe_toReal hztop.ne (hbot z).ne').symm⟩
-  rw [hr] at hlim
-  have hd := tendsto_norm_sub_of_descent ha h1 htop (hanti.le_of_tendsto hlim)
-  choose w hw hwb using h2
-  have hcrit : IsCriticalPoint f z := by
-    refine mem_limitingSubdifferential_of_tendsto_of_eq_coe (l := atTop)
-      (xs := fun j ↦ x (ψ j + 1)) (us := fun j ↦ w (ψ j)) hr
-      (tendsto_add_one_of_tendsto_norm_sub hd hψ.tendsto_atTop hxψ)
-      (hlim.comp ((tendsto_add_atTop_nat 1).comp hψ.tendsto_atTop)) ?_
-      (Eventually.of_forall fun j ↦ hw (ψ j))
-    exact squeeze_zero_norm (fun j ↦ hwb (ψ j))
-      (by simpa using (hd.comp hψ.tendsto_atTop).const_mul b)
-  obtain ⟨hs, ht, hc⟩ := descent_core (hKL z ⟨0, hcrit⟩) ha h1 (fun k ↦ ⟨w k, hw k, hwb k⟩)
-    ⟨ψ, hψ, hxψ, hfψ⟩
+  have hcrit := isCriticalPoint_of_tendsto_of_descent ha h1 h2 (hbot z) hψ hxψ hfψ
+  obtain ⟨hs, ht, hc⟩ := descent_core (hKL z ⟨0, hcrit⟩) ha h1 h2 ⟨ψ, hψ, hxψ, hfψ⟩
   exact ⟨z, hc, ht, hs⟩
 
 end Descent
@@ -965,40 +1032,113 @@ section ProximalPoint
 variable {x : ℕ → H} {z : H}
 
 omit [InnerProductSpace ℝ H] in
+/-- Cancelling a positive factor in `EReal`: `s A + (s a + c) ≤ s B + (s b + c)` with `s > 0`
+gives `A + a ≤ B + b`. -/
+private theorem add_le_add_of_coe_mul_add_le {s a b c : ℝ} (hs : 0 < s) {A B : EReal}
+    (h : (s : EReal) * A + ((s * a + c : ℝ) : EReal) ≤
+      (s : EReal) * B + ((s * b + c : ℝ) : EReal)) :
+    A + a ≤ B + b := by
+  induction A using EReal.rec with
+  | bot => simp
+  | top =>
+    rw [EReal.coe_mul_top_of_pos hs, EReal.top_add_coe] at h
+    induction B using EReal.rec with
+    | bot =>
+      rw [EReal.coe_mul_bot_of_pos hs, EReal.bot_add] at h
+      exact absurd h (by simp)
+    | top => simp
+    | coe B =>
+      rw [← EReal.coe_mul, ← EReal.coe_add] at h
+      exact absurd h (not_le.2 (EReal.coe_lt_top _))
+  | coe A =>
+    induction B using EReal.rec with
+    | bot =>
+      rw [EReal.coe_mul_bot_of_pos hs, EReal.bot_add, ← EReal.coe_mul, ← EReal.coe_add] at h
+      exact absurd h (not_le.2 (EReal.bot_lt_coe _))
+    | top => simp
+    | coe B =>
+      rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, ← EReal.coe_add,
+        EReal.coe_le_coe_iff] at h
+      rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+      refine le_of_mul_le_mul_left ?_ hs
+      linarith
+
+omit [InnerProductSpace ℝ H] in
 /-- **Sufficient decrease of a proximal step**: at a proximal point `p` of `γ f` at `x`, `γ > 0`,
 `f p + ‖p - x‖² / (2 γ) ≤ f x`, for every `f`. -/
 theorem IsProxAt.add_norm_sub_sq_div_le {γ : ℝ} {p y : H} (hγ : 0 < γ)
     (h : IsProxAt (fun y ↦ (γ : EReal) * f y) p y) :
     f p + ((‖p - y‖ ^ 2 / (2 * γ) : ℝ) : EReal) ≤ f y := by
   have hy := h y
-  simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    zero_div, EReal.coe_zero, add_zero] at hy
-  generalize f p = A at hy ⊢
-  generalize f y = B at hy ⊢
-  induction A using EReal.rec with
-  | bot => simp
-  | top =>
-    rw [EReal.coe_mul_top_of_pos hγ, EReal.top_add_coe] at hy
-    induction B using EReal.rec with
-    | bot =>
-      rw [EReal.coe_mul_bot_of_pos hγ] at hy
-      exact absurd hy (by simp)
-    | top => exact le_top
-    | coe s =>
-      rw [← EReal.coe_mul] at hy
-      exact absurd hy (not_le.2 (EReal.coe_lt_top _))
-  | coe t =>
-    induction B using EReal.rec with
-    | bot =>
-      rw [EReal.coe_mul_bot_of_pos hγ, ← EReal.coe_mul, ← EReal.coe_add] at hy
-      exact absurd hy (not_le.2 (EReal.bot_lt_coe _))
-    | top => exact le_top
-    | coe s =>
-      rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff] at hy
-      rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-      have key : γ * (t + ‖p - y‖ ^ 2 / (2 * γ)) = γ * t + ‖p - y‖ ^ 2 / 2 := by
-        field_simp
-      exact le_of_mul_le_mul_left (by rw [key]; linarith) hγ
+  have e1 : ‖p - y‖ ^ 2 / 2 = γ * (‖p - y‖ ^ 2 / (2 * γ)) + 0 := by field_simp; ring
+  have e2 : ‖y - y‖ ^ 2 / 2 = γ * 0 + 0 := by simp
+  rw [e1, e2] at hy
+  have := add_le_add_of_coe_mul_add_le hγ hy
+  rwa [EReal.coe_zero, add_zero] at this
+
+/-- **The proximal inequality of a linearized step**: if `p` is a proximal point of `s f` at
+`x - s v`, `s > 0`, then `p` minimizes `y ↦ f y + ⟪y - x, v⟫ + ‖y - x‖² / (2 s)`, for every `f`.
+This is the step of the proximal gradient method and of PALM written as the minimization of the
+linearized objective [BST, Section 3.1][BolteSabachTeboulle2014]. -/
+theorem IsProxAt.add_inner_add_norm_sq_le {s : ℝ} (hs : 0 < s) {p y v : H}
+    (h : IsProxAt (fun y ↦ (s : EReal) * f y) p (y - s • v)) (q : H) :
+    f p + ((⟪p - y, v⟫_ℝ + ‖p - y‖ ^ 2 / (2 * s) : ℝ) : EReal) ≤
+      f q + ((⟪q - y, v⟫_ℝ + ‖q - y‖ ^ 2 / (2 * s) : ℝ) : EReal) := by
+  have hq := h q
+  have e : ∀ r : H, ‖r - (y - s • v)‖ ^ 2 / 2 =
+      s * (⟪r - y, v⟫_ℝ + ‖r - y‖ ^ 2 / (2 * s)) + s ^ 2 * ‖v‖ ^ 2 / 2 := by
+    intro r
+    rw [show r - (y - s • v) = (r - y) + s • v by abel, norm_add_sq_real, inner_smul_right,
+      norm_smul, Real.norm_eq_abs, abs_of_pos hs]
+    field_simp
+    ring
+  rw [e p, e q] at hq
+  exact add_le_add_of_coe_mul_add_le hs hq
+
+/-- **Convergence of the values along proximal steps** (the argument of
+[ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013] and [BST, Lemma 3.5 (i)][BolteSabachTeboulle2014]):
+if `p i` is a proximal point of `s i f` at `x i - s i v i` with `s i ≥ s₀ > 0`, `p i → z`,
+`x i → z` and `v i → w`, and `f` is lower semicontinuous at `z`, then `f (p i) → f z`, for every
+`f` and any filter. -/
+theorem tendsto_apply_of_isProxAt {ι : Type*} {l : Filter ι} {p x v : ι → H} {s : ι → ℝ}
+    {s₀ : ℝ} {z w : H} (hs₀ : 0 < s₀) (hs : ∀ i, s₀ ≤ s i) (hlsc : LowerSemicontinuousAt f z)
+    (hp : Tendsto p l (𝓝 z)) (hx : Tendsto x l (𝓝 z)) (hv : Tendsto v l (𝓝 w))
+    (h : ∀ i, IsProxAt (fun y ↦ (s i : EReal) * f y) (p i) (x i - s i • v i)) :
+    Tendsto (fun i ↦ f (p i)) l (𝓝 (f z)) := by
+  have hspos : ∀ i, 0 < s i := fun i ↦ hs₀.trans_le (hs i)
+  -- the real terms of the linearized objective tend to `0` at `p i` and at `z`
+  have hterm : ∀ q : ι → H, Tendsto q l (𝓝 z) →
+      Tendsto (fun i ↦ ⟪q i - x i, v i⟫_ℝ + ‖q i - x i‖ ^ 2 / (2 * s i)) l (𝓝 0) := by
+    intro q hq
+    have hqx : Tendsto (fun i ↦ q i - x i) l (𝓝 0) := by simpa using hq.sub hx
+    have h1 : Tendsto (fun i ↦ ⟪q i - x i, v i⟫_ℝ) l (𝓝 0) := by
+      simpa using hqx.inner hv
+    have hn : Tendsto (fun i ↦ ‖q i - x i‖ ^ 2 / (2 * s₀)) l (𝓝 0) := by
+      simpa using ((continuous_norm.tendsto 0).comp hqx).pow 2 |>.div_const (2 * s₀)
+    have h2 : Tendsto (fun i ↦ ‖q i - x i‖ ^ 2 / (2 * s i)) l (𝓝 0) :=
+      squeeze_zero (fun i ↦ div_nonneg (sq_nonneg _) (by linarith [hspos i]))
+        (fun i ↦ div_le_div_of_nonneg_left (sq_nonneg _) (by positivity)
+          (mul_le_mul_of_nonneg_left (hs i) zero_le_two)) hn
+    simpa using h1.add h2
+  have hA := hterm p hp
+  have hB := hterm (fun _ ↦ z) tendsto_const_nhds
+  set A := fun i ↦ ⟪p i - x i, v i⟫_ℝ + ‖p i - x i‖ ^ 2 / (2 * s i)
+  set B := fun i ↦ ⟪z - x i, v i⟫_ℝ + ‖z - x i‖ ^ 2 / (2 * s i)
+  have hle : ∀ i, f (p i) ≤ f z + ((B i - A i : ℝ) : EReal) := by
+    intro i
+    have := (h i).add_inner_add_norm_sq_le (hspos i) z
+    refine (EReal.addLECancellable_coe (A i)).add_le_add_iff_right.1 ?_
+    rwa [add_assoc, ← EReal.coe_add, sub_add_cancel]
+  have hup : Tendsto (fun i ↦ f z + ((B i - A i : ℝ) : EReal)) l (𝓝 (f z)) := by
+    have hc : ContinuousAt (fun q : EReal × EReal ↦ q.1 + q.2) (f z, ((0 : ℝ) : EReal)) :=
+      EReal.continuousAt_add (.inr (EReal.coe_ne_bot 0)) (.inr (EReal.coe_ne_top 0))
+    have hBA : Tendsto (fun i ↦ B i - A i) l (𝓝 0) := by simpa using hB.sub hA
+    have := hc.tendsto.comp (tendsto_const_nhds.prodMk_nhds (EReal.tendsto_coe.2 hBA))
+    simp only [EReal.coe_zero, add_zero] at this
+    exact this
+  refine tendsto_order.2 ⟨fun y hy ↦ hp.eventually (hlsc y hy), fun y hy ↦ ?_⟩
+  filter_upwards [(tendsto_order.1 hup).2 y hy] with i hi
+  exact (hle i).trans_lt hi
 
 omit [InnerProductSpace ℝ H] in
 /-- (H1) for the proximal point method with steps `γ k ≤ γ₁`. -/
@@ -1036,10 +1176,10 @@ private theorem proximalPoint_lt_top {γ : ℕ → ℝ} (hγ : ∀ k, 0 < γ k)
       (by rw [effectiveDomain_const_mul (hγ k)]; exact hdom) (hx k)
   exact (coe_mul_lt_top_iff (hγ k)).1 hlt
 
-omit [InnerProductSpace ℝ H] in
 /-- (H3) for the proximal point method: if `f` is lower semicontinuous at `z` and `f z > ⊥`, the
 values converge to `f z` along every subsequence of the iterates that converges to `z`
-[ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013] (there for forward–backward steps). -/
+[ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013] (there for forward–backward steps); the case
+`v = 0` of `ConvexAnalysis.tendsto_apply_of_isProxAt`. -/
 theorem proximalPoint_tendsto_apply_of_tendsto {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (hγ₀ : 0 < γ₀)
     (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hlsc : LowerSemicontinuousAt f z) (hz : ⊥ < f z)
     (hdom : (effectiveDomain f).Nonempty)
@@ -1050,46 +1190,14 @@ theorem proximalPoint_tendsto_apply_of_tendsto {γ : ℕ → ℝ} {γ₀ γ₁ :
   have hγ₁ : 0 < γ₁ := hγ₀.trans_le ((hγ 0).1.trans (hγ 0).2)
   have ha : 0 < 1 / (2 * γ₁) := by positivity
   have h1 := proximalPoint_descent hγ₀ hγ hx
-  have hanti := antitone_of_descent ha h1
-  obtain ⟨ℓ, -, hinf, -, hxψ1⟩ := LowerSemicontinuousAt.exists_tendsto_of_descent hlsc hz ha h1
+  obtain ⟨-, -, -, -, hxψ1⟩ := LowerSemicontinuousAt.exists_tendsto_of_descent hlsc hz ha h1
     (proximalPoint_lt_top hγpos hdom hx 0) hψ hxψ
-  have hle : ∀ k, (ℓ : EReal) ≤ f (x k) := hanti.le_of_tendsto hinf
-  have hfx : ∀ k, f (x (k + 1)) = ((f (x (k + 1))).toReal : EReal) := fun k ↦
-    (EReal.coe_toReal (proximalPoint_lt_top hγpos hdom hx k).ne
-      ((EReal.bot_lt_coe ℓ).trans_le (hle _)).ne').symm
-  have hf1 : Tendsto (fun j ↦ f (x (ψ j + 1))) atTop (𝓝 (f z)) := by
-    refine tendsto_order.2 ⟨fun y hy ↦ hxψ1.eventually (hlsc y hy), fun y hy ↦ ?_⟩
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, f z = s :=
-      ⟨(f z).toReal, (EReal.coe_toReal (hy.trans_le le_top).ne hz.ne').symm⟩
-    have hg : Tendsto (fun j ↦ ((s + ‖z - x (ψ j)‖ ^ 2 / (2 * γ₀) : ℝ) : EReal)) atTop
-        (𝓝 (s : EReal)) := by
-      refine EReal.tendsto_coe.2 ?_
-      have : Tendsto (fun j ↦ x (ψ j)) atTop (𝓝 z) := hxψ
-      have h0 : Tendsto (fun j ↦ ‖z - x (ψ j)‖) atTop (𝓝 0) := by
-        simpa [norm_sub_rev] using (tendsto_iff_norm_sub_tendsto_zero.1 this)
-      simpa using ((h0.pow 2).div_const (2 * γ₀)).const_add s
-    rw [hs] at hy
-    filter_upwards [hg.eventually (gt_mem_nhds hy)] with j hj
-    refine lt_of_le_of_lt ?_ hj
-    have hp := hx (ψ j) z
-    beta_reduce at hp
-    rw [hfx (ψ j), hs, ← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, ← EReal.coe_add,
-      EReal.coe_le_coe_iff] at hp
-    rw [hfx (ψ j), EReal.coe_le_coe_iff]
-    have hγj := hγpos (ψ j)
-    have hq : ‖z - x (ψ j)‖ ^ 2 / (2 * γ (ψ j)) ≤ ‖z - x (ψ j)‖ ^ 2 / (2 * γ₀) :=
-      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity)
-        (mul_le_mul_of_nonneg_left (hγ (ψ j)).1 zero_le_two)
-    have key : γ (ψ j) * (s + ‖z - x (ψ j)‖ ^ 2 / (2 * γ (ψ j))) =
-        γ (ψ j) * s + ‖z - x (ψ j)‖ ^ 2 / 2 := by
-      field_simp
-    have : (f (x (ψ j + 1))).toReal ≤ s + ‖z - x (ψ j)‖ ^ 2 / (2 * γ (ψ j)) := by
-      refine le_of_mul_le_mul_left ?_ hγj
-      rw [key]
-      nlinarith [sq_nonneg ‖x (ψ j + 1) - x (ψ j)‖]
-    linarith
+  have hf1 : Tendsto (fun j ↦ f (x (ψ j + 1))) atTop (𝓝 (f z)) :=
+    tendsto_apply_of_isProxAt (v := fun _ ↦ 0) hγ₀ (fun j ↦ (hγ (ψ j)).1) hlsc hxψ1 hxψ
+      tendsto_const_nhds fun j ↦ by simpa using hx (ψ j)
   have hψ1 : StrictMono fun j ↦ ψ j + 1 := fun i j hij ↦ Nat.add_lt_add_right (hψ hij) 1
-  exact (Antitone.tendsto_of_tendsto_comp hanti hψ1 hf1).comp hψ.tendsto_atTop
+  exact (Antitone.tendsto_of_tendsto_comp (antitone_of_descent ha h1) hψ1 hf1).comp
+    hψ.tendsto_atTop
 
 /-- **Convergence of the proximal point method for nonconvex KL functions**: for a lower
 semicontinuous KL function `f` that never takes the value `⊥` and is finite somewhere, iterates

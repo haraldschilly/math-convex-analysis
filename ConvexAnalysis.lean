@@ -87,4 +87,5 @@ import ConvexAnalysis.ConjugateCalculus
 import ConvexAnalysis.InfimalConvolution
 import ConvexAnalysis.LimitingSubdifferential
 import ConvexAnalysis.KurdykaLojasiewicz
+import ConvexAnalysis.ClusterPoints
 import ConvexAnalysis.PALM

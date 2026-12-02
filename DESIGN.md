@@ -121,7 +121,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the sequence. PALM
   iterates are the predicate `IsPALMSeq f g Φ' s t z` on `z : ℕ → WithLp 2 (H × K)`, with step sizes (`s k = 1 / c k`
   of Bolte–Sabach–Teboulle) and the partial gradients as the blocks of `Φ'`; proximal gradient iterates for
-  nonconvex `g` are hypotheses `IsProxAt (γ k g) (x (k + 1)) (x k - γ k • f' (x k))`.
+  nonconvex `g` are hypotheses `IsProxAt (γ k g) (x (k + 1)) (x k - γ k • f' (x k))`, and their results have the prefix
+  `proxGrad_` (the `forwardBackward_` results are for convex `g` with single-valued steps).
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
