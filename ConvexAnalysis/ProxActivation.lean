@@ -39,6 +39,7 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
   affine functions `y ↦ ⟪x, R x⟫ - h x - ‖R x‖² / 2 + ⟪y - R x, x - R x⟫`. If `R` is the gradient
   of `h` and `‖·‖² / 2 - h` is convex, its proximity operator is `R`.
 * `ConvexAnalysis.separableActivation φ`: the map `x ↦ (φ i (x i))ᵢ` on `EuclideanSpace ℝ ι`.
+* `ConvexAnalysis.softThreshold τ x = x - max (-τ) (min x τ)`: soft thresholding at level `τ`.
 
 ## Main statements
 
@@ -67,7 +68,8 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
   `ConvexAnalysis.prox_convexIndicator_Ici_zero` (ReLU is the projection onto `[0, ∞)`),
   `ConvexAnalysis.prox_convexIndicator_Icc` (saturation is the projection onto `[a, b]`),
   `ConvexAnalysis.prox_parametricReLU_potential` (parametric ReLU `max x (a x)`, `0 < a ≤ 1`),
-  `ConvexAnalysis.prox_const_mul_abs` (soft thresholding is the proximity operator of `γ |·|`);
+  `ConvexAnalysis.prox_const_mul_abs` (soft thresholding `ConvexAnalysis.softThreshold` is the
+  proximity operator of `γ |·|`);
   activation functions `ConvexAnalysis.isProxActivation_relu`,
   `ConvexAnalysis.isProxActivation_saturation`, `ConvexAnalysis.isProxActivation_parametricReLU`,
   `ConvexAnalysis.isProxActivation_softThreshold`, `ConvexAnalysis.isProxActivation_tanh`,
@@ -598,12 +600,19 @@ theorem prox_parametricReLU_potential {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (x 
       nlinarith [mul_nonneg hk (mul_nonneg hy (neg_nonneg.2 hax)),
         mul_nonneg hk (sq_nonneg (a * x))]
 
+/-- **Soft thresholding** at level `τ`: `x - max (-τ) (min x τ)`; for `τ ≥ 0` this is `x - τ` for
+`x > τ`, `0` on `[-τ, τ]` and `x + τ` for `x < -τ`, the proximity operator of `τ |·|`
+(`ConvexAnalysis.prox_const_mul_abs`). -/
+def softThreshold (τ x : ℝ) : ℝ :=
+  x - max (-τ) (min x τ)
+
 /-- **Soft thresholding** is the proximity operator of `γ |·|`, `γ ≥ 0`
 [BC, Example 24.34 (iii)][BC] (there `γ > 0`): `x ↦ x - max (-γ) (min x γ)`, which is `x - γ` for
 `x > γ`, `0` on `[-γ, γ]` and `x + γ` for `x < -γ`
 [CombettesPesquet2020a, Remark 2.19][CombettesPesquet2020a]. -/
 theorem prox_const_mul_abs {γ : ℝ} (hγ : 0 ≤ γ) (x : ℝ) :
-    prox (fun ξ ↦ ((γ * |ξ| : ℝ) : EReal)) x = x - max (-γ) (min x γ) := by
+    prox (fun ξ ↦ ((γ * |ξ| : ℝ) : EReal)) x = softThreshold γ x := by
+  rw [softThreshold]
   refine HasSubgradientAt.prox_eq ?_
   rw [hasSubgradientAt_coe_iff]
   intro y
@@ -648,7 +657,7 @@ theorem isProxActivation_parametricReLU {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
 /-- **Soft thresholding** `x ↦ x - max (-γ) (min x γ)`, `γ ≥ 0`, is an activation function
 [CombettesPesquet2020a, Remark 2.19][CombettesPesquet2020a]: it is `id` minus saturation. -/
 theorem isProxActivation_softThreshold {γ : ℝ} (hγ : 0 ≤ γ) :
-    IsProxActivation fun x ↦ x - max (-γ) (min x γ) :=
+    IsProxActivation (softThreshold γ) :=
   (isProxActivation_saturation (neg_nonpos.2 hγ) hγ).id_sub
 
 /-- The sigmoid has derivative `σ (1 - σ) ∈ [0, 1 / 4]`. -/

@@ -59,7 +59,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   (`ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_descent`,
   `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_descent`).
 * `ConvexAnalysis.convexOn_div_two_mul_norm_sq_sub_iff`: for convex `f` and `L ≥ 0`, the gradient
-  is `L`-Lipschitz iff `(L / 2) ‖·‖² - f` is convex ([Beck, Theorem 5.8][Beck], (i) ⇔ (v)); the
+  is `L`-Lipschitz iff `(L / 2) ‖·‖² - f` is convex ([Beck, Theorem 5.8][Beck], (i) ⇔ (v) in a
+  Euclidean norm); the
   direction from the Lipschitz condition, `ConvexAnalysis.convexOn_div_two_mul_norm_sq_sub`, holds
   on every convex set without convexity of `f`.
 * For a `μ`-strongly convex `f`, `μ ≤ L`: the cocoercivity inequality
@@ -75,9 +76,9 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
 * **Gradient descent** `x (k + 1) = x k - γ f' (x k)` with `γ ∈ (0, 2 / L)` and a minimizer `x⋆`
   (the zeros of `f'`, `ConvexAnalysis.isMinOn_univ_iff_gradient_eq_zero`): sufficient decrease
   (`ConvexAnalysis.apply_sub_smul_gradient_le`, `ConvexAnalysis.gradientDescent_le_sub`), which
-  bounds the gradient by the suboptimality, `‖f' x‖² / (2 L) ≤ f x - inf f`, with no convexity
-  (`ConvexAnalysis.norm_sq_div_le_sub_of_forall_le`,
-  `ConvexAnalysis.norm_sq_div_le_sub_of_isMinOn`), Fejér monotonicity
+  bounds the gradient by the suboptimality, `‖f' x‖² ≤ 2 L (f x - inf f)`, with no convexity
+  (`ConvexAnalysis.norm_sq_le_two_mul_mul_sub_of_forall_le`,
+  `ConvexAnalysis.norm_sq_le_two_mul_mul_sub_of_isMinOn`), Fejér monotonicity
   (`ConvexAnalysis.gradientDescent_norm_sub_sq_le`, `ConvexAnalysis.gradientDescent_fejerMonotone`),
   and the rate
   `f (x (N + 1)) - f x⋆ ≤ ‖x 0 - x⋆‖² / (γ (1 - γ L / 2) (N + 1))`
@@ -486,19 +487,20 @@ theorem forall_norm_sub_sq_le_mul_inner_iff (hf : ConvexOn ℝ univ f)
     fun hL ↦ norm_sub_sq_le_mul_inner hf hf' hL⟩
 
 /-- **An `L`-Lipschitz gradient makes `(L / 2) ‖·‖² - f` convex**: if `f` has the gradient `f' x`
-at every point of the convex set `s` and `‖f' x - f' y‖ ≤ L ‖x - y‖` on `s`, then
+within the convex set `s` at every point of `s` and `‖f' x - f' y‖ ≤ L ‖x - y‖` on `s`, then
 `x ↦ L / 2 ‖x‖² - f x` is convex on `s`. No convexity of `f` and no sign of `L` is needed: the
 gradient `L x - f' x` is monotone on `s` by the Cauchy–Schwarz inequality,
 `⟪x - y, f' x - f' y⟫ ≤ L ‖x - y‖²` ((2.1.12) in [Nesterov, Theorem 2.1.5][Nesterov]).
 optlib states this as `lipschitz_to_lnorm_sub_convex` (for `L > 0`). -/
 theorem convexOn_div_two_mul_norm_sq_sub {s : Set H} (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x)
     (hL : ∀ x ∈ s, ∀ y ∈ s, ‖f' x - f' y‖ ≤ L * ‖x - y‖) :
     ConvexOn ℝ s fun x ↦ L / 2 * ‖x‖ ^ 2 - f x := by
-  have hg : ∀ x ∈ s, HasGradientAt (fun w ↦ L / 2 * ‖w‖ ^ 2 - f w) (L • x - f' x) x := by
+  have hg : ∀ x ∈ s, HasGradientWithinAt (fun w ↦ L / 2 * ‖w‖ ^ 2 - f w) (L • x - f' x) s x := by
     intro x hx
-    have h := hasGradientAt_iff_hasFDerivAt.1 (HasGradientAt.sub_const_mul_norm_sq (hf' x hx) L)
-    rw [hasGradientAt_iff_hasFDerivAt, ← neg_sub, map_neg]
+    have h := hasGradientWithinAt_iff_hasFDerivWithinAt.1
+      (HasGradientWithinAt.sub_const_mul_norm_sq (hf' x hx) L)
+    rw [hasGradientWithinAt_iff_hasFDerivWithinAt, ← neg_sub, map_neg]
     convert h.neg using 1
     funext w
     simp only [Pi.neg_apply]
@@ -522,7 +524,8 @@ theorem convexOn_div_two_mul_norm_sq_sub_iff (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L) :
     (ConvexOn ℝ univ fun x ↦ L / 2 * ‖x‖ ^ 2 - f x) ↔ ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖ := by
   refine ⟨fun hg x y ↦ ?_, fun hL ↦
-    convexOn_div_two_mul_norm_sq_sub convex_univ (fun x _ ↦ hf' x) fun x _ y _ ↦ hL x y⟩
+    convexOn_div_two_mul_norm_sq_sub convex_univ
+      (fun x _ ↦ HasGradientAt.hasGradientWithinAt (hf' x)) fun x _ y _ ↦ hL x y⟩
   have hg' : ∀ x, HasGradientAt (fun w ↦ L / 2 * ‖w‖ ^ 2 - f w) (L • x - f' x) x := by
     intro x
     have h := hasGradientAt_iff_hasFDerivAt.1 (HasGradientAt.sub_const_mul_norm_sq (hf' x) L)
@@ -589,27 +592,49 @@ theorem apply_sub_smul_gradient_le (hf' : ∀ x, HasGradientAt f (f' x) x)
   linarith
 
 /-- **Gradient norm and suboptimality**: for `f` with an `L`-Lipschitz gradient `f'`, `L ≥ 0`, and
-a lower bound `m ≤ f y` for all `y`, `‖f' x‖² / (2 L) ≤ f x - m`. No convexity is needed: the
+a lower bound `m ≤ f y` for all `y`, `‖f' x‖² ≤ 2 L (f x - m)`. No convexity is needed: the
 gradient step `x - f' x / L` decreases `f` by `‖f' x‖² / (2 L)`
-(`ConvexAnalysis.apply_sub_smul_gradient_le`, (1.2.19) in [Nesterov, Section 1.2.3][Nesterov]).
-For convex `f` and `m = f x⋆` this is (2.1.10) in [Nesterov, Theorem 2.1.5][Nesterov] with `x = x⋆`.
-For `L = 0` the left side is `0` (division by `0`). -/
-theorem norm_sq_div_le_sub_of_forall_le (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {m : ℝ} (hm : ∀ y, m ≤ f y) (x : H) :
-    ‖f' x‖ ^ 2 / (2 * L) ≤ f x - m := by
+(`ConvexAnalysis.apply_sub_smul_gradient_le`, (1.2.19) in [Nesterov, Section 1.2.3][Nesterov]);
+for `L = 0` the steps `x - γ f' x`, `γ → ∞`, decrease `f` by `γ ‖f' x‖²`, so `f' x = 0`. For
+convex `f` and `m = f x⋆` this is (2.1.10) in [Nesterov, Theorem 2.1.5][Nesterov] with
+`x = x⋆`. -/
+theorem norm_sq_le_two_mul_mul_sub_of_forall_le (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 ≤ L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {m : ℝ} (hm : ∀ y, m ≤ f y)
+    (x : H) : ‖f' x‖ ^ 2 ≤ 2 * L * (f x - m) := by
   rcases hL0.eq_or_lt with rfl | hL0
-  · rw [mul_zero, div_zero, sub_nonneg]
-    exact hm x
+  · -- `L = 0`: `f (x - γ f' x) ≤ f x - γ ‖f' x‖²` for every `γ`
+    rw [mul_zero, zero_mul]
+    by_contra hpos
+    push Not at hpos
+    have h := apply_sub_smul_gradient_le hf' hL ((f x - m + 1) / ‖f' x‖ ^ 2) x
+    have h2 := hm (x - ((f x - m + 1) / ‖f' x‖ ^ 2) • f' x)
+    rw [mul_zero, zero_div, sub_zero, mul_one, div_mul_cancel₀ _ hpos.ne'] at h
+    linarith
   have h := apply_sub_smul_gradient_le hf' hL L⁻¹ x
   have h2 := hm (x - L⁻¹ • f' x)
   have e : L⁻¹ * (1 - L⁻¹ * L / 2) * ‖f' x‖ ^ 2 = ‖f' x‖ ^ 2 / (2 * L) := by
     field_simp
     ring
-  linarith
+  have h3 : ‖f' x‖ ^ 2 / (2 * L) ≤ f x - m := by linarith
+  rwa [div_le_iff₀ (by positivity), mul_comm] at h3
 
 /-- **Gradient norm and suboptimality** at a minimizer `x⋆`: for `f` with an `L`-Lipschitz
-gradient, `‖f' x‖² / (2 L) ≤ f x - f x⋆`. -/
-theorem norm_sq_div_le_sub_of_isMinOn (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
+gradient, `L ≥ 0`, `‖f' x‖² ≤ 2 L (f x - f x⋆)`. -/
+theorem norm_sq_le_two_mul_mul_sub_of_isMinOn (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL0 : 0 ≤ L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hxs : IsMinOn f univ xs) (x : H) :
+    ‖f' x‖ ^ 2 ≤ 2 * L * (f x - f xs) :=
+  norm_sq_le_two_mul_mul_sub_of_forall_le hf' hL0 hL (fun y ↦ isMinOn_univ_iff.1 hxs y) x
+
+/-- The form `‖f' x‖² / (2 L) ≤ f x - m` of
+`ConvexAnalysis.norm_sq_le_two_mul_mul_sub_of_forall_le`, for `L > 0`. -/
+theorem norm_sq_div_le_sub_of_forall_le (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {m : ℝ} (hm : ∀ y, m ≤ f y) (x : H) :
+    ‖f' x‖ ^ 2 / (2 * L) ≤ f x - m := by
+  rw [div_le_iff₀ (by positivity), mul_comm]
+  exact norm_sq_le_two_mul_mul_sub_of_forall_le hf' hL0.le hL hm x
+
+/-- The form `‖f' x‖² / (2 L) ≤ f x - f x⋆` at a minimizer `x⋆`, for `L > 0`. -/
+theorem norm_sq_div_le_sub_of_isMinOn (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hxs : IsMinOn f univ xs) (x : H) :
     ‖f' x‖ ^ 2 / (2 * L) ≤ f x - f xs :=
   norm_sq_div_le_sub_of_forall_le hf' hL0 hL (fun y ↦ isMinOn_univ_iff.1 hxs y) x

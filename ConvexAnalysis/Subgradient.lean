@@ -40,8 +40,9 @@ Fermat's rule, scaling, and the monotonicity of `∂f`.
   `ConvexAnalysis.isMinOn_add_of_zero_mem_subdifferential_add`: `0 ∈ ∂f x + ∂g x` implies that `x`
   minimizes `f + g`.
 * `ConvexAnalysis.subdifferential_norm_zero`, `ConvexAnalysis.subdifferential_norm_of_ne_zero`:
-  **the subdifferential of the norm**, `∂‖·‖ 0 = B(0; 1)` and `∂‖·‖ x = {x / ‖x‖}` for `x ≠ 0`
-  ([BC, Example 16.32][BC]); for `|·|` on `ℝ`, `∂|·| 0 = [-1, 1]` and `{±1}` elsewhere
+  **the subdifferential of the norm**, `∂‖·‖ 0 = B(0; 1)`, the closed unit ball, and
+  `∂‖·‖ x = {x / ‖x‖}` for `x ≠ 0` ([BC, Example 16.32][BC]); for `|·|` on `ℝ`,
+  `∂|·| 0 = [-1, 1]` and `{±1}` elsewhere
   (`ConvexAnalysis.subdifferential_abs_zero`, `ConvexAnalysis.subdifferential_abs_of_pos`,
   `ConvexAnalysis.subdifferential_abs_of_neg`, [BC, Example 16.15][BC]).
 
@@ -487,7 +488,7 @@ end NormalCone
 section Norm
 
 /-- The **subdifferential of the norm at `0`** is the closed unit ball,
-[BC, Example 16.32][BC], [Beck, Example 3.34][Beck]: `∂‖·‖ 0 = B(0; 1)`. -/
+[BC, Example 16.32][BC], [Beck, Example 3.34][Beck]: `∂‖·‖ 0 = closedBall 0 1`. -/
 theorem subdifferential_norm_zero :
     subdifferential (fun y : H ↦ (‖y‖ : EReal)) 0 = Metric.closedBall 0 1 := by
   ext u

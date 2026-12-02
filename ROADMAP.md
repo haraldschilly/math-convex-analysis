@@ -1303,54 +1303,69 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `SmoothConvex.lean` [BC, Proposition 17.10]: the strict gradient inequality
   `StrictConvexOn.add_hasGradientWithinAt_lt`, strict monotonicity of the gradient
   `StrictConvexOn.inner_sub_sub_pos_of_hasGradientWithinAt`, the converses `strictConvexOn_of_forall_add_inner_lt`
-  (any map `f'`) and `strictConvexOn_of_inner_sub_sub_pos` (mean value theorem), and the equivalences
+  (any map `f'`) and `strictConvexOn_of_inner_sub_sub_pos`, and the equivalences
   `strictConvexOn_iff_forall_add_inner_lt`, `strictConvexOn_iff_inner_sub_sub_pos`, on any convex set with
-  Fréchet gradients (Mathlib has only the one-dimensional `StrictMonoOn.strictConvexOn_of_deriv`; PR #41494 has
-  the strict inequality with `fderiv`, whose name pattern is followed). `UniformConvexity.lean`:
-  `QuasiconvexOn.inner_sub_nonpos_of_hasGradientWithinAt` (and `_of_hasGradientAt`), `f y ≤ f x → ⟪∇f x, y - x⟫ ≤
-  0` for `f` quasiconvex on any set `s ∋ x, y`, from the maximum of `f` at `x` on `[x, y]`. `Cocoercive.lean`:
-  `convexOn_div_two_mul_norm_sq_sub` (an `L`-Lipschitz gradient on a convex set makes `(L/2)‖·‖² - f` convex
+  Fréchet gradients within the set (Mathlib has only the one-dimensional `StrictMonoOn.strictConvexOn_of_deriv`;
+  PR #41494 has the strict inequality with `fderiv`, whose name pattern is followed); the mean value theorem on a
+  segment with gradients within `s`, `exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt`, now also gives the
+  convex and strongly convex converses `convexOn_of_inner_sub_sub_nonneg`, `strongConvexOn_of_mul_norm_sub_sq_le_inner`
+  and their iff forms from gradients within `s` (was: gradients at the points); `HasGradientAt.hasGradientWithinAt`
+  is public. `UniformConvexity.lean`: `QuasiconvexOn.apply_sub_nonpos_of_hasFDerivWithinAt` (`f' (y - x) ≤ 0` for
+  `f : E → ℝ` quasiconvex on `s`, `x, y ∈ s`, `f y ≤ f x` and a Fréchet derivative within `s` at `x`, any real
+  normed space), with the gradient forms `QuasiconvexOn.inner_sub_nonpos_of_hasGradientWithinAt` and
+  `_of_hasGradientAt`; the necessary half of [ArrowEnthoven1961] (new bib entry, Crossref-checked). `Cocoercive.lean`:
+  `convexOn_div_two_mul_norm_sq_sub` (an `L`-Lipschitz gradient within a convex set makes `(L/2)‖·‖² - f` convex
   there, no convexity of `f`, any sign of `L`) and `convexOn_div_two_mul_norm_sq_sub_iff` (for convex `f` and `L ≥
-  0`; [Beck, Theorem 5.8] (i) ⇔ (v), (2.1.12) of [Nesterov, Theorem 2.1.5]), through the descent inequality and the
-  Baillon–Haddad theorem; `norm_sq_div_le_sub_of_forall_le` and `norm_sq_div_le_sub_of_isMinOn`, `‖∇f x‖² / (2L)
-  ≤ f x - m` for every lower bound `m` (no convexity, `L ≥ 0`). `ProxCalculus.lean`:
+  0`; [Beck, Theorem 5.8] (i) ⇔ (v) in a Euclidean norm, (2.1.12) of [Nesterov, Theorem 2.1.5]), through the
+  descent inequality and the Baillon–Haddad theorem; `norm_sq_le_two_mul_mul_sub_of_forall_le` and
+  `norm_sq_le_two_mul_mul_sub_of_isMinOn`, `‖∇f x‖² ≤ 2 L (f x - m)` for every lower bound `m` (no convexity, `L ≥
+  0`; for `L = 0` it gives `∇f x = 0`), with the forms `norm_sq_div_le_sub_of_forall_le`,
+  `norm_sq_div_le_sub_of_isMinOn` (`‖∇f x‖² / (2L) ≤ f x - m`) for `L > 0`. `ProxCalculus.lean`:
   `isProxAt_add_mul_norm_sub_sq_iff` (every `f`, `l > -1`) and `ConvexFun.prox_add_mul_norm_sub_sq`,
   `prox_{f + (l/2)‖· - a‖²} x = prox_{(l+1)⁻¹ f} ((l+1)⁻¹ (x + l a))` for lsc convex `f` on a complete space, `l >
   -1` ([BC, Proposition 24.8 (i)] with `γ = 1`, `u = 0`, [Beck, Theorem 6.13]; [BC] has `l ≥ 0`), with no
   properness, through the new `prox_eq_prox_of_isProxAt_iff` (equal sets of proximal points, one existing, give
   equal `prox`). `Algorithms.lean` (subgradient method): `subgradientMethod_le_of_norm` (the basic inequality with
-  `‖u k‖²`, from which `subgradientMethod_le` now follows); `exists_subgradientMethod_lt_of_tendsto_div` ([Beck,
-  Theorem 8.25]: `∑ t k = ∞` and `∑ t k² / ∑ t k → 0`; `tendsto_sum_atTop_of_tendsto_sum_sq_div` derives the first
-  from the second for `t 0 > 0`, as Beck remarks), `exists_subgradientMethod_lt_of_tendsto_zero` and
-  `subgradientMethod_tendsto_inf'_of_tendsto_zero` (`t k → 0`, `∑ t k = ∞`; the best value
-  `min_{k ≤ N} f (x k)` tends to `f x⋆`, through `tendsto_sum_sq_div_sum_of_tendsto_zero`);
-  `exists_subgradientMethod_lt_of_diminishing` (square-summable steps) is now derived from them;
-  `exists_subgradientMethod_le_of_mul_norm_eq` (normalized steps `t k ‖u k‖ = h k`, `G (‖x 0 - y‖² + ∑ h k²) / (2
-  ∑ h k)`, [Nesterov, Theorem 3.2.2]), `exists_subgradientMethod_le_of_mul_norm_eq_const` (fixed distance `h k =
-  s`: `G ‖x 0 - y‖² / (2 N s) + G s / 2`, optlib's bound with `N = k + 1`) and
+  `‖u k‖²`, from which `subgradientMethod_le` now follows); [Beck, Theorem 8.25] for `C = H`:
+  `exists_subgradientMethod_lt_of_tendsto_div` and `subgradientMethod_tendsto_inf'_of_tendsto_div` (`∑ t k = ∞` and
+  `∑ t k² / ∑ t k → 0`; the best value `min_{k ≤ N} f (x k)` tends to `f x⋆`),
+  `exists_subgradientMethod_lt_of_tendsto_div_of_pos` (Beck's hypotheses: steps not all `0` and (8.28), through
+  `tendsto_sum_atTop_of_tendsto_sum_sq_div`), `exists_subgradientMethod_lt_of_tendsto_zero` and
+  `subgradientMethod_tendsto_inf'_of_tendsto_zero` (`t k → 0`, `∑ t k = ∞`, through
+  `tendsto_sum_sq_div_sum_of_tendsto_zero`); `exists_subgradientMethod_lt_of_diminishing` (square-summable steps)
+  is now derived from them; normalized steps as a variant of [Nesterov, Theorem 3.2.2], with a bound `G` on the
+  subgradients along the iterates in place of Nesterov's Lipschitz constant on `B(x⋆, R)`:
+  `exists_subgradientMethod_le_of_mul_norm_eq` (`t k ‖u k‖ = h k` whenever `u k ≠ 0`; a vanishing subgradient is a
+  minimizer; bound `G (‖x 0 - y‖² + ∑ h k²) / (2 ∑ h k)`), `exists_subgradientMethod_le_of_mul_norm_eq_const`
+  (fixed distance `h k = s`: `G ‖x 0 - y‖² / (2 N s) + G s / 2`, optlib's bound with `N = k + 1`) and
   `exists_subgradientMethod_lt_of_mul_norm_eq_of_tendsto_zero` (Nesterov's step lengths (3.2.14)); Lipschitz and
   subgradients [Beck, Theorem 3.61]: `LipschitzOnWith.norm_le_of_hasSubgradientAt` (a neighbourhood suffices, no
-  convexity), `lipschitzOnWith_of_norm_le` (subgradients exist and are bounded on `U`; no convexity, `U` any set),
-  `lipschitzOnWith_iff_norm_le` (convex `f` continuous on an open `U`) and `lipschitzWith_iff_norm_le` (global).
+  convexity), `lipschitzOnWith_of_norm_le` (one subgradient of norm `≤ K` at each point of `U`; no convexity, `U`
+  any set), `lipschitzOnWith_iff_norm_le` (convex `f : H → ℝ` continuous on an open `U`; Beck: proper convex `f :
+  E → (-∞, ∞]` on `X ⊆ int dom f` in finite dimension) and `lipschitzWith_iff_norm_le` (global).
   `Subgradient.lean`: `subdifferential_norm_zero` (`= closedBall 0 1`), `subdifferential_norm_of_ne_zero`
   (`= {‖x‖⁻¹ • x}`) [BC, Example 16.32], `subdifferential_abs_zero` (`= Icc (-1) 1`), `subdifferential_abs_of_pos`,
   `subdifferential_abs_of_neg` [BC, Example 16.15]. The open Mathlib PR #39168 defines a predicate
   `Convex.IsAbsSubgradient` for `|·|` on `ℝ` and its lift `IsL1Subgradient` to `Fin n → ℝ`; our results are about
   `subdifferential` and cover every inner product space, so there is no shared name to use (recorded in the module
-  docstring). New file `Lasso.lean` [Beck, Example 10.38]: `softThreshold τ x = x - max (-τ) (min x τ)`;
-  `hasGradientAt_norm_sub_sq_div_two` (`∇ (‖A · - b‖² / 2) = A† (A x - b)` for `A : H →L[ℝ] K`),
-  `norm_adjoint_sub_le` (`‖A‖²`-Lipschitz, `‖A‖² = ‖A† A‖` by Mathlib), `convexOn_norm_sub_sq_div_two`;
+  docstring and in section 7 of `DESIGN.md`). `ProxActivation.lean`: `softThreshold τ x = x - max (-τ) (min x
+  τ)`, with `prox_const_mul_abs` and `isProxActivation_softThreshold` stated with it. New file `Lasso.lean` [Beck,
+  Example 10.38]: `hasGradientAt_norm_sub_sq_div_two` (`∇ (‖A · - b‖² / 2) = A† (A x - b)` for `A : H →L[ℝ] K`),
+  `norm_adjoint_apply_sub_sub_le` (`‖A‖²`-Lipschitz, `‖A‖² = ‖A† A‖` by Mathlib), `convexOn_norm_sub_sq_div_two`;
   `prox_mul_sum_abs` (`prox_{τ ‖·‖₁}` is coordinatewise soft thresholding on `EuclideanSpace ℝ ι`, from
   `prox_sum_apply_euclideanSpace` and `prox_const_mul_abs`), `proxGradStep_mul_sum_abs`, `convexOn_mul_sum_abs`,
-  `continuous_mul_sum_abs`; `ista_rate_lasso` (`0 < γ ≤ 1 / ‖A‖²`) and `fista_rate_lasso` (step `1 / ‖A‖²`,
-  Beck–Teboulle weights, every comparison point) with the iterations written with soft thresholding, as corollaries
-  of `ista_rate_coe` and `fista_rate_beckTeboulle_of_mem_dom`. Witnesses in `verify/NonVacuity.lean`: `x²` strictly
-  convex from its gradient; the first-order condition for the nonconvex quasiconvex `x³`; `‖∇(x²)‖` `2`-Lipschitz
-  from the convexity of `‖x‖² - x² = 0`, and `(2x)² / 4 ≤ x²`; the quadratic perturbation of `ι_[0,1]`; `1/2 ∈
-  ∂|·| 0` and `∂‖·‖ e₀` on `ℝ²`; the subgradient method for `x²` with steps `1 / (2 (k + 2))` and iterates
-  `1 / (k + 1)` (best value `→ 0`), for `|x|` with fixed length `2` and iterates `(-1)ᵏ`; `|·|` `1`-Lipschitz so
-  subgradients bounded by `1`; ISTA (step `1/2`) and FISTA for `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁` on `ℝ²` with the
-  rank-one `A = ⟪(1, 1), ·⟫`. Left out: the converse of the quasiconvex first-order condition (Arrow–Enthoven, for
+  `continuous_mul_sum_abs`; `ista_rate_lasso` (`γ > 0`, `γ ‖A‖² ≤ 1`, which allows `A = 0`) and
+  `fista_rate_lasso` (step `1 / L` for any `L > 0` with `‖A‖² ≤ L`, Beck–Teboulle weights, every comparison point)
+  with the iterations written with soft thresholding, as corollaries of `ista_rate_coe` and
+  `fista_rate_beckTeboulle_of_mem_dom`. Witnesses in `verify/NonVacuity.lean`: `x²` strictly convex from its
+  gradient; the first-order condition for the nonconvex quasiconvex `x³`; `‖∇(x²)‖` `2`-Lipschitz from the
+  convexity of `‖x‖² - x² = 0`, and `(2x)² ≤ 4 x²`; the quadratic perturbation of `ι_[0,1]` with `l = 1` and with
+  the nonconvex `l = -1/2`; `1/2 ∈ ∂|·| 0` and `∂‖·‖ e₀ = {e₀}` on `ℝ²`; the subgradient method for `x²` with
+  steps `1 / (2 (k + 2))` and iterates `1 / (k + 1)` (best value `→ 0`), for `|x|` with fixed length `2` and
+  iterates `(-1)ᵏ`, and for `|x|` with fixed length `1` from `10`, whose iterates reach `0` and take the
+  subgradient `0`; `|·|` `1`-Lipschitz so subgradients bounded by `1`; ISTA (step `1/2`) and FISTA (`L = 2`) for
+  `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` on `ℝ²` with the rank-one `A = ⟪(1, 1), ·⟫` (minimizers not `0`). Left out:
+  the converse of the quasiconvex first-order condition (the sufficiency half of [ArrowEnthoven1961], for
   differentiable `f` on open convex sets; it needs a separate argument and nothing uses it); the general form of
   [BC, Proposition 24.8 (i)] with `γ ≠ 1`, a tilt and a constant in one statement (the tilt is
   `ConvexFun.prox_add_inner`, a constant `prox_add_const`, and `γ` multiplies an `EReal` sum); the subdifferential of
@@ -2243,3 +2258,33 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   examples; (C) `fista_rate_backtrack` cites the proof of Theorem 10.34 with Remark 10.35. Left: the optional
   variant with the prox optimality condition as hypothesis instead of lower semicontinuity of `g` (the library's
   `ConvexFun`/`prox` setting assumes a proper lsc `g` throughout; noted in `ROADMAP.md`).
+- 2026-12-02, M16 review: the smaller items (`SmoothConvex`, `UniformConvexity`, `Cocoercive`, `ProxCalculus`,
+  `Algorithms`, `Subgradient`, `ProxActivation`, new `Lasso.lean`; commit `e9148af`), by a Claude reviewer, who
+  checked every cited number against the books, and by Gemini (Google), whose claims were checked here before
+  acting on them. Neither found a wrong statement or a regression. Fixed: (1) `‖∇f x‖² ≤ 2 L (f x - m)` without
+  division (`norm_sq_le_two_mul_mul_sub_of_forall_le`, `_of_isMinOn`; at `L = 0` it gives `∇f x = 0`), the
+  `/ (2 L)` forms kept as corollaries for `L > 0`; (2) the quasiconvex condition in Fréchet form on any real normed
+  space (`QuasiconvexOn.apply_sub_nonpos_of_hasFDerivWithinAt`), the gradient forms derived from it; (3) the
+  converses of (strict, strong) monotonicity and their iff forms, and `convexOn_div_two_mul_norm_sq_sub`, take
+  gradients within `s` (Gemini; checked: only the mean value theorem along the segment is used, now the lemma
+  `exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt`); (4) Beck 8.25: `subgradientMethod_tendsto_inf'_of_tendsto_div`
+  (the `_of_tendsto_zero` form derived from it), `tendsto_sum_atTop_of_tendsto_sum_sq_div` for steps not all `0`,
+  `exists_subgradientMethod_lt_of_tendsto_div_of_pos` with Beck's hypotheses, and "the unconstrained case
+  (`C = H`)" in the docstrings; (5) normalized steps: `t k ‖u k‖ = h k` only for `u k ≠ 0` (Gemini; checked: a
+  vanishing subgradient makes `x k` a minimizer, so the bound holds there), and the result is called a variant of
+  Nesterov's Theorem 3.2.2 (a bound on the subgradients along the iterates in place of the Lipschitz constant on
+  `B(x⋆, R)`) in the docstrings, README and here; (6) `lipschitzOnWith_of_norm_le` needs one subgradient of norm
+  `≤ K` at each point (Gemini's example `max 0 (2x)` on `(-∞, 0]` checked: it is constant there, with
+  `∂f 0 = [0, 2]`), and the docstrings compare with Beck's setting and note that continuity at one point gives
+  continuity everywhere ([BC, Theorem 8.38]); (7) `Lasso.lean`: `LinearMap.toContinuousLinearMap
+  (Matrix.toEuclideanLin M)` for rectangular matrices (checked: `Matrix.toEuclideanCLM` is for square ones),
+  `softThreshold` moved to `ProxActivation.lean` with `prox_const_mul_abs` and `isProxActivation_softThreshold`
+  restated with it, the piecewise description qualified by `τ ≥ 0`, `norm_adjoint_sub_le` renamed
+  `norm_adjoint_apply_sub_sub_le`, `ista_rate_lasso` notes that `A = 0` is allowed, and `fista_rate_lasso` takes any
+  `L > 0` with `‖A‖² ≤ L` (no `A ≠ 0`); (8) Arrow–Enthoven cited with a Crossref-checked entry
+  (`ArrowEnthoven1961`, without a theorem number, which was not checked), "in a Euclidean norm" for Beck 5.8
+  (i) ⇔ (v), "closed unit ball" in `Subgradient.lean`; (9) witnesses: `l = -1/2`, `∂‖·‖ e₀ = {e₀}`, a fixed-length
+  run of `|x|` from `10` that reaches `0` and takes the subgradient `0`, and LASSO with `μ = 1/2` (minimizers not
+  `0`). Left: a witness for `_of_tendsto_div` with steps that do not tend to `0` (optional; the theorem is used with
+  `t k → 0` and through `_of_tendsto_zero`), and dropping `0 ≤ L` from `convexOn_div_two_mul_norm_sq_sub_iff`
+  (optional; for `L < 0` both sides are false unless `H` is trivial, which needs its own argument).

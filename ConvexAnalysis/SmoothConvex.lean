@@ -54,9 +54,10 @@ convex function on a convex set.
 The gradient is a hypothesis `HasGradientWithinAt f g s x` (or `HasGradientAt`), as in
 `ConvexAnalysis.Gradient` and `ConvexAnalysis.Cocoercive`: a Fréchet gradient, where [BC] uses
 Gâteaux gradients on an open domain, so the results here and those of [BC] are incomparable. A
-derivative within `s` suffices for the gradient inequality and the optimality condition, so `f`
-may be arbitrary outside `s`; the converse of monotonicity uses the mean value theorem along
-segments and assumes the gradient at each point of `s`. The gradient inequality itself,
+derivative within `s` suffices for all results here, so `f` may be arbitrary outside `s`: the
+converses of (strict, strong) monotonicity use the mean value theorem along segments
+(`ConvexAnalysis.exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt`), which needs only the
+derivatives along the segment. The gradient inequality itself,
 `ConvexAnalysis.ConvexOn.add_hasGradientWithinAt_le`, is proved in `ConvexAnalysis.Gradient` from
 a directional derivative (`ConvexAnalysis.ConvexOn.add_hasLineDerivWithinAt_le`), which contains
 [BC, Proposition 17.6][BC]. Strong convexity reduces to convexity of `f - (m / 2) ‖·‖²`
@@ -100,7 +101,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
   {f : H → ℝ} {f' : H → H} {s C : Set H} {g u v x y : H} {m : ℝ}
 
 /-- A gradient is a gradient within every set. -/
-private theorem hasGradientWithinAt_of (hg : HasGradientAt f g x) :
+theorem HasGradientAt.hasGradientWithinAt (hg : HasGradientAt f g x) :
     HasGradientWithinAt f g s x :=
   hasGradientWithinAt_iff_hasFDerivWithinAt.2 (hasGradientAt_iff_hasFDerivAt.1 hg).hasFDerivWithinAt
 
@@ -124,7 +125,7 @@ theorem ConvexOn.isMonotoneOp_gradient (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) : IsMonotoneOp fun x ↦ ({f' x} : Set H) := by
   rintro x y u v rfl rfl
   exact ConvexOn.inner_sub_sub_nonneg_of_hasGradientWithinAt hf (mem_univ x) (mem_univ y)
-    (hasGradientWithinAt_of (hf' x)) (hasGradientWithinAt_of (hf' y))
+    (HasGradientAt.hasGradientWithinAt (hf' x)) (HasGradientAt.hasGradientWithinAt (hf' y))
 
 omit [CompleteSpace H] in
 /-- **Converse of the gradient inequality** [BC, Proposition 17.7][BC] (ii)⇒(i): if
@@ -163,47 +164,59 @@ theorem convexOn_iff_forall_add_inner_le (hs : Convex ℝ s)
   ⟨fun hf x hx _ hy ↦ ConvexOn.add_hasGradientWithinAt_le hf hx hy (hf' x hx),
     convexOn_of_forall_add_inner_le hs⟩
 
-/-- **A function with a monotone gradient is convex**, [BC, Proposition 17.7][BC] (iii)⇒(i) with a
-Fréchet gradient in place of [BC]'s Gâteaux gradient: if `f` has the gradient `f' x` at every
-point `x` of the convex set `s` and `0 ≤ ⟪x - y, f' x - f' y⟫` for all `x, y ∈ s`, then `f` is
-convex on `s`. The proof applies the mean value theorem on segments. [BC] assumes `dom f`
-open. -/
-theorem convexOn_of_inner_sub_sub_nonneg (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x)
-    (hmono : ∀ x ∈ s, ∀ y ∈ s, 0 ≤ ⟪x - y, f' x - f' y⟫_ℝ) : ConvexOn ℝ s f := by
-  refine convexOn_of_forall_add_inner_le (f' := f') hs fun x hx y hy ↦ ?_
+/-- **Mean value theorem on a segment** with gradients within a convex set `s`: for `x, y ∈ s`
+there is `c ∈ (0, 1)` with `z = x + c (y - x) ∈ s` and `f y - f x = ⟪f' z, y - x⟫`. Only the
+derivatives along the segment are used. -/
+theorem exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt (hs : Convex ℝ s)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x) (hx : x ∈ s) (hy : y ∈ s) :
+    ∃ c ∈ Ioo (0 : ℝ) 1, x + c • (y - x) ∈ s ∧ f y - f x = ⟪f' (x + c • (y - x)), y - x⟫_ℝ := by
   set l := AffineMap.lineMap (k := ℝ) x y
-  have hl : ∀ t ∈ Icc (0 : ℝ) 1, l t ∈ s := fun t ht ↦ hs.lineMap_mem hx hy ht
-  -- the derivative of `f ∘ l` at `t ∈ [0, 1]` is `⟪f' (l t), y - x⟫`
-  have hd : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (f ∘ l) ⟪f' (l t), y - x⟫_ℝ t := by
+  have hl : MapsTo l (Icc (0 : ℝ) 1) s := fun t ht ↦ hs.lineMap_mem hx hy ht
+  -- the derivative of `f ∘ l` within `[0, 1]` at `t` is `⟪f' (l t), y - x⟫`
+  have hd : ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt (f ∘ l) ⟪f' (l t), y - x⟫_ℝ (Icc 0 1) t := by
     intro t ht
-    have h := (hf' (l t) (hl t ht)).hasFDerivAt.comp_hasDerivAt t
-      (AffineMap.hasDerivAt_lineMap (a := x) (b := y))
+    have h := (hasGradientWithinAt_iff_hasFDerivWithinAt.1 (hf' (l t) (hl ht)))
+      |>.comp_hasDerivWithinAt t
+        (AffineMap.hasDerivAt_lineMap (a := x) (b := y)).hasDerivWithinAt hl
     rwa [InnerProductSpace.toDual_apply_apply] at h
   obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope (f ∘ l) (fun t ↦ ⟪f' (l t), y - x⟫_ℝ)
-    zero_lt_one (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hd t (Ioo_subset_Icc_self ht))
+    zero_lt_one (fun t ht ↦ (hd t ht).continuousWithinAt)
+    (fun t ht ↦ (hd t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2))
   have hl1 : l 1 = y := AffineMap.lineMap_apply_one x y
   have hl0 : l 0 = x := AffineMap.lineMap_apply_zero x y
-  simp only [Function.comp_apply, hl1, hl0, sub_zero, div_one] at hceq
-  -- monotonicity between `l c` and `x = l 0`
-  have hm := hmono (l c) (hl c (Ioo_subset_Icc_self hc)) x hx
-  have hlc : l c - x = c • (y - x) := by
+  have hlc : l c = x + c • (y - x) := by
     simp only [l, AffineMap.lineMap_apply_module']
-    abel
-  rw [hlc, real_inner_smul_left, inner_sub_right] at hm
-  have h0 : 0 ≤ ⟪y - x, f' (l c)⟫_ℝ - ⟪y - x, f' x⟫_ℝ := nonneg_of_mul_nonneg_right hm hc.1
-  rw [real_inner_comm (f' (l c)) (y - x), real_inner_comm (f' x) (y - x)] at h0
+    module
+  simp only [Function.comp_apply, hl1, hl0, sub_zero, div_one] at hceq
+  exact ⟨c, hc, hlc ▸ hl (Ioo_subset_Icc_self hc), by rw [← hlc, hceq]⟩
+
+/-- **A function with a monotone gradient is convex**, [BC, Proposition 17.7][BC] (iii)⇒(i) with a
+Fréchet gradient within `s` in place of [BC]'s Gâteaux gradient: if `f` has the gradient `f' x`
+within the convex set `s` at every point `x ∈ s` and `0 ≤ ⟪x - y, f' x - f' y⟫` for all
+`x, y ∈ s`, then `f` is convex on `s`. The proof applies the mean value theorem on segments. [BC]
+assumes `dom f` open. -/
+theorem convexOn_of_inner_sub_sub_nonneg (hs : Convex ℝ s)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x)
+    (hmono : ∀ x ∈ s, ∀ y ∈ s, 0 ≤ ⟪x - y, f' x - f' y⟫_ℝ) : ConvexOn ℝ s f := by
+  refine convexOn_of_forall_add_inner_le (f' := f') hs fun x hx y hy ↦ ?_
+  obtain ⟨c, hc, hcs, hceq⟩ := exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt hs hf' hx hy
+  -- monotonicity between `x + c (y - x)` and `x`
+  have hm := hmono _ hcs x hx
+  rw [add_sub_cancel_left, real_inner_smul_left, inner_sub_right] at hm
+  have h0 := nonneg_of_mul_nonneg_right hm hc.1
+  rw [real_inner_comm (y - x) (f' (x + c • (y - x)))] at hceq
+  rw [real_inner_comm (y - x) (f' x)]
   linarith
 
 /-- **Monotone gradients characterize convexity**, [BC, Proposition 17.7][BC] (i)⇔(iii) with a
-Fréchet gradient in place of [BC]'s Gâteaux gradient: a function with a gradient at every point
-of the convex set `s` is convex on `s` iff its gradient is monotone on `s`. -/
+Fréchet gradient within `s` in place of [BC]'s Gâteaux gradient: a function with a gradient within
+the convex set `s` at every point of `s` is convex on `s` iff its gradient is monotone on `s`. -/
 theorem convexOn_iff_inner_sub_sub_nonneg (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x) :
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x) :
     ConvexOn ℝ s f ↔ ∀ x ∈ s, ∀ y ∈ s, 0 ≤ ⟪x - y, f' x - f' y⟫_ℝ :=
   ⟨fun hf x hx y hy ↦ ConvexOn.inner_sub_sub_nonneg_of_hasGradientWithinAt hf hx hy
-    (hasGradientWithinAt_of (hf' x hx)) (hasGradientWithinAt_of (hf' y hy)),
+    (hf' x hx) (hf' y hy),
     convexOn_of_inner_sub_sub_nonneg hs hf'⟩
 
 section Strict
@@ -281,51 +294,37 @@ theorem strictConvexOn_iff_forall_add_inner_lt (hs : Convex ℝ s)
     strictConvexOn_of_forall_add_inner_lt hs⟩
 
 /-- **A function with a strictly monotone gradient is strictly convex**,
-[BC, Proposition 17.10][BC] (iii)⇒(i) with a Fréchet gradient in place of [BC]'s Gâteaux
-gradient: if `f` has the gradient `f' x` at every point `x` of the convex set `s` and
-`0 < ⟪x - y, f' x - f' y⟫` for all `x ≠ y` in `s`, then `f` is strictly convex on `s`. The proof
-applies the mean value theorem on segments. -/
+[BC, Proposition 17.10][BC] (iii)⇒(i) with a Fréchet gradient within `s` in place of [BC]'s
+Gâteaux gradient: if `f` has the gradient `f' x` within the convex set `s` at every point
+`x ∈ s` and `0 < ⟪x - y, f' x - f' y⟫` for all `x ≠ y` in `s`, then `f` is strictly convex on `s`.
+The proof applies the mean value theorem on segments. -/
 theorem strictConvexOn_of_inner_sub_sub_pos (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x)
     (hmono : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → 0 < ⟪x - y, f' x - f' y⟫_ℝ) :
     StrictConvexOn ℝ s f := by
   refine strictConvexOn_of_forall_add_inner_lt (f' := f') hs fun x hx y hy hxy ↦ ?_
-  set l := AffineMap.lineMap (k := ℝ) x y
-  have hl : ∀ t ∈ Icc (0 : ℝ) 1, l t ∈ s := fun t ht ↦ hs.lineMap_mem hx hy ht
-  have hd : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (f ∘ l) ⟪f' (l t), y - x⟫_ℝ t := by
-    intro t ht
-    have h := (hf' (l t) (hl t ht)).hasFDerivAt.comp_hasDerivAt t
-      (AffineMap.hasDerivAt_lineMap (a := x) (b := y))
-    rwa [InnerProductSpace.toDual_apply_apply] at h
-  obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope (f ∘ l) (fun t ↦ ⟪f' (l t), y - x⟫_ℝ)
-    zero_lt_one (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hd t (Ioo_subset_Icc_self ht))
-  have hl1 : l 1 = y := AffineMap.lineMap_apply_one x y
-  have hl0 : l 0 = x := AffineMap.lineMap_apply_zero x y
-  simp only [Function.comp_apply, hl1, hl0, sub_zero, div_one] at hceq
-  have hlc : l c - x = c • (y - x) := by
-    simp only [l, AffineMap.lineMap_apply_module']
-    abel
-  have hne : l c ≠ x := fun h ↦
-    smul_ne_zero hc.1.ne' (sub_ne_zero.2 hxy.symm) (by rw [← hlc, h, sub_self])
-  -- strict monotonicity between `l c` and `x = l 0`
-  have hm := hmono (l c) (hl c (Ioo_subset_Icc_self hc)) x hx hne
-  rw [hlc, real_inner_smul_left, inner_sub_right] at hm
-  have h0 : 0 < ⟪y - x, f' (l c)⟫_ℝ - ⟪y - x, f' x⟫_ℝ := pos_of_mul_pos_right hm hc.1.le
-  rw [real_inner_comm (f' (l c)) (y - x), real_inner_comm (f' x) (y - x)] at h0
+  obtain ⟨c, hc, hcs, hceq⟩ := exists_mem_Ioo_sub_eq_inner_of_hasGradientWithinAt hs hf' hx hy
+  have hne : x + c • (y - x) ≠ x := fun h ↦ smul_ne_zero hc.1.ne' (sub_ne_zero.2 hxy.symm)
+    (by rw [← add_sub_cancel_left x (c • (y - x)), h, sub_self])
+  -- strict monotonicity between `x + c (y - x)` and `x`
+  have hm := hmono _ hcs x hx hne
+  rw [add_sub_cancel_left, real_inner_smul_left, inner_sub_right] at hm
+  have h0 := pos_of_mul_pos_right hm hc.1.le
+  rw [real_inner_comm (y - x) (f' (x + c • (y - x)))] at hceq
+  rw [real_inner_comm (y - x) (f' x)]
   linarith
 
 /-- **Strictly monotone gradients characterize strict convexity**, [BC, Proposition 17.10][BC]
-(i)⇔(iii) with a Fréchet gradient in place of [BC]'s Gâteaux gradient: a function with a gradient
-at every point of the convex set `s` is strictly convex on `s` iff its gradient is strictly
-monotone on `s`, `0 < ⟪x - y, f' x - f' y⟫` for `x ≠ y`. [BC] assumes `dom f` open. Mathlib has
-the one-dimensional sufficient condition `StrictMonoOn.strictConvexOn_of_deriv`. -/
+(i)⇔(iii) with a Fréchet gradient within `s` in place of [BC]'s Gâteaux gradient: a function with
+a gradient within the convex set `s` at every point of `s` is strictly convex on `s` iff its
+gradient is strictly monotone on `s`, `0 < ⟪x - y, f' x - f' y⟫` for `x ≠ y`. [BC] assumes
+`dom f` open. Mathlib has the one-dimensional sufficient condition
+`StrictMonoOn.strictConvexOn_of_deriv`. -/
 theorem strictConvexOn_iff_inner_sub_sub_pos (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x) :
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x) :
     StrictConvexOn ℝ s f ↔ ∀ x ∈ s, ∀ y ∈ s, x ≠ y → 0 < ⟪x - y, f' x - f' y⟫_ℝ :=
   ⟨fun hf x hx y hy hxy ↦ StrictConvexOn.inner_sub_sub_pos_of_hasGradientWithinAt hf hx hy hxy
-    (hasGradientWithinAt_of (hf' x hx)) (hasGradientWithinAt_of (hf' y hy)),
-    strictConvexOn_of_inner_sub_sub_pos hs hf'⟩
+    (hf' x hx) (hf' y hy), strictConvexOn_of_inner_sub_sub_pos hs hf'⟩
 
 end Strict
 
@@ -370,27 +369,28 @@ theorem strongConvexOn_iff_forall_add_inner_add_le (hs : Convex ℝ s)
     strongConvexOn_of_forall_add_inner_add_le hs⟩
 
 /-- **A function with a strongly monotone gradient is strongly convex**: if `f` has the gradient
-`f' x` at every point `x` of the convex set `s` and `m ‖x - y‖² ≤ ⟪x - y, f' x - f' y⟫` for all
-`x, y ∈ s`, then `f` is `m`-strongly convex on `s`. -/
+`f' x` within the convex set `s` at every point `x ∈ s` and
+`m ‖x - y‖² ≤ ⟪x - y, f' x - f' y⟫` for all `x, y ∈ s`, then `f` is `m`-strongly convex on
+`s`. -/
 theorem strongConvexOn_of_mul_norm_sub_sq_le_inner (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x)
     (hmono : ∀ x ∈ s, ∀ y ∈ s, m * ‖x - y‖ ^ 2 ≤ ⟪x - y, f' x - f' y⟫_ℝ) :
     StrongConvexOn s m f := by
   refine strongConvexOn_iff_convex.2 (convexOn_of_inner_sub_sub_nonneg (f' := fun x ↦ f' x - m • x)
-    hs (fun x hx ↦ HasGradientAt.sub_const_mul_norm_sq (hf' x hx) m) fun x hx y hy ↦ ?_)
+    hs (fun x hx ↦ HasGradientWithinAt.sub_const_mul_norm_sq (hf' x hx) m) fun x hx y hy ↦ ?_)
   have h := hmono x hx y hy
   rw [show f' x - m • x - (f' y - m • y) = (f' x - f' y) - m • (x - y) by module, inner_sub_right,
     real_inner_smul_right, real_inner_self_eq_norm_sq]
   linarith
 
-/-- **Strongly monotone gradients characterize strong convexity**: a function with a gradient at
-every point of the convex set `s` is `m`-strongly convex on `s` iff its gradient is `m`-strongly
-monotone on `s`. -/
+/-- **Strongly monotone gradients characterize strong convexity**: a function with a gradient
+within the convex set `s` at every point of `s` is `m`-strongly convex on `s` iff its gradient is
+`m`-strongly monotone on `s`. -/
 theorem strongConvexOn_iff_mul_norm_sub_sq_le_inner (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasGradientAt f (f' x) x) :
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x) :
     StrongConvexOn s m f ↔ ∀ x ∈ s, ∀ y ∈ s, m * ‖x - y‖ ^ 2 ≤ ⟪x - y, f' x - f' y⟫_ℝ :=
   ⟨fun hf x hx y hy ↦ StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hf hx hy
-    (hasGradientWithinAt_of (hf' x hx)) (hasGradientWithinAt_of (hf' y hy)),
+    (hf' x hx) (hf' y hy),
     strongConvexOn_of_mul_norm_sub_sq_le_inner hs hf'⟩
 
 end Strong
@@ -428,6 +428,7 @@ theorem ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientWithinAt (hf : Con
 /-- The optimality condition with the gradient at `x`. -/
 theorem ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientAt (hf : ConvexOn ℝ C f)
     (hx : x ∈ C) (hg : HasGradientAt f g x) : IsMinOn f C x ↔ -g ∈ normalCone C x :=
-  ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientWithinAt hf hx (hasGradientWithinAt_of hg)
+  ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientWithinAt hf hx
+    (HasGradientAt.hasGradientWithinAt hg)
 
 end ConvexAnalysis
