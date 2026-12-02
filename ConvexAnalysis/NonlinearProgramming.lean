@@ -22,7 +22,7 @@ First- and second-order optimality conditions for the nonlinear program
 with finitely many constraints `c : ι → H → ℝ` on a real Hilbert space `H`, following
 [NW, Chapter 12][NW]: the tangent cone of the feasible set lies in the linearized cone, and the two
 agree under LICQ, under MFCQ and for affine active constraints; at a local minimizer where they
-agree the KKT conditions hold (Farkas' lemma), with unique multipliers under LICQ and a bounded set
+agree the KKT conditions hold (Farkas' lemma), with unique multipliers under LICQ and a compact set
 of multipliers under MFCQ. The second-order necessary conditions hold under LICQ, and the
 second-order sufficient conditions give a strict local minimizer with quadratic growth. The
 problems need not be convex; `ConvexAnalysis.KKT` and `ConvexAnalysis.PolyhedralDuality` treat the
@@ -45,27 +45,36 @@ convex case under Slater's condition.
 
 ## Main statements
 
+* `ConvexAnalysis.mem_posTangentConeAt_iff_exists_seq_div`: the tangent cone of
+  [NW, Definition 12.2][NW] is Mathlib's `posTangentConeAt`.
 * `ConvexAnalysis.posTangentConeAt_subset_linearizedCone`: **`T_Ω(x) ⊆ F(x)`**
-  [NW, Lemma 12.2 (i)][NW].
+  [NW, Lemma 12.2 (i)][NW], with no differentiability hypothesis.
 * `ConvexAnalysis.IsLocalMinOn.inner_gradient_nonneg`: `⟪∇f x, d⟫ ≥ 0` on the tangent cone at a
   local minimizer [NW, Theorem 12.3][NW].
 * `ConvexAnalysis.exists_isKKTPoint_of_forall_linearizedCone`: KKT multipliers from Farkas' lemma
-  [NW, Lemma 12.4][NW]; `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt`: **KKT
-  under the Abadie condition**.
+  [NW, Lemma 12.4][NW]; `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_linearizedCone_subset`:
+  **KKT when `F(x) ⊆ T_s(x)`** for a local minimizer on any set `s`, so under the Abadie
+  condition (`ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt`).
 * `ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`: **Lyusternik's theorem** in the
-  form of a curve, from Mathlib's inverse function theorem.
+  form of a curve, from Mathlib's inverse function theorem;
+  `ConvexAnalysis.posTangentConeAt_setOf_eq_eq_ker`: the tangent cone of a level set is `ker G'`;
+  `ConvexAnalysis.exists_hasDerivAt_eq_of_linearIndependent`: the form for constraints.
 * `ConvexAnalysis.MFCQAt.abadieCQAt`, `ConvexAnalysis.LICQAt.abadieCQAt`
   [NW, Lemma 12.2 (ii)][NW], `ConvexAnalysis.LinearCQAt.abadieCQAt` [NW, Lemma 12.7][NW]:
   **`T_Ω(x) = F(x)`** under MFCQ, LICQ and for affine active constraints;
-  `ConvexAnalysis.LICQAt.mfcqAt`: LICQ implies MFCQ.
+  `ConvexAnalysis.LICQAt.mfcqAt`: LICQ implies MFCQ; `ConvexAnalysis.mfcqAt_of_slater`: Slater's
+  condition implies MFCQ.
 * `ConvexAnalysis.IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`: **KKT conditions under LICQ**
   with unique multipliers [NW, Theorem 12.1][NW], [NW, Exercise 12.17][NW];
   `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_mfcqAt`,
   `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_linearCQAt`: under MFCQ and for affine active
-  constraints; `ConvexAnalysis.MFCQAt.isBounded_setOf_isKKTPoint`: the multipliers are bounded
-  under MFCQ [Gauvin1977].
+  constraints; `ConvexAnalysis.IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt`:
+  under MFCQ the multipliers form a **nonempty compact set** (one direction of [Gauvin1977]).
+* `ConvexAnalysis.IsKKTPoint.isMinOn_of_convex`: KKT points of convex programs are minimizers.
 * `ConvexAnalysis.isLittleO_sub_sub_fderiv_fderiv`: Taylor's formula of order two with the
   remainder of Peano, for `φ` differentiable near `x` with `fderiv ℝ φ` differentiable at `x`.
+* `ConvexAnalysis.IsKKTPoint.mem_criticalCone_iff`: the critical cone is `F(x) ∩ {⟪∇f x, w⟫ = 0}`
+  [NW, (12.55)][NW].
 * `ConvexAnalysis.IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg`: **second-order necessary
   conditions** under LICQ [NW, Theorem 12.5][NW].
 * `ConvexAnalysis.IsKKTPoint.exists_forall_add_sq_le`, `ConvexAnalysis.IsKKTPoint.eventually_lt`:
@@ -78,24 +87,25 @@ convex case under Slater's condition.
   `f - ∑ i, λ i c i`, with `λ i ≥ 0` for `i ∉ E`. `ConvexAnalysis.KKT` writes convex constraints
   as `g i ≤ 0` with `f₀ + ∑ i, μ i g i`. The equality indices are a set `E : Set ι`; there is one
   family of constraints, as in [NW][NW].
-* The tangent cone `T_Ω(x)` of [NW, Definition 12.2][NW] (limits of `(z k - x) / t k` for feasible
-  `z k → x` and `t k ↓ 0`) is Mathlib's `posTangentConeAt Ω x` (limits of `c k • (z k - x)` with
-  `c k ≥ 0`) at points `x ∈ Ω`: both contain `0`, and for `d ≠ 0` the scalars `c k` tend to `∞`, so
-  `t k = (c k)⁻¹`. First-order necessity on the tangent cone is Mathlib's
-  `IsLocalMinOn.hasFDerivWithinAt_nonneg`.
-* Smoothness is asked only where it is used. The first-order theorems ask `f` to be
-  differentiable at `x`, the active constraints to be strictly differentiable at `x`
-  (`HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x`, implied by `C¹` near `x`) and the inactive ones
-  to be continuous at `x`; KKT under the Abadie condition needs no differentiability of the
-  constraints. The second-order theorems ask `f` and the `c i` to be twice differentiable at `x`:
-  differentiable near `x`, with `fderiv` differentiable at `x`; [NW][NW] assume `C²` throughout.
-  The Hessian of the Lagrangian is Mathlib's `fderiv ℝ (fderiv ℝ L) x`, so `⟪w, ∇²ₓₓL w⟫` is
-  `fderiv ℝ (fderiv ℝ L) x w w`.
+* The tangent cone `T_Ω(x)` of [NW, Definition 12.2][NW] is Mathlib's `posTangentConeAt Ω x`
+  (`ConvexAnalysis.mem_posTangentConeAt_iff_exists_seq_div`). First-order necessity on the tangent
+  cone is Mathlib's `IsLocalMinOn.hasFDerivWithinAt_nonneg`.
+* The Abadie condition `T_Ω(x) = F(x)` is named after Abadie; at feasible points it is equivalent to
+  `F(x) ⊆ T_Ω(x)` (`ConvexAnalysis.abadieCQAt_iff`).
+* Smoothness is asked only where it is used. `T_Ω(x) ⊆ F(x)` and KKT under the Abadie condition
+  need no differentiability of the constraints (the gradient of a function that is not
+  differentiable is `0`). Under MFCQ or LICQ the equality constraints are strictly differentiable
+  at `x` (`HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x`, implied by `C¹` near `x`), the active
+  inequality constraints differentiable at `x` and the inactive ones continuous at `x`. The
+  second-order theorems ask twice differentiability at `x` (differentiable near `x`, with `fderiv`
+  differentiable at `x`): of `f` and the active constraints for the necessary conditions, with the
+  inactive ones continuous at `x`, and of `f` and the `c i` with `λ i ≠ 0` for the sufficient
+  conditions. [NW][NW] assume `C¹` and `C²` throughout. The Hessian of the Lagrangian is Mathlib's
+  `fderiv ℝ (fderiv ℝ L) x`, so `⟪w, ∇²ₓₓL w⟫` is `fderiv ℝ (fderiv ℝ L) x w w`.
 * All results hold in any real Hilbert space, except the second-order sufficient conditions, which
   need the compactness of the unit sphere (`ProperSpace H`).
 * **LICQ ⇒ `T = F`.** [NW][NW] apply the implicit function theorem to the active constraints with a
-  basis of the null space of their Jacobian; optlib's proof of the same lemma takes about 900
-  lines. Here Lyusternik's theorem is proved once
+  basis of the null space of their Jacobian. Here Lyusternik's theorem is proved once
   (`ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`): for `G` strictly differentiable at
   `x` with a surjective derivative onto a finite-dimensional space, every `d` is the velocity of a
   curve `γ` through `x` with `G (γ t) = G x + t G' d`. It follows from Mathlib's inverse function
@@ -107,20 +117,21 @@ convex case under Slater's condition.
 * The second-order sufficient conditions are proved with a cluster point of the directions
   `(y - x) / ‖y - x‖` along the filter of feasible `y` that violate the growth estimate, instead of
   a subsequence.
-* optlib's `Optlib/Optimality/Constrained_Problem.lean` (active set, linearized cone, LICQ,
-  `T ⊆ F`, `T = F` under LICQ and for linear constraints, KKT under LICQ and for linear
-  constraints, on `EuclideanSpace ℝ (Fin n)` with `C¹` data) is covered; no proof was adapted
-  from it.
+* optlib's `Optlib/Optimality/Constrained_Problem.lean` is covered: active set, linearized cone
+  (with its convexity), LICQ, `T ⊆ F`, `T = F` under LICQ and for linear constraints, and KKT
+  under LICQ, for linear constraints and when `F ⊆ T` on a domain (optlib minimizes over the
+  feasible points of a domain, here any set `s`), on `EuclideanSpace ℝ (Fin n)` with `C¹` data. No
+  proof was adapted from it.
 * Mathlib has the Lagrange multiplier rule for equality constraints
   (`IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`, whose module lists the KKT theorem as a
   TODO), Fermat's rule on the positive tangent cone, the implicit and inverse function theorems, and
   Taylor's formula in dimension one (`taylor_isLittleO`), but no KKT conditions, constraint
   qualifications or second-order conditions for constrained problems. The open Mathlib PR #45891
   proposes `HasDerivWithinAt.mem_posTangentConeAt` for curves that stay in the set for all
-  `t > 0`; `ConvexAnalysis.HasDerivWithinAt.mem_posTangentConeAt` is the local form. No open PR
-  covers the rest (searched for KKT, Karush, LICQ, Mangasarian, constraint qualification, tangent
-  cone, Lagrange multiplier, Lyusternik, critical cone, second order optimality, Taylor second
-  order).
+  `t > 0`; `ConvexAnalysis.mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually` is the local
+  form. No open PR covers the rest (searched for KKT, Karush, LICQ, Mangasarian, constraint
+  qualification, tangent cone, Lagrange multiplier, Lyusternik, critical cone, second order
+  optimality, Taylor second order).
 
 ## References
 
@@ -182,10 +193,11 @@ theorem exists_hasDerivAt_eq_of_hasStrictFDerivAt [CompleteSpace E] [FiniteDimen
 
 /-- A curve `γ` with `γ 0 = x` that stays in `s` for small `t > 0` has its velocity
 `γ' 0 = y` in the positive tangent cone of `s` at `x`. Open Mathlib PR #45891 proposes the case
-where `γ` is continuous on `[0, ∞)` and `γ t ∈ s` for all `t > 0`. -/
-theorem HasDerivWithinAt.mem_posTangentConeAt {γ : ℝ → E} {x y : E} {s : Set E}
-    (hγ : HasDerivWithinAt γ y (Ici 0) 0) (h0 : γ 0 = x) (hs : ∀ᶠ t in 𝓝[>] 0, γ t ∈ s) :
-    y ∈ posTangentConeAt s x := by
+where `γ` is continuous on `[0, ∞)` and `γ t ∈ s` for all `t > 0`, under the name
+`HasDerivWithinAt.mem_posTangentConeAt`. -/
+theorem mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually {γ : ℝ → E} {x y : E}
+    {s : Set E} (hγ : HasDerivWithinAt γ y (Ici 0) 0) (h0 : γ 0 = x)
+    (hs : ∀ᶠ t in 𝓝[>] 0, γ t ∈ s) : y ∈ posTangentConeAt s x := by
   have hγ' : HasDerivWithinAt γ y (Ioi 0) 0 := hγ.mono Ioi_subset_Ici_self
   refine mem_tangentConeAt_of_seq (𝓝[>] (0 : ℝ)) (fun t ↦ t⁻¹.toNNReal) (fun t ↦ γ t - x)
     ?_ ?_ ?_
@@ -200,11 +212,81 @@ theorem HasDerivWithinAt.mem_posTangentConeAt {γ : ℝ → E} {x y : E} {s : Se
     rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 ht.le)]
     simp [slope, h0]
 
-/-- The positive tangent cone is closed. -/
-theorem isClosed_posTangentConeAt (s : Set E) (x : E) : IsClosed (posTangentConeAt s x) := by
-  unfold posTangentConeAt
-  rw [tangentConeAt_eq_biInter_closure]
-  exact isClosed_biInter fun _ _ ↦ isClosed_closure
+/-- **The tangent cone of [NW, Definition 12.2][NW]**: at a point `x ∈ s`, `d` lies in Mathlib's
+positive tangent cone iff there are points `z k ∈ s` (for large `k`) with `z k → x` and scalars
+`t k > 0` with `t k → 0` and `(z k - x) / t k → d`. -/
+theorem mem_posTangentConeAt_iff_exists_seq_div {s : Set E} {x d : E} (hx : x ∈ s) :
+    d ∈ posTangentConeAt s x ↔ ∃ (z : ℕ → E) (t : ℕ → ℝ), (∀ᶠ k in atTop, z k ∈ s) ∧
+      Tendsto z atTop (𝓝 x) ∧ (∀ k, 0 < t k) ∧ Tendsto t atTop (𝓝 0) ∧
+      Tendsto (fun k ↦ (t k)⁻¹ • (z k - x)) atTop (𝓝 d) := by
+  constructor
+  · intro hd
+    obtain ⟨c, e, he0, hes, hce⟩ := mem_tangentConeAt_iff_exists_seq.1 hd
+    have hce' : Tendsto (fun k ↦ (c k : ℝ) • e k) atTop (𝓝 d) := by
+      simpa [NNReal.smul_def] using hce
+    rcases eq_or_ne d 0 with rfl | hd0
+    · refine ⟨fun _ ↦ x, fun k ↦ 1 / ((k : ℝ) + 1), .of_forall fun _ ↦ hx, tendsto_const_nhds,
+        fun k ↦ by positivity, tendsto_one_div_add_atTop_nhds_zero_nat, by simp⟩
+    -- eventually `c k > 0` and `e k ≠ 0`, since `c k e k → d ≠ 0`
+    have hpos : ∀ᶠ k in atTop, 0 < (c k : ℝ) * ‖e k‖ := by
+      filter_upwards [hce'.norm.eventually (lt_mem_nhds (norm_pos_iff.2 hd0))] with k hk
+      rwa [norm_smul, Real.norm_of_nonneg (c k).coe_nonneg] at hk
+    set t : ℕ → ℝ := fun k ↦ if 0 < (c k : ℝ) then (c k : ℝ)⁻¹ else 1
+    have hcpos : ∀ k, 0 < (c k : ℝ) * ‖e k‖ → 0 < (c k : ℝ) ∧ ‖e k‖ ≠ 0 := fun k hk ↦
+      ⟨(c k).coe_nonneg.lt_of_ne fun h ↦ by rw [← h, zero_mul] at hk; exact lt_irrefl _ hk,
+        fun h ↦ by rw [h, mul_zero] at hk; exact lt_irrefl _ hk⟩
+    have ht : ∀ᶠ k in atTop, t k = (c k : ℝ)⁻¹ := by
+      filter_upwards [hpos] with k hk
+      simp only [t, (hcpos k hk).1, ↓reduceIte]
+    refine ⟨fun k ↦ x + e k, t, by simpa using hes, by simpa using he0.const_add x,
+      fun k ↦ ?_, ?_, ?_⟩
+    · simp only [t]
+      split_ifs with h
+      · exact inv_pos.2 h
+      · exact one_pos
+    · -- `(c k)⁻¹ = ‖e k‖ / ‖c k e k‖ → 0 / ‖d‖`
+      have h1 : Tendsto (fun k ↦ ‖e k‖ / ‖(c k : ℝ) • e k‖) atTop (𝓝 (0 / ‖d‖)) := by
+        have := he0.norm.div hce'.norm (norm_ne_zero_iff.2 hd0)
+        simpa [Pi.div_def] using this
+      rw [zero_div] at h1
+      refine h1.congr' ?_
+      filter_upwards [hpos, ht] with k hk hkt
+      have hc : (c k : ℝ) ≠ 0 := (hcpos k hk).1.ne'
+      have he : ‖e k‖ ≠ 0 := (hcpos k hk).2
+      rw [hkt, norm_smul, Real.norm_of_nonneg (c k).coe_nonneg]
+      field_simp
+    · refine hce'.congr' ?_
+      filter_upwards [ht] with k hk
+      simp [hk]
+  · rintro ⟨z, t, hz, hzx, ht0, -, hd⟩
+    refine mem_tangentConeAt_of_seq atTop (fun k ↦ (t k)⁻¹.toNNReal) (fun k ↦ z k - x)
+      (by simpa using hzx.sub_const x) (by simpa using hz) (hd.congr fun k ↦ ?_)
+    rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 (ht0 k).le)]
+
+/-- **Lyusternik's theorem**: if `G` is strictly differentiable at `x` with a surjective derivative
+`G'` onto a finite-dimensional space, the tangent cone of the level set `{y | G y = G x}` at `x` is
+`ker G'`. -/
+theorem posTangentConeAt_setOf_eq_eq_ker [CompleteSpace E] [FiniteDimensional ℝ F]
+    {G : E → F} {G' : E →L[ℝ] F} {x : E} (hG : HasStrictFDerivAt G G' x) (hG' : G'.range = ⊤) :
+    posTangentConeAt {y | G y = G x} x = (G'.ker : Set E) := by
+  ext d
+  constructor
+  · intro hd
+    obtain ⟨α, l, hl, c, e, he0, hes, hce⟩ := exists_fun_of_mem_tangentConeAt hd
+    have hce' : Tendsto (fun a ↦ (c a : ℝ) • e a) l (𝓝 d) := by
+      simpa [NNReal.smul_def] using hce
+    have hlim := (hG.hasFDerivAt.hasFDerivWithinAt (s := {y | G y = G x})).lim he0 hes hce'
+    have h0 : Tendsto (fun a ↦ (c a : ℝ) • (G (x + e a) - G x)) l (𝓝 0) := by
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [hes] with a ha
+      rw [show G (x + e a) = G x from ha, sub_self, smul_zero]
+    exact tendsto_nhds_unique hlim h0
+  · intro hd
+    obtain ⟨γ, hγ0, hγ, hγG⟩ := exists_hasDerivAt_eq_of_hasStrictFDerivAt hG hG' d
+    refine mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually hγ.hasDerivWithinAt hγ0 ?_
+    filter_upwards [nhdsWithin_le_nhds hγG] with t ht
+    have : G' d = 0 := hd
+    simp [ht, this]
 
 /-- A real function with `g 0 = 0` and a positive derivative at `0` is positive for small `t > 0`.
 -/
@@ -216,6 +298,12 @@ theorem HasDerivAt.eventually_pos {g : ℝ → ℝ} {a : ℝ} (hg : HasDerivAt g
   exact (div_pos_iff_of_pos_right ht0).1 ht
 
 end Curves
+
+/-- The tangent cone is closed. -/
+theorem isClosed_tangentConeAt {R V : Type*} [AddCommGroup V] [SMul R V] [TopologicalSpace V]
+    (s : Set V) (x : V) : IsClosed (tangentConeAt R s x) := by
+  rw [tangentConeAt_eq_biInter_closure]
+  exact isClosed_biInter fun _ _ ↦ isClosed_closure
 
 section Taylor
 
@@ -429,6 +517,14 @@ theorem isClosed_linearizedCone : IsClosed (linearizedCone E c x) := by
     (by fun_prop)) (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
     isClosed_le (by fun_prop) (by fun_prop))
 
+/-- The linearized cone is convex. -/
+theorem convex_linearizedCone : Convex ℝ (linearizedCone E c x) := by
+  intro d hd e he a b ha hb _
+  refine ⟨fun i hi ↦ ?_, fun i hi hci ↦ ?_⟩
+  · simp [inner_add_right, inner_smul_right, hd.1 i hi, he.1 i hi]
+  · rw [inner_add_right, inner_smul_right, inner_smul_right]
+    exact add_nonneg (mul_nonneg ha (hd.2 i hi hci)) (mul_nonneg hb (he.2 i hi hci))
+
 /-- The critical cone is closed. -/
 theorem isClosed_criticalCone {lam : ι → ℝ} : IsClosed (criticalCone E c x lam) := by
   have : criticalCone E c x lam = linearizedCone E c x ∩
@@ -439,27 +535,37 @@ theorem isClosed_criticalCone {lam : ι → ℝ} : IsClosed (criticalCone E c x 
   exact isClosed_linearizedCone.inter (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
     isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_eq (by fun_prop) (by fun_prop))
 
-/-- **Tangent cone ⊆ linearized cone** [NW, Lemma 12.2 (i)][NW]: at a feasible point where the
-active constraints are differentiable, every tangent direction of the feasible set is a linearized
-feasible direction. NW assume continuously differentiable constraints. -/
-theorem posTangentConeAt_subset_linearizedCone (hx : x ∈ feasibleSet E c)
-    (hc : ∀ i ∈ activeSet E c x, DifferentiableAt ℝ (c i) x) :
+/-- **Tangent cone ⊆ linearized cone** [NW, Lemma 12.2 (i)][NW]: at a feasible point every
+tangent direction of the feasible set is a linearized feasible direction. No differentiability is
+needed: where `c i` is not differentiable at `x`, `gradient (c i) x = 0` and the condition on `c i`
+is trivial. NW assume continuously differentiable constraints. -/
+theorem posTangentConeAt_subset_linearizedCone (hx : x ∈ feasibleSet E c) :
     posTangentConeAt (feasibleSet E c) x ⊆ linearizedCone E c x := by
   intro d hd
   refine ⟨fun i hi ↦ ?_, fun i hi hci ↦ ?_⟩
-  · have hdiff := (hc i (Or.inl hi)).hasFDerivAt.hasFDerivWithinAt (s := feasibleSet E c)
-    have hmin : IsLocalMinOn (c i) (feasibleSet E c) x :=
-      (isMinOn_iff.2 fun y hy ↦ by rw [hx.1 i hi, hy.1 i hi]).isLocalMinOn
-    have hmax : IsLocalMaxOn (c i) (feasibleSet E c) x :=
-      (isMaxOn_iff.2 fun y hy ↦ by rw [hx.1 i hi, hy.1 i hi]).isLocalMaxOn
-    rw [inner_gradient_left]
-    exact le_antisymm (hmax.hasFDerivWithinAt_nonpos hdiff hd)
-      (hmin.hasFDerivWithinAt_nonneg hdiff hd)
-  · have hdiff := (hc i (Or.inr hci)).hasFDerivAt.hasFDerivWithinAt (s := feasibleSet E c)
-    have hmin : IsLocalMinOn (c i) (feasibleSet E c) x :=
-      (isMinOn_iff.2 fun y hy ↦ by rw [hci]; exact hy.2 i hi).isLocalMinOn
-    rw [inner_gradient_left]
-    exact hmin.hasFDerivWithinAt_nonneg hdiff hd
+  · by_cases hdi : DifferentiableAt ℝ (c i) x
+    · have hdiff := hdi.hasFDerivAt.hasFDerivWithinAt (s := feasibleSet E c)
+      have hmin : IsLocalMinOn (c i) (feasibleSet E c) x :=
+        (isMinOn_iff.2 fun y hy ↦ by rw [hx.1 i hi, hy.1 i hi]).isLocalMinOn
+      have hmax : IsLocalMaxOn (c i) (feasibleSet E c) x :=
+        (isMaxOn_iff.2 fun y hy ↦ by rw [hx.1 i hi, hy.1 i hi]).isLocalMaxOn
+      rw [inner_gradient_left]
+      exact le_antisymm (hmax.hasFDerivWithinAt_nonpos hdiff hd)
+        (hmin.hasFDerivWithinAt_nonneg hdiff hd)
+    · rw [gradient_eq_zero_of_not_differentiableAt hdi, inner_zero_left]
+  · by_cases hdi : DifferentiableAt ℝ (c i) x
+    · have hdiff := hdi.hasFDerivAt.hasFDerivWithinAt (s := feasibleSet E c)
+      have hmin : IsLocalMinOn (c i) (feasibleSet E c) x :=
+        (isMinOn_iff.2 fun y hy ↦ by rw [hci]; exact hy.2 i hi).isLocalMinOn
+      rw [inner_gradient_left]
+      exact hmin.hasFDerivWithinAt_nonneg hdiff hd
+    · rw [gradient_eq_zero_of_not_differentiableAt hdi, inner_zero_left]
+
+/-- At a feasible point the Abadie condition `T_Ω(x) = F(x)` is the inclusion `F(x) ⊆ T_Ω(x)`,
+since `T_Ω(x) ⊆ F(x)` always holds. -/
+theorem abadieCQAt_iff (hx : x ∈ feasibleSet E c) :
+    AbadieCQAt E c x ↔ linearizedCone E c x ⊆ posTangentConeAt (feasibleSet E c) x :=
+  ⟨fun h ↦ h.ge, fun h ↦ (posTangentConeAt_subset_linearizedCone hx).antisymm h⟩
 
 /-- **First-order necessary condition on the tangent cone** [NW, Theorem 12.3][NW]: at a local
 minimizer `x` of `f` on any set `s`, `⟪∇f x, d⟫ ≥ 0` for every tangent direction `d` of `s` at `x`.
@@ -469,7 +575,174 @@ theorem IsLocalMinOn.inner_gradient_nonneg {s : Set H} {d : H} (h : IsLocalMinOn
   rw [inner_gradient_left]
   exact h.hasFDerivWithinAt_nonneg hf.hasFDerivAt.hasFDerivWithinAt hd
 
-variable [Fintype ι]
+/-- An affine function `y ↦ ⟪a, y⟫ + b` has the gradient `a`. -/
+theorem hasGradientAt_of_forall_eq_inner_add {g : H → ℝ} {a : H} {b : ℝ}
+    (hab : ∀ y, g y = ⟪a, y⟫_ℝ + b) (x : H) : HasGradientAt g a x := by
+  have hdual : InnerProductSpace.toDual ℝ H a = innerSL ℝ a := by
+    ext y
+    simp [InnerProductSpace.toDual_apply_apply]
+  rw [show g = fun y ↦ ⟪a, y⟫_ℝ + b from funext hab, hasGradientAt_iff_hasFDerivAt, hdual]
+  exact (innerSL ℝ a).hasFDerivAt.add_const b
+
+/-- The **gradient inequality for concave functions**: `g y ≤ g x + ⟪∇g x, y - x⟫`. -/
+theorem ConcaveOn.le_add_inner_gradient {g : H → ℝ} (hg : ConcaveOn ℝ univ g)
+    (hd : DifferentiableAt ℝ g x) (y : H) : g y ≤ g x + ⟪gradient g x, y - x⟫_ℝ := by
+  have hn : HasGradientAt (fun z ↦ -g z) (-gradient g x) x := by
+    rw [hasGradientAt_iff_hasFDerivAt, map_neg]
+    exact (hasGradientAt_iff_hasFDerivAt.1 hd.hasGradientAt).neg
+  have := ConvexOn.add_hasGradientAt_le hg.neg (mem_univ x) (mem_univ y) hn
+  rw [inner_neg_left, Pi.neg_apply, Pi.neg_apply] at this
+  linarith
+
+section Finite
+
+variable [Finite ι]
+
+/-- **Lyusternik's theorem for constraints**: if the constraints `c i`, `i ∈ S`, are strictly
+differentiable at `x` with linearly independent gradients, then every `d` is the velocity at `0`
+of a curve `γ` through `x` with `c i (γ t) = c i x + t ⟪∇c i x, d⟫` for `i ∈ S` and `t` near `0`.
+-/
+theorem exists_hasDerivAt_eq_of_linearIndependent {S : Set ι}
+    (hli : LinearIndependent ℝ fun i : S ↦ gradient (c i) x)
+    (hc : ∀ i ∈ S, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) (d : H) :
+    ∃ γ : ℝ → H, γ 0 = x ∧ HasDerivAt γ d 0 ∧
+      ∀ᶠ t in 𝓝 0, ∀ i ∈ S, c i (γ t) = c i x + t * ⟪gradient (c i) x, d⟫_ℝ := by
+  have := Fintype.ofFinite S
+  set G : H → S → ℝ := fun y i ↦ c i y
+  set G' : H →L[ℝ] S → ℝ := ContinuousLinearMap.pi fun i : S ↦ fderiv ℝ (c i) x
+  have hG : HasStrictFDerivAt G G' x := hasStrictFDerivAt_pi.2 fun i ↦ hc i i.2
+  have hG' : G'.range = ⊤ := by
+    refine LinearMap.range_eq_top.2 fun t ↦ ?_
+    obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hli t
+    exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
+  obtain ⟨γ, hγ0, hγ, hγG⟩ := exists_hasDerivAt_eq_of_hasStrictFDerivAt hG hG' d
+  refine ⟨γ, hγ0, hγ, ?_⟩
+  filter_upwards [hγG] with t ht i hi
+  have := congrFun ht ⟨i, hi⟩
+  simpa [G, G', inner_gradient_left] using this
+
+omit [InnerProductSpace ℝ H] [CompleteSpace H] in
+/-- Along a family of points `γ a → x`, the inactive constraints at a feasible `x` stay positive,
+if they are continuous at `x`. -/
+theorem eventually_forall_pos_of_notMem_activeSet (hx : x ∈ feasibleSet E c)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) {α : Type*} {l : Filter α}
+    {γ : α → H} (hγ : Tendsto γ l (𝓝 x)) :
+    ∀ᶠ a in l, ∀ i ∉ activeSet E c x, 0 < c i (γ a) := by
+  refine eventually_all.2 fun i ↦ ?_
+  by_cases hi : i ∈ activeSet E c x
+  · exact .of_forall fun _ h ↦ absurd hi h
+  have hpos : 0 < c i x :=
+    lt_of_le_of_ne (hx.2 i fun h ↦ hi (Or.inl h)) (Ne.symm fun h ↦ hi (Or.inr h))
+  exact (((hcont i hi).tendsto.comp hγ).eventually (lt_mem_nhds hpos)).mono fun _ h _ ↦ h
+
+omit [InnerProductSpace ℝ H] [CompleteSpace H] in
+/-- A family of points `γ a → x` lies eventually in the feasible set if the equality constraints
+vanish and the active inequality constraints are nonnegative along it, and the inactive
+constraints are continuous at the feasible point `x`. -/
+theorem eventually_mem_feasibleSet (hx : x ∈ feasibleSet E c)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) {α : Type*} {l : Filter α}
+    {γ : α → H} (hγ : Tendsto γ l (𝓝 x)) (hE : ∀ᶠ a in l, ∀ i ∈ E, c i (γ a) = 0)
+    (hI : ∀ᶠ a in l, ∀ i ∉ E, c i x = 0 → 0 ≤ c i (γ a)) :
+    ∀ᶠ a in l, γ a ∈ feasibleSet E c := by
+  filter_upwards [hE, hI, eventually_forall_pos_of_notMem_activeSet hx hcont hγ]
+    with a h1 h2 h3
+  refine ⟨h1, fun i hi ↦ ?_⟩
+  by_cases hci : c i x = 0
+  · exact h2 i hi hci
+  · exact (h3 i fun h ↦ h.elim hi hci).le
+
+/-- Under the **Mangasarian–Fromovitz condition** every linearized feasible direction is tangent,
+`F(x) ⊆ T_Ω(x)`, for equality constraints strictly differentiable at `x`, active inequality
+constraints differentiable at `x` and inactive ones continuous at `x`. -/
+theorem MFCQAt.linearizedCone_subset_posTangentConeAt (hM : MFCQAt E c x)
+    (hx : x ∈ feasibleSet E c) (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
+    linearizedCone E c x ⊆ posTangentConeAt (feasibleSet E c) x := by
+  obtain ⟨hli, w, hwE, hwI⟩ := hM
+  -- directions with strict inequalities for the active inequality constraints are tangent
+  have key : ∀ d, (∀ i ∈ E, ⟪gradient (c i) x, d⟫_ℝ = 0) →
+      (∀ i ∉ E, c i x = 0 → 0 < ⟪gradient (c i) x, d⟫_ℝ) →
+      d ∈ posTangentConeAt (feasibleSet E c) x := by
+    intro d hdE hdI
+    obtain ⟨γ, hγ0, hγ, hγE⟩ := exists_hasDerivAt_eq_of_linearIndependent hli hcE d
+    have hγx : Tendsto γ (𝓝[>] 0) (𝓝 x) :=
+      hγ0 ▸ hγ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    refine mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually hγ.hasDerivWithinAt hγ0
+      (eventually_mem_feasibleSet hx hcont hγx ?_ (eventually_all.2 fun i ↦ ?_))
+    · filter_upwards [nhdsWithin_le_nhds hγE] with t ht i hi
+      rw [ht i hi, hx.1 i hi, hdE i hi, mul_zero, add_zero]
+    · by_cases hi : i ∈ E
+      · exact .of_forall fun _ h ↦ absurd hi h
+      by_cases hci : c i x = 0
+      · have hd : HasDerivAt (fun t ↦ c i (γ t)) ⟪gradient (c i) x, d⟫_ℝ 0 := by
+          have h1 : HasFDerivAt (c i) (fderiv ℝ (c i) x) (γ 0) :=
+            hγ0 ▸ (hcI i hi hci).hasFDerivAt
+          rw [inner_gradient_left]
+          exact h1.comp_hasDerivAt 0 hγ
+        exact (HasDerivAt.eventually_pos hd (by simp [hγ0, hci]) (hdI i hi hci)).mono
+          fun _ h _ _ ↦ h.le
+      · exact .of_forall fun _ _ h ↦ absurd h hci
+  intro d hd
+  have hmem : ∀ ε > (0 : ℝ), d + ε • w ∈ posTangentConeAt (feasibleSet E c) x := by
+    intro ε hε
+    refine key _ (fun i hi ↦ ?_) fun i hi hci ↦ ?_
+    · simp [inner_add_right, inner_smul_right, hd.1 i hi, hwE i hi]
+    · rw [inner_add_right, inner_smul_right]
+      exact add_pos_of_nonneg_of_pos (hd.2 i hi hci) (mul_pos hε (hwI i hi hci))
+  have ht : Tendsto (fun ε : ℝ ↦ d + ε • w) (𝓝[>] 0) (𝓝 d) := by
+    have : Tendsto (fun ε : ℝ ↦ d + ε • w) (𝓝 0) (𝓝 (d + (0 : ℝ) • w)) :=
+      tendsto_const_nhds.add (tendsto_id.smul_const w)
+    simpa using this.mono_left nhdsWithin_le_nhds
+  exact (isClosed_tangentConeAt _ _).mem_of_tendsto ht (eventually_nhdsWithin_of_forall hmem)
+
+/-- The **Mangasarian–Fromovitz condition implies the Abadie condition** `T_Ω(x) = F(x)`, for
+equality constraints strictly differentiable at `x`, active inequality constraints differentiable
+at `x` and inactive ones continuous at `x`. -/
+theorem MFCQAt.abadieCQAt (hM : MFCQAt E c x) (hx : x ∈ feasibleSet E c)
+    (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) : AbadieCQAt E c x :=
+  (abadieCQAt_iff hx).2 (hM.linearizedCone_subset_posTangentConeAt hx hcE hcI hcont)
+
+end Finite
+
+/-- **LICQ implies MFCQ** [NW, Section 12.6][NW]: take `w` with `⟪∇c i x, w⟫ = 0` for `i ∈ E` and
+`= 1` for the active `i ∉ E`. -/
+theorem LICQAt.mfcqAt [Finite ι] (hL : LICQAt E c x) : MFCQAt E c x := by
+  classical
+  have hsub : E ⊆ activeSet E c x := fun i hi ↦ Or.inl hi
+  refine ⟨hL.comp (inclusion hsub) (inclusion_injective hsub), ?_⟩
+  obtain ⟨w, hw⟩ := exists_inner_eq_of_linearIndependent hL fun i ↦ if (i : ι) ∈ E then 0 else 1
+  exact ⟨w, fun i hi ↦ by simpa [hi] using hw ⟨i, Or.inl hi⟩,
+    fun i hi hci ↦ by
+      have h := hw ⟨i, Or.inr hci⟩
+      dsimp only at h
+      simp only [hi, ↓reduceIte] at h
+      rw [h]
+      exact one_pos⟩
+
+/-- **Slater's condition implies MFCQ**: if the inequality constraints are concave, the equality
+constraints are affine with linearly independent gradients, and some `z` has `c i z = 0` for
+`i ∈ E` and `c i z > 0` for `i ∉ E`, then MFCQ holds at every feasible `x` where the active
+inequality constraints are differentiable, with `w = z - x`. -/
+theorem mfcqAt_of_slater (hx : x ∈ feasibleSet E c)
+    (hE : ∀ i ∈ E, ∃ (a : H) (b : ℝ), ∀ y, c i y = ⟪a, y⟫_ℝ + b)
+    (hli : LinearIndependent ℝ fun i : E ↦ gradient (c i) x)
+    (hI : ∀ i ∉ E, ConcaveOn ℝ univ (c i)) (hId : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
+    {z : H} (hzE : ∀ i ∈ E, c i z = 0) (hzI : ∀ i ∉ E, 0 < c i z) : MFCQAt E c x := by
+  refine ⟨hli, z - x, fun i hi ↦ ?_, fun i hi hci ↦ ?_⟩
+  · obtain ⟨a, b, hab⟩ := hE i hi
+    rw [(hasGradientAt_of_forall_eq_inner_add hab x).gradient, inner_sub_right]
+    have h1 := hab z
+    have h2 := hab x
+    rw [hzE i hi] at h1
+    rw [hx.1 i hi] at h2
+    linarith
+  · have := ConcaveOn.le_add_inner_gradient (hI i hi) (hId i hi hci) z
+    linarith [hzI i hi]
+
+variable [Fintype ι] {lam : ι → ℝ}
 
 /-- **KKT multipliers from Farkas' lemma** [NW, Lemma 12.4][NW] and the last step of the proof of
 [NW, Theorem 12.1][NW]: if `⟪∇f x, d⟫ ≥ 0` for every `d` in the linearized cone at a feasible `x`,
@@ -507,171 +780,156 @@ theorem exists_isKKTPoint_of_forall_linearizedCone (hx : x ∈ feasibleSet E c)
     · simp [hx.1 i hi]
     · by_cases hci : c i x = 0 <;> simp [μ, hi, hci]
 
+/-- **KKT conditions when the linearized cone consists of tangent directions**: if `x` is a local
+minimizer of `f` on a set `s` (for example the feasible set, or its intersection with a domain),
+`x` is feasible, `f` is differentiable at `x` and `F(x) ⊆ T_s(x)`, then `x` is a KKT point. No
+differentiability of the constraints is needed. -/
+theorem IsLocalMinOn.exists_isKKTPoint_of_linearizedCone_subset {s : Set H}
+    (h : IsLocalMinOn f s x) (hx : x ∈ feasibleSet E c) (hf : DifferentiableAt ℝ f x)
+    (hF : linearizedCone E c x ⊆ posTangentConeAt s x) : ∃ lam, IsKKTPoint E f c x lam :=
+  exists_isKKTPoint_of_forall_linearizedCone hx fun _ hd ↦
+    IsLocalMinOn.inner_gradient_nonneg h hf (hF hd)
+
 /-- **KKT conditions under the Abadie constraint qualification**: a local minimizer `x` of `f` on
 the feasible set, with `f` differentiable at `x` and `T_Ω(x) = F(x)`, is a KKT point. This is the
-argument of [NW, Section 12.4][NW] (Theorem 12.3 and Farkas' lemma). No differentiability of the
-constraints is needed. -/
+argument of [NW, Section 12.4][NW] (Theorem 12.3 and Farkas' lemma). -/
 theorem IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt (h : IsLocalMinOn f (feasibleSet E c) x)
     (hx : x ∈ feasibleSet E c) (hf : DifferentiableAt ℝ f x) (hA : AbadieCQAt E c x) :
     ∃ lam, IsKKTPoint E f c x lam :=
-  exists_isKKTPoint_of_forall_linearizedCone hx fun _ hd ↦
-    IsLocalMinOn.inner_gradient_nonneg h hf (hA.symm ▸ hd)
-
-/-- Under the **Mangasarian–Fromovitz condition** every linearized feasible direction is tangent,
-`F(x) ⊆ T_Ω(x)`, for constraints that are strictly differentiable at `x` if active and continuous
-at `x` if inactive. -/
-theorem MFCQAt.linearizedCone_subset_posTangentConeAt (hM : MFCQAt E c x)
-    (hx : x ∈ feasibleSet E c)
-    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
-    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
-    linearizedCone E c x ⊆ posTangentConeAt (feasibleSet E c) x := by
-  classical
-  obtain ⟨hli, w, hwE, hwI⟩ := hM
-  -- directions with strict inequalities for the active inequality constraints are tangent
-  have key : ∀ d, (∀ i ∈ E, ⟪gradient (c i) x, d⟫_ℝ = 0) →
-      (∀ i ∉ E, c i x = 0 → 0 < ⟪gradient (c i) x, d⟫_ℝ) →
-      d ∈ posTangentConeAt (feasibleSet E c) x := by
-    intro d hdE hdI
-    set G : H → E → ℝ := fun y i ↦ c i y
-    set G' : H →L[ℝ] E → ℝ := ContinuousLinearMap.pi fun i : E ↦ fderiv ℝ (c i) x
-    have hG : HasStrictFDerivAt G G' x := hasStrictFDerivAt_pi.2 fun i ↦ hc i (Or.inl i.2)
-    have hG' : G'.range = ⊤ := by
-      refine LinearMap.range_eq_top.2 fun t ↦ ?_
-      obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hli t
-      exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
-    obtain ⟨γ, hγ0, hγ, hγG⟩ := exists_hasDerivAt_eq_of_hasStrictFDerivAt hG hG' d
-    refine HasDerivWithinAt.mem_posTangentConeAt hγ.hasDerivWithinAt hγ0 ?_
-    have hE : ∀ᶠ t in 𝓝[>] 0, ∀ i ∈ E, c i (γ t) = 0 := by
-      filter_upwards [nhdsWithin_le_nhds hγG] with t ht i hi
-      have := congrFun ht ⟨i, hi⟩
-      simpa [G, G', hx.1 i hi, ← inner_gradient_left, hdE i hi] using this
-    have hI : ∀ i, ∀ᶠ t in 𝓝[>] 0, i ∉ E → 0 ≤ c i (γ t) := by
-      intro i
-      by_cases hi : i ∈ E
-      · exact .of_forall fun _ h ↦ absurd hi h
-      by_cases hci : c i x = 0
-      · have hd : HasDerivAt (fun t ↦ c i (γ t)) ⟪gradient (c i) x, d⟫_ℝ 0 := by
-          have h1 : HasFDerivAt (c i) (fderiv ℝ (c i) x) (γ 0) :=
-            hγ0 ▸ (hc i (Or.inr hci)).hasFDerivAt
-          rw [inner_gradient_left]
-          exact h1.comp_hasDerivAt 0 hγ
-        exact (HasDerivAt.eventually_pos hd (by simp [hγ0, hci]) (hdI i hi hci)).mono
-          fun _ h _ ↦ h.le
-      · have hpos : 0 < c i x := lt_of_le_of_ne (hx.2 i hi) (Ne.symm hci)
-        have hca : ContinuousAt (fun t ↦ c i (γ t)) 0 := by
-          have h1 : ContinuousAt (c i) (γ 0) := hγ0 ▸ hcont i fun h ↦ h.elim hi hci
-          exact h1.comp hγ.continuousAt
-        refine nhdsWithin_le_nhds ((hca.eventually (lt_mem_nhds ?_)).mono fun _ h _ ↦ h.le)
-        simpa [hγ0] using hpos
-    filter_upwards [hE, eventually_all.2 hI] with t htE htI
-    exact ⟨htE, htI⟩
-  intro d hd
-  have hmem : ∀ ε > (0 : ℝ), d + ε • w ∈ posTangentConeAt (feasibleSet E c) x := by
-    intro ε hε
-    refine key _ (fun i hi ↦ ?_) fun i hi hci ↦ ?_
-    · simp [inner_add_right, inner_smul_right, hd.1 i hi, hwE i hi]
-    · rw [inner_add_right, inner_smul_right]
-      exact add_pos_of_nonneg_of_pos (hd.2 i hi hci) (mul_pos hε (hwI i hi hci))
-  have ht : Tendsto (fun ε : ℝ ↦ d + ε • w) (𝓝[>] 0) (𝓝 d) := by
-    have : Tendsto (fun ε : ℝ ↦ d + ε • w) (𝓝 0) (𝓝 (d + (0 : ℝ) • w)) :=
-      tendsto_const_nhds.add (tendsto_id.smul_const w)
-    simpa using this.mono_left nhdsWithin_le_nhds
-  exact (isClosed_posTangentConeAt _ _).mem_of_tendsto ht (eventually_nhdsWithin_of_forall hmem)
-
-/-- The **Mangasarian–Fromovitz condition implies the Abadie condition** `T_Ω(x) = F(x)`, for
-constraints that are strictly differentiable at `x` if active and continuous at `x` if inactive.
--/
-theorem MFCQAt.abadieCQAt (hM : MFCQAt E c x) (hx : x ∈ feasibleSet E c)
-    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
-    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) : AbadieCQAt E c x :=
-  Subset.antisymm
-    (posTangentConeAt_subset_linearizedCone hx fun i hi ↦ (hc i hi).differentiableAt)
-    (hM.linearizedCone_subset_posTangentConeAt hx hc hcont)
-
-/-- **LICQ implies MFCQ** [NW, Section 12.6][NW]: at a feasible point, take `w` with
-`⟪∇c i x, w⟫ = 0` for `i ∈ E` and `= 1` for the active `i ∉ E`. -/
-theorem LICQAt.mfcqAt (hL : LICQAt E c x) : MFCQAt E c x := by
-  classical
-  have hsub : E ⊆ activeSet E c x := fun i hi ↦ Or.inl hi
-  refine ⟨hL.comp (inclusion hsub) (inclusion_injective hsub), ?_⟩
-  obtain ⟨w, hw⟩ := exists_inner_eq_of_linearIndependent hL fun i ↦ if (i : ι) ∈ E then 0 else 1
-  exact ⟨w, fun i hi ↦ by simpa [hi] using hw ⟨i, Or.inl hi⟩,
-    fun i hi hci ↦ by
-      have h := hw ⟨i, Or.inr hci⟩
-      dsimp only at h
-      simp only [hi, ↓reduceIte] at h
-      rw [h]
-      exact one_pos⟩
+  IsLocalMinOn.exists_isKKTPoint_of_linearizedCone_subset h hx hf hA.ge
 
 /-- **LICQ implies the Abadie condition**, `T_Ω(x) = F(x)` [NW, Lemma 12.2 (ii)][NW], for
-constraints that are strictly differentiable at `x` if active and continuous at `x` if inactive
-(NW assume continuously differentiable constraints). The proof goes through MFCQ and Lyusternik's
-theorem `ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt` (NW use the implicit function
-theorem directly). -/
+equality constraints strictly differentiable at `x`, active inequality constraints differentiable
+at `x` and inactive ones continuous at `x` (NW assume continuously differentiable constraints).
+The proof goes through MFCQ and Lyusternik's theorem
+`ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt` (NW use the implicit function theorem
+directly). -/
 theorem LICQAt.abadieCQAt (hL : LICQAt E c x) (hx : x ∈ feasibleSet E c)
-    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
     (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) : AbadieCQAt E c x :=
-  hL.mfcqAt.abadieCQAt hx hc hcont
+  hL.mfcqAt.abadieCQAt hx hcE hcI hcont
 
 /-- **Affine active constraints imply the Abadie condition**, `T_Ω(x) = F(x)`
 [NW, Lemma 12.7][NW], if the inactive constraints are continuous at `x`. -/
 theorem LinearCQAt.abadieCQAt (hlin : LinearCQAt E c x) (hx : x ∈ feasibleSet E c)
     (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) : AbadieCQAt E c x := by
-  have hlin' : ∀ i ∈ activeSet E c x, DifferentiableAt ℝ (c i) x ∧
-      ∀ y, c i y = c i x + ⟪gradient (c i) x, y - x⟫_ℝ := by
-    intro i hi
+  have hc : ∀ i ∈ activeSet E c x, ∀ t : ℝ, ∀ d : H,
+      c i (x + t • d) = c i x + t * ⟪gradient (c i) x, d⟫_ℝ := by
+    intro i hi t d
     obtain ⟨a, b, hab⟩ := hlin i hi
-    have hg : HasGradientAt (c i) a x := by
-      have hdual : InnerProductSpace.toDual ℝ H a = innerSL ℝ a := by
-        ext y
-        simp [InnerProductSpace.toDual_apply_apply]
-      rw [show c i = fun y ↦ ⟪a, y⟫_ℝ + b from funext hab, hasGradientAt_iff_hasFDerivAt, hdual]
-      exact (innerSL ℝ a).hasFDerivAt.add_const b
-    refine ⟨hg.differentiableAt, fun y ↦ ?_⟩
-    rw [hg.gradient, hab, hab, inner_sub_right]
+    rw [(hasGradientAt_of_forall_eq_inner_add hab x).gradient, hab, hab, inner_add_right,
+      inner_smul_right]
     ring
-  refine Subset.antisymm
-    (posTangentConeAt_subset_linearizedCone hx fun i hi ↦ (hlin' i hi).1) fun d hd ↦ ?_
-  have hγ : HasDerivAt (fun t : ℝ ↦ x + t • d) d 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const d).const_add x
-  refine HasDerivWithinAt.mem_posTangentConeAt hγ.hasDerivWithinAt (by simp) ?_
-  have hc : ∀ i ∈ activeSet E c x, ∀ t : ℝ, c i (x + t • d) = c i x + t * ⟪gradient (c i) x, d⟫_ℝ :=
-    fun i hi t ↦ by rw [(hlin' i hi).2, add_sub_cancel_left, inner_smul_right]
-  have hI : ∀ i, ∀ᶠ t in 𝓝[>] (0 : ℝ), i ∉ E → 0 ≤ c i (x + t • d) := by
-    intro i
-    by_cases hi : i ∈ E
-    · exact .of_forall fun _ h ↦ absurd hi h
-    by_cases hci : c i x = 0
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t) _
-      rw [hc i (Or.inr hci), hci, zero_add]
-      exact mul_nonneg ht.le (hd.2 i hi hci)
-    · have hpos : 0 < c i x := lt_of_le_of_ne (hx.2 i hi) (Ne.symm hci)
-      have hca : ContinuousAt (fun t : ℝ ↦ c i (x + t • d)) 0 := by
-        have h1 : ContinuousAt (c i) ((fun t : ℝ ↦ x + t • d) 0) := by
-          simpa using hcont i fun h ↦ h.elim hi hci
-        exact h1.comp (f := fun t : ℝ ↦ x + t • d) hγ.continuousAt
-      refine nhdsWithin_le_nhds ((hca.eventually (lt_mem_nhds ?_)).mono fun _ h _ ↦ h.le)
-      simpa using hpos
-  filter_upwards [eventually_all.2 hI] with t ht
-  exact ⟨fun i hi ↦ by rw [hc i (Or.inl hi), hx.1 i hi, hd.1 i hi, mul_zero, add_zero], ht⟩
+  refine (abadieCQAt_iff hx).2 fun d hd ↦ mem_posTangentConeAt_of_frequently_mem ?_
+  have hγ : Tendsto (fun t : ℝ ↦ x + t • d) (𝓝[>] 0) (𝓝 x) := by
+    have : Tendsto (fun t : ℝ ↦ x + t • d) (𝓝 0) (𝓝 (x + (0 : ℝ) • d)) :=
+      tendsto_const_nhds.add (tendsto_id.smul_const d)
+    simpa using this.mono_left nhdsWithin_le_nhds
+  refine (eventually_mem_feasibleSet hx hcont hγ (.of_forall fun t i hi ↦ ?_) ?_).frequently
+  · rw [hc i (Or.inl hi), hx.1 i hi, hd.1 i hi, mul_zero, add_zero]
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t) i hi hci
+    rw [hc i (Or.inr hci), hci, zero_add]
+    exact mul_nonneg ht.le (hd.2 i hi hci)
 
 /-- **KKT conditions under the Mangasarian–Fromovitz condition**: a local minimizer `x` of `f` on
-the feasible set, with `f` differentiable at `x`, the active constraints strictly differentiable
-and the inactive ones continuous at `x`, is a KKT point if MFCQ holds at `x`. -/
+the feasible set, with `f` differentiable at `x`, the equality constraints strictly
+differentiable, the active inequality constraints differentiable and the inactive ones continuous
+at `x`, is a KKT point if MFCQ holds at `x`. -/
 theorem IsLocalMinOn.exists_isKKTPoint_of_mfcqAt (h : IsLocalMinOn f (feasibleSet E c) x)
     (hx : x ∈ feasibleSet E c) (hf : DifferentiableAt ℝ f x) (hM : MFCQAt E c x)
-    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
     (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
     ∃ lam, IsKKTPoint E f c x lam :=
-  IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt h hx hf (hM.abadieCQAt hx hc hcont)
+  IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt h hx hf (hM.abadieCQAt hx hcE hcI hcont)
+
+/-- At a KKT point, `λ i ≠ 0` only for active constraints. -/
+theorem IsKKTPoint.mem_activeSet (h : IsKKTPoint E f c x lam) {i : ι} (hi : lam i ≠ 0) :
+    i ∈ activeSet E c x :=
+  Or.inr ((mul_eq_zero.1 (h.complementary i)).resolve_left hi)
+
+/-- At a KKT point, `⟪∇f x, d⟫ = ∑ i, λ i ⟪∇c i x, d⟫`. -/
+theorem IsKKTPoint.inner_gradient_eq_sum (h : IsKKTPoint E f c x lam) (d : H) :
+    ⟪gradient f x, d⟫_ℝ = ∑ i, lam i * ⟪gradient (c i) x, d⟫_ℝ := by
+  rw [h.gradient_eq, sum_inner]
+  simp [real_inner_smul_left]
+
+/-- At a KKT point, `λ i ⟪∇c i x, d⟫ ≥ 0` for every `d` in the linearized cone. -/
+theorem IsKKTPoint.mul_inner_nonneg (h : IsKKTPoint E f c x lam) {d : H}
+    (hd : d ∈ linearizedCone E c x) (i : ι) : 0 ≤ lam i * ⟪gradient (c i) x, d⟫_ℝ := by
+  by_cases hi : i ∈ E
+  · rw [hd.1 i hi, mul_zero]
+  by_cases hci : c i x = 0
+  · exact mul_nonneg (h.nonneg i hi) (hd.2 i hi hci)
+  · rw [(mul_eq_zero.1 (h.complementary i)).resolve_right hci, zero_mul]
+
+/-- At a KKT point, `⟪∇f x, d⟫ ≥ 0` on the linearized cone. -/
+theorem IsKKTPoint.inner_gradient_nonneg (h : IsKKTPoint E f c x lam) {d : H}
+    (hd : d ∈ linearizedCone E c x) : 0 ≤ ⟪gradient f x, d⟫_ℝ := by
+  rw [h.inner_gradient_eq_sum]
+  exact Finset.sum_nonneg fun i _ ↦ h.mul_inner_nonneg hd i
+
+/-- On the critical cone, `λ i ⟪∇c i x, w⟫ = 0` for all `i` [NW, (12.54)][NW]. -/
+theorem IsKKTPoint.mul_inner_eq_zero_of_mem_criticalCone (h : IsKKTPoint E f c x lam) {w : H}
+    (hw : w ∈ criticalCone E c x lam) (i : ι) : lam i * ⟪gradient (c i) x, w⟫_ℝ = 0 := by
+  by_cases hi : i ∈ E
+  · rw [hw.1.1 i hi, mul_zero]
+  by_cases hci : c i x = 0
+  · rcases (h.nonneg i hi).eq_or_lt with h0 | hpos
+    · rw [← h0, zero_mul]
+    · rw [hw.2 i hi hci hpos, mul_zero]
+  · rw [(mul_eq_zero.1 (h.complementary i)).resolve_right hci, zero_mul]
+
+/-- At a KKT point the critical cone consists of the linearized feasible directions with
+`⟪∇f x, w⟫ = 0` [NW, (12.55)][NW]. -/
+theorem IsKKTPoint.mem_criticalCone_iff (h : IsKKTPoint E f c x lam) {w : H} :
+    w ∈ criticalCone E c x lam ↔ w ∈ linearizedCone E c x ∧ ⟪gradient f x, w⟫_ℝ = 0 := by
+  refine ⟨fun hw ↦ ⟨hw.1, ?_⟩, fun ⟨hF, h0⟩ ↦ ⟨hF, fun i hi hci hpos ↦ ?_⟩⟩
+  · rw [h.inner_gradient_eq_sum]
+    exact Finset.sum_eq_zero fun i _ ↦ h.mul_inner_eq_zero_of_mem_criticalCone hw i
+  · rw [h.inner_gradient_eq_sum] at h0
+    have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ h.mul_inner_nonneg hF j).1 h0 i
+      (Finset.mem_univ i)
+    exact (mul_eq_zero.1 this).resolve_left hpos.ne'
+
+/-- **Sufficiency of the KKT conditions for convex programs**: if `f` is convex and differentiable
+at `x`, the equality constraints are affine and the inequality constraints concave (and
+differentiable at `x` where `λ i ≠ 0`), a KKT point `x` minimizes `f` on the feasible set. With
+`g i = -c i` this is the setting of `ConvexAnalysis.isMinOn_of_kkt`. -/
+theorem IsKKTPoint.isMinOn_of_convex (h : IsKKTPoint E f c x lam) (hf : ConvexOn ℝ univ f)
+    (hfd : DifferentiableAt ℝ f x) (hE : ∀ i ∈ E, ∃ (a : H) (b : ℝ), ∀ y, c i y = ⟪a, y⟫_ℝ + b)
+    (hI : ∀ i ∉ E, ConcaveOn ℝ univ (c i))
+    (hId : ∀ i ∉ E, lam i ≠ 0 → DifferentiableAt ℝ (c i) x) :
+    IsMinOn f (feasibleSet E c) x := by
+  refine isMinOn_iff.2 fun y hy ↦ ?_
+  have h1 := ConvexOn.add_hasGradientAt_le hf (mem_univ x) (mem_univ y) hfd.hasGradientAt
+  suffices 0 ≤ ⟪gradient f x, y - x⟫_ℝ by linarith
+  rw [h.inner_gradient_eq_sum]
+  refine Finset.sum_nonneg fun i _ ↦ ?_
+  by_cases hi : i ∈ E
+  · obtain ⟨a, b, hab⟩ := hE i hi
+    rw [(hasGradientAt_of_forall_eq_inner_add hab x).gradient, inner_sub_right]
+    have h2 := hab y
+    have h3 := hab x
+    rw [hy.1 i hi] at h2
+    rw [h.mem_feasibleSet.1 i hi] at h3
+    have : ⟪a, y⟫_ℝ - ⟪a, x⟫_ℝ = 0 := by linarith
+    rw [this, mul_zero]
+  by_cases hl : lam i = 0
+  · rw [hl, zero_mul]
+  have hci : c i x = 0 := (mul_eq_zero.1 (h.complementary i)).resolve_left hl
+  have := ConcaveOn.le_add_inner_gradient (hI i hi) (hId i hi hl) y
+  exact mul_nonneg (h.nonneg i hi) (by linarith [hy.2 i hi])
 
 /-- **Bounded multipliers under MFCQ**: if MFCQ holds at `x`, the set of KKT multiplier vectors at
-`x` is bounded. This is one direction of Gauvin's theorem, stated in [NW, Section 12.6][NW] without
-proof; the converse is not formalized. -/
+`x` is bounded. This is one direction of Gauvin's theorem [Gauvin1977], stated in
+[NW, Section 12.6][NW] without proof; the converse is not formalized. -/
 theorem MFCQAt.isBounded_setOf_isKKTPoint (hM : MFCQAt E c x) :
     Bornology.IsBounded {lam | IsKKTPoint E f c x lam} := by
   classical
   obtain ⟨hli, w, hwE, hwI⟩ := hM
+  have hwF : w ∈ linearizedCone E c x := ⟨hwE, fun i hi hci ↦ (hwI i hi hci).le⟩
   -- the multipliers of the inequality constraints, from `⟪∇f x, w⟫ = ∑ j, λ j ⟪∇c j x, w⟫`
   set b : ι → ℝ := fun i ↦
     if i ∉ E ∧ c i x = 0 then |⟪gradient f x, w⟫_ℝ| / ⟪gradient (c i) x, w⟫_ℝ else 0
@@ -682,24 +940,14 @@ theorem MFCQAt.isBounded_setOf_isKKTPoint (hM : MFCQAt E c x) :
     · simp [b, h]
   have hb : ∀ lam, IsKKTPoint E f c x lam → ∀ i ∉ E, |lam i| ≤ b i := by
     intro lam h i hi
-    have hterm : ∀ j, 0 ≤ lam j * ⟪gradient (c j) x, w⟫_ℝ := by
-      intro j
-      by_cases hj : j ∈ E
-      · rw [hwE j hj, mul_zero]
-      by_cases hcj : c j x = 0
-      · exact mul_nonneg (h.nonneg j hj) (hwI j hj hcj).le
-      · rw [(mul_eq_zero.1 (h.complementary j)).resolve_right hcj, zero_mul]
-    have hsum : ⟪gradient f x, w⟫_ℝ = ∑ j, lam j * ⟪gradient (c j) x, w⟫_ℝ := by
-      rw [h.gradient_eq, sum_inner]
-      simp [real_inner_smul_left]
     by_cases hci : c i x = 0
     · have hpos := hwI i hi hci
       rw [abs_of_nonneg (h.nonneg i hi)]
       simp only [b, hi, hci, not_false_eq_true, and_self, ite_true]
       rw [le_div_iff₀ hpos]
       calc lam i * ⟪gradient (c i) x, w⟫_ℝ ≤ ∑ j, lam j * ⟪gradient (c j) x, w⟫_ℝ :=
-            Finset.single_le_sum (fun j _ ↦ hterm j) (Finset.mem_univ i)
-        _ = ⟪gradient f x, w⟫_ℝ := hsum.symm
+            Finset.single_le_sum (fun j _ ↦ h.mul_inner_nonneg hwF j) (Finset.mem_univ i)
+        _ = ⟪gradient f x, w⟫_ℝ := (h.inner_gradient_eq_sum w).symm
         _ ≤ |⟪gradient f x, w⟫_ℝ| := le_abs_self _
     · rw [(mul_eq_zero.1 (h.complementary i)).resolve_right hci, abs_zero]
       exact hb0 i
@@ -747,13 +995,45 @@ theorem MFCQAt.isBounded_setOf_isKKTPoint (hM : MFCQAt E c x) :
   · exact (hb lam h i hi).trans ((Finset.single_le_sum (fun j _ ↦ hb0 j)
       (Finset.mem_univ i)).trans (le_add_of_nonneg_right (mul_nonneg K.coe_nonneg hR)))
 
+/-- The set of KKT multiplier vectors at `x` is closed. -/
+theorem isClosed_setOf_isKKTPoint : IsClosed {lam | IsKKTPoint E f c x lam} := by
+  have : {lam | IsKKTPoint E f c x lam} = {_lam : ι → ℝ | x ∈ feasibleSet E c} ∩
+      ({lam | gradient f x = ∑ i, lam i • gradient (c i) x} ∩
+        ((⋂ i ∉ E, {lam | 0 ≤ lam i}) ∩ ⋂ i, {lam | lam i * c i x = 0})) := by
+    ext lam
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter]
+    exact ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  rw [this]
+  exact isClosed_const.inter ((isClosed_eq continuous_const (by fun_prop)).inter
+    ((isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ isClosed_le continuous_const
+      (continuous_apply i)).inter (isClosed_iInter fun i ↦ isClosed_eq (by fun_prop)
+      continuous_const)))
+
+/-- **Compact multipliers under MFCQ**: the set of KKT multiplier vectors is compact. -/
+theorem MFCQAt.isCompact_setOf_isKKTPoint (hM : MFCQAt E c x) :
+    IsCompact {lam | IsKKTPoint E f c x lam} :=
+  Metric.isCompact_of_isClosed_isBounded isClosed_setOf_isKKTPoint hM.isBounded_setOf_isKKTPoint
+
+/-- **Gauvin's theorem**, the direction from MFCQ [Gauvin1977]: at a local minimizer where MFCQ
+holds (with the smoothness of `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_mfcqAt`), the set
+of KKT multiplier vectors is nonempty and compact. -/
+theorem IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt
+    (h : IsLocalMinOn f (feasibleSet E c) x) (hx : x ∈ feasibleSet E c)
+    (hf : DifferentiableAt ℝ f x) (hM : MFCQAt E c x)
+    (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
+    {lam | IsKKTPoint E f c x lam}.Nonempty ∧ IsCompact {lam | IsKKTPoint E f c x lam} :=
+  ⟨IsLocalMinOn.exists_isKKTPoint_of_mfcqAt h hx hf hM hcE hcI hcont,
+    hM.isCompact_setOf_isKKTPoint⟩
+
 /-- **Uniqueness of the KKT multipliers under LICQ** [NW, Exercise 12.17][NW]. -/
 theorem LICQAt.eq_of_isKKTPoint {lam₁ lam₂ : ι → ℝ} (hL : LICQAt E c x)
     (h₁ : IsKKTPoint E f c x lam₁) (h₂ : IsKKTPoint E f c x lam₂) : lam₁ = lam₂ := by
   classical
   -- the multipliers vanish off the active set
   have hz : ∀ lam, IsKKTPoint E f c x lam → ∀ i ∉ activeSet E c x, lam i = 0 :=
-    fun lam h i hi ↦ (mul_eq_zero.1 (h.complementary i)).resolve_right fun hc ↦ hi (Or.inr hc)
+    fun lam h i hi ↦ by_contra fun hl ↦ hi (h.mem_activeSet hl)
   have hsum : ∑ i : activeSet E c x, (lam₁ i - lam₂ i) • gradient (c i) x = 0 := by
     have h0 : ∑ i, (lam₁ i - lam₂ i) • gradient (c i) x = 0 := by
       simp only [sub_smul, Finset.sum_sub_distrib, ← h₁.gradient_eq, ← h₂.gradient_eq, sub_self]
@@ -770,16 +1050,17 @@ theorem LICQAt.eq_of_isKKTPoint {lam₁ lam₂ : ι → ℝ} (hL : LICQAt E c x)
 
 /-- **KKT conditions under LICQ** [NW, Theorem 12.1][NW], with the uniqueness of the multipliers
 [NW, Exercise 12.17][NW]: a local minimizer `x` of `f` on the feasible set, with `f`
-differentiable at `x`, the active constraints strictly differentiable and the inactive ones
-continuous at `x`, has a unique KKT multiplier vector if LICQ holds at `x`. NW assume `f` and the
-`c i` continuously differentiable. -/
+differentiable at `x`, the equality constraints strictly differentiable, the active inequality
+constraints differentiable and the inactive ones continuous at `x`, has a unique KKT multiplier
+vector if LICQ holds at `x`. NW assume `f` and the `c i` continuously differentiable. -/
 theorem IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt (h : IsLocalMinOn f (feasibleSet E c) x)
     (hx : x ∈ feasibleSet E c) (hf : DifferentiableAt ℝ f x) (hL : LICQAt E c x)
-    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcE : ∀ i ∈ E, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcI : ∀ i ∉ E, c i x = 0 → DifferentiableAt ℝ (c i) x)
     (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
     ∃! lam, IsKKTPoint E f c x lam := by
   obtain ⟨lam, hlam⟩ :=
-    IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt h hx hf (hL.abadieCQAt hx hc hcont)
+    IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt h hx hf (hL.abadieCQAt hx hcE hcI hcont)
   exact ⟨lam, hlam, fun _ h' ↦ hL.eq_of_isKKTPoint h' hlam⟩
 
 /-- **KKT conditions under affine active constraints** [NW, Lemma 12.7][NW] with the argument of
@@ -799,35 +1080,53 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
   [Fintype ι] {E : Set ι} {c : ι → H → ℝ} {f : H → ℝ} {x : H} {lam : ι → ℝ}
 
 omit [CompleteSpace H] in
-/-- The derivative of the Lagrangian, `∇ₓL(y, λ) = ∇f y - ∑ i, λ i ∇c i y`. -/
+/-- The derivative of the Lagrangian, `∇ₓL(y, λ) = ∇f y - ∑ i, λ i ∇c i y`, where `f` and the
+`c i` with `λ i ≠ 0` are differentiable at `y`. -/
 theorem hasFDerivAt_nlpLagrangian {y : H} (hf : DifferentiableAt ℝ f y)
-    (hc : ∀ i, DifferentiableAt ℝ (c i) y) :
-    HasFDerivAt (nlpLagrangian f c lam) (fderiv ℝ f y - ∑ i, lam i • fderiv ℝ (c i) y) y :=
-  hf.hasFDerivAt.sub (HasFDerivAt.fun_sum fun i _ ↦ (hc i).hasFDerivAt.const_mul (lam i))
+    (hc : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) y) :
+    HasFDerivAt (nlpLagrangian f c lam) (fderiv ℝ f y - ∑ i, lam i • fderiv ℝ (c i) y) y := by
+  refine hf.hasFDerivAt.sub (HasFDerivAt.fun_sum fun i _ ↦ ?_)
+  by_cases hi : lam i = 0
+  · simp only [hi, zero_mul, zero_smul]
+    exact hasFDerivAt_const 0 y
+  · exact (hc i hi).hasFDerivAt.const_mul (lam i)
 
 omit [CompleteSpace H] in
-/-- The Lagrangian is twice differentiable at `x` if `f` and the `c i` are: differentiable near
-`x`, with derivatives differentiable at `x`. -/
+/-- The Lagrangian is twice differentiable at `x` (differentiable near `x`, with derivative
+differentiable at `x`) if `f` and the `c i` with `λ i ≠ 0` are. -/
 theorem differentiableAt_fderiv_nlpLagrangian (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y)
-    (hf' : DifferentiableAt ℝ (fderiv ℝ f) x) (hc : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
-    (hc' : ∀ i, DifferentiableAt ℝ (fderiv ℝ (c i)) x) :
+    (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
+    (hc : ∀ i, lam i ≠ 0 → ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
+    (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x) :
     (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (nlpLagrangian f c lam) y) ∧
       DifferentiableAt ℝ (fderiv ℝ (nlpLagrangian f c lam)) x := by
-  have hev := hf.and (eventually_all.2 hc)
+  have hev : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y ∧ ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) y :=
+    hf.and (eventually_all.2 fun i ↦ by
+      by_cases hi : lam i = 0
+      · exact .of_forall fun _ h ↦ absurd hi h
+      · exact (hc i hi).mono fun _ h _ ↦ h)
   refine ⟨hev.mono fun y hy ↦ (hasFDerivAt_nlpLagrangian hy.1 hy.2).differentiableAt, ?_⟩
   have heq : fderiv ℝ (nlpLagrangian f c lam) =ᶠ[𝓝 x]
       fun y ↦ fderiv ℝ f y - ∑ i, lam i • fderiv ℝ (c i) y :=
     hev.mono fun y hy ↦ (hasFDerivAt_nlpLagrangian hy.1 hy.2).fderiv
   rw [heq.differentiableAt_iff]
-  exact hf'.sub (DifferentiableAt.fun_sum fun i _ ↦ (hc' i).const_smul (lam i))
+  refine hf'.sub (DifferentiableAt.fun_sum fun i _ ↦ ?_)
+  by_cases hi : lam i = 0
+  · simp only [hi, zero_smul]
+    exact differentiableAt_const _
+  · exact (hc' i hi).const_smul (lam i)
 
-/-- At a KKT point the derivative of the Lagrangian vanishes, `∇ₓL(x, λ) = 0` [NW, (12.34a)][NW].
--/
+/-- At a KKT point the derivative of the Lagrangian vanishes, `∇ₓL(x, λ) = 0` [NW, (12.34a)][NW],
+where `f` and the `c i` with `λ i ≠ 0` are differentiable at `x`. -/
 theorem IsKKTPoint.fderiv_nlpLagrangian_eq_zero (h : IsKKTPoint E f c x lam)
-    (hf : DifferentiableAt ℝ f x) (hc : ∀ i, DifferentiableAt ℝ (c i) x) :
+    (hf : DifferentiableAt ℝ f x) (hc : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) x) :
     fderiv ℝ (nlpLagrangian f c lam) x = 0 := by
-  rw [(hasFDerivAt_nlpLagrangian hf hc).fderiv, sub_eq_zero, ← toDual_gradient, h.gradient_eq]
-  simp [map_sum, toDual_gradient]
+  rw [(hasFDerivAt_nlpLagrangian hf hc).fderiv, sub_eq_zero, ← toDual_gradient, h.gradient_eq,
+    map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hi : lam i = 0
+  · simp [hi]
+  · simp [toDual_gradient]
 
 /-- At a KKT point `L(x, λ) = f x`, by complementary slackness. -/
 theorem IsKKTPoint.nlpLagrangian_eq (h : IsKKTPoint E f c x lam) :
@@ -847,81 +1146,54 @@ theorem nlpLagrangian_le_of_mem_feasibleSet (hlam : ∀ i ∉ E, 0 ≤ lam i) {y
 /-- **Second-order necessary conditions** [NW, Theorem 12.5][NW]: at a local minimizer `x` of `f`
 on the feasible set where LICQ holds, the Hessian of the Lagrangian is positive semidefinite on the
 critical cone, `⟪w, ∇²ₓₓL(x, λ) w⟫ ≥ 0` for `w ∈ C(x, λ)`, written with Mathlib's second derivative
-`fderiv ℝ (fderiv ℝ L) x w w`. Here `f` and the `c i` are twice differentiable at `x`
-(differentiable near `x`, with derivatives differentiable at `x`); NW assume them twice
-continuously differentiable. Under LICQ the KKT multiplier `λ` is unique
-(`ConvexAnalysis.LICQAt.eq_of_isKKTPoint`). -/
+`fderiv ℝ (fderiv ℝ L) x w w`. Here `f` and the active constraints are twice differentiable at `x`
+(differentiable near `x`, with derivatives differentiable at `x`) and the inactive constraints are
+continuous at `x`; NW assume all functions twice continuously differentiable. Under LICQ the KKT
+multiplier `λ` is unique (`ConvexAnalysis.LICQAt.eq_of_isKKTPoint`). -/
 theorem IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg (h : IsLocalMinOn f (feasibleSet E c) x)
     (hKKT : IsKKTPoint E f c x lam) (hL : LICQAt E c x)
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
-    (hc : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
-    (hc' : ∀ i, DifferentiableAt ℝ (fderiv ℝ (c i)) x) {w : H}
+    (hc : ∀ i ∈ activeSet E c x, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
+    (hc' : ∀ i ∈ activeSet E c x, DifferentiableAt ℝ (fderiv ℝ (c i)) x)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) {w : H}
     (hw : w ∈ criticalCone E c x lam) :
     0 ≤ fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w := by
-  classical
   have hx := hKKT.mem_feasibleSet
-  have hcx : ∀ i, DifferentiableAt ℝ (c i) x := fun i ↦ (hc i).self_of_nhds
-  have hcs : ∀ i, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x := fun i ↦
-    hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt ((hc i).mono fun y hy ↦ hy.hasFDerivAt)
-      (hc' i).continuousAt
+  have hcs : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x := fun i hi ↦
+    hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt ((hc i hi).mono fun y hy ↦ hy.hasFDerivAt)
+      (hc' i hi).continuousAt
   -- a curve along which the active constraints are linear (Lyusternik)
-  set A := activeSet E c x
-  set G : H → A → ℝ := fun y i ↦ c i y
-  set G' : H →L[ℝ] A → ℝ := ContinuousLinearMap.pi fun i : A ↦ fderiv ℝ (c i) x
-  have hG : HasStrictFDerivAt G G' x := hasStrictFDerivAt_pi.2 fun i ↦ hcs i
-  have hG' : G'.range = ⊤ := by
-    refine LinearMap.range_eq_top.2 fun t ↦ ?_
-    obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hL t
-    exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
-  obtain ⟨γ, hγ0, hγ, hγG⟩ := exists_hasDerivAt_eq_of_hasStrictFDerivAt hG hG' w
-  have hA : ∀ᶠ t in 𝓝 0, ∀ i ∈ A, c i (γ t) = t * ⟪gradient (c i) x, w⟫_ℝ := by
-    filter_upwards [hγG] with t ht i hi
-    have := congrFun ht ⟨i, hi⟩
-    simpa [G, G', (mem_activeSet_iff_of_mem_feasibleSet hx).1 hi, inner_gradient_left] using this
-  -- `λ i ⟪∇c i x, w⟫ = 0` on the active set, `λ i = 0` off it
-  have hlw : ∀ i ∈ A, lam i * ⟪gradient (c i) x, w⟫_ℝ = 0 := by
-    intro i hi
-    by_cases hiE : i ∈ E
-    · rw [hw.1.1 i hiE, mul_zero]
-    · have hci := (mem_activeSet_iff_of_mem_feasibleSet hx).1 hi
-      rcases (hKKT.nonneg i hiE).eq_or_lt with h0 | hpos
-      · rw [← h0, zero_mul]
-      · rw [hw.2 i hiE hci hpos, mul_zero]
-  have hlam0 : ∀ i ∉ A, lam i = 0 := fun i hi ↦
-    (mul_eq_zero.1 (hKKT.complementary i)).resolve_right fun hc ↦ hi (Or.inr hc)
-  -- along the curve the Lagrangian equals `f`
+  obtain ⟨γ, hγ0, hγ, hA⟩ := exists_hasDerivAt_eq_of_linearIndependent hL hcs w
+  have hA' : ∀ᶠ t in 𝓝 0, ∀ i ∈ activeSet E c x, c i (γ t) = t * ⟪gradient (c i) x, w⟫_ℝ := by
+    filter_upwards [hA] with t ht i hi
+    rw [ht i hi, (mem_activeSet_iff_of_mem_feasibleSet hx).1 hi, zero_add]
+  -- along the curve the Lagrangian equals `f`, by [NW, (12.54)]
   have hLf : ∀ᶠ t in 𝓝 0, nlpLagrangian f c lam (γ t) = f (γ t) := by
-    filter_upwards [hA] with t ht
+    filter_upwards [hA'] with t ht
     rw [nlpLagrangian, sub_eq_self]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    by_cases hi : i ∈ A
-    · rw [ht i hi, mul_left_comm, hlw i hi, mul_zero]
-    · rw [hlam0 i hi, zero_mul]
+    by_cases hi : lam i = 0
+    · rw [hi, zero_mul]
+    · rw [ht i (hKKT.mem_activeSet hi), mul_left_comm,
+        hKKT.mul_inner_eq_zero_of_mem_criticalCone hw i, mul_zero]
   -- the curve is feasible for small `t > 0`
-  have hI : ∀ i, ∀ᶠ t in 𝓝[>] 0, i ∉ E → 0 ≤ c i (γ t) := by
-    intro i
-    by_cases hi : i ∈ E
-    · exact .of_forall fun _ h ↦ absurd hi h
-    by_cases hci : c i x = 0
-    · filter_upwards [nhdsWithin_le_nhds hA, self_mem_nhdsWithin] with t ht (ht0 : 0 < t) _
-      rw [ht i (Or.inr hci)]
-      exact mul_nonneg ht0.le (hw.1.2 i hi hci)
-    · have hpos : 0 < c i x := lt_of_le_of_ne (hx.2 i hi) (Ne.symm hci)
-      have hca : ContinuousAt (fun t ↦ c i (γ t)) 0 := by
-        have h1 : ContinuousAt (c i) (γ 0) := hγ0 ▸ (hcx i).continuousAt
-        exact h1.comp hγ.continuousAt
-      refine nhdsWithin_le_nhds ((hca.eventually (lt_mem_nhds ?_)).mono fun _ h _ ↦ h.le)
-      simpa [hγ0] using hpos
-  have hfeas : ∀ᶠ t in 𝓝[>] 0, γ t ∈ feasibleSet E c := by
-    filter_upwards [nhdsWithin_le_nhds hA, eventually_all.2 hI] with t ht htI
-    exact ⟨fun i hi ↦ by rw [ht i (Or.inl hi), hw.1.1 i hi, mul_zero], htI⟩
-  -- so `L(γ t) ≥ L(x)` for small `t > 0`
   have hγx : Tendsto γ (𝓝[>] 0) (𝓝 x) :=
     hγ0 ▸ hγ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hfeas : ∀ᶠ t in 𝓝[>] 0, γ t ∈ feasibleSet E c := by
+    refine eventually_mem_feasibleSet hx hcont hγx ?_ ?_
+    · filter_upwards [nhdsWithin_le_nhds hA'] with t ht i hi
+      rw [ht i (Or.inl hi), hw.1.1 i hi, mul_zero]
+    · filter_upwards [nhdsWithin_le_nhds hA', self_mem_nhdsWithin] with t ht (ht0 : 0 < t) i hi
+        hci
+      rw [ht i (Or.inr hci)]
+      exact mul_nonneg ht0.le (hw.1.2 i hi hci)
+  -- so `L(γ t) ≥ L(x)` for small `t > 0`
   have hmin : ∀ᶠ t in 𝓝[>] 0, f x ≤ f (γ t) :=
     (tendsto_nhdsWithin_iff.2 ⟨hγx, hfeas⟩).eventually h
-  obtain ⟨hL1, hL2⟩ := differentiableAt_fderiv_nlpLagrangian (lam := lam) hf hf' hc hc'
-  have hD := hKKT.fderiv_nlpLagrangian_eq_zero hf.self_of_nhds hcx
+  obtain ⟨hL1, hL2⟩ := differentiableAt_fderiv_nlpLagrangian (lam := lam) hf hf'
+    (fun i hi ↦ hc i (hKKT.mem_activeSet hi)) fun i hi ↦ hc' i (hKKT.mem_activeSet hi)
+  have hD := hKKT.fderiv_nlpLagrangian_eq_zero hf.self_of_nhds fun i hi ↦
+    (hc i (hKKT.mem_activeSet hi)).self_of_nhds
   -- Taylor's formula along the curve
   have hT := tendsto_div_sq_of_differentiableAt_fderiv hL1 hL2 (l := 𝓝[>] 0)
     (h := fun t ↦ γ t - x) (s := id) (w := w) ?_ ?_ ?_
@@ -951,20 +1223,19 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpa
 NW's proof gives: if `(x, λ)` is a KKT point and the Hessian of the Lagrangian is positive definite
 on the critical cone, `⟪w, ∇²ₓₓL(x, λ) w⟫ > 0` for `w ∈ C(x, λ)`, `w ≠ 0`, then
 `f y ≥ f x + σ ‖y - x‖²` for some `σ > 0` and all feasible `y` near `x`. No constraint
-qualification is needed. Here `f` and the `c i` are twice differentiable at `x` (differentiable
-near `x`, with derivatives differentiable at `x`) and `H` is finite-dimensional (`ProperSpace`);
-NW assume twice continuously differentiable functions on `ℝⁿ`. -/
+qualification is needed. Here `f` and the `c i` with `λ i ≠ 0` are twice differentiable at `x`
+(differentiable near `x`, with derivatives differentiable at `x`); the other constraints need no
+smoothness. `H` is finite-dimensional (`ProperSpace`); NW assume twice continuously
+differentiable functions on `ℝⁿ`. -/
 theorem IsKKTPoint.exists_forall_add_sq_le (hKKT : IsKKTPoint E f c x lam)
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
-    (hc : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
-    (hc' : ∀ i, DifferentiableAt ℝ (fderiv ℝ (c i)) x)
+    (hc : ∀ i, lam i ≠ 0 → ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
+    (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x)
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∃ σ > 0, ∀ᶠ y in 𝓝[feasibleSet E c] x, f x + σ * ‖y - x‖ ^ 2 ≤ f y := by
-  classical
   have hx := hKKT.mem_feasibleSet
   set B := fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x
-  have hcx : ∀ i, DifferentiableAt ℝ (c i) x := fun i ↦ (hc i).self_of_nhds
   have hfx : DifferentiableAt ℝ f x := hf.self_of_nhds
   -- `σ`: the minimum of `B d d` over the unit vectors of the critical cone
   have hK : IsCompact (criticalCone E c x lam ∩ Metric.sphere 0 1) :=
@@ -1015,8 +1286,8 @@ theorem IsKKTPoint.exists_forall_add_sq_le (hKKT : IsKKTPoint E f c x lam)
       simpa using hy.1
     · refine hu.congr fun y ↦ ?_
       rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 (norm_nonneg _))]
-  have hdF := posTangentConeAt_subset_linearizedCone hx (fun i _ ↦ hcx i) hdT
-  -- `⟪∇f x, d⟫ ≤ 0`
+  have hdF := posTangentConeAt_subset_linearizedCone hx hdT
+  -- `⟪∇f x, d⟫ ≤ 0`, so `d` lies in the critical cone
   have hfd : ⟪gradient f x, d⟫_ℝ ≤ 0 := by
     have h1 := (hfx.hasFDerivAt.hasFDerivWithinAt (s := univ)).lim (c := fun y ↦ ‖y - x‖⁻¹)
       hyx (by simp) hu
@@ -1028,28 +1299,12 @@ theorem IsKKTPoint.exists_forall_add_sq_le (hKKT : IsKKTPoint E f c x lam)
     have hpos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hy.2.1)
     rw [add_sub_cancel, smul_eq_mul, inv_mul_le_iff₀ hpos]
     nlinarith [hy.2.2]
-  -- so `d` lies in the critical cone
-  have hdC : d ∈ criticalCone E c x lam := by
-    refine ⟨hdF, fun i hi hci hlpos ↦ ?_⟩
-    have hterm : ∀ j, 0 ≤ lam j * ⟪gradient (c j) x, d⟫_ℝ := by
-      intro j
-      by_cases hj : j ∈ E
-      · rw [hdF.1 j hj, mul_zero]
-      by_cases hcj : c j x = 0
-      · exact mul_nonneg (hKKT.nonneg j hj) (hdF.2 j hj hcj)
-      · rw [(mul_eq_zero.1 (hKKT.complementary j)).resolve_right hcj, zero_mul]
-    have hsum : ⟪gradient f x, d⟫_ℝ = ∑ j, lam j * ⟪gradient (c j) x, d⟫_ℝ := by
-      rw [hKKT.gradient_eq, sum_inner]
-      simp [real_inner_smul_left]
-    have hle : lam i * ⟪gradient (c i) x, d⟫_ℝ ≤ 0 :=
-      calc lam i * ⟪gradient (c i) x, d⟫_ℝ ≤ ∑ j, lam j * ⟪gradient (c j) x, d⟫_ℝ :=
-            Finset.single_le_sum (fun j _ ↦ hterm j) (Finset.mem_univ i)
-        _ ≤ 0 := hsum ▸ hfd
-    exact (mul_eq_zero.1 (le_antisymm hle (hterm i))).resolve_left hlpos.ne'
+  have hdC : d ∈ criticalCone E c x lam :=
+    hKKT.mem_criticalCone_iff.2 ⟨hdF, le_antisymm hfd (hKKT.inner_gradient_nonneg hdF)⟩
   have hσd := hσB d ⟨hdC, hd1⟩
   -- Taylor's formula for the Lagrangian along the directions
   obtain ⟨hL1, hL2⟩ := differentiableAt_fderiv_nlpLagrangian (lam := lam) hf hf' hc hc'
-  have hD := hKKT.fderiv_nlpLagrangian_eq_zero hfx hcx
+  have hD := hKKT.fderiv_nlpLagrangian_eq_zero hfx fun i hi ↦ (hc i hi).self_of_nhds
   have hT := tendsto_div_sq_of_differentiableAt_fderiv hL1 hL2 (l := l') (h := fun y ↦ y - x)
     (s := fun y ↦ ‖y - x‖) (w := d) hyx ?_ hu
   · have hle : ∀ᶠ y in l', (nlpLagrangian f c lam (x + (y - x)) - nlpLagrangian f c lam x -
@@ -1069,8 +1324,8 @@ theorem IsKKTPoint.exists_forall_add_sq_le (hKKT : IsKKTPoint E f c x lam)
 feasible set. -/
 theorem IsKKTPoint.eventually_lt (hKKT : IsKKTPoint E f c x lam)
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
-    (hc : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
-    (hc' : ∀ i, DifferentiableAt ℝ (fderiv ℝ (c i)) x)
+    (hc : ∀ i, lam i ≠ 0 → ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
+    (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x)
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∀ᶠ y in 𝓝[feasibleSet E c \ {x}] x, f x < f y := by

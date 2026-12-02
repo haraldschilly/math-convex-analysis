@@ -1130,41 +1130,53 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `NonlinearProgramming.lean`, citing [NW] by result: the program `min f` s.t. `c i = 0` (`i ∈ E : Set ι`),
   `c i ≥ 0` (`i ∉ E`) with finitely many `c : ι → H → ℝ` on a real Hilbert space, NW's signs (Lagrangian
   `f - ∑ λ i c i`, `λ i ≥ 0` for `i ∉ E`). Definitions: `feasibleSet`, `activeSet` (NW's `E ∪ {i | c i x = 0}`),
-  `linearizedCone`, `LICQAt`, `MFCQAt`, `AbadieCQAt` (`posTangentConeAt Ω x = F(x)`), `LinearCQAt` (affine active
-  constraints), `nlpLagrangian`, `IsKKTPoint` (NW (12.34) with `∇f = ∑ λ i ∇c i`; `∇ₓL = 0` is
-  `IsKKTPoint.fderiv_nlpLagrangian_eq_zero`), `criticalCone`. First order: `T ⊆ F` for active constraints
-  differentiable at `x` [Lemma 12.2 (i)], `⟪∇f, d⟫ ≥ 0` on the tangent cone [Theorem 12.3] (Mathlib's
-  `IsLocalMinOn.hasFDerivWithinAt_nonneg`), KKT from `⟪∇f, d⟫ ≥ 0` on `F` with the library's nonhomogeneous Farkas
-  lemma [Lemma 12.4], so KKT under Abadie with no differentiability of the constraints; Lyusternik's theorem as a
-  curve (`exists_hasDerivAt_eq_of_hasStrictFDerivAt`: `G` strictly differentiable with surjective derivative onto a
-  finite-dimensional space, `G (γ t) = G x + t G' d`), from Mathlib's inverse function theorem applied to
-  `(G, P)` with `P` a projection onto `ker G'`; MFCQ ⇒ `T = F` (the curve for the equality constraints, strict
-  directions, closedness of the tangent cone), LICQ ⇒ MFCQ, so LICQ ⇒ `T = F` [Lemma 12.2 (ii)]; affine active
-  constraints ⇒ `T = F` [Lemma 12.7]; KKT under LICQ with unique multipliers [Theorem 12.1, Exercise 12.17], under
-  MFCQ and for affine active constraints; under MFCQ the set of multipliers is bounded (one direction of
-  [Gauvin1977]). The first-order theorems need `f` differentiable at `x`, the active constraints strictly
-  differentiable at `x` and the inactive ones continuous at `x` (NW: `C¹`). Second order: Taylor's formula of order
-  two with Peano remainder for `φ` differentiable near `x` with `fderiv ℝ φ` differentiable at `x`
-  (`isLittleO_sub_sub_fderiv_fderiv`, through Mathlib's symmetry of the second derivative and the mean value
-  theorem) and its form along a filter; the necessary conditions under LICQ, `fderiv ℝ (fderiv ℝ L) x w w ≥ 0` on
-  the critical cone [Theorem 12.5], with the Lyusternik curve for all active constraints; the sufficient conditions
-  with quadratic growth `f y ≥ f x + σ ‖y - x‖²` near `x` on `Ω` and a strict local minimizer [Theorem 12.6], no
-  constraint qualification, `ProperSpace H`, through a cluster point of the directions `(y - x) / ‖y - x‖` instead
-  of subsequences; both for `f`, `c i` twice differentiable at `x` (NW: `C²`). Witnesses in
-  `verify/NonVacuity.lean`: [NW, Example 12.1] (`min x₁ + x₂` on `x₁² + x₂² = 2`, nonconvex) with LICQ, the unique
-  multiplier `λ = -1/2`, the Hessian of the Lagrangian equal to the identity, the second-order necessary and
-  sufficient conditions and bounded multipliers; KKT for an affine constraint; MFCQ without LICQ (`x ≥ 0` written
-  twice); and a degenerate problem without KKT multipliers (`min x` s.t. `-x² ≥ 0`, a one-dimensional form of
-  [NW, (12.32)]: LICQ fails and no multiplier exists). Left out: the converse of Gauvin's theorem (bounded
-  multipliers ⇒ MFCQ), other constraint qualifications (Guignard, constant rank), the geometric condition `-∇f x ∈ N_Ω(x)` [NW, Section 12.7], sensitivity and duality [NW, Sections 12.8,
-  12.9], and second-order conditions under MFCQ (they need the max over the multiplier set). optlib's
-  `Optlib/Optimality/Constrained_Problem.lean` is covered (there on `EuclideanSpace ℝ (Fin n)` with `C¹` data and
-  `F = T` as hypothesis of the KKT theorem); no proof was adapted from it. Mathlib has the Lagrange multiplier rule
-  for equality constraints (its module lists KKT as a TODO) but no KKT conditions, constraint qualifications or
-  second-order conditions; the open PR #45891 proposes `HasDerivWithinAt.mem_posTangentConeAt` for curves in the
-  set for all `t > 0` (the library has the local form); no open PR covers the rest (searched for KKT, Karush, LICQ,
-  Mangasarian, constraint qualification, tangent cone, Lagrange multiplier, Lyusternik, critical cone, second order
-  optimality, Taylor second order).
+  `linearizedCone` (closed, convex), `LICQAt`, `MFCQAt`, `AbadieCQAt` (`posTangentConeAt Ω x = F(x)`, equivalent at
+  feasible points to `F ⊆ T`, `abadieCQAt_iff`), `LinearCQAt` (affine active constraints), `nlpLagrangian`,
+  `IsKKTPoint` (NW (12.34) with `∇f = ∑ λ i ∇c i`; `∇ₓL = 0` is `IsKKTPoint.fderiv_nlpLagrangian_eq_zero`),
+  `criticalCone`. NW's tangent cone [Definition 12.2] is Mathlib's `posTangentConeAt`, proved literally
+  (`mem_posTangentConeAt_iff_exists_seq_div`). First order: `T ⊆ F` with no differentiability hypothesis
+  [Lemma 12.2 (i)], `⟪∇f, d⟫ ≥ 0` on the tangent cone [Theorem 12.3], KKT from `⟪∇f, d⟫ ≥ 0` on `F` with the
+  library's nonhomogeneous Farkas lemma [Lemma 12.4], so KKT for a local minimizer on any set `s` with `F ⊆ T_s`
+  (optlib's domain) and under Abadie, with no differentiability of the constraints; Lyusternik's theorem as a curve
+  (`exists_hasDerivAt_eq_of_hasStrictFDerivAt`, from Mathlib's inverse function theorem applied to `(G, P)` with `P`
+  a projection onto `ker G'`), its form for constraints with independent gradients, and the tangent cone of a level
+  set `= ker G'`; MFCQ ⇒ `T = F` (the curve for the equality constraints, strict directions, closedness of the
+  tangent cone), LICQ ⇒ MFCQ, so LICQ ⇒ `T = F` [Lemma 12.2 (ii)]; affine active constraints ⇒ `T = F` [Lemma 12.7];
+  KKT under LICQ with unique multipliers [Theorem 12.1, Exercise 12.17], under MFCQ and for affine active
+  constraints; under MFCQ the set of multipliers is bounded, closed and so compact, and nonempty at a local
+  minimizer (one direction of [Gauvin1977]). These need `f` differentiable at `x`, the equality constraints strictly
+  differentiable at `x`, the active inequality constraints differentiable at `x` and the inactive ones continuous at
+  `x` (NW: `C¹`). Bridges to the convex case: Slater's condition (concave inequality constraints, affine equality
+  constraints with independent gradients) ⇒ MFCQ, and KKT points of convex programs are global minimizers. Second
+  order: Taylor's formula of order two with Peano remainder for `φ` differentiable near `x` with `fderiv ℝ φ`
+  differentiable at `x` (`isLittleO_sub_sub_fderiv_fderiv`, through Mathlib's symmetry of the second derivative
+  and the mean value theorem) and its form along a filter; the critical cone at a KKT point is
+  `F ∩ {⟪∇f, w⟫ = 0}` [(12.54), (12.55)]; the necessary conditions under LICQ, `fderiv ℝ (fderiv ℝ L) x w w ≥ 0` on
+  the critical cone [Theorem 12.5], with the Lyusternik curve for all active constraints, for `f` and the active
+  constraints twice differentiable at `x` and the inactive ones continuous; the sufficient conditions with
+  quadratic growth `f y ≥ f x + σ ‖y - x‖²` near `x` on `Ω` and a strict local minimizer [Theorem 12.6], no
+  constraint qualification, `ProperSpace H`, for `f` and the `c i` with `λ i ≠ 0` twice differentiable at `x` and
+  no hypothesis on the other constraints, through a cluster point of the directions `(y - x) / ‖y - x‖` instead of
+  subsequences (NW: `C²`). Witnesses in `verify/NonVacuity.lean`: [NW, Example 12.1] (`min x₁ + x₂` on
+  `x₁² + x₂² = 2`, nonconvex) with LICQ, the unique multiplier `λ = -1/2`, the Hessian of the Lagrangian equal to
+  the identity, and the second-order necessary and sufficient conditions; [NW, Example 12.9] (`(1, 0)` a strict
+  local minimizer of (12.72) with `λ = 0.3`, the Hessian `diag(-0.8, 1.4)` indefinite and positive on the critical
+  cone `{(0, w₂)}`; NW print `-0.4` for the first entry, a misprint by their (12.73b)); KKT for an affine
+  constraint, MFCQ from a Slater point there, and the KKT point a global minimizer; MFCQ without LICQ (`x ≥ 0`
+  written twice) with a nonempty compact segment of multipliers; the cusp `x₂ ≥ -x₁²`, `x₂ ≤ x₁²` of
+  [NW, Section 12.6], where Abadie holds but LICQ, MFCQ and the affine condition fail, with KKT under Abadie; and a
+  degenerate problem without KKT multipliers (`min x` s.t. `-x² ≥ 0`, a one-dimensional form of [NW, (12.32)]:
+  LICQ and Abadie fail and no multiplier exists). Left out: the converse of Gauvin's theorem (bounded multipliers
+  ⇒ MFCQ), other constraint qualifications (Guignard, constant rank), the geometric condition `-∇f x ∈ N_Ω(x)`
+  [NW, Section 12.7], sensitivity and duality [NW, Sections 12.8, 12.9], and second-order conditions under MFCQ
+  (they need the max over the multiplier set). optlib's `Optlib/Optimality/Constrained_Problem.lean` is covered
+  (there on `EuclideanSpace ℝ (Fin n)` with `C¹` data, a domain, and `F = T` as hypothesis of the KKT theorem); no
+  proof was adapted from it. Mathlib has the Lagrange multiplier rule for equality constraints (its module lists
+  KKT as a TODO) but no KKT conditions, constraint qualifications or second-order conditions; the open PR #45891
+  proposes `HasDerivWithinAt.mem_posTangentConeAt` for curves in the set for all `t > 0` (the library has the local
+  form `mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually`); no open PR covers the rest (searched for KKT,
+  Karush, LICQ, Mangasarian, constraint qualification, tangent cone, Lagrange multiplier, Lyusternik, critical
+  cone, second order optimality, Taylor second order).
 - [ ] ADMM with dual step `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (Fazel–Pong–Sun–Tseng 2013), and convergence of the primal
   iterates when the linear maps are injective
 - [ ] accelerated methods: FISTA with variable steps and weights (the basis of backtracking), Nesterov's second
@@ -1981,3 +1993,28 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   is derived from the linearized step; `WithLp.dist_toLp_fst` is stated for `(x, 0)`, so the block Lipschitz
   bounds keep the rewrite to `toLp 2 (x - x', 0)` with `norm_toLp_fst`; no bundled `Prop` structure for the PALM
   step rule (it would shorten the signatures only by the two step bounds).
+- 2026-12-02, M16 review: first- and second-order conditions for nonlinear programs (`NonlinearProgramming.lean`,
+  commit `4bbea80`). No wrong statement; NW numbers and the NW and Gauvin bib entries checked. Fixed: (1)
+  `posTangentConeAt_subset_linearizedCone` needs no differentiability (the gradient of a nondifferentiable function
+  is `0`), with `abadieCQAt_iff`; (2) strict differentiability only for the equality constraints under MFCQ/LICQ,
+  differentiability for the active inequality constraints; (3) second order: active constraints twice
+  differentiable and inactive ones continuous for the necessary conditions, only `f` and the `c i` with `λ i ≠ 0`
+  for the sufficient ones (also in `hasFDerivAt_nlpLagrangian`, `differentiableAt_fderiv_nlpLagrangian`,
+  `IsKKTPoint.fderiv_nlpLagrangian_eq_zero`); (4) `IsLocalMinOn.exists_isKKTPoint_of_linearizedCone_subset` for a
+  local minimizer on any set, and `convex_linearizedCone`; (5) `mem_posTangentConeAt_iff_exists_seq_div` proves the
+  agreement with NW's Definition 12.2; (6) `posTangentConeAt_setOf_eq_eq_ker` (Lyusternik); (7) the witness
+  [NW, Example 12.9] with the indefinite Hessian and NW's misprint noted; (8) the Gauvin witness `x ≥ 0` twice; (9)
+  the cusp of [NW, Section 12.6] (Abadie only) and `¬AbadieCQAt` for the degenerate example; (10) `mfcqAt_of_slater`
+  and `IsKKTPoint.isMinOn_of_convex`; (11) `HasDerivWithinAt.mem_posTangentConeAt` renamed
+  `mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually`; (12) the docstring of `LICQAt.mfcqAt`; (13) the optlib
+  line count dropped; (14) Abadie's condition is called by its standard name, without a citation; (15)
+  `isClosed_setOf_isKKTPoint`, `MFCQAt.isCompact_setOf_isKKTPoint` and
+  `IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt`; (16) DESIGN.md and this file rewrapped; (17)
+  `exists_hasDerivAt_eq_of_linearIndependent`, `eventually_forall_pos_of_notMem_activeSet`,
+  `eventually_mem_feasibleSet`, `IsKKTPoint.inner_gradient_eq_sum`, `IsKKTPoint.mul_inner_nonneg`,
+  `IsKKTPoint.mul_inner_eq_zero_of_mem_criticalCone` and `IsKKTPoint.mem_criticalCone_iff` factor out the repeated
+  arguments; (18) `LinearCQAt.abadieCQAt` through Mathlib's `mem_posTangentConeAt_of_frequently_mem`, and
+  `isClosed_tangentConeAt` for any scalars. Left: the optional `HasStrictDerivAt` form and hypothesis-first name of
+  Lyusternik's theorem (the current name states the conclusion; no caller needs the other form), and the link of
+  `IsKKTPoint.isMinOn_of_convex` to `isMinOn_of_kkt` as a proof (it is proved directly; the docstring names the
+  relation).

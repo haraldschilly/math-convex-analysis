@@ -25,8 +25,8 @@ Exceptions:
 H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces*, 2nd ed., Springer
 2017, cited as [BC]. Finite-dimensional results also cite Rockafellar's *Convex Analysis* [R], Rockafellar–Wets
 [RW] and Boyd–Vandenberghe [BV]; other topics cite the standard texts for them (Beck, Nesterov, Nocedal–Wright,
-Clarke, Horst–Tuy, Neumaier, Moore–Kearfott–Cloud, …). Citations name a result, `[BC, Theorem 5.5][BC]`, or a chapter where no single
-result fits; every cited work has an entry in `docs/references.bib`.
+Clarke, Horst–Tuy, Neumaier, Moore–Kearfott–Cloud, …). Citations name a result, `[BC, Theorem 5.5][BC]`, or a
+chapter where no single result fits; every cited work has an entry in `docs/references.bib`.
 
 ## 3. Extended real values: `EReal`
 
@@ -126,9 +126,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
   `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
   `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,
-  and Mathlib's `fderiv ℝ (fderiv ℝ L) x w w` for `⟪w, ∇²L w⟫`. Strict differentiability is written
-  `HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x`, twice differentiability at `x` as differentiability near `x` plus
-  differentiability of `fderiv` at `x`.
+  and Mathlib's `fderiv ℝ (fderiv ℝ L) x w w` for `⟪w, ∇²L w⟫`. Each constraint gets only the smoothness its role
+  needs: strict differentiability `HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x` for the equality constraints under
+  MFCQ or LICQ, differentiability for the active inequality constraints, continuity for the inactive ones; twice
+  differentiability at `x` (differentiability near `x` plus differentiability of `fderiv` at `x`) for the active
+  constraints in the second-order necessary conditions and for those with `λ i ≠ 0` in the sufficient ones.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
