@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.ClarkeBanach
 public import ConvexAnalysis.Conjugate
+public import ConvexAnalysis.Hemicontinuity
 public import ConvexAnalysis.MaxRule
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
@@ -64,7 +65,8 @@ the max rule of convex analysis (`MaxRule.lean`).
 * `ConvexAnalysis.exists_mem_clarkeSubdifferential_sub_eq_inner`: Lebourg's mean value theorem.
 * `ConvexAnalysis.mem_clarkeSubdifferential_of_tendsto`,
   `ConvexAnalysis.isClosed_graph_clarkeSubdifferential`: `∂_C f` has a closed graph, for every
-  `f`.
+  `f`; `ConvexAnalysis.isLocallyBoundedClosedGraph_clarkeSubdifferential`: for locally Lipschitz
+  `f` it also has nonempty values and is locally bounded.
 * `ConvexAnalysis.clarkeSubdifferential_iSup_subset`, `ConvexAnalysis.clarkeSubdifferential_iSup`:
   the **max rule** `∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` for `F i` Lipschitz
   near `x` (complete `H`), with equality if the active `F i` are regular.
@@ -445,6 +447,22 @@ theorem isCompact_clarkeSubdifferential [FiniteDimensional ℝ H] (hU : U ∈ �
     (hf : LipschitzOnWith K f U) : IsCompact (clarkeSubdifferential f x) :=
   Metric.isCompact_of_isClosed_isBounded (isClosed_clarkeSubdifferential f x)
     (isBounded_clarkeSubdifferential hU hf)
+
+/-- **Clarke's generalized gradient of a locally Lipschitz function** has nonempty values, a
+closed graph and is locally bounded (by the local Lipschitz constants) [Clarke, Chapter 2][Clarke].
+-/
+theorem isLocallyBoundedClosedGraph_clarkeSubdifferential [CompleteSpace H]
+    (hf : LocallyLipschitz f) : IsLocallyBoundedClosedGraph (clarkeSubdifferential f) where
+  nonempty x := by
+    obtain ⟨K, U, hU, hK⟩ := hf x
+    exact nonempty_clarkeSubdifferential hU hK
+  isClosed_graph := isClosed_graph_clarkeSubdifferential f
+  locallyBounded x := by
+    obtain ⟨K, U, hU, hK⟩ := hf x
+    refine ⟨interior U, interior_mem_nhds.2 hU, isBounded_iff_forall_norm_le.2 ⟨K, ?_⟩⟩
+    intro u hu
+    obtain ⟨y, hy, hu⟩ := mem_iUnion₂.1 hu
+    exact norm_le_of_mem_clarkeSubdifferential (mem_interior_iff_mem_nhds.1 hy) hK hu
 
 /-! ### The max rule -/
 

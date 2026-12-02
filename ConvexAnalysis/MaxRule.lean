@@ -35,6 +35,7 @@ of all `f i` and continuity at `x`.
 * `ConvexAnalysis.HasSubgradientAt.iSup` and
   `ConvexAnalysis.closedConvexHull_subset_subdifferential_iSup`: the easy inclusion, for any
   family.
+* `ConvexAnalysis.convexHull_eq_image_fin`: Carathéodory's theorem with `finrank + 1` points.
 * `ConvexAnalysis.isCompact_convexHull`: in finite dimension the convex hull of a compact set is
   compact (Carathéodory; [R, Theorem 17.2][R]), used in `ConvexAnalysis.ClarkeGradientLimits`.
   Mathlib has this for finite sets only.
@@ -94,26 +95,19 @@ section ConvexHull
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
 
-/-- In finite dimension the convex hull of a compact set is compact [R, Theorem 17.2][R] (there in
-`ℝⁿ`, here in any finite-dimensional real topological vector space). By Carathéodory's theorem
-[R, Theorem 17.1][R] it is the image of the compact set `Δ × sⁿ⁺¹`, with `n = finrank ℝ E` and
-`Δ` the standard simplex in `ℝⁿ⁺¹`, under `(w, z) ↦ ∑ j, w j • z j`. Mathlib has the case of a
-finite set, `Set.Finite.isCompact_convexHull`; a candidate for Mathlib. -/
-theorem isCompact_convexHull {s : Set E} (hs : IsCompact s) : IsCompact (convexHull ℝ s) := by
+omit [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] in
+/-- **Carathéodory's theorem with a fixed number of points** [R, Theorem 17.1][R]: in a space of
+dimension `n`, the convex hull of a nonempty set `s` is the image of `Δ × sⁿ⁺¹`, with `Δ` the
+standard simplex in `ℝⁿ⁺¹`, under `(w, z) ↦ ∑ j, w j • z j`. Mathlib's
+`eq_pos_convex_span_of_mem_convexHull` gives affinely independent points, at most `n + 1` of
+them; the rest is padding with the weight `0`. -/
+theorem convexHull_eq_image_fin {s : Set E} (hs : s.Nonempty) :
+    convexHull ℝ s = (fun q : (Fin (Module.finrank ℝ E + 1) → ℝ) ×
+        (Fin (Module.finrank ℝ E + 1) → E) ↦ ∑ j, q.1 j • q.2 j) ''
+      ((univ.pi (fun _ ↦ Icc 0 1) ∩ {w | ∑ j, w j = 1}) ×ˢ univ.pi fun _ ↦ s) := by
   classical
-  rcases s.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
-  · simp
+  obtain ⟨p, hp⟩ := hs
   set n := Module.finrank ℝ E + 1
-  let Φ : (Fin n → ℝ) × (Fin n → E) → E := fun q ↦ ∑ j, q.1 j • q.2 j
-  have hΦ : Continuous Φ := continuous_finsetSum _ fun j _ ↦
-    ((continuous_apply j).comp continuous_fst).smul ((continuous_apply j).comp continuous_snd)
-  -- the standard simplex
-  set Δ : Set (Fin n → ℝ) := univ.pi (fun _ ↦ Icc 0 1) ∩ {w | ∑ j, w j = 1}
-  have hT : IsCompact (Δ ×ˢ univ.pi fun _ : Fin n ↦ s) :=
-    ((isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
-      (isClosed_eq (continuous_finsetSum _ fun j _ ↦ continuous_apply j) continuous_const)).prod
-      (isCompact_univ_pi fun _ ↦ hs)
-  suffices h : convexHull ℝ s = Φ '' (Δ ×ˢ univ.pi fun _ : Fin n ↦ s) from h ▸ hT.image hΦ
   refine Subset.antisymm (fun x hx ↦ ?_) ?_
   · obtain ⟨ι, _, z, w, hzs, hai, hw0, hw1, rfl⟩ := eq_pos_convex_span_of_mem_convexHull hx
     have hcard : Fintype.card ι ≤ Fintype.card (Fin n) := by
@@ -147,6 +141,20 @@ theorem isCompact_convexHull {s : Set E} (hs : IsCompact s) : IsCompact (convexH
   · rintro _ ⟨⟨w, z⟩, ⟨hw, hz⟩, rfl⟩
     exact (convex_convexHull ℝ s).sum_mem (fun j _ ↦ (hw.1 j (mem_univ j)).1) hw.2
       fun j _ ↦ subset_convexHull ℝ s (hz j (mem_univ j))
+
+/-- In finite dimension the convex hull of a compact set is compact [R, Theorem 17.2][R] (there in
+`ℝⁿ`, here in any finite-dimensional real topological vector space): by Carathéodory's theorem
+(`ConvexAnalysis.convexHull_eq_image_fin`) it is the image of a compact set. Mathlib has the case
+of a finite set, `Set.Finite.isCompact_convexHull`; a candidate for Mathlib. -/
+theorem isCompact_convexHull {s : Set E} (hs : IsCompact s) : IsCompact (convexHull ℝ s) := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  rw [convexHull_eq_image_fin hne]
+  refine (((isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
+    (isClosed_eq (continuous_finsetSum _ fun j _ ↦ continuous_apply j) continuous_const)).prod
+    (isCompact_univ_pi fun _ ↦ hs)).image ?_
+  exact continuous_finsetSum _ fun j _ ↦
+    ((continuous_apply j).comp continuous_fst).smul ((continuous_apply j).comp continuous_snd)
 
 end ConvexHull
 

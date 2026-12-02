@@ -6,8 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.NonsmoothBackprop
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-public import Mathlib.Analysis.Calculus.Rademacher
+public import ConvexAnalysis.AbsoluteContinuity
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Normed.Operator.Prod
 
@@ -29,17 +28,21 @@ activations, and that it therefore is the derivative almost everywhere.
 
 * `ConvexAnalysis.IsConservativeMap F J`: `J : E → Set (E →L[ℝ] G)` is a conservative mapping
   (conservative Jacobian) for `F : E → G` [BoltePauwels2021, Definition 4][BoltePauwels2021]:
-  `F` is locally Lipschitz, `J` has nonempty values, a closed graph, is locally bounded, and
-  along every absolutely continuous `γ : [0, 1] → E`, for almost every `t`,
-  `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`.
+  `F` is locally Lipschitz, `J` has nonempty values, a closed graph and is locally bounded
+  (`ConvexAnalysis.IsLocallyBoundedClosedGraph`), and along every absolutely continuous
+  `γ : [0, 1] → E`, for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`.
 * `ConvexAnalysis.IsConservativeField f D`: the same for `f : E → ℝ` and `D : E → Set E` on an
-  inner product space, with `⟪v, γ'(t)⟫` [BoltePauwels2021, Definitions 1, 2, Lemma 2]
-  [BoltePauwels2021]; `ConvexAnalysis.isConservativeField_iff_isConservativeMap` relates the two
-  through the Riesz map.
+  inner product space, with `⟪v, γ'(t)⟫`, the characterization
+  [BoltePauwels2021, Lemma 2][BoltePauwels2021];
+  `ConvexAnalysis.isConservativeField_iff_isConservativeMap` relates the two through the Riesz
+  map [BoltePauwels2021, Remark 7][BoltePauwels2021].
 * `ConvexAnalysis.PathDifferentiable f`: `f` has a conservative field
   [BoltePauwels2021, Definition 3][BoltePauwels2021].
-* `ConvexAnalysis.reluField s`: the conservative field of ReLU with `[min s 0, max s 1]` at `0`.
+* `ConvexAnalysis.reluField s`: the conservative field of ReLU with `[min s 0, max s 1]` at `0`;
+  `ConvexAnalysis.spikeField`: a closed-graph field of `0` on `ℝ` that satisfies the chain rule
+  but is not locally bounded.
 * `ConvexAnalysis.backpropJacobians W b σ D n x`,
+  `ConvexAnalysis.paramJacobians x A σ Jx JA D n p`,
   `ConvexAnalysis.paramBackpropJacobians x A σ D n p`: the Jacobian products that
   backpropagation can return when the derivatives of the activations are chosen in sets `D k i`,
   in the input and in a parameter.
@@ -48,81 +51,108 @@ activations, and that it therefore is the derivative almost everywhere.
 
 * `ConvexAnalysis.IsConservativeMap.ae_hasFDerivAt`,
   `ConvexAnalysis.IsConservativeField.ae_hasGradientAt`: **conservative fields are gradients
-  almost everywhere** [BoltePauwels2021, Theorem 1][BoltePauwels2021], for maps as well;
+  almost everywhere** [BoltePauwels2021, Theorem 1][BoltePauwels2021], also for mappings;
   `ConvexAnalysis.IsConservativeField.ae_eq_singleton_gradient`: `D = {∇f}` almost everywhere.
 * `ConvexAnalysis.IsConservativeField.clarkeSubdifferential_subset_convexHull`:
-  **`∂_C f x ⊆ conv (D x)`** and
-  `ConvexAnalysis.IsConservativeField.isConservativeField_clarkeSubdifferential`: `∂_C f` is then
-  conservative [BoltePauwels2021, Corollary 1][BoltePauwels2021]; Fermat's rule `0 ∈ conv (D x)`
-  [Proposition 1];
-  `ConvexAnalysis.pathDifferentiable_iff_isConservativeField_clarkeSubdifferential` and
-  `ConvexAnalysis.IsConservativeField.of_clarkeSubdifferential` [Corollary 2];
-  `ConvexAnalysis.PathDifferentiable.sub_eq_sub_of_subset` [Corollary 3].
+  **`∂_C f x ⊆ conv (D x)`**, and
+  `ConvexAnalysis.IsConservativeField.isConservativeField_clarkeSubdifferential`: `∂_C f` is
+  then conservative [BoltePauwels2021, Corollary 1][BoltePauwels2021]; Fermat's rule
+  `0 ∈ conv (D x)` [BoltePauwels2021, Proposition 1][BoltePauwels2021];
+  `ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential` and
+  `ConvexAnalysis.pathDifferentiable_iff_isConservativeField_clarkeSubdifferential`
+  [BoltePauwels2021, Corollary 2][BoltePauwels2021];
+  `ConvexAnalysis.PathDifferentiable.sub_eq_sub_of_subset`
+  [BoltePauwels2021, Corollary 3][BoltePauwels2021].
 * Examples: `ConvexAnalysis.isConservativeMap_fderiv` and
   `ConvexAnalysis.isConservativeField_gradient` (`C¹`),
   `ConvexAnalysis.isConservativeField_clarkeSubdifferential_of_clarkeRegularAt` (Clarke regular
   functions) and `ConvexAnalysis.isConservativeField_subdifferential_of_convexOn` (convex
-  functions) [Proposition 2 (i), (ii)], `ConvexAnalysis.isConservativeField_of_countable` (fields
-  that are gradients outside a countable set, with any values there),
-  `ConvexAnalysis.isConservativeField_relu`.
-* Calculus: `ConvexAnalysis.IsConservativeMap.comp` (**the chain rule**, [Lemma 5]),
-  `ConvexAnalysis.IsConservativeMap.isConservativeField_comp` (the outer chain rule `A† g`,
-  [Lemma 6]), `ConvexAnalysis.IsConservativeMap.add`, `ConvexAnalysis.IsConservativeField.add`,
-  `ConvexAnalysis.IsConservativeField.sum` ([Corollary 4]),
+  functions) [BoltePauwels2021, Proposition 2 (i), (ii)][BoltePauwels2021],
+  `ConvexAnalysis.isConservativeField_of_countable` (fields that are gradients outside a countable
+  set, with any values there), `ConvexAnalysis.isConservativeField_relu`;
+  `ConvexAnalysis.not_locallyBounded_spikeField`.
+* Calculus: `ConvexAnalysis.IsConservativeMap.comp` (**the chain rule**,
+  [BoltePauwels2021, Lemma 5][BoltePauwels2021]),
+  `ConvexAnalysis.IsConservativeMap.isConservativeField_comp` (the outer chain rule `A† g`, more
+  general than [BoltePauwels2021, Lemma 6][BoltePauwels2021]),
+  `ConvexAnalysis.IsConservativeMap.add`, `ConvexAnalysis.IsConservativeField.add`,
+  `ConvexAnalysis.IsConservativeField.sum` ([BoltePauwels2021, Corollary 4][BoltePauwels2021]),
   `ConvexAnalysis.IsConservativeMap.prodMk`, `ConvexAnalysis.IsConservativeField.neg`,
   `ConvexAnalysis.IsConservativeField.isConservativeField_convexHull` and
-  `ConvexAnalysis.IsConservativeField.mono` ([Remark 3 (e)]); the integral formula
-  `ConvexAnalysis.IsConservativeField.sub_eq_integral` for every selection [Definition 2] and the
-  uniqueness of the potential up to a constant `ConvexAnalysis.IsConservativeField.sub_eq_sub`.
+  `ConvexAnalysis.IsConservativeField.mono`
+  ([BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]); the chain rule on any interval
+  `ConvexAnalysis.IsConservativeMap.ae_hasDerivAt_comp_uIcc`; the integral formula
+  `ConvexAnalysis.IsConservativeField.sub_eq_integral` for every selection
+  [BoltePauwels2021, Definition 2][BoltePauwels2021] and its coordinatewise form for mappings
+  `ConvexAnalysis.IsConservativeMap.sub_eq_integral`; the mean value inequality
+  `ConvexAnalysis.IsConservativeMap.norm_sub_le`; the uniqueness of the potential up to a
+  constant `ConvexAnalysis.IsConservativeField.sub_eq_sub`.
 * `ConvexAnalysis.isConservativeMap_separableActivation`: the diagonal maps with entries in
   conservative fields of the scalar activations are a conservative Jacobian of a separable
-  activation (a case of [Lemma 3]).
+  activation (a case of [BoltePauwels2021, Lemma 3][BoltePauwels2021]).
 * `ConvexAnalysis.isConservativeMap_backpropJacobians`,
   `ConvexAnalysis.backprop_mem_backpropJacobians`: **backpropagation returns an element of a
-  conservative Jacobian of the network** [BoltePauwels2021, Theorem 8, Corollary 6]
-  [BoltePauwels2021], for every choice
-  `σ' k i t ∈ D k i t` in conservative fields `D k i`;
-  `ConvexAnalysis.isConservativeMap_paramBackpropJacobians` in a parameter (weights and biases);
+  conservative Jacobian of the network**, for every choice `σ' k i t ∈ D k i t` in conservative
+  fields `D k i` (the special case of [BoltePauwels2021, Theorem 8][BoltePauwels2021] for layered
+  networks, vector-valued); `ConvexAnalysis.isConservativeMap_paramJacobians` and
+  `ConvexAnalysis.isConservativeMap_paramBackpropJacobians` in a parameter, and
+  `ConvexAnalysis.isConservativeMap_layeredNetwork_param` for weights and biases;
   `ConvexAnalysis.ae_hasFDerivAt_backprop_of_isConservativeField` and
   `ConvexAnalysis.ae_hasFDerivAt_paramBackprop_of_isConservativeField`: hence backpropagation is
-  the derivative almost everywhere [Corollaries 5, 6], without definability;
+  the derivative almost everywhere (Theorem 1 with Theorem 8, which needs no definability;
+  definability gives the manifold description of
+  [BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021]);
+  `ConvexAnalysis.isConservativeField_comp_layeredNetwork`,
+  `ConvexAnalysis.ae_hasGradientAt_comp_layeredNetwork_of_isConservativeField` and
+  `ConvexAnalysis.comp_layeredNetwork_sub_eq_integral` for a loss (Corollary 6);
   `ConvexAnalysis.isConservativeMap_backpropJacobians_relu` for ReLU and every `relu' 0 = s`.
-* `ConvexAnalysis.ReluSubReluNeg.backprop_mem_backpropJacobians`,
-  `ConvexAnalysis.ReluSubReluNeg.adjoint_backprop_mem_conservativeField`: for the network
+* `ConvexAnalysis.ReluSubReluNeg.two_mul_smul_id_mem_backpropJacobians`,
+  `ConvexAnalysis.ReluSubReluNeg.two_mul_smul_single_mem_lossField`: for the network
   `x ↦ relu x - relu (-x) = x`, the output `2 s` of backpropagation lies in a conservative
   Jacobian of the identity for every `s`, and for the loss `v ↦ v 0` the output `2 s e₀` lies in a
-  conservative field of the loss but in Clarke's generalized gradient `{e₀}` only for `s = 1 / 2`.
+  conservative field of the loss, but in Clarke's generalized gradient `{e₀}` only for
+  `s = 1 / 2`.
 
 ## Implementation notes
 
-The definitions follow the chain-rule characterization [BoltePauwels2021, Lemma 2] and the
-definition of conservative mappings [BoltePauwels2021, Definition 4]; the chain-rule form is also
-the one recalled in [BoltePauwels2020, Definition 7][BoltePauwels2020]. Closed graph, nonempty
-values and local boundedness are required of conservative mappings as of conservative fields
-(Definition 4 does not repeat these standing assumptions of Section 2); Theorem 1 for mappings
-uses them. The
-original definition of a conservative field through vanishing circulations
-`∫₀¹ max_{v ∈ D (γ t)} ⟪γ' t, v⟫ dt = 0` along loops, with a potential defined by integration
-[BoltePauwels2021, Definitions 1, 2], is equivalent by [BoltePauwels2021, Lemma 2] (for locally
-bounded `D`, and potentials of conservative fields are locally Lipschitz [Remark 3 (d)]); the
-direction from the chain rule to the integral formula is
-`ConvexAnalysis.IsConservativeField.sub_eq_integral`, the converse (which needs measurable
-selections) is not formalized. Compactness of the values follows from the closed graph and local
-boundedness in finite dimension (`ConvexAnalysis.IsConservativeField.isCompact`). Curves are
-functions `γ : ℝ → E` absolutely continuous on `[0, 1]` in the sense of Mathlib's
-`AbsolutelyContinuousOnInterval`; the chain rule is stated with `deriv γ t`, which is the
-derivative of `γ` at almost every `t`
-(`ConvexAnalysis.AbsolutelyContinuousOnInterval.ae_hasDerivAt`).
+The definitions are the chain-rule characterization [BoltePauwels2021, Lemma 2][BoltePauwels2021]
+and [BoltePauwels2021, Definition 4][BoltePauwels2021]; the chain-rule form is also the one
+recalled in [BoltePauwels2020, Definition 7][BoltePauwels2020]. Nonempty values, a closed graph
+and local boundedness (`ConvexAnalysis.IsLocallyBoundedClosedGraph`) are added hypotheses: they
+are those of Lemma 2, Theorem 1 uses them, and without them `J ≡ ∅` would be conservative.
+Definition 4 asks only for the chain rule and a locally Lipschitz `F`.
+[BoltePauwels2021, Definition 1][BoltePauwels2021] (vanishing circulations
+`∫₀¹ max_{v ∈ D (γ t)} ⟪γ' t, v⟫ dt = 0` along loops, closed graph, nonempty compact values) does
+not imply local boundedness: `ConvexAnalysis.spikeField` (`{0, n + 1}` at `1 / (n + 1)`, `{0}`
+elsewhere) has a closed graph and compact values and satisfies the chain rule for the zero
+function, hence has vanishing circulations, but is not locally bounded at `0`
+(`ConvexAnalysis.not_locallyBounded_spikeField`).
+[BoltePauwels2021, Remark 3 (d)][BoltePauwels2021] states that conservative fields are locally
+bounded, citing another paper. So `IsConservativeField` is in
+general strictly stronger than Definitions 1 and 2; the class of potentials is the same, since
+path differentiability is characterized by the chain rule for `∂_C f`, which is locally bounded
+(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`). The
+integral formula along curves follows from the chain rule
+(`ConvexAnalysis.IsConservativeField.sub_eq_integral`); the converse, from circulations to the
+chain rule, needs measurable selections and is not formalized.
+
+The definitions are meant for finite dimension: curves are functions `γ : ℝ → E` absolutely
+continuous on `[0, 1]` in the sense of Mathlib's `AbsolutelyContinuousOnInterval`, and the chain
+rule is stated with `deriv γ t`, which in finite dimension is the derivative of `γ` at almost
+every `t` (`ConvexAnalysis.AbsolutelyContinuousOnInterval.ae_hasDerivAt`); in infinite dimension
+the junk value `0` of `deriv` would make the chain rule unreasonably strong. Curves on any
+interval reduce to `[0, 1]` by an increasing affine reparametrization
+(`ConvexAnalysis.IsConservativeMap.ae_hasDerivAt_comp_uIcc`).
 
 Theorem 1 is proved as by Bolte and Pauwels, along lines: on every line in a direction `v`,
-the chain rule along the segments gives the derivative `A v` of `F` at almost every point for
-every `A ∈ J`; the set of points where this holds or `F` is not differentiable is measurable (the
+the chain rule along segments gives the derivative `A v` of `F` at almost every point for every
+`A ∈ J`; the set of points where this holds or `F` is not differentiable is measurable (the
 closed graph and local boundedness make `{(x, w) | ∃ A ∈ J x, ε ≤ ‖A v - w‖}` closed,
 `ConvexAnalysis.isClosed_setOf_exists_le_norm_sub`), so Mathlib's disintegration of Haar measure
 along lines (`MeasureTheory.ae_mem_of_ae_add_linearMap_mem`) and Rademacher's theorem finish the
-proof over a basis. No measurable selection theorem is needed. Closed graphs of sums, products
-and convex hulls are closed projections of closed sets with locally bounded fibres
-(`ConvexAnalysis.isClosed_image_fst_of_isBounded`).
+proof over a basis. No measurable selection theorem is needed. Closed graphs and local
+boundedness of sums, products, compositions and convex hulls follow from
+`ConvexAnalysis.IsLocallyBoundedClosedGraph.image2` (in `Hemicontinuity.lean`).
 
 Corollary 2, (ii) ⇒ (i): Bolte and Pauwels prove it with a chain rule from the literature on
 "fonctions saines"; here it follows from Theorem 1 and Rademacher's theorem, which give
@@ -133,12 +163,12 @@ For networks the scalar activations `σ k i` have conservative fields `D k i` on
 this is `ConvexAnalysis.reluField s`, which must contain `0` and `1` at the kink (closed graph)
 and may contain any further values. The conservative Jacobian of the network is
 `ConvexAnalysis.backpropJacobians`, the set of `ConvexAnalysis.jacobianProduct W d n` over the
-admissible diagonal values; it is built by the chain rule and need not be convex (Remark 10 of
-Bolte and Pauwels). The almost-everywhere statements complement those of
-`NonsmoothBackprop.lean`: there the activations have countably many kinks and the choices are the
-derivative off the kinks; here the activations are path differentiable and the choices lie in
-conservative fields. Taking `D k i = ∂_C (σ k i)` is allowed exactly for path differentiable
-activations (Corollary 2), for example convex or Clarke regular ones.
+admissible diagonal values; it is built by the chain rule and need not be convex
+([BoltePauwels2021, Remark 10][BoltePauwels2021]). The almost-everywhere statements complement
+those of `NonsmoothBackprop.lean`: there the activations have countably many kinks and the
+choices are the derivative off the kinks; here the activations are path differentiable and the
+choices lie in conservative fields. Taking `D k i = ∂_C (σ k i)` is allowed exactly for path
+differentiable activations (Corollary 2), for example convex or Clarke regular ones.
 
 Mathlib has absolutely continuous functions on intervals with the fundamental theorem of calculus
 and composition with Lipschitz maps, Rademacher's theorem and the disintegration of Haar measure
@@ -146,13 +176,17 @@ along lines, but no conservative fields, path differentiability, or chain rule a
 continuous curves; no open pull request covers them (searched on 2026-12-02 for "conservative
 field", "path differentiable", "absolutely continuous curve", "chain rule absolutely continuous",
 "AbsolutelyContinuousOnInterval"; the open PR #44098 adds a translation lemma for absolute
-continuity on intervals). Not formalized: the equivalence with the circulation definition (see
-above), the general componentwise aggregation [Lemma 3] and its converse [Lemma 4] for arbitrary
-rows, Proposition 2 (iii), (iv) (prox-regular and definable functions), Section 4 (variational
-stratification, the nonsmooth Morse–Sard theorem and the Kurdyka–Łojasiewicz inequality for
-conservative fields), the description of the exceptional set as a finite union of manifolds
-[Corollaries 5, 6], general programs with arbitrary computational graphs [Theorem 8], and
-stochastic gradient methods [Section 6].
+continuity on intervals). Not formalized: the converse direction of the equivalence with the
+circulation definition (see above), the general componentwise aggregation
+[BoltePauwels2021, Lemma 3][BoltePauwels2021] and its converse
+[BoltePauwels2021, Lemma 4][BoltePauwels2021] for arbitrary rows,
+[BoltePauwels2021, Proposition 2 (iii), (iv)][BoltePauwels2021] (prox-regular and definable
+functions), Section 4 of [BoltePauwels2021] (variational stratification, the nonsmooth
+Morse–Sard theorem and the Kurdyka–Łojasiewicz inequality for conservative fields), the
+description of the exceptional set as a finite union of manifolds
+[BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021], general programs with arbitrary
+computational graphs [BoltePauwels2021, Theorem 8][BoltePauwels2021], and stochastic gradient
+methods (Section 6 of [BoltePauwels2021]).
 
 ## References
 
@@ -160,8 +194,8 @@ The numbers of results of [BoltePauwels2021] are those of the journal version.
 
 * [J. Bolte, E. Pauwels, *Conservative set valued fields, automatic differentiation, stochastic
   gradient methods and deep learning*][BoltePauwels2021], Math. Program. 188 (2021),
-  Definitions 1–4, Lemmas 2, 3, 5, 6, Theorems 1, 8, Corollaries 1–6, Propositions 1, 2,
-  Remark 3.
+  Definitions 1–4, Lemmas 2–6, Theorems 1, 8, Corollaries 1–6, Propositions 1, 2,
+  Remarks 3, 7, 10, Section 5.2, (20).
 * [J. Bolte, E. Pauwels, *A mathematical model for automatic differentiation in machine
   learning*][BoltePauwels2020], NeurIPS 2020, Definition 7; arXiv:2006.02080.
 * [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Theorem 2.5.1.
@@ -179,69 +213,6 @@ open scoped InnerProductSpace NNReal Gradient Pointwise
 
 namespace ConvexAnalysis
 
-/-! ### Closed projections -/
-
-section Projection
-
-/-- The projection of a closed set `S ⊆ X × Y` to `X` is closed if near every point of `X` the
-fibres of `S` lie in a common compact set. -/
-theorem isClosed_image_fst_of_isCompact {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    {S : Set (X × Y)} (hS : IsClosed S)
-    (hb : ∀ x, ∃ U ∈ 𝓝 x, ∃ K, IsCompact K ∧ ∀ p ∈ S, p.1 ∈ U → p.2 ∈ K) :
-    IsClosed (Prod.fst '' S) := by
-  refine isClosed_of_closure_subset fun x hx ↦ ?_
-  obtain ⟨U, hU, K, hK, hSK⟩ := hb x
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let T : Set (X × K) := {p | (p.1, (p.2 : Y)) ∈ S}
-  have hT : IsClosed T :=
-    hS.preimage (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
-  have hTc : IsClosed (Prod.fst '' T) := isClosedMap_fst_of_compactSpace _ hT
-  have hx' : x ∈ closure (Prod.fst '' T) := by
-    rw [mem_closure_iff_nhds] at hx ⊢
-    intro t ht
-    obtain ⟨_, ⟨hzt, hzU⟩, p, hp, rfl⟩ := hx (t ∩ U) (inter_mem ht hU)
-    exact ⟨p.1, hzt, (p.1, ⟨p.2, hSK p hp hzU⟩), hp, rfl⟩
-  obtain ⟨p, hp, rfl⟩ := hTc.closure_subset hx'
-  exact ⟨(p.1, p.2), hp, rfl⟩
-
-/-- The projection of a closed set `S ⊆ X × Y` to `X`, for `Y` a proper metric space, is closed if
-near every point of `X` the fibres of `S` are uniformly bounded. -/
-theorem isClosed_image_fst_of_isBounded {X Y : Type*} [TopologicalSpace X] [PseudoMetricSpace Y]
-    [ProperSpace Y] {S : Set (X × Y)}
-    (hS : IsClosed S) (hb : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded {y | ∃ x' ∈ U, (x', y) ∈ S}) :
-    IsClosed (Prod.fst '' S) :=
-  isClosed_image_fst_of_isCompact hS fun x ↦ by
-    obtain ⟨U, hU, hB⟩ := hb x
-    exact ⟨U, hU, _, hB.isCompact_closure, fun p hp hpU ↦ subset_closure ⟨p.1, hpU, hp⟩⟩
-
-end Projection
-
-/-! ### Absolutely continuous curves -/
-
-section Curves
-
-variable {E G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup G] {a b : ℝ}
-
-/-- A locally Lipschitz map after an absolutely continuous curve is absolutely continuous. -/
-theorem _root_.LocallyLipschitz.comp_absolutelyContinuousOnInterval {F : E → G}
-    (hF : LocallyLipschitz F) {γ : ℝ → E} (hγ : AbsolutelyContinuousOnInterval γ a b) :
-    AbsolutelyContinuousOnInterval (F ∘ γ) a b := by
-  have hc : IsCompact (γ '' uIcc a b) := isCompact_uIcc.image_of_continuousOn hγ.continuousOn
-  obtain ⟨K, hK⟩ := (hF.locallyLipschitzOn (s := γ '' uIcc a b)).exists_lipschitzOnWith_of_compact
-    hc
-  exact hK.comp_absolutelyContinuousOnInterval (mapsTo_image _ _) hγ
-
-/-- An absolutely continuous curve in a finite-dimensional space is differentiable almost
-everywhere on its interval. -/
-theorem AbsolutelyContinuousOnInterval.ae_hasDerivAt [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {γ : ℝ → E}
-    (hγ : AbsolutelyContinuousOnInterval γ a b) :
-    ∀ᵐ t, t ∈ uIcc a b → HasDerivAt γ (deriv γ t) t := by
-  filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
-  exact (ht hmem).hasDerivAt
-
-end Curves
-
 /-! ### Definitions -/
 
 section Definitions
@@ -250,34 +221,31 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   [NormedSpace ℝ G]
 
 /-- A **conservative mapping** (conservative Jacobian) `J` for `F : E → G`
-[BoltePauwels2021, Definition 4][BoltePauwels2021]: `F` is locally Lipschitz, `J` has nonempty
-values, a closed graph and is locally bounded, and along every absolutely continuous curve
-`γ : [0, 1] → E`, for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`. -/
-structure IsConservativeMap (F : E → G) (J : E → Set (E →L[ℝ] G)) : Prop where
+[BoltePauwels2021, Definition 4][BoltePauwels2021]: `F` is locally Lipschitz and along every
+absolutely continuous curve `γ : [0, 1] → E`, for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for
+every `A ∈ J (γ t)`. In addition `J` has nonempty values, a closed graph and is locally bounded
+(`ConvexAnalysis.IsLocallyBoundedClosedGraph`): Definition 4 does not ask for this, and without
+it `J ≡ ∅` would be conservative for every locally Lipschitz `F`; these are the hypotheses of
+[BoltePauwels2021, Lemma 2][BoltePauwels2021], and Theorem 1
+(`ConvexAnalysis.IsConservativeMap.ae_hasFDerivAt`) uses them. The definition is meant for finite
+dimension, where `deriv γ t` is the derivative of `γ` at almost every `t`. -/
+structure IsConservativeMap (F : E → G) (J : E → Set (E →L[ℝ] G)) : Prop
+    extends IsLocallyBoundedClosedGraph J where
   /-- `F` is locally Lipschitz. -/
   locallyLipschitz : LocallyLipschitz F
-  /-- The values are nonempty. -/
-  nonempty : ∀ x, (J x).Nonempty
-  /-- The graph is closed. -/
-  isClosed_graph : IsClosed {p : E × (E →L[ℝ] G) | p.2 ∈ J p.1}
-  /-- `J` is locally bounded. -/
-  locallyBounded : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, J y)
   /-- The chain rule along absolutely continuous curves. -/
   hasDerivAt_comp : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
     ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ A ∈ J (γ t), HasDerivAt (F ∘ γ) (A (deriv γ t)) t
 
 variable {F : E → G} {J J' : E → Set (E →L[ℝ] G)}
 
-/-- A smaller closed-graph map with nonempty values is conservative as well. -/
+/-- A smaller closed-graph map with nonempty values is conservative as well
+[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021] (there for fields). -/
 theorem IsConservativeMap.mono (h : IsConservativeMap F J) (hne : ∀ x, (J' x).Nonempty)
     (hcl : IsClosed {p : E × (E →L[ℝ] G) | p.2 ∈ J' p.1}) (hsub : ∀ x, J' x ⊆ J x) :
     IsConservativeMap F J' where
+  toIsLocallyBoundedClosedGraph := h.toIsLocallyBoundedClosedGraph.mono hne hcl hsub
   locallyLipschitz := h.locallyLipschitz
-  nonempty := hne
-  isClosed_graph := hcl
-  locallyBounded x := by
-    obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-    exact ⟨U, hU, hB.subset (iUnion₂_mono fun y _ ↦ hsub y)⟩
   hasDerivAt_comp γ hγ := by
     filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem A hA
     exact ht hmem A (hsub _ hA)
@@ -288,12 +256,9 @@ theorem IsConservativeMap.congr (h : IsConservativeMap F J) (hJ : ∀ x, J x = J
   funext hJ ▸ h
 
 /-- The values of a conservative mapping are compact. -/
-theorem IsConservativeMap.isCompact [FiniteDimensional ℝ E] [FiniteDimensional ℝ G]
-    (h : IsConservativeMap F J) (x : E) : IsCompact (J x) := by
-  obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-  refine Metric.isCompact_of_isClosed_isBounded ?_
-    (hB.subset (subset_biUnion_of_mem (u := J) (mem_of_mem_nhds hU)))
-  exact h.isClosed_graph.preimage (Continuous.prodMk_right x)
+theorem IsConservativeMap.isCompact [ProperSpace (E →L[ℝ] G)] (h : IsConservativeMap F J)
+    (x : E) : IsCompact (J x) :=
+  h.toIsLocallyBoundedClosedGraph.isCompact x
 
 end Definitions
 
@@ -301,19 +266,22 @@ section FieldDefinitions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- A **conservative field** `D` for `f : E → ℝ` [BoltePauwels2021, Definitions 1, 2, Lemma 2]
-[BoltePauwels2021]: `f` is locally Lipschitz, `D` has nonempty values, a closed graph and is locally
-bounded, and along every absolutely continuous curve `γ : [0, 1] → E`, for almost every `t`,
-`(f ∘ γ)'(t) = ⟪v, γ'(t)⟫` for every `v ∈ D (γ t)`. -/
-structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop where
+/-- A **conservative field** `D` for `f : E → ℝ`: `f` is locally Lipschitz and along every
+absolutely continuous curve `γ : [0, 1] → E`, for almost every `t`, `(f ∘ γ)'(t) = ⟪v, γ'(t)⟫`
+for every `v ∈ D (γ t)`, and `D` has nonempty values, a closed graph and is locally bounded. This
+is the chain-rule characterization [BoltePauwels2021, Lemma 2][BoltePauwels2021], whose
+hypotheses include local boundedness. It is strictly stronger than
+[BoltePauwels2021, Definitions 1, 2][BoltePauwels2021] (vanishing circulations, closed graph,
+nonempty compact values), which do not imply local boundedness: the field
+`ConvexAnalysis.spikeField` of the zero function satisfies the chain rule but is not locally
+bounded (`ConvexAnalysis.not_locallyBounded_spikeField`). The class of potentials is the same:
+`ConvexAnalysis.PathDifferentiable` agrees with path differentiability of Bolte and Pauwels, as
+both are characterized by the chain rule for `∂_C f`
+(`ConvexAnalysis.pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential`). -/
+structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop
+    extends IsLocallyBoundedClosedGraph D where
   /-- `f` is locally Lipschitz. -/
   locallyLipschitz : LocallyLipschitz f
-  /-- The values are nonempty. -/
-  nonempty : ∀ x, (D x).Nonempty
-  /-- The graph is closed. -/
-  isClosed_graph : IsClosed {p : E × E | p.2 ∈ D p.1}
-  /-- `D` is locally bounded. -/
-  locallyBounded : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y)
   /-- The chain rule along absolutely continuous curves. -/
   hasDerivAt_comp : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
     ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t
@@ -323,59 +291,134 @@ structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop where
 def PathDifferentiable (f : E → ℝ) : Prop :=
   ∃ D, IsConservativeField f D
 
+variable {f : E → ℝ} {D D' : E → Set E}
+
+/-- A smaller closed-graph field with nonempty values is conservative as well
+[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]. -/
+theorem IsConservativeField.mono (h : IsConservativeField f D) (hne : ∀ x, (D' x).Nonempty)
+    (hcl : IsClosed {p : E × E | p.2 ∈ D' p.1}) (hsub : ∀ x, D' x ⊆ D x) :
+    IsConservativeField f D' where
+  toIsLocallyBoundedClosedGraph := h.toIsLocallyBoundedClosedGraph.mono hne hcl hsub
+  locallyLipschitz := h.locallyLipschitz
+  hasDerivAt_comp γ hγ := by
+    filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem v hv
+    exact ht hmem v (hsub _ hv)
+
+/-- Conservativity only depends on the values. -/
+theorem IsConservativeField.congr (h : IsConservativeField f D) (hD : ∀ x, D x = D' x) :
+    IsConservativeField f D' :=
+  funext hD ▸ h
+
+/-- The values of a conservative field are compact. -/
+theorem IsConservativeField.isCompact [ProperSpace E] (h : IsConservativeField f D) (x : E) :
+    IsCompact (D x) :=
+  h.toIsLocallyBoundedClosedGraph.isCompact x
+
+/-- The negative of a conservative field is conservative for `-f`. -/
+theorem IsConservativeField.neg [ProperSpace E] (h : IsConservativeField f D) :
+    IsConservativeField (-f) (fun x ↦ -D x) where
+  toIsLocallyBoundedClosedGraph := by
+    have h' := h.toIsLocallyBoundedClosedGraph.image (fun v ↦ -v) continuous_neg
+    simpa only [image_neg_eq_neg] using h'
+  locallyLipschitz := (LipschitzWith.id.neg (α := ℝ)).locallyLipschitz.comp h.locallyLipschitz
+  hasDerivAt_comp γ hγ := by
+    filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem v hv
+    have := (ht hmem (-v) hv).neg
+    rw [inner_neg_left, neg_neg] at this
+    exact this
+
 end FieldDefinitions
 
 section Bridge
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → ℝ} {D : E → Set E}
 
-/-- A conservative field is a conservative mapping through the Riesz map, and conversely. -/
+/-- A conservative field is a conservative mapping through the Riesz map, and conversely
+[BoltePauwels2021, Remark 7][BoltePauwels2021]. -/
 theorem isConservativeField_iff_isConservativeMap :
     IsConservativeField f D ↔ IsConservativeMap f (fun x ↦ toDual ℝ E '' D x) := by
-  let h : E × E ≃ₜ E × StrongDual ℝ E :=
-    (Homeomorph.refl E).prodCongr (toDual ℝ E).toHomeomorph
-  have hg : {p : E × StrongDual ℝ E | p.2 ∈ toDual ℝ E '' D p.1} =
-      h.symm ⁻¹' {p : E × E | p.2 ∈ D p.1} := by
-    ext p
-    change p.2 ∈ toDual ℝ E '' D p.1 ↔ (toDual ℝ E).symm p.2 ∈ D p.1
-    constructor
-    · rintro ⟨v, hv, he⟩
-      rwa [← he, LinearIsometryEquiv.symm_apply_apply]
-    · exact fun hp ↦ ⟨_, hp, LinearIsometryEquiv.apply_symm_apply _ _⟩
-  have hb : ∀ U : Set E, Bornology.IsBounded (⋃ y ∈ U, toDual ℝ E '' D y) ↔
-      Bornology.IsBounded (⋃ y ∈ U, D y) := by
-    intro U
-    simp only [isBounded_iff_forall_norm_le, mem_iUnion, mem_image, exists_prop]
-    constructor
-    · rintro ⟨C, hC⟩
-      exact ⟨C, fun v ⟨y, hy, hv⟩ ↦ by
-        simpa using hC (toDual ℝ E v) ⟨y, hy, v, hv, rfl⟩⟩
-    · rintro ⟨C, hC⟩
-      exact ⟨C, fun _ ⟨y, hy, v, hv, he⟩ ↦ by
-        rw [← he, LinearIsometryEquiv.norm_map]
-        exact hC v ⟨y, hy, hv⟩⟩
   constructor
   · intro hD
-    refine ⟨hD.locallyLipschitz, fun x ↦ (hD.nonempty x).image _, ?_, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
-    · rw [hg]
-      exact hD.isClosed_graph.preimage h.symm.continuous
-    · obtain ⟨U, hU, hB⟩ := hD.locallyBounded x
-      exact ⟨U, hU, (hb U).2 hB⟩
-    · filter_upwards [hD.hasDerivAt_comp γ hγ] with t ht hmem
-      rintro _ ⟨v, hv, rfl⟩
-      exact ht hmem v hv
+    refine ⟨hD.toIsLocallyBoundedClosedGraph.image _ (toDual ℝ E).continuous,
+      hD.locallyLipschitz, fun γ hγ ↦ ?_⟩
+    filter_upwards [hD.hasDerivAt_comp γ hγ] with t ht hmem
+    rintro _ ⟨v, hv, rfl⟩
+    exact ht hmem v hv
   · intro hJ
-    refine ⟨hJ.locallyLipschitz, fun x ↦ (hJ.nonempty x).of_image, ?_, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
-    · have hc := hJ.isClosed_graph.preimage h.continuous
-      rw [hg] at hc
-      simpa only [← preimage_comp, Homeomorph.symm_comp_self, preimage_id] using hc
-    · obtain ⟨U, hU, hB⟩ := hJ.locallyBounded x
-      exact ⟨U, hU, (hb U).1 hB⟩
+    have hD : ∀ x, D x = (toDual ℝ E).symm '' (toDual ℝ E '' D x) := fun x ↦ by
+      rw [image_image]
+      simp
+    refine ⟨?_, hJ.locallyLipschitz, fun γ hγ ↦ ?_⟩
+    · have h' := hJ.toIsLocallyBoundedClosedGraph.image _ (toDual ℝ E).symm.continuous
+      exact (funext hD).symm ▸ h'
     · filter_upwards [hJ.hasDerivAt_comp γ hγ] with t ht hmem v hv
       exact ht hmem _ ⟨v, hv, rfl⟩
 
 end Bridge
+
+/-! ### Curves on any interval -/
+
+section Interval
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {F : E → G} {J : E → Set (E →L[ℝ] G)}
+
+/-- **The chain rule along curves on any interval**: if `J` is conservative for `F` and `γ` is
+absolutely continuous on `uIcc a b`, then for almost every `t ∈ uIcc a b`,
+`(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`. By an affine reparametrization
+(`ConvexAnalysis.AbsolutelyContinuousOnInterval.comp_mul_add`). -/
+theorem IsConservativeMap.ae_hasDerivAt_comp_uIcc (h : IsConservativeMap F J) {γ : ℝ → E}
+    {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b) :
+    ∀ᵐ t, t ∈ uIcc a b → ∀ A ∈ J (γ t), HasDerivAt (F ∘ γ) (A (deriv γ t)) t := by
+  wlog hab : a ≤ b generalizing a b
+  · simpa [uIcc_comm] using this hγ.symm (le_of_not_ge hab)
+  rcases hab.eq_or_lt with rfl | hab
+  · have h₀ : ∀ᵐ t ∂volume, t ≠ a := by simp [ae_iff, measure_singleton]
+    filter_upwards [h₀] with t ht hmem
+    simp [ht] at hmem
+  set c := b - a with hc
+  have hc0 : 0 < c := sub_pos.2 hab
+  have hγ' : AbsolutelyContinuousOnInterval (fun s ↦ γ (c * s + a)) 0 1 :=
+    AbsolutelyContinuousOnInterval.comp_mul_add hc0 (by simpa [hc] using hγ)
+  have h1 := (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hc0.ne')).ae
+    (h.hasDerivAt_comp _ hγ')
+  have h2 := (measurePreserving_sub_right volume a).quasiMeasurePreserving.ae h1
+  filter_upwards [h2, AbsolutelyContinuousOnInterval.ae_hasDerivAt hγ] with t ht hd hmem A hA
+  have hmem' : t ∈ Icc a b := by rwa [uIcc_of_le hab.le] at hmem
+  have hs : c * (c⁻¹ • (t - a)) + a = t := by
+    rw [smul_eq_mul]
+    field_simp
+    ring
+  have hs' : c⁻¹ • (t - a) ∈ Icc (0 : ℝ) 1 := by
+    rw [smul_eq_mul]
+    refine ⟨by have := hmem'.1; positivity, ?_⟩
+    rw [inv_mul_le_one₀ hc0]
+    linarith [hmem'.2]
+  have hdγ := hd hmem
+  have hγs : HasDerivAt (fun s ↦ γ (c * s + a)) (c • deriv γ t) (c⁻¹ • (t - a)) := by
+    have hl : HasDerivAt (fun s : ℝ ↦ c * s + a) c (c⁻¹ • (t - a)) := by
+      simpa using ((hasDerivAt_id _).const_mul c).add_const a
+    have hdγ' : HasDerivAt γ (deriv γ t) ((fun s : ℝ ↦ c * s + a) (c⁻¹ • (t - a))) := by
+      show HasDerivAt γ (deriv γ t) (c * (c⁻¹ • (t - a)) + a)
+      rw [hs]
+      exact hdγ
+    exact hdγ'.scomp (c⁻¹ • (t - a)) hl
+  have hA' : A ∈ J ((fun s ↦ γ (c * s + a)) (c⁻¹ • (t - a))) := by
+    simpa only [hs] using hA
+  have h3 := ht hs' A hA'
+  rw [hγs.deriv, map_smul] at h3
+  have hl : HasDerivAt (fun t : ℝ ↦ c⁻¹ • (t - a)) c⁻¹ t := by
+    simpa [smul_eq_mul] using ((hasDerivAt_id t).sub_const a).const_mul c⁻¹
+  have h4 := h3.scomp t hl
+  rw [smul_smul, inv_mul_cancel₀ hc0.ne', one_smul] at h4
+  refine h4.congr_of_eventuallyEq (Eventually.of_forall fun u ↦ ?_)
+  simp only [Function.comp_apply, smul_eq_mul]
+  congr 2
+  field_simp
+  ring
+
+end Interval
 
 /-! ### Conservative mappings are derivatives almost everywhere -/
 
@@ -386,33 +429,15 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
   {F : E → G} {J : E → Set (E →L[ℝ] G)}
 
-/-- **Rademacher's theorem** for locally Lipschitz maps between finite-dimensional spaces. -/
-theorem ae_differentiableAt_of_locallyLipschitz (hF : LocallyLipschitz F) :
-    ∀ᵐ x ∂μ, DifferentiableAt ℝ F x := by
-  rw [ae_iff]
-  refine measure_null_of_locally_null _ fun x _ ↦ ?_
-  obtain ⟨K, t, ht, hK⟩ := hF x
-  refine ⟨{y | ¬DifferentiableAt ℝ F y} ∩ interior t,
-    inter_mem_nhdsWithin _ (interior_mem_nhds.2 ht), ?_⟩
-  have h := hK.ae_differentiableWithinAt_of_mem (μ := μ)
-  rw [ae_iff] at h
-  refine measure_mono_null (fun y hy ↦ ?_) h
-  obtain ⟨hy1, hy2⟩ := hy
-  simp only [mem_ofPred_eq] at hy1 ⊢
-  exact fun h' ↦ hy1 ((h' (interior_subset hy2)).differentiableAt
-    (mem_interior_iff_mem_nhds.1 hy2))
-
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For a map with closed graph and locally bounded values, the pairs `(x, w)` with
 `ε ≤ ‖A v - w‖` for some `A ∈ J x` form a closed set. -/
-theorem isClosed_setOf_exists_le_norm_sub
-    (hcl : IsClosed {p : E × (E →L[ℝ] G) | p.2 ∈ J p.1})
-    (hlb : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, J y)) (v : E) (ε : ℝ) :
+theorem isClosed_setOf_exists_le_norm_sub (h : IsLocallyBoundedClosedGraph J) (v : E) (ε : ℝ) :
     IsClosed {p : E × G | ∃ A ∈ J p.1, ε ≤ ‖A v - p.2‖} := by
   let S : Set ((E × G) × (E →L[ℝ] G)) := {q | q.2 ∈ J q.1.1 ∧ ε ≤ ‖q.2 v - q.1.2‖}
   have hS : IsClosed S := by
     have h1 : Continuous fun q : (E × G) × (E →L[ℝ] G) ↦ ‖q.2 v - q.1.2‖ := by fun_prop
-    exact (hcl.preimage (f := fun q : (E × G) × (E →L[ℝ] G) ↦ (q.1.1, q.2))
+    exact (h.isClosed_graph.preimage (f := fun q : (E × G) × (E →L[ℝ] G) ↦ (q.1.1, q.2))
       (by fun_prop)).inter (isClosed_le continuous_const h1)
   have he : Prod.fst '' S = {p : E × G | ∃ A ∈ J p.1, ε ≤ ‖A v - p.2‖} := by
     ext p
@@ -423,44 +448,31 @@ theorem isClosed_setOf_exists_le_norm_sub
       exact ⟨(p, A), hA, rfl⟩
   rw [← he]
   refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-  obtain ⟨U, hU, hB⟩ := hlb p.1
+  obtain ⟨U, hU, hB⟩ := h.locallyBounded p.1
   refine ⟨Prod.fst ⁻¹' U, continuous_fst.continuousAt.preimage_mem_nhds hU, hB.subset ?_⟩
   rintro A ⟨p', hp', hA, -⟩
   exact mem_iUnion₂.2 ⟨p'.1, hp', hA⟩
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ G] [MeasurableSpace E] [BorelSpace E] in
+omit [FiniteDimensional ℝ G] [MeasurableSpace E] [BorelSpace E] in
 /-- Along every line, a conservative mapping gives the derivative: for every `p` and almost every
 `t`, `s ↦ F (p + s • v)` has the derivative `A v` at `t` for every `A ∈ J (p + t • v)`. -/
-theorem IsConservativeMap.ae_hasDerivAt_line [FiniteDimensional ℝ E]
-    (h : IsConservativeMap F J) (p v : E) :
+theorem IsConservativeMap.ae_hasDerivAt_line (h : IsConservativeMap F J) (p v : E) :
     ∀ᵐ t : ℝ, ∀ A ∈ J (p + t • v), HasDerivAt (fun s ↦ F (p + s • v)) (A v) t := by
-  have hline : ∀ q : E, ∀ᵐ s : ℝ, s ∈ Icc (0 : ℝ) 1 →
-      ∀ A ∈ J (q + s • v), HasDerivAt (fun s ↦ F (q + s • v)) (A v) s := by
-    intro q
-    have hγ : AbsolutelyContinuousOnInterval (fun s : ℝ ↦ q + s • v) 0 1 :=
-      ContDiffOn.absolutelyContinuousOnInterval (by fun_prop)
-    filter_upwards [h.hasDerivAt_comp _ hγ] with s hs hmem A hA
-    have hd : deriv (fun s : ℝ ↦ q + s • v) s = v := by
-      simpa using (((hasDerivAt_id s).smul_const v).const_add q).deriv
-    have h' := hs hmem A hA
+  have hn : ∀ n : ℕ, ∀ᵐ t : ℝ, t ∈ uIcc (-(n : ℝ)) n →
+      ∀ A ∈ J (p + t • v), HasDerivAt (fun s ↦ F (p + s • v)) (A v) t := by
+    intro n
+    filter_upwards [h.ae_hasDerivAt_comp_uIcc (absolutelyContinuousOnInterval_add_smul p v
+      (-(n : ℝ)) n)] with t ht hmem A hA
+    have hd : deriv (fun s : ℝ ↦ p + s • v) t = v := (hasDerivAt_add_smul p v t).deriv
+    have h' := ht hmem A hA
     rw [hd] at h'
     exact h'
-  have hk : ∀ k : ℤ, ∀ᵐ t : ℝ, t - k ∈ Icc (0 : ℝ) 1 →
-      ∀ A ∈ J (p + t • v), HasDerivAt (fun s ↦ F (p + s • v)) (A v) t := by
-    intro k
-    have h1 := (measurePreserving_sub_right volume (k : ℝ)).quasiMeasurePreserving.ae
-      (hline (p + (k : ℝ) • v))
-    filter_upwards [h1] with t ht hmem A hA
-    have e : ∀ s : ℝ, p + (k : ℝ) • v + (s - k) • v = p + s • v := fun s ↦ by
-      rw [sub_smul]; abel
-    have h2 := (ht hmem A (by rwa [e])).comp_sub_const t k
-    simpa only [e] using h2
-  filter_upwards [ae_all_iff.2 hk] with t ht
-  refine ht ⌊t⌋ ⟨by linarith [Int.floor_le t], by linarith [Int.lt_floor_add_one t]⟩
+  filter_upwards [ae_all_iff.2 hn] with t ht
+  refine ht ⌈|t|⌉₊ (mem_uIcc.2 (Or.inl (abs_le.1 (Nat.le_ceil |t|))))
 
-/-- **Conservative mappings are derivatives almost everywhere**
-[BoltePauwels2021, Theorem 1][BoltePauwels2021]: for almost every `x`, every `A ∈ J x` is the
-Fréchet derivative of `F` at `x`. -/
+/-- **Conservative mappings are derivatives almost everywhere**: for almost every `x`, every
+`A ∈ J x` is the Fréchet derivative of `F` at `x`. [BoltePauwels2021, Theorem 1][BoltePauwels2021]
+states this for conservative fields; the proof along lines works for mappings. -/
 theorem IsConservativeMap.ae_hasFDerivAt (h : IsConservativeMap F J) :
     ∀ᵐ x ∂μ, ∀ A ∈ J x, HasFDerivAt F A x := by
   borelize G
@@ -485,28 +497,27 @@ theorem IsConservativeMap.ae_hasFDerivAt (h : IsConservativeMap F J) :
     have hMm : MeasurableSet M := by
       rw [hM]
       refine (measurableSet_of_differentiableAt ℝ F).compl.union (MeasurableSet.iInter fun n ↦ ?_)
-      exact ((isClosed_setOf_exists_le_norm_sub h.isClosed_graph h.locallyBounded v _).measurableSet
-        |>.preimage (measurable_id.prodMk (measurable_fderiv_apply_const ℝ F v))).compl
+      exact ((isClosed_setOf_exists_le_norm_sub h.toIsLocallyBoundedClosedGraph v
+        _).measurableSet.preimage
+        (measurable_id.prodMk (measurable_fderiv_apply_const ℝ F v))).compl
     have hl : ∀ p : E, ∀ᵐ t : ℝ, p + (LinearMap.toSpanSingleton ℝ E v) t ∈ M := by
       intro p
       filter_upwards [h.ae_hasDerivAt_line p v] with t ht hd A hA
       have h1 : HasDerivAt (fun s : ℝ ↦ F (p + s • v)) (fderiv ℝ F (p + t • v) v) t := by
-        have hl : HasDerivAt (fun s : ℝ ↦ p + s • v) v t := by
-          simpa using ((hasDerivAt_id t).smul_const v).const_add p
-        exact hd.hasFDerivAt.comp_hasDerivAt t hl
+        exact hd.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_add_smul p v t)
       exact (ht A hA).unique h1
     exact ae_mem_of_ae_add_linearMap_mem (LinearMap.toSpanSingleton ℝ E v) volume μ hMm hl
   let b := Module.finBasis ℝ E
   have hb := ae_all_iff.2 fun i ↦ hv (b i)
-  filter_upwards [hb, ae_differentiableAt_of_locallyLipschitz μ h.locallyLipschitz]
+  filter_upwards [hb, LocallyLipschitz.ae_differentiableAt μ h.locallyLipschitz]
     with x hx hd A hA
   have e : A = fderiv ℝ F x :=
     ContinuousLinearMap.coe_injective (b.ext fun i ↦ hx i hd A hA)
   rw [e]
   exact hd.hasFDerivAt
 
-/-- **A conservative mapping is `{F'}` almost everywhere** [BoltePauwels2021, Theorem 1]
-[BoltePauwels2021]. -/
+/-- **A conservative mapping is `{F'}` almost everywhere** (for fields
+[BoltePauwels2021, Theorem 1][BoltePauwels2021]). -/
 theorem IsConservativeMap.ae_eq_singleton_fderiv (h : IsConservativeMap F J) :
     ∀ᵐ x ∂μ, J x = {fderiv ℝ F x} := by
   filter_upwards [h.ae_hasFDerivAt μ] with x hx
@@ -515,40 +526,82 @@ theorem IsConservativeMap.ae_eq_singleton_fderiv (h : IsConservativeMap F J) :
 
 end AeDerivative
 
-/-! ### Conservative fields: basic properties and Theorem 1 -/
+/-! ### The integral formula and the mean value inequality -/
+
+section Integral
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {F : E → G} {J : E → Set (E →L[ℝ] G)}
+
+omit [FiniteDimensional ℝ E] in
+/-- **The integral formula for conservative mappings**, coordinatewise: along an absolutely
+continuous curve `γ` and for every continuous linear functional `φ` on `G`,
+`φ (F (γ 1) - F (γ 0)) = ∫₀¹ φ (A t (γ' t)) dt` for every selection `A t ∈ J (γ t)`, measurable or
+not. -/
+theorem IsConservativeMap.sub_eq_integral (h : IsConservativeMap F J) {γ : ℝ → E}
+    (hγ : AbsolutelyContinuousOnInterval γ 0 1) {A : ℝ → E →L[ℝ] G} (hA : ∀ t, A t ∈ J (γ t))
+    (φ : StrongDual ℝ G) :
+    φ (F (γ 1) - F (γ 0)) = ∫ t in (0 : ℝ)..1, φ (A t (deriv γ t)) := by
+  have hφγ := LocallyLipschitz.comp_absolutelyContinuousOnInterval
+    (φ.lipschitzWith.locallyLipschitz.comp h.locallyLipschitz) hγ
+  rw [map_sub, show φ (F (γ 1)) - φ (F (γ 0)) = ((φ ∘ F) ∘ γ) 1 - ((φ ∘ F) ∘ γ) 0 from rfl,
+    ← hφγ.integral_deriv_eq_sub]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem
+  rw [uIoc_of_le zero_le_one] at hmem
+  exact (φ.hasFDerivAt.comp_hasDerivAt t (ht ⟨hmem.1.le, hmem.2⟩ (A t) (hA t))).deriv
+
+omit [FiniteDimensional ℝ E] in
+/-- **The mean value inequality for conservative mappings**: if every `A ∈ J z` has norm at most
+`C` at the points `z` of the segment `[x, y]`, then `‖F y - F x‖ ≤ C ‖y - x‖`. This bounds a
+network by its backpropagation Jacobians, including the values chosen at kinks. -/
+theorem IsConservativeMap.norm_sub_le (h : IsConservativeMap F J) {x y : E} {C : ℝ}
+    (hC : ∀ z ∈ segment ℝ x y, ∀ A ∈ J z, ‖A‖ ≤ C) : ‖F y - F x‖ ≤ C * ‖y - x‖ := by
+  by_cases hxy : F y - F x = 0
+  · rw [hxy, norm_zero]
+    obtain ⟨A, hA⟩ := h.nonempty x
+    exact mul_nonneg ((norm_nonneg A).trans (hC x (left_mem_segment ℝ x y) A hA))
+      (norm_nonneg _)
+  obtain ⟨φ, hφ1, hφ⟩ := exists_dual_vector ℝ (F y - F x) (norm_ne_zero_iff.2 hxy)
+  let γ : ℝ → E := fun t ↦ x + t • (y - x)
+  have hγ : AbsolutelyContinuousOnInterval γ 0 1 := absolutelyContinuousOnInterval_add_smul _ _ 0 1
+  have hφγ := LocallyLipschitz.comp_absolutelyContinuousOnInterval
+    (φ.lipschitzWith.locallyLipschitz.comp h.locallyLipschitz) hγ
+  have e : ‖F y - F x‖ = ((φ ∘ F) ∘ γ) 1 - ((φ ∘ F) ∘ γ) 0 := by
+    simp only [Function.comp_apply, γ, one_smul, zero_smul, add_zero, add_sub_cancel, ← map_sub,
+      hφ, RCLike.ofReal_real_eq_id, id]
+  rw [e, ← hφγ.integral_deriv_eq_sub]
+  have hb : ∀ᵐ t, t ∈ uIoc (0 : ℝ) 1 → ‖deriv ((φ ∘ F) ∘ γ) t‖ ≤ C * ‖y - x‖ := by
+    filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem
+    rw [uIoc_of_le zero_le_one] at hmem
+    have hmem' : t ∈ Icc (0 : ℝ) 1 := ⟨hmem.1.le, hmem.2⟩
+    have hz : γ t ∈ segment ℝ x y := by
+      rw [segment_eq_image']
+      exact ⟨t, hmem', rfl⟩
+    obtain ⟨A, hA⟩ := h.nonempty (γ t)
+    have hd : deriv γ t = y - x := (hasDerivAt_add_smul x (y - x) t).deriv
+    have hd2 : HasDerivAt ((φ ∘ F) ∘ γ) (φ (A (y - x))) t := by
+      have := φ.hasFDerivAt.comp_hasDerivAt t (ht hmem' A hA)
+      rw [hd] at this
+      exact this
+    rw [hd2.deriv]
+    calc ‖φ (A (y - x))‖ ≤ ‖φ‖ * ‖A (y - x)‖ := φ.le_opNorm _
+      _ ≤ 1 * (‖A‖ * ‖y - x‖) := by rw [hφ1]; gcongr; exact A.le_opNorm _
+      _ ≤ C * ‖y - x‖ := by
+          rw [one_mul]
+          exact mul_le_mul_of_nonneg_right (hC _ hz A hA) (norm_nonneg _)
+  have := intervalIntegral.norm_integral_le_of_norm_le_const_ae hb
+  simp only [sub_zero, abs_one, mul_one] at this
+  exact (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans this)
+
+end Integral
+
+/-! ### Conservative fields: integral formula, uniqueness of the potential, Theorem 1 -/
 
 section Field
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E → ℝ}
-  {D D' : E → Set E}
-
-/-- A smaller closed-graph field with nonempty values is conservative as well
-[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]. -/
-theorem IsConservativeField.mono (h : IsConservativeField f D) (hne : ∀ x, (D' x).Nonempty)
-    (hcl : IsClosed {p : E × E | p.2 ∈ D' p.1}) (hsub : ∀ x, D' x ⊆ D x) :
-    IsConservativeField f D' where
-  locallyLipschitz := h.locallyLipschitz
-  nonempty := hne
-  isClosed_graph := hcl
-  locallyBounded x := by
-    obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-    exact ⟨U, hU, hB.subset (iUnion₂_mono fun y _ ↦ hsub y)⟩
-  hasDerivAt_comp γ hγ := by
-    filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem v hv
-    exact ht hmem v (hsub _ hv)
-
-/-- Conservativity only depends on the values. -/
-theorem IsConservativeField.congr (h : IsConservativeField f D) (hD : ∀ x, D x = D' x) :
-    IsConservativeField f D' :=
-  funext hD ▸ h
-
-/-- The values of a conservative field are compact. -/
-theorem IsConservativeField.isCompact [FiniteDimensional ℝ E] (h : IsConservativeField f D)
-    (x : E) : IsCompact (D x) := by
-  obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-  refine Metric.isCompact_of_isClosed_isBounded ?_
-    (hB.subset (subset_biUnion_of_mem (u := D) (mem_of_mem_nhds hU)))
-  exact h.isClosed_graph.preimage (Continuous.prodMk_right x)
+  {D : E → Set E}
 
 /-- **The integral formula** [BoltePauwels2021, Definition 2, (4)][BoltePauwels2021]: along an
 absolutely continuous curve `γ`, `f (γ 1) - f (γ 0) = ∫₀¹ ⟪v t, γ' t⟫ dt` for every selection
@@ -557,7 +610,7 @@ absolutely continuous curve `γ`, `f (γ 1) - f (γ 0) = ∫₀¹ ⟪v t, γ' t�
 theorem IsConservativeField.sub_eq_integral (h : IsConservativeField f D) {γ : ℝ → E}
     (hγ : AbsolutelyContinuousOnInterval γ 0 1) {v : ℝ → E} (hv : ∀ t, v t ∈ D (γ t)) :
     f (γ 1) - f (γ 0) = ∫ t in (0 : ℝ)..1, ⟪v t, deriv γ t⟫_ℝ := by
-  have hfγ := h.locallyLipschitz.comp_absolutelyContinuousOnInterval hγ
+  have hfγ := LocallyLipschitz.comp_absolutelyContinuousOnInterval h.locallyLipschitz hγ
   rw [show f (γ 1) - f (γ 0) = (f ∘ γ) 1 - (f ∘ γ) 0 from rfl, ← hfγ.integral_deriv_eq_sub]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem
@@ -570,10 +623,9 @@ then `f - g` is constant. -/
 theorem IsConservativeField.sub_eq_sub {g : E → ℝ} (hf : IsConservativeField f D)
     (hg : IsConservativeField g D) (x y : E) : f y - g y = f x - g x := by
   let γ : ℝ → E := fun t ↦ x + t • (y - x)
-  have hγ : AbsolutelyContinuousOnInterval γ 0 1 :=
-    ContDiffOn.absolutelyContinuousOnInterval (by fun_prop)
-  have hh := (hf.locallyLipschitz.comp_absolutelyContinuousOnInterval hγ).sub
-    (hg.locallyLipschitz.comp_absolutelyContinuousOnInterval hγ)
+  have hγ : AbsolutelyContinuousOnInterval γ 0 1 := absolutelyContinuousOnInterval_add_smul _ _ 0 1
+  have hh := (LocallyLipschitz.comp_absolutelyContinuousOnInterval hf.locallyLipschitz hγ).sub
+    (LocallyLipschitz.comp_absolutelyContinuousOnInterval hg.locallyLipschitz hγ)
   obtain ⟨C, hC⟩ := hh.const_of_ae_hasDerivAt_zero (by
     filter_upwards [hf.hasDerivAt_comp γ hγ, hg.hasDerivAt_comp γ hγ] with t h1 h2 hmem
     rw [uIcc_of_le zero_le_one] at hmem
@@ -606,29 +658,19 @@ theorem IsConservativeField.ae_hasDerivAt_comp_convexHull (h : IsConservativeFie
   rw [hv']
   exact ht hmem w hw
 
-/-- The negative of a conservative field is conservative for `-f`. -/
-theorem IsConservativeField.neg (h : IsConservativeField f D) :
-    IsConservativeField (-f) (fun x ↦ -D x) where
-  locallyLipschitz := by
-    have := (LipschitzWith.id.neg (α := ℝ)).locallyLipschitz.comp h.locallyLipschitz
-    exact this
-  nonempty x := (h.nonempty x).neg
-  isClosed_graph := h.isClosed_graph.preimage (f := fun p : E × E ↦ (p.1, -p.2)) (by fun_prop)
-  locallyBounded x := by
-    obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-    refine ⟨U, hU, hB.neg.subset fun v hv ↦ ?_⟩
-    obtain ⟨y, hy, hv⟩ := mem_iUnion₂.1 hv
-    exact mem_neg.2 (mem_iUnion₂.2 ⟨y, hy, hv⟩)
-  hasDerivAt_comp γ hγ := by
-    filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem v hv
-    have := (ht hmem (-v) hv).neg
-    rw [inner_neg_left, neg_neg] at this
-    exact this
-
 section AeGradient
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
   [μ.IsAddHaarMeasure]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The chain rule of a conservative field along curves on any interval.** -/
+theorem IsConservativeField.ae_hasDerivAt_comp_uIcc (h : IsConservativeField f D) {γ : ℝ → E}
+    {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b) :
+    ∀ᵐ t, t ∈ uIcc a b → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t := by
+  filter_upwards [(isConservativeField_iff_isConservativeMap.1 h).ae_hasDerivAt_comp_uIcc hγ]
+    with t ht hmem v hv
+  exact ht hmem _ ⟨v, hv, rfl⟩
 
 /-- **Conservative fields are gradients almost everywhere**
 [BoltePauwels2021, Theorem 1][BoltePauwels2021]: for almost every `x`, every `v ∈ D x` is the
@@ -658,11 +700,11 @@ section ExamplesMap
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {F : E → G}
 
-/-- **The derivative of a `C¹` map is a conservative mapping**
-[BoltePauwels2021, Remark 3 (b)][BoltePauwels2021]. -/
+/-- **The derivative of a `C¹` map is a conservative mapping**. [BoltePauwels2021, Remark 3 (b)]
+[BoltePauwels2021] says this for differentiable functions; continuity of the derivative is
+needed here for the closed graph. -/
 theorem isConservativeMap_fderiv (hF : ContDiff ℝ 1 F) :
     IsConservativeMap F (fun x ↦ {fderiv ℝ F x}) where
-  locallyLipschitz := hF.locallyLipschitz
   nonempty _ := singleton_nonempty _
   isClosed_graph := by
     simp only [mem_singleton_iff]
@@ -671,6 +713,7 @@ theorem isConservativeMap_fderiv (hF : ContDiff ℝ 1 F) :
     refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
     rw [← image_eq_iUnion]
     exact ((isCompact_closedBall x 1).image (hF.continuous_fderiv one_ne_zero)).isBounded
+  locallyLipschitz := hF.locallyLipschitz
   hasDerivAt_comp γ hγ := by
     filter_upwards [AbsolutelyContinuousOnInterval.ae_hasDerivAt hγ] with t ht hmem A hA
     rw [mem_singleton_iff] at hA
@@ -687,63 +730,20 @@ end ExamplesMap
 
 section ExamplesField
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E → ℝ} {D : E → Set E}
-
-/-- Along a curve `c` through `x` with velocity `w`, the derivative of `f ∘ c` at `0` is Clarke's
-directional derivative `f°(x; w)` if `f` is regular at `x` and Lipschitz near `x`. -/
-theorem ClarkeRegularAt.eq_toReal_clarkeDeriv_of_hasDerivAt {x : E} {U : Set E} {K : ℝ≥0}
-    (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x) {c : ℝ → E} {w : E}
-    {φ' : ℝ} (hc0 : c 0 = x) (hc : HasDerivAt c w 0) (hφ : HasDerivAt (f ∘ c) φ' 0) :
-    φ' = (clarkeDeriv f x w).toReal := by
-  have hreg := (clarkeRegularAt_iff_hasDerivWithinAt hU hf).1 hr w
-  have hd : HasDerivAt (fun s : ℝ ↦ f (x + s • w) - f (c s)) 0 0 := by
-    rw [hasDerivAt_iff_isLittleO]
-    have ho := hasDerivAt_iff_isLittleO.1 hc
-    have hev : ∀ᶠ s : ℝ in 𝓝 0, x + s • w ∈ U ∧ c s ∈ U := by
-      refine Eventually.and ?_ ?_
-      · exact ((by fun_prop : Continuous fun s : ℝ ↦ x + s • w).tendsto' 0 x (by simp)) hU
-      · exact (hc0 ▸ hc.continuousAt.tendsto) hU
-    refine IsBigO.trans_isLittleO (IsBigO.of_bound K (hev.mono fun s hs ↦ ?_)) ho
-    simp only [hc0, zero_smul, add_zero, sub_self, smul_zero, sub_zero]
-    calc dist (f (x + s • w)) (f (c s)) ≤ K * dist (x + s • w) (c s) :=
-          hf.dist_le_mul _ hs.1 _ hs.2
-      _ = K * ‖c s - x - s • w‖ := by
-          rw [dist_eq_norm, ← norm_neg]
-          congr 2
-          abel
-  have h2 : HasDerivAt (fun s : ℝ ↦ f (x + s • w)) φ' 0 := by
-    have := hd.add hφ
-    simp only [zero_add] at this
-    convert this using 1
-    funext s
-    simp
-  exact (uniqueDiffWithinAt_Ici 0).eq_deriv _ h2.hasDerivWithinAt hreg
-
-/-- Clarke's generalized gradient of a locally Lipschitz function is locally bounded. -/
-theorem locallyBounded_clarkeSubdifferential (hf : LocallyLipschitz f) (x : E) :
-    ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, clarkeSubdifferential f y) := by
-  obtain ⟨K, U, hU, hK⟩ := hf x
-  refine ⟨interior U, interior_mem_nhds.2 hU, isBounded_iff_forall_norm_le.2 ⟨K, ?_⟩⟩
-  intro u hu
-  obtain ⟨y, hy, hu⟩ := mem_iUnion₂.1 hu
-  exact norm_le_of_mem_clarkeSubdifferential (mem_interior_iff_mem_nhds.1 hy) hK hu
-
-variable [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → ℝ} {D : E → Set E}
 
 /-- **Clarke's generalized gradient of a regular function is a conservative field**
 [BoltePauwels2021, Proposition 2 (ii)][BoltePauwels2021]: for `f` locally Lipschitz and Clarke
 regular at every point, `∂_C f` is conservative for `f`. -/
 theorem isConservativeField_clarkeSubdifferential_of_clarkeRegularAt (hf : LocallyLipschitz f)
     (hr : ∀ x, ClarkeRegularAt f x) : IsConservativeField f (clarkeSubdifferential f) where
+  toIsLocallyBoundedClosedGraph := isLocallyBoundedClosedGraph_clarkeSubdifferential hf
   locallyLipschitz := hf
-  nonempty x := by
-    obtain ⟨K, U, hU, hK⟩ := hf x
-    exact nonempty_clarkeSubdifferential hU hK
-  isClosed_graph := isClosed_graph_clarkeSubdifferential f
-  locallyBounded := locallyBounded_clarkeSubdifferential hf
   hasDerivAt_comp γ hγ := by
     filter_upwards [AbsolutelyContinuousOnInterval.ae_hasDerivAt hγ,
-      (hf.comp_absolutelyContinuousOnInterval hγ).ae_differentiableAt] with t h1 h2 hmem u hu
+      (LocallyLipschitz.comp_absolutelyContinuousOnInterval hf hγ).ae_differentiableAt]
+      with t h1 h2 hmem u hu
     rw [← uIcc_of_le zero_le_one] at hmem
     set x := γ t
     set w := deriv γ t
@@ -786,56 +786,61 @@ theorem isConservativeField_subdifferential_of_convexOn (hf : ConvexOn ℝ univ 
     (clarkeRegularAt_of_convexOn_of_finiteDimensional hf)).congr
     (clarkeSubdifferential_eq_subdifferential_coe_of_finiteDimensional hf)
 
-/-- **The gradient of a `C¹` function is a conservative field**
-[BoltePauwels2021, Remark 3 (b)][BoltePauwels2021]. -/
+/-- **The gradient of a `C¹` function is a conservative field**. [BoltePauwels2021, Remark 3 (b)]
+[BoltePauwels2021] says this for differentiable functions; continuity of the gradient is needed
+here for the closed graph. -/
 theorem isConservativeField_gradient (hf : ContDiff ℝ 1 f) :
     IsConservativeField f (fun x ↦ {∇ f x}) :=
   (isConservativeField_clarkeSubdifferential_of_clarkeRegularAt hf.locallyLipschitz
     fun _ ↦ clarkeRegularAt_of_contDiffAt hf.contDiffAt).congr
     fun _ ↦ clarkeSubdifferential_eq_singleton_of_contDiffAt hf.contDiffAt
 
+/-- The chain rule for a set-valued map that is the gradient outside a countable set `K`, whatever
+its values on `K`: along a curve, almost every time at which the curve sits at a point of `K` has
+velocity `0` (`ConvexAnalysis.ae_eq_zero_of_hasFDerivAt_of_mem`). -/
+theorem ae_hasDerivAt_comp_of_countable (hf : LocallyLipschitz f) {K : Set E} (hK : K.Countable)
+    (hD : ∀ x ∉ K, ∀ v ∈ D x, HasGradientAt f v x) {γ : ℝ → E}
+    (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
+    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t := by
+  filter_upwards [AbsolutelyContinuousOnInterval.ae_hasDerivAt hγ,
+    (LocallyLipschitz.comp_absolutelyContinuousOnInterval hf hγ).ae_differentiableAt,
+    ae_eq_zero_of_hasFDerivAt_of_mem volume (g := γ) hK,
+    ae_eq_zero_of_hasFDerivAt_of_mem volume (g := f ∘ γ) (hK.image f)]
+    with t h1 h2 h3 h4 hmem v hv
+  rw [← uIcc_of_le zero_le_one] at hmem
+  by_cases hx : γ t ∈ K
+  · have hw : deriv γ t = 0 := by
+      have := congrArg (fun L : ℝ →L[ℝ] E ↦ L 1) (h3 hx _ (h1 hmem).hasFDerivAt)
+      simpa using this
+    have hφ : deriv (f ∘ γ) t = 0 := by
+      have := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1)
+        (h4 (mem_image_of_mem f hx) _ (h2 hmem).hasDerivAt.hasFDerivAt)
+      simpa using this
+    rw [hw, inner_zero_right, ← hφ]
+    exact (h2 hmem).hasDerivAt
+  · exact (hasGradientAt_iff_hasFDerivAt.1 (hD _ hx v hv)).comp_hasDerivAt t (h1 hmem)
+
 /-- **Fields that are gradients outside a countable set**: if `f` is locally Lipschitz, `D` has
 nonempty values, a closed graph and is locally bounded, and every `v ∈ D x` is the gradient of `f`
-at `x` outside a countable set `K`, then `D` is conservative for `f`, whatever its values on `K`.
-Along a curve, almost every time at which the curve sits at a point of `K` has velocity `0`
-(`ConvexAnalysis.ae_eq_zero_of_hasFDerivAt_of_mem`). -/
+at `x` outside a countable set `K`, then `D` is conservative for `f`, whatever its values on
+`K`. -/
 theorem isConservativeField_of_countable (hf : LocallyLipschitz f) {K : Set E} (hK : K.Countable)
-    (hne : ∀ x, (D x).Nonempty) (hcl : IsClosed {p : E × E | p.2 ∈ D p.1})
-    (hlb : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y))
-    (hD : ∀ x ∉ K, ∀ v ∈ D x, HasGradientAt f v x) : IsConservativeField f D where
-  locallyLipschitz := hf
-  nonempty := hne
-  isClosed_graph := hcl
-  locallyBounded := hlb
-  hasDerivAt_comp γ hγ := by
-    filter_upwards [AbsolutelyContinuousOnInterval.ae_hasDerivAt hγ,
-      (hf.comp_absolutelyContinuousOnInterval hγ).ae_differentiableAt,
-      ae_eq_zero_of_hasFDerivAt_of_mem volume (g := γ) hK,
-      ae_eq_zero_of_hasFDerivAt_of_mem volume (g := f ∘ γ) (hK.image f)]
-      with t h1 h2 h3 h4 hmem v hv
-    rw [← uIcc_of_le zero_le_one] at hmem
-    by_cases hx : γ t ∈ K
-    · have hw : deriv γ t = 0 := by
-        have := congrArg (fun L : ℝ →L[ℝ] E ↦ L 1) (h3 hx _ (h1 hmem).hasFDerivAt)
-        simpa using this
-      have hφ : deriv (f ∘ γ) t = 0 := by
-        have := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1)
-          (h4 (mem_image_of_mem f hx) _ (h2 hmem).hasDerivAt.hasFDerivAt)
-        simpa using this
-      rw [hw, inner_zero_right, ← hφ]
-      exact (h2 hmem).hasDerivAt
-    · exact (hasGradientAt_iff_hasFDerivAt.1 (hD _ hx v hv)).comp_hasDerivAt t (h1 hmem)
+    (hD : IsLocallyBoundedClosedGraph D) (hgrad : ∀ x ∉ K, ∀ v ∈ D x, HasGradientAt f v x) :
+    IsConservativeField f D :=
+  ⟨hD, hf, fun _ hγ ↦ ae_hasDerivAt_comp_of_countable hf hK hgrad hγ⟩
 
 end ExamplesField
 
-/-! ### ReLU -/
+/-! ### ReLU, and a field that is not locally bounded -/
 
 section Relu
 
 /-- **A conservative field of ReLU** `t ↦ max t 0` with a value `s` at the kink: `{0}` for `t < 0`,
 `{1}` for `t > 0`, and at `0` the interval `[min s 0, max s 1]`, the convex hull of `0`, `1` and
-`s`. A closed graph forces `0` and `1` into the value at the kink; the field is conservative for
-every `s` (`ConvexAnalysis.isConservativeField_relu`), and contains the choice `reluDeriv s` of
+`s`. A closed graph forces `0` and `1` into the value at the kink (so the choices `D(0) = {0}`
+and `D(0) = [0, 1]` that [BoltePauwels2021, Section 5.2][BoltePauwels2021] mentions for `|·|`
+have no closed graph); the field is conservative for every `s`
+(`ConvexAnalysis.isConservativeField_relu`), and contains the choice `reluDeriv s` of
 backpropagation (`ConvexAnalysis.reluDeriv_mem_reluField`). -/
 noncomputable def reluField (s t : ℝ) : Set ℝ :=
   if t < 0 then {0} else if 0 < t then {1} else Icc (min s 0) (max s 1)
@@ -864,7 +869,7 @@ theorem reluDeriv_mem_reluField (s t : ℝ) : reluDeriv s t ∈ reluField s t :=
 theorem isConservativeField_relu (s : ℝ) :
     IsConservativeField (fun t : ℝ ↦ max t 0) (reluField s) := by
   refine isConservativeField_of_countable lipschitzWith_relu.locallyLipschitz
-    (countable_singleton (0 : ℝ)) (fun t ↦ ⟨_, reluDeriv_mem_reluField s t⟩) ?_ ?_ ?_
+    (countable_singleton (0 : ℝ)) ⟨fun t ↦ ⟨_, reluDeriv_mem_reluField s t⟩, ?_, ?_⟩ ?_
   · have e : {p : ℝ × ℝ | p.2 ∈ reluField s p.1} =
         ({p | p.1 ≤ 0 ∧ p.2 = 0} ∪ {p | 0 ≤ p.1 ∧ p.2 = 1}) ∪
           {p | p.1 = 0 ∧ p.2 ∈ Icc (min s 0) (max s 1)} := by
@@ -881,7 +886,7 @@ theorem isConservativeField_relu (s : ℝ) :
           · exact h
       · simp [ht, ht.le, ht.ne', not_le.2 ht, ht.not_gt]
     rw [e]
-    refine ((((isClosed_le continuous_fst continuous_const).inter
+    exact ((((isClosed_le continuous_fst continuous_const).inter
       (isClosed_eq continuous_snd continuous_const))).union
       ((isClosed_le continuous_const continuous_fst).inter
       (isClosed_eq continuous_snd continuous_const))).union
@@ -899,9 +904,82 @@ theorem isConservativeField_relu (s : ℝ) :
     rw [hv']
     exact (hasDerivAt_relu ht').hasGradientAt'
 
+/-- A field of the zero function on `ℝ` that satisfies the chain rule but is not locally bounded:
+`{0, n + 1}` at `1 / (n + 1)` and `{0}` elsewhere. -/
+def spikeField (x : ℝ) : Set ℝ :=
+  insert 0 {y | ∃ n : ℕ, x = 1 / ((n : ℝ) + 1) ∧ y = (n : ℝ) + 1}
+
+/-- The values of the spike field are nonempty and finite, hence compact. -/
+theorem isCompact_spikeField (x : ℝ) : IsCompact (spikeField x) := by
+  refine ((Set.toFinite ({0, 1 / x} : Set ℝ)).subset ?_).isCompact
+  rintro y (rfl | ⟨n, rfl, rfl⟩)
+  · exact mem_insert _ _
+  · refine mem_insert_of_mem _ (mem_singleton_iff.2 ?_)
+    field_simp
+
+/-- The spike field has a closed graph. -/
+theorem isClosed_graph_spikeField : IsClosed {p : ℝ × ℝ | p.2 ∈ spikeField p.1} := by
+  have hR : IsClosed (range fun n : ℕ ↦ (n : ℝ) + 1) := by
+    have e : (range fun n : ℕ ↦ (n : ℝ) + 1) = (fun x ↦ x + 1) '' range ((↑) : ℕ → ℝ) := by
+      rw [← range_comp]
+      rfl
+    rw [e]
+    exact (Homeomorph.addRight (1 : ℝ)).isClosedMap _ Nat.isClosedEmbedding_coe_real.isClosed_range
+  have e : {p : ℝ × ℝ | p.2 ∈ spikeField p.1} =
+      {p | p.2 = 0} ∪ ({p | p.1 * p.2 = 1} ∩ Prod.snd ⁻¹' range fun n : ℕ ↦ (n : ℝ) + 1) := by
+    ext ⟨x, y⟩
+    simp only [spikeField, mem_ofPred_eq, mem_insert_iff, mem_union, mem_inter_iff, mem_preimage,
+      mem_range]
+    constructor
+    · rintro (rfl | ⟨n, rfl, rfl⟩)
+      · exact Or.inl rfl
+      · exact Or.inr ⟨by field_simp, n, rfl⟩
+    · rintro (h | ⟨hxy, n, rfl⟩)
+      · exact Or.inl h
+      · refine Or.inr ⟨n, ?_, rfl⟩
+        field_simp
+        linarith
+  rw [e]
+  exact (isClosed_eq continuous_snd continuous_const).union
+    ((isClosed_eq (continuous_fst.mul continuous_snd) continuous_const).inter
+      (hR.preimage continuous_snd))
+
+/-- The spike field satisfies the chain rule of a conservative field for the zero function: the
+curve can sit at the points `1 / (n + 1)` only with velocity `0` almost everywhere. -/
+theorem ae_hasDerivAt_comp_spikeField {γ : ℝ → ℝ} (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
+    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ spikeField (γ t),
+      HasDerivAt ((fun _ ↦ (0 : ℝ)) ∘ γ) ⟪v, deriv γ t⟫_ℝ t := by
+  refine ae_hasDerivAt_comp_of_countable (LipschitzWith.const (0 : ℝ)).locallyLipschitz
+    (countable_range fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) (fun x hx v hv ↦ ?_) hγ
+  rcases hv with rfl | ⟨n, rfl, rfl⟩
+  · exact (hasDerivAt_const x (0 : ℝ)).hasGradientAt'
+  · exact absurd ⟨n, rfl⟩ hx
+
+/-- **The spike field is not locally bounded** at `0`; so it is not a conservative field in the
+sense of `ConvexAnalysis.IsConservativeField`, although it has a closed graph, nonempty compact
+values and satisfies the chain rule (and so has vanishing circulations, Definition 1 of
+[BoltePauwels2021][BoltePauwels2021]). -/
+theorem not_locallyBounded_spikeField :
+    ¬∃ U ∈ 𝓝 (0 : ℝ), Bornology.IsBounded (⋃ y ∈ U, spikeField y) := by
+  rintro ⟨U, hU, hB⟩
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hB
+  have h1 : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) + 1) ∈ U :=
+    tendsto_one_div_add_atTop_nhds_zero_nat hU
+  have h2 : ∀ᶠ n : ℕ in atTop, C < (n : ℝ) + 1 :=
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_gt_atTop C
+  obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
+  have := hC ((n : ℝ) + 1) (mem_iUnion₂.2 ⟨_, hn1, mem_insert_of_mem _ ⟨n, rfl, rfl⟩⟩)
+  rw [Real.norm_of_nonneg (by positivity)] at this
+  linarith
+
+/-- The spike field is not a conservative field of the zero function. -/
+theorem not_isConservativeField_spikeField :
+    ¬IsConservativeField (fun _ : ℝ ↦ (0 : ℝ)) spikeField :=
+  fun h ↦ not_locallyBounded_spikeField (h.locallyBounded 0)
+
 end Relu
 
-/-! ### Calculus: sums and the chain rule -/
+/-! ### Calculus: sums, pairs and the chain rule -/
 
 section Calculus
 
@@ -916,53 +994,12 @@ variable {E G G' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 theorem IsConservativeMap.comp {F₁ : E → G} {F₂ : G → G'} {J₁ : E → Set (E →L[ℝ] G)}
     {J₂ : G → Set (G →L[ℝ] G')} (h₂ : IsConservativeMap F₂ J₂) (h₁ : IsConservativeMap F₁ J₁) :
     IsConservativeMap (F₂ ∘ F₁) (fun x ↦ image2 (fun B A ↦ B.comp A) (J₂ (F₁ x)) (J₁ x)) where
+  toIsLocallyBoundedClosedGraph :=
+    (h₂.toIsLocallyBoundedClosedGraph.comp_continuous h₁.locallyLipschitz.continuous).image2
+      h₁.toIsLocallyBoundedClosedGraph _ (continuous_fst.clm_comp continuous_snd)
   locallyLipschitz := h₂.locallyLipschitz.comp h₁.locallyLipschitz
-  nonempty x := (h₂.nonempty _).image2 (h₁.nonempty x)
-  isClosed_graph := by
-    have hc := h₁.locallyLipschitz.continuous
-    let S : Set ((E × (E →L[ℝ] G')) × ((G →L[ℝ] G') × (E →L[ℝ] G))) :=
-      {q | q.2.2 ∈ J₁ q.1.1 ∧ q.2.1 ∈ J₂ (F₁ q.1.1) ∧ q.1.2 = q.2.1.comp q.2.2}
-    have hS : IsClosed S := by
-      refine (h₁.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G')) ×
-        ((G →L[ℝ] G') × (E →L[ℝ] G)) ↦ (q.1.1, q.2.2)) (by fun_prop)).inter
-        ((h₂.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G')) ×
-        ((G →L[ℝ] G') × (E →L[ℝ] G)) ↦ (F₁ q.1.1, q.2.1)) (by fun_prop)).inter
-        (isClosed_eq (by fun_prop) ?_))
-      exact (continuous_snd.fst).clm_comp (continuous_snd.snd)
-    have he : Prod.fst '' S =
-        {p : E × (E →L[ℝ] G') | p.2 ∈ image2 (fun B A ↦ B.comp A) (J₂ (F₁ p.1)) (J₁ p.1)} := by
-      ext ⟨x, C⟩
-      constructor
-      · rintro ⟨⟨⟨x', C'⟩, B, A⟩, ⟨hA, hB, hC⟩, he⟩
-        simp only [Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨B, hB, A, hA, hC.symm⟩
-      · rintro ⟨B, hB, A, hA, rfl⟩
-        exact ⟨((x, B.comp A), B, A), ⟨hA, hB, rfl⟩, rfl⟩
-    rw [← he]
-    refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded p.1
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded (F₁ p.1)
-    refine ⟨Prod.fst ⁻¹' (U₁ ∩ F₁ ⁻¹' U₂), continuous_fst.continuousAt.preimage_mem_nhds
-      (inter_mem hU₁ (hc.continuousAt.preimage_mem_nhds hU₂)), (hB₂.prod hB₁).subset ?_⟩
-    rintro ⟨B, A⟩ ⟨q, ⟨hq1, hq2⟩, hA, hB, -⟩
-    exact ⟨mem_iUnion₂.2 ⟨_, hq2, hB⟩, mem_iUnion₂.2 ⟨_, hq1, hA⟩⟩
-  locallyBounded x := by
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded x
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded (F₁ x)
-    obtain ⟨C₁, hC₁⟩ := isBounded_iff_forall_norm_le.1 hB₁
-    obtain ⟨C₂, hC₂⟩ := isBounded_iff_forall_norm_le.1 hB₂
-    refine ⟨U₁ ∩ F₁ ⁻¹' U₂, inter_mem hU₁
-      (h₁.locallyLipschitz.continuous.continuousAt.preimage_mem_nhds hU₂),
-      isBounded_iff_forall_norm_le.2 ⟨C₂ * C₁, ?_⟩⟩
-    intro C hC
-    obtain ⟨y, ⟨hy1, hy2⟩, B, hB, A, hA, rfl⟩ := mem_iUnion₂.1 hC
-    have hA' := hC₁ A (mem_iUnion₂.2 ⟨y, hy1, hA⟩)
-    have hB' := hC₂ B (mem_iUnion₂.2 ⟨_, hy2, hB⟩)
-    calc ‖B.comp A‖ ≤ ‖B‖ * ‖A‖ := B.opNorm_comp_le A
-      _ ≤ C₂ * C₁ := mul_le_mul hB' hA' (norm_nonneg _) ((norm_nonneg _).trans hB')
   hasDerivAt_comp γ hγ := by
-    have hγ₁ := h₁.locallyLipschitz.comp_absolutelyContinuousOnInterval hγ
+    have hγ₁ := LocallyLipschitz.comp_absolutelyContinuousOnInterval h₁.locallyLipschitz hγ
     filter_upwards [h₁.hasDerivAt_comp γ hγ, h₂.hasDerivAt_comp _ hγ₁] with t ht₁ ht₂ hmem C hC
     obtain ⟨B, hB, A, hA, rfl⟩ := hC
     have e := (ht₁ hmem A hA).deriv
@@ -970,46 +1007,16 @@ theorem IsConservativeMap.comp {F₁ : E → G} {F₂ : G → G'} {J₁ : E → 
     rw [e] at h
     exact h
 
-/-- **The sum of conservative mappings is conservative** [BoltePauwels2021, Corollary 4]
-[BoltePauwels2021]. -/
+/-- **The sum of conservative mappings is conservative** for the sum; [BoltePauwels2021,
+Corollary 4][BoltePauwels2021] states this for fields. -/
 theorem IsConservativeMap.add {F₁ F₂ : E → G} {J₁ J₂ : E → Set (E →L[ℝ] G)}
     (h₁ : IsConservativeMap F₁ J₁) (h₂ : IsConservativeMap F₂ J₂) :
     IsConservativeMap (F₁ + F₂) (fun x ↦ J₁ x + J₂ x) where
+  toIsLocallyBoundedClosedGraph := by
+    have h := h₁.toIsLocallyBoundedClosedGraph.image2 h₂.toIsLocallyBoundedClosedGraph (· + ·)
+      continuous_add
+    simpa only [image2_add] using h
   locallyLipschitz := h₁.locallyLipschitz.add h₂.locallyLipschitz
-  nonempty x := (h₁.nonempty x).add (h₂.nonempty x)
-  isClosed_graph := by
-    let S : Set ((E × (E →L[ℝ] G)) × ((E →L[ℝ] G) × (E →L[ℝ] G))) :=
-      {q | q.2.1 ∈ J₁ q.1.1 ∧ q.2.2 ∈ J₂ q.1.1 ∧ q.1.2 = q.2.1 + q.2.2}
-    have hS : IsClosed S :=
-      (h₁.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G)) ×
-        ((E →L[ℝ] G) × (E →L[ℝ] G)) ↦ (q.1.1, q.2.1)) (by fun_prop)).inter
-        ((h₂.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G)) ×
-        ((E →L[ℝ] G) × (E →L[ℝ] G)) ↦ (q.1.1, q.2.2)) (by fun_prop)).inter
-        (isClosed_eq (by fun_prop) (by fun_prop)))
-    have he : Prod.fst '' S = {p : E × (E →L[ℝ] G) | p.2 ∈ J₁ p.1 + J₂ p.1} := by
-      ext ⟨x, C⟩
-      constructor
-      · rintro ⟨⟨⟨x', C'⟩, A, B⟩, ⟨hA, hB, hC⟩, he⟩
-        simp only [Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨A, hA, B, hB, hC.symm⟩
-      · rintro ⟨A, hA, B, hB, rfl⟩
-        exact ⟨((x, A + B), A, B), ⟨hA, hB, rfl⟩, rfl⟩
-    rw [← he]
-    refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded p.1
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded p.1
-    refine ⟨Prod.fst ⁻¹' (U₁ ∩ U₂), continuous_fst.continuousAt.preimage_mem_nhds
-      (inter_mem hU₁ hU₂), (hB₁.prod hB₂).subset ?_⟩
-    rintro ⟨A, B⟩ ⟨q, ⟨hq1, hq2⟩, hA, hB, -⟩
-    exact ⟨mem_iUnion₂.2 ⟨_, hq1, hA⟩, mem_iUnion₂.2 ⟨_, hq2, hB⟩⟩
-  locallyBounded x := by
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded x
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded x
-    refine ⟨U₁ ∩ U₂, inter_mem hU₁ hU₂, (hB₁.add hB₂).subset ?_⟩
-    intro C hC
-    obtain ⟨y, ⟨hy1, hy2⟩, A, hA, B, hB, rfl⟩ := mem_iUnion₂.1 hC
-    exact ⟨A, mem_iUnion₂.2 ⟨y, hy1, hA⟩, B, mem_iUnion₂.2 ⟨y, hy2, hB⟩, rfl⟩
   hasDerivAt_comp γ hγ := by
     filter_upwards [h₁.hasDerivAt_comp γ hγ, h₂.hasDerivAt_comp γ hγ] with t ht₁ ht₂ hmem C hC
     obtain ⟨A, hA, B, hB, rfl⟩ := hC
@@ -1022,47 +1029,10 @@ theorem IsConservativeMap.prodMk {F₁ : E → G} {F₂ : E → G'} {J₁ : E �
     {J₂ : E → Set (E →L[ℝ] G')} (h₁ : IsConservativeMap F₁ J₁) (h₂ : IsConservativeMap F₂ J₂) :
     IsConservativeMap (fun x ↦ (F₁ x, F₂ x))
       (fun x ↦ image2 ContinuousLinearMap.prod (J₁ x) (J₂ x)) where
-  locallyLipschitz := h₁.locallyLipschitz.prodMk h₂.locallyLipschitz
-  nonempty x := (h₁.nonempty x).image2 (h₂.nonempty x)
-  isClosed_graph := by
-    have hc : Continuous fun q : (E →L[ℝ] G) × (E →L[ℝ] G') ↦ q.1.prod q.2 :=
+  toIsLocallyBoundedClosedGraph :=
+    h₁.toIsLocallyBoundedClosedGraph.image2 h₂.toIsLocallyBoundedClosedGraph _
       (ContinuousLinearMap.prodₗᵢ ℝ).continuous
-    let S : Set ((E × (E →L[ℝ] G × G')) × ((E →L[ℝ] G) × (E →L[ℝ] G'))) :=
-      {q | q.2.1 ∈ J₁ q.1.1 ∧ q.2.2 ∈ J₂ q.1.1 ∧ q.1.2 = q.2.1.prod q.2.2}
-    have hS : IsClosed S :=
-      (h₁.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G × G')) ×
-        ((E →L[ℝ] G) × (E →L[ℝ] G')) ↦ (q.1.1, q.2.1)) (by fun_prop)).inter
-        ((h₂.isClosed_graph.preimage (f := fun q : (E × (E →L[ℝ] G × G')) ×
-        ((E →L[ℝ] G) × (E →L[ℝ] G')) ↦ (q.1.1, q.2.2)) (by fun_prop)).inter
-        (isClosed_eq (by fun_prop) (hc.comp continuous_snd)))
-    have he : Prod.fst '' S =
-        {p : E × (E →L[ℝ] G × G') | p.2 ∈ image2 ContinuousLinearMap.prod (J₁ p.1) (J₂ p.1)} := by
-      ext ⟨x, C⟩
-      constructor
-      · rintro ⟨⟨⟨x', C'⟩, A, B⟩, ⟨hA, hB, hC⟩, he⟩
-        simp only [Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨A, hA, B, hB, hC.symm⟩
-      · rintro ⟨A, hA, B, hB, rfl⟩
-        exact ⟨((x, A.prod B), A, B), ⟨hA, hB, rfl⟩, rfl⟩
-    rw [← he]
-    refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded p.1
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded p.1
-    refine ⟨Prod.fst ⁻¹' (U₁ ∩ U₂), continuous_fst.continuousAt.preimage_mem_nhds
-      (inter_mem hU₁ hU₂), (hB₁.prod hB₂).subset ?_⟩
-    rintro ⟨A, B⟩ ⟨q, ⟨hq1, hq2⟩, hA, hB, -⟩
-    exact ⟨mem_iUnion₂.2 ⟨_, hq1, hA⟩, mem_iUnion₂.2 ⟨_, hq2, hB⟩⟩
-  locallyBounded x := by
-    obtain ⟨U₁, hU₁, hB₁⟩ := h₁.locallyBounded x
-    obtain ⟨U₂, hU₂, hB₂⟩ := h₂.locallyBounded x
-    obtain ⟨C₁, hC₁⟩ := isBounded_iff_forall_norm_le.1 hB₁
-    obtain ⟨C₂, hC₂⟩ := isBounded_iff_forall_norm_le.1 hB₂
-    refine ⟨U₁ ∩ U₂, inter_mem hU₁ hU₂, isBounded_iff_forall_norm_le.2 ⟨max C₁ C₂, ?_⟩⟩
-    intro C hC
-    obtain ⟨y, ⟨hy1, hy2⟩, A, hA, B, hB, rfl⟩ := mem_iUnion₂.1 hC
-    rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def]
-    exact max_le_max (hC₁ A (mem_iUnion₂.2 ⟨y, hy1, hA⟩)) (hC₂ B (mem_iUnion₂.2 ⟨y, hy2, hB⟩))
+  locallyLipschitz := h₁.locallyLipschitz.prodMk h₂.locallyLipschitz
   hasDerivAt_comp γ hγ := by
     filter_upwards [h₁.hasDerivAt_comp γ hγ, h₂.hasDerivAt_comp γ hγ] with t ht₁ ht₂ hmem C hC
     obtain ⟨A, hA, B, hB, rfl⟩ := hC
@@ -1070,123 +1040,44 @@ theorem IsConservativeMap.prodMk {F₁ : E → G} {F₂ : E → G'} {J₁ : E �
 
 end Calculus
 
-/-! ### The convex hull of a conservative field -/
-
-section ConvexHull
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {f : E → ℝ} {D : E → Set E}
-
-/-- **Carathéodory's theorem with a fixed number of points**: a point of the convex hull of a
-nonempty set `s` in a space of dimension `n` is a convex combination of `n + 1` points of `s`. -/
-theorem mem_convexHull_iff_exists_fin {s : Set E} (hs : s.Nonempty) {u : E} :
-    u ∈ convexHull ℝ s ↔ ∃ c : Fin (Module.finrank ℝ E + 1) → ℝ, (∀ i, 0 ≤ c i) ∧
-      ∑ i, c i = 1 ∧ ∃ w : Fin (Module.finrank ℝ E + 1) → E, (∀ i, w i ∈ s) ∧
-        ∑ i, c i • w i = u := by
-  classical
-  constructor
-  · intro hu
-    obtain ⟨ι, _, z, wt, hz, hai, hpos, hsum, hu'⟩ := eq_pos_convex_span_of_mem_convexHull hu
-    obtain ⟨e⟩ : Nonempty (ι ↪ Fin (Module.finrank ℝ E + 1)) :=
-      Function.Embedding.nonempty_of_card_le (by
-        have h1 := hai.card_le_finrank_succ
-        have h2 := Submodule.finrank_le (vectorSpan ℝ (range z))
-        simp only [Fintype.card_fin]
-        omega)
-    obtain ⟨s₀, hs₀⟩ := hs
-    refine ⟨Function.extend e wt 0, fun j ↦ ?_, ?_, Function.extend e z fun _ ↦ s₀,
-      fun j ↦ ?_, ?_⟩
-    · by_cases hj : ∃ i, e i = j
-      · obtain ⟨i, rfl⟩ := hj
-        rw [e.injective.extend_apply]
-        exact (hpos i).le
-      · rw [Function.extend_apply' _ _ _ hj]
-        exact le_rfl
-    · rw [← hsum]
-      refine (Fintype.sum_of_injective e e.injective wt _ (fun j hj ↦ ?_) fun i ↦ ?_).symm
-      · rw [Function.extend_apply' _ _ _ (by simpa using hj)]
-        rfl
-      · rw [e.injective.extend_apply]
-    · by_cases hj : ∃ i, e i = j
-      · obtain ⟨i, rfl⟩ := hj
-        rw [e.injective.extend_apply]
-        exact hz ⟨i, rfl⟩
-      · rw [Function.extend_apply' _ _ _ hj]
-        exact hs₀
-    · rw [← hu']
-      refine (Fintype.sum_of_injective e e.injective (fun i ↦ wt i • z i) _ (fun j hj ↦ ?_)
-        fun i ↦ ?_).symm
-      · rw [Function.extend_apply' _ _ _ (by simpa using hj)]
-        simp
-      · simp only [e.injective.extend_apply]
-  · rintro ⟨c, hc0, hc1, w, hw, rfl⟩
-    exact (convex_convexHull ℝ s).sum_mem (fun i _ ↦ hc0 i) hc1
-      fun i _ ↦ subset_convexHull ℝ s (hw i)
-
-/-- **The convex hull of a conservative field is conservative**
-[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]. -/
-theorem IsConservativeField.isConservativeField_convexHull (h : IsConservativeField f D) :
-    IsConservativeField f (fun x ↦ _root_.convexHull ℝ (D x)) where
-  locallyLipschitz := h.locallyLipschitz
-  nonempty x := (h.nonempty x).convexHull
-  isClosed_graph := by
-    set N := Module.finrank ℝ E + 1
-    let S : Set ((E × E) × ((Fin N → ℝ) × (Fin N → E))) :=
-      {q | (∀ i, 0 ≤ q.2.1 i) ∧ ∑ i, q.2.1 i = 1 ∧ (∀ i, q.2.2 i ∈ D q.1.1) ∧
-        q.1.2 = ∑ i, q.2.1 i • q.2.2 i}
-    have hS : IsClosed S := by
-      simp only [S, ofPred_and, ofPred_forall]
-      refine (isClosed_iInter fun i ↦ isClosed_le continuous_const (by fun_prop)).inter
-        ((isClosed_eq (by fun_prop) continuous_const).inter
-        ((isClosed_iInter fun i ↦ h.isClosed_graph.preimage (f := fun q : (E × E) ×
-          ((Fin N → ℝ) × (Fin N → E)) ↦ (q.1.1, q.2.2 i)) (by fun_prop)).inter
-        (isClosed_eq (by fun_prop) (by fun_prop))))
-    have he : Prod.fst '' S = {p : E × E | p.2 ∈ _root_.convexHull ℝ (D p.1)} := by
-      ext ⟨x, u⟩
-      show (x, u) ∈ Prod.fst '' S ↔ u ∈ _root_.convexHull ℝ (D x)
-      rw [mem_convexHull_iff_exists_fin (h.nonempty x)]
-      constructor
-      · rintro ⟨⟨⟨x', u'⟩, c, w⟩, ⟨hc0, hc1, hw, hu⟩, he⟩
-        simp only [Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨c, hc0, hc1, w, hw, hu.symm⟩
-      · rintro ⟨c, hc0, hc1, w, hw, rfl⟩
-        exact ⟨((x, _), c, w), ⟨hc0, hc1, hw, rfl⟩, rfl⟩
-    rw [← he]
-    refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-    obtain ⟨U, hU, hB⟩ := h.locallyBounded p.1
-    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hB
-    refine ⟨Prod.fst ⁻¹' U, continuous_fst.continuousAt.preimage_mem_nhds hU,
-      ((isBounded_closedBall (x := (0 : Fin N → ℝ)) (r := 1)).prod
-        (isBounded_closedBall (x := (0 : Fin N → E)) (r := |C|))).subset ?_⟩
-    rintro ⟨c, w⟩ ⟨q, hq, hc0, hc1, hw, -⟩
-    refine ⟨mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ ?_),
-      mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg (abs_nonneg C)).2 fun i ↦ ?_)⟩
-    · rw [Real.norm_eq_abs, abs_of_nonneg (hc0 i), ← hc1]
-      exact Finset.single_le_sum (fun j _ ↦ hc0 j) (Finset.mem_univ i)
-    · exact (hC (w i) (mem_iUnion₂.2 ⟨_, hq, hw i⟩)).trans (le_abs_self C)
-  locallyBounded x := by
-    obtain ⟨U, hU, hB⟩ := h.locallyBounded x
-    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hB
-    refine ⟨U, hU, isBounded_iff_forall_norm_le.2 ⟨C, fun v hv ↦ ?_⟩⟩
-    obtain ⟨y, hy, hv⟩ := mem_iUnion₂.1 hv
-    have hsub : D y ⊆ closedBall 0 C := fun w hw ↦
-      mem_closedBall_zero_iff.2 (hC w (mem_iUnion₂.2 ⟨y, hy, hw⟩))
-    exact mem_closedBall_zero_iff.1 ((convexHull_min hsub (convex_closedBall 0 C)) hv)
-  hasDerivAt_comp γ hγ := h.ae_hasDerivAt_comp_convexHull hγ
-
-end ConvexHull
-
 /-! ### Calculus of conservative fields -/
 
 section FieldCalculus
 
 variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] {f : E → ℝ}
+  {D : E → Set E}
+
+/-- **The convex hull of a conservative field is conservative**
+[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]. By Carathéodory's theorem
+(`ConvexAnalysis.convexHull_eq_image_fin`) the convex hull is a continuous image of a product of
+the values with a simplex. -/
+theorem IsConservativeField.isConservativeField_convexHull (h : IsConservativeField f D) :
+    IsConservativeField f (fun x ↦ _root_.convexHull ℝ (D x)) where
+  toIsLocallyBoundedClosedGraph := by
+    set N := Module.finrank ℝ E + 1
+    set Δ : Set (Fin N → ℝ) := univ.pi (fun _ ↦ Icc 0 1) ∩ {w | ∑ j, w j = 1}
+    have hΔ : IsCompact Δ := (isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
+      (isClosed_eq (continuous_finsetSum _ fun j _ ↦ continuous_apply j) continuous_const)
+    have hΔne : Δ.Nonempty := ⟨fun j ↦ if j = 0 then 1 else 0, fun j _ ↦ by
+      by_cases hj : j = 0 <;> simp [hj], by simp⟩
+    have h1 := (IsLocallyBoundedClosedGraph.const (X := E) hΔne hΔ.isClosed hΔ.isBounded).image2
+      (IsLocallyBoundedClosedGraph.pi fun _ : Fin N ↦ h.toIsLocallyBoundedClosedGraph)
+      (fun w z ↦ ∑ j, w j • z j) (continuous_finsetSum _ fun j _ ↦
+        ((continuous_apply j).comp continuous_fst).smul ((continuous_apply j).comp continuous_snd))
+    have e : (fun x ↦ _root_.convexHull ℝ (D x)) = fun x ↦
+        image2 (fun w z ↦ ∑ j, w j • z j) Δ (univ.pi fun _ : Fin N ↦ D x) := by
+      funext x
+      rw [convexHull_eq_image_fin (h.nonempty x), ← image_uncurry_prod]
+      rfl
+    rw [e]
+    exact h1
+  locallyLipschitz := h.locallyLipschitz
+  hasDerivAt_comp γ hγ := h.ae_hasDerivAt_comp_convexHull hγ
 
 /-- **The sum of conservative fields is conservative** for the sum
 [BoltePauwels2021, Corollary 4][BoltePauwels2021]. -/
-theorem IsConservativeField.add {f g : E → ℝ} {D₁ D₂ : E → Set E}
+theorem IsConservativeField.add {g : E → ℝ} {D₁ D₂ : E → Set E}
     (hf : IsConservativeField f D₁) (hg : IsConservativeField g D₂) :
     IsConservativeField (f + g) (fun x ↦ D₁ x + D₂ x) := by
   rw [isConservativeField_iff_isConservativeMap] at hf hg ⊢
@@ -1214,10 +1105,12 @@ theorem IsConservativeField.sum {ι : Type*} (s : Finset ι) {f : ι → E → �
     rw [e]
     exact h1.congr fun x ↦ by simp [Finset.sum_insert ha]
 
-/-- **The outer chain rule** [BoltePauwels2021, Lemma 6][BoltePauwels2021]: if `J` is a
-conservative mapping for `N : E → G` and `Dℓ` a conservative field for `ℓ : G → ℝ`, then the
-vectors `A† g`, `A ∈ J x`, `g ∈ Dℓ (N x)`, form a conservative field for `ℓ ∘ N`. Reverse mode
-automatic differentiation computes such vector–Jacobian products. -/
+/-- **The outer chain rule**: if `J` is a conservative mapping for `N : E → G` and `Dℓ` a
+conservative field for `ℓ : G → ℝ`, then the vectors `A† g`, `A ∈ J x`, `g ∈ Dℓ (N x)`, form a
+conservative field for `ℓ ∘ N`. [BoltePauwels2021, Lemma 6][BoltePauwels2021] states this for
+`J` built row by row from conservative fields of the coordinates of `N`; here `J` is any
+conservative mapping (Lemma 5 with Remark 7). Reverse mode automatic differentiation computes
+such vector–Jacobian products. -/
 theorem IsConservativeMap.isConservativeField_comp {N : E → G} {J : E → Set (E →L[ℝ] G)}
     (hN : IsConservativeMap N J) {ℓ : G → ℝ} {Dℓ : G → Set G} (hℓ : IsConservativeField ℓ Dℓ) :
     IsConservativeField (ℓ ∘ N)
@@ -1272,12 +1165,9 @@ conservative field (`ConvexAnalysis.IsConservativeField.clarkeSubdifferential_su
 -/
 theorem IsConservativeField.isConservativeField_clarkeSubdifferential
     (h : IsConservativeField f D) : IsConservativeField f (clarkeSubdifferential f) where
+  toIsLocallyBoundedClosedGraph := isLocallyBoundedClosedGraph_clarkeSubdifferential
+    h.locallyLipschitz
   locallyLipschitz := h.locallyLipschitz
-  nonempty x := by
-    obtain ⟨K, U, hU, hK⟩ := h.locallyLipschitz x
-    exact nonempty_clarkeSubdifferential hU hK
-  isClosed_graph := isClosed_graph_clarkeSubdifferential f
-  locallyBounded := locallyBounded_clarkeSubdifferential h.locallyLipschitz
   hasDerivAt_comp γ hγ := by
     filter_upwards [h.ae_hasDerivAt_comp_convexHull hγ] with t ht hmem v hv
     exact ht hmem v (h.clarkeSubdifferential_subset_convexHull _ hv)
@@ -1294,47 +1184,19 @@ theorem IsConservativeField.zero_mem_convexHull_of_isLocalMax (h : IsConservativ
     {x : E} (hx : IsLocalMax f x) : (0 : E) ∈ convexHull ℝ (D x) :=
   h.clarkeSubdifferential_subset_convexHull x (zero_mem_clarkeSubdifferential_of_isLocalMax hx)
 
-/-- A locally Lipschitz function whose derivative vanishes almost everywhere is constant: along
-almost every line it is absolutely continuous with derivative `0` almost everywhere
-(`ConvexAnalysis.ae_ae_add_smul_notMem`), and it is continuous. -/
-theorem eq_of_ae_hasFDerivAt_zero [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {h : E → ℝ} (hh : LocallyLipschitz h)
-    (h0 : ∀ᵐ x ∂μ, HasFDerivAt h (0 : E →L[ℝ] ℝ) x) (x y : E) : h x = h y := by
-  have key : ∀ v y, h (y + v) = h y := by
-    intro v
-    have hN : μ {x | ¬HasFDerivAt h (0 : E →L[ℝ] ℝ) x} = 0 := ae_iff.1 h0
-    have h1 : ∀ᵐ y ∂μ, h (y + v) = h y := by
-      filter_upwards [ae_ae_add_smul_notMem hN v] with y hy
-      have hφ : AbsolutelyContinuousOnInterval (fun s : ℝ ↦ h (y + s • v)) 0 1 :=
-        hh.comp_absolutelyContinuousOnInterval (γ := fun s : ℝ ↦ y + s • v)
-          (ContDiffOn.absolutelyContinuousOnInterval (by fun_prop))
-      obtain ⟨C, hC⟩ := hφ.const_of_ae_hasDerivAt_zero (by
-        filter_upwards [hy] with s hs _
-        have hd : HasFDerivAt h (0 : E →L[ℝ] ℝ) (y + s • v) := not_not.1 hs
-        have hl : HasDerivAt (fun s : ℝ ↦ y + s • v) v s := by
-          simpa using ((hasDerivAt_id s).smul_const v).const_add y
-        simpa [Function.comp_def] using hd.comp_hasDerivAt s hl)
-      have e1 := hC 1 (by simp)
-      have e0 := hC 0 (by simp)
-      simp only [one_smul, zero_smul, add_zero] at e1 e0
-      rw [e1, e0]
-    exact congrFun (((hh.continuous.comp (continuous_id.add continuous_const)).ae_eq_iff_eq μ
-      hh.continuous).1 h1)
-  simpa using key (x - y) y
-
 /-- **Clarke's generalized gradient is conservative for `f` if it is conservative at all**
 [BoltePauwels2021, Corollary 2, (ii) ⇒ (i)][BoltePauwels2021]: if `∂_C f` is a conservative field
 for some `g`, then `f - g` is constant, so `∂_C f` is a conservative field for `f`. Bolte and
-Pauwels derive this from Valadier's chain rule for "fonctions saines"; here it follows from
-`ConvexAnalysis.IsConservativeField.ae_hasGradientAt` and Rademacher's theorem: `∇g = ∇f` almost
-everywhere. -/
+Pauwels prove this with a chain rule from the literature on "fonctions saines"; here it follows
+from `ConvexAnalysis.IsConservativeField.ae_hasGradientAt` and Rademacher's theorem: `∇g = ∇f`
+almost everywhere. -/
 theorem IsConservativeField.of_clarkeSubdifferential {g : E → ℝ} (hf : LocallyLipschitz f)
     (hg : IsConservativeField g (clarkeSubdifferential f)) :
     IsConservativeField f (clarkeSubdifferential f) := by
   borelize E
   have h0 : ∀ᵐ x ∂(Measure.addHaar : Measure E), HasFDerivAt (g - f) (0 : E →L[ℝ] ℝ) x := by
     filter_upwards [hg.ae_hasGradientAt Measure.addHaar,
-      ae_differentiableAt_of_locallyLipschitz Measure.addHaar hf] with x hx hd
+      LocallyLipschitz.ae_differentiableAt Measure.addHaar hf] with x hx hd
     have h1 := hx _ (gradient_mem_clarkeSubdifferential hd)
     simpa using (hasGradientAt_iff_hasFDerivAt.1 h1).sub hd.hasGradientAt
   have hc := eq_of_ae_hasFDerivAt_zero Measure.addHaar (hg.locallyLipschitz.sub hf) h0
@@ -1343,7 +1205,7 @@ theorem IsConservativeField.of_clarkeSubdifferential {g : E → ℝ} (hf : Local
     have := hc x 0
     change g x - f x = g 0 - f 0 at this
     linarith
-  refine ⟨hf, hg.nonempty, hg.isClosed_graph, hg.locallyBounded, fun γ hγ ↦ ?_⟩
+  refine ⟨hg.toIsLocallyBoundedClosedGraph, hf, fun γ hγ ↦ ?_⟩
   filter_upwards [hg.hasDerivAt_comp γ hγ] with t ht hmem v hv
   have e' : f ∘ γ = fun t ↦ (g ∘ γ) t - (g 0 - f 0) := by
     funext t
@@ -1352,14 +1214,21 @@ theorem IsConservativeField.of_clarkeSubdifferential {g : E → ℝ} (hf : Local
   exact (ht hmem v hv).sub_const _
 
 /-- **Characterization of path differentiable functions**
-[BoltePauwels2021, Corollary 2][BoltePauwels2021], (i) ⇔ (ii)/(iii): `f` is path differentiable
+[BoltePauwels2021, Corollary 2][BoltePauwels2021], (i) ⇔ (iii): `f` is path differentiable
 iff `∂_C f` is a conservative field for `f`, that is, iff the chain rule
-`(f ∘ γ)' = ⟪v, γ'⟫` holds for all `v ∈ ∂_C f (γ t)` along absolutely continuous curves. That
-`∂_C f` conservative for some other potential suffices is
-`ConvexAnalysis.IsConservativeField.of_clarkeSubdifferential`. -/
+`(f ∘ γ)' = ⟪v, γ'⟫` holds for all `v ∈ ∂_C f (γ t)` along absolutely continuous curves. -/
 theorem pathDifferentiable_iff_isConservativeField_clarkeSubdifferential :
     PathDifferentiable f ↔ IsConservativeField f (clarkeSubdifferential f) :=
   ⟨fun ⟨_, h⟩ ↦ h.isConservativeField_clarkeSubdifferential, fun h ↦ ⟨_, h⟩⟩
+
+/-- **Characterization of path differentiable functions**
+[BoltePauwels2021, Corollary 2][BoltePauwels2021], (i) ⇔ (ii): a locally Lipschitz `f` is path
+differentiable iff `∂_C f` is a conservative field (for some potential). -/
+theorem pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential
+    (hf : LocallyLipschitz f) :
+    PathDifferentiable f ↔ ∃ g, IsConservativeField g (clarkeSubdifferential f) :=
+  ⟨fun h ↦ ⟨f, pathDifferentiable_iff_isConservativeField_clarkeSubdifferential.1 h⟩,
+    fun ⟨_, hg⟩ ↦ ⟨_, hg.of_clarkeSubdifferential hf⟩⟩
 
 /-- **Integrability** [BoltePauwels2021, Corollary 3][BoltePauwels2021]: if `f` and `g` are path
 differentiable and `∂_C g x ⊆ ∂_C f x` for every `x`, then `f - g` is constant. -/
@@ -1385,7 +1254,6 @@ theorem PathDifferentiable.of_convexOn (hf : ConvexOn ℝ univ f) : PathDifferen
 theorem PathDifferentiable.of_contDiff (hf : ContDiff ℝ 1 f) : PathDifferentiable f :=
   ⟨_, isConservativeField_gradient hf⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- The negative of a path differentiable function is path differentiable; with
 `ConvexAnalysis.PathDifferentiable.of_convexOn` and
 `ConvexAnalysis.PathDifferentiable.of_clarkeRegularAt` this covers concave functions and
@@ -1403,98 +1271,19 @@ section Separable
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [DecidableEq ι] in
-/-- A curve in `EuclideanSpace ℝ ι` has a derivative iff each coordinate has the corresponding
-coordinate as its derivative. -/
-theorem hasDerivAt_euclideanSpace_iff {φ : ℝ → EuclideanSpace ℝ ι} {φ' : EuclideanSpace ℝ ι}
-    {t : ℝ} : HasDerivAt φ φ' t ↔ ∀ i, HasDerivAt (fun s ↦ φ s i) (φ' i) t := by
-  simp only [hasDerivAt_iff_hasFDerivAt, ← hasFDerivWithinAt_univ]
-  rw [hasFDerivWithinAt_piLp]
-  refine forall_congr' fun i ↦ ?_
-  have e : (PiLp.proj 2 (fun _ : ι ↦ ℝ) i).comp (ContinuousLinearMap.toSpanSingleton ℝ φ') =
-      ContinuousLinearMap.toSpanSingleton ℝ (φ' i) := by
-    ext
-    simp
-  rw [e]
-
-/-- The diagonal maps `diag d` depend continuously on `d`. -/
-theorem continuous_toEuclideanCLM_diagonal :
-    Continuous fun d : ι → ℝ ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) := by
-  refine continuous_clm_apply.2 fun y ↦ ?_
-  have e : (fun d : ι → ℝ ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) y) =
-      fun d ↦ WithLp.toLp 2 fun i ↦ d i * y i := by
-    funext d
-    ext i
-    simp [Matrix.toEuclideanCLM_diagonal_apply]
-  rw [e]
-  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ (continuous_apply i).mul
-    continuous_const)
-
 /-- **The conservative Jacobian of a separable activation**: if `D i` is a conservative field of
 the scalar activation `σ i` for every `i`, then the diagonal maps `diag d` with `d i ∈ D i (x i)`
-form a conservative mapping for `x ↦ (σ i (x i))ᵢ` (componentwise aggregation,
+form a conservative mapping for `x ↦ (σ i (x i))ᵢ` (a case of componentwise aggregation,
 [BoltePauwels2021, Lemma 3][BoltePauwels2021]). -/
 theorem isConservativeMap_separableActivation {σ : ι → ℝ → ℝ} {D : ι → ℝ → Set ℝ}
     (hD : ∀ i, IsConservativeField (σ i) (D i)) :
     IsConservativeMap (separableActivation σ) (fun x ↦
       (fun d ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) '' univ.pi fun i ↦ D i (x i))
     where
+  toIsLocallyBoundedClosedGraph :=
+    (IsLocallyBoundedClosedGraph.pi fun i ↦ (hD i).toIsLocallyBoundedClosedGraph.comp_continuous
+      (PiLp.continuous_apply 2 _ i)).image _ continuous_toEuclideanCLM_diagonal
   locallyLipschitz := locallyLipschitz_separableActivation fun i ↦ (hD i).locallyLipschitz
-  nonempty x := (univ_pi_nonempty_iff.2 fun i ↦ (hD i).nonempty (x i)).image _
-  isClosed_graph := by
-    have hcont := continuous_toEuclideanCLM_diagonal (ι := ι)
-    let S : Set ((EuclideanSpace ℝ ι × (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)) ×
-        (ι → ℝ)) :=
-      {q | (∀ i, q.2 i ∈ D i (q.1.1 i)) ∧ q.1.2 = Matrix.toEuclideanCLM (𝕜 := ℝ)
-        (Matrix.diagonal q.2)}
-    have hS : IsClosed S := by
-      simp only [S, ofPred_and, ofPred_forall]
-      refine (isClosed_iInter fun i ↦ ?_).inter (isClosed_eq (f := fun q : (EuclideanSpace ℝ ι ×
-        (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)) × (ι → ℝ) ↦ q.1.2) (by fun_prop)
-        (hcont.comp continuous_snd))
-      exact (hD i).isClosed_graph.preimage (f := fun q : (EuclideanSpace ℝ ι ×
-        (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)) × (ι → ℝ) ↦ (q.1.1 i, q.2 i))
-        (by fun_prop)
-    have he : Prod.fst '' S = {p : EuclideanSpace ℝ ι ×
-        (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) | p.2 ∈
-          (fun d ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) ''
-            univ.pi fun i ↦ D i (p.1 i)} := by
-      ext ⟨x, A⟩
-      constructor
-      · rintro ⟨⟨⟨x', A'⟩, d⟩, ⟨hd, hA⟩, he⟩
-        simp only [Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨d, fun i _ ↦ hd i, hA.symm⟩
-      · rintro ⟨d, hd, rfl⟩
-        exact ⟨((x, _), d), ⟨fun i ↦ hd i (mem_univ i), rfl⟩, rfl⟩
-    rw [← he]
-    refine isClosed_image_fst_of_isBounded hS fun p ↦ ?_
-    choose U hU hB using fun i ↦ (hD i).locallyBounded (p.1 i)
-    choose C hC using fun i ↦ isBounded_iff_forall_norm_le.1 (hB i)
-    refine ⟨Prod.fst ⁻¹' ⋂ i, (fun x : EuclideanSpace ℝ ι ↦ x i) ⁻¹' U i, ?_,
-      (isBounded_closedBall (x := (0 : ι → ℝ)) (r := ∑ i, |C i|)).subset ?_⟩
-    · refine continuous_fst.continuousAt.preimage_mem_nhds (iInter_mem.2 fun i ↦ ?_)
-      exact (PiLp.continuous_apply 2 _ i).continuousAt.preimage_mem_nhds (hU i)
-    · rintro d ⟨q, hq, hd, -⟩
-      refine mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg
-        (Finset.sum_nonneg fun i _ ↦ abs_nonneg (C i))).2 fun i ↦ ?_)
-      have h1 := hC i (d i) (mem_iUnion₂.2 ⟨_, mem_iInter.1 hq i, hd i⟩)
-      exact h1.trans ((le_abs_self _).trans
-        (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)))
-  locallyBounded x := by
-    have hcont := continuous_toEuclideanCLM_diagonal (ι := ι)
-    choose U hU hB using fun i ↦ (hD i).locallyBounded (x i)
-    choose C hC using fun i ↦ isBounded_iff_forall_norm_le.1 (hB i)
-    refine ⟨⋂ i, (fun y : EuclideanSpace ℝ ι ↦ y i) ⁻¹' U i, iInter_mem.2 fun i ↦
-      (PiLp.continuous_apply 2 _ i).continuousAt.preimage_mem_nhds (hU i),
-      ((isCompact_closedBall (0 : ι → ℝ) (∑ i, |C i|)).image hcont).isBounded.subset ?_⟩
-    intro A hA
-    obtain ⟨y, hy, d, hd, rfl⟩ := mem_iUnion₂.1 hA
-    refine mem_image_of_mem _ (mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg
-      (Finset.sum_nonneg fun i _ ↦ abs_nonneg (C i))).2 fun i ↦ ?_))
-    have h1 := hC i (d i) (mem_iUnion₂.2 ⟨_, mem_iInter.1 hy i, hd i (mem_univ i)⟩)
-    exact h1.trans ((le_abs_self _).trans
-      (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)))
   hasDerivAt_comp γ hγ := by
     have hγi : ∀ i, AbsolutelyContinuousOnInterval (fun t ↦ γ t i) 0 1 := fun i ↦
       LipschitzWith.comp_absolutelyContinuousOnInterval
@@ -1555,11 +1344,12 @@ theorem backprop_mem_backpropJacobians {n : ℕ} (hσ' : ∀ k < n, ∀ i t, σ'
     (x : EuclideanSpace ℝ (ι 0)) : backprop W b σ σ' n x ∈ backpropJacobians W b σ D n x :=
   ⟨_, fun k hk i ↦ hσ' k hk i _, rfl⟩
 
-/-- **Backpropagation computes a conservative Jacobian**
-[BoltePauwels2021, Theorem 8, Corollary 6][BoltePauwels2021]: if `D k i` is a conservative field
-of the activation `σ k i` for every neuron of the first `n` layers, then the backpropagation
-Jacobians form a conservative mapping for the network of `n` layers. No definability is assumed;
-the activations need not be differentiable anywhere in particular. -/
+/-- **Backpropagation computes a conservative Jacobian**: if `D k i` is a conservative field of
+the activation `σ k i` for every neuron of the first `n` layers, then the backpropagation
+Jacobians form a conservative mapping for the network of `n` layers. This is the special case of
+[BoltePauwels2021, Theorem 8][BoltePauwels2021] for layered networks, vector-valued, and the
+conservativity part of [BoltePauwels2021, Corollary 6][BoltePauwels2021], which needs no
+definability. -/
 theorem isConservativeMap_backpropJacobians {n : ℕ}
     (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
     IsConservativeMap (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n)
@@ -1601,13 +1391,13 @@ theorem isConservativeMap_backpropJacobians {n : ℕ}
       refine ⟨_, ⟨d n, fun i _ ↦ hd n n.lt_succ_self i, rfl⟩, _,
         ⟨W n, rfl, _, ⟨d, fun k hk i ↦ hd k (Nat.lt_succ_of_lt hk) i, rfl⟩, rfl⟩, rfl⟩
 
-/-- **Backpropagation returns the derivative almost everywhere, for every conservative choice**
-[BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021]: if `D k i` is a conservative field of the
-activation `σ k i`, then for almost every input `x` every backpropagation Jacobian at `x` is the
-derivative of the network. With `ConvexAnalysis.backprop_mem_backpropJacobians` this covers every
-choice `σ' k i t ∈ D k i t`, with one exceptional set for all of them. Bolte and Pauwels obtain
-the derivative outside a finite union of manifolds of dimension `< d` for definable activations
-and fields; here no definability is assumed and the exceptional set is a null set. -/
+/-- **Backpropagation Jacobians are the derivative almost everywhere**: if `D k i` is a
+conservative field of the activation `σ k i`, then for almost every input `x` every
+backpropagation Jacobian at `x` is the derivative of the network, with one exceptional set for
+all choices. This is Theorem 1 applied to Theorem 8 of [BoltePauwels2021][BoltePauwels2021]
+(`ConvexAnalysis.isConservativeMap_backpropJacobians`), which needs no definability; under
+definability [BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021] describe the exceptional set
+as a finite union of manifolds of dimension `< d`. -/
 theorem ae_forall_hasFDerivAt_backpropJacobians (μ : Measure (EuclideanSpace ℝ (ι 0)))
     [μ.IsAddHaarMeasure] {n : ℕ} (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
     ∀ᵐ x ∂μ, ∀ A ∈ backpropJacobians W b σ D n x,
@@ -1628,16 +1418,82 @@ theorem ae_hasFDerivAt_backprop_of_isConservativeField (μ : Measure (EuclideanS
   filter_upwards [ae_forall_hasFDerivAt_backpropJacobians μ hD] with x hx
   exact hx _ (backprop_mem_backpropJacobians hσ' x)
 
-/-- **Backpropagation with ReLU computes a conservative Jacobian, for every `relu' 0 = s`**: for a
-ReLU network the backpropagation Jacobians with the field `reluField s` of every neuron form a
-conservative mapping, and backpropagation with `relu' 0 = s` returns one of them. -/
+/-- **Backpropagation of a loss returns an element of a conservative field**: for a loss `ℓ` with
+a conservative field `Dℓ` and conservative fields `D k i` of the activations, the vectors `A† g`,
+`A` a backpropagation Jacobian at `x` and `g ∈ Dℓ (N x)`, form a conservative field of
+`ℓ ∘ N` for the network `N` (the loss form of [BoltePauwels2021, Corollary 6][BoltePauwels2021]),
+and reverse mode with a chosen `σ' k i t ∈ D k i t` returns one of them
+(`ConvexAnalysis.adjoint_backprop_mem_lossField`). -/
+theorem isConservativeField_comp_layeredNetwork {n : ℕ}
+    (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) {ℓ : EuclideanSpace ℝ (ι n) → ℝ}
+    {Dℓ : EuclideanSpace ℝ (ι n) → Set (EuclideanSpace ℝ (ι n))} (hℓ : IsConservativeField ℓ Dℓ) :
+    IsConservativeField (ℓ ∘ layeredNetwork W b (fun k ↦ separableActivation (σ k)) n)
+      (fun x ↦ image2 (fun g A ↦ ContinuousLinearMap.adjoint A g)
+        (Dℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n x))
+        (backpropJacobians W b σ D n x)) :=
+  (isConservativeMap_backpropJacobians hD).isConservativeField_comp hℓ
+
+/-- Reverse mode returns an element of the conservative field of the loss: with
+`σ' k i t ∈ D k i t` and `g ∈ Dℓ (N x)` (for example `g = ∇ℓ (N x)` for a `C¹` loss),
+`(backprop W b σ σ' n x)† g` lies in the field of
+`ConvexAnalysis.isConservativeField_comp_layeredNetwork`. -/
+theorem adjoint_backprop_mem_lossField {n : ℕ} (hσ' : ∀ k < n, ∀ i t, σ' k i t ∈ D k i t)
+    {Dℓ : EuclideanSpace ℝ (ι n) → Set (EuclideanSpace ℝ (ι n))} (x : EuclideanSpace ℝ (ι 0))
+    {g : EuclideanSpace ℝ (ι n)}
+    (hg : g ∈ Dℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n x)) :
+    ContinuousLinearMap.adjoint (backprop W b σ σ' n x) g ∈
+      image2 (fun g A ↦ ContinuousLinearMap.adjoint A g)
+        (Dℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n x))
+        (backpropJacobians W b σ D n x) :=
+  mem_image2_of_mem hg (backprop_mem_backpropJacobians hσ' x)
+
+/-- **Reverse mode returns the gradient of the loss almost everywhere**, for every choice in
+conservative fields: `(backprop W b σ σ' n x)† g` is the gradient of `ℓ ∘ N` at almost every
+`x`, for every selection `g x ∈ Dℓ (N x)`. -/
+theorem ae_hasGradientAt_comp_layeredNetwork_of_isConservativeField
+    (μ : Measure (EuclideanSpace ℝ (ι 0))) [μ.IsAddHaarMeasure] {n : ℕ}
+    (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i))
+    (hσ' : ∀ k < n, ∀ i t, σ' k i t ∈ D k i t) {ℓ : EuclideanSpace ℝ (ι n) → ℝ}
+    {Dℓ : EuclideanSpace ℝ (ι n) → Set (EuclideanSpace ℝ (ι n))} (hℓ : IsConservativeField ℓ Dℓ)
+    {g : EuclideanSpace ℝ (ι 0) → EuclideanSpace ℝ (ι n)}
+    (hg : ∀ x, g x ∈ Dℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n x)) :
+    ∀ᵐ x ∂μ, HasGradientAt (ℓ ∘ layeredNetwork W b (fun k ↦ separableActivation (σ k)) n)
+      (ContinuousLinearMap.adjoint (backprop W b σ σ' n x) (g x)) x := by
+  filter_upwards [(isConservativeField_comp_layeredNetwork hD hℓ).ae_hasGradientAt μ] with x hx
+  exact hx _ (adjoint_backprop_mem_lossField hσ' x (hg x))
+
+/-- **The integral formula for a network loss**: along an absolutely continuous curve `γ` of
+inputs, the change of the loss is the integral of the reverse-mode outputs,
+`ℓ (N (γ 1)) - ℓ (N (γ 0)) = ∫₀¹ ⟪(backprop W b σ σ' n (γ t))† (g t), γ' t⟫ dt`, for every choice
+in conservative fields, with `g t ∈ Dℓ (N (γ t))` [BoltePauwels2021, (20)][BoltePauwels2021]. -/
+theorem comp_layeredNetwork_sub_eq_integral {n : ℕ}
+    (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i))
+    (hσ' : ∀ k < n, ∀ i t, σ' k i t ∈ D k i t) {ℓ : EuclideanSpace ℝ (ι n) → ℝ}
+    {Dℓ : EuclideanSpace ℝ (ι n) → Set (EuclideanSpace ℝ (ι n))} (hℓ : IsConservativeField ℓ Dℓ)
+    {γ : ℝ → EuclideanSpace ℝ (ι 0)} (hγ : AbsolutelyContinuousOnInterval γ 0 1)
+    {g : ℝ → EuclideanSpace ℝ (ι n)}
+    (hg : ∀ t, g t ∈ Dℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n (γ t))) :
+    ℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n (γ 1)) -
+        ℓ (layeredNetwork W b (fun k ↦ separableActivation (σ k)) n (γ 0)) =
+      ∫ t in (0 : ℝ)..1,
+        ⟪ContinuousLinearMap.adjoint (backprop W b σ σ' n (γ t)) (g t), deriv γ t⟫_ℝ :=
+  (isConservativeField_comp_layeredNetwork hD hℓ).sub_eq_integral hγ fun t ↦
+    adjoint_backprop_mem_lossField hσ' (γ t) (hg t)
+
+/-- **Backpropagation with ReLU computes a conservative Jacobian**: for a ReLU network the
+backpropagation Jacobians with the field `reluField s` of every neuron form a conservative
+mapping, for every value `s` at the kink. -/
 theorem isConservativeMap_backpropJacobians_relu (s : ℝ) (n : ℕ) :
     IsConservativeMap (layeredNetwork W b (fun _ ↦ separableActivation fun _ t ↦ max t 0) n)
-        (backpropJacobians W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluField s) n) ∧
-      ∀ x, backprop W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluDeriv s) n x ∈
-        backpropJacobians W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluField s) n x :=
-  ⟨isConservativeMap_backpropJacobians fun _ _ _ ↦ isConservativeField_relu s,
-    backprop_mem_backpropJacobians fun _ _ _ t ↦ reluDeriv_mem_reluField s t⟩
+      (backpropJacobians W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluField s) n) :=
+  isConservativeMap_backpropJacobians fun _ _ _ ↦ isConservativeField_relu s
+
+/-- Backpropagation through a ReLU network with `relu' 0 = s` returns a backpropagation Jacobian
+of the ReLU field `reluField s`. -/
+theorem backprop_relu_mem_backpropJacobians (s : ℝ) (n : ℕ) (x : EuclideanSpace ℝ (ι 0)) :
+    backprop W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluDeriv s) n x ∈
+      backpropJacobians W b (fun _ _ t ↦ max t 0) (fun _ _ ↦ reluField s) n x :=
+  backprop_mem_backpropJacobians (fun _ _ _ t ↦ reluDeriv_mem_reluField s t) x
 
 end Network
 
@@ -1665,54 +1521,58 @@ theorem activationDeriv_mem_activationField (s : ℝ) :
   | 0, _, t => reluDeriv_mem_reluField s t
   | _ + 1, _, _ => rfl
 
-/-- **Backpropagation through `x ↦ relu x - relu (-x)` returns an element of a conservative
-Jacobian**: for every `s`, the output `2 s • id` at `0` with `relu' 0 = s` lies in the
-backpropagation Jacobians of the conservative fields `activationField s`, a conservative mapping
-of the network, although the network is the identity and `2 s • id` is its derivative only for
-`s = 1 / 2` (`ConvexAnalysis.ReluSubReluNeg.backprop_eq_fderiv_iff`). -/
-theorem backprop_mem_backpropJacobians (s : ℝ) :
+/-- The backpropagation Jacobians of `x ↦ relu x - relu (-x)` with the fields `activationField s`
+form a conservative mapping of the network (which is the identity). -/
+theorem isConservativeMap_backpropJacobians (s : ℝ) :
     IsConservativeMap
-        (layeredNetwork weight (fun _ ↦ 0) (fun k ↦ separableActivation (activation k)) 2)
-        (backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2) ∧
-      (2 * s) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) ∈
-        backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2 0 := by
-  refine ⟨isConservativeMap_backpropJacobians fun k _ i ↦
-    isConservativeField_activationField s k i, ?_⟩
+      (layeredNetwork weight (fun _ ↦ 0) (fun k ↦ separableActivation (activation k)) 2)
+      (backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2) :=
+  ConvexAnalysis.isConservativeMap_backpropJacobians fun k _ i ↦
+    isConservativeField_activationField s k i
+
+/-- **Backpropagation through `x ↦ relu x - relu (-x)` returns an element of a conservative
+Jacobian**: for every `s`, the output `2 s • id` at `0` with `relu' 0 = s` is a backpropagation
+Jacobian of the fields `activationField s`, although the network is the identity and `2 s • id`
+is its derivative only for `s = 1 / 2` (`ConvexAnalysis.ReluSubReluNeg.backprop_eq_fderiv_iff`).
+-/
+theorem two_mul_smul_id_mem_backpropJacobians (s : ℝ) :
+    (2 * s) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) ∈
+      backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2 0 := by
   rw [← backprop_eq]
   exact ConvexAnalysis.backprop_mem_backpropJacobians
     (fun k _ i t ↦ activationDeriv_mem_activationField s k i t) 0
 
-/-- **The output of reverse mode lies in a conservative field but not in Clarke's generalized
-gradient**: for the loss `ℓ v = v 0` after the network `x ↦ relu x - relu (-x)`, the vectors
-`A† e₀` over the backpropagation Jacobians `A` form a conservative field of `ℓ ∘ network`
-(the outer chain rule [BoltePauwels2021, Lemma 6][BoltePauwels2021]); at `0` it contains the
-output `2 s e₀` of backpropagation with `relu' 0 = s`, for every `s`, while
-`∂_C (ℓ ∘ network) 0 = {e₀}` contains it only for `s = 1 / 2`. -/
-theorem adjoint_backprop_mem_conservativeField (s : ℝ) :
+/-- The loss field of `v ↦ v 0` after `x ↦ relu x - relu (-x)`: the vectors `A† e₀` over the
+backpropagation Jacobians `A`. -/
+noncomputable def lossField (s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    Set (EuclideanSpace ℝ (Fin 1)) :=
+  (fun A ↦ ContinuousLinearMap.adjoint A (EuclideanSpace.single 0 1)) ''
+    backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2 x
+
+/-- The loss field is a conservative field of `ℓ ∘ network` for `ℓ v = v 0` (the outer chain rule,
+`ConvexAnalysis.IsConservativeMap.isConservativeField_comp`). -/
+theorem isConservativeField_lossField (s : ℝ) :
     IsConservativeField ((fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0) ∘
-        layeredNetwork weight (fun _ ↦ 0) (fun k ↦ separableActivation (activation k)) 2)
-        (fun x ↦ (fun A ↦ ContinuousLinearMap.adjoint A (EuclideanSpace.single 0 1)) ''
-          backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2 x) ∧
-      (2 * s) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) ∈
-        (fun A ↦ ContinuousLinearMap.adjoint A (EuclideanSpace.single 0 1)) ''
-          backpropJacobians weight (fun _ ↦ 0) activation (activationField s) 2 0 ∧
-      ((2 * s) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) ∈
-        clarkeSubdifferential ((fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0) ∘
-          layeredNetwork weight (fun _ ↦ 0) (fun k ↦ separableActivation (activation k)) 2) 0 ↔
-        s = 1 / 2) := by
-  obtain ⟨hJ, -⟩ := backprop_mem_backpropJacobians s
+      layeredNetwork weight (fun _ ↦ 0) (fun k ↦ separableActivation (activation k)) 2)
+      (lossField s) := by
   have hℓ : IsConservativeField (fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0)
       (fun _ ↦ {EuclideanSpace.single 0 1}) :=
     (isConservativeField_gradient
       (EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ).contDiff).congr
       fun y ↦ congrArg _ (hasGradientAt_apply_zero y).gradient
-  obtain ⟨h1, h2⟩ := adjoint_backprop_mem_clarkeSubdifferential_iff s
-  refine ⟨(hJ.isConservativeField_comp hℓ).congr fun x ↦ image2_singleton_left, ?_, ?_⟩
-  · rw [← h1]
-    exact mem_image_of_mem _ (ConvexAnalysis.backprop_mem_backpropJacobians
-      (fun k _ i t ↦ activationDeriv_mem_activationField s k i t) 0)
-  · rw [← h1]
-    exact h2
+  exact ((isConservativeMap_backpropJacobians s).isConservativeField_comp hℓ).congr
+    fun x ↦ image2_singleton_left
+
+/-- **The output of reverse mode lies in a conservative field but not in Clarke's generalized
+gradient**: for the loss `ℓ v = v 0` after `x ↦ relu x - relu (-x)`, the output `2 s e₀` of
+backpropagation with `relu' 0 = s` lies in the conservative field `lossField s` at `0` for every
+`s`, while `∂_C (ℓ ∘ network) 0 = {e₀}` contains it only for `s = 1 / 2`
+(`ConvexAnalysis.ReluSubReluNeg.adjoint_backprop_mem_clarkeSubdifferential_iff`). -/
+theorem two_mul_smul_single_mem_lossField (s : ℝ) :
+    (2 * s) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) ∈ lossField s 0 := by
+  rw [← (adjoint_backprop_mem_clarkeSubdifferential_iff s).1]
+  exact mem_image_of_mem _ (ConvexAnalysis.backprop_mem_backpropJacobians
+    (fun k _ i t ↦ activationDeriv_mem_activationField s k i t) 0)
 
 end ReluSubReluNeg
 
@@ -1727,21 +1587,32 @@ variable {ι : ℕ → Type u} [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n
   {A : ∀ k, P → EuclideanSpace ℝ (ι k) → EuclideanSpace ℝ (ι (k + 1))}
   {σ σ' : ∀ k, ι (k + 1) → ℝ → ℝ} {D : ∀ n, ι (n + 1) → ℝ → Set ℝ}
 
-/-- **The backpropagation Jacobians in a parameter** `p` of the network `paramNetwork x A σ`: the
-products formed like `paramBackprop x A σ σ' n p`, with the derivatives of the activations chosen
-in the sets `D k i` at the pre-activations, `{x' p}` for `n = 0` and
-`diag d ∘ A'_n ∘ (id, J)` with `d i ∈ D n i (y_n i)` and `J` a Jacobian of the first `n` layers. -/
+/-- **The chain-rule Jacobians in a parameter** `p` of the network `paramNetwork x A σ`, for sets
+`Jx p` of Jacobians of the input `x`, `JA k q` of the pre-activation maps `(p, v) ↦ A k p v` and
+`D k i t` of derivatives of the activations: `Jx p` for `n = 0`, and
+`diag d ∘ B ∘ (id, J)` with `d i ∈ D n i (y_n i)`, `B ∈ JA n (p, z n p)` and `J` a Jacobian of
+the first `n` layers. -/
+noncomputable def paramJacobians (x : P → EuclideanSpace ℝ (ι 0))
+    (A : ∀ k, P → EuclideanSpace ℝ (ι k) → EuclideanSpace ℝ (ι (k + 1)))
+    (σ : ∀ k, ι (k + 1) → ℝ → ℝ) (Jx : P → Set (P →L[ℝ] EuclideanSpace ℝ (ι 0)))
+    (JA : ∀ k, P × EuclideanSpace ℝ (ι k) → Set (P × EuclideanSpace ℝ (ι k) →L[ℝ]
+      EuclideanSpace ℝ (ι (k + 1))))
+    (D : ∀ n, ι (n + 1) → ℝ → Set ℝ) : ∀ n, P → Set (P →L[ℝ] EuclideanSpace ℝ (ι n))
+  | 0 => Jx
+  | n + 1 => fun p ↦ image2 (fun Δ C ↦ Δ.comp C)
+      ((fun d ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) ''
+        univ.pi fun i ↦ D n i (paramPreactivation x A σ n p i))
+      (image2 (fun B J ↦ B.comp ((ContinuousLinearMap.id ℝ P).prod J))
+        (JA n (p, paramNetwork x A σ n p)) (paramJacobians x A σ Jx JA D n p))
+
+/-- **The backpropagation Jacobians in a parameter**: `ConvexAnalysis.paramJacobians` with the
+derivatives of the smooth parts, `Jx p = {x' p}` and `JA k q = {(uncurry (A k))' q}`. -/
 noncomputable def paramBackpropJacobians (x : P → EuclideanSpace ℝ (ι 0))
     (A : ∀ k, P → EuclideanSpace ℝ (ι k) → EuclideanSpace ℝ (ι (k + 1)))
     (σ : ∀ k, ι (k + 1) → ℝ → ℝ) (D : ∀ n, ι (n + 1) → ℝ → Set ℝ) :
-    ∀ n, P → Set (P →L[ℝ] EuclideanSpace ℝ (ι n))
-  | 0 => fun p ↦ {fderiv ℝ x p}
-  | n + 1 => fun p ↦ image2 (fun Δ J ↦ Δ.comp
-      ((fderiv ℝ (Function.uncurry (A n)) (p, paramNetwork x A σ n p)).comp
-        ((ContinuousLinearMap.id ℝ P).prod J)))
-      ((fun d ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) ''
-        univ.pi fun i ↦ D n i (paramPreactivation x A σ n p i))
-      (paramBackpropJacobians x A σ D n p)
+    ∀ n, P → Set (P →L[ℝ] EuclideanSpace ℝ (ι n)) :=
+  paramJacobians x A σ (fun p ↦ {fderiv ℝ x p})
+    (fun k q ↦ {fderiv ℝ (Function.uncurry (A k)) q}) D
 
 /-- **Automatic differentiation in a parameter returns a backpropagation Jacobian**: with chosen
 derivatives `σ' k i t ∈ D k i t`, `paramBackprop x A σ σ' n p ∈ paramBackpropJacobians x A σ D n p`.
@@ -1753,31 +1624,45 @@ theorem paramBackprop_mem_paramBackpropJacobians {n : ℕ}
   | zero => exact mem_singleton _
   | succ n ih =>
     exact ⟨_, ⟨_, fun i _ ↦ hσ' n n.lt_succ_self i _, rfl⟩, _,
-      ih fun k hk ↦ hσ' k (Nat.lt_succ_of_lt hk), rfl⟩
+      ⟨_, rfl, _, ih fun k hk ↦ hσ' k (Nat.lt_succ_of_lt hk), rfl⟩, rfl⟩
 
-/-- **Automatic differentiation in a parameter computes a conservative Jacobian**
-[BoltePauwels2021, Theorem 8, Corollary 6][BoltePauwels2021]: if `x` and `(p, v) ↦ A k p v` are
-`C¹` and `D k i` is a conservative field of `σ k i` for every neuron of the first `n` layers, then
-the backpropagation Jacobians in the parameter form a conservative mapping of `p ↦ z n p`. With
-`A k p v = W k p v + b k p` and `p` the weights and biases this is the setting of training. -/
-theorem isConservativeMap_paramBackpropJacobians [FiniteDimensional ℝ P] {n : ℕ}
-    (hx : ContDiff ℝ 1 x) (hA : ∀ k < n, ContDiff ℝ 1 (Function.uncurry (A k)))
+/-- **The chain rule in a parameter**: if `Jx` is a conservative Jacobian of the input `x`, each
+`JA k` one of `(p, v) ↦ A k p v`, and `D k i` a conservative field of `σ k i` for every neuron of
+the first `n` layers, then `paramJacobians x A σ Jx JA D n` is a conservative Jacobian of
+`p ↦ z n p`. This is the special case of [BoltePauwels2021, Theorem 8][BoltePauwels2021] for
+layered networks in a parameter. -/
+theorem isConservativeMap_paramJacobians [FiniteDimensional ℝ P] {n : ℕ}
+    {Jx : P → Set (P →L[ℝ] EuclideanSpace ℝ (ι 0))}
+    {JA : ∀ k, P × EuclideanSpace ℝ (ι k) → Set (P × EuclideanSpace ℝ (ι k) →L[ℝ]
+      EuclideanSpace ℝ (ι (k + 1)))}
+    (hx : IsConservativeMap x Jx) (hA : ∀ k < n, IsConservativeMap (Function.uncurry (A k)) (JA k))
     (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
-    IsConservativeMap (paramNetwork x A σ n) (paramBackpropJacobians x A σ D n) := by
+    IsConservativeMap (paramNetwork x A σ n) (paramJacobians x A σ Jx JA D n) := by
   induction n with
-  | zero => exact isConservativeMap_fderiv hx
+  | zero => exact hx
   | succ n ih =>
     have hn := ih (fun k hk ↦ hA k (Nat.lt_succ_of_lt hk)) fun k hk ↦ hD k (Nat.lt_succ_of_lt hk)
     have hpair := (isConservativeMap_continuousLinearMap (ContinuousLinearMap.id ℝ P)).prodMk hn
-    have hlayer := (isConservativeMap_fderiv (hA n n.lt_succ_self)).comp hpair
+    have hlayer := (hA n n.lt_succ_self).comp hpair
     have hsep := isConservativeMap_separableActivation (hD n n.lt_succ_self)
     refine (hsep.comp hlayer).congr fun p ↦ ?_
     ext C
     constructor
-    · rintro ⟨Δ, hΔ, _, ⟨_, rfl, _, ⟨_, rfl, J, hJ, rfl⟩, rfl⟩, rfl⟩
-      exact ⟨Δ, hΔ, J, hJ, rfl⟩
-    · rintro ⟨Δ, hΔ, J, hJ, rfl⟩
-      exact ⟨Δ, hΔ, _, ⟨_, rfl, _, ⟨_, rfl, J, hJ, rfl⟩, rfl⟩, rfl⟩
+    · rintro ⟨Δ, hΔ, _, ⟨B, hB, _, ⟨_, rfl, J, hJ, rfl⟩, rfl⟩, rfl⟩
+      exact ⟨Δ, hΔ, _, ⟨B, hB, J, hJ, rfl⟩, rfl⟩
+    · rintro ⟨Δ, hΔ, _, ⟨B, hB, J, hJ, rfl⟩, rfl⟩
+      exact ⟨Δ, hΔ, _, ⟨B, hB, _, ⟨_, rfl, J, hJ, rfl⟩, rfl⟩, rfl⟩
+
+/-- **Automatic differentiation in a parameter computes a conservative Jacobian**: for `C¹` input
+`x` and pre-activation maps `(p, v) ↦ A k p v`, the backpropagation Jacobians in the parameter
+form a conservative mapping of `p ↦ z n p`, and they contain `paramBackprop x A σ σ' n p`
+(`ConvexAnalysis.paramBackprop_mem_paramBackpropJacobians`). -/
+theorem isConservativeMap_paramBackpropJacobians [FiniteDimensional ℝ P] {n : ℕ}
+    (hx : ContDiff ℝ 1 x) (hA : ∀ k < n, ContDiff ℝ 1 (Function.uncurry (A k)))
+    (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
+    IsConservativeMap (paramNetwork x A σ n) (paramBackpropJacobians x A σ D n) :=
+  isConservativeMap_paramJacobians (isConservativeMap_fderiv hx)
+    (fun k hk ↦ isConservativeMap_fderiv (hA k hk)) hD
 
 /-- **Automatic differentiation in a parameter returns the derivative almost everywhere** for every
 choice of derivatives in conservative fields of the activations (Theorem 1 applied to
@@ -1792,6 +1677,37 @@ theorem ae_hasFDerivAt_paramBackprop_of_isConservativeField [FiniteDimensional �
   filter_upwards [(isConservativeMap_paramBackpropJacobians hx hA hD).ae_hasFDerivAt μ]
     with p hp σ' hσ'
   exact hp _ (paramBackprop_mem_paramBackpropJacobians hσ' p)
+
+/-- **Training: backpropagation in the weights and biases computes a conservative Jacobian and
+the derivative almost everywhere**: for weights `W k p`, biases `b k p` and input `x p` that are
+`C¹` in a parameter `p` (for example linear, `p` the vector of all weights and biases), the
+backpropagation Jacobians in `p` form a conservative mapping of
+`p ↦ layeredNetwork (W · p) (b · p) σ n (x p)`, and for every choice `σ' k i t ∈ D k i t` in
+conservative fields, `paramBackprop` is its derivative at almost every `p`. The analogue of
+`ConvexAnalysis.ae_forall_hasFDerivAt_layeredNetwork_param`, with conservative fields in place of
+countably many kinks. -/
+theorem isConservativeMap_layeredNetwork_param [FiniteDimensional ℝ P] [MeasurableSpace P]
+    [BorelSpace P] (μ : Measure P) [μ.IsAddHaarMeasure] {n : ℕ}
+    {W : ∀ k, P → EuclideanSpace ℝ (ι k) →L[ℝ] EuclideanSpace ℝ (ι (k + 1))}
+    {b : ∀ k, P → EuclideanSpace ℝ (ι (k + 1))}
+    (hW : ∀ k < n, ContDiff ℝ 1 (W k)) (hb : ∀ k < n, ContDiff ℝ 1 (b k))
+    (hx : ContDiff ℝ 1 x) (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
+    IsConservativeMap (fun p ↦ layeredNetwork (fun k ↦ W k p) (fun k ↦ b k p)
+        (fun k ↦ separableActivation (σ k)) n (x p))
+        (paramBackpropJacobians x (fun k p v ↦ W k p v + b k p) σ D n) ∧
+      ∀ᵐ p ∂μ, ∀ σ' : ∀ k, ι (k + 1) → ℝ → ℝ, (∀ k < n, ∀ i t, σ' k i t ∈ D k i t) →
+        HasFDerivAt (fun p ↦ layeredNetwork (fun k ↦ W k p) (fun k ↦ b k p)
+          (fun k ↦ separableActivation (σ k)) n (x p))
+          (paramBackprop x (fun k p v ↦ W k p v + b k p) σ σ' n p) p := by
+  have hA : ∀ k < n, ContDiff ℝ 1 (Function.uncurry fun p v ↦ W k p v + b k p) := fun k hk ↦
+    (((hW k hk).comp contDiff_fst).clm_apply contDiff_snd).add ((hb k hk).comp contDiff_fst)
+  have e : (fun p ↦ layeredNetwork (fun k ↦ W k p) (fun k ↦ b k p)
+      (fun k ↦ separableActivation (σ k)) n (x p)) =
+      paramNetwork x (fun k p v ↦ W k p v + b k p) σ n :=
+    funext fun p ↦ (paramNetwork_affine W b x n p).symm
+  rw [e]
+  exact ⟨isConservativeMap_paramBackpropJacobians hx hA hD,
+    ae_hasFDerivAt_paramBackprop_of_isConservativeField μ hx hA hD⟩
 
 end ParamNetwork
 

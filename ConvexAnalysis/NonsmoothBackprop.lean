@@ -116,9 +116,10 @@ that automatic differentiation computes: `jacobianProduct W d n`, the linear net
 factors in different orders; reverse mode computes the vector–Jacobian product `J_n† v` from the
 last layer down (`ConvexAnalysis.adjoint_backprop_succ`). Separating the product from the forward
 pass serves the next steps: a conservative Jacobian collects `jacobianProduct W d n` over sets of
-values `d k i` (`ConvexAnalysis.backpropJacobians` in `ConservativeField.lean`), and a bound on the backward pass by interval arithmetic bounds the same product
-factor by factor. Taking `d k i ∈ ∂_C (σ k i) (y_k i)` gives a conservative field only for
-activations that are path differentiable [BoltePauwels2021, Corollary 2, Proposition 2]
+values `d k i` (`ConvexAnalysis.backpropJacobians` in `ConservativeField.lean`), and a bound on
+the backward pass by interval arithmetic bounds the same product factor by factor. Taking
+`d k i ∈ ∂_C (σ k i) (y_k i)` gives a conservative field only for activations that are path
+differentiable [BoltePauwels2021, Corollary 2, Proposition 2]
 [BoltePauwels2021] (for example convex, Clarke regular or definable ones); for a general Lipschitz
 activation, such as a Volterra-type function, it need not.
 

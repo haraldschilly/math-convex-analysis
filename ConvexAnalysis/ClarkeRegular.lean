@@ -32,7 +32,9 @@ are in `ClarkeBanach.lean` and `Clarke.lean`.
   `ConvexAnalysis.clarkeRegularAt_iff_hasDerivWithinAt`: for `f` Lipschitz near `x`, iff
   `t ↦ f (x + t • v)` has the right derivative `f°(x; v)` at `0`;
   `ConvexAnalysis.ClarkeRegularAt.derivWithin_eq`: then `f°(x; v)` is Mathlib's right derivative
-  `derivWithin (fun t ↦ f (x + t • v)) (Ici 0) 0`.
+  `derivWithin (fun t ↦ f (x + t • v)) (Ici 0) 0`;
+  `ConvexAnalysis.ClarkeRegularAt.eq_toReal_clarkeDeriv_of_hasDerivAt`: along a differentiable
+  curve with velocity `w`, the derivative of `f` is `f°(x; w)`.
 * `ConvexAnalysis.clarkeRegularAt_of_convexOn`,
   `ConvexAnalysis.clarkeRegularAt_of_hasStrictFDerivAt`,
   `ConvexAnalysis.clarkeRegularAt_of_contDiffAt`: convex functions continuous at `x` and strictly
@@ -377,6 +379,38 @@ theorem exists_lipschitzOnWith_iSup
     linarith
 
 end Max
+
+/-- **The derivative along a curve of a regular function**: along a curve `c` through `x` with
+velocity `w`, the derivative of `f ∘ c` at `0` is Clarke's directional derivative `f°(x; w)` if
+`f` is regular at `x` and Lipschitz near `x`. -/
+theorem ClarkeRegularAt.eq_toReal_clarkeDeriv_of_hasDerivAt (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x) {c : ℝ → E} {w : E} {φ' : ℝ}
+    (hc0 : c 0 = x) (hc : HasDerivAt c w 0) (hφ : HasDerivAt (f ∘ c) φ' 0) :
+    φ' = (clarkeDeriv f x w).toReal := by
+  have hreg := (clarkeRegularAt_iff_hasDerivWithinAt hU hf).1 hr w
+  have hd : HasDerivAt (fun s : ℝ ↦ f (x + s • w) - f (c s)) 0 0 := by
+    rw [hasDerivAt_iff_isLittleO]
+    have ho := hasDerivAt_iff_isLittleO.1 hc
+    have hev : ∀ᶠ s : ℝ in 𝓝 0, x + s • w ∈ U ∧ c s ∈ U := by
+      refine Eventually.and ?_ ?_
+      · exact ((by fun_prop : Continuous fun s : ℝ ↦ x + s • w).tendsto' 0 x (by simp)) hU
+      · exact (hc0 ▸ hc.continuousAt.tendsto) hU
+    refine Asymptotics.IsBigO.trans_isLittleO
+      (Asymptotics.IsBigO.of_bound K (hev.mono fun s hs ↦ ?_)) ho
+    simp only [hc0, zero_smul, add_zero, sub_self, smul_zero, sub_zero]
+    calc dist (f (x + s • w)) (f (c s)) ≤ K * dist (x + s • w) (c s) :=
+          hf.dist_le_mul _ hs.1 _ hs.2
+      _ = K * ‖c s - x - s • w‖ := by
+          rw [dist_eq_norm, ← norm_neg]
+          congr 2
+          abel
+  have h2 : HasDerivAt (fun s : ℝ ↦ f (x + s • w)) φ' 0 := by
+    have := hd.add hφ
+    simp only [zero_add] at this
+    convert this using 1
+    funext s
+    simp
+  exact (uniqueDiffWithinAt_Ici 0).eq_deriv _ h2.hasDerivWithinAt hreg
 
 section Comp
 

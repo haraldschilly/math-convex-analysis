@@ -860,40 +860,56 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   (`W k = toEuclideanLin (A k)`, the product of diagonal and weight matrices), left for the interval bound
   propagation item
 - [x] conservative fields (`ConservativeField.lean`, after Bolte–Pauwels 2021, Math. Program., journal numbering):
-  `IsConservativeMap F J` (conservative Jacobians, [Definition 4]) and `IsConservativeField f D` ([Definitions 1,
-  2] in the chain-rule form of [Lemma 2]): `F` locally Lipschitz, `J` with nonempty values, closed graph and locally
-  bounded, and along every curve absolutely continuous on `[0, 1]` (Mathlib's `AbsolutelyContinuousOnInterval`),
-  for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`; the two are related through the Riesz map
-  (`isConservativeField_iff_isConservativeMap`); `PathDifferentiable f` [Definition 3]; compact values; the integral
-  formula `f (γ 1) - f (γ 0) = ∫₀¹ ⟪v t, γ' t⟫` for every selection, measurable or not; uniqueness of the potential
-  up to a constant. **Theorem 1** for maps and fields (`IsConservativeMap.ae_hasFDerivAt`,
+  `IsConservativeMap F J` (conservative Jacobians, [Definition 4]) and `IsConservativeField f D` (the chain-rule
+  form of [Lemma 2]): `F` locally Lipschitz and along every curve absolutely continuous on `[0, 1]` (Mathlib's
+  `AbsolutelyContinuousOnInterval`), for almost every `t`, `(F ∘ γ)'(t) = A γ'(t)` for every `A ∈ J (γ t)`; in
+  addition `J` has nonempty values, a closed graph and is locally bounded (`IsLocallyBoundedClosedGraph` in
+  `Hemicontinuity.lean`), the hypotheses of [Lemma 2]: Definition 4 does not ask for them (without them `J ≡ ∅` would
+  be conservative), and Definition 1 does not imply local boundedness (`spikeField`, `{0, n + 1}` at `1 / (n + 1)`, a
+  closed-graph field of `0` with the chain rule that is not locally bounded, `not_locallyBounded_spikeField`), so
+  `IsConservativeField` is strictly stronger than Definitions 1, 2 in general, with the same path differentiable
+  functions; the two are related through the Riesz map [Remark 7]; `PathDifferentiable f` [Definition 3]; compact
+  values; the chain rule on any interval (affine reparametrization, `AbsolutelyContinuousOnInterval.comp_mul_add`);
+  the integral formula `f (γ 1) - f (γ 0) = ∫₀¹ ⟪v t, γ' t⟫` for every selection, measurable or not, its
+  coordinatewise form for maps and the mean value inequality `‖F y - F x‖ ≤ C ‖y - x‖` for `‖A‖ ≤ C` on the segment
+  (for the interval bound propagation item: Lipschitz certificates valid at kinks); uniqueness of the potential up to
+  a constant. **Theorem 1** for maps and fields (`IsConservativeMap.ae_hasFDerivAt`,
   `IsConservativeField.ae_eq_singleton_gradient`): along lines with the disintegration of Haar measure, measurability
   from the closed graph (no measurable selections), Rademacher for locally Lipschitz maps. **Corollary 1**
-  (`∂_C f x ⊆ conv (D x)`, `∂_C f` conservative), Fermat's rule [Proposition 1], **Corollary 2** in both directions
-  (`pathDifferentiable_iff_isConservativeField_clarkeSubdifferential`, and `IsConservativeField.of_clarkeSubdifferential`:
-  `∂_C f` conservative for some potential `g` makes `f - g` constant, via Theorem 1 and Rademacher instead of
-  Valadier's chain rule), Corollary 3; examples: `{∇F}` for `C¹` maps, `∂_C f` for locally Lipschitz Clarke regular
+  (`∂_C f x ⊆ conv (D x)`, `∂_C f` conservative), Fermat's rule [Proposition 1], **Corollary 2** in the faithful form
+  `PathDifferentiable f ↔ ∃ g, IsConservativeField g (clarkeSubdifferential f)` for locally Lipschitz `f` (via
+  `IsConservativeField.of_clarkeSubdifferential`: Theorem 1 and Rademacher instead of Valadier's chain rule) and the
+  chain-rule form (iii), Corollary 3; examples: `{∇F}` for `C¹` maps, `∂_C f` for locally Lipschitz Clarke regular
   `f` and `∂f` for convex `f` [Proposition 2 (i), (ii)], `-D` for `-f`, fields that are gradients outside a countable
   set with arbitrary values on it, and ReLU with `reluField s` (`{0}`, `{1}`, and `[min s 0, max s 1] = conv {0, 1, s}`
-  at the kink; the closed graph forces `0, 1` into it); calculus: the chain rule [Lemma 5] (`IsConservativeMap.comp`),
-  the outer chain rule `A† g` [Lemma 6], sums of maps and fields and finite sums [Corollary 4], pairs (`prodMk`),
-  convex hulls and smaller closed-graph fields [Remark 3 (e)] (with Carathéodory for a fixed number of points), and the
-  separable activation with diagonal values in scalar fields (a case of [Lemma 3]). **Backpropagation**
-  ([Theorem 8, Corollary 6] for layered networks): `backpropJacobians W b σ D n x`, the `jacobianProduct W d n` over
-  `d k i ∈ D k i (y_k i)`, is a conservative Jacobian of the network when every `D k i` is conservative for `σ k i`,
-  and contains `backprop W b σ σ' n x` for every choice `σ' k i t ∈ D k i t`; the same in a parameter
-  (`paramBackpropJacobians`, `paramBackprop`, for `C¹` input and pre-activation maps, e.g. weights and biases); hence
-  backpropagation is the derivative almost everywhere for such choices [Corollaries 5, 6] without definability (a null
-  set instead of a finite union of manifolds); ReLU networks with any `relu' 0 = s`; the counterexample: the output
-  `2 s • id` of `x ↦ relu x - relu (-x) = x` lies in a conservative Jacobian of the identity, and for the loss
-  `v ↦ v 0` the output `2 s e₀` lies in a conservative field of the loss but in `∂_C = {e₀}` only for `s = 1/2`. Not
-  done: the equivalence with the circulation definition [Definitions 1, 2] (one direction, the integral formula, is
-  done; the other needs measurable selections); general componentwise aggregation [Lemma 3] and its converse
-  [Lemma 4]; prox-regular and definable functions [Proposition 2 (iii), (iv)]; Section 4 (variational
+  at the kink; the closed graph forces `0, 1` into it, so the `D(0) = {0}` mentioned for `|·|` in Section 5.2 has no
+  closed graph); calculus: the chain rule [Lemma 5] (`IsConservativeMap.comp`), the outer chain rule `A† g` for any
+  conservative mapping (more general than [Lemma 6]), sums of maps and fields and finite sums [Corollary 4], pairs
+  (`prodMk`), convex hulls and smaller closed-graph fields [Remark 3 (e)], and the separable activation with diagonal
+  values in scalar fields (a case of [Lemma 3]); closed graphs and local boundedness of these constructions from one
+  lemma, `IsLocallyBoundedClosedGraph.image2`. **Backpropagation**: `backpropJacobians W b σ D n x`, the
+  `jacobianProduct W d n` over `d k i ∈ D k i (y_k i)`, is a conservative Jacobian of the network when every `D k i`
+  is conservative for `σ k i` (the special case of [Theorem 8] for layered networks, vector-valued), and contains
+  `backprop W b σ σ' n x` for every choice `σ' k i t ∈ D k i t`; in a parameter for any conservative Jacobians of the
+  input and of the pre-activation maps (`paramJacobians`), with the `C¹` case containing `paramBackprop`
+  (`paramBackpropJacobians`) and the training corollary for `C¹` weights and biases
+  (`isConservativeMap_layeredNetwork_param`); the loss form of [Corollary 6]: `A† g` over the backpropagation
+  Jacobians and `g ∈ Dℓ (N x)` is a conservative field of `ℓ ∘ N`, reverse mode returns an element of it, the gradient
+  almost everywhere, and the integral formula [(20)]; the a.e. statements are Theorem 1 with Theorem 8, which need no
+  definability (definability gives the manifold description of [Corollaries 5, 6]); ReLU networks with any
+  `relu' 0 = s`; the counterexample: the output `2 s • id` of `x ↦ relu x - relu (-x) = x` lies in a conservative
+  Jacobian of the identity, and for the loss `v ↦ v 0` the output `2 s e₀` lies in a conservative field of the loss
+  but in `∂_C = {e₀}` only for `s = 1/2`. General lemmas in other files: `AbsoluteContinuity.lean` (curves,
+  reparametrization, Rademacher for locally Lipschitz maps, Fubini along lines, `eq_of_ae_hasFDerivAt_zero`),
+  `Hemicontinuity.lean` (closed projections, `IsLocallyBoundedClosedGraph`), `MaxRule.lean` (Carathéodory with
+  `finrank + 1` points, `convexHull_eq_image_fin`), `Clarke.lean`, `ClarkeRegular.lean`, `EquilibriumNetwork.lean`.
+  Not done: the converse direction of the equivalence with the circulation definition [Definitions 1, 2] (the integral
+  formula is done; the converse needs measurable selections); general componentwise aggregation [Lemma 3] and its
+  converse [Lemma 4]; prox-regular and definable functions [Proposition 2 (iii), (iv)]; Section 4 (variational
   stratification, Morse–Sard, KL inequality, finite length) and the finite union of manifolds of [Corollaries 5, 6];
   general computational graphs [Theorem 8]; stochastic gradient methods [Section 6]. Mathlib has absolutely
   continuous functions, the FTC and Rademacher's theorem but no conservative fields; no open PR covers them (open PR
-  #44098: a translation lemma for absolute continuity)
+  #44098: a translation lemma for absolute continuity, contained in `comp_mul_add`)
 - [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
 
 ## Checks against vacuous statements
@@ -1597,3 +1613,29 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   surjective chain rule; (15) a docstring title, the arXiv eprint of Bolte–Pauwels 2021. Left: (6) the matrix form of
   the Jacobian product, for the interval bound propagation item; an explicit formula for the derivative in the
   weights (`paramBackprop` uses `fderiv` of the affine maps, which is exact); arbitrary locally Lipschitz activations.
+- 2026-12-02, M15 review: conservative fields (`ConservativeField.lean`, commit `c7cf3bb`). No wrong statement; all
+  citation numbers checked. Fixed: (1) the definitions add nonempty values, closed graph and local boundedness to
+  [Definition 4] and to the circulation form of [Definition 1]; the docstrings now say so (the hypotheses of
+  [Lemma 2]; without them `J ≡ ∅` is conservative), the reliance on [Remark 3 (d)] is dropped, and the reviewer's
+  example is formalized (`spikeField`: closed graph, compact values, the chain rule for `0`, not locally bounded);
+  `IsConservativeField` is strictly stronger than Definition 1, with the same path differentiable functions; (2) the
+  parameter version for any conservative Jacobians of input and pre-activations (`paramJacobians`), the `C¹` case as
+  a corollary, and the training corollary for `C¹` weights and biases; (3) the claims on [Theorem 8] and
+  [Corollaries 5, 6] reworded (special case of Theorem 8 for layered networks; the a.e. statement is Theorem 1 with
+  Theorem 8, without definability); (4) the loss form of [Corollary 6] with the a.e. gradient and the integral
+  formula; (5) no `_root_` declarations; (6) Rademacher for locally Lipschitz maps once, in `AbsoluteContinuity.lean`
+  (`LipschitzOnWith.ae_differentiableAt_of_mem_interior`, from which `measure_interior_inter_setOf_not_differentiableAt`
+  and `LocallyLipschitz.ae_differentiableAt` follow); (7) Carathéodory with a fixed number of points once
+  (`convexHull_eq_image_fin` in `MaxRule.lean`, used by `isCompact_convexHull` and the convex hull of a field); (8) the
+  predicate `IsLocallyBoundedClosedGraph` with `image2`, `image`, `pi`, `comp_continuous`, `const`, used for the
+  chain rule, sums, pairs, convex hulls, separable activations, the Riesz bridge and Clarke's generalized gradient;
+  (9) field versions of `mono`, `isCompact`, `neg` through the predicate; (10) the chain rule on any interval
+  (`ae_hasDerivAt_comp_uIcc` by `AbsolutelyContinuousOnInterval.comp_mul_add`), replacing the integer shifts in
+  `ae_hasDerivAt_line`; the segments in `sub_eq_sub` and `eq_of_ae_hasFDerivAt_zero` use the shared
+  `absolutelyContinuousOnInterval_add_smul` and `hasDerivAt_add_smul`; (11) the coordinatewise integral formula and
+  the mean value inequality for maps; (12) long lines; (13) general lemmas moved (`AbsoluteContinuity.lean`,
+  `Hemicontinuity.lean`, `ClarkeRegular.lean`, `Clarke.lean`, `EquilibriumNetwork.lean`); (14) docstrings say where
+  statements are more general than cited (Lemma 6, Corollary 4, Theorem 1, Remark 3 (b), Remark 7); (15) linked
+  citations in the module docstring; (16) Corollary 2 in the faithful form; (17) conjunctions split, finite
+  dimension and the junk value of `deriv` explained, `isCompact` for proper spaces, the remark on `D(0) = {0}` for
+  `|·|`. Left: nothing.

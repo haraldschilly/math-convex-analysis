@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.AbsoluteContinuity
 public import ConvexAnalysis.Clarke
 public import ConvexAnalysis.FenchelMoreau
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -31,10 +32,10 @@ given null set `S` and the points where `f` is not differentiable [Clarke, Chapt
   complete space and without a Lipschitz hypothesis (closed graph of `∂_C f`);
   `ConvexAnalysis.limsup_inner_gradient_le_clarkeDeriv`: the upper limit of `⟪∇f y, v⟫` as `y → x`
   is at most `f°(x; v)`.
-* `ConvexAnalysis.ae_ae_add_smul_notMem`: almost every line parallel to `v` meets a null set in a
-  null set (Fubini).
 * `ConvexAnalysis.measure_interior_inter_setOf_not_differentiableAt`: Rademacher's theorem near
-  `x`, in the form used here.
+  `x`, in the form used here (from
+  `ConvexAnalysis.LipschitzOnWith.ae_differentiableAt_of_mem_interior`); Fubini along lines is
+  `ConvexAnalysis.ae_ae_add_smul_notMem`, both in `AbsoluteContinuity.lean`.
 * `ConvexAnalysis.clarkeDeriv_le_of_eventually_inner_gradient_le`: if `⟪v, ∇f y⟫ ≤ c` at the points
   `y` near `x` outside a null set at which `f` is differentiable, then `f°(x; v) ≤ c`.
 * `ConvexAnalysis.clarkeDeriv_le_supportFunction_gradientLimits`: `f°(x; v)` is at most the
@@ -208,25 +209,13 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H] {μ : Measure H}
   [μ.IsAddHaarMeasure]
 
-/-- **Fubini along lines**: for a null set `N` and a direction `v`, for almost every `y` the line
-`s ↦ y + s • v` meets `N` in a null set of parameters. The case `L = toSpanSingleton v` of
-Mathlib's `MeasureTheory.ae_ae_add_linearMap_mem_iff`. -/
-theorem ae_ae_add_smul_notMem {N : Set H} (hN : μ N = 0) (v : H) :
-    ∀ᵐ y ∂μ, ∀ᵐ s : ℝ, y + s • v ∉ N := by
-  have h := (ae_ae_add_linearMap_mem_iff (LinearMap.toSpanSingleton ℝ H v) volume μ
-    (measurableSet_toMeasurable μ N).compl).2
-    (measure_eq_zero_iff_ae_notMem.1 (by rwa [measure_toMeasurable]))
-  filter_upwards [h] with y hy
-  filter_upwards [hy] with s hs
-  exact fun hN' ↦ hs (subset_toMeasurable μ N hN')
-
 /-- **Rademacher's theorem** near `x`: the points of the interior of `U` at which a function
 Lipschitz on `U` is not differentiable form a null set. -/
 theorem measure_interior_inter_setOf_not_differentiableAt (hf : LipschitzOnWith K f U) :
     μ (interior U ∩ {y | ¬DifferentiableAt ℝ f y}) = 0 := by
   rw [measure_eq_zero_iff_ae_notMem]
-  filter_upwards [hf.ae_differentiableWithinAt_of_mem (μ := μ)] with y hy ⟨hyU, hnd⟩
-  exact hnd ((hy (interior_subset hyU)).differentiableAt (mem_interior_iff_mem_nhds.1 hyU))
+  filter_upwards [LipschitzOnWith.ae_differentiableAt_of_mem_interior μ hf] with y hy ⟨hyU, hnd⟩
+  exact hnd (hy hyU)
 
 /-- The case of `clarkeDeriv_le_of_eventually_inner_gradient_le` in which `f` is assumed to be
 differentiable outside `N`. -/

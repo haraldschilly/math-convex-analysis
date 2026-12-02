@@ -89,7 +89,9 @@ Throughout, strong monotonicity of `I - W` is the hypothesis `m ‖v‖² ≤ �
   `ConvexAnalysis.isClosed_setOf_isFirmlyNonexpansive`), which contains the diagonal maps with
   entries in `[0, 1]` (`ConvexAnalysis.isFirmlyNonexpansive_toEuclideanCLM_diagonal`), the
   derivatives of separable activations (`ConvexAnalysis.hasFDerivAt_euclideanSpace_apply`, a
-  case of the chain rule at kinks `ConvexAnalysis.hasFDerivAt_separableActivation_comp`).
+  case of the chain rule at kinks `ConvexAnalysis.hasFDerivAt_separableActivation_comp`);
+  `ConvexAnalysis.continuous_toEuclideanCLM_diagonal` and the coordinatewise derivative of
+  curves `ConvexAnalysis.hasDerivAt_euclideanSpace_iff`.
 * `ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`: **`I - D W` is invertible** for
   firmly nonexpansive linear `D` and strongly monotone `I - W`
   [WinstonKolter2020, Theorem 2][WinstonKolter2020], with
@@ -1055,6 +1057,33 @@ theorem hasFDerivAt_euclideanSpace_apply {φ : ι → ℝ → ℝ} {d : ι → �
     HasFDerivAt (separableActivation φ) (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d))
       y := by
   simpa using hasFDerivAt_separableActivation_comp (hasFDerivAt_id y) fun i ↦ Or.inl (hφ i)
+
+omit [DecidableEq ι] in
+/-- A curve in `EuclideanSpace ℝ ι` has a derivative iff each coordinate has the corresponding
+coordinate as its derivative; the `PiLp` analogue of Mathlib's `hasDerivAt_pi`. -/
+theorem hasDerivAt_euclideanSpace_iff {φ : ℝ → EuclideanSpace ℝ ι} {φ' : EuclideanSpace ℝ ι}
+    {t : ℝ} : HasDerivAt φ φ' t ↔ ∀ i, HasDerivAt (fun s ↦ φ s i) (φ' i) t := by
+  simp only [hasDerivAt_iff_hasFDerivAt, ← hasFDerivWithinAt_univ]
+  rw [hasFDerivWithinAt_piLp]
+  refine forall_congr' fun i ↦ ?_
+  have e : (PiLp.proj 2 (fun _ : ι ↦ ℝ) i).comp (ContinuousLinearMap.toSpanSingleton ℝ φ') =
+      ContinuousLinearMap.toSpanSingleton ℝ (φ' i) := by
+    ext
+    simp
+  rw [e]
+
+/-- The diagonal maps `diag d` depend continuously on `d`. -/
+theorem continuous_toEuclideanCLM_diagonal :
+    Continuous fun d : ι → ℝ ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) := by
+  refine continuous_clm_apply.2 fun y ↦ ?_
+  have e : (fun d : ι → ℝ ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) y) =
+      fun d ↦ WithLp.toLp 2 fun i ↦ d i * y i := by
+    funext d
+    ext i
+    simp [Matrix.toEuclideanCLM_diagonal_apply]
+  rw [e]
+  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ (continuous_apply i).mul
+    continuous_const)
 
 end Separable
 

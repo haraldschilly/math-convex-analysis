@@ -2,6 +2,7 @@ import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
 import ConvexAnalysis.Box
 import ConvexAnalysis.Brouwer
+import ConvexAnalysis.AbsoluteContinuity
 import ConvexAnalysis.Clarke
 import ConvexAnalysis.ClarkeDeriv
 import ConvexAnalysis.Continuity
