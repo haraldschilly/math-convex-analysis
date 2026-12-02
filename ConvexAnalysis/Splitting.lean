@@ -719,29 +719,6 @@ theorem IsMaximalMonotone.douglasRachford_exists_tendsto [FiniteDimensional ℝ 
   exact ⟨z, hz, h0, tendsto_of_tendsto_toWeakSpace h1, tendsto_of_tendsto_toWeakSpace h2,
     tendsto_of_tendsto_toWeakSpace h3, tendsto_of_tendsto_toWeakSpace h4⟩
 
-/-- The projection onto a closed affine subspace `C` through `a ∈ C`: `q = a + Q (y - a)`, with `Q`
-the orthogonal projection onto the direction of `C`, lies in `C`, and `y - q` is orthogonal to
-`c - q` for every `c ∈ C`. -/
-private theorem AffineSubspace.add_starProjection_spec (C : AffineSubspace ℝ H)
-    [C.direction.HasOrthogonalProjection] {a : H} (ha : a ∈ C) (y : H) :
-    a + C.direction.starProjection (y - a) ∈ C ∧
-      ∀ c ∈ C, ⟪c - (a + C.direction.starProjection (y - a)),
-        y - (a + C.direction.starProjection (y - a))⟫_ℝ = 0 := by
-  refine ⟨?_, fun c hc ↦ ?_⟩
-  · have h := AffineSubspace.vadd_mem_of_mem_direction
-      (C.direction.starProjection_apply_mem (y - a)) ha
-    rwa [vadd_eq_add, add_comm] at h
-  · have hw : c - a - C.direction.starProjection (y - a) ∈ C.direction :=
-      C.direction.sub_mem (AffineSubspace.vsub_mem_direction hc ha)
-        (C.direction.starProjection_apply_mem _)
-    have h := C.direction.starProjection_inner_eq_zero (y - a) _ hw
-    rw [real_inner_comm] at h
-    rw [show c - (a + C.direction.starProjection (y - a)) =
-      c - a - C.direction.starProjection (y - a) by abel,
-      show y - (a + C.direction.starProjection (y - a)) =
-      y - a - C.direction.starProjection (y - a) by abel]
-    exact h
-
 /-- **Douglas–Rachford with a normal cone of an affine subspace** [BC, Theorem 26.11 (v)][BC]
 (with `A` and `B` exchanged): if `B = N_C` is the normal cone operator of a closed affine subspace
 `C`, then under the hypotheses of
@@ -767,39 +744,46 @@ theorem IsMaximalMonotone.douglasRachford_normalCone_tendsto_toWeakSpace [Comple
   have hB := isMaximalMonotone_normalCone C.convex hC hne
   have : CompleteSpace C.direction :=
     ((AffineSubspace.isClosed_direction_iff C).2 hC).completeSpace_coe
-  obtain ⟨a, ha⟩ := hne
+  have : Nonempty C := let ⟨a, ha⟩ := hne; ⟨⟨a, ha⟩⟩
   set Q := C.direction.starProjection
-  have hspec := AffineSubspace.add_starProjection_spec C ha
-  -- the projection onto `C` and the resolvent of `γ N_C` are `y ↦ a + Q (y - a)`
-  have hP : ∀ y, prox (convexIndicator (C : Set H)) y = a + Q (y - a) := fun y ↦
-    prox_convexIndicator_eq_of_inner_le (hspec y).1 fun c hc ↦ ((hspec y).2 c hc).le
-  have hJ : ∀ y, resolventMap (fun v ↦ γ • normalCone C v) y = a + Q (y - a) := fun y ↦ by
+  -- the projection onto `C` is Mathlib's orthogonal projection `P`
+  set P : H → H := fun y ↦ EuclideanGeometry.orthogonalProjection C y
+  have hPC : ∀ y, P y ∈ C := fun y ↦ EuclideanGeometry.orthogonalProjection_mem y
+  have hPo : ∀ y, ∀ c ∈ C, ⟪c - P y, y - P y⟫_ℝ = 0 := fun y c hc ↦
+    (Submodule.mem_orthogonal _ _).1
+      (EuclideanGeometry.vsub_orthogonalProjection_mem_direction_orthogonal C y) _
+      (AffineSubspace.vsub_mem_direction hc (hPC y))
+  have hP : ∀ y, prox (convexIndicator (C : Set H)) y = P y :=
+    prox_convexIndicator_affineSubspace C
+  -- the resolvent of `γ N_C` is `P` as well
+  have hJ : ∀ y, resolventMap (fun v ↦ γ • normalCone C v) y = P y := fun y ↦ by
     refine (hB.1.const_smul hγ.le).resolventMap_eq ?_
-    rw [← smul_inv_smul₀ hγ.ne' (y - (a + Q (y - a)))]
-    refine smul_mem_smul_set (mem_normalCone.2 ⟨(hspec y).1, fun c hc ↦ ?_⟩)
-    rw [real_inner_smul_right, (hspec y).2 c hc, mul_zero]
+    rw [← smul_inv_smul₀ hγ.ne' (y - P y)]
+    refine smul_mem_smul_set (mem_normalCone.2 ⟨hPC y, fun c hc ↦ ?_⟩)
+    rw [real_inner_smul_right, hPo y c hc, mul_zero]
   obtain ⟨z, hz, h0, hxz, -, -, -⟩ :=
     hA.douglasRachford_exists_tendsto_toWeakSpace hB hγ hρ hsum hx hxs
   set p := resolventMap (fun y ↦ γ • A y) z
   -- at the fixed point, `P_C z = J_{γ A} z`
-  have hp : a + Q ((2 : ℝ) • p - z - a) = p := by
+  have hp : P ((2 : ℝ) • p - z) = p := by
     rw [← hJ]
     exact douglasRachfordStep_eq_self_iff.1 hz
-  have hpC : p ∈ C := hp ▸ (hspec _).1
-  have hQp : Q (p - a) = p - a :=
-    (C.direction.starProjection_eq_self_iff).2 (AffineSubspace.vsub_mem_direction hpC ha)
-  have hPz : a + Q (z - a) = p := by
-    rw [show (2 : ℝ) • p - z - a = (2 : ℝ) • (p - a) - (z - a) by module, map_sub, map_smul,
-      hQp] at hp
-    linear_combination (norm := module) -hp
+  have hpC : p ∈ C := hp ▸ hPC _
+  have hPp : ∀ y, P y = p + Q (y - p) := fun y ↦ by
+    show (EuclideanGeometry.orthogonalProjection C y : H) = _
+    rw [EuclideanGeometry.orthogonalProjection_apply_mem C hpC,
+      vadd_eq_add, Submodule.coe_orthogonalProjectionOnto_apply, vsub_eq_sub, add_comm]
+  have hPz : P z = p := by
+    rw [hPp, show (2 : ℝ) • p - z - p = -(z - p) by module, map_neg] at hp
+    rw [hPp, neg_eq_zero.1 (add_eq_left.1 hp), add_zero]
   refine ⟨z, hz, h0, hxz, ?_⟩
   rw [tendsto_toWeakSpace_iff_forall_inner_tendsto]
   intro w
-  have e : ∀ y, ⟪a + Q (y - a), w⟫_ℝ = ⟪a, w⟫_ℝ + (⟪y, Q w⟫_ℝ - ⟪a, Q w⟫_ℝ) := fun y ↦ by
-    rw [inner_add_left, C.direction.inner_starProjection_left_eq_right, inner_sub_left]
+  have e : ∀ y, ⟪P y, w⟫_ℝ = ⟪p, w⟫_ℝ + (⟪y, Q w⟫_ℝ - ⟪p, Q w⟫_ℝ) := fun y ↦ by
+    rw [hPp, inner_add_left, C.direction.inner_starProjection_left_eq_right, inner_sub_left]
   simp only [hP, e]
-  convert ((tendsto_inner_of_tendsto_toWeakSpace hxz (Q w)).sub_const ⟪a, Q w⟫_ℝ).const_add
-    ⟪a, w⟫_ℝ using 2
+  convert ((tendsto_inner_of_tendsto_toWeakSpace hxz (Q w)).sub_const ⟪p, Q w⟫_ℝ).const_add
+    ⟪p, w⟫_ℝ using 2
   rw [← e, hPz]
 
 end DouglasRachford
@@ -875,8 +859,9 @@ problem `min_v f* v + g* (-v)` ((i); [BC, (28.12)][BC] is `min_v f* (-v) + g* v`
 converge weakly to `prox_{γ f} z` ((iii)), and `(x k - prox_{γ f} x k) / γ` converges weakly to
 `u` ((iv)). The residual (ii) is
 `ConvexAnalysis.douglasRachford_tendsto_sub`. The hypothesis on `x⋆` is stronger than the
-existence of a minimizer; the sum rule `ConvexAnalysis.subdifferential_add` gives it from a
-minimizer when `f` is continuous at a point of `dom f ∩ dom g`. -/
+existence of a minimizer; since `f` and `g` are lower semicontinuous, the sum rule
+`ConvexAnalysis.subdifferential_add_of_lowerSemicontinuous` gives it from a minimizer `x⋆` with
+finite value when `dom f ∩ int dom g ≠ ∅` (or `int dom f ∩ dom g ≠ ∅`). -/
 theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
     (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hγ : 0 < γ) {ρ : ℕ → ℝ}
@@ -907,8 +892,12 @@ theorem douglasRachford_exists_tendsto_toWeakSpace (hf : ConvexFun f)
   have hdual := hA.mem_and_neg_mem_of_douglasRachfordStep_eq hB hγ hz
   rw [eA] at h0 h1 h2 h3 hdual
   rw [eB] at h2
-  exact ⟨z, isMinOn_add_of_zero_mem_subdifferential_add h0,
-    isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt hdual.1 hdual.2, hxz, h1, h2, h3⟩
+  have hmin := (isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt
+    (ContinuousLinearMap.id ℝ H) (x := prox (fun y ↦ (γ : EReal) * f y) z)
+    (w := γ⁻¹ • (z - prox (fun y ↦ (γ : EReal) * f y) z))
+    (by simpa using hdual.1) (by simpa using hdual.2)).1
+  simp only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] at hmin
+  exact ⟨z, isMinOn_add_of_zero_mem_subdifferential_add h0, hmin, hxz, h1, h2, h3⟩
 
 /-- **Convergence of the Douglas–Rachford method for `f + g`** in finite dimension (from
 [BC, Corollary 28.3 (i)–(iv)][BC]): `x k → z` in norm, the shadow sequence `prox_{γ f} x k` and

@@ -477,7 +477,8 @@ theorem subdifferential_add_of_lowerSemicontinuous (hf : ConvexFun f) (hg : Conv
     (hglsc : LowerSemicontinuous g) {x₀ : H} (hx₀f : x₀ ∈ effectiveDomain f)
     (hx₀g : x₀ ∈ interior (effectiveDomain g)) (x : H) :
     subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
-  obtain ⟨M, hM⟩ := hg.exists_eventually_le_of_lowerSemicontinuous hglsc hx₀g
+  obtain ⟨M, hM⟩ :=
+    hg.exists_eventually_le_of_lowerSemicontinuous (hglsc.lowerSemicontinuousOn _) hx₀g
   rw [add_comm f g, subdifferential_add_of_eventually_le hg hf hx₀f hM x, add_comm]
 
 /-- **Sum rule** for a lower semicontinuous function that is finite everywhere

@@ -24,9 +24,8 @@ solvable, and no primal minimizer is needed.
   `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`; with
   `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp` the dual value equals the primal
   value. No primal minimizer is needed.
-* `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`: the primal–dual optimality
-  conditions `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)`, and `ConvexAnalysis.isMinOn_add_comp_iff`, the primal
-  optimality condition.
+* `ConvexAnalysis.isMinOn_add_comp_iff`: the primal optimality condition `-A† w ∈ ∂f x` for some
+  `w ∈ ∂g (A x)`.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add`: **Fenchel duality**, the case
   `A = id`.
 
@@ -35,7 +34,9 @@ solvable, and no primal minimizer is needed.
 Strong duality follows from the sandwich theorem `ConvexAnalysis.exists_affine_sandwich` of
 `ConvexAnalysis.SumRule`, applied to the infimum `c` of `f + g ∘ A`. Weak duality, `sup ≤ inf` for
 every `f`, `g` and `A`, is `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp` in
-`ConvexAnalysis.Conjugate`.
+`ConvexAnalysis.Conjugate`, and so are the primal–dual optimality conditions
+`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq` ([BC, Theorem 19.1][BC]), which
+need no convexity.
 
 ## References
 
@@ -43,8 +44,8 @@ every `f`, `g` and `A`, is `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 15, 19 and 27.
 * [I. Ekeland, R. Temam, *Convex Analysis and Variational Problems*][ET], North-Holland, 1976,
   Chapter I.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 31.1 and
-  31.3, Corollary 31.2.1.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorem 31.1 and
+  Corollary 31.2.1.
 
 ## Tags
 
@@ -141,37 +142,6 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_continuousAt (hf : C
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hgc.upperSemicontinuousAt hAx₀
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
-
-/-- **Primal–dual optimality conditions** [BC, Theorem 19.1][BC], the Kuhn–Tucker conditions of
-[R, Theorem 31.3][R]: at a point `x`
-with finite primal value, `A† w ∈ ∂f x` and `-w ∈ ∂g (A x)` iff the dual value at `w` equals the
-primal value at `x`; by weak duality such `x` and `w` then solve the primal and the dual problem. No
-convexity is needed. -/
-theorem hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq (A : H →L[ℝ] K) {x : H} {w : K}
-    {r : ℝ} (hr : f x + g (A x) = r) :
-    HasSubgradientAt f ((A†) w) x ∧ HasSubgradientAt g (-w) (A x) ↔
-      -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = f x + g (A x) := by
-  obtain ⟨a, c, ha, hc⟩ := ereal_exists_coe_of_add_eq_coe hr
-  rw [hasSubgradientAt_iff_fenchelConjugate_eq ha, hasSubgradientAt_iff_fenchelConjugate_eq hc,
-    ha, hc, ContinuousLinearMap.adjoint_inner_right, inner_neg_right]
-  have h1 := inner_sub_le_fenchelConjugate f x ((A†) w)
-  have h2 := inner_sub_le_fenchelConjugate g (A x) (-w)
-  rw [ha, ← EReal.coe_sub, ContinuousLinearMap.adjoint_inner_right] at h1
-  rw [hc, ← EReal.coe_sub, inner_neg_right] at h2
-  constructor
-  · rintro ⟨e1, e2⟩
-    rw [e1, e2, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add]
-    congr 1
-    ring
-  · intro h
-    rw [sub_eq_add_neg, ← EReal.coe_add] at h
-    obtain ⟨s, t, hs, ht⟩ := ereal_exists_coe_of_add_eq_coe h
-    rw [hs, ht, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
-    rw [← neg_neg (fenchelConjugate f _), hs, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h1
-    rw [← neg_neg (fenchelConjugate g _), ht, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h2
-    rw [← neg_neg (fenchelConjugate f _), hs, ← neg_neg (fenchelConjugate g _), ht,
-      ← EReal.coe_neg, ← EReal.coe_neg, EReal.coe_eq_coe_iff, EReal.coe_eq_coe_iff]
-    constructor <;> linarith
 
 /-- **Primal optimality condition** under the qualification of strong duality [BC, Theorem 27.2][BC]
 (there for lower semicontinuous `f`, `g` under interiority conditions):

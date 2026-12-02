@@ -15,8 +15,9 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 
 An extended valued function `f : H → EReal` that is bounded above near `x` has a bounded
 subdifferential at `x`. If `f` is moreover convex and `f x > ⊥`, then `f` has a subgradient at `x`.
-This holds in particular at a point of the domain where `f` is continuous, and, in finite
-dimension, at every interior point of the domain of a convex function with `f x > ⊥`.
+This holds in particular at a point of the domain where `f` is continuous, and at every interior
+point of the domain of a convex function with `f x > ⊥` that is lower semicontinuous (on a Hilbert
+space) or defined on a finite-dimensional space.
 
 ## Main statements
 
@@ -39,8 +40,11 @@ dimension, at every interior point of the domain of a convex function with `f x 
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_continuousAt`: the same at a point of the
   domain where `f` is continuous; `ConvexAnalysis.nonempty_subdifferential_of_continuous` for a
   continuous convex `f : H → ℝ`.
-* `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_interior`: in finite dimension, at every
-  interior point of the domain where `f x > ⊥`.
+* `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous`: on a Hilbert space,
+  for lower semicontinuous `f`, at every interior point of the domain where `f x > ⊥`
+  ([BC, Proposition 16.27][BC]);
+  `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_interior`: the same in finite dimension
+  without lower semicontinuity.
 
 ## Implementation notes
 
@@ -338,6 +342,18 @@ theorem nonempty_subdifferential_of_continuous {f : H → ℝ} (hf : ConvexOn �
     (hfc : Continuous f) (x : H) : (subdifferential (fun y ↦ (f y : EReal)) x).Nonempty :=
   (convexFun_coe_iff.2 hf).nonempty_subdifferential_of_continuousAt
     (continuous_coe_real_ereal.comp hfc).continuousAt (by simp) (by simp)
+
+/-- **Subgradients at interior points** [BC, Proposition 16.27][BC] (`int dom f ⊆ dom ∂f`, refined
+in [BC, Corollary 16.49][BC]): on a Hilbert space, a convex function that is lower semicontinuous
+at the interior points of its domain has a subgradient at every interior point of its domain where
+it is greater than `⊥`. [BC] assumes `f` proper and lower semicontinuous. By Baire's theorem `f` is
+bounded above near `x` (`ConvexAnalysis.ConvexFun.exists_eventually_le_of_lowerSemicontinuous`). -/
+theorem ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous (hf : ConvexFun f)
+    (hlsc : LowerSemicontinuousOn f (interior (effectiveDomain f)))
+    (hx : x ∈ interior (effectiveDomain f)) (hbot : ⊥ < f x) :
+    (subdifferential f x).Nonempty :=
+  let ⟨_, hM⟩ := hf.exists_eventually_le_of_lowerSemicontinuous hlsc hx
+  hf.nonempty_subdifferential_of_eventually_le hbot hM
 
 omit [CompleteSpace H] in
 /-- In finite dimension, a convex function has a subgradient at every interior point of its

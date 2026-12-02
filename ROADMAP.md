@@ -667,7 +667,7 @@ added once checked against the book.
   maximal monotone, so is the primal–dual operator `M (x, y) = (A x + L† y) × (B y - L x)` [BC, Proposition 26.32
   (iii)] (via `add_continuous`); its zeros are the Kuhn–Tucker points [BC, (26.95)], for `A = ∂f`, `B = ∂g*` the pairs
   `-L† y ∈ ∂f x`, `y ∈ ∂g (L x)`, which solve `min f + g ∘ L` and the dual `max -f* (-L† y) - g* y` with zero gap
-  [BC, Theorem 19.1] (ii) ⇒ (i) (no convexity needed; the dual of `FenchelRockafellar.lean` with `w = -y`); the
+  [BC, Theorem 19.1] (ii) ⇒ (i) (no convexity needed; the dual of `Conjugate.lean` with `w = -y`); the
   preconditioned proximal point method `-P (z (k + 1) - z k) ∈ M (z (k + 1))` for a self-adjoint
   (`LinearMap.IsSymmetric`) strongly positive `P` converges weakly to a zero (`Minty.lean`; Opial's lemma in the
   `P`-norm, `exists_mem_tendsto_toWeakSpace_of_tendsto_inner_map` in `WeakConvergence.lean`); the Chambolle–Pock
@@ -721,7 +721,12 @@ added once checked against the book.
   [BC, Theorem 8.38], `ConvexFun.exists_eventually_le_of_eventually_le`, `Continuity.lean`; no properness), hence the
   sum rule `∂(f + g) = ∂f + ∂g` under `dom f ∩ int dom g ≠ ∅` for lower semicontinuous `g`
   [BC, Corollary 16.48 (ii), (iii)] (`subdifferential_add_of_lowerSemicontinuous`,
-  `subdifferential_add_of_effectiveDomain_eq_univ`, `SumRule.lean`). Not done: [BC, Proposition 23.21 (i)] (see
+  `subdifferential_add_of_effectiveDomain_eq_univ`, `SumRule.lean`); from the review of these items,
+  `cont f = int dom f` ([BC, Corollary 8.39 (ii)], `ConvexFun.setOf_continuousAt_inter_effectiveDomain_eq_interior`;
+  lower semicontinuity is needed only on `int dom f`), `int dom f ⊆ dom ∂f` for lower semicontinuous `f`
+  ([BC, Proposition 16.27], `ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous`) and the projection onto a
+  closed affine subspace as Mathlib's `EuclideanGeometry.orthogonalProjection`
+  (`prox_convexIndicator_affineSubspace`). Not done: [BC, Proposition 23.21 (i)] (see
   M13); [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`). Mathlib search (2026-12-02,
   `gh search prs` for "lower semicontinuous convex continuous", "convex Baire", "cocoercive", "Moreau envelope",
   "proximal operator", "Douglas-Rachford", "subdifferential sum"): only #41501 (Baillon–Haddad), already tracked
@@ -1282,3 +1287,30 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` to `f + h` with `h` differentiable (for
   linearized and proximal ADMM, not formalized yet); `douglasRachford_exists_tendsto` keeps
   `[FiniteDimensional ℝ H]` like the rest of `Splitting.lean`.
+- 2026-12-02, M14 review: the open items of M13 (commit `b12e700`; `Continuity.lean`, `SumRule.lean`, `MaxRule.lean`,
+  `ProxCalculus.lean`, `Yosida.lean`, `Splitting.lean`, `Conjugate.lean`; independent reviewer). No wrong statement.
+  Fixed: (1) the Fenchel–Young computation of [BC, Theorem 19.1] was proved three times; now once:
+  `hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq` (name kept) moved from `FenchelRockafellar.lean` to
+  `Conjugate.lean` next to weak duality, `isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt` is stated for a
+  general `A` (`A† w ∈ ∂f x`, `-w ∈ ∂g (A x)` ⇒ `w` minimizes `f* (A† ·) + g* (-·)`, with the zero gap) and derived
+  from it and `neg_fenchelConjugate_sub_le_add_comp`, and `isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`
+  (`PrimalDual.lean`) and the Douglas–Rachford dual solution (`Splitting.lean`, `A = id`) are derived from that;
+  citation [BC, Theorem 19.1] (ii) ⇒ (i) instead of Proposition 19.20, with [BC]'s dual variable `v = -w`; Chapter 19
+  in the references of `Conjugate.lean`. The `A = id` case now needs `[CompleteSpace H]` (the adjoint does), which
+  its only use has; (2) `ConvexFun.exists_eventually_le_of_eventually_le` proved by Mathlib's
+  `ConvexOn.continuousOn_tfae` (the reviewer's proof, shorter), cited as from the proof of [BC, Theorem 8.38]
+  ((8.45)–(8.46)); (3) the docstring of `ConvexFun.continuousAt_of_lowerSemicontinuous` claimed `cont f = int dom f`
+  but proved `⊆`; it now says so, and the equality is the new
+  `ConvexFun.setOf_continuousAt_inter_effectiveDomain_eq_interior` (`⊆` holds for every `f`); (4)
+  `ConvexFun.exists_eventually_le_of_lowerSemicontinuous` and `ConvexFun.continuousAt_of_lowerSemicontinuous` take
+  `LowerSemicontinuousOn f (interior (effectiveDomain f))` instead of `LowerSemicontinuous f` (the sum rule
+  `subdifferential_add_of_lowerSemicontinuous` keeps its hypothesis); (5) the private
+  `AffineSubspace.add_starProjection_spec` and the local projection formula in
+  `IsMaximalMonotone.douglasRachford_normalCone_tendsto_toWeakSpace` are replaced by Mathlib's
+  `EuclideanGeometry.orthogonalProjection` through the new `prox_convexIndicator_affineSubspace` (`Prox.lean`); (6)
+  the [BC, Corollary 28.3] docstring now points to `subdifferential_add_of_lowerSemicontinuous`
+  (`dom f ∩ int dom g ≠ ∅`) for obtaining `0 ∈ ∂f x⋆ + ∂g x⋆` from a minimizer; new
+  `ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous` (`SubgradientExistence.lean`): `int dom f ⊆ dom ∂f`
+  for lower semicontinuous convex `f` on a Hilbert space, cited as [BC, Proposition 16.27] (the inclusion is stated
+  there; [BC, Corollary 16.49] refines it with `sri`). Left: `paper/paper.tex` (its max-rule theorem states the old,
+  stronger hypothesis) is revised separately.

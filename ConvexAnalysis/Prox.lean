@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.Averaged
 public import ConvexAnalysis.FenchelMoreau
 public import ConvexAnalysis.UniformConvexFun
+public import Mathlib.Geometry.Euclidean.Projection
 
 /-!
 # The proximal operator
@@ -41,7 +42,9 @@ characterized by `x - prox f x ∈ ∂f (prox f x)`, and `prox f` is firmly none
   `prox f x + prox f* x = x`.
 * `ConvexAnalysis.isProxAt_convexIndicator_iff`: the proximal point of `ι_C` is the nearest point
   of `C`, characterized by `x - p ∈ N_C p` for convex `C`; Mathlib's orthogonal projection onto a
-  subspace is `prox` of its indicator (`ConvexAnalysis.prox_convexIndicator_submodule`).
+  subspace is `prox` of its indicator (`ConvexAnalysis.prox_convexIndicator_submodule`), and so is
+  its orthogonal projection onto an affine subspace
+  (`ConvexAnalysis.prox_convexIndicator_affineSubspace`).
 * `ConvexAnalysis.Convex.prox_convexIndicator_eq_iff`: the **projection theorem**,
   `P_C x = p ↔ p ∈ C ∧ ∀ y ∈ C, ⟪y - p, x - p⟫ ≤ 0` for a nonempty closed convex `C`
   [BC, Theorem 3.16][BC], with `ConvexAnalysis.prox_convexIndicator_eq_of_inner_le` (`←` for every
@@ -459,6 +462,18 @@ theorem prox_convexIndicator_submodule (K : Submodule ℝ H) [K.HasOrthogonalPro
     (K.sub_mem hy (K.starProjection_apply_mem x))
   rw [real_inner_comm] at this
   exact this.le
+
+/-- Mathlib's orthogonal projection onto a nonempty affine subspace `C` whose direction admits an
+orthogonal projection (for example a closed affine subspace of a Hilbert space) is `prox` of the
+indicator of `C`. -/
+theorem prox_convexIndicator_affineSubspace (C : AffineSubspace ℝ H) [Nonempty C]
+    [C.direction.HasOrthogonalProjection] (x : H) :
+    prox (convexIndicator (C : Set H)) x = EuclideanGeometry.orthogonalProjection C x := by
+  refine prox_convexIndicator_eq_of_inner_le (EuclideanGeometry.orthogonalProjection_mem x)
+    fun y hy ↦ le_of_eq ?_
+  exact (Submodule.mem_orthogonal _ _).1
+    (EuclideanGeometry.vsub_orthogonalProjection_mem_direction_orthogonal C x) _
+    (AffineSubspace.vsub_mem_direction hy (EuclideanGeometry.orthogonalProjection_mem x))
 
 end Indicator
 

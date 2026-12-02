@@ -39,8 +39,10 @@ weak Fenchel–Rockafellar duality, a calculus of conjugates, and support functi
   affine minorant; in particular if `f` has a subgradient somewhere.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_le_iInf_add_comp`: **weak Fenchel–Rockafellar
   duality**, `sup_w -f* (A† w) - g* (-w) ≤ inf_x f x + g (A x)`, for every `f`, `g` and `A`;
-  `ConvexAnalysis.isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`: if `u ∈ ∂f x` and
-  `-u ∈ ∂g x`, then `u` minimizes `f* + g* (-·)`.
+  `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`: the **primal–dual
+  optimality conditions** `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)` hold iff the duality gap at `(x, w)` is
+  zero ([BC, Theorem 19.1][BC]), and then `w` solves the dual problem
+  (`ConvexAnalysis.isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`). No convexity.
 * Calculus: `ConvexAnalysis.fenchelConjugate_add_const`,
   `ConvexAnalysis.fenchelConjugate_add_inner`, `ConvexAnalysis.fenchelConjugate_comp_add_right`,
   `ConvexAnalysis.fenchelConjugate_const_mul`, `ConvexAnalysis.fenchelConjugate_iInf`, composition
@@ -61,9 +63,9 @@ clash with multiplication and `f⋆` with `star`.
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 13, 15 and 16.
+  Spaces*][BC], 2nd ed., Springer, 2017, Chapters 13, 15, 16 and 19.
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 12 and 13,
-  Theorem 23.5, Corollary 30.2.2 and Theorem 31.1.
+  Theorem 23.5, Corollary 30.2.2 and Theorems 31.1 and 31.3.
 
 ## Tags
 
@@ -459,32 +461,65 @@ theorem iSup_neg_fenchelConjugate_sub_le_iInf_add_comp (f : H → EReal) (g : K 
     ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) ≤ ⨅ x, f x + g (A x) :=
   iSup_le fun w ↦ le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x w
 
-end LinearMap
+/-- **Primal–dual optimality conditions** [BC, Theorem 19.1][BC] ((i) ⇔ (ii), there for `f`, `g`
+in `Γ₀` with `dom g ∩ A (dom f) ≠ ∅`; [BC]'s dual variable `v` is `-w`), the Kuhn–Tucker
+conditions of [R, Theorem 31.3][R]: at a point `x` with finite primal value, `A† w ∈ ∂f x` and
+`-w ∈ ∂g (A x)` iff the dual value at `w` equals the primal value at `x`; by weak duality
+(`ConvexAnalysis.neg_fenchelConjugate_sub_le_add_comp`) such `x` and `w` then solve the primal and
+the dual problem. No convexity is needed. -/
+theorem hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq {f : H → EReal} {g : K → EReal}
+    (A : H →L[ℝ] K) {x : H} {w : K} {r : ℝ} (hr : f x + g (A x) = r) :
+    HasSubgradientAt f ((A†) w) x ∧ HasSubgradientAt g (-w) (A x) ↔
+      -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = f x + g (A x) := by
+  obtain ⟨a, c, ha, hc⟩ := ereal_exists_coe_of_add_eq_coe hr
+  rw [hasSubgradientAt_iff_fenchelConjugate_eq ha, hasSubgradientAt_iff_fenchelConjugate_eq hc,
+    ha, hc, ContinuousLinearMap.adjoint_inner_right, inner_neg_right]
+  have h1 := inner_sub_le_fenchelConjugate f x ((A†) w)
+  have h2 := inner_sub_le_fenchelConjugate g (A x) (-w)
+  rw [ha, ← EReal.coe_sub, ContinuousLinearMap.adjoint_inner_right] at h1
+  rw [hc, ← EReal.coe_sub, inner_neg_right] at h2
+  constructor
+  · rintro ⟨e1, e2⟩
+    rw [e1, e2, ← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add]
+    congr 1
+    ring
+  · intro h
+    rw [sub_eq_add_neg, ← EReal.coe_add] at h
+    obtain ⟨s, t, hs, ht⟩ := ereal_exists_coe_of_add_eq_coe h
+    rw [hs, ht, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h
+    rw [← neg_neg (fenchelConjugate f _), hs, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h1
+    rw [← neg_neg (fenchelConjugate g _), ht, ← EReal.coe_neg, EReal.coe_le_coe_iff] at h2
+    rw [← neg_neg (fenchelConjugate f _), hs, ← neg_neg (fenchelConjugate g _), ht,
+      ← EReal.coe_neg, ← EReal.coe_neg, EReal.coe_eq_coe_iff, EReal.coe_eq_coe_iff]
+    constructor <;> linarith
 
-/-- **Dual solutions of `min f + g`** ([BC, Proposition 19.20][BC] with `L = id`, there for
-proper lower semicontinuous convex `f`, `g`): if `u ∈ ∂f x` and `-u ∈ ∂g x`, then `u` solves the
-Fenchel dual problem `min_v f* v + g* (-v)`, for every `f` and `g`. By Fenchel–Young,
-`f* v + g* (-v) ≥ (⟪x, v⟫ - f x) + (⟪x, -v⟫ - g x) = -f x - g x`, with equality at `v = u`. -/
-theorem isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt {x u : H}
-    (hf : HasSubgradientAt f u x) (hg : HasSubgradientAt g (-u) x) :
-    IsMinOn (fun v ↦ fenchelConjugate f v + fenchelConjugate g (-v)) univ u := by
+/-- **Kuhn–Tucker points give dual solutions** with zero duality gap ([BC, Theorem 19.1][BC],
+(ii) ⇒ (i), there for `f`, `g` in `Γ₀` with `dom g ∩ A (dom f) ≠ ∅`): if `A† w ∈ ∂f x` and
+`-w ∈ ∂g (A x)`, then `w` minimizes the dual objective `v ↦ f* (A† v) + g* (-v)`, and the dual
+value `-f* (A† w) - g* (-w)` equals the primal value `f x + g (A x)`, so that `x` minimizes
+`f + g ∘ A` by weak duality. The dual objective is [BC]'s `f* (-A† v) + g* v` with `v ↦ -v`.
+For `A = id`: if `u ∈ ∂f x` and `-u ∈ ∂g x`, then `u` solves `min_v f* v + g* (-v)`. No
+convexity, lower semicontinuity or qualification condition is needed. -/
+theorem isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt {f : H → EReal}
+    {g : K → EReal} (A : H →L[ℝ] K) {x : H} {w : K} (hf : HasSubgradientAt f ((A†) w) x)
+    (hg : HasSubgradientAt g (-w) (A x)) :
+    IsMinOn (fun v ↦ fenchelConjugate f ((A†) v) + fenchelConjugate g (-v)) univ w ∧
+      -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = f x + g (A x) := by
   obtain ⟨a, ha⟩ := hf.exists_coe
   obtain ⟨c, hc⟩ := hg.exists_coe
-  refine isMinOn_univ_iff.2 fun v ↦ ?_
-  have h1 := inner_sub_le_fenchelConjugate f x v
-  have h2 := inner_sub_le_fenchelConjugate g x (-v)
-  rw [ha, ← EReal.coe_sub] at h1
-  rw [hc, ← EReal.coe_sub] at h2
-  rw [(hasSubgradientAt_iff_fenchelConjugate_eq ha).1 hf,
-    (hasSubgradientAt_iff_fenchelConjugate_eq hc).1 hg, ← EReal.coe_add]
-  calc ((⟪x, u⟫_ℝ - a + (⟪x, -u⟫_ℝ - c) : ℝ) : EReal)
-      = ((⟪x, v⟫_ℝ - a + (⟪x, -v⟫_ℝ - c) : ℝ) : EReal) := by
-        congr 1
-        simp only [inner_neg_right]
-        ring
-    _ ≤ fenchelConjugate f v + fenchelConjugate g (-v) := by
-        rw [EReal.coe_add]
-        exact add_le_add h1 h2
+  have heq := (hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq A
+    (by rw [ha, hc, ← EReal.coe_add])).1 ⟨hf, hg⟩
+  have hx : x ∈ effectiveDomain f := mem_effectiveDomain.2 (ha ▸ EReal.coe_lt_top a)
+  have hAx : A x ∈ effectiveDomain g := mem_effectiveDomain.2 (hc ▸ EReal.coe_lt_top c)
+  have hneg : ∀ v, -(fenchelConjugate f ((A†) v) + fenchelConjugate g (-v)) =
+      -fenchelConjugate f ((A†) v) - fenchelConjugate g (-v) := fun v ↦
+    EReal.neg_add (.inl (bot_lt_fenchelConjugate hx _).ne')
+      (.inr (bot_lt_fenchelConjugate hAx _).ne')
+  refine ⟨isMinOn_univ_iff.2 fun v ↦ EReal.neg_le_neg_iff.1 ?_, heq⟩
+  rw [hneg, hneg, heq]
+  exact neg_fenchelConjugate_sub_le_add_comp f g A x v
+
+end LinearMap
 
 section SupportFunction
 

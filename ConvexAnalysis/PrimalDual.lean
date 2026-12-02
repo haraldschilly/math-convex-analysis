@@ -39,8 +39,8 @@ for `τ σ ‖L‖² < 1`, as the proximal point method for the primal–dual op
   `-L† y ∈ ∂f x` and `y ∈ ∂g (L x)` (`ConvexAnalysis.zero_mem_primalDualOp_subdifferential_iff`).
   Such `x` minimizes `f + g ∘ L`, `y` maximizes the dual function `-f* (-L† y) - g* y`, and the
   values agree (`ConvexAnalysis.isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt`,
-  [BC, Theorem 19.1][BC] (ii) ⇒ (i), the Fenchel–Rockafellar duality of
-  `FenchelRockafellar.lean` with `w = -y`).
+  [BC, Theorem 19.1][BC] (ii) ⇒ (i);
+  `ConvexAnalysis.isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt` with `w = -y`).
 * `ConvexAnalysis.IsMaximalMonotone.chambollePock_exists_tendsto_toWeakSpace`: the
   **Chambolle–Pock method for monotone inclusions**,
   `x (k + 1) = J_{τ A} (x k - τ L† y k)`, `y (k + 1) = J_{σ B} (y k + σ L (2 x (k + 1) - x k))`,
@@ -213,26 +213,21 @@ variable [CompleteSpace H] [CompleteSpace K] {f : H → EReal} {g : K → EReal}
 `dom g ∩ L (dom f) ≠ ∅`; [R, Theorem 31.3][R]): if `-L† y ∈ ∂f x` and `y ∈ ∂g (L x)`, then `x`
 minimizes `f + g ∘ L`, `y` maximizes the dual function `-f* (-L† y) - g* y`, that is minimizes
 [BC]'s dual objective `f* (-L† y) + g* y`, and the two values agree. No convexity, lower
-semicontinuity or qualification condition is needed. The dual is the Fenchel–Rockafellar dual
-`sup_w -f* (L† w) - g* (-w)` of `FenchelRockafellar.lean` with `w = -y`. -/
+semicontinuity or qualification condition is needed. This is
+`ConvexAnalysis.isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt` with `w = -y`, whose
+dual `sup_w -f* (L† w) - g* (-w)` is that of `FenchelRockafellar.lean`. -/
 theorem isMinOn_add_comp_and_isMaxOn_of_hasSubgradientAt (L : H →L[ℝ] K) {x : H} {y : K}
     (hx : HasSubgradientAt f (-((L†) y)) x) (hy : HasSubgradientAt g y (L x)) :
     IsMinOn (fun u ↦ f u + g (L u)) univ x ∧
       IsMaxOn (fun v ↦ -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v) univ y ∧
       -fenchelConjugate f (-((L†) y)) - fenchelConjugate g y = f x + g (L x) := by
-  have hmin : IsMinOn (fun u ↦ f u + g (L u)) univ x :=
-    isMinOn_add_of_zero_mem_subdifferential_add (g := g ∘ L)
-      ⟨_, hx, _, hy.comp_continuousLinearMap L, neg_add_cancel _⟩
-  obtain ⟨a, ha⟩ := hx.exists_coe
-  obtain ⟨b, hb⟩ := hy.exists_coe
-  have hr : f x + g (L x) = ((a + b : ℝ) : EReal) := by rw [ha, hb, EReal.coe_add]
-  have heq := (hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq L (w := -y) hr).1
-    ⟨by rwa [map_neg], by rwa [neg_neg]⟩
+  have heq := (isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt L (w := -y)
+    (by rwa [map_neg]) (by rwa [neg_neg])).2
   rw [map_neg, neg_neg] at heq
-  refine ⟨hmin, fun v _ ↦ ?_, heq⟩
-  have h := neg_fenchelConjugate_sub_le_add_comp f g L x (-v)
-  rw [map_neg, neg_neg] at h
-  exact h.trans_eq heq.symm
+  -- weak duality `-f* (-L† v) - g* v ≤ f u + g (L u)` for all `u`, `v`
+  have hweak : ∀ u v, -fenchelConjugate f (-((L†) v)) - fenchelConjugate g v ≤ f u + g (L u) :=
+    fun u v ↦ by simpa using neg_fenchelConjugate_sub_le_add_comp f g L u (-v)
+  exact ⟨fun u _ ↦ heq.symm.trans_le (hweak u y), fun v _ ↦ (hweak x v).trans_eq heq.symm, heq⟩
 
 /-- The Kuhn–Tucker points of `min f + g ∘ L` for a lower semicontinuous convex `g` that never
 takes the value `⊥`: `0 ∈ M (x, y)` for `A = ∂f` and `B = ∂g*` iff `-L† y ∈ ∂f x` and
