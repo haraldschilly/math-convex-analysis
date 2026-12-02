@@ -1011,9 +1011,41 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   qualification conditions), and the `∂_L` sum rule under strict differentiability of `φ` at `x` alone [RW, Exercise
   10.10]. Neither subdifferential is in Mathlib or an open Mathlib PR (searched for Fréchet, limiting and regular
   subdifferentials and proximal points).
-- [ ] the Kurdyka–Łojasiewicz property: desingularizing functions, KL at noncritical points, the uniformized KL
+- [x] the Kurdyka–Łojasiewicz property: desingularizing functions, KL at noncritical points, the uniformized KL
   property on compact sets, Łojasiewicz exponents, and the abstract convergence theorem of Attouch–Bolte–Svaiter
-  (sufficient decrease, relative error and continuity give finite length and convergence to a critical point)
+  (sufficient decrease, relative error and continuity give finite length and convergence to a critical point).
+  Done in `KurdykaLojasiewicz.lean`, citing Attouch–Bolte–Svaiter [ABS] and BST by the numbers of the authors'
+  public versions: `IsDesingularizing η φ` (the class `Φ_η`: continuous and concave on `[0, η)`, `φ 0 = 0`, `C¹`
+  with `φ' > 0` on `(0, η)`; `mono`, `add`, nonnegative, strictly increasing, the concavity inequality
+  `φ'(s)(s - t) ≤ φ s - φ t`), `HasKLPropertyAt f x₀` ([ABS, Definition 2.4], [BST, Definition 2.3]; `x₀ ∈ dom ∂_L f`
+  as `(∂_L f x₀).Nonempty`, `η` real, the neighbourhood as `∀ᶠ x in 𝓝 x₀`, the inequality `1 ≤ φ'(f x - f x₀) ‖u‖`
+  for all `u ∈ ∂_L f x`) with the equivalence to the references' form with `dist (0, ∂_L f x) ∈ [0, ∞]`
+  (`hasKLPropertyAt_iff_infEDist`), and `IsKLFunction` (KL at every point of `dom ∂_L f`; properness and lower
+  semicontinuity are separate hypotheses). Basic results: KL at every noncritical point of `dom ∂_L f` with a
+  linear `φ` [ABS, Remark 2.5 (a)], for every `f` (no lower semicontinuity needed); the Łojasiewicz functions
+  `c s^(1-θ)`, `θ ∈ [0, 1)` [BST, Remark 3.4 (ii)], and the Łojasiewicz inequality `(f x - f x₀)^θ ≤ c ‖u‖` ⇒ KL;
+  convex `f` with growth `f x ≥ f x₀ + c ‖x - x₀‖^p`, `p ≥ 1`, is KL at `x₀` with exponent `1 - 1/p`, so `‖·‖`
+  (`θ = 0`) and `‖·‖²/2` (`θ = 1/2`) are KL functions in any real inner product space; the uniformized KL property
+  on a compact set where `f` is constant [BST, Lemma 3.6], for every `f` in any real inner product space. The
+  abstract convergence theorem [ABS, Theorem 2.9] as three theorems (`HasKLPropertyAt.summable_norm_sub_of_descent`,
+  `.tendsto_of_descent`, `.isCriticalPoint_of_descent`) with (H1)–(H3) as in [ABS, Section 2.3] (values in `EReal`,
+  `f (x 0)` may be `⊤`, no sign condition on `b`), for every `f` in any real inner product space: no lower
+  semicontinuity, completeness or finite dimension is needed, since (H3) gives the cluster point and the convergence
+  of the values. The bounded form `IsKLFunction.exists_tendsto_of_descent` (finite dimension, `f > ⊥`, (H3) along
+  every convergent subsequence, as [BST, Lemma 3.5] gives for PALM) [BST, Theorem 3.1]. The proximal point method
+  for nonconvex `f` [ABS, Section 4]: sufficient decrease of an exact step `f p + ‖p - x‖² / (2γ) ≤ f x` for every
+  `f`, (H3) for lower semicontinuous `f > ⊥` along every convergent subsequence ([ABS, Remark 5.2 (a)]), and
+  convergence of bounded iterates `x (k + 1) ∈ prox_{γ_k f}(x k)`, `γ_k ∈ [γ₀, γ₁]`, to a critical point of a lower
+  semicontinuous KL function `f > ⊥` (`proximalPoint_exists_tendsto_of_isKLFunction`; [ABS, Theorem 4.2] treats an
+  inexact method for `f` continuous on its domain), and in any space at a KL cluster point. Witnesses in
+  `verify/NonVacuity.lean`: `|x|` and `‖x‖²/2` are KL functions, the uniformized property for `|x|` on `{0}`, the
+  abstract theorem and both proximal point theorems for `‖x‖²/2` with the iterates `2⁻ᵏ`. Left out: the
+  convergence rates under a Łojasiewicz exponent (finite, linear, sublinear; Attouch–Bolte 2009, [BST, Remark
+  3.4]), as nothing in M16 needs them and they need a separate case analysis; the KL property of semi-algebraic
+  and tame functions (needs o-minimal geometry); the local convergence theorems [ABS, Theorems 2.10, 2.12] and the
+  inexact methods of [ABS, Sections 3–6]; the forward–backward method is item C. Neither the KL property nor the
+  Łojasiewicz inequality is in Mathlib or an open Mathlib PR (searched for Kurdyka, Lojasiewicz, Łojasiewicz, KL
+  property, desingularizing).
 - [ ] PALM / two-block coordinate descent (Bolte–Sabach–Teboulle 2014) and the nonconvex proximal gradient
   method under KL: sufficient decrease, subgradient bound, the limit set, finite length, convergence of the iterates
 - [ ] first-order conditions for smooth nonlinear programs: linearized cone, tangent cone ⊆ linearized cone, KKT

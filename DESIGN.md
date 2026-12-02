@@ -115,6 +115,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `f (x k) → f x`; both record that `f x` is finite, like `HasSubgradientAt`. Critical points are
   `IsCriticalPoint f x` (`0 ∈ ∂_L f x`), the distance from `0` to `∂_L f x` is `infEDist 0 (∂_L f x)` (`⊤` for
   the empty set), and the proximal points of a nonconvex `f` are the set `{p | IsProxAt (γ f) p x}`.
+  `dom ∂_L f` is `{x | (∂_L f x).Nonempty}`. The Kurdyka–Łojasiewicz property `HasKLPropertyAt f x₀` has a
+  desingularizing function `IsDesingularizing η φ` with `η` real and the inequality `1 ≤ φ' (f x - f x₀) ‖u‖` for all
+  `u ∈ ∂_L f x` (equivalent to the form with `infEDist`); descent methods under KL take the conditions of
+  Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the sequence.
 - Proximal gradient steps take the step size: `proxGradStep f' g γ x = prox_{γ g} (x - γ f' x)`.
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the

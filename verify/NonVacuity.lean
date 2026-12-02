@@ -76,6 +76,12 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`),
+`KurdykaLojasiewicz` (with `|x|` and `‖x‖² / 2` on `ℝ` and the proximal iterates `2⁻ᵏ` of
+`‖x‖² / 2`: `isKLFunction_norm`, `isKLFunction_norm_sq`,
+`IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`,
+`HasKLPropertyAt.summable_norm_sub_of_descent`, `HasKLPropertyAt.tendsto_of_descent`,
+`HasKLPropertyAt.isCriticalPoint_of_descent`, `proximalPoint_exists_tendsto_of_isKLFunction`,
+`proximalPoint_tendsto_of_hasKLPropertyAt`),
 `LimitingSubdifferential` (with `-|x|`, `|x|` and their separable sum on `ℝ²`:
 `frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
 `IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
@@ -117,7 +123,7 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 103 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 111 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -947,6 +953,114 @@ example (w : WithLp 2 (ℝ × ℝ)) :
   rw [mem_limitingSubdifferential_prod_add_iff (negAbs_continuous.lowerSemicontinuous _)
     (absE_continuous.lowerSemicontinuous _) hΦ, hg]
   simp [limitingSubdifferential_negAbs_zero, limitingSubdifferential_absE_zero]
+
+/-! ### `KurdykaLojasiewicz` -/
+
+/-- `‖x‖² / 2` on `ℝ`, with Łojasiewicz exponent `1/2` at `0`. -/
+abbrev halfSq : ℝ → EReal := fun y ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)
+
+/-- `‖x‖² / 2 = x² / 2` on `ℝ`. -/
+theorem halfSq_eq (y : ℝ) : ‖y‖ ^ 2 / 2 = y ^ 2 / 2 := by rw [Real.norm_eq_abs, sq_abs]
+
+/-- `|x|` is a KL function (Łojasiewicz exponent `0` at `0`). -/
+theorem isKLFunction_absE : IsKLFunction absE := by
+  have h := isKLFunction_norm (H := ℝ)
+  simp only [Real.norm_eq_abs] at h
+  exact h
+
+/-- `|x|` has the KL property at its critical point `0`. -/
+example : HasKLPropertyAt absE 0 :=
+  isKLFunction_absE 0 ⟨0, by rw [limitingSubdifferential_absE_zero]; norm_num⟩
+
+/-- The uniformized KL property for `|x|` on the compact set `{0}`. -/
+example : ∃ ε > 0, ∃ η > 0, ∃ φ : ℝ → ℝ, IsDesingularizing η φ ∧
+    ∀ x ∈ Metric.thickening ε {(0 : ℝ)}, ((0 : ℝ) : EReal) < absE x →
+      absE x < ((0 : ℝ) : EReal) + η →
+        ∀ u ∈ limitingSubdifferential absE x, 1 ≤ deriv φ ((absE x).toReal - 0) * ‖u‖ :=
+  IsCompact.exists_isDesingularizing_of_hasKLPropertyAt isCompact_singleton
+    (fun x hx ↦ by rw [mem_singleton_iff.1 hx]; simp)
+    (fun x hx ↦ by
+      rw [mem_singleton_iff.1 hx]
+      exact isKLFunction_absE 0 ⟨0, by rw [limitingSubdifferential_absE_zero]; norm_num⟩)
+
+/-- `‖x‖² / 2 = x² / 2` as `EReal`-valued function. -/
+theorem halfSq_apply (y : ℝ) : halfSq y = ((y ^ 2 / 2 : ℝ) : EReal) := by
+  show ((‖y‖ ^ 2 / 2 : ℝ) : EReal) = _
+  rw [halfSq_eq]
+
+/-- `0` is a critical point of `‖x‖² / 2`, by Fermat's rule. -/
+theorem isCriticalPoint_halfSq_zero : IsCriticalPoint halfSq 0 :=
+  IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by
+      rw [halfSq_apply, halfSq_apply, EReal.coe_le_coe_iff]
+      nlinarith [sq_nonneg y])
+    (EReal.coe_lt_top _) (EReal.bot_lt_coe _)
+
+/-- The gradient of `‖x‖² / 2` on `ℝ` is `x`, so `x ∈ ∂_L halfSq x`. -/
+theorem mem_limitingSubdifferential_halfSq (y : ℝ) : y ∈ limitingSubdifferential halfSq y := by
+  have h : HasDerivAt (fun y : ℝ ↦ ‖y‖ ^ 2 / 2) y y := by
+    simp only [halfSq_eq]
+    simpa using (hasDerivAt_pow 2 y).div_const 2
+  exact (HasGradientAt.hasFrechetSubgradientAt h.hasGradientAt').mem_limitingSubdifferential
+
+/-- `2⁻⁽ᵏ⁺¹⁾ = 2⁻ᵏ / 2`. -/
+theorem half_pow_succ (k : ℕ) : (1 / 2 : ℝ) ^ (k + 1) = (1 / 2) ^ k / 2 := by ring
+
+/-- The proximal point of `‖x‖² / 2` (`γ = 1`) at `t` is `t / 2`, so the proximal point method
+from `1` has the iterates `2⁻ᵏ`. -/
+theorem isProxAt_halfSq (k : ℕ) :
+    IsProxAt (fun y ↦ ((1 : ℝ) : EReal) * halfSq y) ((1 / 2 : ℝ) ^ (k + 1)) ((1 / 2 : ℝ) ^ k) := by
+  intro y
+  simp only [EReal.coe_one, one_mul, halfSq_apply, Real.norm_eq_abs, sq_abs, ← EReal.coe_add,
+    EReal.coe_le_coe_iff, half_pow_succ]
+  nlinarith [sq_nonneg (y - (1 / 2 : ℝ) ^ k / 2)]
+
+/-- The iterates `2⁻ᵏ` converge to `0`. -/
+theorem tendsto_half_pow : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds 0) :=
+  tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+
+/-- The abstract convergence theorem of Attouch–Bolte–Svaiter for `‖x‖² / 2` and the iterates
+`2⁻ᵏ`, with `a = b = 1`: sufficient decrease, relative error with `w = x (k + 1)`, continuity. -/
+example : Summable (fun k : ℕ ↦ ‖(1 / 2 : ℝ) ^ (k + 1) - (1 / 2 : ℝ) ^ k‖) ∧
+    Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds 0) ∧ IsCriticalPoint halfSq 0 := by
+  have hKL : HasKLPropertyAt halfSq 0 := isKLFunction_norm_sq 0 ⟨0, isCriticalPoint_halfSq_zero⟩
+  have h1 : ∀ k : ℕ, halfSq ((1 / 2 : ℝ) ^ (k + 1)) +
+      ((1 * ‖(1 / 2 : ℝ) ^ (k + 1) - (1 / 2 : ℝ) ^ k‖ ^ 2 : ℝ) : EReal) ≤
+        halfSq ((1 / 2 : ℝ) ^ k) := fun k ↦ by
+    rw [halfSq_apply, halfSq_apply, ← EReal.coe_add, EReal.coe_le_coe_iff, Real.norm_eq_abs,
+      sq_abs, half_pow_succ]
+    nlinarith [sq_nonneg ((1 / 2 : ℝ) ^ k)]
+  have h2 : ∀ k : ℕ, ∃ w ∈ limitingSubdifferential halfSq ((1 / 2 : ℝ) ^ (k + 1)),
+      ‖w‖ ≤ 1 * ‖(1 / 2 : ℝ) ^ (k + 1) - (1 / 2 : ℝ) ^ k‖ := fun k ↦
+    ⟨_, mem_limitingSubdifferential_halfSq _, by
+      rw [half_pow_succ, Real.norm_eq_abs, Real.norm_eq_abs, one_mul,
+        show (1 / 2 : ℝ) ^ k / 2 - (1 / 2) ^ k = -((1 / 2) ^ k / 2) by ring, abs_neg]⟩
+  have hcont : Continuous halfSq := continuous_coe_real_ereal.comp (by fun_prop)
+  have h3 : ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
+      Tendsto ((fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) ∘ ψ) atTop (nhds 0) ∧
+      Tendsto (fun j ↦ halfSq ((1 / 2 : ℝ) ^ ψ j)) atTop (nhds (halfSq 0)) :=
+    ⟨id, strictMono_id, tendsto_half_pow, (hcont.tendsto 0).comp tendsto_half_pow⟩
+  exact ⟨hKL.summable_norm_sub_of_descent one_pos h1 h2 h3,
+    hKL.tendsto_of_descent one_pos h1 h2 h3, hKL.isCriticalPoint_of_descent one_pos h1 h2 h3⟩
+
+/-- The proximal point method for the KL function `‖x‖² / 2` with `γ = 1` from `1`: bounded
+iterates `2⁻ᵏ` converge to a critical point, through `IsKLFunction.exists_tendsto_of_descent`. -/
+example : ∃ z, IsCriticalPoint halfSq z ∧
+    Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds z) ∧
+    Summable fun k : ℕ ↦ ‖(1 / 2 : ℝ) ^ (k + 1) - (1 / 2 : ℝ) ^ k‖ :=
+  proximalPoint_exists_tendsto_of_isKLFunction (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
+    isKLFunction_norm_sq (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩ one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    isProxAt_halfSq
+    ((Metric.isBounded_Icc (0 : ℝ) 1).subset (range_subset_iff.2 fun k ↦
+      ⟨by positivity, pow_le_one₀ (by norm_num) (by norm_num)⟩))
+
+/-- The same method through the KL property at the cluster point `0`. -/
+example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds 0) :=
+  (proximalPoint_tendsto_of_hasKLPropertyAt (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
+    (isKLFunction_norm_sq 0 ⟨0, isCriticalPoint_halfSq_zero⟩)
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩ one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    isProxAt_halfSq strictMono_id tendsto_half_pow).2.1
 
 /-! ### `LinearProgramming` -/
 

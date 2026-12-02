@@ -84,3 +84,4 @@ import ConvexAnalysis.SmoothConvex
 import ConvexAnalysis.ConjugateCalculus
 import ConvexAnalysis.InfimalConvolution
 import ConvexAnalysis.LimitingSubdifferential
+import ConvexAnalysis.KurdykaLojasiewicz
