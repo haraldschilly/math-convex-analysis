@@ -733,7 +733,7 @@ be critical without local boundedness: for the field of Example~\ref{ex:sgd},
 $x(t) = (0, e^{-t})$ satisfies $\dot x(t) = -(0, e^{-t})\in-\conv D(x(t))$, is bounded, has finite
 length and converges to $(0, 0)$, which is not critical, since $\crit J = \emptyset$. For locally
 bounded $D$ the limit $\bar x$ of a bounded solution is critical: $\conv D$ is then upper
-semicontinuous with compact values, so if $0\notin\conv D(\bar x)$, a unit vector $u$ and $\delta > 0$
+semicontinuous with compact convex values, so if $0\notin\conv D(\bar x)$, a unit vector $u$ and $\delta > 0$
 with $\ip{u}{w}\ge\delta$ for all $w\in\conv D(y)$ and $y$ near $\bar x$ exist, and
 $\ip{u}{x(t)}\to-\infty$, a contradiction. Corollary~7 (SGD for ReLU networks) is derived from Theorem~9; with the Clarke
 subgradients that \BP{} propose for the activations and the loss, all fields are locally
