@@ -106,7 +106,13 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
 `MoreauEnvelope` (`ConvexFun.lipschitzWith_gradient_moreauEnvelope`), `Nash`
 (`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NonsmoothBackprop`
-(`ae_forall_hasFDerivAt_layeredNetwork_relu`), `PoincareMiranda`
+(`ae_forall_hasFDerivAt_layeredNetwork_relu`), `PALM` (with the indicator `ι` of the nonconvex set
+`{-1, 1}`, the coupling `(x - y)² / 2` on `ℝ²` and the PALM iterates `(1, -1), (-1, -1), …`, and
+`x² / 2 + ι` on `ℝ` with the proximal gradient iterates `0, -1, -1, …`; both objectives are KL
+functions since their domains are discrete: `palm_exists_tendsto_of_isKLFunction`,
+`palm_const_exists_tendsto_of_isKLFunction`, `palm_isCriticalPoint_of_mapClusterPt`,
+`palm_tendsto_of_hasKLPropertyAt`, `palm_tendsto_norm_sub`, `exists_isPALMSeq`,
+`isConnected_setOf_mapClusterPt`, `proxGrad_exists_tendsto_of_isKLFunction`), `PoincareMiranda`
 (`exists_mem_Icc_eq_zero_real`), `Polar`
 (`prox_convexIndicator_add_prox_convexIndicator_polarCone`),
 `PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `PrimalDual`
@@ -132,7 +138,7 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 115 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 123 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -1238,6 +1244,250 @@ response. -/
 example :=
   (exists_isNashEquilibrium_stdSimplex pennies).choose_spec.expectedPayoff_update_single_eq
     pennies (i := 0) (exists_pos_weight _).choose_spec
+
+/-! ### `PALM` -/
+
+section PALM
+
+open WithLp
+
+/-- The indicator of the nonconvex set `{-1, 1}`, whose proximal points are projections. -/
+abbrev ιpm : ℝ → EReal := convexIndicator {-1, 1}
+
+/-- `{-1, 1}` is closed, so its indicator is lower semicontinuous. -/
+theorem ιpm_lsc : LowerSemicontinuous ιpm :=
+  lowerSemicontinuous_convexIndicator_iff.2 (Set.toFinite _).isClosed
+
+/-- `-1` is a proximal point of `c ι_{-1,1}` at every `u ≤ 0`, `c > 0`. -/
+theorem isProxAt_ιpm {c u : ℝ} (hc : 0 < c) (hu : u ≤ 0) :
+    IsProxAt (fun y ↦ (c : EReal) * ιpm y) (-1) u := by
+  intro y
+  show (c : EReal) * convexIndicator {-1, 1} (-1) + _ ≤ (c : EReal) * convexIndicator {-1, 1} y + _
+  rw [convexIndicator_of_mem (by simp), mul_zero, zero_add]
+  by_cases hy : y ∈ ({-1, 1} : Set ℝ)
+  · rw [convexIndicator_of_mem hy, mul_zero, zero_add, EReal.coe_le_coe_iff, Real.norm_eq_abs,
+      Real.norm_eq_abs, sq_abs, sq_abs]
+    rcases hy with rfl | rfl <;> nlinarith
+  · rw [convexIndicator_of_notMem hy, EReal.coe_mul_top_of_pos hc, EReal.top_add_coe]
+    exact le_top
+
+/-- A function that is finite at `x₀` and `⊤` at all other points near `x₀` has the KL property
+at `x₀`: the KL inequality is vacuous there. -/
+theorem hasKLPropertyAt_of_eventually_eq_top {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {F : E → EReal} {x₀ : E} (h0 : x₀ ∈ effectiveDomain F)
+    (h1 : ⊥ < F x₀) (h : ∀ᶠ y in nhds x₀, y ≠ x₀ → F y = ⊤) : HasKLPropertyAt F x₀ := by
+  have hmin : IsLocalMin F x₀ := h.mono fun y hy ↦ by
+    by_cases hyx : y = x₀
+    · rw [hyx]
+    · rw [hy hyx]; exact le_top
+  refine ⟨⟨0, hmin.isCriticalPoint h0 h1⟩, 1, one_pos, _, isDesingularizing_const_mul one_pos 1,
+    h.mono fun y hy hlt hlt' ↦ ?_⟩
+  by_cases hyx : y = x₀
+  · rw [hyx] at hlt; exact absurd hlt (lt_irrefl _)
+  · rw [hy hyx] at hlt'
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, F x₀ = r := ⟨_, (EReal.coe_toReal h0.ne h1.ne').symm⟩
+    rw [hr, ← EReal.coe_add] at hlt'
+    exact absurd hlt' (not_lt.2 le_top)
+
+/-- Two points of `{-1, 1}` closer than `2` are equal. -/
+theorem eq_of_mem_pm {a b : ℝ} (ha : a ∈ ({-1, 1} : Set ℝ)) (hb : b ∈ ({-1, 1} : Set ℝ))
+    (h : |a - b| < 2) : a = b := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> first | rfl | norm_num at h
+
+/-- The coupling `Φ (x, y) = (x - y)² / 2` on `ℝ²`. -/
+abbrev Φxy : WithLp 2 (ℝ × ℝ) → ℝ := fun z ↦ (z.fst - z.snd) ^ 2 / 2
+
+/-- The gradient of `Φ`: `(x - y, y - x)`. -/
+abbrev Φxy' : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ) := fun z ↦
+  toLp 2 (z.fst - z.snd, z.snd - z.fst)
+
+/-- `Φ` has the gradient `Φ'`. -/
+theorem hasGradientAt_Φxy (z : WithLp 2 (ℝ × ℝ)) : HasGradientAt Φxy (Φxy' z) z := by
+  set ℓ : WithLp 2 (ℝ × ℝ) →L[ℝ] ℝ := WithLp.fstL 2 ℝ ℝ ℝ - WithLp.sndL 2 ℝ ℝ ℝ
+  have h := HasFDerivAt.mul_const (HasFDerivAt.pow (ℓ.hasFDerivAt (x := z)) 2) (1 / 2 : ℝ)
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert h using 1
+  · funext v
+    simp [ℓ]
+    ring
+  · ext v
+    simp [ℓ, prod_inner_apply]
+    ring
+
+/-- `Φ'` is `2`-Lipschitz. -/
+theorem lipschitzWith_Φxy' : LipschitzWith 2 Φxy' := LipschitzWith.of_dist_le_mul fun v w ↦ by
+  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_ofNat]
+  have h1 := prod_norm_sq_eq_of_L2 (Φxy' v - Φxy' w)
+  have h2 := prod_norm_sq_eq_of_L2 (v - w)
+  simp only [Φxy', sub_fst, sub_snd, toLp_fst, toLp_snd, Real.norm_eq_abs, sq_abs] at h1 h2
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, h1, h2]
+  nlinarith [sq_nonneg (v.fst - w.fst + (v.snd - w.snd))]
+
+/-- `Ψ = ι ⊕ ι + Φ` with `ι` the indicator of `{-1, 1}`, a nonconvex function on `ℝ²`. -/
+abbrev Ψpm : WithLp 2 (ℝ × ℝ) → EReal := fun v ↦ ιpm v.fst + ιpm v.snd + Φxy v
+
+/-- `Ψ` is finite only on `{-1, 1}²`. -/
+theorem mem_of_Ψpm_lt_top {v : WithLp 2 (ℝ × ℝ)} (hv : Ψpm v < ⊤) :
+    v.fst ∈ ({-1, 1} : Set ℝ) ∧ v.snd ∈ ({-1, 1} : Set ℝ) := by
+  by_contra h
+  rw [not_and_or] at h
+  simp only [Ψpm, ιpm] at hv
+  rcases h with h | h
+  · rw [convexIndicator_of_notMem h, EReal.top_add_of_ne_bot (convexIndicator_ne_bot _ _),
+      EReal.top_add_coe] at hv
+    exact lt_irrefl _ hv
+  · rw [convexIndicator_of_notMem h, EReal.add_top_of_ne_bot (convexIndicator_ne_bot _ _),
+      EReal.top_add_coe] at hv
+    exact lt_irrefl _ hv
+
+/-- `Ψ` is a KL function: its domain `{-1, 1}²` is discrete. -/
+theorem isKLFunction_Ψpm : IsKLFunction Ψpm := by
+  rintro x₀ ⟨u, hu⟩
+  have hx₀ := mem_of_Ψpm_lt_top hu.1
+  refine hasKLPropertyAt_of_eventually_eq_top hu.1 hu.2.1 ?_
+  filter_upwards [Metric.ball_mem_nhds x₀ one_pos] with v hv hne
+  by_contra hfin
+  have hv' := mem_of_Ψpm_lt_top (lt_top_iff_ne_top.2 hfin)
+  rw [Metric.mem_ball, dist_eq_norm] at hv
+  have h1 : v.fst = x₀.fst := eq_of_mem_pm hv'.1 hx₀.1 (by
+    have := WithLp.norm_fst_le (x := v - x₀)
+    rw [sub_fst, Real.norm_eq_abs] at this
+    linarith)
+  have h2 : v.snd = x₀.snd := eq_of_mem_pm hv'.2 hx₀.2 (by
+    have := WithLp.norm_snd_le (x := v - x₀)
+    rw [sub_snd, Real.norm_eq_abs] at this
+    linarith)
+  exact hne (by rw [show v = toLp 2 (v.fst, v.snd) from rfl,
+    show x₀ = toLp 2 (x₀.fst, x₀.snd) from rfl, h1, h2])
+
+/-- PALM iterates for `Ψ` from `(1, -1)` with steps `3/4`: `(1, -1), (-1, -1), (-1, -1), …`; the
+first step moves `x` to the other point of `{-1, 1}`. -/
+abbrev zpm : ℕ → WithLp 2 (ℝ × ℝ) := fun k ↦ if k = 0 then toLp 2 (1, -1) else toLp 2 (-1, -1)
+
+/-- `zpm` is a sequence of PALM iterates. -/
+theorem isPALMSeq_zpm : IsPALMSeq ιpm ιpm Φxy' (fun _ ↦ 3 / 4) (fun _ ↦ 3 / 4) zpm := by
+  have h : ∀ u ≤ (0 : ℝ), IsProxAt (fun y ↦ ((3 / 4 : ℝ) : EReal) * ιpm y) (-1) u :=
+    fun u hu ↦ isProxAt_ιpm (by norm_num) hu
+  intro k
+  rcases k with _ | k <;> constructor <;> simp only [zpm, Φxy'] <;> simp <;> apply h <;> norm_num
+
+/-- The PALM iterates are bounded. -/
+theorem isBounded_range_zpm : Bornology.IsBounded (range zpm) :=
+  (Set.toFinite {toLp 2 ((1 : ℝ), (-1 : ℝ)), toLp 2 ((-1 : ℝ), (-1 : ℝ))}).isBounded.subset
+    (range_subset_iff.2 fun k ↦ by by_cases hk : k = 0 <;> simp [zpm, hk])
+
+/-- **Convergence of PALM** for the nonconvex `Ψ (x, y) = ι x + ι y + (x - y)² / 2`, `ι` the
+indicator of `{-1, 1}`, with `L₁ = L₂ = 1`, `γ = 4/3` and steps `3/4` (`γ s L₁ = 1`). -/
+example : ∃ w, IsCriticalPoint (fun v : WithLp 2 (ℝ × ℝ) ↦ ιpm v.fst + ιpm v.snd + Φxy v) w ∧
+    Tendsto zpm atTop (nhds w) ∧ Summable fun k ↦ ‖zpm (k + 1) - zpm k‖ :=
+  palm_exists_tendsto_of_isKLFunction (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1) (γ := 4 / 3)
+    (τ₀ := 3 / 4) (τ₁ := 3 / 4) isKLFunction_Ψpm ιpm_lsc ιpm_lsc
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _)) ⟨-1, by simp⟩ ⟨-1, by simp⟩
+    hasGradientAt_Φxy (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
+    (fun y x x' ↦ by simp [Φxy'])
+    (fun x y y' ↦ by simp [Φxy'])
+    (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) isPALMSeq_zpm isBounded_range_zpm
+
+/-- PALM iterates exist for `ι ⊕ ι + Φ` from every starting point. -/
+example (z₀ : WithLp 2 (ℝ × ℝ)) : ∃ z, z 0 = z₀ ∧
+    IsPALMSeq ιpm ιpm Φxy' (fun _ ↦ 3 / 4) (fun _ ↦ 3 / 4) z :=
+  exists_isPALMSeq ιpm_lsc ιpm_lsc ⟨-1, by simp⟩ ⟨-1, by simp⟩ (a := 0) (b := 0)
+    (fun _ ↦ convexIndicator_nonneg _ _) (fun _ ↦ convexIndicator_nonneg _ _)
+    (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) Φxy' z₀
+
+/-- The cluster points of the PALM iterates form a connected set
+([BST, Lemma 3.5 (iii)][BolteSabachTeboulle2014]); the steps tend to `0` since `Ψ ≥ 0`. -/
+example : IsConnected {w | MapClusterPt w atTop zpm} := by
+  refine isConnected_setOf_mapClusterPt isBounded_range_zpm ?_
+  have := palm_tendsto_norm_sub (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1) (γ := 4 / 3) (τ₀ := 3 / 4)
+    (τ₁ := 3 / 4) (m := 0) hasGradientAt_Φxy (fun y x x' ↦ by simp [Φxy'])
+    (fun x y y' ↦ by simp [Φxy']) (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) ⟨-1, by simp⟩
+    ⟨-1, by simp⟩ isPALMSeq_zpm fun _ ↦ add_nonneg (add_nonneg (convexIndicator_nonneg _ _)
+      (convexIndicator_nonneg _ _)) (EReal.coe_nonneg.2 (by positivity))
+  simpa [dist_eq_norm] using this
+
+/-- The PALM iterates are eventually `(-1, -1)`. -/
+theorem tendsto_zpm : Tendsto zpm atTop (nhds (toLp 2 ((-1 : ℝ), (-1 : ℝ)))) :=
+  tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ by simp [zpm, Nat.one_le_iff_ne_zero.1 hk]
+
+/-- The cluster point `(-1, -1)` of the PALM iterates is critical
+([BST, Lemma 3.5 (i)][BolteSabachTeboulle2014]), and the iterates converge to it at a KL point. -/
+example : IsCriticalPoint Ψpm (toLp 2 ((-1 : ℝ), (-1 : ℝ))) ∧
+    Tendsto zpm atTop (nhds (toLp 2 ((-1 : ℝ), (-1 : ℝ)))) := by
+  have hcrit := palm_isCriticalPoint_of_mapClusterPt (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1)
+    (γ := 4 / 3) (τ₀ := 3 / 4) (τ₁ := 3 / 4) hasGradientAt_Φxy
+    (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩) (fun y x x' ↦ by simp [Φxy'])
+    (fun x y y' ↦ by simp [Φxy']) (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ by norm_num) (fun _ ↦ by norm_num)
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _)) ⟨-1, by simp⟩ ⟨-1, by simp⟩
+    isPALMSeq_zpm isBounded_range_zpm (ιpm_lsc _) (ιpm_lsc _) tendsto_zpm.mapClusterPt
+  refine ⟨hcrit, (palm_tendsto_of_hasKLPropertyAt (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1)
+    (γ := 4 / 3) (τ₀ := 3 / 4) (τ₁ := 3 / 4) (isKLFunction_Ψpm _ ⟨0, hcrit⟩) (ιpm_lsc _)
+    (ιpm_lsc _) (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _)) ⟨-1, by simp⟩ ⟨-1, by simp⟩
+    hasGradientAt_Φxy (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
+    (fun y x x' ↦ by simp [Φxy']) (fun x y y' ↦ by simp [Φxy']) (by norm_num) (by norm_num)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ by norm_num)
+    (fun _ ↦ by norm_num) isPALMSeq_zpm isBounded_range_zpm strictMono_id tendsto_zpm).2.1⟩
+
+/-- PALM with the global Lipschitz constant `L = 2` of `Φ'` and constant steps `1/4`
+(`τ L = 1/2 < 1`), at the critical point `(-1, -1)`. -/
+example : ∃ w, IsCriticalPoint (fun v : WithLp 2 (ℝ × ℝ) ↦ ιpm v.fst + ιpm v.snd + Φxy v) w ∧
+    Tendsto (fun _ : ℕ ↦ toLp 2 ((-1 : ℝ), (-1 : ℝ))) atTop (nhds w) ∧
+    Summable fun _ : ℕ ↦ ‖toLp 2 ((-1 : ℝ), (-1 : ℝ)) - toLp 2 ((-1 : ℝ), (-1 : ℝ))‖ :=
+  palm_const_exists_tendsto_of_isKLFunction (L := 2) (τ := 1 / 4) isKLFunction_Ψpm ιpm_lsc
+    ιpm_lsc (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _)) ⟨-1, by simp⟩ ⟨-1, by simp⟩
+    hasGradientAt_Φxy (fun v w ↦ by simpa [dist_eq_norm] using lipschitzWith_Φxy'.dist_le_mul v w)
+    (by norm_num) (by norm_num)
+    (fun _ ↦ ⟨isProxAt_ιpm (by norm_num) (by norm_num [Φxy']),
+      isProxAt_ιpm (by norm_num) (by norm_num [Φxy'])⟩)
+    ((Set.finite_singleton _).isBounded.subset (range_const_subset))
+
+/-- `x² / 2` on `ℝ` has the gradient `x`. -/
+theorem hasGradientAt_halfSq' (y : ℝ) : HasGradientAt (fun y : ℝ ↦ y ^ 2 / 2) y y := by
+  have h : HasDerivAt (fun y : ℝ ↦ y ^ 2 / 2) y y := by
+    simpa using (hasDerivAt_pow 2 y).div_const 2
+  exact h.hasGradientAt'
+
+/-- `F = x² / 2 + ι_{-1,1}` on `ℝ` is a KL function: its domain is discrete. -/
+theorem isKLFunction_Fpm : IsKLFunction fun y : ℝ ↦ ((y ^ 2 / 2 : ℝ) : EReal) + ιpm y := by
+  have hmem : ∀ y : ℝ, ((y ^ 2 / 2 : ℝ) : EReal) + ιpm y < ⊤ → y ∈ ({-1, 1} : Set ℝ) := by
+    intro y hy
+    by_contra h
+    simp only [ιpm] at hy
+    rw [convexIndicator_of_notMem h, EReal.coe_add_top] at hy
+    exact lt_irrefl _ hy
+  rintro x₀ ⟨u, hu⟩
+  refine hasKLPropertyAt_of_eventually_eq_top hu.1 hu.2.1 ?_
+  filter_upwards [Metric.ball_mem_nhds x₀ one_pos] with v hv hne
+  by_contra hfin
+  rw [Metric.mem_ball, Real.dist_eq] at hv
+  exact hne (eq_of_mem_pm (hmem v (lt_top_iff_ne_top.2 hfin)) (hmem x₀ hu.1) (by linarith))
+
+/-- Proximal gradient iterates `0, -1, -1, …` for `x² / 2 + ι_{-1,1}` with steps `1/2`. -/
+abbrev xpm : ℕ → ℝ := fun k ↦ if k = 0 then 0 else -1
+
+/-- **Convergence of the proximal gradient method** for `f = x² / 2` (`L = 1`) and the nonconvex
+`g = ι_{-1,1}` with steps `1/2` (`γ L = 1/2 < 1`). -/
+example : ∃ w, IsCriticalPoint (fun y : ℝ ↦ ((y ^ 2 / 2 : ℝ) : EReal) + ιpm y) w ∧
+    Tendsto xpm atTop (nhds w) ∧ Summable fun k ↦ ‖xpm (k + 1) - xpm k‖ :=
+  proxGrad_exists_tendsto_of_isKLFunction (L := 1) (γ := fun _ ↦ 1 / 2) (γ₀ := 1 / 2)
+    (γ₁ := 1 / 2) isKLFunction_Fpm hasGradientAt_halfSq' (fun x y ↦ by simp) ιpm_lsc
+    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _)) ⟨-1, by simp⟩ (by norm_num)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num)
+    (fun k ↦ by
+      rcases k with _ | k <;> simp only [xpm] <;> simp <;>
+        exact isProxAt_ιpm (by norm_num) (by norm_num))
+    ((Set.toFinite {(0 : ℝ), -1}).isBounded.subset
+      (range_subset_iff.2 fun k ↦ by by_cases hk : k = 0 <;> simp [xpm, hk]))
+
+end PALM
 
 /-! ### `PoincareMiranda` -/
 

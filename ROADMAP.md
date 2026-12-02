@@ -1073,8 +1073,47 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   inexact methods of [ABS, Sections 3–6]; the forward–backward method is item C. Neither the KL property nor the
   Łojasiewicz inequality is in Mathlib or an open Mathlib PR (searched for Kurdyka, Lojasiewicz, Łojasiewicz, KL
   property, desingularizing).
-- [ ] PALM / two-block coordinate descent (Bolte–Sabach–Teboulle 2014) and the nonconvex proximal gradient
-  method under KL: sufficient decrease, subgradient bound, the limit set, finite length, convergence of the iterates
+- [x] PALM / two-block coordinate descent (Bolte–Sabach–Teboulle 2014) and the nonconvex proximal gradient
+  method under KL: sufficient decrease, subgradient bound, the limit set, finite length, convergence of the iterates.
+  Done in `PALM.lean`, citing [BST] and [ABS] by the numbers of the authors' public versions. Cluster points of
+  sequences in a proper metric space: for bounded `x` the set `ω` of cluster points is nonempty and compact,
+  `dist (x k, ω) → 0`, and `ω` is connected if `dist (x (k + 1), x k) → 0` ([BST, Lemma 3.5 (ii), (iii), Remark
+  3.3]; Mathlib's `omegaLimit` has no connectedness result). Proximal steps on a linearization for every
+  `σ : H → EReal`: a proximal point of `s σ` at `x - s v` minimizes `σ y + ⟪y - x, v⟫ + ‖y - x‖² / (2 s)`,
+  sufficient decrease `σ p + h p + (1 / (2 s) - L / 2) ‖p - x‖² ≤ σ x + h x` for `h` with an `L`-Lipschitz
+  gradient ([BST, Lemma 3.2], for every `s > 0`), and `σ (p i) → σ z` along proximal steps at a point of lower
+  semicontinuity. PALM: the predicate `IsPALMSeq f g Φ' s t z` on `z : ℕ → WithLp 2 (H × K)` (steps `s k = 1 / c k`,
+  `t k = 1 / d k`, partial gradients as the blocks of `Φ'`, proximal points through `IsProxAt`), for `f : H →
+  EReal`, `g : K → EReal` and `Φ` with gradient `Φ'`; hypotheses in the generality of [BST, Assumption B]: block
+  Lipschitz moduli `L₁ y`, `L₂ x`, steps with `γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1`, `γ > 1`, `s k, t k ∈
+  [τ₀, τ₁]` (BST's `λ⁻`, `λ⁺`), `Φ'` Lipschitz on bounded sets. Results: sufficient decrease with the constant
+  `(1 - 1/γ) / (2 τ₁)` for every `f`, `g` [BST, Lemma 3.3 (i)]; square-summable steps and steps `→ 0` for values
+  bounded below along the iterates [Lemma 3.3 (ii)]; the subgradient bound [Lemma 3.4] with a Fréchet subgradient
+  and the constant `M + 3 / τ₀`; the limit set [Lemma 3.5]: `Ψ (z k) → Ψ w` at every cluster point `w` (lower
+  semicontinuity of `f`, `g` at `w` only), cluster points are critical (any Hilbert spaces), `Ψ` is finite and
+  constant on them (finite dimension), with the generic results above for (ii), (iii); convergence [Theorem 3.1]:
+  bounded iterates converge to a critical point of a KL function `Ψ` and have finite length, in finite dimension,
+  through `IsKLFunction.exists_tendsto_of_descent`; the same at a KL cluster point in Hilbert spaces; the special
+  case of a globally Lipschitz `Φ'` and constant steps `τ L < 1` (optlib's setting); existence of PALM iterates for
+  lsc `f`, `g` bounded below in finite dimension [Remark 3.1 (i)]. No convergence theorem assumes `f`, `g` or `Ψ`
+  bounded below (BST does). The proximal gradient method for nonconvex `g` (`IsProxAt` iterates with steps
+  `γ k ∈ [γ₀, γ₁]`, `γ₁ L < 1`): sufficient decrease for every `g`, square-summable steps (the nonconvex form of
+  `forwardBackward_summable_norm_sub_sq_of_bddBelow`), the subgradient bound `(1 / γ₀ + L) ‖x (k + 1) - x k‖`,
+  `F (x k) → F w` at cluster points, convergence of bounded iterates to a critical point of a KL function `f + g`
+  [ABS, Theorem 5.1, Remark 5.2 (a)], [BST, Proposition 3.1] (strengthening
+  `forwardBackward_tendsto_sub_of_bddBelow`: no convexity of `g`, convergence of the iterates), the form at a KL
+  cluster point, and existence of the iterates; proved directly (a corollary of PALM with a trivial second block
+  would need the KL property of `Ψ` on the product from that of `f + g`). Witnesses in `verify/NonVacuity.lean`: the
+  indicator `ι` of `{-1, 1}` with `Φ (x, y) = (x - y)² / 2` on `ℝ²`, steps `3/4`, `γ = 4/3`, `L₁ = L₂ = 1` and the
+  iterates `(1, -1), (-1, -1), …`; `x² / 2 + ι` on `ℝ` with steps `1/2` and the iterates `0, -1, -1, …`; both are KL
+  functions because their domains are discrete. Left out: PALM with `p > 2` blocks [BST, Section 3.6], the
+  convergence rates under a Łojasiewicz exponent [BST, Remark 3.4], the inexact forward–backward method of [ABS,
+  Section 5] (with `g` continuous on its domain), and the projected gradient method [ABS, Theorem 5.3] as a separate
+  statement (it is the case of an indicator). optlib's `Optlib/Algorithm/BCD` (real valued `f`, `g`, global Lipschitz
+  constant, constant steps) is covered; no proof was adapted from it. Mathlib has no PALM, block coordinate descent,
+  alternating minimization or nonconvex proximal gradient method, and no open Mathlib PR proposes one (searched for
+  PALM, block coordinate, coordinate descent, alternating minimization, proximal alternating, proximal gradient,
+  forward-backward, Kurdyka, Lojasiewicz).
 - [ ] first-order conditions for smooth nonlinear programs: linearized cone, tangent cone ⊆ linearized cone, KKT
   under the Abadie condition, under LICQ and under linear constraints [Nocedal–Wright, Chapter 12]; the
   Mangasarian–Fromovitz condition; second-order necessary and sufficient conditions
