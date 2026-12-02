@@ -215,9 +215,15 @@ verify/check_sources.sh              # every file imported, no kernel bypass
 lake env lean verify/Axioms.lean     # axioms of every declaration
 lake env lean verify/Vacuity.lean    # scan for inconsistent hypotheses and trivial predicates
 lake env lean -DwarningAsError=true verify/NonVacuity.lean  # main theorems on concrete data
+verify/con-leche.sh                  # re-check everything with con-leche, an external checker
 ```
 
-CI runs all of them on every push. The axiom check covers every declaration of the library and allows only `propext`,
+CI runs all of them on every push. `verify/con-leche.sh` re-checks the library and everything it imports (about
+410,000 declarations, under a minute after the export) with [con-leche](https://github.com/leanprover/con-leche), an
+external checker of the Lean FRO whose consistency is proved in Lean: it accepts no file with a proof of `False`
+and only the three standard axioms. The declarations reach it through `lean4export`, since its `.olean` reader
+does not yet read the format of this toolchain. The website build also re-checks everything with Tenet, another
+independent kernel. The axiom check covers every declaration of the library and allows only `propext`,
 `Classical.choice` and `Quot.sound`; it also catches a `sorry` hidden from `--wfail` by `set_option warn.sorry false`.
 The kernel does not check whether a statement says something: a theorem whose hypotheses can never hold together is
 proved vacuously. `verify/Vacuity.lean` tries, with bounded automation (for theorems `contradiction`, `linarith`, `nlinarith`, `omega`,

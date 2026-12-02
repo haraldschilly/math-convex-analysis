@@ -24,3 +24,5 @@ jobs:
         run: lake env lean verify/Vacuity.lean
       - name: Apply the main theorems to concrete data
         run: lake env lean -DwarningAsError=true verify/NonVacuity.lean
+      - name: Re-check everything with con-leche, an external checker with a consistency proof
+        run: verify/con-leche.sh

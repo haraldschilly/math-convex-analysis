@@ -158,6 +158,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - `verify/Axioms.lean` checks every declaration for the axioms used (only `propext`, `Classical.choice` and
   `Quot.sound`); `verify/check_sources.sh` checks that every file is part of the build and that no escape hatch
   (`implemented_by`, `extern`, debug options) is used.
+- Independent kernels: CI re-checks every declaration and its dependencies with con-leche (`verify/con-leche.sh`),
+  an external checker with a proof of consistency, and the website build with Tenet.
 - Against vacuous statements: `verify/Vacuity.lean` tries, by bounded automation, to refute the hypotheses of every
   theorem and to prove or refute every `Prop`-valued definition for all arguments, with an allow-list for intended
   hits; `verify/NonVacuity.lean` applies at least one main theorem of each file to concrete data (the files on

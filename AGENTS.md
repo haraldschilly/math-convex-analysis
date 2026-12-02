@@ -19,6 +19,7 @@ verify/check_sources.sh
 lake env lean verify/Axioms.lean
 lake env lean verify/Vacuity.lean
 lake env lean -DwarningAsError=true verify/NonVacuity.lean
+verify/con-leche.sh   # optional locally (a few minutes, about 6 GB); CI runs it
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.
 Add each new file to `ConvexAnalysis.lean`; `verify/check_sources.sh` fails otherwise. `verify/Axioms.lean`
