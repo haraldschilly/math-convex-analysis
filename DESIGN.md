@@ -122,7 +122,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsFixedPt (layer W (U x + b) R) (z x)`, not a definition, with a firmly nonexpansive activation `R`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
-  claim, checked by the kernel with `decide +kernel`.
+  claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`
+  (`matrixNetwork`, interval bound propagation `ibp`), with theorems that cast them to the real networks
+  `layeredNetwork (matrixWeight A)` (Euclidean) and `layeredNetwork (matrixWeightPi A)` (sup norm).
 
 ## 6. Proof standards
 

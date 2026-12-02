@@ -62,6 +62,14 @@ example : ∀ x : Fin 2 → ℝ, x 0 ∈ Icc (-1) 1 ∧ x 1 ∈ Icc (-1) 1 →
 
 example : ∀ x ∈ Icc (1 : ℝ) 2, x ^ (-1 : ℝ) ≤ 1 ∧ x ^ (2 : ℝ) ≥ 1 := by dyadic_bound
 
+example : ∀ x ∈ Icc (-1 : ℝ) 1, ∀ y ∈ Icc (-1 : ℝ) 1,
+    max x y ≥ -1.01 ∧ min x (y ^ 2) ≤ 1.01 ∧ max (x - y) 0 ≤ 2.01 := by
+  dyadic_bound
+
+example : ∀ x : Fin 2 → ℝ, x ∈ Icc ![-1, -1] ![1, 1] →
+    max (x 0 + x 1) 0 - max (x 0 - x 1) 0 ≥ -2.01 := by
+  dyadic_bound
+
 /-! Empty boxes: the bounds hold vacuously, and no counterexample is reported. -/
 
 example : ∀ x ∈ Icc (1 : ℝ) 0, x ≤ -5 := by dyadic_bound
@@ -114,7 +122,7 @@ example : ∀ x ∈ Icc (0 : ℝ) 1, Real.exp x ≤ 1 + x + x ^ 2 := by dyadic_b
 error: unsupported term
   Real.sin x
 The tactic handles rational constants, the variables, `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral
-exponents, `Real.exp`, `Real.log`, `√` and `|·|`.
+exponents, `Real.exp`, `Real.log`, `√`, `|·|`, `max` and `min`.
 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x ∈ Icc (0 : ℝ) 1, Real.sin x ≤ 1 := by dyadic_bound
@@ -150,7 +158,7 @@ error: unsupported term
 After unfolding: unsupported term
   Real.sin x
 The tactic handles rational constants, the variables, `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral
-exponents, `Real.exp`, `Real.log`, `√` and `|·|`.
+exponents, `Real.exp`, `Real.log`, `√`, `|·|`, `max` and `min`.
 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x ∈ Icc (0 : ℝ) 1, h x ≤ 2 := by dyadic_bound
@@ -207,7 +215,7 @@ example : ∃! x ∈ Icc (-1 : ℝ) 0.9, x ^ 3 = 1 := by dyadic_unique_zero
 error: unsupported term
   Real.cos x
 The tactic handles rational constants, the variables, `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral
-exponents, `Real.exp`, `Real.log`, `√` and `|·|`.
+exponents, `Real.exp`, `Real.log`, `√`, `|·|`, `max` and `min`.
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃! x ∈ Icc (0 : ℝ) 1, x = Real.cos x := by dyadic_unique_zero

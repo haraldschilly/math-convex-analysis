@@ -36,8 +36,8 @@ example : ∃! x ∈ Set.Icc (1 : ℝ) 2, x ^ 2 = 2 := by dyadic_unique_zero
 
 * `ConvexAnalysis.IntervalTactic.reify`: the reification of a real term built from rational
   constants, the variables, `+`, `-`, `*`, `/`, `⁻¹`, powers with numeral exponents (natural or
-  integer, also as real exponents), `Real.exp`, `Real.log`, `√` and `|·|` (as `√(x²)`),
-  unfolding other definitions.
+  integer, also as real exponents), `Real.exp`, `Real.log`, `√`, `|·|` (as `√(x²)`), `max` and
+  `min` (as `(x + y ± |x - y|) / 2`), unfolding other definitions.
 * The tactics `dyadic_bound` and `dyadic_unique_zero`, with the options
   `ConvexAnalysis.IntervalTactic.Config` (`prec`, `depth`, `mvfWidth`, `maxBoxes`).
 
@@ -208,6 +208,34 @@ derivative is undefined where `s = 0`. -/
 theorem eval_abs_of (ha : a.toArithExpr.eval x = s) :
     (sqrt (pow a 2)).toArithExpr.eval x = |s| := by
   rw [← Real.sqrt_sq_eq_abs, ← ha]; rfl
+
+/-- The maximum `max e₁ e₂ = (e₁ + e₂ + |e₁ - e₂|) / 2`, with the absolute value written as in
+`ConvexAnalysis.RatArithExpr.eval_abs_of`. `ConvexAnalysis.ArithExpr` has no maximum; this form
+lets the reification handle `max`, for example ReLU `max t 0`. -/
+protected def max (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
+  mul (const (1 / 2)) (add (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
+
+/-- The minimum `min e₁ e₂ = (e₁ + e₂ - |e₁ - e₂|) / 2`. -/
+protected def min (e₁ e₂ : RatArithExpr ι) : RatArithExpr ι :=
+  mul (const (1 / 2)) (sub (add e₁ e₂) (sqrt (pow (sub e₁ e₂) 2)))
+
+/-- The value of a maximum. -/
+theorem eval_max_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x = t) :
+    (RatArithExpr.max a b).toArithExpr.eval x = max s t := by
+  rw [RatArithExpr.max, eval_mul_of (eval_const_of x (c := 1 / 2) (by norm_num))
+    (eval_add_of (eval_add_of ha hb) (eval_abs_of (eval_sub_of ha hb)))]
+  rcases le_total s t with h | h
+  · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]; ring
+  · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]; ring
+
+/-- The value of a minimum. -/
+theorem eval_min_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x = t) :
+    (RatArithExpr.min a b).toArithExpr.eval x = min s t := by
+  rw [RatArithExpr.min, eval_mul_of (eval_const_of x (c := 1 / 2) (by norm_num))
+    (eval_sub_of (eval_add_of ha hb) (eval_abs_of (eval_sub_of ha hb)))]
+  rcases le_total s t with h | h
+  · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.2 h)]; ring
+  · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.2 h)]; ring
 
 /-- An equation `l = r` as the zero of the difference. -/
 theorem eval_sub_eq_zero_iff_of (ha : a.toArithExpr.eval x = s) (hb : b.toArithExpr.eval x = t) :
@@ -788,9 +816,9 @@ def isReal (t : Expr) : MetaM Bool := do
 
 /-- **Reification**: for a real term `t` built from the variables, rational constants, `+`, `-`,
 `*`, `/`, `⁻¹`, natural, integer and (with natural exponents) real powers, `Real.exp`,
-`Real.log`, `Real.sqrt` and `|·|`, an expression `e : RatArithExpr (Fin N)` (its value and its
-term) and a proof of `e.toArithExpr.eval v = t`. Closed subterms with a rational value become
-constants; other definitions are unfolded. -/
+`Real.log`, `Real.sqrt`, `|·|`, `max` and `min`, an expression `e : RatArithExpr (Fin N)` (its
+value and its term) and a proof of `e.toArithExpr.eval v = t`. Closed subterms with a rational
+value become constants; other definitions are unfolded. -/
 partial def reify (N : ℕ) (vars : Vars) (v : Expr) (t : Expr) (fuel : ℕ := 64) :
     TacticM (RatArithExpr (Fin N) × Expr × Expr) := do
   let t := (← instantiateMVars t).consumeMData.headBeta
@@ -808,7 +836,7 @@ partial def reify (N : ℕ) (vars : Vars) (v : Expr) (t : Expr) (fuel : ℕ := 6
   let unsupported {α : Type} : TacticM α :=
     throwError m!"unsupported term{indentExpr t}\nThe tactic handles rational constants, the \
       variables, `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral exponents, `Real.exp`, `Real.log`, \
-      `√` and `|·|`."
+      `√`, `|·|`, `max` and `min`."
   let bin (op : RatArithExpr (Fin N) → RatArithExpr (Fin N) → RatArithExpr (Fin N))
       (opN lemN : Name) (a b : Expr) := do
     unless (← isReal a) && (← isReal b) do unsupported
@@ -838,6 +866,13 @@ partial def reify (N : ℕ) (vars : Vars) (v : Expr) (t : Expr) (fuel : ℕ := 6
     let (va, ea, pa) ← reify N vars v a fuel
     return (.sqrt (.pow va 2), ← mkAppM ``RatArithExpr.sqrt
       #[← mkAppM ``RatArithExpr.pow #[ea, mkNatLit 2]], ← mkAppM ``RatArithExpr.eval_abs_of #[pa])
+  | (``Max.max, #[_, _, a, b]) =>
+    -- the value of `RatArithExpr.max`, which is not available at `meta` level
+    bin (fun e₁ e₂ ↦ .mul (.const (1 / 2)) (.add (.add e₁ e₂) (.sqrt (.pow (e₁.sub e₂) 2))))
+      ``RatArithExpr.max ``RatArithExpr.eval_max_of a b
+  | (``Min.min, #[_, _, a, b]) =>
+    bin (fun e₁ e₂ ↦ .mul (.const (1 / 2)) ((e₁.add e₂).sub (.sqrt (.pow (e₁.sub e₂) 2))))
+      ``RatArithExpr.min ``RatArithExpr.eval_min_of a b
   | (``HPow.hPow, #[_, β, _, _, a, k]) => do
     unless ← isReal a do unsupported
     let β ← whnfR β
@@ -1210,9 +1245,9 @@ The endpoints must have rational values (`norm_num` computes them; vectors may a
 `fun _ ↦ a` or numerals such as `0`, `1`, `-1`). On an empty box (`b < a` in some coordinate)
 the goal holds vacuously and is proved so. The expressions may use rational constants,
 `+`, `-`, `*`, `/`, `⁻¹`, `^` with numeral exponents (natural or integer, also as real
-exponents), `Real.exp`, `Real.log`, `√`, `|·|` and definitions that unfold to these. If one side
-is a rational constant, the other side is bounded; otherwise their difference is compared with
-`0`. A negated system of equations is proved by the exclusion test.
+exponents), `Real.exp`, `Real.log`, `√`, `|·|`, `max`, `min` and definitions that unfold to
+these. If one side is a rational constant, the other side is bounded; otherwise their difference
+is compared with `0`. A negated system of equations is proved by the exclusion test.
 
 The test of `ConvexAnalysis.IntervalBranchAndBound` bisects the box until the natural interval
 extension or the mean value form proves the bound on every piece. It is first run outside the

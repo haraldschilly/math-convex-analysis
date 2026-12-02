@@ -856,9 +856,8 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   Not done: arbitrary locally Lipschitz activations (the derivative of `G · i` vanishes a.e. on the preimage of any
   null set, by the coarea formula or Ambrosio–Dal Maso; the proof here needs countably many kinks); the finite union
   of manifolds of Bolte–Pauwels; explicit formulas for the derivative in the weights (`paramBackprop` uses `fderiv`
-  of the affine maps); generalized Jacobians of vector-valued maps; the matrix form of `jacobianProduct`
-  (`W k = toEuclideanLin (A k)`, the product of diagonal and weight matrices), left for the interval bound
-  propagation item
+  of the affine maps); generalized Jacobians of vector-valued maps (the matrix form of `jacobianProduct` is in
+  `NetworkVerification.lean`)
 - [x] conservative fields (`ConservativeField.lean`, after Bolte–Pauwels 2021, Math. Program., journal numbering):
   `IsConservativeMap F J` (conservative Jacobians, [Definition 4]) and `IsConservativeField f D` (the chain-rule
   form of [Lemma 2]): `F` locally Lipschitz and along every curve absolutely continuous on `[0, 1]` (Mathlib's
@@ -910,7 +909,35 @@ covers what it leaves open: activations as proximal operators, equilibrium netwo
   general computational graphs [Theorem 8]; stochastic gradient methods [Section 6]. Mathlib has absolutely
   continuous functions, the FTC and Rademacher's theorem but no conservative fields; no open PR covers them (open PR
   #44098: a translation lemma for absolute continuity, contained in `comp_mul_add`)
-- [ ] kernel-checked robustness bounds for a small network by interval bound propagation with `dyadic_bound`
+- [x] kernel-checked robustness bounds for small networks (`NetworkVerification.lean`): networks with matrix weights,
+  `matrixWeight A` on `EuclideanSpace ℝ (ι k)` and `matrixWeightPi A` on `ι k → ℝ` with the sup norm, both equal to
+  `matrixNetwork A c σ` (the layers `x ↦ (σ k i ((A k x + c k) i))ᵢ` over any linearly ordered ring, computable over
+  `ℚ`); **the matrix form of backpropagation** (`jacobianProduct_matrixWeight`, `backprop_matrixWeight`: the matrix
+  `jacobianMatrix A d n = diag (d (n-1)) A (n-1) ⋯ diag (d 0) A 0` at the pre-activations `A k x_k + c k`, entries by
+  `jacobianMatrix_succ_apply`); **interval bound propagation** [Gowal et al. 2018, Section 3, (5)–(7)]: the image
+  box `[A⁺ l + A⁻ u, A⁺ u + A⁻ l]` of a matrix (`mulVecBox`, its form with `A⁺ = max A 0`, `A⁻ = min A 0` in
+  `mulVecBox_fst`), monotone activations at the corners (`ibpLayer`), `ibp A c τ n B`, sound over any linearly
+  ordered ring (`matrixNetwork_mem_ibp`, `image_matrixNetwork_subset_ibp`, on Euclidean spaces
+  `ofLp_layeredNetwork_mem_ibp`), and over `ℚ` equal to the real computation with the cast data
+  (`matrixNetwork_ratCast`, `ibp_ratCast`; ReLU is exact over `ℚ`, so no rounding and no dyadics are needed);
+  the test `ibpRobustTest` with the last layer elided into the margin [(9)] and its soundness
+  (`matrixNetwork_lt_of_ibpRobustTest`, `layeredNetwork_lt_of_ibpRobustTest`); the Lipschitz route (a) of
+  [Combettes–Pesquet, Theorem 4.2] for the sup norm: `matrixLipschitzBound`, the recursion of
+  `networkLipschitzBound` with maximal absolute row sums (`rowSumNorm`, `norm_mulVecLin_le`), bounds it
+  (`networkLipschitzBound_matrixWeightPi_le`), and `lipschitzRobustTest` compares it with the margin at `x₀`
+  (`layeredNetwork_lt_of_lipschitzRobustTest`, with `isNormAveraged_pi`); a toy classifier `ℝ² → ℝ²` with three
+  hidden ReLU neurons (`ToyClassifier`): robust at `x₀ = (1/2, -1/4)` with radius `0.37` in the sup norm by IBP
+  (`network_one_lt_zero`, kernel time about `0.04` s), not with `3/8` (`network_tie`), with radius `1/6` by the
+  Lipschitz bound `33/4` (`networkPi_one_lt_zero`, about `0.03` s), and with radius `0.37` by `dyadic_bound` on
+  the explicit margin (`network_one_lt_zero_of_dyadicBound`, about `1.3` s with up to `3000` boxes); for this the
+  reification of `IntervalTactic.lean` now handles `max` and `min` as `(s + t ± |s - t|) / 2`. Not done: route (b),
+  interval enclosures of `backpropJacobians` over a box with `IsConservativeMap.norm_sub_le` (local Lipschitz
+  constants valid at kinks; needs bounds on the Euclidean operator norm of interval matrices or a sup-norm mean value
+  inequality, and the forward boxes of IBP to decide the sign of each pre-activation); linear relaxations
+  (CROWN/DeepPoly); outward rounding to dyadics for deep networks, where exact rationals grow. TorchLean (arXiv 2602.22631) has interval and
+  affine bound propagation and CROWN-style certificate checking over its own computation-graph semantics; the
+  difference here is that the tests are stated for this library's `layeredNetwork` and evaluated by the kernel. No
+  Mathlib PR covers neural networks or bound propagation (searched 2026-12-02)
 
 ## Checks against vacuous statements
 
