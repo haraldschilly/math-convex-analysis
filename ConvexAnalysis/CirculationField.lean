@@ -97,6 +97,10 @@ The numbers of results of [BoltePauwels2021] are those of the journal version.
   Definitions 1, 2, Lemmas 1, 2, Remarks 1, 3.
 * [J. M. Borwein, W. B. Moors, X. Wang, *Generalized subdifferentials: a Baire categorical
   approach*][BorweinMoorsWang2001], Trans. Amer. Math. Soc. 353 (2001), Lemma 3.
+* [J. Boman, *Differentiability of a function and of its compositions with functions of one
+  variable*][Boman1967], Math. Scand. 20 (1967) (related: regularity from curves).
+* [A. Kriegl, P. W. Michor, *The Convenient Setting of Global Analysis*][KrieglMichor1997], AMS,
+  1997, Section 12 (related: the general curve lemma).
 
 ## Tags
 
@@ -748,7 +752,10 @@ bounded variation on `[0, 1]` for every Lipschitz curve `γ`, then `f` is locall
 `f` is not Lipschitz near `x₀`, there are `x k ≠ y k` within `2⁻ᵏ` of `x₀` with
 `|f (x k) - f (y k)| > 4ᵏ ‖x k - y k‖`; a curve that runs `⌈2⁻ᵏ / ‖x k - y k‖⌉` times from `x k` to
 `y k` and back, for `k = 0, 1, …`, has finite length, and `f` varies along it by at least `2ᵏ` in
-the `k`-th block. -/
+the `k`-th block. We do not claim that this is new: results of Boman type
+[Boman1967][Boman1967] infer the regularity of `f` from that of `f ∘ c` along curves `c`, and the
+general curve lemma [KrieglMichor1997, Section 12][KrieglMichor1997] joins infinitely many pieces of
+curves into one curve, as the zigzag curve here does. -/
 theorem locallyLipschitz_of_boundedVariationOn_comp {f : E → ℝ}
     (hf : ∀ γ : ℝ → E, ∀ K, LipschitzWith K γ → BoundedVariationOn (f ∘ γ) (Icc 0 1)) :
     LocallyLipschitz f := by

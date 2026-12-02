@@ -1,13 +1,6 @@
 % A short note on local boundedness in Definition 1 of Bolte--Pauwels (Math. Program. 2021).
 % Build: ./build.sh (pdflatex, bibtex, pdflatex x2).
-%
-% Lean names refer to the library at the commit given in Section "Formal verification".
-%
-% Title proposals:
-%   (1) A remark on local boundedness of conservative set-valued fields
-%   (2) Conservative set-valued fields need not be locally bounded
-%   (3) Local boundedness in the definition of conservative fields: a counterexample,
-%       its consequences, and a Lean check
+% Lean names refer to the library at the commit given in Appendix A.
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -107,7 +100,7 @@
   \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
     Section~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{\today}
+\date{2 December 2026}
 
 \begin{document}
 \maketitle
@@ -119,17 +112,20 @@
   bounded. We note that this does not follow from the definition: a field on $\R$ that equals
   $\{0, n+1\}$ at $1/(n+1)$ and $\{0\}$ elsewhere satisfies the definition, with constant
   potential, and is not locally bounded. The conclusion that the remark draws, local Lipschitz
-  continuity of the potentials, is nevertheless true, and we give a proof. Two statements depend
-  on the missing property: the convex hull of a conservative field need not be conservative,
-  and the convergence theorem for mini-batch stochastic gradient descent (Theorem~9 there) fails
-  as stated, by a semialgebraic counterexample in $\R^2$ with bounded iterates whose limit set
-  contains no critical point. Adding ``locally bounded'' to the definition repairs both, as later
-  papers by the same and other authors do, and changes neither the class of path differentiable
-  functions nor the main results of the paper. The gap was found while formalizing the paper
-  in Lean~4. Lean checks the definition by circulations and its equivalence with the chain rule,
-  the counterexample, the local Lipschitz continuity of potentials, the failure of the remark on
-  convex hulls, and the counterexample to Theorem~9 except its semialgebraicity. The formal
-  proofs and this note were written by an AI system.
+  continuity of the potentials, is nevertheless true, and we give a proof. Some statements depend
+  on the missing property: the convex hull of a conservative field need not be conservative; the
+  closed graph asserted for sums of fields, the outer chain rule and automatic differentiation
+  (Corollary~4, Lemma~6, Theorem~8 there) can fail, although these hold in all applications of
+  the paper; and the convergence theorem for mini-batch stochastic gradient descent (Theorem~9
+  there) fails as stated, by a semialgebraic counterexample in $\R^2$ with bounded iterates whose
+  limit set contains no critical point. Adding ``locally bounded'' to the definition, as later
+  papers by the same and other authors do, repairs the first two and removes the obstruction to
+  Theorem~9 exhibited here; it changes neither the class of path differentiable functions nor the
+  main results of the paper. The gap surfaced while formalizing the paper in Lean~4. Lean checks
+  the definition by circulations and its equivalence with the chain rule, the counterexample, the
+  local Lipschitz continuity of potentials, the failure of the remark on convex hulls, and the
+  counterexample to Theorem~9 except its semialgebraicity. The formal proofs and this note were
+  written by an AI system.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -145,57 +141,75 @@ circulations. Remark~3(d) then states that every potential is locally Lipschitz,
 justification ``From [18, Lemma~3], $D$ is locally bounded''. The cited lemma, Lemma~3 of
 Borwein, Moors and Wang \cite{BorweinMoorsWang2001}, states that every weak$^*$ usco (an upper
 semicontinuous map with nonempty compact values) is locally bounded. A map with closed graph and
-compact values need not be upper semicontinuous, and need not be locally bounded.
+compact values need not be upper semicontinuous, and need not be locally bounded. Bolte and
+Pauwels evidently intended conservative fields to be locally bounded: Remark~3(d) asserts it,
+Lemma~2 assumes it, and their later papers include it in the definition. The issue is the
+definition as printed, and one word fixes it.
 
 This note records the consequences. We show:
 \begin{enumerate}[label=(\roman*), leftmargin=2em]
 \item A field on $\R$ satisfies Definition~1 of \BP{} and is not locally bounded
-  (Section~\ref{sec:spike}). Lean checks this, with Definition~1 itself and with the chain rule
-  (Section~\ref{sec:leanshows}).
+  (Section~\ref{sec:spike}).
 \item The conclusion of Remark~3(d) holds all the same: every potential of a field that satisfies
-  Definition~1 is locally Lipschitz (Theorem~\ref{thm:lip}, checked by Lean). The proof uses a
-  loop that runs back and forth infinitely often.
+  Definition~1 is locally Lipschitz (Theorem~\ref{thm:lip}). The proof uses a loop that runs
+  back and forth infinitely often.
 \item The second sentence of Remark~3(e), that the convex hull of a conservative field is
   conservative, fails; it holds for locally bounded fields (Proposition~\ref{prop:conv}).
+\item The closed graph that Corollary~4 (sums), Lemma~6 (outer chain rule) and Theorem~8
+  (automatic differentiation) assert can fail (Example~\ref{ex:calc}); it holds when the
+  elementary fields are locally bounded, as in all applications of \BP{}.
 \item Theorem~9 of \BP{} (mini-batch SGD) fails as stated: a semialgebraic field in $\R^2$ and
   step sizes $\alpha_k = o(1/\log k)$ with $\sum_k\alpha_k = \infty$ and even
   $\sum_k\alpha_k^2 < \infty$ give bounded iterates whose limit set is a segment on which the
-  potential is not constant and which contains no critical point (Section~\ref{sec:thm9}); Lean
-  checks all of this except the semialgebraicity.
-\item Adding ``locally bounded'' to Definition~1 repairs (iii) and (iv) and changes no class of
-  path differentiable functions (Section~\ref{sec:fix}).
+  potential is not constant and which contains no critical point (Section~\ref{sec:thm9}).
+\item Adding ``locally bounded'' to Definition~1 repairs (iii) and (iv), removes the obstruction
+  to Theorem~9 exhibited in (v), and changes no class of path differentiable functions
+  (Section~\ref{sec:fix}).
 \end{enumerate}
-The main results of \BP{} stand: Theorem~1 (conservative fields are gradients almost
-everywhere), Corollaries~1--3 (Clarke's generalized gradient is the minimal convex conservative
-field, the characterization of path differentiable functions, integrability), Lemma~2 (the chain
-rule), the notion of path differentiability, and the results on automatic differentiation in
-the setting of the paper, where the elementary fields are Clarke subgradients or other locally
-bounded fields. What is affected is one remark and the hypotheses of one theorem, and one word in
-Definition~1 repairs both. Several later papers, among them papers by the same authors, already
-include local boundedness in the definition (Section~\ref{sec:lit}); one of them notes explicitly
-that it is an added assumption \cite{BolteLePauwelsSilvetiFalls2021}. We are not aware of a
-place where the consequences (iii) and (iv) are recorded.
+Lean checks (i), (ii), (iii) and (v), except the semialgebraicity in (v)
+(Appendix~\ref{app:lean}). The main results of \BP{} stand: Theorem~1 (conservative fields are
+gradients almost everywhere), Corollaries~1--3 (Clarke's generalized gradient is the minimal
+convex conservative field, the characterization of path differentiable functions,
+integrability), Lemma~2 (the chain rule), the notion of path differentiability, and the results
+on automatic differentiation when the elementary fields are locally bounded. The setting of
+automatic differentiation in \BP{} (Section~5.2, item~(d)) allows any conservative field for the
+elementary functions; Clarke subgradients are named as an example, and all fields used in the
+applications of the paper are locally bounded. Several later papers, among them papers by the
+same authors, include local boundedness in the definition (Section~\ref{sec:lit}); one of them
+notes explicitly that it is an added assumption \cite{BolteLePauwelsSilvetiFalls2021}. We are not
+aware of a place where the consequences (iii)--(v) are recorded.
 
 Results of \BP{} are cited by their numbers in the journal version.
 
-\section{How it was found}\label{sec:found}
+\section{How the gap was found}\label{sec:found}
 
 The library \cite{ConvexAnalysisLean} formalizes parts of \BP{} in Lean~4
-\cite{deMouraUllrich2021} with Mathlib \cite{mathlib2020}. A proof in Lean is checked step by
-step by a small trusted kernel; a step that is not justified leaves an open goal, and the file
-does not compile.
+\cite{deMouraUllrich2021} with Mathlib \cite{mathlib2020}. Lean's kernel checks every proof step,
+but before any proof every definition has to be written down explicitly. The first formalization
+of conservative fields took the chain-rule form of Lemma~2 of \BP{} as the definition, together
+with the hypotheses of Lemma~2, among them local boundedness, and its documentation cited
+Remark~3(d) for the equivalence with Definition~1. Local boundedness is also what the formal
+proof of Theorem~1 uses: it makes a certain set of points closed, hence measurable, in place of
+the measurable selection theorems of the paper.\footnote{The paper's own proof of Theorem~1 does
+not need local boundedness of the field; see Section~\ref{sec:fix}.} An independent review
+agent then compared the formal definition with Definition~1 of the paper, noticed that
+Definition~1 does not imply local boundedness, and gave the counterexample $D(1/n) = \{0, n\}$,
+$D = \{0\}$ elsewhere (Section~\ref{sec:spike}, with $n+1$ in place of $n$). Lean then verified
+its properties. The library kept local boundedness in its definition and states that this
+definition is stronger than Definition~1.
 
-The formalization of Theorem~1 and of the chain-rule characterization (Lemma~2) of \BP{} needed
-local boundedness of the field. Lemma~2 lists it among its hypotheses. In the formal proof of
-Theorem~1 it makes a certain set of points closed, hence measurable, which replaces the
-measurable selection theorems that the paper uses.\footnote{The paper's own proof of Theorem~1
-does not need local boundedness of the field; see Section~\ref{sec:fix}.} The only
-justification of local boundedness in \BP{} is Remark~3(d). An attempt to derive it in Lean from
-the properties that Definition~1 provides left a goal that could not be closed
-(Section~\ref{sec:leanshows}). An open goal alone proves nothing; it may only mean that the
-right argument was not found. Looking for the reason led to the field of
-Section~\ref{sec:spike}, for which Lean proves the negation of the goal. The library then took
-local boundedness into its definition of a conservative field.
+What formalization contributed is modest but specific. In a paper a citation can stand in for a
+hypothesis: ``From [18, Lemma~3], $D$ is locally bounded'' reads as settled, and nothing in the
+main results visibly breaks. A formal definition must either contain local boundedness or derive
+it, so the step at which the formal definition is written down and compared with the paper's
+makes the difference visible; here the cited lemma concerns upper semicontinuous maps, and
+Definition~1 contains no such hypothesis. Listing~\ref{lst:attempt} in Appendix~\ref{app:lean}
+is an illustration made afterwards: it shows where a direct formal attempt to derive local
+boundedness gets stuck. An open goal alone proves nothing; the decision came from the
+counterexample. Formalization also finds only what the formalized path touches: the consequence
+for Theorem~9 was found on paper and checked by Lean only afterwards. Finally, a formal check
+cannot tell whether a definition matches the paper's; Appendix~\ref{app:lean} lists the
+comparisons a reader must make.
 
 \section{Setting and definitions}\label{sec:setting}
 
@@ -222,7 +236,7 @@ If $D$ has a closed graph, $h_\gamma$ and $g_\gamma$ are Lebesgue measurable \ci
 \end{definition}
 
 A Lebesgue integral that equals $0$ is finite, so the definition requires $h_\gamma \in L^1$ for
-every loop. Local boundedness is not part of the definition. The two remarks in question read:
+every loop. Local boundedness is not part of the definition. Items (d) and (e) of Remark~3 read:
 \begin{quote}\small
   (d) The potential function $f$ is locally Lipschitz continuous. Indeed take a bounded set $S$.
   [\ldots] $|f(y) - f(x)| \le \|y - x\|\int_0^1 \max_{v\in D(\gamma(t))}\|v\|\,dt \le
@@ -340,153 +354,9 @@ $D(0) = \{-1, 0, 1\}$, $D(1) = [0, 2]$, $D = \{0\}$ elsewhere, of \cite[Section~
 and as $\chi$ of \cite[Remark~8]{BoltePauwels2021}, with infinitely many spikes whose heights
 grow as they approach a point.
 
-\section{What Lean shows}\label{sec:leanshows}
-
-This section is written for readers who do not use Lean. A Lean file contains definitions and
-theorems. Each theorem has a statement, which is a precise mathematical claim written in Lean's
-language, and a proof, which Lean's kernel checks. In the library a conservative field is defined
-by the chain rule of Lemma~\ref{lem:chain}, which is Lemma~2 of \BP{}
-(Section~\ref{sec:fix}); Definition~\ref{def:bp} is formalized as well (Listing~\ref{lst:circ}).
-Curves are functions $\gamma\colon\R\to E$ that are absolutely continuous on $[0,1]$, and
-\lstinline[style=inl]|deriv γ t| is the derivative of $\gamma$ at $t$.
-
-\paragraph{The attempt.}
-Listing~\ref{lst:attempt} states that a field with nonempty compact values and closed graph that
-satisfies the chain rule for a locally Lipschitz $f$, that is, by Lemmas~\ref{lem:paths}
-and~\ref{lem:chain}, a conservative field in the sense of Definition~\ref{def:bp} with potential
-$f$, is locally bounded. Read line by line: \lstinline[style=inl]|(hne : ∀ x, (D x).Nonempty)| is
-the hypothesis, named \lstinline[style=inl]|hne|, that all values are nonempty;
-\lstinline[style=inl]|IsCompact (D x)| says that the values are compact;
-\lstinline[style=inl]!IsClosed {p : E × E | p.2 ∈ D p.1}! says that the graph is closed. The
-hypothesis \lstinline[style=inl]|hchain| is the chain rule: for every AC curve $\gamma$, for
-almost every $t$ (\lstinline[style=inl]|∀ᵐ t|) in $[0,1]$ and every $v\in D(\gamma(t))$, the
-function $f\circ\gamma$ has the derivative $\ip{v}{\gamma'(t)}$ at $t$. The conclusion is local
-boundedness: every $x$ has a neighbourhood $U$ (\lstinline[style=inl]|U ∈ 𝓝 x|) such that the
-union of the values over $U$ is bounded. The first step of the proof,
-\lstinline[style=inl]|simp only [...]|, unfolds ``bounded'': there is a bound $C$ on the norms of
-all values over $U$. The keyword \lstinline[style=inl]|sorry| marks the missing rest of the proof;
-a file that contains it is rejected by the library's checks. Below the listing is the goal that
-remains, as Lean prints it: the hypotheses above the line, the claim to be proved after
-\lstinline[style=inl]|⊢|.
-
-\begin{lstlisting}[float=t, caption={The attempted statement (not in the library) and the goal
-that remains after unfolding ``bounded'', as Lean prints it; abbreviated only by omitting the
-three instance hypotheses \texttt{[NormedAddCommGroup E]} etc.}, label=lst:attempt]
-example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] (f : E → ℝ) (D : E → Set E) (hf : LocallyLipschitz f)
-    (hne : ∀ x, (D x).Nonempty) (hcpt : ∀ x, IsCompact (D x))
-    (hcl : IsClosed {p : E × E | p.2 ∈ D p.1})
-    (hchain : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
-      ∀ᵐ t, t ∈ Set.Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t)
-    (x : E) : ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) := by
-  simp only [isBounded_iff_forall_norm_le, mem_iUnion]
-  sorry
-
--- the remaining goal:
-E : Type u_1
-f : E → ℝ
-D : E → Set E
-hf : LocallyLipschitz f
-hne : ∀ (x : E), (D x).Nonempty
-hcpt : ∀ (x : E), IsCompact (D x)
-hcl : IsClosed[instTopologicalSpaceProd] {p | p.2 ∈ D p.1}
-hchain :
-  ∀ (γ : ℝ → E),
-    AbsolutelyContinuousOnInterval γ 0 1 →
-      ∀ᵐ (t : ℝ), t ∈ Icc 0 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) (⟪v, deriv γ t⟫_ℝ) t
-x : E
-⊢ ∃ U ∈ 𝓝 x, ∃ C, ∀ (x : E), (∃ i, ∃ (_ : i ∈ U), x ∈ D i) → ‖x‖ ≤ C
-\end{lstlisting}
-
-None of the hypotheses bounds the values near $x$: closedness and compactness are statements
-about limits and single values, and the chain rule constrains only values at points that
-curves pass with nonzero velocity on a set of times of positive measure. That the goal cannot be closed is shown by the
-counterexample.
-
-\begin{lstlisting}[float=t, caption={The spike field in the library (statements verbatim,
-proofs omitted; file \texttt{ConvexAnalysis/ConservativeField.lean}).}, label=lst:spike]
-def spikeField (x : ℝ) : Set ℝ :=
-  insert 0 {y | ∃ n : ℕ, x = 1 / ((n : ℝ) + 1) ∧ y = (n : ℝ) + 1}
-
-theorem isCompact_spikeField (x : ℝ) : IsCompact (spikeField x)
-
-theorem isClosed_graph_spikeField : IsClosed {p : ℝ × ℝ | p.2 ∈ spikeField p.1}
-
-theorem ae_hasDerivAt_comp_spikeField {γ : ℝ → ℝ}
-    (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
-    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ spikeField (γ t),
-      HasDerivAt ((fun _ ↦ (0 : ℝ)) ∘ γ) ⟪v, deriv γ t⟫_ℝ t
-
-theorem not_locallyBounded_spikeField :
-    ¬∃ U ∈ 𝓝 (0 : ℝ), Bornology.IsBounded (⋃ y ∈ U, spikeField y)
-\end{lstlisting}
-
-\paragraph{The negation.}
-Listing~\ref{lst:spike} shows the statements of the library's results on the field of
-Proposition~\ref{prop:spike}, verbatim. \lean{spikeField} is the field; its value at $x$ is
-$\{0\}$ together with every $n+1$ such that $x = 1/(n+1)$.
-\lean{isCompact_spikeField} and \lean{isClosed_graph_spikeField} are
-Proposition~\ref{prop:spike}(a), \lean{ae_hasDerivAt_comp_spikeField} is the chain rule for the
-zero function \lstinline[style=inl]|fun _ ↦ 0| along every AC curve, and
-\lean{not_locallyBounded_spikeField} is the negation of the goal of Listing~\ref{lst:attempt} at
-$x = 0$ (the symbol \lstinline[style=inl]|¬| is ``not''). Instantiating the attempted statement
-with $f = 0$ and $D = $ \lean{spikeField} therefore yields a contradiction:
-\begin{lstlisting}[caption={The theorem that packages this (verbatim, file
-\texttt{ConvexAnalysis/\allowbreak ConservativeField\allowbreak Counterexamples.lean}).},
-label=lst:neg]
-theorem not_forall_locallyBounded_of_hasDerivAt_comp : ¬∀ (f : ℝ → ℝ) (D : ℝ → Set ℝ),
-    LocallyLipschitz f → (∀ x, (D x).Nonempty) → (∀ x, IsCompact (D x)) →
-    IsClosed {p : ℝ × ℝ | p.2 ∈ D p.1} →
-    (∀ γ : ℝ → ℝ, AbsolutelyContinuousOnInterval γ 0 1 → ∀ᵐ t, t ∈ Set.Icc (0 : ℝ) 1 →
-      ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t) →
-    ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) :=
-  fun h ↦ not_locallyBounded_spikeField
-    (h (fun _ ↦ 0) spikeField (LipschitzWith.const (0 : ℝ)).locallyLipschitz
-      (fun _ ↦ ⟨0, Set.mem_insert _ _⟩) isCompact_spikeField isClosed_graph_spikeField
-      (fun _ hγ ↦ ae_hasDerivAt_comp_spikeField hγ) 0)
-\end{lstlisting}
-Its proof reads: assume the implication \lstinline[style=inl]|h| for all $f$ and $D$; apply it to
-$f = 0$ and the spike field, supplying the four facts of Listing~\ref{lst:spike} and the
-nonemptiness of the values ($0$ is always a value); this yields local boundedness at $0$, which
-\lean{not_locallyBounded_spikeField} refutes.
-
-The chain rule for the spike field is proved in the library through the general statement
-\lean{ae_hasDerivAt_comp_of_countable} (a field that is the gradient outside a countable set
-satisfies the chain rule, whatever its values there), which rests on Lemma~\ref{lem:zero}
-(\lean{ae_eq_zero_of_hasFDerivAt_of_mem}).
-
-\paragraph{Definition~\ref{def:bp} itself.}
-Listing~\ref{lst:circ} shows Definition~\ref{def:bp} in the library. The integrand $h_\gamma$ is
-\lean{maxPairing}, the supremum of the numbers $\ip{v}{\gamma'(t)}$ over $v\in D(\gamma(t))$,
-which for nonempty compact values is the maximum. A loop is a curve with
-\lstinline[style=inl]|γ 0 = γ 1|. Integrability along loops is a separate condition: in Lean the
-integral of a function that is not integrable is defined to be $0$, so
-\lstinline[style=inl]|∫ t in 0..1, maxPairing D γ t = 0| alone would not say that the Lebesgue
-integral exists. Lemma~\ref{lem:chain} is \lean{isCirculationConservative_of_hasDerivAt_comp};
-applied to the spike field and $f = 0$, it gives \lean{isCirculationConservative_spikeField} and
-\lean{isCirculationPotential_spikeField}, which is Proposition~\ref{prop:spike}(b), and with
-\lean{not_locallyBounded_spikeField} the negation
-\lstinline[style=inl]!¬∀ D : ℝ → Set ℝ, IsCirculationConservative D → ∀ x, ∃ U ∈ 𝓝 x, ...!, which is
-\lean{not_forall_locallyBounded_of_isCirculationConservative}.
-
-\begin{lstlisting}[float=t, caption={Definitions~1 and~2 of \BP{} in the library (verbatim,
-docstrings omitted; file \texttt{ConvexAnalysis/CirculationField.lean}).}, label=lst:circ]
-noncomputable def maxPairing (D : E → Set E) (γ : ℝ → E) (t : ℝ) : ℝ :=
-  sSup ((fun v ↦ ⟪v, deriv γ t⟫_ℝ) '' D (γ t))
-
-structure IsCirculationConservative (D : E → Set E) : Prop where
-  nonempty : ∀ x, (D x).Nonempty
-  isCompact : ∀ x, IsCompact (D x)
-  isClosed_graph : IsClosed {p : E × E | p.2 ∈ D p.1}
-  intervalIntegrable : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = γ 1 →
-    IntervalIntegrable (maxPairing D γ) volume 0 1
-  integral_eq_zero : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = γ 1 →
-    ∫ t in (0 : ℝ)..1, maxPairing D γ t = 0
-
-def IsCirculationPotential (D : E → Set E) (f : E → ℝ) : Prop :=
-  ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = 0 →
-    f (γ 1) = f 0 + ∫ t in (0 : ℝ)..1, maxPairing D γ t
-\end{lstlisting}
+Lean checks Proposition~\ref{prop:spike}(a), (b) and the failure of local boundedness in (c),
+with Definition~\ref{def:bp} itself and with the chain rule (Appendix~\ref{app:lean},
+Listings~\ref{lst:spike}--\ref{lst:circ}).
 
 \section{Potentials are still locally Lipschitz}\label{sec:lip}
 
@@ -534,21 +404,24 @@ this set, and extends it to a Lipschitz map on $\R$ (Mathlib's
 \lean{LipschitzOnWith.extend_finite_dimension}); the variation of $f\circ\gamma$ on $[0,1]$ is
 then at least $\sum_{j<J}|f(p_{j+1}) - f(p_j)|$ for every $J$.
 
-The argument uses only that $h_\gamma$ is integrable along every loop; it gives no bound on the
-Lipschitz constant in terms of $D$. The constant $M$ of Remark~3(d), a bound of $\|v\|$ over all
-$v\in D(x)$ and $x$ near the point, can be infinite: the spike field has constant potentials. (By
-Theorem~\ref{thm:lip} and Theorem~1 of \BP{}, $D(x) = \{\nabla f(x)\}$ for almost every $x$, so an
-essential bound of $\|v\|$, $v\in D(x)$, for $x$ near the point does bound the local Lipschitz
-constant; only the pointwise bound fails.)
-Definition~\ref{def:bp} quantifies over all AC loops, and loops with infinitely many strokes
+We do not claim that Theorem~\ref{thm:lip} or this lemma is new. Results of Boman type
+\cite{Boman1967} infer the regularity of $f$ from the regularity of $f\circ c$ along curves $c$,
+and the general curve lemma of Kriegl and Michor \cite[Section~12]{KrieglMichor1997} joins
+infinitely many pieces of curves into one curve, much as the loop above joins the blocks.
+
+The argument uses only that $h_\gamma$ is integrable along every loop; it does not produce a
+bound on the Lipschitz constant, and the pointwise bound $M$ of Remark~3(d) can be infinite: the
+spike field has constant potentials. Definition~\ref{def:bp} quantifies over all AC loops, and loops with infinitely many strokes
 are needed:
 
 \begin{example}\label{ex:sqrt}
   Let $f(x) = \operatorname{sign}(x)\sqrt{|x|}$ on $\R$, $D(x) = \{f'(x)\} = \{1/(2\sqrt{|x|})\}$
   for $x\ne 0$ and $D(0) = \{0\}$. The graph of $D$ is closed, since $f'(x)\to\infty$ as $x\to 0$,
   and the values are compact. Along every line segment, $|h_\gamma|$ is integrable, since $f$ is
-  monotone and $f'$ is integrable near $0$. But $f$ is not Lipschitz near $0$, so by
-  Theorem~\ref{thm:lip} $D$ is not conservative. Concretely, with $x_0 = 0$, let block $k$ run
+  monotone and $f'$ is integrable near $0$; integrating along segments shows that a potential of
+  $D$ would equal $f$ up to a constant. Along a loop made of finitely many segments, $h_\gamma$ is
+  integrable and the circulation vanishes, since the increments of $f$ telescope. But $f$ is not
+  Lipschitz near $0$, so by Theorem~\ref{thm:lip} $D$ is not conservative. Concretely, with $x_0 = 0$, let block $k$ run
   $n_k = \lceil 2^k/k\rceil$ times from $0$ to $4^{-k}$ and back, on $I_k$ as in the proof above.
   Its speed is $2n_k4^{-k}/2^{-k} = 2n_k2^{-k}\le 2/k + 2^{1-k}\le 3$, so the loop is AC. On each of
   the $2n_k$ strokes $h_\gamma = f'(\gamma)\gamma'$ almost everywhere, and
@@ -693,17 +566,21 @@ we read this condition as implicit. Our example satisfies it, and also $\sum_k\a
 All hypotheses of Theorem~9 hold: $f_1 = f$ is a polynomial, $D_1 = D$ is a semialgebraic
 conservative field for $f_1$ (Proposition~\ref{prop:sgdfield}), $B_k = \{1\}$ is the only
 nonempty mini-batch, the step sizes are deterministic, positive and $o(1/\log k)$, and $B$ has
-probability one, since everything is deterministic. Both parts of the conclusion fail.
+probability one, since everything is deterministic. Both parts of the conclusion fail. The field,
+the potential and the selection $d$ are semialgebraic. The step sizes are not, and cannot be:
+the standing assumption of Section~6 of \BP{} that all objects are definable cannot apply to the
+step-size sequence, since the graph of a sequence is an infinite discrete set and hence not
+definable in an o-minimal structure; read literally, it would exclude $\alpha_k = 1/k$ as well.
 
-In Lean, Example~\ref{ex:sgd} and Propositions~\ref{prop:sgdfield} and~\ref{prop:sgd} are in the
-file \texttt{ConservativeField\allowbreak Counterexamples.lean}, with the cycles numbered from $0$ (so
+In Lean (Appendix~\ref{app:lean}), Example~\ref{ex:sgd} and Propositions~\ref{prop:sgdfield}
+and~\ref{prop:sgd} are formalized with the cycles numbered from $0$ (so
 $N_m = (m+2)^2$ there). The iterates \lean{sgdIterate} are defined by the closed form of the
 proof, and \lean{sgdIterate_succ} shows that they satisfy the recursion with the steps
 \lean{sgdStep} and the directions \lean{sgdDirection}. The theorem \lean{not_theorem9} collects
-the hypotheses of Theorem~9 for these data (conservativity in the sense of
-Definition~\ref{def:bp}, positive steps with $\alpha_k\log k\to 0$, $\sum_k\alpha_k = \infty$,
-$\sum_k\alpha_k^2 < \infty$, directions in $D(w_k)$, bounded iterates) and the failure of its
-conclusion: a cluster point $w$ with $0\notin\conv D(w)$, and no constant $c$ with $J = c$ on all
+the hypotheses of Theorem~9 for these data ($f$ locally Lipschitz, $D$ conservative in the sense of
+Definition~\ref{def:bp} with potential $f$, positive steps with $\alpha_k\log k\to 0$,
+$\sum_k\alpha_k = \infty$, $\sum_k\alpha_k^2 < \infty$, directions in $D(w_k)$, the recursion
+$w_{k+1} = w_k - \alpha_kd_k$, bounded iterates) and the failure of its conclusion: a cluster point $w$ with $0\notin\conv D(w)$, and no constant $c$ with $J = c$ on all
 cluster points. Semialgebraicity is not formalized, since Mathlib has no o-minimal structures;
 the semialgebraic description of the graph in the proof of Proposition~\ref{prop:sgdfield} is on
 paper only, and so is the probabilistic setting, which the example does not need.
@@ -715,8 +592,13 @@ Corollary~4 and on the second sentence of Remark~3(e); here $D_J = \conv D$ has 
 standing assumptions on the right-hand side $F$ of the differential inclusion are
 \cite[Hypothesis~1.1]{BenaimHofbauerSorin2005}: a closed graph, nonempty compact convex values,
 and $\sup_{z\in F(x)}\|z\| \le c(1 + \|x\|)$. Neither the closed graph nor the growth bound holds
-for $F = -D_J$ near $L$, even along bounded sequences. In the example the noise vanishes
-($n = 1$), so the failure lies in these hypotheses and not in the stochastic part. The mechanism
+for $F = -D_J$ near $L$, even along bounded sequences. The proof uses local boundedness once more:
+it states that on the event $B$ the quantity $\sup_k\|d_k - v\|$, $v$ in the conditional
+expectation $\frac1n\sum_iD_i(w_k)$, is bounded, which needs the $D_i$ to be bounded on bounded
+sets. In the example the conditional expectation is $D(w_k)$, which contains $d_k$, so the noise
+can be taken to be $0$ ($n = 1$, no randomness); but $\sup\{\|d_k - v\| : v\in D(w_k)\}$ equals
+$\|(-1/\sigma_m - 1, 0)\| = 1/\sigma_m + 1\to\infty$ at the last step of cycle $m$, so the bound
+fails. The failure lies in these hypotheses, not in the randomness. The mechanism
 is visible: $D_J(0, s)$ contains $(0, s)$, which tends to $0$, so near the origin $D_J$ looks
 almost critical, while its value at the origin is $(1, 0)$.
 
@@ -765,7 +647,7 @@ the case in all applications of \BP{}, where the elementary fields are Clarke su
 \end{definition}
 
 The second form is Lemma~2 of \BP{} and is the definition in the library
-(Listing~\ref{lst:def}), in Lewis and Tian \cite{LewisTian2021} and in most later work
+(Listing~\ref{lst:def} in Appendix~\ref{app:lean}), in Lewis and Tian \cite{LewisTian2021} and in most later work
 (Section~\ref{sec:lit}).
 
 \begin{proposition}\label{prop:same}
@@ -794,6 +676,7 @@ Remark~3(e), $\conv D$ conservative & false (Prop.~\ref{prop:conv}) & true (Prop
 Lemma~2, chain rule & true (Lemmas~\ref{lem:paths}, \ref{lem:chain}) & true \\
 Theorem~1, Corollaries~1--3, Proposition~1 & true (see text) & true \\
 Corollary~4, Lemma~6, Theorem~8: closed graph & can fail (Example~\ref{ex:calc}) & true \\
+Theorem~7 & expected to hold (see text) & true \\
 Theorem~9 & false (Prop.~\ref{prop:sgd}) & obstruction removed (see text) \\
 \bottomrule
 \end{tabular}
@@ -808,85 +691,97 @@ and the integral formula along segments for a measurable selection, which follow
 Lemma~\ref{lem:paths}(a),(b). Corollaries~1--3 and Proposition~1 then follow as in \BP{}, with
 the remark after Proposition~\ref{prop:conv} for Corollary~1. We have not re-examined Section~4
 of \BP{} (Theorems~2--7) in detail; of these, only the proof of Theorem~7 uses Remark~3(e), in
-its first line. Corollary~7 (SGD for ReLU networks) is derived from Theorem~9; with the Clarke
+its first line, and we expect Theorem~7 to be unaffected. Its proof needs the chain rule for
+$\conv D$, which holds by Lemma~\ref{lem:paths}(c) as in the argument for Corollary~1 above, and
+the Kurdyka--{\L}ojasiewicz inequality for $\conv D$, which follows from the projection formula
+for $D$, since $P_T\conv D(x) = \conv P_TD(x) = \{\operatorname{grad} f(x)\}$ for the projection
+$P_T$ onto the tangent space of the stratum through $x$. Corollary~7 (SGD for ReLU networks) is derived from Theorem~9; with the Clarke
 subgradients that \BP{} propose for the activations and the loss, all fields are locally
 bounded, and the counterexample does not apply.
 
-\begin{lstlisting}[float=t, caption={The definition in the library (verbatim, docstrings
-omitted). \texttt{IsLocallyBoundedClosedGraph} is in \texttt{Hemicontinuity.lean},
-\texttt{IsConservativeField} in \texttt{ConservativeField.lean}.}, label=lst:def]
-structure IsLocallyBoundedClosedGraph {Y : Type*} [PseudoMetricSpace Y] (Φ : X → Set Y) :
-    Prop where
-  nonempty : ∀ x, (Φ x).Nonempty
-  isClosed_graph : IsClosed {p : X × Y | p.2 ∈ Φ p.1}
-  locallyBounded : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, Φ y)
+\section{Related literature}\label{sec:lit}
 
-structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop
-    extends IsLocallyBoundedClosedGraph D where
-  locallyLipschitz : LocallyLipschitz f
-  hasDerivAt_comp : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
-    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t
-\end{lstlisting}
+Numbers of definitions in later papers refer to the arXiv versions we read (Lewis--Tian v1,
+Bolte--Le--Pauwels--Silveti-Falls v2, Pauwels v4, Schechtman v4, Xiao--Hu--Liu--Toh v2, Ding--Toh
+v3, Bolte--Pauwels--Traor\'e v2, Traor\'e v3). Many later works define conservative fields with
+local boundedness. Lewis and Tian
+\cite[Definition~2.1]{LewisTian2021}: ``a closed, locally bounded, nonempty-set-valued operator
+$G$ on $\R^n$ such that all absolutely continuous curves [\ldots] satisfy the following chain
+rule'', citing Lemma~2 of \BP{}. Bolte, Le, Pauwels and Silveti-Falls
+\cite[Definition~4]{BolteLePauwelsSilvetiFalls2021} (arXiv version) include ``$D$ has a closed
+graph and is locally bounded'' and add: ``Although conservative fields are not assumed to be
+locally bounded in [14], we add this restriction here to ensure they are upper semicontinuous'',
+where [14] is \BP{}. Pauwels \cite[Definition~1]{Pauwels2023} assumes ``closed graph, non empty
+and locally bounded values'' and notes that ``the existence of a locally bounded conservative
+gradient ensures that it is locally Lipschitz''. Davis and Drusvyatskiy
+\cite{DavisDrusvyatskiy2022} assume generalized directional derivatives $D(x, u)$ that are
+Lipschitz in $u$ locally uniformly in $x$, which for $D(x, u) = J(x)u$ holds when $J$ is locally
+bounded. Local boundedness is part of the definitions in Schechtman
+\cite[Definition~2.13]{Schechtman2026}, Bolte, Pauwels and Traor\'e
+\cite[Definition~3.2]{BoltePauwelsTraore2026} and Traor\'e \cite[Definition~2.9]{Traore2026}.
 
-The library's definition (Listing~\ref{lst:def}) is Definition~\ref{def:fix} in chain-rule form:
-the line that begins with \lstinline[style=inl]|extends| adds the three fields of
-\lean{IsLocallyBoundedClosedGraph}: nonempty values, closed graph and local boundedness; the two
-further fields are the local Lipschitz property of $f$ and the chain rule. Compactness of the values follows from the closed graph and
-local boundedness (\lean{IsConservativeField.isCompact}). With this definition, Remark~3(e) is
-\lean{IsConservativeField.isConservativeField_convexHull} and
-\lean{IsConservativeField.mono}, and Theorem~1 is \lean{IsConservativeField.ae_hasGradientAt}.
+The NeurIPS paper of Bolte and Pauwels \cite[Definition~7]{BoltePauwels2020} states the
+definition for a Lipschitz $f$ through the integral formula along absolutely continuous paths,
+equivalently the chain rule, and asks neither for a closed graph nor for local boundedness.
 
-\section{Formal verification}\label{sec:lean}
+Some works use Definition~1 as printed. Bianchi, Hachem and Schechtman
+\cite[Section~2.2]{BianchiHachemSchechtman2022} recall it and state that the potential ``is
+locally Lipschitz continuous'', which is true by Theorem~\ref{thm:lip}. Two papers cite the
+statements discussed here. Xiao, Hu, Liu and Toh \cite[Definition~11]{XiaoHuLiuToh2024} restate
+Definition~1 and write (arXiv version 2): ``It is important to note that any conservative field is
+locally bounded (Bolte and Pauwels, 2021, Remark~3).'' Ding and Toh
+\cite[Definition~2.4]{DingToh2025} define a conservative field by a closed graph, nonempty closed
+values and the chain rule, and write (arXiv version 3): ``As stated in [12, Remark~3], if $D_f$ is
+a conservative field for $f$, then $\conv(D_f)$ is also a conservative field for $f$, and $D_f$ is
+locally bounded.'', where [12] is \BP{}. We have not checked whether any result of these two papers depends on these
+statements beyond the fields that occur in their applications, which are locally bounded. Traor\'e
+\cite[Section~3]{Traore2026} applies Remark~3(e) to a field after proving that it is locally
+bounded, which is the setting of Proposition~\ref{prop:conv}(c).
 
-The results are in the files \texttt{ConvexAnalysis/CirculationField.lean} (Definition~\ref{def:bp},
-Lemmas~\ref{lem:paths} and~\ref{lem:chain}, Theorem~\ref{thm:lip}),
-\texttt{ConvexAnalysis/\allowbreak ConservativeField\allowbreak Counterexamples.lean} (the
-counterexamples) and
-\texttt{ConvexAnalysis/ConservativeField.lean} (the spike field and the definition of the library)
-of the library \cite{ConvexAnalysisLean}, source at
+\section{Use of AI}\label{sec:ai}
+
+The Lean formalization and this note were written by Claude, a large language model of Anthropic,
+in the version Claude Opus~5.5, working as agents in Claude Code with access to the repository,
+a Lean installation and web search. Harald Schilly asked for the milestone of the library that
+formalizes \BP{}, for independent reviews of each part of it, and for this note; he is
+responsible for the content. The agent formalizing \BP{} wrote down the definition with local
+boundedness; an independent review agent compared it with Definition~1 and gave the
+counterexample (Section~\ref{sec:found}). A research agent then examined the consequences and
+found the proof of Theorem~\ref{thm:lip}, the counterexample to Theorem~9 and
+Example~\ref{ex:sqrt}. Further agents wrote this note, read the original texts for the
+quotations, checked the bibliographic data, formalized the results listed in
+Table~\ref{tab:names} and reviewed the formalization; an independent referee read the note and
+the formalization.
+
+{\small\raggedright
+\bibliographystyle{plainurl}
+\bibliography{references}}
+
+\appendix
+
+\section{The formalization}\label{app:lean}
+
+\paragraph{Files and status.}
+The results are in the library \cite{ConvexAnalysisLean}, source at
 \url{https://github.com/haraldschilly/math-convex-analysis}, documentation at
-\url{https://dev.harald.schil.ly/math-convex-analysis/}. All Lean names are in the namespace
-\lean{ConvexAnalysis}.
-
-\paragraph{What is checked.}
-Lean's kernel checks every proof against the statement. The statements of
-Listing~\ref{lst:spike} use only Mathlib's notions of closed set, compact set, neighbourhood,
-bounded set, derivative, almost everywhere and absolute continuity on an interval, and the explicit
-definition of \lean{spikeField}; those about Definition~\ref{def:bp} use in addition Mathlib's
-interval integral, integrability and supremum. The library is built with all warnings treated as
-errors, and an automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration
-depends on no axioms beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice},
+\url{https://dev.harald.schil.ly/math-convex-analysis/}, at commit \texttt{e1094e8}\footnote{Full
+hash \texttt{e1094e8b90017b3185e0fd9385339f06feb3c3a9}.}, built with Lean \texttt{v4.37.0-rc1}
+and Mathlib commit \texttt{5a27f5e}. All Lean names are in the namespace \lean{ConvexAnalysis}.
+The files are, in the directory \texttt{ConvexAnalysis}:
+\texttt{CirculationField.lean} (Definition~\ref{def:bp}, Lemmas~\ref{lem:paths}
+and~\ref{lem:chain}, Theorem~\ref{thm:lip}); \texttt{ConservativeField\allowbreak
+Counterexamples.lean} (the counterexamples of Sections~\ref{sec:spike} and~\ref{sec:conseq});
+\texttt{ConservativeField.lean} (the spike field and the library's definition);
+\texttt{Hemicontinuity.lean} (\lean{IsLocallyBoundedClosedGraph}); \texttt{NonsmoothBackprop.lean}
+(Lemma~\ref{lem:zero}, \lean{ae_eq_zero_of_hasFDerivAt_of_mem}); and
+\texttt{AbsoluteContinuity.lean} (reparametrization and concatenation of AC curves).
+Table~\ref{tab:names} lists the results and their Lean names. Lean's kernel checks every proof
+against its statement. The library is built with all warnings treated as errors, and an
+automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no
+axioms beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice},
 \lean{Quot.sound}); in particular there is no \lean{sorry}. A reader can check a single result by
 adding \lstinline[style=inl]|#print axioms ConvexAnalysis.not_theorem9| to a file that imports the
 library and running \texttt{lake env lean} on it.
-
-\paragraph{What must be trusted.}
-The check guarantees that the statements are proved, not that they say what the paper says.
-This comes down to a few comparisons, which we invite the reader to make.
-\lstinline[style=inl]!IsClosed {p : ℝ × ℝ | p.2 ∈ spikeField p.1}! is ``closed graph'';
-\lstinline[style=inl]|∃ U ∈ 𝓝 0, Bornology.IsBounded (⋃ y ∈ U, spikeField y)| is ``locally
-bounded at $0$''; the chain-rule statement of Listing~\ref{lst:spike} is the chain rule of
-Lemma~2 of \BP{} for $f = 0$, with \lstinline[style=inl]|deriv γ t| in place of $\gamma'(t)$
-(they agree almost everywhere for AC curves, \lean{AbsolutelyContinuousOnInterval.ae_hasDerivAt}).
-Listing~\ref{lst:circ} is Definitions~1 and~2 of \BP{}: the maximum is a supremum, which for
-nonempty compact values is attained, the pairing is written $\ip{v}{\gamma'(t)}$, integrability is
-stated separately (Section~\ref{sec:leanshows}), and curves are on $[0, 1]$. Finally
-\lean{not_theorem9} states the hypotheses and the negated conclusion of Theorem~9 for the data of
-Example~\ref{ex:sgd}, with accumulation points as Mathlib's cluster points
-(\lstinline[style=inl]|MapClusterPt x atTop sgdIterate|) and $\crit J$ as
-$\{w : 0\in\conv D(w)\}$.
-
-On paper only are Example~\ref{ex:sqrt}, Proposition~\ref{prop:spike}(c) for upper
-semicontinuity, Proposition~\ref{prop:conv}(b), the semialgebraicity in
-Proposition~\ref{prop:sgdfield}, Example~\ref{ex:calc}, Proposition~\ref{prop:same} for fields
-that are not locally bounded (its proof needs Theorem~1 of \BP{} for such fields, which the library
-proves only for locally bounded ones), and the discussion of the proofs in \BP{} and
-\cite{BenaimHofbauerSorin2005}.
-
-\paragraph{Status.}
-Table~\ref{tab:names} lists the results and their Lean names. This note describes commit
-\texttt{e1094e8} of the library\footnote{Full hash \texttt{e1094e8b90017b3185e0fd9385339f06feb3c3a9}.}, built with Lean
-\texttt{v4.37.0-rc1} and Mathlib commit \texttt{5a27f5e}.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -929,94 +824,207 @@ Prop.~\ref{prop:sgd} & \lean{sgdIterate}, \lean{sgdStep}, \lean{sgdDirection},
 Theorem~9 of \BP{} fails & \lean{not_theorem9} \\
 Definition~\ref{def:fix} & \lean{IsConservativeField},
   \lean{isConservativeField_iff_isCirculationConservative} \\
-Prop.~\ref{prop:same} & \lean{pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential}
-  (chain-rule form) \\
+Prop.~\ref{prop:same} & trivial direction: \lean{isConservativeField_iff_isCirculationConservative};
+  the other direction on paper (needs Theorem~1 of \BP{} for fields that are not locally
+  bounded); related:
+  \lean{pathDifferentiable_iff_exists_isConservativeField_clarkeSubdifferential} \\
 \bottomrule
 \end{tabular}
-\caption{Results and Lean names (namespace \texttt{ConvexAnalysis}). Example~\ref{ex:sqrt},
-Proposition~\ref{prop:conv}(b), Example~\ref{ex:calc}, semialgebraicity and the probabilistic
-setting of Theorem~9 are on paper only.}
+\caption{Results and Lean names (namespace \texttt{ConvexAnalysis}). Lemma~1 of \BP{},
+Example~\ref{ex:sqrt}, Proposition~\ref{prop:conv}(b), Example~\ref{ex:calc}, semialgebraicity
+and the probabilistic setting of Theorem~9 are on paper only.}
 \label{tab:names}
 \end{table}
 
-\section{Formalization and the literature}\label{sec:general}
+\paragraph{Reading the listings.}
+This paragraph is written for readers who do not use Lean. A Lean file contains definitions and
+theorems. Each theorem has a statement, which is a precise mathematical claim written in Lean's
+language, and a proof, which Lean's kernel checks. Curves are functions $\gamma\colon\R\to E$ that
+are absolutely continuous on $[0,1]$, and \lstinline[style=inl]|deriv γ t| is the derivative of
+$\gamma$ at $t$.
 
-Small gaps of this kind survive in good papers for a simple reason. A remark that cites a lemma
-from a neighbouring field reads as settled, and a reader who knows that upper semicontinuous maps
-with compact values are locally bounded, and that their graphs are closed, does not stop at the
-converse. Theorem~1 and the other main results do not need the remark, so nothing visibly breaks.
-Formalization changes the economics of such steps. Every hypothesis must be produced from what is
-in context, so a citation cannot stand in for one: ``from [18, Lemma~3]'' must be applied to an
-object that satisfies that lemma's hypotheses, and here no hypothesis of the form ``$D$ is upper
-semicontinuous'' was available. The open goal of Listing~\ref{lst:attempt} is what this looks like
-in practice.
+Listing~\ref{lst:attempt} is an illustration made after the gap had been found
+(Section~\ref{sec:found}); it shows where a direct formal attempt gets stuck. It states that a
+field with nonempty compact values and closed graph that satisfies the chain rule for a locally
+Lipschitz $f$, that is, by Lemmas~\ref{lem:paths} and~\ref{lem:chain} and
+Theorem~\ref{thm:lip}, a conservative field in the sense of Definition~\ref{def:bp} with
+potential $f$, is locally bounded. Read line by line: \lstinline[style=inl]|(hne : ∀ x, (D x).Nonempty)|
+is the hypothesis, named \lstinline[style=inl]|hne|, that all values are nonempty;
+\lstinline[style=inl]|IsCompact (D x)| says that the values are compact;
+\lstinline[style=inl]!IsClosed {p : E × E | p.2 ∈ D p.1}! says that the graph is closed. The
+hypothesis \lstinline[style=inl]|hchain| is the chain rule: for every AC curve $\gamma$, for
+almost every $t$ (\lstinline[style=inl]|∀ᵐ t|) in $[0,1]$ and every $v\in D(\gamma(t))$, the
+function $f\circ\gamma$ has the derivative $\ip{v}{\gamma'(t)}$ at $t$. The conclusion is local
+boundedness: every $x$ has a neighbourhood $U$ (\lstinline[style=inl]|U ∈ 𝓝 x|) such that the
+union of the values over $U$ is bounded. The first step of the proof,
+\lstinline[style=inl]|simp only [...]|, unfolds ``bounded'': there is a bound $C$ on the norms of
+all values over $U$. The keyword \lstinline[style=inl]|sorry| marks the missing rest of the proof.
+Below the statement is the goal that remains, as Lean prints it: the hypotheses, then the claim
+to be proved after \lstinline[style=inl]|⊢|. None of the hypotheses bounds the values near $x$:
+closedness and compactness are statements about limits and single values, and the chain rule
+constrains only values at points that curves pass with nonzero velocity on a set of times of
+positive measure. An open goal alone proves nothing; that it cannot be closed is shown by the
+counterexample.
 
-Two limits should be stated as clearly. First, formalization finds only what the formalized path
-touches: this gap was found because Theorem~1 and Lemma~2 were formalized; the consequence for
-Theorem~9 was found on paper, since the stochastic part of \BP{} is not formalized, and only then
-checked by Lean. Second, an open goal does not distinguish a false statement from a missing idea; the
-decision came from a counterexample, which Lean then checked. The formal check also cannot tell whether a
-definition matches the paper's, which is why Section~\ref{sec:lean} lists the comparisons a reader
-must make.
+\begin{lstlisting}[float=!htbp, caption={An illustration made afterwards (not in the library): the attempted
+statement and the goal that remains after unfolding ``bounded'', as Lean prints it, without the
+three instance hypotheses \texttt{[NormedAddCommGroup E]} etc.}, label=lst:attempt]
+example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (f : E → ℝ) (D : E → Set E) (hf : LocallyLipschitz f)
+    (hne : ∀ x, (D x).Nonempty) (hcpt : ∀ x, IsCompact (D x))
+    (hcl : IsClosed {p : E × E | p.2 ∈ D p.1})
+    (hchain : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
+      ∀ᵐ t, t ∈ Set.Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t)
+    (x : E) : ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) := by
+  simp only [isBounded_iff_forall_norm_le, mem_iUnion]
+  sorry
 
-\section{Related literature}\label{sec:lit}
+-- the remaining goal:
+E : Type u_1
+f : E → ℝ
+D : E → Set E
+hf : LocallyLipschitz f
+hne : ∀ (x : E), (D x).Nonempty
+hcpt : ∀ (x : E), IsCompact (D x)
+hcl : IsClosed[instTopologicalSpaceProd] {p | p.2 ∈ D p.1}
+hchain :
+  ∀ (γ : ℝ → E),
+    AbsolutelyContinuousOnInterval γ 0 1 →
+      ∀ᵐ (t : ℝ), t ∈ Icc 0 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) (⟪v, deriv γ t⟫_ℝ) t
+x : E
+⊢ ∃ U ∈ 𝓝 x, ∃ C, ∀ (x : E), (∃ i, ∃ (_ : i ∈ U), x ∈ D i) → ‖x‖ ≤ C
+\end{lstlisting}
 
-Numbers of definitions in later papers refer to the arXiv versions we read (Lewis--Tian v1,
-Bolte--Le--Pauwels--Silveti-Falls v2, Pauwels v4, Schechtman v4, Xiao--Hu--Liu--Toh v2, Ding--Toh
-v3, Bolte--Pauwels--Traor\'e v2, Traor\'e v3). Many later works define conservative fields with
-local boundedness. Lewis and Tian
-\cite[Definition~2.1]{LewisTian2021}: ``a closed, locally bounded, nonempty-set-valued operator
-$G$ on $\R^n$ such that all absolutely continuous curves [\ldots] satisfy the following chain
-rule'', citing Lemma~2 of \BP{}. Bolte, Le, Pauwels and Silveti-Falls
-\cite[Definition~4]{BolteLePauwelsSilvetiFalls2021} (arXiv version) include ``$D$ has a closed
-graph and is locally bounded'' and add: ``Although conservative fields are not assumed to be
-locally bounded in [14], we add this restriction here to ensure they are upper semicontinuous'',
-where [14] is \BP{}. Pauwels \cite[Definition~1]{Pauwels2023} assumes ``closed graph, non empty
-and locally bounded values'' and notes that ``the existence of a locally bounded conservative
-gradient ensures that it is locally Lipschitz''. Davis and Drusvyatskiy
-\cite{DavisDrusvyatskiy2022} assume generalized directional derivatives $D(x, u)$ that are
-Lipschitz in $u$ locally uniformly in $x$, which for $D(x, u) = J(x)u$ holds when $J$ is locally
-bounded. Local boundedness is part of the definitions in Schechtman
-\cite[Definition~2.13]{Schechtman2026}, Bolte, Pauwels and Traor\'e
-\cite[Definition~3.2]{BoltePauwelsTraore2026} and Traor\'e \cite[Definition~2.9]{Traore2026}. The
-NeurIPS paper of Bolte and Pauwels \cite[Definition~7]{BoltePauwels2020} recalls the definition
-through the integral formula for a Lipschitz $f$.
+Listing~\ref{lst:spike} shows the statements of the library's results on the field of
+Proposition~\ref{prop:spike}, verbatim. \lean{spikeField} is the field; its value at $x$ is
+$\{0\}$ together with every $n+1$ such that $x = 1/(n+1)$. \lean{isCompact_spikeField} and
+\lean{isClosed_graph_spikeField} are Proposition~\ref{prop:spike}(a),
+\lean{ae_hasDerivAt_comp_spikeField} is the chain rule for the zero function
+\lstinline[style=inl]|fun _ ↦ 0| along every AC curve, and \lean{not_locallyBounded_spikeField} is
+the negation of the goal of Listing~\ref{lst:attempt} at $x = 0$ (the symbol
+\lstinline[style=inl]|¬| is ``not''). The chain rule for the spike field is proved through the
+general statement \lean{ae_hasDerivAt_comp_of_countable} (a field that is the gradient outside a
+countable set satisfies the chain rule, whatever its values there), which rests on
+Lemma~\ref{lem:zero}. Instantiating the attempted statement with $f = 0$ and the spike field
+yields a contradiction, which Listing~\ref{lst:neg} packages: assume the implication
+\lstinline[style=inl]|h| for all $f$ and $D$, apply it to $f = 0$ and the spike field, supplying
+the four facts of Listing~\ref{lst:spike} and the nonemptiness of the values, and obtain local
+boundedness at $0$, which \lean{not_locallyBounded_spikeField} refutes.
 
-Some works use Definition~1 as printed. Bianchi, Hachem and Schechtman
-\cite[Section~2.2]{BianchiHachemSchechtman2022} recall it and state that the potential ``is
-locally Lipschitz continuous'', which is true by Theorem~\ref{thm:lip}. Two papers cite the
-statements discussed here. Xiao, Hu, Liu and Toh \cite[Definition~11]{XiaoHuLiuToh2024} restate
-Definition~1 and write (arXiv version 2): ``It is important to note that any conservative field is
-locally bounded (Bolte and Pauwels, 2021, Remark~3).'' Ding and Toh
-\cite[Definition~2.4]{DingToh2025} define a conservative field by a closed graph, nonempty closed
-values and the chain rule, and write (arXiv version 3): ``As stated in [12, Remark~3], if $D_f$ is
-a conservative field for $f$, then $\conv(D_f)$ is also a conservative field for $f$, and $D_f$ is
-locally bounded.'', where [12] is \BP{}. We have not checked whether any result of these two papers depends on these
-statements beyond the fields that occur in their applications, which are locally bounded. Traor\'e
-\cite[Section~3]{Traore2026} applies Remark~3(e) to a field after proving that it is locally
-bounded, which is the setting of Proposition~\ref{prop:conv}(c).
+\begin{lstlisting}[float=!htbp, caption={The spike field in the library (statements verbatim, proofs
+omitted).}, label=lst:spike]
+def spikeField (x : ℝ) : Set ℝ :=
+  insert 0 {y | ∃ n : ℕ, x = 1 / ((n : ℝ) + 1) ∧ y = (n : ℝ) + 1}
 
-\section{Use of AI}\label{sec:ai}
+theorem isCompact_spikeField (x : ℝ) : IsCompact (spikeField x)
 
-The Lean formalization and this note were written by Claude, a large language model of Anthropic,
-in the version Claude Opus~5.5, working as agents in Claude Code with access to the repository,
-a Lean installation and web search. The agent formalizing \BP{} needed local boundedness, could
-not derive it, and found and formalized the spike field (Sections~\ref{sec:found}
-and~\ref{sec:leanshows}). A research agent then examined the consequences, found the proof of
-Theorem~\ref{thm:lip}, the counterexample to Theorem~9 and Example~\ref{ex:sqrt}, and surveyed the
-literature. The agent writing this note re-derived every proof, made the step sizes of
-Proposition~\ref{prop:sgd} explicit and square summable, added Example~\ref{ex:calc}, read the
-original texts of \BP{}, \cite{BorweinMoorsWang2001} and \cite{BenaimHofbauerSorin2005} for the
-quotations, and checked the bibliographic data at Crossref. A further agent formalized
-Definition~\ref{def:bp}, Lemmas~\ref{lem:paths} and~\ref{lem:chain}, Theorem~\ref{thm:lip} and the
-counterexamples of Sections~\ref{sec:spike} and~\ref{sec:conseq} (Table~\ref{tab:names}), replaced the schematic goal
-of Listing~\ref{lst:attempt} by Lean's output and filled in the Lean names; an independent agent
-reviewed the formalization against the text of \BP{} before it was committed. The results not
-listed in Table~\ref{tab:names} are proved on paper only. The human author set the direction of
-the library, proposed this note, and is responsible for the content.
+theorem isClosed_graph_spikeField : IsClosed {p : ℝ × ℝ | p.2 ∈ spikeField p.1}
 
-{\small\raggedright
-\bibliographystyle{plainurl}
-\bibliography{references}}
+theorem ae_hasDerivAt_comp_spikeField {γ : ℝ → ℝ}
+    (hγ : AbsolutelyContinuousOnInterval γ 0 1) :
+    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ spikeField (γ t),
+      HasDerivAt ((fun _ ↦ (0 : ℝ)) ∘ γ) ⟪v, deriv γ t⟫_ℝ t
+
+theorem not_locallyBounded_spikeField :
+    ¬∃ U ∈ 𝓝 (0 : ℝ), Bornology.IsBounded (⋃ y ∈ U, spikeField y)
+\end{lstlisting}
+
+\begin{lstlisting}[float=!htbp, caption={The theorem that packages this (verbatim).}, label=lst:neg]
+theorem not_forall_locallyBounded_of_hasDerivAt_comp : ¬∀ (f : ℝ → ℝ) (D : ℝ → Set ℝ),
+    LocallyLipschitz f → (∀ x, (D x).Nonempty) → (∀ x, IsCompact (D x)) →
+    IsClosed {p : ℝ × ℝ | p.2 ∈ D p.1} →
+    (∀ γ : ℝ → ℝ, AbsolutelyContinuousOnInterval γ 0 1 → ∀ᵐ t, t ∈ Set.Icc (0 : ℝ) 1 →
+      ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t) →
+    ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) :=
+  fun h ↦ not_locallyBounded_spikeField
+    (h (fun _ ↦ 0) spikeField (LipschitzWith.const (0 : ℝ)).locallyLipschitz
+      (fun _ ↦ ⟨0, Set.mem_insert _ _⟩) isCompact_spikeField isClosed_graph_spikeField
+      (fun _ hγ ↦ ae_hasDerivAt_comp_spikeField hγ) 0)
+\end{lstlisting}
+
+Listing~\ref{lst:circ} shows Definition~\ref{def:bp} in the library. The integrand $h_\gamma$ is
+\lean{maxPairing}, the supremum of the numbers $\ip{v}{\gamma'(t)}$ over $v\in D(\gamma(t))$,
+which for nonempty compact values is the maximum. A loop is a curve with
+\lstinline[style=inl]|γ 0 = γ 1|. Integrability along loops is a separate condition: in Lean the
+integral of a function that is not integrable is defined to be $0$, so
+\lstinline[style=inl]|∫ t in 0..1, maxPairing D γ t = 0| alone would not say that the Lebesgue
+integral exists. Lemma~\ref{lem:chain} is \lean{isCirculationConservative_of_hasDerivAt_comp};
+applied to the spike field and $f = 0$, it gives Proposition~\ref{prop:spike}(b), and with
+\lean{not_locallyBounded_spikeField} the negation
+\lean{not_forall_locallyBounded_of_isCirculationConservative}.
+
+\begin{lstlisting}[float=!htbp, caption={Definitions~1 and~2 of \BP{} in the library (verbatim, docstrings
+omitted).}, label=lst:circ]
+noncomputable def maxPairing (D : E → Set E) (γ : ℝ → E) (t : ℝ) : ℝ :=
+  sSup ((fun v ↦ ⟪v, deriv γ t⟫_ℝ) '' D (γ t))
+
+structure IsCirculationConservative (D : E → Set E) : Prop where
+  nonempty : ∀ x, (D x).Nonempty
+  isCompact : ∀ x, IsCompact (D x)
+  isClosed_graph : IsClosed {p : E × E | p.2 ∈ D p.1}
+  intervalIntegrable : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = γ 1 →
+    IntervalIntegrable (maxPairing D γ) volume 0 1
+  integral_eq_zero : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = γ 1 →
+    ∫ t in (0 : ℝ)..1, maxPairing D γ t = 0
+
+def IsCirculationPotential (D : E → Set E) (f : E → ℝ) : Prop :=
+  ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 → γ 0 = 0 →
+    f (γ 1) = f 0 + ∫ t in (0 : ℝ)..1, maxPairing D γ t
+\end{lstlisting}
+
+The library's own definition (Listing~\ref{lst:def}) is Definition~\ref{def:fix} in chain-rule
+form: the line that begins with \lstinline[style=inl]|extends| adds the three fields of
+\lean{IsLocallyBoundedClosedGraph}: nonempty values, closed graph and local boundedness; the two
+further fields are the local Lipschitz property of $f$ and the chain rule. Compactness of the
+values follows from the closed graph and local boundedness
+(\lean{IsConservativeField.isCompact}). With this definition, Remark~3(e) is
+\lean{IsConservativeField.isConservativeField_convexHull} and \lean{IsConservativeField.mono},
+and Theorem~1 is \lean{IsConservativeField.ae_hasGradientAt}.
+
+\begin{lstlisting}[float=!htbp, caption={The definition in the library (verbatim, docstrings omitted).},
+label=lst:def]
+structure IsLocallyBoundedClosedGraph {Y : Type*} [PseudoMetricSpace Y] (Φ : X → Set Y) :
+    Prop where
+  nonempty : ∀ x, (Φ x).Nonempty
+  isClosed_graph : IsClosed {p : X × Y | p.2 ∈ Φ p.1}
+  locallyBounded : ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, Φ y)
+
+structure IsConservativeField (f : E → ℝ) (D : E → Set E) : Prop
+    extends IsLocallyBoundedClosedGraph D where
+  locallyLipschitz : LocallyLipschitz f
+  hasDerivAt_comp : ∀ γ : ℝ → E, AbsolutelyContinuousOnInterval γ 0 1 →
+    ∀ᵐ t, t ∈ Icc (0 : ℝ) 1 → ∀ v ∈ D (γ t), HasDerivAt (f ∘ γ) ⟪v, deriv γ t⟫_ℝ t
+\end{lstlisting}
+
+\paragraph{What must be trusted.}
+The check guarantees that the statements are proved, not that they say what the paper says.
+This comes down to a few comparisons, which we invite the reader to make.
+\begin{itemize}[leftmargin=1.5em]
+\item The statements of Listing~\ref{lst:spike} say ``closed graph'' (a closed set of pairs
+  $(x, v)$ with $v\in D(x)$) and ``not locally bounded at $0$'' (no neighbourhood of $0$ on which
+  the union of the values is bounded); the chain-rule statement is the chain rule of Lemma~2 of
+  \BP{} for $f = 0$, with \lstinline[style=inl]|deriv γ t| in place of $\gamma'(t)$ (they agree
+  almost everywhere for AC curves, \lean{AbsolutelyContinuousOnInterval.ae_hasDerivAt}).
+\item Mathlib's \lean{AbsolutelyContinuousOnInterval} is the $\varepsilon$-$\delta$ definition of
+  absolute continuity, while Section~\ref{sec:setting} uses indefinite integrals; for curves in
+  $\R^p$ the two agree, and Lean's statements on the closed interval differ from those on the open
+  interval only at the endpoints, a null set.
+\item Listing~\ref{lst:circ} is Definitions~1 and~2 of \BP{}: the maximum is a supremum, which for
+  nonempty compact values is attained, the pairing is written $\ip{v}{\gamma'(t)}$, and curves are
+  on $[0, 1]$. Integrability is stated separately, and \lean{IntervalIntegrable} includes
+  measurability, which \BP{} derive from the closed graph in their Lemma~1, which is not
+  formalized. So Theorem~\ref{thm:lip} in Lean assumes the measurability that \BP{} derive.
+\item \lean{not_theorem9} states the hypotheses and the negated conclusion of Theorem~9 for the
+  data of Example~\ref{ex:sgd}, with accumulation points as Mathlib's cluster points
+  (\lean{MapClusterPt}). It does not mention $J$ or $D_J$: with
+  $n = 1$, the reader identifies $J = f_1$ (\lean{sgdPotential}) and $D_J = \conv D_1$, so that
+  $\crit J$ is $\{w : 0\in\conv D(w)\}$.
+\end{itemize}
+On paper only are Lemma~1 of \BP{}, Example~\ref{ex:sqrt}, Proposition~\ref{prop:spike}(c) for
+upper semicontinuity, Proposition~\ref{prop:conv}(b), the semialgebraicity in
+Proposition~\ref{prop:sgdfield}, Example~\ref{ex:calc}, Proposition~\ref{prop:same} for fields
+that are not locally bounded (its proof needs Theorem~1 of \BP{} for such fields, which the
+library proves only for locally bounded ones), and the discussion of the proofs in \BP{} and
+\cite{BenaimHofbauerSorin2005}.
 
 \end{document}
