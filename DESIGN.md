@@ -114,6 +114,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   Splitting steps are functions of the operators and the step (`forwardBackwardStep`, `douglasRachfordStep`,
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
   methods iterate them, projected where needed.
+- Layered networks act on a family of spaces `H : ℕ → Type u`, with weights `W k : H k →L[ℝ] H (k + 1)` and
+  layers numbered from `0`; averagedness of activations enters as `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`,
+  which allows `α ∈ [0, 1]` and normed spaces (`IsAveraged` gives it in Hilbert spaces).
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`.

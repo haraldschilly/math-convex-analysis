@@ -69,6 +69,8 @@ import ConvexAnalysis.Smoothing
 import ConvexAnalysis.SmoothingComplexity
 import ConvexAnalysis.SmoothLowerBound
 import ConvexAnalysis.ProxCalculus
+import ConvexAnalysis.ProxActivation
+import ConvexAnalysis.LipschitzCertificate
 import ConvexAnalysis.Yosida
 import ConvexAnalysis.MonotoneSum
 import ConvexAnalysis.BestApproximation

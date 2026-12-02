@@ -737,12 +737,41 @@ Forward and backward propagation through layered networks, seen through convex a
 Smooth reverse-mode differentiation (backpropagation computes the adjoint of the derivative) and certificate
 checking for interval and linear bound propagation are formalized in TorchLean (arXiv 2602.22631); this milestone
 covers what it leaves open: activations as proximal operators, equilibrium networks, and backpropagation at kinks.
-- [ ] activation functions as proximal operators (Combettes–Pesquet 2020, "Deep neural network structures solving
-  variational inequalities"): an increasing, 1-Lipschitz `φ : ℝ → ℝ` with `φ 0 = 0` is the proximity operator of a
-  convex lower semicontinuous function with minimum at 0, and conversely; ReLU, clipping, tanh, the shifted
-  sigmoid, soft thresholding, softmax as examples; layers `x ↦ R (W x + b)` with averaged activation operators
-- [ ] Lipschitz certificates for layered networks driven by averaged activation operators (Combettes–Pesquet 2020,
-  SIAM J. Math. Data Sci.), sharper than the product of the layer norms
+- [x] activation functions as proximal operators (`ProxActivation.lean`, after Combettes–Pesquet 2020, "Deep neural
+  network structures solving variational inequalities", Section 2): the characterization on `ℝ`
+  [BC, Proposition 24.31] (`exists_prox_eq_iff_real`: `φ` is `prox f` of a proper lsc convex `f` iff `φ` is monotone
+  and 1-Lipschitz) and [Combettes–Pesquet, Proposition 2.3] (`isProxActivation_iff_real`, with `φ 0 = 0` iff `0`
+  minimizes `f`), proved by constructing `f` (the supremum of affine functions `proxPotential h φ` with
+  `h x = ∫₀ˣ φ`), not through Minty and Rockafellar as in [BC]; the construction is the Hilbert-space theorem
+  `prox_proxPotential` (a gradient `R` of a convex `h` with convex `‖·‖²/2 - h` is a prox, [BC, Theorem 18.15]
+  (vi) ⇒ (ix) with `β = 1`, without differentiability); the class `A(H)` as `IsProxActivation` with
+  [Combettes–Pesquet, Propositions 2.21, 2.22 (iii)] (`R 0 = 0`, firmly nonexpansive, `‖R x‖ ≤ ‖x‖`, `id - R`); the
+  closure properties [Proposition 2.18 (i)–(v)] on `ℝ`; examples: ReLU and saturation as projections, parametric
+  ReLU with its explicit potential, soft thresholding as `prox (γ |·|)` [BC, Example 24.34], and `tanh`, the shifted
+  sigmoid, `(2/π) arctan`, `arsinh` as activation functions via `isProxActivation_of_hasDerivAt` (`0 ≤ φ' ≤ 1`);
+  separable activations on `EuclideanSpace ℝ ι` [Proposition 2.24] with `prox` of a separable sum
+  (`prox_sum_apply_euclideanSpace`); layers `x ↦ R (W x + b)` are the steps of `layeredNetwork` in
+  `LipschitzCertificate.lean`. In `Averaged.lean`: the composition of averaged maps [BC, Proposition 4.44]
+  (`IsAveraged.comp`). Not done: softmax [Example 2.23] (needs the conjugate of the entropy on the simplex,
+  log-sum-exp, and a Hoeffding-type bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖²/2`); the explicit potentials of `tanh`,
+  sigmoid, arctan [Examples 2.11–2.13] (the abstract characterization gives the potentials' existence); bent
+  identity, ISRU, ISRLU, Elliot, logarithmic [Examples 2.8–2.10, 2.15, 2.17]; [Proposition 2.18 (vi)];
+  `L* ∘ R ∘ L` and convex combinations in `A(H)` [Proposition 2.22 (i), (ii)] (proximal average). Theorem numbers
+  of Combettes–Pesquet are those of the arXiv version (1808.07526)
+- [x] Lipschitz certificates for layered networks driven by averaged activation operators
+  (`LipschitzCertificate.lean`, after Combettes–Pesquet 2020, SIAM J. Math. Data Sci.): the network
+  `layeredNetwork W b R` on a family of normed spaces `H : ℕ → Type u`; the bound `networkLipschitzBound W α n L` by the
+  recursion `θ(n+1, L) = (1 - α n) θ(n, L ∘ W n) + α n ‖L‖ θ(n, W n)`, with the closed form (4.4) as a theorem
+  (`networkLipschitzBound_eq_sum`, sum over subsets `J ⊆ range n` of `bernoulliWeight α n J * blockNormProd W n L J`);
+  [Theorem 4.2] `norm_layeredNetwork_sub_le` for activations with `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`,
+  `α ∈ [0, 1]` (also `IsAveraged`, firmly nonexpansive and `IsProxActivation` corollaries in Hilbert spaces);
+  [Proposition 4.3 (i)–(iv)] (`‖W_{m-1} ∘ ⋯ ∘ W_0‖ ≤ θ ≤ ∏ ‖W k‖`, equality cases `α ≡ 0`, `α ≡ 1`, the formula
+  for `α ≡ 1/2`); [Proposition 4.5] monotonicity in `α`; strictness for two layers and an example with a nilpotent
+  weight on `EuclideanSpace ℝ (Fin 2)` (`θ = ‖N‖²/2 < ‖N‖²`). Layers and constants are numbered from 0 (`W k` is
+  the paper's `W_{k+1}`). Not done: [Proposition 4.3 (v)] (the recursion over the last nonlinear layer), the
+  sharper bounds for separable activations [Section 5] (suprema over diagonal operators with entries in
+  `[1 - 2α, 1]`) and the positivity result for nonnegative weights. Theorem numbers are those of the arXiv
+  version (1903.01014)
 - [ ] monotone operator equilibrium networks (Winston–Kolter 2020): existence and uniqueness of the equilibrium
   `z = R (W z + U x + b)` when `I - W` is strongly monotone, convergence of forward–backward and Peaceman–Rachford
   iterations to it, Lipschitz dependence on the input, and the backward pass through the equilibrium by the

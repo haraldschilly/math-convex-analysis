@@ -37,6 +37,10 @@ iterations of these maps are in `Fejer.lean`.
   [BC, Proposition 4.35][BC], so the `α`-averaged maps are exactly the maps `(1 - α) id + α R`
   with a nonexpansive `R` (`ConvexAnalysis.IsAveraged.lipschitzWith_add_smul_sub`,
   `ConvexAnalysis.isAveraged_one_sub_smul_add_smul`).
+* `ConvexAnalysis.IsAveraged.comp`: the composition of an `α₁`-averaged and an `α₂`-averaged map
+  is `(α₁ + α₂ - 2 α₁ α₂) / (1 - α₁ α₂)`-averaged [BC, Proposition 4.44][BC];
+  `ConvexAnalysis.IsAveraged.norm_sub_sub_smul_le` is the inequality
+  `‖(T u - T v) - (1 - α) (u - v)‖ ≤ α ‖u - v‖` of `T = (1 - α) id + α R`.
 * `ConvexAnalysis.isFirmlyNonexpansive_iff_isAveraged_half`: the firmly nonexpansive maps are the
   `1 / 2`-averaged maps [BC, Remark 4.34 (iii)][BC], and `α`-averaged maps with `α ≤ 1 / 2` are
   firmly nonexpansive (`ConvexAnalysis.IsAveraged.isFirmlyNonexpansive`).
@@ -63,6 +67,8 @@ equivalence with the form `(1 - α) id + α R` of [BC, Definition 4.33][BC] need
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapter 4.
+* [P. L. Combettes, J.-C. Pesquet, *Lipschitz certificates for layered network structures driven
+  by averaged activation operators*][CombettesPesquet2020b], SIAM J. Math. Data Sci. 2 (2020).
 
 ## Tags
 
@@ -207,6 +213,65 @@ theorem IsAveraged.lipschitzWith_add_smul_sub (hT : IsAveraged α T) :
   have h2 : 2 * ⟪u - v, T u - u - (T v - v)⟫_ℝ ≤ -(1 + κ) * ‖T u - u - (T v - v)‖ ^ 2 := by
     linarith
   nlinarith [mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ 1 + κ by linarith)]
+
+/-- An `α`-averaged map `T = (1 - α) id + α R` with nonexpansive `R` satisfies
+`‖(T u - T v) - (1 - α) (u - v)‖ ≤ α ‖u - v‖`, the form used by the Lipschitz bounds for
+layered networks [CombettesPesquet2020b]. -/
+theorem IsAveraged.norm_sub_sub_smul_le (hT : IsAveraged α T) (u v : H) :
+    ‖T u - T v - (1 - α) • (u - v)‖ ≤ α * ‖u - v‖ := by
+  have h := hT.lipschitzWith_add_smul_sub.dist_le_mul u v
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm] at h
+  have e : T u - T v - (1 - α) • (u - v) =
+      α • (u + α⁻¹ • (T u - u) - (v + α⁻¹ • (T v - v))) := by
+    rw [show u + α⁻¹ • (T u - u) - (v + α⁻¹ • (T v - v)) =
+        (u - v) + α⁻¹ • (T u - u - (T v - v)) by module, smul_add, smul_smul,
+      mul_inv_cancel₀ hT.1.1.ne', one_smul]
+    module
+  rw [e, norm_smul, Real.norm_of_nonneg hT.1.1.le]
+  exact mul_le_mul_of_nonneg_left h hT.1.1.le
+
+/-- The composition `T₁ ∘ T₂` of an `α₁`-averaged map and an `α₂`-averaged map is
+`(α₁ + α₂ - 2 α₁ α₂) / (1 - α₁ α₂)`-averaged [BC, Proposition 4.44][BC]. -/
+theorem IsAveraged.comp {T₁ T₂ : H → H} {α₁ α₂ : ℝ} (h₁ : IsAveraged α₁ T₁)
+    (h₂ : IsAveraged α₂ T₂) :
+    IsAveraged ((α₁ + α₂ - 2 * α₁ * α₂) / (1 - α₁ * α₂)) (T₁ ∘ T₂) := by
+  set κ₁ := (1 - α₁) / α₁
+  set κ₂ := (1 - α₂) / α₂
+  have hκ₁ : 0 < κ₁ := h₁.one_sub_div_pos
+  have hκ₂ : 0 < κ₂ := h₂.one_sub_div_pos
+  have hκ : 0 < κ₁ * κ₂ / (κ₁ + κ₂) := by positivity
+  have h := IsAveraged.of_norm_sub_sq_le_sub hκ (T := T₁ ∘ T₂) fun u v ↦ by
+    set a := T₂ u - T₁ (T₂ u) - (T₂ v - T₁ (T₂ v))
+    set b := u - T₂ u - (v - T₂ v)
+    have e : u - (T₁ ∘ T₂) u - (v - (T₁ ∘ T₂) v) = a + b := by
+      simp only [Function.comp_apply, a, b]
+      abel
+    have h1 := h₁.2 (T₂ u) (T₂ v)
+    have h2 := h₂.2 u v
+    -- `(κ₁ + κ₂) (κ₁ ‖a‖² + κ₂ ‖b‖²) - κ₁ κ₂ ‖a + b‖² = ‖κ₁ a - κ₂ b‖² ≥ 0`
+    have key : κ₁ * κ₂ / (κ₁ + κ₂) * ‖a + b‖ ^ 2 ≤ κ₁ * ‖a‖ ^ 2 + κ₂ * ‖b‖ ^ 2 := by
+      have hsq := sq_nonneg ‖κ₁ • a - κ₂ • b‖
+      rw [norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
+        Real.norm_of_nonneg hκ₁.le, Real.norm_of_nonneg hκ₂.le] at hsq
+      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity), norm_add_sq_real]
+      nlinarith
+    rw [e, Function.comp_apply, Function.comp_apply]
+    linarith
+  have hα : (1 + κ₁ * κ₂ / (κ₁ + κ₂))⁻¹ = (α₁ + α₂ - 2 * α₁ * α₂) / (1 - α₁ * α₂) := by
+    have ha₁ := h₁.1
+    have ha₂ := h₂.1
+    have h0 : 0 < 1 - α₁ * α₂ := by nlinarith [ha₁.1, ha₁.2, ha₂.1, ha₂.2]
+    have h0' : 0 < α₁ + α₂ - 2 * α₁ * α₂ := by nlinarith [ha₁.1, ha₁.2, ha₂.1, ha₂.2]
+    have hk : κ₁ * κ₂ / (κ₁ + κ₂) = (1 - α₁) * (1 - α₂) / (α₁ + α₂ - 2 * α₁ * α₂) := by
+      simp only [κ₁, κ₂]
+      rw [div_add_div _ _ ha₁.1.ne' ha₂.1.ne', div_mul_div_comm, div_div_div_cancel_right₀
+        (mul_ne_zero ha₁.1.ne' ha₂.1.ne')]
+      congr 1
+      ring
+    rw [hk, one_add_div h0'.ne', inv_div]
+    congr 1
+    ring
+  rwa [hα] at h
 
 /-- A convex combination `(1 - α) id + α R` of the identity and a nonexpansive map `R`, with
 `α ∈ (0, 1)`, is `α`-averaged [BC, Definition 4.33][BC]. -/
