@@ -36,20 +36,21 @@ convergence of BFGS for strongly convex functions (Byrd–Nocedal–Yuan [ByrdNo
   `ConvexAnalysis.isSymmetric_bfgsInvUpdate`, `ConvexAnalysis.inner_bfgsInvUpdate_apply_self_pos`:
   the updates **preserve symmetry and positive definiteness** under the curvature condition
   `⟪y, s⟫ > 0` [NW, Section 6.1][NW]; `ConvexAnalysis.bfgsUpdate_apply_bfgsInvUpdate_apply`: the
-  two updates are inverse to each other.
+  update of the inverse is a right inverse of the update of `B`.
 * `ConvexAnalysis.WolfeConditions.inner_sub_smul_pos`: **Wolfe steps give the curvature
   condition** [NW, (6.7), (6.8)][NW]; `ConvexAnalysis.bfgs_isSymmetric_and_pos`: along the BFGS
-  method with Wolfe steps the matrices stay symmetric positive definite and the directions are
-  descent directions.
+  method with Wolfe steps the matrices stay symmetric positive definite, the directions are
+  descent directions, and the method is stationary after a zero gradient.
 * `ConvexAnalysis.trace_bfgsUpdate`, `ConvexAnalysis.det_bfgsUpdate`,
-  `ConvexAnalysis.trace_sub_log_det_bfgsUpdate_le`: trace and determinant of the update
-  [NW, (6.44), (6.45)][NW] and the step `ψ B⁺ ≤ ψ B + c + log cos² θ` of `ψ = trace - log det`
-  [NW, (6.50)][NW].
+  `ConvexAnalysis.log_det_add_finrank_le_trace`, `ConvexAnalysis.trace_sub_log_det_bfgsUpdate_le`:
+  trace and determinant of the update [NW, (6.44), (6.45)][NW], `ψ = trace - log det ≥ dim E`,
+  and the step `ψ B⁺ ≤ ψ B + c + log cos² θ` (the per-step form of [NW, (6.51)][NW]).
 * `ConvexAnalysis.bfgs_frequently_norm_lt`, `ConvexAnalysis.bfgs_tendsto`,
-  `ConvexAnalysis.bfgs_tendsto_of_strongConvexOn`: **global convergence of BFGS**
-  [NW, Theorem 6.5][NW]: `liminf ‖f' (x k)‖ = 0` for any map `f'` that is strongly monotone and
-  cocoercive on the level set, and `x k → x⋆`, the minimizer, for `f` strongly convex on its level
-  set with a cocoercive gradient there, or strongly convex with a Lipschitz gradient.
+  `ConvexAnalysis.bfgs_tendsto_of_lipschitzOn`, `ConvexAnalysis.bfgs_tendsto_of_strongConvexOn`:
+  **global convergence of BFGS** [NW, Theorem 6.5][NW]: `liminf ‖f' (x k)‖ = 0` for any map `f'`
+  that is strongly monotone and cocoercive on the level set, and `x k → x⋆`, the unique minimizer,
+  for `f` strongly convex on its level set with a gradient that is cocoercive or Lipschitz there,
+  or strongly convex with a Lipschitz gradient.
 * `ConvexAnalysis.isLittleO_sub_iff_dennisMore`,
   `ConvexAnalysis.isLittleO_sub_iff_dennisMore_of_injective`: **the Dennis–Moré
   characterization** [NW, Theorem 3.7][NW]: for `x (k + 1) = x k + p k`, `B k (p k) = -G (x k)`
@@ -57,7 +58,8 @@ convergence of BFGS for strongly convex functions (Byrd–Nocedal–Yuan [ByrdNo
   `(B k - A) (p k) = o(‖p k‖)`, where `A` is the derivative of `G` at `x⋆` (bounded below; in
   finite dimension, injective). The two directions are
   `ConvexAnalysis.isLittleO_sub_of_dennisMore` and `ConvexAnalysis.dennisMore_of_isLittleO_sub`
-  (the latter with no condition on `A`).
+  (the latter with no condition on `A` and no hypothesis `x k → x⋆`, which follows from the
+  superlinear rate, `ConvexAnalysis.tendsto_of_isLittleO_sub`).
 
 ## Implementation notes
 
@@ -67,7 +69,9 @@ inequality `∀ z ≠ 0, 0 < ⟪B z, z⟫`. The updates and their algebraic prop
 real inner product space; trace and determinant (`LinearMap.trace`, `LinearMap.det`) need finite
 dimension. The determinant of the rank-two update comes from the Weinstein–Aronszajn identity
 for linear maps (`ConvexAnalysis.det_one_add_comp_comm`, from Mathlib's matrix form
-`Matrix.det_one_add_mul_comm`), and `log det B ≤ trace B` from Mathlib's spectral theorem.
+`Matrix.det_one_add_mul_comm`); for singular `B` both sides of (6.45) vanish, so no invertibility
+is assumed. `log det B + dim E ≤ trace B` comes from Mathlib's spectral theorem. Finite dimension
+enters the convergence theorems as `ProperSpace E`.
 
 The convergence theorem is stated for the update of `B k` with `p k` given by
 `B k (p k) = -f' (x k)`, the form in which NW prove it; the inverse form of Algorithm 6.1,
@@ -78,8 +82,10 @@ the proof uses only its consequences (6.40), (6.41) for consecutive iterates, so
 theorem `ConvexAnalysis.bfgs_frequently_norm_lt` assumes strong monotonicity and cocoercivity of
 `f'` on the level set, and the convergence of the iterates assumes strong convexity of `f` on
 the level set (Mathlib's `StrongConvexOn`, which includes convexity of the level set) and
-cocoercivity there; no second derivative is used. The method is assumed not to stop
-(`f' (x k) ≠ 0`; NW run Algorithm 6.1 with tolerance `0`).
+cocoercivity there, or a Lipschitz bound there, which gives cocoercivity with `M = L² / m`; no
+second derivative is used. NW run Algorithm 6.1 with tolerance `0`; here a zero gradient is
+allowed, after which `p k = 0`, `s = y = 0` and `bfgsUpdate B 0 0 = B`, so the method stays at
+the minimizer.
 
 The Dennis–Moré theorem is stated for any map `G` between real normed spaces with a derivative
 `A` at its zero `x⋆` (NW: `G = ∇f` with `f` twice continuously differentiable and `A = ∇²f x⋆`
@@ -101,7 +107,8 @@ no quasi-Newton methods.
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Sections
-  3.3, 6.1 and 6.4 ((6.6)–(6.8), (6.17), (6.19), (6.40)–(6.50), Theorems 3.7 and 6.5).
+  3.3, 6.1 and 6.4 ((6.6)–(6.8), (6.17), (6.19), (6.39)–(6.51), Theorems 3.7 and 6.5,
+  Exercises 6.8, 6.9).
 * [R. H. Byrd, J. Nocedal, Y.-X. Yuan, *Global convergence of a class of quasi-Newton methods on
   convex problems*][ByrdNocedalYuan1987], SIAM J. Numer. Anal. 24 (1987), 1171–1190.
 * [J. E. Dennis, J. J. Moré, *A characterization of superlinear convergence and its application
@@ -171,6 +178,11 @@ theorem bfgsUpdate_apply_self (hσ : ⟪s, B s⟫_ℝ ≠ 0) (hτ : ⟪y, s⟫_�
 theorem bfgsInvUpdate_apply_self (hτ : ⟪y, s⟫_ℝ ≠ 0) : bfgsInvUpdate Hm s y y = s := by
   rw [bfgsInvUpdate_apply, real_inner_comm y s, div_self hτ]
   simp
+
+/-- With `s = y = 0` the BFGS update leaves `B` unchanged (with Lean's `0⁻¹ = 0`): a method that
+reaches a point with zero gradient stays there. -/
+theorem bfgsUpdate_zero_zero (B : E →L[ℝ] E) : bfgsUpdate B 0 0 = B := by
+  simp [bfgsUpdate]
 
 /-- The quadratic form of the BFGS update:
 `⟪B⁺ z, w⟫ = ⟪B z, w⟫ - ⟪B s, z⟫ ⟪B s, w⟫ / ⟪s, B s⟫ + ⟪y, z⟫ ⟪y, w⟫ / ⟪y, s⟫`. -/
@@ -274,7 +286,8 @@ theorem inner_bfgsUpdate_apply_self_pos (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
 
 /-- The two forms of the BFGS update are inverse to each other: if `B` is symmetric,
 `B (Hm z) = z` for all `z`, `⟪s, B s⟫ ≠ 0` and `⟪y, s⟫ ≠ 0`, then `B⁺ (H⁺ z) = z` for all `z`
-(NW obtain (6.19) from (6.17) by the Sherman–Morrison–Woodbury formula). -/
+(NW obtain (6.19) from (6.17) by the Sherman–Morrison–Woodbury formula). Only this direction is
+proved; in finite dimension a right inverse is also a left inverse. -/
 theorem bfgsUpdate_apply_bfgsInvUpdate_apply (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hBH : ∀ z, B (Hm z) = z) (hσ : ⟪s, B s⟫_ℝ ≠ 0) (hτ : ⟪y, s⟫_ℝ ≠ 0) (z : E) :
     bfgsUpdate B s y (bfgsInvUpdate Hm s y z) = z := by
@@ -299,9 +312,9 @@ theorem bfgsUpdate_apply_bfgsInvUpdate_apply (hB : (B : E →ₗ[ℝ] E).IsSymme
   rw [hv, bfgsUpdate_apply, h1, h2, map_add, hBH, map_smul, mul_div_cancel_right₀ _ hσ, hw]
   abel
 
-/-- **Wolfe steps give the curvature condition** [NW, (6.7), (6.8)][NW]: for a Wolfe step
-`α > 0` along a descent direction `p` with `c₂ < 1`, the step `s = α p` and
-`y = f' (x + α p) - f' x` satisfy `(c₂ - 1) α ⟪f' x, p⟫ ≤ ⟪y, s⟫`, so `⟪y, s⟫ > 0`. -/
+/-- **Wolfe steps give the curvature condition** [NW, (6.7)][NW]: for a Wolfe step `α > 0` along
+a descent direction `p` with `c₂ < 1`, the step `s = α p` and `y = f' (x + α p) - f' x` satisfy
+the bound (6.8) of NW, `(c₂ - 1) α ⟪f' x, p⟫ ≤ ⟪y, s⟫`, so `⟪y, s⟫ > 0`. -/
 theorem WolfeConditions.inner_sub_smul_pos {f : E → ℝ} {f' : E → E} {c₁ c₂ : ℝ} {x p : E}
     {α : ℝ} (hW : WolfeConditions f f' c₁ c₂ x p α) (hα : 0 < α) (hc₂ : c₂ < 1)
     (hp : ⟪f' x, p⟫_ℝ < 0) :
@@ -351,31 +364,56 @@ theorem det_one_add_rankOne_add_rankOne (a b c d : E) :
   rw [h1, det_one_add_comp_comm, ← LinearMap.det_toMatrix', Matrix.det_fin_two]
   simp [A, B', LinearMap.toMatrix'_apply]
 
+/-- The eigenvalues of a symmetric positive definite operator are positive. -/
+private theorem eigenvalues_pos {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+    (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) (i : Fin (Module.finrank ℝ E)) :
+    0 < hB.eigenvalues rfl i := by
+  have he := hB.apply_eigenvectorBasis rfl i
+  have hnorm : ‖hB.eigenvectorBasis rfl i‖ = 1 := (hB.eigenvectorBasis rfl).orthonormal.1 i
+  have hne : hB.eigenvectorBasis rfl i ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hnorm
+    exact zero_ne_one hnorm
+  have := hpd _ hne
+  simp only [ContinuousLinearMap.coe_coe] at he
+  rw [he, real_inner_smul_left, real_inner_self_eq_norm_sq, hnorm] at this
+  simpa using this
+
 /-- A symmetric positive definite operator on a finite-dimensional space has a positive
-determinant with `log (det B) ≤ trace B` (from `log λ ≤ λ - 1` for its eigenvalues `λ > 0`; NW
-use `trace B - log (det B) > 0` in the proof of [NW, Theorem 6.5][NW]). -/
+determinant. -/
+theorem det_pos_of_isSymmetric {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+    (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) : 0 < LinearMap.det (B : E →ₗ[ℝ] E) := by
+  rw [hB.det_eq_prod_eigenvalues rfl]
+  simp only [RCLike.ofReal_real_eq_id, id]
+  exact Finset.prod_pos fun i _ ↦ eigenvalues_pos hB hpd i
+
+/-- For a symmetric positive definite operator `B` on a finite-dimensional space,
+`log (det B) + dim E ≤ trace B` (from `log λ ≤ λ - 1` for its eigenvalues `λ > 0`), so
+`ψ B = trace B - log (det B) ≥ dim E`, which is positive for `E ≠ 0`; NW use `ψ B > 0` in the
+proof of [NW, Theorem 6.5][NW] (their Exercise 6.9). -/
+theorem log_det_add_finrank_le_trace {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+    (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) :
+    Real.log (LinearMap.det (B : E →ₗ[ℝ] E)) + Module.finrank ℝ E ≤
+      LinearMap.trace ℝ E (B : E →ₗ[ℝ] E) := by
+  rw [hB.det_eq_prod_eigenvalues rfl, hB.trace_eq_sum_eigenvalues rfl]
+  simp only [RCLike.ofReal_real_eq_id, id]
+  rw [Real.log_prod (fun i _ ↦ (eigenvalues_pos hB hpd i).ne')]
+  have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦
+    Real.log_le_sub_one_of_pos (eigenvalues_pos hB hpd i)
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one] at h
+  linarith
+
+/-- For a symmetric positive definite operator on a finite-dimensional space,
+`0 < det B` and `log (det B) ≤ trace B`, so `ψ B = trace B - log (det B) ≥ 0`. -/
 theorem log_det_le_trace {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) :
     0 < LinearMap.det (B : E →ₗ[ℝ] E) ∧
-      Real.log (LinearMap.det (B : E →ₗ[ℝ] E)) ≤ LinearMap.trace ℝ E (B : E →ₗ[ℝ] E) := by
-  have hn : Module.finrank ℝ E = Module.finrank ℝ E := rfl
-  have hpos : ∀ i, 0 < hB.eigenvalues hn i := by
-    intro i
-    have he := hB.apply_eigenvectorBasis hn i
-    have hnorm : ‖hB.eigenvectorBasis hn i‖ = 1 := (hB.eigenvectorBasis hn).orthonormal.1 i
-    have hne : hB.eigenvectorBasis hn i ≠ 0 := by
-      intro h
-      rw [h, norm_zero] at hnorm
-      exact zero_ne_one hnorm
-    have := hpd _ hne
-    simp only [ContinuousLinearMap.coe_coe] at he
-    rw [he, real_inner_smul_left, real_inner_self_eq_norm_sq, hnorm] at this
-    simpa using this
-  rw [hB.det_eq_prod_eigenvalues hn, hB.trace_eq_sum_eigenvalues hn]
-  simp only [RCLike.ofReal_real_eq_id, id]
-  refine ⟨Finset.prod_pos fun i _ ↦ hpos i, ?_⟩
-  rw [Real.log_prod (fun i _ ↦ (hpos i).ne')]
-  exact Finset.sum_le_sum fun i _ ↦ (Real.log_le_sub_one_of_pos (hpos i)).trans (by linarith)
+      Real.log (LinearMap.det (B : E →ₗ[ℝ] E)) ≤ LinearMap.trace ℝ E (B : E →ₗ[ℝ] E) :=
+  ⟨det_pos_of_isSymmetric hB hpd, by
+    have := log_det_add_finrank_le_trace hB hpd
+    have : (0 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_nonneg _
+    linarith⟩
 
 /-- The **trace of the BFGS update** [NW, (6.44)][NW]:
 `trace B⁺ = trace B - ‖B s‖² / ⟪s, B s⟫ + ‖y‖² / ⟪y, s⟫`. -/
@@ -389,30 +427,60 @@ theorem trace_bfgsUpdate (B : E →L[ℝ] E) (s y : E) :
   ring
 
 /-- The **determinant of the BFGS update** [NW, (6.45)][NW]:
-`det B⁺ = det B ⟪y, s⟫ / ⟪s, B s⟫` for symmetric surjective `B` with `⟪s, B s⟫ ≠ 0`. -/
-theorem det_bfgsUpdate {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
-    (hsurj : Function.Surjective B) {s : E} (hσ : ⟪s, B s⟫_ℝ ≠ 0) (y : E) :
+`det B⁺ = det B ⟪y, s⟫ / ⟪s, B s⟫` for symmetric `B` with `⟪s, B s⟫ ≠ 0`. For invertible `B` it is
+a rank-two determinant formula; for singular `B` both sides are `0`, since `B⁺` vanishes on a
+nonzero combination of a kernel vector of `B` and `s`. -/
+theorem det_bfgsUpdate {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric) {s : E}
+    (hσ : ⟪s, B s⟫_ℝ ≠ 0) (y : E) :
     LinearMap.det (bfgsUpdate B s y : E →ₗ[ℝ] E) =
       LinearMap.det (B : E →ₗ[ℝ] E) * (⟪y, s⟫_ℝ / ⟪s, B s⟫_ℝ) := by
-  obtain ⟨u, hu⟩ := hsurj y
   have hsym : ∀ v w, ⟪B v, w⟫_ℝ = ⟪v, B w⟫_ℝ := fun v w ↦ hB v w
-  have h : (bfgsUpdate B s y : E →ₗ[ℝ] E) = (B : E →ₗ[ℝ] E) ∘ₗ
-      ((1 + rankOne ℝ (-(⟪s, B s⟫_ℝ)⁻¹ • s) (B s) + rankOne ℝ ((⟪y, s⟫_ℝ)⁻¹ • u) y :
-        E →L[ℝ] E) : E →ₗ[ℝ] E) := by
-    ext z
-    simp [bfgsUpdate_apply, hu, smul_smul, div_eq_inv_mul]
-    module
-  rw [h, LinearMap.det_comp, det_one_add_rankOne_add_rankOne, real_inner_smul_right,
-    real_inner_smul_right, real_inner_smul_right, real_inner_smul_right,
-    real_inner_comm s (B s), hsym s u, hu, real_inner_comm y s]
-  by_cases hτ : ⟪y, s⟫_ℝ = 0
-  · simp [hτ, hσ]
-  · field_simp
-    ring
+  by_cases hinj : Function.Injective (B : E →ₗ[ℝ] E)
+  · have hsurj : Function.Surjective B := by
+      simpa using LinearMap.injective_iff_surjective.1 hinj
+    obtain ⟨u, hu⟩ := hsurj y
+    have h : (bfgsUpdate B s y : E →ₗ[ℝ] E) = (B : E →ₗ[ℝ] E) ∘ₗ
+        ((1 + rankOne ℝ (-(⟪s, B s⟫_ℝ)⁻¹ • s) (B s) + rankOne ℝ ((⟪y, s⟫_ℝ)⁻¹ • u) y :
+          E →L[ℝ] E) : E →ₗ[ℝ] E) := by
+      ext z
+      simp [bfgsUpdate_apply, hu, smul_smul, div_eq_inv_mul]
+      module
+    rw [h, LinearMap.det_comp, det_one_add_rankOne_add_rankOne, real_inner_smul_right,
+      real_inner_smul_right, real_inner_smul_right, real_inner_smul_right,
+      real_inner_comm s (B s), hsym s u, hu, real_inner_comm y s]
+    by_cases hτ : ⟪y, s⟫_ℝ = 0
+    · simp [hτ, hσ]
+    · field_simp
+      ring
+  · -- `B` is singular: both determinants vanish
+    have hdet : LinearMap.det (B : E →ₗ[ℝ] E) = 0 :=
+      LinearMap.det_eq_zero_iff_ker_ne_bot.2 (by rwa [Ne, LinearMap.ker_eq_bot])
+    rw [hdet, zero_mul, LinearMap.det_eq_zero_iff_ker_ne_bot]
+    rw [← LinearMap.ker_eq_bot] at hinj
+    obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 hinj
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+    have hBs : B s ≠ 0 := fun h ↦ hσ (by rw [h, inner_zero_right])
+    refine (Submodule.ne_bot_iff _).2 ?_
+    by_cases hτ : ⟪y, s⟫_ℝ = 0
+    · refine ⟨s, ?_, fun h ↦ hBs (by rw [h, map_zero])⟩
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, bfgsUpdate_apply, hτ, div_zero,
+        zero_smul, add_zero, real_inner_comm s (B s), div_self hσ, one_smul, sub_self]
+    · refine ⟨⟪y, s⟫_ℝ • v - ⟪y, v⟫_ℝ • s, ?_, fun h ↦ ?_⟩
+      · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_smul, map_smul,
+          bfgsUpdate_apply_self hσ hτ, bfgsUpdate_apply, hv, hsym s v, hv, inner_zero_right,
+          zero_div, zero_smul, sub_zero, zero_add, smul_smul, mul_div_cancel₀ _ hτ, sub_self]
+      · have h1 := congrArg B h
+        rw [map_sub, map_smul, map_smul, hv, smul_zero, zero_sub, map_zero, neg_eq_zero,
+          smul_eq_zero] at h1
+        rcases h1 with h1 | h1
+        · rw [h1, zero_smul, sub_zero, smul_eq_zero] at h
+          exact h.elim hτ hv0
+        · exact hBs h1
 
-/-- **One step of the trace–determinant argument** of Byrd, Nocedal and Yuan ((6.50) in the proof
-of [NW, Theorem 6.5][NW]): for symmetric positive definite `B`, `s ≠ 0`, `m > 0` with
-`m ‖s‖² ≤ ⟪y, s⟫` and `‖y‖² ≤ M ⟪y, s⟫` ([NW, (6.40), (6.41)][NW]), the function
+/-- **One step of the trace–determinant argument** of Byrd, Nocedal and Yuan, the per-step form of
+(6.51) in the proof of [NW, Theorem 6.5][NW]: (6.50) with the bounds (6.43) and
+`1 - t + log t ≤ 0` [NW, Exercise 6.8][NW]. For symmetric positive definite `B`, `s ≠ 0`, `m > 0`
+with `m ‖s‖² ≤ ⟪y, s⟫` and `‖y‖² ≤ M ⟪y, s⟫` ([NW, (6.40), (6.41)][NW]), the function
 `ψ B = trace B - log (det B)` satisfies
 `ψ B⁺ ≤ ψ B + (M - 1 - log m) + log cos² θ`, where `cos² θ = ⟪s, B s⟫² / (‖B s‖² ‖s‖²)` is the
 squared cosine of the angle between `s` and `B s`. -/
@@ -433,17 +501,8 @@ theorem trace_sub_log_det_bfgsUpdate_le {B : E →L[ℝ] E} (hB : (B : E →ₗ[
     rw [h, inner_zero_right] at hσ
     exact lt_irrefl _ hσ
   have hBs2 : 0 < ‖B s‖ ^ 2 := by positivity
-  have hinj : Function.Injective (B : E →ₗ[ℝ] E) := by
-    intro a b hab
-    by_contra hne
-    have := hpd (a - b) (sub_ne_zero.2 hne)
-    simp only [ContinuousLinearMap.coe_coe] at hab
-    rw [map_sub, hab, sub_self, inner_zero_left] at this
-    exact lt_irrefl _ this
-  have hsurj : Function.Surjective B := by
-    simpa using LinearMap.injective_iff_surjective.1 hinj
-  obtain ⟨hdet, -⟩ := log_det_le_trace hB hpd
-  rw [trace_bfgsUpdate, det_bfgsUpdate hB hsurj hσ.ne' y,
+  have hdet := det_pos_of_isSymmetric hB hpd
+  rw [trace_bfgsUpdate, det_bfgsUpdate hB hσ.ne' y,
     Real.log_mul hdet.ne' (div_pos hτ hσ).ne', Real.log_div hτ.ne' hσ.ne']
   have h1 : Real.log (‖B s‖ ^ 2 / ⟪s, B s⟫_ℝ) ≤ ‖B s‖ ^ 2 / ⟪s, B s⟫_ℝ - 1 :=
     Real.log_le_sub_one_of_pos (div_pos hBs2 hσ)
@@ -499,54 +558,63 @@ theorem exists_frequently_le_of_sum_neg_log_le {C : ℕ → ℝ} (hC : ∀ k, 0 
   nlinarith [abs_nonneg c]
 
 /-- Along the BFGS method with Wolfe steps, **the matrices stay symmetric positive definite** and
-the directions `p k` are descent directions [NW, Section 6.1][NW]: if `B 0` is symmetric positive
-definite, `B k (p k) = -f' (x k)` with `f' (x k) ≠ 0`, `x (k + 1) = x k + α k p k`, the steps
-`α k > 0` satisfy the Wolfe conditions with `c₂ < 1`, and `B (k + 1)` is the BFGS update of
-`B k` with `s = x (k + 1) - x k`, `y = f' (x (k + 1)) - f' (x k)`, then every `B k` is symmetric
-positive definite and `⟪f' (x k), p k⟫ < 0`. -/
-theorem bfgs_isSymmetric_and_pos {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {f : E → ℝ} {f' : E → E} {x p : ℕ → E} {α : ℕ → ℝ} {B : ℕ → E →L[ℝ] E} {c₁ c₂ : ℝ}
+the directions `p k` are descent directions where the gradient does not vanish
+[NW, Section 6.1][NW]: if `B 0` is symmetric positive definite, `B k (p k) = -f' (x k)`,
+`x (k + 1) = x k + α k p k`, the steps `α k > 0` satisfy the Wolfe conditions with `c₂ < 1`, and
+`B (k + 1)` is the BFGS update of `B k` with `s = x (k + 1) - x k`,
+`y = f' (x (k + 1)) - f' (x k)`, then every `B k` is symmetric positive definite,
+`⟪f' (x k), p k⟫ ≤ 0`, and `⟪f' (x k), p k⟫ < 0` if `f' (x k) ≠ 0`. At a zero gradient `p k = 0`,
+so `s = y = 0` and `B (k + 1) = B k` (`ConvexAnalysis.bfgsUpdate_zero_zero`). -/
+theorem bfgs_isSymmetric_and_pos {f : E → ℝ} {f' : E → E} {x p : ℕ → E} {α : ℕ → ℝ}
+    {B : ℕ → E →L[ℝ] E} {c₁ c₂ : ℝ}
     (hB0 : (B 0 : E →ₗ[ℝ] E).IsSymmetric) (hB0pd : ∀ z, z ≠ 0 → 0 < ⟪B 0 z, z⟫_ℝ)
     (hB : ∀ k, B (k + 1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k)))
     (hp : ∀ k, B k (p k) = -f' (x k)) (hx : ∀ k, x (k + 1) = x k + α k • p k)
     (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
-    (hc₂ : c₂ < 1) (hg : ∀ k, f' (x k) ≠ 0) (k : ℕ) :
+    (hc₂ : c₂ < 1) (k : ℕ) :
     (B k : E →ₗ[ℝ] E).IsSymmetric ∧ (∀ z, z ≠ 0 → 0 < ⟪B k z, z⟫_ℝ) ∧
-      ⟪f' (x k), p k⟫_ℝ < 0 := by
+      ⟪f' (x k), p k⟫_ℝ ≤ 0 ∧ (f' (x k) ≠ 0 → ⟪f' (x k), p k⟫_ℝ < 0) := by
   have hs_eq : ∀ k, x (k + 1) - x k = α k • p k := fun k ↦ by rw [hx k, add_sub_cancel_left]
-  have hp0 : ∀ k, p k ≠ 0 := fun k h ↦ hg k (by rw [← neg_eq_zero, ← hp k, h, map_zero])
   have hgp : ∀ k, ⟪f' (x k), p k⟫_ℝ = -⟪B k (p k), p k⟫_ℝ := fun k ↦ by
     rw [hp k, inner_neg_left, neg_neg]
+  have hp0 : ∀ k, f' (x k) ≠ 0 → p k ≠ 0 := fun k hg h ↦
+    hg (by rw [← neg_eq_zero, ← hp k, h, map_zero])
   have hpd : ∀ k, (B k : E →ₗ[ℝ] E).IsSymmetric ∧ ∀ z, z ≠ 0 → 0 < ⟪B k z, z⟫_ℝ := by
     intro k
     induction k with
     | zero => exact ⟨hB0, hB0pd⟩
     | succ k ih =>
-      have hdesc : ⟪f' (x k), p k⟫_ℝ < 0 := by
-        rw [hgp k]
-        exact neg_neg_of_pos (ih.2 _ (hp0 k))
-      have hcurv := ((hW k).inner_sub_smul_pos (hα k) hc₂ hdesc).2
-      rw [← hx k, ← hs_eq k] at hcurv
-      rw [hB k]
-      exact ⟨isSymmetric_bfgsUpdate ih.1 _ _,
-        fun z hz ↦ inner_bfgsUpdate_apply_self_pos ih.1 ih.2 hcurv hz⟩
-  refine ⟨(hpd k).1, (hpd k).2, ?_⟩
-  rw [hgp k]
-  exact neg_neg_of_pos ((hpd k).2 _ (hp0 k))
+      by_cases hg : f' (x k) = 0
+      · -- a zero gradient: `p k = 0`, and the update leaves `B k` unchanged
+        have hpk : p k = 0 := by
+          by_contra hne
+          have := ih.2 _ hne
+          rw [hp k, hg, neg_zero, inner_zero_left] at this
+          exact lt_irrefl _ this
+        have hxk : x (k + 1) = x k := by rw [hx k, hpk, smul_zero, add_zero]
+        rw [hB k, hxk, sub_self, sub_self, bfgsUpdate_zero_zero]
+        exact ih
+      · have hdesc : ⟪f' (x k), p k⟫_ℝ < 0 := by
+          rw [hgp k]
+          exact neg_neg_of_pos (ih.2 _ (hp0 k hg))
+        have hcurv := ((hW k).inner_sub_smul_pos (hα k) hc₂ hdesc).2
+        rw [← hx k, ← hs_eq k] at hcurv
+        rw [hB k]
+        exact ⟨isSymmetric_bfgsUpdate ih.1 _ _,
+          fun z hz ↦ inner_bfgsUpdate_apply_self_pos ih.1 ih.2 hcurv hz⟩
+  refine ⟨(hpd k).1, (hpd k).2, ?_, fun hg ↦ ?_⟩
+  · rw [hgp k, neg_nonpos]
+    by_cases hpk : p k = 0
+    · rw [hpk, inner_zero_right]
+    · exact ((hpd k).2 _ hpk).le
+  · rw [hgp k]
+    exact neg_neg_of_pos ((hpd k).2 _ (hp0 k hg))
 
-variable [FiniteDimensional ℝ E] {f : E → ℝ} {f' : E → E} {x p : ℕ → E} {α : ℕ → ℝ}
+variable [ProperSpace E] {f : E → ℝ} {f' : E → E} {x p : ℕ → E} {α : ℕ → ℝ}
   {B : ℕ → E →L[ℝ] E} {c₁ c₂ m M : ℝ}
 
-/-- **Global convergence of BFGS**, the core of [NW, Theorem 6.5][NW] (Byrd–Nocedal–Yuan): for
-the BFGS method `B k (p k) = -f' (x k)`, `x (k + 1) = x k + α k p k`, `B (k + 1) = B⁺` with
-`s = x (k + 1) - x k` and `y = f' (x (k + 1)) - f' (x k)`, a symmetric positive definite `B 0`,
-Wolfe steps `α k > 0` with `0 < c₁`, `c₂ < 1`, values `f (x k)` bounded below, nonzero gradients
-`f' (x k)` (the method does not stop), and a map `f'` that is `m`-strongly monotone and
-`1 / M`-cocoercive on the level set `{y | f y ≤ f (x 0)}` ([NW, (6.40), (6.41)][NW]), the
-gradients come arbitrarily close to `0`: `liminf ‖f' (x k)‖ = 0`. No differentiability of `f` is
-needed; `f'` is any map. NW's Assumption 6.1 (`f` twice continuously differentiable on a convex
-level set with `m ‖z‖² ≤ ⟪z, ∇²f x z⟫ ≤ M ‖z‖²`) gives both bounds. -/
-theorem bfgs_frequently_norm_lt (hm : 0 < m)
+/-- The case of `ConvexAnalysis.bfgs_frequently_norm_lt` in which no gradient vanishes. -/
+private theorem bfgs_frequently_norm_lt_of_ne (hm : 0 < m)
     (hmono : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ)
     (hcoco : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
       ‖f' y - f' z‖ ^ 2 ≤ M * ⟪f' y - f' z, y - z⟫_ℝ)
@@ -557,12 +625,14 @@ theorem bfgs_frequently_norm_lt (hm : 0 < m)
     (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
     (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) (hg : ∀ k, f' (x k) ≠ 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ k in atTop, ‖f' (x k)‖ < ε := by
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_locallyCompactSpace ℝ
   have hs_eq : ∀ k, x (k + 1) - x k = α k • p k := fun k ↦ by rw [hx k, add_sub_cancel_left]
   have hp0 : ∀ k, p k ≠ 0 := fun k h ↦ hg k (by rw [← neg_eq_zero, ← hp k, h, map_zero])
-  have hpd := bfgs_isSymmetric_and_pos hB0 hB0pd hB hp hx hα hW hc₂ hg
-  have hdesc : ∀ k, ⟪f' (x k), p k⟫_ℝ < 0 := fun k ↦ (hpd k).2.2
+  have hpd := bfgs_isSymmetric_and_pos hB0 hB0pd hB hp hx hα hW hc₂
+  have hdesc : ∀ k, ⟪f' (x k), p k⟫_ℝ < 0 := fun k ↦ (hpd k).2.2.2 (hg k)
   have hlev : ∀ k, f (x k) ≤ f (x 0) := fun k ↦
-    antitone_of_wolfeConditions hx (fun k ↦ (hα k).le) hdesc hW hc₁.le (Nat.zero_le k)
+    antitone_of_wolfeConditions hx (fun k ↦ (hα k).le) (fun k ↦ (hdesc k).le) hW hc₁.le
+      (Nat.zero_le k)
   have hsne : ∀ k, x (k + 1) - x k ≠ 0 := fun k ↦ by
     rw [hs_eq k]
     exact smul_ne_zero (hα k).ne' (hp0 k)
@@ -642,11 +712,54 @@ theorem bfgs_frequently_norm_lt (hm : 0 < m)
   have : ‖f' (x k)‖ ^ 2 < ε ^ 2 := by nlinarith
   exact lt_of_pow_lt_pow_left₀ 2 hε.le this
 
+/-- **Global convergence of BFGS**, the core of [NW, Theorem 6.5][NW] (Byrd–Nocedal–Yuan): for
+the BFGS method `B k (p k) = -f' (x k)`, `x (k + 1) = x k + α k p k`, `B (k + 1) = B⁺` with
+`s = x (k + 1) - x k` and `y = f' (x (k + 1)) - f' (x k)`, a symmetric positive definite `B 0`,
+Wolfe steps `α k > 0` with `0 < c₁`, `c₂ < 1`, values `f (x k)` bounded below, and a map `f'`
+that is `m`-strongly monotone and `1 / M`-cocoercive on the level set `{y | f y ≤ f (x 0)}`
+([NW, (6.40), (6.41)][NW]), the gradients come arbitrarily close to `0`:
+`liminf ‖f' (x k)‖ = 0`. No differentiability of `f` is needed; `f'` is any map. NW's
+Assumption 6.1 (`f` twice continuously differentiable on a convex level set with
+`m ‖z‖² ≤ ⟪z, ∇²f x z⟫ ≤ M ‖z‖²`) gives both bounds. If a gradient vanishes,
+the method is stationary from then on (`ConvexAnalysis.bfgs_isSymmetric_and_pos`). -/
+theorem bfgs_frequently_norm_lt (hm : 0 < m)
+    (hmono : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ)
+    (hcoco : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
+      ‖f' y - f' z‖ ^ 2 ≤ M * ⟪f' y - f' z, y - z⟫_ℝ)
+    (hbdd : BddBelow (range fun k ↦ f (x k)))
+    (hB0 : (B 0 : E →ₗ[ℝ] E).IsSymmetric) (hB0pd : ∀ z, z ≠ 0 → 0 < ⟪B 0 z, z⟫_ℝ)
+    (hB : ∀ k, B (k + 1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k)))
+    (hp : ∀ k, B k (p k) = -f' (x k)) (hx : ∀ k, x (k + 1) = x k + α k • p k)
+    (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ k in atTop, ‖f' (x k)‖ < ε := by
+  by_cases hg : ∀ k, f' (x k) ≠ 0
+  · exact bfgs_frequently_norm_lt_of_ne hm hmono hcoco hbdd hB0 hB0pd hB hp hx hα hW hc₁ hc₂ hg
+      hε
+  · -- a gradient vanishes at `x K`, and the iterates stay at `x K`
+    push Not at hg
+    obtain ⟨K, hK⟩ := hg
+    have hpd := bfgs_isSymmetric_and_pos hB0 hB0pd hB hp hx hα hW hc₂
+    have hstat : ∀ n, x (K + n) = x K := by
+      intro n
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        have hpk : p (K + n) = 0 := by
+          by_contra hne
+          have := (hpd (K + n)).2.1 _ hne
+          rw [hp, ih, hK, neg_zero, inner_zero_left] at this
+          exact lt_irrefl _ this
+        rw [← add_assoc, hx, hpk, smul_zero, add_zero, ih]
+    refine Filter.frequently_atTop.2 fun a ↦ ⟨K + a, by omega, ?_⟩
+    rw [hstat a, hK, norm_zero]
+    exact hε
+
 /-- **Global convergence of BFGS** [NW, Theorem 6.5][NW]: for `f` with gradient `f'`,
 `m`-strongly convex (`m > 0`) on its level set `{y | f y ≤ f (x 0)}` (which is then convex), with
 `f'` `1 / M`-cocoercive there, the BFGS method from a symmetric positive definite `B 0` with
-Wolfe steps (`0 < c₁`, `c₂ < 1`) and nonzero gradients converges to the minimizer of `f`, which
-exists. NW assume `f` twice continuously differentiable with `m ‖z‖² ≤ ⟪z, ∇²f x z⟫ ≤ M ‖z‖²` on
+Wolfe steps (`0 < c₁`, `c₂ < 1`) converges to the minimizer of `f`, which exists and is unique.
+NW assume `f` twice continuously differentiable with `m ‖z‖² ≤ ⟪z, ∇²f x z⟫ ≤ M ‖z‖²` on
 a convex level set, which gives both hypotheses; here only a gradient is needed. -/
 theorem bfgs_tendsto (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
     (hconv : StrongConvexOn {y | f y ≤ f (x 0)} m f)
@@ -656,8 +769,8 @@ theorem bfgs_tendsto (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
     (hB : ∀ k, B (k + 1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k)))
     (hp : ∀ k, B k (p k) = -f' (x k)) (hx : ∀ k, x (k + 1) = x k + α k • p k)
     (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
-    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) (hg : ∀ k, f' (x k) ≠ 0) :
-    ∃ xs, IsMinOn f univ xs ∧ Tendsto x atTop (𝓝 xs) := by
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
+    ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧ Tendsto x atTop (𝓝 xs) := by
   set S := {y | f y ≤ f (x 0)} with hS
   have hx0 : x 0 ∈ S := le_refl (f (x 0))
   have hgrad : ∀ y, HasGradientWithinAt f (f' y) S y := fun y ↦
@@ -696,9 +809,9 @@ theorem bfgs_tendsto (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
     rintro _ ⟨k, rfl⟩
     exact hmin (mem_univ _)⟩
   have hlim := fun ε (hε : 0 < ε) ↦ bfgs_frequently_norm_lt hm hmono hcoco hbdd hB0 hB0pd hB hp
-    hx hα hW hc₁ hc₂ hg hε
-  have hpd := bfgs_isSymmetric_and_pos hB0 hB0pd hB hp hx hα hW hc₂ hg
-  have hanti := antitone_of_wolfeConditions hx (fun k ↦ (hα k).le) (fun k ↦ (hpd k).2.2) hW
+    hx hα hW hc₁ hc₂ hε
+  have hpd := bfgs_isSymmetric_and_pos hB0 hB0pd hB hp hx hα hW hc₂
+  have hanti := antitone_of_wolfeConditions hx (fun k ↦ (hα k).le) (fun k ↦ (hpd k).2.2.1) hW
     hc₁.le
   have hlev : ∀ k, x k ∈ S := fun k ↦ hanti (Nat.zero_le k)
   -- the values converge
@@ -723,8 +836,17 @@ theorem bfgs_tendsto (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
       nlinarith
     filter_upwards [eventually_ge_atTop K] with k hk
     exact (hanti hk).trans_lt hfK
+  -- the minimizer is unique
+  have huniq : ∀ y, IsMinOn f univ y → y = xs := fun y hy ↦ by
+    have hyS : y ∈ S := (hy (mem_univ xs)).trans (hmin (mem_univ (x 0)))
+    have h := hgrowth xs hxsS y hyS
+    rw [hg0, inner_zero_left, add_zero] at h
+    have h1 : f y ≤ f xs := hy (mem_univ xs)
+    have h2 : ‖y - xs‖ ^ 2 ≤ 0 := by nlinarith
+    exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+      (le_antisymm h2 (sq_nonneg _))))
   -- the iterates converge
-  refine ⟨xs, hmin, tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_tendsto_norm_sq ?_)⟩
+  refine ⟨xs, hmin, huniq, tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_tendsto_norm_sq ?_)⟩
   have hsq : ∀ k, ‖x k - xs‖ ^ 2 ≤ 2 / m * (f (x k) - f xs) := fun k ↦ by
     have h := hgrowth xs hxsS (x k) (hlev k)
     rw [hg0, inner_zero_left, add_zero] at h
@@ -734,28 +856,54 @@ theorem bfgs_tendsto (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
     simpa using (hfval.sub_const (f xs)).const_mul (2 / m)
   exact squeeze_zero (fun k ↦ sq_nonneg _) hsq hT
 
+/-- **Global convergence of BFGS with a Lipschitz gradient on the level set** [NW, Theorem 6.5][NW]:
+for `f` with gradient `f'`, `m`-strongly convex (`m > 0`) on its level set `{y | f y ≤ f (x 0)}`
+with `f'` `L`-Lipschitz there, the BFGS method from a symmetric positive definite `B 0` with
+Wolfe steps converges to the unique minimizer of `f`. The two bounds give the cocoercivity
+`‖f' y - f' z‖² ≤ (L² / m) ⟪f' y - f' z, y - z⟫` on the level set; NW's Hessian bounds (6.39)
+give both, with `L = M`. -/
+theorem bfgs_tendsto_of_lipschitzOn (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
+    (hconv : StrongConvexOn {y | f y ≤ f (x 0)} m f) {L : ℝ}
+    (hL : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → ‖f' y - f' z‖ ≤ L * ‖y - z‖)
+    (hB0 : (B 0 : E →ₗ[ℝ] E).IsSymmetric) (hB0pd : ∀ z, z ≠ 0 → 0 < ⟪B 0 z, z⟫_ℝ)
+    (hB : ∀ k, B (k + 1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k)))
+    (hp : ∀ k, B k (p k) = -f' (x k)) (hx : ∀ k, x (k + 1) = x k + α k • p k)
+    (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
+    ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧ Tendsto x atTop (𝓝 xs) := by
+  refine bfgs_tendsto (M := L ^ 2 / m) hf' hm hconv (fun y z hy hz ↦ ?_) hB0 hB0pd hB hp hx hα hW
+    hc₁ hc₂
+  have hmono := StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hconv hy hz
+    (HasGradientAt.hasGradientWithinAt (hf' y)) (HasGradientAt.hasGradientWithinAt (hf' z))
+  rw [real_inner_comm] at hmono
+  have h1 : ‖f' y - f' z‖ ^ 2 ≤ L ^ 2 * ‖y - z‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hL y z hy hz) 2
+  have h2 : L ^ 2 * ‖y - z‖ ^ 2 = L ^ 2 / m * (m * ‖y - z‖ ^ 2) := by
+    field_simp
+  rw [h2] at h1
+  exact h1.trans (mul_le_mul_of_nonneg_left hmono (by positivity))
+
 /-- **Global convergence of BFGS for strongly convex functions with a Lipschitz gradient** (the
 case of [NW, Theorem 6.5][NW] where the Hessian bounds hold on the whole space): for `f`
 `m`-strongly convex on `E` (`m > 0`) with an `L`-Lipschitz gradient, the BFGS method from a
-symmetric positive definite `B 0` with Wolfe steps and nonzero gradients converges to the
-minimizer of `f`. The cocoercivity of `f'` comes from the Baillon–Haddad theorem
-(`ConvexAnalysis.norm_sub_sq_le_mul_inner`). -/
+symmetric positive definite `B 0` with Wolfe steps converges to the unique minimizer of `f`. -/
 theorem bfgs_tendsto_of_strongConvexOn (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
     (hf : StrongConvexOn univ m f) {L : ℝ} (hL : ∀ y z, ‖f' y - f' z‖ ≤ L * ‖y - z‖)
     (hB0 : (B 0 : E →ₗ[ℝ] E).IsSymmetric) (hB0pd : ∀ z, z ≠ 0 → 0 < ⟪B 0 z, z⟫_ℝ)
     (hB : ∀ k, B (k + 1) = bfgsUpdate (B k) (x (k + 1) - x k) (f' (x (k + 1)) - f' (x k)))
     (hp : ∀ k, B k (p k) = -f' (x k)) (hx : ∀ k, x (k + 1) = x k + α k • p k)
     (hα : ∀ k, 0 < α k) (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k))
-    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) (hg : ∀ k, f' (x k) ≠ 0) :
-    ∃ xs, IsMinOn f univ xs ∧ Tendsto x atTop (𝓝 xs) := by
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
+    ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧ Tendsto x atTop (𝓝 xs) := by
   have hcvx : ConvexOn ℝ univ f := UniformConvexOn.convexOn hf fun r ↦ by
     simp only [Pi.zero_apply]
     positivity
   have hS : StrongConvexOn {y | f y ≤ f (x 0)} m f :=
     ⟨by simpa using hcvx.convex_le (f (x 0)),
       fun a _ b _ s t hs ht hst ↦ hf.2 (mem_univ a) (mem_univ b) hs ht hst⟩
-  exact bfgs_tendsto hf' hm hS (fun y z _ _ ↦ norm_sub_sq_le_mul_inner hcvx hf' hL y z) hB0 hB0pd
-    hB hp hx hα hW hc₁ hc₂ hg
+  exact bfgs_tendsto_of_lipschitzOn hf' hm hS (fun y z _ _ ↦ hL y z) hB0 hB0pd hB hp hx hα hW hc₁
+    hc₂
 
 end Convergence
 
@@ -783,6 +931,25 @@ private theorem isLittleO_apply_sub (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
     (fun k ↦ G (x k) - A (x k - xs)) =o[atTop] fun k ↦ x k - xs := by
   have := hG.isLittleO.comp_tendsto hlim
   simpa [Function.comp_def, hGxs] using this
+
+omit [NormedSpace ℝ E] in
+/-- Superlinear convergence `x (k + 1) - x⋆ = o(x k - x⋆)` implies `x k → x⋆`: eventually
+`‖x (k + 1) - x⋆‖ ≤ ‖x k - x⋆‖ / 2`. -/
+theorem tendsto_of_isLittleO_sub (hsup : (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) :
+    Tendsto x atTop (𝓝 xs) := by
+  obtain ⟨K, hK⟩ := eventually_atTop.1 (hsup.def (by norm_num : (0 : ℝ) < 1 / 2))
+  have hgeom : ∀ n, ‖x (n + K) - xs‖ ≤ (1 / 2) ^ n * ‖x K - xs‖ := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [show n + 1 + K = n + K + 1 by ring, pow_succ]
+      have := hK (n + K) (Nat.le_add_left K n)
+      nlinarith [norm_nonneg (x (n + K) - xs)]
+  refine tendsto_sub_nhds_zero_iff.1 ((tendsto_add_atTop_iff_nat K).1 ?_)
+  refine squeeze_zero_norm hgeom ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num)).mul_const ‖x K - xs‖
 
 /-- **Dennis–Moré, sufficiency** ([NW, Theorem 3.7][NW], the direction "(3.36) ⇒ superlinear"):
 for the iteration `x (k + 1) = x k + p k` with `B k (p k) = -G (x k)`, converging to a zero `x⋆`
@@ -827,13 +994,13 @@ theorem isLittleO_sub_of_dennisMore (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
 /-- **Dennis–Moré, necessity** ([NW, Theorem 3.7][NW], the direction "superlinear ⇒ (3.36)"):
 for the iteration `x (k + 1) = x k + p k` with `B k (p k) = -G (x k)`, converging superlinearly
 to a zero `x⋆` of `G` at which `G` has the derivative `A`, `(B k - A) (p k) = o(‖p k‖)`. No
-condition on `A` is needed in this direction. -/
+condition on `A` is needed in this direction, and the convergence `x k → x⋆` follows from the
+superlinear rate (`ConvexAnalysis.tendsto_of_isLittleO_sub`). -/
 theorem dennisMore_of_isLittleO_sub (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
     (hx : ∀ k, x (k + 1) = x k + p k) (hB : ∀ k, B k (p k) = -G (x k))
-    (hlim : Tendsto x atTop (𝓝 xs))
     (hsup : (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) :
     (fun k ↦ (B k - A) (p k)) =o[atTop] p := by
-  have hR := isLittleO_apply_sub hG hGxs hlim
+  have hR := isLittleO_apply_sub hG hGxs (tendsto_of_isLittleO_sub hsup)
   -- `x k - x⋆ = O(p k)`
   have hep : (fun k ↦ x k - xs) =O[atTop] p := by
     rw [isBigO_iff]
@@ -866,18 +1033,19 @@ theorem isLittleO_sub_iff_dennisMore (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
     (hlim : Tendsto x atTop (𝓝 xs)) {μ : ℝ} (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ≤ ‖A v‖) :
     ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔
       (fun k ↦ (B k - A) (p k)) =o[atTop] p :=
-  ⟨dennisMore_of_isLittleO_sub hG hGxs hx hB hlim,
+  ⟨dennisMore_of_isLittleO_sub hG hGxs hx hB,
     isLittleO_sub_of_dennisMore hG hGxs hx hB hlim hμ hA⟩
 
 /-- **The Dennis–Moré characterization in finite dimension** [NW, Theorem 3.7][NW]: as
 `isLittleO_sub_iff_dennisMore`, for an injective derivative `A` on a finite-dimensional space
 (for instance a positive definite Hessian `∇²f x⋆`, as in NW). -/
-theorem isLittleO_sub_iff_dennisMore_of_injective [FiniteDimensional ℝ E]
+theorem isLittleO_sub_iff_dennisMore_of_injective [ProperSpace E]
     (hG : HasFDerivAt G A xs) (hGxs : G xs = 0) (hx : ∀ k, x (k + 1) = x k + p k)
     (hB : ∀ k, B k (p k) = -G (x k)) (hlim : Tendsto x atTop (𝓝 xs))
     (hA : Function.Injective A) :
     ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔
       (fun k ↦ (B k - A) (p k)) =o[atTop] p := by
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_locallyCompactSpace ℝ
   obtain ⟨K, hK, hAK⟩ := (LinearMap.injective_iff_antilipschitz (A : E →ₗ[ℝ] F)).1 hA
   have hK' : (0 : ℝ) < K := hK
   refine isLittleO_sub_iff_dennisMore hG hGxs hx hB hlim (inv_pos.2 hK') fun v ↦ ?_

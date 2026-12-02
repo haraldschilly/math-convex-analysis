@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.Algorithms
 public import ConvexAnalysis.Fejer
+public import ConvexAnalysis.LineSearch
 public import ConvexAnalysis.SmoothConvex
 
 /-!
@@ -775,14 +776,18 @@ theorem gradientDescent_rate_of_mul_lt_two (hf : ConvexOn ℝ univ f)
 
 /-- Along gradient descent with a step `γ ∈ (0, 2 / L)`, the squared gradient norms are summable
 when `f` is bounded below ((1.2.20) in [Nesterov, Section 1.2.3][Nesterov]). No convexity is
-needed. -/
+needed. The steps are Armijo steps with `c₁ = 1 - γ L / 2`
+(`ConvexAnalysis.summable_norm_sq_of_armijoCondition`). -/
 theorem gradientDescent_summable_norm_sq (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ : 0 < γ) (hγL : γ * L < 2)
     (hx : ∀ k, x (k + 1) = x k - γ • f' (x k)) {m : ℝ} (hm : ∀ y, m ≤ f y) :
-    Summable fun k ↦ ‖f' (x k)‖ ^ 2 := by
-  refine summable_of_mul_le_sub (a := fun k ↦ f (x k) - m) (c := γ * (1 - γ * L / 2))
-    (mul_pos hγ (by linarith)) (fun k ↦ sq_nonneg _) (fun k ↦ sub_nonneg.2 (hm _)) fun k ↦ ?_
-  linarith [gradientDescent_le_sub hf' hL hx k]
+    Summable fun k ↦ ‖f' (x k)‖ ^ 2 :=
+  summable_norm_sq_of_armijoCondition (f := f) (c₁ := 1 - γ * L / 2) (α := fun _ ↦ γ)
+    (by linarith) hγ
+    (fun _ ↦ le_rfl) (fun k ↦ armijoCondition_neg_iff.2 (by
+      have := gradientDescent_le_sub hf' hL hx k
+      rw [← hx k]
+      linarith)) hx ⟨m, by rintro _ ⟨k, rfl⟩; exact hm _⟩
 
 /-- Along gradient descent with a step `γ ∈ (0, 2 / L)`, the gradients tend to `0` when `f` is
 bounded below ((1.2.21) in [Nesterov, Section 1.2.3][Nesterov]). No convexity is needed. -/

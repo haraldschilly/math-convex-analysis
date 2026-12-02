@@ -41,11 +41,17 @@ into global convergence.
   steps, values bounded below and a gradient that is Lipschitz on the level set;
   `ConvexAnalysis.tendsto_gradient_of_wolfeConditions`: `f' (x k) → 0` if the angle between
   `p k` and `-f' (x k)` stays away from `90°` [NW, (3.17), (3.18)][NW].
-* `ConvexAnalysis.steepestDescent_armijo_summable`: **steepest descent with Armijo
-  backtracking**, `∑ ‖f' (x k)‖² < ∞` and `f' (x k) → 0` for `f` bounded below along the
-  iterates with an `L`-Lipschitz gradient; `ConvexAnalysis.steepestDescent_armijo_rate`: the
-  rate `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² / (2 (N + 1) min τ (2 β (1 - c₁) / L))` for convex `f`
-  and `1/2 ≤ c₁ < 1`, derived from `ConvexAnalysis.ista_rate_of_descent` with `g = 0`.
+* `ConvexAnalysis.summable_norm_sq_of_armijoCondition`: **steepest descent with Armijo steps**
+  bounded below gives `∑ ‖f' (x k)‖² < ∞` for values bounded below, with no differentiability;
+  `ConvexAnalysis.steepestDescent_armijo_summable`: with Armijo backtracking and an `L`-Lipschitz
+  gradient, `∑ ‖f' (x k)‖² < ∞` and `f' (x k) → 0`.
+* `ConvexAnalysis.steepestDescent_armijo_mul_sub_le`,
+  `ConvexAnalysis.steepestDescent_armijo_rate_of_le`: the **rate `O(1 / k)` of steepest descent
+  with Armijo steps** for convex `f` and every `c₁ > 0`, for steps at most `τ`:
+  `(2 ∑_{k ≤ N} α k + τ / c₁) (f (x (N + 1)) - f y) ≤ ‖x 0 - y‖² + τ / c₁ (f (x 0) - f y)`;
+  `ConvexAnalysis.steepestDescent_armijo_rate`: for `1/2 ≤ c₁ < 1` the bound
+  `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² / (2 (N + 1) min τ (2 β (1 - c₁) / L))`, derived from
+  `ConvexAnalysis.ista_rate_of_descent` with `g = 0`.
 
 ## Implementation notes
 
@@ -56,19 +62,23 @@ a Lipschitz bound on `f'`. Backtracking is `ConvexAnalysis.backtrack` of
 `AcceleratedVariants.lean`, with the trial steps `σ k` as hypotheses (a fixed `τ`, or the
 previous step), as in `ConvexAnalysis.ista_rate_backtrack_of_trial`; NW's contraction factor `ρ`
 is `β` here, and NW's `ᾱ` is `σ k`. NW write `cos θ k = -⟪∇f k, p k⟫ / (‖∇f k‖ ‖p k‖)`
-[NW, (3.12)][NW]; the statements use `⟪f' (x k), p k⟫² / ‖p k‖²`, which is `cos² θ k ‖f' (x k)‖²` and needs no
-division by `‖f' (x k)‖`.
+[NW, (3.12)][NW]; the statements use `⟪f' (x k), p k⟫² / ‖p k‖²`, which is
+`cos² θ k ‖f' (x k)‖²` and needs no division by `‖f' (x k)‖`.
 
-Relative to NW: Lemma 3.1 is proved for `c₁ < 1`, `c₁ < c₂` (NW: `c₁ < c₂ < 1`), and a single
-strong Wolfe step needs no continuity of the gradient (the step is a minimizer of
-`f (x + t p) - c₁ t ⟪f' x, p⟫` on an interval, where its derivative vanishes); Theorem 3.2 needs
-the values bounded below only along the iterates and `f'` Lipschitz only on the level set
-`{y | f y ≤ f (x 0)}` (NW: `f` bounded below, `C¹` with a Lipschitz gradient on an open
-neighbourhood of it). The rate of steepest descent with backtracking needs `c₁ ≥ 1/2`, where the
-Armijo condition along `-f' x` implies Beck's sufficient decrease condition; for smaller `c₁`
-the rate `O(1 / k)` holds with a different proof (bounded level sets), which is not formalized.
-The rates of steepest descent with exact line searches on quadratics [NW, Theorems 3.3, 3.4][NW]
-are not formalized either.
+Relative to NW: Lemma 3.1 is proved for `c₁ < 1`, `c₁ ≤ c₂` for a single step and `c₁ < c₂` for
+an interval (NW: `c₁ < c₂ < 1`), and a single strong Wolfe step needs no continuity of the
+gradient (the step is a minimizer of `f (x + t p) - c₁ t ⟪f' x, p⟫` on an interval, where its
+derivative vanishes); Theorem 3.2 needs the values bounded below only along the iterates and `f'`
+Lipschitz only on the level set `{y | f y ≤ f (x 0)}` (NW: `f` bounded below, `C¹` with a
+Lipschitz gradient on an open neighbourhood of it). The rate of steepest descent with Armijo
+steps holds for every `c₁ > 0` with an extra term `τ / c₁ (f (x 0) - f y)`; for `c₁ ≥ 1/2` the
+Armijo condition along `-f' x` implies Beck's sufficient decrease condition and gives the bound
+without it. Constant steps `γ < 2 / L` are Armijo steps with `c₁ = 1 - γ L / 2`; the library's
+`ConvexAnalysis.gradientDescent_summable_norm_sq` is derived from
+`ConvexAnalysis.summable_norm_sq_of_armijoCondition`, and `ConvexAnalysis.gradientDescent_rate`
+and `ConvexAnalysis.gradientDescent_rate_of_mul_lt_two` give the rates of constant steps. The
+rates of steepest descent with exact line searches, on quadratics [NW, Theorem 3.3][NW] and near
+a nondegenerate minimizer [NW, Theorem 3.4][NW], are not formalized.
 
 Mathlib has no line search, Armijo or Wolfe conditions and no Zoutendijk theorem, and no open
 Mathlib PR proposes them (searched on 2026-12-02 for Wolfe, Armijo, line search, Zoutendijk,
@@ -77,7 +87,8 @@ steepest descent, descent direction). optlib and ReasBook have no line search ei
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Chapter 3
-  ((3.4)–(3.7), (3.12), (3.17), (3.18), Lemma 3.1, Theorem 3.2, Algorithm 3.1).
+  ((3.4)–(3.7), (3.12), (3.17), (3.18), Lemma 3.1, Theorem 3.2, Algorithm 3.1, Theorems 3.3
+  and 3.4).
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 10.21.
 
 ## Tags
@@ -138,7 +149,8 @@ theorem ArmijoCondition.le (h : ArmijoCondition f f' c₁ x p α) (hc₁ : 0 ≤
   exact h.trans (by linarith)
 
 /-- The derivative of `f` along the ray `t ↦ x + t p` is `⟪f' (x + t p), p⟫`. -/
-theorem hasDerivAt_apply_add_smul {g : H} {t : ℝ} (hf : HasGradientAt f g (x + t • p)) :
+theorem HasGradientAt.hasDerivAt_apply_add_smul {g : H} {t : ℝ}
+    (hf : HasGradientAt f g (x + t • p)) :
     HasDerivAt (fun t : ℝ ↦ f (x + t • p)) ⟪g, p⟫_ℝ t := by
   have h1 : HasDerivAt (fun t : ℝ ↦ x + t • p) p t := by
     simpa using ((hasDerivAt_id t).smul_const p).const_add x
@@ -161,7 +173,7 @@ theorem exists_forall_armijoCondition (hf : HasGradientAt f (f' x) x) (hc₁ : c
     ∃ δ > 0, ∀ α, 0 < α → α ≤ δ → ArmijoCondition f f' c₁ x p α := by
   set g := ⟪f' x, p⟫_ℝ
   have hd : HasDerivAt (fun t : ℝ ↦ f (x + t • p)) g 0 :=
-    hasDerivAt_apply_add_smul (by simpa using hf)
+    HasGradientAt.hasDerivAt_apply_add_smul (by simpa using hf)
   have hε : 0 < (1 - c₁) * -g := mul_pos (by linarith) (by linarith)
   obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 ((hasDerivAt_iff_isLittleO.1 hd).def hε)
   refine ⟨δ / 2, half_pos hδ, fun α hα hαδ ↦ ?_⟩
@@ -188,10 +200,13 @@ theorem armijoCondition_backtrack (hf : HasGradientAt f (f' x) x) (hc₁ : c₁ 
   obtain ⟨h1, h2, h3⟩ := backtrack_spec hs hβ0 hβ1 hδ h
   exact ⟨h1, (lt_min hs (mul_pos hβ0 hδ)).trans_le h2, h3⟩
 
-/-- Along the ray of a descent direction, the Armijo line `f x + c₁ t ⟪f' x, p⟫` meets the
-graph of `f` at a step where the derivative is `c₁ ⟪f' x, p⟫` and the Armijo condition holds
-strictly: the step `α''` of the proof of [NW, Lemma 3.1][NW], found here as a minimizer of
-`f (x + t p) - f x - c₁ t ⟪f' x, p⟫` on an interval. -/
+/-- Along the ray of a descent direction, if `f` is bounded below on it, there is a step `α > 0`
+at which the graph of `t ↦ f (x + t p)` lies strictly below the Armijo line
+`t ↦ f x + c₁ t ⟪f' x, p⟫` and its tangent is parallel to it, `⟪f' (x + α p), p⟫ = c₁ ⟪f' x, p⟫`.
+This plays the role of the step `α''` of the proof of [NW, Lemma 3.1][NW] (there found by the
+mean value theorem before the first intersection with the line); here it is a minimizer of
+`f (x + t p) - f x - c₁ t ⟪f' x, p⟫` on an interval `[0, T]` at whose end the function is
+positive. -/
 theorem exists_armijo_lt_and_inner_eq (hf : ∀ t : ℝ, 0 ≤ t → HasGradientAt f (f' (x + t • p))
     (x + t • p)) (hbdd : BddBelow ((fun t : ℝ ↦ f (x + t • p)) '' Ioi 0)) (hc₁ : 0 < c₁)
     (hc₁1 : c₁ < 1) (hp : ⟪f' x, p⟫_ℝ < 0) :
@@ -203,7 +218,7 @@ theorem exists_armijo_lt_and_inner_eq (hf : ∀ t : ℝ, 0 ≤ t → HasGradient
     intro t ht
     have h3 : HasDerivAt (fun t : ℝ ↦ c₁ * t * g) (c₁ * g) t := by
       simpa using ((hasDerivAt_id t).const_mul c₁).mul_const g
-    exact ((hasDerivAt_apply_add_smul (hf t ht)).sub_const (f x)).sub h3
+    exact ((HasGradientAt.hasDerivAt_apply_add_smul (hf t ht)).sub_const (f x)).sub h3
   have hh0 : h 0 = 0 := by simp [h]
   -- `h` is negative at some `δ > 0`
   obtain ⟨δ, hδ, hδh⟩ := exists_forall_armijoCondition (f' := f') (hf 0 le_rfl |> fun h ↦ by
@@ -250,23 +265,24 @@ theorem exists_armijo_lt_and_inner_eq (hf : ∀ t : ℝ, 0 ≤ t → HasGradient
 
 /-- **Existence of strong Wolfe steps** [NW, Lemma 3.1][NW]: if `f` has gradients `f'` along the
 ray `{x + t p | t ≥ 0}`, is bounded below on it, `p` is a descent direction and `0 < c₁ < 1`,
-`c₁ < c₂`, then some step `α > 0` satisfies the strong Wolfe conditions (and so the Wolfe
+`c₁ ≤ c₂`, then some step `α > 0` satisfies the strong Wolfe conditions (and so the Wolfe
 conditions, `StrongWolfeConditions.wolfeConditions`). No continuity of the gradient is needed for
-a single step; NW assume `f` continuously differentiable and `c₂ < 1`. -/
+a single step; NW assume `f` continuously differentiable and `c₁ < c₂ < 1`. -/
 theorem exists_strongWolfeConditions (hf : ∀ t : ℝ, 0 ≤ t → HasGradientAt f (f' (x + t • p))
     (x + t • p)) (hbdd : BddBelow ((fun t : ℝ ↦ f (x + t • p)) '' Ioi 0)) (hc₁ : 0 < c₁)
-    (hc₁1 : c₁ < 1) (hc₁₂ : c₁ < c₂) (hp : ⟪f' x, p⟫_ℝ < 0) :
+    (hc₁1 : c₁ < 1) (hc₁₂ : c₁ ≤ c₂) (hp : ⟪f' x, p⟫_ℝ < 0) :
     ∃ α > 0, StrongWolfeConditions f f' c₁ c₂ x p α := by
   obtain ⟨α, hα, h1, h2⟩ := exists_armijo_lt_and_inner_eq hf hbdd hc₁ hc₁1 hp
   refine ⟨α, hα, h1.le, ?_⟩
   rw [h2, abs_mul, abs_of_pos hc₁]
-  exact mul_le_mul_of_nonneg_right hc₁₂.le (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right hc₁₂ (abs_nonneg _)
 
-/-- **Intervals of strong Wolfe steps** [NW, Lemma 3.1][NW]: if moreover the gradient is
-continuous along the ray, then a whole interval `(a, b)` of steps, `0 < a < b`, satisfies the
+/-- **Intervals of strong Wolfe steps** [NW, Lemma 3.1][NW]: if moreover the slope
+`t ↦ ⟪f' (x + t p), p⟫` is continuous on `(0, ∞)` (for instance, `f'` continuous), then a whole
+interval `(a, b)` of steps, `0 < a < b`, satisfies the
 strong Wolfe conditions, and so the Wolfe conditions. -/
 theorem exists_Ioo_strongWolfeConditions (hf : ∀ t : ℝ, 0 ≤ t → HasGradientAt f (f' (x + t • p))
-    (x + t • p)) (hcont : ContinuousOn (fun t : ℝ ↦ f' (x + t • p)) (Ioi 0))
+    (x + t • p)) (hcont : ContinuousOn (fun t : ℝ ↦ ⟪f' (x + t • p), p⟫_ℝ) (Ioi 0))
     (hbdd : BddBelow ((fun t : ℝ ↦ f (x + t • p)) '' Ioi 0)) (hc₁ : 0 < c₁) (hc₁1 : c₁ < 1)
     (hc₁₂ : c₁ < c₂) (hp : ⟪f' x, p⟫_ℝ < 0) :
     ∃ a b, 0 < a ∧ a < b ∧ ∀ α ∈ Ioo a b, StrongWolfeConditions f f' c₁ c₂ x p α := by
@@ -274,9 +290,9 @@ theorem exists_Ioo_strongWolfeConditions (hf : ∀ t : ℝ, 0 ≤ t → HasGradi
   obtain ⟨α, hα, h1, h2⟩ := exists_armijo_lt_and_inner_eq hf hbdd hc₁ hc₁1 hp
   -- both conditions hold strictly at `α`, and the functions involved are continuous there
   have hc1 : ContinuousAt (fun t : ℝ ↦ f (x + t • p) - (f x + c₁ * t * g)) α :=
-    ((hasDerivAt_apply_add_smul (hf α hα.le)).continuousAt).sub (by fun_prop)
+    ((HasGradientAt.hasDerivAt_apply_add_smul (hf α hα.le)).continuousAt).sub (by fun_prop)
   have hc2 : ContinuousAt (fun t : ℝ ↦ |⟪f' (x + t • p), p⟫_ℝ|) α :=
-    (((hcont.continuousAt (Ioi_mem_nhds hα)).inner continuousAt_const)).abs
+    (hcont.continuousAt (Ioi_mem_nhds hα)).abs
   have hlt : |⟪f' (x + α • p), p⟫_ℝ| < c₂ * |g| := by
     rw [h2, abs_mul, abs_of_pos hc₁]
     exact mul_lt_mul_of_pos_right hc₁₂ (abs_pos.2 hp.ne)
@@ -350,16 +366,17 @@ theorem WolfeConditions.mul_inner_sq_div_le {x p : H} {α : ℝ}
     _ ≤ L * (f x - f (x + α • p)) := mul_le_mul_of_nonneg_left harm hL0.le
 
 omit [CompleteSpace H] in
-/-- Along a line search method with Wolfe steps `α k ≥ 0` along descent directions and `c₁ ≥ 0`,
-the iterates stay in the level set `{y | f y ≤ f (x 0)}`, and the values decrease. -/
+/-- Along a line search method with Wolfe steps `α k ≥ 0` along directions with
+`⟪f' (x k), p k⟫ ≤ 0` and `c₁ ≥ 0`, the iterates stay in the level set `{y | f y ≤ f (x 0)}`, and
+the values decrease. -/
 theorem antitone_of_wolfeConditions {x p : ℕ → H} {α : ℕ → ℝ}
     (hx : ∀ k, x (k + 1) = x k + α k • p k) (hα : ∀ k, 0 ≤ α k)
-    (hp : ∀ k, ⟪f' (x k), p k⟫_ℝ < 0)
+    (hp : ∀ k, ⟪f' (x k), p k⟫_ℝ ≤ 0)
     (hW : ∀ k, WolfeConditions f f' c₁ c₂ (x k) (p k) (α k)) (hc₁ : 0 ≤ c₁) :
     Antitone (fun k ↦ f (x k)) :=
   antitone_nat_of_succ_le fun k ↦ by
     rw [hx k]
-    exact (hW k).1.le hc₁ (hα k) (hp k).le
+    exact (hW k).1.le hc₁ (hα k) (hp k)
 
 omit [CompleteSpace H] in
 /-- **Zoutendijk's theorem** [NW, Theorem 3.2][NW]: for a line search method
@@ -378,7 +395,7 @@ theorem summable_inner_sq_div_norm_sq_of_wolfeConditions {x p : ℕ → H} {α :
     (hbdd : BddBelow (range fun k ↦ f (x k))) :
     Summable fun k ↦ ⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2 := by
   obtain ⟨m, hm⟩ := hbdd
-  have hanti := antitone_of_wolfeConditions hx hα hp hW hc₁.le
+  have hanti := antitone_of_wolfeConditions hx hα (fun k ↦ (hp k).le) hW hc₁.le
   have hstep : ∀ k, c₁ * (1 - c₂) * (⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2) ≤
       L * (f (x k) - f (x (k + 1))) ∧ 0 < L := fun k ↦ by
     have hLk := hL (x (k + 1)) (x k) (hanti (Nat.zero_le _)) (hanti (Nat.zero_le _))
@@ -418,9 +435,96 @@ theorem tendsto_gradient_of_wolfeConditions {x p : ℕ → H} {α : ℕ → ℝ}
 
 end Zoutendijk
 
-/-! ### Steepest descent with Armijo backtracking -/
+/-! ### Steepest descent with Armijo steps -/
 
 section SteepestDescent
+
+omit [CompleteSpace H] in
+/-- The Armijo condition along the steepest descent direction `-f' x`:
+`f (x - α f' x) ≤ f x - c₁ α ‖f' x‖²`. -/
+theorem armijoCondition_neg_iff {x : H} {α : ℝ} :
+    ArmijoCondition f f' c₁ x (-f' x) α ↔ f (x - α • f' x) ≤ f x - c₁ * α * ‖f' x‖ ^ 2 := by
+  rw [ArmijoCondition, smul_neg, ← sub_eq_add_neg, inner_neg_right, real_inner_self_eq_norm_sq,
+    mul_neg, ← sub_eq_add_neg]
+
+omit [CompleteSpace H] in
+/-- **Steepest descent with Armijo steps bounded below**: if `x (k + 1) = x k - α k f' (x k)`,
+every step satisfies the Armijo condition along `-f' (x k)` with `c₁ > 0`, the steps satisfy
+`α k ≥ ℓ > 0` and the values `f (x k)` are bounded below, then `∑ ‖f' (x k)‖² < ∞`. No
+differentiability or convexity is needed; `f'` is any map. This covers backtracking
+(`ConvexAnalysis.steepestDescent_armijo_summable`) and constant steps `γ < 2 / L`, which satisfy
+the Armijo condition with `c₁ = 1 - γ L / 2` (`ConvexAnalysis.gradientDescent_summable_norm_sq`). -/
+theorem summable_norm_sq_of_armijoCondition {x : ℕ → H} {α : ℕ → ℝ} {ℓ : ℝ} (hc₁ : 0 < c₁)
+    (hℓ : 0 < ℓ) (hα : ∀ k, ℓ ≤ α k)
+    (hA : ∀ k, ArmijoCondition f f' c₁ (x k) (-f' (x k)) (α k))
+    (hx : ∀ k, x (k + 1) = x k - α k • f' (x k)) (hbdd : BddBelow (range fun k ↦ f (x k))) :
+    Summable fun k ↦ ‖f' (x k)‖ ^ 2 := by
+  obtain ⟨m, hm⟩ := hbdd
+  refine summable_of_mul_le_sub (a := fun k ↦ f (x k) - m) (c := c₁ * ℓ) (mul_pos hc₁ hℓ)
+    (fun k ↦ sq_nonneg _) (fun k ↦ sub_nonneg.2 (hm ⟨k, rfl⟩)) fun k ↦ ?_
+  have h := armijoCondition_neg_iff.1 (hA k)
+  rw [← hx k] at h
+  nlinarith [mul_le_mul_of_nonneg_right (hα k) (mul_nonneg hc₁.le (sq_nonneg ‖f' (x k)‖))]
+
+/-- **The rate of steepest descent with Armijo steps** for convex `f`, for every `c₁ > 0`: if
+`x (k + 1) = x k - α k f' (x k)` with steps `0 ≤ α k ≤ τ` that satisfy the Armijo condition
+along `-f' (x k)`, then for every `y`
+`(2 ∑_{k ≤ N} α k + τ / c₁) (f (x (N + 1)) - f y) ≤ ‖x 0 - y‖² + τ / c₁ (f (x 0) - f y)`.
+The proof adds the gradient inequality of `f` at `x k` to the expansion of `‖x (k + 1) - y‖²`,
+and bounds the term `α k² ‖f' (x k)‖²` by the decrease `(τ / c₁) (f (x k) - f (x (k + 1)))`
+that the Armijo condition gives. -/
+theorem steepestDescent_armijo_mul_sub_le (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hc₁ : 0 < c₁) {τ : ℝ} {α : ℕ → ℝ} {x : ℕ → H}
+    (hα : ∀ k, 0 ≤ α k) (hατ : ∀ k, α k ≤ τ)
+    (hA : ∀ k, ArmijoCondition f f' c₁ (x k) (-f' (x k)) (α k))
+    (hx : ∀ k, x (k + 1) = x k - α k • f' (x k)) (y : H) (N : ℕ) :
+    (2 * ∑ k ∈ Finset.range (N + 1), α k + τ / c₁) * (f (x (N + 1)) - f y) ≤
+      ‖x 0 - y‖ ^ 2 + τ / c₁ * (f (x 0) - f y) := by
+  have hdec : ∀ k, c₁ * α k * ‖f' (x k)‖ ^ 2 ≤ f (x k) - f (x (k + 1)) := fun k ↦ by
+    have h := armijoCondition_neg_iff.1 (hA k)
+    rw [← hx k] at h
+    linarith
+  have hanti : Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
+    have := hdec k
+    nlinarith [mul_nonneg (mul_nonneg hc₁.le (hα k)) (sq_nonneg ‖f' (x k)‖)]
+  -- one step
+  have hstep : ∀ k, 2 * α k * (f (x k) - f y) ≤ ‖x k - y‖ ^ 2 - ‖x (k + 1) - y‖ ^ 2 +
+      τ / c₁ * (f (x k) - f (x (k + 1))) := fun k ↦ by
+    have hg := ConvexOn.add_hasGradientAt_le hf (mem_univ (x k)) (mem_univ y) (hf' (x k))
+    have hn : ‖x (k + 1) - y‖ ^ 2 = ‖x k - y‖ ^ 2 - 2 * α k * ⟪f' (x k), x k - y⟫_ℝ +
+        α k ^ 2 * ‖f' (x k)‖ ^ 2 := by
+      rw [hx k, show x k - α k • f' (x k) - y = (x k - y) - α k • f' (x k) by abel,
+        norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_of_nonneg (hα k),
+        real_inner_comm]
+      ring
+    have hy : f (x k) - f y ≤ ⟪f' (x k), x k - y⟫_ℝ := by
+      have e : ⟪f' (x k), y - x k⟫_ℝ = -⟪f' (x k), x k - y⟫_ℝ := by
+        rw [← inner_neg_right, neg_sub]
+      linarith
+    have hsq : α k ^ 2 * ‖f' (x k)‖ ^ 2 ≤ τ / c₁ * (f (x k) - f (x (k + 1))) := by
+      have h1 : α k ^ 2 * ‖f' (x k)‖ ^ 2 ≤ α k / c₁ * (f (x k) - f (x (k + 1))) := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ hc₁]
+        nlinarith [mul_le_mul_of_nonneg_left (hdec k) (hα k)]
+      refine h1.trans (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right (hατ k) hc₁.le) ?_)
+      nlinarith [mul_nonneg (mul_nonneg hc₁.le (hα k)) (sq_nonneg ‖f' (x k)‖), hdec k]
+    nlinarith [mul_le_mul_of_nonneg_left hy (by linarith [hα k] : (0 : ℝ) ≤ 2 * α k)]
+  -- summed
+  have hsum : ∀ n, ∑ k ∈ Finset.range n, 2 * α k * (f (x k) - f y) + ‖x n - y‖ ^ 2 ≤
+      ‖x 0 - y‖ ^ 2 + τ / c₁ * (f (x 0) - f (x n)) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      linarith [hstep n]
+  have hlow : (2 * ∑ k ∈ Finset.range (N + 1), α k) * (f (x (N + 1)) - f y) ≤
+      ∑ k ∈ Finset.range (N + 1), 2 * α k * (f (x k) - f y) := by
+    rw [Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_le_sum fun k hk ↦ ?_
+    have hk : f (x (N + 1)) ≤ f (x k) :=
+      hanti ((Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)).trans (Nat.le_succ N))
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_right hk (f y)) (by linarith [hα k])
+  nlinarith [hsum (N + 1), sq_nonneg ‖x (N + 1) - y‖]
 
 /-- Under an `L`-Lipschitz gradient, the Armijo condition holds for every step `α ≥ 0` with
 `α L ‖p‖² ≤ 2 (1 - c₁) (-⟪f' x, p⟫)`, by the descent lemma. -/
@@ -471,8 +575,8 @@ theorem steepestDescent_armijo_le (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 :
     f (x (k + 1)) ≤ f (x k) - c₁ * min τ (2 * β * (1 - c₁) / L) * ‖f' (x k)‖ ^ 2 := by
   obtain ⟨h1, h2, -⟩ := armijoCondition_backtrack_neg hf' hL0 hL hc₁ hτ hβ0 hβ1 (hσ k) (x k)
   rw [← hα k] at h1 h2
-  unfold ArmijoCondition at h1
-  rw [smul_neg, ← sub_eq_add_neg, ← hx k, inner_neg_right, real_inner_self_eq_norm_sq] at h1
+  have h := armijoCondition_neg_iff.1 h1
+  rw [← hx k] at h
   nlinarith [mul_le_mul_of_nonneg_right h2 (mul_nonneg hc₁0 (sq_nonneg ‖f' (x k)‖))]
 
 /-- **Global convergence of steepest descent with Armijo backtracking** (the argument of
@@ -488,15 +592,58 @@ theorem steepestDescent_armijo_summable (hf' : ∀ x, HasGradientAt f (f' x) x) 
     (hα : ∀ k, α k = backtrack (ArmijoCondition f f' c₁ (x k) (-f' (x k))) (σ k) β)
     (hx : ∀ k, x (k + 1) = x k - α k • f' (x k)) (hbdd : BddBelow (range fun k ↦ f (x k))) :
     Summable (fun k ↦ ‖f' (x k)‖ ^ 2) ∧ Tendsto (fun k ↦ f' (x k)) atTop (𝓝 0) := by
-  obtain ⟨m, hm⟩ := hbdd
+  have hb := fun k ↦ armijoCondition_backtrack_neg hf' hL0 hL hc₁ hτ hβ0 hβ1 (hσ k) (x k)
   have hs : Summable (fun k ↦ ‖f' (x k)‖ ^ 2) :=
-    summable_of_mul_le_sub (a := fun k ↦ f (x k) - m)
-      (c := c₁ * min τ (2 * β * (1 - c₁) / L)) (mul_pos hc₁0 (lt_min hτ (by
+    summable_norm_sq_of_armijoCondition hc₁0 (lt_min hτ (by
         have : 0 < 1 - c₁ := by linarith
-        positivity))) (fun k ↦ sq_nonneg _) (fun k ↦ sub_nonneg.2 (hm ⟨k, rfl⟩)) fun k ↦ by
-      have := steepestDescent_armijo_le hf' hL0 hL hc₁0.le hc₁ hτ hβ0 hβ1 hσ hα hx k
-      linarith
+        positivity)) (fun k ↦ (hα k) ▸ (hb k).2.1) (fun k ↦ (hα k) ▸ (hb k).1) hx hbdd
   exact ⟨hs, tendsto_zero_of_summable_norm_sq hs⟩
+
+/-- **Rate of steepest descent with Armijo backtracking for every `c₁ ∈ (0, 1)`**: for convex `f`
+with an `L`-Lipschitz gradient, `β ∈ (0, 1)`, trial steps
+`min τ (2 β (1 - c₁) / L) ≤ σ k ≤ τ` (for instance the fixed trial step `τ`) and the steps of
+Armijo backtracking, with `ℓ = min τ (2 β (1 - c₁) / L)`,
+`f (x (N + 1)) - f y ≤ (‖x 0 - y‖² + τ / c₁ (f (x 0) - f y)) / (2 (N + 1) ℓ + τ / c₁)` for every
+`y`, from `ConvexAnalysis.steepestDescent_armijo_mul_sub_le`. For `c₁ ≥ 1/2`
+`ConvexAnalysis.steepestDescent_armijo_rate` has no term in `f (x 0) - f y`. -/
+theorem steepestDescent_armijo_rate_of_le (hf : ConvexOn ℝ univ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hc₁0 : 0 < c₁) (hc₁ : c₁ < 1) {τ β : ℝ}
+    (hτ : 0 < τ) (hβ0 : 0 < β) (hβ1 : β < 1) {σ α : ℕ → ℝ} {x : ℕ → H}
+    (hσ : ∀ k, min τ (2 * β * (1 - c₁) / L) ≤ σ k) (hστ : ∀ k, σ k ≤ τ)
+    (hα : ∀ k, α k = backtrack (ArmijoCondition f f' c₁ (x k) (-f' (x k))) (σ k) β)
+    (hx : ∀ k, x (k + 1) = x k - α k • f' (x k)) (y : H) (N : ℕ) :
+    f (x (N + 1)) - f y ≤ (‖x 0 - y‖ ^ 2 + τ / c₁ * (f (x 0) - f y)) /
+      (2 * (N + 1) * min τ (2 * β * (1 - c₁) / L) + τ / c₁) := by
+  set ℓ := min τ (2 * β * (1 - c₁) / L)
+  have hℓ : 0 < ℓ := lt_min hτ (by
+    have : 0 < 1 - c₁ := by linarith
+    positivity)
+  have hb : ∀ k, ArmijoCondition f f' c₁ (x k) (-f' (x k)) (α k) ∧ ℓ ≤ α k ∧ α k ≤ τ :=
+    fun k ↦ by
+      obtain ⟨h1, h2, h3⟩ := armijoCondition_backtrack_neg hf' hL0 hL hc₁ hτ hβ0 hβ1 (hσ k) (x k)
+      rw [← hα k] at h1 h2 h3
+      exact ⟨h1, h2, h3.trans (hστ k)⟩
+  have h := steepestDescent_armijo_mul_sub_le hf hf' hc₁0 (fun k ↦ hℓ.le.trans (hb k).2.1)
+    (fun k ↦ (hb k).2.2) (fun k ↦ (hb k).1) hx y N
+  have hsum : (N + 1) * ℓ ≤ ∑ k ∈ Finset.range (N + 1), α k := by
+    have := Finset.card_nsmul_le_sum (Finset.range (N + 1)) α ℓ fun k _ ↦ (hb k).2.1
+    rw [Finset.card_range, nsmul_eq_mul] at this
+    exact_mod_cast this
+  have hT : 0 < τ / c₁ := div_pos hτ hc₁0
+  have hanti : f (x (N + 1)) ≤ f (x 0) := by
+    have hdec : ∀ k, f (x (k + 1)) ≤ f (x k) := fun k ↦ by
+      have h := armijoCondition_neg_iff.1 (hb k).1
+      rw [← hx k] at h
+      nlinarith [mul_nonneg (mul_nonneg hc₁0.le (hℓ.le.trans (hb k).2.1))
+        (sq_nonneg ‖f' (x k)‖)]
+    exact (antitone_nat_of_succ_le (f := fun k ↦ f (x k)) hdec) (Nat.zero_le (N + 1))
+  rw [le_div_iff₀ (by positivity)]
+  rcases le_or_gt 0 (f (x (N + 1)) - f y) with he | he
+  · nlinarith [mul_le_mul_of_nonneg_right hsum he]
+  · have h1 : 0 ≤ 2 * (N + 1) * ℓ := by positivity
+    nlinarith [mul_nonneg h1 (by linarith : (0 : ℝ) ≤ -(f (x (N + 1)) - f y)),
+      mul_le_mul_of_nonneg_left (sub_le_sub_right hanti (f y)) hT.le, sq_nonneg ‖x 0 - y‖]
 
 /-- **Rate of steepest descent with Armijo backtracking** for convex `f` (the case `g = 0` of
 `ConvexAnalysis.ista_rate_of_descent`, [Beck, Theorem 10.21][Beck]): for convex `f` with an
@@ -505,10 +652,11 @@ theorem steepestDescent_armijo_summable (hf' : ∀ x, HasGradientAt f (f' x) x) 
 `f (x (N + 1)) - f y ≤ ‖x 0 - y‖² / (2 (N + 1) min τ (2 β (1 - c₁) / L))` for every `y`. For
 `c₁ = 1/2` the Armijo condition along `-f' x` is the sufficient decrease condition
 `ProxGradSufficientDecrease f f' 0 x` of Beck's backtracking, and the bound is that of
-`ConvexAnalysis.ista_rate_backtrack_of_trial`. -/
+`ConvexAnalysis.ista_rate_backtrack_of_trial`. For `0 < c₁ < 1/2` see
+`ConvexAnalysis.steepestDescent_armijo_rate_of_le`. -/
 theorem steepestDescent_armijo_rate (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hc₁0 : 1 / 2 ≤ c₁) (hc₁ : c₁ < 1) {τ β : ℝ}
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hc₁half : 1 / 2 ≤ c₁) (hc₁ : c₁ < 1) {τ β : ℝ}
     (hτ : 0 < τ) (hβ0 : 0 < β) (hβ1 : β < 1) {σ α : ℕ → ℝ} {x : ℕ → H}
     (hσ : ∀ k, min τ (2 * β * (1 - c₁) / L) ≤ σ k)
     (hα : ∀ k, α k = backtrack (ArmijoCondition f f' c₁ (x k) (-f' (x k))) (σ k) β)

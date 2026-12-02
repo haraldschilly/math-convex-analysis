@@ -120,9 +120,10 @@ the problem),
 `mem_limitingSubdifferential_prod_add_iff`; the proximal points of `-|x|` at `0` are `±1`),
 `LineSearch` (with `x²` on `ℝ`: the strong Wolfe step `1/2` from `1` along `-1`,
 `exists_Ioo_strongWolfeConditions`; Armijo backtracking from the trial step `1` with `β = 1/3`,
-where the step `1` is rejected (`backtrack_armijo_sq_one`), in `steepestDescent_armijo_summable`
-and `steepestDescent_armijo_rate`; Zoutendijk's theorem with the angle condition,
-`tendsto_gradient_of_wolfeConditions`, for the Wolfe steps `1/2` and the iterates `2⁻ᵏ`),
+where the step `1` is rejected (`backtrack_armijo_sq_one`), in `steepestDescent_armijo_summable`,
+`steepestDescent_armijo_rate` and `steepestDescent_armijo_rate_of_le`; Zoutendijk's theorem with
+the angle condition, `tendsto_gradient_of_wolfeConditions`, for the Wolfe steps `1/2` and the
+iterates `2⁻ᵏ`),
 `LinearProgramming`
 (`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
@@ -159,10 +160,13 @@ their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smo
 (`ConvexFun.prox_const_mul_add_smul_prox_fenchelConjugate`, `ConvexFun.prox_add_mul_norm_sub_sq`,
 also with `l = -1/2`, a nonconvex perturbation), `QuasiNewton` (one BFGS step on `ℝ²` from
 `B = id` with `s = (1, 0)`, `y = (2, 1)`: `inner_bfgsUpdate_apply_self_pos`,
-`bfgsUpdate_apply_self`, `det_bfgsUpdate`; `bfgs_tendsto_of_strongConvexOn` for `x²` from
-`B 0 = id` with the Wolfe steps `1/4, 1/2, 1/2, …` and the iterates `2⁻ᵏ`, where the first update
-gives `B 1 = 2 id`; `isLittleO_sub_iff_dennisMore_of_injective` for `G x = 2 x` with
-`B k = (2 + 2⁻ᵏ) id`, which converges superlinearly although `B k ≠ 2 id`),
+`bfgsUpdate_apply_self`, `det_bfgsUpdate`; `bfgs_tendsto_of_strongConvexOn` for `x²` on `ℝ` from
+`B 0 = id` with the Wolfe steps `1/4, 1/2, 1/2, …` and the iterates `2⁻ᵏ` (in one dimension BFGS
+is the secant method), and for `x₁² + 2 x₂²` on `ℝ²` from `(1, 1)` with `B 0 = id` and exact line
+searches, which reach the minimizer after two steps and stay there (a zero gradient is allowed);
+`isLittleO_sub_iff_dennisMore_of_injective` and `dennisMore_of_isLittleO_sub` for `G = id` on `ℝ²`
+with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k` does not converge to
+`id`),
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
@@ -185,7 +189,7 @@ gives `B 1 = 2 id`; `isLittleO_sub_iff_dennisMore_of_injective` for `G x = 2 x` 
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 161 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 163 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -2858,7 +2862,7 @@ example : WolfeConditions (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (1 / 4) (1 /
 example : ∃ a b, 0 < a ∧ a < b ∧ ∀ α ∈ Ioo a b, StrongWolfeConditions (fun x : ℝ ↦ x ^ 2)
     (fun x ↦ 2 * x) (1 / 4) (1 / 2) 1 (-1) α :=
   exists_Ioo_strongWolfeConditions (fun t _ ↦ sq_hasGradientAt _)
-    (by fun_prop : Continuous fun t : ℝ ↦ 2 * (1 + t • (-1 : ℝ))).continuousOn
+    (by fun_prop : Continuous fun t : ℝ ↦ ⟪2 * (1 + t • (-1 : ℝ)), (-1 : ℝ)⟫_ℝ).continuousOn
     ⟨0, by rintro _ ⟨t, -, rfl⟩; positivity⟩ (by norm_num) (by norm_num) (by norm_num)
     (by rw [inner_real]; norm_num)
 
@@ -2909,6 +2913,14 @@ example (x₀ y : ℝ) (N : ℕ) := steepestDescent_armijo_rate (f := fun x : �
     (by norm_num) (σ := fun _ ↦ 1) (x := sdArmijo x₀) (fun _ ↦ min_le_left _ _) (fun _ ↦ rfl)
     (fun _ ↦ rfl) y N
 
+/-- The rate of steepest descent with Armijo backtracking for `x²` with the trial step `τ = 1`,
+in the form for every `c₁ ∈ (0, 1)`. -/
+example (x₀ y : ℝ) (N : ℕ) := steepestDescent_armijo_rate_of_le (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (L := 2) sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz
+    (c₁ := 1 / 2) (by norm_num) (by norm_num) (τ := 1) (β := 1 / 3) one_pos (by norm_num)
+    (by norm_num) (σ := fun _ ↦ 1) (x := sdArmijo x₀) (fun _ ↦ min_le_left _ _) (fun _ ↦ le_rfl)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) y N
+
 /-- Wolfe steps `1/2` along `p k = -x k` for `x²` from `1`, with the iterates `2⁻ᵏ`: Zoutendijk's
 theorem and the angle condition with `δ = 1` give `f' (x k) → 0`. -/
 example := tendsto_gradient_of_wolfeConditions (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
@@ -2934,6 +2946,7 @@ section QuasiNewton
 
 open Asymptotics Topology
 open scoped InnerProductSpace
+open InnerProductSpace (rankOne)
 
 /-- The inner product on `ℝ²`. -/
 theorem inner_euclidean_two (a b : EuclideanSpace ℝ (Fin 2)) :
@@ -2969,7 +2982,7 @@ example : (∀ z, z ≠ 0 → 0 < ⟪bfgsUpdate (ContinuousLinearMap.id ℝ (Euc
   refine ⟨fun z hz ↦ inner_bfgsUpdate_apply_self_pos isSymmetric_id inner_id_self_pos
     (by rw [hτ]; norm_num) hz, bfgsUpdate_apply_self (by rw [hσ]; norm_num) (by rw [hτ]; norm_num),
     ?_⟩
-  rw [det_bfgsUpdate isSymmetric_id (fun z ↦ ⟨z, rfl⟩) (by rw [hσ]; norm_num), hσ, hτ]
+  rw [det_bfgsUpdate isSymmetric_id (by rw [hσ]; norm_num), hσ, hτ]
   simp
 
 /-- In one dimension, the BFGS update with `y = 2 s` (the change of gradients of `x²`) is
@@ -3012,7 +3025,8 @@ theorem bfgsRun_wolfe (k : ℕ) : WolfeConditions (fun x : ℝ ↦ x ^ 2) (fun x
 
 /-- **Global convergence of BFGS** for `x²` (`m = L = 2`) from `B 0 = id`, with the Wolfe steps
 `1/4, 1/2, 1/2, …` and the iterates `2⁻ᵏ`: the first update makes `B 1 = 2 id`, and the
-gradients never vanish. -/
+gradients never vanish. In one dimension BFGS is the secant method (`B⁺ = y / s`); the
+two-dimensional run below exercises the rank-two update. -/
 example := bfgs_tendsto_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
     (x := fun k ↦ (1 / 2 : ℝ) ^ k) (p := bfgsP) (α := bfgsα) (B := bfgsB) (c₁ := 1 / 4)
     (c₂ := 1 / 2) (m := 2) sq_hasGradientAt two_pos sq_strongConvex two_mul_lipschitz
@@ -3030,60 +3044,206 @@ example := bfgs_tendsto_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fu
       rcases k with _ | k <;> simp only [bfgsB, bfgsP, smul_apply,
         ContinuousLinearMap.id_apply, smul_eq_mul] <;> ring)
     bfgsRun_x (fun k ↦ by rcases k with _ | k <;> norm_num [bfgsα]) bfgsRun_wolfe (by norm_num)
-    (by norm_num) (fun k ↦ by positivity)
+    (by norm_num)
 
-/-- The iterates `x (k + 1) = x k - 2 x k / (2 + 2⁻ᵏ)` of the quasi-Newton method for `G x = 2 x`
-with `B k = (2 + 2⁻ᵏ) id`, from `x 0 = 1`. -/
-noncomputable def dmX : ℕ → ℝ
+/-- The identity of `ℝ²`. -/
+noncomputable abbrev idR2 : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  ContinuousLinearMap.id ℝ _
+
+/-- The squared norm on `ℝ²`. -/
+theorem norm_sq_euclidean_two (a : EuclideanSpace ℝ (Fin 2)) : ‖a‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, inner_euclidean_two]
+  ring
+
+/-- `x₁² + 2 x₂²` on `ℝ²`. -/
+noncomputable def qf (x : EuclideanSpace ℝ (Fin 2)) : ℝ := x 0 ^ 2 + 2 * x 1 ^ 2
+
+/-- The gradient `(2 x₁, 4 x₂)` of `qf`. -/
+noncomputable def qf' (x : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
+  !₂[2 * x 0, 4 * x 1]
+
+/-- The gradient of `qf`. -/
+theorem qf_hasGradientAt (x : EuclideanSpace ℝ (Fin 2)) : HasGradientAt qf (qf' x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  have h0 := ((EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt
+    (x := x)).pow 2
+  have h1 := (((EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).hasFDerivAt
+    (x := x)).pow 2).const_mul 2
+  have hfun : qf = fun x ↦ (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) x
+      ^ 2 + 2 * (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) x ^ 2 := by
+    funext y
+    simp [qf]
+  rw [hfun]
+  refine (h0.add h1).congr_fderiv ?_
+  ext v
+  simp [qf', inner_euclidean_two]
+  ring
+
+/-- `qf` is `2`-strongly convex. -/
+theorem qf_strongConvex : StrongConvexOn univ 2 qf :=
+  strongConvexOn_of_mul_norm_sub_sq_le_inner convex_univ
+    (fun x _ ↦ HasGradientAt.hasGradientWithinAt (qf_hasGradientAt x)) fun x _ y _ ↦ by
+      rw [norm_sq_euclidean_two, inner_euclidean_two]
+      simp [qf']
+      nlinarith [sq_nonneg (x 1 - y 1)]
+
+/-- The gradient of `qf` is `4`-Lipschitz. -/
+theorem qf'_lipschitz (x y : EuclideanSpace ℝ (Fin 2)) : ‖qf' x - qf' y‖ ≤ 4 * ‖x - y‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, norm_sq_euclidean_two,
+    norm_sq_euclidean_two]
+  simp [qf']
+  nlinarith [sq_nonneg (x 0 - y 0)]
+
+/-- The iterates of a BFGS run with exact line searches for `qf` from `(1, 1)`. -/
+noncomputable def bfgs2X : ℕ → EuclideanSpace ℝ (Fin 2)
+  | 0 => !₂[1, 1]
+  | 1 => !₂[4 / 9, -1 / 9]
+  | _ + 2 => 0
+
+/-- Its directions. -/
+noncomputable def bfgs2P : ℕ → EuclideanSpace ℝ (Fin 2)
+  | 0 => !₂[-2, -4]
+  | 1 => !₂[-80 / 81, 20 / 81]
+  | _ + 2 => 0
+
+/-- Its steps, exact line searches `5/18` and `9/20`. -/
+noncomputable def bfgs2α : ℕ → ℝ
+  | 0 => 5 / 18
+  | 1 => 9 / 20
+  | _ + 2 => 1
+
+/-- Its Hessian approximations, `B 0 = id` and the BFGS updates. -/
+noncomputable def bfgs2B : ℕ → EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)
+  | 0 => idR2
+  | k + 1 => bfgsUpdate (bfgs2B k) (bfgs2X (k + 1) - bfgs2X k)
+      (qf' (bfgs2X (k + 1)) - qf' (bfgs2X k))
+
+/-- `B 1 = [[46, 22], [22, 169]] / 45`, applied to the unit vectors. -/
+example : bfgs2B 1 !₂[1, 0] = !₂[46 / 45, 22 / 45] ∧ bfgs2B 1 !₂[0, 1] = !₂[22 / 45, 169 / 45] := by
+  constructor <;> ext i <;> fin_cases i <;>
+    simp [bfgs2B, bfgs2X, bfgsUpdate_apply, inner_euclidean_two, norm_sq_euclidean_two, qf'] <;>
+    norm_num
+
+/-- The directions of the run solve `B k (p k) = -∇f (x k)`. -/
+theorem bfgs2_hp (k : ℕ) : bfgs2B k (bfgs2P k) = -qf' (bfgs2X k) := by
+  rcases k with _ | _ | k
+  · ext i; fin_cases i <;> simp [bfgs2B, bfgs2P, bfgs2X, qf']
+  · ext i; fin_cases i <;>
+      simp [bfgs2B, bfgs2P, bfgs2X, bfgsUpdate_apply, inner_euclidean_two, norm_sq_euclidean_two,
+        qf'] <;> norm_num
+  · simp [bfgs2P, bfgs2X, qf']
+
+/-- The iteration of the run. -/
+theorem bfgs2_hx (k : ℕ) : bfgs2X (k + 1) = bfgs2X k + bfgs2α k • bfgs2P k := by
+  rcases k with _ | _ | k
+  · ext i; fin_cases i <;> simp [bfgs2P, bfgs2X, bfgs2α] <;> norm_num
+  · ext i; fin_cases i <;> simp [bfgs2P, bfgs2X, bfgs2α] <;> norm_num
+  · simp [bfgs2P, bfgs2X]
+
+/-- The steps of the run are Wolfe steps. -/
+theorem bfgs2_wolfe (k : ℕ) :
+    WolfeConditions qf qf' (1 / 4) (1 / 2) (bfgs2X k) (bfgs2P k) (bfgs2α k) := by
+  rcases k with _ | _ | k
+  · refine ⟨?_, ?_⟩ <;>
+      simp [ArmijoCondition, bfgs2P, bfgs2X, bfgs2α, inner_euclidean_two, qf, qf'] <;> norm_num
+  · refine ⟨?_, ?_⟩ <;>
+      simp [ArmijoCondition, bfgs2P, bfgs2X, bfgs2α, inner_euclidean_two, qf, qf'] <;> norm_num
+  · refine ⟨?_, ?_⟩ <;> simp [ArmijoCondition, bfgs2P, bfgs2X]
+
+/-- **Global convergence of BFGS** on `ℝ²` for `x₁² + 2 x₂²` from `(1, 1)` with `B 0 = id` and
+exact line searches (Wolfe steps for `c₁ = 1/4 ≤ 1/2`, `c₂ = 1/2`): the iterates `(1, 1)`,
+`(4/9, -1/9)`, `0, 0, …` reach the minimizer after two steps (quadratic termination) and stay
+there, with `B 1 = [[46, 22], [22, 169]] / 45`. -/
+example := bfgs_tendsto_of_strongConvexOn (f := qf) (f' := qf') (x := bfgs2X) (p := bfgs2P)
+    (α := bfgs2α) (B := bfgs2B) (c₁ := 1 / 4) (c₂ := 1 / 2) (m := 2) (L := 4) qf_hasGradientAt
+    two_pos qf_strongConvex qf'_lipschitz (fun _ _ ↦ rfl)
+    (fun z hz ↦ by
+      rw [bfgs2B, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
+      exact pow_pos (norm_pos_iff.2 hz) 2)
+    (fun _ ↦ rfl) bfgs2_hp bfgs2_hx (fun k ↦ by rcases k with _ | _ | k <;> norm_num [bfgs2α])
+    bfgs2_wolfe (by norm_num) (by norm_num)
+
+/-! Dennis–Moré on `ℝ²` -/
+
+/-- The unit vector `e₀`. -/
+noncomputable abbrev e0 : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
+
+/-- The unit vector `e₁`. -/
+noncomputable abbrev e1 : EuclideanSpace ℝ (Fin 2) := !₂[0, 1]
+
+/-- `‖e₁‖ = 1`. -/
+theorem norm_e1 : ‖e1‖ = 1 := by
+  have h := norm_sq_euclidean_two e1
+  simp only [e1] at h
+  norm_num at h
+  exact h.resolve_right (by linarith [norm_nonneg (!₂[0, 1] : EuclideanSpace ℝ (Fin 2))])
+
+/-- `B k = diag (1 + 2⁻ᵏ, 2)`. -/
+noncomputable def dmB (k : ℕ) : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  (1 + (1 / 2 : ℝ) ^ k) • rankOne ℝ e0 e0 + (2 : ℝ) • rankOne ℝ e1 e1
+
+/-- `B k e₀ = (1 + 2⁻ᵏ) e₀`. -/
+theorem dmB_e0 (k : ℕ) (c : ℝ) : dmB k (c • e0) = (c * (1 + (1 / 2) ^ k)) • e0 := by
+  ext i; fin_cases i <;> simp [dmB, inner_euclidean_two, norm_sq_euclidean_two]
+
+/-- The coefficients `a (k + 1) = a k 2⁻ᵏ / (1 + 2⁻ᵏ)` of the iterates `a k e₀`. -/
+noncomputable def dmA : ℕ → ℝ
   | 0 => 1
-  | k + 1 => dmX k + -(2 * dmX k) / (2 + (1 / 2) ^ k)
+  | k + 1 => dmA k * ((1 / 2) ^ k / (1 + (1 / 2) ^ k))
 
-theorem dmX_bounds (k : ℕ) : 0 ≤ dmX k ∧ dmX k ≤ (1 / 2) ^ k := by
+/-- `0 ≤ a k ≤ 2⁻ᵏ`. -/
+theorem dmA_bounds (k : ℕ) : 0 ≤ dmA k ∧ dmA k ≤ (1 / 2) ^ k := by
   induction k with
-  | zero => norm_num [dmX]
+  | zero => norm_num [dmA]
   | succ k ih =>
     have ht := pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k
     have ht1 : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    have e : dmX (k + 1) = dmX k * ((1 / 2) ^ k / (2 + (1 / 2) ^ k)) := by
-      simp only [dmX]
-      field_simp
-      ring
-    have hr0 : 0 ≤ (1 / 2 : ℝ) ^ k / (2 + (1 / 2) ^ k) := by positivity
-    have hr1 : (1 / 2 : ℝ) ^ k / (2 + (1 / 2) ^ k) ≤ 1 / 2 := by
+    have hr0 : 0 ≤ (1 / 2 : ℝ) ^ k / (1 + (1 / 2) ^ k) := by positivity
+    have hr1 : (1 / 2 : ℝ) ^ k / (1 + (1 / 2) ^ k) ≤ 1 / 2 := by
       rw [div_le_iff₀ (by positivity)]
       linarith
-    rw [e, pow_succ]
+    rw [dmA, pow_succ]
     exact ⟨mul_nonneg ih.1 hr0, mul_le_mul ih.2 hr1 hr0 (by positivity)⟩
 
-/-- **Dennis–Moré** for `G x = 2 x` with `B k = (2 + 2⁻ᵏ) id`: `(B k - 2 id) (p k) = 2⁻ᵏ p k` is
-`o(p k)`, so the iterates converge superlinearly to `0`, although `B k ≠ 2 id`. -/
-example : (fun k ↦ dmX (k + 1) - 0) =o[atTop] fun k ↦ dmX k - 0 := by
-  set A : ℝ →L[ℝ] ℝ := (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
-  set B : ℕ → ℝ →L[ℝ] ℝ := fun k ↦ (2 + (1 / 2 : ℝ) ^ k) • ContinuousLinearMap.id ℝ ℝ
-  set p : ℕ → ℝ := fun k ↦ -(2 * dmX k) / (2 + (1 / 2) ^ k)
-  have hG : HasFDerivAt (fun x : ℝ ↦ 2 * x) A 0 := by
-    convert (hasFDerivAt_id (0 : ℝ)).const_smul (2 : ℝ) using 1
-    funext x
-    simp
-  have hlim : Tendsto dmX atTop (𝓝 0) :=
-    squeeze_zero (fun k ↦ (dmX_bounds k).1) (fun k ↦ (dmX_bounds k).2)
-      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
-  have hA : Function.Injective A := fun a b h ↦ by
-    simpa [A] using h
-  have hDM : (fun k ↦ (B k - A) (p k)) =o[atTop] p := by
-    have h1 : (fun k ↦ (B k - A) (p k)) = fun k ↦ (1 / 2 : ℝ) ^ k * p k := by
+/-- **Dennis–Moré** on `ℝ²` for `G = id` (`A = id`) with `B k = diag (1 + 2⁻ᵏ, 2)`, which does
+not converge to `A`, and the iterates `a k e₀` from `e₀`: `(B k - A) (p k) = 2⁻ᵏ p k = o(p k)`, so
+the convergence is superlinear (`isLittleO_sub_iff_dennisMore_of_injective`), and the converse
+direction (`dennisMore_of_isLittleO_sub`) gives the condition back. -/
+example : ((fun k ↦ dmA (k + 1) • e0 - 0) =o[atTop] fun k ↦ dmA k • e0 - 0) ∧
+    (fun k ↦ (dmB k - idR2) (-(dmA k / (1 + (1 / 2) ^ k)) • e0)) =o[atTop]
+      (fun k ↦ -(dmA k / (1 + (1 / 2) ^ k)) • e0) ∧ ∀ k, dmB k e1 = (2 : ℝ) • e1 := by
+  set p : ℕ → EuclideanSpace ℝ (Fin 2) := fun k ↦ -(dmA k / (1 + (1 / 2) ^ k)) • e0
+  have hx : ∀ k, dmA (k + 1) • e0 = dmA k • e0 + p k := fun k ↦ by
+    have : (0 : ℝ) < 1 + (1 / 2) ^ k := by positivity
+    simp only [p, dmA, ← add_smul]
+    congr 1
+    field_simp
+    ring
+  have hB : ∀ k, dmB k (p k) = -id (dmA k • e0) := fun k ↦ by
+    have : (0 : ℝ) < 1 + (1 / 2) ^ k := by positivity
+    simp only [p, dmB_e0, id, ← neg_smul]
+    congr 1
+    field_simp
+  have hlim : Tendsto (fun k ↦ dmA k • e0) atTop (𝓝 0) := by
+    have := (squeeze_zero (fun k ↦ (dmA_bounds k).1) (fun k ↦ (dmA_bounds k).2)
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))).smul_const e0
+    simpa using this
+  have hDM : (fun k ↦ (dmB k - idR2) (p k)) =o[atTop] p := by
+    have h1 : (fun k ↦ (dmB k - idR2) (p k)) =
+        fun k ↦ (1 / 2 : ℝ) ^ k • p k := by
       funext k
-      simp only [B, A, sub_apply, smul_apply,
-        ContinuousLinearMap.id_apply, smul_eq_mul]
+      simp only [p, sub_apply, dmB_e0, ContinuousLinearMap.id_apply, smul_smul, ← sub_smul]
+      congr 1
       ring
-    have h2 := ((isLittleO_one_iff ℝ).2 (tendsto_pow_atTop_nhds_zero_of_lt_one
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))).mul_isBigO (isBigO_refl p atTop)
     rw [h1]
-    simpa using h2
-  exact (isLittleO_sub_iff_dennisMore_of_injective hG (by norm_num) (p := p) (B := B)
-    (fun k ↦ rfl) (fun k ↦ by
-      simp only [B, p, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-      field_simp) hlim hA).2 hDM
+    simpa using ((isLittleO_one_iff ℝ).2 (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))).smul_isBigO (isBigO_refl p atTop)
+  have hsup := (isLittleO_sub_iff_dennisMore_of_injective (G := id) (hasFDerivAt_id 0) rfl
+    hx hB
+    hlim (fun _ _ h ↦ h)).2 hDM
+  refine ⟨hsup, dennisMore_of_isLittleO_sub (G := id) (hasFDerivAt_id 0) rfl hx hB hsup,
+    fun k ↦ ?_⟩
+  ext i; fin_cases i <;> simp [dmB, inner_euclidean_two, norm_e1]
 
 end QuasiNewton
 
