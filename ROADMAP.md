@@ -1436,14 +1436,18 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   (complete where a vector-valued conditional expectation or the descent lemma is needed), and the predicate
   `IsSGDSeq ℱ P α x g` (`x (k + 1) = x k - α k • g k`, `x 0` `ℱ 0`-measurable, `g k` `ℱ (k + 1)`-measurable,
   `x 0` and `g k` in `L²`); `x k` adapted and in `L²`, and all other integrability facts are derived. Unbiasedness is
-  assumed in the scalar forms the proofs use, `E[⟪g k, x k - x⋆⟫ | ℱ k] = ⟪u k, x k - x⋆⟫` and BCN's (4.7a)
-  `μ ‖∇f (x k)‖² ≤ E[⟪∇f (x k), g k⟫ | ℱ k]`, which allow biased (scaled) directions; the vector form
+  assumed in the scalar forms the proofs use, as inequalities, `⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]` and BCN's
+  (4.7a) `μ ‖∇f (x k)‖² ≤ E[⟪∇f (x k), g k⟫ | ℱ k]` (which admits scaled directions); subgradients, lower bounds and
+  the Polyak–Łojasiewicz inequality are needed only along the iterates and almost surely; the vector form
   `E[g k | ℱ k] = u` gives them by the pull-out property of the inner product
   (`condExp_inner_ae_eq_of_condExp_ae_eq`, `IsSGDSeq.condExp_inner_sub_ae_eq`, `IsSGDSeq.condExp_inner_gradient_ae_eq`,
-  the last with `μ = 1` and equality). Results: (1) convex `f` (continuous, subgradients `u k ∈ ∂f (x k)`, minimizer
+  the last with `μ = 1` and equality). Results: (1) convex `f` (measurable, subgradients `u k ∈ ∂f (x k)`, minimizer
   `x⋆`, `E ‖g k‖² ≤ G²`): `2 ∑_{k<N} α k (E f (x k) - f x⋆) ≤ E ‖x 0 - x⋆‖² + G² ∑ α k²`
   (`two_mul_sum_mul_integral_sub_le`, NJLS (2.14)), the best iterate and the weighted average
   (`exists_integral_sub_le`, `integral_average_sub_le`, NJLS (2.15), (2.16); their (2.18) (a) with the diameter);
+  for `m`-strongly convex `f` and steps `β / (γ + k)` with `2 m β > 1`, `2 m α 0 ≤ 1`,
+  `E ‖x k - x⋆‖² ≤ max (β² G² / (2 m β - 1)) (γ E ‖x 0 - x⋆‖²) / (γ + k)`
+  (`integral_norm_sub_sq_le_div_of_strongConvexOn`, NJLS (2.8)–(2.10); no measurability of `f`);
   (2) Robbins–Siegmund for deterministic `a k`, `b k` (`ae_tendsto_and_summable_of_condExp_le`: nonnegative adapted
   `V`, `c`, `V k` integrable, `E[V (k+1) | ℱ k] ≤ (1 + a k) V k + b k - c k` a.s.; `V k` converges and `∑ c k < ∞`
   a.s.), through Mathlib's `Submartingale.exists_ae_tendsto_of_bdd` for the nonnegative supermartingale
@@ -1457,20 +1461,32 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   subgradients); (3) `f` with an `L`-Lipschitz gradient: BCN's Lemma 4.4 in conditional expectation and in
   expectation (`condExp_comp_succ_le`, `integral_comp_succ_le`, under (4.7a) and (4.9)); under the
   Polyak–Łojasiewicz inequality (4.12), which strong convexity gives (`two_mul_mul_sub_le_norm_sq_of_strongConvexOn`),
-  Theorem 4.6 (`integral_sub_le_of_pl_const`) and Theorem 4.7 (`integral_sub_le_div_of_pl`), both with the extra
-  hypothesis `α c μ ≤ 1` that BCN derive in (4.16) from `M_G ≥ μ²` and `c ≤ L`, and with iterates from `0`;
+  Theorem 4.6 (`integral_sub_le_of_polyakLojasiewicz_of_const`) and Theorem 4.7
+  (`integral_sub_le_div_of_polyakLojasiewicz`), both with the extra hypothesis `α c μ ≤ 1`, which cannot be dropped
+  (`f = 0`, `g = 0`, `M > 0`, `M_G = 0`, large `c`) and which BCN derive in (4.16) from `M_G ≥ μ²` and `c ≤ L`
+  (`mul_mul_le_one_of_mul_mul_le`; `c ≤ L` for strongly convex `f` on a nontrivial space,
+  `le_of_strongConvexOn_of_lipschitz`), with iterates from `0`; in BCN's form with strong convexity and `μ² ≤ M_G`
+  (`integral_sub_le_of_strongConvexOn_of_const`, `integral_sub_le_div_of_strongConvexOn`);
   (4) nonconvex `f`: `∑_{k<N} α k E ‖∇f (x k)‖² ≤ 2 (E f (x 0) - f_inf) / μ + L M / μ ∑ α k²` for `α k L M_G ≤ μ`
   (`sum_mul_integral_norm_sq_le`), Theorem 4.8 (`sum_integral_norm_sq_le_of_const`), (4.30a) with the condition only
-  eventually (`summable_mul_integral_norm_sq`), (4.30b) (`tendsto_sum_mul_integral_norm_sq_div`) and Theorem 4.9 as
-  `∃ᶠ k, E ‖∇f (x k)‖² < ε` (`frequently_integral_norm_sq_lt`). Helpers: `abs_le_of_lipschitz_gradient` (quadratic
-  growth), `le_add_pow_mul_of_le_mul_add` and `le_div_of_le_mul_add` (the two recursions),
-  `frequently_lt_of_summable_mul`. Witnesses in `verify/NonVacuity.lean`: SGD on `x²` with the noisy gradients
-  `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` (the product of fair coins, Mathlib's
-  `Measure.infinitePi`, the natural filtration, `iIndepFun.condExp_natural_ae_eq_of_lt`), from `x 0 = 1`, with the
-  steps `1 / (4 + k)` (the convex bound, almost sure convergence, Theorems 4.7 and 4.9) and `1/4` (Theorems 4.6, 4.8);
-  the noise is nondegenerate at every step. Left out: Robbins–Siegmund with adapted random `a k`, `b k` (needs a
-  localization by stopping times; the SGD applications need only deterministic ones), mirror descent and NJLS's step
-  policies (special `α k` in the bounds above), rates of averaged iterates for strongly convex objectives, BCN's
+  eventually (`summable_mul_integral_norm_sq`, no sign condition on `M`), (4.30b)
+  (`tendsto_sum_mul_integral_norm_sq_div`) and Theorem 4.9 as `∃ᶠ k, E ‖∇f (x k)‖² < ε`
+  (`frequently_integral_norm_sq_lt`). Helpers: in `Algorithms.lean` `abs_le_of_lipschitz_gradient` (quadratic growth
+  with `L / 2`), `continuous_of_lipschitz_gradient`, `two_mul_mul_sub_le_norm_sq_of_strongConvexOn`,
+  `sub_le_inner_of_hasSubgradientAt` and `exists_le_div_of_two_mul_sum_mul_le` (the best iterate, now also used by
+  `exists_subgradientMethod_le`); here `le_add_pow_mul_of_le_mul_add` and `le_div_of_le_mul_add` (the two
+  recursions), `frequently_lt_of_summable_mul` and `mul_norm_sub_sq_le_inner_of_strongConvexOn`. Witnesses in
+  `verify/NonVacuity.lean`: SGD on `x²` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs
+  `ξ k = ±1` (the product of fair coins, Mathlib's `Measure.infinitePi`, the natural filtration,
+  `iIndepFun.condExp_natural_ae_eq_of_lt`), from `x 0 = 1`, with the steps `1 / (4 + k)` (the convex bound, the
+  weighted average, the strongly convex rate, almost sure convergence and `liminf`, Theorems 4.7, 4.9 and (4.30b))
+  and `1/4` (Theorem 4.6 in both forms, Theorem 4.8); the noise is nondegenerate at every step. Left out:
+  Robbins–Siegmund with adapted random `a k`, `b k` (needs a localization by stopping times; the SGD applications
+  need only deterministic ones), mirror descent and NJLS's step policies (special `α k` in the bounds above), NJLS's
+  (2.13) for smooth strongly convex `f` (the distance bound with `f x ≤ f x⋆ + L / 2 ‖x - x⋆‖²`), almost sure
+  convergence to a random minimizer for convex `f` with several minimizers in finite dimension (needs the distances to
+  all points of a countable dense subset of the minimizers to converge simultaneously, and a cluster-point argument;
+  not cheap), rates of averaged iterates for strongly convex objectives, BCN's
   Corollaries 4.11, 4.12 and the mini-batch, noise-reduction and second-order methods of BCN Sections 5–6, and
   convergence of the iterates for nonconvex objectives. Neither Mathlib nor an open Mathlib PR has the
   Robbins–Siegmund lemma or stochastic approximation (searched for Robbins, Siegmund, Robbins-Monro, almost
@@ -2464,3 +2480,36 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   redundant variables in `bfgs_isSymmetric_and_pos`, `hc₁half`, and `ProperSpace E` for the convergence theorems and
   the injective Dennis–Moré form. Left: `gradientDescent_le_sub` keeps its own proof (it is the descent lemma, which
   `armijoCondition_neg_of_mul_le` also uses); the left-inverse direction `H⁺ (B⁺ z) = z` (optional).
+- 2026-12-03, M16 review: stochastic gradient methods (`StochasticGradient.lean`; commit `c7395b5`), by a Claude
+  reviewer, who checked every cited BCN number and NJLS (2.14)–(2.18) against the sources, and by Gemini (Google),
+  whose claims were checked here before acting on them. Neither found a wrong statement; both confirmed that
+  `α c μ ≤ 1` is needed in Theorem 4.6. Fixed: (1) the counterexample (`f = 0`, `g = 0`, `M > 0`, `M_G = 0`,
+  `a c μ = 3`, `k = 2`) in the docstring of `integral_sub_le_of_polyakLojasiewicz_of_const`;
+  `mul_mul_le_one_of_mul_mul_le` derives `a c μ ≤ 1` from `a L M_G ≤ μ`, `μ² ≤ M_G`, `c ≤ L`, `L > 0`;
+  `le_of_strongConvexOn_of_lipschitz` gives `c ≤ L` on a nontrivial space, and the corollaries
+  `integral_sub_le_of_strongConvexOn_of_const`, `integral_sub_le_div_of_strongConvexOn` state Theorems 4.6 and 4.7
+  in BCN's form; (2) NJLS (2.8)–(2.10), `E ‖x k - x⋆‖² = O(1 / k)` for strongly convex `f` without smoothness
+  (`integral_norm_sub_sq_le_div_of_strongConvexOn`; the induction needs `2 m α k ≤ 1`, assumed through `α 0`);
+  (3) `ae_tendsto_of_strongConvexOn` uses `m ‖x - x⋆‖² ≤ ⟪u, x - x⋆⟫` with the full constant `m`
+  (`mul_norm_sub_sq_le_inner_of_strongConvexOn`, quadratic growth at the minimizer with subgradient `0`); (4)
+  unbiasedness only as the inequality `⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]` in the convex and almost sure
+  theorems (Gemini; checked: the proofs use only this direction), and the implementation notes no longer say that
+  this form admits scaled directions (only (4.7a) does); (5) `Measurable f` (Borel `H`) in place of `Continuous f`;
+  no `0 ≤ M` in `summable_mul_integral_norm_sq` and its two corollaries (`max M 0`); subgradients, monotonicity,
+  lower bounds and the Polyak–Łojasiewicz inequality only along the iterates and almost surely;
+  `IsFiniteMeasure` in the almost sure section; `integrable_comp_and_integral_sub_le` takes its hypotheses at its
+  `k` only; all moment and unbiasedness hypotheses of SGD in the form `∀ᵐ ω ∂P, … ≤ …` (the Robbins–Siegmund lemma
+  keeps Mathlib's `≤ᵐ[P]`); (6) DESIGN (total second moments for the convex rates, why `L²` is part of
+  `IsSGDSeq`), the Robbins–Siegmund bullet (`V k` integrable), the docstring of `le_add_pow_mul_of_le_mul_add`
+  (only `q ≤ 1` is assumed; Gemini), the README row and its example count, the citation links and blank lines in
+  `verify/NonVacuity.lean`; (7) witnesses for `integral_average_sub_le`, `ae_frequently_lt_of_hasSubgradientAt`,
+  `tendsto_sum_mul_integral_norm_sq_div`, `integral_norm_sub_sq_le_div_of_strongConvexOn` and
+  `integral_sub_le_of_strongConvexOn_of_const`; (8) names: `pl` spelled out as `polyakLojasiewicz`, the
+  deterministic part of Robbins–Siegmund private, the field `stronglyMeasurable_dir_succ` and the derived
+  `IsSGDSeq.stronglyMeasurable_dir`; (9) `abs_le_of_lipschitz_gradient` (with `L / 2`, from the descent lemma for `f`
+  and `-f`, no `0 ≤ L`; Gemini), `continuous_of_lipschitz_gradient` and
+  `two_mul_mul_sub_le_norm_sq_of_strongConvexOn` moved to `Algorithms.lean`, with the new
+  `sub_le_inner_of_hasSubgradientAt` and `exists_le_div_of_two_mul_sum_mul_le`, which `exists_subgradientMethod_le`
+  and `exists_integral_sub_le` now share. Left: almost sure convergence of the iterates to a random minimizer for
+  convex `f` with several minimizers (not cheap; recorded under M16), and NJLS's (2.13) (a corollary of the
+  distance bound).

@@ -147,9 +147,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `LinearMap.det`. Superlinear convergence is `(fun k ↦ x (k + 1) - x⋆) =o[atTop] fun k ↦ x k - x⋆`.
 - Stochastic methods live on a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`; a run of the
   stochastic gradient method is the predicate `IsSGDSeq ℱ P α x g` (adapted iterates, `g k` `ℱ (k + 1)`-measurable,
-  square integrable). Unbiasedness and moment bounds are hypotheses on conditional expectations `P[· | ℱ k]` in the
-  scalar form the proofs use (`E[⟪g k, x k - x⋆⟫ | ℱ k] = ⟪u k, x k - x⋆⟫`, or Bottou–Curtis–Nocedal's
-  `μ ‖∇f (x k)‖² ≤ E[⟪∇f (x k), g k⟫ | ℱ k]`); the vector form `E[g k | ℱ k] = u` implies them.
+  square integrable, since Mathlib's conditional expectation of a non-integrable function is `0`). Unbiasedness is a
+  hypothesis on conditional expectations `P[· | ℱ k]` in the scalar form the proofs use, as an inequality
+  (`⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]`, or Bottou–Curtis–Nocedal's
+  `μ ‖∇f (x k)‖² ≤ E[⟪∇f (x k), g k⟫ | ℱ k]`); the vector form `E[g k | ℱ k] = u` implies them. Second moments are
+  bounded in total expectation (`E ‖g k‖² ≤ G²`) for the convex rates and conditionally for the smooth and almost
+  sure results.
 - Layered networks act on a family of spaces `H : ℕ → Type u`, with weights `W k : H k →L[ℝ] H (k + 1)` and
   layers numbered from `0`; averagedness of activations is the predicate `IsNormAveraged α R`,
   `‖(R x - R y) - (1 - α)(x - y)‖ ≤ α ‖x - y‖`, which allows `α ∈ [0, 1]` and normed spaces (`IsAveraged` gives it

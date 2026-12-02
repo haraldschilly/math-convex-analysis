@@ -92,6 +92,11 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
   place of the Lipschitz constant on a ball around a minimizer), the fixed length `h k = s` with
   `G ‖x 0 - y‖² / (2 N s) + G s / 2`
   (`ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq_const`), and `h k → 0`, `∑ h k = ∞`.
+* Tools for the stochastic methods of `StochasticGradient.lean`: quadratic growth
+  `|f x| ≤ |f 0| + ‖f' 0‖ ‖x‖ + L / 2 ‖x‖²` of a function with an `L`-Lipschitz gradient
+  (`ConvexAnalysis.abs_le_of_lipschitz_gradient`), the Polyak–Łojasiewicz inequality of a strongly
+  convex function (`ConvexAnalysis.two_mul_mul_sub_le_norm_sq_of_strongConvexOn`), and the best of
+  `N` weighted values (`ConvexAnalysis.exists_le_div_of_two_mul_sum_mul_le`).
 * `ConvexAnalysis.lipschitzWith_iff_norm_le`: a continuous convex `f : H → ℝ` is `K`-Lipschitz
   iff its subgradients are bounded by `K` ([Beck, Theorem 3.61][Beck]), with the form on open sets
   `ConvexAnalysis.lipschitzOnWith_iff_norm_le`; so `G` in the subgradient method is the Lipschitz
@@ -204,6 +209,32 @@ theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
     OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at h
   rw [show x + d = y by simp [d]] at h
   linarith
+
+/-- Quadratic growth of a function with an `L`-Lipschitz gradient, from the descent lemma for `f`
+and `-f`: `|f x| ≤ |f 0| + ‖f' 0‖ ‖x‖ + L / 2 ‖x‖²`. -/
+theorem abs_le_of_lipschitz_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x : H) :
+    |f x| ≤ |f 0| + ‖f' 0‖ * ‖x‖ + L / 2 * ‖x‖ ^ 2 := by
+  have hneg : ∀ y, HasGradientAt (fun z ↦ -f z) (-f' y) y := fun y ↦ by
+    have := (hf' y).hasFDerivAt.neg
+    rwa [← map_neg] at this
+  have h1 := descent_lemma hf' hL 0 x
+  have h2 := descent_lemma (L := L) hneg (fun y z ↦ by rw [← neg_sub', norm_neg]; exact hL y z)
+    0 x
+  have i1 := abs_real_inner_le_norm (f' 0) x
+  rw [sub_zero] at h1 h2
+  rw [inner_neg_left] at h2
+  rw [abs_le] at i1 ⊢
+  constructor
+  · linarith [neg_abs_le (f 0), i1.2]
+  · linarith [le_abs_self (f 0), i1.2]
+
+omit [InnerProductSpace ℝ H] [CompleteSpace H] in
+/-- A gradient with a Lipschitz bound `L ≥ 0` is continuous. -/
+theorem continuous_of_lipschitz_gradient (hL0 : 0 ≤ L)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) : Continuous f' :=
+  (LipschitzWith.of_dist_le_mul (K := ⟨L, hL0⟩) fun x y ↦ by
+    rw [dist_eq_norm, dist_eq_norm]; exact hL x y).continuous
 
 /-- The **proximal gradient step** (forward–backward step) with step size `γ`,
 `x⁺ = prox_{γ g} (x - γ f' x)` [BC, Chapter 28][BC], [Beck, Chapter 10][Beck]. -/
@@ -377,6 +408,18 @@ theorem le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f)
     f x + ⟪f' x, y - x⟫_ℝ + μ / 2 * ‖y - x‖ ^ 2 ≤ f y :=
   StrongConvexOn.add_hasGradientWithinAt_add_le hf (mem_univ x) (mem_univ y)
     (hasGradientWithinAt_univ.2 (hf' x))
+
+/-- **Strong convexity gives the Polyak–Łojasiewicz inequality** (for example
+[BottouCurtisNocedal2018], (4.12) of arXiv version 3): for a `c`-strongly convex `f` with gradient
+`f'`, `c ≥ 0`, `2 c (f x - f y) ≤ ‖f' x‖²` for all `x, y`, in particular
+`2 c (f x - f x⋆) ≤ ‖f' x‖²`. -/
+theorem two_mul_mul_sub_le_norm_sq_of_strongConvexOn {c : ℝ} (hf : StrongConvexOn univ c f)
+    (hc : 0 ≤ c) (hf' : ∀ x, HasGradientAt f (f' x) x) (x y : H) :
+    2 * c * (f x - f y) ≤ ‖f' x‖ ^ 2 := by
+  have h := le_of_strongConvexOn hf hf' x y
+  have h2 : 0 ≤ ‖f' x + c • (y - x)‖ ^ 2 := sq_nonneg _
+  rw [norm_add_sq_real, real_inner_smul_right, norm_smul, Real.norm_of_nonneg hc, mul_pow] at h2
+  nlinarith [mul_le_mul_of_nonneg_left h hc]
 
 /-- **Contraction of the proximal gradient step** for a `μ`-strongly convex `f`
 [Beck, Theorem 10.29 (a)][Beck] (one step, there with `γ = 1 / L`): for a step `0 < γ ≤ 1 / L`
@@ -1059,6 +1102,33 @@ section Subgradient
 
 variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
 
+/-- The subgradient inequality in the form `f x - f y ≤ ⟪u, x - y⟫` for `u ∈ ∂f x`. -/
+theorem sub_le_inner_of_hasSubgradientAt {u x : H}
+    (hu : HasSubgradientAt (fun y ↦ (f y : EReal)) u x) (y : H) :
+    f x - f y ≤ ⟪u, x - y⟫_ℝ := by
+  have h := hasSubgradientAt_coe_iff.1 hu y
+  rw [real_inner_comm, ← neg_sub x y, inner_neg_right] at h
+  linarith
+
+/-- The best of `N` weighted values: if `t k ≥ 0`, `∑_{k < N} t k > 0` and
+`2 ∑_{k < N} t k e k ≤ R`, then some `k < N` has `e k ≤ R / (2 ∑_{k < N} t k)`. -/
+theorem exists_le_div_of_two_mul_sum_mul_le {e : ℕ → ℝ} {R : ℝ} {N : ℕ} (ht : ∀ k, 0 ≤ t k)
+    (hN : 0 < ∑ k ∈ range N, t k) (h : 2 * ∑ k ∈ range N, t k * e k ≤ R) :
+    ∃ k < N, e k ≤ R / (2 * ∑ k ∈ range N, t k) := by
+  have hNe : (range N).Nonempty := by
+    rcases Nat.eq_zero_or_pos N with rfl | h
+    · simp at hN
+    · exact ⟨0, mem_range.2 h⟩
+  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image e hNe
+  refine ⟨k, mem_range.1 hk, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  have h2 : e k * ∑ j ∈ range N, t j ≤ ∑ j ∈ range N, t j * e j := by
+    rw [mul_sum]
+    exact sum_le_sum fun j hj ↦ by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left (hmin j hj) (ht j)
+  linarith
+
 /-- The **basic inequality of the subgradient method** with the subgradient norms: for
 `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)` and `t k ≥ 0`,
 `2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + ∑_{k < N} t k² ‖u k‖²` for every `y`
@@ -1105,21 +1175,9 @@ theorem exists_subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f 
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
     {N : ℕ} (htN : 0 < ∑ k ∈ range N, t k) :
     ∃ k < N, f (x k) - f y ≤
-      (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) := by
-  have hN : (range N).Nonempty := by
-    rcases Nat.eq_zero_or_pos N with rfl | h
-    · simp at htN
-    · exact ⟨0, mem_range.2 h⟩
-  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image (fun k ↦ f (x k)) hN
-  refine ⟨k, mem_range.1 hk, ?_⟩
-  rw [le_div_iff₀ (by positivity)]
-  have h1 := subgradientMethod_le hu hx ht hG y N
-  have h2 : (f (x k) - f y) * ∑ j ∈ range N, t j ≤ ∑ j ∈ range N, t j * (f (x j) - f y) := by
-    rw [mul_sum]
-    exact sum_le_sum fun j hj ↦ by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left (by linarith [hmin j hj]) (ht j)
-  linarith
+      (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) :=
+  exists_le_div_of_two_mul_sum_mul_le (e := fun k ↦ f (x k) - f y) ht htN
+    (subgradientMethod_le hu hx ht hG y N)
 
 /-- The subgradient method with a **constant step** `τ > 0`: some `k < N`, `N > 0`, has
 `f (x k) - f y ≤ ‖x 0 - y‖² / (2 τ N) + G² τ / 2`. -/

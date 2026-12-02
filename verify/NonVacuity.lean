@@ -180,11 +180,14 @@ with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k`
 `Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `StochasticGradient` (SGD on `x²` on
 `ℝ` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` on the
 product of fair coins, with their natural filtration, from `x 0 = 1`: unbiasedness through
-`IsSGDSeq.condExp_inner_sub_ae_eq` and `IsSGDSeq.condExp_inner_gradient_ae_eq`;
-`IsSGDSeq.two_mul_sum_mul_integral_sub_le` and, for the steps `1 / (4 + k)`,
-`IsSGDSeq.ae_tendsto_of_strongConvexOn` (almost sure convergence through the Robbins–Siegmund
-lemma), `IsSGDSeq.integral_sub_le_div_of_pl` and `IsSGDSeq.frequently_integral_norm_sq_lt`; for
-the step `1/4`, `IsSGDSeq.integral_sub_le_of_pl_const` and
+`IsSGDSeq.condExp_inner_sub_ae_eq` and `IsSGDSeq.condExp_inner_gradient_ae_eq`; for the steps
+`1 / (4 + k)`, `IsSGDSeq.two_mul_sum_mul_integral_sub_le`, `IsSGDSeq.integral_average_sub_le`,
+`IsSGDSeq.integral_norm_sub_sq_le_div_of_strongConvexOn`, `IsSGDSeq.ae_tendsto_of_strongConvexOn`
+and `IsSGDSeq.ae_frequently_lt_of_hasSubgradientAt` (almost sure results through the
+Robbins–Siegmund lemma), `IsSGDSeq.integral_sub_le_div_of_polyakLojasiewicz`,
+`IsSGDSeq.frequently_integral_norm_sq_lt` and `IsSGDSeq.tendsto_sum_mul_integral_norm_sq_div`; for
+the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
+`IsSGDSeq.integral_sub_le_of_strongConvexOn_of_const` and
 `IsSGDSeq.sum_integral_norm_sq_le_of_const`), `SubdifferentialCalculus`
 (`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`,
 `subdifferential_abs_zero`, `subdifferential_norm_of_ne_zero`),
@@ -200,7 +203,7 @@ the step `1/4`, `IsSGDSeq.integral_sub_le_of_pl_const` and
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 171 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 176 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -3324,8 +3327,6 @@ theorem condExp_ξ (k : ℕ) :
     with ω h
   exact h.trans (by rw [integral_ξ]; rfl)
 
-
-
 /-- SGD on `x²` with the noisy gradient `2 x + ξ (k + 1)` from `x 0 = 1`. -/
 noncomputable def coinIter (α : ℕ → ℝ) : ℕ → Coins → ℝ
   | 0 => fun _ ↦ 1
@@ -3384,7 +3385,7 @@ theorem isSGDSeq_coin (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) :
     IsSGDSeq coinFiltration coinMeasure α (coinIter α) (coinDir α) where
   step k := by funext ω; simp [coinIter, coinDir]
   stronglyMeasurable_zero := stronglyMeasurable_coinIter 0
-  stronglyMeasurable_dir k := stronglyMeasurable_coinDir k
+  stronglyMeasurable_dir_succ k := stronglyMeasurable_coinDir k
   memLp_zero := memLp_const 1
   memLp_dir k := MemLp.of_bound ((stronglyMeasurable_coinDir k).mono
     (coinFiltration.le _)).aestronglyMeasurable 3
@@ -3468,36 +3469,82 @@ theorem not_summable_dimStep : ¬Summable dimStep := by
 theorem constStep_mem (k : ℕ) : 0 ≤ (fun _ : ℕ ↦ (1 / 4 : ℝ)) k ∧
     (fun _ : ℕ ↦ (1 / 4 : ℝ)) k ≤ 1 / 2 := by norm_num
 
+/-- Unbiasedness in the scalar form of the convex and almost sure results, from the vector form. -/
+theorem coin_hunb (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    ∀ᵐ ω ∂coinMeasure, ⟪2 * coinIter α k ω, coinIter α k ω - 0⟫_ℝ ≤
+      coinMeasure[fun ω ↦ ⟪coinDir α k ω, coinIter α k ω - 0⟫_ℝ | coinFiltration k] ω :=
+  ((isSGDSeq_coin hα).condExp_inner_sub_ae_eq 0 (condExp_coinDir hα k)).mono fun _ h ↦ h.ge
+
+/-- The conditional second moment in the form `A ‖x k - x⋆‖² + B`. -/
+theorem coin_hmom (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    ∀ᵐ ω ∂coinMeasure, coinMeasure[fun ω ↦ ‖coinDir α k ω‖ ^ 2 | coinFiltration k] ω ≤
+      8 * ‖coinIter α k ω - 0‖ ^ 2 + 2 := by
+  filter_upwards [condExp_coinDir_sq_le hα k] with ω h
+  simp only [sub_zero, Real.norm_eq_abs, abs_mul, mul_pow] at h ⊢
+  norm_num at h ⊢
+  linarith
+
+/-- The total second moment `E (g k)² ≤ 3²`. -/
+theorem coin_hG (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
+    ∫ ω, ‖coinDir α k ω‖ ^ 2 ∂coinMeasure ≤ 3 ^ 2 := by
+  have h := integral_mono ((isSGDSeq_coin hα).integrable_norm_dir_sq k)
+    (integrable_const (3 ^ 2 : ℝ)) fun ω ↦ by
+      have := abs_coinDir_le hα k ω
+      rw [Real.norm_eq_abs, sq_abs]
+      nlinarith [abs_nonneg (coinDir α k ω), sq_abs (coinDir α k ω)]
+  simpa using h
+
 /-- The stochastic subgradient method on `x²` with Rademacher noise
-[NJLS, Section 2.2][NemirovskiJuditskyLanShapiro2009]. -/
+[NJLS, (2.14)][NemirovskiJuditskyLanShapiro2009]. -/
 example (N : ℕ) :
     2 * ∑ k ∈ range N, dimStep k * (∫ ω, coinIter dimStep k ω ^ 2 ∂coinMeasure - 0 ^ 2) ≤
       ∫ ω, ‖coinIter dimStep 0 ω - 0‖ ^ 2 ∂coinMeasure + 3 ^ 2 * ∑ k ∈ range N, dimStep k ^ 2 :=
   (isSGDSeq_coin dimStep_mem).two_mul_sum_mul_integral_sub_le (fun k ↦ (dimStep_mem k).1)
     (f := fun y ↦ y ^ 2) (by fun_prop) (u := fun k ω ↦ 2 * coinIter dimStep k ω)
-    (fun k ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq
-    (fun k ↦ (isSGDSeq_coin dimStep_mem).condExp_inner_sub_ae_eq 0 (condExp_coinDir dimStep_mem k))
-    (fun k ↦ by
-      have h := integral_mono ((isSGDSeq_coin dimStep_mem).integrable_norm_dir_sq k)
-        (integrable_const (3 ^ 2 : ℝ)) fun ω ↦ by
-          have := abs_coinDir_le dimStep_mem k ω
-          rw [Real.norm_eq_abs, sq_abs]
-          nlinarith [abs_nonneg (coinDir dimStep k ω), sq_abs (coinDir dimStep k ω)]
-      simpa using h) N
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq (coin_hunb dimStep_mem)
+    (coin_hG dimStep_mem) N
+
+/-- **The averaged stochastic subgradient method**
+[NJLS, (2.15), (2.16)][NemirovskiJuditskyLanShapiro2009] on `x²` with Rademacher noise. -/
+example (N : ℕ) (hN : 0 < N) :
+    ∫ ω, ((∑ k ∈ range N, dimStep k)⁻¹ • ∑ k ∈ range N, dimStep k • coinIter dimStep k ω) ^ 2
+        ∂coinMeasure - 0 ^ 2 ≤
+      (∫ ω, ‖coinIter dimStep 0 ω - 0‖ ^ 2 ∂coinMeasure + 3 ^ 2 * ∑ k ∈ range N, dimStep k ^ 2) /
+        (2 * ∑ k ∈ range N, dimStep k) :=
+  (isSGDSeq_coin dimStep_mem).integral_average_sub_le (fun k ↦ (dimStep_mem k).1) sq_convex
+    (by fun_prop) (u := fun k ω ↦ 2 * coinIter dimStep k ω)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq (coin_hunb dimStep_mem)
+    (coin_hG dimStep_mem)
+    (Finset.sum_pos (fun k _ ↦ by unfold dimStep; positivity) (nonempty_range_iff.2 hN.ne'))
+
+/-- **The stochastic subgradient method for a strongly convex objective**
+[NJLS, (2.8)–(2.10)][NemirovskiJuditskyLanShapiro2009]: `x²` (`m = 2`) with Rademacher noise and
+steps `1 / (4 + k)`, so `E (x k)² ≤ max (1 / 3) 4 / (4 + k)`. -/
+example (k : ℕ) : ∫ ω, ‖coinIter dimStep k ω - 0‖ ^ 2 ∂coinMeasure ≤
+    max (1 ^ 2 * 3 ^ 2 / (2 * 2 * 1 - 1)) (4 * ∫ ω, ‖coinIter dimStep 0 ω - 0‖ ^ 2 ∂coinMeasure) /
+      (4 + k) :=
+  (isSGDSeq_coin dimStep_mem).integral_norm_sub_sq_le_div_of_strongConvexOn sq_strongConvex two_pos
+    (u := fun k ω ↦ 2 * coinIter dimStep k ω)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq (coin_hunb dimStep_mem)
+    (coin_hG dimStep_mem) (β := 1) (γ := 4) (fun k ↦ rfl) (by norm_num) (by norm_num)
+    (by norm_num) k
 
 /-- **SGD converges almost surely** on `x²` with Rademacher noise and steps `1 / (4 + k)`
 (Robbins–Siegmund). -/
 example : ∀ᵐ ω ∂coinMeasure, Tendsto (fun k ↦ coinIter dimStep k ω) atTop (𝓝 0) :=
   (isSGDSeq_coin dimStep_mem).ae_tendsto_of_strongConvexOn (fun k ↦ (dimStep_mem k).1)
     summable_dimStep_sq not_summable_dimStep sq_strongConvex two_pos
-    (u := fun k ω ↦ 2 * coinIter dimStep k ω) (fun k ω ↦ sq_hasSubgradientAt_two_mul _)
-    isMinOn_sq (A := 8) (B := 2) (by norm_num) (by norm_num)
-    (fun k ↦ (isSGDSeq_coin dimStep_mem).condExp_inner_sub_ae_eq 0 (condExp_coinDir dimStep_mem k))
-    (fun k ↦ by
-      filter_upwards [condExp_coinDir_sq_le dimStep_mem k] with ω h
-      simp only [sub_zero, Real.norm_eq_abs, abs_mul, mul_pow] at h ⊢
-      norm_num at h ⊢
-      linarith)
+    (u := fun k ω ↦ 2 * coinIter dimStep k ω)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq (A := 8) (B := 2)
+    (by norm_num) (by norm_num) (coin_hunb dimStep_mem) (coin_hmom dimStep_mem)
+
+/-- The values of SGD on `x²` with Rademacher noise come arbitrarily close to `0` almost surely. -/
+example : ∀ᵐ ω ∂coinMeasure, ∀ ε > 0, ∃ᶠ k in atTop, coinIter dimStep k ω ^ 2 < 0 ^ 2 + ε :=
+  (isSGDSeq_coin dimStep_mem).ae_frequently_lt_of_hasSubgradientAt (fun k ↦ (dimStep_mem k).1)
+    summable_dimStep_sq not_summable_dimStep (f := fun y ↦ y ^ 2)
+    (u := fun k ω ↦ 2 * coinIter dimStep k ω)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_hasSubgradientAt_two_mul _) isMinOn_sq (A := 8) (B := 2)
+    (by norm_num) (by norm_num) (coin_hunb dimStep_mem) (coin_hmom dimStep_mem)
 
 /-- [BCN, (4.7a)][BottouCurtisNocedal2018] with `μ = 1` for the coin model. -/
 theorem coin_hdesc (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
@@ -3507,45 +3554,71 @@ theorem coin_hdesc (hα : ∀ k, 0 ≤ α k ∧ α k ≤ 1 / 2) (k : ℕ) :
     (by norm_num : (0 : ℝ) ≤ 2) two_mul_lipschitz (condExp_coinDir hα k)] with ω h
   rw [h, one_mul]
 
-/-- **SGD with a fixed step converges linearly to a noise floor** [BCN, Theorem 4.6][BCN]:
-`x²` with Rademacher noise, step `1/4`. -/
+/-- The Polyak–Łojasiewicz inequality of `x²` with `c = 2`, along the iterates. -/
+theorem coin_hpl (k : ℕ) : ∀ᵐ ω ∂coinMeasure,
+    2 * 2 * (coinIter α k ω ^ 2 - 0) ≤ ‖2 * coinIter α k ω‖ ^ 2 :=
+  ae_of_all _ fun ω ↦ by rw [Real.norm_eq_abs, sq_abs]; nlinarith
+
+/-- **SGD with a fixed step converges linearly to a noise floor**
+[BCN, Theorem 4.6][BottouCurtisNocedal2018]: `x²` with Rademacher noise, step `1/4`. -/
 example (k : ℕ) : ∫ ω, coinIter (fun _ ↦ 1 / 4) k ω ^ 2 ∂coinMeasure - 0 ≤
     1 / 4 * 2 * 2 / (2 * 2 * 1) + (1 - 1 / 4 * 2 * 1) ^ k *
       (∫ ω, coinIter (fun _ ↦ 1 / 4) 0 ω ^ 2 ∂coinMeasure - 0 - 1 / 4 * 2 * 2 / (2 * 2 * 1)) :=
-  (isSGDSeq_coin constStep_mem).integral_sub_le_of_pl_const (f := fun y ↦ y ^ 2)
-    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (c := 2) (fs := 0)
-    two_pos (fun y ↦ by rw [Real.norm_eq_abs, sq_abs]; nlinarith) (μ := 1) (M := 2) (MG := 2)
-    one_pos (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num)
-    (by norm_num) (by norm_num) k
+  (isSGDSeq_coin constStep_mem).integral_sub_le_of_polyakLojasiewicz_of_const
+    (f := fun y ↦ y ^ 2) (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz
+    (c := 2) (fs := 0) two_pos coin_hpl (μ := 1) (M := 2) (MG := 2) one_pos
+    (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num) (by norm_num)
+    (by norm_num) k
 
-/-- **SGD with diminishing steps has the rate `O(1 / k)`** [BCN, Theorem 4.7][BCN]: `x²` with
-Rademacher noise, steps `1 / (4 + k)`. -/
+/-- [BCN, Theorem 4.6][BottouCurtisNocedal2018] in BCN's form (strong convexity, `μ² ≤ M_G`),
+for `x²` with Rademacher noise and step `1/4`. -/
+example (k : ℕ) : ∫ ω, coinIter (fun _ ↦ 1 / 4) k ω ^ 2 ∂coinMeasure - 0 ^ 2 ≤
+    1 / 4 * 2 * 2 / (2 * 2 * 1) + (1 - 1 / 4 * 2 * 1) ^ k *
+      (∫ ω, coinIter (fun _ ↦ 1 / 4) 0 ω ^ 2 ∂coinMeasure - 0 ^ 2 -
+        1 / 4 * 2 * 2 / (2 * 2 * 1)) :=
+  (isSGDSeq_coin constStep_mem).integral_sub_le_of_strongConvexOn_of_const
+    (f := fun y ↦ y ^ 2) (f' := fun y ↦ 2 * y) sq_hasGradientAt two_mul_lipschitz sq_strongConvex
+    two_pos 0 (μ := 1) (M := 2) (MG := 2) one_pos (by norm_num) (coin_hdesc constStep_mem)
+    (condExp_coinDir_sq_le constStep_mem) (by norm_num) (by norm_num) k
+
+/-- **SGD with diminishing steps has the rate `O(1 / k)`**
+[BCN, Theorem 4.7][BottouCurtisNocedal2018]: `x²` with Rademacher noise, steps `1 / (4 + k)`. -/
 example (k : ℕ) : ∫ ω, coinIter dimStep k ω ^ 2 ∂coinMeasure - 0 ≤
     max (1 ^ 2 * 2 * 2 / (2 * (1 * 2 * 1 - 1)))
       (4 * (∫ ω, coinIter dimStep 0 ω ^ 2 ∂coinMeasure - 0)) / (4 + k) :=
-  (isSGDSeq_coin dimStep_mem).integral_sub_le_div_of_pl (f := fun y ↦ y ^ 2)
+  (isSGDSeq_coin dimStep_mem).integral_sub_le_div_of_polyakLojasiewicz (f := fun y ↦ y ^ 2)
     (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (c := 2) (fs := 0)
-    two_pos (fun y ↦ by rw [Real.norm_eq_abs, sq_abs]; nlinarith) (μ := 1) (M := 2) (MG := 2)
-    one_pos (by norm_num) (coin_hdesc dimStep_mem) (condExp_coinDir_sq_le dimStep_mem)
-    (β := 1) (γ := 4) (fun k ↦ rfl) (by norm_num) (by norm_num) (by norm_num) (by norm_num) k
+    two_pos coin_hpl (μ := 1) (M := 2) (MG := 2) one_pos (by norm_num) (coin_hdesc dimStep_mem)
+    (condExp_coinDir_sq_le dimStep_mem) (β := 1) (γ := 4) (fun k ↦ rfl) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) k
 
-/-- **SGD for nonconvex objectives** [BCN, Theorem 4.9][BCN], applied to `x²` with Rademacher
-noise and steps `1 / (4 + k)`: `E (2 x k)² < ε` infinitely often. -/
+/-- **SGD for nonconvex objectives** [BCN, Theorem 4.9][BottouCurtisNocedal2018], applied to `x²`
+with Rademacher noise and steps `1 / (4 + k)`: `E (2 x k)² < ε` infinitely often. -/
 example {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ k in atTop, ∫ ω, ‖2 * coinIter dimStep k ω‖ ^ 2 ∂coinMeasure < ε :=
   (isSGDSeq_coin dimStep_mem).frequently_integral_norm_sq_lt (f := fun y ↦ y ^ 2)
     (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (finf := 0)
-    (fun k ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos (by norm_num)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos
     (coin_hdesc dimStep_mem) (condExp_coinDir_sq_le dimStep_mem) (fun k ↦ (dimStep_mem k).1)
     summable_dimStep_sq not_summable_dimStep hε
 
-/-- [BCN, Theorem 4.8][BCN] for `x²` with Rademacher noise and step `1/4`. -/
+/-- [BCN, (4.30b)][BottouCurtisNocedal2018] for `x²` with Rademacher noise and steps
+`1 / (4 + k)`: the weighted average of `E (2 x k)²` tends to `0`. -/
+example : Tendsto (fun N ↦ (∑ k ∈ range N, dimStep k *
+      ∫ ω, ‖2 * coinIter dimStep k ω‖ ^ 2 ∂coinMeasure) / ∑ k ∈ range N, dimStep k) atTop (𝓝 0) :=
+  (isSGDSeq_coin dimStep_mem).tendsto_sum_mul_integral_norm_sq_div (f := fun y ↦ y ^ 2)
+    (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (finf := 0)
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos
+    (coin_hdesc dimStep_mem) (condExp_coinDir_sq_le dimStep_mem) (fun k ↦ (dimStep_mem k).1)
+    summable_dimStep_sq not_summable_dimStep
+
+/-- [BCN, Theorem 4.8][BottouCurtisNocedal2018] for `x²` with Rademacher noise and step `1/4`. -/
 example (N : ℕ) : ∑ k ∈ range N, ∫ ω, ‖2 * coinIter (fun _ ↦ 1 / 4) k ω‖ ^ 2 ∂coinMeasure ≤
     N * (1 / 4) * 2 * 2 / 1 + 2 * (∫ ω, coinIter (fun _ ↦ 1 / 4) 0 ω ^ 2 ∂coinMeasure - 0) /
       (1 * (1 / 4)) :=
   (isSGDSeq_coin constStep_mem).sum_integral_norm_sq_le_of_const (f := fun y ↦ y ^ 2)
     (f' := fun y ↦ 2 * y) sq_hasGradientAt (by norm_num) two_mul_lipschitz (finf := 0)
-    (fun k ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos
+    (fun k ↦ ae_of_all _ fun ω ↦ sq_nonneg _) (μ := 1) (M := 2) (MG := 2) one_pos
     (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num) (by norm_num) N
 
 end StochasticGradient
