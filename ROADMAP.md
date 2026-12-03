@@ -2528,8 +2528,53 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   differentiability, unused hypotheses dropped from the necessity direction; Newton's method for equations moved to
   `NewtonLineSearch.lean` with a derivative within the ball; `ProperSpace` for finite dimension; the Theorem 18.6
   documentation corrected; a non-degenerate witness for Theorem 18.5.
-- [ ] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
-  globalization [NW, Chapter 11]
+- [x] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
+  globalization [NW, Chapter 11]. `NonlinearEquations.lean`: the superlinear part (11.8) of Theorem 11.2
+  (`isLittleO_newtonMap_sub`, `exists_forall_newtonSeq_superlinear`; the quadratic part is
+  `exists_forall_newtonSeq_quadratic` of M17-I) and Theorem 11.3 for inexact Newton methods with
+  `‖r k + J k p k‖ ≤ η k ‖r k‖`: (i) linear convergence with any factor `q > κ (J x⋆) η` (`inexactNewton_exists_ball`,
+  `inexactNewton_tendsto`), (ii) superlinear for `η k → 0` (`inexactNewton_isLittleO`), (iii) quadratic for
+  `η k = O(‖r k‖)` (`inexactNewton_quadratic`), all for `r : E → E` on a Banach space, with `r` differentiable at
+  `x⋆` and `J` continuous at `x⋆` in (i), (ii) (NW: `r` continuously differentiable on a convex open set), and for
+  (iii) `J` the derivative on a ball and Lipschitz at `x⋆`; convergence for every `η < 1` in the norm `‖J x⋆ ·‖`
+  (Dembo–Eisenstat–Steihaug 1982; `inexactNewton_exists_ball_norm_apply_le`, `inexactNewton_tendsto_of_lt_one`).
+  Merit function `‖r‖² / 2` for `r : E → F` between Hilbert spaces: Newton descent (11.38), inexact descent, the
+  step bound and the angle bound `cos θ ≥ (1 - η) / (2 κ)` (`inexactNewton_angle`); Zoutendijk's condition, Theorem
+  11.6 (`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`), with `J` the derivative, bounded and Lipschitz
+  on a set containing a uniform neighbourhood `S (R₀)` of the level set (as for `levenbergMarquardt_tendsto_gradient`; no bound on `r`), via
+  the new `exists_lipschitz_adjoint_apply_thickening` (factored out of `levenbergMarquardt_aux`); and global
+  convergence of line search Newton and inexact Newton methods with Wolfe steps, `η < 1` and uniformly invertible
+  `J (x k)`: `∑ ‖r (x k)‖² < ∞`, `r (x k) → 0` (`inexactNewton_summable_and_tendsto_of_wolfeConditions`).
+  `Broyden.lean`: Broyden's update `goodBroydenUpdate` (11.28) with rank-one maps, the secant equation (11.27),
+  Lemma 11.4 in the operator norm (`norm_goodBroydenUpdate_sub_le`, any inner product spaces) with non-uniqueness
+  on `ℝ²` (`exists_ne_goodBroydenUpdate_of_norm_sub_eq`) and unique minimality in the Frobenius norm
+  (`frobeniusNorm_goodBroydenUpdate_sub_lt`); a small Frobenius norm API for maps on a finite-dimensional space
+  (`frobeniusNorm`, basis independence, triangle inequality, `‖T‖ ≤ ‖T‖_F ≤ √n ‖T‖`, rank-one norms, the
+  Pythagorean identity `frobeniusNorm_sq_eq_comp_add`); Theorem 11.5 with explicit constants
+  (`broyden_superlinear`: `10 β ε ≤ 1`, `2 |L| δ ≤ ε`, `‖B 0 - J x⋆‖_F ≤ ε`; the error halves, `‖B k - J x⋆‖_F ≤ 2 ε`,
+  superlinear by bounded deterioration and `isLittleO_sub_of_dennisMore`) and in NW's form with the operator norm
+  (`broyden_exists_superlinear`); the run `broydenSeq`. NW state Theorem 11.5 under "the assumptions of Theorem 11.2"
+  without proof; the cited proofs assume a Lipschitz Jacobian; here `J` is the derivative on a ball and Lipschitz at
+  `x⋆` only (whether `C¹` suffices is not settled). Moved: `isInvertible_and_norm_inverse_le` (new, perturbation of
+  invertible maps) and `norm_sub_sub_apply_le_of_norm_sub_le` (from `QuasiNewtonSuperlinear.lean`, generalized to
+  `E → G`) to `Kantorovich.lean`; `norm_sq_div_two_le_iff` is public. Theorem 11.7 is covered by
+  `levenbergMarquardt_tendsto_gradient` and `levenbergMarquardt_frequently_norm_lt` (M17-L) for Algorithm 4.1 with
+  `B = J†J`; NW's Algorithm 11.5 shrinks the radius to `‖p k‖ / 4` instead of `Δ k / 4`, which is not formalized.
+  Findings (in `FINDINGS.md`): weaker hypotheses for Theorems 11.2 (11.8) and 11.3; slips in the proof of Theorem
+  11.3 (the bracket in (11.22) is at most `3/4`, not `1/2`) and gaps in the omitted proofs of Theorems 11.5 and
+  11.6. Witnesses in `verify/NonVacuity.lean`: a Broyden (secant) run on `x + x³ = 0` from `1/40` with `B₀ = J 0`
+  (`broyden_superlinear` with `β = 1`, `L = 3/2`, `ε = 1/10`, `δ = 1/30`), Newton and inexact Newton with `η = 1/4`
+  and `η = 3/4` for the same equation, an inexact Newton run `x k = (1/2)^(2^k)` for `r = id` with `η k = ‖r k‖`
+  (superlinear and quadratic), and damped Newton steps `x k = 2⁻ᵏ` with Wolfe steps `α = 1/2` for the merit theorem.
+  Left out: Theorem 11.8 (local quadratic convergence of the trust-region method; it would need eventual
+  acceptance of exact Newton steps and an eventual form of Theorem 11.3 (iii)), Algorithm 11.5's radius rule, the
+  regularized directions of Algorithm 11.4, Broyden's second update and globalized Broyden methods, tensor methods,
+  and continuation methods with Theorem 11.9 (Section 11.3; probability-one homotopy theory, out of scope). Mathlib
+  has Newton's method only for polynomials, no inexact Newton or Broyden method, no Frobenius norm of operators; the
+  open PR #41477 (Hilbert–Schmidt inner product and norm) would provide the latter and is listed in `DESIGN.md`
+  (searched 2026-12-03 for Broyden, inexact Newton, secant method, nonlinear equations, bounded deterioration,
+  forcing term, Frobenius norm, quasi-Newton). optlib has no methods for nonlinear equations; ReasBook's Lean files
+  contain neither.
 - [ ] Q. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
   2.2]
 

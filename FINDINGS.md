@@ -181,6 +181,19 @@ numbers refer to the editions in `docs/references.bib`.
 - **Nocedal–Wright, Theorem 18.6** (BFGS SQP) prescribes the update "(18.16) (with `r k = s k`)"; with `r k = s k`
   the formula is not the BFGS update. Evidently `r k = y k` is meant (`θ k = 1` in Procedure 18.2, the undamped
   BFGS update "based on (18.13)" announced just before the theorem); a misprint, not formalized.
+- **Nocedal–Wright, Theorems 11.3, 11.5, 11.6** (nonlinear equations): in the proof of Theorem 11.3 (i), the
+  choices `ρ (x k) ≤ 1 / (4 β⋆)` and `η < 1 / (8 ‖J (x⋆)‖ β⋆)` bound the bracket in (11.22) by `3/4`, not `1/2`; the
+  linear convergence still follows. Theorem 11.5 (Broyden's method) is stated without proof under "the assumptions
+  of Theorem 11.2", whose first part assumes only continuous differentiability; the proofs NW cite assume a
+  Lipschitz Jacobian. The library proves it with `J` Lipschitz at `x⋆` only (`‖J y - J x⋆‖ ≤ L ‖y - x⋆‖`);
+  whether continuous differentiability alone suffices is not settled here. For Theorem 11.6 the omitted proof
+  "verifies that `∇f` is Lipschitz continuous on `D`", which need not hold under the stated bounds when `D` is an
+  arbitrary neighbourhood of the level set (`r` need not be Lipschitz on a non-convex `D`); the library assumes that
+  `D` contains a uniform neighbourhood of the level set (automatic for the bounded level set of NW's Theorem 10.3),
+  and then needs no bound on `r`.
+  Lean: [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
+  [`broyden_exists_superlinear`](ConvexAnalysis/Broyden.lean#ConvexAnalysis.broyden_exists_superlinear),
+  [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions).
 
 ## Weaker hypotheses than in the source
 
@@ -274,3 +287,12 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`sqp_isLittleO_sub_iff_nullSpaceProj`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_isLittleO_sub_iff_nullSpaceProj),
   [`sqp_isLittleO_sub_sum_of_isLittleO_sub`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_isLittleO_sub_sum_of_isLittleO_sub),
   [`sqp_quadratic`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_quadratic).
+- **Local convergence of Newton and inexact Newton methods for equations** (Nocedal–Wright, Theorems 11.2 (11.8)
+  and 11.3): NW assume `r` continuously differentiable on a convex open set. For superlinear convergence of Newton's
+  method and for parts (i) and (ii) of Theorem 11.3 it suffices that `r` is differentiable at the root `x⋆` and the
+  map `J` used in the iteration is continuous at `x⋆` with `J x⋆` invertible (`J x` need not be a derivative at
+  `x ≠ x⋆`), in any real Banach space; for part (iii), that `J` is the derivative on a ball and Lipschitz at `x⋆`.
+  Lean: [`isLittleO_newtonMap_sub`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.isLittleO_newtonMap_sub),
+  [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
+  [`inexactNewton_isLittleO`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_isLittleO),
+  [`inexactNewton_quadratic`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_quadratic).

@@ -67,10 +67,13 @@ condition `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`
 * `ConvexAnalysis.newtonMap_equiv_comp`, `ConvexAnalysis.newtonSeq_equiv_comp`: affine covariance,
   Newton's method for `A ∘ F` is Newton's method for `F`.
 * `ConvexAnalysis.isInvertible_of_norm_one_sub_lt`,
-  `ConvexAnalysis.norm_inverse_le_of_norm_one_sub_lt`: Banach's perturbation lemma.
+  `ConvexAnalysis.norm_inverse_le_of_norm_one_sub_lt`,
+  `ConvexAnalysis.isInvertible_and_norm_inverse_le`: Banach's perturbation lemma.
 * `ConvexAnalysis.norm_sub_sub_apply_le_of_segment_subset`: the linearization error
   `‖F b - F a - F' a (b - a)‖ ≤ ω / 2 ‖b - a‖²` for `F'` Lipschitz at `a` on a segment;
-  `ConvexAnalysis.norm_sub_sub_apply_le_of_lipschitz` is the case of a globally Lipschitz `F'`.
+  `ConvexAnalysis.norm_sub_sub_apply_le_of_lipschitz` is the case of a globally Lipschitz `F'`;
+  `ConvexAnalysis.norm_sub_sub_apply_le_of_norm_sub_le` the secant error
+  `‖F b - F a - F' x⋆ (b - a)‖` for `F'` Lipschitz at `x⋆`.
 * Scalar facts on the majorant sequence, among them the error bound
   `ConvexAnalysis.kantorovichRadius_sub_kantorovichSeq_le_pow`.
 
@@ -563,6 +566,36 @@ theorem norm_inverse_le_of_norm_one_sub_lt [CompleteSpace E] {T : E →L[𝕜] E
   have : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
   linarith
 
+/-- **Banach's perturbation lemma** for a perturbation of an invertible `A`: if
+`‖A⁻¹‖ ≤ β` and `β ‖B - A‖ ≤ θ < 1`, then `B` is invertible with `‖B⁻¹‖ ≤ β / (1 - θ)`. -/
+theorem isInvertible_and_norm_inverse_le [CompleteSpace E] {A B : E →L[𝕜] E}
+    (hA : A.IsInvertible) {β θ : ℝ} (hβ : ‖A.inverse‖ ≤ β) (hθ : β * ‖B - A‖ ≤ θ)
+    (hθ1 : θ < 1) : B.IsInvertible ∧ ‖B.inverse‖ ≤ β / (1 - θ) := by
+  set T := A.inverse ∘L B
+  have hT : 1 - T = A.inverse ∘L (A - B) := by
+    rw [ContinuousLinearMap.comp_sub, hA.inverse_comp_self]
+    rfl
+  have h1 : ‖1 - T‖ ≤ θ := by
+    rw [hT]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (le_trans ?_ hθ)
+    rw [norm_sub_rev]
+    exact mul_le_mul_of_nonneg_right hβ (norm_nonneg _)
+  have h2 : ‖1 - T‖ < 1 := h1.trans_lt hθ1
+  have hTi := isInvertible_of_norm_one_sub_lt h2
+  have hB : B = A ∘L T := by
+    rw [← ContinuousLinearMap.comp_assoc, hA.self_comp_inverse, ContinuousLinearMap.id_comp]
+  have hβ0 : 0 ≤ β := (norm_nonneg _).trans hβ
+  refine ⟨hB ▸ hA.comp hTi, ?_⟩
+  rw [hB, hA.inverse_comp_of_left]
+  calc ‖T.inverse ∘L A.inverse‖ ≤ ‖T.inverse‖ * ‖A.inverse‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ (1 - θ)⁻¹ * β := by
+        refine mul_le_mul ((norm_inverse_le_of_norm_one_sub_lt h2).trans ?_) hβ
+          (norm_nonneg _) (by have : 0 < 1 - θ := by linarith
+                              positivity)
+        exact inv_anti₀ (by linarith) (by linarith)
+    _ = β / (1 - θ) := by rw [div_eq_inv_mul]
+
 end NewtonMap
 
 section Remainder
@@ -622,6 +655,38 @@ theorem norm_sub_sub_apply_le_of_lipschitz (hF : ∀ x, HasFDerivAt F (F' x) x)
     ‖F (x + h) - F x - F' x h‖ ≤ ω / 2 * ‖h‖ ^ 2 := by
   simpa using norm_sub_sub_apply_le_of_segment_subset (subset_univ (segment ℝ x (x + h)))
     (fun y _ ↦ (hF y).hasFDerivWithinAt) (fun y _ ↦ hL y x)
+
+/-- **The secant error near a point at which the derivative is Lipschitz** ([NW, (6.54)][NW]
+before the change of variables): if `F` has the derivative `F' y` at every `y ∈ ball x⋆ ρ` and
+`‖F' y - F' x⋆‖ ≤ L ‖y - x⋆‖` there (NW's Assumption 6.2 for `F = ∇f`), then for
+`a, b ∈ ball x⋆ ρ`, `‖F b - F a - F' x⋆ (b - a)‖ ≤ |L| max (‖a - x⋆‖, ‖b - x⋆‖) ‖b - a‖`. -/
+theorem norm_sub_sub_apply_le_of_norm_sub_le {xs : E} {ρ L : ℝ}
+    (hF : ∀ y ∈ ball xs ρ, HasFDerivAt F (F' y) y)
+    (hL : ∀ y ∈ ball xs ρ, ‖F' y - F' xs‖ ≤ L * ‖y - xs‖) (ha : a ∈ ball xs ρ)
+    (hb : b ∈ ball xs ρ) :
+    ‖F b - F a - F' xs (b - a)‖ ≤ |L| * max ‖a - xs‖ ‖b - xs‖ * ‖b - a‖ := by
+  set r := max ‖a - xs‖ ‖b - xs‖
+  have hseg : segment ℝ a b ⊆ ball xs ρ := (convex_ball xs ρ).segment_subset ha hb
+  have hseg' : segment ℝ a b ⊆ closedBall xs r := (convex_closedBall xs r).segment_subset
+    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _)
+    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _)
+  have h := (convex_segment a b).norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (f := fun z ↦ F z - F' xs z) (f' := fun z ↦ F' z - F' xs)
+    (C := |L| * r)
+    (fun z hz ↦ ((hF z (hseg hz)).sub (F' xs).hasFDerivAt).hasFDerivWithinAt)
+    (fun z hz ↦ by
+      have h2 : ‖z - xs‖ ≤ r := by
+        have := hseg' hz
+        rwa [mem_closedBall, dist_eq_norm] at this
+      calc ‖F' z - F' xs‖ ≤ L * ‖z - xs‖ := hL z (hseg hz)
+        _ ≤ |L| * ‖z - xs‖ := mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)
+        _ ≤ |L| * r := by gcongr)
+    (left_mem_segment ℝ a b) (right_mem_segment ℝ a b)
+  have e : F b - F a - F' xs (b - a) = (F b - F' xs b) - (F a - F' xs a) := by
+    rw [map_sub]
+    abel
+  rw [e]
+  exact h
 
 end Remainder
 

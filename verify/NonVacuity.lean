@@ -71,7 +71,9 @@ multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallAr
 (`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
-(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Brouwer`
+(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Broyden`
+(`broyden_superlinear` for the run `broydenSeq` on `x + x³ = 0` from `1/40` with `B₀ = J 0`, and
+`broyden_exists_superlinear`), `Brouwer`
 (`exists_isFixedPt_Icc`),
 `Clarke`, `ClarkeBanach`, `ClarkeDeriv`, `ClarkeGradientLimits`, `ClarkeRegular`
 (`clarkeSubdifferential_add_eq_of_clarkeRegularAt`, `zero_mem_clarkeSubdifferential_of_isLocalMin`,
@@ -214,6 +216,11 @@ of `strongWolfeConditions_halving_and_not_armijoCondition_one` for `x² / 2 - x�
 is eventually admissible in `eventually_armijoCondition_one` (`c₁ = 1/4`),
 `eventually_strongWolfeConditions_one` and `eventually_goldsteinConditions_one`, and never for
 `c₁ = 1/2`; `modifiedNewton_tendsto_gradient_of_wolfeConditions` for `x²`),
+`NonlinearEquations` (for `x + x³ = 0`: `exists_forall_newtonSeq_superlinear`,
+`inexactNewton_tendsto` with `η = 1/4`, `inexactNewton_tendsto_of_lt_one` with `η = 3/4`; for
+`r = id` along `x k = (1/2) ^ 2 ^ k` with `η k = ‖r (x k)‖`: `inexactNewton_isLittleO`,
+`inexactNewton_quadratic`; for `r = id` with the damped Newton steps `x k = 2⁻ᵏ`, Wolfe steps
+`α = 1/2`: `inexactNewton_summable_and_tendsto_of_wolfeConditions`),
 `NonlinearCG` (a Fletcher–Reeves run for `x² / 2` with iterates `4⁻ᵏ` and strong Wolfe steps,
 `c₂ = 1/4` and `c₁ = 1/8` or `c₁ = 1/2 > c₂`, in `fletcherReeves_frequently_norm_lt`; steepest
 descent with a restart at every step in `frequently_norm_lt_of_frequently_eq_neg`),
@@ -8276,5 +8283,124 @@ example : (fun k ↦ pdmX (k + 1) - 0) =o[atTop] fun k ↦ pdmX k - 0 :=
     pdm_isInvertible).2 pdm_projected
 
 end SQP
+
+/-! ### `NonlinearEquations`, `Broyden` -/
+
+section NonlinearEquations
+
+open Asymptotics Metric Topology
+open scoped InnerProductSpace
+
+/-- The Hessian `1 + 3 x²` is continuous. -/
+theorem continuous_quarticHess : Continuous quarticHess :=
+  (continuous_const.add (continuous_const.mul (continuous_pow 2))).smul continuous_const
+
+/-- The Lipschitz condition at `0` on the ball of radius `1/4`. -/
+theorem quarticHess_lipschitz_zero (y : ℝ) (hy : y ∈ ball (0 : ℝ) (1 / 4)) :
+    ‖quarticHess y - quarticHess 0‖ ≤ 3 / 2 * ‖y - 0‖ :=
+  quarticHess_lipschitz (ball_subset_closedBall hy) (mem_closedBall_self (by norm_num))
+
+/-- Broyden's method for `x + x³ = 0` (`J = 1 + 3 x²`) from `x₀ = 1/40` and `B₀ = J 0 = 1`. -/
+noncomputable def quarticBroyden (k : ℕ) : ℝ × (ℝ →L[ℝ] ℝ) :=
+  broydenSeq (fun x : ℝ ↦ x + x ^ 3) (1 / 40) (quarticHess 0) k
+
+/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5] (in one variable,
+the secant method) for `x + x³ = 0` from `x₀ = 1/40` and `B₀ = J 0`, with `β = 1`, `L = 3/2`,
+`ε = 1/10`, `δ = 1/30` and `ρ = 1/4`: every `B k` is invertible, the error halves at each step,
+and the iterates converge superlinearly to `0`. -/
+example := broyden_superlinear (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess) (xs := 0)
+  (ρ := 1 / 4) (L := 3 / 2) (β := 1) (ε := 1 / 10) (δ := 1 / 30)
+  (x := fun k ↦ (quarticBroyden k).1) (B := fun k ↦ (quarticBroyden k).2)
+  (fun y _ ↦ quartic_hasFDerivAt y) quarticHess_lipschitz_zero (by norm_num)
+  quarticHess_zero_isInvertible norm_inverse_quarticHess_zero (by norm_num) (by norm_num)
+  (by norm_num) (fun k ↦ broydenSeq_succ_fst k) (fun k ↦ broydenSeq_succ_snd k)
+  (by simp [quarticBroyden, broydenSeq]; norm_num)
+  (by simp [quarticBroyden, broydenSeq, frobeniusNorm_eq_zero_iff.2])
+
+/-- [NW, Theorem 11.5] in its existential form for `x + x³ = 0`. -/
+example := broyden_exists_superlinear (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess) (xs := 0)
+  (ρ := 1 / 4) (L := 3 / 2) (by norm_num) (fun y _ ↦ quartic_hasFDerivAt y)
+  quarticHess_lipschitz_zero (by norm_num) quarticHess_zero_isInvertible
+
+/-- **Newton's method converges superlinearly** [NW, Theorem 11.2, (11.8)] for `x + x³ = 0`. -/
+example := exists_forall_newtonSeq_superlinear (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess)
+  (xs := 0) (quartic_hasFDerivAt 0) (by norm_num) continuous_quarticHess.continuousAt
+  quarticHess_zero_isInvertible
+
+/-- `κ (J 0) η = 1/4 < 1/2` for `η = 1/4`. -/
+theorem quarticHess_zero_cond :
+    ‖(quarticHess 0).inverse‖ * ‖quarticHess 0‖ * (1 / 4) < 1 / 2 := by
+  rw [quarticHess_zero, ContinuousLinearMap.inverse_id]
+  have := ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := ℝ)
+  nlinarith [norm_nonneg (ContinuousLinearMap.id ℝ ℝ)]
+
+/-- **Inexact Newton methods** [NW, Theorem 11.3 (i)] for `x + x³ = 0` with `η = 1/4` and
+`q = 1/2` (`κ (J 0) η = 1/4 < 1/2`), and [Dembo–Eisenstat–Steihaug] with `η = 3/4 < q = 7/8`. -/
+example := And.intro
+  (inexactNewton_tendsto (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess) (xs := 0)
+    (quartic_hasFDerivAt 0) (by norm_num) continuous_quarticHess.continuousAt
+    quarticHess_zero_isInvertible (η := 1 / 4) (q := 1 / 2) (by norm_num)
+    quarticHess_zero_cond (by norm_num))
+  (inexactNewton_tendsto_of_lt_one (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess) (xs := 0)
+    (quartic_hasFDerivAt 0) (by norm_num) continuous_quarticHess.continuousAt
+    quarticHess_zero_isInvertible (η := 3 / 4) (q := 7 / 8) (by norm_num) (by norm_num)
+    (by norm_num))
+
+/-- The iterates `x k = (1/2) ^ 2 ^ k` of an inexact Newton method for `x = 0` with the forcing
+terms `η k = x k = ‖r (x k)‖`: `x (k + 1) = x k + p k` with `p k = x k² - x k`. -/
+noncomputable def sqRun (k : ℕ) : ℝ := (1 / 2) ^ 2 ^ k
+
+theorem sqRun_succ (k : ℕ) : sqRun (k + 1) = sqRun k + (sqRun k ^ 2 - sqRun k) := by
+  simp only [sqRun, pow_succ, pow_mul]
+  ring
+
+theorem sqRun_nonneg (k : ℕ) : 0 ≤ sqRun k := by unfold sqRun; positivity
+
+theorem sqRun_residual (k : ℕ) :
+    ‖sqRun k + ContinuousLinearMap.id ℝ ℝ (sqRun k ^ 2 - sqRun k)‖ ≤ ‖sqRun k‖ * ‖sqRun k‖ := by
+  simp [abs_mul_abs_self, sq]
+
+theorem tendsto_sqRun : Tendsto sqRun atTop (𝓝 0) :=
+  (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp
+    (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+
+/-- **Superlinear and quadratic convergence of inexact Newton methods** [NW, Theorem 11.3 (ii),
+(iii)] along `x k = (1/2) ^ 2 ^ k` for `r = id`, with `η k = ‖r (x k)‖ → 0` (`C = 1`, `L = 0`). -/
+example := And.intro
+  (inexactNewton_isLittleO (r := id) (J := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (xs := 0)
+    (x := sqRun) (p := fun k ↦ sqRun k ^ 2 - sqRun k) (η := fun k ↦ ‖sqRun k‖)
+    (hasFDerivAt_id 0) rfl continuousAt_const ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩
+    sqRun_succ sqRun_residual tendsto_sqRun (by simpa using tendsto_sqRun.norm))
+  (inexactNewton_quadratic (r := id) (J := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (xs := 0)
+    (x := sqRun) (p := fun k ↦ sqRun k ^ 2 - sqRun k) (η := fun k ↦ ‖sqRun k‖) (ρ := 1)
+    (L := 0) (C := 1) one_pos (fun y _ ↦ hasFDerivAt_id y) (fun y _ ↦ by simp) rfl
+    ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩ sqRun_succ sqRun_residual (fun k ↦ by simp)
+    tendsto_sqRun)
+
+/-- Damped Newton steps `x (k + 1) = x k + ½ (-x k)` for `r = id` on `ℝ` satisfy the Wolfe
+conditions on `‖r‖² / 2` with `c₁ = 1/4`, `c₂ = 3/4`. -/
+theorem halfNewton_wolfe (k : ℕ) :
+    WolfeConditions (fun y : ℝ ↦ ‖id y‖ ^ 2 / 2)
+      (fun y ↦ (ContinuousLinearMap.id ℝ ℝ).adjoint (id y)) (1 / 4) (3 / 4)
+      ((1 / 2) ^ k) (-(1 / 2) ^ k) (1 / 2) := by
+  have h : 0 ≤ ((1 : ℝ) / 2) ^ k := by positivity
+  refine ⟨?_, ?_⟩ <;>
+    simp only [ArmijoCondition, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply,
+      id, inner_real, smul_eq_mul, Real.norm_eq_abs, sq_abs] <;>
+    nlinarith [sq_nonneg (((1 : ℝ) / 2) ^ k)]
+
+/-- **Global convergence of the line search Newton method** [NW, Theorem 11.6 and (11.42)]
+for `r = id` on `ℝ` with Wolfe steps `α k = 1/2`: `∑ ‖r (x k)‖² < ∞` and `r (x k) → 0`
+(`η = 0`, `γ = β = 1`, `L = 0`, `N = ℝ`), and Zoutendijk's sum. -/
+example := inexactNewton_summable_and_tendsto_of_wolfeConditions (r := id)
+  (J := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (x := fun k ↦ (1 / 2) ^ k)
+  (p := fun k ↦ -(1 / 2) ^ k) (α := fun _ ↦ 1 / 2) (c₁ := 1 / 4) (c₂ := 3 / 4) (β := 1)
+  (LJ := 0) (R₀ := 1) (N := univ) (η := 0) (γ := 1) one_pos (subset_univ _)
+  (fun y _ ↦ hasFDerivAt_id y) one_pos (fun _ _ ↦ ContinuousLinearMap.norm_id_le)
+  (fun _ _ _ _ ↦ by simp) (fun k ↦ by simp [pow_succ]; ring) (fun _ ↦ by norm_num)
+  (fun k ↦ by simp) le_rfl one_pos one_pos (fun _ z ↦ by simp) halfNewton_wolfe (by norm_num)
+  (by norm_num)
+
+end NonlinearEquations
 
 end NonVacuity

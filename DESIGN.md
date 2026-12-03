@@ -248,3 +248,4 @@ Open Mathlib pull requests the library follows:
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #45891 | positive tangent cone through curves | ours is the local form; derive theirs or keep both |
+| #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it |

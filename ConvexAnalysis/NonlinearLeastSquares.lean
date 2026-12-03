@@ -215,7 +215,7 @@ theorem hasFDerivAt_adjoint_apply {J' : E →L[ℝ] E →L[ℝ] F} {T : E →L[�
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [InnerProductSpace ℝ F]
   [CompleteSpace F] in
 /-- `‖u‖² / 2 ≤ ‖v‖² / 2` iff `‖u‖ ≤ ‖v‖`. -/
-private theorem norm_sq_div_two_le_iff {u v : F} : ‖u‖ ^ 2 / 2 ≤ ‖v‖ ^ 2 / 2 ↔ ‖u‖ ≤ ‖v‖ := by
+theorem norm_sq_div_two_le_iff {u v : F} : ‖u‖ ^ 2 / 2 ≤ ‖v‖ ^ 2 / 2 ↔ ‖u‖ ≤ ‖v‖ := by
   rw [div_le_div_iff_of_pos_right two_pos, pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
     two_ne_zero]
 
@@ -1024,6 +1024,62 @@ section LevenbergMarquardtGlobal
 variable {r : E → F} {J : E → E →L[ℝ] F} {x p : ℕ → E} {Δ : ℕ → ℝ}
   {Δmax η β LJ R₀ c₁ : ℝ} {N : Set E}
 
+/-- **The gradient `J† r` of `‖r‖² / 2` is Lipschitz near a set where `r` is bounded**: if `J`
+is the derivative of `r` on a set `N` containing the neighbourhood `S (R₀)` of `S`, `‖J‖ ≤ β`
+and `J` is Lipschitz on `N`, and `‖r‖ ≤ c` on `S`, then `J† r` is Lipschitz on `S (R₀ / 2)`: on
+it `r` is bounded and Lipschitz by the mean value theorem on balls of radius `R₀ / 2`, which lie
+in `S (R₀) ⊆ N`. No convexity of `N` is needed. -/
+theorem exists_lipschitz_adjoint_apply_thickening {S : Set E} {c : ℝ} (hR₀ : 0 < R₀)
+    (hN : thickening R₀ S ⊆ N)
+    (hr : ∀ y ∈ N, HasFDerivAt r (J y) y) (hβ : 0 < β) (hJβ : ∀ y ∈ N, ‖J y‖ ≤ β)
+    (hJL : ∀ y ∈ N, ∀ z ∈ N, ‖J y - J z‖ ≤ LJ * ‖y - z‖) (hS : ∀ y ∈ S, ‖r y‖ ≤ c) :
+    ∃ L, ∀ y ∈ thickening (R₀ / 2) S, ∀ z ∈ thickening (R₀ / 2) S,
+      ‖(J y).adjoint (r y) - (J z).adjoint (r z)‖ ≤ L * ‖y - z‖ := by
+  set R₁ := R₀ / 2 with hR₁
+  have hR₁0 : 0 < R₁ := by positivity
+  have hT : thickening R₁ S ⊆ thickening R₀ S := thickening_mono (by linarith) S
+  -- balls of radius `R₁` around points of `S (R₁)` lie in `S (R₀) ⊆ N`
+  have hball : ∀ y ∈ thickening R₁ S, ∃ y₀ ∈ S, y₀ ∈ ball y R₁ ∧ ball y R₁ ⊆ N := fun y hy ↦ by
+    obtain ⟨y₀, hy₀, hyy₀⟩ := mem_thickening_iff.1 hy
+    refine ⟨y₀, hy₀, by rw [mem_ball, dist_comm]; exact hyy₀, fun z hz ↦ hN ?_⟩
+    refine mem_thickening_iff.2 ⟨y₀, hy₀, ?_⟩
+    calc dist z y₀ ≤ dist z y + dist y y₀ := dist_triangle _ _ _
+      _ < R₁ + R₁ := add_lt_add (mem_ball.1 hz) hyy₀
+      _ = R₀ := by rw [hR₁]; ring
+  -- the mean value theorem on such a ball
+  have hmvt : ∀ y ∈ thickening R₁ S, ∀ z ∈ ball y R₁, ‖r z - r y‖ ≤ β * ‖z - y‖ :=
+    fun y hy z hz ↦ by
+      obtain ⟨-, -, -, hsub⟩ := hball y hy
+      exact (convex_ball y R₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
+        (fun w hw ↦ (hr w (hsub hw)).hasFDerivWithinAt) (fun w hw ↦ hJβ w (hsub hw))
+        (mem_ball_self hR₁0) hz
+  set ρ := max c 0 + β * R₁
+  have hρ : ∀ y ∈ thickening R₁ S, ‖r y‖ ≤ ρ := fun y hy ↦ by
+    obtain ⟨y₀, hy₀, hyy₀, -⟩ := hball y hy
+    have h1 := hmvt y hy y₀ hyy₀
+    have h2 : β * ‖y₀ - y‖ ≤ β * R₁ := by
+      rw [← dist_eq_norm, dist_comm]
+      exact mul_le_mul_of_nonneg_left (mem_ball'.1 hyy₀).le hβ.le
+    have h3 := norm_le_insert' (r y) (r y₀)
+    have hz' : ‖r y₀‖ ≤ max c 0 := (hS y₀ hy₀).trans (le_max_left _ _)
+    rw [norm_sub_rev] at h1
+    linarith
+  have hρ0 : 0 ≤ ρ := by positivity
+  have hrL : ∀ y ∈ thickening R₁ S, ∀ z ∈ thickening R₁ S,
+      ‖r y - r z‖ ≤ (2 * ρ / R₁ + β) * ‖y - z‖ := fun y hy z hz ↦ by
+    by_cases hyz : ‖y - z‖ < R₁
+    · have h1 := hmvt y hy z (by rw [mem_ball, dist_eq_norm, norm_sub_rev]; exact hyz)
+      rw [norm_sub_rev (r z), norm_sub_rev z] at h1
+      nlinarith [norm_nonneg (y - z), div_nonneg (mul_nonneg zero_le_two hρ0) hR₁0.le]
+    · push Not at hyz
+      have h1 : ‖r y - r z‖ ≤ 2 * ρ := (norm_sub_le _ _).trans (by linarith [hρ y hy, hρ z hz])
+      have h2 : 2 * ρ ≤ 2 * ρ / R₁ * ‖y - z‖ := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ hR₁0]
+        exact mul_le_mul_of_nonneg_left hyz (by positivity)
+      nlinarith [norm_nonneg (y - z)]
+  exact ⟨_, norm_adjoint_apply_sub_le_of_lipschitz hρ (fun y hy ↦ hJβ y (hN (hT hy))) hrL
+    (fun y hy z hz ↦ hJL y (hN (hT hy)) z (hN (hT hz)))⟩
+
 /-- The hypotheses of [NW, Theorem 10.3][NW] give those of the trust-region theorems
 `ConvexAnalysis.IsTrustRegionRun.frequently_norm_lt` and
 `ConvexAnalysis.IsTrustRegionRun.tendsto_gradient` for `f = ‖r‖² / 2`, `∇f = J† r`, `B k = J† J`,
@@ -1073,52 +1129,11 @@ private theorem levenbergMarquardt_aux
   have hST : S ⊆ thickening R₀ S := self_subset_thickening hR₀ S
   have hxN : ∀ k, x k ∈ N := fun k ↦
     hN (hST (norm_sq_div_two_le_iff.1 (hanti (Nat.zero_le k))))
-  set R₁ := R₀ / 2 with hR₁
-  have hR₁0 : 0 < R₁ := by positivity
-  have hT : thickening R₁ S ⊆ thickening R₀ S := thickening_mono (by linarith) S
-  -- balls of radius `R₁` around points of `S (R₁)` lie in `S (R₀) ⊆ N`
-  have hball : ∀ y ∈ thickening R₁ S, ∃ y₀ ∈ S, y₀ ∈ ball y R₁ ∧ ball y R₁ ⊆ N := fun y hy ↦ by
-    obtain ⟨y₀, hy₀, hyy₀⟩ := mem_thickening_iff.1 hy
-    refine ⟨y₀, hy₀, by rw [mem_ball, dist_comm]; exact hyy₀, fun z hz ↦ hN ?_⟩
-    refine mem_thickening_iff.2 ⟨y₀, hy₀, ?_⟩
-    calc dist z y₀ ≤ dist z y + dist y y₀ := dist_triangle _ _ _
-      _ < R₁ + R₁ := add_lt_add (mem_ball.1 hz) hyy₀
-      _ = R₀ := by rw [hR₁]; ring
-  -- the mean value theorem on such a ball
-  have hmvt : ∀ y ∈ thickening R₁ S, ∀ z ∈ ball y R₁, ‖r z - r y‖ ≤ β * ‖z - y‖ :=
-    fun y hy z hz ↦ by
-      obtain ⟨-, -, -, hsub⟩ := hball y hy
-      exact (convex_ball y R₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
-        (fun w hw ↦ (hr w (hsub hw)).hasFDerivWithinAt) (fun w hw ↦ hJβ w (hsub hw))
-        (mem_ball_self hR₁0) hz
-  set ρ := ‖r (x 0)‖ + β * R₁
-  have hρ : ∀ y ∈ thickening R₁ S, ‖r y‖ ≤ ρ := fun y hy ↦ by
-    obtain ⟨y₀, hy₀, hyy₀, -⟩ := hball y hy
-    have h1 := hmvt y hy y₀ hyy₀
-    have h2 : β * ‖y₀ - y‖ ≤ β * R₁ := by
-      rw [← dist_eq_norm, dist_comm]
-      exact mul_le_mul_of_nonneg_left (mem_ball'.1 hyy₀).le hβ.le
-    have h3 := norm_le_insert' (r y) (r y₀)
-    have hz' : ‖r y₀‖ ≤ ‖r (x 0)‖ := hy₀
-    rw [norm_sub_rev] at h1
-    linarith
-  have hρ0 : 0 ≤ ρ := by positivity
-  have hrL : ∀ y ∈ thickening R₁ S, ∀ z ∈ thickening R₁ S,
-      ‖r y - r z‖ ≤ (2 * ρ / R₁ + β) * ‖y - z‖ := fun y hy z hz ↦ by
-    by_cases hyz : ‖y - z‖ < R₁
-    · have h1 := hmvt y hy z (by rw [mem_ball, dist_eq_norm, norm_sub_rev]; exact hyz)
-      rw [norm_sub_rev (r z), norm_sub_rev z] at h1
-      nlinarith [norm_nonneg (y - z), div_nonneg (mul_nonneg zero_le_two hρ0) hR₁0.le]
-    · push Not at hyz
-      have h1 : ‖r y - r z‖ ≤ 2 * ρ := (norm_sub_le _ _).trans (by linarith [hρ y hy, hρ z hz])
-      have h2 : 2 * ρ ≤ 2 * ρ / R₁ * ‖y - z‖ := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ hR₁0]
-        exact mul_le_mul_of_nonneg_left hyz (by positivity)
-      nlinarith [norm_nonneg (y - z)]
+  have hT : thickening (R₀ / 2) S ⊆ thickening R₀ S := thickening_mono (by linarith) S
+  obtain ⟨L, hL⟩ := exists_lipschitz_adjoint_apply_thickening hR₀ hN hr hβ hJβ hJL
+    (c := ‖r (x 0)‖) fun y hy ↦ hy
   refine ⟨fun k ↦ ?_, ⟨0, by rintro _ ⟨y, -, rfl⟩; positivity⟩,
-    fun y hy ↦ hasGradientAt_norm_sq_div_two (hr y (hN (hT hy))), ⟨_,
-      norm_adjoint_apply_sub_le_of_lipschitz hρ (fun y hy ↦ hJβ y (hN (hT hy))) hrL
-        (fun y hy z hz ↦ hJL y (hN (hT hy)) z (hN (hT hz)))⟩, hdec'⟩
+    fun y hy ↦ hasGradientAt_norm_sq_div_two (hr y (hN (hT hy))), ⟨L, hL⟩, hdec'⟩
   rw [ContinuousLinearMap.norm_adjoint_comp_self, sq]
   exact mul_self_le_mul_self (norm_nonneg _) (hJβ _ (hxN k))
 

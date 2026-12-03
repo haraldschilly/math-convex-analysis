@@ -28,8 +28,6 @@ the line search and a positive definite Hessian at `x⋆`.
 * `ConvexAnalysis.bfgs_isLittleO_of_summable_sq`: **the BFGS matrices satisfy the Dennis–Moré
   condition** `(B k - G) (s k) = o(‖s k‖)` if the secant errors satisfy
   `‖y k - G (s k)‖ ≤ η k ‖s k‖` with `∑ η k² < ∞`, for any steps with `⟪y k, s k⟫ > 0`.
-* `ConvexAnalysis.norm_sub_sub_apply_le_of_norm_sub_le`: the secant error under Assumption 6.2,
-  [NW, (6.54)][NW].
 * `ConvexAnalysis.bfgs_isLittleO_add_apply`: the BFGS method with Wolfe steps satisfies NW's
   (3.35) if `∑ ‖x k - x⋆‖² < ∞`.
 * `ConvexAnalysis.bfgs_isLittleO_sub_of_eventually_eq_one`, `ConvexAnalysis.bfgs_isLittleO_sub`,
@@ -511,39 +509,6 @@ end Core
 section Superlinear
 
 variable [FiniteDimensional ℝ E]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The secant error near a point where the Hessian is Lipschitz** ([NW, (6.54)][NW] before the
-change of variables): if `f'` has the derivative `Hs y` at every `y ∈ ball x⋆ ρ` and
-`‖Hs y - Hs x⋆‖ ≤ L ‖y - x⋆‖` there (NW's Assumption 6.2), then for `a, b ∈ ball x⋆ ρ`,
-`‖f' b - f' a - Hs x⋆ (b - a)‖ ≤ |L| max (‖a - x⋆‖, ‖b - x⋆‖) ‖b - a‖`. -/
-theorem norm_sub_sub_apply_le_of_norm_sub_le {f' : E → E} {Hs : E → E →L[ℝ] E} {xs a b : E}
-    {ρ L : ℝ} (hHs : ∀ y ∈ ball xs ρ, HasFDerivAt f' (Hs y) y)
-    (hL : ∀ y ∈ ball xs ρ, ‖Hs y - Hs xs‖ ≤ L * ‖y - xs‖) (ha : a ∈ ball xs ρ)
-    (hb : b ∈ ball xs ρ) :
-    ‖f' b - f' a - Hs xs (b - a)‖ ≤ |L| * max ‖a - xs‖ ‖b - xs‖ * ‖b - a‖ := by
-  set r := max ‖a - xs‖ ‖b - xs‖
-  have hseg : segment ℝ a b ⊆ ball xs ρ := (convex_ball xs ρ).segment_subset ha hb
-  have hseg' : segment ℝ a b ⊆ closedBall xs r := (convex_closedBall xs r).segment_subset
-    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _)
-    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _)
-  have h := (convex_segment a b).norm_image_sub_le_of_norm_hasFDerivWithin_le
-    (f := fun z ↦ f' z - Hs xs z) (f' := fun z ↦ Hs z - Hs xs)
-    (C := |L| * r)
-    (fun z hz ↦ ((hHs z (hseg hz)).sub (Hs xs).hasFDerivAt).hasFDerivWithinAt)
-    (fun z hz ↦ by
-      have h2 : ‖z - xs‖ ≤ r := by
-        have := hseg' hz
-        rwa [mem_closedBall, dist_eq_norm] at this
-      calc ‖Hs z - Hs xs‖ ≤ L * ‖z - xs‖ := hL z (hseg hz)
-        _ ≤ |L| * ‖z - xs‖ := mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)
-        _ ≤ |L| * r := by gcongr)
-    (left_mem_segment ℝ a b) (right_mem_segment ℝ a b)
-  have e : f' b - f' a - Hs xs (b - a) = (f' b - Hs xs b) - (f' a - Hs xs a) := by
-    rw [map_sub]
-    abel
-  rw [e]
-  exact h
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Square-summable distances `∑ ‖x k - x⋆‖² < ∞` imply `x k → x⋆`. -/

@@ -122,3 +122,5 @@ import ConvexAnalysis.PenaltyMethods
 import ConvexAnalysis.AugmentedLagrangian
 import ConvexAnalysis.Sensitivity
 import ConvexAnalysis.SQP
+import ConvexAnalysis.NonlinearEquations
+import ConvexAnalysis.Broyden
