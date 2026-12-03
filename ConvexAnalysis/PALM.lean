@@ -432,17 +432,14 @@ theorem palm_exists_hasFrechetSubgradientAt (hΦ : ∀ w, HasGradientAt Φ (Φ' 
 
 omit [InnerProductSpace ℝ H] [InnerProductSpace ℝ K] [CompleteSpace H] [CompleteSpace K] in
 /-- `Ψ = f ⊕ g + Φ` is lower semicontinuous at `w` if `f` and `g` are lower semicontinuous at
-`w.fst` and `w.snd`, `f w.fst, g w.snd > ⊥`, and `Φ` is continuous at `w`. -/
+`w.fst` and `w.snd` and `Φ` is continuous at `w`. -/
 theorem lowerSemicontinuousAt_prod_add {w : WithLp 2 (H × K)} (hf : LowerSemicontinuousAt f w.fst)
-    (hg : LowerSemicontinuousAt g w.snd) (hfw : ⊥ < f w.fst) (hgw : ⊥ < g w.snd)
-    (hΦ : ContinuousAt Φ w) :
-    LowerSemicontinuousAt (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w := by
-  have h12 : LowerSemicontinuousAt (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd) w :=
-    LowerSemicontinuousAt.add' (hf.comp (WithLp.continuous_fst 2 H K).continuousAt)
-      (hg.comp (WithLp.continuous_snd 2 H K).continuousAt)
-      (EReal.continuousAt_add (.inr hgw.ne') (.inl hfw.ne'))
-  exact h12.add' (continuous_coe_real_ereal.continuousAt.comp hΦ).lowerSemicontinuousAt
-    (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
+    (hg : LowerSemicontinuousAt g w.snd) (hΦ : ContinuousAt Φ w) :
+    LowerSemicontinuousAt (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w :=
+  LowerSemicontinuousAt.add_ereal
+    (LowerSemicontinuousAt.add_ereal (hf.comp (WithLp.continuous_fst 2 H K).continuousAt)
+      (hg.comp (WithLp.continuous_snd 2 H K).continuousAt))
+    (continuous_coe_real_ereal.continuousAt.comp hΦ).lowerSemicontinuousAt
 
 /-- **The steps of PALM tend to `0` near a cluster point** ([BST, Lemma 3.3 (ii)]
 [BolteSabachTeboulle2014] without a lower bound of `Ψ`): under the hypotheses of
@@ -462,7 +459,7 @@ theorem palm_tendsto_norm_sub_of_mapClusterPt (hΦ : ∀ w, HasGradientAt Φ (Φ
     (hw : MapClusterPt w atTop z) : Tendsto (fun k ↦ ‖z (k + 1) - z k‖) atTop (𝓝 0) := by
   obtain ⟨ψ, hψ, hzψ⟩ := hw.tendsto_subseq
   exact (LowerSemicontinuousAt.exists_tendsto_of_descent
-    (lowerSemicontinuousAt_prod_add hf hg hfw hgw (hΦ w).continuousAt)
+    (lowerSemicontinuousAt_prod_add hf hg (hΦ w).continuousAt)
     (EReal.bot_lt_add_iff.2 ⟨EReal.bot_lt_add_iff.2 ⟨hfw, hgw⟩, EReal.bot_lt_coe _⟩)
     (palm_const_pos hγ hτ₀ hs) (palm_add_mul_norm_sub_sq_le hΦ hL₁ hL₂ hγ hτ₀ hs ht hsL htL hz)
     (palm_lt_top hfdom hgdom (fun k ↦ hτ₀.trans_le (hs k).1) (fun k ↦ hτ₀.trans_le (ht k).1) hz 0)
@@ -883,9 +880,8 @@ private theorem proxGrad_relError (hf' : ∀ x, HasGradientAt f (f' x) x)
 private theorem proxGrad_lsc (hf' : ∀ x, HasGradientAt f (f' x) x) {w : H}
     (hg : LowerSemicontinuousAt g w) :
     LowerSemicontinuousAt (fun y ↦ (f y : EReal) + g y) w :=
-  LowerSemicontinuousAt.add'
+  LowerSemicontinuousAt.add_ereal
     (continuous_coe_real_ereal.continuousAt.comp (hf' w).continuousAt).lowerSemicontinuousAt hg
-    (EReal.continuousAt_add (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _)))
 
 /-- **The steps of the proximal gradient method tend to `0` near a cluster point**: under the
 hypotheses of `ConvexAnalysis.proxGrad_summable_norm_sub_sq` without the lower bound, if `w` is a

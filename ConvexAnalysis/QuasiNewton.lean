@@ -938,14 +938,10 @@ omit [NormedSpace ℝ E] in
 theorem tendsto_of_isLittleO_sub (hsup : (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) :
     Tendsto x atTop (𝓝 xs) := by
   obtain ⟨K, hK⟩ := eventually_atTop.1 (hsup.def (by norm_num : (0 : ℝ) < 1 / 2))
-  have hgeom : ∀ n, ‖x (n + K) - xs‖ ≤ (1 / 2) ^ n * ‖x K - xs‖ := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [show n + 1 + K = n + K + 1 by ring, pow_succ]
-      have := hK (n + K) (Nat.le_add_left K n)
-      nlinarith [norm_nonneg (x (n + K) - xs)]
+  have hgeom : ∀ n, ‖x (n + K) - xs‖ ≤ (1 / 2) ^ n * ‖x K - xs‖ := fun n ↦ by
+    simpa using le_geom (u := fun n ↦ ‖x (n + K) - xs‖) (c := 1 / 2) (by norm_num) n fun n _ ↦ by
+      rw [show n + 1 + K = n + K + 1 by ring]
+      exact hK (n + K) (Nat.le_add_left K n)
   refine tendsto_sub_nhds_zero_iff.1 ((tendsto_add_atTop_iff_nat K).1 ?_)
   refine squeeze_zero_norm hgeom ?_
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)

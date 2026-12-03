@@ -1208,8 +1208,8 @@ omit [InnerProductSpace ℝ H] in
 /-- The objective `f y + ‖y - x‖² / 2` of the proximal problem is lower semicontinuous with `f`. -/
 private theorem lowerSemicontinuous_add_norm_sub_sq (hlsc : LowerSemicontinuous f) (x : H) :
     LowerSemicontinuous fun y ↦ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal) :=
-  hlsc.add' (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-    fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  LowerSemicontinuous.add_ereal hlsc
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
 
 omit [InnerProductSpace ℝ H] in
 /-- If `a - b ‖y‖² + ‖y - x‖² / 2 ≤ m` with `2 b < 1`, then `‖y - x‖` is bounded in terms of `a`,

@@ -384,29 +384,9 @@ by `0` is `0`), and this is the gradient inequality. -/
 theorem add_inner_add_norm_sub_sq_div_le_of_descent (hf : ConvexOn ℝ univ f)
     (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 ≤ L)
     (hD : ∀ x y, f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) (x y : H) :
-    f x + ⟪f' x, y - x⟫_ℝ + ‖f' y - f' x‖ ^ 2 / (2 * L) ≤ f y := by
-  rcases hL0.eq_or_lt with rfl | hL0
-  · have h := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x))) y
-    simp only [mul_zero, div_zero, add_zero]
-    rw [real_inner_comm]
-    linarith
-  set d := f' y - f' x
-  -- compare `x` and `y` through the gradient step `y - d / L`
-  have h1 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf (hf' x)))
-    (y - L⁻¹ • d)
-  have h2 := hD y (y - L⁻¹ • d)
-  rw [show y - L⁻¹ • d - x = (y - x) - L⁻¹ • d by abel, inner_sub_left,
-    real_inner_smul_left] at h1
-  rw [show y - L⁻¹ • d - y = -(L⁻¹ • d) by abel, inner_neg_right, real_inner_smul_right,
-    norm_neg, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hL0.le), mul_pow] at h2
-  have e : L⁻¹ * ⟪f' y, d⟫_ℝ - L⁻¹ * ⟪d, f' x⟫_ℝ = L⁻¹ * ‖d‖ ^ 2 := by
-    rw [← mul_sub, real_inner_comm (f' x) d, ← inner_sub_left]
-    exact congrArg _ (real_inner_self_eq_norm_sq d)
-  have e2 : ‖d‖ ^ 2 / (2 * L) = L⁻¹ * ‖d‖ ^ 2 - L / 2 * (L⁻¹ ^ 2 * ‖d‖ ^ 2) := by
-    field_simp
-    ring
-  rw [real_inner_comm (y - x) (f' x), e2]
-  linarith
+    f x + ⟪f' x, y - x⟫_ℝ + ‖f' y - f' x‖ ^ 2 / (2 * L) ≤ f y :=
+  add_inner_add_norm_sub_sq_div_le_of_forall_le
+    (fun x y ↦ ConvexOn.add_hasGradientAt_le hf (mem_univ x) (mem_univ y) (hf' x)) hL0 hD x y
 
 /-- The gradient inequality of a convex `f` with an `L`-Lipschitz gradient `f'`, strengthened by
 the gradient difference [Beck, Theorem 5.8 (iii)][Beck], (2.1.10) in
@@ -1120,11 +1100,7 @@ theorem forwardBackward_norm_sub_le_of_strongConvexOn (hf : StrongConvexOn univ 
             (hgp.const_mul hγ) _ _
       _ ≤ (1 - γ * μ) * ‖x k - xs‖ :=
           norm_sub_smul_sub_sub_smul_le_of_strongConvexOn hf hf' hL hμ hμL hγ.le hγL _ _
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [pow_succ, mul_comm ((1 - γ * μ) ^ N), mul_assoc]
-    exact (hstep N).trans (mul_le_mul_of_nonneg_left ih hq)
+  exact le_geom (u := fun n ↦ ‖x n - xs‖) hq N fun k _ ↦ hstep k
 
 /-- **Linear convergence of gradient descent for a strongly convex `f`** (sharpening
 [Nesterov, Theorem 2.1.15][Nesterov]): for a `μ`-strongly convex `f` with an `L`-Lipschitz
@@ -1142,11 +1118,7 @@ theorem gradientDescent_norm_sub_le_of_strongConvexOn (hf : StrongConvexOn univ 
   have hstep : ∀ k, ‖x (k + 1) - xs‖ ≤ (1 - γ * μ) * ‖x k - xs‖ := fun k ↦ by
     have h := norm_sub_smul_sub_sub_smul_le_of_strongConvexOn hf hf' hL hμ hμL hγ hγL (x k) xs
     rwa [gradient_eq_zero_of_isMinOn (hf' xs) hxs, smul_zero, sub_zero, ← hx k] at h
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [pow_succ, mul_comm ((1 - γ * μ) ^ N), mul_assoc]
-    exact (hstep N).trans (mul_le_mul_of_nonneg_left ih hq)
+  exact le_geom (u := fun n ↦ ‖x n - xs‖) hq N fun k _ ↦ hstep k
 
 end StronglyConvex
 

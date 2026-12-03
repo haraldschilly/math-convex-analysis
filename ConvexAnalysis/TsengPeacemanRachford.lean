@@ -466,8 +466,7 @@ theorem ConvexFun.isMaximalMonotone_subdifferential_add_gradient (hf : ConvexOn 
       (hf' x)]
   rw [hsum]
   refine (hg.add (convexFun_coe_iff.2 hf) hgp.bot_lt).isMaximalMonotone_subdifferential ?_ ?_
-  · exact hglsc.add' hfE.lowerSemicontinuous fun _ ↦
-      EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  · exact LowerSemicontinuous.add_ereal hglsc hfE.lowerSemicontinuous
   · exact ⟨fun x ↦ EReal.bot_lt_add_iff.2 ⟨hgp.bot_lt x, EReal.bot_lt_coe _⟩,
       ⟨x₀, EReal.add_lt_top hx₀.ne (EReal.coe_ne_top _)⟩⟩
 

@@ -43,6 +43,8 @@ the bridges to Mathlib's `ConvexOn`.
 * `ConvexAnalysis.mem_interior_epigraph_of_eventually_le` and
   `ConvexAnalysis.lt_of_mem_interior_epigraph`: the interior of the epigraph, as used in
   separation arguments.
+* `ConvexAnalysis.LowerSemicontinuous.add_ereal`: the sum of two lower semicontinuous `EReal`
+  valued functions is lower semicontinuous, with no condition on the values.
 * `ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph`: `f` is lower semicontinuous iff its
   epigraph in `E × ℝ` is closed. It is `protected`, since Mathlib has a root lemma of the same name
   for the epigraph with heights in `EReal`.
@@ -544,6 +546,28 @@ theorem lowerSemicontinuous_const_mul {f : α → EReal} (hf : LowerSemicontinuo
   rcases hc.eq_or_lt with rfl | hc
   · simpa using lowerSemicontinuous_const (z := (0 : EReal)) (α := α)
   · exact (mulOrderIso hc).continuous.comp_lowerSemicontinuous hf (mulOrderIso hc).monotone
+
+/-- The sum of two `EReal` valued functions that are lower semicontinuous at `x` is lower
+semicontinuous at `x`, with no condition on the values: where one of them is `⊥` the sum is `⊥`,
+and elsewhere addition is continuous (Mathlib's `EReal.continuousAt_add`; Mathlib's
+`EReal.lowerSemicontinuous_add` is the same fact for the addition itself). Mathlib's
+`LowerSemicontinuousAt.add` needs `ContinuousAdd`, which `EReal` does not have. -/
+theorem LowerSemicontinuousAt.add_ereal {f g : α → EReal} {x : α}
+    (hf : LowerSemicontinuousAt f x) (hg : LowerSemicontinuousAt g x) :
+    LowerSemicontinuousAt (fun y ↦ f y + g y) x := by
+  by_cases h1 : f x = ⊥
+  · intro y hy
+    simp [h1] at hy
+  by_cases h2 : g x = ⊥
+  · intro y hy
+    simp [h2] at hy
+  exact hf.add' hg (EReal.continuousAt_add (.inr h2) (.inl h1))
+
+/-- The sum of two lower semicontinuous `EReal` valued functions is lower semicontinuous
+(`ConvexAnalysis.LowerSemicontinuousAt.add_ereal`). -/
+theorem LowerSemicontinuous.add_ereal {f g : α → EReal} (hf : LowerSemicontinuous f)
+    (hg : LowerSemicontinuous g) : LowerSemicontinuous fun y ↦ f y + g y :=
+  fun x ↦ LowerSemicontinuousAt.add_ereal (hf x) (hg x)
 
 end Topology
 

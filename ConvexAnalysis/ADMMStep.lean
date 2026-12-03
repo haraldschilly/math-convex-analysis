@@ -726,9 +726,8 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [FiniteDimensional �
     exact sub_eq_zero.1 (tendsto_nhds_unique h1 (hr1.comp hφt))
   -- `f x' + g z'` is at most the optimal value
   have hlsc : LowerSemicontinuousAt (fun v : H × G ↦ f v.1 + g v.2) w :=
-    LowerSemicontinuousAt.add' ((hflsc w.1).comp continuousAt_fst)
+    LowerSemicontinuousAt.add_ereal ((hflsc w.1).comp continuousAt_fst)
       ((hglsc w.2).comp continuousAt_snd)
-      (EReal.continuousAt_add (.inr (hgp.ne_bot _)) (.inl (hfp.ne_bot _)))
   have hvalφ : Tendsto (fun j ↦ f (x (φ j + 1)) + g (z (φ j + 1))) atTop (𝓝 (f xs + g zs)) :=
     ((tendsto_add_atTop_iff_nat (f := fun k ↦ f (x k) + g (z k)) 1).2 hval).comp hφt
   have hle : f w.1 + g w.2 ≤ f xs + g zs := by

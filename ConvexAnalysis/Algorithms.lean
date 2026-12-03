@@ -214,8 +214,8 @@ theorem abs_le_of_lipschitz_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x : H) :
     |f x| ≤ |f 0| + ‖f' 0‖ * ‖x‖ + L / 2 * ‖x‖ ^ 2 := by
   have h1 := descent_lemma hf' hL 0 x
-  have h2 := descent_lemma (L := L) (fun y ↦ HasGradientAt.neg (hf' y)) (fun y z ↦ by rw [← neg_sub', norm_neg]; exact hL y z)
-    0 x
+  have h2 := descent_lemma (L := L) (fun y ↦ HasGradientAt.neg (hf' y))
+    (fun y z ↦ by rw [← neg_sub', norm_neg]; exact hL y z) 0 x
   have i1 := abs_real_inner_le_norm (f' 0) x
   rw [sub_zero] at h1 h2
   rw [inner_neg_left] at h2
@@ -465,11 +465,7 @@ theorem ista_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn un
     rw [hx k]
     exact proxGradStep_norm_sub_sq_le_of_strongConvexOn hf hf' hL hg hglsc hgp hγ hγL _ hxs
   rcases le_or_gt 0 q with hq | hq
-  · induction N with
-    | zero => simp
-    | succ N ih =>
-      rw [pow_succ q N, mul_comm (q ^ N) q, mul_assoc]
-      exact (hstep N).trans (mul_le_mul_of_nonneg_left ih hq)
+  · exact le_geom (u := fun n ↦ ‖x n - xs‖ ^ 2) hq N fun k _ ↦ hstep k
   · -- `q < 0` forces `x 0 = x⋆`, and then all iterates are `x⋆`
     have h0 : ‖x 0 - xs‖ ^ 2 = 0 := by
       nlinarith [hstep 0, sq_nonneg ‖x 1 - xs‖, sq_nonneg ‖x 0 - xs‖]

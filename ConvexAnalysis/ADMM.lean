@@ -324,8 +324,7 @@ theorem IsProper.isMaximalMonotone_subdifferential_admmDualTerm (hfp : IsProper 
   have hlsc1 : LowerSemicontinuous (fun v : K ↦ fenchelConjugate f (-((A†) v))) :=
     (lowerSemicontinuous_fenchelConjugate f).comp (-(A† : K →L[ℝ] H)).continuous
   have hlsc : LowerSemicontinuous (admmDualTerm f A c) :=
-    hlsc1.add' hcont.lowerSemicontinuous fun v ↦
-      EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+    LowerSemicontinuous.add_ereal hlsc1 hcont.lowerSemicontinuous
   refine hconv.isMaximalMonotone_subdifferential hlsc ⟨fun v ↦ ?_, ⟨y₀, h₀⟩⟩
   exact EReal.bot_lt_add_iff.2 ⟨hbot v, EReal.bot_lt_coe _⟩
 

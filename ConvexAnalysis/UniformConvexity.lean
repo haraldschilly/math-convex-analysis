@@ -865,8 +865,8 @@ theorem IsStronglyMonotone.norm_sub_le (hT : IsStronglyMonotone β T) (hβ : 0 <
 /-- The tilt `f + ⟪a, ·⟫` of a lower semicontinuous function is lower semicontinuous. -/
 private theorem lowerSemicontinuous_add_inner (hlsc : LowerSemicontinuous f) (a : H) :
     LowerSemicontinuous fun x ↦ f x + ⟪a, x⟫_ℝ :=
-  hlsc.add' (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-    fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  LowerSemicontinuous.add_ereal hlsc
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
 
 /-- The tilt `f + ⟪a, ·⟫` of a proper function is proper. -/
 private theorem IsProper.add_inner (hp : IsProper f) (a : H) :

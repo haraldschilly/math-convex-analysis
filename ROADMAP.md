@@ -759,7 +759,7 @@ of compiled code.
   separable activations on `EuclideanSpace ℝ ι` [Proposition 2.24] with the prox of a separable sum
   (`prox_sum_apply_euclideanSpace`, [Combettes–Wajs, Example 2.19] for the standard basis). In `Averaged.lean`:
   `IsAveraged.comp` [BC, Proposition 4.44] and the norm form `IsNormAveraged` (`α ∈ [0, 1]`, normed spaces). In
-  `FiniteSum.lean`: `lowerSemicontinuous_sum_of_bot_lt`. Not done: softmax [Example 2.23] (needs the conjugate of
+  `FiniteSum.lean`: `lowerSemicontinuous_sum_ereal`. Not done: softmax [Example 2.23] (needs the conjugate of
   the entropy on the simplex, log-sum-exp, and a Hoeffding-type bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖²/2`); the
   explicit potentials of `tanh`, sigmoid, arctan [Examples 2.11–2.13] (only their existence follows from the
   characterization); bent identity, ISRU, ISRLU, Elliot, logarithmic [Examples 2.8–2.10, 2.15, 2.17];

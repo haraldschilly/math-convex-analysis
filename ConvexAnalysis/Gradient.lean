@@ -38,6 +38,8 @@ differentiability every subgradient of any function is the gradient.
   chain rule `∇(ℓ ∘ N) x = J† ∇ℓ (N x)`) and
   `ConvexAnalysis.HasGradientAt.hasDerivAt_apply_add_smul` (the derivative along a ray): calculus
   rules for gradients, which Mathlib does not state.
+* `ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_forall_le`: the gradient inequality
+  strengthened by `‖f' y - f' x‖² / (2 L)` under the descent inequality with constant `L`.
 * `ConvexAnalysis.hasSubgradientAt_coe_of_hasGradientAt`: the gradient of a differentiable convex
   `f : H → ℝ` is a subgradient.
 * `ConvexAnalysis.HasSubgradientAt.eq_of_hasGradientAt`: at a point of differentiability, every
@@ -64,7 +66,10 @@ and with a gradient follow the PR's pattern of names.
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Propositions 10.8, 17.6 and 17.31.
+  Spaces*][BC], 2nd ed., Springer, 2017, Propositions 10.8, 17.6 and 17.31, Theorem 18.15.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 5.8.
+* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
+  Theorem 2.1.5.
 
 ## Tags
 
@@ -222,6 +227,37 @@ theorem StrongConvexOn.add_hasGradientWithinAt_add_le {m : ℝ} (hf : StrongConv
   rw [inner_sub_left, real_inner_smul_left, inner_sub_right, inner_sub_right,
     real_inner_self_eq_norm_sq, real_inner_comm y x] at h
   rw [norm_sub_sq_real, inner_sub_right]
+  linarith
+
+omit [CompleteSpace H] in
+/-- The **gradient inequality strengthened by the gradient difference**: if `f'` satisfies the
+gradient inequality `f x + ⟪f' x, y - x⟫ ≤ f y` and the descent inequality
+`f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` with `L ≥ 0`, then
+`f x + ⟪f' x, y - x⟫ + ‖f' y - f' x‖² / (2 L) ≤ f y` (the proof of [Beck, Theorem 5.8][Beck],
+(ii) ⇒ (iii), of (2.1.10) in [Nesterov, Theorem 2.1.5][Nesterov], and the inequality behind the
+Baillon–Haddad theorem [BC, Theorem 18.15][BC]): compare `x` and `y` through the gradient step
+`y - (f' y - f' x) / L`. No differentiability is assumed; for `L = 0` the added term is `0`
+(division by `0` is `0`). -/
+theorem add_inner_add_norm_sub_sq_div_le_of_forall_le {f' : H → H} {L : ℝ}
+    (hl : ∀ x y, f x + ⟪f' x, y - x⟫_ℝ ≤ f y) (hL0 : 0 ≤ L)
+    (hD : ∀ x y, f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) (x y : H) :
+    f x + ⟪f' x, y - x⟫_ℝ + ‖f' y - f' x‖ ^ 2 / (2 * L) ≤ f y := by
+  rcases hL0.eq_or_lt with rfl | hL0
+  · simpa using hl x y
+  set d := f' y - f' x
+  have h1 := hl x (y - L⁻¹ • d)
+  have h2 := hD y (y - L⁻¹ • d)
+  rw [show y - L⁻¹ • d - x = (y - x) - L⁻¹ • d by abel, inner_sub_right,
+    real_inner_smul_right] at h1
+  rw [show y - L⁻¹ • d - y = -(L⁻¹ • d) by abel, inner_neg_right, real_inner_smul_right,
+    norm_neg, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hL0.le), mul_pow] at h2
+  have e : L⁻¹ * ⟪f' y, d⟫_ℝ - L⁻¹ * ⟪f' x, d⟫_ℝ = L⁻¹ * ‖d‖ ^ 2 := by
+    rw [← mul_sub, ← inner_sub_left]
+    exact congrArg _ (real_inner_self_eq_norm_sq d)
+  have e2 : ‖d‖ ^ 2 / (2 * L) = L⁻¹ * ‖d‖ ^ 2 - L / 2 * (L⁻¹ ^ 2 * ‖d‖ ^ 2) := by
+    field_simp
+    ring
+  rw [e2]
   linarith
 
 /-- The gradient of a differentiable convex function is a subgradient

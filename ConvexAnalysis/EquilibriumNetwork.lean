@@ -448,13 +448,9 @@ theorem forwardBackward_norm_sub_le_of_isFixedPt_layer (hT : IsMonotoneOp T)
     (k : ℕ) :
     ‖x k - zs‖ ≤
       √(1 - 2 * α * m + α ^ 2 * ‖ContinuousLinearMap.id ℝ H - W‖ ^ 2) ^ k * ‖x 0 - zs‖ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h := norm_forwardBackward_sub_le (c := c) hT hα hRα hW (x k) zs
-    rw [forwardBackward_eq_of_isFixedPt hT hR hα hRα hz, ← hx k] at h
-    rw [pow_succ', mul_assoc]
-    exact h.trans (mul_le_mul_of_nonneg_left ih (Real.sqrt_nonneg _))
+  refine le_geom (u := fun k ↦ ‖x k - zs‖) (Real.sqrt_nonneg _) k fun k _ ↦ ?_
+  have h := norm_forwardBackward_sub_le (c := c) hT hα hRα hW (x k) zs
+  rwa [forwardBackward_eq_of_isFixedPt hT hR hα hRα hz, ← hx k] at h
 
 /-- **Convergence of the forward–backward iteration** to the equilibrium for
 `0 < α < 2 m / ‖I - W‖²` [WinstonKolter2020, (6)][WinstonKolter2020]. -/
@@ -713,12 +709,8 @@ theorem peacemanRachford_norm_sub_le_of_isFixedPt_layer (hT : IsMonotoneOp T)
     rw [hfix, ← hu k] at h
     refine h.trans (mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _))
     simpa [dist_eq_norm] using hfne.lipschitzWith_two_smul_sub.dist_le_mul (u k) us
-  have hu' : ∀ k, ‖u k - us‖ ≤ q ^ k * ‖u 0 - us‖ := fun k ↦ by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_assoc]
-      exact (hstep k).trans (mul_le_mul_of_nonneg_left ih (Real.sqrt_nonneg _))
+  have hu' : ∀ k, ‖u k - us‖ ≤ q ^ k * ‖u 0 - us‖ := fun k ↦
+    le_geom (u := fun k ↦ ‖u k - us‖) (Real.sqrt_nonneg _) k fun k _ ↦ hstep k
   refine ⟨hu' k, ?_⟩
   have h := hfne.lipschitzWith.dist_le_mul (u k) us
   rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, hRus] at h

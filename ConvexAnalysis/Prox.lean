@@ -252,8 +252,8 @@ private theorem exists_isProxAt_of_isProper [CompleteSpace H] (hf : ConvexFun f)
     convert hf.strongConvexFun_add_norm_sub_sq 1 x using 4 with y
     ring
   have hlscg : LowerSemicontinuous g :=
-    hlsc.add' (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+    LowerSemicontinuous.add_ereal hlsc
+      (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
   obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
   have hgp : IsProper g :=
     ⟨fun y ↦ EReal.bot_lt_add_iff.2 ⟨hp.bot_lt y, EReal.bot_lt_coe _⟩,

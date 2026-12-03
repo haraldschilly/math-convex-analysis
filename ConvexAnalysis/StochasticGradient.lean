@@ -227,12 +227,8 @@ theorem frequently_lt_of_summable_mul {α v : ℕ → ℝ} (hα : ∀ k, 0 ≤ �
 theorem le_add_pow_mul_of_le_mul_add {e : ℕ → ℝ} {q D : ℝ} (hq1 : q ≤ 1)
     (h : ∀ k, e (k + 1) ≤ (1 - q) * e k + q * D) (k : ℕ) :
     e k ≤ D + (1 - q) ^ k * (e 0 - D) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have := mul_le_mul_of_nonneg_left ih (sub_nonneg.2 hq1)
-    rw [pow_succ]
-    nlinarith [h k]
+  have := le_geom (u := fun k ↦ e k - D) (sub_nonneg.2 hq1) k fun j _ ↦ by nlinarith [h j]
+  linarith
 
 /-- The recursion of diminishing steps [BCN, proof of Theorem 4.7][BottouCurtisNocedal2018]:
 `e (k + 1) ≤ (1 - α k κ) e k + α k² K` with `α k = β / (γ + k)`, `α k κ ≤ 1`, `γ > 0`,

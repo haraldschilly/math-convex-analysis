@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.FiniteSum
+public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.Prox
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
@@ -183,17 +184,14 @@ theorem lowerSemicontinuous_proxPotential (h : H → ℝ) (R : H → H) :
 
 /-- The inequality behind `ConvexAnalysis.prox_proxPotential`: if `R` is a gradient of `h` and
 `‖·‖² / 2 - h` is convex, then `h x' ≥ h x + ⟪R x, x' - x⟫ + ‖R x' - R x‖² / 2`, the inequality
-behind the Baillon–Haddad theorem [BC, Theorem 18.15][BC]. -/
+behind the Baillon–Haddad theorem [BC, Theorem 18.15][BC]; the case `L = 1` of
+`ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_forall_le`. -/
 theorem add_inner_add_norm_sub_sq_le (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ ≤ h z)
     (hu : ∀ x z, h z ≤ h x + ⟪R x, z - x⟫_ℝ + ‖z - x‖ ^ 2 / 2) (x x' : H) :
     h x + ⟪R x, x' - x⟫_ℝ + ‖R x' - R x‖ ^ 2 / 2 ≤ h x' := by
-  have h1 := hl x (x' - (R x' - R x))
-  have h2 := hu x' (x' - (R x' - R x))
-  rw [show x' - (R x' - R x) - x' = -(R x' - R x) by abel, norm_neg, inner_neg_right] at h2
-  rw [show x' - (R x' - R x) - x = (x' - x) - (R x' - R x) by abel, inner_sub_right] at h1
-  have : ⟪R x', R x' - R x⟫_ℝ - ⟪R x, R x' - R x⟫_ℝ = ‖R x' - R x‖ ^ 2 := by
-    rw [← inner_sub_left, real_inner_self_eq_norm_sq]
-  linarith
+  have := add_inner_add_norm_sub_sq_div_le_of_forall_le hl zero_le_one
+    (fun x z ↦ by linarith [hu x z]) x x'
+  rwa [mul_one] at this
 
 /-- The affine functions of `ConvexAnalysis.proxPotential` at `x'` lie below its value at `R x`. -/
 private theorem affine_le (hl : ∀ x z, h x + ⟪R x, z - x⟫_ℝ ≤ h z)
@@ -764,13 +762,12 @@ theorem convexFun_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i)) (hbot :
   funext x
   simp [Finset.sum_apply]
 
-/-- A separable sum `x ↦ ∑ i, f i (x i)` of lower semicontinuous functions that never take the
-value `⊥` is lower semicontinuous. -/
-theorem lowerSemicontinuous_sum_apply_euclideanSpace (hlsc : ∀ i, LowerSemicontinuous (f i))
-    (hbot : ∀ i x, ⊥ < f i x) : LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
-  lowerSemicontinuous_sum_of_bot_lt
-    (fun i _ ↦ (hlsc i).comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous)
-    fun i _ x ↦ hbot i (x i)
+/-- A separable sum `x ↦ ∑ i, f i (x i)` of lower semicontinuous functions is lower
+semicontinuous. -/
+theorem lowerSemicontinuous_sum_apply_euclideanSpace (hlsc : ∀ i, LowerSemicontinuous (f i)) :
+    LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
+  lowerSemicontinuous_sum_ereal
+    fun i _ ↦ (hlsc i).comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous
 
 /-- **The proximity operator of a separable sum** acts coordinatewise: for proper lower
 semicontinuous convex `f i : ℝ → EReal`, the proximity operator of `x ↦ ∑ i, f i (x i)` on
@@ -805,7 +802,7 @@ theorem IsProx.euclideanSpace {φ : ι → ℝ → ℝ} (hφ : ∀ i, IsProx (φ
       rw [e]
       exact hasSubgradientAt_sum_apply_euclideanSpace fun i ↦ hsub i (x i)
   exact ⟨_, convexFun_sum_apply_euclideanSpace hf hbot,
-    lowerSemicontinuous_sum_apply_euclideanSpace hlsc hbot, (key 0).isProper, key⟩
+    lowerSemicontinuous_sum_apply_euclideanSpace hlsc, (key 0).isProper, key⟩
 
 /-- **Separable activation operators**
 [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet2020a]: applying activation

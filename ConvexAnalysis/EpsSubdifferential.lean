@@ -460,8 +460,8 @@ theorem HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le (hf : ConvexF
     ⟨_, fun _ ↦ rfl⟩
   have hg : LowerSemicontinuous g := by
     rw [show g = fun y ↦ f y + ((-⟪y, u₀⟫_ℝ : ℝ) : EReal) from funext hg_def]
-    exact hlsc.add' (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+    exact LowerSemicontinuous.add_ereal hlsc
+      (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
   have hgx₀ : g x₀ = ((r - ⟪x₀, u₀⟫_ℝ : ℝ) : EReal) := by
     rw [hg_def, hr, ← EReal.coe_add, sub_eq_add_neg]
   have hmin : ∀ y, g x₀ ≤ g y + ε := by
