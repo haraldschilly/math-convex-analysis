@@ -181,19 +181,38 @@ numbers refer to the editions in `docs/references.bib`.
 - **Nocedal–Wright, Theorem 18.6** (BFGS SQP) prescribes the update "(18.16) (with `r k = s k`)"; with `r k = s k`
   the formula is not the BFGS update. Evidently `r k = y k` is meant (`θ k = 1` in Procedure 18.2, the undamped
   BFGS update "based on (18.13)" announced just before the theorem); a misprint, not formalized.
-- **Nocedal–Wright, Theorems 11.3, 11.5, 11.6** (nonlinear equations): in the proof of Theorem 11.3 (i), the
-  choices `ρ (x k) ≤ 1 / (4 β⋆)` and `η < 1 / (8 ‖J (x⋆)‖ β⋆)` bound the bracket in (11.22) by `3/4`, not `1/2`; the
-  linear convergence still follows. Theorem 11.5 (Broyden's method) is stated without proof under "the assumptions
-  of Theorem 11.2", whose first part assumes only continuous differentiability; the proofs NW cite assume a
-  Lipschitz Jacobian. The library proves it with `J` Lipschitz at `x⋆` only (`‖J y - J x⋆‖ ≤ L ‖y - x⋆‖`);
-  whether continuous differentiability alone suffices is not settled here. For Theorem 11.6 the omitted proof
-  "verifies that `∇f` is Lipschitz continuous on `D`", which need not hold under the stated bounds when `D` is an
-  arbitrary neighbourhood of the level set (`r` need not be Lipschitz on a non-convex `D`); the library assumes that
-  `D` contains a uniform neighbourhood of the level set (automatic for the bounded level set of NW's Theorem 10.3),
-  and then needs no bound on `r`.
-  Lean: [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
-  [`broyden_exists_superlinear`](ConvexAnalysis/Broyden.lean#ConvexAnalysis.broyden_exists_superlinear),
-  [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions).
+- **Nocedal–Wright, proof of Theorem 11.3 (i)** (inexact Newton methods): with `ρ (x k) ≤ 1 / (4 β⋆)` and the
+  choice `η = 1 / (8 ‖J (x⋆)‖ β⋆)`, the bracket in (11.22) is at most `3/4` for `η k ≤ η`, not `1/2` as NW say;
+  Q-linear convergence still follows. A slip only.
+  Lean: [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto).
+- **Nocedal–Wright, Theorem 11.5** (local superlinear convergence of Broyden's method) is stated without proof under
+  "the assumptions of Theorem 11.2", which do not say whether the Lipschitz part of Theorem 11.2 is meant; NW refer
+  to Dennis–Schnabel (Chapter 8) and to Kelley's book, whose proofs assume a Lipschitz Jacobian. The library proves
+  it for any modulus of continuity `ω` of `J` at `x⋆` (`‖J y - J x⋆‖ ≤ ω (‖y - x⋆‖)`, `ω` monotone) with the Dini
+  condition `∑ k, ω (2⁻ᵏ ρ) < ∞`, which covers Lipschitz and Hölder continuity at `x⋆`: the bounded deterioration
+  sums `ω (‖x k - x⋆‖)` along an error that halves at each step. In one dimension continuous differentiability
+  suffices (the secant method, where `B k = J (ξ k) → J (x⋆)`); for `n ≥ 2` with a continuous Jacobian only, no
+  result is known to us. A misprint: NW cite "Kelley [177, Chapter 6]" for proofs of Theorem 11.5, but Chapter 6
+  of Kelley's book treats inexact Newton methods and Chapter 7 Broyden's method (NW's next sentence cites
+  [177, Section 7.3]).
+  Lean: [`broyden_exists_superlinear_of_summable`](ConvexAnalysis/Broyden.lean#ConvexAnalysis.broyden_exists_superlinear_of_summable),
+  [`broyden_superlinear_of_modulus`](ConvexAnalysis/Broyden.lean#ConvexAnalysis.broyden_superlinear_of_modulus),
+  [`broyden_exists_superlinear`](ConvexAnalysis/Broyden.lean#ConvexAnalysis.broyden_exists_superlinear).
+- **Nocedal–Wright, Theorems 11.6 and 11.7** (Zoutendijk's condition and trust-region methods for nonlinear
+  equations) assume `J` Lipschitz and `J` (and in 11.6 `r`) bounded on "a neighborhood `D` of the level set `L`".
+  The omitted proof of 11.6 "verifies that `∇f` is Lipschitz continuous on `D`", and 11.7 is to follow from
+  Theorems 4.5 and 4.6, which use a uniform neighbourhood `S (R₀)` of the level set. For a general neighbourhood
+  the claim about `∇f = Jᵀ r` is false: `J` bounded on `D` makes `r` Lipschitz only along segments in `D`. An
+  example on `ℝ²` (suggested by a reviewer, not formalized) has an unbounded level set and `∇f` not Lipschitz even
+  on `L`: with `ε (x) = 1 / (1 + eˣ)`, `D = {y > ε (x) / 2} ∪ {y < -ε (x) / 2}`,
+  `r = (1 - tanh (y - ε (x)), 0)` above and `(-1 - tanh (y + ε (x)), 0)` below (joined smoothly in between with
+  `‖r‖ > 1`), the points `(x, ±ε (x))` of `L = {‖r‖ ≤ 1}` are `2 ε (x)` apart, while their gradients `(ε' (x), ∓1)`
+  differ by `2`. If `L` is bounded in `ℝⁿ`, it is compact, `D` contains some `S (R₀)`, and the theorems hold as
+  stated; only for an unbounded level set (or in infinite dimension) is their truth open, so this is a gap in the
+  argument, not a known error in the theorems. The library assumes that `D` contains `S (R₀)`, and then needs no
+  bound on `r`.
+  Lean: [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions),
+  [`levenbergMarquardt_tendsto_gradient`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_tendsto_gradient).
 
 ## Weaker hypotheses than in the source
 
@@ -292,6 +311,8 @@ numbers refer to the editions in `docs/references.bib`.
   method and for parts (i) and (ii) of Theorem 11.3 it suffices that `r` is differentiable at the root `x⋆` and the
   map `J` used in the iteration is continuous at `x⋆` with `J x⋆` invertible (`J x` need not be a derivative at
   `x ≠ x⋆`), in any real Banach space; for part (iii), that `J` is the derivative on a ball and Lipschitz at `x⋆`.
+  This is classical for Newton-like iterations `x - A(x)⁻¹ F x` with `A` continuous at `x⋆` (Ortega–Rheinboldt,
+  10.2.1, in `ℝⁿ`).
   Lean: [`isLittleO_newtonMap_sub`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.isLittleO_newtonMap_sub),
   [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
   [`inexactNewton_isLittleO`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_isLittleO),

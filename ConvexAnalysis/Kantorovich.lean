@@ -73,7 +73,8 @@ condition `‖F'(x₀)⁻¹ (F' x - F' y)‖ ≤ ω ‖x - y‖` and `h = ω η`
   `‖F b - F a - F' a (b - a)‖ ≤ ω / 2 ‖b - a‖²` for `F'` Lipschitz at `a` on a segment;
   `ConvexAnalysis.norm_sub_sub_apply_le_of_lipschitz` is the case of a globally Lipschitz `F'`;
   `ConvexAnalysis.norm_sub_sub_apply_le_of_norm_sub_le` the secant error
-  `‖F b - F a - F' x⋆ (b - a)‖` for `F'` Lipschitz at `x⋆`.
+  `‖F b - F a - F' x⋆ (b - a)‖` for `F'` Lipschitz at `x⋆`, and
+  `ConvexAnalysis.norm_sub_sub_apply_le_of_monotoneOn` for a modulus of continuity at `x⋆`.
 * Scalar facts on the majorant sequence, among them the error bound
   `ConvexAnalysis.kantorovichRadius_sub_kantorovichSeq_le_pow`.
 
@@ -656,6 +657,35 @@ theorem norm_sub_sub_apply_le_of_lipschitz (hF : ∀ x, HasFDerivAt F (F' x) x)
   simpa using norm_sub_sub_apply_le_of_segment_subset (subset_univ (segment ℝ x (x + h)))
     (fun y _ ↦ (hF y).hasFDerivWithinAt) (fun y _ ↦ hL y x)
 
+/-- **The secant error near a point, for a modulus of continuity of the derivative there**: if
+`F` has the derivative `F' y` at every `y ∈ ball x⋆ ρ` and `‖F' y - F' x⋆‖ ≤ ω ‖y - x⋆‖` there,
+with `ω` monotone on `[0, ∞)`, then for `a, b ∈ ball x⋆ ρ`,
+`‖F b - F a - F' x⋆ (b - a)‖ ≤ ω (max ‖a - x⋆‖ ‖b - x⋆‖) ‖b - a‖`. -/
+theorem norm_sub_sub_apply_le_of_monotoneOn {xs : E} {ρ : ℝ} {ω : ℝ → ℝ}
+    (hF : ∀ y ∈ ball xs ρ, HasFDerivAt F (F' y) y)
+    (hω : ∀ y ∈ ball xs ρ, ‖F' y - F' xs‖ ≤ ω ‖y - xs‖) (hωm : MonotoneOn ω (Ici 0))
+    (ha : a ∈ ball xs ρ) (hb : b ∈ ball xs ρ) :
+    ‖F b - F a - F' xs (b - a)‖ ≤ ω (max ‖a - xs‖ ‖b - xs‖) * ‖b - a‖ := by
+  set r := max ‖a - xs‖ ‖b - xs‖
+  have hseg : segment ℝ a b ⊆ ball xs ρ := (convex_ball xs ρ).segment_subset ha hb
+  have hseg' : segment ℝ a b ⊆ closedBall xs r := (convex_closedBall xs r).segment_subset
+    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _)
+    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _)
+  have h := (convex_segment a b).norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (f := fun z ↦ F z - F' xs z) (f' := fun z ↦ F' z - F' xs) (C := ω r)
+    (fun z hz ↦ ((hF z (hseg hz)).sub (F' xs).hasFDerivAt).hasFDerivWithinAt)
+    (fun z hz ↦ by
+      have h2 : ‖z - xs‖ ≤ r := by
+        have := hseg' hz
+        rwa [mem_closedBall, dist_eq_norm] at this
+      exact (hω z (hseg hz)).trans (hωm (norm_nonneg _) ((norm_nonneg _).trans h2) h2))
+    (left_mem_segment ℝ a b) (right_mem_segment ℝ a b)
+  have e : F b - F a - F' xs (b - a) = (F b - F' xs b) - (F a - F' xs a) := by
+    rw [map_sub]
+    abel
+  rw [e]
+  exact h
+
 /-- **The secant error near a point at which the derivative is Lipschitz** ([NW, (6.54)][NW]
 before the change of variables): if `F` has the derivative `F' y` at every `y ∈ ball x⋆ ρ` and
 `‖F' y - F' x⋆‖ ≤ L ‖y - x⋆‖` there (NW's Assumption 6.2 for `F = ∇f`), then for
@@ -664,29 +694,10 @@ theorem norm_sub_sub_apply_le_of_norm_sub_le {xs : E} {ρ L : ℝ}
     (hF : ∀ y ∈ ball xs ρ, HasFDerivAt F (F' y) y)
     (hL : ∀ y ∈ ball xs ρ, ‖F' y - F' xs‖ ≤ L * ‖y - xs‖) (ha : a ∈ ball xs ρ)
     (hb : b ∈ ball xs ρ) :
-    ‖F b - F a - F' xs (b - a)‖ ≤ |L| * max ‖a - xs‖ ‖b - xs‖ * ‖b - a‖ := by
-  set r := max ‖a - xs‖ ‖b - xs‖
-  have hseg : segment ℝ a b ⊆ ball xs ρ := (convex_ball xs ρ).segment_subset ha hb
-  have hseg' : segment ℝ a b ⊆ closedBall xs r := (convex_closedBall xs r).segment_subset
-    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _)
-    (by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _)
-  have h := (convex_segment a b).norm_image_sub_le_of_norm_hasFDerivWithin_le
-    (f := fun z ↦ F z - F' xs z) (f' := fun z ↦ F' z - F' xs)
-    (C := |L| * r)
-    (fun z hz ↦ ((hF z (hseg hz)).sub (F' xs).hasFDerivAt).hasFDerivWithinAt)
-    (fun z hz ↦ by
-      have h2 : ‖z - xs‖ ≤ r := by
-        have := hseg' hz
-        rwa [mem_closedBall, dist_eq_norm] at this
-      calc ‖F' z - F' xs‖ ≤ L * ‖z - xs‖ := hL z (hseg hz)
-        _ ≤ |L| * ‖z - xs‖ := mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)
-        _ ≤ |L| * r := by gcongr)
-    (left_mem_segment ℝ a b) (right_mem_segment ℝ a b)
-  have e : F b - F a - F' xs (b - a) = (F b - F' xs b) - (F a - F' xs a) := by
-    rw [map_sub]
-    abel
-  rw [e]
-  exact h
+    ‖F b - F a - F' xs (b - a)‖ ≤ |L| * max ‖a - xs‖ ‖b - xs‖ * ‖b - a‖ :=
+  norm_sub_sub_apply_le_of_monotoneOn (ω := fun t ↦ |L| * t) hF
+    (fun y hy ↦ (hL y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)))
+    (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h (abs_nonneg L)) ha hb
 
 end Remainder
 

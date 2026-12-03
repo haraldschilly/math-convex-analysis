@@ -31,19 +31,23 @@ Newton and inexact Newton methods with Wolfe steps.
   `ConvexAnalysis.exists_forall_newtonSeq_quadratic` (`NewtonLineSearch.lean`).
 * `ConvexAnalysis.inexactNewton_exists_ball`, `ConvexAnalysis.inexactNewton_tendsto`: **local
   linear convergence of inexact Newton methods** [NW, Theorem 11.3 (i)][NW]: steps with
-  `‖r (x k) + J (x k) p k‖ ≤ η k ‖r (x k)‖`, `η k ≤ η`, contract the error by any factor
-  `q > κ (J x⋆) η`.
+  `‖r (x k) + J (x k) p k‖ ≤ η k ‖r (x k)‖`, `η k ≤ η`, contract the error Q-linearly by any
+  factor `q > κ (J x⋆) η`.
 * `ConvexAnalysis.inexactNewton_isLittleO`: **superlinear convergence** for `η k → 0`
   [NW, Theorem 11.3 (ii)][NW]; `ConvexAnalysis.inexactNewton_quadratic`: **quadratic
   convergence** for `η k = O(‖r (x k)‖)` and a Jacobian Lipschitz at `x⋆`
-  [NW, Theorem 11.3 (iii)][NW].
+  [NW, Theorem 11.3 (iii)][NW], along convergent runs;
+  `ConvexAnalysis.inexactNewton_quadratic_of_lt_one`: NW's local form, from any start near `x⋆`
+  with `η k ≤ η < 1`.
 * `ConvexAnalysis.inexactNewton_exists_ball_norm_apply_le`,
   `ConvexAnalysis.inexactNewton_tendsto_of_lt_one`: **inexact Newton methods converge for every
-  `η < 1`**, linearly in the norm `‖J x⋆ ·‖` [Dembo–Eisenstat–Steihaug][DemboEisenstatSteihaug1982].
+  `η < 1`**, Q-linearly in the norm `‖J x⋆ ·‖`
+  [Dembo–Eisenstat–Steihaug][DemboEisenstatSteihaug1982].
 * `ConvexAnalysis.inner_adjoint_apply_eq_neg_norm_sq_of_apply_eq_neg`: **the Newton direction is
   a descent direction** for `‖r‖² / 2` [NW, (11.38)][NW];
   `ConvexAnalysis.inner_adjoint_apply_le_of_norm_add_le` and `ConvexAnalysis.inexactNewton_angle`:
-  descent and the angle bound `cos θ ≥ (1 - η) / (2 κ)` for inexact Newton directions
+  descent, `⟪J† r, p⟫ ≤ (η - 1) ‖r‖²`, and the angle bound `cos θ ≥ (1 - η) / ((1 + η) κ)` for
+  inexact Newton directions, sharper than NW's `(η² - 1) / 2 ‖r‖²` and `(1 - η) / (2 κ)`
   [NW, Section 11.2][NW].
 * `ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions`: **Zoutendijk's
   condition for nonlinear equations** [NW, Theorem 11.6][NW].
@@ -54,30 +58,36 @@ Newton and inexact Newton methods with Wolfe steps.
 
 ## Implementation notes
 
-* Jacobians are maps `J : E → E →L[ℝ] E` with `HasFDerivAt r (J y) y`; inverses are Mathlib's
+* Jacobians are maps `J : E → E →L[ℝ] E`; `HasFDerivAt r (J y) y` at points `y ≠ x⋆` is
+  assumed only in Theorem 11.3 (iii) and in the merit-function part. Inverses are Mathlib's
   `ContinuousLinearMap.inverse`, and Newton's iterates are `ConvexAnalysis.newtonSeq` of
   `NewtonLineSearch.lean`. Iterations are sequences with the defining relations as hypotheses.
 * Theorem 11.2 (first part) is proved under weaker hypotheses than NW's (`r` continuously
   differentiable on a convex open set): differentiability of `r` at `x⋆` and continuity of `J`
-  at `x⋆` (where `J x` need not be the derivative of `r` at `x ≠ x⋆`). The same holds for
-  Theorem 11.3 (i) and (ii); for (iii), `J` is the derivative on a ball and Lipschitz at `x⋆`.
-* Theorem 11.3 (i) is stated with any `q > κ (J x⋆) η` (NW: "if `η` is sufficiently small",
-  their proof gives `η < 1 / κ`); the threshold `η κ < 1` cannot be improved in the Euclidean
-  norm, while in the norm `‖J x⋆ ·‖` every `η < 1` works (Dembo–Eisenstat–Steihaug). NW's proof
-  bounds the bracket in (11.22) by `1/2`; with their choices it is only `≤ 3/4`, which still
-  suffices.
+  at `x⋆` (where `J x` need not be the derivative of `r` at `x ≠ x⋆`), as in
+  [Ortega–Rheinboldt, 10.2.1][OrtegaRheinboldt1970] for `x - A(x)⁻¹ F x` with `A` continuous
+  at `x⋆`. The same holds for Theorem 11.3 (i) and (ii); for (iii), `J` is the derivative on a
+  ball and Lipschitz at `x⋆`.
+* Theorem 11.3 (i) is stated with any `q > κ (J x⋆) η` (NW: "if `η` is sufficiently small";
+  their proof takes `η = 1 / (8 ‖J x⋆‖ β⋆) ≤ 1 / (8 κ)`). The threshold `κ η < 1` is sharp for a
+  one-step contraction (Q-linear convergence) in the Euclidean norm; runs converge for every
+  `η < 1`, Q-linearly in the norm `‖J x⋆ ·‖` (Dembo–Eisenstat–Steihaug). With NW's choices the
+  bracket in (11.22) is at most `3/4`, not `1/2` as they say; this still suffices.
 * Theorem 11.6: NW assume `J` Lipschitz and `r`, `J` bounded on a neighbourhood `D` of the level
-  set `{y | ‖r y‖ ≤ ‖r (x 0)‖}`; their proof needs `∇f = J† r` Lipschitz on `D`. Here `D`
-  contains a uniform neighbourhood of the level set (as in
-  `ConvexAnalysis.levenbergMarquardt_tendsto_gradient`; automatic for a bounded level set, as in
-  [NW, Theorem 10.3][NW]), on which `J† r` is Lipschitz
+  set `{y | ‖r y‖ ≤ ‖r (x 0)‖}`; their omitted proof "verifies that `∇f` is Lipschitz continuous
+  on `D`", which need not hold for an arbitrary neighbourhood (`r` is Lipschitz only along
+  segments in `D`). Here `D` contains a uniform neighbourhood `S (R₀)` of the level set (as in
+  `ConvexAnalysis.levenbergMarquardt_tendsto_gradient`; automatic in finite dimension for a
+  bounded level set, which is then compact), on which `J† r` is Lipschitz
   (`ConvexAnalysis.exists_lipschitz_adjoint_apply_thickening`); a bound on `r` is not needed.
 * Trust-region methods for nonlinear equations [NW, Theorem 11.7][NW] are the
   Levenberg–Marquardt method on `‖r‖² / 2`: `ConvexAnalysis.levenbergMarquardt_tendsto_gradient`
   and `ConvexAnalysis.levenbergMarquardt_frequently_norm_lt` (`NonlinearLeastSquares.lean`) prove
   the conclusions of Theorem 11.7 (with `η = 0` and with `η > 0`) for runs of Algorithm 4.1 with
   `B k = J (x k)† J (x k)`, which is NW's Algorithm 11.5 except that the radius shrinks to
-  `Δ k / 4` instead of `‖p k‖ / 4`.
+  `Δ k / 4` instead of `‖p k‖ / 4`. They assume that `D` contains a uniform neighbourhood
+  `S (R₀)` of the level set, where NW assume an arbitrary neighbourhood (NW's proof goes through
+  Theorems 4.5 and 4.6, which use `S (R₀)`).
 * Left out: Theorem 11.8 (local quadratic convergence of the trust-region method; it would combine
   the eventual acceptance of exact Newton steps with Theorem 11.3 (iii)), the regularized
   directions of Algorithm 11.4 for near-singular Jacobians, the watchdog and nonmonotone
@@ -94,6 +104,8 @@ Newton and inexact Newton methods with Wolfe steps.
   Chapter 11.
 * [R. S. Dembo, S. C. Eisenstat, T. Steihaug, *Inexact Newton methods*][DemboEisenstatSteihaug1982],
   SIAM J. Numer. Anal. 19 (1982), 400–408.
+* [J. M. Ortega, W. C. Rheinboldt, *Iterative Solution of Nonlinear Equations in Several
+  Variables*][OrtegaRheinboldt1970], Academic Press, 1970, Section 10.2.
 
 ## Tags
 
@@ -268,7 +280,8 @@ theorem exists_forall_newtonSeq_superlinear (hr : HasFDerivAt r (J xs) xs) (hrs 
 that at every `x ∈ ball x⋆ δ`, `J x` is invertible and every step `p` with
 `‖r x + J x p‖ ≤ η ‖r x‖` (NW's (11.17)) satisfies `‖x + p - x⋆‖ ≤ q ‖x - x⋆‖`. Hypotheses as in
 `ConvexAnalysis.isLittleO_newtonMap_sub`. NW take `η` "sufficiently small"; any `η < 1 / κ`
-works, which is sharp for the Euclidean norm. -/
+works, which is sharp for a one-step contraction in the Euclidean norm; runs converge for every
+`η < 1` (`ConvexAnalysis.inexactNewton_tendsto_of_lt_one`). -/
 theorem inexactNewton_exists_ball (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
     (hJ : ContinuousAt J xs) (hA : (J xs).IsInvertible) {η q : ℝ} (hη : 0 ≤ η)
     (hq : ‖(J xs).inverse‖ * ‖J xs‖ * η < q) :
@@ -298,14 +311,16 @@ theorem inexactNewton_exists_ball (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0
 the hypotheses of `ConvexAnalysis.isLittleO_newtonMap_sub`, for `0 ≤ η` and `κ η < q < 1`
 (`κ = ‖J x⋆⁻¹‖ ‖J x⋆‖`) there is `δ > 0` such that every run of Framework 11.2,
 `x (k + 1) = x k + p k` with `‖r (x k) + J (x k) (p k)‖ ≤ η k ‖r (x k)‖` and forcing terms
-`η k ≤ η`, from `x 0 ∈ ball x⋆ δ` stays in the ball, satisfies `‖x k - x⋆‖ ≤ qᵏ ‖x 0 - x⋆‖` and
-converges to `x⋆`. -/
+`η k ≤ η`, from `x 0 ∈ ball x⋆ δ` stays in the ball, contracts the error Q-linearly,
+`‖x (k + 1) - x⋆‖ ≤ q ‖x k - x⋆‖`, so that `‖x k - x⋆‖ ≤ qᵏ ‖x 0 - x⋆‖`, and converges to
+`x⋆`. -/
 theorem inexactNewton_tendsto (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
     (hJ : ContinuousAt J xs) (hA : (J xs).IsInvertible) {η q : ℝ} (hη : 0 ≤ η)
     (hq : ‖(J xs).inverse‖ * ‖J xs‖ * η < q) (hq1 : q < 1) :
     ∃ δ > 0, ∀ (x p : ℕ → E) (η' : ℕ → ℝ), x 0 ∈ ball xs δ → (∀ k, x (k + 1) = x k + p k) →
       (∀ k, η' k ≤ η) → (∀ k, ‖r (x k) + J (x k) (p k)‖ ≤ η' k * ‖r (x k)‖) →
-      (∀ k, x k ∈ ball xs δ ∧ ‖x k - xs‖ ≤ q ^ k * ‖x 0 - xs‖) ∧ Tendsto x atTop (𝓝 xs) := by
+      (∀ k, x k ∈ ball xs δ ∧ ‖x (k + 1) - xs‖ ≤ q * ‖x k - xs‖ ∧
+        ‖x k - xs‖ ≤ q ^ k * ‖x 0 - xs‖) ∧ Tendsto x atTop (𝓝 xs) := by
   obtain ⟨δ, hδ, hball⟩ := inexactNewton_exists_ball hr hrs hJ hA hη hq
   have hq0 : 0 ≤ q := le_trans (by positivity) hq.le
   refine ⟨δ, hδ, fun x p η' hx₀ hx hη' hp ↦ ?_⟩
@@ -325,7 +340,10 @@ theorem inexactNewton_tendsto (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
         nlinarith
       · rw [pow_succ]
         nlinarith [ih.2, norm_nonneg (x k - xs)]
-  refine ⟨hstep, ?_⟩
+  refine ⟨fun k ↦ ⟨(hstep k).1, ?_, (hstep k).2⟩, ?_⟩
+  · have h1 := (hball (x k) (hstep k).1).2 (p k)
+      ((hp k).trans (mul_le_mul_of_nonneg_right (hη' k) (norm_nonneg _)))
+    rwa [← hx k] at h1
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ (hstep k).2) ?_
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const ‖x 0 - xs‖
@@ -372,15 +390,17 @@ theorem inexactNewton_isLittleO (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
 [NW, Theorem 11.3 (iii)][NW] (NW leave the proof as an exercise): if `r` has the derivative
 `J y` at every `y ∈ ball x⋆ ρ`, `‖J y - J x⋆‖ ≤ L ‖y - x⋆‖` there (NW: `J` Lipschitz near `x⋆`),
 `r x⋆ = 0` and `J x⋆` is invertible, then every sequence `x (k + 1) = x k + p k` with
-`‖r (x k) + J (x k) (p k)‖ ≤ η k ‖r (x k)‖`, `η k ≤ C ‖r (x k)‖` and `x k → x⋆` satisfies
-`‖x (k + 1) - x⋆‖ ≤ K ‖x k - x⋆‖²` for all large `k`. With `η k = 0` this is Newton's method,
+`‖r (x k) + J (x k) (p k)‖ ≤ η k ‖r (x k)‖`, eventually `η k ≤ C ‖r (x k)‖`, and `x k → x⋆`
+satisfies `‖x (k + 1) - x⋆‖ ≤ K ‖x k - x⋆‖²` for all large `k`. Convergence is assumed here, and
+no bound `η k ≤ η < 1`; NW's local form, with a start near `x⋆`, is
+`ConvexAnalysis.inexactNewton_quadratic_of_lt_one`. With `η k = 0` this is Newton's method,
 [NW, Theorem 11.2][NW], (11.9). -/
 theorem inexactNewton_quadratic {ρ L C : ℝ} (hρ : 0 < ρ)
     (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
     (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
     (hA : (J xs).IsInvertible) {x p : ℕ → E} {η : ℕ → ℝ} (hx : ∀ k, x (k + 1) = x k + p k)
     (hp : ∀ k, ‖r (x k) + J (x k) (p k)‖ ≤ η k * ‖r (x k)‖)
-    (hη : ∀ k, η k ≤ C * ‖r (x k)‖) (hlim : Tendsto x atTop (𝓝 xs)) :
+    (hη : ∀ᶠ k in atTop, η k ≤ C * ‖r (x k)‖) (hlim : Tendsto x atTop (𝓝 xs)) :
     ∃ K, ∀ᶠ k in atTop, ‖x (k + 1) - xs‖ ≤ K * ‖x k - xs‖ ^ 2 := by
   set β := ‖(J xs).inverse‖
   set a := ‖J xs‖
@@ -390,7 +410,7 @@ theorem inexactNewton_quadratic {ρ L C : ℝ} (hρ : 0 < ρ)
   set m := min ρ (min 1 (1 / (2 * (β * L' + 1))))
   have hm : 0 < m := lt_min hρ (lt_min one_pos (by positivity))
   refine ⟨2 * β * (|C| * (a + L') ^ 2 + 2 * L'), ?_⟩
-  filter_upwards [hlim.eventually (ball_mem_nhds xs hm)] with k hk
+  filter_upwards [hlim.eventually (ball_mem_nhds xs hm), hη] with k hk hηk
   set e := x k - xs
   have he : ‖e‖ < m := mem_ball_iff_norm.1 hk
   have heρ : ‖e‖ < ρ := he.trans_le (min_le_left _ _)
@@ -435,7 +455,7 @@ theorem inexactNewton_quadratic {ρ L C : ℝ} (hρ : 0 < ρ)
     nlinarith
   have hpk : ‖r (x k) + J (x k) (p k)‖ ≤ |C| * (a + L') ^ 2 * ‖e‖ ^ 2 := by
     have h1 : ‖r (x k) + J (x k) (p k)‖ ≤ C * ‖r (x k)‖ * ‖r (x k)‖ :=
-      (hp k).trans (mul_le_mul_of_nonneg_right (hη k) (norm_nonneg _))
+      (hp k).trans (mul_le_mul_of_nonneg_right hηk (norm_nonneg _))
     have h2 : C * ‖r (x k)‖ * ‖r (x k)‖ ≤ |C| * ‖r (x k)‖ ^ 2 := by
       rw [mul_assoc, ← sq]
       exact mul_le_mul_of_nonneg_right (le_abs_self C) (sq_nonneg _)
@@ -453,8 +473,9 @@ theorem inexactNewton_quadratic {ρ L C : ℝ} (hρ : 0 < ρ)
 `‖J x⋆ ·‖` [Dembo–Eisenstat–Steihaug][DemboEisenstatSteihaug1982]: under the
 hypotheses of `ConvexAnalysis.isLittleO_newtonMap_sub`, for `0 ≤ η < q` there is `δ > 0` such
 that at every `x ∈ ball x⋆ δ`, `J x` is invertible and every step `p` with
-`‖r x + J x p‖ ≤ η ‖r x‖` satisfies `‖J x⋆ (x + p - x⋆)‖ ≤ q ‖J x⋆ (x - x⋆)‖`. In the Euclidean
-norm, `η < 1 / κ` is needed (`ConvexAnalysis.inexactNewton_exists_ball`). -/
+`‖r x + J x p‖ ≤ η ‖r x‖` satisfies `‖J x⋆ (x + p - x⋆)‖ ≤ q ‖J x⋆ (x - x⋆)‖`. A one-step
+contraction in the Euclidean norm needs `η < 1 / κ` (`ConvexAnalysis.inexactNewton_exists_ball`).
+-/
 theorem inexactNewton_exists_ball_norm_apply_le (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
     (hJ : ContinuousAt J xs) (hA : (J xs).IsInvertible) {η q : ℝ} (hη : 0 ≤ η) (hq : η < q) :
     ∃ δ > 0, ∀ x ∈ ball xs δ, (J x).IsInvertible ∧
@@ -515,14 +536,16 @@ theorem inexactNewton_exists_ball_norm_apply_le (hr : HasFDerivAt r (J xs) xs) (
 /-- **Convergence of inexact Newton methods for every forcing bound `η < 1`**
 [Dembo–Eisenstat–Steihaug][DemboEisenstatSteihaug1982]: under the hypotheses of
 `ConvexAnalysis.isLittleO_newtonMap_sub`, for `0 ≤ η < q < 1` there is `δ > 0` such that every
-run of Framework 11.2 with forcing terms `η k ≤ η` from `x 0 ∈ ball x⋆ δ` converges to `x⋆`, with
+run of Framework 11.2 with forcing terms `η k ≤ η` from `x 0 ∈ ball x⋆ δ` converges to `x⋆`,
+Q-linearly in the norm `‖J x⋆ ·‖`: `‖J x⋆ (x (k + 1) - x⋆)‖ ≤ q ‖J x⋆ (x k - x⋆)‖`, so that
 `‖J x⋆ (x k - x⋆)‖ ≤ qᵏ ‖J x⋆ (x 0 - x⋆)‖`. -/
 theorem inexactNewton_tendsto_of_lt_one (hr : HasFDerivAt r (J xs) xs) (hrs : r xs = 0)
     (hJ : ContinuousAt J xs) (hA : (J xs).IsInvertible) {η q : ℝ} (hη : 0 ≤ η) (hq : η < q)
     (hq1 : q < 1) :
     ∃ δ > 0, ∀ (x p : ℕ → E) (η' : ℕ → ℝ), x 0 ∈ ball xs δ → (∀ k, x (k + 1) = x k + p k) →
       (∀ k, η' k ≤ η) → (∀ k, ‖r (x k) + J (x k) (p k)‖ ≤ η' k * ‖r (x k)‖) →
-      (∀ k, ‖J xs (x k - xs)‖ ≤ q ^ k * ‖J xs (x 0 - xs)‖) ∧ Tendsto x atTop (𝓝 xs) := by
+      (∀ k, ‖J xs (x (k + 1) - xs)‖ ≤ q * ‖J xs (x k - xs)‖ ∧
+        ‖J xs (x k - xs)‖ ≤ q ^ k * ‖J xs (x 0 - xs)‖) ∧ Tendsto x atTop (𝓝 xs) := by
   obtain ⟨δ, hδ, hball⟩ := inexactNewton_exists_ball_norm_apply_le hr hrs hJ hA hη hq
   set β := ‖(J xs).inverse‖
   set a := ‖J xs‖
@@ -569,12 +592,40 @@ theorem inexactNewton_tendsto_of_lt_one (hr : HasFDerivAt r (J xs) xs) (hrs : r 
         refine mul_le_mul_of_nonneg_left (h2.trans ?_) hβ
         nlinarith [norm_nonneg (J xs (x 0 - xs))]
       linarith
-  refine ⟨fun k ↦ (hstep k).2, ?_⟩
+  refine ⟨fun k ↦ ⟨?_, (hstep k).2⟩, ?_⟩
+  · have h1 := (hball (x k) (hstep k).1).2 (p k)
+      ((hp k).trans (mul_le_mul_of_nonneg_right (hη' k) (norm_nonneg _)))
+    rwa [← hx k] at h1
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ (hAe _).trans
     (mul_le_mul_of_nonneg_left (hstep k).2 hβ)) ?_
   simpa [mul_assoc] using ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const
     ‖J xs (x 0 - xs)‖).const_mul β
+
+/-- **Local quadratic convergence of inexact Newton methods** in NW's local form
+[NW, Theorem 11.3 (iii)][NW]: if `r` has the derivative `J y` at every `y ∈ ball x⋆ ρ`,
+`‖J y - J x⋆‖ ≤ L ‖y - x⋆‖` there, `r x⋆ = 0` and `J x⋆` is invertible, then for `0 ≤ η < 1`
+there is `δ > 0` such that every run of Framework 11.2 from `x 0 ∈ ball x⋆ δ` with forcing terms
+`η k ≤ η` and `η k ≤ C ‖r (x k)‖` converges to `x⋆`, and quadratically. From
+`ConvexAnalysis.inexactNewton_tendsto_of_lt_one` and `ConvexAnalysis.inexactNewton_quadratic`. -/
+theorem inexactNewton_quadratic_of_lt_one {ρ L C η : ℝ} (hρ : 0 < ρ)
+    (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+    (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
+    (hA : (J xs).IsInvertible) (hη0 : 0 ≤ η) (hη1 : η < 1) :
+    ∃ δ > 0, ∀ (x p : ℕ → E) (η' : ℕ → ℝ), x 0 ∈ ball xs δ → (∀ k, x (k + 1) = x k + p k) →
+      (∀ k, η' k ≤ η) → (∀ k, η' k ≤ C * ‖r (x k)‖) →
+      (∀ k, ‖r (x k) + J (x k) (p k)‖ ≤ η' k * ‖r (x k)‖) →
+      Tendsto x atTop (𝓝 xs) ∧ ∃ K, ∀ᶠ k in atTop, ‖x (k + 1) - xs‖ ≤ K * ‖x k - xs‖ ^ 2 := by
+  have hJ : ContinuousAt J xs := by
+    refine continuousAt_of_locally_lipschitz hρ |L| fun y hy ↦ ?_
+    rw [dist_eq_norm, dist_eq_norm]
+    exact (hL y (mem_ball.2 hy)).trans
+      (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _))
+  obtain ⟨δ, hδ, h⟩ := inexactNewton_tendsto_of_lt_one (hr xs (mem_ball_self hρ)) hrs hJ hA hη0
+    (q := (η + 1) / 2) (by linarith) (by linarith)
+  refine ⟨δ, hδ, fun x p η' hx₀ hx hη' hηC hp ↦ ?_⟩
+  have hlim := (h x p η' hx₀ hx hη' hp).2
+  exact ⟨hlim, inexactNewton_quadratic hρ hr hL hrs hA hx hp (Eventually.of_forall hηC) hlim⟩
 
 end Local
 
@@ -593,14 +644,19 @@ theorem inner_adjoint_apply_eq_neg_norm_sq_of_apply_eq_neg {A : E →L[ℝ] F} {
   rw [ContinuousLinearMap.adjoint_inner_left, h, inner_neg_right, real_inner_self_eq_norm_sq]
 
 /-- **Inexact Newton directions are descent directions** [NW, Section 11.2][NW]: if
-`‖r + J p‖ ≤ η ‖r‖` (NW's (11.17)), then `⟪J† r, p⟫ ≤ (η² - 1) / 2 ‖r‖²`, which is negative
-for `η < 1` and `r ≠ 0`. -/
+`‖r + J p‖ ≤ η ‖r‖` (NW's (11.17)), then `⟪J† r, p⟫ ≤ (η - 1) ‖r‖²`, which is negative for
+`η < 1` and `r ≠ 0`; from `⟪J† r, p⟫ + ‖r‖² = ⟪r, r + J p⟫` and Cauchy–Schwarz. NW expand
+`‖r + J p‖²` instead and obtain the weaker bound `(η² - 1) / 2 ‖r‖²`. -/
 theorem inner_adjoint_apply_le_of_norm_add_le {A : E →L[ℝ] F} {v : F} {p : E} {η : ℝ}
-    (h : ‖v + A p‖ ≤ η * ‖v‖) : ⟪A.adjoint v, p⟫_ℝ ≤ (η ^ 2 - 1) / 2 * ‖v‖ ^ 2 := by
+    (h : ‖v + A p‖ ≤ η * ‖v‖) : ⟪A.adjoint v, p⟫_ℝ ≤ (η - 1) * ‖v‖ ^ 2 := by
   rw [ContinuousLinearMap.adjoint_inner_left]
-  have h1 : ‖v + A p‖ ^ 2 ≤ (η * ‖v‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-  rw [norm_add_sq_real] at h1
-  nlinarith [sq_nonneg ‖A p‖]
+  have h1 : ⟪v, A p⟫_ℝ = ⟪v, v + A p⟫_ℝ - ‖v‖ ^ 2 := by
+    rw [inner_add_right, real_inner_self_eq_norm_sq]
+    ring
+  have h2 := real_inner_le_norm v (v + A p)
+  have h3 := mul_le_mul_of_nonneg_left h (norm_nonneg v)
+  rw [h1]
+  nlinarith
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- The length of an inexact Newton step: `γ ‖p‖ ≤ (1 + η) ‖r‖` if `γ ‖z‖ ≤ ‖J z‖` and
@@ -614,15 +670,16 @@ theorem mul_norm_le_of_norm_add_le {A : E →L[ℝ] F} {v : F} {p : E} {η γ : 
   linarith
 
 /-- **The angle condition for inexact Newton directions** [NW, Section 11.2][NW]: if
-`γ ‖z‖ ≤ ‖J z‖`, `‖J‖ ≤ β`, `η ≤ 1` and `‖r + J p‖ ≤ η ‖r‖`, then
-`γ (1 - η) ‖J† r‖ ‖p‖ ≤ 2 β (-⟪J† r, p⟫)`, that is `cos θ ≥ (1 - η) / (2 κ)` with
-`κ = β / γ` (NW's bound, with `κ(J)` the condition number). For exact Newton steps NW's
-`cos θ ≥ 1 / κ` (11.42) is `ConvexAnalysis.gaussNewton_angle`, since `J p = -r` gives the
-Gauss–Newton equation. -/
-theorem inexactNewton_angle {A : E →L[ℝ] F} {v : F} {p : E} {η γ β : ℝ} (hη1 : η ≤ 1)
-    (hγ0 : 0 ≤ γ) (hγ : ∀ z, γ * ‖z‖ ≤ ‖A z‖) (hβ : ‖A‖ ≤ β)
+`γ ‖z‖ ≤ ‖J z‖`, `‖J‖ ≤ β`, `0 ≤ η ≤ 1` and `‖r + J p‖ ≤ η ‖r‖`, then
+`γ (1 - η) ‖J† r‖ ‖p‖ ≤ β (1 + η) (-⟪J† r, p⟫)`, that is `cos θ ≥ (1 - η) / ((1 + η) κ)` with
+`κ = β / γ` (`κ (J)` the condition number). This is `1 / κ` for `η = 0`, NW's (11.42) for exact
+Newton steps (also `ConvexAnalysis.gaussNewton_angle`, since `J p = -r` gives the Gauss–Newton
+equation), and it improves NW's bound `cos θ ≥ (1 - η) / (2 κ)` for inexact Newton steps, which
+comes from their weaker descent estimate. -/
+theorem inexactNewton_angle {A : E →L[ℝ] F} {v : F} {p : E} {η γ β : ℝ} (hη0 : 0 ≤ η)
+    (hη1 : η ≤ 1) (hγ0 : 0 ≤ γ) (hγ : ∀ z, γ * ‖z‖ ≤ ‖A z‖) (hβ : ‖A‖ ≤ β)
     (h : ‖v + A p‖ ≤ η * ‖v‖) :
-    γ * (1 - η) * (‖A.adjoint v‖ * ‖p‖) ≤ 2 * β * -⟪A.adjoint v, p⟫_ℝ := by
+    γ * (1 - η) * (‖A.adjoint v‖ * ‖p‖) ≤ β * (1 + η) * -⟪A.adjoint v, p⟫_ℝ := by
   have hβ0 : 0 ≤ β := (norm_nonneg _).trans hβ
   have h1 := inner_adjoint_apply_le_of_norm_add_le h
   have h2 := mul_norm_le_of_norm_add_le hγ h
@@ -632,7 +689,7 @@ theorem inexactNewton_angle {A : E →L[ℝ] F} {v : F} {p : E} {η γ β : ℝ}
   have h4 : ‖A.adjoint v‖ * (γ * ‖p‖) ≤ (β * ‖v‖) * ((1 + η) * ‖v‖) :=
     mul_le_mul h3 h2 (by positivity) (by positivity)
   have h5 := mul_le_mul_of_nonneg_left h4 (by linarith : 0 ≤ 1 - η)
-  have h6 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * β)
+  have h6 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ β * (1 + η))
   nlinarith
 
 variable {r : E → F} {J : E → E →L[ℝ] F} {x p : ℕ → E} {α : ℕ → ℝ} {c₁ c₂ β LJ R₀ : ℝ}
@@ -705,8 +762,8 @@ theorem inexactNewton_summable_and_tendsto_of_wolfeConditions {η γ : ℝ} (hR�
   have hrpos : ∀ k, 0 < ‖r (x k)‖ := fun k ↦ norm_pos_iff.2 (h0 k)
   have hinner := fun k ↦ inner_adjoint_apply_le_of_norm_add_le (hp k)
   have hneg : ∀ k, ⟪(J (x k)).adjoint (r (x k)), p k⟫_ℝ < 0 := fun k ↦ by
-    have : (η ^ 2 - 1) / 2 * ‖r (x k)‖ ^ 2 < 0 :=
-      mul_neg_of_neg_of_pos (by nlinarith) (by have := hrpos k; positivity)
+    have : (η - 1) * ‖r (x k)‖ ^ 2 < 0 :=
+      mul_neg_of_neg_of_pos (by linarith) (by have := hrpos k; positivity)
     exact (hinner k).trans_lt this
   have hs := summable_inner_adjoint_apply_sq_div_of_wolfeConditions hR₀ hN hr hβ hJβ hJL hx hα
     hneg hW hc₁ hc₂
@@ -728,7 +785,8 @@ theorem inexactNewton_summable_and_tendsto_of_wolfeConditions {η γ : ℝ} (hR�
     have h1 : γ ^ 2 * ‖p k‖ ^ 2 ≤ (1 + η) ^ 2 * ρ ^ 2 := by
       rw [← mul_pow, ← mul_pow]
       exact pow_le_pow_left₀ (by positivity) (hplen k) 2
-    have h2 : (1 - η ^ 2) / 2 * ρ ^ 2 ≤ -g := by linarith [hinner k]
+    have h2 : (1 - η ^ 2) / 2 * ρ ^ 2 ≤ -g := by
+      nlinarith [hinner k, mul_nonneg (sq_nonneg (1 - η)) (sq_nonneg ρ)]
     have h3 : ((1 - η ^ 2) / 2 * ρ ^ 2) ^ 2 ≤ g ^ 2 := by
       have h4 : 0 ≤ (1 - η ^ 2) / 2 * ρ ^ 2 := by
         have : 0 ≤ 1 - η ^ 2 := by nlinarith

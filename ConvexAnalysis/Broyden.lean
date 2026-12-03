@@ -45,10 +45,14 @@ Frobenius norm, and the local superlinear convergence of the method with unit st
   `ConvexAnalysis.opNorm_le_frobeniusNorm`, `ConvexAnalysis.frobeniusNorm_le_sqrt_finrank_mul`:
   comparison with the operator norm.
 * `ConvexAnalysis.broyden_superlinear`: **local superlinear convergence of Broyden's method** with
-  explicit constants (`10 β ε ≤ 1`, `2 |L| δ ≤ ε`): from `‖x 0 - x⋆‖ < δ` and
+  explicit constants (`10 β ε ≤ 1`, `2 |L| δ ≤ ε`, `δ < ρ`): from `‖x 0 - x⋆‖ ≤ δ` and
   `‖B 0 - J x⋆‖_F ≤ ε` the method is well defined, halves the error at each step and converges
   superlinearly; `ConvexAnalysis.broyden_exists_superlinear`: **[NW, Theorem 11.5][NW]** in its
   form with the operator norm (11.32).
+* `ConvexAnalysis.broyden_superlinear_of_modulus`,
+  `ConvexAnalysis.broyden_exists_superlinear_of_summable`: the same for a modulus of continuity
+  `‖J y - J x⋆‖ ≤ ω ‖y - x⋆‖` of the Jacobian at `x⋆` with the **Dini condition**
+  `∑ j, ω (2⁻ʲ ρ) < ∞` (for instance Hölder continuity at `x⋆`).
 
 ## Implementation notes
 
@@ -66,12 +70,18 @@ Frobenius norm, and the local superlinear convergence of the method with unit st
   squared decrements `‖(B k - J x⋆) s k‖² / ‖s k‖²` are summable, and the Dennis–Moré condition
   (`ConvexAnalysis.isLittleO_sub_of_dennisMore`, `QuasiNewton.lean`), as in
   [Broyden–Dennis–Moré][BroydenDennisMore1973] and [Dennis–Schnabel, Chapter 8][DennisSchnabel1996].
-  `E` is finite-dimensional, which the Frobenius norm needs.
+  The key is the Pythagorean identity: with `B⁺ - A = (B - A) P + (y - A s) sᵀ / ‖s‖²` and the
+  projection `P = I - s sᵀ / ‖s‖²` (`ConvexAnalysis.goodBroydenUpdate_sub`),
+  `‖(B - A) P‖_F² = ‖B - A‖_F² - ‖(B - A) s‖² / ‖s‖²`
+  (`ConvexAnalysis.frobeniusNorm_sq_eq_comp_add`), and the second term has Frobenius norm
+  `‖y - A s‖ / ‖s‖`. `E` is finite-dimensional, which the Frobenius norm needs.
 * NW state Theorem 11.5 under "the assumptions of Theorem 11.2" and give no proof, referring to
-  Dennis–Schnabel and Kelley, whose proofs assume a Lipschitz continuous Jacobian. Here `J` is the
-  derivative of `r` on a ball around `x⋆` and Lipschitz at `x⋆` only,
-  `‖J y - J x⋆‖ ≤ L ‖y - x⋆‖`; whether continuous differentiability alone suffices is not settled
-  here.
+  Dennis–Schnabel and [Kelley][Kelley1995] (whose Chapter 7, not 6 as NW write, treats Broyden's
+  method); these proofs assume a Lipschitz continuous Jacobian. Here `J` is the derivative of `r`
+  on a ball around `x⋆` with a modulus of continuity `ω` at `x⋆` satisfying a Dini condition; the
+  bounded deterioration then sums `ω (‖x k - x⋆‖) ≤ ω (2⁻ᵏ δ)`. In one dimension continuous
+  differentiability suffices (the secant method, `B k = J (ξ k) → J x⋆`); for `n ≥ 2` with a
+  continuous Jacobian only, no result is known to us.
 * Left out: Broyden's second ("bad") update, line search and trust-region globalizations of
   Broyden's method, the `n`-step quadratic convergence of Gay, and tensor methods.
 * Mathlib has no Broyden method, secant update, bounded deterioration theorem or Frobenius norm of
@@ -90,11 +100,14 @@ Frobenius norm, and the local superlinear convergence of the method with unit st
   quasi-Newton methods*][BroydenDennisMore1973], IMA J. Appl. Math. 12 (1973), 223–245.
 * [J. E. Dennis, R. B. Schnabel, *Numerical Methods for Unconstrained Optimization and Nonlinear
   Equations*][DennisSchnabel1996], SIAM, 1996, Chapter 8.
+* [C. T. Kelley, *Iterative Methods for Linear and Nonlinear Equations*][Kelley1995], SIAM, 1995,
+  Chapter 7.
 
 ## Tags
 
 Broyden's method, secant method, quasi-Newton method, secant equation, least-change update,
-Frobenius norm, bounded deterioration, Dennis–Moré condition, superlinear convergence
+Frobenius norm, bounded deterioration, Dennis–Moré condition, Dini condition, superlinear
+convergence
 -/
 
 @[expose] public section
@@ -446,25 +459,25 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {r : E → E} {J : E → E →L[ℝ] E} {xs : E} {ρ L β ε : ℝ}
 
 /-- **One step of Broyden's method near `x⋆`** (the bounded deterioration of
-[Broyden–Dennis–Moré][BroydenDennisMore1973] and the quantity of Dennis–Moré): at `x` with
-`2 |L| ‖x - x⋆‖ ≤ ε` and `‖B - J x⋆‖_F ≤ 2 ε`, `10 β ε ≤ 1`, the matrix `B` is invertible, the
-step `x' = x - B⁻¹ r x` halves the error, the Frobenius error of `B' = B⁺` grows by at most
-`|L| ‖x - x⋆‖`, and `‖(B - J x⋆) s‖² / ‖s‖²` (`s = x' - x`) is bounded by the decrease of the
-Frobenius error, `4 ε (‖B - J x⋆‖_F - ‖B' - J x⋆‖_F + |L| ‖x - x⋆‖)`. -/
-private theorem broyden_step (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
-    (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
-    (hA : (J xs).IsInvertible) (hβ : ‖(J xs).inverse‖ ≤ β) (hβε : 10 * β * ε ≤ 1)
-    {B B' : E →L[ℝ] E} {x x' : E} (hx : x ∈ ball xs ρ) (hLx : 2 * |L| * ‖x - xs‖ ≤ ε)
-    (hB : frobeniusNorm (B - J xs) ≤ 2 * ε) (hx' : x' = x - B.inverse (r x))
-    (hB' : B' = goodBroydenUpdate B (x' - x) (r x' - r x)) :
+[Broyden–Dennis–Moré][BroydenDennisMore1973] and the quantity of Dennis–Moré), for a modulus
+`ω` of `J` at `x⋆`: at `x` with `ω ‖x - x⋆‖ ≤ ε` and `‖B - J x⋆‖_F ≤ 2 ε`, `10 β ε ≤ 1`, the
+matrix `B` is invertible, the step `x' = x - B⁻¹ r x` halves the error, the Frobenius error of
+`B' = B⁺` grows by at most `ω ‖x - x⋆‖`, and `‖(B - J x⋆) s‖² / ‖s‖²` (`s = x' - x`) is bounded
+by the decrease of the Frobenius error, `4 ε (‖B - J x⋆‖_F - ‖B' - J x⋆‖_F + ω ‖x - x⋆‖)`. -/
+private theorem broyden_step {ω : ℝ → ℝ} (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+    (hω : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ ω ‖y - xs‖) (hωm : MonotoneOn ω (Ici 0))
+    (hrs : r xs = 0) (hA : (J xs).IsInvertible) (hβ : ‖(J xs).inverse‖ ≤ β)
+    (hβε : 10 * β * ε ≤ 1) {B B' : E →L[ℝ] E} {x x' : E} (hx : x ∈ ball xs ρ)
+    (hωx : ω ‖x - xs‖ ≤ ε) (hB : frobeniusNorm (B - J xs) ≤ 2 * ε)
+    (hx' : x' = x - B.inverse (r x)) (hB' : B' = goodBroydenUpdate B (x' - x) (r x' - r x)) :
     B.IsInvertible ∧ ‖x' - xs‖ ≤ ‖x - xs‖ / 2 ∧
-      frobeniusNorm (B' - J xs) ≤ frobeniusNorm (B - J xs) + |L| * ‖x - xs‖ ∧
+      frobeniusNorm (B' - J xs) ≤ frobeniusNorm (B - J xs) + ω ‖x - xs‖ ∧
       ‖(B - J xs) (x' - x)‖ ^ 2 / ‖x' - x‖ ^ 2 ≤
-        4 * ε * (frobeniusNorm (B - J xs) - frobeniusNorm (B' - J xs) + |L| * ‖x - xs‖) := by
+        4 * ε * (frobeniusNorm (B - J xs) - frobeniusNorm (B' - J xs) + ω ‖x - xs‖) := by
   set A := J xs
   set e := x - xs
-  set L' := |L|
-  have hL' : 0 ≤ L' := abs_nonneg L
+  set w := ω ‖e‖
+  have hw0 : 0 ≤ w := (norm_nonneg _).trans (hω x hx)
   have hβ0 : 0 ≤ β := (norm_nonneg _).trans hβ
   have hε0 : 0 ≤ ε := by have := frobeniusNorm_nonneg (B - A); linarith
   have hρ : 0 < ρ := lt_of_le_of_lt dist_nonneg hx
@@ -479,11 +492,10 @@ private theorem broyden_step (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
     rw [hx', sub_sub_cancel_left, map_neg, hBi.self_apply_inverse]
   have h1 := norm_add_sub_le_of_isInvertible (xs := xs) hBi (r x) x (x' - x)
   rw [add_sub_cancel, hs, add_neg_cancel, norm_zero, zero_add] at h1
-  have hsec := norm_sub_sub_apply_le_of_norm_sub_le hr hL (mem_ball_self hρ) hx
+  have hsec := norm_sub_sub_apply_le_of_monotoneOn hr hω hωm (mem_ball_self hρ) hx
   rw [hrs, sub_zero, sub_self, norm_zero, max_eq_right (norm_nonneg _)] at hsec
-  have hsec' : ‖r x - A e‖ ≤ L' * ‖e‖ * ‖e‖ := hsec
-  have hLe : L' * ‖e‖ ≤ ε / 2 := by linarith
-  have hlin : ‖r x - B e‖ ≤ (5 / 2 * ε) * ‖e‖ := by
+  have hsec' : ‖r x - A e‖ ≤ w * ‖e‖ := hsec
+  have hlin : ‖r x - B e‖ ≤ (3 * ε) * ‖e‖ := by
     have e' : r x - B e = (r x - A e) - (B - A) e := by
       rw [sub_apply]
       abel
@@ -491,13 +503,13 @@ private theorem broyden_step (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
     refine (norm_sub_le _ _).trans ?_
     have h2 := (B - A).le_opNorm e
     have h3 := mul_le_mul_of_nonneg_right hBop (norm_nonneg e)
-    have h4 := mul_le_mul_of_nonneg_right hLe (norm_nonneg e)
+    have h4 := mul_le_mul_of_nonneg_right hωx (norm_nonneg e)
     nlinarith
   have hstep : ‖x' - xs‖ ≤ ‖e‖ / 2 := by
     refine h1.trans ?_
-    calc ‖B.inverse‖ * ‖r x - B e‖ ≤ 5 / 4 * β * ((5 / 2 * ε) * ‖e‖) :=
+    calc ‖B.inverse‖ * ‖r x - B e‖ ≤ 5 / 4 * β * ((3 * ε) * ‖e‖) :=
           mul_le_mul hBn' hlin (norm_nonneg _) (by positivity)
-      _ = 25 / 8 * (β * ε) * ‖e‖ := by ring
+      _ = 15 / 4 * (β * ε) * ‖e‖ := by ring
       _ ≤ ‖e‖ / 2 := by nlinarith [norm_nonneg e]
   have hx'b : x' ∈ ball xs ρ := by
     rw [mem_ball, dist_eq_norm]
@@ -508,25 +520,23 @@ private theorem broyden_step (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
   -- the update
   set s := x' - x
   set y := r x' - r x
-  have hsec2 := norm_sub_sub_apply_le_of_norm_sub_le hr hL hx hx'b
+  have hsec2 := norm_sub_sub_apply_le_of_monotoneOn hr hω hωm hx hx'b
   rw [max_eq_left (by linarith [norm_nonneg e])] at hsec2
-  have hsec2' : ‖y - A s‖ ≤ L' * ‖e‖ * ‖s‖ := hsec2
+  have hsec2' : ‖y - A s‖ ≤ w * ‖s‖ := hsec2
   have hdec := goodBroydenUpdate_sub A B s y
   rw [← hB'] at hdec
   set d := frobeniusNorm ((B - A) ∘L (1 - (‖s‖ ^ 2)⁻¹ • rankOne ℝ s s))
-  have hterm : frobeniusNorm ((‖s‖ ^ 2)⁻¹ • rankOne ℝ (y - A s) s) ≤ L' * ‖e‖ := by
+  have hterm : frobeniusNorm ((‖s‖ ^ 2)⁻¹ • rankOne ℝ (y - A s) s) ≤ w := by
     rw [frobeniusNorm_smul, frobeniusNorm_rankOne, abs_of_nonneg (by positivity)]
     rcases eq_or_ne s 0 with hs0 | hs0
     · rw [hs0]
-      simp only [norm_zero]
-      norm_num
-      positivity
+      simpa using hw0
     · have hsn : 0 < ‖s‖ ^ 2 := by positivity
       rw [inv_mul_le_iff₀ hsn]
-      calc ‖y - A s‖ * ‖s‖ ≤ L' * ‖e‖ * ‖s‖ * ‖s‖ :=
+      calc ‖y - A s‖ * ‖s‖ ≤ w * ‖s‖ * ‖s‖ :=
             mul_le_mul_of_nonneg_right hsec2' (norm_nonneg _)
-        _ = ‖s‖ ^ 2 * (L' * ‖e‖) := by ring
-  have hb : frobeniusNorm (B' - A) ≤ d + L' * ‖e‖ := by
+        _ = ‖s‖ ^ 2 * w := by ring
+  have hb : frobeniusNorm (B' - A) ≤ d + w := by
     rw [hdec]
     exact (frobeniusNorm_add_le _ _).trans (add_le_add le_rfl hterm)
   refine ⟨hb.trans (add_le_add (frobeniusNorm_comp_le _ _) le_rfl), ?_⟩
@@ -541,99 +551,88 @@ private theorem broyden_step (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
   rw [ht]
   have h5 : a + d ≤ 4 * ε := by linarith
   have h6 : 0 ≤ a - d := by linarith
-  have h7 : a - d ≤ a - b + L' * ‖e‖ := by linarith
+  have h7 : a - d ≤ a - b + w := by linarith
   calc (a - d) * (a + d) ≤ (a - d) * (4 * ε) := mul_le_mul_of_nonneg_left h5 h6
-    _ ≤ (a - b + L' * ‖e‖) * (4 * ε) := mul_le_mul_of_nonneg_right h7 (by positivity)
-    _ = 4 * ε * (a - b + L' * ‖e‖) := by ring
+    _ ≤ (a - b + w) * (4 * ε) := mul_le_mul_of_nonneg_right h7 (by positivity)
+    _ = 4 * ε * (a - b + w) := by ring
 
-/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5][NW], with explicit
-constants (after [Broyden–Dennis–Moré][BroydenDennisMore1973]): let `r x⋆ = 0`,
-let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` with `‖J y - J x⋆‖ ≤ L ‖y - x⋆‖`
-there, let `J x⋆` be invertible with `‖J x⋆⁻¹‖ ≤ β`, and let `10 β ε ≤ 1`, `2 |L| δ ≤ ε`,
-`δ ≤ ρ`. Then Broyden's method (11.24), (11.28) with unit steps,
-`x (k + 1) = x k - B k⁻¹ r (x k)` and `B (k + 1) = B⁺` from the step and the change of `r`,
-started at `‖x 0 - x⋆‖ < δ` with `‖B 0 - J x⋆‖_F ≤ ε`, is well defined (every `B k` is
-invertible), halves the error at each step, keeps `‖B k - J x⋆‖_F ≤ 2 ε`, converges to `x⋆`, and
-converges superlinearly, `x (k + 1) - x⋆ = o(‖x k - x⋆‖)`. The proof is the bounded deterioration
-of the Frobenius errors, whose squared decrements `‖(B k - J x⋆) s k‖² / ‖s k‖²` are summable;
-this is the Dennis–Moré condition (`ConvexAnalysis.isLittleO_sub_of_dennisMore`). -/
-theorem broyden_superlinear (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
-    (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
-    (hA : (J xs).IsInvertible) (hβ : ‖(J xs).inverse‖ ≤ β) (hβε : 10 * β * ε ≤ 1) {δ : ℝ}
-    (hδρ : δ ≤ ρ) (hLδ : 2 * |L| * δ ≤ ε) {x : ℕ → E} {B : ℕ → E →L[ℝ] E}
+/-- **Local superlinear convergence of Broyden's method for a Dini modulus of continuity of the
+Jacobian at `x⋆`**, with explicit constants (after [Broyden–Dennis–Moré][BroydenDennisMore1973]):
+let `r x⋆ = 0`, let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` with
+`‖J y - J x⋆‖ ≤ ω ‖y - x⋆‖` there, `ω` monotone on `[0, ∞)`, let `J x⋆` be invertible with
+`‖J x⋆⁻¹‖ ≤ β`, and let `10 β ε ≤ 1`, `δ < ρ` and `∑_{j < n} ω (2⁻ʲ δ) ≤ ε` for all `n`. Then
+Broyden's method (11.24), (11.28) with unit steps, `x (k + 1) = x k - B k⁻¹ r (x k)` and
+`B (k + 1) = B⁺` from the step and the change of `r`, started at `‖x 0 - x⋆‖ ≤ δ` with
+`‖B 0 - J x⋆‖_F ≤ ε`, is well defined (every `B k` is invertible), halves the error at each
+step, keeps `‖B k - J x⋆‖_F ≤ 2 ε`, converges to `x⋆`, and converges superlinearly,
+`x (k + 1) - x⋆ = o(‖x k - x⋆‖)`. The proof is the bounded deterioration of the Frobenius errors,
+`‖B (k + 1) - J x⋆‖_F ≤ ‖B k - J x⋆‖_F + ω ‖x k - x⋆‖`, whose squared decrements
+`‖(B k - J x⋆) s k‖² / ‖s k‖²` are summable; this is the Dennis–Moré condition
+(`ConvexAnalysis.isLittleO_sub_of_dennisMore`). The Lipschitz case is
+`ConvexAnalysis.broyden_superlinear`. -/
+theorem broyden_superlinear_of_modulus {ω : ℝ → ℝ} (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+    (hω : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ ω ‖y - xs‖) (hωm : MonotoneOn ω (Ici 0))
+    (hrs : r xs = 0) (hA : (J xs).IsInvertible) (hβ : ‖(J xs).inverse‖ ≤ β)
+    (hβε : 10 * β * ε ≤ 1) {δ : ℝ} (hδρ : δ < ρ)
+    (hωS : ∀ n, ∑ j ∈ range n, ω ((1 / 2) ^ j * δ) ≤ ε) {x : ℕ → E} {B : ℕ → E →L[ℝ] E}
     (hx : ∀ k, x (k + 1) = x k - (B k).inverse (r (x k)))
     (hB : ∀ k, B (k + 1) = goodBroydenUpdate (B k) (x (k + 1) - x k) (r (x (k + 1)) - r (x k)))
-    (hx₀ : ‖x 0 - xs‖ < δ) (hB₀ : frobeniusNorm (B 0 - J xs) ≤ ε) :
+    (hx₀ : ‖x 0 - xs‖ ≤ δ) (hB₀ : frobeniusNorm (B 0 - J xs) ≤ ε) :
     (∀ k, (B k).IsInvertible ∧ ‖x (k + 1) - xs‖ ≤ ‖x k - xs‖ / 2 ∧
       frobeniusNorm (B k - J xs) ≤ 2 * ε) ∧
     Tendsto x atTop (𝓝 xs) ∧ (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
-  set A := J xs
-  set L' := |L|
-  have hL' : 0 ≤ L' := abs_nonneg L
   have hβ0 : 0 ≤ β := (norm_nonneg _).trans hβ
   have hε0 : 0 ≤ ε := (frobeniusNorm_nonneg _).trans hB₀
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hx₀
+  have hρ : 0 < ρ := hδ0.trans_lt hδρ
+  have hω0 : 0 ≤ ω 0 := by simpa using hω xs (mem_ball_self hρ)
+  set A := J xs
   set e : ℕ → ℝ := fun k ↦ ‖x k - xs‖
   set a : ℕ → ℝ := fun k ↦ frobeniusNorm (B k - A)
+  set g : ℕ → ℝ := fun j ↦ ω ((1 / 2) ^ j * δ)
   have he0 : ∀ k, 0 ≤ e k := fun k ↦ norm_nonneg _
-  -- the hypotheses of the one-step lemma from a bound on `e k` and `a k`
-  have hpre : ∀ k, e k ≤ e 0 → a k ≤ 2 * ε → x k ∈ ball xs ρ ∧ 2 * L' * e k ≤ ε := by
-    intro k hk hak
-    refine ⟨mem_ball_iff_norm.2 (by linarith), ?_⟩
-    have := mul_le_mul_of_nonneg_left (hk.trans hx₀.le) (by positivity : 0 ≤ 2 * L')
-    linarith
-  have hst := fun k (hk : e k ≤ e 0) (hak : a k ≤ 2 * ε) ↦
-    broyden_step hr hL hrs hA hβ hβε (hpre k hk hak).1 (hpre k hk hak).2 hak (hx k) (hB k)
-  -- the invariant `∑_{j<k} e j + 2 e k ≤ 2 e 0` and `a k ≤ ε + L' ∑_{j<k} e j`
-  have hinv : ∀ k, (∑ j ∈ range k, e j) + 2 * e k ≤ 2 * e 0 ∧
-      a k ≤ ε + L' * ∑ j ∈ range k, e j := by
+  have hg0 : ∀ j, 0 ≤ g j := fun j ↦
+    hω0.trans (hωm (mem_Ici.2 le_rfl) (mem_Ici.2 (by positivity)) (by positivity))
+  have hgε : ∀ k, g k ≤ ε := fun k ↦
+    (Finset.single_le_sum (fun j _ ↦ hg0 j) (Finset.self_mem_range_succ k)).trans (hωS (k + 1))
+  -- the invariant `e k ≤ 2⁻ᵏ δ` and `a k ≤ ε + ∑_{j<k} ω (2⁻ʲ δ)`
+  have hinv : ∀ k, e k ≤ (1 / 2) ^ k * δ ∧ a k ≤ ε + ∑ j ∈ range k, g j ∧
+      ∑ j ∈ range k, ω (e j) ≤ ∑ j ∈ range k, g j := by
     intro k
     induction k with
-    | zero => exact ⟨by simp, by simpa using hB₀⟩
+    | zero => exact ⟨by simpa using hx₀, by simpa using hB₀, by simp⟩
     | succ k ih =>
-      have hS : 0 ≤ ∑ j ∈ range k, e j := Finset.sum_nonneg fun j _ ↦ he0 j
-      have hk : e k ≤ e 0 := by linarith [ih.1]
-      have hak : a k ≤ 2 * ε := by
-        have hS2 : ∑ j ∈ range k, e j ≤ 2 * e 0 := by linarith [ih.1, he0 k]
-        have h1 := mul_le_mul_of_nonneg_left hS2 hL'
-        have h2 := mul_le_mul_of_nonneg_left hx₀.le (by positivity : 0 ≤ 2 * L')
-        have h3 := ih.2
-        nlinarith
-      obtain ⟨-, h2, h3, -⟩ := hst k hk hak
-      rw [Finset.sum_range_succ]
-      exact ⟨by linarith [ih.1, h2], by linarith [ih.2, h3]⟩
-  have hbd : ∀ k, e k ≤ e 0 ∧ a k ≤ 2 * ε := by
-    intro k
-    have hS : 0 ≤ ∑ j ∈ range k, e j := Finset.sum_nonneg fun j _ ↦ he0 j
-    obtain ⟨h1, h2⟩ := hinv k
-    refine ⟨by linarith [he0 k], ?_⟩
-    have hS2 : ∑ j ∈ range k, e j ≤ 2 * e 0 := by linarith [he0 k]
-    have h3 := mul_le_mul_of_nonneg_left hS2 hL'
-    have h4 := mul_le_mul_of_nonneg_left hx₀.le (by positivity : 0 ≤ 2 * L')
-    nlinarith
-  have hst' := fun k ↦ hst k (hbd k).1 (hbd k).2
+      have hek : e k ≤ δ := ih.1.trans (mul_le_of_le_one_left hδ0 (by
+        exact pow_le_one₀ (by norm_num) (by norm_num)))
+      have hxk : x k ∈ ball xs ρ := mem_ball_iff_norm.2 (hek.trans_lt hδρ)
+      have hωk : ω (e k) ≤ g k := hωm (he0 k) (mem_Ici.2 (by positivity)) ih.1
+      have hak : a k ≤ 2 * ε := by linarith [ih.2.1, hωS k]
+      obtain ⟨-, h2, h3, -⟩ := broyden_step hr hω hωm hrs hA hβ hβε hxk
+        (hωk.trans (hgε k)) hak (hx k) (hB k)
+      rw [Finset.sum_range_succ, Finset.sum_range_succ]
+      refine ⟨?_, by linarith [ih.2.1], by linarith [ih.2.2]⟩
+      rw [pow_succ]
+      nlinarith [ih.1]
+  have hbd : ∀ k, e k ≤ δ ∧ a k ≤ 2 * ε := fun k ↦
+    ⟨(hinv k).1.trans (mul_le_of_le_one_left hδ0 (pow_le_one₀ (by norm_num) (by norm_num))),
+      by linarith [(hinv k).2.1, hωS k]⟩
+  have hst' := fun k ↦ broyden_step hr hω hωm hrs hA hβ hβε
+    (mem_ball_iff_norm.2 ((hbd k).1.trans_lt hδρ))
+    ((hωm (he0 k) (mem_Ici.2 (by positivity)) (hinv k).1).trans (hgε k)) (hbd k).2 (hx k) (hB k)
   refine ⟨fun k ↦ ⟨(hst' k).1, (hst' k).2.1, (hbd k).2⟩, ?_⟩
   -- convergence
-  have hgeom : ∀ k, e k ≤ (1 / 2) ^ k * e 0 := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have := (hst' k).2.1
-      rw [pow_succ]
-      change e (k + 1) ≤ _
-      nlinarith [he0 k]
   have hlim : Tendsto x atTop (𝓝 xs) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun k ↦ norm_nonneg _) hgeom ?_
+    refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ (hinv k).1) ?_
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)).mul_const (e 0)
+      (by norm_num)).mul_const δ
   refine ⟨hlim, ?_⟩
   -- the Dennis–Moré condition
   set s : ℕ → E := fun k ↦ x (k + 1) - x k
   set t : ℕ → ℝ := fun k ↦ ‖(B k - A) (s k)‖ ^ 2 / ‖s k‖ ^ 2
   have ht0 : ∀ k, 0 ≤ t k := fun k ↦ by positivity
   have hpart : ∀ n, ∑ k ∈ range n, t k ≤
-      4 * ε * (a 0 - a n + L' * ∑ k ∈ range n, e k) := by
+      4 * ε * (a 0 - a n + ∑ k ∈ range n, ω (e k)) := by
     intro n
     induction n with
     | zero => simp
@@ -642,13 +641,10 @@ theorem broyden_superlinear (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
       have := (hst' n).2.2.2
       nlinarith
   have hsum : Summable t := by
-    refine summable_of_sum_range_le (c := 4 * ε * (ε + L' * (2 * e 0))) ht0
-      fun n ↦ (hpart n).trans ?_
-    have hS : ∑ k ∈ range n, e k ≤ 2 * e 0 := by linarith [(hinv n).1, he0 n]
+    refine summable_of_sum_range_le (c := 4 * ε * (ε + ε)) ht0 fun n ↦ (hpart n).trans ?_
     have ha : 0 ≤ a n := frobeniusNorm_nonneg _
-    have := mul_le_mul_of_nonneg_left hS hL'
-    exact mul_le_mul_of_nonneg_left (show a 0 - a n + L' * ∑ k ∈ range n, e k ≤
-      ε + L' * (2 * e 0) by linarith [hB₀]) (by positivity)
+    exact mul_le_mul_of_nonneg_left (show a 0 - a n + ∑ k ∈ range n, ω (e k) ≤ ε + ε by
+      linarith [hB₀, (hinv n).2.2, hωS n]) (by positivity)
   have htt := hsum.tendsto_atTop_zero
   have hDM : (fun k ↦ (B k - A) (s k)) =o[atTop] s := by
     rw [isLittleO_iff]
@@ -661,7 +657,6 @@ theorem broyden_superlinear (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
         rw [mul_pow]
         exact (div_le_iff₀ hsn).1 hk
       exact abs_le_of_sq_le_sq' h1 (by positivity) |>.2
-  have hρ : 0 < ρ := lt_of_le_of_lt (he0 0) (hx₀.trans_le hδρ)
   have hG : HasFDerivAt r A xs := hr xs (mem_ball_self hρ)
   have hAμ : ∀ v, (β + 1)⁻¹ * ‖v‖ ≤ ‖A v‖ := fun v ↦ by
     rw [inv_mul_le_iff₀ (by positivity)]
@@ -673,21 +668,49 @@ theorem broyden_superlinear (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
   simp only [s]
   rw [hx k, sub_sub_cancel_left, map_neg, (hst' k).1.self_apply_inverse]
 
-/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5][NW]: let `r x⋆ = 0`,
-let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` (`ρ > 0`) with
-`‖J y - J x⋆‖ ≤ L ‖y - x⋆‖` there, and let `J x⋆` be invertible. There are `ε, δ > 0` such that
-Broyden's method (11.24), (11.28) from `‖x 0 - x⋆‖ < δ` and `‖B 0 - J x⋆‖ ≤ ε` (operator norm,
-(11.32)) is well defined and converges superlinearly to `x⋆`. NW assume the hypotheses of
-Theorem 11.2 and give no proof; the proofs they cite (Dennis–Schnabel, Kelley) assume a Lipschitz
-Jacobian, and the Lipschitz condition at `x⋆` used here suffices. Constants:
-`ConvexAnalysis.broyden_superlinear`. -/
-theorem broyden_exists_superlinear (hρ : 0 < ρ) (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5][NW], with explicit
+constants (after [Broyden–Dennis–Moré][BroydenDennisMore1973]): let `r x⋆ = 0`,
+let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` with `‖J y - J x⋆‖ ≤ L ‖y - x⋆‖`
+there, let `J x⋆` be invertible with `‖J x⋆⁻¹‖ ≤ β`, and let `10 β ε ≤ 1`, `2 |L| δ ≤ ε`,
+`δ < ρ`. Then Broyden's method (11.24), (11.28) with unit steps, started at `‖x 0 - x⋆‖ ≤ δ`
+with `‖B 0 - J x⋆‖_F ≤ ε`, is well defined (every `B k` is invertible), halves the error at each
+step, keeps `‖B k - J x⋆‖_F ≤ 2 ε`, converges to `x⋆`, and converges superlinearly,
+`x (k + 1) - x⋆ = o(‖x k - x⋆‖)`. The case `ω t = |L| t` of
+`ConvexAnalysis.broyden_superlinear_of_modulus`. -/
+theorem broyden_superlinear (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
     (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
-    (hA : (J xs).IsInvertible) :
+    (hA : (J xs).IsInvertible) (hβ : ‖(J xs).inverse‖ ≤ β) (hβε : 10 * β * ε ≤ 1) {δ : ℝ}
+    (hδρ : δ < ρ) (hLδ : 2 * |L| * δ ≤ ε) {x : ℕ → E} {B : ℕ → E →L[ℝ] E}
+    (hx : ∀ k, x (k + 1) = x k - (B k).inverse (r (x k)))
+    (hB : ∀ k, B (k + 1) = goodBroydenUpdate (B k) (x (k + 1) - x k) (r (x (k + 1)) - r (x k)))
+    (hx₀ : ‖x 0 - xs‖ ≤ δ) (hB₀ : frobeniusNorm (B 0 - J xs) ≤ ε) :
+    (∀ k, (B k).IsInvertible ∧ ‖x (k + 1) - xs‖ ≤ ‖x k - xs‖ / 2 ∧
+      frobeniusNorm (B k - J xs) ≤ 2 * ε) ∧
+    Tendsto x atTop (𝓝 xs) ∧ (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hx₀
+  refine broyden_superlinear_of_modulus (ω := fun t ↦ |L| * t) hr
+    (fun y hy ↦ (hL y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)))
+    (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h (abs_nonneg L)) hrs hA hβ hβε hδρ
+    (fun n ↦ ?_) hx hB hx₀ hB₀
+  rw [← Finset.mul_sum, ← Finset.sum_mul]
+  have := mul_le_mul_of_nonneg_right (sum_geometric_two_le n) hδ0
+  have := mul_le_mul_of_nonneg_left this (abs_nonneg L)
+  linarith
+
+/-- **Local superlinear convergence of Broyden's method under a Dini condition**: let
+`r x⋆ = 0`, let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` (`ρ > 0`) with
+`‖J y - J x⋆‖ ≤ ω ‖y - x⋆‖` there, `ω` monotone on `[0, ∞)` with `∑ j, ω (2⁻ʲ ρ) < ∞` (for
+instance `ω t = L tᵖ`, `p > 0`), and let `J x⋆` be invertible. There are `ε, δ > 0` such that
+Broyden's method (11.24), (11.28) from `‖x 0 - x⋆‖ ≤ δ` and `‖B 0 - J x⋆‖ ≤ ε` (operator norm,
+(11.32)) is well defined and converges superlinearly to `x⋆`. -/
+theorem broyden_exists_superlinear_of_summable {ω : ℝ → ℝ} (hρ : 0 < ρ)
+    (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+    (hω : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ ω ‖y - xs‖) (hωm : MonotoneOn ω (Ici 0))
+    (hωs : Summable fun j ↦ ω ((1 / 2) ^ j * ρ)) (hrs : r xs = 0) (hA : (J xs).IsInvertible) :
     ∃ ε > 0, ∃ δ > 0, ∀ (x : ℕ → E) (B : ℕ → E →L[ℝ] E),
       (∀ k, x (k + 1) = x k - (B k).inverse (r (x k))) →
       (∀ k, B (k + 1) = goodBroydenUpdate (B k) (x (k + 1) - x k) (r (x (k + 1)) - r (x k))) →
-      ‖x 0 - xs‖ < δ → ‖B 0 - J xs‖ ≤ ε →
+      ‖x 0 - xs‖ ≤ δ → ‖B 0 - J xs‖ ≤ ε →
       (∀ k, (B k).IsInvertible) ∧ Tendsto x atTop (𝓝 xs) ∧
         (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
   set β := ‖(J xs).inverse‖
@@ -696,27 +719,62 @@ theorem broyden_exists_superlinear (hρ : 0 < ρ) (hr : ∀ y ∈ ball xs ρ, Ha
   have hεF : 0 < εF := by positivity
   set n := √(Module.finrank ℝ E)
   have hn : 0 ≤ n := Real.sqrt_nonneg _
-  set δ := min ρ (εF / (2 * |L| + 1))
-  have hδ : 0 < δ := lt_min hρ (by positivity)
+  have hω0 : 0 ≤ ω 0 := by simpa using hω xs (mem_ball_self hρ)
+  set g : ℕ → ℝ := fun j ↦ ω ((1 / 2) ^ j * ρ)
+  have hg0 : ∀ j, 0 ≤ g j := fun j ↦
+    hω0.trans (hωm (mem_Ici.2 le_rfl) (mem_Ici.2 (by positivity)) (by positivity))
+  -- a tail of the Dini sum below `εF`
+  obtain ⟨m, hm⟩ := ((tendsto_sum_nat_add g).eventually (ge_mem_nhds hεF)).exists
+  set δ := (1 / 2) ^ (m + 1) * ρ
+  have hδ : 0 < δ := by positivity
+  have hδρ : δ < ρ := by
+    have : (1 / 2 : ℝ) ^ (m + 1) < 1 := pow_lt_one₀ (by norm_num) (by norm_num) (by omega)
+    nlinarith
   refine ⟨εF / (n + 1), by positivity, δ, hδ, fun x B hx hB hx₀ hB₀ ↦ ?_⟩
   have hβε : 10 * β * εF ≤ 1 := by
     rw [mul_one_div, div_le_one (by positivity)]
     linarith
-  have hLδ : 2 * |L| * δ ≤ εF := by
-    have h1 : δ ≤ εF / (2 * |L| + 1) := min_le_right _ _
-    have h2 : 2 * |L| * (εF / (2 * |L| + 1)) ≤ εF := by
-      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-      nlinarith [abs_nonneg L]
-    nlinarith [abs_nonneg L]
+  have hS : ∀ k, ∑ j ∈ range k, ω ((1 / 2) ^ j * δ) ≤ εF := fun k ↦ by
+    have hs' : Summable fun j ↦ g (j + m) := (summable_nat_add_iff m).2 hωs
+    refine le_trans ?_ ((hs'.sum_le_tsum (range k) fun j _ ↦ hg0 _).trans hm)
+    refine Finset.sum_le_sum fun j _ ↦
+      hωm (mem_Ici.2 (by positivity)) (mem_Ici.2 (by positivity)) ?_
+    rw [show (1 / 2 : ℝ) ^ j * δ = (1 / 2) * ((1 / 2) ^ (j + m) * ρ) by
+      simp only [δ]; ring]
+    have : 0 ≤ (1 / 2 : ℝ) ^ (j + m) * ρ := by positivity
+    linarith
   have hBF : frobeniusNorm (B 0 - J xs) ≤ εF := by
     refine (frobeniusNorm_le_sqrt_finrank_mul _).trans ?_
     calc n * ‖B 0 - J xs‖ ≤ n * (εF / (n + 1)) := mul_le_mul_of_nonneg_left hB₀ hn
       _ ≤ εF := by
           rw [mul_div_assoc', div_le_iff₀ (by positivity)]
           nlinarith
-  obtain ⟨h1, h2, h3⟩ := broyden_superlinear hr hL hrs hA le_rfl hβε (min_le_left _ _) hLδ hx hB
+  obtain ⟨h1, h2, h3⟩ := broyden_superlinear_of_modulus hr hω hωm hrs hA le_rfl hβε hδρ hS hx hB
     hx₀ hBF
   exact ⟨fun k ↦ (h1 k).1, h2, h3⟩
+
+/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5][NW]: let `r x⋆ = 0`,
+let `r` have the derivative `J y` at every `y ∈ ball x⋆ ρ` (`ρ > 0`) with
+`‖J y - J x⋆‖ ≤ L ‖y - x⋆‖` there, and let `J x⋆` be invertible. There are `ε, δ > 0` such that
+Broyden's method (11.24), (11.28) from `‖x 0 - x⋆‖ ≤ δ` and `‖B 0 - J x⋆‖ ≤ ε` (operator norm,
+(11.32)) is well defined and converges superlinearly to `x⋆`. NW assume the hypotheses of
+Theorem 11.2 and give no proof; the proofs they cite (Dennis–Schnabel, Kelley) assume a Lipschitz
+Jacobian, and the Lipschitz condition at `x⋆` used here suffices; a Dini modulus is enough
+(`ConvexAnalysis.broyden_exists_superlinear_of_summable`). Constants:
+`ConvexAnalysis.broyden_superlinear`. -/
+theorem broyden_exists_superlinear (hρ : 0 < ρ) (hr : ∀ y ∈ ball xs ρ, HasFDerivAt r (J y) y)
+    (hL : ∀ y ∈ ball xs ρ, ‖J y - J xs‖ ≤ L * ‖y - xs‖) (hrs : r xs = 0)
+    (hA : (J xs).IsInvertible) :
+    ∃ ε > 0, ∃ δ > 0, ∀ (x : ℕ → E) (B : ℕ → E →L[ℝ] E),
+      (∀ k, x (k + 1) = x k - (B k).inverse (r (x k))) →
+      (∀ k, B (k + 1) = goodBroydenUpdate (B k) (x (k + 1) - x k) (r (x (k + 1)) - r (x k))) →
+      ‖x 0 - xs‖ ≤ δ → ‖B 0 - J xs‖ ≤ ε →
+      (∀ k, (B k).IsInvertible) ∧ Tendsto x atTop (𝓝 xs) ∧
+        (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs :=
+  broyden_exists_superlinear_of_summable (ω := fun t ↦ |L| * t) hρ hr
+    (fun y hy ↦ (hL y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)))
+    (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h (abs_nonneg L))
+    ((summable_geometric_two.mul_right ρ).mul_left |L|) hrs hA
 
 end Convergence
 

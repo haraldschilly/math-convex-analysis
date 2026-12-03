@@ -73,7 +73,8 @@ multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallAr
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
 (`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Broyden`
 (`broyden_superlinear` for the run `broydenSeq` on `x + x³ = 0` from `1/40` with `B₀ = J 0`, and
-`broyden_exists_superlinear`), `Brouwer`
+on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/20, 1]] ≠ J 0`;
+`broyden_exists_superlinear`, which applies `broyden_exists_superlinear_of_summable`), `Brouwer`
 (`exists_isFixedPt_Icc`),
 `Clarke`, `ClarkeBanach`, `ClarkeDeriv`, `ClarkeGradientLimits`, `ClarkeRegular`
 (`clarkeSubdifferential_add_eq_of_clarkeRegularAt`, `zero_mem_clarkeSubdifferential_of_isLocalMin`,
@@ -217,7 +218,9 @@ is eventually admissible in `eventually_armijoCondition_one` (`c₁ = 1/4`),
 `eventually_strongWolfeConditions_one` and `eventually_goldsteinConditions_one`, and never for
 `c₁ = 1/2`; `modifiedNewton_tendsto_gradient_of_wolfeConditions` for `x²`),
 `NonlinearEquations` (for `x + x³ = 0`: `exists_forall_newtonSeq_superlinear`,
-`inexactNewton_tendsto` with `η = 1/4`, `inexactNewton_tendsto_of_lt_one` with `η = 3/4`; for
+`inexactNewton_tendsto` with `η = 1/4`, `inexactNewton_quadratic_of_lt_one` with `η = 1/2`,
+`inexactNewton_tendsto_of_lt_one` with `η = 3/4`, and
+for `diag (1, 4)` with `η = 1/2`, where `κ η = 2`; for
 `r = id` along `x k = (1/2) ^ 2 ^ k` with `η k = ‖r (x k)‖`: `inexactNewton_isLittleO`,
 `inexactNewton_quadratic`; for `r = id` with the damped Newton steps `x k = 2⁻ᵏ`, Wolfe steps
 `α = 1/2`: `inexactNewton_summable_and_tendsto_of_wolfeConditions`),
@@ -8290,6 +8293,9 @@ section NonlinearEquations
 
 open Asymptotics Metric Topology
 open scoped InnerProductSpace
+open InnerProductSpace (rankOne)
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-- The Hessian `1 + 3 x²` is continuous. -/
 theorem continuous_quarticHess : Continuous quarticHess :=
@@ -8316,6 +8322,13 @@ example := broyden_superlinear (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHes
   (by norm_num) (fun k ↦ broydenSeq_succ_fst k) (fun k ↦ broydenSeq_succ_snd k)
   (by simp [quarticBroyden, broydenSeq]; norm_num)
   (by simp [quarticBroyden, broydenSeq, frobeniusNorm_eq_zero_iff.2])
+
+/-- **Local quadratic convergence of inexact Newton methods** in NW's local form
+[NW, Theorem 11.3 (iii)] for `x + x³ = 0` with `η = 1/2` and `C = 1`. -/
+example := inexactNewton_quadratic_of_lt_one (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess)
+  (xs := 0) (ρ := 1 / 4) (L := 3 / 2) (C := 1) (η := 1 / 2) (by norm_num)
+  (fun y _ ↦ quartic_hasFDerivAt y) quarticHess_lipschitz_zero (by norm_num)
+  quarticHess_zero_isInvertible (by norm_num) (by norm_num)
 
 /-- [NW, Theorem 11.5] in its existential form for `x + x³ = 0`. -/
 example := broyden_exists_superlinear (r := fun x : ℝ ↦ x + x ^ 3) (J := quarticHess) (xs := 0)
@@ -8350,16 +8363,20 @@ example := And.intro
 terms `η k = x k = ‖r (x k)‖`: `x (k + 1) = x k + p k` with `p k = x k² - x k`. -/
 noncomputable def sqRun (k : ℕ) : ℝ := (1 / 2) ^ 2 ^ k
 
+/-- The iterates satisfy `x (k + 1) = x k + p k` with `p k = x k² - x k`. -/
 theorem sqRun_succ (k : ℕ) : sqRun (k + 1) = sqRun k + (sqRun k ^ 2 - sqRun k) := by
   simp only [sqRun, pow_succ, pow_mul]
   ring
 
+/-- The iterates are nonnegative. -/
 theorem sqRun_nonneg (k : ℕ) : 0 ≤ sqRun k := by unfold sqRun; positivity
 
+/-- The forcing condition `‖r (x k) + J p k‖ = x k² ≤ η k ‖r (x k)‖` with `η k = ‖x k‖`. -/
 theorem sqRun_residual (k : ℕ) :
     ‖sqRun k + ContinuousLinearMap.id ℝ ℝ (sqRun k ^ 2 - sqRun k)‖ ≤ ‖sqRun k‖ * ‖sqRun k‖ := by
   simp [abs_mul_abs_self, sq]
 
+/-- The iterates converge to `0`. -/
 theorem tendsto_sqRun : Tendsto sqRun atTop (𝓝 0) :=
   (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp
     (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
@@ -8374,8 +8391,8 @@ example := And.intro
   (inexactNewton_quadratic (r := id) (J := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (xs := 0)
     (x := sqRun) (p := fun k ↦ sqRun k ^ 2 - sqRun k) (η := fun k ↦ ‖sqRun k‖) (ρ := 1)
     (L := 0) (C := 1) one_pos (fun y _ ↦ hasFDerivAt_id y) (fun y _ ↦ by simp) rfl
-    ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩ sqRun_succ sqRun_residual (fun k ↦ by simp)
-    tendsto_sqRun)
+    ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩ sqRun_succ sqRun_residual
+    (Eventually.of_forall fun k ↦ by simp) tendsto_sqRun)
 
 /-- Damped Newton steps `x (k + 1) = x k + ½ (-x k)` for `r = id` on `ℝ` satisfy the Wolfe
 conditions on `‖r‖² / 2` with `c₁ = 1/4`, `c₂ = 3/4`. -/
@@ -8400,6 +8417,97 @@ example := inexactNewton_summable_and_tendsto_of_wolfeConditions (r := id)
   (fun _ _ _ _ ↦ by simp) (fun k ↦ by simp [pow_succ]; ring) (fun _ ↦ by norm_num)
   (fun k ↦ by simp) le_rfl one_pos one_pos (fun _ z ↦ by simp) halfNewton_wolfe (by norm_num)
   (by norm_num)
+
+/-- The first unit vector of `ℝ²`. -/
+noncomputable def bre₀ : ℝ² := EuclideanSpace.single 0 1
+
+/-- The second unit vector of `ℝ²`. -/
+noncomputable def bre₁ : ℝ² := EuclideanSpace.single 1 1
+
+theorem norm_bre₀ : ‖bre₀‖ = 1 := by simp [bre₀]
+
+theorem norm_bre₁ : ‖bre₁‖ = 1 := by simp [bre₁]
+
+/-- The residual `r (u, v) = (u + v², v)` on `ℝ²`. -/
+noncomputable def brR (x : ℝ²) : ℝ² := x + ⟪bre₁, x⟫_ℝ ^ 2 • bre₀
+
+/-- Its Jacobian `[[1, 2 v], [0, 1]]`. -/
+noncomputable def brJ (x : ℝ²) : ℝ² →L[ℝ] ℝ² :=
+  1 + ((2 * ⟪bre₁, x⟫_ℝ) • innerSL ℝ bre₁).smulRight bre₀
+
+theorem brR_hasFDerivAt (x : ℝ²) : HasFDerivAt brR (brJ x) x := by
+  have h2 := (((innerSL ℝ bre₁).hasFDerivAt (x := x)).pow 2).smul_const bre₀
+  have hf : brR = fun y ↦ id y + innerSL ℝ bre₁ y ^ 2 • bre₀ := by
+    funext y
+    simp [brR]
+  rw [hf]
+  convert (hasFDerivAt_id x).add h2 using 1
+  ext z : 1
+  simp [brJ]
+
+theorem brJ_zero : brJ 0 = ContinuousLinearMap.id ℝ ℝ² := by
+  ext z
+  simp [brJ]
+
+/-- The Jacobian is `2`-Lipschitz at `0`. -/
+theorem brJ_lipschitz (y : ℝ²) : ‖brJ y - brJ 0‖ ≤ 2 * ‖y - 0‖ := by
+  have e : brJ y - brJ 0 = ((2 * ⟪bre₁, y⟫_ℝ) • innerSL ℝ bre₁).smulRight bre₀ := by
+    ext z
+    simp [brJ]
+  rw [e, ContinuousLinearMap.norm_smulRight_apply, norm_smul, innerSL_apply_norm, norm_bre₀,
+    norm_bre₁, sub_zero, mul_one, mul_one, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_two]
+  have := abs_real_inner_le_norm bre₁ y
+  rw [norm_bre₁, one_mul] at this
+  linarith
+
+theorem brJ_zero_isInvertible : (brJ 0).IsInvertible := by
+  rw [brJ_zero]
+  exact ⟨ContinuousLinearEquiv.refl ℝ ℝ², rfl⟩
+
+theorem norm_inverse_brJ_zero : ‖(brJ 0).inverse‖ ≤ 1 := by
+  rw [brJ_zero, ContinuousLinearMap.inverse_id]
+  exact ContinuousLinearMap.norm_id_le
+
+/-- The initial matrix `B₀ = J 0 + (1/20) (e₀ e₁ᵀ + e₁ e₀ᵀ) = [[1, 1/20], [1/20, 1]] ≠ J 0`. -/
+noncomputable def brB₀ : ℝ² →L[ℝ] ℝ² :=
+  brJ 0 + (1 / 20 : ℝ) • (rankOne ℝ bre₀ bre₁ + rankOne ℝ bre₁ bre₀)
+
+theorem frobeniusNorm_brB₀_sub : frobeniusNorm (brB₀ - brJ 0) ≤ 1 / 10 := by
+  rw [brB₀, add_sub_cancel_left, frobeniusNorm_smul]
+  refine (mul_le_mul_of_nonneg_left (frobeniusNorm_add_le _ _) (abs_nonneg _)).trans ?_
+  rw [frobeniusNorm_rankOne, frobeniusNorm_rankOne, norm_bre₀, norm_bre₁]
+  norm_num
+
+/-- Broyden's method for `(u + v², v) = 0` from `x₀ = (0, 1/50)` and `B₀`. -/
+noncomputable def brSeq (k : ℕ) : ℝ² × (ℝ² →L[ℝ] ℝ²) :=
+  broydenSeq brR ((1 / 50 : ℝ) • bre₁) brB₀ k
+
+/-- **Local superlinear convergence of Broyden's method** [NW, Theorem 11.5] on `ℝ²` for the
+nonlinear system `(u + v², v) = 0` with `J (u, v) = [[1, 2 v], [0, 1]]`, from `x₀ = (0, 1/50)` and
+`B₀ = [[1, 1/20], [1/20, 1]] ≠ J 0` (Frobenius error `√2/20 ≤ 1/10`, operator error `1/20`), with
+`β = 1`, `L = 2`, `ε = 1/10`, `δ = 1/40` and `ρ = 1`. -/
+example := broyden_superlinear (r := brR) (J := brJ) (xs := 0) (ρ := 1) (L := 2) (β := 1)
+  (ε := 1 / 10) (δ := 1 / 40) (x := fun k ↦ (brSeq k).1) (B := fun k ↦ (brSeq k).2)
+  (fun y _ ↦ brR_hasFDerivAt y) (fun y _ ↦ brJ_lipschitz y) (by simp [brR])
+  brJ_zero_isInvertible norm_inverse_brJ_zero (by norm_num) (by norm_num) (by norm_num)
+  (fun k ↦ broydenSeq_succ_fst k) (fun k ↦ broydenSeq_succ_snd k)
+  (by simp [brSeq, broydenSeq, norm_smul, norm_bre₁]; norm_num) frobeniusNorm_brB₀_sub
+
+/-- The diagonal map `A = diag (1, 4)` on `ℝ × ℝ` (sup norm), with condition number `4`. -/
+noncomputable def desA : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+  (ContinuousLinearMap.id ℝ ℝ).prodMap ((4 : ℝ) • ContinuousLinearMap.id ℝ ℝ)
+
+theorem desA_isInvertible : desA.IsInvertible :=
+  .of_inverse (g := (ContinuousLinearMap.id ℝ ℝ).prodMap ((1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ))
+    (by ext <;> simp [desA]) (by ext <;> simp [desA])
+
+/-- **Inexact Newton methods converge for every forcing bound `η < 1`**
+[Dembo–Eisenstat–Steihaug] for the linear system `diag (1, 4) x = 0` with `η = 1/2`, where
+`κ η = 2 ≥ 1`, so that `inexactNewton_tendsto` does not apply. -/
+example := inexactNewton_tendsto_of_lt_one (r := desA) (J := fun _ ↦ desA) (xs := 0)
+  desA.hasFDerivAt (map_zero _) continuousAt_const desA_isInvertible (η := 1 / 2) (q := 3 / 4)
+  (by norm_num) (by norm_num) (by norm_num)
 
 end NonlinearEquations
 
