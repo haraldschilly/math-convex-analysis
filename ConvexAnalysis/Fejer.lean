@@ -333,8 +333,9 @@ section KrasnoselskiiMann
 variable {T : H → H} {t : ℕ → ℝ} {x : ℕ → H}
 
 /-- One **Krasnosel'skiĭ–Mann step** `u + t • (T u - u)` for a nonexpansive `T`, `t ∈ [0, 1]` and
-a fixed point `y` of `T` [BC, Proposition 4.35][BC], as in (5.44) of the proof of
-[BC, Proposition 5.34][BC]: `‖u + t • (T u - u) - y‖² ≤ ‖u - y‖² - t (1 - t) ‖T u - u‖²`. -/
+a fixed point `y` of `T`, by [BC, Corollary 2.15][BC] as in (5.16) of the proof of
+[BC, Theorem 5.15][BC] and (5.44) of the proof of [BC, Proposition 5.34][BC]:
+`‖u + t • (T u - u) - y‖² ≤ ‖u - y‖² - t (1 - t) ‖T u - u‖²`. -/
 theorem LipschitzWith.norm_add_smul_sub_sub_sq_le (hT : LipschitzWith 1 T) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) (u : H) {y : H} (hy : IsFixedPt T y) :
     ‖u + t • (T u - u) - y‖ ^ 2 ≤ ‖u - y‖ ^ 2 - t * (1 - t) * ‖T u - u‖ ^ 2 := by
@@ -347,8 +348,8 @@ theorem LipschitzWith.norm_add_smul_sub_sub_sq_le (hT : LipschitzWith 1 T) {t : 
   linarith
 
 /-- One step of the **Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) - x k)`
-for a nonexpansive `T`, `t k ∈ [0, 1]` and a fixed point `y` of `T` [BC, Proposition 4.35][BC], as
-in the proof of [BC, Theorem 5.15][BC]:
+for a nonexpansive `T`, `t k ∈ [0, 1]` and a fixed point `y` of `T`, (5.16) in the proof of
+[BC, Theorem 5.15][BC]:
 `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - t k (1 - t k) ‖T (x k) - x k‖²`. -/
 theorem krasnoselskiiMann_norm_sub_sq_le (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) {y : H} (hy : IsFixedPt T y) (k : ℕ) :
@@ -366,29 +367,50 @@ theorem krasnoselskiiMann_fejerMonotone (hT : LipschitzWith 1 T) (ht : ∀ k, t 
     mul_nonneg (mul_nonneg (ht k).1 (sub_nonneg.2 (ht k).2)) (sq_nonneg _)
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by linarith)
 
-/-- The residual `‖T (x k) - x k‖` of the **Krasnosel'skiĭ–Mann iteration** decreases
-(from the proof of [BC, Theorem 5.15][BC]). -/
+/-- The residual of the **inexact Krasnosel'skiĭ–Mann iteration**
+`x (k + 1) = x k + t k • (T (x k) + e k - x k)` grows by at most `2 t k ‖e k‖`:
+`‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ + 2 t k ‖e k‖`, the inexact form of (5.17) in the
+proof of [BC, Theorem 5.15][BC]. -/
+theorem inexactKrasnoselskiiMann_norm_sub_succ_le (hT : LipschitzWith 1 T) {e : ℕ → H}
+    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k))
+    (k : ℕ) : ‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ + 2 * (t k * ‖e k‖) := by
+  set d := T (x k) - x k
+  have hstep : x (k + 1) - x k = t k • (d + e k) := by
+    rw [hx k, add_sub_cancel_left]
+    simp only [d]
+    abel_nf
+  have e1 : T (x (k + 1)) - x (k + 1) =
+      (T (x (k + 1)) - T (x k)) + (1 - t k) • d - t k • e k := by
+    have e' : T (x (k + 1)) - x (k + 1) =
+        (T (x (k + 1)) - T (x k)) + d - (x (k + 1) - x k) := by
+      simp only [d]
+      abel
+    rw [e', hstep, sub_smul, one_smul, smul_add]
+    abel
+  have hLip : ‖T (x (k + 1)) - T (x k)‖ ≤ t k * ‖d‖ + t k * ‖e k‖ := by
+    have := hT.norm_sub_le (x (k + 1)) (x k)
+    rw [hstep, norm_smul, Real.norm_of_nonneg (ht k).1] at this
+    simp only [NNReal.coe_one, one_mul] at this
+    nlinarith [norm_add_le d (e k), (ht k).1]
+  rw [e1]
+  calc ‖T (x (k + 1)) - T (x k) + (1 - t k) • d - t k • e k‖
+      ≤ ‖T (x (k + 1)) - T (x k)‖ + ‖(1 - t k) • d‖ + ‖t k • e k‖ := by
+        refine (norm_sub_le _ _).trans ?_
+        gcongr
+        exact norm_add_le _ _
+    _ ≤ t k * ‖d‖ + t k * ‖e k‖ + (1 - t k) * ‖d‖ + t k * ‖e k‖ := by
+        rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (ht k).2),
+          Real.norm_of_nonneg (ht k).1]
+        linarith
+    _ = ‖d‖ + 2 * (t k * ‖e k‖) := by ring
+
+/-- The residual `‖T (x k) - x k‖` of the **Krasnosel'skiĭ–Mann iteration** decreases, (5.17) in
+the proof of [BC, Theorem 5.15][BC]. -/
 theorem krasnoselskiiMann_norm_sub_succ_le (hT : LipschitzWith 1 T)
     (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) (k : ℕ) :
     ‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ := by
-  set d := T (x k) - x k
-  have hstep : x (k + 1) - x k = t k • d := by rw [hx k, add_sub_cancel_left]
-  have e : T (x (k + 1)) - x (k + 1) = (T (x (k + 1)) - T (x k)) + (1 - t k) • d := by
-    have e' : T (x (k + 1)) - x (k + 1) = (T (x (k + 1)) - T (x k)) + d - (x (k + 1) - x k) := by
-      simp only [d]
-      abel
-    rw [e', hstep, sub_smul, one_smul]
-    abel
-  have hLip : ‖T (x (k + 1)) - T (x k)‖ ≤ ‖x (k + 1) - x k‖ := by
-    simpa using hT.norm_sub_le (x (k + 1)) (x k)
-  calc ‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x (k + 1)) - T (x k)‖ + ‖(1 - t k) • d‖ := by
-        rw [e]
-        exact norm_add_le _ _
-    _ ≤ t k * ‖d‖ + (1 - t k) * ‖d‖ := by
-        rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (ht k).2)]
-        rw [hstep, norm_smul, Real.norm_of_nonneg (ht k).1] at hLip
-        linarith
-    _ = ‖d‖ := by ring
+  simpa using inexactKrasnoselskiiMann_norm_sub_succ_le hT (e := 0) ht
+    (fun k ↦ by simpa using hx k) k
 
 /-- Summed form of `krasnoselskiiMann_norm_sub_sq_le`:
 `∑_{k < N} t k (1 - t k) ‖T (x k) - x k‖² ≤ ‖x 0 - y‖² - ‖x N - y‖²`. -/

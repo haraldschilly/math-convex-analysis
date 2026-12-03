@@ -1567,22 +1567,32 @@ Fixed points, monotone operators and first-order methods:
   Fejér monotonicity and by the unsquared form `‖x (k + 1) - z‖ ≤ ‖x k - z‖ + ε k`; [BC, Theorem 5.33] (i), (ii),
   (iv) (convergence of `‖x k - z‖`, boundedness, weak convergence to a point of `C` iff the weak sequential
   cluster points lie in `C`) and the norm version in proper spaces; (iii), the convergence of `d_C (x k)`, for
-  errors independent of `z`, since it fails for [BC]'s definition: `(-1)ᵏ e k` for an orthonormal sequence `e` is
-  quasi-Fejér monotone with respect to `{0} ∪ {e j}` with `d_C` alternating between `0` and `1`
-  (`quasiFejerMonotone_neg_one_pow_smul`, applied in `ℓ²` in `verify/NonVacuity.lean`; [BC]'s proof takes the
-  infimum over `z` of inequalities whose errors depend on `z`); the inexact Krasnosel'skiĭ–Mann iteration
-  [BC, Proposition 5.34] (quasi-Fejér, `T x k - x k → 0`, weak convergence to a fixed point, in norm in proper
-  spaces), and its relaxed form for `α`-averaged maps with `ρ k ∈ [0, 1 / α]` (not in [BC]; the reduction of
+  errors independent of `z` (squared and unsquared forms), since it fails for [BC]'s definition, even for closed
+  convex `C`: `(-1)ᵏ e k` for an orthonormal sequence `e` is quasi-Fejér monotone with respect to `{0} ∪ {e j}`
+  and to its closed convex hull, with `d_C` alternating between `0` and `1`
+  (`quasiFejerMonotone_neg_one_pow_smul`, `quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`, both from
+  `quasiFejerMonotone_neg_one_pow_smul_of_forall_inner`; applied in `ℓ²` in `verify/NonVacuity.lean`; [BC]'s
+  proof takes the infimum over `z` of inequalities whose errors depend on `z`). This does not affect [BC]'s
+  applications: Section 5.5 uses only (i), (ii), (iv), and for the inexact iteration the error of (5.43) does not
+  depend on the fixed point, so `d_{Fix T} (x k)` converges (`inexactKrasnoselskiiMann_tendsto_infDist`). The
+  inexact Krasnosel'skiĭ–Mann iteration [BC, Proposition 5.34]: quasi-Fejér and `d_{Fix T}` convergent in every
+  real normed space, `T x k - x k → 0` and weak convergence to a fixed point in Hilbert spaces, in norm in proper
+  spaces; its relaxed form for `α`-averaged maps with `ρ k ∈ [0, 1 / α]` (not in [BC]; the reduction of
   [BC, Proposition 5.16]). `Fejer.lean` now shares the one-step inequality
-  `LipschitzWith.norm_add_smul_sub_sub_sq_le` and the relaxation lemmas; its exact Krasnosel'skiĭ–Mann theorems are
-  the case `e = 0` with equal hypotheses but stay, with their own short proofs, since the rate
-  `krasnoselskiiMann_norm_sub_sq_mul_sum_le` and the splitting files use them. Witnesses: an inexact run for the
-  projection onto `[0, 1]` with errors `1 / (k + 1)²`, its averaged form with `ρ k = 1`, and the run from `1`, which
-  is quasi-Fejér but not Fejér monotone. Left out: the ergodic results of [BC, Section 5.5] (Theorem 5.36,
-  Corollary 5.37), and the convergence of `d_C (x k)` in finite dimension for errors depending on `z`. Mathlib has
-  no Fejér or quasi-Fejér sequences and no Krasnosel'skiĭ–Mann iteration; no open PR (searched 2026-12-03 for Fejer,
-  Fejér, quasi-Fejer, Krasnoselskii, Krasnoselskii-Mann, Mann iteration, nonexpansive, fixed point iteration,
-  averaged operator, Robbins Siegmund, almost supermartingale); optlib and ReasBook have none.
+  `LipschitzWith.norm_add_smul_sub_sub_sq_le`, the residual bound `inexactKrasnoselskiiMann_norm_sub_succ_le` (the
+  exact `krasnoselskiiMann_norm_sub_succ_le` is its case `e = 0`) and the relaxation lemmas; its exact
+  Krasnosel'skiĭ–Mann theorems are the case `e = 0` with equal hypotheses but stay, with their own short proofs,
+  since the rate `krasnoselskiiMann_norm_sub_sq_mul_sum_le` and the splitting files use them. Witnesses: an inexact
+  run for the projection onto `[0, 1]` with errors `1 / (k + 1)²`; a run with `t k = 1 / (k + 2)` and
+  non-summable errors `e k = 1 / (k + 1)` (the phenomenon of [BC, Remark 5.35] with simpler data); the averaged
+  form with `α = 1/2`, `ρ k = 3/2`; the run from `1`, which is quasi-Fejér but not Fejér monotone; the
+  closed-convex counterexample in `ℓ²`. Reviewed (Claude): no wrong statement; acted on all findings (the
+  counterexample for closed convex sets, `d_{Fix T}`, the normed-space generality, the witnesses, citations). Left
+  out: the ergodic results of [BC, Section 5.5] (Theorem 5.36, Corollary 5.37), and the convergence of `d_C (x k)`
+  in finite dimension for errors depending on `z`. Mathlib has no Fejér or quasi-Fejér sequences and no
+  Krasnosel'skiĭ–Mann iteration; no open PR (searched 2026-12-03 for Fejer, Fejér, quasi-Fejer, Krasnoselskii,
+  Krasnoselskii-Mann, Mann iteration, nonexpansive, fixed point iteration, averaged operator, Robbins Siegmund,
+  almost supermartingale); optlib and ReasBook have none.
 - [ ] B. the projected subgradient method with Polyak and dynamic steps [Beck, Section 8.2]
 - [ ] C. the conditional gradient (Frank–Wolfe) method [Beck, Chapter 13]
 - [ ] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],

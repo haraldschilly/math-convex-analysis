@@ -36,16 +36,20 @@ application is the Krasnosel'skiĭ–Mann iteration with errors in the evaluatio
   if every weak sequential cluster point lies in `C`; the converse is
   `ConvexAnalysis.QuasiFejerMonotone.exists_tendsto_toWeakSpace_iff`), and in a proper space
   `ConvexAnalysis.QuasiFejerMonotone.exists_tendsto` (convergence in norm).
-* `ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`: `d_C (x k)` converges if the errors do not
+* `ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le` and
+  `ConvexAnalysis.tendsto_infDist_of_norm_sub_le`: `d_C (x k)` converges if the errors do not
   depend on the point of `C` [BC, Theorem 5.33 (iii)][BC];
-  `ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul` shows that this hypothesis cannot be dropped.
+  `ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull` shows that this
+  hypothesis cannot be dropped, even for closed convex `C`.
 * The **inexact Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + λ k • (T (x k) + e k - x k)` for
   a nonexpansive `T` with a fixed point, `λ k ∈ [0, 1]`, `∑ λ k (1 - λ k) = ∞` and
   `∑ λ k ‖e k‖ < ∞` [BC, Proposition 5.34][BC]: it is quasi-Fejér monotone with respect to the
   fixed points (`ConvexAnalysis.inexactKrasnoselskiiMann_quasiFejerMonotone`), the residual tends to
   `0` (`ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_sub`), and `x` converges weakly to a fixed
   point (`ConvexAnalysis.inexactKrasnoselskiiMann_exists_tendsto_toWeakSpace`), in norm in a proper
-  space (`ConvexAnalysis.inexactKrasnoselskiiMann_exists_tendsto`).
+  space (`ConvexAnalysis.inexactKrasnoselskiiMann_exists_tendsto`). Quasi-Fejér monotonicity and
+  the convergence of `d_{Fix T} (x k)` (`ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist`)
+  hold in every real normed space.
 * The same for the relaxed iteration of an `α`-**averaged** map with `ρ k ∈ [0, 1 / α]`,
   `∑ ρ k (1 / α - ρ k) = ∞` and `∑ ρ k ‖e k‖ < ∞`:
   `ConvexAnalysis.IsAveraged.inexactKrasnoselskiiMann_exists_tendsto_toWeakSpace` and
@@ -59,11 +63,18 @@ of `d_C (x k)` claimed in [BC, Theorem 5.33 (iii)][BC] fails: its proof takes th
 `z ∈ C` of `‖x (k + 1) - z‖² ≤ ‖x k - z‖² + ε k`, which needs the same `ε` for all `z`. For an
 orthonormal sequence `e`, the sequence `(-1)ᵏ e k` is quasi-Fejér monotone with respect to
 `C = {0} ∪ {e j | j ∈ ℕ}` while `d_C` alternates between `0` and `1`
-(`ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul`). The same sequence is a counterexample for
-the closed convex hull of `C` (not formalized). Here the convergence of `d_C (x k)` is proved for
-errors independent of `z` (`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`). In finite
-dimension `d_C (x k)` converges also for errors that depend on `z`, since the component of `x k`
-in the span of `C - C` converges (not formalized).
+(`ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul`), and the same holds for the closed convex
+hull of `C` (`ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`); both follow
+from `ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_of_forall_inner`. Here the convergence of
+`d_C (x k)` is proved for errors independent of `z`
+(`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`,
+`ConvexAnalysis.tendsto_infDist_of_norm_sub_le`).
+This does not affect the applications in [BC]: Section 5.5 uses only parts (i), (ii) and (iv) of
+[BC, Theorem 5.33][BC], and for the inexact Krasnosel'skiĭ–Mann iteration the error `λ k ‖e k‖`
+of (5.43) does not depend on the fixed point, so `d_{Fix T} (x k)` converges
+(`ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist`). In finite dimension `d_C (x k)`
+converges also for errors that depend on `z`, since the component of `x k` in the span of `C - C`
+converges (not formalized).
 
 **The averaged form** is not stated in [BC]: it is [BC, Proposition 5.34][BC] for the nonexpansive
 map `id + α⁻¹ (T - id)` with `λ k = α ρ k` and errors `α⁻¹ e k`, the reduction of
@@ -72,8 +83,9 @@ map `id + α⁻¹ (T - id)` with `λ k = α ρ k` and errors `α⁻¹ e k`, the 
 **Exact iterations.** For `e = 0` the inexact theorems give the Krasnosel'skiĭ–Mann theorems of
 `Fejer.lean` with the same hypotheses. Those stay where they are, since they come with the rate
 `ConvexAnalysis.krasnoselskiiMann_norm_sub_sq_mul_sum_le` and are imported by the splitting
-methods; the one-step inequality `ConvexAnalysis.LipschitzWith.norm_add_smul_sub_sub_sq_le` is
-shared.
+methods; the one-step inequality `ConvexAnalysis.LipschitzWith.norm_add_smul_sub_sub_sq_le` and
+the residual bound `ConvexAnalysis.inexactKrasnoselskiiMann_norm_sub_succ_le` (in `Fejer.lean`)
+are shared.
 
 **Not formalized:** the nonlinear ergodic theorems of [BC, Section 5.5][BC] (Theorem 5.36 and
 Corollary 5.37 on sequences close to a quasi-Fejér sequence and on moving averages).
@@ -287,13 +299,15 @@ theorem QuasiFejerMonotone.exists_tendsto [ProperSpace H] (h : QuasiFejerMonoton
   exact ⟨z, hzC, h.tendsto_of_tendsto_comp hzC hφ.tendsto_atTop hz⟩
 
 /-- **Convergence of the distance to `C`** [BC, Theorem 5.33 (iii)][BC], for errors that do not
-depend on the point of `C`: if
-`‖x (k + 1) - z‖² ≤ ‖x k - z‖² + ε k` for all `z ∈ C` with the same summable `ε k ≥ 0`, then
-`d_C (x k)` converges. For the errors of `ConvexAnalysis.QuasiFejerMonotone`, which may depend on
-`z`, this fails (`ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul`). -/
-theorem tendsto_infDist_of_norm_sub_sq_le {ε : ℕ → ℝ} (hC : C.Nonempty) (hε : ∀ k, 0 ≤ ε k)
+depend on the point of `C`: if `‖x (k + 1) - z‖² ≤ ‖x k - z‖² + ε k` for all `z ∈ C` with the same
+summable `ε k ≥ 0`, then `d_C (x k)` converges. For the errors of
+`ConvexAnalysis.QuasiFejerMonotone`, which may depend on `z`, this fails
+(`ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`). -/
+theorem tendsto_infDist_of_norm_sub_sq_le {ε : ℕ → ℝ} (hε : ∀ k, 0 ≤ ε k)
     (hεs : Summable ε) (hle : ∀ z ∈ C, ∀ k, ‖x (k + 1) - z‖ ^ 2 ≤ ‖x k - z‖ ^ 2 + ε k) :
     ∃ a, Tendsto (fun k ↦ infDist (x k) C) atTop (𝓝 a) := by
+  rcases C.eq_empty_or_nonempty with rfl | hC
+  · exact ⟨0, by simp [infDist_empty]⟩
   have hstep : ∀ k, infDist (x (k + 1)) C ^ 2 ≤ infDist (x k) C ^ 2 + ε k := by
     intro k
     rcases le_or_gt (infDist (x (k + 1)) C ^ 2) (ε k) with h0 | h0
@@ -314,7 +328,80 @@ theorem tendsto_infDist_of_norm_sub_sq_le {ε : ℕ → ℝ} (hC : C.Nonempty) (
     hεs fun k ↦ by simpa using hstep k
   exact ⟨Real.sqrt a, ha.sqrt.congr fun k ↦ Real.sqrt_sq infDist_nonneg⟩
 
+/-- **Convergence of the distance to `C`**, unsquared form: if
+`‖x (k + 1) - z‖ ≤ ‖x k - z‖ + ε k` for all `z ∈ C` with the same summable `ε k ≥ 0`, then
+`d_C (x k)` converges (from [BC, Lemma 5.31][BC]). -/
+theorem tendsto_infDist_of_norm_sub_le {ε : ℕ → ℝ} (hε : ∀ k, 0 ≤ ε k) (hεs : Summable ε)
+    (hle : ∀ z ∈ C, ∀ k, ‖x (k + 1) - z‖ ≤ ‖x k - z‖ + ε k) :
+    ∃ a, Tendsto (fun k ↦ infDist (x k) C) atTop (𝓝 a) := by
+  rcases C.eq_empty_or_nonempty with rfl | hC
+  · exact ⟨0, by simp [infDist_empty]⟩
+  have hstep : ∀ k, infDist (x (k + 1)) C ≤ infDist (x k) C + ε k := by
+    intro k
+    have h : infDist (x (k + 1)) C - ε k ≤ infDist (x k) C := by
+      refine (le_infDist hC).2 fun z hz ↦ ?_
+      have h1 : infDist (x (k + 1)) C ≤ ‖x (k + 1) - z‖ := by
+        simpa [dist_eq_norm] using infDist_le_dist_of_mem (x := x (k + 1)) hz
+      rw [dist_eq_norm]
+      linarith [hle z hz k]
+    linarith
+  exact (exists_tendsto_and_summable_of_succ_le (β := 0) (γ := 0) (fun k ↦ infDist_nonneg)
+    (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) hε summable_zero hεs fun k ↦ by simpa using hstep k).1
+
 end Normed
+
+/-! ### The inexact Krasnosel'skiĭ–Mann iteration in normed spaces -/
+
+section NormedSpace
+
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {x : ℕ → H} {T : H → H}
+  {t : ℕ → ℝ} {e : ℕ → H}
+
+/-- The inexact Krasnosel'skiĭ–Mann step towards a fixed point `y`, (5.43) in the proof of
+[BC, Proposition 5.34][BC]: `‖x (k + 1) - y‖ ≤ ‖x k - y‖ + t k ‖e k‖`. The error does not depend
+on `y`. -/
+theorem inexactKrasnoselskiiMann_norm_sub_le (hT : LipschitzWith 1 T)
+    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k))
+    {y : H} (hy : IsFixedPt T y) (k : ℕ) :
+    ‖x (k + 1) - y‖ ≤ ‖x k - y‖ + t k * ‖e k‖ := by
+  have hs : x (k + 1) - y = (1 - t k) • (x k - y) + t k • (T (x k) - T y) + t k • e k := by
+    rw [hx k, hy.eq]
+    simp only [smul_sub, smul_add, sub_smul, one_smul]
+    abel
+  have h1 : ‖T (x k) - T y‖ ≤ ‖x k - y‖ := by simpa using hT.norm_sub_le (x k) y
+  rw [hs]
+  calc ‖(1 - t k) • (x k - y) + t k • (T (x k) - T y) + t k • e k‖
+      ≤ ‖(1 - t k) • (x k - y)‖ + ‖t k • (T (x k) - T y)‖ + ‖t k • e k‖ :=
+        norm_add₃_le
+    _ ≤ (1 - t k) * ‖x k - y‖ + t k * ‖x k - y‖ + t k * ‖e k‖ := by
+        rw [norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (ht k).2),
+          Real.norm_of_nonneg (ht k).1]
+        gcongr
+        exact (ht k).1
+    _ = ‖x k - y‖ + t k * ‖e k‖ := by ring
+
+/-- The **inexact Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) + e k - x k)`
+for a nonexpansive `T`, `t k ∈ [0, 1]` and `∑ t k ‖e k‖ < ∞` is quasi-Fejér monotone with respect
+to the fixed points of `T` [BC, Proposition 5.34 (i)][BC] (there in a Hilbert space). -/
+theorem inexactKrasnoselskiiMann_quasiFejerMonotone (hT : LipschitzWith 1 T)
+    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (he : Summable fun k ↦ t k * ‖e k‖)
+    (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k)) :
+    QuasiFejerMonotone x (fixedPoints T) :=
+  quasiFejerMonotone_of_norm_sub_le fun _ hy ↦ ⟨fun k ↦ t k * ‖e k‖,
+    fun k ↦ mul_nonneg (ht k).1 (norm_nonneg _), he,
+    inexactKrasnoselskiiMann_norm_sub_le hT ht hx hy⟩
+
+/-- For the **inexact Krasnosel'skiĭ–Mann iteration** of a nonexpansive `T` with `t k ∈ [0, 1]`
+and `∑ t k ‖e k‖ < ∞`, the distance `d_{Fix T} (x k)` converges ([BC, Theorem 5.33 (iii)][BC]
+holds here, since the error `t k ‖e k‖` in (5.43) does not depend on the fixed point). -/
+theorem inexactKrasnoselskiiMann_tendsto_infDist (hT : LipschitzWith 1 T)
+    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (he : Summable fun k ↦ t k * ‖e k‖)
+    (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k)) :
+    ∃ a, Tendsto (fun k ↦ infDist (x k) (fixedPoints T)) atTop (𝓝 a) :=
+  tendsto_infDist_of_norm_sub_le (fun k ↦ mul_nonneg (ht k).1 (norm_nonneg _)) he
+    fun _ hy k ↦ inexactKrasnoselskiiMann_norm_sub_le hT ht hx hy k
+
+end NormedSpace
 
 section Hilbert
 
@@ -341,59 +428,48 @@ theorem QuasiFejerMonotone.exists_tendsto_toWeakSpace_iff [CompleteSpace H]
   refine ⟨fun ⟨y, hy, hxy⟩ z φ hφ hz ↦ ?_, h.exists_tendsto_toWeakSpace hC⟩
   rwa [tendsto_toWeakSpace_unique hz (hxy.comp hφ.tendsto_atTop)]
 
-/-- **A quasi-Fejér monotone sequence whose distance to the set does not converge**: for an
-orthonormal sequence `e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone with respect to
-`C = {0} ∪ {e j | j ∈ ℕ}` in the sense of [BC, Definition 5.32][BC], but `d_C (x k)` is `0` for
-even and `1` for odd `k`, so it does not converge. This contradicts [BC, Theorem 5.33 (iii)][BC]
-as stated; its proof needs errors independent of the point of `C`
-(`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`). -/
-theorem quasiFejerMonotone_neg_one_pow_smul {e : ℕ → H} (he : Orthonormal ℝ e) :
-    QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) (insert 0 (range e)) ∧
-      ¬ ∃ a, Tendsto (fun k ↦ infDist ((-1 : ℝ) ^ k • e k) (insert 0 (range e))) atTop (𝓝 a) := by
-  classical
+/-- **Quasi-Fejér monotone sequences whose distance to the set does not converge**: let `e` be an
+orthonormal sequence and `S` a set with `0 ∈ S` and all `e j ∈ S` such that for `z ∈ S` the
+coefficients `⟪z, e k⟫` are nonnegative with partial sums at most `1`. Then `x k = (-1)ᵏ e k` is
+quasi-Fejér monotone with respect to `S` in the sense of [BC, Definition 5.32][BC] (the errors
+`2 (⟪z, e k⟫ + ⟪z, e (k + 1)⟫)` depend on `z`), but `d_S (x k)` is `0` for even and `1` for odd
+`k`, so it does not converge. -/
+theorem quasiFejerMonotone_neg_one_pow_smul_of_forall_inner {e : ℕ → H} (he : Orthonormal ℝ e)
+    {S : Set H} (h0 : (0 : H) ∈ S) (heS : ∀ j, e j ∈ S)
+    (hS : ∀ z ∈ S, (∀ k, 0 ≤ ⟪z, e k⟫_ℝ) ∧ ∀ N, ∑ k ∈ range N, ⟪z, e k⟫_ℝ ≤ 1) :
+    QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) S ∧
+      ¬ ∃ a, Tendsto (fun k ↦ infDist ((-1 : ℝ) ^ k • e k) S) atTop (𝓝 a) := by
   have hn : ∀ k, ‖(-1 : ℝ) ^ k • e k‖ = 1 := fun k ↦ by simp [norm_smul, he.1 k]
-  have hinner : ∀ k j, ⟪e k, e j⟫_ℝ = if k = j then 1 else 0 := orthonormal_iff_ite.1 he
-  -- `‖x k - e j‖² = 2` for `k ≠ j`, and `≤ 4` always
-  have hne : ∀ k j, k ≠ j → ‖(-1 : ℝ) ^ k • e k - e j‖ ^ 2 = 2 := fun k j hkj ↦ by
-    rw [norm_sub_sq_real, hn, he.1 j, inner_smul_left, he.2 hkj]
-    norm_num
-  have hle4 : ∀ k j, ‖(-1 : ℝ) ^ k • e k - e j‖ ^ 2 ≤ 4 := fun k j ↦ by
-    have h1 : ‖(-1 : ℝ) ^ k • e k - e j‖ ≤ 2 := by
-      have := norm_sub_le ((-1 : ℝ) ^ k • e k) (e j)
-      rw [hn, he.1 j] at this
-      linarith
-    nlinarith [norm_nonneg ((-1 : ℝ) ^ k • e k - e j)]
-  refine ⟨?_, ?_⟩
-  · rintro z (rfl | ⟨j, rfl⟩)
-    · exact ⟨0, fun _ ↦ le_rfl, summable_zero, fun k ↦ by simp [hn]⟩
-    refine ⟨fun k ↦ if k = j ∨ k + 1 = j then 4 else 0, fun k ↦ by positivity,
-      summable_of_ne_finset_zero (s := {j, j - 1}) fun k hk ↦ ?_, fun k ↦ ?_⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      rw [ite_eq_right_iff]
-      omega
-    · dsimp only
-      split_ifs with hk
-      · linarith [hle4 (k + 1) j, sq_nonneg ‖(-1 : ℝ) ^ k • e k - e j‖]
-      · rw [hne k j (by omega), hne (k + 1) j (by omega)]
-        norm_num
-  · have hC : (insert 0 (range e) : Set H).Nonempty := insert_nonempty _ _
-    have heven : ∀ k, infDist ((-1 : ℝ) ^ (2 * k) • e (2 * k)) (insert 0 (range e)) = 0 :=
-      fun k ↦ infDist_zero_of_mem (by simp [pow_mul])
-    have hodd : ∀ k, infDist ((-1 : ℝ) ^ (2 * k + 1) • e (2 * k + 1)) (insert 0 (range e)) = 1 := by
+  refine ⟨fun z hz ↦ ?_, ?_⟩
+  · obtain ⟨hz0, hz1⟩ := hS z hz
+    have hc : Summable fun k ↦ ⟪z, e k⟫_ℝ := summable_of_sum_range_le hz0 hz1
+    refine ⟨fun k ↦ 2 * (⟪z, e k⟫_ℝ + ⟪z, e (k + 1)⟫_ℝ),
+      fun k ↦ mul_nonneg two_pos.le (add_nonneg (hz0 k) (hz0 (k + 1))),
+      (hc.add ((summable_nat_add_iff 1).2 hc)).mul_left 2, fun k ↦ ?_⟩
+    have hA : ∀ m, ‖(-1 : ℝ) ^ m • e m - z‖ ^ 2 = 1 - 2 * ((-1) ^ m * ⟪z, e m⟫_ℝ) + ‖z‖ ^ 2 :=
+      fun m ↦ by
+        rw [norm_sub_sq_real, hn, real_inner_smul_left, real_inner_comm z (e m)]
+        ring
+    dsimp only
+    rw [hA, hA, pow_succ]
+    have h1 := hz0 k
+    have h2 := hz0 (k + 1)
+    rcases neg_one_pow_eq_or ℝ k with h | h <;> rw [h] <;> linarith
+  · have hC : S.Nonempty := ⟨0, h0⟩
+    have heven : ∀ k, infDist ((-1 : ℝ) ^ (2 * k) • e (2 * k)) S = 0 :=
+      fun k ↦ infDist_zero_of_mem (by simpa [pow_mul] using heS (2 * k))
+    have hodd : ∀ k, infDist ((-1 : ℝ) ^ (2 * k + 1) • e (2 * k + 1)) S = 1 := by
       intro k
       have hx : (-1 : ℝ) ^ (2 * k + 1) • e (2 * k + 1) = -e (2 * k + 1) := by
         simp [pow_succ, pow_mul]
       rw [hx]
-      refine le_antisymm ?_ ((le_infDist hC).2 ?_)
-      · simpa [he.1] using infDist_le_dist_of_mem (x := -e (2 * k + 1)) (mem_insert 0 (range e))
-      rintro y (rfl | ⟨j, rfl⟩)
-      · simp [he.1]
+      refine le_antisymm ?_ ((le_infDist hC).2 fun z hz ↦ ?_)
+      · simpa [he.1] using infDist_le_dist_of_mem (x := -e (2 * k + 1)) h0
       rw [dist_eq_norm]
-      have h2 : ‖-e (2 * k + 1) - e j‖ ^ 2 = 2 + 2 * ⟪e (2 * k + 1), e j⟫_ℝ := by
-        rw [norm_sub_sq_real, norm_neg, he.1, he.1, inner_neg_left]
+      have h2 : ‖-e (2 * k + 1) - z‖ ^ 2 = 1 + 2 * ⟪z, e (2 * k + 1)⟫_ℝ + ‖z‖ ^ 2 := by
+        rw [norm_sub_sq_real, norm_neg, he.1, inner_neg_left, real_inner_comm z]
         ring
-      have h3 : 0 ≤ ⟪e (2 * k + 1), e j⟫_ℝ := by rw [hinner]; split_ifs <;> norm_num
-      nlinarith [norm_nonneg (-e (2 * k + 1) - e j)]
+      nlinarith [(hS z hz).1 (2 * k + 1), norm_nonneg (-e (2 * k + 1) - z), sq_nonneg ‖z‖]
     rintro ⟨a, ha⟩
     have h0 := ha.comp (tendsto_atTop_mono (fun k ↦ by omega : ∀ k, k ≤ 2 * k) tendsto_id)
     have h1 := ha.comp (tendsto_atTop_mono (fun k ↦ by omega : ∀ k, k ≤ 2 * k + 1) tendsto_id)
@@ -401,33 +477,63 @@ theorem quasiFejerMonotone_neg_one_pow_smul {e : ℕ → H} (he : Orthonormal �
     exact zero_ne_one (tendsto_nhds_unique h0 tendsto_const_nhds |>.symm.trans
       (tendsto_nhds_unique h1 tendsto_const_nhds))
 
+/-- The set `{z | ∀ k, 0 ≤ ⟪z, e k⟫ ∧ ∀ N, ∑_{k < N} ⟪z, e k⟫ ≤ 1}` for an orthonormal `e` is closed
+and convex and contains `0` and every `e j`. -/
+private theorem isClosed_convex_setOf_inner {e : ℕ → H} (he : Orthonormal ℝ e) :
+    IsClosed {z : H | (∀ k, 0 ≤ ⟪z, e k⟫_ℝ) ∧ ∀ N, ∑ k ∈ range N, ⟪z, e k⟫_ℝ ≤ 1} ∧
+      Convex ℝ {z : H | (∀ k, 0 ≤ ⟪z, e k⟫_ℝ) ∧ ∀ N, ∑ k ∈ range N, ⟪z, e k⟫_ℝ ≤ 1} ∧
+      insert 0 (range e) ⊆
+        {z : H | (∀ k, 0 ≤ ⟪z, e k⟫_ℝ) ∧ ∀ N, ∑ k ∈ range N, ⟪z, e k⟫_ℝ ≤ 1} := by
+  classical
+  refine ⟨?_, ?_, ?_⟩
+  · rw [ofPred_and, ofPred_forall, ofPred_forall]
+    exact (isClosed_iInter fun k ↦ isClosed_le continuous_const
+      (continuous_id.inner continuous_const)).inter (isClosed_iInter fun N ↦ isClosed_le
+        (continuous_finsetSum _ fun k _ ↦ continuous_id.inner continuous_const) continuous_const)
+  · intro z hz w hw a b ha hb hab
+    refine ⟨fun k ↦ ?_, fun N ↦ ?_⟩
+    · rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
+      exact add_nonneg (mul_nonneg ha (hz.1 k)) (mul_nonneg hb (hw.1 k))
+    · simp only [inner_add_left, real_inner_smul_left, sum_add_distrib, ← mul_sum]
+      nlinarith [mul_le_mul_of_nonneg_left (hz.2 N) ha, mul_le_mul_of_nonneg_left (hw.2 N) hb]
+  · rintro z (rfl | ⟨j, rfl⟩)
+    · simp
+    refine ⟨fun k ↦ ?_, fun N ↦ ?_⟩
+    · rw [orthonormal_iff_ite.1 he]
+      split_ifs <;> norm_num
+    · simp only [orthonormal_iff_ite.1 he, sum_ite_eq]
+      split_ifs <;> norm_num
+
+/-- **A quasi-Fejér monotone sequence whose distance to the set does not converge**: for an
+orthonormal sequence `e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone with respect to
+`C = {0} ∪ {e j | j ∈ ℕ}`, but `d_C (x k)` alternates between `0` and `1`. -/
+theorem quasiFejerMonotone_neg_one_pow_smul {e : ℕ → H} (he : Orthonormal ℝ e) :
+    QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) (insert 0 (range e)) ∧
+      ¬ ∃ a, Tendsto (fun k ↦ infDist ((-1 : ℝ) ^ k • e k) (insert 0 (range e))) atTop (𝓝 a) :=
+  quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he (mem_insert _ _)
+    (fun j ↦ mem_insert_of_mem _ ⟨j, rfl⟩) fun _ hz ↦ (isClosed_convex_setOf_inner he).2.2 hz
+
+/-- **[BC, Theorem 5.33 (iii)][BC] fails for closed convex sets**: for an orthonormal sequence
+`e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone in the sense of [BC, Definition 5.32][BC] with
+respect to the closed convex hull `C` of `{0} ∪ {e j | j ∈ ℕ}`, but `d_C (x k)` is `0` for even and
+`1` for odd `k`, so it does not converge. The proof of [BC, Theorem 5.33 (iii)][BC] needs errors
+independent of the point of `C` (`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`). -/
+theorem quasiFejerMonotone_neg_one_pow_smul_closure_convexHull {e : ℕ → H}
+    (he : Orthonormal ℝ e) :
+    QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) (closure (convexHull ℝ (insert 0 (range e)))) ∧
+      ¬ ∃ a, Tendsto (fun k ↦ infDist ((-1 : ℝ) ^ k • e k)
+        (closure (convexHull ℝ (insert 0 (range e))))) atTop (𝓝 a) := by
+  obtain ⟨hcl, hcv, hsub⟩ := isClosed_convex_setOf_inner he
+  exact quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he
+    (subset_closure (subset_convexHull ℝ _ (mem_insert _ _)))
+    (fun j ↦ subset_closure (subset_convexHull ℝ _ (mem_insert_of_mem _ ⟨j, rfl⟩)))
+    fun _ hz ↦ closure_minimal (convexHull_min hsub hcv) hcl hz
+
 /-! ### The inexact Krasnosel'skiĭ–Mann iteration -/
 
 section KrasnoselskiiMann
 
 variable {T : H → H} {t : ℕ → ℝ} {e : ℕ → H}
-
-/-- The inexact Krasnosel'skiĭ–Mann step towards a fixed point `y`, unsquared, (5.43) in the proof
-of [BC, Proposition 5.34][BC]: `‖x (k + 1) - y‖ ≤ ‖x k - y‖ + t k ‖e k‖`. -/
-private theorem inexactKrasnoselskiiMann_norm_sub_le (hT : LipschitzWith 1 T)
-    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k))
-    {y : H} (hy : IsFixedPt T y) (k : ℕ) :
-    ‖x (k + 1) - y‖ ≤ ‖x k - y‖ + t k * ‖e k‖ := by
-  have hs : x (k + 1) - y = (1 - t k) • (x k - y) + t k • (T (x k) - T y) + t k • e k := by
-    rw [hx k, hy.eq]
-    simp only [smul_sub, smul_add, sub_smul, one_smul]
-    abel
-  have h1 : ‖T (x k) - T y‖ ≤ ‖x k - y‖ := by simpa using hT.norm_sub_le (x k) y
-  rw [hs]
-  calc ‖(1 - t k) • (x k - y) + t k • (T (x k) - T y) + t k • e k‖
-      ≤ ‖(1 - t k) • (x k - y)‖ + ‖t k • (T (x k) - T y)‖ + ‖t k • e k‖ :=
-        norm_add₃_le
-    _ ≤ (1 - t k) * ‖x k - y‖ + t k * ‖x k - y‖ + t k * ‖e k‖ := by
-        rw [norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (ht k).2),
-          Real.norm_of_nonneg (ht k).1]
-        gcongr
-        exact (ht k).1
-    _ = ‖x k - y‖ + t k * ‖e k‖ := by ring
 
 /-- The inexact Krasnosel'skiĭ–Mann step towards a fixed point `y`, squared, (5.46) in the proof
 of [BC, Proposition 5.34][BC]: if `‖x k - y‖ ≤ B` and `t k ‖e k‖ ≤ D`, then
@@ -455,42 +561,6 @@ private theorem inexactKrasnoselskiiMann_norm_sub_sq_le (hT : LipschitzWith 1 T)
   have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
   nlinarith [norm_nonneg (u - y)]
 
-/-- The residual of the inexact Krasnosel'skiĭ–Mann iteration grows by at most `2 t k ‖e k‖`:
-`‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ + 2 t k ‖e k‖` (the inexact form of the argument
-of [BC, Theorem 5.15 (ii)][BC]). -/
-private theorem inexactKrasnoselskiiMann_norm_sub_succ_le (hT : LipschitzWith 1 T)
-    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k))
-    (k : ℕ) : ‖T (x (k + 1)) - x (k + 1)‖ ≤ ‖T (x k) - x k‖ + 2 * (t k * ‖e k‖) := by
-  set d := T (x k) - x k
-  have hstep : x (k + 1) - x k = t k • (d + e k) := by
-    rw [hx k, add_sub_cancel_left]
-    simp only [d]
-    abel_nf
-  have e1 : T (x (k + 1)) - x (k + 1) =
-      (T (x (k + 1)) - T (x k)) + (1 - t k) • d - t k • e k := by
-    have e' : T (x (k + 1)) - x (k + 1) =
-        (T (x (k + 1)) - T (x k)) + d - (x (k + 1) - x k) := by
-      simp only [d]
-      abel
-    rw [e', hstep, sub_smul, one_smul, smul_add]
-    abel
-  have hLip : ‖T (x (k + 1)) - T (x k)‖ ≤ t k * ‖d‖ + t k * ‖e k‖ := by
-    have := hT.norm_sub_le (x (k + 1)) (x k)
-    rw [hstep, norm_smul, Real.norm_of_nonneg (ht k).1] at this
-    simp only [NNReal.coe_one, one_mul] at this
-    nlinarith [norm_add_le d (e k), (ht k).1]
-  rw [e1]
-  calc ‖T (x (k + 1)) - T (x k) + (1 - t k) • d - t k • e k‖
-      ≤ ‖T (x (k + 1)) - T (x k)‖ + ‖(1 - t k) • d‖ + ‖t k • e k‖ := by
-        refine (norm_sub_le _ _).trans ?_
-        gcongr
-        exact norm_add_le _ _
-    _ ≤ t k * ‖d‖ + t k * ‖e k‖ + (1 - t k) * ‖d‖ + t k * ‖e k‖ := by
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (ht k).2),
-          Real.norm_of_nonneg (ht k).1]
-        linarith
-    _ = ‖d‖ + 2 * (t k * ‖e k‖) := by ring
-
 /-- The inexact Krasnosel'skiĭ–Mann iteration is bounded, with the squared step inequality: there
 is `δ` with `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - t k (1 - t k) ‖T (x k) - x k‖² + δ t k ‖e k‖`. -/
 private theorem inexactKrasnoselskiiMann_exists_sq_le (hT : LipschitzWith 1 T)
@@ -507,20 +577,6 @@ private theorem inexactKrasnoselskiiMann_exists_sq_le (hT : LipschitzWith 1 T)
   refine ⟨2 * B + ∑' j, t j * ‖e j‖, ?_, fun k ↦
     inexactKrasnoselskiiMann_norm_sub_sq_le hT ht hx hy k (hB' k) (hD k)⟩
   linarith [(norm_nonneg _).trans (hB' 0), (he0 0).trans (hD 0)]
-
-/-- The **inexact Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) + e k - x k)`
-for a nonexpansive `T`, `t k ∈ [0, 1]` and `∑ t k ‖e k‖ < ∞` is quasi-Fejér monotone with respect
-to the fixed points of `T` [BC, Proposition 5.34 (i)][BC]. -/
-theorem inexactKrasnoselskiiMann_quasiFejerMonotone (hT : LipschitzWith 1 T)
-    (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1) (he : Summable fun k ↦ t k * ‖e k‖)
-    (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) + e k - x k)) :
-    QuasiFejerMonotone x (fixedPoints T) := by
-  intro y hy
-  obtain ⟨δ, hδ, hle⟩ := inexactKrasnoselskiiMann_exists_sq_le hT ht he hx hy
-  refine ⟨fun k ↦ δ * (t k * ‖e k‖), fun k ↦ mul_nonneg hδ (mul_nonneg (ht k).1 (norm_nonneg _)),
-    he.mul_left δ, fun k ↦ ?_⟩
-  have := mul_nonneg (mul_nonneg (ht k).1 (sub_nonneg.2 (ht k).2)) (sq_nonneg ‖T (x k) - x k‖)
-  linarith [hle k]
 
 /-- For the **inexact Krasnosel'skiĭ–Mann iteration** of a nonexpansive `T` with a fixed point,
 with `t k ∈ [0, 1]`, `∑ t k (1 - t k) = ∞` and `∑ t k ‖e k‖ < ∞`, the residual `T (x k) - x k`

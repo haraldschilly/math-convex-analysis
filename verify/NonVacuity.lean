@@ -171,9 +171,10 @@ searches, which reach the minimizer after two steps and stay there (a zero gradi
 `isLittleO_sub_iff_dennisMore_of_injective` and `dennisMore_of_isLittleO_sub` for `G = id` on `ℝ²`
 with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k` does not converge to
 `id`), `QuasiFejer` (`inexactKrasnoselskiiMann_exists_tendsto` with errors `1 / (k + 1)²`,
-`IsAveraged.inexactKrasnoselskiiMann_exists_tendsto` with `ρ k = 1 > 1`,
+and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in [BC, Remark 5.35]),
+`IsAveraged.inexactKrasnoselskiiMann_exists_tendsto` with `α = 1/2` and `ρ k = 3/2 ∈ (1, 2]`,
 `inexactKrasnoselskiiMann_quasiFejerMonotone` for a run that is not Fejér monotone,
-`quasiFejerMonotone_neg_one_pow_smul` in `ℓ²`),
+`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull` in `ℓ²`),
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
@@ -1051,17 +1052,60 @@ example (x₀ : ℝ) := inexactKrasnoselskiiMann_exists_tendsto (T := prox ι01)
     exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num))
   (summable_mul_norm_inv_sq _) (fun _ ↦ rfl)
 
-/-- The relaxed inexact iteration of the `½`-averaged projection onto `[0, 1]` with `ρ k = 1`,
-beyond the range `[0, 1]` of the nonexpansive case. -/
+/-- The relaxed inexact iteration of the `½`-averaged projection onto `[0, 1]` with `ρ k = 3/2`,
+in the range `(1, 2]` that the nonexpansive case does not cover. -/
 example (x₀ : ℝ) := IsAveraged.inexactKrasnoselskiiMann_exists_tendsto (T := prox ι01)
-  (α := 1 / 2) (ρ := fun _ ↦ 1) (e := fun k ↦ 1 / ((k : ℝ) + 1) ^ 2)
-  (x := fun k ↦ Nat.rec x₀ (fun k y ↦ y + (1 : ℝ) • (prox ι01 y + 1 / ((k : ℝ) + 1) ^ 2 - y)) k)
+  (α := 1 / 2) (ρ := fun _ ↦ 3 / 2) (e := fun k ↦ 1 / ((k : ℝ) + 1) ^ 2)
+  (x := fun k ↦ Nat.rec x₀
+    (fun k y ↦ y + (3 / 2 : ℝ) • (prox ι01 y + 1 / ((k : ℝ) + 1) ^ 2 - y)) k)
   (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive) ⟨0, ι01_prox_zero⟩
   (fun _ ↦ by norm_num)
   (by
     simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num))
   (summable_mul_norm_inv_sq _) (fun _ ↦ rfl)
+
+/-- `∑ 1 / (k + m + 1) = ∞`. -/
+theorem not_summable_one_div_add (m : ℕ) : ¬ Summable fun k : ℕ ↦ 1 / ((k : ℝ) + m + 1) := by
+  intro h
+  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff (m + 1)).1 ?_)
+  refine h.congr fun k ↦ ?_
+  push_cast
+  ring
+
+/-- The phenomenon of [BC, Remark 5.35] with simpler data: for `t k = 1 / (k + 2)` and errors
+`e k = 1 / (k + 1)`, the errors are not summable, but `∑ t k ‖e k‖ < ∞` and
+`∑ t k (1 - t k) = ∞`, so the inexact iteration for the projection onto `[0, 1]` converges. -/
+example (x₀ : ℝ) :
+    (∃ z ∈ Function.fixedPoints (prox ι01), Tendsto (fun k ↦ Nat.rec (motive := fun _ ↦ ℝ) x₀
+      (fun k y ↦ y + (1 / ((k : ℝ) + 2)) • (prox ι01 y + 1 / ((k : ℝ) + 1) - y)) k)
+        atTop (nhds z)) ∧
+      ¬ Summable fun k : ℕ ↦ ‖1 / ((k : ℝ) + 1)‖ := by
+  refine ⟨inexactKrasnoselskiiMann_exists_tendsto (T := prox ι01)
+    (t := fun k ↦ 1 / ((k : ℝ) + 2)) (e := fun k ↦ 1 / ((k : ℝ) + 1))
+    ι01_firmlyNonexpansive.lipschitzWith ⟨0, ι01_prox_zero⟩
+    (fun k ↦ ⟨by positivity, by rw [div_le_one (by positivity)]; linarith [k.cast_nonneg (α := ℝ)]⟩)
+    ?_ ?_ (fun _ ↦ rfl), ?_⟩
+  · refine (not_summable_iff_tendsto_nat_atTop_of_nonneg fun k ↦ ?_).1 fun h ↦ ?_
+    · have : (1 : ℝ) / ((k : ℝ) + 2) ≤ 1 := by
+        rw [div_le_one (by positivity)]; linarith [k.cast_nonneg (α := ℝ)]
+      exact mul_nonneg (by positivity) (by linarith)
+    refine not_summable_one_div_add 1 ((h.mul_left 2).of_nonneg_of_le (fun k ↦ by positivity)
+      fun k ↦ ?_)
+    have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+    rw [div_le_iff₀ (by positivity)]
+    field_simp
+    push_cast
+    nlinarith
+  · refine (summable_mul_norm_inv_sq 1).of_nonneg_of_le (fun k ↦ by positivity) fun k ↦ ?_
+    have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul,
+      div_mul_div_comm, one_mul]
+    exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+  · refine fun h ↦ not_summable_one_div_add 0 (h.congr fun k ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    push_cast
+    ring
 
 /-- The inexact iteration from `x₀ = 1` is quasi-Fejér monotone but not Fejér monotone with
 respect to `[0, 1]`, the fixed points: its first step moves from `1` to `3/2`. -/
@@ -1076,8 +1120,8 @@ example : QuasiFejerMonotone (inexactKMSeq 1) (Function.fixedPoints (prox ι01))
   norm_num at h
 
 /-- In `ℓ²`, the sequence `(-1)ᵏ eₖ` of signed unit vectors is quasi-Fejér monotone with respect
-to `{0} ∪ {eⱼ}`, while its distance to this set does not converge. -/
-example := quasiFejerMonotone_neg_one_pow_smul 
+to the closed convex hull of `{0} ∪ {eⱼ}`, while its distance to this set does not converge. -/
+example := quasiFejerMonotone_neg_one_pow_smul_closure_convexHull
   (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
 
 /-! ### `FenchelMoreau`, `FenchelRockafellar`, `FiniteSum`, `InfimalConvolution` -/
