@@ -87,7 +87,8 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
   `|f x| ≤ |f 0| + ‖f' 0‖ ‖x‖ + L / 2 ‖x‖²` of a function with an `L`-Lipschitz gradient
   (`ConvexAnalysis.abs_le_of_lipschitz_gradient`), the Polyak–Łojasiewicz inequality of a strongly
   convex function (`ConvexAnalysis.two_mul_mul_sub_le_norm_sq_of_strongConvexOn`), and the best of
-  `N` weighted values (`ConvexAnalysis.exists_le_div_of_two_mul_sum_mul_le`).
+  `N` weighted values (`ConvexAnalysis.le_div_of_two_mul_sum_mul_le` at every minimizer,
+  `ConvexAnalysis.exists_le_div_of_two_mul_sum_mul_le`).
 * `ConvexAnalysis.lipschitzWith_iff_norm_le`: a continuous convex `f : H → ℝ` is `K`-Lipschitz
   iff its subgradients are bounded by `K` ([Beck, Theorem 3.61][Beck]), with the form on open sets
   `ConvexAnalysis.lipschitzOnWith_iff_norm_le`; so `G` in the subgradient method is the Lipschitz
@@ -1089,24 +1090,36 @@ theorem sub_le_inner_of_hasSubgradientAt {u x : H}
   rw [real_inner_comm, ← neg_sub x y, inner_neg_right] at h
   linarith
 
+/-- The best of `N` weighted values, at every minimizer: if `t k ≥ 0`, `∑_{k < N} t k > 0`,
+`2 ∑_{k < N} t k e k ≤ R` and `e m ≤ e k` for all `k < N`, then `e m ≤ R / (2 ∑_{k < N} t k)`. -/
+theorem le_div_of_two_mul_sum_mul_le {e : ℕ → ℝ} {R : ℝ} {N m : ℕ} (ht : ∀ k, 0 ≤ t k)
+    (hN : 0 < ∑ k ∈ range N, t k) (h : 2 * ∑ k ∈ range N, t k * e k ≤ R)
+    (hm : ∀ k < N, e m ≤ e k) : e m ≤ R / (2 * ∑ k ∈ range N, t k) := by
+  rw [le_div_iff₀ (by positivity)]
+  have h2 : e m * ∑ j ∈ range N, t j ≤ ∑ j ∈ range N, t j * e j := by
+    rw [mul_sum]
+    exact sum_le_sum fun j hj ↦ by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left (hm j (mem_range.1 hj)) (ht j)
+  linarith
+
+/-- If `∑_{k < N} t k > 0`, then `N > 0`. -/
+theorem pos_of_sum_range_pos {N : ℕ} (hN : 0 < ∑ k ∈ range N, t k) : 0 < N :=
+  Nat.pos_of_ne_zero fun h ↦ by simp [h] at hN
+
+/-- Among the first `N > 0` values of a sequence, some is the smallest. -/
+theorem exists_forall_le_of_pos {e : ℕ → ℝ} {N : ℕ} (hN : 0 < N) :
+    ∃ m < N, ∀ k < N, e m ≤ e k := by
+  obtain ⟨m, hm, hmin⟩ := (range N).exists_min_image e ⟨0, mem_range.2 hN⟩
+  exact ⟨m, mem_range.1 hm, fun k hk ↦ hmin k (mem_range.2 hk)⟩
+
 /-- The best of `N` weighted values: if `t k ≥ 0`, `∑_{k < N} t k > 0` and
 `2 ∑_{k < N} t k e k ≤ R`, then some `k < N` has `e k ≤ R / (2 ∑_{k < N} t k)`. -/
 theorem exists_le_div_of_two_mul_sum_mul_le {e : ℕ → ℝ} {R : ℝ} {N : ℕ} (ht : ∀ k, 0 ≤ t k)
     (hN : 0 < ∑ k ∈ range N, t k) (h : 2 * ∑ k ∈ range N, t k * e k ≤ R) :
-    ∃ k < N, e k ≤ R / (2 * ∑ k ∈ range N, t k) := by
-  have hNe : (range N).Nonempty := by
-    rcases Nat.eq_zero_or_pos N with rfl | h
-    · simp at hN
-    · exact ⟨0, mem_range.2 h⟩
-  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image e hNe
-  refine ⟨k, mem_range.1 hk, ?_⟩
-  rw [le_div_iff₀ (by positivity)]
-  have h2 : e k * ∑ j ∈ range N, t j ≤ ∑ j ∈ range N, t j * e j := by
-    rw [mul_sum]
-    exact sum_le_sum fun j hj ↦ by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left (hmin j hj) (ht j)
-  linarith
+    ∃ k < N, e k ≤ R / (2 * ∑ k ∈ range N, t k) :=
+  let ⟨m, hm, hmin⟩ := exists_forall_le_of_pos (e := e) (pos_of_sum_range_pos hN)
+  ⟨m, hm, le_div_of_two_mul_sum_mul_le ht hN h hmin⟩
 
 /-- **Square-summed steps over summed steps**: for steps `t k ≥ 0` with `t k → 0` and
 `∑ t k = ∞`, `∑_{k < N} t k² / ∑_{k < N} t k → 0`, the condition (8.28) of

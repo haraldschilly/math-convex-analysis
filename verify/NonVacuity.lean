@@ -155,12 +155,14 @@ their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smo
 (`exists_mem_Icc_eq_zero_real`), `Polar`
 (`prox_convexIndicator_add_prox_convexIndicator_polarCone`),
 `PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `ProjectedSubgradient` (for `-x` on
-`[0, 1]`: `projectedSubgradient_polyak_exists_tendsto` and
-`exists_projectedSubgradient_polyak_le` with Polyak's step from `0`,
-`exists_projectedSubgradient_le_of_const` and
+`[0, 1]`: `projectedSubgradient_polyak_exists_tendsto` and `projectedSubgradient_polyak_best_le`
+with Polyak's step from `0`, `projectedSubgradient_best_le_of_const` and
 `projectedSubgradient_centerMass_le_of_mul_norm_eq_inv_sqrt` from `1/2`, where the projection is
-active; for `x²` on `[1, 2]` with the steps `2 / (σ (k + 1))`, `σ = 2`, from `1`, where every step
-leaves `[1, 2]`: `exists_projectedSubgradient_le_and_norm_sub_le_of_strongConvexOn`,
+active, and `projectedSubgradient_le` with iterates defined by `prox ι01`; Polyak's step with
+active projections in `ℝ²` for `-a` on `{a + b ≤ 1, b ≥ 0}` from `(0, 1)`
+(`projectedSubgradient_polyak_exists_tendsto`); for `x²` on `[1, 2]` with the steps
+`2 / (σ (k + 1))`, `σ = 2`, from `2`, where every step leaves `[1, 2]`:
+`projectedSubgradient_best_le_and_norm_sub_le_of_strongConvexOn`,
 `projectedSubgradient_centerMass_le_of_strongConvexOn`; the unconstrained method
 `subgradientMethod_le`, `subgradientMethod_tendsto_inf'_of_tendsto_zero` with the steps
 `1 / (2 (k + 2))` for `x²`, `exists_subgradientMethod_le_of_mul_norm_eq_const` with the iterates
@@ -2622,7 +2624,9 @@ theorem isProxAt_Icc_one {z : ℝ} (hz : 1 ≤ z) : IsProxAt (convexIndicator (I
       linarith [hy.2]⟩
 
 /-- **Polyak's step size** for `-x` on `[0, 1]` from `0`: the step `1` reaches the minimizer
-`1`, and the iterates converge to it. -/
+`1`, and the iterates converge to it. In one dimension Polyak's step stays in `C` (it moves
+towards the minimizer by at most the distance to it, by the subgradient inequality there), so the
+projection is not active; the two-dimensional run below has active projections. -/
 example := projectedSubgradient_polyak_exists_tendsto (f := fun y : ℝ ↦ -y) (C := Icc 0 1)
   (x := fun k ↦ if k = 0 then 0 else 1) (u := fun _ ↦ -1)
   (t := fun k ↦ (-(if k = 0 then (0 : ℝ) else 1) - -1) / ‖(-1 : ℝ)‖ ^ 2) (G := 1) (xs := 1)
@@ -2632,25 +2636,95 @@ example := projectedSubgradient_polyak_exists_tendsto (f := fun y : ℝ ↦ -y) 
   ⟨by norm_num, le_rfl⟩ (fun y hy ↦ by simp only [mem_ofPred_eq]; linarith [hy.2])
   (fun _ _ ↦ rfl) (fun _ ↦ by norm_num)
 
-/-- The rate of Polyak's step size for the same run. -/
+/-- The rate of Polyak's step size for the same run, at the best iterate `x 1 = 1`. -/
 example {N : ℕ} (hN : 0 < N) :=
-  exists_projectedSubgradient_polyak_le (f := fun y : ℝ ↦ -y) (C := Icc 0 1)
+  projectedSubgradient_polyak_best_le (f := fun y : ℝ ↦ -y) (C := Icc 0 1)
   (x := fun k ↦ if k = 0 then 0 else 1) (u := fun _ ↦ -1)
   (t := fun k ↦ (-(if k = 0 then (0 : ℝ) else 1) - -1) / ‖(-1 : ℝ)‖ ^ 2) (G := 1) (xs := 1)
   (convex_Icc 0 1)
   (fun k ↦ neg_hasSubgradientAt_Icc (by split_ifs <;> norm_num))
   (fun k ↦ isProxAt_Icc_one (by split_ifs <;> norm_num))
   ⟨by norm_num, le_rfl⟩ (fun y hy ↦ by simp only [mem_ofPred_eq]; linarith [hy.2])
-  (fun _ _ ↦ rfl) (fun _ ↦ by norm_num) hN
+  (fun _ _ ↦ rfl) hN (fun _ _ ↦ by norm_num) (k := 1)
+  (fun j _ ↦ by rcases j with _ | j <;> norm_num)
+
+/-- The feasible set `{(a, b) | a + b ≤ 1, b ≥ 0}` in `ℝ²`. -/
+def triC : Set (EuclideanSpace ℝ (Fin 2)) := {v | v 0 + v 1 ≤ 1 ∧ 0 ≤ v 1}
+
+/-- `triC` is convex. -/
+theorem convex_triC : Convex ℝ triC := by
+  intro v hv w hw a b ha hb hab
+  simp only [triC, mem_ofPred_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hv hw ⊢
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left hv.1 ha, mul_le_mul_of_nonneg_left hw.1 hb,
+    mul_nonneg ha hv.2, mul_nonneg hb hw.2]
+
+/-- `triC` is closed. -/
+theorem isClosed_triC : IsClosed triC := by
+  have h : ∀ i : Fin 2, Continuous fun v : EuclideanSpace ℝ (Fin 2) ↦ v i := fun i ↦
+    (continuous_apply i).comp (PiLp.continuous_ofLp 2 _)
+  exact (isClosed_le ((h 0).add (h 1)) continuous_const).inter (isClosed_le continuous_const (h 1))
+
+/-- The iterates `(1 - 2⁻ᵏ, 2⁻ᵏ)` of the two-dimensional Polyak run. -/
+noncomputable def triX (k : ℕ) : EuclideanSpace ℝ (Fin 2) := !₂[1 - (1 / 2 : ℝ) ^ k, (1 / 2) ^ k]
+
+/-- The iterates lie in `triC`. -/
+theorem triX_mem (k : ℕ) : triX k ∈ triC := by
+  simp only [triC, triX, mem_ofPred_eq]
+  simp
+
+/-- `‖(-1, 0)‖ = 1`. -/
+theorem triU_norm : ‖(!₂[-1, 0] : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
+  simp [EuclideanSpace.norm_eq, Fin.sum_univ_two]
+
+/-- The projected Polyak steps: `(1, 2⁻ᵏ)` is projected to `(1 - 2⁻ᵏ⁻¹, 2⁻ᵏ⁻¹)`. -/
+theorem triX_isProxAt (k : ℕ) :
+    IsProxAt (convexIndicator triC) (triX (k + 1)) (triX k - (1 / 2 : ℝ) ^ k • !₂[-1, 0]) := by
+  refine (isProxAt_convexIndicator_iff_mem_normalCone convex_triC ⟨_, triX_mem (k + 1)⟩).2
+    ⟨triX_mem (k + 1), fun y hy ↦ ?_⟩
+  simp only [triC, mem_ofPred_eq] at hy
+  simp [triX, PiLp.inner_apply, Fin.sum_univ_two, pow_succ]
+  have hs : 0 < ((2 : ℝ) ^ k)⁻¹ := by positivity
+  nlinarith [mul_nonneg hs.le (by linarith [hy.1] : (0 : ℝ) ≤ 1 - y 0 - y 1)]
+
+/-- `(-1, 0) ∈ ∂(f + ι_C) (x k)`. -/
+theorem triX_hasSubgradientAt (k : ℕ) :
+    HasSubgradientAt ((fun v : EuclideanSpace ℝ (Fin 2) ↦ ((-v 0 : ℝ) : EReal)) +
+      convexIndicator triC) !₂[-1, 0] (triX k) :=
+  hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨triX_mem k, fun y _ ↦ by
+    simp [triX, PiLp.inner_apply, Fin.sum_univ_two]
+    linarith⟩
+
+/-- **Polyak's step size with active projections** in `ℝ²`: `f (a, b) = -a` on
+`C = {a + b ≤ 1, b ≥ 0}`, minimized at `(1, 0)`, from `(0, 1)` with `u = (-1, 0)`: the Polyak
+step `2⁻ᵏ` goes from `(1 - 2⁻ᵏ, 2⁻ᵏ)` to `(1, 2⁻ᵏ) ∉ C`, which is projected to
+`(1 - 2⁻ᵏ⁻¹, 2⁻ᵏ⁻¹)`. -/
+example := projectedSubgradient_polyak_exists_tendsto
+  (f := fun v : EuclideanSpace ℝ (Fin 2) ↦ -v 0) (C := triC) (x := triX)
+  (u := fun _ ↦ !₂[-1, 0]) (t := fun k ↦ (1 / 2 : ℝ) ^ k) (G := 1) (xs := !₂[1, 0])
+  convex_triC isClosed_triC (by fun_prop : Continuous fun v : EuclideanSpace ℝ (Fin 2) ↦
+    -v 0).continuousOn.lowerSemicontinuousOn
+  triX_hasSubgradientAt triX_isProxAt (by simp [triC])
+  (fun y hy ↦ by simp only [triC, mem_ofPred_eq] at hy ⊢; simp; linarith [hy.1, hy.2])
+  (fun k _ ↦ by rw [triU_norm]; simp [triX]) (fun _ ↦ triU_norm.le)
 
 /-- A constant step `1` for `-x` on `[0, 1]` from `1/2`: the steps go to `3/2` and `2`, the
-projection brings them back to `1`. -/
+projection brings them back to `1`, the best iterate from `x 1` on. -/
 example {N : ℕ} (hN : 0 < N) :=
-  exists_projectedSubgradient_le_of_const (f := fun y : ℝ ↦ -y) (C := Icc 0 1)
+  projectedSubgradient_best_le_of_const (f := fun y : ℝ ↦ -y) (C := Icc 0 1)
   (x := fun k ↦ if k = 0 then 1 / 2 else 1) (u := fun _ ↦ -1) (G := 1) (y := 1)
   (convex_Icc 0 1) (fun k ↦ neg_hasSubgradientAt_Icc (by split_ifs <;> norm_num)) one_pos
-  (fun k ↦ isProxAt_Icc_one (by split_ifs <;> norm_num)) (fun _ ↦ by norm_num)
-  ⟨by norm_num, le_rfl⟩ hN
+  (fun k ↦ isProxAt_Icc_one (by split_ifs <;> norm_num)) ⟨by norm_num, le_rfl⟩ hN
+  (fun _ _ ↦ by norm_num) (m := 1) (fun j _ ↦ by rcases j with _ | j <;> norm_num)
+
+/-- The same run written with the projection `prox ι01`: `x (k + 1) = P_[0,1] (x k + 1)`. -/
+noncomputable def proxRun : ℕ → ℝ
+  | 0 => 1 / 2
+  | k + 1 => prox ι01 (proxRun k - (1 : ℝ) • (-1 : ℝ))
+
+/-- The iterates of `proxRun` lie in `[0, 1]`. -/
+theorem proxRun_mem : ∀ k, proxRun k ∈ Icc (0 : ℝ) 1
+  | 0 => by norm_num [proxRun]
+  | k + 1 => Convex.prox_convexIndicator_mem (convex_Icc 0 1) isClosed_Icc ⟨0, by norm_num⟩ _
 
 /-- The ergodic rate with the dynamic steps `1 / √(k + 1)` for `-x` on `[0, 1]` from `1/2`. -/
 example {N : ℕ} (hN : 0 < N) :=
@@ -2665,8 +2739,8 @@ example {N : ℕ} (hN : 0 < N) :=
     · simp only [hk.ne', ↓reduceIte, smul_eq_mul]
       have : 0 < 1 / √((k : ℝ) + 1) := by positivity
       linarith))
-  (fun k ↦ by positivity) (fun k _ ↦ by simp) (fun k h ↦ by simp at h) (fun _ ↦ by norm_num)
-  ⟨by norm_num, le_rfl⟩ hN
+  (fun k ↦ by positivity) (fun k _ ↦ by simp) (fun k h ↦ by simp at h) ⟨by norm_num, le_rfl⟩ hN
+  (fun _ _ ↦ by norm_num)
 
 /-- `x ↦ x²` is `2`-strongly convex on `[1, 2]`. -/
 theorem sq_strongConvexOn_Icc : StrongConvexOn (Icc 1 2) 2 (fun x : ℝ ↦ x ^ 2) := by
@@ -2675,11 +2749,11 @@ theorem sq_strongConvexOn_Icc : StrongConvexOn (Icc 1 2) 2 (fun x : ℝ ↦ x ^ 
     funext x; simp
   rw [e]; exact convexOn_const 0 (convex_Icc 1 2)
 
-/-- `2 ∈ ∂(x² + ι_[1,2]) 1`. -/
-theorem sq_hasSubgradientAt_Icc_one :
-    HasSubgradientAt ((fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) + convexIndicator (Icc 1 2)) 2 1 :=
-  hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨⟨le_rfl, by norm_num⟩, fun y _ ↦ by
-    rw [Real.inner_apply]; nlinarith [sq_nonneg (y - 1)]⟩
+/-- `2 p ∈ ∂(x² + ι_[1,2]) p` for `p ∈ [1, 2]`. -/
+theorem sq_hasSubgradientAt_Icc12 {p : ℝ} (hp : p ∈ Icc (1 : ℝ) 2) :
+    HasSubgradientAt ((fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) + convexIndicator (Icc 1 2)) (2 * p) p :=
+  hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨hp, fun y _ ↦ by
+    rw [Real.inner_apply]; nlinarith [sq_nonneg (y - p)]⟩
 
 /-- `1` is the nearest point of `[1, 2]` to every `z ≤ 1`. -/
 theorem isProxAt_Icc12_one {z : ℝ} (hz : z ≤ 1) : IsProxAt (convexIndicator (Icc (1 : ℝ) 2)) 1 z :=
@@ -2689,27 +2763,35 @@ theorem isProxAt_Icc12_one {z : ℝ} (hz : z ≤ 1) : IsProxAt (convexIndicator 
         abs_of_nonneg (by linarith [hy.1])]
       linarith [hy.1]⟩
 
-/-- The strongly convex case for `x²` on `[1, 2]` from the minimizer `1`: every step
-`1 - 2 / (k + 1)` leaves `[1, 2]` and is projected back. -/
-example (k : ℕ) := exists_projectedSubgradient_le_and_norm_sub_le_of_strongConvexOn
-  (f := fun y : ℝ ↦ y ^ 2) (C := Icc 1 2) (x := fun _ ↦ 1) (u := fun _ ↦ 2) (G := 2) (σ := 2)
-  (xs := 1) sq_strongConvexOn_Icc two_pos (fun _ ↦ sq_hasSubgradientAt_Icc_one)
-  (fun k ↦ isProxAt_Icc12_one (by
-    simp only [smul_eq_mul]
-    have : 0 ≤ 2 / (2 * ((k : ℝ) + 1)) * 2 := by positivity
-    linarith))
-  (fun _ ↦ by norm_num) ⟨le_rfl, by norm_num⟩
-  (fun y hy ↦ by simp only [mem_ofPred_eq]; nlinarith [hy.1]) k
+/-- The steps of the strongly convex run from `2`: `2 - 4 = -2` and then `1 - 2 / (k + 1)`, all
+projected to `1`. -/
+theorem sqRun_isProxAt (k : ℕ) : IsProxAt (convexIndicator (Icc (1 : ℝ) 2))
+    (if k + 1 = 0 then 2 else 1) ((if k = 0 then 2 else 1) -
+      (2 / (2 * ((k : ℝ) + 1))) • (2 * (if k = 0 then 2 else 1))) := by
+  simp only [k.succ_ne_zero, ↓reduceIte]
+  refine isProxAt_Icc12_one ?_
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num
+  · simp only [hk.ne', ↓reduceIte, smul_eq_mul]
+    have : 0 ≤ 2 / (2 * ((k : ℝ) + 1)) * (2 * 1) := by positivity
+    linarith
+
+/-- The strongly convex case for `x²` on `[1, 2]` (`σ = 2`) from `2`: every step leaves `[1, 2]`
+and is projected back to the minimizer `1`, the best iterate from `x 1` on. -/
+example (k : ℕ) := projectedSubgradient_best_le_and_norm_sub_le_of_strongConvexOn
+  (f := fun y : ℝ ↦ y ^ 2) (C := Icc 1 2) (x := fun k ↦ if k = 0 then 2 else 1)
+  (u := fun k ↦ 2 * (if k = 0 then 2 else 1)) (G := 4) (σ := 2) (xs := 1) sq_strongConvexOn_Icc
+  two_pos (fun k ↦ sq_hasSubgradientAt_Icc12 (by split_ifs <;> norm_num)) sqRun_isProxAt
+  ⟨le_rfl, by norm_num⟩ (fun y hy ↦ by simp only [mem_ofPred_eq]; nlinarith [hy.1]) k
+  (fun n _ ↦ by rcases n with _ | n <;> norm_num) (m := 1)
+  (fun n _ ↦ by rcases n with _ | n <;> norm_num)
 
 /-- The ergodic strongly convex rate for the same run. -/
 example {k : ℕ} (hk : 0 < k) := projectedSubgradient_centerMass_le_of_strongConvexOn
-  (f := fun y : ℝ ↦ y ^ 2) (C := Icc 1 2) (x := fun _ ↦ 1) (u := fun _ ↦ 2) (G := 2) (σ := 2)
-  (y := 2) sq_strongConvexOn_Icc two_pos (fun _ ↦ sq_hasSubgradientAt_Icc_one)
-  (fun k ↦ isProxAt_Icc12_one (by
-    simp only [smul_eq_mul]
-    have : 0 ≤ 2 / (2 * ((k : ℝ) + 1)) * 2 := by positivity
-    linarith))
-  (fun _ ↦ by norm_num) ⟨by norm_num, le_rfl⟩ hk
+  (f := fun y : ℝ ↦ y ^ 2) (C := Icc 1 2) (x := fun k ↦ if k = 0 then 2 else 1)
+  (u := fun k ↦ 2 * (if k = 0 then 2 else 1)) (G := 4) (σ := 2) (y := 2) sq_strongConvexOn_Icc
+  two_pos (fun k ↦ sq_hasSubgradientAt_Icc12 (by split_ifs <;> norm_num)) sqRun_isProxAt
+  ⟨by norm_num, le_rfl⟩ hk (fun n _ ↦ by rcases n with _ | n <;> norm_num)
 
 /-! ### `PrimalDual` -/
 

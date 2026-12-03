@@ -1595,29 +1595,37 @@ Fixed points, monotone operators and first-order methods:
   almost supermartingale); optlib and ReasBook have none.
 - [x] B. the projected subgradient method with Polyak and dynamic steps [Beck, Section 8.2]. Done in
   `ProjectedSubgradient.lean`, for real-valued `f` on a convex `C` with subgradients `u k ∈ ∂(f + ι_C) (x k)` (which
-  contain Beck's `∂f (x k)`; only the values on `C` matter) and the step as the hypothesis
-  `IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)` (a nearest point; no completeness or closedness):
-  the fundamental inequality [Beck, Lemma 8.11] and its strongly convex form; Polyak's step size (any `t k` where
-  `u k = 0`): Fejér monotonicity with respect to the minimizers on `C`, `f (x k) → f⋆`, the best value within
-  `G d(x 0, X⋆) / √N` [Beck, Theorem 8.13], convergence of the iterates to a minimizer in proper spaces for `f`
-  lower semicontinuous on a closed `C` (no convexity of `f`; [Beck, Theorem 8.17]) and weakly in Hilbert spaces for
-  `f` moreover convex on `C`; the dynamic steps `1 / (‖u k‖ √(k + 1))` with the bound
-  `G (‖x 0 - y‖² + 1 + log N) / (2 √N)` for the best value and, for convex `f`, the weighted average
-  [Beck, Theorem 8.28], also for `N = 1`, from bounds for normalized steps and general weights; the strongly convex
-  case with `t k = 2 / (σ (k + 1))`: `2 G² / (σ (k + 1))` for the best value and the average with weights `n`, and
-  `2 G / (σ √(k + 1))` for their distance to the minimizer [Beck, Theorem 8.31] (the ergodic part for `k ≥ 1`,
-  where Beck's weights are defined); constant, diminishing ([Beck, Theorem 8.25]) and normalized steps on `C`. The
-  thirteen `subgradientMethod_*` theorems of `Algorithms.lean` moved here and are now the case `C = univ` of the
-  projected ones, with names and statements unchanged (the step `x k - t k • u k` is its own nearest point in `H`);
-  `Algorithms.lean` keeps the step-size lemmas and the Lipschitz characterization. Witnesses: Polyak's step for
-  `-x` on `[0, 1]`, constant and dynamic steps from `1/2` with active projections, and `x²` on `[1, 2]` with the
-  strongly convex steps, every step projected back. Left out: the `O(1 / √k)` rate for compact `C`
-  [Beck, Theorem 8.30] (its proof needs the tail bounds of [Beck, Lemma 8.27 (b)]; a fixed horizon with a constant
-  step gives the same order), the complexity form [Beck, Theorem 8.18] (a rewriting of the rate), and the convex
-  feasibility problem with the greedy projection algorithm [Beck, Section 8.2.3] (needs the subdifferential of
-  `max_i d_{S_i}`; alternating projections are in `BestApproximation.lean`). Mathlib has no subgradient method; no
-  open PR (searched 2026-12-03 for subgradient method, projected subgradient, Polyak step, projected gradient,
-  subgradient; only #45868 and #39168 on subgradients); optlib has the unconstrained method only, ReasBook none.
+  contain Beck's `∂f (x k)`; only the values on `C` matter) and the step as the hypothesis `IsProxAt (convexIndicator
+  C) (x (k + 1)) (x k - t k • u k)` (a nearest point; no completeness or closedness): the fundamental inequality
+  [Beck, Lemma 8.11] and its strongly convex form; Polyak's step size (any `t k` where `u k = 0`): Fejér monotonicity
+  with respect to the minimizers on `C`, `f (x k) → f⋆`, the best value within `G d(x 0, X⋆) / √N` [Beck, Theorem
+  8.13], convergence of the iterates to a minimizer in proper spaces for `f` lower semicontinuous on a closed `C` (no
+  convexity of `f`; [Beck, Theorem 8.17]) and weakly in Hilbert spaces for `f` moreover convex on `C`; the dynamic
+  steps `1 / (‖u k‖ √(k + 1))` with the bound `G (‖x 0 - y‖² + 1 + log N) / (2 √N)` for the best value and, for convex
+  `f`, the weighted average [Beck, Theorem 8.28], also for `N = 1`, from bounds for normalized steps and general
+  weights; the strongly convex case with `t k = 2 / (σ (k + 1))`: `2 G² / (σ (k + 1))` for the best value and the
+  average with weights `n`, and `2 G / (σ √(k + 1))` for their distance to the minimizer [Beck, Theorem 8.31] (the
+  ergodic part for `k ≥ 1`, where Beck's weights are defined); constant, diminishing ([Beck, Theorem 8.25]) and
+  normalized steps on `C`. The thirteen `subgradientMethod_*` theorems of `Algorithms.lean` moved here and are now the
+  case `C = univ` of the projected ones, with names and statements unchanged (the step `x k - t k • u k` is its own
+  nearest point in `H`); `Algorithms.lean` keeps the step-size lemmas and the Lipschitz characterization. The
+  finite-horizon bounds hold for every best iterate (`∀ k < N, f (x m) ≤ f (x k)`) with `‖u k‖ ≤ G` only up to the
+  horizon ([Beck, Remark 8.14]); the `∃ k < N` forms of the unconstrained method follow through
+  `exists_forall_le_of_pos`. Witnesses: Polyak's step for `-x` on `[0, 1]` and, with active projections, for `-a` on
+  `{a + b ≤ 1, b ≥ 0}` in `ℝ²` from `(0, 1)` (in one dimension Polyak's step never leaves `C`); constant and dynamic
+  steps from `1/2` with active projections, also with iterates written as `prox ι01`; `x²` on `[1, 2]` from `2` with
+  the strongly convex steps, every step projected back. Reviewed (Claude): no wrong statement; acted on all findings
+  (non-degenerate and two-dimensional witnesses, best-iterate form, `G` up to the horizon, citations of the bounded
+  basic inequality to the proof of [Beck, Theorem 8.25], names, the `prox` route, Beck's exact hypotheses of Theorem
+  8.25 for the best value, a shared Jensen step, Mathlib's Gauss sum; Mathlib has no quadratic growth lemma for
+  strongly convex functions, so `StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn` stays). Left out: the `O(1 / √k)`
+  rate for compact `C` [Beck, Theorem 8.30] (its proof needs the tail bounds of [Beck, Lemma 8.27 (b)]; a fixed
+  horizon with a constant step gives the same order), the complexity form [Beck, Theorem 8.18] (a rewriting of the
+  rate), and the convex feasibility problem with the greedy projection algorithm [Beck, Section 8.2.3] (needs the
+  subdifferential of `max_i d_{S_i}`; alternating projections are in `BestApproximation.lean`). Mathlib has no
+  subgradient method; no open PR (searched 2026-12-03 for subgradient method, projected subgradient, Polyak step,
+  projected gradient, subgradient; only #45868 and #39168 on subgradients); optlib has the unconstrained method only,
+  ReasBook none.
 - [ ] C. the conditional gradient (Frank–Wolfe) method [Beck, Chapter 13]
 - [ ] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
   [R, Section 24]

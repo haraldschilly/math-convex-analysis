@@ -33,8 +33,9 @@ Robbins–Siegmund lemma [RobbinsSiegmund1971], and almost sure convergence of t
   `E[V (k + 1) | ℱ k] ≤ (1 + a k) V k + b k - c k`, `∑ a k < ∞` and `∑ b k < ∞`; almost surely
   `V k` converges and `∑ c k < ∞`.
 * **Convex objectives** (`ConvexAnalysis.IsSGDSeq.two_mul_sum_mul_integral_sub_le`, the stochastic
-  version of `ConvexAnalysis.subgradientMethod_le`): for subgradients `u k ∈ ∂f (x k)`, directions
-  unbiased in the scalar form `⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]` and total second
+  version of `ConvexAnalysis.subgradientMethod_le` in `ProjectedSubgradient.lean`): for subgradients
+  `u k ∈ ∂f (x k)`, directions unbiased in the scalar form
+  `⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]` and total second
   moments `E ‖g k‖² ≤ G²`,
   `2 ∑_{k < N} α k (E f (x k) - f x⋆) ≤ E ‖x 0 - x⋆‖² + G² ∑_{k < N} α k²`; the best iterate
   (`ConvexAnalysis.IsSGDSeq.exists_integral_sub_le`) and the weighted average
@@ -446,9 +447,10 @@ theorem integrable_comp_and_integral_sub_le [MeasurableSpace H] [BorelSpace H]
     _ = _ := integral_condExp (ℱ.le k)
 
 /-- **The stochastic subgradient method in expectation**, the stochastic version of
-`ConvexAnalysis.subgradientMethod_le` ([NJLS, (2.14)][NemirovskiJuditskyLanShapiro2009] with
-`i = 1`, there for the projected method on a compact set): for a measurable `f` with a minimizer
-`x⋆`, steps `α k ≥ 0`, subgradients `u k ω ∈ ∂f (x k ω)`, directions with
+`ConvexAnalysis.subgradientMethod_le` in `ProjectedSubgradient.lean`
+([NJLS, (2.14)][NemirovskiJuditskyLanShapiro2009] with `i = 1`, there for the projected method on
+a compact set): for a measurable `f` with a minimizer `x⋆`, steps `α k ≥ 0`, subgradients
+`u k ω ∈ ∂f (x k ω)`, directions with
 `⟪u k, x k - x⋆⟫ ≤ E[⟪g k, x k - x⋆⟫ | ℱ k]` and total second moments `E ‖g k‖² ≤ G²`,
 `2 ∑_{k < N} α k (E f (x k) - f x⋆) ≤ E ‖x 0 - x⋆‖² + G² ∑_{k < N} α k²`. -/
 theorem two_mul_sum_mul_integral_sub_le [MeasurableSpace H] [BorelSpace H]
