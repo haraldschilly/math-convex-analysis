@@ -78,11 +78,15 @@ without it. Constant steps `γ < 2 / L` are Armijo steps with `c₁ = 1 - γ L /
 `ConvexAnalysis.summable_norm_sq_of_armijoCondition`, and `ConvexAnalysis.gradientDescent_rate`
 and `ConvexAnalysis.gradientDescent_rate_of_mul_lt_two` give the rates of constant steps. The
 rates of steepest descent with exact line searches, on quadratics [NW, Theorem 3.3][NW] and near
-a nondegenerate minimizer [NW, Theorem 3.4][NW], are not formalized.
+a nondegenerate minimizer [NW, Theorem 3.4][NW], linear rates under the Polyak–Łojasiewicz
+inequality and the Goldstein conditions are in `LineSearchRates.lean`; Newton's method with unit
+steps and with Hessian modification in `NewtonLineSearch.lean`.
 
 Mathlib has no line search, Armijo or Wolfe conditions and no Zoutendijk theorem, and no open
 Mathlib PR proposes them (searched on 2026-12-02 for Wolfe, Armijo, line search, Zoutendijk,
-steepest descent, descent direction). optlib and ReasBook have no line search either.
+steepest descent, descent direction). optlib has no line search; ReasBook's formalization of
+Sun and Yuan's book (see `LineSearchRates.lean`) treats line searches in its Chapter 2, on
+`Fin n → ℝ`.
 
 ## References
 

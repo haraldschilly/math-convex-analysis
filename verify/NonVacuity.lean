@@ -178,14 +178,25 @@ for `cos` and for the unbounded `1 - x`; the Leray–Schauder alternative
 where the step `1` is rejected (`backtrack_armijo_sq_one`), in `steepestDescent_armijo_summable`,
 `steepestDescent_armijo_rate` and `steepestDescent_armijo_rate_of_le`; Zoutendijk's theorem with
 the angle condition, `tendsto_gradient_of_wolfeConditions`, for the Wolfe steps `1/2` and the
-iterates `2⁻ᵏ`),
+iterates `2⁻ᵏ`), `LineSearchRates` (`quadratic_steepestDescent_rate` for `Q = diag (1, 3)` on
+`ℝ²` with the zigzag iterates `2⁻ᵏ (1, (-1)ᵏ / 3)`, which attain the rate `1/4`;
+`steepestDescent_armijo_linear_rate_of_strongConvexOn` with backtracking and
+`steepestDescent_exact_linear_rate_of_strongConvexOn` for `x²`; a Goldstein step,
+`exists_goldsteinConditions` and `tendsto_gradient_of_goldsteinConditions` for `x²`;
+`steepestDescent_exact_eventually_sub_le` for `x² / 2 + x⁴ / 4`),
 `LinearProgramming`
 (`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
 `MoreauEnvelope` (`ConvexFun.lipschitzWith_gradient_moreauEnvelope`), `Nash`
-(`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NonlinearProgramming` (with
+(`IsNashEquilibrium.expectedPayoff_update_single_eq`), `NewtonLineSearch` (`newton_quadratic`
+and `norm_apply_newtonSeq_succ_le` for `x² / 2 + x⁴ / 4` from `1/4`; the unit step for
+`x² / 2 - x⁴ / 4` and Newton's directions at `2^(-(k + 1))`: eventually admissible in
+`eventually_armijoCondition_one` (`c₁ = 1/4`), `eventually_strongWolfeConditions_one` and
+`eventually_goldsteinConditions_one`, never admissible for `c₁ = 1/2`
+(`not_armijoCondition_half_nqDir`); `modifiedNewton_tendsto_gradient_of_wolfeConditions` for
+`x²`), `NonlinearProgramming` (with
 [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`; [NW, Example 12.9], whose Hessian of
 the Lagrangian is indefinite; an affine constraint with a Slater point; `x ≥ 0` written twice
 (MFCQ but not LICQ, a segment of multipliers); the cusp of [NW, Section 12.6] (Abadie but no other
@@ -4576,6 +4587,390 @@ example : ((fun k ↦ dmA (k + 1) • e0 - 0) =o[atTop] fun k ↦ dmA k • e0 -
   ext i; fin_cases i <;> simp [dmB, inner_euclidean_two, norm_e1]
 
 end QuasiNewton
+
+/-! ### Rates of line search methods -/
+
+section LineSearchRates
+
+open Asymptotics Topology
+open scoped InnerProductSpace
+open InnerProductSpace (rankOne)
+
+/-- The unit vector `e₁ = (0, 1)` of `ℝ²`. -/
+abbrev ke : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
+
+/-- The matrix `Q = diag (1, 3)` on `ℝ²`, as `id + 2 e₁ e₁ᵀ`. -/
+def kQ : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  ContinuousLinearMap.id ℝ _ + (2 : ℝ) • rankOne ℝ ke ke
+
+/-- The coordinates of `Q z`: `(z₀, 3 z₁)`. -/
+theorem kQ_apply (z : EuclideanSpace ℝ (Fin 2)) : kQ z 0 = z 0 ∧ kQ z 1 = 3 * z 1 :=
+  ⟨by simp [kQ, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left],
+    by simp [kQ, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left]; ring⟩
+
+/-- `⟪Q u, v⟫ = u₀ v₀ + 3 u₁ v₁`. -/
+theorem inner_kQ (u v : EuclideanSpace ℝ (Fin 2)) : ⟪kQ u, v⟫_ℝ = u 0 * v 0 + 3 * u 1 * v 1 := by
+  rw [inner_euclidean_two, (kQ_apply u).1, (kQ_apply u).2]
+
+/-- `Q` is symmetric. -/
+theorem kQ_isSymmetric :
+    (kQ : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric :=
+  fun u v ↦ by
+    simp only [ContinuousLinearMap.coe_coe]
+    rw [inner_kQ, real_inner_comm, inner_kQ]
+    ring
+
+/-- `‖z‖² ≤ ⟪Q z, z⟫`. -/
+theorem kQ_lower (z : EuclideanSpace ℝ (Fin 2)) : 1 * ‖z‖ ^ 2 ≤ ⟪kQ z, z⟫_ℝ := by
+  rw [inner_kQ, norm_sq_euclidean_two]
+  nlinarith [sq_nonneg (z 1)]
+
+/-- `⟪Q z, z⟫ ≤ 3 ‖z‖²`. -/
+theorem kQ_upper (z : EuclideanSpace ℝ (Fin 2)) : ⟪kQ z, z⟫_ℝ ≤ 3 * ‖z‖ ^ 2 := by
+  rw [inner_kQ, norm_sq_euclidean_two]
+  nlinarith [sq_nonneg (z 0)]
+
+/-- The quadratic `f z = ⟪Q z, z⟫ / 2 = (z₀² + 3 z₁²) / 2`. -/
+def kf (z : EuclideanSpace ℝ (Fin 2)) : ℝ := ⟪kQ z, z⟫_ℝ / 2 - ⟪(0 : EuclideanSpace ℝ (Fin 2)), z⟫_ℝ
+
+/-- The zigzag iterates `2⁻ᵏ (1, (-1)ᵏ / 3)` of steepest descent with exact line searches. -/
+def kx (k : ℕ) : EuclideanSpace ℝ (Fin 2) := !₂[(1 / 2) ^ k, (1 / 2) ^ k * (-1) ^ k / 3]
+
+/-- The coordinates of the iterates. -/
+theorem kx_apply (k : ℕ) : kx k 0 = (1 / 2) ^ k ∧ kx k 1 = (1 / 2) ^ k * (-1) ^ k / 3 := by
+  simp [kx]
+
+/-- `((-1)ᵏ)² = 1`. -/
+theorem neg_one_pow_sq (k : ℕ) : ((-1 : ℝ) ^ k) ^ 2 = 1 := by
+  rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+
+/-- The exact step from `kx k` is `1/2`. -/
+theorem kx_step (k : ℕ) : ‖kQ (kx k) - 0‖ ^ 2 / ⟪kQ (kQ (kx k) - 0), kQ (kx k) - 0⟫_ℝ = 1 / 2 := by
+  have hσ := neg_one_pow_sq k
+  have hs : 0 < ((1 : ℝ) / 2) ^ k := by positivity
+  rw [sub_zero, norm_sq_euclidean_two, inner_kQ, (kQ_apply _).1, (kQ_apply _).2, (kx_apply k).1,
+    (kx_apply k).2]
+  have hd : (1 / 2 : ℝ) ^ k * (1 / 2) ^ k + 3 * (3 * ((1 / 2) ^ k * (-1) ^ k / 3)) *
+      (3 * ((1 / 2) ^ k * (-1) ^ k / 3)) ≠ 0 :=
+    ne_of_gt (by nlinarith [mul_pos hs hs, sq_nonneg ((1 / 2 : ℝ) ^ k * (-1) ^ k)])
+  rw [div_eq_iff hd]
+  linear_combination (-(1 / 2) * ((1 / 2) ^ k) ^ 2) * hσ
+
+/-- The iterates are the exact line search steps (3.26) of NW. -/
+theorem kx_succ (k : ℕ) : kx (k + 1) = kx k - (‖kQ (kx k) - 0‖ ^ 2 /
+    ⟪kQ (kQ (kx k) - 0), kQ (kx k) - 0⟫_ℝ) • (kQ (kx k) - 0) := by
+  rw [kx_step, sub_zero]
+  ext i
+  fin_cases i
+  · simp [(kQ_apply _).1, kx, pow_succ]
+    ring
+  · simp [(kQ_apply _).2, kx, pow_succ]
+    ring
+
+/-- `f (x k) = 2/3 · 4⁻ᵏ`. -/
+theorem kf_kx (k : ℕ) : kf (kx k) = 2 / 3 * (1 / 4) ^ k := by
+  have hσ := neg_one_pow_sq k
+  rw [kf, inner_kQ, (kx_apply k).1, (kx_apply k).2, inner_zero_left, sub_zero,
+    show (1 / 4 : ℝ) ^ k = ((1 / 2) ^ k) ^ 2 by rw [← pow_mul, mul_comm, pow_mul]; norm_num]
+  linear_combination (((1 / 2) ^ k) ^ 2 / 6) * hσ
+
+/-- **Steepest descent with exact line searches on `Q = diag (1, 3)` attains the rate of
+[NW, Theorem 3.3]**: the zigzag iterates `2⁻ᵏ (1, (-1)ᵏ / 3)` are exact line search steps, the
+theorem gives `f (x N) ≤ ((3 - 1) / (3 + 1))^(2 N) f (x 0) = 4⁻ᴺ f (x 0)`, and this holds with
+equality. -/
+example (N : ℕ) : kf (kx N) - kf 0 ≤ ((3 - 1) / (3 + 1)) ^ (2 * N) * (kf (kx 0) - kf 0) ∧
+    kf (kx N) = ((3 - 1) / (3 + 1)) ^ (2 * N) * kf (kx 0) := by
+  have hx : ∀ k, ∀ t : ℝ, 0 ≤ t → kf (kx (k + 1)) ≤ kf (kx k - t • (kQ (kx k) - 0)) :=
+    fun k t _ ↦ by
+      rw [kx_succ]
+      exact quadratic_le_sub_smul kQ_isSymmetric (fun z ↦ rfl) one_pos kQ_lower (kx k) t
+  refine ⟨(quadratic_steepestDescent_rate (f := kf) kQ_isSymmetric (fun z ↦ rfl) one_pos
+    kQ_lower kQ_upper (map_zero kQ) hx N).1, ?_⟩
+  rw [kf_kx, kf_kx, pow_mul]
+  norm_num
+  ring
+
+/-- **Linear rate of steepest descent with Armijo backtracking** for the `2`-strongly convex `x²`
+with `L = 2`, `c₁ = 1/2`, trial step `1`, `β = 1/3`: the factor is
+`1 - 2 · 1/2 · 2 · min 1 (1/6) = 2/3`. -/
+example (x₀ : ℝ) (N : ℕ) : sdArmijo x₀ N ^ 2 - 0 ^ 2 ≤
+    (1 - 2 * (1 / 2) * 2 * min 1 (2 * (1 / 3) * (1 - 1 / 2) / 2)) ^ N *
+      (sdArmijo x₀ 0 ^ 2 - 0 ^ 2) :=
+  steepestDescent_armijo_linear_rate_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (L := 2) sq_strongConvex (by norm_num) sq_hasGradientAt (by norm_num)
+    two_mul_lipschitz (c₁ := 1 / 2) (by norm_num) (by norm_num) (τ := 1) (β := 1 / 3) one_pos
+    (by norm_num) (by norm_num) (σ := fun _ ↦ 1) (fun _ ↦ min_le_left _ _) (fun _ ↦ rfl)
+    (fun _ ↦ rfl) isMinOn_sq N
+
+/-- The sequence `x₀, 0, 0, …`: one exact line search step for `x²` or `x² / 2 + x⁴ / 4`. -/
+def oneStep (x₀ : ℝ) (k : ℕ) : ℝ := if k = 0 then x₀ else 0
+
+/-- **Linear rate of steepest descent with exact line searches** for `x²`: the exact step reaches
+the minimizer, and the factor `1 - μ / L` is `0`. -/
+example (x₀ : ℝ) (N : ℕ) := steepestDescent_exact_linear_rate_of_strongConvexOn
+    (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (x := oneStep x₀) sq_strongConvex
+    (by norm_num) sq_hasGradientAt (by norm_num) two_mul_lipschitz
+    (fun k t _ ↦ by simp [oneStep]; positivity)
+    isMinOn_sq N
+
+/-- The exact minimizer `0` of `x²` along `-1` from `1` (step `1`) satisfies the Goldstein
+conditions with `c = 1/4` ([NW, Exercise 3.4]). -/
+theorem sq_goldstein :
+    GoldsteinConditions (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (1 / 4) 1 (-1) 1 := by
+  refine ⟨?_, ?_⟩ <;> simp only [ArmijoCondition, inner_real, smul_eq_mul] <;> norm_num
+
+/-- **Existence of Goldstein steps** for `x²` from `1` along `-1`, on the Armijo line. -/
+example : ∃ α > 0, GoldsteinConditions (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (1 / 4) 1 (-1) α ∧
+    (1 + α • (-1 : ℝ)) ^ 2 = 1 ^ 2 + 1 / 4 * α * ⟪2 * (1 : ℝ), -1⟫_ℝ :=
+  exists_goldsteinConditions (sq_hasGradientAt 1) (by fun_prop)
+    ⟨0, by rintro _ ⟨t, -, rfl⟩; positivity⟩ (by norm_num) (by norm_num)
+    (by rw [inner_real]; norm_num)
+
+/-- Goldstein steps `1/2` along `p k = -x k` for `x²` from `1` (iterates `2⁻ᵏ`, `c = 1/4`, on the
+boundary of the first condition): Zoutendijk's theorem with the angle condition, `δ = 1`. -/
+example := tendsto_gradient_of_goldsteinConditions (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (s := univ) (L := 2) convex_univ
+    (fun y _ ↦ (sq_hasGradientAt y).hasGradientWithinAt) (fun y _ z _ ↦ two_mul_lipschitz y z)
+    (x := fun k ↦ (1 / 2 : ℝ) ^ k) (p := fun k ↦ -(1 / 2 : ℝ) ^ k) (α := fun _ ↦ 1 / 2)
+    (c := 1 / 4) (δ := 1) (subset_univ _)
+    (fun k ↦ by simp only [smul_eq_mul]; ring) (fun _ ↦ by norm_num)
+    (fun k ↦ by rw [inner_real]; have := pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k; nlinarith)
+    (fun k ↦ by
+      have := pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k
+      refine ⟨?_, ?_⟩ <;> simp only [ArmijoCondition, inner_real, smul_eq_mul] <;> nlinarith)
+    (by norm_num) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩ one_pos (fun k ↦ by
+      rw [inner_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg,
+        abs_of_pos (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k),
+        abs_of_pos (by positivity : (0 : ℝ) < 2 * (1 / 2) ^ k)]
+      nlinarith)
+
+/-- The gradient `x + x³` of `x² / 2 + x⁴ / 4`. -/
+theorem quartic_hasGradientAt (y : ℝ) :
+    HasGradientAt (fun x : ℝ ↦ x ^ 2 / 2 + x ^ 4 / 4) (y + y ^ 3) y := by
+  have h : HasDerivAt (fun x : ℝ ↦ x ^ 2 / 2 + x ^ 4 / 4) (y + y ^ 3) y := by
+    convert ((hasDerivAt_pow 2 y).div_const 2).add ((hasDerivAt_pow 4 y).div_const 4) using 1
+    push_cast
+    ring
+  exact h.hasGradientAt'
+
+/-- `x + x³` has the strict derivative `1` at `0`. -/
+theorem quartic_hasStrictFDerivAt :
+    HasStrictFDerivAt (fun x : ℝ ↦ x + x ^ 3) (ContinuousLinearMap.id ℝ ℝ) 0 := by
+  have h : HasStrictDerivAt (fun x : ℝ ↦ x + x ^ 3) 1 0 := by
+    have h0 := (hasStrictDerivAt_id (0 : ℝ)).add (hasStrictDerivAt_pow 3 (0 : ℝ))
+    norm_num at h0
+    exact h0
+  convert h.hasStrictFDerivAt
+  ext
+  simp
+
+/-- **Steepest descent with exact line searches near a nondegenerate minimizer** [NW, Theorem 3.4]
+for `x² / 2 + x⁴ / 4` (Hessian `1` at `0`, `m = M = 1`, here `r = 1/2`): in one dimension the
+exact step from `1` reaches the minimizer `0`. -/
+example := steepestDescent_exact_eventually_sub_le (f := fun x : ℝ ↦ x ^ 2 / 2 + x ^ 4 / 4)
+    (f' := fun x ↦ x + x ^ 3) (x := oneStep 1) (Eventually.of_forall quartic_hasGradientAt)
+    quartic_hasStrictFDerivAt (fun _ _ ↦ rfl) (m := 1) (M := 1) one_pos
+    (fun z ↦ by simp) (fun z ↦ by simp)
+    (by norm_num)
+    (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ by
+      simp [oneStep, Nat.one_le_iff_ne_zero.1 hk])
+    (fun k t _ ↦ by simp [oneStep]; positivity)
+    (r := 1 / 2) (by norm_num)
+
+end LineSearchRates
+
+/-! ### Newton's method in line search methods -/
+
+section NewtonLineSearch
+
+open Asymptotics Topology
+open scoped InnerProductSpace
+
+/-- The Hessian `1 + 3 x²` of `x² / 2 + x⁴ / 4`, as a continuous linear map. -/
+def quarticHess (x : ℝ) : ℝ →L[ℝ] ℝ := (1 + 3 * x ^ 2) • ContinuousLinearMap.id ℝ ℝ
+
+/-- The derivative of the gradient `x + x³` is the Hessian `1 + 3 x²`. -/
+theorem quartic_hasFDerivAt (x : ℝ) :
+    HasFDerivAt (fun x : ℝ ↦ x + x ^ 3) (quarticHess x) x := by
+  have h : HasDerivAt (fun x : ℝ ↦ x + x ^ 3) (1 + 3 * x ^ 2) x := by
+    convert (hasDerivAt_id' x).add (hasDerivAt_pow 3 x) using 1
+  convert h.hasFDerivAt
+  ext
+  simp [quarticHess]
+
+/-- The Hessian at `0` is the identity. -/
+theorem quarticHess_zero : quarticHess 0 = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp [quarticHess]
+
+/-- The Hessian is `3/2`-Lipschitz on `[-1/4, 1/4]`. -/
+theorem quarticHess_lipschitz {x y : ℝ} (hx : x ∈ Metric.closedBall 0 (1 / 4))
+    (hy : y ∈ Metric.closedBall 0 (1 / 4)) : ‖quarticHess x - quarticHess y‖ ≤ 3 / 2 * ‖x - y‖ := by
+  rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_le] at hx hy
+  have e : quarticHess x - quarticHess y =
+      (3 * (x + y) * (x - y)) • ContinuousLinearMap.id ℝ ℝ := by
+    ext
+    simp [quarticHess]
+    ring
+  rw [e, norm_smul]
+  refine (mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)).trans ?_
+  rw [mul_one, norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_pos (by norm_num : (0 : ℝ) < 3)]
+  have : |x + y| ≤ 1 / 2 := abs_le.2 ⟨by linarith, by linarith⟩
+  nlinarith [abs_nonneg (x - y), abs_nonneg (x + y)]
+
+/-- **Local quadratic convergence of Newton's method** [NW, Theorem 3.5] for `x² / 2 + x⁴ / 4`
+(gradient `x + x³`, Hessian `1 + 3 x²`, `β = 1`, `L = 3/2` on `[-1/4, 1/4]`, `β L ρ = 3/8`), from
+`x₀ = 1/4`: the iterates converge to `0` with `|x (k + 1)| ≤ 3/2 |x k|²`, and the gradients with
+`|f' (x (k + 1))| ≤ 3 |f' (x k)|²`. -/
+example := newton_quadratic (f' := fun x : ℝ ↦ x + x ^ 3) (A := quarticHess) (xs := 0)
+    (x₀ := 1 / 4) (ρ := 1 / 4) (β := 1) (L := 3 / 2) (by norm_num)
+    (by rw [quarticHess_zero]; exact ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩)
+    (by rw [quarticHess_zero, ContinuousLinearMap.inverse_id]; exact ContinuousLinearMap.norm_id_le)
+    (by norm_num) (fun x _ ↦ quartic_hasFDerivAt x) (fun x hx y hy ↦ quarticHess_lipschitz hx hy)
+    (by norm_num) (by norm_num)
+
+example (k : ℕ) := norm_apply_newtonSeq_succ_le (f' := fun x : ℝ ↦ x + x ^ 3) (A := quarticHess)
+    (xs := 0) (x₀ := 1 / 4) (ρ := 1 / 4) (β := 1) (L := 3 / 2) (by norm_num)
+    (by rw [quarticHess_zero]; exact ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩)
+    (by rw [quarticHess_zero, ContinuousLinearMap.inverse_id]; exact ContinuousLinearMap.norm_id_le)
+    (by norm_num) (fun x _ ↦ quartic_hasFDerivAt x) (fun x hx y hy ↦ quarticHess_lipschitz hx hy)
+    (by norm_num) (by norm_num) k
+
+/-- Newton's direction `-(x - x³) / (1 - 3 x²)` for `x² / 2 - x⁴ / 4`. -/
+def nqDir (x : ℝ) : ℝ := -(x - x ^ 3) / (1 - 3 * x ^ 2)
+
+/-- **The unit Newton step violates the Armijo condition with `c₁ = 1/2`** for
+`f x = x² / 2 - x⁴ / 4` at every `x ∈ (0, 1/2]`, although `0` is a nondegenerate minimizer: NW's
+Theorem 3.6 allows `c₁ ≤ 1/2`, but `c₁ < 1/2` is needed. Here
+`f (x + p) - f x - ⟪f' x, p⟫ / 2 = -p³ (x + p / 4) > 0`. -/
+theorem not_armijoCondition_half_nqDir {x : ℝ} (hx0 : 0 < x) (hx : x ≤ 1 / 2) :
+    ¬ ArmijoCondition (fun y : ℝ ↦ y ^ 2 / 2 - y ^ 4 / 4) (fun y ↦ y - y ^ 3) (1 / 2) x
+      (nqDir x) 1 := by
+  set p := nqDir x
+  have hD : 0 < 1 - 3 * x ^ 2 := by nlinarith
+  have hD' : 1 - 3 * x ^ 2 ≠ 0 := hD.ne'
+  have hp : (x - x ^ 3) + (1 - 3 * x ^ 2) * p = 0 := by
+    simp only [p, nqDir]
+    rw [mul_div_cancel₀ _ hD']
+    ring
+  have hx1 : 0 < x - x ^ 3 := by nlinarith
+  have hpneg : p < 0 := by nlinarith
+  have h4 : 0 < 4 * x + p := by
+    have : (1 - 3 * x ^ 2) * (4 * x + p) = x * (3 - 11 * x ^ 2) := by linear_combination hp
+    have : 0 < x * (3 - 11 * x ^ 2) := mul_pos hx0 (by nlinarith)
+    nlinarith
+  intro h
+  simp only [ArmijoCondition, inner_real, smul_eq_mul, one_mul, mul_one] at h
+  have e : (x + p) ^ 2 / 2 - (x + p) ^ 4 / 4 - (x ^ 2 / 2 - x ^ 4 / 4 + 1 / 2 * ((x - x ^ 3) * p)) =
+      (-p) ^ 3 * (4 * x + p) / 4 + p / 2 * ((x - x ^ 3) + (1 - 3 * x ^ 2) * p) := by ring
+  rw [hp, mul_zero, add_zero] at e
+  have : 0 < (-p) ^ 3 * (4 * x + p) := mul_pos (pow_pos (by linarith) 3) h4
+  linarith
+
+/-- The gradient `x - x³` of `x² / 2 - x⁴ / 4`. -/
+theorem negQuartic_hasGradientAt (y : ℝ) :
+    HasGradientAt (fun x : ℝ ↦ x ^ 2 / 2 - x ^ 4 / 4) (y - y ^ 3) y := by
+  have h : HasDerivAt (fun x : ℝ ↦ x ^ 2 / 2 - x ^ 4 / 4) (y - y ^ 3) y := by
+    convert ((hasDerivAt_pow 2 y).div_const 2).sub ((hasDerivAt_pow 4 y).div_const 4) using 1
+    push_cast
+    ring
+  exact h.hasGradientAt'
+
+/-- `x - x³` has the strict derivative `1` at `0`. -/
+theorem negQuartic_hasStrictFDerivAt :
+    HasStrictFDerivAt (fun x : ℝ ↦ x - x ^ 3) (ContinuousLinearMap.id ℝ ℝ) 0 := by
+  have h : HasStrictDerivAt (fun x : ℝ ↦ x - x ^ 3) 1 0 := by
+    have h0 := (hasStrictDerivAt_id (0 : ℝ)).sub (hasStrictDerivAt_pow 3 (0 : ℝ))
+    norm_num at h0
+    exact h0
+  convert h.hasStrictFDerivAt
+  ext
+  simp
+
+/-- The points `2^(-(k + 1))`. -/
+def nqSeq (k : ℕ) : ℝ := (1 / 2) ^ (k + 1)
+
+/-- The points `2^(-(k + 1))` are positive. -/
+theorem nqSeq_pos (k : ℕ) : 0 < nqSeq k := by unfold nqSeq; positivity
+
+/-- The points `2^(-(k + 1))` are at most `1/2`. -/
+theorem nqSeq_le (k : ℕ) : nqSeq k ≤ 1 / 2 := by
+  unfold nqSeq
+  rw [pow_succ]
+  have : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  nlinarith
+
+/-- The points `2^(-(k + 1))` tend to `0`. -/
+theorem tendsto_nqSeq : Tendsto nqSeq atTop (𝓝 0) := by
+  have := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  exact this.comp (tendsto_add_atTop_nat 1)
+
+/-- Newton's directions for `x² / 2 - x⁴ / 4` satisfy NW's (3.35) along `2^(-(k + 1))`:
+`f' x + p = 3 x² p`. -/
+theorem isLittleO_nqDir : (fun k ↦ (nqSeq k - nqSeq k ^ 3) + ContinuousLinearMap.id ℝ ℝ
+    (nqDir (nqSeq k))) =o[atTop] fun k ↦ nqDir (nqSeq k) := by
+  have e : (fun k ↦ (nqSeq k - nqSeq k ^ 3) + ContinuousLinearMap.id ℝ ℝ (nqDir (nqSeq k))) =
+      fun k ↦ (3 * nqSeq k ^ 2) • nqDir (nqSeq k) := by
+    funext k
+    have hD : 1 - 3 * nqSeq k ^ 2 ≠ 0 := by nlinarith [nqSeq_le k, nqSeq_pos k]
+    simp only [ContinuousLinearMap.id_apply, nqDir, smul_eq_mul]
+    rw [eq_comm, ← sub_eq_zero]
+    have e2 : 3 * nqSeq k ^ 2 * (-(nqSeq k - nqSeq k ^ 3) / (1 - 3 * nqSeq k ^ 2)) -
+        (nqSeq k - nqSeq k ^ 3 + -(nqSeq k - nqSeq k ^ 3) / (1 - 3 * nqSeq k ^ 2)) =
+        (nqSeq k - nqSeq k ^ 3) * ((1 - 3 * nqSeq k ^ 2) *
+          ((1 - 3 * nqSeq k ^ 2)⁻¹) - 1) := by
+      rw [div_eq_mul_inv]
+      ring
+    rw [e2, mul_inv_cancel₀ hD, sub_self, mul_zero]
+  rw [e]
+  have h3 : Tendsto (fun k ↦ 3 * nqSeq k ^ 2) atTop (𝓝 0) := by
+    simpa using (tendsto_nqSeq.pow 2).const_mul 3
+  have h4 : (fun k ↦ 3 * nqSeq k ^ 2) =o[atTop] (fun _ ↦ (1 : ℝ)) := (isLittleO_one_iff ℝ).2 h3
+  simpa using h4.smul_isBigO (isBigO_refl (fun k ↦ nqDir (nqSeq k)) atTop)
+
+/-- **The unit step is eventually admissible for `c₁ < 1/2`** [NW, Theorem 3.6 (i)], for
+`x² / 2 - x⁴ / 4` and Newton's directions along `2^(-(k + 1)) → 0`, with `c₁ = 1/4`; for
+`c₁ = 1/2` it is admissible at no point (`not_armijoCondition_half_nqDir`). -/
+example : (∀ᶠ k in atTop, ArmijoCondition (fun y : ℝ ↦ y ^ 2 / 2 - y ^ 4 / 4) (fun y ↦ y - y ^ 3)
+      (1 / 4) (nqSeq k) (nqDir (nqSeq k)) 1) ∧
+    ∀ k, ¬ ArmijoCondition (fun y : ℝ ↦ y ^ 2 / 2 - y ^ 4 / 4) (fun y ↦ y - y ^ 3) (1 / 2)
+      (nqSeq k) (nqDir (nqSeq k)) 1 :=
+  ⟨eventually_armijoCondition_one (Eventually.of_forall negQuartic_hasGradientAt)
+    negQuartic_hasStrictFDerivAt one_pos (fun z ↦ by simp) (by norm_num) tendsto_nqSeq
+    isLittleO_nqDir (by norm_num) (by norm_num),
+    fun k ↦ not_armijoCondition_half_nqDir (nqSeq_pos k) (nqSeq_le k)⟩
+
+/-- The strong Wolfe and Goldstein conditions for the unit step, eventually, in the same example
+(`c₁ = c = 1/4`, `c₂ = 1/2`). -/
+example : (∀ᶠ k in atTop, StrongWolfeConditions (fun y : ℝ ↦ y ^ 2 / 2 - y ^ 4 / 4)
+      (fun y ↦ y - y ^ 3) (1 / 4) (1 / 2) (nqSeq k) (nqDir (nqSeq k)) 1) ∧
+    ∀ᶠ k in atTop, GoldsteinConditions (fun y : ℝ ↦ y ^ 2 / 2 - y ^ 4 / 4) (fun y ↦ y - y ^ 3)
+      (1 / 4) (nqSeq k) (nqDir (nqSeq k)) 1 :=
+  ⟨eventually_strongWolfeConditions_one (Eventually.of_forall negQuartic_hasGradientAt)
+    negQuartic_hasStrictFDerivAt one_pos (fun z ↦ by simp) (by norm_num) tendsto_nqSeq
+    isLittleO_nqDir (by norm_num) (by norm_num) (by norm_num),
+    eventually_goldsteinConditions_one (Eventually.of_forall negQuartic_hasGradientAt)
+    negQuartic_hasStrictFDerivAt one_pos (fun z ↦ by simp) (by norm_num) tendsto_nqSeq
+    isLittleO_nqDir (by norm_num) (by norm_num)⟩
+
+/-- **Global convergence of Newton's method with a modified Hessian** for `x²`: the matrices
+`B k = 2` (condition number `1`), Wolfe steps `1/2`, iterates `2⁻ᵏ`. -/
+example := modifiedNewton_tendsto_gradient_of_wolfeConditions (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (x := fun k ↦ (1 / 2 : ℝ) ^ k) (p := fun k ↦ -(1 / 2 : ℝ) ^ k)
+    (α := fun _ ↦ 1 / 2) (B := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (m := fun _ ↦ 2)
+    (M := fun _ ↦ 2) (C := 1) (c₁ := 1 / 4) (c₂ := 1 / 2) (L := 2)
+    (fun k ↦ by simp) (fun _ ↦ two_pos)
+    (fun _ z ↦ by simp; nlinarith [sq_nonneg z])
+    (fun _ z ↦ by simp) (fun _ ↦ by norm_num) (fun k ↦ by positivity)
+    (fun k ↦ by simp only [smul_eq_mul]; ring) (fun _ ↦ by norm_num)
+    (fun k ↦ by
+      have := pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k
+      refine ⟨?_, ?_⟩ <;> simp only [ArmijoCondition, inner_real, smul_eq_mul] <;> nlinarith)
+    (by norm_num) (by norm_num) (fun y z _ _ ↦ two_mul_lipschitz y z)
+    ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩
+
+end NewtonLineSearch
 
 section StochasticGradient
 

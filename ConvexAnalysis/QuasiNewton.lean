@@ -59,7 +59,10 @@ convergence of BFGS for strongly convex functions (Byrd–Nocedal–Yuan [ByrdNo
   finite dimension, injective). The two directions are
   `ConvexAnalysis.isLittleO_sub_of_dennisMore` and `ConvexAnalysis.dennisMore_of_isLittleO_sub`
   (the latter with no condition on `A` and no hypothesis `x k → x⋆`, which follows from the
-  superlinear rate, `ConvexAnalysis.tendsto_of_isLittleO_sub`).
+  superlinear rate, `ConvexAnalysis.tendsto_of_isLittleO_sub`). The sufficiency is derived from
+  `ConvexAnalysis.isLittleO_sub_of_isLittleO_add_apply`: `G (x k) + A (p k) = o(‖p k‖)` and unit
+  steps give superlinear convergence, which `NewtonLineSearch.lean` uses for
+  [NW, Theorem 3.6 (ii)][NW].
 
 ## Implementation notes
 
@@ -95,14 +98,16 @@ no division by `‖p k‖`.
 
 Left out: the superlinear convergence of BFGS [NW, Theorem 6.6][NW] (it needs a Lipschitz
 Hessian at `x⋆` and the summability (6.52) of `‖x k - x⋆‖`, whose proof NW omit), the linear rate
-behind (6.52), the admissibility of the unit step [NW, Theorem 3.6][NW], the DFP, SR1 and
-Broyden-class updates, and the variational characterization (6.16) of the BFGS update.
+behind (6.52), the DFP, SR1 and Broyden-class updates, and the variational characterization
+(6.16) of the BFGS update. The admissibility of the unit step [NW, Theorem 3.6][NW] is in
+`NewtonLineSearch.lean`.
 
 Mathlib has no quasi-Newton method, BFGS update or Dennis–Moré theorem, and no open Mathlib PR
 proposes them (searched on 2026-12-02 for BFGS, quasi-Newton, Dennis, superlinear, secant). The
 open PR #34875 (Sherman–Morrison formula for matrices) and the closed PR #43776 (rank-one
-determinant formula) are related to the determinant computation here. optlib and ReasBook have
-no quasi-Newton methods.
+determinant formula) are related to the determinant computation here. optlib has no quasi-Newton methods;
+ReasBook's formalization of Sun and Yuan's book (see `LineSearchRates.lean`) treats them in its
+Chapter 5.
 
 ## References
 
@@ -947,6 +952,46 @@ theorem tendsto_of_isLittleO_sub (hsup : (fun k ↦ x (k + 1) - xs) =o[atTop] fu
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num)).mul_const ‖x K - xs‖
 
+/-- **Superlinear convergence from a vanishing residual of the linearization**: for steps
+`x (k + 1) = x k + p k` (for all large `k`) converging to a zero `x⋆` of `G` at which `G` has a
+derivative `A` with `μ ‖v‖ ≤ ‖A v‖` (`μ > 0`), the condition `G (x k) + A (p k) = o(‖p k‖)`
+implies superlinear convergence, `x (k + 1) - x⋆ = o(‖x k - x⋆‖)`. This is the core of the
+sufficiency part of [NW, Theorem 3.7][NW] (`ConvexAnalysis.isLittleO_sub_of_dennisMore`, where
+`G (x k) + A (p k) = -(B k - A) (p k)`) and of [NW, Theorem 3.6 (ii)][NW], where the condition
+is (3.35) with the Hessian at `x⋆`. -/
+theorem isLittleO_sub_of_isLittleO_add_apply (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
+    (hx : ∀ᶠ k in atTop, x (k + 1) = x k + p k) (hlim : Tendsto x atTop (𝓝 xs)) {μ : ℝ}
+    (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ≤ ‖A v‖)
+    (hres : (fun k ↦ G (x k) + A (p k)) =o[atTop] p) :
+    (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
+  have hR := isLittleO_apply_sub hG hGxs hlim
+  rw [isLittleO_iff]
+  intro c hc
+  set d := min (μ / 2) (μ * c / 4) with hd
+  have hd0 : 0 < d := lt_min (by positivity) (by positivity)
+  filter_upwards [hR.def hd0, hres.def hd0, hx] with k h1 h2 hxk
+  have hp : p k = (x (k + 1) - xs) - (x k - xs) := by rw [hxk]; abel
+  have h3 : ‖p k‖ ≤ ‖x (k + 1) - xs‖ + ‖x k - xs‖ := by
+    rw [hp]
+    exact norm_sub_le _ _
+  have heq : A (x (k + 1) - xs) = (G (x k) + A (p k)) - (G (x k) - A (x k - xs)) := by
+    rw [hxk, show x k + p k - xs = (x k - xs) + p k by abel, map_add]
+    abel
+  have h5 : μ * ‖x (k + 1) - xs‖ ≤ d * ‖x (k + 1) - xs‖ + 2 * d * ‖x k - xs‖ := by
+    calc μ * ‖x (k + 1) - xs‖ ≤ ‖A (x (k + 1) - xs)‖ := hA _
+      _ ≤ ‖G (x k) + A (p k)‖ + ‖G (x k) - A (x k - xs)‖ := by
+        rw [heq]
+        exact norm_sub_le _ _
+      _ ≤ d * (‖x (k + 1) - xs‖ + ‖x k - xs‖) + d * ‖x k - xs‖ := by
+        gcongr
+        exact h2.trans (mul_le_mul_of_nonneg_left h3 hd0.le)
+      _ = d * ‖x (k + 1) - xs‖ + 2 * d * ‖x k - xs‖ := by ring
+  have hd1 : d ≤ μ / 2 := min_le_left _ _
+  have hd2 : d ≤ μ * c / 4 := min_le_right _ _
+  have h6 : μ / 2 * ‖x (k + 1) - xs‖ ≤ μ / 2 * (c * ‖x k - xs‖) := by
+    nlinarith [norm_nonneg (x (k + 1) - xs), norm_nonneg (x k - xs)]
+  exact le_of_mul_le_mul_left h6 (by positivity)
+
 /-- **Dennis–Moré, sufficiency** ([NW, Theorem 3.7][NW], the direction "(3.36) ⇒ superlinear"):
 for the iteration `x (k + 1) = x k + p k` with `B k (p k) = -G (x k)`, converging to a zero `x⋆`
 of `G` at which `G` has a derivative `A` with `μ ‖v‖ ≤ ‖A v‖` (`μ > 0`), the condition
@@ -959,33 +1004,13 @@ theorem isLittleO_sub_of_dennisMore (hG : HasFDerivAt G A xs) (hGxs : G xs = 0)
     (hlim : Tendsto x atTop (𝓝 xs)) {μ : ℝ} (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ≤ ‖A v‖)
     (hDM : (fun k ↦ (B k - A) (p k)) =o[atTop] p) :
     (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
-  have hR := isLittleO_apply_sub hG hGxs hlim
-  rw [isLittleO_iff]
-  intro c hc
-  set d := min (μ / 2) (μ * c / 4) with hd
-  have hd0 : 0 < d := lt_min (by positivity) (by positivity)
-  filter_upwards [hR.def hd0, hDM.def hd0] with k h1 h2
-  have hp : p k = (x (k + 1) - xs) - (x k - xs) := by rw [hx k]; abel
-  have h3 : ‖p k‖ ≤ ‖x (k + 1) - xs‖ + ‖x k - xs‖ := by
-    rw [hp]
-    exact norm_sub_le _ _
-  have h4 : ‖(A - B k) (p k)‖ = ‖(B k - A) (p k)‖ := by
-    rw [← norm_neg, ← neg_apply, neg_sub]
-  have h5 : μ * ‖x (k + 1) - xs‖ ≤ d * ‖x (k + 1) - xs‖ + 2 * d * ‖x k - xs‖ := by
-    calc μ * ‖x (k + 1) - xs‖ ≤ ‖A (x (k + 1) - xs)‖ := hA _
-      _ ≤ ‖(A - B k) (p k)‖ + ‖G (x k) - A (x k - xs)‖ := by
-        rw [apply_sub_eq hx hB k]
-        exact norm_sub_le _ _
-      _ ≤ d * (‖x (k + 1) - xs‖ + ‖x k - xs‖) + d * ‖x k - xs‖ := by
-        rw [h4]
-        gcongr
-        exact h2.trans (mul_le_mul_of_nonneg_left h3 hd0.le)
-      _ = d * ‖x (k + 1) - xs‖ + 2 * d * ‖x k - xs‖ := by ring
-  have hd1 : d ≤ μ / 2 := min_le_left _ _
-  have hd2 : d ≤ μ * c / 4 := min_le_right _ _
-  have h6 : μ / 2 * ‖x (k + 1) - xs‖ ≤ μ / 2 * (c * ‖x k - xs‖) := by
-    nlinarith [norm_nonneg (x (k + 1) - xs), norm_nonneg (x k - xs)]
-  exact le_of_mul_le_mul_left h6 (by positivity)
+  refine isLittleO_sub_of_isLittleO_add_apply hG hGxs (Eventually.of_forall hx) hlim hμ hA ?_
+  have e : (fun k ↦ G (x k) + A (p k)) = fun k ↦ -((B k - A) (p k)) := by
+    funext k
+    rw [sub_apply, hB k]
+    abel
+  rw [e]
+  exact hDM.neg_left
 
 /-- **Dennis–Moré, necessity** ([NW, Theorem 3.7][NW], the direction "superlinear ⇒ (3.36)"):
 for the iteration `x (k + 1) = x k + p k` with `B k (p k) = -G (x k)`, converging superlinearly

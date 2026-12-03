@@ -1424,7 +1424,8 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   form; the simpler one suffices for `O(1 / k)`), the rates of steepest descent with exact line searches, on
   quadratics [NW, Theorem 3.3] (Kantorovich's inequality) and near a nondegenerate minimizer [NW, Theorem 3.4], the
   line search algorithms with interpolation and zoom [NW, Section 3.5, Algorithms 3.5, 3.6], and Newton's method
-  with Hessian modification [NW, Section 3.4]. Mathlib has no line search, and no open Mathlib PR proposes one
+  with Hessian modification [NW, Section 3.4]; all but the sharper bound and Section 3.5 were added in M17-I
+  (`LineSearchRates.lean`, `NewtonLineSearch.lean`). Mathlib has no line search, and no open Mathlib PR proposes one
   (searched for Wolfe, Armijo, line search, Zoutendijk, steepest descent, descent direction); optlib and ReasBook have
   none either.
 - [x] stochastic gradient methods: rates in expectation for convex and strongly convex problems, almost sure
@@ -1545,7 +1546,7 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   `G = id` on `ℝ²` with `B k = diag (1 + 2⁻ᵏ, 2)` from `e₀`, superlinear although `B k` does not converge to `id`, with
   both directions of the iff. Left out: the superlinear convergence of BFGS [NW, Theorem 6.6] (Lipschitz Hessian at `x⋆` and the
   summability (6.52), whose proof NW omit), the R-linear rate behind (6.52), the admissibility of the unit step [NW,
-  Theorem 3.6], the `H`-form of the convergence theorem as a separate statement, DFP, SR1 and the Broyden class, the
+  Theorem 3.6] (added in M17-I, `NewtonLineSearch.lean`), the `H`-form of the convergence theorem as a separate statement, DFP, SR1 and the Broyden class, the
   variational characterization (6.16), limited-memory BFGS. Mathlib has no quasi-Newton method, BFGS update or
   Dennis–Moré theorem, and no open Mathlib PR proposes one (searched for BFGS, quasi-Newton, Dennis, superlinear,
   secant); the open PR #34875 (Sherman–Morrison for matrices) and the closed PR #43776 (rank-one determinant formula)
@@ -2019,8 +2020,60 @@ Global optimization (Horst–Tuy):
   its lower bound on `dom g` (the criticality theorems no longer need it).
 
 Nonlinear optimization (Nocedal–Wright, Nesterov):
-- [ ] I. rates of line search methods: steepest descent with exact steps (Kantorovich's inequality), Newton's method
-  with unit steps and Hessian modification [NW, Sections 3.3–3.5]
+- [x] I. rates of line search methods: steepest descent with exact steps (Kantorovich's inequality), Newton's method
+  with unit steps and Hessian modification [NW, Sections 3.3–3.5]. Done in `LineSearchRates.lean` and
+  `NewtonLineSearch.lean`. Kantorovich's inequality `4 m M ⟪Q x, x⟫ ⟪x, y⟫ ≤ (m + M)² ‖x‖⁴` for symmetric `Q` with
+  `m ‖z‖² ≤ ⟪Q z, z⟫ ≤ M ‖z‖²`, `0 ≤ m`, `Q y = x` ([NW, Exercise 3.8], `Q⁻¹ x` given implicitly; any real inner
+  product space, proved from `‖A z‖² ≤ (M - m) ⟪A z, z⟫` for `A = Q - m` and the Cauchy–Schwarz inequality for
+  `⟪A ·, ·⟫`, no spectral theorem); [NW, Theorem 3.3]: for `f = ⟪Q z, z⟫ / 2 - ⟪b, z⟫` every point at least as good
+  as the exact line search along `-∇f` satisfies `f x' - f x⋆ ≤ ((M - m) / (M + m))² (f x - f x⋆)`, the iterated
+  form in `f` and in the `Q`-norm of (3.29), the exact step (3.25), (3.27); [NW, Theorem 3.4] (NW give no proof):
+  for `f` with a gradient near `x⋆`, `f' x⋆ = 0`, `f'` strictly differentiable at `x⋆` with symmetric derivative
+  `A`, `m ≤ A ≤ M`, `m > 0`, iterates `x k → x⋆` at least as good as exact line searches: for every
+  `r > (M - m) / (M + m)` eventually `f (x (k + 1)) - f x⋆ ≤ r² (f (x k) - f x⋆)` (comparison with the model step,
+  explicit `ε`-bookkeeping; NW: `C²`, `r < 1`); linear rates of steepest descent under the Polyak–Łojasiewicz
+  inequality along the iterates: Armijo steps `α k ≥ ℓ` give `(1 - 2 c₁ μ ℓ)ᴺ` (no differentiability), exact line
+  searches with an `L`-Lipschitz gradient `(1 - μ / L)ᴺ`, and both for strongly convex `f` (backtracking with
+  `ℓ = min τ (2 β (1 - c₁) / L)`); the Goldstein conditions (3.11) for any `c`, existence of a Goldstein step on the
+  Armijo line for `0 < c ≤ 1/2` (continuity along the ray, bounded below; intermediate value theorem), Zoutendijk's
+  theorem and `f' (x k) → 0` under the angle condition for Goldstein steps (NW's remark after Theorem 3.2; needs the
+  Lipschitz bound on a convex set containing the level set, since the descent lemma is used on the segment); a
+  second-order Taylor bound from a uniform linearization of the gradient (a strict derivative gives it near a
+  point). Newton: [NW, Theorem 3.5] from the local theorem of `Kantorovich.lean` with `ω = β L`: for `f' x⋆ = 0`,
+  `A x⋆` invertible (positive definiteness not needed), `‖A x⋆⁻¹‖ ≤ β`, `A` `L`-Lipschitz on `closedBall x⋆ ρ`,
+  `β L ρ ≤ 1/2`: iterates stay in the ball, converge, `‖x (k + 1) - x⋆‖ ≤ β L ‖x k - x⋆‖²` ((3.33)),
+  `‖x (k + 1) - x k‖ ≤ 2 β ‖f' (x k)‖` and `‖f' (x (k + 1))‖ ≤ 2 L β² ‖f' (x k)‖²` (NW's (iii)). [NW, Theorem 3.6]
+  with (3.35) in the form `f' (x k) + A (p k) = o(‖p k‖)` (`A` the Hessian at `x⋆`, `μ ‖z‖² ≤ ⟪A z, z⟫`, `f'`
+  strictly differentiable at `x⋆`, `x k → x⋆`): `p k → 0`, eventually descent directions, the unit step eventually
+  satisfies Armijo, Wolfe, strong Wolfe (`c₂ > 0`) and Goldstein for `0 ≤ c₁ < 1/2`, and unit steps give
+  superlinear convergence (through the new `isLittleO_sub_of_isLittleO_add_apply` of `QuasiNewton.lean`, from which
+  the sufficiency of Dennis–Moré is now derived); NW's (3.35) with Hessians `B k → A` and Newton's directions with a
+  Hessian continuous at `x⋆` satisfy the hypothesis. NW allow `c₁ ≤ 1/2`, which is wrong for `c₁ = 1/2`: for
+  `x² / 2 - x⁴ / 4` and Newton's directions the unit step violates Armijo at every `x ∈ (0, 1/2]`
+  (`f (x + p) - f x - ⟪f' x, p⟫ / 2 = -p³ (x + p / 4) > 0`; in `verify/NonVacuity.lean`). Hessian modification:
+  `cos θ ≥ 1 / C` for `B p = -g` with `m ‖z‖² ≤ ⟪B z, z⟫`, `‖B z‖ ≤ M ‖z‖`, `M ≤ C m` ((3.19)), and `f' (x k) → 0`
+  for any such `B k` (bounded modified factorization property (3.39)) with Wolfe or Goldstein steps and
+  `f' (x k) ≠ 0` (the argument of (3.19), (3.20); NW's Theorem 3.8, compact level set and `C²`, is proved in
+  Moré–Sorensen and not reproduced). Witnesses in `verify/NonVacuity.lean`: steepest descent on `diag (1, 3)` with
+  the zigzag `2⁻ᵏ (1, (-1)ᵏ / 3)`, exact steps `1/2`, attaining the rate `1/4` with equality; the linear rates for
+  `x²` (backtracking, exact); a Goldstein step, the existence theorem and Goldstein-Zoutendijk for `x²`; Theorem
+  3.4 for `x² / 2 + x⁴ / 4`; Newton for `x² / 2 + x⁴ / 4` from `1/4` (`β = 1`, `L = 3/2`, `ρ = 1/4`); Theorem 3.6
+  for `x² / 2 - x⁴ / 4` along `2^(-(k + 1))` (Armijo with `c₁ = 1/4`, strong Wolfe, Goldstein eventually; never
+  with `c₁ = 1/2`); modified Newton with `B k = 2` for `x²`. Left out: the step-length algorithms of [NW, Section
+  3.5] (interpolation, Algorithms 3.5, 3.6 and their termination), the modification strategies of Section 3.4
+  (eigenvalue modification, modified Cholesky and symmetric indefinite factorizations), the quadratic rate of
+  Algorithm 3.2 when the modification eventually vanishes, Theorem 3.4 on a nontrivial example in dimension `≥ 2`
+  (in dimension one the exact step reaches the minimizer), negative curvature directions. Mathlib has no line
+  search, Goldstein conditions, steepest descent, Kantorovich inequality, Cauchy–Schwarz for positive maps or
+  Newton's method for optimization, and no open PR proposes them (searched 2026-12-03 for Kantorovich inequality,
+  steepest descent, exact line search, Goldstein, line search, Polyak-Lojasiewicz, Wolfe, Newton method, Newton's
+  method, quadratic convergence, Hessian; #42957 and #43052 are Hessians on manifolds). optlib has no line search or
+  Newton method. ReasBook's formalization of Sun–Yuan [SunYuan2006] (branch v4.30.0, not on `main`) treats line
+  searches, steepest descent and Newton's method (Chapters 2, 3) and quasi-Newton methods (Chapter 5) with matrices
+  on `Fin n → ℝ`; its Theorem 3.1.5 (steepest descent on quadratics with the Kantorovich bound, via the spectral
+  theorem) has no `sorry`, its Theorem 3.1.7 (the analogue of NW's Theorem 3.4) has one. The M16 records "ReasBook
+  has no line search / quasi-Newton methods" were wrong and are corrected in `LineSearch.lean` and
+  `QuasiNewton.lean`; nothing is adapted.
 - [ ] J. trust-region methods: the Cauchy point, the dogleg, global convergence, the exact subproblem [NW, Chapter 4]
 - [ ] K. conjugate gradients: linear CG (expanding subspaces, finite termination, eigenvalue rates) and nonlinear CG
   (Fletcher–Reeves with strong Wolfe steps) [NW, Chapter 5]
