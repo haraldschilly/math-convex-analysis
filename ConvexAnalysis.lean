@@ -128,3 +128,5 @@ import ConvexAnalysis.EstimateSequences
 import ConvexAnalysis.StronglyConvexLowerBound
 import ConvexAnalysis.DampedNewton
 import ConvexAnalysis.LogisticRegression
+import ConvexAnalysis.BasicFeasible
+import ConvexAnalysis.SimplexMethod

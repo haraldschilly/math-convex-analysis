@@ -2721,8 +2721,56 @@ Logistic regression:
   `backtrack_eq_self`, `deriv_logisticLoss`), docstrings, and non-degenerate witnesses.
 
 Linear and quadratic programming (Nocedal–Wright):
-- [ ] R. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
-  complementary slackness, the simplex method with finite termination under Bland's rule [NW, Chapter 13]
+- [x] R. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
+  complementary slackness, the simplex method with finite termination under Bland's rule [NW, Chapter 13]. Done
+  in `BasicFeasible.lean` and `SimplexMethod.lean`, for `A : Matrix m n ℝ` on finite types. `BasicFeasible.lean`:
+  linear independence of columns in terms of `A v = 0` (`linearIndepOn_col_iff`); the vertices of
+  `{x | 0 ≤ x ∧ A x = b}` are the feasible points with linearly independent support columns, for every `A`
+  (`mem_extremePoints_lp_iff`), finitely many (`finite_extremePoints_lp`); Theorem 13.2 (i), (ii) for vertices
+  from Carathéodory's theorem for cones and the extreme subset of solutions (`exists_mem_extremePoints_lp`,
+  `exists_mem_extremePoints_isMinOn_lp`, `isExtreme_setOf_isMinOn_lp`); bases `IsLPBasis A B` (`Finset`, `m`
+  linearly independent columns) and `basicPoint A b B` with its characterization (`IsLPBasis.eq_basicPoint`);
+  bases exist iff `A.rank = card m` (`IsLPBasis.rank_eq`, `exists_isLPBasis_superset`); under full row rank
+  Theorem 13.3 (`mem_extremePoints_lp_iff_exists_isLPBasis`) and Theorem 13.2 (i), (ii)
+  (`exists_isLPBasis_nonneg`, `exists_isLPBasis_isMinOn`). NW assume full row rank (13.12) for the whole section,
+  and without it no basis exists while vertices may, so the vertex forms are the general statements; `m < n` is not
+  assumed. Theorem 13.2 (iii), Theorem 13.1 and complementary slackness were already in `LinearProgramming.lean`
+  (`exists_isMinOn_lp`, `exists_lp_strong_duality`, `lp_complementary_slackness`) and are mapped in the docstring.
+  `SimplexMethod.lean`: simplex multipliers (13.20), reduced costs (13.21), the edge direction `w` (NW's
+  `d = B⁻¹ A_q` is `-w` on `B`) with characterizations (`IsLPBasis.eq_simplexMultiplier`, `IsLPBasis.reducedCost_eq`,
+  `IsLPBasis.eq_edgeDir`), `c ⬝ᵥ x = b ⬝ᵥ λ` at every basis (13.5), the slope `(c - yᵀ A) ⬝ᵥ w = s q` (13.24); the
+  optimality test with the dual solution `λ` (`IsLPBasis.isMinOn_of_reducedCost_nonneg`, via
+  `lp_isMinOn_and_isMaxOn_of_eq`) and the unboundedness test with dual infeasibility; Procedure 13.1 as the
+  predicate `IsSimplexPivot A b c B q p` (any `q` with `s q < 0`, any minimizer `p` of the ratio test) with the
+  relation `IsSimplexStep`, and Bland's rule as `IsBlandPivot`, `IsBlandStep`; one step: the new set is a basis, the
+  new basic point is `x + t w` (13.22), feasible, objective `c ⬝ᵥ x + t s q` (13.24), strictly smaller if
+  `x p > 0`; existence of (Bland) pivots when neither test applies; Theorem 13.4: no infinite run with any pivot
+  rule if every feasible basis is nondegenerate (`not_exists_isSimplexStep_seq`), and every run that cannot be
+  continued ends at a basic optimal point if the program is bounded below (`simplex_terminates`); **Bland's
+  theorem** [Bland1977]: no infinite run of Bland steps, for every program (`not_exists_isBlandStep_seq`, the
+  classic argument with the largest index entering and leaving during a cycle, after reducing an infinite run to a
+  periodic one), so Bland's rule reaches the optimality or the unboundedness test from every feasible basis
+  (`exists_reflTransGen_isBlandStep`, `bland_terminates`); existence of an optimal basis under full row rank
+  (`exists_isLPBasis_reducedCost_nonneg`, NW's simplex proof of Theorem 13.2 (iii)); Phase I (13.40), (13.41):
+  the artificial basis and its basic point, and Bland's rule on the Phase-I program ends at a solution whose value
+  is `0` iff the program is feasible, with a feasible point then (`phaseOne`). Not done: NW's postprocessing
+  that drives artificial variables out of the final Phase-I basis (with full row rank a feasible basis follows from
+  the feasible point by `exists_isLPBasis_nonneg`), the LU updates (Section 13.4), pricing strategies and the
+  perturbation and lexicographic rules (Section 13.5; NW do not mention Bland's rule), the dual simplex method and
+  presolving (Sections 13.6, 13.7), and a cycling example without an anti-cycling rule (Beale's). Finding (in
+  `FINDINGS.md`): misprints in Example 13.1 (its numbers belong to the objective `-3 x₁ - 2 x₂`; `d` at the second
+  and `s₄` at the third iteration are wrong for either objective); the pivots and points are right. Theorems
+  13.2–13.4 are correct as stated under (13.12); NW's nondegeneracy (Definition 13.1) is read for feasible bases.
+  Witnesses in `verify/NonVacuity.lean`: Example 13.1 with its stated objective as a run of Bland's rule (both
+  pivots, the optimality test, value `-52/3`), the optimal point as a vertex, a proof that the example is
+  nondegenerate and `simplex_terminates`, `bland_terminates`, `exists_isLPBasis_isMinOn`,
+  `exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0`. Mathlib has no linear
+  programs, bases or simplex method (its `Linarith` oracle runs a simplex algorithm on rational matrices without
+  proofs about it); closed, unmerged pull requests #7386, #9693, #10026, #10159 defined linear programs, and the open
+  #42647 defines polytopes in convex spaces (searched 2026-12-03 for linear programming, LinearProgram, basic
+  feasible, simplex method, simplex algorithm, Bland, cycling, pivot, extreme point polyhedron, extremePoints,
+  vertex polytope, polyhedron). optlib has only Farkas' lemma; ReasBook has no simplex method; nothing is
+  adapted.
 - [ ] S. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
   and its finite termination [NW, Chapter 16]
 - [ ] T. interior-point methods for linear programming: the central path, primal–dual path-following methods and

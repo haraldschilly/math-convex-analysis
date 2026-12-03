@@ -69,7 +69,9 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `μ k = k + 1`, and for `min x²` subject to `x = 1` with `μ k = k + 1`, `λ 0 = 0` and genuine
 multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallArithmetic`
 (`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
-(`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation`
+(`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BasicFeasible` (on
+[NW, Example 13.1]: `mem_extremePoints_lp_iff_exists_isLPBasis`, `exists_isLPBasis_isMinOn`),
+`BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
 (`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Broyden`
 (`broyden_superlinear` for the run `broydenSeq` on `x + x³ = 0` from `1/40` with `B₀ = J 0`, and
@@ -332,7 +334,11 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 `IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`; with the constraint stated twice, LICQ failing and
 `λ̄ = (1, 1) ≠ λ̂ = (2, 0)`: `IsKKTPoint.eq_of_isMinOn_nlpLagrangian`,
 `IsKKTPoint.eq_of_le_of_isMinOn_nlpLagrangian`, `eq_of_isMinOn_nlpLagrangian`,
-`IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`), `Simplex`
+`IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`), `SimplexMethod` (on [NW, Example 13.1]: the run of
+Bland's rule with `IsBlandPivot` at both pivots and the optimality test, `bland_terminates`,
+`simplex_terminates` with a proof that the example is nondegenerate,
+`exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0`; `phaseOne`
+has no hypotheses), `Simplex`
 (`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
 `diam_bisectionSet_le`, `isGLB_envelopeBound`, and `exists_isMinOn_and_tendsto_envelopeBound` with
 `isRun_envelopeBound` for `-‖x‖²` on a triangle and on two of its vertices, a nonconvex set with
@@ -8862,5 +8868,258 @@ example (z₀ : WithLp 2 (ℝ × ℝ)) :=
       (isDampedNewtonRun_dampedNewtonSeq (x₀ := z₀) lrH_isInvertible))
 
 end LogisticRegression
+
+/-! ### `BasicFeasible`, `SimplexMethod` -/
+
+section SimplexMethod
+
+open Matrix
+
+/-- The constraint matrix of [NW, Example 13.1]: `x₁ + x₂ + x₃ = 5`, `2 x₁ + x₂ / 2 + x₄ = 8`
+(indices `0, …, 3`). -/
+noncomputable def nwA : Matrix (Fin 2) (Fin 4) ℝ := !![1, 1, 1, 0; 2, 1 / 2, 0, 1]
+
+/-- The right-hand side of [NW, Example 13.1]. -/
+noncomputable def nwb : Fin 2 → ℝ := ![5, 8]
+
+/-- The objective `-4 x₁ - 2 x₂` of [NW, Example 13.1]. -/
+noncomputable def nwc : Fin 4 → ℝ := ![-4, -2, 0, 0]
+
+theorem nwA_mulVec (v : Fin 4 → ℝ) :
+    nwA *ᵥ v = ![v 0 + v 1 + v 2, 2 * v 0 + 1 / 2 * v 1 + v 3] := by
+  ext i
+  fin_cases i <;> simp [nwA, mulVec, dotProduct, Fin.sum_univ_four]
+
+theorem vecMul_nwA (y : Fin 2 → ℝ) : y ᵥ* nwA = ![y 0 + 2 * y 1, y 0 + 1 / 2 * y 1, y 0, y 1] := by
+  ext j
+  fin_cases j <;> simp [nwA, vecMul, dotProduct, Fin.sum_univ_two] <;> ring
+
+theorem nwA_isLPBasis {B : Finset (Fin 4)} (hcard : B.card = 2)
+    (h : ∀ v : Fin 4 → ℝ, (∀ j ∉ B, v j = 0) → v 0 + v 1 + v 2 = 0 →
+      2 * v 0 + 1 / 2 * v 1 + v 3 = 0 → v = 0) : IsLPBasis nwA B := by
+  refine ⟨hcard, (linearIndepOn_col_iff nwA).2 fun v hv hAv ↦ h v hv ?_ ?_⟩
+  · simpa [nwA_mulVec] using congrFun hAv 0
+  · simpa [nwA_mulVec] using congrFun hAv 1
+
+theorem nw_basis₀ : IsLPBasis nwA {2, 3} := nwA_isLPBasis rfl fun v hv h1 h2 ↦ by
+  have h0 := hv 0 (by decide); have h1' := hv 1 (by decide)
+  ext j; fin_cases j <;> simp <;> linarith
+
+theorem nw_basis₁ : IsLPBasis nwA {0, 2} := nwA_isLPBasis rfl fun v hv h1 h2 ↦ by
+  have h0 := hv 1 (by decide); have h1' := hv 3 (by decide)
+  ext j; fin_cases j <;> simp <;> linarith
+
+theorem nw_basis₂ : IsLPBasis nwA {0, 1} := nwA_isLPBasis rfl fun v hv h1 h2 ↦ by
+  have h0 := hv 2 (by decide); have h1' := hv 3 (by decide)
+  ext j; fin_cases j <;> simp <;> linarith
+
+theorem nw_basicPoint₀ : basicPoint nwA nwb {2, 3} = ![0, 0, 5, 8] :=
+  (nw_basis₀.eq_basicPoint (fun j hj ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [nwA_mulVec, nwb])).symm
+
+theorem nw_basicPoint₁ : basicPoint nwA nwb {0, 2} = ![4, 0, 1, 0] :=
+  (nw_basis₁.eq_basicPoint (fun j hj ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [nwA_mulVec, nwb])).symm
+
+theorem nw_basicPoint₂ : basicPoint nwA nwb {0, 1} = ![11 / 3, 4 / 3, 0, 0] :=
+  (nw_basis₂.eq_basicPoint (fun j hj ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [nwA_mulVec, nwb])).symm
+
+theorem nw_reducedCost₀ : reducedCost nwA nwc {2, 3} = ![-4, -2, 0, 0] := by
+  rw [nw_basis₀.reducedCost_eq (y := ![0, 0]) (fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc])]
+  ext j; fin_cases j <;> norm_num [vecMul_nwA, nwc]
+
+theorem nw_reducedCost₁ : reducedCost nwA nwc {0, 2} = ![0, -1, 0, 2] := by
+  rw [nw_basis₁.reducedCost_eq (y := ![0, -2]) (fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc])]
+  ext j; fin_cases j <;> norm_num [vecMul_nwA, nwc]
+
+theorem nw_reducedCost₂ : reducedCost nwA nwc {0, 1} = ![0, 0, 4 / 3, 4 / 3] := by
+  rw [nw_basis₂.reducedCost_eq (y := ![-4 / 3, -4 / 3]) (fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc])]
+  ext j; fin_cases j <;> norm_num [vecMul_nwA, nwc]
+
+theorem nw_edgeDir₀ : edgeDir nwA {2, 3} 0 = ![1, 0, -1, -2] :=
+  (nw_basis₀.eq_edgeDir (by decide) (by simp) (fun j hj hjq ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [nwA_mulVec])).symm
+
+theorem nw_edgeDir₁ : edgeDir nwA {0, 2} 1 = ![-1 / 4, 1, -3 / 4, 0] :=
+  (nw_basis₁.eq_edgeDir (by decide) (by simp) (fun j hj hjq ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [nwA_mulVec])).symm
+
+/-- The first pivot of [NW, Example 13.1] (`x₁` enters, `x₄` leaves) is a pivot under Bland's
+rule. -/
+theorem nw_pivot₀ : IsBlandPivot nwA nwb nwc {2, 3} 0 3 := by
+  refine ⟨⟨nw_basis₀, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [nw_basicPoint₀]; intro j; fin_cases j <;> simp
+  · rw [nw_reducedCost₀]; simp
+  · rw [nw_edgeDir₀]; norm_num
+  · intro i
+    simp only [pivotRatio, nw_basicPoint₀, nw_edgeDir₀]
+    fin_cases i <;> norm_num
+  · intro j
+    rw [nw_reducedCost₀]
+    fin_cases j <;> norm_num
+  · intro i
+    simp only [pivotRatio, nw_basicPoint₀, nw_edgeDir₀]
+    fin_cases i <;> norm_num
+
+/-- The second pivot of [NW, Example 13.1] (`x₂` enters, `x₃` leaves). -/
+theorem nw_pivot₁ : IsBlandPivot nwA nwb nwc {0, 2} 1 2 := by
+  refine ⟨⟨nw_basis₁, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [nw_basicPoint₁]; intro j; fin_cases j <;> simp
+  · rw [nw_reducedCost₁]; simp
+  · rw [nw_edgeDir₁]; norm_num
+  · intro i
+    simp only [pivotRatio, nw_basicPoint₁, nw_edgeDir₁]
+    fin_cases i <;> norm_num
+  · intro j
+    rw [nw_reducedCost₁]
+    fin_cases j <;> norm_num
+  · intro i
+    simp only [pivotRatio, nw_basicPoint₁, nw_edgeDir₁]
+    fin_cases i <;> norm_num
+
+/-- **The run of [NW, Example 13.1] under Bland's rule**: from the slack basis `{x₃, x₄}` two
+pivots reach the basis `{x₁, x₂}`, which passes the optimality test; its basic point
+`x = (11/3, 4/3, 0, 0)` solves the program, with value `-52/3`. The book prints the multipliers,
+reduced costs and values for the objective `-3 x₁ - 2 x₂` (value `-41/3`), and misprints
+`d = (3/2, -1/2)` for `-w = (3/4, 1/4)` on `(x₃, x₁)` at the second basis (`nw_edgeDir₁`). -/
+example : Relation.ReflTransGen (IsBlandStep nwA nwb nwc) {2, 3} {0, 1} ∧
+    0 ≤ reducedCost nwA nwc {0, 1} ∧
+    IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} ![11 / 3, 4 / 3, 0, 0] ∧
+    nwc ⬝ᵥ ![11 / 3, 4 / 3, 0, 0] = -52 / 3 := by
+  have hs : 0 ≤ reducedCost nwA nwc {0, 1} := by
+    rw [nw_reducedCost₂]; intro j; fin_cases j <;> norm_num
+  refine ⟨.tail (.single ⟨0, 3, nw_pivot₀, by decide⟩) ⟨1, 2, nw_pivot₁, by decide⟩, hs, ?_, ?_⟩
+  · have := (nw_basis₂.isMinOn_of_reducedCost_nonneg (b := nwb)
+      (by rw [nw_basicPoint₂]; intro j; fin_cases j <;> simp <;> norm_num) hs).2.2.1
+    rwa [nw_basicPoint₂] at this
+  · simp [nwc, dotProduct, Fin.sum_univ_four]; norm_num
+
+/-- [NW, Theorem 13.3] for Example 13.1: the optimal point is a vertex of the feasible set. -/
+example : ![(11 : ℝ) / 3, 4 / 3, 0, 0] ∈ {x | 0 ≤ x ∧ nwA *ᵥ x = nwb}.extremePoints ℝ :=
+  (mem_extremePoints_lp_iff_exists_isLPBasis nwA nwb nw_basis₂.rank_eq).2
+    ⟨{0, 1}, nw_basis₂, by rw [nw_basicPoint₂]; intro j; fin_cases j <;> simp <;> norm_num,
+      nw_basicPoint₂⟩
+
+/-- Bland's rule terminates on Example 13.1 (bounded below by weak duality with `y = (-2, -1)`). -/
+example : ∃ B, Relation.ReflTransGen (IsBlandStep nwA nwb nwc) {2, 3} B ∧ IsLPBasis nwA B ∧
+    0 ≤ basicPoint nwA nwb B ∧ 0 ≤ reducedCost nwA nwc B ∧
+    IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} (basicPoint nwA nwb B) :=
+  (bland_terminates (bddBelow_lp_of_dual_feasible nwA nwb nwc ⟨![-2, -1], fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc]⟩) nw_basis₀
+    (by rw [nw_basicPoint₀]; intro j; fin_cases j <;> simp)).2
+
+/-- [NW, Example 13.1] is nondegenerate: no feasible basic point has a zero basic component, since
+`b = (5, 8)` is not a multiple of a column of `A`. -/
+theorem nw_nondegenerate (B : Finset (Fin 4)) (hB : IsLPBasis nwA B)
+    (hx : 0 ≤ basicPoint nwA nwb B) (i : Fin 4) (hi : i ∈ B) : 0 < basicPoint nwA nwb B i := by
+  refine lt_of_le_of_ne (hx i) fun h0 ↦ ?_
+  have key : ∀ (x : Fin 4 → ℝ) (j k : Fin 4), (∀ l, l ≠ j → l ≠ k → x l = 0) →
+      nwA *ᵥ x = nwb → i = j ∨ i = k → x i = 0 → False := by
+    intro x j k hz hAx hi h0
+    have e1 := congrFun hAx 0
+    have e2 := congrFun hAx 1
+    simp only [nwA_mulVec, nwb] at e1 e2
+    norm_num at e1 e2
+    have z0 := hz 0
+    have z1 := hz 1
+    have z2 := hz 2
+    have z3 := hz 3
+    fin_cases i <;> fin_cases j <;> fin_cases k <;> simp at hi z0 z1 z2 z3 h0 <;> linarith
+  obtain ⟨j, k, -, rfl⟩ := Finset.card_eq_two.1 hB.1
+  exact key (basicPoint nwA nwb {j, k}) j k
+    (fun l h1 h2 ↦ hB.basicPoint_eq_zero nwb (by simp [h1, h2])) (hB.mulVec_basicPoint nwb)
+    (by simpa using hi) h0.symm
+
+/-- **[NW, Theorem 13.4] on Example 13.1**: the program is nondegenerate and bounded below, so no
+run of the simplex method is infinite, and every run from the slack basis that cannot be
+continued ends at a basic optimal point. -/
+example := simplex_terminates nw_nondegenerate
+  (bddBelow_lp_of_dual_feasible nwA nwb nwc ⟨![-2, -1], fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc]⟩) nw_basis₀
+  (by rw [nw_basicPoint₀]; intro j; fin_cases j <;> simp)
+
+/-- **[NW, Theorem 13.2 (ii)] and the existence of an optimal basis** on Example 13.1. -/
+example : (∃ B, IsLPBasis nwA B ∧ 0 ≤ basicPoint nwA nwb B ∧
+      IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} (basicPoint nwA nwb B)) ∧
+    ∃ B, IsLPBasis nwA B ∧ 0 ≤ basicPoint nwA nwb B ∧ 0 ≤ reducedCost nwA nwc B := by
+  have hbdd := bddBelow_lp_of_dual_feasible nwA nwb nwc ⟨![-2, -1], fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_nwA, nwc]⟩
+  have hfeas : ∃ x, 0 ≤ x ∧ nwA *ᵥ x = nwb :=
+    ⟨_, by rw [nw_basicPoint₀]; intro j; fin_cases j <;> simp, nw_basis₀.mulVec_basicPoint nwb⟩
+  refine ⟨exists_isLPBasis_isMinOn nwA nwb nwc nw_basis₀.rank_eq ?_,
+    exists_isLPBasis_reducedCost_nonneg nwA nwb nwc nw_basis₀.rank_eq hfeas hbdd⟩
+  obtain ⟨x, hx, hmin⟩ := exists_isMinOn_lp nwA nwb nwc hfeas hbdd
+  exact ⟨x, hx, hmin⟩
+
+/-- A degenerate program: `min -x₁` s.t. `x₁ + x₂ + x₃ = 1`, `x₁ + x₄ = 0`, `x ≥ 0`. -/
+noncomputable def degA : Matrix (Fin 2) (Fin 4) ℝ := !![1, 1, 1, 0; 1, 0, 0, 1]
+
+/-- The right-hand side of the degenerate program. -/
+noncomputable def degb : Fin 2 → ℝ := ![1, 0]
+
+/-- The objective `-x₁` of the degenerate program. -/
+noncomputable def degc : Fin 4 → ℝ := ![-1, 0, 0, 0]
+
+theorem degA_mulVec (v : Fin 4 → ℝ) : degA *ᵥ v = ![v 0 + v 1 + v 2, v 0 + v 3] := by
+  ext i
+  fin_cases i <;> simp [degA, mulVec, dotProduct, Fin.sum_univ_four]
+
+theorem vecMul_degA (y : Fin 2 → ℝ) : y ᵥ* degA = ![y 0 + y 1, y 0, y 0, y 1] := by
+  ext j
+  fin_cases j <;> simp [degA, vecMul, dotProduct, Fin.sum_univ_two]
+
+theorem deg_basis₀ : IsLPBasis degA {2, 3} := by
+  refine ⟨rfl, (linearIndepOn_col_iff degA).2 fun v hv hAv ↦ ?_⟩
+  have h0 := hv 0 (by decide); have h1 := hv 1 (by decide)
+  have e1 := congrFun hAv 0; have e2 := congrFun hAv 1
+  simp only [degA_mulVec] at e1 e2
+  ext j; fin_cases j <;> norm_num at e1 e2 ⊢ <;> linarith
+
+theorem deg_basicPoint₀ : basicPoint degA degb {2, 3} = ![0, 0, 1, 0] :=
+  (deg_basis₀.eq_basicPoint (fun j hj ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [degA_mulVec, degb])).symm
+
+theorem deg_edgeDir₀ : edgeDir degA {2, 3} 0 = ![1, 0, -1, -1] :=
+  (deg_basis₀.eq_edgeDir (by decide) (by simp) (fun j hj hjq ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i <;> norm_num [degA_mulVec])).symm
+
+/-- **A degenerate step**: at the degenerate basis `{x₃, x₄}` (with `x₄ = 0`), Bland's rule lets
+`x₁` enter and `x₄` leave with step length `0`; the basic point and the objective do not change,
+and the program violates the nondegeneracy hypothesis of `simplex_terminates`. -/
+example : IsBlandPivot degA degb degc {2, 3} 0 3 ∧ pivotRatio degA degb {2, 3} 0 3 = 0 ∧
+    basicPoint degA degb {0, 2} = basicPoint degA degb {2, 3} ∧
+    ¬∀ B, IsLPBasis degA B → 0 ≤ basicPoint degA degb B →
+      ∀ i ∈ B, 0 < basicPoint degA degb B i := by
+  have hs : reducedCost degA degc {2, 3} = ![-1, 0, 0, 0] := by
+    rw [deg_basis₀.reducedCost_eq (y := ![0, 0]) (fun j ↦ by
+      fin_cases j <;> norm_num [vecMul_degA, degc])]
+    ext j; fin_cases j <;> norm_num [vecMul_degA, degc]
+  have hx0 : 0 ≤ basicPoint degA degb {2, 3} := by
+    rw [deg_basicPoint₀]; intro j; fin_cases j <;> norm_num
+  have hpiv : IsBlandPivot degA degb degc {2, 3} 0 3 := by
+    refine ⟨⟨deg_basis₀, hx0, by rw [hs]; norm_num, by rw [deg_edgeDir₀]; norm_num, ?_⟩, ?_, ?_⟩
+    · intro i
+      simp only [pivotRatio, deg_basicPoint₀, deg_edgeDir₀]
+      fin_cases i <;> norm_num
+    · intro j
+      rw [hs]
+      fin_cases j <;> norm_num
+    · intro i
+      simp only [pivotRatio, deg_basicPoint₀, deg_edgeDir₀]
+      fin_cases i <;> norm_num
+  have hr : pivotRatio degA degb {2, 3} 0 3 = 0 := by
+    simp [pivotRatio, deg_basicPoint₀, deg_edgeDir₀]
+  refine ⟨hpiv, hr, ?_, fun h ↦ ?_⟩
+  · rw [show ({0, 2} : Finset (Fin 4)) = insert 0 (({2, 3} : Finset (Fin 4)).erase 3) by decide,
+      hpiv.basicPoint_insert_erase, hr, zero_smul, add_zero]
+  · have := h _ deg_basis₀ hx0 3 (by decide)
+    rw [deg_basicPoint₀] at this
+    norm_num at this
+
+end SimplexMethod
 
 end NonVacuity

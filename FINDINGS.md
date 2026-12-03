@@ -230,6 +230,14 @@ numbers refer to the editions in `docs/references.bib`.
   [`IsOptimalMethodRun.sub_le_mul_exp_div`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log_add`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add).
+- **Nocedal–Wright, Example 13.1** (a run of the simplex method): misprints in the numbers; the pivots and points
+  are right. The multipliers, reduced costs and objective values printed belong to the objective `-3 x₁ - 2 x₂`, not to
+  the stated `-4 x₁ - 2 x₂`. For either objective, the direction at the second iteration is `d = (3/4, 1/4)`, not
+  `(3/2, -1/2)` (the printed step `x₂⁺ = 4/3` fits `(3/4, 1/4)`), and at the third iteration `s₄ = 2/3` (`4/3` for
+  the stated objective), not `7/3`. For the stated objective the run is one of Bland's rule and ends at
+  `(11/3, 4/3, 0, 0)` with value `-52/3`; `verify/NonVacuity.lean` checks it.
+  Lean: [`IsLPBasis.eq_edgeDir`](ConvexAnalysis/SimplexMethod.lean#ConvexAnalysis.IsLPBasis.eq_edgeDir),
+  [`IsLPBasis.reducedCost_eq`](ConvexAnalysis/SimplexMethod.lean#ConvexAnalysis.IsLPBasis.reducedCost_eq).
 
 ## Weaker hypotheses than in the source
 
