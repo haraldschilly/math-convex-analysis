@@ -624,23 +624,6 @@ private theorem two_mul_le_of_kl {η : ℝ} {φ : ℝ → ℝ} (hφ : IsDesingul
       linarith
     nlinarith [sq_nonneg (d₀ - b / a * D)]
 
-/-- The squared steps of a sequence with sufficient decrease and convergent values tend to `0`. -/
-private theorem tendsto_norm_sub_of_tendsto {E : Type*} [SeminormedAddCommGroup E]
-    {x : ℕ → E} {v : ℕ → ℝ} {a r : ℝ} (ha : 0 < a)
-    (h1 : ∀ k, v (k + 2) + a * ‖x (k + 2) - x (k + 1)‖ ^ 2 ≤ v (k + 1))
-    (hv : Tendsto v atTop (𝓝 r)) : Tendsto (fun k ↦ ‖x (k + 1) - x k‖) atTop (𝓝 0) := by
-  rw [← tendsto_add_atTop_iff_nat 1]
-  have hdiff : Tendsto (fun k ↦ (v (k + 1) - v (k + 2)) / a) atTop (𝓝 0) := by
-    have := ((hv.comp (tendsto_add_atTop_nat 1)).sub
-      (hv.comp (tendsto_add_atTop_nat 2))).div_const a
-    simpa using this
-  have hsq : Tendsto (fun k ↦ ‖x (k + 1 + 1) - x (k + 1)‖ ^ 2) atTop (𝓝 0) :=
-    squeeze_zero (fun _ ↦ sq_nonneg _) (fun k ↦ by
-      rw [le_div_iff₀ ha]
-      linarith [h1 k]) hdiff
-  have := hsq.sqrt
-  simpa [Real.sqrt_sq (norm_nonneg _)] using this
-
 /-- The core of [ABS, Lemma 2.6 and Theorem 2.9][AttouchBolteSvaiter2013] for real values
 `v k = f (x k)`, `k ≥ 1`: sufficient decrease, values `v k ↓ r`, the KL inequality combined with
 the relative error in the ball `B(z, δ)`, and a cluster point `z` give finite length. -/
@@ -649,13 +632,13 @@ private theorem summable_of_kl {E : Type*} [SeminormedAddCommGroup E] {x : ℕ �
     (hb : 0 ≤ b) (hδ : 0 < δ)
     (h1 : ∀ k, v (k + 2) + a * ‖x (k + 2) - x (k + 1)‖ ^ 2 ≤ v (k + 1))
     (hr : ∀ k, r ≤ v (k + 1)) (hv : Tendsto v atTop (𝓝 r))
+    (hd0 : Tendsto (fun k ↦ ‖x (k + 1) - x k‖) atTop (𝓝 0))
     (hkl : ∀ k, dist (x (k + 1)) z < δ → r < v (k + 1) → v (k + 1) < r + η →
       1 ≤ deriv φ (v (k + 1) - r) * (b * ‖x (k + 1) - x k‖))
     (hz : MapClusterPt z atTop x) : Summable fun k ↦ ‖x (k + 1) - x k‖ := by
   set d := fun k ↦ ‖x (k + 1) - x k‖ with hd_def
   set c := b / a
   have hc : 0 ≤ c := div_nonneg hb ha.le
-  have hd0 : Tendsto d atTop (𝓝 0) := tendsto_norm_sub_of_tendsto ha h1 hv
   have hvη : ∀ᶠ k in atTop, v k < r + η := hv.eventually (gt_mem_nhds (by linarith))
   have hψ0 : Tendsto (fun k ↦ c * φ (v k - r)) atTop (𝓝 0) := by
     rw [← mul_zero c, ← hφ.map_zero]
@@ -795,20 +778,11 @@ theorem summable_norm_sub_sq_of_descent (ha : 0 < a)
     ⟨_, (EReal.coe_toReal hLtop.ne ((EReal.bot_lt_coe m).trans_le hmL).ne').symm⟩
   rw [hℓ] at hinf
   obtain ⟨-, -, hrv, h1v⟩ := descent_real ha h1 hfin hinf
-  have htel : ∀ n, a * ∑ k ∈ Finset.range n, ‖x (k + 1 + 1) - x (k + 1)‖ ^ 2 ≤
-      (f (x 1)).toReal - (f (x (n + 1))).toReal := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, mul_add]
-      have h := h1v n
-      change (f (x (n + 1 + 1))).toReal + a * ‖x (n + 1 + 1) - x (n + 1)‖ ^ 2 ≤ _ at h
-      linarith
-  refine (summable_nat_add_iff 1).1 (summable_of_sum_range_le
-    (c := ((f (x 1)).toReal - ℓ) / a) (fun _ ↦ sq_nonneg _) fun n ↦ ?_)
-  rw [le_div_iff₀ ha, mul_comm]
-  linarith [htel n, hrv n]
+  refine (summable_nat_add_iff 1).1 (summable_of_mul_le_sub ha (fun _ ↦ sq_nonneg _)
+    (a := fun k ↦ (f (x (k + 1))).toReal - ℓ) (fun k ↦ sub_nonneg.2 (hrv k)) fun k ↦ ?_)
+  have h := h1v k
+  change (f (x (k + 1 + 1))).toReal + a * ‖x (k + 1 + 1) - x (k + 1)‖ ^ 2 ≤ _ at h
+  linarith
 
 omit [InnerProductSpace ℝ H] in
 /-- **The steps tend to `0`** under sufficient decrease (H1), if `f (x 1) < ⊤` and the values are
@@ -894,7 +868,8 @@ private theorem descent_core (hKL : HasKLPropertyAt f z) (ha : 0 < a)
     exact this.trans (mul_le_mul_of_nonneg_left hwb hp.le)
   have hcl : MapClusterPt z atTop x := MapClusterPt.of_comp hψ.tendsto_atTop hxψ.mapClusterPt
   have hsum := summable_of_kl (v := fun k ↦ (f (x k)).toReal) hφ hη ha (le_max_right b 0) hδ
-    h1v hrv hv hkl hcl
+    h1v hrv hv (tendsto_norm_sub_of_descent ha h1 (hfin 0)
+      ((antitone_of_descent ha h1).le_of_tendsto hlim)) hkl hcl
   have hcauchy : CauchySeq x :=
     cauchySeq_of_summable_dist (hsum.congr fun n ↦ by rw [dist_eq_norm, norm_sub_rev])
   have htend : Tendsto x atTop (𝓝 z) := le_nhds_of_cauchy_adhp hcauchy hcl
@@ -1094,12 +1069,8 @@ theorem tendsto_apply_of_isProxAt {ι : Type*} {l : Filter ι} {p x v : ι → H
     refine (EReal.addLECancellable_coe (A i)).add_le_add_iff_right.1 ?_
     rwa [add_assoc, ← EReal.coe_add, sub_add_cancel]
   have hup : Tendsto (fun i ↦ f z + ((B i - A i : ℝ) : EReal)) l (𝓝 (f z)) := by
-    have hc : ContinuousAt (fun q : EReal × EReal ↦ q.1 + q.2) (f z, ((0 : ℝ) : EReal)) :=
-      EReal.continuousAt_add (.inr (EReal.coe_ne_bot 0)) (.inr (EReal.coe_ne_top 0))
     have hBA : Tendsto (fun i ↦ B i - A i) l (𝓝 0) := by simpa using hB.sub hA
-    have := hc.tendsto.comp (tendsto_const_nhds.prodMk_nhds (EReal.tendsto_coe.2 hBA))
-    simp only [EReal.coe_zero, add_zero] at this
-    exact this
+    simpa using tendsto_add_coe tendsto_const_nhds hBA
   refine tendsto_order.2 ⟨fun y hy ↦ hp.eventually (hlsc y hy), fun y hy ↦ ?_⟩
   filter_upwards [(tendsto_order.1 hup).2 y hy] with i hi
   exact (hle i).trans_lt hi

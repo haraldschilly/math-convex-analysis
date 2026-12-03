@@ -219,20 +219,15 @@ theorem subdifferential_subset_epsSubdifferential (hε : 0 ≤ ε) :
     subdifferential f x ⊆ epsSubdifferential ε f x :=
   fun _ hu ↦ HasSubgradientAt.hasEpsSubgradientAt hu hε
 
-/-- If `r - ε ≤ a` for every `ε > 0`, then `r ≤ a`. -/
-private theorem coe_le_of_forall_pos_coe_sub_le {r : ℝ} {a : EReal}
-    (h : ∀ ε > 0, ((r - ε : ℝ) : EReal) ≤ a) : (r : EReal) ≤ a :=
-  EReal.ge_of_forall_gt_iff_ge.1 fun z hz ↦ by
-    simpa using h (r - z) (by linarith [EReal.coe_lt_coe_iff.1 hz])
-
 /-- `u` is a subgradient iff it is an `ε`-subgradient for every `ε > 0`. -/
 theorem hasSubgradientAt_iff_forall_hasEpsSubgradientAt :
     HasSubgradientAt f u x ↔ ∀ ε > 0, HasEpsSubgradientAt ε f u x := by
   refine ⟨fun h ε hε ↦ h.hasEpsSubgradientAt hε.le, fun h ↦ ?_⟩
   obtain ⟨r, hr⟩ := (h 1 one_pos).exists_coe
   rw [hasSubgradientAt_iff_of_eq_coe hr]
-  exact fun y ↦ coe_le_of_forall_pos_coe_sub_le fun ε hε ↦
-    (hasEpsSubgradientAt_iff_of_eq_coe hr).1 (h ε hε) y
+  exact fun y ↦ coe_le_of_forall_sub_mul_le (c := 1) fun ε hε ↦ by
+    rw [mul_one]
+    exact (hasEpsSubgradientAt_iff_of_eq_coe hr).1 (h ε hε) y
 
 /-- `∂f x = ⋂ ε > 0, ∂_ε f x` ([R, Section 23][R], p. 220). -/
 theorem iInter_epsSubdifferential (f : H → EReal) (x : H) :
@@ -348,7 +343,8 @@ theorem forall_nonempty_epsSubdifferential_iff {r : ℝ} (hr : f x = r) :
   constructor
   · intro h
     refine le_antisymm ((fenchelConjugate_fenchelConjugate_le f x).trans_eq hr)
-      (coe_le_of_forall_pos_coe_sub_le fun ε hε ↦ ?_)
+      (coe_le_of_forall_sub_mul_le (c := 1) fun ε hε ↦ ?_)
+    rw [mul_one]
     obtain ⟨u, hu⟩ := h ε hε
     refine le_trans ?_ (inner_sub_le_fenchelConjugate (fenchelConjugate f) u x)
     calc ((r - ε : ℝ) : EReal) = ((⟪u, x⟫_ℝ : ℝ) : EReal) - ((⟪x, u⟫_ℝ - r + ε : ℝ) : EReal) := by

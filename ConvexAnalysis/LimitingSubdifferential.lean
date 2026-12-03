@@ -220,18 +220,8 @@ theorem mem_limitingSubdifferential :
 
 /-! ### Auxiliary facts on `EReal` -/
 
-/-- If `a - ε c ≤ z` for every `ε > 0`, then `a ≤ z`. -/
-private theorem coe_le_of_forall_sub_mul_le {a c : ℝ} {z : EReal}
-    (h : ∀ ε > 0, ((a - ε * c : ℝ) : EReal) ≤ z) : (a : EReal) ≤ z := by
-  have ht : Tendsto (fun ε : ℝ ↦ ((a - ε * c : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (a : EReal)) := by
-    refine EReal.tendsto_coe.2 ?_
-    have : Tendsto (fun ε : ℝ ↦ a - ε * c) (𝓝 0) (𝓝 (a - 0 * c)) :=
-      (continuous_const.sub (continuous_id.mul continuous_const)).tendsto 0
-    simpa using this.mono_left nhdsWithin_le_nhds
-  exact le_of_tendsto ht (eventually_nhdsWithin_of_forall h)
-
 /-- Addition of a real sequence to an `EReal` sequence is continuous. -/
-private theorem tendsto_add_coe {ι : Type*} {l : Filter ι} {a : ι → EReal} {b : ι → ℝ}
+theorem tendsto_add_coe {ι : Type*} {l : Filter ι} {a : ι → EReal} {b : ι → ℝ}
     {A : EReal} {B : ℝ} (ha : Tendsto a l (𝓝 A)) (hb : Tendsto b l (𝓝 B)) :
     Tendsto (fun i ↦ a i + (b i : EReal)) l (𝓝 (A + B)) :=
   (EReal.continuousAt_add (p := (A, (B : EReal))) (.inr (EReal.coe_ne_bot B))

@@ -540,6 +540,17 @@ theorem lt_of_mem_interior_epigraph {f : α → EReal} {p : α × ℝ}
   obtain ⟨t, ht, htp⟩ := h.exists_lt
   exact lt_of_le_of_lt (show f p.1 ≤ (t : EReal) from htp) (EReal.coe_lt_coe_iff.2 ht)
 
+open Filter Topology in
+/-- If `a - ε c ≤ z` for every `ε > 0`, then `a ≤ z`. -/
+theorem coe_le_of_forall_sub_mul_le {a c : ℝ} {z : EReal}
+    (h : ∀ ε > 0, ((a - ε * c : ℝ) : EReal) ≤ z) : (a : EReal) ≤ z := by
+  have ht : Tendsto (fun ε : ℝ ↦ ((a - ε * c : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (a : EReal)) := by
+    refine EReal.tendsto_coe.2 ?_
+    have : Tendsto (fun ε : ℝ ↦ a - ε * c) (𝓝 0) (𝓝 (a - 0 * c)) :=
+      (continuous_const.sub (continuous_id.mul continuous_const)).tendsto 0
+    simpa using this.mono_left nhdsWithin_le_nhds
+  exact le_of_tendsto ht (eventually_nhdsWithin_of_forall h)
+
 /-- A nonnegative multiple of a lower semicontinuous function is lower semicontinuous. -/
 theorem lowerSemicontinuous_const_mul {f : α → EReal} (hf : LowerSemicontinuous f) {c : ℝ}
     (hc : 0 ≤ c) : LowerSemicontinuous fun x ↦ (c : EReal) * f x := by

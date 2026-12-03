@@ -110,6 +110,22 @@ theorem tendsto_zero_of_tendsto_norm_sq {E : Type*} [SeminormedAddCommGroup E] {
   simp only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] at h1
   exact tendsto_zero_iff_norm_tendsto_zero.2 h1
 
+/-- If `c b k ≤ a k - a (k + 1)` with `c > 0`, `b ≥ 0` and `a ≥ 0`, then `b` is summable: the sums
+`c ∑_{k < N} b k` telescope to at most `a 0`. -/
+theorem summable_of_mul_le_sub {a b : ℕ → ℝ} {c : ℝ} (hc : 0 < c) (hb : ∀ k, 0 ≤ b k)
+    (ha : ∀ k, 0 ≤ a k) (hab : ∀ k, c * b k ≤ a k - a (k + 1)) : Summable b := by
+  have hsum : ∀ N, c * ∑ k ∈ Finset.range N, b k ≤ a 0 - a N := fun N ↦ by
+    rw [Finset.mul_sum, ← Finset.sum_range_sub']
+    exact Finset.sum_le_sum fun k _ ↦ hab k
+  refine summable_of_sum_range_le hb (c := a 0 / c) fun N ↦ ?_
+  rw [le_div_iff₀ hc]
+  linarith [hsum N, ha N]
+
+/-- A sequence with summable squared norms tends to `0`. -/
+theorem tendsto_zero_of_summable_norm_sq {E : Type*} [SeminormedAddCommGroup E] {v : ℕ → E}
+    (h : Summable fun k ↦ ‖v k‖ ^ 2) : Tendsto v atTop (𝓝 0) :=
+  tendsto_zero_of_tendsto_norm_sq h.tendsto_atTop_zero
+
 section LocallyConvex
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
