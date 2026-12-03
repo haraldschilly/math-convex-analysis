@@ -31,7 +31,8 @@ convex `g : H → EReal`.
 For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) and a step
 `0 < γ ≤ 1 / L` (written `γ L ≤ 1`):
 
-* `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`; for a step
+* `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` (on a convex set
+  `ConvexAnalysis.Convex.descent_lemma`); for a step
   `γ ≤ 1 / L` it gives the sufficient decrease condition
   `f y ≤ f x + ⟪f' x, y - x⟫ + ‖y - x‖² / (2 γ)` (`ConvexAnalysis.descent_lemma_of_mul_le_one`).
 * `ConvexAnalysis.proxGradStep_le`: the fundamental inequality of the proximal gradient step
@@ -160,18 +161,25 @@ section Smooth
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ}
 
-/-- **Descent lemma** [Beck, Lemma 5.7][Beck], [BC, Lemma 2.64][BC], (1.2.11) in
-[Nesterov, Lemma 1.2.3][Nesterov]: for `f` with an `L`-Lipschitz
-gradient `f'`, `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed; for convex `f`
-this is one of the equivalent conditions of [BC, Theorem 18.15][BC]. -/
-theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
+/-- **Descent lemma on a convex set** [Beck, Lemma 5.7][Beck]: if `f` has the gradient `f' x`
+within the convex set `s` at every `x ∈ s` and `f'` is `L`-Lipschitz on `s`, then
+`f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` for all `x, y ∈ s`. [Beck] assumes `f`
+differentiable at the points of `s`; here only gradients within `s` are used. -/
+theorem Convex.descent_lemma {s : Set H} (hs : Convex ℝ s)
+    (hf' : ∀ x ∈ s, HasGradientWithinAt f (f' x) s x)
+    (hL : ∀ x ∈ s, ∀ y ∈ s, ‖f' x - f' y‖ ≤ L * ‖x - y‖) {x y : H} (hx : x ∈ s) (hy : y ∈ s) :
     f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2 := by
   set d := y - x
+  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ s := fun t ht ↦ hs.add_smul_sub_mem hx hy ht
   set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - t * ⟪f' x, d⟫_ℝ - L / 2 * t ^ 2 * ‖d‖ ^ 2
-  have hφ' : ∀ t, HasDerivAt φ (⟪f' (x + t • d), d⟫_ℝ - ⟪f' x, d⟫_ℝ - L * t * ‖d‖ ^ 2) t := by
-    intro t
-    have h2 := HasGradientAt.hasDerivAt_apply_add_smul (hf' (x + t • d))
+  have hφ' : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt φ
+      (⟪f' (x + t • d), d⟫_ℝ - ⟪f' x, d⟫_ℝ - L * t * ‖d‖ ^ 2) (Icc 0 1) t := by
+    intro t ht
+    have h1 : HasDerivWithinAt (fun t : ℝ ↦ x + t • d) d (Icc 0 1) t := by
+      simpa using (((hasDerivAt_id t).smul_const d).const_add x).hasDerivWithinAt
+    have h2 := (hasGradientWithinAt_iff_hasFDerivWithinAt.1
+      (hf' _ (hmem t ht))).comp_hasDerivWithinAt t h1 fun t ht ↦ hmem t ht
+    rw [InnerProductSpace.toDual_apply_apply] at h2
     have h3 : HasDerivAt (fun t : ℝ ↦ t * ⟪f' x, d⟫_ℝ) ⟪f' x, d⟫_ℝ t := by
       simpa using (hasDerivAt_id t).mul_const ⟪f' x, d⟫_ℝ
     have h4 : HasDerivAt (fun t : ℝ ↦ L / 2 * t ^ 2 * ‖d‖ ^ 2) (L * t * ‖d‖ ^ 2) t := by
@@ -179,22 +187,35 @@ theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
       convert this using 1
       push_cast
       ring
-    exact (h2.sub h3).sub h4
+    exact (h2.sub h3.hasDerivWithinAt).sub h4.hasDerivWithinAt
   have hanti : AntitoneOn φ (Icc 0 1) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 1)
-      (fun t _ ↦ (hφ' t).continuousAt.continuousWithinAt) (fun t _ ↦ (hφ' t).hasDerivWithinAt)
-      fun t ht ↦ ?_
-    rw [interior_Icc] at ht
-    have h1 := real_inner_le_norm (f' (x + t • d) - f' x) d
-    have h2 := hL (x + t • d) x
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1.le] at h2
-    rw [← inner_sub_left]
-    nlinarith [norm_nonneg d, norm_nonneg (f' (x + t • d) - f' x)]
+      (f' := fun t ↦ ⟪f' (x + t • d), d⟫_ℝ - ⟪f' x, d⟫_ℝ - L * t * ‖d‖ ^ 2)
+      (fun t ht ↦ (hφ' t ht).continuousWithinAt) (fun t ht ↦ ?_) fun t ht ↦ ?_
+    · rw [interior_Icc] at ht
+      exact ((hφ' t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt
+    · rw [interior_Icc] at ht
+      have h1 := real_inner_le_norm (f' (x + t • d) - f' x) d
+      have h2 := hL (x + t • d) (hmem t (Ioo_subset_Icc_self ht)) x hx
+      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1.le] at h2
+      rw [← inner_sub_left]
+      nlinarith [norm_nonneg d, norm_nonneg (f' (x + t • d) - f' x)]
   have h := hanti (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
   simp only [φ, zero_smul, add_zero, zero_mul, sub_zero, one_smul, one_mul, one_pow, ne_eq,
     OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at h
   rw [show x + d = y by simp [d]] at h
   linarith
+
+/-- **Descent lemma** [Beck, Lemma 5.7][Beck], [BC, Lemma 2.64][BC], (1.2.11) in
+[Nesterov, Lemma 1.2.3][Nesterov]: for `f` with an `L`-Lipschitz
+gradient `f'`, `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²`. No convexity is needed; for convex `f`
+this is one of the equivalent conditions of [BC, Theorem 18.15][BC]. The form on a convex set is
+`ConvexAnalysis.Convex.descent_lemma`. -/
+theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : H) :
+    f y ≤ f x + ⟪f' x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2 :=
+  Convex.descent_lemma convex_univ (fun x _ ↦ hasGradientWithinAt_univ.2 (hf' x))
+    (fun x _ y _ ↦ hL x y) (mem_univ x) (mem_univ y)
 
 /-- Quadratic growth of a function with an `L`-Lipschitz gradient, from the descent lemma for `f`
 and `-f`: `|f x| ≤ |f 0| + ‖f' 0‖ ‖x‖ + L / 2 ‖x‖²`. -/

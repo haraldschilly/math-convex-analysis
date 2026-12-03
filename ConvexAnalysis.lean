@@ -31,6 +31,7 @@ import ConvexAnalysis.Averaged
 import ConvexAnalysis.Fejer
 import ConvexAnalysis.QuasiFejer
 import ConvexAnalysis.ProjectedSubgradient
+import ConvexAnalysis.ConditionalGradient
 import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence
 import ConvexAnalysis.KKM

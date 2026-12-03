@@ -110,7 +110,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `fun x ↦ A x + B x`. Pairs of primal and dual variables live in Mathlib's Hilbert product `WithLp 2 (H × K)`.
 - Methods whose steps are minimizations without a closed form (ADMM) take the iterates as hypotheses
   `IsMinOn … univ (x (k + 1))`; the solvability of the subproblems for other data is not assumed
-  unless a result needs it.
+  unless a result needs it. The conditional gradient method takes its steps as `p k ∈ C` and
+  `IsMinOn (fun q ↦ ⟪f' (x k), q⟫ + g q) C (p k)`, with `g : H → ℝ` convex on `C` in place of an
+  extended-valued `g` with domain `C`; its step size rules are hypotheses on `t k`.
 - Properness is not assumed where another hypothesis implies it: a subgradient
   (`HasSubgradientAt.isProper`), so a Kuhn–Tucker point or `0 ∈ ∂f x + ∂g x`, makes the functions
   involved proper. The splitting and primal–dual methods follow this; some older results still
