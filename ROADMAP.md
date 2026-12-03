@@ -1557,7 +1557,17 @@ Proposals from a survey of 2026-12-03 that compared the library with the tables 
 and cross-checked every numbered citation (no wrong number found). Rough coverage: [BC] about 70%, Beck about 55%,
 [R] and Neumaier about 50%, Nesterov about 30%, NW, Ortega–Rheinboldt about 25%, [RW], Clarke 1983, Granas–Dugundji
 about 20%, Horst–Tuy about 15%. The packages below are proposals; which of them become M17, and in which order, is
-the author's decision.
+the author's decision. The survey ranked single packages by value per effort: (1) quasi-Fejér sequences and
+inexact Krasnosel'skiĭ–Mann [BC, Lemma 5.31 – Corollary 5.37]; (2) the projected subgradient method with Polyak steps
+[Beck, Theorems 8.13–8.31]; (3) conditional gradient [Beck, Chapter 13]; (4) cyclic monotonicity and Rockafellar's
+characterization [BC, Section 22.2–22.4]; (5) variational inequalities, Ky Fan, Hartman–Stampacchia, Leray–Schauder
+(Granas–Dugundji); (6) Browder–Göhde–Kirk and Halpern [BC, Theorem 4.29, Section 30.1]; (7) concave minimization,
+convex envelopes and simplicial branch and bound (Horst–Tuy, Chapters I, IV); (8) lower bounds for nonsmooth problems
+[Nesterov, Theorem 3.2.1]; (9) V-FISTA [Beck, Theorem 10.42]; (10) penalty and augmented Lagrangian methods
+[NW, Chapter 17]; (11) `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)]; (12) relative interiors in finite
+dimension [R, Section 6]; then conjugate gradients, trust regions and Levenberg–Marquardt, the simplex method, the
+ergodic ADMM rate, KL rates under a Łojasiewicz exponent, d.c. functions, interval linear systems, and Clarke's normal
+cones with the multiplier rule. The groups:
 - [ ] generalized interiors and qualification conditions: `ri`/`sri` forms of [BC, Theorems 15.3, 15.23,
   Corollaries 16.47, 16.48] and [R, Sections 6, 31], polars of intersections [BC, Propositions 6.35–6.37], the
   barrier cone, Pasch–Hausdorff envelopes and infimal postcomposition [BC, Sections 12.3, 12.5]
