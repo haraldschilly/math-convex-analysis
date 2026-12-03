@@ -601,10 +601,6 @@ end UnitStep
 
 section Counterexample
 
-/-- The inner product on `ℝ` is the product. -/
-private theorem inner_real_eq_mul (a b : ℝ) : ⟪a, b⟫_ℝ = a * b := by
-  simp [RCLike.inner_apply, mul_comm]
-
 /-- **The unit Newton step violates the Armijo condition with `c₁ = 1/2`** for
 `f x = x² / 2 - x⁴ / 4` at every `x ∈ (0, 1/2]`: with Newton's direction
 `p = -(x - x³) / (1 - 3 x²)`, `f (x + p) - f x - ⟪f' x, p⟫ / 2 = -p³ (x + p / 4) > 0`. -/
@@ -624,7 +620,7 @@ theorem not_armijoCondition_one_half_of_newton {f f' : ℝ → ℝ}
     have : 0 < x * (3 - 11 * x ^ 2) := mul_pos hx0 (by nlinarith)
     nlinarith
   intro h
-  simp only [ArmijoCondition, inner_real_eq_mul, smul_eq_mul, one_mul, mul_one, hf, hf'] at h
+  simp only [ArmijoCondition, Real.inner_apply, smul_eq_mul, one_mul, mul_one, hf, hf'] at h
   have e : (x + p) ^ 2 / 2 - (x + p) ^ 4 / 4 - (x ^ 2 / 2 - x ^ 4 / 4 + 1 / 2 * ((x - x ^ 3) * p)) =
       (-p) ^ 3 * (4 * x + p) / 4 + p / 2 * ((x - x ^ 3) + (1 - 3 * x ^ 2) * p) := by ring
   rw [hp, mul_zero, add_zero] at e
@@ -715,10 +711,10 @@ theorem strongWolfeConditions_halving_and_not_armijoCondition_one {f f' : ℝ �
       exact mul_pos hxk (by linarith)
     refine ⟨?_, ?_⟩
     · unfold ArmijoCondition
-      rw [hy, inner_real_eq_mul, mul_assoc,
+      rw [hy, Real.inner_apply, mul_assoc,
         show α k * (f' (x k) * p k) = f' (x k) * (α k * p k) by ring, hαp, hf, hf, hf']
       nlinarith [pow_pos hxk 2, pow_pos hxk 4]
-    · rw [hy, inner_real_eq_mul, inner_real_eq_mul, hf', hf', abs_mul, abs_mul, abs_of_pos h1,
+    · rw [hy, Real.inner_apply, Real.inner_apply, hf', hf', abs_mul, abs_mul, abs_of_pos h1,
         abs_of_pos h2]
       have : x k / 2 - (x k / 2) ^ 3 ≤ 5 / 8 * (x k - x k ^ 3) := by nlinarith
       nlinarith [abs_nonneg (p k)]

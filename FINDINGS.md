@@ -40,15 +40,24 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
   [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one).
 - **Nocedal–Wright, Theorem 6.1** (SR1 on a strongly convex quadratic terminates in at most `n` steps, provided
-  `(s k - H k y k)ᵀ y k ≠ 0` for all `k`): the hypothesis never holds, since at the first `k ≤ n` at which `s k`
-  lies in the span of the earlier steps the hereditary property gives `H k y k = s k`; so the theorem is vacuous as
-  stated. With the condition required only when the update changes `H k`, the bound `n` is false: for `x² / 2` on
-  `ℝ` from `x₀ = 1` and `H₀ = 1/2`, the first step gives `x₁ = 1/2` (denominator `1/8`) and the second `x₂ = 0`.
-  And the proof uses the nonsingularity of `H k`, which "any symmetric starting matrix" does not give: from
-  `H₀ = 0` the method never moves. With `H₀, …, H_n` injective, `n + 1` steps suffice, for every symmetric `A`.
+  `(s k - H k y k)ᵀ y k ≠ 0` for all `k`): the hypothesis is vacuous, both literally and for the iterations
+  performed. At the first `k ≤ n` at which `s k` lies in the span of the earlier steps the hereditary property
+  gives `H k y k = s k`; and a unit step from `∇f k ≠ 0` to the solution has `s k = H k y k`, so the condition
+  for all `k` with `∇f k ≠ 0` forces `∇f 0 = 0`. Only the reading "for the updates whose result is used"
+  (`∇f (k + 1) ≠ 0`) is satisfiable, and under it the bound `n` is false: for `x² / 2` on `ℝ` from `x₀ = 1` and
+  `H₀ = 1/2`, the first step gives `x₁ = 1/2` (denominator `1/8`) and the second `x₂ = 0`. Under this reading
+  `n + 1` steps suffice, for every symmetric `A` and without nonsingularity, as NW's own proof says: "the step
+  taken at `x_n` is the Newton step, and so the next iterate `x_{n+1}` will be the solution, and the algorithm
+  terminates". With NW's convention that the update is skipped when `s k = H k y k`, the proof uses the
+  nonsingularity of `H k`, which "any symmetric starting matrix" does not give and the update need not preserve,
+  even from a positive definite `H₀`: for `‖x‖² / 2` on `ℝ²` from `x₀ = (1, 1)` with `H₀ = diag (3/5, 6/5)`, the
+  first update (denominator `-18/125`) gives a singular `H₁` with `H₁ x₁ = 0`, and the method stalls at
+  `x₁ = (2/5, -1/5)`. With `H₀, …, H_n` injective, `n + 1` steps suffice.
   Lean: [`sr1_not_forall_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_not_forall_inner_ne_zero),
-  [`sr1_counterexample`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_counterexample),
-  [`sr1_stall`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_stall),
+  [`sr1_eq_zero_of_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_eq_zero_of_inner_ne_zero),
+  [`sr1_iterate_one_eq_half_and_iterate_two_eq_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_iterate_one_eq_half_and_iterate_two_eq_zero),
+  [`sr1_quadratic_termination_of_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination_of_inner_ne_zero),
+  [`sr1_iterate_succ_eq_and_inner_eq`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_iterate_succ_eq_and_inner_eq),
   [`sr1_quadratic_termination`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination).
 - **Nocedal–Wright, Theorem 6.6** (superlinear convergence of BFGS): the last line of the proof needs unit steps,
   "the unit step length `α_k = 1` will satisfy the Wolfe conditions near the solution", but the theorem is stated
@@ -57,12 +66,21 @@ numbers refer to the editions in `docs/references.bib`.
   steps (for `(c₁, c₂) = (1/4, 1/2)` and `(3/4, 7/8)`) that satisfies all hypotheses, including (6.52), and
   converges only linearly. Trying the unit step first, as NW recommend for implementations, does not help for
   `c₁ > 1/2`: on `x²` every Armijo step satisfies `|x + α p| ≥ (2 c₁ - 1) |x|`, so no line search converges
-  superlinearly. The proof also needs `∇²f (x⋆)` positive definite (it uses `G⋆^(-1/2)`), which "minimizer"
-  does not give. The theorem holds for line searches that take the unit step when it is a Wolfe step and
-  `c₁ < 1/2`.
-  Lean: [`bfgs_sq_counterexample`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_sq_counterexample),
+  superlinearly. The statement also needs `∇²f (x⋆)` positive definite (the proof uses `G⋆^(-1/2)`), which
+  "minimizer" does not give, even with unit steps: `f x = x⁴` satisfies Assumption 6.2 with `L = 12` on
+  `[-1, 1]`, and BFGS in one dimension is the secant method for `4 x³`; with `r³ + r² = 1` (`r ≈ 0.755`),
+  `x₀ = 1` and `B₀ = 4 / (1 - r)`, it gives `x k = rᵏ` and `B (k + 1) = 4 r²ᵏ (r² + r + 1)`, the unit steps are
+  Wolfe steps for `(c₁, c₂) = (1/4, 9/10)`, (6.52) holds, and the convergence is only linear. The theorem holds
+  for line searches that take the unit step when it is a Wolfe step and `c₁ < 1/2`, and for `∇²f (x⋆)` positive
+  definite. The proof uses (6.52) only through the first term `M̃ k - ln m̃ k - 1` of (6.53), which is quadratic
+  in the secant error, so its core needs only square-summable relative secant errors; since superlinear
+  convergence implies (6.52), this covers no further runs of the theorem.
+  Lean: [`not_forall_bfgs_isLittleO_sub_of_wolfeConditions`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_wolfeConditions),
+  [`not_forall_bfgs_isLittleO_sub_of_half_lt`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_half_lt),
   [`not_isLittleO_of_armijoCondition_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_isLittleO_of_armijoCondition_sq),
-  [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub).
+  [`not_forall_bfgs_isLittleO_sub_of_quartic`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_quartic),
+  [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
+  [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
@@ -107,10 +125,12 @@ numbers refer to the editions in `docs/references.bib`.
 - **Nocedal–Wright, Theorem 6.4** (the Broyden class with exact line searches on quadratics) is stated without
   proof. Part (ii) lists the secant equations `B k s j = y j` for `j = k - 1, …, 1`; they hold for `j = 0` as well.
   The hypothesis `φ k ≥ φᶜ` admits the degenerate value `φ k = φᶜ`, at which `B (k + 1)` is singular and the next
-  direction undefined; the termination proof here assumes positive definite `B k` (given by `φ k ≥ 0`), while the
-  hereditary secant equations and the conjugacy hold for every symmetric `B₀` and every `φ k`.
+  direction undefined; the termination proof here assumes positive definite `B k` (given by `φ k ≥ 0`, as NW state
+  in Section 6.3, or by `φ k > φᶜ`), while the hereditary secant equations and the conjugacy hold for every
+  symmetric `B₀` and every `φ k` whenever the directions exist, with hypotheses only on the first `k` steps.
   Lean: [`broyden_quadratic_hereditary`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.broyden_quadratic_hereditary),
   [`broydenUpdate_apply_eq_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.broydenUpdate_apply_eq_zero),
+  [`broyden_quadratic_pos_of_one_add_mul_pos`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.broyden_quadratic_pos_of_one_add_mul_pos),
   [`broyden_quadratic_eq_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.broyden_quadratic_eq_zero).
 - **Nocedal–Wright, the remark before Lemma 10.2** (the Levenberg–Marquardt subproblem): it says that when the
   Gauss–Newton step does not lie strictly inside the trust region, there is a `λ > 0` with which the solution
@@ -188,10 +208,3 @@ numbers refer to the editions in `docs/references.bib`.
   equalities `span {r₀, …, r_k} = span {p₀, …, p_k} = K(r₀; k)` hold for every `k`, also after the solution is
   reached; NW assume that `x_k` is not the solution.
   Lean: [`IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq).
-- **Superlinear convergence of BFGS** (Nocedal–Wright, Theorem 6.6): `∑ ‖x k - x⋆‖² < ∞` suffices in place of
-  NW's (6.52), `∑ ‖x k - x⋆‖ < ∞`. NW bound the first term `M̃ k - ln m̃ k - 1` of (6.53) by `3 c ε k`; it is at
-  most `⟪G⋆⁻¹ e k, e k⟫ / ⟪y k, s k⟫` with the secant error `e k = y k - G⋆ s k`, hence quadratic in `ε k`. The core
-  statement needs only BFGS matrices whose secant errors `‖y k - G s k‖ ≤ η k ‖s k‖` have `∑ η k² < ∞`, for
-  any steps with `⟪y k, s k⟫ > 0`, and the Hessian is needed only on a ball around `x⋆`.
-  Lean: [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq),
-  [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub).
