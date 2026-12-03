@@ -108,6 +108,7 @@ import ConvexAnalysis.NewtonLineSearch
 import ConvexAnalysis.TrustRegion
 import ConvexAnalysis.ConjugateGradient
 import ConvexAnalysis.NonlinearCG
+import ConvexAnalysis.NonlinearLeastSquares
 import ConvexAnalysis.StochasticGradient
 import ConvexAnalysis.ConcaveMinimization
 import ConvexAnalysis.SimplicialBranchAndBound

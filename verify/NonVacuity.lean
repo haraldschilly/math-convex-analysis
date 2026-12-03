@@ -211,7 +211,17 @@ is eventually admissible in `eventually_armijoCondition_one` (`c₁ = 1/4`),
 `c₁ = 1/2`; `modifiedNewton_tendsto_gradient_of_wolfeConditions` for `x²`),
 `NonlinearCG` (a Fletcher–Reeves run for `x² / 2` with iterates `4⁻ᵏ` and strong Wolfe steps,
 `c₂ = 1/4` and `c₁ = 1/8` or `c₁ = 1/2 > c₂`, in `fletcherReeves_frequently_norm_lt`; steepest
-descent with a restart at every step in `frequently_norm_lt_of_frequently_eq_neg`), `NonlinearProgramming` (with
+descent with a restart at every step in `frequently_norm_lt_of_frequently_eq_neg`),
+`NonlinearLeastSquares` (for the residual `r (y) = (y, y²)` from `ℝ` to `ℝ²`: a Gauss–Newton run
+from `1` with Wolfe steps and iterates `2⁻ᵏ` in `gaussNewton_tendsto_gradient`, the unit steps from
+`1/2` in `gaussNewton_tendsto_of_eq_zero`, and a Levenberg–Marquardt run (an accepted step to the
+solution, then rejected zero steps) in `levenbergMarquardt_tendsto_gradient`,
+`levenbergMarquardt_tendsto_gradient_of_isBounded` and `levenbergMarquardt_frequently_norm_lt`; for
+the Rosenbrock residual at `(0, 1)` the Gauss–Newton step with `isMinOn_univ_norm_apply_add_sq_iff`,
+`gaussNewton_inner_neg`, `gaussNewton_angle`, and the Levenberg–Marquardt step for `λ = 100` with
+`isMinOn_norm_apply_add_sq_of_add_smul_eq`, `levenbergMarquardt_pos_iff` and
+`strictAntiOn_Ici_norm_levenbergMarquardtStep`; a boundary Gauss–Newton step whose only multiplier
+is `0`), `NonlinearProgramming` (with
 [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`; [NW, Example 12.9], whose Hessian of
 the Lagrangian is indefinite; an affine constraint with a Slater point; `x ≥ 0` written twice
 (MFCQ but not LICQ, a segment of multipliers); the cusp of [NW, Section 12.6] (Abadie but no other
@@ -6458,5 +6468,411 @@ example {ε : ℝ} (hε : 0 < ε) : ∃ᶠ k in atTop, ‖(fun y : ℝ ↦ y) ((
   · simp only [inner_real, smul_eq_mul]; nlinarith [hq k]
 
 end ConjugateGradient
+
+/-! ### `NonlinearLeastSquares` -/
+
+section NonlinearLeastSquares
+
+open Metric
+open scoped InnerProductSpace
+
+/-! The residual `r (y) = (y, y²)` from `ℝ` to `ℝ²`, with the Jacobian `J (y) = (1, 2 y)ᵀ`; the
+gradient of `‖r‖² / 2` is `y + 2 y³`, and `y = 0` is a zero-residual solution. -/
+
+/-- The residual `r (y) = (y, y²)`. -/
+noncomputable def nlsR (y : ℝ) : EuclideanSpace ℝ (Fin 2) := !₂[y, y ^ 2]
+
+/-- The column `(1, 2 y)` of the Jacobian. -/
+noncomputable def nlsV (y : ℝ) : EuclideanSpace ℝ (Fin 2) := !₂[1, 2 * y]
+
+/-- The Jacobian `J (y) = (1, 2 y)ᵀ`, `t ↦ t (1, 2 y)`. -/
+noncomputable def nlsJ (y : ℝ) : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  ContinuousLinearMap.toSpanSingleton ℝ (nlsV y)
+
+theorem nlsJ_apply (y t : ℝ) : nlsJ y t = t • nlsV y := by
+  simp [nlsJ, ContinuousLinearMap.toSpanSingleton_apply]
+
+theorem norm_sq_nlsR (y : ℝ) : ‖nlsR y‖ ^ 2 = y ^ 2 + y ^ 4 := by
+  rw [norm_sq_euclidean_two]; simp [nlsR]; ring
+
+theorem norm_sq_nlsV (y : ℝ) : ‖nlsV y‖ ^ 2 = 1 + 4 * y ^ 2 := by
+  rw [norm_sq_euclidean_two]; simp [nlsV]; ring
+
+theorem one_le_norm_nlsV (y : ℝ) : 1 ≤ ‖nlsV y‖ := by
+  have h := norm_sq_nlsV y
+  nlinarith [norm_nonneg (nlsV y), sq_nonneg y]
+
+/-- `J (y)† w = ⟪(1, 2 y), w⟫`. -/
+theorem nlsJ_adjoint_apply (y : ℝ) (w : EuclideanSpace ℝ (Fin 2)) :
+    (nlsJ y).adjoint w = ⟪nlsV y, w⟫_ℝ := by
+  simp [nlsJ, ContinuousLinearMap.adjoint_toSpanSingleton]
+
+/-- The gradient `J† r = y + 2 y³`. -/
+theorem nlsJ_adjoint_nlsR (y : ℝ) : (nlsJ y).adjoint (nlsR y) = y + 2 * y ^ 3 := by
+  rw [nlsJ_adjoint_apply, inner_euclidean_two]; simp [nlsV, nlsR]; ring
+
+/-- `J† J t = (1 + 4 y²) t`. -/
+theorem nlsJ_adjoint_nlsJ (y t : ℝ) : (nlsJ y).adjoint (nlsJ y t) = (1 + 4 * y ^ 2) * t := by
+  rw [nlsJ_adjoint_apply, nlsJ_apply, inner_smul_right, real_inner_self_eq_norm_sq,
+    norm_sq_nlsV]; ring
+
+/-- The full-rank condition with `γ = 1`. -/
+theorem nlsJ_fullRank (y t : ℝ) : 1 * ‖t‖ ≤ ‖nlsJ y t‖ := by
+  rw [nlsJ_apply, norm_smul, one_mul]
+  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_norm_nlsV y)
+
+theorem norm_nlsJ (y : ℝ) : ‖nlsJ y‖ = ‖nlsV y‖ := by simp [nlsJ]
+
+/-- `‖J (y) - J (z)‖ ≤ 2 |y - z|`. -/
+theorem norm_nlsJ_sub_le (y z : ℝ) : ‖nlsJ y - nlsJ z‖ ≤ 2 * ‖y - z‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun t ↦ by
+    rw [sub_apply, nlsJ_apply, nlsJ_apply, ← smul_sub, norm_smul]
+    have : ‖nlsV y - nlsV z‖ = 2 * ‖y - z‖ := by
+      have h : ‖nlsV y - nlsV z‖ ^ 2 = (2 * ‖y - z‖) ^ 2 := by
+        rw [norm_sq_euclidean_two, mul_pow, Real.norm_eq_abs, sq_abs]; simp [nlsV]; ring
+      exact (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h
+    rw [this]; ring_nf; rfl
+
+/-- `r` has the derivative `J`. -/
+theorem hasFDerivAt_nlsR (y : ℝ) : HasFDerivAt nlsR (nlsJ y) y := by
+  have e : nlsR = fun y : ℝ ↦ y • !₂[1, 0] + y ^ 2 • !₂[(0 : ℝ), 1] := by
+    funext y; ext i; fin_cases i <;> simp [nlsR]
+  have h : HasDerivAt nlsR (nlsV y) y := by
+    rw [e]
+    have := ((hasDerivAt_id y).smul_const (!₂[(1 : ℝ), 0])).add
+      ((hasDerivAt_pow 2 y).smul_const (!₂[(0 : ℝ), 1]))
+    convert this using 1
+    · funext t; simp
+    · ext i; fin_cases i <;> simp [nlsV]
+  exact h.hasFDerivAt
+
+/-- `‖r (y) - r (z)‖² = (y - z)² (1 + (y + z)²)`. -/
+theorem norm_sq_nlsR_sub (y z : ℝ) : ‖nlsR y - nlsR z‖ ^ 2 = (y - z) ^ 2 * (1 + (y + z) ^ 2) := by
+  rw [norm_sq_euclidean_two]; simp [nlsR]; ring
+
+/-- `‖r (y) - r (z)‖ ≤ c |y - z|` if `1 + (y + z)² ≤ c²`, `c ≥ 0`. -/
+theorem norm_nlsR_sub_le {y z c : ℝ} (hc : 0 ≤ c) (h : 1 + (y + z) ^ 2 ≤ c ^ 2) :
+    ‖nlsR y - nlsR z‖ ≤ c * ‖y - z‖ := by
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [norm_sq_nlsR_sub, mul_pow, Real.norm_eq_abs, sq_abs, mul_comm (c ^ 2)]
+  exact mul_le_mul_of_nonneg_left h (sq_nonneg _)
+
+/-- `‖J (y)‖ ≤ c` if `1 + 4 y² ≤ c²`, `c ≥ 0`. -/
+theorem norm_nlsJ_le {y c : ℝ} (hc : 0 ≤ c) (h : 1 + 4 * y ^ 2 ≤ c ^ 2) : ‖nlsJ y‖ ≤ c := by
+  rw [norm_nlsJ]
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hc two_ne_zero).1 (by rw [norm_sq_nlsV]; exact h)
+
+/-- The level set of `1` is `[-1, 1]`: `‖r (y)‖ ≤ ‖r (1)‖` gives `y² ≤ 1`. -/
+theorem sq_le_one_of_norm_nlsR_le {y : ℝ} (h : ‖nlsR y‖ ≤ ‖nlsR 1‖) : y ^ 2 ≤ 1 := by
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [norm_sq_nlsR, norm_sq_nlsR] at h2
+  nlinarith [sq_nonneg y, sq_nonneg (y ^ 2 - 1)]
+
+/-- The Gauss–Newton direction `-(y + 2 y³) / (1 + 4 y²)`. -/
+noncomputable def gnDir (y : ℝ) : ℝ := -(y + 2 * y ^ 3) / (1 + 4 * y ^ 2)
+
+/-- `gnDir y` solves the Gauss–Newton equations (10.23). -/
+theorem gnDir_spec (y : ℝ) :
+    (nlsJ y).adjoint (nlsJ y (gnDir y)) = -(nlsJ y).adjoint (nlsR y) := by
+  rw [nlsJ_adjoint_nlsJ, nlsJ_adjoint_nlsR, gnDir]
+  field_simp
+
+/-- The step length `(1 + 4 y²) / (2 (1 + 2 y²))`, which halves the iterate. -/
+noncomputable def gnStep (y : ℝ) : ℝ := (1 + 4 * y ^ 2) / (2 * (1 + 2 * y ^ 2))
+
+theorem add_gnStep_smul (y : ℝ) : y + gnStep y • gnDir y = y / 2 := by
+  rw [smul_eq_mul, gnStep, gnDir]
+  field_simp
+  ring
+
+/-- The step `gnStep y` satisfies the Wolfe conditions with `c₁ = 1/4`, `c₂ = 1/2` for `y ≥ 0`. -/
+theorem gn_wolfe {y : ℝ} (hy : 0 ≤ y) :
+    WolfeConditions (fun y ↦ ‖nlsR y‖ ^ 2 / 2) (fun y ↦ (nlsJ y).adjoint (nlsR y)) (1 / 4) (1 / 2)
+      y (gnDir y) (gnStep y) := by
+  have h1 : gnStep y * gnDir y = -(y / 2) := by
+    have := add_gnStep_smul y
+    rw [smul_eq_mul] at this
+    linarith
+  have hd : gnDir y ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by nlinarith [pow_nonneg hy 3])
+    (by positivity)
+  refine ⟨?_, ?_⟩
+  · unfold ArmijoCondition
+    simp only [add_gnStep_smul, norm_sq_nlsR, nlsJ_adjoint_nlsR, inner_real]
+    have : 1 / 4 * gnStep y * ((y + 2 * y ^ 3) * gnDir y) = -(y / 8) * (y + 2 * y ^ 3) := by
+      rw [show 1 / 4 * gnStep y * ((y + 2 * y ^ 3) * gnDir y) =
+        1 / 4 * (y + 2 * y ^ 3) * (gnStep y * gnDir y) by ring, h1]
+      ring
+    rw [this]
+    nlinarith [sq_nonneg y, pow_nonneg (sq_nonneg y) 2]
+  · simp only [add_gnStep_smul, nlsJ_adjoint_nlsR, inner_real]
+    nlinarith [mul_nonneg (pow_nonneg hy 3) (neg_nonneg.2 hd)]
+
+/-- The iterates `2⁻ᵏ` of the Gauss–Newton run from `1` with the steps `gnStep`. -/
+noncomputable def gnX (k : ℕ) : ℝ := (1 / 2) ^ k
+
+/-- **Global convergence of the Gauss–Newton method** [NW, Theorem 10.1] for `r (y) = (y, y²)`:
+the run from `1` with Wolfe steps (`c₁ = 1/4`, `c₂ = 1/2`) has iterates `2⁻ᵏ`, and on the level
+set `[-1, 1]` the full-rank condition holds with `γ = 1`, `‖J‖ ≤ 3`, `r` is `3`-Lipschitz and `J`
+`2`-Lipschitz; the gradients `x k + 2 x k³` tend to `0`. -/
+example : Tendsto (fun k ↦ (nlsJ (gnX k)).adjoint (nlsR (gnX k))) atTop (nhds 0) := by
+  have hS : ∀ y, ‖nlsR y‖ ≤ ‖nlsR (gnX 0)‖ → y ^ 2 ≤ 1 := fun y hy ↦
+    sq_le_one_of_norm_nlsR_le (by simpa [gnX] using hy)
+  refine gaussNewton_tendsto_gradient (c₁ := 1 / 4) (c₂ := 1 / 2) (γ := 1) (β := 3) (Lr := 3)
+    (LJ := 2) (p := fun k ↦ gnDir (gnX k)) (α := fun k ↦ gnStep (gnX k))
+    (fun k ↦ by rw [add_gnStep_smul]; simp [gnX, pow_succ]; ring)
+    (fun k ↦ by unfold gnStep; positivity) (fun k ↦ gnDir_spec _)
+    (fun k ↦ gn_wolfe (pow_nonneg (by norm_num) k)) (by norm_num) (by norm_num) one_pos
+    (fun k z ↦ nlsJ_fullRank _ _)
+    (fun y hy ↦ norm_nlsJ_le (by norm_num) (by nlinarith [hS y hy]))
+    (fun y z hy hz ↦ by
+      have := hS y hy
+      have := hS z hz
+      exact norm_nlsR_sub_le (by norm_num) (by nlinarith [sq_nonneg (y - z)]))
+    (fun y z _ _ ↦ norm_nlsJ_sub_le y z)
+
+/-- The unit Gauss–Newton steps from `1/2`: `x (k + 1) = 2 x k³ / (1 + 4 x k²)`. -/
+noncomputable def gnLoc : ℕ → ℝ
+  | 0 => 1 / 2
+  | k + 1 => gnLoc k + gnDir (gnLoc k)
+
+/-- **Quadratic convergence of the Gauss–Newton method for zero residuals** [NW, Section 10.3]
+for `r (y) = (y, y²)` at `xs = 0`, with `L = 2`, `γ = 1`, `δ = 1/2`: the unit steps from `1/2`
+converge to `0` with `|x (k + 1)| ≤ |x k|²`. -/
+example : Tendsto gnLoc atTop (nhds 0) ∧ ∀ k, ‖gnLoc (k + 1) - 0‖ ≤ 1 * ‖gnLoc k - 0‖ ^ 2 := by
+  have h := gaussNewton_tendsto_of_eq_zero (r := nlsR) (J := nlsJ) (xs := 0) (δ := 1 / 2)
+    (L := 2) (γ := 1) (p := fun k ↦ gnDir (gnLoc k)) (fun k ↦ rfl) (fun k ↦ gnDir_spec _)
+    (fun y _ ↦ (hasFDerivAt_nlsR y).hasFDerivWithinAt) (fun y _ z _ ↦ norm_nlsJ_sub_le y z)
+    one_pos (fun y _ z ↦ nlsJ_fullRank y z) (by ext i; fin_cases i <;> simp [nlsR])
+    (by norm_num) (by simp [gnLoc])
+  exact ⟨h.1, fun k ↦ by simpa using h.2 k⟩
+
+/-- The iterates `1, 0, 0, …` of a Levenberg–Marquardt run. -/
+noncomputable def lmX (k : ℕ) : ℝ := if k = 0 then 1 else 0
+
+/-- The steps `-1, 0, 0, …`. -/
+noncomputable def lmP (k : ℕ) : ℝ := if k = 0 then -1 else 0
+
+/-- The radii `1, 2, 1/2, 1/8, …`. -/
+noncomputable def lmΔ (k : ℕ) : ℝ := if k = 0 then 1 else 2 / 4 ^ (k - 1)
+
+/-- The ratios of the run: `ρ 0 = 2` (actual reduction `1`, predicted reduction `1/2`), and
+`ρ k = 0` at the solution (`0 / 0`). -/
+theorem reductionRatio_lm (k : ℕ) :
+    reductionRatio (fun y ↦ ‖nlsR y‖ ^ 2 / 2) ((nlsJ (lmX k)).adjoint (nlsR (lmX k)))
+      ((nlsJ (lmX k)).adjoint ∘L nlsJ (lmX k)) (lmX k) (lmP k) = if k = 0 then 2 else 0 := by
+  rw [reductionRatio, quadraticModel_adjoint_comp_self, quadraticModel_adjoint_comp_self]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · have h1 : ‖nlsJ 1 (-1) + nlsR 1‖ ^ 2 = 1 := by
+      rw [nlsJ_apply, norm_sq_euclidean_two]; simp [nlsV, nlsR]; norm_num
+    simp only [lmX, lmP, ite_true, map_zero, zero_add, h1, norm_sq_nlsR]
+    norm_num
+  · simp [lmX, lmP, hk.ne']
+
+/-- **A run of the Levenberg–Marquardt method** (Algorithm 4.1 with `B k = J (x k)† J (x k)`) for
+`r (y) = (y, y²)` from `1` with `Δmax = 4` and any `0 ≤ η < 2`: the step `-1` to the solution `0`
+has `ρ = 2`, is accepted and doubles the radius; at the solution the steps are `0`, `ρ = 0`, and
+the radius is divided by `4`. -/
+theorem lmRun (η : ℝ) (hη : 0 ≤ η) (hη' : η < 2) :
+    IsTrustRegionRun (fun y ↦ ‖nlsR y‖ ^ 2 / 2) (fun y ↦ (nlsJ y).adjoint (nlsR y))
+      (fun k ↦ (nlsJ (lmX k)).adjoint ∘L nlsJ (lmX k)) 4 η lmX lmP lmΔ where
+  radius_zero_pos := by norm_num [lmΔ]
+  radius_zero_lt := by norm_num [lmΔ]
+  radius_succ k := by
+    rw [reductionRatio_lm]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · norm_num [lmΔ, lmP]
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hk
+      simp only [lmΔ, show 0 + j + 1 ≠ 0 by omega, show 0 + j + 1 + 1 ≠ 0 by omega, ite_false]
+      norm_num [pow_succ]
+      ring
+  step_succ k := by
+    rw [reductionRatio_lm]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp [hη', lmX, lmP]
+    · simp [hk.ne', not_lt.2 hη, lmX]
+
+/-- `J† r = 3` at `1`, `0` at `0`. -/
+theorem nlsJ_adjoint_nlsR_lmX (k : ℕ) :
+    (nlsJ (lmX k)).adjoint (nlsR (lmX k)) = if k = 0 then 3 else 0 := by
+  rw [nlsJ_adjoint_nlsR]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num [lmX]
+  · simp [lmX, hk.ne']
+
+/-- The steps of the run satisfy (10.42) with `c₁ = 1/4`, `β = 5`, and `‖p k‖ ≤ Δ k`. -/
+theorem lm_decrease (k : ℕ) :
+    1 / 4 * ‖(nlsJ (lmX k)).adjoint (nlsR (lmX k))‖ *
+      min (lmΔ k) (‖(nlsJ (lmX k)).adjoint (nlsR (lmX k))‖ / 5 ^ 2) ≤
+        (‖nlsR (lmX k)‖ ^ 2 - ‖nlsJ (lmX k) (lmP k) + nlsR (lmX k)‖ ^ 2) / 2 ∧
+      ‖lmP k‖ ≤ 1 * lmΔ k := by
+  rw [nlsJ_adjoint_nlsR_lmX]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · have h1 : ‖nlsJ 1 (-1) + nlsR 1‖ ^ 2 = 1 := by
+      rw [nlsJ_apply, norm_sq_euclidean_two]; simp [nlsV, nlsR]; norm_num
+    simp only [lmX, lmP, lmΔ, ite_true, h1, norm_sq_nlsR]
+    norm_num
+  · simp only [lmX, lmP, lmΔ, hk.ne', ite_false, norm_zero, mul_zero, zero_mul, map_zero,
+      zero_add, sub_self, zero_div, le_refl, one_mul, true_and]
+    positivity
+
+/-- **Global convergence of the Levenberg–Marquardt method** [NW, Theorem 10.3] along `lmRun` for
+`r (y) = (y, y²)`: on `N = (-2, 2) ⊇ S (1)` (the level set is `[-1, 1]`), `‖J‖ ≤ 5`, `r` is
+`5`-Lipschitz and `J` `2`-Lipschitz; with `c₁ = 1/4`, `γ = 1` the gradients tend to `0` for
+`η = 1/8` and come below every `ε > 0` infinitely often for `η = 0`. -/
+example : Tendsto (fun k ↦ (nlsJ (lmX k)).adjoint (nlsR (lmX k))) atTop (nhds 0) ∧
+    ∀ ε > 0, ∃ᶠ k in atTop, ‖(nlsJ (lmX k)).adjoint (nlsR (lmX k))‖ < ε := by
+  have hN : thickening 1 {y | ‖nlsR y‖ ≤ ‖nlsR (lmX 0)‖} ⊆ Ioo (-2) 2 := fun y hy ↦ by
+    obtain ⟨z, hz, hyz⟩ := mem_thickening_iff.1 hy
+    have hz2 := sq_le_one_of_norm_nlsR_le (by simpa [lmX] using hz)
+    rw [Real.dist_eq] at hyz
+    have := abs_lt.1 hyz
+    constructor <;> nlinarith
+  have hJβ : ∀ y ∈ Ioo (-2 : ℝ) 2, ‖nlsJ y‖ ≤ 5 := fun y hy ↦
+    norm_nlsJ_le (by norm_num) (by nlinarith [hy.1, hy.2])
+  have hrL : ∀ y ∈ Ioo (-2 : ℝ) 2, ∀ z ∈ Ioo (-2 : ℝ) 2, ‖nlsR y - nlsR z‖ ≤ 5 * ‖y - z‖ :=
+    fun y hy z hz ↦ norm_nlsR_sub_le (by norm_num) (by nlinarith [hy.1, hy.2, hz.1, hz.2])
+  refine ⟨levenbergMarquardt_tendsto_gradient (lmRun (1 / 8) (by norm_num) (by norm_num))
+    (by norm_num) (by norm_num) one_pos hN (fun y _ ↦ hasFDerivAt_nlsR y) (by norm_num) hJβ hrL
+    (fun y _ z _ ↦ norm_nlsJ_sub_le y z) (by norm_num) (fun k ↦ (lm_decrease k).1)
+    (fun k ↦ (lm_decrease k).2), fun ε hε ↦ ?_⟩
+  exact levenbergMarquardt_frequently_norm_lt (lmRun 0 le_rfl (by norm_num)) le_rfl (by norm_num)
+    one_pos hN (fun y _ ↦ hasFDerivAt_nlsR y) (by norm_num) hJβ hrL
+    (fun y _ z _ ↦ norm_nlsJ_sub_le y z) (by norm_num) (fun k ↦ (lm_decrease k).1)
+    (fun k ↦ (lm_decrease k).2) hε
+
+/-- **[NW, Theorem 10.3] with NW's hypotheses** along `lmRun` (`η = 1/8`): the level set `[-1, 1]`
+is bounded, `N = (-2, 2)` is open, and the steps satisfy NW's (10.42) with `‖J† J‖` (`= 5` at the
+first step) and `c₁ = 1/4`. -/
+example : Tendsto (fun k ↦ (nlsJ (lmX k)).adjoint (nlsR (lmX k))) atTop (nhds 0) := by
+  have hcont : Continuous nlsR := continuous_iff_continuousAt.2 fun y ↦
+    (hasFDerivAt_nlsR y).continuousAt
+  have hS : Bornology.IsBounded {y | ‖nlsR y‖ ≤ ‖nlsR (lmX 0)‖} :=
+    (Metric.isBounded_closedBall (x := (0 : ℝ)) (r := 1)).subset fun y hy ↦ by
+      have := sq_le_one_of_norm_nlsR_le (by simpa [lmX] using hy)
+      rw [mem_closedBall, dist_zero_right, Real.norm_eq_abs]
+      exact abs_le_one_iff_mul_self_le_one.2 (by nlinarith)
+  have hSN : {y | ‖nlsR y‖ ≤ ‖nlsR (lmX 0)‖} ⊆ Ioo (-2) 2 := fun y hy ↦ by
+    have := sq_le_one_of_norm_nlsR_le (by simpa [lmX] using hy)
+    constructor <;> nlinarith
+  refine levenbergMarquardt_tendsto_gradient_of_isBounded (Lr := 5) (LJ := 2) (c₁ := 1 / 4)
+    (γ := 1) (lmRun (1 / 8) (by norm_num) (by norm_num)) (by norm_num) (by norm_num) hcont hS
+    isOpen_Ioo hSN (fun y _ ↦ hasFDerivAt_nlsR y)
+    (fun y hy z hz ↦ norm_nlsR_sub_le (by norm_num) (by nlinarith [hy.1, hy.2, hz.1, hz.2]))
+    (fun y _ z _ ↦ norm_nlsJ_sub_le y z) (by norm_num) (fun k ↦ ?_) (fun k ↦ (lm_decrease k).2)
+  have hB : ‖(nlsJ (lmX k)).adjoint ∘L nlsJ (lmX k)‖ = 1 + 4 * lmX k ^ 2 := by
+    rw [ContinuousLinearMap.norm_adjoint_comp_self, norm_nlsJ, ← sq, norm_sq_nlsV]
+  rw [hB, nlsJ_adjoint_nlsR_lmX]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · have h1 : ‖nlsJ 1 (-1) + nlsR 1‖ ^ 2 = 1 := by
+      rw [nlsJ_apply, norm_sq_euclidean_two]; simp [nlsV, nlsR]; norm_num
+    simp only [lmX, lmP, lmΔ, ite_true, h1, norm_sq_nlsR]
+    norm_num
+  · simp only [lmX, lmP, lmΔ, hk.ne', ite_false, norm_zero, mul_zero, zero_mul, map_zero,
+      zero_add, sub_self, zero_div, le_refl]
+
+/-- **The multiplier of the Levenberg–Marquardt subproblem can be `0` on the boundary** (against
+NW's remark before Lemma 10.2): for `A = id` on `ℝ`, `r = -1` and `Δ = 1`, the Gauss–Newton step
+`1` lies on the boundary of the trust region and solves (10.31), and every multiplier of (10.34)
+is `0`. -/
+example : IsMinOn (fun q : ℝ ↦ ‖ContinuousLinearMap.id ℝ ℝ q + -1‖ ^ 2) (closedBall 0 1) 1 ∧
+    ∀ lam, 0 ≤ lam → (ContinuousLinearMap.id ℝ ℝ).adjoint (ContinuousLinearMap.id ℝ ℝ 1) +
+      lam • (1 : ℝ) = -(ContinuousLinearMap.id ℝ ℝ).adjoint (-1) → lam * (1 - ‖(1 : ℝ)‖) = 0 →
+      lam = 0 := by
+  have hGN : (ContinuousLinearMap.id ℝ ℝ).adjoint (ContinuousLinearMap.id ℝ ℝ 1) =
+      -(ContinuousLinearMap.id ℝ ℝ).adjoint (-1) := by simp
+  refine ⟨(isMinOn_norm_apply_add_sq_iff one_pos (by simp)).2 ⟨0, le_rfl, by simp,
+    by simp⟩, fun lam hlam h hc ↦ ?_⟩
+  by_contra hne
+  have := (levenbergMarquardt_pos_iff one_pos (by simp) hlam h hc).1
+    (lt_of_le_of_ne hlam (Ne.symm hne)) 1 hGN
+  simp at this
+
+/-! The Rosenbrock residual `r (x) = (1 - x₀, 10 (x₁ - x₀²))` on `ℝ²` (`‖r‖²` is Rosenbrock's
+function with the factor `100` of [NW, (2.22)]) at `x = (0, 1)`, where `r = (1, 10)` and the
+Jacobian `[[-1, 0], [-20 x₀, 10]]` is `diag (-1, 10)`. -/
+
+/-- The Rosenbrock residual. -/
+noncomputable def rosR (x : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
+  !₂[1 - x 0, 10 * (x 1 - x 0 ^ 2)]
+
+/-- `r (0, 1) = (1, 10)`. -/
+theorem rosR_zero_one : rosR !₂[0, 1] = !₂[1, 10] := by
+  ext i; fin_cases i <;> simp [rosR]
+
+/-- The Jacobian `diag (-1, 10)` of `r` at `(0, 1)`. -/
+noncomputable abbrev rosJ : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  trDiag (-1) 10
+
+/-- `diag (a, b)` is self-adjoint. -/
+theorem adjoint_trDiag (a b : ℝ) : (trDiag a b).adjoint = trDiag a b :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun u v ↦ trDiag_isSymmetric a b u v).symm
+
+/-- `‖J z‖² = z₀² + 100 z₁²`. -/
+theorem norm_sq_rosJ (z : EuclideanSpace ℝ (Fin 2)) : ‖rosJ z‖ ^ 2 = z 0 ^ 2 + 100 * z 1 ^ 2 := by
+  rw [trDiag_apply, norm_sq_euclidean_two]; simp; ring
+
+/-- The full-rank condition with `γ = 1`. -/
+theorem rosJ_fullRank (z : EuclideanSpace ℝ (Fin 2)) : 1 * ‖z‖ ≤ ‖rosJ z‖ := by
+  rw [one_mul]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [norm_sq_rosJ, norm_sq_euclidean_two]; nlinarith [sq_nonneg (z 1)]
+
+/-- `‖J‖ ≤ 10`. -/
+theorem norm_rosJ_le : ‖rosJ‖ ≤ 10 :=
+  ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun z ↦ by
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+    rw [norm_sq_rosJ, mul_pow, norm_sq_euclidean_two]; nlinarith [sq_nonneg (z 0)]
+
+/-- The gradient `J† r = (-1, 100)`. -/
+theorem rosJ_adjoint_r : rosJ.adjoint !₂[1, 10] = !₂[-1, 100] := by
+  rw [adjoint_trDiag, trDiag_apply]; ext i; fin_cases i <;> norm_num
+
+/-- The Gauss–Newton step `p = (1, -1)` at `(0, 1)`: `J† J p = -J† r`. -/
+theorem rosGN : rosJ.adjoint (rosJ !₂[1, -1]) = -rosJ.adjoint !₂[1, 10] := by
+  rw [rosJ_adjoint_r, adjoint_trDiag, trDiag_apply, trDiag_apply]
+  ext i; fin_cases i <;> norm_num
+
+/-- The Levenberg–Marquardt step `p = (1/101, -1/2)` for `λ = 100`:
+`(J† J + 100 I) p = -J† r`. -/
+theorem rosLM : rosJ.adjoint (rosJ !₂[1 / 101, -1 / 2]) + (100 : ℝ) • !₂[1 / 101, -1 / 2] =
+    -rosJ.adjoint !₂[1, 10] := by
+  rw [rosJ_adjoint_r, adjoint_trDiag, trDiag_apply, trDiag_apply]
+  ext i; fin_cases i <;> norm_num
+
+/-- **The Gauss–Newton step for the Rosenbrock residual** at `(0, 1)` [NW, (10.23)–(10.26)]:
+`p = (1, -1)` minimizes `‖J p + r‖² / 2`, is a descent direction, and satisfies the angle
+condition with `γ = 1`, `β = 10`. -/
+example : IsMinOn (fun q ↦ ‖rosJ q + !₂[1, 10]‖ ^ 2 / 2) univ !₂[1, -1] ∧
+    ⟪rosJ.adjoint !₂[1, 10], !₂[1, -1]⟫_ℝ < 0 ∧
+    1 ^ 2 / 10 ^ 2 * (‖rosJ.adjoint !₂[1, 10]‖ * ‖(!₂[1, -1] : EuclideanSpace ℝ (Fin 2))‖) ≤
+      -⟪rosJ.adjoint !₂[1, 10], !₂[1, -1]⟫_ℝ :=
+  ⟨isMinOn_univ_norm_apply_add_sq_iff.2 rosGN,
+    gaussNewton_inner_neg one_pos rosJ_fullRank rosGN (by
+      rw [rosJ_adjoint_r]; intro h; have := congrArg (· 0) h; simp at this),
+    gaussNewton_angle zero_le_one rosJ_fullRank norm_rosJ_le rosGN⟩
+
+/-- **A Levenberg–Marquardt step for the Rosenbrock residual** at `(0, 1)` [NW, Lemma 10.2]: for
+`λ = 100`, `p = (1/101, -1/2)` is `p (100)`, it solves the subproblem (10.31) with
+`Δ = ‖p‖`, every Gauss–Newton step is longer (`λ > 0`), and `‖p (100)‖ < ‖p (0)‖`, where `p (0)`
+is the Gauss–Newton step. -/
+example : (!₂[1 / 101, -1 / 2] : EuclideanSpace ℝ (Fin 2)) =
+      levenbergMarquardtStep rosJ !₂[1, 10] 100 ∧
+    IsMinOn (fun q ↦ ‖rosJ q + !₂[1, 10]‖ ^ 2)
+      (closedBall 0 ‖(!₂[1 / 101, -1 / 2] : EuclideanSpace ℝ (Fin 2))‖) !₂[1 / 101, -1 / 2] ∧
+    (∀ q, rosJ.adjoint (rosJ q) = -rosJ.adjoint !₂[1, 10] →
+      ‖(!₂[1 / 101, -1 / 2] : EuclideanSpace ℝ (Fin 2))‖ < ‖q‖) ∧
+    ‖levenbergMarquardtStep rosJ !₂[1, 10] 100‖ < ‖levenbergMarquardtStep rosJ !₂[1, 10] 0‖ := by
+  have hp0 : 0 < ‖(!₂[1 / 101, -1 / 2] : EuclideanSpace ℝ (Fin 2))‖ := by
+    rw [norm_pos_iff]; intro h; have := congrArg (· 1) h; norm_num at this
+  have hg : rosJ.adjoint !₂[1, 10] ≠ 0 := by
+    rw [rosJ_adjoint_r]; intro h; have := congrArg (· 0) h; simp at this
+  refine ⟨(adjoint_apply_levenbergMarquardtStep_add (γ := 0) le_rfl (by norm_num)
+      (fun z ↦ by simp)).2 _ rosLM,
+    isMinOn_norm_apply_add_sq_of_add_smul_eq (by norm_num) rosLM (by ring),
+    (levenbergMarquardt_pos_iff hp0 le_rfl (by norm_num) rosLM (by ring)).1 (by norm_num),
+    strictAntiOn_Ici_norm_levenbergMarquardtStep one_pos rosJ_fullRank hg (by simp) (by simp)
+      (by norm_num)⟩
+
+end NonlinearLeastSquares
 
 end NonVacuity

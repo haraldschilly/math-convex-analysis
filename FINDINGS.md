@@ -80,6 +80,13 @@ numbers refer to the editions in `docs/references.bib`.
   to shrink `γ` to the minimum over the finitely many earlier gradients, which are nonzero while the method runs; the
   library adds the earlier terms as a constant instead.
   Lean: [`nonlinearCG_frequently_norm_lt`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_frequently_norm_lt).
+- **Nocedal–Wright, the remark before Lemma 10.2** (the Levenberg–Marquardt subproblem): it says that when the
+  Gauss–Newton step does not lie strictly inside the trust region, the solution has a multiplier `λ > 0`. On the
+  boundary this fails: if `‖p^GN‖ = Δ` and `J` has full rank, `p^GN` is the solution and `λ = 0` is its only
+  multiplier (already for `J = 1`, `r = -1`, `Δ = 1` on `ℝ`); for rank-deficient `J` the Gauss–Newton step is not
+  unique. Lemma 10.2 itself is correct. The right dichotomy: `λ > 0` iff no Gauss–Newton step lies in the closed
+  trust region.
+  Lean: [`levenbergMarquardt_pos_iff`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_pos_iff).
 
 ## Weaker hypotheses than in the source
 
