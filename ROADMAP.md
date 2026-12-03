@@ -1718,6 +1718,14 @@ the Lean names (no Lean run for this version; a script resolved every name again
 Released on 2026-12-03 as tag `paper-v1.2` (commit `33a45ff`, 49 pages) and uploaded as version 5 of
 aiXiv:2611.03751.
 
+Notes on findings (in `notes/`, each published only after the author's decision):
+- [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
+  aiXiv:2612.01069)
+- [ ] Bauschke–Combettes, Theorem 5.33 (iii): with errors depending on the point, as in [BC, Definition 5.32], the
+  distance to `C` need not converge, even for closed convex `C` (`QuasiFejer.lean`); low priority. First a thorough
+  search (errata, the first edition, Combettes 2001, later uses of the result), then a short note in the style of the
+  first one: the Lean counterexample, how the formalization found it, the corrected statements
+
 ## Reviews
 
 An independent review agent reads the new code against the references, and its findings are fixed or recorded here.
