@@ -1555,7 +1555,8 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
 
 A survey of 2026-12-03 compared the library with the tables of contents of its reference texts and cross-checked
 every numbered citation (no wrong number found); its coverage estimates are in the next section. The packages below
-were selected from its proposals; the emphasis is on global optimization and on nonlinear optimization. They are done
+were selected from its proposals; the emphasis is on global optimization and on linear and nonlinear optimization,
+as completely as possible. They are done
 in this order, each with a review.
 
 Fixed points, monotone operators and first-order methods:
@@ -1582,10 +1583,21 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
 - [ ] L. nonlinear least squares: Gauss–Newton and Levenberg–Marquardt [NW, Chapter 10]
 - [ ] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
   [NW, Chapter 6]
-- [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17]
+- [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian
+  duality [NW, Sections 12.8, 12.9]
 - [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]
+- [ ] V. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
+  globalization [NW, Chapter 11]
 - [ ] P. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
   2.2]
+
+Linear and quadratic programming (Nocedal–Wright):
+- [ ] S. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
+  complementary slackness, the simplex method with finite termination under Bland's rule [NW, Chapter 13]
+- [ ] T. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
+  and its finite termination [NW, Chapter 16]
+- [ ] U. interior-point methods for linear programming: the central path, primal–dual path-following methods and
+  their polynomial complexity [NW, Chapter 14]; then barrier methods for nonlinear programs [NW, Chapter 19]
 
 Interval methods and qualification conditions:
 - [ ] Q. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
@@ -1594,7 +1606,7 @@ Interval methods and qualification conditions:
   [R, Section 6]
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
-[Beck, Theorem 10.42], the simplex method, the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
+[Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
 normal cones with the multiplier rule, mirror descent and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [ ] to check: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
@@ -1621,8 +1633,8 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 M17 takes the parts selected above. Directions after M17, each about the size of a milestone:
 - the packages of the survey not selected for M17 (listed at the end of M17);
 - relative interiors and `ri`/`sri` calculus in general, beyond item R ([R, Sections 6, 16, 31], [BC, Section 6.2]);
-- polyhedral theory: faces, Minkowski–Weyl, linear programming duality and the simplex method ([R, Sections 18, 19],
-  NW Chapter 13), with Mathlib's partial results;
+- polyhedral theory beyond items S–U: faces and Minkowski–Weyl ([R, Sections 18, 19]), with Mathlib's partial
+  results;
 - Bregman distances and Legendre functions ([R, Section 26]), the basis of mirror descent and non-Euclidean methods
   (Beck, Chapter 9);
 - saddle functions, minimax theorems and bifunctions ([R, Sections 33–39]);
@@ -1630,7 +1642,7 @@ M17 takes the parts selected above. Directions after M17, each about the size of
   subdifferentials, prox-regularity ([RW, Chapters 4–13]);
 - o-minimal geometry, so that semialgebraic and tame functions have the KL property (the hypothesis of M16's KL
   theorems is then checkable for concrete problems); nothing of this is in Mathlib;
-- self-concordance and interior-point methods (Nesterov, Chapter 5; NW Chapters 14, 19), and conic duality;
+- self-concordance and interior-point methods in Nesterov's general form (Nesterov, Chapter 5), and conic duality;
 - Clarke's calculus for sets and vector maps: normal cones, generalized Jacobians, the multiplier rule
   (Clarke, Chapters 2, 6);
 - degree theory and continuation (Ortega–Rheinboldt, Chapter 6; Granas–Dugundji), with Borsuk–Ulam;
