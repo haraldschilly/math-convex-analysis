@@ -213,17 +213,23 @@ numbers refer to the editions in `docs/references.bib`.
   bound on `r`.
   Lean: [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions),
   [`levenbergMarquardt_tendsto_gradient`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_tendsto_gradient).
-- **Nesterov, Section 2.2.1** (optimality of the general scheme (2.2.7), after Theorem 2.2.2): the displayed bound
-  `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))`, `q = μ / L`, is said to follow from (2.2.13), but it does not:
-  with `E = e^{(k + 1) √q}` the right-hand side of (2.2.13) is `2 (4 + q) μ R² E / (3 (E - 1)²)`, which is at most
-  the displayed one only when `E ≥ 5 / (1 - q)`. At `k = 0` the displayed bound is false: `f x = L x² / 2` on `ℝ`
-  with `μ = L / 100` and `x 0 = R` has `f (x 0) - f* = L R² / 2 > 10 μ R² / (3 (e^{1/10} - 1))`. Read charitably,
-  the bound is needed only for the iteration numbers that follow, and there the conclusion survives: under (2.2.14)
-  these give `E ≥ 23 / 3`, which is `≥ 5 / (1 - q)` for `q ≤ 8 / 23`, so (2.2.17) follows from (2.2.13) for such `q`;
-  for larger `q` we checked it numerically only. The library proves (2.2.13) in its `O(1 / k²)` form and the rate
-  `(1 - √q)ᵏ` of the constant step scheme III.
+- **Nesterov, Section 2.2.1** (optimality of the general scheme (2.2.7), after Theorem 2.2.2): a slip in an
+  intermediate display; all results stand. With `q = μ / L`, `R = ‖x0 - x*‖` and `E = e^{(k + 1) √q}`,
+  `(e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})² = (E - 1)² / E`, so (2.2.13) gives
+  `f (x k) - f* ≤ 2 (4 + q) μ R² E / (3 (E - 1)²) ≤ 10 μ R² E / (3 (E - 1)²)`. The display reads
+  `f (x k) - f* ≤ 10 μ R² / (3 (E - 1))`: it drops the factor `E / (E - 1)`, as if
+  `(e^{s/2} - e^{-s/2})² ≥ e^s - 1`. It follows from (2.2.13) when `E ≥ 5 / (1 - q)`, so it can fail only for small
+  `k`, and it does: at `k = 0`, `f x = L x² / 2` on `ℝ` with `μ = L / 100` and `x 0 = R ≠ 0` has
+  `f (x 0) - f* = L R² / 2 > 10 μ R² / (3 (e^{1/10} - 1))`. The conclusions drawn from the display hold: the
+  guarantee `f (x k) - f* ≤ ε` for `k > √Q ln (1 + 10 μ R² / (3 ε))` and the iteration bound (2.2.17) follow from
+  (2.2.13) under (2.2.14) for every `q ∈ (0, 1]`. With `u = 10 μ R² / (3 ε) ≥ 20 / 3` and `r = √q`, the bound on `k`
+  gives `E > e^r (1 + u) ≥ (1 + r) (1 + u)`, and (2.2.13) `≤ ε` follows from `E - 2 + 1/E ≥ (4 + q) u / 5`, which
+  holds since `(1 + r) (1 + u) - 2 - (4 + q) u / 5 = (u / 5 - 1) + r + r u (1 - r / 5) > 0`. The library proves the
+  hyperbolic bounds of Lemma 2.2.4 and Theorem 2.2.2, the corrected display and both iteration statements.
   Lean: [`not_sub_le_ten_mul_div_of_quadratic`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic),
-  [`IsOptimalMethodRun.sub_le_div_sq`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_div_sq).
+  [`IsOptimalMethodRun.sub_le_mul_exp_div`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div),
+  [`IsOptimalMethodRun.sub_le_of_lt_mul_log`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log),
+  [`IsOptimalMethodRun.sub_le_of_lt_mul_log_add`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add).
 
 ## Weaker hypotheses than in the source
 

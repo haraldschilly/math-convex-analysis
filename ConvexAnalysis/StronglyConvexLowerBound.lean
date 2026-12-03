@@ -24,9 +24,12 @@ the tail `∑_{i > k} q²ⁱ = q²ᵏ ‖x*‖²`. Here the construction is done
 with a linear isometry `R` and a unit vector `e ⊥ range R` (a unilateral shift; on `ℓ²` the right
 shift and the first unit vector): coordinates become the Krylov subspaces
 `𝒦ₖ(R, e) = span {e, R e, …, Rᵏ⁻¹ e}`, and `f x = (L - μ) / 8 (‖x - R x‖² - 2 ⟪e, x⟫) + μ / 2 ‖x‖²`.
-Together with the rate `(1 - √(μ / L))ᵏ` of Nesterov's constant step scheme III
-(`ConvexAnalysis.constantStep_sub_le_of_isMinOn`) this shows that the scheme is optimal up to a
-constant factor in the number of iterations.
+Compared with the rate `(1 - √(μ / L))ᵏ` of Nesterov's constant step scheme III
+(`ConvexAnalysis.constantStep_sub_le_of_isMinOn`), the per-step factors are `q² ≈ e^{-4 / √Q}` and
+`1 - 1 / √Q ≈ e^{-1 / √Q}`, so the numbers of iterations for an accuracy `ε`, about
+`(√Q / 4) ln (μ R² / (2 ε))` and `√Q ln ((L + μ) R² / (2 ε))`, agree up to a factor of about `4`
+and an additive term `√Q ln (Q + 1)` independent of `ε`: the sense in which Nesterov calls the
+scheme optimal.
 
 ## Main definitions
 
@@ -99,34 +102,6 @@ open scoped InnerProductSpace InnerProduct RealInnerProductSpace ContDiff
 namespace ConvexAnalysis
 
 namespace LowerBound
-
-/-! ### Spans that grow by one step per gradient -/
-
-section Span
-
-variable {H : Type*} [AddCommGroup H] [Module ℝ H]
-
-/-- The Krylov argument of [Nesterov, Lemma 2.1.5][Nesterov] in general form: if `g` maps
-`V j` into `V (j + 1)` for every `j`, `V` is monotone, and the points satisfy
-`z j ∈ span {g (z 0), …, g (z (j - 1))}` for `j < k`, then
-`span {g (z 0), …, g (z (k - 1))} ⊆ V k`. -/
-theorem span_le_of_forall_mem {V : ℕ → Submodule ℝ H} (hV : Monotone V) {g : H → H}
-    (hg : ∀ j u, u ∈ V j → g u ∈ V (j + 1)) {z : ℕ → H} :
-    ∀ {k : ℕ}, (∀ j < k, z j ∈ Submodule.span ℝ (Set.range fun i : Fin j ↦ g (z i))) →
-      Submodule.span ℝ (Set.range fun i : Fin k ↦ g (z i)) ≤ V k
-  | 0, _ => by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact i.elim0
-  | k + 1, hz => by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    have ih := span_le_of_forall_mem hV hg (k := k) fun j hj ↦ hz j (by omega)
-    have hi : z i ∈ V k := ih (Submodule.span_mono
-      (by rintro _ ⟨j, rfl⟩; exact ⟨⟨j, by omega⟩, rfl⟩) (hz i i.isLt))
-    exact hg k _ hi
-
-end Span
 
 /-! ### The worst function for a shift -/
 
@@ -240,7 +215,7 @@ theorem strongConvexOn_strongWorstFunction (e : H) {μ L : ℝ} (hμL : μ ≤ L
   simpa [Function.comp_def] using h3
 
 /-- The gradient of `ConvexAnalysis.LowerBound.strongWorstFunction` is `L`-Lipschitz for
-`μ ≤ L` (`∇² f ⪯ L I` in [Nesterov, Section 2.1.4][Nesterov], from `0 ⪯ A ⪯ 4 I`). -/
+`0 ≤ μ ≤ L` (`∇² f ⪯ L I` in [Nesterov, Section 2.1.4][Nesterov], from `0 ⪯ A ⪯ 4 I`). -/
 theorem norm_strongWorstGradient_sub_le (e : H) {μ L : ℝ} (hμ : 0 ≤ μ) (hμL : μ ≤ L) (x y : H) :
     ‖strongWorstGradient R e μ L x - strongWorstGradient R e μ L y‖ ≤ L * ‖x - y‖ := by
   set A := (R.toContinuousLinearMap)†
@@ -525,7 +500,7 @@ theorem exists_le_sub_of_mem_span_of_isometry (R : H →ₗᵢ[ℝ] H) {e : H} (
   · subst hx0
     -- the iterates stay in the Krylov subspaces
     have hK : y - x 0 ∈ krylovSubspace R.toLinearMap e k :=
-      span_le_of_forall_mem (krylovSubspace_mono R.toLinearMap e)
+      span_le_of_forall_mem
         (fun j u hu ↦ strongWorstGradient_mem_krylovSubspace R he μ L hu)
         (z := fun j ↦ x j - x 0) hx hy
     have ht := le_norm_sub_strongWorstPoint_sq (R := R) he1 he hq0.le hq1 hK
@@ -548,9 +523,9 @@ theorem exists_le_sub_of_mem_span_of_isometry (R : H →ₗᵢ[ℝ] H) {e : H} (
 `ConvexAnalysis.constantStep_sub_le_of_isMinOn` and holds for every such `f`; the lower bound holds
 for every method whose output after `k` gradients lies in their span
 (`ConvexAnalysis.sub_mem_span_of_accelerated`). Since `q² ≥ 1 - 4 / (√Q + 1)` and
-`1 - √(μ / L) = 1 - 1 / √Q`, the numbers of iterations for a given accuracy agree up to a constant
-factor and an additive term, the optimality statement of [Nesterov, Section 2.2.1][Nesterov]
-(this comparison of iteration numbers is not formalized). -/
+`1 - √(μ / L) = 1 - 1 / √Q`, the numbers of iterations for a given accuracy agree up to a factor
+of about `4` and an additive term `√Q ln (Q + 1)` independent of `ε`, the optimality statement of
+[Nesterov, Section 2.2.1][Nesterov] (this comparison of iteration numbers is not formalized). -/
 theorem exists_le_sub_le_of_constantStep (R : H →ₗᵢ[ℝ] H) {e : H} (he1 : ‖e‖ = 1)
     (he : ∀ y, ⟪e, R y⟫ = 0) {μ L : ℝ} (hμ : 0 < μ) (hμL : μ < L) (x0 : H) :
     ∃ (f : H → ℝ) (f' : H → H) (xs : H),

@@ -139,7 +139,10 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
 `lipschitzWith_of_forall_isFixedPt_layer`, `forwardBackward_tendsto_of_isFixedPt_layer`),
 `EstimateSequences` (`constantStep_sub_le` for the constant step scheme III on `x²` with `μ = 2`,
-`L = 8`; `exists_isOptimalMethodRun` with `γ 0 = 3 L + μ` and `IsOptimalMethodRun.sub_le_div_sq`;
+`L = 8`; `exists_isOptimalMethodRun` with `γ 0 = 3 L + μ` and `IsOptimalMethodRun.sub_le_div_sq`,
+and `IsOptimalMethodRun.sub_le_of_lt_mul_log_add` (2.2.17) with `ε = 1/2`, `k = 8`, which applies
+the hyperbolic bounds `prod_le_div_sinh_sq` and `sub_le_div_sinh_sq`;
+`isEstimatingSequence_estimateSeq` for `IsEstimatingSequence` with `α k = 1/2`;
 `not_sub_le_ten_mul_div_of_quadratic` is itself concrete), `Fejer`
 (`krasnoselskiiMann_exists_tendsto`, `IsAveraged.picard_exists_tendsto`), `FenchelMoreau`
 (`ConvexFun.fenchelConjugate_fenchelConjugate_eq`), `FenchelRockafellar`
@@ -357,7 +360,8 @@ the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
 `IsSGDSeq.integral_sub_le_of_strongConvexOn_of_const` and
 `IsSGDSeq.sum_integral_norm_sq_le_of_const`), `StronglyConvexLowerBound`
 (`LowerBound.exists_le_sub_of_mem_span_lp` on `ℓ²` with `μ = 1`, `L = 4`, applied to gradient
-descent; `LowerBound.exists_le_sub_le_of_constantStep` with the right shift of `ℓ²`),
+descent; `LowerBound.exists_le_sub_le_of_constantStep` with the right shift of `ℓ²`, applied to
+the scheme III run on the worst function),
 `SubdifferentialCalculus`
 (`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`,
 `subdifferential_abs_zero`, `subdifferential_norm_of_ne_zero`),
@@ -8579,13 +8583,57 @@ example (x0 : ℓ²(ℕ, ℝ)) : ∃ (f : ℓ²(ℕ, ℝ) → ℝ) (f' : ℓ²(�
   rw [sqrt_four_div_one, show ((2 : ℝ) - 1) / (2 + 1) = 1 / 3 by norm_num] at h
   exact h
 
+theorem sqrt_one_div_four : √((1 : ℝ) / 4) = 1 / 2 := by
+  rw [show (1 : ℝ) / 4 = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+
 /-- **Nesterov's constant step scheme is optimal**: on `ℓ²` with `μ = 1`, `L = 4`
-(`√(μ / L) = 1/2`, `q = 1/3`), the scheme III run on the worst function satisfies
-`(1/9)ᵏ ‖x0 - x*‖² / 2 ≤ f (x k) - f* ≤ 2⁻ᵏ 5 / 2 ‖x0 - x*‖²`. -/
-example (x0 : ℓ²(ℕ, ℝ)) :=
-  LowerBound.exists_le_sub_le_of_constantStep LowerBound.lpRightShift
-    LowerBound.norm_lp_single_zero LowerBound.inner_lp_single_zero_lpRightShift (μ := 1) (L := 4)
-    one_pos (by norm_num) x0
+(`√(μ / L) = 1/2`, `q = 1/3`, `β = 1/3`), the scheme III run on the worst function from `x0`
+satisfies `(1/9)ᵏ ‖x0 - x*‖² / 2 ≤ f (x k) - f* ≤ 2⁻ᵏ 5 / 2 ‖x0 - x*‖²`. -/
+example (x0 : ℓ²(ℕ, ℝ)) : ∃ (f : ℓ²(ℕ, ℝ) → ℝ) (xs : ℓ²(ℕ, ℝ)) (x : ℕ → ℓ²(ℕ, ℝ)),
+    xs ≠ x0 ∧ x 0 = x0 ∧ ∀ k, 1 / 2 * (1 / 9) ^ k * ‖x0 - xs‖ ^ 2 ≤ f (x k) - f xs ∧
+      f (x k) - f xs ≤ (1 / 2) ^ k * (5 / 2 * ‖x0 - xs‖ ^ 2) := by
+  obtain ⟨f, f', xs, -, -, -, -, -, hne, h⟩ := LowerBound.exists_le_sub_le_of_constantStep
+    LowerBound.lpRightShift LowerBound.norm_lp_single_zero
+    LowerBound.inner_lp_single_zero_lpRightShift (μ := 1) (L := 4) one_pos (by norm_num) x0
+  let β : ℝ := (1 - √(1 / 4)) / (1 + √(1 / 4))
+  let step : ℓ²(ℕ, ℝ) × ℓ²(ℕ, ℝ) → ℓ²(ℕ, ℝ) × ℓ²(ℕ, ℝ) := fun p ↦
+    (p.2 - (4 : ℝ)⁻¹ • f' p.2, p.2 - (4 : ℝ)⁻¹ • f' p.2 + β • (p.2 - (4 : ℝ)⁻¹ • f' p.2 - p.1))
+  let s : ℕ → ℓ²(ℕ, ℝ) × ℓ²(ℕ, ℝ) := fun k ↦ step^[k] (x0, x0)
+  have hs : ∀ k, s (k + 1) = step (s k) := fun k ↦ Function.iterate_succ_apply' _ _ _
+  refine ⟨f, xs, fun k ↦ (s k).1, hne, rfl, fun k ↦ ?_⟩
+  have := h (fun k ↦ (s k).1) (fun k ↦ (s k).2) rfl rfl (fun k ↦ by rw [hs])
+    (fun k ↦ by rw [hs]) k
+  rw [sqrt_four_div_one, sqrt_one_div_four] at this
+  refine ⟨le_of_eq_of_le ?_ this.1, this.2.trans_eq ?_⟩
+  · rw [pow_mul]; norm_num
+  · norm_num
+
+/-- `IsEstimatingSequence` holds for Nesterov's recursion (2.2.4) on `x²` with `μ = 2`,
+`α k = 1/2`, test points `y k = 0` and `φ₀ z = z² + 1`. -/
+example : IsEstimatingSequence (fun x : ℝ ↦ x ^ 2)
+    (estimateSeq (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) 2 (fun _ ↦ 1 / 2) (fun _ ↦ 0)
+      (fun z ↦ z ^ 2 + 1)) fun k ↦ ∏ i ∈ Finset.range k, (1 - (fun _ ↦ (1 : ℝ) / 2) i) :=
+  isEstimatingSequence_estimateSeq sq_strongConvex sq_hasGradientAt (fun _ ↦ by norm_num)
+    (by rw [summable_const_iff]; norm_num)
+
+/-- **The iteration bound (2.2.17)** and the hyperbolic bounds of Lemma 2.2.4 and Theorem 2.2.2
+for a scheme I run on `x²` with `μ = 2`, `L = 8`, `γ 0 = 3 L + μ = 26` from `x 0 = 1`:
+for `ε = 1/2 ≤ μ / 2`, `k = 8 > √(L / μ) (ln (μ / (2 ε)) + ln (23 / 3)) = 2 ln (46 / 3)`. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ x 8 ^ 2 - 0 ^ 2 ≤ 1 / 2 := by
+  obtain ⟨γ, α, x, y, v, hγ, hx0, -, h⟩ := exists_isOptimalMethodRun (f := fun x : ℝ ↦ x ^ 2)
+    (μ := 2) (L := 8) sq_hasGradientAt two_mul_lipschitz_eight (by norm_num) (by norm_num)
+    (by norm_num) (γ₀ := 3 * 8 + 2) (by norm_num) 1
+  refine ⟨x, hx0, h.sub_le_of_lt_mul_log_add sq_strongConvex sq_hasGradientAt
+    two_mul_lipschitz_eight (by norm_num) (by norm_num) hγ isMinOn_sq (ε := 1 / 2) (by norm_num)
+    (by rw [hx0]; norm_num) ?_⟩
+  have h82 : √((8 : ℝ) / 2) = 2 := by
+    rw [show (8 : ℝ) / 2 = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [hx0, h82, ← Real.log_mul (by norm_num) (by norm_num)]
+  norm_num
+  rw [← lt_div_iff₀' (by norm_num), Real.log_lt_iff_lt_exp (by norm_num),
+    show (8 : ℝ) / 2 = ((4 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
+  have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
+  nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
 
 end EstimateSequences
 

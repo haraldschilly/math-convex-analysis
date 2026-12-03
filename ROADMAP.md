@@ -2601,41 +2601,55 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `tendsto_prod_one_sub`); the canonical form, Lemma 2.2.3 (`estimateSeq_eq`), from a one-step identity
   (`estimate_step_eq`); the general scheme (2.2.7) as a predicate with multiplied-out equations
   (`IsOptimalMethodRun`, step (c) as `f (x (k + 1)) ≤ f (y k) - ‖f' (y k)‖² / (2 L)`), Theorem 2.2.1 for every `z`
-  and without a Lipschitz gradient (`IsOptimalMethodRun.sub_le`, via the invariant `le_estimateSeq`), Lemma 2.2.4 in
-  the first edition's form `λ k ≤ min ((1 - √(μ / L))ᵏ, 4 L / (2 √L + k √(γ 0))²)` (`prod_le_pow` for `γ 0 ≥ μ`,
-  `prod_le_four_mul_div` for every `γ 0 > 0`), and Theorem 2.2.2 in its `O(1 / k²)` form (2.2.13), (2.2.18)
-  (`sub_le_of_isMinOn`, `sub_le_div_sq`); existence of runs with `x (k + 1) = y k - f' (y k) / L` for every
-  `γ 0 > 0` (constant step scheme I, `exists_isOptimalMethodRun`, `optimalMethodRoot`); the constant step scheme III
+  (`IsOptimalMethodRun.sub_le`, via the invariant `le_estimateSeq`; it assumes no Lipschitz gradient, a modest
+  gain, since step (c) forces `f (y k) - inf f ≥ ‖f' (y k)‖² / (2 L)` and runs are constructed only for Lipschitz
+  gradients); Lemma 2.2.4 in Nesterov's hyperbolic form (2.2.9) by his induction (`prod_le_div_sinh_sq`, with
+  `sinh_sub_sinh_le`, `le_of_sub_sqrt_le`), and two incomparable further bounds, `(1 - √(μ / L))ᵏ` for `γ 0 ≥ μ`
+  (`prod_le_pow`) and `4 L / (2 √L + k √(γ 0))²` for every `γ 0 > 0`, `μ ≥ 0` (`prod_le_four_mul_div`); Theorem
+  2.2.2, (2.2.13) in both forms (`sub_le_div_sinh_sq`, `sub_le_div_sq`; `sub_le_of_isMinOn`), the corrected display
+  after it (`sub_le_mul_exp_div`) and the iteration statements (`sub_le_of_lt_mul_log`, and (2.2.17) itself,
+  `sub_le_of_lt_mul_log_add`); existence of runs with `x (k + 1) = y k - f' (y k) / L` for every `γ 0 > 0`
+  (constant step scheme I, `exists_isOptimalMethodRun`, `optimalMethodRoot`); the constant step scheme III
   (2.2.22) as a run with `γ k = μ`, `α k = √(μ / L)` (`isOptimalMethodRun_of_constantStep`) and its rate
   `f (x k) - f z ≤ (1 - √(μ / L))ᵏ (f (x 0) - f z + μ / 2 ‖x 0 - z‖²)` (`constantStep_sub_le`,
-  `constantStep_sub_le_of_isMinOn`), sharper than (2.2.23). `StronglyConvexLowerBound.lean`: Theorem 2.1.13 in any
-  real Hilbert space with a linear isometry `R` and a unit vector `e ⊥ range R`
-  (`LowerBound.exists_le_sub_of_mem_span_of_isometry`): Nesterov's `f_{μ,Q}` as
+  `constantStep_sub_le_of_isMinOn`), sharper than (2.2.23). For `μ = 0` the general scheme is the three-sequence
+  form of `AcceleratedVariants.lean` (`θ k = α k`, `z k = v k`); the case `μ > 0` is new.
+  `StronglyConvexLowerBound.lean`: Theorem 2.1.13 in any real Hilbert space with a linear isometry `R` and a unit
+  vector `e ⊥ range R` (`LowerBound.exists_le_sub_of_mem_span_of_isometry`): Nesterov's `f_{μ,Q}` as
   `(L - μ) / 8 (‖x - R x‖² - 2 ⟪e, x⟫) + μ / 2 ‖x‖²` (`strongWorstFunction`, gradient `strongWorstGradient`, strongly
   convex, `L`-Lipschitz gradient), the Krylov subspaces of `ConjugateGradient.lean` as Nesterov's `ℝ^{k,∞}`
-  (`strongWorstGradient_mem_krylovSubspace`, the general Krylov argument `span_le_of_forall_mem`), the minimizer
-  `x* = ∑ qⁱ⁺¹ Rⁱ e` (`strongWorstPoint`) and the tail bound (`le_norm_sub_strongWorstPoint_sq`); the bounds (2.1.34),
-  (2.1.35) for every point of `x0 + span {f' (x 0), …, f' (x (k - 1))}` with the span condition of
-  `SmoothLowerBound.lean`, a unique minimizer `x* ≠ x0`; on `ℓ²` with the right shift `lpRightShift`
-  (`LowerBound.exists_le_sub_of_mem_span_lp`); and the optimality of scheme III,
-  `μ / 2 q²ᵏ ‖x0 - x*‖² ≤ f (x k) - f* ≤ (1 - √(μ / L))ᵏ (L + μ) / 2 ‖x0 - x*‖²` on the worst function
-  (`LowerBound.exists_le_sub_le_of_constantStep`). Finding (in `FINDINGS.md`): the display
-  `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))` after Theorem 2.2.2 does not follow from (2.2.13) and is false
-  at `k = 0` (`not_sub_le_ten_mul_div_of_quadratic`); (2.2.17) still follows for `q ≤ 8 / 23`. Witnesses in
-  `verify/NonVacuity.lean`: scheme III on `x²` with `μ = 2`, `L = 8`; a scheme I run with `γ 0 = 3 L + μ` and
-  Theorem 2.2.2; the lower bound on `ℓ²` (`μ = 1`, `L = 4`) applied to gradient descent; the optimality theorem on
-  `ℓ²`. Left out: the hyperbolic (second edition) form of Lemma 2.2.4 and of (2.2.13), and the iteration counts
-  (2.2.16), (2.2.17) (the first-edition form is shorter to prove and gives the same `O(1 / k²)` and linear rates);
-  scheme II (2.2.20) with the elimination of `v k` and `γ k` (Theorem 2.2.3; its runs are covered as runs of the
-  general scheme, the explicit `α`-recursion is not); Theorem 2.2.4 (bounds on `v k`, `x k` for `μ = 0`); the rest
-  of Section 2.2 (minimax problems, constrained problems with gradient mappings, Sections 2.2.2–2.2.5); and a
-  finite-dimensional lower bound (a linear isometry of a finite-dimensional space is onto, so the abstract theorem
-  needs infinite dimension; Nesterov calls the finite-dimensional construction more complicated). Mathlib has no
-  estimating sequences, accelerated methods, lower complexity bounds or shift on `lp` (searched 2026-12-03 for
-  Nesterov, accelerated gradient, estimate sequence, estimating sequence, fast gradient, momentum, heavy ball,
-  strongly convex, lower complexity bound, oracle complexity, unilateral shift, worst function: no pull request).
-  optlib's Nesterov files treat `μ = 0` only (covered by `FistaConvergence.lean`, `AcceleratedVariants.lean`) and
-  have no lower bounds; ReasBook formalizes Section 2.2.1 of the first edition (with the hyperbolic bound) and the
+  (`strongWorstGradient_mem_krylovSubspace`, with the general Krylov argument `span_le_of_forall_mem`, now in
+  `SmoothLowerBound.lean`, from which `span_le_coordSubspace` follows), the minimizer `x* = ∑ qⁱ⁺¹ Rⁱ e`
+  (`strongWorstPoint`) and the tail bound (`le_norm_sub_strongWorstPoint_sq`); the bounds (2.1.34), (2.1.35) for
+  every point of `x0 + span {f' (x 0), …, f' (x (k - 1))}` with the span condition of `SmoothLowerBound.lean`, a
+  unique minimizer `x* ≠ x0`; on `ℓ²` with the right shift `lpRightShift` (`LowerBound.exists_le_sub_of_mem_span_lp`);
+  and scheme III on the worst function, `μ / 2 q²ᵏ ‖x0 - x*‖² ≤ f (x k) - f* ≤ (1 - √(μ / L))ᵏ (L + μ) / 2 ‖x0 - x*‖²`
+  (`LowerBound.exists_le_sub_le_of_constantStep`): the iteration counts agree up to a factor of about `4` and an
+  additive `√Q ln (Q + 1)` independent of `ε`. Finding (in `FINDINGS.md`): a slip in the display after Theorem 2.2.2,
+  which drops a factor `E / (E - 1)` of (2.2.13) and is false at `k = 0` (`not_sub_le_ten_mul_div_of_quadratic`); the
+  corrected display, the guarantee drawn from it and (2.2.17) are proved for every `q ∈ (0, 1]`. Witnesses in
+  `verify/NonVacuity.lean`: scheme III on `x²` with `μ = 2`, `L = 8`; a scheme I run with `γ 0 = 3 L + μ`, Theorem
+  2.2.2 and (2.2.17) with `ε = 1/2`, `k = 8`; `IsEstimatingSequence` for (2.2.4) with `α k = 1/2`; the lower bound on
+  `ℓ²` (`μ = 1`, `L = 4`) applied to gradient descent; a scheme III run on the worst function on `ℓ²` with the
+  two-sided bound. Reviewed by Claude and by Gemini (Google): no wrong Lean statement. Acted on: the FINDINGS entry
+  recalibrated (a slip in a display, with the correction and a proof that (2.2.17) holds for all `q`), the
+  hyperbolic Lemma 2.2.4 and Theorem 2.2.2 with the corrected display and (2.2.17) formalized, the optimality
+  statements made precise (factor `4`, additive term independent of `ε`), the weaker-hypothesis remark on Theorem
+  2.2.1 tempered, the ReasBook remark corrected, the unused monotonicity hypothesis of `span_le_of_forall_mem`
+  dropped and the lemma shared with `SmoothLowerBound.lean`, the relation to `AcceleratedVariants.lean`, and two
+  witnesses. Not done: the reviewers asked to cite a first-edition (2004) form of Lemma 2.2.4 for the bounds
+  `prod_le_pow`, `prod_le_four_mul_div`; without the 2004 text at hand this attribution could not be checked, so the
+  library makes none. Left out: scheme II (2.2.20) with the elimination of `v k` and `γ k` (Theorem 2.2.3; its runs
+  are covered as runs of the general scheme, the explicit `α`-recursion is not); Theorem 2.2.4 (bounds on `v k`,
+  `x k` for `μ = 0`); the lower-bound iteration count (2.2.16) as a statement; the rest of Section 2.2 (Sections
+  2.2.2–2.2.5); and a finite-dimensional lower bound (a linear isometry of a finite-dimensional space is onto, so the
+  abstract theorem needs infinite dimension; Nesterov calls the finite-dimensional construction more complicated).
+  Mathlib has no estimating sequences, accelerated methods, lower complexity bounds or shift on `lp` (searched
+  2026-12-03 for Nesterov, accelerated gradient, estimate sequence, estimating sequence, fast gradient, momentum,
+  heavy ball, strongly convex, lower complexity bound, oracle complexity, unilateral shift, worst function: no pull
+  request). optlib's Nesterov files treat `μ = 0` only (covered by `FistaConvergence.lean`,
+  `AcceleratedVariants.lean`) and have no lower bounds; ReasBook (its book directory is named after the 2004
+  edition) formalizes Section 2.2.1 with the hyperbolic bound of Lemma 2.2.4 (`weight_bounds`, via `arsinh`) and the
   lower bound on `ℓ²` (its Theorem 2.14); nothing is adapted.
 
 Logistic regression:

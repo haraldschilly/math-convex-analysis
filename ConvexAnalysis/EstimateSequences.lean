@@ -7,6 +7,8 @@ module
 
 public import ConvexAnalysis.Cocoercive
 public import Mathlib.Analysis.Convex.Mul
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Estimating sequences and Nesterov's optimal methods
@@ -20,8 +22,12 @@ such sequences, and from a quadratic `φ 0` they stay quadratics
 `φ k z = φ k* + γ k / 2 ‖z - v k‖²`. Nesterov's general scheme of optimal methods (2.2.7)
 chooses `α k`, `y k` and `x (k + 1)` so that `f (x k) ≤ φ k*`. For `γ 0 = μ > 0` it becomes the
 **constant step scheme III** (2.2.22), the accelerated gradient method with constant momentum
-`β = (1 - √(μ / L)) / (1 + √(μ / L))`, which converges at the rate `(1 - √(μ / L))ᵏ`; together
-with the lower bound of `StronglyConvexLowerBound.lean` this rate is optimal.
+`β = (1 - √(μ / L)) / (1 + √(μ / L))`, which converges at the rate `(1 - √(μ / L))ᵏ`. Compared
+with the lower bound of `StronglyConvexLowerBound.lean` (rate `q²ᵏ`,
+`q = (√Q - 1) / (√Q + 1)`, `Q = L / μ`), the numbers of iterations needed for an accuracy `ε`
+agree up to a factor of about `4` in the term `√Q ln (μ R² / ε)` and an additive term
+`O (√Q ln Q)` independent of `ε`; for `γ 0 = 3 L + μ` the hyperbolic bound of Theorem 2.2.2
+reduces the additive term to `√Q ln (23 / 3)` ((2.2.17)).
 
 ## Main definitions
 
@@ -45,16 +51,26 @@ with the lower bound of `StronglyConvexLowerBound.lean` this rate is optimal.
   [Nesterov, Theorem 2.2.1][Nesterov], `f (x k) - f z ≤ λ k (f (x 0) - f z + γ 0 / 2 ‖x 0 - z‖²)`
   with `λ k = ∏_{i < k} (1 - α i)`, for every `z`; it follows from the invariant
   `f (x k) + γ k / 2 ‖z - v k‖² ≤ φ k z` (`ConvexAnalysis.IsOptimalMethodRun.le_estimateSeq`).
+* `ConvexAnalysis.IsOptimalMethodRun.prod_le_div_sinh_sq`: **[Nesterov, Lemma 2.2.4][Nesterov]**,
+  the hyperbolic bound (2.2.9)
+  `λ k ≤ μ / ((γ 0 - μ) sinh² ((k + 1) √q / 2))`, `q = μ / L`, for `0 < μ < γ 0 ≤ 3 L + μ`.
 * `ConvexAnalysis.IsOptimalMethodRun.prod_le_pow` and
-  `ConvexAnalysis.IsOptimalMethodRun.prod_le_four_mul_div`: the bounds
-  `λ k ≤ (1 - √(μ / L))ᵏ` for `γ 0 ≥ μ` and `λ k ≤ 4 L / (2 √L + k √(γ 0))²` for every `γ 0 > 0`
-  (the form of [Nesterov, Lemma 2.2.4][Nesterov] in the first edition; see the implementation
-  notes).
+  `ConvexAnalysis.IsOptimalMethodRun.prod_le_four_mul_div`: two more bounds,
+  `λ k ≤ (1 - √(μ / L))ᵏ` for `γ 0 ≥ μ` (with equality for `γ 0 = μ`, the last statement of
+  Lemma 2.2.4) and `λ k ≤ 4 L / (2 √L + k √(γ 0))²` for every `γ 0 > 0` and `μ ≥ 0`.
 * `ConvexAnalysis.IsOptimalMethodRun.sub_le_of_isMinOn`,
+  `ConvexAnalysis.IsOptimalMethodRun.sub_le_div_sinh_sq`,
   `ConvexAnalysis.IsOptimalMethodRun.sub_le_div_sq`: with an `L`-Lipschitz gradient and a
-  minimizer, `f (x k) - f* ≤ λ k (L + γ 0) / 2 ‖x 0 - x*‖²`, and for `γ 0 = 3 L + μ` the bound
-  `2 (4 L + μ) ‖x 0 - x*‖² / (3 (k + 1)²)` of [Nesterov, Theorem 2.2.2][Nesterov] ((2.2.13);
-  for `μ = 0` (2.2.18)).
+  minimizer, `f (x k) - f* ≤ λ k (L + γ 0) / 2 ‖x 0 - x*‖²`, and for `γ 0 = 3 L + μ` the two
+  bounds of [Nesterov, Theorem 2.2.2][Nesterov] (2.2.13),
+  `(4 L + μ) μ ‖x 0 - x*‖² / (6 L sinh² ((k + 1) √q / 2))` for `μ > 0` and
+  `2 (4 L + μ) ‖x 0 - x*‖² / (3 (k + 1)²)` for `μ ≥ 0` (for `μ = 0` (2.2.18)).
+* `ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div`,
+  `ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log`,
+  `ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add`: the corrected display after
+  Theorem 2.2.2, `f (x k) - f* ≤ 10 μ R² E / (3 (E - 1)²)` with `E = e^{(k + 1) √q}`, and
+  **the iteration bound (2.2.17)**: `f (x k) - f* ≤ ε` for
+  `k > √(L / μ) (ln (μ R² / (2 ε)) + ln (23 / 3))` and `0 < ε ≤ μ R² / 2` (2.2.14).
 * `ConvexAnalysis.isOptimalMethodRun_of_constantStep`,
   `ConvexAnalysis.constantStep_sub_le`, `ConvexAnalysis.constantStep_sub_le_of_isMinOn`:
   **the constant step scheme III** (2.2.22) `x (k + 1) = y k - f' (y k) / L`,
@@ -66,42 +82,61 @@ with the lower bound of `StronglyConvexLowerBound.lean` this rate is optimal.
 
 ## Implementation notes
 
-* Setting: a real inner product space `H` (complete where the descent lemma is used), `f : H → ℝ`
-  with a gradient `f'` given by `HasGradientAt`, `μ`-strong convexity as Mathlib's
+* Setting: a real inner product space `H`, complete wherever a gradient appears (Mathlib's
+  `HasGradientAt` needs completeness), `f : H → ℝ` with a gradient `f'` given by
+  `HasGradientAt`, `μ`-strong convexity as Mathlib's
   `StrongConvexOn univ μ f`. Nesterov works in `ℝⁿ` with `f ∈ S^{1,1}_{μ,L}`.
 * Hypotheses weaker than Nesterov's, all visible in his proofs: Lemma 2.2.2 needs no convexity of
-  `φ 0` and no Lipschitz gradient, and allows `α k ∈ [0, 1]`; Theorem 2.2.1 needs no Lipschitz
-  gradient either, only the inequality of step `(c)` (Nesterov remarks that any `x (k + 1)` with
-  this inequality will do), and holds for every `z` in place of a minimizer `x*`.
+  `φ 0` and no Lipschitz gradient, and allows `α k ∈ [0, 1]`; Theorem 2.2.1 holds for every `z`
+  in place of a minimizer `x*` and assumes no Lipschitz gradient, only the inequality of step
+  `(c)` (Nesterov remarks that any `x (k + 1)` with this inequality will do). The gain is modest:
+  step `(c)` itself forces `f (y k) - inf f ≥ ‖f' (y k)‖² / (2 L)` along the run (so `x⁴ + x²`
+  has no run once `y k` is large), and runs are constructed here
+  (`ConvexAnalysis.exists_isOptimalMethodRun`) only for a globally Lipschitz gradient.
 * The runs are predicates on given sequences, as elsewhere in the library. The scheme's
   equations are multiplied out (`(γ k + α k μ) y k = α k γ k v k + γ (k + 1) x k` and
   `γ (k + 1) v (k + 1) = …`), so no division appears; `0 < γ k` for all `k` follows from
   `0 < γ 0` and `0 < L` (`ConvexAnalysis.IsOptimalMethodRun.γ_pos`).
-* Lemma 2.2.4. The second edition bounds `λ k` for `γ 0 ∈ (μ, 3 L + μ]` by
-  `4 μ / ((γ 0 - μ) (e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})²) ≤ 4 L / ((γ 0 - μ) (k + 1)²)`,
-  `q = μ / L`. Formalized here is the first edition's form
-  `λ k ≤ min ((1 - √q)ᵏ, 4 L / (2 √L + k √(γ 0))²)` (the first part for `γ 0 ≥ μ`, the second for
-  every `γ 0 > 0`), whose proof is shorter; its second part implies the second bound of the
-  second edition for `γ 0 ≤ 4 L + μ`, and gives Theorem 2.2.2's bound (2.2.13) in its
-  `O(1 / k²)` form. The hyperbolic form (the first bound of (2.2.9) and (2.2.13)), with the
-  complexity estimate (2.2.17), is not formalized.
-* In the discussion of optimality after Theorem 2.2.2, the displayed inequality
-  `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))` does not follow from (2.2.13): with
-  `E = e^{(k + 1) √q}` the right-hand side of (2.2.13) is `2 (4 + q) μ R² E / (3 (E - 1)²)`,
-  which is smaller only when `E ≥ 5 / (1 - q)`. For `k = 0` the inequality is false:
-  `f x = L / 2 ‖x‖²` on `ℝ` with `μ = L / 100` and `x 0 = R` has
+* Lemma 2.2.4 is formalized in Nesterov's hyperbolic form (2.2.9), by his induction. The bounds
+  `ConvexAnalysis.IsOptimalMethodRun.prod_le_pow` and
+  `ConvexAnalysis.IsOptimalMethodRun.prod_le_four_mul_div` are incomparable with it: for
+  `γ 0 = 3 L + μ` the hyperbolic bound is about `(4 q / 3) e^{-(k + 1) √q}`; it exceeds `1` at
+  `k = 0`, and `(1 - √q)ᵏ ≤ e^{-k (√q + q / 2)}` is smaller once `k q` is large, but for the
+  `k` of order `√Q ln (μ R² / ε)` that matter in (2.2.17) the hyperbolic bound is smaller by about
+  the factor `4 q / 3`. This factor `μ / L` is what the iteration count needs: with `(1 - √q)ᵏ`
+  the bound of Theorem 2.2.2 is `(1 - √q)ᵏ (4 L + μ) / 2 R²`, whose iteration count
+  `√Q (ln (μ R² / (2 ε)) + ln (4 Q + 1))` has an additive term growing with `Q`, while the
+  hyperbolic bound gives (2.2.17) with the additive term `√Q ln (23 / 3)`.
+  `ConvexAnalysis.IsOptimalMethodRun.prod_le_four_mul_div` implies the second bound
+  `4 L / ((γ 0 - μ) (k + 1)²)` of (2.2.9) for `γ 0 ≤ 4 L + μ`, and holds also for `μ = 0`.
+* In the discussion of optimality after Theorem 2.2.2, the displayed bound
+  `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))` drops a factor: with `E = e^{(k + 1) √q}`,
+  `(e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})² = (E - 1)² / E`, so (2.2.13) gives
+  `2 (4 + q) μ R² E / (3 (E - 1)²) ≤ 10 μ R² E / (3 (E - 1)²)`
+  (`ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div`); the display follows from this when
+  `E ≥ 5 / (1 - q)`, so it can fail only for small `k`, and it does: at `k = 0`,
+  `f x = L / 2 x²` on `ℝ` with `μ = L / 100` and `x 0 = R ≠ 0` has
   `f (x 0) - f* = L R² / 2 > 10 μ R² / (3 (e^{1/10} - 1))`
-  (`ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic`). The iteration bound (2.2.17) drawn
-  from it still follows from (2.2.13) for `q ≤ 8 / 23` (under (2.2.14) the iteration numbers
-  give `E ≥ 23 / 3 ≥ 5 / (1 - q)`); it is not formalized.
+  (`ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic`). The conclusions drawn from it hold:
+  the guarantee for `k > √Q ln (1 + 10 μ R² / (3 ε))` and (2.2.17) follow from (2.2.13) under
+  (2.2.14) for every `q ∈ (0, 1]` (`ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log`,
+  `ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add`): with
+  `u = 10 μ R² / (3 ε) ≥ 20 / 3` and `r = √q`, `E > e^r (1 + u) ≥ (1 + r) (1 + u)`, and
+  `(4 + q) u / 5 ≤ (1 + r) (1 + u) - 2 ≤ E - 2` is what (2.2.13) `≤ ε` needs.
+* Relation to `AcceleratedVariants.lean`: for `μ = 0` and `x (k + 1) = y k - f' (y k) / L`, the
+  general scheme (2.2.7) is the three-sequence form (Tseng) with `θ k = α k`, `z k = v k` and step
+  `1 / L` (its condition on `θ` holds with equality), which `ConvexAnalysis.threeSequence_eq`
+  identifies with FISTA for `t k = 1 / α k`; the scheme III degenerates for `μ = 0` (`β = 1`). The
+  content new here is the case `μ > 0`.
 * Mathlib has no estimating sequences and no accelerated methods (searched on 2026-12-03 for
   Nesterov, accelerated gradient, estimate sequence, estimating sequence, fast gradient,
   momentum, heavy ball, strongly convex: no pull request on these topics). optlib's Nesterov
   files (`NesterovSmooth`, `NesterovAccelerationFirst`, `NesterovAccelerationSecond`) treat the
   convex case `μ = 0` only (covered by `FistaConvergence.lean` and `AcceleratedVariants.lean`).
-  ReasBook (tag `v4.30.0`) formalizes Section 2.2.1 of the first edition (its Definition 2.21,
-  Lemmas 2.7–2.10, Theorems 2.19–2.21, Algorithms 2.2–2.4) with the hyperbolic bound; nothing is
-  adapted from it.
+  ReasBook (tag `v4.30.0`; its book directory is named after the 2004 edition) formalizes
+  Section 2.2.1 (its Definition 2.21, Lemmas 2.7–2.10, Theorems 2.19–2.21, Algorithms 2.2–2.4),
+  including the hyperbolic bound of Lemma 2.2.4 (its `weight_bounds`, proved with `arsinh` and the
+  mean value theorem); nothing is adapted from it.
 
 ## References
 
@@ -180,6 +215,77 @@ theorem tendsto_prod_one_sub (hα : ∀ k, α k ∈ Icc (0 : ℝ) 1) (hs : ¬ Su
   exact prod_le_prod₀ (fun i _ ↦ sub_nonneg.2 (hα i).2) fun i _ ↦ Real.one_sub_le_exp_neg _
 
 end Prod
+
+section Hyperbolic
+
+/-- For `0 ≤ a ≤ b`, `sinh b - sinh a ≤ (b - a) cosh b`: the mean value theorem, with `cosh`
+increasing on `[0, ∞)`. -/
+theorem sinh_sub_sinh_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    Real.sinh b - Real.sinh a ≤ (b - a) * Real.cosh b := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
+  obtain ⟨c, hc, hcd⟩ := exists_hasDerivAt_eq_slope Real.sinh Real.cosh hab
+    Real.continuous_sinh.continuousOn (fun x _ ↦ Real.hasDerivAt_sinh x)
+  have hcb : Real.cosh c ≤ Real.cosh b := by
+    rw [Real.cosh_le_cosh, abs_of_pos (ha.trans_lt hc.1), abs_of_pos (ha.trans_lt hab)]
+    exact hc.2.le
+  rw [hcd, div_le_iff₀ (sub_pos.2 hab)] at hcb
+  linarith
+
+/-- The monotonicity step of the proof of [Nesterov, Lemma 2.2.4][Nesterov]: the map
+`ξ ↦ ξ - √(q ξ² + 1) / 2` is increasing on `[0, ∞)` for `0 ≤ q ≤ 1`, so
+`p - √(q p² + 1) / 2 ≤ x ≤ y - √(q y² + 1) / 2` with `y ≥ 0` gives `p ≤ y`. -/
+theorem le_of_sub_sqrt_le {q p x y : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hy : 0 ≤ y)
+    (hp : p - √(q * p ^ 2 + 1) / 2 ≤ x) (hxy : x ≤ y - √(q * y ^ 2 + 1) / 2) : p ≤ y := by
+  by_contra hlt
+  push Not at hlt
+  set u := √(q * p ^ 2 + 1) with hu
+  set v := √(q * y ^ 2 + 1) with hv
+  set r := √q with hr
+  have hu2 : u ^ 2 = q * p ^ 2 + 1 := Real.sq_sqrt (by positivity)
+  have hv2 : v ^ 2 = q * y ^ 2 + 1 := Real.sq_sqrt (by positivity)
+  have hr2 : r ^ 2 = q := Real.sq_sqrt hq0
+  have hu0 : 0 ≤ u := Real.sqrt_nonneg _
+  have hv0 : 0 ≤ v := Real.sqrt_nonneg _
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+  have hr1 : r ≤ 1 := by rw [hr]; exact Real.sqrt_le_one.mpr hq1
+  have hp0 : 0 ≤ p := hy.trans hlt.le
+  have hru : r * p ≤ u :=
+    (pow_le_pow_iff_left₀ (mul_nonneg hr0 hp0) hu0 two_ne_zero).1 (by nlinarith)
+  have hrv : r * y ≤ v :=
+    (pow_le_pow_iff_left₀ (mul_nonneg hr0 hy) hv0 two_ne_zero).1 (by nlinarith)
+  have h1 : 2 * (p - y) ≤ u - v := by linarith
+  have huv : 0 < u + v := by nlinarith
+  have hd : 0 < p - y := sub_pos.2 hlt
+  -- `(u - v) (u + v) = r² (p - y) (p + y) ≤ r (p - y) (u + v)`
+  have h2 : (u - v) * (u + v) ≤ r * (p - y) * (u + v) := by
+    have e : (u - v) * (u + v) = r * (p - y) * (r * (p + y)) := by
+      rw [show (u - v) * (u + v) = u ^ 2 - v ^ 2 by ring, hu2, hv2, ← hr2]; ring
+    rw [e]
+    exact mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hr0 hd.le)
+  have h3 : 2 * (p - y) * (u + v) ≤ r * (p - y) * (u + v) :=
+    (mul_le_mul_of_nonneg_right h1 huv.le).trans h2
+  nlinarith [mul_pos hd huv]
+
+/-- `cosh (1 / 2) < 8 / 7`, from `cosh x ≤ exp (x² / 2)` and `exp t < 1 / (1 - t)`. -/
+theorem cosh_half_lt : Real.cosh (1 / 2) < 8 / 7 := by
+  calc Real.cosh (1 / 2) ≤ Real.exp ((1 / 2) ^ 2 / 2) := Real.cosh_le_exp_half_sq _
+    _ < 1 / (1 - (1 / 2) ^ 2 / 2) :=
+        Real.exp_bound_div_one_sub_of_interval' (by norm_num) (by norm_num)
+    _ = 8 / 7 := by norm_num
+
+/-- `4 sinh² (s / 2) = (eˢ - 1)² / eˢ`, the form of the hyperbolic bounds with `E = eˢ`. -/
+theorem four_mul_sinh_sq_half (s : ℝ) :
+    4 * Real.sinh (s / 2) ^ 2 = (Real.exp s - 1) ^ 2 / Real.exp s := by
+  have ha : Real.exp s = Real.exp (s / 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul]; push_cast; ring_nf
+  have hb : Real.exp (-(s / 2)) = (Real.exp (s / 2))⁻¹ := Real.exp_neg _
+  have hpos := Real.exp_pos (s / 2)
+  rw [Real.sinh_eq, hb, ha]
+  field_simp
+  ring
+
+end Hyperbolic
 
 /-! ### Nesterov's recursion -/
 
@@ -362,9 +468,9 @@ theorem mul_prod_le_γ (hμ : 0 ≤ μ) (k : ℕ) : γ 0 * ∏ i ∈ range k, (1
     have := mul_le_mul_of_nonneg_left ih (sub_nonneg.2 (h.α_mem k).2)
     nlinarith [mul_nonneg (h.α_mem k).1 hμ]
 
-/-- [Nesterov, Lemma 2.2.4][Nesterov], linear part: for `γ 0 ≥ μ`, `α k ≥ √(μ / L)`, so
-`λ k = ∏_{i < k} (1 - α i) ≤ (1 - √(μ / L))ᵏ`. For `γ 0 = μ` equality holds, since then
-`γ k = μ` and `α k = √(μ / L)`. -/
+/-- For `γ 0 ≥ μ`, `α k ≥ √(μ / L)`, so `λ k = ∏_{i < k} (1 - α i) ≤ (1 - √(μ / L))ᵏ`. For
+`γ 0 = μ` equality holds, since then `γ k = μ` and `α k = √(μ / L)`: the last statement of
+[Nesterov, Lemma 2.2.4][Nesterov]. -/
 theorem prod_le_pow (hL : 0 < L) (hγμ : μ ≤ γ 0) (k : ℕ) :
     ∏ i ∈ range k, (1 - α i) ≤ (1 - √(μ / L)) ^ k := by
   calc ∏ i ∈ range k, (1 - α i) ≤ ∏ _i ∈ range k, (1 - √(μ / L)) := by
@@ -378,11 +484,11 @@ theorem prod_le_pow (hL : 0 < L) (hγμ : μ ≤ γ 0) (k : ℕ) :
         linarith
     _ = (1 - √(μ / L)) ^ k := by simp
 
-/-- [Nesterov, Lemma 2.2.4][Nesterov], sublinear part, in the form of the first edition: for
-`μ ≥ 0` and every `γ 0 > 0`, `λ k = ∏_{i < k} (1 - α i) ≤ 4 L / (2 √L + k √(γ 0))²`. The proof
+/-- A sublinear bound for every `γ 0 > 0` and `μ ≥ 0`:
+`λ k = ∏_{i < k} (1 - α i) ≤ 4 L / (2 √L + k √(γ 0))²`. The proof
 shows `1 / √(λ (k + 1)) - 1 / √(λ k) ≥ √(γ 0 / L) / 2` from `L α k² = γ (k + 1) ≥ γ 0 λ (k + 1)`,
 in the form `√(λ k) (2 + k √(γ 0 / L)) ≤ 2`. For `γ 0 ≤ 4 L + μ` this implies the second bound
-`4 L / ((γ 0 - μ) (k + 1)²)` of the second edition's (2.2.9). -/
+`4 L / ((γ 0 - μ) (k + 1)²)` of [Nesterov, Lemma 2.2.4][Nesterov] (2.2.9). -/
 theorem prod_le_four_mul_div (hL : 0 < L) (hμ : 0 ≤ μ) (k : ℕ) :
     ∏ i ∈ range k, (1 - α i) ≤ 4 * L / (2 * √L + k * √(γ 0)) ^ 2 := by
   set c := √(γ 0 / L) with hc_def
@@ -450,6 +556,161 @@ theorem prod_le_four_mul_div (hL : 0 < L) (hμ : 0 ≤ μ) (k : ℕ) :
     _ = 4 * L / ((2 + k * c) ^ 2 * L) := by
       field_simp
       ring
+
+/-- (2.2.10): `γ k - μ = λ k (γ 0 - μ)`. -/
+theorem sub_eq_prod_mul (k : ℕ) : γ k - μ = (∏ i ∈ range k, (1 - α i)) * (γ 0 - μ) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [h.γ_succ k, prod_range_succ]
+    linear_combination (1 - α k) * ih
+
+/-- A run with `γ 0 ≥ μ` and `L > 0` has `μ ≤ L`, since `L α 0² = γ 1 ≥ μ` and `α 0 ≤ 1`. -/
+theorem le_of_mul_sq (hL : 0 < L) (hμγ : μ ≤ γ 0) : μ ≤ L := by
+  have h1 := h.le_γ hμγ 1
+  rw [← h.mul_sq 0] at h1
+  have h2 := h.α_mem 0
+  nlinarith [mul_le_mul_of_nonneg_left (pow_le_one₀ (n := 2) h2.1 h2.2) hL.le]
+
+/-- **[Nesterov, Lemma 2.2.4][Nesterov]**, the hyperbolic bound (2.2.9): for `0 < μ` and
+`γ 0 ∈ (μ, 3 L + μ]`, `λ k = ∏_{i < k} (1 - α i) ≤ μ / ((γ 0 - μ) sinh² ((k + 1) √q / 2))`,
+`q = μ / L`, which is Nesterov's `4 μ / ((γ 0 - μ) (e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})²)`.
+Nesterov's proof: `ξ k = √(L / ((γ 0 - μ) λ k))` satisfies
+`ξ (k + 1) - ξ k ≥ √(q ξ (k + 1)² + 1) / 2` (2.2.11), and by induction
+`ξ k ≥ sinh ((k + 1) δ) / (2 δ)`, `δ = √q / 2` (2.2.12), by the convexity of `sinh` on `[0, ∞)`
+(`ConvexAnalysis.sinh_sub_sinh_le`) and the monotonicity of `ξ ↦ ξ - √(q ξ² + 1) / 2`
+(`ConvexAnalysis.le_of_sub_sqrt_le`). The case `λ k = 0` is included. `μ ≤ L` follows from the
+run (`ConvexAnalysis.IsOptimalMethodRun.le_of_mul_sq`). -/
+theorem prod_le_div_sinh_sq (hL : 0 < L) (hμ : 0 < μ) (hμγ : μ < γ 0)
+    (hγ : γ 0 ≤ 3 * L + μ) (k : ℕ) :
+    ∏ i ∈ range k, (1 - α i) ≤
+      μ / ((γ 0 - μ) * Real.sinh (((k : ℝ) + 1) * √(μ / L) / 2) ^ 2) := by
+  have hμL := h.le_of_mul_sq hL hμγ.le
+  set l : ℕ → ℝ := fun j ↦ ∏ i ∈ range j, (1 - α i) with hl_def
+  set q := μ / L with hq_def
+  have hq0 : 0 < q := div_pos hμ hL
+  have hq1 : q ≤ 1 := (div_le_one hL).2 hμL
+  set r := √q with hr_def
+  have hr0 : 0 < r := Real.sqrt_pos.2 hq0
+  have hr2 : r ^ 2 = q := Real.sq_sqrt hq0.le
+  have hr1 : r ≤ 1 := Real.sqrt_le_one.mpr hq1
+  set δ := r / 2 with hδ_def
+  have hδ0 : 0 < δ := by positivity
+  set ψ : ℕ → ℝ := fun j ↦ Real.sinh (((j : ℝ) + 1) * δ) / (2 * δ) with hψ_def
+  have hψ0 : ∀ j, 0 ≤ ψ j := fun j ↦
+    div_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (by positivity)
+  set c := L / (γ 0 - μ) with hc_def
+  have hgap : 0 < γ 0 - μ := sub_pos.2 hμγ
+  have hc0 : 0 < c := div_pos hL hgap
+  have hl0 : ∀ j, 0 ≤ l j := fun j ↦ prod_one_sub_nonneg h.α_mem j
+  have hlsucc : ∀ j, l (j + 1) = l j * (1 - α j) := fun j ↦ prod_range_succ _ _
+  -- `α j² = q + l (j + 1) / c`
+  have hα2 : ∀ j, α j ^ 2 = q + l (j + 1) / c := by
+    intro j
+    have e1 := h.mul_sq j
+    have e2 := h.sub_eq_prod_mul (j + 1)
+    rw [hq_def, hc_def]
+    field_simp
+    nlinarith [e1, e2]
+  -- the convexity step
+  have hcvx : ∀ j, ψ (j + 1) - √(q * ψ (j + 1) ^ 2 + 1) / 2 ≤ ψ j := by
+    intro j
+    have hs : q * ψ (j + 1) ^ 2 + 1 = Real.cosh (((j : ℝ) + 2) * δ) ^ 2 := by
+      rw [Real.cosh_sq, hψ_def, ← hr2, show r = 2 * δ by rw [hδ_def]; ring]
+      push_cast
+      field_simp
+      ring_nf
+    rw [hs, Real.sqrt_sq (Real.cosh_pos _).le]
+    have := sinh_sub_sinh_le (a := ((j : ℝ) + 1) * δ) (b := ((j : ℝ) + 2) * δ) (by positivity)
+      (by nlinarith)
+    rw [show ((j : ℝ) + 2) * δ - ((j : ℝ) + 1) * δ = δ by ring] at this
+    simp only [hψ_def]
+    push_cast
+    rw [show ((j : ℝ) + 1 + 1) = (j : ℝ) + 2 by ring]
+    have e : Real.sinh (((j : ℝ) + 2) * δ) / (2 * δ) - Real.cosh (((j : ℝ) + 2) * δ) / 2 -
+        Real.sinh (((j : ℝ) + 1) * δ) / (2 * δ) = (Real.sinh (((j : ℝ) + 2) * δ) -
+          Real.sinh (((j : ℝ) + 1) * δ) - δ * Real.cosh (((j : ℝ) + 2) * δ)) / (2 * δ) := by
+      field_simp
+      ring
+    have : (Real.sinh (((j : ℝ) + 2) * δ) - Real.sinh (((j : ℝ) + 1) * δ) -
+        δ * Real.cosh (((j : ℝ) + 2) * δ)) / (2 * δ) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+    linarith
+  have key : ∀ j, l j * ψ j ^ 2 ≤ c := by
+    intro j
+    induction j with
+    | zero =>
+      have hs : Real.sinh δ ≤ δ * Real.cosh δ := by
+        simpa using sinh_sub_sinh_le (a := 0) (b := δ) le_rfl hδ0.le
+      have hch : Real.cosh δ < 8 / 7 := by
+        refine lt_of_le_of_lt (Real.cosh_le_cosh.2 ?_) cosh_half_lt
+        rw [abs_of_pos hδ0, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+        linarith
+      have hψ : ψ 0 < 4 / 7 := by
+        simp only [hψ_def, Nat.cast_zero, zero_add, one_mul]
+        rw [div_lt_iff₀ (by positivity)]
+        nlinarith
+      have hc3 : 1 / 3 ≤ c := by
+        rw [hc_def, le_div_iff₀ hgap]
+        linarith
+      simp only [hl_def, Finset.range_zero, Finset.prod_empty, one_mul]
+      nlinarith [hψ0 0]
+    | succ j ih =>
+      rcases (hl0 (j + 1)).eq_or_lt with h0 | hpos
+      · rw [← h0, zero_mul]; exact hc0.le
+      have hα := h.α_mem j
+      have hlj : 0 < l j := by
+        rcases (hl0 j).eq_or_lt with h0 | h0
+        · rw [hlsucc, ← h0, zero_mul] at hpos; exact absurd hpos (lt_irrefl 0)
+        · exact h0
+      set s := √(l j) with hs_def
+      set t := √(l (j + 1)) with ht_def
+      have hs0 : 0 < s := Real.sqrt_pos.2 hlj
+      have ht0 : 0 < t := Real.sqrt_pos.2 hpos
+      have hs2 : s ^ 2 = l j := Real.sq_sqrt hlj.le
+      have ht2 : t ^ 2 = l (j + 1) := Real.sq_sqrt hpos.le
+      have hts2 : t ^ 2 = (1 - α j) * s ^ 2 := by rw [hs2, ht2, hlsucc]; ring
+      set d := √c with hd_def
+      have hd0 : 0 < d := Real.sqrt_pos.2 hc0
+      have hd2 : d ^ 2 = c := Real.sq_sqrt hc0.le
+      -- `ψ j ≤ d / s`
+      have hx : ψ j ≤ d / s := by
+        refine (pow_le_pow_iff_left₀ (hψ0 j) (by positivity) two_ne_zero).1 ?_
+        rw [show (d / s) ^ 2 = c / l j by rw [div_pow, hd2, hs2], le_div_iff₀ hlj]
+        linarith
+      -- `√(q (d / t)² + 1) = α j (d / t)`
+      have hsq : √(q * (d / t) ^ 2 + 1) = α j * (d / t) := by
+        have hα0 := hα.1
+        rw [← Real.sqrt_sq (by positivity : 0 ≤ α j * (d / t))]
+        congr 1
+        rw [mul_pow, hα2 j, ← ht2, div_pow, hd2]
+        field_simp
+      have hts : t ≤ s :=
+        (pow_le_pow_iff_left₀ ht0.le hs0.le two_ne_zero).1 (by nlinarith [hα.1])
+      have hst : α j * s ≤ 2 * (s - t) := by nlinarith
+      have hrec : d / s ≤ d / t - √(q * (d / t) ^ 2 + 1) / 2 := by
+        rw [hsq]
+        have e : d / t - α j * (d / t) / 2 - d / s = d * (2 * (s - t) - α j * s) / (2 * s * t) := by
+          field_simp
+          ring
+        have : 0 ≤ d / t - α j * (d / t) / 2 - d / s := by
+          rw [e]
+          exact div_nonneg (mul_nonneg hd0.le (by linarith)) (by positivity)
+        linarith
+      have hp := le_of_sub_sqrt_le hq0.le hq1 (by positivity) ((hcvx j).trans hx) hrec
+      calc l (j + 1) * ψ (j + 1) ^ 2 ≤ l (j + 1) * (d / t) ^ 2 :=
+            mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hψ0 _) hp 2) hpos.le
+        _ = c := by rw [div_pow, hd2, ht2]; field_simp
+  have hk := key k
+  have hψk : 0 < ψ k := div_pos (Real.sinh_pos_iff.2 (by positivity)) (by positivity)
+  have : l k ≤ c / ψ k ^ 2 := by rw [le_div_iff₀ (by positivity)]; exact hk
+  refine this.trans (le_of_eq ?_)
+  simp only [hψ_def, hc_def, hδ_def]
+  have hsinh : 0 < Real.sinh (((k : ℝ) + 1) * (r / 2)) := Real.sinh_pos_iff.2 (by positivity)
+  rw [show ((k : ℝ) + 1) * √(μ / L) / 2 = ((k : ℝ) + 1) * (r / 2) by rw [hr_def, hq_def]; ring]
+  field_simp
+  rw [hr2, hq_def]
+  field_simp
 
 section Gradient
 
@@ -524,7 +785,8 @@ theorem le_estimateSeq (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradient
 a `μ`-strongly convex `f`, `μ ≥ 0`, with gradient `f'`, `L > 0`, and a run of the scheme (2.2.7),
 `f (x k) - f z ≤ λ k (f (x 0) - f z + γ 0 / 2 ‖x 0 - z‖²)` with `λ k = ∏_{i < k} (1 - α i)`, for
 every `z`. Nesterov states it for a minimizer `z = x*` and `f ∈ S^{1,1}_{μ,L}`; no Lipschitz
-gradient is needed, only step (c) of the scheme. -/
+gradient is assumed, only step (c) of the scheme, which itself forces
+`f (y k) - inf f ≥ ‖f' (y k)‖² / (2 L)` along the run. -/
 theorem sub_le (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hμ : 0 ≤ μ) (hL : 0 < L) (k : ℕ) (z : H) :
     f (x k) - f z ≤
@@ -594,6 +856,138 @@ theorem sub_le_div_sq (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradientA
         rw [hγ0]
         field_simp
         ring
+
+/-- **[Nesterov, Theorem 2.2.2][Nesterov]**, the hyperbolic bound (2.2.13): for `γ 0 = 3 L + μ`,
+`μ > 0`, a `μ`-strongly convex `f` with an `L`-Lipschitz gradient and a minimizer `x⋆`,
+`f (x k) - f x⋆ ≤ (4 L + μ) μ ‖x 0 - x⋆‖² / (6 L sinh² ((k + 1) √q / 2))`, which is
+`2 (4 + q) μ ‖x 0 - x⋆‖² / (3 (e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})²)` with `q = μ / L`. -/
+theorem sub_le_div_sinh_sq (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hLip : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hμ : 0 < μ) (hL : 0 < L)
+    (hγ0 : γ 0 = 3 * L + μ) {xs : H} (hxs : IsMinOn f univ xs) (k : ℕ) :
+    f (x k) - f xs ≤ (4 * L + μ) * μ * ‖x 0 - xs‖ ^ 2 /
+      (6 * L * Real.sinh (((k : ℝ) + 1) * √(μ / L) / 2) ^ 2) := by
+  have h1 := h.sub_le_of_isMinOn hf hf' hLip hμ.le hL hxs k
+  have h2 := h.prod_le_div_sinh_sq hL hμ (by rw [hγ0]; linarith) (by rw [hγ0]) k
+  have hS : 0 < Real.sinh (((k : ℝ) + 1) * √(μ / L) / 2) :=
+    Real.sinh_pos_iff.2 (by have := Real.sqrt_pos.2 (div_pos hμ hL); positivity)
+  have hR : 0 ≤ (L + γ 0) / 2 * ‖x 0 - xs‖ ^ 2 := by
+    have := h.γ_zero_pos
+    positivity
+  refine h1.trans ((mul_le_mul_of_nonneg_right h2 hR).trans (le_of_eq ?_))
+  rw [hγ0]
+  field_simp
+  ring
+
+/-- **The corrected display** after [Nesterov, Theorem 2.2.2][Nesterov]: with
+`E = e^{(k + 1) √q}`, `q = μ / L`, (2.2.13) gives `f (x k) - f x⋆ ≤ 10 μ R² E / (3 (E - 1)²)`,
+`R = ‖x 0 - x⋆‖`. Nesterov's display `10 μ R² / (3 (E - 1))` drops the factor `E / (E - 1)` and
+is false for small `k` (`ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic`). -/
+theorem sub_le_mul_exp_div (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hLip : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hμ : 0 < μ) (hL : 0 < L)
+    (hγ0 : γ 0 = 3 * L + μ) {xs : H} (hxs : IsMinOn f univ xs) (k : ℕ) :
+    f (x k) - f xs ≤ 10 * μ * ‖x 0 - xs‖ ^ 2 * Real.exp (((k : ℝ) + 1) * √(μ / L)) /
+      (3 * (Real.exp (((k : ℝ) + 1) * √(μ / L)) - 1) ^ 2) := by
+  have hμL := h.le_of_mul_sq hL (by rw [hγ0]; linarith)
+  have h1 := h.sub_le_div_sinh_sq hf hf' hLip hμ hL hγ0 hxs k
+  set s := ((k : ℝ) + 1) * √(μ / L) with hs_def
+  have hs0 : 0 < s := by have := Real.sqrt_pos.2 (div_pos hμ hL); positivity
+  have hE : 1 < Real.exp s := Real.one_lt_exp_iff.2 hs0
+  have h4 := four_mul_sinh_sq_half s
+  have hS : 0 < Real.sinh (s / 2) := Real.sinh_pos_iff.2 (by positivity)
+  refine h1.trans ?_
+  rw [div_le_div_iff₀ (by positivity) (by have := sub_pos.2 hE; positivity)]
+  have hR := sq_nonneg ‖x 0 - xs‖
+  -- `6 L sinh² (s / 2) = 3 L (E - 1)² / (2 E)`
+  have e : 6 * L * Real.sinh (s / 2) ^ 2 * Real.exp s = 3 / 2 * L * (Real.exp s - 1) ^ 2 := by
+    have : 4 * Real.sinh (s / 2) ^ 2 * Real.exp s = (Real.exp s - 1) ^ 2 := by
+      rw [h4]; field_simp
+    linear_combination (3 / 2 * L) * this
+  have hE0 := Real.exp_pos s
+  have hq : (4 * L + μ) * (3 * (Real.exp s - 1) ^ 2) ≤ 5 * L * (3 * (Real.exp s - 1) ^ 2) := by
+    have := sq_nonneg (Real.exp s - 1)
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hq (mul_nonneg hμ.le hR),
+    mul_nonneg (mul_nonneg hμ.le hR) hE0.le]
+
+/-- The guarantee of [Nesterov, Section 2.2.1][Nesterov] before (2.2.17): for
+`0 < ε ≤ μ / 2 ‖x 0 - x⋆‖²` (2.2.14), `γ 0 = 3 L + μ` and
+`k > √(L / μ) ln (1 + 10 μ ‖x 0 - x⋆‖² / (3 ε))`, `f (x k) - f x⋆ ≤ ε`. Nesterov derives it from
+his display after (2.2.13), which is false for small `k`; here it follows from (2.2.13) itself
+(`ConvexAnalysis.IsOptimalMethodRun.sub_le_div_sinh_sq`), for every `q = μ / L ∈ (0, 1]`. -/
+theorem sub_le_of_lt_mul_log (hf : StrongConvexOn univ μ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hLip : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hμ : 0 < μ) (hL : 0 < L) (hγ0 : γ 0 = 3 * L + μ) {xs : H} (hxs : IsMinOn f univ xs)
+    {ε : ℝ} (hε : 0 < ε) (hεR : ε ≤ μ / 2 * ‖x 0 - xs‖ ^ 2) {k : ℕ}
+    (hk : √(L / μ) * Real.log (1 + 10 * μ * ‖x 0 - xs‖ ^ 2 / (3 * ε)) < k) :
+    f (x k) - f xs ≤ ε := by
+  have hμL := h.le_of_mul_sq hL (by rw [hγ0]; linarith)
+  have h1 := h.sub_le_div_sinh_sq hf hf' hLip hμ hL hγ0 hxs k
+  set R2 := ‖x 0 - xs‖ ^ 2 with hR2
+  set u := 10 * μ * R2 / (3 * ε) with hu_def
+  have hu : 20 / 3 ≤ u := by
+    rw [hu_def, le_div_iff₀ (by positivity)]
+    nlinarith
+  set r := √(μ / L) with hr_def
+  have hr0 : 0 < r := Real.sqrt_pos.2 (div_pos hμ hL)
+  have hr2 : r ^ 2 = μ / L := Real.sq_sqrt (div_pos hμ hL).le
+  have hr1 : r ≤ 1 := Real.sqrt_le_one.mpr ((div_le_one hL).2 hμL)
+  have hμr : μ = r ^ 2 * L := by rw [hr2]; field_simp
+  have hrr : √(L / μ) * r = 1 := by
+    rw [hr_def, ← Real.sqrt_mul (div_pos hL hμ).le, div_mul_div_comm, mul_comm L μ,
+      div_self (by positivity), Real.sqrt_one]
+  -- `exp (k r) > 1 + u`
+  have hkr : Real.log (1 + u) < k * r :=
+    calc Real.log (1 + u) = √(L / μ) * Real.log (1 + u) * r := by
+          linear_combination -(Real.log (1 + u)) * hrr
+      _ < k * r := mul_lt_mul_of_pos_right hk hr0
+  have hexp : 1 + u < Real.exp (k * r) := (Real.log_lt_iff_lt_exp (by linarith)).1 hkr
+  set s := ((k : ℝ) + 1) * r with hs_def
+  have hEs : Real.exp s = Real.exp (k * r) * Real.exp r := by
+    rw [hs_def, ← Real.exp_add]; ring_nf
+  have hE : (1 + u) * (1 + r) ≤ Real.exp s := by
+    rw [hEs]
+    exact mul_le_mul hexp.le (by linarith [Real.add_one_le_exp r]) (by linarith) (by positivity)
+  -- `4 sinh² (s / 2) = E - 2 + E⁻¹ ≥ E - 2`
+  have h4 := four_mul_sinh_sq_half s
+  have hE0 := Real.exp_pos s
+  have h4' : Real.exp s - 2 ≤ 4 * Real.sinh (s / 2) ^ 2 := by
+    rw [h4, le_div_iff₀ hE0]
+    nlinarith
+  have hineq : u * (4 + r ^ 2) / 5 ≤ (1 + u) * (1 + r) - 2 := by
+    nlinarith [mul_nonneg (mul_nonneg hr0.le (by linarith : (0 : ℝ) ≤ u))
+      (by linarith : (0 : ℝ) ≤ 1 - r / 5)]
+  have hS : 0 < Real.sinh (s / 2) := Real.sinh_pos_iff.2 (by positivity)
+  refine h1.trans ?_
+  rw [show ((k : ℝ) + 1) * √(μ / L) / 2 = s / 2 by rw [hs_def]]
+  rw [div_le_iff₀ (by positivity)]
+  -- `μ R² = 3 ε u / 10`
+  have hμR : μ * R2 = 3 * ε * u / 10 := by rw [hu_def]; field_simp
+  have : (4 * L + μ) * μ * R2 = 3 * ε * L * (u * (4 + r ^ 2)) / 10 := by
+    rw [mul_assoc, hμR, hμr]; ring
+  rw [this]
+  nlinarith [mul_le_mul_of_nonneg_left (hineq.trans (by linarith : (1 + u) * (1 + r) - 2 ≤
+    Real.exp s - 2)) (by positivity : (0 : ℝ) ≤ 3 * ε * L), mul_le_mul_of_nonneg_left h4'
+    (by positivity : (0 : ℝ) ≤ 3 * ε * L / 2)]
+
+/-- **The iteration bound (2.2.17)** of [Nesterov, Section 2.2.1][Nesterov]: for
+`0 < ε ≤ μ / 2 ‖x 0 - x⋆‖²` (2.2.14), `γ 0 = 3 L + μ` and
+`k > √(L / μ) (ln (μ ‖x 0 - x⋆‖² / (2 ε)) + ln (23 / 3))`, `f (x k) - f x⋆ ≤ ε`. -/
+theorem sub_le_of_lt_mul_log_add (hf : StrongConvexOn univ μ f)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hLip : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hμ : 0 < μ) (hL : 0 < L) (hγ0 : γ 0 = 3 * L + μ) {xs : H} (hxs : IsMinOn f univ xs)
+    {ε : ℝ} (hε : 0 < ε) (hεR : ε ≤ μ / 2 * ‖x 0 - xs‖ ^ 2) {k : ℕ}
+    (hk : √(L / μ) * (Real.log (μ * ‖x 0 - xs‖ ^ 2 / (2 * ε)) + Real.log (23 / 3)) < k) :
+    f (x k) - f xs ≤ ε := by
+  refine h.sub_le_of_lt_mul_log hf hf' hLip hμ hL hγ0 hxs hε hεR (lt_of_le_of_lt ?_ hk)
+  refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+  have hA : 1 ≤ μ * ‖x 0 - xs‖ ^ 2 / (2 * ε) := by
+    rw [le_div_iff₀ (by positivity)]; linarith
+  rw [← Real.log_mul (by positivity) (by norm_num)]
+  refine Real.log_le_log (by positivity) ?_
+  have e : 10 * μ * ‖x 0 - xs‖ ^ 2 / (3 * ε) = 20 / 3 * (μ * ‖x 0 - xs‖ ^ 2 / (2 * ε)) := by
+    field_simp; ring
+  rw [e]
+  linarith
 
 end Gradient
 
@@ -797,7 +1191,9 @@ end ConstantStep
 which [Nesterov, Section 2.2.1][Nesterov] derives from (2.2.13) after Theorem 2.2.2, is false for
 `k = 0`: `f x = L / 2 x²` on `ℝ` is `μ`-strongly convex for `μ = L / 100` with the
 `L`-Lipschitz gradient `L x` and the minimizer `0`, and from `x 0 = R ≠ 0`,
-`f (x 0) - f 0 = L R² / 2 > 10 μ R² / (3 (e^{√q} - 1))`, since `e^{1/10} - 1 ≥ 1/10`. -/
+`f (x 0) - f 0 = L R² / 2 > 10 μ R² / (3 (e^{√q} - 1))`, since `e^{1/10} - 1 ≥ 1/10`. The display
+drops the factor `E / (E - 1)`, `E = e^{(k + 1) √q}`, of (2.2.13); the corrected display is
+`ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div`. -/
 theorem not_sub_le_ten_mul_div_of_quadratic {L R : ℝ} (hL : 0 < L) (hR : R ≠ 0) :
     StrongConvexOn univ (L / 100) (fun x : ℝ ↦ L / 2 * x ^ 2) ∧
       (∀ x : ℝ, HasGradientAt (fun x : ℝ ↦ L / 2 * x ^ 2) (L * x) x) ∧

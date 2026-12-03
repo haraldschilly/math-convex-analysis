@@ -64,6 +64,8 @@ lectures of 2004.
   whose first `k` coordinates vanish
   (`ConvexAnalysis.LowerBound.inner_eq_zero_of_mem_coordSubspace`).
 * `ConvexAnalysis.LowerBound.worstFunction_eq_of_mem`: `f_p = f_k` on `ℝ^{k,n}` for `p ≥ k`.
+* `ConvexAnalysis.LowerBound.span_le_of_forall_mem`: the Krylov argument in general form (a map
+  `g` with `g (V j) ⊆ V (j + 1)`), also used in `StronglyConvexLowerBound.lean`.
 * `ConvexAnalysis.LowerBound.span_le_coordSubspace`: [Nesterov, Lemma 2.1.5][Nesterov]: if
   `x j ∈ span {∇ f_p (x 0), …, ∇ f_p (x (j - 1))}` for `j < k`, then
   `span {∇ f_p (x 0), …, ∇ f_p (x (k - 1))} ⊆ ℝ^{k,n}`; hence
@@ -467,24 +469,33 @@ theorem worstFunction_eq_of_mem (L : ℝ) {k p : ℕ} (hkp : k ≤ p) {x : Eucli
   rw [truncCoord_of_lt (by omega), truncCoord_of_lt (by omega)]
   ring
 
-/-- [Nesterov, Lemma 2.1.5][Nesterov]: if the test points satisfy
-`x j ∈ L_j = span {∇ f_p (x 0), …, ∇ f_p (x (j - 1))}` for `j < k` (for `j = 0` this says
-`x 0 = 0`), then `L_k ⊆ ℝ^{k,n}`. Nesterov assumes `k ≤ p`; this is not needed. -/
-theorem span_le_coordSubspace (L : ℝ) (p : ℕ) {x : ℕ → EuclideanSpace ℝ (Fin n)} :
-    ∀ {k : ℕ},
-      (∀ j < k, x j ∈ Submodule.span ℝ (Set.range fun i : Fin j ↦ worstGradient L p (x i))) →
-      Submodule.span ℝ (Set.range fun i : Fin k ↦ worstGradient L p (x i)) ≤ coordSubspace k
+/-- The Krylov argument of [Nesterov, Lemma 2.1.5][Nesterov] in general form: if `g` maps `V j`
+into `V (j + 1)` for every `j` and the points satisfy
+`z j ∈ span {g (z 0), …, g (z (j - 1))}` for `j < k`, then
+`span {g (z 0), …, g (z (k - 1))} ⊆ V k`. -/
+theorem span_le_of_forall_mem {H : Type*} [AddCommGroup H] [Module ℝ H]
+    {V : ℕ → Submodule ℝ H} {g : H → H} (hg : ∀ j u, u ∈ V j → g u ∈ V (j + 1)) {z : ℕ → H} :
+    ∀ {k : ℕ}, (∀ j < k, z j ∈ Submodule.span ℝ (Set.range fun i : Fin j ↦ g (z i))) →
+      Submodule.span ℝ (Set.range fun i : Fin k ↦ g (z i)) ≤ V k
   | 0, _ => by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     exact i.elim0
-  | k + 1, hx => by
+  | k + 1, hz => by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    have ih := span_le_coordSubspace L p (k := k) fun j hj ↦ hx j (by omega)
-    have hi : x i ∈ coordSubspace k := ih (Submodule.span_mono
-      (by rintro _ ⟨j, rfl⟩; exact ⟨⟨j, by omega⟩, rfl⟩) (hx i i.isLt))
-    exact worstGradient_mem_coordSubspace L p hi
+    have ih := span_le_of_forall_mem hg (k := k) fun j hj ↦ hz j (by omega)
+    have hi : z i ∈ V k := ih (Submodule.span_mono
+      (by rintro _ ⟨j, rfl⟩; exact ⟨⟨j, by omega⟩, rfl⟩) (hz i i.isLt))
+    exact hg k _ hi
+
+/-- [Nesterov, Lemma 2.1.5][Nesterov]: if the test points satisfy
+`x j ∈ L_j = span {∇ f_p (x 0), …, ∇ f_p (x (j - 1))}` for `j < k` (for `j = 0` this says
+`x 0 = 0`), then `L_k ⊆ ℝ^{k,n}`. Nesterov assumes `k ≤ p`; this is not needed. -/
+theorem span_le_coordSubspace (L : ℝ) (p : ℕ) {x : ℕ → EuclideanSpace ℝ (Fin n)} {k : ℕ}
+    (hx : ∀ j < k, x j ∈ Submodule.span ℝ (Set.range fun i : Fin j ↦ worstGradient L p (x i))) :
+    Submodule.span ℝ (Set.range fun i : Fin k ↦ worstGradient L p (x i)) ≤ coordSubspace k :=
+  span_le_of_forall_mem (fun _ _ hu ↦ worstGradient_mem_coordSubspace L p hu) hx
 
 /-- [Nesterov, Corollary 2.1.1][Nesterov]: under the hypothesis of
 `ConvexAnalysis.LowerBound.span_le_coordSubspace` and `k ≤ p`, every point `y` of
