@@ -159,8 +159,14 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `tsengStep`, `peacemanRachfordStep = R_{γB} ∘ R_{γA}`, `chambollePockStep` on `WithLp 2 (H × K)`); the
   methods iterate them, projected where needed.
 - Line search conditions are predicates on the step (`ArmijoCondition f f' c₁ x p α`, `WolfeConditions`,
-  `StrongWolfeConditions`) with the gradient `f'` as a separate map, so that the convergence theorems need no
-  differentiability of `f`. Quasi-Newton matrices are `B : E →L[ℝ] E` with `(B : E →ₗ[ℝ] E).IsSymmetric` and positive
+  `StrongWolfeConditions`, `GoldsteinConditions`) with the gradient `f'` as a separate map, so that the convergence
+  theorems need no differentiability of `f`. An exact line search is the hypothesis that the next iterate is at least
+  as good as every point `x k - t f' (x k)` of the search (for the steps the proof needs), so every method that does
+  as well is covered. Quadratics are a hypothesis `∀ z, f z = ⟪Q z, z⟫ / 2 - ⟪b, z⟫` with symmetric
+  `Q : H →L[ℝ] H` and bounds `m ‖z‖² ≤ ⟪Q z, z⟫ ≤ M ‖z‖²` in place of eigenvalues. Hessians are maps
+  `A : E → E →L[ℝ] E` with `HasFDerivAt f' (A x) x` (or within a ball), Newton's iterates `newtonSeq f' A x₀`;
+  NW's condition (3.35) for unit steps is `(fun k ↦ f' (x k) + A (p k)) =o[atTop] p` with the Hessian `A` at
+  `x⋆` and coercivity `μ ‖z‖² ≤ ⟪A z, z⟫` in place of positive definiteness. Quasi-Newton matrices are `B : E →L[ℝ] E` with `(B : E →ₗ[ℝ] E).IsSymmetric` and positive
   definiteness as the inequality `∀ z ≠ 0, 0 < ⟪B z, z⟫`; trace and determinant are `LinearMap.trace` and
   `LinearMap.det`. Superlinear convergence is `(fun k ↦ x (k + 1) - x⋆) =o[atTop] fun k ↦ x k - x⋆`.
 - Stochastic methods live on a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`; a run of the

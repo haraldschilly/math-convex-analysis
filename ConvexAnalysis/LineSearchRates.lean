@@ -41,14 +41,17 @@ them.
   **linear rates of steepest descent** with Armijo steps bounded below (for instance by
   backtracking) and with exact line searches, under the Polyak–Łojasiewicz inequality
   `2 μ (f x - f⋆) ≤ ‖f' x‖²`: factors `1 - 2 c₁ μ ℓ` and `1 - μ / L`.
-* `ConvexAnalysis.exists_goldsteinConditions`: **existence of Goldstein steps** for `0 < c ≤ 1/2`.
+* `ConvexAnalysis.exists_goldsteinConditions`: **existence of Goldstein steps** for `0 < c ≤ 1/2`;
+  `ConvexAnalysis.quadratic_goldsteinConditions`: the exact step on a quadratic is a Goldstein
+  step for `c ≤ 1/2` [NW, Exercise 3.4][NW].
 * `ConvexAnalysis.summable_inner_sq_div_norm_sq_of_goldsteinConditions`,
   `ConvexAnalysis.tendsto_gradient_of_goldsteinConditions`: **Zoutendijk's theorem for Goldstein
   steps** (NW's remark after Theorem 3.2).
 * `ConvexAnalysis.abs_sub_sub_inner_sub_le`: a second-order Taylor bound
   `|f y - f x - ⟪f' x, y - x⟫ - ⟪A (y - x), y - x⟫ / 2| ≤ ε / 2 ‖y - x‖²` from a uniform
-  linearization of the gradient, which a strict derivative of `f'` gives near a point
-  (`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasStrictFDerivAt`).
+  linearization of the gradient at the base point `x`, which a derivative of `f'` at `x` gives near
+  `x` (`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasFDerivAt`);
+  `ConvexAnalysis.hasGradientAt_quadratic`: the gradient `Q x - b` of a quadratic.
 
 ## Implementation notes
 
@@ -56,17 +59,18 @@ Quadratics are given by a hypothesis `∀ z, f z = ⟪Q z, z⟫ / 2 - ⟪b, z⟫
 `Q` that is symmetric (`(Q : H →ₗ[ℝ] H).IsSymmetric`, as in `QuasiNewton.lean`) and has the bounds
 `m ‖z‖² ≤ ⟪Q z, z⟫ ≤ M ‖z‖²`; for `Q` on `ℝⁿ` the best bounds are the extreme eigenvalues
 `λ₁`, `λₙ` of NW. Exact line searches enter as the hypothesis that the new iterate is at least as
-good as every point `x k - t ∇f (x k)`, `t ≥ 0`, so every method that does at least as well as
-an exact line search is covered. Kantorovich's inequality is proved without spectral theory, from
-the operator inequality `(Q - m) (M - Q) ≥ 0` in the form `‖A z‖² ≤ (M - m) ⟪A z, z⟫` for
-`A = Q - m` (`ConvexAnalysis.norm_map_sq_le_mul_inner`, from the Cauchy–Schwarz inequality for
-`⟪A ·, ·⟫`, `ConvexAnalysis.inner_map_sq_le_mul`), so it holds in every real inner product space.
+good as every point `x k - t ∇f (x k)`, `t ≥ 0` (for Theorem 3.4 only `t ∈ [0, 1 / m]`, for all
+large `k`), so every method that does at least as well as an exact line search is covered.
+Kantorovich's inequality is proved without spectral theory, from the operator inequality
+`(Q - m) (M - Q) ≥ 0` in the form `‖A z‖² ≤ (M - m) ⟪A z, z⟫` for `A = Q - m`
+(`ConvexAnalysis.norm_map_sq_le_mul_inner`, from the Cauchy–Schwarz inequality for `⟪A ·, ·⟫`,
+`ConvexAnalysis.inner_map_sq_le_mul`), so it holds in every real inner product space.
 
 NW state Theorem 3.4 without proof, for `f` twice continuously differentiable on `ℝⁿ` and
-`r < 1`; here `f'` only needs a strict derivative at `x⋆` (implied by continuity of the Hessian
-there) and the gradient only near `x⋆`. The Goldstein conditions are stated for any `c`; existence
-needs `c ≤ 1/2` (NW: `0 < c < 1/2`), and Zoutendijk's theorem needs a Lipschitz gradient on a
-convex set containing the level set, since the descent lemma is used on the segment between
+`r < 1`; here `f'` only needs a derivative at `x⋆` and the gradient only near `x⋆`. The
+Goldstein conditions are stated for any `c`; existence needs `0 < c ≤ 1/2` (NW: `0 < c < 1/2`),
+and Zoutendijk's theorem needs a Lipschitz gradient on a convex set containing the iterates (or
+the level set), since the descent lemma is used on the segment between
 consecutive iterates (for Wolfe steps the Lipschitz bound at the two endpoints suffices). Linear
 rates under the Polyak–Łojasiewicz inequality need no convexity; the inequality is assumed along
 the iterates.
@@ -221,7 +225,10 @@ theorem kantorovich_inequality {Q : H →ₗ[ℝ] H} (hQ : Q.IsSymmetric) {m M :
   have hsq := pow_le_pow_left₀ hs key 2
   nlinarith [sq_nonneg (⟪Q x, x⟫_ℝ - m * M * ⟪x, y⟫_ℝ)]
 
-/-- A linear map with `μ ‖z‖² ≤ ⟪A z, z⟫` satisfies `μ ‖z‖ ≤ ‖A z‖`. -/
+/-- A linear map with `μ ‖z‖² ≤ ⟪A z, z⟫` satisfies `μ ‖z‖ ≤ ‖A z‖`. Mathlib's
+`ContinuousLinearMap.antilipschitz_of_forall_le_inner_map` gives the same bound as
+`AntilipschitzWith μ⁻¹ A` for `μ > 0` (with `‖⟪A z, z⟫‖`); this form allows any `μ` and keeps the
+inequality explicit. -/
 theorem mul_norm_le_norm_apply_of_mul_norm_sq_le {A : H →L[ℝ] H} {μ : ℝ}
     (hAμ : ∀ z, μ * ‖z‖ ^ 2 ≤ ⟪A z, z⟫_ℝ) (z : H) : μ * ‖z‖ ≤ ‖A z‖ := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -369,6 +376,30 @@ theorem quadratic_steepestDescent_rate (hQ : (Q : H →ₗ[ℝ] H).IsSymmetric)
   rw [quadratic_sub_eq hQ hf hxs, quadratic_sub_eq hQ hf hxs] at h1
   linarith
 
+/-- The **gradient of a quadratic** `f z = ⟪Q z, z⟫ / 2 - ⟪b, z⟫` with symmetric `Q` is
+`Q x - b`. -/
+theorem hasGradientAt_quadratic [CompleteSpace H] (hQ : (Q : H →ₗ[ℝ] H).IsSymmetric)
+    (hf : ∀ z, f z = ⟪Q z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) (x : H) : HasGradientAt f (Q x - b) x := by
+  rw [hasGradientAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  have hK : 0 < ‖Q‖ / 2 + 1 := by positivity
+  filter_upwards [Metric.ball_mem_nhds x (div_pos hc hK)] with y hy
+  rw [Metric.mem_ball, dist_eq_norm] at hy
+  have h := quadratic_add_eq hQ hf x (y - x)
+  rw [add_sub_cancel] at h
+  rw [h, show f x + ⟪Q x - b, y - x⟫_ℝ + ⟪Q (y - x), y - x⟫_ℝ / 2 - f x - ⟪Q x - b, y - x⟫_ℝ =
+    ⟪Q (y - x), y - x⟫_ℝ / 2 by ring, Real.norm_eq_abs]
+  have h1 : |⟪Q (y - x), y - x⟫_ℝ| ≤ ‖Q‖ * ‖y - x‖ * ‖y - x‖ :=
+    (abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right (Q.le_opNorm _) (norm_nonneg _))
+  have h2 : (‖Q‖ / 2 + 1) * ‖y - x‖ ≤ c := by
+    rw [lt_div_iff₀ hK] at hy
+    linarith
+  rw [abs_div, abs_two]
+  have h3 : ‖Q‖ / 2 * ‖y - x‖ * ‖y - x‖ ≤ c * ‖y - x‖ := by
+    nlinarith [norm_nonneg (y - x), norm_nonneg Q]
+  linarith
+
 end Quadratic
 
 /-! ### Linear rates of steepest descent under the Polyak–Łojasiewicz inequality -/
@@ -500,13 +531,38 @@ needs. -/
 def GoldsteinConditions (f : H → ℝ) (f' : H → H) (c : ℝ) (x p : H) (α : ℝ) : Prop :=
   f x + (1 - c) * α * ⟪f' x, p⟫_ℝ ≤ f (x + α • p) ∧ ArmijoCondition f f' c x p α
 
+omit [CompleteSpace H] in
+/-- The **exact line search step on a quadratic satisfies the Goldstein conditions**
+[NW, Exercise 3.4][NW]: for `f z = ⟪Q z, z⟫ / 2 - ⟪b, z⟫` with symmetric `Q`, a direction `p`
+with `⟪Q x - b, p⟫ ≤ 0` and the minimizing step `α ≥ 0` along it, `α ⟪Q p, p⟫ = -⟪Q x - b, p⟫`
+(NW's (3.55) for `⟪Q p, p⟫ > 0`), satisfies the Goldstein conditions for every `c ≤ 1/2`:
+`f (x + α p) = f x + α ⟪Q x - b, p⟫ / 2` lies on the line with slope `1/2`. -/
+theorem quadratic_goldsteinConditions {Q : H →L[ℝ] H} {b : H} (hQ : (Q : H →ₗ[ℝ] H).IsSymmetric)
+    (hf : ∀ z, f z = ⟪Q z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) {x p : H} {α : ℝ}
+    (hp : ⟪Q x - b, p⟫_ℝ ≤ 0) (hα0 : 0 ≤ α) (hα : α * ⟪Q p, p⟫_ℝ = -⟪Q x - b, p⟫_ℝ)
+    (hc : c ≤ 1 / 2) :
+    GoldsteinConditions f (fun z ↦ Q z - b) c x p α := by
+  have h := quadratic_add_eq hQ hf x (α • p)
+  rw [map_smul, inner_smul_right, inner_smul_left, inner_smul_right, RCLike.conj_to_real] at h
+  have h2 : f (x + α • p) = f x + α * ⟪Q x - b, p⟫_ℝ / 2 := by
+    rw [h]
+    linear_combination (α / 2) * hα
+  have h3 : 0 ≤ (1 / 2 - c) * (α * -⟪Q x - b, p⟫_ℝ) :=
+    mul_nonneg (by linarith) (mul_nonneg hα0 (by linarith))
+  refine ⟨?_, ?_⟩
+  · rw [h2]
+    nlinarith
+  · unfold ArmijoCondition
+    rw [h2]
+    nlinarith
+
 /-- **Existence of Goldstein steps** (the analogue of [NW, Lemma 3.1][NW] for the conditions
-(3.11)): if `f` has the gradient `f' x` at `x`, `t ↦ f (x + t p)` is continuous on `[0, ∞)` and
+(3.11)): if `f` has the gradient `f' x` at `x`, `t ↦ f (x + t p)` is continuous on `(0, ∞)` and
 bounded below on `(0, ∞)`, `p` is a descent direction and `0 < c ≤ 1/2`, then a step `α > 0` on
 the Armijo line, `f (x + α p) = f x + c α ⟪f' x, p⟫`, exists, and it satisfies the Goldstein
 conditions. -/
 theorem exists_goldsteinConditions {x p : H} (hf : HasGradientAt f (f' x) x)
-    (hcont : ContinuousOn (fun t : ℝ ↦ f (x + t • p)) (Ici 0))
+    (hcont : ContinuousOn (fun t : ℝ ↦ f (x + t • p)) (Ioi 0))
     (hbdd : BddBelow ((fun t : ℝ ↦ f (x + t • p)) '' Ioi 0)) (hc : 0 < c) (hc2 : c ≤ 1 / 2)
     (hp : ⟪f' x, p⟫_ℝ < 0) :
     ∃ α > 0, GoldsteinConditions f f' c x p α ∧ f (x + α • p) = f x + c * α * ⟪f' x, p⟫_ℝ := by
@@ -539,7 +595,7 @@ theorem exists_goldsteinConditions {x p : H} (hf : HasGradientAt f (f' x) x)
     nlinarith
   -- a zero of `h` in `[δ, T]`
   have hhc : ContinuousOn h (Icc δ T) :=
-    ((hcont.mono fun t (ht : t ∈ Icc δ T) ↦ (hδ.le.trans ht.1 : (0 : ℝ) ≤ t)).sub
+    ((hcont.mono fun t (ht : t ∈ Icc δ T) ↦ (hδ.trans_le ht.1 : (0 : ℝ) < t)).sub
       continuousOn_const).sub (by fun_prop)
   obtain ⟨α, hα, hα0⟩ := intermediate_value_Icc hδT.le hhc ⟨hhδ.le, hhT.le⟩
   have hαpos : 0 < α := hδ.trans_le hα.1
@@ -550,17 +606,23 @@ theorem exists_goldsteinConditions {x p : H} (hf : HasGradientAt f (f' x) x)
   rw [heq]
   nlinarith [mul_pos hαpos (by linarith : (0 : ℝ) < -g)]
 
+omit [InnerProductSpace ℝ H] [CompleteSpace H] in
+/-- A Lipschitz bound `‖g y - g z‖ ≤ L ‖y - z‖` at two distinct points forces `0 ≤ L`. -/
+theorem nonneg_of_norm_sub_le_mul_norm_sub {E : Type*} [SeminormedAddCommGroup E] {g : H → E}
+    {y z : H} (hyz : y ≠ z) (hL : ‖g y - g z‖ ≤ L * ‖y - z‖) : 0 ≤ L := by
+  have : 0 < ‖y - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hyz)
+  nlinarith [norm_nonneg (g y - g z)]
+
 /-- **One step of Zoutendijk's argument for Goldstein steps** ([NW, Theorem 3.2][NW] and the
 remark after it): a Goldstein step `α > 0` along a descent direction `p`, with `c ≥ 0`, where
 `f` has the gradient `f'` on a convex set `s` containing `x` and `x + α p` and `f'` is
-`L`-Lipschitz on `s`, decreases `f` by `2 c² ⟪f' x, p⟫² / ‖p‖² ≤ L (f x - f (x + α p))`.
-Moreover `0 ≤ L`. -/
+`L`-Lipschitz on `s`, decreases `f` by `2 c² ⟪f' x, p⟫² / ‖p‖² ≤ L (f x - f (x + α p))`. -/
 theorem GoldsteinConditions.mul_inner_sq_div_le {s : Set H} (hs : Convex ℝ s)
     (hf' : ∀ y ∈ s, HasGradientWithinAt f (f' y) s y)
     (hL : ∀ y ∈ s, ∀ z ∈ s, ‖f' y - f' z‖ ≤ L * ‖y - z‖) {x p : H} {α : ℝ} (hx : x ∈ s)
     (hxp : x + α • p ∈ s) (hG : GoldsteinConditions f f' c x p α) (hc : 0 ≤ c) (hα : 0 < α)
     (hp : ⟪f' x, p⟫_ℝ < 0) :
-    2 * c ^ 2 * (⟪f' x, p⟫_ℝ ^ 2 / ‖p‖ ^ 2) ≤ L * (f x - f (x + α • p)) ∧ 0 ≤ L := by
+    2 * c ^ 2 * (⟪f' x, p⟫_ℝ ^ 2 / ‖p‖ ^ 2) ≤ L * (f x - f (x + α • p)) := by
   set g := ⟪f' x, p⟫_ℝ
   have hp0 : p ≠ 0 := by
     rintro rfl
@@ -571,12 +633,8 @@ theorem GoldsteinConditions.mul_inner_sq_div_le {s : Set H} (hs : Convex ℝ s)
   have hlow := hG.1
   have harm := hG.2
   unfold ArmijoCondition at harm
-  have hL0 : 0 ≤ L := by
-    have h := hL _ hxp _ hx
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hα.le] at h
-    have : 0 < α * ‖p‖ := by positivity
-    nlinarith [norm_nonneg (f' (x + α • p) - f' x)]
-  refine ⟨?_, hL0⟩
+  have hL0 : 0 ≤ L := nonneg_of_norm_sub_le_mul_norm_sub
+    (fun h ↦ hp0 (smul_eq_zero.1 (add_eq_left.1 h) |>.resolve_left hα.ne')) (hL _ hxp _ hx)
   -- `2 c (-g) ≤ L α ‖p‖²`
   have h1 : 2 * c * -g ≤ L * α * ‖p‖ ^ 2 := by
     have : α * (2 * c * -g) ≤ α * (L * α * ‖p‖ ^ 2) := by nlinarith
@@ -589,13 +647,47 @@ theorem GoldsteinConditions.mul_inner_sq_div_le {s : Set H} (hs : Convex ℝ s)
   rw [mul_div_assoc', div_le_iff₀ hP]
   linarith
 
+/-- **Zoutendijk's theorem for Goldstein steps along iterates in a convex set**: for a line
+search method `x (k + 1) = x k + α k p k` with descent directions `p k`, steps `α k > 0`
+satisfying the Goldstein conditions with `c > 0`, values `f (x k)` bounded below, all iterates in
+a convex set `s` on which `f` has the gradient `f'` and `f'` is `L`-Lipschitz,
+`∑ ⟪f' (x k), p k⟫² / ‖p k‖² < ∞`. -/
+theorem summable_inner_sq_div_norm_sq_of_goldsteinConditions_of_mem {s : Set H}
+    (hs : Convex ℝ s) (hf' : ∀ y ∈ s, HasGradientWithinAt f (f' y) s y)
+    (hL : ∀ y ∈ s, ∀ z ∈ s, ‖f' y - f' z‖ ≤ L * ‖y - z‖) {x p : ℕ → H} {α : ℕ → ℝ}
+    (hmem : ∀ k, x k ∈ s) (hx : ∀ k, x (k + 1) = x k + α k • p k)
+    (hα : ∀ k, 0 < α k) (hp : ∀ k, ⟪f' (x k), p k⟫_ℝ < 0)
+    (hG : ∀ k, GoldsteinConditions f f' c (x k) (p k) (α k)) (hc : 0 < c)
+    (hbdd : BddBelow (range fun k ↦ f (x k))) :
+    Summable fun k ↦ ⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2 := by
+  obtain ⟨m, hm⟩ := hbdd
+  have hstep : ∀ k, 2 * c ^ 2 * (⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2) ≤
+      L * (f (x k) - f (x (k + 1))) := fun k ↦ by
+    have h := (hG k).mul_inner_sq_div_le hs hf' hL (hmem k) (hx k ▸ hmem (k + 1)) hc.le (hα k)
+      (hp k)
+    rwa [← hx k] at h
+  have hL0 : 0 ≤ L := by
+    refine nonneg_of_norm_sub_le_mul_norm_sub (y := x 1) (z := x 0) (g := f') ?_
+      (hL _ (hmem 1) _ (hmem 0))
+    intro h
+    have hp0 : p 0 ≠ 0 := fun h0 ↦ by simpa [h0] using hp 0
+    rw [hx 0] at h
+    exact hp0 (smul_eq_zero.1 (add_eq_left.1 h) |>.resolve_left (hα 0).ne')
+  refine summable_of_mul_le_sub (a := fun k ↦ L * (f (x k) - m)) (c := 2 * c ^ 2)
+    (by positivity) (fun k ↦ by positivity)
+    (fun k ↦ mul_nonneg hL0 (sub_nonneg.2 (hm ⟨k, rfl⟩))) fun k ↦ ?_
+  have := hstep k
+  linarith
+
 /-- **Zoutendijk's theorem for Goldstein steps** ([NW, Theorem 3.2][NW] and the remark after it):
 for a line search method `x (k + 1) = x k + α k p k` with descent directions `p k`, steps
 `α k > 0` satisfying the Goldstein conditions with `c > 0`, values `f (x k)` bounded below, `f`
 with the gradient `f'` on a convex set `s` containing the level set `{y | f y ≤ f (x 0)}` and `f'`
 `L`-Lipschitz on `s`, `∑ ⟪f' (x k), p k⟫² / ‖p k‖² < ∞`. Unlike Wolfe steps
 (`ConvexAnalysis.summable_inner_sq_div_norm_sq_of_wolfeConditions`), the proof uses the descent
-lemma on the segment `[x k, x (k + 1)]`, so the Lipschitz bound is needed on a convex set. -/
+lemma on the segment `[x k, x (k + 1)]`, so the Lipschitz bound is needed on a convex set;
+`ConvexAnalysis.summable_inner_sq_div_norm_sq_of_goldsteinConditions_of_mem` needs it only on a
+convex set containing the iterates. -/
 theorem summable_inner_sq_div_norm_sq_of_goldsteinConditions {s : Set H} (hs : Convex ℝ s)
     (hf' : ∀ y ∈ s, HasGradientWithinAt f (f' y) s y)
     (hL : ∀ y ∈ s, ∀ z ∈ s, ‖f' y - f' z‖ ≤ L * ‖y - z‖) {x p : ℕ → H} {α : ℕ → ℝ}
@@ -604,22 +696,11 @@ theorem summable_inner_sq_div_norm_sq_of_goldsteinConditions {s : Set H} (hs : C
     (hG : ∀ k, GoldsteinConditions f f' c (x k) (p k) (α k)) (hc : 0 < c)
     (hbdd : BddBelow (range fun k ↦ f (x k))) :
     Summable fun k ↦ ⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2 := by
-  obtain ⟨m, hm⟩ := hbdd
   have hanti : Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
     rw [hx k]
     exact (hG k).2.le hc.le (hα k).le (hp k).le
-  have hmem : ∀ k, x k ∈ s := fun k ↦ hlev (hanti (Nat.zero_le k))
-  have hstep : ∀ k, 2 * c ^ 2 * (⟪f' (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2) ≤
-      L * (f (x k) - f (x (k + 1))) ∧ 0 ≤ L := fun k ↦ by
-    have h := (hG k).mul_inner_sq_div_le hs hf' hL (hmem k) (hx k ▸ hmem (k + 1)) hc.le (hα k)
-      (hp k)
-    rwa [← hx k] at h
-  have hL0 := (hstep 0).2
-  refine summable_of_mul_le_sub (a := fun k ↦ L * (f (x k) - m)) (c := 2 * c ^ 2)
-    (by positivity) (fun k ↦ by positivity)
-    (fun k ↦ mul_nonneg hL0 (sub_nonneg.2 (hm ⟨k, rfl⟩))) fun k ↦ ?_
-  have := (hstep k).1
-  linarith
+  exact summable_inner_sq_div_norm_sq_of_goldsteinConditions_of_mem hs hf' hL
+    (fun k ↦ hlev (hanti (Nat.zero_le k))) hx hα hp hG hc hbdd
 
 /-- **Global convergence of line search methods with Goldstein steps and an angle condition**
 [NW, (3.17), (3.18)][NW]: under the hypotheses of
@@ -649,35 +730,30 @@ theorem tendsto_gradient_of_goldsteinConditions {s : Set H} (hs : Convex ℝ s)
 
 end Goldstein
 
-/-! ### Second-order Taylor bounds from a strict derivative of the gradient -/
+/-! ### Second-order Taylor bounds from a derivative of the gradient -/
 
 section Taylor
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H}
 
-/-- A strict derivative is a uniform linearization near the point: if `G` has the strict
-derivative `A` at `x⋆`, then for every `ε > 0` there is `δ > 0` with
-`‖G y - G z - A (y - z)‖ ≤ ε ‖y - z‖` for `y, z` in the ball of radius `δ` around `x⋆`. -/
-theorem exists_forall_norm_sub_sub_le_of_hasStrictFDerivAt {E F : Type*} [NormedAddCommGroup E]
+/-- A derivative is a linearization near the point: if `G` has the derivative `A` at `x⋆`, then
+for every `ε > 0` there is `δ > 0` with `‖G z - G x⋆ - A (z - x⋆)‖ ≤ ε ‖z - x⋆‖` on the ball of
+radius `δ` around `x⋆`. -/
+theorem exists_forall_norm_sub_sub_le_of_hasFDerivAt {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {G : E → F} {A : E →L[ℝ] F}
-    {xs : E} (hG : HasStrictFDerivAt G A xs) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ y ∈ Metric.ball xs δ, ∀ z ∈ Metric.ball xs δ,
-      ‖G y - G z - A (y - z)‖ ≤ ε * ‖y - z‖ := by
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (hG.isLittleO.def hε)
-  refine ⟨δ, hδ, fun y hy z hz ↦ h (y := (y, z)) ?_⟩
-  rw [Prod.dist_eq]
-  exact max_lt hy hz
+    {xs : E} (hG : HasFDerivAt G A xs) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ z ∈ Metric.ball xs δ, ‖G z - G xs - A (z - xs)‖ ≤ ε * ‖z - xs‖ :=
+  Metric.eventually_nhds_iff_ball.1 (hG.isLittleO.def hε)
 
-/-- **Second-order Taylor bound** from a uniform linearization of the gradient: if `f` has the
-gradient `f'` at every point of a convex set `s` and
-`‖f' y - f' z - A (y - z)‖ ≤ ε ‖y - z‖` on `s`, then for `x, y ∈ s`
+/-- **Second-order Taylor bound** from a linearization of the gradient at a base point: if `f`
+has the gradient `f'` at every point of a convex set `s` containing `x` and
+`‖f' z - f' x - A (z - x)‖ ≤ ε ‖z - x‖` for `z ∈ s`, then for `y ∈ s`
 `|f y - f x - ⟪f' x, y - x⟫ - ⟪A (y - x), y - x⟫ / 2| ≤ ε / 2 ‖y - x‖²`. With
-`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasStrictFDerivAt` this holds near a point
-where `f'` has the strict derivative `A`, for every `ε > 0`. -/
+`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasFDerivAt` this holds near a point `x` where
+`f'` has the derivative `A`, for every `ε > 0`. `A` need not be symmetric. -/
 theorem abs_sub_sub_inner_sub_le {s : Set H} (hs : Convex ℝ s)
-    (hf : ∀ y ∈ s, HasGradientAt f (f' y) y) {A : H →L[ℝ] H} {ε : ℝ}
-    (hA : ∀ y ∈ s, ∀ z ∈ s, ‖f' y - f' z - A (y - z)‖ ≤ ε * ‖y - z‖) {x y : H} (hx : x ∈ s)
-    (hy : y ∈ s) :
+    (hf : ∀ y ∈ s, HasGradientAt f (f' y) y) {A : H →L[ℝ] H} {ε : ℝ} {x y : H} (hx : x ∈ s)
+    (hA : ∀ z ∈ s, ‖f' z - f' x - A (z - x)‖ ≤ ε * ‖z - x‖) (hy : y ∈ s) :
     |f y - f x - ⟪f' x, y - x⟫_ℝ - ⟪A (y - x), y - x⟫_ℝ / 2| ≤ ε / 2 * ‖y - x‖ ^ 2 := by
   set d := y - x
   have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ s := fun t ht ↦ hs.add_smul_sub_mem hx hy ht
@@ -704,7 +780,7 @@ theorem abs_sub_sub_inner_sub_le {s : Set H} (hs : Convex ℝ s)
       push_cast
       ring)
     (fun t ht ↦ by
-      have h := hA _ (hmem t (Ico_subset_Icc_self ht)) x hx
+      have h := hA _ (hmem t (Ico_subset_Icc_self ht))
       rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h
       calc ‖⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ‖
           ≤ ‖f' (x + t • d) - f' x - A (t • d)‖ * ‖d‖ := norm_inner_le_norm _ _
@@ -725,21 +801,25 @@ variable [CompleteSpace H] {f : H → ℝ} {f' : H → H}
 
 /-- **Rate of steepest descent with exact line searches near a nondegenerate minimizer**
 [NW, Theorem 3.4][NW]: let `f` have the gradient `f'` near `x⋆`, `f' x⋆ = 0`, and let `f'` be
-strictly differentiable at `x⋆` with a symmetric derivative `A` (the Hessian `∇²f x⋆`) with
-`m ‖z‖² ≤ ⟪A z, z⟫ ≤ M ‖z‖²`, `0 < m`. If the iterates converge to `x⋆` and are at least as good
-as exact line searches along `-f' (x k)`, then for every `r > (M - m) / (M + m)`
-`f (x (k + 1)) - f x⋆ ≤ r² (f (x k) - f x⋆)` for all large `k`. NW state this for `f` twice
-continuously differentiable on `ℝⁿ` with `m = λ₁`, `M = λₙ` and `r < 1`, without proof. The proof
+differentiable at `x⋆` with a symmetric derivative `A` (the Hessian `∇²f x⋆`) with
+`m ‖z‖² ≤ ⟪A z, z⟫ ≤ M ‖z‖²`, `0 < m`. If the iterates converge to `x⋆` and, for all large `k`,
+are at least as good as the line search along `-f' (x k)` over the steps `t ∈ [0, 1 / m]`, then
+for every `r > (M - m) / (M + m)` `f (x (k + 1)) - f x⋆ ≤ r² (f (x k) - f x⋆)` for all large `k`.
+NW state this for `f` twice continuously differentiable on `ℝⁿ`, exact (global) line searches,
+`m = λ₁`, `M = λₙ` and `r < 1`, without proof. NW do not list `∇f x⋆ = 0`: there it follows, since
+the limit of steepest descent with exact line searches is stationary when `∇f` is continuous;
+here it is a hypothesis. Only steps up to `1 / m` matter, so `f` may be unbounded below away from
+`x⋆`. The proof
 compares the exact line search with the step `‖A e‖² / ⟪A (A e), A e⟫` of the quadratic model
 `⟪A e, e⟫ / 2`, `e = x k - x⋆`, which contracts the model by `((M - m) / (M + m))²`
 (`ConvexAnalysis.quadratic_sub_le_of_le_sub_smul`), and bounds the errors of the model by the
 Taylor bound `ConvexAnalysis.abs_sub_sub_inner_sub_le`. -/
 theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x : ℕ → H}
-    (hf : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y) (hA : HasStrictFDerivAt f' A xs)
+    (hf : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y) (hA : HasFDerivAt f' A xs)
     (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {m M : ℝ} (hm : 0 < m)
     (hmA : ∀ z, m * ‖z‖ ^ 2 ≤ ⟪A z, z⟫_ℝ) (hAM : ∀ z, ⟪A z, z⟫_ℝ ≤ M * ‖z‖ ^ 2)
     (hxs : f' xs = 0) (hlim : Tendsto x atTop (𝓝 xs))
-    (hx : ∀ k, ∀ t : ℝ, 0 ≤ t → f (x (k + 1)) ≤ f (x k - t • f' (x k))) {r : ℝ}
+    (hx : ∀ᶠ k in atTop, ∀ t ∈ Icc 0 (1 / m), f (x (k + 1)) ≤ f (x k - t • f' (x k))) {r : ℝ}
     (hr : (M - m) / (M + m) < r) :
     ∀ᶠ k in atTop, f (x (k + 1)) - f xs ≤ r ^ 2 * (f (x k) - f xs) := by
   -- if `M < m`, the space is trivial
@@ -771,17 +851,17 @@ theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x 
     rw [le_div_iff₀ (by positivity)] at h
     nlinarith
   obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.eventually_nhds_iff_ball.1 hf
-  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_norm_sub_sub_le_of_hasStrictFDerivAt hA hε
+  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_norm_sub_sub_le_of_hasFDerivAt hA hε
   set δ := min δ₁ δ₂
   have hδ : 0 < δ := lt_min hδ₁ hδ₂
   have hs1 : Metric.ball xs δ ⊆ Metric.ball xs δ₁ := Metric.ball_subset_ball (min_le_left _ _)
   have hs2 : Metric.ball xs δ ⊆ Metric.ball xs δ₂ := Metric.ball_subset_ball (min_le_right _ _)
-  have hT := fun {y z : H} (hy : y ∈ Metric.ball xs δ) (hz : z ∈ Metric.ball xs δ) ↦
-    abs_sub_sub_inner_sub_le (convex_ball xs δ) (fun y hy ↦ h₁ y (hs1 hy))
-      (fun y hy z hz ↦ h₂ y (hs2 hy) z (hs2 hz)) hz hy
   have hxs_mem : xs ∈ Metric.ball xs δ := Metric.mem_ball_self hδ
-  filter_upwards [hlim (Metric.ball_mem_nhds xs (div_pos hδ (by linarith : (0 : ℝ) < R)))]
-    with k hk
+  have hT := fun {y : H} (hy : y ∈ Metric.ball xs δ) ↦
+    abs_sub_sub_inner_sub_le (convex_ball xs δ) (fun y hy ↦ h₁ y (hs1 hy)) hxs_mem
+      (fun z hz ↦ h₂ z (hs2 hz)) hy
+  filter_upwards [hlim (Metric.ball_mem_nhds xs (div_pos hδ (by linarith : (0 : ℝ) < R))), hx]
+    with k hk hxt
   have hk : ‖x k - xs‖ < δ / R := by rw [← dist_eq_norm]; exact hk
   set e := x k - xs
   have hE0 : 0 ≤ ‖e‖ := norm_nonneg e
@@ -792,17 +872,17 @@ theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x 
   -- the case `x k = x⋆`
   rcases eq_or_ne e 0 with he | he
   · have hxk : x k = xs := sub_eq_zero.1 he
-    have := hx k 0 le_rfl
+    have := hxt 0 ⟨le_rfl, by positivity⟩
     rw [zero_smul, sub_zero, hxk] at this
     rw [hxk, sub_self, mul_zero]
     linarith
   have hE : 0 < ‖e‖ := norm_pos_iff.2 he
-  -- the model gradient `h = A e`, the error `ρg = f' (x k) - A e`
+  -- the model gradient `h = A e`, the error `rg = f' (x k) - A e`
   set g := f' (x k)
   set h := A e
   set rg := g - h
   have hrg : ‖rg‖ ≤ ε * ‖e‖ := by
-    have := h₂ (x k) (hs2 hkδ) xs (hs2 hxs_mem)
+    have := h₂ (x k) (hs2 hkδ)
     rwa [hxs, sub_zero] at this
   have hh : ‖h‖ ≤ K * ‖e‖ := A.le_opNorm e
   have hh0 : h ≠ 0 := by
@@ -850,8 +930,8 @@ theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x 
     rw [Metric.mem_ball, dist_eq_norm]
     exact hYn.trans_lt (by rwa [lt_div_iff₀ (by linarith), mul_comm] at hk)
   -- Taylor bounds at `x⋆`
-  have hTy := hT hyδ hxs_mem
-  have hTx := hT hkδ hxs_mem
+  have hTy := hT hyδ
+  have hTx := hT hkδ
   rw [hxs, inner_zero_left, sub_zero] at hTy hTx
   have hTy := (abs_le.1 hTy).2
   have hTx := (abs_le.1 hTx).1
@@ -883,7 +963,7 @@ theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x 
   have hT3 : ε * ‖y - xs‖ ^ 2 ≤ ε * R ^ 2 * ‖e‖ ^ 2 := by
     calc ε * ‖y - xs‖ ^ 2 ≤ ε * (R * ‖e‖) ^ 2 := by gcongr
       _ = ε * R ^ 2 * ‖e‖ ^ 2 := by ring
-  have hstep : f (x (k + 1)) ≤ f y := hx k t ht0
+  have hstep : f (x (k + 1)) ≤ f y := hxt t ⟨ht0, ht1⟩
   have hae : m * ‖e‖ ^ 2 ≤ ⟪A e, e⟫_ℝ := hmA e
   have hupper : f (x (k + 1)) - f xs ≤ ρ ^ 2 * ⟪A e, e⟫_ℝ / 2 + ε * C₀ * ‖e‖ ^ 2 := by
     have h2t : 2 * t * -⟪A w, rg⟫_ℝ ≤ 2 * (t * (K * ‖w‖ * ‖rg‖)) := by

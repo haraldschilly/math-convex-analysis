@@ -33,9 +33,12 @@ numbers refer to the editions in `docs/references.bib`.
   A note is planned.
 - **Nocedal–Wright, Theorem 3.6**, at `c₁ = 1/2`: the unit step need not eventually satisfy the sufficient decrease
   condition. For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`,
-  `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. The theorem holds for `c₁ < 1/2`, as in Dennis–Moré.
-  Lean: [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one)
-  and the counterexample `not_armijoCondition_half_nqDir` in [`verify/NonVacuity.lean`](verify/NonVacuity.lean).
+  `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the
+  iterates satisfies the strong Wolfe conditions with `c₁ = 1/2`, `c₂ = 5/8` and NW's condition (3.35), yet the unit
+  step is never admissible. The theorem holds for `c₁ < 1/2`, under weaker hypotheses (a derivative of the gradient
+  at `x⋆` only).
+  Lean: [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
+  [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
@@ -53,7 +56,8 @@ numbers refer to the editions in `docs/references.bib`.
   of (a) still holds there.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
 - **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
-  minimizer) is stated without proof; the library proves it.
+  minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
+  and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
   Lean: [`steepestDescent_exact_eventually_sub_le`](ConvexAnalysis/LineSearchRates.lean#ConvexAnalysis.steepestDescent_exact_eventually_sub_le).
 
 ## Weaker hypotheses than in the source
@@ -96,8 +100,8 @@ numbers refer to the editions in `docs/references.bib`.
   convex constraint at the point, no convexity or boundedness.
   Lean: [`IsMinOn.reverseConvex_nonpos`](ConvexAnalysis/DCFunctions.lean#ConvexAnalysis.IsMinOn.reverseConvex_nonpos).
 - **Newton's method** (Nocedal–Wright, Theorem 3.5): an invertible Hessian at the minimizer suffices, not a positive
-  definite one.
-  Lean: [`newton_quadratic`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.newton_quadratic).
+  definite one, in any Banach space.
+  Lean: [`norm_newtonSeq_succ_sub_le_mul_sq`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.norm_newtonSeq_succ_sub_le_mul_sq).
 - **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
   not be compact.
   Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).

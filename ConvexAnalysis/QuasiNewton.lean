@@ -105,9 +105,9 @@ behind (6.52), the DFP, SR1 and Broyden-class updates, and the variational chara
 Mathlib has no quasi-Newton method, BFGS update or Dennis–Moré theorem, and no open Mathlib PR
 proposes them (searched on 2026-12-02 for BFGS, quasi-Newton, Dennis, superlinear, secant). The
 open PR #34875 (Sherman–Morrison formula for matrices) and the closed PR #43776 (rank-one
-determinant formula) are related to the determinant computation here. optlib has no quasi-Newton methods;
-ReasBook's formalization of Sun and Yuan's book (see `LineSearchRates.lean`) treats them in its
-Chapter 5.
+determinant formula) are related to the determinant computation here. optlib has no
+quasi-Newton methods; ReasBook's formalization of Sun and Yuan's book (see `LineSearchRates.lean`)
+treats them in its Chapter 5.
 
 ## References
 
