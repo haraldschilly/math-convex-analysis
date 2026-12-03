@@ -124,3 +124,5 @@ import ConvexAnalysis.Sensitivity
 import ConvexAnalysis.SQP
 import ConvexAnalysis.NonlinearEquations
 import ConvexAnalysis.Broyden
+import ConvexAnalysis.EstimateSequences
+import ConvexAnalysis.StronglyConvexLowerBound

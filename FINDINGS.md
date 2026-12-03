@@ -213,6 +213,17 @@ numbers refer to the editions in `docs/references.bib`.
   bound on `r`.
   Lean: [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions),
   [`levenbergMarquardt_tendsto_gradient`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_tendsto_gradient).
+- **Nesterov, Section 2.2.1** (optimality of the general scheme (2.2.7), after Theorem 2.2.2): the displayed bound
+  `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))`, `q = μ / L`, is said to follow from (2.2.13), but it does not:
+  with `E = e^{(k + 1) √q}` the right-hand side of (2.2.13) is `2 (4 + q) μ R² E / (3 (E - 1)²)`, which is at most
+  the displayed one only when `E ≥ 5 / (1 - q)`. At `k = 0` the displayed bound is false: `f x = L x² / 2` on `ℝ`
+  with `μ = L / 100` and `x 0 = R` has `f (x 0) - f* = L R² / 2 > 10 μ R² / (3 (e^{1/10} - 1))`. Read charitably,
+  the bound is needed only for the iteration numbers that follow, and there the conclusion survives: under (2.2.14)
+  these give `E ≥ 23 / 3`, which is `≥ 5 / (1 - q)` for `q ≤ 8 / 23`, so (2.2.17) follows from (2.2.13) for such `q`;
+  for larger `q` we checked it numerically only. The library proves (2.2.13) in its `O(1 / k²)` form and the rate
+  `(1 - √q)ᵏ` of the constant step scheme III.
+  Lean: [`not_sub_le_ten_mul_div_of_quadratic`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic),
+  [`IsOptimalMethodRun.sub_le_div_sq`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_div_sq).
 
 ## Weaker hypotheses than in the source
 

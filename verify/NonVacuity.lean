@@ -137,7 +137,10 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
 `EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
-`lipschitzWith_of_forall_isFixedPt_layer`, `forwardBackward_tendsto_of_isFixedPt_layer`), `Fejer`
+`lipschitzWith_of_forall_isFixedPt_layer`, `forwardBackward_tendsto_of_isFixedPt_layer`),
+`EstimateSequences` (`constantStep_sub_le` for the constant step scheme III on `x²` with `μ = 2`,
+`L = 8`; `exists_isOptimalMethodRun` with `γ 0 = 3 L + μ` and `IsOptimalMethodRun.sub_le_div_sq`;
+`not_sub_le_ten_mul_div_of_quadratic` is itself concrete), `Fejer`
 (`krasnoselskiiMann_exists_tendsto`, `IsAveraged.picard_exists_tendsto`), `FenchelMoreau`
 (`ConvexFun.fenchelConjugate_fenchelConjugate_eq`), `FenchelRockafellar`
 (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`), `FiniteSum`
@@ -352,7 +355,10 @@ Robbins–Siegmund lemma), `IsSGDSeq.integral_sub_le_div_of_polyakLojasiewicz`,
 `IsSGDSeq.frequently_integral_norm_sq_lt` and `IsSGDSeq.tendsto_sum_mul_integral_norm_sq_div`; for
 the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
 `IsSGDSeq.integral_sub_le_of_strongConvexOn_of_const` and
-`IsSGDSeq.sum_integral_norm_sq_le_of_const`), `SubdifferentialCalculus`
+`IsSGDSeq.sum_integral_norm_sq_le_of_const`), `StronglyConvexLowerBound`
+(`LowerBound.exists_le_sub_of_mem_span_lp` on `ℓ²` with `μ = 1`, `L = 4`, applied to gradient
+descent; `LowerBound.exists_le_sub_le_of_constantStep` with the right shift of `ℓ²`),
+`SubdifferentialCalculus`
 (`subdifferential_max_of_eq`), `Subgradient` (`isMinOn_add_of_zero_mem_subdifferential_add`,
 `subdifferential_abs_zero`, `subdifferential_norm_of_ne_zero`),
 `SubgradientExistence` (`ConvexFun.nonempty_subdifferential_of_mem_interior`), `SumRule`
@@ -8510,5 +8516,77 @@ example := inexactNewton_tendsto_of_lt_one (r := desA) (J := fun _ ↦ desA) (xs
   (by norm_num) (by norm_num) (by norm_num)
 
 end NonlinearEquations
+
+/-! ### `EstimateSequences`, `StronglyConvexLowerBound` -/
+
+section EstimateSequences
+
+open scoped lp
+
+theorem two_mul_lipschitz_eight (x y : ℝ) : ‖2 * x - 2 * y‖ ≤ 8 * ‖x - y‖ := by
+  linarith [two_mul_lipschitz x y, norm_nonneg (x - y)]
+
+/-- The momentum `β = (1 - √(μ / L)) / (1 + √(μ / L)) = 1/3` for `μ = 2`, `L = 8`. -/
+noncomputable def csBeta : ℝ := (1 - √(2 / 8)) / (1 + √(2 / 8))
+
+/-- Nesterov's constant step scheme III for `x²` with `μ = 2`, `L = 8`: the pairs `(x k, y k)`. -/
+noncomputable def csSeq (x₀ : ℝ) : ℕ → ℝ × ℝ
+  | 0 => (x₀, x₀)
+  | k + 1 =>
+    let x' := (csSeq x₀ k).2 - 8⁻¹ * (2 * (csSeq x₀ k).2)
+    (x', x' + csBeta * (x' - (csSeq x₀ k).1))
+
+/-- **The constant step scheme III** (2.2.22) for `x²` (`μ = 2`, `L = 8`, so `√(μ / L) = 1/2` and
+`β = 1/3`): `f (x k) - f z ≤ 2⁻ᵏ (f (x 0) - f z + ‖x 0 - z‖²)`. -/
+example (x₀ z : ℝ) (k : ℕ) :=
+  constantStep_sub_le (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (μ := 2) (L := 8)
+    (x := fun k ↦ (csSeq x₀ k).1) (y := fun k ↦ (csSeq x₀ k).2) sq_strongConvex
+    sq_hasGradientAt two_mul_lipschitz_eight (by norm_num) (by norm_num) rfl (fun _ ↦ rfl)
+    (fun _ ↦ rfl) k z
+
+/-- A run of the general scheme of optimal methods (2.2.7) for `x²` with `μ = 2`, `L = 8` and
+`γ 0 = 3 L + μ` exists (constant step scheme I), and it has the rate of
+[Nesterov, Theorem 2.2.2][Nesterov]. -/
+example (x₀ : ℝ) : ∃ x : ℕ → ℝ, x 0 = x₀ ∧
+    ∀ k : ℕ, x k ^ 2 - 0 ^ 2 ≤ 2 * (4 * 8 + 2) * ‖x₀ - 0‖ ^ 2 / (3 * ((k : ℝ) + 1) ^ 2) := by
+  obtain ⟨γ, α, x, y, v, hγ, hx0, -, h⟩ := exists_isOptimalMethodRun (f := fun x : ℝ ↦ x ^ 2)
+    (μ := 2) (L := 8) sq_hasGradientAt two_mul_lipschitz_eight (by norm_num) (by norm_num)
+    (by norm_num) (γ₀ := 3 * 8 + 2) (by norm_num) x₀
+  refine ⟨x, hx0, fun k ↦ ?_⟩
+  have := h.sub_le_div_sq sq_strongConvex sq_hasGradientAt two_mul_lipschitz_eight
+    (by norm_num) (by norm_num) hγ isMinOn_sq k
+  rw [hx0] at this
+  exact this
+
+theorem sqrt_four_div_one : √((4 : ℝ) / 1) = 2 := by
+  rw [div_one, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+
+/-- **The lower complexity bound** [Nesterov, Theorem 2.1.13][Nesterov] on `ℓ²` for `μ = 1`,
+`L = 4`, so `q = 1/3`, applied to the iterates of gradient descent with step `1 / L` from `x0`;
+these satisfy Assumption 2.1.4 (`ConvexAnalysis.sub_mem_span_of_accelerated` with momentum `0`). -/
+example (x0 : ℓ²(ℕ, ℝ)) : ∃ (f : ℓ²(ℕ, ℝ) → ℝ) (f' : ℓ²(ℕ, ℝ) → ℓ²(ℕ, ℝ)) (xs : ℓ²(ℕ, ℝ)),
+    xs ≠ x0 ∧ ∀ k, 1 / 2 * (1 / 3) ^ (2 * k) * ‖x0 - xs‖ ^ 2 ≤
+      f ((fun x ↦ x - (4 : ℝ)⁻¹ • f' x)^[k] x0) - f xs := by
+  obtain ⟨f, f', xs, -, -, -, -, -, -, hne, hlow⟩ :=
+    LowerBound.exists_le_sub_of_mem_span_lp (μ := 1) (L := 4) one_pos (by norm_num) x0
+  refine ⟨f, f', xs, hne, fun k ↦ ?_⟩
+  set x : ℕ → ℓ²(ℕ, ℝ) := fun k ↦ (fun x ↦ x - (4 : ℝ)⁻¹ • f' x)^[k] x0 with hxdef
+  have hx : ∀ k, x (k + 1) = x k - (4 : ℝ)⁻¹ • f' (x k) := fun k ↦
+    Function.iterate_succ_apply' _ _ _
+  have hs := sub_mem_span_of_accelerated (c := fun _ ↦ (4 : ℝ)⁻¹) (β := fun _ ↦ 0) (x := x)
+    (y := x) rfl hx (fun _ ↦ by simp)
+  have h := (hlow x k rfl (fun j _ ↦ (hs j).2) (x k) (hs k).1).2
+  rw [sqrt_four_div_one, show ((2 : ℝ) - 1) / (2 + 1) = 1 / 3 by norm_num] at h
+  exact h
+
+/-- **Nesterov's constant step scheme is optimal**: on `ℓ²` with `μ = 1`, `L = 4`
+(`√(μ / L) = 1/2`, `q = 1/3`), the scheme III run on the worst function satisfies
+`(1/9)ᵏ ‖x0 - x*‖² / 2 ≤ f (x k) - f* ≤ 2⁻ᵏ 5 / 2 ‖x0 - x*‖²`. -/
+example (x0 : ℓ²(ℕ, ℝ)) :=
+  LowerBound.exists_le_sub_le_of_constantStep LowerBound.lpRightShift
+    LowerBound.norm_lp_single_zero LowerBound.inner_lp_single_zero_lpRightShift (μ := 1) (L := 4)
+    one_pos (by norm_num) x0
+
+end EstimateSequences
 
 end NonVacuity
