@@ -128,14 +128,18 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `proximalPoint_tendsto_of_hasKLPropertyAt`; a staircase without the KL property at `0`),
 `KyFan` (`exists_forall_le_of_lowerSemicontinuousOn_of_quasiconcaveOn` for
 `φ x y = (y - 1/2) (x - y)` on `[0, 1]`, `exists_mem_self_of_isOpen_fiber` for
-`T x = ball (1 - x) (1/2)`),
+`T x = ball (1 - x) (1/2)`, `exists_isFixedPt_of_isCompact_of_exists_add_smul_mem` for the non-self
+map `2 - 3 x` on `[0, 1]`),
 `Lasso` (`ista_rate_lasso`, `fista_rate_lasso` for `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` on `ℝ²`,
 whose minimizers are not `0`, where `A = ⟪(1, 1), ·⟫` has rank one, so one step does not solve
 the problem),
 `LeraySchauder` (Schaefer's theorem `exists_isFixedPt_of_continuous_of_isBounded_setOf_eq_smul`
-for `cos`; the Leray–Schauder alternative `exists_isFixedPt_of_isBounded_setOf_eq_smul` for
-`1 / (1 + x)` on `[0, ∞)`; Rothe's condition `exists_isFixedPt_of_forall_apply_le` for
-`(1 - x) / 2` on `[-1, 1]`; `exists_isFixedPt_or_exists_norm_eq_smul` for the constant `2`),
+for `cos` and for the unbounded `1 - x`; the Leray–Schauder alternative
+`exists_isFixedPt_of_isBounded_setOf_eq_smul` for `1 / (1 + x)` on `[0, ∞)`; Rothe's condition
+`exists_isFixedPt_of_forall_apply_le` for `(1 - x) / 2` on `[-1, 1]`; Altman's condition
+`exists_isFixedPt_of_forall_sq_le` for `(1 + x) / 3` in `C = [0, ∞)`;
+`exists_isFixedPt_or_exists_norm_eq_smul` for the constant `2`;
+`exists_eq_sub_smul_of_forall_norm_le` for `x / 2 + 1`),
 `LimitingSubdifferential` (with `-|x|`, `|x|` and their separable sum on `ℝ²`:
 `frechetSubdifferential_coe_of_hasGradientAt`, `ConvexFun.limitingSubdifferential_eq`,
 `IsLocalMin.isCriticalPoint`, `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`,
@@ -240,10 +244,14 @@ the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
 `IsMaximalMonotone.existsUnique_mem_of_isStronglyMonotone`,
 `QuasiconvexOn.inner_sub_nonpos_of_hasGradientAt` for the nonconvex `x³`),
 `VariationalInequality` (`exists_isVISolution_of_isCompact` for `x - 1/2` on `[0, 1]`, with the
-solution `1/2` and `IsVISolution.isMintySolution`; `exists_isVISolution_of_continuousOn` for
-`x + 1` on `[0, ∞)`; `existsUnique_isVISolution_of_strongMonotoneOn` for `x - 1` on `[0, ∞)`;
-`surjective_of_monotone_of_coercive` for `x + x³`; `existsUnique_le_of_isCoercive` for
-`a x y = 2 x y`, `l x = 3 x` on `[1, 2]`),
+solution `1/2` and `IsVISolution.isMintySolution`; `exists_isVISolution_of_continuousOn_of_coercive`
+for `x + 1` on `[0, ∞)`; `exists_isVISolution_of_monotoneOn_of_coercive` for the monotone, not
+strongly monotone `x³ - 1` on `[0, ∞)`; `exists_isVISolution_of_monotoneOn_of_isBounded` for
+`x - (2, 0)` on the unit disk of `ℝ²`; `existsUnique_isVISolution_of_stronglyMonotoneOn` for
+`x - 1` on `[0, ∞)`; `exists_isFixedPt_of_lipschitzOnWith_of_exists_add_smul_mem` for the
+non-self map `2 - x` on `[0, 1]`; `surjective_of_monotone_of_coercive` for `x + x³`;
+`existsUnique_le_of_isCoercive` for `a x y = 2 x y` on `[1, 2]` with `l x = 3 x` (interior
+solution) and `l x = 5 x` (boundary solution)),
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
@@ -1425,11 +1433,18 @@ example : ∃ x ∈ Icc (0 : ℝ) 1, x ∈ ball (1 - x) (1 / 2) :=
   exists_mem_self_of_isOpen_fiber isCompact_Icc (convex_Icc 0 1) (nonempty_Icc.2 zero_le_one)
     (T := fun x ↦ ball (1 - x) (1 / 2))
     (fun x hx ↦ ⟨1 - x, mem_ball_self (by norm_num), by constructor <;> linarith [hx.1, hx.2]⟩)
-    (fun x _ ↦ convex_ball _ _)
+    (fun x _ ↦ (convex_ball _ _).inter (convex_Icc 0 1))
     fun y _ ↦ ⟨ball (1 - y) (1 / 2), isOpen_ball, by
       ext x
       simp only [mem_inter_iff, mem_ofPred_eq, mem_ball, Real.dist_eq]
       rw [show y - (1 - x) = x - (1 - y) by ring]⟩
+
+/-- **Fan's fixed point theorem** for the map `2 - 3 x` on `[0, 1]`, which is not a self-map of
+`[0, 1]` but points into it (`x + (2 - 4 x) / 4 = 1/2`); the fixed point is `1/2`. -/
+example : ∃ x ∈ Icc (0 : ℝ) 1, IsFixedPt (fun x ↦ 2 - 3 * x) x :=
+  exists_isFixedPt_of_isCompact_of_exists_add_smul_mem isCompact_Icc (convex_Icc 0 1)
+    (nonempty_Icc.2 zero_le_one) (by fun_prop) fun x _ _ ↦
+      ⟨1 / 4, by norm_num, by rw [smul_eq_mul]; constructor <;> linarith⟩
 
 end KyFan
 
@@ -1491,6 +1506,28 @@ example : ∃ x, Real.cos x = x := by
       nlinarith [Real.abs_cos_le_one x, ht.2, abs_nonneg (Real.cos x)])
   exact ⟨x, hx⟩
 
+/-- **Schaefer's theorem** for the unbounded map `1 - x` on `ℝ` (bounded sets go to bounded, hence
+compact, sets); the fixed point is `1/2`. -/
+example : ∃ x : ℝ, IsFixedPt (fun x ↦ 1 - x) x :=
+  exists_isFixedPt_of_continuous_of_isBounded_setOf_eq_smul (by fun_prop)
+    (fun S hS ↦ by
+      obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall 0).1 hS
+      refine ⟨closedBall 1 r, isCompact_closedBall _ _, fun x hx ↦ ?_⟩
+      have := hr hx
+      rw [mem_closedBall, Real.dist_eq, sub_zero] at this
+      rw [mem_closedBall, Real.dist_eq, show 1 - x - 1 = -x by ring, abs_neg]
+      exact this)
+    ((isBounded_Icc (0 : ℝ) 1).subset fun x ⟨t, ht, hx⟩ ↦ by
+      rw [smul_eq_mul] at hx
+      have hx' : x = t / (1 + t) := by
+        rw [eq_div_iff (by linarith [ht.1])]
+        linear_combination hx
+      rw [hx']
+      constructor
+      · exact div_nonneg ht.1.le (by linarith [ht.1])
+      · rw [div_le_one (by linarith [ht.1])]
+        linarith)
+
 /-- The **Leray–Schauder alternative** on `[0, ∞)`: `1 / (1 + x)` has a fixed point there. -/
 example : ∃ x ∈ Ici (0 : ℝ), 1 / (1 + x) = x := by
   obtain ⟨x, hx, hfx⟩ := exists_isFixedPt_of_isBounded_setOf_eq_smul (convex_Ici (0 : ℝ))
@@ -1525,12 +1562,50 @@ example : ∃ x ∈ univ ∩ closure (univ ∩ ball (0 : ℝ) 1), IsFixedPt (fun
     rw [abs_div, abs_two, div_le_iff₀ two_pos]
     linarith [abs_sub (1 : ℝ) x, abs_one (α := ℝ)]
 
+/-- **Altman's condition** and the nonlinear alternative in the convex set `C = [0, ∞) ≠ ℝ`, with
+`U = [0, 1)`: `(1 + x) / 3` has a fixed point in `[0, 1]` (it is `1/2`). -/
+example : ∃ x ∈ Ici (0 : ℝ) ∩ closure (Ici 0 ∩ ball 0 1), IsFixedPt (fun x ↦ (1 + x) / 3) x := by
+  have hD : Ici (0 : ℝ) ∩ closure (Ici 0 ∩ ball 0 1) ⊆ Icc 0 1 := fun x hx ↦ by
+    have := closure_ball_subset_closedBall (closure_mono inter_subset_right hx.2)
+    rw [mem_closedBall, Real.dist_eq, sub_zero, abs_le] at this
+    exact ⟨hx.1, this.2⟩
+  refine exists_isFixedPt_of_forall_sq_le (L := Icc 0 1) (convex_Ici 0) isOpen_ball
+    ⟨mem_Ici.2 le_rfl, mem_ball_self one_pos⟩ (by fun_prop) isCompact_Icc
+    (fun y hy ↦ mem_Ici.2 hy.1) (fun x hx ↦ ?_) (p := fun x ↦ |x|) (fun x ↦ abs_eq_zero.1)
+    (fun t ht x ↦ by rw [smul_eq_mul, abs_mul, abs_of_pos ht]) fun x hx hxO ↦ ?_
+  · obtain ⟨h1, h2⟩ := hD hx
+    exact ⟨by linarith, by linarith⟩
+  · rw [mem_ball, Real.dist_eq, sub_zero, not_lt] at hxO
+    have h0 : (0 : ℝ) ≤ x := hx.1
+    rw [abs_of_nonneg h0] at hxO
+    simp only [sq_abs]
+    nlinarith
+
 /-- The **nonlinear alternative** on `closedBall 0 1` for the constant `2`, where the second
 alternative holds (`1 = (1/2) • 2`). -/
 example : (∃ x ∈ closedBall (0 : ℝ) 1, IsFixedPt (fun _ ↦ (2 : ℝ)) x) ∨
     ∃ x : ℝ, ‖x‖ = 1 ∧ ∃ t ∈ Ioo (0 : ℝ) 1, x = t • (fun _ ↦ (2 : ℝ)) x :=
   exists_isFixedPt_or_exists_norm_eq_smul one_pos continuousOn_const (isCompact_singleton (x := 2))
     fun _ _ ↦ rfl
+
+/-- [Granas–Dugundji, Theorem (6.5.6)][GranasDugundji2003] for `f x = x / 2 + 1` (quasinorm
+`1/2`) and `μ = 1`: `y = x - f x` is solvable for every `y`. -/
+example (y : ℝ) : ∃ x : ℝ, y = x - (1 : ℝ) • (x / 2 + 1) :=
+  exists_eq_sub_smul_of_forall_norm_le (f := fun x : ℝ ↦ x / 2 + 1) (by fun_prop)
+    (fun S hS ↦ by
+      obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall 0).1 hS
+      refine ⟨closedBall 1 r, isCompact_closedBall _ _, fun x hx ↦ ?_⟩
+      have := hr hx
+      rw [mem_closedBall, Real.dist_eq, sub_zero] at this
+      rw [mem_closedBall, Real.dist_eq, show x / 2 + 1 - 1 = x / 2 by ring, abs_div, abs_two]
+      linarith [abs_nonneg x])
+    (q := 1 / 2) (fun c hc ↦ ⟨1 / (c - 1 / 2), fun x hx ↦ by
+      rw [Real.norm_eq_abs, Real.norm_eq_abs] at *
+      rw [div_le_iff₀ (by linarith)] at hx
+      have := abs_add_le (x / 2) 1
+      rw [abs_div, abs_two, abs_one] at this
+      nlinarith⟩)
+    (by norm_num) y
 
 end LeraySchauder
 
@@ -3418,27 +3493,66 @@ example : IsVISolution (Icc (0 : ℝ) 1) (fun x ↦ x - 1 / 2) (1 / 2) ∧
 
 /-- The **Hartman–Stampacchia theorem** on the unbounded set `[0, ∞)` for `F x = x + 1`. -/
 example : ∃ x, IsVISolution (Ici (0 : ℝ)) (fun x ↦ x + 1) x :=
-  exists_isVISolution_of_continuousOn isClosed_Ici (convex_Ici 0) (by fun_prop)
+  exists_isVISolution_of_continuousOn_of_coercive isClosed_Ici (convex_Ici 0) (by fun_prop)
     (x₀ := 0) (mem_Ici.2 le_rfl) (isBounded_Icc (0 : ℝ) 0 |>.subset fun x hx ↦ by
-      obtain ⟨hx, hle⟩ := hx
-      simp only [mem_Ici, inner_real, sub_zero] at hx hle
+      obtain ⟨hx, hlt⟩ := hx
+      simp only [mem_Ici, inner_real, sub_zero] at hx hlt
       exact ⟨hx, by nlinarith⟩)
+
+/-- The **Hartman–Stampacchia theorem for monotone operators** on the unbounded set `[0, ∞)` for
+`F x = x³ - 1`, which is monotone but not strongly monotone; the solution is `1`. -/
+example : ∃ x, IsVISolution (Ici (0 : ℝ)) (fun x ↦ x ^ 3 - 1) x :=
+  exists_isVISolution_of_monotoneOn_of_coercive (F := fun x : ℝ ↦ x ^ 3 - 1) isClosed_Ici
+    (convex_Ici 0)
+    (fun x _ y _ ↦ by
+      rw [inner_real, show x ^ 3 - 1 - (y ^ 3 - 1) = (x - y) * (x ^ 2 + x * y + y ^ 2) by ring]
+      have : 0 ≤ x ^ 2 + x * y + y ^ 2 := by nlinarith [sq_nonneg (x + y)]
+      nlinarith [mul_nonneg (mul_self_nonneg (x - y)) this])
+    (ContinuousOn.isHemicontinuousOn (by fun_prop) (convex_Ici 0)) (x₀ := 0) (mem_Ici.2 le_rfl)
+    (isBounded_Icc (0 : ℝ) 1 |>.subset fun x hx ↦ by
+      obtain ⟨hx, hlt⟩ := hx
+      simp only [mem_Ici, inner_real, sub_zero] at hx hlt
+      refine ⟨hx, ?_⟩
+      by_contra! h
+      have h3 : (0 : ℝ) < x ^ 3 - 1 := by
+        nlinarith [mul_pos (by linarith : (0 : ℝ) < x - 1) (by nlinarith : (0 : ℝ) < x ^ 2 + x + 1)]
+      nlinarith [mul_pos (by linarith : (0 : ℝ) < x) h3])
+
+/-- A variational inequality in `ℝ²`: `F x = x - (2, 0)` on the closed unit disk, by the
+**Hartman–Stampacchia theorem for monotone operators** on bounded sets. -/
+example : ∃ x, IsVISolution (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)
+    (fun x ↦ x - EuclideanSpace.single 0 2) x :=
+  exists_isVISolution_of_monotoneOn_of_isBounded isClosed_closedBall (convex_closedBall _ _)
+    isBounded_closedBall (nonempty_closedBall.2 zero_le_one)
+    (fun x _ y _ ↦ by rw [sub_sub_sub_cancel_right]; exact real_inner_self_nonneg)
+    (ContinuousOn.isHemicontinuousOn (by fun_prop) (convex_closedBall _ _))
 
 /-- A **unique solution** for the strongly monotone `F x = x - 1` on `[0, ∞)`; it is `1`. -/
 example : ∃! x, IsVISolution (Ici (0 : ℝ)) (fun x ↦ x - 1) x :=
-  existsUnique_isVISolution_of_strongMonotoneOn (K := Ici (0 : ℝ)) (F := fun x ↦ x - 1)
+  existsUnique_isVISolution_of_stronglyMonotoneOn (K := Ici (0 : ℝ)) (F := fun x ↦ x - 1)
     isClosed_Ici (convex_Ici 0) nonempty_Ici (β := 1) one_pos
     (fun x _ y _ ↦ by
       rw [inner_real, Real.norm_eq_abs, sq_abs, show x - 1 - (y - 1) = x - y by ring]
       linarith [sq (x - y)])
-    fun x hx y hy ↦ continuousWithinAt_inner_apply_add_smul_sub (F := fun x : ℝ ↦ x - 1)
-      (convex_Ici 0) (by fun_prop) hx hy
+    (ContinuousOn.isHemicontinuousOn (F := fun x : ℝ ↦ x - 1) (by fun_prop) (convex_Ici 0))
+
+/-- The nonexpansive fixed point theorem [Granas–Dugundji, Theorem (4.4.8)][GranasDugundji2003]
+for `G x = 2 - x` on `[0, 1]`, which is not a self-map but points into `[0, 1]`
+(`x + (2 - 2 x) / 2 = 1`); the fixed point is `1`. -/
+example : ∃ x ∈ Icc (0 : ℝ) 1, IsFixedPt (fun x ↦ 2 - x) x :=
+  exists_isFixedPt_of_lipschitzOnWith_of_exists_add_smul_mem isClosed_Icc (convex_Icc 0 1)
+    (isBounded_Icc 0 1) (nonempty_Icc.2 zero_le_one)
+    (LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ by
+      rw [Real.dist_eq, Real.dist_eq, show 2 - x - (2 - y) = -(x - y) by ring, abs_neg]
+      simp)
+    fun x _ _ ↦ ⟨1 / 2, by norm_num, by rw [smul_eq_mul]; constructor <;> linarith⟩
 
 /-- The **Minty–Browder theorem**: `x + x³` is surjective on `ℝ`. -/
 example : Surjective fun x : ℝ ↦ x + x ^ 3 := by
-  refine surjective_of_monotone_of_coercive (x₀ := 0) (fun x y ↦ ?_)
-    (fun x y ↦ continuousWithinAt_inner_apply_add_smul_sub (F := fun x : ℝ ↦ x + x ^ 3)
-      convex_univ (by fun_prop) (mem_univ x) (mem_univ y)) fun r ↦ ?_
+  refine surjective_of_monotone_of_coercive (x₀ := 0)
+    (isMonotoneOp_singleton_iff.2 fun x y ↦ ?_)
+    (ContinuousOn.isHemicontinuousOn (F := fun x : ℝ ↦ x + x ^ 3) (by fun_prop) convex_univ)
+    fun r ↦ ?_
   · rw [inner_real, show x + x ^ 3 - (y + y ^ 3) = (x - y) * (1 + x ^ 2 + x * y + y ^ 2) by ring]
     have : 0 ≤ 1 + x ^ 2 + x * y + y ^ 2 := by nlinarith [sq_nonneg (x + y)]
     nlinarith [mul_nonneg (mul_self_nonneg (x - y)) this]
@@ -3458,6 +3572,15 @@ example : Surjective fun x : ℝ ↦ x + x ^ 3 := by
 example : ∃! y, y ∈ Icc (1 : ℝ) 2 ∧ ∀ x ∈ Icc (1 : ℝ) 2,
     ((2 : ℝ) • ContinuousLinearMap.mul ℝ ℝ) y (y - x) ≤
       ((3 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (y - x) :=
+  existsUnique_le_of_isCoercive
+    ⟨2, two_pos, fun u ↦ by simp [Real.norm_eq_abs, ← sq]; nlinarith [sq_abs u]⟩ _
+    isClosed_Icc (convex_Icc 1 2) (nonempty_Icc.2 one_le_two)
+
+/-- **Stampacchia's theorem** with a solution on the boundary: `a x y = 2 x y` and `l x = 5 x` on
+`[1, 2]`; the solution is `2`. -/
+example : ∃! y, y ∈ Icc (1 : ℝ) 2 ∧ ∀ x ∈ Icc (1 : ℝ) 2,
+    ((2 : ℝ) • ContinuousLinearMap.mul ℝ ℝ) y (y - x) ≤
+      ((5 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (y - x) :=
   existsUnique_le_of_isCoercive
     ⟨2, two_pos, fun u ↦ by simp [Real.norm_eq_abs, ← sq]; nlinarith [sq_abs u]⟩ _
     isClosed_Icc (convex_Icc 1 2) (nonempty_Icc.2 one_le_two)

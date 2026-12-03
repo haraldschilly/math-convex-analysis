@@ -35,6 +35,9 @@ All are derived from Schauder's theorem; no degree theory is needed.
   fixed point if `{x ∈ C | x = t f x for some t ∈ (0, 1)}` is bounded.
 * `ConvexAnalysis.exists_isFixedPt_of_continuous_of_isBounded_setOf_eq_smul`: **Schaefer's
   theorem**, the case `C = E`.
+* `ConvexAnalysis.exists_eq_sub_smul_of_forall_norm_le`: `y = x - μ • f x` is solvable for a
+  completely continuous `f` whose quasinorm `limsup ‖f x‖ / ‖x‖` is less than `1 / |μ|`
+  ([Granas–Dugundji, Theorem (6.5.6)][GranasDugundji2003]).
 
 ## Implementation notes
 
@@ -291,5 +294,61 @@ theorem exists_isFixedPt_of_continuous_of_isBounded_setOf_eq_smul {f : E → E}
     hf.continuousOn (fun S _ hS ↦ (hcomp S hS).imp fun L hL ↦ ⟨hL.1, subset_univ _, hL.2⟩)
     (by simpa using hb)
   exact ⟨x, hx⟩
+
+/-- Equations `y = x - μ • f x` for quasi-bounded maps
+([Granas–Dugundji, Theorem (6.5.6)][GranasDugundji2003]): let `f` be a continuous map of a real
+normed space that maps bounded sets into compact sets, with `‖f x‖ ≤ c ‖x‖` for large `‖x‖` for
+every `c > q` (the quasinorm of Granas and Dugundji, `limsup ‖f x‖ / ‖x‖`, is at most `q`). Then
+for every `μ` with `|μ| q < 1` and every `y` the equation `y = x - μ • f x` has a solution. -/
+theorem exists_eq_sub_smul_of_forall_norm_le {f : E → E} (hf : Continuous f)
+    (hcomp : ∀ S, IsBounded S → ∃ L, IsCompact L ∧ MapsTo f S L) {q : ℝ}
+    (hq : ∀ c > q, ∃ R, ∀ x, R ≤ ‖x‖ → ‖f x‖ ≤ c * ‖x‖) {μ : ℝ} (hμ : |μ| * q < 1) (y : E) :
+    ∃ x, y = x - μ • f x := by
+  -- some `c > q` with `|μ| c < 1`
+  set q' := max q 0
+  have hq' : |μ| * q' < 1 := by
+    rcases le_total q 0 with h | h
+    · simp [q', max_eq_right h]
+    · simpa [q', max_eq_left h] using hμ
+  set ε := (1 - |μ| * q') / (2 * (|μ| + 1))
+  have hε : 0 < ε := div_pos (by linarith) (by positivity)
+  have hε' : (|μ| + 1) * ε = (1 - |μ| * q') / 2 := by
+    simp only [ε]
+    field_simp
+  set c := q' + ε
+  have hc : q < c := lt_of_le_of_lt (le_max_left q 0) (by linarith)
+  have hμc : |μ| * c < 1 := by
+    have : |μ| * ε < (|μ| + 1) * ε := by nlinarith
+    simp only [c, mul_add]
+    linarith
+  obtain ⟨R, hR⟩ := hq c hc
+  -- a radius `r` with `‖y + μ • f x‖ < r` on the sphere `‖x‖ = r`
+  set r := max R 0 + (‖y‖ + 1) / (1 - |μ| * c)
+  have hpos : 0 < 1 - |μ| * c := by linarith
+  have hr : 0 < r := by positivity
+  have hRr : R ≤ r := (le_max_left R 0).trans (le_add_of_nonneg_right (by positivity))
+  have hyr : ‖y‖ + |μ| * c * r < r := by
+    have : ‖y‖ + 1 ≤ (1 - |μ| * c) * r := by
+      have h1 : (1 - |μ| * c) * ((‖y‖ + 1) / (1 - |μ| * c)) = ‖y‖ + 1 := by field_simp
+      nlinarith [le_max_right R 0]
+    nlinarith
+  obtain ⟨L, hL, hfL⟩ := hcomp (closedBall 0 r) isBounded_closedBall
+  rcases exists_isFixedPt_or_exists_norm_eq_smul hr (f := fun x ↦ y + μ • f x)
+      (by fun_prop) (hL.image (by fun_prop : Continuous fun z : E ↦ y + μ • z))
+      (fun x hx ↦ mem_image_of_mem _ (hfL hx)) with ⟨x, -, hx⟩ | ⟨x, hxr, t, ht, hxt⟩
+  · exact ⟨x, eq_sub_of_add_eq hx.eq⟩
+  · exfalso
+    have h1 : ‖y + μ • f x‖ ≤ ‖y‖ + |μ| * c * r := by
+      calc ‖y + μ • f x‖ ≤ ‖y‖ + |μ| * ‖f x‖ := by
+            rw [← Real.norm_eq_abs, ← norm_smul]; exact norm_add_le _ _
+        _ ≤ ‖y‖ + |μ| * (c * r) := by
+            gcongr
+            rw [← hxr]; exact hR x (hxr ▸ hRr)
+        _ = ‖y‖ + |μ| * c * r := by ring
+    have h2 : r = t * ‖y + μ • f x‖ := by
+      rw [← hxr]
+      conv_lhs => rw [hxt]
+      rw [norm_smul, Real.norm_of_nonneg ht.1.le]
+    nlinarith [ht.1, ht.2, norm_nonneg (y + μ • f x)]
 
 end ConvexAnalysis
