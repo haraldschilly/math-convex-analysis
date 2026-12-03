@@ -94,9 +94,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   single-valued `B : H → H` enters as `fun x ↦ {B x}`, and the `_singleton_iff` lemmas unfold the predicates to the
   inequalities. A modulus `φ` (`IsModulus φ`: increasing on `[0, ∞)`, `φ 0 = 0`, positive on `(0, ∞)`) is a separate
   hypothesis, as Mathlib's `UniformConvexOn` puts no condition on `φ`.
-- Projections onto a set `C` are `prox (convexIndicator C)`. Polar cones are `ProperCone`s, like Mathlib's
-  `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a `PointedCone`, or for
-  nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.
+- Projections onto a set `C` are `prox (convexIndicator C)`. The projected subgradient method takes its step as the
+  hypothesis `IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)` (a nearest point, which needs no completeness)
+  with subgradients `u k` of `f + ι_C`, so that the unconstrained method is its case `C = univ`. Polar cones are
+  `ProperCone`s, like Mathlib's `ProperCone.innerDual`; results on cones take a `ProperCone` (closed convex cone), a
+  `PointedCone`, or for nonconvex cones the hypothesis `∀ c > 0, ∀ y ∈ K, c • y ∈ K`.
 - Recession cones are sets, `recessionCone C = {d | ∀ x ∈ C, x + d ∈ C}` as in [BC], equal to Mathlib's
   `asymptoticCone` for nonempty closed convex sets; recession functions use [BC]'s formula
   `⨆ x ∈ dom f, f (x + d) - f x`.

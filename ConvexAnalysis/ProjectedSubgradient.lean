@@ -1,0 +1,1320 @@
+/-
+Copyright (c) 2026 Harald Schilly. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Harald Schilly, Claude Opus 5.5
+-/
+module
+
+public import ConvexAnalysis.Fejer
+public import ConvexAnalysis.UniformConvexity
+public import Mathlib.NumberTheory.Harmonic.Bounds
+
+/-!
+# The projected subgradient method
+
+The projected subgradient method minimizes `f` on a convex set `C` by the steps
+`x (k + 1) = P_C (x k - t k u k)` with subgradients `u k` at `x k` [Beck, Section 8.2][Beck].
+This file proves its fundamental inequality, the rates and the convergence of the iterates with
+Polyak's step size, the `O(log k / √k)` rates of the best value and of the ergodic average with
+dynamic steps, the `O(1 / k)` rates for strongly convex `f`, and the classical step size rules
+(constant, diminishing, normalized). The unconstrained subgradient method
+`x (k + 1) = x k - t k u k` is the case `C = H`, and its theorems (`subgradientMethod_*`) are
+derived here from the projected ones.
+
+## Main statements
+
+Throughout, `f : H → ℝ`, `C` is convex, `u k ∈ ∂(f + ι_C) (x k)` (so `x k ∈ C`), `x (k + 1)` is
+the nearest point of `C` to `x k - t k u k`, `t k ≥ 0` and `‖u k‖ ≤ G`.
+
+* `ConvexAnalysis.projectedSubgradient_norm_sub_sq_le`: the **fundamental inequality**
+  `‖x (k + 1) - y‖² ≤ ‖x k - y‖² - 2 t k (f (x k) - f y) + t k² ‖u k‖²` for all `y ∈ C`
+  [Beck, Lemma 8.11][Beck], summed in `ConvexAnalysis.projectedSubgradient_le_of_norm` and
+  `ConvexAnalysis.projectedSubgradient_le` [Beck, Lemma 8.24][Beck]; with the `σ`-strongly convex
+  form `ConvexAnalysis.projectedSubgradient_norm_sub_sq_le_of_strongConvexOn`.
+* **Polyak's step size** `t k = (f (x k) - f x⋆) / ‖u k‖²` for `u k ≠ 0` (any `t k` for `u k = 0`,
+  where `x k` is already a minimizer): the iterates are **Fejér monotone** with respect to the
+  minimizers of `f` on `C` (`ConvexAnalysis.projectedSubgradient_polyak_fejerMonotone`),
+  `f (x k) → f x⋆` (`ConvexAnalysis.projectedSubgradient_polyak_tendsto`) and the best value
+  satisfies `f (x k) - f x⋆ ≤ G d(x 0, X⋆) / √N` for some `k < N`
+  (`ConvexAnalysis.exists_projectedSubgradient_polyak_le`), [Beck, Theorem 8.13][Beck]; the
+  iterates **converge to a minimizer** in a proper space for `f` lower semicontinuous on a closed
+  `C` (`ConvexAnalysis.projectedSubgradient_polyak_exists_tendsto`, [Beck, Theorem 8.17][Beck]),
+  and weakly in a Hilbert space for `f` moreover convex on `C`
+  (`ConvexAnalysis.projectedSubgradient_polyak_exists_tendsto_toWeakSpace`).
+* **Dynamic steps** `t k = 1 / (‖u k‖ √(k + 1))`: some `k < N` has
+  `f (x k) - f y ≤ G (‖x 0 - y‖² + 1 + log N) / (2 √N)`
+  (`ConvexAnalysis.exists_projectedSubgradient_le_of_mul_norm_eq_inv_sqrt`), and for convex `f` so
+  does the weighted average `∑ t k x k / ∑ t k`
+  (`ConvexAnalysis.projectedSubgradient_centerMass_le_of_mul_norm_eq_inv_sqrt`),
+  [Beck, Theorem 8.28][Beck]; these come from the bounds for normalized steps
+  `t k ‖u k‖ = h k` (`ConvexAnalysis.exists_projectedSubgradient_le_of_mul_norm_eq`, a variant of
+  [Nesterov, Theorem 3.2.2][Nesterov], and
+  `ConvexAnalysis.projectedSubgradient_centerMass_le_of_mul_norm_eq`) and for general weights
+  (`ConvexAnalysis.projectedSubgradient_centerMass_le_of_norm`).
+* **Strongly convex `f`** with `t k = 2 / (σ (k + 1))`: some `n ≤ k` has
+  `f (x n) - f x⋆ ≤ 2 G² / (σ (k + 1))` and `‖x n - x⋆‖ ≤ 2 G / (σ √(k + 1))`, and so does the
+  average with weights `n` (`ConvexAnalysis.exists_projectedSubgradient_le_of_strongConvexOn`,
+  `ConvexAnalysis.exists_projectedSubgradient_le_and_norm_sub_le_of_strongConvexOn`,
+  `ConvexAnalysis.projectedSubgradient_centerMass_le_of_strongConvexOn`,
+  `ConvexAnalysis.norm_projectedSubgradient_centerMass_sub_le_of_strongConvexOn`),
+  [Beck, Theorem 8.31][Beck].
+* Classical steps on `C`: the best value for general steps
+  (`ConvexAnalysis.exists_projectedSubgradient_le`), constant steps
+  (`ConvexAnalysis.exists_projectedSubgradient_le_of_const`), convergence of the best value to the
+  minimum under (8.28) of [Beck, Theorem 8.25][Beck]
+  (`ConvexAnalysis.projectedSubgradient_tendsto_inf'_of_tendsto_div`), for `t k → 0`,
+  `∑ t k = ∞`, and for square-summable steps; steps of fixed length
+  (`ConvexAnalysis.exists_projectedSubgradient_le_of_mul_norm_eq_const`).
+* The **subgradient method** `x (k + 1) = x k - t k u k` with `u k ∈ ∂f (x k)`: the same results
+  for `C = H` (`ConvexAnalysis.subgradientMethod_le`, `ConvexAnalysis.exists_subgradientMethod_le`,
+  `ConvexAnalysis.subgradientMethod_tendsto_inf'_of_tendsto_div`,
+  `ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq` and the others).
+
+## Implementation notes
+
+**Setting.** [Beck] takes a proper closed convex `f : E → (-∞, ∞]` on a Euclidean space with
+`C ⊆ int (dom f)`, a closed `C`, subgradients in `∂f (x k)` and a bound `L_f` on all subgradients
+on `C`. Here `f` is real valued, only its values on `C` matter, and the subgradients are taken in
+`∂(f + ι_C) (x k)`, which contains `∂f (x k)`
+(`ConvexAnalysis.HasSubgradientAt.coe_add_convexIndicator`): an extended-valued `f` that is
+finite on `C` enters through any real function equal to it on `C`, and its subgradients at points
+of `C` are subgradients of that function plus `ι_C`. Convexity of `f` is not assumed where the
+subgradient inequality suffices; the bound `G` is needed only along the iterates
+([Beck, Remark 8.14][Beck]).
+
+**Projections.** The step is the hypothesis
+`IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)`: `x (k + 1)` is a nearest point of
+`C`. For convex `C` this needs no completeness and no closedness, and for `C = H` it holds for the
+plain subgradient step (`ConvexAnalysis.isProxAt_convexIndicator_univ`), so that the theorems of
+the unconstrained method follow with their hypotheses unchanged. For a closed convex `C` in a
+Hilbert space the projection `prox (convexIndicator C)` is such a point
+(`ConvexAnalysis.Convex.isProxAt_prox_convexIndicator`).
+
+**Zero subgradients.** If `u k = 0`, then `x k` minimizes `f` on `C` and `x (k + 1) = x k`
+([Beck, Remark 8.10][Beck]); Polyak's step is then any number (Lean's `a / 0 = 0` would give
+`t k = 0`, [Beck] takes `1`), and the dynamic steps are any `t k ≥ 0` for the best value and
+`t k ≥ 1 / (G √(k + 1))` for the ergodic average.
+
+**Indices.** Beck's iteration counter `k` (bounds after `k + 1` iterates) is `N = k + 1` in the
+best-value results with `range N`; the strongly convex results keep Beck's `k`. The bound
+`∑_{k < N} 1 / √(k + 1) ≥ √N` holds for all `N ≥ 1`, so the dynamic rates hold also for `N = 1`
+([Beck] needs `k ≥ 1`), and the ergodic strongly convex results need `k ≥ 1`, where the weights
+`2 n / (k (k + 1))` are defined.
+
+**Not formalized:** the `O(1 / √k)` rate for compact `C` with Beck's steps
+`√(2 Θ) / (L_f √(k + 1))` [Beck, Theorem 8.30][Beck], whose proof sums over the last half of the
+iterates and needs the tail bounds of [Beck, Lemma 8.27 (b)][Beck] (a fixed horizon `N` with the
+constant step `R / (G √N)` gives `R G / √N` from
+`ConvexAnalysis.exists_projectedSubgradient_le_of_const`); the complexity form
+[Beck, Theorem 8.18][Beck], a rewriting of the rate; the convex feasibility problem and the
+greedy projection algorithm [Beck, Section 8.2.3][Beck], which need the subdifferential of
+`max_i d_{S_i}` (the alternating projections are in `BestApproximation.lean`).
+
+**Mathlib.** Mathlib has no subgradients and no subgradient method; no open Mathlib PR proposes a
+projected subgradient method, Polyak's step size or the projected gradient method (searched on
+2026-12-03 for subgradient method, projected subgradient, Polyak step, projected gradient,
+subgradient). optlib's `SubgradientMethod.lean` treats the unconstrained method only (covered
+here); ReasBook has none. No proof was adapted from either.
+
+## References
+
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Section 8.2 (Lemmas 8.11,
+  8.24, 8.27, Remarks 8.10, 8.14, Theorems 8.13, 8.17, 8.25, 8.28, 8.31). Beck works in
+  finite-dimensional Euclidean spaces, the library in real inner product spaces.
+* [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
+  Theorem 3.2.2.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Theorem 5.5.
+
+## Tags
+
+projected subgradient method, subgradient method, Polyak step size, dynamic step size, ergodic
+average, strongly convex, Fejér monotone, rate of convergence
+-/
+
+@[expose] public section
+
+open Set Filter Topology Finset
+open scoped InnerProductSpace
+
+namespace ConvexAnalysis
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+section Preliminaries
+
+variable {f : H → ℝ} {C : Set H} {u x y p z : H}
+
+/-- Subgradients of `f + ι_C` for a real valued `f`: `u ∈ ∂(f + ι_C) x` iff `x ∈ C` and
+`f x + ⟪y - x, u⟫ ≤ f y` for all `y ∈ C`. -/
+theorem hasSubgradientAt_coe_add_convexIndicator_iff_forall :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x ↔
+      x ∈ C ∧ ∀ y ∈ C, f x + ⟪y - x, u⟫_ℝ ≤ f y := by
+  constructor
+  · intro h
+    have hxC : x ∈ C := by
+      by_contra hxC
+      have := h.mem_effectiveDomain
+      simp [mem_effectiveDomain, convexIndicator_of_notMem hxC] at this
+    refine ⟨hxC, fun y hy ↦ ?_⟩
+    have := h.le y
+    simpa only [Pi.add_apply, convexIndicator_of_mem hxC, convexIndicator_of_mem hy, add_zero,
+      ← EReal.coe_add, EReal.coe_le_coe_iff] using this
+  · rintro ⟨hxC, h⟩
+    have hr : ((fun y ↦ (f y : EReal)) + convexIndicator C) x = ((f x : ℝ) : EReal) := by
+      simp [convexIndicator_of_mem hxC]
+    refine (hasSubgradientAt_iff_of_eq_coe hr).2 fun y ↦ ?_
+    by_cases hy : y ∈ C
+    · simp only [Pi.add_apply, convexIndicator_of_mem hy, add_zero, EReal.coe_le_coe_iff]
+      exact h y hy
+    · simp [convexIndicator_of_notMem hy]
+
+/-- A subgradient of `f` at a point of `C` is a subgradient of `f + ι_C` there. [Beck] takes the
+subgradients of the projected subgradient method in `∂f (x k)`; the results below need only
+`u k ∈ ∂(f + ι_C) (x k)`. -/
+theorem HasSubgradientAt.coe_add_convexIndicator
+    (hu : HasSubgradientAt (fun y ↦ (f y : EReal)) u x) (hx : x ∈ C) :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x :=
+  hasSubgradientAt_coe_add_convexIndicator_iff_forall.2
+    ⟨hx, fun y _ ↦ hasSubgradientAt_coe_iff.1 hu y⟩
+
+/-- For `C = H`, `∂(f + ι_C) = ∂f`. -/
+theorem hasSubgradientAt_coe_add_convexIndicator_univ_iff :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator univ) u x ↔
+      HasSubgradientAt (fun y ↦ (f y : EReal)) u x := by
+  rw [convexIndicator_univ, add_zero]
+
+/-- The subgradient inequality of `f + ι_C` in the form `f x - f y ≤ ⟪u, x - y⟫` for `y ∈ C`. -/
+theorem sub_le_inner_of_hasSubgradientAt_coe_add_convexIndicator
+    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x) (hy : y ∈ C) :
+    f x - f y ≤ ⟪u, x - y⟫_ℝ := by
+  have h := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 hu).2 y hy
+  rw [real_inner_comm, ← neg_sub x y, inner_neg_right] at h
+  linarith
+
+/-- `0 ∈ ∂(f + ι_C) x` iff `x ∈ C` minimizes `f` on `C` (Fermat's rule for `f + ι_C`). -/
+theorem hasSubgradientAt_coe_add_convexIndicator_zero_iff :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) 0 x ↔ x ∈ C ∧ IsMinOn f C x := by
+  rw [hasSubgradientAt_coe_add_convexIndicator_iff_forall, isMinOn_iff]
+  simp
+
+/-- The subgradient inequality of a `σ`-strongly convex function on `C`:
+`f x - f y + σ / 2 ‖x - y‖² ≤ ⟪u, x - y⟫` for `u ∈ ∂(f + ι_C) x` and `y ∈ C`. -/
+theorem StrongConvexOn.sub_add_le_inner_of_hasSubgradientAt {σ : ℝ} (hf : StrongConvexOn C σ f)
+    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x) (hy : y ∈ C) :
+    f x - f y + σ / 2 * ‖x - y‖ ^ 2 ≤ ⟪u, x - y⟫_ℝ := by
+  have hxC := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 hu).1
+  have h := StrongConvexFun.add_inner_add_le (strongConvexFun_coe_add_convexIndicator_iff.2 hf)
+    hu y
+  simp only [convexIndicator_of_mem hxC, convexIndicator_of_mem hy, add_zero, ← EReal.coe_add,
+    EReal.coe_le_coe_iff] at h
+  have e : ⟪y - x, u⟫_ℝ = -⟪u, x - y⟫_ℝ := by
+    rw [real_inner_comm, ← neg_sub x y, inner_neg_right]
+  rw [e, norm_sub_rev y x] at h
+  linarith
+
+/-- A nearest point `p` of a convex set `C` to `z` satisfies `‖p - y‖² + ‖p - z‖² ≤ ‖z - y‖²` for
+all `y ∈ C` (the projection is firmly quasinonexpansive); no completeness is needed. -/
+theorem IsProxAt.norm_sub_sq_add_norm_sub_sq_le_of_convex (hC : Convex ℝ C)
+    (hp : IsProxAt (convexIndicator C) p z) (hy : y ∈ C) :
+    ‖p - y‖ ^ 2 + ‖p - z‖ ^ 2 ≤ ‖z - y‖ ^ 2 := by
+  have h := (isProxAt_convexIndicator_iff_mem_normalCone hC ⟨y, hy⟩).1 hp
+  exact (norm_sub_sq_add_norm_sub_sq_le_iff_inner_le z y p).2 ((mem_normalCone.1 h).2 y hy)
+
+omit [InnerProductSpace ℝ H] in
+/-- A point of `C` is its own nearest point in `C`. -/
+theorem IsProxAt.eq_of_mem (hp : IsProxAt (convexIndicator C) p z) (hz : z ∈ C) : p = z := by
+  have := ((isProxAt_convexIndicator_iff ⟨z, hz⟩).1 hp).2 z hz
+  rw [sub_self, norm_zero] at this
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 this)
+
+omit [InnerProductSpace ℝ H] in
+/-- Every point is its own nearest point in the whole space. -/
+theorem isProxAt_convexIndicator_univ (z : H) : IsProxAt (convexIndicator univ) z z :=
+  (isProxAt_convexIndicator_iff Set.univ_nonempty).2 ⟨mem_univ z, fun y _ ↦ by simp⟩
+
+/-- The one-step inequality behind the convex and the strongly convex case. -/
+private theorem norm_sub_sq_le_of_isProxAt_of_le_inner {σ t : ℝ} {x' : H} (hC : Convex ℝ C)
+    (hx : IsProxAt (convexIndicator C) x' (x - t • u)) (ht : 0 ≤ t) (hy : y ∈ C)
+    (h : f x - f y + σ / 2 * ‖x - y‖ ^ 2 ≤ ⟪u, x - y⟫_ℝ) :
+    ‖x' - y‖ ^ 2 ≤ (1 - σ * t) * ‖x - y‖ ^ 2 - 2 * t * (f x - f y) + t ^ 2 * ‖u‖ ^ 2 := by
+  have h1 := IsProxAt.norm_sub_sq_add_norm_sub_sq_le_of_convex hC hx hy
+  rw [show x - t • u - y = (x - y) - t • u by abel, norm_sub_sq_real (x - y), real_inner_smul_right,
+    norm_smul, Real.norm_of_nonneg ht, mul_pow, real_inner_comm] at h1
+  have := mul_le_mul_of_nonneg_left h ht
+  nlinarith [sq_nonneg ‖x' - (x - t • u)‖]
+
+/-- The **fundamental inequality of the projected subgradient method**
+[Beck, Lemma 8.11][Beck]: if `x'` is the nearest point of the convex set `C` to `x - t u`, with
+`u ∈ ∂(f + ι_C) x` and `t ≥ 0`, then
+`‖x' - y‖² ≤ ‖x - y‖² - 2 t (f x - f y) + t² ‖u‖²` for every `y ∈ C`. [Beck] states it for a
+minimizer `y`, a subgradient `u ∈ ∂f x` and closed `C`. -/
+theorem projectedSubgradient_norm_sub_sq_le {t : ℝ} {x' : H} (hC : Convex ℝ C)
+    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x)
+    (hx : IsProxAt (convexIndicator C) x' (x - t • u)) (ht : 0 ≤ t) (hy : y ∈ C) :
+    ‖x' - y‖ ^ 2 ≤ ‖x - y‖ ^ 2 - 2 * t * (f x - f y) + t ^ 2 * ‖u‖ ^ 2 := by
+  have := norm_sub_sq_le_of_isProxAt_of_le_inner (σ := 0) hC hx ht hy
+    (by simpa using sub_le_inner_of_hasSubgradientAt_coe_add_convexIndicator hu hy)
+  simpa using this
+
+/-- The **fundamental inequality for a strongly convex function** (from the proof of
+[Beck, Theorem 8.31][Beck]): if `f` is `σ`-strongly convex on `C`, then
+`‖x' - y‖² ≤ (1 - σ t) ‖x - y‖² - 2 t (f x - f y) + t² ‖u‖²` for every `y ∈ C`. -/
+theorem projectedSubgradient_norm_sub_sq_le_of_strongConvexOn {σ t : ℝ} {x' : H}
+    (hf : StrongConvexOn C σ f)
+    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x)
+    (hx : IsProxAt (convexIndicator C) x' (x - t • u)) (ht : 0 ≤ t) (hy : y ∈ C) :
+    ‖x' - y‖ ^ 2 ≤ (1 - σ * t) * ‖x - y‖ ^ 2 - 2 * t * (f x - f y) + t ^ 2 * ‖u‖ ^ 2 :=
+  norm_sub_sq_le_of_isProxAt_of_le_inner hf.1 hx ht hy
+    (StrongConvexOn.sub_add_le_inner_of_hasSubgradientAt hf hu hy)
+
+end Preliminaries
+
+section Method
+
+variable {f : H → ℝ} {C : Set H} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ} {y : H}
+
+/-- The **basic inequality of the projected subgradient method** with the subgradient norms
+[Beck, Lemma 8.24][Beck] (before bounding `‖u k‖`): for `x (k + 1)` the nearest point of the
+convex set `C` to `x k - t k u k`, with `u k ∈ ∂(f + ι_C) (x k)` and `t k ≥ 0`,
+`2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + ∑_{k < N} t k² ‖u k‖²` for every `y ∈ C`. -/
+theorem projectedSubgradient_le_of_norm (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hy : y ∈ C) (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤
+      ‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 := by
+  have hstep k := projectedSubgradient_norm_sub_sq_le hC (hu k) (hx k) (ht k) hy
+  have key : 2 * ∑ k ∈ range N, t k * (f (x k) - f y) - ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 ≤
+      ‖x 0 - y‖ ^ 2 - ‖x N - y‖ ^ 2 := by
+    rw [mul_sum, ← sum_sub_distrib]
+    exact (sum_le_sum fun k _ ↦ by linarith [hstep k]).trans_eq
+      (sum_range_sub' (fun k ↦ ‖x k - y‖ ^ 2) N)
+  linarith [sq_nonneg ‖x N - y‖]
+
+/-- The basic inequality of the projected subgradient method with a bound `‖u k‖ ≤ G`
+[Beck, Lemma 8.24][Beck]: `2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + G² ∑_{k < N} t k²` for
+every `y ∈ C`. -/
+theorem projectedSubgradient_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤ ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 := by
+  refine (projectedSubgradient_le_of_norm hC hu hx ht hy N).trans (add_le_add le_rfl ?_)
+  rw [mul_sum]
+  exact sum_le_sum fun k _ ↦ by
+    rw [mul_comm (G ^ 2)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hG k) 2) (sq_nonneg _)
+
+/-- The best iterate of the projected subgradient method: some `k < N` has
+`f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`, for every `y ∈ C`. -/
+theorem exists_projectedSubgradient_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) {N : ℕ} (htN : 0 < ∑ k ∈ range N, t k) :
+    ∃ k < N, f (x k) - f y ≤
+      (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) :=
+  exists_le_div_of_two_mul_sum_mul_le (e := fun k ↦ f (x k) - f y) ht htN
+    (projectedSubgradient_le hC hu hx ht hG hy N)
+
+/-- The projected subgradient method with a **constant step** `τ > 0`: some `k < N`, `N > 0`,
+has `f (x k) - f y ≤ ‖x 0 - y‖² / (2 τ N) + G² τ / 2`, for every `y ∈ C`. -/
+theorem exists_projectedSubgradient_le_of_const (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    {τ : ℝ} (hτ : 0 < τ) (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - τ • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ ‖x 0 - y‖ ^ 2 / (2 * τ * N) + G ^ 2 * τ / 2 := by
+  have htN : 0 < ∑ k ∈ range N, (fun _ ↦ τ) k := by
+    simp only [sum_const, card_range, nsmul_eq_mul]
+    positivity
+  obtain ⟨k, hk, h⟩ :=
+    exists_projectedSubgradient_le (t := fun _ ↦ τ) hC hu hx (fun _ ↦ hτ.le) hG hy htN
+  refine ⟨k, hk, h.trans (le_of_eq ?_)⟩
+  simp only [sum_const, card_range, nsmul_eq_mul]
+  have : (N : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- **Convergence of the projected subgradient method** [Beck, Theorem 8.25][Beck]: if
+`∑ t k = ∞` and `∑_{k < N} t k² / ∑_{k < N} t k → 0`, then for every `y ∈ C` and `ε > 0` some
+iterate has `f (x k) - f y < ε`; for a minimizer `y` on `C` the best value converges to the
+minimum (`ConvexAnalysis.projectedSubgradient_tendsto_inf'_of_tendsto_div`). [Beck] assumes
+positive steps, which give `∑ t k = ∞`
+(`ConvexAnalysis.exists_projectedSubgradient_lt_of_tendsto_div_of_pos`); here steps may
+vanish. -/
+theorem exists_projectedSubgradient_lt_of_tendsto_div (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε := by
+  have h1 : Tendsto (fun N ↦ ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, t k)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hsum.const_mul_atTop two_pos)
+  have h2 : Tendsto (fun N ↦ G ^ 2 / 2 * ((∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k))
+      atTop (𝓝 0) := by
+    simpa using hdiv.const_mul (G ^ 2 / 2)
+  obtain ⟨N, hN1, hN2, hN3⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
+    ((h2.eventually (gt_mem_nhds (half_pos hε))).and (hsum.eventually_gt_atTop 0))).exists
+  obtain ⟨k, -, hk⟩ := exists_projectedSubgradient_le hC hu hx ht hG hy hN3
+  refine ⟨k, hk.trans_lt ?_⟩
+  have e : (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) =
+      ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, t k) +
+        G ^ 2 / 2 * ((∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) := by
+    field_simp
+  rw [e]
+  linarith
+
+/-- **Convergence of the projected subgradient method** under the hypotheses of
+[Beck, Theorem 8.25][Beck]: steps `t k ≥ 0`, not all `0` (Beck: all positive), with
+`∑_{k < N} t k² / ∑_{k < N} t k → 0`; then for every `y ∈ C` and `ε > 0` some iterate has
+`f (x k) - f y < ε`. -/
+theorem exists_projectedSubgradient_lt_of_tendsto_div_of_pos (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (htk : ∃ k, 0 < t k)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_tendsto_div hC hu hx ht hG hy
+    (tendsto_sum_atTop_of_tendsto_sum_sq_div ht htk hdiv) hdiv hε
+
+/-- If `m ≤ a k` for all `k` and for every `ε > 0` some `a k < m + ε`, then the running minimum
+`min_{k ≤ N} a k` converges to `m`. -/
+theorem tendsto_inf'_of_forall_exists_lt {a : ℕ → ℝ} {m : ℝ} (hm : ∀ k, m ≤ a k)
+    (h : ∀ ε > 0, ∃ k, a k - m < ε) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one a) atTop (𝓝 m) := by
+  refine tendsto_order.2 ⟨fun b hb ↦ Eventually.of_forall fun N ↦
+    hb.trans_le ((le_inf'_iff _ _).2 fun k _ ↦ hm k), fun b hb ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h _ (sub_pos.2 hb)
+  filter_upwards [eventually_ge_atTop k] with N hN
+  exact (inf'_le _ (mem_range.2 (Nat.lt_succ_of_le hN))).trans_lt (by linarith)
+
+/-- **The best value of the projected subgradient method converges to the minimum**
+[Beck, Theorem 8.25][Beck]: if `∑ t k = ∞` and `∑_{k < N} t k² / ∑_{k < N} t k → 0`, then for a
+minimizer `y ∈ C` of `f` on `C`, `min_{k ≤ N} f (x k) → f y`. -/
+theorem projectedSubgradient_tendsto_inf'_of_tendsto_div (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (hmin : IsMinOn f C y)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+      (𝓝 (f y)) :=
+  tendsto_inf'_of_forall_exists_lt (a := fun k ↦ f (x k))
+    (fun k ↦ hmin ((hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1))
+    fun _ hε ↦ exists_projectedSubgradient_lt_of_tendsto_div hC hu hx ht hG hy hsum hdiv hε
+
+/-- The projected subgradient method with **steps `t k → 0` and `∑ t k = ∞`**
+[Beck, Theorem 8.25][Beck], whose condition (8.28) these steps satisfy
+(`ConvexAnalysis.tendsto_sum_sq_div_sum_of_tendsto_zero`): for every `y ∈ C` and `ε > 0` some
+iterate has `f (x k) - f y < ε`. -/
+theorem exists_projectedSubgradient_lt_of_tendsto_zero (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (h0 : Tendsto t atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_tendsto_div hC hu hx ht hG hy hsum
+    (tendsto_sum_sq_div_sum_of_tendsto_zero ht h0 hsum) hε
+
+/-- **The best value of the projected subgradient method converges to the minimum** for steps
+`t k → 0`, `∑ t k = ∞` [Beck, Theorem 8.25][Beck]: for a minimizer `y ∈ C` of `f` on `C`,
+`min_{k ≤ N} f (x k) → f y`. -/
+theorem projectedSubgradient_tendsto_inf'_of_tendsto_zero (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (hmin : IsMinOn f C y) (h0 : Tendsto t atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+      (𝓝 (f y)) :=
+  projectedSubgradient_tendsto_inf'_of_tendsto_div hC hu hx ht hG hy hmin hsum
+    (tendsto_sum_sq_div_sum_of_tendsto_zero ht h0 hsum)
+
+/-- The projected subgradient method with **square-summable steps**: if `∑ t k = ∞` and
+`∑ t k² < ∞`, then for every `y ∈ C` and `ε > 0` some iterate has `f (x k) - f y < ε`.
+Square-summable steps tend to `0`, so this is a case of
+`ConvexAnalysis.exists_projectedSubgradient_lt_of_tendsto_zero`. -/
+theorem exists_projectedSubgradient_lt_of_diminishing (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    {B : ℝ} (hsq : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε := by
+  have h2 : Tendsto (fun k ↦ t k ^ 2) atTop (𝓝 0) :=
+    (summable_of_sum_range_le (fun k ↦ sq_nonneg (t k)) hsq).tendsto_atTop_zero
+  have e : (fun k ↦ √(t k ^ 2)) = t := funext fun k ↦ Real.sqrt_sq (ht k)
+  have h0 : Tendsto t atTop (𝓝 0) := by
+    have := (Real.continuous_sqrt.tendsto 0).comp h2
+    rwa [Real.sqrt_zero, Function.comp_def, e] at this
+  exact exists_projectedSubgradient_lt_of_tendsto_zero hC hu hx ht hG hy h0 hsum hε
+
+/-- The projected subgradient method with **normalized steps**, a variant of
+[Nesterov, Theorem 3.2.2][Nesterov]: for `u k ∈ ∂(f + ι_C) (x k)` with `‖u k‖ ≤ G`, `t k ≥ 0` and
+step lengths `h k` with `t k ‖u k‖ = h k` whenever `u k ≠ 0`, some `k < N` has
+`f (x k) - f y ≤ G (‖x 0 - y‖² + ∑_{k < N} h k²) / (2 ∑_{k < N} h k)`, for every `y ∈ C` and `N`
+with `∑_{k < N} h k > 0`. If `u k = 0`, then `x k` minimizes `f` on `C` and the bound holds at `k`
+([Beck, Remark 8.10][Beck]). [Nesterov] takes `t k = h k / ‖u k‖` and, for `G`, the Lipschitz
+constant of `f` on a ball `B(x⋆, R)` around a minimizer with `R ≥ ‖x 0 - x⋆‖`; here `G` bounds the
+subgradients along the iterates. -/
+theorem exists_projectedSubgradient_le_of_mul_norm_eq (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    {h : ℕ → ℝ} (hh : ∀ k, u k ≠ 0 → t k * ‖u k‖ = h k) (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C)
+    {N : ℕ} (hN : 0 < ∑ k ∈ range N, h k) :
+    ∃ k < N, f (x k) - f y ≤
+      G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) := by
+  have hNe : (range N).Nonempty := by
+    rcases Nat.eq_zero_or_pos N with rfl | h
+    · simp at hN
+    · exact ⟨0, mem_range.2 h⟩
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  have hR : 0 ≤ G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) := by
+    positivity
+  -- a vanishing subgradient before `N` gives a minimizer on `C`
+  by_cases h0 : ∃ k < N, u k = 0
+  · obtain ⟨k, hk, hk0⟩ := h0
+    refine ⟨k, hk, le_trans ?_ hR⟩
+    have := sub_le_inner_of_hasSubgradientAt_coe_add_convexIndicator (hu k) hy
+    rw [hk0, inner_zero_left] at this
+    exact this
+  push Not at h0
+  obtain ⟨k, hk, hmin⟩ := (range N).exists_min_image (fun k ↦ f (x k)) hNe
+  refine ⟨k, mem_range.1 hk, ?_⟩
+  have hh' : ∀ j ∈ range N, t j * ‖u j‖ = h j := fun j hj ↦ hh j (h0 j (mem_range.1 hj))
+  have h1 := projectedSubgradient_le_of_norm hC hu hx ht hy N
+  have e : ∑ j ∈ range N, t j ^ 2 * ‖u j‖ ^ 2 = ∑ j ∈ range N, h j ^ 2 :=
+    sum_congr rfl fun j hj ↦ by rw [← hh' j hj, mul_pow]
+  rw [e] at h1
+  rcases le_or_gt (f (x k) - f y) 0 with hm | hm
+  · exact hm.trans hR
+  rw [le_div_iff₀ (by positivity)]
+  -- `h j m ≤ G t j (f (x j) - f y)` with `m = f (x k) - f y > 0`
+  have h2 : (f (x k) - f y) * ∑ j ∈ range N, h j ≤ G * ∑ j ∈ range N, t j * (f (x j) - f y) := by
+    rw [mul_sum, mul_sum]
+    refine sum_le_sum fun j hj ↦ ?_
+    have hj1 : h j ≤ t j * G := hh' j hj ▸ mul_le_mul_of_nonneg_left (hG j) (ht j)
+    have hj2 : f (x k) - f y ≤ f (x j) - f y := by linarith [hmin j hj]
+    calc (f (x k) - f y) * h j ≤ (f (x k) - f y) * (t j * G) :=
+          mul_le_mul_of_nonneg_left hj1 hm.le
+      _ ≤ G * (t j * (f (x j) - f y)) := by
+          nlinarith [mul_nonneg (ht j) hG0, mul_le_mul_of_nonneg_left hj2 (mul_nonneg (ht j) hG0)]
+  nlinarith [mul_le_mul_of_nonneg_left h1 hG0]
+
+/-- The projected subgradient method with **steps of fixed length** `t k ‖u k‖ = s > 0`
+whenever `u k ≠ 0` (the case `h k = s` of
+`ConvexAnalysis.exists_projectedSubgradient_le_of_mul_norm_eq`): some `k < N`, `N > 0`, has
+`f (x k) - f y ≤ G ‖x 0 - y‖² / (2 N s) + G s / 2`, for every `y ∈ C`. -/
+theorem exists_projectedSubgradient_le_of_mul_norm_eq_const (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    {s : ℝ} (hs : 0 < s) (hts : ∀ k, u k ≠ 0 → t k * ‖u k‖ = s) (hG : ∀ k, ‖u k‖ ≤ G)
+    (hy : y ∈ C) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ G * ‖x 0 - y‖ ^ 2 / (2 * N * s) + G * s / 2 := by
+  have hNs : 0 < ∑ k ∈ range N, (fun _ ↦ s) k := by
+    simp only [sum_const, card_range, nsmul_eq_mul]
+    positivity
+  obtain ⟨k, hk, h⟩ :=
+    exists_projectedSubgradient_le_of_mul_norm_eq (h := fun _ ↦ s) hC hu hx ht hts hG hy hNs
+  refine ⟨k, hk, h.trans (le_of_eq ?_)⟩
+  simp only [sum_const, card_range, nsmul_eq_mul]
+  have : (N : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- The projected subgradient method with **normalized steps** `t k ‖u k‖ = h k` (whenever
+`u k ≠ 0`), `h k → 0` and `∑ h k = ∞`, the step lengths (3.2.14) of
+[Nesterov, Theorem 3.2.2][Nesterov] in the variant
+`ConvexAnalysis.exists_projectedSubgradient_le_of_mul_norm_eq`: for every `y ∈ C` and `ε > 0`
+some iterate has `f (x k) - f y < ε`. -/
+theorem exists_projectedSubgradient_lt_of_mul_norm_eq_of_tendsto_zero (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    {h : ℕ → ℝ} (hh0 : ∀ k, 0 ≤ h k) (hh : ∀ k, u k ≠ 0 → t k * ‖u k‖ = h k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (h0 : Tendsto h atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, h k) atTop atTop) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε := by
+  have hdiv := tendsto_sum_sq_div_sum_of_tendsto_zero hh0 h0 hsum
+  have h1 : Tendsto (fun N ↦ G * ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, h k)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hsum.const_mul_atTop two_pos)
+  have h2 : Tendsto (fun N ↦ G / 2 * ((∑ k ∈ range N, h k ^ 2) / ∑ k ∈ range N, h k))
+      atTop (𝓝 0) := by
+    simpa using hdiv.const_mul (G / 2)
+  obtain ⟨N, hN1, hN2, hN3⟩ := ((h1.eventually (gt_mem_nhds (half_pos hε))).and
+    ((h2.eventually (gt_mem_nhds (half_pos hε))).and (hsum.eventually_gt_atTop 0))).exists
+  obtain ⟨k, -, hk⟩ := exists_projectedSubgradient_le_of_mul_norm_eq hC hu hx ht hh hG hy hN3
+  refine ⟨k, hk.trans_lt ?_⟩
+  have e : G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) =
+      G * ‖x 0 - y‖ ^ 2 / (2 * ∑ k ∈ range N, h k) +
+        G / 2 * ((∑ k ∈ range N, h k ^ 2) / ∑ k ∈ range N, h k) := by
+    field_simp
+  rw [e]
+  linarith
+
+end Method
+
+section Unconstrained
+
+/-! ### The subgradient method: the case `C = H`
+
+The unconstrained method `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)` is the projected
+method for `C = H`, so its results are those of the previous section with `C = univ`. -/
+
+variable {f : H → ℝ} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ}
+
+private theorem hasSubgradientAt_univ_of_forall
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k)) (k : ℕ) :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator univ) (u k) (x k) :=
+  hasSubgradientAt_coe_add_convexIndicator_univ_iff.2 (hu k)
+
+private theorem isProxAt_univ_of_forall (hx : ∀ k, x (k + 1) = x k - t k • u k) (k : ℕ) :
+    IsProxAt (convexIndicator univ) (x (k + 1)) (x k - t k • u k) :=
+  hx k ▸ isProxAt_convexIndicator_univ _
+
+/-- The **basic inequality of the subgradient method** with the subgradient norms: for
+`x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)` and `t k ≥ 0`,
+`2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + ∑_{k < N} t k² ‖u k‖²` for every `y`
+([Beck, Lemma 8.24][Beck] before bounding `‖u k‖`; the case `C = H` of
+`ConvexAnalysis.projectedSubgradient_le_of_norm`). -/
+theorem subgradientMethod_le_of_norm
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (y : H) (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤
+      ‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 :=
+  projectedSubgradient_le_of_norm convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht (mem_univ y) N
+
+/-- **Subgradient method** [Beck, Lemma 8.24][Beck] (there with a constraint set and a
+minimizer `y`, `ConvexAnalysis.projectedSubgradient_le`): for `x (k + 1) = x k - t k • u k` with
+`u k ∈ ∂f (x k)`, `‖u k‖ ≤ G` and `t k ≥ 0`,
+`2 ∑_{k < N} t k (f (x k) - f y) ≤ ‖x 0 - y‖² + G² ∑_{k < N} t k²` for every `y`. -/
+theorem subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (N : ℕ) :
+    2 * ∑ k ∈ range N, t k * (f (x k) - f y) ≤ ‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2 :=
+  projectedSubgradient_le convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hG (mem_univ y) N
+
+/-- The best iterate of the subgradient method: some `k < N` has
+`f (x k) - f y ≤ (‖x 0 - y‖² + G² ∑ t k²) / (2 ∑ t k)`. -/
+theorem exists_subgradientMethod_le (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    {N : ℕ} (htN : 0 < ∑ k ∈ range N, t k) :
+    ∃ k < N, f (x k) - f y ≤
+      (‖x 0 - y‖ ^ 2 + G ^ 2 * ∑ k ∈ range N, t k ^ 2) / (2 * ∑ k ∈ range N, t k) :=
+  exists_projectedSubgradient_le convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hG (mem_univ y) htN
+
+/-- The subgradient method with a **constant step** `τ > 0`: some `k < N`, `N > 0`, has
+`f (x k) - f y ≤ ‖x 0 - y‖² / (2 τ N) + G² τ / 2`. -/
+theorem exists_subgradientMethod_le_of_const
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k)) {τ : ℝ} (hτ : 0 < τ)
+    (hx : ∀ k, x (k + 1) = x k - τ • u k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ ‖x 0 - y‖ ^ 2 / (2 * τ * N) + G ^ 2 * τ / 2 :=
+  exists_projectedSubgradient_le_of_const convex_univ (hasSubgradientAt_univ_of_forall hu) hτ
+    (isProxAt_univ_of_forall (t := fun _ ↦ τ) hx) hG (mem_univ y) hN
+
+/-- **Convergence of the subgradient method** [Beck, Theorem 8.25][Beck], the unconstrained case
+(`C = H`): if `∑ t k = ∞` and `∑_{k < N} t k² / ∑_{k < N} t k → 0`, then for every `y` and
+`ε > 0` some iterate has `f (x k) - f y < ε`; for a minimizer `y` the best value converges to the
+minimum (`ConvexAnalysis.subgradientMethod_tendsto_inf'_of_tendsto_div`). [Beck] assumes
+positive steps, which give `∑ t k = ∞`
+(`ConvexAnalysis.exists_subgradientMethod_lt_of_tendsto_div_of_pos`); here steps may vanish. -/
+theorem exists_subgradientMethod_lt_of_tendsto_div
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_tendsto_div convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hsum hdiv hε
+
+/-- **Convergence of the subgradient method** under the hypotheses of
+[Beck, Theorem 8.25][Beck], the unconstrained case (`C = H`): steps `t k ≥ 0`, not all `0` (Beck:
+all positive), with `∑_{k < N} t k² / ∑_{k < N} t k → 0`; then for every `y` and `ε > 0` some
+iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_tendsto_div_of_pos
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (htk : ∃ k, 0 < t k)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_tendsto_div_of_pos convex_univ
+    (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) htk
+    hdiv hε
+
+/-- **The best value of the subgradient method converges to the minimum**
+[Beck, Theorem 8.25][Beck], the unconstrained case (`C = H`): if `∑ t k = ∞` and
+`∑_{k < N} t k² / ∑_{k < N} t k → 0`, then for a minimizer `y` of `f`,
+`min_{k ≤ N} f (x k) → f y`. -/
+theorem subgradientMethod_tendsto_inf'_of_tendsto_div
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
+    (hy : IsMinOn f univ y) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+      (𝓝 (f y)) :=
+  projectedSubgradient_tendsto_inf'_of_tendsto_div convex_univ
+    (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hy hsum
+    hdiv
+
+/-- The subgradient method with **steps `t k → 0` and `∑ t k = ∞`** [Beck, Theorem 8.25][Beck],
+the unconstrained case (`C = H`), whose condition (8.28) these steps satisfy
+(`ConvexAnalysis.tendsto_sum_sq_div_sum_of_tendsto_zero`): for every `y` and `ε > 0` some
+iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (h0 : Tendsto t atTop (𝓝 0)) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_tendsto_zero convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hG (mem_univ y) h0 hsum hε
+
+/-- **The best value of the subgradient method converges to the minimum** for steps `t k → 0`,
+`∑ t k = ∞` [Beck, Theorem 8.25][Beck], the unconstrained case (`C = H`): for a minimizer `y` of
+`f`, `min_{k ≤ N} f (x k) → f y`. -/
+theorem subgradientMethod_tendsto_inf'_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
+    (hy : IsMinOn f univ y) (h0 : Tendsto t atTop (𝓝 0))
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
+    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+      (𝓝 (f y)) :=
+  projectedSubgradient_tendsto_inf'_of_tendsto_zero convex_univ
+    (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hy h0
+    hsum
+
+/-- The subgradient method with **diminishing steps**: if `∑ t k = ∞` and `∑ t k² < ∞`, then for
+every `y` and `ε > 0` some iterate has `f (x k) - f y < ε`. For a minimizer `y` this says that the
+best value converges to the minimum. Square-summable steps tend to `0`, so this is a case of
+`ConvexAnalysis.exists_subgradientMethod_lt_of_tendsto_zero`. -/
+theorem exists_subgradientMethod_lt_of_diminishing
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
+    {C : ℝ} (hsq : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ C) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_diminishing convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hsum hsq hε
+
+/-- The subgradient method with **normalized steps**, a variant of
+[Nesterov, Theorem 3.2.2][Nesterov]: for `x (k + 1) = x k - t k • u k` with `u k ∈ ∂f (x k)`,
+`‖u k‖ ≤ G`, `t k ≥ 0` and step lengths `h k` with `t k ‖u k‖ = h k` whenever `u k ≠ 0`, some
+`k < N` has `f (x k) - f y ≤ G (‖x 0 - y‖² + ∑_{k < N} h k²) / (2 ∑_{k < N} h k)`, for every `y`
+and `N` with `∑_{k < N} h k > 0`. If `u k = 0`, then `x k` is a minimizer and the bound holds at
+`k`. [Nesterov] takes `t k = h k / ‖u k‖`, a constraint set and, for `G`, the Lipschitz constant
+of `f` on a ball `B(x⋆, R)` around a minimizer with `R ≥ ‖x 0 - x⋆‖`; here `G` bounds the
+subgradients along the iterates. -/
+theorem exists_subgradientMethod_le_of_mul_norm_eq
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {h : ℕ → ℝ}
+    (hh : ∀ k, u k ≠ 0 → t k * ‖u k‖ = h k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ}
+    (hN : 0 < ∑ k ∈ range N, h k) :
+    ∃ k < N, f (x k) - f y ≤
+      G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) :=
+  exists_projectedSubgradient_le_of_mul_norm_eq convex_univ (hasSubgradientAt_univ_of_forall hu)
+    (isProxAt_univ_of_forall hx) ht hh hG (mem_univ y) hN
+
+/-- The subgradient method with **steps of fixed length** `t k ‖u k‖ = s > 0` whenever
+`u k ≠ 0` (so `‖x (k + 1) - x k‖ = s` until a minimizer is reached; the case `h k = s` of the
+variant `ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq` of
+[Nesterov, Theorem 3.2.2][Nesterov]): some `k < N`, `N > 0`, has
+`f (x k) - f y ≤ G ‖x 0 - y‖² / (2 N s) + G s / 2`. -/
+theorem exists_subgradientMethod_le_of_mul_norm_eq_const
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {s : ℝ} (hs : 0 < s)
+    (hts : ∀ k, u k ≠ 0 → t k * ‖u k‖ = s) (hG : ∀ k, ‖u k‖ ≤ G) (y : H) {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ G * ‖x 0 - y‖ ^ 2 / (2 * N * s) + G * s / 2 :=
+  exists_projectedSubgradient_le_of_mul_norm_eq_const convex_univ
+    (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hs hts hG (mem_univ y) hN
+
+/-- The subgradient method with **normalized steps** `t k ‖u k‖ = h k` (whenever `u k ≠ 0`),
+`h k → 0` and `∑ h k = ∞`, the step lengths (3.2.14) of [Nesterov, Theorem 3.2.2][Nesterov] in the
+variant `ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq`: for every `y` and `ε > 0`
+some iterate has `f (x k) - f y < ε`. -/
+theorem exists_subgradientMethod_lt_of_mul_norm_eq_of_tendsto_zero
+    (hu : ∀ k, HasSubgradientAt (fun y ↦ (f y : EReal)) (u k) (x k))
+    (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) {h : ℕ → ℝ}
+    (hh0 : ∀ k, 0 ≤ h k) (hh : ∀ k, u k ≠ 0 → t k * ‖u k‖ = h k) (hG : ∀ k, ‖u k‖ ≤ G) (y : H)
+    (h0 : Tendsto h atTop (𝓝 0)) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, h k) atTop atTop)
+    {ε : ℝ} (hε : 0 < ε) : ∃ k, f (x k) - f y < ε :=
+  exists_projectedSubgradient_lt_of_mul_norm_eq_of_tendsto_zero convex_univ
+    (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hh0 hh hG (mem_univ y) h0
+    hsum hε
+
+end Unconstrained
+
+section Polyak
+
+/-! ### Polyak's step size -/
+
+variable {f : H → ℝ} {C : Set H} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ} {xs : H}
+
+/-- **One step with Polyak's step size** (the step after (8.14) in the proof of
+[Beck, Theorem 8.13][Beck]): for `t k = (f (x k) - f x⋆) / ‖u k‖²` whenever `u k ≠ 0`, with `x⋆` a
+minimizer of `f` on `C`, `‖x (k + 1) - z‖² ≤ ‖x k - z‖² - (f (x k) - f x⋆)² / ‖u k‖²` for every
+`z ∈ C` with `f z ≤ f x⋆`, that is for every minimizer `z` on `C`. If `u k = 0`, the step `t k` is
+arbitrary, `x (k + 1) = x k`, and the bound reads `‖x k - z‖² ≤ ‖x k - z‖²` (division by `0` is
+`0`); [Beck] takes `t k = 1` there. -/
+theorem projectedSubgradient_polyak_norm_sub_sq_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hmin : IsMinOn f C xs) (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (k : ℕ)
+    {z : H} (hz : z ∈ C) (hzs : f z ≤ f xs) :
+    ‖x (k + 1) - z‖ ^ 2 ≤ ‖x k - z‖ ^ 2 - (f (x k) - f xs) ^ 2 / ‖u k‖ ^ 2 := by
+  have hxk := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+  have hd : 0 ≤ f (x k) - f xs := sub_nonneg.2 (hmin hxk)
+  by_cases hu0 : u k = 0
+  · have h := hx k
+    rw [hu0, smul_zero, sub_zero] at h
+    rw [h.eq_of_mem hxk, hu0, norm_zero]
+    simp
+  · have hn : 0 < ‖u k‖ ^ 2 := by positivity
+    have htk : 0 ≤ t k := by rw [ht k hu0]; positivity
+    have h := projectedSubgradient_norm_sub_sq_le hC (hu k) (hx k) htk hz
+    rw [ht k hu0] at h
+    have h2 : (f (x k) - f xs) ^ 2 / ‖u k‖ ^ 2 ≤
+        (f (x k) - f xs) / ‖u k‖ ^ 2 * (f (x k) - f z) := by
+      rw [sq, mul_div_right_comm]
+      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    have e1 : ((f (x k) - f xs) / ‖u k‖ ^ 2) ^ 2 * ‖u k‖ ^ 2 =
+        (f (x k) - f xs) ^ 2 / ‖u k‖ ^ 2 := by
+      field_simp
+    linarith
+
+/-- **Polyak's step size**, the decrease (8.15) of [Beck, Theorem 8.13][Beck]: if `‖u k‖ ≤ G`,
+then `(f (x k) - f x⋆)² ≤ G² (‖x k - z‖² - ‖x (k + 1) - z‖²)` for every minimizer `z` of `f` on
+`C` ([Beck] with `G = L_f`; by [Beck, Remark 8.14][Beck] a bound along the iterates suffices). -/
+theorem projectedSubgradient_polyak_sq_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G) (k : ℕ)
+    {z : H} (hz : z ∈ C) (hzs : f z ≤ f xs) :
+    (f (x k) - f xs) ^ 2 ≤ G ^ 2 * (‖x k - z‖ ^ 2 - ‖x (k + 1) - z‖ ^ 2) := by
+  have h := projectedSubgradient_polyak_norm_sub_sq_le hC hu hx hmin ht k hz hzs
+  have hD : 0 ≤ ‖x k - z‖ ^ 2 - ‖x (k + 1) - z‖ ^ 2 := by
+    have : 0 ≤ (f (x k) - f xs) ^ 2 / ‖u k‖ ^ 2 := by positivity
+    linarith
+  by_cases hu0 : u k = 0
+  · have h1 := sub_le_inner_of_hasSubgradientAt_coe_add_convexIndicator (hu k) hxs
+    rw [hu0, inner_zero_left] at h1
+    have h2 : f xs ≤ f (x k) :=
+      hmin (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+    rw [show f (x k) - f xs = 0 by linarith]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+    positivity
+  · have hn : 0 < ‖u k‖ ^ 2 := by positivity
+    have h3 : (f (x k) - f xs) ^ 2 ≤ (‖x k - z‖ ^ 2 - ‖x (k + 1) - z‖ ^ 2) * ‖u k‖ ^ 2 := by
+      rw [← div_le_iff₀ hn]
+      linarith
+    have h4 : ‖u k‖ ^ 2 ≤ G ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hG k) 2
+    nlinarith [mul_le_mul_of_nonneg_left h4 hD]
+
+/-- **Fejér monotonicity under Polyak's step size** [Beck, Theorem 8.13 (a)][Beck]: the iterates
+are Fejér monotone with respect to the set of minimizers of `f` on `C`. -/
+theorem projectedSubgradient_polyak_fejerMonotone (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) :
+    FejerMonotone x {z ∈ C | IsMinOn f C z} := by
+  rintro z ⟨hz, hzmin⟩ k
+  have h := projectedSubgradient_polyak_norm_sub_sq_le hC hu hx hmin ht k hz (hzmin hxs)
+  have : 0 ≤ (f (x k) - f xs) ^ 2 / ‖u k‖ ^ 2 := by positivity
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by linarith)
+
+/-- The sum (8.16) of [Beck, Theorem 8.13][Beck] under Polyak's step size:
+`∑_{k < N} (f (x k) - f x⋆)² ≤ G² ‖x 0 - z‖²` for every minimizer `z` of `f` on `C`. -/
+theorem projectedSubgradient_polyak_sum_sq_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G)
+    {z : H} (hz : z ∈ C) (hzs : f z ≤ f xs) (N : ℕ) :
+    ∑ k ∈ range N, (f (x k) - f xs) ^ 2 ≤ G ^ 2 * ‖x 0 - z‖ ^ 2 := by
+  have h := sum_le_sum fun k (_ : k ∈ range N) ↦
+    projectedSubgradient_polyak_sq_le hC hu hx hxs hmin ht hG k hz hzs
+  rw [← mul_sum, sum_range_sub' (fun k ↦ ‖x k - z‖ ^ 2) N] at h
+  nlinarith [sq_nonneg G, sq_nonneg ‖x N - z‖, mul_nonneg (sq_nonneg G) (sq_nonneg ‖x N - z‖)]
+
+/-- **The values converge under Polyak's step size** [Beck, Theorem 8.13 (b)][Beck]:
+`f (x k) → f x⋆`. -/
+theorem projectedSubgradient_polyak_tendsto (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G) :
+    Tendsto (fun k ↦ f (x k)) atTop (𝓝 (f xs)) := by
+  have hs : Summable fun k ↦ ‖f (x k) - f xs‖ ^ 2 := by
+    simp only [Real.norm_eq_abs, sq_abs]
+    exact summable_of_sum_range_le (fun k ↦ sq_nonneg _)
+      (projectedSubgradient_polyak_sum_sq_le hC hu hx hxs hmin ht hG hxs le_rfl)
+  exact tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_summable_norm_sq hs)
+
+/-- **The rate of the best value under Polyak's step size** [Beck, Theorem 8.13 (c)][Beck]: for
+`N > 0` some `k < N` has `f (x k) - f x⋆ ≤ G d(x 0, X⋆) / √N`, where `X⋆` is the set of minimizers
+of `f` on `C` (Beck's `f_best^k - f_opt ≤ L_f d_{X⋆}(x 0) / √(k + 1)` with `N = k + 1`). -/
+theorem exists_projectedSubgradient_polyak_le (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G) {N : ℕ}
+    (hN : 0 < N) :
+    ∃ k < N, f (x k) - f xs ≤ G * Metric.infDist (x 0) {z ∈ C | IsMinOn f C z} / √N := by
+  obtain ⟨k, hk, hkmin⟩ := (range N).exists_min_image (fun k ↦ f (x k) - f xs)
+    ⟨0, mem_range.2 hN⟩
+  refine ⟨k, mem_range.1 hk, ?_⟩
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  have hm : 0 ≤ f (x k) - f xs :=
+    sub_nonneg.2 (hmin (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1)
+  have hsN : 0 < √(N : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hN)
+  -- `√N m ≤ G ‖x 0 - z‖` for every minimizer `z`
+  have key : ∀ z ∈ {z ∈ C | IsMinOn f C z}, √N * (f (x k) - f xs) ≤ G * ‖x 0 - z‖ := by
+    rintro z ⟨hz, hzmin⟩
+    have h1 := projectedSubgradient_polyak_sum_sq_le hC hu hx hxs hmin ht hG hz (hzmin hxs) N
+    have h2 : (N : ℝ) * (f (x k) - f xs) ^ 2 ≤ ∑ j ∈ range N, (f (x j) - f xs) ^ 2 := by
+      have := card_nsmul_le_sum (range N) (fun j ↦ (f (x j) - f xs) ^ 2) ((f (x k) - f xs) ^ 2)
+        fun j hj ↦ pow_le_pow_left₀ hm (hkmin j hj) 2
+      simpa using this
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+    rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
+    linarith
+  rw [le_div_iff₀ hsN, mul_comm]
+  by_contra hlt
+  push Not at hlt
+  rcases hG0.eq_or_lt with hG0' | hGpos
+  · have := key xs ⟨hxs, hmin⟩
+    rw [← hG0', zero_mul] at this hlt
+    linarith
+  · obtain ⟨z, hz, hdist⟩ := (Metric.infDist_lt_iff (s := {z ∈ C | IsMinOn f C z})
+      ⟨xs, hxs, hmin⟩).1 ((lt_div_iff₀' hGpos).2 hlt)
+    rw [dist_eq_norm] at hdist
+    have := key z hz
+    rw [lt_div_iff₀' hGpos] at hdist
+    linarith
+
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- If `(f + ι_C) z ≤ f x⋆`, then `z ∈ C` and `f z ≤ f x⋆`: the last step in identifying the
+cluster points of the iterates as minimizers. -/
+private theorem mem_and_le_of_coe_add_convexIndicator_le {z : H}
+    (h : ((fun y ↦ (f y : EReal)) + convexIndicator C) z ≤ ((f xs : ℝ) : EReal)) :
+    z ∈ C ∧ f z ≤ f xs := by
+  by_cases hz : z ∈ C
+  · refine ⟨hz, ?_⟩
+    simpa [convexIndicator_of_mem hz] using h
+  · simp [convexIndicator_of_notMem hz] at h
+
+/-- **Convergence of the iterates under Polyak's step size** [Beck, Theorem 8.17][Beck] in a
+proper space (in finite dimension): if `C` is closed and `f` is lower semicontinuous on `C`, the
+iterates converge to a minimizer of `f` on `C`. [Beck] assumes `f` convex and `C` in the interior
+of its domain, so that `f` is continuous on `C`; here no convexity is needed beyond the
+subgradients. -/
+theorem projectedSubgradient_polyak_exists_tendsto [ProperSpace H] (hC : Convex ℝ C)
+    (hCc : IsClosed C) (hf : LowerSemicontinuousOn f C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G) :
+    ∃ z ∈ C, IsMinOn f C z ∧ Tendsto x atTop (𝓝 z) := by
+  have hF := (lowerSemicontinuous_coe_add_convexIndicator_iff hCc).2 hf
+  have hval := projectedSubgradient_polyak_tendsto hC hu hx hxs hmin ht hG
+  have hxC k := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+  obtain ⟨z, ⟨hz, hzmin⟩, hlim⟩ :=
+    (projectedSubgradient_polyak_fejerMonotone hC hu hx hxs hmin ht).exists_tendsto
+      ⟨xs, hxs, hmin⟩ fun z φ hφ hxz ↦ by
+    have hle : ((fun y ↦ (f y : EReal)) + convexIndicator C) z ≤ ((f xs : ℝ) : EReal) := by
+      refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
+      have hev := hxz.eventually (hF z c hc)
+      have hlim' : Tendsto (fun k ↦ ((f (x (φ k)) : ℝ) : EReal)) atTop (𝓝 ((f xs : ℝ) : EReal)) :=
+        (continuous_coe_real_ereal.tendsto _).comp (hval.comp hφ.tendsto_atTop)
+      refine ge_of_tendsto hlim' (hev.mono fun k hk ↦ ?_)
+      simpa [convexIndicator_of_mem (hxC (φ k))] using hk.le
+    obtain ⟨hzC, hzle⟩ := mem_and_le_of_coe_add_convexIndicator_le hle
+    exact ⟨hzC, fun y hy ↦ hzle.trans (hmin hy)⟩
+  exact ⟨z, hz, hzmin, hlim⟩
+
+/-- **Weak convergence of the iterates under Polyak's step size** in a Hilbert space (the
+statement of [Beck, Theorem 8.17][Beck], there in finite dimension): if `C` is closed and `f` is
+convex and lower semicontinuous on `C`, the iterates converge weakly to a minimizer of `f` on `C`,
+by Fejér monotonicity ([BC, Theorem 5.5][BC]) and weak lower semicontinuity. -/
+theorem projectedSubgradient_polyak_exists_tendsto_toWeakSpace [CompleteSpace H]
+    (hCc : IsClosed C) (hfc : ConvexOn ℝ C f) (hf : LowerSemicontinuousOn f C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k))
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs)
+    (ht : ∀ k, u k ≠ 0 → t k = (f (x k) - f xs) / ‖u k‖ ^ 2) (hG : ∀ k, ‖u k‖ ≤ G) :
+    ∃ z ∈ C, IsMinOn f C z ∧
+      Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) atTop (𝓝 (toWeakSpace ℝ H z)) := by
+  have hF := (lowerSemicontinuous_coe_add_convexIndicator_iff hCc).2 hf
+  have hFc := convexFun_coe_add_convexIndicator_iff.2 hfc
+  have hval := projectedSubgradient_polyak_tendsto hfc.1 hu hx hxs hmin ht hG
+  have hxC k := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+  obtain ⟨z, ⟨hz, hzmin⟩, hlim⟩ :=
+    (projectedSubgradient_polyak_fejerMonotone hfc.1 hu hx hxs hmin ht).exists_tendsto_toWeakSpace
+      ⟨xs, hxs, hmin⟩ fun z φ hφ hxz ↦ by
+    have h1 := hFc.le_liminf_of_tendsto_toWeakSpace hF hxz
+    have e : (fun k ↦ ((fun y ↦ (f y : EReal)) + convexIndicator C) (x (φ k))) =
+        fun k ↦ ((f (x (φ k)) : ℝ) : EReal) := by
+      funext k
+      simp [convexIndicator_of_mem (hxC (φ k))]
+    have hlim' : Tendsto (fun k ↦ ((f (x (φ k)) : ℝ) : EReal)) atTop (𝓝 ((f xs : ℝ) : EReal)) :=
+      (continuous_coe_real_ereal.tendsto _).comp (hval.comp hφ.tendsto_atTop)
+    rw [e, hlim'.liminf_eq] at h1
+    obtain ⟨hzC, hzle⟩ := mem_and_le_of_coe_add_convexIndicator_le h1
+    exact ⟨hzC, fun y hy ↦ hzle.trans (hmin hy)⟩
+  exact ⟨z, hz, hzmin, hlim⟩
+
+end Polyak
+
+section Dynamic
+
+/-! ### Dynamic step sizes and ergodic averages -/
+
+variable {f : H → ℝ} {C : Set H} {x u : ℕ → H} {t : ℕ → ℝ} {G : ℝ} {y : H}
+
+/-- The **ergodic bound** of the projected subgradient method, (8.37) in the proof of
+[Beck, Theorem 8.28][Beck]: for `f` convex on `C`, the weighted average
+`x̄ = (∑_{k < N} t k)⁻¹ ∑_{k < N} t k x k` (`Finset.centerMass`) satisfies
+`f x̄ - f y ≤ (‖x 0 - y‖² + ∑_{k < N} t k² ‖u k‖²) / (2 ∑_{k < N} t k)` for every `y ∈ C`. -/
+theorem projectedSubgradient_centerMass_le_of_norm (hf : ConvexOn ℝ C f)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hy : y ∈ C) {N : ℕ} (hN : 0 < ∑ k ∈ range N, t k) :
+    f ((range N).centerMass t x) - f y ≤
+      (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2) / (2 * ∑ k ∈ range N, t k) := by
+  have hxC k := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+  have hJ : f ((range N).centerMass t x) ≤
+      (∑ k ∈ range N, t k)⁻¹ * ∑ k ∈ range N, t k * f (x k) :=
+    hf.map_centerMass_le (fun k _ ↦ ht k) hN (fun k _ ↦ hxC k)
+  have h1 := projectedSubgradient_le_of_norm hf.1 hu hx ht hy N
+  have e : ∑ k ∈ range N, t k * (f (x k) - f y) =
+      ∑ k ∈ range N, t k * f (x k) - (∑ k ∈ range N, t k) * f y := by
+    rw [sum_mul, ← sum_sub_distrib]
+    exact sum_congr rfl fun k _ ↦ by ring
+  rw [e] at h1
+  rw [le_div_iff₀ (by positivity)]
+  have h2 : (∑ k ∈ range N, t k) * f ((range N).centerMass t x) ≤ ∑ k ∈ range N, t k * f (x k) := by
+    calc (∑ k ∈ range N, t k) * f ((range N).centerMass t x)
+        ≤ (∑ k ∈ range N, t k) * ((∑ k ∈ range N, t k)⁻¹ * ∑ k ∈ range N, t k * f (x k)) :=
+          mul_le_mul_of_nonneg_left hJ hN.le
+      _ = ∑ k ∈ range N, t k * f (x k) := by field_simp
+  nlinarith
+
+/-- The step lengths `1 / √(k + 1)` of [Beck, Theorem 8.28][Beck] in the bound
+`G (D + ∑ h k²) / (2 ∑ h k)`: for `D, G ≥ 0` and `N > 0` it is at most
+`G (D + 1 + log N) / (2 √N)`, by `∑_{k < N} 1 / (k + 1) ≤ 1 + log N` and
+`∑_{k < N} 1 / √(k + 1) ≥ √N` ([Beck, Lemma 8.27 (a)][Beck], here also for `N = 1`). -/
+theorem mul_add_sum_div_le_of_inv_sqrt {D : ℝ} (hD : 0 ≤ D) (hG : 0 ≤ G) {N : ℕ} (hN : 0 < N) :
+    G * (D + ∑ k ∈ range N, (1 / √((k : ℝ) + 1)) ^ 2) /
+        (2 * ∑ k ∈ range N, 1 / √((k : ℝ) + 1)) ≤
+      G * (D + 1 + Real.log N) / (2 * √N) := by
+  have hsq : ∑ k ∈ range N, (1 / √((k : ℝ) + 1)) ^ 2 ≤ 1 + Real.log N := by
+    have e : ∑ k ∈ range N, (1 / √((k : ℝ) + 1)) ^ 2 = (harmonic N : ℝ) := by
+      rw [harmonic, Rat.cast_sum]
+      refine sum_congr rfl fun k _ ↦ ?_
+      rw [div_pow, Real.sq_sqrt (by positivity)]
+      push_cast
+      ring
+    rw [e]
+    exact harmonic_le_one_add_log N
+  have hsqrt : √(N : ℝ) ≤ ∑ k ∈ range N, 1 / √((k : ℝ) + 1) := by
+    have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+    have h1 : ∀ k ∈ range N, 1 / √(N : ℝ) ≤ 1 / √((k : ℝ) + 1) := fun k hk ↦ by
+      have : (k : ℝ) + 1 ≤ N := by exact_mod_cast mem_range.1 hk
+      exact one_div_le_one_div_of_le (by positivity) (Real.sqrt_le_sqrt this)
+    have := card_nsmul_le_sum (range N) _ _ h1
+    rw [card_range, nsmul_eq_mul] at this
+    calc √(N : ℝ) = N * (1 / √(N : ℝ)) := by
+          field_simp
+          rw [Real.sq_sqrt hN'.le]
+      _ ≤ _ := this
+  have hpos : 0 < √(N : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hN)
+  have hlog : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN)
+  refine div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left (by linarith) hG) (by positivity)
+    (by linarith)
+
+/-- **The `O(log k / √k)` rate with dynamic steps** [Beck, Theorem 8.28 (a)][Beck]: with steps
+`t k = 1 / (‖u k‖ √(k + 1))` whenever `u k ≠ 0`, some `k < N`, `N > 0`, has
+`f (x k) - f y ≤ G (‖x 0 - y‖² + 1 + log N) / (2 √N)`, for every `y ∈ C`. [Beck] takes
+`t k = 1 / L_f` when `u k = 0`; any `t k ≥ 0` is allowed here. -/
+theorem exists_projectedSubgradient_le_of_mul_norm_eq_inv_sqrt (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hh : ∀ k : ℕ, u k ≠ 0 → t k * ‖u k‖ = 1 / √(k + 1)) (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C)
+    {N : ℕ} (hN : 0 < N) :
+    ∃ k < N, f (x k) - f y ≤ G * (‖x 0 - y‖ ^ 2 + 1 + Real.log N) / (2 * √N) := by
+  have hpos : 0 < ∑ k ∈ range N, 1 / √((k : ℝ) + 1) :=
+    sum_pos (fun k _ ↦ by positivity) ⟨0, mem_range.2 hN⟩
+  obtain ⟨k, hk, h⟩ := exists_projectedSubgradient_le_of_mul_norm_eq hC hu hx ht hh hG hy hpos
+  exact ⟨k, hk, h.trans
+    (mul_add_sum_div_le_of_inv_sqrt (sq_nonneg _) ((norm_nonneg _).trans (hG 0)) hN)⟩
+
+/-- The **ergodic bound with normalized steps**: for `f` convex on `C`, steps with
+`t k ‖u k‖ = h k` whenever `u k ≠ 0` and `h k ≤ G t k` whenever `u k = 0`, the weighted average
+`x̄ = (∑_{k < N} t k)⁻¹ ∑_{k < N} t k x k` satisfies
+`f x̄ - f y ≤ G (‖x 0 - y‖² + ∑_{k < N} h k²) / (2 ∑_{k < N} h k)` for every `y ∈ C` (from the
+proof of [Beck, Theorem 8.28 (b)][Beck]). -/
+theorem projectedSubgradient_centerMass_le_of_mul_norm_eq (hf : ConvexOn ℝ C f)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    {h : ℕ → ℝ} (hh : ∀ k, u k ≠ 0 → t k * ‖u k‖ = h k) (hh0 : ∀ k, u k = 0 → h k ≤ G * t k)
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) {N : ℕ} (hN : 0 < ∑ k ∈ range N, h k) :
+    f ((range N).centerMass t x) - f y ≤
+      G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) / (2 * ∑ k ∈ range N, h k) := by
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  have hhG : ∀ k, h k ≤ G * t k := fun k ↦ by
+    by_cases hu0 : u k = 0
+    · exact hh0 k hu0
+    · rw [← hh k hu0, mul_comm G]
+      exact mul_le_mul_of_nonneg_left (hG k) (ht k)
+  have hsum : ∑ k ∈ range N, h k ≤ G * ∑ k ∈ range N, t k := by
+    rw [mul_sum]
+    exact sum_le_sum fun k _ ↦ hhG k
+  have htN : 0 < ∑ k ∈ range N, t k := by
+    by_contra hle
+    push Not at hle
+    nlinarith [mul_le_mul_of_nonneg_left hle hG0]
+  have hsq : ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 ≤ ∑ k ∈ range N, h k ^ 2 := by
+    refine sum_le_sum fun k _ ↦ ?_
+    by_cases hu0 : u k = 0
+    · simp [hu0, sq_nonneg]
+    · rw [← hh k hu0, mul_pow]
+  refine (projectedSubgradient_centerMass_le_of_norm hf hu hx ht hy htN).trans ?_
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have hD : 0 ≤ ‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 :=
+    add_nonneg (sq_nonneg _) (sum_nonneg fun k _ ↦ by positivity)
+  calc (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2) * (2 * ∑ k ∈ range N, h k)
+      ≤ (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) * (2 * (G * ∑ k ∈ range N, t k)) :=
+        mul_le_mul (by linarith) (by linarith) (by positivity) (by linarith)
+    _ = G * (‖x 0 - y‖ ^ 2 + ∑ k ∈ range N, h k ^ 2) * (2 * ∑ k ∈ range N, t k) := by ring
+
+/-- **The ergodic `O(log k / √k)` rate with dynamic steps** [Beck, Theorem 8.28 (b)][Beck]: for
+`f` convex on `C` and steps `t k = 1 / (‖u k‖ √(k + 1))` whenever `u k ≠ 0` and
+`t k ≥ 1 / (G √(k + 1))` whenever `u k = 0` ([Beck]: `t k = 1 / L_f`), the weighted average
+`x̄ = (∑_{k < N} t k)⁻¹ ∑_{k < N} t k x k` satisfies
+`f x̄ - f y ≤ G (‖x 0 - y‖² + 1 + log N) / (2 √N)` for `N > 0` and every `y ∈ C`. -/
+theorem projectedSubgradient_centerMass_le_of_mul_norm_eq_inv_sqrt (hf : ConvexOn ℝ C f)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hh : ∀ k : ℕ, u k ≠ 0 → t k * ‖u k‖ = 1 / √(k + 1))
+    (hh0 : ∀ k : ℕ, u k = 0 → 1 / √(k + 1) ≤ G * t k) (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C)
+    {N : ℕ} (hN : 0 < N) :
+    f ((range N).centerMass t x) - f y ≤ G * (‖x 0 - y‖ ^ 2 + 1 + Real.log N) / (2 * √N) := by
+  have hpos : 0 < ∑ k ∈ range N, 1 / √((k : ℝ) + 1) :=
+    sum_pos (fun k _ ↦ by positivity) ⟨0, mem_range.2 hN⟩
+  exact (projectedSubgradient_centerMass_le_of_mul_norm_eq hf hu hx ht hh hh0 hG hy hpos).trans
+    (mul_add_sum_div_le_of_inv_sqrt (sq_nonneg _) ((norm_nonneg _).trans (hG 0)) hN)
+
+end Dynamic
+
+section StronglyConvex
+
+/-! ### The strongly convex case -/
+
+variable {f : H → ℝ} {C : Set H} {x u : ℕ → H} {G σ : ℝ} {y xs : H}
+
+/-- **Quadratic growth** at a minimizer of a `σ`-strongly convex function on `C`:
+`σ / 2 ‖x - x⋆‖² ≤ f x - f x⋆` for `x ∈ C` ([Beck, Theorem 5.25 (b)][Beck], there for `f + δ_C`). -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn (hf : StrongConvexOn C σ f)
+    (hxs : xs ∈ C) (hmin : IsMinOn f C xs) {z : H} (hz : z ∈ C) :
+    σ / 2 * ‖z - xs‖ ^ 2 ≤ f z - f xs := by
+  have h := StrongConvexOn.sub_add_le_inner_of_hasSubgradientAt hf
+    (hasSubgradientAt_coe_add_convexIndicator_zero_iff.2 ⟨hxs, hmin⟩) hz
+  rw [inner_zero_left, norm_sub_rev] at h
+  linarith
+
+/-- The sum `∑_{n < N} n = N (N - 1) / 2` in `ℝ`. -/
+private theorem sum_range_natCast (N : ℕ) : ∑ n ∈ range N, (n : ℝ) = N * (N - 1) / 2 := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_range_succ, ih]
+    push_cast
+    ring
+
+/-- From `σ / 2 d² ≤ 2 G² / (σ (k + 1))` to `d ≤ 2 G / (σ √(k + 1))`. -/
+private theorem le_div_sqrt_of_mul_sq_le {d : ℝ} (hd : 0 ≤ d) (hG : 0 ≤ G) (hσ : 0 < σ) {k : ℕ}
+    (h : σ / 2 * d ^ 2 ≤ 2 * G ^ 2 / (σ * (k + 1))) : d ≤ 2 * G / (σ * √(k + 1)) := by
+  refine (pow_le_pow_iff_left₀ hd (by positivity) two_ne_zero).1 ?_
+  rw [div_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity), le_div_iff₀ (by positivity)]
+  rw [le_div_iff₀ (by positivity)] at h
+  linarith
+
+/-- With steps `t k = 2 / (σ (k + 1))` every iterate satisfies `f (x k) - f y ≤ G² / (2 σ)`, from
+the strong subgradient inequality alone. -/
+private theorem sub_le_of_strongConvexOn (hf : StrongConvexOn C σ f) (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (k : ℕ) : f (x k) - f y ≤ G ^ 2 / (2 * σ) := by
+  have h := StrongConvexOn.sub_add_le_inner_of_hasSubgradientAt hf (hu k) hy
+  have h1 := (real_inner_le_norm (u k) (x k - y)).trans
+    (mul_le_mul_of_nonneg_right (hG k) (norm_nonneg _))
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (σ * ‖x k - y‖ - G)]
+
+/-- The **weighted sum (8.49) for a strongly convex function** [Beck, Theorem 8.31][Beck]: for `f`
+`σ`-strongly convex on `C`, `σ > 0`, and steps `t k = 2 / (σ (k + 1))`,
+`∑_{n ≤ k} n (f (x n) - f y) + σ k (k + 1) / 4 ‖x (k + 1) - y‖² ≤ G² k / σ` for every `y ∈ C`. -/
+theorem projectedSubgradient_sum_mul_le_of_strongConvexOn (hf : StrongConvexOn C σ f)
+    (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k : ℕ, IsProxAt (convexIndicator C) (x (k + 1)) (x k - (2 / (σ * (k + 1))) • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (k : ℕ) :
+    ∑ n ∈ range (k + 1), n * (f (x n) - f y) + σ * k * (k + 1) / 4 * ‖x (k + 1) - y‖ ^ 2 ≤
+      G ^ 2 * k / σ := by
+  set b : ℕ → ℝ := fun n ↦ σ * n * (n - 1) / 4 * ‖x n - y‖ ^ 2 with hb
+  have hstep : ∀ n : ℕ,
+      (n : ℝ) * (f (x n) - f y) ≤ b n - b (n + 1) + G ^ 2 / σ * (n / (n + 1)) := by
+    intro n
+    set T : ℝ := 2 / (σ * (n + 1)) with hT
+    have hT0 : 0 ≤ T := by positivity
+    have h := projectedSubgradient_norm_sub_sq_le_of_strongConvexOn hf (hu n) (hx n) hT0 hy
+    have hc : 0 ≤ σ * n * (n + 1) / 4 := by positivity
+    have h' := mul_le_mul_of_nonneg_left h hc
+    have key : σ * n * (n + 1) / 4 * ((1 - σ * T) * ‖x n - y‖ ^ 2 - 2 * T * (f (x n) - f y) +
+          T ^ 2 * ‖u n‖ ^ 2) = (σ * n * (n + 1) / 4 * (1 - σ * T)) * ‖x n - y‖ ^ 2 -
+          (σ * n * (n + 1) / 4 * (2 * T)) * (f (x n) - f y) +
+          (σ * n * (n + 1) / 4 * T ^ 2) * ‖u n‖ ^ 2 := by ring
+    have e1 : σ * n * (n + 1) / 4 * (1 - σ * T) = σ * n * (n - 1) / 4 := by
+      rw [hT]; field_simp; ring
+    have e2 : σ * n * (n + 1) / 4 * (2 * T) = n := by rw [hT]; field_simp; ring
+    have e3 : σ * n * (n + 1) / 4 * T ^ 2 = n / (σ * (n + 1)) := by
+      rw [hT]; field_simp; ring
+    rw [key, e1, e2, e3] at h'
+    have hg : ‖u n‖ ^ 2 ≤ G ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hG n) 2
+    have hnn : 0 ≤ (n : ℝ) / (σ * (n + 1)) := by positivity
+    have e4 : G ^ 2 / σ * (n / (n + 1)) = n / (σ * (n + 1)) * G ^ 2 := by field_simp
+    have e5 : b (n + 1) = σ * n * (n + 1) / 4 * ‖x (n + 1) - y‖ ^ 2 := by
+      simp only [hb]; push_cast; ring
+    rw [e5, e4]
+    simp only [hb]
+    nlinarith [mul_le_mul_of_nonneg_left hg hnn]
+  have hfrac : ∀ k : ℕ, ∑ n ∈ range (k + 1), (n : ℝ) / (n + 1) ≤ k := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [sum_range_succ]
+      push_cast
+      have : ((k : ℝ) + 1) / (k + 1 + 1) ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+      linarith
+  have h := sum_le_sum fun n (_ : n ∈ range (k + 1)) ↦ hstep n
+  rw [sum_add_distrib, sum_range_sub' b, ← mul_sum] at h
+  have hb0 : b 0 = 0 := by simp [hb]
+  have hbk : b (k + 1) = σ * k * (k + 1) / 4 * ‖x (k + 1) - y‖ ^ 2 := by
+    simp only [hb]; push_cast; ring
+  have := mul_le_mul_of_nonneg_left (hfrac k) (by positivity : (0 : ℝ) ≤ G ^ 2 / σ)
+  rw [hb0, hbk] at h
+  have e : G ^ 2 / σ * k = G ^ 2 * k / σ := by ring
+  linarith
+
+/-- **The `O(1 / k)` rate of the best value for a strongly convex function**
+[Beck, Theorem 8.31 (a)][Beck], (8.44): for `f` `σ`-strongly convex on `C`, `σ > 0`, steps
+`t k = 2 / (σ (k + 1))` and `‖u k‖ ≤ G`, some `n ≤ k` has
+`f (x n) - f y ≤ 2 G² / (σ (k + 1))`, for every `y ∈ C`. -/
+theorem exists_projectedSubgradient_le_of_strongConvexOn (hf : StrongConvexOn C σ f)
+    (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k : ℕ, IsProxAt (convexIndicator C) (x (k + 1)) (x k - (2 / (σ * (k + 1))) • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (k : ℕ) :
+    ∃ n ≤ k, f (x n) - f y ≤ 2 * G ^ 2 / (σ * (k + 1)) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · refine ⟨0, le_rfl, (sub_le_of_strongConvexOn hf hσ hu hG hy 0).trans ?_⟩
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    push_cast
+    nlinarith [mul_nonneg (sq_nonneg G) hσ.le]
+  have hsum : ∑ n ∈ range (k + 1), (n : ℝ) = (k + 1) * k / 2 := by
+    rw [sum_range_natCast]; push_cast; ring
+  have hpos : 0 < ∑ n ∈ range (k + 1), (n : ℝ) := by
+    rw [hsum]; have : (0 : ℝ) < k := by exact_mod_cast hk
+    positivity
+  have h := projectedSubgradient_sum_mul_le_of_strongConvexOn hf hσ hu hx hG hy k
+  have h2 : 2 * ∑ n ∈ range (k + 1), (n : ℝ) * (f (x n) - f y) ≤ 2 * (G ^ 2 * k / σ) := by
+    have : 0 ≤ σ * k * (k + 1) / 4 * ‖x (k + 1) - y‖ ^ 2 := by positivity
+    linarith
+  obtain ⟨n, hn, hle⟩ := exists_le_div_of_two_mul_sum_mul_le (t := fun n ↦ (n : ℝ))
+    (e := fun n ↦ f (x n) - f y) (fun n ↦ Nat.cast_nonneg n) hpos h2
+  refine ⟨n, Nat.lt_succ_iff.1 hn, hle.trans (le_of_eq ?_)⟩
+  rw [hsum]
+  have : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
+  field_simp
+
+/-- **The `O(1 / √k)` distance of the best iterate to the minimizer for a strongly convex
+function** [Beck, Theorem 8.31 (a)][Beck], (8.44) and (8.45): under the hypotheses of
+`ConvexAnalysis.exists_projectedSubgradient_le_of_strongConvexOn`, for the minimizer `x⋆` of `f`
+on `C` some `n ≤ k` has `f (x n) - f x⋆ ≤ 2 G² / (σ (k + 1))` and
+`‖x n - x⋆‖ ≤ 2 G / (σ √(k + 1))`. -/
+theorem exists_projectedSubgradient_le_and_norm_sub_le_of_strongConvexOn
+    (hf : StrongConvexOn C σ f) (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k : ℕ, IsProxAt (convexIndicator C) (x (k + 1)) (x k - (2 / (σ * (k + 1))) • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hxs : xs ∈ C) (hmin : IsMinOn f C xs) (k : ℕ) :
+    ∃ n ≤ k, f (x n) - f xs ≤ 2 * G ^ 2 / (σ * (k + 1)) ∧
+      ‖x n - xs‖ ≤ 2 * G / (σ * √(k + 1)) := by
+  obtain ⟨n, hn, hle⟩ := exists_projectedSubgradient_le_of_strongConvexOn hf hσ hu hx hG hxs k
+  have hq := StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn hf hxs hmin
+    (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu n)).1
+  exact ⟨n, hn, hle, le_div_sqrt_of_mul_sq_le (norm_nonneg _) ((norm_nonneg _).trans (hG 0)) hσ
+    (hq.trans hle)⟩
+
+/-- **The ergodic `O(1 / k)` rate for a strongly convex function** [Beck, Theorem 8.31 (b)][Beck],
+(8.46): under the hypotheses of `ConvexAnalysis.exists_projectedSubgradient_le_of_strongConvexOn`,
+for `k > 0` the average `x̄ = ∑_{n ≤ k} 2 n / (k (k + 1)) x n` (`Finset.centerMass` with weights
+`n`) satisfies `f x̄ - f y ≤ 2 G² / (σ (k + 1))` for every `y ∈ C`. ([Beck] states it for all
+`k ≥ 0`; for `k = 0` the weights are not defined.) -/
+theorem projectedSubgradient_centerMass_le_of_strongConvexOn (hf : StrongConvexOn C σ f)
+    (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k : ℕ, IsProxAt (convexIndicator C) (x (k + 1)) (x k - (2 / (σ * (k + 1))) • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) {k : ℕ} (hk : 0 < k) :
+    f ((range (k + 1)).centerMass (fun n ↦ (n : ℝ)) x) - f y ≤ 2 * G ^ 2 / (σ * (k + 1)) := by
+  have hxC n := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu n)).1
+  have hsum : ∑ n ∈ range (k + 1), (n : ℝ) = (k + 1) * k / 2 := by
+    rw [sum_range_natCast]; push_cast; ring
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hpos : 0 < ∑ n ∈ range (k + 1), (n : ℝ) := by rw [hsum]; positivity
+  have hJ : f ((range (k + 1)).centerMass (fun n ↦ (n : ℝ)) x) ≤
+      (∑ n ∈ range (k + 1), (n : ℝ))⁻¹ * ∑ n ∈ range (k + 1), (n : ℝ) * f (x n) :=
+    (strongConvexOn_zero.1 (hf.mono hσ.le)).map_centerMass_le (fun n _ ↦ Nat.cast_nonneg n) hpos
+      (fun n _ ↦ hxC n)
+  have h := projectedSubgradient_sum_mul_le_of_strongConvexOn hf hσ hu hx hG hy k
+  have hd : 0 ≤ σ * k * (k + 1) / 4 * ‖x (k + 1) - y‖ ^ 2 := by positivity
+  have e : ∑ n ∈ range (k + 1), (n : ℝ) * (f (x n) - f y) =
+      ∑ n ∈ range (k + 1), (n : ℝ) * f (x n) - (∑ n ∈ range (k + 1), (n : ℝ)) * f y := by
+    rw [sum_mul, ← sum_sub_distrib]
+    exact sum_congr rfl fun n _ ↦ by ring
+  rw [e, hsum] at h
+  rw [hsum] at hJ
+  have hS : (0 : ℝ) < (k + 1) * k / 2 := by positivity
+  have h3 : ∑ n ∈ range (k + 1), (n : ℝ) * f (x n) - (k + 1) * k / 2 * f y ≤ G ^ 2 * k / σ := by
+    linarith
+  calc f ((range (k + 1)).centerMass (fun n ↦ (n : ℝ)) x) - f y
+      ≤ ((k + 1 : ℝ) * k / 2)⁻¹ * ∑ n ∈ range (k + 1), (n : ℝ) * f (x n) - f y := by linarith
+    _ = ((k + 1 : ℝ) * k / 2)⁻¹ *
+          (∑ n ∈ range (k + 1), (n : ℝ) * f (x n) - (k + 1) * k / 2 * f y) := by
+        rw [mul_sub, inv_mul_cancel_left₀ hS.ne']
+    _ ≤ ((k + 1 : ℝ) * k / 2)⁻¹ * (G ^ 2 * k / σ) :=
+        mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 hS.le)
+    _ = 2 * G ^ 2 / (σ * (k + 1)) := by
+        field_simp
+
+/-- **The `O(1 / √k)` distance of the ergodic average to the minimizer for a strongly convex
+function** [Beck, Theorem 8.31 (b)][Beck], (8.47): under the hypotheses of
+`ConvexAnalysis.projectedSubgradient_centerMass_le_of_strongConvexOn`, for the minimizer `x⋆` of
+`f` on `C`, `‖x̄ - x⋆‖ ≤ 2 G / (σ √(k + 1))`. -/
+theorem norm_projectedSubgradient_centerMass_sub_le_of_strongConvexOn
+    (hf : StrongConvexOn C σ f) (hσ : 0 < σ)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k : ℕ, IsProxAt (convexIndicator C) (x (k + 1)) (x k - (2 / (σ * (k + 1))) • u k))
+    (hG : ∀ k, ‖u k‖ ≤ G) (hxs : xs ∈ C) (hmin : IsMinOn f C xs) {k : ℕ} (hk : 0 < k) :
+    ‖(range (k + 1)).centerMass (fun n ↦ (n : ℝ)) x - xs‖ ≤ 2 * G / (σ * √(k + 1)) := by
+  have hxC n := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu n)).1
+  have hpos : 0 < ∑ n ∈ range (k + 1), (n : ℝ) :=
+    sum_pos' (fun n _ ↦ Nat.cast_nonneg n) ⟨k, self_mem_range_succ k, by exact_mod_cast hk⟩
+  have hmem : (range (k + 1)).centerMass (fun n ↦ (n : ℝ)) x ∈ C :=
+    hf.1.centerMass_mem (fun n _ ↦ Nat.cast_nonneg n) hpos fun n _ ↦ hxC n
+  have hq := StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn hf hxs hmin hmem
+  exact le_div_sqrt_of_mul_sq_le (norm_nonneg _) ((norm_nonneg _).trans (hG 0)) hσ
+    (hq.trans (projectedSubgradient_centerMass_le_of_strongConvexOn hf hσ hu hx hG hxs hk))
+
+end StronglyConvex
+
+end ConvexAnalysis
