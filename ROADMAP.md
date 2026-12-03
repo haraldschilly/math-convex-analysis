@@ -1554,10 +1554,9 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
 ## M17. Further gaps from the textbooks
 
 A survey of 2026-12-03 compared the library with the tables of contents of its reference texts and cross-checked
-every numbered citation (no wrong number found). Rough coverage at that time: [BC] about 70%, Beck about 55%, [R] and
-Neumaier about 50%, Nesterov about 30%, NW, Ortega–Rheinboldt about 25%, [RW], Clarke 1983, Granas–Dugundji about 20%,
-Horst–Tuy about 15%. The packages below were selected from its proposals; the emphasis is on global optimization and
-on nonlinear optimization. They are done in this order, each with a review.
+every numbered citation (no wrong number found); its coverage estimates are in the next section. The packages below
+were selected from its proposals; the emphasis is on global optimization and on nonlinear optimization. They are done
+in this order, each with a review.
 
 Fixed points, monotone operators and first-order methods:
 - [ ] A. quasi-Fejér sequences and the inexact Krasnosel'skiĭ–Mann iteration [BC, Section 5.4]
@@ -1600,6 +1599,45 @@ normal cones with the multiplier rule, mirror descent and the other first-order 
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [ ] to check: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
   Corollaries 5.24, 5.30]"); the survey places Dykstra for `m` sets at [BC, Theorem 30.7]
+
+## Coverage of the reference texts, and directions after M17
+
+Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter and section weight; rough figures.
+
+| Text | Coverage | Main gaps at the time of the survey |
+|---|---|---|
+| [BC] | about 70% | Browder–Göhde–Kirk (4.29); quasi-Fejér sequences and inexact KM (5.4), ergodic convergence (5.5); generalized interiors `ri`/`sri` (6.2) and their forms of 15.3, 15.23, 16.47, 16.48; polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); cyclic monotonicity (22.2–22.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6); Halpern iterations (30.1), Dykstra for `m` sets |
+| Beck | about 55% | spectral functions (Chapter 7); constrained subgradient methods with Polyak steps, incremental and dual projected subgradient methods (Chapter 8); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); conditional gradient (Chapter 13); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| [R] | about 50% | relative interior calculus (Section 6); closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); cyclic monotonicity (Section 24); Legendre functions (Section 26); the `ri` form of Fenchel duality (Section 31); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6) |
+| Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
+| NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP, QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
+| Ortega–Rheinboldt | about 25% | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |
+| [RW] | about 20% | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); sum and chain rules for limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
+| Clarke 1983 | about 20% (Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
+| Granas–Dugundji | about 20% | domain invariance and continuation (1.2, 1.3); Browder–Göhde–Kirk (4.1); Stampacchia, Hartman–Stampacchia, Minty–Browder (4.4); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); variational inequalities on compact convex sets (5.8); Leray–Schauder (6.5); Fan–Browder and Fan's minimax inequality (7.1); Ryll-Nardzewski (7.9); Sections 8–20 |
+| Horst–Tuy | about 15% | concave minimization at extreme points and d.c. functions (I.1, I.7–I.9); outer approximation (II.1, II.2); concavity cuts (III.1); convex envelopes, simplicial bisection, restart (IV.2, IV.4, IV.6, IV.7); Chapters V–IX; d.c. programming (Chapter X) |
+
+M17 takes the parts selected above. Directions after M17, each about the size of a milestone:
+- the packages of the survey not selected for M17 (listed at the end of M17);
+- relative interiors and `ri`/`sri` calculus in general, beyond item R ([R, Sections 6, 16, 31], [BC, Section 6.2]);
+- polyhedral theory: faces, Minkowski–Weyl, linear programming duality and the simplex method ([R, Sections 18, 19],
+  NW Chapter 13), with Mathlib's partial results;
+- Bregman distances and Legendre functions ([R, Section 26]), the basis of mirror descent and non-Euclidean methods
+  (Beck, Chapter 9);
+- saddle functions, minimax theorems and bifunctions ([R, Sections 33–39]);
+- set-valued and variational analysis: set and epi-convergence, metric regularity, the calculus of limiting
+  subdifferentials, prox-regularity ([RW, Chapters 4–13]);
+- o-minimal geometry, so that semialgebraic and tame functions have the KL property (the hypothesis of M16's KL
+  theorems is then checkable for concrete problems); nothing of this is in Mathlib;
+- self-concordance and interior-point methods (Nesterov, Chapter 5; NW Chapters 14, 19), and conic duality;
+- Clarke's calculus for sets and vector maps: normal cones, generalized Jacobians, the multiplier rule
+  (Clarke, Chapters 2, 6);
+- degree theory and continuation (Ortega–Rheinboldt, Chapter 6; Granas–Dugundji), with Borsuk–Ulam;
+- a common API for convergence rates (Q- and R-factors, `O(1/k)` statements) and ergodic gap functions, which several
+  methods state separately;
+- Krylov subspaces and spectral bounds, shared by conjugate gradients and quasi-Newton analyses;
+- interval matrices and verified linear algebra beyond item Q (Neumaier, Chapters 4, 6; Rump).
 
 ## Paper
 
