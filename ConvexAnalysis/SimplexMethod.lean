@@ -37,12 +37,15 @@ minimizes `x i / (-w i)` over `w i < 0`, and `B` is replaced by `B - {p} ∪ {q}
 
 ## Main statements
 
-* `ConvexAnalysis.IsLPBasis.dotProduct_basicPoint`: `c ⬝ᵥ x = b ⬝ᵥ λ` at every basis
-  [NW, (13.5)][NW].
+* `ConvexAnalysis.IsLPBasis.dotProduct_basicPoint`: `c ⬝ᵥ x = b ⬝ᵥ λ` at every basis, the
+  identity [NW, (13.5)][NW], which holds at every basis because `x_N = 0` and `s_B = 0`.
 * `ConvexAnalysis.IsLPBasis.isMinOn_of_reducedCost_nonneg`: **the optimality test**, if `s ≥ 0`
   the basic point is optimal, `λ` is dual feasible and optimal, and the values agree.
-* `ConvexAnalysis.IsLPBasis.not_bddBelow_of_edgeDir_nonneg`: **the unboundedness test**, if
-  `s q < 0` and `w ≥ 0`, the objective is unbounded below (and the dual is infeasible).
+* `ConvexAnalysis.IsLPBasis.not_bddBelow_of_edgeDir_nonneg`,
+  `ConvexAnalysis.IsLPBasis.not_exists_vecMul_le_of_edgeDir_nonneg`: **the unboundedness test**,
+  if `s q < 0` and `w ≥ 0`, the ray `x + t w`, `t ≥ 0`, is feasible
+  (`ConvexAnalysis.IsLPBasis.add_smul_edgeDir_mem`), the objective is unbounded below and the
+  dual is infeasible.
 * `ConvexAnalysis.IsSimplexPivot.isLPBasis_insert_erase`,
   `ConvexAnalysis.IsSimplexPivot.basicPoint_insert_erase`,
   `ConvexAnalysis.IsSimplexPivot.nonneg_insert_erase`,
@@ -55,12 +58,15 @@ minimizes `x i / (-w i)` over `w i < 0`, and `B` is replaced by `B - {p} ∪ {q}
 * `ConvexAnalysis.not_exists_isSimplexStep_seq`, `ConvexAnalysis.simplex_terminates`:
   **[NW, Theorem 13.4][NW]**, for a nondegenerate program the simplex method with any pivot rule
   has no infinite run, and a run that cannot be continued ends at a basic optimal point if the
-  program is bounded below.
+  program is bounded below; `ConvexAnalysis.exists_reflTransGen_isSimplexStep`: some run from a
+  feasible basis reaches one (through `ConvexAnalysis.exists_reflTransGen_of_not_exists_seq`).
 * `ConvexAnalysis.not_exists_isBlandStep_seq`: **Bland's theorem** [Bland1977]: under
   Bland's rule the simplex method does not cycle, for every program.
 * `ConvexAnalysis.exists_reflTransGen_isBlandStep`, `ConvexAnalysis.bland_terminates`: from every
   feasible basis Bland's rule reaches, in finitely many steps, a basis that passes the optimality
-  test or the unboundedness test.
+  test or the unboundedness test for its entering index, and stops there
+  (`ConvexAnalysis.not_isBlandStep_of_test`); Bland's rule is deterministic
+  (`ConvexAnalysis.IsBlandStep.unique`).
 * `ConvexAnalysis.exists_isLPBasis_reducedCost_nonneg`: **existence of an optimal basis**, a
   feasible program with `A` of full row rank that is bounded below has a feasible basis with
   `s ≥ 0`; so its basic point and `λ` solve the primal and the dual (the proof of
@@ -97,17 +103,19 @@ point by theory). Not formalized either: the LU updates of Section 13.4, the pri
 and the perturbation and lexicographic rules of Section 13.5, the dual simplex method and
 presolving (Sections 13.6, 13.7), and an example of cycling without an anti-cycling rule.
 
-[NW, Example 13.1][NW] has misprints: its multipliers, reduced costs and objective values belong
-to the objective `-3 x₁ - 2 x₂`, not to the stated `-4 x₁ - 2 x₂`, and for either objective the
-direction at the second iteration is `d = (3/4, 1/4)`, not `(3/2, -1/2)` (the printed step
-`x₂⁺ = 4/3` fits `(3/4, 1/4)`), and `s₄ = 2/3` at the third iteration (`4/3` for `-4 x₁ - 2 x₂`),
-not `7/3`. The pivots and the points are right. `verify/NonVacuity.lean` checks the run for the
-stated objective (it is a run of Bland's rule, ending at `(11/3, 4/3, 0, 0)` with value
-`-52/3`).
+[NW, Example 13.1][NW] has errors in the worked numbers; the pivots and the points are right,
+and for the stated objective `-4 x₁ - 2 x₂` the run is a run of Bland's rule, ending at
+`(11/3, 4/3, 0, 0)` with value `-52/3`. The printed multipliers, reduced costs and objective
+values are those of the objective `-3 x₁ - 2 x₂`. At the second iteration the direction is
+`d = (3/4, 1/4)` for both objectives, not `(3/2, -1/2)` (the printed step `x₂⁺ = 4/3` fits
+`(3/4, 1/4)`). At the third iteration the printed `s₄ = 7/3` is wrong for both objectives: it is
+`2/3` for `-3 x₁ - 2 x₂` and `4/3` for `-4 x₁ - 2 x₂`. `verify/NonVacuity.lean` checks the run for
+the stated objective.
 
 ## References
 
-* [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Section 13.3.
+* [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Sections
+  13.3 and 13.5.
 * [R. G. Bland, *New finite pivoting rules for the simplex method*][Bland1977], Math. Oper. Res.
   2 (1977), 103–107.
 
@@ -119,7 +127,7 @@ Bland's rule
 
 @[expose] public section
 
-open Set Filter Matrix
+open Set Matrix
 
 namespace ConvexAnalysis
 
@@ -196,8 +204,9 @@ theorem IsLPBasis.notMem_of_reducedCost_ne_zero {B : Finset n} (hB : IsLPBasis A
   fun h ↦ hj (hB.reducedCost_eq_zero c h)
 
 variable {A} in
-/-- **Equal values at every basis** [NW, (13.5)][NW]: the basic point and the simplex multipliers
-satisfy `c ⬝ᵥ x = b ⬝ᵥ λ`, since `s` vanishes on `B` and `x` outside `B`. -/
+/-- **Equal values at every basis**: the basic point and the simplex multipliers satisfy
+`c ⬝ᵥ x = b ⬝ᵥ λ`. [NW, (13.5)][NW] derive this for a solution of the KKT conditions; it holds at
+every basis because `s` vanishes on `B` (`s_B = 0`) and `x` outside `B` (`x_N = 0`). -/
 theorem IsLPBasis.dotProduct_basicPoint {B : Finset n} (hB : IsLPBasis A B) :
     c ⬝ᵥ basicPoint A b B = b ⬝ᵥ simplexMultiplier A c B := by
   rw [← sub_eq_zero, lp_gap_eq A b c (hB.mulVec_basicPoint b)]
@@ -305,10 +314,19 @@ theorem IsLPBasis.dotProduct_edgeDir {B : Finset n} (hB : IsLPBasis A B) {q : n}
   · rw [hB.reducedCost_eq_zero c hj, zero_mul]
   · rw [hB.edgeDir_eq_zero hj hjq, mul_zero]
 
+variable {A b} in
+/-- **The ray along a nonnegative edge direction is feasible**: if the basic point `x` of a basis
+is feasible and `w ≥ 0`, then `x + t w` is feasible for every `t ≥ 0`. -/
+theorem IsLPBasis.add_smul_edgeDir_mem {B : Finset n} (hB : IsLPBasis A B)
+    (hx : 0 ≤ basicPoint A b B) {q : n} (hw : 0 ≤ edgeDir A B q) {t : ℝ} (ht : 0 ≤ t) :
+    basicPoint A b B + t • edgeDir A B q ∈ {x | 0 ≤ x ∧ A *ᵥ x = b} :=
+  ⟨add_nonneg hx (smul_nonneg ht hw), by
+    rw [mulVec_add, mulVec_smul, hB.mulVec_edgeDir, smul_zero, add_zero, hB.mulVec_basicPoint]⟩
+
 variable {A b c} in
 /-- **The unboundedness test** [NW, Section 13.3][NW]: if the basic point of a basis is feasible,
-`s q < 0` and the edge direction is nonnegative, then `x + t w` is feasible for every `t ≥ 0` and
-the objective is unbounded below on the feasible set. -/
+`s q < 0` and the edge direction is nonnegative, then the objective is unbounded below on the
+feasible set, along the feasible ray `x + t w` (`ConvexAnalysis.IsLPBasis.add_smul_edgeDir_mem`). -/
 theorem IsLPBasis.not_bddBelow_of_edgeDir_nonneg {B : Finset n} (hB : IsLPBasis A B)
     (hx : 0 ≤ basicPoint A b B) {q : n} (hq : reducedCost A c B q < 0)
     (hw : 0 ≤ edgeDir A B q) : ¬BddBelow ((c ⬝ᵥ ·) '' {x | 0 ≤ x ∧ A *ᵥ x = b}) := by
@@ -320,10 +338,7 @@ theorem IsLPBasis.not_bddBelow_of_edgeDir_nonneg {B : Finset n} (hB : IsLPBasis 
   have hxM : M ≤ c ⬝ᵥ basicPoint A b B :=
     hM ⟨_, ⟨hx, hB.mulVec_basicPoint b⟩, rfl⟩
   have ht : 0 ≤ t := div_nonneg (by linarith) (by linarith)
-  have hfeas : basicPoint A b B + t • edgeDir A B q ∈ {x | 0 ≤ x ∧ A *ᵥ x = b} :=
-    ⟨add_nonneg hx (smul_nonneg ht hw), by
-      rw [mulVec_add, mulVec_smul, hB.mulVec_edgeDir, smul_zero, add_zero, hB.mulVec_basicPoint]⟩
-  have h := hM ⟨_, hfeas, rfl⟩
+  have h := hM ⟨_, hB.add_smul_edgeDir_mem hx hw ht, rfl⟩
   simp only [dotProduct_add, dotProduct_smul, smul_eq_mul, hslope] at h
   have e : t * -reducedCost A c B q = c ⬝ᵥ basicPoint A b B - M + 1 :=
     div_mul_cancel₀ _ (by linarith)
@@ -477,11 +492,30 @@ def IsBlandStep [LinearOrder n] (B B' : Finset n) : Prop :=
 
 variable {A b c}
 
-/-- A Bland step is a simplex step. -/
-theorem IsBlandStep.isSimplexStep [LinearOrder n] {B B' : Finset n}
+/-- A Bland step is a simplex step (for any decidable equality on `n`, not only the one of the
+linear order). -/
+theorem IsBlandStep.isSimplexStep [LinearOrder n] [DecidableEq n] {B B' : Finset n}
     (h : IsBlandStep A b c B B') : IsSimplexStep A b c B B' := by
   obtain ⟨q, p, h, rfl⟩ := h
-  exact ⟨q, p, h.toIsSimplexPivot, rfl⟩
+  exact ⟨q, p, h.toIsSimplexPivot, by congr!⟩
+
+/-- **Bland's rule is deterministic**: at a basis there is at most one Bland pivot. -/
+theorem IsBlandPivot.unique [LinearOrder n] {B : Finset n} {q p q' p' : n}
+    (h : IsBlandPivot A b c B q p) (h' : IsBlandPivot A b c B q' p') : q = q' ∧ p = p' := by
+  obtain rfl : q = q' := le_antisymm (h.le_of_reducedCost_neg q' h'.reducedCost_neg)
+    (h'.le_of_reducedCost_neg q h.reducedCost_neg)
+  have hr : pivotRatio A b B q p = pivotRatio A b B q p' :=
+    le_antisymm (h.pivotRatio_le p' h'.edgeDir_neg) (h'.pivotRatio_le p h.edgeDir_neg)
+  exact ⟨rfl, le_antisymm (h.le_of_pivotRatio_eq p' h'.edgeDir_neg hr.symm)
+    (h'.le_of_pivotRatio_eq p h.edgeDir_neg hr)⟩
+
+/-- **Bland's rule is deterministic**: a basis has at most one successor under Bland's rule. -/
+theorem IsBlandStep.unique [LinearOrder n] {B B' B'' : Finset n} (h : IsBlandStep A b c B B')
+    (h' : IsBlandStep A b c B B'') : B' = B'' := by
+  obtain ⟨q, p, hp, rfl⟩ := h
+  obtain ⟨q', p', hp', rfl⟩ := h'
+  obtain ⟨rfl, rfl⟩ := hp.unique hp'
+  rfl
 
 /-- **Pivots exist** whenever `s q < 0` and the unboundedness test fails. -/
 theorem IsLPBasis.exists_isSimplexPivot {B : Finset n} (hB : IsLPBasis A B)
@@ -530,9 +564,12 @@ theorem not_exists_isSimplexStep_seq [DecidableEq n]
         (hnd _ (hpiv k).isLPBasis (hpiv k).nonneg _ (hpiv k).mem)
   exact not_injective_infinite_finite B fun k k' h ↦ hanti.injective (by simp only [h])
 
-/-- From an infinite descending chain to a run: if `r` has no infinite chains, every `P`-point
-from which `r` leads to `P`-points until `Q` holds reaches a point with `P` and `Q`. -/
-private theorem exists_reflTransGen_of_not_exists_seq {α : Type*} {r : α → α → Prop}
+/-- **Runs of a terminating process reach a terminal state**: if the relation `r` admits no
+infinite chain `a 0 → a 1 → ⋯`, and from every state satisfying `P` either `Q` holds or an
+`r`-step leads to a state satisfying `P`, then from every `P`-state some finite run of `r`-steps
+reaches a state satisfying `P` and `Q`. (The no-chain hypothesis says that `flip r` is
+well-founded.) -/
+theorem exists_reflTransGen_of_not_exists_seq {α : Type*} {r : α → α → Prop}
     (P Q : α → Prop) (hr : ¬∃ f : ℕ → α, ∀ k, r (f k) (f (k + 1)))
     (hstep : ∀ a, P a → Q a ∨ ∃ a', r a a' ∧ P a') {a₀ : α} (h₀ : P a₀) :
     ∃ a, Relation.ReflTransGen r a₀ a ∧ P a ∧ Q a := by
@@ -592,6 +629,30 @@ theorem simplex_terminates [DecidableEq n]
   rcases hB.reducedCost_nonneg_or_of_forall_not_isSimplexStep hx hend with hs | ⟨q, hq, hw⟩
   · exact ⟨hs, (hB.isMinOn_of_reducedCost_nonneg hx hs).2.2.1⟩
   · exact absurd hbdd (hB.not_bddBelow_of_edgeDir_nonneg hx hq hw)
+
+/-- **[NW, Theorem 13.4][NW], reaching form**: for a nondegenerate program that is bounded below,
+some run of simplex steps from a feasible basis `B₀` reaches a basic optimal point with
+`s ≥ 0`. -/
+theorem exists_reflTransGen_isSimplexStep [DecidableEq n]
+    (hnd : ∀ B, IsLPBasis A B → 0 ≤ basicPoint A b B → ∀ i ∈ B, 0 < basicPoint A b B i)
+    (hbdd : BddBelow ((c ⬝ᵥ ·) '' {x | 0 ≤ x ∧ A *ᵥ x = b})) {B₀ : Finset n}
+    (h₀ : IsLPBasis A B₀) (hx₀ : 0 ≤ basicPoint A b B₀) :
+    ∃ B, Relation.ReflTransGen (IsSimplexStep A b c) B₀ B ∧ IsLPBasis A B ∧
+      0 ≤ basicPoint A b B ∧ 0 ≤ reducedCost A c B ∧
+      IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} (basicPoint A b B) := by
+  obtain ⟨B, hrun, ⟨hB, hx⟩, hs⟩ := exists_reflTransGen_of_not_exists_seq
+    (r := IsSimplexStep A b c) (fun B ↦ IsLPBasis A B ∧ 0 ≤ basicPoint A b B)
+    (fun B ↦ 0 ≤ reducedCost A c B) (not_exists_isSimplexStep_seq hnd) (fun B ⟨hB, hx⟩ ↦ by
+      by_cases hs : 0 ≤ reducedCost A c B
+      · exact Or.inl hs
+      simp only [Pi.le_def, Pi.zero_apply, not_forall, not_le] at hs
+      obtain ⟨q, hq⟩ := hs
+      by_cases hw : 0 ≤ edgeDir A B q
+      · exact absurd hbdd (hB.not_bddBelow_of_edgeDir_nonneg hx hq hw)
+      obtain ⟨p, hp⟩ := hB.exists_isSimplexPivot hx hq hw
+      exact Or.inr ⟨_, ⟨q, p, hp, rfl⟩, hp.isLPBasis_insert_erase, hp.nonneg_insert_erase⟩)
+    ⟨h₀, hx₀⟩
+  exact ⟨B, hrun, hB, hx, hs, (hB.isMinOn_of_reducedCost_nonneg hx hs).2.2.1⟩
 
 /-- If `Q` holds at `k₁` and fails at `k₂ ≥ k₁`, it fails right after some `i` where it holds. -/
 private theorem exists_and_not_succ {Q : ℕ → Prop} {k₁ k₂ : ℕ} (hle : k₁ ≤ k₂) (h₁ : Q k₁)
@@ -712,14 +773,10 @@ private theorem not_isBlandStep_periodic [LinearOrder n] {C : ℕ → Finset n} 
   -- `l` ties with `r` in the degenerate ratio test at step `i`
   have hratio : pivotRatio A b (C i) (q i) l = pivotRatio A b (C i) (q i) (p i) := by
     obtain ⟨-, k, hk⟩ := (Finset.mem_filter.1 hlF).2
-    obtain ⟨-, k', hk'⟩ := (Finset.mem_filter.1 hrF).2
     have e1 : basicPoint A b (C i) l = 0 := by
       rw [show basicPoint A b (C i) = x i from rfl, hx0 i]
       exact hout k l hk
-    have e2 : basicPoint A b (C i) (p i) = 0 := by
-      rw [show basicPoint A b (C i) = x i from rfl, hx0 i, hpi]
-      exact hout k' r hk'
-    simp only [pivotRatio, e1, e2, zero_div]
+    rw [hzero i, pivotRatio, e1, zero_div]
   have := (hpiv i).le_of_pivotRatio_eq l hwl hratio
   rw [hpi] at this
   exact hlr' (le_antisymm hlr this)
@@ -748,17 +805,35 @@ theorem not_exists_isBlandStep_seq [LinearOrder n] :
   rw [hsucc]
   exact hB _
 
+/-- A basis that passes the optimality test, or the unboundedness test for the entering index of
+Bland's rule, admits no Bland step: Bland's rule stops there. -/
+theorem not_isBlandStep_of_test [LinearOrder n] {B B' : Finset n}
+    (h : 0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧
+      (∀ j, reducedCost A c B j < 0 → q ≤ j) ∧ 0 ≤ edgeDir A B q) :
+    ¬IsBlandStep A b c B B' := by
+  rintro ⟨q', p, hp, -⟩
+  rcases h with hs | ⟨q, hq, hqle, hw⟩
+  · exact (hs q').not_gt hp.reducedCost_neg
+  · obtain rfl : q' = q := le_antisymm (hp.le_of_reducedCost_neg q hq)
+      (hqle q' hp.reducedCost_neg)
+    exact (hw p).not_gt hp.edgeDir_neg
+
 /-- **Finite termination under Bland's rule**: from every feasible basis, Bland's rule reaches in
 finitely many steps a feasible basis that passes the optimality test (`s ≥ 0`) or the
-unboundedness test (`s q < 0` and `w ≥ 0` for the entering index `q`). -/
+unboundedness test (`s q < 0` and `w ≥ 0` for the entering index `q` of Bland's rule, the least
+index with negative reduced cost); there Bland's rule stops
+(`ConvexAnalysis.not_isBlandStep_of_test`). -/
 theorem exists_reflTransGen_isBlandStep [LinearOrder n] {B₀ : Finset n} (h₀ : IsLPBasis A B₀)
     (hx₀ : 0 ≤ basicPoint A b B₀) :
     ∃ B, Relation.ReflTransGen (IsBlandStep A b c) B₀ B ∧ IsLPBasis A B ∧
       0 ≤ basicPoint A b B ∧
-      (0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧ 0 ≤ edgeDir A B q) := by
+      (0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧
+        (∀ j, reducedCost A c B j < 0 → q ≤ j) ∧ 0 ≤ edgeDir A B q) ∧
+      ∀ B', ¬IsBlandStep A b c B B' := by
   classical
   have hstep : ∀ B, IsLPBasis A B ∧ 0 ≤ basicPoint A b B →
-      (0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧ 0 ≤ edgeDir A B q) ∨
+      (0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧
+        (∀ j, reducedCost A c B j < 0 → q ≤ j) ∧ 0 ≤ edgeDir A B q) ∨
       ∃ B', IsBlandStep A b c B B' ∧ IsLPBasis A B' ∧ 0 ≤ basicPoint A b B' := by
     rintro B ⟨hB, hx⟩
     by_cases hs : 0 ≤ reducedCost A c B
@@ -772,28 +847,32 @@ theorem exists_reflTransGen_isBlandStep [LinearOrder n] {B₀ : Finset n} (h₀ 
     have hqle : ∀ j, reducedCost A c B j < 0 → q ≤ j := fun j hj ↦
       Finset.min'_le _ j (by simpa using hj)
     by_cases hw : 0 ≤ edgeDir A B q
-    · exact Or.inl (Or.inr ⟨q, hq, hw⟩)
+    · exact Or.inl (Or.inr ⟨q, hq, hqle, hw⟩)
     obtain ⟨p, hp⟩ := hB.exists_isBlandPivot hx hq hqle hw
     exact Or.inr ⟨_, ⟨q, p, hp, rfl⟩, hp.isLPBasis_insert_erase, hp.nonneg_insert_erase⟩
   obtain ⟨B, hrun, ⟨hB, hx⟩, hQ⟩ := exists_reflTransGen_of_not_exists_seq
     (r := IsBlandStep A b c) (fun B ↦ IsLPBasis A B ∧ 0 ≤ basicPoint A b B)
-    (fun B ↦ 0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧ 0 ≤ edgeDir A B q)
+    (fun B ↦ 0 ≤ reducedCost A c B ∨ ∃ q, reducedCost A c B q < 0 ∧
+      (∀ j, reducedCost A c B j < 0 → q ≤ j) ∧ 0 ≤ edgeDir A B q)
     not_exists_isBlandStep_seq hstep ⟨h₀, hx₀⟩
-  exact ⟨B, hrun, hB, hx, hQ⟩
+  exact ⟨B, hrun, hB, hx, hQ, fun B' ↦ not_isBlandStep_of_test hQ⟩
 
 /-- **The simplex method with Bland's rule terminates** [Bland1977], in the
 form of [NW, Theorem 13.4][NW] without nondegeneracy: it has no infinite run, and from a feasible
-basis of a program that is bounded below it reaches a basic optimal point with `s ≥ 0`. -/
+basis of a program that is bounded below it reaches a basic optimal point with `s ≥ 0`, at which
+it stops. -/
 theorem bland_terminates [LinearOrder n]
     (hbdd : BddBelow ((c ⬝ᵥ ·) '' {x | 0 ≤ x ∧ A *ᵥ x = b})) {B₀ : Finset n}
     (h₀ : IsLPBasis A B₀) (hx₀ : 0 ≤ basicPoint A b B₀) :
     (¬∃ B : ℕ → Finset n, ∀ k, IsBlandStep A b c (B k) (B (k + 1))) ∧
       ∃ B, Relation.ReflTransGen (IsBlandStep A b c) B₀ B ∧ IsLPBasis A B ∧
         0 ≤ basicPoint A b B ∧ 0 ≤ reducedCost A c B ∧
-        IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} (basicPoint A b B) := by
+        IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} (basicPoint A b B) ∧
+        ∀ B', ¬IsBlandStep A b c B B' := by
   refine ⟨not_exists_isBlandStep_seq, ?_⟩
-  obtain ⟨B, hrun, hB, hx, hs | ⟨q, hq, hw⟩⟩ := exists_reflTransGen_isBlandStep (c := c) h₀ hx₀
-  · exact ⟨B, hrun, hB, hx, hs, (hB.isMinOn_of_reducedCost_nonneg hx hs).2.2.1⟩
+  obtain ⟨B, hrun, hB, hx, hs | ⟨q, hq, -, hw⟩, hend⟩ :=
+    exists_reflTransGen_isBlandStep (c := c) h₀ hx₀
+  · exact ⟨B, hrun, hB, hx, hs, (hB.isMinOn_of_reducedCost_nonneg hx hs).2.2.1, hend⟩
   · exact absurd hbdd (hB.not_bddBelow_of_edgeDir_nonneg hx hq hw)
 
 variable (A b c) in
@@ -851,9 +930,7 @@ theorem isLPBasis_phaseOneBasis [DecidableEq m] :
     have h := congrFun hAv i
     have h0 : v ∘ Sum.inl = 0 := funext hinl
     rw [phaseOneMatrix_mulVec, h0, mulVec_zero, zero_add] at h
-    split_ifs at h with hb
-    · simpa using h
-    · simpa using h
+    split_ifs at h <;> simpa using h
   ext (k | i)
   · exact hinl k
   · exact hinr i
@@ -876,7 +953,8 @@ theorem basicPoint_phaseOneBasis [DecidableEq m] :
       ring
 
 /-- **Phase I** [NW, Section 13.5][NW]: Bland's rule, started at the artificial basis of the
-Phase-I program, reaches a basic optimal point of the Phase-I program; the original program is
+Phase-I program, reaches a basis of the Phase-I program with `s ≥ 0` and a basic optimal point;
+the original program is
 feasible iff its value is `0`, and then its `x` part is a feasible point of the original program.
 With full row rank a basic feasible point follows (`ConvexAnalysis.exists_isLPBasis_nonneg`); the
 postprocessing of [NW] that drives the artificial variables out of the basis is not formalized. -/
@@ -884,6 +962,7 @@ theorem phaseOne [DecidableEq m] [LinearOrder (n ⊕ m)] :
     ∃ B, Relation.ReflTransGen (IsBlandStep (phaseOneMatrix A b) b (phaseOneCost m n))
         (phaseOneBasis m n) B ∧ IsLPBasis (phaseOneMatrix A b) B ∧
       0 ≤ basicPoint (phaseOneMatrix A b) b B ∧
+      0 ≤ reducedCost (phaseOneMatrix A b) (phaseOneCost m n) B ∧
       IsMinOn (phaseOneCost m n ⬝ᵥ ·) {x | 0 ≤ x ∧ phaseOneMatrix A b *ᵥ x = b}
         (basicPoint (phaseOneMatrix A b) b B) ∧
       ((∃ x, 0 ≤ x ∧ A *ᵥ x = b) ↔
@@ -896,7 +975,7 @@ theorem phaseOne [DecidableEq m] [LinearOrder (n ⊕ m)] :
     exact Finset.sum_nonneg fun i _ ↦ hx _
   have hbdd : BddBelow ((phaseOneCost m n ⬝ᵥ ·) '' {x | 0 ≤ x ∧ phaseOneMatrix A b *ᵥ x = b}) :=
     ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact hnn x hx.1⟩
-  obtain ⟨-, B, hrun, hB, hx, -, hmin⟩ := bland_terminates hbdd (isLPBasis_phaseOneBasis A b)
+  obtain ⟨-, B, hrun, hB, hx, hs, hmin, -⟩ := bland_terminates hbdd (isLPBasis_phaseOneBasis A b)
     (by rw [basicPoint_phaseOneBasis]; rintro (k | i) <;> simp)
   set x := basicPoint (phaseOneMatrix A b) b B
   have hAx : phaseOneMatrix A b *ᵥ x = b := hB.mulVec_basicPoint b
@@ -908,7 +987,7 @@ theorem phaseOne [DecidableEq m] [LinearOrder (n ⊕ m)] :
     rw [← hAx, phaseOneMatrix_mulVec]
     ext i
     simp [h0 i (Finset.mem_univ i)]
-  refine ⟨B, hrun, hB, hx, hmin, ⟨fun ⟨y, hy, hAy⟩ ↦ ?_, fun h0 ↦ ⟨_, hfeas h0⟩⟩, hfeas⟩
+  refine ⟨B, hrun, hB, hx, hs, hmin, ⟨fun ⟨y, hy, hAy⟩ ↦ ?_, fun h0 ↦ ⟨_, hfeas h0⟩⟩, hfeas⟩
   -- `(y, 0)` is feasible for Phase I with value `0`
   have hy' : Sum.elim y 0 ∈ {x | 0 ≤ x ∧ phaseOneMatrix A b *ᵥ x = b} := by
     refine ⟨fun j ↦ ?_, ?_⟩

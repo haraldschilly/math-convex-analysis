@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.LinearProgramming
+public import ConvexAnalysis.ConcaveMinimization
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
@@ -195,25 +196,17 @@ theorem mem_extremePoints_lp_iff {x : n → ℝ} :
   · rintro ⟨hx, hind⟩
     refine ⟨hx, fun y hy z hz hseg ↦ ?_⟩
     obtain ⟨α, β, hα, hβ, hαβ, hxyz⟩ := hseg
-    have hsupp : ∀ w ∈ {x | 0 ≤ x ∧ A *ᵥ x = b}, (∀ j, α * y j + β * z j = x j) →
-        0 ≤ y → 0 ≤ z → ∀ j ∉ Function.support x, w = y ∨ w = z → w j = 0 := by
-      intro w _ hcomb hy0 hz0 j hj hw
-      rw [Function.notMem_support] at hj
-      have := hcomb j
-      have hy1 := mul_nonneg hα.le (hy0 j)
-      have hz1 := mul_nonneg hβ.le (hz0 j)
-      rcases hw with rfl | rfl
-      · have : α * w j = 0 := by linarith
-        exact (mul_eq_zero.1 this).resolve_left hα.ne'
-      · have : β * w j = 0 := by linarith
-        exact (mul_eq_zero.1 this).resolve_left hβ.ne'
     have hcomb : ∀ j, α * y j + β * z j = x j := fun j ↦ by
       rw [← hxyz]; simp
+    have hsupp : ∀ j ∉ Function.support x, y j = 0 ∧ z j = 0 := fun j hj ↦ by
+      have h := (hcomb j).trans (Function.notMem_support.1 hj)
+      have hy1 := mul_nonneg hα.le (hy.1 j)
+      have hz1 := mul_nonneg hβ.le (hz.1 j)
+      exact ⟨(mul_eq_zero.1 (by linarith : α * y j = 0)).resolve_left hα.ne',
+        (mul_eq_zero.1 (by linarith : β * z j = 0)).resolve_left hβ.ne'⟩
     have hx0 : ∀ j ∉ Function.support x, x j = 0 := fun j hj ↦ Function.notMem_support.1 hj
-    refine ⟨eq_of_linearIndepOn_col A hind
-      (fun j hj ↦ hsupp y hy hcomb hy.1 hz.1 j hj (Or.inl rfl)) hx0 (by rw [hy.2, hx.2]),
-      eq_of_linearIndepOn_col A hind
-      (fun j hj ↦ hsupp z hz hcomb hy.1 hz.1 j hj (Or.inr rfl)) hx0 (by rw [hz.2, hx.2])⟩
+    exact ⟨eq_of_linearIndepOn_col A hind (fun j hj ↦ (hsupp j hj).1) hx0 (by rw [hy.2, hx.2]),
+      eq_of_linearIndepOn_col A hind (fun j hj ↦ (hsupp j hj).2) hx0 (by rw [hz.2, hx.2])⟩
 
 /-- A linear program has **finitely many vertices**: a vertex is determined by its support. -/
 theorem finite_extremePoints_lp : ({x | 0 ≤ x ∧ A *ᵥ x = b}.extremePoints ℝ).Finite := by
@@ -242,16 +235,9 @@ theorem exists_mem_extremePoints_lp (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x = b) :
 theorem isExtreme_setOf_isMinOn_lp :
     IsExtreme ℝ {x | 0 ≤ x ∧ A *ᵥ x = b}
       {x | x ∈ {x | 0 ≤ x ∧ A *ᵥ x = b} ∧ IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} x} := by
-  refine ⟨fun x hx ↦ hx.1, fun y hy z hz x hx hseg ↦ ?_⟩
-  obtain ⟨α, β, hα, hβ, hαβ, rfl⟩ := hseg
-  set V := c ⬝ᵥ (α • y + β • z)
-  have hval : V = α * c ⬝ᵥ y + β * c ⬝ᵥ z := by
-    simp [V, dotProduct_add, dotProduct_smul]
-  have h2 : V ≤ c ⬝ᵥ z := hx.2 hz
-  have e : α * V + β * V = V := by rw [← add_mul, hαβ, one_mul]
-  have hy' : c ⬝ᵥ y ≤ V :=
-    le_of_mul_le_mul_left (by nlinarith [mul_nonneg hβ.le (sub_nonneg.2 h2)]) hα
-  exact And.intro (show y ∈ {x | 0 ≤ x ∧ A *ᵥ x = b} from hy) fun w hw ↦ hy'.trans (hx.2 hw)
+  have hK : Convex ℝ {x : n → ℝ | 0 ≤ x ∧ A *ᵥ x = b} :=
+    (convex_Ici 0).inter ((convex_singleton b).linear_preimage A.mulVecLin)
+  exact ConcaveOn.isExtreme_setOf_isMinOn ((dotProductBilin ℝ ℝ c).concaveOn hK)
 
 /-- **[NW, Theorem 13.2 (ii)][NW] for vertices**: if a linear program in standard form has a
 solution, it has a solution at a vertex. This holds for every `A`; with full row rank the vertex is

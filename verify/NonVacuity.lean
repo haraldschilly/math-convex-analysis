@@ -337,8 +337,10 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 `IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`), `SimplexMethod` (on [NW, Example 13.1]: the run of
 Bland's rule with `IsBlandPivot` at both pivots and the optimality test, `bland_terminates`,
 `simplex_terminates` with a proof that the example is nondegenerate,
-`exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0`; `phaseOne`
-has no hypotheses), `Simplex`
+`exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0` and
+`bland_terminates` on that program; an unbounded program with `not_bddBelow_of_edgeDir_nonneg`,
+`not_exists_vecMul_le_of_edgeDir_nonneg` and `not_isBlandStep_of_test`; `phaseOne` has no
+hypotheses), `Simplex`
 (`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
 `diam_bisectionSet_le`, `isGLB_envelopeBound`, and `exists_isMinOn_and_tendsto_envelopeBound` with
 `isRun_envelopeBound` for `-‖x‖²` on a triangle and on two of its vertices, a nonconvex set with
@@ -8984,8 +8986,9 @@ theorem nw_pivot₁ : IsBlandPivot nwA nwb nwc {0, 2} 1 2 := by
 /-- **The run of [NW, Example 13.1] under Bland's rule**: from the slack basis `{x₃, x₄}` two
 pivots reach the basis `{x₁, x₂}`, which passes the optimality test; its basic point
 `x = (11/3, 4/3, 0, 0)` solves the program, with value `-52/3`. The book prints the multipliers,
-reduced costs and values for the objective `-3 x₁ - 2 x₂` (value `-41/3`), and misprints
-`d = (3/2, -1/2)` for `-w = (3/4, 1/4)` on `(x₃, x₁)` at the second basis (`nw_edgeDir₁`). -/
+reduced costs and values for the objective `-3 x₁ - 2 x₂` (value `-41/3`), and prints
+`d = (3/2, -1/2)` instead of `-w = (3/4, 1/4)` on `(x₃, x₁)` at the second basis
+(`nw_edgeDir₁`). -/
 example : Relation.ReflTransGen (IsBlandStep nwA nwb nwc) {2, 3} {0, 1} ∧
     0 ≤ reducedCost nwA nwc {0, 1} ∧
     IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} ![11 / 3, 4 / 3, 0, 0] ∧
@@ -9007,7 +9010,8 @@ example : ![(11 : ℝ) / 3, 4 / 3, 0, 0] ∈ {x | 0 ≤ x ∧ nwA *ᵥ x = nwb}.
 /-- Bland's rule terminates on Example 13.1 (bounded below by weak duality with `y = (-2, -1)`). -/
 example : ∃ B, Relation.ReflTransGen (IsBlandStep nwA nwb nwc) {2, 3} B ∧ IsLPBasis nwA B ∧
     0 ≤ basicPoint nwA nwb B ∧ 0 ≤ reducedCost nwA nwc B ∧
-    IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} (basicPoint nwA nwb B) :=
+    IsMinOn (nwc ⬝ᵥ ·) {x | 0 ≤ x ∧ nwA *ᵥ x = nwb} (basicPoint nwA nwb B) ∧
+    ∀ B', ¬IsBlandStep nwA nwb nwc B B' :=
   (bland_terminates (bddBelow_lp_of_dual_feasible nwA nwb nwc ⟨![-2, -1], fun j ↦ by
     fin_cases j <;> norm_num [vecMul_nwA, nwc]⟩) nw_basis₀
     (by rw [nw_basicPoint₀]; intro j; fin_cases j <;> simp)).2
@@ -9119,6 +9123,63 @@ example : IsBlandPivot degA degb degc {2, 3} 0 3 ∧ pivotRatio degA degb {2, 3}
   · have := h _ deg_basis₀ hx0 3 (by decide)
     rw [deg_basicPoint₀] at this
     norm_num at this
+
+/-- **Bland's rule on the degenerate program**: it terminates at an optimal basis; `y = (0, -1)`
+is dual feasible, so the program is bounded below. -/
+example := bland_terminates (A := degA) (b := degb) (c := degc)
+  (bddBelow_lp_of_dual_feasible degA degb degc ⟨![0, -1], fun j ↦ by
+    fin_cases j <;> norm_num [vecMul_degA, degc]⟩) deg_basis₀
+  (by rw [deg_basicPoint₀]; intro j; fin_cases j <;> norm_num)
+
+/-- An unbounded program: `min -x₂` s.t. `x₁ - x₂ = 1`, `x ≥ 0`. -/
+noncomputable def ubA : Matrix (Fin 1) (Fin 2) ℝ := !![1, -1]
+
+/-- The right-hand side of the unbounded program. -/
+noncomputable def ubb : Fin 1 → ℝ := ![1]
+
+/-- The objective `-x₂` of the unbounded program. -/
+noncomputable def ubc : Fin 2 → ℝ := ![0, -1]
+
+theorem ubA_mulVec (v : Fin 2 → ℝ) : ubA *ᵥ v = ![v 0 - v 1] := by
+  ext i
+  fin_cases i
+  simp [ubA, mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
+
+theorem ub_basis : IsLPBasis ubA {0} := by
+  refine ⟨rfl, (linearIndepOn_col_iff ubA).2 fun v hv hAv ↦ ?_⟩
+  have h1 := hv 1 (by decide)
+  have e := congrFun hAv 0
+  simp only [ubA_mulVec] at e
+  ext j; fin_cases j <;> norm_num at e ⊢ <;> linarith
+
+theorem ub_basicPoint : basicPoint ubA ubb {0} = ![1, 0] :=
+  (ub_basis.eq_basicPoint (fun j hj ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i; norm_num [ubA_mulVec, ubb])).symm
+
+theorem ub_reducedCost : reducedCost ubA ubc {0} = ![0, -1] := by
+  rw [ub_basis.reducedCost_eq (y := 0) (fun j hj ↦ by
+    fin_cases j <;> simp_all [ubc])]
+  simp [ubc]
+
+theorem ub_edgeDir : edgeDir ubA {0} 1 = ![1, 1] :=
+  (ub_basis.eq_edgeDir (by decide) (by simp) (fun j hj hjq ↦ by fin_cases j <;> simp_all)
+    (by ext i; fin_cases i; norm_num [ubA_mulVec])).symm
+
+/-- **The unboundedness test**: at the basis `{x₁}` the reduced cost of `x₂` is `-1` and the
+edge direction `(1, 1)` is nonnegative, so the objective is unbounded below, the dual is
+infeasible, and Bland's rule stops at once, in the unbounded case. -/
+example : ¬BddBelow ((ubc ⬝ᵥ ·) '' {x | 0 ≤ x ∧ ubA *ᵥ x = ubb}) ∧ (¬∃ y, y ᵥ* ubA ≤ ubc) ∧
+    ¬0 ≤ reducedCost ubA ubc {0} ∧ ∀ B', ¬IsBlandStep ubA ubb ubc {0} B' := by
+  have hx : 0 ≤ basicPoint ubA ubb {0} := by
+    rw [ub_basicPoint]; intro j; fin_cases j <;> norm_num
+  have hq : reducedCost ubA ubc {0} 1 < 0 := by rw [ub_reducedCost]; norm_num
+  have hw : 0 ≤ edgeDir ubA {0} 1 := by rw [ub_edgeDir]; intro j; fin_cases j <;> norm_num
+  refine ⟨ub_basis.not_bddBelow_of_edgeDir_nonneg hx hq hw,
+    ub_basis.not_exists_vecMul_le_of_edgeDir_nonneg hx hq hw, fun h ↦ (h 1).not_gt hq,
+    fun B' ↦ not_isBlandStep_of_test (Or.inr ⟨1, hq, fun j hj ↦ ?_, hw⟩)⟩
+  fin_cases j
+  · rw [ub_reducedCost] at hj; norm_num at hj
+  · exact le_rfl
 
 end SimplexMethod
 

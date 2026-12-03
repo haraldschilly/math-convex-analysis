@@ -2728,7 +2728,8 @@ Linear and quadratic programming (Nocedal–Wright):
   `{x | 0 ≤ x ∧ A x = b}` are the feasible points with linearly independent support columns, for every `A`
   (`mem_extremePoints_lp_iff`), finitely many (`finite_extremePoints_lp`); Theorem 13.2 (i), (ii) for vertices
   from Carathéodory's theorem for cones and the extreme subset of solutions (`exists_mem_extremePoints_lp`,
-  `exists_mem_extremePoints_isMinOn_lp`, `isExtreme_setOf_isMinOn_lp`); bases `IsLPBasis A B` (`Finset`, `m`
+  `exists_mem_extremePoints_isMinOn_lp`, `isExtreme_setOf_isMinOn_lp`, derived from
+  `ConcaveOn.isExtreme_setOf_isMinOn` of `ConcaveMinimization.lean`); bases `IsLPBasis A B` (`Finset`, `m`
   linearly independent columns) and `basicPoint A b B` with its characterization (`IsLPBasis.eq_basicPoint`);
   bases exist iff `A.rank = card m` (`IsLPBasis.rank_eq`, `exists_isLPBasis_superset`); under full row rank
   Theorem 13.3 (`mem_extremePoints_lp_iff_exists_isLPBasis`) and Theorem 13.2 (i), (ii)
@@ -2740,31 +2741,48 @@ Linear and quadratic programming (Nocedal–Wright):
   `d = B⁻¹ A_q` is `-w` on `B`) with characterizations (`IsLPBasis.eq_simplexMultiplier`, `IsLPBasis.reducedCost_eq`,
   `IsLPBasis.eq_edgeDir`), `c ⬝ᵥ x = b ⬝ᵥ λ` at every basis (13.5), the slope `(c - yᵀ A) ⬝ᵥ w = s q` (13.24); the
   optimality test with the dual solution `λ` (`IsLPBasis.isMinOn_of_reducedCost_nonneg`, via
-  `lp_isMinOn_and_isMaxOn_of_eq`) and the unboundedness test with dual infeasibility; Procedure 13.1 as the
+  `lp_isMinOn_and_isMaxOn_of_eq`) and the unboundedness test with the feasible ray `x + t w`
+  (`IsLPBasis.add_smul_edgeDir_mem`) and dual infeasibility; Procedure 13.1 as the
   predicate `IsSimplexPivot A b c B q p` (any `q` with `s q < 0`, any minimizer `p` of the ratio test) with the
-  relation `IsSimplexStep`, and Bland's rule as `IsBlandPivot`, `IsBlandStep`; one step: the new set is a basis, the
+  relation `IsSimplexStep`, and Bland's rule as `IsBlandPivot`, `IsBlandStep` (deterministic:
+  `IsBlandPivot.unique`, `IsBlandStep.unique`); one step: the new set is a basis, the
   new basic point is `x + t w` (13.22), feasible, objective `c ⬝ᵥ x + t s q` (13.24), strictly smaller if
   `x p > 0`; existence of (Bland) pivots when neither test applies; Theorem 13.4: no infinite run with any pivot
   rule if every feasible basis is nondegenerate (`not_exists_isSimplexStep_seq`), and every run that cannot be
-  continued ends at a basic optimal point if the program is bounded below (`simplex_terminates`); **Bland's
+  continued ends at a basic optimal point if the program is bounded below (`simplex_terminates`), and some run
+  from a feasible basis reaches one (`exists_reflTransGen_isSimplexStep`, through the general
+  `exists_reflTransGen_of_not_exists_seq` for relations without infinite chains); **Bland's
   theorem** [Bland1977]: no infinite run of Bland steps, for every program (`not_exists_isBlandStep_seq`, the
   classic argument with the largest index entering and leaving during a cycle, after reducing an infinite run to a
-  periodic one), so Bland's rule reaches the optimality or the unboundedness test from every feasible basis
-  (`exists_reflTransGen_isBlandStep`, `bland_terminates`); existence of an optimal basis under full row rank
+  periodic one), so Bland's rule reaches the optimality test or the unboundedness test for its own entering
+  index (the least with `s q < 0`) from every feasible basis and stops there (`exists_reflTransGen_isBlandStep`,
+  `not_isBlandStep_of_test`, `bland_terminates`); existence of an optimal basis under full row rank
   (`exists_isLPBasis_reducedCost_nonneg`, NW's simplex proof of Theorem 13.2 (iii)); Phase I (13.40), (13.41):
   the artificial basis and its basic point, and Bland's rule on the Phase-I program ends at a solution whose value
-  is `0` iff the program is feasible, with a feasible point then (`phaseOne`). Not done: NW's postprocessing
+  is `0` iff the program is feasible, with `s ≥ 0` there and a feasible point then (`phaseOne`). Not done: NW's postprocessing
   that drives artificial variables out of the final Phase-I basis (with full row rank a feasible basis follows from
   the feasible point by `exists_isLPBasis_nonneg`), the LU updates (Section 13.4), pricing strategies and the
   perturbation and lexicographic rules (Section 13.5; NW do not mention Bland's rule), the dual simplex method and
   presolving (Sections 13.6, 13.7), and a cycling example without an anti-cycling rule (Beale's). Finding (in
-  `FINDINGS.md`): misprints in Example 13.1 (its numbers belong to the objective `-3 x₁ - 2 x₂`; `d` at the second
-  and `s₄` at the third iteration are wrong for either objective); the pivots and points are right. Theorems
+  `FINDINGS.md`): errors in the worked numbers of Example 13.1 (the printed multipliers, reduced costs and values
+  are those of the objective `-3 x₁ - 2 x₂`; `d` at the second iteration and the printed `s₄ = 7/3` at the third
+  are wrong for both objectives, `s₄` is `2/3` for `-3 x₁ - 2 x₂` and `4/3` for the stated `-4 x₁ - 2 x₂`); the
+  pivots and points are right, and the stated example is a valid run of Bland's rule. Theorems
   13.2–13.4 are correct as stated under (13.12); NW's nondegeneracy (Definition 13.1) is read for feasible bases.
   Witnesses in `verify/NonVacuity.lean`: Example 13.1 with its stated objective as a run of Bland's rule (both
   pivots, the optimality test, value `-52/3`), the optimal point as a vertex, a proof that the example is
   nondegenerate and `simplex_terminates`, `bland_terminates`, `exists_isLPBasis_isMinOn`,
-  `exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0`. Mathlib has no linear
+  `exists_isLPBasis_reducedCost_nonneg`; a degenerate Bland pivot with step length `0` and `bland_terminates` on
+  that program; an unbounded program with both forms of the unboundedness test and Bland's rule stopping there.
+  Reviews (Claude, Gemini): no critical findings; acted on: the Bland-minimal entering index in the unbounded
+  case of `exists_reflTransGen_isBlandStep` and the stop of Bland's rule, `s ≥ 0` in `phaseOne`, the
+  uniqueness lemmas, the reaching form of Theorem 13.4, the public generic lemma and the ray lemma for package S,
+  docstring fixes, the unbounded and degenerate witnesses, the extreme subset via `ConcaveMinimization.lean`,
+  and `IsBlandStep.isSimplexStep` for any `DecidableEq` instance. Declined: merging `mulVec_eq_sum_smul_col`
+  with the private `sum_smul_col` of `LinearProgramming.lean` (a different statement, on pairs) or Mathlib's
+  `Matrix.mulVec_eq_sum` (stated with `MulOpposite.op`, so a wrapper would remain); `edgeDir` via `Pi.single`
+  (needs `DecidableEq n` in the definition and changes every lemma for no gain); a note on NW's errata page
+  (it does not list Example 13.1, and `FINDINGS.md` has no such remarks). Mathlib has no linear
   programs, bases or simplex method (its `Linarith` oracle runs a simplex algorithm on rational matrices without
   proofs about it); closed, unmerged pull requests #7386, #9693, #10026, #10159 defined linear programs, and the open
   #42647 defines polytopes in convex spaces (searched 2026-12-03 for linear programming, LinearProgram, basic
