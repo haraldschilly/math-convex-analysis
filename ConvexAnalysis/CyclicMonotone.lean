@@ -28,9 +28,11 @@ the plane the rotation by `π / 2` is maximally monotone but not `3`-cyclically 
 * `ConvexAnalysis.IsNCyclicallyMonotone n T`, `ConvexAnalysis.IsCyclicallyMonotone T`,
   `ConvexAnalysis.IsMaximalCyclicallyMonotone T`: `n`-cyclic, cyclic and maximal cyclic
   monotonicity [BC, Definition 22.13][BC].
+* `ConvexAnalysis.rockafellarChainSum x u y`: the chain sum
+  `⟪y - x n, u n⟫ + ∑ i < n, ⟪x (i + 1) - x i, u i⟫` along a chain `x 0, …, x n`.
 * `ConvexAnalysis.rockafellarFunction T x₀ u₀`: **Rockafellar's antiderivative**, the supremum of
-  the chain sums `⟪y - x n, u n⟫ + ∑ i < n, ⟪x (i + 1) - x i, u i⟫` (`ConvexAnalysis.chainSum`)
-  over the chains from the base point `(x₀, u₀)` in the graph of `T` [BC, (22.15)][BC].
+  the chain sums over the chains from the base point `(x₀, u₀)` in the graph of `T`
+  [BC, (22.15)][BC].
 * `ConvexAnalysis.IsParamonotone T`: paramonotone operators [BC, Definition 22.1 (i)][BC].
 
 ## Main statements
@@ -60,11 +62,13 @@ the plane the rotation by `π / 2` is maximally monotone but not `3`-cyclically 
   cyclically monotone [BC, Theorem 22.22][BC], so maximally monotone operators on `ℝ` are
   subdifferentials (`ConvexAnalysis.IsMaximalMonotone.exists_eq_subdifferential_real`,
   [BC, Corollary 22.23][BC]).
-* `ConvexAnalysis.isCyclicallyMonotone_iff_isPositive`: a continuous linear operator is
+* `ConvexAnalysis.isCyclicallyMonotone_linearMap_iff_isPositive`,
+  `ConvexAnalysis.isCyclicallyMonotone_iff_isPositive`: a (continuous) linear operator is
   cyclically monotone iff it is positive (symmetric with `⟪A x, x⟫ ≥ 0`) [R, Section 24][R].
 * `ConvexAnalysis.isMaximalMonotone_rightAngleRotation`,
   `ConvexAnalysis.not_isNCyclicallyMonotone_three_rightAngleRotation`: the rotation by `π / 2` in
-  an oriented plane is maximally monotone but not `3`-cyclically monotone [BC, Example 22.15][BC].
+  an oriented plane is maximally monotone but not `3`-cyclically monotone [BC, Example 22.15][BC],
+  and not paramonotone (`ConvexAnalysis.not_isParamonotone_rightAngleRotation`).
 
 ## Implementation notes
 
@@ -78,15 +82,21 @@ The construction of the antiderivative needs no completeness, so
 `ConvexAnalysis.IsCyclicallyMonotone.exists_subset_subdifferential`,
 `ConvexAnalysis.IsMaximalCyclicallyMonotone.exists_eq_subdifferential` and
 `ConvexAnalysis.IsMaximalMonotone.exists_eq_subdifferential` hold in every real inner product
-space. The converse direction of Rockafellar's theorem and the uniqueness use that `∂f` is
-maximally monotone ([BC, Theorem 21.2][BC], through proximal points), so they assume a Hilbert
-space. [BC] proves the uniqueness through the Moreau envelope of the conjugate; here the Moreau
-envelopes of `f` and `g` themselves are compared: their gradients `(x - prox_{γf} x) / γ` agree,
-they differ by a constant that does not depend on `γ`, and they converge to `f` and `g` as `γ ↓ 0`
-([BC, Proposition 12.33][BC]). The one-dimensional theorem is proved by removing the lexicographic
-maximum from a cycle, not by [BC]'s order argument. The linear case follows [R]'s hint: the
-antiderivative of `A` is differentiable with gradient `A x`, and the symmetry of its second
-derivative (Mathlib's `second_derivative_symmetric`) is the symmetry of `A`.
+space. The converse direction of Rockafellar's theorem uses that `∂f` is maximally monotone
+([BC, Theorem 21.2][BC]), and the uniqueness that proximal points exist; both assume a Hilbert
+space. Completeness cannot be dropped there: on the finitely supported sequences with the `ℓ²`
+norm, the continuous linear functional `φ x = ∑ n, x n / (n + 1)` is not of the form `⟪·, u⟫`, so
+`∂φ = ∂(2 φ) = ∅` although `φ - 2 φ` is not constant, and `∂φ` is not maximally cyclically
+monotone. [BC] proves the uniqueness through the Moreau envelope of the conjugate; here the Moreau
+envelopes of `f` and `g` themselves are compared. If `∂f ⊆ ∂g`, then `prox_{γg} = prox_{γf}`,
+since `prox_{γf} x` exists for every `x` and its optimality condition for `f` is one for `g`; so
+the gradients `(x - prox_{γf} x) / γ` of the envelopes agree, the envelopes differ by a constant
+that does not depend on `γ`, and they converge to `f` and `g` as `γ ↓ 0`
+([BC, Proposition 12.33 (ii)][BC]). The one-dimensional theorem is proved by removing the
+lexicographic maximum from a cycle, not by [BC]'s order argument. The linear case follows [R]'s
+hint: the antiderivative of a continuous `A` is differentiable with gradient `A x`, and the
+symmetry of its second derivative (Mathlib's `second_derivative_symmetric`) is the symmetry of
+`A`; a linear map without continuity is compressed to the plane spanned by two vectors first.
 
 Not formalized: the rotation by `θ` is `n`-cyclically monotone iff `θ ≤ π / n`
 [BC, Remark 22.16][BC], and the Fitzpatrick functions of order `n` [BC, Exercises 22.9–22.14][BC].
@@ -94,8 +104,9 @@ Not formalized: the rotation by `θ` is `n`-cyclically monotone iff `θ ≤ π /
 Mathlib has no cyclically monotone or maximally monotone operators, and no open pull request on
 them (searched 2026-12-03 for "cyclically monotone", "cyclic monotone", "cyclical
 monotonicity", "Rockafellar", "subdifferential monotone", "maximal monotone", "monotone
-operator"). optlib has none; ReasBook proves [R, Theorems 24.8 and 24.9][R] and the
-one-dimensional equivalence on `ℝⁿ`, by [R]'s proofs. The proofs here are written anew.
+operator"). optlib has none; ReasBook proves [R, Theorems 24.8 and 24.9][R] (with the
+uniqueness for `∂f = ∂g`) on `Fin n → ℝ` with the dot product, and the one-dimensional equivalence
+for `Fin 1 → ℝ`, by [R]'s proofs. The proofs here are written anew.
 
 ## References
 
@@ -151,47 +162,41 @@ theorem isNCyclicallyMonotone_zero (T : H → Set H) : IsNCyclicallyMonotone 0 T
 theorem isNCyclicallyMonotone_one (T : H → Set H) : IsNCyclicallyMonotone 1 T :=
   fun _ _ _ ↦ by simp
 
-/-- The cyclic sum of a family indexed by `Fin (n + 1)`, split at the last index: the chain
-`∑ i < n, ⟪x (i + 1) - x i, u i⟫` and the closing term `⟪x 0 - x n, u n⟫`. -/
-theorem sum_inner_finRotate_eq (x u : Fin (n + 1) → H) :
-    ∑ i, ⟪x (finRotate (n + 1) i) - x i, u i⟫_ℝ =
-      ∑ i : Fin n, ⟪x i.succ - x i.castSucc, u i.castSucc⟫_ℝ +
-        ⟪x 0 - x (Fin.last n), u (Fin.last n)⟫_ℝ := by
-  rw [Fin.sum_univ_castSucc, finRotate_last]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  congr 3
-  exact Fin.ext (by rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last i).ne]; simp)
-
 /-- The sum along a chain `x 0, …, x n` with vectors `u i` (in the applications `u i ∈ T (x i)`),
 continued to `y`: `∑ i < n, ⟪x (i + 1) - x i, u i⟫ + ⟪y - x n, u n⟫`. -/
-def chainSum (x u : Fin (n + 1) → H) (y : H) : ℝ :=
+def rockafellarChainSum (x u : Fin (n + 1) → H) (y : H) : ℝ :=
   ∑ i : Fin n, ⟪x i.succ - x i.castSucc, u i.castSucc⟫_ℝ + ⟪y - x (Fin.last n), u (Fin.last n)⟫_ℝ
 
 /-- Appending a point `(z, w)` to a chain: the chain sum at `y` is the chain sum at `z` plus
 `⟪y - z, w⟫`. -/
-theorem chainSum_snoc (x u : Fin (n + 1) → H) (z w y : H) :
-    chainSum (Fin.snoc x z : Fin (n + 2) → H) (Fin.snoc u w) y = chainSum x u z + ⟪y - z, w⟫_ℝ := by
-  simp only [chainSum, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
+theorem rockafellarChainSum_snoc (x u : Fin (n + 1) → H) (z w y : H) :
+    rockafellarChainSum (Fin.snoc x z : Fin (n + 2) → H) (Fin.snoc u w) y =
+      rockafellarChainSum x u z + ⟪y - z, w⟫_ℝ := by
+  simp only [rockafellarChainSum, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
     Fin.succ_castSucc, Fin.succ_last]
 
 /-- Removing the last point of a chain. -/
-theorem chainSum_eq_init (x u : Fin (n + 2) → H) (y : H) :
-    chainSum x u y = chainSum (Fin.init x) (Fin.init u) (x (Fin.last _)) +
+theorem rockafellarChainSum_eq_init (x u : Fin (n + 2) → H) (y : H) :
+    rockafellarChainSum x u y = rockafellarChainSum (Fin.init x) (Fin.init u) (x (Fin.last _)) +
       ⟪y - x (Fin.last _), u (Fin.last _)⟫_ℝ := by
-  have h := chainSum_snoc (Fin.init x) (Fin.init u) (x (Fin.last _)) (u (Fin.last _)) y
+  have h := rockafellarChainSum_snoc (Fin.init x) (Fin.init u) (x (Fin.last _)) (u (Fin.last _)) y
   rwa [Fin.snoc_init_self, Fin.snoc_init_self] at h
 
 /-- Chain sums at two points differ by the last term. -/
-theorem chainSum_sub_chainSum (x u : Fin (n + 1) → H) (y z : H) :
-    chainSum x u y - chainSum x u z = ⟪y - z, u (Fin.last n)⟫_ℝ := by
-  simp only [chainSum, inner_sub_left]
+theorem rockafellarChainSum_sub_rockafellarChainSum (x u : Fin (n + 1) → H) (y z : H) :
+    rockafellarChainSum x u y - rockafellarChainSum x u z = ⟪y - z, u (Fin.last n)⟫_ℝ := by
+  simp only [rockafellarChainSum, inner_sub_left]
   ring
 
-/-- The cyclic sum is the chain sum continued to the first point. -/
-theorem sum_inner_finRotate_eq_chainSum (x u : Fin (n + 1) → H) :
-    ∑ i, ⟪x (finRotate (n + 1) i) - x i, u i⟫_ℝ = chainSum x u (x 0) :=
-  sum_inner_finRotate_eq x u
+/-- The cyclic sum of a family indexed by `Fin (n + 1)` is the chain sum continued to the first
+point: the chain `∑ i < n, ⟪x (i + 1) - x i, u i⟫` and the closing term `⟪x 0 - x n, u n⟫`. -/
+theorem sum_inner_finRotate_eq_rockafellarChainSum (x u : Fin (n + 1) → H) :
+    ∑ i, ⟪x (finRotate (n + 1) i) - x i, u i⟫_ℝ = rockafellarChainSum x u (x 0) := by
+  rw [rockafellarChainSum, Fin.sum_univ_castSucc, finRotate_last]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  congr 3
+  exact Fin.ext (by rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last i).ne]; simp)
 
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
 private theorem snoc_zero' (x : Fin (n + 1) → H) (z : H) :
@@ -218,9 +223,9 @@ theorem IsNCyclicallyMonotone.of_succ (hT : IsNCyclicallyMonotone (n + 1) T) :
     refine Fin.lastCases ?_ (fun j ↦ ?_) i
     · simpa using hu (Fin.last n)
     · simpa using hu j
-  rw [sum_inner_finRotate_eq_chainSum, chainSum_snoc, snoc_zero'] at h
-  rw [sum_inner_finRotate_eq_chainSum]
-  simpa [chainSum] using h
+  rw [sum_inner_finRotate_eq_rockafellarChainSum, rockafellarChainSum_snoc, snoc_zero'] at h
+  rw [sum_inner_finRotate_eq_rockafellarChainSum]
+  simpa [rockafellarChainSum] using h
 
 /-- `n`-cyclic monotonicity implies `m`-cyclic monotonicity for `m ≤ n`
 [BC, Section 22.2][BC]. -/
@@ -352,20 +357,20 @@ theorem IsMaximalMonotone.isParamonotone (hT : IsMaximalMonotone T)
 length `0` gives the same value as the chain `(x₀, u₀), (x₀, u₀)`. -/
 noncomputable def rockafellarFunction (T : H → Set H) (x₀ u₀ : H) (y : H) : EReal :=
   ⨆ (n : ℕ) (x : Fin (n + 1) → H) (u : Fin (n + 1) → H)
-    (_ : x 0 = x₀ ∧ u 0 = u₀ ∧ ∀ i, u i ∈ T (x i)), (chainSum x u y : EReal)
+    (_ : x 0 = x₀ ∧ u 0 = u₀ ∧ ∀ i, u i ∈ T (x i)), (rockafellarChainSum x u y : EReal)
 
 /-- A chain sum is at most the value of the antiderivative. -/
-theorem chainSum_le_rockafellarFunction {x u : Fin (n + 1) → H} (hx : x 0 = x₀) (hu : u 0 = u₀)
-    (hT : ∀ i, u i ∈ T (x i)) (y : H) :
-    (chainSum x u y : EReal) ≤ rockafellarFunction T x₀ u₀ y :=
+theorem rockafellarChainSum_le_rockafellarFunction {x u : Fin (n + 1) → H} (hx : x 0 = x₀)
+    (hu : u 0 = u₀) (hT : ∀ i, u i ∈ T (x i)) (y : H) :
+    (rockafellarChainSum x u y : EReal) ≤ rockafellarFunction T x₀ u₀ y :=
   le_iSup_of_le n <| le_iSup_of_le x <| le_iSup_of_le u <| le_iSup_of_le ⟨hx, hu, hT⟩ le_rfl
 
 /-- The affine minorant `⟪y - x₀, u₀⟫` of the antiderivative (the chain of length `0`). -/
 theorem inner_le_rockafellarFunction (h₀ : u₀ ∈ T x₀) (y : H) :
     ((⟪y - x₀, u₀⟫_ℝ : ℝ) : EReal) ≤ rockafellarFunction T x₀ u₀ y := by
-  have h := chainSum_le_rockafellarFunction (n := 0) (x := fun _ ↦ x₀) (u := fun _ ↦ u₀) rfl rfl
-    (fun _ ↦ h₀) (T := T) y
-  simpa [chainSum] using h
+  have h := rockafellarChainSum_le_rockafellarFunction (n := 0) (x := fun _ ↦ x₀)
+    (u := fun _ ↦ u₀) rfl rfl (fun _ ↦ h₀) (T := T) y
+  simpa [rockafellarChainSum] using h
 
 /-- Rockafellar's antiderivative is convex: a supremum of affine functions. -/
 theorem convexFun_rockafellarFunction (T : H → Set H) (x₀ u₀ : H) :
@@ -374,7 +379,7 @@ theorem convexFun_rockafellarFunction (T : H → Set H) (x₀ u₀ : H) :
     ConvexFun.iSup fun _ ↦ ?_
   rw [convexFun_coe_iff]
   refine ⟨convex_univ, fun y _ z _ a b _ _ hab ↦ le_of_eq ?_⟩
-  simp only [chainSum, smul_eq_mul]
+  simp only [rockafellarChainSum, smul_eq_mul]
   have : a • y + b • z - x (Fin.last n) = a • (y - x (Fin.last n)) + b • (z - x (Fin.last n)) := by
     rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
   rw [this, inner_add_left, real_inner_smul_left, real_inner_smul_left]
@@ -386,7 +391,7 @@ theorem lowerSemicontinuous_rockafellarFunction (T : H → Set H) (x₀ u₀ : H
   refine lowerSemicontinuous_iSup fun n ↦ lowerSemicontinuous_iSup fun x ↦
     lowerSemicontinuous_iSup fun u ↦ lowerSemicontinuous_iSup fun _ ↦ ?_
   refine Continuous.lowerSemicontinuous (continuous_coe_real_ereal.comp ?_)
-  unfold chainSum
+  unfold rockafellarChainSum
   fun_prop
 
 /-- For a cyclically monotone `T` with `u₀ ∈ T x₀`, the antiderivative vanishes at `x₀`: the
@@ -395,7 +400,7 @@ theorem IsCyclicallyMonotone.rockafellarFunction_self (hT : IsCyclicallyMonotone
     (h₀ : u₀ ∈ T x₀) : rockafellarFunction T x₀ u₀ x₀ = 0 := by
   refine le_antisymm (iSup_le fun n ↦ iSup_le fun x ↦ iSup_le fun u ↦ iSup_le fun h ↦ ?_) ?_
   · have hc := hT (n + 1) h.2.2
-    rw [sum_inner_finRotate_eq, h.1] at hc
+    rw [sum_inner_finRotate_eq_rockafellarChainSum, h.1] at hc
     exact EReal.coe_nonpos.2 hc
   · simpa using inner_le_rockafellarFunction (T := T) h₀ x₀
 
@@ -420,8 +425,8 @@ theorem IsCyclicallyMonotone.hasSubgradientAt_rockafellarFunction (hT : IsCyclic
     refine (EReal.le_sub_iff_add_le hb ht).1 ?_
     refine iSup_le fun n ↦ iSup_le fun c ↦ iSup_le fun d ↦ iSup_le fun h ↦ ?_
     refine (EReal.le_sub_iff_add_le hb ht).2 ?_
-    rw [← EReal.coe_add, ← chainSum_snoc]
-    refine chainSum_le_rockafellarFunction ?_ ?_ (fun i ↦ ?_) y
+    rw [← EReal.coe_add, ← rockafellarChainSum_snoc]
+    refine rockafellarChainSum_le_rockafellarFunction ?_ ?_ (fun i ↦ ?_) y
     · simpa [← Fin.castSucc_zero] using h.1
     · simpa [← Fin.castSucc_zero] using h.2.1
     · refine Fin.lastCases ?_ (fun j ↦ ?_) i
@@ -437,7 +442,8 @@ theorem IsCyclicallyMonotone.hasSubgradientAt_rockafellarFunction (hT : IsCyclic
 
 /-! ### Rockafellar's theorem -/
 
-/-- **Rockafellar's theorem**, [R, Theorem 24.8][R] in Hilbert spaces: a cyclically monotone
+/-- **Rockafellar's theorem**, [R, Theorem 24.8][R] in every real inner product space ([R] states
+it on `ℝⁿ`): a cyclically monotone
 operator is contained in the subdifferential of a proper lower semicontinuous convex function,
 Rockafellar's antiderivative `ConvexAnalysis.rockafellarFunction` if its graph is nonempty. No
 completeness is needed. -/
@@ -454,8 +460,9 @@ theorem IsCyclicallyMonotone.exists_subset_subdifferential (hT : IsCyclicallyMon
       ⟨fun _ ↦ EReal.bot_lt_zero, 0, EReal.zero_lt_top⟩, fun x ↦ ?_⟩
     simp [hne x]
 
-/-- [R, Theorem 24.8][R] in Hilbert spaces: an operator is cyclically monotone iff it is
-contained in the subdifferential of a proper lower semicontinuous convex function. -/
+/-- [R, Theorem 24.8][R] in every real inner product space ([R] states it on `ℝⁿ`): an operator
+is cyclically monotone iff it is contained in the subdifferential of a proper lower
+semicontinuous convex function. -/
 theorem isCyclicallyMonotone_iff_exists_subset_subdifferential :
     IsCyclicallyMonotone T ↔ ∃ f : H → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧
       IsProper f ∧ ∀ x, T x ⊆ subdifferential f x :=
@@ -491,7 +498,7 @@ theorem IsMaximalMonotone.exists_eq_subdifferential (hT : IsMaximalMonotone T)
 /-! ### Operators on `ℝ` -/
 
 /-- Cyclic sums do not change when the indices are rotated. -/
-theorem sum_inner_finRotate_comp (x u : Fin n → H) (e : Equiv.Perm (Fin n))
+theorem sum_inner_finRotate_comp_perm (x u : Fin n → H) (e : Equiv.Perm (Fin n))
     (he : ∀ i, e (finRotate n i) = finRotate n (e i)) :
     ∑ i, ⟪x (e (finRotate n i)) - x (e i), u (e i)⟫_ℝ = ∑ i, ⟪x (finRotate n i) - x i, u i⟫_ℝ := by
   simp_rw [he]
@@ -508,7 +515,8 @@ private theorem finRotate_pow_apply (k : ℕ) (i : Fin (n + 1)) :
 [R, Section 24][R]. The proof is by induction on the length of the cycle: a cycle is rotated so
 that its last point `(x n, u n)` is the lexicographic maximum, and dropping it does not decrease
 the cyclic sum (the change is `(x 0 - x n) (u n - u (n - 1)) ≤ 0`). It differs from [BC]'s proof,
-which translates the minimal point to the origin. -/
+which translates the minimal point to the origin. [BC] assumes `gra A ≠ ∅`; the statement here
+does not need it. -/
 theorem isCyclicallyMonotone_iff_isMonotoneOp_real {T : ℝ → Set ℝ} :
     IsCyclicallyMonotone T ↔ IsMonotoneOp T := by
   refine ⟨IsCyclicallyMonotone.isMonotoneOp, fun hT n ↦ ?_⟩
@@ -529,15 +537,16 @@ theorem isCyclicallyMonotone_iff_isMonotoneOp_real {T : ℝ → Set ℝ} :
       have h := congrArg (fun σ : Equiv.Perm (Fin (n + 2)) ↦ σ i) (Commute.self_pow r
         ((m - Fin.last (n + 1) : Fin (n + 2)) : ℕ)).eq
       simpa only [Equiv.Perm.mul_apply] using h.symm
-    rw [← sum_inner_finRotate_comp x u e hcomm]
+    rw [← sum_inner_finRotate_comp_perm x u e hcomm]
     set x' := fun i ↦ x (e i)
     set u' := fun i ↦ u (e i)
     change ∑ i, ⟪x' (r i) - x' i, u' i⟫_ℝ ≤ 0
     have hih := @ih (Fin.init x') (Fin.init u') fun i ↦ hu (e i.castSucc)
-    rw [sum_inner_finRotate_eq_chainSum] at hih ⊢
-    have hd := chainSum_sub_chainSum (Fin.init x') (Fin.init u') (Fin.init x' 0)
+    rw [sum_inner_finRotate_eq_rockafellarChainSum] at hih ⊢
+    have hd := rockafellarChainSum_sub_rockafellarChainSum (Fin.init x') (Fin.init u')
+      (Fin.init x' 0)
       (x' (Fin.last _))
-    rw [chainSum_eq_init]
+    rw [rockafellarChainSum_eq_init]
     -- the last point is the lexicographic maximum
     have hlast : ∀ i, toLex (x' i, u' i) ≤ toLex (x' (Fin.last _), u' (Fin.last _)) := fun i ↦ by
       simp only [x', u', he]
@@ -562,47 +571,73 @@ theorem IsMaximalMonotone.exists_eq_subdifferential_real {T : ℝ → Set ℝ}
 
 /-! ### Linear operators -/
 
-/-- A continuous linear operator is cyclically monotone iff it is positive (symmetric with
+/-- A cyclically monotone continuous linear operator is symmetric with `⟪A x, x⟫ ≥ 0`: its
+antiderivative is differentiable with gradient `A x`, and its second derivative `A` is
+symmetric (Mathlib's `second_derivative_symmetric`). -/
+private theorem isPositive_of_isCyclicallyMonotone (A : H →L[ℝ] H)
+    (hA : IsCyclicallyMonotone fun x ↦ {A x}) : A.IsPositive := by
+  rw [ContinuousLinearMap.isPositive_iff]
+  obtain ⟨f, -, -, -, hsub⟩ := hA.exists_subset_subdifferential
+  have hs : ∀ x, HasSubgradientAt f (A x) x := fun x ↦ hsub x rfl
+  set F := fun x ↦ (f x).toReal
+  have hF : ∀ x, f x = F x := fun x ↦
+    (EReal.coe_toReal (hs x).mem_effectiveDomain.ne (hs x).bot_lt.ne').symm
+  have hle : ∀ x y, F x + ⟪y - x, A x⟫_ℝ ≤ F y := fun x y ↦ by
+    have := (hs x).le y
+    rwa [hF, hF, ← EReal.coe_add, EReal.coe_le_coe_iff] at this
+  -- `F` is differentiable with derivative `⟪A x, ·⟫`
+  have hderiv : ∀ x, HasFDerivAt F (((innerSL ℝ).comp A) x) x := by
+    intro x
+    rw [hasFDerivAt_iff_isLittleO_nhds_zero]
+    refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : H ↦ ‖h‖ ^ 2) ?_
+      (Asymptotics.isLittleO_norm_pow_id one_lt_two)
+    refine Asymptotics.IsBigO.of_bound ‖A‖ (Eventually.of_forall fun h ↦ ?_)
+    have h1 := hle x (x + h)
+    have h2 := hle (x + h) x
+    rw [add_sub_cancel_left] at h1
+    rw [sub_add_cancel_left, inner_neg_left, map_add, inner_add_right] at h2
+    have h3 : |⟪h, A h⟫_ℝ| ≤ ‖A‖ * ‖h‖ ^ 2 := by
+      refine (abs_real_inner_le_norm _ _).trans ?_
+      nlinarith [A.le_opNorm h, norm_nonneg h]
+    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply,
+      Real.norm_eq_abs, norm_pow]
+    rw [abs_norm, real_inner_comm h (A x), abs_le]
+    constructor <;> nlinarith [abs_le.1 h3, norm_nonneg A]
+  refine ⟨fun v w ↦ ?_, fun x ↦ ?_⟩
+  · have h := second_derivative_symmetric (x := 0) hderiv ((innerSL ℝ).comp A).hasFDerivAt v w
+    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply] at h
+    rw [ContinuousLinearMap.coe_coe, h, real_inner_comm]
+  · have h := isMonotoneOp_singleton_iff.1 hA.isMonotoneOp x 0
+    simpa [real_inner_comm] using h
+/-- **A linear operator is cyclically monotone iff it is positive** (symmetric with
 `⟪A x, x⟫ ≥ 0`), [R, Section 24][R] (the remark after Theorem 24.9, for matrices). Then `A` is the
 gradient of `x ↦ ⟪A x, x⟫ / 2`. A merely monotone `A` need not be symmetric
-(`ConvexAnalysis.not_isNCyclicallyMonotone_three_rightAngleRotation`). The proof of `⇒` takes the
-antiderivative `f` of `A`, which is differentiable with gradient `A x`; its second derivative `A`
+(`ConvexAnalysis.not_isNCyclicallyMonotone_three_rightAngleRotation`). No continuity is assumed:
+for `⇒`, the compression of `A` to the plane spanned by `v`, `w` is continuous and cyclically
+monotone, and its antiderivative is differentiable with gradient `A x`, whose second derivative
 is symmetric. -/
-theorem isCyclicallyMonotone_iff_isPositive (A : H →L[ℝ] H) :
+theorem isCyclicallyMonotone_linearMap_iff_isPositive (A : H →ₗ[ℝ] H) :
     IsCyclicallyMonotone (fun x ↦ {A x}) ↔ A.IsPositive := by
-  rw [ContinuousLinearMap.isPositive_iff]
+  rw [LinearMap.isPositive_iff]
   constructor
   · intro hA
-    obtain ⟨f, -, -, -, hsub⟩ := hA.exists_subset_subdifferential
-    have hs : ∀ x, HasSubgradientAt f (A x) x := fun x ↦ hsub x rfl
-    set F := fun x ↦ (f x).toReal
-    have hF : ∀ x, f x = F x := fun x ↦
-      (EReal.coe_toReal (hs x).mem_effectiveDomain.ne (hs x).bot_lt.ne').symm
-    have hle : ∀ x y, F x + ⟪y - x, A x⟫_ℝ ≤ F y := fun x y ↦ by
-      have := (hs x).le y
-      rwa [hF, hF, ← EReal.coe_add, EReal.coe_le_coe_iff] at this
-    -- `F` is differentiable with derivative `⟪A x, ·⟫`
-    have hderiv : ∀ x, HasFDerivAt F (((innerSL ℝ).comp A) x) x := by
-      intro x
-      rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-      refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : H ↦ ‖h‖ ^ 2) ?_
-        (Asymptotics.isLittleO_norm_pow_id one_lt_two)
-      refine Asymptotics.IsBigO.of_bound ‖A‖ (Eventually.of_forall fun h ↦ ?_)
-      have h1 := hle x (x + h)
-      have h2 := hle (x + h) x
-      rw [add_sub_cancel_left] at h1
-      rw [sub_add_cancel_left, inner_neg_left, map_add, inner_add_right] at h2
-      have h3 : |⟪h, A h⟫_ℝ| ≤ ‖A‖ * ‖h‖ ^ 2 := by
-        refine (abs_real_inner_le_norm _ _).trans ?_
-        nlinarith [A.le_opNorm h, norm_nonneg h]
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply,
-        Real.norm_eq_abs, norm_pow]
-      rw [abs_norm, real_inner_comm h (A x), abs_le]
-      constructor <;> nlinarith [abs_le.1 h3, norm_nonneg A]
     refine ⟨fun v w ↦ ?_, fun x ↦ ?_⟩
-    · have h := second_derivative_symmetric (x := 0) hderiv ((innerSL ℝ).comp A).hasFDerivAt v w
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply] at h
-      rw [ContinuousLinearMap.coe_coe, h, real_inner_comm]
+    · -- the compression of `A` to `V = span {v, w}`
+      set V := Submodule.span ℝ ({v, w} : Set H)
+      have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (toFinite _)
+      have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+      set B : V →L[ℝ] V :=
+        (V.orthogonalProjectionOnto.toLinearMap ∘ₗ A ∘ₗ V.subtype).toContinuousLinearMap
+      have hB : IsCyclicallyMonotone fun x ↦ {B x} := by
+        intro n x u hu
+        have h := hA n (x := fun i ↦ (x i : H)) (u := fun i ↦ A (x i)) fun i ↦ rfl
+        simp only [mem_singleton_iff] at hu
+        simp_rw [hu]
+        convert h using 2 with i
+        simp [B]
+      have hs := (isPositive_of_isCyclicallyMonotone B hB).isSymmetric
+        ⟨v, Submodule.subset_span (by simp)⟩ ⟨w, Submodule.subset_span (by simp)⟩
+      simpa [B] using hs
     · have h := isMonotoneOp_singleton_iff.1 hA.isMonotoneOp x 0
       simpa [real_inner_comm] using h
   · rintro ⟨hsymm, hpos⟩
@@ -614,11 +649,18 @@ theorem isCyclicallyMonotone_iff_isPositive (A : H →L[ℝ] H) :
     intro y
     have h1 := hpos (y - x)
     have h2 : ⟪A y, x⟫_ℝ = ⟪A x, y⟫_ℝ := by
-      rw [← ContinuousLinearMap.coe_coe A, hsymm, real_inner_comm]
+      rw [hsymm, real_inner_comm]
     simp only [map_sub, inner_sub_left, inner_sub_right] at h1 ⊢
     have e1 : ⟪y, A x⟫_ℝ = ⟪A x, y⟫_ℝ := real_inner_comm _ _
     have e2 : ⟪x, A x⟫_ℝ = ⟪A x, x⟫_ℝ := real_inner_comm _ _
     linarith
+
+/-- A continuous linear operator is cyclically monotone iff it is positive [R, Section 24][R]
+(`ConvexAnalysis.isCyclicallyMonotone_linearMap_iff_isPositive`). -/
+theorem isCyclicallyMonotone_iff_isPositive (A : H →L[ℝ] H) :
+    IsCyclicallyMonotone (fun x ↦ {A x}) ↔ A.IsPositive :=
+  (isCyclicallyMonotone_linearMap_iff_isPositive (A : H →ₗ[ℝ] H)).trans
+    (ContinuousLinearMap.isPositive_toLinearMap_iff A)
 
 /-! ### The rotation by `π / 2` -/
 
@@ -661,6 +703,19 @@ theorem not_isNCyclicallyMonotone_three_rightAngleRotation :
   have : 0 < ‖x‖ := norm_pos_iff.2 hx
   nlinarith
 
+/-- The rotation by `π / 2` in an oriented plane is not paramonotone, although it is maximally
+monotone: so the `3`-cyclic monotonicity in `ConvexAnalysis.IsMaximalMonotone.isParamonotone`
+([BC, Proposition 22.17][BC]) cannot be dropped. -/
+theorem not_isParamonotone_rightAngleRotation :
+    ¬ IsParamonotone fun x ↦ {o.rightAngleRotation x} := by
+  intro h
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = 2)
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  have h0 := (h.2 (x := x) (y := 0) rfl rfl (by
+    rw [sub_zero, map_zero, sub_zero, real_inner_comm, o.inner_rightAngleRotation_self])).1
+  rw [map_zero, mem_singleton_iff, eq_comm, LinearIsometryEquiv.map_eq_zero_iff] at h0
+  exact hx h0
+
 end Rotation
 
 section Complete
@@ -687,16 +742,15 @@ theorem isMaximalCyclicallyMonotone_iff_exists_eq_subdifferential :
 
 /-- **Uniqueness of the antiderivative** [BC, Proposition 22.19][BC], [R, Theorem 24.9][R]: if
 `∂f ⊆ ∂g` for proper lower semicontinuous convex functions `f`, `g` on a Hilbert space, then
-`f = g + c` for a real constant `c`. [BC] assumes `∂f = ∂g`; the inclusion suffices since `∂f` is
-maximally monotone. The proof compares the Moreau envelopes: they have the same gradient, so
-they differ by a constant, and they converge to `f` and `g` as `γ ↓ 0`. -/
+`f = g + c` for a real constant `c`. [BC] assumes `∂f = ∂g`; [R]'s proof of Theorem 24.9 uses the
+inclusion (on `ℝⁿ`). The proof compares the Moreau envelopes: `prox_{γg} = prox_{γf}`, since
+`prox_{γf} x` exists and its optimality condition for `f` is one for `g`, so the envelopes have the
+same gradient, differ by a constant, and converge to `f` and `g` as `γ ↓ 0`. Completeness cannot
+be dropped (see the implementation notes of this file). -/
 theorem ConvexFun.exists_eq_add_const_of_subdifferential_subset (hf : ConvexFun f)
     (hfl : LowerSemicontinuous f) (hfp : IsProper f) (hg : ConvexFun g)
     (hgl : LowerSemicontinuous g) (hgp : IsProper g)
     (h : ∀ x, subdifferential f x ⊆ subdifferential g x) : ∃ c : ℝ, ∀ x, f x = g x + c := by
-  have hgf : ∀ x, subdifferential g x ⊆ subdifferential f x :=
-    (isMaximalMonotone_iff_maximal.1 (hf.isMaximalMonotone_subdifferential hfl hfp)).2
-      (isMonotoneOp_subdifferential g) h
   -- the proximity operators agree
   have hprox : ∀ γ : ℝ, 0 < γ → ∀ x, prox (fun y ↦ (γ : EReal) * g y) x =
       prox (fun y ↦ (γ : EReal) * f y) x := fun γ hγ x ↦

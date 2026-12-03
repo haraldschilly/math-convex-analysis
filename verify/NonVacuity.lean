@@ -91,7 +91,10 @@ for the fields `sgdField`, `spikeField` and the ReLU field), `ConservativeField`
 (`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
 (`ConvexFun.continuousAt_of_mem_interior`), `CubicNewton` (`cubicNewton_rate`, with steps from
 `exists_isCubicNewtonStep`), `CyclicMonotone` (`isMaximalMonotone_rightAngleRotation` and
-`not_isNCyclicallyMonotone_three_rightAngleRotation` for multiplication by `I` on `ℂ`;
+`not_isNCyclicallyMonotone_three_rightAngleRotation`, `not_isParamonotone_rightAngleRotation`
+for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdifferential` and
+`isMaximalCyclicallyMonotone_iff_exists_eq_subdifferential` for `∂ι_[0,1]`;
+`isCyclicallyMonotone_linearMap_iff_isPositive` for `x ↦ 2 x`;
 `ConvexFun.rockafellarFunction_subdifferential` recovering `x²`;
 `isCyclicallyMonotone_iff_isMonotoneOp_real` with
 `IsCyclicallyMonotone.exists_subset_subdifferential` for the floor function;
@@ -1031,6 +1034,28 @@ example : IsCyclicallyMonotone (fun x : EuclideanSpace ℝ (Fin 2) ↦
     have := congrFun (congrFun h.1 0) 1
     simp at this
     norm_num at this
+
+/-- Multiplication by `I` on `ℂ` is not paramonotone. -/
+example : ¬ IsParamonotone (fun z : ℂ ↦ {Complex.orientation.rightAngleRotation z}) :=
+  not_isParamonotone_rightAngleRotation _
+
+/-- `∂ι_[0,1]` is maximally cyclically monotone, and by Rockafellar's theorem it is the
+subdifferential of a proper lower semicontinuous convex function. -/
+example : IsMaximalCyclicallyMonotone (subdifferential ι01) ∧
+    ∃ f : ℝ → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
+      subdifferential ι01 = subdifferential f :=
+  have h := ι01_convex.isMaximalCyclicallyMonotone_subdifferential ι01_lsc ι01_proper
+  ⟨h, isMaximalCyclicallyMonotone_iff_exists_eq_subdifferential.1 h⟩
+
+/-- The linear map `x ↦ 2 x` on `ℝ` is cyclically monotone (no continuity is used). -/
+example : IsCyclicallyMonotone fun x : ℝ ↦ {((2 : ℝ) • LinearMap.id : ℝ →ₗ[ℝ] ℝ) x} := by
+  refine (isCyclicallyMonotone_linearMap_iff_isPositive ((2 : ℝ) • LinearMap.id)).2
+    ((LinearMap.isPositive_iff _).2 ⟨fun x y ↦ ?_, fun x ↦ ?_⟩)
+  · simp only [LinearMap.smul_apply, LinearMap.id_apply, real_inner_smul_left,
+      real_inner_smul_right]
+  · simp only [LinearMap.smul_apply, LinearMap.id_apply, real_inner_smul_left,
+      real_inner_self_eq_norm_sq]
+    positivity
 
 /-- `∂ι_[0,1]` is maximally monotone and `3`-cyclically monotone, hence paramonotone. -/
 example : IsParamonotone (subdifferential ι01) :=
