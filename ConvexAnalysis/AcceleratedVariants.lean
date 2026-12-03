@@ -174,6 +174,12 @@ theorem backtrack_spec {P : ℝ → Prop} (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : �
     rw [pow_succ, ← mul_assoc, mul_comm _ β]
     exact (min_le_right _ _).trans (mul_le_mul_of_nonneg_left hδj.le hβ0.le)
 
+/-- Backtracking returns the initial step `s` if the condition holds at `s`. -/
+theorem backtrack_eq_self {P : ℝ → Prop} (hP : P s) : backtrack P s β = s := by
+  have h0 : sInf {i : ℕ | P (s * β ^ i)} = 0 := Nat.sInf_eq_zero.2 (Or.inl (by simpa using hP))
+  unfold backtrack
+  rw [h0, pow_zero, mul_one]
+
 /-- **Backtracking along a sequence** ([Beck, Section 10.4.2, Remark 10.19][Beck]): if each
 `P k` holds for all steps in `(0, δ]`, and the steps are found by backtracking from the previous
 step, `γ 0 = backtrack (P 0) s β` and `γ (k + 1) = backtrack (P (k + 1)) (γ k) β`, then `P k (γ k)`

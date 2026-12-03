@@ -28,6 +28,9 @@ decreasing `f` by at least `γ`, followed by a quadratically convergent phase wi
   backtracking: Newton directions `A (x k) (p k) = -f' (x k)`, steps `t k` found by backtracking
   from `1` with factor `β` for the Armijo condition with constant `α`, and
   `x (k + 1) = x k + t k p k`.
+* `ConvexAnalysis.dampedNewtonSeq`: the damped Newton iterates with directions from the inverse
+  Hessian; they form a run if the Hessians are invertible
+  (`ConvexAnalysis.isDampedNewtonRun_dampedNewtonSeq`).
 
 ## Main statements
 
@@ -50,9 +53,11 @@ decreasing `f` by at least `γ`, followed by a quadratically convergent phase wi
 * `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`: **the two phases** [BV, Section 9.5.3][BV]:
   there is `k₀ ≤ (f x₀ - p⋆) / γ`, `γ = α β m η² / M²`, such that from `k₀` on all steps are
   unit steps, `L / (2 m²) ‖∇f (x (k₀ + j))‖ ≤ (1/2)^(2^j)` and
-  `f (x (k₀ + j)) - p⋆ ≤ 2 m³ / L² (1/2)^(2^(j + 1))` (BV's (9.34), (9.35)).
+  `f (x (k₀ + j)) - p⋆ ≤ 2 m³ / L² (1/2)^(2^(j + 1))` (BV's (9.34) applied recursively, and
+  (9.35)).
 * `ConvexAnalysis.IsDampedNewtonRun.sub_iInf_le`: **the iteration bound** [BV, (9.36)][BV]:
-  `f (x k) - p⋆ ≤ ε` for every `k ≥ (f x₀ - p⋆) / γ + log₂ log₂ (ε₀ / ε)`, `ε₀ = 2 m³ / L²`.
+  `f (x k) - p⋆ ≤ ε` for every `k ≥ (f x₀ - p⋆) / γ + log₂ (max 1 (log₂ (ε₀ / ε)))`,
+  `ε₀ = 2 m³ / L²`.
 * `ConvexAnalysis.isDampedNewtonRun_const_mul_iff`: damped Newton runs are **invariant under a
   positive factor** on the objective.
 
@@ -65,13 +70,18 @@ integrated bounds compare `t ↦ ⟪f' (x + t (y - x)), y - x⟫` with an antide
 bound by Mathlib's monotonicity from the sign of the derivative, without integrals.
 
 Boyd and Vandenberghe assume `m I ⪯ ∇²f ⪯ M I` and an `L`-Lipschitz Hessian on the initial
-sublevel set `S`, and use the upper bounds at the trial points of the line search, which may
-lie outside `S` (in their Section 9.3.1 they say that they "only consider t for which
-x - t∇f(x) ∈ S"). Here the upper bounds are global: the gradient is `M`-Lipschitz and the
-Hessian `L`-Lipschitz on all of `H`, while the lower bound `m I ⪯ ∇²f` is needed only on a convex
-set `S` containing the initial sublevel set. This is the situation of L2-penalised logistic
-regression (`LogisticRegression.lean`), whose Hessian is bounded and Lipschitz everywhere but
-whose lower bound degenerates far from the minimiser. The Newton decrement bound
+sublevel set `S`. Their argument stays within these hypotheses: by continuity, the segments to
+the trial points used in the analysis cannot leave the closed set `S`, since `f` decreases along
+them. As a simplification, the theorems here assume the upper bounds globally: the gradient is
+`M`-Lipschitz and the Hessian `L`-Lipschitz on all of `H`, while the lower bound `m I ⪯ ∇²f` is
+assumed only on a convex set `S` containing the initial sublevel set. This covers L2-penalised
+logistic regression (`LogisticRegression.lean`), whose Hessian is bounded and Lipschitz
+everywhere but whose lower bound is genuinely local: with an intercept, the curvature in the
+intercept direction tends to `0` as `|b| → ∞`. BV's setting with all bounds on `S` only, needed
+for losses without a globally Lipschitz gradient (Poisson regression with the log link, for
+example), is left as a follow-up. `ConvexAnalysis.dampedNewton_step_eq_one` and
+`ConvexAnalysis.dampedNewton_norm_le` already use the Lipschitz bound on the Hessian only on the
+segment `[x, x + p]`. The Newton decrement bound
 `λ (x)² ≥ ‖∇f x‖² / M` uses the symmetry of the Hessian
 (`ConvexAnalysis.isSymmetric_of_hasFDerivAt_gradient`). The unit step is shown to be admissible
 from `‖p‖ ≤ ‖∇f x‖ / m` directly (BV go through `λ (x) ≤ 3 (1 - 2 α) m^(3/2) / L`), with the
@@ -80,8 +90,9 @@ Backtracking is `ConvexAnalysis.backtrack` of `AcceleratedVariants.lean` with in
 which is BV's Algorithm 9.2. The optimal value is `⨅ y, f y`, which is finite under the
 hypotheses (`ConvexAnalysis.sub_sq_div_le_of_strongConvexOn_sublevel`).
 
-The iteration bound (9.36) is stated with `max 0 (log₂ log₂ (ε₀ / ε))`: for `ε ≥ ε₀ / 2` the
-double logarithm is negative or Lean's junk value, and then `k ≥ (f x₀ - p⋆) / γ` suffices.
+The iteration bound (9.36) is stated with `log₂ (max 1 (log₂ (ε₀ / ε)))`, which is BV's
+`log₂ log₂ (ε₀ / ε)` for `ε ≤ ε₀ / 2` and `0` for larger `ε`, where BV's term is negative or
+undefined (Lean's `Real.logb` of a negative number is `log₂ |·|`, a junk value).
 
 Mathlib has no Newton's method for optimization and no damped Newton method; no open Mathlib PR
 proposes one (searched on 2026-12-03 for damped Newton, Newton method, self-concordant,
@@ -117,9 +128,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f' : H �
 
 /-- The points `x + t (y - x)`, `t ∈ [0, 1]`, lie on the segment `[x, y]`. -/
 theorem add_smul_sub_mem_segment {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    x + t • (y - x) ∈ segment ℝ x y := by
-  rw [segment_eq_image']
-  exact ⟨t, ht, rfl⟩
+    x + t • (y - x) ∈ segment ℝ x y :=
+  (convex_segment x y).add_smul_sub_mem (left_mem_segment ℝ x y) (right_mem_segment ℝ x y) ht
 
 /-- The derivative of `t ↦ ⟪f' (x + t d), d⟫` is `⟪A (x + t d) d, d⟫`. -/
 theorem hasDerivAt_inner_apply_add_smul {d : H} {t : ℝ}
@@ -173,8 +183,8 @@ theorem mul_norm_sub_sq_le_inner_of_hessian {m : ℝ}
 /-- **The integrated exponential Hessian bound**: if `f'` has the derivative `A z` on the segment
 `[x, y]` and `μ e^{-r t} ‖y - x‖² ≤ ⟪A (x + t (y - x)) (y - x), y - x⟫` for `t ∈ [0, 1]`, with
 `r > 0`, then `μ (1 - e^{-r}) / r ‖y - x‖² ≤ ⟪f' y - f' x, y - x⟫`. This is the bound that
-generalised self-concordance gives (the integral of (6) in the proof of [Bach2010,
-Proposition 2][Bach2010]). -/
+generalised self-concordance gives, by integrating the lower half of (6) of
+[Bach2010, Proposition 1][Bach2010] along the segment. -/
 theorem mul_one_sub_exp_le_inner_of_hessian {μ r : ℝ} (hr : 0 < r)
     (hA : ∀ z ∈ segment ℝ x y, HasFDerivAt f' (A z) z)
     (hμ : ∀ t ∈ Icc (0 : ℝ) 1,
@@ -197,7 +207,7 @@ theorem mul_one_sub_exp_le_inner_of_hessian {μ r : ℝ} (hr : 0 < r)
   field_simp
   ring
 
-/-- **Strict monotonicity along a segment from a positive Hessian**: if `x ≠ y`, `f'` has the
+/-- **Strict monotonicity along a segment from a positive Hessian**: if `f'` has the
 derivative `A z` on the segment `[x, y]` and `0 < ⟪A z (y - x), y - x⟫` there, then
 `0 < ⟪f' y - f' x, y - x⟫`. -/
 theorem inner_sub_pos_of_hessian (hA : ∀ z ∈ segment ℝ x y, HasFDerivAt f' (A z) z)
@@ -283,12 +293,6 @@ structure IsDampedNewtonRun (f : H → ℝ) (f' : H → H) (A : H → H →L[ℝ
   /-- The iteration. -/
   succ_eq : ∀ k, x (k + 1) = x k + t k • p k
 
-/-- Backtracking from `1` returns `1` if the condition holds at `1`. -/
-theorem backtrack_one_of {P : ℝ → Prop} (hP : P 1) : backtrack P 1 β = 1 := by
-  have h0 : sInf {i : ℕ | P (1 * β ^ i)} = 0 := Nat.sInf_eq_zero.2 (Or.inl (by simpa using hP))
-  unfold backtrack
-  rw [h0, pow_zero, mul_one]
-
 omit [CompleteSpace H] in
 /-- **Damped Newton does not see a positive factor on the objective**: for `c > 0`, the runs for
 `c f` (with gradient `c ∇f` and Hessian `c ∇²f`) are the runs for `f`, with the same iterates,
@@ -311,22 +315,60 @@ theorem isDampedNewtonRun_const_mul_iff {x p : ℕ → H} {t : ℕ → ℝ} {c :
   · rintro ⟨h1, h2, h3⟩
     exact ⟨fun k ↦ (hdir k).2 (h1 k), fun k ↦ by rw [h2 k, harm], h3⟩
 
+/-- **Damped Newton iterates**: Newton directions `(A x)⁻¹ (-f' x)` and steps found by
+backtracking from `1` with factor `β` for the Armijo condition with constant `α`. -/
+noncomputable def dampedNewtonSeq (f : H → ℝ) (f' : H → H) (A : H → H →L[ℝ] H) (α β : ℝ)
+    (x₀ : H) : ℕ → H
+  | 0 => x₀
+  | k + 1 =>
+    let x := dampedNewtonSeq f f' A α β x₀ k
+    let p := (A x).inverse (-f' x)
+    x + backtrack (ArmijoCondition f f' α x p) 1 β • p
+
 omit [CompleteSpace H] in
-/-- The Newton direction at a point where the Hessian is bounded below by `m ≥ 0`:
-`m ‖p‖² ≤ -⟪f' x, p⟫` and `m ‖p‖ ≤ ‖f' x‖`. -/
-theorem newton_bounds {x p : H} (hp : A x p = -f' x)
-    (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) :
-    m * ‖p‖ ^ 2 ≤ -⟪f' x, p⟫_ℝ ∧ m * ‖p‖ ≤ ‖f' x‖ := by
+/-- **Existence of damped Newton runs**: if all Hessians `A x` are invertible, the iterates
+`ConvexAnalysis.dampedNewtonSeq` form a run of damped Newton. -/
+theorem isDampedNewtonRun_dampedNewtonSeq {x₀ : H} (hA : ∀ x, (A x).IsInvertible) :
+    IsDampedNewtonRun f f' A α β (dampedNewtonSeq f f' A α β x₀)
+      (fun k ↦ (A (dampedNewtonSeq f f' A α β x₀ k)).inverse
+        (-f' (dampedNewtonSeq f f' A α β x₀ k)))
+      (fun k ↦ backtrack (ArmijoCondition f f' α (dampedNewtonSeq f f' A α β x₀ k)
+        ((A (dampedNewtonSeq f f' A α β x₀ k)).inverse
+          (-f' (dampedNewtonSeq f f' A α β x₀ k)))) 1 β) where
+  apply_eq _ := (hA _).self_apply_inverse _
+  step_eq _ := rfl
+  succ_eq _ := rfl
+
+omit [CompleteSpace H] in
+/-- A Newton direction `0` occurs only at a critical point: `A x 0 = -f' x` gives `f' x = 0`. -/
+private theorem eq_zero_of_apply_zero_eq_neg {x : H} (hp : A x 0 = -f' x) : f' x = 0 := by
+  rw [map_zero] at hp
+  exact neg_eq_zero.1 hp.symm
+
+omit [CompleteSpace H] in
+/-- The derivative of an `M`-Lipschitz map on a nontrivial space has norm at most `M`, and
+`M ≥ 0`. -/
+private theorem nonneg_and_norm_le_of_lipschitz [Nontrivial H] {x : H}
+    (hA : HasFDerivAt f' (A x) x) (hM : ∀ x y, ‖f' x - f' y‖ ≤ M * ‖x - y‖) :
+    0 ≤ M ∧ ‖A x‖ ≤ M := by
+  obtain ⟨u, hu⟩ := exists_ne (0 : H)
+  have hM0 : 0 ≤ M := nonneg_of_norm_sub_le_mul_norm_sub (g := f') (y := u) (z := 0) hu (hM u 0)
+  exact ⟨hM0, hA.le_of_lip' hM0 (Eventually.of_forall fun y ↦ hM y x)⟩
+
+omit [CompleteSpace H] in
+/-- **The Newton direction descends where the Hessian is bounded below**: if `A x p = -f' x`
+and `m ‖v‖² ≤ ⟪A x v, v⟫` for all `v`, then `m ‖p‖² ≤ -⟪f' x, p⟫`. (With
+`ConvexAnalysis.mul_norm_le_norm_apply_of_mul_norm_sq_le` also `m ‖p‖ ≤ ‖f' x‖`.) -/
+theorem mul_norm_sq_le_neg_inner_of_apply_eq_neg {x p : H} (hp : A x p = -f' x)
+    (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) : m * ‖p‖ ^ 2 ≤ -⟪f' x, p⟫_ℝ := by
   have h1 := hm p
-  rw [hp, inner_neg_left] at h1
-  refine ⟨h1, ?_⟩
-  have h2 : -⟪f' x, p⟫_ℝ ≤ ‖f' x‖ * ‖p‖ := by
-    have := abs_real_inner_le_norm (f' x) p
-    linarith [neg_abs_le ⟪f' x, p⟫_ℝ]
-  rcases (norm_nonneg p).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · nlinarith
+  rwa [hp, inner_neg_left] at h1
+
+omit [CompleteSpace H] in
+/-- `m ‖p‖ ≤ ‖f' x‖` for the Newton direction `A x p = -f' x` if `A x ⪰ m I`. -/
+private theorem mul_norm_le_of_apply_eq_neg {x p : H} (hp : A x p = -f' x)
+    (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) : m * ‖p‖ ≤ ‖f' x‖ := by
+  simpa [hp] using mul_norm_le_norm_apply_of_mul_norm_sq_le hm p
 
 /-- **The Newton decrement bounds the gradient** ([BV, Section 9.5.3][BV]: `λ (x)² ≥ ‖∇f x‖² / M`):
 if `f` has the gradient `f'` everywhere, `f'` is `M`-Lipschitz with derivative `A x` at `x`,
@@ -338,9 +380,7 @@ theorem norm_sq_le_mul_neg_inner_of_newton {x p : H} (hf : ∀ x, HasGradientAt 
   have hsym := isSymmetric_of_hasFDerivAt_gradient (Eventually.of_forall hf) hA
   rcases subsingleton_or_nontrivial H with hH | hH
   · simp [Subsingleton.elim (f' x) 0]
-  obtain ⟨u, hu⟩ := exists_ne (0 : H)
-  have hM0 : 0 ≤ M := nonneg_of_norm_sub_le_mul_norm_sub (g := f') (y := u) (z := 0) hu (hM u 0)
-  have hAM : ‖A x‖ ≤ M := hA.le_of_lip' hM0 (Eventually.of_forall fun y ↦ hM y x)
+  obtain ⟨-, hAM⟩ := nonneg_and_norm_le_of_lipschitz hA hM
   have h := norm_map_sq_le_mul_inner (T := (A x : H →ₗ[ℝ] H)) hsym hpos
     (fun z ↦ by
       simp only [ContinuousLinearMap.coe_coe]
@@ -356,19 +396,15 @@ omit [CompleteSpace H] in
 /-- A lower Hessian bound is at most the Lipschitz constant of the gradient: if `f'` is
 `M`-Lipschitz with derivative `A x` at `x` and `m ‖v‖² ≤ ⟪A x v, v⟫` for all `v`, on a nontrivial
 space, then `m ≤ M`. -/
-theorem le_of_hessian [Nontrivial H] {x : H} (hA : HasFDerivAt f' (A x) x)
-    (hM : ∀ x y, ‖f' x - f' y‖ ≤ M * ‖x - y‖) (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) :
-    m ≤ M := by
+theorem le_of_mul_norm_sq_le_inner_of_lipschitz [Nontrivial H] {x : H}
+    (hA : HasFDerivAt f' (A x) x) (hM : ∀ x y, ‖f' x - f' y‖ ≤ M * ‖x - y‖)
+    (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) : m ≤ M := by
   obtain ⟨u, hu⟩ := exists_ne (0 : H)
-  have hM0 : 0 ≤ M := nonneg_of_norm_sub_le_mul_norm_sub (g := f') (y := u) (z := 0) hu (hM u 0)
-  have hAM : ‖A x‖ ≤ M := hA.le_of_lip' hM0 (Eventually.of_forall fun y ↦ hM y x)
+  obtain ⟨-, hAM⟩ := nonneg_and_norm_le_of_lipschitz hA hM
   have hun : 0 < ‖u‖ := norm_pos_iff.2 hu
-  have h1 := hm u
-  have h2 := real_inner_le_norm (A x u) u
-  have h3 := (A x).le_opNorm u
-  have h4 : ‖A x‖ * ‖u‖ ≤ M * ‖u‖ := mul_le_mul_of_nonneg_right hAM hun.le
-  have : m * ‖u‖ ^ 2 ≤ M * ‖u‖ ^ 2 := by nlinarith
-  exact le_of_mul_le_mul_right this (by positivity)
+  have h1 := mul_norm_le_norm_apply_of_mul_norm_sq_le hm u
+  have h2 := ((A x).le_opNorm u).trans (mul_le_mul_of_nonneg_right hAM hun.le)
+  exact le_of_mul_le_mul_right (h1.trans h2) hun
 
 /-- **The damped phase** [BV, Section 9.5.3, (9.32), (9.38)][BV]: if `f` has the gradient `f'`
 with an `M`-Lipschitz gradient and Hessian `A`, `m ‖v‖² ≤ ⟪A x v, v⟫` at `x` with `m > 0`,
@@ -383,20 +419,16 @@ theorem dampedNewton_le_sub {x p : H} (hf : ∀ x, HasGradientAt f (f' x) x)
       0 < backtrack (ArmijoCondition f f' α x p) 1 β ∧
       f (x + backtrack (ArmijoCondition f f' α x p) 1 β • p) ≤
         f x - α * β * m / M ^ 2 * ‖f' x‖ ^ 2 := by
-  obtain ⟨hpm, -⟩ := newton_bounds hp hm
+  have hpm := mul_norm_sq_le_neg_inner_of_apply_eq_neg hp hm
   have hdec := norm_sq_le_mul_neg_inner_of_newton hf hA hM
     (fun v ↦ (mul_nonneg hm0.le (sq_nonneg _)).trans (hm v)) hp
   rcases eq_or_ne p 0 with rfl | hp0
-  · -- `p = 0` forces `f' x = 0`
-    have hg : f' x = 0 := by
-      have := hp
-      rw [map_zero] at this
-      exact neg_eq_zero.1 this.symm
+  · have hg := eq_zero_of_apply_zero_eq_neg hp
     have hP : ArmijoCondition f f' α x 0 1 := by simp [ArmijoCondition]
-    rw [backtrack_one_of hP]
+    rw [backtrack_eq_self hP]
     simp [hg, hP]
   have : Nontrivial H := ⟨⟨p, 0, hp0⟩⟩
-  have hmM := le_of_hessian hA hM hm
+  have hmM := le_of_mul_norm_sq_le_inner_of_lipschitz hA hM hm
   have hMpos : 0 < M := hm0.trans_le hmM
   -- every step `τ ∈ (0, m / M]` satisfies the Armijo condition
   have hP : ∀ τ, 0 < τ → τ ≤ m / M → ArmijoCondition f f' α x p τ := by
@@ -430,24 +462,26 @@ theorem dampedNewton_le_sub {x p : H} (hf : ∀ x, HasGradientAt f (f' x) x)
   linarith
 
 /-- **The unit step in the quadratically convergent phase** [BV, Section 9.5.3][BV]: if `f` has
-the gradient `f'` and Hessian `A` everywhere, `A` is `L`-Lipschitz, `m ‖v‖² ≤ ⟪A x v, v⟫` at `x`
-with `m > 0`, `A x p = -f' x`, `α < 1/2` and `L ‖f' x‖ ≤ 3 (1 - 2 α) m²`, then the unit step
-satisfies the Armijo condition, so backtracking from `1` returns `1`. -/
+the gradient `f'` and Hessian `A` everywhere, `‖A z - A x‖ ≤ L ‖z - x‖` on the segment
+`[x, x + p]`, `m ‖v‖² ≤ ⟪A x v, v⟫` at `x` with `m > 0`, `A x p = -f' x`, `α < 1/2` and
+`L ‖f' x‖ ≤ 3 (1 - 2 α) m²`, then the unit step satisfies the Armijo condition, so backtracking
+from `1` returns `1`. -/
 theorem dampedNewton_step_eq_one {x p : H} (hf : ∀ x, HasGradientAt f (f' x) x)
-    (hA : ∀ x, HasFDerivAt f' (A x) x) (hL : ∀ x y, ‖A x - A y‖ ≤ L * ‖x - y‖) (hm0 : 0 < m)
+    (hA : ∀ x, HasFDerivAt f' (A x) x)
+    (hL : ∀ z ∈ segment ℝ x (x + p), ‖A z - A x‖ ≤ L * ‖z - x‖) (hm0 : 0 < m)
     (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) (hp : A x p = -f' x)
     (hα : α < 1 / 2) (hη : L * ‖f' x‖ ≤ 3 * (1 - 2 * α) * m ^ 2) :
     ArmijoCondition f f' α x p 1 ∧ backtrack (ArmijoCondition f f' α x p) 1 β = 1 := by
-  obtain ⟨hpm, hpg⟩ := newton_bounds hp hm
-  have hT := abs_sub_sub_le_of_lipschitz_hessian hf hA (x := x) (h := p) (L := L)
-    fun z _ ↦ hL z x
+  have hpm := mul_norm_sq_le_neg_inner_of_apply_eq_neg hp hm
+  have hpg := mul_norm_le_of_apply_eq_neg hp hm
+  have hT := abs_sub_sub_le_of_lipschitz_hessian hf hA (x := x) (h := p) (L := L) hL
   rw [hp, inner_neg_left] at hT
   have hT' := (abs_le.1 hT).2
   have hL0 : 0 ≤ L ∨ p = 0 := by
     rcases eq_or_ne p 0 with h | h
     · exact Or.inr h
     · exact Or.inl (nonneg_of_norm_sub_le_mul_norm_sub (g := A) (y := x + p) (z := x)
-        (by simpa using h) (hL _ _))
+        (by simpa using h) (hL _ (right_mem_segment ℝ _ _)))
   have hcube : L / 6 * ‖p‖ ^ 3 ≤ (1 / 2 - α) * (m * ‖p‖ ^ 2) := by
     rcases hL0 with hL0 | rfl
     · have h1 : L * (m * ‖p‖) ≤ L * ‖f' x‖ := mul_le_mul_of_nonneg_left hpg hL0
@@ -462,29 +496,25 @@ theorem dampedNewton_step_eq_one {x p : H} (hf : ∀ x, HasGradientAt f (f' x) x
     unfold ArmijoCondition
     rw [one_smul, mul_one]
     nlinarith [mul_le_mul_of_nonneg_left hpm (by linarith : (0 : ℝ) ≤ 1 / 2 - α)]
-  exact ⟨hP, backtrack_one_of hP⟩
+  exact ⟨hP, backtrack_eq_self hP⟩
 
 omit [CompleteSpace H] in
-/-- **Quadratic decrease of the gradient** [BV, (9.33)][BV]: if `f'` has the `L`-Lipschitz
-derivative `A`, `m ‖v‖² ≤ ⟪A x v, v⟫` at `x` with `m > 0` and `A x p = -f' x`, then
-`‖f' (x + p)‖ ≤ L / (2 m²) ‖f' x‖²`. -/
-theorem dampedNewton_norm_le {x p : H} (hA : ∀ x, HasFDerivAt f' (A x) x)
-    (hL : ∀ x y, ‖A x - A y‖ ≤ L * ‖x - y‖) (hm0 : 0 < m)
+/-- **Quadratic decrease of the gradient** [BV, (9.33)][BV]: if `f'` has the derivative `A z` on
+the segment `[x, x + p]` with `‖A z - A x‖ ≤ L ‖z - x‖` there, `m ‖v‖² ≤ ⟪A x v, v⟫` at `x` with
+`m > 0` and `A x p = -f' x`, then `‖f' (x + p)‖ ≤ L / (2 m²) ‖f' x‖²`. -/
+theorem dampedNewton_norm_le {x p : H} (hA : ∀ z ∈ segment ℝ x (x + p), HasFDerivAt f' (A z) z)
+    (hL : ∀ z ∈ segment ℝ x (x + p), ‖A z - A x‖ ≤ L * ‖z - x‖) (hm0 : 0 < m)
     (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) (hp : A x p = -f' x) :
     ‖f' (x + p)‖ ≤ L / (2 * m ^ 2) * ‖f' x‖ ^ 2 := by
-  obtain ⟨-, hpg⟩ := newton_bounds hp hm
-  have hT := norm_sub_sub_apply_le_of_segment_subset (D := univ) (a := x) (b := x + p)
-    (subset_univ _) (fun z _ ↦ (hA z).hasFDerivWithinAt) fun z _ ↦ hL z x
+  have hpg := mul_norm_le_of_apply_eq_neg hp hm
+  have hT := norm_sub_sub_apply_le_of_segment_subset (D := segment ℝ x (x + p)) subset_rfl
+    (fun z hz ↦ (hA z hz).hasFDerivWithinAt) hL
   rw [add_sub_cancel_left, hp, sub_neg_eq_add, sub_add_cancel] at hT
   rcases eq_or_ne p 0 with rfl | hp0
-  · rw [add_zero]
-    have : f' x = 0 := by
-      have := hp
-      rw [map_zero] at this
-      exact neg_eq_zero.1 this.symm
-    simp [this]
+  · rw [add_zero, eq_zero_of_apply_zero_eq_neg hp]
+    simp
   have hL0 : 0 ≤ L := nonneg_of_norm_sub_le_mul_norm_sub (g := A) (y := x + p) (z := x)
-    (by simpa using hp0) (hL _ _)
+    (by simpa using hp0) (hL _ (right_mem_segment ℝ _ _))
   refine hT.trans ?_
   have h1 : ‖p‖ ^ 2 ≤ (‖f' x‖ / m) ^ 2 := by
     gcongr
@@ -527,7 +557,8 @@ variable {x p : ℕ → H} {t : ℕ → ℝ}
 `η = min 1 (3 (1 - 2 α)) m² / L`). Then there is `k₀` with `k₀ γ ≤ f (x 0) - p⋆`,
 `γ = α β m η² / M²`, `p⋆ = ⨅ y, f y`, from which on all steps are unit steps and
 `L / (2 m²) ‖f' (x (k₀ + j))‖ ≤ (1/2)^(2^j)` and
-`f (x (k₀ + j)) - p⋆ ≤ 2 m³ / L² (1/2)^(2^(j + 1))` (BV's (9.34), (9.35)). -/
+`f (x (k₀ + j)) - p⋆ ≤ 2 m³ / L² (1/2)^(2^(j + 1))` (BV's (9.34) applied recursively, and
+(9.35)). -/
 theorem IsDampedNewtonRun.exists_quadratic (hrun : IsDampedNewtonRun f f' A α β x p t)
     (hα0 : 0 < α) (hα : α < 1 / 2) (hβ0 : 0 < β) (hβ1 : β < 1)
     (hf : ∀ x, HasGradientAt f (f' x) x) (hA : ∀ x, HasFDerivAt f' (A x) x)
@@ -590,7 +621,8 @@ theorem IsDampedNewtonRun.exists_quadratic (hrun : IsDampedNewtonRun f f' A α �
       rw [h, norm_zero] at this
       linarith
     have : Nontrivial H := ⟨⟨f' (x 0), 0, hg0⟩⟩
-    have hmM := le_of_hessian (hA (x 0)) hM (hm _ (hSf (Set.mem_ofPred.2 le_rfl)))
+    have hmM := le_of_mul_norm_sq_le_inner_of_lipschitz (hA (x 0)) hM
+      (hm _ (hSf (Set.mem_ofPred.2 le_rfl)))
     have hγ : 0 < γ := by
       have : 0 < M := hm0.trans_le hmM
       positivity
@@ -616,7 +648,8 @@ theorem IsDampedNewtonRun.exists_quadratic (hrun : IsDampedNewtonRun f f' A α �
     intro k hk
     have ht : t k = 1 := by
       rw [hrun.step_eq]
-      exact (dampedNewton_step_eq_one hf hA hL hm0 (hm _ (hSf (hsub _))) (hrun.apply_eq _)
+      exact (dampedNewton_step_eq_one hf hA (fun z _ ↦ hL z _) hm0 (hm _ (hSf (hsub _)))
+        (hrun.apply_eq _)
         hα (le_trans (by gcongr) hmin2)).2
     exact ⟨ht, by rw [hrun.succ_eq, ht, one_smul]⟩
   have hc : 0 < L / (2 * m ^ 2) := by positivity
@@ -633,8 +666,8 @@ theorem IsDampedNewtonRun.exists_quadratic (hrun : IsDampedNewtonRun f f' A α �
         _ = 1 / 2 := by field_simp
     | succ j ih =>
       obtain ⟨ih1, ih2⟩ := ih
-      have hg := dampedNewton_norm_le (x := x (k₀ + j)) hA hL hm0 (hm _ (hSf (hsub _)))
-        (hrun.apply_eq _)
+      have hg := dampedNewton_norm_le (x := x (k₀ + j)) (fun z _ ↦ hA z) (fun z _ ↦ hL z _) hm0
+        (hm _ (hSf (hsub _))) (hrun.apply_eq _)
       rw [← (hunit _ ih1).2] at hg
       set u := ‖f' (x (k₀ + j))‖
       have hu : 0 ≤ u := norm_nonneg _
@@ -673,9 +706,9 @@ theorem IsDampedNewtonRun.exists_quadratic (hrun : IsDampedNewtonRun f f' A α �
 
 /-- **The iteration bound of damped Newton** [BV, (9.36)][BV]: under the hypotheses of
 `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`, `f (x k) - p⋆ ≤ ε` for every
-`k ≥ (f (x 0) - p⋆) / γ + log₂ log₂ (ε₀ / ε)`, with `γ = α β m η² / M²`, `ε₀ = 2 m³ / L²` and
-`p⋆ = ⨅ y, f y`. The double logarithm is replaced by `0` where it is negative (for
-`ε ≥ ε₀ / 2`; Lean's logarithm of a negative number is a junk value). -/
+`k ≥ (f (x 0) - p⋆) / γ + log₂ (max 1 (log₂ (ε₀ / ε)))`, with `γ = α β m η² / M²`,
+`ε₀ = 2 m³ / L²` and `p⋆ = ⨅ y, f y`. The second term is BV's `log₂ log₂ (ε₀ / ε)` where
+`log₂ (ε₀ / ε) ≥ 1`, and `0` for `ε ≥ ε₀ / 2`, where BV's term is negative or undefined. -/
 theorem IsDampedNewtonRun.sub_iInf_le (hrun : IsDampedNewtonRun f f' A α β x p t)
     (hα0 : 0 < α) (hα : α < 1 / 2) (hβ0 : 0 < β) (hβ1 : β < 1)
     (hf : ∀ x, HasGradientAt f (f' x) x) (hA : ∀ x, HasFDerivAt f' (A x) x)
@@ -684,7 +717,7 @@ theorem IsDampedNewtonRun.sub_iInf_le (hrun : IsDampedNewtonRun f f' A α β x p
     (hSf : {y | f y ≤ f (x 0)} ⊆ S) (hm0 : 0 < m) (hm : ∀ y ∈ S, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A y v, v⟫_ℝ)
     {η : ℝ} (hη0 : 0 < η) (hη : L * η ≤ min 1 (3 * (1 - 2 * α)) * m ^ 2) {ε : ℝ} (hε : 0 < ε)
     {k : ℕ} (hk : (f (x 0) - ⨅ y, f y) / (α * β * m * η ^ 2 / M ^ 2) +
-      max 0 (logb 2 (logb 2 (2 * m ^ 3 / L ^ 2 / ε))) ≤ k) :
+      logb 2 (max 1 (logb 2 (2 * m ^ 3 / L ^ 2 / ε))) ≤ k) :
     f (x k) - ⨅ y, f y ≤ ε := by
   rcases subsingleton_or_nontrivial H with hH | hH
   · have hle : (⨅ y, f y) ≤ f (x k) := ciInf_le ⟨f (x k), by
@@ -693,15 +726,16 @@ theorem IsDampedNewtonRun.sub_iInf_le (hrun : IsDampedNewtonRun f f' A α β x p
     have hge : f (x k) ≤ ⨅ y, f y := le_ciInf fun y ↦ by rw [Subsingleton.elim y (x k)]
     linarith
   have hMpos : 0 < M :=
-    hm0.trans_le (le_of_hessian (hA (x 0)) hM (hm _ (hSf (Set.mem_ofPred.2 le_rfl))))
+    hm0.trans_le (le_of_mul_norm_sq_le_inner_of_lipschitz (hA (x 0)) hM
+      (hm _ (hSf (Set.mem_ofPred.2 le_rfl))))
   set γ := α * β * m * η ^ 2 / M ^ 2
   have hγ : 0 < γ := by positivity
   obtain ⟨k₀, hk₀, hq⟩ := hrun.exists_quadratic hα0 hα hβ0 hβ1 hf hA hM hL0 hL hS hSf hm0 hm
     hη0 hη
   set ε₀ := 2 * m ^ 3 / L ^ 2
   have hε₀ : 0 < ε₀ := by positivity
-  set s := max 0 (logb 2 (logb 2 (ε₀ / ε)))
-  have hs0 : 0 ≤ s := le_max_left _ _
+  set s := logb 2 (max 1 (logb 2 (ε₀ / ε)))
+  have hs0 : 0 ≤ s := logb_nonneg (by norm_num) (le_max_left _ _)
   have hk₀' : (k₀ : ℝ) ≤ (f (x 0) - ⨅ y, f y) / γ := by rwa [le_div_iff₀ hγ]
   have hkk : (k₀ : ℝ) + s ≤ k := by linarith
   have hkk' : k₀ ≤ k := by exact_mod_cast (le_add_of_nonneg_right hs0).trans hkk
@@ -711,22 +745,17 @@ theorem IsDampedNewtonRun.sub_iInf_le (hrun : IsDampedNewtonRun f f' A α β x p
   refine h.trans ?_
   set N : ℕ := 2 ^ (j + 1)
   have hpow : (1 / 2 : ℝ) ^ N ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  rcases le_or_gt ε₀ ε with hle | hlt
-  · calc ε₀ * (1 / 2) ^ N ≤ ε₀ * 1 := by gcongr
-      _ ≤ ε := by linarith
-  -- `ℓ = log₂ (ε₀ / ε) > 0`, and `2 ^ (j + 1) ≥ ℓ`
-  have hq1 : 1 < ε₀ / ε := (one_lt_div hε).2 hlt
+  -- `ℓ = log₂ (ε₀ / ε)`, and `2 ^ (j + 1) ≥ max 1 ℓ`
   set ℓ := logb 2 (ε₀ / ε)
-  have hℓ : 0 < ℓ := logb_pos (by norm_num) hq1
-  have hjℓ : logb 2 ℓ ≤ j := (le_max_right _ _).trans hj
+  have hℓ : 0 < max 1 ℓ := lt_of_lt_of_le one_pos (le_max_left _ _)
   have hNℓ : ℓ ≤ N := by
-    have h1 : ℓ ≤ (2 : ℝ) ^ (j : ℝ) := by
-      calc ℓ = (2 : ℝ) ^ logb 2 ℓ := (rpow_logb (by norm_num) (by norm_num) hℓ).symm
-        _ ≤ (2 : ℝ) ^ (j : ℝ) := rpow_le_rpow_of_exponent_le (by norm_num) hjℓ
+    have h1 : max 1 ℓ ≤ (2 : ℝ) ^ (j : ℝ) := by
+      calc max 1 ℓ = (2 : ℝ) ^ logb 2 (max 1 ℓ) := (rpow_logb (by norm_num) (by norm_num) hℓ).symm
+        _ ≤ (2 : ℝ) ^ (j : ℝ) := rpow_le_rpow_of_exponent_le (by norm_num) hj
     have h2 : (2 : ℝ) ^ (j : ℝ) ≤ N := by
       simp only [N, rpow_natCast, Nat.cast_pow, Nat.cast_ofNat]
       exact pow_le_pow_right₀ (by norm_num) (Nat.le_succ j)
-    linarith
+    linarith [le_max_right 1 ℓ]
   have h2N : ε₀ / ε ≤ (2 : ℝ) ^ N := by
     calc ε₀ / ε = (2 : ℝ) ^ ℓ := (rpow_logb (by norm_num) (by norm_num) (by positivity)).symm
       _ ≤ (2 : ℝ) ^ (N : ℝ) := rpow_le_rpow_of_exponent_le (by norm_num) hNℓ

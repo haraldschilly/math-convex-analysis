@@ -8644,112 +8644,222 @@ section LogisticRegression
 open Real Metric
 open scoped InnerProductSpace
 
-/-- Toy data in `ℝ`: the features `-1, -1, 1, 1` with the labels `0, 1, 0, 1`. -/
-def lrX : Fin 4 → ℝ := ![-1, -1, 1, 1]
+/-- The Hessian `2 id` of `x²` on `ℝ`. -/
+noncomputable def sqHess (_ : ℝ) : ℝ →L[ℝ] ℝ := (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+
+theorem sqHess_hasFDerivAt (x : ℝ) : HasFDerivAt (fun x : ℝ ↦ 2 * x) (sqHess x) x := by
+  rw [sqHess]
+  convert (hasFDerivAt_id x).const_mul (2 : ℝ) using 1
+  rfl
+
+theorem sqHess_le (x v : ℝ) : 2 * ‖v‖ ^ 2 ≤ ⟪sqHess x v, v⟫_ℝ := by
+  simp [sqHess, Real.norm_eq_abs, sq_abs]
+  nlinarith
+
+theorem iInf_sq_real : ⨅ y : ℝ, y ^ 2 = 0 :=
+  le_antisymm ((ciInf_le ⟨0, by rintro _ ⟨y, rfl⟩; positivity⟩ 0).trans (by simp))
+    (le_ciInf fun y ↦ sq_nonneg y)
+
+/-- **The iteration bound (9.36)** of damped Newton for `x²` (`m = M = 2`, `L = 1`, `α = 1/4`,
+`β = 1/2`, `η = 4`, so `γ = 1`, `ε₀ = 16`) from `x₀ = 1`: for `ε = 1/16`,
+`k = 1 + log₂ (max 1 (log₂ 256)) = 4` steps suffice. -/
+example : (dampedNewtonSeq (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) sqHess (1 / 4) (1 / 2) 1 4) ^ 2 -
+    ⨅ y : ℝ, y ^ 2 ≤ 1 / 16 := by
+  have hrun := isDampedNewtonRun_dampedNewtonSeq (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+    (α := 1 / 4) (β := 1 / 2) (x₀ := 1) fun x ↦
+      isInvertible_of_mul_norm_sq_le_inner two_pos (sqHess_le x)
+  refine hrun.sub_iInf_le (M := 2) (m := 2) (L := 1) (η := 4) (S := univ) (k := 4)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) sq_hasGradientAt
+    sqHess_hasFDerivAt
+    two_mul_lipschitz one_pos (fun _ _ ↦ by simp [sqHess]) convex_univ (subset_univ _) two_pos
+    (fun y _ ↦ sqHess_le y) (by norm_num) (by norm_num) (by norm_num) ?_
+  have h8 : logb 2 (2 * 2 ^ 3 / 1 ^ 2 / (1 / 16)) = 8 := by
+    rw [show (2 : ℝ) * 2 ^ 3 / 1 ^ 2 / (1 / 16) = 2 ^ (8 : ℕ) by norm_num, logb_pow,
+      logb_self_eq_one one_lt_two]
+    norm_num
+  have h3 : logb 2 (max 1 8) = 3 := by
+    rw [show max (1 : ℝ) 8 = 2 ^ (3 : ℕ) by norm_num, logb_pow, logb_self_eq_one one_lt_two]
+    norm_num
+  rw [h8, h3, iInf_sq_real]
+  norm_num [dampedNewtonSeq]
+
+/-- Toy data in `ℝ`: the feature `0` with the label `0` and the feature `1` with the label `1`.
+The data are separable, so only the penalty keeps the weight finite. -/
+def lrX : Fin 2 → ℝ := ![0, 1]
 
 /-- The labels of the toy data. -/
-def lrY : Fin 4 → ℝ := ![0, 1, 0, 1]
+def lrY : Fin 2 → ℝ := ![0, 1]
 
-/-- The toy objective `f (w, b) = ∑ᵢ l (yᵢ, xᵢ w + b) + w² / 2` (`C = 1`, unit weights). -/
-noncomputable abbrev lrF := logisticObjective 1 (fun _ ↦ 1) lrY (interceptFeature ∘ lrX)
+/-- The penalty parameter `C = 6 log 2` of the toy problem. -/
+noncomputable def lrC : ℝ := 6 * log 2
+
+theorem lrC_pos : 0 < lrC := by unfold lrC; have := log_pos one_lt_two; positivity
+
+/-- The toy objective `f (w, b) = C (l (0, b) + l (1, w + b)) + w² / 2`. -/
+noncomputable abbrev lrF := logisticObjective lrC (fun _ ↦ 1) lrY (interceptFeature ∘ lrX)
   interceptPenalty
 
-theorem lrY_mem (i : Fin 4) : lrY i = 0 ∨ lrY i = 1 := by
+/-- The gradient of the toy objective. -/
+noncomputable abbrev lrG := logisticGradient lrC (fun _ ↦ 1) lrY (interceptFeature ∘ lrX)
+  interceptPenalty
+
+/-- The Hessian of the toy objective. -/
+noncomputable abbrev lrH := logisticHessian lrC (fun _ ↦ 1) (interceptFeature ∘ lrX)
+  interceptPenalty
+
+theorem lrY_mem (i : Fin 2) : lrY i = 0 ∨ lrY i = 1 := by
   fin_cases i <;> simp [lrY]
 
-/-- **Existence and uniqueness of the minimiser** for toy data with both classes. -/
+/-- The gradient of the toy objective at `(w, b)`. -/
+theorem lrG_apply (w b : ℝ) : lrG (WithLp.toLp 2 (w, b)) =
+    WithLp.toLp 2 (lrC * (sigmoid (w + b) - 1) + w, lrC * (sigmoid b + sigmoid (w + b) - 1)) := by
+  apply WithLp.ofLp_injective 2
+  ext <;> simp [logisticGradient, Fin.sum_univ_two, lrX, lrY, interceptFeature]; ring
+
+theorem sigmoid_log {r : ℝ} (hr : 0 < r) : sigmoid (log r) = r / (1 + r) := by
+  rw [sigmoid_eq_exp_div, exp_log hr]
+
+/-- The Hessian of the toy objective is `⪰ I / 2` where `C l'' (b) ≥ 1/2`. -/
+theorem lrH_le {z : WithLp 2 (ℝ × ℝ)} (hz : 1 / 2 ≤ lrC * logisticCurv z.snd)
+    (v : WithLp 2 (ℝ × ℝ)) : 1 / 2 * ‖v‖ ^ 2 ≤ ⟪lrH z v, v⟫_ℝ := by
+  rw [inner_logisticHessian_intercept, WithLp.prod_norm_sq_eq_of_L2]
+  simp only [Fin.sum_univ_two, lrX]
+  simp
+  have h1 := logisticCurv_pos (z.fst + z.snd)
+  have := lrC_pos
+  nlinarith [sq_nonneg v.fst, sq_nonneg v.snd, sq_nonneg (v.fst + v.snd),
+    mul_nonneg (mul_nonneg this.le h1.le) (sq_nonneg (v.fst + v.snd))]
+
+theorem lrCurv_half : 1 / 2 ≤ lrC * logisticCurv (log (1 / 2)) := by
+  rw [logisticCurv_eq, exp_log (by norm_num), ← log_inv, exp_log (by norm_num), lrC]
+  have := one_sub_inv_le_log_of_pos two_pos
+  norm_num at this ⊢
+  linarith
+
+/-- The minimiser `z⋆ = (2 log 2, -log 2)` of the toy objective. -/
+noncomputable def lrZs : WithLp 2 (ℝ × ℝ) := WithLp.toLp 2 (2 * log 2, log (1 / 2))
+
+theorem lrZs_curv : 1 / 2 ≤ lrC * logisticCurv lrZs.snd := by
+  rw [show lrZs.snd = log (1 / 2) from rfl]
+  exact lrCurv_half
+
+/-- The gradient vanishes at `z⋆ = (2 log 2, -log 2)`: `σ (-log 2) = 1/3`, `σ (log 2) = 2/3`. -/
+theorem lrG_zs : lrG lrZs = 0 := by
+  have hb : 2 * log 2 + log (1 / 2) = log 2 := by
+    rw [one_div, log_inv]; ring
+  rw [lrZs, lrG_apply, hb, sigmoid_log two_pos, sigmoid_log (by norm_num), lrC]
+  apply WithLp.ofLp_injective 2
+  ext <;> norm_num
+  ring
+
+/-- **Existence and uniqueness of the minimiser** for the toy data, which have both classes. -/
 example : ∃! z, IsMinOn lrF univ z :=
-  existsUnique_isMinOn_logisticObjective_intercept lrX zero_le_one (fun _ ↦ zero_le_one) one_pos
-    lrY_mem ⟨1, by simp [lrY], one_pos⟩ ⟨0, by simp [lrY], one_pos⟩
+  existsUnique_isMinOn_logisticObjective_intercept lrX (fun _ ↦ zero_le_one) lrC_pos lrY_mem
+    ⟨1, by simp [lrY], one_pos⟩ ⟨0, by simp [lrY], one_pos⟩
 
 /-- **The missing-class counterexample**: one sample `x = 0` with the label `1` (and `C = 1`);
-the objective `log (1 + e^{-b}) + w² / 2` (in the loss form `l (1, b)`) has no minimiser. -/
+the objective `log (1 + e^{-b}) + w² / 2` has no minimiser. -/
 example : ¬ ∃ z, IsMinOn (logisticObjective 1 (fun _ : Fin 1 ↦ 1) (fun _ ↦ 1)
     (interceptFeature ∘ fun _ : Fin 1 ↦ (0 : ℝ)) interceptPenalty) univ z :=
   not_exists_isMinOn_logisticObjective_intercept _ (fun _ ↦ zero_le_one) one_pos (by simp)
     (Or.inr rfl) fun _ _ ↦ rfl
 
-/-- The gradient of the toy objective vanishes at `0` (the data are symmetric). -/
-theorem lrGrad_zero :
-    logisticGradient 1 (fun _ ↦ 1) lrY (interceptFeature ∘ lrX) interceptPenalty 0 = 0 := by
-  apply WithLp.ofLp_injective 2
-  ext <;> norm_num [logisticGradient, Fin.sum_univ_four, lrX, lrY, interceptFeature, sigmoid_zero]
+theorem lrA_le (i : Fin 2) : ‖(interceptFeature ∘ lrX) i‖ ≤ 3 / 2 := by
+  show ‖interceptFeature (lrX i)‖ ≤ 3 / 2
+  have h := norm_interceptFeature_sq (lrX i)
+  have hx : ‖lrX i‖ ^ 2 ≤ 1 := by fin_cases i <;> simp [lrX]
+  nlinarith [norm_nonneg (interceptFeature (lrX i))]
 
-/-- The Hessian of the toy objective at `0` is `diag (2, 1) ⪰ I`. -/
-theorem lrHess_zero (v : WithLp 2 (ℝ × ℝ)) :
-    1 * ‖v‖ ^ 2 ≤ ⟪logisticHessian 1 (fun _ ↦ 1) (interceptFeature ∘ lrX) interceptPenalty 0 v,
-      v⟫_ℝ := by
-  rw [inner_logisticHessian_intercept, WithLp.prod_norm_sq_eq_of_L2]
-  have h4 : logisticCurv 0 = 1 / 4 := by rw [logisticCurv_eq]; norm_num
-  simp [Fin.sum_univ_four, lrX, h4]
-  nlinarith [sq_nonneg v.fst, sq_nonneg v.snd]
+theorem log_two_le_one : log 2 ≤ 1 := by
+  have := log_le_sub_one_of_pos (two_pos : (0 : ℝ) < 2)
+  linarith
 
-theorem lrRho_le : 1 * (√3 / 18) * (∑ i, (fun _ : Fin 4 ↦ (1 : ℝ)) i *
-    ‖(interceptFeature ∘ lrX) i‖ ^ 3) * (1 / 4) ≤ 1 / 2 := by
-  have ha : ∀ i, ‖(interceptFeature ∘ lrX) i‖ ≤ 3 / 2 := fun i ↦ by
-    show ‖interceptFeature (lrX i)‖ ≤ 3 / 2
-    have h := norm_interceptFeature_sq (lrX i)
-    have hx : ‖lrX i‖ ^ 2 = 1 := by fin_cases i <;> simp [lrX]
-    rw [hx] at h
-    nlinarith [norm_nonneg (interceptFeature (lrX i))]
-  have hs : ∑ i, (fun _ : Fin 4 ↦ (1 : ℝ)) i * ‖(interceptFeature ∘ lrX) i‖ ^ 3 ≤
-      4 * (3 / 2) ^ 3 :=
-    calc _ ≤ ∑ _i : Fin 4, (3 / 2 : ℝ) ^ 3 := Finset.sum_le_sum fun i _ ↦ by
-          simpa using pow_le_pow_left₀ (norm_nonneg _) (ha i) 3
+/-- The radius `ρ = 1/20` satisfies `L ρ ≤ μ / 2` for `μ = 1/2`. -/
+theorem lrRho_le : lrC * (√3 / 18) * (∑ i, (fun _ : Fin 2 ↦ (1 : ℝ)) i *
+    ‖(interceptFeature ∘ lrX) i‖ ^ 3) * (1 / 20) ≤ 1 / 2 / 2 := by
+  have hs : ∑ i, (fun _ : Fin 2 ↦ (1 : ℝ)) i * ‖(interceptFeature ∘ lrX) i‖ ^ 3 ≤
+      2 * (3 / 2) ^ 3 :=
+    calc _ ≤ ∑ _i : Fin 2, (3 / 2 : ℝ) ^ 3 := Finset.sum_le_sum fun i _ ↦ by
+          simpa using pow_le_pow_left₀ (norm_nonneg _) (lrA_le i) 3
       _ = _ := by simp
   have h3 : √3 ≤ 2 := by
     rw [show (2 : ℝ) = √(2 ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
     exact Real.sqrt_le_sqrt (by norm_num)
-  have h0 : 0 ≤ ∑ i, (fun _ : Fin 4 ↦ (1 : ℝ)) i * ‖(interceptFeature ∘ lrX) i‖ ^ 3 :=
+  have h0 : 0 ≤ ∑ i, (fun _ : Fin 2 ↦ (1 : ℝ)) i * ‖(interceptFeature ∘ lrX) i‖ ^ 3 :=
     Finset.sum_nonneg fun i _ ↦ by positivity
-  nlinarith [Real.sqrt_nonneg 3]
+  have hC : lrC ≤ 6 := by unfold lrC; linarith [log_two_le_one]
+  have hC0 := lrC_pos
+  have hs3 : 0 ≤ √3 := Real.sqrt_nonneg 3
+  calc lrC * (√3 / 18) * _ * (1 / 20) ≤ 6 * (2 / 18) * (2 * (3 / 2) ^ 3) * (1 / 20) := by
+        gcongr
+    _ ≤ 1 / 2 / 2 := by norm_num
 
 /-- **Local quadratic convergence of Newton's method** ([NW, Theorem 3.5][NW]) on the toy
-objective: `z⋆ = 0`, `μ = 1`, and from every `‖z₀‖ ≤ 1/4`. -/
-example {z₀ : WithLp 2 (ℝ × ℝ)} (hz₀ : ‖z₀‖ ≤ 1 / 4) (k : ℕ) :=
-  norm_newtonSeq_logistic_succ_sub_le zero_le_one (fun _ ↦ zero_le_one) lrGrad_zero one_pos
-    lrHess_zero lrRho_le (mem_closedBall_zero_iff.2 hz₀) k
+objective at `z⋆ = (2 log 2, -log 2)` with `μ = 1/2`, from every `‖z₀ - z⋆‖ ≤ 1/20`. -/
+example {z₀ : WithLp 2 (ℝ × ℝ)} (hz₀ : z₀ ∈ closedBall lrZs (1 / 20)) (k : ℕ) :=
+  norm_newtonSeq_logistic_succ_sub_le lrC_pos.le (fun _ ↦ zero_le_one) lrG_zs
+    (by norm_num) (lrH_le lrZs_curv) lrRho_le hz₀ k
 
-/-- Damped Newton iterates: Newton directions from the inverse of `A`, steps by backtracking from
-`1` with factor `β` for the Armijo condition with constant `α`. -/
-noncomputable def dampedNewtonSeq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (f : H → ℝ) (f' : H → H) (A : H → H →L[ℝ] H) (α β : ℝ) (x₀ : H) : ℕ → H
-  | 0 => x₀
-  | k + 1 =>
-    let x := dampedNewtonSeq f f' A α β x₀ k
-    let p := (A x).inverse (-f' x)
-    x + backtrack (ArmijoCondition f f' α x p) 1 β • p
+/-- A point `z ≠ z⋆` near the minimiser of the toy problem, `(2 log 2 + log (21/20), -log 2)`,
+where the sigmoid values are `1/3` and `21/31`. -/
+noncomputable def lrZ : WithLp 2 (ℝ × ℝ) :=
+  WithLp.toLp 2 (2 * log 2 + log (21 / 20), log (1 / 2))
 
-/-- The damped Newton iterates form an `IsDampedNewtonRun` if the Hessians are invertible. -/
-theorem isDampedNewtonRun_dampedNewtonSeq {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] {f : H → ℝ} {f' : H → H} {A : H → H →L[ℝ] H}
-    {α β : ℝ} {x₀ : H} (hA : ∀ x, (A x).IsInvertible) :
-    IsDampedNewtonRun f f' A α β (dampedNewtonSeq f f' A α β x₀)
-      (fun k ↦ (A (dampedNewtonSeq f f' A α β x₀ k)).inverse
-        (-f' (dampedNewtonSeq f f' A α β x₀ k)))
-      (fun k ↦ backtrack (ArmijoCondition f f' α (dampedNewtonSeq f f' A α β x₀ k)
-        ((A (dampedNewtonSeq f f' A α β x₀ k)).inverse
-          (-f' (dampedNewtonSeq f f' A α β x₀ k)))) 1 β)
-    where
-  apply_eq _ := (hA _).self_apply_inverse _
-  step_eq _ := rfl
-  succ_eq _ := rfl
+theorem lrZ_curv : 1 / 2 ≤ lrC * logisticCurv lrZ.snd := by
+  rw [show lrZ.snd = log (1 / 2) from rfl]
+  exact lrCurv_half
+
+/-- `‖∇f z‖ ≤ 1/6` at `z`, from `0 ≤ log 2 ≤ 1` and `0 ≤ log (21/20) ≤ 1/20`. -/
+theorem lrZ_small : 2 * (3 / 2) * ‖lrG lrZ‖ ≤ 1 / 2 := by
+  have hb : 2 * log 2 + log (21 / 20) + log (1 / 2) = log (21 / 10) := by
+    rw [one_div, log_inv, show (21 / 10 : ℝ) = 2 * (21 / 20) by norm_num,
+      log_mul (by norm_num) (by norm_num)]
+    ring
+  have hg : lrG lrZ = WithLp.toLp 2 (2 / 31 * log 2 + log (21 / 20), 2 / 31 * log 2) := by
+    rw [lrZ, lrG_apply, hb, sigmoid_log (by norm_num), sigmoid_log (by norm_num), lrC]
+    apply WithLp.ofLp_injective 2
+    ext <;> norm_num <;> ring
+  have h2 : 0 ≤ log 2 := log_nonneg one_le_two
+  have h2' := log_two_le_one
+  have h3 : 0 ≤ log (21 / 20 : ℝ) := log_nonneg (by norm_num)
+  have h3' : log (21 / 20 : ℝ) ≤ 1 / 20 := by
+    have := log_le_sub_one_of_pos (show (0 : ℝ) < 21 / 20 by norm_num)
+    linarith
+  have hn : ‖lrG lrZ‖ ^ 2 ≤ (1 / 6) ^ 2 := by
+    rw [hg, WithLp.prod_norm_sq_eq_of_L2]
+    simp only [WithLp.toLp_fst, WithLp.toLp_snd, Real.norm_eq_abs, sq_abs]
+    nlinarith
+  have := (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 hn
+  linarith
+
+/-- **The error bound** `‖z - z⋆‖ ≤ 2 ‖∇f z‖ / μ` of generalised self-concordance at the point
+`z ≠ z⋆` of the toy problem, with `R = 3/2`, `μ = 1/2` and `2 R ‖∇f z‖ ≤ μ`. -/
+example : ‖lrZ - lrZs‖ ≤ 2 * ‖lrG lrZ‖ / (1 / 2) :=
+  norm_sub_le_two_mul_of_logisticGradient lrC_pos.le (fun _ ↦ zero_le_one)
+    (fun v ↦ by rw [inner_interceptPenalty_self]; positivity) (by norm_num) lrA_le lrG_zs
+    (by norm_num) (lrH_le lrZ_curv) lrZ_small
 
 /-- The Hessian of the toy objective is invertible everywhere. -/
-theorem lrHess_isInvertible (z : WithLp 2 (ℝ × ℝ)) :
-    (logisticHessian 1 (fun _ ↦ 1) (interceptFeature ∘ lrX) interceptPenalty z).IsInvertible := by
-  obtain ⟨m, hm0, hm⟩ := exists_pos_forall_le_inner_logisticHessian_intercept lrX one_pos
-    (fun _ ↦ zero_le_one) (by simp) ‖z‖
-  exact isInvertible_of_mul_norm_sq_le_inner hm0 (hm z (mem_closedBall_zero_iff.2 le_rfl))
+theorem lrH_isInvertible (z : WithLp 2 (ℝ × ℝ)) : (lrH z).IsInvertible :=
+  isInvertible_logisticHessian_intercept lrX lrC_pos (fun _ ↦ zero_le_one) (by simp) z
 
-/-- **Damped Newton with scikit-learn's line search parameters** (`α = 2⁻¹¹`, `β = 1/2`) on the
-toy objective, from any starting point: an `IsDampedNewtonRun` that eventually takes unit steps
-and converges quadratically. -/
+/-- **Damped Newton with scikit-learn's Armijo parameters** (`α = 2⁻¹¹`, `β = 1/2`) on the toy
+objective, from any starting point: `ConvexAnalysis.dampedNewtonSeq` is a run, with a damped
+phase of bounded length followed by unit steps and quadratic convergence. -/
 example (z₀ : WithLp 2 (ℝ × ℝ)) :=
-  IsDampedNewtonRun.exists_quadratic_logistic_intercept lrX one_pos (fun _ ↦ zero_le_one) lrY_mem
+  IsDampedNewtonRun.exists_quadratic_logistic_intercept lrX lrC_pos (fun _ ↦ zero_le_one) lrY_mem
     ⟨1, by simp [lrY], one_pos⟩ ⟨0, by simp [lrY], one_pos⟩ (α := 1 / 2048) (β := 1 / 2)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (isDampedNewtonRun_dampedNewtonSeq (x₀ := z₀) lrHess_isInvertible)
+    (isDampedNewtonRun_dampedNewtonSeq (x₀ := z₀) lrH_isInvertible)
+
+/-- The same iterates form a run on the **mean form** `f̄ = f / (C ∑ᵢ sᵢ)`, which converges
+quadratically in `f̄`. -/
+example (z₀ : WithLp 2 (ℝ × ℝ)) :=
+  IsDampedNewtonRun.exists_quadratic_logistic_intercept_mean lrX lrC_pos (fun _ ↦ zero_le_one)
+    lrY_mem ⟨1, by simp [lrY], one_pos⟩ ⟨0, by simp [lrY], one_pos⟩ (α := 1 / 2048)
+    (β := 1 / 2) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    ((isDampedNewtonRun_const_mul_iff (by have := lrC_pos; simp; positivity)).2
+      (isDampedNewtonRun_dampedNewtonSeq (x₀ := z₀) lrH_isInvertible))
 
 end LogisticRegression
 

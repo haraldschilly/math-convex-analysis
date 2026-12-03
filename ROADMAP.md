@@ -2653,53 +2653,72 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   lower bound on `ℓ²` (its Theorem 2.14); nothing is adapted.
 
 Logistic regression:
-- [x] W. L2-penalised logistic regression with an unpenalised intercept and damped Newton, as in scikit-learn's
-  `newton-cholesky` solver. `DampedNewton.lean`: integrated Hessian bounds on a real Hilbert space
-  (`sub_le_inner_sub_of_le_hessian`, with the constant case `mul_norm_sub_sq_le_inner_of_hessian`, the exponentially
-  decaying case `mul_one_sub_exp_le_inner_of_hessian` and the strict case `inner_sub_pos_of_hessian`), strong and
-  strict convexity from the Hessian (`strongConvexOn_of_hessian`, `strictConvexOn_of_hessian`), the error bound
-  `‖z - z⋆‖ ≤ ‖∇f z‖ / μ` (`norm_sub_le_of_hessian`); damped Newton [BV, Algorithms 9.2, 9.5] as a predicate
-  (`IsDampedNewtonRun`, backtracking from `1` by `backtrack` of `AcceleratedVariants.lean`), the damped phase
-  (9.32), (9.38) (`dampedNewton_le_sub`), the unit step and the quadratic phase (9.33) (`dampedNewton_step_eq_one`,
-  `dampedNewton_norm_le`), the two phases with (9.34), (9.35) (`IsDampedNewtonRun.exists_quadratic`) and the
-  iteration bound (9.36) (`IsDampedNewtonRun.sub_iInf_le`, with `max 0 (log₂ log₂ (ε₀ / ε))`), and the invariance
-  of runs under a positive factor on `f` (`isDampedNewtonRun_const_mul_iff`). BV assume all bounds on the initial
-  sublevel set `S` and use the upper bounds at trial points that may leave `S` (a gloss they make themselves in
-  Section 9.3.1); here the gradient and the Hessian are globally Lipschitz and the lower bound `m` is assumed on a
-  convex set containing the initial sublevel set, which is the situation of logistic regression; the unit step is
-  shown admissible from `‖p‖ ≤ ‖∇f‖ / m` directly. `LogisticRegression.lean`: the loss
-  `l (y, η) = log (1 + e^η) - y η` with `l' = σ - y`, `l'' = σ (1 - σ) ∈ (0, 1/4]`, `|l'''| ≤ l''`,
-  `|l'''| ≤ √3 / 18 = 1 / (6 √3)`, `e^{-|t|} l'' (η) ≤ l'' (η + t)`, strict convexity; the objective
-  `C ∑ sᵢ l (yᵢ, ⟪aᵢ, z⟫) + ⟪Q z, z⟫ / 2` on any real inner product space with its gradient and Hessian, global
-  bounds and the Hessian Lipschitz constant `C √3 / 18 ∑ sᵢ ‖aᵢ‖³`, the exponential Hessian comparison
-  `e^{-R ‖w‖} H z ⪯ H (z + w)` for `‖aᵢ‖ ≤ R` (the lower half of [Bach2010, Proposition 1 (6)]) and the computable
-  error bounds `‖z - z⋆‖ ≤ -log (1 - R ‖∇f z‖ / μ) / R` and `≤ 2 ‖∇f z‖ / μ` (a Euclidean analogue of Bach's
-  Proposition 2 (7), with `μ` a lower Hessian bound at the current point); the intercept as `WithLp 2 (E × ℝ)` with
-  `aᵢ = (xᵢ, 1)`, `Q (w, b) = (w, 0)`: `H ⪰ blockdiag (I, 0)`, an explicit lower eigenvalue bound
-  `min (1/2) (D / (2 (K + 1)))`, `H ≻ 0` iff `∑ sᵢ > 0`, strict convexity, bounded sublevel sets and coercivity if
-  both classes have positive weight, existence and uniqueness of the minimiser, no minimiser if one class is missing,
-  and the characterisation `exists_isMinOn_logisticObjective_intercept_iff` (both classes, or all weights zero); the
-  mean form `f / (C ∑ sᵢ)` minimised by scikit-learn and the translation `‖∇f‖ = C ∑ sᵢ ‖∇f̄‖` of its tolerance;
-  Newton's method: local quadratic convergence from [NW, Theorem 3.5] (`norm_newtonSeq_logistic_succ_sub_le`,
-  `β = μ⁻¹` for `μ I ⪯ H z⋆`) and damped Newton with any `0 < α < 1/2`, `0 < β < 1` (scikit-learn: `α = 2⁻¹¹`,
-  `β = 1/2`), eventually with unit steps and quadratic convergence
-  (`IsDampedNewtonRun.exists_quadratic_logistic_intercept`, also for runs on the mean form), with the lower bound
-  `e^{-R ρ} / 4` on the curvature over the bounded initial sublevel set
-  (`exists_pos_forall_le_inner_logisticHessian_intercept`). scikit-learn is described only from its public source
-  (objective, Armijo backtracking, stopping rule, symmetric solve) and cited as Pedregosa et al. 2011. Witnesses in
-  `verify/NonVacuity.lean`: four toy points in `ℝ` (features `-1, -1, 1, 1`, labels `0, 1, 0, 1`) with existence and
-  uniqueness, `∇f 0 = 0`, `H 0 ⪰ I` and the local Newton theorem from `‖z₀‖ ≤ 1/4`; the one-point missing-class
-  counterexample; an `IsDampedNewtonRun` (`dampedNewtonSeq`, Newton directions from the inverse Hessian) with
-  `α = 2⁻¹¹`, `β = 1/2` from any starting point. Left out: the Newton-decrement form of Bach's local analysis
-  (Proposition 2 (7)–(9), in the local Hessian norm) and the Newton methods for generalised self-concordant
-  functions of Sun–Tran-Dinh 2019, which measure distances in local norms (the Euclidean error bounds above are
-  proved instead); scikit-learn's cap of 21 backtracking trials and its fallback to L-BFGS; floating point and the
-  backward error of the symmetric indefinite solve (Higham 2002, Chapter 11); statistical properties (Firth
-  1993, Jeffreys prior). No finding about the literature. Mathlib has `Real.sigmoid` but no logistic loss, logistic
-  regression, self-concordance or Newton method for optimisation, and no damped Newton (searched 2026-12-03 for
-  logistic, sigmoid, concordant, Newton, damped Newton, softplus, log-sum-exp, cross entropy, backtracking: only pull
-  requests on Newton polygons and the Newton–Maclaurin inequalities). optlib has no logistic regression,
-  self-concordance or damped Newton; ReasBook has none either; nothing is adapted.
+- [x] W. L2-penalised logistic regression with an unpenalised intercept and damped Newton, with the objective of
+  scikit-learn's `newton-cholesky` solver and its Armijo parameters. `DampedNewton.lean`: integrated Hessian bounds
+  on a real Hilbert space (`sub_le_inner_sub_of_le_hessian`, with the constant case
+  `mul_norm_sub_sq_le_inner_of_hessian`, the exponentially decaying case `mul_one_sub_exp_le_inner_of_hessian` and
+  the strict case `inner_sub_pos_of_hessian`), strong and strict convexity from the Hessian
+  (`strongConvexOn_of_hessian`, `strictConvexOn_of_hessian`), the error bound `‖z - z⋆‖ ≤ ‖∇f z‖ / μ`
+  (`norm_sub_le_of_hessian`); damped Newton [BV, Algorithms 9.2, 9.5] as a predicate (`IsDampedNewtonRun`,
+  backtracking from `1` by `backtrack` of `AcceleratedVariants.lean`) with runs `dampedNewtonSeq` for invertible
+  Hessians (`isDampedNewtonRun_dampedNewtonSeq`), the damped phase (9.32), (9.38) (`dampedNewton_le_sub`), the unit
+  step and the quadratic phase (9.33) with the Lipschitz bound on the segment only (`dampedNewton_step_eq_one`,
+  `dampedNewton_norm_le`), the two phases with (9.34) applied recursively and (9.35)
+  (`IsDampedNewtonRun.exists_quadratic`), the iteration bound (9.36) (`IsDampedNewtonRun.sub_iInf_le`, with
+  `log₂ (max 1 (log₂ (ε₀ / ε)))`, which is BV's double logarithm for `ε ≤ ε₀ / 2` and `0` beyond), and the
+  invariance of runs under a positive factor on `f` (`isDampedNewtonRun_const_mul_iff`). BV assume all bounds on the
+  initial sublevel set; their argument stays within it by continuity. As a simplification the theorems here assume
+  the gradient and the Hessian globally Lipschitz and the lower bound `m` on a convex set containing the initial
+  sublevel set, which covers logistic regression (whose lower bound is genuinely local: the curvature in the intercept
+  direction tends to `0` as `|b| → ∞`); the unit step is shown admissible from `‖p‖ ≤ ‖∇f‖ / m` directly.
+  `LogisticRegression.lean`: the loss `l (y, η) = log (1 + e^η) - y η` with `l' = σ - y` (`deriv_logisticLoss`),
+  `l'' = σ (1 - σ) ∈ (0, 1/4]` (Mathlib's `deriv Real.sigmoid`), `|l'''| ≤ l''`, `|l'''| ≤ √3 / 18 = 1 / (6 √3)`,
+  `e^{-|t|} l'' (η) ≤ l'' (η + t)`, strict convexity; the objective `C ∑ sᵢ l (yᵢ, ⟪aᵢ, z⟫) + ⟪Q z, z⟫ / 2` on any real
+  inner product space with its gradient and Hessian, global bounds and the Hessian Lipschitz constant
+  `C √3 / 18 ∑ sᵢ ‖aᵢ‖³`, the exponential Hessian comparison `e^{-R ‖w‖} H z ⪯ H (z + w)` for `‖aᵢ‖ ≤ R` (the lower
+  half of [Bach2010, Proposition 1 (6)]) and the computable error bounds `‖z - z⋆‖ ≤ -log (1 - R ‖∇f z‖ / μ) / R`
+  and `≤ 2 ‖∇f z‖ / μ` (a Euclidean analogue of Bach's Proposition 2 (7), which has the constant `4`, local norms and
+  also gives the existence of `z⋆`; here `z⋆` is assumed and `μ` is a lower Hessian bound at the current point);
+  the intercept as `WithLp 2 (E × ℝ)` with `aᵢ = (xᵢ, 1)`, `Q (w, b) = (w, 0)`: `H ⪰ blockdiag (I, 0)`, an explicit
+  lower eigenvalue bound `min (1/2) (D / (2 (K + 1)))`, `H ≻ 0` iff `∑ sᵢ > 0`, invertibility of the Hessian,
+  strict convexity, bounded sublevel sets and coercivity if both classes have positive weight, existence and
+  uniqueness of the minimiser, no minimiser if one class is missing, and the characterisations
+  `exists_isMinOn_logisticObjective_intercept_iff` (both classes, or all weights zero) and
+  `existsUnique_isMinOn_logisticObjective_intercept_iff` (both classes); the mean form `f / (C ∑ sᵢ)` minimised by
+  scikit-learn and the translation `‖∇f‖ = C ∑ sᵢ ‖∇f̄‖` of its tolerance; Newton's method: local quadratic
+  convergence from [NW, Theorem 3.5] (`norm_newtonSeq_logistic_succ_sub_le`, `β = μ⁻¹` for `μ I ⪯ H z⋆`) and damped
+  Newton with any `0 < α < 1/2`, `0 < β < 1` (scikit-learn: `α = 2⁻¹¹`, `β = 1/2`): a damped phase of
+  `k₀ ≤ (f z₀ - p⋆) / γ` steps, then unit steps and quadratic convergence
+  (`IsDampedNewtonRun.exists_quadratic_logistic_intercept`, with `γ` and `c` described in its docstring; the radius
+  of the initial sublevel set is not explicit), also in `f̄` for runs on the mean form. scikit-learn is described
+  only from its public source and cited as Pedregosa et al. 2011. Witnesses in `verify/NonVacuity.lean`: the toy
+  data `x = (0, 1)`, `y = (0, 1)` with `C = 6 log 2` (separable, minimiser `z⋆ = (2 log 2, -log 2)` with sigmoid
+  values `1/3`, `2/3`, non-diagonal Hessian `⪰ I / 2`): existence and uniqueness, `∇f z⋆ = 0`, local Newton from
+  `‖z₀ - z⋆‖ ≤ 1/20`, the error bound at `z = (2 log 2 + log (21/20), -log 2) ≠ z⋆`, damped Newton runs with
+  `α = 2⁻¹¹`, `β = 1/2` from any starting point, for `f` and for the mean form; the one-point missing-class
+  counterexample; the iteration bound (9.36) for `x²` with `ε = 1/16` (`k = 4`). Left out: BV's setting with all
+  bounds on the sublevel set only (a follow-up, needed for losses without a globally Lipschitz gradient such as
+  Poisson regression with the log link); the Newton-decrement form of Bach's local analysis (Proposition 2 (7)–(9),
+  in the local Hessian norm) and the Newton methods for generalised self-concordant functions of Sun–Tran-Dinh 2019,
+  which measure distances in local norms (the Euclidean error bounds above are proved instead); the further
+  acceptance tests of scikit-learn's line search (at the first trial the unit step without the Armijo condition if
+  the Armijo term and `max |∇f̄|` at the new point are below `tol`; near machine precision the approximate Armijo
+  condition of Hager and Zhang), its cap of 21 trials and its fallback to L-BFGS (failed line search, non-descent
+  direction, singular or ill-conditioned Hessian); floating point and the backward error of the symmetric indefinite
+  solve (Higham 2002, Chapter 11); statistical properties (Firth 1993, Jeffreys prior). Not done from the review:
+  the inline proofs that `x + t (y - x)` lies on `[x, y]` in `ClarkeDeriv.lean`, `Kantorovich.lean` and
+  `CubicNewton.lean` are kept (a shared lemma would have to move to a base file; churn for three lines);
+  convergence of the iterates `z k → z⋆` is not stated. No finding about the literature. Mathlib has `Real.sigmoid`
+  but no logistic loss, logistic regression, self-concordance or Newton method for optimisation, and no damped Newton
+  (searched 2026-12-03 for logistic, sigmoid, concordant, Newton, damped Newton, softplus, log-sum-exp, cross
+  entropy, backtracking: only pull requests on Newton polygons and the Newton–Maclaurin inequalities). optlib has no
+  logistic regression, self-concordance or damped Newton; ReasBook has none either; nothing is adapted. Reviewed by
+  Claude and by Gemini (Google): no wrong statement. Acted on: the junk value in (9.36) (now
+  `log₂ (max 1 (log₂ (ε₀ / ε)))`), the description of the global bounds as a simplification of BV, segment
+  hypotheses in the quadratic phase, the damped-phase bound and the mean-form conclusion, the uniqueness
+  characterisation, redundant hypotheses `0 ≤ C`, the scikit-learn line search, run existence moved into the
+  library, names (`mul_norm_sq_le_neg_inner_of_apply_eq_neg`, `le_of_mul_norm_sq_le_inner_of_lipschitz`,
+  `backtrack_eq_self`, `deriv_logisticLoss`), docstrings, and non-degenerate witnesses.
 
 Linear and quadratic programming (Nocedal–Wright):
 - [ ] R. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and

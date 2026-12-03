@@ -37,8 +37,9 @@ quadratic phase ([BV, Section 9.5.3][BV], via `DampedNewton.lean`).
 
 ## Main statements
 
-* The loss: `ConvexAnalysis.hasDerivAt_logisticLoss` (`l' = σ - y`),
-  `ConvexAnalysis.hasDerivAt_deriv_logisticLoss` (`l'' = σ (1 - σ)`),
+* The loss: `ConvexAnalysis.hasDerivAt_logisticLoss`, `ConvexAnalysis.deriv_logisticLoss`
+  (`l' = σ - y`), `ConvexAnalysis.hasDerivAt_deriv_logisticLoss` (`l'' = σ (1 - σ)`, which is
+  Mathlib's `deriv Real.sigmoid` by `ConvexAnalysis.logisticCurv_eq_deriv_sigmoid`),
   `ConvexAnalysis.logisticCurv_pos`, `ConvexAnalysis.logisticCurv_le` (`l'' ≤ 1/4`),
   `ConvexAnalysis.abs_logisticCurv_mul_le` (`|l'''| ≤ l''`, generalised self-concordance with
   constant `1` [Bach2010, Section 3][Bach2010]), `ConvexAnalysis.abs_logisticCurv_mul_le_sqrt_three`
@@ -57,20 +58,24 @@ quadratic phase ([BV, Section 9.5.3][BV], via `DampedNewton.lean`).
   (`H ⪰ blockdiag (I, 0)`), `ConvexAnalysis.min_mul_norm_sq_le_inner_logisticHessian_intercept`
   (an explicit lower eigenvalue bound),
   `ConvexAnalysis.forall_inner_logisticHessian_intercept_pos_iff` (`H ≻ 0` iff `∑ᵢ sᵢ > 0`),
+  `ConvexAnalysis.isInvertible_logisticHessian_intercept`,
   `ConvexAnalysis.strictConvexOn_logisticObjective_intercept`.
 * **Existence**: `ConvexAnalysis.isBounded_setOf_logisticObjective_intercept_le` and
   `ConvexAnalysis.tendsto_logisticObjective_intercept_cobounded` (coercivity if both classes have
   positive weight), `ConvexAnalysis.existsUnique_isMinOn_logisticObjective_intercept`,
   `ConvexAnalysis.not_exists_isMinOn_logisticObjective_intercept` (no minimiser if one class is
-  missing) and `ConvexAnalysis.exists_isMinOn_logisticObjective_intercept_iff`.
+  missing), `ConvexAnalysis.exists_isMinOn_logisticObjective_intercept_iff` (a minimiser exists
+  iff both classes have positive weight or all weights vanish) and
+  `ConvexAnalysis.existsUnique_isMinOn_logisticObjective_intercept_iff` (it is unique iff both
+  classes have positive weight).
 * **The mean form**: `ConvexAnalysis.logisticObjective_div_eq`,
   `ConvexAnalysis.hasGradientAt_inv_mul_logisticObjective` and
   `ConvexAnalysis.norm_logisticGradient_eq_mul` (`‖∇f‖ = C ∑ᵢ sᵢ ‖∇f̄‖`).
 * **Newton's method**: `ConvexAnalysis.norm_newtonSeq_logistic_succ_sub_le` (local quadratic
   convergence, [NW, Theorem 3.5][NW]) and
   `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic_logistic_intercept` (damped Newton with
-  backtracking eventually takes unit steps and converges quadratically, [BV, Section 9.5.3][BV]),
-  also for runs on the mean form
+  backtracking has a damped phase of bounded length and then takes unit steps and converges
+  quadratically, [BV, Section 9.5.3][BV]), also for runs on the mean form
   (`ConvexAnalysis.IsDampedNewtonRun.exists_quadratic_logistic_intercept_mean`).
 
 ## Implementation notes
@@ -80,21 +85,31 @@ positive semidefinite symmetric penalty operator `Q`; all calculus (gradient, He
 bounds) is done once there. Logistic regression without an intercept is `Q = id`; with an
 unpenalised intercept, `F = WithLp 2 (E × ℝ)` (the Hilbert product used elsewhere in the
 library), `aᵢ = (xᵢ, 1)` and `Q (w, b) = (w, 0)`. Hessian bounds are quadratic-form bounds
-`m ‖v‖² ≤ ⟪H z v, v⟫`, so no matrices or eigenvalues appear and
-`E` may be any real Hilbert space.
+`m ‖v‖² ≤ ⟪H z v, v⟫`, so no matrices or eigenvalues appear and `E` may be any real Hilbert space.
+The lower Hessian bound is genuinely local: in the intercept direction the curvature
+`C ∑ᵢ sᵢ l'' (⟪xᵢ, w⟫ + b)` tends to `0` as `|b| → ∞`, while the gradient and the Hessian are
+globally Lipschitz; this is the setting of `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`.
 
-The setting is that of scikit-learn's `newton-cholesky` solver for `LogisticRegression`
-([Pedregosa et al.][PedregosaEtAl2011]), as far as checked in its public source: it minimises the
-mean form `f̄ = f / (C ∑ᵢ sᵢ)` (`ConvexAnalysis.logisticObjective_div_eq`), takes Newton
-directions from a symmetric linear solve, and uses backtracking from the unit step with factor
-`1/2` for the Armijo condition with constant `2⁻¹¹`; it stops when `max |∇f̄| ≤ tol` and half the
-squared Newton decrement is at most `tol`. Damped Newton runs on `f̄` are the runs on `f`
+The objective is the one of scikit-learn's `newton-cholesky` solver for `LogisticRegression`
+([Pedregosa et al.][PedregosaEtAl2011]), and the damped Newton theorems use its Armijo
+parameters; as far as checked in its public source, the solver minimises the mean form
+`f̄ = f / (C ∑ᵢ sᵢ)` (`ConvexAnalysis.logisticObjective_div_eq`), takes Newton directions from a
+symmetric linear solve, and backtracks from the unit step with factor `1/2`, accepting a step by
+the Armijo condition with constant `2⁻¹¹`; it stops when `max |∇f̄| ≤ tol` and half the squared
+Newton decrement is at most `tol`. Damped Newton runs on `f̄` are the runs on `f`
 (`ConvexAnalysis.isDampedNewtonRun_const_mul_iff`). By `ConvexAnalysis.norm_logisticGradient_eq_mul`
 and `‖·‖₂ ≤ √d ‖·‖_∞`, the stopping rule bounds `‖∇f‖` and, with the error bounds above, the
 distance to the minimiser.
 
-Left out: scikit-learn's cap of 21 backtracking trials and its fallback to L-BFGS (the theorems
-assume exact backtracking, which terminates), floating point and the backward error of the
+Left out: the further acceptance tests of scikit-learn's line search, which the theorems do not
+model: at the first trial, the unit step is accepted without the Armijo condition if the Armijo
+term `|2⁻¹¹ ⟪∇f̄, p⟫|` and `max |∇f̄|` at the new point are at most `tol`; and when the change of
+`f̄` is within `16` machine epsilons of `|f̄|`, a step is accepted by the approximate Armijo
+condition of Hager and Zhang, `φ' (t) ≤ (2 · 2⁻¹¹ - 1) φ' (0)` for `φ (t) = f̄ (z + t p)`. Left
+out are also its cap of 21 backtracking trials and its fallback to L-BFGS when the line search
+fails, when the Newton direction is not a descent direction or when the Hessian is singular or
+ill-conditioned (the theorems assume exact backtracking, which terminates), floating point and
+the backward error of the
 symmetric indefinite (Bunch–Kaufman) factorisation used for the linear solve
 ([Higham, Chapter 11][Higham2002]), statistical properties of the estimator (bias reduction by a
 Jeffreys-prior penalty, [Firth1993]), the Newton-decrement form of Bach's local analysis
@@ -200,10 +215,21 @@ theorem hasDerivAt_logisticCurv (η : ℝ) :
   · rw [logisticCurv]
     ring
 
-/-- The logistic loss has the second derivative `σ (1 - σ)`. -/
+/-- The derivative of the logistic loss is `σ - y`. -/
+theorem deriv_logisticLoss (y : ℝ) : deriv (logisticLoss y) = fun η ↦ sigmoid η - y :=
+  funext fun η ↦ (hasDerivAt_logisticLoss y η).deriv
+
+/-- The curvature is the derivative of the sigmoid (Mathlib's `Real.deriv_sigmoid`). -/
+theorem logisticCurv_eq_deriv_sigmoid : logisticCurv = deriv sigmoid := by
+  rw [deriv_sigmoid]
+  rfl
+
+/-- The logistic loss has the second derivative `σ (1 - σ)`: the derivative `σ - y` of the loss
+(`ConvexAnalysis.deriv_logisticLoss`) has the derivative `logisticCurv`. -/
 theorem hasDerivAt_deriv_logisticLoss (y η : ℝ) :
-    HasDerivAt (fun η ↦ sigmoid η - y) (logisticCurv η) η :=
-  (hasDerivAt_sigmoid η).sub_const y
+    HasDerivAt (deriv (logisticLoss y)) (logisticCurv η) η := by
+  rw [deriv_logisticLoss]
+  exact (hasDerivAt_sigmoid η).sub_const y
 
 /-- **Generalised self-concordance of the logistic loss** with constant `1`
 ([Bach2010, Section 3][Bach2010]): `|l'''| ≤ l''`. -/
@@ -284,7 +310,7 @@ theorem strictConvexOn_logisticLoss (y : ℝ) : StrictConvexOn ℝ univ (logisti
   rw [hd]
   exact fun a b hab ↦ sub_lt_sub_right (sigmoid_strictMono hab) y
 
-/-- `log (1 + e^η) ≥ max 0 η`: the logistic loss for the label `0` is at least `η`. -/
+/-- The logistic loss for the label `0`, `log (1 + e^η)`, is at least `η`. -/
 theorem le_logisticLoss_zero (η : ℝ) : η ≤ logisticLoss 0 η := by
   rw [logisticLoss, zero_mul, sub_zero]
   calc η = log (exp η) := (log_exp η).symm
@@ -394,9 +420,11 @@ theorem hasFDerivAt_logisticGradient (z : F) :
     HasFDerivAt (logisticGradient C s y a Q) (logisticHessian C s a Q z) z := by
   refine HasFDerivAt.add (HasFDerivAt.fun_const_smul (HasFDerivAt.fun_sum fun i _ ↦ ?_) C)
     Q.hasFDerivAt
-  have h := ((((hasDerivAt_deriv_logisticLoss (y i) _).comp_hasFDerivAt z
+  have h0 := hasDerivAt_deriv_logisticLoss (y i) (⟪a i, z⟫_ℝ)
+  rw [deriv_logisticLoss] at h0
+  have h := ((((h0).comp_hasFDerivAt z
     (innerSL ℝ (a i)).hasFDerivAt).const_mul (s i)).smul_const (a i))
-  convert h using 2 <;> first | rfl | (rw [smul_smul]; rfl)
+  convert h using 2 <;> first | rfl | rw [smul_smul]
 
 variable (hC : 0 ≤ C) (hs : ∀ i, 0 ≤ s i) (hQ0 : ∀ v, 0 ≤ ⟪Q v, v⟫_ℝ)
 include hC hs
@@ -533,7 +561,9 @@ include hQ0 in
 /-- **A computable error bound from generalised self-concordance** (a Euclidean analogue of (7) in
 [Bach2010, Proposition 2][Bach2010]): let `∇f z⋆ = 0`, `‖aᵢ‖ ≤ R` with `R > 0`, and
 `μ ‖v‖² ≤ ⟪H z v, v⟫` at the current point `z` with `μ > 0`. If `R ‖∇f z‖ < μ`, then
-`‖z - z⋆‖ ≤ -log (1 - R ‖∇f z‖ / μ) / R`. Everything on the right is computable at `z`. -/
+`‖z - z⋆‖ ≤ -log (1 - R ‖∇f z‖ / μ) / R`. Everything on the right is computable at `z`. Bach
+measures the distance in the local Hessian norm and his Proposition 2 also gives the existence
+of `z⋆`; here `z⋆` is assumed. -/
 theorem norm_sub_le_neg_log_of_logisticGradient {R μ : ℝ} (hR0 : 0 < R) (hR : ∀ i, ‖a i‖ ≤ R)
     {z zs : F} (hzs : logisticGradient C s y a Q zs = 0) (hμ0 : 0 < μ)
     (hμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪logisticHessian C s a Q z v, v⟫_ℝ)
@@ -582,32 +612,15 @@ theorem norm_sub_le_neg_log_of_logisticGradient {R μ : ℝ} (hR0 : 0 < R) (hR :
 include hQ0 in
 /-- **The error bound in a simple form**: under the hypotheses of
 `ConvexAnalysis.norm_sub_le_neg_log_of_logisticGradient`, if `2 R ‖∇f z‖ ≤ μ`, then
-`‖z - z⋆‖ ≤ 2 ‖∇f z‖ / μ`. -/
+`‖z - z⋆‖ ≤ 2 ‖∇f z‖ / μ`. (Bach's (7) has the constant `4`, under a condition of the same
+kind in local norms, with `z⋆` not assumed.) -/
 theorem norm_sub_le_two_mul_of_logisticGradient {R μ : ℝ} (hR0 : 0 < R) (hR : ∀ i, ‖a i‖ ≤ R)
     {z zs : F} (hzs : logisticGradient C s y a Q zs = 0) (hμ0 : 0 < μ)
     (hμ : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪logisticHessian C s a Q z v, v⟫_ℝ)
     (hsmall : 2 * R * ‖logisticGradient C s y a Q z‖ ≤ μ) :
     ‖z - zs‖ ≤ 2 * ‖logisticGradient C s y a Q z‖ / μ := by
   set g := logisticGradient C s y a Q z
-  rcases eq_or_ne g 0 with hg0 | hg0
-  · -- a second zero of the gradient: `z = z⋆` by the integrated Hessian bound
-    rw [hg0, norm_zero, mul_zero, zero_div, norm_le_zero_iff, sub_eq_zero]
-    by_contra hne
-    have hd : 0 < ‖zs - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hne))
-    have hr : 0 < R * ‖zs - z‖ := by positivity
-    have key := mul_one_sub_exp_le_inner_of_hessian (f' := logisticGradient C s y a Q)
-      (A := logisticHessian C s a Q) (x := z) (y := zs) (μ := μ) hr
-      (fun w _ ↦ hasFDerivAt_logisticGradient w) fun t ht ↦
-        le_inner_logisticHessian_segment hC hs hQ0 hR0.le hR hμ ht
-    rw [hzs, show logisticGradient C s y a Q z = g from rfl, hg0, sub_zero, inner_zero_left]
-      at key
-    have he : exp (-(R * ‖zs - z‖)) < 1 := exp_lt_one_iff.2 (by linarith)
-    have : 0 < μ * (1 - exp (-(R * ‖zs - z‖))) / (R * ‖zs - z‖) * ‖zs - z‖ ^ 2 := by
-      have : 0 < 1 - exp (-(R * ‖zs - z‖)) := by linarith
-      positivity
-    linarith
-  have hgn : 0 < ‖g‖ := norm_pos_iff.2 hg0
-  have hlt : R * ‖g‖ < μ := by nlinarith
+  have hlt : R * ‖g‖ < μ := by linarith
   have h := norm_sub_le_neg_log_of_logisticGradient hC hs hQ0 hR0 hR hzs hμ0 hμ hlt
   set q := R * ‖g‖ / μ
   have hq0 : 0 ≤ q := by positivity
@@ -784,6 +797,7 @@ theorem min_mul_norm_sq_le_inner_logisticHessian_intercept (z v : WithLp 2 (E ×
   nlinarith [mul_le_mul_of_nonneg_right hm1 (sq_nonneg ‖u‖),
     mul_le_mul_of_nonneg_right hm2 (sq_nonneg c)]
 
+omit hC in
 /-- **The Hessian is positive definite iff some sample has positive weight** (for `C > 0`):
 `0 < ⟪H z v, v⟫` for all `v ≠ 0` iff `0 < ∑ᵢ sᵢ`. -/
 theorem forall_inner_logisticHessian_intercept_pos_iff (hC0 : 0 < C) (z : WithLp 2 (E × ℝ)) :
@@ -805,7 +819,7 @@ theorem forall_inner_logisticHessian_intercept_pos_iff (hC0 : 0 < C) (z : WithLp
       exact fun i ↦ this i (Finset.mem_univ i)
     simp [h0] at h1
   · intro hsum v hv
-    have hmin := min_mul_norm_sq_le_inner_logisticHessian_intercept x hC hs z v
+    have hmin := min_mul_norm_sq_le_inner_logisticHessian_intercept x hC0.le hs z v
     refine lt_of_lt_of_le ?_ hmin
     have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
     obtain ⟨j, -, hj⟩ :=
@@ -821,6 +835,7 @@ theorem forall_inner_logisticHessian_intercept_pos_iff (hC0 : 0 < C) (z : WithLp
       lt_min (by norm_num) (by positivity)
     positivity
 
+omit hC in
 /-- **Strict convexity** of the objective with an intercept, for `C > 0` and `∑ᵢ sᵢ > 0`. -/
 theorem strictConvexOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < C)
     (hsum : 0 < ∑ i, s i) :
@@ -828,7 +843,7 @@ theorem strictConvexOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < 
   strictConvexOn_of_hessian convex_univ
     (fun z _ ↦ hasGradientAt_logisticObjective interceptPenalty_isSymmetric z)
     (fun z _ ↦ hasFDerivAt_logisticGradient z)
-    fun z _ ↦ (forall_inner_logisticHessian_intercept_pos_iff x hC hs hC0 z).2 hsum
+    fun z _ ↦ (forall_inner_logisticHessian_intercept_pos_iff x hs hC0 z).2 hsum
 
 /-- A single sample bounds the objective from below: for labels in `[0, 1]`,
 `C sⱼ l (yⱼ, ηⱼ) + ‖w‖² / 2 ≤ f (w, b)`. -/
@@ -841,6 +856,7 @@ theorem mul_logisticLoss_add_le_logisticObjective_intercept
   exact Finset.single_le_sum (f := fun i ↦ s i * logisticLoss (y i) (⟪x i, z.fst⟫_ℝ + z.snd))
     (fun i _ ↦ mul_nonneg (hs i) (logisticLoss_pos (hy i).1 (hy i).2 _).le) (Finset.mem_univ j)
 
+omit hC in
 /-- **Bounded sublevel sets** when both classes have positive weight: for `C > 0`, labels in
 `{0, 1}` and samples `j`, `k` with `yⱼ = 1`, `y_k = 0`, `sⱼ, s_k > 0`, every sublevel set of the
 objective is bounded. The penalty bounds `w` regardless of the data (even for separable data);
@@ -859,8 +875,8 @@ theorem isBounded_setOf_logisticObjective_intercept_le (hC0 : 0 < C)
   simp only [mem_ofPred_eq] at hz
   set w := z.fst
   set b := z.snd
-  have hj := mul_logisticLoss_add_le_logisticObjective_intercept x hC hs hy' j z
-  have hk := mul_logisticLoss_add_le_logisticObjective_intercept x hC hs hy' k z
+  have hj := mul_logisticLoss_add_le_logisticObjective_intercept x hC0.le hs hy' j z
+  have hk := mul_logisticLoss_add_le_logisticObjective_intercept x hC0.le hs hy' k z
   rw [hyj] at hj
   rw [hyk] at hk
   have hlj := neg_le_logisticLoss_one (⟪x j, w⟫_ℝ + b)
@@ -899,6 +915,7 @@ theorem isBounded_setOf_logisticObjective_intercept_le (hC0 : 0 < C)
     rwa [abs_of_nonneg (norm_nonneg z)] at this
   linarith
 
+omit hC in
 /-- **Coercivity** when both classes have positive weight: under the hypotheses of
 `ConvexAnalysis.isBounded_setOf_logisticObjective_intercept_le`, `f z → ∞` as `‖z‖ → ∞`. -/
 theorem tendsto_logisticObjective_intercept_cobounded (hC0 : 0 < C)
@@ -906,7 +923,7 @@ theorem tendsto_logisticObjective_intercept_cobounded (hC0 : 0 < C)
     Tendsto (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty)
       (Bornology.cobounded _) atTop := by
   refine tendsto_atTop.2 fun r ↦ ?_
-  have hb := isBounded_setOf_logisticObjective_intercept_le x hC hs hC0 hy h1 h0 r
+  have hb := isBounded_setOf_logisticObjective_intercept_le x hs hC0 hy h1 h0 r
   filter_upwards [Bornology.isBounded_def.1 hb] with z hz
   simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hz
   exact hz.le
@@ -976,6 +993,7 @@ theorem not_exists_isMinOn_logisticObjective_intercept (hC0 : 0 < C) (hsum : 0 <
     exact h3
   linarith
 
+omit hC in
 /-- **Existence of a minimiser** when both classes have positive weight (for `C > 0` and labels
 in `{0, 1}`), in any real Hilbert space `E`, from the bounded sublevel sets
 (`ConvexAnalysis.ConvexFun.exists_isMinOn_of_isBounded_setOf_le`, [BC, Theorem 11.10][BC]). -/
@@ -983,7 +1001,7 @@ theorem exists_isMinOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < 
     (hy : ∀ i, y i = 0 ∨ y i = 1) (h1 : ∃ j, y j = 1 ∧ 0 < s j) (h0 : ∃ k, y k = 0 ∧ 0 < s k) :
     ∃ z, IsMinOn (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty) univ z := by
   set f := logisticObjective C s y (interceptFeature ∘ x) interceptPenalty
-  have hconv : ConvexOn ℝ univ f := convexOn_logisticObjective hC hs
+  have hconv : ConvexOn ℝ univ f := convexOn_logisticObjective hC0.le hs
     (fun v ↦ by rw [inner_interceptPenalty_self]; positivity) interceptPenalty_isSymmetric
   have hcont : Continuous f := continuous_iff_continuousAt.2 fun z ↦
     (hasGradientAt_logisticObjective interceptPenalty_isSymmetric z).hasFDerivAt.continuousAt
@@ -991,23 +1009,25 @@ theorem exists_isMinOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < 
     ⟨0, show ((f 0 : ℝ) : EReal) ≤ ((f 0 : ℝ) : EReal) from le_rfl⟩
   have hb : Bornology.IsBounded {z | ((f z : ℝ) : EReal) ≤ ((f 0 : ℝ) : EReal)} := by
     simpa only [EReal.coe_le_coe_iff] using
-      isBounded_setOf_logisticObjective_intercept_le x hC hs hC0 hy h1 h0 (f 0)
+      isBounded_setOf_logisticObjective_intercept_le x hs hC0 hy h1 h0 (f 0)
   obtain ⟨z, hz⟩ := ConvexFun.exists_isMinOn_of_isBounded_setOf_le (f := fun z ↦ (f z : EReal))
     (convexFun_coe_iff.2 hconv) (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
     hne hb
   exact ⟨z, isMinOn_univ_iff.2 fun v ↦ by exact_mod_cast isMinOn_univ_iff.1 hz v⟩
 
+omit hC in
 /-- **Existence and uniqueness of the minimiser** when both classes have positive weight. -/
 theorem existsUnique_isMinOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < C)
     (hy : ∀ i, y i = 0 ∨ y i = 1) (h1 : ∃ j, y j = 1 ∧ 0 < s j) (h0 : ∃ k, y k = 0 ∧ 0 < s k) :
     ∃! z, IsMinOn (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty) univ z := by
-  obtain ⟨z, hz⟩ := exists_isMinOn_logisticObjective_intercept x hC hs hC0 hy h1 h0
+  obtain ⟨z, hz⟩ := exists_isMinOn_logisticObjective_intercept x hs hC0 hy h1 h0
   obtain ⟨j, -, hj⟩ := h1
   have hsum : 0 < ∑ i, s i :=
     Finset.sum_pos' (fun i _ ↦ hs i) ⟨j, Finset.mem_univ j, hj⟩
-  exact ⟨z, hz, fun v hv ↦ (strictConvexOn_logisticObjective_intercept x hC hs hC0 hsum
+  exact ⟨z, hz, fun v hv ↦ (strictConvexOn_logisticObjective_intercept x hs hC0 hsum
     (y := y)).eq_of_isMinOn hv hz (mem_univ v) (mem_univ z)⟩
 
+omit hC in
 /-- **When the objective has a minimiser**: for `C > 0`, weights `s ≥ 0` and labels in `{0, 1}`,
 a minimiser exists iff both classes have positive weight or all weights vanish (then
 `f = ‖w‖² / 2`, minimised by every `(0, b)`). -/
@@ -1035,7 +1055,7 @@ theorem exists_isMinOn_logisticObjective_intercept_iff [CompleteSpace E] (hC0 : 
         · exact absurd hi (not_lt.2 (h1 i h))
       exact not_exists_isMinOn_logisticObjective_intercept x hs hC0 hsum' (Or.inl rfl) hy0 hex
   · rintro (⟨h1, h0⟩ | hsum)
-    · exact exists_isMinOn_logisticObjective_intercept x hC hs hC0 hy h1 h0
+    · exact exists_isMinOn_logisticObjective_intercept x hs hC0 hy h1 h0
     · have h0 : ∀ i, s i = 0 := fun i ↦
         (Finset.sum_eq_zero_iff_of_nonneg fun i (_ : i ∈ Finset.univ) ↦ hs i).1 hsum i
           (Finset.mem_univ i)
@@ -1043,6 +1063,30 @@ theorem exists_isMinOn_logisticObjective_intercept_iff [CompleteSpace E] (hC0 : 
       rw [logisticObjective_intercept, logisticObjective_intercept]
       simp [h0]
       positivity
+
+omit hC in
+/-- **When the minimiser is unique**: for `C > 0`, weights `s ≥ 0` and labels in `{0, 1}`, the
+objective has a unique minimiser iff both classes have positive weight. If all weights vanish,
+every `(0, b)` is a minimiser. -/
+theorem existsUnique_isMinOn_logisticObjective_intercept_iff [CompleteSpace E] (hC0 : 0 < C)
+    (hy : ∀ i, y i = 0 ∨ y i = 1) :
+    (∃! z, IsMinOn (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty) univ z) ↔
+      (∃ j, y j = 1 ∧ 0 < s j) ∧ (∃ k, y k = 0 ∧ 0 < s k) := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    existsUnique_isMinOn_logisticObjective_intercept x hs hC0 hy h.1 h.2⟩
+  rcases (exists_isMinOn_logisticObjective_intercept_iff x hs hC0 hy).1 h.exists with h' | hsum
+  · exact h'
+  exfalso
+  have h0 : ∀ i, s i = 0 := fun i ↦
+    (Finset.sum_eq_zero_iff_of_nonneg fun i (_ : i ∈ Finset.univ) ↦ hs i).1 hsum i
+      (Finset.mem_univ i)
+  have hmin : ∀ b : ℝ, IsMinOn (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty)
+      univ (WithLp.toLp 2 ((0 : E), b)) := fun b ↦ isMinOn_univ_iff.2 fun v ↦ by
+    rw [logisticObjective_intercept, logisticObjective_intercept]
+    simp [h0]
+    positivity
+  have h01 := congrArg WithLp.snd (h.unique (hmin 0) (hmin 1))
+  simp at h01
 
 end Intercept
 
@@ -1189,15 +1233,28 @@ theorem exists_pos_forall_le_inner_logisticHessian_intercept (hC0 : 0 < C)
         gcongr
         exact hD₀.le.trans hD
 
+/-- **Existence of damped Newton runs** for logistic regression with an intercept: the Hessian
+is invertible everywhere if `C > 0` and `∑ᵢ sᵢ > 0`
+(`ConvexAnalysis.exists_pos_forall_le_inner_logisticHessian_intercept`), so the iterates
+`ConvexAnalysis.dampedNewtonSeq` form a run (`ConvexAnalysis.isDampedNewtonRun_dampedNewtonSeq`). -/
+theorem isInvertible_logisticHessian_intercept [CompleteSpace E] (hC0 : 0 < C)
+    (hs : ∀ i, 0 ≤ s i) (hsum : 0 < ∑ i, s i) (z : WithLp 2 (E × ℝ)) :
+    (logisticHessian C s (interceptFeature ∘ x) interceptPenalty z).IsInvertible := by
+  obtain ⟨m, hm0, hm⟩ := exists_pos_forall_le_inner_logisticHessian_intercept x hC0 hs hsum ‖z‖
+  exact isInvertible_of_mul_norm_sq_le_inner hm0 (hm z (mem_closedBall_zero_iff.2 le_rfl))
+
 /-- **Damped Newton for logistic regression converges quadratically** ([BV, Section 9.5.3][BV]
 with `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`): for `C > 0`, labels in `{0, 1}` and
 both classes of positive weight, every run of Newton's method with backtracking (`0 < α < 1/2`,
-`0 < β < 1`, as in scikit-learn's `newton-cholesky` solver with `α = 2⁻¹¹`, `β = 1/2`)
-eventually takes unit steps and converges quadratically:
-`f (z (k₀ + j)) - p⋆ ≤ c (1/2)^(2^(j + 1))`. The constants come from the bounded initial
-sublevel set (`ConvexAnalysis.isBounded_setOf_logisticObjective_intercept_le`), the global
-Lipschitz bounds on the gradient and the Hessian, and the lower Hessian bound on the sublevel set
-(`ConvexAnalysis.exists_pos_forall_le_inner_logisticHessian_intercept`). -/
+`0 < β < 1`; scikit-learn's Armijo parameters are `α = 2⁻¹¹`, `β = 1/2`) has a damped phase of
+`k₀ ≤ (f (z 0) - p⋆) / γ` steps, after which it takes unit steps and converges quadratically:
+`f (z (k₀ + j)) - p⋆ ≤ c (1/2)^(2^(j + 1))`. Here `γ = α β m η² / M²` and `c = 2 m³ / L²` with
+`M = C / 4 ∑ᵢ sᵢ ‖(xᵢ, 1)‖² + ‖Q‖` (`ConvexAnalysis.norm_logisticGradient_sub_le`),
+`L = C √3 / 18 ∑ᵢ sᵢ ‖(xᵢ, 1)‖³` (`ConvexAnalysis.norm_logisticHessian_sub_le`),
+`η = min 1 (3 (1 - 2 α)) m² / L`, and `m > 0` the lower Hessian bound on a ball containing the
+bounded initial sublevel set (`ConvexAnalysis.isBounded_setOf_logisticObjective_intercept_le`,
+`ConvexAnalysis.exists_pos_forall_le_inner_logisticHessian_intercept`), whose radius is not
+explicit. -/
 theorem IsDampedNewtonRun.exists_quadratic_logistic_intercept [CompleteSpace E] (hC0 : 0 < C)
     (hs : ∀ i, 0 ≤ s i) (hy : ∀ i, y i = 0 ∨ y i = 1) (h1 : ∃ j, y j = 1 ∧ 0 < s j)
     (h0 : ∃ k, y k = 0 ∧ 0 < s k) {α β : ℝ} (hα0 : 0 < α) (hα : α < 1 / 2) (hβ0 : 0 < β)
@@ -1205,26 +1262,37 @@ theorem IsDampedNewtonRun.exists_quadratic_logistic_intercept [CompleteSpace E] 
     (hrun : IsDampedNewtonRun (logisticObjective C s y (interceptFeature ∘ x) interceptPenalty)
       (logisticGradient C s y (interceptFeature ∘ x) interceptPenalty)
       (logisticHessian C s (interceptFeature ∘ x) interceptPenalty) α β z p t) :
-    ∃ k₀ : ℕ, ∃ c > 0, ∀ j, t (k₀ + j) = 1 ∧
-      logisticObjective C s y (interceptFeature ∘ x) interceptPenalty (z (k₀ + j)) -
-        ⨅ v, logisticObjective C s y (interceptFeature ∘ x) interceptPenalty v ≤
-          c * (1 / 2) ^ (2 ^ (j + 1)) := by
+    ∃ k₀ : ℕ, ∃ γ > 0, ∃ c > 0,
+      k₀ * γ ≤ logisticObjective C s y (interceptFeature ∘ x) interceptPenalty (z 0) -
+        ⨅ v, logisticObjective C s y (interceptFeature ∘ x) interceptPenalty v ∧
+      ∀ j, t (k₀ + j) = 1 ∧
+        logisticObjective C s y (interceptFeature ∘ x) interceptPenalty (z (k₀ + j)) -
+          ⨅ v, logisticObjective C s y (interceptFeature ∘ x) interceptPenalty v ≤
+            c * (1 / 2) ^ (2 ^ (j + 1)) := by
   set f := logisticObjective C s y (interceptFeature ∘ x) interceptPenalty
   obtain ⟨j₁, hyj, hsj⟩ := h1
   have hsum : 0 < ∑ i, s i := Finset.sum_pos' (fun i _ ↦ hs i) ⟨j₁, Finset.mem_univ j₁, hsj⟩
   obtain ⟨ρ, hρ⟩ := isBounded_iff_forall_norm_le.1
-    (isBounded_setOf_logisticObjective_intercept_le x hC0.le hs hC0 hy ⟨j₁, hyj, hsj⟩ h0
+    (isBounded_setOf_logisticObjective_intercept_le x hs hC0 hy ⟨j₁, hyj, hsj⟩ h0
       (f (z 0)))
   obtain ⟨m, hm0, hm⟩ := exists_pos_forall_le_inner_logisticHessian_intercept x hC0 hs hsum ρ
+  have hnorm : ∀ i, 0 < ‖interceptFeature (x i)‖ := fun i ↦
+    lt_of_lt_of_le one_pos (one_le_norm_interceptFeature _)
   set L := C * (√3 / 18) * (∑ i, s i * ‖interceptFeature (x i)‖ ^ 3)
   have hL0 : 0 < L := by
     have : 0 < ∑ i, s i * ‖interceptFeature (x i)‖ ^ 3 :=
       Finset.sum_pos' (fun i _ ↦ mul_nonneg (hs i) (pow_nonneg (norm_nonneg _) 3))
-        ⟨j₁, Finset.mem_univ j₁, mul_pos hsj (pow_pos (lt_of_lt_of_le one_pos
-          (one_le_norm_interceptFeature _)) 3)⟩
+        ⟨j₁, Finset.mem_univ j₁, mul_pos hsj (pow_pos (hnorm j₁) 3)⟩
+    positivity
+  set M := C / 4 * ∑ i, s i * ‖(interceptFeature ∘ x) i‖ ^ 2 +
+    ‖(interceptPenalty : WithLp 2 (E × ℝ) →L[ℝ] WithLp 2 (E × ℝ))‖
+  have hM0 : 0 < M := by
+    have : 0 < ∑ i, s i * ‖(interceptFeature ∘ x) i‖ ^ 2 :=
+      Finset.sum_pos' (fun i _ ↦ mul_nonneg (hs i) (sq_nonneg _))
+        ⟨j₁, Finset.mem_univ j₁, mul_pos hsj (pow_pos (hnorm j₁) 2)⟩
     positivity
   have hmin : 0 < min 1 (3 * (1 - 2 * α)) := lt_min one_pos (by linarith)
-  obtain ⟨k₀, -, hq⟩ := hrun.exists_quadratic hα0 hα hβ0 hβ1
+  obtain ⟨k₀, hk₀, hq⟩ := hrun.exists_quadratic hα0 hα hβ0 hβ1
     (fun v ↦ hasGradientAt_logisticObjective interceptPenalty_isSymmetric v)
     (fun v ↦ hasFDerivAt_logisticGradient v)
     (fun v w ↦ norm_logisticGradient_sub_le hC0.le hs v w) hL0
@@ -1232,12 +1300,15 @@ theorem IsDampedNewtonRun.exists_quadratic_logistic_intercept [CompleteSpace E] 
     (fun v hv ↦ mem_closedBall_zero_iff.2 (hρ v hv)) hm0 hm
     (η := min 1 (3 * (1 - 2 * α)) * m ^ 2 / L) (by positivity)
     (le_of_eq (by field_simp))
-  exact ⟨k₀, 2 * m ^ 3 / L ^ 2, by positivity, fun j ↦ ⟨(hq j).1, (hq j).2.2⟩⟩
+  exact ⟨k₀, _, by positivity, 2 * m ^ 3 / L ^ 2, by positivity, hk₀,
+    fun j ↦ ⟨(hq j).1, (hq j).2.2⟩⟩
 
 /-- **The mean form**: scikit-learn runs damped Newton on `f̄ = (C ∑ᵢ sᵢ)⁻¹ f` with the gradient
 and the Hessian of `f̄`. These runs are the runs for `f`
-(`ConvexAnalysis.isDampedNewtonRun_const_mul_iff`), so
-`ConvexAnalysis.IsDampedNewtonRun.exists_quadratic_logistic_intercept` applies to them. -/
+(`ConvexAnalysis.isDampedNewtonRun_const_mul_iff`), so they eventually take unit steps, and
+`f̄ (z (k₀ + j)) - inf f̄ ≤ c (1/2)^(2^(j + 1))`
+(`ConvexAnalysis.IsDampedNewtonRun.exists_quadratic_logistic_intercept`, with `c` divided by
+`C ∑ᵢ sᵢ`). -/
 theorem IsDampedNewtonRun.exists_quadratic_logistic_intercept_mean [CompleteSpace E]
     (hC0 : 0 < C) (hs : ∀ i, 0 ≤ s i) (hy : ∀ i, y i = 0 ∨ y i = 1)
     (h1 : ∃ j, y j = 1 ∧ 0 < s j) (h0 : ∃ k, y k = 0 ∧ 0 < s k) {α β : ℝ} (hα0 : 0 < α)
@@ -1250,13 +1321,19 @@ theorem IsDampedNewtonRun.exists_quadratic_logistic_intercept_mean [CompleteSpac
       (fun v ↦ (C * ∑ i, s i)⁻¹ •
         logisticHessian C s (interceptFeature ∘ x) interceptPenalty v) α β z p t) :
     ∃ k₀ : ℕ, ∃ c > 0, ∀ j, t (k₀ + j) = 1 ∧
-      logisticObjective C s y (interceptFeature ∘ x) interceptPenalty (z (k₀ + j)) -
-        ⨅ v, logisticObjective C s y (interceptFeature ∘ x) interceptPenalty v ≤
-          c * (1 / 2) ^ (2 ^ (j + 1)) := by
+      (C * ∑ i, s i)⁻¹ *
+          logisticObjective C s y (interceptFeature ∘ x) interceptPenalty (z (k₀ + j)) -
+        ⨅ v, (C * ∑ i, s i)⁻¹ *
+          logisticObjective C s y (interceptFeature ∘ x) interceptPenalty v ≤
+            c * (1 / 2) ^ (2 ^ (j + 1)) := by
   obtain ⟨j, hyj, hj⟩ := h1
   have hsum : 0 < ∑ i, s i := Finset.sum_pos' (fun i _ ↦ hs i) ⟨j, Finset.mem_univ j, hj⟩
-  exact IsDampedNewtonRun.exists_quadratic_logistic_intercept x hC0 hs hy ⟨j, hyj, hj⟩
-    h0 hα0 hα hβ0 hβ1 ((isDampedNewtonRun_const_mul_iff (by positivity)).1 hrun)
+  have hr : 0 < (C * ∑ i, s i)⁻¹ := by positivity
+  obtain ⟨k₀, -, -, c, hc, -, hq⟩ := IsDampedNewtonRun.exists_quadratic_logistic_intercept x hC0
+    hs hy ⟨j, hyj, hj⟩ h0 hα0 hα hβ0 hβ1 ((isDampedNewtonRun_const_mul_iff hr).1 hrun)
+  refine ⟨k₀, (C * ∑ i, s i)⁻¹ * c, by positivity, fun i ↦ ⟨(hq i).1, ?_⟩⟩
+  rw [← Real.mul_iInf_of_nonneg hr.le, ← mul_sub, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hq i).2 hr.le
 
 end DampedNewtonIntercept
 
