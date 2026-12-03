@@ -90,7 +90,16 @@ steps for `L = 4`, iterates `1/2 - 2^(-(k + 1))`; for `‖y - (2, 0)‖² / 2` o
 for the fields `sgdField`, `spikeField` and the ReLU field), `ConservativeField`
 (`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
 (`ConvexFun.continuousAt_of_mem_interior`), `CubicNewton` (`cubicNewton_rate`, with steps from
-`exists_isCubicNewtonStep`), `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
+`exists_isCubicNewtonStep`), `CyclicMonotone` (`isMaximalMonotone_rightAngleRotation` and
+`not_isNCyclicallyMonotone_three_rightAngleRotation` for multiplication by `I` on `ℂ`;
+`ConvexFun.rockafellarFunction_subdifferential` recovering `x²`;
+`isCyclicallyMonotone_iff_isMonotoneOp_real` with
+`IsCyclicallyMonotone.exists_subset_subdifferential` for the floor function;
+`IsMaximalMonotone.exists_eq_subdifferential_real` for `x ↦ 2 x`;
+`isCyclicallyMonotone_iff_isPositive` for the matrices `[[2, 1], [1, 2]]` and `[[0, -1], [1, 0]]`;
+`IsMaximalMonotone.isParamonotone` for `∂ι_[0,1]`;
+`ConvexFun.exists_eq_add_const_of_subdifferential_eq` for `x²` and `x² + 1`),
+`Ekeland` (`exists_forall_le_add_norm_gradient_le`),
 `EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
 `lipschitzWith_of_forall_isFixedPt_layer`, `forwardBackward_tendsto_of_isFixedPt_layer`), `Fejer`
@@ -960,6 +969,85 @@ example (x₀ : ℝ) (N : ℕ) :=
       (A := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (M := 1) sq_hasGradientAt
       two_mul_hasFDerivAt one_pos _).choose_spec)
     (fun k ↦ sq_nonneg _) N
+
+/-! ### `CyclicMonotone` -/
+
+section CyclicMonotone
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- The rotation by `π / 2` in `ℂ`, multiplication by `I`, is maximally monotone but not
+`3`-cyclically monotone. -/
+example : IsMaximalMonotone (fun z : ℂ ↦ {Complex.orientation.rightAngleRotation z}) ∧
+    ¬ IsNCyclicallyMonotone 3 (fun z : ℂ ↦ {Complex.orientation.rightAngleRotation z}) ∧
+    ∀ z, Complex.orientation.rightAngleRotation z = Complex.I * z :=
+  ⟨isMaximalMonotone_rightAngleRotation _, not_isNCyclicallyMonotone_three_rightAngleRotation _,
+    Complex.rightAngleRotation⟩
+
+/-- Rockafellar's antiderivative of `∂(x²)` from the base point `(0, 0)` is `x²`. -/
+example : rockafellarFunction (subdifferential fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) 0 0 =
+    fun y ↦ ((y ^ 2 : ℝ) : EReal) := by
+  rw [(convexFun_coe_iff.2 sq_convex).rockafellarFunction_subdifferential sq_lsc sq_proper
+    sq_hasSubgradientAt]
+  funext y
+  simp
+
+/-- The floor function is monotone on `ℝ`, hence cyclically monotone, and contained in the
+subdifferential of a proper lower semicontinuous convex function. -/
+example : ∃ f : ℝ → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
+    ∀ x, {(⌊x⌋ : ℝ)} ⊆ subdifferential f x := by
+  refine IsCyclicallyMonotone.exists_subset_subdifferential
+    (isCyclicallyMonotone_iff_isMonotoneOp_real.2 (isMonotoneOp_singleton_iff.2 fun x y ↦ ?_))
+  have h : ∀ {a b : ℝ}, a ≤ b → (⌊a⌋ : ℝ) ≤ ⌊b⌋ := fun hab ↦ Int.cast_le.2 (Int.floor_mono hab)
+  simp only [RCLike.inner_apply, conj_trivial]
+  rcases le_total x y with hxy | hxy
+  · nlinarith [h hxy]
+  · nlinarith [h hxy]
+
+/-- `x ↦ {2 x}` is maximally monotone on `ℝ`, hence a subdifferential. -/
+example : ∃ f : ℝ → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧
+    (fun x : ℝ ↦ ({2 * x} : Set ℝ)) = subdifferential f :=
+  IsMaximalMonotone.exists_eq_subdifferential_real
+    (IsMonotoneOp.isMaximalMonotone_of_continuous (B := fun x : ℝ ↦ 2 * x)
+      (isMonotoneOp_singleton_iff.2 fun x y ↦ by simp; nlinarith [sq_nonneg (x - y)])
+      (by fun_prop))
+
+/-- The symmetric positive matrix `[[2, 1], [1, 2]]` is cyclically monotone; the rotation
+`[[0, -1], [1, 0]]` is not. -/
+example : IsCyclicallyMonotone (fun x : EuclideanSpace ℝ (Fin 2) ↦
+      {(Matrix.toEuclideanLin (𝕜 := ℝ) !![2, 1; 1, 2]).toContinuousLinearMap x}) ∧
+    ¬ IsCyclicallyMonotone (fun x : EuclideanSpace ℝ (Fin 2) ↦
+      {(Matrix.toEuclideanLin (𝕜 := ℝ) !![0, -1; 1, 0]).toContinuousLinearMap x}) := by
+  rw [isCyclicallyMonotone_iff_isPositive, isCyclicallyMonotone_iff_isPositive]
+  simp only [LinearMap.isPositive_toContinuousLinearMap_iff, Matrix.isPositive_toEuclideanLin_iff]
+  constructor
+  · rw [Matrix.posSemidef_iff_dotProduct_mulVec]
+    refine ⟨?_, fun x ↦ ?_⟩
+    · ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    · simp [dotProduct, Fin.sum_univ_two, Matrix.mulVec]
+      nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 0), sq_nonneg (x 1)]
+  · intro h
+    have := congrFun (congrFun h.1 0) 1
+    simp at this
+    norm_num at this
+
+/-- `∂ι_[0,1]` is maximally monotone and `3`-cyclically monotone, hence paramonotone. -/
+example : IsParamonotone (subdifferential ι01) :=
+  ι01_maximalMonotone.isParamonotone (isCyclicallyMonotone_subdifferential ι01 3)
+
+/-- `x²` and `x² + 1` have the same subdifferential, so they differ by a constant. -/
+example : ∃ c : ℝ, ∀ x : ℝ, ((x ^ 2 + 1 : ℝ) : EReal) = ((x ^ 2 : ℝ) : EReal) + c := by
+  have h : subdifferential (fun x : ℝ ↦ ((x ^ 2 + 1 : ℝ) : EReal)) =
+      subdifferential fun x ↦ ((x ^ 2 : ℝ) : EReal) := funext fun x ↦ by
+    simp_rw [EReal.coe_add]
+    exact subdifferential_add_const _ 1 x
+  exact (convexFun_coe_iff.2 (sq_convex.add_const 1)).exists_eq_add_const_of_subdifferential_eq
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩ (convexFun_coe_iff.2 sq_convex) sq_lsc
+    sq_proper h
+
+end CyclicMonotone
 
 /-! ### `Ekeland` -/
 

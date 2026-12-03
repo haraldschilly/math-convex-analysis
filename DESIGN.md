@@ -89,7 +89,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   firmly nonexpansive and firmly quasinonexpansive maps are predicates whose definitions are the inequalities;
   demiclosedness of `id - T` is a hypothesis in sequential form, not a definition.
 - Monotonicity notions of operators are predicates: `IsMonotoneOp T`, `IsMaximalMonotone T`,
-  `IsStronglyMonotone β T`, `IsUniformlyMonotoneOn C φ T`, `IsUniformlyMonotoneOnBounded T`. Constants and sets
+  `IsStronglyMonotone β T`, `IsUniformlyMonotoneOn C φ T`, `IsUniformlyMonotoneOnBounded T`, `IsParamonotone T`,
+  `IsNCyclicallyMonotone n T` (cycles `x : Fin n → H`, closed by Mathlib's `finRotate n`), `IsCyclicallyMonotone T`,
+  `IsMaximalCyclicallyMonotone T`. Constants and sets
   come before the operator, as in Mathlib's `LipschitzWith K f`, `StrongConvexOn s m f` and `UniformConvexOn s φ f`. A
   single-valued `B : H → H` enters as `fun x ↦ {B x}`, and the `_singleton_iff` lemmas unfold the predicates to the
   inequalities. A modulus `φ` (`IsModulus φ`: increasing on `[0, ∞)`, `φ 0 = 0`, positive on `(0, ∞)`) is a separate

@@ -36,6 +36,7 @@ import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence
 import ConvexAnalysis.KKM
 import ConvexAnalysis.Minty
+import ConvexAnalysis.CyclicMonotone
 import ConvexAnalysis.PoincareMiranda
 import ConvexAnalysis.Schauder
 import ConvexAnalysis.Simplex

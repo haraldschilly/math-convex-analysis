@@ -1668,8 +1668,39 @@ Fixed points, monotone operators and first-order methods:
   gap or strongly convex sets; no open PR (searched 2026-12-03 for Frank-Wolfe, Frank Wolfe, conditional gradient,
   linear minimization oracle, strongly convex set, duality gap; the only hit, #39030, is unrelated); optlib and
   ReasBook have none.
-- [ ] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
-  [R, Section 24]
+- [x] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
+  [R, Section 24]. Done in `CyclicMonotone.lean`, for operators `T : H → Set H` on a real inner product space:
+  `IsNCyclicallyMonotone n T` (cycles `x : Fin n → H` closed by `finRotate n`; trivial for `n ≤ 1`, so
+  `IsCyclicallyMonotone` agrees with [BC, Definition 22.13] for `n ≥ 2`), `IsCyclicallyMonotone`,
+  `IsMaximalCyclicallyMonotone` (Mathlib's `Maximal`); `2`-cyclic = monotone, `n`-cyclic ⇒ `m`-cyclic for `m ≤ n`,
+  subsets; `∂f` cyclically monotone [BC, Proposition 22.14] and paramonotone [BC, Example 22.4 (i)] for every `f`
+  (no properness or convexity), `IsParamonotone` [BC, Definition 22.1 (i)] and [BC, Proposition 22.17] (maximally
+  monotone + `3`-cyclically monotone ⇒ paramonotone). Rockafellar's antiderivative `rockafellarFunction T x₀ u₀`
+  ([BC, (22.15)], chains from `(x₀, u₀)`, with the chain sums `chainSum`): convex, lower semicontinuous, `0` at
+  `x₀`, proper, `T ⊆ ∂f`, in every inner product space; hence [R, Theorem 24.8] (`T` cyclically monotone iff `T ⊆
+  ∂f` for a proper lsc convex `f`), maximally cyclically monotone ⇒ `T = ∂f`, maximally monotone + cyclically
+  monotone ⇒ `T = ∂f` (no completeness), and in Hilbert spaces [BC, Theorem 22.18], [R, Theorem 24.9]
+  (`isMaximalCyclicallyMonotone_iff_exists_eq_subdifferential`). Uniqueness [BC, Proposition 22.19]: `∂f ⊆ ∂g` for
+  proper lsc convex `f`, `g` on a Hilbert space implies `f = g + c` (the library did not have it; proved by
+  comparing the Moreau envelopes, whose gradients agree, with their convergence as `γ ↓ 0`, instead of [BC]'s
+  route through the conjugate), so the antiderivative of `∂f` is `f - f x₀`. On `ℝ`: monotone = cyclically
+  monotone [BC, Theorem 22.22] (proof by removing the lexicographic maximum of a rotated cycle) and maximally
+  monotone operators are subdifferentials [BC, Corollary 22.23] (`ProxActivation.lean` keeps its explicit
+  construction, which gives the function and needs no maximality argument; its docstring now points here).
+  Continuous linear `A`: cyclically monotone iff Mathlib's `IsPositive` (symmetric, `⟪A x, x⟫ ≥ 0`), [R, Section
+  24] (the remark after Theorem 24.9; `⇒` through the antiderivative, which is differentiable with gradient `A x`,
+  and Mathlib's `second_derivative_symmetric`). The rotation by `π/2` in an oriented plane (Mathlib's
+  `Orientation.rightAngleRotation`) is maximally monotone but not `3`-cyclically monotone [BC, Example 22.15].
+  Witnesses: multiplication by `I` on `ℂ`; the antiderivative of `∂(x²)` from `(0, 0)` is `x²`; the floor function
+  on `ℝ` is contained in a subdifferential; `x ↦ 2 x` is a subdifferential; the matrices `[[2, 1], [1, 2]]`
+  (cyclically monotone) and `[[0, -1], [1, 0]]` (not); `∂ι_[0,1]` paramonotone; `x²` and `x² + 1`. Left out: the
+  rotation by `θ` is `n`-cyclically monotone iff `θ ≤ π / n` [BC, Remark 22.16] (from the literature, no proof in
+  [BC]), the Fitzpatrick functions of order `n` [BC, Exercises 22.9–22.14], and the order-theoretic description of
+  monotone operators on `ℝ` [BC, Propositions 22.20, 22.21] (not needed by the proof). Mathlib has no cyclically
+  monotone or maximally monotone operators; no open PR (searched 2026-12-03 for cyclically monotone, cyclic
+  monotone, cyclical monotonicity, Rockafellar, subdifferential monotone, maximal monotone, monotone operator; the
+  only hit, #46264, is on extreme subsets); optlib has none; ReasBook proves [R, Theorems 24.8, 24.9] and the
+  one-dimensional equivalence on `ℝⁿ` with [R]'s proofs (not adapted).
 - [ ] E. variational inequalities: Hartman–Stampacchia, Ky Fan's minimax inequality, Fan–Browder, Leray–Schauder
   (Granas–Dugundji)
 - [ ] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]

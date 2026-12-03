@@ -89,9 +89,10 @@ the arctangent and the inverse hyperbolic sine), and the separable activation op
 
 [BC] proves Proposition 24.31 through [BC, Corollary 23.9][BC] (firmly nonexpansive maps are
 resolvents) and [BC, Corollary 22.23][BC] (maximally monotone operators on `ℝ` are
-subdifferentials, by Rockafellar's theorem on cyclically monotone operators). The proof here
-constructs the function: for an increasing `φ` with increasing `id - φ`, the integral
-`h x = ∫₀ˣ φ` is convex with derivative `φ` and `x² / 2 - h x` is convex, and
+subdifferentials, by Rockafellar's theorem on cyclically monotone operators; in this library
+`ConvexAnalysis.IsMaximalMonotone.exists_eq_subdifferential_real` in `CyclicMonotone.lean`). The
+proof here constructs the function directly: for an increasing `φ` with increasing `id - φ`, the
+integral `h x = ∫₀ˣ φ` is convex with derivative `φ` and `x² / 2 - h x` is convex, and
 `ConvexAnalysis.proxPotential h φ` has the proximity operator `φ`. The construction works in every
 inner product space (`ConvexAnalysis.prox_proxPotential`) and needs neither completeness nor the
 convex conjugate: `proxPotential h R` is a supremum of affine functions, it agrees with
