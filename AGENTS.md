@@ -58,6 +58,29 @@ doc-gen4 builds the API documentation from them.
 - Code adapted from another library names its source and authors in the file header.
 - All files, comments and commit messages are in English.
 
+## Workflow
+1. **Plan in `ROADMAP.md`.** A milestone is split into work packages (lettered items), each a coherent topic,
+   typically one or two new files. Proposals come from comparing the library with its reference texts (the
+   coverage section of `ROADMAP.md`); the author selects them. Planning stays in `ROADMAP.md`, not in issues.
+2. **One package at a time.** Packages are done one after another (one Lean process at a time), by an agent
+   that follows this file. When a package is done, its `ROADMAP.md` item is ticked and says what the files
+   contain, what was left out and why, and what the Mathlib search found.
+3. **Review** (next section) after each package. After larger packages and at the end of a milestone, add a
+   second review by a language model of a different family (for example Gemini through its command-line
+   tool, reading the commit). Reviewers err as well: check each finding against the source and the Lean
+   code before acting on it.
+4. **Push.** CI runs the build with `--wfail`, `verify/check_sources.sh`, the axiom check, the vacuity scan,
+   `verify/NonVacuity.lean` and the external checker con-leche (`verify/con-leche.sh`); the documentation
+   build re-checks every declaration with Tenet, a second independent kernel, and builds the website from
+   `README.md`, `ROADMAP.md` and `DESIGN.md`.
+5. **Findings about the literature.** If a formalization shows that a published statement is wrong as
+   stated, formalize the counterexample, prove the corrected statement, and record both in the module
+   docstring and in `ROADMAP.md`. A short note on it (in `notes/`) is written only if the author decides so.
+6. **After a milestone** (or several): a docking pass (next sections), then an update of the technical paper
+   `paper/paper.tex` (statistics, new sections, findings) with an independent review of the paper by two
+   model families. The tag `paper-vN.M` makes CI build the PDF and a release; `paper/aixiv-new-version.sh`
+   uploads a new version to aiXiv. The author decides what is published.
+
 ## Reviews
 When a milestone is done, or a substantial part of one (several roadmap items, typically one or two new
 files), have an independent reviewer (for example a subagent) check it before you report it as done, not
