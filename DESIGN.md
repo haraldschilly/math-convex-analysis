@@ -87,7 +87,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Smoothness and cocoercivity of functions are explicit inequalities with a separate gradient `f'` and `L : ℝ`,
   because the open Mathlib PRs of section 7 (`LipschitzSmoothWith`, `CocoerciveWith`) will fix their form; averaged,
   firmly nonexpansive and firmly quasinonexpansive maps are predicates whose definitions are the inequalities;
-  demiclosedness of `id - T` is a hypothesis in sequential form, not a definition.
+  quasinonexpansiveness is the explicit inequality `‖T x - y‖ ≤ ‖x - y‖` for fixed points `y` (it is only a
+  hypothesis of the lemmas on fixed point sets, on `H` or on a domain `D`, where nonexpansive maps enter as
+  `LipschitzWith 1 T` or `LipschitzOnWith 1 T D`); demiclosedness of `id - T` is a hypothesis in sequential form,
+  not a definition.
 - Monotonicity notions of operators are predicates: `IsMonotoneOp T`, `IsMaximalMonotone T`, `IsStronglyMonotone β T`,
   `IsUniformlyMonotoneOn C φ T`, `IsUniformlyMonotoneOnBounded T`, `IsParamonotone T`, `IsNCyclicallyMonotone n T`
   (cycles `x : Fin n → H`, closed by Mathlib's `finRotate n`), `IsCyclicallyMonotone T`,

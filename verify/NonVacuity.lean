@@ -116,11 +116,15 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 (`exists_mem_sphere_eq_zero_of_odd_finrank`, with a tangent rotation field on `S²`), `Halpern`
 (`exists_isFixedPt_of_lipschitzOnWith_of_mapsTo` for `1 - x` on `[0, 1]`; `halpern_tendsto` with
 `t n = 1 / (n + 2)` for the reflection of `ℝ²` in a line, whose fixed points are the line;
-`halpern_tendsto_of_tendsto_div` and `halpern_tendsto_of_mapsTo` for the projection onto `[0, 1]`,
-the latter on `D = [0, 2]` with anchor `2`; `tendsto_prox_fixedPoints_of_eq_smul_add` with the
-curve `1 + ε` for the projection onto `[0, 1]` and anchor `2`; `tendsto_norm_atTop_of_eq_smul_add`
-for `x + 1`; `halpern_sum_prox_convexIndicator_tendsto` for `[0, 1]` and `[1/2, 2]`;
-`ConvexOn.haugazeau_proxGrad_tendsto` for `x² + ι_[0,1]`),
+`halpern_tendsto_of_tendsto_div` for the same reflection; `halpern_tendsto_of_mapsTo` on
+`D = [0, 2]` with anchor `2` for a map nonexpansive on `D` but not on `ℝ`;
+`tendsto_prox_fixedPoints_of_eq_smul_add` with the curve `1 + ε` for the projection onto `[0, 1]`
+and anchor `2`; `tendsto_prox_inter_fixedPoints_of_eq_smul_add` on `D = [0, 2]` with the anchor
+`3 ∉ D`; `tendsto_norm_atTop_of_eq_smul_add` for `x + 1`;
+`halpern_sum_prox_convexIndicator_tendsto` for `[0, 1]` and `[1/2, 2]`;
+`IsMaximalMonotone.haugazeau_forwardBackward_tendsto` for `∂ι_[0,1]` and `max (x - 1/2) 0` with
+the step `γ = 2 / L`, zeros `[0, 1/2]`; `haugazeau_forwardBackward_tendsto` for `⟪e₀, x⟫²` on `ℝ²`
+with the step `γ = 2 / L`, minimizers a line),
 `Hemicontinuity` (`IsLocallyBoundedClosedGraph.image2`), `InfimalConvolution`
 (`fenchelConjugate_infimalConvolution`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
@@ -262,20 +266,18 @@ solution) and `l x = 5 x` (boundary solution)),
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
-Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 180 of them). Most of them share their hypotheses with a covered
-theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
-only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
-hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
+Not covered: the other main statements of the module docstrings. Most of them share their hypotheses
+with a covered theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special
+cases), or have only hypotheses on generic data in Mathlib's standard notions. Theorems with
+specific, interacting hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
 `peacemanRachford_tendsto_of_isFixedPt_layer` and the damped projection for equilibrium networks,
 the `Polar` results on cones other than `[0, ∞)`, and the lower bounds of `GlobalComplexity` for
-general methods. Some witnesses are degenerate where a nondegenerate one would cost much more:
-ADMM with `f = g = 0` and `A = B = id`, `exists_isFixedPt_stdSimplex` with the identity,
-`eq_of_ae_hasFDerivAt_zero` with a constant function, `PathDifferentiable.sub_eq_sub_of_subset`
-with `f = g`, `ConvexFun.eq_bot_of_lowerSemicontinuous` with the constant `⊥`,
-`subgradientMethod_le` with the steps `1/2, 0, 0, …`, `fista_rate` with the weights `t k = 1`
-(so `y = x`, the proximal gradient method), and `exists_kkt_of_isMinOn_of_affine` without convex
-constraints (`ι = Fin 0`).
+general methods. Some witnesses are degenerate where a nondegenerate one would cost much more: ADMM
+with `f = g = 0` and `A = B = id`, `exists_isFixedPt_stdSimplex` with the identity,
+`eq_of_ae_hasFDerivAt_zero` with a constant function, `PathDifferentiable.sub_eq_sub_of_subset` with
+`f = g`, `ConvexFun.eq_bot_of_lowerSemicontinuous` with the constant `⊥`, `subgradientMethod_le`
+with the steps `1/2, 0, 0, …`, `fista_rate` with the weights `t k = 1` (so `y = x`, the proximal
+gradient method), and `exists_kkt_of_isMinOn_of_affine` without convex constraints (`ι = Fin 0`).
 -/
 
 open ConvexAnalysis Set Filter
@@ -1433,28 +1435,47 @@ example (K : Submodule ℝ (EuclideanSpace ℝ (Fin 2))) [K.HasOrthogonalProject
     Function.fixedPoints K.reflection = K :=
   Set.ext fun _ ↦ K.reflection_eq_self_iff _
 
-/-- Halpern's iteration under Xu's condition for the projection onto `[0, 1]`. -/
-example (u x₀ : ℝ) :=
-  halpern_tendsto_of_tendsto_div (T := prox ι01) (u := u) (t := halpernWeight)
+/-- Halpern's iteration under Xu's condition for the reflection of `ℝ²` in a line. -/
+example (u x₀ : EuclideanSpace ℝ (Fin 2)) :=
+  let K := ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
+  halpern_tendsto_of_tendsto_div (T := K.reflection) (u := u) (t := halpernWeight)
     (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • u + (1 - halpernWeight n) •
-      prox ι01 y) n)
-    (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
-      (nonempty_Icc.2 zero_le_one))
-    ⟨0, prox_convexIndicator_of_mem (by norm_num)⟩
+      K.reflection y) n)
+    K.reflection.lipschitzWith ⟨0, by simp [Function.mem_fixedPoints, Function.IsFixedPt]⟩
     halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_ratio fun _ ↦ rfl
 
-/-- Halpern's iteration on `D = [0, 2]` for the projection onto `[0, 1]`, a self-map of `D`
-whose fixed points in `D` are `[0, 1]`, with anchor `2`. -/
+/-- A map of `ℝ` that is nonexpansive on `D = [0, 2]`, where it is the projection onto `[0, 1]`,
+but not on `ℝ`. -/
+abbrev bentProj (x : ℝ) : ℝ := max (min x 1) (3 * x - 6)
+
+/-- On `[0, 2]`, `bentProj` is `min x 1`. -/
+theorem bentProj_eqOn : EqOn bentProj (fun x ↦ min x 1) (Icc 0 2) := fun x hx ↦
+  max_eq_left (by simp only [le_min_iff]; constructor <;> linarith [hx.2])
+
+/-- `bentProj` is nonexpansive on `[0, 2]`. -/
+theorem bentProj_lipschitzOnWith : LipschitzOnWith 1 bentProj (Icc 0 2) := fun x hx y hy ↦ by
+  rw [bentProj_eqOn hx, bentProj_eqOn hy]
+  exact LipschitzWith.min_const LipschitzWith.id 1 x y
+
+/-- `bentProj` maps `[0, 2]` to itself. -/
+theorem bentProj_mapsTo : MapsTo bentProj (Icc 0 2) (Icc 0 2) := fun x hx ↦ by
+  rw [bentProj_eqOn hx]
+  exact ⟨le_min hx.1 zero_le_one, (min_le_right _ _).trans one_le_two⟩
+
+/-- `bentProj` is not nonexpansive on `ℝ`. -/
+theorem bentProj_not_lipschitzWith : ¬ LipschitzWith 1 bentProj := fun h ↦ by
+  have := h.dist_le_mul 3 4
+  norm_num [bentProj, Real.dist_eq] at this
+
+/-- Halpern's iteration on `D = [0, 2]` for `bentProj`, nonexpansive only on `D`, whose fixed
+points in `D` are `[0, 1]`, with anchor `2`. -/
 example (x₀ : ℝ) (hx₀ : x₀ ∈ Icc (0 : ℝ) 2) :=
-  halpern_tendsto_of_mapsTo (D := Icc 0 2) (T := prox ι01) (u := 2) (t := halpernWeight)
+  halpern_tendsto_of_mapsTo (D := Icc 0 2) (T := bentProj) (u := 2) (t := halpernWeight)
     (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • (2 : ℝ) + (1 - halpernWeight n) •
-      prox ι01 y) n)
-    (convex_Icc 0 2) isClosed_Icc
-    (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
-      (nonempty_Icc.2 zero_le_one)).lipschitzOnWith
-    (fun y _ ↦ Icc_subset_Icc le_rfl one_le_two (Convex.prox_convexIndicator_mem (convex_Icc 0 1)
-      isClosed_Icc (nonempty_Icc.2 zero_le_one) y))
-    ⟨0, by norm_num, prox_convexIndicator_of_mem (by norm_num)⟩ (by norm_num) hx₀
+      bentProj y) n)
+    (convex_Icc 0 2) isClosed_Icc bentProj_lipschitzOnWith bentProj_mapsTo
+    ⟨0, by norm_num, by simp [Function.mem_fixedPoints, Function.IsFixedPt, bentProj]⟩
+    (by norm_num) hx₀
     halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_summable fun _ ↦ rfl
 
 /-- The projection of `1 + ε` onto `[0, 1]` is `1` for `ε ≥ 0`. -/
@@ -1471,9 +1492,10 @@ example : Tendsto (fun ε : ℝ ↦ 1 + ε) (nhdsWithin 0 (Ioi 0)) (nhds 1) := b
     (z := fun ε ↦ 1 + ε)
     (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
       (nonempty_Icc.2 zero_le_one))
-    ⟨0, prox_convexIndicator_of_mem (by norm_num)⟩ fun ε hε ↦ by
-      rw [prox_ι01_one_add hε.1.le, smul_eq_mul, smul_eq_mul]
-      ring
+    ⟨0, prox_convexIndicator_of_mem (by norm_num)⟩
+    (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ by
+      rw [prox_ι01_one_add hε.le, smul_eq_mul, smul_eq_mul]
+      ring)
   have h2 : prox (convexIndicator (Icc (0 : ℝ) 1)) 2 = 1 := by
     simpa [one_add_one_eq_two] using prox_ι01_one_add zero_le_one
   rwa [Convex.fixedPoints_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
@@ -1485,10 +1507,24 @@ example := tendsto_norm_atTop_of_eq_smul_add (T := fun x : ℝ ↦ x + 1) (u := 
   (z := fun ε ↦ (1 - ε) / ε) (LipschitzWith.of_dist_le_mul fun a b ↦ by simp [Real.dist_eq])
   (Set.eq_empty_of_forall_notMem fun x hx ↦ by
     simp [Function.mem_fixedPoints, Function.IsFixedPt] at hx)
-  fun ε hε ↦ by
+  (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ by
     simp only [smul_eq_mul, mul_zero, zero_add]
-    field_simp [hε.1.ne']
-    ring
+    field_simp [hε.ne']
+    ring)
+
+/-- The curve on `D = [0, 2]` for `bentProj` with the anchor `3 ∉ D`: `z ε = 1 + 2 ε ∈ D` for
+`ε ≤ 1/2`. -/
+example := tendsto_prox_inter_fixedPoints_of_eq_smul_add (D := Icc 0 2) (T := bentProj) (u := 3)
+  (z := fun ε ↦ 1 + 2 * ε) (convex_Icc 0 2) isClosed_Icc bentProj_lipschitzOnWith bentProj_mapsTo
+  ⟨0, by norm_num, by simp [Function.mem_fixedPoints, Function.IsFixedPt, bentProj]⟩
+  (by
+    filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ε hε
+    have hD : 1 + 2 * ε ∈ Icc (0 : ℝ) 2 := ⟨by linarith [hε.1], by linarith [hε.2]⟩
+    refine ⟨hD, ?_⟩
+    rw [bentProj_eqOn hD]
+    simp only [smul_eq_mul]
+    rw [min_eq_right (by linarith [hε.1])]
+    ring)
 
 /-- Halpern's iteration with the average of the projections onto `[0, 1]` and `[1/2, 2]`
 [BC, Example 30.4], anchor `2`. -/
@@ -1503,18 +1539,68 @@ example (x₀ : ℝ) :=
     (fun _ ↦ by norm_num) (by norm_num)
     halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_summable fun _ ↦ rfl
 
-/-- The strongly convergent proximal gradient method [BC, Example 30.13] for `x² + ι_[0,1]`
-with step `1/2`. -/
+/-- The cocoercive map `max (x - 1/2) 0`. -/
+theorem halfRelu_cocoercive (x y : ℝ) :
+    ‖max (x - 1 / 2) 0 - max (y - 1 / 2) 0‖ ^ 2 ≤
+      1 * inner ℝ (max (x - 1 / 2) 0 - max (y - 1 / 2) 0) (x - y) := by
+  simp only [Real.norm_eq_abs, sq_abs, one_mul, RCLike.inner_apply, conj_trivial]
+  rcases le_total (x - 1 / 2) 0 with hx | hx <;> rcases le_total (y - 1 / 2) 0 with hy | hy <;>
+    simp only [max_eq_right, max_eq_left, hx, hy] <;> nlinarith
+
+/-- The strongly convergent forward–backward method for `A = ∂ι_[0,1]` and the cocoercive
+`B x = max (x - 1/2) 0` at the longest step `γ = 2 / L = 2`; the zeros of `A + B` are
+`[0, 1/2]`. -/
 example (x₀ : ℝ) :=
-  ConvexOn.haugazeau_proxGrad_tendsto (L := 2) (γ := 1 / 2) (f := fun x : ℝ ↦ x ^ 2)
-    (f' := fun x ↦ 2 * x) (g := ι01)
+  IsMaximalMonotone.haugazeau_forwardBackward_tendsto (L := 1) (γ := 2)
+    (A := subdifferential ι01) (B := fun x ↦ max (x - 1 / 2) 0)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ haugazeauQ x₀ y ((2 : ℝ)⁻¹ • (y +
+      forwardBackwardStep (subdifferential ι01) (fun x ↦ max (x - 1 / 2) 0) 2 y))) n)
+    ι01_maximalMonotone zero_le_one halfRelu_cocoercive two_pos (by norm_num) (xs := 0)
+    (by simpa using Set.add_mem_add (show (0 : ℝ) ∈ subdifferential ι01 0 from
+      ι01_hasSubgradientAt) (mem_singleton (max ((0 : ℝ) - 1 / 2) 0))) fun _ ↦ rfl
+
+/-- The first coordinate vector of `ℝ²`. -/
+abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
+
+/-- The gradient of `x ↦ ⟪e₀, x⟫²` is `2 ⟪e₀, x⟫ e₀`. -/
+theorem sqCoord_hasGradientAt (x : EuclideanSpace ℝ (Fin 2)) :
+    HasGradientAt (fun x ↦ inner ℝ e₀ x ^ 2) ((2 * inner ℝ e₀ x) • e₀) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (((innerSL ℝ e₀).hasFDerivAt (x := x)).pow 2).congr_fderiv ?_
+  ext y
+  simp
+
+/-- `x ↦ ⟪e₀, x⟫²` is convex. -/
+theorem sqCoord_convex : ConvexOn ℝ univ (fun x : EuclideanSpace ℝ (Fin 2) ↦ inner ℝ e₀ x ^ 2) := by
+  have h := (even_two.convexOn_pow (𝕜 := ℝ)).comp_linearMap (innerₛₗ ℝ e₀)
+  rw [preimage_univ] at h
+  exact h
+
+/-- The gradient of `x ↦ ⟪e₀, x⟫²` is `2`-Lipschitz. -/
+theorem sqCoord_lipschitz (x y : EuclideanSpace ℝ (Fin 2)) :
+    ‖(2 * inner ℝ e₀ x) • e₀ - (2 * inner ℝ e₀ y) • e₀‖ ≤ 2 * ‖x - y‖ := by
+  rw [← sub_smul, norm_smul, show ‖e₀‖ = 1 by simp, mul_one, ← mul_sub, ← inner_sub_right,
+    norm_mul, Real.norm_two]
+  gcongr
+  simpa using norm_inner_le_norm (𝕜 := ℝ) e₀ (x - y)
+
+/-- The strongly convergent forward–backward method [BC, Example 30.13] for
+`f x = ⟪e₀, x⟫²` on `ℝ²` and `g = 0`, at the longest step `γ = 2 / L = 1`; the minimizers form
+the line `⟪e₀, x⟫ = 0`. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) :=
+  let g : EuclideanSpace ℝ (Fin 2) → EReal := convexIndicator univ
+  haugazeau_forwardBackward_tendsto (L := 2) (γ := 1) (f := fun x ↦ inner ℝ e₀ x ^ 2)
+    (f' := fun x ↦ (2 * inner ℝ e₀ x) • e₀) (g := g)
     (x := fun n ↦ Nat.rec x₀ (fun n y ↦ haugazeauQ x₀ y
-      ((2 : ℝ)⁻¹ • (y + proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2) y))) n)
-    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz
-    (convexFun_convexIndicator_iff.2 (convex_Icc _ _))
-    (lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc)
-    (isProper_convexIndicator_iff.2 (nonempty_Icc.2 zero_le_one)) (by norm_num) (by norm_num)
-    isMinOn_sq_ι01 fun _ ↦ rfl
+      ((2 : ℝ)⁻¹ • (y + proxGradStep (fun x ↦ (2 * inner ℝ e₀ x) • e₀) g 1 y))) n)
+    sqCoord_convex sqCoord_hasGradientAt (by norm_num) sqCoord_lipschitz
+    (convexFun_convexIndicator_iff.2 convex_univ)
+    (lowerSemicontinuous_convexIndicator_iff.2 isClosed_univ)
+    (isProper_convexIndicator_iff.2 univ_nonempty) one_pos (by norm_num) (xs := 0)
+    (fun w _ ↦ by
+      simp only [g, mem_ofPred_eq, convexIndicator_of_mem (mem_univ _), inner_zero_right]
+      norm_num
+      exact EReal.coe_nonneg.2 (sq_nonneg _)) fun _ ↦ rfl
 
 /-! ### `Hemicontinuity`, `KakutaniFanGlicksberg` -/
 
