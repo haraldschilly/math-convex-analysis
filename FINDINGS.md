@@ -5,6 +5,11 @@ up statements in the literature that are false as stated, gaps in published proo
 weaker hypotheses than in their source. This page lists them, with links to the Lean statements in the API
 documentation. Where a finding is written up in a note, the note is linked.
 
+The page also explains why some statements of the library differ from the book they cite: an extra hypothesis
+where the book's statement fails without it, a weaker one where the proof does not need the book's, a stricter
+inequality where the boundary case is false. Each module docstring says how its statements relate to the cited
+ones; the items below are the deviations that matter mathematically.
+
 Most items are small, and some may be known to experts; we list what we checked, not a claim of priority. Book
 numbers refer to the editions in `docs/references.bib`.
 
