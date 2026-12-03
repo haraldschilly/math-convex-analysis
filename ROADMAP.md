@@ -1565,6 +1565,10 @@ in Fira Sans. Released on 2026-11-30 as tag `paper-v1.0` (commit `3005fdb`) and 
 [aiXiv:2611.03751](https://aixiv.online/abs/2611.03751) (math.OC, `ai-authored`, no sessions). v2 was uploaded by
 mistake while testing `paper/aixiv-new-version.sh` (same paper, raw LaTeX abstract); v3 restores the metadata.
 Every later tag `paper-vN.M` is also uploaded to aiXiv as a new version, with `paper/aixiv-new-version.sh`.
+Version 1.1 (tag `paper-v1.1`, commit `4cf1166`, 2026-12-02) describes the library at commit `7fa4b53` (M0–M14),
+after an independent review of the draft. Version 1.2 (2026-12-03) describes it at commit `c749639` (M0–M16):
+neural networks, the gap in Bolte–Pauwels' Definition 1 and the note on it, the M16 topics and the optlib
+coverage, the checks against vacuous statements, con-leche, Gemini as a second reviewer, and the second docking run.
 
 ## Reviews
 
