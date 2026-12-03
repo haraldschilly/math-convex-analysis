@@ -809,19 +809,9 @@ semicontinuous quasiconvex function is lower semicontinuous for the weak topolog
 sublevel sets are closed and convex, hence weakly closed. The convex case is
 `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm`. -/
 theorem QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (hf : QuasiconvexOn ℝ univ f)
-    (hlsc : LowerSemicontinuous f) : LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) := by
-  intro w y hy
-  obtain ⟨t, hyt, htf⟩ := EReal.lt_iff_exists_real_btwn.1 hy
-  have hS : IsClosed (toWeakSpace ℝ E '' {x | f x ≤ t}) :=
-    Convex.isClosed_image_toWeakSpace (quasiconvexOn_univ_iff_convex_setOf_le_coe.1 hf t)
-      (hlsc.isClosed_preimage t)
-  have hw : w ∈ (toWeakSpace ℝ E '' {x | f x ≤ t})ᶜ := by
-    rintro ⟨x, hx, rfl⟩
-    simp only [Function.comp_apply, LinearEquiv.symm_apply_apply] at htf
-    exact (not_le.2 htf) hx
-  filter_upwards [hS.isOpen_compl.mem_nhds hw] with w' hw'
-  refine hyt.trans (not_le.1 fun h ↦ hw' ⟨_, h, ?_⟩)
-  simp
+    (hlsc : LowerSemicontinuous f) : LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) :=
+  lowerSemicontinuous_comp_toWeakSpace_symm_of_convex
+    (quasiconvexOn_univ_iff_convex_setOf_le_coe.1 hf) hlsc
 
 /-- **First-order necessary condition for quasiconvexity**: if `f : E → ℝ` on a real normed space
 is quasiconvex on `s`, `x, y ∈ s`, `f` has the Fréchet derivative `f'` within `s` at `x` and

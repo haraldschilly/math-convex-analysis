@@ -131,9 +131,8 @@ theorem sfista_rate_of_smoothApprox {h hμ : E → ℝ} {hμ' : E → E} {α β 
         β * μ + 2 * L * ‖x 0 - z‖ ^ 2 / ((N : ℝ) + 2) ^ 2 := by
   -- the smoothed smooth part `f + h_μ` is convex with an `L`-Lipschitz gradient
   have hF : ConvexOn ℝ univ (fun w ↦ f w + hμ w) := hf.add hhμ
-  have hF' : ∀ w, HasGradientAt (fun w ↦ f w + hμ w) (f' w + hμ' w) w := fun w ↦ by
-    rw [hasGradientAt_iff_hasFDerivAt, map_add]
-    exact (hf' w).hasFDerivAt.add (hhμ' w).hasFDerivAt
+  have hF' : ∀ w, HasGradientAt (fun w ↦ f w + hμ w) (f' w + hμ' w) w := fun w ↦
+    HasGradientAt.add (hf' w) (hhμ' w)
   have hFL : ∀ v w, ‖(f' v + hμ' v) - (f' w + hμ' w)‖ ≤ L * ‖v - w‖ := by
     intro v w
     have h1 := hLf v w

@@ -148,15 +148,6 @@ theorem ArmijoCondition.le (h : ArmijoCondition f f' c₁ x p α) (hc₁ : 0 ≤
   have : c₁ * α * ⟪f' x, p⟫_ℝ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hc₁ hα) hp
   exact h.trans (by linarith)
 
-/-- The derivative of `f` along the ray `t ↦ x + t p` is `⟪f' (x + t p), p⟫`. -/
-theorem HasGradientAt.hasDerivAt_apply_add_smul {g : H} {t : ℝ}
-    (hf : HasGradientAt f g (x + t • p)) :
-    HasDerivAt (fun t : ℝ ↦ f (x + t • p)) ⟪g, p⟫_ℝ t := by
-  have h1 : HasDerivAt (fun t : ℝ ↦ x + t • p) p t := by
-    simpa using ((hasDerivAt_id t).smul_const p).const_add x
-  have h2 := hf.hasFDerivAt.comp_hasDerivAt t h1
-  rwa [InnerProductSpace.toDual_apply_apply] at h2
-
 end Conditions
 
 /-! ### Existence of steps -/

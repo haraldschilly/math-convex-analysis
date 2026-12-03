@@ -199,7 +199,7 @@ Open Mathlib pull requests the library follows:
 | #41494 | first-order convexity inequalities | our statements match; use Mathlib's |
 | #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
-| #46311, #45432, #46628, #45720 | inverse, `rpow`, cosine, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
+| #46311, #45432, #45720 | inverse, `rpow`, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #45891 | positive tangent cone through curves | ours is the local form; derive theirs or keep both |

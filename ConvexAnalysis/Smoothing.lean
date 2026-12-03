@@ -453,15 +453,9 @@ theorem exists_isMaxOn_nesterovSmoothing [CompleteSpace V] (hQ : IsClosed Q) (hQ
 theorem hasGradientAt_nesterovSmoothing [CompleteSpace E] [CompleteSpace V]
     (hφ : ConvexOn ℝ Q φ) (hd : StrongConvexOn Q σ d) (hσ : 0 < σ) (hμ : 0 < μ) {x : E} {p : V}
     (hp : p ∈ Q) (hmax : IsMaxOn (fun u ↦ ⟪A x, u⟫_ℝ - (φ u + μ * d u)) Q p) :
-    HasGradientAt (nesterovSmoothing A Q φ d μ) (ContinuousLinearMap.adjoint A p) x := by
-  have h := HasFDerivAt.comp x (hasGradientAt_conjugateOn (strongConvexOn_add_mul hφ hd hμ.le)
-    (mul_pos hμ hσ) hp hmax).hasFDerivAt A.hasFDerivAt
-  have e : InnerProductSpace.toDual ℝ E (ContinuousLinearMap.adjoint A p) =
-      (InnerProductSpace.toDual ℝ V p).comp A := by
-    ext h
-    simp [ContinuousLinearMap.adjoint_inner_left]
-  rw [hasGradientAt_iff_hasFDerivAt, e]
-  exact h
+    HasGradientAt (nesterovSmoothing A Q φ d μ) (ContinuousLinearMap.adjoint A p) x :=
+  hasGradientAt_comp_of_hasFDerivAt A.hasFDerivAt
+    (hasGradientAt_conjugateOn (strongConvexOn_add_mul hφ hd hμ.le) (mul_pos hμ hσ) hp hmax)
 
 /-- The gradient of `f_μ` at `x` is `A† (u_μ x)` ((6.1.15) in [Nesterov, Theorem 6.1.1][Nesterov]),
 for the maximizer `u_μ x = p` of `⟪A x, ·⟫ - φ - μ d` on `Q`. -/

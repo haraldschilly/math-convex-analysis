@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -32,6 +33,11 @@ differentiability every subgradient of any function is the gradient.
   `ConvexAnalysis.ConvexOn.add_hasGradientAt_le`.
 * `ConvexAnalysis.StrongConvexOn.add_hasGradientWithinAt_add_le`: the gradient inequality
   `f x + ⟪g, y - x⟫ + (m / 2) ‖y - x‖² ≤ f y` of an `m`-strongly convex function.
+* `ConvexAnalysis.HasGradientAt.add`, `ConvexAnalysis.HasGradientAt.neg`,
+  `ConvexAnalysis.HasGradientAt.sub`, `ConvexAnalysis.hasGradientAt_comp_of_hasFDerivAt` (the
+  chain rule `∇(ℓ ∘ N) x = J† ∇ℓ (N x)`) and
+  `ConvexAnalysis.HasGradientAt.hasDerivAt_apply_add_smul` (the derivative along a ray): calculus
+  rules for gradients, which Mathlib does not state.
 * `ConvexAnalysis.hasSubgradientAt_coe_of_hasGradientAt`: the gradient of a differentiable convex
   `f : H → ℝ` is a subgradient.
 * `ConvexAnalysis.HasSubgradientAt.eq_of_hasGradientAt`: at a point of differentiability, every
@@ -129,6 +135,57 @@ theorem ConvexOn.add_hasGradientAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy
   rw [InnerProductSpace.toDual_apply_apply] at h
   exact ConvexOn.add_hasLineDerivAt_le hf hx hy h
 
+/-! ### Calculus rules for gradients
+
+Mathlib's `Mathlib/Analysis/Calculus/Gradient/Basic.lean` has no sum, negation or chain rule for
+`HasGradientAt`; they follow from the rules for `HasFDerivAt`. -/
+
+section Rules
+
+variable {f₂ : H → ℝ} {g₂ : H}
+
+/-- The gradient of a sum is the sum of the gradients. -/
+theorem HasGradientAt.add (hf : HasGradientAt f g x) (hf₂ : HasGradientAt f₂ g₂ x) :
+    HasGradientAt (fun y ↦ f y + f₂ y) (g + g₂) x := by
+  rw [hasGradientAt_iff_hasFDerivAt, map_add]
+  exact hf.hasFDerivAt.add hf₂.hasFDerivAt
+
+/-- The gradient of `-f` is `-g`. -/
+theorem HasGradientAt.neg (hf : HasGradientAt f g x) : HasGradientAt (fun y ↦ -f y) (-g) x := by
+  rw [hasGradientAt_iff_hasFDerivAt, map_neg]
+  exact hf.hasFDerivAt.neg
+
+/-- The gradient of a difference is the difference of the gradients. -/
+theorem HasGradientAt.sub (hf : HasGradientAt f g x) (hf₂ : HasGradientAt f₂ g₂ x) :
+    HasGradientAt (fun y ↦ f y - f₂ y) (g - g₂) x := by
+  rw [hasGradientAt_iff_hasFDerivAt, map_sub]
+  exact hf.hasFDerivAt.sub hf₂.hasFDerivAt
+
+/-- **Chain rule with the adjoint** (reverse mode for a scalar function): if `N` has the
+derivative `J` at `x` and `ℓ` has the gradient `g` at `N x`, then `ℓ ∘ N` has the gradient `J† g`
+at `x`. -/
+theorem hasGradientAt_comp_of_hasFDerivAt {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {N : E → H} {J : E →L[ℝ] H} {ℓ : H → ℝ} {x : E}
+    (hN : HasFDerivAt N J x) (hℓ : HasGradientAt ℓ g (N x)) :
+    HasGradientAt (ℓ ∘ N) (ContinuousLinearMap.adjoint J g) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hasGradientAt_iff_hasFDerivAt.1 hℓ).comp x hN using 1
+  ext h
+  simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply,
+    ContinuousLinearMap.adjoint_inner_left]
+
+/-- The derivative of `f` along the ray `t ↦ x + t p` is `⟪g, p⟫` at a point where `f` has the
+gradient `g`. -/
+theorem HasGradientAt.hasDerivAt_apply_add_smul {p : H} {t : ℝ}
+    (hf : HasGradientAt f g (x + t • p)) :
+    HasDerivAt (fun t : ℝ ↦ f (x + t • p)) ⟪g, p⟫_ℝ t := by
+  have h1 : HasDerivAt (fun t : ℝ ↦ x + t • p) p t := by
+    simpa using ((hasDerivAt_id t).smul_const p).const_add x
+  have h2 := hf.hasFDerivAt.comp_hasDerivAt t h1
+  rwa [InnerProductSpace.toDual_apply_apply] at h2
+
+end Rules
+
 /-- `(m / 2) ‖·‖²` has the gradient `m • x` at `x`. -/
 private theorem hasGradientAt_const_mul_norm_sq (m : ℝ) (x : H) :
     HasGradientAt (fun w : H ↦ m / (2 : ℝ) * ‖w‖ ^ 2) (m • x) x := by
@@ -141,10 +198,8 @@ private theorem hasGradientAt_const_mul_norm_sq (m : ℝ) (x : H) :
 
 /-- A gradient `g` of `f` at `x` gives the gradient `g - m • x` of `f - (m / 2) ‖·‖²`. -/
 theorem HasGradientAt.sub_const_mul_norm_sq (hg : HasGradientAt f g x) (m : ℝ) :
-    HasGradientAt (fun w ↦ f w - m / (2 : ℝ) * ‖w‖ ^ 2) (g - m • x) x := by
-  rw [hasGradientAt_iff_hasFDerivAt, map_sub]
-  exact (hasGradientAt_iff_hasFDerivAt.1 hg).sub
-    (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_const_mul_norm_sq m x))
+    HasGradientAt (fun w ↦ f w - m / (2 : ℝ) * ‖w‖ ^ 2) (g - m • x) x :=
+  HasGradientAt.sub hg (hasGradientAt_const_mul_norm_sq m x)
 
 /-- A gradient `g` of `f` at `x` within `s` gives the gradient `g - m • x` of
 `f - (m / 2) ‖·‖²` within `s`. -/

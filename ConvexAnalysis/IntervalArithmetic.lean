@@ -143,8 +143,8 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   `ConvexAnalysis.IntervalArith.mul_le_iff` and its analogues, this is the same as the inclusion
   property of the implemented operation. `ConvexAnalysis.ArithExpr.IsRoundedEval` describes such
   evaluations inductively.
-* The `inclusion` tactic of Mathlib (`Mathlib/Tactic/Inclusion`; PRs #42850, #45638 and #46487
-  merged, #45720 and #46628 open) is an engine that proves numerical bounds on closed real terms.
+* The `inclusion` tactic of Mathlib (`Mathlib/Tactic/Inclusion`; PRs #42850, #45638, #46487 and
+  #46628 merged, #45720 open) is an engine that proves numerical bounds on closed real terms.
   Its class `Inclusion.ToSet Iα α` (`toSet : Iα → Set α`) is how a computational interval type
   denotes sets; its `Inclusion.Interval α` has endpoints in `WithBot α` and `WithTop α`, computes
   with `α = Dyadic` for `ℝ`, and its correctness lemmas (`Inclusion.Interval.mul_mem`, …) are

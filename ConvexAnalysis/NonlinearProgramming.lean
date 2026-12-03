@@ -587,10 +587,8 @@ theorem hasGradientAt_of_forall_eq_inner_add {g : H → ℝ} {a : H} {b : ℝ}
 /-- The **gradient inequality for concave functions**: `g y ≤ g x + ⟪∇g x, y - x⟫`. -/
 theorem ConcaveOn.le_add_inner_gradient {g : H → ℝ} (hg : ConcaveOn ℝ univ g)
     (hd : DifferentiableAt ℝ g x) (y : H) : g y ≤ g x + ⟪gradient g x, y - x⟫_ℝ := by
-  have hn : HasGradientAt (fun z ↦ -g z) (-gradient g x) x := by
-    rw [hasGradientAt_iff_hasFDerivAt, map_neg]
-    exact (hasGradientAt_iff_hasFDerivAt.1 hd.hasGradientAt).neg
-  have := ConvexOn.add_hasGradientAt_le hg.neg (mem_univ x) (mem_univ y) hn
+  have := ConvexOn.add_hasGradientAt_le hg.neg (mem_univ x) (mem_univ y)
+    (HasGradientAt.neg hd.hasGradientAt)
   rw [inner_neg_left, Pi.neg_apply, Pi.neg_apply] at this
   linarith
 

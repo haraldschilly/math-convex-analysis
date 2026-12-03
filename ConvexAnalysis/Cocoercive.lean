@@ -165,7 +165,7 @@ section Cocoercive
 variable {B : H → H}
 
 /-- If `‖u‖² ≤ L ⟪u, v⟫` with `L ≥ 0`, then `⟪u, v⟫ ≥ 0`: a cocoercive operator is monotone. -/
-private theorem inner_nonneg_of_norm_sq_le_mul_inner {u v : H} (hL0 : 0 ≤ L)
+theorem inner_nonneg_of_norm_sq_le_mul_inner {u v : H} (hL0 : 0 ≤ L)
     (h : ‖u‖ ^ 2 ≤ L * ⟪u, v⟫_ℝ) : 0 ≤ ⟪u, v⟫_ℝ := by
   by_contra hneg
   push Not at hneg
@@ -999,18 +999,8 @@ theorem mul_norm_sub_sq_add_norm_sub_sq_le_of_strongConvexOn (hf : StrongConvexO
     μ * L * ‖x - y‖ ^ 2 + ‖f' x - f' y‖ ^ 2 ≤ (μ + L) * ⟪f' x - f' y, x - y⟫_ℝ := by
   -- `φ = f - μ / 2 ‖·‖²` is convex with gradient `f' - μ id` and the descent constant `L - μ`
   have hc := strongConvexOn_iff_convex.1 hf
-  have hq : ∀ z, HasGradientAt (fun w : H ↦ μ / (2 : ℝ) * ‖w‖ ^ 2) (μ • z) z := by
-    intro z
-    have h := (hasStrictFDerivAt_norm_sq z).hasFDerivAt.const_mul (μ / 2)
-    rw [hasGradientAt_iff_hasFDerivAt]
-    convert h using 1
-    ext w
-    simp [innerSL_apply_apply]
-    ring
-  have hφ' : ∀ z, HasGradientAt (fun w ↦ f w - μ / (2 : ℝ) * ‖w‖ ^ 2) (f' z - μ • z) z := by
-    intro z
-    rw [hasGradientAt_iff_hasFDerivAt, map_sub]
-    exact (hf' z).hasFDerivAt.sub (hq z).hasFDerivAt
+  have hφ' : ∀ z, HasGradientAt (fun w ↦ f w - μ / (2 : ℝ) * ‖w‖ ^ 2) (f' z - μ • z) z :=
+    fun z ↦ HasGradientAt.sub_const_mul_norm_sq (hf' z) μ
   have hD : ∀ u v, f v - μ / 2 * ‖v‖ ^ 2 ≤ f u - μ / 2 * ‖u‖ ^ 2 + ⟪f' u - μ • u, v - u⟫_ℝ +
       (L - μ) / 2 * ‖v - u‖ ^ 2 := by
     intro u v

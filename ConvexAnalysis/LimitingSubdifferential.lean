@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.ClarkeGradientLimits
+public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.Prox
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 
@@ -681,12 +682,6 @@ private theorem add_coe_add_neg_eq (f : H → EReal) (φ : H → ℝ) :
   funext y
   rw [add_assoc, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero, add_zero]
 
-/-- The gradient of `-φ`. -/
-private theorem hasGradientAt_neg' (h : HasGradientAt φ φ' x) :
-    HasGradientAt (fun y ↦ -φ y) (-φ') x := by
-  rw [hasGradientAt_iff_hasFDerivAt, map_neg]
-  exact (hasGradientAt_iff_hasFDerivAt.1 h).neg
-
 /-- The gradient of a function differentiable at `x` is a Fréchet subgradient
 [RW, Exercise 8.8][RW]. -/
 theorem HasGradientAt.hasFrechetSubgradientAt (hφ : HasGradientAt φ φ' x) :
@@ -704,7 +699,7 @@ theorem hasGradientAt_iff_hasFrechetSubgradientAt :
     HasGradientAt φ φ' x ↔ HasFrechetSubgradientAt (fun y ↦ (φ y : EReal)) φ' x ∧
       HasFrechetSubgradientAt (fun y ↦ ((-φ y : ℝ) : EReal)) (-φ') x := by
   refine ⟨fun h ↦ ⟨HasGradientAt.hasFrechetSubgradientAt h,
-    HasGradientAt.hasFrechetSubgradientAt (hasGradientAt_neg' h)⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+    HasGradientAt.hasFrechetSubgradientAt (HasGradientAt.neg h)⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
   rw [hasFrechetSubgradientAt_coe_iff] at h1
   rw [hasFrechetSubgradientAt_iff_of_eq_coe (f := fun y ↦ ((-φ y : ℝ) : EReal)) rfl] at h2
   rw [hasGradientAt_iff_isLittleO, Asymptotics.isLittleO_iff]
@@ -726,7 +721,7 @@ theorem frechetSubdifferential_add_coe_of_hasGradientAt (f : H → EReal)
   · intro h
     refine ⟨u - φ', ?_, sub_add_cancel u φ'⟩
     have h2 := HasFrechetSubgradientAt.add h
-      (HasGradientAt.hasFrechetSubgradientAt (hasGradientAt_neg' hφ))
+      (HasGradientAt.hasFrechetSubgradientAt (HasGradientAt.neg hφ))
     rwa [add_coe_add_neg_eq, ← sub_eq_add_neg] at h2
   · rintro ⟨v, hv, rfl⟩
     exact HasFrechetSubgradientAt.add hv (HasGradientAt.hasFrechetSubgradientAt hφ)
@@ -777,7 +772,7 @@ theorem limitingSubdifferential_add_coe_of_hasGradientAt (f : H → EReal) {φ' 
   · intro h
     refine ⟨u - φ' x, ?_, sub_add_cancel u (φ' x)⟩
     have h2 := add_mem_limitingSubdifferential_add_coe (φ := fun y ↦ -φ y) (φ' := fun y ↦ -φ' y)
-      (hφ.mono fun y hy ↦ hasGradientAt_neg' hy) hφ'.neg h
+      (hφ.mono fun y hy ↦ HasGradientAt.neg hy) hφ'.neg h
     rwa [add_coe_add_neg_eq, ← sub_eq_add_neg] at h2
   · rintro ⟨v, hv, rfl⟩
     exact add_mem_limitingSubdifferential_add_coe hφ hφ' hv

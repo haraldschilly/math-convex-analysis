@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.Prox
+public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Convex.Strong
 public import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -182,10 +183,7 @@ theorem descent_lemma (hf' : ∀ x, HasGradientAt f (f' x) x)
   set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - t * ⟪f' x, d⟫_ℝ - L / 2 * t ^ 2 * ‖d‖ ^ 2
   have hφ' : ∀ t, HasDerivAt φ (⟪f' (x + t • d), d⟫_ℝ - ⟪f' x, d⟫_ℝ - L * t * ‖d‖ ^ 2) t := by
     intro t
-    have h1 : HasDerivAt (fun t : ℝ ↦ x + t • d) d t := by
-      simpa using ((hasDerivAt_id t).smul_const d).const_add x
-    have h2 := (hf' (x + t • d)).hasFDerivAt.comp_hasDerivAt t h1
-    rw [InnerProductSpace.toDual_apply_apply] at h2
+    have h2 := HasGradientAt.hasDerivAt_apply_add_smul (hf' (x + t • d))
     have h3 : HasDerivAt (fun t : ℝ ↦ t * ⟪f' x, d⟫_ℝ) ⟪f' x, d⟫_ℝ t := by
       simpa using (hasDerivAt_id t).mul_const ⟪f' x, d⟫_ℝ
     have h4 : HasDerivAt (fun t : ℝ ↦ L / 2 * t ^ 2 * ‖d‖ ^ 2) (L * t * ‖d‖ ^ 2) t := by
@@ -215,11 +213,8 @@ and `-f`: `|f x| ≤ |f 0| + ‖f' 0‖ ‖x‖ + L / 2 ‖x‖²`. -/
 theorem abs_le_of_lipschitz_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x : H) :
     |f x| ≤ |f 0| + ‖f' 0‖ * ‖x‖ + L / 2 * ‖x‖ ^ 2 := by
-  have hneg : ∀ y, HasGradientAt (fun z ↦ -f z) (-f' y) y := fun y ↦ by
-    have := (hf' y).hasFDerivAt.neg
-    rwa [← map_neg] at this
   have h1 := descent_lemma hf' hL 0 x
-  have h2 := descent_lemma (L := L) hneg (fun y z ↦ by rw [← neg_sub', norm_neg]; exact hL y z)
+  have h2 := descent_lemma (L := L) (fun y ↦ HasGradientAt.neg (hf' y)) (fun y z ↦ by rw [← neg_sub', norm_neg]; exact hL y z)
     0 x
   have i1 := abs_real_inner_le_norm (f' 0) x
   rw [sub_zero] at h1 h2
@@ -1200,44 +1195,11 @@ theorem exists_subgradientMethod_le_of_const
 theorem tendsto_sum_sq_div_sum_of_tendsto_zero (ht : ∀ k, 0 ≤ t k)
     (h0 : Tendsto t atTop (𝓝 0)) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
     Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨K, hK⟩ := Metric.tendsto_atTop.1 h0 (ε / 2) (half_pos hε)
-  set C := ∑ k ∈ range K, t k ^ 2
-  -- `t k² ≤ (ε / 2) t k` from `K` on, so `∑_{k < N} t k² ≤ C + (ε / 2) ∑_{k < N} t k`
-  have hbound : ∀ N, ∑ k ∈ range N, t k ^ 2 ≤ C + ε / 2 * ∑ k ∈ range N, t k := by
-    intro N
-    have h1 : ∀ k ∈ range N, t k ^ 2 ≤ (if k < K then t k ^ 2 else 0) + ε / 2 * t k := by
-      intro k _
-      split_ifs with hk
-      · nlinarith [ht k]
-      · have h := hK k (not_lt.1 hk)
-        rw [Real.dist_eq, sub_zero, abs_of_nonneg (ht k)] at h
-        nlinarith [ht k]
-    calc ∑ k ∈ range N, t k ^ 2
-        ≤ ∑ k ∈ range N, ((if k < K then t k ^ 2 else 0) + ε / 2 * t k) := sum_le_sum h1
-      _ = ∑ k ∈ range N, (if k < K then t k ^ 2 else 0) + ε / 2 * ∑ k ∈ range N, t k := by
-        rw [sum_add_distrib, mul_sum]
-      _ ≤ C + ε / 2 * ∑ k ∈ range N, t k := by
-        gcongr
-        rw [← sum_filter]
-        exact sum_le_sum_of_subset_of_nonneg
-          (fun k hk ↦ by
-            simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢
-            exact hk.2)
-          fun _ _ _ ↦ sq_nonneg _
-  have hC : 0 ≤ C := sum_nonneg fun _ _ ↦ sq_nonneg _
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (tendsto_atTop.1 hsum (2 * C / ε + 1))
-  refine ⟨N₀, fun N hN ↦ ?_⟩
-  have hS := hN₀ N hN
-  have hSpos : 0 < ∑ k ∈ range N, t k := by
-    have : 0 ≤ 2 * C / ε := by positivity
-    linarith
-  rw [Real.dist_eq, sub_zero,
-    abs_of_nonneg (div_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) hSpos.le), div_lt_iff₀ hSpos]
-  have h1 : 2 * C / ε < ∑ k ∈ range N, t k := by linarith
-  rw [div_lt_iff₀ hε] at h1
-  linarith [hbound N]
+  -- `t k² = o(t k)`, so the partial sums satisfy the same (Mathlib's `IsLittleO.sum_range`)
+  have h : (fun k ↦ t k ^ 2) =o[atTop] t := by
+    simpa only [sq] using (Asymptotics.isBigO_refl t atTop).mul_isLittleO
+      ((Asymptotics.isLittleO_one_iff ℝ).2 h0) |>.congr_right fun k ↦ mul_one (t k)
+  exact (h.sum_range ht hsum).tendsto_div_nhds_zero
 
 /-- Steps `t k ≥ 0`, not all `0`, with `∑_{k < N} t k² / ∑_{k < N} t k → 0` (the condition
 (8.28) of [Beck, Theorem 8.25][Beck]) satisfy `∑ t k = ∞`, as [Beck] remarks in the proof. -/

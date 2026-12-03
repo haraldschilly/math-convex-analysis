@@ -1032,49 +1032,12 @@ section ProximalPoint
 variable {x : ℕ → H} {z : H}
 
 omit [InnerProductSpace ℝ H] in
-/-- Cancelling a positive factor in `EReal`: `s A + (s a + c) ≤ s B + (s b + c)` with `s > 0`
-gives `A + a ≤ B + b`. -/
-private theorem add_le_add_of_coe_mul_add_le {s a b c : ℝ} (hs : 0 < s) {A B : EReal}
-    (h : (s : EReal) * A + ((s * a + c : ℝ) : EReal) ≤
-      (s : EReal) * B + ((s * b + c : ℝ) : EReal)) :
-    A + a ≤ B + b := by
-  induction A using EReal.rec with
-  | bot => simp
-  | top =>
-    rw [EReal.coe_mul_top_of_pos hs, EReal.top_add_coe] at h
-    induction B using EReal.rec with
-    | bot =>
-      rw [EReal.coe_mul_bot_of_pos hs, EReal.bot_add] at h
-      exact absurd h (by simp)
-    | top => simp
-    | coe B =>
-      rw [← EReal.coe_mul, ← EReal.coe_add] at h
-      exact absurd h (not_le.2 (EReal.coe_lt_top _))
-  | coe A =>
-    induction B using EReal.rec with
-    | bot =>
-      rw [EReal.coe_mul_bot_of_pos hs, EReal.bot_add, ← EReal.coe_mul, ← EReal.coe_add] at h
-      exact absurd h (not_le.2 (EReal.bot_lt_coe _))
-    | top => simp
-    | coe B =>
-      rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, ← EReal.coe_add,
-        EReal.coe_le_coe_iff] at h
-      rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
-      refine le_of_mul_le_mul_left ?_ hs
-      linarith
-
-omit [InnerProductSpace ℝ H] in
 /-- **Sufficient decrease of a proximal step**: at a proximal point `p` of `γ f` at `x`, `γ > 0`,
 `f p + ‖p - x‖² / (2 γ) ≤ f x`, for every `f`. -/
 theorem IsProxAt.add_norm_sub_sq_div_le {γ : ℝ} {p y : H} (hγ : 0 < γ)
     (h : IsProxAt (fun y ↦ (γ : EReal) * f y) p y) :
     f p + ((‖p - y‖ ^ 2 / (2 * γ) : ℝ) : EReal) ≤ f y := by
-  have hy := h y
-  have e1 : ‖p - y‖ ^ 2 / 2 = γ * (‖p - y‖ ^ 2 / (2 * γ)) + 0 := by field_simp; ring
-  have e2 : ‖y - y‖ ^ 2 / 2 = γ * 0 + 0 := by simp
-  rw [e1, e2] at hy
-  have := add_le_add_of_coe_mul_add_le hγ hy
-  rwa [EReal.coe_zero, add_zero] at this
+  simpa using (isProxAt_const_mul_iff_forall hγ).1 h y
 
 /-- **The proximal inequality of a linearized step**: if `p` is a proximal point of `s f` at
 `x - s v`, `s > 0`, then `p` minimizes `y ↦ f y + ⟪y - x, v⟫ + ‖y - x‖² / (2 s)`, for every `f`.
@@ -1084,16 +1047,17 @@ theorem IsProxAt.add_inner_add_norm_sq_le {s : ℝ} (hs : 0 < s) {p y v : H}
     (h : IsProxAt (fun y ↦ (s : EReal) * f y) p (y - s • v)) (q : H) :
     f p + ((⟪p - y, v⟫_ℝ + ‖p - y‖ ^ 2 / (2 * s) : ℝ) : EReal) ≤
       f q + ((⟪q - y, v⟫_ℝ + ‖q - y‖ ^ 2 / (2 * s) : ℝ) : EReal) := by
-  have hq := h q
-  have e : ∀ r : H, ‖r - (y - s • v)‖ ^ 2 / 2 =
-      s * (⟪r - y, v⟫_ℝ + ‖r - y‖ ^ 2 / (2 * s)) + s ^ 2 * ‖v‖ ^ 2 / 2 := by
+  have hq := (isProxAt_const_mul_iff_forall hs).1 h q
+  have e : ∀ r : H, ‖r - (y - s • v)‖ ^ 2 / (2 * s) =
+      (⟪r - y, v⟫_ℝ + ‖r - y‖ ^ 2 / (2 * s)) + s * ‖v‖ ^ 2 / 2 := by
     intro r
     rw [show r - (y - s • v) = (r - y) + s • v by abel, norm_add_sq_real, inner_smul_right,
       norm_smul, Real.norm_eq_abs, abs_of_pos hs]
     field_simp
     ring
-  rw [e p, e q] at hq
-  exact add_le_add_of_coe_mul_add_le hs hq
+  rw [e p, e q, EReal.coe_add _ (s * ‖v‖ ^ 2 / 2), EReal.coe_add _ (s * ‖v‖ ^ 2 / 2),
+    ← add_assoc, ← add_assoc] at hq
+  exact (EReal.addLECancellable_coe _).add_le_add_iff_right.1 hq
 
 /-- **Convergence of the values along proximal steps** (the argument of
 [ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013] and [BST, Lemma 3.5 (i)][BolteSabachTeboulle2014]):

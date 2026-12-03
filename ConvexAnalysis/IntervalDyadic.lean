@@ -86,10 +86,13 @@ a box; no inequality has to be proved by hand.
   `Inclusion.IntervalDyadicReal.sqrt` (from `Nat.sqrt`), rational constants
   `Inclusion.IntervalDyadicReal.rat`, and the outward rounding
   `Inclusion.IntervalDyadicReal.roundOut`; the family `interval_int` handles integers. It has
-  no inverse or division (open PR #46311), no real powers (open PR #45432) and no cosine (open
-  PR #46628); open PR #45720 replaces `Dyadic.toReal` by the coercion `Dyadic → ℝ`, which will
-  rename it here without changing the statements. `ConvexAnalysis.ArithExpr` has natural powers
-  only; integer powers are inverses of natural powers.
+  no inverse or division (open PR #46311) and no real powers (open PR #45432); open PR #45720
+  replaces `Dyadic.toReal` by the coercion `Dyadic → ℝ`, which will rename it here without
+  changing the statements. The cosine `Inclusion.IntervalDyadicReal.cos` (PR #46628, merged in
+  Mathlib `24cdd2a`, an opt-in import) is not bridged: `ConvexAnalysis.ArithExpr` has no
+  trigonometric functions, whose derivatives the mean value forms would need as well.
+  `ConvexAnalysis.ArithExpr` has natural powers only; integer powers are inverses of natural
+  powers.
 * Rounding. The tactic's products and powers are exact on dyadic endpoints, so their bit length
   doubles with every product; the evaluator rounds them outward to multiples of `2⁻ᵖʳᵉᶜ` with
   `roundOut`. The exponential, logarithm and square root round at the precision `prec` already.

@@ -960,14 +960,7 @@ private theorem isMonotoneOp_singleton_of_cocoercive {B : H → H} {L : ℝ} (hL
     IsMonotoneOp fun x ↦ ({B x} : Set H) := by
   refine isMonotoneOp_singleton_iff.2 fun x y ↦ ?_
   rw [real_inner_comm]
-  by_contra hneg
-  rw [not_le] at hneg
-  have h1 : ‖B x - B y‖ ^ 2 ≤ 0 := (hB x y).trans (mul_nonpos_of_nonneg_of_nonpos hL0 hneg.le)
-  have h2 : B x - B y = 0 := by
-    rw [← norm_eq_zero]
-    nlinarith [norm_nonneg (B x - B y)]
-  rw [h2, inner_zero_left] at hneg
-  exact lt_irrefl _ hneg
+  exact inner_nonneg_of_norm_sq_le_mul_inner hL0 (hB x y)
 
 variable [CompleteSpace H]
 

@@ -356,24 +356,6 @@ theorem locallyLipschitz_separableActivation {φ : ι → ℝ → ℝ}
 
 end LocallyLipschitz
 
-section Adjoint
-
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-
-/-- **Reverse mode for a scalar loss**: if `N` has the derivative `J` at `x` and `ℓ` has the
-gradient `g` at `N x`, then `ℓ ∘ N` has the gradient `J† g` at `x`. -/
-theorem hasGradientAt_comp_of_hasFDerivAt {N : E → F} {J : E →L[ℝ] F} {ℓ : F → ℝ} {g : F}
-    {x : E} (hN : HasFDerivAt N J x) (hℓ : HasGradientAt ℓ g (N x)) :
-    HasGradientAt (ℓ ∘ N) (ContinuousLinearMap.adjoint J g) x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert (hasGradientAt_iff_hasFDerivAt.1 hℓ).comp x hN using 1
-  ext h
-  simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply,
-    ContinuousLinearMap.adjoint_inner_left]
-
-end Adjoint
-
 /-! ### Networks with a parameter -/
 
 section Parameter
