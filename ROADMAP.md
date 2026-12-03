@@ -2328,6 +2328,15 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
 - [ ] Q. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
   2.2]
 
+Logistic regression:
+- [ ] W. L2-penalised logistic regression with an unpenalised intercept and damped Newton, as in scikit-learn's
+  `newton-cholesky` solver: the logistic loss (convexity, `l'' = σ (1 - σ) ≤ 1/4`, generalised self-concordance
+  `|l'''| ≤ l''` after Bach 2010), the Hessian bound `H ⪰ blockdiag(I, 0)` and `H ≻ 0`, existence and uniqueness of
+  the minimiser (and a counterexample when one class is missing), error bounds `‖z - z⋆‖ ≤ ‖∇f z‖ / μ` with a local
+  `μ` from self-concordance, the local quadratic phase (from Nocedal–Wright, Theorem 3.5, and in the form of Bach
+  and of Sun–Tran-Dinh), and the global phase of damped Newton (Boyd–Vandenberghe, Section 9.5.3). Witnesses on toy
+  data; floating-point error analysis and statistical properties are out of scope
+
 Linear and quadratic programming (Nocedal–Wright):
 - [ ] R. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
   complementary slackness, the simplex method with finite termination under Bland's rule [NW, Chapter 13]
