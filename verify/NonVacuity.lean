@@ -78,7 +78,8 @@ iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
 `ConcaveMinimization` (`ConcaveOn.exists_mem_extremePoints_isMinOn` for `-t²` on `[-1, 2]`,
 `ConcaveOn.exists_mem_isMinOn_convexHull` for `-‖x‖²` on a triangle, `convexEnvelope_Icc` for
-`-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square),
+`-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square,
+`exists_convexEnvelope_convexHull_eq_sum_mul` for `-‖x‖²` at the center of the square),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
 `condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
 line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
@@ -232,8 +233,9 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
 (`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
-`diam_bisectionSet_le`, and `exists_isMinOn_and_tendsto_envelopeBound` with `isRun_envelopeBound`
-for `-‖x‖²` on a triangle), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
+`diam_bisectionSet_le`, `isGLB_envelopeBound`, and `exists_isMinOn_and_tendsto_envelopeBound` with
+`isRun_envelopeBound` for `-‖x‖²` on a triangle and on two of its vertices, a nonconvex set with
+infeasible simplices), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
@@ -996,14 +998,56 @@ example : ∃ z ∈ convexHull ℝ (range triangle),
         (bisectionSet triangle)
         (envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle)
         (fun p ↦ bisectionTree triangle p 0) k) 0) atTop (𝓝 (-‖z‖ ^ 2)) := by
-  have hf := concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ (range triangle))
+  have hc : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2 := by fun_prop
   have hvert : ∀ p, bisectionTree triangle p 0 ∈ bisectionSet triangle p :=
     fun p ↦ subset_convexHull ℝ _ (mem_range_self 0)
   exact exists_isMinOn_and_tendsto_envelopeBound
-    (isRun_envelopeBound subset_rfl (range_nonempty _ |>.mono (subset_convexHull ℝ _)) hf
+    (isRun_envelopeBound subset_rfl (range_nonempty _ |>.mono (subset_convexHull ℝ _))
+      (bddBelow_of_continuousOn hc.continuousOn)
       fun p _ ↦ ⟨hvert p, bisectionSet_subset triangle p (hvert p)⟩)
-    subset_rfl ((finite_range _).isCompact_convexHull ℝ).isClosed hf
-    (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn
+    subset_rfl ((finite_range _).isCompact_convexHull ℝ).isClosed hc.continuousOn
+
+/-- The vertices `e₀` and `e₁` of the triangle: a closed, nonconvex feasible set, smaller than the
+triangle, so that some simplices of the tree are infeasible and are deleted. -/
+def twoPoints : Set (EuclideanSpace ℝ (Fin 2)) := {triangle 1, triangle 2}
+
+open Classical in
+/-- A point of `twoPoints` in every simplex of the bisection tree that meets it. -/
+def twoPointsPt (p : List Bool) : EuclideanSpace ℝ (Fin 2) :=
+  if h : (bisectionSet triangle p ∩ twoPoints).Nonempty then h.some else 0
+
+theorem twoPoints_subset : twoPoints ⊆ convexHull ℝ (range triangle) := by
+  rintro _ (rfl | rfl) <;> exact subset_convexHull ℝ _ (mem_range_self _)
+
+/-- **Simplicial branch and bound** with the convex envelope bound for `-‖x‖²` on the nonconvex
+set `twoPoints` in the triangle, with deletion by bound and by infeasibility. -/
+example := exists_isMinOn_and_tendsto_envelopeBound
+  (isRun_envelopeBound twoPoints_subset ⟨_, Or.inl rfl⟩
+    (bddBelow_of_continuousOn (f := fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2)
+      (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn)
+    (pt := twoPointsPt) fun p h ↦ by
+      rw [twoPointsPt, dite_eq_left_of_eq_true (eq_true h)]
+      exact h.some_mem)
+  twoPoints_subset ((finite_singleton _).insert _).isClosed
+  (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn
+
+/-- The convex envelope bound of a concave function on a simplex of the tree that meets
+`twoPoints` is the value of a linear program. -/
+example (p : List Bool) (hne : (bisectionSet triangle p ∩ twoPoints).Nonempty) :=
+  isGLB_envelopeBound (f := fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2)
+    (concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ _)) hne
+
+/-- The unit square with the vertices `0`, `e₀`, `e₁`, `e₀ + e₁`. -/
+def square : Fin 4 → EuclideanSpace ℝ (Fin 2) :=
+  ![0, EuclideanSpace.single 0 1, EuclideanSpace.single 1 1,
+    EuclideanSpace.single 0 1 + EuclideanSpace.single 1 1]
+
+/-- [HT, Theorem IV.6][HT] on the square, which is not a simplex: at its center, the convex
+envelope of `-‖x‖²` is attained by some weights on the vertices. -/
+example := exists_convexEnvelope_convexHull_eq_sum_mul
+  (concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ (range square)))
+  ((convex_convexHull ℝ _).segment_subset (subset_convexHull ℝ _ (mem_range_self 1))
+    (subset_convexHull ℝ _ (mem_range_self 2)) (midpoint_mem_segment (square 1) (square 2)))
 
 end ConcaveMinimization
 

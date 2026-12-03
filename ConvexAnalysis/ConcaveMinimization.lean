@@ -40,8 +40,10 @@ the tools of the simplicial branch and bound method for concave minimization of 
   of a finite nonempty set `s` attains its minimum at a point of `s`, so the minimum over a
   polytope is the least vertex value ([HT, Section IV.4.2][HT], (15)).
 * `ConvexAnalysis.convexOn_convexEnvelope`, `ConvexAnalysis.convexEnvelope_le`,
-  `ConvexAnalysis.le_convexEnvelope`: the convex envelope is a convex minorant and the greatest one;
-  `ConvexAnalysis.eqOn_convexEnvelope` characterizes it.
+  `ConvexAnalysis.le_convexEnvelope`: the convex envelope is a convex minorant and the greatest one
+  (with `_of_nonempty` forms for `f` with a convex minorant);
+  `ConvexAnalysis.eqOn_convexEnvelope` characterizes it; it is `f` for convex `f`
+  (`ConvexAnalysis.ConvexOn.eqOn_convexEnvelope`), monotone in `f` and idempotent.
 * `ConvexAnalysis.isGLB_image_convexEnvelope`, `ConvexAnalysis.convexEnvelope_eq_of_isMinOn`,
   `ConvexAnalysis.isMinOn_convexEnvelope_of_isMinOn`: `f` and its envelope have the same infimum,
   and every minimizer of `f` minimizes the envelope ([HT, Theorem IV.4][HT]).
@@ -69,9 +71,10 @@ the tools of the simplicial branch and bound method for concave minimization of 
 ## Implementation notes
 
 * Functions are real valued, `f : E → ℝ`, and convexity on `D` is Mathlib's `ConvexOn ℝ D`, as in
-  [HT]; outside `D` the functions are arbitrary. In the language of [R, Section 5][R], the envelope
-  on `D` is the convex hull `conv (f + ι_D)` restricted to `D`; the real valued form avoids the
-  `EReal` conventions, and it is the form the branch and bound bounds need. The envelope is the
+  [HT]; outside `D` the functions are arbitrary. In the language of [R, Section 5][R], for convex
+  `D` and `f` with a convex minorant on `D`, the envelope on `D` is the convex hull
+  `conv (f + ι_D)` restricted to `D`; the real valued form avoids the `EReal` conventions, and it
+  is the form the branch and bound bounds need. The envelope is the
   supremum in `ℝ` of the values of the convex minorants. It is meaningful on `D` when `D` is
   convex and `f` is bounded below on `D` (then the constants below `f` are convex minorants);
   outside `D`, or without a convex minorant, it is a junk value. [HT, Definition IV.11][HT] asks
@@ -84,8 +87,10 @@ the tools of the simplicial branch and bound method for concave minimization of 
   `f` at the extreme point and a lower bound of `f` elsewhere is a convex minorant.
 * The minimum principle for concave functions is Mathlib's
   `ConcaveOn.exists_le_of_mem_convexHull`; the extreme point version uses the Krein–Milman lemma
-  `IsCompact.extremePoints_nonempty` on the face of minimizers. [HT, Theorem I.1][HT] states it
-  for concave functions on `ℝⁿ`, which are continuous.
+  `IsCompact.extremePoints_nonempty` on the extreme subset of minimizers. [HT, Theorem I.1][HT]
+  states it for concave `f : D → ℝ`; its proof uses concavity on `ℝⁿ`, hence continuity, and
+  without semicontinuity the statement fails (an example is in the docstring of
+  `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`).
 * Mathlib has no convex envelope, no concave minimization and no branch and bound; no open
   Mathlib pull request covers them (searched for "convex envelope", "concave minimization",
   "extreme point minimum", "Bauer maximum principle", "convex hull function" on 2026-12-03). The
@@ -104,6 +109,8 @@ the tools of the simplicial branch and bound method for concave minimization of 
   (1969), 534–545.
 * [J. E. Falk, K. R. Hoffman, *A successive underestimation method for concave minimization
   problems*][FalkHoffman1976], Math. Oper. Res. 1 (1976), 251–259.
+* [R. Horst, *An algorithm for nonconvex programming problems*][Horst1976], Math. Programming 10
+  (1976), 312–321.
 * [H. Bauer, *Minimalstellen von Funktionen und Extremalpunkte*][Bauer1958], Arch. Math. 9
   (1958), 389–393.
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 5 (the
@@ -127,7 +134,7 @@ section ExtremePoints
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {K : Set E} {f : E → ℝ}
 
-/-- The minimizers of a concave function on `K` form an extreme subset (a face) of `K`. -/
+/-- The minimizers of a concave function on `K` form an extreme subset of `K`. -/
 theorem ConcaveOn.isExtreme_setOf_isMinOn (hf : ConcaveOn ℝ K f) :
     IsExtreme ℝ K {x | x ∈ K ∧ IsMinOn f K x} := by
   refine ⟨fun x hx ↦ hx.1, fun x hx y hy z hz hzxy ↦ ⟨hx, ?_⟩⟩
@@ -150,7 +157,10 @@ variable [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousS
 /-- **Minimum of a concave function at an extreme point** ([HT, Theorem I.1][HT];
 [Bauer's minimum principle][Bauer1958]): a lower semicontinuous concave function on a nonempty
 compact convex set `K` of a Hausdorff locally convex space attains its minimum over `K` at an
-extreme point of `K`. [HT] states it in `ℝⁿ` for concave functions on `ℝⁿ`. -/
+extreme point of `K`. [HT] states it for concave `f : D → ℝ` on a compact convex `D ⊆ ℝⁿ`, and
+its proof uses that a concave function on `ℝⁿ` is continuous. Some semicontinuity is needed: on
+the closed unit disk, the function that is `0` in the open disk and `-θ / (2π)` at `e^{iθ}`,
+`θ ∈ [0, 2π)`, is concave and has no minimum. -/
 theorem ConcaveOn.exists_mem_extremePoints_isMinOn (hf : ConcaveOn ℝ K f)
     (hlsc : LowerSemicontinuousOn f K) (hK : IsCompact K) (hne : K.Nonempty) :
     ∃ x ∈ K.extremePoints ℝ, IsMinOn f K x := by
@@ -222,7 +232,8 @@ theorem le_convexEnvelope (hg : g ∈ convexMinorants D f) (hx : x ∈ D) :
     g x ≤ convexEnvelope D f x :=
   le_ciSup (f := fun g : convexMinorants D f ↦ (g : E → ℝ) x) (bddAbove_range_apply hx) ⟨g, hg⟩
 
-private theorem convexEnvelope_le_of_nonempty (hne : (convexMinorants D f).Nonempty)
+/-- The convex envelope does not exceed `f` on `D`, if `f` has a convex minorant on `D`. -/
+theorem convexEnvelope_le_of_nonempty (hne : (convexMinorants D f).Nonempty)
     (hx : x ∈ D) : convexEnvelope D f x ≤ f x := by
   have := hne.to_subtype
   exact ciSup_le fun g ↦ g.2.2 x hx
@@ -232,7 +243,8 @@ theorem convexEnvelope_le (hD : Convex ℝ D) (hf : BddBelow (f '' D)) (hx : x �
     convexEnvelope D f x ≤ f x :=
   convexEnvelope_le_of_nonempty (nonempty_convexMinorants hD hf) hx
 
-private theorem convexOn_convexEnvelope_of_nonempty (hne : (convexMinorants D f).Nonempty) :
+/-- The convex envelope is convex on `D`, if `f` has a convex minorant on `D`. -/
+theorem convexOn_convexEnvelope_of_nonempty (hne : (convexMinorants D f).Nonempty) :
     ConvexOn ℝ D (convexEnvelope D f) := by
   have := hne.to_subtype
   obtain ⟨g₀, hg₀⟩ := hne
@@ -249,19 +261,42 @@ theorem convexOn_convexEnvelope (hD : Convex ℝ D) (hf : BddBelow (f '' D)) :
     ConvexOn ℝ D (convexEnvelope D f) :=
   convexOn_convexEnvelope_of_nonempty (nonempty_convexMinorants hD hf)
 
+/-- If `f` has a convex minorant on `D`, then the convex envelope is a convex minorant, so it is
+the greatest one (`ConvexAnalysis.le_convexEnvelope`). -/
+theorem convexEnvelope_mem_convexMinorants_of_nonempty (hne : (convexMinorants D f).Nonempty) :
+    convexEnvelope D f ∈ convexMinorants D f :=
+  ⟨convexOn_convexEnvelope_of_nonempty hne, fun _ hx ↦ convexEnvelope_le_of_nonempty hne hx⟩
+
 /-- The convex envelope is a convex minorant, so it is the greatest one
 (`ConvexAnalysis.le_convexEnvelope`). -/
 theorem convexEnvelope_mem_convexMinorants (hD : Convex ℝ D) (hf : BddBelow (f '' D)) :
     convexEnvelope D f ∈ convexMinorants D f :=
-  ⟨convexOn_convexEnvelope hD hf, fun _ hx ↦ convexEnvelope_le hD hf hx⟩
+  convexEnvelope_mem_convexMinorants_of_nonempty (nonempty_convexMinorants hD hf)
 
 /-- **Characterization of the convex envelope**: a convex minorant `φ` of `f` on `D` that lies
 above every convex minorant on `D` is the convex envelope on `D`. -/
 theorem eqOn_convexEnvelope (hφ : φ ∈ convexMinorants D f)
     (hmax : ∀ g ∈ convexMinorants D f, ∀ x ∈ D, g x ≤ φ x) : EqOn φ (convexEnvelope D f) D :=
   fun x hx ↦ le_antisymm (le_convexEnvelope hφ hx)
-    (hmax _ ⟨convexOn_convexEnvelope_of_nonempty ⟨φ, hφ⟩,
-      fun _ hy ↦ convexEnvelope_le_of_nonempty ⟨φ, hφ⟩ hy⟩ x hx)
+    (hmax _ (convexEnvelope_mem_convexMinorants_of_nonempty ⟨φ, hφ⟩) x hx)
+
+/-- The convex envelope of a function that is convex on `D` is the function itself on `D`. -/
+theorem ConvexOn.eqOn_convexEnvelope (hf : ConvexOn ℝ D f) :
+    EqOn f (convexEnvelope D f) D :=
+  have hmem : f ∈ convexMinorants D f := ⟨hf, fun _ _ ↦ le_rfl⟩
+  fun _ hx ↦ le_antisymm (le_convexEnvelope hmem hx) (convexEnvelope_le_of_nonempty ⟨f, hmem⟩ hx)
+
+/-- The convex envelope is monotone in the function: if `f ≤ f'` on `D` and `f` has a convex
+minorant on `D`, then `convexEnvelope D f ≤ convexEnvelope D f'` on `D`. -/
+theorem convexEnvelope_mono (hne : (convexMinorants D f).Nonempty) (hff' : ∀ y ∈ D, f y ≤ f' y)
+    (hx : x ∈ D) : convexEnvelope D f x ≤ convexEnvelope D f' x :=
+  le_convexEnvelope ⟨convexOn_convexEnvelope_of_nonempty hne,
+    fun y hy ↦ (convexEnvelope_le_of_nonempty hne hy).trans (hff' y hy)⟩ hx
+
+/-- The convex envelope is idempotent: the envelope of the envelope is the envelope on `D`. -/
+theorem convexEnvelope_convexEnvelope (hne : (convexMinorants D f).Nonempty) (hx : x ∈ D) :
+    convexEnvelope D (convexEnvelope D f) x = convexEnvelope D f x :=
+  ((ConvexOn.eqOn_convexEnvelope (convexOn_convexEnvelope_of_nonempty hne)) hx).symm
 
 /-- The convex envelope of `f` on a convex set `D` has the same infimum on `D` as `f`
 ([HT, Theorem IV.4 a)][HT], with the infimum in place of the minimum). -/
@@ -513,7 +548,8 @@ theorem exists_convexEnvelope_convexHull_eq_sum_mul
   exact ⟨w, hwA.1, hwA.2.1, hwA.2.2,
     (isGLB_convexEnvelope_convexHull hf hx).unique hleast.isGLB⟩
 
-/-- **The convex envelope of a concave function on a simplex** ([HT, Theorem IV.7][HT]): if the
+/-- **The convex envelope of a concave function on a simplex** ([HT, Theorem IV.7][HT], after
+[Falk–Hoffman][FalkHoffman1976] and [Horst][Horst1976]): if the
 points `v i` are affinely independent and `f` is concave on their convex hull, then the convex
 envelope is the affine interpolation of the vertex values in barycentric coordinates,
 `convexEnvelope (convexHull ℝ (range v)) f (∑ i, w i • v i) = ∑ i, w i * f (v i)` for all
@@ -672,11 +708,7 @@ theorem convexEnvelope_pi_sum {I : ∀ i, Set (F i)} {f : ∀ i, F i → ℝ} (h
           simp only [Finset.mem_insert, Finset.ne_of_mem_erase hi, false_or]
       rw [hR']
       linarith
-  exact hle _ (convexEnvelope_mem_convexMinorants hpi (by
-    obtain ⟨m, hm⟩ := Classical.axiomOfChoice (fun i ↦ (hf i))
-    refine ⟨∑ i, m i, ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    exact Finset.sum_le_sum fun i _ ↦ hm i ⟨y i, hy i (mem_univ i), rfl⟩)) x hx
+  exact hle _ (convexEnvelope_mem_convexMinorants_of_nonempty ⟨_, hsum⟩) x hx
 
 /-- **The convex envelope of a separable concave function on a box** is the sum of the secants
 of the summands ([HT, Theorem IV.8][HT] with [HT, Theorem IV.7][HT]). -/

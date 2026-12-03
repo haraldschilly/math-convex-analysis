@@ -1981,7 +1981,7 @@ theorem isRun_interval (hab : a ≤ b) :
 theorem monotone_intervalBound_intervalNode (hab : a ≤ b)
     (h₀ : e.intervalEval (ofCorners a b) = some F₀) :
     Monotone fun k ↦ intervalBound e a b (intervalNode e a b k) :=
-  (isRun_interval hab).monotone_bound fun p c ↦ intervalBound_le_cons hab h₀ p c
+  (isRun_interval hab).monotone_bound fun p c _ ↦ intervalBound_le_cons hab h₀ p c
 
 /-- **Convergence of interval branch and bound** (the Moore–Skelboe algorithm with bisection;
 [Ratschek–Rokne][RatschekRokne1988]): if the natural interval extension of `e` is defined on

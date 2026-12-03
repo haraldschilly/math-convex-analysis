@@ -1879,19 +1879,42 @@ Global optimization (Horst–Tuy):
   bisection is exhaustive ([HT, Proposition IV.2 (ii)]). Simplicial branch and bound: the vertex bound
   ([HT, (15), (38)]) and the convex envelope bound `envelopeBound` (infimum of the envelope of the simplex over its
   feasible part, [HT, (40)] and the algorithm of Horst 1976 in [HT, Section VII.2]; a linear program for polytopes
-  `D`) are lower bounds for `f` concave on the initial simplex, the envelope bound is at least the vertex bound, both
-  do not decrease from a simplex to its halves ([HT, Section VII.2.1]), and both are consistent for `f` also
-  continuous there (compare [HT, Proposition IV.3], cases (38) and (40); new general lemma
-  `BranchAndBound.IsConsistent.of_le`); hence convergence for every closed `D` in the initial simplex, convex or
-  not: on every run the bounds and incumbent values tend to `min_D f` and cluster points of the evaluated points
-  minimize `f` on `D` (`exists_isMinOn_and_tendsto_envelopeBound`, `_vertexBound`, `_of_vertexBound_le`,
-  `isMinOn_of_mapClusterPt_envelopeBound`), the least envelope bounds increase (`monotone_envelopeBound_sel`), and
-  the best-first run with deletion is a run (`isRun_envelopeBound`). Witnesses: `-t²` on `[-1, 2]` (extreme
-  point) and on `[0, 1]` (envelope `-t`), `-x₀² - x₁²` on the unit square (envelope `-x₀ - x₁`), `-‖x‖²` on the
-  triangle `0, e₀, e₁` (vertex minimum, the bisection tree and its rate, and the convergence of the simplicial
-  method with the envelope bound, evaluating at the first vertex). Left out: the partition property of radial
-  subdivisions (disjoint interiors, [HT, Proposition IV.1]) and the preservation of affine independence, which
-  convergence does not need; general radial and ω-subdivisions, non-exhaustive subdivisions ([HT, Example IV.4])
+  `D`, `isGLB_envelopeBound`): the envelope bound is a lower bound and does not decrease from a simplex to a half
+  with a feasible point ([HT, Section VII.2.1]) for every `f` bounded below on the initial simplex, the vertex bound
+  for concave `f`, and the envelope bound is at least the vertex bound; both are consistent for `f` continuous
+  there, with no concavity (compare [HT, Proposition IV.3], cases (38) and (40); through the infimum bound
+  `minBound` and `BranchAndBound.IsConsistent.of_le`, now in `BranchAndBound.lean`, the remark of
+  [HT, Section IV.4.5]); hence convergence for every closed `D` in the initial simplex, convex or not, and `f`
+  continuous there: on every run the bounds and incumbent values tend to `min_D f` and cluster points of the
+  evaluated points minimize `f` on `D` (`exists_isMinOn_and_tendsto_envelopeBound`, `_vertexBound` (concave `f`),
+  `_of_minBound_le`, `isMinOn_of_mapClusterPt_envelopeBound`), the least envelope bounds increase
+  (`monotone_envelopeBound_sel`; `IsRun.monotone_bound` and the theorems using it now ask monotonicity only for
+  children with a feasible point), and the best-first run with deletion is a run (`isRun_envelopeBound`). Affine
+  independence is inherited along the tree (`AffineIndependent.bisect`, `AffineIndependent.bisectionTree`), so the
+  affine form of the envelope applies at every node. Witnesses: `-t²` on `[-1, 2]` (extreme point) and on `[0, 1]`
+  (envelope `-t`), `-x₀² - x₁²` on the unit square (envelope `-x₀ - x₁`), `-‖x‖²` at the center of the square
+  (Theorem IV.6 on a polytope that is not a simplex), `-‖x‖²` on the triangle `0, e₀, e₁` (vertex minimum, the
+  bisection tree and its rate, the convergence of the simplicial method with the envelope bound, evaluating at the
+  first vertex) and on the nonconvex set `{e₀, e₁}` (infeasible simplices deleted; the LP form of the bound).
+  Reviewed by Claude and by Gemini (Google): no wrong statement; [HT, Proposition IV.2 (i)]
+  `δ(M_{n+q}) ≤ (√3/2) δ(M_q)` confirmed from the page image (HT's (11) refers to "Definition IV.10", a typo for
+  IV.9), all numbers and bibliography data confirmed. Acted on: the envelope bound without concavity (bounded below
+  for validity and monotonicity, continuity for consistency and convergence), `isConsistent_vertexBound` without
+  concavity, the LP form `isGLB_envelopeBound`, the junk value `sInf ∅ = 0` on infeasible nodes documented,
+  `IsConsistent.of_le` moved, the weaker monotonicity hypothesis, the witness on a nonconvex `D`, the wording of
+  [HT, Theorem I.1] (HT states it for concave `f : D → ℝ`; without semicontinuity it fails: on the closed disk,
+  `0` inside and `-θ / (2π)` at `e^{iθ}` is concave without minimum), the assumptions of HT's cases (38) and (40),
+  the citation of Horst 1976 for Theorem IV.7, the wording of the rate argument, the condition for the equality
+  with Rockafellar's `conv (f + ι_D)`, public `_of_nonempty` forms of the envelope lemmas, the bounds in normed
+  spaces (inner product only for the rate and convergence), "extreme subset" for "face", `AffineIndependent.bisect`,
+  `ConvexOn.eqOn_convexEnvelope`, `convexEnvelope_mono`, `convexEnvelope_convexEnvelope`,
+  `diam_bisectionSet_append_le`, the square witness. Not done: Mathlib's `isCompact_stdSimplex` (deprecated since
+  2026-08-29, so the compactness of the weights is proved from `Icc`); `ConvexOn.comp_affineMap` in the separable
+  theorem (building `update y j` as an affine map is longer than the direct check); renaming the simplicial
+  `isSubdivision_bisectionSet`/`isExhaustive_bisectionSet`, which parallel the box versions in another namespace
+  (recorded in the module docstring); symmetric `vertexBound` corollaries; a citation of Kearfott for the rate (HT
+  does not cite him at Proposition IV.2). Left out: the partition property of radial subdivisions (disjoint
+  interiors, [HT, Proposition IV.1]), which convergence does not need; general radial and ω-subdivisions, non-exhaustive subdivisions ([HT, Example IV.4])
   and the normal simplicial algorithms of [HT, Chapter VII]; the evaluated point is any feasible point of the
   selected simplex (the LP solution of [HT] is a special case), and pieces of uncertain feasibility are outside
   the model of `BranchAndBound.lean`; the global affine form `a x + α` of the envelope on a simplex ([HT, (30)]; the

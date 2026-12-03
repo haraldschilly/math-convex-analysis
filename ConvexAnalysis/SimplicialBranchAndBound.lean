@@ -24,7 +24,8 @@ convex envelope of `f` is the affine function that interpolates `f` at the verti
 program when `D` is a polytope, is the lower bound. A cheaper bound is the least vertex value of
 `f`. This file proves that bisection is exhaustive, with the rate of [HT, Proposition IV.2][HT],
 and that both bounds are valid and consistent, so that the convergence theory of
-`ConvexAnalysis.BranchAndBound` applies.
+`ConvexAnalysis.BranchAndBound` applies. The envelope bound and its convergence need only
+continuity of `f`; concavity makes the bound computable.
 
 ## Main definitions
 
@@ -38,6 +39,7 @@ and that both bounds are valid and consistent, so that the convergence theory of
 * `ConvexAnalysis.Simplicial.envelopeBound D f V`: the infimum over the feasible part of a simplex
   of the convex envelope of `f` on the simplex ([HT, Section IV.4.5][HT], (40), and the method of
   [HT, Section VII.2][HT]).
+* `ConvexAnalysis.Simplicial.minBound f V`: the infimum of `f` on a simplex, below both bounds.
 
 ## Main statements
 
@@ -48,22 +50,28 @@ and that both bounds are valid and consistent, so that the convergence theory of
   (`ConvexAnalysis.Simplicial.diam_bisectionSet_le`).
 * `ConvexAnalysis.Simplicial.isExhaustive_bisectionSet`: **simplicial bisection is exhaustive**
   ([HT, Proposition IV.2 (ii)][HT]).
-* `ConvexAnalysis.Simplicial.isLowerBound_vertexBound`,
-  `ConvexAnalysis.Simplicial.isLowerBound_envelopeBound`,
-  `ConvexAnalysis.Simplicial.vertexBound_le_envelopeBound`: for `f` concave on the initial simplex,
-  both bounds are lower bounds, the envelope bound is the better one, and both do not decrease from
-  a simplex to its halves (`ConvexAnalysis.Simplicial.vertexBound_le_cons`,
-  `ConvexAnalysis.Simplicial.envelopeBound_le_cons`).
+* `ConvexAnalysis.Simplicial.AffineIndependent.bisectionTree`: the simplices of the tree of a
+  nondegenerate simplex are nondegenerate.
+* `ConvexAnalysis.Simplicial.isLowerBound_envelopeBound`,
+  `ConvexAnalysis.Simplicial.envelopeBound_le_cons`: for `f` bounded below on the initial simplex,
+  the envelope bound is a lower bound and does not decrease from a simplex to its halves;
+  `ConvexAnalysis.Simplicial.isLowerBound_vertexBound`,
+  `ConvexAnalysis.Simplicial.vertexBound_le_cons`,
+  `ConvexAnalysis.Simplicial.vertexBound_le_envelopeBound`: for `f` concave, the same for the
+  vertex bound, and the envelope bound is the better one.
+* `ConvexAnalysis.Simplicial.isGLB_envelopeBound`: for concave `f`, the envelope bound is the value
+  of a linear program in the barycentric coordinates.
 * `ConvexAnalysis.Simplicial.isConsistent_vertexBound`,
-  `ConvexAnalysis.Simplicial.isConsistent_envelopeBound`: for `f` also continuous, the bounds are
-  consistent (compare [HT, Proposition IV.3][HT], the cases (38) and (40)).
+  `ConvexAnalysis.Simplicial.isConsistent_envelopeBound`: for `f` continuous on the initial
+  simplex, the bounds are consistent (compare [HT, Proposition IV.3][HT], the cases (38) and (40)).
 * `ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_envelopeBound`,
   `ConvexAnalysis.Simplicial.isMinOn_of_mapClusterPt_envelopeBound`: **convergence of simplicial
-  branch and bound** for concave minimization: on every run with the envelope bound, `f` has a
-  minimizer `z` on `D`, the least bounds and the incumbent values tend to `f z`, and every cluster
-  point of the evaluated points minimizes `f` on `D`; the same for the vertex bound
-  (`ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_vertexBound`) and every bound between the
-  vertex bound and `f` (`ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_of_vertexBound_le`).
+  branch and bound**: for `f` continuous on the initial simplex, on every run with the envelope
+  bound `f` has a minimizer `z` on `D`, the least bounds and the incumbent values tend to `f z`,
+  and every cluster point of the evaluated points minimizes `f` on `D`; the same for the vertex
+  bound of a concave `f` (`ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_vertexBound`) and
+  every bound between the infimum on the simplex and `f`
+  (`ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_of_minBound_le`).
   `ConvexAnalysis.Simplicial.isRun_envelopeBound` gives the best-first run of the method.
 
 ## Implementation notes
@@ -72,8 +80,14 @@ and that both bounds are valid and consistent, so that the convergence theory of
   and the simplex is `convexHull ℝ (range V)`. The vertices need not be affinely independent: the
   tree, its subdivision property and the diameter bound hold for any `n + 1` points. Affine
   independence is needed only for the affine form of the envelope, which the bounds here do not
-  use. [HT] works with `n`-simplices in `ℝⁿ`; here `n` is the number of vertices minus one, and
-  the rate of [HT, Proposition IV.2][HT] holds in this form in any inner product space.
+  use; it is inherited along the tree. [HT] works with `n`-simplices in `ℝⁿ`; here `n` is the
+  number of vertices minus one, and the rate of [HT, Proposition IV.2][HT] holds in this form in
+  any inner product space. The tree and the bounds need only a real normed space; the inner
+  product enters through the rate (the theorem of Apollonius) and the convergence theorems.
+* The names `ConvexAnalysis.Simplicial.bisectionTree`, `ConvexAnalysis.Simplicial.bisectionSet`,
+  `ConvexAnalysis.Simplicial.isSubdivision_bisectionSet` and
+  `ConvexAnalysis.Simplicial.isExhaustive_bisectionSet` parallel those for boxes in
+  `ConvexAnalysis.Box` and `ConvexAnalysis.BranchAndBound`; the namespace distinguishes them.
 * Following `ConvexAnalysis.Box.bisectionTree`, a node is a list of choices `c : Bool`, the last
   choice first; `false` replaces the first vertex of the longest edge by the midpoint, `true` the
   second. The longest edge is chosen by `Finset.exists_max_image`; the bound does not depend on
@@ -81,14 +95,19 @@ and that both bounds are valid and consistent, so that the convergence theory of
 * The proof of the rate is the argument of [HT, Proposition IV.2][HT]: a vertex created by a
   bisection is the midpoint of an edge of length `δ`, the diameter at that step, and by the
   theorem of Apollonius it has distance at most `√3 / 2 · δ` from every point of the later
-  simplices. After `n` bisections at most one vertex is old, so a longest edge has a new endpoint.
+  simplices. Within `n` bisections, either a bisected longest edge already has a new endpoint, and
+  then the diameter has shrunk, or each bisection has replaced an old vertex, and after `n` of
+  them at most one vertex is old, so a longest edge has a new endpoint.
 * The bounds. [HT, Section VII.2][HT] (the algorithm of Horst 1976) bounds a simplex `M` by the
   minimum of the affine envelope `φ_M` over `D ∩ M`; `envelopeBound` is this infimum, defined for
   any compact `D ⊆ M₀`, convex or not. The evaluated point at a node may be any feasible point of
   its simplex (for example the solution of the linear program); the theory of
   `ConvexAnalysis.BranchAndBound` evaluates `f` at one feasible point of every selected node.
-  Consistency needs `f` continuous on `M₀`; [HT] assumes `f` concave on an open set containing
-  `M₀`, which implies it in finite dimension.
+  Consistency needs `f` continuous on `M₀`. For the vertex bound (38), [HT] assumes `f` concave on
+  an open set containing `M₀`, which gives continuity in finite dimension; for the envelope bound
+  (40), [HT] assumes `f` continuous on `M₀` and no concavity, as here
+  (`ConvexAnalysis.Simplicial.isConsistent_envelopeBound` goes through the infimum bound
+  `ConvexAnalysis.Simplicial.minBound` and `ConvexAnalysis.BranchAndBound.IsConsistent.of_le`).
 * Mathlib has no branch and bound and no simplicial subdivision (no pull request found for
   "simplicial subdivision", "longest edge bisection", "branch and bound" on 2026-12-03).
 
@@ -109,23 +128,8 @@ minimization, convex envelope, global optimization
 @[expose] public section
 
 open Set Function Filter Topology Metric
-open scoped ENNReal
 
 namespace ConvexAnalysis
-
-namespace BranchAndBound
-
-variable {X : Type*} [PseudoMetricSpace X] {ι : Type*} {D : Set X} {f : X → ℝ}
-  {S : List ι → Set X} {β β' : List ι → ℝ}
-
-/-- Lower bounds that are at least consistent bounds on the feasible nodes are consistent. -/
-theorem IsConsistent.of_le (hc : IsConsistent D f S β) (hβ' : IsLowerBound D f S β')
-    (hle : ∀ p, (S p ∩ D).Nonempty → β p ≤ β' p) : IsConsistent D f S β' := by
-  intro p y hy hd
-  exact squeeze_zero (fun n ↦ sub_nonneg.2 (hβ' _ _ (hy n)))
-    (fun n ↦ sub_le_sub_left (hle _ ⟨_, hy n⟩) _) (hc p y hy hd)
-
-end BranchAndBound
 
 namespace Simplicial
 
@@ -256,6 +260,44 @@ theorem convexHull_subset_iUnion_bisect (V : Fin (n + 1) → E) :
     refine mem_convexHull_range_iff_exists_sum_smul.2 ⟨_, hnonneg (Ne.symm hij) h, hs.trans hw1,
       ?_⟩
     simpa only [bisect, Bool.false_eq_true, ↓reduceIte, ← hi, ← hj, midpoint_comm] using hv
+
+/-- Replacing a point `V r` of an affinely independent family by the midpoint of `V r` and another
+point `V s` keeps the family affinely independent. -/
+theorem AffineIndependent.update_midpoint {V : Fin (n + 1) → E} (hV : AffineIndependent ℝ V)
+    {r s : Fin (n + 1)} (hrs : r ≠ s) :
+    AffineIndependent ℝ (update V r (midpoint ℝ (V r) (V s))) := by
+  rw [affineIndependent_iff_linearIndependent_vsub ℝ _ s] at hV ⊢
+  let w : {x // x ≠ s} → ℝˣ := fun i ↦ if (i : Fin (n + 1)) = r then Units.mk0 2⁻¹ (by norm_num)
+    else 1
+  convert hV.units_smul w using 1
+  funext i
+  simp only [Pi.smul_apply', update_of_ne hrs.symm, w]
+  split_ifs with hi
+  · rw [hi, update_self, midpoint_vsub_right, Units.smul_def, Units.val_mk0, invOf_eq_inv]
+  · rw [update_of_ne hi, one_smul]
+
+/-- The halves of a simplex with affinely independent vertices have affinely independent
+vertices ([HT, Proposition IV.1][HT], for bisection). -/
+theorem AffineIndependent.bisect {V : Fin (n + 1) → E} (hV : AffineIndependent ℝ V) (c : Bool) :
+    AffineIndependent ℝ (bisect V c) := by
+  unfold Simplicial.bisect
+  set i := (longestEdge V).1
+  set j := (longestEdge V).2
+  by_cases hij : i = j
+  · rw [← hij, midpoint_self]
+    cases c <;> simpa using hV
+  cases c
+  · exact AffineIndependent.update_midpoint hV hij
+  · simpa [midpoint_comm] using AffineIndependent.update_midpoint hV (Ne.symm hij)
+
+/-- All simplices of the bisection tree of a simplex with affinely independent vertices have
+affinely independent vertices, so their convex envelopes are affine interpolations
+(`ConvexAnalysis.convexEnvelope_convexHull_sum_smul`). -/
+theorem AffineIndependent.bisectionTree {V : Fin (n + 1) → E} (hV : AffineIndependent ℝ V)
+    (p : List Bool) : AffineIndependent ℝ (bisectionTree V p) := by
+  induction p with
+  | nil => exact hV
+  | cons c p ih => exact AffineIndependent.bisect ih c
 
 /-- The bisection tree is a subdivision tree of every set `D` in the initial simplex. -/
 theorem isSubdivision_bisectionSet {V : Fin (n + 1) → E} {D : Set E}
@@ -419,6 +461,14 @@ theorem diam_bisectionTree_append_le (V : Fin (n + 1) → E) {t : List Bool} (p 
   rw [bisectionTree_append]
   exact diam_bisectionTree_le_of_length _ (by simp; omega)
 
+/-- **Diameter bound for simplicial bisection** ([HT, Proposition IV.2 (i)][HT]) for the simplices
+of the tree. -/
+theorem diam_bisectionSet_append_le (V : Fin (n + 1) → E) {t : List Bool} (p : List Bool)
+    (ht : n ≤ t.length) :
+    diam (bisectionSet V (t ++ p)) ≤ √3 / 2 * diam (bisectionSet V p) := by
+  rw [diam_bisectionSet, diam_bisectionSet]
+  exact diam_bisectionTree_append_le V p ht
+
 /-- **Rate of simplicial bisection**: the simplices at depth `k` of the bisection tree of a
 simplex with `n + 1` vertices have diameter at most `(√3 / 2) ^ (k / n)` times the diameter of the
 initial simplex (for `n = 0`, `k / n = 0`). -/
@@ -484,23 +534,33 @@ theorem isExhaustive_bisectionSet (V : Fin (n + 1) → E) : IsExhaustive (bisect
 
 end Exhaustive
 
-/-! ### Simplicial branch and bound for concave minimization -/
+/-! ### Lower bounds -/
 
-section BranchAndBound
+section Bounds
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
   {V : Fin (n + 1) → E} {D : Set E} {f : E → ℝ} {p : List Bool} {y : E}
 
 /-- The **vertex bound** ([HT, Section IV.4.2][HT], (15) and (38)): the least value of `f` at the
-vertices of the simplex of the node `p`. -/
+vertices of the simplex of the node `p`. It is a lower bound for concave `f`. -/
 noncomputable def vertexBound (f : E → ℝ) (V : Fin (n + 1) → E) (p : List Bool) : ℝ :=
   Finset.univ.inf' Finset.univ_nonempty fun k ↦ f (bisectionTree V p k)
+
+/-- The infimum of `f` on the simplex of the node `p`, the exact (and in general not computable)
+lower bound; every bound used here lies between it and `f`. -/
+noncomputable def minBound (f : E → ℝ) (V : Fin (n + 1) → E) (p : List Bool) : ℝ :=
+  sInf (f '' bisectionSet V p)
 
 /-- The **convex envelope bound** ([HT, Section IV.4.5][HT], (40); the bound of the simplicial
 algorithm of [HT, Section VII.2][HT]): the infimum, over the feasible part `M ∩ D` of the simplex
 `M` of the node `p`, of the convex envelope of `f` on `M`. For concave `f` the envelope is the
 affine interpolation of the vertex values (`ConvexAnalysis.convexEnvelope_convexHull_sum_smul`),
-so for a polytope `D` the bound is the value of a linear program. -/
+and the bound is the value of the linear program of `ConvexAnalysis.Simplicial.isGLB_envelopeBound`
+when `D` is a polytope. On a node without a feasible point the bound is the junk value
+`sInf ∅ = 0`; this is harmless, since a run selects only nodes with a feasible point, the pruned
+best-first run deletes the others, and the lower bound and consistency conditions of
+`ConvexAnalysis.BranchAndBound` concern feasible points only. The case of [HT] in which the
+feasibility of a simplex is uncertain is outside this model. -/
 noncomputable def envelopeBound (D : Set E) (f : E → ℝ) (V : Fin (n + 1) → E) (p : List Bool) :
     ℝ :=
   sInf (convexEnvelope (bisectionSet V p) f '' (bisectionSet V p ∩ D))
@@ -513,181 +573,269 @@ theorem vertexBound_le (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
     ).exists_le_of_mem_convexHull (subset_convexHull ℝ _) hy
   exact (Finset.inf'_le _ (Finset.mem_univ k)).trans hk
 
-/-- The vertex bound is a valid lower bound ([HT, Section IV.4.2][HT]). -/
+/-- The vertex bound is a valid lower bound for concave `f` ([HT, Section IV.4.2][HT]). -/
 theorem isLowerBound_vertexBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) :
     IsLowerBound D f (bisectionSet V) (vertexBound f V) :=
   fun _ _ hy ↦ vertexBound_le hf hy.1
 
-/-- The vertex bound does not decrease from a simplex to its halves. -/
+/-- The vertex bound of a concave function does not decrease from a simplex to its halves. -/
 theorem vertexBound_le_cons (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) (c : Bool) :
     vertexBound f V p ≤ vertexBound f V (c :: p) :=
   Finset.le_inf' _ _ fun k _ ↦ vertexBound_le hf
     (bisectionSet_append_subset V [c] p (subset_convexHull ℝ _ (mem_range_self k)))
 
-/-- The vertex bound lies below the convex envelope on the simplex. -/
+/-- The vertex bound of a concave function lies below its convex envelope on the simplex. -/
 theorem vertexBound_le_convexEnvelope (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
     (hy : y ∈ bisectionSet V p) : vertexBound f V p ≤ convexEnvelope (bisectionSet V p) f y :=
   le_convexEnvelope (g := fun _ ↦ vertexBound f V p)
     (const_mem_convexMinorants (convex_convexHull ℝ _) fun _ hz ↦ vertexBound_le hf hz) hy
 
-/-- On a node with a feasible point, the convex envelope bound is at least the vertex bound. -/
+/-- `f` is bounded below on the simplex of every node if it is on the initial simplex. -/
+theorem bddBelow_image_bisectionSet (hb : BddBelow (f '' convexHull ℝ (range V))) :
+    BddBelow (f '' bisectionSet V p) :=
+  hb.mono (image_mono (bisectionSet_subset V p))
+
+/-- The infimum of `f` on the simplex is a lower bound of `f` there. -/
+theorem minBound_le (hb : BddBelow (f '' convexHull ℝ (range V))) (hy : y ∈ bisectionSet V p) :
+    minBound f V p ≤ f y :=
+  csInf_le (bddBelow_image_bisectionSet hb) ⟨y, hy, rfl⟩
+
+/-- The infimum of `f` on the simplex is a valid lower bound. -/
+theorem isLowerBound_minBound (hb : BddBelow (f '' convexHull ℝ (range V))) :
+    IsLowerBound D f (bisectionSet V) (minBound f V) :=
+  fun _ _ hy ↦ minBound_le hb hy.1
+
+/-- The infimum of `f` on the simplex is at most the vertex bound. -/
+theorem minBound_le_vertexBound (hb : BddBelow (f '' convexHull ℝ (range V))) :
+    minBound f V p ≤ vertexBound f V p := by
+  obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
+    fun i ↦ f (bisectionTree V p i)
+  rw [vertexBound, hk]
+  exact minBound_le hb (subset_convexHull ℝ _ (mem_range_self k))
+
+/-- The infimum of `f` on the simplex lies below the convex envelope on the simplex. -/
+theorem minBound_le_convexEnvelope (hb : BddBelow (f '' convexHull ℝ (range V)))
+    (hy : y ∈ bisectionSet V p) : minBound f V p ≤ convexEnvelope (bisectionSet V p) f y :=
+  le_convexEnvelope (g := fun _ ↦ minBound f V p)
+    (const_mem_convexMinorants (convex_convexHull ℝ _) fun _ hz ↦ minBound_le hb hz) hy
+
+/-- The convex envelope bound is at most the envelope at every feasible point of the node. -/
+theorem envelopeBound_le_convexEnvelope (hb : BddBelow (f '' convexHull ℝ (range V)))
+    (hy : y ∈ bisectionSet V p ∩ D) :
+    envelopeBound D f V p ≤ convexEnvelope (bisectionSet V p) f y :=
+  csInf_le ⟨minBound f V p, by
+    rintro _ ⟨z, hz, rfl⟩
+    exact minBound_le_convexEnvelope hb hz.1⟩ ⟨y, hy, rfl⟩
+
+/-- The convex envelope bound is a valid lower bound for every `f` bounded below on the initial
+simplex ([HT, Section IV.4.3][HT]); no concavity is needed. -/
+theorem isLowerBound_envelopeBound (hb : BddBelow (f '' convexHull ℝ (range V))) :
+    IsLowerBound D f (bisectionSet V) (envelopeBound D f V) :=
+  fun _ _ hy ↦ (envelopeBound_le_convexEnvelope hb hy).trans
+    (convexEnvelope_le (convex_convexHull ℝ _) (bddBelow_image_bisectionSet hb) hy.1)
+
+/-- On a node with a feasible point, the convex envelope bound is at least the infimum of `f` on
+the simplex. -/
+theorem minBound_le_envelopeBound (hb : BddBelow (f '' convexHull ℝ (range V)))
+    (hne : (bisectionSet V p ∩ D).Nonempty) : minBound f V p ≤ envelopeBound D f V p :=
+  le_csInf (hne.image _) (by
+    rintro _ ⟨z, hz, rfl⟩
+    exact minBound_le_convexEnvelope hb hz.1)
+
+/-- For concave `f`, on a node with a feasible point, the convex envelope bound is at least the
+vertex bound. -/
 theorem vertexBound_le_envelopeBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
     (hne : (bisectionSet V p ∩ D).Nonempty) : vertexBound f V p ≤ envelopeBound D f V p :=
   le_csInf (hne.image _) (by
     rintro _ ⟨z, hz, rfl⟩
     exact vertexBound_le_convexEnvelope hf hz.1)
 
-/-- The convex envelope bound is at most the envelope at every feasible point of the node. -/
-theorem envelopeBound_le_convexEnvelope (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
-    (hy : y ∈ bisectionSet V p ∩ D) :
-    envelopeBound D f V p ≤ convexEnvelope (bisectionSet V p) f y :=
-  csInf_le ⟨vertexBound f V p, by
-    rintro _ ⟨z, hz, rfl⟩
-    exact vertexBound_le_convexEnvelope hf hz.1⟩ ⟨y, hy, rfl⟩
-
-/-- `f` is bounded below on the simplex of every node. -/
-private theorem bddBelow_image_bisectionSet (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) :
-    BddBelow (f '' bisectionSet V p) :=
-  ⟨vertexBound f V p, by
-    rintro _ ⟨z, hz, rfl⟩
-    exact vertexBound_le hf hz⟩
-
-/-- The convex envelope bound is a valid lower bound ([HT, Section IV.4.3][HT]). -/
-theorem isLowerBound_envelopeBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) :
-    IsLowerBound D f (bisectionSet V) (envelopeBound D f V) :=
-  fun _ _ hy ↦ (envelopeBound_le_convexEnvelope hf hy).trans
-    (convexEnvelope_le (convex_convexHull ℝ _) (bddBelow_image_bisectionSet hf) hy.1)
+/-- **The convex envelope bound as a linear program** ([HT, Section VII.2][HT]): for `f` concave
+on the initial simplex and a node with a feasible point, the envelope bound is the infimum of
+`∑ i, w i * f (vᵢ)` over the weights `w ≥ 0`, `∑ i, w i = 1`, whose point `∑ i, w i • vᵢ` lies in
+`D`, where `vᵢ` are the vertices of the simplex of the node. For a polytope `D` this is a linear
+program in `w`. -/
+theorem isGLB_envelopeBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
+    (hne : (bisectionSet V p ∩ D).Nonempty) :
+    IsGLB ((fun w : Fin (n + 1) → ℝ ↦ ∑ i, w i * f (bisectionTree V p i)) ''
+      {w | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∑ i, w i • bisectionTree V p i ∈ D})
+      (envelopeBound D f V p) := by
+  have hfp : ConcaveOn ℝ (bisectionSet V p) f :=
+    hf.subset (bisectionSet_subset V p) (convex_convexHull ℝ _)
+  have hb : BddBelow (f '' convexHull ℝ (range V)) := ConcaveOn.bddBelow_image_convexHull_range hf
+  refine ⟨?_, fun c hc ↦ le_csInf (hne.image _) ?_⟩
+  · rintro _ ⟨w, ⟨hw0, hw1, hwD⟩, rfl⟩
+    have hx : ∑ i, w i • bisectionTree V p i ∈ bisectionSet V p :=
+      mem_convexHull_range_iff_exists_sum_smul.2 ⟨w, hw0, hw1, rfl⟩
+    exact (envelopeBound_le_convexEnvelope hb ⟨hx, hwD⟩).trans
+      ((isGLB_convexEnvelope_convexHull hfp hx).1 ⟨w, ⟨hw0, hw1, rfl⟩, rfl⟩)
+  · rintro _ ⟨x, ⟨hxS, hxD⟩, rfl⟩
+    refine (isGLB_convexEnvelope_convexHull hfp hxS).2 ?_
+    rintro _ ⟨w, ⟨hw0, hw1, hwx⟩, rfl⟩
+    exact hc ⟨w, ⟨hw0, hw1, hwx ▸ hxD⟩, rfl⟩
 
 /-- The convex envelope bound does not decrease from a simplex to a half with a feasible point
-(the monotonicity of [HT, Section VII.2.1][HT]). -/
-theorem envelopeBound_le_cons (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) {c : Bool}
+(the monotonicity of [HT, Section VII.2.1][HT]); no concavity is needed. -/
+theorem envelopeBound_le_cons (hb : BddBelow (f '' convexHull ℝ (range V))) {c : Bool}
     (hne : (bisectionSet V (c :: p) ∩ D).Nonempty) :
     envelopeBound D f V p ≤ envelopeBound D f V (c :: p) := by
   have hsub : bisectionSet V (c :: p) ⊆ bisectionSet V p := by
     simpa using bisectionSet_append_subset V [c] p
   refine le_csInf (hne.image _) ?_
   rintro _ ⟨z, hz, rfl⟩
-  exact (envelopeBound_le_convexEnvelope hf ⟨hsub hz.1, hz.2⟩).trans
+  exact (envelopeBound_le_convexEnvelope hb ⟨hsub hz.1, hz.2⟩).trans
     (convexEnvelope_le_convexEnvelope_of_subset (convex_convexHull ℝ _)
-      (bddBelow_image_bisectionSet hf) (convex_convexHull ℝ _) hsub hz.1)
+      (bddBelow_image_bisectionSet hb) (convex_convexHull ℝ _) hsub hz.1)
 
-/-- **Consistency of the vertex bound** (compare [HT, Proposition IV.3][HT], case (38)): for `f`
-concave and continuous on the initial simplex, the gap between `f` and the vertex bound tends to
-`0` along every sequence of nodes whose simplices shrink. -/
-theorem isConsistent_vertexBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
-    (hc : ContinuousOn f (convexHull ℝ (range V))) :
-    IsConsistent D f (bisectionSet V) (vertexBound f V) := by
-  intro q z hz hd
+/-- `f` continuous on the initial simplex is bounded below there. -/
+theorem bddBelow_of_continuousOn (hc : ContinuousOn f (convexHull ℝ (range V))) :
+    BddBelow (f '' convexHull ℝ (range V)) :=
+  ((finite_range V).isCompact_convexHull ℝ).bddBelow_image hc
+
+/-- For `f` uniformly continuous on the initial simplex, the values at two points of the simplex
+of a node are close when the simplex is small. -/
+private theorem eventually_abs_sub_lt (hc : ContinuousOn f (convexHull ℝ (range V)))
+    {q : ℕ → List Bool} (hd : Tendsto (fun k ↦ ediam (bisectionSet V (q k))) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∀ᶠ k in atTop, ∀ y ∈ bisectionSet V (q k),
+      ∀ z ∈ bisectionSet V (q k), |f y - f z| < ε := by
   have huc := ((finite_range V).isCompact_convexHull ℝ).uniformContinuousOn_of_continuous hc
   rw [Metric.uniformContinuousOn_iff] at huc
-  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦
-    ha.trans_le (sub_nonneg.2 (vertexBound_le hf (hz k).1)), fun ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hδε⟩ := huc ε hε
-  filter_upwards [hd.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with k hk
+  filter_upwards [hd.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with k hk y hy z hz
+  have hdist : dist y z < δ := edist_lt_ofReal.1 ((edist_le_ediam_of_mem hy hz).trans_lt hk)
+  exact Real.dist_eq _ _ ▸ hδε _ (bisectionSet_subset V _ hy) _ (bisectionSet_subset V _ hz) hdist
+
+/-- **Consistency of the vertex bound** (compare [HT, Proposition IV.3][HT], case (38)): for `f`
+continuous on the initial simplex, the gap between `f` and the vertex bound tends to `0` along
+every sequence of nodes whose simplices shrink. No concavity is needed. -/
+theorem isConsistent_vertexBound (hc : ContinuousOn f (convexHull ℝ (range V))) :
+    IsConsistent D f (bisectionSet V) (vertexBound f V) := by
+  intro q z hz hd
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_abs_sub_lt hc hd hε)
+  refine ⟨N, fun k hk ↦ ?_⟩
   obtain ⟨m, -, hm⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
     fun i ↦ f (bisectionTree V (q k) i)
-  have hvm : bisectionTree V (q k) m ∈ bisectionSet V (q k) :=
-    subset_convexHull ℝ _ (mem_range_self m)
-  have hdist : dist (z k) (bisectionTree V (q k) m) < δ :=
-    edist_lt_ofReal.1 ((edist_le_ediam_of_mem (hz k).1 hvm).trans_lt hk)
-  have := hδε _ (bisectionSet_subset V _ (hz k).1) _ (bisectionSet_subset V _ hvm) hdist
-  rw [vertexBound, hm]
-  exact (le_abs_self _).trans_lt (Real.dist_eq _ _ ▸ this)
+  rw [Real.dist_eq, sub_zero, vertexBound, hm]
+  exact hN k hk _ (hz k).1 _ (subset_convexHull ℝ _ (mem_range_self m))
 
-/-- **Consistency of the convex envelope bound** (compare [HT, Proposition IV.3][HT],
-case (40)). -/
-theorem isConsistent_envelopeBound (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
-    (hc : ContinuousOn f (convexHull ℝ (range V))) :
+/-- **Consistency of the infimum bound**: for `f` continuous on the initial simplex, the gap
+between `f` and its infimum on the simplex tends to `0` as the simplices shrink. -/
+theorem isConsistent_minBound (hc : ContinuousOn f (convexHull ℝ (range V))) :
+    IsConsistent D f (bisectionSet V) (minBound f V) := by
+  have hb := bddBelow_of_continuousOn hc
+  intro q z hz hd
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦
+    ha.trans_le (sub_nonneg.2 (minBound_le hb (hz k).1)), fun ε hε ↦ ?_⟩
+  filter_upwards [eventually_abs_sub_lt hc hd (half_pos hε)] with k hk
+  have : f (z k) - ε / 2 ≤ minBound f V (q k) := le_csInf ⟨_, z k, (hz k).1, rfl⟩ (by
+    rintro _ ⟨w, hw, rfl⟩
+    linarith [(abs_lt.1 (hk _ (hz k).1 w hw)).2])
+  linarith
+
+/-- **Consistency of the convex envelope bound** ([HT, Proposition IV.3][HT], case (40)): for `f`
+continuous on the initial simplex; no concavity is needed. -/
+theorem isConsistent_envelopeBound (hc : ContinuousOn f (convexHull ℝ (range V))) :
     IsConsistent D f (bisectionSet V) (envelopeBound D f V) :=
-  (isConsistent_vertexBound hf hc).of_le (isLowerBound_envelopeBound hf)
-    fun _ hne ↦ vertexBound_le_envelopeBound hf hne
+  (isConsistent_minBound hc).of_le (isLowerBound_envelopeBound (bddBelow_of_continuousOn hc))
+    fun _ hne ↦ minBound_le_envelopeBound (bddBelow_of_continuousOn hc) hne
 
 variable {β : List Bool → ℝ} {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → E}
 
-/-- **Convergence of simplicial branch and bound** for concave minimization, for every lower bound
-`β` at least the vertex bound: if `f` is concave and continuous on the initial simplex and `D` is
-a closed subset of it, then on every run `f` has a minimizer `z` on `D`, and the least bounds
-and the incumbent values tend to `f z`. -/
-theorem exists_isMinOn_and_tendsto_of_vertexBound_le (h : IsRun D f (bisectionSet V) β P sel x)
+/-- On a run with the convex envelope bound, the least bounds increase. -/
+theorem monotone_envelopeBound_sel (h : IsRun D f (bisectionSet V) (envelopeBound D f V) P sel x)
+    (hb : BddBelow (f '' convexHull ℝ (range V))) :
+    Monotone fun k ↦ envelopeBound D f V (sel k) :=
+  h.monotone_bound fun _ _ hne ↦ envelopeBound_le_cons hb hne
+
+/-- The **simplicial branch and bound method** with the convex envelope bound: the best-first run
+that deletes by bound and by infeasibility (`ConvexAnalysis.BranchAndBound.bestFirstPrunedNode`)
+is a branch and bound run, for a nonempty `D` in the initial simplex, `f` bounded below there,
+and any choice `pt p` of a feasible point of every node that has one. -/
+theorem isRun_envelopeBound (hD : D ⊆ convexHull ℝ (range V)) (hne : D.Nonempty)
+    (hb : BddBelow (f '' convexHull ℝ (range V))) {pt : List Bool → E}
+    (hpt : ∀ p, (bisectionSet V p ∩ D).Nonempty → pt p ∈ bisectionSet V p ∩ D) :
+    IsRun D f (bisectionSet V) (envelopeBound D f V)
+      (bestFirstPrunedPartition D f (bisectionSet V) (envelopeBound D f V) pt)
+      (bestFirstPrunedNode D f (bisectionSet V) (envelopeBound D f V) pt)
+      fun k ↦ pt (bestFirstPrunedNode D f (bisectionSet V) (envelopeBound D f V) pt k) :=
+  isRun_bestFirstPruned (isSubdivision_bisectionSet hD) (isLowerBound_envelopeBound hb) hne hpt
+
+end Bounds
+
+/-! ### Convergence of simplicial branch and bound -/
+
+section Convergence
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+  {V : Fin (n + 1) → E} {D : Set E} {f : E → ℝ}
+  {β : List Bool → ℝ} {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → E}
+
+/-- **Convergence of simplicial branch and bound**, for every lower bound `β` at least the
+infimum of `f` on the simplex (`ConvexAnalysis.Simplicial.minBound`): if `f` is continuous on the
+initial simplex and `D` is a closed subset of it, then on every run `f` has a minimizer `z` on
+`D`, and the least bounds and the incumbent values tend to `f z`. -/
+theorem exists_isMinOn_and_tendsto_of_minBound_le (h : IsRun D f (bisectionSet V) β P sel x)
     (hD : D ⊆ convexHull ℝ (range V)) (hDc : IsClosed D)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) (hc : ContinuousOn f (convexHull ℝ (range V)))
-    (hβ : IsLowerBound D f (bisectionSet V) β)
-    (hle : ∀ p, (bisectionSet V p ∩ D).Nonempty → vertexBound f V p ≤ β p) :
+    (hc : ContinuousOn f (convexHull ℝ (range V))) (hβ : IsLowerBound D f (bisectionSet V) β)
+    (hle : ∀ p, (bisectionSet V p ∩ D).Nonempty → minBound f V p ≤ β p) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) ∧
       Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
   h.exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hD) (isExhaustive_bisectionSet V) hβ
-    ((isConsistent_vertexBound hf hc).of_le hβ hle)
+    ((isConsistent_minBound hc).of_le hβ hle)
     (((finite_range V).isCompact_convexHull ℝ).of_isClosed_subset hDc hD)
     (hc.mono hD).lowerSemicontinuousOn
 
 /-- Every cluster point of the points evaluated by simplicial branch and bound minimizes `f` on
-`D`, for every lower bound at least the vertex bound (compare [HT, Corollary IV.5][HT]). -/
-theorem isMinOn_of_mapClusterPt_of_vertexBound_le (h : IsRun D f (bisectionSet V) β P sel x)
+`D`, for every lower bound at least the infimum of `f` on the simplex (compare
+[HT, Corollary IV.5][HT]). -/
+theorem isMinOn_of_mapClusterPt_of_minBound_le (h : IsRun D f (bisectionSet V) β P sel x)
     (hD : D ⊆ convexHull ℝ (range V)) (hDc : IsClosed D)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) (hc : ContinuousOn f (convexHull ℝ (range V)))
-    (hβ : IsLowerBound D f (bisectionSet V) β)
-    (hle : ∀ p, (bisectionSet V p ∩ D).Nonempty → vertexBound f V p ≤ β p) {z : E}
+    (hc : ContinuousOn f (convexHull ℝ (range V))) (hβ : IsLowerBound D f (bisectionSet V) β)
+    (hle : ∀ p, (bisectionSet V p ∩ D).Nonempty → minBound f V p ≤ β p) {z : E}
     (hz : MapClusterPt z atTop x) : z ∈ D ∧ IsMinOn f D z :=
   h.isMinOn_of_mapClusterPt (isSubdivision_bisectionSet hD) (isExhaustive_bisectionSet V) hβ
-    ((isConsistent_vertexBound hf hc).of_le hβ hle) hDc (hc.mono hD).lowerSemicontinuousOn hz
+    ((isConsistent_minBound hc).of_le hβ hle) hDc (hc.mono hD).lowerSemicontinuousOn hz
 
-/-- **Convergence of simplicial branch and bound with the vertex bound**. -/
+/-- **Convergence of simplicial branch and bound with the vertex bound** for `f` concave and
+continuous on the initial simplex. -/
 theorem exists_isMinOn_and_tendsto_vertexBound
     (h : IsRun D f (bisectionSet V) (vertexBound f V) P sel x) (hD : D ⊆ convexHull ℝ (range V))
     (hDc : IsClosed D) (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
     (hc : ContinuousOn f (convexHull ℝ (range V))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ vertexBound f V (sel k)) atTop (𝓝 (f z)) ∧
       Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
-  exists_isMinOn_and_tendsto_of_vertexBound_le h hD hDc hf hc (isLowerBound_vertexBound hf)
-    fun _ _ ↦ le_rfl
+  exists_isMinOn_and_tendsto_of_minBound_le h hD hDc hc (isLowerBound_vertexBound hf)
+    fun _ _ ↦ minBound_le_vertexBound (bddBelow_of_continuousOn hc)
 
-/-- **Convergence of simplicial branch and bound** for concave minimization with the convex
-envelope bound, the algorithm of Horst ([HT, Section VII.2][HT]): if `f` is concave and
-continuous on the initial simplex and `D` is a closed subset of it, then on every run `f` has a
-minimizer `z` on `D`, and the least bounds and the incumbent values tend to `f z`. -/
+/-- **Convergence of simplicial branch and bound** with the convex envelope bound, the algorithm
+of Horst ([HT, Section VII.2][HT]): if `f` is continuous on the initial simplex and `D` is a
+closed subset of it, then on every run `f` has a minimizer `z` on `D`, and the least bounds and
+the incumbent values tend to `f z`. Concavity is not needed for convergence (as in case (40) of
+[HT, Proposition IV.3][HT]); it makes the envelope affine on each simplex, so that the bound is
+computable (`ConvexAnalysis.Simplicial.isGLB_envelopeBound`). -/
 theorem exists_isMinOn_and_tendsto_envelopeBound
     (h : IsRun D f (bisectionSet V) (envelopeBound D f V) P sel x)
     (hD : D ⊆ convexHull ℝ (range V)) (hDc : IsClosed D)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) (hc : ContinuousOn f (convexHull ℝ (range V))) :
+    (hc : ContinuousOn f (convexHull ℝ (range V))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ envelopeBound D f V (sel k)) atTop (𝓝 (f z)) ∧
       Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
-  exists_isMinOn_and_tendsto_of_vertexBound_le h hD hDc hf hc (isLowerBound_envelopeBound hf)
-    fun _ hne ↦ vertexBound_le_envelopeBound hf hne
+  exists_isMinOn_and_tendsto_of_minBound_le h hD hDc hc
+    (isLowerBound_envelopeBound (bddBelow_of_continuousOn hc))
+    fun _ hne ↦ minBound_le_envelopeBound (bddBelow_of_continuousOn hc) hne
 
 /-- Every cluster point of the points evaluated by simplicial branch and bound with the convex
 envelope bound minimizes `f` on `D` (compare [HT, Corollary IV.5][HT]). -/
 theorem isMinOn_of_mapClusterPt_envelopeBound
     (h : IsRun D f (bisectionSet V) (envelopeBound D f V) P sel x)
     (hD : D ⊆ convexHull ℝ (range V)) (hDc : IsClosed D)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) (hc : ContinuousOn f (convexHull ℝ (range V)))
-    {z : E} (hz : MapClusterPt z atTop x) : z ∈ D ∧ IsMinOn f D z :=
-  isMinOn_of_mapClusterPt_of_vertexBound_le h hD hDc hf hc (isLowerBound_envelopeBound hf)
-    (fun _ hne ↦ vertexBound_le_envelopeBound hf hne) hz
+    (hc : ContinuousOn f (convexHull ℝ (range V))) {z : E} (hz : MapClusterPt z atTop x) :
+    z ∈ D ∧ IsMinOn f D z :=
+  isMinOn_of_mapClusterPt_of_minBound_le h hD hDc hc
+    (isLowerBound_envelopeBound (bddBelow_of_continuousOn hc))
+    (fun _ hne ↦ minBound_le_envelopeBound (bddBelow_of_continuousOn hc) hne) hz
 
-/-- On a run with the convex envelope bound, the least bounds increase. -/
-theorem monotone_envelopeBound_sel (h : IsRun D f (bisectionSet V) (envelopeBound D f V) P sel x)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) :
-    Monotone fun k ↦ envelopeBound D f V (sel k) := by
-  refine monotone_nat_of_le_succ fun k ↦ ?_
-  rcases mem_candidates.1 (h.part_succ_subset k (h.sel_mem (k + 1))) with ⟨-, hq⟩ | ⟨c, hc⟩
-  · exact h.le_of_mem k _ hq
-  · rw [hc]
-    exact envelopeBound_le_cons hf ⟨x (k + 1), hc ▸ h.point_mem (k + 1)⟩
-
-/-- The **simplicial branch and bound method** with the convex envelope bound: the best-first run
-that deletes by bound and by infeasibility (`ConvexAnalysis.BranchAndBound.bestFirstPrunedNode`)
-is a branch and bound run, for a nonempty `D` in the initial simplex and any choice `pt p` of a
-feasible point of every node that has one. -/
-theorem isRun_envelopeBound (hD : D ⊆ convexHull ℝ (range V)) (hne : D.Nonempty)
-    (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f) {pt : List Bool → E}
-    (hpt : ∀ p, (bisectionSet V p ∩ D).Nonempty → pt p ∈ bisectionSet V p ∩ D) :
-    IsRun D f (bisectionSet V) (envelopeBound D f V)
-      (bestFirstPrunedPartition D f (bisectionSet V) (envelopeBound D f V) pt)
-      (bestFirstPrunedNode D f (bisectionSet V) (envelopeBound D f V) pt)
-      fun k ↦ pt (bestFirstPrunedNode D f (bisectionSet V) (envelopeBound D f V) pt k) :=
-  isRun_bestFirstPruned (isSubdivision_bisectionSet hD) (isLowerBound_envelopeBound hf) hne hpt
-
-end BranchAndBound
+end Convergence
 
 end Simplicial
 

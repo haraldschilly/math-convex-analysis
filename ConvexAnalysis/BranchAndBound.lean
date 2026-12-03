@@ -184,10 +184,13 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   later step where the piece is selected, and since the incumbent decreases, the condition here is
   at most as strong (compare [HT, Definition IV.4][HT] and [HT, Remark IV.3 (i)][HT]). Bounds that
   do not decrease from a node to its children are the requirement of Step k.4 of
-  [HT, Section IV.1][HT]. `ConvexAnalysis.BranchAndBound.IsConsistent` asks for the gap to vanish
+  [HT, Section IV.1][HT]; it is asked only for children with a feasible point, since the others
+  are never selected. `ConvexAnalysis.BranchAndBound.IsConsistent` asks for the gap to vanish
   along every sequence of nodes whose extended diameters tend to `0`; the Lipschitz bound and
   inclusion functions satisfy it with a gap at most `K · diam`
-  (`ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent`). With an exhaustive subdivision, the
+  (`ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent`), and every lower bound above a
+  consistent one is consistent (`ConvexAnalysis.BranchAndBound.IsConsistent.of_le`, the remark of
+  [HT, Section IV.4.5][HT]). With an exhaustive subdivision, the
   values at all evaluated points converge, and every cluster point of them is a minimizer.
   `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths` constrains the bounds along nested sequences
   only; it is a run-independent sufficient condition for
@@ -525,15 +528,15 @@ theorem exists_nested_sel (h : IsRun D f S β P sel x) :
   choose s hs using hmem
   exact ⟨s, fun n ↦ by rw [hs, hs]; exact hpath n⟩
 
-/-- If the bounds do not decrease from a node to its children, then the bounds of the selected
-nodes increase. -/
+/-- If the bounds do not decrease from a node to its children with a feasible point, then the
+bounds of the selected nodes increase. -/
 theorem monotone_bound (h : IsRun D f S β P sel x)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) : Monotone fun k ↦ β (sel k) := by
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) : Monotone fun k ↦ β (sel k) := by
   refine monotone_nat_of_le_succ fun k ↦ ?_
   rcases mem_candidates.1 (h.part_succ_subset k (h.sel_mem (k + 1))) with ⟨-, hq⟩ | ⟨i, hi⟩
   · exact h.le_of_mem k _ hq
   · rw [hi]
-    exact hmono _ i
+    exact hmono _ i ⟨x (k + 1), hi ▸ h.point_mem (k + 1)⟩
 
 end IsRun
 
@@ -840,6 +843,17 @@ theorem IsLowerBound.isConsistent {D : Set X} {f : X → ℝ} {S : List ι → S
     (Eventually.of_forall fun n ↦ sub_nonneg.2 (hβ _ _ (hy n)))
     (hb.mono fun n hn ↦ h _ hn _ (hy n))
 
+/-- Lower bounds that are at least consistent lower bounds on the nodes with a feasible point are
+consistent: the gap `f y - β' p` lies between `0` and `f y - β p`. This is the remark of
+[HT, Section IV.4.5][HT] that a strongly consistent bound `β` may be replaced by any bound `β'`
+with `β ≤ β' ≤ f`. -/
+theorem IsConsistent.of_le {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β β' : List ι → ℝ}
+    (hc : IsConsistent D f S β) (hβ' : IsLowerBound D f S β')
+    (hle : ∀ p, (S p ∩ D).Nonempty → β p ≤ β' p) : IsConsistent D f S β' := by
+  intro p y hy hd
+  exact squeeze_zero (fun n ↦ sub_nonneg.2 (hβ' _ _ (hy n)))
+    (fun n ↦ sub_le_sub_left (hle _ ⟨_, hy n⟩) _) (hc p y hy hd)
+
 /-- **Interval branch and bound**: an inclusion function, which encloses the values of `f` on the
 feasible part of each node in an interval `[lo p, hi p]`, of width at most `ω (diam (S p))` on
 bounded nodes, with `ω t → 0` as `t → 0`, gives consistent lower bounds `lo`. This is the setting
@@ -951,7 +965,7 @@ monotonicity of Step k.4 of [HT, Section IV.1][HT]), then the bounds of the sele
 increase to the infimum `m` of `f` on `D`. The subdivision need not be exhaustive. -/
 theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) (hm : IsGLB (f '' D) m) :
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) (hm : IsGLB (f '' D) m) :
     Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m) := by
   have hbm := h.bound_le_of_isGLB hS hβ hm
   have hbdd : BddAbove (range fun k ↦ β (sel k)) := ⟨m, forall_mem_range.2 hbm⟩
@@ -983,7 +997,7 @@ theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P s
 do not decrease from a node to its children; a consequence of [HT, Theorem IV.3][HT]. -/
 theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε := by
   have hm := h.isGLB_csInf_image hS hβ
   have := (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm).sub
@@ -1202,7 +1216,7 @@ exhaustive subdivision, if they do not decrease from a node to its children: the
 selected nodes increase to the infimum `m` of `f` on `D`. -/
 theorem tendsto_bound_of_isConsistentOnPaths (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
-    (hc : IsConsistentOnPaths D f S β) (hmono : ∀ p i, β p ≤ β (i :: p))
+    (hc : IsConsistentOnPaths D f S β) (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
     (hm : IsGLB (f '' D) m) : Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m) :=
   h.tendsto_bound_of_isConsistentRun hS hβ (hc.isConsistentRun h hS hex hβ) hmono hm
 
@@ -1220,7 +1234,7 @@ stopping test `incumbent - bound ≤ ε` holds from some step on. -/
 theorem eventually_incumbent_sub_bound_le_of_isConsistentOnPaths
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) (hc : IsConsistentOnPaths D f S β)
-    (hmono : ∀ p i, β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε :=
   h.eventually_incumbent_sub_bound_le_of_isConsistentRun hS hβ
     (hc.isConsistentRun h hS hex hβ) hmono hε
@@ -1616,7 +1630,7 @@ theorem isRun_lipschitz (hab : a ≤ b) :
 /-- The lower bounds of the Lipschitz method increase. -/
 theorem monotone_lipschitzBound_lipschitzNode (hab : a ≤ b) :
     Monotone fun k ↦ lipschitzBound f K a b (lipschitzNode f K a b k) :=
-  (isRun_lipschitz hab).monotone_bound fun p c ↦ lipschitzBound_le_cons p c
+  (isRun_lipschitz hab).monotone_bound fun p c _ ↦ lipschitzBound_le_cons p c
 
 /-- **Convergence of the Lipschitz branch and bound method**: for `f` Lipschitz with constant `K`
 on `Icc a b` (in the sup norm), `f` has a minimizer `z` on the box, and the lower bounds
