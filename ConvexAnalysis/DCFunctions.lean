@@ -20,8 +20,8 @@ continuously differentiable functions on compact convex sets (the local form of
 [HT, Corollary I.1][HT]); so is the bilinear function `(x, y) ↦ ⟪x, y⟫` [HT, Example I.6][HT].
 In the canonical d.c. program, the minimization of a linear function under a convex and a
 reverse convex constraint, an essential reverse convex constraint is binding at every solution
-[HT, Theorem I.10][HT], and a solution satisfies HT's optimality condition
-[HT, Theorem X.1][HT].
+(a step in the proof of [HT, Theorem I.10][HT]), and a solution satisfies HT's optimality
+condition [HT, Theorem X.1][HT].
 
 ## Main definitions
 
@@ -38,7 +38,7 @@ reverse convex constraint, an essential reverse convex constraint is binding at 
   `ConvexAnalysis.IsDC.finset_inf'`: **maxima and minima** of finitely many d.c. functions
   [HT, Theorem I.7 (ii)][HT], with the decomposition
   `max (p₁ - q₁) (p₂ - q₂) = max (p₁ + q₂) (p₂ + q₁) - (q₁ + q₂)`.
-* `ConvexAnalysis.IsDC.abs`, `ConvexAnalysis.IsDC.posPart`, `ConvexAnalysis.IsDC.negPart`:
+* `ConvexAnalysis.IsDC.abs`, `ConvexAnalysis.IsDC.max_zero`, `ConvexAnalysis.IsDC.min_zero`:
   `|f| = 2 max p q - (p + q)`, `f⁺ = max p q - q`, `f⁻ = p - max p q` [HT, Theorem I.7 (iii)][HT].
 * `ConvexAnalysis.isDC_of_convexOn_add_mul_norm_sq`: `f` is d.c. if `f + c ‖·‖²` is convex for
   some `c ≥ 0` (a weakly convex function).
@@ -48,11 +48,12 @@ reverse convex constraint, an essential reverse convex constraint is binding at 
   subset (the argument in the proof of [HT, Corollary I.1][HT]).
 * `ConvexAnalysis.isDC_inner`: `(x, y) ↦ ⟪x, y⟫ = ‖x + y‖² / 4 - ‖x - y‖² / 4` is d.c.
   [HT, Example I.6][HT].
-* `ConvexAnalysis.IsMinOn.apply_eq_zero_of_lt`: in the canonical d.c. program
+* `ConvexAnalysis.IsMinOn.reverseConvex_binding`: in the canonical d.c. program
   `min c` on `C ∩ {g ≥ 0}`, an essential reverse convex constraint is binding, `g x̄ = 0`, at
-  every minimizer `x̄` (the first step of [HT, Theorem I.10][HT]).
-* `ConvexAnalysis.IsMinOn.apply_nonpos_of_lt`: the **optimality condition** for the canonical d.c.
-  program, `g ≤ 0` on `C ∩ {c ≤ c x̄}` at a minimizer (the necessary part of
+  every minimizer `x̄` (the first step of the proof of [HT, Theorem I.10][HT]).
+* `ConvexAnalysis.IsMinOn.reverseConvex_nonpos`, `ConvexAnalysis.IsMinOn.isGreatest_reverseConvex`:
+  the **optimality condition** for the canonical d.c. program,
+  `max {g z | z ∈ C, c z ≤ c x̄} = 0` at a minimizer (the necessary part of
   [HT, Theorem X.1][HT]).
 
 ## Implementation notes
@@ -67,7 +68,8 @@ reverse convex constraint, an essential reverse convex constraint is binding at 
   techniques"); Hartman's theorem is not formalized here. `ConvexAnalysis.ContDiffOn.isDC` is the
   local step on compact convex sets, in any real Hilbert space.
 * The canonical d.c. program is stated with a convex set `C` (for `C = {h ≤ 0}`, `h` convex)
-  and a continuous `g`; the two results need neither convexity of `g` nor boundedness of `C`.
+  and `g` lower semicontinuous at the points concerned; the results need neither convexity of `g`
+  nor boundedness of `C`.
   The rest of [HT, Theorem I.10][HT] (a solution on the boundary of `C`, through an extreme point
   of a supporting face) and the sufficiency in [HT, Theorem X.1][HT] (under HT's stability,
   [HT, Definition X.1][HT]) are not formalized, nor the reduction of a d.c. program to canonical
@@ -82,8 +84,8 @@ reverse convex constraint, an essential reverse convex constraint is binding at 
 ## References
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996,
-  Section I.1 (Definition I.2), Section I.3 (Theorems I.7, I.8, I.10, Corollary I.1, Example I.6,
-  Definitions I.5, I.6) and Section X.1.1 (Theorem X.1).
+  Section I.1 (Definition I.2), Section I.3 (Theorems I.7, I.8, I.9, I.10, Corollary I.1,
+  Example I.6, Definitions I.5, I.6) and Section X.1.1 (Theorem X.1).
 * [P. Hartman, *On functions representable as a difference of convex functions*][Hartman1959],
   Pacific J. Math. 9 (1959), 707–713.
 
@@ -229,12 +231,13 @@ theorem IsDC.abs (hf : IsDC C f) : IsDC C fun x ↦ |f x| := by
 
 /-- The positive part `max f 0` of a d.c. function is d.c. [HT, Theorem I.7 (iii)][HT]:
 `max (p - q) 0 = max p q - q`. -/
-theorem IsDC.posPart (hf : IsDC C f) : IsDC C fun x ↦ max (f x) 0 :=
+theorem IsDC.max_zero (hf : IsDC C f) : IsDC C fun x ↦ max (f x) 0 :=
   hf.sup (isDC_const hf.convex 0)
 
-/-- The negative part `min f 0` of a d.c. function (in the sign convention of [HT]) is d.c.
-[HT, Theorem I.7 (iii)][HT]: `min (p - q) 0 = p - max p q`. -/
-theorem IsDC.negPart (hf : IsDC C f) : IsDC C fun x ↦ min (f x) 0 :=
+/-- The negative part `min f 0` of a d.c. function is d.c. [HT, Theorem I.7 (iii)][HT]:
+`min (p - q) 0 = p - max p q`. This is HT's `f⁻ = min {0, f} ≤ 0`; Mathlib's `negPart` is
+`max (-f) 0 = -min f 0`, d.c. by `ConvexAnalysis.IsDC.neg`. -/
+theorem IsDC.min_zero (hf : IsDC C f) : IsDC C fun x ↦ min (f x) 0 :=
   hf.inf (isDC_const hf.convex 0)
 
 end VectorSpace
@@ -330,60 +333,48 @@ section Canonical
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E} {g : E → ℝ}
   {c : E →ₗ[ℝ] ℝ} {x w : E}
 
-/-- **The reverse convex constraint is binding** ([HT, Theorem I.10][HT], first step of the proof):
-in the canonical d.c. program `min c` on `C ∩ {g ≥ 0}`, with `C` convex and `g` continuous, if the
-constraint is essential (some `w ∈ C` has `c w < c x̄`), then every minimizer `x̄` satisfies
-`g x̄ = 0`: otherwise the segment `[w, x̄]` meets `{g = 0}` at a better point. No convexity of
-`g` is needed; [HT] concludes, for bounded `C = {h ≤ 0}` and convex `g`, that some minimizer lies
-on the boundaries of both constraint sets. -/
-theorem IsMinOn.apply_eq_zero_of_lt (hC : Convex ℝ C) (hg : Continuous g)
-    (hmin : IsMinOn c (C ∩ {z | 0 ≤ g z}) x) (hx : x ∈ C ∩ {z | 0 ≤ g z}) (hw : w ∈ C)
-    (hcw : c w < c x) : g x = 0 := by
-  by_contra hne
-  have hpos : 0 < g x := lt_of_le_of_ne hx.2 (Ne.symm hne)
-  have hgw : g w < 0 := by
-    by_contra! h
-    exact absurd (hmin ⟨hw, h⟩) (not_le.2 hcw)
-  set γ : ℝ → E := fun t ↦ w + t • (x - w)
-  have hγ : Continuous γ := by fun_prop
-  have hc : ∀ t, c (γ t) = c w + t * (c x - c w) := fun t ↦ by
-    simp only [γ, map_add, map_smul, map_sub, smul_eq_mul]
-  obtain ⟨t, ht, hgt⟩ : ∃ t ∈ Icc (0 : ℝ) 1, g (γ t) = 0 := by
-    have := intermediate_value_Icc zero_le_one (hg.comp hγ).continuousOn
-    obtain ⟨t, ht, h⟩ := this (show (0 : ℝ) ∈ Icc (g (γ 0)) (g (γ 1)) by
-      simp only [γ, zero_smul, add_zero, one_smul, add_sub_cancel]
-      exact ⟨hgw.le, hpos.le⟩)
-    exact ⟨t, ht, h⟩
-  have ht1 : t < 1 := by
-    refine lt_of_le_of_ne ht.2 fun h ↦ ?_
-    subst h
-    simp only [γ, one_smul, add_sub_cancel] at hgt
-    exact hne hgt
-  have hmem : γ t ∈ C ∩ {z | 0 ≤ g z} := ⟨hC.add_smul_sub_mem hw hx.1 ht, hgt.ge⟩
-  have := hmin hmem
-  simp only [mem_ofPred_eq, hc] at this
-  nlinarith
-
 /-- **Optimality criterion for the canonical d.c. program**, the necessary part of
-[HT, Theorem X.1][HT]: if `x̄` minimizes `c` on `C ∩ {g ≥ 0}` (`C` convex, `g` continuous) and
-the reverse convex constraint is essential, then `g ≤ 0` on `C ∩ {c ≤ c x̄}`; with
-`ConvexAnalysis.IsMinOn.apply_eq_zero_of_lt`,
-`max {g z | z ∈ C, c z ≤ c x̄} = 0` (condition (9) of [HT]). [HT] proves it through its duality
-between objective and constraints; the proof here moves from `z` towards `w`. -/
-theorem IsMinOn.apply_nonpos_of_lt (hC : Convex ℝ C) (hg : Continuous g)
-    (hmin : IsMinOn c (C ∩ {z | 0 ≤ g z}) x) (hw : w ∈ C) (hcw : c w < c x) {z : E}
-    (hz : z ∈ C) (hcz : c z ≤ c x) : g z ≤ 0 := by
+[HT, Theorem X.1][HT]: if `x̄` minimizes `c` on `C ∩ {g ≥ 0}` (`C` convex) and the reverse convex
+constraint is essential (some `w ∈ C` has `c w < c x̄`), then `g z ≤ 0` at every `z ∈ C` with
+`c z ≤ c x̄` where `g` is lower semicontinuous. Otherwise the points `z + t (w - z)`, `t > 0`
+small, would be feasible and better. [HT] proves it through its duality between objective and
+constraints, for convex `g` on `ℝⁿ`; neither convexity nor more than lower semicontinuity at `z`
+is needed. -/
+theorem IsMinOn.reverseConvex_nonpos (hC : Convex ℝ C) (hmin : IsMinOn c (C ∩ {z | 0 ≤ g z}) x)
+    (hw : w ∈ C) (hcw : c w < c x) {z : E} (hz : z ∈ C) (hcz : c z ≤ c x)
+    (hg : LowerSemicontinuousAt g z) : g z ≤ 0 := by
   by_contra! hpos
   set γ : ℝ → E := fun t ↦ z + t • (w - z)
-  have hγ : Continuous γ := by fun_prop
-  have h1 : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < g (γ t) := by
-    refine ((hg.comp hγ).tendsto 0).eventually (lt_mem_nhds ?_) |>.filter_mono nhdsWithin_le_nhds
-    simpa [γ] using hpos
+  have hγ : Tendsto γ (𝓝 0) (𝓝 z) := by
+    have : Continuous γ := by fun_prop
+    simpa [γ] using this.tendsto 0
+  have h1 : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < g (γ t) :=
+    (hγ.eventually (hg 0 hpos)).filter_mono nhdsWithin_le_nhds
   obtain ⟨t, hgt, ht⟩ := (h1.and (Ioo_mem_nhdsGT zero_lt_one)).exists
   have hmem : γ t ∈ C ∩ {z | 0 ≤ g z} := ⟨hC.add_smul_sub_mem hz hw ⟨ht.1.le, ht.2.le⟩, hgt.le⟩
   have := hmin hmem
   simp only [mem_ofPred_eq, γ, map_add, map_smul, map_sub, smul_eq_mul] at this
   nlinarith [ht.1, ht.2]
+
+/-- **The reverse convex constraint is binding** at every solution of the canonical d.c. program
+(the first step of the proof of [HT, Theorem I.10][HT]): if `x̄` minimizes `c` on `C ∩ {g ≥ 0}`
+(`C` convex, `g` lower semicontinuous at `x̄`) and the constraint is essential, then `g x̄ = 0`.
+[HT, Theorem I.10][HT] itself states that, for bounded `C = {h ≤ 0}` and convex `g`, some
+solution lies on the boundaries of both constraint sets. -/
+theorem IsMinOn.reverseConvex_binding (hC : Convex ℝ C) (hmin : IsMinOn c (C ∩ {z | 0 ≤ g z}) x)
+    (hx : x ∈ C ∩ {z | 0 ≤ g z}) (hw : w ∈ C) (hcw : c w < c x)
+    (hg : LowerSemicontinuousAt g x) : g x = 0 :=
+  le_antisymm (IsMinOn.reverseConvex_nonpos hC hmin hw hcw hx.1 le_rfl hg) hx.2
+
+/-- **HT's optimality condition** (9) for the canonical d.c. program, the necessary part of
+[HT, Theorem X.1][HT]: at a solution `x̄` with an essential reverse convex constraint and `g`
+lower semicontinuous, `max {g z | z ∈ C, c z ≤ c x̄} = 0`. -/
+theorem IsMinOn.isGreatest_reverseConvex (hC : Convex ℝ C)
+    (hmin : IsMinOn c (C ∩ {z | 0 ≤ g z}) x) (hx : x ∈ C ∩ {z | 0 ≤ g z}) (hw : w ∈ C)
+    (hcw : c w < c x) (hg : LowerSemicontinuous g) :
+    IsGreatest (g '' (C ∩ {z | c z ≤ c x})) 0 :=
+  ⟨⟨x, ⟨hx.1, show c x ≤ c x from le_rfl⟩, IsMinOn.reverseConvex_binding hC hmin hx hw hcw (hg x)⟩,
+    fun _ ⟨z, ⟨hz, hcz⟩, hgz⟩ ↦ hgz ▸ IsMinOn.reverseConvex_nonpos hC hmin hw hcw hz hcz (hg z)⟩
 
 end Canonical
 

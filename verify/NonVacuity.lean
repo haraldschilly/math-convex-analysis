@@ -81,7 +81,8 @@ iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square,
 `exists_convexEnvelope_convexHull_eq_sum_mul` for `-‖x‖²` at the center of the square),
 `ConcavityCuts` (`isValidCut_concavityCut` for `-‖x‖²` at the vertex `0` of the quadrant of `ℝ²`,
-`isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`),
+`isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`, `isValidCut_of_le_apply`
+for the quadrant spanned by three directions),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
 `condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
 line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
@@ -109,11 +110,12 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 `IsMaximalMonotone.isParamonotone` for `∂ι_[0,1]`;
 `ConvexFun.exists_eq_add_const_of_subdifferential_eq` for `x²` and `x² + 1`),
 `DCFunctions` (`ContDiffOn.isDC` for `x³` on `[-1, 1]`, `IsDC.sup`, `IsDC.sub`;
-`IsMinOn.apply_eq_zero_of_lt` and `IsMinOn.apply_nonpos_of_lt` for the canonical d.c. program
+`IsMinOn.reverseConvex_binding` and `IsMinOn.reverseConvex_nonpos` for the canonical d.c. program
 `min x` on `[0, 1] ∩ {x² ≥ 1/4}`), `DCProgramming` (for `x² - |x|`:
-`iInf_sub_eq_iInf_fenchelConjugate_sub`, `isMinOn_sub_iff_epsSubdifferential_subset` at the
-minimizer `1/2`, and the DCA from `2` with `IsDCASeq.sub_add_le` and
-`IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt`),
+`iInf_sub_eq_iInf_fenchelConjugate_sub`, also for `ι_[0,1] - |x|`,
+`isMinOn_sub_iff_epsSubdifferential_subset` at the minimizer `1/2`, and the DCA from `2` with
+`IsDCASeq.sub_add_le`; `IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt` for the DCA run
+`1 + 2⁻ᵏ` of `x² - (x² / 2 + |x|)`, which never stops),
 `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
 `EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
@@ -194,8 +196,10 @@ constraint qualification); and a degenerate problem without KKT multipliers:
 `IsKKTPoint.isMinOn_of_convex`, `mem_posTangentConeAt_iff_exists_seq_div`,
 `IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg`, `IsKKTPoint.eventually_lt`), `NonsmoothBackprop`
 (`ae_forall_hasFDerivAt_layeredNetwork_relu`), `OuterApproximation`
-(`isOuterApproxSeq_supportingCut` and `isMinOn_of_mapClusterPt_kelley` for Kelley's method on
-`{x² ≤ 1}` with `f = -x` from `[-2, 2]`, whose iterates are Newton's for `x² = 1`), `PALM` (with
+(`isOuterApproxSeq_linearizationCut` and `isMinOn_of_mapClusterPt_kelley` for Kelley's method on
+`{x² ≤ 1}` with `f = -x` from `[-2, 2]`, whose iterates are Newton's for `x² = 1`;
+`isMinOn_of_mapClusterPt_projectionCut` and `isMinOn_of_mapClusterPt_supportingHyperplane`
+(`K = {0}`) for the unit disk of `ℝ²` with `f z = -z₀` and the run `x k = (1, 3⁻ᵏ)`), `PALM` (with
 the indicator `ι` of the nonconvex set
 `{-1, 1}`, the coupling `(x - y)² / 2` on `ℝ²` and the PALM iterates `(1, -1), (-1, -1), …`, and
 `x² / 2 + ι` on `ℝ` with the proximal gradient iterates `0, -1, -1, …`, both KL functions since
@@ -4940,6 +4944,7 @@ end StochasticGradient
 section DCProgramming
 
 open Topology
+open scoped InnerProductSpace
 
 /-- [HT, Corollary I.1][HT], local form: `x³` is d.c. on `[-1, 1]`. -/
 example : IsDC (Icc (-1 : ℝ) 1) fun x ↦ x ^ 3 :=
@@ -4969,7 +4974,14 @@ example : ⨅ x ∈ effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)),
       (((x ^ 2 : ℝ) : EReal) - absE x) =
     ⨅ v ∈ effectiveDomain (fenchelConjugate absE),
       (fenchelConjugate absE v - fenchelConjugate (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) v) :=
-  iInf_sub_eq_iInf_fenchelConjugate_sub sq_proper absE_convex absE_continuous.lowerSemicontinuous
+  iInf_sub_eq_iInf_fenchelConjugate_sub absE_convex absE_continuous.lowerSemicontinuous
+    absE_proper
+
+/-- **Toland–Singer duality** with a restricted domain: `ι_[0,1] - |x|`. -/
+example : ⨅ x ∈ effectiveDomain ι01, (ι01 x - absE x) =
+    ⨅ v ∈ effectiveDomain (fenchelConjugate absE),
+      (fenchelConjugate absE v - fenchelConjugate ι01 v) :=
+  iInf_sub_eq_iInf_fenchelConjugate_sub absE_convex absE_continuous.lowerSemicontinuous
     absE_proper
 
 /-- `1/2` minimizes `x² - |x|` on `ℝ`. -/
@@ -5010,19 +5022,44 @@ example (k : ℕ) : ((dcaX (k + 1) ^ 2 : ℝ) : EReal) - absE (dcaX (k + 1)) +
   isDCASeq_sq_abs.sub_add_le sq_strongConvexFun
     (strongConvexFun_coe_iff.2 (strongConvexOn_zero.2 (convexOn_norm (E := ℝ) convex_univ))) k
 
-/-- **Cluster points of the DCA are critical**: the cluster point `1/2` of the DCA for
-`x² - |x|`. -/
-example : ∃ yl : ℝ, HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) yl (1 / 2) ∧
-    HasSubgradientAt absE yl (1 / 2) := by
-  have hx : Tendsto dcaX atTop (𝓝 (1 / 2)) :=
-    tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun k hk ↦ by
-      simp [dcaX, Nat.one_le_iff_ne_zero.1 hk]⟩)
-  refine isDCASeq_sq_abs.exists_hasSubgradientAt_of_mapClusterPt sq_strongConvexFun
-    (strongConvexFun_coe_iff.2 (strongConvexOn_zero.2 (convexOn_norm (E := ℝ) convex_univ)))
-    zero_le_two le_rfl (by norm_num) sq_lsc absE_continuous.lowerSemicontinuous (m := -1)
-    (fun z _ ↦ ?_) (by simp) hx.mapClusterPt
-  simp only [absE, ← EReal.coe_sub, EReal.coe_le_coe_iff]
-  nlinarith [sq_nonneg (|z| - 1 / 2), sq_abs z]
+/-- A DCA run that does not stop, for `x² - (x² / 2 + |x|)` (not convex, minimizers `±1`):
+`x k = 1 + 2⁻ᵏ`, `y k = x k + 1 ∈ ∂(x² / 2 + |x|) (x k)`, `x (k + 1) = y k / 2`. -/
+noncomputable def dcaX' (k : ℕ) : ℝ := 1 + (1 / 2) ^ k
+
+/-- The DCA iterates `1 + 2⁻ᵏ` for `x² - (x² / 2 + |x|)`. -/
+theorem isDCASeq_sq_halfSq_abs : IsDCASeq (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal))
+    (fun y : ℝ ↦ ((y ^ 2 / 2 + |y| : ℝ) : EReal)) dcaX' fun k ↦ dcaX' k + 1 := by
+  intro k
+  have hpos : 0 < dcaX' k := by unfold dcaX'; positivity
+  have hsucc : dcaX' (k + 1) = (dcaX' k + 1) / 2 := by unfold dcaX'; rw [pow_succ]; ring
+  refine ⟨hasSubgradientAt_coe_iff.2 fun z ↦ ?_, hasSubgradientAt_coe_iff.2 fun z ↦ ?_⟩
+  · rw [abs_of_pos hpos, real_inner_eq_re_inner, RCLike.inner_apply]
+    simp only [conj_trivial, RCLike.re_to_real]
+    nlinarith [le_abs_self z, sq_nonneg (z - dcaX' k)]
+  · rw [real_inner_eq_re_inner, RCLike.inner_apply, hsucc]
+    simp only [conj_trivial, RCLike.re_to_real]
+    nlinarith [sq_nonneg (z - (dcaX' k + 1) / 2)]
+
+/-- **Cluster points of the DCA are critical**: the cluster point `1` of the DCA run `1 + 2⁻ᵏ`
+for `x² - (x² / 2 + |x|)`, which never stops. -/
+example : ∃ yl : ℝ, HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) yl 1 ∧
+    HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 / 2 + |y| : ℝ) : EReal)) yl 1 := by
+  have hx : Tendsto dcaX' atTop (𝓝 1) := by
+    have := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num)).const_add (1 : ℝ)
+    rw [add_zero] at this
+    exact this
+  have hy : Bornology.IsBounded (range fun k ↦ dcaX' k + 1) := by
+    rw [Metric.isBounded_iff_subset_closedBall 0]
+    refine ⟨3, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    have h1 : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    have h2 : 0 ≤ (1 / 2 : ℝ) ^ k := by positivity
+    simp only [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs, dcaX']
+    rw [abs_le]; constructor <;> linarith
+  exact isDCASeq_sq_halfSq_abs.exists_hasSubgradientAt_of_mapClusterPt
+    (sq_lsc 1) ((continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous 1) hy
+    hx.mapClusterPt
 
 /-- Kelley's cutting plane iterates for `D = {x² - 1 ≤ 0}` and `f x = -x` from `[-2, 2]`: Newton's
 iterates `x ↦ (x² + 1) / (2 x)` for `x² = 1`. -/
@@ -5054,12 +5091,12 @@ theorem sqSubOne_hasSubgradientAt (x : ℝ) :
 
 /-- The relaxations of the Kelley run. -/
 theorem kelley_succ (k : ℕ) : Icc (-2) (kelleyX (k + 1)) = Icc (-2) (kelleyX k) ∩
-    {z | supportingCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k) z ≤ 0} := by
+    {z | linearizationCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k) z ≤ 0} := by
   have h1 := one_lt_kelleyX k
   have h2 := kelleyX_succ_le k
   have h3 := one_lt_kelleyX (k + 1)
   ext z
-  simp only [mem_Icc, mem_inter_iff, mem_ofPred_eq, supportingCut, RCLike.inner_apply,
+  simp only [mem_Icc, mem_inter_iff, mem_ofPred_eq, linearizationCut, RCLike.inner_apply,
     conj_trivial]
   have e : kelleyX (k + 1) = (kelleyX k ^ 2 + 1) / (2 * kelleyX k) := rfl
   rw [e] at h2 h3 ⊢
@@ -5082,17 +5119,17 @@ example : (⨅ k, kelleyX k) ^ 2 - 1 ≤ 0 ∧
     ((Even.convexOn_pow even_two).sub (concaveOn_const 1 convex_univ))
     (fun k ↦ by nlinarith [one_lt_kelleyX k]) (fun k ↦ sqSubOne_hasSubgradientAt _)
     (fun z hz ↦ ?_) kelley_succ (fun k ↦ ⟨by linarith [one_lt_kelleyX k], le_rfl⟩)
-    (fun k z hz ↦ by simp only [mem_ofPred_eq]; linarith [hz.2]) (continuous_neg.continuousAt)
-    hlim.mapClusterPt
+    (fun k z hz ↦ by simp only [mem_ofPred_eq]; linarith [hz.2])
+    (continuous_neg.lowerSemicontinuous _) hlim.mapClusterPt
   simp only [mem_ofPred_eq] at hz
   simp only [kelleyX, mem_Icc]
   constructor <;> nlinarith
 
 /-- The Kelley run is a run of the outer approximation method (`K = ∅`). -/
 example : IsOuterApproxSeq (fun z : ℝ ↦ -z) {z | z ^ 2 - 1 ≤ 0} (fun k ↦ Icc (-2) (kelleyX k))
-    (fun k ↦ supportingCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k)) kelleyX := by
-  refine isOuterApproxSeq_supportingCut (K := ∅) (y := kelleyX) (by fun_prop) isCompact_empty
-    convex_empty (by simp) (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _))
+    (fun k ↦ linearizationCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k)) kelleyX := by
+  refine isOuterApproxSeq_linearizationCut (K := ∅) (y := kelleyX) convex_empty (by simp)
+    (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _))
     (fun k ↦ by nlinarith [one_lt_kelleyX k]) (fun k ↦ by nlinarith [one_lt_kelleyX k])
     (fun k ↦ sqSubOne_hasSubgradientAt _) (fun z hz ↦ ?_) kelley_succ
     (fun k ↦ ⟨by linarith [one_lt_kelleyX k], le_rfl⟩)
@@ -5108,18 +5145,20 @@ theorem isMinOn_canonical : IsMinOn (LinearMap.id : ℝ →ₗ[ℝ] ℝ)
   simp only [mem_ofPred_eq, LinearMap.id_apply] at hz ⊢
   nlinarith
 
-/-- **The reverse convex constraint is binding** [HT, Theorem I.10][HT] in the canonical d.c.
+/-- **The reverse convex constraint is binding** (proof of [HT, Theorem I.10][HT]) in the
+canonical d.c.
 program `min x` on `[0, 1] ∩ {x² - 1/4 ≥ 0}`, essential since `0 < 1/2`. -/
 example : (1 / 2 : ℝ) ^ 2 - 1 / 4 = 0 :=
-  IsMinOn.apply_eq_zero_of_lt (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1) (by fun_prop)
+  IsMinOn.reverseConvex_binding (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1)
     isMinOn_canonical ⟨⟨by norm_num, by norm_num⟩, by norm_num⟩ (w := 0) ⟨le_rfl, zero_le_one⟩
-    (by norm_num)
+    (by norm_num) ((by fun_prop : Continuous fun z : ℝ ↦ z ^ 2 - 1 / 4).lowerSemicontinuous _)
 
 /-- **Optimality criterion** [HT, Theorem X.1][HT] for the same program: `x² - 1/4 ≤ 0` on
 `[0, 1/2]`. -/
 example {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) (hz' : z ≤ 1 / 2) : z ^ 2 - 1 / 4 ≤ 0 :=
-  IsMinOn.apply_nonpos_of_lt (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1) (by fun_prop)
+  IsMinOn.reverseConvex_nonpos (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1)
     isMinOn_canonical (w := 0) ⟨le_rfl, zero_le_one⟩ (by norm_num) hz hz'
+    ((by fun_prop : Continuous fun z : ℝ ↦ z ^ 2 - 1 / 4).lowerSemicontinuous _)
 
 /-- The positive quadrant of the Euclidean plane, the cone at the vertex `0`. -/
 def quadrant : Set (EuclideanSpace ℝ (Fin 2)) := {x | ∀ i, 0 ≤ x i}
@@ -5149,6 +5188,168 @@ example : IsValidCut (-1) (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x 0 ^ 2) quad
   · have : i = 1 := by fin_cases i <;> simp_all
     subst this
     simp
+
+/-- **Valid cuts in the degenerate case** [HT, Proposition III.1][HT]: the quadrant as the cone
+spanned by the three directions `e₀`, `e₁`, `e₀ + e₁` at `0`, with `θ = 1, 1, 1/2` for
+`-‖x‖² ≥ -1` and `π x = x₀ + x₁`. -/
+example : IsValidCut (-1) (fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2) quadrant
+    fun x ↦ (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2) + EuclideanSpace.proj 1 :
+      EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) (x - 0) - 1 := by
+  set u : Fin 3 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[0, 1], !₂[1, 1]]
+  set θ : Fin 3 → ℝ := ![1, 1, 1 / 2]
+  refine isValidCut_of_le_apply (C := univ) (u := u) (θ := θ) (I := Finset.univ)
+    (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).neg (fun x hx ↦ ⟨![x 0, x 1, 0],
+      fun i ↦ ?_, ?_⟩) (mem_univ _) (by simp) (fun i _ ↦ ?_) (fun _ _ ↦ mem_univ _)
+    (fun i _ ↦ ?_) (by simp) _ (fun i _ ↦ ?_) (by simp)
+  · fin_cases i <;> simp [hx 0, hx 1]
+  · ext i; fin_cases i <;> simp [u, Fin.sum_univ_three]
+  · fin_cases i <;> norm_num [θ]
+  · fin_cases i <;> norm_num [u, θ, EuclideanSpace.norm_eq, Fin.sum_univ_two]
+  · fin_cases i <;> norm_num [u, θ]
+
+/-- The projection onto the closed unit ball of a point `x` with `‖x‖ ≥ 1` is `x / ‖x‖`. -/
+theorem prox_closedBall_of_one_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {x : H} (hx : 1 ≤ ‖x‖) :
+    prox (convexIndicator (Metric.closedBall (0 : H) 1)) x = ‖x‖⁻¹ • x := by
+  have hn : 0 < ‖x‖ := one_pos.trans_le hx
+  have hp : ‖‖x‖⁻¹ • x‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn.ne']
+  refine prox_convexIndicator_eq_of_inner_le (by simp [hp]) fun y hy ↦ ?_
+  have hy1 : ‖y‖ ≤ 1 := by simpa using hy
+  have e : x - ‖x‖⁻¹ • x = (‖x‖ - 1) • (‖x‖⁻¹ • x) := by
+    rw [smul_smul, sub_mul, mul_inv_cancel₀ hn.ne', one_mul, sub_smul, one_smul]
+  rw [e, real_inner_smul_right, inner_sub_left, real_inner_self_eq_norm_sq, hp]
+  have := real_inner_le_norm y (‖x‖⁻¹ • x)
+  rw [hp] at this
+  nlinarith
+
+/-- The projection cut onto the closed unit ball at `‖x‖ > 1` is the half-space
+`⟪x, z⟫ ≤ ‖x‖`. -/
+theorem projectionCut_closedBall_le_zero_iff {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {x : H} (hx : 1 < ‖x‖) (z : H) :
+    projectionCut (Metric.closedBall (0 : H) 1) x z ≤ 0 ↔ ⟪x, z⟫_ℝ ≤ ‖x‖ := by
+  have hn : 0 < ‖x‖ := one_pos.trans hx
+  rw [projectionCut, prox_closedBall_of_one_le hx.le]
+  have e : x - ‖x‖⁻¹ • x = (1 - ‖x‖⁻¹) • x := by rw [sub_smul, one_smul]
+  have hc : 0 < 1 - ‖x‖⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hx)
+  rw [e, real_inner_smul_left, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  have e2 : ‖x‖⁻¹ * ‖x‖ ^ 2 = ‖x‖ := by field_simp
+  rw [e2]
+  constructor
+  · intro h; nlinarith
+  · intro h; nlinarith
+
+/-- A run of outer approximation for the unit disk with `f z = -z₀` from `{z₀ ≤ 1}`:
+`x k = (1, 3⁻ᵏ)`, cut off by the half-planes `⟪x j, z⟫ ≤ ‖x j‖`. -/
+noncomputable def diskX (k : ℕ) : EuclideanSpace ℝ (Fin 2) := !₂[1, (1 / 3) ^ k]
+
+/-- The relaxations of the disk run. -/
+def diskD (k : ℕ) : Set (EuclideanSpace ℝ (Fin 2)) :=
+  {z | z 0 ≤ 1 ∧ ∀ j < k, ⟪diskX j, z⟫_ℝ ≤ ‖diskX j‖}
+
+theorem norm_diskX (k : ℕ) : ‖diskX k‖ = √(1 + ((1 / 3) ^ k) ^ 2) := by
+  simp [diskX, EuclideanSpace.norm_eq, Fin.sum_univ_two]
+
+theorem one_lt_norm_diskX (k : ℕ) : 1 < ‖diskX k‖ := by
+  rw [norm_diskX, Real.lt_sqrt zero_le_one]
+  have : 0 < ((1 / 3 : ℝ) ^ k) ^ 2 := by positivity
+  linarith
+
+theorem inner_diskX (j : ℕ) (z : EuclideanSpace ℝ (Fin 2)) :
+    ⟪diskX j, z⟫_ℝ = z 0 + (1 / 3) ^ j * z 1 := by
+  simp [diskX, PiLp.inner_apply, Fin.sum_univ_two, mul_comm]
+
+theorem diskD_succ (k : ℕ) : diskD (k + 1) = diskD k ∩ {z | ⟪diskX k, z⟫_ℝ ≤ ‖diskX k‖} := by
+  ext z
+  simp only [diskD, mem_inter_iff, mem_ofPred_eq, Nat.lt_succ_iff_lt_or_eq]
+  constructor
+  · rintro ⟨h0, h⟩; exact ⟨⟨h0, fun j hj ↦ h j (Or.inl hj)⟩, h k (Or.inr rfl)⟩
+  · rintro ⟨⟨h0, h⟩, hk⟩; exact ⟨h0, fun j hj ↦ hj.elim (h j) fun e ↦ e ▸ hk⟩
+
+theorem diskX_mem (k : ℕ) : diskX k ∈ diskD k := by
+  refine ⟨by simp [diskX], fun j hj ↦ ?_⟩
+  rw [inner_diskX, norm_diskX]
+  set a : ℝ := (1 / 3) ^ j
+  have ha0 : 0 ≤ a := by positivity
+  have ha1 : a ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hb : (1 / 3 : ℝ) ^ k ≤ a / 3 := by
+    calc (1 / 3 : ℝ) ^ k ≤ (1 / 3) ^ (j + 1) := pow_le_pow_of_le_one (by norm_num) (by norm_num) hj
+      _ = a / 3 := by rw [pow_succ]; ring
+  have h1 : (diskX k) 1 = (1 / 3) ^ k := by simp [diskX]
+  have h0 : (diskX k) 0 = 1 := by simp [diskX]
+  rw [h0, h1]
+  refine (show 1 + a * (1 / 3) ^ k ≤ 1 + a ^ 2 / 3 by nlinarith).trans ?_
+  have ha3 : 0 ≤ a ^ 2 * (3 - a ^ 2) := mul_nonneg (sq_nonneg a) (by nlinarith)
+  exact Real.le_sqrt_of_sq_le (by nlinarith)
+
+theorem tendsto_diskX : Tendsto diskX atTop (𝓝 !₂[1, 0]) := by
+  have hc : Continuous fun t : ℝ ↦ (!₂[1, t] : EuclideanSpace ℝ (Fin 2)) :=
+    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ by fin_cases i <;> simp <;> fun_prop)
+  have := (hc.tendsto 0).comp (tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num))
+  exact this
+
+theorem diskX_isMinOn (k : ℕ) : IsMinOn (fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0) (diskD k)
+    (diskX k) := fun z hz ↦ by simp [diskX]; exact hz.1
+
+theorem closedBall_subset_diskD : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 ⊆ diskD 0 :=
+  fun z hz ↦ ⟨(le_abs_self _).trans ((PiLp.norm_apply_le z 0).trans (by simpa using hz)),
+    fun j hj ↦ absurd hj (Nat.not_lt_zero j)⟩
+
+/-- **Outer approximation by projection cuts** [HT, Theorem II.3][HT] on the unit disk: the run
+`x k = (1, 3⁻ᵏ)` never stops, and its limit `(1, 0)` is feasible and optimal. -/
+example : (!₂[1, 0] : EuclideanSpace ℝ (Fin 2)) ∈ Metric.closedBall 0 1 ∧
+    IsMinOn (fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0) (Metric.closedBall 0 1) !₂[1, 0] := by
+  refine isMinOn_of_mapClusterPt_projectionCut (convex_closedBall 0 1) Metric.isClosed_closedBall
+    ⟨0, by simp⟩ (Dk := diskD) (fun k hk ↦ ?_) closedBall_subset_diskD (fun k ↦ ?_) diskX_mem
+    diskX_isMinOn
+    ((by fun_prop : Continuous fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0).lowerSemicontinuous _)
+    tendsto_diskX.mapClusterPt
+  · have := one_lt_norm_diskX k
+    simp only [Metric.mem_closedBall, dist_zero_right] at hk
+    linarith
+  · rw [diskD_succ]
+    congr 1
+    ext z
+    exact (projectionCut_closedBall_le_zero_iff (one_lt_norm_diskX k) z).symm
+
+/-- **Veinott's supporting hyperplane method** ([HT, Theorem II.2][HT] with `K = {0}`) on the unit
+disk `{‖z‖² - 1 ≤ 0}`: the same run, with `y k = x k / ‖x k‖` on the segment `[0, x k]` and the
+subgradient `2 y k`. -/
+example : ‖(!₂[1, 0] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 - 1 ≤ 0 ∧
+    IsMinOn (fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0) {z | ‖z‖ ^ 2 - 1 ≤ 0} !₂[1, 0] := by
+  have hn : ∀ k, 0 < ‖diskX k‖ := fun k ↦ one_pos.trans (one_lt_norm_diskX k)
+  have hy1 : ∀ k, ‖‖diskX k‖⁻¹ • diskX k‖ = 1 := fun k ↦ by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (hn k).ne']
+  refine isMinOn_of_mapClusterPt_supportingHyperplane (g := fun z ↦ ‖z‖ ^ 2 - 1) (w := 0)
+    (y := fun k ↦ ‖diskX k‖⁻¹ • diskX k) (p := fun k ↦ (2 : ℝ) • (‖diskX k‖⁻¹ • diskX k))
+    (Dk := diskD) ((convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).sub
+      (concaveOn_const 1 convex_univ)) (by simp) (fun k ↦ ?_) (fun k ↦ by simp [hy1 k])
+    (fun k ↦ ?_) (fun k ↦ hasSubgradientAt_coe_iff.2 fun z ↦ ?_) ?_ (fun k ↦ ?_) diskX_mem
+    diskX_isMinOn
+    ((by fun_prop : Continuous fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0).lowerSemicontinuous _)
+    tendsto_diskX.mapClusterPt
+  · refine ⟨1 - ‖diskX k‖⁻¹, ‖diskX k‖⁻¹, ?_, by positivity, by ring, by simp⟩
+    exact sub_nonneg.2 (inv_le_one_of_one_le₀ (one_lt_norm_diskX k).le)
+  · have := one_lt_norm_diskX k
+    nlinarith
+  · set yk := ‖diskX k‖⁻¹ • diskX k with hyk
+    have h1 := hy1 k
+    rw [real_inner_smul_right, inner_sub_left, real_inner_self_eq_norm_sq, h1]
+    nlinarith [norm_sub_sq_real z yk, sq_nonneg ‖z - yk‖]
+  · intro z hz
+    simp only [mem_ofPred_eq] at hz
+    have : ‖z‖ ≤ 1 := by nlinarith [norm_nonneg z]
+    exact closedBall_subset_diskD (by simpa using this)
+  · rw [diskD_succ]
+    congr 1
+    ext z
+    simp only [mem_ofPred_eq, real_inner_smul_left, inner_sub_right, real_inner_smul_right,
+      real_inner_self_eq_norm_sq]
+    have hk := hn k
+    have e : ‖diskX k‖⁻¹ * (2 * (‖diskX k‖⁻¹ * ‖diskX k‖ ^ 2)) = 2 := by field_simp
+    have e2 : ∀ t : ℝ, 2 * t - 2 ≤ 0 ↔ t ≤ 1 := fun t ↦ by constructor <;> intro h <;> linarith
+    rw [e, e2, inv_mul_le_iff₀ hk, mul_one]
 
 end DCProgramming
 

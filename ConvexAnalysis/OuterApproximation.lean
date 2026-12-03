@@ -43,8 +43,8 @@ projection, `lₖ x = ⟪xᵏ - π xᵏ, x - π xᵏ⟫`, satisfy it as well [HT
   `ConvexAnalysis.IsOuterApproxSeq.isMinOn_of_mapClusterPt`: every cluster point of a run lies in
   `D` and minimizes `f` on `D` ([HT, Theorem II.1][HT]); the values `f (x k)` increase and are lower
   bounds of `min_D f` ((7) of [HT]).
-* `ConvexAnalysis.isOuterApproxSeq_supportingCut`,
-  `ConvexAnalysis.isMinOn_of_mapClusterPt_supportingCut`: **outer approximation by cutting
+* `ConvexAnalysis.isOuterApproxSeq_linearizationCut`,
+  `ConvexAnalysis.isMinOn_of_mapClusterPt_linearizationCut`: **outer approximation by cutting
   planes** for `D = {g ≤ 0}`, `g` convex on a finite-dimensional space [HT, Theorem II.2][HT]; the
   cuts are valid, cut off `xᵏ`, and every cluster point of the iterates solves the problem.
 * `ConvexAnalysis.isMinOn_of_mapClusterPt_kelley`: the **Kelley–Cheney–Goldstein method**,
@@ -232,17 +232,22 @@ theorem mem_of_mapClusterPt [FirstCountableTopology X] (hlsc : ∀ k, LowerSemic
     (hlim φ hφ hx)
 
 /-- **Cluster points of outer approximation are optimal** [HT, Theorem II.1][HT]: if moreover `f`
-is continuous at the cluster point `xc`, then `xc ∈ D` minimizes `f` on `D`. -/
+is lower semicontinuous at the cluster point `xc` ([HT] assumes `f` continuous), then `xc ∈ D`
+minimizes `f` on `D`. -/
 theorem isMinOn_of_mapClusterPt [FirstCountableTopology X]
     (hlsc : ∀ k, LowerSemicontinuous (l k))
     (hlim : ∀ φ : ℕ → ℕ, StrictMono φ → Tendsto (x ∘ φ) atTop (𝓝 xc) →
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
         Tendsto (fun r ↦ l (φ (ψ r)) (x (φ (ψ r))) - l (φ (ψ r)) xc) atTop (𝓝 0) ∧
         (Tendsto (fun r ↦ l (φ (ψ r)) (x (φ (ψ r)))) atTop (𝓝 0) → xc ∈ D))
-    (hf : ContinuousAt f xc) (hxc : MapClusterPt xc atTop x) : xc ∈ D ∧ IsMinOn f D xc := by
+    (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
+    xc ∈ D ∧ IsMinOn f D xc := by
   refine ⟨h.mem_of_mapClusterPt hlsc hlim hxc, fun y hy ↦ ?_⟩
-  obtain ⟨φ, hφ, hx⟩ := hxc.tendsto_subseq
-  exact le_of_tendsto (hf.tendsto.comp hx) (Eventually.of_forall fun r ↦ h.le_of_mem _ hy)
+  obtain ⟨φ, -, hx⟩ := hxc.tendsto_subseq
+  show f xc ≤ f y
+  by_contra! hlt
+  obtain ⟨r, hr⟩ := (hx.eventually (hf (f y) hlt)).exists
+  exact (h.le_of_mem (φ r) hy).not_gt hr
 
 end IsOuterApproxSeq
 
@@ -254,19 +259,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E →
 
 /-- The affine cut of [HT, Section II.2][HT], (12), (13): `x ↦ ⟪p, x - y⟫ + g y`, for a
 subgradient `p` of `g` at `y`. -/
-def supportingCut (g : E → ℝ) (p y : E) (x : E) : ℝ := ⟪p, x - y⟫_ℝ + g y
+def linearizationCut (g : E → ℝ) (p y : E) (x : E) : ℝ := ⟪p, x - y⟫_ℝ + g y
 
 /-- The cut `⟪p, x - y⟫ + g y ≤ 0` is valid for `D = {g ≤ 0}` when `p ∈ ∂g(y)` ((3) in the proof of
 [HT, Theorem II.2][HT]): it lies below `g`. -/
-theorem supportingCut_le {p y : E} (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) (z : E) :
-    supportingCut g p y z ≤ g z := by
+theorem linearizationCut_le {p y : E} (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) (z : E) :
+    linearizationCut g p y z ≤ g z := by
   have := hasSubgradientAt_coe_iff.1 hp z
-  rw [supportingCut, real_inner_comm]
+  rw [linearizationCut, real_inner_comm]
   linarith
 
 /-- The cut is continuous. -/
-theorem continuous_supportingCut (g : E → ℝ) (p y : E) : Continuous (supportingCut g p y) := by
-  unfold supportingCut
+theorem continuous_linearizationCut (g : E → ℝ) (p y : E) :
+    Continuous (linearizationCut g p y) := by
+  unfold linearizationCut
   fun_prop
 
 /-- The geometry of the cut at `yᵏ ∈ conv (K ∪ {xᵏ})` in the proof of [HT, Theorem II.2][HT]:
@@ -274,16 +280,16 @@ if `K` is convex, `g < 0` on `K`, `g x > 0`, `0 ≤ g y` and `p ∈ ∂g(y)`, th
 `0 ≤ ⟪p, x - y⟫`, the cut removes `x` (`⟪p, x - y⟫ + g y > 0`, (4) of [HT]), and for `δ`
 with `g ≤ -δ` on `K` and `R ≥ 0` bounding `K`, `δ ‖x - y‖ ≤ (‖x‖ + R) ⟪p, x - y⟫` and
 `‖y‖ ≤ ‖x‖ + R`. -/
-theorem supportingCut_geometry {K : Set E} (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0)
+theorem linearizationCut_geometry {K : Set E} (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0)
     {x y p : E} (hy : y ∈ convexHull ℝ (insert x K)) (hgy : 0 ≤ g y) (hgx : 0 < g x)
     (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) {δ R : ℝ} (hδ : ∀ z ∈ K, g z ≤ -δ)
     (hR : ∀ z ∈ K, ‖z‖ ≤ R) (hR0 : 0 ≤ R) :
-    0 ≤ ⟪p, x - y⟫_ℝ ∧ 0 < supportingCut g p y x ∧ δ * ‖x - y‖ ≤ (‖x‖ + R) * ⟪p, x - y⟫_ℝ ∧
+    0 ≤ ⟪p, x - y⟫_ℝ ∧ 0 < linearizationCut g p y x ∧ δ * ‖x - y‖ ≤ (‖x‖ + R) * ⟪p, x - y⟫_ℝ ∧
       ‖y‖ ≤ ‖x‖ + R := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · rw [insert_empty_eq, convexHull_singleton, mem_singleton_iff] at hy
     subst hy
-    simp [supportingCut, hgx, hR0]
+    simp [linearizationCut, hgx, hR0]
   rw [convexHull_insert hne, hKc.convexHull_eq, convexJoin_singleton_left] at hy
   obtain ⟨z, hz, a, b, ha, hb, hab, rfl⟩ := mem_iUnion₂.1 hy
   have hsub := hasSubgradientAt_coe_iff.1 hp z
@@ -313,7 +319,7 @@ theorem supportingCut_geometry {K : Set E} (hKc : Convex ℝ K) (hKg : ∀ z ∈
     nlinarith
   have hnorm : ‖x - z‖ ≤ ‖x‖ + R := (norm_sub_le x z).trans (by linarith [hR z hz])
   refine ⟨mul_nonneg hb hc.le, ?_, ?_, ?_⟩
-  · rw [supportingCut, hxy, real_inner_smul_right]
+  · rw [linearizationCut, hxy, real_inner_smul_right]
     rcases hb.lt_or_eq with hb' | rfl
     · have := mul_pos hb' hc
       linarith
@@ -357,10 +363,26 @@ theorem exists_norm_le_of_hasSubgradientAt [ProperSpace E] (hg : Continuous g) (
   simp only [EReal.toReal_coe, div_one] at this
   linarith
 
+/-- **The cut removes the current point** ((4) in the proof of [HT, Theorem II.2][HT]): if `K` is
+convex, `g < 0` on `K`, `y ∈ conv (K ∪ {x})`, `0 ≤ g y`, `g x > 0` and `p ∈ ∂g(y)`, then
+`⟪p, x - y⟫ + g y > 0`. Neither compactness of `K` nor continuity of `g` is needed. -/
+theorem linearizationCut_pos {K : Set E} (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0)
+    {x y p : E} (hy : y ∈ convexHull ℝ (insert x K)) (hgy : 0 ≤ g y) (hgx : 0 < g x)
+    (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) : 0 < linearizationCut g p y x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact (linearizationCut_geometry convex_empty (by simp) hy hgy hgx hp (δ := 0) (R := 0)
+      (by simp) (by simp) le_rfl).2.1
+  rw [convexHull_insert hne, hKc.convexHull_eq, convexJoin_singleton_left] at hy
+  obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 hy
+  have hy' : y ∈ convexHull ℝ (insert x {z}) :=
+    segment_subset_convexHull (mem_insert _ _) (mem_insert_of_mem _ (mem_singleton z)) hyz
+  exact (linearizationCut_geometry (convex_singleton z) (by simpa using hKg z hz) hy' hgy hgx hp
+    (δ := -g z) (R := ‖z‖) (by simp) (by simp) (norm_nonneg _)).2.1
+
 omit [InnerProductSpace ℝ E] in
 /-- The constants of the proof of [HT, Theorem II.2][HT]: on a compact set `K` where the continuous
 function `g` is negative, `g ≤ -δ` for some `δ > 0`, and `‖z‖ ≤ R` for some `R ≥ 0`. -/
-theorem exists_bounds_of_isCompact {K : Set E} (hgc : Continuous g) (hK : IsCompact K)
+private theorem exists_bounds_of_isCompact {K : Set E} (hgc : Continuous g) (hK : IsCompact K)
     (hKg : ∀ z ∈ K, g z < 0) :
     ∃ δ > 0, (∀ z ∈ K, g z ≤ -δ) ∧ ∃ R, 0 ≤ R ∧ ∀ z ∈ K, ‖z‖ ≤ R := by
   obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
@@ -371,7 +393,7 @@ theorem exists_bounds_of_isCompact {K : Set E} (hgc : Continuous g) (hK : IsComp
   obtain ⟨z₀, hz₀, hmax⟩ := hK.exists_isMaxOn hne hgc.continuousOn
   exact ⟨-g z₀, by linarith [hKg z₀ hz₀], fun z hz ↦ by linarith [isMaxOn_iff.1 hmax z hz], hR'⟩
 
-variable [FiniteDimensional ℝ E] {K : Set E} {x y p : ℕ → E} {f : E → ℝ} {Dk : ℕ → Set E}
+variable [ProperSpace E] {K : Set E} {x y p : ℕ → E} {f : E → ℝ} {Dk : ℕ → Set E}
 
 /-- **Outer approximation by cutting planes** [HT, Theorem II.2][HT]: for `D = {g ≤ 0}` with `g`
 convex on a finite-dimensional space, `K` a compact convex set with `g < 0` on `K` (possibly
@@ -380,22 +402,23 @@ empty), `y k ∈ conv (K ∪ {x k})` with `g (y k) ≥ 0` and `p k ∈ ∂g(y k)
 its convergence principle ([HT, Theorem II.1][HT], in the form of
 `ConvexAnalysis.mem_of_tendsto_of_cuts`): for every convergent subsequence
 `lᵣ (xʳ) - lᵣ (xc) → 0`, and `lᵣ (xʳ) → 0` gives `g xc ≤ 0`. Here `g (x k) > 0` (`x k ∉ D`). -/
-theorem tendsto_supportingCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K) (hKc : Convex ℝ K)
+theorem tendsto_linearizationCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K) (hKc : Convex ℝ K)
     (hKg : ∀ z ∈ K, g z < 0) (hy : ∀ k, y k ∈ convexHull ℝ (insert (x k) K))
     (hgy : ∀ k, 0 ≤ g (y k)) (hgx : ∀ k, 0 < g (x k))
     (hp : ∀ k, HasSubgradientAt (fun z ↦ (g z : EReal)) (p k) (y k)) {xc : E} {φ : ℕ → ℕ}
     (hx : Tendsto (x ∘ φ) atTop (𝓝 xc)) :
-    Tendsto (fun r ↦ supportingCut g (p (φ r)) (y (φ r)) (x (φ r)) -
-        supportingCut g (p (φ r)) (y (φ r)) xc) atTop (𝓝 0) ∧
-      (Tendsto (fun r ↦ supportingCut g (p (φ r)) (y (φ r)) (x (φ r))) atTop (𝓝 0) →
+    Tendsto (fun r ↦ linearizationCut g (p (φ r)) (y (φ r)) (x (φ r)) -
+        linearizationCut g (p (φ r)) (y (φ r)) xc) atTop (𝓝 0) ∧
+      (Tendsto (fun r ↦ linearizationCut g (p (φ r)) (y (φ r)) (x (φ r))) atTop (𝓝 0) →
         g xc ≤ 0) := by
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
   have hgc : Continuous g := continuousOn_univ.1 (hg.continuousOn isOpen_univ)
   obtain ⟨δ, hδ0, hδ, R, hR0, hR⟩ := exists_bounds_of_isCompact hgc hK hKg
   obtain ⟨B, hB⟩ : ∃ B, ∀ r, ‖x (φ r)‖ ≤ B :=
     (isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hx)).imp
       fun B hB r ↦ hB _ (mem_range_self r)
   obtain ⟨P, hP⟩ := exists_norm_le_of_hasSubgradientAt hgc (B + R)
-  have geo := fun r ↦ supportingCut_geometry hKc hKg (hy (φ r)) (hgy (φ r)) (hgx (φ r))
+  have geo := fun r ↦ linearizationCut_geometry hKc hKg (hy (φ r)) (hgy (φ r)) (hgx (φ r))
     (hp (φ r)) hδ hR hR0
   have hPr : ∀ r, ‖p (φ r)‖ ≤ P := fun r ↦
     hP _ _ ((geo r).2.2.2.trans (by linarith [hB r])) (hp (φ r))
@@ -405,9 +428,9 @@ theorem tendsto_supportingCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K) (hKc
   · -- the difference is `⟪p, xʳ - xc⟫`, bounded by `P ‖xʳ - xc‖`
     rw [tendsto_zero_iff_norm_tendsto_zero]
     refine squeeze_zero (fun r ↦ norm_nonneg _) (fun r ↦ ?_) (by simpa using hxx.const_mul P)
-    have e : supportingCut g (p (φ r)) (y (φ r)) (x (φ r)) -
-        supportingCut g (p (φ r)) (y (φ r)) xc = ⟪p (φ r), x (φ r) - xc⟫_ℝ := by
-      simp only [supportingCut, inner_sub_right]
+    have e : linearizationCut g (p (φ r)) (y (φ r)) (x (φ r)) -
+        linearizationCut g (p (φ r)) (y (φ r)) xc = ⟪p (φ r), x (φ r) - xc⟫_ℝ := by
+      simp only [linearizationCut, inner_sub_right]
       ring
     rw [e, Real.norm_eq_abs]
     exact (abs_real_inner_le_norm _ _).trans
@@ -417,14 +440,14 @@ theorem tendsto_supportingCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K) (hKc
     have hin : Tendsto (fun r ↦ ⟪p (φ r), x (φ r) - y (φ r)⟫_ℝ) atTop (𝓝 0) :=
       squeeze_zero (fun r ↦ (geo r).1) (fun r ↦ by
         have := hgy (φ r)
-        simp only [supportingCut] at h0 ⊢
-        linarith [show supportingCut g (p (φ r)) (y (φ r)) (x (φ r)) =
+        simp only [linearizationCut] at h0 ⊢
+        linarith [show linearizationCut g (p (φ r)) (y (φ r)) (x (φ r)) =
           ⟪p (φ r), x (φ r) - y (φ r)⟫_ℝ + g (y (φ r)) from rfl]) h0
     have hgy0 : Tendsto (fun r ↦ g (y (φ r))) atTop (𝓝 0) :=
       squeeze_zero (fun r ↦ hgy (φ r)) (fun r ↦ by
         have := (geo r).1
-        show g (y (φ r)) ≤ supportingCut g (p (φ r)) (y (φ r)) (x (φ r))
-        simp only [supportingCut]
+        show g (y (φ r)) ≤ linearizationCut g (p (φ r)) (y (φ r)) (x (φ r))
+        simp only [linearizationCut]
         linarith) h0
     -- `δ ‖xʳ - yʳ‖ ≤ (B + R) ⟪p, xʳ - yʳ⟫ → 0`, so `yʳ → xc`
     have hxy : Tendsto (fun r ↦ ‖x (φ r) - y (φ r)‖) atTop (𝓝 0) := by
@@ -446,24 +469,21 @@ theorem tendsto_supportingCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K) (hKc
     have := tendsto_nhds_unique ((hgc.tendsto xc).comp hyx) hgy0
     exact this.le
 
-omit [FiniteDimensional ℝ E] in
+omit [ProperSpace E] in
 /-- **Outer approximation by cutting planes is a run of the outer approximation method**
-[HT, Theorem II.2][HT]: in the setting of `ConvexAnalysis.tendsto_supportingCut`, relaxations
+[HT, Theorem II.2][HT]: in the setting of `ConvexAnalysis.tendsto_linearizationCut`, relaxations
 `Dk` with `{g ≤ 0} ⊆ Dk 0`, `Dk (k + 1) = Dk k ∩ {lₖ ≤ 0}` and `x k` minimizing `f` on `Dk k`
 form an `IsOuterApproxSeq`. -/
-theorem isOuterApproxSeq_supportingCut (hgc : Continuous g) (hK : IsCompact K)
-    (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0)
+theorem isOuterApproxSeq_linearizationCut (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0)
     (hy : ∀ k, y k ∈ convexHull ℝ (insert (x k) K)) (hgy : ∀ k, 0 ≤ g (y k))
     (hgx : ∀ k, 0 < g (x k)) (hp : ∀ k, HasSubgradientAt (fun z ↦ (g z : EReal)) (p k) (y k))
     (hD0 : {z | g z ≤ 0} ⊆ Dk 0)
-    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | supportingCut g (p k) (y k) z ≤ 0})
+    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | linearizationCut g (p k) (y k) z ≤ 0})
     (hmem : ∀ k, x k ∈ Dk k) (hmin : ∀ k, IsMinOn f (Dk k) (x k)) :
-    IsOuterApproxSeq f {z | g z ≤ 0} Dk (fun k ↦ supportingCut g (p k) (y k)) x where
+    IsOuterApproxSeq f {z | g z ≤ 0} Dk (fun k ↦ linearizationCut g (p k) (y k)) x where
   subset_zero := hD0
-  cut_le k z hz := (supportingCut_le (hp k) z).trans hz
-  cut_pos k := by
-    obtain ⟨δ, -, hδ, R, hR0, hR⟩ := exists_bounds_of_isCompact hgc hK hKg
-    exact (supportingCut_geometry hKc hKg (hy k) (hgy k) (hgx k) (hp k) hδ hR hR0).2.1
+  cut_le k z hz := (linearizationCut_le (hp k) z).trans hz
+  cut_pos k := linearizationCut_pos hKc hKg (hy k) (hgy k) (hgx k) (hp k)
   succ_eq := hsucc
   mem := hmem
   isMinOn := hmin
@@ -472,61 +492,62 @@ theorem isOuterApproxSeq_supportingCut (hgc : Continuous g) (hK : IsCompact K)
 `D = {g ≤ 0}` with `g` convex on a finite-dimensional space, `K` a compact convex set with
 `g < 0` on `K` (possibly empty), points `y k ∈ conv (K ∪ {x k})` with `g (y k) ≥ 0`, subgradients
 `p k ∈ ∂g(y k)`, and relaxations `Dk (k + 1) = Dk k ∩ {⟪p k, · - y k⟫ + g (y k) ≤ 0}` minimized by
-`x k ∉ D`, every cluster point of the iterates at which `f` is continuous lies in `D` and
+`x k ∉ D`, every cluster point of the iterates at which `f` is lower semicontinuous lies in `D` and
 minimizes `f` on `D`. -/
-theorem isMinOn_of_mapClusterPt_supportingCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K)
+theorem isMinOn_of_mapClusterPt_linearizationCut (hg : ConvexOn ℝ univ g) (hK : IsCompact K)
     (hKc : Convex ℝ K) (hKg : ∀ z ∈ K, g z < 0) (hy : ∀ k, y k ∈ convexHull ℝ (insert (x k) K))
     (hgy : ∀ k, 0 ≤ g (y k)) (hgx : ∀ k, 0 < g (x k))
     (hp : ∀ k, HasSubgradientAt (fun z ↦ (g z : EReal)) (p k) (y k))
     (hD0 : {z | g z ≤ 0} ⊆ Dk 0)
-    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | supportingCut g (p k) (y k) z ≤ 0})
+    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | linearizationCut g (p k) (y k) z ≤ 0})
     (hmem : ∀ k, x k ∈ Dk k) (hmin : ∀ k, IsMinOn f (Dk k) (x k)) {xc : E}
-    (hf : ContinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
+    (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
     g xc ≤ 0 ∧ IsMinOn f {z | g z ≤ 0} xc := by
-  have hgc : Continuous g := continuousOn_univ.1 (hg.continuousOn isOpen_univ)
-  have hseq := isOuterApproxSeq_supportingCut hgc hK hKc hKg hy hgy hgx hp hD0 hsucc hmem hmin
+  have hseq := isOuterApproxSeq_linearizationCut hKc hKg hy hgy hgx hp hD0 hsucc hmem hmin
   exact hseq.isMinOn_of_mapClusterPt
-    (fun k ↦ (continuous_supportingCut g (p k) (y k)).lowerSemicontinuous)
+    (fun k ↦ (continuous_linearizationCut g (p k) (y k)).lowerSemicontinuous)
     (fun φ _ hx ↦ ⟨id, strictMono_id,
-      (tendsto_supportingCut hg hK hKc hKg hy hgy hgx hp hx).1,
-      (tendsto_supportingCut hg hK hKc hKg hy hgy hgx hp hx).2⟩) hf hxc
+      (tendsto_linearizationCut hg hK hKc hKg hy hgy hgx hp hx).1,
+      (tendsto_linearizationCut hg hK hKc hKg hy hgy hgx hp hx).2⟩) hf hxc
 
 /-- **Kelley's cutting plane method** ([Kelley][Kelley1960],
 [Cheney–Goldstein][CheneyGoldstein1959]; the KCG algorithm of [HT, Section II.2][HT]): for
 `D = {g ≤ 0}` with `g` convex on a finite-dimensional space, subgradients `p k ∈ ∂g(x k)` and
 relaxations `Dk (k + 1) = Dk k ∩ {g (x k) + ⟪p k, · - x k⟫ ≤ 0}` minimized by `x k ∉ D`, every
-cluster point of the iterates at which `f` is continuous lies in `D` and minimizes `f` on `D`.
-This is `yᵏ = xᵏ` in [HT, Theorem II.2][HT]; no Slater point is needed. -/
+cluster point of the iterates at which `f` is lower semicontinuous lies in `D` and minimizes `f`
+on `D`. This is `yᵏ = xᵏ` in [HT, Theorem II.2][HT]; no Slater point is needed. -/
 theorem isMinOn_of_mapClusterPt_kelley (hg : ConvexOn ℝ univ g) (hgx : ∀ k, 0 < g (x k))
     (hp : ∀ k, HasSubgradientAt (fun z ↦ (g z : EReal)) (p k) (x k))
     (hD0 : {z | g z ≤ 0} ⊆ Dk 0)
-    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | supportingCut g (p k) (x k) z ≤ 0})
+    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | linearizationCut g (p k) (x k) z ≤ 0})
     (hmem : ∀ k, x k ∈ Dk k) (hmin : ∀ k, IsMinOn f (Dk k) (x k)) {xc : E}
-    (hf : ContinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
+    (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
     g xc ≤ 0 ∧ IsMinOn f {z | g z ≤ 0} xc :=
-  isMinOn_of_mapClusterPt_supportingCut (K := ∅) hg isCompact_empty convex_empty (by simp)
+  isMinOn_of_mapClusterPt_linearizationCut (K := ∅) hg isCompact_empty convex_empty (by simp)
     (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _)) (fun k ↦ (hgx k).le) hgx hp hD0 hsucc hmem
     hmin hf hxc
 
 /-- **Veinott's supporting hyperplane method** ([Veinott][Veinott1967], [HT, Section II.2][HT];
 `K = {w}` in [HT, Theorem II.2][HT]): for `D = {g ≤ 0}` with `g` convex on a finite-dimensional
 space, a Slater point `w` (`g w < 0`), points `y k` of the segment `[w, x k]` on the boundary
-(`g (y k) = 0`, so the cut is `⟪p k, · - y k⟫ ≤ 0`), subgradients `p k ∈ ∂g(y k)` and
-relaxations `Dk (k + 1) = Dk k ∩ {⟪p k, · - y k⟫ + g (y k) ≤ 0}` minimized by `x k ∉ D`, every
-cluster point of the iterates at which `f` is continuous lies in `D` and minimizes `f` on `D`. -/
+(`g (y k) = 0`), subgradients `p k ∈ ∂g(y k)` and relaxations
+`Dk (k + 1) = Dk k ∩ {⟪p k, · - y k⟫ ≤ 0}` (the supporting hyperplanes) minimized by
+`x k ∉ D`, every cluster point of the iterates at which `f` is lower semicontinuous lies in `D`
+and minimizes `f` on `D`. -/
 theorem isMinOn_of_mapClusterPt_supportingHyperplane (hg : ConvexOn ℝ univ g) {w : E}
     (hw : g w < 0) (hy : ∀ k, y k ∈ segment ℝ w (x k)) (hgy : ∀ k, g (y k) = 0)
     (hgx : ∀ k, 0 < g (x k)) (hp : ∀ k, HasSubgradientAt (fun z ↦ (g z : EReal)) (p k) (y k))
     (hD0 : {z | g z ≤ 0} ⊆ Dk 0)
-    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | supportingCut g (p k) (y k) z ≤ 0})
+    (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | ⟪p k, z - y k⟫_ℝ ≤ 0})
     (hmem : ∀ k, x k ∈ Dk k) (hmin : ∀ k, IsMinOn f (Dk k) (x k)) {xc : E}
-    (hf : ContinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
+    (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
     g xc ≤ 0 ∧ IsMinOn f {z | g z ≤ 0} xc :=
-  isMinOn_of_mapClusterPt_supportingCut (K := {w}) hg isCompact_singleton (convex_singleton w)
+  isMinOn_of_mapClusterPt_linearizationCut (K := {w}) hg isCompact_singleton (convex_singleton w)
     (by simpa using hw)
     (fun k ↦ segment_subset_convexHull (mem_insert_of_mem _ (mem_singleton w)) (mem_insert _ _)
       (hy k))
-    (fun k ↦ (hgy k).ge) hgx hp hD0 hsucc hmem hmin hf hxc
+    (fun k ↦ (hgy k).ge) hgx hp hD0
+    (fun k ↦ by rw [hsucc k]; simp only [linearizationCut, hgy k, add_zero]) hmem hmin hf hxc
 
 end CuttingPlanes
 
@@ -594,13 +615,14 @@ theorem tendsto_projectionCut (hD : Convex ℝ D) (hcl : IsClosed D) (hne : D.No
 /-- **Outer approximation by projection cuts** [HT, Theorems II.1 and II.3][HT]: for a nonempty
 closed convex set `D` of a real Hilbert space and relaxations
 `Dk (k + 1) = Dk k ∩ {⟪x k - π (x k), · - π (x k)⟫ ≤ 0}` minimized by `x k ∉ D`, every cluster
-point of the iterates at which `f` is continuous lies in `D` and minimizes `f` on `D`. [HT] works
-in `ℝⁿ`; no finite dimension is needed. -/
+point of the iterates at which `f` is lower semicontinuous lies in `D` and minimizes `f` on `D`.
+[HT] works in `ℝⁿ`; no finite dimension is needed. -/
 theorem isMinOn_of_mapClusterPt_projectionCut (hD : Convex ℝ D) (hcl : IsClosed D)
     (hne : D.Nonempty) {f : H → ℝ} {Dk : ℕ → Set H} {x : ℕ → H} (hx : ∀ k, x k ∉ D)
     (hD0 : D ⊆ Dk 0) (hsucc : ∀ k, Dk (k + 1) = Dk k ∩ {z | projectionCut D (x k) z ≤ 0})
     (hmem : ∀ k, x k ∈ Dk k) (hmin : ∀ k, IsMinOn f (Dk k) (x k)) {xc : H}
-    (hf : ContinuousAt f xc) (hxc : MapClusterPt xc atTop x) : xc ∈ D ∧ IsMinOn f D xc := by
+    (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
+    xc ∈ D ∧ IsMinOn f D xc := by
   have hseq : IsOuterApproxSeq f D Dk (fun k ↦ projectionCut D (x k)) x :=
     ⟨hD0, fun k z hz ↦ projectionCut_le_zero hD hcl hne (x k) hz,
       fun k ↦ projectionCut_pos hD hcl hne (hx k), hsucc, hmem, hmin⟩

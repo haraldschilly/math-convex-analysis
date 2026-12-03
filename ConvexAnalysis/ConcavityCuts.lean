@@ -45,7 +45,8 @@ choose `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. The superlevel set `{f �
   when some `θᵢ = +∞`: `∑_{i ∈ I} tᵢ / θᵢ ≥ 1` is `γ`-valid.
 * `ConvexAnalysis.isValidCut_of_le_apply`: the **degenerate case** [HT, Proposition III.1][HT]:
   for a cone with vertex `x₀` spanned by any finite family `uᵢ` and containing `D`, every linear
-  functional `π` with `π uᵢ ≥ 1 / θᵢ` gives the `γ`-valid cut `π (x - x₀) ≥ 1`.
+  functional `π` with `π uᵢ ≥ 1 / θᵢ` (`≥ 0` for `θᵢ = +∞`) gives the `γ`-valid cut
+  `π (x - x₀) ≥ 1`.
 
 ## Implementation notes
 
@@ -56,16 +57,18 @@ choose `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. The superlevel set `{f �
   coordinates `Basis.repr (x - x₀)` of a basis of edge directions, the form (5)–(6) of [HT]. The
   hyperplane form `e Q⁻¹ (x - x₀) ≥ 1` of [HT, Theorem III.1][HT] is the same inequality
   ([HT, Corollary III.1][HT]).
-* The conclusion `∑ tᵢ / θᵢ > 1` for points with `f x < γ` is slightly stronger than the
-  `γ`-validity `∑ tᵢ / θᵢ ≥ 1` of [HT]. For `θᵢ = +∞` (recession directions of `{f ≥ γ}`) [HT]
+* HT's proof of Theorem III.1 gives the strict inequality `∑ tᵢ / θᵢ > 1` for points of `D` with
+  `f x < γ` (`ConvexAnalysis.one_lt_sum_repr_div_of_lt`); `γ`-validity asks only `≥ 1`. For
+  `θᵢ = +∞` (recession directions of `{f ≥ γ}`) [HT]
   writes the cut (8) `∑_{i ∈ I} tᵢ / θᵢ ≥ 1`; its validity is proved here without any continuity
   of `f`, from the strict inequality `∑_{i ∈ I} tᵢ / θᵢ < 1`, which needs only the convexity of
   `{f ≥ γ}`.
 * Not formalized: the choice of the largest `θᵢ` ((7) of [HT], the deepest cut of this form,
   [HT, Definitions III.2, III.3][HT]); in the degenerate case Balas's enlargement of `D` and the
   solvability of the system `π uᵢ ≥ 1 / θᵢ` for a pointed cone ([HT, Lemma III.1][HT]; the cut is
-  valid for every solution); the convergence of cutting procedures ([HT, Section III.3][HT]) and
-  the cuts for reverse convex constraints ([HT, Section III.4][HT]).
+  valid for every solution); the convergence of cutting procedures ([HT, Section III.3][HT]), the
+  cuts for reverse convex constraints ([HT, Section III.4][HT]), generalized concavity cuts
+  ([HT, Section III.5][HT]) and cuts using negative edge extensions ([HT, Section III.6][HT]).
 * Mathlib has no cutting planes, and no open Mathlib pull request covers them (searched on
   2026-12-03 for "concavity cut", "Tuy cut", "cutting plane"); optlib and ReasBook have none.
 
@@ -195,27 +198,10 @@ theorem ConcaveOn.le_apply_add_sum_smul_of_lt_one {I : Finset ι} (hf : ConcaveO
   (Convex.add_sum_smul_mem_of_lt_one (hf.convex_ge γ) ⟨h₀, hγ₀⟩ hθ (fun i hi ↦ ⟨hC i hi, hγ i hi⟩)
     (fun i hi s hs ↦ hray i hi s hs) ht hsum).2
 
-/-- **Tuy's concavity cut** at a nondegenerate vertex [HT, Theorem III.1, Corollary III.1][HT].
-Let `f` be concave on `C`, `f x₀ ≥ γ`, and let the basis `b` of edge directions span a cone
-with vertex `x₀` that contains `D` (the coordinates `tᵢ = b.repr (x - x₀) i` are `≥ 0` on `D`).
-If `θᵢ > 0` and `f (x₀ + θᵢ bᵢ) ≥ γ`, then the cut `∑ tᵢ / θᵢ - 1 ≥ 0` is `γ`-valid for `(f, D)`;
-in fact every point of `D` with `f x < γ` has `∑ tᵢ / θᵢ > 1`
-(`ConvexAnalysis.one_lt_sum_repr_div_of_lt`). -/
-theorem isValidCut_concavityCut (b : Module.Basis ι ℝ E) {D : Set E} (hf : ConcaveOn ℝ C f)
-    (hD : ∀ x ∈ D, ∀ i, 0 ≤ b.repr (x - x₀) i) (h₀ : x₀ ∈ C) (hγ₀ : γ ≤ f x₀)
-    (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • b i ∈ C) (hγ : ∀ i, γ ≤ f (x₀ + θ i • b i)) :
-    IsValidCut γ f D fun x ↦ ∑ i, b.repr (x - x₀) i / θ i - 1 := by
-  intro x hx hfx
-  by_contra! hlt
-  have hx' : x = x₀ + ∑ i, b.repr (x - x₀) i • b i := by
-    rw [b.sum_repr, add_sub_cancel]
-  have := ConcaveOn.le_apply_add_sum_smul hf h₀ hγ₀ hθ hC hγ (hD x hx) (by linarith)
-  rw [← hx'] at this
-  linarith
-
-/-- The strict form of Tuy's concavity cut [HT, Corollary III.1][HT]: under the hypotheses of
-`ConvexAnalysis.isValidCut_concavityCut`, every point of `D` with `f x < γ` satisfies
-`∑ tᵢ / θᵢ > 1`. -/
+/-- **Tuy's concavity cut**, strict form [HT, Theorem III.1, Corollary III.1][HT]: let `f` be
+concave on `C`, `f x₀ ≥ γ`, and let the basis `b` of edge directions span a cone with vertex `x₀`
+that contains `D` (the coordinates `tᵢ = b.repr (x - x₀) i` are `≥ 0` on `D`). If `θᵢ > 0` and
+`f (x₀ + θᵢ bᵢ) ≥ γ`, then every point of `D` with `f x < γ` satisfies `∑ tᵢ / θᵢ > 1`. -/
 theorem one_lt_sum_repr_div_of_lt (b : Module.Basis ι ℝ E) {D : Set E} (hf : ConcaveOn ℝ C f)
     (hD : ∀ x ∈ D, ∀ i, 0 ≤ b.repr (x - x₀) i) (h₀ : x₀ ∈ C) (hγ₀ : γ ≤ f x₀)
     (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • b i ∈ C) (hγ : ∀ i, γ ≤ f (x₀ + θ i • b i))
@@ -226,6 +212,18 @@ theorem one_lt_sum_repr_div_of_lt (b : Module.Basis ι ℝ E) {D : Set E} (hf : 
   have := ConcaveOn.le_apply_add_sum_smul hf h₀ hγ₀ hθ hC hγ (hD x hx) hle
   rw [← hx'] at this
   linarith
+
+/-- **Tuy's concavity cut** at a nondegenerate vertex [HT, Theorem III.1, Corollary III.1][HT].
+Let `f` be concave on `C`, `f x₀ ≥ γ`, and let the basis `b` of edge directions span a cone
+with vertex `x₀` that contains `D` (the coordinates `tᵢ = b.repr (x - x₀) i` are `≥ 0` on `D`).
+If `θᵢ > 0` and `f (x₀ + θᵢ bᵢ) ≥ γ`, then the cut `∑ tᵢ / θᵢ - 1 ≥ 0` is `γ`-valid for `(f, D)`;
+HT's proof gives the strict inequality `∑ tᵢ / θᵢ > 1` for every point of `D` with `f x < γ`
+(`ConvexAnalysis.one_lt_sum_repr_div_of_lt`). -/
+theorem isValidCut_concavityCut (b : Module.Basis ι ℝ E) {D : Set E} (hf : ConcaveOn ℝ C f)
+    (hD : ∀ x ∈ D, ∀ i, 0 ≤ b.repr (x - x₀) i) (h₀ : x₀ ∈ C) (hγ₀ : γ ≤ f x₀)
+    (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • b i ∈ C) (hγ : ∀ i, γ ≤ f (x₀ + θ i • b i)) :
+    IsValidCut γ f D fun x ↦ ∑ i, b.repr (x - x₀) i / θ i - 1 :=
+  fun x hx hfx ↦ by linarith [one_lt_sum_repr_div_of_lt b hf hD h₀ hγ₀ hθ hC hγ hx hfx]
 
 /-- **The concavity cut with infinite `θᵢ`** ([HT, Section III.1][HT], (8)): if, in the setting of
 `ConvexAnalysis.isValidCut_concavityCut`, `f (x₀ + θᵢ bᵢ) ≥ γ` only for `i ∈ I` and `f ≥ γ` on
@@ -247,23 +245,28 @@ theorem isValidCut_concavityCut_of_recession (b : Module.Basis ι ℝ E) {D : Se
 
 /-- **Valid cuts in the degenerate case** [HT, Proposition III.1][HT]: let `D` lie in the cone
 with vertex `x₀` spanned by a finite family `uᵢ` (more than `n` edges at a degenerate vertex), `f`
-concave on `C`, `f x₀ ≥ γ`, `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. Every linear functional `π`
-with `π uᵢ ≥ 1 / θᵢ` (a solution of the system (12) of [HT]) gives the `γ`-valid cut
-`π (x - x₀) ≥ 1`. -/
-theorem isValidCut_of_le_apply {D : Set E} (hf : ConcaveOn ℝ C f)
+concave on `C`, `f x₀ ≥ γ`, `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ` for `i ∈ I`, and `f ≥ γ` on the
+rays `x₀ + s uᵢ`, `s ≥ 0`, for `i ∉ I` (`θᵢ = +∞`). Every linear functional `π` with
+`π uᵢ ≥ 1 / θᵢ` (`≥ 0` for `θᵢ = +∞`, HT's convention `1 / ∞ = 0`; a solution of the system (12)
+of [HT]) gives the `γ`-valid cut `π (x - x₀) ≥ 1`. -/
+theorem isValidCut_of_le_apply {D : Set E} {I : Finset ι} (hf : ConcaveOn ℝ C f)
     (hD : ∀ x ∈ D, ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ x = x₀ + ∑ i, t i • u i) (h₀ : x₀ ∈ C)
-    (hγ₀ : γ ≤ f x₀) (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • u i ∈ C)
-    (hγ : ∀ i, γ ≤ f (x₀ + θ i • u i)) (π : E →ₗ[ℝ] ℝ) (hπ : ∀ i, 1 / θ i ≤ π (u i)) :
+    (hγ₀ : γ ≤ f x₀) (hθ : ∀ i ∈ I, 0 < θ i) (hC : ∀ i ∈ I, x₀ + θ i • u i ∈ C)
+    (hγ : ∀ i ∈ I, γ ≤ f (x₀ + θ i • u i))
+    (hray : ∀ i ∉ I, ∀ s : ℝ, 0 ≤ s → x₀ + s • u i ∈ C ∧ γ ≤ f (x₀ + s • u i))
+    (π : E →ₗ[ℝ] ℝ) (hπ : ∀ i ∈ I, 1 / θ i ≤ π (u i)) (hπ' : ∀ i ∉ I, 0 ≤ π (u i)) :
     IsValidCut γ f D fun x ↦ π (x - x₀) - 1 := by
   intro x hx hfx
   obtain ⟨t, ht, rfl⟩ := hD x hx
   by_contra! hlt
-  have hle : ∑ i, t i / θ i ≤ π (x₀ + ∑ i, t i • u i - x₀) := by
+  have hle : ∑ i ∈ I, t i / θ i ≤ π (x₀ + ∑ i, t i • u i - x₀) := by
     rw [add_sub_cancel_left, map_sum]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    rw [map_smul, smul_eq_mul, div_eq_mul_one_div]
-    exact mul_le_mul_of_nonneg_left (hπ i) (ht i)
-  have := ConcaveOn.le_apply_add_sum_smul hf h₀ hγ₀ hθ hC hγ ht (by linarith)
+    simp only [map_smul, smul_eq_mul]
+    refine (Finset.sum_le_sum fun i hi ↦ ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ I) fun i _ hi ↦ mul_nonneg (ht i) (hπ' i hi))
+    rw [div_eq_mul_one_div]
+    exact mul_le_mul_of_nonneg_left (hπ i hi) (ht i)
+  have := ConcaveOn.le_apply_add_sum_smul_of_lt_one hf h₀ hγ₀ hθ hC hγ hray ht (by linarith)
   linarith
 
 end ConvexAnalysis
