@@ -23,16 +23,20 @@ the linear rate over strongly convex sets.
 
 * `ConvexAnalysis.condGradGap f' g C x`: the **conditional gradient norm**
   `S x = sup_{q ∈ C} ⟪f' x, x - q⟫ + g x - g q` [Beck, Definition 13.2][Beck].
+* `ConvexAnalysis.IsCondGradSeq f' g C x p t`: a run of the method, `x 0 ∈ C`, `p k ∈ C`
+  minimizes `⟪f' (x k), ·⟫ + g` on `C`, and `x (k + 1) = x k + t k (p k - x k)`.
+* `ConvexAnalysis.condGradAdaptiveStep f' g C L x p = min 1 (S x / (L ‖p - x‖²))`, the adaptive
+  step, and `ConvexAnalysis.IsExactLineSearchStep F x p t`, an exact line search step in
+  `[0, 1]` [Beck, Section 13.2.3][Beck].
 * `ConvexAnalysis.IsStronglyConvexSet σ C`: `C` contains, with `x, y` and `a ∈ [0, 1]`, the
   closed ball around `a x + (1 - a) y` of radius `σ / 2 · a (1 - a) ‖x - y‖²`
   [Beck, Definition 13.22][Beck].
 
 ## Main statements
 
-Throughout, `x 0 ∈ C`, `p k ∈ C` minimizes `⟪f' (x k), ·⟫ + g` on `C`, and
-`x (k + 1) = x k + t k (p k - x k)`. The step sizes are, at each iteration, the predefined
-`2 / (k + 2)`, the adaptive step `min 1 (S (x k) / (L ‖p k - x k‖²))` or an exact line search step
-in `[0, 1]` [Beck, Section 13.2.3][Beck]; `Ω` bounds the diameter of `C`.
+Throughout, `(x, p, t)` is a run (`IsCondGradSeq`), `Ω` bounds the diameter of `C`
+(`‖x - y‖ ≤ Ω` on `C`), and the step sizes are, at each iteration, the predefined `2 / (k + 2)`,
+the adaptive step or an exact line search step.
 
 * The conditional gradient norm: its value `⟪f' x, x - p⟫ + g x - g p` at a linear minimization
   step (`ConvexAnalysis.condGradGap_eq`), `S ≥ 0` on `C` (`ConvexAnalysis.condGradGap_nonneg`),
@@ -50,10 +54,10 @@ in `[0, 1]` [Beck, Section 13.2.3][Beck]; `Ω` bounds the diameter of `C`.
   `ConvexAnalysis.Convex.descent_lemma`, is in `ConvexAnalysis.Algorithms`.
 * **Without convexity of `f`**, for adaptive or exact line search steps [Beck, Theorem 13.9][Beck]:
   the values decrease (`ConvexAnalysis.condGrad_antitone`), strictly at non-stationary points
-  (`ConvexAnalysis.condGrad_lt_of_not_hasSubgradientAt`); for `F ≥ m` on `C`, `S (x k) → 0`
-  (`ConvexAnalysis.condGrad_tendsto_condGradGap`), some `n ≤ k` has
+  (`ConvexAnalysis.condGrad_lt_of_not_hasSubgradientAt`); `S (x k) → 0`
+  (`ConvexAnalysis.condGrad_tendsto_condGradGap_zero`); for `F ≥ m` on `C` some `n ≤ k` has
   `S (x n) ≤ max (2 (F (x 0) - m) / (k + 1)) (√(2 L Ω² (F (x 0) - m)) / √(k + 1))`
-  (`ConvexAnalysis.condGrad_exists_condGradGap_le`), and every cluster point of the iterates is
+  (`ConvexAnalysis.condGrad_exists_condGradGap_le`); and every cluster point of the iterates is
   stationary for closed `C` and `g` lower semicontinuous on `C`
   (`ConvexAnalysis.condGrad_hasSubgradientAt_of_mapClusterPt`).
 * **For convex `f`** and any of the three step rules [Beck, Theorem 13.14][Beck]:
@@ -68,8 +72,10 @@ in `[0, 1]` [Beck, Section 13.2.3][Beck]; `Ω` bounds the diameter of `C`.
   [Beck, Example 13.24][Beck]), linear minimization over a ball
   (`ConvexAnalysis.isMinOn_inner_closedBall`, [Beck, Example 13.10][Beck]), the bound
   `σ ‖u‖ / 4 · ‖x - p‖² ≤ ⟪u, x - p⟫`
-  (`ConvexAnalysis.IsStronglyConvexSet.mul_norm_sub_sq_le_inner`, [Beck, Lemma 13.26][Beck]), and for `g = 0`, `f` convex and `‖f'‖ ≥ δ` on a `σ`-strongly convex
-  `C` the **linear rate** `f (x k) - f y ≤ (1 - λ)ᵏ (f (x 0) - f y)` with
+  (`ConvexAnalysis.IsStronglyConvexSet.mul_norm_sub_sq_le_inner`, [Beck, Lemma 13.26][Beck]),
+  and the **linear rate** of the method with `g = 0` on a `σ`-strongly convex `C` with `σ ≥ 0`,
+  for convex `f` with `‖f'‖ ≥ δ ≥ 0` on `C` and adaptive or exact line search steps:
+  `f (x k) - f y ≤ (1 - λ)ᵏ (f (x 0) - f y)` for all `y ∈ C`, with
   `λ = min (σ δ / (8 L)) (1 / 2)` (`ConvexAnalysis.condGrad_sub_le_mul_of_isStronglyConvexSet`,
   `ConvexAnalysis.condGrad_sub_le_pow_mul_of_isStronglyConvexSet`, [Beck, Theorem 13.27][Beck]).
 
@@ -78,24 +84,24 @@ in `[0, 1]` [Beck, Section 13.2.3][Beck]; `Ω` bounds the diameter of `C`.
 **Setting.** [Beck] works in Euclidean spaces with a proper closed convex
 `g : E → (-∞, ∞]` with compact domain and `f` `L`-smooth on an open convex set containing
 `dom g`. Here `H` is a real inner product space (complete where gradients are used), the domain
-of `g` is the convex set `C` and `g : H → ℝ` is convex on `C` (only its values on `C` matter; an
-extended-valued `g` with `dom g = C` enters through any real function equal to it on `C`, and
-`g = 0` is the classical method over `C`). The gradient is a hypothesis
-`HasGradientWithinAt f (f' x) C x` with `f'` `L`-Lipschitz on `C`, through the descent lemma on
-convex sets. Compactness of `C` is used by [Beck] for the existence of the linear minimization
-steps and of a minimizer; here the steps are hypotheses (`p k ∈ C` and an `IsMinOn` statement,
-like the `IsProxAt` steps of `ConvexAnalysis.ProjectedSubgradient`), the diameter bound `Ω` is a
-hypothesis `‖x - y‖ ≤ Ω` on `C`, and the bounds hold against every `y ∈ C` or a lower bound `m`
-of `F` on `C` in place of `F_opt` where the proof allows it. Closedness of `C` and lower
-semicontinuity of `g` are needed only for the stationarity of cluster points.
+of `g` is the convex set `C` and `g : H → ℝ` is convex on `C`; only its values on `C` matter, so
+an extended-valued `G : H → EReal` with `dom G = C`, finite there, enters as
+`g = fun x ↦ (G x).toReal`, and `g = 0` is the classical method over `C`. The gradient is a
+hypothesis `HasGradientWithinAt f (f' x) C x` with `f'` `L`-Lipschitz on `C`, through the descent
+lemma on convex sets. Compactness of `C` is used by [Beck] for the existence of the linear
+minimization steps and of a minimizer; here the steps are part of the run (`p k ∈ C` and an
+`IsMinOn` statement, like the `IsProxAt` steps of `ConvexAnalysis.ProjectedSubgradient`), the
+diameter bound `Ω` is a hypothesis `‖x - y‖ ≤ Ω` on `C`, and the bounds hold against every
+`y ∈ C`, against a lower bound `m` of `F` on `C`, or against the infimum of `F` on `C`, in place
+of `F_opt`. Closedness of `C` and lower semicontinuity of `g` are needed only for the
+stationarity of cluster points.
 
 **The conditional gradient norm.** [Beck] defines `S x` through a chosen minimizer `p (x)` and
 notes that it is the maximum (13.4). Here `S` is the real supremum over `C`, so that it does not
 depend on a choice; where no linear minimization step exists the terms may be unbounded above and
 Lean's `iSup` is then `0`, but all statements about `S` other than `S ≥ 0` assume a step at the
-point. [Beck] sets
-`S x = ∞` outside `dom g`; this plays no role, since the iterates stay in `C`
-(`ConvexAnalysis.condGrad_mem`).
+point or bound `S` from below by its terms. [Beck] sets `S x = ∞` outside `dom g`; this plays no
+role, since the iterates stay in `C` (`ConvexAnalysis.IsCondGradSeq.mem`).
 
 **Step sizes.** The step rules are hypotheses on `t k` as a disjunction, so that the rule may
 change from step to step; [Beck] fixes one rule. The adaptive step needs `L > 0` (for `L = 0`,
@@ -125,6 +131,8 @@ conditional gradient method. No proof was adapted from either.
   13.2, 13.22, Remark 13.4, Lemmas 13.7, 13.8, 13.12, 13.13, 13.26, Theorems 13.6, 13.9, 13.14,
   13.27, Examples 13.10, 13.24). Beck works in finite-dimensional Euclidean spaces, the library in
   real inner product spaces.
+* [F. Bach, *Duality between subgradient and conditional gradient methods*][Bach2015], SIAM J.
+  Optim. 25 (2015), the lemma that [Beck, Lemma 13.13][Beck] extends.
 * [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
   Section 6.4.
 
@@ -186,6 +194,12 @@ theorem le_condGradGap (hpC : p ∈ C) (hp : IsMinOn (fun q ↦ ⟪f' x, q⟫_�
   simp only [inner_sub_right]
   linarith
 
+/-- If the linear minimization step at `x` is `x` itself, then `S x = 0`. -/
+theorem condGradGap_eq_zero_of_eq (hpC : p ∈ C) (hp : IsMinOn (fun q ↦ ⟪f' x, q⟫_ℝ + g q) C p)
+    (h : p = x) : condGradGap f' g C x = 0 := by
+  rw [condGradGap_eq hpC hp, h]
+  simp
+
 /-- **The conditional gradient norm as an optimality measure** [Beck, Theorem 13.6 (b)][Beck]:
 for `x ∈ C`, when a linear minimization step exists, `S x = 0` iff `x` is a stationary point
 of `f + g` on `C`, `-f' x ∈ ∂(g + ι_C) x`. -/
@@ -239,23 +253,69 @@ theorem exists_isMinOn_inner_add (hC : IsCompact C) (hne : C.Nonempty)
 
 end Gap
 
+section Definitions
+
+/-- A **run of the generalized conditional gradient method** [Beck, Section 13.2.1][Beck] for the
+gradient `f'` and `g` on `C`: `x 0 ∈ C`, each `p k ∈ C` minimizes `⟪f' (x k), ·⟫ + g` on `C` (a
+linear minimization step when `g = 0`), and `x (k + 1) = x k + t k (p k - x k)`. The step sizes
+`t k` are constrained separately. -/
+structure IsCondGradSeq (f' : H → H) (g : H → ℝ) (C : Set H) (x p : ℕ → H) (t : ℕ → ℝ) :
+    Prop where
+  /-- The starting point lies in `C`. -/
+  mem_zero : x 0 ∈ C
+  /-- The steps lie in `C`. -/
+  mem_step : ∀ k, p k ∈ C
+  /-- `p k` minimizes `⟪f' (x k), ·⟫ + g` on `C`. -/
+  isMinOn_step : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k)
+  /-- The update `x (k + 1) = x k + t k (p k - x k)`. -/
+  succ_eq : ∀ k, x (k + 1) = x k + t k • (p k - x k)
+
+/-- The **adaptive step size** `min 1 (S x / (L ‖p - x‖²))` at `x` towards `p`
+[Beck, Section 13.2.3][Beck], the minimizer over `[0, 1]` of the bound of the fundamental
+inequality. -/
+noncomputable def condGradAdaptiveStep (f' : H → H) (g : H → ℝ) (C : Set H) (L : ℝ) (x p : H) :
+    ℝ :=
+  min 1 (condGradGap f' g C x / (L * ‖p - x‖ ^ 2))
+
+/-- `t` is an **exact line search step** for `F` at `x` towards `p`
+[Beck, Section 13.2.3][Beck]: `t ∈ [0, 1]` minimizes `s ↦ F (x + s (p - x))` on `[0, 1]`. -/
+def IsExactLineSearchStep (F : H → ℝ) (x p : H) (t : ℝ) : Prop :=
+  t ∈ Icc (0 : ℝ) 1 ∧ IsMinOn (fun s ↦ F (x + s • (p - x))) (Icc 0 1) t
+
+/-- The adaptive step lies in `[0, 1]` at points of `C` for `L ≥ 0`. -/
+theorem condGradAdaptiveStep_mem_Icc {f' : H → H} {g : H → ℝ} {C : Set H} {L : ℝ} {x : H}
+    (hx : x ∈ C) (hL0 : 0 ≤ L) (p : H) : condGradAdaptiveStep f' g C L x p ∈ Icc (0 : ℝ) 1 :=
+  ⟨le_min zero_le_one (div_nonneg (condGradGap_nonneg hx) (by positivity)), min_le_left _ _⟩
+
+/-- The iterates of a run stay in the convex set `C` while the step sizes lie in `[0, 1]`. -/
+theorem IsCondGradSeq.mem {f' : H → H} {g : H → ℝ} {C : Set H} {x p : ℕ → H} {t : ℕ → ℝ}
+    (hs : IsCondGradSeq f' g C x p t) (hC : Convex ℝ C)
+    (ht : ∀ k, x k ∈ C → t k ∈ Icc (0 : ℝ) 1) (k : ℕ) : x k ∈ C := by
+  induction k with
+  | zero => exact hs.mem_zero
+  | succ k ih =>
+    rw [hs.succ_eq k]
+    exact hC.add_smul_sub_mem ih (hs.mem_step k) (ht k ih)
+
+end Definitions
+
 section Step
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {g : H → ℝ} {C : Set H} {L : ℝ} {x p : H}
 
 /-- **Fundamental inequality of the generalized conditional gradient method**
-[Beck, Lemma 13.7][Beck]: for `f` with an `L`-Lipschitz gradient on the convex set `C`, `g` convex
-on `C`, `x ∈ C`, a linear minimization step `p` and `t ∈ [0, 1]`,
+[Beck, Lemma 13.7][Beck]: for `f` with an `L`-Lipschitz gradient on `C`, `g` convex on `C`,
+`x ∈ C`, a linear minimization step `p` and `t ∈ [0, 1]`,
 `F (x + t (p - x)) ≤ F x - t S x + t² L / 2 ‖p - x‖²` for `F = f + g`. No convexity of `f` is
 needed. -/
-theorem condGrad_add_le (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+theorem condGrad_add_le (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hx : x ∈ C) (hpC : p ∈ C)
     (hp : IsMinOn (fun q ↦ ⟪f' x, q⟫_ℝ + g q) C p) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     f (x + t • (p - x)) + g (x + t • (p - x)) ≤
       f x + g x - t * condGradGap f' g C x + t ^ 2 * L / 2 * ‖p - x‖ ^ 2 := by
-  have hz := hC.add_smul_sub_mem hx hpC ht
-  have h1 := Convex.descent_lemma hC hf' hL hx hz
+  have hz := hg.1.add_smul_sub_mem hx hpC ht
+  have h1 := Convex.descent_lemma hg.1 hf' hL hx hz
   rw [add_sub_cancel_left, real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht.1,
     mul_pow] at h1
   have h2 : g (x + t • (p - x)) ≤ (1 - t) * g x + t * g p := by
@@ -288,33 +348,30 @@ private theorem adaptive_le {S a r : ℝ} (ha : 0 ≤ a) (hSa : a = 0 → S = 0)
 minimizes the right side of the fundamental inequality over `[0, 1]`: the step to
 `x + s (p - x)` satisfies `F (x + s (p - x)) ≤ F x - r S x + r² L / 2 ‖p - x‖²` for every
 `r ∈ [0, 1]`. -/
-theorem condGrad_add_le_of_adaptive (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+theorem condGrad_add_le_of_adaptive (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hx : x ∈ C)
     (hpC : p ∈ C) (hp : IsMinOn (fun q ↦ ⟪f' x, q⟫_ℝ + g q) C p) {r : ℝ}
     (hr : r ∈ Icc (0 : ℝ) 1) :
-    f (x + min 1 (condGradGap f' g C x / (L * ‖p - x‖ ^ 2)) • (p - x)) +
-        g (x + min 1 (condGradGap f' g C x / (L * ‖p - x‖ ^ 2)) • (p - x)) ≤
+    f (x + condGradAdaptiveStep f' g C L x p • (p - x)) +
+        g (x + condGradAdaptiveStep f' g C L x p • (p - x)) ≤
       f x + g x - r * condGradGap f' g C x + r ^ 2 * L / 2 * ‖p - x‖ ^ 2 := by
-  have hS := condGradGap_nonneg (f' := f') (g := g) hx
-  have hs : min 1 (condGradGap f' g C x / (L * ‖p - x‖ ^ 2)) ∈ Icc (0 : ℝ) 1 :=
-    ⟨le_min zero_le_one (div_nonneg hS (by positivity)), min_le_left _ _⟩
-  have h1 := condGrad_add_le hC hg hf' hL hx hpC hp hs
-  have hSa : L * ‖p - x‖ ^ 2 = 0 → condGradGap f' g C x = 0 := fun h0 ↦ by
-    have h0 := (mul_eq_zero.1 h0).resolve_left hL0.ne'
-    have : p = x := sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h0))
-    rw [condGradGap_eq hpC hp, this]
-    simp
+  have h1 := condGrad_add_le hg hf' hL hx hpC hp
+    (condGradAdaptiveStep_mem_Icc (f' := f') (g := g) hx hL0.le p)
+  have hSa : L * ‖p - x‖ ^ 2 = 0 → condGradGap f' g C x = 0 := fun h0 ↦
+    condGradGap_eq_zero_of_eq hpC hp <| sub_eq_zero.1 <| norm_eq_zero.1 <|
+      pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 h0).resolve_left hL0.ne')
   have h2 := adaptive_le (by positivity) hSa hr
   have e : ∀ t : ℝ, t ^ 2 * L / 2 * ‖p - x‖ ^ 2 = t ^ 2 * (L * ‖p - x‖ ^ 2) / 2 := fun t ↦ by
     ring
   rw [e] at h1 ⊢
+  unfold condGradAdaptiveStep at h1 ⊢
   linarith
 
 /-- An **exact line search step** `t ∈ argmin_{s ∈ [0, 1]} F (x + s (p - x))`
 [Beck, Section 13.2.3][Beck] satisfies `F (x + t (p - x)) ≤ F x - r S x + r² L / 2 ‖p - x‖²` for
 every `r ∈ [0, 1]`. -/
-theorem condGrad_add_le_of_isMinOn (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+theorem condGrad_add_le_of_isMinOn (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hx : x ∈ C) (hpC : p ∈ C)
     (hp : IsMinOn (fun q ↦ ⟪f' x, q⟫_ℝ + g q) C p) {t r : ℝ}
@@ -322,7 +379,7 @@ theorem condGrad_add_le_of_isMinOn (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
     (hr : r ∈ Icc (0 : ℝ) 1) :
     f (x + t • (p - x)) + g (x + t • (p - x)) ≤
       f x + g x - r * condGradGap f' g C x + r ^ 2 * L / 2 * ‖p - x‖ ^ 2 :=
-  (isMinOn_iff.1 ht r hr).trans (condGrad_add_le hC hg hf' hL hx hpC hp hr)
+  (isMinOn_iff.1 ht r hr).trans (condGrad_add_le hg hf' hL hx hpC hp hr)
 
 end Step
 
@@ -366,91 +423,68 @@ theorem condGrad_sufficient_decrease {f : H → ℝ} {f' : H → H} {g : H → �
 
 section Run
 
-variable {f : H → ℝ} {f' : H → H} {g : H → ℝ} {C : Set H} {L Ω m : ℝ} {x p : ℕ → H}
-  {t : ℕ → ℝ}
-
-/-- The iterates `x (k + 1) = x k + t k (p k - x k)` of the conditional gradient method stay in
-the convex set `C` if `x 0 ∈ C`, `p k ∈ C` and `t k ∈ [0, 1]` (needed only while `x k ∈ C`). -/
-theorem condGrad_mem (hC : Convex ℝ C) (hx0 : x 0 ∈ C) (hpC : ∀ k, p k ∈ C)
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, x k ∈ C → t k ∈ Icc (0 : ℝ) 1) (k : ℕ) : x k ∈ C := by
-  induction k with
-  | zero => exact hx0
-  | succ k ih =>
-    rw [hx k]
-    exact hC.add_smul_sub_mem ih (hpC k) (ht k ih)
+variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {g : H → ℝ} {C : Set H} {L Ω m : ℝ}
+  {x p : ℕ → H} {t : ℕ → ℝ}
 
 /-- The **adaptive and the exact line search steps** of [Beck, Section 13.2.3][Beck]: if each
-`t k` is the adaptive step `min 1 (S (x k) / (L ‖p k - x k‖²))` or an exact line search step in
-`[0, 1]` (the rule may change from step to step), then the iterates stay in `C` and
+`t k` is the adaptive step or an exact line search step (the rule may change from step to step),
+then the iterates stay in `C` and
 `F (x (k + 1)) ≤ F (x k) - r S (x k) + r² L / 2 ‖p k - x k‖²` for every `r ∈ [0, 1]`. -/
-theorem condGrad_le_of_adaptive_or_isMinOn [CompleteSpace H] (hC : Convex ℝ C)
-    (hg : ConvexOn ℝ C g) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
-    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
-    (k : ℕ) :
+theorem condGrad_le_of_adaptive_or_exact (hg : ConvexOn ℝ C g)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
+    (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) (k : ℕ) :
     x k ∈ C ∧ ∀ r ∈ Icc (0 : ℝ) 1, f (x (k + 1)) + g (x (k + 1)) ≤
       f (x k) + g (x k) - r * condGradGap f' g C (x k) + r ^ 2 * L / 2 * ‖p k - x k‖ ^ 2 := by
-  have hmem := condGrad_mem hC hx0 hpC hx (fun k hk ↦ by
+  have hmem := hs.mem hg.1 (fun k hk ↦ by
     rcases ht k with h | h
-    · rw [h]
-      exact ⟨le_min zero_le_one (div_nonneg (condGradGap_nonneg hk) (by positivity)),
-        min_le_left _ _⟩
+    · exact h ▸ condGradAdaptiveStep_mem_Icc hk hL0.le _
     · exact h.1) k
   refine ⟨hmem, fun r hr ↦ ?_⟩
-  rw [hx k]
+  rw [hs.succ_eq k]
   rcases ht k with h | h
   · rw [h]
-    exact condGrad_add_le_of_adaptive hC hg hf' hL hL0 hmem (hpC k) (hp k) hr
-  · exact condGrad_add_le_of_isMinOn hC hg hf' hL hmem (hpC k) (hp k) h.2 hr
+    exact condGrad_add_le_of_adaptive hg hf' hL hL0 hmem (hs.mem_step k) (hs.isMinOn_step k) hr
+  · exact condGrad_add_le_of_isMinOn hg hf' hL hmem (hs.mem_step k) (hs.isMinOn_step k) h.2 hr
 
 /-- **Monotonicity of the values** [Beck, Theorem 13.9 (a)][Beck]: with adaptive or exact line
 search steps, `F (x k)` is nonincreasing; no convexity of `f` is needed. -/
-theorem condGrad_antitone [CompleteSpace H] (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+theorem condGrad_antitone (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
-    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k)) :
+    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
+    (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) :
     Antitone fun k ↦ f (x k) + g (x k) :=
   antitone_nat_of_succ_le fun k ↦ by
-    have := (condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht k).2 0
-      ⟨le_rfl, zero_le_one⟩
+    have := (condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht k).2 0 ⟨le_rfl, zero_le_one⟩
     simpa using this
 
 /-- **Strict decrease at non-stationary points** [Beck, Theorem 13.9 (a)][Beck]: with adaptive or
 exact line search steps, `F (x (k + 1)) < F (x k)` unless `x k` is a stationary point,
 `-f' (x k) ∈ ∂(g + ι_C) (x k)`. -/
-theorem condGrad_lt_of_not_hasSubgradientAt [CompleteSpace H] (hC : Convex ℝ C)
-    (hg : ConvexOn ℝ C g) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
-    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
-    {k : ℕ}
+theorem condGrad_lt_of_not_hasSubgradientAt (hg : ConvexOn ℝ C g)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
+    (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) {k : ℕ}
     (hk : ¬ HasSubgradientAt ((fun y ↦ (g y : EReal)) + convexIndicator C) (-f' (x k)) (x k)) :
     f (x (k + 1)) + g (x (k + 1)) < f (x k) + g (x k) := by
-  obtain ⟨hmem, hle⟩ := condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht k
+  obtain ⟨hmem, hle⟩ := condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht k
   have hS : 0 < condGradGap f' g C (x k) :=
-    (condGradGap_nonneg hmem).lt_of_ne fun h ↦ hk ((condGradGap_eq_zero_iff hmem (hpC k)
-      (hp k)).1 h.symm)
+    (condGradGap_nonneg hmem).lt_of_ne fun h ↦ hk ((condGradGap_eq_zero_iff hmem
+      (hs.mem_step k) (hs.isMinOn_step k)).1 h.symm)
   have hd := condGrad_sufficient_decrease hL0 hmem le_rfl hle
-  have hD : 0 < ‖p k - x k‖ := by
-    refine norm_pos_iff.2 fun h ↦ hS.ne' ?_
-    rw [condGradGap_eq (hpC k) (hp k), sub_eq_zero.1 h]
-    simp
+  have hD : 0 < ‖p k - x k‖ := norm_pos_iff.2 fun h ↦ hS.ne'
+    (condGradGap_eq_zero_of_eq (hs.mem_step k) (hs.isMinOn_step k) (sub_eq_zero.1 h))
   have : 0 < min (condGradGap f' g C (x k))
       (condGradGap f' g C (x k) ^ 2 / (L * ‖p k - x k‖ ^ 2)) := lt_min hS (by positivity)
   linarith
 
+omit [CompleteSpace H] in
 /-- `S ≤ max c √(A c)` from `min S (S² / A) ≤ c`, for `c, A ≥ 0` and `S = 0` when `A = 0`. -/
 private theorem le_max_sqrt_of_min_le {S c A : ℝ} (hc : 0 ≤ c) (hA : 0 ≤ A)
     (hA0 : A = 0 → S = 0) (h : min S (S ^ 2 / A) ≤ c) : S ≤ max c √(A * c) := by
@@ -462,6 +496,7 @@ private theorem le_max_sqrt_of_min_le {S c A : ℝ} (hc : 0 ≤ c) (hA : 0 ≤ A
   rw [div_le_iff₀ hA'] at h
   exact le_max_of_le_right ((le_abs_self S).trans (Real.abs_le_sqrt (by linarith)))
 
+omit [CompleteSpace H] in
 /-- With `Ω = 0` the steps do not move: the conditional gradient norm is `0`. -/
 private theorem condGradGap_eq_zero_of_mul_sq_eq_zero (hL0 : 0 < L)
     (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) {y q : H} (hy : y ∈ C) (hqC : q ∈ C)
@@ -470,28 +505,50 @@ private theorem condGradGap_eq_zero_of_mul_sq_eq_zero (hL0 : 0 < L)
   have hΩ0 : Ω = 0 := pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 h0).resolve_left hL0.ne')
   have := hΩ q hqC y hy
   rw [hΩ0] at this
-  rw [condGradGap_eq hqC hq, sub_eq_zero.1 (norm_le_zero_iff.1 this)]
-  simp
+  exact condGradGap_eq_zero_of_eq hqC hq (sub_eq_zero.1 (norm_le_zero_iff.1 this))
+
+/-- `F = f + g` is bounded below on `C` when `C` has diameter at most `Ω`, `f'` is `L`-Lipschitz
+on `C` (`L ≥ 0`) and a linear minimization step exists at one point `x₀ ∈ C`. -/
+private theorem exists_forall_le_add (hg : ConvexOn ℝ C g)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+    (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 ≤ L)
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) {x₀ p₀ : H} (hx₀ : x₀ ∈ C)
+    (hp₀ : IsMinOn (fun q ↦ ⟪f' x₀, q⟫_ℝ + g q) C p₀) : ∃ m, ∀ y ∈ C, m ≤ f y + g y := by
+  have hΩ0 : 0 ≤ Ω := (norm_nonneg _).trans (hΩ x₀ hx₀ x₀ hx₀)
+  refine ⟨f x₀ - (‖f' x₀‖ + L * Ω) * Ω - L / 2 * Ω ^ 2 +
+    (g p₀ + ⟪f' x₀, p₀ - x₀⟫_ℝ - ‖f' x₀‖ * Ω), fun y hy ↦ ?_⟩
+  have hd := Convex.descent_lemma hg.1 hf' hL hy hx₀
+  have h1 : ‖x₀ - y‖ ≤ Ω := hΩ _ hx₀ _ hy
+  have h1' : ‖y - x₀‖ ≤ Ω := hΩ _ hy _ hx₀
+  have h2 : ‖f' y‖ ≤ ‖f' x₀‖ + L * Ω := by
+    have := norm_le_norm_add_norm_sub' (f' y) (f' x₀)
+    have := (hL y hy x₀ hx₀).trans (mul_le_mul_of_nonneg_left h1' hL0)
+    linarith
+  have h3 : ⟪f' y, x₀ - y⟫_ℝ ≤ (‖f' x₀‖ + L * Ω) * Ω :=
+    (real_inner_le_norm _ _).trans (mul_le_mul h2 h1 (norm_nonneg _) (by positivity))
+  have h4 : L / 2 * ‖x₀ - y‖ ^ 2 ≤ L / 2 * Ω ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h1 2) (by positivity)
+  have h5 := isMinOn_iff.1 hp₀ y hy
+  have h6 : ⟪f' x₀, y - x₀⟫_ℝ ≤ ‖f' x₀‖ * Ω :=
+    (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left h1' (norm_nonneg _))
+  simp only [inner_sub_right] at h5 h6 ⊢
+  linarith
 
 /-- The sufficient decrease summed along the run: the terms
-`e n = min (S (x n)) (S (x n)² / (L Ω²)) / 2` are nonnegative, `e n ≤ F (x n) - F (x (n + 1))`
-and their partial sums are bounded by `F (x 0) - m`. -/
-private theorem condGrad_sum_le [CompleteSpace H] (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+`e n = min (S (x n)) (S (x n)² / (L Ω²)) / 2` have partial sums bounded by `F (x 0) - m`. -/
+private theorem condGrad_sum_le (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
-    (N : ℕ) :
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y)
+    (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) (N : ℕ) :
     ∑ n ∈ Finset.range N, min (condGradGap f' g C (x n))
       (condGradGap f' g C (x n) ^ 2 / (L * Ω ^ 2)) / 2 ≤ f (x 0) + g (x 0) - m := by
-  have hstep := condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht
+  have hstep := condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht
   calc _ ≤ ∑ n ∈ Finset.range N, (f (x n) + g (x n) - (f (x (n + 1)) + g (x (n + 1)))) :=
         Finset.sum_le_sum fun n _ ↦ condGrad_sufficient_decrease hL0 (hstep n).1
-          (hΩ _ (hpC n) _ (hstep n).1) (hstep n).2
+          (hΩ _ (hs.mem_step n) _ (hstep n).1) (hstep n).2
     _ = f (x 0) + g (x 0) - (f (x N) + g (x N)) :=
         Finset.sum_range_sub' (fun n ↦ f (x n) + g (x n)) N
     _ ≤ f (x 0) + g (x 0) - m := by linarith [hm _ (hstep N).1]
@@ -502,20 +559,17 @@ for `f` with an `L`-Lipschitz gradient on `C` (not necessarily convex), `g` conv
 line search steps, some `n ≤ k` has
 `S (x n) ≤ max (2 (F (x 0) - m) / (k + 1)) (√(2 L Ω² (F (x 0) - m)) / √(k + 1))`. [Beck] takes
 `m = F_opt`. -/
-theorem condGrad_exists_condGradGap_le [CompleteSpace H] (hC : Convex ℝ C)
-    (hg : ConvexOn ℝ C g) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+theorem condGrad_exists_condGradGap_le (hg : ConvexOn ℝ C g)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
-    (k : ℕ) :
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y)
+    (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) (k : ℕ) :
     ∃ n ≤ k, condGradGap f' g C (x n) ≤ max (2 * (f (x 0) + g (x 0) - m) / (k + 1))
       (√(2 * L * Ω ^ 2 * (f (x 0) + g (x 0) - m)) / √(k + 1)) := by
-  have hstep := condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht
-  have hsum := condGrad_sum_le hC hg hf' hL hL0 hΩ hm hx0 hpC hp hx ht (k + 1)
+  have hstep := condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht
+  have hsum := condGrad_sum_le hg hf' hL hL0 hΩ hm hs ht (k + 1)
   set e : ℕ → ℝ := fun n ↦ min (condGradGap f' g C (x n))
     (condGradGap f' g C (x n) ^ 2 / (L * Ω ^ 2)) / 2
   obtain ⟨n, hn, hmin⟩ := exists_forall_le_of_pos (e := e) (Nat.succ_pos k)
@@ -525,7 +579,7 @@ theorem condGrad_exists_condGradGap_le [CompleteSpace H] (hC : Convex ℝ C)
     rw [Finset.card_range, nsmul_eq_mul] at this
     push_cast at this
     linarith
-  have hF0 : 0 ≤ f (x 0) + g (x 0) - m := by linarith [hm _ hx0]
+  have hF0 : 0 ≤ f (x 0) + g (x 0) - m := by linarith [hm _ hs.mem_zero]
   have hc : min (condGradGap f' g C (x n)) (condGradGap f' g C (x n) ^ 2 / (L * Ω ^ 2)) ≤
       2 * (f (x 0) + g (x 0) - m) / (k + 1) := by
     rw [le_div_iff₀ (by positivity)]
@@ -533,58 +587,56 @@ theorem condGrad_exists_condGradGap_le [CompleteSpace H] (hC : Convex ℝ C)
     linarith
   refine ⟨n, Nat.lt_succ_iff.1 hn, ?_⟩
   have h2 := le_max_sqrt_of_min_le (by positivity) (by positivity)
-    (condGradGap_eq_zero_of_mul_sq_eq_zero hL0 hΩ (hstep n).1 (hpC n) (hp n)) hc
+    (condGradGap_eq_zero_of_mul_sq_eq_zero hL0 hΩ (hstep n).1 (hs.mem_step n)
+      (hs.isMinOn_step n)) hc
   convert h2 using 2
   rw [← Real.sqrt_div' _ (by positivity)]
   congr 1
   ring
 
-/-- **The conditional gradient norm tends to `0`** [Beck, Theorem 13.9 (b)][Beck], for adaptive
-or exact line search steps and `F = f + g` bounded below on `C`; no convexity of `f` is needed. -/
-theorem condGrad_tendsto_condGradGap [CompleteSpace H] (hC : Convex ℝ C)
-    (hg : ConvexOn ℝ C g) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+/-- **The conditional gradient norm tends to `0`** [Beck, Theorem 13.9 (b)][Beck], for `f` with an
+`L`-Lipschitz gradient on `C` (not necessarily convex), `g` convex on `C`, `Ω` a bound on the
+diameter of `C` and adaptive or exact line search steps. `F` is then bounded below on `C`, so no
+lower bound is assumed. -/
+theorem condGrad_tendsto_condGradGap_zero (hg : ConvexOn ℝ C g)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k)) :
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k)) :
     Tendsto (fun k ↦ condGradGap f' g C (x k)) atTop (𝓝 0) := by
-  have hstep := condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht
+  obtain ⟨m, hm⟩ := exists_forall_le_add hg hf' hL hL0.le hΩ hs.mem_zero (hs.isMinOn_step 0)
+  have hstep := condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht
   set e : ℕ → ℝ := fun n ↦ min (condGradGap f' g C (x n))
     (condGradGap f' g C (x n) ^ 2 / (L * Ω ^ 2)) / 2
   have he : ∀ n, 0 ≤ e n := fun n ↦
     div_nonneg (le_min (condGradGap_nonneg (hstep n).1) (by positivity)) zero_le_two
   have hsum : Summable e := summable_of_sum_range_le he
-    (condGrad_sum_le hC hg hf' hL hL0 hΩ hm hx0 hpC hp hx ht)
+    (condGrad_sum_le hg hf' hL hL0 hΩ hm hs ht)
   have he0 := hsum.tendsto_atTop_zero
   have hbound : ∀ n, condGradGap f' g C (x n) ≤ max (2 * e n) √(L * Ω ^ 2 * (2 * e n)) :=
     fun n ↦ le_max_sqrt_of_min_le (by linarith [he n]) (by positivity)
-      (condGradGap_eq_zero_of_mul_sq_eq_zero hL0 hΩ (hstep n).1 (hpC n) (hp n))
+      (condGradGap_eq_zero_of_mul_sq_eq_zero hL0 hΩ (hstep n).1 (hs.mem_step n)
+        (hs.isMinOn_step n))
       (by simp only [e]; linarith)
   have hlim : Tendsto (fun n ↦ max (2 * e n) √(L * Ω ^ 2 * (2 * e n))) atTop (𝓝 0) := by
     simpa using (he0.const_mul 2).max ((he0.const_mul 2).const_mul (L * Ω ^ 2)).sqrt
   exact squeeze_zero (fun n ↦ condGradGap_nonneg (hstep n).1) hbound hlim
 
-/-- **Limit points are stationary** [Beck, Theorem 13.9 (d)][Beck]: for a closed `C`, `g` lower
-semicontinuous on `C`, `F` bounded below on `C` and adaptive or exact line search steps, every
+/-- **Limit points are stationary** [Beck, Theorem 13.9 (d)][Beck]: for a closed `C` of diameter
+at most `Ω`, `g` lower semicontinuous on `C` and adaptive or exact line search steps, every
 cluster point `z` of the iterates is a stationary point, `-f' z ∈ ∂(g + ι_C) z`. No convexity of
 `f` and no compactness of `C` are needed. -/
-theorem condGrad_hasSubgradientAt_of_mapClusterPt [CompleteSpace H] (hC : Convex ℝ C)
-    (hCc : IsClosed C) (hg : ConvexOn ℝ C g) (hgl : LowerSemicontinuousOn g C)
-    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+theorem condGrad_hasSubgradientAt_of_mapClusterPt (hCc : IsClosed C) (hg : ConvexOn ℝ C g)
+    (hgl : LowerSemicontinuousOn g C) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hm : ∀ y ∈ C, m ≤ f y + g y) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k))
     {z : H} (hz : MapClusterPt z atTop x) :
     HasSubgradientAt ((fun y ↦ (g y : EReal)) + convexIndicator C) (-f' z) z := by
-  have hstep := condGrad_le_of_adaptive_or_isMinOn hC hg hf' hL hL0 hx0 hpC hp hx ht
-  have hS := condGrad_tendsto_condGradGap hC hg hf' hL hL0 hΩ hm hx0 hpC hp hx ht
+  have hstep := condGrad_le_of_adaptive_or_exact hg hf' hL hL0 hs ht
+  have hS := condGrad_tendsto_condGradGap_zero hg hf' hL hL0 hΩ hs ht
   have hzC : z ∈ C := hCc.closure_subset (mem_closure_iff_nhds.2 fun U hU ↦
     let ⟨k, hk⟩ := (hz.frequently hU).exists
     ⟨x k, hk, (hstep k).1⟩)
@@ -609,7 +661,7 @@ theorem condGrad_hasSubgradientAt_of_mapClusterPt [CompleteSpace H] (hC : Convex
     eventually_nhdsWithin_iff.1 (hψ _ (by simp only [c]; linarith))
   have h2 : ∀ᶠ k in atTop, condGradGap f' g C (x k) < c := hS (Iio_mem_nhds hc)
   obtain ⟨k, hk1, hk2⟩ := ((hz.frequently h1).and_eventually h2).exists
-  have h3 := le_condGradGap (hpC k) (hp k) hv
+  have h3 := le_condGradGap (hs.mem_step k) (hs.isMinOn_step k) hv
   have h4 := hk1 (hstep k).1
   simp only [ψ] at h4
   linarith
@@ -619,7 +671,7 @@ end Run
 section Convex
 
 /-- **A recursion for `O(1 / k)` rates** [Beck, Lemma 13.13 (a)][Beck] for `p = 1` (an
-extension of a lemma of Bach): if `a k ≤ b k`, `A ≥ 0` and
+extension of a lemma of [Bach2015], according to [Beck]): if `a k ≤ b k`, `A ≥ 0` and
 `a (k + 1) ≤ a k - γ k b k + A / 2 γ k²` with `γ k = 2 / (k + 2)`, then `a k ≤ 2 A / k` for
 `k ≥ 1`. No sign condition on `a` or `b` is needed. -/
 theorem le_two_mul_div_of_le_sub_mul_add {a b : ℕ → ℝ} {A : ℝ} (hA : 0 ≤ A)
@@ -746,46 +798,43 @@ theorem exists_le_eight_mul_div_of_le_sub_mul_add {a b : ℕ → ℝ} {A : ℝ} 
   rw [h6] at h7
   nlinarith [mul_le_mul_of_nonneg_left hjm hbn]
 
-variable {f : H → ℝ} {f' : H → H} {g : H → ℝ} {C : Set H} {L Ω : ℝ} {x p : ℕ → H}
-  {t : ℕ → ℝ}
+
+variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {g : H → ℝ} {C : Set H} {L Ω : ℝ}
+  {x p : ℕ → H} {t : ℕ → ℝ}
 
 /-- The three step size rules of [Beck, Section 13.2.3][Beck] give the recursion of
 [Beck, (13.25)–(13.28)][Beck] with `α k = 2 / (k + 2)`:
 `F (x (k + 1)) ≤ F (x k) - α k S (x k) + α k² L Ω² / 2`, and the iterates stay in `C`. -/
-private theorem condGrad_le_two_div [CompleteSpace H] (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
+private theorem condGrad_le_two_div (hg : ConvexOn ℝ C g)
     (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = 2 / (k + 2) ∨
-      t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = 2 / (k + 2) ∨ t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k))
     (k : ℕ) :
     x k ∈ C ∧ f (x (k + 1)) + g (x (k + 1)) ≤ f (x k) + g (x k) -
       2 / (k + 2) * condGradGap f' g C (x k) + L * Ω ^ 2 / 2 * (2 / (k + 2)) ^ 2 := by
   have hα : ∀ k : ℕ, 2 / ((k : ℝ) + 2) ∈ Icc (0 : ℝ) 1 := fun k ↦
     ⟨by positivity, (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) k])⟩
-  have hmem := condGrad_mem hC hx0 hpC hx (fun k hk ↦ by
+  have hmem := hs.mem hg.1 (fun k hk ↦ by
     rcases ht k with h | h | h
     · exact h ▸ hα k
-    · rw [h]
-      exact ⟨le_min zero_le_one (div_nonneg (condGradGap_nonneg hk) (by positivity)),
-        min_le_left _ _⟩
+    · exact h ▸ condGradAdaptiveStep_mem_Icc hk hL0.le _
     · exact h.1) k
   refine ⟨hmem, ?_⟩
   have h1 : f (x (k + 1)) + g (x (k + 1)) ≤ f (x k) + g (x k) -
       2 / (k + 2) * condGradGap f' g C (x k) + (2 / (k + 2)) ^ 2 * L / 2 * ‖p k - x k‖ ^ 2 := by
-    rw [hx k]
+    rw [hs.succ_eq k]
     rcases ht k with h | h | h
     · rw [h]
-      exact condGrad_add_le hC hg hf' hL hmem (hpC k) (hp k) (hα k)
+      exact condGrad_add_le hg hf' hL hmem (hs.mem_step k) (hs.isMinOn_step k) (hα k)
     · rw [h]
-      exact condGrad_add_le_of_adaptive hC hg hf' hL hL0 hmem (hpC k) (hp k) (hα k)
-    · exact condGrad_add_le_of_isMinOn hC hg hf' hL hmem (hpC k) (hp k) h.2 (hα k)
+      exact condGrad_add_le_of_adaptive hg hf' hL hL0 hmem (hs.mem_step k) (hs.isMinOn_step k)
+        (hα k)
+    · exact condGrad_add_le_of_isMinOn hg hf' hL hmem (hs.mem_step k) (hs.isMinOn_step k) h.2
+        (hα k)
   have h2 : ‖p k - x k‖ ^ 2 ≤ Ω ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) (hΩ _ (hpC k) _ hmem) 2
+    pow_le_pow_left₀ (norm_nonneg _) (hΩ _ (hs.mem_step k) _ hmem) 2
   have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ (2 / ((k : ℝ) + 2)) ^ 2 * L / 2)
   linarith
 
@@ -795,46 +844,53 @@ for `f` convex with an `L`-Lipschitz gradient on `C`, `g` convex on `C`, `Ω` a 
 diameter of `C`, and steps that are at each iteration the predefined `2 / (k + 2)`, the adaptive
 step or an exact line search step, `F (x k) - F y ≤ 2 L Ω² / k` for every `y ∈ C` and `k ≥ 1`.
 [Beck] states it for `y` a minimizer and one rule for all steps. -/
-theorem condGrad_rate [CompleteSpace H] (hC : Convex ℝ C) (hg : ConvexOn ℝ C g)
-    (hf : ConvexOn ℝ C f) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+theorem condGrad_rate (hg : ConvexOn ℝ C g) (hf : ConvexOn ℝ C f)
+    (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = 2 / (k + 2) ∨
-      t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = 2 / (k + 2) ∨ t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k))
     {y : H} (hy : y ∈ C) {k : ℕ} (hk : 1 ≤ k) :
     f (x k) + g (x k) - (f y + g y) ≤ 2 * L * Ω ^ 2 / k := by
-  have hstep := condGrad_le_two_div hC hg hf' hL hL0 hΩ hx0 hpC hp hx ht
+  have hstep := condGrad_le_two_div hg hf' hL hL0 hΩ hs ht
   have := le_two_mul_div_of_le_sub_mul_add (a := fun n ↦ f (x n) + g (x n) - (f y + g y))
     (b := fun n ↦ condGradGap f' g C (x n)) (A := L * Ω ^ 2) (by positivity)
-    (fun n ↦ sub_le_condGradGap hf (hf' _ (hstep n).1) (hstep n).1 (hpC n) (hp n) hy)
+    (fun n ↦ sub_le_condGradGap hf (hf' _ (hstep n).1) (hstep n).1 (hs.mem_step n)
+      (hs.isMinOn_step n) hy)
     (fun n ↦ by have := (hstep n).2; linarith) hk
   simpa [mul_assoc] using this
 
 /-- **`O(1 / k)` rate of the conditional gradient norm** [Beck, Theorem 13.14 (b)][Beck]: under
-the hypotheses of `ConvexAnalysis.condGrad_rate` and if `F` has a minimizer on `C`, for `k ≥ 3`
-some `n` with `⌊k / 2⌋ + 2 ≤ n ≤ k` has `S (x n) ≤ 8 L Ω² / (k - 2)`. -/
-theorem condGrad_exists_condGradGap_le_of_convexOn [CompleteSpace H] (hC : Convex ℝ C)
-    (hg : ConvexOn ℝ C g) (hf : ConvexOn ℝ C f) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
+the hypotheses of `ConvexAnalysis.condGrad_rate`, for `k ≥ 3` some `n` with
+`⌊k / 2⌋ + 2 ≤ n ≤ k` has `S (x n) ≤ 8 L Ω² / (k - 2)`. [Beck] assumes a minimizer of `F` on
+`C`; the proof here compares with the infimum of `F` on `C`, which is finite by
+`ConvexAnalysis.sub_le_condGradGap`. -/
+theorem condGrad_exists_condGradGap_le_of_convexOn (hg : ConvexOn ℝ C g)
+    (hf : ConvexOn ℝ C f) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L)
-    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hx0 : x 0 ∈ C)
-    (hpC : ∀ k, p k ∈ C) (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + g q) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = 2 / (k + 2) ∨
-      t k = min 1 (condGradGap f' g C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧
-        IsMinOn (fun s ↦ f (x k + s • (p k - x k)) + g (x k + s • (p k - x k))) (Icc 0 1) (t k))
-    {y : H} (hy : y ∈ C) (hmin : IsMinOn (fun y ↦ f y + g y) C y) {k : ℕ} (hk : 3 ≤ k) :
+    (hΩ : ∀ x ∈ C, ∀ y ∈ C, ‖x - y‖ ≤ Ω) (hs : IsCondGradSeq f' g C x p t)
+    (ht : ∀ k, t k = 2 / (k + 2) ∨ t k = condGradAdaptiveStep f' g C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + g y) (x k) (p k) (t k))
+    {k : ℕ} (hk : 3 ≤ k) :
     ∃ n, k / 2 + 2 ≤ n ∧ n ≤ k ∧ condGradGap f' g C (x n) ≤ 8 * L * Ω ^ 2 / (k - 2) := by
-  have hstep := condGrad_le_two_div hC hg hf' hL hL0 hΩ hx0 hpC hp hx ht
+  have hstep := condGrad_le_two_div hg hf' hL hL0 hΩ hs ht
+  have hgap : ∀ n, ∀ y ∈ C, f (x n) + g (x n) - (f y + g y) ≤ condGradGap f' g C (x n) :=
+    fun n y hy ↦ sub_le_condGradGap hf (hf' _ (hstep n).1) (hstep n).1 (hs.mem_step n)
+      (hs.isMinOn_step n) hy
+  have : Nonempty C := ⟨⟨x 0, hs.mem_zero⟩⟩
+  have hbdd : BddBelow (range fun y : C ↦ f y + g y) :=
+    ⟨f (x 0) + g (x 0) - condGradGap f' g C (x 0), by
+      rintro _ ⟨y, rfl⟩
+      linarith [hgap 0 y y.2]⟩
+  set m := ⨅ y : C, (f y + g y)
   have := exists_le_eight_mul_div_of_le_sub_mul_add
-    (a := fun n ↦ f (x n) + g (x n) - (f y + g y))
+    (a := fun n ↦ f (x n) + g (x n) - m)
     (b := fun n ↦ condGradGap f' g C (x n)) (A := L * Ω ^ 2) (by positivity)
-    (fun n ↦ sub_le_condGradGap hf (hf' _ (hstep n).1) (hstep n).1 (hpC n) (hp n) hy)
-    (fun n ↦ sub_nonneg.2 (isMinOn_iff.1 hmin _ (hstep n).1))
+    (fun n ↦ by
+      have : f (x n) + g (x n) - condGradGap f' g C (x n) ≤ m :=
+        le_ciInf fun y ↦ by linarith [hgap n y y.2]
+      linarith)
+    (fun n ↦ sub_nonneg.2 (ciInf_le hbdd ⟨x n, (hstep n).1⟩))
     (fun n ↦ by have := (hstep n).2; linarith) hk
   simpa [mul_assoc] using this
 
@@ -980,82 +1036,80 @@ theorem IsStronglyConvexSet.mul_norm_sub_sq_le_inner (h : IsStronglyConvexSet σ
   simp only [ρ] at h1
   nlinarith
 
-/-- A decrease of at least `min (c / (2 L)) (1 / 2) S` from the majorization at every `r ∈ [0, 1]`
-when `c ‖p - x‖² ≤ S` (the two cases of the proof of [Beck, Theorem 13.27][Beck]). -/
-private theorem min_mul_le_of_forall {S D L c Δ : ℝ} (hL : 0 < L) (hD : 0 ≤ D) (hc0 : 0 ≤ c)
-    (hc : c * D ≤ S) (h : ∀ r ∈ Icc (0 : ℝ) 1, r * S - r ^ 2 * L / 2 * D ≤ Δ) :
-    min (c / (2 * L)) (1 / 2) * S ≤ Δ := by
-  have hS : 0 ≤ S := (mul_nonneg hc0 hD).trans hc
-  rcases le_or_gt (L * D) S with hLS | hLS
-  · have h1 := h 1 ⟨zero_le_one, le_rfl⟩
-    have h2 := mul_le_mul_of_nonneg_right (min_le_right (c / (2 * L)) (1 / 2)) hS
-    nlinarith
-  · have hD' : 0 < D := by
-      by_contra h0
-      have : D = 0 := le_antisymm (not_lt.1 h0) hD
-      rw [this, mul_zero] at hLS
-      linarith
-    have ha : 0 < L * D := mul_pos hL hD'
-    have h1 := h (S / (L * D)) ⟨div_nonneg hS ha.le, (div_le_one ha).2 hLS.le⟩
-    have e : S / (L * D) * S - (S / (L * D)) ^ 2 * L / 2 * D = S ^ 2 / (2 * L * D) := by
-      field_simp
-      ring
-    have h2 : c / (2 * L) * S ≤ S ^ 2 / (2 * L * D) := by
-      rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hc hS]
-    have h3 := mul_le_mul_of_nonneg_right (min_le_left (c / (2 * L)) (1 / 2)) hS
-    linarith
-
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L δ : ℝ} {x p : ℕ → H} {t : ℕ → ℝ}
 
 /-- **Linear decrease over strongly convex sets** [Beck, Theorem 13.27 (a)][Beck]: the
-conditional gradient method on a `σ`-strongly convex set `C`, for `f` convex with an
-`L`-Lipschitz gradient on `C` and `‖f' x‖ ≥ δ` on `C`, with adaptive or exact line search steps,
-satisfies `f (x (k + 1)) - f y ≤ (1 - λ) (f (x k) - f y)` with
-`λ = min (σ δ / (8 L)) (1 / 2)`, for every `y ∈ C`. [Beck] assumes `C` compact and `y` a
-minimizer; compactness is used there only for the existence of the steps, which are hypotheses
-here. -/
+conditional gradient method (`g = 0`) on a `σ`-strongly convex set `C` with `σ ≥ 0`, for `f`
+convex with an `L`-Lipschitz gradient on `C` and `‖f' x‖ ≥ δ ≥ 0` on `C`, with adaptive or exact
+line search steps (the rule may change from step to step), satisfies
+`f (x (k + 1)) - f y ≤ (1 - λ) (f (x k) - f y)` with `λ = min (σ δ / (8 L)) (1 / 2)`, for every
+`y ∈ C`. [Beck] assumes `C` compact and `y` a minimizer; compactness is used there only for the
+existence of the steps, which are hypotheses here. -/
 theorem condGrad_sub_le_mul_of_isStronglyConvexSet (hC : IsStronglyConvexSet σ C)
     (hσ : 0 ≤ σ) (hf : ConvexOn ℝ C f) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hδ0 : 0 ≤ δ)
-    (hδ : ∀ x ∈ C, δ ≤ ‖f' x‖) (hx0 : x 0 ∈ C) (hpC : ∀ k, p k ∈ C)
-    (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' 0 C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧ IsMinOn (fun s ↦ f (x k + s • (p k - x k))) (Icc 0 1) (t k))
+    (hδ : ∀ x ∈ C, δ ≤ ‖f' x‖) (hs : IsCondGradSeq f' 0 C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' 0 C L (x k) (p k) ∨
+      IsExactLineSearchStep f (x k) (p k) (t k))
     {y : H} (hy : y ∈ C) (k : ℕ) :
     f (x (k + 1)) - f y ≤ (1 - min (σ * δ / (8 * L)) (1 / 2)) * (f (x k) - f y) := by
-  have hCc := hC.convex hσ
-  have hg0 : ConvexOn ℝ C (0 : H → ℝ) := convexOn_const 0 hCc
-  have hp' : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ + (0 : H → ℝ) q) C (p k) := by
-    simpa using hp
-  have ht' : ∀ k, t k = min 1 (condGradGap f' 0 C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧ IsMinOn (fun s ↦ f (x k + s • (p k - x k)) +
-        (0 : H → ℝ) (x k + s • (p k - x k))) (Icc 0 1) (t k) := by
-    simpa using ht
-  obtain ⟨hmem, hle⟩ := condGrad_le_of_adaptive_or_isMinOn hCc hg0 hf' hL hL0 hx0 hpC hp' hx ht' k
-  have hSeq : condGradGap f' 0 C (x k) = ⟪f' (x k), x k - p k⟫_ℝ := by
-    rw [condGradGap_eq (hpC k) (hp' k)]
+  have hg0 : ConvexOn ℝ C (0 : H → ℝ) := convexOn_const 0 hf.1
+  have e0 : (fun y ↦ f y + (0 : H → ℝ) y) = f := by
+    funext y
     simp
-  have hcD : σ * δ / 4 * ‖p k - x k‖ ^ 2 ≤ condGradGap f' 0 C (x k) := by
-    have := hC.mul_norm_sub_sq_le_inner hmem (hpC k) (hp k)
+  have ht' : ∀ k, t k = condGradAdaptiveStep f' 0 C L (x k) (p k) ∨
+      IsExactLineSearchStep (fun y ↦ f y + (0 : H → ℝ) y) (x k) (p k) (t k) := by
+    rw [e0]
+    exact ht
+  obtain ⟨hmem, hle⟩ := condGrad_le_of_adaptive_or_exact hg0 hf' hL hL0 hs ht' k
+  have hpk : IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ) C (p k) := by
+    simpa using hs.isMinOn_step k
+  set S := condGradGap f' 0 C (x k)
+  set D := ‖p k - x k‖
+  have hS : 0 ≤ S := condGradGap_nonneg hmem
+  have hcD : σ * δ / 4 * D ^ 2 ≤ S := by
+    have := hC.mul_norm_sub_sq_le_inner hmem (hs.mem_step k) hpk
     rw [norm_sub_rev] at this
+    have hSeq : S = ⟪f' (x k), x k - p k⟫_ℝ := by
+      simp only [S]
+      rw [condGradGap_eq (hs.mem_step k) (hs.isMinOn_step k)]
+      simp
     rw [hSeq]
     refine le_trans ?_ this
     have := hδ _ hmem
     gcongr
-  have hdec := min_mul_le_of_forall (Δ := f (x k) - f (x (k + 1))) hL0 (sq_nonneg _)
-    (by positivity) hcD fun r hr ↦ by
-    have := hle r hr
-    simp only [Pi.zero_apply, add_zero] at this
-    linarith
-  have hgap := sub_le_condGradGap hf (hf' _ hmem) hmem (hpC k) (hp' k) hy
+  have hdec := condGrad_sufficient_decrease hL0 hmem le_rfl hle
+  simp only [Pi.zero_apply, add_zero] at hdec
+  set lam := min (σ * δ / (8 * L)) (1 / 2)
+  have hlam : 0 ≤ lam := le_min (by positivity) (by norm_num)
+  have hlamS : lam * S ≤ f (x k) - f (x (k + 1)) := by
+    rcases (sq_nonneg D).eq_or_lt with hD | hD
+    · have : S = 0 := condGradGap_eq_zero_of_eq (hs.mem_step k) (hs.isMinOn_step k)
+        (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hD.symm)))
+      have hmin : min S (S ^ 2 / (L * D ^ 2)) = 0 := by
+        rw [this]
+        simp
+      rw [hmin] at hdec
+      rw [this, mul_zero]
+      linarith
+    · have h1 : 2 * lam * S ≤ S := by
+        have := min_le_right (σ * δ / (8 * L)) (1 / 2)
+        nlinarith
+      have h2 : 2 * lam * S ≤ S ^ 2 / (L * D ^ 2) := by
+        have h3 : 2 * lam * S ≤ σ * δ / (4 * L) * S := by
+          have := min_le_left (σ * δ / (8 * L)) (1 / 2)
+          have e : σ * δ / (4 * L) = 2 * (σ * δ / (8 * L)) := by
+            field_simp
+            ring
+          rw [e]
+          nlinarith
+        refine h3.trans ?_
+        rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
+        nlinarith [mul_le_mul_of_nonneg_left hcD hS]
+      have := le_min h1 h2
+      linarith
+  have hgap := sub_le_condGradGap hf (hf' _ hmem) hmem (hs.mem_step k) (hs.isMinOn_step k) hy
   simp only [Pi.zero_apply, add_zero] at hgap
-  have e : σ * δ / (8 * L) = σ * δ / 4 / (2 * L) := by
-    field_simp
-    ring
-  rw [e]
-  have hlam : 0 ≤ min (σ * δ / 4 / (2 * L)) (1 / 2) := le_min (by positivity) (by norm_num)
   nlinarith [mul_le_mul_of_nonneg_left hgap hlam]
 
 /-- **Linear convergence over strongly convex sets** [Beck, Theorem 13.27 (b)][Beck]: under the
@@ -1064,11 +1118,9 @@ hypotheses of `ConvexAnalysis.condGrad_sub_le_mul_of_isStronglyConvexSet`,
 theorem condGrad_sub_le_pow_mul_of_isStronglyConvexSet (hC : IsStronglyConvexSet σ C)
     (hσ : 0 ≤ σ) (hf : ConvexOn ℝ C f) (hf' : ∀ x ∈ C, HasGradientWithinAt f (f' x) C x)
     (hL : ∀ x ∈ C, ∀ y ∈ C, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hL0 : 0 < L) (hδ0 : 0 ≤ δ)
-    (hδ : ∀ x ∈ C, δ ≤ ‖f' x‖) (hx0 : x 0 ∈ C) (hpC : ∀ k, p k ∈ C)
-    (hp : ∀ k, IsMinOn (fun q ↦ ⟪f' (x k), q⟫_ℝ) C (p k))
-    (hx : ∀ k, x (k + 1) = x k + t k • (p k - x k))
-    (ht : ∀ k, t k = min 1 (condGradGap f' 0 C (x k) / (L * ‖p k - x k‖ ^ 2)) ∨
-      t k ∈ Icc (0 : ℝ) 1 ∧ IsMinOn (fun s ↦ f (x k + s • (p k - x k))) (Icc 0 1) (t k))
+    (hδ : ∀ x ∈ C, δ ≤ ‖f' x‖) (hs : IsCondGradSeq f' 0 C x p t)
+    (ht : ∀ k, t k = condGradAdaptiveStep f' 0 C L (x k) (p k) ∨
+      IsExactLineSearchStep f (x k) (p k) (t k))
     {y : H} (hy : y ∈ C) (k : ℕ) :
     f (x k) - f y ≤ (1 - min (σ * δ / (8 * L)) (1 / 2)) ^ k * (f (x 0) - f y) := by
   have hlam : 0 ≤ 1 - min (σ * δ / (8 * L)) (1 / 2) := by
@@ -1076,8 +1128,7 @@ theorem condGrad_sub_le_pow_mul_of_isStronglyConvexSet (hC : IsStronglyConvexSet
   induction k with
   | zero => simp
   | succ k ih =>
-    have := condGrad_sub_le_mul_of_isStronglyConvexSet hC hσ hf hf' hL hL0 hδ0 hδ hx0 hpC hp hx
-      ht hy k
+    have := condGrad_sub_le_mul_of_isStronglyConvexSet hC hσ hf hf' hL hL0 hδ0 hδ hs ht hy k
     rw [pow_succ']
     calc _ ≤ _ := this
       _ ≤ _ := by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left ih hlam

@@ -1629,33 +1629,45 @@ Fixed points, monotone operators and first-order methods:
 - [x] C. the conditional gradient (Frank–Wolfe) method [Beck, Chapter 13]. Done in `ConditionalGradient.lean`,
   for `F = f + g` on a convex set `C` of a real inner product space, `f` with an `L`-Lipschitz gradient within `C`
   (Beck: `L`-smooth on an open set containing `dom g`), `g : H → ℝ` convex on `C` (Beck's proper closed convex `g`
-  with compact domain `C`; `g = 0` is the classical method) and the linear minimization steps as hypotheses
-  `p k ∈ C`, `IsMinOn (⟪f' (x k), ·⟫ + g) C (p k)` (existence on compact `C` for `g` lower semicontinuous on `C`,
-  `exists_isMinOn_inner_add`). The conditional gradient norm `condGradGap` (the real supremum over `C`, Beck's
-  Definition 13.2 and (13.4)): its value at a step, `S ≥ 0`, `S = 0` iff `-f' x ∈ ∂(g + ι_C) x` [Beck, Theorem
-  13.6], `F x - F y ≤ S x` for convex `f` and every `y ∈ C` [Beck, Lemma 13.12]; the fundamental inequality [Beck,
-  Lemma 13.7] (from the new descent lemma on convex sets `Convex.descent_lemma` in `Algorithms.lean`, of which
-  `descent_lemma` is now the case `C = H`), the adaptive and exact line search steps and the sufficient decrease
-  [Beck, Lemma 13.8]; without convexity of `f`, for adaptive or exact steps [Beck, Theorem 13.9]: monotone values,
-  strict decrease at non-stationary points, `S (x k) → 0` and the `O(1 / √k)` bound of the best `S` for `F ≥ m` on
-  `C` (Beck's `F_opt` replaced by any lower bound), stationary cluster points for closed `C` and lower
-  semicontinuous `g` (no compactness); for convex `f` and the steps `2 / (k + 2)`, adaptive or exact line search
-  (mixed from step to step) [Beck, Theorem 13.14]: `F (x k) - F y ≤ 2 L Ω² / k` for every `y ∈ C`, and `S (x n) ≤
-  8 L Ω² / (k - 2)` for some `n ∈ [⌊k / 2⌋ + 2, k]`, from [Beck, Lemma 13.13] for `p = 1`; strongly convex sets
-  `IsStronglyConvexSet σ C` [Beck, Definition 13.22] (convex for `σ ≥ 0`, convex iff `σ = 0`, monotone in `σ`),
-  closed balls `1 / r`-strongly convex [Beck, Example 13.24] (directly, not through Theorem 13.23), linear
-  minimization over balls [Beck, Example 13.10], [Beck, Lemma 13.26], and the linear rate `(1 - λ)ᵏ`, `λ = min (σ δ
-  / (8 L)) (1 / 2)`, for `g = 0`, convex `f` with `‖f'‖ ≥ δ` and adaptive or exact steps [Beck, Theorem 13.27] (no
-  compactness; every `y ∈ C` in place of a minimizer). Witnesses: `x² - x` on `[0, 1]` (generalized steps with
-  `g = -x`) from `0` with the steps `2 / (k + 2)` (iterates `0, 1, 1/3, 2/3, …`) and with adaptive steps,
-  including a stationary cluster point obtained from compactness; `x` on the `1`-strongly convex `[-1, 1]` with
-  adaptive steps. Left out: Canon and Cullum's negative result [Beck, Theorem 13.20] (needs Lemmas 13.15, 13.16 on
-  series and the convergence of the iterates), the strong convexity of level sets [Beck, Theorem 13.23], the power
-  method [Beck, Example 13.11], the randomized block method [Beck, Section 13.4] and [Beck, Lemma 13.13] for `p >
-  1` (only needed there), and Nesterov's analysis for Hölder continuous gradients [Nesterov, Section 6.4]. Mathlib
-  has no conditional gradient method, Frank–Wolfe gap or strongly convex sets; no open PR (searched 2026-12-03 for
-  Frank-Wolfe, Frank Wolfe, conditional gradient, linear minimization oracle, strongly convex set, duality gap; the
-  only hit, #39030, is unrelated); optlib and ReasBook have none.
+  with compact domain `C` enters as `fun x ↦ (g x).toReal`; `g = 0` is the classical method). A run is the predicate
+  `IsCondGradSeq f' g C x p t` (`x 0 ∈ C`, steps `p k ∈ C` minimizing `⟪f' (x k), ·⟫ + g` on `C`, `x (k + 1) = x k
+  + t k (p k - x k)`; existence of steps on compact `C` for `g` lower semicontinuous on `C`,
+  `exists_isMinOn_inner_add`); the step rules are `t k = 2 / (k + 2)`, `t k = condGradAdaptiveStep …` or
+  `IsExactLineSearchStep F …`, as a disjunction that may change from step to step. The conditional gradient norm
+  `condGradGap` (the real supremum over `C`, Beck's Definition 13.2 and (13.4)): its value at a step, `S ≥ 0`,
+  `S = 0` iff `-f' x ∈ ∂(g + ι_C) x` [Beck, Theorem 13.6], `F x - F y ≤ S x` for convex `f` and every `y ∈ C`
+  [Beck, Lemma 13.12]; the fundamental inequality [Beck, Lemma 13.7] (from the new descent lemma on convex sets
+  `Convex.descent_lemma` in `Algorithms.lean`, of which `descent_lemma` is now the case `C = H`), the adaptive and
+  exact line search steps and the sufficient decrease [Beck, Lemma 13.8]; without convexity of `f`, for adaptive or
+  exact steps and `Ω` a diameter bound [Beck, Theorem 13.9]: monotone values, strict decrease at non-stationary
+  points, `S (x k) → 0` (no lower bound of `F` assumed: it follows from `Ω`, `L` and the step at `x 0`), the
+  `O(1 / √k)` bound of the best `S` for `F ≥ m` on `C` (Beck's `F_opt` replaced by any lower bound), stationary
+  cluster points for closed `C` and lower semicontinuous `g` (no compactness); for convex `f` and the steps `2 / (k +
+  2)`, adaptive or exact line search [Beck, Theorem 13.14]: `F (x k) - F y ≤ 2 L Ω² / k` for every `y ∈ C`, and
+  `S (x n) ≤ 8 L Ω² / (k - 2)` for some `n ∈ [⌊k / 2⌋ + 2, k]` with no minimizer assumed (the proof compares with
+  `⨅ y : C, F y`), from [Beck, Lemma 13.13] for `p = 1` (Beck extends a lemma of Bach 2015); strongly convex sets
+  `IsStronglyConvexSet σ C` [Beck, Definition 13.22] (convex for `σ ≥ 0`, `IsStronglyConvexSet 0 C ↔ Convex ℝ C`,
+  monotone in `σ`, every set for `σ < 0`), closed balls `1 / r`-strongly convex [Beck, Example 13.24] (directly,
+  not through Theorem 13.23), linear minimization over balls [Beck, Example 13.10], [Beck, Lemma 13.26], and the
+  linear rate `(1 - λ)ᵏ`, `λ = min (σ δ / (8 L)) (1 / 2)`, for `g = 0`, `σ ≥ 0`, convex `f` with `‖f'‖ ≥ δ ≥ 0` and
+  adaptive or exact steps [Beck, Theorem 13.27] (no compactness; every `y ∈ C` in place of a minimizer).
+  Witnesses: `x² - x` on `[0, 1]` (generalized steps with `g = -x`) from `0` with the steps `2 / (k + 2)` (iterates
+  `0, 1, 1/3, 2/3, …`), with exact line search (steps `1/2, 0, 0, …`), and with adaptive steps for `L = 4`
+  (iterates `1/2 - 2^(-(k + 1))`, never stationary), including a stationary cluster point obtained from compactness;
+  `‖y - (2, 0)‖² / 2` on the unit disk of `ℝ²` with adaptive steps from `(0, 1)` for the linear rate (in one
+  dimension runs reach the minimizer after finitely many steps). Reviewed (Claude): no wrong statement, all
+  constants and numbers confirmed; acted on all findings (the gap rate without a minimizer, no lower bound in Theorem
+  13.9 (b), (d), redundant convexity hypotheses removed, the predicates `IsCondGradSeq`, `condGradAdaptiveStep`,
+  `IsExactLineSearchStep`, the rename `condGrad_tendsto_condGradGap_zero`, non-degenerate and two-dimensional
+  witnesses, a witness for exact line search, the reference to Bach, docs; `p = x ⇒ S = 0` is one lemma,
+  `condGradGap_eq_zero_of_eq`, and the linear rate uses the sufficient decrease lemma). Left out: Canon and Cullum's
+  negative result [Beck, Theorem 13.20] (needs Lemmas 13.15, 13.16 on series and the convergence of the iterates),
+  the strong convexity of level sets [Beck, Theorem 13.23], the power method [Beck, Example 13.11], the randomized
+  block method [Beck, Section 13.4] and [Beck, Lemma 13.13] for `p > 1` (only needed there), and Nesterov's analysis
+  for Hölder continuous gradients [Nesterov, Section 6.4]. Mathlib has no conditional gradient method, Frank–Wolfe
+  gap or strongly convex sets; no open PR (searched 2026-12-03 for Frank-Wolfe, Frank Wolfe, conditional gradient,
+  linear minimization oracle, strongly convex set, duality gap; the only hit, #39030, is unrelated); optlib and
+  ReasBook have none.
 - [ ] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
   [R, Section 24]
 - [ ] E. variational inequalities: Hartman–Stampacchia, Ky Fan's minimax inequality, Fan–Browder, Leray–Schauder

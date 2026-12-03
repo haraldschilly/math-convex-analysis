@@ -77,11 +77,12 @@ iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
-`condGrad_rate` and `condGrad_exists_condGradGap_le_of_convexOn` with the steps `2 / (k + 2)` from
-`0`, iterates `0, 1, 1/3, 2/3, …`; `condGrad_tendsto_condGradGap` and, at a cluster point from
-compactness, `condGrad_hasSubgradientAt_of_mapClusterPt` with adaptive steps; for `x` on the
-strongly convex `[-1, 1]` (`isStronglyConvexSet_closedBall`, `isMinOn_inner_closedBall`) with
-adaptive steps from `1`: `condGrad_sub_le_pow_mul_of_isStronglyConvexSet`), `Conjugate`
+`condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
+line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
+at a cluster point from compactness, `condGrad_hasSubgradientAt_of_mapClusterPt` with the adaptive
+steps for `L = 4`, iterates `1/2 - 2^(-(k + 1))`; for `‖y - (2, 0)‖² / 2` on the unit disk of `ℝ²`
+(`isStronglyConvexSet_closedBall`, `isMinOn_inner_closedBall`) with adaptive steps from `(0, 1)`:
+`condGrad_sub_le_pow_mul_of_isStronglyConvexSet`), `Conjugate`
 (`isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`), `ConjugateCalculus`
 (`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `CirculationField`
 (`IsCirculationPotential.locallyLipschitz`, `IsCirculationPotential.sub_eq_integral`,
@@ -2801,6 +2802,10 @@ example {k : ℕ} (hk : 0 < k) := projectedSubgradient_centerMass_le_of_strongCo
 
 /-! ### `ConditionalGradient` -/
 
+section ConditionalGradient
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
 /-- The linear minimization step for `x² - x` on `[0, 1]`: `0` if `2 x ≥ 1`, else `1`. -/
 def cgStep (x : ℝ) : ℝ := if 1 ≤ 2 * x then 0 else 1
 
@@ -2833,82 +2838,173 @@ def cgSeq : ℕ → ℝ
   | 0 => 0
   | k + 1 => cgSeq k + (2 / ((k : ℝ) + 2)) • (cgStep (cgSeq k) - cgSeq k)
 
+/-- `cgSeq` is a run of the method. -/
+theorem cgSeq_isCondGradSeq : IsCondGradSeq (fun x ↦ 2 * x) (fun x ↦ -x) (Icc 0 1) cgSeq
+    (fun k ↦ cgStep (cgSeq k)) (fun k ↦ 2 / ((k : ℝ) + 2)) :=
+  ⟨by norm_num [cgSeq], fun _ ↦ cgStep_mem _, fun _ ↦ cgStep_isMinOn _, fun _ ↦ rfl⟩
+
 /-- The `O(1 / k)` rate with the steps `2 / (k + 2)` for `x² - x` on `[0, 1]`:
 `x k² - x k - (y² - y) ≤ 4 / k`. -/
 example {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) {k : ℕ} (hk : 1 ≤ k) :=
   condGrad_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (g := fun x ↦ -x) (L := 2)
-    (Ω := 1) (x := cgSeq) (p := fun k ↦ cgStep (cgSeq k)) (t := fun k ↦ 2 / ((k : ℝ) + 2))
-    (convex_Icc 0 1) neg_convexOn_Icc (sq_convex.subset (subset_univ _) (convex_Icc 0 1))
+    (Ω := 1) neg_convexOn_Icc (sq_convex.subset (subset_univ _) (convex_Icc 0 1))
     (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt) (fun x _ y _ ↦ two_mul_lipschitz x y)
-    (by norm_num) Icc_norm_sub_le (by norm_num [cgSeq]) (fun _ ↦ cgStep_mem _)
-    (fun _ ↦ cgStep_isMinOn _) (fun _ ↦ rfl) (fun _ ↦ Or.inl rfl) hy hk
+    (by norm_num) Icc_norm_sub_le cgSeq_isCondGradSeq (fun _ ↦ Or.inl rfl) hy hk
 
-/-- The rate of the conditional gradient norm for the same run, with the minimizer `1/2`. -/
+/-- The rate of the conditional gradient norm for the same run. -/
 example {k : ℕ} (hk : 3 ≤ k) :=
   condGrad_exists_condGradGap_le_of_convexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
-    (g := fun x ↦ -x) (L := 2) (Ω := 1) (x := cgSeq) (p := fun k ↦ cgStep (cgSeq k))
-    (t := fun k ↦ 2 / ((k : ℝ) + 2)) (convex_Icc 0 1) neg_convexOn_Icc
+    (g := fun x ↦ -x) (L := 2) (Ω := 1) neg_convexOn_Icc
     (sq_convex.subset (subset_univ _) (convex_Icc 0 1))
     (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt) (fun x _ y _ ↦ two_mul_lipschitz x y)
-    (by norm_num) Icc_norm_sub_le (by norm_num [cgSeq]) (fun _ ↦ cgStep_mem _)
-    (fun _ ↦ cgStep_isMinOn _) (fun _ ↦ rfl) (fun _ ↦ Or.inl rfl) (y := 1 / 2)
-    (by norm_num) (isMinOn_iff.2 fun z _ ↦ by nlinarith [sq_nonneg (z - 1 / 2)]) hk
+    (by norm_num) Icc_norm_sub_le cgSeq_isCondGradSeq (fun _ ↦ Or.inl rfl) hk
 
-/-- The same problem with the adaptive steps `min 1 (S (x k) / (2 ‖p k - x k‖²))` from `0`. -/
+/-- The same problem with exact line search from `0`: the step `1/2` reaches the minimizer `1/2`,
+and then the step `0` is exact. -/
+def cgSeqE (k : ℕ) : ℝ := if k = 0 then 0 else 1 / 2
+
+/-- The exact line search steps of `cgSeqE`. -/
+def cgStepE (k : ℕ) : ℝ := if k = 0 then 1 / 2 else 0
+
+/-- `cgSeqE` is a run with the steps `cgStepE`. -/
+theorem cgSeqE_isCondGradSeq : IsCondGradSeq (fun x ↦ 2 * x) (fun x ↦ -x) (Icc 0 1) cgSeqE
+    (fun k ↦ cgStep (cgSeqE k)) cgStepE :=
+  ⟨by norm_num [cgSeqE], fun _ ↦ cgStep_mem _, fun _ ↦ cgStep_isMinOn _, fun k ↦ by
+    rcases k with _ | k <;> norm_num [cgSeqE, cgStepE, cgStep]⟩
+
+/-- The steps `cgStepE` are exact line search steps. -/
+theorem cgStepE_isExactLineSearchStep (k : ℕ) :
+    IsExactLineSearchStep (fun y : ℝ ↦ y ^ 2 + -y) (cgSeqE k) (cgStep (cgSeqE k)) (cgStepE k) := by
+  rcases k with _ | k
+  · refine ⟨by norm_num [cgStepE], isMinOn_iff.2 fun s _ ↦ ?_⟩
+    norm_num [cgSeqE, cgStepE, cgStep]
+    nlinarith [sq_nonneg (s - 1 / 2)]
+  · refine ⟨by norm_num [cgStepE], isMinOn_iff.2 fun s hs ↦ ?_⟩
+    norm_num [cgSeqE, cgStepE, cgStep]
+    nlinarith [sq_nonneg s, hs.1]
+
+/-- The `O(1 / k)` rate with exact line search. -/
+example {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) {k : ℕ} (hk : 1 ≤ k) :=
+  condGrad_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (g := fun x ↦ -x) (L := 2)
+    (Ω := 1) neg_convexOn_Icc (sq_convex.subset (subset_univ _) (convex_Icc 0 1))
+    (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt) (fun x _ y _ ↦ two_mul_lipschitz x y)
+    (by norm_num) Icc_norm_sub_le cgSeqE_isCondGradSeq
+    (fun k ↦ Or.inr (Or.inr (cgStepE_isExactLineSearchStep k))) hy hk
+
+/-- The same problem with the adaptive steps for `L = 4` from `0`: `0, 1/4, 3/8, …`, that is
+`1/2 - 2^(-(k + 1))`, never stationary. -/
 def cgSeqA : ℕ → ℝ
   | 0 => 0
-  | k + 1 => cgSeqA k + min 1 (condGradGap (fun x ↦ 2 * x) (fun x ↦ -x) (Icc 0 1) (cgSeqA k) /
-      (2 * ‖cgStep (cgSeqA k) - cgSeqA k‖ ^ 2)) • (cgStep (cgSeqA k) - cgSeqA k)
+  | k + 1 => cgSeqA k + condGradAdaptiveStep (fun x ↦ 2 * x) (fun x ↦ -x) (Icc 0 1) 4 (cgSeqA k)
+      (cgStep (cgSeqA k)) • (cgStep (cgSeqA k) - cgSeqA k)
 
-/-- With adaptive steps the conditional gradient norm tends to `0` (`x² - x ≥ -1/4`). -/
+/-- `cgSeqA` is a run of the method. -/
+theorem cgSeqA_isCondGradSeq : IsCondGradSeq (fun x ↦ 2 * x) (fun x ↦ -x) (Icc 0 1) cgSeqA
+    (fun k ↦ cgStep (cgSeqA k)) (fun k ↦ condGradAdaptiveStep (fun x ↦ 2 * x) (fun x ↦ -x)
+      (Icc 0 1) 4 (cgSeqA k) (cgStep (cgSeqA k))) :=
+  ⟨by norm_num [cgSeqA], fun _ ↦ cgStep_mem _, fun _ ↦ cgStep_isMinOn _, fun _ ↦ rfl⟩
+
+/-- With adaptive steps the conditional gradient norm tends to `0`. -/
 example :=
-  condGrad_tendsto_condGradGap (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
-    (g := fun x ↦ -x) (L := 2) (Ω := 1) (m := -1 / 4) (x := cgSeqA)
-    (p := fun k ↦ cgStep (cgSeqA k)) (convex_Icc 0 1) neg_convexOn_Icc
-    (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt) (fun x _ y _ ↦ two_mul_lipschitz x y)
-    (by norm_num) Icc_norm_sub_le (fun z _ ↦ by nlinarith [sq_nonneg (z - 1 / 2)])
-    (by norm_num [cgSeqA]) (fun _ ↦ cgStep_mem _) (fun _ ↦ cgStep_isMinOn _) (fun _ ↦ rfl)
-    (fun _ ↦ Or.inl rfl)
+  condGrad_tendsto_condGradGap_zero (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+    (g := fun x ↦ -x) (L := 4) (Ω := 1) neg_convexOn_Icc
+    (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt)
+    (fun x _ y _ ↦ two_mul_lipschitz_four x y) (by norm_num) Icc_norm_sub_le
+    cgSeqA_isCondGradSeq (fun _ ↦ Or.inl rfl)
 
 /-- The iterates with adaptive steps have a cluster point in `[0, 1]`, and it is stationary. -/
 example : ∃ z ∈ Icc (0 : ℝ) 1, MapClusterPt z atTop cgSeqA ∧ HasSubgradientAt
     ((fun y : ℝ ↦ ((-y : ℝ) : EReal)) + convexIndicator (Icc 0 1)) (-(2 * z)) z := by
   have hmem : ∀ k, cgSeqA k ∈ Icc (0 : ℝ) 1 :=
-    condGrad_mem (convex_Icc 0 1) (by norm_num [cgSeqA]) (fun _ ↦ cgStep_mem _) (fun _ ↦ rfl)
-      fun k hk ↦ ⟨le_min zero_le_one (div_nonneg (condGradGap_nonneg hk) (by positivity)),
-        min_le_left _ _⟩
+    cgSeqA_isCondGradSeq.mem (convex_Icc 0 1) fun _ hk ↦ condGradAdaptiveStep_mem_Icc hk
+      (by norm_num) _
   obtain ⟨z, hz, hcl⟩ := isCompact_Icc.exists_mapClusterPt (f := atTop) (u := cgSeqA)
     (tendsto_principal.2 (Eventually.of_forall hmem))
   exact ⟨z, hz, hcl, condGrad_hasSubgradientAt_of_mapClusterPt (f := fun x : ℝ ↦ x ^ 2)
-    (f' := fun x ↦ 2 * x) (g := fun x ↦ -x) (L := 2) (Ω := 1) (m := -1 / 4)
-    (p := fun k ↦ cgStep (cgSeqA k)) (convex_Icc 0 1) isClosed_Icc neg_convexOn_Icc
+    (f' := fun x ↦ 2 * x) (g := fun x ↦ -x) (L := 4) (Ω := 1) isClosed_Icc neg_convexOn_Icc
     continuous_neg.continuousOn.lowerSemicontinuousOn
-    (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt) (fun x _ y _ ↦ two_mul_lipschitz x y)
-    (by norm_num) Icc_norm_sub_le (fun z _ ↦ by nlinarith [sq_nonneg (z - 1 / 2)])
-    (by norm_num [cgSeqA]) (fun _ ↦ cgStep_mem _) (fun _ ↦ cgStep_isMinOn _) (fun _ ↦ rfl)
-    (fun _ ↦ Or.inl rfl) hcl⟩
+    (fun x _ ↦ (sq_hasGradientAt x).hasGradientWithinAt)
+    (fun x _ y _ ↦ two_mul_lipschitz_four x y) (by norm_num) Icc_norm_sub_le
+    cgSeqA_isCondGradSeq (fun _ ↦ Or.inl rfl) hcl⟩
 
-/-- The gradient of `x ↦ x` is `1`. -/
-theorem id_hasGradientAt (x : ℝ) : HasGradientAt (fun x : ℝ ↦ x) 1 x := by
-  simpa using (hasDerivAt_id' x).hasGradientAt
+/-! The linear rate over a strongly convex set, in `ℝ²`: in one dimension the linear
+minimization step is an endpoint of the interval, and runs reach the minimizer after finitely
+many steps. -/
 
-/-- The conditional gradient method with adaptive steps for `f x = x` on the `1`-strongly convex
-`[-1, 1]`, from `1`, with the linear minimization step `-1`. -/
-def cgSeqB : ℕ → ℝ
-  | 0 => 1
-  | k + 1 => cgSeqB k + min 1 (condGradGap (fun _ ↦ 1) 0 (Metric.closedBall 0 1) (cgSeqB k) /
-      (1 * ‖(-1 : ℝ) - cgSeqB k‖ ^ 2)) • ((-1 : ℝ) - cgSeqB k)
+/-- The point `a = (2, 0)`, at distance `2` from the unit disk's center. -/
+def cgA : ℝ² := EuclideanSpace.single 0 2
 
-/-- The linear rate over the strongly convex set `[-1, 1]` with `σ = δ = L = 1`. -/
-example {y : ℝ} (hy : y ∈ Metric.closedBall (0 : ℝ) 1) (k : ℕ) :=
-  condGrad_sub_le_pow_mul_of_isStronglyConvexSet (f := fun x : ℝ ↦ x) (f' := fun _ ↦ 1) (L := 1)
-    (δ := 1) (x := cgSeqB) (p := fun _ ↦ -1) (σ := 1⁻¹)
-    (isStronglyConvexSet_closedBall 0 one_pos) (by norm_num)
-    (convexOn_id (convex_closedBall 0 1))
-    (fun x _ ↦ (id_hasGradientAt x).hasGradientWithinAt)
-    (fun x _ y _ ↦ by simp) one_pos zero_le_one (fun x _ ↦ by simp) (by simp [cgSeqB])
-    (fun _ ↦ by simp) (fun _ ↦ by simpa using isMinOn_inner_closedBall (0 : ℝ) 1 1)
-    (fun _ ↦ rfl) (fun _ ↦ Or.inl rfl) hy k
+/-- `‖a‖ = 2`. -/
+theorem norm_cgA : ‖cgA‖ = 2 := by
+  simp [cgA]
+
+/-- `f y = ‖y - a‖² / 2`. -/
+def cgF (y : ℝ²) : ℝ := ‖y - cgA‖ ^ 2 / 2
+
+/-- The gradient of `f` is `y - a`. -/
+theorem cgF_hasGradientAt (y : ℝ²) : HasGradientAt cgF (y - cgA) y := by
+  have h := (hasGradientAt_of_forall_eq_inner_add
+    (g := fun w : ℝ² ↦ inner ℝ (-cgA) w + ‖cgA‖ ^ 2 / 2) (fun _ ↦ rfl) y).sub_const_mul_norm_sq (-1)
+  have e : (fun w : ℝ² ↦ inner ℝ (-cgA) w + ‖cgA‖ ^ 2 / 2 - -1 / 2 * ‖w‖ ^ 2) = cgF := by
+    funext w
+    simp only [cgF]
+    rw [norm_sub_sq_real, inner_neg_left, real_inner_comm]
+    ring
+  rw [e] at h
+  convert h using 1
+  module
+
+/-- `f` is convex on the unit disk. -/
+theorem cgF_convexOn : ConvexOn ℝ (Metric.closedBall (0 : ℝ²) 1) cgF :=
+  convexOn_of_forall_add_inner_le (f' := fun y ↦ y - cgA) (convex_closedBall 0 1)
+    fun x _ y _ ↦ by
+      simp only [cgF]
+      rw [show y - cgA = (x - cgA) + (y - x) by abel, norm_add_sq_real]
+      nlinarith [sq_nonneg ‖y - x‖]
+
+/-- `‖∇f‖ ≥ 1` on the unit disk. -/
+theorem one_le_norm_sub_cgA {x : ℝ²} (hx : x ∈ Metric.closedBall (0 : ℝ²) 1) :
+    1 ≤ ‖x - cgA‖ := by
+  rw [mem_closedBall_zero_iff] at hx
+  have := norm_sub_norm_le cgA x
+  rw [norm_cgA, norm_sub_rev] at this
+  linarith
+
+/-- The linear minimization step `-(x - a) / ‖x - a‖` over the unit disk. -/
+def cgStepD (x : ℝ²) : ℝ² := 0 - (1 / ‖x - cgA‖) • (x - cgA)
+
+/-- The step lies in the unit disk. -/
+theorem cgStepD_mem (x : ℝ²) : cgStepD x ∈ Metric.closedBall (0 : ℝ²) 1 := by
+  rw [mem_closedBall_zero_iff, cgStepD, zero_sub, norm_neg, norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  rcases eq_or_ne ‖x - cgA‖ 0 with h | h
+  · simp [h]
+  · rw [one_div, inv_mul_cancel₀ h]
+
+/-- The conditional gradient method with adaptive steps for `f` on the unit disk, from `(0, 1)`,
+off the line through `0` and `a`. -/
+def cgSeqD : ℕ → ℝ²
+  | 0 => EuclideanSpace.single 1 1
+  | k + 1 => cgSeqD k + condGradAdaptiveStep (fun y ↦ y - cgA) 0 (Metric.closedBall 0 1) 1
+      (cgSeqD k) (cgStepD (cgSeqD k)) • (cgStepD (cgSeqD k) - cgSeqD k)
+
+/-- `cgSeqD` is a run of the conditional gradient method. -/
+theorem cgSeqD_isCondGradSeq : IsCondGradSeq (fun y ↦ y - cgA) 0 (Metric.closedBall 0 1) cgSeqD
+    (fun k ↦ cgStepD (cgSeqD k)) (fun k ↦ condGradAdaptiveStep (fun y ↦ y - cgA) 0
+      (Metric.closedBall 0 1) 1 (cgSeqD k) (cgStepD (cgSeqD k))) :=
+  ⟨by simp [cgSeqD], fun _ ↦ cgStepD_mem _,
+    fun _ ↦ by simpa [cgStepD] using isMinOn_inner_closedBall (0 : ℝ²) 1 _, fun _ ↦ rfl⟩
+
+/-- The linear rate on the `1`-strongly convex unit disk with `σ = δ = L = 1`:
+`f (x k) - f y ≤ (7/8)ᵏ (f (x 0) - f y)`. -/
+example {y : ℝ²} (hy : y ∈ Metric.closedBall (0 : ℝ²) 1) (k : ℕ) :=
+  condGrad_sub_le_pow_mul_of_isStronglyConvexSet (f := cgF) (f' := fun y ↦ y - cgA) (L := 1)
+    (δ := 1) (σ := 1⁻¹) (isStronglyConvexSet_closedBall 0 one_pos) (by norm_num) cgF_convexOn
+    (fun x _ ↦ (cgF_hasGradientAt x).hasGradientWithinAt)
+    (fun x _ y _ ↦ by rw [sub_sub_sub_cancel_right, one_mul]) one_pos zero_le_one
+    (fun _ hx ↦ one_le_norm_sub_cgA hx) cgSeqD_isCondGradSeq (fun _ ↦ Or.inl rfl) hy k
+
+end ConditionalGradient
 
 /-! ### `PrimalDual` -/
 

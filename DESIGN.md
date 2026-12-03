@@ -110,9 +110,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `fun x ↦ A x + B x`. Pairs of primal and dual variables live in Mathlib's Hilbert product `WithLp 2 (H × K)`.
 - Methods whose steps are minimizations without a closed form (ADMM) take the iterates as hypotheses
   `IsMinOn … univ (x (k + 1))`; the solvability of the subproblems for other data is not assumed
-  unless a result needs it. The conditional gradient method takes its steps as `p k ∈ C` and
-  `IsMinOn (fun q ↦ ⟪f' (x k), q⟫ + g q) C (p k)`, with `g : H → ℝ` convex on `C` in place of an
-  extended-valued `g` with domain `C`; its step size rules are hypotheses on `t k`.
+  unless a result needs it. A run of the conditional gradient method is the predicate
+  `IsCondGradSeq f' g C x p t` (steps `p k ∈ C` minimizing `⟪f' (x k), ·⟫ + g` on `C`), with
+  `g : H → ℝ` convex on `C` in place of an extended-valued `G` with domain `C` (which enters as
+  `fun x ↦ (G x).toReal`); its step size rules are hypotheses on `t k`.
 - Properness is not assumed where another hypothesis implies it: a subgradient
   (`HasSubgradientAt.isProper`), so a Kuhn–Tucker point or `0 ∈ ∂f x + ∂g x`, makes the functions
   involved proper. The splitting and primal–dual methods follow this; some older results still
@@ -202,7 +203,7 @@ Open Mathlib pull requests the library follows:
 | #45868 | subgradients along a bilinear pairing | our names already match; bridge lemma |
 | #39168 | subgradients of `\|·\|` and `ℓ¹` (`IsAbsSubgradient`) | bridge from `subdifferential_abs_*` |
 | #41494 | first-order convexity inequalities | our statements match; use Mathlib's |
-| #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form |
+| #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form to `Convex.descent_lemma` |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
 | #46311, #45432, #45720 | inverse, `rpow`, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
