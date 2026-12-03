@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.LineSearchRates
+public import ConvexAnalysis.CubicNewton
 public import Mathlib.Order.Monotone.Union
 
 /-!
@@ -18,35 +19,38 @@ Sorensen, and global convergence of the trust-region algorithm (NW's Algorithm 4
 
 ## Main definitions
 
-* `ConvexAnalysis.trModel c g B p`: the model `c + ⟪g, p⟫ + ⟪B p, p⟫ / 2` (NW's (4.2)).
+* `ConvexAnalysis.quadraticModel c g B p`: the model `c + ⟪g, p⟫ + ⟪B p, p⟫ / 2` (NW's (4.2)).
 * `ConvexAnalysis.cauchyPoint g B Δ`: the Cauchy point (NW's (4.11), (4.12)), with step parameter
   `ConvexAnalysis.cauchyTau g B Δ`.
 * `ConvexAnalysis.doglegPU g B`, `ConvexAnalysis.doglegPath pU pB τ`: the steepest descent
   minimizer `p^U` (4.15) and the dogleg path (4.16); `ConvexAnalysis.IsDoglegStep g B pB Δ p`:
   `p` minimizes the model on the part of the path in the trust region.
-* `ConvexAnalysis.trRatio f g B x p`: the ratio `ρ` of actual to predicted reduction (4.4).
+* `ConvexAnalysis.reductionRatio f g B x p`: the ratio `ρ` of actual to predicted reduction (4.4).
 * `ConvexAnalysis.IsTrustRegionRun f f' B Δmax η x p Δ`: a run of Algorithm 4.1.
 
 ## Main statements
 
 * `ConvexAnalysis.cauchyPoint_decrease`: **Cauchy decrease** [NW, Lemma 4.3][NW],
   `m (0) - m (p^C) ≥ ‖g‖ min (Δ, ‖g‖ / β) / 2` whenever `⟪B g, g⟫ ≤ β ‖g‖²`;
-  `ConvexAnalysis.trModel_cauchyPoint_le`: the Cauchy point minimizes the model along `-g` in
+  `ConvexAnalysis.quadraticModel_cauchyPoint_le`: the Cauchy point minimizes the model along `-g` in
   the trust region ((4.9), (4.10)); `ConvexAnalysis.decrease_of_cauchyPoint`,
   `ConvexAnalysis.decrease_of_isMinOn`: a fraction of the Cauchy decrease, and the exact
   solution, satisfy NW's condition (4.20) [NW, Theorem 4.4][NW].
-* `ConvexAnalysis.monotoneOn_norm_doglegPath`, `ConvexAnalysis.antitoneOn_trModel_doglegPath`:
-  **along the dogleg path the norm increases and the model decreases** [NW, Lemma 4.2][NW], for
-  positive semidefinite `B`; `ConvexAnalysis.IsDoglegStep.decrease`: dogleg steps satisfy (4.20)
-  with `c₁ = 1/2`; `ConvexAnalysis.exists_isDoglegStep`, `ConvexAnalysis.isDoglegStep_of_norm_le`,
-  `ConvexAnalysis.exists_isDoglegStep_norm_eq`: the dogleg step is the full step `p^B` if it lies
-  in the trust region and a point of the boundary otherwise.
-* `ConvexAnalysis.isMinOn_trModel_iff`: **the Moré–Sorensen theorem** [NW, Theorem 4.1][NW]: `p`
-  solves the subproblem iff `(B + λ I) p = -g`, `λ (Δ - ‖p‖) = 0` and `B + λ I ⪰ 0` for some
-  `λ ≥ 0`, in every real inner product space; `ConvexAnalysis.isMinOn_univ_trModel_iff`: the
+* `ConvexAnalysis.monotoneOn_norm_doglegPath`,
+  `ConvexAnalysis.antitoneOn_quadraticModel_doglegPath`: **along the dogleg path the norm
+  increases and the model decreases** [NW, Lemma 4.2][NW], for positive semidefinite `B`;
+  `ConvexAnalysis.IsDoglegStep.decrease`: dogleg steps satisfy (4.20) with `c₁ = 1/2`;
+  `ConvexAnalysis.exists_isDoglegStep`, `ConvexAnalysis.isDoglegStep_of_norm_le`,
+  `ConvexAnalysis.exists_isDoglegStep_norm_eq`: dogleg steps exist, the full step `p^B` is one if
+  it lies in the trust region, and otherwise some dogleg step lies on the boundary.
+* `ConvexAnalysis.isMinOn_quadraticModel_iff`: **the Moré–Sorensen theorem**
+  [NW, Theorem 4.1][NW]: `p` solves the subproblem iff `(B + λ I) p = -g`, `λ (Δ - ‖p‖) = 0` and
+  `B + λ I ⪰ 0` for some `λ ≥ 0`, in every real inner product space
+  (`ConvexAnalysis.isMinOn_quadraticModel_iff_isPositive` with Mathlib's
+  `ContinuousLinearMap.IsPositive`); `ConvexAnalysis.isMinOn_univ_quadraticModel_iff`: the
   unconstrained case [NW, Lemma 4.7 (i)][NW].
 * `ConvexAnalysis.IsTrustRegionRun.frequently_norm_lt`: **global convergence for `η = 0`**
-  [NW, Theorem 4.5][NW], `liminf ‖∇f (x k)‖ = 0`;
+  [NW, Theorem 4.5][NW], `liminf ‖∇f (x k)‖ = 0` (for `η > 0` this also follows from Theorem 4.6);
   `ConvexAnalysis.IsTrustRegionRun.tendsto_gradient`: **global convergence for `η > 0`**
   [NW, Theorem 4.6][NW], `∇f (x k) → 0`.
 
@@ -65,17 +69,22 @@ state Lemma 4.2 for positive definite `B`; positive semidefiniteness suffices on
 (then `⟪B g, g⟫ > 0` unless `g = 0`,
 `ConvexAnalysis.inner_apply_self_pos_of_apply_eq_neg`), and the key inequality
 `⟪p^U, p^B - p^U⟫ ≥ 0` is the Cauchy–Schwarz inequality for `⟪B ·, ·⟫`
-(`ConvexAnalysis.inner_map_sq_le_mul`). A dogleg step is defined as a minimizer of the model on
-the feasible part of the path; NW's description of it (the full step, or the intersection of the
-path with the boundary) is `ConvexAnalysis.isDoglegStep_of_norm_le` and
-`ConvexAnalysis.exists_isDoglegStep_norm_eq`.
+(`ConvexAnalysis.inner_map_sq_le_mul`). For singular `B`, `p^B` is determined only up to
+`ker B`, and the path depends on the chosen solution; all results hold for every solution. A
+dogleg step is defined as a minimizer of the model on the feasible part of the path. It need not
+be unique for singular `B`: for `B = diag (1, 0)`, `g = (1, 0)`, `p^B = (-1, 5)` the model is
+constant on the second segment. NW's description (the full step if it is feasible, otherwise the
+intersection of the path with the boundary) is `ConvexAnalysis.isDoglegStep_of_norm_le` and
+`ConvexAnalysis.exists_isDoglegStep_norm_eq`, whose step is the path at the supremum of the
+feasible parameters; for positive definite `B` it is the only dogleg step (not formalized).
 
 NW prove the necessity in Theorem 4.1 in `ℝⁿ` through the Lagrange multiplier rule and a density
 argument on the unit sphere. Here it is proved directly in every real inner product space: the
 first-order condition along the directions into the ball gives `g + B p = -λ p` with `λ ≥ 0`, and
 the identity `m (q) - m (p) = ⟪(B + λ I) (q - p), q - p⟫ / 2` for `‖q‖ = ‖p‖ = Δ` gives
-`⟪(B + λ I) w, w⟫ ≥ 0` for `⟪w, p⟫ ≠ 0`, and for all `w` by a limit. The necessity needs `Δ > 0`:
-for `Δ = 0` the point `0` solves the subproblem for every `g`.
+`⟪(B + λ I) w, w⟫ ≥ 0` for `⟪w, p⟫ ≠ 0`, and for all `w` by continuity
+(`ConvexAnalysis.nonneg_of_forall_inner_ne_zero`, shared with `CubicNewton.lean`). The
+necessity needs `Δ > 0`: for `Δ = 0` the point `0` solves the subproblem for every `g`.
 
 A run of Algorithm 4.1 is the predicate `ConvexAnalysis.IsTrustRegionRun` with NW's constants
 `1/4`, `3/4`, `2` and the radius bound `Δmax` (NW's `Δ̂`); the steps are arbitrary, and the
@@ -83,11 +92,18 @@ convergence theorems assume (4.20) and `‖p k‖ ≤ γ Δ k` (4.25). Where the
 `0`, NW's `ρ` is undefined and Lean's is `0`; under (4.20) this happens only at `∇f (x k) = 0`.
 The convergence theorems are stated in real Hilbert spaces (gradients `HasGradientAt` need
 completeness) with NW's neighbourhood `S (R₀)` of the level set as `Metric.thickening R₀ S`; they
-need neither NW's `c₁ ≤ 1` nor `γ ≥ 1`. Theorem 4.5 is proved for every `0 ≤ η < 1/4` (NW:
-`η = 0`; the proof is the same). The thresholds are chosen with `R₀ / (2 γ)` so that all
-expansions stay inside the open set `S (R₀)`. In the proof of Theorem 4.6, NW's bound (4.34)
-`f (x m) - f (x (l + 1)) ≥ η c₁ ε R` uses `‖p k‖ ≤ Δ k`, while only `‖p k‖ ≤ γ Δ k` is assumed;
-the proof here has `R / γ` in its place, which does not affect the conclusion.
+need neither NW's `c₁ ≤ 1` nor `γ ≥ 1`, nor symmetric `B k`. Since `min (Δ, ‖g‖ / β)` is
+antitone in `β > 0`, (4.20) with `‖B k‖` (or any smaller bound) implies (4.20) with `β`.
+Theorem 4.5 is stated for `0 ≤ η < 1/4` (NW: `η = 0`); for `η > 0` it also follows from Theorem
+4.6, but its core `ConvexAnalysis.IsTrustRegionRun.not_eventually_le_norm` is needed for all
+these `η` in the proof of Theorem 4.6. The thresholds are chosen with `R₀ / (2 γ)` and `R₀ / 2`
+so that all expansions stay inside the open set `S (R₀)`. NW's proof of Theorem 4.6 has three
+slips, avoided here: the bound (4.34) `f (x m) - f (x (l + 1)) ≥ η c₁ ε R` sums the radii as if
+`‖p k‖ ≤ Δ k`, while only `‖p k‖ ≤ γ Δ k` is assumed (the proof here has `R / γ`); the case split
+between (4.34) and (4.35) must run over the steps taken only (a rejected step with a large `Δ k`
+gives no decrease; here each taken step is bounded by `min (‖p k‖ / γ, ε / β)`); and
+`R = min (ε / β₁, R₀)` may equal `R₀`, but the closed ball `B (x m, R₀)` need not lie in the
+open set `S (R₀)` (here `R ≤ R₀ / 2`). None affects the conclusion.
 
 Left out: the local superlinear convergence of the trust-region Newton method
 [NW, Theorem 4.9][NW] (it needs a model of steps asymptotically similar to Newton steps,
@@ -137,56 +153,62 @@ section Model
 
 /-- The quadratic model `m (p) = c + ⟪g, p⟫ + ⟪B p, p⟫ / 2` of a trust-region method
 [NW, (4.2)][NW], with `c = f (x k)`, `g = ∇f (x k)` and `B` the model Hessian. -/
-noncomputable def trModel (c : ℝ) (g : E) (B : E →L[ℝ] E) (p : E) : ℝ :=
+noncomputable def quadraticModel (c : ℝ) (g : E) (B : E →L[ℝ] E) (p : E) : ℝ :=
   c + ⟪g, p⟫_ℝ + ⟪B p, p⟫_ℝ / 2
 
 variable {c : ℝ} {g : E} {B : E →L[ℝ] E}
 
 /-- `m (0) = c`. -/
 @[simp]
-theorem trModel_zero : trModel c g B 0 = c := by simp [trModel]
+theorem quadraticModel_zero : quadraticModel c g B 0 = c := by simp [quadraticModel]
 
 /-- The model is continuous. -/
-theorem continuous_trModel : Continuous (trModel c g B) := by
-  unfold trModel
+theorem continuous_quadraticModel : Continuous (quadraticModel c g B) := by
+  unfold quadraticModel
   fun_prop
 
 /-- The predicted reduction `m (0) - m (p)`. -/
-theorem trModel_zero_sub (p : E) :
-    trModel c g B 0 - trModel c g B p = -(⟪g, p⟫_ℝ + ⟪B p, p⟫_ℝ / 2) := by
-  simp only [trModel, map_zero, inner_zero_right]
+theorem quadraticModel_zero_sub_quadraticModel (p : E) :
+    quadraticModel c g B 0 - quadraticModel c g B p = -(⟪g, p⟫_ℝ + ⟪B p, p⟫_ℝ / 2) := by
+  simp only [quadraticModel, map_zero, inner_zero_right]
   ring
 
 /-- Differences of model values do not depend on the constant `c`. -/
-theorem trModel_sub_trModel (c' : ℝ) (p q : E) :
-    trModel c g B p - trModel c g B q = trModel c' g B p - trModel c' g B q := by
-  simp only [trModel]
+theorem quadraticModel_sub_quadraticModel (c' : ℝ) (p q : E) :
+    quadraticModel c g B p - quadraticModel c g B q =
+      quadraticModel c' g B p - quadraticModel c' g B q := by
+  simp only [quadraticModel]
   ring
 
 /-- The model along `-g`: `m (-t g) = c - t ‖g‖² + t² ⟪B g, g⟫ / 2`. -/
-theorem trModel_neg_smul (t : ℝ) :
-    trModel c g B (-(t • g)) = c - t * ‖g‖ ^ 2 + t ^ 2 * ⟪B g, g⟫_ℝ / 2 := by
-  simp only [trModel, map_neg, map_smul, inner_neg_left, inner_neg_right, inner_smul_left,
+theorem quadraticModel_neg_smul (t : ℝ) :
+    quadraticModel c g B (-(t • g)) = c - t * ‖g‖ ^ 2 + t ^ 2 * ⟪B g, g⟫_ℝ / 2 := by
+  simp only [quadraticModel, map_neg, map_smul, inner_neg_left, inner_neg_right, inner_smul_left,
     inner_smul_right, real_inner_self_eq_norm_sq, RCLike.conj_to_real]
   ring
 
 /-- The expansion of the model at `p`: for symmetric `B`,
 `m (p + q) = m (p) + ⟪g + B p, q⟫ + ⟪B q, q⟫ / 2`. -/
-theorem trModel_add (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (p q : E) :
-    trModel c g B (p + q) = trModel c g B p + ⟪g + B p, q⟫_ℝ + ⟪B q, q⟫_ℝ / 2 := by
+theorem quadraticModel_add (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (p q : E) :
+    quadraticModel c g B (p + q) = quadraticModel c g B p + ⟪g + B p, q⟫_ℝ + ⟪B q, q⟫_ℝ / 2 := by
   have h : ⟪B q, p⟫_ℝ = ⟪B p, q⟫_ℝ := by
     rw [← ContinuousLinearMap.coe_coe B, hB q p, real_inner_comm]
-  simp only [trModel, map_add, inner_add_left, inner_add_right, h]
+  simp only [quadraticModel, map_add, inner_add_left, inner_add_right, h]
   ring
+
+/-- `|⟪B z, z⟫| ≤ β ‖z‖²` for `‖B‖ ≤ β`. -/
+theorem abs_inner_apply_self_le_of_norm_le {β : ℝ} (hB : ‖B‖ ≤ β) (z : E) :
+    |⟪B z, z⟫_ℝ| ≤ β * ‖z‖ ^ 2 :=
+  (abs_real_inner_le_norm _ _).trans (by
+    calc ‖B z‖ * ‖z‖ ≤ ‖B‖ * ‖z‖ * ‖z‖ := by gcongr; exact B.le_opNorm z
+      _ ≤ β * ‖z‖ * ‖z‖ := by gcongr
+      _ = β * ‖z‖ ^ 2 := by ring)
 
 /-- NW's bound `‖B‖` gives the curvature bound `⟪B g, g⟫ ≤ β ‖g‖²` used by
 `ConvexAnalysis.cauchyPoint_decrease`. -/
 theorem inner_apply_self_le_of_norm_le {β : ℝ} (hB : ‖B‖ ≤ β) (z : E) :
     ⟪B z, z⟫_ℝ ≤ β * ‖z‖ ^ 2 :=
-  (real_inner_le_norm _ _).trans (by
-    calc ‖B z‖ * ‖z‖ ≤ ‖B‖ * ‖z‖ * ‖z‖ := by gcongr; exact B.le_opNorm z
-      _ ≤ β * ‖z‖ * ‖z‖ := by gcongr
-      _ = β * ‖z‖ ^ 2 := by ring)
+  (le_abs_self _).trans (abs_inner_apply_self_le_of_norm_le hB z)
 
 /-- The step length parameter `τ` of the Cauchy point [NW, (4.12)][NW]: `1` if
 `⟪B g, g⟫ ≤ 0`, and `min (‖g‖³ / (Δ ⟪B g, g⟫)) 1` otherwise. -/
@@ -194,8 +216,8 @@ noncomputable def cauchyTau (g : E) (B : E →L[ℝ] E) (Δ : ℝ) : ℝ :=
   if ⟪B g, g⟫_ℝ ≤ 0 then 1 else min (‖g‖ ^ 3 / (Δ * ⟪B g, g⟫_ℝ)) 1
 
 /-- The Cauchy point `p^C = -τ (Δ / ‖g‖) g` [NW, (4.11)][NW], the minimizer of the model along
-`-g` within the trust region of radius `Δ` (Algorithm 4.2 of [NW]; `cauchyPoint_isMinOn`). For
-`g = 0` it is `0`. -/
+`-g` within the trust region of radius `Δ` ([NW, Algorithm 4.2][NW];
+`ConvexAnalysis.quadraticModel_cauchyPoint_le`). For `g = 0` it is `0`. -/
 noncomputable def cauchyPoint (g : E) (B : E →L[ℝ] E) (Δ : ℝ) : E :=
   -((cauchyTau g B Δ * Δ / ‖g‖) • g)
 
@@ -232,8 +254,9 @@ theorem cauchyPoint_eq_of_nonpos {Δ : ℝ} (h : ⟪B g, g⟫_ℝ ≤ 0) :
 
 /-- The Cauchy point for `⟪B g, g⟫ > 0`: `p^C = -s g` with
 `s = min (‖g‖² / ⟪B g, g⟫) (Δ / ‖g‖)`. -/
-theorem cauchyPoint_eq_of_pos {Δ : ℝ} (hΔ : 0 < Δ) (hg : g ≠ 0) (h : 0 < ⟪B g, g⟫_ℝ) :
+theorem cauchyPoint_eq_of_pos {Δ : ℝ} (hΔ : 0 < Δ) (h : 0 < ⟪B g, g⟫_ℝ) :
     cauchyPoint g B Δ = -(min (‖g‖ ^ 2 / ⟪B g, g⟫_ℝ) (Δ / ‖g‖) • g) := by
+  have hg : g ≠ 0 := by rintro rfl; simp at h
   have hn : 0 < ‖g‖ := norm_pos_iff.2 hg
   simp only [cauchyPoint, cauchyTau, not_le.2 h, ite_false]
   congr 2
@@ -291,46 +314,47 @@ private theorem cauchy_scalar {n a Δ β : ℝ} (hn : 0 < n) (hΔ : 0 ≤ Δ) (h
 
 /-- **Cauchy decrease** [NW, Lemma 4.3][NW]: the Cauchy point reduces the model by at least
 `‖g‖ min (Δ, ‖g‖ / β) / 2`, for every `β` with `⟪B g, g⟫ ≤ β ‖g‖²` (NW: `β = ‖B‖`). For
-`β ≤ 0` the right side is at most `0`; Lean's `‖g‖ / 0 = 0` makes the case `β = 0` trivial, and
+`β ≤ 0` the bound is at most `0`; Lean's `‖g‖ / 0 = 0` makes the case `β = 0` trivial, and
 `cauchyPoint_decrease_of_nonpos` covers it. -/
 theorem cauchyPoint_decrease {Δ β : ℝ} (hΔ : 0 ≤ Δ) (hβ : ⟪B g, g⟫_ℝ ≤ β * ‖g‖ ^ 2) :
-    ‖g‖ * min Δ (‖g‖ / β) / 2 ≤ trModel c g B 0 - trModel c g B (cauchyPoint g B Δ) := by
+    ‖g‖ * min Δ (‖g‖ / β) / 2 ≤
+      quadraticModel c g B 0 - quadraticModel c g B (cauchyPoint g B Δ) := by
   rcases eq_or_ne g 0 with rfl | hg
   · simp [cauchyPoint]
   have hn : 0 < ‖g‖ := norm_pos_iff.2 hg
   have hs := cauchy_scalar (Δ := Δ) hn hΔ hβ
-  rw [trModel_zero]
+  rw [quadraticModel_zero]
   rcases le_or_gt ⟪B g, g⟫_ℝ 0 with ha | ha
-  · rw [cauchyPoint_eq_of_nonpos ha, trModel_neg_smul]
+  · rw [cauchyPoint_eq_of_nonpos ha, quadraticModel_neg_smul]
     linarith [hs.1 ha]
   rcases hΔ.eq_or_lt with rfl | hΔ'
   · have := min_le_left 0 (‖g‖ / β)
-    simp only [cauchyPoint, mul_zero, zero_div, zero_smul, neg_zero, trModel_zero, sub_self]
+    simp only [cauchyPoint, mul_zero, zero_div, zero_smul, neg_zero, quadraticModel_zero, sub_self]
     nlinarith
-  rw [cauchyPoint_eq_of_pos hΔ' hg ha, trModel_neg_smul]
+  rw [cauchyPoint_eq_of_pos hΔ' ha, quadraticModel_neg_smul]
   linarith [hs.2 ha hΔ']
 
-/-- The Cauchy decrease `m (0) - m (p^C) ≥ Δ ‖g‖ / 2` when `⟪B g, g⟫ ≤ 0`. -/
+/-- The Cauchy decrease `m (0) - m (p^C) ≥ Δ ‖g‖` when `⟪B g, g⟫ ≤ 0`, for every `Δ`. -/
 theorem cauchyPoint_decrease_of_nonpos {Δ : ℝ} (h : ⟪B g, g⟫_ℝ ≤ 0) :
-    Δ * ‖g‖ ≤ trModel c g B 0 - trModel c g B (cauchyPoint g B Δ) := by
+    Δ * ‖g‖ ≤ quadraticModel c g B 0 - quadraticModel c g B (cauchyPoint g B Δ) := by
   rcases eq_or_ne g 0 with rfl | hg
   · simp [cauchyPoint]
   have hn : 0 < ‖g‖ := norm_pos_iff.2 hg
-  rw [trModel_zero, cauchyPoint_eq_of_nonpos h, trModel_neg_smul]
+  rw [quadraticModel_zero, cauchyPoint_eq_of_nonpos h, quadraticModel_neg_smul]
   have h3 : Δ / ‖g‖ * ‖g‖ ^ 2 = Δ * ‖g‖ := by field_simp
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (Δ / ‖g‖)) h]
 
 /-- **The Cauchy point minimizes the model along `-g` in the trust region** [NW, (4.9),
 (4.10)][NW]: `m (p^C) ≤ m (-t g)` for all `t ≥ 0` with `t ‖g‖ ≤ Δ`. -/
-theorem trModel_cauchyPoint_le {Δ t : ℝ} (hΔ : 0 ≤ Δ) (ht : 0 ≤ t) (htΔ : t * ‖g‖ ≤ Δ) :
-    trModel c g B (cauchyPoint g B Δ) ≤ trModel c g B (-(t • g)) := by
+theorem quadraticModel_cauchyPoint_le {Δ t : ℝ} (hΔ : 0 ≤ Δ) (ht : 0 ≤ t) (htΔ : t * ‖g‖ ≤ Δ) :
+    quadraticModel c g B (cauchyPoint g B Δ) ≤ quadraticModel c g B (-(t • g)) := by
   rcases eq_or_ne g 0 with rfl | hg
   · simp [cauchyPoint]
   have hn : 0 < ‖g‖ := norm_pos_iff.2 hg
   have ht' : t ≤ Δ / ‖g‖ := by rwa [le_div_iff₀ hn]
   set a := ⟪B g, g⟫_ℝ
   rcases le_or_gt a 0 with ha | ha
-  · rw [cauchyPoint_eq_of_nonpos ha, trModel_neg_smul, trModel_neg_smul]
+  · rw [cauchyPoint_eq_of_nonpos ha, quadraticModel_neg_smul, quadraticModel_neg_smul]
     -- `(s - t) (-‖g‖² + (s + t) a / 2) ≤ 0` for `s = Δ / ‖g‖ ≥ t`
     nlinarith [mul_nonneg (sub_nonneg.2 ht') (sq_nonneg ‖g‖),
       mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (sub_nonneg.2 ht')
@@ -338,7 +362,7 @@ theorem trModel_cauchyPoint_le {Δ t : ℝ} (hΔ : 0 ≤ Δ) (ht : 0 ≤ t) (ht�
   rcases hΔ.eq_or_lt with rfl | hΔ'
   · have : t = 0 := le_antisymm (by simpa using ht') ht
     simp [cauchyPoint, this]
-  rw [cauchyPoint_eq_of_pos hΔ' hg ha, trModel_neg_smul, trModel_neg_smul]
+  rw [cauchyPoint_eq_of_pos hΔ' ha, quadraticModel_neg_smul, quadraticModel_neg_smul]
   rcases le_total (‖g‖ ^ 2 / a) (Δ / ‖g‖) with h | h
   · rw [min_eq_left h]
     have e : ‖g‖ ^ 2 = ‖g‖ ^ 2 / a * a := by field_simp
@@ -356,9 +380,9 @@ theorem trModel_cauchyPoint_le {Δ t : ℝ} (hΔ : 0 ≤ Δ) (ht : 0 ≤ t) (ht�
 with `c₁ = c₂ / 2`. NW also assume `‖p‖ ≤ Δ`, which is not needed. -/
 theorem decrease_of_cauchyPoint {Δ β c₂ : ℝ} {p : E} (hΔ : 0 ≤ Δ)
     (hβ : ⟪B g, g⟫_ℝ ≤ β * ‖g‖ ^ 2) (hc₂ : 0 ≤ c₂)
-    (hp : c₂ * (trModel c g B 0 - trModel c g B (cauchyPoint g B Δ)) ≤
-      trModel c g B 0 - trModel c g B p) :
-    c₂ / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ trModel c g B 0 - trModel c g B p := by
+    (hp : c₂ * (quadraticModel c g B 0 - quadraticModel c g B (cauchyPoint g B Δ)) ≤
+      quadraticModel c g B 0 - quadraticModel c g B p) :
+    c₂ / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ quadraticModel c g B 0 - quadraticModel c g B p := by
   have h := mul_le_mul_of_nonneg_left (cauchyPoint_decrease (c := c) hΔ hβ) hc₂
   calc c₂ / 2 * ‖g‖ * min Δ (‖g‖ / β) = c₂ * (‖g‖ * min Δ (‖g‖ / β) / 2) := by ring
     _ ≤ _ := h.trans hp
@@ -367,8 +391,8 @@ theorem decrease_of_cauchyPoint {Δ β c₂ : ℝ} {p : E} (hΔ : 0 ≤ Δ)
 [NW, Theorem 4.4][NW]: every minimizer of the model on the ball of radius `Δ` satisfies NW's
 condition (4.20) with `c₁ = 1/2`. -/
 theorem decrease_of_isMinOn {Δ β : ℝ} {p : E} (hΔ : 0 ≤ Δ) (hβ : ⟪B g, g⟫_ℝ ≤ β * ‖g‖ ^ 2)
-    (hp : IsMinOn (trModel c g B) (closedBall 0 Δ) p) :
-    1 / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ trModel c g B 0 - trModel c g B p := by
+    (hp : IsMinOn (quadraticModel c g B) (closedBall 0 Δ) p) :
+    1 / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ quadraticModel c g B 0 - quadraticModel c g B p := by
   have h := isMinOn_iff.1 hp _
     (mem_closedBall_zero_iff.2 (norm_cauchyPoint_le (g := g) (B := B) hΔ))
   have := cauchyPoint_decrease (c := c) hΔ hβ
@@ -480,25 +504,25 @@ theorem monotoneOn_norm_doglegPath (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
 /-- **The model decreases along the dogleg path** [NW, Lemma 4.2 (ii)][NW]: for symmetric positive
 semidefinite `B` and `B p^B = -g`, `τ ↦ m (p̃ (τ))` is antitone on `[0, 2]` (NW: `B` positive
 definite). -/
-theorem antitoneOn_trModel_doglegPath (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+theorem antitoneOn_quadraticModel_doglegPath (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hB0 : ∀ z, 0 ≤ ⟪B z, z⟫_ℝ) (hpB : B pB = -g) :
-    AntitoneOn (fun τ ↦ trModel c g B (doglegPath (doglegPU g B) pB τ)) (Icc 0 2) := by
+    AntitoneOn (fun τ ↦ quadraticModel c g B (doglegPath (doglegPU g B) pB τ)) (Icc 0 2) := by
   rw [← Icc_union_Icc_eq_Icc zero_le_one one_le_two]
   refine AntitoneOn.union_right ?_ ?_ (isGreatest_Icc zero_le_one) (isLeast_Icc one_le_two)
   · intro τ hτ τ' hτ' h
     simp only [doglegPath_of_le_one hτ.2, doglegPath_of_le_one hτ'.2]
     rcases eq_or_ne g 0 with rfl | hg
-    · simp [doglegPU, trModel]
+    · simp [doglegPU, quadraticModel]
     have ha := inner_apply_self_pos_of_apply_eq_neg hB hB0 hpB hg
-    have e : ∀ t : ℝ, trModel c g B (t • doglegPU g B) =
-        c + ‖g‖ ^ 2 ^ 2 / ⟪B g, g⟫_ℝ * (t ^ 2 / 2 - t) := fun t ↦ by
-      simp only [trModel, doglegPU, map_neg, map_smul, inner_neg_left, inner_neg_right,
+    have e : ∀ t : ℝ, quadraticModel c g B (t • doglegPU g B) =
+        c + ‖g‖ ^ 4 / ⟪B g, g⟫_ℝ * (t ^ 2 / 2 - t) := fun t ↦ by
+      simp only [quadraticModel, doglegPU, map_neg, map_smul, inner_neg_left, inner_neg_right,
         inner_smul_left, inner_smul_right, RCLike.conj_to_real, real_inner_self_eq_norm_sq,
         smul_neg]
       field_simp
       ring
     rw [e, e]
-    have hk : 0 ≤ ‖g‖ ^ 2 ^ 2 / ⟪B g, g⟫_ℝ := by positivity
+    have hk : 0 ≤ ‖g‖ ^ 4 / ⟪B g, g⟫_ℝ := by positivity
     have h1 : 0 ≤ τ' - τ := by linarith
     have h2 : τ ^ 2 / 2 - τ - (τ' ^ 2 / 2 - τ') = (τ' - τ) * (1 - (τ + τ') / 2) := by ring
     have h3 : 0 ≤ (τ' - τ) * (1 - (τ + τ') / 2) := mul_nonneg h1 (by linarith [hτ'.2])
@@ -510,7 +534,7 @@ theorem antitoneOn_trModel_doglegPath (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     have hd : ⟪g + B u, d⟫_ℝ + ⟪B d, d⟫_ℝ = 0 := by
       rw [← inner_add_left, add_assoc, ← map_add, show u + d = pB by simp [d], hpB,
         add_neg_cancel, inner_zero_left]
-    rw [trModel_add hB, trModel_add hB]
+    rw [quadraticModel_add hB, quadraticModel_add hB]
     simp only [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real]
     have h1 : 0 ≤ τ' - τ := by linarith
     have h3 : 0 ≤ (τ' - τ) * ((2 - (τ - 1 + (τ' - 1))) * ⟪B d, d⟫_ℝ) :=
@@ -530,18 +554,19 @@ theorem exists_doglegPath_eq_cauchyPoint (hB : (B : E →ₗ[ℝ] E).IsSymmetric
   have hn : 0 < ‖g‖ := norm_pos_iff.2 hg
   refine ⟨min 1 (Δ * ⟪B g, g⟫_ℝ / ‖g‖ ^ 3), ⟨le_min zero_le_one (by positivity),
     min_le_left _ _⟩, ?_⟩
-  rw [doglegPath_of_le_one (min_le_left _ _), cauchyPoint_eq_of_pos hΔ' hg ha, doglegPU,
+  rw [doglegPath_of_le_one (min_le_left _ _), cauchyPoint_eq_of_pos hΔ' ha, doglegPU,
     smul_neg, smul_smul, min_mul_of_nonneg _ _ (by positivity), one_mul]
   congr 3
   field_simp
 
 /-- A **dogleg step** [NW, Section 4.1][NW]: a minimizer of the model along the dogleg path
 `p̃ (τ)`, `τ ∈ [0, 2]`, among the points of the path in the trust region of radius `Δ`. Here `p^U`
-is `doglegPU g B` and `p^B` is given (`B p^B = -g` in the results). -/
+is `doglegPU g B` and `p^B` is given (`B p^B = -g` in the results). For singular `B` neither
+`p^B` nor the dogleg step need be unique. -/
 def IsDoglegStep (g : E) (B : E →L[ℝ] E) (pB : E) (Δ : ℝ) (p : E) : Prop :=
   ∃ τ ∈ {σ | σ ∈ Icc (0 : ℝ) 2 ∧ ‖doglegPath (doglegPU g B) pB σ‖ ≤ Δ},
     doglegPath (doglegPU g B) pB τ = p ∧
-    IsMinOn (fun σ ↦ trModel 0 g B (doglegPath (doglegPU g B) pB σ))
+    IsMinOn (fun σ ↦ quadraticModel 0 g B (doglegPath (doglegPU g B) pB σ))
       {σ | σ ∈ Icc (0 : ℝ) 2 ∧ ‖doglegPath (doglegPU g B) pB σ‖ ≤ Δ} τ
 
 /-- Dogleg steps exist for every `Δ ≥ 0`, for any `B` and `p^B` (the feasible part of the path
@@ -550,7 +575,7 @@ theorem exists_isDoglegStep (hΔ : 0 ≤ Δ) : ∃ p, IsDoglegStep g B pB Δ p :
   have hc : IsCompact {σ | σ ∈ Icc (0 : ℝ) 2 ∧ ‖doglegPath (doglegPU g B) pB σ‖ ≤ Δ} :=
     isCompact_Icc.inter_right (isClosed_le (continuous_doglegPath.norm) continuous_const)
   obtain ⟨τ, hτ, hmin⟩ := hc.exists_isMinOn ⟨0, ⟨le_rfl, zero_le_two⟩, by simpa using hΔ⟩
-    ((continuous_trModel (c := 0) (g := g) (B := B)).comp continuous_doglegPath).continuousOn
+    ((continuous_quadraticModel (c := 0) (g := g) (B := B)).comp continuous_doglegPath).continuousOn
   exact ⟨_, τ, hτ, rfl, hmin⟩
 
 /-- A dogleg step lies in the trust region. -/
@@ -560,16 +585,17 @@ theorem IsDoglegStep.norm_le {p : E} (h : IsDoglegStep g B pB Δ p) : ‖p‖ �
 
 /-- **A dogleg step does at least as well as the Cauchy point** (NW's remark after Theorem 4.4),
 for symmetric positive semidefinite `B` with `B p^B = -g`. -/
-theorem IsDoglegStep.trModel_le_cauchyPoint {p : E} (h : IsDoglegStep g B pB Δ p)
+theorem IsDoglegStep.quadraticModel_le_cauchyPoint {p : E} (h : IsDoglegStep g B pB Δ p)
     (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hB0 : ∀ z, 0 ≤ ⟪B z, z⟫_ℝ) (hpB : B pB = -g) :
-    trModel c g B p ≤ trModel c g B (cauchyPoint g B Δ) := by
+    quadraticModel c g B p ≤ quadraticModel c g B (cauchyPoint g B Δ) := by
   have hΔ : 0 ≤ Δ := (norm_nonneg _).trans h.norm_le
   obtain ⟨τ, -, rfl, hmin⟩ := h
   obtain ⟨σ, hσ, hσC⟩ := exists_doglegPath_eq_cauchyPoint hB hB0 hpB hΔ
   have := isMinOn_iff.1 hmin σ ⟨⟨hσ.1, hσ.2.trans one_le_two⟩,
     hσC ▸ norm_cauchyPoint_le hΔ⟩
   rw [hσC] at this
-  linarith [trModel_sub_trModel (c := c) (g := g) (B := B) 0 (doglegPath (doglegPU g B) pB τ)
+  linarith [quadraticModel_sub_quadraticModel (c := c) (g := g) (B := B) 0
+    (doglegPath (doglegPU g B) pB τ)
     (cauchyPoint g B Δ)]
 
 /-- **The dogleg step satisfies NW's condition (4.20) with `c₁ = 1/2`** [NW, Theorem 4.4][NW]
@@ -577,9 +603,9 @@ theorem IsDoglegStep.trModel_le_cauchyPoint {p : E} (h : IsDoglegStep g B pB Δ 
 theorem IsDoglegStep.decrease {p : E} {β : ℝ} (h : IsDoglegStep g B pB Δ p)
     (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hB0 : ∀ z, 0 ≤ ⟪B z, z⟫_ℝ) (hpB : B pB = -g)
     (hβ : ⟪B g, g⟫_ℝ ≤ β * ‖g‖ ^ 2) :
-    1 / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ trModel c g B 0 - trModel c g B p := by
+    1 / 2 * ‖g‖ * min Δ (‖g‖ / β) ≤ quadraticModel c g B 0 - quadraticModel c g B p := by
   have hΔ : 0 ≤ Δ := (norm_nonneg _).trans h.norm_le
-  have h1 := h.trModel_le_cauchyPoint (c := c) hB hB0 hpB
+  have h1 := h.quadraticModel_le_cauchyPoint (c := c) hB hB0 hpB
   have h2 := cauchyPoint_decrease (c := c) (B := B) hΔ hβ
   linarith
 
@@ -590,11 +616,12 @@ theorem isDoglegStep_of_norm_le (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     IsDoglegStep g B pB Δ pB := by
   refine ⟨2, ⟨⟨zero_le_two, le_rfl⟩, by simpa using h⟩, doglegPath_two, ?_⟩
   intro σ hσ
-  exact antitoneOn_trModel_doglegPath (c := 0) hB hB0 hpB hσ.1 ⟨zero_le_two, le_rfl⟩ hσ.1.2
+  exact antitoneOn_quadraticModel_doglegPath (c := 0) hB hB0 hpB hσ.1 ⟨zero_le_two, le_rfl⟩
+    hσ.1.2
 
-/-- **Otherwise the dogleg step lies on the boundary** [NW, Section 4.1][NW]: if
-`Δ < ‖p^B‖`, there is a dogleg step with `‖p‖ = Δ` (the last point of the path in the trust
-region, by [NW, Lemma 4.2][NW]). -/
+/-- **Otherwise some dogleg step lies on the boundary** [NW, Section 4.1][NW]: if
+`Δ < ‖p^B‖`, there is a dogleg step with `‖p‖ = Δ`, the path at the supremum of the feasible
+parameters (NW's step, by [NW, Lemma 4.2][NW]; other dogleg steps may exist for singular `B`). -/
 theorem exists_isDoglegStep_norm_eq (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hB0 : ∀ z, 0 ≤ ⟪B z, z⟫_ℝ) (hpB : B pB = -g) (hΔ : 0 ≤ Δ) (h : Δ < ‖pB‖) :
     ∃ p, IsDoglegStep g B pB Δ p ∧ ‖p‖ = Δ := by
@@ -623,7 +650,7 @@ theorem exists_isDoglegStep_norm_eq (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     filter_upwards [Ioo_mem_nhdsGT hτ2] with σ hσ
     exact (hout σ ⟨hσ.1, hσ.2.le⟩).le
   refine ⟨_, ⟨τ, hτ, rfl, fun σ hσ ↦ ?_⟩, le_antisymm hτ.2 hge⟩
-  exact antitoneOn_trModel_doglegPath (c := 0) hB hB0 hpB hσ.1 hτ.1 (le_csSup hbdd hσ)
+  exact antitoneOn_quadraticModel_doglegPath (c := 0) hB hB0 hpB hσ.1 hτ.1 (le_csSup hbdd hσ)
 
 end Dogleg
 
@@ -633,24 +660,16 @@ section MoreSorensen
 
 variable {c Δ lam : ℝ} {g p : E} {B : E →L[ℝ] E}
 
-/-- If `x + t a + t² b ≥ 0` for all small `t > 0`, then `x ≥ 0`. -/
-private theorem nonneg_of_forall_Ioo {x a b t₀ : ℝ} (ht₀ : 0 < t₀)
-    (h : ∀ t ∈ Ioo 0 t₀, 0 ≤ x + t * a + t ^ 2 * b) : 0 ≤ x := by
-  have ht : Tendsto (fun t : ℝ ↦ x + t * a + t ^ 2 * b) (𝓝[>] 0) (𝓝 x) := by
-    have : Continuous fun t : ℝ ↦ x + t * a + t ^ 2 * b := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  exact ge_of_tendsto ht (eventually_of_mem (Ioo_mem_nhdsGT ht₀) h)
-
 /-- The identity behind [NW, Theorem 4.1][NW]: if `B p + λ p = -g`, then
 `m (q) - m (p) = (⟪B (q - p), q - p⟫ + λ ‖q - p‖²) / 2 + λ (‖p‖² - ‖q‖²) / 2`. -/
-theorem trModel_sub_trModel_of_add_smul_eq (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+theorem quadraticModel_sub_quadraticModel_of_add_smul_eq (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (h : B p + lam • p = -g) (q : E) :
-    trModel c g B q - trModel c g B p =
+    quadraticModel c g B q - quadraticModel c g B p =
       (⟪B (q - p), q - p⟫_ℝ + lam * ‖q - p‖ ^ 2) / 2 + lam * (‖p‖ ^ 2 - ‖q‖ ^ 2) / 2 := by
   have hv : g + B p = -(lam • p) := by
     rw [← neg_neg g, ← h]
     abel
-  have hq := trModel_add (c := c) (g := g) hB p (q - p)
+  have hq := quadraticModel_add (c := c) (g := g) hB p (q - p)
   rw [add_sub_cancel] at hq
   rw [hq, hv, inner_neg_left, inner_smul_left, RCLike.conj_to_real]
   have e : ‖q - p‖ ^ 2 = ‖q‖ ^ 2 - 2 * ⟪p, q⟫_ℝ + ‖p‖ ^ 2 := by
@@ -661,20 +680,21 @@ theorem trModel_sub_trModel_of_add_smul_eq (hB : (B : E →ₗ[ℝ] E).IsSymmetr
 /-- The first-order condition at a minimizer along feasible directions: if `p` minimizes the
 model on `S` and `p + t w ∈ S` for small `t > 0`, then `⟪g + B p, w⟫ ≥ 0`. -/
 private theorem inner_nonneg_of_isMinOn {S : Set E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
-    (hp : IsMinOn (trModel c g B) S p) {w : E} {t₀ : ℝ} (ht₀ : 0 < t₀)
+    (hp : IsMinOn (quadraticModel c g B) S p) {w : E} {t₀ : ℝ} (ht₀ : 0 < t₀)
     (hS : ∀ t ∈ Ioo 0 t₀, p + t • w ∈ S) : 0 ≤ ⟪g + B p, w⟫_ℝ := by
-  refine nonneg_of_forall_Ioo (a := ⟪B w, w⟫_ℝ / 2) (b := 0) ht₀ fun t ht ↦ ?_
-  have h := isMinOn_iff.1 hp _ (hS t ht)
-  rw [trModel_add hB] at h
-  simp only [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real] at h
-  have h' : 0 ≤ t * (⟪g + B p, w⟫_ℝ + t * (⟪B w, w⟫_ℝ / 2)) := by nlinarith
-  have := nonneg_of_mul_nonneg_right h' ht.1
-  nlinarith
+  have key : ∀ t ∈ Ioo 0 t₀, 0 ≤ ⟪g + B p, w⟫_ℝ + t * (⟪B w, w⟫_ℝ / 2) := fun t ht ↦ by
+    have h := isMinOn_iff.1 hp _ (hS t ht)
+    rw [quadraticModel_add hB] at h
+    simp only [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real] at h
+    have h' : 0 ≤ t * (⟪g + B p, w⟫_ℝ + t * (⟪B w, w⟫_ℝ / 2)) := by nlinarith
+    exact nonneg_of_mul_nonneg_right h' ht.1
+  simpa using nonneg_of_forall_Ioo (q := fun t ↦ ⟪g + B p, w⟫_ℝ + t * (⟪B w, w⟫_ℝ / 2))
+    (Continuous.continuousWithinAt (by fun_prop)) ht₀ key
 
 /-- The conditions at a minimizer in the interior of the feasible set: `B p = -g` and `B` is
 positive semidefinite. -/
 private theorem apply_eq_neg_and_nonneg_of_isMinOn {S : Set E}
-    (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hp : IsMinOn (trModel c g B) S p)
+    (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hp : IsMinOn (quadraticModel c g B) S p)
     (hS : ∀ w, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t ∈ Ioo 0 t₀, p + t • w ∈ S) :
     B p = -g ∧ ∀ z, 0 ≤ ⟪B z, z⟫_ℝ := by
   have hv : ∀ w, 0 ≤ ⟪g + B p, w⟫_ℝ := fun w ↦ by
@@ -688,48 +708,51 @@ private theorem apply_eq_neg_and_nonneg_of_isMinOn {S : Set E}
   obtain ⟨t₀, ht₀, h⟩ := hS z
   have hmem := h (t₀ / 2) ⟨by positivity, by linarith⟩
   have h1 := isMinOn_iff.1 hp _ hmem
-  rw [trModel_add hB, hv0, inner_zero_left] at h1
+  rw [quadraticModel_add hB, hv0, inner_zero_left] at h1
   simp only [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real] at h1
   have : 0 ≤ t₀ / 2 * (t₀ / 2) * ⟪B z, z⟫_ℝ := by linarith
   exact nonneg_of_mul_nonneg_right this (by positivity)
 
-/-- **Unconstrained minimizers of a quadratic** [NW, Lemma 4.7 (i)][NW]: for symmetric `B`, `p`
-minimizes `m` if and only if `B p = -g` and `B` is positive semidefinite. -/
-theorem isMinOn_univ_trModel_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric) :
-    IsMinOn (trModel c g B) univ p ↔ B p = -g ∧ ∀ z, 0 ≤ ⟪B z, z⟫_ℝ := by
+/-- **Unconstrained minimizers of a quadratic** (the form behind [NW, Lemma 4.7 (i)][NW]): for
+symmetric `B`, `p` minimizes `m` if and only if `B p = -g` and `B` is positive semidefinite. NW's
+statement (`m` attains a minimum iff `B ⪰ 0` and `g ∈ range B`) is its `∃ p` form. -/
+theorem isMinOn_univ_quadraticModel_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric) :
+    IsMinOn (quadraticModel c g B) univ p ↔ B p = -g ∧ ∀ z, 0 ≤ ⟪B z, z⟫_ℝ := by
   refine ⟨fun hp ↦ apply_eq_neg_and_nonneg_of_isMinOn hB hp fun _ ↦
     ⟨1, one_pos, fun _ _ ↦ mem_univ _⟩, fun ⟨h, h0⟩ q _ ↦ ?_⟩
-  have := trModel_sub_trModel_of_add_smul_eq (c := c) (lam := 0) hB (by simpa using h) q
+  have := quadraticModel_sub_quadraticModel_of_add_smul_eq (c := c) (lam := 0) hB
+    (by simpa using h) q
   simp only [zero_mul, add_zero, zero_div] at this
   have := h0 (q - p)
-  show trModel c g B p ≤ trModel c g B q
+  show quadraticModel c g B p ≤ quadraticModel c g B q
   linarith
 
-/-- **Sufficiency in the Moré–Sorensen theorem** [NW, Theorem 4.1][NW]: if `‖p‖ ≤ Δ` and there is
-`λ ≥ 0` with `(B + λ I) p = -g` (4.8a), `λ (Δ - ‖p‖) = 0` (4.8b) and `B + λ I` positive
-semidefinite (4.8c), then `p` minimizes the model on the ball of radius `Δ`. Any real inner
-product space (NW: `ℝⁿ`). -/
-theorem isMinOn_trModel_of_moreSorensen (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hlam : 0 ≤ lam)
+/-- **Sufficiency in the Moré–Sorensen theorem** [NW, Theorem 4.1][NW]: if there is `λ ≥ 0` with
+`(B + λ I) p = -g` (4.8a), `λ (Δ - ‖p‖) = 0` (4.8b) and `B + λ I` positive semidefinite (4.8c),
+then `m (p) ≤ m (q)` for all `‖q‖ ≤ Δ`. No feasibility hypothesis is needed (`IsMinOn` does not
+assert `‖p‖ ≤ Δ`): for `λ > 0`, (4.8b) gives `‖p‖ = Δ`, and for `λ = 0`, `p` is a global
+minimizer. Any real inner product space (NW: `ℝⁿ`). -/
+theorem isMinOn_quadraticModel_of_moreSorensen (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hlam : 0 ≤ lam)
     (h : B p + lam • p = -g) (hc : lam * (Δ - ‖p‖) = 0)
     (hpos : ∀ z, 0 ≤ ⟪B z, z⟫_ℝ + lam * ‖z‖ ^ 2) :
-    IsMinOn (trModel c g B) (closedBall 0 Δ) p := by
+    IsMinOn (quadraticModel c g B) (closedBall 0 Δ) p := by
   intro q hq
   rw [mem_closedBall_zero_iff] at hq
-  have e := trModel_sub_trModel_of_add_smul_eq (c := c) hB h q
+  have e := quadraticModel_sub_quadraticModel_of_add_smul_eq (c := c) hB h q
   have h1 : lam * ‖p‖ ^ 2 = lam * Δ ^ 2 := by
     have : lam * ‖p‖ = lam * Δ := by linarith
     linear_combination (‖p‖ + Δ) * this
   have h2 : lam * ‖q‖ ^ 2 ≤ lam * Δ ^ 2 :=
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hq 2) hlam
   have := hpos (q - p)
-  show trModel c g B p ≤ trModel c g B q
+  show quadraticModel c g B p ≤ quadraticModel c g B q
   nlinarith
 
 /-- **Necessity in the Moré–Sorensen theorem** [NW, Theorem 4.1][NW]: every minimizer `p` of the
 model on the ball of radius `Δ > 0` satisfies (4.8) with some `λ ≥ 0`, for symmetric `B` in any
 real inner product space (NW: `ℝⁿ`, through the Lagrange multiplier rule; here directly). -/
 theorem exists_moreSorensen_of_isMinOn (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hΔ : 0 < Δ)
-    (hpΔ : ‖p‖ ≤ Δ) (hp : IsMinOn (trModel c g B) (closedBall 0 Δ) p) :
+    (hpΔ : ‖p‖ ≤ Δ) (hp : IsMinOn (quadraticModel c g B) (closedBall 0 Δ) p) :
     ∃ lam, 0 ≤ lam ∧ B p + lam • p = -g ∧ lam * (Δ - ‖p‖) = 0 ∧
       ∀ z, 0 ≤ ⟪B z, z⟫_ℝ + lam * ‖z‖ ^ 2 := by
   rcases hpΔ.lt_or_eq with hlt | heq
@@ -765,13 +788,15 @@ theorem exists_moreSorensen_of_isMinOn (hB : (B : E →ₗ[ℝ] E).IsSymmetric) 
   have hpn : ‖p‖ ≠ 0 := fun h0 ↦ by simp [h0] at hpos2
   have step2 : ∀ w, ⟪w, p⟫_ℝ = 0 → ⟪v, w⟫_ℝ = 0 := by
     have half : ∀ w, ⟪w, p⟫_ℝ = 0 → 0 ≤ ⟪v, w⟫_ℝ := fun w hw ↦ by
-      refine nonneg_of_forall_Ioo (a := -⟪v, p⟫_ℝ) (b := 0) one_pos fun t ht ↦ ?_
-      have := step1 (w - t • p) (by
-        rw [inner_sub_left, hw, inner_smul_left, RCLike.conj_to_real,
-          real_inner_self_eq_norm_sq]
-        nlinarith [ht.1])
-      rw [inner_sub_right, inner_smul_right] at this
-      linarith
+      have key : ∀ t ∈ Ioo (0 : ℝ) 1, 0 ≤ ⟪v, w⟫_ℝ - t * ⟪v, p⟫_ℝ := fun t ht ↦ by
+        have := step1 (w - t • p) (by
+          rw [inner_sub_left, hw, inner_smul_left, RCLike.conj_to_real,
+            real_inner_self_eq_norm_sq]
+          nlinarith [ht.1])
+        rw [inner_sub_right, inner_smul_right] at this
+        linarith
+      simpa using nonneg_of_forall_Ioo (q := fun t ↦ ⟪v, w⟫_ℝ - t * ⟪v, p⟫_ℝ)
+        (Continuous.continuousWithinAt (by fun_prop)) one_pos key
     intro w hw
     have h1 := half w hw
     have h2 := half (-w) (by rw [inner_neg_left, hw, neg_zero])
@@ -801,49 +826,54 @@ theorem exists_moreSorensen_of_isMinOn (hB : (B : E →ₗ[ℝ] E).IsSymmetric) 
     simp only [v]
     abel
   refine ⟨lam, hlam, h48a, by rw [heq, sub_self, mul_zero], ?_⟩
-  -- Step 4: positive semidefiniteness of `B + λ I`
-  set Q : E → ℝ := fun z ↦ ⟪B z, z⟫_ℝ + lam * ‖z‖ ^ 2
-  have hQ : ∀ w, ⟪w, p⟫_ℝ ≠ 0 → 0 ≤ Q w := fun w hw ↦ by
+  -- Step 4: positive semidefiniteness of `B + λ I`, first for `⟪p, w⟫ ≠ 0` by comparing with
+  -- the second point `p + t w` of the line on the sphere, then for all `w` by continuity
+  have hQ : ∀ w, ⟪p, w⟫_ℝ ≠ 0 → 0 ≤ ⟪B w, w⟫_ℝ + lam * ‖w‖ ^ 2 := fun w hw ↦ by
     have hw0 : w ≠ 0 := by rintro rfl; simp at hw
-    have hwn : 0 < ‖w‖ ^ 2 := by positivity
-    set t := -2 * ⟪w, p⟫_ℝ / ‖w‖ ^ 2
-    have ht : t ≠ 0 := div_ne_zero (mul_ne_zero (by norm_num) hw) hwn.ne'
-    have hq : ‖p + t • w‖ = Δ := by
-      have : ‖p + t • w‖ ^ 2 = Δ ^ 2 := by
-        rw [hnorm, real_inner_comm]
-        have : 2 * ⟪w, p⟫_ℝ + t * ‖w‖ ^ 2 = 0 := by simp only [t]; field_simp; ring
-        rw [this, mul_zero, add_zero]
-      exact (pow_left_inj₀ (norm_nonneg _) hΔ.le two_ne_zero).1 this
+    set t := -2 * ⟪p, w⟫_ℝ / ‖w‖ ^ 2
+    have ht : t ≠ 0 := div_ne_zero (mul_ne_zero (by norm_num) hw) (by positivity)
+    have hq : ‖p + t • w‖ = Δ := (norm_add_smul_inner_div_eq p w).trans heq
     have hmin := isMinOn_iff.1 hp _ (mem_closedBall_zero_iff.2 hq.le)
-    have e := trModel_sub_trModel_of_add_smul_eq (c := c) hB h48a (p + t • w)
+    have e := quadraticModel_sub_quadraticModel_of_add_smul_eq (c := c) hB h48a (p + t • w)
     rw [add_sub_cancel_left, hq, heq, sub_self, mul_zero, zero_div, add_zero] at e
     simp only [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real, norm_smul,
       Real.norm_eq_abs, mul_pow, sq_abs] at e
-    have h3 : 0 ≤ t ^ 2 * Q w := by simp only [Q]; nlinarith
+    have h3 : 0 ≤ t ^ 2 * (⟪B w, w⟫_ℝ + lam * ‖w‖ ^ 2) := by nlinarith
     exact nonneg_of_mul_nonneg_right h3 (by positivity)
-  intro z
-  rcases ne_or_eq ⟪z, p⟫_ℝ 0 with hz | hz
-  · exact hQ z hz
-  refine nonneg_of_forall_Ioo (a := ⟪B z, p⟫_ℝ + ⟪B p, z⟫_ℝ + 2 * lam * ⟪z, p⟫_ℝ)
-    (b := Q p) one_pos fun t ht ↦ ?_
-  have := hQ (z + t • p) (by
-    rw [inner_add_left, hz, zero_add, inner_smul_left, RCLike.conj_to_real,
-      real_inner_self_eq_norm_sq]
-    exact mul_ne_zero ht.1.ne' hpos2.ne')
-  simp only [Q, map_add, map_smul, inner_add_left, inner_add_right, inner_smul_left,
-    inner_smul_right, RCLike.conj_to_real, norm_add_sq_real, norm_smul, Real.norm_eq_abs,
-    mul_pow, sq_abs] at this ⊢
-  nlinarith
+  exact nonneg_of_forall_inner_ne_zero (Q := fun w ↦ ⟪B w, w⟫_ℝ + lam * ‖w‖ ^ 2)
+    (by fun_prop) (norm_ne_zero_iff.1 hpn) hQ
 
 /-- **The Moré–Sorensen theorem** [NW, Theorem 4.1][NW], [MoreSorensen1983]: for symmetric `B`
-and `Δ > 0`, a feasible `p` (`‖p‖ ≤ Δ`) is a global solution of the trust-region subproblem if and only if
-there is `λ ≥ 0` with `B p + λ p = -g`, `λ (Δ - ‖p‖) = 0` and `B + λ I` positive semidefinite.
-Any real inner product space (NW: `ℝⁿ`). -/
-theorem isMinOn_trModel_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hΔ : 0 < Δ) (hpΔ : ‖p‖ ≤ Δ) :
-    IsMinOn (trModel c g B) (closedBall 0 Δ) p ↔ ∃ lam, 0 ≤ lam ∧ B p + lam • p = -g ∧
+and `Δ > 0`, a feasible `p` (`‖p‖ ≤ Δ`) is a global solution of the trust-region subproblem if
+and only if there is `λ ≥ 0` with `B p + λ p = -g`, `λ (Δ - ‖p‖) = 0` and `B + λ I` positive
+semidefinite. Any real inner product space (NW: `ℝⁿ`). -/
+theorem isMinOn_quadraticModel_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hΔ : 0 < Δ) (hpΔ : ‖p‖ ≤ Δ) :
+    IsMinOn (quadraticModel c g B) (closedBall 0 Δ) p ↔ ∃ lam, 0 ≤ lam ∧ B p + lam • p = -g ∧
       lam * (Δ - ‖p‖) = 0 ∧ ∀ z, 0 ≤ ⟪B z, z⟫_ℝ + lam * ‖z‖ ^ 2 :=
   ⟨exists_moreSorensen_of_isMinOn hB hΔ hpΔ, fun ⟨_, hlam, h, hc, hpos⟩ ↦
-    isMinOn_trModel_of_moreSorensen hB hlam h hc hpos⟩
+    isMinOn_quadraticModel_of_moreSorensen hB hlam h hc hpos⟩
+
+/-- NW's condition (4.8c) with Mathlib's `ContinuousLinearMap.IsPositive`: for symmetric `B`,
+`B + λ I ⪰ 0` iff `⟪B z, z⟫ + λ ‖z‖² ≥ 0` for all `z`. -/
+theorem isPositive_add_smul_one_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric) :
+    (B + lam • (1 : E →L[ℝ] E)).IsPositive ↔ ∀ z, 0 ≤ ⟪B z, z⟫_ℝ + lam * ‖z‖ ^ 2 := by
+  rw [ContinuousLinearMap.isPositive_iff]
+  constructor
+  · rintro ⟨-, h⟩ z
+    simpa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq] using h z
+  · refine fun h ↦ ⟨fun u v ↦ ?_, fun z ↦ ?_⟩
+    · have := hB u v
+      simp only [ContinuousLinearMap.coe_coe] at this ⊢
+      simp only [add_apply, smul_apply, one_apply_eq_self, inner_add_left, inner_add_right,
+        real_inner_smul_left, real_inner_smul_right, this]
+    · simpa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq] using h z
+
+/-- **The Moré–Sorensen theorem** with (4.8c) as `(B + λ I).IsPositive`. -/
+theorem isMinOn_quadraticModel_iff_isPositive (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (hΔ : 0 < Δ)
+    (hpΔ : ‖p‖ ≤ Δ) :
+    IsMinOn (quadraticModel c g B) (closedBall 0 Δ) p ↔ ∃ lam, 0 ≤ lam ∧
+      B p + lam • p = -g ∧ lam * (Δ - ‖p‖) = 0 ∧ (B + lam • (1 : E →L[ℝ] E)).IsPositive := by
+  simp only [isMinOn_quadraticModel_iff hB hΔ hpΔ, isPositive_add_smul_one_iff hB]
 
 end MoreSorensen
 
@@ -854,8 +884,8 @@ section Run
 /-- The ratio `ρ = (f (x) - f (x + p)) / (m (0) - m (p))` of actual to predicted reduction
 [NW, (4.4)][NW], for the model with `c = f x`, gradient `g` and model Hessian `B`. Where the
 predicted reduction is `0`, Lean's convention gives `ρ = 0` (NW leave `ρ` undefined). -/
-noncomputable def trRatio (f : E → ℝ) (g : E) (B : E →L[ℝ] E) (x p : E) : ℝ :=
-  (f x - f (x + p)) / (trModel (f x) g B 0 - trModel (f x) g B p)
+noncomputable def reductionRatio (f : E → ℝ) (g : E) (B : E →L[ℝ] E) (x p : E) : ℝ :=
+  (f x - f (x + p)) / (quadraticModel (f x) g B 0 - quadraticModel (f x) g B p)
 
 /-- A run of the **trust-region method** [NW, Algorithm 4.1][NW] with radius bound `Δmax`
 (NW's `Δ̂`) and acceptance parameter `η`: iterates `x`, steps `p`, radii `Δ`, model Hessians `B`,
@@ -871,32 +901,29 @@ structure IsTrustRegionRun (f : E → ℝ) (f' : E → E) (B : ℕ → E →L[�
   radius_zero_lt : Δ 0 < Δmax
   /-- The radius update of Algorithm 4.1. -/
   radius_succ : ∀ k, Δ (k + 1) =
-    if trRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4 then Δ k / 4
-    else if 3 / 4 < trRatio f (f' (x k)) (B k) (x k) (p k) ∧ ‖p k‖ = Δ k then
+    if reductionRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4 then Δ k / 4
+    else if 3 / 4 < reductionRatio f (f' (x k)) (B k) (x k) (p k) ∧ ‖p k‖ = Δ k then
       min (2 * Δ k) Δmax
     else Δ k
   /-- The step is taken iff `ρ k > η`. -/
   step_succ : ∀ k, x (k + 1) =
-    if η < trRatio f (f' (x k)) (B k) (x k) (p k) then x k + p k else x k
+    if η < reductionRatio f (f' (x k)) (B k) (x k) (p k) then x k + p k else x k
 
 /-- The bound `|f (x + p) - m (p)| ≤ (L + β) ‖p‖² / 2` for a gradient that is `L`-Lipschitz
-relative to `x` on a convex set containing `x` and `x + p` and `‖B‖ ≤ β` (the bound (4.27) of
-[NW], with `L / 2` in place of NW's `β₁`). -/
-theorem abs_sub_trModel_le [CompleteSpace E] {f : E → ℝ} {f' : E → E} {s : Set E} (hs : Convex ℝ s)
+relative to `x` on a convex set containing `x` and `x + p` and `‖B‖ ≤ β` ([NW, (4.27)][NW], with
+`L / 2` in place of NW's `β₁`). -/
+theorem abs_sub_quadraticModel_le [CompleteSpace E] {f : E → ℝ} {f' : E → E} {s : Set E}
+    (hs : Convex ℝ s)
     (hf : ∀ y ∈ s, HasGradientAt f (f' y) y) {x p : E} (hx : x ∈ s) (hxp : x + p ∈ s) {L β : ℝ}
     (hL : ∀ y ∈ s, ‖f' y - f' x‖ ≤ L * ‖y - x‖) {B : E →L[ℝ] E} (hB : ‖B‖ ≤ β) :
-    |f (x + p) - trModel (f x) (f' x) B p| ≤ (L + β) / 2 * ‖p‖ ^ 2 := by
+    |f (x + p) - quadraticModel (f x) (f' x) B p| ≤ (L + β) / 2 * ‖p‖ ^ 2 := by
   have h1 := abs_sub_sub_inner_sub_le (A := 0) hs hf hx (fun z hz ↦ by simpa using hL z hz) hxp
   simp only [add_sub_cancel_left, zero_apply, inner_zero_left, zero_div,
     sub_zero] at h1
-  have h2 : |⟪B p, p⟫_ℝ| ≤ β * ‖p‖ ^ 2 :=
-    (abs_real_inner_le_norm _ _).trans (by
-      calc ‖B p‖ * ‖p‖ ≤ ‖B‖ * ‖p‖ * ‖p‖ := by gcongr; exact B.le_opNorm p
-        _ ≤ β * ‖p‖ * ‖p‖ := by gcongr
-        _ = β * ‖p‖ ^ 2 := by ring)
-  have e : f (x + p) - trModel (f x) (f' x) B p =
+  have h2 := abs_inner_apply_self_le_of_norm_le hB p
+  have e : f (x + p) - quadraticModel (f x) (f' x) B p =
       (f (x + p) - f x - ⟪f' x, p⟫_ℝ) - ⟪B p, p⟫_ℝ / 2 := by
-    simp only [trModel]
+    simp only [quadraticModel]
     ring
   rw [e]
   calc _ ≤ |f (x + p) - f x - ⟪f' x, p⟫_ℝ| + |⟪B p, p⟫_ℝ / 2| := abs_sub _ _
@@ -905,24 +932,25 @@ theorem abs_sub_trModel_le [CompleteSpace E] {f : E → ℝ} {f' : E → E} {s :
         gcongr
     _ = (L + β) / 2 * ‖p‖ ^ 2 := by ring
 
-/-- **Very successful steps for small radii** (the core of the proof of [NW, Theorem 4.5][NW]):
+/-- **Ratio at least `1/2` for small radii** (the core of the proof of [NW, Theorem 4.5][NW]):
 if the predicted reduction is at least `c₁ ε Δ > 0`, `‖p‖ ≤ γ Δ`, the model error is at most
-`(L + β) ‖p‖² / 2` (`abs_sub_trModel_le`) and `(L + β) γ² Δ ≤ c₁ ε`, then `ρ ≥ 1/2`. -/
-theorem one_half_le_trRatio {f : E → ℝ} {g x p : E} {B : E →L[ℝ] E} {L β γ c₁ ε Δ : ℝ}
+`(L + β) ‖p‖² / 2` (`abs_sub_quadraticModel_le`) and `(L + β) γ² Δ ≤ c₁ ε`, then `ρ ≥ 1/2`. -/
+theorem one_half_le_reductionRatio {f : E → ℝ} {g x p : E} {B : E →L[ℝ] E} {L β γ c₁ ε Δ : ℝ}
     (hc : 0 < c₁ * ε) (hΔ : 0 < Δ)
-    (hdec : c₁ * ε * Δ ≤ trModel (f x) g B 0 - trModel (f x) g B p) (hp : ‖p‖ ≤ γ * Δ)
-    (herr : |f (x + p) - trModel (f x) g B p| ≤ (L + β) / 2 * ‖p‖ ^ 2) (hLβ : 0 ≤ L + β)
-    (hsmall : (L + β) * γ ^ 2 * Δ ≤ c₁ * ε) : 1 / 2 ≤ trRatio f g B x p := by
-  have hpred : 0 < trModel (f x) g B 0 - trModel (f x) g B p := (mul_pos hc hΔ).trans_le hdec
+    (hdec : c₁ * ε * Δ ≤ quadraticModel (f x) g B 0 - quadraticModel (f x) g B p) (hp : ‖p‖ ≤ γ * Δ)
+    (herr : |f (x + p) - quadraticModel (f x) g B p| ≤ (L + β) / 2 * ‖p‖ ^ 2) (hLβ : 0 ≤ L + β)
+    (hsmall : (L + β) * γ ^ 2 * Δ ≤ c₁ * ε) : 1 / 2 ≤ reductionRatio f g B x p := by
+  have hpred : 0 < quadraticModel (f x) g B 0 - quadraticModel (f x) g B p :=
+    (mul_pos hc hΔ).trans_le hdec
   have hp2 : ‖p‖ ^ 2 ≤ γ ^ 2 * Δ ^ 2 := by
     rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hp 2
   have herr' : (L + β) / 2 * ‖p‖ ^ 2 ≤ c₁ * ε * Δ / 2 := by
     calc (L + β) / 2 * ‖p‖ ^ 2 ≤ (L + β) / 2 * (γ ^ 2 * Δ ^ 2) := by gcongr
       _ = (L + β) * γ ^ 2 * Δ * Δ / 2 := by ring
       _ ≤ c₁ * ε * Δ / 2 := by gcongr
-  rw [trRatio, le_div_iff₀ hpred]
+  rw [reductionRatio, le_div_iff₀ hpred]
   have := (abs_le.1 (herr.trans herr')).2
-  rw [trModel_zero] at hdec ⊢
+  rw [quadraticModel_zero] at hdec ⊢
   linarith
 
 namespace IsTrustRegionRun
@@ -949,7 +977,7 @@ theorem radius_pos (h : IsTrustRegionRun f f' B Δmax η x p Δ) (k : ℕ) : 0 <
 
 /-- The radius is not reduced unless `ρ k < 1/4`. -/
 theorem le_radius_succ (h : IsTrustRegionRun f f' B Δmax η x p Δ) {k : ℕ}
-    (hk : ¬ trRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4) : Δ k ≤ Δ (k + 1) := by
+    (hk : ¬ reductionRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4) : Δ k ≤ Δ (k + 1) := by
   have := h.radius_pos_and_le k
   rw [h.radius_succ k]
   simp only [hk, ite_false]
@@ -960,22 +988,25 @@ theorem le_radius_succ (h : IsTrustRegionRun f f' B Δmax η x p Δ) {k : ℕ}
 /-- The radius is reduced at most by the factor `4`. -/
 theorem radius_div_four_le (h : IsTrustRegionRun f f' B Δmax η x p Δ) (k : ℕ) :
     Δ k / 4 ≤ Δ (k + 1) := by
-  by_cases hk : trRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4
+  by_cases hk : reductionRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4
   · rw [h.radius_succ k]; simp only [hk, ite_true, le_refl]
   · linarith [h.le_radius_succ hk, h.radius_pos k]
 
 /-- An accepted step with nonnegative predicted reduction has positive predicted reduction and
 actual reduction above `η` times it. -/
 theorem accepted (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η) {k : ℕ}
-    (hpred : 0 ≤ trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k))
-    (hk : η < trRatio f (f' (x k)) (B k) (x k) (p k)) :
-    0 < trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k) ∧
-      x (k + 1) = x k + p k ∧ η * (trModel (f (x k)) (f' (x k)) (B k) 0 -
-        trModel (f (x k)) (f' (x k)) (B k) (p k)) ≤ f (x k) - f (x (k + 1)) := by
+    (hpred : 0 ≤ quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+        quadraticModel (f (x k)) (f' (x k)) (B k) (p k))
+    (hk : η < reductionRatio f (f' (x k)) (B k) (x k) (p k)) :
+    0 < quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+        quadraticModel (f (x k)) (f' (x k)) (B k) (p k) ∧
+      x (k + 1) = x k + p k ∧ η * (quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+        quadraticModel (f (x k)) (f' (x k)) (B k) (p k)) ≤ f (x k) - f (x (k + 1)) := by
   have hx : x (k + 1) = x k + p k := by rw [h.step_succ k]; simp [hk]
   set a := f (x k) - f (x k + p k)
-  set b := trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k)
-  have hρ : trRatio f (f' (x k)) (B k) (x k) (p k) = a / b := rfl
+  set b := quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+      quadraticModel (f (x k)) (f' (x k)) (B k) (p k)
+  have hρ : reductionRatio f (f' (x k)) (B k) (x k) (p k) = a / b := rfl
   have hb : 0 < b := by
     refine hpred.lt_of_ne fun h0 ↦ ?_
     rw [hρ, ← h0, div_zero] at hk
@@ -988,26 +1019,27 @@ theorem accepted (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η) 
 
 /-- The values decrease along a run if every predicted reduction is nonnegative and `η ≥ 0`. -/
 theorem apply_succ_le (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η)
-    (hpred : ∀ k, 0 ≤ trModel (f (x k)) (f' (x k)) (B k) 0 -
-      trModel (f (x k)) (f' (x k)) (B k) (p k)) (k : ℕ) : f (x (k + 1)) ≤ f (x k) := by
-  by_cases hk : η < trRatio f (f' (x k)) (B k) (x k) (p k)
+    (hpred : ∀ k, 0 ≤ quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+      quadraticModel (f (x k)) (f' (x k)) (B k) (p k)) (k : ℕ) : f (x (k + 1)) ≤ f (x k) := by
+  by_cases hk : η < reductionRatio f (f' (x k)) (B k) (x k) (p k)
   · have := h.accepted hη (hpred k) hk
     nlinarith [this.1]
   · rw [h.step_succ k]; simp [hk]
 
 /-- The step bound used in the proof of [NW, Theorem 4.6][NW]: at an iterate with `‖∇f‖ ≥ ε`,
 `f (x k) - f (x (k + 1)) ≥ η c₁ ε min (‖x (k + 1) - x k‖ / γ, ε / β)`. -/
-theorem decrease_ge (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η) {β c₁ γ ε : ℝ}
+theorem le_apply_sub_apply_succ (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η)
+    {β c₁ γ ε : ℝ}
     (hβ : 0 < β) (hc₁ : 0 < c₁) (hγ : 0 < γ) (hε : 0 < ε) {k : ℕ}
     (hdec : c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) ≤
-      trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k))
+      quadraticModel (f (x k)) (f' (x k)) (B k) 0 - quadraticModel (f (x k)) (f' (x k)) (B k) (p k))
     (hp : ‖p k‖ ≤ γ * Δ k) (hgk : ε ≤ ‖f' (x k)‖) :
     η * c₁ * ε * min (‖x (k + 1) - x k‖ / γ) (ε / β) ≤ f (x k) - f (x (k + 1)) := by
   have hΔ := h.radius_pos k
   have hmin : c₁ * ε * min (Δ k) (ε / β) ≤ c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) := by
     gcongr
   have hpred0 : 0 ≤ c₁ * ε * min (Δ k) (ε / β) := by positivity
-  by_cases hk : η < trRatio f (f' (x k)) (B k) (x k) (p k)
+  by_cases hk : η < reductionRatio f (f' (x k)) (B k) (x k) (p k)
   · obtain ⟨-, hx, hacc⟩ := h.accepted hη (hpred0.trans (hmin.trans hdec)) hk
     rw [hx] at hacc ⊢
     rw [add_sub_cancel_left]
@@ -1021,11 +1053,10 @@ theorem decrease_ge (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ �
     simp only [hk, ite_false, sub_self, norm_zero, zero_div]
     rw [min_eq_left (by positivity), mul_zero]
 
-
 /-- The values decrease along a run: `k ↦ f (x k)` is antitone. -/
 theorem antitone_apply (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η)
-    (hpred : ∀ k, 0 ≤ trModel (f (x k)) (f' (x k)) (B k) 0 -
-      trModel (f (x k)) (f' (x k)) (B k) (p k)) : Antitone fun k ↦ f (x k) :=
+    (hpred : ∀ k, 0 ≤ quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+      quadraticModel (f (x k)) (f' (x k)) (B k) (p k)) : Antitone fun k ↦ f (x k) :=
   antitone_nat_of_succ_le (h.apply_succ_le hη hpred)
 
 /-- `min (a + b) c ≤ min a c + min b c` for `a, b, c ≥ 0`. -/
@@ -1041,21 +1072,23 @@ variable [CompleteSpace E] {β c₁ γ L R₀ : ℝ}
 
 /-- The common facts of the convergence proofs: nonnegative predicted reductions, decreasing
 values, iterates in the level set, values bounded below and convergent, and the model error bound
-of `abs_sub_trModel_le` for steps shorter than `R₀`. -/
+of `abs_sub_quadraticModel_le` for steps shorter than `R₀`. -/
 private theorem basic (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η) (hβ : 0 < β)
     (hB : ∀ k, ‖B k‖ ≤ β) (hbdd : BddBelow (f '' {y | f y ≤ f (x 0)})) (hR₀ : 0 < R₀)
     (hf : ∀ y ∈ thickening R₀ {y | f y ≤ f (x 0)}, HasGradientAt f (f' y) y)
     (hL : ∀ y ∈ thickening R₀ {y | f y ≤ f (x 0)}, ∀ z ∈ thickening R₀ {y | f y ≤ f (x 0)},
       ‖f' y - f' z‖ ≤ L * ‖y - z‖) (hc₁ : 0 < c₁)
     (hdec : ∀ k, c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) ≤
-      trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k)) :
-    (∀ k, 0 ≤ trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k)) ∧
+      quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+          quadraticModel (f (x k)) (f' (x k)) (B k) (p k)) :
+    (∀ k, 0 ≤ quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+        quadraticModel (f (x k)) (f' (x k)) (B k) (p k)) ∧
     (∀ k, x k ∈ {y | f y ≤ f (x 0)}) ∧ BddBelow (range fun k ↦ f (x k)) ∧
     Tendsto (fun k ↦ f (x k)) atTop (𝓝 (⨅ k, f (x k))) ∧
-    (∀ k, ‖p k‖ < R₀ → |f (x k + p k) - trModel (f (x k)) (f' (x k)) (B k) (p k)| ≤
+    (∀ k, ‖p k‖ < R₀ → |f (x k + p k) - quadraticModel (f (x k)) (f' (x k)) (B k) (p k)| ≤
       (max L 1 + β) / 2 * ‖p k‖ ^ 2) := by
-  have hpred : ∀ k, 0 ≤ trModel (f (x k)) (f' (x k)) (B k) 0 -
-      trModel (f (x k)) (f' (x k)) (B k) (p k) := fun k ↦
+  have hpred : ∀ k, 0 ≤ quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+      quadraticModel (f (x k)) (f' (x k)) (B k) (p k) := fun k ↦
     (mul_nonneg (mul_nonneg hc₁.le (norm_nonneg _))
       (le_min (h.radius_pos k).le (div_nonneg (norm_nonneg _) hβ.le))).trans (hdec k)
   have hanti := h.antitone_apply hη hpred
@@ -1067,7 +1100,7 @@ private theorem basic (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤
   have hball : ball (x k) R₀ ⊆ thickening R₀ {y | f y ≤ f (x 0)} := fun y hy ↦
     mem_thickening_iff.2 ⟨x k, hS k, hy⟩
   have hxk := hball (mem_ball_self hR₀)
-  exact abs_sub_trModel_le (convex_ball _ _) (fun y hy ↦ hf y (hball hy)) (mem_ball_self hR₀)
+  exact abs_sub_quadraticModel_le (convex_ball _ _) (fun y hy ↦ hf y (hball hy)) (mem_ball_self hR₀)
     (by rwa [mem_ball, dist_eq_norm, add_sub_cancel_left])
     (fun y hy ↦ (hL y (hball hy) (x k) hxk).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))) (hB k)
@@ -1081,7 +1114,7 @@ theorem not_eventually_le_norm (h : IsTrustRegionRun f f' B Δmax η x p Δ) (h�
     (hL : ∀ y ∈ thickening R₀ {y | f y ≤ f (x 0)}, ∀ z ∈ thickening R₀ {y | f y ≤ f (x 0)},
       ‖f' y - f' z‖ ≤ L * ‖y - z‖) (hc₁ : 0 < c₁)
     (hdec : ∀ k, c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) ≤
-      trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k))
+      quadraticModel (f (x k)) (f' (x k)) (B k) 0 - quadraticModel (f (x k)) (f' (x k)) (B k) (p k))
     (hp : ∀ k, ‖p k‖ ≤ γ * Δ k) {ε : ℝ} (hε : 0 < ε) :
     ¬ ∀ᶠ k in atTop, ε ≤ ‖f' (x k)‖ := by
   intro hev
@@ -1098,14 +1131,15 @@ theorem not_eventually_le_norm (h : IsTrustRegionRun f f' B Δmax η x p Δ) (h�
   -- the threshold `Δ̄` of (4.31)
   set D := min (ε / β) (min (c₁ * ε / ((L' + β) * γ' ^ 2)) (R₀ / (2 * γ')))
   have hD : 0 < D := lt_min (div_pos hε hβ) (lt_min (by positivity) (by positivity))
-  have hvs : ∀ k ≥ K, Δ k ≤ D → 1 / 2 ≤ trRatio f (f' (x k)) (B k) (x k) (p k) := by
+  have hvs : ∀ k ≥ K, Δ k ≤ D → 1 / 2 ≤ reductionRatio f (f' (x k)) (B k) (x k) (p k) := by
     intro k hk hΔD
     have hΔ := h.radius_pos k
     have hmin : min (Δ k) (‖f' (x k)‖ / β) = Δ k :=
       min_eq_left (hΔD.trans ((min_le_left _ _).trans
         (div_le_div_of_nonneg_right (hK k hk) hβ.le)))
     have hdec' : c₁ * ε * Δ k ≤
-        trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k) := by
+        quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+            quadraticModel (f (x k)) (f' (x k)) (B k) (p k) := by
       refine le_trans ?_ (hdec k)
       rw [hmin]
       gcongr
@@ -1120,7 +1154,7 @@ theorem not_eventually_le_norm (h : IsTrustRegionRun f f' B Δmax η x p Δ) (h�
         hΔD.trans ((min_le_right _ _).trans (min_le_left _ _))
       rw [le_div_iff₀ (by positivity)] at this
       linarith
-    exact one_half_le_trRatio (mul_pos hc₁ hε) hΔ hdec' (hp' k) (herr k hpR) hL'β.le hsmall
+    exact one_half_le_reductionRatio (mul_pos hc₁ hε) hΔ hdec' (hp' k) (herr k hpR) hL'β.le hsmall
   -- the radii stay bounded below (4.32)
   set δ := min (Δ K) (D / 4)
   have hlow : ∀ k ≥ K, δ ≤ Δ k := by
@@ -1135,14 +1169,16 @@ theorem not_eventually_le_norm (h : IsTrustRegionRun f f' B Δmax η x p Δ) (h�
   -- eventually every step is unsuccessful
   set θ := c₁ * ε * min δ (ε / β) / 4 with hθ_def
   have hθ : 0 < θ := by have := lt_min hδ (div_pos hε hβ); positivity
-  have hunsucc : ∀ᶠ k in atTop, trRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4 := by
+  have hunsucc : ∀ᶠ k in atTop, reductionRatio f (f' (x k)) (B k) (x k) (p k) < 1 / 4 := by
     filter_upwards [hdiff.eventually_lt_const hθ, eventually_ge_atTop K] with k hk hkK
     by_contra hρ
     push Not at hρ
     obtain ⟨hpos, hx, -⟩ := h.accepted hη (hpred k) (by linarith)
-    set pred := trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k)
-    have hared : f (x k) - f (x (k + 1)) = trRatio f (f' (x k)) (B k) (x k) (p k) * pred := by
-      rw [hx, trRatio, div_mul_cancel₀ _ hpos.ne']
+    set pred := quadraticModel (f (x k)) (f' (x k)) (B k) 0 -
+        quadraticModel (f (x k)) (f' (x k)) (B k) (p k)
+    have hared :
+        f (x k) - f (x (k + 1)) = reductionRatio f (f' (x k)) (B k) (x k) (p k) * pred := by
+      rw [hx, reductionRatio, div_mul_cancel₀ _ hpos.ne']
     have h1 : c₁ * ε * min δ (ε / β) ≤ pred := by
       refine le_trans ?_ (hdec k)
       gcongr
@@ -1181,7 +1217,7 @@ theorem frequently_norm_lt (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 
     (hL : ∀ y ∈ thickening R₀ {y | f y ≤ f (x 0)}, ∀ z ∈ thickening R₀ {y | f y ≤ f (x 0)},
       ‖f' y - f' z‖ ≤ L * ‖y - z‖) (hc₁ : 0 < c₁)
     (hdec : ∀ k, c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) ≤
-      trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k))
+      quadraticModel (f (x k)) (f' (x k)) (B k) 0 - quadraticModel (f (x k)) (f' (x k)) (B k) (p k))
     (hp : ∀ k, ‖p k‖ ≤ γ * Δ k) {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ k in atTop, ‖f' (x k)‖ < ε := by
   simp only [Filter.Frequently, not_lt]
@@ -1199,7 +1235,7 @@ theorem tendsto_gradient (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 
     (hL : ∀ y ∈ thickening R₀ {y | f y ≤ f (x 0)}, ∀ z ∈ thickening R₀ {y | f y ≤ f (x 0)},
       ‖f' y - f' z‖ ≤ L * ‖y - z‖) (hc₁ : 0 < c₁)
     (hdec : ∀ k, c₁ * ‖f' (x k)‖ * min (Δ k) (‖f' (x k)‖ / β) ≤
-      trModel (f (x k)) (f' (x k)) (B k) 0 - trModel (f (x k)) (f' (x k)) (B k) (p k))
+      quadraticModel (f (x k)) (f' (x k)) (B k) 0 - quadraticModel (f (x k)) (f' (x k)) (B k) (p k))
     (hp : ∀ k, ‖p k‖ ≤ γ * Δ k) :
     Tendsto (fun k ↦ f' (x k)) atTop (𝓝 0) := by
   obtain ⟨-, hS, hbdd', hlim, -⟩ := h.basic hη.le hβ hB hbdd hR₀ hf hL hc₁ hdec
@@ -1261,7 +1297,7 @@ theorem tendsto_gradient (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 
     | base => intro _; simp [min_eq_left (div_pos he hβ).le]
     | succ j hj ih =>
       intro hjn
-      have hstep := h.decrease_ge hη.le hβ hc₁ hγ' he (hdec j) (hp' j)
+      have hstep := h.le_apply_sub_apply_succ hη.le hβ hc₁ hγ' he (hdec j) (hp' j)
         (hball _ (hin j hj (by omega)))
       have h1 : min (‖x (j + 1) - x m‖ / γ') (e / β) ≤
           min (‖x j - x m‖ / γ') (e / β) + min (‖x (j + 1) - x j‖ / γ') (e / β) := by

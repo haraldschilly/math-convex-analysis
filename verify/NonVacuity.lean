@@ -285,11 +285,14 @@ the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
 `SubgradientExistence` (`ConvexFun.nonempty_subdifferential_of_mem_interior`), `SumRule`
 (`subdifferential_add_of_mem_interior`), `TrustRegion` (for `g = (3, 4)` and `B = diag (1, 2)`
 on `ℝ²`: the Cauchy point `(-3/5, -4/5)` for `Δ = 1` with `cauchyPoint_decrease`; the full step
-as dogleg step for `Δ = 4` (`isDoglegStep_of_norm_le`) and a boundary dogleg step for `Δ = 1`
-(`exists_isDoglegStep_norm_eq`, `IsDoglegStep.decrease`); `isMinOn_trModel_of_moreSorensen`
-with `λ = 2` for the indefinite `diag (-1, 2)`; a run of Algorithm 4.1 for `x²` with `B k = 4`,
-dogleg steps and `ρ k = 3/2`, in `IsTrustRegionRun.tendsto_gradient` (`η = 1/8`) and
-`IsTrustRegionRun.frequently_norm_lt` (`η = 0`)), `TsengPeacemanRachford`
+as dogleg step for `Δ = 4` (`isDoglegStep_of_norm_le`) and boundary dogleg steps for `Δ = 1` and,
+on the second segment, `Δ = 7/2` (`exists_isDoglegStep_norm_eq`, `IsDoglegStep.decrease`); the
+singular `B = diag (1, 0)` with a boundary dogleg step and a model constant on the second segment;
+`isMinOn_quadraticModel_iff` with `λ = 2` for the indefinite `diag (-1, 2)`; a run of Algorithm
+4.1 for `x²` through every branch (a rejected Cauchy step with `B = 0` and `ρ = 0`, an accepted
+boundary step that doubles the radius, interior steps), in
+`IsTrustRegionRun.tendsto_gradient` (`η = 1/8`) and `IsTrustRegionRun.frequently_norm_lt`
+(`η = 0`)), `TsengPeacemanRachford`
 (`projectedTseng_tendsto_sub`, `peacemanRachford_tendsto_of_uniformlyMonotone`), `Tychonoff`
 (`exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`), `UniformConvexFun`
 (`UniformConvexFun.existsUnique_isMinOn_of_coe_le`), `UniformConvexity`
@@ -5829,6 +5832,7 @@ theorem trDiag_isSymmetric (a b : ℝ) :
 /-- The gradient `g = (3, 4)`, with `‖g‖ = 5`. -/
 def trg : EuclideanSpace ℝ (Fin 2) := !₂[3, 4]
 
+/-- `‖g‖ = 5`. -/
 theorem norm_trg : ‖trg‖ = 5 := by
   have h : ‖trg‖ ^ 2 = 5 ^ 2 := by rw [norm_sq_euclidean_two]; simp [trg]; norm_num
   exact (pow_left_inj₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 h
@@ -5851,134 +5855,217 @@ since `‖g‖³ / (Δ ⟪B g, g⟫) = 125/41 > 1`), and [NW, Lemma 4.3] bounds 
 `‖g‖ min (Δ, ‖g‖ / 2) / 2 = 5/2` (the decrease is `209/50`). -/
 example : cauchyPoint trg (trDiag 1 2) 1 = !₂[-3/5, -4/5] ∧
     ‖trg‖ * min 1 (‖trg‖ / 2) / 2 ≤
-      trModel 0 trg (trDiag 1 2) 0 -
-        trModel 0 trg (trDiag 1 2) (cauchyPoint trg (trDiag 1 2) 1) := by
+      quadraticModel 0 trg (trDiag 1 2) 0 -
+        quadraticModel 0 trg (trDiag 1 2) (cauchyPoint trg (trDiag 1 2) 1) := by
   refine ⟨?_, cauchyPoint_decrease zero_le_one (trDiag_one_two_le trg)⟩
   have h41 : ⟪trDiag 1 2 trg, trg⟫_ℝ = 41 := by rw [inner_trDiag]; simp [trg]; norm_num
-  rw [cauchyPoint_eq_of_pos one_pos (by rw [← norm_ne_zero_iff, norm_trg]; norm_num)
-    (by rw [h41]; norm_num), h41, norm_trg]
+  rw [cauchyPoint_eq_of_pos one_pos (by rw [h41]; norm_num), h41, norm_trg]
   ext i; fin_cases i <;> simp [trg] <;> norm_num
 
-/-- **Dogleg steps** for `g = (3, 4)`, `B = diag (1, 2)`, `p^B = (-3, -2)` (`‖p^B‖ = √13`): for
-`Δ = 4` the full step is the dogleg step (`isDoglegStep_of_norm_le`); for `Δ = 1` there is a
-dogleg step on the boundary (`exists_isDoglegStep_norm_eq`), and both satisfy NW's (4.20) with
-`c₁ = 1/2` (`IsDoglegStep.decrease`, [NW, Lemma 4.2, Theorem 4.4]). -/
+/-- **Dogleg steps** for `g = (3, 4)`, `B = diag (1, 2)`, `p^B = (-3, -2)` (`‖p^U‖ = 125/41`,
+`‖p^B‖ = √13`): for `Δ = 4` the full step is a dogleg step (`isDoglegStep_of_norm_le`); for
+`Δ = 1` and for `Δ = 7/2` there are dogleg steps on the boundary (`exists_isDoglegStep_norm_eq`),
+for `Δ = 7/2 > ‖p^U‖` on the second segment; all satisfy NW's (4.20) with `c₁ = 1/2`
+(`IsDoglegStep.decrease`, [NW, Lemma 4.2, Theorem 4.4]). -/
 example : IsDoglegStep trg (trDiag 1 2) !₂[-3, -2] 4 !₂[-3, -2] ∧
-    ∃ p, IsDoglegStep trg (trDiag 1 2) !₂[-3, -2] 1 p ∧ ‖p‖ = 1 ∧
-      1 / 2 * ‖trg‖ * min 1 (‖trg‖ / 2) ≤
-        trModel 0 trg (trDiag 1 2) 0 - trModel 0 trg (trDiag 1 2) p := by
+    ‖doglegPU trg (trDiag 1 2)‖ < 7 / 2 ∧
+    ∀ Δ ∈ ({1, 7 / 2} : Set ℝ), ∃ p, IsDoglegStep trg (trDiag 1 2) !₂[-3, -2] Δ p ∧ ‖p‖ = Δ ∧
+      1 / 2 * ‖trg‖ * min Δ (‖trg‖ / 2) ≤
+        quadraticModel 0 trg (trDiag 1 2) 0 - quadraticModel 0 trg (trDiag 1 2) p := by
   have hpB : ‖(!₂[-3, -2] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 13 := by
     rw [norm_sq_euclidean_two]; simp; norm_num
+  have h41 : ⟪trDiag 1 2 trg, trg⟫_ℝ = 41 := by rw [inner_trDiag]; simp [trg]; norm_num
   refine ⟨isDoglegStep_of_norm_le (trDiag_isSymmetric 1 2) trDiag_one_two_nonneg trDiag_apply_pB
     ((pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 4) two_ne_zero).1
-      (by rw [hpB]; norm_num)),
-    ?_⟩
+      (by rw [hpB]; norm_num)), ?_, fun Δ hΔ ↦ ?_⟩
+  · rw [doglegPU, norm_neg, norm_smul, h41, norm_trg]; norm_num
+  have hΔ' : 0 ≤ Δ ∧ Δ < ‖(!₂[-3, -2] : EuclideanSpace ℝ (Fin 2))‖ := by
+    refine ⟨by rcases hΔ with rfl | rfl <;> norm_num,
+      (pow_lt_pow_iff_left₀ (by rcases hΔ with rfl | rfl <;> norm_num) (norm_nonneg _)
+        two_ne_zero).1 (by rw [hpB]; rcases hΔ with rfl | rfl <;> norm_num)⟩
   obtain ⟨p, hp, hp1⟩ := exists_isDoglegStep_norm_eq (trDiag_isSymmetric 1 2)
-    trDiag_one_two_nonneg trDiag_apply_pB zero_le_one
-    ((pow_lt_pow_iff_left₀ zero_le_one (norm_nonneg _) two_ne_zero).1
-      (by rw [hpB]; norm_num))
+    trDiag_one_two_nonneg trDiag_apply_pB hΔ'.1 hΔ'.2
   exact ⟨p, hp, hp1, hp.decrease (trDiag_isSymmetric 1 2) trDiag_one_two_nonneg trDiag_apply_pB
     (trDiag_one_two_le trg)⟩
 
+/-- `g = (1, 0)` for the singular model `B = diag (1, 0)`. -/
+def trg₁ : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
+
+/-- **Dogleg steps for a singular positive semidefinite model** `B = diag (1, 0)`, `g = (1, 0)`,
+with the solution `p^B = (-1, 5)` of `B p = -g`: [NW, Lemma 4.2] applies to `B ⪰ 0`, a boundary
+dogleg step for `Δ = 3` satisfies (4.20), and the model is constant (`-1/2`) on the second segment
+of the path, so dogleg steps are not unique. -/
+example : (∃ p, IsDoglegStep trg₁ (trDiag 1 0) !₂[-1, 5] 3 p ∧ ‖p‖ = 3 ∧
+      1 / 2 * ‖trg₁‖ * min 3 (‖trg₁‖ / 1) ≤
+        quadraticModel 0 trg₁ (trDiag 1 0) 0 - quadraticModel 0 trg₁ (trDiag 1 0) p) ∧
+    ∀ τ ∈ Icc (1 : ℝ) 2,
+      quadraticModel 0 trg₁ (trDiag 1 0) (doglegPath (doglegPU trg₁ (trDiag 1 0)) !₂[-1, 5] τ) =
+        -1 / 2 := by
+  have hB0 : ∀ z, 0 ≤ ⟪trDiag 1 0 z, z⟫_ℝ := fun z ↦ by
+    rw [inner_trDiag]; nlinarith [sq_nonneg (z 0)]
+  have hpB : trDiag 1 0 !₂[-1, 5] = -trg₁ := by
+    rw [trDiag_apply]; ext i; fin_cases i <;> norm_num [trg₁]
+  have hn : ‖(!₂[-1, 5] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 26 := by
+    rw [norm_sq_euclidean_two]; simp; norm_num
+  have hU : doglegPU trg₁ (trDiag 1 0) = !₂[-1, 0] := by
+    have h1 : ⟪trDiag 1 0 trg₁, trg₁⟫_ℝ = 1 := by rw [inner_trDiag]; simp [trg₁]
+    have h2 : ‖trg₁‖ ^ 2 = 1 := by rw [norm_sq_euclidean_two]; simp [trg₁]
+    rw [doglegPU, h1, h2]; ext i; fin_cases i <;> simp [trg₁]
+  refine ⟨?_, fun τ hτ ↦ ?_⟩
+  · obtain ⟨p, hp, hp1⟩ := exists_isDoglegStep_norm_eq (Δ := 3) (trDiag_isSymmetric 1 0) hB0
+      hpB (by norm_num) ((pow_lt_pow_iff_left₀ (by norm_num) (norm_nonneg _) two_ne_zero).1
+        (by rw [hn]; norm_num))
+    exact ⟨p, hp, hp1, hp.decrease (trDiag_isSymmetric 1 0) hB0 hpB
+      (by rw [inner_trDiag, norm_sq_euclidean_two]; simp [trg₁])⟩
+  · rw [doglegPath_of_one_le hτ.1, hU, quadraticModel, trDiag_apply, inner_euclidean_two,
+      inner_euclidean_two]
+    simp [trg₁]
+    ring
+
 /-- **The Moré–Sorensen conditions with `λ > 0` for an indefinite model** [NW, Theorem 4.1]: for
 `B = diag (-1, 2)`, `g = (3/5, 16/5)` and `Δ = 1`, the boundary point `p = (-3/5, -4/5)` satisfies
-`(B + 2 I) p = -g`, `‖p‖ = Δ` and `B + 2 I = diag (1, 4) ⪰ 0`, so it solves the subproblem; `B`
-itself is indefinite, so the model has no unconstrained minimizer. -/
-example : IsMinOn (trModel 0 !₂[3/5, 16/5] (trDiag (-1) 2)) (Metric.closedBall 0 1)
+`(B + 2 I) p = -g`, `‖p‖ = Δ` and `B + 2 I = diag (1, 4) ⪰ 0`, so it solves the subproblem
+(`isMinOn_quadraticModel_iff`); `B` itself is indefinite, so the model has no unconstrained
+minimizer. -/
+example : IsMinOn (quadraticModel 0 !₂[3/5, 16/5] (trDiag (-1) 2)) (Metric.closedBall 0 1)
       !₂[-3/5, -4/5] ∧ ⟪trDiag (-1) 2 !₂[1, 0], !₂[1, 0]⟫_ℝ < 0 := by
   have hp : ‖(!₂[-3/5, -4/5] : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
     have : ‖(!₂[-3/5, -4/5] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 ^ 2 := by
       rw [norm_sq_euclidean_two]; simp; norm_num
     exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).1 this
-  refine ⟨isMinOn_trModel_of_moreSorensen (lam := 2) (trDiag_isSymmetric (-1) 2) zero_le_two ?_
-    (by rw [hp]; ring) fun z ↦ ?_, by rw [inner_trDiag]; simp⟩
+  refine ⟨(isMinOn_quadraticModel_iff (trDiag_isSymmetric (-1) 2) one_pos hp.le).2
+    ⟨2, zero_le_two, ?_, by rw [hp]; ring, fun z ↦ ?_⟩, by rw [inner_trDiag]; simp⟩
   · rw [trDiag_apply]; ext i; fin_cases i <;> simp <;> norm_num
   · rw [inner_trDiag, norm_sq_euclidean_two]; nlinarith [sq_nonneg (z 0), sq_nonneg (z 1)]
 
-/-- The model Hessian `B = 4` on `ℝ` (twice the Hessian of `x²`). -/
+/-- The model Hessian `4` on `ℝ` (twice the Hessian of `x²`). -/
 def trB : ℝ →L[ℝ] ℝ := (4 : ℝ) • ContinuousLinearMap.id ℝ ℝ
 
+/-- `trB z = 4 z`. -/
 theorem trB_apply (z : ℝ) : trB z = 4 * z := by simp [trB]
 
+/-- `‖trB‖ ≤ 4`. -/
 theorem norm_trB_le : ‖trB‖ ≤ 4 :=
   ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun z ↦ by
     rw [trB_apply, norm_mul]; norm_num
 
+/-- `trB` is symmetric. -/
 theorem trB_isSymmetric : (trB : ℝ →ₗ[ℝ] ℝ).IsSymmetric := fun u v ↦ by
   simp only [ContinuousLinearMap.coe_coe, trB_apply, inner_real]; ring
 
-/-- The iterates `x k = 2⁻ᵏ` of the trust-region run for `x²`. -/
-def trx (k : ℕ) : ℝ := (1 / 2) ^ k
+/-- The model Hessians of the run: `B 0 = 0` (a poor model), `B k = 4` for `k ≥ 1`. -/
+def trBk (k : ℕ) : ℝ →L[ℝ] ℝ := if k = 0 then 0 else trB
 
-/-- The steps `p k = -2⁻⁽ᵏ⁺¹⁾`, the full steps `-B⁻¹ ∇f (x k)`. -/
-def trp (k : ℕ) : ℝ := -(1 / 2) ^ (k + 1)
+/-- The iterates `1, 1, 1/2, 1/4, …` (`x k = 2⁻⁽ᵏ⁻¹⁾`, the first step is rejected). -/
+def trx (k : ℕ) : ℝ := (1 / 2) ^ (k - 1)
 
-/-- The radii: `1/2`, then `1`. -/
-def trΔ (k : ℕ) : ℝ := if k = 0 then 1 / 2 else 1
+/-- The steps: the Cauchy point `-2` for `B 0 = 0`, `Δ 0 = 2`, then the full steps `-x k / 2`. -/
+def trp (k : ℕ) : ℝ := if k = 0 then -2 else -(trx k / 2)
 
-/-- The ratio `ρ k = 3/2`: actual reduction `3/4 x²`, predicted reduction `1/2 x²`. -/
-theorem trRatio_trx (k : ℕ) :
-    trRatio (fun x : ℝ ↦ x ^ 2) (2 * trx k) trB (trx k) (trp k) = 3 / 2 := by
-  have hx : 0 < trx k := by unfold trx; positivity
-  have e : trp k = -(trx k / 2) := by simp [trp, trx, pow_succ]; ring
-  rw [trRatio, trModel_zero_sub, e, trB_apply, inner_real, inner_real]
+/-- The radii `2, 1/2, 1, 1, …`. -/
+def trΔ (k : ℕ) : ℝ := if k = 0 then 2 else if k = 1 then 1 / 2 else 1
+
+/-- `ρ = 3/2` for the full step `-x / 2` with `B = 4`: actual reduction `3/4 x²`, predicted
+reduction `1/2 x²`. -/
+theorem reductionRatio_trB {x : ℝ} (hx : x ≠ 0) :
+    reductionRatio (fun x : ℝ ↦ x ^ 2) (2 * x) trB x (-(x / 2)) = 3 / 2 := by
+  rw [reductionRatio, quadraticModel_zero_sub_quadraticModel, trB_apply, inner_real, inner_real]
   field_simp
   ring
 
-/-- **A run of the trust-region method** [NW, Algorithm 4.1] for `x²` with `B k = 4`, full steps
-`-x k / 2`, `Δmax = 1` and any `η < 3/2`: every step has `ρ = 3/2`, the first step reaches the
-boundary and doubles the radius, the later ones stay inside. -/
-theorem trRun (η : ℝ) (hη : η < 3 / 2) :
-    IsTrustRegionRun (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (fun _ ↦ trB) 1 η trx trp trΔ where
-  radius_zero_pos := by simp [trΔ]
+/-- The ratios of the run: `ρ 0 = 0` (no actual reduction), `ρ k = 3/2` for `k ≥ 1`. -/
+theorem reductionRatio_trx (k : ℕ) :
+    reductionRatio (fun x : ℝ ↦ x ^ 2) (2 * trx k) (trBk k) (trx k) (trp k) =
+      if k = 0 then 0 else 3 / 2 := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num [reductionRatio, trx, trp]
+  · simp only [trp, trBk, hk.ne', ite_false]
+    exact reductionRatio_trB (by unfold trx; positivity)
+
+/-- **A run of the trust-region method** [NW, Algorithm 4.1] for `x²` with `Δmax = 4` and any
+`0 ≤ η < 3/2` that takes every branch: step `0` (model `B = 0`, Cauchy step `-2`) has `ρ = 0`, is
+rejected and quarters the radius; step `1` reaches the boundary with `ρ = 3/2`, is accepted and
+doubles the radius; the later steps stay inside and keep it. -/
+theorem trRun (η : ℝ) (hη : 0 ≤ η) (hη' : η < 3 / 2) :
+    IsTrustRegionRun (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) trBk 4 η trx trp trΔ where
+  radius_zero_pos := by norm_num [trΔ]
   radius_zero_lt := by norm_num [trΔ]
   radius_succ k := by
-    rw [trRatio_trx]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · norm_num [trΔ, trp]
+    rw [reductionRatio_trx]
+    rcases Nat.lt_trichotomy k 1 with hk | rfl | hk
+    · obtain rfl : k = 0 := by omega
+      norm_num [trΔ]
+    · norm_num [trΔ, trp, trx]
     · have hp : ‖trp k‖ ≠ trΔ k := by
-        simp only [trp, trΔ, hk.ne', ite_false, norm_neg, norm_pow, norm_div, norm_one,
-          Real.norm_two]
-        exact (pow_lt_one₀ (by norm_num) (by norm_num) (by omega)).ne
-      norm_num [hp, trΔ, hk.ne']
+        simp only [trp, trΔ, trx, show k ≠ 0 by omega, show k ≠ 1 by omega, ite_false,
+          norm_neg, norm_div, norm_pow, norm_one, Real.norm_two]
+        have : ((1 : ℝ) / 2) ^ (k - 1) / 2 < 1 := by
+          have := pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) (n := k - 1)
+          linarith
+        exact this.ne
+      have hΔk : trΔ k = 1 := by simp [trΔ, show k ≠ 0 by omega, show k ≠ 1 by omega]
+      have hp' : |trp k| ≠ 1 := by rwa [← Real.norm_eq_abs, ← hΔk]
+      norm_num [hp, hp', hΔk, trΔ, show k ≠ 0 by omega, show k + 1 ≠ 1 by omega,
+        show k ≠ 1 by omega]
   step_succ k := by
-    rw [trRatio_trx]
-    simp [hη, trx, trp, pow_succ]
-    ring
+    rw [reductionRatio_trx]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp [not_lt.2 hη, trx]
+    · simp only [hk.ne', ite_false, hη', ite_true, trp]
+      rcases Nat.exists_eq_add_of_lt hk with ⟨j, rfl⟩
+      simp [trx, pow_succ]
+      ring
 
-/-- The steps are dogleg steps (full steps inside the trust region). -/
-theorem trp_isDoglegStep (k : ℕ) : IsDoglegStep (2 * trx k) trB (trp k) (trΔ k) (trp k) := by
-  refine isDoglegStep_of_norm_le trB_isSymmetric (fun z ↦ ?_) ?_ ?_
-  · rw [trB_apply, inner_real]; nlinarith [sq_nonneg z]
-  · rw [trB_apply]; simp [trp, trx, pow_succ]; ring
-  · rcases Nat.eq_zero_or_pos k with rfl | hk
-    · norm_num [trp, trΔ]
-    · simp only [trp, trΔ, hk.ne', ite_false, norm_neg, norm_pow, norm_div, norm_one,
-        Real.norm_two]
-      exact pow_le_one₀ (by norm_num) (by norm_num)
+/-- The steps satisfy (4.20) with `c₁ = 1/2`, `β = 4` (Cauchy decrease at `k = 0`, dogleg
+steps later) and `‖p k‖ ≤ Δ k`. -/
+theorem trp_decrease (k : ℕ) :
+    1 / 2 * ‖2 * trx k‖ * min (trΔ k) (‖2 * trx k‖ / 4) ≤
+      quadraticModel (trx k ^ 2) (2 * trx k) (trBk k) 0 -
+        quadraticModel (trx k ^ 2) (2 * trx k) (trBk k) (trp k) ∧ ‖trp k‖ ≤ 1 * trΔ k := by
+  rw [one_mul]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · have hC : trp 0 = cauchyPoint (2 * trx 0) (trBk 0) (trΔ 0) := by
+      rw [cauchyPoint_eq_of_nonpos (by simp [trBk])]
+      norm_num [trp, trx, trΔ]
+    have h := cauchyPoint_decrease (c := trx 0 ^ 2) (g := 2 * trx 0) (B := trBk 0)
+      (Δ := trΔ 0) (by norm_num [trΔ]) (β := 4) (by simp [trBk])
+    rw [← hC] at h
+    exact ⟨by linarith, hC ▸ norm_cauchyPoint_le (by norm_num [trΔ])⟩
+  · have hB0 : ∀ z, 0 ≤ ⟪trB z, z⟫_ℝ := fun z ↦ by
+      rw [trB_apply, inner_real]; nlinarith [sq_nonneg z]
+    have hpB : trB (trp k) = -(2 * trx k) := by
+      simp only [trp, hk.ne', ite_false, trB_apply]; ring
+    have hD : IsDoglegStep (2 * trx k) trB (trp k) (trΔ k) (trp k) := by
+      refine isDoglegStep_of_norm_le trB_isSymmetric hB0 hpB ?_
+      rcases Nat.exists_eq_add_of_lt hk with ⟨j, rfl⟩
+      rcases Nat.eq_zero_or_pos j with rfl | hj
+      · norm_num [trp, trx, trΔ]
+      · simp only [trp, trx, trΔ, show 0 + j + 1 ≠ 0 by omega, show 0 + j + 1 ≠ 1 by omega,
+          ite_false, norm_neg, norm_div, norm_pow, norm_one, Real.norm_two]
+        have := pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) (n := 0 + j + 1 - 1)
+        linarith
+    simp only [trBk, hk.ne', ite_false]
+    exact ⟨hD.decrease trB_isSymmetric hB0 hpB (inner_apply_self_le_of_norm_le norm_trB_le _),
+      hD.norm_le⟩
 
 /-- **Global convergence of the trust-region method** [NW, Theorems 4.5, 4.6] along the run
-`trRun` for `x²`: with `β = 4`, `L = 2`, `R₀ = 1`, `c₁ = 1/2` and `γ = 1` (dogleg steps), the
-gradients `2 x k` tend to `0` (`η = 1/8`) and come below every `ε > 0` infinitely often
-(`η = 0`). -/
+`trRun` for `x²`: with `β = 4`, `L = 2`, `R₀ = 1`, `c₁ = 1/2` and `γ = 1`, the gradients `2 x k`
+tend to `0` (`η = 1/8`) and come below every `ε > 0` infinitely often (`η = 0`). -/
 example : Tendsto (fun k ↦ 2 * trx k) atTop (nhds 0) ∧
     ∀ ε > 0, ∃ᶠ k in atTop, ‖2 * trx k‖ < ε := by
   have hbdd : BddBelow ((fun x : ℝ ↦ x ^ 2) '' {y | y ^ 2 ≤ trx 0 ^ 2}) :=
     ⟨0, by rintro _ ⟨y, -, rfl⟩; positivity⟩
-  have hdec : ∀ k, 1 / 2 * ‖2 * trx k‖ * min (trΔ k) (‖2 * trx k‖ / 4) ≤
-      trModel (trx k ^ 2) (2 * trx k) trB 0 - trModel (trx k ^ 2) (2 * trx k) trB (trp k) :=
-    fun k ↦ (trp_isDoglegStep k).decrease trB_isSymmetric
-      (fun z ↦ by rw [trB_apply, inner_real]; nlinarith [sq_nonneg z])
-      (by rw [trB_apply]; simp [trp, trx, pow_succ]; ring)
-      (inner_apply_self_le_of_norm_le norm_trB_le _)
-  have hp : ∀ k, ‖trp k‖ ≤ 1 * trΔ k := fun k ↦ by
-    rw [one_mul]; exact (trp_isDoglegStep k).norm_le
-  refine ⟨(trRun (1 / 8) (by norm_num)).tendsto_gradient (by norm_num) (by norm_num)
-    (by norm_num) (fun _ ↦ norm_trB_le) hbdd one_pos (fun y _ ↦ sq_hasGradientAt y)
-    (fun y _ z _ ↦ two_mul_lipschitz y z) (by norm_num) hdec hp, fun ε hε ↦ ?_⟩
-  exact (trRun 0 (by norm_num)).frequently_norm_lt le_rfl (by norm_num) (by norm_num)
-    (fun _ ↦ norm_trB_le) hbdd one_pos (fun y _ ↦ sq_hasGradientAt y)
-    (fun y _ z _ ↦ two_mul_lipschitz y z) (by norm_num) hdec hp hε
+  have hB : ∀ k, ‖trBk k‖ ≤ 4 := fun k ↦ by
+    unfold trBk; split_ifs
+    · simp
+    · exact norm_trB_le
+  refine ⟨(trRun (1 / 8) (by norm_num) (by norm_num)).tendsto_gradient (by norm_num)
+    (by norm_num) (by norm_num) hB hbdd one_pos (fun y _ ↦ sq_hasGradientAt y)
+    (fun y _ z _ ↦ two_mul_lipschitz y z) (by norm_num) (fun k ↦ (trp_decrease k).1)
+    (fun k ↦ (trp_decrease k).2), fun ε hε ↦ ?_⟩
+  exact (trRun 0 le_rfl (by norm_num)).frequently_norm_lt le_rfl (by norm_num) (by norm_num)
+    hB hbdd one_pos (fun y _ ↦ sq_hasGradientAt y) (fun y _ z _ ↦ two_mul_lipschitz y z)
+    (by norm_num) (fun k ↦ (trp_decrease k).1) (fun k ↦ (trp_decrease k).2) hε
 
 end TrustRegion
 

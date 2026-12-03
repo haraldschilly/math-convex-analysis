@@ -167,12 +167,45 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
+/-- A real function that is right-continuous at `c` and nonnegative on `(c, t₀)` is
+nonnegative at `c`. -/
+theorem nonneg_of_forall_Ioo {q : ℝ → ℝ} {c t₀ : ℝ} (hq : ContinuousWithinAt q (Ioi c) c)
+    (ht₀ : c < t₀) (h : ∀ t ∈ Ioo c t₀, 0 ≤ q t) : 0 ≤ q c :=
+  ge_of_tendsto hq (eventually_of_mem (Ioo_mem_nhdsGT ht₀) h)
+
 /-- A continuous real function that is nonnegative off one point is nonnegative everywhere. -/
-private theorem nonneg_of_forall_ne {q : ℝ → ℝ} (hq : Continuous q) {c : ℝ}
+theorem nonneg_of_forall_ne {q : ℝ → ℝ} (hq : Continuous q) {c : ℝ}
     (h : ∀ ε ≠ c, 0 ≤ q ε) (ε : ℝ) : 0 ≤ q ε := by
-  have hcl : closure ({c}ᶜ : Set ℝ) ⊆ {ε | 0 ≤ q ε} :=
-    (isClosed_le continuous_const hq).closure_subset_iff.2 fun ε hε ↦ h ε hε
-  exact hcl ((dense_compl_singleton c).closure_eq ▸ mem_univ ε)
+  rcases eq_or_ne ε c with rfl | hε
+  · exact nonneg_of_forall_Ioo hq.continuousWithinAt (lt_add_one ε) fun t ht ↦ h t ht.1.ne'
+  · exact h ε hε
+
+/-- The second point of the line `h + t u` on the sphere of radius `‖h‖`:
+`‖h + (-2 ⟪h, u⟫ / ‖u‖²) u‖ = ‖h‖`. -/
+theorem norm_add_smul_inner_div_eq (h u : H) :
+    ‖h + (-2 * ⟪h, u⟫_ℝ / ‖u‖ ^ 2) • u‖ = ‖h‖ := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  have hu2 : 0 < ‖u‖ ^ 2 := by positivity
+  have : ‖h + (-2 * ⟪h, u⟫_ℝ / ‖u‖ ^ 2) • u‖ ^ 2 = ‖h‖ ^ 2 := by
+    rw [norm_add_sq_real, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    field_simp
+    ring
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+
+/-- A continuous function `Q` (typically a quadratic form) that is nonnegative at all `w` with
+`⟪p, w⟫ ≠ 0`, for some `p ≠ 0`, is nonnegative everywhere. -/
+theorem nonneg_of_forall_inner_ne_zero {Q : H → ℝ} (hQ : Continuous Q) {p : H} (hp : p ≠ 0)
+    (h : ∀ w, ⟪p, w⟫_ℝ ≠ 0 → 0 ≤ Q w) (w : H) : 0 ≤ Q w := by
+  have hp2 : 0 < ‖p‖ ^ 2 := by positivity
+  have hq : ∀ ε ≠ -⟪p, w⟫_ℝ / ‖p‖ ^ 2, 0 ≤ Q (w + ε • p) := fun ε hε ↦ by
+    apply h
+    rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
+    intro h'
+    apply hε
+    field_simp
+    linarith
+  simpa using nonneg_of_forall_ne (q := fun ε ↦ Q (w + ε • p)) (by fun_prop) hq 0
 
 /-- `a³ ≤ D` gives `a ≤ D ^ (1 / 3)` and `a² ≤ D ^ (2 / 3)` for `a ≥ 0`. -/
 private theorem le_rpow_one_div_three {a D : ℝ} (ha : 0 ≤ a) (h : a ^ 3 ≤ D) :
@@ -396,36 +429,20 @@ theorem IsMinOn.isCubicNewtonStep {x h : H} (hAs : (A x : H →ₗ[ℝ] H).IsSym
       have hu0 : u ≠ 0 := by
         rintro rfl
         simp at hu
-      have hu2 : 0 < ‖u‖ ^ 2 := by positivity
       set t := -2 * ⟪h, u⟫_ℝ / ‖u‖ ^ 2 with ht_def
       have ht : t ≠ 0 := by
         simp only [ht_def]
-        exact div_ne_zero (mul_ne_zero (by norm_num) hu) hu2.ne'
-      have htu : t * ‖u‖ ^ 2 = -2 * ⟪h, u⟫_ℝ := div_mul_cancel₀ _ hu2.ne'
-      have hn : ‖h + t • u‖ = ‖h‖ := by
-        have : ‖h + t • u‖ ^ 2 = ‖h‖ ^ 2 := by
-          rw [norm_add_sq_real, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs,
-            sq_abs]
-          linear_combination t * htu
-        exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+        exact div_ne_zero (mul_ne_zero (by norm_num) hu) (by positivity)
       have h1 := hnn (h + t • u)
-      rw [cubicModel_sub_cubicModel hAs h0, add_sub_cancel_left, hn, sub_self] at h1
+      rw [cubicModel_sub_cubicModel hAs h0, add_sub_cancel_left, norm_add_smul_inner_div_eq,
+        sub_self] at h1
       simp only [map_smul, real_inner_smul_left, real_inner_smul_right, norm_smul,
         Real.norm_eq_abs, mul_pow, sq_abs] at h1
       have ht2 : 0 < t ^ 2 := by positivity
       have h2 : 0 ≤ t ^ 2 * (⟪A x u, u⟫_ℝ + M / 2 * ‖h‖ * ‖u‖ ^ 2) := by nlinarith
       exact (mul_nonneg_iff_of_pos_left ht2).1 h2
-    have hq : ∀ ε ≠ -⟪h, v⟫_ℝ / ‖h‖ ^ 2,
-        0 ≤ ⟪A x (v + ε • h), v + ε • h⟫_ℝ + M / 2 * ‖h‖ * ‖v + ε • h‖ ^ 2 := by
-      intro ε hε
-      apply key
-      rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
-      intro h'
-      apply hε
-      field_simp
-      linarith
-    have := nonneg_of_forall_ne (by fun_prop) hq 0
-    simp only [zero_smul, add_zero] at this
+    have := nonneg_of_forall_inner_ne_zero
+      (Q := fun u ↦ ⟪A x u, u⟫_ℝ + M / 2 * ‖h‖ * ‖u‖ ^ 2) (by fun_prop) hh key v
     linarith
 
 /-- **Characterization of the global minimizers of the cubic model** [NP03, Section 5.1][NP03]: for

@@ -59,9 +59,12 @@ numbers refer to the editions in `docs/references.bib`.
   minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
   and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
   Lean: [`steepestDescent_exact_eventually_sub_le`](ConvexAnalysis/LineSearchRates.lean#ConvexAnalysis.steepestDescent_exact_eventually_sub_le).
-- **Nocedal–Wright, Theorem 4.6** (global convergence of trust-region methods with `η > 0`): the bound (4.34),
-  `f (x m) - f (x (l + 1)) ≥ η c₁ ε R`, sums the radii `Δ k` along a path of length `R` as if `‖p k‖ ≤ Δ k`, while the
-  theorem assumes only `‖p k‖ ≤ γ Δ k` (4.25); the correct bound has `R / γ`, and the conclusion is not affected.
+- **Nocedal–Wright, Theorem 4.6** (global convergence of trust-region methods with `η > 0`): three slips in the proof,
+  none affecting the conclusion. The bound (4.34), `f (x m) - f (x (l + 1)) ≥ η c₁ ε R`, sums the radii `Δ k` along a
+  path of length `R` as if `‖p k‖ ≤ Δ k`, while the theorem assumes only `‖p k‖ ≤ γ Δ k` (4.25); the correct bound has
+  `R / γ`. The case split between (4.34) and (4.35) must run over the steps taken only: a rejected step with a large
+  `Δ k` gives no decrease. And `R = min (ε / β₁, R₀)` may equal `R₀`, while the closed ball `B (x m, R₀)` need not lie
+  in the open neighbourhood `S (R₀)` on which the gradient is Lipschitz.
   Lean: [`IsTrustRegionRun.tendsto_gradient`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.tendsto_gradient).
 
 ## Weaker hypotheses than in the source
@@ -113,7 +116,7 @@ numbers refer to the editions in `docs/references.bib`.
   positive semidefinite instead of positive definite `B`, given a solution of `B p = -g`; the Moré–Sorensen
   characterization of the subproblem solutions (Theorem 4.1) in every real inner product space, with a direct proof
   of the necessity instead of the Lagrange multiplier rule; the Cauchy decrease (Lemma 4.3) with `⟪B g, g⟫` in place
-  of `‖B‖ ‖g‖²`; Theorem 4.5 for every `η ∈ [0, 1/4)`, not only `η = 0`.
+  of `‖B‖ ‖g‖²`.
   Lean: [`monotoneOn_norm_doglegPath`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.monotoneOn_norm_doglegPath),
-  [`isMinOn_trModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_trModel_iff),
-  [`IsTrustRegionRun.frequently_norm_lt`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.frequently_norm_lt).
+  [`isMinOn_quadraticModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_quadraticModel_iff),
+  [`cauchyPoint_decrease`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.cauchyPoint_decrease).
