@@ -225,10 +225,10 @@ theorem abs_le_of_lipschitz_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
   · linarith [le_abs_self (f 0), i1.2]
 
 omit [InnerProductSpace ℝ H] [CompleteSpace H] in
-/-- A gradient with a Lipschitz bound `L ≥ 0` is continuous. -/
-theorem continuous_of_lipschitz_gradient (hL0 : 0 ≤ L)
-    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) : Continuous f' :=
-  (LipschitzWith.of_dist_le_mul (K := ⟨L, hL0⟩) fun x y ↦ by
+/-- A gradient with a Lipschitz bound `L` is continuous (for `L < 0` it is constant). -/
+theorem continuous_of_lipschitz_gradient (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) :
+    Continuous f' :=
+  (LipschitzWith.of_dist_le' fun x y ↦ by
     rw [dist_eq_norm, dist_eq_norm]; exact hL x y).continuous
 
 /-- The **proximal gradient step** (forward–backward step) with step size `γ`,
@@ -1132,12 +1132,9 @@ theorem subgradientMethod_le_of_norm
   have hstep : ∀ k, ‖x (k + 1) - y‖ ^ 2 ≤
       ‖x k - y‖ ^ 2 - 2 * (t k * (f (x k) - f y)) + t k ^ 2 * ‖u k‖ ^ 2 := by
     intro k
-    have h1 := (hasSubgradientAt_coe_iff.1 (hu k)) y
     rw [hx k, show x k - t k • u k - y = (x k - y) - t k • u k by abel, norm_sub_sq_real,
-      real_inner_smul_right, norm_smul, Real.norm_of_nonneg (ht k), mul_pow]
-    have e : ⟪y - x k, u k⟫_ℝ = -⟪x k - y, u k⟫_ℝ := by rw [← neg_sub, inner_neg_left]
-    rw [e] at h1
-    have := mul_le_mul_of_nonneg_left (show f (x k) - f y ≤ ⟪x k - y, u k⟫_ℝ by linarith) (ht k)
+      real_inner_smul_right, norm_smul, Real.norm_of_nonneg (ht k), mul_pow, real_inner_comm]
+    have := mul_le_mul_of_nonneg_left (sub_le_inner_of_hasSubgradientAt (hu k) y) (ht k)
     linarith
   have key : 2 * ∑ k ∈ range N, t k * (f (x k) - f y) - ∑ k ∈ range N, t k ^ 2 * ‖u k‖ ^ 2 ≤
       ‖x 0 - y‖ ^ 2 - ‖x N - y‖ ^ 2 := by

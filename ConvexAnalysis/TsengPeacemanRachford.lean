@@ -382,9 +382,7 @@ private theorem IsMaximalMonotone.tseng_aux (hA : IsMaximalMonotone A)
       (∀ x ∈ univ ∪ {x | (A x).Nonempty}, ∀ y ∈ univ ∪ {x | (A x).Nonempty},
         ‖B x - B y‖ ≤ L * ‖x - y‖) ∧
       ∀ k, x (k + 1) = prox (convexIndicator univ) (tsengStep A B (γ k) (x k)) := by
-  have hc : Continuous B := (LipschitzWith.of_dist_le' (K := L) fun x y ↦ by
-    rw [dist_eq_norm, dist_eq_norm]
-    exact hBL x y).continuous
+  have hc : Continuous B := continuous_of_lipschitz_gradient hBL
   refine ⟨hA.add_continuous hBm hc, fun x y _ _ ↦ isMonotoneOp_singleton_iff.1 hBm x y,
     fun x _ y _ ↦ hBL x y, fun k ↦ ?_⟩
   have e : prox (convexIndicator (univ : Set H)) (tsengStep A B (γ k) (x k)) =

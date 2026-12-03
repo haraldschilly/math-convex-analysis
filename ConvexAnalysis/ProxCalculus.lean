@@ -472,11 +472,8 @@ theorem ConvexFun.tendsto_moreauEnvelope_nhdsGT_zero [CompleteSpace H] (hf : Con
     Tendsto (fun γ ↦ moreauEnvelope γ f x) (𝓝[>] 0) (𝓝 (f x)) := by
   obtain ⟨u, c, hmin⟩ := hf.exists_affine_minorant hlsc hbot
   refine ConvexAnalysis.tendsto_moreauEnvelope_nhdsGT_zero one_pos ?_ (hlsc x)
-  refine (EReal.bot_lt_coe (⟪x, u⟫_ℝ - ‖u‖ ^ 2 / 2 - c)).trans_le (le_iInf fun y ↦ ?_)
-  refine le_trans ?_ (add_le_add (hmin y) le_rfl)
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  have e : ⟪y, u⟫_ℝ = ⟪y - x, u⟫_ℝ + ⟪x, u⟫_ℝ := by rw [inner_sub_left]; ring
-  nlinarith [norm_add_sq_real (y - x) u, sq_nonneg ‖y - x + u‖]
+  exact (EReal.bot_lt_coe (⟪x, u⟫_ℝ - ‖u‖ ^ 2 / 2 - c)).trans_le
+    (le_iInf fun y ↦ by simpa using coe_le_add_norm_sq (x := x) hmin y)
 
 end Envelope
 

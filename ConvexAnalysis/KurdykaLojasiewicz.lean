@@ -1100,17 +1100,6 @@ private theorem proximalPoint_relError {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (h
   rw [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hγk, norm_sub_rev, one_div]
   exact mul_le_mul_of_nonneg_right (inv_anti₀ hγ₀ (hγ k).1) (norm_nonneg _)
 
-omit [InnerProductSpace ℝ H] in
-/-- The iterates of the proximal point method lie in `dom f` from the first step on. -/
-private theorem proximalPoint_lt_top {γ : ℕ → ℝ} (hγ : ∀ k, 0 < γ k)
-    (hdom : (effectiveDomain f).Nonempty)
-    (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * f y) (x (k + 1)) (x k)) (k : ℕ) :
-    f (x (k + 1)) < ⊤ := by
-  have hlt : (γ k : EReal) * f (x (k + 1)) < ⊤ :=
-    IsProxAt.lt_top (f := fun y ↦ (γ k : EReal) * f y)
-      (by rw [effectiveDomain_const_mul (hγ k)]; exact hdom) (hx k)
-  exact (coe_mul_lt_top_iff (hγ k)).1 hlt
-
 /-- (H3) for the proximal point method: if `f` is lower semicontinuous at `z` and `f z > ⊥`, the
 values converge to `f z` along every subsequence of the iterates that converges to `z`
 [ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013] (there for forward–backward steps); the case
@@ -1126,7 +1115,7 @@ theorem proximalPoint_tendsto_apply_of_tendsto {γ : ℕ → ℝ} {γ₀ γ₁ :
   have ha : 0 < 1 / (2 * γ₁) := by positivity
   have h1 := proximalPoint_descent hγ₀ hγ hx
   obtain ⟨-, -, -, -, hxψ1⟩ := LowerSemicontinuousAt.exists_tendsto_of_descent hlsc hz ha h1
-    (proximalPoint_lt_top hγpos hdom hx 0) hψ hxψ
+    (IsProxAt.lt_top_of_const_mul (hγpos 0) hdom (hx 0)) hψ hxψ
   have hf1 : Tendsto (fun j ↦ f (x (ψ j + 1))) atTop (𝓝 (f z)) :=
     tendsto_apply_of_isProxAt (v := fun _ ↦ 0) hγ₀ (fun j ↦ (hγ (ψ j)).1) hlsc hxψ1 hxψ
       tendsto_const_nhds fun j ↦ by simpa using hx (ψ j)

@@ -687,11 +687,9 @@ theorem gradientDescent_le_mul_div_of_mul_lt_two (hf : ConvexOn ℝ univ f)
   -- `a k ≤ ⟪f' (x k), x k - x⋆⟫ ≤ ‖f' (x k)‖ r`
   have hgrad : ∀ k, a k ≤ ‖f' (x k)‖ * r := by
     intro k
-    have h1 := (hasSubgradientAt_coe_iff.1
-      (hasSubgradientAt_coe_of_hasGradientAt hf (hf' (x k)))) xs
-    have h2 := real_inner_le_norm (x k - xs) (f' (x k))
-    have e : ⟪xs - x k, f' (x k)⟫_ℝ = -⟪x k - xs, f' (x k)⟫_ℝ := by
-      rw [← neg_sub, inner_neg_left]
+    have h1 := sub_le_inner_of_hasSubgradientAt
+      (hasSubgradientAt_coe_of_hasGradientAt hf (hf' (x k))) xs
+    have h2 := real_inner_le_norm (f' (x k)) (x k - xs)
     have h3 := mul_le_mul_of_nonneg_left (hr k) (norm_nonneg (f' (x k)))
     simp only [a]
     nlinarith

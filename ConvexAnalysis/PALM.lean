@@ -208,15 +208,9 @@ def IsPALMSeq (f : H → EReal) (g : K → EReal) (Φ' : WithLp 2 (H × K) → W
 /-- The PALM iterates lie in `dom Ψ` from the first step on, if `f` and `g` are finite somewhere. -/
 theorem palm_lt_top (hfdom : (effectiveDomain f).Nonempty) (hgdom : (effectiveDomain g).Nonempty)
     (hs : ∀ k, 0 < s k) (ht : ∀ k, 0 < t k) (hz : IsPALMSeq f g Φ' s t z) (k : ℕ) :
-    f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) < ⊤ := by
-  have h1 : (s k : EReal) * f (z (k + 1)).fst < ⊤ :=
-    IsProxAt.lt_top (f := fun x ↦ (s k : EReal) * f x)
-      (by rw [effectiveDomain_const_mul (hs k)]; exact hfdom) (hz k).1
-  have h2 : (t k : EReal) * g (z (k + 1)).snd < ⊤ :=
-    IsProxAt.lt_top (f := fun y ↦ (t k : EReal) * g y)
-      (by rw [effectiveDomain_const_mul (ht k)]; exact hgdom) (hz k).2
-  exact EReal.add_lt_top (EReal.add_lt_top ((coe_mul_lt_top_iff (hs k)).1 h1).ne
-    ((coe_mul_lt_top_iff (ht k)).1 h2).ne).ne (EReal.coe_ne_top _)
+    f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) < ⊤ :=
+  EReal.add_lt_top (EReal.add_lt_top (IsProxAt.lt_top_of_const_mul (hs k) hfdom (hz k).1).ne
+    (IsProxAt.lt_top_of_const_mul (ht k) hgdom (hz k).2).ne).ne (EReal.coe_ne_top _)
 
 omit [InnerProductSpace ℝ H] [InnerProductSpace ℝ K] in
 /-- The norm on the Hilbert product is at most the sum of the norms of the blocks. -/
@@ -782,12 +776,9 @@ private theorem proxGrad_const_pos (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ I
 private theorem proxGrad_lt_top (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ₀ ≤ γ k)
     (hgdom : (effectiveDomain g).Nonempty)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * g y) (x (k + 1)) (x k - γ k • f' (x k)))
-    (k : ℕ) : (f (x (k + 1)) : EReal) + g (x (k + 1)) < ⊤ := by
-  have hγk := hγ₀.trans_le (hγ k)
-  have h : (γ k : EReal) * g (x (k + 1)) < ⊤ :=
-    IsProxAt.lt_top (f := fun y ↦ (γ k : EReal) * g y)
-      (by rw [effectiveDomain_const_mul hγk]; exact hgdom) (hx k)
-  exact EReal.add_lt_top (EReal.coe_ne_top _) ((coe_mul_lt_top_iff hγk).1 h).ne
+    (k : ℕ) : (f (x (k + 1)) : EReal) + g (x (k + 1)) < ⊤ :=
+  EReal.add_lt_top (EReal.coe_ne_top _)
+    (IsProxAt.lt_top_of_const_mul (hγ₀.trans_le (hγ k)) hgdom (hx k)).ne
 
 variable [CompleteSpace H]
 
@@ -917,8 +908,7 @@ theorem proxGrad_tendsto_apply_of_tendsto (hf' : ∀ x, HasGradientAt f (f' x) x
   have hd := proxGrad_tendsto_norm_sub_of_mapClusterPt hf' hL hγ₀ hγ hγ₁L hgdom hx hg hgw
     (MapClusterPt.of_comp hψ.tendsto_atTop hxψ.mapClusterPt)
   have hxψ1 := tendsto_add_one_of_tendsto_norm_sub hd hψ.tendsto_atTop hxψ
-  have hf'c : Continuous f' :=
-    (LipschitzWith.of_dist_le' fun a b ↦ by simpa only [dist_eq_norm] using hL a b).continuous
+  have hf'c : Continuous f' := continuous_of_lipschitz_gradient hL
   have hgx : Tendsto (fun j ↦ g (x (ψ j + 1))) atTop (𝓝 (g w)) :=
     tendsto_apply_of_isProxAt hγ₀ (fun j ↦ (hγ (ψ j)).1) hg hxψ1 hxψ
       ((hf'c.tendsto w).comp hxψ) fun j ↦ hx (ψ j)

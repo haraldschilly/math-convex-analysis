@@ -151,6 +151,13 @@ theorem IsProxAt.lt_top (hdom : (effectiveDomain f).Nonempty) (h : IsProxAt f p 
   rw [hne, EReal.top_add_coe, top_le_iff] at hpz
   exact (EReal.add_lt_top hz.ne (EReal.coe_ne_top _)).ne hpz
 
+omit [InnerProductSpace ℝ H] in
+/-- At a proximal point of `γ f`, `γ > 0`, for an `f` with nonempty domain, `f p < ⊤`. -/
+theorem IsProxAt.lt_top_of_const_mul {γ : ℝ} (hγ : 0 < γ) (hdom : (effectiveDomain f).Nonempty)
+    (h : IsProxAt (fun y ↦ (γ : EReal) * f y) p x) : f p < ⊤ :=
+  (coe_mul_lt_top_iff hγ).1 (IsProxAt.lt_top (f := fun y ↦ (γ : EReal) * f y)
+    (by rw [effectiveDomain_const_mul hγ]; exact hdom) h)
+
 /-- At a proximal point `p` of a proper convex `f` at `x`, `x - p ∈ ∂f p`
 [BC, Propositions 12.26 and 16.44][BC] (there for lower semicontinuous `f`). -/
 theorem IsProxAt.hasSubgradientAt (hf : ConvexFun f) (hp : IsProper f) (h : IsProxAt f p x) :
@@ -232,8 +239,9 @@ theorem IsProxAt.norm_sub_sub_sub_sq_le_inner (hf : ConvexFun f) (hp : IsProper 
   rw [show (x - p) - (y - q) = (x - y) - (p - q) by abel]
   exact norm_sq_le_inner_iff_norm_sub_sq_le_inner.1 (h₁.norm_sub_sq_le_inner hf hp h₂)
 
-/-- A lower bound `y ↦ ⟪y, u⟫ - c ≤ f y` bounds the proximal objective below. -/
-private theorem coe_le_add_norm_sq {u : H} {c : ℝ} (hmin : ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y)
+/-- An affine lower bound `y ↦ ⟪y, u⟫ - c ≤ f y` bounds the proximal objective
+`y ↦ f y + ‖y - x‖² / 2` below by `⟪x, u⟫ - ‖u‖² / 2 - c`. -/
+theorem coe_le_add_norm_sq {u : H} {c : ℝ} (hmin : ∀ y, ((⟪y, u⟫_ℝ - c : ℝ) : EReal) ≤ f y)
     (y : H) :
     ((⟪x, u⟫_ℝ - ‖u‖ ^ 2 / 2 - c : ℝ) : EReal) ≤ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal) := by
   refine le_trans ?_ (add_le_add (hmin y) le_rfl)

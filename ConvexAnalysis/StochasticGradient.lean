@@ -267,12 +267,8 @@ theorem mul_norm_sub_sq_le_inner_of_strongConvexOn {f : H → ℝ} {m : ℝ}
     (hxs : IsMinOn f univ xs) : m * ‖x - xs‖ ^ 2 ≤ ⟪u, x - xs⟫_ℝ := by
   have h0 : HasSubgradientAt (fun y ↦ (f y : EReal)) 0 xs :=
     hasSubgradientAt_coe_iff.2 fun y ↦ by simpa using isMinOn_univ_iff.1 hxs y
-  have h1 := StrongConvexFun.add_inner_add_le (strongConvexFun_coe_iff.2 hf) hu xs
-  have h2 := StrongConvexFun.add_inner_add_le (strongConvexFun_coe_iff.2 hf) h0 x
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h1 h2
-  rw [inner_zero_right, zero_add] at h2
-  rw [real_inner_comm, ← neg_sub x xs, inner_neg_right, norm_neg] at h1
-  linarith
+  simpa [real_inner_comm] using
+    StrongConvexFun.isStronglyMonotone_subdifferential (strongConvexFun_coe_iff.2 hf) hu h0
 
 /-- The step condition `a c μ ≤ 1` of [BCN, Theorem 4.6][BottouCurtisNocedal2018] from
 `a L M_G ≤ μ`, `μ² ≤ M_G` and `c ≤ L` ([BCN, (4.16)][BottouCurtisNocedal2018]). -/
@@ -920,7 +916,7 @@ theorem memLp_gradient [IsFiniteMeasure P] (hS : IsSGDSeq ℱ P α x g) (hL0 : 0
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (k : ℕ) :
     MemLp (fun ω ↦ f' (x k ω)) 2 P := by
   refine MemLp.of_le ((memLp_const ‖f' 0‖).add ((hS.memLp k).norm.const_mul L))
-    ((continuous_of_lipschitz_gradient hL0 hL).comp_stronglyMeasurable
+    ((continuous_of_lipschitz_gradient hL).comp_stronglyMeasurable
       (hS.stronglyMeasurable k)).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
   simp only [Pi.add_apply]
   rw [Real.norm_of_nonneg (by positivity)]
@@ -955,7 +951,7 @@ theorem condExp_inner_gradient_ae_eq [IsFiniteMeasure P] (hS : IsSGDSeq ℱ P α
     funext fun ω ↦ real_inner_comm _ _
   rw [e] at hI ⊢
   filter_upwards [condExp_inner_ae_eq_of_condExp_ae_eq
-    ((continuous_of_lipschitz_gradient hL0 hL).comp_stronglyMeasurable (hS.stronglyAdapted k))
+    ((continuous_of_lipschitz_gradient hL).comp_stronglyMeasurable (hS.stronglyAdapted k))
     ((hS.memLp_dir k).integrable one_le_two) hI hu] with ω h
   rw [h, real_inner_self_eq_norm_sq]
 
