@@ -181,7 +181,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   and the convex envelope `convexEnvelope D f` is the supremum in `ℝ` of the convex minorants on `D` (for convex `D`
   and `f` with a convex minorant, Rockafellar's `conv (f + ι_D)` on `D`), the form the lower bounds need. Branch and bound runs on subdivision trees
   `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families `V : Fin (n + 1) → E`, both bisected
-  along a longest edge.
+  along a longest edge. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex on
+  `C`); the d.c. results that need conjugates or `ε`-subdifferentials (Toland–Singer duality, Hiriart-Urruty's
+  condition, the DCA) take `EReal`-valued `g`, `h` and minimize `g - h` on `dom g`, as in [BC]. Outer approximation
+  runs are the predicate `IsOuterApproxSeq f D Dk l x` with cuts `l : ℕ → X → ℝ`, and concavity cuts the predicate
+  `IsValidCut γ f D L`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

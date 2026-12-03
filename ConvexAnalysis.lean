@@ -106,3 +106,7 @@ import ConvexAnalysis.QuasiNewton
 import ConvexAnalysis.StochasticGradient
 import ConvexAnalysis.ConcaveMinimization
 import ConvexAnalysis.SimplicialBranchAndBound
+import ConvexAnalysis.DCFunctions
+import ConvexAnalysis.DCProgramming
+import ConvexAnalysis.OuterApproximation
+import ConvexAnalysis.ConcavityCuts

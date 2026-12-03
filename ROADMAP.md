@@ -1926,7 +1926,71 @@ Global optimization (Horst–Tuy):
   principle, convex hull function, simplicial subdivision, longest edge bisection, branch and bound; #42647
   (polytopes) is related); optlib has none; ReasBook has Rockafellar's `EReal`-valued `convexHullFunction` on
   `Fin n → ℝ` ([R, Section 5]), a different setting, not adapted.
-- [ ] H. outer approximation, concavity cuts, d.c. functions and d.c. programming (Horst–Tuy, Chapters I–III, X)
+- [x] H. outer approximation, concavity cuts, d.c. functions and d.c. programming (Horst–Tuy, Chapters I–III, X).
+  Done in `DCFunctions.lean`, `DCProgramming.lean`, `OuterApproximation.lean` and `ConcavityCuts.lean`.
+  d.c. functions: `IsDC C f` ([HT, Definition I.2], real valued, `ConvexOn ℝ C` as in the other HT files, so `C` is
+  convex); convex and concave functions, constants; closure under `+`, `-`, real multiples, finite sums and linear
+  combinations, max and min of two and of finitely many (`Finset.sup'`/`inf'`), `|f|`, `max f 0`, `min f 0` with
+  HT's decompositions ([HT, Theorem I.7]); weakly convex functions (`f + c ‖·‖²` convex), functions with a Lipschitz
+  gradient on a convex set (any `L`, via `convexOn_div_two_mul_norm_sq_sub`, complete space), `C²` functions on an
+  open set of a Hilbert space on every compact convex subset (the local step of [HT, Corollary I.1]; Hartman's
+  theorem [HT, Theorem I.8], which gives d.c. on all of `ℝⁿ`, is not formalized, HT omits its proof), `⟪x, y⟫`
+  ([HT, Example I.6]). Canonical d.c. program (`min c` on `C ∩ {g ≥ 0}`, `C` convex, `g` continuous, `c` linear,
+  [HT, Definitions I.5, I.6]): an essential reverse convex constraint is binding at every minimizer
+  (`IsMinOn.apply_eq_zero_of_lt`, the first step of [HT, Theorem I.10]), and `g ≤ 0` on `C ∩ {c ≤ c x̄}`
+  (`IsMinOn.apply_nonpos_of_lt`, the necessary part of [HT, Theorem X.1], proved directly by moving towards the
+  essential point instead of HT's duality between objective and constraints); neither needs convexity of `g`.
+  d.c. programming (`EReal`, Hilbert spaces): Toland–Singer duality
+  `⨅ x ∈ dom g, (g x - h x) = ⨅ v ∈ dom h*, (h* v - g* v)` for `g` proper and `h` proper convex lsc
+  ([BC, Corollary 14.20]; `g` need not be convex or lsc, as in [BC, Proposition 14.19]); Hiriart-Urruty's global
+  optimality condition `x ∈ argmin_{dom g} (g - h) ↔ ∀ ε > 0, ∂_ε h x ⊆ ∂_ε g x` for `h` convex lsc, `g` arbitrary,
+  `g x`, `h x` finite (necessity for every `ε` and without convexity: `IsMinOn.epsSubdifferential_subset`), hence
+  `∂h x ⊆ ∂g x` and criticality at global minimizers; the DCA (`IsDCASeq g h x y`: `y k ∈ ∂h (x k)`,
+  `y k ∈ ∂g (x (k + 1))`, equivalently `x (k + 1)` minimizes `g - ⟪y k, ·⟫` with finite value,
+  `hasSubgradientAt_iff_isMinOn_add_inner`): monotone decrease without convexity, sufficient decrease
+  `(ρg + ρh) / 2 ‖x (k + 1) - x k‖²` with the strong convexity moduli, steps tending to `0` for `ρg + ρh > 0` and
+  `g - h` bounded below on `dom g` (through `tendsto_norm_sub_of_descent` of `KurdykaLojasiewicz.lean`), limits of
+  convergent subsequences of `(x k, y k)` critical (`ȳ ∈ ∂g x̄ ∩ ∂h x̄`, closed graphs of the maximal monotone
+  `∂g`, `∂h`), and in finite dimension with bounded `y` every cluster point critical. HT contains neither Toland
+  duality nor the DCA nor HU's condition (checked); they are cited from [BC], Toland 1979, Singer 1979,
+  Hiriart-Urruty 1989 and Pham Dinh–Le Thi 1997 without theorem numbers (the papers were not checked). Outer
+  approximation: `IsOuterApproxSeq f D Dk l x` (a run that does not stop: (3), (4), (6) of [HT, Section II.1],
+  `x k` minimizes `f` on `Dk k`), nested relaxations, the monotone values (7); the convergence principle
+  [HT, Theorem II.1] in a first-countable space, in a form that contains HT's (ii), (iii) (along a further
+  subsequence `lᵣ(xʳ) - lᵣ(x̄) → 0`, and `lᵣ(xʳ) → 0` forces `x̄ ∈ D`; HT's form is
+  `mem_of_tendsto_of_tendsto_cuts`): cluster points lie in `D` and minimize `f` there. Cutting planes for
+  `D = {g ≤ 0}`, `g` convex on a finite-dimensional inner product space ([HT, Theorem II.2]): `K` compact convex with
+  `g < 0` (possibly empty), `y k ∈ conv (K ∪ {x k})`, `g (y k) ≥ 0`, `p k ∈ ∂g (y k)`, cuts
+  `⟪p k, · - y k⟫ + g (y k)`; validity, (4), and the convergence condition, proved directly from
+  `δ ‖x - y‖ ≤ (‖x‖ + R) ⟪p, x - y⟫` and bounded subgradients on bounded sets, without HT's extraction of
+  convergent subgradients; Kelley–Cheney–Goldstein (`y = x`, no Slater point) and Veinott's supporting hyperplane
+  method (`K = {w}`) as corollaries. Projection cuts `⟪x k - π (x k), · - π (x k)⟫` for a nonempty closed convex
+  `D` of a Hilbert space ([HT, Theorem II.3], HT in `ℝⁿ`), with the projection `prox (convexIndicator D)`.
+  Concavity cuts: `IsValidCut γ f D L` ([HT, Definition III.1], any `L`); the convex-set lemma behind Tuy's cut
+  (`x₀ + ∑ tᵢ uᵢ ∈ G` for `∑ tᵢ / θᵢ ≤ 1`; with rays for `θᵢ = +∞` and `∑_{I} tᵢ / θᵢ < 1`); Tuy's concavity cut at
+  a nondegenerate vertex in the coordinates `Basis.repr (x - x₀)` of the edge directions, strict form
+  `∑ tᵢ / θᵢ > 1` for `f x < γ` ([HT, Theorem III.1, Corollary III.1]); the cut (8) with infinite `θᵢ`, proved without
+  continuity of `f` from the strict inequality; degenerate vertices: every `π` with `π uᵢ ≥ 1 / θᵢ` gives a valid cut
+  ([HT, Proposition III.1]); `f` is concave on a convex set `C` containing the vertex and the points `x₀ + θᵢ uᵢ`, `D`
+  need not lie in `C`. Witnesses in `verify/NonVacuity.lean`: `x³` on `[-1, 1]`, `max (x³, -x²) - |x|`; Toland
+  duality and HU's condition for `x² - |x|` at `1/2`; the DCA for `x² - |x|` from `2`; Kelley's method on
+  `{x² ≤ 1}` with `f = -x` from `[-2, 2]` (Newton's iterates, limit feasible and optimal, and an
+  `IsOuterApproxSeq`); Tuy's cut for `-‖x‖²` on the quadrant of `ℝ²` and the cut (8) for `-x₀²`; the canonical
+  program `min x` on `[0, 1] ∩ {x² ≥ 1/4}`. Not formalized: Hartman's theorem and `C²` d.c. on all of `ℝⁿ`; products
+  of d.c. functions, `d_M²` ([HT, Example I.4]), piecewise linear functions ([HT, Corollary I.3]), uniform
+  approximation ([HT, Corollary I.2]); the reduction to canonical form ([HT, Theorem I.9]), the rest of
+  [HT, Theorem I.10] (a solution on `∂H ∩ ∂G`), HT's duality between objective and constraints and the sufficiency
+  in [HT, Theorem X.1] (under stability), HT's outer approximation algorithms for canonical d.c. problems
+  ([HT, Sections X.1.2–X.1.3]); constraint dropping and vertex enumeration ([HT, Sections II.3, II.4]); the deepest
+  cut (7), Lemma III.1, convergence of cutting procedures ([HT, Section III.3]) and cuts for reverse convex
+  constraints ([HT, Section III.4]); the ε-subdifferential form of Toland's dual correspondence. No NonVacuity
+  witness for the convergence theorem with projection cuts: in `ℝ` every run stops after two cuts, and a
+  non-stopping run in `ℝ²` (for example a disk) has no closed-form iterates; its validity lemmas are applied in the
+  proof, and `IsOuterApproxSeq` is witnessed by the Kelley run. Mathlib has no d.c. functions, Toland duality, DCA,
+  outer approximation, cutting planes or concavity cuts, and no open PR (searched 2026-12-03 for difference of
+  convex, DC function, DC programming, DCA, Toland, outer approximation, cutting plane, Kelley, concavity cut);
+  optlib has none; ReasBook states [BC, Corollary 14.20] with `sorry` (`toland_singer_inf_sub_eq_inf_conjugate_sub`,
+  v4.30.0 branch), not adapted.
 
 Nonlinear optimization (Nocedal–Wright, Nesterov):
 - [ ] I. rates of line search methods: steepest descent with exact steps (Kantorovich's inequality), Newton's method

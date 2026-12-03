@@ -80,6 +80,8 @@ iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConcaveOn.exists_mem_isMinOn_convexHull` for `-‖x‖²` on a triangle, `convexEnvelope_Icc` for
 `-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square,
 `exists_convexEnvelope_convexHull_eq_sum_mul` for `-‖x‖²` at the center of the square),
+`ConcavityCuts` (`isValidCut_concavityCut` for `-‖x‖²` at the vertex `0` of the quadrant of `ℝ²`,
+`isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
 `condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
 line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
@@ -106,6 +108,12 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 `isCyclicallyMonotone_iff_isPositive` for the matrices `[[2, 1], [1, 2]]` and `[[0, -1], [1, 0]]`;
 `IsMaximalMonotone.isParamonotone` for `∂ι_[0,1]`;
 `ConvexFun.exists_eq_add_const_of_subdifferential_eq` for `x²` and `x² + 1`),
+`DCFunctions` (`ContDiffOn.isDC` for `x³` on `[-1, 1]`, `IsDC.sup`, `IsDC.sub`;
+`IsMinOn.apply_eq_zero_of_lt` and `IsMinOn.apply_nonpos_of_lt` for the canonical d.c. program
+`min x` on `[0, 1] ∩ {x² ≥ 1/4}`), `DCProgramming` (for `x² - |x|`:
+`iInf_sub_eq_iInf_fenchelConjugate_sub`, `isMinOn_sub_iff_epsSubdifferential_subset` at the
+minimizer `1/2`, and the DCA from `2` with `IsDCASeq.sub_add_le` and
+`IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt`),
 `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
 `EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
@@ -185,7 +193,10 @@ constraint qualification); and a degenerate problem without KKT multipliers:
 `IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt`, `mfcqAt_of_slater`,
 `IsKKTPoint.isMinOn_of_convex`, `mem_posTangentConeAt_iff_exists_seq_div`,
 `IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg`, `IsKKTPoint.eventually_lt`), `NonsmoothBackprop`
-(`ae_forall_hasFDerivAt_layeredNetwork_relu`), `PALM` (with the indicator `ι` of the nonconvex set
+(`ae_forall_hasFDerivAt_layeredNetwork_relu`), `OuterApproximation`
+(`isOuterApproxSeq_supportingCut` and `isMinOn_of_mapClusterPt_kelley` for Kelley's method on
+`{x² ≤ 1}` with `f = -x` from `[-2, 2]`, whose iterates are Newton's for `x² = 1`), `PALM` (with
+the indicator `ι` of the nonconvex set
 `{-1, 1}`, the coupling `(x - y)² / 2` on `ℝ²` and the PALM iterates `(1, -1), (-1, -1), …`, and
 `x² / 2 + ι` on `ℝ` with the proximal gradient iterates `0, -1, -1, …`, both KL functions since
 their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smooth KL function
@@ -4923,5 +4934,222 @@ example (N : ℕ) : ∑ k ∈ range N, ∫ ω, ‖2 * coinIter (fun _ ↦ 1 / 4)
     (coin_hdesc constStep_mem) (condExp_coinDir_sq_le constStep_mem) (by norm_num) (by norm_num) N
 
 end StochasticGradient
+
+/-! ### `DCFunctions`, `DCProgramming`, `OuterApproximation`, `ConcavityCuts` -/
+
+section DCProgramming
+
+open Topology
+
+/-- [HT, Corollary I.1][HT], local form: `x³` is d.c. on `[-1, 1]`. -/
+example : IsDC (Icc (-1 : ℝ) 1) fun x ↦ x ^ 3 :=
+  ContDiffOn.isDC (U := univ) (contDiff_id.pow 3).contDiffOn isOpen_univ (convex_Icc _ _)
+    isCompact_Icc (subset_univ _)
+
+/-- [HT, Theorem I.7][HT]: `max (x³, -x²) - |x|` is d.c. on `[-1, 1]`. -/
+example : IsDC (Icc (-1 : ℝ) 1) fun x ↦ max (x ^ 3) (-x ^ 2) - |x| := by
+  have h3 : IsDC (Icc (-1 : ℝ) 1) fun x ↦ x ^ 3 :=
+    ContDiffOn.isDC (U := univ) (contDiff_id.pow 3).contDiffOn isOpen_univ (convex_Icc _ _)
+      isCompact_Icc (subset_univ _)
+  have h2 : IsDC (Icc (-1 : ℝ) 1) fun x ↦ -x ^ 2 :=
+    ConcaveOn.isDC ((Even.convexOn_pow even_two).subset (subset_univ _) (convex_Icc _ _)).neg
+  have h1 : IsDC (Icc (-1 : ℝ) 1) fun x ↦ |x| :=
+    ConvexOn.isDC (convexOn_norm (E := ℝ) (convex_Icc _ _))
+  exact (h3.sup h2).sub h1
+
+/-- `|x|` is convex as an `EReal`-valued function. -/
+theorem absE_convex : ConvexFun absE :=
+  convexFun_coe_iff.2 (convexOn_norm (E := ℝ) convex_univ)
+
+/-- `|x|` is proper. -/
+theorem absE_proper : IsProper absE := ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩
+
+/-- **Toland–Singer duality** [BC, Corollary 14.20][BC] for `x² - |x|` on `ℝ`. -/
+example : ⨅ x ∈ effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)),
+      (((x ^ 2 : ℝ) : EReal) - absE x) =
+    ⨅ v ∈ effectiveDomain (fenchelConjugate absE),
+      (fenchelConjugate absE v - fenchelConjugate (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) v) :=
+  iInf_sub_eq_iInf_fenchelConjugate_sub sq_proper absE_convex absE_continuous.lowerSemicontinuous
+    absE_proper
+
+/-- `1/2` minimizes `x² - |x|` on `ℝ`. -/
+theorem isMinOn_sq_sub_abs : IsMinOn (fun z : ℝ ↦ ((z ^ 2 : ℝ) : EReal) - absE z)
+    (effectiveDomain fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (1 / 2) := by
+  intro z _
+  simp only [mem_ofPred_eq, absE, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+  rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  nlinarith [sq_nonneg (|z| - 1 / 2), sq_abs z]
+
+/-- **Hiriart-Urruty's condition** at the global minimizer `1/2` of `x² - |x|`:
+`∂_ε |·| (1/2) ⊆ ∂_ε (x²) (1/2)` for every `ε > 0`. -/
+example : ∀ ε > 0, epsSubdifferential ε absE (1 / 2) ⊆
+    epsSubdifferential ε (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (1 / 2) :=
+  (isMinOn_sub_iff_epsSubdifferential_subset (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal))
+    (x := 1 / 2) absE_convex absE_continuous.lowerSemicontinuous
+    (EReal.coe_lt_top _) (EReal.bot_lt_coe _) (EReal.coe_lt_top _) (EReal.bot_lt_coe _)).1
+    isMinOn_sq_sub_abs
+
+/-- The DCA for `x² - |x|` from `x 0 = 2`: `y k = 1 = sign (x k)`, `x (k + 1) = y k / 2`. -/
+noncomputable def dcaX (k : ℕ) : ℝ := if k = 0 then 2 else 1 / 2
+
+/-- The DCA iterates for `x² - |x|`. -/
+theorem isDCASeq_sq_abs : IsDCASeq (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) absE dcaX fun _ ↦ 1 := by
+  intro k
+  have hpos : 0 < dcaX k := by unfold dcaX; split_ifs <;> norm_num
+  refine ⟨hasSubgradientAt_coe_iff.2 fun z ↦ ?_, hasSubgradientAt_coe_iff.2 fun z ↦ ?_⟩
+  · rw [abs_of_pos hpos, real_inner_eq_re_inner, RCLike.inner_apply]
+    simp only [conj_trivial, RCLike.re_to_real]
+    linarith [le_abs_self z]
+  · simp only [dcaX, Nat.add_one_ne_zero, ite_false, RCLike.inner_apply, conj_trivial]
+    nlinarith [sq_nonneg (z - 1 / 2)]
+
+/-- **Descent of the DCA** with the moduli `2` and `0`. -/
+example (k : ℕ) : ((dcaX (k + 1) ^ 2 : ℝ) : EReal) - absE (dcaX (k + 1)) +
+    (((2 + 0) / 2 * ‖dcaX (k + 1) - dcaX k‖ ^ 2 : ℝ) : EReal) ≤
+      ((dcaX k ^ 2 : ℝ) : EReal) - absE (dcaX k) :=
+  isDCASeq_sq_abs.sub_add_le sq_strongConvexFun
+    (strongConvexFun_coe_iff.2 (strongConvexOn_zero.2 (convexOn_norm (E := ℝ) convex_univ))) k
+
+/-- **Cluster points of the DCA are critical**: the cluster point `1/2` of the DCA for
+`x² - |x|`. -/
+example : ∃ yl : ℝ, HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) yl (1 / 2) ∧
+    HasSubgradientAt absE yl (1 / 2) := by
+  have hx : Tendsto dcaX atTop (𝓝 (1 / 2)) :=
+    tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun k hk ↦ by
+      simp [dcaX, Nat.one_le_iff_ne_zero.1 hk]⟩)
+  refine isDCASeq_sq_abs.exists_hasSubgradientAt_of_mapClusterPt sq_strongConvexFun
+    (strongConvexFun_coe_iff.2 (strongConvexOn_zero.2 (convexOn_norm (E := ℝ) convex_univ)))
+    zero_le_two le_rfl (by norm_num) sq_lsc absE_continuous.lowerSemicontinuous (m := -1)
+    (fun z _ ↦ ?_) (by simp) hx.mapClusterPt
+  simp only [absE, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+  nlinarith [sq_nonneg (|z| - 1 / 2), sq_abs z]
+
+/-- Kelley's cutting plane iterates for `D = {x² - 1 ≤ 0}` and `f x = -x` from `[-2, 2]`: Newton's
+iterates `x ↦ (x² + 1) / (2 x)` for `x² = 1`. -/
+noncomputable def kelleyX : ℕ → ℝ
+  | 0 => 2
+  | k + 1 => (kelleyX k ^ 2 + 1) / (2 * kelleyX k)
+
+/-- The Kelley iterates stay above `1`. -/
+theorem one_lt_kelleyX (k : ℕ) : 1 < kelleyX k := by
+  induction k with
+  | zero => norm_num [kelleyX]
+  | succ k ih =>
+    rw [kelleyX, lt_div_iff₀ (by linarith)]
+    nlinarith [sq_pos_of_pos (sub_pos.2 ih)]
+
+/-- The Kelley iterates decrease. -/
+theorem kelleyX_succ_le (k : ℕ) : kelleyX (k + 1) ≤ kelleyX k := by
+  have := one_lt_kelleyX k
+  rw [kelleyX, div_le_iff₀ (by linarith)]
+  nlinarith
+
+/-- The constraint `x² - 1` has the subgradient `2 x`. -/
+theorem sqSubOne_hasSubgradientAt (x : ℝ) :
+    HasSubgradientAt (fun z : ℝ ↦ ((z ^ 2 - 1 : ℝ) : EReal)) (2 * x) x :=
+  hasSubgradientAt_coe_iff.2 fun z ↦ by
+    rw [real_inner_eq_re_inner, RCLike.inner_apply]
+    simp only [conj_trivial, RCLike.re_to_real]
+    nlinarith [sq_nonneg (z - x)]
+
+/-- The relaxations of the Kelley run. -/
+theorem kelley_succ (k : ℕ) : Icc (-2) (kelleyX (k + 1)) = Icc (-2) (kelleyX k) ∩
+    {z | supportingCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k) z ≤ 0} := by
+  have h1 := one_lt_kelleyX k
+  have h2 := kelleyX_succ_le k
+  have h3 := one_lt_kelleyX (k + 1)
+  ext z
+  simp only [mem_Icc, mem_inter_iff, mem_ofPred_eq, supportingCut, RCLike.inner_apply,
+    conj_trivial]
+  have e : kelleyX (k + 1) = (kelleyX k ^ 2 + 1) / (2 * kelleyX k) := rfl
+  rw [e] at h2 h3 ⊢
+  rw [le_div_iff₀ (by linarith)]
+  constructor
+  · rintro ⟨hz1, hz2⟩
+    exact ⟨⟨hz1, by nlinarith⟩, by nlinarith⟩
+  · rintro ⟨⟨hz1, -⟩, hz2⟩
+    exact ⟨hz1, by nlinarith⟩
+
+/-- **Kelley's cutting plane method** ([HT, Theorem II.2][HT], `yᵏ = xᵏ`) on `{x² ≤ 1}` for
+`f x = -x`: the limit of the iterates is feasible and optimal. -/
+example : (⨅ k, kelleyX k) ^ 2 - 1 ≤ 0 ∧
+    IsMinOn (fun z : ℝ ↦ -z) {z | z ^ 2 - 1 ≤ 0} (⨅ k, kelleyX k) := by
+  have hanti : Antitone kelleyX := antitone_nat_of_succ_le kelleyX_succ_le
+  have hlim : Tendsto kelleyX atTop (𝓝 (⨅ k, kelleyX k)) :=
+    tendsto_atTop_ciInf hanti ⟨1, fun _ ⟨k, hk⟩ ↦ hk ▸ (one_lt_kelleyX k).le⟩
+  refine isMinOn_of_mapClusterPt_kelley (g := fun z : ℝ ↦ z ^ 2 - 1)
+    (Dk := fun k ↦ Icc (-2) (kelleyX k))
+    ((Even.convexOn_pow even_two).sub (concaveOn_const 1 convex_univ))
+    (fun k ↦ by nlinarith [one_lt_kelleyX k]) (fun k ↦ sqSubOne_hasSubgradientAt _)
+    (fun z hz ↦ ?_) kelley_succ (fun k ↦ ⟨by linarith [one_lt_kelleyX k], le_rfl⟩)
+    (fun k z hz ↦ by simp only [mem_ofPred_eq]; linarith [hz.2]) (continuous_neg.continuousAt)
+    hlim.mapClusterPt
+  simp only [mem_ofPred_eq] at hz
+  simp only [kelleyX, mem_Icc]
+  constructor <;> nlinarith
+
+/-- The Kelley run is a run of the outer approximation method (`K = ∅`). -/
+example : IsOuterApproxSeq (fun z : ℝ ↦ -z) {z | z ^ 2 - 1 ≤ 0} (fun k ↦ Icc (-2) (kelleyX k))
+    (fun k ↦ supportingCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k)) kelleyX := by
+  refine isOuterApproxSeq_supportingCut (K := ∅) (y := kelleyX) (by fun_prop) isCompact_empty
+    convex_empty (by simp) (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _))
+    (fun k ↦ by nlinarith [one_lt_kelleyX k]) (fun k ↦ by nlinarith [one_lt_kelleyX k])
+    (fun k ↦ sqSubOne_hasSubgradientAt _) (fun z hz ↦ ?_) kelley_succ
+    (fun k ↦ ⟨by linarith [one_lt_kelleyX k], le_rfl⟩)
+    (fun k z hz ↦ by simp only [mem_ofPred_eq]; linarith [hz.2])
+  simp only [mem_ofPred_eq] at hz
+  simp only [kelleyX, mem_Icc]
+  constructor <;> nlinarith
+
+/-- `1/2` minimizes `x` on `[0, 1] ∩ {x² - 1/4 ≥ 0}`. -/
+theorem isMinOn_canonical : IsMinOn (LinearMap.id : ℝ →ₗ[ℝ] ℝ)
+    (Icc 0 1 ∩ {z | 0 ≤ z ^ 2 - 1 / 4}) (1 / 2) := by
+  rintro z ⟨⟨hz0, -⟩, hz⟩
+  simp only [mem_ofPred_eq, LinearMap.id_apply] at hz ⊢
+  nlinarith
+
+/-- **The reverse convex constraint is binding** [HT, Theorem I.10][HT] in the canonical d.c.
+program `min x` on `[0, 1] ∩ {x² - 1/4 ≥ 0}`, essential since `0 < 1/2`. -/
+example : (1 / 2 : ℝ) ^ 2 - 1 / 4 = 0 :=
+  IsMinOn.apply_eq_zero_of_lt (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1) (by fun_prop)
+    isMinOn_canonical ⟨⟨by norm_num, by norm_num⟩, by norm_num⟩ (w := 0) ⟨le_rfl, zero_le_one⟩
+    (by norm_num)
+
+/-- **Optimality criterion** [HT, Theorem X.1][HT] for the same program: `x² - 1/4 ≤ 0` on
+`[0, 1/2]`. -/
+example {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) (hz' : z ≤ 1 / 2) : z ^ 2 - 1 / 4 ≤ 0 :=
+  IsMinOn.apply_nonpos_of_lt (g := fun z : ℝ ↦ z ^ 2 - 1 / 4) (convex_Icc 0 1) (by fun_prop)
+    isMinOn_canonical (w := 0) ⟨le_rfl, zero_le_one⟩ (by norm_num) hz hz'
+
+/-- The positive quadrant of the Euclidean plane, the cone at the vertex `0`. -/
+def quadrant : Set (EuclideanSpace ℝ (Fin 2)) := {x | ∀ i, 0 ≤ x i}
+
+/-- **Tuy's concavity cut** [HT, Theorem III.1, Corollary III.1][HT] for `-‖x‖²` at the vertex `0`
+of the quadrant with `γ = -1`: `θᵢ = 1`, and the cut `x₀ + x₁ ≥ 1` is `(-1)`-valid. -/
+example : IsValidCut (-1) (fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2) quadrant
+    fun x ↦ ∑ i, (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.repr (x - 0) i / 1 - 1 := by
+  refine isValidCut_concavityCut (C := univ) (θ := fun _ ↦ 1) _
+    (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).neg (fun x hx i ↦ ?_) (mem_univ _)
+    (by simp) (fun _ ↦ one_pos) (fun _ ↦ mem_univ _) (fun i ↦ ?_)
+  · simpa using hx i
+  · simp
+
+/-- The concavity cut with `θ₁ = +∞` ([HT, Section III.1][HT], (8)) for `-x₀²`, which is constant
+along `e₁`: the cut `x₀ ≥ 1` is `(-1)`-valid on the quadrant. -/
+example : IsValidCut (-1) (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x 0 ^ 2) quadrant
+    fun x ↦ ∑ i ∈ {0}, (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.repr (x - 0) i / 1 - 1 := by
+  have hconc : ConcaveOn ℝ univ fun x : EuclideanSpace ℝ (Fin 2) ↦ -x 0 ^ 2 :=
+    ((Even.convexOn_pow even_two).comp_linearMap
+      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).toLinearMap).neg
+  refine isValidCut_concavityCut_of_recession (C := univ) (θ := fun _ ↦ 1) (I := {0}) _ hconc
+    (fun x hx i ↦ ?_) (mem_univ _) (by simp) (fun _ _ ↦ one_pos) (fun _ _ ↦ mem_univ _)
+    (fun i hi ↦ ?_) (fun i hi s _ ↦ ⟨mem_univ _, ?_⟩)
+  · simpa using hx i
+  · simp_all
+  · have : i = 1 := by fin_cases i <;> simp_all
+    subst this
+    simp
+
+end DCProgramming
 
 end NonVacuity
