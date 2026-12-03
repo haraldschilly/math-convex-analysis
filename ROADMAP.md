@@ -2468,7 +2468,48 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   of multipliers corrected; new witnesses (Theorem 17.5 without LICQ, a genuine multiplier run, an active inequality
   in the sensitivity theorem, Theorem 12.13 with distinct multipliers, Theorem 17.4 for an inequality and for `h`,
   the strict form of Theorem 17.3).
-- [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]
+- [x] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18].
+  Done in `SQP.lean`, for equality constraints `c : ι → H → ℝ` on a real inner product space (complete where
+  gradients enter), pairs `(x, λ)` in `H × (ι → ℝ)` with the sup norm, gradients and Hessians as maps (`f'`, `c' i`,
+  `Hf`, `Hc i`) as in `NewtonLineSearch.lean`. KKT matrix `[[B, -Aᵀ], [A, 0]]` (`kktMatrix`), injective under LICQ and
+  `B` positive definite on the null space in any inner product space, invertible in finite dimension (Lemma 16.1),
+  LICQ necessary; the Newton–KKT system (18.9) and the subproblem (18.7) (with `quadraticModel` of
+  `TrustRegion.lean`) have the same solutions, unique under Lemma 16.1 (Theorem 16.2); the KKT map (18.3), its
+  derivative the KKT matrix (18.4), Newton's step on it is the SQP step. Theorem 18.4: from
+  `exists_forall_newtonSeq_quadratic` (local quadratic convergence of Newton's method for `F z = 0` with invertible,
+  Lipschitz derivative in a Banach space, from `norm_newtonSeq_succ_sub_le_mul_sq`; the form of Theorem 11.2 that
+  NW cite, which package P may move or reuse) and a Lipschitz KKT Jacobian; `sqp_quadratic` for a KKT point with a
+  nonsingular KKT matrix (runs exist from every nearby start, and every run converges quadratically) and
+  `IsKKTPoint.sqp_quadratic` under Assumptions 18.2 in the notions of `NonlinearProgramming.lean` (LICQ and the
+  second-order conditions via `fderiv_fderiv_nlpLagrangian_apply_eq`; finite dimension, no local solution). Theorem
+  18.2: the two-sided derivative of `t ↦ φ₁(x + t p; μ)` at `0` is `⟪∇f, p⟫ - μ ‖c‖₁` (18.29) and the bound (18.30),
+  for any `B` in (18.9) and with `f`, `c` only differentiable at `x`; descent for positive definite `B` with
+  `μ ≥ ‖λ_{k+1}‖∞`, and at feasible points for a positive definite reduced Hessian. Theorem 18.5 (no proof in NW, from
+  Boggs–Tolle–Wang): the null-space projection `nullSpaceProj` (`P = I - Aᵀ(AAᵀ)⁻¹A` as Mathlib's orthogonal
+  projection onto `(span ∇c)ᗮ`), and superlinear convergence of a quasi-Newton SQP run with `x k → x⋆` iff
+  `P k (B k - ∇²ₓₓL⋆) s k = o(‖s k‖)` (`sqp_isLittleO_sub_iff_nullSpaceProj`), also in the form with multipliers;
+  only strict differentiability at `x⋆`, continuity of `∇c` at `x⋆` and the nonsingular KKT matrix are used, no
+  bound on `B k`, any inner product space; the proof uses uniform invertibility of nearby KKT matrices
+  (`exists_eventually_norm_le_of_tendsto`). Findings (in `FINDINGS.md`): the remark after Theorem 18.2 that a
+  positive definite reduced Hessian suffices with (18.32) is false at infeasible iterates
+  (`not_forall_l1Penalty_lt_of_reducedHessian`, `min y₂² - y₁²` s.t. `y₁ = 0` at `(1, 0)`; it holds at feasible
+  iterates and for `μ` depending on the iterate, as in (18.33), which is a charitable reading); weaker hypotheses:
+  Theorems 18.4 and 18.5 need only a nonsingular KKT matrix (LICQ necessary, the second-order conditions and the local
+  solution not; this covers constrained local maxima), and 18.5 only strict differentiability at `x⋆`. Witnesses in
+  `verify/NonVacuity.lean`: NW's Example 12.1 at `(-1, -1)` with `λ = -1/2` (`IsKKTPoint.sqp_quadratic`); an SQP step
+  at the infeasible point `(-2, -2)` (the subproblem, Theorem 18.2 with `D = 3/2 - 6 < 0`); a quasi-Newton run with
+  `B k = 2` for `min x²/2` s.t. `x = 0` on `ℝ` (Lemma 16.1, Theorem 18.5). Left out: Theorem 18.1 (Robinson's
+  active-set identification for the inequality-constrained subproblem; it needs the inequality-constrained QP near
+  `x⋆`, continuity of the active-set KKT solution, strict complementarity and uniform positive definiteness on nearby
+  null spaces, a package of its own), Theorem 18.3 (global convergence of line search SQP, no proof in NW, Powell's
+  analysis with the model `q_μ` (18.49) and assumptions along the run), Theorem 18.6 (BFGS SQP with damping, no proof
+  in NW), Theorem 18.7 (reduced-Hessian methods, no proof in NW) and the practical algorithms of Sections 18.2–18.6
+  (line search and trust-region SQP, SLQP, second-order corrections, null-space methods). Mathlib has Newton's method
+  only for polynomials and no SQP method, KKT matrix or merit function; no open PR (searched 2026-12-03 for SQP,
+  sequential quadratic, KKT matrix, saddle point matrix, Newton KKT, Lagrange-Newton, Dennis More, merit function).
+  optlib has no SQP method. ReasBook's Sun–Yuan formalization (branch v4.30.0) states the Lagrange–Newton method and
+  its convergence (Chapter 12, Theorems 12.1.4, 12.1.6, 12.3.3, Corollary 12.3.4) with `sorry` in the main theorems;
+  nothing is adapted.
 - [ ] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
   globalization [NW, Chapter 11]
 - [ ] Q. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,

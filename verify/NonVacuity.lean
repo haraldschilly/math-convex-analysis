@@ -324,7 +324,12 @@ infeasible simplices), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_in
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
-`Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `StochasticGradient` (SGD on `x²` on
+`Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SQP` (for [NW, Example 12.1]:
+`IsKKTPoint.sqp_quadratic`; an SQP step at the infeasible point `(-2, -2)`:
+`isMinOn_quadraticModel_of_kktMatrix`, `sqp_hasDerivAt_l1Penalty`,
+`inner_sub_mul_sum_abs_neg_of_kktMatrix`; a quasi-Newton SQP run with `B k = 2` for `min x² / 2`
+subject to `x = 0`: `isInvertible_kktMatrix`, `sqp_isLittleO_sub_iff_nullSpaceProj`),
+`StochasticGradient` (SGD on `x²` on
 `ℝ` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` on the
 product of fair coins, with their natural filtration, from `x 0 = 1`: unbiasedness through
 `IsSGDSeq.condExp_inner_sub_ae_eq` and `IsSGDSeq.condExp_inner_gradient_ae_eq`; for the steps
@@ -8030,5 +8035,125 @@ example : ((1 : ℝ), fun _ ↦ (1 : ℝ)) ∈ wolfeDualFeasibleSet ∅ (fun x :
     (differentiableAt_pow 2) fun _ _ ↦ differentiableAt_id.sub_const 1
 
 end PenaltyMethods
+
+section SQP
+
+open scoped InnerProductSpace Topology
+open Metric Asymptotics
+
+/-- The Euclidean plane. -/
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- The circle constraint of [NW, Example 12.1] has the gradient `2 y`. -/
+theorem nwCircle_hasGradientAt (i : Fin 1) (y : ℝ²) :
+    HasGradientAt (nwCircle i) ((2 : ℝ) • y) y := by
+  have hdual : InnerProductSpace.toDual ℝ ℝ² ((2 : ℝ) • y) = (2 : ℕ) • innerSL ℝ y := by
+    ext z
+    simp [InnerProductSpace.toDual_apply_apply]
+  rw [hasGradientAt_iff_hasFDerivAt, hdual]
+  exact (hasStrictFDerivAt_norm_sq y).hasFDerivAt.sub_const 2
+
+/-- [NW, Theorem 18.4] for [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`, at
+`(-1, -1)` with `λ = -1/2`: the local SQP method runs from every `(x₀, λ₀)` near
+`((-1, -1), -1/2)` and converges quadratically (`∇f = (1, 1)`, `∇c = 2 x`, `∇²c = 2 I`, the
+Hessians are constant). -/
+example := nwCircle_isKKTPoint.sqp_quadratic nwCircle_licqAt
+  (fun w _ hw ↦ by rw [nwCircle_hessian]; positivity) one_pos
+  (f' := fun _ ↦ nwOne) (Hf := fun _ ↦ 0) (c' := fun _ y ↦ (2 : ℝ) • y)
+  (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) (L := 0)
+  (fun x _ ↦ hasGradientAt_of_forall_eq_inner_add (b := 0) (fun _ ↦ (add_zero _).symm) x)
+  (fun x _ ↦ hasFDerivAt_const _ _) (fun i x _ ↦ nwCircle_hasGradientAt i x)
+  (fun i x _ ↦ (hasFDerivAt_id x).const_smul (2 : ℝ))
+  (fun x _ y _ ↦ by simp) (fun i x _ y _ ↦ by simp)
+
+/-- An SQP step for [NW, Example 12.1] at the infeasible point `x = (-2, -2)` with `λ = -1/2`
+(so `∇²ₓₓL = I`): `p = (3/4) (1, 1)` with the new multiplier `-7/16` solves (18.9). -/
+theorem nwCircle_sqpStep :
+    kktMatrix (ContinuousLinearMap.id ℝ ℝ²) (fun _ : Fin 1 ↦ (2 : ℝ) • ((-2 : ℝ) • nwOne))
+      ((3 / 4 : ℝ) • nwOne, fun _ ↦ -7 / 16) =
+      (-nwOne, fun i ↦ -nwCircle i ((-2 : ℝ) • nwOne)) := by
+  rw [kktMatrix_apply]
+  refine Prod.ext ?_ (funext fun i ↦ ?_)
+  · simp only [ContinuousLinearMap.id_apply, Finset.univ_unique, Finset.sum_singleton, smul_smul]
+    module
+  · simp only [nwCircle, inner_smul_left, inner_smul_right, real_inner_self_eq_norm_sq,
+      norm_smul, mul_pow, norm_nwOne_sq, RCLike.conj_to_real, Real.norm_eq_abs]
+    norm_num
+
+/-- [NW, Theorem 18.2] for this step: `φ₁(·; 1)` has the directional derivative
+`⟪∇f, p⟫ - ‖c‖₁` along `p`. -/
+example : HasDerivAt (fun t : ℝ ↦ l1Penalty univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle 1
+      ((-2 : ℝ) • nwOne + t • ((3 / 4 : ℝ) • nwOne)))
+      (⟪nwOne, (3 / 4 : ℝ) • nwOne⟫_ℝ - 1 * ∑ i, |nwCircle i ((-2 : ℝ) • nwOne)|) 0 :=
+  (sqp_hasDerivAt_l1Penalty
+    (hasGradientAt_of_forall_eq_inner_add (b := 0) (fun _ ↦ (add_zero _).symm) _)
+    (fun i ↦ nwCircle_hasGradientAt i _) nwCircle_sqpStep).1
+
+/-- [NW, Theorem 18.2] for this step: the derivative `3/2 - 6` is negative, since `B = I` is
+positive definite and `μ = 1 ≥ 7/16`. -/
+example :
+    ⟪nwOne, (3 / 4 : ℝ) • nwOne⟫_ℝ - 1 * ∑ i, |nwCircle i ((-2 : ℝ) • nwOne)| < 0 := by
+  refine inner_sub_mul_sum_abs_neg_of_kktMatrix nwCircle_sqpStep
+    (fun w hw ↦ by simpa using pow_pos (norm_pos_iff.2 hw) 2) ?_ ?_
+  · intro h
+    have := congrArg (‖·‖ ^ 2) h
+    simp [norm_smul, mul_pow, norm_nwOne_sq] at this
+  · rw [pi_norm_le_iff_of_nonneg zero_le_one]
+    intro
+    norm_num
+
+/-- [NW, (18.7)–(18.9)] for this step: `p` minimizes the model `⟪∇f, p⟫ + ‖p‖² / 2` subject to the
+linearized constraint. -/
+example : IsMinOn (quadraticModel 0 nwOne (ContinuousLinearMap.id ℝ ℝ²))
+    {p | ∀ i : Fin 1, ⟪(2 : ℝ) • ((-2 : ℝ) • nwOne), p⟫_ℝ + nwCircle i ((-2 : ℝ) • nwOne) = 0}
+    ((3 / 4 : ℝ) • nwOne) :=
+  isMinOn_quadraticModel_of_kktMatrix (fun _ _ ↦ rfl)
+    (fun w _ ↦ by simp) nwCircle_sqpStep
+
+/-- The iterates `1, 0, 0, …` of a quasi-Newton SQP run with `B k = 2` for `min x² / 2` subject to
+`x = 0` on `ℝ`, with multipliers `0, -1, 0, 0, …`. -/
+def qnX : ℕ → ℝ := fun k ↦ if k = 0 then 1 else 0
+
+/-- The multipliers of the run. -/
+def qnLam : ℕ → Unit → ℝ := fun k _ ↦ if k = 1 then -1 else 0
+
+/-- The run satisfies (18.9) with `B k = 2`. -/
+theorem qn_step (k : ℕ) :
+    kktMatrix ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (fun _ : Unit ↦ (1 : ℝ))
+      (qnX (k + 1) - qnX k, qnLam (k + 1)) = (-qnX k, fun _ ↦ -qnX k) := by
+  rw [kktMatrix_apply]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · refine Prod.ext ?_ (funext fun _ ↦ ?_)
+    · norm_num [qnX, qnLam]
+    · simp [qnX]
+  · have h1 : k ≠ 0 := hk.ne'
+    refine Prod.ext ?_ (funext fun _ ↦ ?_) <;> simp [qnX, qnLam, h1]
+
+/-- [NW, Theorem 18.5] on `ℝ` with one constraint: the run converges superlinearly, so the
+projected Dennis–Moré condition holds (here `P k = 0`, as the null space is `{0}`). The KKT matrix
+`[[1, -1], [1, 0]]` is invertible by LICQ ([NW, Lemma 16.1]). -/
+example : (fun k ↦ nullSpaceProj (fun _ : Unit ↦ (1 : ℝ))
+    (((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ - ContinuousLinearMap.id ℝ ℝ) (qnX (k + 1) - qnX k)))
+      =o[atTop] fun k ↦ qnX (k + 1) - qnX k := by
+  have hinner : innerSL ℝ (1 : ℝ) = ContinuousLinearMap.id ℝ ℝ := by
+    ext; simp
+  have hK : (kktMatrix (ContinuousLinearMap.id ℝ ℝ) fun _ : Unit ↦ (1 : ℝ)).IsInvertible :=
+    isInvertible_kktMatrix (linearIndependent_unique_iff.2 one_ne_zero) fun w hw hw0 ↦
+      absurd (by simpa using hw ()) hw0
+  refine (sqp_isLittleO_sub_iff_nullSpaceProj (f' := id) (c := fun _ y ↦ y) (lams := 0)
+    (lam := qnLam) (xs := 0)
+    (by
+      convert hasStrictFDerivAt_id (𝕜 := ℝ) (0 : ℝ) using 1
+      funext y
+      simp)
+    (fun _ ↦ by rw [hinner]; exact hasStrictFDerivAt_id 0)
+    (fun _ ↦ continuousAt_const) (by simp) (fun _ ↦ rfl)
+    (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ by simp [qnX]; omega)
+    (fun k ↦ by simpa using qn_step k) hK).1 ?_
+  have : (fun k ↦ qnX (k + 1) - 0) = fun _ ↦ 0 := funext fun k ↦ by simp [qnX]
+  rw [this]
+  exact isLittleO_zero _ _
+
+end SQP
 
 end NonVacuity

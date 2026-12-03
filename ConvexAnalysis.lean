@@ -121,3 +121,4 @@ import ConvexAnalysis.ConcavityCuts
 import ConvexAnalysis.PenaltyMethods
 import ConvexAnalysis.AugmentedLagrangian
 import ConvexAnalysis.Sensitivity
+import ConvexAnalysis.SQP
