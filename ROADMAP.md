@@ -2175,55 +2175,73 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
 - [x] K. conjugate gradients: linear CG (expanding subspaces, finite termination, eigenvalue rates) and nonlinear CG
   (Fletcher–Reeves with strong Wolfe steps) [NW, Chapter 5]. Done in `ConjugateGradient.lean` and `NonlinearCG.lean`,
   with `A : H →L[ℝ] H` symmetric and positive definite (`∀ z ≠ 0, 0 < ⟪A z, z⟫`) and quadratics as the hypothesis
-  `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` (DESIGN §5). Linear CG: Krylov subspaces `krylovSubspace A v k = span {v, …,
-  A^(k - 1) v}` in `Module.End ℝ H` (NW's `K(r₀; k)` is `k + 1`), with `mem_krylovSubspace_iff` (the vectors `q(A) v`,
-  `deg q < k`); nonzero conjugate vectors are linearly independent [NW, Exercise 5.2]; for the conjugate direction
-  method (5.6), (5.7) expanding subspace minimization [NW, Theorem 5.2] (`inner_conjugateDirection_eq_zero`, no
-  symmetry or nonzero directions needed; `conjugateDirection_isMinOn`) in every real inner product space and
-  termination in `n` steps [NW, Theorem 5.1] (`conjugateDirection_apply_finrank_eq`, via
-  `conjugateDirection_apply_eq_of_span_eq_top`). Algorithm 5.2 is the predicate `IsCGRun A b x r p` with the formulas
-  (5.24) (with Lean's `x / 0 = 0` the run stays at the solution once `r k = 0`, `IsCGRun.r_eq_zero_of_le`), also
-  defined by recursion (`cgState`, `isCGRun_cgState`). [NW, Theorem 5.3] in every real inner product space:
-  `r k = A (x k) - b`, the CG step is the exact step (5.7), conjugacy (5.19) for all `i ≠ j` (`inner_map_p_p`, by
-  induction with `A p i ∈ span {r i, r (i + 1)}` in place of (5.23) and Exercise 5.6 inside), orthogonality (5.11),
-  (5.16), the inclusions `r k, p k ∈ K(r₀; k)` for all `k` and the equalities (5.17), (5.18) for `r k ≠ 0`
-  (`span_r_eq_krylovSubspace_and_span_p_eq`); the optimality on `x₀ + 𝒦ₖ(A, r₀)` for every `k`
-  (`le_add_of_mem_krylovSubspace`) and its polynomial form (5.29), (5.30) (`inner_sub_le_inner_aeval`); in finite
-  dimension, with Mathlib's spectral theorem, the eigenvalue bound (5.33) (`inner_sub_le_of_abs_eval_le`, from
-  `inner_map_aeval_le_of_abs_eval_le`), termination after `r` steps for eigenvalues in a set of `r` reals
-  [NW, Theorem 5.4] (`apply_eq_of_card_le`) and after `n = dim H` steps (`apply_eq_of_finrank_le`), Luenberger's
-  bound [NW, Theorem 5.5] for any set `s` of at most `k` reals with `c ≤ 2 τ` and the other eigenvalues in `[a, c]`
-  (`inner_sub_le_of_mem_or_mem_Icc`) and in NW's sorted form with Mathlib's `eigenvalues`
-  (`inner_sub_le_eigenvalues`), and the Chebyshev rate (5.36) for eigenvalues in `[a, c]`, `κ = c / a`
+  `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` (DESIGN §5). Linear CG: Krylov subspaces
+  `krylovSubspace A v k = span {v, …, A^(k - 1) v}` in `Module.End ℝ H` (NW's `K(r₀; k)` is `k + 1`), with
+  `mem_krylovSubspace_iff` (the vectors `q(A) v`, `deg q < k`); nonzero conjugate vectors are linearly independent
+  [NW, Exercise 5.2]; for the conjugate direction method (5.6), (5.7) expanding subspace minimization [NW, Theorem
+  5.2] (`inner_conjugateDirection_eq_zero`, no symmetry or nonzero directions needed; `conjugateDirection_isMinOn`) in
+  every real inner product space and termination in `n` steps [NW, Theorem 5.1]
+  (`conjugateDirection_apply_finrank_eq`, via `conjugateDirection_apply_eq_of_span_eq_top`), with the step formula
+  needed only for the first `k` steps. Algorithm 5.2 is the predicate `IsCGRun A b x r p` with the formulas (5.24)
+  (with Lean's `x / 0 = 0` the run stays at the solution once `r k = 0`, `IsCGRun.r_eq_zero_of_le`), also defined by
+  recursion (`cgState`, `isCGRun_cgState`). [NW, Theorem 5.3] in every real inner product space: `r k = A (x k) - b`,
+  the CG step is the exact step (5.7), conjugacy (5.19) for all `i ≠ j` (`inner_map_p_p`, by induction with
+  `A p i ∈ span {r i, r (i + 1)}` in place of (5.23) and Exercise 5.6 inside), orthogonality (5.11), (5.16), the
+  equalities (5.17), (5.18) for every `k` (`span_r_eq_krylovSubspace_and_span_p_eq`; NW assume that `x k` is not the
+  solution; in `FINDINGS.md`), `x_eq_of_r_eq_zero_of_le`, uniqueness of runs (`eq_cgState`); the optimality on
+  `x₀ + 𝒦ₖ(A, r₀)` for every `k` (`le_add_of_mem_krylovSubspace`) and its polynomial form (5.29), (5.30)
+  (`inner_sub_le_inner_aeval`); in finite dimension, with Mathlib's spectral theorem, the eigenvalue bound (5.33)
+  (`inner_sub_le_of_abs_eval_le`, from `inner_map_aeval_le_of_abs_eval_le`), termination after `r` steps for
+  eigenvalues in a set of `r` reals [NW, Theorem 5.4] (`apply_eq_of_card_le`) and after `n = dim H` steps
+  (`apply_eq_of_finrank_le`), Luenberger's bound [NW, Theorem 5.5] for any set `s` of at most `k` reals with `c ≤ 2 τ`
+  and the other eigenvalues in `[a, c]` (`inner_sub_le_of_mem_or_mem_Icc`) and in NW's sorted form with Mathlib's
+  `eigenvalues` (`inner_sub_le_eigenvalues`), and the Chebyshev rate (5.36) for eigenvalues in `[a, c]`, `κ = c / a`
   (`inner_sub_le_chebyshev`, with Mathlib's `T_real_cosh` and `abs_eval_T_real_le_one`; NW give no proof of 5.5 and
   (5.36)). NW's sketch of Theorem 5.5 claims that its polynomial attains the bound "precisely" on the remaining
-  eigenvalues; it only stays below it (recorded in `FINDINGS.md`). Nonlinear CG, for directions
-  `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` with `|β (k + 1)| ≤ β^FR (k + 1)` ((5.47); Fletcher–Reeves, its
-  restarted versions, FR-PR): the bounds (5.53) of [NW, Lemma 5.6] for every `0 ≤ c₂ < 1` from the second strong
-  Wolfe condition alone, with no nonzero gradients needed (`nonlinearCG_inner_bounds`; Exercise 5.12), descent for
-  `c₂ < 1/2` (`nonlinearCG_inner_neg`), the growth bound (5.67) (`nonlinearCG_norm_sq_le`), Al-Baali's theorem
-  [NW, Theorem 5.7] (`nonlinearCG_frequently_norm_lt`, `fletcherReeves_frequently_norm_lt`: `‖∇f (x k)‖ < ε`
-  infinitely often) with Zoutendijk's theorem of `LineSearch.lean`, under weaker hypotheses than NW's Assumptions
-  5.1 (a gradient Lipschitz on the level set and values bounded below along the iterates; no bounded level set, no
-  bound (5.59) on the gradients, since `‖∇f (x k)‖⁴` cancels in the Zoutendijk sum; no `c₁ < c₂`; in `FINDINGS.md`),
-  and the restart result (5.61), (5.62) for any method with descent directions and Wolfe steps
-  (`frequently_norm_lt_of_frequently_eq_neg`). Witnesses in `verify/NonVacuity.lean`: an exact run of CG for
-  `A = [[2, 1], [1, 2]]`, `b = (1, 0)` from `0` (steps `1/2`, `2/3`, `β₁ = 1/4`) solving the system in `2` steps,
-  with conjugacy, orthogonality, Theorems 5.1, 5.2, Luenberger's bound (attained at the first step,
+  eigenvalues; for `k ≥ 1` and `λ₁ < λₙ₋ₖ` it stays strictly below it (recorded in `FINDINGS.md`). Nonlinear CG, for
+  directions `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` with `|β (k + 1)| ≤ β^FR (k + 1)` ((5.47); Fletcher–Reeves,
+  its restarted versions, FR-PR; stated as `|β (k + 1)| ‖∇f (x k)‖² ≤ ‖∇f (x (k + 1))‖²`, free of `x / 0 = 0`): the
+  bounds (5.53) of [NW, Lemma 5.6] for every `0 ≤ c₂ < 1` from the second strong Wolfe condition alone, with no
+  nonzero gradients needed (`nonlinearCG_inner_bounds`; Exercise 5.12), descent for `c₂ < 1/2`
+  (`nonlinearCG_inner_neg`), the bounds (5.66) (`nonlinearCG_abs_inner_succ_le`) and (5.67)
+  (`nonlinearCG_norm_sq_le`), Al-Baali's theorem [NW, Theorem 5.7] (`nonlinearCG_frequently_norm_lt`,
+  `fletcherReeves_frequently_norm_lt`: `‖∇f (x k)‖ < ε` infinitely often) with Zoutendijk's theorem of
+  `LineSearch.lean`, under weaker hypotheses than NW's Assumptions 5.1 (a gradient Lipschitz on the level set and
+  values bounded below along the iterates; no bounded level set, no bound (5.59) on the gradients, since `‖∇f (x k)‖⁴`
+  cancels in the Zoutendijk sum; no relation between `c₁` and `c₂`, NW: `c₁ < c₂`, the existence of strong Wolfe steps
+  needs `c₁ ≤ c₂`; no nonzero gradients, since a run that reaches a stationary point stays there; in `FINDINGS.md`,
+  with the slip in NW's (5.64)–(5.68)), and the restart result (5.61), (5.62) for any method with descent directions
+  and Wolfe steps (`frequently_norm_lt_of_frequently_eq_neg`). Witnesses in `verify/NonVacuity.lean`: an exact run of
+  CG for `A = [[2, 1], [1, 2]]`, `b = (1, 0)` from `0` (steps `1/2`, `2/3`, `β₁ = 1/4`) solving the system in `2`
+  steps, with conjugacy, orthogonality, Theorems 5.1, 5.2, Luenberger's bound (attained at the first step,
   `‖x 1 - x⋆‖²_A = 1/6`) and the Chebyshev bound with eigenvalues in `[1, 3]`; Theorem 5.4 for `diag (1, 1, 2)` on
-  `ℝ³` with the recursive run (termination in `2` steps for every `b`, `x₀`); a Fletcher–Reeves run for `x² / 2`
-  with iterates `4⁻ᵏ`, directions `-(4/3) (1 - 4^(-(k + 1))) 4⁻ᵏ` and strong Wolfe steps (`c₁ = 1/8`, `c₂ = 1/4`,
-  the curvature condition with equality) in `fletcherReeves_frequently_norm_lt`. Left out: preconditioned CG
-  (Algorithm 5.3, (5.40)), the cluster heuristics, the Polak–Ribière, PR+ and Hestenes–Stiefel methods and (5.49),
-  (5.50), Powell's example [NW, Theorem 5.8] (NW give no proof; Powell's construction would be a package of its
-  own), global convergence of PR+ with a modified line search (Gilbert–Nocedal), the reduction of Algorithm 5.4 to
-  Algorithm 5.2 on quadratics with exact line searches, and the `n`-step quadratic convergence (5.51). Mathlib has
-  no conjugate gradient or conjugate direction method and no Krylov subspaces; no open PR (searched 2026-12-03 for
-  conjugate gradient, Krylov, Krylov subspace, conjugate directions, Fletcher-Reeves, Polak-Ribiere, nonlinear CG,
-  Chebyshev polynomial bound, Chebyshev extremal). optlib has none. ReasBook's Sun–Yuan formalization (branch
-  v4.30.0, Chapter 4) has conjugate families and the termination of quadratic conjugate direction methods
-  (Definition 4.1.1, Theorem 4.1.3) on `EuclideanSpace ℝ (Fin n)` with matrices; its linear CG theorem (4.2.1) and
-  the Fletcher–Reeves and Dai–Yuan theorems (4.3.5, 4.3.6) contain `sorry`; nothing is adapted.
+  `ℝ³` with the recursive run (termination in `2` steps for every `b`, `x₀`); a Fletcher–Reeves run for `x² / 2` with
+  iterates `4⁻ᵏ`, directions `-(4/3) (1 - 4^(-(k + 1))) 4⁻ᵏ` and strong Wolfe steps (`c₁ = 1/8`, `c₂ = 1/4`, the
+  curvature condition with equality) in `fletcherReeves_frequently_norm_lt`, also with `c₁ = 1/2 > c₂`; Luenberger's
+  bound with `s = {4}`, `[a, c] = [1, 2]`, `k = 1` and `inner_sub_le_eigenvalues` for `diag (1, 2, 4)` with `cgState`;
+  the example `1/4 < 1/3` against NW's sketch; steepest descent with a restart at every step in
+  `frequently_norm_lt_of_frequently_eq_neg`. Left out: preconditioned CG (Algorithm 5.3, (5.40)), the cluster
+  heuristics, the Polak–Ribière, PR+ and Hestenes–Stiefel methods and (5.49), (5.50), Powell's example [NW, Theorem
+  5.8] (NW give no proof; Powell's construction would be a package of its own), global convergence of PR+ with a
+  modified line search (Gilbert–Nocedal), the reduction of Algorithm 5.4 to Algorithm 5.2 on quadratics with exact
+  line searches, and the `n`-step quadratic convergence (5.51). Mathlib has no conjugate gradient or conjugate
+  direction method and no Krylov subspaces; no open PR (searched 2026-12-03 for conjugate gradient, Krylov, Krylov
+  subspace, conjugate directions, Fletcher-Reeves, Polak-Ribiere, nonlinear CG, Chebyshev polynomial bound, Chebyshev
+  extremal). optlib has none. ReasBook's Sun–Yuan formalization (branch v4.30.0, Chapter 4) has conjugate families and
+  the termination of quadratic conjugate direction methods (Definition 4.1.1, Theorem 4.1.3) on
+  `EuclideanSpace ℝ (Fin n)` with matrices; its linear CG theorem (4.2.1) and the Fletcher–Reeves and Dai–Yuan
+  theorems (4.3.5, 4.3.6) contain `sorry`; nothing is adapted. Reviewed by Claude and by Gemini (Google): no wrong
+  statement; both FINDINGS claims confirmed (Theorem 5.5: the maximum is strictly below the ratio for `k ≥ 1`,
+  `λ₁ < λₙ₋ₖ`; the slip in Theorem 5.7 with an off-by-one in (5.68)); a Lipschitz gradient on the level set suffices,
+  since Zoutendijk's argument uses only the endpoints. Acted on: the Krylov equalities for every `k` (a false remark
+  in the docstring), `hg` dropped from Al-Baali's theorem, `hβ` without denominator, the step formula of the conjugate
+  direction theorems only for `j < k`, the remarks on `c₁ ≤ c₂`, FINDINGS (the 5.7 slip moved to the slips, the
+  general 5.5 fact, the Krylov weakening), `x_eq_of_r_eq_zero_of_le`, `inner_r_r`, `eq_cgState`, the exported bounds
+  (5.66) and `(1 - c₂) |⟪g, p⟫| ≤ ‖g‖²`, `r_succ_eq_neg_add`, `natDegree_C_sub_C_mul_X_le`,
+  `inner_map_self_nonneg_of_pos` reused, an unused import dropped, docs, line length, witnesses (above), consistent
+  witness names (`lcg…`, `fr…`, `lcgDiag`). Not done: a 2-D Fletcher–Reeves witness (optional; the 1-D runs exercise
+  every hypothesis); moving `frequently_norm_lt_of_frequently_eq_neg` to `LineSearch.lean` (it is NW's restart result
+  (5.61), (5.62) of Chapter 5 and stays with the conjugate gradient methods).
 - [ ] L. nonlinear least squares: Gauss–Newton and Levenberg–Marquardt [NW, Chapter 10]
 - [ ] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
   [NW, Chapter 6]

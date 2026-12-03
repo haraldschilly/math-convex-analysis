@@ -67,13 +67,19 @@ numbers refer to the editions in `docs/references.bib`.
   in the open neighbourhood `S (R₀)` on which the gradient is Lipschitz.
   Lean: [`IsTrustRegionRun.tendsto_gradient`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.tendsto_gradient).
 - **Nocedal–Wright, Theorem 5.5** (Luenberger's eigenvalue bound for conjugate gradients) comes with a sketch only. It
-  says that the polynomial with roots at the `k` largest eigenvalues and at `(λ₁ + λₙ₋ₖ) / 2` attains the
-  value `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the other eigenvalues; it only stays below it (for
-  the eigenvalues `1, 2, 4` and `k = 1` the maximum is `1/4 < 1/3`), which is what the bound needs. The library
-  proves the theorem, for any set of at most `k` large eigenvalues, and the Chebyshev rate (5.36), which NW also
-  state without proof.
+  says that the polynomial with roots at the `k` largest eigenvalues and at `(λ₁ + λₙ₋ₖ) / 2` attains the value
+  `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the other eigenvalues. For `k ≥ 1` and `λ₁ < λₙ₋ₖ` the
+  maximum is always strictly smaller, since each factor `|1 - λ / λⱼ|` is below `1` there (for the eigenvalues
+  `1, 2, 4` and `k = 1` it is `1/4 < 1/3`); the bound, which is all the theorem needs, holds. The library proves the
+  theorem for any set of at most `k` eigenvalues `τ ≥ c / 2` set aside, with the others in `[a, c]`, and the
+  Chebyshev rate (5.36), which NW also state without proof.
   Lean: [`IsCGRun.inner_sub_le_of_mem_or_mem_Icc`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.inner_sub_le_of_mem_or_mem_Icc),
   [`IsCGRun.inner_sub_le_chebyshev`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev).
+- **Nocedal–Wright, Theorem 5.7** (Al-Baali's theorem): the proof assumes `‖∇f (x k)‖ ≥ γ` only for large `k`
+  (5.64) but uses it at all earlier iterates in (5.68), and counts `k` instead of `k + 1` terms there. The repair is
+  to shrink `γ` to the minimum over the finitely many earlier gradients, which are nonzero while the method runs; the
+  library adds the earlier terms as a constant instead.
+  Lean: [`nonlinearCG_frequently_norm_lt`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_frequently_norm_lt).
 
 ## Weaker hypotheses than in the source
 
@@ -129,9 +135,14 @@ numbers refer to the editions in `docs/references.bib`.
   [`isMinOn_quadraticModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_quadraticModel_iff),
   [`cauchyPoint_decrease`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.cauchyPoint_decrease).
 - **Al-Baali's theorem for Fletcher–Reeves** (Nocedal–Wright, Theorem 5.7) without a bounded level set: a gradient
-  that is Lipschitz on the level set and values bounded below along the iterates suffice, and `c₁ < c₂` is not
-  needed. Besides Zoutendijk's theorem, the proof uses the bounded level set for a bound on the gradients (5.59),
-  which is unnecessary because `‖∇f (x k)‖⁴` cancels in the Zoutendijk sum; it also uses `‖∇f (x k)‖ ≥ γ`, assumed
-  for large `k`, at all earlier iterates. The angle bounds of Lemma 5.6 hold for every `0 ≤ c₂ < 1` (descent needs `c₂ < 1/2`).
+  that is Lipschitz on the level set and values bounded below along the iterates suffice, with no relation between
+  `c₁` and `c₂` (NW: `c₁ < c₂`; the existence of strong Wolfe steps needs `c₁ ≤ c₂`) and no nonzero gradients.
+  Besides Zoutendijk's theorem, the proof uses the bounded level set for a bound on the gradients (5.59), which is
+  unnecessary because `‖∇f (x k)‖⁴` cancels in the Zoutendijk sum. The angle bounds of Lemma 5.6 hold for every
+  `0 ≤ c₂ < 1` (descent needs `c₂ < 1/2`).
   Lean: [`nonlinearCG_frequently_norm_lt`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_frequently_norm_lt),
   [`nonlinearCG_inner_bounds`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_inner_bounds).
+- **The Krylov subspaces of the conjugate gradient method** (Nocedal–Wright, Theorem 5.3, (5.17), (5.18)): the
+  equalities `span {r₀, …, r_k} = span {p₀, …, p_k} = K(r₀; k)` hold for every `k`, also after the solution is
+  reached; NW assume that `x_k` is not the solution.
+  Lean: [`IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq).

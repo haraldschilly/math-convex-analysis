@@ -9,7 +9,6 @@ public import ConvexAnalysis.LineSearchRates
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
-public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
 # The linear conjugate gradient method
@@ -25,8 +24,8 @@ on the error in the `A`-norm `‖z‖²_A = ⟪A z, z⟫`.
 
 * `ConvexAnalysis.krylovSubspace A v k`: the Krylov subspace `span {v, A v, …, A^(k - 1) v}`;
   NW's `K(r₀; k)` ((5.15)) is `krylovSubspace A r₀ (k + 1)`.
-* `ConvexAnalysis.IsCGRun A b x r p`: a run of the conjugate gradient method, [NW, Algorithm 5.2]
-  with the formulas (5.24).
+* `ConvexAnalysis.IsCGRun A b x r p`: a run of the conjugate gradient method,
+  [NW, Algorithm 5.2][NW] with the formulas (5.24).
 * `ConvexAnalysis.cgState A b x₀`: the run from `x₀`, defined by recursion
   (`ConvexAnalysis.isCGRun_cgState`).
 
@@ -75,15 +74,16 @@ statements need no stopping index. The step of Algorithm 5.2 is the exact step (
 conjugate direction method (`ConvexAnalysis.IsCGRun.x_succ_eq`). The conjugacy (5.19) is proved
 by induction as in NW, with `A p i ∈ span {r i, r (i + 1)}` in place of (5.23), so that the Krylov
 subspaces are not needed for it, and with the equivalence of (5.14d) and (5.24d)
-([NW, Exercise 5.6][NW]) inside the induction. The Krylov equalities (5.17), (5.18) need
-`r k ≠ 0`; the inclusions and the optimality on `x 0 + 𝒦ₖ(A, r 0)` hold for every `k`.
+([NW, Exercise 5.6][NW]) inside the induction. The Krylov equalities (5.17), (5.18) hold for
+every `k` (NW assume that `x k` is not the solution; once `r k = 0`, all three subspaces stop
+growing), and so does the optimality on `x 0 + 𝒦ₖ(A, r 0)`.
 Termination in `n` steps follows from Theorem 5.4 applied to all eigenvalues (NW use Theorem 5.1).
 
 NW state Theorem 5.5 without proof and (5.36) without proof. Their sketch of Theorem 5.5 says
 that `Q (λ) = (1 - 2 λ / (λ₁ + λₙ₋ₖ)) ∏ (1 - λ / λⱼ)`, the product over the `k` largest
 eigenvalues, attains the value `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the
-remaining eigenvalues; it only stays below it (for the eigenvalues `1, 2, 4` and `k = 1` the
-maximum is `1/4 < 1/3`), which is what the bound needs. The proof here uses this polynomial,
+remaining eigenvalues; for `k ≥ 1` and `λ₁ < λₙ₋ₖ` it stays strictly below it (for the
+eigenvalues `1, 2, 4` and `k = 1` the maximum is `1/4 < 1/3`), which is what the bound needs. The proof here uses this polynomial,
 for any set `s` of at most `k` reals with `c ≤ 2 τ` for `τ ∈ s` and the other eigenvalues in
 `[a, c]`. The Chebyshev rate applies (5.33) to `T_k ((c + a - 2 λ) / (c - a)) / T_k (σ)`,
 `σ = (c + a) / (c - a)`, with Mathlib's `Polynomial.Chebyshev.abs_eval_T_real_le_one` and
@@ -222,6 +222,13 @@ theorem inner_eq_zero_of_mem_span_image {p : ℕ → H} {r : H} {k : ℕ}
     exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 (h i hi)
   exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle hw)
 
+/-- Positive definiteness `∀ z ≠ 0, 0 < ⟪A z, z⟫` gives `⟪A z, z⟫ ≥ 0`. -/
+theorem inner_map_self_nonneg_of_pos (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ) (z : H) :
+    0 ≤ ⟪A z, z⟫_ℝ := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · exact (hA z hz).le
+
 /-- A point `y` whose residual `A y - b` is orthogonal to `d` is at least as good as `y + d` for
 the quadratic `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with symmetric positive semidefinite `A`. -/
 theorem quadratic_le_add_of_inner_eq_zero (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
@@ -236,7 +243,8 @@ conjugate direction method `x (k + 1) = x k + α k p k` with the exact steps
 conjugate with respect to the positive definite `A`, the residual `A (x k) - b` is orthogonal
 to `p 0, …, p (k - 1)`. No symmetry of `A` is needed, and the directions may vanish. -/
 theorem inner_conjugateDirection_eq_zero {x p : ℕ → H} (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-    (hx : ∀ k, x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k) {k : ℕ}
+    {k : ℕ}
+    (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
     (hconj : ∀ i < k, ∀ j < k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0) :
     ∀ i < k, ⟪A (x k) - b, p i⟫_ℝ = 0 := by
   induction k with
@@ -245,10 +253,12 @@ theorem inner_conjugateDirection_eq_zero {x p : ℕ → H} (hA : ∀ z ≠ 0, 0 
     intro i hi
     have hstep : ⟪A (x (k + 1)) - b, p i⟫_ℝ = ⟪A (x k) - b, p i⟫_ℝ +
         (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) * ⟪A (p k), p i⟫_ℝ := by
-      rw [hx k, map_add, map_smul, add_sub_right_comm, inner_add_left, real_inner_smul_left]
+      rw [hx k k.lt_succ_self, map_add, map_smul, add_sub_right_comm, inner_add_left,
+        real_inner_smul_left]
     rw [hstep]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hik | rfl
-    · rw [ih (fun i hi j hj hij ↦ hconj i (by omega) j (by omega) hij) i hik,
+    · rw [ih (fun j hj ↦ hx j (by omega)) (fun i hi j hj hij ↦ hconj i (by omega) j (by omega) hij)
+        i hik,
         hconj k (by omega) i (by omega) (by omega), mul_zero, add_zero]
     · rcases eq_or_ne (p i) 0 with hp | hp
       · simp [hp]
@@ -262,28 +272,26 @@ method with conjugate directions `p 0, …, p (k - 1)`, the iterate `x k` lies i
 symmetric positive definite `A` on this affine subspace. -/
 theorem conjugateDirection_isMinOn {x p : ℕ → H} (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
     (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ) (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ)
-    (hx : ∀ k, x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k) {k : ℕ}
+    {k : ℕ}
+    (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
     (hconj : ∀ i < k, ∀ j < k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0) :
     x k - x 0 ∈ Submodule.span ℝ (p '' Iio k) ∧
       IsMinOn f {y | y - x 0 ∈ Submodule.span ℝ (p '' Iio k)} (x k) := by
-  have hA0 : ∀ z, 0 ≤ ⟪A z, z⟫_ℝ := fun z ↦ by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    · exact (hA z hz).le
-  have hmem : ∀ k, x k - x 0 ∈ Submodule.span ℝ (p '' Iio k) := by
-    intro k
-    induction k with
+  have hmem : ∀ j ≤ k, x j - x 0 ∈ Submodule.span ℝ (p '' Iio j) := by
+    intro j hj
+    induction j with
     | zero => simp
-    | succ k ih =>
-      rw [hx k, add_sub_right_comm]
-      exact Submodule.add_mem _ (Submodule.span_mono (image_mono (Iio_subset_Iio k.le_succ)) ih)
-        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, k.lt_succ_self, rfl⟩))
-  refine ⟨hmem k, fun y hy ↦ ?_⟩
+    | succ j ih =>
+      rw [hx j (by omega), add_sub_right_comm]
+      exact Submodule.add_mem _
+        (Submodule.span_mono (image_mono (Iio_subset_Iio j.le_succ)) (ih (by omega)))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, j.lt_succ_self, rfl⟩))
+  refine ⟨hmem k le_rfl, fun y hy ↦ ?_⟩
   have hd : y - x k ∈ Submodule.span ℝ (p '' Iio k) := by
     have e : y - x k = (y - x 0) - (x k - x 0) := by abel
     rw [e]
-    exact Submodule.sub_mem _ hy (hmem k)
-  have h := quadratic_le_add_of_inner_eq_zero hAs hA0 hf
+    exact Submodule.sub_mem _ hy (hmem k le_rfl)
+  have h := quadratic_le_add_of_inner_eq_zero hAs (inner_map_self_nonneg_of_pos hA) hf
     (inner_eq_zero_of_mem_span_image (inner_conjugateDirection_eq_zero hA hx hconj) hd)
   rwa [add_sub_cancel] at h
 
@@ -291,7 +299,8 @@ theorem conjugateDirection_isMinOn {x p : ℕ → H} (hAs : (A : H →ₗ[ℝ] H
 `p 0, …, p (k - 1)` are conjugate and span `H`, then `A (x k) = b`. -/
 theorem conjugateDirection_apply_eq_of_span_eq_top {x p : ℕ → H}
     (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-    (hx : ∀ k, x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k) {k : ℕ}
+    {k : ℕ}
+    (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
     (hconj : ∀ i < k, ∀ j < k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0)
     (hspan : Submodule.span ℝ (p '' Iio k) = ⊤) : A (x k) = b := by
   have h := inner_eq_zero_of_mem_span_image (inner_conjugateDirection_eq_zero hA hx hconj)
@@ -303,7 +312,8 @@ dimension `n`, for nonzero conjugate directions `p 0, …, p (n - 1)` with respe
 definite `A`, the conjugate direction method reaches the solution of `A x = b` after `n` steps. -/
 theorem conjugateDirection_apply_finrank_eq [FiniteDimensional ℝ H] {x p : ℕ → H}
     (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-    (hx : ∀ k, x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k)
+    (hx : ∀ j < finrank ℝ H,
+      x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
     (hp : ∀ i < finrank ℝ H, p i ≠ 0)
     (hconj : ∀ i < finrank ℝ H, ∀ j < finrank ℝ H, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0) :
     A (x (finrank ℝ H)) = b := by
@@ -393,13 +403,28 @@ theorem r_eq_zero_of_le {i k : ℕ} (hi : r i = 0) (hik : i ≤ k) : r k = 0 := 
   | base => exact hi
   | succ k _ ih => rw [h.r_succ, ih]; simp
 
-omit h in
-/-- Positive definiteness `∀ z ≠ 0, 0 < ⟪A z, z⟫` gives `⟪A z, z⟫ ≥ 0`. -/
-theorem _root_.ConvexAnalysis.inner_map_self_nonneg_of_pos (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-    (z : H) : 0 ≤ ⟪A z, z⟫_ℝ := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · exact (hA z hz).le
+/-- Once a residual vanishes, the iterates stay at the solution. -/
+theorem x_eq_of_r_eq_zero_of_le {i k : ℕ} (hi : r i = 0) (hik : i ≤ k) : x k = x i := by
+  induction k, hik using Nat.le_induction with
+  | base => rfl
+  | succ k hk ih => rw [h.x_succ, h.r_eq_zero_of_le hi hk, ih]; simp
+
+/-- `r 0 = -p 0`. -/
+theorem r_zero_eq_neg : r 0 = -p 0 := by rw [h.p_zero, neg_neg]
+
+/-- The direction update (5.24e) solved for the residual:
+`r (i + 1) = -p (i + 1) + β (i + 1) p i`. -/
+theorem r_succ_eq_neg_add (i : ℕ) :
+    r (i + 1) = -p (i + 1) + (‖r (i + 1)‖ ^ 2 / ‖r i‖ ^ 2) • p i := by
+  rw [h.p_succ]; abel
+
+/-- A run is determined by its starting point: it is the recursion `ConvexAnalysis.cgState`. -/
+theorem eq_cgState (k : ℕ) : (x k, r k, p k) = cgState A b (x 0) k := by
+  induction k with
+  | zero => simp [cgState, h.p_zero, h.r_zero]
+  | succ k ih =>
+    rw [cgState, ← ih]
+    simp only [h.x_succ, h.r_succ, h.p_succ]
 
 variable (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
 include hA
@@ -469,19 +494,17 @@ theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij
   | succ k ih =>
     -- the residual `r (k + 1)` is orthogonal to `p 0, …, p k` and to `r 0, …, r k`
     have horth : ∀ j < k + 1, ⟪A (x (k + 1)) - b, p j⟫_ℝ = 0 :=
-      inner_conjugateDirection_eq_zero hA (h.x_succ_eq hA)
+      inner_conjugateDirection_eq_zero hA (fun j _ ↦ h.x_succ_eq hA j)
         fun i hi j hj hij ↦ ih i (by omega) j (by omega) hij
     have hrp : ∀ j ≤ k, ⟪r (k + 1), p j⟫_ℝ = 0 := fun j hj ↦ by
       rw [h.r_eq]; exact horth j (by omega)
     have hrr : ∀ j ≤ k, ⟪r (k + 1), r j⟫_ℝ = 0 := by
       intro j hj
       cases j with
-      | zero =>
-        rw [show r 0 = -p 0 by rw [h.p_zero, neg_neg], inner_neg_right, hrp 0 hj, neg_zero]
+      | zero => rw [h.r_zero_eq_neg, inner_neg_right, hrp 0 hj, neg_zero]
       | succ j =>
-        have e : r (j + 1) = -p (j + 1) + (‖r (j + 1)‖ ^ 2 / ‖r j‖ ^ 2) • p j := by
-          rw [h.p_succ]; abel
-        rw [e, inner_add_right, inner_neg_right, real_inner_smul_right, hrp _ hj,
+        rw [h.r_succ_eq_neg_add j, inner_add_right, inner_neg_right, real_inner_smul_right,
+          hrp _ hj,
           hrp _ (by omega)]
         simp
     -- `⟪A (p (k + 1)), p i⟫ = 0` for `i ≤ k`
@@ -516,7 +539,7 @@ theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij
 theorem inner_r_p_of_lt (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ} (hik : i < k) :
     ⟪r k, p i⟫_ℝ = 0 := by
   rw [h.r_eq]
-  exact inner_conjugateDirection_eq_zero hA (h.x_succ_eq hA)
+  exact inner_conjugateDirection_eq_zero hA (fun j _ ↦ h.x_succ_eq hA j)
     (fun i _ j _ hij ↦ h.inner_map_p_p hA hAs hij) i hik
 
 /-- **The residuals are mutually orthogonal** [NW, Theorem 5.3, (5.16)][NW]: `⟪r k, r i⟫ = 0`
@@ -524,15 +547,19 @@ for `i < k`. -/
 theorem inner_r_r_of_lt (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ} (hik : i < k) :
     ⟪r k, r i⟫_ℝ = 0 := by
   cases i with
-  | zero =>
-    rw [show r 0 = -p 0 by rw [h.p_zero, neg_neg], inner_neg_right,
-      h.inner_r_p_of_lt hA hAs hik, neg_zero]
+  | zero => rw [h.r_zero_eq_neg, inner_neg_right, h.inner_r_p_of_lt hA hAs hik, neg_zero]
   | succ i =>
-    have e : r (i + 1) = -p (i + 1) + (‖r (i + 1)‖ ^ 2 / ‖r i‖ ^ 2) • p i := by
-      rw [h.p_succ]; abel
-    rw [e, inner_add_right, inner_neg_right, real_inner_smul_right, h.inner_r_p_of_lt hA hAs hik,
+    rw [h.r_succ_eq_neg_add i, inner_add_right, inner_neg_right, real_inner_smul_right,
+      h.inner_r_p_of_lt hA hAs hik,
       h.inner_r_p_of_lt hA hAs (by omega)]
     simp
+
+/-- The residuals are mutually orthogonal: `⟪r i, r j⟫ = 0` for `i ≠ j`. -/
+theorem inner_r_r (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij : i ≠ j) :
+    ⟪r i, r j⟫_ℝ = 0 := by
+  rcases lt_or_gt_of_ne hij with hlt | hlt
+  · rw [real_inner_comm]; exact h.inner_r_r_of_lt hA hAs hlt
+  · exact h.inner_r_r_of_lt hA hAs hlt
 
 end IsCGRun
 
@@ -577,12 +604,10 @@ theorem sub_mem_krylovSubspace (k : ℕ) :
 theorem r_mem_span_p (i : ℕ) : r i ∈ Submodule.span ℝ (p '' Iio (i + 1)) := by
   cases i with
   | zero =>
-    rw [show r 0 = -p 0 by rw [h.p_zero, neg_neg]]
+    rw [h.r_zero_eq_neg]
     exact Submodule.neg_mem _ (Submodule.subset_span ⟨0, Nat.one_pos, rfl⟩)
   | succ i =>
-    have e : r (i + 1) = -p (i + 1) + (‖r (i + 1)‖ ^ 2 / ‖r i‖ ^ 2) • p i := by
-      rw [h.p_succ]; abel
-    rw [e]
+    rw [h.r_succ_eq_neg_add i]
     exact Submodule.add_mem _ (Submodule.neg_mem _ (Submodule.subset_span ⟨i + 1, by simp, rfl⟩))
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by simp, rfl⟩))
 
@@ -596,14 +621,13 @@ theorem span_r_le_span_p (k : ℕ) :
 variable (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
 include hA
 
-/-- While the residuals `r 0, …, r (k - 1)` do not vanish, `𝒦ₖ(A, r 0)` is contained in
-`span {r 0, …, r (k - 1)}` (the reverse inclusions of [NW, Theorem 5.3, (5.17)][NW]). -/
-theorem krylovSubspace_le_span_r {k : ℕ} (hk : ∀ i < k, r i ≠ 0) :
+/-- `𝒦ₖ(A, r 0)` is contained in `span {r 0, …, r (k - 1)}`, for every `k` (the reverse
+inclusions of [NW, Theorem 5.3, (5.17)][NW]). -/
+theorem krylovSubspace_le_span_r (k : ℕ) :
     krylovSubspace (A : H →ₗ[ℝ] H) (r 0) k ≤ Submodule.span ℝ (r '' Iio k) := by
   induction k with
   | zero => simp
-  | succ k ih =>
-    have ih' := ih fun i hi ↦ hk i (by omega)
+  | succ k ih' =>
     rw [krylovSubspace, Submodule.span_le]
     rintro _ ⟨i, hi, rfl⟩
     cases i with
@@ -619,7 +643,10 @@ theorem krylovSubspace_le_span_r {k : ℕ} (hk : ∀ i < k, r i ≠ 0) :
         rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
         have hj' : j < k := hj
         simp only [ContinuousLinearMap.coe_coe, SetLike.mem_coe]
-        rw [h.map_p_eq hA (hk j (by omega))]
+        rcases eq_or_ne (r j) 0 with hrj | hrj
+        · rw [h.p_eq_zero_of_r_eq_zero hrj, map_zero]
+          exact Submodule.zero_mem _
+        rw [h.map_p_eq hA hrj]
         exact Submodule.smul_mem _ _ (Submodule.sub_mem _
           (Submodule.subset_span ⟨j + 1, by simp; omega, rfl⟩)
           (Submodule.subset_span ⟨j, by simp; omega, rfl⟩))
@@ -627,13 +654,12 @@ theorem krylovSubspace_le_span_r {k : ℕ} (hk : ∀ i < k, r i ≠ 0) :
       simpa [pow_succ'] using this
 
 /-- **The Krylov subspaces of the conjugate gradient method** [NW, Theorem 5.3, (5.17),
-(5.18)][NW]: if `r k ≠ 0` (`x k` is not the solution), then
-`span {r 0, …, r k} = span {p 0, …, p k} = 𝒦ₖ₊₁(A, r 0) = K(r 0; k)`. -/
-theorem span_r_eq_krylovSubspace_and_span_p_eq {k : ℕ} (hk : r k ≠ 0) :
+(5.18)][NW]: `span {r 0, …, r k} = span {p 0, …, p k} = 𝒦ₖ₊₁(A, r 0) = K(r 0; k)` for every
+`k`; NW assume that `x k` is not the solution (after termination all three stop growing). -/
+theorem span_r_eq_krylovSubspace_and_span_p_eq (k : ℕ) :
     Submodule.span ℝ (r '' Iio (k + 1)) = krylovSubspace (A : H →ₗ[ℝ] H) (r 0) (k + 1) ∧
       Submodule.span ℝ (p '' Iio (k + 1)) = krylovSubspace (A : H →ₗ[ℝ] H) (r 0) (k + 1) := by
-  have hk' : ∀ i < k + 1, r i ≠ 0 := fun i hi hr ↦ hk (h.r_eq_zero_of_le hr (by omega))
-  have hK := h.krylovSubspace_le_span_r hA hk'
+  have hK := h.krylovSubspace_le_span_r hA (k + 1)
   have hp : Submodule.span ℝ (p '' Iio (k + 1)) ≤
       krylovSubspace (A : H →ₗ[ℝ] H) (r 0) (k + 1) := by
     rw [Submodule.span_le]
@@ -645,13 +671,9 @@ theorem span_r_eq_krylovSubspace_and_span_p_eq {k : ℕ} (hk : r k ≠ 0) :
 
 /-- **The residual `r k` is orthogonal to `𝒦ₖ(A, r 0)`**, for every `k`. -/
 theorem inner_r_eq_zero_of_mem_krylovSubspace (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {k : ℕ}
-    {w : H} (hw : w ∈ krylovSubspace (A : H →ₗ[ℝ] H) (r 0) k) : ⟪r k, w⟫_ℝ = 0 := by
-  by_cases hk : ∀ i < k, r i ≠ 0
-  · exact inner_eq_zero_of_mem_span_image (fun i hi ↦ h.inner_r_r_of_lt hA hAs hi)
-      (h.krylovSubspace_le_span_r hA hk hw)
-  · push Not at hk
-    obtain ⟨i, hi, hr⟩ := hk
-    rw [h.r_eq_zero_of_le hr hi.le, inner_zero_left]
+    {w : H} (hw : w ∈ krylovSubspace (A : H →ₗ[ℝ] H) (r 0) k) : ⟪r k, w⟫_ℝ = 0 :=
+  inner_eq_zero_of_mem_span_image (fun _ hi ↦ h.inner_r_r_of_lt hA hAs hi)
+    (h.krylovSubspace_le_span_r hA k hw)
 
 /-- **The conjugate gradient method minimizes over Krylov subspaces** [NW, (5.29)][NW]: `x k`
 minimizes the quadratic `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with symmetric positive definite `A` on
@@ -754,6 +776,10 @@ theorem inner_map_aeval_le_of_abs_eval_le {T : H →ₗ[ℝ] H} (hT : T.IsSymmet
     (mul_nonneg h0 (sq_nonneg ((hT.eigenvectorBasis rfl).repr e i)))
   nlinarith
 
+/-- An affine polynomial `a - c X` has degree at most `1`. -/
+theorem natDegree_C_sub_C_mul_X_le (a c : ℝ) : (C a - C c * X).natDegree ≤ 1 :=
+  (natDegree_sub_le _ _).trans (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le))
+
 /-- The polynomial `∏ τ ∈ s, (1 - X / τ)`, which is `1` at `0` and vanishes on `s \ {0}`. -/
 noncomputable def oneSubDivProd (s : Finset ℝ) : ℝ[X] :=
   ∏ τ ∈ s, (1 - C τ⁻¹ * X)
@@ -761,8 +787,8 @@ noncomputable def oneSubDivProd (s : Finset ℝ) : ℝ[X] :=
 /-- `∏ τ ∈ s, (1 - X / τ)` has degree at most `#s`. -/
 theorem natDegree_oneSubDivProd_le (s : Finset ℝ) : (oneSubDivProd s).natDegree ≤ s.card := by
   refine (natDegree_prod_le _ _).trans ?_
-  refine (Finset.sum_le_sum fun τ _ ↦ (natDegree_sub_le _ _).trans (max_le (by simp)
-    ((natDegree_C_mul_le _ _).trans natDegree_X_le))).trans ?_
+  refine (Finset.sum_le_sum fun τ _ ↦ show (1 - C τ⁻¹ * X).natDegree ≤ 1 by
+    rw [← C_1]; exact natDegree_C_sub_C_mul_X_le 1 _).trans ?_
   simp
 
 /-- `∏ τ ∈ s, (1 - X / τ)` is `1` at `0`. -/
@@ -879,8 +905,8 @@ theorem inner_sub_le_of_mem_or_mem_Icc {xs : H} (hxs : A xs = b) {s : Finset ℝ
   have hQk : Q.natDegree ≤ k + 1 := by
     refine (natDegree_mul_le).trans ?_
     rw [add_comm k]
-    refine add_le_add ((natDegree_sub_le _ _).trans (max_le (by simp)
-      ((natDegree_C_mul_le _ _).trans natDegree_X_le))) ((natDegree_oneSubDivProd_le s).trans hk)
+    refine add_le_add (by rw [← C_1]; exact natDegree_C_sub_C_mul_X_le 1 _)
+      ((natDegree_oneSubDivProd_le s).trans hk)
   have hQ0 : Q.eval 0 = 1 := by simp [Q]
   refine h.inner_sub_le_of_abs_eval_le hAs hA hxs hQk hQ0 fun μ hμ ↦ ?_
   have hμ0 := pos_of_hasEigenvalue hA hμ
@@ -989,8 +1015,7 @@ theorem inner_sub_le_chebyshev {xs : H} (hxs : A xs = b) {a c : ℝ} (ha : 0 < a
     refine (natDegree_C_mul_le _ _).trans (natDegree_comp_le.trans ?_)
     rw [Chebyshev.natDegree_T, Int.natAbs_natCast]
     calc k * (C σ - C (2 / (c - a)) * X).natDegree ≤ k * 1 :=
-          Nat.mul_le_mul_left _ ((natDegree_sub_le _ _).trans (max_le (by simp)
-            ((natDegree_C_mul_le _ _).trans natDegree_X_le)))
+          Nat.mul_le_mul_left _ (natDegree_C_sub_C_mul_X_le _ _)
       _ = k := mul_one k
   have hQ0 : Q.eval 0 = 1 := by
     simp [Q, M, eval_comp, inv_mul_cancel₀ hTpos.ne']

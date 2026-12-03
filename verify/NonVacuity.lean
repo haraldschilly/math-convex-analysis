@@ -98,7 +98,9 @@ orthogonal residuals, also as a conjugate direction method in
 `conjugateDirection_apply_finrank_eq` and `conjugateDirection_isMinOn`; along it Luenberger's bound
 `IsCGRun.inner_sub_le_of_mem_or_mem_Icc`, attained at the first step, and the Chebyshev bound
 `IsCGRun.inner_sub_le_chebyshev` with the eigenvalues in `[1, 3]`; `IsCGRun.apply_eq_of_card_le`
-for `diag (1, 1, 2)` on `ℝ³` with the run `cgState`, which terminates in `2 < 3` steps),
+for `diag (1, 1, 2)` on `ℝ³` with the run `cgState`, which terminates in `2 < 3` steps;
+Luenberger's bound with the large eigenvalue `s = {4}` and `IsCGRun.inner_sub_le_eigenvalues` for
+`diag (1, 2, 4)`, with the example `1/4 < 1/3` against NW's sketch of Theorem 5.5),
 `CirculationField`
 (`IsCirculationPotential.locallyLipschitz`, `IsCirculationPotential.sub_eq_integral`,
 `IsCirculationPotential.hasDerivAt_comp`, `isConservativeField_iff_isCirculationConservative`,
@@ -208,7 +210,8 @@ is eventually admissible in `eventually_armijoCondition_one` (`c₁ = 1/4`),
 `eventually_strongWolfeConditions_one` and `eventually_goldsteinConditions_one`, and never for
 `c₁ = 1/2`; `modifiedNewton_tendsto_gradient_of_wolfeConditions` for `x²`),
 `NonlinearCG` (a Fletcher–Reeves run for `x² / 2` with iterates `4⁻ᵏ` and strong Wolfe steps,
-`c₁ = 1/8`, `c₂ = 1/4`, in `fletcherReeves_frequently_norm_lt`), `NonlinearProgramming` (with
+`c₂ = 1/4` and `c₁ = 1/8` or `c₁ = 1/2 > c₂`, in `fletcherReeves_frequently_norm_lt`; steepest
+descent with a restart at every step in `frequently_norm_lt_of_frequently_eq_neg`), `NonlinearProgramming` (with
 [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`; [NW, Example 12.9], whose Hessian of
 the Lagrangian is indefinite; an affine constraint with a Slater point; `x ≥ 0` written twice
 (MFCQ but not LICQ, a segment of multipliers); the cusp of [NW, Section 12.6] (Abadie but no other
@@ -6100,7 +6103,7 @@ theorem lcgA_apply (z : EuclideanSpace ℝ (Fin 2)) : lcgA z = !₂[2 * z 0 + z 
     ring
 
 /-- `⟪A u, v⟫ = (2 u₀ + u₁) v₀ + (u₀ + 2 u₁) v₁`. -/
-theorem inner_cgA (u v : EuclideanSpace ℝ (Fin 2)) :
+theorem inner_lcgA (u v : EuclideanSpace ℝ (Fin 2)) :
     ⟪lcgA u, v⟫_ℝ = (2 * u 0 + u 1) * v 0 + (u 0 + 2 * u 1) * v 1 := by
   rw [lcgA_apply, inner_euclidean_two]; simp
 
@@ -6108,14 +6111,14 @@ theorem inner_cgA (u v : EuclideanSpace ℝ (Fin 2)) :
 theorem lcgA_isSymmetric :
     (lcgA : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric := fun u v ↦ by
   simp only [ContinuousLinearMap.coe_coe]
-  rw [inner_cgA, real_inner_comm, inner_cgA]
+  rw [inner_lcgA, real_inner_comm, inner_lcgA]
   ring
 
 /-- `A` is positive definite. -/
 theorem lcgA_pos (z : EuclideanSpace ℝ (Fin 2)) (hz : z ≠ 0) : 0 < ⟪lcgA z, z⟫_ℝ := by
   have h : 0 < ‖z‖ ^ 2 := by positivity
   rw [norm_sq_euclidean_two] at h
-  rw [inner_cgA]
+  rw [inner_lcgA]
   nlinarith [sq_nonneg (z 0 + z 1)]
 
 /-- The iterates `0, (1/2, 0), (2/3, -1/3), …` of the conjugate gradient method for `A x = (1, 0)`
@@ -6146,19 +6149,19 @@ theorem isCGRun_lcg : IsCGRun lcgA !₂[1, 0] lcgX lcgR lcgP where
   x_succ k := by
     match k with
     | 0 =>
-      rw [norm_sq_euclidean_two, inner_cgA]
+      rw [norm_sq_euclidean_two, inner_lcgA]
       ext i; fin_cases i <;> norm_num [lcgX, lcgR, lcgP]
     | 1 =>
-      rw [norm_sq_euclidean_two, inner_cgA]
+      rw [norm_sq_euclidean_two, inner_lcgA]
       ext i; fin_cases i <;> norm_num [lcgX, lcgR, lcgP]
     | k + 2 => simp [lcgX, lcgR, lcgP]
   r_succ k := by
     match k with
     | 0 =>
-      rw [norm_sq_euclidean_two, inner_cgA, lcgA_apply]
+      rw [norm_sq_euclidean_two, inner_lcgA, lcgA_apply]
       ext i; fin_cases i <;> norm_num [lcgR, lcgP]
     | 1 =>
-      rw [norm_sq_euclidean_two, inner_cgA, lcgA_apply]
+      rw [norm_sq_euclidean_two, inner_lcgA, lcgA_apply]
       ext i; fin_cases i <;> norm_num [lcgR, lcgP]
     | k + 2 => simp [lcgR, lcgP]
   p_succ k := by
@@ -6188,7 +6191,8 @@ example : lcgA (lcgX 2) = !₂[1, 0] ∧ lcgA (lcgX 1) ≠ !₂[1, 0] ∧
 
 example : lcgA (lcgX 2) = !₂[1, 0] := by
   have h2 : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := finrank_euclideanSpace_fin
-  have h := conjugateDirection_apply_finrank_eq lcgA_pos (isCGRun_lcg.x_succ_eq lcgA_pos)
+  have h := conjugateDirection_apply_finrank_eq lcgA_pos
+    (fun j _ ↦ isCGRun_lcg.x_succ_eq lcgA_pos j)
     (fun i hi ↦ ?_) (fun i _ j _ hij ↦ isCGRun_lcg.inner_map_p_p lcgA_pos lcgA_isSymmetric hij)
   · rwa [h2] at h
   rw [h2] at hi
@@ -6201,7 +6205,7 @@ minimizes `⟪A z, z⟫ / 2 - ⟪b, z⟫` on `x 0 + span {p 0}`. -/
 example : IsMinOn (fun z ↦ ⟪lcgA z, z⟫_ℝ / 2 - ⟪(!₂[1, 0] : EuclideanSpace ℝ (Fin 2)), z⟫_ℝ)
     {y | y - lcgX 0 ∈ Submodule.span ℝ (lcgP '' Iio 1)} (lcgX 1) :=
   (conjugateDirection_isMinOn lcgA_isSymmetric lcgA_pos (fun _ ↦ rfl)
-    (isCGRun_lcg.x_succ_eq lcgA_pos) fun i hi j hj hij ↦ by omega).2
+    (fun j _ ↦ isCGRun_lcg.x_succ_eq lcgA_pos j) fun i hi j hj hij ↦ by omega).2
 
 /-- `‖z‖² ≤ ⟪A z, z⟫ ≤ 3 ‖z‖²`, so the eigenvalues of `A` lie in `[1, 3]`. -/
 theorem lcgA_hasEigenvalue {μ : ℝ}
@@ -6211,7 +6215,7 @@ theorem lcgA_hasEigenvalue {μ : ℝ}
   have hv0 : 0 < ‖v‖ ^ 2 := by have := hv.2; positivity
   have hq : ⟪lcgA v, v⟫_ℝ = μ * ‖v‖ ^ 2 := by
     rw [hAv, real_inner_smul_left, real_inner_self_eq_norm_sq]
-  rw [inner_cgA, norm_sq_euclidean_two] at hq
+  rw [inner_lcgA, norm_sq_euclidean_two] at hq
   rw [norm_sq_euclidean_two] at hv0
   constructor
   · by_contra h
@@ -6239,84 +6243,115 @@ example : ⟪lcgA (lcgX 1 - !₂[2 / 3, -1 / 3]), lcgX 1 - !₂[2 / 3, -1 / 3]�
       (by norm_num) (by norm_num) (by simp) (fun μ hμ ↦ Or.inr (lcgA_hasEigenvalue hμ)) le_rfl,
     ?_, ?_, isCGRun_lcg.inner_sub_le_chebyshev lcgA_isSymmetric lcgA_pos hxs (by norm_num)
       (by norm_num) fun μ hμ ↦ lcgA_hasEigenvalue hμ⟩
-  · rw [inner_cgA]; norm_num [lcgX]
-  · rw [inner_cgA]; norm_num [lcgX]
-
-/-- The unit vector `e₂` of `ℝ³`. -/
-noncomputable abbrev lcgE : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 2 1
-
-/-- The matrix `D = diag (1, 1, 2) = I + e₂ e₂ᵀ` on `ℝ³`, with the two distinct eigenvalues
-`1` and `2`. -/
-noncomputable def lcgD : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
-  ContinuousLinearMap.id ℝ _ + rankOne ℝ lcgE lcgE
-
-/-- The coordinates of `D z`: `(z₀, z₁, 2 z₂)`. -/
-theorem lcgD_apply (z : EuclideanSpace ℝ (Fin 3)) :
-    lcgD z 0 = z 0 ∧ lcgD z 1 = z 1 ∧ lcgD z 2 = 2 * z 2 := by
-  refine ⟨by simp [lcgD, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left],
-    by simp [lcgD, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left], ?_⟩
-  simp [lcgD, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left]
-  ring
+  · rw [inner_lcgA]; norm_num [lcgX]
+  · rw [inner_lcgA]; norm_num [lcgX]
 
 /-- The inner product on `ℝ³`. -/
 theorem inner_euclidean_three (a b : EuclideanSpace ℝ (Fin 3)) :
     ⟪a, b⟫_ℝ = a 0 * b 0 + a 1 * b 1 + a 2 * b 2 := by
   simp [PiLp.inner_apply, Fin.sum_univ_three, mul_comm]
 
-/-- `⟪D u, v⟫ = u₀ v₀ + u₁ v₁ + 2 u₂ v₂`. -/
-theorem inner_cgD (u v : EuclideanSpace ℝ (Fin 3)) :
-    ⟪lcgD u, v⟫_ℝ = u 0 * v 0 + u 1 * v 1 + 2 * u 2 * v 2 := by
-  obtain ⟨h0, h1, h2⟩ := lcgD_apply u
-  rw [inner_euclidean_three, h0, h1, h2]
+/-- The diagonal matrix `diag (d₀, d₁, d₂)` on `ℝ³`, as
+`d₀ I + (d₁ - d₀) e₁ e₁ᵀ + (d₂ - d₀) e₂ e₂ᵀ`. -/
+noncomputable def lcgDiag (d : Fin 3 → ℝ) :
+    EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+  d 0 • ContinuousLinearMap.id ℝ _ +
+    (d 1 - d 0) • rankOne ℝ (EuclideanSpace.single 1 1) (EuclideanSpace.single 1 1) +
+    (d 2 - d 0) • rankOne ℝ (EuclideanSpace.single 2 1) (EuclideanSpace.single 2 1)
 
-/-- `D` is symmetric. -/
-theorem lcgD_isSymmetric :
-    (lcgD : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3)).IsSymmetric := fun u v ↦ by
-  simp only [ContinuousLinearMap.coe_coe]
-  rw [inner_cgD, real_inner_comm, inner_cgD]
-  ring
+/-- The coordinates of `diag d z`: `dᵢ zᵢ`. -/
+theorem lcgDiag_apply (d : Fin 3 → ℝ) (z : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
+    lcgDiag d z i = d i * z i := by
+  fin_cases i <;> simp [lcgDiag, InnerProductSpace.rankOne_apply, EuclideanSpace.inner_single_left]
+    <;> ring
 
-/-- `D` is positive definite. -/
-theorem lcgD_pos (z : EuclideanSpace ℝ (Fin 3)) (hz : z ≠ 0) : 0 < ⟪lcgD z, z⟫_ℝ := by
-  have h : 0 < ⟪z, z⟫_ℝ := real_inner_self_pos.2 hz
-  rw [inner_euclidean_three] at h
-  rw [inner_cgD]
-  nlinarith [sq_nonneg (z 2)]
+/-- `⟪diag d u, v⟫ = d₀ u₀ v₀ + d₁ u₁ v₁ + d₂ u₂ v₂`. -/
+theorem inner_lcgDiag (d : Fin 3 → ℝ) (u v : EuclideanSpace ℝ (Fin 3)) :
+    ⟪lcgDiag d u, v⟫_ℝ = d 0 * u 0 * v 0 + d 1 * u 1 * v 1 + d 2 * u 2 * v 2 := by
+  rw [inner_euclidean_three, lcgDiag_apply, lcgDiag_apply, lcgDiag_apply]
 
-/-- The eigenvalues of `D` are `1` and `2`. -/
-theorem lcgD_hasEigenvalue {μ : ℝ}
-    (hμ : Module.End.HasEigenvalue (lcgD : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _) μ) :
-    μ ∈ ({1, 2} : Finset ℝ) := by
+/-- `diag d` is symmetric. -/
+theorem lcgDiag_isSymmetric (d : Fin 3 → ℝ) :
+    (lcgDiag d : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3)).IsSymmetric :=
+  fun u v ↦ by
+    simp only [ContinuousLinearMap.coe_coe]
+    rw [inner_lcgDiag, real_inner_comm, inner_lcgDiag]
+    ring
+
+/-- `diag d` is positive definite if `d₀, d₁, d₂ > 0`. -/
+theorem lcgDiag_pos {d : Fin 3 → ℝ} (hd : ∀ i, 0 < d i) (z : EuclideanSpace ℝ (Fin 3))
+    (hz : z ≠ 0) : 0 < ⟪lcgDiag d z, z⟫_ℝ := by
+  obtain ⟨i, hi⟩ : ∃ i, z i ≠ 0 := by
+    by_contra hc
+    push Not at hc
+    exact hz (by ext i; simp [hc i])
+  have hterm : ∀ j, 0 ≤ d j * z j * z j := fun j ↦ by
+    rw [mul_assoc]; exact mul_nonneg (hd j).le (mul_self_nonneg _)
+  have hpos : 0 < d i * z i * z i := by rw [mul_assoc]; exact mul_pos (hd i) (mul_self_pos.2 hi)
+  rw [inner_lcgDiag]
+  fin_cases i <;> simp at hpos <;> linarith [hterm 0, hterm 1, hterm 2]
+
+/-- The eigenvalues of `diag d` are among `d₀, d₁, d₂`. -/
+theorem lcgDiag_hasEigenvalue {d : Fin 3 → ℝ} {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue (lcgDiag d : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _) μ) :
+    ∃ i, μ = d i := by
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  have hDv : lcgD v = μ • v := hv.apply_eq_smul
-  obtain ⟨h0, h1, h2⟩ := lcgD_apply v
-  have e0 := congrFun (congrArg (⇑) hDv) 0
-  have e1 := congrFun (congrArg (⇑) hDv) 1
-  have e2 := congrFun (congrArg (⇑) hDv) 2
-  simp only [PiLp.smul_apply, smul_eq_mul] at e0 e1 e2
-  rw [h0] at e0; rw [h1] at e1; rw [h2] at e2
-  simp only [Finset.mem_insert, Finset.mem_singleton]
+  have hDv : lcgDiag d v = μ • v := hv.apply_eq_smul
   by_contra hne
   push Not at hne
-  have hv0 : v 0 = 0 := by
-    have : (1 - μ) * v 0 = 0 := by linarith
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (Ne.symm hne.1))
-  have hv1 : v 1 = 0 := by
-    have : (1 - μ) * v 1 = 0 := by linarith
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (Ne.symm hne.1))
-  have hv2 : v 2 = 0 := by
-    have : (2 - μ) * v 2 = 0 := by linarith
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (Ne.symm hne.2))
   apply hv.2
   ext i
-  fin_cases i <;> simp [hv0, hv1, hv2]
+  have e := congrFun (congrArg (⇑) hDv) i
+  simp only [PiLp.smul_apply, smul_eq_mul] at e
+  rw [lcgDiag_apply] at e
+  have : (d i - μ) * v i = 0 := by linarith
+  simpa using (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (Ne.symm (hne i)))
 
 /-- **Termination with two distinct eigenvalues** [NW, Theorem 5.4]: the conjugate gradient method
-(defined by its recursion, `ConvexAnalysis.cgState`) for `D = diag (1, 1, 2)` on `ℝ³` and every
-right-hand side and starting point solves `D x = b` after `2 < 3 = n` steps. -/
-example (b x₀ : EuclideanSpace ℝ (Fin 3)) : lcgD (cgState lcgD b x₀ 2).1 = b :=
-  (isCGRun_cgState lcgD b x₀).apply_eq_of_card_le lcgD_isSymmetric lcgD_pos
-    (fun _ hμ ↦ lcgD_hasEigenvalue hμ) Finset.card_le_two
+(defined by its recursion, `ConvexAnalysis.cgState`) for `diag (1, 1, 2)` on `ℝ³` and every
+right-hand side and starting point solves the system after `2 < 3 = n` steps. -/
+example (b x₀ : EuclideanSpace ℝ (Fin 3)) :
+    lcgDiag ![1, 1, 2] (cgState (lcgDiag ![1, 1, 2]) b x₀ 2).1 = b :=
+  (isCGRun_cgState _ b x₀).apply_eq_of_card_le (lcgDiag_isSymmetric _)
+    (lcgDiag_pos fun i ↦ by fin_cases i <;> norm_num) (s := {1, 2})
+    (fun _ hμ ↦ by
+      obtain ⟨i, rfl⟩ := lcgDiag_hasEigenvalue hμ
+      fin_cases i <;> simp) Finset.card_le_two
+
+/-- **Luenberger's bound with a large eigenvalue** [NW, Theorem 5.5] for `diag (1, 2, 4)` on `ℝ³`,
+`b = (1, 1, 1)`, `x 0 = 0`, solution `x⋆ = (1, 1/2, 1/4)`: with `s = {4}`, `[a, c] = [1, 2]` and
+`k = 1`, `‖x 2 - x⋆‖²_A ≤ (1/3)² ‖x 0 - x⋆‖²_A`; NW's sorted form `inner_sub_le_eigenvalues`
+applies to the same run. -/
+example :
+    let A := lcgDiag ![1, 2, 4]
+    let x := fun k ↦ (cgState A !₂[1, 1, 1] 0 k).1
+    ⟪A (x 2 - !₂[1, 1 / 2, 1 / 4]), x 2 - !₂[1, 1 / 2, 1 / 4]⟫_ℝ ≤
+      ((2 - 1) / (2 + 1)) ^ 2 * ⟪A (x 0 - !₂[1, 1 / 2, 1 / 4]), x 0 - !₂[1, 1 / 2, 1 / 4]⟫_ℝ := by
+  intro A x
+  have hpos : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ := lcgDiag_pos fun i ↦ by fin_cases i <;> norm_num
+  have hxs : A !₂[1, 1 / 2, 1 / 4] = !₂[1, 1, 1] := by
+    ext i; rw [lcgDiag_apply]; fin_cases i <;> norm_num
+  have hrun := isCGRun_cgState A !₂[1, 1, 1] 0
+  have _ := hrun.inner_sub_le_eigenvalues (lcgDiag_isSymmetric _) hpos hxs
+    finrank_euclideanSpace_fin (k := 1) (by norm_num)
+  exact hrun.inner_sub_le_of_mem_or_mem_Icc (lcgDiag_isSymmetric _) hpos hxs (s := {4})
+    (by norm_num) (by norm_num) (by simp) (fun μ hμ ↦ by
+      obtain ⟨i, rfl⟩ := lcgDiag_hasEigenvalue hμ
+      fin_cases i <;> norm_num) (by simp)
+
+/-- **NW's sketch of Theorem 5.5 overstates the maximum**: for the eigenvalues `1, 2, 4` and
+`k = 1`, the polynomial `Q λ = (1 - 2 λ / 3) (1 - λ / 4)` with roots at the largest eigenvalue and
+at the midpoint of `[λ₁, λ₂]` has `|Q 1| = 1/4` and `|Q 2| = 1/6` on the remaining eigenvalues, so
+its maximum there is `1/4 < 1/3 = (λ₂ - λ₁) / (λ₂ + λ₁)`. -/
+example :
+    let Q : Polynomial ℝ := (1 - Polynomial.C (2 / 3) * Polynomial.X) *
+      (1 - Polynomial.C (1 / 4) * Polynomial.X)
+    |Q.eval 1| = 1 / 4 ∧ |Q.eval 2| = 1 / 6 ∧ max |Q.eval 1| |Q.eval 2| < (2 - 1) / (2 + 1) := by
+  intro Q
+  have h1 : Q.eval 1 = 1 / 4 := by simp [Q]; norm_num
+  have h2 : Q.eval 2 = -1 / 6 := by simp [Q]; norm_num
+  rw [h1, h2]
+  norm_num [abs_of_pos, abs_of_neg]
 
 /-! The Fletcher–Reeves method on `x² / 2` with steps that divide the iterates by `4`. -/
 
@@ -6324,6 +6359,7 @@ example (b x₀ : EuclideanSpace ℝ (Fin 3)) : lcgD (cgState lcgD b x₀ 2).1 =
 `p k = -γ k x k` for `x² / 2` and `x k = 4⁻ᵏ`. -/
 noncomputable def frγ (k : ℕ) : ℝ := 4 / 3 * (1 - (1 / 4) ^ (k + 1))
 
+/-- `γ k ≥ 1`. -/
 theorem one_le_frγ (k : ℕ) : 1 ≤ frγ k := by
   have : ((1 : ℝ) / 4) ^ (k + 1) ≤ 1 / 4 := by
     calc ((1 : ℝ) / 4) ^ (k + 1) ≤ (1 / 4) ^ 1 :=
@@ -6332,58 +6368,94 @@ theorem one_le_frγ (k : ℕ) : 1 ≤ frγ k := by
   unfold frγ
   linarith
 
+/-- The iterates `x k = 4⁻ᵏ` of the Fletcher–Reeves run. -/
+noncomputable def frX (k : ℕ) : ℝ := (1 / 4) ^ k
+
+/-- The Fletcher–Reeves directions `p k = -γ k 4⁻ᵏ`. -/
+noncomputable def frP (k : ℕ) : ℝ := -(frγ k * (1 / 4) ^ k)
+
+/-- The steps `α k = 3 / (4 γ k)`. -/
+noncomputable def frα (k : ℕ) : ℝ := 3 / (4 * frγ k)
+
+/-- The iteration `x (k + 1) = x k + α k p k`. -/
+theorem frX_succ (k : ℕ) : frX (k + 1) = frX k + frα k • frP k := by
+  simp only [frX, frP, frα, smul_eq_mul, pow_succ]
+  have := one_le_frγ k
+  field_simp
+  ring
+
+/-- The Fletcher–Reeves directions (5.41) for the gradient `x ↦ x`. -/
+theorem frP_succ (k : ℕ) : frP (k + 1) = -(fun y : ℝ ↦ y) (frX (k + 1)) +
+    (‖(fun y : ℝ ↦ y) (frX (k + 1))‖ ^ 2 / ‖(fun y : ℝ ↦ y) (frX k)‖ ^ 2) • frP k := by
+  have hq : (0 : ℝ) < (1 / 4) ^ k := by positivity
+  simp only [frX, frP, frγ, smul_eq_mul,
+    Real.norm_of_nonneg (pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 4) _)]
+  have : (1 / 4 : ℝ) ^ k ≠ 0 := hq.ne'
+  rw [pow_succ, pow_succ, pow_succ]
+  field_simp
+  ring
+
+/-- The steps satisfy the strong Wolfe conditions for every `c₁ ≤ 1/2` and `c₂ = 1/4` (the
+curvature condition with equality). -/
+theorem frStrongWolfe {c₁ : ℝ} (hc₁ : c₁ ≤ 1 / 2) (k : ℕ) :
+    StrongWolfeConditions (fun y : ℝ ↦ y ^ 2 / 2) (fun y ↦ y) c₁ (1 / 4) (frX k) (frP k)
+      (frα k) := by
+  have hxk := frX_succ k
+  simp only [smul_eq_mul] at hxk
+  have hk : (0 : ℝ) < (1 / 4) ^ k := by positivity
+  have hγk := one_le_frγ k
+  refine ⟨?_, ?_⟩
+  · simp only [ArmijoCondition, inner_real, smul_eq_mul]
+    rw [← hxk]
+    simp only [frX, frP, frα, pow_succ]
+    have e : c₁ * (3 / (4 * frγ k)) * ((1 / 4) ^ k * -(frγ k * (1 / 4) ^ k)) =
+        -(3 / 4 * c₁) * ((1 / 4 : ℝ) ^ k) ^ 2 := by
+      field_simp
+    rw [e]
+    nlinarith [sq_nonneg ((1 / 4 : ℝ) ^ k)]
+  · simp only [inner_real, smul_eq_mul]
+    rw [← hxk]
+    simp only [frX, frP, pow_succ]
+    have hpos : 0 < frγ k * (1 / 4 : ℝ) ^ k := mul_pos (by linarith) hk
+    have hpos' := mul_pos hk hpos
+    rw [abs_of_nonpos (by nlinarith), abs_of_nonpos (by nlinarith)]
+    nlinarith
+
 /-- **A run of the Fletcher–Reeves method** [NW, Algorithm 5.4] for `f x = x² / 2` on `ℝ`: the
 iterates `x k = 4⁻ᵏ`, directions `p k = -γ k x k` and steps `α k = 3 / (4 γ k)` satisfy the
-strong Wolfe conditions with `c₁ = 1/8`, `c₂ = 1/4` (the curvature condition with equality), and
-no gradient vanishes. Lemma 5.6 [NW] gives descent directions and Al-Baali's theorem
-[NW, Theorem 5.7] `liminf |x k| = 0`. -/
-example {ε : ℝ} (hε : 0 < ε) :
-    ∃ᶠ k in atTop, ‖(fun y : ℝ ↦ y) ((1 / 4 : ℝ) ^ k)‖ < ε := by
-  set x : ℕ → ℝ := fun k ↦ (1 / 4 : ℝ) ^ k
-  set p : ℕ → ℝ := fun k ↦ -(frγ k * (1 / 4 : ℝ) ^ k)
-  set α : ℕ → ℝ := fun k ↦ 3 / (4 * frγ k)
-  have hγ := one_le_frγ
-  have hq : ∀ k, (0 : ℝ) < (1 / 4) ^ k := fun k ↦ by positivity
-  have hx : ∀ k, x (k + 1) = x k + α k • p k := fun k ↦ by
-    simp only [x, p, α, smul_eq_mul, pow_succ]
-    have := hγ k
-    field_simp
-    ring
-  have hp : ∀ k, p (k + 1) = -(fun y : ℝ ↦ y) (x (k + 1)) +
-      (‖(fun y : ℝ ↦ y) (x (k + 1))‖ ^ 2 / ‖(fun y : ℝ ↦ y) (x k)‖ ^ 2) • p k := fun k ↦ by
-    simp only [x, p, frγ, smul_eq_mul, Real.norm_of_nonneg (hq _).le]
-    have : (1 / 4 : ℝ) ^ k ≠ 0 := (hq k).ne'
-    rw [pow_succ, pow_succ, pow_succ]
-    field_simp
-    ring
-  have hW : ∀ k, StrongWolfeConditions (fun y : ℝ ↦ y ^ 2 / 2) (fun y ↦ y) (1 / 8) (1 / 4)
-      (x k) (p k) (α k) := fun k ↦ by
-    have hxk := hx k
-    simp only [smul_eq_mul] at hxk
-    have hk := hq k
-    have hγk := hγ k
-    refine ⟨?_, ?_⟩
-    · simp only [ArmijoCondition, inner_real, smul_eq_mul]
-      rw [← hxk]
-      simp only [x, p, α, pow_succ]
-      have e : 1 / 8 * (3 / (4 * frγ k)) * ((1 / 4) ^ k * -(frγ k * (1 / 4) ^ k)) =
-          -(3 / 32) * ((1 / 4 : ℝ) ^ k) ^ 2 := by
-        field_simp
-        ring
-      rw [e]
-      nlinarith
-    · simp only [inner_real, smul_eq_mul]
-      rw [← hxk]
-      simp only [x, p, pow_succ]
-      have hpos : 0 < frγ k * (1 / 4 : ℝ) ^ k := mul_pos (by linarith) hk
-      have hpos' := mul_pos hk hpos
-      rw [abs_of_nonpos (by nlinarith), abs_of_nonpos (by nlinarith)]
-      nlinarith
-  exact fletcherReeves_frequently_norm_lt (f := fun y : ℝ ↦ y ^ 2 / 2) (f' := fun y : ℝ ↦ y)
-    (x := x) (p := p) (α := α) (L := 1) hx
-    (fun k ↦ by have := hγ k; positivity) (by simp [x, p, frγ]; norm_num) hp hW (by norm_num)
-    (by norm_num) (by norm_num) (fun y z _ _ ↦ by simp) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩
-    (fun k ↦ (hq k).ne') hε
+strong Wolfe conditions with `c₁ = 1/8`, `c₂ = 1/4`, and no gradient vanishes. Lemma 5.6 [NW]
+gives descent directions and Al-Baali's theorem [NW, Theorem 5.7] `liminf |x k| = 0`. -/
+example {ε : ℝ} (hε : 0 < ε) : ∃ᶠ k in atTop, ‖(fun y : ℝ ↦ y) (frX k)‖ < ε :=
+  fletcherReeves_frequently_norm_lt (f := fun y : ℝ ↦ y ^ 2 / 2) (f' := fun y : ℝ ↦ y)
+    (x := frX) (p := frP) (α := frα) (L := 1) frX_succ
+    (fun k ↦ by have := one_le_frγ k; unfold frα; positivity)
+    (by simp [frX, frP, frγ]; norm_num) frP_succ (frStrongWolfe (c₁ := 1 / 8) (by norm_num))
+    (by norm_num)
+    (by norm_num) (by norm_num) (fun y z _ _ ↦ by simp) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩ hε
+
+/-- **Al-Baali's theorem needs no `c₁ < c₂`**: the same run satisfies the strong Wolfe conditions
+with `c₁ = 1/2 > c₂ = 1/4` (`1/32 ≤ 1/8` in the Armijo condition), and the theorem applies. -/
+example {ε : ℝ} (hε : 0 < ε) : ∃ᶠ k in atTop, ‖(fun y : ℝ ↦ y) (frX k)‖ < ε :=
+  fletcherReeves_frequently_norm_lt (f := fun y : ℝ ↦ y ^ 2 / 2) (f' := fun y : ℝ ↦ y)
+    (x := frX) (p := frP) (α := frα) (L := 1) frX_succ
+    (fun k ↦ by have := one_le_frγ k; unfold frα; positivity)
+    (by simp [frX, frP, frγ]; norm_num) frP_succ (frStrongWolfe le_rfl) (by norm_num)
+    (by norm_num) (by norm_num) (fun y z _ _ ↦ by simp) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩ hε
+
+/-- **Global convergence with restarts** [NW, (5.61), (5.62)]: steepest descent on `x² / 2` from
+`1` with the steps `1/2` (iterates `2⁻ᵏ`, a restart at every step) satisfies the Wolfe conditions
+with `c₁ = 1/4`, `c₂ = 1/2`. -/
+example {ε : ℝ} (hε : 0 < ε) : ∃ᶠ k in atTop, ‖(fun y : ℝ ↦ y) ((1 / 2 : ℝ) ^ k)‖ < ε := by
+  have hq : ∀ k, (0 : ℝ) < (1 / 2) ^ k := fun k ↦ by positivity
+  refine frequently_norm_lt_of_frequently_eq_neg (f := fun y : ℝ ↦ y ^ 2 / 2)
+    (f' := fun y : ℝ ↦ y) (x := fun k ↦ (1 / 2 : ℝ) ^ k) (p := fun k ↦ -(1 / 2 : ℝ) ^ k)
+    (α := fun _ ↦ 1 / 2) (c₁ := 1 / 4) (c₂ := 1 / 2) (L := 1) (fun k ↦ ?_) (fun _ ↦ by norm_num)
+    (fun k ↦ ?_) (fun k ↦ ⟨?_, ?_⟩) (by norm_num) (by norm_num) (fun y z _ _ ↦ by simp)
+    ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩ (Frequently.of_forall fun k ↦ rfl) hε
+  · simp only [smul_eq_mul, pow_succ]; ring
+  · simp only [inner_real]; nlinarith [hq k]
+  · simp only [ArmijoCondition, inner_real, smul_eq_mul]; nlinarith [hq k]
+  · simp only [inner_real, smul_eq_mul]; nlinarith [hq k]
 
 end ConjugateGradient
 

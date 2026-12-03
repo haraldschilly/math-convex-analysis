@@ -23,7 +23,8 @@ sense ([NW, (5.61), (5.62)][NW]).
   `-‖g k‖² ≤ (1 - c₂) ⟪g k, p k⟫ ≤ (2 c₂ - 1) ‖g k‖²`, for every `|β k| ≤ β^FR k`
   ([NW, Exercise 5.12][NW]) and `0 ≤ c₂ < 1`; `ConvexAnalysis.nonlinearCG_inner_neg`: descent
   directions for `c₂ < 1/2`.
-* `ConvexAnalysis.nonlinearCG_norm_sq_le`: the growth bound (5.67) of the directions.
+* `ConvexAnalysis.nonlinearCG_abs_inner_succ_le`, `ConvexAnalysis.nonlinearCG_norm_sq_le`: the
+  bound (5.66) and the growth bound (5.67) of the directions.
 * `ConvexAnalysis.nonlinearCG_frequently_norm_lt`,
   `ConvexAnalysis.fletcherReeves_frequently_norm_lt`: **Al-Baali's theorem**
   [NW, Theorem 5.7][NW] for `|β k| ≤ β^FR k` and for Fletcher–Reeves.
@@ -38,19 +39,23 @@ are hypotheses on given sequences, and the gradient `f'` is a separate map, so n
 differentiability of `f` is assumed. The Fletcher–Reeves coefficient is
 `β^FR (k + 1) = ‖∇f (x (k + 1))‖² / ‖∇f (x k)‖²` ((5.41a)); the general results take
 `|β (k + 1)| ≤ β^FR (k + 1)` ((5.47)), which covers Fletcher–Reeves, its restarted versions
-(`β = 0` at restarts) and the FR-PR method (5.48).
+(`β = 0` at restarts) and the FR-PR method (5.48). This hypothesis is stated without the
+denominator, `|β (k + 1)| ‖∇f (x k)‖² ≤ ‖∇f (x (k + 1))‖²`, so that it does not depend on Lean's
+`x / 0 = 0` at a vanishing gradient.
 
 The bounds of Lemma 5.6 use only the second strong Wolfe condition (as NW remark); they hold for
 every `0 ≤ c₂ < 1` and need no nonzero gradient, while the descent property needs `c₂ < 1/2`.
 Theorem 5.7 is proved under weaker hypotheses than NW's Assumptions 5.1: a gradient that is
 Lipschitz on the level set `{y | f y ≤ f (x 0)}` and values bounded below along the iterates,
-without a bounded level set, and without `c₁ < c₂` (which is needed only for the existence of
-strong Wolfe steps, `ConvexAnalysis.exists_strongWolfeConditions`). Besides Zoutendijk's
-theorem, NW's proof uses the bounded level set for the bound `‖∇f‖ ≤ γ̄` (5.59) in (5.68); the
-factor `‖∇f (x k)‖⁴` of (5.67) cancels against the Zoutendijk sum (5.65) instead, so that the
-terms of the Zoutendijk sum are at least `δ² / (c₃ ∑_{j ≤ k} ‖∇f (x j)‖⁻²)`. NW's proof also assumes `‖∇f (x k)‖ ≥ γ` only
-for large `k` (5.64) but uses it for all `j ≤ k` in (5.68); here the first terms enter through a
-constant. Gradients are assumed nonzero: Algorithm 5.4 stops at a stationary point.
+without a bounded level set, and without any relation between `c₁` and `c₂` (the existence of strong
+Wolfe steps needs `c₁ ≤ c₂` and `c₁ < 1`, `ConvexAnalysis.exists_strongWolfeConditions`). Besides
+Zoutendijk's theorem, NW's proof uses the bounded level set for the bound `‖∇f‖ ≤ γ̄` (5.59) in
+(5.68); the factor `‖∇f (x k)‖⁴` of (5.67) cancels against the Zoutendijk sum (5.65) instead, so
+that the terms of the Zoutendijk sum are at least `δ² / (c₃ ∑_{j ≤ k} ‖∇f (x j)‖⁻²)`. NW's proof
+also assumes `‖∇f (x k)‖ ≥ γ` only for large `k` (5.64) but uses it for all `j ≤ k` in (5.68), and
+counts `k` instead of `k + 1` terms there; here the first terms enter through a constant. Algorithm
+5.4 stops at a stationary point; here a vanishing gradient makes the direction vanish, the run stays
+at the stationary point, and the conclusion holds trivially, so no gradient needs to be nonzero.
 
 Left out: the Polak–Ribière, PR+ and Hestenes–Stiefel methods and the choices (5.49), (5.50);
 Powell's example [NW, Theorem 5.8][NW] (an existence proof that NW do not give); the global
@@ -93,15 +98,16 @@ section Descent
 variable {g p : ℕ → H} {β : ℕ → ℝ} {c₂ : ℝ}
 
 /-- **The angle bounds of the Fletcher–Reeves method** [NW, Lemma 5.6, (5.53)][NW], for every
-parameter `|β (k + 1)| ≤ β^FR (k + 1) = ‖g (k + 1)‖² / ‖g k‖²` ([NW, Exercise 5.12][NW]) and every
-`0 ≤ c₂ < 1`: if `p 0 = -g 0`, `p (k + 1) = -g (k + 1) + β (k + 1) p k` and the steps satisfy the
-second strong Wolfe condition `|⟪g (k + 1), p k⟫| ≤ c₂ |⟪g k, p k⟫|` (5.43b), then
+parameter `|β (k + 1)| ≤ β^FR (k + 1) = ‖g (k + 1)‖² / ‖g k‖²` ([NW, Exercise 5.12][NW]), stated
+without the denominator as `|β (k + 1)| ‖g k‖² ≤ ‖g (k + 1)‖²`, and every `0 ≤ c₂ < 1`: if
+`p 0 = -g 0`, `p (k + 1) = -g (k + 1) + β (k + 1) p k` and the steps satisfy the second strong Wolfe
+condition `|⟪g (k + 1), p k⟫| ≤ c₂ |⟪g k, p k⟫|` (5.43b), then
 `-‖g k‖² ≤ (1 - c₂) ⟪g k, p k⟫ ≤ (2 c₂ - 1) ‖g k‖²`, which is (5.53) multiplied by
-`(1 - c₂) ‖g k‖²`. Here `g k` stands for the gradient at the `k`-th iterate; no gradient needs to
-be nonzero. -/
+`(1 - c₂) ‖g k‖²`. Here `g k` stands for the gradient at the `k`-th iterate; no gradient needs to be
+nonzero. -/
 theorem nonlinearCG_inner_bounds (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 : p 0 = -g 0)
     (hp : ∀ k, p (k + 1) = -g (k + 1) + β (k + 1) • p k)
-    (hβ : ∀ k, |β (k + 1)| ≤ ‖g (k + 1)‖ ^ 2 / ‖g k‖ ^ 2)
+    (hβ : ∀ k, |β (k + 1)| * ‖g k‖ ^ 2 ≤ ‖g (k + 1)‖ ^ 2)
     (hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ|) (k : ℕ) :
     -‖g k‖ ^ 2 ≤ (1 - c₂) * ⟪g k, p k⟫_ℝ ∧ (1 - c₂) * ⟪g k, p k⟫_ℝ ≤ (2 * c₂ - 1) * ‖g k‖ ^ 2 := by
   induction k with
@@ -119,10 +125,7 @@ theorem nonlinearCG_inner_bounds (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 :
     have ht : (1 - c₂) * |t| ≤ G := by
       rcases abs_cases t with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> nlinarith [ih.1, ih.2]
     -- `|β| G ≤ G'`
-    have hβG : |β (k + 1)| * G ≤ G' := by
-      rcases eq_or_lt_of_le hG with h0 | h0
-      · rw [← h0, mul_zero]; exact hG'
-      · exact (le_div_iff₀ h0).1 (hβ k)
+    have hβG : |β (k + 1)| * G ≤ G' := hβ k
     -- `(1 - c₂) |β s| ≤ c₂ G'`
     have hβs : (1 - c₂) * |β (k + 1) * s| ≤ c₂ * G' := by
       rw [abs_mul]
@@ -143,12 +146,35 @@ theorem nonlinearCG_inner_bounds (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 :
       rw [abs_mul, abs_of_pos (by linarith : (0 : ℝ) < 1 - c₂)]; exact hβs)
     constructor <;> nlinarith [hab.1, hab.2]
 
+/-- Under the hypotheses of `ConvexAnalysis.nonlinearCG_inner_bounds`,
+`(1 - c₂) |⟪g k, p k⟫| ≤ ‖g k‖²`. -/
+theorem nonlinearCG_abs_inner_le (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 : p 0 = -g 0)
+    (hp : ∀ k, p (k + 1) = -g (k + 1) + β (k + 1) • p k)
+    (hβ : ∀ k, |β (k + 1)| * ‖g k‖ ^ 2 ≤ ‖g (k + 1)‖ ^ 2)
+    (hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ|) (k : ℕ) :
+    (1 - c₂) * |⟪g k, p k⟫_ℝ| ≤ ‖g k‖ ^ 2 := by
+  have hb := nonlinearCG_inner_bounds hc₂ hc₂' hp0 hp hβ hcurv k
+  rcases abs_cases ⟪g k, p k⟫_ℝ with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> nlinarith [hb.1, hb.2]
+
+/-- **The bound (5.66)**: under the hypotheses of `ConvexAnalysis.nonlinearCG_inner_bounds`,
+`(1 - c₂) |⟪g (k + 1), p k⟫| ≤ c₂ ‖g k‖²`. -/
+theorem nonlinearCG_abs_inner_succ_le (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 : p 0 = -g 0)
+    (hp : ∀ k, p (k + 1) = -g (k + 1) + β (k + 1) • p k)
+    (hβ : ∀ k, |β (k + 1)| * ‖g k‖ ^ 2 ≤ ‖g (k + 1)‖ ^ 2)
+    (hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ|) (k : ℕ) :
+    (1 - c₂) * |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * ‖g k‖ ^ 2 := by
+  have ht := nonlinearCG_abs_inner_le hc₂ hc₂' hp0 hp hβ hcurv k
+  calc (1 - c₂) * |⟪g (k + 1), p k⟫_ℝ| ≤ (1 - c₂) * (c₂ * |⟪g k, p k⟫_ℝ|) :=
+        mul_le_mul_of_nonneg_left (hcurv k) (by linarith)
+    _ = c₂ * ((1 - c₂) * |⟪g k, p k⟫_ℝ|) := by ring
+    _ ≤ c₂ * ‖g k‖ ^ 2 := mul_le_mul_of_nonneg_left ht hc₂
+
 /-- **The Fletcher–Reeves directions are descent directions** [NW, Lemma 5.6][NW]: under the
 hypotheses of `ConvexAnalysis.nonlinearCG_inner_bounds` with `c₂ < 1/2`, `⟪g k, p k⟫ < 0`
 whenever `g k ≠ 0`. -/
 theorem nonlinearCG_inner_neg (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1 / 2) (hp0 : p 0 = -g 0)
     (hp : ∀ k, p (k + 1) = -g (k + 1) + β (k + 1) • p k)
-    (hβ : ∀ k, |β (k + 1)| ≤ ‖g (k + 1)‖ ^ 2 / ‖g k‖ ^ 2)
+    (hβ : ∀ k, |β (k + 1)| * ‖g k‖ ^ 2 ≤ ‖g (k + 1)‖ ^ 2)
     (hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ|) {k : ℕ} (hg : g k ≠ 0) :
     ⟪g k, p k⟫_ℝ < 0 := by
   have h := (nonlinearCG_inner_bounds hc₂ (by linarith) hp0 hp hβ hcurv k).2
@@ -194,7 +220,7 @@ theorem frequently_norm_lt_of_frequently_eq_neg
 `‖p k‖² ≤ c₃ ‖g k‖⁴ ∑_{j ≤ k} ‖g j‖⁻²` with `c₃ = (1 + c₂) / (1 - c₂)`. -/
 theorem nonlinearCG_norm_sq_le {g : ℕ → H} (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1) (hp0 : p 0 = -g 0)
     (hp : ∀ k, p (k + 1) = -g (k + 1) + β (k + 1) • p k)
-    (hβ : ∀ k, |β (k + 1)| ≤ ‖g (k + 1)‖ ^ 2 / ‖g k‖ ^ 2)
+    (hβ : ∀ k, |β (k + 1)| * ‖g k‖ ^ 2 ≤ ‖g (k + 1)‖ ^ 2)
     (hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ|) (hg : ∀ k, g k ≠ 0) (k : ℕ) :
     ‖p k‖ ^ 2 ≤ (1 + c₂) / (1 - c₂) * ‖g k‖ ^ 4 *
       ∑ j ∈ Finset.range (k + 1), 1 / ‖g j‖ ^ 2 := by
@@ -214,22 +240,16 @@ theorem nonlinearCG_norm_sq_le {g : ℕ → H} (hc₂ : 0 ≤ c₂) (hc₂' : c�
     set c₃ := (1 + c₂) / (1 - c₂)
     have hG : 0 < G := by have := hg k; positivity
     have hG' : 0 < G' := by have := hg (k + 1); positivity
-    have hb := nonlinearCG_inner_bounds hc₂ hc₂' hp0 hp hβ hcurv k
-    -- `(1 - c₂) |⟪g k, p k⟫| ≤ G`
-    have ht : (1 - c₂) * |⟪g k, p k⟫_ℝ| ≤ G := by
-      rcases abs_cases ⟪g k, p k⟫_ℝ with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> nlinarith [hb.1, hb.2]
-    have hβG : |β (k + 1)| * G ≤ G' := (le_div_iff₀ hG).1 (hβ k)
-    -- `2 |β| |⟪g (k + 1), p k⟫| ≤ 2 c₂ / (1 - c₂) G'`
+    have hβG : |β (k + 1)| * G ≤ G' := hβ k
+    -- `2 |β| |⟪g (k + 1), p k⟫| ≤ 2 c₂ / (1 - c₂) G'`, from (5.66)
     have hcross : (1 - c₂) * (2 * |β (k + 1)| * |⟪g (k + 1), p k⟫_ℝ|) ≤ 2 * c₂ * G' := by
-      have h1 := mul_le_mul_of_nonneg_left (hcurv k)
-        (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (abs_nonneg (β (k + 1))))
-      have h2 : 2 * |β (k + 1)| * (c₂ * |⟪g k, p k⟫_ℝ|) * (1 - c₂) ≤ 2 * c₂ * |β (k + 1)| * G := by
-        have := mul_le_mul_of_nonneg_left ht
-          (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hc₂) (abs_nonneg (β (k + 1))))
-        nlinarith
-      have h3 : 2 * c₂ * |β (k + 1)| * G ≤ 2 * c₂ * G' := by
-        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hβG (by linarith)
-      nlinarith [mul_le_mul_of_nonneg_right h1 (by linarith : (0 : ℝ) ≤ 1 - c₂)]
+      have h66 := nonlinearCG_abs_inner_succ_le hc₂ hc₂' hp0 hp hβ hcurv k
+      calc (1 - c₂) * (2 * |β (k + 1)| * |⟪g (k + 1), p k⟫_ℝ|)
+          = 2 * |β (k + 1)| * ((1 - c₂) * |⟪g (k + 1), p k⟫_ℝ|) := by ring
+        _ ≤ 2 * |β (k + 1)| * (c₂ * G) :=
+          mul_le_mul_of_nonneg_left h66 (by positivity)
+        _ = 2 * c₂ * (|β (k + 1)| * G) := by ring
+        _ ≤ 2 * c₂ * G' := mul_le_mul_of_nonneg_left hβG (by linarith)
     -- `β² ‖p k‖² ≤ c₃ G'² D`
     have hsq : β (k + 1) ^ 2 * ‖p k‖ ^ 2 ≤ c₃ * G' ^ 2 * D := by
       have hβ2 : β (k + 1) ^ 2 * G ^ 2 ≤ G' ^ 2 := by
@@ -265,27 +285,53 @@ theorem nonlinearCG_norm_sq_le {g : ℕ → H} (hc₂ : 0 ≤ c₂) (hc₂' : c�
     linarith
 
 /-- **Al-Baali's theorem** for nonlinear conjugate gradient methods with
-`|β (k + 1)| ≤ β^FR (k + 1)` [NW, Theorem 5.7][NW] (NW's remark after the proof, with (5.47);
-this covers Fletcher–Reeves, its restarted versions and the FR-PR method (5.48)): for the
-iteration `x (k + 1) = x k + α k p k`, `α k ≥ 0`, with `p 0 = -∇f (x 0)`,
-`p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k`, steps satisfying the strong Wolfe conditions
-with `0 < c₁` and `0 ≤ c₂ < 1/2`, a gradient that is `L`-Lipschitz on the level set
-`{y | f y ≤ f (x 0)}`, values bounded below along the iterates and nonzero gradients (the
-method does not stop), `liminf ‖∇f (x k)‖ = 0`: for every `ε > 0`, `‖∇f (x k)‖ < ε` for
-infinitely many `k`.
+`|β (k + 1)| ≤ β^FR (k + 1)` [NW, Theorem 5.7][NW] (NW's remark after the proof, with (5.47); this
+covers Fletcher–Reeves, its restarted versions and the FR-PR method (5.48)): for the iteration
+`x (k + 1) = x k + α k p k`, `α k ≥ 0`, with `p 0 = -∇f (x 0)`,
+`p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k`, steps satisfying the strong Wolfe conditions with
+`0 < c₁` and `0 ≤ c₂ < 1/2`, a gradient that is `L`-Lipschitz on the level set `{y | f y ≤ f (x 0)}`
+and values bounded below along the iterates, `liminf ‖∇f (x k)‖ = 0`: for every `ε > 0`,
+`‖∇f (x k)‖ < ε` for infinitely many `k`.
 
-NW assume a bounded level set and a Lipschitz gradient on a neighbourhood of it (Assumptions
-5.1), and their proof uses the bound `‖∇f‖ ≤ γ̄` of (5.59); this bound is not needed, since the
-factor `‖∇f (x k)‖⁴` of (5.67) cancels against the Zoutendijk sum (5.65). -/
+NW assume a bounded level set and a Lipschitz gradient on a neighbourhood of it (Assumptions 5.1),
+and their proof uses the bound `‖∇f‖ ≤ γ̄` of (5.59); this bound is not needed, since the factor
+`‖∇f (x k)‖⁴` of (5.67) cancels against the Zoutendijk sum (5.65). -/
 theorem nonlinearCG_frequently_norm_lt (hx : ∀ k, x (k + 1) = x k + α k • p k)
     (hα : ∀ k, 0 ≤ α k) (hp0 : p 0 = -f' (x 0))
     (hp : ∀ k, p (k + 1) = -f' (x (k + 1)) + β (k + 1) • p k)
-    (hβ : ∀ k, |β (k + 1)| ≤ ‖f' (x (k + 1))‖ ^ 2 / ‖f' (x k)‖ ^ 2)
+    (hβ : ∀ k, |β (k + 1)| * ‖f' (x k)‖ ^ 2 ≤ ‖f' (x (k + 1))‖ ^ 2)
     (hW : ∀ k, StrongWolfeConditions f f' c₁ c₂ (x k) (p k) (α k)) (hc₁ : 0 < c₁)
     (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1 / 2)
     (hL : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → ‖f' y - f' z‖ ≤ L * ‖y - z‖)
-    (hbdd : BddBelow (range fun k ↦ f (x k))) (hg : ∀ k, f' (x k) ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+    (hbdd : BddBelow (range fun k ↦ f (x k))) {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ k in atTop, ‖f' (x k)‖ < ε := by
+  by_cases hg : ∀ k, f' (x k) ≠ 0
+  swap
+  · -- the run reaches a stationary point and stays there
+    push Not at hg
+    classical
+    obtain ⟨K, hK, hmin⟩ : ∃ K, f' (x K) = 0 ∧ ∀ j < K, f' (x j) ≠ 0 :=
+      ⟨Nat.find hg, Nat.find_spec hg, fun j hj ↦ Nat.find_min hg hj⟩
+    have hpK : p K = 0 := by
+      cases K with
+      | zero => rw [hp0, hK, neg_zero]
+      | succ K =>
+        have hG : 0 < ‖f' (x K)‖ ^ 2 := by have := hmin K K.lt_succ_self; positivity
+        have hb := hβ K
+        rw [hK, norm_zero, zero_pow two_ne_zero] at hb
+        have hβ0 : β (K + 1) = 0 :=
+          abs_eq_zero.1 (le_antisymm (by nlinarith [abs_nonneg (β (K + 1))]) (abs_nonneg _))
+        rw [hp, hK, hβ0, neg_zero, zero_smul, add_zero]
+    have hstay : ∀ k, K ≤ k → f' (x k) = 0 ∧ p k = 0 := by
+      intro k hk
+      induction k, hk using Nat.le_induction with
+      | base => exact ⟨hK, hpK⟩
+      | succ k _ ih =>
+        have hx' : x (k + 1) = x k := by rw [hx, ih.2, smul_zero, add_zero]
+        refine ⟨by rw [hx', ih.1], ?_⟩
+        rw [hp, hx', ih.1, ih.2, neg_zero, smul_zero, add_zero]
+    exact (eventually_atTop.2 ⟨K, fun k hk ↦ by
+      rw [(hstay k hk).1, norm_zero]; exact hε⟩).frequently
   set g : ℕ → H := fun k ↦ f' (x k)
   have hcurv : ∀ k, |⟪g (k + 1), p k⟫_ℝ| ≤ c₂ * |⟪g k, p k⟫_ℝ| := fun k ↦ by
     have := (hW k).2
@@ -378,7 +424,7 @@ theorem nonlinearCG_frequently_norm_lt (hx : ∀ k, x (k + 1) = x k + α k • p
 /-- **Al-Baali's theorem for the Fletcher–Reeves method** [NW, Theorem 5.7][NW]: Algorithm 5.4
 (FR) with strong Wolfe steps, `0 < c₁` and `0 ≤ c₂ < 1/2`, satisfies `liminf ‖∇f (x k)‖ = 0`,
 under the hypotheses of `ConvexAnalysis.nonlinearCG_frequently_norm_lt` (no bounded level set,
-no `c₁ < c₂`). -/
+no relation between `c₁` and `c₂`). -/
 theorem fletcherReeves_frequently_norm_lt (hx : ∀ k, x (k + 1) = x k + α k • p k)
     (hα : ∀ k, 0 ≤ α k) (hp0 : p 0 = -f' (x 0))
     (hp : ∀ k, p (k + 1) = -f' (x (k + 1)) +
@@ -386,10 +432,15 @@ theorem fletcherReeves_frequently_norm_lt (hx : ∀ k, x (k + 1) = x k + α k �
     (hW : ∀ k, StrongWolfeConditions f f' c₁ c₂ (x k) (p k) (α k)) (hc₁ : 0 < c₁)
     (hc₂ : 0 ≤ c₂) (hc₂' : c₂ < 1 / 2)
     (hL : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → ‖f' y - f' z‖ ≤ L * ‖y - z‖)
-    (hbdd : BddBelow (range fun k ↦ f (x k))) (hg : ∀ k, f' (x k) ≠ 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ᶠ k in atTop, ‖f' (x k)‖ < ε :=
-  nonlinearCG_frequently_norm_lt (β := fun k ↦ ‖f' (x k)‖ ^ 2 / ‖f' (x (k - 1))‖ ^ 2) hx hα hp0
-    hp (fun k ↦ (abs_of_nonneg (by positivity)).le) hW hc₁ hc₂ hc₂' hL hbdd hg hε
+    (hbdd : BddBelow (range fun k ↦ f (x k))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ k in atTop, ‖f' (x k)‖ < ε := by
+  refine nonlinearCG_frequently_norm_lt (β := fun k ↦ ‖f' (x k)‖ ^ 2 / ‖f' (x (k - 1))‖ ^ 2) hx hα
+    hp0 hp (fun k ↦ ?_) hW hc₁ hc₂ hc₂' hL hbdd hε
+  change |‖f' (x (k + 1))‖ ^ 2 / ‖f' (x k)‖ ^ 2| * ‖f' (x k)‖ ^ 2 ≤ ‖f' (x (k + 1))‖ ^ 2
+  rw [abs_of_nonneg (by positivity)]
+  rcases eq_or_ne (‖f' (x k)‖ ^ 2) 0 with h0 | h0
+  · rw [h0, mul_zero]; positivity
+  · rw [div_mul_cancel₀ _ h0]
 
 end Convergence
 
