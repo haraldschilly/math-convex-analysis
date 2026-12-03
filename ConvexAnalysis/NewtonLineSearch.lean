@@ -27,6 +27,9 @@ Newton's method with Hessian modification.
   iterates from the ball stay there (`ConvexAnalysis.newtonSeq_mem_closedBall_and_isInvertible`)
   and converge to `x⋆` with `‖x (k + 1) - x⋆‖ ≤ β L ‖x k - x⋆‖²` (NW's (3.33)), in any real Banach
   space.
+* `ConvexAnalysis.exists_forall_newtonSeq_quadratic`: **local quadratic convergence of Newton's
+  method for equations** `F x = 0` [NW, Theorem 11.2][NW] with a Lipschitz derivative, in a
+  Banach space.
 * `ConvexAnalysis.norm_apply_newtonSeq_succ_le`: **the gradients converge quadratically**
   [NW, Theorem 3.5 (iii)][NW], `‖f' (x (k + 1))‖ ≤ 2 L β² ‖f' (x k)‖²`.
 * `ConvexAnalysis.eventually_armijoCondition_one`, `ConvexAnalysis.eventually_wolfeConditions_one`,
@@ -105,7 +108,7 @@ Chapter 3, with matrices on `EuclideanSpace ℝ (Fin n)`; nothing is adapted fro
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Sections
   3.2–3.4 ((3.19), (3.20), (3.30), (3.33), (3.35), (3.36), (3.39), Theorems 3.5, 3.6 and 3.8,
-  Algorithm 3.2).
+  Algorithm 3.2), and Theorem 11.2.
 * [W. Sun, Y.-X. Yuan, *Optimization Theory and Methods: Nonlinear Programming*][SunYuan2006],
   Springer, 2006, Chapter 3.
 * [J. E. Dennis, J. J. Moré, *A characterization of superlinear convergence and its application
@@ -250,6 +253,46 @@ theorem norm_apply_newtonSeq_succ_le (k : ℕ) :
     _ = 2 * L * β ^ 2 * ‖f' y‖ ^ 2 := by ring
 
 end Hyp
+
+/-- **Local quadratic convergence of Newton's method** for a system of equations `F x = 0` in a
+Banach space ([NW, Theorem 11.2][NW] with a Lipschitz derivative, the rate (11.9)): if
+`F x⋆ = 0`, `F` has the derivative `A x` within `closedBall x⋆ r` at its points, `A` is
+`L`-Lipschitz there and `A x⋆` is invertible, there are `0 < ρ ≤ r` and `C` such that from every
+`x₀ ∈ closedBall x⋆ ρ` the Newton iterates stay in that ball, are defined (`A (x k)` invertible),
+converge to `x⋆`, and satisfy `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖²`. NW assume `F` continuously
+differentiable on an open convex set and, for (11.9), Lipschitz continuously differentiable near
+`x⋆`; a corollary of `ConvexAnalysis.norm_newtonSeq_succ_sub_le_mul_sq`. -/
+theorem exists_forall_newtonSeq_quadratic {r : ℝ} (hr : 0 < r) (hfs : f' xs = 0)
+    (hA : (A xs).IsInvertible)
+    (hf : ∀ x ∈ closedBall xs r, HasFDerivWithinAt f' (A x) (closedBall xs r) x)
+    (hL : ∀ x ∈ closedBall xs r, ∀ y ∈ closedBall xs r, ‖A x - A y‖ ≤ L * ‖x - y‖) :
+    ∃ ρ > 0, ρ ≤ r ∧ ∃ C, ∀ x₀ ∈ closedBall xs ρ, Tendsto (newtonSeq f' A x₀) atTop (𝓝 xs) ∧
+      ∀ k, newtonSeq f' A x₀ k ∈ closedBall xs ρ ∧ (A (newtonSeq f' A x₀ k)).IsInvertible ∧
+        ‖newtonSeq f' A x₀ (k + 1) - xs‖ ≤ C * ‖newtonSeq f' A x₀ k - xs‖ ^ 2 := by
+  set β := ‖(A xs).inverse‖
+  set L' := max L 0
+  have hβ0 : 0 ≤ β := norm_nonneg _
+  have hL'0 : 0 ≤ L' := le_max_right _ _
+  set ρ := min r (1 / (2 * (β * L' + 1))) with hρdef
+  have hρ0 : 0 < ρ := lt_min hr (by positivity)
+  have hρr : closedBall xs ρ ⊆ closedBall xs r := closedBall_subset_closedBall (min_le_left _ _)
+  have hρ : β * L' * ρ ≤ 1 / 2 := by
+    have h1 : ρ ≤ 1 / (2 * (β * L' + 1)) := min_le_right _ _
+    have h2 : 0 ≤ β * L' := mul_nonneg hβ0 hL'0
+    calc β * L' * ρ ≤ β * L' * (1 / (2 * (β * L' + 1))) := mul_le_mul_of_nonneg_left h1 h2
+      _ ≤ 1 / 2 := by
+        rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
+        nlinarith
+  have hf' : ∀ x ∈ closedBall xs ρ, HasFDerivWithinAt f' (A x) (closedBall xs ρ) x :=
+    fun x hx ↦ (hf x (hρr hx)).mono hρr
+  have hL' : ∀ x ∈ closedBall xs ρ, ∀ y ∈ closedBall xs ρ, ‖A x - A y‖ ≤ L' * ‖x - y‖ :=
+    fun x hx y hy ↦ (hL x (hρr hx) y (hρr hy)).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  refine ⟨ρ, hρ0, min_le_left _ _, β * L', fun x₀ hx₀ ↦ ⟨?_, fun k ↦ ⟨?_, ?_, ?_⟩⟩⟩
+  · exact tendsto_newtonSeq_of_mul_le_half hfs hA le_rfl hL'0 hf' hL' hρ hx₀
+  · exact (newtonSeq_mem_closedBall_and_isInvertible hfs hA le_rfl hL'0 hf' hL' hρ hx₀ k).1
+  · exact (newtonSeq_mem_closedBall_and_isInvertible hfs hA le_rfl hL'0 hf' hL' hρ hx₀ k).2
+  · exact norm_newtonSeq_succ_sub_le_mul_sq hfs hA le_rfl hL'0 hf' hL' hρ hx₀ k
 
 end Newton
 

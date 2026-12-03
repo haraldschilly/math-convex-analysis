@@ -327,8 +327,10 @@ infeasible simplices), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_in
 `Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SQP` (for [NW, Example 12.1]:
 `IsKKTPoint.sqp_quadratic`; an SQP step at the infeasible point `(-2, -2)`:
 `isMinOn_quadraticModel_of_kktMatrix`, `sqp_hasDerivAt_l1Penalty`,
-`inner_sub_mul_sum_abs_neg_of_kktMatrix`; a quasi-Newton SQP run with `B k = 2` for `min x² / 2`
-subject to `x = 0`: `isInvertible_kktMatrix`, `sqp_isLittleO_sub_iff_nullSpaceProj`),
+`inner_sub_mul_sum_abs_neg_of_kktMatrix`; a quasi-Newton SQP run on `ℝ²` for `min ‖y‖² / 2`
+subject to `y₁ = 0` with `B k = [[1, 1], [1, 1 + 1/(k + 1)]]` and iterates `(0, 1/(k + 1)!)`, where
+the projected Dennis–Moré condition holds and the unprojected one fails: `isInvertible_kktMatrix`,
+`sqp_isLittleO_sub_iff_nullSpaceProj`),
 `StochasticGradient` (SGD on `x²` on
 `ℝ` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` on the
 product of fair coins, with their natural filtration, from `x 0 = 1`: unbiasedness through
@@ -8110,49 +8112,168 @@ example : IsMinOn (quadraticModel 0 nwOne (ContinuousLinearMap.id ℝ ℝ²))
   isMinOn_quadraticModel_of_kktMatrix (fun _ _ ↦ rfl)
     (fun w _ ↦ by simp) nwCircle_sqpStep
 
-/-- The iterates `1, 0, 0, …` of a quasi-Newton SQP run with `B k = 2` for `min x² / 2` subject to
-`x = 0` on `ℝ`, with multipliers `0, -1, 0, 0, …`. -/
-def qnX : ℕ → ℝ := fun k ↦ if k = 0 then 1 else 0
+/-- `e₀ = (1, 0)`. -/
+def pdmE0 : ℝ² := EuclideanSpace.single 0 1
 
-/-- The multipliers of the run. -/
-def qnLam : ℕ → Unit → ℝ := fun k _ ↦ if k = 1 then -1 else 0
+/-- `e₁ = (0, 1)`. -/
+def pdmE1 : ℝ² := EuclideanSpace.single 1 1
 
-/-- The run satisfies (18.9) with `B k = 2`. -/
-theorem qn_step (k : ℕ) :
-    kktMatrix ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (fun _ : Unit ↦ (1 : ℝ))
-      (qnX (k + 1) - qnX k, qnLam (k + 1)) = (-qnX k, fun _ ↦ -qnX k) := by
-  rw [kktMatrix_apply]
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · refine Prod.ext ?_ (funext fun _ ↦ ?_)
-    · norm_num [qnX, qnLam]
-    · simp [qnX]
-  · have h1 : k ≠ 0 := hk.ne'
-    refine Prod.ext ?_ (funext fun _ ↦ ?_) <;> simp [qnX, qnLam, h1]
+/-- `⟪e₀, e₀⟫ = 1`. -/
+theorem inner_pdmE0_pdmE0 : ⟪pdmE0, pdmE0⟫_ℝ = 1 := by simp [pdmE0]
 
-/-- [NW, Theorem 18.5] on `ℝ` with one constraint: the run converges superlinearly, so the
-projected Dennis–Moré condition holds (here `P k = 0`, as the null space is `{0}`). The KKT matrix
-`[[1, -1], [1, 0]]` is invertible by LICQ ([NW, Lemma 16.1]). -/
-example : (fun k ↦ nullSpaceProj (fun _ : Unit ↦ (1 : ℝ))
-    (((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ - ContinuousLinearMap.id ℝ ℝ) (qnX (k + 1) - qnX k)))
-      =o[atTop] fun k ↦ qnX (k + 1) - qnX k := by
-  have hinner : innerSL ℝ (1 : ℝ) = ContinuousLinearMap.id ℝ ℝ := by
-    ext; simp
-  have hK : (kktMatrix (ContinuousLinearMap.id ℝ ℝ) fun _ : Unit ↦ (1 : ℝ)).IsInvertible :=
-    isInvertible_kktMatrix (linearIndependent_unique_iff.2 one_ne_zero) fun w hw hw0 ↦
-      absurd (by simpa using hw ()) hw0
-  refine (sqp_isLittleO_sub_iff_nullSpaceProj (f' := id) (c := fun _ y ↦ y) (lams := 0)
-    (lam := qnLam) (xs := 0)
+/-- `⟪e₀, e₁⟫ = 0`. -/
+theorem inner_pdmE0_pdmE1 : ⟪pdmE0, pdmE1⟫_ℝ = 0 := by
+  simp [pdmE0, pdmE1, EuclideanSpace.inner_single_left]
+
+/-- `⟪e₁, e₀⟫ = 0`. -/
+theorem inner_pdmE1_pdmE0 : ⟪pdmE1, pdmE0⟫_ℝ = 0 := by
+  simp [pdmE0, pdmE1, EuclideanSpace.inner_single_left]
+
+/-- `⟪e₁, e₁⟫ = 1`. -/
+theorem inner_pdmE1_pdmE1 : ⟪pdmE1, pdmE1⟫_ℝ = 1 := by simp [pdmE1]
+
+/-- `‖e₀‖ = 1`. -/
+theorem norm_pdmE0 : ‖pdmE0‖ = 1 := by simp [pdmE0]
+
+/-- `‖e₁‖ = 1`. -/
+theorem norm_pdmE1 : ‖pdmE1‖ = 1 := by simp [pdmE1]
+
+/-- The second coordinates `y k = 1 / (k + 1)!` of the iterates. -/
+noncomputable def pdmY (k : ℕ) : ℝ := ((k + 1).factorial : ℝ)⁻¹
+
+/-- `y k > 0`. -/
+theorem pdmY_pos (k : ℕ) : 0 < pdmY k := by
+  unfold pdmY
+  positivity
+
+/-- `y (k + 1) = y k / (k + 2)`. -/
+theorem pdmY_succ (k : ℕ) : pdmY (k + 1) = pdmY k / (k + 2) := by
+  simp only [pdmY, Nat.factorial_succ (k + 1)]
+  push_cast
+  field_simp
+  ring
+
+/-- `y k → 0`. -/
+theorem tendsto_pdmY : Tendsto pdmY atTop (𝓝 0) := by
+  refine squeeze_zero (fun k ↦ (pdmY_pos k).le) (fun k ↦ ?_)
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  rw [pdmY, one_div]
+  refine inv_anti₀ (by positivity) ?_
+  exact_mod_cast Nat.self_le_factorial (k + 1)
+
+/-- The iterates `x k = (0, 1 / (k + 1)!)`. -/
+noncomputable def pdmX (k : ℕ) : ℝ² := pdmY k • pdmE1
+
+/-- `x k → 0`. -/
+theorem tendsto_pdmX : Tendsto pdmX atTop (𝓝 0) := by
+  have := tendsto_pdmY.smul_const pdmE1
+  rw [zero_smul] at this
+  exact this
+
+/-- The multipliers, `λ (k + 1) = y (k + 1) - y k`. -/
+noncomputable def pdmLam (k : ℕ) : Unit → ℝ := fun _ ↦ pdmY k - pdmY (k - 1)
+
+/-- The quasi-Newton matrices `B k = [[1, 1], [1, 1 + 1/(k + 1)]]`. -/
+noncomputable def pdmB (k : ℕ) : ℝ² →L[ℝ] ℝ² :=
+  ContinuousLinearMap.id ℝ ℝ² + (innerSL ℝ pdmE1).smulRight pdmE0 +
+    (innerSL ℝ pdmE0).smulRight pdmE1 + ((k : ℝ) + 1)⁻¹ • (innerSL ℝ pdmE1).smulRight pdmE1
+
+/-- `B k (t e₁) = (1 + 1/(k + 1)) t e₁ + t e₀`. -/
+theorem pdmB_smul_pdmE1 (k : ℕ) (t : ℝ) :
+    pdmB k (t • pdmE1) = ((1 + ((k : ℝ) + 1)⁻¹) * t) • pdmE1 + t • pdmE0 := by
+  simp only [pdmB, add_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_apply,
+    inner_smul_right, inner_pdmE1_pdmE1, inner_pdmE0_pdmE1]
+  module
+
+/-- `(B k - I) (t e₁) = t e₀ + t / (k + 1) e₁`. -/
+theorem pdmB_sub_id_smul_pdmE1 (k : ℕ) (t : ℝ) :
+    (pdmB k - ContinuousLinearMap.id ℝ ℝ²) (t • pdmE1) =
+      t • pdmE0 + (((k : ℝ) + 1)⁻¹ * t) • pdmE1 := by
+  rw [sub_apply, pdmB_smul_pdmE1, ContinuousLinearMap.id_apply]
+  module
+
+/-- The steps `s k = (y (k + 1) - y k) e₁`. -/
+theorem pdmX_succ_sub (k : ℕ) : pdmX (k + 1) - pdmX k = (pdmY (k + 1) - pdmY k) • pdmE1 := by
+  simp [pdmX, sub_smul]
+
+/-- The steps are nonzero: the iterates never reach the solution. -/
+theorem pdmY_succ_sub_ne_zero (k : ℕ) : pdmY (k + 1) - pdmY k ≠ 0 := by
+  have : pdmY (k + 1) < pdmY k := by
+    rw [pdmY_succ]
+    exact div_lt_self (pdmY_pos k) (by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)])
+  linarith
+
+/-- The run solves (18.9) for `min ‖y‖² / 2` subject to `⟪e₀, y⟫ = 0` with `B k`. -/
+theorem pdm_step (k : ℕ) :
+    kktMatrix (pdmB k) (fun _ : Unit ↦ pdmE0) (pdmX (k + 1) - pdmX k, pdmLam (k + 1)) =
+      (-pdmX k, fun _ ↦ -⟪pdmE0, pdmX k⟫_ℝ) := by
+  have hy : (1 + ((k : ℝ) + 1)⁻¹) * (pdmY (k + 1) - pdmY k) = -pdmY k := by
+    rw [pdmY_succ]
+    field_simp
+    ring
+  rw [kktMatrix_apply, pdmX_succ_sub, pdmB_smul_pdmE1, hy]
+  refine Prod.ext ?_ (funext fun _ ↦ ?_)
+  · simp only [Finset.univ_unique, Finset.sum_singleton, pdmLam, pdmX, add_tsub_cancel_right]
+    module
+  · simp [pdmX, inner_smul_right, inner_pdmE0_pdmE1]
+
+/-- The KKT matrix `[[I, -e₀], [e₀ᵀ, 0]]` at the solution is invertible (LICQ and `∇²ₓₓL⋆ = I`). -/
+theorem pdm_isInvertible :
+    (kktMatrix (ContinuousLinearMap.id ℝ ℝ²) fun _ : Unit ↦ pdmE0).IsInvertible :=
+  isInvertible_kktMatrix (linearIndependent_unique_iff.2 (by
+      rw [← norm_ne_zero_iff, norm_pdmE0]
+      exact one_ne_zero))
+    fun w _ hw ↦ by simpa using pow_pos (norm_pos_iff.2 hw) 2
+
+/-- The projected Dennis–Moré condition (18.63) holds: `‖P k (B k - I) s k‖ ≤ ‖s k‖ / (k + 1)`. -/
+theorem pdm_projected :
+    (fun k ↦ nullSpaceProj (fun _ : Unit ↦ pdmE0)
+      ((pdmB k - ContinuousLinearMap.id ℝ ℝ²) (pdmX (k + 1) - pdmX k)))
+      =o[atTop] fun k ↦ pdmX (k + 1) - pdmX k := by
+  rw [isLittleO_iff]
+  intro ε hε
+  have hδ : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
+    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat :
+      Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝 0))
+  filter_upwards [hδ.eventually (gt_mem_nhds hε)] with k hk
+  rw [pdmX_succ_sub, pdmB_sub_id_smul_pdmE1]
+  refine (norm_nullSpaceProj_apply_le_sub _ (fun _ ↦ pdmY (k + 1) - pdmY k)).trans ?_
+  simp only [Finset.univ_unique, Finset.sum_singleton, add_sub_cancel_left, norm_smul,
+    norm_pdmE1, mul_one, Real.norm_eq_abs, abs_mul]
+  rw [abs_of_pos (by positivity : (0 : ℝ) < ((k : ℝ) + 1)⁻¹)]
+  exact mul_le_mul_of_nonneg_right hk.le (abs_nonneg _)
+
+/-- The unprojected Dennis–Moré condition fails: `‖(B k - I) s k‖ ≥ ‖s k‖`. -/
+theorem pdm_not_isLittleO :
+    ¬ (fun k ↦ (pdmB k - ContinuousLinearMap.id ℝ ℝ²) (pdmX (k + 1) - pdmX k))
+      =o[atTop] fun k ↦ pdmX (k + 1) - pdmX k := by
+  intro h
+  obtain ⟨k, hk⟩ := (h.def (by norm_num : (0 : ℝ) < 1 / 2)).exists
+  rw [pdmX_succ_sub, pdmB_sub_id_smul_pdmE1] at hk
+  have h1 := abs_real_inner_le_norm pdmE0
+    ((pdmY (k + 1) - pdmY k) • pdmE0 + (((k : ℝ) + 1)⁻¹ * (pdmY (k + 1) - pdmY k)) • pdmE1)
+  simp only [inner_add_right, inner_smul_right, inner_pdmE0_pdmE0, inner_pdmE0_pdmE1, mul_zero,
+    add_zero, mul_one, norm_pdmE0, one_mul] at h1
+  rw [norm_smul, norm_pdmE1, mul_one, Real.norm_eq_abs] at hk
+  have := abs_pos.2 (pdmY_succ_sub_ne_zero k)
+  linarith
+
+/-- [NW, Theorem 18.5] for a quasi-Newton SQP run on `ℝ²`: `min ‖y‖² / 2` subject to `y₁ = 0`
+(`x⋆ = 0`, `λ⋆ = 0`, `∇²ₓₓL⋆ = I`) with `B k = [[1, 1], [1, 1 + 1/(k + 1)]]` from `x 0 = (0, 1)`.
+The iterates `(0, 1/(k + 1)!)` never reach `0` (`pdmY_succ_sub_ne_zero`); the projected
+Dennis–Moré condition (18.63) holds, so they converge superlinearly by the sufficiency direction,
+while the unprojected condition `(B k - I) s k = o(s k)` fails (`pdm_not_isLittleO`). -/
+example : (fun k ↦ pdmX (k + 1) - 0) =o[atTop] fun k ↦ pdmX k - 0 :=
+  (sqp_isLittleO_sub_iff_nullSpaceProj (f' := fun y ↦ y) (c := fun _ y ↦ ⟪pdmE0, y⟫_ℝ)
+    (c' := fun _ _ ↦ pdmE0) (lams := 0) (lam := pdmLam) (B := pdmB)
     (by
-      convert hasStrictFDerivAt_id (𝕜 := ℝ) (0 : ℝ) using 1
+      convert hasFDerivAt_id (𝕜 := ℝ) (0 : ℝ²) using 1
       funext y
       simp)
-    (fun _ ↦ by rw [hinner]; exact hasStrictFDerivAt_id 0)
-    (fun _ ↦ continuousAt_const) (by simp) (fun _ ↦ rfl)
-    (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ by simp [qnX]; omega)
-    (fun k ↦ by simpa using qn_step k) hK).1 ?_
-  have : (fun k ↦ qnX (k + 1) - 0) = fun _ ↦ 0 := funext fun k ↦ by simp [qnX]
-  rw [this]
-  exact isLittleO_zero _ _
+    (fun _ ↦ (innerSL ℝ pdmE0).hasFDerivAt) (fun _ ↦ continuousAt_const) (by simp)
+    (fun _ ↦ by simp) tendsto_pdmX pdm_step
+    pdm_isInvertible).2 pdm_projected
 
 end SQP
 

@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.PenaltyMethods
+public import ConvexAnalysis.AugmentedLagrangian
 public import ConvexAnalysis.NewtonLineSearch
 public import ConvexAnalysis.TrustRegion
 public import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -42,21 +42,22 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   under the conditions of Lemma 16.1 [NW, Theorem 16.2][NW].
 * `ConvexAnalysis.hasFDerivAt_kktMap`, `ConvexAnalysis.kktJacobian_apply_sub_eq_neg_iff`: the
   derivative of the KKT map is the KKT matrix, and Newton's step on `F = 0` is the SQP step.
-* `ConvexAnalysis.exists_forall_newtonSeq_quadratic`: local quadratic convergence of Newton's
-  method for `F z = 0` with an invertible and Lipschitz derivative, in Banach spaces (the form of
-  [NW, Theorem 11.2][NW] that Theorem 18.4 uses).
-* `ConvexAnalysis.sqp_quadratic`, `ConvexAnalysis.kktMap_newtonSeq_quadratic`,
-  `ConvexAnalysis.IsKKTPoint.sqp_quadratic`: **local quadratic convergence of the local SQP
-  method** (Algorithm 18.1) [NW, Theorem 18.4][NW], for a nonsingular KKT matrix, and under
-  Assumptions 18.2 in the notions of `ConvexAnalysis.NonlinearProgramming`.
+* `ConvexAnalysis.sqp_quadratic`, `ConvexAnalysis.kktMap_newtonSeq_quadratic`: **local
+  quadratic convergence of the Newton–KKT iteration** (18.9) (Algorithm 18.1 with the subproblem
+  replaced by its first-order conditions) [NW, Theorem 18.4][NW] at a KKT point with a
+  nonsingular KKT matrix; `ConvexAnalysis.IsKKTPoint.sqp_quadratic`: under Assumptions 18.2, in
+  the notions of `ConvexAnalysis.NonlinearProgramming`, with each step the unique solution of the
+  quadratic program (18.7).
 * `ConvexAnalysis.sqp_hasDerivAt_l1Penalty`: **the directional derivative of the `ℓ₁` merit
   function along the SQP step** (18.29) and the bound (18.30) [NW, Theorem 18.2][NW];
   `ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix`: descent for positive definite `B` and
   `μ ≥ ‖λ‖∞`; `ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`: descent at
-  feasible points for a positive definite reduced Hessian.
+  feasible points for a positive definite reduced Hessian;
+  `ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg`: descent for a positive definite reduced
+  Hessian when `μ - ‖λ‖∞` exceeds a multiple of `‖c‖₁`.
 * `ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian`: **NW's remark after Theorem 18.2
-  is false as stated**: a positive definite reduced Hessian and `μ > ‖λ_{k+1}‖∞` do not make the
-  SQP step a descent direction for `φ₁`.
+  is false as literally stated**: a positive definite reduced Hessian and `μ > ‖λ_{k+1}‖∞` do not
+  make the SQP step a descent direction for `φ₁`, also under LICQ and for symmetric `B`.
 * `ConvexAnalysis.sqp_isLittleO_sub_iff_nullSpaceProj`: **the projected Dennis–Moré
   characterization** of superlinear convergence of quasi-Newton SQP [NW, Theorem 18.5][NW]
   ([BoggsTolleWang1982]); `ConvexAnalysis.sqp_isLittleO_sub_iff_exists`: the form with
@@ -74,22 +75,24 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   `∇²ₓₓL(x, λ) = Hf x - ∑ i, λ i • Hc i x`, and
   `ConvexAnalysis.fderiv_fderiv_nlpLagrangian_apply_eq` identifies it with the form
   `fderiv ℝ (fderiv ℝ L) x w w` of the second-order conditions.
-* Nonsingularity of the KKT matrix is proved in finite dimension (injective endomorphisms are
-  bijective); in infinite dimension it would need coercivity on the null space. Theorems 18.4 and
-  18.5 are stated with the invertibility of the KKT matrix at `(x⋆, λ⋆)` as hypothesis, in any
-  (complete) real inner product space. LICQ is necessary for it, the second-order sufficient
-  conditions are not: Newton's method on the KKT system converges quadratically to every KKT point
-  with a nonsingular KKT matrix, also to constrained local maximizers. NW assume Assumptions 18.2:
-  a local solution, `f` and `c` twice differentiable with Lipschitz second derivatives, LICQ and
-  the second-order sufficient conditions. The local solution is redundant
-  (`ConvexAnalysis.IsKKTPoint.eventually_lt`).
-* Theorem 18.4 is derived, as NW say, from Newton's method for equations; NW cite their Theorem
-  11.2, which is not yet in the library. `ConvexAnalysis.exists_forall_newtonSeq_quadratic`
-  derives the needed form from `ConvexAnalysis.norm_newtonSeq_succ_sub_le_mul_sq` (the proof of
-  [NW, Theorem 3.5][NW], in Banach spaces), and `ConvexAnalysis.exists_lipschitz_kktJacobian`
-  gives the Lipschitz Jacobian from Assumption 18.2 (a). A run of Algorithm 18.1 is any pair of
-  sequences whose steps and multipliers solve (18.9) with the exact Hessian; every run from near
-  `(x⋆, λ⋆)` is the sequence of Newton iterates.
+* Nonsingularity of the KKT matrix is proved in finite dimension (`ProperSpace`; injective
+  endomorphisms are bijective); in infinite dimension it would need coercivity on the null space.
+* Theorem 18.4 is derived, as NW say, from Newton's method for equations, their Theorem 11.2,
+  in the form `ConvexAnalysis.exists_forall_newtonSeq_quadratic` (`NewtonLineSearch.lean`), with
+  the Lipschitz Jacobian from Assumption 18.2 (a) (`ConvexAnalysis.exists_lipschitz_kktJacobian`).
+  `ConvexAnalysis.sqp_quadratic` treats the Newton–KKT iteration: a run is any pair of sequences
+  whose steps and multipliers solve (18.9) with the exact Hessian, and every run from near
+  `(x⋆, λ⋆)` is the sequence of Newton iterates. Here only a nonsingular KKT matrix at
+  `(x⋆, λ⋆)` is needed (LICQ is necessary for it, the second-order conditions are not), so the
+  iteration also converges to constrained local maximizers; this is the textbook Newton argument.
+  Algorithm 18.1 as stated solves the quadratic program (18.7), which has a minimizer only if the
+  reduced Hessian is positive semidefinite; for a nonsingular KKT matrix this holds near
+  `(x⋆, λ⋆)` iff the second-order sufficient conditions hold, so for the algorithm with (18.7)
+  NW's assumptions are the right ones. `ConvexAnalysis.IsKKTPoint.sqp_quadratic` proves, under
+  them, that each step is the unique solution of (18.7): the Hessians are symmetric (Schwarz,
+  `ConvexAnalysis.isSymmetric_of_hasGradientAt`) and the reduced Hessian stays positive definite
+  near `(x⋆, λ⋆)` (`ConvexAnalysis.eventually_forall_inner_pos`, from Finsler's lemma). NW's
+  assumption of a local solution is redundant (`ConvexAnalysis.IsKKTPoint.eventually_lt`).
 * The subproblem (18.7) uses the model `ConvexAnalysis.quadraticModel` of the trust-region
   methods, with symmetric `B`; the converse direction (a local solution of the subproblem solves
   (18.9)) is the KKT theorem for affine constraints,
@@ -98,35 +101,48 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   `t ↦ φ₁(x + t p; μ)` at `0`; only differentiability of `f` and the `c i` at `x` is used (NW's
   proof bounds second derivatives), and the bound (18.30) holds for any `B` in (18.9). NW remark
   after the theorem that `p k` is a descent direction if `∇²ₓₓL k` is positive definite and
-  `μ > ‖λ_{k+1}‖∞` (18.32), and that "a more detailed analysis shows that this assumption on
-  `∇²ₓₓL k` can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive
-  definite". Together with (18.32) the relaxation is false
-  (`ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian`, on `ℝ²` with a two-dimensional
-  problem and a nontrivial null space): the range-space component of `p k` can carry negative
-  curvature larger than `(μ - ‖λ_{k+1}‖∞) ‖c k‖₁`. It holds at feasible iterates and, with `μ`
-  depending on the iterate, as in NW's (18.33).
+  `μ > ‖λ_{k+1}‖∞` (18.32), and add in parentheses that "a more detailed analysis shows that this
+  assumption on `∇²ₓₓL k` can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to
+  be positive definite". Read literally, together with (18.32), this is false
+  (`ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian`, on `ℝ²` with a nontrivial null
+  space, under LICQ and with symmetric `B`): the range-space component of `p k` can carry
+  negative curvature larger than `(μ - ‖λ_{k+1}‖∞) ‖c k‖₁`, at points arbitrarily close to the
+  solution when the margin is small. The true statement, presumably NW's "more detailed
+  analysis": with `⟪B w, w⟫ ≥ m ‖w‖²` on the null space and `‖B‖ ≤ β`, splitting
+  `p = p_Z + p_Y` gives `‖p_Y‖ ≤ κ ‖c‖₁` and `-⟪B p, p⟫ ≤ (β² / m + β) κ² ‖c‖₁²`, so `p k` is a
+  descent direction once `μ - ‖λ_{k+1}‖∞ > K ‖c k‖₁`
+  (`ConvexAnalysis.exists_inner_sub_mul_sum_abs_le`,
+  `ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg`); a fixed margin suffices near feasibility,
+  and at feasible iterates no margin is needed.
 * Theorem 18.5: NW state it without proof and attribute it to Boggs, Tolle and Wang. The proof
-  here: by (18.9), `(B k - ∇²ₓₓL⋆) s k = -∇ₓL(x (k + 1), λ⋆) + o(‖s k‖) + A kᵀ (λ (k + 1) - λ⋆)`,
-  and `c (x (k + 1)) = o(‖s k‖)`; the KKT matrices `[[∇²ₓₓL⋆, -A kᵀ], [A k, 0]]` are uniformly
-  invertible near `x⋆` (`ConvexAnalysis.exists_eventually_norm_le_of_tendsto`), which turns the
-  projected condition into `x (k + 1) - x⋆ = o(‖s k‖)`, that is, superlinear convergence. The
-  matrices `B k` need not be bounded, and only strict differentiability of `∇ₓL(·, λ⋆)` and of
-  the `c i` at `x⋆`, continuity of the `∇c i` at `x⋆` and the nonsingular KKT matrix are used
-  (NW: Assumptions 18.2). `‖P k v‖` is the distance from `v` to the span of the `∇c i (x k)`
-  (`ConvexAnalysis.norm_nullSpaceProj_apply_le_sub`,
-  `ConvexAnalysis.exists_sum_eq_sub_nullSpaceProj`), which gives the equivalence of (18.63)
-  with the form with multipliers.
+  here expands around `x⋆` with `e k = x k - x⋆`, `s k = x (k + 1) - x k` and
+  `G = ∇ₓL(·, λ⋆)`: the first row of (18.9) gives
+  `(B k - ∇²ₓₓL⋆) s k - A kᵀ (λ (k + 1) - λ⋆) = -(G (x k) - ∇²ₓₓL⋆ e k) - ∇²ₓₓL⋆ e (k + 1)`, the
+  second `⟪∇c i (x k), e (k + 1)⟫ = o(‖e k‖)`. Necessity needs only `G (x k) - ∇²ₓₓL⋆ e k =
+  o(‖e k‖)` and `e k = O(‖s k‖)`; for sufficiency the KKT matrices
+  `[[∇²ₓₓL⋆, -A kᵀ], [A k, 0]]` are uniformly invertible near `x⋆`
+  (`ConvexAnalysis.exists_eventually_norm_le_of_tendsto`), which gives
+  `e (k + 1) = o(‖e (k + 1)‖ + ‖e k‖)`, that is, superlinear convergence. NW assume Assumptions
+  18.2; here `G` and the `c i` are only differentiable at `x⋆` (no second-order conditions, no
+  Lipschitz second derivatives), the vectors `c' i (x k)` in the iteration need only be
+  continuous at `x⋆` (an approximate Jacobian), the multipliers `λ k` do not enter the step, the
+  `B k` need not be bounded, and `H` is any real inner product space. `‖P k v‖` is the distance
+  from `v` to the span of the `∇c i (x k)` (`ConvexAnalysis.norm_nullSpaceProj_apply_le_sub`,
+  `ConvexAnalysis.exists_sum_eq_sub_nullSpaceProj`), which gives the equivalence of (18.63) with
+  the form with multipliers.
 * Left out: Theorem 18.1 (Robinson's active set identification for the inequality-constrained
   subproblem (18.11), which needs the inequality-constrained QP near `x⋆`: continuity of the
   solution of the active-set KKT system, strict complementarity to keep the multipliers positive,
   and uniform positive definiteness on nearby null spaces; a package of its own); Theorem 18.3
   (global convergence of line search SQP with the `ℓ₁` merit function, stated by NW without
   proof, from Powell, with the model `q_μ` of (18.49) and assumptions on the subproblems along
-  the run); Theorem 18.6 (BFGS SQP, without proof in NW,
-  with the damped BFGS update of Procedure 18.2) and Theorem 18.7 (two-step superlinear
-  convergence of reduced-Hessian methods, without proof in NW); the practical algorithms of
-  Sections 18.2–18.6 (line search and trust-region SQP, SLQP, second-order corrections,
-  reduced-Hessian and null-space methods).
+  the run); Theorem 18.6 (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive
+  definite `∇²ₓₓL⋆`, without proof in NW; NW print "with `r k = s k`", evidently a misprint for
+  `r k = y k`, and mention the damped update of Procedure 18.2 only afterwards, with an
+  R-superlinear rate and no theorem) and Theorem 18.7 (two-step superlinear convergence of
+  reduced-Hessian methods, without proof in NW); the practical algorithms of Sections 18.2–18.6
+  (line search and trust-region SQP, SLQP, second-order corrections, reduced-Hessian and
+  null-space methods).
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no SQP method,
   KKT matrix or merit function; no open Mathlib PR covers them (searched on 2026-12-03 for SQP,
   sequential quadratic, KKT matrix, saddle point matrix, Newton KKT, Lagrange-Newton, Dennis More,
@@ -139,8 +155,8 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Chapter 18
-  ((18.3)–(18.9), (18.27)–(18.33), (18.63), Algorithm 18.1, Assumptions 18.1, 18.2, Theorems
-  18.2, 18.4, 18.5), Lemma 16.1, Theorem 16.2, Theorem 11.2.
+  ((18.3)–(18.9), (18.16), (18.27)–(18.33), (18.63), Algorithm 18.1, Procedure 18.2,
+  Assumptions 18.1, 18.2, Theorems 18.2, 18.4–18.6), Lemma 16.1, Theorem 16.2, Theorem 11.2.
 * [P. T. Boggs, J. W. Tolle, P. Wang, *On the local convergence of quasi-Newton methods for
   constrained optimization*][BoggsTolleWang1982], SIAM J. Control Optim. 20 (1982), 161–171.
 * [W. Sun, Y.-X. Yuan, *Optimization Theory and Methods: Nonlinear Programming*][SunYuan2006],
@@ -159,53 +175,6 @@ open Set Filter Topology Metric Asymptotics
 open scoped InnerProductSpace
 
 namespace ConvexAnalysis
-
-/-! ### Local quadratic convergence of Newton's method for equations -/
-
-section LocalNewton
-
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-  {F : X → X} {F' : X → X →L[ℝ] X} {zs : X} {r L : ℝ}
-
-/-- **Local quadratic convergence of Newton's method** for a system of equations `F z = 0` in a
-Banach space (the form of [NW, Theorem 11.2][NW] with a Lipschitz derivative): if `F z⋆ = 0`, `F`
-has the derivative `F' z` on `closedBall z⋆ r`, `F'` is `L`-Lipschitz there and `F' z⋆` is
-invertible, then there are `ρ > 0` and `C` such that from every `z₀ ∈ closedBall z⋆ ρ` the Newton
-iterates stay in that ball, are defined (`F' (z k)` invertible), converge to `z⋆`, and satisfy
-`‖z (k + 1) - z⋆‖ ≤ C ‖z k - z⋆‖²`. A corollary of
-`ConvexAnalysis.norm_newtonSeq_succ_sub_le_mul_sq`. -/
-theorem exists_forall_newtonSeq_quadratic (hr : 0 < r) (hF : F zs = 0)
-    (hK : (F' zs).IsInvertible) (hd : ∀ z ∈ closedBall zs r, HasFDerivAt F (F' z) z)
-    (hL : ∀ z ∈ closedBall zs r, ∀ w ∈ closedBall zs r, ‖F' z - F' w‖ ≤ L * ‖z - w‖) :
-    ∃ ρ > 0, ∃ C, ∀ z₀ ∈ closedBall zs ρ, Tendsto (newtonSeq F F' z₀) atTop (𝓝 zs) ∧
-      ∀ k, newtonSeq F F' z₀ k ∈ closedBall zs ρ ∧ (F' (newtonSeq F F' z₀ k)).IsInvertible ∧
-        ‖newtonSeq F F' z₀ (k + 1) - zs‖ ≤ C * ‖newtonSeq F F' z₀ k - zs‖ ^ 2 := by
-  set β := ‖(F' zs).inverse‖
-  set L' := max L 0
-  have hβ0 : 0 ≤ β := norm_nonneg _
-  have hL'0 : 0 ≤ L' := le_max_right _ _
-  set ρ := min r (1 / (2 * (β * L' + 1))) with hρdef
-  have hρ0 : 0 < ρ := lt_min hr (by positivity)
-  have hρr : closedBall zs ρ ⊆ closedBall zs r := closedBall_subset_closedBall (min_le_left _ _)
-  have hρ : β * L' * ρ ≤ 1 / 2 := by
-    have h1 : ρ ≤ 1 / (2 * (β * L' + 1)) := min_le_right _ _
-    have h2 : 0 ≤ β * L' := mul_nonneg hβ0 hL'0
-    calc β * L' * ρ ≤ β * L' * (1 / (2 * (β * L' + 1))) := mul_le_mul_of_nonneg_left h1 h2
-      _ ≤ 1 / 2 := by
-        rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
-        nlinarith
-  have hf : ∀ z ∈ closedBall zs ρ, HasFDerivWithinAt F (F' z) (closedBall zs ρ) z :=
-    fun z hz ↦ (hd z (hρr hz)).hasFDerivWithinAt
-  have hL' : ∀ z ∈ closedBall zs ρ, ∀ w ∈ closedBall zs ρ, ‖F' z - F' w‖ ≤ L' * ‖z - w‖ :=
-    fun z hz w hw ↦ (hL z (hρr hz) w (hρr hw)).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  refine ⟨ρ, hρ0, β * L', fun z₀ hz₀ ↦ ⟨?_, fun k ↦ ⟨?_, ?_, ?_⟩⟩⟩
-  · exact tendsto_newtonSeq_of_mul_le_half hF hK le_rfl hL'0 hf hL' hρ hz₀
-  · exact (newtonSeq_mem_closedBall_and_isInvertible hF hK le_rfl hL'0 hf hL' hρ hz₀ k).1
-  · exact (newtonSeq_mem_closedBall_and_isInvertible hF hK le_rfl hL'0 hf hL' hρ hz₀ k).2
-  · exact norm_newtonSeq_succ_sub_le_mul_sq hF hK le_rfl hL'0 hf hL' hρ hz₀ k
-
-end LocalNewton
 
 /-! ### The KKT matrix -/
 
@@ -287,9 +256,10 @@ theorem kktMatrix_injective (ha : LinearIndependent ℝ a)
 /-- **The KKT matrix is nonsingular** [NW, Lemma 16.1][NW]: in finite dimension, under LICQ and
 positive definiteness of `B` on the null space of the constraint gradients, the KKT matrix is
 invertible. -/
-theorem isInvertible_kktMatrix [FiniteDimensional ℝ H] (ha : LinearIndependent ℝ a)
+theorem isInvertible_kktMatrix [ProperSpace H] (ha : LinearIndependent ℝ a)
     (hB : ∀ w, (∀ i, ⟪a i, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪B w, w⟫_ℝ) :
     (kktMatrix B a).IsInvertible :=
+  haveI : FiniteDimensional ℝ H := .of_locallyCompactSpace ℝ
   ⟨(LinearEquiv.ofInjectiveEndo (kktMatrix B a : _ →ₗ[ℝ] _)
     (kktMatrix_injective ha hB)).toContinuousLinearEquiv, rfl⟩
 
@@ -366,25 +336,6 @@ theorem eq_of_kktMatrix_of_quadraticModel_le (hBs : (B : H →ₗ[ℝ] H).IsSymm
   have := hB (p' - p) (fun i ↦ by rw [inner_sub_right, h2 i]; have := hp' i; linarith)
     (sub_ne_zero.2 hne)
   linarith
-
-/-- The gradient of the model `f_k + ⟪g, p⟫ + ⟪B p, p⟫ / 2` is `g + B p` for symmetric `B`. -/
-theorem hasGradientAt_quadraticModel [CompleteSpace H] (hBs : (B : H →ₗ[ℝ] H).IsSymmetric)
-    (p : H) : HasGradientAt (quadraticModel fk g B) (g + B p) p := by
-  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleO_nhds_zero]
-  have e : (fun h ↦ quadraticModel fk g B (p + h) - quadraticModel fk g B p -
-      (InnerProductSpace.toDual ℝ H (g + B p)) h) = fun h ↦ ⟪B h, h⟫_ℝ / 2 := by
-    funext h
-    rw [quadraticModel_add hBs, InnerProductSpace.toDual_apply_apply]
-    ring
-  rw [e]
-  refine IsBigO.trans_isLittleO (g := fun h : H ↦ ‖h‖ ^ 2) ?_ (isLittleO_norm_pow_id one_lt_two)
-  refine IsBigO.of_bound (‖B‖ / 2) (Eventually.of_forall fun h ↦ ?_)
-  rw [norm_div, Real.norm_two, norm_pow, norm_norm, Real.norm_eq_abs]
-  have := abs_real_inner_le_norm (B h) h
-  have := B.le_opNorm h
-  calc |⟪B h, h⟫_ℝ| / 2 ≤ ‖B h‖ * ‖h‖ / 2 := by gcongr
-    _ ≤ ‖B‖ * ‖h‖ * ‖h‖ / 2 := by gcongr
-    _ = ‖B‖ / 2 * ‖h‖ ^ 2 := by ring
 
 /-- **A solution of the SQP subproblem solves the Newton–KKT system** [NW, (18.8)][NW]: if `p` is a
 local minimizer of the model `f_k + ⟪g, p'⟫ + ⟪B p', p'⟫ / 2` (symmetric `B`) subject to
@@ -601,13 +552,14 @@ include hr hf hc hc' hLf hLc hstat hfeas hK
 /-- **Local quadratic convergence of Newton's method on the KKT system** ([NW, Theorem 18.4][NW]
 in the form of NW's proof): under the smoothness of Assumption 18.2 (a) (Hessians `Hf`, `Hc i` of
 `f` and the `c i`, `L`-Lipschitz on `closedBall x⋆ r`), at a KKT point `(x⋆, λ⋆)` whose KKT matrix
-is nonsingular, there are `ρ > 0` and `C` such that from every `(x₀, λ₀)` within `ρ` of
-`(x⋆, λ⋆)` the Newton iterates of the KKT map are defined, converge to `(x⋆, λ⋆)` and satisfy
-`‖z (k + 1) - z⋆‖ ≤ C ‖z k - z⋆‖²`. -/
+is nonsingular, there are `0 < ρ ≤ r` and `C` such that from every `(x₀, λ₀)` within `ρ` of
+`(x⋆, λ⋆)` the Newton iterates of the KKT map stay within `ρ`, are defined, converge to
+`(x⋆, λ⋆)` and satisfy `‖z (k + 1) - z⋆‖ ≤ C ‖z k - z⋆‖²`. -/
 theorem kktMap_newtonSeq_quadratic :
-    ∃ ρ > 0, ∃ C, ∀ z₀ ∈ closedBall (xs, lams) ρ,
+    ∃ ρ > 0, ρ ≤ r ∧ ∃ C, ∀ z₀ ∈ closedBall (xs, lams) ρ,
       Tendsto (newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c') z₀) atTop (𝓝 (xs, lams)) ∧
-      ∀ k, (kktJacobian Hf Hc c'
+      ∀ k, newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c') z₀ k ∈ closedBall (xs, lams) ρ ∧
+        (kktJacobian Hf Hc c'
           (newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c') z₀ k)).IsInvertible ∧
         ‖newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c') z₀ (k + 1) - (xs, lams)‖ ≤
           C * ‖newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c') z₀ k - (xs, lams)‖ ^ 2 := by
@@ -618,25 +570,30 @@ theorem kktMap_newtonSeq_quadratic :
       rw [mem_closedBall_iff_norm] at hz ⊢
       exact (norm_fst_le (z - (xs, lams))).trans hz
     exact hasFDerivAt_kktMap (hf _ hz1) (fun i ↦ hc i _ hz1) fun i ↦ hc' i _ hz1
+  have hd' : ∀ z ∈ closedBall (xs, lams) r, HasFDerivWithinAt (kktMap f' c c')
+      (kktJacobian Hf Hc c' z) (closedBall (xs, lams) r) z :=
+    fun z hz ↦ (hd z hz).hasFDerivWithinAt
   have hF : kktMap f' c c' (xs, lams) = 0 := kktMap_eq_zero_iff.2 ⟨hstat, hfeas⟩
-  obtain ⟨ρ, hρ, C, h⟩ := exists_forall_newtonSeq_quadratic hr hF hK hd hKL
-  exact ⟨ρ, hρ, C, fun z₀ hz₀ ↦ ⟨(h z₀ hz₀).1, fun k ↦ ⟨((h z₀ hz₀).2 k).2.1,
-    ((h z₀ hz₀).2 k).2.2⟩⟩⟩
+  exact exists_forall_newtonSeq_quadratic hr hF hK hd' hKL
 
 /-- **Local quadratic convergence of the local SQP method** [NW, Theorem 18.4][NW], for the runs
 of Algorithm 18.1: under the smoothness of Assumption 18.2 (a) (Hessians `Hf`, `Hc i`,
 `L`-Lipschitz on `closedBall x⋆ r`), at a KKT point `(x⋆, λ⋆)` with a nonsingular KKT matrix
 (given by LICQ and the second-order sufficient conditions, `ConvexAnalysis.isInvertible_kktMatrix`)
-there are `ρ > 0` and `C` such that (i) from every `(x₀, λ₀)` within `ρ` of `(x⋆, λ⋆)`
-Algorithm 18.1 runs: there are iterates whose steps `p k = x (k + 1) - x k` and multipliers
-`λ (k + 1)` solve the Newton–KKT system (18.9) with the exact Hessian `∇²ₓₓL(x k, λ k)`; and
-(ii) every such run converges to `(x⋆, λ⋆)` quadratically,
-`‖(x (k + 1), λ (k + 1)) - (x⋆, λ⋆)‖ ≤ C ‖(x k, λ k) - (x⋆, λ⋆)‖²`. By
-`ConvexAnalysis.isMinOn_quadraticModel_of_kktMatrix` and
-`ConvexAnalysis.IsLocalMinOn.exists_kktMatrix_eq`, solving (18.9) is solving the subproblem
-(18.7) where `∇²ₓₓL` is positive semidefinite on the null space. -/
+there are `0 < ρ ≤ r` and `C` such that (i) from every `(x₀, λ₀)` within `ρ` of `(x⋆, λ⋆)`
+the Newton–KKT iteration (18.9) runs (Algorithm 18.1 with the subproblem (18.7) replaced by its
+first-order conditions): there are iterates whose steps `p k = x (k + 1) - x k` and multipliers
+`λ (k + 1)` solve (18.9) with the exact Hessian `∇²ₓₓL(x k, λ k)`; and (ii) every such run stays
+within `ρ` of `(x⋆, λ⋆)` and converges to it quadratically,
+`‖(x (k + 1), λ (k + 1)) - (x⋆, λ⋆)‖ ≤ C ‖(x k, λ k) - (x⋆, λ⋆)‖²`. Here the second-order
+conditions are not assumed: the KKT point may be a constrained local maximizer or a saddle point.
+For Algorithm 18.1 as stated, with the quadratic program (18.7), they are what is needed: (18.7)
+has a minimizer only if the reduced Hessian is positive semidefinite, and for a nonsingular KKT
+matrix this holds at all `(x, λ)` near `(x⋆, λ⋆)` iff the second-order sufficient conditions hold;
+under them each step is the unique solution of (18.7)
+(`ConvexAnalysis.IsKKTPoint.sqp_quadratic`). -/
 theorem sqp_quadratic :
-    ∃ ρ > 0, ∃ C,
+    ∃ ρ > 0, ρ ≤ r ∧ ∃ C,
       (∀ z₀ ∈ closedBall (xs, lams) ρ, ∃ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) = z₀ ∧
         ∀ k, kktMatrix (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c' i (x k))
           (x (k + 1) - x k, lam (k + 1)) = (-f' (x k), fun i ↦ -c i (x k))) ∧
@@ -644,15 +601,16 @@ theorem sqp_quadratic :
         (∀ k, kktMatrix (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c' i (x k))
           (x (k + 1) - x k, lam (k + 1)) = (-f' (x k), fun i ↦ -c i (x k))) →
         Tendsto (fun k ↦ (x k, lam k)) atTop (𝓝 (xs, lams)) ∧
-          ∀ k, ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 := by
-  obtain ⟨ρ, hρ, C, h⟩ := kktMap_newtonSeq_quadratic hr hf hc hc' hLf hLc hstat hfeas hK
+          ∀ k, (x k, lam k) ∈ closedBall (xs, lams) ρ ∧
+            ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 := by
+  obtain ⟨ρ, hρ, hρr, C, h⟩ := kktMap_newtonSeq_quadratic hr hf hc hc' hLf hLc hstat hfeas hK
   set N := newtonSeq (kktMap f' c c') (kktJacobian Hf Hc c')
   have hstepN : ∀ z₀ ∈ closedBall (xs, lams) ρ, ∀ k,
       kktJacobian Hf Hc c' (N z₀ k) (N z₀ (k + 1) - N z₀ k) = -kktMap f' c c' (N z₀ k) :=
     fun z₀ hz₀ k ↦ by
       simp only [N, newtonSeq_succ]
-      exact apply_newtonMap_sub ((h z₀ hz₀).2 k).1
-  refine ⟨ρ, hρ, C, fun z₀ hz₀ ↦ ⟨fun k ↦ (N z₀ k).1, fun k ↦ (N z₀ k).2, rfl, fun k ↦ ?_⟩,
+      exact apply_newtonMap_sub ((h z₀ hz₀).2 k).2.1
+  refine ⟨ρ, hρ, hρr, C, fun z₀ hz₀ ↦ ⟨fun k ↦ (N z₀ k).1, fun k ↦ (N z₀ k).2, rfl, fun k ↦ ?_⟩,
     fun x lam h0 hrun ↦ ?_⟩
   · exact kktJacobian_apply_sub_eq_neg_iff.1 (hstepN z₀ hz₀ k)
   -- every run is the Newton sequence
@@ -661,7 +619,7 @@ theorem sqp_quadratic :
     induction k with
     | zero => rfl
     | succ k ih =>
-      have hinv := ((h _ h0).2 k).1
+      have hinv := ((h _ h0).2 k).2.1
       have h1 : kktJacobian Hf Hc c' (x k, lam k) ((x (k + 1), lam (k + 1)) - (x k, lam k)) =
           -kktMap f' c c' (x k, lam k) :=
         kktJacobian_apply_sub_eq_neg_iff.2 (hrun k)
@@ -673,9 +631,11 @@ theorem sqp_quadratic :
       rw [sub_eq_iff_eq_add.1 h2]
       abel
   have hfun : (fun k ↦ (x k, lam k)) = N (x 0, lam 0) := funext heq
-  refine ⟨hfun ▸ (h _ h0).1, fun k ↦ ?_⟩
-  rw [heq k, heq (k + 1)]
-  exact ((h _ h0).2 k).2
+  refine ⟨hfun ▸ (h _ h0).1, fun k ↦ ⟨?_, ?_⟩⟩
+  · rw [heq k]
+    exact ((h _ h0).2 k).1
+  · rw [heq k, heq (k + 1)]
+    exact ((h _ h0).2 k).2.2
 
 end Hyp
 
@@ -715,15 +675,104 @@ theorem fderiv_fderiv_nlpLagrangian_apply_eq
   rw [hev.fderiv_eq, hd.fderiv]
   simp [inner_sub_left, sum_inner, inner_smul_left]
 
+/-- **A Hessian is symmetric** (Schwarz): if `f'` is the gradient of `f` near `x` and has the
+derivative `A` at `x`, then `A` is symmetric. -/
+theorem isSymmetric_of_hasGradientAt (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
+    {A : H →L[ℝ] H} (hA : HasFDerivAt f' A xs) : (A : H →ₗ[ℝ] H).IsSymmetric := by
+  have h1 : ∀ᶠ y in 𝓝 xs, HasFDerivAt f (innerSL ℝ (f' y)) y := by
+    filter_upwards [hfg] with y hy
+    have := hasGradientAt_iff_hasFDerivAt.1 hy
+    convert this using 1
+    ext
+    simp [InnerProductSpace.toDual_apply_apply]
+  have h2 : HasFDerivAt (fun y ↦ innerSL ℝ (f' y))
+      ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp A) xs :=
+    (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).hasFDerivAt.comp xs hA
+  intro v w
+  have := second_derivative_symmetric_of_eventually h1 h2 v w
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply] at this
+  exact this.trans (real_inner_comm v (A w))
+
+end Assumptions
+
+section AssumptionsProper
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H]
+  {ι : Type*} [Fintype ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H}
+  {Hf : H → H →L[ℝ] H} {Hc : ι → H → H →L[ℝ] H} {xs : H} {lams : ι → ℝ} {r L : ℝ}
+
+omit [InnerProductSpace ℝ H] [ProperSpace H] in
+/-- A map with `‖g y - g x‖ ≤ L ‖y - x‖` on a ball around `x` is continuous at `x`. -/
+theorem continuousAt_of_norm_sub_le {F : Type*} [NormedAddCommGroup F] {g : H → F} {x : H}
+    (hr : 0 < r) (h : ∀ y ∈ closedBall x r, ‖g y - g x‖ ≤ L * ‖y - x‖) : ContinuousAt g x := by
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  have ht : Tendsto (fun y ↦ |L| * ‖y - x‖) (𝓝 x) (𝓝 0) := by
+    simpa using ((continuous_id.sub (continuous_const (y := x))).norm.tendsto x).const_mul |L|
+  refine squeeze_zero' (Eventually.of_forall fun y ↦ norm_nonneg _) ?_ ht
+  filter_upwards [closedBall_mem_nhds x hr] with y hy
+  exact (h y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _))
+
+/-- **Positive definiteness on the null space persists**: if `⟪T x₀ w, w⟫ > 0` for all nonzero
+`w` with `⟪a x₀ i, w⟫ = 0`, and `T`, `a` are continuous at `x₀`, the same holds for `T x`, `a x`
+near `x₀` (in finite dimension, from Finsler's lemma
+`ConvexAnalysis.exists_forall_mul_sq_le_add_mul_sum_sq`). -/
+theorem eventually_forall_inner_pos {X : Type*} [TopologicalSpace X] {x₀ : X}
+    {T : X → H →L[ℝ] H} {a : X → ι → H} (hT : ContinuousAt T x₀)
+    (ha : ∀ i, ContinuousAt (fun x ↦ a x i) x₀)
+    (hpos : ∀ w, (∀ i, ⟪a x₀ i, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪T x₀ w, w⟫_ℝ) :
+    ∀ᶠ x in 𝓝 x₀, ∀ w, (∀ i, ⟪a x i, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪T x w, w⟫_ℝ := by
+  obtain ⟨μ, σ, hσ, hF⟩ := exists_forall_mul_sq_le_add_mul_sum_sq
+    ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp (T x₀)) (a x₀) fun w hw ha0 ↦ by
+      simpa using hpos w ha0 hw
+  have hcont : Tendsto (fun x ↦ ‖T x - T x₀‖ + |μ| * ∑ i, ‖a x i - a x₀ i‖ ^ 2) (𝓝 x₀)
+      (𝓝 0) := by
+    have h1 : Tendsto (fun x ↦ ‖T x - T x₀‖) (𝓝 x₀) (𝓝 0) := by
+      simpa using (hT.tendsto.sub_const (T x₀)).norm
+    have h2 : Tendsto (fun x ↦ ∑ i, ‖a x i - a x₀ i‖ ^ 2) (𝓝 x₀) (𝓝 0) := by
+      simpa using tendsto_finsetSum Finset.univ fun i _ ↦
+        (((ha i).tendsto.sub_const (a x₀ i)).norm).pow 2
+    simpa using h1.add (h2.const_mul |μ|)
+  filter_upwards [hcont.eventually (gt_mem_nhds hσ)] with x hx w hw hw0
+  have h1 := hF w
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply] at h1
+  have h2 : ∑ i, ⟪a x₀ i, w⟫_ℝ ^ 2 ≤ (∑ i, ‖a x i - a x₀ i‖ ^ 2) * ‖w‖ ^ 2 := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have e : ⟪a x₀ i, w⟫_ℝ = -⟪a x i - a x₀ i, w⟫_ℝ := by
+      rw [inner_sub_left, hw i]
+      ring
+    rw [e, neg_sq, ← mul_pow]
+    have hb := abs_real_inner_le_norm (a x i - a x₀ i) w
+    exact sq_le_sq' (by linarith [neg_abs_le ⟪a x i - a x₀ i, w⟫_ℝ]) ((le_abs_self _).trans hb)
+  have h3 : ⟪T x₀ w, w⟫_ℝ ≤ ⟪T x w, w⟫_ℝ + ‖T x - T x₀‖ * ‖w‖ ^ 2 := by
+    have : ⟪T x₀ w, w⟫_ℝ = ⟪T x w, w⟫_ℝ - ⟪(T x - T x₀) w, w⟫_ℝ := by
+      rw [sub_apply, inner_sub_left]
+      ring
+    rw [this]
+    have h4 := (abs_real_inner_le_norm ((T x - T x₀) w) w).trans
+      (mul_le_mul_of_nonneg_right ((T x - T x₀).le_opNorm w) (norm_nonneg _))
+    nlinarith [neg_abs_le ⟪(T x - T x₀) w, w⟫_ℝ]
+  have hS : 0 ≤ ∑ i, ⟪a x₀ i, w⟫_ℝ ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+  have h5 : μ * ∑ i, ⟪a x₀ i, w⟫_ℝ ^ 2 ≤ |μ| * ((∑ i, ‖a x i - a x₀ i‖ ^ 2) * ‖w‖ ^ 2) :=
+    (mul_le_mul_of_nonneg_right (le_abs_self μ) hS).trans
+      (mul_le_mul_of_nonneg_left h2 (abs_nonneg μ))
+  have hw2 : 0 < ‖w‖ ^ 2 := by positivity
+  nlinarith
+
 /-- **Local quadratic convergence of the local SQP method under Assumptions 18.2**
 [NW, Theorem 18.4][NW]: in finite dimension, let `(x⋆, λ⋆)` be a KKT point of
 `min f` subject to `c i = 0` at which LICQ and the second-order sufficient conditions hold, in the
 notions of `ConvexAnalysis.NonlinearProgramming`, and let `f`, `c i` have gradients `f'`, `c' i`
 with `L`-Lipschitz derivatives `Hf`, `Hc i` on `closedBall x⋆ r`. Then Algorithm 18.1 runs from
-every `(x₀, λ₀)` near `(x⋆, λ⋆)`, and every run converges quadratically. NW assume moreover that
+every `(x₀, λ₀)` near `(x⋆, λ⋆)`, every run converges quadratically, and each step
+`p k = x (k + 1) - x k` is the unique solution of the quadratic program (18.7),
+`min f (x k) + ⟪∇f (x k), p⟫ + ⟪∇²ₓₓL k p, p⟫ / 2` subject to `⟪∇c i (x k), p⟫ + c i (x k) = 0`
+(the reduced Hessian stays positive definite near `(x⋆, λ⋆)`,
+`ConvexAnalysis.eventually_forall_inner_pos`); conversely a solution of (18.7) gives (18.9) with
+some multipliers (`ConvexAnalysis.IsLocalMinOn.exists_kktMatrix_eq`). NW assume moreover that
 `x⋆` is a local solution, which the second-order sufficient conditions imply
 (`ConvexAnalysis.IsKKTPoint.eventually_lt`). -/
-theorem IsKKTPoint.sqp_quadratic [FiniteDimensional ℝ H]
+theorem IsKKTPoint.sqp_quadratic
     (hKKT : IsKKTPoint univ f c xs lams) (hLICQ : LICQAt univ c xs)
     (hsosc : ∀ w ∈ criticalCone univ c xs lams, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w)
@@ -742,7 +791,14 @@ theorem IsKKTPoint.sqp_quadratic [FiniteDimensional ℝ H]
         (∀ k, kktMatrix (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c' i (x k))
           (x (k + 1) - x k, lam (k + 1)) = (-f' (x k), fun i ↦ -c i (x k))) →
         Tendsto (fun k ↦ (x k, lam k)) atTop (𝓝 (xs, lams)) ∧
-          ∀ k, ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 := by
+          ∀ k, ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 ∧
+            IsMinOn (quadraticModel (f (x k)) (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)))
+              {p | ∀ i, ⟪c' i (x k), p⟫_ℝ + c i (x k) = 0} (x (k + 1) - x k) ∧
+            ∀ p, (∀ i, ⟪c' i (x k), p⟫_ℝ + c i (x k) = 0) →
+              quadraticModel (f (x k)) (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) p ≤
+                quadraticModel (f (x k)) (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k))
+                  (x (k + 1) - x k) →
+              p = x (k + 1) - x k := by
   have hxs : xs ∈ closedBall xs r := mem_closedBall_self hr.le
   have hball : closedBall xs r ∈ 𝓝 xs := closedBall_mem_nhds xs hr
   have hgc : ∀ i, gradient (c i) xs = c' i xs := fun i ↦ (hc i xs hxs).gradient
@@ -760,10 +816,55 @@ theorem IsKKTPoint.sqp_quadratic [FiniteDimensional ℝ H]
       (fun i ↦ Filter.mem_of_superset hball (hc i)) (hf xs hxs) (fun i ↦ hc' i xs hxs)]
     refine hsosc w ⟨⟨fun i _ ↦ by rw [hgc]; exact hw i, fun i hi ↦ absurd (mem_univ i) hi⟩,
       fun i hi ↦ absurd (mem_univ i) hi⟩ hw0
-  exact _root_.ConvexAnalysis.sqp_quadratic hr hf hc hc' hLf hLc hstat hfeas
+  -- the reduced Hessian stays positive definite near `(x⋆, λ⋆)`
+  have hHf : ContinuousAt Hf xs := continuousAt_of_norm_sub_le hr fun y hy ↦ hLf y hy xs hxs
+  have hHc : ∀ i, ContinuousAt (Hc i) xs := fun i ↦
+    continuousAt_of_norm_sub_le hr fun y hy ↦ hLc i y hy xs hxs
+  have hT : ContinuousAt (fun z : H × (ι → ℝ) ↦ Hf z.1 - ∑ i, z.2 i • Hc i z.1) (xs, lams) :=
+    (hHf.comp continuousAt_fst).sub (tendsto_finsetSum Finset.univ fun i _ ↦
+      (((continuous_apply i).continuousAt.comp continuousAt_snd).smul
+        ((hHc i).comp continuousAt_fst)))
+  have hev := eventually_forall_inner_pos (a := fun (z : H × (ι → ℝ)) i ↦ c' i z.1) hT
+    (fun i ↦ (hc' i xs hxs).continuousAt.comp continuousAt_fst) hpos
+  obtain ⟨ε, hε, hεb⟩ := Metric.eventually_nhds_iff.1 hev
+  set r' := min (r / 2) (ε / 2)
+  have hr' : 0 < r' := lt_min (by linarith) (by linarith)
+  have hr'r : r' ≤ r / 2 := min_le_left _ _
+  have hr'ε : r' ≤ ε / 2 := min_le_right _ _
+  have hsub : closedBall xs r' ⊆ closedBall xs r := closedBall_subset_closedBall (by linarith)
+  obtain ⟨ρ, hρ, hρr, C, hrun, hconv⟩ := _root_.ConvexAnalysis.sqp_quadratic hr'
+    (fun x hx ↦ hf x (hsub hx)) (fun i x hx ↦ hc i x (hsub hx)) (fun i x hx ↦ hc' i x (hsub hx))
+    (fun x hx y hy ↦ hLf x (hsub hx) y (hsub hy))
+    (fun i x hx y hy ↦ hLc i x (hsub hx) y (hsub hy)) hstat hfeas
     (isInvertible_kktMatrix hLI hpos)
+  refine ⟨ρ, hρ, C, hrun, fun x lam h0 hstep ↦ ?_⟩
+  obtain ⟨hlim, hk⟩ := hconv x lam h0 hstep
+  refine ⟨hlim, fun k ↦ ⟨(hk k).2, ?_⟩⟩
+  have hd : dist (x k, lam k) (xs, lams) ≤ r' :=
+    (mem_closedBall.1 (hk k).1).trans hρr
+  have hxk : x k ∈ ball xs r := by
+    rw [mem_ball]
+    exact lt_of_le_of_lt (((le_max_left _ _).trans_eq Prod.dist_eq.symm).trans hd)
+      (by linarith)
+  have hpd := hεb (lt_of_le_of_lt hd (by linarith))
+  have hnb : ∀ᶠ y in 𝓝 (x k), y ∈ closedBall xs r :=
+    Filter.mem_of_superset (isOpen_ball.mem_nhds hxk) ball_subset_closedBall
+  have hxk' : x k ∈ closedBall xs r := ball_subset_closedBall hxk
+  have s1 : ∀ v w, ⟪Hf (x k) v, w⟫_ℝ = ⟪v, Hf (x k) w⟫_ℝ :=
+    isSymmetric_of_hasGradientAt (hnb.mono fun y hy ↦ hfg y hy) (hf _ hxk')
+  have s2 : ∀ i v w, ⟪Hc i (x k) v, w⟫_ℝ = ⟪v, Hc i (x k) w⟫_ℝ := fun i ↦
+    isSymmetric_of_hasGradientAt (hnb.mono fun y hy ↦ hc i y hy) (hc' i _ hxk')
+  have hsym : ((Hf (x k) - ∑ i, lam k i • Hc i (x k) : H →L[ℝ] H) : H →ₗ[ℝ] H).IsSymmetric := by
+    intro v w
+    simp only [ContinuousLinearMap.coe_coe, sub_apply, sum_apply,
+      smul_apply, inner_sub_left, inner_sub_right, sum_inner, inner_sum,
+      inner_smul_left, inner_smul_right, RCLike.conj_to_real, s1, s2]
+  refine ⟨isMinOn_quadraticModel_of_kktMatrix (cx := fun i ↦ c i (x k)) hsym
+    (fun w hw ↦ (eq_or_ne w 0).elim (fun h ↦ by simp [h]) fun h ↦ (hpd w hw h).le) (hstep k),
+    fun p hp hle ↦ eq_of_kktMatrix_of_quadraticModel_le (cx := fun i ↦ c i (x k)) hsym hpd
+      (hstep k) hp hle⟩
 
-end Assumptions
+end AssumptionsProper
 
 /-! ### The `ℓ₁` merit function along the SQP step -/
 
@@ -772,11 +873,6 @@ section Merit
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {ι : Type*} [Fintype ι] {f : H → ℝ} {c : ι → H → ℝ} {g x p : H} {a : ι → H}
   {B : H →L[ℝ] H} {l : ι → ℝ} {μ : ℝ}
-
-omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] in
-/-- For equality constraints the measure of infeasibility is `‖c x‖₁ = ∑ i, |c i x|`. -/
-theorem l1Infeasibility_univ (x : H) : l1Infeasibility univ c x = ∑ i, |c i x| := by
-  simp [l1Infeasibility, constraintViolation_of_mem]
 
 /-- `|u|` has the derivative `0` at a zero of `u` with derivative `0`. -/
 theorem HasDerivAt.abs_of_eq_zero {u : ℝ → ℝ} {t : ℝ} (hu : HasDerivAt u 0 t) (h0 : u t = 0) :
@@ -956,17 +1052,20 @@ theorem sqp_reflHessian {e : H} (he : ‖e‖ = 1) :
     rw [abs_of_nonneg (by linarith), abs_one]
     ring
 
-/-- **The remark after [NW, Theorem 18.2][NW] is false as stated**: NW write that `p k` is a descent
-direction for `φ₁` if `p k ≠ 0`, `∇²ₓₓL k` is positive definite and `μ > ‖λ_{k+1}‖∞` (18.32), and
-that "this assumption on `∇²ₓₓL k` can be relaxed; we need only the reduced Hessian
-`Z kᵀ ∇²ₓₓL k Z k` to be positive definite". With (18.32) this fails: on `ℝ²` with `e = (1, 0)`,
-`f y = ‖y‖² - 2 y₁²` (gradient `f' y = B y`, `B = 2 I - 4 e eᵀ`, constant Hessian) and the linear
-constraint `c y = y₁` (so `B = ∇²ₓₓL(x, λ)` for every `λ`), the SQP step at `x = e` is `p = -e`
-with `λ_{k+1} = 0`, the reduced Hessian is `2 > 0` on the null space `{y₁ = 0}`, `μ = 1 > 0`,
-and yet `φ₁(e - t e; 1) = φ₁(e; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. The relaxation holds
-at feasible iterates (`ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`) and, at
-infeasible ones, for `μ` large enough, depending on the iterate (`μ > ⟪∇f k, p k⟫ / ‖c k‖₁`, as
-in NW's (18.33)); this is presumably what NW mean. -/
+/-- **The remark after [NW, Theorem 18.2][NW] is false as literally stated**: NW write that
+`p k` is a descent direction for `φ₁` if `p k ≠ 0`, `∇²ₓₓL k` is positive definite and
+`μ > ‖λ_{k+1}‖∞` (18.32), and, in parentheses, that "this assumption on `∇²ₓₓL k` can be relaxed;
+we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". With (18.32) this
+fails, also under LICQ and for symmetric `B`: on `ℝ²` with `e = (1, 0)`, `f y = ‖y‖² - 2 y₁²`
+(gradient `f' y = B y`, `B = 2 I - 4 e eᵀ`, constant Hessian) and the linear constraint
+`c y = y₁` (so `B = ∇²ₓₓL(x, λ)` for every `λ`), the SQP step at `x = e` is `p = -e` with
+`λ_{k+1} = 0`, the reduced Hessian is `2 > 0` on the null space `{y₁ = 0}`, `μ = 1 > 0`, and yet
+`φ₁(e - t e; 1) = φ₁(e; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At `x = δ e` the step is
+`-δ e`, again with `λ_{k+1} = 0`, and `D = 2 δ² - μ δ`, which is positive for `μ < 2 δ = 2 ‖c‖`:
+the failure occurs arbitrarily close to the solution `0` when the margin `μ - ‖λ_{k+1}‖∞` is
+small. The relaxation holds at feasible iterates
+(`ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`) and, in general, when the
+margin exceeds a multiple of `‖c k‖₁` (`ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg`). -/
 theorem not_forall_l1Penalty_lt_of_reducedHessian :
     ¬ ∀ (f : EuclideanSpace ℝ (Fin 2) → ℝ)
       (f' : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
@@ -974,6 +1073,8 @@ theorem not_forall_l1Penalty_lt_of_reducedHessian :
       (x p : EuclideanSpace ℝ (Fin 2)) (B : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (l : Unit → ℝ) (μ : ℝ),
       (∀ y, HasGradientAt f (f' y) y) → HasFDerivAt f' B x → (∀ i y, HasGradientAt (c i) (a i) y) →
+      LinearIndependent ℝ a →
+      (B : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric →
       kktMatrix B a (p, l) = (-f' x, fun i ↦ -c i x) →
       (∀ w, (∀ i, ⟪a i, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪B w, w⟫_ℝ) → ‖l‖ < μ → p ≠ 0 →
       ∀ᶠ t in 𝓝[>] (0 : ℝ), l1Penalty univ f c μ (x + t • p) < l1Penalty univ f c μ x := by
@@ -984,7 +1085,7 @@ theorem not_forall_l1Penalty_lt_of_reducedHessian :
   have hee : ⟪e, e⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, he, one_pow]
   have hgrad : ∀ y, HasGradientAt (quadraticModel 0 0 (reflHessian e)) (reflHessian e y) y :=
     fun y ↦ by
-      simpa using hasGradientAt_quadraticModel (fk := 0) (g := 0) (B := reflHessian e)
+      simpa using hasGradientAt_quadraticModel (c := 0) (g := 0) (B := reflHessian e)
         (reflHessian_isSymmetric e) y
   have hp0 : -e ≠ 0 := by
     rw [neg_ne_zero, ← norm_ne_zero_iff, he]
@@ -992,6 +1093,7 @@ theorem not_forall_l1Penalty_lt_of_reducedHessian :
   have hev := h (quadraticModel 0 0 (reflHessian e)) (reflHessian e) (fun _ y ↦ ⟪e, y⟫_ℝ)
     (fun _ ↦ e) e (-e) (reflHessian e) (fun _ ↦ 0) 1 hgrad (reflHessian e).hasFDerivAt
     (fun _ y ↦ hasGradientAt_of_forall_eq_inner_add (b := 0) (fun _ ↦ (add_zero _).symm) y)
+    (linearIndependent_unique_iff.2 (neg_ne_zero.1 hp0)) (reflHessian_isSymmetric e)
     h1 h2 (by simp) hp0
   obtain ⟨t, ht, ht'⟩ := (hev.and (Ioo_mem_nhdsGT one_pos)).exists
   rw [h3 t ht'.2.le] at ht
@@ -1055,6 +1157,126 @@ theorem norm_nullSpaceProj_apply_le_sub (v : H) (μ : ι → ℝ) :
 
 end NullSpace
 
+/-! ### Descent with a margin -/
+
+section Margin
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
+
+/-- On the span of finitely many vectors `a i` the norm is bounded by the values `⟪a i, y⟫`:
+`‖y‖ ≤ κ ∑ i, |⟪a i, y⟫|` (`κ` plays the role of `‖A⁺‖`). -/
+theorem exists_norm_le_mul_sum_abs_inner (a : ι → H) :
+    ∃ κ, 0 ≤ κ ∧ ∀ y ∈ Submodule.span ℝ (Set.range a), ‖y‖ ≤ κ * ∑ i, |⟪a i, y⟫_ℝ| := by
+  set S := Submodule.span ℝ (Set.range a)
+  have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ (Set.finite_range a)
+  let T : S →ₗ[ℝ] (ι → ℝ) := LinearMap.pi fun i ↦ (innerₛₗ ℝ (a i)).comp S.subtype
+  have hT : Function.Injective T := by
+    refine (injective_iff_map_eq_zero T).2 fun y hy ↦ ?_
+    have hy' : ∀ i, ⟪a i, (y : H)⟫_ℝ = 0 := fun i ↦ by simpa [T] using congrFun hy i
+    obtain ⟨ν, hν⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 y.2
+    have h0 : ⟪(y : H), (y : H)⟫_ℝ = 0 := by
+      calc ⟪(y : H), (y : H)⟫_ℝ = ⟪∑ i, ν i • a i, (y : H)⟫_ℝ := by rw [hν]
+        _ = ∑ i, ν i * ⟪a i, (y : H)⟫_ℝ := by simp [sum_inner, inner_smul_left]
+        _ = 0 := by simp [hy']
+    exact Subtype.ext (inner_self_eq_zero.1 h0)
+  obtain ⟨K, -, hK⟩ := T.injective_iff_antilipschitz.1 hT
+  refine ⟨K, K.2, fun y hy ↦ ?_⟩
+  have h1 := ZeroHomClass.bound_of_antilipschitz T hK ⟨y, hy⟩
+  have h2 : ‖T ⟨y, hy⟩‖ ≤ ∑ i, |⟪a i, y⟫_ℝ| := by
+    refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+    simp only [T, LinearMap.pi_apply, LinearMap.coe_comp, Function.comp_apply,
+      Submodule.coe_subtype, innerₛₗ_apply_apply, Real.norm_eq_abs]
+    exact Finset.single_le_sum (f := fun j ↦ |⟪a j, y⟫_ℝ|) (fun j _ ↦ abs_nonneg _)
+      (Finset.mem_univ i)
+  calc ‖y‖ = ‖(⟨y, hy⟩ : S)‖ := rfl
+    _ ≤ K * ‖T ⟨y, hy⟩‖ := h1
+    _ ≤ K * ∑ i, |⟪a i, y⟫_ℝ| := mul_le_mul_of_nonneg_left h2 K.2
+
+/-- **The directional derivative of `φ₁` along the SQP step, with a margin**: let `B` satisfy
+`⟪B w, w⟫ ≥ m ‖w‖²` (`m > 0`) on the null space of the `a i` and `‖B‖ ≤ β`. There is `K`
+(depending on `a`, `m` and `β`) such that every solution `(p, l)` of the Newton–KKT system (18.9)
+satisfies `⟪g, p⟫ - μ ‖c‖₁ ≤ K ‖c‖₁² - (μ - ‖l‖∞) ‖c‖₁`. The proof splits `p = p_Z + p_Y` into
+its null-space and range-space components: `‖p_Y‖ ≤ κ ‖c‖₁` and
+`-⟪B p, p⟫ ≤ (β² / m + β) ‖p_Y‖²`, and uses (18.30). -/
+theorem exists_inner_sub_mul_sum_abs_le (a : ι → H) {m β : ℝ} (hm : 0 < m) :
+    ∃ K, ∀ (B : H →L[ℝ] H) (g p : H) (l cx : ι → ℝ) (μ : ℝ), ‖B‖ ≤ β →
+      (∀ w, (∀ i, ⟪a i, w⟫_ℝ = 0) → m * ‖w‖ ^ 2 ≤ ⟪B w, w⟫_ℝ) →
+      kktMatrix B a (p, l) = (-g, -cx) →
+      ⟪g, p⟫_ℝ - μ * ∑ i, |cx i| ≤ K * (∑ i, |cx i|) ^ 2 - (μ - ‖l‖) * ∑ i, |cx i| := by
+  obtain ⟨κ, hκ0, hκ⟩ := exists_norm_le_mul_sum_abs_inner a
+  refine ⟨(β ^ 2 / m + β) * κ ^ 2, fun B g p l cx μ hBβ hBm h ↦ ?_⟩
+  have h1 := inner_sub_mul_sum_abs_le_of_kktMatrix (μ := μ) h
+  have h2 : ∀ i, ⟪a i, p⟫_ℝ = -cx i := fun i ↦ by
+    simpa using congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) h
+  have hz : ∀ i, ⟪a i, nullSpaceProj a p⟫_ℝ = 0 := inner_nullSpaceProj_apply p
+  have hyS : p - nullSpaceProj a p ∈ Submodule.span ℝ (Set.range a) := by
+    obtain ⟨ν, hν⟩ := exists_sum_eq_sub_nullSpaceProj (a := a) p
+    rw [← hν]
+    exact (Submodule.mem_span_range_iff_exists_fun ℝ).2 ⟨ν, rfl⟩
+  have hya : ∀ i, ⟪a i, p - nullSpaceProj a p⟫_ℝ = -cx i := fun i ↦ by
+    rw [inner_sub_right, hz i, h2 i, sub_zero]
+  have hy : ‖p - nullSpaceProj a p‖ ≤ κ * ∑ i, |cx i| := by
+    simpa [hya, abs_neg] using hκ _ hyS
+  set z := nullSpaceProj a p
+  set y := p - z
+  have hβ0 : 0 ≤ β := (norm_nonneg B).trans hBβ
+  have hp : p = z + y := by simp [y]
+  have hzz := hBm z hz
+  have e1 : |⟪B z, y⟫_ℝ| ≤ β * ‖z‖ * ‖y‖ :=
+    (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right
+      ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hBβ (norm_nonneg _))) (norm_nonneg _))
+  have e2 : |⟪B y, z⟫_ℝ| ≤ β * ‖z‖ * ‖y‖ := by
+    have := (abs_real_inner_le_norm (B y) z).trans (mul_le_mul_of_nonneg_right
+      ((B.le_opNorm y).trans (mul_le_mul_of_nonneg_right hBβ (norm_nonneg _))) (norm_nonneg _))
+    linarith
+  have e3 : |⟪B y, y⟫_ℝ| ≤ β * ‖y‖ ^ 2 := by
+    have := (abs_real_inner_le_norm (B y) y).trans (mul_le_mul_of_nonneg_right
+      ((B.le_opNorm y).trans (mul_le_mul_of_nonneg_right hBβ (norm_nonneg _))) (norm_nonneg _))
+    nlinarith
+  have hexp : ⟪B p, p⟫_ℝ = ⟪B z, z⟫_ℝ + ⟪B z, y⟫_ℝ + ⟪B y, z⟫_ℝ + ⟪B y, y⟫_ℝ := by
+    rw [hp, map_add, inner_add_left, inner_add_right, inner_add_right]
+    ring
+  have key : 0 ≤ m * ‖z‖ ^ 2 - 2 * (β * ‖z‖ * ‖y‖) + β ^ 2 / m * ‖y‖ ^ 2 := by
+    have : m * ‖z‖ ^ 2 - 2 * (β * ‖z‖ * ‖y‖) + β ^ 2 / m * ‖y‖ ^ 2 =
+        (m * ‖z‖ - β * ‖y‖) ^ 2 / m := by
+      field_simp
+      ring
+    rw [this]
+    positivity
+  have hq : -⟪B p, p⟫_ℝ ≤ (β ^ 2 / m + β) * ‖y‖ ^ 2 := by
+    rw [hexp]
+    linarith [neg_abs_le ⟪B z, y⟫_ℝ, neg_abs_le ⟪B y, z⟫_ℝ, neg_abs_le ⟪B y, y⟫_ℝ]
+  have hy2 : ‖y‖ ^ 2 ≤ κ ^ 2 * (∑ i, |cx i|) ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hy 2
+  have hc : 0 ≤ β ^ 2 / m + β := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hy2 hc]
+
+/-- **The SQP step is a descent direction for `φ₁` with a margin** (the remark after
+[NW, Theorem 18.2][NW], made precise): let `B` satisfy `⟪B w, w⟫ ≥ m ‖w‖²` (`m > 0`) on the null
+space of the `a i` (a positive definite reduced Hessian) and `‖B‖ ≤ β`. There is `K` such that for
+every solution `(p, l)` of (18.9) with `p ≠ 0` the directional derivative `⟪g, p⟫ - μ ‖c‖₁` is
+negative as soon as `μ - ‖l‖∞ > K ‖c‖₁`. A fixed margin `μ - ‖l‖∞ > 0` suffices near feasibility;
+`ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian` shows that some margin is needed. -/
+theorem exists_inner_sub_mul_sum_abs_neg (a : ι → H) {m β : ℝ} (hm : 0 < m) :
+    ∃ K, ∀ (B : H →L[ℝ] H) (g p : H) (l cx : ι → ℝ) (μ : ℝ), ‖B‖ ≤ β →
+      (∀ w, (∀ i, ⟪a i, w⟫_ℝ = 0) → m * ‖w‖ ^ 2 ≤ ⟪B w, w⟫_ℝ) →
+      kktMatrix B a (p, l) = (-g, -cx) → p ≠ 0 → K * ∑ i, |cx i| < μ - ‖l‖ →
+      ⟪g, p⟫_ℝ - μ * ∑ i, |cx i| < 0 := by
+  obtain ⟨K, hK⟩ := exists_inner_sub_mul_sum_abs_le a (β := β) hm
+  refine ⟨K, fun B g p l cx μ hBβ hBm h hp hμ ↦ ?_⟩
+  have hS : 0 ≤ ∑ i, |cx i| := Finset.sum_nonneg fun i _ ↦ abs_nonneg _
+  rcases hS.eq_or_lt with h0 | hpos
+  · have hc : ∀ i, cx i = 0 := fun i ↦ abs_eq_zero.1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ abs_nonneg (cx j)).1 h0.symm i
+        (Finset.mem_univ i))
+    exact inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero h
+      (fun w hw hw0 ↦ lt_of_lt_of_le (by positivity) (hBm w hw)) hp hc
+  · have := hK B g p l cx μ hBβ hBm h
+    nlinarith
+
+end Margin
+
 section Asymptotics
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
@@ -1073,6 +1295,22 @@ theorem isLittleO_of_isLittleO_norm_add {l : Filter ℕ} {e : ℕ → E} {s : �
   have : ‖e k‖ ≤ 2 * d * ‖s k‖ := by nlinarith [norm_nonneg (e k), norm_nonneg (s k)]
   calc ‖e k‖ ≤ 2 * d * ‖s k‖ := this
     _ ≤ c * ‖s k‖ := by gcongr; linarith
+
+/-- A sequence with `e (k + 1) = o(e k)` tends to `0`. -/
+theorem tendsto_zero_of_isLittleO_succ {e : ℕ → E} (h : (fun k ↦ e (k + 1)) =o[atTop] e) :
+    Tendsto e atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (h.def (by norm_num : (0 : ℝ) < 1 / 2))
+  have hb : ∀ n, ‖e (n + N)‖ ≤ (1 / 2) ^ n * ‖e N‖ := fun n ↦ by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have := hN (n + N) (Nat.le_add_left N n)
+      rw [show n + 1 + N = n + N + 1 by ring, pow_succ]
+      nlinarith [norm_nonneg (e (n + N))]
+  rw [← tendsto_add_atTop_iff_nat N]
+  refine squeeze_zero_norm hb ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num)).mul_const ‖e N‖
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F]
 
@@ -1122,85 +1360,69 @@ theorem isLittleO_inner_of_tendsto_zero {l : Filter ℕ} {u s : ℕ → H}
 
 section Hyp
 
-variable (hL : HasStrictFDerivAt (fun y ↦ f' y - ∑ i, lams i • c' i y) HL xs)
-  (hc : ∀ i, HasStrictFDerivAt (c i) (innerSL ℝ (c' i xs)) xs)
+variable (hL : HasFDerivAt (fun y ↦ f' y - ∑ i, lams i • c' i y) HL xs)
+  (hc : ∀ i, HasFDerivAt (c i) (innerSL ℝ (c' i xs)) xs)
   (hc'c : ∀ i, ContinuousAt (c' i) xs)
   (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i, c i xs = 0)
   (hx : Tendsto x atTop (𝓝 xs))
   (hstep : ∀ k, kktMatrix (B k) (fun i ↦ c' i (x k)) (x (k + 1) - x k, lam (k + 1)) =
     (-f' (x k), fun i ↦ -c i (x k)))
 
-include hL hc hc'c hstat hfeas hx hstep
-
-/-- The common estimates for the quasi-Newton SQP iteration. -/
-private theorem sqp_qn_aux :
-    -- `r k = ∇L(x (k + 1)) - ∇L(x k) - ∇²L⋆ s k = o(s k)`
-    ((fun k ↦ (f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) -
-      (f' (x k) - ∑ i, lams i • c' i (x k)) - HL (x (k + 1) - x k)) =o[atTop]
-        fun k ↦ x (k + 1) - x k) ∧
-    -- `∇L(x (k + 1)) - ∇²L⋆ e k = o(e k)`
-    ((fun k ↦ (f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) - HL (x (k + 1) - xs))
-      =o[atTop] fun k ↦ x (k + 1) - xs) ∧
-    -- `c (x (k + 1)) = o(s k)`
-    (∀ i, (fun k ↦ c i (x (k + 1))) =o[atTop] fun k ↦ x (k + 1) - x k) ∧
-    -- `⟪a k i, e k⟫ - c i (x (k + 1)) = o(e k)`
-    (∀ i, (fun k ↦ ⟪c' i (x k), x (k + 1) - xs⟫_ℝ - c i (x (k + 1))) =o[atTop]
-      fun k ↦ x (k + 1) - xs) ∧
-    -- the first row of the step
-    (∀ k, (B k - HL) (x (k + 1) - x k) =
-      -(f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) +
-        ((f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) -
-          (f' (x k) - ∑ i, lams i • c' i (x k)) - HL (x (k + 1) - x k)) +
-        ∑ i, (lam (k + 1) i - lams i) • c' i (x k)) := by
-  set G : H → H := fun y ↦ f' y - ∑ i, lams i • c' i y
-  have hG0 : G xs = 0 := by simp [G, hstat]
-  have hx1 : Tendsto (fun k ↦ x (k + 1)) atTop (𝓝 xs) := hx.comp (tendsto_add_atTop_nat 1)
-  have hpair : Tendsto (fun k ↦ (x (k + 1), x k)) atTop (𝓝 (xs, xs)) := hx1.prodMk_nhds hx
-  have hu : ∀ i, Tendsto (fun k ↦ c' i (x k) - c' i xs) atTop (𝓝 0) := fun i ↦ by
-    simpa using ((hc'c i).tendsto.comp hx).sub_const (c' i xs)
-  have hrow1 : ∀ k, B k (x (k + 1) - x k) - ∑ i, lam (k + 1) i • c' i (x k) = -f' (x k) :=
-    fun k ↦ by simpa using congrArg Prod.fst (hstep k)
-  have hrow2 : ∀ k i, ⟪c' i (x k), x (k + 1) - x k⟫_ℝ = -c i (x k) := fun k i ↦ by
-    simpa using congrFun (congrArg Prod.snd (hstep k)) i
-  refine ⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_, fun k ↦ ?_⟩
-  · simpa [Function.comp_def] using hL.isLittleO.comp_tendsto hpair
-  · simpa [Function.comp_def, hG0, G] using hL.hasFDerivAt.isLittleO.comp_tendsto hx1
-  · have h1 : (fun k ↦ c i (x (k + 1)) - c i (x k) - ⟪c' i xs, x (k + 1) - x k⟫_ℝ) =o[atTop]
-        fun k ↦ x (k + 1) - x k := by
-      simpa [Function.comp_def] using (hc i).isLittleO.comp_tendsto hpair
-    have h2 : (fun k ↦ ⟪c' i xs - c' i (x k), x (k + 1) - x k⟫_ℝ) =o[atTop]
-        fun k ↦ x (k + 1) - x k :=
-      isLittleO_inner_of_tendsto_zero (by simpa using (hu i).neg)
-    refine (h1.add h2).congr_left fun k ↦ ?_
-    rw [inner_sub_left, hrow2]
-    ring
-  · have h1 : (fun k ↦ c i (x (k + 1)) - ⟪c' i xs, x (k + 1) - xs⟫_ℝ) =o[atTop]
-        fun k ↦ x (k + 1) - xs := by
-      simpa [Function.comp_def, hfeas i] using (hc i).hasFDerivAt.isLittleO.comp_tendsto hx1
-    have h2 : (fun k ↦ ⟪c' i (x k) - c' i xs, x (k + 1) - xs⟫_ℝ) =o[atTop]
-        fun k ↦ x (k + 1) - xs := isLittleO_inner_of_tendsto_zero (hu i)
-    refine (h2.sub h1).congr_left fun k ↦ ?_
-    rw [inner_sub_left]
-    ring
-  · have := hrow1 k
-    rw [sub_eq_iff_eq_add] at this
-    rw [sub_apply, this]
-    simp only [sub_smul, Finset.sum_sub_distrib]
+include hstep in
+/-- The first row of the step, expanded around `x⋆`: with `G = ∇ₓL(·, λ⋆)`, `e k = x k - x⋆`,
+`(B k - ∇²ₓₓL⋆) s k - ∑ i, (λ (k + 1) i - λ⋆ i) ∇c i (x k) =
+-(G (x k) - ∇²ₓₓL⋆ e k) - ∇²ₓₓL⋆ e (k + 1)`. -/
+private theorem sqp_qn_row1 (k : ℕ) :
+    (B k - HL) (x (k + 1) - x k) - ∑ i, (lam (k + 1) i - lams i) • c' i (x k) =
+      -((f' (x k) - ∑ i, lams i • c' i (x k)) - HL (x k - xs)) - HL (x (k + 1) - xs) := by
+  have h1 : B k (x (k + 1) - x k) - ∑ i, lam (k + 1) i • c' i (x k) = -f' (x k) := by
+    simpa using congrArg Prod.fst (hstep k)
+  have hs : HL (x (k + 1) - x k) = HL (x (k + 1) - xs) - HL (x k - xs) := by
+    rw [← map_sub]
+    congr 1
     abel
+  rw [sub_eq_iff_eq_add] at h1
+  rw [sub_apply, h1, hs]
+  simp only [sub_smul, Finset.sum_sub_distrib]
+  abel
 
+include hL hstat hx in
+/-- `G (x k) - ∇²ₓₓL⋆ e k = o(e k)` for `G = ∇ₓL(·, λ⋆)`. -/
+private theorem sqp_qn_isLittleO_grad :
+    (fun k ↦ (f' (x k) - ∑ i, lams i • c' i (x k)) - HL (x k - xs)) =o[atTop]
+      fun k ↦ x k - xs := by
+  simpa [Function.comp_def, hstat] using hL.isLittleO.comp_tendsto hx
+
+include hc hc'c hfeas hx hstep in
+/-- The second row of the step, expanded around `x⋆`: `⟪∇c i (x k), e (k + 1)⟫ = o(e k)`. -/
+private theorem sqp_qn_row2 (i : ι) :
+    (fun k ↦ ⟪c' i (x k), x (k + 1) - xs⟫_ℝ) =o[atTop] fun k ↦ x k - xs := by
+  have h1 : (fun k ↦ c i (x k) - ⟪c' i xs, x k - xs⟫_ℝ) =o[atTop] fun k ↦ x k - xs := by
+    simpa [Function.comp_def, hfeas i] using (hc i).isLittleO.comp_tendsto hx
+  have h2 : (fun k ↦ ⟪c' i (x k) - c' i xs, x k - xs⟫_ℝ) =o[atTop] fun k ↦ x k - xs :=
+    isLittleO_inner_of_tendsto_zero (by simpa using ((hc'c i).tendsto.comp hx).sub_const (c' i xs))
+  refine (h2.sub h1).congr_left fun k ↦ ?_
+  have hrow2 : ⟪c' i (x k), x (k + 1) - x k⟫_ℝ = -c i (x k) := by
+    simpa using congrFun (congrArg Prod.snd (hstep k)) i
+  have he : x (k + 1) - xs = (x k - xs) + (x (k + 1) - x k) := by abel
+  rw [he, inner_add_right, hrow2, inner_sub_left]
+  ring
+
+include hL hstat hstep in
 /-- **Projected Dennis–Moré, necessity** ([NW, Theorem 18.5][NW], the direction
 "superlinear ⇒ (18.63)", in the form with multipliers): for the quasi-Newton SQP iteration
-(18.9) with matrices `B k`, `x k → x⋆` at a KKT point `(x⋆, λ⋆)`, if `x k` converges
-superlinearly, then `(B k - ∇²ₓₓL⋆) s k - ∑ i, μ k i ∇c i (x k) = o(‖s k‖)` with
-`μ k = λ (k + 1) - λ⋆`. Here `∇ₓL(·, λ⋆)` is strictly differentiable at `x⋆` with derivative
-`∇²ₓₓL⋆`, the `c i` strictly differentiable at `x⋆` with gradients `∇c i` continuous at `x⋆`;
-no nonsingularity is needed in this direction. -/
+(18.9) with matrices `B k`, if `x k` converges superlinearly to a point `x⋆` with
+`∇ₓL(x⋆, λ⋆) = 0`, then `(B k - ∇²ₓₓL⋆) s k - ∑ i, μ k i ∇c i (x k) = o(‖s k‖)` with
+`μ k = λ (k + 1) - λ⋆`. Only the differentiability of `∇ₓL(·, λ⋆)` at `x⋆` (with derivative
+`∇²ₓₓL⋆`) is used: neither the constraints nor a nonsingular KKT matrix enter this direction. -/
 theorem sqp_isLittleO_sub_sum_of_isLittleO_sub
     (hsup : (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) :
     (fun k ↦ (B k - HL) (x (k + 1) - x k) - ∑ i, (lam (k + 1) i - lams i) • c' i (x k))
       =o[atTop] fun k ↦ x (k + 1) - x k := by
-  obtain ⟨hr, hGe, -, -, hrow⟩ := sqp_qn_aux hL hc hc'c hstat hfeas hx hstep
-  -- `e k = o(s k)`
+  have hx : Tendsto x atTop (𝓝 xs) :=
+    tendsto_sub_nhds_zero_iff.1 (tendsto_zero_of_isLittleO_succ hsup)
+  have hR := sqp_qn_isLittleO_grad hL hstat hx
+  -- `e k = O(s k)`
   have hds : (fun k ↦ x k - xs) =O[atTop] fun k ↦ x (k + 1) - x k := by
     rw [isBigO_iff]
     refine ⟨2, ?_⟩
@@ -1210,17 +1432,10 @@ theorem sqp_isLittleO_sub_sum_of_isLittleO_sub
         _ ≤ _ := norm_sub_le _ _
     linarith
   have hes := hsup.trans_isBigO hds
-  have hG : (fun k ↦ f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) =o[atTop]
-      fun k ↦ x (k + 1) - x k := by
-    have h1 : (fun k ↦ f' (x (k + 1)) - ∑ i, lams i • c' i (x (k + 1))) =O[atTop]
-        fun k ↦ x (k + 1) - xs := by
-      refine (hGe.isBigO.add (HL.isBigO_comp _ atTop)).congr_left fun k ↦ ?_
-      abel
-    exact h1.trans_isLittleO hes
-  refine (hG.neg_left.add hr).congr_left fun k ↦ ?_
-  rw [hrow k]
-  abel
+  exact ((hR.trans_isBigO hds).neg_left.sub ((HL.isBigO_comp _ atTop).trans_isLittleO hes))
+    |>.congr_left fun k ↦ (sqp_qn_row1 hstep k).symm
 
+include hL hc hc'c hstat hfeas hx hstep in
 /-- **Projected Dennis–Moré, sufficiency** ([NW, Theorem 18.5][NW], the direction
 "(18.63) ⇒ superlinear", in the form with multipliers): for the quasi-Newton SQP iteration (18.9)
 with `x k → x⋆` at a KKT point `(x⋆, λ⋆)` whose KKT matrix `[[∇²ₓₓL⋆, -Aᵀ], [A, 0]]` is
@@ -1231,17 +1446,22 @@ theorem sqp_isLittleO_sub_of_isLittleO_sub_sum
     (hDM : (fun k ↦ (B k - HL) (x (k + 1) - x k) - ∑ i, μ k i • c' i (x k))
       =o[atTop] fun k ↦ x (k + 1) - x k) :
     (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs := by
-  obtain ⟨hr, hGe, hcs, hce, hrow⟩ := sqp_qn_aux hL hc hc'c hstat hfeas hx hstep
-  set e : ℕ → H := fun k ↦ x (k + 1) - xs
-  set s : ℕ → H := fun k ↦ x (k + 1) - x k
-  set ν : ℕ → ι → ℝ := fun k i ↦ lam (k + 1) i - lams i - μ k i
-  set N : ℕ → ℝ := fun k ↦ ‖e k‖ + ‖s k‖
-  have heN : e =O[atTop] N := IsBigO.of_bound 1 (Eventually.of_forall fun k ↦ by
-    simp only [N, one_mul, Real.norm_of_nonneg (by positivity : 0 ≤ ‖e k‖ + ‖s k‖)]
-    exact le_add_of_nonneg_right (norm_nonneg _))
-  have hsN : s =O[atTop] N := IsBigO.of_bound 1 (Eventually.of_forall fun k ↦ by
-    simp only [N, one_mul, Real.norm_of_nonneg (by positivity : 0 ≤ ‖e k‖ + ‖s k‖)]
-    exact le_add_of_nonneg_left (norm_nonneg _))
+  have hR := sqp_qn_isLittleO_grad hL hstat hx
+  have hrow2 := sqp_qn_row2 hc hc'c hfeas hx hstep
+  -- `N k = ‖e (k + 1)‖ + ‖e k‖`
+  have he1N : (fun k ↦ x (k + 1) - xs) =O[atTop] fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun k ↦ by
+      rw [one_mul, Real.norm_of_nonneg (by positivity)]
+      exact le_add_of_nonneg_right (norm_nonneg _))
+  have he0N : (fun k ↦ x k - xs) =O[atTop] fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun k ↦ by
+      rw [one_mul, Real.norm_of_nonneg (by positivity)]
+      exact le_add_of_nonneg_left (norm_nonneg _))
+  have hsN : (fun k ↦ x (k + 1) - x k) =O[atTop] fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun k ↦ by
+      rw [one_mul, Real.norm_of_nonneg (by positivity)]
+      calc ‖x (k + 1) - x k‖ = ‖(x (k + 1) - xs) - (x k - xs)‖ := by congr 1; abel
+        _ ≤ _ := norm_sub_le _ _)
   -- the KKT matrices at the iterates converge to the one at `x⋆`
   have hT : Tendsto (fun k ↦ kktMatrix HL fun i ↦ c' i (x k)) atTop
       (𝓝 (kktMatrix HL fun i ↦ c' i xs)) := by
@@ -1257,35 +1477,32 @@ theorem sqp_isLittleO_sub_of_isLittleO_sub_sum
     refine norm_kktMatrix_le.trans ?_
     simp
   obtain ⟨C, hC⟩ := exists_eventually_norm_le_of_tendsto hK hT
-  -- the residual `T k (e k, ν k) = o(‖e k‖ + ‖s k‖)`
-  have h1 : (fun k ↦ HL (e k) - ∑ i, ν k i • c' i (x k)) =o[atTop] N := by
-    have := ((hGe.trans_isBigO heN).neg_left.sub (hDM.trans_isBigO hsN)).add
-      (hr.trans_isBigO hsN)
-    refine this.congr_left fun k ↦ ?_
-    rw [hrow k]
-    simp only [ν, e, sub_smul, Finset.sum_sub_distrib]
+  -- the residual `T k (e (k + 1), ν k) = o(N k)`, `ν k = λ (k + 1) - λ⋆ - μ k`
+  have h1 : (fun k ↦ HL (x (k + 1) - xs) -
+      ∑ i, (lam (k + 1) i - lams i - μ k i) • c' i (x k)) =o[atTop]
+        fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ := by
+    refine ((hR.trans_isBigO he0N).neg_left.sub (hDM.trans_isBigO hsN)).congr_left fun k ↦ ?_
+    have h := sqp_qn_row1 (HL := HL) (xs := xs) (lams := lams) hstep k
+    rw [sub_eq_iff_eq_add] at h
+    rw [h]
+    simp only [sub_smul, Finset.sum_sub_distrib]
     abel
-  have h2 : (fun k i ↦ ⟪c' i (x k), e k⟫_ℝ) =o[atTop] N := by
-    refine isLittleO_pi.2 fun i ↦ ?_
-    refine (((hce i).trans_isBigO heN).add ((hcs i).trans_isBigO hsN)).congr_left fun k ↦ ?_
-    simp [e]
-  have hz : (fun k ↦ kktMatrix HL (fun i ↦ c' i (x k)) (e k, ν k)) =o[atTop] N := by
+  have h2 : (fun k i ↦ ⟪c' i (x k), x (k + 1) - xs⟫_ℝ) =o[atTop]
+      fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ :=
+    isLittleO_pi.2 fun i ↦ (hrow2 i).trans_isBigO he0N
+  have hz : (fun k ↦ kktMatrix HL (fun i ↦ c' i (x k))
+      (x (k + 1) - xs, fun i ↦ lam (k + 1) i - lams i - μ k i)) =o[atTop]
+        fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ := by
     refine (h1.prod_left h2).congr_left fun k ↦ ?_
     simp
-  have hzN : (fun k ↦ ((e k, ν k) : H × (ι → ℝ))) =o[atTop] N := by
+  have hzN : (fun k ↦ ((x (k + 1) - xs, fun i ↦ lam (k + 1) i - lams i - μ k i) :
+      H × (ι → ℝ))) =o[atTop] fun k ↦ ‖x (k + 1) - xs‖ + ‖x k - xs‖ := by
     refine IsBigO.trans_isLittleO ?_ hz
     rw [isBigO_iff]
     exact ⟨C, hC.mono fun k hk ↦ hk _⟩
-  have hes : e =o[atTop] s :=
-    isLittleO_of_isLittleO_norm_add (isBigO_fst_prod.trans_isLittleO hzN)
-  -- from `e = o(s)` to superlinear convergence
-  have hsd : s =O[atTop] fun k ↦ ‖e k‖ + ‖x k - xs‖ := IsBigO.of_bound 1
-    (Eventually.of_forall fun k ↦ by
-      rw [one_mul, Real.norm_of_nonneg (by positivity)]
-      calc ‖s k‖ = ‖e k - (x k - xs)‖ := by simp only [s, e]; congr 1; abel
-        _ ≤ _ := norm_sub_le _ _)
-  exact isLittleO_of_isLittleO_norm_add (hes.trans_isBigO hsd)
+  exact isLittleO_of_isLittleO_norm_add (isBigO_fst_prod.trans_isLittleO hzN)
 
+include hL hc hc'c hstat hfeas hx hstep in
 /-- **[NW, Theorem 18.5][NW]** (Boggs–Tolle–Wang), the form with multipliers: for the
 quasi-Newton SQP iteration (18.9) with matrices `B k` and `x k → x⋆` at a KKT point
 `(x⋆, λ⋆)` with an invertible KKT matrix, `x k` converges superlinearly iff
@@ -1295,18 +1512,21 @@ theorem sqp_isLittleO_sub_iff_exists
     ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔
       ∃ μ : ℕ → ι → ℝ, (fun k ↦ (B k - HL) (x (k + 1) - x k) - ∑ i, μ k i • c' i (x k))
         =o[atTop] fun k ↦ x (k + 1) - x k :=
-  ⟨fun h ↦ ⟨_, sqp_isLittleO_sub_sum_of_isLittleO_sub hL hc hc'c hstat hfeas hx hstep h⟩,
+  ⟨fun h ↦ ⟨_, sqp_isLittleO_sub_sum_of_isLittleO_sub hL hstat hstep h⟩,
     fun ⟨_, h⟩ ↦ sqp_isLittleO_sub_of_isLittleO_sub_sum hL hc hc'c hstat hfeas hx hstep hK h⟩
 
+include hL hc hc'c hstat hfeas hx hstep in
 /-- **[NW, Theorem 18.5][NW]** (Boggs–Tolle–Wang): for the quasi-Newton SQP iteration (18.9) with
 matrices `B k` and `x k → x⋆` at a KKT point `(x⋆, λ⋆)` with an invertible KKT matrix (given by
 LICQ and the second-order sufficient conditions, `ConvexAnalysis.isInvertible_kktMatrix`), `x k`
 converges superlinearly iff the projected Dennis–Moré condition (18.63) holds,
 `P k (B k - ∇²ₓₓL⋆) s k = o(‖s k‖)`, with `P k` the orthogonal projection onto the null space of
 the constraint gradients at `x k`. NW assume Assumptions 18.2 (a local solution, `C²` data with
-Lipschitz second derivatives, LICQ, second-order sufficiency); here `∇ₓL(·, λ⋆)` and the `c i`
-are strictly differentiable at `x⋆`, the gradients `∇c i` continuous there, and the KKT matrix
-invertible, in any real inner product space. -/
+Lipschitz second derivatives, LICQ, second-order sufficiency) and give no proof. Here
+`∇ₓL(·, λ⋆)` and the `c i` are differentiable at `x⋆`, the vectors `c' i (x k)` used in the
+iteration need only converge to the gradients `c' i x⋆` (continuity of `c' i` at `x⋆`: an
+approximate Jacobian), the multipliers `λ k` do not enter the step, the `B k` need not be
+bounded, and the space is any real inner product space. -/
 theorem sqp_isLittleO_sub_iff_nullSpaceProj
     (hK : (kktMatrix HL fun i ↦ c' i xs).IsInvertible) :
     ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔

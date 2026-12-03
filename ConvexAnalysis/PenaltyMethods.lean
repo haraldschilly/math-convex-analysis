@@ -220,6 +220,10 @@ theorem l1Infeasibility_eq_zero_iff : l1Infeasibility E c x = 0 ↔ x ∈ feasib
     mem_feasibleSet_iff_forall_constraintViolation_eq_zero]
   simp
 
+/-- For equality constraints the measure of infeasibility is `‖c x‖₁ = ∑ i, |c i x|`. -/
+theorem l1Infeasibility_univ : l1Infeasibility univ c x = ∑ i, |c i x| := by
+  simp [l1Infeasibility, constraintViolation_of_mem]
+
 /-- On the feasible set the `ℓ₁` penalty function is `f`. -/
 theorem l1Penalty_eq_of_mem_feasibleSet {μ : ℝ} (hx : x ∈ feasibleSet E c) :
     l1Penalty E f c μ x = f x := by

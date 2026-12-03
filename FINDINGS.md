@@ -92,17 +92,21 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
   [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
   [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
-- **Nocedal–Wright, the remark after Theorem 18.2** (the `ℓ₁` merit function along the SQP step): after (18.32),
-  `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k` "can be relaxed; we need only the reduced
-  Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". With (18.32) this is false at infeasible iterates: on `ℝ²`,
-  for `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with `λ_{k+1} = 0`, the
-  reduced Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` increases for `t ∈ (0, 1)`: the
-  range-space component of `p` carries negative curvature that `(μ - ‖λ_{k+1}‖∞) ‖c k‖₁` need not outweigh. The
-  relaxation holds at feasible iterates, and at infeasible ones for `μ` large enough depending on the iterate, as in
-  NW's own rule (18.33); "a more detailed analysis" may well mean such a condition on `μ`. Theorem 18.2 itself is
-  correct.
+- **Nocedal–Wright, the remark after Theorem 18.2** (the `ℓ₁` merit function along the SQP step), a parenthetical
+  remark that is imprecise. After (18.32), `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k`
+  "can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". Read literally,
+  with (18.32), this is false at infeasible iterates, also under LICQ and for a symmetric Hessian: on `ℝ²`, for
+  `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with `λ_{k+1} = 0`, the reduced
+  Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At
+  `x = (δ, 0)` the derivative along the step is `2 δ² - μ δ`, positive for `μ < 2 δ = 2 ‖c k‖`: the failure occurs
+  arbitrarily close to the solution when the margin `μ - ‖λ_{k+1}‖∞` is small. The statement is true when the margin
+  exceeds a multiple of `‖c k‖₁` (with `⟪B w, w⟫ ≥ m ‖w‖²` on the null space and `‖B‖ ≤ β`, the range-space part of
+  the step contributes at most `(β²/m + β) κ² ‖c k‖₁²`), so a fixed margin suffices near feasibility; this is
+  presumably the "more detailed analysis" NW have in mind, and their next sentence speaks of satisfying (18.32)
+  "with some margin". Theorem 18.2 itself is correct.
   Lean: [`not_forall_l1Penalty_lt_of_reducedHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian),
   [`sqp_reflHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_reflHessian),
+  [`exists_inner_sub_mul_sum_abs_neg`](ConvexAnalysis/SQP.lean#ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg),
   [`inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`](ConvexAnalysis/SQP.lean#ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
@@ -174,6 +178,9 @@ numbers refer to the editions in `docs/references.bib`.
   theorem also for inequality constraints and approximate minimizers.
   Lean: [`isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty),
   [`isMinOn_of_tendsto_quadraticPenalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isMinOn_of_tendsto_quadraticPenalty).
+- **Nocedal–Wright, Theorem 18.6** (BFGS SQP) prescribes the update "(18.16) (with `r k = s k`)"; with `r k = s k`
+  the formula is not the BFGS update. Evidently `r k = y k` is meant (`θ k = 1` in Procedure 18.2, the undamped
+  BFGS update "based on (18.13)" announced just before the theorem); a misprint, not formalized.
 
 ## Weaker hypotheses than in the source
 
@@ -254,15 +261,16 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_isLocalMin_augmentedLagrangian_neg_sq`](ConvexAnalysis/AugmentedLagrangian.lean#ConvexAnalysis.not_isLocalMin_augmentedLagrangian_neg_sq),
   [`IsKKTPoint.eq_of_isMinOn_nlpLagrangian`](ConvexAnalysis/Sensitivity.lean#ConvexAnalysis.IsKKTPoint.eq_of_isMinOn_nlpLagrangian),
   [`IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`](ConvexAnalysis/Sensitivity.lean#ConvexAnalysis.IsKKTPoint.isMaxOn_wolfeDualFeasibleSet).
-- **Local convergence of SQP** (Nocedal–Wright, Theorems 18.4, 18.5): NW assume Assumptions 18.2 (a local
-  solution, `f` and `c` twice differentiable with Lipschitz second derivatives, LICQ and the second-order sufficient
-  conditions). Both theorems need only a KKT point whose KKT matrix `[[∇²ₓₓL⋆, -A⋆ᵀ], [A⋆, 0]]` is nonsingular: LICQ
-  is necessary for this, the second-order conditions are not, so the local SQP method also converges quadratically
-  to constrained local maximizers and saddle points with a nonsingular KKT matrix, and the local solution is
-  redundant. This is the usual Newton argument, which NW invoke for Theorem 18.4; the point is only that Assumptions
-  18.2 are more than it uses. For Theorem 18.5 (the projected Dennis–Moré condition, stated by NW without proof)
-  strict differentiability of `∇ₓL(·, λ⋆)` and of the `cᵢ` at `x⋆` and continuity of the `∇cᵢ` at `x⋆` replace the
-  Lipschitz second derivatives near `x⋆`, in any real inner product space.
-  Lean: [`sqp_quadratic`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_quadratic),
-  [`IsKKTPoint.sqp_quadratic`](ConvexAnalysis/SQP.lean#ConvexAnalysis.IsKKTPoint.sqp_quadratic),
-  [`sqp_isLittleO_sub_iff_nullSpaceProj`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_isLittleO_sub_iff_nullSpaceProj).
+- **The projected Dennis–Moré characterization** (Nocedal–Wright, Theorem 18.5, from Boggs–Tolle–Wang; NW give no
+  proof): NW assume Assumptions 18.2 (a local solution, `f` and `c` twice differentiable with Lipschitz second
+  derivatives, LICQ and the second-order sufficient conditions). It suffices that the KKT matrix
+  `[[∇²ₓₓL⋆, -A⋆ᵀ], [A⋆, 0]]` is nonsingular and that `∇ₓL(·, λ⋆)` and the `cᵢ` are differentiable at `x⋆`; the
+  constraint gradients used in the iteration need only be continuous at `x⋆` (an approximate Jacobian), the
+  multipliers `λ k` and bounds on the `B k` play no role, and the space is any real inner product space. The
+  direction "superlinear ⇒ (18.63)" needs only the differentiability of `∇ₓL(·, λ⋆)` at `x⋆`. The same observation
+  for Theorem 18.4 is the textbook Newton argument: the Newton–KKT iteration (18.9) converges quadratically to every
+  KKT point with a nonsingular KKT matrix, but Algorithm 18.1 as stated solves the quadratic program (18.7), which
+  near `x⋆` has solutions only under the second-order conditions.
+  Lean: [`sqp_isLittleO_sub_iff_nullSpaceProj`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_isLittleO_sub_iff_nullSpaceProj),
+  [`sqp_isLittleO_sub_sum_of_isLittleO_sub`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_isLittleO_sub_sum_of_isLittleO_sub),
+  [`sqp_quadratic`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_quadratic).
