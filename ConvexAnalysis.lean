@@ -109,6 +109,8 @@ import ConvexAnalysis.TrustRegion
 import ConvexAnalysis.ConjugateGradient
 import ConvexAnalysis.NonlinearCG
 import ConvexAnalysis.NonlinearLeastSquares
+import ConvexAnalysis.QuasiNewtonUpdates
+import ConvexAnalysis.QuasiNewtonSuperlinear
 import ConvexAnalysis.StochasticGradient
 import ConvexAnalysis.ConcaveMinimization
 import ConvexAnalysis.SimplicialBranchAndBound

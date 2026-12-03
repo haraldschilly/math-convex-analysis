@@ -96,10 +96,10 @@ positive definite), superlinear convergence as `x (k + 1) - x⋆ = o(x k - x⋆)
 (3.36) as `(B k - A) (p k) = o(p k)`, both with Mathlib's `Asymptotics.IsLittleO`, which needs
 no division by `‖p k‖`.
 
-Left out: the superlinear convergence of BFGS [NW, Theorem 6.6][NW] (it needs a Lipschitz
-Hessian at `x⋆` and the summability (6.52) of `‖x k - x⋆‖`, whose proof NW omit), the linear rate
-behind (6.52), the DFP, SR1 and Broyden-class updates, and the variational characterization
-(6.16) of the BFGS update. The admissibility of the unit step [NW, Theorem 3.6][NW] is in
+Left out: the linear rate behind (6.52) and the variational characterization (6.16) of the BFGS
+update. The superlinear convergence of BFGS [NW, Theorem 6.6][NW] is in
+`QuasiNewtonSuperlinear.lean`, the DFP, SR1 and Broyden-class updates are in
+`QuasiNewtonUpdates.lean`, and the admissibility of the unit step [NW, Theorem 3.6][NW] is in
 `NewtonLineSearch.lean`.
 
 Mathlib has no quasi-Newton method, BFGS update or Dennis–Moré theorem, and no open Mathlib PR
@@ -370,7 +370,7 @@ theorem det_one_add_rankOne_add_rankOne (a b c d : E) :
   simp [A, B', LinearMap.toMatrix'_apply]
 
 /-- The eigenvalues of a symmetric positive definite operator are positive. -/
-private theorem eigenvalues_pos {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
+theorem eigenvalues_pos_of_isSymmetric {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) (i : Fin (Module.finrank ℝ E)) :
     0 < hB.eigenvalues rfl i := by
   have he := hB.apply_eigenvectorBasis rfl i
@@ -390,7 +390,7 @@ theorem det_pos_of_isSymmetric {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ] E).I
     (hpd : ∀ z, z ≠ 0 → 0 < ⟪B z, z⟫_ℝ) : 0 < LinearMap.det (B : E →ₗ[ℝ] E) := by
   rw [hB.det_eq_prod_eigenvalues rfl]
   simp only [RCLike.ofReal_real_eq_id, id]
-  exact Finset.prod_pos fun i _ ↦ eigenvalues_pos hB hpd i
+  exact Finset.prod_pos fun i _ ↦ eigenvalues_pos_of_isSymmetric hB hpd i
 
 /-- For a symmetric positive definite operator `B` on a finite-dimensional space,
 `log (det B) + dim E ≤ trace B` (from `log λ ≤ λ - 1` for its eigenvalues `λ > 0`), so
@@ -402,9 +402,9 @@ theorem log_det_add_finrank_le_trace {B : E →L[ℝ] E} (hB : (B : E →ₗ[ℝ
       LinearMap.trace ℝ E (B : E →ₗ[ℝ] E) := by
   rw [hB.det_eq_prod_eigenvalues rfl, hB.trace_eq_sum_eigenvalues rfl]
   simp only [RCLike.ofReal_real_eq_id, id]
-  rw [Real.log_prod (fun i _ ↦ (eigenvalues_pos hB hpd i).ne')]
+  rw [Real.log_prod (fun i _ ↦ (eigenvalues_pos_of_isSymmetric hB hpd i).ne')]
   have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦
-    Real.log_le_sub_one_of_pos (eigenvalues_pos hB hpd i)
+    Real.log_le_sub_one_of_pos (eigenvalues_pos_of_isSymmetric hB hpd i)
   rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one] at h
   linarith

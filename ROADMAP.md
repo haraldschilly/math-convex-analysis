@@ -2318,8 +2318,58 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   names (`isMinOn_closedBall_…`, `norm_le_norm_of_apply_add_smul_eq_neg`, …); witnesses (a nonzero residual in
   the local theorems, a non-terminating Levenberg–Marquardt run, the Rosenbrock Jacobian). Not done: the
   monotonicity of `‖p (λ)‖` on `(-γ², 0)` (optional; see above).
-- [ ] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
-  [NW, Chapter 6]
+- [x] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
+  [NW, Chapter 6]. Done in `QuasiNewtonUpdates.lean` and `QuasiNewtonSuperlinear.lean`, for operators
+  `E →L[ℝ] E` on a real inner product space (finite dimension where determinants, traces or spans are used).
+  Updates: DFP (6.13) and its inverse form (6.15) with the secant equation, symmetry, positive definiteness for
+  `⟪y, s⟫ > 0` and the inverse relation; the duality with BFGS (`dfpUpdate_eq_bfgsInvUpdate`,
+  `dfpInvUpdate_eq_bfgsUpdate`); SR1 (6.24) (the inverse form (6.25) is `sr1Update H y s`) with symmetry and the
+  secant equation, the condition (6.26) as the predicate `SR1Condition` and the update with skipping
+  `sr1SkipUpdate`; the Broyden class (6.32) with `v` (6.33): secant equation, symmetry, positive definiteness for
+  `φ ≥ 0` (all of `[0, ∞)`, not only `[0, 1]`), `φ = 0, 1` give BFGS, DFP, `B⁺ = (1 - φ) B_BFGS + φ B_DFP`, SR1 is
+  the member with `φ = ⟪y, s⟫ / (⟪y, s⟫ - ⟪s, B s⟫)`; `μ ≥ 1` (6.38), the update is singular at the degenerate value
+  (6.37) (`broydenUpdate_apply_eq_zero`, with the explicit kernel vector `B_BFGS⁻¹ v`) and positive definite above
+  it (`inner_broydenUpdate_apply_self_pos_of_lt`, via Cauchy–Schwarz, no determinants). Quadratics: the hereditary
+  property (6.29) of SR1 for any steps and symmetric `A` (`sr1_hereditary`), `H n = A⁻¹` after `n` independent
+  steps, termination after at most `n + 1` unit steps if `H 0, …, H n` are injective
+  (`sr1_quadratic_termination`); [NW, Theorem 6.1] needs three corrections (in `FINDINGS.md`): its hypothesis
+  `⟪s k - H k y k, y k⟫ ≠ 0` for all `k` never holds (`sr1_not_forall_inner_ne_zero`), "at most `n` steps" is
+  false (`sr1_counterexample`: `x² / 2` from `H 0 = 1/2` needs two steps), and nonsingular `H k` is needed
+  (`sr1_stall`: `H 0 = 0` never moves). The Broyden class with exact line searches on quadratics
+  ([NW, Theorem 6.4], stated there without proof): hereditary secant equations for all `j < k` (NW omit `j = 0`),
+  conjugate steps and orthogonal gradients for any symmetric `B 0` and any `φ k`
+  (`broyden_quadratic_hereditary`), positive definiteness for `φ k ≥ 0`, termination in at most `n` iterations
+  for positive definite `B k`, and `B n = A` after `n` nonzero steps; NW's `φ k ≥ φᶜ` admits the singular value
+  `φᶜ`. Superlinear convergence: the weighted function `trace (G⁻¹ B) - log (det B)` replaces NW's transformation
+  by `G⋆^(-1/2)` (no square roots of operators), with its BFGS recursion and lower bound; the core
+  `bfgs_isLittleO_of_summable_sq` gives the Dennis–Moré condition for any BFGS steps with `⟪y, s⟫ > 0` whose
+  secant errors `‖y k - G s k‖ ≤ η k ‖s k‖` have `∑ η k² < ∞`; with the mean value bound (6.54) under Assumption
+  6.2 (on a ball) this yields (3.35) for BFGS with Wolfe steps, `x k → x⋆` and `∑ ‖x k - x⋆‖² < ∞`
+  (`bfgs_isLittleO_add_apply`), and [NW, Theorem 6.6] as `bfgs_isLittleO_sub` (a line search that takes the unit
+  step when it is a Wolfe step, `0 ≤ c₁ < 1/2`; then `α k = 1` eventually and the convergence is superlinear),
+  `bfgs_isLittleO_sub_of_eventually_eq_one` and `bfgs_isLittleO_sub_of_summable` (NW's (6.52)). Findings (in
+  `FINDINGS.md`): square-summability suffices in place of (6.52) (the first term of (6.53) is quadratic in the
+  secant error); Theorem 6.6 is false as stated, since its last line needs unit steps that NW's Algorithm 6.1
+  does not take: `bfgs_sq_counterexample` is a BFGS run for `x²` with Wolfe steps `1/2` (for `(c₁, c₂) = (1/4,
+  1/2)` and `(3/4, 7/8)`) that satisfies (6.52) and converges linearly, and for `c₁ > 1/2`, which NW's (3.6)
+  allows, no line search converges superlinearly on `x²` (`not_isLittleO_of_armijoCondition_sq`), even one that
+  tries the unit step first; NW's proof also needs `∇²f x⋆` positive definite. Witnesses in
+  `verify/NonVacuity.lean`: DFP, SR1 with skipping and Broyden (`φ = 1/2`) on `ℝ²` from `B = id`,
+  `s = (1, 0)`, `y = (2, 1)`; the singular update at `φᶜ = -4` and a positive definite one at `φ = -2`; the SR1
+  run for `x² / 2`; the exact BFGS run for `x₁² + 2 x₂²` as a Broyden run (`φ = 0`) with `B 2 = diag (2, 4)`;
+  the core on `ℝ` with `y k = 1 + 2⁻ᵏ`; Theorem 6.6 for `x²` from `x 0 = 1`, `B 0 = 1` (the unit step rejected
+  once). `QuasiNewton.lean`: `eigenvalues_pos_of_isSymmetric` made public. Left out: [NW, Theorem 6.2] (SR1
+  matrix convergence) and [NW, Theorem 6.7] (SR1 trust region, `n + 1`-step superlinear), both stated by NW
+  without proof from the literature and long; [NW, Theorem 6.3] (eigenvalue interlacing for rank-two updates,
+  which Mathlib lacks, with sorted eigenvalues of `A^(1/2) B⁻¹ A^(1/2)`); the restricted Broyden extension of
+  Theorems 6.5 and 6.6 (the extra term `φ ⟪s, B s⟫ ‖v‖²` in the trace has no cheap bound); the R-linear rate
+  behind (6.52) (NW omit its proof); the claims of Theorem 6.4 that the iterates do not depend on `φ` and agree
+  with CG for `B 0 = I`; the Sherman–Morrison form of inverse SR1. Mathlib has no quasi-Newton method and no
+  open PR (searched 2026-12-03 for BFGS, quasi-Newton, SR1, DFP, Broyden, secant update, Dennis–Moré,
+  superlinear); optlib has none. ReasBook's Sun–Yuan formalization (branch v4.30.0, Chapter 5) proves the
+  positive definiteness criteria of DFP and the Broyden class and the degenerate value (5.1.5, 5.2.2, 5.2.3);
+  its quadratic termination (5.1.2, which states `n + 1` steps for SR1; 5.2.1) and its superlinear theorems for
+  DFP and restricted Broyden (5.4.20, 5.4.24) contain `sorry`; nothing is adapted.
 - [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian
   duality [NW, Sections 12.8, 12.9]
 - [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]

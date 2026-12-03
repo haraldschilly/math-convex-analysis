@@ -280,7 +280,15 @@ is the secant method), and for `x₁² + 2 x₂²` on `ℝ²` from `(1, 1)` with
 searches, which reach the minimizer after two steps and stay there (a zero gradient is allowed);
 `isLittleO_sub_iff_dennisMore_of_injective` and `dennisMore_of_isLittleO_sub` for `G = id` on `ℝ²`
 with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k` does not converge to
-`id`), `QuasiFejer` (`inexactKrasnoselskiiMann_exists_tendsto` with errors `1 / (k + 1)²`,
+`id`), `QuasiNewtonUpdates` (DFP, SR1 with skipping and the Broyden class with `φ = 1/2` on `ℝ²`
+from `B = id` with `s = (1, 0)`, `y = (2, 1)`; the singular Broyden update at `φᶜ = -4` and a
+positive definite one at `φ = -2`; `sr1_quadratic_termination` for `x² / 2` from `H 0 = 1/2`, which
+needs `n + 1 = 2` steps; `broyden_quadratic_eq` and `broyden_quadratic_eq_zero` with `φ = 0` for
+the exact two-step run on `ℝ²`, which ends with `B 2 = diag (2, 4)`), `QuasiNewtonSuperlinear`
+(`bfgs_isLittleO_of_summable_sq` on `ℝ` with `y k = 1 + 2⁻ᵏ`; `bfgs_isLittleO_sub` for `x²` from
+`x 0 = 1`, `B 0 = 1`, where the unit step is rejected once; `bfgs_sq_counterexample` is a concrete
+theorem of the library), `QuasiFejer` (`inexactKrasnoselskiiMann_exists_tendsto` with errors
+`1 / (k + 1)²`,
 and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in [BC, Remark 5.35]),
 `IsAveraged.inexactKrasnoselskiiMann_exists_tendsto` with `α = 1/2` and `ρ k = 3/2 ∈ (1, 2]`,
 `inexactKrasnoselskiiMann_quasiFejerMonotone` for a run that is not Fejér monotone,
@@ -7043,5 +7051,294 @@ example : Tendsto (fun k ↦ (ContinuousLinearMap.id ℝ ℝ).adjoint (lm₂X k)
     positivity
 
 end NonlinearLeastSquares
+
+/-! ### `QuasiNewtonUpdates`, `QuasiNewtonSuperlinear` -/
+
+section QuasiNewtonContinued
+
+open Asymptotics Topology Metric
+open scoped InnerProductSpace
+open InnerProductSpace (rankOne)
+
+/-- **DFP, SR1 and the Broyden class** on `ℝ²` from `B = id` with `s = (1, 0)`, `y = (2, 1)`: the
+DFP update and the Broyden update with `φ = 1/2` are positive definite and satisfy the secant
+equation; the SR1 condition holds with `r = 1/2`, so the SR1 update with skipping satisfies the
+secant equation as well. -/
+example : (∀ z, z ≠ 0 → 0 < ⟪dfpUpdate idR2 e0 !₂[2, 1] z, z⟫_ℝ) ∧
+    dfpUpdate idR2 e0 !₂[2, 1] e0 = !₂[2, 1] ∧ SR1Condition (1 / 2) idR2 e0 !₂[2, 1] ∧
+    sr1SkipUpdate (1 / 2) idR2 e0 !₂[2, 1] e0 = !₂[2, 1] ∧
+    (∀ z, z ≠ 0 → 0 < ⟪broydenUpdate idR2 e0 !₂[2, 1] (1 / 2) z, z⟫_ℝ) ∧
+    broydenUpdate idR2 e0 !₂[2, 1] (1 / 2) e0 = !₂[2, 1] := by
+  have hτ : ⟪(!₂[2, 1] : EuclideanSpace ℝ (Fin 2)), e0⟫_ℝ = 2 := by
+    rw [inner_euclidean_two]
+    simp
+  have hσ : ⟪e0, idR2 e0⟫_ℝ = 1 := by
+    rw [ContinuousLinearMap.id_apply, inner_euclidean_two]
+    simp
+  have hsr1 : SR1Condition (1 / 2) idR2 e0 !₂[2, 1] := by
+    have hv : (!₂[2, 1] : EuclideanSpace ℝ (Fin 2)) - idR2 e0 = !₂[1, 1] := by
+      ext i; fin_cases i <;> simp
+      norm_num
+    have h1 : ‖(!₂[1, 1] : EuclideanSpace ℝ (Fin 2))‖ ≤ 2 := by
+      have h := norm_sq_euclidean_two !₂[1, 1]
+      simp at h
+      nlinarith [norm_nonneg (!₂[1, 1] : EuclideanSpace ℝ (Fin 2))]
+    have h2 : ‖e0‖ = 1 := by
+      have h := norm_sq_euclidean_two e0
+      simp only [e0] at h
+      norm_num at h
+      exact h.resolve_right (by linarith [norm_nonneg (!₂[1, 0] : EuclideanSpace ℝ (Fin 2))])
+    have h3 : ⟪e0, (!₂[1, 1] : EuclideanSpace ℝ (Fin 2))⟫_ℝ = 1 := by
+      rw [inner_euclidean_two]
+      simp
+    rw [SR1Condition, hv, h2, h3]
+    norm_num
+    linarith
+  have he0 : e0 ≠ 0 := by
+    intro h
+    have := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h
+    simp at this
+  refine ⟨fun z hz ↦ inner_dfpUpdate_apply_self_pos inner_id_self_pos (by rw [hτ]; norm_num) hz,
+    dfpUpdate_apply_self (by rw [hτ]; norm_num), hsr1,
+    sr1SkipUpdate_apply_self hsr1 (by norm_num) he0,
+    fun z hz ↦ inner_broydenUpdate_apply_self_pos isSymmetric_id inner_id_self_pos
+      (by rw [hτ]; norm_num) (by norm_num) hz,
+    broydenUpdate_apply_self (by rw [hσ]; norm_num) (by rw [hτ]; norm_num) _⟩
+
+/-- **The degenerate value of the Broyden class** on `ℝ²` from `B = H = id` with `s = (1, 0)`,
+`y = (2, 1)`: `μ = ⟪y, y⟫ ⟪s, s⟫ / ⟪y, s⟫² = 5/4`, so `φᶜ = -4`; the update with `φ = -4` is
+singular, and the one with `φ = -2 > φᶜ` is still positive definite. -/
+example : broydenMu idR2 idR2 e0 !₂[2, 1] = 5 / 4 ∧
+    broydenUpdate idR2 e0 !₂[2, 1] (-4)
+      (bfgsInvUpdate idR2 e0 !₂[2, 1] (broydenVec idR2 e0 !₂[2, 1])) = 0 ∧
+    bfgsInvUpdate idR2 e0 !₂[2, 1] (broydenVec idR2 e0 !₂[2, 1]) ≠ 0 ∧
+    ∀ z, z ≠ 0 → 0 < ⟪broydenUpdate idR2 e0 !₂[2, 1] (-2) z, z⟫_ℝ := by
+  have hτ : ⟪(!₂[2, 1] : EuclideanSpace ℝ (Fin 2)), e0⟫_ℝ = 2 := by
+    rw [inner_euclidean_two]
+    simp
+  have hσ : ⟪e0, idR2 e0⟫_ℝ = 1 := by
+    rw [ContinuousLinearMap.id_apply, inner_euclidean_two]
+    simp
+  have hμ : broydenMu idR2 idR2 e0 !₂[2, 1] = 5 / 4 := by
+    simp [broydenMu, inner_euclidean_two, norm_sq_euclidean_two]
+    norm_num
+  have hv : broydenVec idR2 e0 !₂[2, 1] ≠ 0 := by
+    intro h
+    have := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h
+    simp [broydenVec, inner_euclidean_two] at this
+  have hz := broydenUpdate_apply_eq_zero (φ := -4) isSymmetric_id isSymmetric_id (fun _ ↦ rfl)
+    (by rw [hσ]; norm_num) (by rw [hτ]; norm_num) (by rw [hμ]; norm_num)
+  exact ⟨hμ, hz.1, hz.2 hv, fun z hz ↦ inner_broydenUpdate_apply_self_pos_of_lt isSymmetric_id
+    inner_id_self_pos isSymmetric_id (fun _ ↦ rfl) (by rw [hτ]; norm_num)
+    (by rw [hμ]; norm_num) hz⟩
+
+/-- The iterates of SR1 for `x² / 2` on `ℝ` from `x 0 = 1`, `H 0 = 1/2`: `1, 1/2, 0, 0, …`. -/
+noncomputable def sr1X : ℕ → ℝ
+  | 0 => 1
+  | 1 => 1 / 2
+  | _ + 2 => 0
+
+/-- The inverse Hessian approximations of the SR1 run: `H 0 = 1/2`, then `H k = 1`. -/
+noncomputable def sr1H : ℕ → ℝ →L[ℝ] ℝ
+  | 0 => (1 / 2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+  | _ + 1 => ContinuousLinearMap.id ℝ ℝ
+
+/-- **Quadratic termination of SR1** for `x² / 2` on `ℝ` (`n = 1`) with unit steps from
+`x 0 = 1` and `H 0 = 1/2`: the first update gives `H 1 = 1 = A⁻¹`, and the gradient vanishes from
+`x 2` on, after `n + 1 = 2` steps (NW claim `n`; `ConvexAnalysis.sr1_counterexample`). -/
+example : ∀ m, 1 < m → sr1X m = 0 := by
+  have hx : ∀ k, sr1X (k + 1) = sr1X k - sr1H k (sr1X k) := fun k ↦ by
+    rcases k with _ | _ | k <;> simp [sr1X, sr1H]
+    norm_num
+  have hH : ∀ k, sr1H (k + 1) = sr1Update (sr1H k) (sr1X (k + 1) - sr1X k)
+      (sr1X (k + 1) - sr1X k) := fun k ↦ by
+    rcases k with _ | k
+    · refine ContinuousLinearMap.ext_ring ?_
+      simp [sr1H, sr1X, sr1Update_apply]
+      norm_num
+    · exact (sr1Update_of_apply_eq rfl).symm
+  have hden : ∀ k, sr1X (k + 1) - sr1X k - sr1H k (sr1X (k + 1) - sr1X k) ≠ 0 →
+      ⟪sr1X (k + 1) - sr1X k - sr1H k (sr1X (k + 1) - sr1X k), sr1X (k + 1) - sr1X k⟫_ℝ ≠ 0 :=
+    fun k ↦ by
+      rcases k with _ | k
+      · intro _
+        simp [sr1H, sr1X]
+        norm_num
+      · intro h
+        exact absurd (by simp [sr1H]) h
+  have hinj : ∀ k ≤ Module.finrank ℝ ℝ, Function.Injective (sr1H k) := fun k _ a b h ↦ by
+    rcases k with _ | k
+    · simpa [sr1H] using h
+    · simpa [sr1H] using h
+  have hf' : ∀ z : ℝ, (fun z : ℝ ↦ z) z = ContinuousLinearMap.id ℝ ℝ z - 0 := fun z ↦ by simp
+  have hH0 : ((sr1H 0 : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ).IsSymmetric := fun u v ↦ by
+    simp [sr1H]
+    ring
+  intro m hm
+  rw [← Module.finrank_self ℝ] at hm
+  exact sr1_quadratic_termination (f' := fun z : ℝ ↦ z) isSymmetric_id hf' hx hH0 hH hden hinj
+    m hm
+
+/-- The Hessian `diag (2, 4) = 2 id + 2 e₁ e₁ᵀ` of `qf`. -/
+noncomputable def qfA : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  (2 : ℝ) • idR2 + (2 : ℝ) • rankOne ℝ e1 e1
+
+theorem qfA_apply (z : EuclideanSpace ℝ (Fin 2)) : qfA z = !₂[2 * z 0, 4 * z 1] := by
+  ext i; fin_cases i <;> simp [qfA, inner_euclidean_two]
+  ring
+
+/-- **The Broyden class on a quadratic** (`φ = 0`, BFGS) with exact line searches: the run of
+`x₁² + 2 x₂²` from `(1, 1)` and `B 0 = id` above reaches the minimizer after `n = 2` steps, and
+`B 2` is the Hessian `diag (2, 4)`. -/
+example : bfgs2B 2 = qfA ∧ ∀ m, 2 ≤ m → qf' (bfgs2X m) = 0 := by
+  have hA : (qfA : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric :=
+    fun u v ↦ by
+      simp only [ContinuousLinearMap.coe_coe, qfA_apply, inner_euclidean_two]
+      simp
+      ring
+  have hApd : ∀ z, z ≠ 0 → 0 < ⟪qfA z, z⟫_ℝ := fun z hz ↦ by
+    have h := norm_sq_euclidean_two z
+    have : 0 < ‖z‖ ^ 2 := pow_pos (norm_pos_iff.2 hz) 2
+    rw [qfA_apply, inner_euclidean_two]
+    simp
+    nlinarith [sq_nonneg (z 1)]
+  have hf' : ∀ z, qf' z = qfA z - 0 := fun z ↦ by rw [sub_zero, qfA_apply, qf']
+  have hB : ∀ k, bfgs2B (k + 1) = broydenUpdate (bfgs2B k) (bfgs2X (k + 1) - bfgs2X k)
+      (qf' (bfgs2X (k + 1)) - qf' (bfgs2X k)) ((fun _ ↦ (0 : ℝ)) k) := fun k ↦ by
+    rw [broydenUpdate_zero]
+    rfl
+  have hexact : ∀ k, ⟪qf' (bfgs2X (k + 1)), bfgs2P k⟫_ℝ = 0 := fun k ↦ by
+    rcases k with _ | _ | k <;> simp [bfgs2X, bfgs2P, qf', inner_euclidean_two]
+    norm_num
+  have hB0 : (bfgs2B 0 : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric :=
+    isSymmetric_id
+  have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := finrank_euclideanSpace_fin
+  have hpd := broyden_quadratic_pos hA hApd hf' bfgs2_hx bfgs2_hp hexact hB0
+    (fun z hz ↦ inner_id_self_pos z hz) hB (fun _ ↦ le_rfl)
+  refine ⟨?_, fun m hm ↦ broyden_quadratic_eq_zero hA hApd hf' bfgs2_hx bfgs2_hp hexact hB0 hB
+    hpd m (by rw [hfin]; exact hm)⟩
+  have h := broyden_quadratic_eq hA hApd hf' bfgs2_hx bfgs2_hp hexact hB0 hB (fun j hj ↦ by
+    rw [hfin] at hj
+    intro h0
+    have := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
+    interval_cases j <;> simp [bfgs2X] at this
+    norm_num at this)
+  rwa [hfin] at h
+
+/-- The BFGS matrices `1, 1 + 2⁰, 1 + 2⁻¹, …` on `ℝ` for `s k = 1`, `y k = 1 + 2⁻ᵏ`. -/
+noncomputable def dmCoreB : ℕ → ℝ →L[ℝ] ℝ
+  | 0 => ContinuousLinearMap.id ℝ ℝ
+  | k + 1 => (1 + (1 / 2 : ℝ) ^ k) • ContinuousLinearMap.id ℝ ℝ
+
+/-- **The Dennis–Moré condition from square-summable secant errors** on `ℝ` for `G = 1`, `s k = 1`
+and `y k = 1 + 2⁻ᵏ` (`η k = 2⁻ᵏ`): in one dimension the BFGS update is `B⁺ = y / s`. -/
+example : (fun k ↦ (dmCoreB k - ContinuousLinearMap.id ℝ ℝ) 1) =o[atTop] fun _ ↦ (1 : ℝ) := by
+  refine bfgs_isLittleO_of_summable_sq (s := fun _ ↦ (1 : ℝ)) (y := fun k ↦ 1 + (1 / 2) ^ k)
+    (η := fun k ↦ (1 / 2) ^ k) (μ := 1) isSymmetric_id (fun z hz ↦ inner_id_self_pos z hz)
+    (fun k ↦ ?_) (fun _ ↦ one_ne_zero) (fun k ↦ ?_) isSymmetric_id one_pos
+    (fun z ↦ by simp) ?_ (Eventually.of_forall fun k ↦ ?_)
+  · have hc : ∀ c : ℝ, c ≠ 0 → bfgsUpdate (c • ContinuousLinearMap.id ℝ ℝ) 1 (1 + (1 / 2) ^ k)
+        = (1 + (1 / 2 : ℝ) ^ k) • ContinuousLinearMap.id ℝ ℝ := fun c hc ↦ by
+      have : (0 : ℝ) < 1 + (1 / 2) ^ k := by positivity
+      refine ContinuousLinearMap.ext_ring ?_
+      simp only [bfgsUpdate_apply, smul_apply, ContinuousLinearMap.id_apply, inner_real,
+        smul_eq_mul]
+      field_simp
+      ring
+    rcases k with _ | k
+    · simpa [dmCoreB] using (hc 1 one_ne_zero).symm
+    · exact (hc _ (by positivity)).symm
+  · simp only [inner_real]
+    positivity
+  · refine (summable_geometric_of_lt_one (r := 1 / 4) (by norm_num) (by norm_num)).congr
+      fun k ↦ ?_
+    rw [← pow_mul, mul_comm k 2, pow_mul]
+    norm_num
+  · simp
+
+/-- The iterates of a BFGS run for `x²` from `x 0 = 1` and `B 0 = 1`: a Wolfe step `1/4`, then the
+unit step to the minimizer. -/
+noncomputable def bfgsUX : ℕ → ℝ
+  | 0 => 1
+  | 1 => 1 / 2
+  | _ + 2 => 0
+
+/-- Its directions `-f' (x k) / B k`. -/
+noncomputable def bfgsUP : ℕ → ℝ
+  | 0 => -2
+  | 1 => -1 / 2
+  | _ + 2 => 0
+
+/-- Its steps: `1/4`, then `1`. -/
+noncomputable def bfgsUα : ℕ → ℝ
+  | 0 => 1 / 4
+  | _ + 1 => 1
+
+/-- Its Hessian approximations: `1`, then `2`. -/
+noncomputable def bfgsUB : ℕ → ℝ →L[ℝ] ℝ
+  | 0 => (1 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+  | _ + 1 => (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+
+/-- **Superlinear convergence of BFGS** [NW, Theorem 6.6] for `x²` on `ℝ` (Hessian `2`, `L = 0`)
+with Wolfe steps (`c₁ = 1/4`, `c₂ = 1/2`) chosen by a line search that takes the unit step when
+it is a Wolfe step: the unit step fails the Armijo condition at `x 0 = 1` (with `B 0 = 1`), the
+step `1/4` is taken, and from then on the unit step. -/
+example : (∀ᶠ k in atTop, bfgsUα k = 1) ∧
+    (fun k ↦ bfgsUX (k + 1) - 0) =o[atTop] fun k ↦ bfgsUX k - 0 := by
+  have hHs : ∀ y : ℝ, HasFDerivAt (fun x : ℝ ↦ 2 * x) ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) y :=
+    fun y ↦ by
+      convert ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ).hasFDerivAt (x := y) using 1
+      funext x
+      simp
+  have hx : ∀ k, bfgsUX (k + 1) = bfgsUX k + bfgsUα k • bfgsUP k := fun k ↦ by
+    rcases k with _ | _ | k <;> simp [bfgsUX, bfgsUα, bfgsUP] <;> norm_num
+  have hW : ∀ k, WolfeConditions (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (1 / 4) (1 / 2) (bfgsUX k)
+      (bfgsUP k) (bfgsUα k) := fun k ↦ by
+    rcases k with _ | _ | k <;> refine ⟨?_, ?_⟩ <;>
+      simp [ArmijoCondition, bfgsUX, bfgsUα, bfgsUP] <;> norm_num
+  have hB : ∀ k, bfgsUB (k + 1) = bfgsUpdate (bfgsUB k) (bfgsUX (k + 1) - bfgsUX k)
+      (2 * bfgsUX (k + 1) - 2 * bfgsUX k) := fun k ↦ by
+    rcases k with _ | _ | k
+    · simp only [bfgsUB, bfgsUX]
+      rw [show 2 * (1 / 2 : ℝ) - 2 * 1 = 2 * (1 / 2 - 1) by ring]
+      exact (bfgsUpdate_real_two (by norm_num)).symm
+    · simp only [bfgsUB, bfgsUX]
+      rw [show 2 * (0 : ℝ) - 2 * (1 / 2) = 2 * (0 - 1 / 2) by ring]
+      exact (bfgsUpdate_real_two (by norm_num)).symm
+    · simp [bfgsUB, bfgsUX, bfgsUpdate_zero_zero]
+  have hev : ∀ k, 2 ≤ k → bfgsUX k = 0 := fun k hk ↦ by
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [add_comm]
+    rfl
+  have hlim : Tendsto bfgsUX atTop (𝓝 0) :=
+    tendsto_const_nhds.congr' (by
+      filter_upwards [eventually_ge_atTop 2] with k hk
+      exact (hev k hk).symm)
+  have hsum : Summable fun k ↦ ‖bfgsUX k - 0‖ ^ 2 := by
+    refine (summable_nat_add_iff 2).1 ?_
+    simp only [hev _ (Nat.le_add_left 2 _), sub_zero, norm_zero]
+    norm_num
+  exact bfgs_isLittleO_sub (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+    (Hs := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (ρ := 1) (L := 0) (μ := 2) (p := bfgsUP)
+    (B := bfgsUB) (c₁ := 1 / 4) (c₂ := 1 / 2) one_pos (fun y _ ↦ sq_hasGradientAt y)
+    (fun y _ ↦ hHs y) (fun y _ ↦ by simp) two_pos
+    (fun z ↦ by simp; ring_nf; rfl)
+    (by simp) (by simp only [bfgsUB, one_smul]; exact isSymmetric_id)
+    (fun z hz ↦ by simp only [bfgsUB, one_smul]; exact inner_id_self_pos z hz) hB
+    (fun k ↦ by
+      rcases k with _ | _ | k <;> simp [bfgsUB, bfgsUP, bfgsUX]
+      norm_num)
+    hx (fun k ↦ by rcases k with _ | k <;> norm_num [bfgsUα]) hW (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    (fun k hk ↦ by
+      rcases k with _ | k
+      · exfalso
+        have := hk.1
+        simp [ArmijoCondition, bfgsUX, bfgsUP] at this
+        norm_num at this
+      · rfl)
+    hlim hsum
+
+end QuasiNewtonContinued
 
 end NonVacuity
