@@ -172,7 +172,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   Trust-region runs are the predicate `IsTrustRegionRun` (NW's Algorithm 4.1) on iterates, steps and radii, with
   the model `quadraticModel` and the conditions (4.20), (4.25) on the steps as hypotheses of the convergence
   theorems; `‖B k‖` in (4.20) is replaced by a uniform bound `β > 0`, and dogleg steps are the predicate
-  `IsDoglegStep`.
+  `IsDoglegStep`. A run of the linear conjugate gradient method is the predicate `IsCGRun A b x r p` with NW's
+  formulas (5.24) (Lean's `x / 0 = 0` keeps the run at the solution once `r k = 0`); Krylov subspaces
+  `krylovSubspace A v k = span {v, …, A^(k - 1) v}` and polynomials `Q(A)` live in `Module.End ℝ H`, and the
+  eigenvalue bounds use Mathlib's `Module.End.HasEigenvalue`. Nonlinear conjugate gradient methods take the
+  iteration and the directions `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` as hypotheses, like the line
+  search methods.
 - Stochastic methods live on a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`; a run of the
   stochastic gradient method is the predicate `IsSGDSeq ℱ P α x g` (adapted iterates, `g k` `ℱ (k + 1)`-measurable,
   square integrable, since Mathlib's conditional expectation of a non-integrable function is `0`). Unbiasedness is a

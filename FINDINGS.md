@@ -66,6 +66,14 @@ numbers refer to the editions in `docs/references.bib`.
   `Δ k` gives no decrease. And `R = min (ε / β₁, R₀)` may equal `R₀`, while the closed ball `B (x m, R₀)` need not lie
   in the open neighbourhood `S (R₀)` on which the gradient is Lipschitz.
   Lean: [`IsTrustRegionRun.tendsto_gradient`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.tendsto_gradient).
+- **Nocedal–Wright, Theorem 5.5** (Luenberger's eigenvalue bound for conjugate gradients) comes with a sketch only. It
+  says that the polynomial with roots at the `k` largest eigenvalues and at `(λ₁ + λₙ₋ₖ) / 2` attains the
+  value `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the other eigenvalues; it only stays below it (for
+  the eigenvalues `1, 2, 4` and `k = 1` the maximum is `1/4 < 1/3`), which is what the bound needs. The library
+  proves the theorem, for any set of at most `k` large eigenvalues, and the Chebyshev rate (5.36), which NW also
+  state without proof.
+  Lean: [`IsCGRun.inner_sub_le_of_mem_or_mem_Icc`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.inner_sub_le_of_mem_or_mem_Icc),
+  [`IsCGRun.inner_sub_le_chebyshev`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev).
 
 ## Weaker hypotheses than in the source
 
@@ -120,3 +128,10 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`monotoneOn_norm_doglegPath`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.monotoneOn_norm_doglegPath),
   [`isMinOn_quadraticModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_quadraticModel_iff),
   [`cauchyPoint_decrease`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.cauchyPoint_decrease).
+- **Al-Baali's theorem for Fletcher–Reeves** (Nocedal–Wright, Theorem 5.7) without a bounded level set: a gradient
+  that is Lipschitz on the level set and values bounded below along the iterates suffice, and `c₁ < c₂` is not
+  needed. Besides Zoutendijk's theorem, the proof uses the bounded level set for a bound on the gradients (5.59),
+  which is unnecessary because `‖∇f (x k)‖⁴` cancels in the Zoutendijk sum; it also uses `‖∇f (x k)‖ ≥ γ`, assumed
+  for large `k`, at all earlier iterates. The angle bounds of Lemma 5.6 hold for every `0 ≤ c₂ < 1` (descent needs `c₂ < 1/2`).
+  Lean: [`nonlinearCG_frequently_norm_lt`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_frequently_norm_lt),
+  [`nonlinearCG_inner_bounds`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_inner_bounds).
