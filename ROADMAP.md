@@ -1624,6 +1624,8 @@ removing "Anthropic" under the AI co-author in the title block (a layout decisio
 the section on further basic theory by topic instead of milestone (only `[R]` was added); merging the three
 descriptions of the checks into one (the proof standards now point to the section on the checks); a `#check` of
 the Lean names (no Lean run for this version; a script resolved every name against the declarations).
+Released on 2026-12-03 as tag `paper-v1.2` (commit `33a45ff`, 49 pages) and uploaded as version 5 of
+aiXiv:2611.03751.
 
 ## Reviews
 
