@@ -118,3 +118,6 @@ import ConvexAnalysis.DCFunctions
 import ConvexAnalysis.DCProgramming
 import ConvexAnalysis.OuterApproximation
 import ConvexAnalysis.ConcavityCuts
+import ConvexAnalysis.PenaltyMethods
+import ConvexAnalysis.AugmentedLagrangian
+import ConvexAnalysis.Sensitivity

@@ -81,6 +81,20 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_forall_bfgs_isLittleO_sub_of_quartic`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_quartic),
   [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
   [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
+- **Nocedal–Wright, Theorem 17.1** (limits of global minimizers of the quadratic penalty function are global
+  solutions) is false for infeasible problems: for `min 0` subject to `x² + 1 = 0`, `x = 0` minimizes `Q(·; μ)` for
+  every `μ ≥ 0`, but there is no feasible point. The proof compares with a global solution `x̄`; a feasible point is
+  enough, also for inequality constraints and approximate minimizers.
+  Lean: [`isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty),
+  [`isMinOn_of_tendsto_quadraticPenalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isMinOn_of_tendsto_quadraticPenalty).
+- **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution satisfying the KKT conditions with
+  multipliers `λ⋆` is a local minimizer of the `ℓ₁` penalty function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is false
+  without a constraint qualification: for `min -x²` subject to `x² = 0`, `0` is the only feasible point and a KKT
+  point with `λ⋆ = 0`, but `φ₁(x; 1/2) = -x²/2`. (Every `λ` is a multiplier there; the conclusion holds for
+  `μ > max(|λ⋆|, 1)`.) Under LICQ the statement holds, for local solutions that need not be strict, with a proof
+  by metric regularity of the active constraints.
+  Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
+  [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
@@ -208,3 +222,14 @@ numbers refer to the editions in `docs/references.bib`.
   equalities `span {r₀, …, r_k} = span {p₀, …, p_k} = K(r₀; k)` hold for every `k`, also after the solution is
   reached; NW assume that `x_k` is not the solution.
   Lean: [`IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq).
+- **The augmented Lagrangian at the optimal multipliers** (Nocedal–Wright, Theorem 17.5): neither LICQ nor that `x⋆`
+  is a local solution is needed; a KKT point at which the second-order sufficient conditions hold is a strict local
+  minimizer of `L_A(·, λ⋆; μ)` with quadratic growth for all large `μ`. For example, at `0` for `min x² + y²` subject
+  to `y² = 0` with `λ = 0`, where LICQ fails.
+  Lean: [`IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`](ConvexAnalysis/AugmentedLagrangian.lean#ConvexAnalysis.IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian).
+- **Lagrangian duality** (Nocedal–Wright, Theorems 12.13 and 12.14): a KKT point `(x̄, λ̄)` with a convex Lagrangian
+  `L(·, λ̄)` (resp. `L(·, λ)` for all `λ ≥ 0`) replaces "`x̄` is a solution at which LICQ holds", and
+  differentiability of `f` and `cᵢ` at `x̄` replaces continuous differentiability; this covers KKT points at which
+  LICQ fails, such as a constraint `x ≥ 0` written twice, and equality constraints with affine `cᵢ`.
+  Lean: [`IsKKTPoint.eq_of_isMinOn_nlpLagrangian`](ConvexAnalysis/Sensitivity.lean#ConvexAnalysis.IsKKTPoint.eq_of_isMinOn_nlpLagrangian),
+  [`IsKKTPoint.isWolfeDualSolution`](ConvexAnalysis/Sensitivity.lean#ConvexAnalysis.IsKKTPoint.isWolfeDualSolution).

@@ -2390,8 +2390,53 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   eventually; statement-describing names for the counterexamples, stated as negated universal statements; Mathlib's
   `Real.inner_apply` and the library's Lax–Milgram inverse in place of local copies; the mean value bound with `max`;
   witnesses (square-summable but not summable secant errors, DFP, negative `φ`).
-- [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian
-  duality [NW, Sections 12.8, 12.9]
+- [x] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian
+  duality [NW, Sections 12.8, 12.9]. Done in `PenaltyMethods.lean`, `AugmentedLagrangian.lean` and
+  `Sensitivity.lean`, in the setting of `NonlinearProgramming.lean` (`c : ι → H → ℝ`, `E` the equality indices, a
+  real Hilbert space; finite dimension where compactness is used). Quadratic penalty: `Q(·; μ)` for equality and
+  inequality constraints via the violations `v i` (`c i`, resp. `min (c i) 0`) (17.2), (17.7), its gradient; Theorem
+  17.1 along any filter for approximate minimizers (`Q(x a; μ a) ≤ f y` on the feasible set) and in NW's form with
+  cluster points; Theorem 17.2: an infeasible limit is stationary for `∑ v i²`, a feasible one under LICQ is a KKT
+  point and `-μ a v i (x a) → λ i` (17.10), also for inequality constraints, from a lemma on limits of `u k - ∑ ν k
+  i a k i → 0` with linearly independent limits (antilipschitz bound). Exact penalty: `h = ∑ |v i|` (17.27), `φ₁`
+  (17.22), directional stationarity (Definition 17.1) as `φ (x + t p) ≥ φ x - ε t` eventually (no directional
+  derivatives needed; equivalent to `D(φ; p) ≥ 0` where they exist); Theorem 17.4 (feasible case for one `μ`, and
+  stationarity of `h` at points stationary for all `μ > μ̂`); Theorem 17.3, second part: under the second-order
+  sufficient conditions quadratic growth of `φ₁(·; μ)` for `μ > ‖λ‖∞` (from `L + ∑ (μ - |λ i|) |v i| ≤ φ₁` and the
+  proof of Theorem 12.6); first part under LICQ (a local solution is a local minimizer of `φ₁`, a strict one a
+  strict one), with metric regularity of the active constraints (`HasStrictFDerivAt.exists_eventually_norm_sub_le`,
+  from Mathlib's local inverse) giving feasible points `p` with `‖p - y‖ ≤ K h(y)`. Augmented Lagrangian (equality
+  constraints, as in NW): `L_A` (17.36), the update (17.39), the gradient (17.37); Finsler's (Debreu's) lemma `σ
+  ‖w‖² ≤ B w w + μ̄ ∑ ⟪a i, w⟫²` (compactness of the unit sphere); quadratic growth of `L + (μ / 2) ∑ g i²` at a
+  critical point with Hessian positive on `{⟪∇g i, w⟫ = 0}`; Theorem 17.5 with quadratic growth and without LICQ or
+  local optimality; the method of multipliers: `λ - μ c(x) → λ⋆` along approximately stationary points for any `μ`,
+  and a KKT limit for `μ k → ∞` with bounded `λ k`. Sensitivity: the local value `p(u) = inf {f y | ‖y - x‖ ≤ r, c i
+  y = u i (i ∈ E), c i y ≥ u i}` satisfies `p(0) = f x` and `p'(0) = λ` for all small `r` under LICQ, strict
+  complementarity and the second-order sufficient conditions (lower bound from the quadratic growth lemma with the
+  active constraints, upper bound from metric regularity), and the formula (12.80). Duality: `q λ = ⨅ y, L(y, λ)` in
+  `EReal` (12.82), concave (as `ConvexFun (-q)`) with convex domain (Theorem 12.10), weak duality (Theorem 12.11),
+  Theorems 12.12, 12.13 (with `f x̄ = L(x̂, λ̂)`, and a general form assuming only a zero duality gap) and 12.14
+  (Wolfe dual (12.88)), for a KKT point with convex Lagrangian, equality constraints allowed. Mapping to existing
+  files: strong duality and the convex sensitivity theorem under Slater's condition are `exists_dual_eq_primal` and
+  `exists_neg_mem_subdifferential_valueFunction` (`KKT.lean`), the affine and polyhedral cases and NW's Example
+  12.11 (LP duality) are in `PolyhedralDuality.lean` and `LinearProgramming.lean`; not repeated. Findings (in
+  `FINDINGS.md`): Theorem 17.1 is false without a feasible point (`min 0` s.t. `x² + 1 = 0`); the first part of
+  Theorem 17.3 is false without a constraint qualification (`min -x²` s.t. `x² = 0` with `λ = 0`); weaker
+  hypotheses: Theorem 17.5 without LICQ, Theorems 12.13 and 12.14 for KKT points instead of LICQ solutions.
+  Witnesses in `verify/NonVacuity.lean`: `min x` s.t. `x = 1` with the exact minimizers `1 - 1/(k + 1)` of `Q(·; k +
+  1)` (Theorems 17.1, 17.2, the method of multipliers with `λ k = 0`); NW's Example 12.1 (the problem (17.40)) at
+  `(-1, -1)` with `λ = -1/2` (Theorems 17.3, both parts, 17.4 via the local minimizer of `φ₁(·; 1)`, 17.5,
+  sensitivity); `min x²` s.t. `x - 1 ≥ 0` with `λ = 2` (Theorems 12.12–12.14). Left out: Theorem 17.6 (local
+  convergence of the method of multipliers with error bounds, which needs a quantitative implicit function theorem
+  for the perturbed KKT system), the bound-constrained formulation and Algorithm 17.4 of Section 17.4 (no
+  convergence theorem in NW), the ill-conditioning discussion (17.18)–(17.20), the practical `ℓ₁` penalty method
+  (Framework 17.2) and other exact penalties, and inequality constraints in the augmented Lagrangian (NW's slacks
+  (17.47) and bounds (17.48)). Mathlib has no penalty function, augmented Lagrangian, dual function or sensitivity
+  result (only equality-constrained Lagrange multipliers, `IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`);
+  no open PR (searched 2026-12-03 for penalty, augmented Lagrangian, method of multipliers, exact penalty,
+  sensitivity, Lagrangian duality, Wolfe dual, dual function, KKT). optlib proves weak duality and that KKT
+  multipliers solve the dual (`Optlib/Optimality/Weak_Duality.lean`) and has no penalty or augmented Lagrangian
+  method; nothing is adapted.
 - [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]
 - [ ] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
   globalization [NW, Chapter 11]
