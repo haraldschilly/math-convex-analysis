@@ -541,6 +541,15 @@ theorem lt_of_mem_interior_epigraph {f : α → EReal} {p : α × ℝ}
   exact lt_of_le_of_lt (show f p.1 ≤ (t : EReal) from htp) (EReal.coe_lt_coe_iff.2 ht)
 
 open Filter Topology in
+/-- Adding a convergent real sequence to a convergent `EReal` sequence: addition is continuous
+where one summand is real (Mathlib's `EReal.continuousAt_add`). -/
+theorem tendsto_add_coe {ι : Type*} {l : Filter ι} {a : ι → EReal} {b : ι → ℝ}
+    {A : EReal} {B : ℝ} (ha : Tendsto a l (𝓝 A)) (hb : Tendsto b l (𝓝 B)) :
+    Tendsto (fun i ↦ a i + (b i : EReal)) l (𝓝 (A + B)) :=
+  (EReal.continuousAt_add (p := (A, (B : EReal))) (.inr (EReal.coe_ne_bot B))
+    (.inr (EReal.coe_ne_top B))).tendsto.comp (ha.prodMk_nhds (EReal.tendsto_coe.2 hb))
+
+open Filter Topology in
 /-- If `a - ε c ≤ z` for every `ε > 0`, then `a ≤ z`. -/
 theorem coe_le_of_forall_sub_mul_le {a c : ℝ} {z : EReal}
     (h : ∀ ε > 0, ((a - ε * c : ℝ) : EReal) ≤ z) : (a : EReal) ≤ z := by

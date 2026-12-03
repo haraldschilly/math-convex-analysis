@@ -2513,3 +2513,40 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   and `exists_integral_sub_le` now share. Left: almost sure convergence of the iterates to a random minimizer for
   convex `f` with several minimizers (not cheap; recorded under M16), and NJLS's (2.13) (a corollary of the
   distance bound).
+- 2026-12-03, second run of the `mathlib-sync` skill, on M15 and M16 (the files written since `7fa4b53`): Mathlib
+  `5a27f5e` → `24cdd2a` (81 commits, toolchain `v4.37.0-rc1` unchanged, no repair needed; `docbuild` pins the same
+  Mathlib). Tracked PRs: #46628 (cosine in the `inclusion` tactic) is merged; its `Inclusion.IntervalDyadicReal.cos`
+  is not bridged, since `ArithExpr` has no trigonometric functions (adding `cos` and `sin` with their derivatives is
+  a feature, left); #45891, #39168, #45868, #41494 and the others are still open and unchanged in shape. A search of
+  Mathlib for the 146 new theorems whose statements use only Mathlib's notions (`tools/MathlibOnly.lean`, `exact?`
+  and grep) found no identical statement; Mathlib's `Asymptotics.IsLittleO.sum_range` now proves
+  `tendsto_sum_sq_div_sum_of_tendsto_zero`, and Mathlib's `le_geom` replaces seven geometric-rate inductions
+  (Algorithms, Cocoercive, EquilibriumNetwork, QuasiNewton, `le_add_pow_mul_of_le_mul_add`). Proved once and derived
+  elsewhere: `HasGradientAt.add`, `.neg`, `.sub`, the chain rule with the adjoint `hasGradientAt_comp_of_hasFDerivAt`
+  (from `NonsmoothBackprop.lean`) and the derivative along a ray `HasGradientAt.hasDerivAt_apply_add_smul` (from
+  `LineSearch.lean`), all now in `Gradient.lean`, which Mathlib lacks; they replace a private copy in
+  `LimitingSubdifferential.lean` and inline proofs in Algorithms, Cocoercive, NonlinearProgramming, Smoothing and
+  SmoothingComplexity; `add_inner_add_norm_sub_sq_div_le_of_forall_le` (gradient and descent inequality, any `L ≥ 0`)
+  gives both `add_inner_add_norm_sub_sq_div_le_of_descent` and ProxActivation's `add_inner_add_norm_sub_sq_le`;
+  `lowerSemicontinuous_comp_toWeakSpace_symm_of_convex_setOf_le` gives the convex and the quasiconvex weak lower
+  semicontinuity; the KL proximal inequalities `IsProxAt.add_norm_sub_sq_div_le` and
+  `IsProxAt.add_inner_add_norm_sq_le` follow from `isProxAt_const_mul_iff_forall` (a 28-line private cancellation
+  lemma removed); `LowerSemicontinuous(At).add_ereal` (sums of lower semicontinuous `EReal` functions, no condition
+  on the values) replaces ten inline `EReal.continuousAt_add` arguments; `IsProxAt.lt_top_of_const_mul` three
+  copies in KL and PALM; `summable_of_mul_le_sub` and `tendsto_zero_of_summable_norm_sq` moved from Fejer to
+  WeakConvergence and give `summable_norm_sub_sq_of_descent`; the KL core takes the step limit from
+  `tendsto_norm_sub_of_descent` (a private copy removed); `tendsto_add_coe` and `coe_le_of_forall_sub_mul_le` are
+  public in `Basic.lean` (two private copies removed); `inner_nonneg_of_norm_sq_le_mul_inner`, `coe_le_add_norm_sq`,
+  `sub_le_inner_of_hasSubgradientAt` and `StrongConvexFun.isStronglyMonotone_subdifferential` replace re-derivations
+  in Splitting, ProxCalculus, Algorithms, Cocoercive and StochasticGradient. Generalized (no statement weaker):
+  `lowerSemicontinuous_sum_of_bot_lt` is now `lowerSemicontinuous_sum_ereal` without the hypothesis `⊥ < f i x`;
+  `lowerSemicontinuous_sum_apply_euclideanSpace` and `lowerSemicontinuousAt_prod_add` without their `⊥`
+  hypotheses; `continuous_of_lipschitz_gradient` without `0 ≤ L`. 70464 → 70330 lines. An independent review
+  compared all changed public statements with the old ones and found none weaker; acted on: #46628 in
+  `IntervalDerivative.lean`, the name `_of_convex_setOf_le`, `tendsto_add_coe` moved to `Basic.lean`, the main
+  statements of WeakConvergence. Left: the derivative along a ray in `CubicNewton.lean` and `Kantorovich.lean`
+  (they import only Mathlib); the limit `x + t • v → x` as `t ↓ 0`, proved in two lines at seven places; the norm
+  expansion `‖a - t • u‖²`, redone by the same `rw` chain at about a dozen places (about one line each); the
+  identical identities `norm_one_sub_smul_add_smul_sq` (Averaged) and `mul_norm_sq_add_mul_norm_sq`
+  (UniformConvexFun), in files that do not import each other; the long ADMM, BFGS and KL proofs, which no Mathlib
+  lemma shortens clearly.

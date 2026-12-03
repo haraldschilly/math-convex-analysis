@@ -220,12 +220,6 @@ theorem mem_limitingSubdifferential :
 
 /-! ### Auxiliary facts on `EReal` -/
 
-/-- Addition of a real sequence to an `EReal` sequence is continuous. -/
-theorem tendsto_add_coe {ι : Type*} {l : Filter ι} {a : ι → EReal} {b : ι → ℝ}
-    {A : EReal} {B : ℝ} (ha : Tendsto a l (𝓝 A)) (hb : Tendsto b l (𝓝 B)) :
-    Tendsto (fun i ↦ a i + (b i : EReal)) l (𝓝 (A + B)) :=
-  (EReal.continuousAt_add (p := (A, (B : EReal))) (.inr (EReal.coe_ne_bot B))
-    (.inr (EReal.coe_ne_top B))).tendsto.comp (ha.prodMk_nhds (EReal.tendsto_coe.2 hb))
 
 /-! ### Fréchet subgradients -/
 

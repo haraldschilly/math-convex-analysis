@@ -225,7 +225,8 @@ theorem abs_le_of_lipschitz_gradient (hf' : ∀ x, HasGradientAt f (f' x) x)
   · linarith [le_abs_self (f 0), i1.2]
 
 omit [InnerProductSpace ℝ H] [CompleteSpace H] in
-/-- A gradient with a Lipschitz bound `L` is continuous (for `L < 0` it is constant). -/
+/-- A gradient with a Lipschitz bound `L` is continuous (for `L < 0` the hypothesis holds only on
+a space with at most one point). -/
 theorem continuous_of_lipschitz_gradient (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) :
     Continuous f' :=
   (LipschitzWith.of_dist_le' fun x y ↦ by

@@ -810,7 +810,7 @@ sublevel sets are closed and convex, hence weakly closed. The convex case is
 `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm`. -/
 theorem QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (hf : QuasiconvexOn ℝ univ f)
     (hlsc : LowerSemicontinuous f) : LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) :=
-  lowerSemicontinuous_comp_toWeakSpace_symm_of_convex
+  lowerSemicontinuous_comp_toWeakSpace_symm_of_convex_setOf_le
     (quasiconvexOn_univ_iff_convex_setOf_le_coe.1 hf) hlsc
 
 /-- **First-order necessary condition for quasiconvexity**: if `f : E → ℝ` on a real normed space

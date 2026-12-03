@@ -34,15 +34,18 @@ In a real locally convex space `E`:
   `ConvexAnalysis.tendsto_apply_of_tendsto_toWeakSpace`: weak convergence implies convergence of
   `φ (x k)` for every continuous linear functional `φ`, and
   `ConvexAnalysis.tendsto_toWeakSpace_map`: continuous linear maps preserve weak convergence.
+* `ConvexAnalysis.summable_of_mul_le_sub`: summability from telescoping bounds
+  `c b k ≤ a k - a (k + 1)`, the step behind the summability of squared steps of descent and
+  Fejér monotone sequences.
 * `ConvexAnalysis.Convex.isClosed_image_toWeakSpace`: closed convex sets are weakly closed, and
   `ConvexAnalysis.Convex.mem_of_tendsto_toWeakSpace`: they contain the weak limits of their
   sequences. `ConvexAnalysis.isClosed_of_isClosed_image_toWeakSpace`: weakly closed sets are
   closed, so `ConvexAnalysis.Convex.isClosed_image_toWeakSpace_iff` for convex sets.
 * `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm`: a lower semicontinuous
   convex `f : E → EReal` is weakly lower semicontinuous (from
-  `ConvexAnalysis.lowerSemicontinuous_comp_toWeakSpace_symm_of_convex`, for convex sublevel sets),
-  and
-  `ConvexAnalysis.ConvexFun.le_liminf_of_tendsto_toWeakSpace`: `f z ≤ liminf f (x k)` for `x ⇀ z`.
+  `ConvexAnalysis.lowerSemicontinuous_comp_toWeakSpace_symm_of_convex_setOf_le`, for convex
+  sublevel sets), and `ConvexAnalysis.ConvexFun.le_liminf_of_tendsto_toWeakSpace`:
+  `f z ≤ liminf f (x k)` for `x ⇀ z`.
 * `ConvexAnalysis.ConvexFun.isMinOn_of_tendsto_toWeakSpace`: the weak sequential cluster points of
   a minimizing sequence of such an `f` are minimizers.
 
@@ -200,7 +203,7 @@ theorem Convex.mem_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
 convex and the quasiconvex cases are
 `ConvexAnalysis.ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm` and
 `ConvexAnalysis.QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm`. -/
-theorem lowerSemicontinuous_comp_toWeakSpace_symm_of_convex {f : E → EReal}
+theorem lowerSemicontinuous_comp_toWeakSpace_symm_of_convex_setOf_le {f : E → EReal}
     (hf : ∀ t : ℝ, Convex ℝ {x | f x ≤ t}) (hlsc : LowerSemicontinuous f) :
     LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) := by
   intro w y hy
@@ -219,7 +222,7 @@ theorem lowerSemicontinuous_comp_toWeakSpace_symm_of_convex {f : E → EReal}
 lower semicontinuous for the weak topology. -/
 theorem ConvexFun.lowerSemicontinuous_comp_toWeakSpace_symm {f : E → EReal} (hf : ConvexFun f)
     (hlsc : LowerSemicontinuous f) : LowerSemicontinuous (f ∘ (toWeakSpace ℝ E).symm) :=
-  lowerSemicontinuous_comp_toWeakSpace_symm_of_convex hf.convex_setOf_le_coe hlsc
+  lowerSemicontinuous_comp_toWeakSpace_symm_of_convex_setOf_le hf.convex_setOf_le_coe hlsc
 
 /-- **Weak lower semicontinuity**, sequential form [BC, Theorem 9.1][BC]: for a lower semicontinuous
 convex `f` and `x ⇀ z`, `f z ≤ liminf f (x k)`. -/

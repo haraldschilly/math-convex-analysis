@@ -110,7 +110,7 @@ the Newton set and needs no regularity hypothesis.
   bounds values, not derivatives. No pull request (any state) matches "automatic
   differentiation", "interval derivative", "derivative enclosure" or "symbolic derivative";
   "slope" finds no interval slopes, "interval arithmetic" only the `inclusion` tactic PRs
-  (#42850, #45638, #46487 merged, #46628 open) and #20636 (closed).
+  (#42850, #45638, #46487 merged, #46628 open then, merged since) and #20636 (closed).
 
 ## References
 

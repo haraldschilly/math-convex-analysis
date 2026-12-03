@@ -500,9 +500,8 @@ theorem palm_tendsto_apply_of_tendsto (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w)
       ((hsnd w).comp hzψ) (((WithLp.continuous_snd 2 H K).comp hΦ'c).tendsto w |>.comp hpair)
       fun j ↦ (hz (ψ j)).2
   have hΨ1 : Tendsto (fun j ↦ Ψ (z (ψ j + 1))) atTop (𝓝 (Ψ w)) :=
-    (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))).tendsto.comp
-      (((EReal.continuousAt_add (.inr hgw.ne') (.inl hfw.ne')).tendsto.comp
-        (hfx.prodMk_nhds hgy)).prodMk_nhds (EReal.tendsto_coe.2 ((hΦc.tendsto w).comp hzψ1)))
+    tendsto_add_coe ((EReal.continuousAt_add (.inr hgw.ne') (.inl hfw.ne')).tendsto.comp
+      (hfx.prodMk_nhds hgy)) ((hΦc.tendsto w).comp hzψ1)
   have hψ1 : StrictMono fun j ↦ ψ j + 1 := fun i j hij ↦ Nat.add_lt_add_right (hψ hij) 1
   exact Antitone.tendsto_of_tendsto_comp (antitone_of_descent (f := Ψ) ha h1) hψ1 hΨ1
 
