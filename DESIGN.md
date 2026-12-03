@@ -96,6 +96,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `_singleton_iff` lemmas unfold the predicates to the inequalities. A modulus `φ` (`IsModulus φ`: increasing on
   `[0, ∞)`, `φ 0 = 0`, positive on `(0, ∞)`) is a separate hypothesis, as Mathlib's `UniformConvexOn` puts no
   condition on `φ`.
+- Variational inequalities of a single-valued `F : H → H` on a set `K` are predicates on the point:
+  `IsVISolution K F x` (`x ∈ K`, `⟪F x, y - x⟫ ≥ 0` on `K`) and Minty's `IsMintySolution K F x`. Monotonicity
+  and hemicontinuity on `K` are explicit hypotheses (`0 ≤ ⟪F x - F y, x - y⟫` on `K`; continuity of
+  `t ↦ ⟪F (x + t (y - x)), y - x⟫` at `0` within `[0, 1]`), since Mathlib's hemicontinuity is a notion for
+  correspondences.
 - Projections onto a set `C` are `prox (convexIndicator C)`. The projected subgradient method takes its step as the
   hypothesis `IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)` (a nearest point, which needs no completeness,
   as in `PALM.lean`; the one-step inequality uses the convexity of `C`) with subgradients `u k` of `f + ι_C`, so that

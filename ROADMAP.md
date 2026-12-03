@@ -1715,8 +1715,57 @@ Fixed points, monotone operators and first-order methods:
   cyclic-sum lemma, the names `rockafellarChainSum`, `sum_inner_finRotate_comp_perm`, the ReasBook scope,
   [BC, Proposition 12.33 (ii)], witnesses for maximal cyclic monotonicity and non-paramonotonicity, and the linear
   case for linear maps without continuity).
-- [ ] E. variational inequalities: Hartman–Stampacchia, Ky Fan's minimax inequality, Fan–Browder, Leray–Schauder
-  (Granas–Dugundji)
+- [x] E. variational inequalities: Hartman–Stampacchia, Ky Fan's minimax inequality, Fan–Browder, Leray–Schauder
+  (Granas–Dugundji). Done in three files, all numbers checked against Granas–Dugundji [GD]. `KyFan.lean`, in every real
+  topological vector space (no Hausdorff condition): the KKM lemma in a nonempty compact convex set
+  (`IsKKMMap.inter_iInter_nonempty_of_isCompact`, closed sets, points in the set; from the finite KKM lemma and
+  compactness), Ky Fan's minimax inequality [GD, Theorems (7.1.5), (7.1.7)] in the existence form (`φ` lower
+  semicontinuous on `C` in `y`, Mathlib's `QuasiconcaveOn` in `x`, `φ x x ≤ c` ⇒ some `y ∈ C` with `φ x y ≤ c`
+  for all `x ∈ C`), and the Fan–Browder theorem [GD, Theorem (7.1.2)] for convex values meeting `C` and fibers open
+  in `C`; both directly from the KKM lemma (relatively closed sets written as `C ∩ v`, `v` closed).
+  `VariationalInequality.lean`, for `F : H → H` on a real inner product space: the predicates `IsVISolution K F x`
+  and `IsMintySolution K F x`; the solutions as `-F x ∈ N_K x`, `0 ∈ F x + N_K x`, nearest points `x` to
+  `x - γ F x` (convex `K`, no completeness) and `P_K (x - γ F x) = x` (closed convex `K`, Hilbert); Hartman–Stampacchia
+  on compact convex sets [GD, Theorem (5.8.3)] in every inner product space (from Ky Fan's inequality), with the
+  fixed point theorem for maps pointing into `K` [GD, Theorem (5.8.4)]; the passage from `K ∩ closedBall x₀ R` to
+  `K` under `⟪F x, x - x₀⟫ ≥ 0` on the sphere (`IsVISolution.of_inter_closedBall`), hence Hartman–Stampacchia on
+  closed convex sets of proper spaces for continuous `F` with `{x ∈ K | ⟪F x, x - x₀⟫ ≤ 0}` bounded (weaker than
+  [GD]'s coercivity); Minty's lemma (monotone ⇒ Minty solution; hemicontinuous on convex `K` ⇒ solution, no
+  monotonicity), convexity and closedness of the solution set, at most one solution for strictly monotone `F`;
+  existence for monotone hemicontinuous `F` on nonempty bounded closed convex sets of Hilbert spaces (the Minty
+  half-spaces are a KKM map of weakly closed sets, and `K` is weakly compact, so the KKM lemma applies in
+  `WeakSpace ℝ H`; [GD] use their elementary KKM principle (4.4.3) instead) and on closed convex sets with
+  `{x ∈ K | ⟪F x, x - x₀⟫ ≤ 0}` bounded [GD, Theorem (4.4.6)] (their `l` is `F - u`); a unique solution for
+  strongly monotone `F`; the Minty–Browder theorem [GD, Theorem (4.4.7)] (monotone hemicontinuous coercive `F` is
+  surjective); Stampacchia's theorem [GD, Theorem (4.4.4)] for Mathlib's `IsCoercive` bilinear forms (Mathlib has
+  Lax–Milgram, its case `K = H`); the nonexpansive fixed point theorem [GD, Theorem (4.4.8)] (pointing into a
+  bounded closed convex `K`; for self-maps the Browder–Göhde–Kirk theorem in Hilbert spaces, of interest for item
+  F). Monotonicity and hemicontinuity on `K` are explicit hypotheses ([GD]'s hemicontinuity: `t ↦ ⟪F (x + t (y -
+  x)), y - x⟫` continuous at `0` within `[0, 1]`), with `continuousWithinAt_inner_apply_add_smul_sub` for
+  continuous `F`. `LeraySchauder.lean`, in real normed spaces, from Schauder's theorem in [GD]'s form (no closed
+  `C`, no completeness) by a Urysohn function instead of topological transversality: the nonlinear alternative
+  [GD, Theorem (6.5.2)] (`U = C ∩ O`, `O` open, `0 ∈ U`, `f` compact on the closure of `U` in `C`: a fixed point,
+  or `x = t f x` with `t ∈ (0, 1)` on the boundary of `U` in `C`) and its form for a closed ball, the conditions
+  of Rothe and Altman [GD, Corollary (6.5.3)] for a positively homogeneous `p` vanishing only at `0`, the
+  Leray–Schauder alternative [GD, Theorem (6.5.4)] for completely continuous `f` on a convex `C ∋ 0`, and
+  Schaefer's theorem (`C = E`). Witnesses: Ky Fan for `(y - 1/2) (x - y)` and Fan–Browder for `ball (1 - x) (1/2)`
+  on `[0, 1]`; the solution `1/2` of the VI of `x - 1/2` on `[0, 1]` and its Minty form; `x + 1` on `[0, ∞)`;
+  the unique solution for the strongly monotone `x - 1` on `[0, ∞)`; `x + x³` is surjective (Minty–Browder);
+  Stampacchia for `2 x y` on `[1, 2]`; Schaefer for `cos`, the Leray–Schauder alternative for `1 / (1 + x)` on
+  `[0, ∞)`, Rothe for `(1 - x) / 2` on `[-1, 1]`, the nonlinear alternative for the constant `2` on the unit ball.
+  Left out: the Fan coincidence theorem and the `F*`-map form of Fan–Browder [GD, Theorems (7.1.2), (7.1.3)], the
+  two-function inequalities (7.1.6), (7.1.8) (Liu), von Neumann–Sion (7.1.4) (Mathlib has Sion's theorem,
+  `Mathlib.Topology.Sion`), the inf–sup form of (7.1.7) (the existence form contains it); the elementary KKM
+  principle (4.4.3) and the KKM route to Minty's theorem (4.4.9)–(4.4.11) (`Minty.lean` proves Minty's theorem);
+  the Leray–Schauder principle (6.5.1) through admissible homotopies and essential maps (topological transversality,
+  [GD, Section 6.4]), (6.5.5) (needs Borsuk's antipodal theorem) and (6.5.6) on quasi-bounded operators;
+  variational inequalities in reflexive Banach spaces [GD, (D.4) of Section 4.6] and for set-valued or
+  pseudomonotone operators. Mathlib has no KKM lemma, Ky Fan inequality, Fan–Browder theorem, variational
+  inequalities, Leray–Schauder or Schaefer theorem (it has Sion's minimax theorem and Lax–Milgram); no open PR
+  (searched 2026-12-03 for variational inequality, Ky Fan, minimax inequality, Hartman Stampacchia, Stampacchia,
+  Leray Schauder, Schaefer fixed point, Fan Browder, KKM, Minty, Browder, nonlinear alternative, hemicontinuous,
+  monotone operator, quasiconcave; the only related hits are the merged Sion PR #31560 and the open #39393 on von
+  Neumann's theorem); optlib and ReasBook have none.
 - [ ] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]
 
 Global optimization (Horst–Tuy):
