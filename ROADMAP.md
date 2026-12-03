@@ -1551,44 +1551,53 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   secant); the open PR #34875 (Sherman–Morrison for matrices) and the closed PR #43776 (rank-one determinant formula)
   touch the determinant computation. optlib and ReasBook have no quasi-Newton methods.
 
-## M17. Further gaps from the textbooks (proposed)
+## M17. Further gaps from the textbooks
 
-Proposals from a survey of 2026-12-03 that compared the library with the tables of contents of its reference texts
-and cross-checked every numbered citation (no wrong number found). Rough coverage: [BC] about 70%, Beck about 55%,
-[R] and Neumaier about 50%, Nesterov about 30%, NW, Ortega–Rheinboldt about 25%, [RW], Clarke 1983, Granas–Dugundji
-about 20%, Horst–Tuy about 15%. The packages below are proposals; which of them become M17, and in which order, is
-the author's decision. The survey ranked single packages by value per effort: (1) quasi-Fejér sequences and
-inexact Krasnosel'skiĭ–Mann [BC, Lemma 5.31 – Corollary 5.37]; (2) the projected subgradient method with Polyak steps
-[Beck, Theorems 8.13–8.31]; (3) conditional gradient [Beck, Chapter 13]; (4) cyclic monotonicity and Rockafellar's
-characterization [BC, Section 22.2–22.4]; (5) variational inequalities, Ky Fan, Hartman–Stampacchia, Leray–Schauder
-(Granas–Dugundji); (6) Browder–Göhde–Kirk and Halpern [BC, Theorem 4.29, Section 30.1]; (7) concave minimization,
-convex envelopes and simplicial branch and bound (Horst–Tuy, Chapters I, IV); (8) lower bounds for nonsmooth problems
-[Nesterov, Theorem 3.2.1]; (9) V-FISTA [Beck, Theorem 10.42]; (10) penalty and augmented Lagrangian methods
-[NW, Chapter 17]; (11) `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)]; (12) relative interiors in finite
-dimension [R, Section 6]; then conjugate gradients, trust regions and Levenberg–Marquardt, the simplex method, the
-ergodic ADMM rate, KL rates under a Łojasiewicz exponent, d.c. functions, interval linear systems, and Clarke's normal
-cones with the multiplier rule. The groups:
-- [ ] generalized interiors and qualification conditions: `ri`/`sri` forms of [BC, Theorems 15.3, 15.23,
-  Corollaries 16.47, 16.48] and [R, Sections 6, 31], polars of intersections [BC, Propositions 6.35–6.37], the
-  barrier cone, Pasch–Hausdorff envelopes and infimal postcomposition [BC, Sections 12.3, 12.5]
-- [ ] monotone operator theory: cyclic monotonicity [BC, Sections 22.2–22.4], [R, Section 24]; local boundedness
-  and Rockafellar–Veselý [BC, Section 21.4]; composite and parallel sums, local maximal monotonicity
-  [BC, Sections 25.2, 25.5, 25.6]; partial inverses, Spingarn's method and parallel splitting [BC, Chapters 26, 28]
-- [ ] fixed point iterations: quasi-Fejér sequences and inexact Krasnosel'skiĭ–Mann [BC, Section 5.4], ergodic
-  convergence [BC, Section 5.5], Halpern iterations [BC, Section 30.1], Dykstra for `m` sets [BC, Theorem 30.7],
-  Browder–Göhde–Kirk [BC, Theorem 4.29]
-- [ ] first-order methods from Beck: constrained subgradient methods with Polyak steps, mirror descent, the
-  dual-based proximal gradient method, conditional gradient, alternating minimization, V-FISTA, the ergodic ADMM
-  rate [Beck, Chapters 8, 9, 12–15]
-- [ ] smooth optimization from NW and Nesterov: rates of line search methods, trust regions, conjugate gradients,
-  Gauss–Newton and Levenberg–Marquardt, superlinear convergence of BFGS, SR1 and DFP, penalty and augmented
-  Lagrangian methods, SQP; Nesterov's lower bound for strongly convex problems and his constant-step schemes
-- [ ] variational analysis from [RW] and Clarke: set and epi-convergence, normal cones and variational geometry,
-  sum and chain rules for limiting subdifferentials, metric regularity, prox-regularity; Clarke's tangent and normal
-  cones to sets, generalized Jacobians, pointwise maxima, the multiplier rule
-- [ ] global optimization and fixed point theory: concave minimization, outer approximation, convex envelopes and
-  d.c. programming (Horst–Tuy); interval Gauss elimination and H-matrices (Neumaier); Borsuk–Ulam, Leray–Schauder,
-  Fan's minimax inequality and variational inequalities (Granas–Dugundji)
+A survey of 2026-12-03 compared the library with the tables of contents of its reference texts and cross-checked
+every numbered citation (no wrong number found). Rough coverage at that time: [BC] about 70%, Beck about 55%, [R] and
+Neumaier about 50%, Nesterov about 30%, NW, Ortega–Rheinboldt about 25%, [RW], Clarke 1983, Granas–Dugundji about 20%,
+Horst–Tuy about 15%. The packages below were selected from its proposals; the emphasis is on global optimization and
+on nonlinear optimization. They are done in this order, each with a review.
+
+Fixed points, monotone operators and first-order methods:
+- [ ] A. quasi-Fejér sequences and the inexact Krasnosel'skiĭ–Mann iteration [BC, Section 5.4]
+- [ ] B. the projected subgradient method with Polyak and dynamic steps [Beck, Section 8.2]
+- [ ] C. the conditional gradient (Frank–Wolfe) method [Beck, Chapter 13]
+- [ ] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
+  [R, Section 24]
+- [ ] E. variational inequalities: Hartman–Stampacchia, Ky Fan's minimax inequality, Fan–Browder, Leray–Schauder
+  (Granas–Dugundji)
+- [ ] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]
+
+Global optimization (Horst–Tuy):
+- [ ] G. concave minimization: minima at extreme points, convex envelopes, simplicial bisection and simplicial branch
+  and bound (Horst–Tuy, Chapters I, IV)
+- [ ] H. outer approximation, concavity cuts, d.c. functions and d.c. programming (Horst–Tuy, Chapters I–III, X)
+
+Nonlinear optimization (Nocedal–Wright, Nesterov):
+- [ ] I. rates of line search methods: steepest descent with exact steps (Kantorovich's inequality), Newton's method
+  with unit steps and Hessian modification [NW, Sections 3.3–3.5]
+- [ ] J. trust-region methods: the Cauchy point, the dogleg, global convergence, the exact subproblem [NW, Chapter 4]
+- [ ] K. conjugate gradients: linear CG (expanding subspaces, finite termination, eigenvalue rates) and nonlinear CG
+  (Fletcher–Reeves with strong Wolfe steps) [NW, Chapter 5]
+- [ ] L. nonlinear least squares: Gauss–Newton and Levenberg–Marquardt [NW, Chapter 10]
+- [ ] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
+  [NW, Chapter 6]
+- [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17]
+- [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]
+- [ ] P. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
+  2.2]
+
+Interval methods and qualification conditions:
+- [ ] Q. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
+  Chapters 3, 4)
+- [ ] R. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
+  [R, Section 6]
+
+Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
+[Beck, Theorem 10.42], the simplex method, the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
+normal cones with the multiplier rule, mirror descent and the other first-order methods of Beck, the rest of [RW],
+monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [ ] to check: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
   Corollaries 5.24, 5.30]"); the survey places Dykstra for `m` sets at [BC, Theorem 30.7]
 
