@@ -18,7 +18,8 @@ cluster points lie in `C`. With the demiclosedness principle this gives the weak
 the Picard iteration of averaged maps and of the Krasnosel'skiĭ–Mann iteration of nonexpansive
 maps in Hilbert spaces, and convergence in norm in proper (finite-dimensional) spaces. Averaged
 (`ConvexAnalysis.IsAveraged`) and firmly nonexpansive (`ConvexAnalysis.IsFirmlyNonexpansive`)
-maps are defined in `Averaged.lean`.
+maps are defined in `Averaged.lean`. Quasi-Fejér monotone sequences and the Krasnosel'skiĭ–Mann
+iteration with errors are in `QuasiFejer.lean`.
 
 ## Main definitions
 
@@ -331,6 +332,20 @@ section KrasnoselskiiMann
 
 variable {T : H → H} {t : ℕ → ℝ} {x : ℕ → H}
 
+/-- One **Krasnosel'skiĭ–Mann step** `u + t • (T u - u)` for a nonexpansive `T`, `t ∈ [0, 1]` and
+a fixed point `y` of `T` [BC, Proposition 4.35][BC], as in (5.44) of the proof of
+[BC, Proposition 5.34][BC]: `‖u + t • (T u - u) - y‖² ≤ ‖u - y‖² - t (1 - t) ‖T u - u‖²`. -/
+theorem LipschitzWith.norm_add_smul_sub_sub_sq_le (hT : LipschitzWith 1 T) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) (u : H) {y : H} (hy : IsFixedPt T y) :
+    ‖u + t • (T u - u) - y‖ ^ 2 ≤ ‖u - y‖ ^ 2 - t * (1 - t) * ‖T u - u‖ ^ 2 := by
+  have e : u + t • (T u - u) - y = (1 - t) • (u - y) + t • (T u - y) := by
+    rw [sub_smul, one_smul, smul_sub, smul_sub, smul_sub]
+    abel
+  rw [e, norm_one_sub_smul_add_smul_sq, sub_sub_sub_cancel_right, norm_sub_rev u (T u)]
+  have h1 : ‖T u - y‖ ≤ ‖u - y‖ := by simpa [hy.eq] using hT.norm_sub_le u y
+  have h2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h1 2) ht.1
+  linarith
+
 /-- One step of the **Krasnosel'skiĭ–Mann iteration** `x (k + 1) = x k + t k • (T (x k) - x k)`
 for a nonexpansive `T`, `t k ∈ [0, 1]` and a fixed point `y` of `T` [BC, Proposition 4.35][BC], as
 in the proof of [BC, Theorem 5.15][BC]:
@@ -338,14 +353,8 @@ in the proof of [BC, Theorem 5.15][BC]:
 theorem krasnoselskiiMann_norm_sub_sq_le (hT : LipschitzWith 1 T) (ht : ∀ k, t k ∈ Icc (0 : ℝ) 1)
     (hx : ∀ k, x (k + 1) = x k + t k • (T (x k) - x k)) {y : H} (hy : IsFixedPt T y) (k : ℕ) :
     ‖x (k + 1) - y‖ ^ 2 ≤ ‖x k - y‖ ^ 2 - t k * (1 - t k) * ‖T (x k) - x k‖ ^ 2 := by
-  have e : x (k + 1) - y = (1 - t k) • (x k - y) + t k • (T (x k) - y) := by
-    rw [hx k, sub_smul, one_smul, smul_sub, smul_sub, smul_sub]
-    abel
-  rw [e, norm_one_sub_smul_add_smul_sq, sub_sub_sub_cancel_right,
-    norm_sub_rev (x k) (T (x k))]
-  have h1 : ‖T (x k) - y‖ ≤ ‖x k - y‖ := by simpa [hy.eq] using hT.norm_sub_le (x k) y
-  have h2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h1 2) (ht k).1
-  linarith
+  rw [hx k]
+  exact LipschitzWith.norm_add_smul_sub_sub_sq_le hT (ht k) (x k) hy
 
 /-- The **Krasnosel'skiĭ–Mann iteration** for a nonexpansive `T` and `t k ∈ [0, 1]` is Fejér
 monotone with respect to the fixed points of `T` [BC, Theorem 5.15][BC]. -/
@@ -459,6 +468,31 @@ section Averaged
 
 variable {T : H → H} {x : ℕ → H} {α : ℝ} {ρ : ℕ → ℝ}
 
+/-- For `α ≠ 0`, the map `u ↦ u + α⁻¹ • (T u - u)` has the same fixed points as `T`. -/
+theorem fixedPoints_add_smul_sub {α : ℝ} (hα : α ≠ 0) (T : H → H) :
+    fixedPoints (fun u ↦ u + α⁻¹ • (T u - u)) = fixedPoints T := by
+  ext y
+  simp only [mem_fixedPoints, IsFixedPt, add_eq_left, smul_eq_zero, inv_eq_zero, hα, false_or,
+    sub_eq_zero]
+
+/-- Relaxation parameters: if `α > 0` and `∑ ρ k (1 / α - ρ k) = ∞`, then
+`∑ α ρ k (1 - α ρ k) = ∞`; the sums differ by the factor `α²`. -/
+theorem tendsto_sum_mul_one_sub_mul_of_tendsto_sum {α : ℝ} (hα : 0 < α) {ρ : ℕ → ℝ}
+    (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, ρ k * (α⁻¹ - ρ k)) atTop atTop) :
+    Tendsto (fun N ↦ ∑ k ∈ range N, α * ρ k * (1 - α * ρ k)) atTop atTop := by
+  have e : ∀ N, ∑ k ∈ range N, α * ρ k * (1 - α * ρ k) =
+      α ^ 2 * ∑ k ∈ range N, ρ k * (α⁻¹ - ρ k) := fun N ↦ by
+    rw [mul_sum]
+    refine sum_congr rfl fun k _ ↦ ?_
+    field_simp
+  simp_rw [e]
+  exact hsum.const_mul_atTop (by positivity)
+
+/-- If `α > 0` and `ρ ∈ [0, 1 / α]`, then `α ρ ∈ [0, 1]`. -/
+theorem mul_mem_Icc_of_mem_Icc_inv {α ρ : ℝ} (hα : 0 < α) (hρ : ρ ∈ Icc (0 : ℝ) α⁻¹) :
+    α * ρ ∈ Icc (0 : ℝ) 1 :=
+  ⟨mul_nonneg hα.le hρ.1, (mul_le_mul_of_nonneg_left hρ.2 hα.le).trans_eq (mul_inv_cancel₀ hα.ne')⟩
+
 /-- The relaxed Krasnosel'skiĭ–Mann iteration of an `α`-averaged `T` with relaxation
 `ρ k ∈ [0, 1 / α]` is the Krasnosel'skiĭ–Mann iteration of `id + α⁻¹ (T - id)` with
 `t k = α ρ k`. -/
@@ -470,20 +504,9 @@ private theorem krasnoselskiiMann_relax (hT : IsAveraged α T) (hρ : ∀ k, ρ 
       Tendsto (fun N ↦ ∑ k ∈ range N, α * ρ k * (1 - α * ρ k)) atTop atTop ∧
       ∀ k, x (k + 1) = x k + (α * ρ k) • ((fun u ↦ u + α⁻¹ • (T u - u)) (x k) - x k) := by
   have hα := hT.1.1
-  refine ⟨?_, fun k ↦ ⟨mul_nonneg hα.le (hρ k).1, ?_⟩, ?_, fun k ↦ ?_⟩
-  · ext y
-    simp only [mem_fixedPoints, IsFixedPt, add_eq_left, smul_eq_zero, inv_eq_zero, hα.ne',
-      false_or, sub_eq_zero]
-  · calc α * ρ k ≤ α * α⁻¹ := mul_le_mul_of_nonneg_left (hρ k).2 hα.le
-      _ = 1 := mul_inv_cancel₀ hα.ne'
-  · have e : ∀ N, ∑ k ∈ range N, α * ρ k * (1 - α * ρ k) =
-        α ^ 2 * ∑ k ∈ range N, ρ k * (α⁻¹ - ρ k) := fun N ↦ by
-      rw [mul_sum]
-      refine sum_congr rfl fun k _ ↦ ?_
-      field_simp
-    simp_rw [e]
-    exact hsum.const_mul_atTop (by positivity)
-  · rw [hx k, add_sub_cancel_left, smul_smul, mul_right_comm, mul_inv_cancel₀ hα.ne', one_mul]
+  refine ⟨fixedPoints_add_smul_sub hα.ne' T, fun k ↦ mul_mem_Icc_of_mem_Icc_inv hα (hρ k),
+    tendsto_sum_mul_one_sub_mul_of_tendsto_sum hα hsum, fun k ↦ ?_⟩
+  rw [hx k, add_sub_cancel_left, smul_smul, mul_right_comm, mul_inv_cancel₀ hα.ne', one_mul]
 
 /-- The residual of the **relaxed Krasnosel'skiĭ–Mann iteration of an averaged map** tends to `0`
 [BC, Proposition 5.16 (ii)][BC]: if `T` is `α`-averaged with a fixed point, `ρ k ∈ [0, 1 / α]` and

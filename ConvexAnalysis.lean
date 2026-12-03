@@ -29,6 +29,7 @@ import ConvexAnalysis.Cocoercive
 import ConvexAnalysis.EpsSubdifferential
 import ConvexAnalysis.Averaged
 import ConvexAnalysis.Fejer
+import ConvexAnalysis.QuasiFejer
 import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence
 import ConvexAnalysis.KKM

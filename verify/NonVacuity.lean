@@ -1,5 +1,6 @@
 import ConvexAnalysis
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.Independence.InfinitePi
 
@@ -169,7 +170,10 @@ is the secant method), and for `x₁² + 2 x₂²` on `ℝ²` from `(1, 1)` with
 searches, which reach the minimizer after two steps and stay there (a zero gradient is allowed);
 `isLittleO_sub_iff_dennisMore_of_injective` and `dennisMore_of_isLittleO_sub` for `G = id` on `ℝ²`
 with `B k = diag (1 + 2⁻ᵏ, 2)`, which converges superlinearly although `B k` does not converge to
-`id`),
+`id`), `QuasiFejer` (`inexactKrasnoselskiiMann_exists_tendsto` with errors `1 / (k + 1)²`,
+`IsAveraged.inexactKrasnoselskiiMann_exists_tendsto` with `ρ k = 1 > 1`,
+`inexactKrasnoselskiiMann_quasiFejerMonotone` for a run that is not Fejér monotone,
+`quasiFejerMonotone_neg_one_pow_smul` in `ℓ²`),
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
@@ -203,7 +207,7 @@ the step `1/4`, `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`,
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
 
 Not covered: the other main statements (the module docstrings name about 1,500 declarations in
-all, and the examples here apply 176 of them). Most of them share their hypotheses with a covered
+all, and the examples here apply 180 of them). Most of them share their hypotheses with a covered
 theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special cases), or have
 only hypotheses on generic data in Mathlib's standard notions. Theorems with specific, interacting
 hypotheses that are not covered yet include `intervalNewton_tendsto_diam`,
@@ -1018,6 +1022,63 @@ example (x₀ : ℝ) := IsAveraged.picard_exists_tendsto (T := prox ι01)
   (x := fun k ↦ (prox ι01)^[k] x₀)
   (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive) ⟨0, ι01_prox_zero⟩
   (fun _ ↦ Function.iterate_succ_apply' _ _ _)
+
+/-! ### `QuasiFejer` -/
+
+/-- The inexact Krasnosel'skiĭ–Mann iteration for the projection onto `[0, 1]` with `t k = 1/2`
+and the errors `e k = 1 / (k + 1)²`. -/
+def inexactKMSeq (x₀ : ℝ) : ℕ → ℝ
+  | 0 => x₀
+  | k + 1 => inexactKMSeq x₀ k +
+      (1 / 2 : ℝ) • (prox ι01 (inexactKMSeq x₀ k) + 1 / ((k : ℝ) + 1) ^ 2 - inexactKMSeq x₀ k)
+
+/-- `∑ c ‖1 / (k + 1)²‖ < ∞`. -/
+theorem summable_mul_norm_inv_sq (c : ℝ) :
+    Summable fun k : ℕ ↦ c * ‖1 / ((k : ℝ) + 1) ^ 2‖ := by
+  have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+  refine (h.mul_left c).congr fun k ↦ ?_
+  rw [Real.norm_of_nonneg (by positivity)]
+  push_cast
+  ring
+
+/-- The inexact Krasnosel'skiĭ–Mann iteration with `t k = 1/2` and errors `1 / (k + 1)²` for the
+projection onto `[0, 1]`. -/
+example (x₀ : ℝ) := inexactKrasnoselskiiMann_exists_tendsto (T := prox ι01)
+  (t := fun _ ↦ 1 / 2) (e := fun k ↦ 1 / ((k : ℝ) + 1) ^ 2) (x := inexactKMSeq x₀)
+  ι01_firmlyNonexpansive.lipschitzWith ⟨0, ι01_prox_zero⟩ (fun _ ↦ by norm_num)
+  (by
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num))
+  (summable_mul_norm_inv_sq _) (fun _ ↦ rfl)
+
+/-- The relaxed inexact iteration of the `½`-averaged projection onto `[0, 1]` with `ρ k = 1`,
+beyond the range `[0, 1]` of the nonexpansive case. -/
+example (x₀ : ℝ) := IsAveraged.inexactKrasnoselskiiMann_exists_tendsto (T := prox ι01)
+  (α := 1 / 2) (ρ := fun _ ↦ 1) (e := fun k ↦ 1 / ((k : ℝ) + 1) ^ 2)
+  (x := fun k ↦ Nat.rec x₀ (fun k y ↦ y + (1 : ℝ) • (prox ι01 y + 1 / ((k : ℝ) + 1) ^ 2 - y)) k)
+  (isFirmlyNonexpansive_iff_isAveraged_half.1 ι01_firmlyNonexpansive) ⟨0, ι01_prox_zero⟩
+  (fun _ ↦ by norm_num)
+  (by
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    exact tendsto_natCast_atTop_atTop.atTop_mul_const (by norm_num))
+  (summable_mul_norm_inv_sq _) (fun _ ↦ rfl)
+
+/-- The inexact iteration from `x₀ = 1` is quasi-Fejér monotone but not Fejér monotone with
+respect to `[0, 1]`, the fixed points: its first step moves from `1` to `3/2`. -/
+example : QuasiFejerMonotone (inexactKMSeq 1) (Function.fixedPoints (prox ι01)) ∧
+    ¬ FejerMonotone (inexactKMSeq 1) (Function.fixedPoints (prox ι01)) := by
+  have h1 : prox ι01 1 = 1 := prox_convexIndicator_of_mem (by norm_num)
+  refine ⟨inexactKrasnoselskiiMann_quasiFejerMonotone ι01_firmlyNonexpansive.lipschitzWith
+    (t := fun _ ↦ 1 / 2) (fun _ ↦ by norm_num) (summable_mul_norm_inv_sq _) (fun _ ↦ rfl),
+    fun h ↦ ?_⟩
+  have h := h 1 h1 0
+  simp [inexactKMSeq, h1] at h
+  norm_num at h
+
+/-- In `ℓ²`, the sequence `(-1)ᵏ eₖ` of signed unit vectors is quasi-Fejér monotone with respect
+to `{0} ∪ {eⱼ}`, while its distance to this set does not converge. -/
+example := quasiFejerMonotone_neg_one_pow_smul 
+  (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
 
 /-! ### `FenchelMoreau`, `FenchelRockafellar`, `FiniteSum`, `InfimalConvolution` -/
 
