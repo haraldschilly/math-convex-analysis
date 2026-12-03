@@ -648,10 +648,10 @@ added once checked against the book.
   [BC, Theorem 5.14 (ii)] and von Neumann's theorem for two closed subspaces [BC, Corollary 5.30]; Dykstra's
   algorithm for two sets [BC, Theorem 30.7] with [BC, Lemma 30.6] for `m = 0`; Haugazeau's algorithm
   [BC, Theorem 30.8, Corollaries 30.10, 30.15], for one firmly nonexpansive map (resolvents: [BC, Corollary 30.11]).
-  Not done: Dykstra for `m` sets, von Neumann–Halperin for `m` affine subspaces and POCS with `m` sets
-  [BC, Theorem 5.23, Corollaries 5.24, 5.30], [BC, Corollary 30.9] (subgradient projectors), the strongly
-  convergent forward–backward method [BC, Corollary 30.12, Example 30.13], Halpern-type iterations
-  [BC, Section 30.1]
+  Not done: Dykstra for `m` sets [BC, Theorem 30.7], von Neumann–Halperin for `m` closed affine subspaces
+  [BC, Corollary 5.30], POCS with `m` sets [BC, Theorem 5.23, Corollary 5.24], [BC, Corollary 30.9]
+  (subgradient projectors); the strongly convergent forward–backward method [BC, Corollary 30.12,
+  Example 30.13] and Halpern-type iterations [BC, Section 30.1] were added in M17-F
 - [x] Tseng's forward–backward–forward method and the Peaceman–Rachford method (`TsengPeacemanRachford.lean`):
   `tsengStep`; Tseng's method with projection onto a closed convex `C` [BC, Theorem 26.17 (i)–(iii)] (`B` monotone
   on `dom A` and Lipschitz on `C ∪ dom A`, `A + B` maximal monotone; variable steps `γ k ∈ [ε, (1 - ε) / L]` where
@@ -1787,7 +1787,47 @@ Fixed points, monotone operators and first-order methods:
   Hartman Stampacchia, Stampacchia, Leray Schauder, Schaefer fixed point, Fan Browder, KKM, Minty, Browder,
   nonlinear alternative, hemicontinuous, monotone operator, quasiconcave; the only related hits are the merged
   Sion PR #31560 and the open #39393 on von Neumann's theorem); optlib and ReasBook have none.
-- [ ] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]
+- [x] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]. Done in
+  `Halpern.lean`, for `T : H → H` nonexpansive on a real Hilbert space; the forms of [BC] for a self-map of a
+  closed convex `D` (`LipschitzOnWith 1 T D`, `MapsTo T D D`) follow through `T ∘ P_D`, which is nonexpansive with
+  the fixed points `D ∩ Fix T` (`fixedPoints_comp_prox_convexIndicator`). Fixed point sets: closed and convex for
+  quasinonexpansive maps ([BC, Propositions 4.22, 4.23 (ii)], through the firmly quasinonexpansive
+  `x + (T x - x) / 2` of `BestApproximation.lean`), for nonexpansive maps [BC, Corollary 4.24], `D ∩ Fix T` for `T`
+  nonexpansive on a closed convex `D`; the fixed points of an average `∑ ω i S i` of quasinonexpansive maps with a
+  common fixed point are the common fixed points [BC, Proposition 4.47]. The Browder–Göhde–Kirk theorem
+  [BC, Theorem 4.29] (`exists_isFixedPt_of_lipschitzOnWith_of_mapsTo`) as the case `t = 1` of the inward fixed
+  point theorem of `VariationalInequality.lean`. The approximating curve [BC, Proposition 4.30]: existence and
+  uniqueness of `z = ε u + (1 - ε) T z` for `ε ∈ (0, 1]` (Banach's fixed point theorem; on `D` for self-maps),
+  (iv) the residual `z - T z = ε (u - T z)`, (v) `‖z ε‖ → ∞` as `ε ↓ 0` if `Fix T = ∅`, (vi)
+  `‖u - z‖² + ‖z - y‖² ≤ ‖u - y‖²`, and (vii) Browder's theorem `z ε → P_{Fix T} u` as `ε ↓ 0` (the curve is a
+  hypothesis `∀ ε ∈ (0, 1), z ε = ε u + (1 - ε) T (z ε)`; on `D` with limit `P_{D ∩ Fix T} u`). Xu's sequence
+  lemma (`tendsto_zero_of_le_one_sub_mul_add`: `a (n + 1) ≤ (1 - γ n) a n + γ n b n + c n` eventually, `γ n ∈ [0,
+  1]`, `∑ γ n = ∞`, `limsup b n ≤ 0`, `∑ c n < ∞`, `c n ≥ 0`); the Halpern–Wittmann theorem [BC, Theorem 30.1]
+  (`halpern_tendsto`, weights `t n ∈ [0, 1]` where [BC] has `(0, 1)`; on `D` `halpern_tendsto_of_mapsTo`), the
+  variant under Xu's condition `t n / t (n + 1) → 1` (`halpern_tendsto_of_tendsto_div`), and strong convergence of
+  every asymptotically regular run (`halpern_tendsto_of_tendsto_sub`); [BC]'s proof is reorganized (one ball for all
+  starts instead of the reduction to `x 0 = u`, both estimates (30.12) and (30.19) from the sequence lemma, the
+  `limsup` (30.16) through weak cluster points). Halpern's iteration for averages of nonexpansive maps
+  [BC, Corollary 30.2] and for averaged projections onto `m` closed convex sets, a strongly convergent algorithm for
+  `P_{⋂ C i} u` [BC, Example 30.4] (the `x`-part, general weights). Haugazeau's method for `(id + N) / 2`, `N`
+  nonexpansive, gives the strongly convergent forward–backward method [BC, Corollary 30.12] and the proximal
+  gradient form [BC, Example 30.13] (roles of `f`, `g` exchanged as everywhere in the library). Item 2 of the task
+  (the curve) is [BC, Proposition 4.30], not a result of Section 30.1. Witnesses: Browder–Göhde–Kirk for `1 - x` on
+  `[0, 1]`; Halpern with `t n = 1 / (n + 2)` for the reflection of `ℝ²` in a line (fixed points: the line; its
+  Picard iteration does not converge), Xu's form for the projection onto `[0, 1]`, the form on `D = [0, 2]` with
+  anchor `2`; the curve `1 + ε` for the projection onto `[0, 1]` with anchor `2`; the unbounded curve `(1 - ε) / ε`
+  of `x + 1`; averaged projections onto `[0, 1]` and `[1/2, 2]`; the strongly convergent proximal gradient method
+  for `x² + ι_[0,1]`. Left out: Dykstra's algorithm for `m` sets [BC, Theorem 30.7] (the bookkeeping of the `m`
+  delayed corrections `q (n - m)` and [BC, Lemma 30.6] for general `m` make it a package of its own;
+  `BestApproximation.lean` has two sets, and Example 30.4 and Haugazeau's [BC, Corollary 30.15] already give
+  strongly convergent algorithms for `P_{⋂ C i}` with `m` sets), Halpern for compositions of averaged maps
+  [BC, Corollary 30.3] (needs [BC, Corollary 4.51] for `m` maps), items (i)–(iii), (viii)–(xii) of
+  [BC, Proposition 4.30], and the Browder–Göhde–Kirk theorem in uniformly convex Banach spaces. Mathlib has no
+  Browder–Göhde–Kirk theorem, Halpern iteration or approximating curve; it has the mean ergodic theorem
+  [BC, Corollary 30.5] (`ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection`), the linear case with
+  `t n = 1 / (n + 2)`. No open PR (searched 2026-12-03 for Browder Gohde Kirk, nonexpansive fixed point,
+  nonexpansive, Kirk fixed point, Halpern, Wittmann, approximating curve, Dykstra; the only hit, #45387, is on
+  row-stochastic matrices); optlib and ReasBook have none.
 
 Global optimization (Horst–Tuy):
 - [ ] G. concave minimization: minima at extreme points, convex envelopes, simplicial bisection and simplicial branch
@@ -1829,8 +1869,12 @@ Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, T
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
 normal cones with the multiplier rule, mirror descent and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
-- [ ] to check: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
-  Corollaries 5.24, 5.30]"); the survey places Dykstra for `m` sets at [BC, Theorem 30.7]
+- [x] checked: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
+  Corollaries 5.24, 5.30]") lumped three results together: Dykstra's algorithm for `m` sets is [BC, Theorem 30.7],
+  von Neumann–Halperin for `m` closed affine subspaces [BC, Corollary 5.30], and POCS [BC, Corollary 5.24], the
+  case of projections of [BC, Theorem 5.23] on compositions of averaged maps. M14 now cites each separately (done
+  with M17-F); the module docstrings already cited them correctly (`BestApproximation.lean`: Dykstra for two sets
+  [BC, Theorem 30.7], von Neumann for two subspaces [BC, Corollary 5.30]).
 
 ## Coverage of the reference texts, and directions after M17
 

@@ -40,6 +40,7 @@ import ConvexAnalysis.CyclicMonotone
 import ConvexAnalysis.KyFan
 import ConvexAnalysis.VariationalInequality
 import ConvexAnalysis.LeraySchauder
+import ConvexAnalysis.Halpern
 import ConvexAnalysis.PoincareMiranda
 import ConvexAnalysis.Schauder
 import ConvexAnalysis.Simplex

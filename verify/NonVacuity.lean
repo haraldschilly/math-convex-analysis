@@ -113,7 +113,14 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 (`fista_exists_tendsto_toWeakSpace_beckTeboulle`, `acceleratedGradient_exists_tendsto`),
 `GlobalComplexity` (`ZeroOrder.isLeast_pow_of_two_mul_le`), `Gradient`
 (`StrongConvexOn.add_hasGradientWithinAt_add_le`), `HairyBall`
-(`exists_mem_sphere_eq_zero_of_odd_finrank`, with a tangent rotation field on `S²`),
+(`exists_mem_sphere_eq_zero_of_odd_finrank`, with a tangent rotation field on `S²`), `Halpern`
+(`exists_isFixedPt_of_lipschitzOnWith_of_mapsTo` for `1 - x` on `[0, 1]`; `halpern_tendsto` with
+`t n = 1 / (n + 2)` for the reflection of `ℝ²` in a line, whose fixed points are the line;
+`halpern_tendsto_of_tendsto_div` and `halpern_tendsto_of_mapsTo` for the projection onto `[0, 1]`,
+the latter on `D = [0, 2]` with anchor `2`; `tendsto_prox_fixedPoints_of_eq_smul_add` with the
+curve `1 + ε` for the projection onto `[0, 1]` and anchor `2`; `tendsto_norm_atTop_of_eq_smul_add`
+for `x + 1`; `halpern_sum_prox_convexIndicator_tendsto` for `[0, 1]` and `[1/2, 2]`;
+`ConvexOn.haugazeau_proxGrad_tendsto` for `x² + ι_[0,1]`),
 `Hemicontinuity` (`IsLocallyBoundedClosedGraph.image2`), `InfimalConvolution`
 (`fenchelConjugate_infimalConvolution`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
@@ -1347,6 +1354,167 @@ example (x y : ℝ) := StrongConvexOn.add_hasGradientWithinAt_add_le sq_strongCo
 example := exists_mem_sphere_eq_zero_of_odd_finrank (E := EuclideanSpace ℝ (Fin 3))
   (by simp; decide) (v := fun x ↦ WithLp.toLp 2 ![-x 1, x 0, 0]) (by fun_prop)
   fun x _ ↦ by simp [PiLp.inner_apply, Fin.sum_univ_three]; ring
+
+/-! ### `Halpern` -/
+
+/-- The weights `t n = 1 / (n + 2)` of Halpern's iteration. -/
+abbrev halpernWeight (n : ℕ) : ℝ := 1 / ((n : ℝ) + 2)
+
+/-- `1 / (n + 2) ∈ [0, 1]`. -/
+theorem halpernWeight_mem (n : ℕ) : halpernWeight n ∈ Icc (0 : ℝ) 1 :=
+  ⟨by positivity, by rw [div_le_one (by positivity)]; linarith [n.cast_nonneg (α := ℝ)]⟩
+
+/-- `1 / (n + 2) → 0`. -/
+theorem halpernWeight_tendsto : Tendsto halpernWeight atTop (nhds 0) := by
+  have h : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (nhds 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  refine (h.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
+  simp only [Function.comp_apply, halpernWeight]
+  push_cast
+  ring_nf
+
+/-- `∑ 1 / (n + 2) = ∞`. -/
+theorem halpernWeight_sum :
+    Tendsto (fun N ↦ ∑ k ∈ Finset.range N, halpernWeight k) atTop atTop := by
+  refine (not_summable_iff_tendsto_nat_atTop_of_nonneg fun k ↦ (halpernWeight_mem k).1).1
+    fun h ↦ not_summable_one_div_add 1 (h.congr fun k ↦ ?_)
+  simp only [halpernWeight]
+  push_cast
+  ring_nf
+
+/-- `∑ |1 / (n + 3) - 1 / (n + 2)| < ∞`. -/
+theorem halpernWeight_summable :
+    Summable fun n ↦ |halpernWeight (n + 1) - halpernWeight n| := by
+  have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+  refine h.of_nonneg_of_le (fun n ↦ abs_nonneg _) fun n ↦ ?_
+  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
+  simp only [halpernWeight]
+  push_cast
+  rw [abs_sub_comm, abs_of_nonneg (by rw [sub_nonneg]; gcongr; linarith),
+    div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
+    (by positivity)]
+  nlinarith
+
+/-- `(1 / (n + 2)) / (1 / (n + 3)) → 1`. -/
+theorem halpernWeight_ratio :
+    Tendsto (fun n ↦ halpernWeight n / halpernWeight (n + 1)) atTop (nhds 1) := by
+  have h : Tendsto (fun n : ℕ ↦ 1 + halpernWeight n) atTop (nhds 1) := by
+    simpa using halpernWeight_tendsto.const_add 1
+  refine h.congr fun n ↦ ?_
+  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
+  simp only [halpernWeight]
+  push_cast
+  field_simp
+  ring
+
+/-- The **Browder–Göhde–Kirk theorem** for `1 - x` on `[0, 1]`. -/
+example : ∃ x ∈ Icc (0 : ℝ) 1, Function.IsFixedPt (fun x ↦ 1 - x) x :=
+  exists_isFixedPt_of_lipschitzOnWith_of_mapsTo (convex_Icc 0 1) isClosed_Icc
+    (Metric.isBounded_Icc 0 1) (nonempty_Icc.2 zero_le_one)
+    (LipschitzWith.of_dist_le_mul fun a b ↦ by
+      rw [Real.dist_eq, Real.dist_eq, show 1 - a - (1 - b) = -(a - b) by ring, abs_neg]
+      simp).lipschitzOnWith
+    fun x hx ↦ ⟨by linarith [hx.2], by linarith [hx.1]⟩
+
+/-- Halpern's iteration with `t n = 1 / (n + 2)` for the reflection of `ℝ²` in a line, whose
+fixed points are the line: it converges in norm to the projection of the anchor onto the line
+(the Picard iteration of a reflection does not converge). -/
+example (u x₀ : EuclideanSpace ℝ (Fin 2)) :=
+  let K := ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
+  halpern_tendsto (T := K.reflection) (u := u) (t := halpernWeight)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • u + (1 - halpernWeight n) •
+      K.reflection y) n)
+    K.reflection.lipschitzWith ⟨0, by simp [Function.mem_fixedPoints, Function.IsFixedPt]⟩
+    halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_summable
+    fun _ ↦ rfl
+
+/-- The fixed points of the reflection in a closed subspace `K` are the points of `K`. -/
+example (K : Submodule ℝ (EuclideanSpace ℝ (Fin 2))) [K.HasOrthogonalProjection] :
+    Function.fixedPoints K.reflection = K :=
+  Set.ext fun _ ↦ K.reflection_eq_self_iff _
+
+/-- Halpern's iteration under Xu's condition for the projection onto `[0, 1]`. -/
+example (u x₀ : ℝ) :=
+  halpern_tendsto_of_tendsto_div (T := prox ι01) (u := u) (t := halpernWeight)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • u + (1 - halpernWeight n) •
+      prox ι01 y) n)
+    (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
+      (nonempty_Icc.2 zero_le_one))
+    ⟨0, prox_convexIndicator_of_mem (by norm_num)⟩
+    halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_ratio fun _ ↦ rfl
+
+/-- Halpern's iteration on `D = [0, 2]` for the projection onto `[0, 1]`, a self-map of `D`
+whose fixed points in `D` are `[0, 1]`, with anchor `2`. -/
+example (x₀ : ℝ) (hx₀ : x₀ ∈ Icc (0 : ℝ) 2) :=
+  halpern_tendsto_of_mapsTo (D := Icc 0 2) (T := prox ι01) (u := 2) (t := halpernWeight)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • (2 : ℝ) + (1 - halpernWeight n) •
+      prox ι01 y) n)
+    (convex_Icc 0 2) isClosed_Icc
+    (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
+      (nonempty_Icc.2 zero_le_one)).lipschitzOnWith
+    (fun y _ ↦ Icc_subset_Icc le_rfl one_le_two (Convex.prox_convexIndicator_mem (convex_Icc 0 1)
+      isClosed_Icc (nonempty_Icc.2 zero_le_one) y))
+    ⟨0, by norm_num, prox_convexIndicator_of_mem (by norm_num)⟩ (by norm_num) hx₀
+    halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_summable fun _ ↦ rfl
+
+/-- The projection of `1 + ε` onto `[0, 1]` is `1` for `ε ≥ 0`. -/
+theorem prox_ι01_one_add {ε : ℝ} (hε : 0 ≤ ε) : prox ι01 (1 + ε) = 1 := by
+  refine (Convex.prox_convexIndicator_eq_iff (convex_Icc 0 1) isClosed_Icc
+    (nonempty_Icc.2 zero_le_one)).2 ⟨by norm_num, fun y hy ↦ ?_⟩
+  simp only [add_sub_cancel_left, RCLike.inner_apply, conj_trivial]
+  nlinarith [hy.2]
+
+/-- **Browder's approximating curve** for the projection onto `[0, 1]` and the anchor `2`: the
+points `z ε = 1 + ε` satisfy `z ε = 2 ε + (1 - ε) P (z ε)` and tend to `P 2 = 1`. -/
+example : Tendsto (fun ε : ℝ ↦ 1 + ε) (nhdsWithin 0 (Ioi 0)) (nhds 1) := by
+  have h := tendsto_prox_fixedPoints_of_eq_smul_add (T := prox ι01) (u := 2)
+    (z := fun ε ↦ 1 + ε)
+    (Convex.lipschitzWith_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
+      (nonempty_Icc.2 zero_le_one))
+    ⟨0, prox_convexIndicator_of_mem (by norm_num)⟩ fun ε hε ↦ by
+      rw [prox_ι01_one_add hε.1.le, smul_eq_mul, smul_eq_mul]
+      ring
+  have h2 : prox (convexIndicator (Icc (0 : ℝ) 1)) 2 = 1 := by
+    simpa [one_add_one_eq_two] using prox_ι01_one_add zero_le_one
+  rwa [Convex.fixedPoints_prox_convexIndicator (convex_Icc 0 1) isClosed_Icc
+    (nonempty_Icc.2 zero_le_one), h2] at h
+
+/-- Without fixed points the approximating curve is unbounded: for the translation `x + 1` and
+the anchor `0`, `z ε = (1 - ε) / ε`. -/
+example := tendsto_norm_atTop_of_eq_smul_add (T := fun x : ℝ ↦ x + 1) (u := 0)
+  (z := fun ε ↦ (1 - ε) / ε) (LipschitzWith.of_dist_le_mul fun a b ↦ by simp [Real.dist_eq])
+  (Set.eq_empty_of_forall_notMem fun x hx ↦ by
+    simp [Function.mem_fixedPoints, Function.IsFixedPt] at hx)
+  fun ε hε ↦ by
+    simp only [smul_eq_mul, mul_zero, zero_add]
+    field_simp [hε.1.ne']
+    ring
+
+/-- Halpern's iteration with the average of the projections onto `[0, 1]` and `[1/2, 2]`
+[BC, Example 30.4], anchor `2`. -/
+example (x₀ : ℝ) :=
+  let C : Fin 2 → Set ℝ := ![Icc 0 1, Icc (1 / 2) 2]
+  halpern_sum_prox_convexIndicator_tendsto (C := C) (ω := fun _ ↦ 1 / 2) (u := 2)
+    (t := halpernWeight)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ halpernWeight n • (2 : ℝ) + (1 - halpernWeight n) •
+      ∑ i, (1 / 2 : ℝ) • prox (convexIndicator (C i)) y) n)
+    (fun i ↦ by fin_cases i <;> exact convex_Icc _ _)
+    (fun i ↦ by fin_cases i <;> exact isClosed_Icc) ⟨1, by simp [C, Fin.forall_fin_two]; norm_num⟩
+    (fun _ ↦ by norm_num) (by norm_num)
+    halpernWeight_mem halpernWeight_tendsto halpernWeight_sum halpernWeight_summable fun _ ↦ rfl
+
+/-- The strongly convergent proximal gradient method [BC, Example 30.13] for `x² + ι_[0,1]`
+with step `1/2`. -/
+example (x₀ : ℝ) :=
+  ConvexOn.haugazeau_proxGrad_tendsto (L := 2) (γ := 1 / 2) (f := fun x : ℝ ↦ x ^ 2)
+    (f' := fun x ↦ 2 * x) (g := ι01)
+    (x := fun n ↦ Nat.rec x₀ (fun n y ↦ haugazeauQ x₀ y
+      ((2 : ℝ)⁻¹ • (y + proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2) y))) n)
+    sq_convex sq_hasGradientAt (by norm_num) two_mul_lipschitz
+    (convexFun_convexIndicator_iff.2 (convex_Icc _ _))
+    (lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc)
+    (isProper_convexIndicator_iff.2 (nonempty_Icc.2 zero_le_one)) (by norm_num) (by norm_num)
+    isMinOn_sq_ι01 fun _ ↦ rfl
 
 /-! ### `Hemicontinuity`, `KakutaniFanGlicksberg` -/
 
