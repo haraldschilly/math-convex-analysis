@@ -104,3 +104,5 @@ import ConvexAnalysis.Lasso
 import ConvexAnalysis.LineSearch
 import ConvexAnalysis.QuasiNewton
 import ConvexAnalysis.StochasticGradient
+import ConvexAnalysis.ConcaveMinimization
+import ConvexAnalysis.SimplicialBranchAndBound

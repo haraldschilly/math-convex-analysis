@@ -177,6 +177,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   in Hilbert spaces). Proximity operators are `IsProx R`, `x - R x ∈ ∂f (R x)` for a proper lsc convex `f`, which
   needs no completeness and is `R = prox f` in complete spaces. Equilibria of equilibrium networks are hypotheses
   `IsFixedPt (layer W (U x + b) R) (z x)`, not a definition, with a firmly nonexpansive activation `R`.
+- Global optimization follows [HT]: objectives are real valued, with Mathlib's `ConvexOn ℝ D` and `ConcaveOn ℝ D`,
+  and the convex envelope `convexEnvelope D f` is the supremum in `ℝ` of the convex minorants on `D` (Rockafellar's
+  `conv (f + ι_D)` on `D`), the form the lower bounds need. Branch and bound runs on subdivision trees
+  `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families `V : Fin (n + 1) → E`, both bisected
+  along a longest edge.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

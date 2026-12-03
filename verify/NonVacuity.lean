@@ -76,6 +76,9 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
+`ConcaveMinimization` (`ConcaveOn.exists_mem_extremePoints_isMinOn` for `-t²` on `[-1, 2]`,
+`ConcaveOn.exists_mem_isMinOn_convexHull` for `-‖x‖²` on a triangle, `convexEnvelope_Icc` for
+`-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
 `condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
 line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
@@ -228,7 +231,9 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Simplex`
-(`exists_isFixedPt_stdSimplex`), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
+(`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
+`diam_bisectionSet_le`, and `exists_isMinOn_and_tendsto_envelopeBound` with `isRun_envelopeBound`
+for `-‖x‖²` on a triangle), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
@@ -924,6 +929,83 @@ example (x₀ : ℝ) (N : ℕ) :=
     sq_strongConvex sq_hasGradientAt two_mul_lipschitz (by norm_num) le_rfl ι01_convex ι01_lsc
     ι01_proper (by norm_num) (by norm_num) (fun _ ↦ Function.iterate_succ_apply' _ _ _)
     isMinOn_sq_ι01 N
+
+/-! ### `ConcaveMinimization`, `SimplicialBranchAndBound` -/
+
+section ConcaveMinimization
+
+open Topology BranchAndBound Simplicial
+
+/-- `-t²` is concave on `ℝ`. -/
+theorem concaveOn_neg_sq : ConcaveOn ℝ univ fun t : ℝ ↦ -t ^ 2 :=
+  (Even.convexOn_pow even_two).neg
+
+/-- `-‖x‖²` is concave on the Euclidean plane. -/
+theorem concaveOn_neg_norm_sq : ConcaveOn ℝ univ fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2 :=
+  (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).neg
+
+/-- [HT, Theorem I.1][HT]: `-t²` attains its minimum over `[-1, 2]` at an extreme point. -/
+example : ∃ x ∈ (Icc (-1 : ℝ) 2).extremePoints ℝ, IsMinOn (fun t : ℝ ↦ -t ^ 2) (Icc (-1) 2) x :=
+  (concaveOn_neg_sq.subset (subset_univ _) (convex_Icc _ _)).exists_mem_extremePoints_isMinOn
+    ((by fun_prop : Continuous fun t : ℝ ↦ -t ^ 2).lowerSemicontinuous.lowerSemicontinuousOn _)
+    isCompact_Icc ⟨0, by norm_num, by norm_num⟩
+
+/-- The triangle with the vertices `0`, `e₀`, `e₁` in the Euclidean plane. -/
+def triangle : Fin 3 → EuclideanSpace ℝ (Fin 2) :=
+  ![0, EuclideanSpace.single 0 1, EuclideanSpace.single 1 1]
+
+/-- `-‖x‖²` attains its minimum over the triangle at a vertex ([HT, Section IV.4.2][HT]). -/
+example : ∃ v ∈ range triangle, IsMinOn (fun x ↦ -‖x‖ ^ 2) (convexHull ℝ (range triangle)) v :=
+  (concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ _)
+    ).exists_mem_isMinOn_convexHull (finite_range _) (range_nonempty _)
+
+/-- The convex envelope of `-t²` on `[0, 1]` is the secant `-t` ([HT, Theorem IV.7][HT]). -/
+example {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    convexEnvelope (Icc 0 1) (fun s : ℝ ↦ -s ^ 2) t = -t := by
+  rw [convexEnvelope_Icc zero_lt_one (concaveOn_neg_sq.subset (subset_univ _) (convex_Icc _ _))
+    ht]
+  ring
+
+/-- The convex envelope of `-x₀² - x₁²` on the unit square is `-x₀ - x₁`
+([HT, Theorem IV.8][HT]). -/
+example {x : Fin 2 → ℝ} (hx : x ∈ Icc 0 1) :
+    convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ ∑ i, -y i ^ 2) x = ∑ i, -x i := by
+  rw [convexEnvelope_pi_Icc_sum (a := 0) (b := 1) (fun _ ↦ by simp)
+    (fun _ ↦ concaveOn_neg_sq.subset (subset_univ _) (convex_Icc _ _)) hx]
+  simp
+
+/-- The bisection tree of the triangle is exhaustive ([HT, Proposition IV.2][HT]), with
+diameters at most `(√3 / 2) ^ (k / 2)` times the initial one at depth `k`. -/
+example (p : List Bool) : IsExhaustive (bisectionSet triangle) ∧
+    Metric.diam (bisectionSet triangle p) ≤
+      (√3 / 2) ^ (p.length / 2) * Metric.diam (range triangle) :=
+  ⟨isExhaustive_bisectionSet triangle, diam_bisectionSet_le triangle p⟩
+
+/-- **Simplicial branch and bound** with the convex envelope bound for `-‖x‖²` on the triangle,
+evaluating `f` at the first vertex of every selected simplex: the bounds and the incumbent values
+converge to the minimum. -/
+example : ∃ z ∈ convexHull ℝ (range triangle),
+    IsMinOn (fun x ↦ -‖x‖ ^ 2) (convexHull ℝ (range triangle)) z ∧
+    Tendsto (fun k ↦ envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle
+      (bestFirstPrunedNode (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2)
+        (bisectionSet triangle)
+        (envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle)
+        (fun p ↦ bisectionTree triangle p 0) k)) atTop (𝓝 (-‖z‖ ^ 2)) ∧
+    Tendsto (incumbent (fun x ↦ -‖x‖ ^ 2) fun k ↦ bisectionTree triangle
+      (bestFirstPrunedNode (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2)
+        (bisectionSet triangle)
+        (envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle)
+        (fun p ↦ bisectionTree triangle p 0) k) 0) atTop (𝓝 (-‖z‖ ^ 2)) := by
+  have hf := concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ (range triangle))
+  have hvert : ∀ p, bisectionTree triangle p 0 ∈ bisectionSet triangle p :=
+    fun p ↦ subset_convexHull ℝ _ (mem_range_self 0)
+  exact exists_isMinOn_and_tendsto_envelopeBound
+    (isRun_envelopeBound subset_rfl (range_nonempty _ |>.mono (subset_convexHull ℝ _)) hf
+      fun p _ ↦ ⟨hvert p, bisectionSet_subset triangle p (hvert p)⟩)
+    subset_rfl ((finite_range _).isCompact_convexHull ℝ).isClosed hf
+    (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn
+
+end ConcaveMinimization
 
 /-! ### `Conjugate`, `ConjugateCalculus` -/
 

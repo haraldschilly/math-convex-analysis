@@ -1849,8 +1849,60 @@ Fixed points, monotone operators and first-order methods:
   #45387, is on row-stochastic matrices); optlib and ReasBook have none.
 
 Global optimization (Horst–Tuy):
-- [ ] G. concave minimization: minima at extreme points, convex envelopes, simplicial bisection and simplicial branch
-  and bound (Horst–Tuy, Chapters I, IV)
+- [x] G. concave minimization: minima at extreme points, convex envelopes, simplicial bisection and simplicial branch
+  and bound (Horst–Tuy, Chapters I, IV). Done in `ConcaveMinimization.lean` and `SimplicialBranchAndBound.lean`.
+  Extreme points: the minimizers of a concave function form a face, and a lower semicontinuous concave function
+  on a nonempty compact convex set of a Hausdorff locally convex space attains its minimum at an extreme point
+  ([HT, Theorem I.1], Bauer's minimum principle; Mathlib's Krein–Milman lemma on the face of minimizers); on the
+  convex hull of a finite set at a point of the set, with no continuity (Mathlib's
+  `ConcaveOn.exists_le_of_mem_convexHull`; [HT, Section IV.4.2], (15)). Convex envelopes: `convexMinorants D f`
+  and `convexEnvelope D f` (the pointwise supremum in `ℝ`, [HT, Definition IV.11]), real valued like [HT] (it is
+  Rockafellar's `conv (f + ι_D)` on `D`); convex, below `f` and the greatest convex minorant on a convex `D` with
+  `f` bounded below, with a characterization lemma; same infimum and every minimizer of `f` a minimizer of the
+  envelope ([HT, Theorem IV.4], without compactness or semicontinuity); equal to `f` at extreme points
+  ([HT, Corollary IV.4], proved with a two-valued convex minorant instead of Carathéodory); larger on smaller sets;
+  envelope of a sum at least the sum; adding an affine function ([HT, Theorem IV.9]). For `f` concave on the convex
+  hull of finitely many points: the envelope at `x` is the infimum of `∑ w i f (v i)` over the weights representing
+  `x`, and the infimum is attained ([HT, Theorem IV.6], Falk–Hoffman); on a simplex (affinely independent
+  vertices) it is the barycentric interpolation `∑ w i f (v i)` and affine (concave and convex) there
+  ([HT, Theorem IV.7], (30'')); on an interval the secant. Separable functions on a product of convex sets: the
+  envelope is the sum of the envelopes ([HT, Theorem IV.8], Falk), proved by fixing all coordinates but one and
+  induction over the coordinates instead of [HT]'s conjugates, so neither lower semicontinuity nor compactness is
+  needed; for concave summands on a box, the sum of the secants. Simplicial bisection (namespace
+  `ConvexAnalysis.Simplicial`): the simplex is the convex hull of a vertex family `V : Fin (n + 1) → E` in a real
+  inner product space (affine independence not needed), `bisect` replaces one endpoint of a longest edge
+  (`Finset.exists_max_image`) by the midpoint ([HT, Section IV.3.1], (11)), the tree `bisectionTree`/
+  `bisectionSet` over `List Bool` as for boxes; the halves cover the simplex (`isSubdivision_bisectionSet` for every
+  `D` in the simplex); [HT, Proposition IV.2 (i)]: `n` bisections shrink the diameter by `√3 / 2`
+  (`diam_bisectionTree_le_of_length`, `diam_bisectionTree_append_le`; HT's colouring argument with the theorem of
+  Apollonius from Mathlib), so depth `k` has diameter at most `(√3 / 2) ^ (k / n)` times the initial one, and
+  bisection is exhaustive ([HT, Proposition IV.2 (ii)]). Simplicial branch and bound: the vertex bound
+  ([HT, (15), (38)]) and the convex envelope bound `envelopeBound` (infimum of the envelope of the simplex over its
+  feasible part, [HT, (40)] and the algorithm of Horst 1976 in [HT, Section VII.2]; a linear program for polytopes
+  `D`) are lower bounds for `f` concave on the initial simplex, the envelope bound is at least the vertex bound, both
+  do not decrease from a simplex to its halves ([HT, Section VII.2.1]), and both are consistent for `f` also
+  continuous there (compare [HT, Proposition IV.3], cases (38) and (40); new general lemma
+  `BranchAndBound.IsConsistent.of_le`); hence convergence for every closed `D` in the initial simplex, convex or
+  not: on every run the bounds and incumbent values tend to `min_D f` and cluster points of the evaluated points
+  minimize `f` on `D` (`exists_isMinOn_and_tendsto_envelopeBound`, `_vertexBound`, `_of_vertexBound_le`,
+  `isMinOn_of_mapClusterPt_envelopeBound`), the least envelope bounds increase (`monotone_envelopeBound_sel`), and
+  the best-first run with deletion is a run (`isRun_envelopeBound`). Witnesses: `-t²` on `[-1, 2]` (extreme
+  point) and on `[0, 1]` (envelope `-t`), `-x₀² - x₁²` on the unit square (envelope `-x₀ - x₁`), `-‖x‖²` on the
+  triangle `0, e₀, e₁` (vertex minimum, the bisection tree and its rate, and the convergence of the simplicial
+  method with the envelope bound, evaluating at the first vertex). Left out: the partition property of radial
+  subdivisions (disjoint interiors, [HT, Proposition IV.1]) and the preservation of affine independence, which
+  convergence does not need; general radial and ω-subdivisions, non-exhaustive subdivisions ([HT, Example IV.4])
+  and the normal simplicial algorithms of [HT, Chapter VII]; the evaluated point is any feasible point of the
+  selected simplex (the LP solution of [HT] is a special case), and pieces of uncertain feasibility are outside
+  the model of `BranchAndBound.lean`; the global affine form `a x + α` of the envelope on a simplex ([HT, (30)]; the
+  barycentric form and affineness on the simplex are proved); the epigraph and conjugate characterizations
+  ([HT, Lemma IV.1, Theorem IV.5]) and the duality of [HT, Section IV.4.4]; the inequality
+  `inf_K f = inf_{ext K} f` without semicontinuity in finite dimension (it needs Minkowski's theorem, which Mathlib
+  lacks). Mathlib has no convex envelope, concave minimization, simplicial subdivision or branch and bound; no open
+  PR (searched 2026-12-03 for convex envelope, concave minimization, extreme point minimum, Bauer maximum
+  principle, convex hull function, simplicial subdivision, longest edge bisection, branch and bound; #42647
+  (polytopes) is related); optlib has none; ReasBook has Rockafellar's `EReal`-valued `convexHullFunction` on
+  `Fin n → ℝ` ([R, Section 5]), a different setting, not adapted.
 - [ ] H. outer approximation, concavity cuts, d.c. functions and d.c. programming (Horst–Tuy, Chapters I–III, X)
 
 Nonlinear optimization (Nocedal–Wright, Nesterov):
