@@ -2246,53 +2246,78 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `NonlinearLeastSquares.lean`, for residuals `r : E → F` between real Hilbert spaces (NW's `Jᵀ` is Mathlib's
   adjoint, which needs completeness; `m ≥ n` plays no role), with Jacobians `J : E → E →L[ℝ] F`
   (`HasFDerivAt r (J x) x` where needed) and the steps given by their equations. The gradient `J† r` (10.4) and the
-  Hessian `J† J + (v ↦ (J' v)† r)` (10.5) (`hasFDerivAt_adjoint_apply`); the model (10.32) is `‖J p + r‖² / 2`
-  (`quadraticModel_adjoint_comp_self`). Gauss–Newton: the steps (10.23) are the minimizers of `‖J p + r‖² / 2`
-  (10.26) (from the unconstrained case of Moré–Sorensen), descent (10.25) and strict descent under the full-rank
-  condition (10.28), the angle condition `cos θ ≥ γ² / β²` for `‖J‖ ≤ β` (`gaussNewton_angle`), and
-  [NW, Theorem 10.1] from Zoutendijk's theorem (`gaussNewton_tendsto_gradient`: `r`, `J` Lipschitz and `‖J‖ ≤ β` on
-  the level set, full rank at the iterates; `_of_lipschitz` with a Lipschitz gradient on the level set; no bounded
-  level set and no differentiability needed; runs that reach a stationary point stay there). Local convergence
-  (NW's (10.30) is a heuristic "≈" with `‖(J† J)⁻¹ H‖`): one step from `y` satisfies
-  `‖y + p - x⋆‖ ≤ σ / γ² ‖y - x⋆‖ + L / (2 γ) ‖y - x⋆‖²` for a stationary `x⋆`, `J` the derivative of `r` and
-  `L`-Lipschitz on a convex set, full rank at `y`, and `‖(J y - J x⋆)† r x⋆‖ ≤ σ ‖y - x⋆‖` (`σ` measures the
-  second-order term; `σ ≤ L ‖r x⋆‖`) (`gaussNewton_norm_add_sub_le`); on a ball with
-  `q = σ / γ² + L δ / (2 γ) ≤ 1` the unit steps stay in it with `‖x k - x⋆‖ ≤ qᵏ ‖x 0 - x⋆‖`, converge for
-  `q < 1` (`gaussNewton_tendsto`), and quadratically for zero residuals (`gaussNewton_tendsto_of_eq_zero`).
+  Hessian `J† J + (v ↦ (J' v)† r)` (10.5) (`hasFDerivAt_adjoint_apply`; the Hessian when `J = Dr` near `x`); the
+  model (10.32) is `‖J p + r‖² / 2` (`quadraticModel_adjoint_comp_self`). Gauss–Newton: the steps (10.23) are the
+  minimizers of `‖J p + r‖² / 2` (10.26) (from Mathlib's normal equations), descent (10.25), strict unless
+  `J† r = 0` (no full rank needed), the angle condition `cos θ ≥ γ / β` under the full-rank condition (10.28) and
+  `‖J‖ ≤ β` (`gaussNewton_angle`; sharper than NW's `γ² / β²`), and [NW, Theorem 10.1] from Zoutendijk's theorem
+  (`gaussNewton_tendsto_gradient`: `r`, `J` Lipschitz and `‖J‖ ≤ β` on the level set, full rank at the iterates;
+  `_of_lipschitz` with `J† r` Lipschitz on the level set; no bounded level set; the Wolfe conditions use the field
+  `J† r`, the gradient when `J = Dr`; runs that reach a stationary point stay there). Local convergence (NW's
+  (10.30) is a heuristic "≈" with `‖(J† J)⁻¹ H‖`): one step from `y` satisfies
+  `‖y + p - x⋆‖ ≤ σ / γ² ‖y - x⋆‖ + (L / (2 γ) + M / γ²) ‖y - x⋆‖²` for a stationary `x⋆`, `J` the derivative of
+  `r` and `L`-Lipschitz on a convex set, full rank at `y`, and `‖(J y - J x⋆)† r x⋆‖ ≤ σ ‖y - x⋆‖ + M ‖y - x⋆‖²`
+  (`σ`, `M` measure the second-order term `H`; `σ = L ‖r x⋆‖`, `M = 0` is always admissible, and `σ = 0` when
+  `H (x⋆) = 0` with `H` Lipschitz) (`gaussNewton_norm_add_sub_le`); on a ball with
+  `q = σ / γ² + (L / (2 γ) + M / γ²) δ ≤ 1` the unit steps stay in it with `‖x k - x⋆‖ ≤ qᵏ ‖x 0 - x⋆‖`, converge
+  for `q < 1` (`gaussNewton_tendsto`), and quadratically for `σ = 0`, NW's case `H (x⋆) = 0`
+  (`gaussNewton_tendsto_of_sq`), in particular for zero residuals (`gaussNewton_tendsto_of_eq_zero`).
   Levenberg–Marquardt: [NW, Lemma 10.2] in Hilbert spaces from `isMinOn_quadraticModel_iff`
-  (`isMinOn_norm_apply_add_sq_iff`, sufficiency without `Δ > 0`); NW's remark before the lemma (`λ > 0` unless the
-  Gauss–Newton step lies strictly inside) fails on the boundary, where `λ = 0` is the only multiplier, and the
-  correct dichotomy `λ > 0` iff no Gauss–Newton step lies in the closed trust region is
-  `levenbergMarquardt_pos_iff` (in `FINDINGS.md`); exact solutions satisfy (10.42) with `c₁ = 1/2`
-  (`levenbergMarquardt_decrease_of_isMinOn`); the step `levenbergMarquardtStep A r λ = -(A† A + λ I)⁻¹ A† r` solves
-  (10.33) uniquely for `λ > 0` and is the Gauss–Newton step for `λ = 0` under full rank (Lax–Milgram through
-  `isInvertible_of_mul_norm_sq_le_inner`), solves the subproblem with `Δ = ‖p (λ)‖`, and `‖p (λ)‖` is antitone on
-  `λ > 0`, strictly if `A† r ≠ 0` (on `λ ≥ 0` under full rank), with `‖p (λ)‖ ≤ ‖A† r‖ / λ → 0` ([NW, (4.39),
-  (4.40)], proved from the equations for any positive semidefinite, not necessarily symmetric `B`, without
-  NW's eigenvalue decomposition: `norm_le_norm_of_add_smul_eq`, `norm_lt_norm_of_add_smul_eq`); [NW, Theorem 10.3]
-  from Theorem 4.6 (`levenbergMarquardt_tendsto_gradient`: a run `IsTrustRegionRun` with `B k = J (x k)† J (x k)`,
-  hypotheses on a set containing `S (R₀)`, (10.42) with `β²` for `‖J k† J k‖`; `_of_isBounded` with NW's
-  hypotheses in finite dimension, by compactness) and its form for `0 ≤ η < 1/4` from Theorem 4.5
-  (`levenbergMarquardt_frequently_norm_lt`). Witnesses in `verify/NonVacuity.lean`, for `r (y) = (y, y²)` from `ℝ`
-  to `ℝ²` (gradient `y + 2 y³`): a Gauss–Newton run from `1` with Wolfe steps (`c₁ = 1/4`, `c₂ = 1/2`, iterates
-  `2⁻ᵏ`) in Theorem 10.1, the unit steps from `1/2` in the zero-residual theorem, a Levenberg–Marquardt run from `1`
-  (`Δmax = 4`; the step to the solution with `ρ = 2` accepted, radius doubled, then zero steps with `ρ = 0`, radius
-  quartered) in both forms of Theorem 10.3 and the `η = 0` form; for the Rosenbrock residual
-  `(1 - x₀, 10 (x₁ - x₀²))` at `(0, 1)` (Jacobian `diag (-1, 10)`) the Gauss–Newton step `(1, -1)` and the
-  Levenberg–Marquardt step `(1/101, -1/2)` for `λ = 100` with Lemma 10.2, the positive multiplier and
-  `‖p (100)‖ < ‖p (0)‖`; the boundary case against NW's remark. Left out: Section 10.2 (linear least squares:
-  QR, SVD, CG), the implementation of the Levenberg–Marquardt method ((10.36)–(10.41), scaling), its local
-  convergence (needs [NW, Theorem 4.9], left out in J), large-residual methods and orthogonal distance regression,
-  NW's asymptotic constant `‖(J† J (x⋆))⁻¹ H (x⋆)‖` (needs second derivatives of `r`), and the continuity of
-  `λ ↦ p (λ)`. No statement of Chapter 10 was found false; the remark before Lemma 10.2 is the only slip found.
-  Mathlib has no Gauss–Newton or Levenberg–Marquardt method (it has the normal equations of linear least squares,
-  `ContinuousLinearMap.forall_norm_sub_apply_le_iff_adjoint_apply_sub_eq_zero`, from PR #42122); no open PR
-  (searched 2026-12-03 for Gauss-Newton, Levenberg, Marquardt, nonlinear least squares, least squares; #39735 on
-  Tikhonov-regularized matrix inverses is related, not used). optlib has none. ReasBook's Sun–Yuan formalization
-  (branch v4.30.0, Chapter 7, matrices on `EuclideanSpace ℝ (Fin n)`) has local Gauss–Newton rates for `C²`
-  residuals (7.2.2–7.2.4), the strict decrease of the Levenberg–Marquardt step norm and angle (7.3.1, 7.3.2), the
-  subproblem (7.3.3, 7.3.4), condition numbers (7.3.5) and an Armijo variant (7.3.6); 7.3.7, 7.3.8, 7.3.10 and
-  7.4.3 contain `sorry`; nothing is adapted.
+  (`isMinOn_closedBall_norm_apply_add_sq_iff`; the sufficiency `isMinOn_closedBall_norm_apply_add_sq_of_add_smul_eq`
+  without `Δ > 0`); NW's remark before the lemma (`λ > 0` unless the Gauss–Newton step lies strictly inside)
+  fails on the boundary, where `λ = 0` is the only multiplier, and for rank-deficient `J` also strictly outside
+  unless `p^GN` is the minimum-norm step (`J = [1 0]`, `r = -1`, `Δ = 2`, `p^GN = (1, 5)`); the correct dichotomy
+  `λ > 0` iff no Gauss–Newton step lies in the closed trust region is `levenbergMarquardt_pos_iff` (in
+  `FINDINGS.md`); exact solutions satisfy (10.42) with `c₁ = 1/2` (`levenbergMarquardt_decrease_of_isMinOn`); the
+  step `levenbergMarquardtStep A r λ = -(A† A + λ I)⁻¹ A† r` is the unique solution of (10.33) for `λ > 0` and the
+  Gauss–Newton step for `λ = 0` under full rank (Lax–Milgram through `isInvertible_of_mul_norm_sq_le_inner`;
+  `eq_levenbergMarquardtStep_of_pos`, `eq_levenbergMarquardtStep_zero`), solves the subproblem with
+  `Δ = ‖p (λ)‖`, and `‖p (λ)‖` is antitone on `λ > 0`, strictly if `A† r ≠ 0` (NW: nonincreasing; on `λ ≥ 0` under
+  full rank), with `‖p (λ)‖ ≤ ‖A† r‖ / λ → 0` ([NW, (4.39), (4.40)], proved from the equations for any positive
+  semidefinite, not necessarily symmetric `B`, without NW's eigenvalue decomposition:
+  `norm_le_norm_of_apply_add_smul_eq_neg`, `norm_lt_norm_of_apply_add_smul_eq_neg`); [NW, Theorem 10.3] from
+  Theorem 4.6 (`levenbergMarquardt_tendsto_gradient`: a run `IsTrustRegionRun` with `B k = J (x k)† J (x k)`, `J`
+  the derivative of `r`, bounded by `β` and Lipschitz on a set containing `S (R₀)`, (10.42) with `β²` for
+  `‖J k† J k‖`; no Lipschitz or norm bound of `r` is needed, since the mean value theorem on balls of radius
+  `R₀ / 2` gives both on `S (R₀ / 2)`; `_of_isBounded` with NW's hypotheses in finite dimension, continuous `r`,
+  by compactness) and its form for `0 ≤ η < 1/4` from Theorem 4.5 (`levenbergMarquardt_frequently_norm_lt`).
+  Witnesses in `verify/NonVacuity.lean`, for `r (y) = (y, y²)` from `ℝ` to `ℝ²` (gradient `y + 2 y³`): a
+  Gauss–Newton run from `1` with Wolfe steps (`c₁ = 1/4`, `c₂ = 1/2`, iterates `2⁻ᵏ`) in Theorem 10.1, the unit
+  steps from `1/2` in the zero-residual theorem, a Levenberg–Marquardt run from `1` (`Δmax = 4`; an approximate
+  step to the solution with `ρ = 2` accepted, radius doubled, then zero steps with `ρ = 0`, radius quartered) in
+  both forms of Theorem 10.3 and the `η = 0` form; for `(y, 1/8 + y²)` (a nonzero residual, `σ = 1/4`, `q = 1/2`)
+  the unit steps from `1/4` in the linear local theorems; for `r (y) = y` a Levenberg–Marquardt run with the exact
+  steps `p (1) = -x k / 2`, `ρ = 1` and iterates `2⁻ᵏ` that never reaches the solution, in Theorem 10.3; for the
+  Rosenbrock residual `(1 - x₀, 10 (x₁ - x₀²))` at `(0, 1)` its Jacobian `diag (-1, 10)` (`hasFDerivAt_rosR`), the
+  gradient, the Gauss–Newton step `(1, -1)` and the Levenberg–Marquardt step `(1/101, -1/2)` for `λ = 100` with
+  Lemma 10.2, the positive multiplier and `‖p (100)‖ < ‖p (0)‖`; the boundary and the rank-deficient cases against
+  NW's remark. Left out: Section 10.2 (linear least squares: QR, SVD, CG), the implementation of the
+  Levenberg–Marquardt method ((10.36)–(10.41), scaling), its local convergence (needs [NW, Theorem 4.9], left out
+  in J), large-residual methods and orthogonal distance regression, NW's asymptotic constant
+  `‖(J† J (x⋆))⁻¹ H (x⋆)‖` (needs second derivatives of `r`), the continuity of `λ ↦ p (λ)`, and the monotonicity
+  of `‖p (λ)‖` for `-γ² < λ < 0` (NW's interval `(-λ₁, ∞)`; the method uses `λ ≥ 0`). No statement of Chapter 10
+  was found false; the remark before Lemma 10.2 is the only slip found. Mathlib has no Gauss–Newton or
+  Levenberg–Marquardt method (it has the normal equations of linear least squares,
+  `ContinuousLinearMap.forall_norm_sub_apply_le_iff_adjoint_apply_sub_eq_zero`, from PR #42122, used here); no open
+  PR (searched 2026-12-03 for Gauss-Newton, Levenberg, Marquardt, nonlinear least squares, least squares; #39735
+  on Tikhonov-regularized matrix inverses is related, not used). optlib has none. ReasBook's Sun–Yuan
+  formalization (branch v4.30.0, Chapter 7, matrices on `EuclideanSpace ℝ (Fin n)`) has local Gauss–Newton rates
+  for `C²` residuals (7.2.2–7.2.4), the strict decrease of the Levenberg–Marquardt step norm and angle (7.3.1,
+  7.3.2), the subproblem (7.3.3, 7.3.4), condition numbers (7.3.5) and an Armijo variant (7.3.6); 7.3.7, 7.3.8,
+  7.3.10 and 7.4.3 contain `sorry`; nothing is adapted.
+  Reviewed by Claude and by Gemini (Google): no wrong statement; all NW numbers and both new bibliography entries
+  confirmed; the FINDINGS entry confirmed (NW: "Otherwise, there is a λ > 0 such that … This claim is verified in
+  the following lemma"; the lemma gives only `λ ≥ 0`). Acted on: the quadratic slack `M` in the local estimate
+  and the quadratic theorem for NW's case `H (x⋆) = 0` (`gaussNewton_tendsto_of_sq`); `r` Lipschitz dropped from
+  all three forms of Theorem 10.3 (Gemini's argument with `R₀ / 2`); the rank-deficient case of NW's remark (Lean
+  witness); the angle bound `γ / β` (Gemini); strict descent and `gaussNewton_eq_zero_iff` without full rank
+  (injectivity); docstrings (the field `J† r` in Theorem 10.1, `T = ∇² f` only for `J = Dr`, `σ = L ‖r x⋆‖`
+  admissible, feasibility in the sufficiency of Lemma 10.2, strictness as an addition to NW); the normal
+  equations from Mathlib's lemma; the adjoint as Mathlib's `ContinuousLinearMap.adjoint.toContinuousLinearEquiv`;
+  uniqueness lemmas for `p (λ)`; a shorter proof of `levenbergMarquardt_pos_iff` through the strict monotonicity;
+  names (`isMinOn_closedBall_…`, `norm_le_norm_of_apply_add_smul_eq_neg`, …); witnesses (a nonzero residual in
+  the local theorems, a non-terminating Levenberg–Marquardt run, the Rosenbrock Jacobian). Not done: the
+  monotonicity of `‖p (λ)‖` on `(-γ², 0)` (optional; see above).
 - [ ] M. quasi-Newton methods continued: superlinear convergence of BFGS, SR1, DFP and the Broyden class
   [NW, Chapter 6]
 - [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian

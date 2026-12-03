@@ -81,11 +81,14 @@ numbers refer to the editions in `docs/references.bib`.
   library adds the earlier terms as a constant instead.
   Lean: [`nonlinearCG_frequently_norm_lt`](ConvexAnalysis/NonlinearCG.lean#ConvexAnalysis.nonlinearCG_frequently_norm_lt).
 - **Nocedal–Wright, the remark before Lemma 10.2** (the Levenberg–Marquardt subproblem): it says that when the
-  Gauss–Newton step does not lie strictly inside the trust region, the solution has a multiplier `λ > 0`. On the
-  boundary this fails: if `‖p^GN‖ = Δ` and `J` has full rank, `p^GN` is the solution and `λ = 0` is its only
-  multiplier (already for `J = 1`, `r = -1`, `Δ = 1` on `ℝ`); for rank-deficient `J` the Gauss–Newton step is not
-  unique. Lemma 10.2 itself is correct. The right dichotomy: `λ > 0` iff no Gauss–Newton step lies in the closed
-  trust region.
+  Gauss–Newton step does not lie strictly inside the trust region, there is a `λ > 0` with which the solution
+  satisfies `‖p‖ = Δ` and (10.33), and that the lemma verifies this; the lemma gives only `λ ≥ 0`. On the
+  boundary the claim fails: if `‖p^GN‖ = Δ` and `J` has full rank, `p^GN` is the solution and `λ = 0` is its only
+  multiplier (already for `J = 1`, `r = -1`, `Δ = 1` on `ℝ`). For rank-deficient `J` it fails also strictly
+  outside, unless `p^GN` is the minimum-norm Gauss–Newton step: for `J = [1 0]`, `r = -1`, `Δ = 2`, the step
+  `p^GN = (1, 5)` lies outside, but `(1, 0)` is a Gauss–Newton step inside, and every solution has only the
+  multiplier `0`. Lemma 10.2 itself is correct. The right dichotomy: `λ > 0` iff no Gauss–Newton step lies in the
+  closed trust region.
   Lean: [`levenbergMarquardt_pos_iff`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_pos_iff).
 
 ## Weaker hypotheses than in the source
