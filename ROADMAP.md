@@ -2221,10 +2221,12 @@ aiXiv:2611.03751.
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
   aiXiv:2612.01069)
-- [ ] Bauschke–Combettes, Theorem 5.33 (iii): with errors depending on the point, as in [BC, Definition 5.32], the
-  distance to `C` need not converge, even for closed convex `C` (`QuasiFejer.lean`); low priority. First a thorough
-  search (errata, the first edition, Combettes 2001, later uses of the result), then a short note in the style of the
-  first one: the Lean counterexample, how the formalization found it, the corrected statements
+- [ ] a collected note on textbook statements that are false as stated (`FINDINGS.md`), to be written after M17:
+  Bauschke–Combettes, Theorem 5.33 (iii) (with errors depending on the point, the distance to `C` need not converge,
+  even for closed convex `C`; `QuasiFejer.lean`); Nocedal–Wright, Theorem 3.6 at `c₁ = 1/2` (`NewtonLineSearch.lean`);
+  Horst–Tuy, Theorem I.1 as literally stated; possibly Beck, Theorem 8.31 at `k = 0`; and further findings of M17.
+  For each item first a thorough search (errata, earlier editions, the original papers, later uses), then, in the
+  style of the first note: the Lean counterexample, how the formalization found it, the corrected statement
 
 ## Reviews
 
