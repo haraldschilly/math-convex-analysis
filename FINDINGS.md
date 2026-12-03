@@ -1,0 +1,98 @@
+# Findings
+
+Formalizing a result means stating every hypothesis and checking every step. Along the way, the library has turned
+up statements in the literature that are false as stated, gaps in published proofs, and results that hold under
+weaker hypotheses than in their source. This page lists them, with links to the Lean statements in the API
+documentation. Where a finding is written up in a note, the note is linked.
+
+Most items are small, and some may be known to experts; we list what we checked, not a claim of priority. Book
+numbers refer to the editions in `docs/references.bib`.
+
+## Statements that are false as stated
+
+- **Bolte–Pauwels 2021, Remark 3 (d), (e) and Theorem 9** (conservative set-valued fields, Math. Program. 188).
+  Definition 1 does not imply local boundedness, so Remark 3 (d) fails; Remark 3 (e) (the convex hull of a
+  conservative field is conservative) and Theorem 9 (mini-batch stochastic gradient descent) are false without it.
+  Potentials are still locally Lipschitz. The fix is to add local boundedness to Definition 1.
+  Lean: [`not_isConservativeField_spikeField`](ConvexAnalysis/ConservativeField.lean#ConvexAnalysis.not_isConservativeField_spikeField),
+  [`not_theorem9`](ConvexAnalysis/ConservativeFieldCounterexamples.lean#ConvexAnalysis.not_theorem9),
+  [`IsCirculationPotential.locallyLipschitz`](ConvexAnalysis/CirculationField.lean#ConvexAnalysis.IsCirculationPotential.locallyLipschitz).
+  Note: [aiXiv:2612.01069](https://aixiv.online/abs/2612.01069).
+- **Bauschke–Combettes, Theorem 5.33 (iii)**: the distance `d_C (x n)` of a quasi-Fejér monotone sequence need not
+  converge. Definition 5.32 lets the errors depend on the point of `C`, and the proof takes an infimum over `C` as if
+  they did not. Counterexample: `x k = (-1)^k e k` for an orthonormal sequence `e`, even for a closed convex `C`.
+  With errors independent of the point, or in finite dimension, the statement holds, and the book's own application
+  (the inexact Krasnosel'skiĭ–Mann iteration) is not affected.
+  Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
+  [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
+  A note is planned.
+- **Nocedal–Wright, Theorem 3.6**, at `c₁ = 1/2`: the unit step need not eventually satisfy the sufficient decrease
+  condition. For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`,
+  `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. The theorem holds for `c₁ < 1/2`, as in Dennis–Moré.
+  Lean: [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one)
+  and the counterexample `not_armijoCondition_half_nqDir` in [`verify/NonVacuity.lean`](verify/NonVacuity.lean).
+- **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
+  minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
+  concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
+  suffices, in any Hausdorff locally convex space.
+  Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
+
+## Gaps and slips in proofs
+
+- **Nesterov, Theorem 1.1.2** (complexity of global optimization on a box): two repairable gaps in the textbook proof
+  (overlapping closed boxes; the answer need not be a queried point), and the sharpened result that the complexity
+  is exactly `(⌊L/(2ε)⌋ + 1)ⁿ`.
+  Lean: [`GlobalComplexity.lean`](ConvexAnalysis/GlobalComplexity.lean).
+  Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
+- **Beck, Theorem 8.31**: at `k = 0` the weights of (b) are `0/0`, and the proof of (a) divides by `0`; the statement
+  of (a) still holds there.
+  Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
+- **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
+  minimizer) is stated without proof; the library proves it.
+  Lean: [`steepestDescent_exact_eventually_sub_le`](ConvexAnalysis/LineSearchRates.lean#ConvexAnalysis.steepestDescent_exact_eventually_sub_le).
+
+## Weaker hypotheses than in the source
+
+- **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h` and bounded dual iterates: no
+  strong convexity, convexity, completeness or lower bound on `g - h`.
+  Lean: [`IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt).
+- **Convex envelope bounds in simplicial branch and bound** (Horst–Tuy, Proposition IV.3 (40)) need only continuity
+  of `f` on the initial simplex, no concavity, and the feasible set may be any closed subset.
+  Lean: [`exists_isMinOn_and_tendsto_envelopeBound`](ConvexAnalysis/SimplicialBranchAndBound.lean#ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_envelopeBound).
+- **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
+  continuity; linearization cuts need neither compactness nor continuity of the constraint function.
+  Lean: [`IsOuterApproxSeq.isMinOn_of_mapClusterPt`](ConvexAnalysis/OuterApproximation.lean#ConvexAnalysis.IsOuterApproxSeq.isMinOn_of_mapClusterPt).
+- **Falk's theorem** on convex envelopes of separable functions (Horst–Tuy, Theorem IV.8): only convexity of each
+  factor set and a lower bound, no compactness or semicontinuity.
+  Lean: [`convexEnvelope_pi_sum`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.convexEnvelope_pi_sum).
+- **KKM and Ky Fan's minimax inequality** in any real topological vector space, without the Hausdorff property
+  (Granas–Dugundji assume it), and Ky Fan at a single level `c`.
+  Lean: [`IsKKMMap.inter_iInter_nonempty_of_isCompact`](ConvexAnalysis/KyFan.lean#ConvexAnalysis.IsKKMMap.inter_iInter_nonempty_of_isCompact),
+  [`exists_forall_le_of_isClosed_of_convex`](ConvexAnalysis/KyFan.lean#ConvexAnalysis.exists_forall_le_of_isClosed_of_convex).
+- **Coercive variational inequalities**: boundedness of `{x ∈ K | ⟪F x, x - x₀⟫ < 0}` suffices, weaker than the
+  coercivity of Granas–Dugundji.
+  Lean: [`exists_isVISolution_of_continuousOn_of_coercive`](ConvexAnalysis/VariationalInequality.lean#ConvexAnalysis.exists_isVISolution_of_continuousOn_of_coercive).
+- **Uniqueness of the antiderivative** of a subdifferential (Bauschke–Combettes, Proposition 22.19): `∂f ⊆ ∂g`
+  suffices instead of `∂f = ∂g`, as in Rockafellar's proof of Theorem 24.9 on `ℝⁿ`.
+  Lean: [`ConvexFun.exists_eq_add_const_of_subdifferential_subset`](ConvexAnalysis/CyclicMonotone.lean#ConvexAnalysis.ConvexFun.exists_eq_add_const_of_subdifferential_subset).
+- **Cyclic monotonicity of linear maps**: a linear map, continuous or not, is cyclically monotone iff it is
+  symmetric and positive.
+  Lean: [`isCyclicallyMonotone_linearMap_iff_isPositive`](ConvexAnalysis/CyclicMonotone.lean#ConvexAnalysis.isCyclicallyMonotone_linearMap_iff_isPositive).
+- **Haugazeau's strongly convergent forward–backward method** (Bauschke–Combettes, Corollary 30.12) with steps up to
+  `γ L ≤ 2`; the book has `< 2`.
+  Lean: [`IsMaximalMonotone.haugazeau_forwardBackward_tendsto`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.IsMaximalMonotone.haugazeau_forwardBackward_tendsto).
+- **Fixed point sets on a domain** (Bauschke–Combettes, Propositions 4.22, 4.23): closed without continuity or
+  completeness; Browder's approximating curve with an anchor outside the domain.
+  Lean: [`isClosed_inter_fixedPoints_of_norm_sub_le`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.isClosed_inter_fixedPoints_of_norm_sub_le),
+  [`tendsto_prox_inter_fixedPoints_of_eq_smul_add`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.tendsto_prox_inter_fixedPoints_of_eq_smul_add).
+- **Toland duality** (Bauschke–Combettes, Corollary 14.20) without properness of `g`.
+  Lean: [`iInf_sub_eq_iInf_fenchelConjugate_sub`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.iInf_sub_eq_iInf_fenchelConjugate_sub).
+- **The canonical d.c. program** (Horst–Tuy, Theorem X.1, necessary part): lower semicontinuity of the reverse
+  convex constraint at the point, no convexity or boundedness.
+  Lean: [`IsMinOn.reverseConvex_nonpos`](ConvexAnalysis/DCFunctions.lean#ConvexAnalysis.IsMinOn.reverseConvex_nonpos).
+- **Newton's method** (Nocedal–Wright, Theorem 3.5): an invertible Hessian at the minimizer suffices, not a positive
+  definite one.
+  Lean: [`newton_quadratic`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.newton_quadratic).
+- **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
+  not be compact.
+  Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).

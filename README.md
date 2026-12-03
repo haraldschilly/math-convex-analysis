@@ -18,6 +18,9 @@ The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Th
 [declaration map](https://dev.harald.schil.ly/math-convex-analysis/leanviz/) (every declaration with what it uses and
 what uses it).
 
+**Findings:** [`FINDINGS.md`](FINDINGS.md) lists statements in the literature that the formalization showed to be
+false as stated, gaps in published proofs, and results proved here under weaker hypotheses than in their source.
+
 **Papers:**
 - H. Schilly, Claude (Opus 5.5), *Convex analysis and optimization in Lean 4*, technical report on this library,
   [aiXiv:2611.03751](https://aixiv.online/abs/2611.03751); source in [`paper/`](paper/), PDF also on the

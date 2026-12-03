@@ -75,7 +75,9 @@ doc-gen4 builds the API documentation from them.
    `README.md`, `ROADMAP.md` and `DESIGN.md`.
 5. **Findings about the literature.** If a formalization shows that a published statement is wrong as
    stated, formalize the counterexample, prove the corrected statement, and record both in the module
-   docstring and in `ROADMAP.md`. A short note on it (in `notes/`) is written only if the author decides so.
+   docstring and in `ROADMAP.md`, and add it to `FINDINGS.md` (also results proved under weaker hypotheses than
+   in their source), with links to the Lean statements. A short note on it (in `notes/`) is written only if the
+   author decides so; once published, `FINDINGS.md` links it.
 6. **After a milestone** (or several): a docking pass (next sections), then an update of the technical paper
    `paper/paper.tex` (statistics, new sections, findings) with an independent review of the paper by two
    model families. The tag `paper-vN.M` makes CI build the PDF and a release; `paper/aixiv-new-version.sh`
