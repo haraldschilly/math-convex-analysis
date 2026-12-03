@@ -126,3 +126,5 @@ import ConvexAnalysis.NonlinearEquations
 import ConvexAnalysis.Broyden
 import ConvexAnalysis.EstimateSequences
 import ConvexAnalysis.StronglyConvexLowerBound
+import ConvexAnalysis.DampedNewton
+import ConvexAnalysis.LogisticRegression
