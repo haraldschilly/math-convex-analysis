@@ -1551,6 +1551,37 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   secant); the open PR #34875 (Sherman–Morrison for matrices) and the closed PR #43776 (rank-one determinant formula)
   touch the determinant computation. optlib and ReasBook have no quasi-Newton methods.
 
+## M17. Further gaps from the textbooks (proposed)
+
+Proposals from a survey of 2026-12-03 that compared the library with the tables of contents of its reference texts
+and cross-checked every numbered citation (no wrong number found). Rough coverage: [BC] about 70%, Beck about 55%,
+[R] and Neumaier about 50%, Nesterov about 30%, NW, Ortega–Rheinboldt about 25%, [RW], Clarke 1983, Granas–Dugundji
+about 20%, Horst–Tuy about 15%. The packages below are proposals; which of them become M17, and in which order, is
+the author's decision.
+- [ ] generalized interiors and qualification conditions: `ri`/`sri` forms of [BC, Theorems 15.3, 15.23,
+  Corollaries 16.47, 16.48] and [R, Sections 6, 31], polars of intersections [BC, Propositions 6.35–6.37], the
+  barrier cone, Pasch–Hausdorff envelopes and infimal postcomposition [BC, Sections 12.3, 12.5]
+- [ ] monotone operator theory: cyclic monotonicity [BC, Sections 22.2–22.4], [R, Section 24]; local boundedness
+  and Rockafellar–Veselý [BC, Section 21.4]; composite and parallel sums, local maximal monotonicity
+  [BC, Sections 25.2, 25.5, 25.6]; partial inverses, Spingarn's method and parallel splitting [BC, Chapters 26, 28]
+- [ ] fixed point iterations: quasi-Fejér sequences and inexact Krasnosel'skiĭ–Mann [BC, Section 5.4], ergodic
+  convergence [BC, Section 5.5], Halpern iterations [BC, Section 30.1], Dykstra for `m` sets [BC, Theorem 30.7],
+  Browder–Göhde–Kirk [BC, Theorem 4.29]
+- [ ] first-order methods from Beck: constrained subgradient methods with Polyak steps, mirror descent, the
+  dual-based proximal gradient method, conditional gradient, alternating minimization, V-FISTA, the ergodic ADMM
+  rate [Beck, Chapters 8, 9, 12–15]
+- [ ] smooth optimization from NW and Nesterov: rates of line search methods, trust regions, conjugate gradients,
+  Gauss–Newton and Levenberg–Marquardt, superlinear convergence of BFGS, SR1 and DFP, penalty and augmented
+  Lagrangian methods, SQP; Nesterov's lower bound for strongly convex problems and his constant-step schemes
+- [ ] variational analysis from [RW] and Clarke: set and epi-convergence, normal cones and variational geometry,
+  sum and chain rules for limiting subdifferentials, metric regularity, prox-regularity; Clarke's tangent and normal
+  cones to sets, generalized Jacobians, pointwise maxima, the multiplier rule
+- [ ] global optimization and fixed point theory: concave minimization, outer approximation, convex envelopes and
+  d.c. programming (Horst–Tuy); interval Gauss elimination and H-matrices (Neumaier); Borsuk–Ulam, Leray–Schauder,
+  Fan's minimax inequality and variational inequalities (Granas–Dugundji)
+- [ ] to check: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
+  Corollaries 5.24, 5.30]"); the survey places Dykstra for `m` sets at [BC, Theorem 30.7]
+
 ## Paper
 
 A technical paper on the library for the convex analysis and optimization community (`paper/paper.tex`; a tag
@@ -1569,6 +1600,20 @@ Version 1.1 (tag `paper-v1.1`, commit `4cf1166`, 2026-12-02) describes the libra
 after an independent review of the draft. Version 1.2 (2026-12-03) describes it at commit `c749639` (M0–M16):
 neural networks, the gap in Bolte–Pauwels' Definition 1 and the note on it, the M16 topics and the optlib
 coverage, the checks against vacuous statements, con-leche, Gemini as a second reviewer, and the second docking run.
+Its draft (`5e7ebc5`) was reviewed by a Claude agent against the repository and by Gemini on the mathematics and the
+prose; neither found a false theorem. Acted on, after a check against the Lean statements: hypotheses missing from
+the prose statements (KL with `∂_L f x₀ ≠ ∅` and `φ` continuous and concave on `[0, η)`; BFGS with `m > 0` and the
+stationary run after a zero gradient; the three parts of the NLP theorem with their own hypotheses; backpropagation
+in a parameter almost everywhere in the parameter; the nonconvex proximal gradient inequality; `L > 0`, `t 0 = 1`,
+`y 0 = x 0`), the optlib claim ("what optlib proves, in Hilbert-space form, with two exceptions"), con-leche's
+relative consistency, the two declaration counts, the 77 theorems the scan skips, formalization errors versus false
+theorems, Gemini's two roles, and about six pages of cuts (the v1.1 changes paragraph, the pre-v1.2 review groups,
+intermediate timeline rows). Not adopted: that the finite sum rule without properness depends on `⊥ + ⊤ = ⊥`
+(if a summand is `⊥` at `x`, the sum there is `⊥` or `⊤` under either convention, so both sides are empty anyway);
+removing "Anthropic" under the AI co-author in the title block (a layout decision of the author for v1.0); framing
+the section on further basic theory by topic instead of milestone (only `[R]` was added); merging the three
+descriptions of the checks into one (the proof standards now point to the section on the checks); a `#check` of
+the Lean names (no Lean run for this version; a script resolved every name against the declarations).
 
 ## Reviews
 
