@@ -64,8 +64,10 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `L = 4`), `Algorithms` (`ista_rate`,
 `ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `lipschitzWith_iff_norm_le`), `Averaged`
 (`IsAveraged.comp`), `AugmentedLagrangian` (for [NW, Example 12.1]:
-`IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`; for `min x` subject to `x = 1` with
-`μ k = k + 1`: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallArithmetic`
+`IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`; for `min x₁² - x₂²` subject to
+`x₂² = 0` on `ℝ²`, where LICQ fails, with `λ = -2`: the same; for `min x` subject to `x = 1` with
+`μ k = k + 1`, and for `min x²` subject to `x = 1` with `μ k = k + 1`, `λ 0 = 0` and genuine
+multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallArithmetic`
 (`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
@@ -259,8 +261,10 @@ their domains are discrete (`hasKLPropertyAt_of_eventually_eq_top`); and the smo
 with the minimizers `1 - 1 / (k + 1)` of `Q(·; k + 1)`: `isMinOn_of_tendsto_quadraticPenalty`,
 `exists_isKKTPoint_of_tendsto_quadraticPenalty_univ`; for [NW, Example 12.1] with `μ = 1`:
 `IsKKTPoint.exists_forall_add_sq_le_l1Penalty`, `IsLocalMinOn.isLocalMin_l1Penalty`,
-`IsDirStationaryAt.exists_isKKTPoint_l1Penalty`), `PoincareMiranda`
-(`exists_mem_Icc_eq_zero_real`), `Polar`
+`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`, `IsDirStationaryAt.exists_isKKTPoint_l1Penalty`;
+for `min x` subject to `x - 1 ≥ 0` ([NW, Example 17.2]):
+`IsDirStationaryAt.exists_isKKTPoint_l1Penalty`, `isDirStationaryAt_l1Infeasibility`),
+`PoincareMiranda` (`exists_mem_Icc_eq_zero_real`), `Polar`
 (`prox_convexIndicator_add_prox_convexIndicator_polarCone`),
 `PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `ProjectedSubgradient` (for `-x` on
 `[0, 1]`: `projectedSubgradient_polyak_exists_tendsto` and `projectedSubgradient_polyak_best_le`
@@ -306,9 +310,13 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 `RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Sensitivity` (for
-[NW, Example 12.1]: `IsKKTPoint.exists_hasFDerivAt_localValue`; for `min x²` subject to
-`x - 1 ≥ 0` with `λ = 2`: `IsKKTPoint.nlpDual_eq`, `IsKKTPoint.eq_of_isMinOn_nlpLagrangian`,
-`IsKKTPoint.isWolfeDualSolution`), `Simplex`
+[NW, Example 12.1], and for `min x` subject to `x - 1 ≥ 0` with an active inequality:
+`IsKKTPoint.exists_hasFDerivAt_nlpLocalValue`; for `min x²` subject to `x - 1 ≥ 0` with `λ = 2`:
+`IsKKTPoint.nlpDual_eq`, `IsKKTPoint.eq_of_isMinOn_nlpLagrangian`,
+`IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`; with the constraint stated twice, LICQ failing and
+`λ̄ = (1, 1) ≠ λ̂ = (2, 0)`: `IsKKTPoint.eq_of_isMinOn_nlpLagrangian`,
+`IsKKTPoint.eq_of_le_of_isMinOn_nlpLagrangian`, `eq_of_isMinOn_nlpLagrangian`,
+`IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`), `Simplex`
 (`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
 `diam_bisectionSet_le`, `isGLB_envelopeBound`, and `exists_isMinOn_and_tendsto_envelopeBound` with
 `isRun_envelopeBound` for `-‖x‖²` on a triangle and on two of its vertices, a nonconvex set with
@@ -2673,7 +2681,7 @@ theorem nwCircle_hessian (w : ℝ²) :
 
 /-- [NW, Example 12.1], second order: the Hessian of the Lagrangian is the identity, so
 `(-1, -1)` is a strict local minimizer by the second-order sufficient conditions. -/
-example : ∀ᶠ y in 𝓝[feasibleSet univ nwCircle \ {-nwOne}] (-nwOne),
+theorem nwCircle_eventually_lt : ∀ᶠ y in 𝓝[feasibleSet univ nwCircle \ {-nwOne}] (-nwOne),
     ⟪nwOne, -nwOne⟫_ℝ < ⟪nwOne, y⟫_ℝ :=
   nwCircle_isKKTPoint.eventually_lt
     (nwTwice (innerSL ℝ nwOne).contDiff _).1
@@ -2681,6 +2689,7 @@ example : ∀ᶠ y in 𝓝[feasibleSet univ nwCircle \ {-nwOne}] (-nwOne),
     (fun i _ ↦ (nwTwice (nwCircle_contDiff i) _).1)
     (fun i _ ↦ (nwTwice (nwCircle_contDiff i) _).2)
     fun w _ hw ↦ by rw [nwCircle_hessian]; positivity
+
 
 /-- The second-order necessary conditions at `(-1, -1)`. -/
 example (w : ℝ²) (hw : w ∈ criticalCone univ nwCircle (-nwOne) fun _ ↦ -1 / 2) :=
@@ -7547,8 +7556,8 @@ theorem pm_gradient_eq_zero (k : ℕ) :
 /-- [NW, Theorem 17.1] for `min x` subject to `x = 1`, with the minimizers `x k = 1 - 1 / μ k`
 of `Q(·; μ k)`: `Q(x k; μ k) = 1 - 1 / (2 μ k) ≤ 1`. -/
 example : (1 : ℝ) ∈ feasibleSet univ pmC ∧ IsMinOn (fun x : ℝ ↦ x) (feasibleSet univ pmC) 1 :=
-  isMinOn_of_tendsto_quadraticPenalty (μ := pmμ) (x := pmX) ⟨1, pm_mem⟩
-    (.of_forall fun k y hy ↦ by
+  isMinOn_of_tendsto_quadraticPenalty (μ := pmμ) (x := pmX) (ε := fun _ ↦ 0) ⟨1, pm_mem⟩
+    tendsto_const_nhds (.of_forall fun k y hy ↦ by
       have hy1 : y = 1 := by have := hy.1 () (mem_univ _); simp [pmC] at this; linarith
       have hk := pmμ_pos k
       rw [pm_quadraticPenalty, hy1]
@@ -7556,8 +7565,8 @@ example : (1 : ℝ) ∈ feasibleSet univ pmC ∧ IsMinOn (fun x : ℝ ↦ x) (fe
         simp only [pmX]
         field_simp
         ring
-      show pmX k + pmμ k / 2 * (pmX k - 1) ^ 2 ≤ 1
-      rw [this]
+      show pmX k + pmμ k / 2 * (pmX k - 1) ^ 2 ≤ 1 + 0
+      rw [this, add_zero]
       have : 0 < 1 / (2 * pmμ k) := by positivity
       linarith)
     pmμ_tendsto pmX_tendsto continuousAt_id fun _ ↦ (continuous_sub_right 1).continuousAt
@@ -7604,7 +7613,6 @@ example : ∃ σ > 0, ∀ᶠ y in 𝓝 (-nwOne), ⟪nwOne, -nwOne⟫_ℝ + σ * 
     (fun i _ ↦ (nwTwice (nwCircle_contDiff i) _).1)
     (fun i _ ↦ (nwTwice (nwCircle_contDiff i) _).2)
     (fun i _ ↦ (nwCircle_contDiff i).differentiable (by norm_num) _)
-    (fun i hi ↦ absurd (Or.inl (mem_univ i)) hi)
     fun w _ hw ↦ by rw [nwCircle_hessian]; positivity
 
 /-- [NW, Theorem 17.3], first part, under LICQ: `(-1, -1)` is a local minimizer of `φ₁(·; 1)`. -/
@@ -7627,7 +7635,7 @@ example : ∃ lam, IsKKTPoint univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwO
 
 /-- [NW, Theorem 17.5] for [NW, (17.40)]: `(-1, -1)` minimizes `L_A(·, -1/2; μ)` strictly, with
 quadratic growth, for all large `μ`. -/
-example : ∃ μbar, ∀ μ ≥ μbar, ∃ σ > 0, ∀ᶠ y in 𝓝 (-nwOne),
+example : ∃ μbar, ∃ σ > 0, ∀ μ ≥ μbar, ∀ᶠ y in 𝓝 (-nwOne),
     augmentedLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (fun _ ↦ -1 / 2) μ (-nwOne) +
       σ * ‖y - -nwOne‖ ^ 2 ≤
     augmentedLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (fun _ ↦ -1 / 2) μ y :=
@@ -7641,11 +7649,11 @@ example : ∃ μbar, ∀ μ ≥ μbar, ∃ σ > 0, ∀ᶠ y in 𝓝 (-nwOne),
 /-- Lagrange multipliers as sensitivities ([NW, Section 12.8]): the local optimal value of
 `min x₁ + x₂` subject to `‖x‖² - 2 = u` near `(-1, -1)` has derivative `-1/2` at `u = 0`. -/
 example : ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀,
-    localValue univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) r 0 = ⟪nwOne, -nwOne⟫_ℝ ∧
-    HasFDerivAt (localValue univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) r)
+    nlpLocalValue univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) r 0 = ⟪nwOne, -nwOne⟫_ℝ ∧
+    HasFDerivAt (nlpLocalValue univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (-nwOne) r)
       (∑ i, (fun _ ↦ -1 / 2 : Fin 1 → ℝ) i •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) i) 0 :=
-  nwCircle_isKKTPoint.exists_hasFDerivAt_localValue nwCircle_licqAt
+  nwCircle_isKKTPoint.exists_hasFDerivAt_nlpLocalValue nwCircle_licqAt
     (fun i hi ↦ absurd (mem_univ i) hi)
     (nwTwice (innerSL ℝ nwOne).contDiff _).1 (nwTwice (innerSL ℝ nwOne).contDiff _).2
     (fun i _ ↦ (nwCircle_contDiff i).contDiffAt.hasStrictFDerivAt_fderiv (by norm_num))
@@ -7685,6 +7693,19 @@ example : nlpDual (fun x : ℝ ↦ x ^ 2) pmC (fun _ ↦ 2) = ((1 : ℝ) ^ 2 : �
   pm_isKKTPoint.nlpDual_eq (pm_convexOn _ fun _ _ ↦ by norm_num)
     (differentiableAt_pow 2) fun _ _ ↦ differentiableAt_id.sub_const 1
 
+/-- `(x - 1)² + 1` is strictly convex. -/
+theorem strictConvexOn_sq_sub_one_add_one : StrictConvexOn ℝ univ fun x : ℝ ↦ (x - 1) ^ 2 + 1 := by
+  refine ⟨convex_univ, fun x _ y _ hxy a b ha hb hab ↦ ?_⟩
+  simp only [smul_eq_mul]
+  have hb' : b = 1 - a := by linarith
+  subst hb'
+  have h := lt_of_le_of_ne (sq_nonneg (x - y)) (Ne.symm (pow_ne_zero 2 (sub_ne_zero.2 hxy)))
+  nlinarith [mul_pos (mul_pos ha hb) h]
+
+/-- `1` minimizes `(x - 1)² + 1`. -/
+theorem isMinOn_sq_sub_one_add_one : IsMinOn (fun x : ℝ ↦ (x - 1) ^ 2 + 1) univ 1 :=
+  isMinOn_iff.2 fun y _ ↦ by nlinarith [sq_nonneg (y - 1)]
+
 /-- [NW, Theorem 12.13]: `L(·, 2) = (x - 1)² + 1` is strictly convex with minimizer `1`. -/
 example : (1 : ℝ) = 1 ∧ (1 : ℝ) ^ 2 = nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC (fun _ ↦ 2) 1 := by
   have hL : nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC (fun _ ↦ 2) = fun x ↦ (x - 1) ^ 2 + 1 := by
@@ -7694,24 +7715,319 @@ example : (1 : ℝ) = 1 ∧ (1 : ℝ) ^ 2 = nlpLagrangian (fun x : ℝ ↦ x ^ 2
   refine pm_isKKTPoint.eq_of_isMinOn_nlpLagrangian (pm_convexOn _ fun _ _ ↦ by norm_num)
     (differentiableAt_pow 2) (fun _ _ ↦ differentiableAt_id.sub_const 1)
     (fun _ _ ↦ by norm_num) le_rfl ?_ ?_
-  · rw [hL]
-    refine ⟨convex_univ, fun x _ y _ hxy a b ha hb hab ↦ ?_⟩
-    simp only [smul_eq_mul]
-    have hb' : b = 1 - a := by linarith
-    subst hb'
-    have h := lt_of_le_of_ne (sq_nonneg (x - y)) (Ne.symm (pow_ne_zero 2 (sub_ne_zero.2 hxy)))
-    nlinarith [mul_pos (mul_pos ha hb) h]
-  · rw [hL]
-    exact isMinOn_iff.2 fun y _ ↦ by nlinarith [sq_nonneg (y - 1)]
+  · rw [hL]; exact strictConvexOn_sq_sub_one_add_one
+  · rw [hL]; exact isMinOn_sq_sub_one_add_one
 
 /-- [NW, Theorem 12.14]: `(1, 2)` solves the Wolfe dual. -/
-example : HasGradientAt (nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC fun _ ↦ 2) 0 1 ∧
-    ∀ (y : ℝ) (lam' : Unit → ℝ), (∀ i ∉ (∅ : Set Unit), 0 ≤ lam' i) →
-      HasGradientAt (nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC lam') 0 y →
-        nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC lam' y ≤
-          nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC (fun _ ↦ 2) 1 :=
-  pm_isKKTPoint.isWolfeDualSolution pm_convexOn (differentiableAt_pow 2)
+example : ((1 : ℝ), fun _ ↦ (2 : ℝ)) ∈ wolfeDualFeasibleSet ∅ (fun x : ℝ ↦ x ^ 2) pmC ∧
+    IsMaxOn (fun p : ℝ × (Unit → ℝ) ↦ nlpLagrangian (fun x : ℝ ↦ x ^ 2) pmC p.2 p.1)
+      (wolfeDualFeasibleSet ∅ (fun x : ℝ ↦ x ^ 2) pmC) (1, fun _ ↦ 2) :=
+  pm_isKKTPoint.isMaxOn_wolfeDualFeasibleSet pm_convexOn (differentiableAt_pow 2)
     fun _ _ ↦ differentiableAt_id.sub_const 1
+
+/-- The `ℓ₁` penalty function of `min x` subject to `x - 1 ≥ 0` ([NW, Example 17.2]) is
+`x + μ |min (x - 1) 0|`. -/
+theorem pm_l1Penalty (μ : ℝ) :
+    l1Penalty ∅ (fun x : ℝ ↦ x) pmC μ = fun x ↦ x + μ * |min (x - 1) 0| := by
+  funext x
+  simp [l1Penalty, l1Infeasibility, constraintViolation, pmC]
+
+/-- For `μ ≥ 1` it is at least `1` everywhere. -/
+theorem one_le_pm_l1Penalty {μ : ℝ} (hμ : 1 ≤ μ) (x : ℝ) :
+    1 ≤ l1Penalty ∅ (fun x : ℝ ↦ x) pmC μ x := by
+  simp only [pm_l1Penalty]
+  rcases le_total (x - 1) 0 with h | h
+  · rw [min_eq_left h, abs_of_nonpos h]
+    nlinarith
+  · rw [min_eq_right h, abs_zero, mul_zero]
+    linarith
+
+/-- [NW, Example 17.2]: for `μ ≥ 1`, `1` is a stationary point of `φ₁(·; μ)`. -/
+theorem pm_isDirStationaryAt_l1Penalty {μ : ℝ} (hμ : 1 ≤ μ) :
+    IsDirStationaryAt (l1Penalty ∅ (fun x : ℝ ↦ x) pmC μ) 1 := by
+  intro p ε hε
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  have h1 : l1Penalty ∅ (fun x : ℝ ↦ x) pmC μ 1 = 1 := by simp [pm_l1Penalty]
+  rw [h1]
+  have := one_le_pm_l1Penalty hμ (1 + t • p)
+  nlinarith
+
+/-- [NW, Theorem 17.4] with an inequality constraint ([NW, Example 17.2]): the stationary point `1`
+of `φ₁(·; 2)` is a KKT point. -/
+example : ∃ lam, IsKKTPoint ∅ (fun x : ℝ ↦ x) pmC 1 lam :=
+  (pm_isDirStationaryAt_l1Penalty one_le_two).exists_isKKTPoint_l1Penalty
+    ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ by simp [pmC]⟩ differentiableAt_id
+    (fun _ _ ↦ differentiableAt_id.sub_const 1) fun i hi ↦ absurd (Or.inr (by simp [pmC])) hi
+
+/-- [NW, Theorem 17.4], infeasibility part, for [NW, Example 17.2]: `1` is stationary for
+`φ₁(·; μ)` for all `μ > 1`, hence for the measure of infeasibility. -/
+example : IsDirStationaryAt (l1Infeasibility ∅ pmC) 1 :=
+  isDirStationaryAt_l1Infeasibility (μhat := 1) (fun _ hμ ↦ pm_isDirStationaryAt_l1Penalty hμ.le)
+    differentiableAt_id
+
+/-- `1` is a KKT point of `min x` subject to `x - 1 ≥ 0` with `λ = 1`. -/
+theorem pm_isKKTPoint_id : IsKKTPoint ∅ (fun x : ℝ ↦ x) pmC 1 fun _ ↦ 1 where
+  mem_feasibleSet := ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ by simp [pmC]⟩
+  gradient_eq := by simp [pm_gradient_id, pm_gradient_c]
+  nonneg _ _ := by norm_num
+  complementary _ := by simp [pmC]
+
+/-- The constraint `x - 1 ≥ 0` is active at `1`. -/
+theorem pm_mem_activeSet (i : Unit) : i ∈ activeSet ∅ pmC 1 :=
+  Or.inr (by simp [pmC])
+
+/-- A `C²` function on `ℝ` is twice differentiable in the sense of the second-order theorems. -/
+theorem pmTwice {g : ℝ → ℝ} (hg : ContDiff ℝ 2 g) (x : ℝ) :
+    (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y) ∧ DifferentiableAt ℝ (fderiv ℝ g) x :=
+  ⟨.of_forall fun y ↦ hg.differentiable (by norm_num) y,
+    (hg.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x⟩
+
+/-- The constraint is smooth. -/
+theorem pmC_contDiff (i : Unit) : ContDiff ℝ 2 (pmC i) :=
+  contDiff_id.sub contDiff_const
+
+/-- Lagrange multipliers as sensitivities ([NW, Section 12.8]) with an active inequality: the
+local optimal value of `min x` subject to `x - 1 ≥ u` is `1 + u`, with derivative `λ = 1`. -/
+example : ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀, nlpLocalValue ∅ (fun x : ℝ ↦ x) pmC 1 r 0 = 1 ∧
+    HasFDerivAt (nlpLocalValue ∅ (fun x : ℝ ↦ x) pmC 1 r)
+      (∑ i, (fun _ ↦ 1 : Unit → ℝ) i •
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Unit ↦ ℝ) i) 0 :=
+  pm_isKKTPoint_id.exists_hasFDerivAt_nlpLocalValue
+    ((linearIndependent_subsingleton_index_iff _).2 fun i ↦ by
+      rw [pm_gradient_c]; exact one_ne_zero)
+    (fun _ _ _ ↦ one_pos) (pmTwice contDiff_id 1).1 (pmTwice contDiff_id 1).2
+    (fun i _ ↦ (pmC_contDiff i).contDiffAt.hasStrictFDerivAt_fderiv (by norm_num))
+    (fun i _ ↦ (pmTwice (pmC_contDiff i) 1).1) (fun i _ ↦ (pmTwice (pmC_contDiff i) 1).2)
+    (fun i hi ↦ absurd (pm_mem_activeSet i) hi)
+    fun w hw hw0 ↦ absurd (by
+      simpa [pm_gradient_c] using hw.2 () (notMem_empty _) (by simp [pmC]) one_pos) hw0
+
+/-- [NW, Theorem 17.3], first part, strict form: the strict local solution `(-1, -1)` is a strict
+local minimizer of `φ₁(·; 1)`. -/
+example : ∀ᶠ y in 𝓝[≠] (-nwOne), l1Penalty univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle 1 (-nwOne) <
+    l1Penalty univ (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle 1 y :=
+  nwCircle_isKKTPoint.eventually_lt_l1Penalty_of_licqAt nwCircle_eventually_lt nwCircle_licqAt
+    (fun _ ↦ by norm_num)
+    (((innerSL ℝ nwOne).contDiff (n := 2)).contDiffAt.hasStrictFDerivAt_fderiv (by norm_num))
+    (fun i _ ↦ (nwCircle_contDiff i).contDiffAt.hasStrictFDerivAt_fderiv (by norm_num))
+    fun i hi ↦ absurd (Or.inl (mem_univ i)) hi
+
+/-! [NW, Theorem 17.5] without LICQ: `min x₁² - x₂²` subject to `x₂² = 0` on `ℝ²` at `0`, where the
+constraint gradient vanishes; the second-order sufficient conditions hold exactly for `λ < -1`. -/
+
+/-- The objective `x₁² - x₂²`. -/
+def alF : ℝ² → ℝ := fun y ↦ p₀ y ^ 2 - p₁ y ^ 2
+
+/-- The constraint `x₂² = 0`. -/
+def alC : Unit → ℝ² → ℝ := fun _ y ↦ p₁ y ^ 2
+
+theorem alF_contDiff : ContDiff ℝ 2 alF := (p₀.contDiff.pow 2).sub (p₁.contDiff.pow 2)
+
+theorem alC_contDiff (i : Unit) : ContDiff ℝ 2 (alC i) := p₁.contDiff.pow 2
+
+/-- `y ↦ (p y)²` has derivative `0` at `0`. -/
+theorem hasFDerivAt_sq_proj_zero (p : StrongDual ℝ ℝ²) :
+    HasFDerivAt (fun y ↦ p y ^ 2) (0 : StrongDual ℝ ℝ²) 0 := by
+  simpa using (p.hasFDerivAt (x := 0)).pow 2
+
+theorem gradient_alF : gradient alF 0 = 0 := by
+  have h := (hasFDerivAt_sq_proj_zero p₀).sub (hasFDerivAt_sq_proj_zero p₁)
+  rw [sub_zero] at h
+  exact (hasGradientAt_iff_hasFDerivAt.2 (by rw [map_zero]; exact h)).gradient
+
+theorem gradient_alC (i : Unit) : gradient (alC i) 0 = 0 :=
+  (hasGradientAt_iff_hasFDerivAt.2 (by rw [map_zero]; exact hasFDerivAt_sq_proj_zero p₁)).gradient
+
+/-- LICQ fails at `0`. -/
+theorem alC_not_licqAt : ¬ LICQAt univ alC 0 := fun h ↦
+  h.ne_zero ⟨(), Or.inl (mem_univ _)⟩ (gradient_alC ())
+
+/-- `0` is a KKT point with `λ = -2` (and with every other multiplier). -/
+theorem al_isKKTPoint : IsKKTPoint univ alF alC 0 fun _ ↦ -2 where
+  mem_feasibleSet := ⟨fun _ _ ↦ by simp [alC], fun i hi ↦ absurd (mem_univ i) hi⟩
+  gradient_eq := by simp [gradient_alF, gradient_alC]
+  nonneg i hi := absurd (mem_univ i) hi
+  complementary i := by simp [alC]
+
+/-- The Hessian of `L(·, -2) = ‖·‖²` is `2` times the identity. -/
+theorem al_hessian (w : ℝ²) :
+    fderiv ℝ (fderiv ℝ (nlpLagrangian alF alC fun _ ↦ -2)) 0 w w = 2 * ‖w‖ ^ 2 := by
+  have hL : nlpLagrangian alF alC (fun _ ↦ -2) = fun y ↦ ‖y‖ ^ 2 := by
+    funext y
+    simp [nlpLagrangian, alF, alC, norm_sq_eq_p]
+    ring
+  have hD : fderiv ℝ (fun y : ℝ² ↦ ‖y‖ ^ 2) = fun y ↦ (2 : ℕ) • innerSL ℝ y :=
+    funext fun y ↦ (hasStrictFDerivAt_norm_sq y).hasFDerivAt.fderiv
+  have h2 : HasFDerivAt (fun y : ℝ² ↦ (2 : ℕ) • innerSL ℝ y) ((2 : ℕ) • innerSL ℝ) 0 :=
+    (innerSL ℝ).hasFDerivAt.const_smul (2 : ℕ)
+  rw [hL, hD, h2.fderiv]
+  simp
+  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+
+/-- [NW, Theorem 17.5] without LICQ: with `λ = -2`, `L_A(y, -2; μ) = ‖y‖² + (μ / 2) y₂⁴` grows
+quadratically at `0`. (With `λ = 0` no `μ` works:
+`ConvexAnalysis.not_isLocalMin_augmentedLagrangian_neg_sq`.) -/
+example : ∃ μbar, ∃ σ > 0, ∀ μ ≥ μbar, ∀ᶠ y in 𝓝 (0 : ℝ²),
+    augmentedLagrangian alF alC (fun _ ↦ -2) μ 0 + σ * ‖y - 0‖ ^ 2 ≤
+      augmentedLagrangian alF alC (fun _ ↦ -2) μ y :=
+  al_isKKTPoint.exists_forall_add_sq_le_augmentedLagrangian (nwTwice alF_contDiff 0).1
+    (nwTwice alF_contDiff 0).2 (fun i ↦ (alC_contDiff i).differentiable (by norm_num) _)
+    (fun i _ ↦ (nwTwice (alC_contDiff i) 0).1) (fun i _ ↦ (nwTwice (alC_contDiff i) 0).2)
+    fun w _ hw ↦ by rw [al_hessian]; positivity
+
+/-! The method of multipliers for `min x²` subject to `x - 1 = 0` with `μ k = k + 1` and
+`λ 0 = 0`: the exact minimizers of `L_A(·, λ k; μ k)` and the multiplier updates. -/
+
+/-- The gradient of `x²` on `ℝ` is `2 x`. -/
+theorem sq_gradient (x : ℝ) : gradient (fun x : ℝ ↦ x ^ 2) x = 2 * x := by
+  simpa using (hasDerivAt_pow 2 x).hasGradientAt.gradient
+
+/-- The multiplier estimates `λ 0 = 0`, `λ (k + 1) = λ k - μ k (x k - 1)`, in closed form
+`λ (k + 1) = (2 λ k + 2 μ k) / (2 + μ k)`. -/
+def momLam : ℕ → ℝ
+  | 0 => 0
+  | k + 1 => (2 * momLam k + 2 * pmμ k) / (2 + pmμ k)
+
+/-- The exact minimizers `x k = (λ k + μ k) / (2 + μ k)` of `L_A(·, λ k; μ k)`. -/
+def momX (k : ℕ) : ℝ := (momLam k + pmμ k) / (2 + pmμ k)
+
+theorem momLam_mem (k : ℕ) : 0 ≤ momLam k ∧ momLam k ≤ 2 := by
+  induction k with
+  | zero => simp [momLam]
+  | succ k ih =>
+    have hk := pmμ_pos k
+    simp only [momLam]
+    constructor
+    · apply div_nonneg <;> linarith
+    · rw [div_le_iff₀ (by linarith)]
+      linarith
+
+/-- The multiplier update of the method of multipliers produces `λ (k + 1)`. -/
+theorem momLam_update (k : ℕ) :
+    multiplierUpdate pmC (fun _ ↦ momLam k) (pmμ k) (momX k) = fun _ ↦ momLam (k + 1) := by
+  funext i
+  have hk := pmμ_pos k
+  simp only [multiplierUpdate, pmC, momX, momLam]
+  field_simp
+  ring
+
+/-- `x k` is stationary for `L_A(·, λ k; μ k)`. -/
+theorem mom_gradient_eq_zero (k : ℕ) :
+    gradient (augmentedLagrangian (fun x : ℝ ↦ x ^ 2) pmC (fun _ ↦ momLam k) (pmμ k)) (momX k) =
+      0 := by
+  rw [gradient_augmentedLagrangian (c := pmC) (differentiableAt_pow 2)
+    fun _ ↦ differentiableAt_id.sub_const 1, momLam_update]
+  have hk := pmμ_pos k
+  simp only [sq_gradient, pm_gradient_c, Finset.univ_unique, Finset.sum_singleton, smul_eq_mul,
+    mul_one, momX, momLam]
+  field_simp
+  ring
+
+theorem momX_tendsto : Tendsto momX atTop (𝓝 1) := by
+  have h1 : Tendsto (fun k ↦ 2 + pmμ k) atTop atTop := tendsto_atTop_add_const_left _ 2 pmμ_tendsto
+  have h2 : Tendsto (fun k ↦ momX k - 1) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun k ↦ ?_) (by simpa using h1.inv_tendsto_atTop.const_mul 2)
+    have hk := pmμ_pos k
+    have := momLam_mem k
+    have he : momX k - 1 = (momLam k - 2) * (2 + pmμ k)⁻¹ := by
+      simp only [momX]; field_simp; ring
+    rw [Real.norm_eq_abs, he, abs_mul, abs_inv, abs_of_pos (by linarith : 0 < 2 + pmμ k)]
+    gcongr
+    rw [abs_le]
+    constructor <;> linarith
+  simpa using h2.add_const 1
+
+/-- The method of multipliers ([NW, Framework 17.3]) for `min x²` subject to `x = 1` with
+`μ k = k + 1`, `λ 0 = 0` and the exact minimizers `x k` of `L_A(·, λ k; μ k)`: the updates
+`λ (k + 1) = λ k - μ k c (x k)` are genuine (`λ 1 = 1`, `λ 2 = 3/2`, …) and converge to the
+multiplier `2`. -/
+example : (∀ k, multiplierUpdate pmC (fun _ ↦ momLam k) (pmμ k) (momX k) =
+      fun _ ↦ momLam (k + 1)) ∧
+    ∃ lam, IsKKTPoint univ (fun x : ℝ ↦ x ^ 2) pmC 1 lam ∧
+      Tendsto (fun k ↦ multiplierUpdate pmC (fun _ ↦ momLam k) (pmμ k) (momX k)) atTop
+        (𝓝 lam) :=
+  ⟨momLam_update, exists_isKKTPoint_of_tendsto_augmentedLagrangian (lamk := fun k _ ↦ momLam k)
+    pmμ_tendsto ⟨2, .of_forall fun k _ ↦ abs_le.2 ⟨by linarith [(momLam_mem k).1],
+      (momLam_mem k).2⟩⟩ momX_tendsto
+    (.of_forall fun _ ↦ differentiableAt_pow 2)
+    (fun _ ↦ .of_forall fun _ ↦ differentiableAt_id.sub_const 1)
+    (by
+      rw [show gradient (fun x : ℝ ↦ x ^ 2) = fun x ↦ 2 * x from funext sq_gradient]
+      exact (continuous_const.mul continuous_id).continuousAt)
+    (fun i ↦ by rw [pm_gradient_c]; exact continuousAt_const)
+    (tendsto_const_nhds.congr fun k ↦ (mom_gradient_eq_zero k).symm) pm_linearIndependent⟩
+
+/-! [NW, Theorem 12.13] without LICQ: `min x²` subject to the constraint `x - 1 ≥ 0` stated twice.
+The KKT multipliers at `1` are the `λ ≥ 0` with `λ₁ + λ₂ = 2`, and every such `λ` gives
+`L(x, λ) = (x - 1)² + 1`. -/
+
+/-- The constraint `x - 1 ≥ 0`, twice. -/
+def dupC : Bool → ℝ → ℝ := fun _ x ↦ x - 1
+
+/-- `(1, (1, 1))` is a KKT point. -/
+theorem dup_isKKTPoint : IsKKTPoint ∅ (fun x : ℝ ↦ x ^ 2) dupC 1 fun _ ↦ 1 where
+  mem_feasibleSet := ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ by simp [dupC]⟩
+  gradient_eq := by
+    have h : ∀ b, gradient (dupC b) 1 = 1 := fun _ ↦ congrFun (pm_gradient_c ()) 1
+    simp [sq_gradient, h]
+  nonneg _ _ := by norm_num
+  complementary _ := by simp [dupC]
+
+/-- `L(x, λ) = (x - 1)² + 1` whenever `λ₁ + λ₂ = 2`. -/
+theorem dup_nlpLagrangian (lam : Bool → ℝ) (hlam : lam true + lam false = 2) :
+    nlpLagrangian (fun x : ℝ ↦ x ^ 2) dupC lam = fun x ↦ (x - 1) ^ 2 + 1 := by
+  funext x
+  simp only [nlpLagrangian, dupC, Fintype.sum_bool]
+  linear_combination (-(x - 1)) * hlam
+
+/-- The dual solution `λ̂ = (2, 0)`, different from `λ̄ = (1, 1)`. -/
+def dupLamHat : Bool → ℝ := fun b ↦ if b then 2 else 0
+
+/-- [NW, Theorem 12.13] with `λ̄ = (1, 1)`, `λ̂ = (2, 0)` and LICQ failing. -/
+example : (1 : ℝ) = 1 ∧ (1 : ℝ) ^ 2 = nlpLagrangian (fun x : ℝ ↦ x ^ 2) dupC dupLamHat 1 := by
+  have h1 := dup_nlpLagrangian (fun _ ↦ 1) (by norm_num)
+  have h2 := dup_nlpLagrangian dupLamHat (by norm_num [dupLamHat])
+  refine dup_isKKTPoint.eq_of_isMinOn_nlpLagrangian
+    (by rw [h1]; exact strictConvexOn_sq_sub_one_add_one.convexOn) (differentiableAt_pow 2)
+    (fun _ _ ↦ differentiableAt_id.sub_const 1) (fun b _ ↦ by cases b <;> norm_num [dupLamHat])
+    (le_of_eq (by unfold nlpDual; rw [h1, h2])) ?_ ?_
+  · rw [h2]; exact strictConvexOn_sq_sub_one_add_one
+  · rw [h2]; exact isMinOn_sq_sub_one_add_one
+
+/-- [NW, Theorem 12.13], uniqueness: every feasible `y` with `y² ≤ 1` is `1`. -/
+example (y : ℝ) (hy : y ∈ feasibleSet ∅ dupC) (hfy : y ^ 2 ≤ 1 ^ 2) : y = 1 := by
+  have h1 := dup_nlpLagrangian (fun _ ↦ 1) (by norm_num)
+  have h2 := dup_nlpLagrangian dupLamHat (by norm_num [dupLamHat])
+  refine dup_isKKTPoint.eq_of_le_of_isMinOn_nlpLagrangian (xhat := 1) (lamhat := dupLamHat)
+    (by rw [h1]; exact strictConvexOn_sq_sub_one_add_one.convexOn) (differentiableAt_pow 2)
+    (fun _ _ ↦ differentiableAt_id.sub_const 1) (fun b _ ↦ by cases b <;> norm_num [dupLamHat])
+    (le_of_eq (by unfold nlpDual; rw [h1, h2])) ?_ ?_ hy hfy
+  · rw [h2]; exact strictConvexOn_sq_sub_one_add_one
+  · rw [h2]; exact isMinOn_sq_sub_one_add_one
+
+/-- [NW, Theorem 12.13], general form, from a feasible point and a dual value without a KKT
+point: `f 1 = 1 ≤ q (2, 0)` since `L(·, (2, 0)) ≥ 1`. -/
+example : (1 : ℝ) = 1 ∧ (1 : ℝ) ^ 2 = nlpLagrangian (fun x : ℝ ↦ x ^ 2) dupC dupLamHat 1 := by
+  have h2 := dup_nlpLagrangian dupLamHat (by norm_num [dupLamHat])
+  refine eq_of_isMinOn_nlpLagrangian (f := fun x : ℝ ↦ x ^ 2) (lamhat := dupLamHat) (xhat := 1)
+    dup_isKKTPoint.mem_feasibleSet
+    (fun b _ ↦ by cases b <;> norm_num [dupLamHat]) ?_ ?_ ?_
+  · unfold nlpDual
+    rw [h2]
+    exact le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (by
+      show (1 : ℝ) ^ 2 ≤ (y - 1) ^ 2 + 1
+      nlinarith [sq_nonneg (y - 1)])
+  · rw [h2]; exact strictConvexOn_sq_sub_one_add_one
+  · rw [h2]; exact isMinOn_sq_sub_one_add_one
+
+/-- [NW, Theorem 12.14] with LICQ failing: `(1, (1, 1))` solves the Wolfe dual. -/
+example : ((1 : ℝ), fun _ ↦ (1 : ℝ)) ∈ wolfeDualFeasibleSet ∅ (fun x : ℝ ↦ x ^ 2) dupC ∧
+    IsMaxOn (fun p : ℝ × (Bool → ℝ) ↦ nlpLagrangian (fun x : ℝ ↦ x ^ 2) dupC p.2 p.1)
+      (wolfeDualFeasibleSet ∅ (fun x : ℝ ↦ x ^ 2) dupC) (1, fun _ ↦ 1) :=
+  dup_isKKTPoint.isMaxOn_wolfeDualFeasibleSet
+    (fun _ h ↦ convexOn_nlpLagrangian even_two.convexOn_pow (fun _ ↦ pmC_concaveOn ())
+      fun i ↦ h i (notMem_empty i))
+    (differentiableAt_pow 2) fun _ _ ↦ differentiableAt_id.sub_const 1
 
 end PenaltyMethods
 

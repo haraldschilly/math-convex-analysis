@@ -45,7 +45,8 @@ growth of `φ₁(·; μ)` for every `μ > ‖λ‖∞`, and under LICQ a local s
 
 * `ConvexAnalysis.isMinOn_of_tendsto_quadraticPenalty`,
   `ConvexAnalysis.isMinOn_of_mapClusterPt_quadraticPenalty`: **[NW, Theorem 17.1][NW]**, for
-  equality and inequality constraints and approximate minimizers along any filter.
+  equality and inequality constraints, along any filter, and for approximate minimizers
+  (`Q(x a; μ a) ≤ f y + ε a` on the feasible set with `ε a → 0`).
 * `ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`: Theorem 17.1 needs a
   feasible point.
 * `ConvexAnalysis.gradient_sum_constraintViolation_sq_eq_zero_of_tendsto`: an (infeasible) limit
@@ -68,7 +69,9 @@ growth of `φ₁(·; μ)` for every `μ > ‖λ‖∞`, and under LICQ a local s
   `ConvexAnalysis.isDirStationaryAt_l1Infeasibility`: **[NW, Theorem 17.4][NW]**.
 * `ConvexAnalysis.HasStrictFDerivAt.exists_eventually_norm_sub_le`: metric regularity of a strictly
   differentiable map with surjective derivative onto a finite-dimensional space (a consequence of
-  the Lyusternik–Graves theorem, here proved from Mathlib's local inverse).
+  the Lyusternik–Graves theorem, here proved from Mathlib's local inverse), and
+  `ConvexAnalysis.LICQAt.exists_eventually_norm_sub_le`, its form for the active constraints under
+  LICQ.
 
 ## Implementation notes
 
@@ -76,14 +79,20 @@ The quadratic penalty function of [NW, (17.7)][NW] is defined for equality and i
 constraints together, with violations `min (c i x) 0`; Theorems 17.1 and 17.2 are proved in this
 generality (NW state them for equality constraints).
 
-Findings about [NW]: Theorem 17.1 is false for infeasible problems; its proof uses a global
-solution `x̄`, an implicit hypothesis, and a feasible point is enough. The first part of
-Theorem 17.3 is false as stated without a constraint qualification: at `x = 0` for `min -x²`
-subject to `x² = 0`, `λ = 0` is a Lagrange multiplier, but `φ₁(·; μ)` has no local minimum at `0`
-for `0 < μ < 1`. (Here every `λ` is a multiplier, and the conclusion holds for `μ > max(|λ|, 1)`;
-the statement fails for the multiplier `λ = 0` named in the hypothesis.) With LICQ the
-statement holds, also for local solutions that are not strict. NW's Theorem 17.4 asks for
-stationarity of `φ₁(·; μ)` for all `μ` above a threshold; one `μ` is enough for the feasible case.
+Findings about [NW]: the proof of Theorem 17.1 starts from a global solution `x̄`, which the
+statement does not provide; for an infeasible problem the conclusion fails (`min 0` subject to
+`x² + 1 = 0`). NW do not assume feasibility throughout: after Theorem 17.2 they discuss the
+infeasible case ("we often observe convergence of the quadratic-penalty method to stationary
+points or minimizers of `‖c(x)‖²`"). A feasible point suffices; a global solution need not exist.
+The first part of Theorem 17.3 is false without a constraint qualification if "first-order
+necessary conditions" means the KKT conditions, as NW use the phrase before Theorem 17.2 ("any KKT
+point (that is, a point satisfying first-order necessary conditions; see (12.34))"; Theorem 17.5,
+in contrast, requires LICQ explicitly): for `min -x²` subject to `x³ = 0`, `0` is the only feasible
+point and a KKT point with every multiplier, but no `φ₁(·; μ)` has a local minimum at `0`. If the
+phrase is read as including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for
+local solutions that are not strict. NW's Theorem 17.4 asks for stationarity of `φ₁(·; μ)` for all
+`μ` above a threshold; for the feasible case one `μ` is enough (stationarity at `μ` implies it for
+larger `μ`, so this covers no new points).
 
 The metric regularity estimate is the tool behind the first part of Theorem 17.3: near `x`, every
 infeasible `y` has a feasible `p` with `‖p - y‖ ≤ K h(y)`.
@@ -92,8 +101,10 @@ Mathlib search (December 2026): Mathlib has no penalty functions, exact penaltie
 infeasibility measures; searches of its pull requests for "penalty", "exact penalty",
 "augmented Lagrangian" and "method of multipliers" found nothing related. optlib has no penalty
 methods either. Mathlib's `HasStrictFDerivAt.localInverse` (Banach spaces, invertible derivative)
-is used for metric regularity; Mathlib has no Lyusternik–Graves theorem for surjective
-derivatives.
+is used for metric regularity. Mathlib has Graves' theorem
+(`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`) and the open mapping form
+`HasStrictFDerivAt.map_nhds_eq_of_surj`, but not the metric regularity estimate with a moving base
+point; deriving it from Graves' theorem would remove the finite dimension of the target.
 
 ## References
 
@@ -308,14 +319,16 @@ variable {H : Type*} [TopologicalSpace H] {ι : Type*} [Fintype ι] {E : Set ι}
   {f : H → ℝ}
 
 /-- **Convergence of the quadratic penalty method with global minimizers**, along a filter: if the
-points `x a` beat every feasible point in the quadratic penalty function,
-`Q(x a; μ a) ≤ f y` for feasible `y` (as global minimizers of `Q(·; μ a)` do), with `μ a → ∞`, and
-`x a → x⋆`, then `x⋆` is a global minimizer of `f` on the feasible set. The feasible set must be
-nonempty (`ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`); `f` and the
-constraints are continuous at `x⋆`. -/
+points `x a` beat every feasible point in the quadratic penalty function up to `ε a → 0`,
+`Q(x a; μ a) ≤ f y + ε a` for feasible `y` (as global or approximate global minimizers of
+`Q(·; μ a)` do), with `μ a → ∞`, and `x a → x⋆`, then `x⋆` is a global minimizer of `f` on the
+feasible set. The feasible set must be nonempty
+(`ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`); `f` and the constraints
+are continuous at `x⋆`. -/
 theorem isMinOn_of_tendsto_quadraticPenalty {α : Type*} {l : Filter α} [l.NeBot] {μ : α → ℝ}
-    {x : α → H} {xstar : H} (hne : (feasibleSet E c).Nonempty)
-    (hle : ∀ᶠ a in l, ∀ y ∈ feasibleSet E c, quadraticPenalty E f c (μ a) (x a) ≤ f y)
+    {x : α → H} {xstar : H} {ε : α → ℝ} (hne : (feasibleSet E c).Nonempty)
+    (hε : Tendsto ε l (𝓝 0))
+    (hle : ∀ᶠ a in l, ∀ y ∈ feasibleSet E c, quadraticPenalty E f c (μ a) (x a) ≤ f y + ε a)
     (hμ : Tendsto μ l atTop) (hx : Tendsto x l (𝓝 xstar)) (hf : ContinuousAt f xstar)
     (hc : ∀ i, ContinuousAt (c i) xstar) :
     xstar ∈ feasibleSet E c ∧ IsMinOn f (feasibleSet E c) xstar := by
@@ -331,9 +344,10 @@ theorem isMinOn_of_tendsto_quadraticPenalty {α : Type*} {l : Filter α} [l.NeBo
     by_contra hne0
     have hpos : 0 < S xstar := lt_of_le_of_ne (hS0 xstar) (Ne.symm hne0)
     obtain ⟨y, hy⟩ := hne
-    obtain ⟨a, ha1, ha2, ha3, ha4⟩ := (hle.and ((hfx.eventually (lt_mem_nhds
+    obtain ⟨a, ha1, ha2, ha3, ha4, ha5⟩ := (hle.and ((hfx.eventually (lt_mem_nhds
       (sub_one_lt (f xstar)))).and ((hS.eventually (lt_mem_nhds (half_lt_self hpos))).and
-      (hμ.eventually_ge_atTop (4 * (|f y - f xstar| + 2) / S xstar))))).exists
+      ((hμ.eventually_ge_atTop (4 * (|f y - f xstar| + 2) / S xstar)).and
+      (hε.eventually (gt_mem_nhds one_pos)))))).exists
     have h1 := ha1 y hy
     rw [hQ] at h1
     have h4 : 4 * (|f y - f xstar| + 2) ≤ μ a * S xstar := by
@@ -348,7 +362,9 @@ theorem isMinOn_of_tendsto_quadraticPenalty {α : Type*} {l : Filter α} [l.NeBo
       (constraintViolation E c i xstar)).1 hSx i (Finset.mem_univ i)
     exact pow_eq_zero_iff (two_ne_zero) |>.1 this
   refine ⟨hfeas, fun y hy ↦ ?_⟩
-  refine le_of_tendsto hfx ?_
+  have hlim : Tendsto (fun a ↦ f y + ε a) l (𝓝 (f y)) := by
+    simpa using tendsto_const_nhds.add hε
+  refine le_of_tendsto_of_tendsto hfx hlim ?_
   filter_upwards [hle, hμ.eventually_ge_atTop 0] with a ha hμa
   have := ha y hy
   rw [hQ] at this
@@ -359,20 +375,24 @@ theorem isMinOn_of_tendsto_quadraticPenalty {α : Type*} {l : Filter α} [l.NeBo
 if each `x k` is a global minimizer of `Q(·; μ k)` and `μ k → ∞`, then every cluster point `x⋆`
 of `x` is a global minimizer of `f` on the feasible set (in particular feasible). NW treat
 equality constraints; here inequality constraints enter through `[c i]⁻` as in (17.7), `μ k` need
-not increase, and `f` and the `c i` need only be continuous at `x⋆`. The hypothesis that the
-feasible set is nonempty is missing in NW's statement (their proof starts from a global
-solution); without it the statement is false
+not increase, and `f` and the `c i` need only be continuous at `x⋆`. NW's proof starts from a
+global solution, which their statement does not provide; here a feasible point is assumed, and
+without one the conclusion fails
 (`ConvexAnalysis.isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty`). -/
-theorem isMinOn_of_mapClusterPt_quadraticPenalty [FirstCountableTopology H] {μ : ℕ → ℝ}
+theorem isMinOn_of_mapClusterPt_quadraticPenalty {μ : ℕ → ℝ}
     {x : ℕ → H} {xstar : H} (hne : (feasibleSet E c).Nonempty)
     (hmin : ∀ k, IsMinOn (quadraticPenalty E f c (μ k)) univ (x k)) (hμ : Tendsto μ atTop atTop)
     (hx : MapClusterPt xstar atTop x) (hf : ContinuousAt f xstar)
     (hc : ∀ i, ContinuousAt (c i) xstar) :
     xstar ∈ feasibleSet E c ∧ IsMinOn f (feasibleSet E c) xstar := by
-  obtain ⟨φ, hφ, hxφ⟩ := hx.tendsto_subseq
-  refine isMinOn_of_tendsto_quadraticPenalty (μ := μ ∘ φ) hne (.of_forall fun k y hy ↦ ?_)
-    (hμ.comp hφ.tendsto_atTop) hxφ hf hc
-  have := isMinOn_iff.1 (hmin (φ k)) y (mem_univ y)
+  have : (atTop ⊓ comap x (𝓝 xstar)).NeBot := by
+    rw [← Filter.map_neBot_iff x, Filter.push_pull, inf_comm]
+    exact hx
+  refine isMinOn_of_tendsto_quadraticPenalty (l := atTop ⊓ comap x (𝓝 xstar)) (μ := μ)
+    (ε := fun _ ↦ 0) hne tendsto_const_nhds (.of_forall fun k y hy ↦ ?_)
+    (hμ.mono_left inf_le_left) (tendsto_comap.mono_left inf_le_right) hf hc
+  have := isMinOn_iff.1 (hmin k) y (mem_univ y)
+  rw [add_zero]
   rwa [quadraticPenalty_eq_of_mem_feasibleSet hy] at this
 
 /-- Theorem 17.1 of [NW][NW] needs a feasible point: for `min 0` subject to `x² + 1 = 0` on `ℝ`,
@@ -397,7 +417,7 @@ end QuadraticPenalty
 
 section Multipliers
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {ι : Type*} [Fintype ι]
 
 /-- **Convergence of multiplier estimates** under linear independence: if
 `u k - ∑ i, ν k i • a k i → 0` with `u k → u⋆`, `a k i → a⋆ i` for `i ∈ S`, linearly independent
@@ -670,14 +690,8 @@ omit [CompleteSpace H] in
 /-- Difference quotients along a direction converge to the derivative. -/
 theorem tendsto_div_of_differentiableAt {g : H → ℝ} (hg : DifferentiableAt ℝ g x) (p : H) :
     Tendsto (fun t : ℝ ↦ (g (x + t • p) - g x) / t) (𝓝[>] 0) (𝓝 (fderiv ℝ g x p)) := by
-  have h1 : HasDerivAt (fun t : ℝ ↦ x + t • p) p 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const p).const_add x
-  have h2 : HasDerivAt (fun t : ℝ ↦ g (x + t • p)) (fderiv ℝ g x p) 0 :=
-    HasFDerivAt.comp_hasDerivAt (l := g) (0 : ℝ) (by rw [zero_smul, add_zero]; exact
-      hg.hasFDerivAt) h1
-  have := (hasDerivAt_iff_tendsto_slope.1 h2).mono_left (nhdsGT_le_nhdsNE 0)
-  refine this.congr fun t ↦ ?_
-  simp [slope_def_field]
+  refine (hg.hasFDerivAt.hasLineDerivAt p).tendsto_slope_zero_right.congr fun t ↦ ?_
+  rw [smul_eq_mul, div_eq_inv_mul]
 
 /-- Along a linearized feasible direction `d ∈ F(x)` at a feasible `x`, every constraint violation
 is `o(t)`: `|v i (x + t d)| / t → 0` as `t → 0+`. -/
@@ -786,32 +800,51 @@ theorem nlpLagrangian_add_sum_le_l1Penalty {lam : ι → ℝ} (hlam : ∀ i ∉ 
     ← Finset.mul_sum]
   linarith
 
-/-- Theorem 17.3 of [NW][NW] fails without a constraint qualification: for `min -x²` subject to
-`x² = 0` on `ℝ`, `0` is the only feasible point, hence a strict local solution, and a KKT point
-with the multiplier `λ = 0`, so `‖λ‖∞ = 0`; but `φ₁(x; 1/2) = -x² / 2` has no local minimum at
-`0`. (Every `λ` is a multiplier here, and for `μ > max(|λ|, 1)` the conclusion holds; with LICQ
-the statement holds: `ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty`.) -/
+/-- Theorem 17.3 of [NW][NW] fails without a constraint qualification (if "first-order necessary
+conditions" means the KKT conditions): for `min -x²` subject to `x³ = 0` on `ℝ`, `0` is the only
+feasible point, hence a strict local solution, and a KKT point with every multiplier `λ`
+(`∇c 0 = 0`); but `φ₁(x; μ) = -x² + μ |x|³ < 0` for `0 < |x| < 1 / μ`, so `0` is not a local
+minimizer of `φ₁(·; μ)` for any `μ`. With LICQ the statement holds:
+`ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty`. -/
 theorem isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty :
-    feasibleSet (univ : Set Unit) (fun _ (x : ℝ) ↦ x ^ 2) = {0} ∧
-      IsKKTPoint (univ : Set Unit) (fun x : ℝ ↦ -x ^ 2) (fun _ x ↦ x ^ 2) 0 0 ∧
-      ¬ IsLocalMin (l1Penalty (univ : Set Unit) (fun x : ℝ ↦ -x ^ 2) (fun _ x ↦ x ^ 2) (1 / 2))
+    feasibleSet (univ : Set Unit) (fun _ (x : ℝ) ↦ x ^ 3) = {0} ∧
+      (∀ lam, IsKKTPoint (univ : Set Unit) (fun x : ℝ ↦ -x ^ 2) (fun _ x ↦ x ^ 3) 0 lam) ∧
+      ∀ μ, ¬ IsLocalMin (l1Penalty (univ : Set Unit) (fun x : ℝ ↦ -x ^ 2) (fun _ x ↦ x ^ 3) μ)
         0 := by
-  refine ⟨?_, ⟨?_, ?_, fun i hi ↦ absurd (mem_univ i) hi, fun i ↦ by simp⟩, ?_⟩
+  refine ⟨?_, fun lam ↦ ⟨?_, ?_, fun i hi ↦ absurd (mem_univ i) hi, fun i ↦ by simp⟩, ?_⟩
   · ext y
     simp [feasibleSet]
   · simp [feasibleSet]
-  · have : HasDerivAt (fun x : ℝ ↦ -x ^ 2) 0 0 := by
+  · have h1 : HasDerivAt (fun x : ℝ ↦ -x ^ 2) 0 0 := by
       convert (hasDerivAt_pow 2 (0 : ℝ)).neg using 1
       simp
-    rw [this.hasGradientAt.gradient]
+    have h3 : HasDerivAt (fun x : ℝ ↦ x ^ 3) 0 0 := by
+      convert hasDerivAt_pow 3 (0 : ℝ) using 1
+      simp
+    rw [h1.hasGradientAt.gradient, h3.hasGradientAt.gradient]
     simp
-  · intro hmin
-    obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff.1 hmin
-    have := h (y := ε / 2) (by rw [Real.dist_eq, sub_zero, abs_of_pos (by positivity)]; linarith)
+  · intro μ hmin
+    obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 hmin
+    set t := min (δ / 2) (1 / (2 * (|μ| + 1)))
+    have ht : 0 < t := lt_min (by positivity) (by positivity)
+    have htδ : t < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ)
+    have htμ : (|μ| + 1) * t ≤ 1 / 2 := by
+      have := min_le_right (δ / 2) (1 / (2 * (|μ| + 1)))
+      rw [le_div_iff₀ (by positivity)] at this
+      linarith
+    have := h (y := t) (by rw [Real.dist_eq, sub_zero, abs_of_pos ht]; exact htδ)
     simp only [l1Penalty, l1Infeasibility, constraintViolation_of_mem (mem_univ _),
       Finset.univ_unique, Finset.sum_singleton] at this
-    rw [abs_of_nonneg (sq_nonneg (ε / 2))] at this
-    nlinarith [sq_pos_of_pos (half_pos hε)]
+    rw [abs_of_pos (pow_pos ht 3)] at this
+    have h1 : μ * t ^ 3 ≤ |μ| * t ^ 3 :=
+      mul_le_mul_of_nonneg_right (le_abs_self μ) (pow_pos ht 3).le
+    have h2 : |μ| * t ^ 3 ≤ t ^ 2 / 2 := by
+      calc |μ| * t ^ 3 = (|μ| * t) * t ^ 2 := by ring
+        _ ≤ (1 / 2) * t ^ 2 :=
+          mul_le_mul_of_nonneg_right (by nlinarith [abs_nonneg μ]) (sq_nonneg t)
+        _ = t ^ 2 / 2 := by ring
+    norm_num at this
+    nlinarith [pow_pos ht 2]
 
 end ExactPenalty
 
@@ -835,7 +868,6 @@ theorem IsKKTPoint.exists_forall_add_sq_le_l1Penalty (hKKT : IsKKTPoint E f c x 
     (hc : ∀ i, lam i ≠ 0 → ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
     (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x)
     (hca : ∀ i ∈ activeSet E c x, DifferentiableAt ℝ (c i) x)
-    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x)
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∃ σ > 0, ∀ᶠ y in 𝓝 x, f x + σ * ‖y - x‖ ^ 2 ≤ l1Penalty E f c μ y := by
@@ -986,12 +1018,11 @@ theorem IsKKTPoint.eventually_lt_l1Penalty (hKKT : IsKKTPoint E f c x lam)
     (hc : ∀ i, lam i ≠ 0 → ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (c i) y)
     (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x)
     (hca : ∀ i ∈ activeSet E c x, DifferentiableAt ℝ (c i) x)
-    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x)
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∀ᶠ y in 𝓝[≠] x, l1Penalty E f c μ x < l1Penalty E f c μ y := by
   obtain ⟨σ, hσ, h⟩ :=
-    hKKT.exists_forall_add_sq_le_l1Penalty hμ hf hf' hc hc' hca hcont hpos
+    hKKT.exists_forall_add_sq_le_l1Penalty hμ hf hf' hc hc' hca hpos
   rw [l1Penalty_eq_of_mem_feasibleSet hKKT.mem_feasibleSet]
   filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with y hy hy'
   have : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hy')
@@ -1010,7 +1041,10 @@ differentiable at `x` with a surjective derivative onto a finite-dimensional spa
 `‖p - y‖ ≤ K ‖z - G y‖`. It follows, like
 `ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`, from the inverse function theorem for
 `y ↦ (G y, P y)` with a projection `P` onto `ker G'`, and the Lipschitz continuity of the local
-inverse near `(G x, P x)`. -/
+inverse near `(G x, P x)`. Mathlib has Graves' theorem
+(`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`), from which the estimate also
+follows in Banach spaces, and the open mapping form `HasStrictFDerivAt.map_nhds_eq_of_surj`, but
+not this estimate uniform in the base point `y`. -/
 theorem HasStrictFDerivAt.exists_eventually_norm_sub_le {G : X → Y} {G' : X →L[ℝ] Y} {x : X}
     (hG : HasStrictFDerivAt G G' x) (hG' : G'.range = ⊤) :
     ∃ K : ℝ, 0 ≤ K ∧
@@ -1046,6 +1080,25 @@ section ExactPenaltyFirstOrder
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ι : Type*}
   [Fintype ι] {E : Set ι} {c : ι → H → ℝ} {f : H → ℝ} {x : H} {μ : ℝ} {lam : ι → ℝ}
 
+open Classical in
+/-- Under LICQ the active constraints are **metrically regular** at `x`: there is `K ≥ 0` such
+that for `(y, z)` near `(x, (c i x)_{i ∈ A(x)})` some `p` has `c i p = z i` for all active `i` and
+`‖p - y‖ ≤ K ‖z - (c i y)_{i ∈ A(x)}‖`. -/
+theorem LICQAt.exists_eventually_norm_sub_le (hL : LICQAt E c x)
+    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
+    ∃ K, 0 ≤ K ∧ ∀ᶠ q : H × (activeSet E c x → ℝ) in 𝓝 (x, fun i ↦ c i x),
+      ∃ p, (fun i : activeSet E c x ↦ c i p) = q.2 ∧
+        ‖p - q.1‖ ≤ K * ‖q.2 - fun i : activeSet E c x ↦ c i q.1‖ := by
+  set G' : H →L[ℝ] activeSet E c x → ℝ :=
+    ContinuousLinearMap.pi fun i : activeSet E c x ↦ fderiv ℝ (c i) x
+  have hG : HasStrictFDerivAt (fun y (i : activeSet E c x) ↦ c i y) G' x :=
+    hasStrictFDerivAt_pi.2 fun i ↦ hc i i.2
+  have hG' : G'.range = ⊤ := by
+    refine LinearMap.range_eq_top.2 fun t ↦ ?_
+    obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hL t
+    exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
+  exact HasStrictFDerivAt.exists_eventually_norm_sub_le hG hG'
+
 /-- The key estimate behind the exactness of the `ℓ₁` penalty function under LICQ: at a KKT point
 `x` with LICQ and `μ > ‖λ‖∞`, every `y` near `x` has a feasible `p` in a given neighborhood `U`
 of `x` (with `p = y` if `y` is feasible) such that `f p + κ h(y) ≤ φ₁(y; μ)` for some `κ > 0`.
@@ -1067,14 +1120,8 @@ theorem IsKKTPoint.exists_eventually_add_le_l1Penalty (hKKT : IsKKTPoint E f c x
     obtain ⟨j, -, hj⟩ := Finset.univ.exists_min_image (fun i ↦ μ - |lam i|) Finset.univ_nonempty
     exact ⟨μ - |lam j|, by linarith [hμ j], fun i ↦ hj i (Finset.mem_univ i)⟩
   -- metric regularity of the active constraints
+  obtain ⟨K, hK0, hK⟩ := hL.exists_eventually_norm_sub_le hc
   set G : H → A → ℝ := fun y i ↦ c i y
-  set G' : H →L[ℝ] A → ℝ := ContinuousLinearMap.pi fun i : A ↦ fderiv ℝ (c i) x
-  have hG : HasStrictFDerivAt G G' x := hasStrictFDerivAt_pi.2 fun i ↦ hc i i.2
-  have hG' : G'.range = ⊤ := by
-    refine LinearMap.range_eq_top.2 fun t ↦ ?_
-    obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hL t
-    exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
-  obtain ⟨K, hK0, hK⟩ := HasStrictFDerivAt.exists_eventually_norm_sub_le hG hG'
   set M := 1 + ∑ i, |lam i|
   have hM : 0 < M := by positivity
   set ε := κ₀ / (2 * M * (K + 1))
@@ -1137,7 +1184,12 @@ theorem IsKKTPoint.exists_eventually_add_le_l1Penalty (hKKT : IsKKTPoint E f c x
       (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ (i : ι))
   have hpy : ‖p - y‖ ≤ K * l1Infeasibility E c y := by
     refine hpy'.trans (mul_le_mul_of_nonneg_left ?_ hK0)
-    simpa using hnorm
+    have : (G y - fun i : A ↦ constraintViolation E c i y) - (fun i : A ↦ c i y) =
+        -fun i : A ↦ constraintViolation E c i y := by
+      funext i
+      simp [G]
+    rw [this, norm_neg]
+    exact hnorm
   have hpb : dist p x < δ := by
     rw [dist_eq_norm]
     calc ‖p - x‖ ≤ ‖p - y‖ + ‖y - x‖ := norm_sub_le_norm_sub_add_norm_sub p y x

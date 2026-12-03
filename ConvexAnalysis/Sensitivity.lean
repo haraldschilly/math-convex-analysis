@@ -23,7 +23,9 @@ strict complementarity and the second-order sufficient conditions, this value is
 at `u = 0` with gradient `λ`. The proof is a two-sided estimate: quadratic growth of
 `L + (μ / 2) ∑_{i active} c i²` (from `ConvexAnalysis.AugmentedLagrangian`) gives the lower bound,
 metric regularity of the active constraints (from `ConvexAnalysis.PenaltyMethods`) a feasible
-point close to `x` for the upper bound.
+point close to `x` for the upper bound. Strict complementarity enters only through the lower
+bound and is not necessary for the differentiability of the value; it is kept to reuse the
+quadratic growth lemma.
 
 For duality, the dual function `q λ = inf_x L(x, λ)` takes values in `EReal`. Its concavity, weak
 duality and NW's Theorems 12.12–12.14 are short consequences of the KKT conditions and convexity
@@ -32,15 +34,17 @@ of the Lagrangian; they are stated for equality and inequality constraints, with
 
 ## Main definitions
 
-* `ConvexAnalysis.localValue E f c x r u`: the optimal value of the perturbed problem on the
+* `ConvexAnalysis.nlpLocalValue E f c x r u`: the optimal value of the perturbed problem on the
   closed ball of radius `r` around `x`.
 * `ConvexAnalysis.nlpDual f c λ`: the dual function `q λ = inf_x L(x, λ)` [NW, (12.82)][NW].
+* `ConvexAnalysis.wolfeDualFeasibleSet E f c`: the feasible set of the Wolfe dual
+  [NW, (12.88)][NW].
 
 ## Main statements
 
-* `ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_localValue`: **Lagrange multipliers as
+* `ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_nlpLocalValue`: **Lagrange multipliers as
   sensitivities**, a precise form of [NW, Section 12.8][NW].
-* `ConvexAnalysis.IsKKTPoint.exists_hasDerivAt_localValue_single`: the sensitivity formula
+* `ConvexAnalysis.IsKKTPoint.exists_hasDerivAt_nlpLocalValue_single`: the sensitivity formula
   [NW, (12.80)][NW].
 * `ConvexAnalysis.convexFun_neg_nlpDual`, `ConvexAnalysis.convex_setOf_bot_lt_nlpDual`:
   **[NW, Theorem 12.10][NW]**, the dual function is concave and its domain is convex.
@@ -48,26 +52,31 @@ of the Lagrangian; they are stated for equality and inequality constraints, with
 * `ConvexAnalysis.IsKKTPoint.nlpDual_eq`: **[NW, Theorem 12.12][NW]**, KKT multipliers solve the
   dual problem.
 * `ConvexAnalysis.eq_of_isMinOn_nlpLagrangian`,
-  `ConvexAnalysis.IsKKTPoint.eq_of_isMinOn_nlpLagrangian`: **[NW, Theorem 12.13][NW]**,
-  recovering the primal solution from a dual solution.
-* `ConvexAnalysis.IsKKTPoint.isWolfeDualSolution`: **[NW, Theorem 12.14][NW]**, KKT points solve
-  the Wolfe dual [NW, (12.88)][NW].
+  `ConvexAnalysis.IsKKTPoint.eq_of_isMinOn_nlpLagrangian`,
+  `ConvexAnalysis.IsKKTPoint.eq_of_le_of_isMinOn_nlpLagrangian`: **[NW, Theorem 12.13][NW]**,
+  recovering the primal solution from a dual solution, and its uniqueness.
+* `ConvexAnalysis.IsKKTPoint.isMaxOn_wolfeDualFeasibleSet`: **[NW, Theorem 12.14][NW]**, KKT
+  points solve the Wolfe dual [NW, (12.88)][NW] (`ConvexAnalysis.wolfeDualFeasibleSet`).
 
 ## Implementation notes
 
-`ConvexAnalysis.localValue` is a local value function: the infimum over a fixed small ball, as in
+`ConvexAnalysis.nlpLocalValue` is a local value function: the infimum over a fixed small ball, as in
 the sensitivity theory of nonconvex programs (without the ball the perturbed problems may have
 better solutions far from `x`). If the perturbed feasible set within the ball is empty its value is
 `0`; this does not happen for small perturbations under the hypotheses of the theorem.
 
 Theorems 12.12–12.14 of [NW] assume that `x̄` is a solution satisfying LICQ (Theorems 12.13 and
-12.14) and that `f` and `-c i` are convex and continuously differentiable; here a KKT point and
-convexity of the Lagrangian suffice (LICQ only serves to produce the multipliers, and a KKT point
-of a convex problem is a solution). Strong duality and the convex sensitivity theory under
-Slater's condition are in `ConvexAnalysis.KKT` (`ConvexAnalysis.exists_dual_eq_primal`,
-`ConvexAnalysis.exists_neg_mem_subdifferential_valueFunction`), the duality of convex problems
-with affine constraints in `ConvexAnalysis.PolyhedralDuality`; NW's Example 12.11 (linear
-programming duality) is covered there as well. These results are not repeated here.
+12.14) and that `f` and `-c i` are convex and continuously differentiable. Two hypotheses are
+replaced here: a KKT point instead of a solution with LICQ (LICQ only serves to produce the
+multipliers, and a KKT point of a convex problem is a solution), and convexity of the Lagrangian
+instead of convex `f` and concave `c i`: of `L(·, λ̄)` in Theorems 12.12 and 12.13, of `L(·, λ)` for
+every `λ` with `λ i ≥ 0` for `i ∉ E` (the multipliers of equality constraints are free) in Theorem
+12.14. Theorem 12.13 still assumes strict convexity of `L(·, λ̂)`. Strong duality and the convex
+sensitivity theory under Slater's condition are in `ConvexAnalysis.KKT`
+(`ConvexAnalysis.exists_dual_eq_primal`,
+`ConvexAnalysis.exists_neg_mem_subdifferential_valueFunction`), the duality of convex problems with
+affine constraints in `ConvexAnalysis.PolyhedralDuality`; NW's Example 12.11 (linear programming
+duality) is covered there as well. These results are not repeated here.
 
 Mathlib search (December 2026): Mathlib has Lagrange multipliers for equality constraints
 (`IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`) but no sensitivity results, dual
@@ -100,9 +109,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type
   {E : Set ι} {f : H → ℝ} {c : ι → H → ℝ} {x : H} {lam : ι → ℝ}
 
 /-- The **local optimal value** of the perturbed problem `min f y` subject to `c i y = u i` for
-`i ∈ E`, `c i y ≥ u i` for `i ∉ E` and `‖y - x‖ ≤ r`: the infimum of `f` over this set (and `0`,
-Lean's `sInf ∅`, if the set is empty). -/
-noncomputable def localValue (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (x : H) (r : ℝ)
+`i ∈ E`, `c i y ≥ u i` for `i ∉ E` and `‖y - x‖ ≤ r`: the infimum of `f` over this set. As Lean's
+`sInf` on `ℝ`, it is `0` if the set is empty or `f` is unbounded below on it; neither happens for
+small `u` under the hypotheses of `ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_nlpLocalValue`. -/
+noncomputable def nlpLocalValue (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (x : H) (r : ℝ)
     (u : ι → ℝ) : ℝ :=
   sInf (f '' (Metric.closedBall x r ∩ feasibleSet E fun i y ↦ c i y - u i))
 
@@ -146,10 +156,10 @@ theorem IsKKTPoint.exists_eventually_add_sum_le (hKKT : IsKKTPoint E f c x lam)
       simpa [g, hi] using hgw i
     exact hpos w ⟨⟨fun i hi ↦ hA i (Or.inl hi), fun i _ hci ↦ (hA i (Or.inr hci)).ge⟩,
       fun i _ hci _ ↦ hA i (Or.inr hci)⟩ hw
-  obtain ⟨μbar, hμbar⟩ := exists_forall_add_sq_le_add_sum_sq hL1 hL2 hD hg0 hgd hposg
+  obtain ⟨μbar, σ, hσ, hμbar⟩ := exists_forall_add_sq_le_add_sum_sq hL1 hL2 hD hg0 hgd hposg
   set μ := max μbar 0
   have hμ0 : 0 ≤ μ := le_max_right _ _
-  obtain ⟨σ, hσ, hev⟩ := hμbar μ (le_max_left _ _)
+  have hev := hμbar μ (le_max_left _ _)
   have hact : ∀ᶠ y in 𝓝 x, ∀ i, i ∈ A → i ∉ E → μ * c i y ≤ lam i := by
     refine eventually_all.2 fun i ↦ ?_
     by_cases hi : i ∈ A ∧ i ∉ E
@@ -198,15 +208,9 @@ theorem IsKKTPoint.eventually_exists_le_add_sum (hKKT : IsKKTPoint E f c x lam)
   have hx := hKKT.mem_feasibleSet
   set A := activeSet E c x
   -- metric regularity of the active constraints
-  set G : H → A → ℝ := fun y i ↦ c i y
-  set G' : H →L[ℝ] A → ℝ := ContinuousLinearMap.pi fun i : A ↦ fderiv ℝ (c i) x
-  have hG : HasStrictFDerivAt G G' x := hasStrictFDerivAt_pi.2 fun i ↦ hc i i.2
-  have hG' : G'.range = ⊤ := by
-    refine LinearMap.range_eq_top.2 fun t ↦ ?_
-    obtain ⟨y, hy⟩ := exists_inner_eq_of_linearIndependent hL t
-    exact ⟨y, funext fun i ↦ by simp [G', ← inner_gradient_left, hy]⟩
-  obtain ⟨K, hK0, hK⟩ := HasStrictFDerivAt.exists_eventually_norm_sub_le hG hG'
-  have hGx : G x = 0 := funext fun i ↦ (mem_activeSet_iff_of_mem_feasibleSet hx).1 i.2
+  obtain ⟨K, hK0, hK⟩ := hL.exists_eventually_norm_sub_le hc
+  have hGx : (fun i : A ↦ c i x) = 0 :=
+    funext fun i ↦ (mem_activeSet_iff_of_mem_feasibleSet hx).1 i.2
   -- the Lagrangian has derivative `0` at `x`
   have hlamA : ∀ i, lam i ≠ 0 → i ∈ A := fun i hi ↦ hKKT.mem_activeSet hi
   have hcl : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) x := fun i hi ↦
@@ -224,7 +228,7 @@ theorem IsKKTPoint.eventually_exists_le_add_sum (hKKT : IsKKTPoint E f c x lam)
       exact hy
   obtain ⟨δ, hδ, hδb⟩ := Metric.eventually_nhds_iff.1 ((hLd.isLittleO.def hε').and hI)
   -- conditions on `u`
-  have hq : Tendsto (fun u : ι → ℝ ↦ (x, fun i : A ↦ u i)) (𝓝 0) (𝓝 (x, G x)) := by
+  have hq : Tendsto (fun u : ι → ℝ ↦ (x, fun i : A ↦ u i)) (𝓝 0) (𝓝 (x, fun i : A ↦ c i x)) := by
     rw [hGx]
     exact tendsto_const_nhds.prodMk_nhds (tendsto_pi_nhds.2 fun i ↦
       ((continuous_apply (i : ι)).tendsto (0 : ι → ℝ)))
@@ -284,8 +288,12 @@ constraints `c i y = u i` (`i ∈ E`), `c i y ≥ u i` (`i ∉ E`), restricted t
 around `x`, satisfies `p(0) = f x` and is differentiable at `0` with `∂p/∂u i = λ i`.
 
 Here `f` and the `c i` with `λ i ≠ 0` are twice differentiable at `x`, the active `c i` strictly
-differentiable at `x`, and the inactive ones continuous at `x`. -/
-theorem IsKKTPoint.exists_hasFDerivAt_localValue (hKKT : IsKKTPoint E f c x lam)
+differentiable at `x`, and the inactive ones continuous at `x`. Strict complementarity is used
+only for the lower estimate `ConvexAnalysis.IsKKTPoint.exists_eventually_add_sum_le`, through the
+quadratic growth of `L + (μ / 2) ∑_{i active} c i²`; it is not necessary for the differentiability
+of the value (a compactness argument as in the proof of [NW, Theorem 12.6][NW] gives the lower
+estimate without it), only for the differentiability of the solution map. -/
+theorem IsKKTPoint.exists_hasFDerivAt_nlpLocalValue (hKKT : IsKKTPoint E f c x lam)
     (hL : LICQAt E c x) (hsc : ∀ i ∉ E, c i x = 0 → 0 < lam i)
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
     (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
@@ -294,8 +302,8 @@ theorem IsKKTPoint.exists_hasFDerivAt_localValue (hKKT : IsKKTPoint E f c x lam)
     (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x)
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
-    ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀, localValue E f c x r 0 = f x ∧
-      HasFDerivAt (localValue E f c x r)
+    ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀, nlpLocalValue E f c x r 0 = f x ∧
+      HasFDerivAt (nlpLocalValue E f c x r)
         (∑ i, lam i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) 0 := by
   classical
   obtain ⟨μ, hμ0, hlow⟩ := hKKT.exists_eventually_add_sum_le hsc hf hf'
@@ -310,15 +318,15 @@ theorem IsKKTPoint.exists_hasFDerivAt_localValue (hKKT : IsKKTPoint E f c x lam)
     rintro u _ ⟨y, ⟨hy1, hy2⟩, rfl⟩
     exact hδb (hball y hy1) u hy2
   have hV : ∀ ε > 0, ∀ᶠ u in 𝓝 (0 : ι → ℝ),
-      f x + ∑ i, lam i * u i - μ / 2 * ∑ i, u i ^ 2 ≤ localValue E f c x r u ∧
-        localValue E f c x r u ≤ f x + ∑ i, lam i * u i + ε * ‖u‖ := by
+      f x + ∑ i, lam i * u i - μ / 2 * ∑ i, u i ^ 2 ≤ nlpLocalValue E f c x r u ∧
+        nlpLocalValue E f c x r u ≤ f x + ∑ i, lam i * u i + ε * ‖u‖ := by
     intro ε hε
     filter_upwards [hKKT.eventually_exists_le_add_sum hL hf.self_of_nhds hc hcont hr.1 hε]
       with u hu
     obtain ⟨p, hp, hpu⟩ := hu
     exact ⟨le_csInf ⟨f p, mem_image_of_mem f hp⟩ (hlow' u),
       (csInf_le ⟨_, hlow' u⟩ (mem_image_of_mem f hp)).trans hpu⟩
-  have hV0 : localValue E f c x r 0 = f x := by
+  have hV0 : nlpLocalValue E f c x r 0 = f x := by
     obtain ⟨h1, h2⟩ := (hV 1 one_pos).self_of_nhds
     simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, sub_zero,
       norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at h1 h2
@@ -350,10 +358,10 @@ theorem IsKKTPoint.exists_hasFDerivAt_localValue (hKKT : IsKKTPoint E f c x lam)
   constructor <;> linarith
 
 /-- **The sensitivity formula** [NW, (12.80)][NW]: under the hypotheses of
-`ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_localValue`, relaxing the `i`-th constraint to
+`ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_nlpLocalValue`, relaxing the `i`-th constraint to
 `c i y ≥ -ε ‖∇c i x‖` (or `c i y = -ε ‖∇c i x‖`) changes the local optimal value at the rate
 `-λ i ‖∇c i x‖`. -/
-theorem IsKKTPoint.exists_hasDerivAt_localValue_single [DecidableEq ι]
+theorem IsKKTPoint.exists_hasDerivAt_nlpLocalValue_single [DecidableEq ι]
     (hKKT : IsKKTPoint E f c x lam)
     (hL : LICQAt E c x) (hsc : ∀ i ∉ E, c i x = 0 → 0 < lam i)
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hf' : DifferentiableAt ℝ (fderiv ℝ f) x)
@@ -364,10 +372,10 @@ theorem IsKKTPoint.exists_hasDerivAt_localValue_single [DecidableEq ι]
     (hpos : ∀ w ∈ criticalCone E c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀, ∀ i, HasDerivAt
-      (fun ε : ℝ ↦ localValue E f c x r (ε • (Pi.single i (-‖gradient (c i) x‖) : ι → ℝ)))
+      (fun ε : ℝ ↦ nlpLocalValue E f c x r (ε • (Pi.single i (-‖gradient (c i) x‖) : ι → ℝ)))
       (-(lam i * ‖gradient (c i) x‖)) 0 := by
   classical
-  obtain ⟨r₀, hr₀, h⟩ := hKKT.exists_hasFDerivAt_localValue hL hsc hf hf' hc hc2 hc' hcont hpos
+  obtain ⟨r₀, hr₀, h⟩ := hKKT.exists_hasFDerivAt_nlpLocalValue hL hsc hf hf' hc hc2 hc' hcont hpos
   refine ⟨r₀, hr₀, fun r hr i ↦ ?_⟩
   have hg : HasDerivAt (fun ε : ℝ ↦ ε • (Pi.single i (-‖gradient (c i) x‖) : ι → ℝ))
       (Pi.single i (-‖gradient (c i) x‖)) 0 := by
@@ -422,9 +430,10 @@ theorem nlpDual_le_of_mem_feasibleSet {lam : ι → ℝ} (hlam : ∀ i ∉ E, 0 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
 /-- For a convex function, a point with gradient `0` is a global minimizer. -/
-theorem ConvexOn.le_of_hasGradientAt_zero {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ) {x : H}
-    (h : HasGradientAt φ 0 x) (y : H) : φ x ≤ φ y := by
-  simpa using ConvexOn.add_hasGradientAt_le hφ (mem_univ x) (mem_univ y) h
+theorem ConvexOn.isMinOn_of_hasGradientAt_eq_zero {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ) {x : H}
+    (h : HasGradientAt φ 0 x) : IsMinOn φ univ x :=
+  isMinOn_iff.2 fun y _ ↦ by
+    simpa using ConvexOn.add_hasGradientAt_le hφ (mem_univ x) (mem_univ y) h
 
 omit [CompleteSpace H] in
 /-- The Lagrangian of convex `f`, concave inequality constraints and `λ ≥ 0` is convex. For
@@ -455,12 +464,13 @@ theorem IsKKTPoint.nlpDual_eq {x : H} {lam : ι → ℝ} (hKKT : IsKKTPoint E f 
     (hc : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) x) :
     nlpDual f c lam = f x ∧
       ∀ lam' : ι → ℝ, (∀ i ∉ E, 0 ≤ lam' i) → nlpDual f c lam' ≤ nlpDual f c lam := by
-  have hmin := ConvexOn.le_of_hasGradientAt_zero hconv (hKKT.hasGradientAt_nlpLagrangian hf hc)
+  have hmin := isMinOn_iff.1
+    (ConvexOn.isMinOn_of_hasGradientAt_eq_zero hconv (hKKT.hasGradientAt_nlpLagrangian hf hc))
   have heq : nlpDual f c lam = f x := by
     refine le_antisymm ((nlpDual_le lam x).trans_eq (by rw [hKKT.nlpLagrangian_eq])) ?_
     refine le_iInf fun y ↦ EReal.coe_le_coe_iff.2 ?_
     rw [← hKKT.nlpLagrangian_eq]
-    exact hmin y
+    exact hmin y (mem_univ y)
   exact ⟨heq, fun lam' hlam' ↦ heq ▸ nlpDual_le_of_mem_feasibleSet hlam' hKKT.mem_feasibleSet⟩
 
 omit [CompleteSpace H] in
@@ -503,21 +513,44 @@ theorem IsKKTPoint.eq_of_isMinOn_nlpLagrangian {xbar xhat : H} {lambar lamhat : 
   ConvexAnalysis.eq_of_isMinOn_nlpLagrangian hKKT.mem_feasibleSet hlam
     ((hKKT.nlpDual_eq hconv hf hc).1 ▸ hdual) hstrict hmin
 
+/-- **The primal solution is unique** [NW, Theorem 12.13][NW]: under the hypotheses of
+`ConvexAnalysis.IsKKTPoint.eq_of_isMinOn_nlpLagrangian`, every feasible `y` with `f y ≤ f x̄`, in
+particular every solution, is `x̂`. -/
+theorem IsKKTPoint.eq_of_le_of_isMinOn_nlpLagrangian {xbar xhat y : H} {lambar lamhat : ι → ℝ}
+    (hKKT : IsKKTPoint E f c xbar lambar) (hconv : ConvexOn ℝ univ (nlpLagrangian f c lambar))
+    (hf : DifferentiableAt ℝ f xbar) (hc : ∀ i, lambar i ≠ 0 → DifferentiableAt ℝ (c i) xbar)
+    (hlam : ∀ i ∉ E, 0 ≤ lamhat i) (hdual : nlpDual f c lambar ≤ nlpDual f c lamhat)
+    (hstrict : StrictConvexOn ℝ univ (nlpLagrangian f c lamhat))
+    (hmin : IsMinOn (nlpLagrangian f c lamhat) univ xhat) (hy : y ∈ feasibleSet E c)
+    (hfy : f y ≤ f xbar) : y = xhat := by
+  have hgap : (f y : EReal) ≤ nlpDual f c lamhat :=
+    (EReal.coe_le_coe_iff.2 hfy).trans ((hKKT.nlpDual_eq hconv hf hc).1 ▸ hdual)
+  exact (ConvexAnalysis.eq_of_isMinOn_nlpLagrangian hy hlam hgap hstrict hmin).1
+
+/-- The feasible set of the **Wolfe dual** `max L(x, λ)` subject to `∇ₓL(x, λ) = 0` and `λ i ≥ 0`
+for `i ∉ E` [NW, (12.88)][NW] (NW: inequality constraints only, `λ ≥ 0`; the multipliers of
+equality constraints are free). -/
+def wolfeDualFeasibleSet (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) : Set (H × (ι → ℝ)) :=
+  {p | HasGradientAt (nlpLagrangian f c p.2) 0 p.1 ∧ ∀ i ∉ E, 0 ≤ p.2 i}
+
 /-- **KKT points solve the Wolfe dual** [NW, Theorem 12.14][NW]: if `(x̄, λ̄)` is a KKT point and
-`L(·, λ)` is convex for every `λ` with `λ i ≥ 0` for `i ∉ E`, then `(x̄, λ̄)` is feasible for the
-Wolfe dual `max L(x, λ)` subject to `∇ₓL(x, λ) = 0`, `λ i ≥ 0` for `i ∉ E` [NW, (12.88)][NW],
-and maximizes `L` over its feasible set. NW assume that `x̄` is a solution satisfying LICQ, which
-gives the KKT point by [NW, Theorem 12.1][NW]. -/
-theorem IsKKTPoint.isWolfeDualSolution {x : H} {lam : ι → ℝ} (hKKT : IsKKTPoint E f c x lam)
+`L(·, λ)` is convex for every `λ` with `λ i ≥ 0` for `i ∉ E`, then `(x̄, λ̄)` lies in the feasible
+set of the Wolfe dual and maximizes `L` over it. NW assume that `x̄` is a solution satisfying LICQ,
+which gives the KKT point by [NW, Theorem 12.1][NW], and that `f` and `-c i` are convex and
+continuously differentiable. -/
+theorem IsKKTPoint.isMaxOn_wolfeDualFeasibleSet {x : H} {lam : ι → ℝ}
+    (hKKT : IsKKTPoint E f c x lam)
     (hconv : ∀ lam' : ι → ℝ, (∀ i ∉ E, 0 ≤ lam' i) → ConvexOn ℝ univ (nlpLagrangian f c lam'))
     (hf : DifferentiableAt ℝ f x) (hc : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (c i) x) :
-    HasGradientAt (nlpLagrangian f c lam) 0 x ∧ ∀ (y : H) (lam' : ι → ℝ),
-      (∀ i ∉ E, 0 ≤ lam' i) → HasGradientAt (nlpLagrangian f c lam') 0 y →
-        nlpLagrangian f c lam' y ≤ nlpLagrangian f c lam x := by
-  refine ⟨hKKT.hasGradientAt_nlpLagrangian hf hc, fun y lam' hlam' hy ↦ ?_⟩
+    (x, lam) ∈ wolfeDualFeasibleSet E f c ∧
+      IsMaxOn (fun p : H × (ι → ℝ) ↦ nlpLagrangian f c p.2 p.1) (wolfeDualFeasibleSet E f c)
+        (x, lam) := by
+  refine ⟨⟨hKKT.hasGradientAt_nlpLagrangian hf hc, hKKT.nonneg⟩, isMaxOn_iff.2 ?_⟩
+  rintro ⟨y, lam'⟩ ⟨hy, hlam'⟩
+  show nlpLagrangian f c lam' y ≤ nlpLagrangian f c lam x
   rw [hKKT.nlpLagrangian_eq]
-  exact (ConvexOn.le_of_hasGradientAt_zero (hconv lam' hlam') hy x).trans
-    (nlpLagrangian_le_of_mem_feasibleSet hlam' hKKT.mem_feasibleSet)
+  exact (isMinOn_iff.1 (ConvexOn.isMinOn_of_hasGradientAt_eq_zero (hconv lam' hlam') hy) x
+    (mem_univ x)).trans (nlpLagrangian_le_of_mem_feasibleSet hlam' hKKT.mem_feasibleSet)
 
 end Duality
 

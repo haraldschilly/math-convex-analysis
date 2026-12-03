@@ -14,10 +14,10 @@ The augmented Lagrangian `L_A(x, λ; μ) = f x - ∑ i, λ i c i x + (μ / 2) �
 equality-constrained problem `min f x` subject to `c i x = 0` for all `i`, and the method of
 multipliers [NW, Section 17.3][NW]. At a KKT point satisfying the second-order sufficient
 conditions, the solution is a strict local minimizer of `L_A(·, λ⋆; μ)` with quadratic growth
-for all large `μ` (Theorem 17.5). The multiplier update `λ⁺ = λ - μ c(x)` of the method of
-multipliers converges to the KKT multiplier along approximately stationary points of the
-augmented Lagrangians, and if the penalty parameters tend to infinity with bounded multiplier
-estimates, the limit is a KKT point.
+for all large `μ` (Theorem 17.5). Along approximately stationary points `x k → x⋆` of the
+augmented Lagrangians, the updated multipliers `λ k - μ k c(x k)` converge to some `λ` with
+`∇f x⋆ = ∑ i, λ i ∇c i x⋆` (`x⋆` need not be feasible); if the penalty parameters tend to infinity
+and the multiplier estimates stay bounded, `x⋆` is a KKT point with multiplier `λ`.
 
 ## Main definitions
 
@@ -36,19 +36,27 @@ estimates, the limit is a KKT point.
   at a critical point of `L` whose Hessian is positive on `{w | ⟪∇g i, w⟫ = 0}`.
 * `ConvexAnalysis.IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`,
   `ConvexAnalysis.IsKKTPoint.eventually_augmentedLagrangian_lt`: **[NW, Theorem 17.5][NW]**,
-  without LICQ and without assuming that `x` is a local solution.
+  without LICQ.
+* `ConvexAnalysis.not_isLocalMin_augmentedLagrangian_neg_sq`: without LICQ the choice of the
+  multiplier matters.
 * `ConvexAnalysis.exists_tendsto_multiplierUpdate_of_tendsto`: the updated multipliers converge
-  along approximately stationary points [NW, (17.38)][NW].
+  along approximately stationary points (compare [NW, (17.38)][NW]).
 * `ConvexAnalysis.exists_isKKTPoint_of_tendsto_augmentedLagrangian`: limits of the method of
   multipliers ([NW, Framework 17.3][NW]) with `μ k → ∞` and bounded multiplier estimates are KKT
   points.
 
 ## Implementation notes
 
-[NW, Theorem 17.5][NW] assumes LICQ and that `x⋆` is a local solution; the proof only uses
-`∇ₓL(x⋆, λ⋆) = 0`, feasibility and the second-order sufficient conditions, so both assumptions are
-dropped. Without LICQ the result covers cases outside NW's statement, for example `min x² + y²`
-subject to `y² = 0` at `0` with `λ = 0`.
+[NW, Theorem 17.5][NW] assumes LICQ and that `x⋆` is a local solution satisfying the
+second-order sufficient conditions. The proof only uses the KKT conditions and the second-order
+sufficient conditions; local optimality follows from them (Theorem 12.6), and LICQ serves only to
+obtain the KKT conditions. Without LICQ the result covers cases outside NW's statement, for example
+`min x² - y²` subject to `y² = 0` at `0`, where the second-order sufficient conditions hold exactly
+for `λ < -1`. The data need to be twice differentiable at `x⋆` only (NW: `C²`).
+
+`ConvexAnalysis.exists_isKKTPoint_of_tendsto_augmentedLagrangian` needs `μ k → ∞` and bounded
+multiplier estimates, like the quadratic penalty method; the point of the method of multipliers,
+convergence without `μ k → ∞`, is [NW, Theorem 17.6][NW], which is not formalized.
 
 Not formalized: [NW, Theorem 17.6][NW] (local convergence of the method of multipliers with
 error bounds in terms of `‖λ k - λ⋆‖ / μ k`, which needs a quantitative implicit function theorem
@@ -247,12 +255,12 @@ theorem exists_forall_add_sq_le_add_sum_sq {L : H → ℝ} {g : κ → H → ℝ
     (hL : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ L y) (hL' : DifferentiableAt ℝ (fderiv ℝ L) x)
     (hD : fderiv ℝ L x = 0) (hg0 : ∀ i, g i x = 0) (hg : ∀ i, DifferentiableAt ℝ (g i) x)
     (hpos : ∀ w ≠ 0, (∀ i, ⟪gradient (g i) x, w⟫_ℝ = 0) → 0 < fderiv ℝ (fderiv ℝ L) x w w) :
-    ∃ μbar, ∀ μ ≥ μbar, ∃ σ > 0, ∀ᶠ y in 𝓝 x,
+    ∃ μbar, ∃ σ > 0, ∀ μ ≥ μbar, ∀ᶠ y in 𝓝 x,
       L x + σ * ‖y - x‖ ^ 2 ≤ L y + μ / 2 * ∑ i, g i y ^ 2 := by
   set B := fderiv ℝ (fderiv ℝ L) x
   obtain ⟨μ₀, σ₀, hσ₀, hDeb⟩ :=
     exists_forall_mul_sq_le_add_mul_sum_sq B (fun i ↦ gradient (g i) x) hpos
-  refine ⟨max μ₀ 0, fun μ hμ ↦ ⟨σ₀ / 4, by positivity, ?_⟩⟩
+  refine ⟨max μ₀ 0, σ₀ / 4, by positivity, fun μ hμ ↦ ?_⟩
   have hμ0 : 0 ≤ μ := le_trans (le_max_right _ _) hμ
   have hμ₀ : μ₀ ≤ μ := le_trans (le_max_left _ _) hμ
   -- Taylor's formula for `L` and the first-order expansions of the `g i`
@@ -312,8 +320,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpa
 [NW, Theorem 17.5][NW], with quadratic growth: if `(x, λ)` is a KKT point of the
 equality-constrained problem (`E = univ`) at which the second-order sufficient conditions of
 [NW, Theorem 12.6][NW] hold, then there is `μ̄` such that for every `μ ≥ μ̄`,
-`L_A(y, λ; μ) ≥ L_A(x, λ; μ) + σ ‖y - x‖²` near `x` for some `σ > 0`. NW also assume LICQ and
-that `x` is a local solution; neither is needed. Here `f` and the `c i` with `λ i ≠ 0` are twice
+`L_A(y, λ; μ) ≥ L_A(x, λ; μ) + σ ‖y - x‖²` near `x`, with `σ > 0` independent of `μ`. NW also
+assume LICQ, which they use only to obtain the KKT conditions from Theorem 12.1 (here they are a
+hypothesis, as in Theorem 12.6), and that `x` is a local solution, which is redundant since the
+second-order sufficient conditions imply it. Here `f` and the `c i` with `λ i ≠ 0` are twice
 differentiable at `x` (differentiable near `x`, with derivatives differentiable at `x`), and the
 other `c i` differentiable at `x`. -/
 theorem IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian
@@ -324,17 +334,15 @@ theorem IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian
     (hc' : ∀ i, lam i ≠ 0 → DifferentiableAt ℝ (fderiv ℝ (c i)) x)
     (hpos : ∀ w ∈ criticalCone univ c x lam, w ≠ 0 →
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
-    ∃ μbar, ∀ μ ≥ μbar, ∃ σ > 0, ∀ᶠ y in 𝓝 x,
+    ∃ μbar, ∃ σ > 0, ∀ μ ≥ μbar, ∀ᶠ y in 𝓝 x,
       augmentedLagrangian f c lam μ x + σ * ‖y - x‖ ^ 2 ≤ augmentedLagrangian f c lam μ y := by
   obtain ⟨hL1, hL2⟩ := differentiableAt_fderiv_nlpLagrangian (lam := lam) hf hf' hc2 hc'
   have hD := hKKT.fderiv_nlpLagrangian_eq_zero hf.self_of_nhds fun i _ ↦ hc i
-  obtain ⟨μbar, h⟩ := exists_forall_add_sq_le_add_sum_sq hL1 hL2 hD
+  obtain ⟨μbar, σ, hσ, h⟩ := exists_forall_add_sq_le_add_sum_sq hL1 hL2 hD
     (fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i)) hc fun w hw hw' ↦
       hpos w ⟨⟨fun i _ ↦ hw' i, fun i hi ↦ absurd (mem_univ i) hi⟩,
         fun i hi ↦ absurd (mem_univ i) hi⟩ hw
-  refine ⟨μbar, fun μ hμ ↦ ?_⟩
-  obtain ⟨σ, hσ, hev⟩ := h μ hμ
-  refine ⟨σ, hσ, hev.mono fun y hy ↦ ?_⟩
+  refine ⟨μbar, σ, hσ, fun μ hμ ↦ (h μ hμ).mono fun y hy ↦ ?_⟩
   rw [augmentedLagrangian_eq_of_mem_feasibleSet hKKT.mem_feasibleSet,
     ← hKKT.nlpLagrangian_eq]
   exact hy
@@ -352,13 +360,42 @@ theorem IsKKTPoint.eventually_augmentedLagrangian_lt
       0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) x w w) :
     ∃ μbar, ∀ μ ≥ μbar, ∀ᶠ y in 𝓝[≠] x,
       augmentedLagrangian f c lam μ x < augmentedLagrangian f c lam μ y := by
-  obtain ⟨μbar, h⟩ :=
+  obtain ⟨μbar, σ, hσ, h⟩ :=
     hKKT.exists_forall_add_sq_le_augmentedLagrangian hf hf' hc hc2 hc' hpos
   refine ⟨μbar, fun μ hμ ↦ ?_⟩
-  obtain ⟨σ, hσ, hev⟩ := h μ hμ
-  filter_upwards [nhdsWithin_le_nhds hev, self_mem_nhdsWithin] with y hy hy'
+  filter_upwards [nhdsWithin_le_nhds (h μ hμ), self_mem_nhdsWithin] with y hy hy'
   have : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hy')
   nlinarith [mul_pos hσ (pow_pos this 2)]
+
+/-- The multiplier matters in [NW, Theorem 17.5][NW]: for `min -y²` subject to `y² = 0` on `ℝ`,
+`0` is a KKT point with every multiplier `λ` (LICQ fails) and the second-order sufficient
+conditions hold exactly for `λ < -1` (`L(y, λ) = -(1 + λ) y²`); with `λ = -2`,
+`L_A(y, -2; μ) = y² + (μ / 2) y⁴`, but with `λ = 0` the augmented Lagrangian
+`L_A(y, 0; μ) = -y² + (μ / 2) y⁴` has no local minimum at `0` for any `μ`. -/
+theorem not_isLocalMin_augmentedLagrangian_neg_sq (μ : ℝ) :
+    ¬ IsLocalMin (augmentedLagrangian (fun y : ℝ ↦ -y ^ 2) (fun (_ : Unit) y ↦ y ^ 2) 0 μ) 0 := by
+  intro hmin
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 hmin
+  set t := min (δ / 2) (1 / (|μ| + 1))
+  have ht : 0 < t := lt_min (by positivity) (by positivity)
+  have htδ : t < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ)
+  have htμ : (|μ| + 1) * t ≤ 1 := by
+    have := min_le_right (δ / 2) (1 / (|μ| + 1))
+    rw [le_div_iff₀ (by positivity)] at this
+    linarith
+  have := h (y := t) (by rw [Real.dist_eq, sub_zero, abs_of_pos ht]; exact htδ)
+  simp only [augmentedLagrangian, nlpLagrangian, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
+    sub_zero, Finset.univ_unique, Finset.sum_singleton] at this
+  have h1 : μ * t ^ 4 ≤ |μ| * t ^ 4 :=
+    mul_le_mul_of_nonneg_right (le_abs_self μ) (pow_pos ht 4).le
+  have h2 : |μ| * t ^ 4 ≤ t ^ 2 := by
+    have ht1 : t ≤ 1 := by nlinarith [abs_nonneg μ]
+    have : |μ| * t ≤ 1 := by nlinarith [abs_nonneg μ]
+    calc |μ| * t ^ 4 = (|μ| * t) * t * t ^ 2 := by ring
+      _ ≤ 1 * 1 * t ^ 2 := by gcongr
+      _ = t ^ 2 := by ring
+  norm_num at this
+  nlinarith [pow_pos ht 2]
 
 end AugmentedLagrangianExact
 
@@ -395,8 +432,9 @@ theorem exists_tendsto_multiplierUpdate_of_tendsto [l.NeBot] (hx : Tendsto x l (
 
 /-- **Convergence of the method of multipliers to KKT points**: if, in addition to the hypotheses of
 `ConvexAnalysis.exists_tendsto_multiplierUpdate_of_tendsto`, `μ a → ∞` and the multiplier estimates
-`λ a` stay bounded, then `x⋆` is feasible and a KKT point with the limit multiplier. This is the
-convergence statement behind [NW, Framework 17.3][NW] in the form of [NW, Theorem 17.2][NW]. -/
+`λ a` stay bounded, then `x⋆` is feasible and a KKT point with the limit multiplier, a statement
+for [NW, Framework 17.3][NW] in the form of [NW, Theorem 17.2][NW]. Convergence without
+`μ a → ∞` ([NW, Theorem 17.6][NW]) is not formalized. -/
 theorem exists_isKKTPoint_of_tendsto_augmentedLagrangian [l.NeBot] (hμ : Tendsto μ l atTop)
     (hbdd : ∃ C, ∀ᶠ a in l, ∀ i, |lamk a i| ≤ C) (hx : Tendsto x l (𝓝 xstar))
     (hfd : ∀ᶠ y in 𝓝 xstar, DifferentiableAt ℝ f y)
