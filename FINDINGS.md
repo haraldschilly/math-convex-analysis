@@ -59,6 +59,10 @@ numbers refer to the editions in `docs/references.bib`.
   minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
   and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
   Lean: [`steepestDescent_exact_eventually_sub_le`](ConvexAnalysis/LineSearchRates.lean#ConvexAnalysis.steepestDescent_exact_eventually_sub_le).
+- **Nocedal–Wright, Theorem 4.6** (global convergence of trust-region methods with `η > 0`): the bound (4.34),
+  `f (x m) - f (x (l + 1)) ≥ η c₁ ε R`, sums the radii `Δ k` along a path of length `R` as if `‖p k‖ ≤ Δ k`, while the
+  theorem assumes only `‖p k‖ ≤ γ Δ k` (4.25); the correct bound has `R / γ`, and the conclusion is not affected.
+  Lean: [`IsTrustRegionRun.tendsto_gradient`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.tendsto_gradient).
 
 ## Weaker hypotheses than in the source
 
@@ -105,3 +109,11 @@ numbers refer to the editions in `docs/references.bib`.
 - **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
   not be compact.
   Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).
+- **Trust-region methods** (Nocedal–Wright, Chapter 4): the monotonicity of the dogleg path (Lemma 4.2) for
+  positive semidefinite instead of positive definite `B`, given a solution of `B p = -g`; the Moré–Sorensen
+  characterization of the subproblem solutions (Theorem 4.1) in every real inner product space, with a direct proof
+  of the necessity instead of the Lagrange multiplier rule; the Cauchy decrease (Lemma 4.3) with `⟪B g, g⟫` in place
+  of `‖B‖ ‖g‖²`; Theorem 4.5 for every `η ∈ [0, 1/4)`, not only `η = 0`.
+  Lean: [`monotoneOn_norm_doglegPath`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.monotoneOn_norm_doglegPath),
+  [`isMinOn_trModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_trModel_iff),
+  [`IsTrustRegionRun.frequently_norm_lt`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.frequently_norm_lt).

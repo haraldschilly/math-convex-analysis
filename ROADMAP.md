@@ -2105,7 +2105,47 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   setting of Theorem 3.4; DESIGN §5 conventions; a pointer to Mathlib's `antilipschitz_of_forall_le_inner_map`;
   2-D witnesses for Theorem 3.4 and the exact PL rate, witnesses for superlinear Newton; the M16 records on
   optlib/ReasBook. Not done: dropping `0 ≤ c₁` (optional; kept, see above).
-- [ ] J. trust-region methods: the Cauchy point, the dogleg, global convergence, the exact subproblem [NW, Chapter 4]
+- [x] J. trust-region methods: the Cauchy point, the dogleg, global convergence, the exact subproblem [NW, Chapter 4].
+  Done in `TrustRegion.lean`, in real inner product spaces (the convergence theorems in Hilbert spaces), with model
+  Hessians `B : E →L[ℝ] E` (symmetric, positive semidefinite as `∀ z, 0 ≤ ⟪B z, z⟫`). The model `trModel c g B`
+  ((4.2)); the Cauchy point `cauchyPoint g B Δ` ((4.11), (4.12)), in the trust region, minimizing the model along
+  `-g` ((4.9), (4.10)), with the decrease `‖g‖ min (Δ, ‖g‖ / β) / 2` of [NW, Lemma 4.3] for every `β` with
+  `⟪B g, g⟫ ≤ β ‖g‖²` (`‖B‖ ≤ β` gives it); [NW, Theorem 4.4] for fractions of the Cauchy decrease (no `‖p‖ ≤ Δ`
+  needed) and for exact solutions. The dogleg method: `doglegPU` ((4.15)), `doglegPath` ((4.16)), [NW, Lemma 4.2]
+  (norm monotone, model antitone on `[0, 2]`) for positive semidefinite `B` with `B p^B = -g` (NW: positive
+  definite; `⟪p^U, p^B - p^U⟫ ≥ 0` from the Cauchy–Schwarz inequality `inner_map_sq_le_mul`); a dogleg step
+  `IsDoglegStep g B pB Δ p` is a minimizer of the model on the feasible part of the path: it exists (compactness, any
+  `B`), is `p^B` if `‖p^B‖ ≤ Δ`, can be taken on the boundary otherwise (NW's description), does at least as well
+  as the Cauchy point (which lies on the path), hence satisfies (4.20) with `c₁ = 1/2`. The Moré–Sorensen theorem
+  [NW, Theorem 4.1], both directions, for symmetric `B` and `Δ > 0` in every real inner product space
+  (`isMinOn_trModel_iff`; necessity by feasible directions and a limit instead of NW's Lagrange multiplier rule
+  and density argument; `Δ > 0` is needed: for `Δ = 0` the point `0` solves every subproblem), with the identity
+  `m q - m p = (⟪B (q - p), q - p⟫ + λ ‖q - p‖²) / 2 + λ (‖p‖² - ‖q‖²) / 2`, and [NW, Lemma 4.7 (i)] (unconstrained
+  minimizers). Algorithm 4.1 is the predicate `IsTrustRegionRun f f' B Δmax η x p Δ` (NW's constants `1/4`, `3/4`,
+  `2`, radius bound `Δmax`, ratio `trRatio` of (4.4) with Lean's `x / 0 = 0`; under (4.20) a zero predicted
+  reduction occurs only at `∇f (x k) = 0`); [NW, Theorem 4.5] as `IsTrustRegionRun.frequently_norm_lt`
+  (`∃ᶠ k, ‖∇f (x k)‖ < ε` for every `ε > 0`, for every `η ∈ [0, 1/4)`; NW: `η = 0`) and [NW, Theorem 4.6] as
+  `IsTrustRegionRun.tendsto_gradient` (`0 < η < 1/4`), with NW's hypotheses: `‖B k‖ ≤ β`, `f` bounded below on the
+  level set, a gradient that is `L`-Lipschitz on `S (R₀) = Metric.thickening R₀ S`, (4.20) (with `β` in place of
+  `‖B k‖`, which NW's form implies) and (4.25), no `c₁ ≤ 1` or `γ ≥ 1`; the model error bound (4.27)
+  (`abs_sub_trModel_le`, with `L / 2`) and the very successful steps for small radii (`one_half_le_trRatio`) are
+  separate lemmas. NW's proof of Theorem 4.6 has a slip: (4.34) sums `Δ k ≥ R` although only `‖p k‖ ≤ γ Δ k` is
+  assumed; the proof here uses `R / γ` (recorded in `FINDINGS.md`; the conclusion is unaffected). No statement of
+  Chapter 4 was found false. Witnesses in `verify/NonVacuity.lean`: for `g = (3, 4)`, `B = diag (1, 2)` the Cauchy
+  point `(-3/5, -4/5)` for `Δ = 1` with Lemma 4.3, the full step `(-3, -2)` as dogleg step for `Δ = 4` and a
+  boundary dogleg step for `Δ = 1` with (4.20); the Moré–Sorensen conditions with `λ = 2` for the indefinite
+  `diag (-1, 2)`, `g = (3/5, 16/5)`, `p = (-3/5, -4/5)`; a run of Algorithm 4.1 for `x²` with `B k = 4`, dogleg
+  (full) steps `-x k / 2`, `ρ k = 3/2`, radii `1/2, 1, 1, …`, in Theorems 4.5 (`η = 0`) and 4.6 (`η = 1/8`). Left
+  out: the local superlinear convergence of the trust-region Newton method [NW, Theorem 4.9] (needs steps
+  asymptotically similar to Newton steps, (4.53), the second-order Taylor bound with a Lipschitz Hessian, and the
+  argument that the radius stays bounded away from `0`; a package of its own size), Theorem 4.8 (no proof in NW),
+  the two-dimensional subspace minimization and Steihaug's method (Section 4.1, Chapter 7), Algorithm 4.3 (Newton's
+  method on `λ`, the hard case), Lemma 4.7 (ii), and Section 4.5. Mathlib has no trust-region methods; no open PR
+  (searched 2026-12-03 for trust region, trust-region, Cauchy point, dogleg, More Sorensen). optlib has none.
+  ReasBook's Sun–Yuan formalization (branch v4.30.0, Chapter 6, matrices on `EuclideanSpace ℝ (Fin n)`) has the
+  subproblem characterization (Theorem 6.1.2), Cauchy decrease (Lemmas 6.1.3–6.1.5), the double dogleg path
+  (Theorem 6.1.11) and Steihaug's method; its global convergence (Theorem 6.1.10, Lemmas 6.1.6, 6.1.7) contains
+  `sorry`; nothing is adapted.
 - [ ] K. conjugate gradients: linear CG (expanding subspaces, finite termination, eigenvalue rates) and nonlinear CG
   (Fletcher–Reeves with strong Wolfe steps) [NW, Chapter 5]
 - [ ] L. nonlinear least squares: Gauss–Newton and Levenberg–Marquardt [NW, Chapter 10]
