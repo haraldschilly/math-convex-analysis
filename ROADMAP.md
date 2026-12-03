@@ -1586,23 +1586,23 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
 - [ ] N. penalty, exact penalty and augmented Lagrangian methods [NW, Chapter 17], with sensitivity and Lagrangian
   duality [NW, Sections 12.8, 12.9]
 - [ ] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18]
-- [ ] V. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
+- [ ] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
   globalization [NW, Chapter 11]
-- [ ] P. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
+- [ ] Q. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
   2.2]
 
 Linear and quadratic programming (Nocedal–Wright):
-- [ ] S. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
+- [ ] R. linear programming: basic feasible solutions and vertices, the fundamental theorem, LP duality and
   complementary slackness, the simplex method with finite termination under Bland's rule [NW, Chapter 13]
-- [ ] T. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
+- [ ] S. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
   and its finite termination [NW, Chapter 16]
-- [ ] U. interior-point methods for linear programming: the central path, primal–dual path-following methods and
+- [ ] T. interior-point methods for linear programming: the central path, primal–dual path-following methods and
   their polynomial complexity [NW, Chapter 14]; then barrier methods for nonlinear programs [NW, Chapter 19]
 
 Interval methods and qualification conditions:
-- [ ] Q. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
+- [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
   Chapters 3, 4)
-- [ ] R. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
+- [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
@@ -1632,8 +1632,8 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 
 M17 takes the parts selected above. Directions after M17, each about the size of a milestone:
 - the packages of the survey not selected for M17 (listed at the end of M17);
-- relative interiors and `ri`/`sri` calculus in general, beyond item R ([R, Sections 6, 16, 31], [BC, Section 6.2]);
-- polyhedral theory beyond items S–U: faces and Minkowski–Weyl ([R, Sections 18, 19]), with Mathlib's partial
+- relative interiors and `ri`/`sri` calculus in general, beyond item V ([R, Sections 6, 16, 31], [BC, Section 6.2]);
+- polyhedral theory beyond items R–T: faces and Minkowski–Weyl ([R, Sections 18, 19]), with Mathlib's partial
   results;
 - Bregman distances and Legendre functions ([R, Section 26]), the basis of mirror descent and non-Euclidean methods
   (Beck, Chapter 9);
@@ -1649,7 +1649,7 @@ M17 takes the parts selected above. Directions after M17, each about the size of
 - a common API for convergence rates (Q- and R-factors, `O(1/k)` statements) and ergodic gap functions, which several
   methods state separately;
 - Krylov subspaces and spectral bounds, shared by conjugate gradients and quasi-Newton analyses;
-- interval matrices and verified linear algebra beyond item Q (Neumaier, Chapters 4, 6; Rump).
+- interval matrices and verified linear algebra beyond item U (Neumaier, Chapters 4, 6; Rump).
 
 ## Paper
 
