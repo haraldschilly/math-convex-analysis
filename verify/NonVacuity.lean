@@ -81,8 +81,8 @@ multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallAr
 `le_add_card_mul_of_gradient_logBarrier_eq_zero` (sharp at `0`); `exists_isMinOn_logBarrier` on
 `[0, 1]`; `tendsto_iInf_add_div_of_subset_closure` and `isMinOn_of_mapClusterPt_barrier` for
 `min x` on `[0, ∞)` with the barrier `1 / x` and the minimizers `1 / (k + 1)`;
-`tendsto_penaltyMethod` for `min x²` s.t. `x = 1`; `not_tendsto_iInf_nesterovBarrier` is a
-concrete theorem), `Basic`
+`tendsto_penaltyMethod` for `min x²` s.t. `x = 1`; `inter_subset_closure_inter_interior` for
+`[0, 1]`; `not_tendsto_iInf_nesterovBarrier` is a concrete theorem), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BasicFeasible` (on
 [NW, Example 13.1]: `mem_extremePoints_lp_iff_exists_isLPBasis`, `exists_isLPBasis_isMinOn`),
 `BestApproximation`
@@ -10315,7 +10315,8 @@ allowed by the fraction-to-the-boundary rule (19.9); the step lands on the centr
 theorem ipn_isIPStep {a : ℝ} (ha : 0 < a) :
     IsIPStep ∅ (fun x : ℝ ↦ x) ipnC 0 (9 / 10) (a / 4) (ipnV a) (ipnV (a / 4)) := by
   refine ⟨(-(3 * a / 4), fun _ ↦ -(3 * a / 4), fun _ ↦ 0), ⟨?_, fun i _ ↦ ?_,
-    fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_⟩, 1, 1, ⟨?_, fun α hα ↦ hα.1.2⟩,
+    fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_, fun i hi ↦ absurd hi (notMem_empty i)⟩,
+    1, 1, ⟨?_, fun α hα ↦ hα.1.2⟩,
     ⟨?_, fun α hα ↦ hα.1.2⟩, ?_⟩
   · simp [ipnV, ipDualResidual, pm_gradient_id, ipn_gradient_c]
   · simp only [ipnV]
@@ -10405,7 +10406,8 @@ def wbB (v : IPTriple ℝ (Fin 2)) : ℝ →L[ℝ] ℝ :=
 
 theorem wb_isIPDirection (v : IPTriple ℝ (Fin 2)) (hs : ∀ i, 0 < v.2.1 i) :
     IsIPDirection ∅ (fun x : ℝ ↦ x) waechterBieglerC (wbB v) 1 v (wbD v) := by
-  refine ⟨?_, fun i _ ↦ ?_, fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_⟩
+  refine ⟨?_, fun i _ ↦ ?_, fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_,
+    fun i hi ↦ absurd hi (notMem_empty i)⟩
   · simp only [wbB, wbD, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
       smul_eq_mul, mul_one]
     ring
@@ -10542,6 +10544,11 @@ example : (0 : ℝ) ∈ Ici 0 ∧ IsMinOn (fun x : ℝ ↦ x) (Ici 0) 0 :=
       have : 0 ≤ (((k : ℝ) + 1) * y - 1) ^ 2 / (y * ((k : ℝ) + 1) ^ 2) := by positivity
       linarith⟩)
     tendsto_one_div_add_atTop_nhds_zero_nat.mapClusterPt
+
+/-- The density condition in the convex case, for `Q = ℝ` and `F = [0, 1]`. -/
+example : univ ∩ Icc (0 : ℝ) 1 ⊆ closure (univ ∩ interior (Icc 0 1)) :=
+  inter_subset_closure_inter_interior convex_univ (convex_Icc 0 1)
+    ⟨1 / 2, trivial, by rw [interior_Icc]; norm_num⟩
 
 /-- [Nesterov, Theorem 1.3.3] for `min x²` subject to `x = 1` with the penalty `(x - 1)²` and
 `t k = k + 1`: the minimizers `x k = t k / (1 + t k)` of `x² + t k (x - 1)²`. -/

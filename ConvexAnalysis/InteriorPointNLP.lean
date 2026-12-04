@@ -58,8 +58,8 @@ the example of Wächter and Biegler [NW, Example 19.2][NW].
   `ConvexAnalysis.basicIP_exists_isKKTPoint`: **Theorem 19.1 for the runs of Algorithm 19.1**,
   for the cluster points of the outer iterates.
 * `ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet`: **the inner iterates can have
-  an infeasible limit point**, so Theorem 19.1 ("all limit points of `{x_k}`") is false if `k`
-  counts all iterations, as in Algorithm 19.1.
+  an infeasible limit point** when the primal–dual matrix is singular, so Theorem 19.1 ("all limit
+  points of `{x_k}`") is false if `k` counts all iterations, as in Algorithm 19.1.
 * `ConvexAnalysis.waechterBiegler_lt_neg_one`, `ConvexAnalysis.basicIP_waechterBiegler`:
   **[NW, Example 19.2][NW]**: every run of Algorithm 19.1 from the region `x < 0`,
   `x² - s₁ - 1 ≥ 0` stays at `x < -1`, never becomes feasible and never drives `μ` to `0`; the
@@ -89,7 +89,9 @@ the theorem speaks of "all limit points `x̂` of `{x_k}`". NW's proof uses
 `E(x_k, s_k, y_k, z_k; μ_k) ≤ μ_k`, which holds only at the outer iterates, where the inner stop
 test is met. Under the natural reading (all iterates) the first claim is false: for
 `min 0` subject to `x₀ + x₁² = 0` on `ℝ²` with the exact Hessian (which vanishes, so the
-primal–dual matrix is singular and (19.6) has many solutions), the iterates
+primal–dual matrix is singular and (19.6) has many solutions; Algorithm 19.1 says "Solve (19.6)",
+and NW concede in Section 19.3 that the matrix can be singular, which motivates their inertia
+correction), the iterates
 `(1, 0), (0, 1 - δ), (δ² - 1, 1), (δ² - 1, 1), (1, 0), …` with `δ → 0` form a run with `μ_k → 0`
 and LICQ everywhere whose limit point `(1, 0)` is infeasible
 (`ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet`). Under the charitable reading
@@ -100,13 +102,17 @@ matrix is nonsingular is not settled here.
 
 *MFCQ.* NW assume LICQ; under MFCQ at `x̂` the multipliers stay bounded (normalize an unbounded
 subsequence and use that the KKT multipliers of the objective `0` form a bounded cone,
-`ConvexAnalysis.MFCQAt.isBounded_setOf_isKKTPoint`), and `x̂` is a KKT point. NW's
-Exercise 19.1 (d) mentions MFCQ only for the slack reformulation.
+`ConvexAnalysis.MFCQAt.isBounded_setOf_isKKTPoint`), and `x̂` is a KKT point. This is known in
+the literature on sequential (approximate-KKT) optimality conditions
+([AndreaniHaeserMartinez2011], [AndreaniMartinezSvaiter2010]); MFCQ is equivalent to a nonempty
+bounded set of multipliers at a local minimizer [Gauvin1977]. NW's Exercise 19.1 (d) mentions
+MFCQ only for the slack reformulation.
 
 *Example 19.2.* NW describe the region (19.54), `x² - s₁ - 1 ≥ 0`, `s ≥ 0`, as "to the left of
 the parabola"; as written it also contains the right branch and feasible points such as
 `(2, 3, 3/2)`. The invariant region of the argument is (19.54) with `x < 0`
-(`ConvexAnalysis.waechterBiegler_feasible_mem_region`); a remark, not a finding. NW's further
+(`ConvexAnalysis.waechterBiegler_feasible_mem_region`); a remark, not a finding. NW's text
+refers to "the fraction to the boundary rule (19.8)"; the rule is (19.9). NW's further
 claim that the limit points `(-β, 0, 0)` are not stationary for a feasibility measure is not
 formalized.
 
@@ -129,6 +135,13 @@ nothing is adapted.
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Chapter 19.
+* [R. Andreani, G. Haeser, J. M. Martínez, *On sequential optimality conditions for smooth
+  constrained optimization*][AndreaniHaeserMartinez2011], Optimization 60 (2011), 627–641.
+* [R. Andreani, J. M. Martínez, B. F. Svaiter, *A new sequential optimality condition for
+  constrained optimization and algorithmic consequences*][AndreaniMartinezSvaiter2010],
+  SIAM J. Optim. 20 (2010), 3533–3554.
+* [J. Gauvin, *A necessary and sufficient regularity condition to have bounded multipliers in
+  nonconvex programming*][Gauvin1977], Math. Programming 12 (1977), 136–138.
 
 ## Tags
 
@@ -481,7 +494,9 @@ abbrev IPTriple (H ι : Type*) := H × (ι → ℝ) × (ι → ℝ)
 /-- `d = (pₓ, pₛ, p_λ)` solves the **primal–dual system** [NW, (19.6)][NW] at `v = (x, s, λ)` with
 barrier parameter `μ` and the matrix `W` in place of the Hessian `∇²ₓₓL` of the Lagrangian:
 `W pₓ - ∑ i, p_λ i ∇c i x = -(∇f x - ∑ i, λ i ∇c i x)`, `λ i pₛ i + s i p_λ i = -(s i λ i - μ)` and
-`⟪∇c i x, pₓ⟫ - pₛ i = -(c i x - s i)` for `i ∉ E`, and `⟪∇c i x, pₓ⟫ = -c i x` for `i ∈ E`. NW
+`⟪∇c i x, pₓ⟫ - pₛ i = -(c i x - s i)` for `i ∉ E`, and `⟪∇c i x, pₓ⟫ = -c i x` for `i ∈ E`.
+The unused slack directions `pₛ i` for `i ∈ E` are `0`, so that the slack vector carries no hidden
+state and a nonsingular system (19.6) determines `d` uniquely. NW
 use the exact Hessian `ConvexAnalysis.lagrangianHessian`; Section 19.3 of [NW] also allows
 quasi-Newton approximations and modified Hessians. -/
 structure IsIPDirection (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (W : H →L[ℝ] H) (μ : ℝ)
@@ -494,6 +509,8 @@ structure IsIPDirection (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (W :
   eq : ∀ i ∈ E, ⟪gradient (c i) v.1, d.1⟫_ℝ = -c i v.1
   /-- The fourth block row: the linearized inequality constraints with slacks. -/
   ineq : ∀ i ∉ E, ⟪gradient (c i) v.1, d.1⟫_ℝ - d.2.1 i = -(c i v.1 - v.2.1 i)
+  /-- The slacks of the equality constraints, which are not used, do not move. -/
+  slack : ∀ i ∈ E, d.2.1 i = 0
 
 /-- The **Hessian of the Lagrangian** `∇²ₓₓL(x, λ)`, the derivative of `∇ₓL(·, λ)` at `x`, the
 matrix of the primal–dual system [NW, (19.6)][NW] of Algorithm 19.1. -/
@@ -527,8 +544,9 @@ def IPInnerStopTest (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (p : IPT
 /-- One step of **[NW, Algorithm 19.1][NW]** on states `(v, μ)`: if the inner stop test holds,
 the barrier parameter is decreased to some `μ⁺ ∈ (0, σ μ)` and `v` is kept; otherwise a step of
 the primal–dual iteration is taken with `μ` fixed, with the matrix `B v` (NW:
-`B v = ∇²ₓₓL(x, λ)`, `ConvexAnalysis.lagrangianHessian`). A run counts the inner and the outer
-iterations, as NW's index `k` does. -/
+`B v = ∇²ₓₓL(x, λ)`, `ConvexAnalysis.lagrangianHessian`). A run indexes the inner steps as NW's
+`k` does, but NW's `k` does not advance at the update of `μ`, while a run repeats the iterate
+`v` there with the new `μ`. The set of limit points of the iterates is the same. -/
 def IsBasicIPStep (E : Set ι) (f : H → ℝ) (c : ι → H → ℝ) (B : IPTriple H ι → H →L[ℝ] H)
     (σ τ : ℝ) (p q : IPTriple H ι × ℝ) : Prop :=
   (IPInnerStopTest E f c p ∧ q.1 = p.1 ∧ 0 < q.2 ∧ q.2 < σ * p.2) ∨
@@ -767,7 +785,7 @@ theorem isIPStep_innerIterC {τ μ : ℝ} {x y : EuclideanSpace ℝ (Fin 2)} {s 
     IsIPStep univ (fun _ ↦ 0) innerIterC (lagrangianHessian (fun _ ↦ 0) innerIterC 0 x) τ μ
       (x, s, 0) (y, s, 0) := by
   refine ⟨(y - x, 0, 0), ⟨?_, fun i hi ↦ absurd (mem_univ i) hi, fun i _ ↦ ?_,
-    fun i hi ↦ absurd (mem_univ i) hi⟩, 1, 1, ?_, ?_, ?_⟩
+    fun i hi ↦ absurd (mem_univ i) hi, fun _ _ ↦ rfl⟩, 1, 1, ?_, ?_, ?_⟩
   · simp [lagrangianHessian_innerIterC_zero, ipDualResidual, gradient_fun_const]
   · rw [gradient_innerIterC]
     simp only [PiLp.inner_apply, Fin.sum_univ_two, innerIterC, PiLp.sub_apply]
@@ -799,8 +817,12 @@ with multipliers `0` and barrier parameters `μ k → 0` form a run of Algorithm
 Hessian, `σ = 1/2` and any `τ` (the outer iterations are at `A j`, where
 `E = c (A j) = δ j² ≤ μ`); `B = (1, 0)` is a cluster point of the primal iterates with
 `c B = 1 ≠ 0`. The Hessian of the Lagrangian vanishes, so the primal–dual matrix is singular,
-and each step takes one of the solutions of (19.6). The outer iterates `A j` converge to the KKT
-point `(-1, 1)`, as `ConvexAnalysis.basicIP_exists_isKKTPoint` says. -/
+and each step takes one of the solutions of the consistent system (19.6); this is a run of
+Algorithm 19.1, which says "Solve (19.6)", and NW concede that the matrix can be singular
+(Section 19.3, "Handling nonconvexity and singularity", which motivates the inertia correction).
+Whether the inner iterates can have an infeasible limit point when every primal–dual matrix is
+nonsingular is not settled here. The outer iterates `A j` converge to the KKT point `(-1, 1)`,
+as `ConvexAnalysis.basicIP_exists_isKKTPoint` says. -/
 theorem exists_basicIP_mapClusterPt_notMem_feasibleSet (τ : ℝ) :
     ∃ p : ℕ → IPTriple (EuclideanSpace ℝ (Fin 2)) Unit × ℝ,
       (∀ k, IsBasicIPStep univ (fun _ ↦ 0) innerIterC
@@ -1004,7 +1026,8 @@ theorem waechterBiegler_ipError_gt {f : ℝ → ℝ} {μ x : ℝ} {s lam : Fin 2
 /-- A step of the primal–dual iteration for [NW, Example 19.2][NW], with any matrix `W`, any `μ`
 and `τ < 1`, from `x < 0` with `x² - s₁ - 1 ≥ 0` and `s, z > 0`, stays in this region: the
 direction satisfies the linearization of `x² - s₁ - 1 = 0`, `x` and `s₁` move with the same step
-length `αₛ ∈ (0, 1]`, and the fraction-to-the-boundary rule keeps `s₁` positive. -/
+length `αₛ ∈ (0, 1]`, and the fraction-to-the-boundary rule (19.9) keeps `s₁` positive (NW's
+text says "(19.8)"). -/
 theorem IsIPStep.waechterBiegler {f : ℝ → ℝ} {W : ℝ →L[ℝ] ℝ} {τ μ : ℝ}
     {v w : IPTriple ℝ (Fin 2)} (h : IsIPStep ∅ f waechterBieglerC W τ μ v w) (hτ : τ < 1)
     (hx : v.1 < 0) (hg : 0 ≤ v.1 ^ 2 - v.2.1 0 - 1) (hs : ∀ i, 0 < v.2.1 i)

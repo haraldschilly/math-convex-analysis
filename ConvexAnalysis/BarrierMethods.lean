@@ -51,6 +51,8 @@ Theorem 1.3.3.
   `ConvexAnalysis.isMinOn_of_mapClusterPt_barrier`: **the corrected Theorem 1.3.4**: the optimal
   values tend to `inf_{F₀} f₀`, which is `f*` when the feasible set lies in the closure of `F₀`;
   then cluster points of global barrier minimizers are global solutions.
+  `ConvexAnalysis.inter_subset_closure_inter_interior`: the closure condition holds in the convex
+  case.
 * `ConvexAnalysis.tendsto_penaltyMethod`: **[Nesterov, Theorem 1.3.3][Nesterov]**, the penalty
   function method, with cluster points.
 
@@ -62,21 +64,34 @@ defined everywhere with `Real.log`; the statements restrict to the strictly feas
 gradient results assume differentiability at the point and, for Framework 19.5, differentiability
 near the limit point with gradients continuous there (NW: twice continuously differentiable).
 
-*Nesterov's Theorem 1.3.4.* Nesterov define `F₀ = Q ∩ int F` for the feasible set `F` of (1.3.5),
-assume the Slater condition (1.3.11) and a barrier bounded below on `F₀`, and claim
-`lim Ψ*_k = f*`, the optimal value of (1.3.5). The proof bounds `lim sup Ψ*_k` by `f₀ x̄` for
-`x̄ ∈ F₀` and concludes `lim sup Ψ*_k ≤ f*`, which needs `inf_{F₀} f₀ ≤ f*`, that is, `F₀` dense in
-the solutions. The Slater condition does not give this: for `f₀ x = -x` and
-`f₁ x = x (x + 1) (x - 1)²` on `Q = ℝ`, the feasible set is `[-1, 0] ∪ {1}`, `f* = -1` at the
-isolated point `1`, `F₀ = (-1, 0)`, the logarithmic barrier is nonnegative on `F₀`, and
-`Ψ*_k → inf_{F₀} f₀ = 0`. The corrected statement (limit `inf_{F₀} f₀` in general, `f*` if
-`F ⊆ closure F₀`) is `ConvexAnalysis.tendsto_iInf_add_div` and
-`ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure`; neither needs Nesterov's monotonicity of
-`t k` or the continuity of the barrier. ReasBook's formalization of Nesterov's book states the
-theorem (its Theorem 1.10.23) with the optimal value of `f₀` on `F₀`, the corrected form. NW
-mention the global convergence of barrier minimizers only in words ("under certain
-conditions"); `ConvexAnalysis.isMinOn_of_mapClusterPt_barrier` is a form of it under the density
-condition.
+*Two conventions.* NW write the barrier function as `P(x; μ) = f x - μ ∑ i, log (c i x)` for
+constraints `c i x ≥ 0` and let `μ → 0`; Nesterov write `Ψ_k = f₀ + F / t_k` for constraints
+`f_j ≤ 0` with a barrier `F`, for example the logarithmic barrier `F = -∑ j, log (-f_j)`, and let
+`t_k → ∞`. With `c j = -f j` and `μ = 1 / t` the two agree: `P(·; 1 / t) = f₀ + F / t`. The
+statements on Nesterov's method take any barrier `F` bounded below on `F₀`.
+
+*Nesterov's Theorem 1.3.4.* Nesterov set `F = {x ∈ ℝⁿ | f_j x ≤ 0 for all j}` (without the basic
+set `Q`; the feasible set of (1.3.5) is `Q ∩ F`) and `F₀ = Q ∩ int F`, assume the Slater
+condition (1.3.11) and a barrier bounded below on `F₀`, and claim `lim Ψ*_k = f*`, the optimal
+value of (1.3.5). The Slater condition asks for a point `x̄ ∈ ℝⁿ` with `f_j x̄ < 0`, not
+`x̄ ∈ Q`, so `F₀` may even be empty, while the scheme starts at `x₀ ∈ F₀`. The proof bounds
+`lim sup Ψ*_k` by `f₀ x̄` for `x̄ ∈ F₀` and concludes `lim sup Ψ*_k ≤ f*`, which needs
+`inf_{F₀} f₀ ≤ f*`, that is, solutions (or minimizing sequences) in the closure of `F₀`. The
+Slater condition does not give this: for `f₀ x = -x` and `f₁ x = x (x + 1) (x - 1)²` on `Q = ℝ`,
+the feasible set is `[-1, 0] ∪ {1}`, `f* = -1` at the isolated point `1`, `F₀ = (-1, 0)`, the
+logarithmic barrier is nonnegative on `F₀`, the auxiliary minima are attained, and
+`Ψ*_k → inf_{F₀} f₀ = 0 ≠ f*` (`ConvexAnalysis.not_tendsto_iInf_nesterovBarrier`). The corrected
+statement (limit `inf_{F₀} f₀` in general, `f*` if the feasible set lies in `closure F₀`) is
+`ConvexAnalysis.tendsto_iInf_add_div` and `ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure`;
+neither needs Nesterov's monotonicity of `t k` or the continuity of the barrier, and both assume
+that `f₀` is bounded below on `F₀` (so `f* = -∞` is excluded, where the limit is `-∞` as well).
+The density condition holds in the convex case: if `Q` and `F` are convex (for example, convex
+`f_j`) and `Q ∩ int F` is nonempty, then `Q ∩ F ⊆ closure (Q ∩ int F)`
+(`ConvexAnalysis.inter_subset_closure_inter_interior`). ReasBook's formalization of Nesterov's
+book states the theorem (its Theorem 1.10.23) with the optimal value of `f₀` on `F₀`, the
+corrected form. NW mention the global convergence of barrier minimizers only in words ("under
+certain conditions"); `ConvexAnalysis.isMinOn_of_mapClusterPt_barrier` is a form of it under the
+density condition.
 
 *Nesterov's Theorem 1.3.3.* The proof is correct. The step `lim f₀ (x k) = f₀ x⋆` uses that all
 cluster points of the bounded sequence are global solutions; the library proves it this way. The
@@ -92,8 +107,9 @@ the approximate form `ConvexAnalysis.le_add_card_mul_add_norm_gradient_logBarrie
 the gradient inequalities of `f` and of the `c i`, without Lagrangian duality.
 
 Mathlib (master, 2026-12-04) has no barrier or penalty methods; no open pull request covers them
-(searched for barrier, interior point, central path, log barrier, penalty function; the only hit,
-#46209 on rational barrier potentials, is unrelated). ReasBook formalizes Nesterov's
+(searched for barrier, interior point, central path, Mangasarian, constraint qualification, KKT,
+log barrier, penalty function; the only hits, #46209 on rational barrier potentials and #39168 on
+subgradients, are unrelated). ReasBook formalizes Nesterov's
 Theorems 1.3.3 and 1.3.4 (its Theorems 1.10.22, 1.10.23) and Sun–Yuan's interior-point penalty
 functions (its Section 10.3) in its own framework; optlib has no barrier methods. Nothing is
 adapted.
@@ -326,6 +342,85 @@ theorem le_add_card_mul_of_isMinOn_logBarrier (hf : ConvexOn ℝ univ f)
 
 end Convex
 
+section Existence
+
+variable {X : Type*} [TopologicalSpace X] {ι : Type*} [Fintype ι] {f : X → ℝ} {c : ι → X → ℝ}
+
+/-- **The barrier problem has a solution** (the primal central path exists): if `f` and the
+constraints are continuous, the feasible set `{x | c i x ≥ 0}` is compact and has a strictly
+feasible point, then for every `μ > 0` the logarithmic barrier `P(·; μ)` attains its minimum on the
+strictly feasible set. On the sublevel set of a strictly feasible point, every `c i` is at least
+some `δ > 0`, since `f` is bounded below and the other `c j` are bounded above on the feasible
+set; this sublevel set lies in the compact set `{x | c i x ≥ δ}`, on which `P` is continuous. -/
+theorem exists_isMinOn_logBarrier (hf : Continuous f) (hc : ∀ i, Continuous (c i))
+    (hK : IsCompact (feasibleSet ∅ c)) (hne : (strictFeasibleSet c).Nonempty) {μ : ℝ}
+    (hμ : 0 < μ) :
+    ∃ x ∈ strictFeasibleSet c, IsMinOn (logBarrier f c μ) (strictFeasibleSet c) x := by
+  classical
+  obtain ⟨xb, hxb⟩ := hne
+  have hKne : (feasibleSet ∅ c).Nonempty := ⟨xb, strictFeasibleSet_subset_feasibleSet hxb⟩
+  -- bounds on the feasible set
+  obtain ⟨mf, hmf⟩ := hK.bddBelow_image hf.continuousOn
+  obtain ⟨C, hC⟩ : ∃ C, 1 ≤ C ∧ ∀ i, ∀ x ∈ feasibleSet ∅ c, c i x ≤ C := by
+    choose C hC using fun i ↦ hK.bddAbove_image (hc i).continuousOn
+    refine ⟨max 1 (∑ i, |C i|), le_max_left _ _, fun i x hx ↦ ?_⟩
+    calc c i x ≤ C i := hC i (mem_image_of_mem _ hx)
+      _ ≤ |C i| := le_abs_self _
+      _ ≤ ∑ j, |C j| := Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)
+      _ ≤ _ := le_max_right _ _
+  obtain ⟨hC1, hCc⟩ := hC
+  set P := logBarrier f c μ
+  set L := (mf - P xb) / μ - Fintype.card ι * Real.log C
+  set δ := Real.exp L
+  have hδ : 0 < δ := Real.exp_pos L
+  -- points of the sublevel set have `c i ≥ δ`
+  have hsub : ∀ x ∈ strictFeasibleSet c, P x ≤ P xb → ∀ i, δ ≤ c i x := by
+    intro x hx hPx i
+    have hxF := strictFeasibleSet_subset_feasibleSet hx
+    have hlogC : 0 ≤ Real.log C := Real.log_nonneg hC1
+    have hj : ∑ j ∈ Finset.univ.erase i, Real.log (c j x) ≤ Fintype.card ι * Real.log C := by
+      calc ∑ j ∈ Finset.univ.erase i, Real.log (c j x)
+          ≤ ∑ j ∈ Finset.univ.erase i, Real.log C := Finset.sum_le_sum fun j _ ↦
+            Real.log_le_log (hx j) (hCc j x hxF)
+        _ = (Fintype.card ι - 1 : ℕ) * Real.log C := by
+            rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
+              Finset.card_univ, nsmul_eq_mul]
+        _ ≤ Fintype.card ι * Real.log C := by
+            refine mul_le_mul_of_nonneg_right ?_ hlogC
+            exact_mod_cast Nat.sub_le _ _
+    have hsplit := Finset.add_sum_erase Finset.univ (fun j ↦ Real.log (c j x))
+      (Finset.mem_univ i)
+    have hfx : mf ≤ f x := hmf (mem_image_of_mem f hxF)
+    have hP : P x = f x - μ * ∑ j, Real.log (c j x) := rfl
+    have hlog : L ≤ Real.log (c i x) := by
+      simp only [L]
+      rw [sub_le_iff_le_add, div_le_iff₀ hμ]
+      nlinarith
+    calc δ = Real.exp L := rfl
+      _ ≤ Real.exp (Real.log (c i x)) := Real.exp_le_exp.2 hlog
+      _ = c i x := Real.exp_log (hx i)
+  -- minimize on the compact set `{x | δ ≤ c i x}`
+  set Kδ := {x | ∀ i, δ ≤ c i x}
+  have hKδF : Kδ ⊆ feasibleSet ∅ c := fun x hx ↦
+    ⟨fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ hδ.le.trans (hx i)⟩
+  have hKδ : IsCompact Kδ := hK.of_isClosed_subset
+    (by
+      simp only [Kδ, ofPred_forall]
+      exact isClosed_iInter fun i ↦ isClosed_le continuous_const (hc i))
+    hKδF
+  have hxbK : xb ∈ Kδ := hsub xb hxb le_rfl
+  have hPc : ContinuousOn P Kδ := hf.continuousOn.sub (continuousOn_const.mul
+    (continuousOn_finsetSum _ fun i _ ↦ (hc i).continuousOn.log fun x hx ↦
+      (hδ.trans_le (hx i)).ne'))
+  obtain ⟨xs, hxs, hmin⟩ := hKδ.exists_isMinOn ⟨xb, hxbK⟩ hPc
+  have hxsS : xs ∈ strictFeasibleSet c := fun i ↦ hδ.trans_le (hxs i)
+  refine ⟨xs, hxsS, fun x hx ↦ ?_⟩
+  by_cases hPx : P x ≤ P xb
+  · exact hmin (hsub x hx hPx)
+  · exact (hmin hxbK).trans (lt_of_not_ge hPx).le
+
+end Existence
+
 section BarrierFunctionMethod
 
 variable {X : Type*} {α : Type*} {l : Filter α}
@@ -427,6 +522,25 @@ theorem isMinOn_of_mapClusterPt_barrier [TopologicalSpace X] {F₀ F : Set X} (h
   have : (𝓝[F₀] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hdense hy)
   exact ge_of_tendsto ((hcont y hy).mono hsub) (eventually_nhdsWithin_of_forall h0)
 
+/-- **The density condition in the convex case**: if `Q` and `F` are convex and `Q ∩ int F` is
+nonempty, then `Q ∩ F` lies in the closure of `Q ∩ int F`. For the feasible set
+`F = {x | f_j x ≤ 0}` of convex constraints and a convex basic set `Q` of
+[Nesterov, Section 1.3.3][Nesterov], this is the condition of
+`ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure` and
+`ConvexAnalysis.isMinOn_of_mapClusterPt_barrier` (with `F₀ = Q ∩ int F`). -/
+theorem inter_subset_closure_inter_interior {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {Q F : Set E} (hQ : Convex ℝ Q) (hF : Convex ℝ F) (hne : (Q ∩ interior F).Nonempty) :
+    Q ∩ F ⊆ closure (Q ∩ interior F) := by
+  rintro y ⟨hyQ, hyF⟩
+  obtain ⟨xb, hxQ, hxF⟩ := hne
+  have hcont : Continuous fun t : ℝ ↦ y + t • (xb - y) := by fun_prop
+  have hlim : Tendsto (fun t : ℝ ↦ y + t • (xb - y)) (𝓝[>] 0) (𝓝 y) := by
+    simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [Ioc_mem_nhdsGT (zero_lt_one : (0 : ℝ) < 1)] with t ht
+  exact ⟨hQ.add_smul_sub_mem hyQ hxQ ⟨ht.1.le, ht.2⟩,
+    hF.add_smul_sub_mem_interior' (subset_closure hyF) hxF ht⟩
+
 /-- The constraint function `f₁ x = x (x + 1) (x - 1)²` of the counterexample to
 [Nesterov, Theorem 1.3.4][Nesterov]: the feasible set `{f₁ ≤ 0}` is `[-1, 0] ∪ {1}`. -/
 def nesterovF1 (x : ℝ) : ℝ := x * (x + 1) * (x - 1) ^ 2
@@ -465,8 +579,9 @@ feasible set `[-1, 0] ∪ {1}` (`ConvexAnalysis.setOf_nesterovF1_nonpos`) with o
 `f* = -1`, attained at `1`; the Slater condition (1.3.11) holds (`f₁ (-1/2) < 0`), the interior of
 the feasible set is `F₀ = (-1, 0)` (`ConvexAnalysis.interior_setOf_nesterovF1_nonpos`), and the
 logarithmic barrier `F x = -log (-f₁ x)` of Nesterov's Example 1.3.4 is nonnegative on `F₀` and
-tends to `∞` at the boundary points `-1` and `0` that `F₀` approaches. Still, for every `t k → ∞`
-the optimal values `Ψ*_k = inf_{F₀} (f₀ + F / t k)` tend to `inf_{F₀} f₀ = 0`, not to `f* = -1`.
+tends to `∞` at the boundary points `-1` and `0` that `F₀` approaches; the auxiliary minima are
+attained for every `t > 0`. Still, for every `t k → ∞` the optimal values
+`Ψ*_k = inf_{F₀} (f₀ + F / t k)` tend to `inf_{F₀} f₀ = 0`, not to `f* = -1`.
 The proof's step `inf_{F₀} f₀ = f*` needs the feasible set in the closure of `F₀`
 (`ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure`). -/
 theorem not_tendsto_iInf_nesterovBarrier :
@@ -475,9 +590,14 @@ theorem not_tendsto_iInf_nesterovBarrier :
       (∀ x ∈ Ioo (-1 : ℝ) 0, 0 ≤ -Real.log (-nesterovF1 x)) ∧
       Tendsto (fun x ↦ -Real.log (-nesterovF1 x)) (𝓝[Ioo (-1) 0] (-1)) atTop ∧
       Tendsto (fun x ↦ -Real.log (-nesterovF1 x)) (𝓝[Ioo (-1) 0] 0) atTop ∧
+      (∀ t : ℝ, 0 < t → ∃ x ∈ Ioo (-1 : ℝ) 0,
+        IsMinOn (fun x ↦ -x + -Real.log (-nesterovF1 x) / t) (Ioo (-1) 0) x) ∧
       ∀ t : ℕ → ℝ, Tendsto t atTop atTop →
         Tendsto (fun k ↦ ⨅ x : Ioo (-1 : ℝ) 0, -(x : ℝ) + -Real.log (-nesterovF1 x) / t k) atTop
-          (𝓝 0) := by
+          (𝓝 0) ∧
+        ¬ Tendsto (fun k ↦ ⨅ x : Ioo (-1 : ℝ) 0, -(x : ℝ) + -Real.log (-nesterovF1 x) / t k)
+          atTop (𝓝 (-1)) := by
+  have hcont : Continuous fun x ↦ -nesterovF1 x := by unfold nesterovF1; fun_prop
   have hpos : ∀ x ∈ Ioo (-1 : ℝ) 0, 0 < -nesterovF1 x := fun x hx ↦ by
     obtain ⟨h1, h2⟩ := hx
     have : 0 < (x - 1) ^ 2 := by nlinarith
@@ -502,11 +622,40 @@ theorem not_tendsto_iInf_nesterovBarrier :
     have hc : Tendsto (fun x ↦ -nesterovF1 x) (𝓝[Ioo (-1) 0] a) (𝓝[>] 0) := by
       refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall hpos⟩
       rw [← h0]
-      have hcont : Continuous fun x ↦ -nesterovF1 x := by unfold nesterovF1; fun_prop
       exact (hcont.tendsto a).mono_left nhdsWithin_le_nhds
     exact tendsto_neg_atBot_atTop.comp (Real.tendsto_log_nhdsGT_zero.comp hc)
+  -- the auxiliary minima are attained (`ConvexAnalysis.exists_isMinOn_logBarrier`)
+  have hstrict : strictFeasibleSet (fun (_ : Unit) x ↦ -nesterovF1 x) = Ioo (-1) 0 := by
+    ext x
+    refine ⟨fun h ↦ ?_, fun h _ ↦ hpos x h⟩
+    have h1 := h ()
+    simp only [nesterovF1] at h1
+    have h2 : x * (x + 1) < 0 := by
+      by_contra h3
+      push Not at h3
+      nlinarith [mul_nonneg h3 (sq_nonneg (x - 1))]
+    constructor <;> nlinarith
+  have hfeas : feasibleSet ∅ (fun (_ : Unit) x ↦ -nesterovF1 x) = {x | nesterovF1 x ≤ 0} := by
+    ext x
+    simp [feasibleSet]
+  have hatt : ∀ t : ℝ, 0 < t → ∃ x ∈ Ioo (-1 : ℝ) 0,
+      IsMinOn (fun x ↦ -x + -Real.log (-nesterovF1 x) / t) (Ioo (-1) 0) x := by
+    intro t ht
+    obtain ⟨x, hx, hmin⟩ := exists_isMinOn_logBarrier (f := fun x : ℝ ↦ -x)
+      (c := fun (_ : Unit) x ↦ -nesterovF1 x) continuous_neg (fun _ ↦ hcont)
+      (by rw [hfeas, setOf_nesterovF1_nonpos]; exact isCompact_Icc.union isCompact_singleton)
+      (by rw [hstrict]; exact ⟨-1 / 2, by norm_num, by norm_num⟩) (one_div_pos.2 ht)
+    rw [hstrict] at hx hmin
+    have key : ∀ z, logBarrier (fun x : ℝ ↦ -x) (fun (_ : Unit) x ↦ -nesterovF1 x) (1 / t) z =
+        -z + -Real.log (-nesterovF1 z) / t := fun z ↦ by
+      simp [logBarrier]
+      ring
+    refine ⟨x, hx, fun y hy ↦ ?_⟩
+    have := hmin hy
+    simp only [mem_ofPred_eq, key] at this
+    exact this
   refine ⟨fun y hy ↦ ?_, by norm_num [nesterovF1], by norm_num [nesterovF1], hbar,
-    hlim (-1) (by simp), hlim 0 (by simp), fun t ht ↦ ?_⟩
+    hlim (-1) (by simp), hlim 0 (by simp), hatt, fun t ht ↦ ?_⟩
   · rw [setOf_nesterovF1_nonpos] at hy
     rcases hy with ⟨h1, h2⟩ | rfl
     · show -(1 : ℝ) ≤ -y; linarith
@@ -532,88 +681,12 @@ theorem not_tendsto_iInf_nesterovBarrier :
       rw [neg_neg] at this
       have h1 : 0 < min m (1 / 2) := lt_min hcon (by norm_num)
       linarith [min_le_left m (1 / 2)]
-    rwa [hinf] at h
+    rw [hinf] at h
+    refine ⟨h, fun h' ↦ ?_⟩
+    have := tendsto_nhds_unique h h'
+    norm_num at this
 
 end BarrierFunctionMethod
-
-section Existence
-
-variable {X : Type*} [TopologicalSpace X] {ι : Type*} [Fintype ι] {f : X → ℝ} {c : ι → X → ℝ}
-
-/-- **The barrier problem has a solution** (the primal central path exists): if `f` and the
-constraints are continuous, the feasible set `{x | c i x ≥ 0}` is compact and has a strictly
-feasible point, then for every `μ > 0` the logarithmic barrier `P(·; μ)` attains its minimum on the
-strictly feasible set. On the sublevel set of a strictly feasible point, every `c i` is at least
-some `δ > 0`, since `f` is bounded below and the other `c j` are bounded above on the feasible
-set; this sublevel set lies in the compact set `{x | c i x ≥ δ}`, on which `P` is continuous. -/
-theorem exists_isMinOn_logBarrier (hf : Continuous f) (hc : ∀ i, Continuous (c i))
-    (hK : IsCompact (feasibleSet ∅ c)) (hne : (strictFeasibleSet c).Nonempty) {μ : ℝ}
-    (hμ : 0 < μ) :
-    ∃ x ∈ strictFeasibleSet c, IsMinOn (logBarrier f c μ) (strictFeasibleSet c) x := by
-  classical
-  obtain ⟨xb, hxb⟩ := hne
-  have hKne : (feasibleSet ∅ c).Nonempty := ⟨xb, strictFeasibleSet_subset_feasibleSet hxb⟩
-  -- bounds on the feasible set
-  obtain ⟨mf, hmf⟩ := hK.bddBelow_image hf.continuousOn
-  obtain ⟨C, hC⟩ : ∃ C, 1 ≤ C ∧ ∀ i, ∀ x ∈ feasibleSet ∅ c, c i x ≤ C := by
-    choose C hC using fun i ↦ hK.bddAbove_image (hc i).continuousOn
-    refine ⟨max 1 (∑ i, |C i|), le_max_left _ _, fun i x hx ↦ ?_⟩
-    calc c i x ≤ C i := hC i (mem_image_of_mem _ hx)
-      _ ≤ |C i| := le_abs_self _
-      _ ≤ ∑ j, |C j| := Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)
-      _ ≤ _ := le_max_right _ _
-  obtain ⟨hC1, hCc⟩ := hC
-  set P := logBarrier f c μ
-  set L := (mf - P xb) / μ - Fintype.card ι * Real.log C
-  set δ := Real.exp L
-  have hδ : 0 < δ := Real.exp_pos L
-  -- points of the sublevel set have `c i ≥ δ`
-  have hsub : ∀ x ∈ strictFeasibleSet c, P x ≤ P xb → ∀ i, δ ≤ c i x := by
-    intro x hx hPx i
-    have hxF := strictFeasibleSet_subset_feasibleSet hx
-    have hlogC : 0 ≤ Real.log C := Real.log_nonneg hC1
-    have hj : ∑ j ∈ Finset.univ.erase i, Real.log (c j x) ≤ Fintype.card ι * Real.log C := by
-      calc ∑ j ∈ Finset.univ.erase i, Real.log (c j x)
-          ≤ ∑ j ∈ Finset.univ.erase i, Real.log C := Finset.sum_le_sum fun j _ ↦
-            Real.log_le_log (hx j) (hCc j x hxF)
-        _ = (Fintype.card ι - 1 : ℕ) * Real.log C := by
-            rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
-              Finset.card_univ, nsmul_eq_mul]
-        _ ≤ Fintype.card ι * Real.log C := by
-            refine mul_le_mul_of_nonneg_right ?_ hlogC
-            exact_mod_cast Nat.sub_le _ _
-    have hsplit := Finset.add_sum_erase Finset.univ (fun j ↦ Real.log (c j x))
-      (Finset.mem_univ i)
-    have hfx : mf ≤ f x := hmf (mem_image_of_mem f hxF)
-    have hP : P x = f x - μ * ∑ j, Real.log (c j x) := rfl
-    have hlog : L ≤ Real.log (c i x) := by
-      simp only [L]
-      rw [sub_le_iff_le_add, div_le_iff₀ hμ]
-      nlinarith
-    calc δ = Real.exp L := rfl
-      _ ≤ Real.exp (Real.log (c i x)) := Real.exp_le_exp.2 hlog
-      _ = c i x := Real.exp_log (hx i)
-  -- minimize on the compact set `{x | δ ≤ c i x}`
-  set Kδ := {x | ∀ i, δ ≤ c i x}
-  have hKδF : Kδ ⊆ feasibleSet ∅ c := fun x hx ↦
-    ⟨fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ hδ.le.trans (hx i)⟩
-  have hKδ : IsCompact Kδ := hK.of_isClosed_subset
-    (by
-      simp only [Kδ, ofPred_forall]
-      exact isClosed_iInter fun i ↦ isClosed_le continuous_const (hc i))
-    hKδF
-  have hxbK : xb ∈ Kδ := hsub xb hxb le_rfl
-  have hPc : ContinuousOn P Kδ := hf.continuousOn.sub (continuousOn_const.mul
-    (continuousOn_finsetSum _ fun i _ ↦ (hc i).continuousOn.log fun x hx ↦
-      (hδ.trans_le (hx i)).ne'))
-  obtain ⟨xs, hxs, hmin⟩ := hKδ.exists_isMinOn ⟨xb, hxbK⟩ hPc
-  have hxsS : xs ∈ strictFeasibleSet c := fun i ↦ hδ.trans_le (hxs i)
-  refine ⟨xs, hxsS, fun x hx ↦ ?_⟩
-  by_cases hPx : P x ≤ P xb
-  · exact hmin (hsub x hx hPx)
-  · exact (hmin hxbK).trans (lt_of_not_ge hPx).le
-
-end Existence
 
 section PenaltyFunctionMethod
 

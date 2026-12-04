@@ -3087,6 +3087,20 @@ Linear and quadratic programming (Nocedal–Wright):
     penalty function, log barrier; only the unrelated #46209 and #39168). optlib has none; ReasBook formalizes
     Nesterov's Theorems 1.3.3 and 1.3.4 (its Theorems 1.10.22, 1.10.23, the latter with the optimal value on `F₀`) and
     Sun–Yuan's interior-point penalty functions (its Section 10.3) in its own framework; nothing is adapted.
+    Review (Claude): no wrong statement. Acted on: the MFCQ entry in `FINDINGS.md` now says that the result is known
+    (sequential optimality conditions, `AndreaniMartinezSvaiter2010`, `AndreaniHaeserMartinez2011`, `Gauvin1977`,
+    checked at Crossref) and records only that NW assume LICQ and C¹; why one solution of a singular but consistent
+    (19.6) is a legitimate run ("Solve (19.6)"; NW, Section 19.3, on singularity), also in the Main statements; the
+    counterexample `not_tendsto_iInf_nesterovBarrier` now states `¬ Tendsto … (𝓝 (-1))` and the attainment of the
+    auxiliary minima; the docs say that (1.3.11) asks for `x̄ ∈ ℝⁿ`, not `x̄ ∈ Q` (so `F₀` may be empty), that
+    Nesterov's `F` excludes `Q`, and that `tendsto_iInf_add_div` assumes `f₀` bounded below on `F₀`; the density
+    condition in the convex case (`inter_subset_closure_inter_interior`); `IsIPDirection` fixes the slack directions
+    of the equality indices (`slack`); the `IsBasicIPStep` docstring on the duplicate state at the `μ` update (limit
+    points unaffected); the two barrier conventions (NW's `μ`, Nesterov's `1 / t`); NW's "(19.8)" for the
+    fraction-to-the-boundary rule in Example 19.2; the Mathlib search hits made consistent. Declined: the Hessian of
+    the barrier (19.51) and weakening `ConvexOn ℝ univ` and global continuity to convex domains (to be decided with
+    the self-concordance package of M18); replacing the inline copies of `MapClusterPt.neBot_inf_comap` in
+    `NonlinearProgramming.lean` and `PenaltyMethods.lean` (docking pass); the other proof simplifications.
 
 Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
@@ -3115,8 +3129,8 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 | Beck | about 55% | spectral functions (Chapter 7); constrained subgradient methods with Polyak steps, incremental and dual projected subgradient methods (Chapter 8); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); conditional gradient (Chapter 13); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 50% | relative interior calculus (Section 6); closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); cyclic monotonicity (Section 24); Legendre functions (Section 26); the `ri` form of Fenchel duality (Section 31); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6) |
-| Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3; done in M17-T3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
-| NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP (done in M17-T), QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
+| Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
+| NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP, QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
 | Ortega–Rheinboldt | about 25% | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |
 | [RW] | about 20% | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); sum and chain rules for limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
 | Clarke 1983 | about 20% (Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
