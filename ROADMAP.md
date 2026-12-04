@@ -3254,7 +3254,7 @@ Interval methods and qualification conditions:
     kept with their direct three-line proofs; the three Barth–Nuding equality proofs already share
     `IsMMatrix.hull_eq_gaussInv_of_isLeast_isGreatest` and differ only in the sign rewriting; Gauss elimination on
     a general `Fintype` with a reindexing lemma, and the triangular factors `L`, `R` (later work, listed as left
-    out above).
+    out above). Review (Gemini): still open (two runs failed on tool permissions; deferred for budget reasons).
 - [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
 
