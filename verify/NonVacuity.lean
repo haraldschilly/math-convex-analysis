@@ -64,9 +64,11 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `L = 4`), `ActiveSetMethod` (on [NW, Example 16.4]: the run from `W₀ = {3, 5}` with two drop
 steps, a blocked move and the stopping test, `not_isActiveSetStep_of_nonneg`,
 `IsActiveSetState.isQPKKTPoint`, `IsQPKKTPoint.isMinOn`; the first steps from the alternative
-starts `W₀ = {3}` and `W₀ = ∅`; a degenerate move with `α = 0` from a state;
-`activeSet_terminates`, and through it `activeSet_terminates_of_exists`, for `min x² + 2 x` s.t.
-`x ≥ 0` from `x₀ = 1`, with a blocked step `α = 1/2`), `Algorithms` (`ista_rate`,
+starts `W₀ = {3}` and `W₀ = ∅`; a degenerate move with `α = 0` from a state; the solution as
+a state for `E = {1}`; `activeSet_terminates`, and through it
+`activeSet_terminates_of_exists_isEQPSolution`, and `activeSet_run_terminates` for
+`min x² + 2 x` s.t. `x ≥ 0` from `x₀ = 1`, with a blocked step `α = 1/2`), `Algorithms`
+(`ista_rate`,
 `ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `lipschitzWith_iff_norm_le`), `Averaged`
 (`IsAveraged.comp`), `AugmentedLagrangian` (for [NW, Example 12.1]:
 `IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`; for `min x₁² - x₂²` subject to
@@ -308,8 +310,11 @@ active projections in `ℝ²` for `-a` on `{a + b ≤ 1, b ≥ 0}` from `(0, 1)`
 (`ConvexFun.prox_const_mul_add_smul_prox_fenchelConjugate`, `ConvexFun.prox_add_mul_norm_sub_sq`,
 also with `l = -1/2`, a nonconvex perturbation), `QuadraticProgramming` (on [NW, Example 16.4]:
 `inner_pos_of_isEQPSolution_erase` ([NW, Theorem 16.5]) at `x⁰ = (2, 0)`,
-`IsQPStepLength.isGreatest`; on `min x² + 2 x` s.t. `x ≥ 0`: `isEQPSolution_of_sum_eq`,
-`IsEQPSolution.unique`), `QuasiNewton` (one BFGS step on `ℝ²` from
+`IsQPStepLength.isGreatest`; with `E = {1}`: `isMinOn_qpFeasibleSet_iff`,
+`IsLocalMinOn.exists_isQPKKTPoint`; on `ℝ²` with the singular `G = diag (1, 0)`, where
+[NW]'s second-order condition fails: `inner_pos_of_isEQPSolution_erase`; on `min x² + 2 x` s.t.
+`x ≥ 0`: `isEQPSolution_of_sum_eq`, `IsEQPSolution.unique`), `QuasiNewton` (one BFGS step on
+`ℝ²` from
 `B = id` with `s = (1, 0)`, `y = (2, 1)`: `inner_bfgsUpdate_apply_self_pos`,
 `bfgsUpdate_apply_self`, `det_bfgsUpdate`; `bfgs_tendsto_of_strongConvexOn` for `x²` on `ℝ` from
 `B 0 = id` with the Wolfe steps `1/4, 1/2, 1/2, …` and the iterates `2⁻ᵏ` (in one dimension BFGS
@@ -9265,11 +9270,13 @@ theorem qp_drop₀ :
 /-- The move from `(2, 0)` with `W₁ = {5}`: `p¹ = (-1, 0)`, `α₁ = 1`. -/
 theorem qp_move₁ : IsActiveSetMove qpG qpC qpA qpB !₂[2, 0] {4} !₂[-1, 0] 1 {4} := by
   refine ⟨fun i hi ↦ ?_, qp_isEQPSolution (μ := ![0, 0, 0, 0, -5]) (fun i hi ↦ ?_) ?_, ?_,
-    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩, Or.inl ⟨rfl, rfl⟩⟩
+    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩,
+    Or.inl ⟨rfl, fun i ⟨hi', hneg', heq⟩ ↦ ?_, rfl⟩⟩
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qp_inner] at *
   · ext i; fin_cases i <;> norm_num [qpA, qpG_apply, qpC]
   · norm_num [quadraticModel, qpG_apply, qpC, qp_inner, qp_smul, qp_add]
+  · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
 
 /-- The drop at `(1, 0)` with `W₂ = {5}`: `λ̂₅ = -5`. -/
@@ -9296,11 +9303,13 @@ theorem qp_move₃ : IsActiveSetMove qpG qpC qpA qpB !₂[1, 0] ∅ !₂[0, 5 / 
 theorem qp_move₄ :
     IsActiveSetMove qpG qpC qpA qpB !₂[1, 3 / 2] {0} !₂[2 / 5, 1 / 5] 1 {0} := by
   refine ⟨fun i hi ↦ ?_, qp_isEQPSolution (μ := ![4 / 5, 0, 0, 0, 0]) (fun i hi ↦ ?_) ?_, ?_,
-    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩, Or.inl ⟨rfl, rfl⟩⟩
+    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩,
+    Or.inl ⟨rfl, fun i ⟨hi', hneg', heq⟩ ↦ ?_, rfl⟩⟩
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qp_inner] at *
   · ext i; fin_cases i <;> norm_num [qpA, qpG_apply, qpC]
   · norm_num [quadraticModel, qpG_apply, qpC, qp_inner, qp_smul, qp_add]
+  · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
 
 /-- The initial state of [NW, Example 16.4]: `x⁰ = (2, 0)`, `W₀ = {3, 5}`. -/
@@ -9361,11 +9370,13 @@ example : IsActiveSetStep (∅ : Set (Fin 5)) qpG qpC qpA qpB (!₂[2, 0], {2})
     (!₂[11 / 5, 1 / 10], {2}) := by
   refine Or.inr ⟨!₂[1 / 5, 1 / 10], 1, ⟨fun i hi ↦ ?_,
     qp_isEQPSolution (μ := ![0, 0, -12 / 5, 0, 0]) (fun i hi ↦ ?_) ?_, ?_,
-    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
+    ⟨zero_le_one, le_rfl, fun i _ hneg ↦ ?_, Or.inl rfl⟩,
+    Or.inl ⟨rfl, fun i ⟨hi', hneg', heq⟩ ↦ ?_, rfl⟩⟩, ?_⟩
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qp_inner] at *
   · ext i; fin_cases i <;> norm_num [qpA, qpG_apply, qpC]
   · norm_num [quadraticModel, qpG_apply, qpC, qp_inner, qp_smul, qp_add]
+  · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
   · norm_num [qp_smul, qp_add]
 
@@ -9448,13 +9459,13 @@ theorem qp1_move₀ {p α : ℝ} {W' : Finset Unit}
   obtain rfl := hm.stepLength.unique ⟨by norm_num, by norm_num, fun i _ hneg ↦ by norm_num,
     Or.inr ⟨(), hblock⟩⟩
   refine ⟨rfl, rfl, ?_⟩
-  rcases hm.next with ⟨h1, -⟩ | ⟨i, -, hW⟩
+  rcases hm.next with ⟨h1, -, -⟩ | ⟨i, -, hW⟩
   · norm_num at h1
   · rw [hW]
     rfl
 
 /-- Every step of the active-set method for `min x² + 2 x` s.t. `x ≥ 0` from `(1, ∅)` goes to
-`(0, {0})`. -/
+`(0, {()})`. -/
 theorem qp1_step₀ {s' : ℝ × Finset Unit}
     (h : IsActiveSetStep ∅ qp1G 2 qp1A qp1B (1, ∅) s') : s' = (0, {()}) := by
   rcases h with ⟨lam, j, hd, -⟩ | ⟨p, α, hm, hx⟩
@@ -9462,9 +9473,32 @@ theorem qp1_step₀ {s' : ℝ × Finset Unit}
   obtain ⟨rfl, rfl, hW⟩ := qp1_move₀ hm
   exact Prod.ext (by rw [hx]; norm_num) hW
 
+/-- The move of the active-set method for `min x² + 2 x` s.t. `x ≥ 0` from `(1, ∅)`: `p = -2`,
+blocked by `x ≥ 0` at `α = 1/2`. -/
+theorem qp1_move₀' : IsActiveSetMove qp1G 2 qp1A qp1B 1 ∅ (-2) (1 / 2) {()} := by
+  have hblock : IsBlockingConstraint qp1A qp1B ∅ 1 (-2) (1 / 2) () :=
+    ⟨Finset.notMem_empty _, by norm_num, by norm_num⟩
+  exact ⟨fun _ h ↦ absurd h (Finset.notMem_empty _),
+    isEQPSolution_of_sum_eq (ι := Unit) (W := ∅) (μ := 0) qp1G_isSymmetric
+      (fun v _ ↦ qp1G_nonneg v) (by simp) (by norm_num [qp1G]),
+    by norm_num [quadraticModel, qp1G],
+    ⟨by norm_num, by norm_num, fun _ _ _ ↦ by norm_num, Or.inr ⟨(), hblock⟩⟩,
+    Or.inr ⟨(), hblock, rfl⟩⟩
+
+/-- No step is possible from `(0, {()})` for `min x² + 2 x` s.t. `x ≥ 0`: the multiplier is `2`. -/
+theorem qp1_end (s' : ℝ × Finset Unit) : ¬IsActiveSetStep ∅ qp1G 2 qp1A qp1B (0, {()}) s' :=
+  not_isActiveSetStep_of_nonneg (ι := Unit) (W := {()}) (lam := fun _ ↦ 2) (by simp)
+    (isEQPSolution_of_sum_eq (ι := Unit) (W := {()}) (μ := fun _ ↦ 2) qp1G_isSymmetric
+      (fun v _ ↦ qp1G_nonneg v) (by simp) (by norm_num [qp1G])) (by norm_num [qp1G])
+    (fun _ _ _ ↦ by norm_num) s'
+
+/-- The initial state `(1, ∅)` for `min x² + 2 x` s.t. `x ≥ 0`. -/
+theorem qp1_state₀ : IsActiveSetState (∅ : Set Unit) qp1A qp1B ((1 : ℝ), ∅) :=
+  ⟨⟨by simp, fun _ _ ↦ by norm_num⟩, by simp, by simp, by simp⟩
+
 /-- **[NW, Section 16.5], finite termination**, applied to `min x² + 2 x` s.t. `x ≥ 0` on `ℝ` from
-`x₀ = 1` with `W₀ = ∅`: the only run is `(1, ∅) → (0, {0})` (step length `1/2`), and it stops at
-the solution `0` with multiplier `2`. -/
+`x₀ = 1` with `W₀ = ∅`: the only run is `(1, ∅) → (0, {()})` (step length `1/2`), and it stops
+at the solution `0` with multiplier `2`. -/
 example :
     (¬∃ s : ℕ → ℝ × Finset Unit, s 0 = (1, ∅) ∧
       ∀ k, IsActiveSetStep ∅ qp1G 2 qp1A qp1B (s k) (s (k + 1))) ∧
@@ -9476,13 +9510,8 @@ example :
           quadraticModel 0 2 qp1G y ≤ quadraticModel 0 2 qp1G s.1 → y = s.1) ∧
     ∃ s : ℝ × Finset Unit,
       Relation.ReflTransGen (IsActiveSetStep ∅ qp1G 2 qp1A qp1B) (1, ∅) s ∧
-      (∀ s', ¬IsActiveSetStep ∅ qp1G 2 qp1A qp1B s s') ∧
+      IsActiveSetState ∅ qp1A qp1B s ∧ (∀ s', ¬IsActiveSetStep ∅ qp1G 2 qp1A qp1B s s') ∧
       IsMinOn (quadraticModel 0 2 qp1G) (qpFeasibleSet ∅ qp1A qp1B) s.1 := by
-  have hend : ∀ s', ¬IsActiveSetStep ∅ qp1G 2 qp1A qp1B (0, {()}) s' :=
-    not_isActiveSetStep_of_nonneg (ι := Unit) (W := {()}) (lam := fun _ ↦ 2) (by simp)
-      (isEQPSolution_of_sum_eq (ι := Unit) (W := {()}) (μ := fun _ ↦ 2) qp1G_isSymmetric
-        (fun v _ ↦ qp1G_nonneg v) (by simp) (by norm_num [qp1G])) (by norm_num [qp1G])
-      (fun _ _ _ ↦ by norm_num)
   have hreach : ∀ s : ℝ × Finset Unit, Relation.ReflTransGen (IsActiveSetStep ∅ qp1G 2 qp1A qp1B)
       (1, ∅) s → s = (1, ∅) ∨ s = (0, {()}) := by
     intro s h
@@ -9491,13 +9520,105 @@ example :
     | tail _ hst ih =>
       rcases ih with rfl | rfl
       · exact Or.inr (qp1_step₀ hst)
-      · exact absurd hst (hend _)
-  refine activeSet_terminates qp1G_isSymmetric qp1G_pos
-    ⟨⟨by simp, fun _ _ ↦ by norm_num⟩, by simp, by simp, by simp⟩ fun s hs p α W' hm ↦ ?_
-  rcases hreach s hs with rfl | rfl
-  · obtain ⟨-, rfl, -⟩ := qp1_move₀ hm
+      · exact absurd hst (qp1_end _)
+  obtain ⟨h1, h2, s, hs, hst, hend, hmin, -⟩ := activeSet_terminates qp1G_isSymmetric qp1G_pos
+    qp1_state₀ fun s hs p α W' hm ↦ by
+      rcases hreach s hs with rfl | rfl
+      · obtain ⟨-, rfl, -⟩ := qp1_move₀ hm
+        norm_num
+      · exact absurd (Or.inr ⟨p, α, hm, rfl⟩) (qp1_end (0 + α • p, W'))
+  exact ⟨h1, h2, s, hs, hst, hend, hmin⟩
+
+/-- The run `(1, ∅) → (0, {()}) → (0, {()}) → …` of the active-set method for `min x² + 2 x`
+s.t. `x ≥ 0`, continued constantly after it stops. -/
+def qp1Run : ℕ → ℝ × Finset Unit
+  | 0 => (1, ∅)
+  | _ + 1 => (0, {()})
+
+/-- **[NW, Section 16.5], finite termination of one run** (`activeSet_run_terminates`) on
+`min x² + 2 x` s.t. `x ≥ 0`: the run `qp1Run` takes one move with step length `1/2` and then
+cannot be continued; it stops at the unique solution `0`. -/
+example : ∃ n, (∀ k < n, IsActiveSetStep ∅ qp1G 2 qp1A qp1B (qp1Run k) (qp1Run (k + 1))) ∧
+    IsMinOn (quadraticModel 0 2 qp1G) (qpFeasibleSet ∅ qp1A qp1B) (qp1Run n).1 := by
+  obtain ⟨n, h1, -, -, h2, -⟩ := activeSet_run_terminates qp1G_isSymmetric qp1G_pos
+    (s := qp1Run) qp1_state₀ fun k ↦ by
+      rcases k with _ | k
+      · refine Or.inr ⟨Or.inr ⟨-2, 1 / 2, qp1_move₀', by norm_num [qp1Run]⟩,
+          fun p α W' hm _ ↦ ?_⟩
+        obtain ⟨-, rfl, -⟩ := qp1_move₀ hm
+        norm_num
+      · exact Or.inl (qp1_end)
+  exact ⟨n, h1, h2⟩
+
+/-- `G = diag (1, 0)` on `ℝ²`, positive semidefinite and singular. -/
+noncomputable def soscG : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  (EuclideanSpace.proj (0 : Fin 2)).smulRight !₂[1, 0]
+
+theorem soscG_apply (u v : ℝ) : soscG !₂[u, v] = !₂[u, 0] := by
+  ext i; fin_cases i <;> simp [soscG]
+
+theorem soscG_isSymmetric : (soscG : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] _).IsSymmetric :=
+  fun x y ↦ by simp [soscG, PiLp.inner_apply, Fin.sum_univ_two]
+
+/-- **[NW, Theorem 16.5] where the second-order sufficient condition fails**: on `ℝ²` with
+`G = diag (1, 0)`, `c = (-1, 0)` and the constraint `x₁ ≥ 0` (`a = (1, 0)`), at `x = 0` with
+`W = {1}` the multiplier is `λ = -1 < 0`. After dropping the constraint, every `p = (1, t)`
+solves the subproblem (16.43), whose Hessian `G` is singular, so [NW]'s hypothesis fails; still
+`⟪a, p⟫ = 1 > 0` and the model value is `-1/2 < 0` (`inner_pos_of_isEQPSolution_erase`). -/
+example (t : ℝ) :
+    IsEQPSolution soscG !₂[-1, 0] (fun _ : Fin 1 ↦ !₂[1, 0]) (({0} : Finset (Fin 1)).erase 0) 0
+      !₂[1, t] ∧
+    ⟪soscG !₂[0, 1], !₂[0, 1]⟫_ℝ = 0 ∧ 0 < ⟪(!₂[1, 0] : EuclideanSpace ℝ (Fin 2)), !₂[1, t]⟫_ℝ ∧
+    quadraticModel 0 (soscG 0 + !₂[-1, 0]) soscG !₂[1, t] < 0 := by
+  have hsol : IsEQPSolution soscG !₂[-1, 0] (fun _ : Fin 1 ↦ !₂[1, 0])
+      (({0} : Finset (Fin 1)).erase 0) 0 !₂[1, t] :=
+    isEQPSolution_of_sum_eq (μ := 0) soscG_isSymmetric (fun v _ ↦ by
+      simp [soscG, PiLp.inner_apply, Fin.sum_univ_two, mul_self_nonneg]) (by simp)
+      (by rw [soscG_apply, map_zero]; ext i; fin_cases i <;> simp)
+  have ha : LinearIndepOn ℝ (fun _ : Fin 1 ↦ (!₂[1, 0] : EuclideanSpace ℝ (Fin 2)))
+      (({0} : Finset (Fin 1)) : Set (Fin 1)) := by
+    rw [linearIndepOn_finset_iff]
+    intro f hf i hi
+    rw [Finset.mem_singleton.1 hi]
+    have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hf
+    simpa using h0
+  obtain ⟨h1, -, h3⟩ := inner_pos_of_isEQPSolution_erase (lam := fun _ ↦ -1) soscG_isSymmetric ha
+    (by rw [map_zero, zero_add]; ext i; fin_cases i <;> simp) (Finset.mem_singleton_self 0)
+    (by norm_num) hsol
+  exact ⟨hsol, by rw [soscG_apply, qp_inner]; ring, h1, h3⟩
+
+/-- **[NW, Example 16.4] with an equality constraint**: with the first constraint as an equality
+(`E = {1}` in [NW]'s numbering), the solution `(7/5, 17/10)` with `W = {1}` is a state of the
+active-set method from which no step is possible, a KKT point and a global solution
+(`isMinOn_qpFeasibleSet_iff`); conversely the KKT conditions are necessary
+(`IsLocalMinOn.exists_isQPKKTPoint`). -/
+example : IsActiveSetState ({0} : Set (Fin 5)) qpA qpB (!₂[7 / 5, 17 / 10], {0}) ∧
+    (∀ s', ¬IsActiveSetStep ({0} : Set (Fin 5)) qpG qpC qpA qpB (!₂[7 / 5, 17 / 10], {0}) s') ∧
+    IsMinOn (quadraticModel 0 qpC qpG) (qpFeasibleSet {0} qpA qpB) !₂[7 / 5, 17 / 10] ∧
+    ∃ lam, IsQPKKTPoint {0} qpG qpC qpA qpB !₂[7 / 5, 17 / 10] lam := by
+  have hs : IsActiveSetState ({0} : Set (Fin 5)) qpA qpB (!₂[7 / 5, 17 / 10], {0}) := by
+    refine ⟨⟨fun i hi ↦ ?_, fun i hi ↦ ?_⟩, fun i hi ↦ by simpa using hi, fun i hi ↦ ?_, ?_⟩
+    · rw [Set.mem_singleton_iff.1 hi]
+      norm_num [qpA, qpB, qp_inner]
+    · fin_cases i <;> norm_num [qpA, qpB, qp_inner] at *
+    · rw [Finset.mem_singleton.1 hi]
+      norm_num [qpA, qpB, qp_inner]
+    · rw [linearIndepOn_finset_iff]
+      intro f hf i hi
+      rw [Finset.mem_singleton.1 hi]
+      have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hf
+      simpa [qpA] using h0
+  have hsum : ∑ i ∈ ({0} : Finset (Fin 5)), (![4 / 5, 0, 0, 0, 0] : Fin 5 → ℝ) i • qpA i =
+      qpG !₂[7 / 5, 17 / 10] + qpC := by
+    ext i; fin_cases i <;> norm_num [qpA, qpG_apply, qpC]
+  have hnn : ∀ i ∈ ({0} : Finset (Fin 5)), i ∉ ({0} : Set (Fin 5)) →
+      0 ≤ (![4 / 5, 0, 0, 0, 0] : Fin 5 → ℝ) i := fun i hi _ ↦ by
+    rw [Finset.mem_singleton.1 hi]
     norm_num
-  · exact absurd (Or.inr ⟨p, α, hm, rfl⟩) (hend (0 + α • p, W'))
+  have hmin := (isMinOn_qpFeasibleSet_iff qpG_isSymmetric qpG_nonneg hs.mem_qpFeasibleSet).2
+    ⟨_, hs.isQPKKTPoint hsum hnn⟩
+  exact ⟨hs, not_isActiveSetStep_of_nonneg hs.linearIndepOn (qp_isEQPSolution_zero hsum) hsum hnn,
+    hmin, IsLocalMinOn.exists_isQPKKTPoint qpG_isSymmetric hmin.isLocalMinOn hs.mem_qpFeasibleSet⟩
 
 end ActiveSetMethod
 

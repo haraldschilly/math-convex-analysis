@@ -34,6 +34,9 @@ itself is in `ConvexAnalysis.ActiveSetMethod`.
 * `ConvexAnalysis.IsQPKKTPoint.isMinOn`, `ConvexAnalysis.IsQPKKTPoint.eq_of_quadraticModel_le`:
   **[NW, Theorem 16.4][NW]**, for positive semidefinite symmetric `G` a KKT point is a global
   solution, the unique one for positive definite `G`.
+* `ConvexAnalysis.quadraticModel_sub_le_sum_mul`: the **duality gap**, for positive
+  semidefinite `G`, stationarity `G x + c = ∑ i, λ i • a i` and `λ i ≥ 0` on the inequality
+  constraints, `q x - q y ≤ ∑ i, λ i (⟪a i, x⟫ - b i)` for every feasible `y`.
 * `ConvexAnalysis.IsLocalMinOn.exists_isQPKKTPoint`: the KKT conditions are necessary for a local
   solution, for every symmetric `G`; `ConvexAnalysis.isMinOn_qpFeasibleSet_iff`: for positive
   semidefinite `G` the global solutions are the KKT points.
@@ -45,13 +48,15 @@ itself is in `ConvexAnalysis.ActiveSetMethod`.
 * `ConvexAnalysis.isEQPSolution_zero_iff`: `0` solves (16.39) iff `x` minimizes `q` on the
   working affine set `x + workingNullSpace a W`.
 * `ConvexAnalysis.inner_pos_of_isEQPSolution_erase`: **[NW, Theorem 16.5][NW] without the
-  second-order sufficient condition**: if `0` solves (16.39) at `x` with multipliers `λ`
-  (16.42), the working normals are linearly independent, `λ j < 0`, and `p` is any solution of
-  the subproblem (16.43) without `j`, then `⟪a j, p⟫ > 0`, `p` is a descent direction, and the
-  model value of `p` is negative; `ConvexAnalysis.inner_nonneg_of_isEQPSolution_erase`: the
-  first part of [NW, Theorem 16.5][NW], `⟪a j, p⟫ ≥ 0`, needs no linear independence.
+  second-order sufficient condition**: if `x` has multipliers `λ` for the working set `W`
+  (16.42), `G x + c = ∑ i ∈ W, λ i • a i`, the working normals are linearly independent,
+  `λ j < 0`, and `p` is any solution of the subproblem (16.43) without `j`, then `⟪a j, p⟫ > 0`,
+  `p` is a descent direction, and the model value of `p` is negative;
+  `ConvexAnalysis.inner_nonneg_of_isEQPSolution_erase`: the first part of
+  [NW, Theorem 16.5][NW], `⟪a j, p⟫ ≥ 0`, needs no linear independence.
 * `ConvexAnalysis.IsEQPSolution.strictAntiOn`: **[NW, Theorem 16.6][NW]**, if `p` solves (16.39)
-  and `0` does not, `q` decreases strictly along `x + t p` for `t ∈ [0, 1]`;
+  and `0` does not, `q` decreases strictly along `x + t p` on all of `[0, 1]` (not only for small
+  steps);
   `ConvexAnalysis.IsEQPSolution.strictAntiOn_of_pos`: [NW]'s form, for `p ≠ 0` and `G` positive
   definite on the null space.
 * `ConvexAnalysis.exists_isQPStepLength`, `ConvexAnalysis.IsQPStepLength.add_smul_mem`,
@@ -82,15 +87,20 @@ solution of the equality-constrained QP) are `ConvexAnalysis.isInvertible_kktMat
 A solution of (16.39) is a global minimizer (`ConvexAnalysis.IsEQPSolution`). For positive
 semidefinite `G` it need not be unique, so the test of the active-set method is "`0` solves
 (16.39)", that is, `x` minimizes `q` on the working affine set, and not "`p = 0`": a solution
-`p ≠ 0` may exist when `0` solves (16.39) as well.
+`p ≠ 0` may exist when `0` solves (16.39) as well. `ConvexAnalysis.exists_isEQPSolution` assumes
+linearly independent working normals, as [NW, Lemma 16.1][NW] does; existence holds without
+them, but the proof goes through the KKT matrix. `ConvexAnalysis.IsEQPSolution.unique` needs no
+rank condition.
 
 [NW, Theorem 16.5][NW] assumes that `p` satisfies the second-order sufficient conditions for
 (16.43) to conclude `⟪a j, p⟫ > 0`; [NW]'s proof uses them only to get `⟪G p, p⟫ > 0`. Any
 solution `p` of (16.43) works: by linear independence and `λ j ≠ 0`, `0` does not solve (16.43)
 (`ConvexAnalysis.not_isEQPSolution_zero_erase`), so the model value
 `-⟪G p, p⟫ / 2` of `p` (`ConvexAnalysis.IsEQPSolution.quadraticModel_eq`) is negative, and
-(16.46) gives `⟪a j, p⟫ > 0`. Likewise [NW, Theorem 16.6][NW] needs only that `0` does not solve
-(16.39).
+(16.46) gives `⟪a j, p⟫ > 0`. In [NW, Theorem 16.6][NW] the second-order conditions serve to show
+that the model value of `p` is negative, which is the hypothesis here; [NW] conclude descent for
+small steps, `ConvexAnalysis.IsEQPSolution.strictAntiOn` on all of `[0, 1]`, which the
+termination argument uses for the actual step length.
 
 Search of 2026-12-04: Mathlib has no quadratic programming, active-set method or KKT theory, and
 no open Mathlib PR covers them (searched for quadratic programming, active set, working set,
@@ -203,7 +213,7 @@ theorem isQPKKTPoint_iff_isKKTPoint [CompleteSpace H] (hGs : (G : H →ₗ[ℝ] 
     simp only [hgf, hgr] at this
     exact this.symm
 
-/-- The inequality (16.38) of [NW][NW]: at a KKT point `x`, `⟪G x + c, y - x⟫ ≥ 0` for every
+/-- The inequality (16.38) of [NW]: at a KKT point `x`, `⟪G x + c, y - x⟫ ≥ 0` for every
 feasible `y`. -/
 theorem IsQPKKTPoint.inner_nonneg (h : IsQPKKTPoint E G c a b x lam)
     (hy : y ∈ qpFeasibleSet E a b) : 0 ≤ ⟪G x + c, y - x⟫_ℝ := by
@@ -227,14 +237,38 @@ theorem quadraticModel_eq_add_sub (hGs : (G : H →ₗ[ℝ] H).IsSymmetric) (x y
   simp only [quadraticModel]
   ring
 
+/-- **The duality gap of a quadratic program**: for positive semidefinite symmetric `G`, if `x`
+and `λ` satisfy stationarity `∑ i, λ i • a i = G x + c` (16.37a) and `λ i ≥ 0` for the inequality
+constraints (16.37d), then `q x - q y ≤ ∑ i, λ i (⟪a i, x⟫ - b i)` for every feasible `y`; `x`
+need not be feasible. Under complementary slackness the right side is `0`
+([NW, Theorem 16.4][NW]). -/
+theorem quadraticModel_sub_le_sum_mul (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
+    (hG : ∀ w, 0 ≤ ⟪G w, w⟫_ℝ) (hsum : ∑ i, lam i • a i = G x + c) (hnn : ∀ i ∉ E, 0 ≤ lam i)
+    (hy : y ∈ qpFeasibleSet E a b) :
+    quadraticModel 0 c G x - quadraticModel 0 c G y ≤ ∑ i, lam i * (⟪a i, x⟫_ℝ - b i) := by
+  have h1 : ∀ i, lam i * (⟪a i, x⟫_ℝ - b i) + ⟪lam i • a i, y - x⟫_ℝ =
+      lam i * (⟪a i, y⟫_ℝ - b i) := fun i ↦ by
+    rw [inner_smul_left, inner_sub_right, RCLike.conj_to_real]
+    ring
+  have h2 : 0 ≤ ∑ i, (lam i * (⟪a i, x⟫_ℝ - b i) + ⟪lam i • a i, y - x⟫_ℝ) := by
+    simp_rw [h1]
+    refine Finset.sum_nonneg fun i _ ↦ ?_
+    by_cases hi : i ∈ E
+    · rw [hy.1 i hi, sub_self, mul_zero]
+    · exact mul_nonneg (hnn i hi) (by linarith [hy.2 i hi])
+  rw [Finset.sum_add_distrib, ← sum_inner, hsum] at h2
+  rw [quadraticModel_eq_add_sub hGs x y]
+  linarith [hG (y - x)]
+
 /-- **[NW, Theorem 16.4][NW]**: for positive semidefinite symmetric `G`, a KKT point of the
 quadratic program is a global solution. -/
 theorem IsQPKKTPoint.isMinOn (h : IsQPKKTPoint E G c a b x lam)
     (hGs : (G : H →ₗ[ℝ] H).IsSymmetric) (hG : ∀ w, 0 ≤ ⟪G w, w⟫_ℝ) :
     IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) x := by
   refine isMinOn_iff.2 fun y hy ↦ ?_
-  rw [quadraticModel_eq_add_sub hGs x y]
-  linarith [h.inner_nonneg hy, hG (y - x)]
+  have := quadraticModel_sub_le_sum_mul hGs hG h.sum_eq h.nonneg hy
+  simp only [h.complementary, Finset.sum_const_zero] at this
+  linarith
 
 /-- **[NW, Theorem 16.4][NW], uniqueness**: for positive definite symmetric `G`, a KKT point is
 the unique global solution: a feasible `y` with `q y ≤ q x` is `x`. -/
@@ -315,7 +349,7 @@ theorem isMinOn_quadraticModel_submodule_iff (hGs : (G : H →ₗ[ℝ] H).IsSymm
     linarith [h2 _ (V.sub_mem hy hp)]
 
 /-- The **null space of the working constraints** `{p | ⟪a i, p⟫ = 0 for i ∈ W}`, the feasible
-set of the subproblem (16.39) of [NW][NW], as the orthogonal complement of the span of the
+set of the subproblem (16.39) of [NW], as the orthogonal complement of the span of the
 `a i`, `i ∈ W`. -/
 noncomputable def workingNullSpace (a : ι → H) (W : Finset ι) : Submodule ℝ H :=
   (Submodule.span ℝ (a '' (W : Set ι)))ᗮ
@@ -505,7 +539,8 @@ theorem IsEQPSolution.strictAntiOn_of_pos (hGs : (G : H →ₗ[ℝ] H).IsSymmetr
   linarith [hG p h.1 hp]
 
 /-- **Uniqueness of the solution of the subproblem** [NW, Theorem 16.2][NW] (for (16.39)): if `G`
-is positive definite on the null space, the subproblem has at most one solution. -/
+is positive definite on the null space, the subproblem has at most one solution. Unlike [NW], no
+full rank of the working normals is assumed. -/
 theorem IsEQPSolution.unique (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
     (hG : ∀ v ∈ workingNullSpace a W, v ≠ 0 → 0 < ⟪G v, v⟫_ℝ) {p' : H}
     (h : IsEQPSolution G c a W x p) (h' : IsEQPSolution G c a W x p') : p = p' := by
@@ -520,7 +555,8 @@ theorem IsEQPSolution.unique (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
 dimension, if the working normals are linearly independent and `G` is positive definite on their
 null space, the subproblem (16.39) has a solution; it is the first component of the solution of
 the KKT system with the KKT matrix `ConvexAnalysis.kktMatrix` (nonsingular by
-`ConvexAnalysis.isInvertible_kktMatrix`). -/
+`ConvexAnalysis.isInvertible_kktMatrix`). Linear independence is needed for this proof, not for
+existence itself. -/
 theorem exists_isEQPSolution [ProperSpace H] (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
     (ha : LinearIndepOn ℝ a (W : Set ι))
     (hG : ∀ v ∈ workingNullSpace a W, v ≠ 0 → 0 < ⟪G v, v⟫_ℝ) (c x : H) :
@@ -546,14 +582,14 @@ theorem exists_isEQPSolution [ProperSpace H] (hGs : (G : H →ₗ[ℝ] H).IsSymm
 
 end Subproblem
 
-/-! ### Dropping a constraint: [NW, Theorem 16.5] -/
+/-! ### Dropping a constraint: [NW, Theorem 16.5][NW] -/
 
 section Drop
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [DecidableEq ι]
   {G : H →L[ℝ] H} {c : H} {a : ι → H} {W : Finset ι} {x p : H} {lam : ι → ℝ} {j : ι}
 
-/-- The identity (16.46) of [NW][NW]: if `G x + c = ∑ i ∈ W, λ i • a i` (16.42) and `p` solves the
+/-- The identity (16.46) of [NW]: if `G x + c = ∑ i ∈ W, λ i • a i` (16.42) and `p` solves the
 subproblem (16.43) for `W \ {j}`, then `⟪G p, p⟫ = -λ j ⟪a j, p⟫`. -/
 theorem inner_self_eq_of_isEQPSolution_erase (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
     (hx : ∑ i ∈ W, lam i • a i = G x + c) (hj : j ∈ W)
@@ -609,10 +645,7 @@ theorem inner_pos_of_isEQPSolution_erase (hGs : (G : H →ₗ[ℝ] H).IsSymmetri
   have hpos := hp.inner_self_pos hGs hlt
   have h1 := inner_self_eq_of_isEQPSolution_erase hGs hx hj hp
   have h2 := hp.inner_eq hGs
-  refine ⟨?_, by linarith, hlt⟩
-  by_contra hle
-  push Not at hle
-  nlinarith
+  exact ⟨by nlinarith, by linarith, hlt⟩
 
 end Drop
 
@@ -629,7 +662,7 @@ def IsBlockingConstraint (a : ι → H) (b : ι → ℝ) (W : Finset ι) (x p : 
     Prop :=
   i ∉ W ∧ ⟪a i, p⟫_ℝ < 0 ∧ ⟪a i, x⟫_ℝ + α * ⟪a i, p⟫_ℝ = b i
 
-/-- `α` is the **step length** (16.41) of [NW][NW] along `p` from `x` with working set `W`:
+/-- `α` is the **step length** (16.41) of [NW] along `p` from `x` with working set `W`:
 `α ∈ [0, 1]`, the constraints `i ∉ W` with `⟪a i, p⟫ < 0` hold at `x + α p`, and `α = 1` or some
 constraint blocks. These conditions determine `α` (`ConvexAnalysis.IsQPStepLength.unique`); it is
 `min (1, min {(b i - ⟪a i, x⟫) / ⟪a i, p⟫ | i ∉ W, ⟪a i, p⟫ < 0})`. -/

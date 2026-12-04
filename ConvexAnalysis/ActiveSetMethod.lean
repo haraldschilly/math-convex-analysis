@@ -47,11 +47,15 @@ blocking constraint, if there is one.
   programs** [NW, Section 16.5][NW], in finite dimension for positive definite `G`, if every move
   step from a reachable state has a positive step length: no infinite run, every run that cannot
   be continued ends at the unique solution, and some run reaches it;
-  `ConvexAnalysis.activeSet_terminates_of_exists`: the same for positive semidefinite `G` if the
-  subproblems (16.39) at the reachable states have solutions.
-* `ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep`: for positive semidefinite
-  `G` the subproblem (16.39) may have no solution, and the method stops at a point that is not
-  a solution, although `q` is bounded below on the feasible set.
+  `ConvexAnalysis.activeSet_run_terminates`: the same for a single run along which every move
+  has a positive step length; `ConvexAnalysis.activeSet_terminates_of_exists_isEQPSolution`: the
+  same for positive semidefinite `G` if the subproblems (16.39) at the reachable states have
+  solutions.
+* `ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep`,
+  `ConvexAnalysis.exists_isActiveSetStep_not_isMinOn`: for positive semidefinite `G` the
+  subproblem (16.39) can be unbounded below although `q` is bounded below on the feasible set,
+  from the start or after a drop step from a vertex of a bounded feasible set; Algorithm 16.3 is
+  then not defined, and the step relation admits no step at a point that is not a solution.
 
 ## Implementation notes
 
@@ -60,35 +64,50 @@ and the reaching form through `ConvexAnalysis.exists_reflTransGen_of_not_exists_
 cannot be continued is one that the method stops on. The test of the method is "`0` solves
 (16.39)" (`ConvexAnalysis.isEQPSolution_zero_iff`), not "`p = 0`", since for positive
 semidefinite `G` the subproblem may have several solutions; a move step requires that `0` does
-not solve it. NW add a blocking constraint whenever there is one; here, for `α = 1`, the working
-set may also be kept.
+not solve it. For positive definite `G` the two tests agree. With the literal test "`p = 0`"
+there can be infinite runs for positive semidefinite `G` (for `G = 0`, `c = 0` and no
+constraints, `p = 1` solves (16.39) at every iterate). As in [NW]'s algorithm, a move adds a
+blocking constraint whenever there is one, also at `α = 1`.
 
 The proof of `ConvexAnalysis.not_exists_isActiveSetStep_seq` is NW's argument in a form that
-needs only the symmetry of `G`, not positive definiteness or linear independence. Drop steps keep
-`x` and remove an index, move steps with `α > 0` decrease `q` strictly, so `(q x, card W)`
-decreases lexicographically along a run. Two drop steps of a run never start from the same
-working set: the first starts at a minimizer of `q` on the working affine set, and the second at
-a point of the same affine set, so `q` and `card W` would agree at both. A run with finitely many
-drop steps would end with move steps only; a move with `α = 1` that keeps `W` reaches a minimizer
-on the working affine set, after which no move is possible, so each of them adds a constraint,
-which can happen at most `card ι` times. [NW]'s argument assumes `G` positive definite and bounds
-the moves between drops by `n` via linear independence.
+needs only the symmetry of `G`, not global positive (semi)definiteness or linear independence;
+every step needs a solution of (16.39), so `G` is positive semidefinite on the working null space
+wherever a step starts. Drop steps keep `x` and remove an index, move steps with `α > 0` decrease
+`q` strictly, so `(q x, card W)` decreases lexicographically along a run. Two drop steps of a run
+never start from the same working set: the first starts at a minimizer of `q` on the working
+affine set, and the second at a point of the same affine set, so `q` and `card W` would agree at
+both. A run with finitely many drop steps would end with move steps only; a move that adds no
+constraint has `α = 1` and reaches a minimizer on the working affine set, after which no move is
+possible, so each of them adds a constraint, which can happen at most `card ι` times. [NW]'s
+argument assumes `G` positive definite and bounds the moves between drops by `n` via linear
+independence.
 
-NW's assumption that `α k > 0` whenever `p k ≠ 0` (no degenerate steps) is a hypothesis on the
-states reachable from the start: it is a property of the run, not of the data. A degenerate step
-with `α = 0` already occurs for the data of [NW, Example 16.4][NW], from the start `x₀ = (0, 1)`,
-`W₀ = {4}` in [NW]'s numbering (in `verify/NonVacuity.lean`). Anti-cycling rules are not formalized.
+NW's assumption that `α k > 0` whenever `p k ≠ 0` (no degenerate steps) concerns the run. In
+`ConvexAnalysis.activeSet_run_terminates` it is a hypothesis on one run; in
+`ConvexAnalysis.activeSet_terminates` it is a hypothesis on all states reachable from the start,
+since the step relation allows any negative multiplier to be dropped and any blocking constraint
+to be added. No clean condition on the data was found: a degenerate step with `α = 0` already
+occurs for the data of [NW, Example 16.4][NW], from the start `x₀ = (0, 1)`, `W₀ = {4}` in
+[NW]'s numbering (in `verify/NonVacuity.lean`).
 
 [NW, Section 16.5][NW] treats positive semidefinite `G` and assumes that `q` is bounded on the
-feasible set, but computes `p k` "since `G` is positive definite". For positive semidefinite `G`
-the subproblem (16.39) can be unbounded below although `q` is bounded below on the feasible set
-(`ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep`); then Algorithm 16.3 is not
-defined. `ConvexAnalysis.activeSet_terminates_of_exists` therefore assumes that the subproblems
-have solutions; for positive definite `G` they do (`ConvexAnalysis.exists_isEQPSolution`).
+feasible set, but computes `p k` "since `G` is positive definite", and its finite-termination
+argument is for strictly convex programs. For positive semidefinite `G` the subproblem (16.39)
+can be unbounded below although `q` is bounded below on the feasible set
+(`ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep`,
+`ConvexAnalysis.exists_isActiveSetStep_not_isMinOn`); then Algorithm 16.3 is not defined. The
+remedy [NW, Section 16.8][NW] sketch for indefinite `G` (move along a non-ascent direction of
+negative curvature in the working null space until a constraint blocks; if none does, the
+program is unbounded) works here with a direction `d` in the working null space with `G d = 0`
+and `⟪G x + c, d⟫ < 0`; since `q` is bounded below on the feasible set, some constraint blocks.
+So the gap is an incomplete specification of Algorithm 16.3 for positive semidefinite `G`, not a
+wrong method. `ConvexAnalysis.activeSet_terminates_of_exists_isEQPSolution` instead assumes that
+the subproblems have solutions; for positive definite `G` they do
+(`ConvexAnalysis.exists_isEQPSolution`).
 
-Not formalized: Phase I for quadratic programs (the feasibility linear program of
-[NW, Section 16.5][NW] and the big-M variant (16.47)), the updating of factorizations, and
-anti-cycling rules. For the Mathlib search see
+Not formalized: this zero-curvature step for positive semidefinite `G`, Phase I for quadratic
+programs (the feasibility linear program of [NW, Section 16.5][NW] and the big-M variant (16.47)),
+the updating of factorizations, and anti-cycling rules. For the Mathlib search see
 `ConvexAnalysis.QuadraticProgramming`.
 
 ## References
@@ -134,9 +153,9 @@ structure IsActiveSetDrop (x : H) (W : Finset ι) (lam : ι → ℝ) (j : ι) : 
 /-- A **move step** of [NW, Algorithm 16.3][NW] at the iterate `x` with working set `W`: the
 working constraints are active at `x`, `p` solves the subproblem (16.39) and `0` does not (the
 model value of `p` is negative), `α` is the step length (16.41), and the next working set `W'`
-is `W` (if `α = 1`) or `W` with one blocking constraint added. The next iterate is `x + α p`.
-[NW] add a blocking constraint whenever there is one; for `α = 1` both choices are allowed here.
--/
+is `W` with one blocking constraint added if there is one, and `W` otherwise (then `α = 1`). The
+next iterate is `x + α p`. As in [NW]'s algorithm, a blocking constraint is added even at
+`α = 1`; any one of several may be chosen. -/
 structure IsActiveSetMove (x : H) (W : Finset ι) (p : H) (α : ℝ) (W' : Finset ι) : Prop where
   /-- The working constraints are active. -/
   working : ∀ i ∈ W, ⟪a i, x⟫_ℝ = b i
@@ -147,7 +166,8 @@ structure IsActiveSetMove (x : H) (W : Finset ι) (p : H) (α : ℝ) (W' : Finse
   /-- The step length (16.41). -/
   stepLength : IsQPStepLength a b W x p α
   /-- The next working set. -/
-  next : (α = 1 ∧ W' = W) ∨ ∃ i, IsBlockingConstraint a b W x p α i ∧ W' = insert i W
+  next : (α = 1 ∧ (∀ i, ¬IsBlockingConstraint a b W x p α i) ∧ W' = W) ∨
+    ∃ i, IsBlockingConstraint a b W x p α i ∧ W' = insert i W
 
 /-- **A step of the active-set method** [NW, Algorithm 16.3][NW] on states `(x, W)`: a drop step
 `(x, W) → (x, W \ {j})` or a move step `(x, W) → (x + α p, W')`. -/
@@ -179,7 +199,7 @@ theorem IsActiveSetStep.working {s s' : H × Finset ι} (h : IsActiveSetStep E G
   · exact fun i hi ↦ hd.working i (Finset.mem_of_mem_erase hi)
   · intro i hi
     rw [hx, inner_add_right, inner_smul_right]
-    rcases hm.next with ⟨-, hW⟩ | ⟨k, hk, hW⟩
+    rcases hm.next with ⟨-, -, hW⟩ | ⟨k, hk, hW⟩
     · rw [hW] at hi
       rw [mem_workingNullSpace.1 hm.isEQPSolution.1 i hi, mul_zero, add_zero, hm.working i hi]
     · rw [hW, Finset.mem_insert] at hi
@@ -201,10 +221,10 @@ theorem IsActiveSetStep.isActiveSetState {s s' : H × Finset ι} (h : IsActiveSe
   · have hp := hm.isEQPSolution.1
     refine ⟨hx ▸ hm.stepLength.add_smul_mem hs.mem_qpFeasibleSet hs.subset
       (mem_workingNullSpace.1 hp), fun i hi ↦ ?_, hw, ?_⟩
-    · rcases hm.next with ⟨-, hW⟩ | ⟨k, -, hW⟩
+    · rcases hm.next with ⟨-, -, hW⟩ | ⟨k, -, hW⟩
       · exact hW ▸ hs.subset i hi
       · exact hW ▸ Finset.mem_insert_of_mem (hs.subset i hi)
-    · rcases hm.next with ⟨-, hW⟩ | ⟨k, hk, hW⟩
+    · rcases hm.next with ⟨-, -, hW⟩ | ⟨k, hk, hW⟩
       · exact hW ▸ hs.linearIndepOn
       · exact hW ▸ hk.linearIndepOn_insert hp hs.linearIndepOn
 
@@ -237,13 +257,13 @@ theorem IsActiveSetStep.quadraticModel_le (hGs : (G : H →ₗ[ℝ] H).IsSymmetr
 
 /-! ### Termination -/
 
-/-- After a move with `α = 1`, no move step is possible with the same working set: `0` solves the
-subproblem at the new iterate. -/
-theorem IsActiveSetMove.not_isActiveSetMove (hGs : (G : H →ₗ[ℝ] H).IsSymmetric) {x : H}
-    {W W' W'' : Finset ι} {p p' : H} {α' : ℝ} (h : IsActiveSetMove G c a b x W p 1 W') :
-    ¬IsActiveSetMove G c a b (x + (1 : ℝ) • p) W p' α' W'' := by
+/-- After a move with the full step `α = 1`, no move step is possible with the same working set:
+`0` solves the subproblem at the new iterate. -/
+theorem IsActiveSetMove.not_isActiveSetMove_of_eq_one (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
+    {x : H} {W W' W'' : Finset ι} {p p' : H} {α α' : ℝ} (h : IsActiveSetMove G c a b x W p α W')
+    (hα : α = 1) : ¬IsActiveSetMove G c a b (x + α • p) W p' α' W'' := by
   intro h'
-  rw [one_smul] at h'
+  rw [hα, one_smul] at h'
   exact (h'.isEQPSolution.quadraticModel_neg_iff.1 h'.quadraticModel_neg)
     (h.isEQPSolution.isEQPSolution_zero_add hGs)
 
@@ -305,21 +325,15 @@ theorem not_exists_isActiveSetStep_seq [Fintype ι] (hGs : (G : H →ₗ[ℝ] H)
     -- after `K`, every step adds a constraint
     have hadd : ∀ k, K < k → (s k).2.card < (s (k + 1)).2.card := fun k hk ↦ by
       obtain ⟨p, α, hm, hx⟩ := hmove k hk
-      rcases hm.next with ⟨rfl, hW⟩ | ⟨i, hi, hW⟩
+      rcases hm.next with ⟨hα, -, hW⟩ | ⟨i, hi, hW⟩
       · obtain ⟨p', α', hm', -⟩ := hmove (k + 1) (by omega)
         rw [hx, hW] at hm'
-        exact absurd hm' (hm.not_isActiveSetMove hGs)
+        exact absurd hm' (hm.not_isActiveSetMove_of_eq_one hGs hα)
       · rw [hW]
         exact Finset.card_lt_card (Finset.ssubset_insert hi.1)
-    have hgrow : ∀ n, n ≤ (s (K + 1 + n)).2.card := by
-      intro n
-      induction n with
-      | zero => exact Nat.zero_le _
-      | succ n ih =>
-        have := hadd (K + 1 + n) (by omega)
-        rw [← add_assoc]
-        omega
-    have := hgrow (Fintype.card ι + 1)
+    have hgrow : StrictMono fun n ↦ (s (K + 1 + n)).2.card :=
+      strictMono_nat_of_lt_succ fun n ↦ hadd (K + 1 + n) (by omega)
+    have : Fintype.card ι + 1 ≤ (s (K + 1 + (Fintype.card ι + 1))).2.card := hgrow.id_le _
     have := (s (K + 1 + (Fintype.card ι + 1))).2.card_le_univ
     omega
   obtain ⟨k₁, h₁, k₂, h₂, hne, heq⟩ :=
@@ -381,10 +395,14 @@ theorem IsActiveSetState.exists_isQPKKTPoint [Fintype ι] (hGs : (G : H →ₗ[�
     obtain ⟨α, hα⟩ := exists_isQPStepLength (a := a) (b := b) (W := W) (x := x) (p := p)
       fun i hi _ ↦ hs.mem_qpFeasibleSet.2 i fun hiE ↦ hi (hs.subset i hiE)
     exfalso
-    rcases hα.eq_one_or with h1 | ⟨i, hi⟩
-    · exact hend (x + α • p, W) (Or.inr ⟨p, α, ⟨hs.working, hp, hneg, hα, Or.inl ⟨h1, rfl⟩⟩, rfl⟩)
-    · exact hend (x + α • p, insert i W)
+    by_cases hb : ∃ i, IsBlockingConstraint a b W x p α i
+    · obtain ⟨i, hi⟩ := hb
+      exact hend (x + α • p, insert i W)
         (Or.inr ⟨p, α, ⟨hs.working, hp, hneg, hα, Or.inr ⟨i, hi, rfl⟩⟩, rfl⟩)
+    · push Not at hb
+      have h1 : α = 1 := hα.eq_one_or.resolve_right fun ⟨i, hi⟩ ↦ hb i hi
+      exact hend (x + α • p, W)
+        (Or.inr ⟨p, α, ⟨hs.working, hp, hneg, hα, Or.inl ⟨h1, hb, rfl⟩⟩, rfl⟩)
 
 /-- **The active-set method stops only at solutions** [NW, Section 16.5][NW]: for positive
 semidefinite symmetric `G`, a state from which no step is possible, and at which the subproblem
@@ -397,12 +415,19 @@ theorem IsActiveSetState.isMinOn [Fintype ι] (hGs : (G : H →ₗ[ℝ] H).IsSym
   (hs.exists_isQPKKTPoint hGs hsol hend).choose_spec.isMinOn hGs hG
 
 /-- **Termination of the active-set method for convex quadratic programs**
-[NW, Section 16.5][NW]: for positive semidefinite symmetric `G`, started at a state `s₀`, if every
-subproblem (16.39) met along the way has a solution and every move step from a state reachable
-from `s₀` has a positive step length, then the method has no infinite run from `s₀`, every run
-that cannot be continued ends at a global solution, and some run reaches one. -/
-theorem activeSet_terminates_of_exists [Fintype ι] (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
-    (hG : ∀ w, 0 ≤ ⟪G w, w⟫_ℝ) {s₀ : H × Finset ι} (h₀ : IsActiveSetState E a b s₀)
+[NW, Section 16.5][NW]: for positive semidefinite symmetric `G`, started at a state `s₀`, if the
+subproblem (16.39) has a solution at every state reachable from `s₀` and every move step from such
+a state has a positive step length, then the method has no infinite run from `s₀`, every run that
+cannot be continued ends at a global solution, and some run reaches one.
+
+For `G = 0` (linear programs) this says little: after a drop step `G x + c` is not in the span of
+the remaining working normals (`ConvexAnalysis.not_isEQPSolution_zero_erase`), so (16.39) is
+unbounded below at the next state, and `hsol` forces `s₀` to pass the stopping test. In general
+(16.39) can be unbounded although `q` is bounded below on the feasible set
+(`ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep`). -/
+theorem activeSet_terminates_of_exists_isEQPSolution [Fintype ι]
+    (hGs : (G : H →ₗ[ℝ] H).IsSymmetric) (hG : ∀ w, 0 ≤ ⟪G w, w⟫_ℝ) {s₀ : H × Finset ι}
+    (h₀ : IsActiveSetState E a b s₀)
     (hsol : ∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
       ∃ p, IsEQPSolution G c a s.2 s.1 p)
     (hpos : ∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
@@ -411,7 +436,7 @@ theorem activeSet_terminates_of_exists [Fintype ι] (hGs : (G : H →ₗ[ℝ] H)
     (∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
       (∀ s', ¬IsActiveSetStep E G c a b s s') →
       IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) s.1) ∧
-    ∃ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s ∧
+    ∃ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s ∧ IsActiveSetState E a b s ∧
       (∀ s', ¬IsActiveSetStep E G c a b s s') ∧
       IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) s.1 := by
   set r := IsActiveSetStep E G c a b
@@ -440,13 +465,24 @@ theorem activeSet_terminates_of_exists [Fintype ι] (hGs : (G : H →ₗ[ℝ] H)
         · push Not at h
           obtain ⟨s', hs'⟩ := h
           exact Or.inr ⟨s', ⟨hs, hs'⟩, hs.tail hs'⟩) .refl
-    exact ⟨s, hs, hQ, hend s hs hQ⟩
+    exact ⟨s, hs, h₀.of_reflTransGen hs, hQ, hend s hs hQ⟩
+
+/-- A positive definite `G` is positive semidefinite. -/
+private theorem inner_self_nonneg_of_pos (hG : ∀ w, w ≠ 0 → 0 < ⟪G w, w⟫_ℝ) (w : H) :
+    0 ≤ ⟪G w, w⟫_ℝ := by
+  by_cases h : w = 0
+  · simp [h]
+  · exact (hG w h).le
 
 /-- **[NW, Section 16.5][NW], finite termination for strictly convex quadratic programs**: in
 finite dimension, for positive definite symmetric `G`, started at a state `s₀`, if every move step
 from a state reachable from `s₀` has a positive step length, the active-set method has no
 infinite run from `s₀`, every run that cannot be continued ends at the unique global solution,
-and some run reaches it. -/
+and some run reaches it.
+
+The hypothesis `hpos` concerns all runs from `s₀` (any negative multiplier may be dropped, any
+blocking constraint added); [NW]'s assumption concerns the run at hand. For a single run see
+`ConvexAnalysis.activeSet_run_terminates`. -/
 theorem activeSet_terminates [Fintype ι] [ProperSpace H] (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
     (hG : ∀ w, w ≠ 0 → 0 < ⟪G w, w⟫_ℝ) {s₀ : H × Finset ι} (h₀ : IsActiveSetState E a b s₀)
     (hpos : ∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
@@ -457,33 +493,88 @@ theorem activeSet_terminates [Fintype ι] [ProperSpace H] (hGs : (G : H →ₗ[�
       IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) s.1 ∧
         ∀ y ∈ qpFeasibleSet E a b, quadraticModel 0 c G y ≤ quadraticModel 0 c G s.1 →
           y = s.1) ∧
-    ∃ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s ∧
+    ∃ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s ∧ IsActiveSetState E a b s ∧
       (∀ s', ¬IsActiveSetStep E G c a b s s') ∧
-      IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) s.1 := by
-  have hG' : ∀ w, 0 ≤ ⟪G w, w⟫_ℝ := fun w ↦ by
-    by_cases h : w = 0
-    · simp [h]
-    · exact (hG w h).le
+      IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) s.1 ∧
+        ∀ y ∈ qpFeasibleSet E a b, quadraticModel 0 c G y ≤ quadraticModel 0 c G s.1 →
+          y = s.1 := by
   have hsol : ∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
       ∃ p, IsEQPSolution G c a s.2 s.1 p := fun s hs ↦
     exists_isEQPSolution hGs (h₀.of_reflTransGen hs).linearIndepOn
       (fun v _ hv ↦ hG v hv) c s.1
-  obtain ⟨h1, h2, h3⟩ := activeSet_terminates_of_exists hGs hG' h₀ hsol hpos
-  refine ⟨h1, fun s hs hend ↦ ⟨h2 s hs hend, fun y hy hle ↦ ?_⟩, h3⟩
-  obtain ⟨lam, hlam⟩ := (h₀.of_reflTransGen hs).exists_isQPKKTPoint hGs (hsol s hs) hend
-  exact hlam.eq_of_quadraticModel_le hGs hG hy hle
+  obtain ⟨h1, h2, h3⟩ :=
+    activeSet_terminates_of_exists_isEQPSolution hGs (inner_self_nonneg_of_pos hG) h₀ hsol hpos
+  have huniq : ∀ s, Relation.ReflTransGen (IsActiveSetStep E G c a b) s₀ s →
+      (∀ s', ¬IsActiveSetStep E G c a b s s') → ∀ y ∈ qpFeasibleSet E a b,
+        quadraticModel 0 c G y ≤ quadraticModel 0 c G s.1 → y = s.1 := fun s hs hend y hy hle ↦ by
+    obtain ⟨lam, hlam⟩ := (h₀.of_reflTransGen hs).exists_isQPKKTPoint hGs (hsol s hs) hend
+    exact hlam.eq_of_quadraticModel_le hGs hG hy hle
+  obtain ⟨s, hs, hst, hend, hmin⟩ := h3
+  exact ⟨h1, fun s hs hend ↦ ⟨h2 s hs hend, huniq s hs hend⟩,
+    s, hs, hst, hend, hmin, huniq s hs hend⟩
+
+/-- **Every run of the active-set method without zero steps ends at the solution**
+[NW, Section 16.5][NW], the form of [NW]'s argument for one run: in finite dimension, for positive
+definite symmetric `G`, let `s` be a run from a state `s 0`, that is, at each `k` either no step
+is possible from `s k`, or `s k → s (k + 1)` is a step, with a positive step length if it is a
+move. Then the run reaches, after finitely many steps, a state `s n` from which no step is
+possible, and `(s n).1` is the unique global solution. -/
+theorem activeSet_run_terminates [Fintype ι] [ProperSpace H] (hGs : (G : H →ₗ[ℝ] H).IsSymmetric)
+    (hG : ∀ w, w ≠ 0 → 0 < ⟪G w, w⟫_ℝ) {s : ℕ → H × Finset ι}
+    (h₀ : IsActiveSetState E a b (s 0))
+    (hrun : ∀ k, (∀ s', ¬IsActiveSetStep E G c a b (s k) s') ∨
+      IsActiveSetStep E G c a b (s k) (s (k + 1)) ∧
+        ∀ p α W', IsActiveSetMove G c a b (s k).1 (s k).2 p α W' →
+          s (k + 1) = ((s k).1 + α • p, W') → 0 < α) :
+    ∃ n, (∀ k < n, IsActiveSetStep E G c a b (s k) (s (k + 1))) ∧ IsActiveSetState E a b (s n) ∧
+      (∀ s', ¬IsActiveSetStep E G c a b (s n) s') ∧
+      IsMinOn (quadraticModel 0 c G) (qpFeasibleSet E a b) (s n).1 ∧
+      ∀ y ∈ qpFeasibleSet E a b, quadraticModel 0 c G y ≤ quadraticModel 0 c G (s n).1 →
+        y = (s n).1 := by
+  classical
+  have hex : ∃ n, ∀ s', ¬IsActiveSetStep E G c a b (s n) s' := by
+    by_contra hne
+    push Not at hne
+    exact not_exists_isActiveSetStep_seq hGs ⟨s, fun k ↦ (hrun k).resolve_left fun h ↦
+      (hne k).elim fun s' hs' ↦ h s' hs'⟩
+  have hsteps : ∀ k < Nat.find hex, IsActiveSetStep E G c a b (s k) (s (k + 1)) :=
+    fun k hk ↦ ((hrun k).resolve_left (Nat.find_min hex hk)).1
+  have hreach : ∀ k ≤ Nat.find hex,
+      Relation.ReflTransGen (IsActiveSetStep E G c a b) (s 0) (s k) := by
+    intro k
+    induction k with
+    | zero => exact fun _ ↦ .refl
+    | succ k ih => exact fun hk ↦ (ih (by omega)).tail (hsteps k (by omega))
+  have hs := h₀.of_reflTransGen (hreach _ le_rfl)
+  have hend := Nat.find_spec hex
+  obtain ⟨lam, hlam⟩ := hs.exists_isQPKKTPoint hGs
+    (exists_isEQPSolution hGs hs.linearIndepOn (fun v _ hv ↦ hG v hv) c _) hend
+  exact ⟨Nat.find hex, hsteps, hs, hend, hlam.isMinOn hGs (inner_self_nonneg_of_pos hG),
+    fun y hy hle ↦ hlam.eq_of_quadraticModel_le hGs hG hy hle⟩
 
 /-! ### Positive semidefinite `G`: unbounded subproblems -/
 
-/-- **For positive semidefinite `G` the method can stop at a non-solution** although `q` is
-bounded below on the feasible set: for `min x` subject to `x ≥ 0` on `ℝ` (`G = 0`), the state
-`(1, ∅)` admits no step, since the subproblem (16.39), `min p` over `ℝ`, has no solution; and `1`
-is not a solution. [NW, Section 16.5][NW] treat positive semidefinite `G` but say "since `G` is
-positive definite" when they solve (16.39). -/
+/-- For `G = 0`, `c = 1` on `ℝ` and the empty working set, the subproblem (16.39), `min p` over
+`ℝ`, has no solution. -/
+private theorem not_exists_isEQPSolution_zero_one {κ : Type*} (a : κ → ℝ) (x : ℝ) :
+    ¬∃ p, IsEQPSolution (0 : ℝ →L[ℝ] ℝ) 1 a ∅ x p := by
+  rintro ⟨p, hp⟩
+  have := isMinOn_iff.1 hp.2 (p - 1) (by simp [mem_workingNullSpace])
+  simp [quadraticModel] at this
+  norm_num at this
+
+/-- **For positive semidefinite `G` the subproblem (16.39) can be unbounded below** although `q` is
+bounded below on the feasible set, and Algorithm 16.3 of [NW, Section 16.5][NW] is then not
+defined: for `min x` subject to `x ≥ 0` on `ℝ` (`G = 0`) from `x₀ = 1`, the working set must be
+empty, and (16.39) is `min p` over `ℝ`. The step relation `ConvexAnalysis.IsActiveSetStep`
+admits no step at `(1, ∅)`, and `1` is not a solution. [NW] treat positive semidefinite `G`
+but say "since `G` is positive definite" when they solve (16.39). -/
 theorem exists_not_isMinOn_of_forall_not_isActiveSetStep :
     ∃ (G : ℝ →L[ℝ] ℝ) (c : ℝ) (a b : Unit → ℝ) (s : ℝ × Finset Unit),
       (G : ℝ →ₗ[ℝ] ℝ).IsSymmetric ∧ (∀ w, 0 ≤ ⟪G w, w⟫_ℝ) ∧ IsActiveSetState ∅ a b s ∧
+      (∀ W, IsActiveSetState ∅ a b (s.1, W) → W = ∅) ∧
       BddBelow (quadraticModel 0 c G '' qpFeasibleSet ∅ a b) ∧
+      (¬∃ p, IsEQPSolution G c a s.2 s.1 p) ∧
       (∀ s', ¬IsActiveSetStep ∅ G c a b s s') ∧
       ¬IsMinOn (quadraticModel 0 c G) (qpFeasibleSet ∅ a b) s.1 := by
   have hq : ∀ y : ℝ, quadraticModel 0 1 (0 : ℝ →L[ℝ] ℝ) y = y := fun y ↦ by
@@ -491,17 +582,56 @@ theorem exists_not_isMinOn_of_forall_not_isActiveSetStep :
   refine ⟨0, 1, fun _ ↦ 1, fun _ ↦ 0, (1, ∅), fun _ _ ↦ by simp, fun _ ↦ by simp,
     ⟨⟨fun _ h ↦ absurd h (Set.notMem_empty _), fun _ _ ↦ by simp⟩, fun _ h ↦ absurd h
       (Set.notMem_empty _), fun _ h ↦ absurd h (Finset.notMem_empty _), by simp⟩,
-    ⟨0, ?_⟩, fun s' h ↦ ?_, fun h ↦ ?_⟩
+    fun W hW ↦ ?_, ⟨0, ?_⟩, not_exists_isEQPSolution_zero_one _ _, fun s' h ↦ ?_, fun h ↦ ?_⟩
+  · refine Finset.eq_empty_of_forall_notMem fun i hi ↦ ?_
+    have := hW.working i hi
+    simp at this
   · rintro _ ⟨y, hy, rfl⟩
     rw [hq]
     simpa using hy.2 () (Set.notMem_empty _)
   · rcases h with ⟨lam, j, hd, -⟩ | ⟨p, α, hm, -⟩
     · exact Finset.notMem_empty _ hd.mem
-    · have := isMinOn_iff.1 hm.isEQPSolution.2 (p - 1) (by simp [mem_workingNullSpace])
-      simp only [zero_apply, zero_add] at this
-      rw [hq, hq] at this
-      linarith
+    · exact not_exists_isEQPSolution_zero_one _ _ ⟨p, hm.isEQPSolution⟩
   · have := isMinOn_iff.1 h 0 ⟨fun _ h ↦ absurd h (Set.notMem_empty _), fun _ _ ↦ by simp⟩
+    rw [hq, hq] at this
+    norm_num at this
+
+/-- **The gap also occurs after a drop step from a vertex of a bounded feasible set**: for `min x`
+subject to `x ≥ 0` and `-x ≥ -1` on `ℝ` (`G = 0`), the state `(1, {x ≤ 1})` (a vertex, where
+`0` solves (16.39)) has the multiplier `-1` and drops its constraint; at the new state `(1, ∅)`
+the subproblem (16.39) is `min p` over `ℝ`, no step is possible, and `1` is not a solution. -/
+theorem exists_isActiveSetStep_not_isMinOn :
+    ∃ (G : ℝ →L[ℝ] ℝ) (c : ℝ) (a b : Bool → ℝ) (s₀ s : ℝ × Finset Bool),
+      (G : ℝ →ₗ[ℝ] ℝ).IsSymmetric ∧ (∀ w, 0 ≤ ⟪G w, w⟫_ℝ) ∧
+      Bornology.IsBounded (qpFeasibleSet ∅ a b) ∧ IsActiveSetState ∅ a b s₀ ∧
+      IsActiveSetStep ∅ G c a b s₀ s ∧ (¬∃ p, IsEQPSolution G c a s.2 s.1 p) ∧
+      (∀ s', ¬IsActiveSetStep ∅ G c a b s s') ∧
+      ¬IsMinOn (quadraticModel 0 c G) (qpFeasibleSet ∅ a b) s.1 := by
+  set a : Bool → ℝ := fun i ↦ cond i 1 (-1)
+  set b : Bool → ℝ := fun i ↦ cond i 0 (-1)
+  have hfeas : ∀ y, y ∈ qpFeasibleSet ∅ a b ↔ 0 ≤ y ∧ y ≤ 1 := fun y ↦ by
+    simp [qpFeasibleSet, a, b]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  have hq : ∀ y : ℝ, quadraticModel 0 1 (0 : ℝ →L[ℝ] ℝ) y = y := fun y ↦ by
+    simp [quadraticModel]
+  refine ⟨0, 1, a, b, (1, {false}), (1, ∅), fun _ _ ↦ by simp, fun _ ↦ by simp,
+    (Metric.isBounded_Icc (0 : ℝ) 1).subset fun y hy ↦ (hfeas y).1 hy, ⟨(hfeas 1).2 (by norm_num),
+    fun _ h ↦ absurd h (Set.notMem_empty _), fun i hi ↦ ?_, ?_⟩, Or.inl ⟨fun _ ↦ -1, false,
+    ⟨fun i hi ↦ ?_, ?_, ?_, Finset.mem_singleton_self _, Set.notMem_empty _, by norm_num⟩, rfl⟩,
+    not_exists_isEQPSolution_zero_one _ _, fun s' h ↦ ?_, fun h ↦ ?_⟩
+  · rw [Finset.mem_singleton.1 hi]
+    simp [a, b]
+  · simp [a]
+  · rw [Finset.mem_singleton.1 hi]
+    simp [a, b]
+  · refine isEQPSolution_of_sum_eq (fun _ _ ↦ by simp) (fun v _ ↦ by simp) (fun i _ ↦ by simp)
+      (μ := fun _ ↦ -1) ?_
+    simp [a]
+  · simp [a]
+  · rcases h with ⟨lam, j, hd, -⟩ | ⟨p, α, hm, -⟩
+    · exact Finset.notMem_empty _ hd.mem
+    · exact not_exists_isEQPSolution_zero_one _ _ ⟨p, hm.isEQPSolution⟩
+  · have := isMinOn_iff.1 h 0 ((hfeas 0).2 (by norm_num))
     rw [hq, hq] at this
     norm_num at this
 

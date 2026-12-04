@@ -238,14 +238,24 @@ numbers refer to the editions in `docs/references.bib`.
   for both objectives: it is `2/3` for `-3 x₁ - 2 x₂` and `4/3` for `-4 x₁ - 2 x₂`.
   Lean: the run and the checks `nw_edgeDir₁`, `nw_reducedCost₁`, `nw_reducedCost₂` in
   [`verify/NonVacuity.lean`](verify/NonVacuity.lean) (section `SimplexMethod`).
-- **Nocedal–Wright, Section 16.5** (the active-set method for convex QP): the section treats positive semidefinite
-  `G` and assumes `q` bounded on the feasible set, but solves the subproblem (16.39) "since `G` is positive definite".
-  For positive semidefinite `G`, (16.39) can be unbounded below although `q` is bounded below on the feasible set:
-  for `min x` s.t. `x ≥ 0` from `x₀ = 1` the working set must be empty and (16.39) is `min p` over `ℝ`. Algorithm
-  16.3 is then undefined, and a run read as stopping where (16.39) has no solution ends at a non-solution. For
-  positive definite `G`, or when the subproblems have solutions, the method terminates at a solution.
+- **Nocedal–Wright, Section 16.5** (the active-set method for convex QP): the specification of Algorithm 16.3 is
+  incomplete for positive semidefinite `G`. The section treats positive semidefinite `G` and assumes `q` bounded on the
+  feasible set, but solves the subproblem (16.39) "since `G` is positive definite". For positive semidefinite `G`,
+  (16.39) can be unbounded below although `q` is bounded below on the feasible set: for `min x` s.t. `x ≥ 0` from
+  `x₀ = 1` the working set must be empty and (16.39) is `min p` over `ℝ`; for `min x` s.t. `0 ≤ x ≤ 1` the same
+  happens after the drop step from the vertex `x₀ = 1` with `W₀ = {x ≤ 1}`. Algorithm 16.3 is then not defined. A
+  charitable reading: at that line NW assume `G` positive definite, and their finite-termination argument is titled
+  for strictly convex QPs. In Section 16.8 they sketch the remedy for indefinite `G`: move along a non-ascent direction
+  of negative curvature in the working null space until a constraint blocks, and if none does, the problem is
+  unbounded. For positive semidefinite `G` the same works with a direction `d` in the working null space with
+  `G d = 0` and `(G x + c)ᵀ d < 0`; since `q` is bounded below on the feasible set, some constraint blocks, which is
+  presumably why NW assume boundedness. So this is a gap in the statement of the algorithm, not a wrong method. For
+  positive definite `G`, or when the subproblems have solutions, and under NW's assumption `α k > 0` whenever
+  `p k ≠ 0` (degenerate steps can cycle, as NW say), the method terminates at a solution. The library's step relation
+  admits no step where (16.39) has no solution, so a run of it can end at a non-solution there.
   Lean: [`exists_not_isMinOn_of_forall_not_isActiveSetStep`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep),
-  [`activeSet_terminates_of_exists`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates_of_exists),
+  [`exists_isActiveSetStep_not_isMinOn`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.exists_isActiveSetStep_not_isMinOn),
+  [`activeSet_terminates_of_exists_isEQPSolution`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates_of_exists_isEQPSolution),
   [`activeSet_terminates`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates).
 
 ## Weaker hypotheses than in the source
@@ -351,14 +361,17 @@ numbers refer to the editions in `docs/references.bib`.
   [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
   [`inexactNewton_isLittleO`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_isLittleO),
   [`inexactNewton_quadratic`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_quadratic).
-- **Dropping a constraint in the active-set method** (Nocedal–Wright, Theorems 16.5, 16.6): NW conclude
-  `a_jᵀ p > 0` and descent for the solution `p` of (16.43) only if `p` satisfies the second-order sufficient
-  conditions, and use them only to get `pᵀ G p > 0`. Any solution `p` of (16.43) works: by linear independence of the
-  working normals and `λ̂ j < 0`, `0` does not solve (16.43), so the model value `-pᵀ G p / 2` of `p` is negative,
-  and (16.46) gives `a_jᵀ p > 0`. Likewise strict descent along a solution of (16.39) (Theorem 16.6) needs only that
-  `0` does not solve (16.39), not `p ≠ 0` with the second-order conditions. And the absence of infinite runs without
-  zero steps (NW's finite-termination argument for strictly convex QPs) needs only symmetric `G`: no positive
-  definiteness and no linear independence of the working normals.
+- **Dropping a constraint in the active-set method** (Nocedal–Wright, Theorem 16.5): NW conclude `a_jᵀ p > 0` and
+  descent for the solution `p` of (16.43) only if `p` satisfies the second-order sufficient conditions, and use them
+  only to get `pᵀ G p > 0`. Any solution `p` of (16.43) works: by linear independence of the working normals and
+  `λ̂ j < 0`, `0` does not solve (16.43), so the model value `-pᵀ G p / 2` of `p` is negative, and (16.46) gives
+  `a_jᵀ p > 0`. Along a solution of (16.39) that `0` does not solve, `q` decreases strictly on the whole step interval
+  `[0, 1]` (Theorem 16.6 states descent for small steps). And for the method with the test "`0` solves (16.39)" (which
+  coincides with NW's test "`p k = 0`" for positive definite `G`), there is no infinite run without zero steps for every
+  symmetric `G`: no global positive (semi)definiteness and no linear independence of the working normals is needed
+  (every step needs a solution of (16.39), so `G` is positive semidefinite on the working null spaces met). NW's
+  finite-termination argument assumes a strictly convex QP. With NW's literal test the claim fails for positive
+  semidefinite `G` (`G = 0`, `c = 0`, no constraints: `p k = 1`, `α k = 1` forever).
   Lean: [`inner_pos_of_isEQPSolution_erase`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.inner_pos_of_isEQPSolution_erase),
   [`IsEQPSolution.strictAntiOn`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.IsEQPSolution.strictAntiOn),
   [`not_exists_isActiveSetStep_seq`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.not_exists_isActiveSetStep_seq).
