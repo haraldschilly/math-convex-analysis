@@ -375,3 +375,14 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`inner_pos_of_isEQPSolution_erase`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.inner_pos_of_isEQPSolution_erase),
   [`IsEQPSolution.strictAntiOn`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.IsEQPSolution.strictAntiOn),
   [`not_exists_isActiveSetStep_seq`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.not_exists_isActiveSetStep_seq).
+- **Primal–dual path-following methods for linear programming** (Nocedal–Wright, Chapter 14): NW assume
+  throughout that `A` has full row rank (14.1). The analysis of the feasible methods does not need it: the step
+  equations (14.16) are solvable at every triple with `x, s > 0` and unique in `(Δx, Δs)`, so Algorithm 14.2,
+  Lemma 14.2 and Theorems 14.3, 14.4 hold for every `A`, and so do existence of the central path for every
+  `τ > 0` iff `F°` is nonempty and its uniqueness in `(x, s)`. Full row rank is needed exactly for the uniqueness
+  of `λ`, equivalently for the nonsingularity of the matrix of (14.10) (NW, Exercise 14.8).
+  Lean: [`exists_isPrimalDualDirection`](ConvexAnalysis/InteriorPointLP.lean#ConvexAnalysis.exists_isPrimalDualDirection),
+  [`existsUnique_lpNewton_iff`](ConvexAnalysis/InteriorPointLP.lean#ConvexAnalysis.existsUnique_lpNewton_iff),
+  [`longStep_dualityMeasure_le`](ConvexAnalysis/InteriorPointLP.lean#ConvexAnalysis.longStep_dualityMeasure_le),
+  [`exists_isCentralPathPoint_iff`](ConvexAnalysis/InteriorPointLP.lean#ConvexAnalysis.exists_isCentralPathPoint_iff),
+  [`IsCentralPathPoint.fst_eq_and_snd_snd_eq`](ConvexAnalysis/InteriorPointLP.lean#ConvexAnalysis.IsCentralPathPoint.fst_eq_and_snd_snd_eq).

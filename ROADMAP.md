@@ -2884,6 +2884,49 @@ Linear and quadratic programming (Nocedal–Wright):
   their polynomial complexity [NW, Chapter 14]; interior-point methods for convex QP [NW, Section 16.6] (the duality
   gap lemma `quadraticModel_sub_le_sum_mul` of `QuadraticProgramming.lean` is there for it); then barrier methods
   for nonlinear programs [NW, Chapter 19]
+  - T1 done in `InteriorPointLP.lean` (LP, [NW, Sections 14.1, 14.3]), in the matrix form of
+    `LinearProgramming.lean`: triples `LPTriple m n = (n → ℝ) × (m → ℝ) × (n → ℝ)` with dual feasibility
+    `λ ᵥ* A + s = c`, the duality measure `dualityMeasure x s = xᵀ s / n` (14.6), the feasible and strictly
+    feasible sets `lpPrimalDualSet`, `lpStrictPrimalDualSet` (14.12), the neighborhoods `lpTwoNormNbhd` (N₂(θ),
+    14.17) and `lpWideNbhd` (N₋∞(γ), 14.18). Basics: the gap `c ⬝ᵥ x - b ⬝ᵥ λ = xᵀ s = n μ` and the bounds on the
+    primal and dual suboptimality (`lp_gap_eq_card_mul_dualityMeasure`, `lp_le_add_card_mul_dualityMeasure`,
+    `lp_isMinOn_and_isMaxOn_of_dualityMeasure_eq_zero`). The step equations (14.16) with zero residuals as
+    `IsPrimalDualDirection A σ p d`: `Δxᵀ Δs = 0` (14.23), feasibility of `p + α d`, `μ(α) = (1 - α (1 - σ)) μ`;
+    solvability at every triple with `x, s > 0` for every `A`, uniqueness in `(Δx, Δs)` for every `A` and in `Δλ`
+    under full row rank (`A.rank = card m`); nonsingularity of (14.10) iff full row rank (`existsUnique_lpNewton`,
+    `existsUnique_lpNewton_iff`, Exercise 14.8). Lemma 14.1 (`sqrt_sum_mul_sq_le`), Lemma 14.2 (and a sharper
+    form with `1 - 2σ + σ²/γ`). Algorithm 14.2 as two step relations: `IsLongStep` (any `σ ∈ [σmin, σmax]`, any
+    solution of (14.16), any `α ∈ [ᾱ, 1]` with ᾱ NW's bound (14.27) that keeps the triple in N₋∞(γ)) and the
+    literal rule `IsLongStepMax` (the largest `α ∈ [0, 1]`), whose steps exist (`exists_isLongStepMax`,
+    `exists_seq_isLongStepMax`) and are `IsLongStep` steps; (14.26) with the strict positivity NW leave to the
+    reader (`add_smul_mem_lpWideNbhd`). Theorem 14.3 (`IsLongStep.dualityMeasure_le`, NW's `δ` as
+    `longStepDelta`, for `γ ∈ [0, 1]`, `σmax ≤ 1`), `μ k ≤ (1 - δ/n)ᵏ μ 0`, Theorem 14.4
+    (`longStep_dualityMeasure_le`, `k ≥ (n / δ) log (1/ε)` for `γ ∈ (0, 1)`, `0 < σmin ≤ σmax < 1`), `μ k → 0`,
+    the gap and the primal and dual suboptimality at most `n μ 0 (1 - δ/n)ᵏ` (`longStep_value_le`), cluster points
+    are primal–dual solutions (`longStep_isMinOn_of_mapClusterPt`). The central path `IsCentralPathPoint` (14.13):
+    exists for `τ > 0` iff `F°` is nonempty (`exists_isCentralPathPoint_iff`, by minimizing the log barrier
+    `lpBarrier` (14.14) on a compact slice), unique in `(x, s)`, and unique under full row rank; equivalent to
+    the barrier problem (`isMinOn_lpBarrier_iff`); Exercises 14.2 (ii) and 14.5. The short-step method
+    `IsShortStep` (unit steps in N₂(θ)): steps stay in N₂(θ) under `2^(-3/2) (θ² + n (1 - σ)²) ≤ σ θ (1 - θ)`,
+    `μ k = σᵏ μ 0`, and with `θ = 2/5`, `σ = 1 - 2/(5 √n)` the bound `μ k ≤ ε μ 0` for
+    `k ≥ (5 √n / 2) log (1/ε)` (`shortStep_dualityMeasure_le`; NW state the order `√n log 1/ε` without proof, the
+    proof here is from Lemma 14.1). NW's statements were checked: Lemmas 14.1, 14.2, (14.26), (14.27), `δ` of
+    Theorem 14.3 and Theorem 14.4 are correct as stated. Finding (in `FINDINGS.md`, weaker hypotheses): the
+    feasible path-following analysis and the central path need no full row rank, which matters only for the
+    uniqueness of `λ`. Witnesses in `verify/NonVacuity.lean` on `min x₁ + 2 x₂` s.t. `x₁ + x₂ = 1`: the central
+    point `((2/3, 1/3), 0, (1, 2))`, an explicit step of Algorithm 14.2 (`σ = 1/2`, direction checked, unit step
+    maximal) with Theorem 14.3 and Lemma 14.2, Theorem 14.4 and optimal cluster points on a run, the short-step
+    run, the central path under full row rank, and an optimal triple with `μ = 0`. Not done: Mehrotra's
+    predictor–corrector (Algorithm 14.3, no convergence theorem in NW), infeasible methods and starting points,
+    the practical details of Section 14.2 (step lengths, normal equations and other linear algebra), the
+    Mizuno–Todd–Ye predictor–corrector and potential-reduction methods (14.46), and existence of cluster points
+    (the iterates are bounded, a standard consequence of `F° ≠ ∅` and `μ k ≤ μ 0`, not formalized). Mathlib has no interior-point methods,
+    central paths or barrier methods, and no open pull request covers them (searched 2026-12-04 for interior
+    point, interior-point, central path, barrier, barrier method, log barrier, logarithmic barrier, path
+    following, duality gap, primal-dual, centering, linear programming; closed LP pull requests only). optlib has
+    none; ReasBook (branch v4.30.0) has self-concordant barriers (Nesterov, Chapter 5) and, from Sun–Yuan,
+    Section 9.7, the central path for injective `Aᵀ` by the same barrier argument and the framework of their
+    Algorithm 9.7.1 without convergence theorems; nothing is adapted.
 
 Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,

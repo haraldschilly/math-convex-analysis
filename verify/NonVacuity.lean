@@ -173,7 +173,12 @@ and anchor `2`; `tendsto_prox_inter_fixedPoints_of_eq_smul_add` on `D = [0, 2]` 
 the step `γ = 2 / L`, zeros `[0, 1/2]`; `haugazeau_forwardBackward_tendsto` for `⟪e₀, x⟫²` on `ℝ²`
 with the step `γ = 2 / L`, minimizers a line),
 `Hemicontinuity` (`IsLocallyBoundedClosedGraph.image2`), `InfimalConvolution`
-(`fenchelConjugate_infimalConvolution`), `IterateConvergence`
+(`fenchelConjugate_infimalConvolution`), `InteriorPointLP` (on `min x₁ + 2 x₂` s.t.
+`x₁ + x₂ = 1`, `x ≥ 0`: the central point `((2/3, 1/3), 0, (1, 2))`, a step of Algorithm 14.2
+with `γ = σ = 1/2` and unit step, `IsLongStep.dualityMeasure_le`,
+`longStep_dualityMeasure_le` and `longStep_isMinOn_of_mapClusterPt` on a run from
+`exists_seq_isLongStepMax`, `shortStep_dualityMeasure_le` on a run from `exists_seq_isShortStep`,
+`existsUnique_isCentralPathPoint`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -9621,5 +9626,158 @@ example : IsActiveSetState ({0} : Set (Fin 5)) qpA qpB (!₂[7 / 5, 17 / 10], {0
     hmin, IsLocalMinOn.exists_isQPKKTPoint qpG_isSymmetric hmin.isLocalMinOn hs.mem_qpFeasibleSet⟩
 
 end ActiveSetMethod
+
+/-! ### `InteriorPointLP` -/
+
+section InteriorPointLP
+
+open Matrix
+
+/-- The constraint `x₁ + x₂ = 1` of the program `min x₁ + 2 x₂` s.t. `x₁ + x₂ = 1`, `x ≥ 0`. -/
+def ipA : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
+
+/-- The right-hand side `1`. -/
+def ipb : Fin 1 → ℝ := ![1]
+
+/-- The objective `x₁ + 2 x₂`. -/
+def ipc : Fin 2 → ℝ := ![1, 2]
+
+theorem ipA_mulVec (v : Fin 2 → ℝ) : ipA *ᵥ v = ![v 0 + v 1] := by
+  ext i; fin_cases i; simp [ipA, mulVec, dotProduct, Fin.sum_univ_two]
+
+theorem vecMul_ipA (y : Fin 1 → ℝ) : y ᵥ* ipA = ![y 0, y 0] := by
+  ext j; fin_cases j <;> simp [ipA, vecMul, dotProduct]
+
+theorem ipA_rank : ipA.rank = Fintype.card (Fin 1) := by
+  refine IsLPBasis.rank_eq (B := {0}) ⟨rfl, (linearIndepOn_col_iff ipA).2 fun v hv hAv ↦ ?_⟩
+  have h1 := hv 1 (by decide)
+  have h0 := congrFun hAv 0
+  simp [ipA_mulVec, h1] at h0
+  ext j; fin_cases j <;> simp [h0, h1]
+
+/-- The point `((2/3, 1/3), 0, (1, 2))` of the central path, with `τ = 2/3`. -/
+def ipCentral : LPTriple (Fin 1) (Fin 2) := (![2 / 3, 1 / 3], ![0], ![1, 2])
+
+/-- The search direction at `ipCentral` with `σ = 1/2`. -/
+def ipDir : LPTriple (Fin 1) (Fin 2) := (![1 / 15, -1 / 15], ![3 / 5], ![-3 / 5, -3 / 5])
+
+/-- The next iterate of Algorithm 14.2, with the unit step. -/
+def ipNext : LPTriple (Fin 1) (Fin 2) := (![11 / 15, 4 / 15], ![3 / 5], ![2 / 5, 7 / 5])
+
+theorem ip_dualityMeasure_central : dualityMeasure ipCentral.1 ipCentral.2.2 = 2 / 3 := by
+  simp [dualityMeasure, ipCentral, dotProduct, Fin.sum_univ_two]; norm_num
+
+theorem ip_dualityMeasure_next : dualityMeasure ipNext.1 ipNext.2.2 = 1 / 3 := by
+  simp [dualityMeasure, ipNext, dotProduct, Fin.sum_univ_two]; norm_num
+
+theorem ip_isCentralPathPoint : IsCentralPathPoint ipA ipb ipc (2 / 3) ipCentral := by
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [ipCentral, vecMul_ipA, ipc]
+  · ext i; fin_cases i; simp [ipCentral, ipA_mulVec, ipb]; norm_num
+  all_goals fin_cases i <;> norm_num [ipCentral]
+
+theorem ip_isPrimalDualDirection : IsPrimalDualDirection ipA (1 / 2) ipCentral ipDir := by
+  refine ⟨?_, ?_, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [ipDir, vecMul_ipA] <;> norm_num
+  · ext i; fin_cases i; simp [ipDir, ipA_mulVec]; norm_num
+  · rw [ip_dualityMeasure_central]
+    fin_cases i <;> simp [ipCentral, ipDir] <;> norm_num
+
+theorem ip_add_dir : ipCentral + (1 : ℝ) • ipDir = ipNext := by
+  simp only [one_smul, ipCentral, ipDir, ipNext, Prod.mk_add_mk]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> ext i <;> fin_cases i <;> simp <;> norm_num
+
+theorem ip_next_mem : ipNext ∈ lpWideNbhd ipA ipb ipc (1 / 2) := by
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [ipNext, vecMul_ipA, ipc] <;> norm_num
+  · ext i; fin_cases i; simp [ipNext, ipA_mulVec, ipb]; norm_num
+  · fin_cases i <;> norm_num [ipNext]
+  · fin_cases i <;> norm_num [ipNext]
+  · rw [ip_dualityMeasure_next]
+    fin_cases i <;> simp [ipNext] <;> norm_num
+
+/-- One step of [NW, Algorithm 14.2][NW] with `γ = 1/2`, `σ = 1/2`, unit step length, and
+Theorem 14.3 and Lemma 14.2 for it. -/
+example : IsLongStepMax ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) ipCentral ipNext ∧
+    dualityMeasure ipNext.1 ipNext.2.2 ≤
+      (1 - longStepDelta (1 / 2) (1 / 2) (1 / 2) / 2) * (2 / 3) ∧
+    √(∑ i, (ipDir.1 i * ipDir.2.2 i) ^ 2) ≤
+      √2 / 4 * ((1 + 1 / (1 / 2)) * (2 * (2 / 3))) := by
+  have hc := (ip_isCentralPathPoint.mem_lpWideNbhd (γ := 1 / 2) (by norm_num))
+  have hstep : IsLongStepMax ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) ipCentral ipNext :=
+    ⟨1 / 2, ⟨le_rfl, le_rfl⟩, ipDir, ip_isPrimalDualDirection, 1,
+      ⟨⟨⟨zero_le_one, le_rfl⟩, by rw [ip_add_dir]; exact ip_next_mem⟩, fun α hα ↦ hα.1.2⟩,
+      ip_add_dir.symm.trans (by rw [one_smul])⟩
+  refine ⟨hstep, ?_, ?_⟩
+  · have := (hstep.isLongStep hc (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num)).dualityMeasure_le (lpStrictPrimalDualSet_subset hc.1) (by norm_num)
+      (by norm_num) (by norm_num)
+    simpa [ip_dualityMeasure_central] using this
+  · have := ip_isPrimalDualDirection.sqrt_sum_mul_sq_le_of_mem_lpWideNbhd hc (by norm_num)
+      (by norm_num) (by norm_num)
+    simpa [ip_dualityMeasure_central] using this
+
+/-- [NW, Theorem 14.4][NW] on a run of Algorithm 14.2 from the central point, with
+`γ = σmin = σmax = 1/2`; its cluster points are solutions. -/
+example : ∃ p : ℕ → LPTriple (Fin 1) (Fin 2), p 0 = ipCentral ∧
+    (∀ k, IsLongStepMax ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) (p k) (p (k + 1))) ∧
+    (∀ k : ℕ, 2 / longStepDelta (1 / 2) (1 / 2) (1 / 2) * Real.log (1 / (1 / 10)) ≤ k →
+      dualityMeasure (p k).1 (p k).2.2 ≤ 1 / 10 * (2 / 3)) ∧
+    ∀ p', MapClusterPt p' atTop p →
+      IsMinOn (fun x ↦ ipc ⬝ᵥ x) {x | 0 ≤ x ∧ ipA *ᵥ x = ipb} p'.1 := by
+  have hc := (ip_isCentralPathPoint.mem_lpWideNbhd (γ := 1 / 2) (by norm_num))
+  obtain ⟨p, hp0, hp⟩ := exists_seq_isLongStepMax (σmin := 1 / 2) (σmax := 1 / 2) hc
+    (by norm_num) (by norm_num) le_rfl (by norm_num)
+  have hp0' : p 0 ∈ lpWideNbhd ipA ipb ipc (1 / 2) := hp0 ▸ hc
+  have hrun : ∀ k, IsLongStep ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) (p k) (p (k + 1)) := by
+    intro k
+    have hk : p k ∈ lpWideNbhd ipA ipb ipc (1 / 2) := by
+      cases k with
+      | zero => exact hp0'
+      | succ k => exact (hp k).mem_lpWideNbhd
+    exact (hp k).isLongStep hk (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  refine ⟨p, hp0, hp, fun k hk ↦ ?_, fun p' hp' ↦ ?_⟩
+  · have := longStep_dualityMeasure_le hp0' hrun (by norm_num) (by norm_num) (by norm_num)
+      le_rfl (by norm_num) (ε := 1 / 10) (by norm_num) (k := k) (by simpa using hk)
+    rwa [hp0, ip_dualityMeasure_central] at this
+  · exact (longStep_isMinOn_of_mapClusterPt hp0' hrun (by norm_num) (by norm_num) (by norm_num)
+      le_rfl (by norm_num) hp').2.1
+
+/-- The short-step method from the central point with `θ = 2/5`, `σ = 1 - 2 / (5 √2)`. -/
+example : ∃ p : ℕ → LPTriple (Fin 1) (Fin 2), p 0 = ipCentral ∧
+    (∀ k, IsShortStep ipA (1 - 2 / (5 * √(Fintype.card (Fin 2)))) (p k) (p (k + 1))) ∧
+    ∀ k : ℕ, 5 * √(Fintype.card (Fin 2)) / 2 * Real.log (1 / (1 / 10)) ≤ k →
+      dualityMeasure (p k).1 (p k).2.2 ≤ 1 / 10 * (2 / 3) := by
+  have hc := ip_isCentralPathPoint.mem_lpTwoNormNbhd (θ := 2 / 5) (by norm_num)
+  obtain ⟨hσ, hσ1, hcond⟩ := shortStep_classical_cond (Fintype.card (Fin 2)) (by simp)
+  obtain ⟨p, hp0, hp⟩ := exists_seq_isShortStep hc (by norm_num) (by norm_num) (by linarith) hσ1
+    hcond
+  refine ⟨p, hp0, hp, fun k hk ↦ ?_⟩
+  have := shortStep_dualityMeasure_le (hp0 ▸ hc) hp (ε := 1 / 10) (by norm_num) hk
+  rwa [hp0, ip_dualityMeasure_central] at this
+
+/-- The central path: unique existence for `τ = 2/3` (full row rank), the barrier problem, and
+the nonsingular Newton matrix. -/
+example : (∃! p, IsCentralPathPoint ipA ipb ipc (2 / 3) p) ∧
+    IsMinOn (lpBarrier ipc (2 / 3)) {x | (∀ i, 0 < x i) ∧ ipA *ᵥ x = ipb} ipCentral.1 ∧
+    ∃! d : LPTriple (Fin 1) (Fin 2), d.2.1 ᵥ* ipA + d.2.2 = 0 ∧ ipA *ᵥ d.1 = 0 ∧
+      ∀ i, ipCentral.2.2 i * d.1 i + ipCentral.1 i * d.2.2 i = 1 :=
+  ⟨existsUnique_isCentralPathPoint ipA_rank ⟨_, ip_isCentralPathPoint.1⟩ (by norm_num),
+    ip_isCentralPathPoint.isMinOn_lpBarrier,
+    existsUnique_lpNewton ipA_rank ip_isCentralPathPoint.1.2.2.1
+      ip_isCentralPathPoint.1.2.2.2 0 0 fun _ ↦ 1⟩
+
+/-- A primal–dual optimal point: `μ = 0` at the feasible triple `((1, 0), 1, (0, 1))`. -/
+example : IsMinOn (fun x ↦ ipc ⬝ᵥ x) {x | 0 ≤ x ∧ ipA *ᵥ x = ipb} ![1, 0] := by
+  have hF : ((![1, 0], ![1], ![0, 1]) : LPTriple (Fin 1) (Fin 2)) ∈
+      lpPrimalDualSet ipA ipb ipc := by
+    refine ⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+    · ext j; fin_cases j <;> simp [vecMul_ipA, ipc]; norm_num
+    · ext i; fin_cases i; simp [ipA_mulVec, ipb]
+    all_goals fin_cases i <;> simp
+  exact (lp_isMinOn_and_isMaxOn_of_dualityMeasure_eq_zero hF
+    (by simp [dualityMeasure, dotProduct, Fin.sum_univ_two])).1
+
+end InteriorPointLP
 
 end NonVacuity
