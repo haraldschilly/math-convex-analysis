@@ -167,32 +167,50 @@ theorem fenchelConjugate_add_comp_le (A : H →L[ℝ] K) (hf : (effectiveDomain 
   rw [sub_add_cancel] at h
   exact h.trans (add_le_add le_rfl (fenchelConjugate_comp_adjoint_le g A w))
 
+/-- **From dual attainment to the conjugate of `f + g ∘ A`**: if the Fenchel–Rockafellar dual of
+the tilted problem `inf_x f x - ⟪x, u⟫ + g (A x)` attains the primal value, then some `w` has
+`(f + g ∘ A)* u = f* (u - A† w) + g* w`. This is the step from [BC, Theorem 15.23][BC] to
+[BC, Theorem 15.27][BC], shared by the continuity form
+(`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add`) and the form with the strong relative
+interior
+(`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior`).
+No convexity is needed. -/
+theorem exists_fenchelConjugate_add_comp_eq_add_of_exists_dual (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ effectiveDomain g) {u : H}
+    (h : ∃ w : K, -fenchelConjugate (fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)) ((A†) w) -
+      fenchelConjugate g (-w) = ⨅ x, (f x + ((⟪-u, x⟫_ℝ : ℝ) : EReal)) + g (A x)) :
+    ∃ w, fenchelConjugate (f + g ∘ A) u =
+      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
+  obtain ⟨w, hw⟩ := h
+  rw [fenchelConjugate_add_inner, sub_neg_eq_add] at hw
+  have hinf : ⨅ x, (f x + ((⟪-u, x⟫_ℝ : ℝ) : EReal)) + g (A x) =
+      ⨅ x, ((⟪-u, x⟫_ℝ : ℝ) : EReal) + (f + g ∘ A) x :=
+    iInf_congr fun x ↦ by
+      simp only [Pi.add_apply, Function.comp_apply]
+      abel
+  refine ⟨-w, ?_⟩
+  rw [fenchelConjugate_eq_neg_iInf, ← hinf, ← hw,
+    neg_neg_sub (bot_lt_fenchelConjugate hx₀ _).ne' (bot_lt_fenchelConjugate hAx₀ _).ne',
+    map_neg, sub_neg_eq_add, add_comm u]
+
 /-- **Conjugate of `f + g ∘ A`, with attainment** [BC, Theorem 15.27][BC] under the condition
 `cont g ∩ A (dom f) ≠ ∅` of [BC, Proposition 15.24 (vii)][BC]: for convex `f` and `g` with `g`
 bounded above near `A x₀` for some `x₀ ∈ dom f`, every `u` has some `w` with
 `(f + g ∘ A)* u = f* (u - A† w) + g* w`. [BC] assumes `f` and `g` proper and lower
-semicontinuous, which is not needed here. -/
+semicontinuous, which is not needed here; the form with the weaker qualification
+`0 ∈ sri (dom g - A (dom f))` for lower semicontinuous `f` and `g` is
+`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior`. -/
 theorem exists_fenchelConjugate_add_comp_eq_add (hf : ConvexFun f) (hg : ConvexFun g)
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
     (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (u : H) :
     ∃ w, fenchelConjugate (f + g ∘ A) u =
       fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
   have hAx₀ : A x₀ ∈ effectiveDomain g := hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)
-  -- the tilted function `F = f + ⟪-u, ·⟫`
-  set F : H → EReal := fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)
-  have hF : ConvexFun F := hf.add_of_bot_lt_right (by simpa using convexFun_inner_sub (-u) 0)
-    fun _ ↦ EReal.bot_lt_coe _
-  have hFx₀ : x₀ ∈ effectiveDomain F := EReal.add_lt_top hx₀.ne (EReal.coe_ne_top _)
-  obtain ⟨w, hw⟩ := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hF hg A hFx₀ hM
-  rw [fenchelConjugate_add_inner, sub_neg_eq_add] at hw
-  have hinf : ⨅ x, F x + g (A x) = ⨅ x, ((⟪-u, x⟫_ℝ : ℝ) : EReal) + (f + g ∘ A) x :=
-    iInf_congr fun x ↦ by
-      simp only [F, Pi.add_apply, Function.comp_apply]
-      abel
-  refine ⟨-w, ?_⟩
-  rw [fenchelConjugate_eq_neg_iInf, ← hinf, ← hw,
-    neg_neg_sub (bot_lt_fenchelConjugate hx₀ _).ne' (bot_lt_fenchelConjugate hAx₀ _).ne',
-    map_neg, sub_neg_eq_add, add_comm u]
+  have hF : ConvexFun fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal) :=
+    hf.add_of_bot_lt_right (by simpa using convexFun_inner_sub (-u) 0) fun _ ↦ EReal.bot_lt_coe _
+  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A hx₀ hAx₀
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hF hg A
+      (EReal.add_lt_top hx₀.ne (EReal.coe_ne_top _)) hM)
 
 /-- **Conjugate of `f + g ∘ A`** [BC, Theorem 15.27][BC] under the condition
 `cont g ∩ A (dom f) ≠ ∅` of [BC, Proposition 15.24 (vii)][BC]:
