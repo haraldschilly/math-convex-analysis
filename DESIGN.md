@@ -115,6 +115,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Recession cones are sets, `recessionCone C = {d | ∀ x ∈ C, x + d ∈ C}` as in [BC], equal to Mathlib's
   `asymptoticCone` for nonempty closed convex sets; recession functions use [BC]'s formula
   `⨆ x ∈ dom f, f (x + d) - f x`.
+- Generalized interiors are sets as in [BC, Definition 6.9], built on `conicalHull D = ⋃ t > 0, t • D`: `core`,
+  `strongRelativeInterior`, `algebraicRelativeInterior` (BC's `ri`; the name keeps it apart from Rockafellar's
+  topological relative interior, which is Mathlib's `intrinsicInterior` and agrees with it in finite dimension) and
+  `quasiRelativeInterior`. Qualification conditions are written `0 ∈ strongRelativeInterior (D - L '' C)`, in
+  finite dimension with `intrinsicInterior`.
 - Uniform and strong convexity of `f : E → EReal` are stated like `ConvexFun`, with real upper bounds in place of
   values (`UniformConvexFun φ f`, `StrongConvexFun m f` with Mathlib's modulus `m / 2 * r ^ 2`); quasiconvexity is
   Mathlib's `QuasiconvexOn ℝ univ f`, which works for `EReal` values.

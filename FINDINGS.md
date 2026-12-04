@@ -31,6 +31,17 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
   A note is planned.
+- **Bauschke–Combettes, Proposition 6.19 (iv)** (`D = L(C)` and `span D` closed imply `0 ∈ sri (D − L(C))`): the
+  proof uses `span (D − D) = span D`, which fails unless `0` lies in the affine hull of `D`. For a discontinuous linear
+  functional `φ` (one exists on every infinite-dimensional normed space), the hyperplane `D = {φ = 1}` is convex and
+  nonempty with `span D = H`, but `D − D = ker φ` is a dense proper subspace, so `0 ∉ sri (D − D)`. The statement
+  holds if `span (D − D)` is closed and `C ≠ ∅` (for `C = ∅` it fails trivially); in finite dimension nothing changes.
+  In (ii) (b) and (c) the subspace of finite codimension must be closed, as in Fact 2.28 which the proof cites:
+  `ker φ` has codimension one and `0 ∉ sri (ker φ)`.
+  Lean: [`zero_notMem_strongRelativeInterior_sub_of_not_continuous`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous),
+  [`zero_notMem_strongRelativeInterior_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_ker),
+  [`exists_not_continuous_of_linearIndependent`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.exists_not_continuous_of_linearIndependent),
+  [`zero_mem_strongRelativeInterior_image_sub_image`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_image_sub_image).
 - **Nocedal–Wright, Theorem 3.6**, at `c₁ = 1/2`: the unit step need not eventually satisfy the sufficient decrease
   condition. For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`,
   `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the
@@ -328,6 +339,11 @@ numbers refer to the editions in `docs/references.bib`.
 - **Coercive variational inequalities**: boundedness of `{x ∈ K | ⟪F x, x - x₀⟫ < 0}` suffices, weaker than the
   coercivity of Granas–Dugundji.
   Lean: [`exists_isVISolution_of_continuousOn_of_coercive`](ConvexAnalysis/VariationalInequality.lean#ConvexAnalysis.exists_isVISolution_of_continuousOn_of_coercive).
+- **Rockafellar's sum theorem under `0 ∈ sri (dom A − dom B)`** (Bauschke–Combettes, Corollary 25.5 (v)) without
+  convexity of the domains; Proposition 15.5 (iv) (`cont f ∩ dom g ≠ ∅` implies `0 ∈ sri (dom f − dom g)`) for any
+  `f`, `g`, not only in `Γ₀`.
+  Lean: [`IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior`](ConvexAnalysis/MonotoneSum.lean#ConvexAnalysis.IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior),
+  [`zero_mem_strongRelativeInterior_effectiveDomain_sub_of_continuousAt`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_effectiveDomain_sub_of_continuousAt).
 - **Uniqueness of the antiderivative** of a subdifferential (Bauschke–Combettes, Proposition 22.19): `∂f ⊆ ∂g`
   suffices instead of `∂f = ∂g`, as in Rockafellar's proof of Theorem 24.9 on `ℝⁿ`.
   Lean: [`ConvexFun.exists_eq_add_const_of_subdifferential_subset`](ConvexAnalysis/CyclicMonotone.lean#ConvexAnalysis.ConvexFun.exists_eq_add_const_of_subdifferential_subset).

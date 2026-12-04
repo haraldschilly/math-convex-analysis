@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.GeneralizedInteriors
 public import ConvexAnalysis.IterateConvergence
 public import ConvexAnalysis.Yosida
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
@@ -30,8 +31,11 @@ subdifferentials, and the Brézis–Haraux theorem on the range of a sum.
 
 * `ConvexAnalysis.IsMaximalMonotone.add_of_submodule`: **Rockafellar's sum theorem**
   ([BC, Corollary 25.4][BC]): if `A` and `B` are maximal monotone and `cone (dom A - dom B)` is a
-  closed linear subspace, then `A + B` is maximal monotone. `ConvexAnalysis.IsMaximalMonotone.add`
-  is the case `cone (dom A - dom B) = H`, with the special cases `0 ∈ int (dom A - dom B)`
+  closed linear subspace, then `A + B` is maximal monotone; in the notation of
+  `ConvexAnalysis.GeneralizedInteriors`, `0 ∈ sri (dom A - dom B)`
+  (`ConvexAnalysis.IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior`,
+  [BC, Corollary 25.5 (v)][BC]). `ConvexAnalysis.IsMaximalMonotone.add` is the case
+  `cone (dom A - dom B) = H`, with the special cases `0 ∈ int (dom A - dom B)`
   (`ConvexAnalysis.IsMaximalMonotone.add_of_zero_mem_interior`), `dom A ∩ int dom B ≠ ∅`
   (`ConvexAnalysis.IsMaximalMonotone.add_of_mem_interior`) and `dom B = H`
   (`ConvexAnalysis.IsMaximalMonotone.add_of_forall_nonempty`) of
@@ -221,8 +225,9 @@ variable [CompleteSpace H]
 /-- **Rockafellar's sum theorem** in the form of [BC, Corollary 25.4][BC]: if `A` and `B` are
 maximal monotone and `cone (dom A - dom B)` is a closed linear subspace `V` (that is,
 `dom A - dom B ⊆ V` and every ray from `0` in `V` meets `dom A - dom B`), then `A + B` is maximal
-monotone. [BC] writes the condition as `cone (dom A - dom B) = cl span (dom A - dom B)`. For
-convex domains it is `0 ∈ sri (dom A - dom B)`, [BC, Corollary 25.5 (v)][BC]. The case `V = H` is
+monotone. [BC] writes the condition as `cone (dom A - dom B) = cl span (dom A - dom B)`, that is
+`0 ∈ sri (dom A - dom B)` ([BC, Corollary 25.5 (v)][BC],
+`ConvexAnalysis.IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior`). The case `V = H` is
 `ConvexAnalysis.IsMaximalMonotone.add`.
 
 The proof is not the one of [BC] (Fitzpatrick functions and the Attouch–Brézis theorem). It
@@ -380,6 +385,18 @@ theorem IsMaximalMonotone.add (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone
     (hD : ∀ z, ∃ t : ℝ, 0 < t ∧ t • z ∈ {x | (A x).Nonempty} - {x | (B x).Nonempty}) :
     IsMaximalMonotone fun x ↦ A x + B x :=
   hA.add_of_submodule hB ⊤ (by simp) (by simp) fun z _ ↦ hD z
+
+/-- **Rockafellar's sum theorem** under `0 ∈ sri (dom A - dom B)` [BC, Corollary 25.5 (v)][BC]:
+the sum of two maximal monotone operators `A` and `B` is maximal monotone if the conical hull of
+`dom A - dom B` is the closure of its span. [BC] assumes the domains to be convex as well; the
+proof (`ConvexAnalysis.IsMaximalMonotone.add_of_submodule`) does not need it. The sufficient
+conditions of [BC, Proposition 6.19][BC] are in `ConvexAnalysis.GeneralizedInteriors`. -/
+theorem IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior (hA : IsMaximalMonotone A)
+    (hB : IsMaximalMonotone B)
+    (h0 : (0 : H) ∈ strongRelativeInterior ({x | (A x).Nonempty} - {x | (B x).Nonempty})) :
+    IsMaximalMonotone fun x ↦ A x + B x := by
+  obtain ⟨V, hV, hDV, hD⟩ := zero_mem_strongRelativeInterior_iff_exists_submodule.1 h0
+  exact hA.add_of_submodule hB V hV hDV hD
 
 /-- **Rockafellar's sum theorem** under `0 ∈ int (dom A - dom B)`
 [BC, Corollary 25.5 (iii)][BC]: the sum of two maximal monotone operators `A` and `B` is maximal

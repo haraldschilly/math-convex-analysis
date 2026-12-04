@@ -2597,6 +2597,18 @@ example := IsMaximalMonotone.add ι01_maximalMonotone
   fun z ↦ ⟨1, one_pos, 0, ⟨0, ι01_hasSubgradientAt⟩, -z,
     ⟨_, hasSubgradientAt_coe_of_hasGradientAt sq_convex (sq_hasGradientAt _)⟩, by simp⟩
 
+/-- Rockafellar's sum theorem for `∂ι_[0,1] + ∂(x²)` under `0 ∈ sri (dom A - dom B)`. -/
+example := IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior ι01_maximalMonotone
+  ((convexFun_coe_iff.2 sq_convex).isMaximalMonotone_subdifferential
+    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩) <| by
+  have h : {x | (subdifferential ι01 x).Nonempty} -
+      {x | (subdifferential (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) x).Nonempty} = univ :=
+    eq_univ_of_forall fun z ↦ ⟨0, ⟨0, ι01_hasSubgradientAt⟩, -z,
+      ⟨_, hasSubgradientAt_coe_of_hasGradientAt sq_convex (sq_hasGradientAt _)⟩, by simp⟩
+  rw [h]
+  exact zero_mem_strongRelativeInterior_of_mem_interior (by simp)
+
 /-- The gradient of the Moreau envelope of `ι_[0,1]` is `1`-Lipschitz. -/
 example := ι01_convex.lipschitzWith_gradient_moreauEnvelope ι01_lsc ι01_proper one_pos
 
@@ -11112,5 +11124,117 @@ example (b : Fin 3 → ℝ) : gaussInv (ilsT.map .pure) (fun k ↦ .pure (b k)) 
   exact ((isMMatrix_map_pure_iff.2 hT).isHMatrix.hasTriangularDecomp.gaussInv_map_pure b).2
 
 end IntervalGaussElimination
+
+section GeneralizedInteriors
+
+/-! [BC, Section 6.2], [R, Section 6]: generalized interiors of the segment
+`seg = [0, 1] × {0}` in `ℝ × ℝ`, of intervals, and of hyperplanes of discontinuous functionals
+on `ℓ²`. -/
+
+/-- The segment `[0, 1] × {0}` in the plane. -/
+def seg : Set (ℝ × ℝ) := Icc 0 1 ×ˢ {0}
+
+theorem seg_convex : Convex ℝ seg := (convex_Icc 0 1).prod (convex_singleton 0)
+
+/-- No point `p` with `p + t • (0, 1) ∈ C` for some `t > 0` lies in a subset of the axis. -/
+theorem notMem_core_of_subset_axis {C : Set (ℝ × ℝ)} (hC : ∀ p ∈ C, p.2 = 0) (p : ℝ × ℝ) :
+    p ∉ core C := fun hp ↦ by
+  obtain ⟨hpC, h⟩ := mem_core_iff.1 hp
+  obtain ⟨t, ht, hm⟩ := h (0, 1)
+  have h1 := hC _ hm
+  have h2 := hC _ hpC
+  simp [h2] at h1
+  exact ht.ne' h1
+
+/-- The prolongation criterion [R, Theorem 6.4] on the segment: `(1/2, 0) ∈ ri seg`. -/
+theorem half_mem_intrinsicInterior_seg : ((1 / 2 : ℝ), (0 : ℝ)) ∈ intrinsicInterior ℝ seg := by
+  rw [Convex.mem_intrinsicInterior_iff seg_convex]
+  refine ⟨⟨⟨by norm_num, by norm_num⟩, rfl⟩, fun x ⟨⟨hx0, hx1⟩, hx2⟩ ↦ ⟨1 / 2, by norm_num, ?_⟩⟩
+  simp only [mem_singleton_iff] at hx2
+  refine ⟨⟨?_, ?_⟩, ?_⟩ <;> simp [hx2] <;> linarith
+
+/-- The segment has empty interior but nonempty relative interior; its points `(1/2, 0)` lie in
+the strong relative interior, the relative interior and the quasirelative interior of [BC], but
+no point lies in its core. -/
+example : interior seg = ∅ ∧ ((1 / 2 : ℝ), (0 : ℝ)) ∈ strongRelativeInterior seg ∧
+    ((1 / 2 : ℝ), (0 : ℝ)) ∈ algebraicRelativeInterior seg ∧
+    ((1 / 2 : ℝ), (0 : ℝ)) ∈ quasiRelativeInterior seg ∧ core seg = ∅ := by
+  have hcore : core seg = ∅ :=
+    eq_empty_of_forall_notMem (notMem_core_of_subset_axis fun p hp ↦ hp.2)
+  refine ⟨eq_empty_of_subset_empty (hcore ▸ interior_subset_core), ?_, ?_, ?_, hcore⟩
+  · rw [Convex.strongRelativeInterior_eq_intrinsicInterior seg_convex]
+    exact half_mem_intrinsicInterior_seg
+  · rw [Convex.algebraicRelativeInterior_eq_intrinsicInterior seg_convex]
+    exact half_mem_intrinsicInterior_seg
+  · rw [Convex.quasiRelativeInterior_eq_intrinsicInterior seg_convex]
+    exact half_mem_intrinsicInterior_seg
+
+/-- [BC, Remark 15.6]: for `dom f = dom g = [0, 1] × {0}`, `0 ∈ sri (dom f - dom g)` by
+[BC, Proposition 6.19 (viii)], while `0 ∉ core (dom f - dom g)`. -/
+example : (0 : ℝ × ℝ) ∈ strongRelativeInterior (seg - seg) ∧ (0 : ℝ × ℝ) ∉ core (seg - seg) := by
+  refine ⟨?_, notMem_core_of_subset_axis (fun p hp ↦ ?_) 0⟩
+  · have := zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior
+      (ContinuousLinearMap.id ℝ (ℝ × ℝ)) seg_convex seg_convex
+      ⟨_, half_mem_intrinsicInterior_seg, by simpa using half_mem_intrinsicInterior_seg⟩
+    simpa using this
+  · obtain ⟨a, ⟨-, ha⟩, b, ⟨-, hb⟩, rfl⟩ := hp
+    simp only [mem_singleton_iff] at ha hb
+    simp [ha, hb]
+
+/-- [BC, Remark 15.6]: for `dom f = ℝ × {0}` and `dom g = {0} × ℝ`, both with empty interior,
+`dom f - dom g` is the plane, so `0 ∈ sri (dom f - dom g)` by [BC, Proposition 6.19 (vi)]. -/
+example :
+    (0 : ℝ × ℝ) ∈ strongRelativeInterior ((univ : Set ℝ) ×ˢ {(0 : ℝ)} - {(0 : ℝ)} ×ˢ univ) := by
+  have : (univ : Set ℝ) ×ˢ {(0 : ℝ)} - {(0 : ℝ)} ×ˢ univ = univ :=
+    eq_univ_of_forall fun p ↦ ⟨(p.1, 0), by simp, (0, -p.2), by simp, by ext <;> simp⟩
+  rw [this]
+  exact zero_mem_strongRelativeInterior_of_mem_interior (by simp)
+
+/-- [BC, Proposition 6.19 (vii)]: `1 ∈ [0, 1]` lies in the interior of `[1/2, 2]`, so
+`0 ∈ sri ([0, 1] - [1/2, 2])`. -/
+example : (0 : ℝ) ∈ strongRelativeInterior (Icc (0 : ℝ) 1 - Icc (1 / 2) 2) := by
+  have := zero_mem_strongRelativeInterior_sub_image_of_mem_interior_image (D := Icc (0 : ℝ) 1)
+    (C := Icc (1 / 2 : ℝ) 2) (ContinuousLinearMap.id ℝ ℝ)
+    ⟨1, ⟨by norm_num, by norm_num⟩, by simp; norm_num⟩
+  simpa using this
+
+/-- [BC, Example 6.11 (ii)]: the axis `ℝ × {0}`, a proper closed subspace, has empty core and is
+its own strong relative interior. -/
+example : core (LinearMap.ker (LinearMap.snd ℝ ℝ ℝ) : Set (ℝ × ℝ)) = ∅ ∧
+    strongRelativeInterior (LinearMap.ker (LinearMap.snd ℝ ℝ ℝ) : Set (ℝ × ℝ)) =
+      LinearMap.ker (LinearMap.snd ℝ ℝ ℝ) :=
+  core_eq_empty_and_strongRelativeInterior_eq _
+    (Submodule.isClosed_of_finiteDimensional _)
+    fun h ↦ one_ne_zero (LinearMap.mem_ker.1
+      (h ▸ Submodule.mem_top : ((0 : ℝ), (1 : ℝ)) ∈ LinearMap.ker (LinearMap.snd ℝ ℝ ℝ)))
+
+/-- The conical hull of the segment contains `(5, 0)`. -/
+example : ((5 : ℝ), (0 : ℝ)) ∈ conicalHull seg :=
+  mem_conicalHull.2 ⟨1 / 5, by norm_num, by norm_num [seg]⟩
+
+/-- [R, Theorem 6.5]: `ri ([0, 2] ∩ [1, 3]) = ri [0, 2] ∩ ri [1, 3]`, as `3/2` lies in both. -/
+example : intrinsicInterior ℝ (Icc (0 : ℝ) 2 ∩ Icc 1 3) =
+    intrinsicInterior ℝ (Icc (0 : ℝ) 2) ∩ intrinsicInterior ℝ (Icc 1 3) :=
+  Convex.intrinsicInterior_inter (convex_Icc 0 2) (convex_Icc 1 3)
+    ⟨3 / 2, interior_subset_intrinsicInterior (by rw [interior_Icc]; norm_num),
+      interior_subset_intrinsicInterior (by rw [interior_Icc]; norm_num)⟩
+
+/-- [R, Theorem 6.7]: the preimage of `[0, 1]` under the first projection. -/
+example : intrinsicInterior ℝ (LinearMap.fst ℝ ℝ ℝ ⁻¹' Icc 0 1) =
+    LinearMap.fst ℝ ℝ ℝ ⁻¹' intrinsicInterior ℝ (Icc 0 1) :=
+  Convex.intrinsicInterior_preimage_linearMap (convex_Icc 0 1) _
+    ⟨(1 / 2, 0), interior_subset_intrinsicInterior (by rw [interior_Icc]; norm_num)⟩
+
+/-- [BC, Proposition 6.19 (iv)] fails as stated: on `ℓ²` there is a nonempty convex set `D`
+with `span D = ℓ²` and `0 ∉ sri (D - D)`; also a subspace of codimension one whose strong relative
+interior misses `0`. -/
+example : ∃ D : Set (lp (fun _ : ℕ ↦ ℝ) 2), Convex ℝ D ∧ D.Nonempty ∧
+    Submodule.span ℝ D = ⊤ ∧ (0 : lp (fun _ : ℕ ↦ ℝ) 2) ∉ strongRelativeInterior (D - D) := by
+  have ho := (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
+  obtain ⟨φ, hφ⟩ := exists_not_continuous_of_linearIndependent ho.linearIndependent
+    fun n ↦ (ho.1 n).le
+  exact ⟨_, zero_notMem_strongRelativeInterior_sub_of_not_continuous φ hφ⟩
+
+end GeneralizedInteriors
 
 end NonVacuity

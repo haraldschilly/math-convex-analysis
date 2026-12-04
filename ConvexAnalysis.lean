@@ -140,3 +140,5 @@ import ConvexAnalysis.IntervalLinearSystems
 import ConvexAnalysis.MMatrices
 import ConvexAnalysis.IntervalPreconditioning
 import ConvexAnalysis.IntervalGaussElimination
+import ConvexAnalysis.RelativeInterior
+import ConvexAnalysis.GeneralizedInteriors

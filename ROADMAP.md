@@ -3257,6 +3257,50 @@ Interval methods and qualification conditions:
     out above). Review (Gemini): still open (two runs failed on tool permissions; deferred for budget reasons).
 - [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
+  - V1 done in `RelativeInterior.lean` and `GeneralizedInteriors.lean` ([R, Section 6], [BC, Section 6.2]).
+    `RelativeInterior.lean` (finite-dimensional real normed spaces, Mathlib's `intrinsicInterior` as `ri`): the
+    prolongation criterion [R, Theorem 6.4] (`Convex.mem_intrinsicInterior_iff`, and Rockafellar's `μ > 1` form for
+    nonempty `C`), with the helpers `eventually_add_smul_mem_of_mem_intrinsicInterior` and
+    `exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior` in any real topological vector space; Theorem 6.1 with
+    the closure; Theorem 6.3 (`closure_intrinsicInterior`, `intrinsicInterior_closure`), Corollaries 6.3.1, 6.3.2;
+    Theorem 6.5 (`intrinsicInterior_iInter` for finite families, `closure_iInter_eq` for any family, the inclusion
+    `ri (⋂ Cᵢ) ⊆ ⋂ ri Cᵢ` in any topological vector space, and the two-set forms, [BC, Fact 6.14 (v)]); Theorem 6.6
+    (`intrinsicInterior_image_linearMap`, [BC, Corollary 6.15 (i)]); Corollary 6.6.2 and [BC, Corollary 6.15 (ii)]
+    (`intrinsicInterior_add`, `intrinsicInterior_sub`); Theorem 6.7 (`intrinsicInterior_preimage_linearMap`,
+    `closure_preimage_linearMap`). The proofs go through the prolongation criterion and Mathlib's Theorem 6.1
+    instead of direct sums and Theorem 6.8. `GeneralizedInteriors.lean`: `conicalHull D = ⋃ t > 0, t • D` and the
+    four interiors of [BC, Definition 6.9] (`core`, `strongRelativeInterior`, `algebraicRelativeInterior` for BC's
+    `ri`, `quasiRelativeInterior`), literally as defined, with membership lemmas in the form `x + t • z ∈ C`; the
+    chain (6.11); the algebraic prolongation criterion for BC's `ri` of a convex set; Example 6.10 (i), (ii);
+    Example 6.11 (ii); Proposition 6.12 (i), (ii) (Baire, Banach spaces), (iii); Fact 6.14 (i) (`ri = sri = qri =
+    intrinsicInterior` in finite dimension, nonempty) and (iii) (`int C ≠ ∅` makes all of them `int C`); the bridge
+    `zero_mem_strongRelativeInterior_iff_exists_submodule` (the form of `add_of_submodule`); Proposition 6.19 (i),
+    (ii) (a), (b), (c), (iii), (iv) corrected, (v), (vi), (vii), (viii), (x) for real normed spaces and
+    `L : E →L[ℝ] F`; Proposition 15.5 (iv) (any `f`, `g`: finiteness and continuity of `f` at a point of `dom g`)
+    and (v) (finite dimension, convex `f`, `g`); (ii), (iii) are the chain lemmas
+    `zero_mem_strongRelativeInterior_of_mem_core`, `_of_mem_interior`. `MonotoneSum.lean`:
+    `IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior` ([BC, Corollary 25.5 (v)], without convexity of the
+    domains). Findings (in `FINDINGS.md`): [BC, Proposition 6.19 (iv)] is false as stated. Its proof uses
+    `span (D - D) = span D`; for a discontinuous linear functional `φ`, `D = {φ = 1}` is nonempty and convex with
+    `span D = H`, but `D - D = ker φ` is dense and proper, so `0 ∉ sri (D - D)`
+    (`zero_notMem_strongRelativeInterior_sub_of_not_continuous`; discontinuous functionals exist on every
+    infinite-dimensional normed space, `exists_not_continuous_of_linearIndependent`, applied to `ℓ²` in
+    `verify/NonVacuity.lean`); the corrected statement asks `span (D - D)` closed and `C ≠ ∅`
+    (`zero_mem_strongRelativeInterior_image_sub_image`). In (ii) (b), (c) the finite-codimensional subspace must be
+    closed (as in Fact 2.28, which the proof cites): `0 ∉ sri (ker φ)` (`zero_notMem_strongRelativeInterior_ker`);
+    the closed versions are proved without closedness of the other subspace. Left out: Proposition 6.19 (ix) and
+    Fact 6.14 (ii), (iv) (Borwein–Lewis on `qri`, separable spaces); Example 6.11 (i), (iii)–(v) (the `ℓ²` model
+    of (iii) needs summable sequences with `|ξₙ| ≤ 4⁻ⁿ`, not cheap); Propositions 6.16, 6.17, Example 6.18, Fact
+    6.13; [R] Corollaries 6.3.3, 6.5.1, 6.5.2, 6.6.1, 6.8.1, Theorems 6.8 and 6.9 (6.9 is the relative interior of
+    `conv (C₁ ∪ … ∪ Cₘ)`, not of a sum; the sum is Corollary 6.6.2). Mathlib (master, 2026-12-04) has
+    `intrinsicInterior` with images, products, nonemptiness and Theorem 6.1, no conical hull of a set, no core and
+    no generalized relative interiors. Open PR #46264 (extreme subsets and intrinsic interiors, not reviewed yet)
+    proves the prolongation criterion; our names and statements of the criterion and its two helpers follow it
+    (searched for intrinsic interior, relative interior, algebraic interior, strong relative interior, conical hull,
+    core convex). ReasBook formalizes [R, Section 6] on `Fin n → ℝ` on an old Mathlib; not used. Witnesses: the
+    segment `[0, 1] × {0}` (empty interior and core, `(1/2, 0)` in `ri`, `sri`, `qri` by the prolongation
+    criterion), both examples of [BC, Remark 15.6], Proposition 6.19 (vii) for intervals, Example 6.11 (ii) for the
+    axis, `conicalHull`, Theorems 6.5 and 6.7 for intervals, the sum theorem through `sri`, the `ℓ²` counterexample.
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's

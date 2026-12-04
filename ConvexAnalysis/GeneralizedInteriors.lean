@@ -1,0 +1,809 @@
+/-
+Copyright (c) 2026 Harald Schilly. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Harald Schilly, Claude Opus 5.5
+-/
+module
+
+public import ConvexAnalysis.Basic
+public import ConvexAnalysis.RelativeInterior
+public import Mathlib.Topology.Baire.CompleteMetrizable
+public import Mathlib.Topology.Baire.Lemmas
+
+/-!
+# Generalized interiors of convex sets
+
+In infinite dimension the interior of a convex set is often empty, and qualification conditions
+of convex analysis use weaker notions of interiority ([BC, Section 6.2][BC]). With the conical
+hull `cone D = ⋃ t > 0, t • D`, a point `x` of a set `C` lies in
+* the **core** of `C` if `cone (C - x) = H`,
+* the **strong relative interior** `sri C` if `cone (C - x) = cl span (C - x)`,
+* the **relative interior** `ri C` if `cone (C - x) = span (C - x)`,
+* the **quasirelative interior** `qri C` if `cl cone (C - x) = cl span (C - x)`.
+
+This file proves the chain `int C ⊆ core C ⊆ sri C ⊆ ri C ⊆ qri C ⊆ C`, the cases where they
+agree, and the sufficient conditions for `0 ∈ sri (D - L C)` that the Attouch–Brézis theorem, the
+Fenchel–Rockafellar duality theorem and the sum and chain rules for subdifferentials assume.
+
+## Main definitions
+
+* `ConvexAnalysis.conicalHull D`: the conical hull `⋃ t > 0, t • D` ([BC, Definition 6.1][BC],
+  [BC, Proposition 6.2 (i)][BC]).
+* `ConvexAnalysis.core C`, `ConvexAnalysis.strongRelativeInterior C`,
+  `ConvexAnalysis.algebraicRelativeInterior C`, `ConvexAnalysis.quasiRelativeInterior C`: the
+  core, the strong relative interior, the relative interior and the quasirelative interior of
+  [BC, Definition 6.9][BC].
+
+## Main statements
+
+* `ConvexAnalysis.interior_subset_core`, `ConvexAnalysis.core_subset_strongRelativeInterior`,
+  `ConvexAnalysis.strongRelativeInterior_subset_algebraicRelativeInterior`,
+  `ConvexAnalysis.algebraicRelativeInterior_subset_quasiRelativeInterior`: the chain (6.11) of
+  [BC][BC].
+* `ConvexAnalysis.Convex.mem_algebraicRelativeInterior_iff`: for convex `C`, `x ∈ ri C` iff every
+  segment from a point of `C` to `x` can be prolonged beyond `x` in `C` (the algebraic form of
+  [R, Theorem 6.4][R]).
+* `ConvexAnalysis.zero_mem_strongRelativeInterior_iff_exists_submodule`: `0 ∈ sri D` iff some
+  closed linear subspace `V` contains `D` and every ray from `0` in `V` meets `D`, the form in
+  which `ConvexAnalysis.IsMaximalMonotone.add_of_submodule` states Rockafellar's sum theorem.
+* **[BC, Proposition 6.12][BC]**: `core C = int C` if `int C ≠ ∅`
+  (`ConvexAnalysis.Convex.core_eq_interior_of_nonempty_interior`), if `C` is closed in a Banach
+  space (`ConvexAnalysis.Convex.core_eq_interior_of_isClosed`), or in finite dimension
+  (`ConvexAnalysis.Convex.core_eq_interior`).
+* **[BC, Fact 6.14][BC]** (i): in finite dimension, `ri C = sri C = qri C` is Mathlib's
+  `intrinsicInterior ℝ C` (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_intrinsicInterior`,
+  `ConvexAnalysis.Convex.strongRelativeInterior_eq_intrinsicInterior`,
+  `ConvexAnalysis.Convex.quasiRelativeInterior_eq_intrinsicInterior`), nonempty for nonempty `C`;
+  (iii): if `int C ≠ ∅`, all notions agree with `int C`
+  (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_interior`,
+  `ConvexAnalysis.Convex.strongRelativeInterior_eq_interior`,
+  `ConvexAnalysis.Convex.quasiRelativeInterior_eq_interior`). (v) and Corollary 6.15 are
+  `ConvexAnalysis.Convex.intrinsicInterior_inter`, `ConvexAnalysis.Convex.intrinsicInterior_sub`
+  and `ConvexAnalysis.Convex.intrinsicInterior_image_linearMap` in `RelativeInterior.lean`.
+* **[BC, Proposition 6.19][BC]**: sufficient conditions for `0 ∈ sri (D - L C)`, (i)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_eq_submodule`), (ii)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_isClosed_add` and four variants),
+  (iii) (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_isCone`), (iv) corrected
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_image_sub_image`), (v), (vi)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_of_mem_core`,
+  `ConvexAnalysis.zero_mem_strongRelativeInterior_of_mem_interior`), (vii)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_mem_interior`,
+  `ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_mem_interior_image`), (viii)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior`) and (x)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior_image`).
+* **[BC, Proposition 15.5][BC]**, the form for effective domains: (iv)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_effectiveDomain_sub_of_continuousAt`) and (v)
+  (`ConvexAnalysis.zero_mem_strongRelativeInterior_effectiveDomain_sub_of_intrinsicInterior`).
+* **Corrections of [BC, Proposition 6.19][BC]**: (iv) fails as stated. If `L C = D` is a
+  hyperplane `{φ = 1}` of a discontinuous linear functional `φ`, then `span D = H` is closed, but
+  `D - D = ker φ` is a dense proper subspace and `0 ∉ sri (D - D)`
+  (`ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous`); the condition
+  needed is that `span (D - D)` be closed (and `D ≠ ∅`). In (ii) (b) and (c), the subspace of
+  finite codimension must be closed, as in [BC, Fact 2.28][BC]: `ker φ` has codimension one and
+  `0 ∉ sri (ker φ)` (`ConvexAnalysis.zero_notMem_strongRelativeInterior_ker`). Such `φ` exist in
+  every infinite-dimensional normed space
+  (`ConvexAnalysis.exists_not_continuous_of_linearIndependent`).
+
+## Implementation notes
+
+The definitions follow [BC, Definition 6.9][BC] literally, for any set `C` in a real vector space
+(`core`, `algebraicRelativeInterior`) or real topological vector space
+(`strongRelativeInterior`, `quasiRelativeInterior`), with `C - {x}` for `C - x`. The membership
+lemmas `ConvexAnalysis.mem_core_iff`, `ConvexAnalysis.mem_strongRelativeInterior_iff` and
+`ConvexAnalysis.mem_algebraicRelativeInterior_iff` unfold them to `x + t • z ∈ C`, the form
+`∀ z, ∃ t > 0, t • z ∈ D` in which `MonotoneSum.lean` writes `cone D = H`. The relative interior
+of [BC] is called `algebraicRelativeInterior` here, because Rockafellar's relative interior, the
+topological interior relative to the affine hull, is Mathlib's `intrinsicInterior`; the two agree
+in finite dimension.
+
+[BC, Proposition 6.19][BC] is stated for real normed spaces `E`, `F` and a bounded linear map
+`L : E →L[ℝ] F`; the conditions (i)–(vii) use no inner product and no completeness. Condition
+(iv) needs a nonempty `C` as well (for `C = ∅` the set `D - L C` is empty), and in place of
+"`span D` is closed" the closedness of `span (D - D)`, the direction of the affine hull of `D`;
+in finite dimension both conditions hold. Conditions (ii) (b), (c) are proved for a closed
+subspace of finite codimension, and then the other subspace need not be closed. Condition (ix)
+needs [BC, Fact 6.14 (iv)][BC] (Borwein–Lewis) and is not formalized; nor are
+[BC, Fact 6.14 (ii), (iv)][BC], Example 6.11 (iii)–(v), Propositions 6.16, 6.17 and Example 6.18.
+
+Mathlib (master, 2026-12-04) has no conical hull of a set (only the convex cones
+`ConvexCone.hull` and `PointedCone.span`), no core and none of the generalized relative
+interiors; no open pull request defines them (searched for core, algebraic interior, relative
+interior, strong relative interior, quasi relative interior, conical hull). The open pull request
+#46264 is about `intrinsicInterior` (see `RelativeInterior.lean`).
+
+## References
+
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Sections 6.1, 6.2, 15.1.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 6.
+
+## Tags
+
+core, algebraic interior, strong relative interior, relative interior, quasirelative interior,
+conical hull, qualification condition
+-/
+
+@[expose] public section
+
+open Set Filter Topology
+open scoped Pointwise
+
+namespace ConvexAnalysis
+
+section Algebraic
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {C D : Set E} {x y z : E}
+
+/-- The **conical hull** `cone D = ⋃ t > 0, t • D` of a set `D`, the smallest cone containing `D`
+([BC, Definition 6.1][BC], [BC, Proposition 6.2 (i)][BC]). -/
+def conicalHull (D : Set E) : Set E := ⋃ (t : ℝ) (_ : 0 < t), t • D
+
+/-- `z ∈ cone D` iff some positive multiple of `z` lies in `D`. -/
+theorem mem_conicalHull : z ∈ conicalHull D ↔ ∃ t : ℝ, 0 < t ∧ t • z ∈ D := by
+  simp only [conicalHull, mem_iUnion, exists_prop, mem_smul_set]
+  constructor
+  · rintro ⟨t, ht, d, hd, rfl⟩
+    exact ⟨t⁻¹, inv_pos.2 ht, by rwa [smul_smul, inv_mul_cancel₀ ht.ne', one_smul]⟩
+  · rintro ⟨t, ht, hz⟩
+    exact ⟨t⁻¹, inv_pos.2 ht, t • z, hz, by rw [smul_smul, inv_mul_cancel₀ ht.ne', one_smul]⟩
+
+/-- A set lies in its conical hull. -/
+theorem subset_conicalHull : D ⊆ conicalHull D := fun z hz ↦
+  mem_conicalHull.2 ⟨1, one_pos, by rwa [one_smul]⟩
+
+/-- The conical hull of a set lies in its linear span. -/
+theorem conicalHull_subset_span : conicalHull D ⊆ Submodule.span ℝ D := fun z hz ↦ by
+  obtain ⟨t, ht, hz⟩ := mem_conicalHull.1 hz
+  have := Submodule.smul_mem _ t⁻¹ (Submodule.subset_span hz : t • z ∈ Submodule.span ℝ D)
+  rwa [smul_smul, inv_mul_cancel₀ ht.ne', one_smul] at this
+
+/-- The conical hull of a convex set is convex ([BC, Proposition 6.2 (iii)][BC]). -/
+theorem convex_conicalHull (hD : Convex ℝ D) : Convex ℝ (conicalHull D) := by
+  intro z₁ hz₁ z₂ hz₂ a b ha hb hab
+  obtain ⟨s₁, hs₁, h₁⟩ := mem_conicalHull.1 hz₁
+  obtain ⟨s₂, hs₂, h₂⟩ := mem_conicalHull.1 hz₂
+  have hq : 0 < a / s₁ + b / s₂ := by
+    rcases ha.lt_or_eq with ha | rfl
+    · exact add_pos_of_pos_of_nonneg (div_pos ha hs₁) (div_nonneg hb hs₂.le)
+    · simp only [zero_add] at hab
+      simp [hab, hs₂]
+  set q := a / s₁ + b / s₂
+  refine mem_conicalHull.2 ⟨q⁻¹, inv_pos.2 hq, ?_⟩
+  convert hD h₁ h₂ (div_nonneg (div_nonneg ha hs₁.le) hq.le)
+    (div_nonneg (div_nonneg hb hs₂.le) hq.le) (by rw [← add_div, div_self hq.ne']) using 1
+  rw [smul_add, smul_smul, smul_smul, smul_smul, smul_smul]
+  congr 2 <;> field_simp
+
+omit [Module ℝ E] in
+private theorem mem_sub_singleton_iff : z ∈ C - {x} ↔ x + z ∈ C := by
+  rw [sub_singleton, mem_image]
+  exact ⟨fun ⟨c, hc, h⟩ ↦ by rwa [← h, add_sub_cancel], fun h ↦ ⟨_, h, add_sub_cancel_left _ _⟩⟩
+
+/-- `z ∈ cone (C - x)` iff `x + t • z ∈ C` for some `t > 0`. -/
+theorem mem_conicalHull_sub_singleton :
+    z ∈ conicalHull (C - {x}) ↔ ∃ t : ℝ, 0 < t ∧ x + t • z ∈ C := by
+  simp only [mem_conicalHull, mem_sub_singleton_iff]
+
+/-- For `x ∈ C`, the linear span of `C - x` is the direction of the affine hull of `C`. -/
+theorem span_sub_singleton_eq_vectorSpan (hx : x ∈ C) :
+    Submodule.span ℝ (C - {x}) = vectorSpan ℝ C := by
+  rw [vectorSpan_eq_span_vsub_set_right ℝ hx, sub_singleton]
+  rfl
+
+/-- The **core** of `C` ([BC, Definition 6.9][BC], (6.7)), also called its algebraic interior:
+the points `x ∈ C` with `cone (C - x) = H`. -/
+def core (C : Set E) : Set E := {x ∈ C | conicalHull (C - {x}) = univ}
+
+/-- The **relative interior** of `C` in the sense of [BC, Definition 6.9][BC], (6.9): the points
+`x ∈ C` with `cone (C - x) = span (C - x)`. In finite dimension it is Mathlib's
+`intrinsicInterior` (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_intrinsicInterior`). -/
+def algebraicRelativeInterior (C : Set E) : Set E :=
+  {x ∈ C | conicalHull (C - {x}) = Submodule.span ℝ (C - {x})}
+
+/-- `x ∈ core C` iff `x ∈ C` and every ray from `x` meets `C` beyond `x`. -/
+theorem mem_core_iff : x ∈ core C ↔ x ∈ C ∧ ∀ z, ∃ t : ℝ, 0 < t ∧ x + t • z ∈ C := by
+  simp only [core, mem_ofPred_eq, eq_univ_iff_forall, mem_conicalHull_sub_singleton]
+
+/-- The core of a set lies in the set. -/
+theorem core_subset : core C ⊆ C := fun _ hx ↦ hx.1
+
+/-- `x ∈ ri C` iff `x ∈ C` and every ray from `x` in a direction of `span (C - x)` meets `C`
+beyond `x`. -/
+theorem mem_algebraicRelativeInterior_iff :
+    x ∈ algebraicRelativeInterior C ↔
+      x ∈ C ∧ ∀ z ∈ Submodule.span ℝ (C - {x}), ∃ t : ℝ, 0 < t ∧ x + t • z ∈ C := by
+  simp only [algebraicRelativeInterior, mem_ofPred_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h z hz ↦ mem_conicalHull_sub_singleton.1 ?_,
+    fun h ↦ Subset.antisymm conicalHull_subset_span fun z hz ↦
+      mem_conicalHull_sub_singleton.2 (h z hz)⟩
+  rw [h]
+  exact hz
+
+/-- The relative interior of a set lies in the set. -/
+theorem algebraicRelativeInterior_subset : algebraicRelativeInterior C ⊆ C := fun _ hx ↦ hx.1
+
+/-- [BC, (6.11)][BC]: `core C ⊆ ri C`. -/
+theorem core_subset_algebraicRelativeInterior : core C ⊆ algebraicRelativeInterior C :=
+  fun _ hx ↦ mem_algebraicRelativeInterior_iff.2
+    ⟨(mem_core_iff.1 hx).1, fun z _ ↦ (mem_core_iff.1 hx).2 z⟩
+
+/-- **The prolongation criterion** for the relative interior of [BC][BC]: a point `x` of a convex
+set `C` lies in `ri C` iff every segment from a point `y ∈ C` to `x` can be prolonged beyond `x`
+in `C`. With [R, Theorem 6.4][R] (`ConvexAnalysis.Convex.mem_intrinsicInterior_iff`) this shows
+that `ri C` is Rockafellar's relative interior in finite dimension. -/
+theorem Convex.mem_algebraicRelativeInterior_iff (hC : Convex ℝ C) :
+    x ∈ algebraicRelativeInterior C ↔
+      x ∈ C ∧ ∀ y ∈ C, ∃ t : ℝ, 0 < t ∧ x + t • (x - y) ∈ C := by
+  rw [ConvexAnalysis.mem_algebraicRelativeInterior_iff]
+  refine ⟨fun ⟨hx, h⟩ ↦ ⟨hx, fun y hy ↦ ?_⟩, fun ⟨hx, h⟩ ↦ ⟨hx, fun z hz ↦ ?_⟩⟩
+  · refine h _ (Submodule.neg_mem _ (Submodule.subset_span
+      (mem_sub_singleton_iff.2 (by rwa [add_sub_cancel])))) |>.imp
+      fun t ht ↦ by rwa [neg_sub] at ht
+  induction hz using Submodule.span_induction with
+  | mem z hz => exact ⟨1, one_pos, by rwa [one_smul, ← mem_sub_singleton_iff]⟩
+  | zero => exact ⟨1, one_pos, by simpa using hx⟩
+  | add z₁ z₂ _ _ h₁ h₂ =>
+    obtain ⟨t₁, ht₁, m₁⟩ := h₁
+    obtain ⟨t₂, ht₂, m₂⟩ := h₂
+    have hs : 0 < t₁ + t₂ := add_pos ht₁ ht₂
+    refine ⟨t₁ * t₂ / (t₁ + t₂), by positivity, ?_⟩
+    convert hC m₁ m₂ (div_nonneg ht₂.le hs.le) (div_nonneg ht₁.le hs.le)
+      (by rw [← add_div, add_comm, div_self hs.ne']) using 1
+    match_scalars <;> field_simp
+    ring
+  | smul a z _ hz =>
+    obtain ⟨t, ht, m⟩ := hz
+    rcases lt_trichotomy a 0 with ha | rfl | ha
+    · obtain ⟨s, hs, ms⟩ := h _ m
+      have ha' : a ≠ 0 := ha.ne
+      refine ⟨s * t / -a, div_pos (mul_pos hs ht) (neg_pos.2 ha), ?_⟩
+      convert ms using 1
+      match_scalars <;> field_simp
+      ring
+    · exact ⟨1, one_pos, by simpa using hx⟩
+    · exact ⟨t / a, div_pos ht ha, by rwa [smul_smul, div_mul_cancel₀ _ ha.ne']⟩
+
+/-- [BC, Example 6.10 (i)][BC]: `0` lies in the relative interior of a nonempty convex set `C` with
+`C = -C`. -/
+theorem Convex.zero_mem_algebraicRelativeInterior_of_neg_mem (hC : Convex ℝ C)
+    (hne : C.Nonempty) (hneg : ∀ x ∈ C, -x ∈ C) : (0 : E) ∈ algebraicRelativeInterior C := by
+  obtain ⟨c, hc⟩ := hne
+  have h0 : (0 : E) ∈ C := by
+    simpa using hC hc (hneg c hc) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num)
+  refine (Convex.mem_algebraicRelativeInterior_iff hC).2 ⟨h0, fun y hy ↦ ⟨1, one_pos, ?_⟩⟩
+  simpa using hneg y hy
+
+/-- The core of a proper linear subspace is empty ([BC, Example 6.11 (ii)][BC], there for a
+closed subspace). -/
+theorem core_submodule_eq_empty (V : Submodule ℝ E) (hV : V ≠ ⊤) : core (V : Set E) = ∅ := by
+  refine eq_empty_of_forall_notMem fun x hx ↦ hV (eq_top_iff.2 fun z _ ↦ ?_)
+  obtain ⟨hxV, h⟩ := mem_core_iff.1 hx
+  obtain ⟨t, ht, hz⟩ := h z
+  have := V.smul_mem t⁻¹ (V.sub_mem hz hxV)
+  rwa [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ ht.ne', one_smul] at this
+
+end Algebraic
+
+section Topological
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {C D : Set E} {x z : E}
+
+/-- The **strong relative interior** of `C` ([BC, Definition 6.9][BC], (6.8)): the points
+`x ∈ C` with `cone (C - x) = cl span (C - x)`. -/
+def strongRelativeInterior (C : Set E) : Set E :=
+  {x ∈ C | conicalHull (C - {x}) = closure (Submodule.span ℝ (C - {x}) : Set E)}
+
+/-- The **quasirelative interior** of `C` ([BC, Definition 6.9][BC], (6.10)): the points
+`x ∈ C` with `cl cone (C - x) = cl span (C - x)`. -/
+def quasiRelativeInterior (C : Set E) : Set E :=
+  {x ∈ C | closure (conicalHull (C - {x})) = closure (Submodule.span ℝ (C - {x}) : Set E)}
+
+/-- `x ∈ sri C` iff `x ∈ C` and every ray from `x` in a direction of `cl span (C - x)` meets
+`C` beyond `x`. -/
+theorem mem_strongRelativeInterior_iff :
+    x ∈ strongRelativeInterior C ↔ x ∈ C ∧
+      ∀ z ∈ closure (Submodule.span ℝ (C - {x}) : Set E), ∃ t : ℝ, 0 < t ∧ x + t • z ∈ C := by
+  simp only [strongRelativeInterior, mem_ofPred_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h z hz ↦ mem_conicalHull_sub_singleton.1 ?_,
+    fun h ↦ Subset.antisymm (conicalHull_subset_span.trans subset_closure) fun z hz ↦
+      mem_conicalHull_sub_singleton.2 (h z hz)⟩
+  rw [h]
+  exact hz
+
+/-- `0 ∈ sri D` iff `0 ∈ D` and every ray from `0` in `cl span D` meets `D`. -/
+theorem zero_mem_strongRelativeInterior_iff :
+    (0 : E) ∈ strongRelativeInterior D ↔ (0 : E) ∈ D ∧
+      ∀ z ∈ closure (Submodule.span ℝ D : Set E), ∃ t : ℝ, 0 < t ∧ t • z ∈ D := by
+  simp [mem_strongRelativeInterior_iff, sub_singleton]
+
+/-- The strong relative interior of a set lies in the set. -/
+theorem strongRelativeInterior_subset : strongRelativeInterior C ⊆ C := fun _ hx ↦ hx.1
+
+/-- The quasirelative interior of a set lies in the set. -/
+theorem quasiRelativeInterior_subset : quasiRelativeInterior C ⊆ C := fun _ hx ↦ hx.1
+
+/-- [BC, (6.11)][BC]: `core C ⊆ sri C`. -/
+theorem core_subset_strongRelativeInterior : core C ⊆ strongRelativeInterior C := fun _ hx ↦
+  mem_strongRelativeInterior_iff.2 ⟨(mem_core_iff.1 hx).1, fun z _ ↦ (mem_core_iff.1 hx).2 z⟩
+
+/-- [BC, (6.11)][BC]: `sri C ⊆ ri C`. -/
+theorem strongRelativeInterior_subset_algebraicRelativeInterior :
+    strongRelativeInterior C ⊆ algebraicRelativeInterior C := fun _ hx ↦
+  mem_algebraicRelativeInterior_iff.2 ⟨(mem_strongRelativeInterior_iff.1 hx).1,
+    fun z hz ↦ (mem_strongRelativeInterior_iff.1 hx).2 z (subset_closure hz)⟩
+
+/-- [BC, (6.11)][BC]: `ri C ⊆ qri C`. -/
+theorem algebraicRelativeInterior_subset_quasiRelativeInterior :
+    algebraicRelativeInterior C ⊆ quasiRelativeInterior C := fun _ hx ↦ ⟨hx.1, by rw [hx.2]⟩
+
+/-- `0 ∈ sri D` iff some closed linear subspace `V` contains `D` and every ray from `0` in `V`
+meets `D`. This is the form of the condition `cone D = cl span D` in
+`ConvexAnalysis.IsMaximalMonotone.add_of_submodule`. -/
+theorem zero_mem_strongRelativeInterior_iff_exists_submodule [ContinuousAdd E]
+    [ContinuousConstSMul ℝ E] :
+    (0 : E) ∈ strongRelativeInterior D ↔ ∃ V : Submodule ℝ E, IsClosed (V : Set E) ∧
+      D ⊆ V ∧ ∀ z ∈ V, ∃ t : ℝ, 0 < t ∧ t • z ∈ D := by
+  rw [zero_mem_strongRelativeInterior_iff]
+  refine ⟨fun ⟨_, h⟩ ↦ ⟨(Submodule.span ℝ D).topologicalClosure,
+    Submodule.isClosed_topologicalClosure _,
+    Submodule.subset_span.trans (Submodule.le_topologicalClosure _), h⟩,
+    fun ⟨V, hV, hDV, h⟩ ↦ ⟨?_, fun z hz ↦ h z ?_⟩⟩
+  · obtain ⟨t, -, ht⟩ := h 0 V.zero_mem
+    rwa [smul_zero] at ht
+  · exact closure_minimal (Submodule.span_le.2 hDV) hV hz
+
+/-- `0 ∈ sri D` for a set `D` that is a closed linear subspace. -/
+theorem strongRelativeInterior_submodule [ContinuousAdd E] [ContinuousConstSMul ℝ E]
+    (V : Submodule ℝ E) (hV : IsClosed (V : Set E)) :
+    strongRelativeInterior (V : Set E) = V := by
+  refine Subset.antisymm strongRelativeInterior_subset fun x hx ↦
+    mem_strongRelativeInterior_iff.2 ⟨hx, fun z hz ↦ ⟨1, one_pos, ?_⟩⟩
+  have hsub : Submodule.span ℝ ((V : Set E) - {x}) ≤ V := Submodule.span_le.2 fun w hw ↦ by
+    rw [sub_singleton] at hw
+    obtain ⟨c, hc, rfl⟩ := hw
+    exact V.sub_mem hc hx
+  rw [one_smul]
+  exact V.add_mem hx (closure_minimal hsub hV hz)
+
+/-- [BC, Example 6.11 (ii)][BC]: a proper closed linear subspace `V` has empty core and is its
+own strong relative interior. -/
+theorem core_eq_empty_and_strongRelativeInterior_eq [ContinuousAdd E] [ContinuousConstSMul ℝ E]
+    (V : Submodule ℝ E) (hV : IsClosed (V : Set E)) (hne : V ≠ ⊤) :
+    core (V : Set E) = ∅ ∧ strongRelativeInterior (V : Set E) = V :=
+  ⟨core_submodule_eq_empty V hne, strongRelativeInterior_submodule V hV⟩
+
+/-- [BC, Example 6.10 (ii)][BC]: `0` lies in the strong relative interior of a nonempty convex set
+`C` with `C = -C` whose span is closed. -/
+theorem Convex.zero_mem_strongRelativeInterior_of_neg_mem (hC : Convex ℝ C) (hne : C.Nonempty)
+    (hneg : ∀ x ∈ C, -x ∈ C) (hcl : IsClosed (Submodule.span ℝ C : Set E)) :
+    (0 : E) ∈ strongRelativeInterior C := by
+  have h := ConvexAnalysis.mem_algebraicRelativeInterior_iff.1
+    (Convex.zero_mem_algebraicRelativeInterior_of_neg_mem hC hne hneg)
+  refine mem_strongRelativeInterior_iff.2 ⟨h.1, fun z hz ↦ h.2 z ?_⟩
+  have e : C - {(0 : E)} = C := by simp [sub_singleton]
+  rw [e, hcl.closure_eq] at hz
+  rwa [e]
+
+/-- [BC, Proposition 6.19 (v)][BC] for any set: `0 ∈ core D` implies `0 ∈ sri D`. -/
+theorem zero_mem_strongRelativeInterior_of_mem_core (h : (0 : E) ∈ core D) :
+    (0 : E) ∈ strongRelativeInterior D :=
+  core_subset_strongRelativeInterior h
+
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+
+/-- [BC, (6.11)][BC]: `int C ⊆ core C`. -/
+theorem interior_subset_core : interior C ⊆ core C := by
+  intro x hx
+  refine mem_core_iff.2 ⟨interior_subset hx, fun z ↦ ?_⟩
+  have hc : Tendsto (fun t : ℝ ↦ x + t • z) (𝓝 0) (𝓝 x) :=
+    (by fun_prop : Continuous fun t : ℝ ↦ x + t • z).tendsto' 0 x (by simp)
+  obtain ⟨t, ht, h⟩ := (hc.eventually (mem_interior_iff_mem_nhds.1 hx)).exists_gt
+  exact ⟨t, ht, h⟩
+
+/-- [BC, Proposition 6.19 (vi)][BC] for any set: `0 ∈ int D` implies `0 ∈ sri D`. -/
+theorem zero_mem_strongRelativeInterior_of_mem_interior (h : (0 : E) ∈ interior D) :
+    (0 : E) ∈ strongRelativeInterior D :=
+  core_subset_strongRelativeInterior (interior_subset_core h)
+
+/-- [BC, Proposition 6.12 (i)][BC]: the core of a convex set with nonempty interior is its
+interior. -/
+theorem Convex.core_eq_interior_of_nonempty_interior (hC : Convex ℝ C)
+    (h : (interior C).Nonempty) : core C = interior C := by
+  refine Subset.antisymm (fun x hx ↦ ?_) interior_subset_core
+  obtain ⟨y, hy⟩ := h
+  obtain ⟨t, ht, hz⟩ := (mem_core_iff.1 hx).2 (x - y)
+  exact hC.openSegment_interior_self_subset_interior hy hz (mem_openSegment_add_smul_sub ht)
+
+omit [Module ℝ E] [ContinuousSMul ℝ E] in
+/-- The interior of `C - {x}` is the translate of the interior of `C`. -/
+private theorem interior_sub_singleton_nonempty (h : (interior C).Nonempty) (x : E) :
+    (interior (C - {x})).Nonempty := by
+  rw [sub_singleton, show (fun c ↦ c - x) = Homeomorph.subRight x from rfl,
+    ← (Homeomorph.subRight x).image_interior]
+  exact h.image _
+
+/-- If `C` has nonempty interior, then `span (C - x) = H`. -/
+private theorem span_sub_singleton_eq_top (h : (interior C).Nonempty) (x : E) :
+    Submodule.span ℝ (C - {x}) = ⊤ :=
+  Submodule.eq_top_of_nonempty_interior' _
+    ((interior_sub_singleton_nonempty h x).mono (interior_mono Submodule.subset_span))
+
+/-- [BC, Fact 6.14 (iii)][BC]: if `int C ≠ ∅`, the relative interior of a convex set `C` is its
+interior. -/
+theorem Convex.algebraicRelativeInterior_eq_interior (hC : Convex ℝ C)
+    (h : (interior C).Nonempty) : algebraicRelativeInterior C = interior C := by
+  refine Subset.antisymm (fun x hx ↦ ?_)
+    (interior_subset_core.trans core_subset_algebraicRelativeInterior)
+  rw [← Convex.core_eq_interior_of_nonempty_interior hC h]
+  obtain ⟨hxC, hx⟩ := ConvexAnalysis.mem_algebraicRelativeInterior_iff.1 hx
+  exact mem_core_iff.2 ⟨hxC, fun z ↦ hx z (by
+    rw [span_sub_singleton_eq_top h x]
+    exact Submodule.mem_top)⟩
+
+/-- [BC, Fact 6.14 (iii)][BC]: if `int C ≠ ∅`, the strong relative interior of a convex set `C`
+is its interior. -/
+theorem Convex.strongRelativeInterior_eq_interior (hC : Convex ℝ C)
+    (h : (interior C).Nonempty) : strongRelativeInterior C = interior C :=
+  Subset.antisymm ((Convex.algebraicRelativeInterior_eq_interior hC h) ▸
+    strongRelativeInterior_subset_algebraicRelativeInterior)
+    (interior_subset_core.trans core_subset_strongRelativeInterior)
+
+/-- [BC, Fact 6.14 (iii)][BC]: if `int C ≠ ∅`, the quasirelative interior of a convex set `C` is
+its interior. -/
+theorem Convex.quasiRelativeInterior_eq_interior (hC : Convex ℝ C)
+    (h : (interior C).Nonempty) : quasiRelativeInterior C = interior C := by
+  refine Subset.antisymm (fun x hx ↦ ?_) ((Convex.algebraicRelativeInterior_eq_interior hC h) ▸
+    algebraicRelativeInterior_subset_quasiRelativeInterior)
+  obtain ⟨hxC, hx⟩ := hx
+  have hK : Convex ℝ (conicalHull (C - {x})) := convex_conicalHull (hC.sub (convex_singleton x))
+  have hint : (interior (conicalHull (C - {x}))).Nonempty :=
+    (interior_sub_singleton_nonempty h x).mono (interior_mono subset_conicalHull)
+  have huniv : conicalHull (C - {x}) = univ := by
+    rw [span_sub_singleton_eq_top h x, Submodule.top_coe, closure_univ] at hx
+    have := hK.interior_closure_eq_interior_of_nonempty_interior hint
+    rw [hx, interior_univ] at this
+    exact eq_univ_of_univ_subset (this.symm ▸ interior_subset)
+  rw [← Convex.core_eq_interior_of_nonempty_interior hC h]
+  exact ⟨hxC, huniv⟩
+
+end Topological
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
+
+/-- [BC, Proposition 6.12 (ii)][BC]: the core of a closed convex set in a Banach space is its
+interior. The proof uses Baire's theorem. -/
+theorem Convex.core_eq_interior_of_isClosed [CompleteSpace E] (hC : Convex ℝ C)
+    (hcl : IsClosed C) : core C = interior C := by
+  refine Subset.antisymm (fun x hx ↦ ?_) interior_subset_core
+  obtain ⟨hxC, h⟩ := mem_core_iff.1 hx
+  set A : ℕ → Set E := fun n ↦ (fun z ↦ x + ((n : ℝ) + 1)⁻¹ • z) ⁻¹' C
+  have hA : ∀ n, IsClosed (A n) := fun n ↦ hcl.preimage (by fun_prop)
+  have hU : ⋃ n, A n = univ := eq_univ_of_forall fun z ↦ by
+    obtain ⟨t, ht, hz⟩ := h z
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt ht
+    refine mem_iUnion.2 ⟨n, ?_⟩
+    have hn' : ((n : ℝ) + 1)⁻¹ / t ∈ Icc (0 : ℝ) 1 :=
+      ⟨by positivity, (div_le_one ht).2 (by simpa using hn.le)⟩
+    have := hC.add_smul_mem hxC hz hn'
+    rwa [smul_smul, div_mul_cancel₀ _ ht.ne'] at this
+  obtain ⟨n, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hA hU
+  have hc : ((n : ℝ) + 1)⁻¹ ≠ 0 := by positivity
+  let φ : E ≃ₜ E := (Homeomorph.smulOfNeZero _ hc).trans (Homeomorph.addLeft x)
+  have hφ : A n = φ ⁻¹' C := rfl
+  rw [hφ, ← φ.preimage_interior] at hp
+  rw [← Convex.core_eq_interior_of_nonempty_interior hC ⟨_, hp⟩]
+  exact hx
+
+variable [FiniteDimensional ℝ E]
+
+/-- [BC, Proposition 6.12 (iii)][BC]: in finite dimension the core of a convex set is its
+interior; with `ConvexAnalysis.mem_core_iff` this is [R, Corollary 6.4.1][R]. -/
+theorem Convex.core_eq_interior (hC : Convex ℝ C) : core C = interior C := by
+  refine Subset.antisymm (fun x hx ↦ ?_) interior_subset_core
+  obtain ⟨hxC, h⟩ := mem_core_iff.1 hx
+  have htop : Submodule.span ℝ (C - {x}) = ⊤ := eq_top_iff.2 fun z _ ↦
+    conicalHull_subset_span (mem_conicalHull_sub_singleton.2 (h z))
+  have hint : (interior C).Nonempty := by
+    rw [(Convex.interior_nonempty_iff_affineSpan_eq_top hC),
+      AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ E E ⟨x, hxC⟩,
+      ← span_sub_singleton_eq_vectorSpan hxC, htop]
+  rw [← Convex.core_eq_interior_of_nonempty_interior hC hint]
+  exact hx
+
+/-- In finite dimension the strong relative interior and the relative interior of [BC][BC]
+coincide, since linear subspaces are closed. -/
+theorem strongRelativeInterior_eq_algebraicRelativeInterior (C : Set E) :
+    strongRelativeInterior C = algebraicRelativeInterior C := by
+  ext x
+  simp only [strongRelativeInterior, algebraicRelativeInterior, mem_ofPred_eq,
+    (Submodule.span ℝ (C - {x})).isClosed_of_finiteDimensional.closure_eq]
+
+/-- [BC, Fact 6.14 (i)][BC]: in finite dimension the relative interior of [BC][BC] of a convex set
+is Mathlib's `intrinsicInterior`, the interior relative to the affine hull. -/
+theorem Convex.algebraicRelativeInterior_eq_intrinsicInterior (hC : Convex ℝ C) :
+    algebraicRelativeInterior C = intrinsicInterior ℝ C := by
+  ext x
+  rw [Convex.mem_algebraicRelativeInterior_iff hC, Convex.mem_intrinsicInterior_iff hC]
+
+/-- [BC, Fact 6.14 (i)][BC]: in finite dimension the strong relative interior of a convex set is
+Mathlib's `intrinsicInterior`. -/
+theorem Convex.strongRelativeInterior_eq_intrinsicInterior (hC : Convex ℝ C) :
+    strongRelativeInterior C = intrinsicInterior ℝ C := by
+  rw [strongRelativeInterior_eq_algebraicRelativeInterior,
+    Convex.algebraicRelativeInterior_eq_intrinsicInterior hC]
+
+/-- [BC, Fact 6.14 (i)][BC]: in finite dimension the strong relative interior of a nonempty
+convex set is nonempty. -/
+theorem Convex.strongRelativeInterior_nonempty (hC : Convex ℝ C) (hne : C.Nonempty) :
+    (strongRelativeInterior C).Nonempty := by
+  rw [Convex.strongRelativeInterior_eq_intrinsicInterior hC]
+  exact hne.intrinsicInterior hC
+
+/-- [BC, Fact 6.14 (i)][BC]: in finite dimension the quasirelative interior of a convex set is
+Mathlib's `intrinsicInterior`. -/
+theorem Convex.quasiRelativeInterior_eq_intrinsicInterior (hC : Convex ℝ C) :
+    quasiRelativeInterior C = intrinsicInterior ℝ C := by
+  rw [← Convex.algebraicRelativeInterior_eq_intrinsicInterior hC]
+  refine Subset.antisymm (fun x hx ↦ ?_) algebraicRelativeInterior_subset_quasiRelativeInterior
+  obtain ⟨hxC, hx⟩ := hx
+  set V := Submodule.span ℝ (C - {x})
+  set K := conicalHull (C - {x})
+  have hVcl : IsClosed (V : Set E) := V.isClosed_of_finiteDimensional
+  have hK : Convex ℝ K := convex_conicalHull (hC.sub (convex_singleton x))
+  rw [hVcl.closure_eq] at hx
+  have hVri : (V : Set E) ⊆ intrinsicInterior ℝ (V : Set E) := fun z hz ↦
+    (Convex.mem_intrinsicInterior_iff V.convex).2
+      ⟨hz, fun y hy ↦ ⟨1, one_pos, V.add_mem hz (by simpa using V.sub_mem hz hy)⟩⟩
+  have hVK : (V : Set E) ⊆ K := by
+    have h1 : intrinsicInterior ℝ (V : Set E) = intrinsicInterior ℝ K := by
+      rw [← hx, Convex.intrinsicInterior_closure hK]
+    exact hVri.trans (h1 ▸ intrinsicInterior_subset)
+  exact ⟨hxC, Subset.antisymm conicalHull_subset_span hVK⟩
+
+end Normed
+
+section Qualification
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {C : Set E} {D : Set F}
+
+/-- [BC, Proposition 6.19 (i)][BC]: if `D - L C` is a closed linear subspace, then
+`0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_eq_submodule (L : E →L[ℝ] F)
+    (V : Submodule ℝ F) (hV : IsClosed (V : Set F)) (h : D - L '' C = V) :
+    (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  rw [h, strongRelativeInterior_submodule V hV]
+  exact V.zero_mem
+
+/-- For linear subspaces `C` and `D`, `D - L C` is the subspace `D + L C`. -/
+theorem coe_sub_image_submodule (L : E →L[ℝ] F) (C : Submodule ℝ E) (D : Submodule ℝ F) :
+    (D : Set F) - L '' C = ((D ⊔ C.map (L : E →ₗ[ℝ] F) : Submodule ℝ F) : Set F) := by
+  have h : -(L '' (C : Set E)) = L '' C := by
+    ext y
+    simp only [Set.mem_neg, mem_image, SetLike.mem_coe]
+    exact ⟨fun ⟨c, hc, h⟩ ↦ ⟨-c, C.neg_mem hc, by rw [map_neg, h, neg_neg]⟩,
+      fun ⟨c, hc, h⟩ ↦ ⟨-c, C.neg_mem hc, by rw [map_neg, h]⟩⟩
+  rw [Submodule.coe_sup, Submodule.map_coe, ContinuousLinearMap.coe_coe, sub_eq_add_neg, h]
+
+/-- [BC, Proposition 6.19 (ii) (a)][BC]: if `C` and `D` are linear subspaces and `D + L C` is
+closed, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_isClosed_add (L : E →L[ℝ] F)
+    (C : Submodule ℝ E) (D : Submodule ℝ F) (h : IsClosed ((D : Set F) + L '' C)) :
+    (0 : F) ∈ strongRelativeInterior ((D : Set F) - L '' C) := by
+  have e := coe_sub_image_submodule L C D
+  refine zero_mem_strongRelativeInterior_sub_image_of_eq_submodule L _ ?_ e
+  rwa [Submodule.coe_sup, Submodule.map_coe, ContinuousLinearMap.coe_coe]
+
+/-- [BC, Proposition 6.19 (ii) (b)][BC], finite-dimensional case: if `C` and `D` are linear
+subspaces, `D` is closed and `L C` is finite-dimensional, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_image (L : E →L[ℝ] F)
+    (C : Submodule ℝ E) (D : Submodule ℝ F) (hD : IsClosed (D : Set F))
+    (hC : FiniteDimensional ℝ (C.map (L : E →ₗ[ℝ] F))) :
+    (0 : F) ∈ strongRelativeInterior ((D : Set F) - L '' C) :=
+  zero_mem_strongRelativeInterior_sub_image_of_eq_submodule L _
+    (Submodule.isClosed_sup_finiteDimensional D _ hD) (coe_sub_image_submodule L C D)
+
+/-- [BC, Proposition 6.19 (ii) (c)][BC], finite-dimensional case: if `C` and `D` are linear
+subspaces, `D` is finite-dimensional and `L C` is closed, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional (L : E →L[ℝ] F)
+    (C : Submodule ℝ E) (D : Submodule ℝ F) (hD : FiniteDimensional ℝ D)
+    (hC : IsClosed (L '' C)) : (0 : F) ∈ strongRelativeInterior ((D : Set F) - L '' C) := by
+  refine zero_mem_strongRelativeInterior_sub_image_of_eq_submodule L _ ?_
+    (coe_sub_image_submodule L C D)
+  rw [sup_comm]
+  exact Submodule.isClosed_sup_finiteDimensional _ D (by
+    rwa [Submodule.map_coe, ContinuousLinearMap.coe_coe])
+
+/-- [BC, Proposition 6.19 (ii) (b)][BC], finite-codimensional case: if `C` and `D` are linear
+subspaces and `L C` is closed and of finite codimension, then `0 ∈ sri (D - L C)`. [BC][BC] does
+not ask `L C` to be closed; this is needed
+(`ConvexAnalysis.zero_notMem_strongRelativeInterior_ker`), while `D` need not be closed. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient_image
+    (L : E →L[ℝ] F) (C : Submodule ℝ E) (D : Submodule ℝ F)
+    [FiniteDimensional ℝ (F ⧸ C.map (L : E →ₗ[ℝ] F))] (hC : IsClosed (L '' C)) :
+    (0 : F) ∈ strongRelativeInterior ((D : Set F) - L '' C) :=
+  zero_mem_strongRelativeInterior_sub_image_of_eq_submodule L _
+    (Submodule.isClosed_mono_of_finiteDimensional_quotient
+      (by rwa [Submodule.map_coe, ContinuousLinearMap.coe_coe]) le_sup_right)
+    (coe_sub_image_submodule L C D)
+
+/-- [BC, Proposition 6.19 (ii) (c)][BC], finite-codimensional case: if `C` and `D` are linear
+subspaces and `D` is closed and of finite codimension, then `0 ∈ sri (D - L C)`. [BC][BC] does not
+ask `D` to be closed; this is needed (`ConvexAnalysis.zero_notMem_strongRelativeInterior_ker`),
+while `L C` need not be closed. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient
+    (L : E →L[ℝ] F) (C : Submodule ℝ E) (D : Submodule ℝ F) [FiniteDimensional ℝ (F ⧸ D)]
+    (hD : IsClosed (D : Set F)) : (0 : F) ∈ strongRelativeInterior ((D : Set F) - L '' C) :=
+  zero_mem_strongRelativeInterior_sub_image_of_eq_submodule L _
+    (Submodule.isClosed_mono_of_finiteDimensional_quotient hD le_sup_left)
+    (coe_sub_image_submodule L C D)
+
+/-- [BC, Proposition 6.19 (iii)][BC]: if `D` is a cone and `D - cone (L C)` is a closed linear
+subspace, then `0 ∈ sri (D - L C)`. Neither `C` nor `D` needs to be convex. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_isCone (L : E →L[ℝ] F)
+    (hD : ∀ t : ℝ, 0 < t → ∀ y ∈ D, t • y ∈ D) (V : Submodule ℝ F) (hV : IsClosed (V : Set F))
+    (h : D - conicalHull (L '' C) = V) : (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  refine zero_mem_strongRelativeInterior_iff_exists_submodule.2
+    ⟨V, hV, h ▸ sub_subset_sub_left subset_conicalHull, fun z hz ↦ ?_⟩
+  rw [← SetLike.mem_coe, ← h] at hz
+  obtain ⟨d, hd, w, hw, rfl⟩ := hz
+  obtain ⟨s, hs, hsw⟩ := mem_conicalHull.1 hw
+  exact ⟨s, hs, s • d, hD s hs d hd, s • w, hsw, (smul_sub s d w).symm⟩
+
+/-- [BC, Proposition 6.19 (iv)][BC], corrected: if `C` is nonempty and convex and the span of
+`L C - L C` (the direction of the affine hull of `L C`) is closed, then `0 ∈ sri (L C - L C)`.
+[BC][BC] assumes that `span (L C)` is closed, which does not suffice
+(`ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous`). -/
+theorem zero_mem_strongRelativeInterior_image_sub_image (L : E →L[ℝ] F) (hC : Convex ℝ C)
+    (hne : C.Nonempty) (hcl : IsClosed (Submodule.span ℝ (L '' C - L '' C) : Set F)) :
+    (0 : F) ∈ strongRelativeInterior (L '' C - L '' C) := by
+  have hLC : Convex ℝ (L '' C) := hC.linear_image (L : E →ₗ[ℝ] F)
+  refine Convex.zero_mem_strongRelativeInterior_of_neg_mem (hLC.sub hLC)
+    ((hne.image L).sub (hne.image L)) (fun x hx ↦ ?_) hcl
+  obtain ⟨a, ha, b, hb, rfl⟩ := hx
+  exact ⟨b, hb, a, ha, (neg_sub a b).symm⟩
+
+/-- [BC, Proposition 6.19 (vii)][BC], first case: if some point of `D` lies in the interior of
+`L C`, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_mem_interior_image (L : E →L[ℝ] F)
+    (h : (D ∩ interior (L '' C)).Nonempty) : (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  obtain ⟨y, hyD, hy⟩ := h
+  refine zero_mem_strongRelativeInterior_of_mem_interior (interior_maximal
+    (sub_subset_sub (singleton_subset_iff.2 hyD) interior_subset) isOpen_interior.sub_left
+    ⟨y, mem_singleton y, y, hy, sub_self y⟩)
+
+/-- [BC, Proposition 6.19 (vii)][BC], second case: if some point of `L C` lies in the interior of
+`D`, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_mem_interior (L : E →L[ℝ] F)
+    (h : (L '' C ∩ interior D).Nonempty) : (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  obtain ⟨y, hyC, hy⟩ := h
+  refine zero_mem_strongRelativeInterior_of_mem_interior (interior_maximal
+    (sub_subset_sub interior_subset (singleton_subset_iff.2 hyC)) isOpen_interior.sub_right
+    ⟨y, hy, y, mem_singleton y, sub_self y⟩)
+
+/-- [BC, Proposition 6.19 (viii)][BC]: if `F` is finite-dimensional and the relative interiors of
+the convex sets `D` and `L C` meet, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior [FiniteDimensional ℝ F]
+    (L : E →L[ℝ] F) (hC : Convex ℝ C) (hD : Convex ℝ D)
+    (h : (intrinsicInterior ℝ D ∩ intrinsicInterior ℝ (L '' C)).Nonempty) :
+    (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  have hLC : Convex ℝ (L '' C) := hC.linear_image (L : E →ₗ[ℝ] F)
+  rw [Convex.strongRelativeInterior_eq_intrinsicInterior (hD.sub hLC),
+    Convex.intrinsicInterior_sub hD hLC]
+  obtain ⟨y, hyD, hyC⟩ := h
+  exact ⟨y, hyD, y, hyC, sub_self y⟩
+
+/-- [BC, Proposition 6.19 (x)][BC]: if `E` and `F` are finite-dimensional and `ri D` meets the
+image of `ri C`, then `0 ∈ sri (D - L C)`. -/
+theorem zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior_image
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] (L : E →L[ℝ] F) (hC : Convex ℝ C)
+    (hD : Convex ℝ D) (h : (intrinsicInterior ℝ D ∩ L '' intrinsicInterior ℝ C).Nonempty) :
+    (0 : F) ∈ strongRelativeInterior (D - L '' C) := by
+  refine zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior L hC hD ?_
+  have := Convex.intrinsicInterior_image_linearMap hC (L : E →ₗ[ℝ] F)
+  rw [ContinuousLinearMap.coe_coe] at this
+  rwa [this]
+
+end Qualification
+
+section EffectiveDomain
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → EReal}
+
+/-- [BC, Proposition 15.5 (iv)][BC]: if `f` is finite and continuous at a point of `dom g`, then
+`0 ∈ sri (dom f - dom g)`. Neither convexity nor lower semicontinuity is needed. -/
+theorem zero_mem_strongRelativeInterior_effectiveDomain_sub_of_continuousAt {x : E}
+    (hxg : x ∈ effectiveDomain g) (hfx : f x < ⊤) (hc : ContinuousAt f x) :
+    (0 : E) ∈ strongRelativeInterior (effectiveDomain f - effectiveDomain g) := by
+  have hint : x ∈ interior (effectiveDomain f) :=
+    mem_interior_iff_mem_nhds.2 (hc.eventually (gt_mem_nhds hfx))
+  have := zero_mem_strongRelativeInterior_sub_image_of_mem_interior (C := effectiveDomain g)
+    (D := effectiveDomain f) (ContinuousLinearMap.id ℝ E) ⟨x, by simpa using hxg, hint⟩
+  simpa using this
+
+/-- [BC, Proposition 15.5 (v)][BC]: in finite dimension, if the relative interiors of the domains
+of convex functions `f` and `g` meet, then `0 ∈ sri (dom f - dom g)`. -/
+theorem zero_mem_strongRelativeInterior_effectiveDomain_sub_of_intrinsicInterior
+    [FiniteDimensional ℝ E] (hf : ConvexFun f) (hg : ConvexFun g)
+    (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
+      intrinsicInterior ℝ (effectiveDomain g)).Nonempty) :
+    (0 : E) ∈ strongRelativeInterior (effectiveDomain f - effectiveDomain g) := by
+  have := zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior
+    (ContinuousLinearMap.id ℝ E) hg.convex_effectiveDomain hf.convex_effectiveDomain
+    (by simpa using h)
+  simpa using this
+
+end EffectiveDomain
+
+section Counterexamples
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The kernel of a discontinuous linear functional `φ` is a subspace of codimension one whose
+strong relative interior does not contain `0`: `cone (ker φ) = ker φ` is not closed. With
+`D = {0}`, `L = id` and `C = ker φ` (or `D = ker φ`, `C = {0}`), it shows that the subspace of
+finite codimension in [BC, Proposition 6.19 (ii) (b), (c)][BC] must be closed. -/
+theorem zero_notMem_strongRelativeInterior_ker (φ : E →ₗ[ℝ] ℝ) (hφ : ¬ Continuous φ) :
+    (0 : E) ∉ strongRelativeInterior (LinearMap.ker φ : Set E) := by
+  intro h
+  refine hφ ((LinearMap.continuous_iff_isClosed_ker φ).2
+    (closure_subset_iff_isClosed.1 fun z hz ↦ ?_))
+  obtain ⟨t, ht, hz'⟩ :=
+    (zero_mem_strongRelativeInterior_iff.1 h).2 z (by rwa [Submodule.span_eq])
+  have := (LinearMap.ker φ).smul_mem t⁻¹ hz'
+  rwa [smul_smul, inv_mul_cancel₀ ht.ne', one_smul] at this
+
+/-- **[BC, Proposition 6.19 (iv)][BC] fails as stated**: for a discontinuous linear functional
+`φ`, the hyperplane `D = {φ = 1}` is nonempty and convex with `span D = H` (closed), but
+`0 ∉ sri (D - D)`, since `D - D = ker φ`. So `D = L C` with `C = D`, `L = id` satisfies the
+hypotheses of (iv) and not its conclusion. The corrected condition, closedness of
+`span (D - D)`, is `ConvexAnalysis.zero_mem_strongRelativeInterior_image_sub_image`. -/
+theorem zero_notMem_strongRelativeInterior_sub_of_not_continuous (φ : E →ₗ[ℝ] ℝ)
+    (hφ : ¬ Continuous φ) :
+    Convex ℝ (φ ⁻¹' {1}) ∧ (φ ⁻¹' {1}).Nonempty ∧ Submodule.span ℝ (φ ⁻¹' {1}) = ⊤ ∧
+      (0 : E) ∉ strongRelativeInterior (φ ⁻¹' {1} - φ ⁻¹' {1}) := by
+  have hne : φ ≠ 0 := by rintro rfl; exact hφ (continuous_zero : Continuous (0 : E → ℝ))
+  obtain ⟨a, ha⟩ : ∃ a, φ a ≠ 0 := by
+    by_contra! h
+    exact hne (LinearMap.ext h)
+  set d := (φ a)⁻¹ • a
+  have hd : φ d = 1 := by simp [d, ha]
+  have hsub : φ ⁻¹' {1} - φ ⁻¹' {1} = (LinearMap.ker φ : Set E) := by
+    ext w
+    simp only [Set.mem_sub, mem_preimage, mem_singleton_iff, SetLike.mem_coe, LinearMap.mem_ker]
+    refine ⟨fun ⟨x, hx, y, hy, h⟩ ↦ by rw [← h, map_sub, hx, hy, sub_self], fun h ↦
+      ⟨d + w, by simp [hd, h], d, hd, add_sub_cancel_left d w⟩⟩
+  refine ⟨(convex_singleton (1 : ℝ)).linear_preimage φ, ⟨d, hd⟩, eq_top_iff.2 fun z _ ↦ ?_,
+    hsub ▸ zero_notMem_strongRelativeInterior_ker φ hφ⟩
+  have hdS : d ∈ Submodule.span ℝ (φ ⁻¹' {1}) := Submodule.subset_span hd
+  have hk : z - φ z • d ∈ Submodule.span ℝ (φ ⁻¹' {1}) := by
+    have h1 : d + (z - φ z • d) ∈ Submodule.span ℝ (φ ⁻¹' {1}) :=
+      Submodule.subset_span (by simp [hd])
+    simpa using Submodule.sub_mem _ h1 hdS
+  simpa using Submodule.add_mem _ hk (Submodule.smul_mem _ (φ z) hdS)
+
+/-- Every real normed space with a linearly independent sequence of vectors of norm at most `1`
+(every infinite-dimensional one) carries a discontinuous linear functional: one with
+`φ (v n) = n`, extended from the span of the `v n`. -/
+theorem exists_not_continuous_of_linearIndependent {v : ℕ → E} (hv : LinearIndependent ℝ v)
+    (hb : ∀ n, ‖v n‖ ≤ 1) : ∃ φ : E →ₗ[ℝ] ℝ, ¬ Continuous φ := by
+  let b := Module.Basis.span hv
+  obtain ⟨φ, hφ⟩ := LinearMap.exists_extend (b.constr ℝ fun n : ℕ ↦ (n : ℝ))
+  have hφv : ∀ n, φ (v n) = n := fun n ↦ by
+    have := congrArg (fun g : _ →ₗ[ℝ] ℝ ↦ g (b n)) hφ
+    rw [Module.Basis.constr_basis] at this
+    simpa [b, Module.Basis.span_apply] using this
+  refine ⟨φ, fun hc ↦ ?_⟩
+  let Φ : E →L[ℝ] ℝ := ⟨φ, hc⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖Φ‖
+  have h1 : ‖Φ (v n)‖ ≤ ‖Φ‖ := (Φ.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) (hb n))
+  have h2 : Φ (v n) = n := hφv n
+  rw [h2, Real.norm_natCast] at h1
+  linarith
+
+end Counterexamples
+
+end ConvexAnalysis
