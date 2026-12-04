@@ -2789,8 +2789,70 @@ Linear and quadratic programming (Nocedal–Wright):
   feasible, simplex method, simplex algorithm, Bland, cycling, pivot, extreme point polyhedron, extremePoints,
   vertex polytope, polyhedron). optlib has only Farkas' lemma; ReasBook has no simplex method; nothing is
   adapted.
-- [ ] S. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
-  and its finite termination [NW, Chapter 16]
+- [x] S. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
+  and its finite termination [NW, Chapter 16]. Done in `QuadraticProgramming.lean` and `ActiveSetMethod.lean`, for
+  `q = quadraticModel 0 c G` with symmetric `G : H →L[ℝ] H` on a real inner product space, constraints
+  `⟪a i, x⟫ = b i` (`i ∈ E : Set ι`) and `⟪a i, x⟫ ≥ b i` (otherwise), working sets `Finset ι`.
+  `QuadraticProgramming.lean`: the feasible set (`qpFeasibleSet`, convex) and the KKT conditions (16.37) as
+  `IsQPKKTPoint` (multipliers on all indices with complementarity; `isQPKKTPoint_iff_isKKTPoint` relates them to
+  `IsKKTPoint`); Theorem 16.4 for positive semidefinite `G` (`IsQPKKTPoint.isMinOn`, via (16.38)) and uniqueness
+  for positive definite `G` (`IsQPKKTPoint.eq_of_quadraticModel_le`); necessity for every symmetric `G` without
+  LICQ (`IsLocalMinOn.exists_isQPKKTPoint`, through the linear constraint qualification of
+  `NonlinearProgramming.lean`) and `isMinOn_qpFeasibleSet_iff`. The subproblem (16.39) as `IsEQPSolution G c a W x p`
+  (a global minimizer on `workingNullSpace a W`), characterized by multipliers and positive semidefiniteness on the
+  null space (`isEQPSolution_iff`, `isEQPSolution_of_sum_eq`, `isMinOn_quadraticModel_submodule_iff`); `0` solves it
+  iff `x` minimizes `q` on the working affine set (`isEQPSolution_zero_iff`); existence and uniqueness in finite
+  dimension for linearly independent normals and `G` positive definite on the null space (`exists_isEQPSolution`
+  through Lemma 16.1 and Theorem 16.2 of `SQP.lean`, `IsEQPSolution.unique`). Theorem 16.5: `⟪a j, p⟫ ≥ 0` for any
+  solution `p` of (16.43), without linear independence (`inner_nonneg_of_isEQPSolution_erase`, (16.46) as
+  `inner_self_eq_of_isEQPSolution_erase`), and `⟪a j, p⟫ > 0`, descent and a negative model value for any solution
+  under linear independence, without NW's second-order sufficient condition (`inner_pos_of_isEQPSolution_erase`);
+  Theorem 16.6 as `IsEQPSolution.strictAntiOn` (`q` strictly decreasing on `x + t p`, `t ∈ [0, 1]`, when `0` does
+  not solve (16.39)) and in NW's form `IsEQPSolution.strictAntiOn_of_pos`. The step length (16.41) as
+  `IsQPStepLength` with blocking constraints `IsBlockingConstraint` (existence, uniqueness, feasibility of
+  `x + α p`, the largest feasible `t ∈ [0, 1]`: `exists_isQPStepLength`, `IsQPStepLength.unique`,
+  `IsQPStepLength.add_smul_mem`, `IsQPStepLength.isGreatest`) and Exercise 16.18 (`IsBlockingConstraint.notMem_span`,
+  `IsBlockingConstraint.linearIndepOn_insert`). `ActiveSetMethod.lean`: Algorithm 16.3 as the relation
+  `IsActiveSetStep` on `H × Finset ι`, built from `IsActiveSetDrop` (at a state where `0` solves (16.39), any
+  inequality constraint with a negative multiplier may be dropped) and `IsActiveSetMove` (any solution `p` of (16.39)
+  that `0` does not solve, the step length (16.41), any blocking constraint added; for `α = 1` the working set may
+  be kept); the invariant `IsActiveSetState` (feasible, `E ⊆ W`, working constraints active, normals linearly
+  independent) is preserved (`IsActiveSetStep.isActiveSetState`, `IsActiveSetState.of_reflTransGen`), `q` does not
+  increase and decreases strictly on moves with `α > 0`; no infinite run in which every move has `α > 0`, for every
+  symmetric `G` (`not_exists_isActiveSetStep_seq`, with the lexicographic potential `(q x, card W)`: no working set
+  is dropped from twice and between drops at most `card ι` constraints are added); the stopping test gives a KKT
+  point and stops the method (`IsActiveSetState.isQPKKTPoint`, `not_isActiveSetStep_of_nonneg`), and conversely a
+  state without a step at which (16.39) is solvable is a KKT point and, for positive semidefinite `G`, a global
+  solution (`IsActiveSetState.exists_isQPKKTPoint`, `IsActiveSetState.isMinOn`); finite termination in NW's form
+  with the reaching form, for positive definite `G` in finite dimension (`activeSet_terminates`: no infinite run,
+  every run that cannot be continued ends at the unique solution, some run reaches it) and for positive
+  semidefinite `G` when the subproblems at reachable states are solvable (`activeSet_terminates_of_exists`). NW's
+  assumption "`α k > 0` whenever `p k ≠ 0`" stays a hypothesis on the reachable states: no clean condition on the
+  data was found, and a step with `α = 0` occurs already for the data of Example 16.4 from `x₀ = (0, 1)`,
+  `W₀ = {4}`. The test of the method is "`0` solves (16.39)", not "`p k = 0`" (for positive semidefinite `G`
+  solutions are not unique). Findings (in `FINDINGS.md`): Theorem 16.5 holds for every solution of (16.43), without
+  the second-order sufficient condition (NW use it only for `pᵀ G p > 0`, which follows from linear independence,
+  since `0` does not solve (16.43)), and Theorem 16.6 needs only that `0` does not solve (16.39); the absence of
+  infinite runs needs neither positive definiteness nor linear independence; and a gap: Section 16.5 treats
+  positive semidefinite `G` and assumes `q` bounded on the feasible set, but solves (16.39) "since `G` is positive
+  definite", while for `min x` s.t. `x ≥ 0` from `x₀ = 1` (where `W₀ = ∅` is forced) (16.39) is unbounded and
+  Algorithm 16.3 is undefined; the method can stop at a non-solution
+  (`exists_not_isMinOn_of_forall_not_isActiveSetStep`). Witnesses in `verify/NonVacuity.lean`: the run of
+  Example 16.4 from `W₀ = {3, 5}` to `(7/5, 17/10)` with both drops, the blocked move, the stopping test with
+  `λ̂₁ = 4/5` and the solution; Theorem 16.5 and the maximal step at `x⁰`; the first steps from the alternative
+  starts `W₀ = {3}` (to `(11/5, 1/10)`) and `W₀ = ∅` (to `(4/3, 5/3)`, blocked by constraint 1); a degenerate move
+  with `α = 0` from the state `((0, 1), {4})`; `activeSet_terminates` for `min x² + 2 x` s.t. `x ≥ 0` from
+  `x₀ = 1`. Not done: Theorem 16.3 (inertia of the KKT matrix), the Schur-complement and null-space methods of
+  Section 16.2, the projected CG method of Section 16.3, Phase I for QP (the feasibility LP and the big-M problem
+  (16.47) of Section 16.5), the gradient projection method (Section 16.7), and anti-cycling rules; interior-point
+  methods for QP (Section 16.6) belong to package T. Lemma 16.1 and Theorem 16.2 were already in `SQP.lean` and
+  are mapped in the docstring. Mathlib has no quadratic programming, active-set method or KKT theory, and no open
+  pull request covers them (searched 2026-12-04 for quadratic programming, quadratic program, active set,
+  active-set, QP, working set, KKT, Karush, KKT quadratic, Lagrange multiplier(s), convex quadratic, quadratic
+  minimization, positive semidefinite quadratic, Frank-Wolfe theorem, inertia, Sylvester law of inertia; the only
+  KKT hit, #39168, is about subgradients of `|·|` and `ℓ¹`). optlib has no quadratic programming (its active set
+  appears only in the optimality conditions); ReasBook's Chapter 9 of Sun–Yuan (branch v4.30.0) states the
+  active-set algorithm and its termination with `sorry`; nothing is adapted.
 - [ ] T. interior-point methods for linear programming: the central path, primal–dual path-following methods and
   their polynomial complexity [NW, Chapter 14]; then barrier methods for nonlinear programs [NW, Chapter 19]
 

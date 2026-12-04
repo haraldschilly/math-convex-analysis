@@ -238,6 +238,15 @@ numbers refer to the editions in `docs/references.bib`.
   for both objectives: it is `2/3` for `-3 x₁ - 2 x₂` and `4/3` for `-4 x₁ - 2 x₂`.
   Lean: the run and the checks `nw_edgeDir₁`, `nw_reducedCost₁`, `nw_reducedCost₂` in
   [`verify/NonVacuity.lean`](verify/NonVacuity.lean) (section `SimplexMethod`).
+- **Nocedal–Wright, Section 16.5** (the active-set method for convex QP): the section treats positive semidefinite
+  `G` and assumes `q` bounded on the feasible set, but solves the subproblem (16.39) "since `G` is positive definite".
+  For positive semidefinite `G`, (16.39) can be unbounded below although `q` is bounded below on the feasible set:
+  for `min x` s.t. `x ≥ 0` from `x₀ = 1` the working set must be empty and (16.39) is `min p` over `ℝ`. Algorithm
+  16.3 is then undefined, and a run read as stopping where (16.39) has no solution ends at a non-solution. For
+  positive definite `G`, or when the subproblems have solutions, the method terminates at a solution.
+  Lean: [`exists_not_isMinOn_of_forall_not_isActiveSetStep`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.exists_not_isMinOn_of_forall_not_isActiveSetStep),
+  [`activeSet_terminates_of_exists`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates_of_exists),
+  [`activeSet_terminates`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates).
 
 ## Weaker hypotheses than in the source
 
@@ -342,3 +351,14 @@ numbers refer to the editions in `docs/references.bib`.
   [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
   [`inexactNewton_isLittleO`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_isLittleO),
   [`inexactNewton_quadratic`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_quadratic).
+- **Dropping a constraint in the active-set method** (Nocedal–Wright, Theorems 16.5, 16.6): NW conclude
+  `a_jᵀ p > 0` and descent for the solution `p` of (16.43) only if `p` satisfies the second-order sufficient
+  conditions, and use them only to get `pᵀ G p > 0`. Any solution `p` of (16.43) works: by linear independence of the
+  working normals and `λ̂ j < 0`, `0` does not solve (16.43), so the model value `-pᵀ G p / 2` of `p` is negative,
+  and (16.46) gives `a_jᵀ p > 0`. Likewise strict descent along a solution of (16.39) (Theorem 16.6) needs only that
+  `0` does not solve (16.39), not `p ≠ 0` with the second-order conditions. And the absence of infinite runs without
+  zero steps (NW's finite-termination argument for strictly convex QPs) needs only symmetric `G`: no positive
+  definiteness and no linear independence of the working normals.
+  Lean: [`inner_pos_of_isEQPSolution_erase`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.inner_pos_of_isEQPSolution_erase),
+  [`IsEQPSolution.strictAntiOn`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.IsEQPSolution.strictAntiOn),
+  [`not_exists_isActiveSetStep_seq`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.not_exists_isActiveSetStep_seq).

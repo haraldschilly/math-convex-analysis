@@ -130,3 +130,5 @@ import ConvexAnalysis.DampedNewton
 import ConvexAnalysis.LogisticRegression
 import ConvexAnalysis.BasicFeasible
 import ConvexAnalysis.SimplexMethod
+import ConvexAnalysis.QuadraticProgramming
+import ConvexAnalysis.ActiveSetMethod
