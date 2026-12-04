@@ -175,9 +175,12 @@ with the step `γ = 2 / L`, minimizers a line),
 `Hemicontinuity` (`IsLocallyBoundedClosedGraph.image2`), `InfimalConvolution`
 (`fenchelConjugate_infimalConvolution`), `InteriorPointLP` (on `min x₁ + 2 x₂` s.t.
 `x₁ + x₂ = 1`, `x ≥ 0`: the central point `((2/3, 1/3), 0, (1, 2))`, a step of Algorithm 14.2
-with `γ = σ = 1/2` and unit step, `IsLongStep.dualityMeasure_le`,
-`longStep_dualityMeasure_le` and `longStep_isMinOn_of_mapClusterPt` on a run from
-`exists_seq_isLongStepMax`, `shortStep_dualityMeasure_le` on a run from `exists_seq_isShortStep`,
+with `γ = σ = 1/2` and unit step, a step with `γ = 3/4`, `σ = 1/4` where the neighborhood binds
+at `α = 5/6`, `IsLongStep.dualityMeasure_le`, `IsLongStepMax.dualityMeasure_le`,
+`longStepMax_dualityMeasure_le`, `longStep_exists_mapClusterPt`,
+`longStep_isMinOn_of_mapClusterPt_fst_snd` and `longStep_exists_mapClusterPt_of_rank_eq` on a run
+from `exists_seq_isLongStepMax` with `σ ∈ [1/4, 3/4]`, the failure of the largest step for
+`σ = 0`, `shortStep_dualityMeasure_le` on a run from `exists_seq_isShortStep`,
 `existsUnique_isCentralPathPoint`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
@@ -9717,31 +9720,126 @@ example : IsLongStepMax ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) ipCentral ipNext ∧
       (by norm_num) (by norm_num)
     simpa [ip_dualityMeasure_central] using this
 
-/-- [NW, Theorem 14.4][NW] on a run of Algorithm 14.2 from the central point, with
-`γ = σmin = σmax = 1/2`; its cluster points are solutions. -/
+/-- The search direction at `ipCentral` with `σ = 1/4`. -/
+def ipDir' : LPTriple (Fin 1) (Fin 2) := (![1 / 10, -1 / 10], ![9 / 10], ![-9 / 10, -9 / 10])
+
+/-- The next iterate of Algorithm 14.2 with `γ = 3/4`, `σ = 1/4`: the largest step is `5/6`,
+where `x₁ s₁ = γ μ`. -/
+def ipNext' : LPTriple (Fin 1) (Fin 2) := (![3 / 4, 1 / 4], ![3 / 4], ![1 / 4, 5 / 4])
+
+theorem ip_isPrimalDualDirection' : IsPrimalDualDirection ipA (1 / 4) ipCentral ipDir' := by
+  refine ⟨?_, ?_, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [ipDir', vecMul_ipA] <;> norm_num
+  · ext i; fin_cases i; simp [ipDir', ipA_mulVec]; norm_num
+  · rw [ip_dualityMeasure_central]
+    fin_cases i <;> simp [ipCentral, ipDir'] <;> norm_num
+
+theorem ip_add_dir' : ipCentral + (5 / 6 : ℝ) • ipDir' = ipNext' := by
+  simp only [ipCentral, ipDir', ipNext', Prod.smul_mk, Prod.mk_add_mk]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> ext i <;> fin_cases i <;> simp <;> norm_num
+
+theorem ip_next_mem' : ipNext' ∈ lpWideNbhd ipA ipb ipc (3 / 4) := by
+  have hμ : dualityMeasure ipNext'.1 ipNext'.2.2 = 1 / 4 := by
+    simp [dualityMeasure, ipNext', dotProduct, Fin.sum_univ_two]; norm_num
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [ipNext', vecMul_ipA, ipc] <;> norm_num
+  · ext i; fin_cases i; simp [ipNext', ipA_mulVec, ipb]; norm_num
+  · fin_cases i <;> norm_num [ipNext']
+  · fin_cases i <;> norm_num [ipNext']
+  · rw [hμ]
+    fin_cases i <;> norm_num [ipNext']
+
+/-- The largest step `5/6 < 1` of [NW, (14.20)][NW] from the central point with `γ = 3/4`,
+`σ = 1/4`: the boundary of `N₋∞(3/4)` binds (`x₁ s₁ ≥ γ μ` fails for larger steps). -/
+theorem ip_isGreatest : IsGreatest {α ∈ Icc (0 : ℝ) 1 |
+    ipCentral + α • ipDir' ∈ lpWideNbhd ipA ipb ipc (3 / 4)} (5 / 6) := by
+  refine ⟨⟨⟨by norm_num, by norm_num⟩, by rw [ip_add_dir']; exact ip_next_mem'⟩, ?_⟩
+  rintro α ⟨⟨hα0, -⟩, hα⟩
+  have h := hα.2 0
+  rw [ip_isPrimalDualDirection'.dualityMeasure_add_smul, ip_dualityMeasure_central] at h
+  simp [ipCentral, ipDir'] at h
+  nlinarith
+
+/-- A step of [NW, Algorithm 14.2][NW] with `σ ∈ [σmin, σmax] = [1/4, 3/4]` where the
+neighborhood binds: the largest step is `α = 5/6 ∈ [ᾱ, 1)`; Theorem 14.3 for NW's rule. -/
+example : IsLongStepMax ipA ipb ipc (3 / 4) (1 / 4) (3 / 4) ipCentral ipNext' ∧
+    longStepBound (3 / 4) (1 / 4) 2 ≤ 5 / 6 ∧ (5 / 6 : ℝ) < 1 ∧
+    dualityMeasure ipNext'.1 ipNext'.2.2 ≤
+      (1 - longStepDelta (3 / 4) (1 / 4) (3 / 4) / 2) * (2 / 3) := by
+  have hc := ip_isCentralPathPoint.mem_lpWideNbhd (γ := 3 / 4) (by norm_num)
+  have hstep : IsLongStepMax ipA ipb ipc (3 / 4) (1 / 4) (3 / 4) ipCentral ipNext' :=
+    ⟨1 / 4, ⟨le_rfl, by norm_num⟩, ipDir', ip_isPrimalDualDirection', 5 / 6, ip_isGreatest,
+      ip_add_dir'.symm⟩
+  refine ⟨hstep, ?_, by norm_num, ?_⟩
+  · -- the step `ᾱ` of (14.27) stays in the neighborhood, so the largest step is at least `ᾱ`
+    have := ip_isGreatest.2 ⟨⟨longStepBound_nonneg (by norm_num) (by norm_num) (by norm_num) _,
+      (longStepBound_lt_one (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        (N := 2) (by norm_num)).le⟩,
+      ip_isPrimalDualDirection'.add_smul_mem_lpWideNbhd hc (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) (longStepBound_nonneg (by norm_num) (by norm_num)
+        (by norm_num) _) le_rfl⟩
+    simpa using this
+  · have := hstep.dualityMeasure_le hc (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    simpa [ip_dualityMeasure_central] using this
+
+/-- [NW, Theorem 14.4][NW] on a run of Algorithm 14.2 from the central point, with `γ = 1/2` and
+`σ ∈ [1/4, 3/4]`; the iterates `(x k, s k)` have a cluster point, it is a primal–dual solution,
+and since `A` has full row rank the triples have a cluster point as well. -/
 example : ∃ p : ℕ → LPTriple (Fin 1) (Fin 2), p 0 = ipCentral ∧
-    (∀ k, IsLongStepMax ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) (p k) (p (k + 1))) ∧
-    (∀ k : ℕ, 2 / longStepDelta (1 / 2) (1 / 2) (1 / 2) * Real.log (1 / (1 / 10)) ≤ k →
+    (∀ k, IsLongStepMax ipA ipb ipc (1 / 2) (1 / 4) (3 / 4) (p k) (p (k + 1))) ∧
+    (∀ k : ℕ, 2 / longStepDelta (1 / 2) (1 / 4) (3 / 4) * Real.log (1 / (1 / 10)) ≤ k →
       dualityMeasure (p k).1 (p k).2.2 ≤ 1 / 10 * (2 / 3)) ∧
-    ∀ p', MapClusterPt p' atTop p →
+    (∃ x' s', MapClusterPt (x', s') atTop (fun k ↦ ((p k).1, (p k).2.2)) ∧
+      IsMinOn (fun x ↦ ipc ⬝ᵥ x) {x | 0 ≤ x ∧ ipA *ᵥ x = ipb} x') ∧
+    ∃ p', MapClusterPt p' atTop p ∧
       IsMinOn (fun x ↦ ipc ⬝ᵥ x) {x | 0 ≤ x ∧ ipA *ᵥ x = ipb} p'.1 := by
   have hc := (ip_isCentralPathPoint.mem_lpWideNbhd (γ := 1 / 2) (by norm_num))
-  obtain ⟨p, hp0, hp⟩ := exists_seq_isLongStepMax (σmin := 1 / 2) (σmax := 1 / 2) hc
-    (by norm_num) (by norm_num) le_rfl (by norm_num)
+  obtain ⟨p, hp0, hp⟩ := exists_seq_isLongStepMax (σmin := 1 / 4) (σmax := 3 / 4) hc
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
   have hp0' : p 0 ∈ lpWideNbhd ipA ipb ipc (1 / 2) := hp0 ▸ hc
-  have hrun : ∀ k, IsLongStep ipA ipb ipc (1 / 2) (1 / 2) (1 / 2) (p k) (p (k + 1)) := by
-    intro k
-    have hk : p k ∈ lpWideNbhd ipA ipb ipc (1 / 2) := by
-      cases k with
-      | zero => exact hp0'
-      | succ k => exact (hp k).mem_lpWideNbhd
-    exact (hp k).isLongStep hk (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  refine ⟨p, hp0, hp, fun k hk ↦ ?_, fun p' hp' ↦ ?_⟩
-  · have := longStep_dualityMeasure_le hp0' hrun (by norm_num) (by norm_num) (by norm_num)
-      le_rfl (by norm_num) (ε := 1 / 10) (by norm_num) (k := k) (by simpa using hk)
+  have hrun := longStepMax_isLongStep hp0' hp (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num)
+  refine ⟨p, hp0, hp, fun k hk ↦ ?_, ?_, ?_⟩
+  · have := longStepMax_dualityMeasure_le hp0' hp (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (ε := 1 / 10) (by norm_num) (k := k) (by simpa using hk)
     rwa [hp0, ip_dualityMeasure_central] at this
-  · exact (longStep_isMinOn_of_mapClusterPt hp0' hrun (by norm_num) (by norm_num) (by norm_num)
-      le_rfl (by norm_num) hp').2.1
+  · obtain ⟨⟨x', s'⟩, hz⟩ := longStep_exists_mapClusterPt hp0' hrun (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num)
+    obtain ⟨y, -, hmin, -⟩ := longStep_isMinOn_of_mapClusterPt_fst_snd hp0' hrun (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) hz
+    exact ⟨x', s', hz, hmin⟩
+  · obtain ⟨p', hp'⟩ := longStep_exists_mapClusterPt_of_rank_eq ipA_rank hp0' hrun (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    exact ⟨p', hp', (longStep_isMinOn_of_mapClusterPt hp0' hrun (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num) hp').2.1⟩
+
+/-- `σmin > 0` is needed for the largest step of [NW, (14.20)][NW]: for `min x` s.t. `x ≥ 0`
+(no equality constraints), the triple `(1, –, 1)` and `σ = 0`, the steps that keep the triple in
+`N₋∞(1/2)` form `[0, 1)`, which has no largest element. -/
+example : IsPrimalDualDirection (0 : Matrix (Fin 0) (Fin 1) ℝ) 0 (![1], 0, ![1]) (![-1], 0, 0) ∧
+    ¬ ∃ α, IsGreatest {α ∈ Icc (0 : ℝ) 1 | ((![1], 0, ![1]) : LPTriple (Fin 0) (Fin 1)) +
+      α • (![-1], 0, 0) ∈ lpWideNbhd (0 : Matrix (Fin 0) (Fin 1) ℝ) 0 ![1] (1 / 2)} α := by
+  have hd : IsPrimalDualDirection (0 : Matrix (Fin 0) (Fin 1) ℝ) 0
+      ((![1], 0, ![1]) : LPTriple (Fin 0) (Fin 1)) (![-1], 0, 0) := by
+    refine ⟨by simp, by simp, fun i ↦ ?_⟩
+    fin_cases i
+    simp [dualityMeasure, dotProduct]
+  refine ⟨hd, fun ⟨α, ⟨hα, hmem⟩, hmax⟩ ↦ ?_⟩
+  have hlt : α < 1 := by
+    have := hmem.1.2.2.1 0
+    simp at this
+    linarith
+  have hmem' : ∀ β ∈ Ico (0 : ℝ) 1, ((![1], 0, ![1]) : LPTriple (Fin 0) (Fin 1)) +
+      β • (![-1], 0, 0) ∈ lpWideNbhd (0 : Matrix (Fin 0) (Fin 1) ℝ) 0 ![1] (1 / 2) := by
+    intro β hβ
+    refine ⟨⟨by ext j; fin_cases j; simp, by ext i; exact i.elim0, fun i ↦ ?_, fun i ↦ ?_⟩,
+      fun i ↦ ?_⟩ <;> fin_cases i
+    · simp; linarith [hβ.2]
+    · simp
+    · simp [dualityMeasure, dotProduct]; linarith [hβ.2]
+  have := hmax ⟨⟨by linarith [hα.1], by linarith⟩, hmem' ((α + 1) / 2)
+    ⟨by linarith [hα.1], by linarith⟩⟩
+  linarith
 
 /-- The short-step method from the central point with `θ = 2/5`, `σ = 1 - 2 / (5 √2)`. -/
 example : ∃ p : ℕ → LPTriple (Fin 1) (Fin 2), p 0 = ipCentral ∧

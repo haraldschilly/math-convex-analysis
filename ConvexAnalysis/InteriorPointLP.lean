@@ -55,7 +55,7 @@ with `O (√n log (1 / ε))`.
   `ConvexAnalysis.IsPrimalDualDirection.mulVec_add_smul` (steps stay feasible),
   `ConvexAnalysis.IsPrimalDualDirection.dualityMeasure_add_smul` (`μ(α) = (1 - α (1 - σ)) μ`).
 * `ConvexAnalysis.exists_isPrimalDualDirection`: the step equations (14.16) are solvable at every
-  triple with `x, s > 0`, **for every `A`**, uniquely in `(Δx, Δs)`
+  triple with `x, s > 0`, for every `A`, uniquely in `(Δx, Δs)`
   (`ConvexAnalysis.IsPrimalDualDirection.fst_eq_and_snd_snd_eq`), and uniquely if `A` has full
   row rank (`ConvexAnalysis.IsPrimalDualDirection.eq`);
   `ConvexAnalysis.existsUnique_lpNewton`, `ConvexAnalysis.existsUnique_lpNewton_iff`: the matrix
@@ -64,30 +64,43 @@ with `O (√n log (1 / ε))`.
 * `ConvexAnalysis.sqrt_sum_mul_sq_le`: **[NW, Lemma 14.1][NW]**;
   `ConvexAnalysis.IsPrimalDualDirection.sqrt_sum_mul_sq_le_of_mem_lpWideNbhd`:
   **[NW, Lemma 14.2][NW]** (and the sharper bound with `1 - 2 σ + σ² / γ` in place of
-  `1 + 1 / γ`).
+  `1 + 1 / γ`), derived from the form for vectors with `uᵀ v ≥ 0`,
+  `ConvexAnalysis.sqrt_sum_mul_sq_le_of_forall_le_mul`, which also covers quadratic programs.
 * `ConvexAnalysis.IsPrimalDualDirection.add_smul_mem_lpWideNbhd`: **[NW, (14.26)][NW]**, steps up
   to the bound (14.27) stay in `N₋∞(γ)`, including the strict positivity that [NW] leave to the
   reader; `ConvexAnalysis.IsPrimalDualDirection.exists_isGreatest`: the largest step of (14.20)
   exists; `ConvexAnalysis.exists_isLongStepMax`, `ConvexAnalysis.exists_seq_isLongStepMax`:
   Algorithm 14.2 can always proceed and has infinite runs from every point of `N₋∞(γ)`;
   `ConvexAnalysis.IsLongStepMax.isLongStep`: its steps are admissible.
-* `ConvexAnalysis.IsLongStep.dualityMeasure_le`: **[NW, Theorem 14.3][NW]**,
-  `μ⁺ ≤ (1 - δ / n) μ`; `ConvexAnalysis.longStep_dualityMeasure_le_pow`: `μ k ≤ (1 - δ / n)ᵏ μ 0`
-  along a run.
-* `ConvexAnalysis.longStep_dualityMeasure_le`: **[NW, Theorem 14.4][NW]**, `μ k ≤ ε μ 0` for all
-  `k ≥ (n / δ) log (1 / ε)`; `ConvexAnalysis.longStep_tendsto_dualityMeasure`,
-  `ConvexAnalysis.longStep_value_le`: `μ k → 0`, and the gap and the suboptimality of the primal and
-  dual values are at most `n μ 0 (1 - δ / n)ᵏ`; `ConvexAnalysis.longStep_isMinOn_of_mapClusterPt`:
-  every cluster point of a run is a primal–dual solution.
+* `ConvexAnalysis.IsLongStep.dualityMeasure_le`, `ConvexAnalysis.IsLongStepMax.dualityMeasure_le`:
+  **[NW, Theorem 14.3][NW]**, `μ⁺ ≤ (1 - δ / n) μ`;
+  `ConvexAnalysis.longStep_dualityMeasure_le_pow`: `μ k ≤ (1 - δ / n)ᵏ μ 0` along a run;
+  `ConvexAnalysis.longStepMax_isLongStep`: runs of NW's rule are runs of the long-step method.
+* `ConvexAnalysis.longStep_dualityMeasure_le`, `ConvexAnalysis.longStepMax_dualityMeasure_le`:
+  **[NW, Theorem 14.4][NW]**, `μ k ≤ ε μ 0` for all `k ≥ (n / δ) log (1 / ε)`;
+  `ConvexAnalysis.longStep_tendsto_dualityMeasure`, `ConvexAnalysis.longStep_value_le`: `μ k → 0`,
+  and the gap and the suboptimality of the primal and dual values are at most
+  `n μ 0 (1 - δ / n)ᵏ`.
+* `ConvexAnalysis.longStep_mem_Icc`, `ConvexAnalysis.longStep_exists_mapClusterPt`,
+  `ConvexAnalysis.longStep_isMinOn_of_mapClusterPt_fst_snd`: **limit points**: the iterates
+  `(x k, s k)` are bounded, so they have cluster points, and every cluster point `(x⋆, s⋆)` gives
+  a primal solution `x⋆` and, with some `λ⋆`, a dual solution, for every `A`;
+  `ConvexAnalysis.longStep_exists_mapClusterPt_of_rank_eq`,
+  `ConvexAnalysis.longStep_isMinOn_of_mapClusterPt`: under full row rank the triples have cluster
+  points, and each is a primal–dual solution.
 * `ConvexAnalysis.exists_isCentralPathPoint_iff`, `ConvexAnalysis.existsUnique_isCentralPathPoint`,
   `ConvexAnalysis.IsCentralPathPoint.fst_eq_and_snd_snd_eq`: **the central path** [NW, (14.13)][NW]
   exists for `τ > 0` iff `F°` is nonempty, unique in `(x, s)` for every `A` and unique if `A` has
   full row rank (stated without proof in [NW, Section 14.1][NW]);
+  `ConvexAnalysis.existsUnique_isCentralPathPoint_iff`: NW's "defined uniquely for each `τ > 0`
+  iff `F°` is nonempty" under full row rank;
   `ConvexAnalysis.isMinOn_lpBarrier_iff`: (14.13) are the optimality conditions of the barrier
-  problem (14.14); `ConvexAnalysis.exists_isMinOn_lpBarrier`: the barrier problem has a solution if
-  `F°` is nonempty.
-* `ConvexAnalysis.lpTwoNormNbhd_subset_lpWideNbhd`, `ConvexAnalysis.mem_lpWideNbhd_one_iff`,
-  `ConvexAnalysis.mem_lpTwoNormNbhd_zero_iff`: [NW, Exercises 14.2 (ii), 14.5][NW].
+  problem (14.14); `ConvexAnalysis.exists_isMinOn_lpBarrier`,
+  `ConvexAnalysis.eq_of_isMinOn_lpBarrier`: the barrier problem has a solution if `F°` is
+  nonempty, and at most one.
+* `ConvexAnalysis.lpTwoNormNbhd_mono`, `ConvexAnalysis.lpWideNbhd_anti`,
+  `ConvexAnalysis.lpTwoNormNbhd_subset_lpWideNbhd`, `ConvexAnalysis.mem_lpWideNbhd_one_iff`,
+  `ConvexAnalysis.mem_lpTwoNormNbhd_zero_iff`: [NW, Exercises 14.2, 14.5][NW].
 * `ConvexAnalysis.IsPrimalDualDirection.add_mem_lpTwoNormNbhd`,
   `ConvexAnalysis.shortStep_dualityMeasure_eq`, `ConvexAnalysis.shortStep_dualityMeasure_le`,
   `ConvexAnalysis.exists_seq_isShortStep`, `ConvexAnalysis.shortStep_classical_cond`:
@@ -98,12 +111,12 @@ with `O (√n log (1 / ε))`.
 
 ## Implementation notes
 
-[NW] assume that `A` has full row rank (14.1). It is used here only where it is needed: for the
-uniqueness of `λ` (of the direction and of the central path) and for the nonsingularity of the
-matrix of (14.10), which fails without it ([NW, Exercise 14.8][NW]). The step equations (14.16)
-of the feasible methods are solvable for every `A` (the null space of `A` and the row space of
-`A`, scaled by `X` and `S`, are complementary), so Algorithm 14.2, Theorems 14.3 and 14.4 and the
-short-step method need no rank condition; nor does the existence of the central path.
+[NW] assume that `A` has full row rank (14.1) and remark that dependent rows can be removed
+beforehand. The statements here are proved for every `A` directly; the rank condition enters only
+for the uniqueness of `λ` (of the direction, of the central path and of limit points of the
+triples) and for the nonsingularity of the matrix of (14.10) ([NW, Exercise 14.8][NW]). The step
+equations (14.16) of the feasible methods are solvable for every `A`, since the null space of `A`
+and the row space of `A`, scaled by `X` and `S`, are complementary.
 
 A step of a method is a relation between triples: the search direction is any solution of the
 step equations (zero residuals, since all iterates are feasible), and its solvability is a
@@ -111,9 +124,12 @@ separate statement, as in `ConvexAnalysis.SimplexMethod`. The long-step relation
 `ConvexAnalysis.IsLongStep` allows every step length `α ∈ [ᾱ, 1]` that keeps the triple in
 `N₋∞(γ)`, with `ᾱ` the bound (14.27); Theorem 14.3 is proved for it, and NW's rule (the largest
 such `α`) is an instance. Theorem 14.3 needs only `γ ∈ [0, 1]` and `σmax ≤ 1`; the hypotheses
-`γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1` of Algorithm 14.2 enter through `δ > 0`. All statements
-hold also for `n = 0`. Norms are written out: `‖v‖₂` is `√(∑ i, v i ^ 2)`, and `2^(-3/2)` is
-`√2 / 4`.
+`γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1` of Algorithm 14.2 enter through `δ > 0`, and `σmin > 0` is
+also needed for the largest step (14.20) to exist: for `σ = 0`, `n = 1`, no constraints, `c = 1`
+and `(x, s) = (1, 1)`, the admissible steps form `[0, 1)`. The case `n = 0` is allowed (then
+`μ = 0`) except where a positive duality measure is needed (`ConvexAnalysis.dualityMeasure_pos`,
+`ConvexAnalysis.IsCentralPathPoint.dualityMeasure_eq`). Norms are written out: `‖v‖₂` is
+`√(∑ i, v i ^ 2)`, and `2^(-3/2)` is `√2 / 4`.
 
 The existence of the central path is proved, as [NW] suggest, through the barrier problem
 (14.14): for a strictly feasible `(x̂, λ̂, ŝ)`, the barrier is `b ⬝ᵥ λ̂ + ∑ (ŝᵢ xᵢ - τ log xᵢ)` on
@@ -126,9 +142,8 @@ proof and no parameters, and the classical choice `θ = 0.4`, `σ = 1 - 0.4 / �
 Not formalized: Mehrotra's predictor–corrector algorithm (Algorithm 14.3, which has no
 convergence theorem in [NW]), infeasible starting points and infeasible iterates, the step
 lengths and starting points of Section 14.2, the Mizuno–Todd–Ye predictor–corrector method and
-potential-reduction methods of Section 14.3, the solution of the linear systems
-(Section 14.2, normal equations), and the existence of cluster points of a run (its iterates are
-bounded, a standard consequence of `F° ≠ ∅` and `μ k ≤ μ 0`).
+potential-reduction methods of Section 14.3, and the solution of the linear systems
+(Section 14.2, normal equations).
 
 Mathlib has no interior-point methods, central paths, barrier methods or linear programs, and no
 open pull request covers them (searched 2026-12-04 for interior point, interior-point, central
@@ -255,8 +270,8 @@ theorem lp_gap_eq_dotProduct {p : LPTriple m n} (hc : p.2.1 ᵥ* A + p.2.2 = c)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← hc, Pi.add_apply, add_sub_cancel_left]
 
-/-- **The duality gap is `n μ`** [NW, (14.6)][NW]: for a triple satisfying the equality
-constraints, `c ⬝ᵥ x - b ⬝ᵥ λ = xᵀ s = n μ`. -/
+/-- **The duality gap is `n μ`**: for a triple satisfying the equality constraints,
+`c ⬝ᵥ x - b ⬝ᵥ λ = xᵀ s = n μ`, with the duality measure `μ` of [NW, (14.6)][NW]. -/
 theorem lp_gap_eq_card_mul_dualityMeasure {p : LPTriple m n} (hc : p.2.1 ᵥ* A + p.2.2 = c)
     (hb : A *ᵥ p.1 = b) :
     c ⬝ᵥ p.1 - b ⬝ᵥ p.2.1 = Fintype.card n * dualityMeasure p.1 p.2.2 := by
@@ -291,6 +306,13 @@ theorem lp_isMinOn_and_isMaxOn_of_dualityMeasure_eq_zero {p : LPTriple m n}
 
 /-! ### The step equations -/
 
+/-- The null space of `A` is orthogonal to the row space: if `Aᵀ y + v = 0` and `A u = 0`, then
+`uᵀ v = 0`. -/
+theorem dotProduct_eq_zero_of_vecMul_add_eq_zero {y : m → ℝ} {u v : n → ℝ}
+    (h₁ : y ᵥ* A + v = 0) (h₂ : A *ᵥ u = 0) : u ⬝ᵥ v = 0 := by
+  rw [eq_neg_of_add_eq_zero_right h₁, dotProduct_neg, dotProduct_comm, ← dotProduct_mulVec, h₂,
+    dotProduct_zero, neg_zero]
+
 variable (A) in
 /-- `d = (Δx, Δλ, Δs)` solves the **step equations** [NW, (14.16)][NW] at the triple
 `p = (x, λ, s)` with centering parameter `σ`: `Aᵀ Δλ + Δs = 0`, `A Δx = 0` and
@@ -305,9 +327,8 @@ namespace IsPrimalDualDirection
 variable {σ : ℝ} {p d : LPTriple m n}
 
 /-- **Orthogonality of the step** [NW, (14.23)][NW]: `Δxᵀ Δs = 0`. -/
-theorem dotProduct_eq_zero (hd : IsPrimalDualDirection A σ p d) : d.1 ⬝ᵥ d.2.2 = 0 := by
-  rw [eq_neg_of_add_eq_zero_right hd.1, dotProduct_neg, dotProduct_comm, ← dotProduct_mulVec,
-    hd.2.1, dotProduct_zero, neg_zero]
+theorem dotProduct_eq_zero (hd : IsPrimalDualDirection A σ p d) : d.1 ⬝ᵥ d.2.2 = 0 :=
+  dotProduct_eq_zero_of_vecMul_add_eq_zero hd.1 hd.2.1
 
 /-- Steps keep the dual equality constraint: `Aᵀ (λ + α Δλ) + (s + α Δs) = c`. -/
 theorem vecMul_add_smul (hd : IsPrimalDualDirection A σ p d) (hc : p.2.1 ᵥ* A + p.2.2 = c)
@@ -351,16 +372,17 @@ theorem dualityMeasure_add_smul (hd : IsPrimalDualDirection A σ p d) (α : ℝ)
 end IsPrimalDualDirection
 
 /-- The homogeneous step equations with `x, s > 0` have only the trivial solution in `(Δx, Δs)`:
-if `uᵀ v = 0` and `S u + X v = 0`, then `u = v = 0`. -/
-private theorem eq_zero_of_mul_add_mul_eq_zero {x s u v : n → ℝ} (hx : ∀ i, 0 < x i)
-    (hs : ∀ i, 0 < s i) (huv : u ⬝ᵥ v = 0) (h : ∀ i, s i * u i + x i * v i = 0) :
+if `uᵀ v ≥ 0` and `S u + X v = 0`, then `u = v = 0`. (For linear programs `uᵀ v = 0`; the
+inequality covers the step equations of convex quadratic programs.) -/
+theorem eq_zero_of_mul_add_mul_eq_zero {x s u v : n → ℝ} (hx : ∀ i, 0 < x i)
+    (hs : ∀ i, 0 < s i) (huv : 0 ≤ u ⬝ᵥ v) (h : ∀ i, s i * u i + x i * v i = 0) :
     u = 0 ∧ v = 0 := by
   have hle : ∀ i ∈ Finset.univ, u i * v i ≤ 0 := fun i _ ↦ by
     have h1 : x i * (u i * v i) = -(s i * u i ^ 2) := by linear_combination u i * h i
     have h2 : x i * (u i * v i) ≤ 0 := by rw [h1]; nlinarith [hs i, sq_nonneg (u i)]
     by_contra hc
     linarith [mul_pos (hx i) (not_le.1 hc)]
-  have hz := (Finset.sum_eq_zero_iff_of_nonpos hle).1 huv
+  have hz := (Finset.sum_eq_zero_iff_of_nonpos hle).1 (le_antisymm (Finset.sum_nonpos hle) huv)
   have hu : u = 0 := funext fun i ↦ by
     have h1 : x i * (u i * v i) = -(s i * u i ^ 2) := by linear_combination u i * h i
     rw [hz i (Finset.mem_univ i), mul_zero] at h1
@@ -389,13 +411,12 @@ private theorem exists_mulVec_eq_zero_and {x s : n → ℝ} (hx : ∀ i, 0 < x i
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     rintro ⟨⟨u, hu⟩, ⟨w, hw⟩⟩ h0
     obtain ⟨y, rfl⟩ := hw
-    have hu' : A *ᵥ u = 0 := hu
-    have huw : u ⬝ᵥ (y ᵥ* A) = 0 := by
-      rw [dotProduct_comm, ← dotProduct_mulVec, hu', dotProduct_zero]
+    have huw : u ⬝ᵥ (y ᵥ* A) = 0 :=
+      dotProduct_eq_zero_of_vecMul_add_eq_zero (y := -y) (by rw [neg_vecMul, neg_add_cancel]) hu
     have h0' : ∀ i, s i * u i + x i * (y ᵥ* A) i = 0 := fun i ↦ by
       have := congrFun h0 i
       simpa [f, hL] using this
-    obtain ⟨rfl, h2⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huw h0'
+    obtain ⟨rfl, h2⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huw.ge h0'
     ext <;> simp [h2]
   have hdim : Module.finrank ℝ (K × R) = Module.finrank ℝ (n → ℝ) := by
     have h1 := A.mulVecLin.finrank_range_add_finrank_ker
@@ -430,28 +451,18 @@ theorem IsPrimalDualDirection.fst_eq_and_snd_snd_eq {σ : ℝ} {p d d' : LPTripl
     calc _ = (d.2.1 ᵥ* A + d.2.2) - (d'.2.1 ᵥ* A + d'.2.2) := by abel
       _ = 0 := by rw [hd.1, hd'.1, sub_zero]
   have h2 : A *ᵥ (d.1 - d'.1) = 0 := by rw [mulVec_sub, hd.2.1, hd'.2.1, sub_zero]
-  have huv : (d.1 - d'.1) ⬝ᵥ (d.2.2 - d'.2.2) = 0 := by
-    rw [eq_neg_of_add_eq_zero_right h1, dotProduct_neg, dotProduct_comm, ← dotProduct_mulVec,
-      h2, dotProduct_zero, neg_zero]
-  obtain ⟨h3, h4⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huv fun i ↦ by
+  have huv := dotProduct_eq_zero_of_vecMul_add_eq_zero h1 h2
+  obtain ⟨h3, h4⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huv.ge fun i ↦ by
     simp only [Pi.sub_apply]; linear_combination hd.2.2 i - hd'.2.2 i
   exact ⟨sub_eq_zero.1 h3, sub_eq_zero.1 h4⟩
 
 /-- A matrix of full row rank has an injective transpose: `Aᵀ y = 0` only for `y = 0`. -/
 theorem vecMul_injective_of_rank_eq (hA : A.rank = Fintype.card m) :
     Function.Injective fun y : m → ℝ ↦ y ᵥ* A := by
-  have htop : LinearMap.range A.mulVecLin = ⊤ :=
-    Submodule.eq_top_of_finrank_eq (by rw [finrank_range_mulVecLin, hA,
-      Module.finrank_fintype_fun_eq_card])
-  intro y y' h
-  have h0 : (y - y') ᵥ* A = 0 := by
-    simp only at h
-    rw [sub_vecMul, h, sub_self]
-  obtain ⟨z, hz⟩ : (y - y') ∈ LinearMap.range A.mulVecLin := htop ▸ Submodule.mem_top
-  have : (y - y') ⬝ᵥ (y - y') = 0 := by
-    conv_lhs => arg 2; rw [← hz]
-    rw [mulVecLin_apply, dotProduct_mulVec, h0, zero_dotProduct]
-  exact sub_eq_zero.1 (dotProduct_self_eq_zero.1 this)
+  have h := A.vecMulLinear.finrank_range_add_finrank_ker
+  rw [range_vecMulLinear, finrank_span_range_row, hA, Module.finrank_fintype_fun_eq_card] at h
+  have h0 : Module.finrank ℝ (LinearMap.ker A.vecMulLinear) = 0 := by omega
+  exact LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 h0)
 
 /-- **Uniqueness of the search direction** if `A` has full row rank. -/
 theorem IsPrimalDualDirection.eq {σ : ℝ} {p d d' : LPTriple m n}
@@ -462,9 +473,9 @@ theorem IsPrimalDualDirection.eq {σ : ℝ} {p d d' : LPTriple m n}
     rw [eq_neg_of_add_eq_zero_left hd.1, eq_neg_of_add_eq_zero_left hd'.1, h2]
   exact Prod.ext h1 (Prod.ext (vecMul_injective_of_rank_eq hA h3) h2)
 
-/-- **The matrix of the Newton equations is nonsingular** [NW, (14.10)][NW]: if `A` has full row
-rank and `x, s > 0`, then `Aᵀ Δλ + Δs = r₁`, `A Δx = r₂`, `S Δx + X Δs = r₃` has exactly one
-solution for every right-hand side, as [NW, Section 14.1][NW] state. -/
+/-- **The matrix of the Newton equations is nonsingular** [NW, Exercise 14.8][NW]: if `A` has
+full row rank and `x, s > 0`, then the system (14.10) `Aᵀ Δλ + Δs = r₁`, `A Δx = r₂`,
+`S Δx + X Δs = r₃` has exactly one solution for every right-hand side. -/
 theorem existsUnique_lpNewton (hA : A.rank = Fintype.card m) {x s : n → ℝ}
     (hx : ∀ i, 0 < x i) (hs : ∀ i, 0 < s i) (r₁ : n → ℝ) (r₂ : m → ℝ) (r₃ : n → ℝ) :
     ∃! d : LPTriple m n, d.2.1 ᵥ* A + d.2.2 = r₁ ∧ A *ᵥ d.1 = r₂ ∧
@@ -485,10 +496,8 @@ theorem existsUnique_lpNewton (hA : A.rank = Fintype.card m) {x s : n → ℝ}
     have e1 : (d2 + y) ᵥ* A + (d3 - (r₁ + y ᵥ* A)) = 0 := by
       rw [add_vecMul, ← h1]; abel
     have e2 : A *ᵥ (d1 - (x₀ + u)) = 0 := by rw [mulVec_sub, h2, mulVec_add, hx₀, hu]; simp
-    have huv : (d1 - (x₀ + u)) ⬝ᵥ (d3 - (r₁ + y ᵥ* A)) = 0 := by
-      rw [eq_neg_of_add_eq_zero_right e1, dotProduct_neg, dotProduct_comm, ← dotProduct_mulVec,
-        e2, dotProduct_zero, neg_zero]
-    obtain ⟨h4, h5⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huv fun i ↦ by
+    have huv := dotProduct_eq_zero_of_vecMul_add_eq_zero e1 e2
+    obtain ⟨h4, h5⟩ := eq_zero_of_mul_add_mul_eq_zero hx hs huv.ge fun i ↦ by
       simp only [Pi.sub_apply, Pi.add_apply]; linear_combination h3 i - h i
     rw [sub_eq_zero] at h4 h5
     have h6 : d2 ᵥ* A = (-y) ᵥ* A := by
@@ -517,6 +526,12 @@ theorem existsUnique_lpNewton_iff {x s : n → ℝ} (hx : ∀ i, 0 < x i) (hs : 
   exact this
 
 /-! ### Lemmas 14.1 and 14.2 -/
+
+/-- A coordinate is bounded by the Euclidean norm: `|aᵢ| ≤ √(∑ aⱼ²)`. -/
+private theorem abs_le_sqrt_sum_sq (a : n → ℝ) (i : n) : |a i| ≤ √(∑ j, a j ^ 2) := by
+  rw [← Real.sqrt_sq_eq_abs]
+  exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun j ↦ a j ^ 2) (fun j _ ↦ sq_nonneg _)
+    (Finset.mem_univ i))
 
 /-- **[NW, Lemma 14.1][NW]**: for `u, v : n → ℝ` with `uᵀ v ≥ 0`,
 `‖U V e‖₂ ≤ 2^(-3/2) ‖u + v‖₂²`, written with `2^(-3/2) = √2 / 4`. -/
@@ -586,6 +601,56 @@ theorem sqrt_sum_mul_sq_le_of_pos {x s u v : n → ℝ} (hx : ∀ i, 0 < x i) (h
     (by simpa only [dotProduct, hprod] using huv)
   simpa only [hprod, hsum] using h
 
+/-- **[NW, Lemma 14.2][NW] for vectors, sharp form**: if `x, s > 0`, `xᵢ sᵢ ≥ γ μ` for all `i`
+with `μ = xᵀ s / n` and `γ > 0`, `uᵀ v ≥ 0` and `S u + X v = σ μ e - X S e`, then
+`‖U V e‖₂ ≤ 2^(-3/2) (1 - 2 σ + σ² / γ) n μ`, the bound before the last step of [NW]'s proof.
+For linear programs `u = Δx`, `v = Δs` and `uᵀ v = 0`; the inequality `uᵀ v ≥ 0` is the case of
+convex quadratic programs [NW, Section 16.6][NW]. -/
+theorem sqrt_sum_mul_sq_le_of_forall_le_mul' {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
+    (hs : ∀ i, 0 < s i) (hcen : ∀ i, γ * dualityMeasure x s ≤ x i * s i) (hγ : 0 < γ)
+    (huv : 0 ≤ u ⬝ᵥ v) (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
+    √(∑ i, (u i * v i) ^ 2) ≤
+      √2 / 4 * ((1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure x s)) := by
+  refine (sqrt_sum_mul_sq_le_of_pos hx hs huv).trans ?_
+  gcongr
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [dualityMeasure, dotProduct]
+  set μ := dualityMeasure x s
+  have hμ : 0 < μ := dualityMeasure_pos hx hs
+  have hterm : ∀ i, (s i * u i + x i * v i) ^ 2 / (x i * s i) ≤
+      x i * s i - 2 * σ * μ + σ ^ 2 * μ / γ := fun i ↦ by
+    have hw : 0 < x i * s i := mul_pos (hx i) (hs i)
+    rw [h i, div_le_iff₀ hw]
+    have h1 : σ ^ 2 * μ * μ ≤ σ ^ 2 * μ / γ * (x i * s i) := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hγ]
+      have := hcen i
+      have h2 : 0 ≤ σ ^ 2 * μ := by positivity
+      nlinarith
+    nlinarith
+  calc ∑ i, (s i * u i + x i * v i) ^ 2 / (x i * s i)
+      ≤ ∑ i, (x i * s i - 2 * σ * μ + σ ^ 2 * μ / γ) := Finset.sum_le_sum fun i _ ↦ hterm i
+    _ = (1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * μ) := by
+        have hsum : ∑ i, x i * s i = Fintype.card n * μ := (card_mul_dualityMeasure x s).symm
+        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_const,
+          Finset.card_univ, nsmul_eq_mul, nsmul_eq_mul, hsum]
+        field_simp
+
+/-- **[NW, Lemma 14.2][NW] for vectors**: under the hypotheses of
+`ConvexAnalysis.sqrt_sum_mul_sq_le_of_forall_le_mul'` and `σ ∈ [0, 1]`,
+`‖U V e‖₂ ≤ 2^(-3/2) (1 + 1/γ) n μ`. -/
+theorem sqrt_sum_mul_sq_le_of_forall_le_mul {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
+    (hs : ∀ i, 0 < s i) (hcen : ∀ i, γ * dualityMeasure x s ≤ x i * s i) (hγ : 0 < γ)
+    (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (huv : 0 ≤ u ⬝ᵥ v)
+    (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
+    √(∑ i, (u i * v i) ^ 2) ≤ √2 / 4 * ((1 + 1 / γ) * (Fintype.card n * dualityMeasure x s)) := by
+  refine (sqrt_sum_mul_sq_le_of_forall_le_mul' hx hs hcen hγ huv h).trans ?_
+  have hμ : 0 ≤ Fintype.card n * dualityMeasure x s :=
+    mul_nonneg (Nat.cast_nonneg _) (dualityMeasure_nonneg (fun i ↦ (hx i).le) fun i ↦ (hs i).le)
+  have hc : 1 - 2 * σ + σ ^ 2 / γ ≤ 1 + 1 / γ := by
+    have : σ ^ 2 / γ ≤ 1 / γ := by gcongr; nlinarith
+    linarith
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hc hμ) (by positivity)
+
 namespace IsPrimalDualDirection
 
 variable {γ σ : ℝ} {p d : LPTriple m n}
@@ -596,48 +661,18 @@ last step of [NW]'s proof. -/
 theorem sqrt_sum_mul_sq_le_of_mem_lpWideNbhd' (hp : p ∈ lpWideNbhd A b c γ) (hγ : 0 < γ)
     (hd : IsPrimalDualDirection A σ p d) :
     √(∑ i, (d.1 i * d.2.2 i) ^ 2) ≤
-      √2 / 4 * ((1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure p.1 p.2.2)) := by
-  obtain ⟨⟨-, -, hx, hs⟩, hcen⟩ := hp
-  refine (sqrt_sum_mul_sq_le_of_pos hx hs hd.dotProduct_eq_zero.ge).trans ?_
-  gcongr
-  rcases isEmpty_or_nonempty n with hn | hn
-  · simp [dualityMeasure, dotProduct]
-  set μ := dualityMeasure p.1 p.2.2
-  have hμ : 0 < μ := dualityMeasure_pos hx hs
-  have hterm : ∀ i, (p.2.2 i * d.1 i + p.1 i * d.2.2 i) ^ 2 / (p.1 i * p.2.2 i) ≤
-      p.1 i * p.2.2 i - 2 * σ * μ + σ ^ 2 * μ / γ := fun i ↦ by
-    have hw : 0 < p.1 i * p.2.2 i := mul_pos (hx i) (hs i)
-    rw [hd.2.2 i, div_le_iff₀ hw]
-    have h1 : σ ^ 2 * μ * μ ≤ σ ^ 2 * μ / γ * (p.1 i * p.2.2 i) := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ hγ]
-      have := hcen i
-      have h2 : 0 ≤ σ ^ 2 * μ := by positivity
-      nlinarith
-    nlinarith
-  calc ∑ i, (p.2.2 i * d.1 i + p.1 i * d.2.2 i) ^ 2 / (p.1 i * p.2.2 i)
-      ≤ ∑ i, (p.1 i * p.2.2 i - 2 * σ * μ + σ ^ 2 * μ / γ) :=
-        Finset.sum_le_sum fun i _ ↦ hterm i
-    _ = (1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * μ) := by
-        have hsum : ∑ i, p.1 i * p.2.2 i = Fintype.card n * μ :=
-          (card_mul_dualityMeasure p.1 p.2.2).symm
-        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_const,
-          Finset.card_univ, nsmul_eq_mul, nsmul_eq_mul, hsum]
-        field_simp
+      √2 / 4 * ((1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure p.1 p.2.2)) :=
+  sqrt_sum_mul_sq_le_of_forall_le_mul' hp.1.2.2.1 hp.1.2.2.2 hp.2 hγ hd.dotProduct_eq_zero.ge
+    hd.2.2
 
 /-- **[NW, Lemma 14.2][NW]**: for a triple in `N₋∞(γ)` and the search direction with centering
 parameter `σ ∈ [0, 1]`, `‖ΔX ΔS e‖₂ ≤ 2^(-3/2) (1 + 1/γ) n μ`. -/
 theorem sqrt_sum_mul_sq_le_of_mem_lpWideNbhd (hp : p ∈ lpWideNbhd A b c γ) (hγ : 0 < γ)
     (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (hd : IsPrimalDualDirection A σ p d) :
     √(∑ i, (d.1 i * d.2.2 i) ^ 2) ≤
-      √2 / 4 * ((1 + 1 / γ) * (Fintype.card n * dualityMeasure p.1 p.2.2)) := by
-  refine (hd.sqrt_sum_mul_sq_le_of_mem_lpWideNbhd' hp hγ).trans ?_
-  have hμ : 0 ≤ Fintype.card n * dualityMeasure p.1 p.2.2 :=
-    mul_nonneg (Nat.cast_nonneg _) (dualityMeasure_nonneg (fun i ↦ (hp.1.2.2.1 i).le)
-      fun i ↦ (hp.1.2.2.2 i).le)
-  have hc : 1 - 2 * σ + σ ^ 2 / γ ≤ 1 + 1 / γ := by
-    have : σ ^ 2 / γ ≤ 1 / γ := by gcongr; nlinarith
-    linarith
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hc hμ) (by positivity)
+      √2 / 4 * ((1 + 1 / γ) * (Fintype.card n * dualityMeasure p.1 p.2.2)) :=
+  sqrt_sum_mul_sq_le_of_forall_le_mul hp.1.2.2.1 hp.1.2.2.2 hp.2 hγ hσ hσ1
+    hd.dotProduct_eq_zero.ge hd.2.2
 
 end IsPrimalDualDirection
 
@@ -656,6 +691,15 @@ noncomputable def longStepDelta (γ σmin σmax : ℝ) : ℝ :=
 private theorem sqrt_two_le_two : √2 ≤ 2 := by
   rw [Real.sqrt_le_left (by norm_num)]; norm_num
 
+/-- The coefficient `2^(3/2) γ (1 - γ) / (1 + γ)` of (14.27) and of `δ` is at most `√2 / 2` for
+`γ ∈ [0, 1]`. -/
+private theorem coeff_le {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) :
+    2 * √2 * γ * (1 - γ) / (1 + γ) ≤ √2 / 2 := by
+  have h1 : 0 ≤ 1 - γ := by linarith
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith [Real.sqrt_nonneg 2, mul_nonneg (Real.sqrt_nonneg 2) (mul_nonneg hγ h1),
+    sq_nonneg (γ - 1 / 2)]
+
 /-- The bound (14.27) is nonnegative for `γ ∈ [0, 1]` and `σ ≥ 0`. -/
 theorem longStepBound_nonneg {γ σ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hσ : 0 ≤ σ) (N : ℕ) :
     0 ≤ longStepBound γ σ N := by
@@ -670,10 +714,7 @@ theorem longStepBound_lt_one {γ σ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (h
   unfold longStepBound
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
   have h1 : 0 ≤ 1 - γ := by linarith
-  have h2 : γ * (1 - γ) ≤ 1 / 4 := by nlinarith [sq_nonneg (γ - 1 / 2)]
-  have h3 : 2 * √2 * γ * (1 - γ) / (1 + γ) ≤ √2 / 2 := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [Real.sqrt_nonneg 2, mul_nonneg (Real.sqrt_nonneg 2) (mul_nonneg hγ h1)]
+  have h3 := coeff_le hγ hγ1
   have h4 : 0 ≤ 2 * √2 * γ * (1 - γ) / (1 + γ) := by positivity
   calc 2 * √2 * γ * (1 - γ) / (1 + γ) * σ / N ≤ 2 * √2 * γ * (1 - γ) / (1 + γ) * σ :=
         div_le_self (by positivity) hN1
@@ -682,8 +723,9 @@ theorem longStepBound_lt_one {γ σ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (h
         by norm_num)]
 
 /-- A point that moves along a segment cannot leave the positive orthant of `ℝ²` without
-passing through a point where the product of the coordinates vanishes. -/
-private theorem pos_of_forall_mul_pos {a b u v α : ℝ} (ha : 0 < a) (hb : 0 < b) (hα : 0 ≤ α)
+passing through a point where the product of the coordinates vanishes: if `a, b > 0`, `α ≥ 0` and
+`(a + t u) (b + t v) > 0` for all `t ∈ [0, α]`, then `a + α u > 0` and `b + α v > 0`. -/
+theorem pos_of_forall_mul_pos {a b u v α : ℝ} (ha : 0 < a) (hb : 0 < b) (hα : 0 ≤ α)
     (h : ∀ t ∈ Icc 0 α, 0 < (a + t * u) * (b + t * v)) : 0 < a + α * u ∧ 0 < b + α * v := by
   have key : ∀ {a b u v : ℝ}, 0 < a → (∀ t ∈ Icc 0 α, 0 < (a + t * u) * (b + t * v)) →
       0 < a + α * u := by
@@ -718,10 +760,8 @@ private theorem le_add_smul_mul (hp : p ∈ lpWideNbhd A b c γ) (hγ : 0 < γ) 
   have hμ : 0 < dualityMeasure p.1 p.2.2 := dualityMeasure_pos hp.1.2.2.1 hp.1.2.2.2
   have ht1 : t ≤ 1 := htle.trans (longStepBound_lt_one hγ.le hγ1 hσ hσ1 Fintype.card_ne_zero).le
   have hB := hd.sqrt_sum_mul_sq_le_of_mem_lpWideNbhd hp hγ hσ hσ1
-  have hi : |d.1 i * d.2.2 i| ≤ √(∑ j, (d.1 j * d.2.2 j) ^ 2) := by
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun j ↦ (d.1 j * d.2.2 j) ^ 2)
-      (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i))
+  have hi : |d.1 i * d.2.2 i| ≤ √(∑ j, (d.1 j * d.2.2 j) ^ 2) :=
+    abs_le_sqrt_sum_sq (fun j ↦ d.1 j * d.2.2 j) i
   have hprod := abs_le.1 (hi.trans hB) |>.1
   have hcen := hp.2 i
   rw [hd.add_smul_mul]
@@ -834,18 +874,12 @@ theorem IsPrimalDualDirection.exists_isGreatest {γ σ : ℝ} {p d : LPTriple m 
         exact lt_of_lt_of_le (by positivity) (h i).2
       refine ⟨hα, ⟨hd.vecMul_add_smul hp.1.1 α, hd.mulVec_add_smul hp.1.2.1 α, fun i ↦ ?_,
         fun i ↦ ?_⟩, fun i ↦ ?_⟩
-      · have := (pos_and_pos_or_neg_and_neg_of_mul_pos (hpos i))
-        have h1 : 0 ≤ p.1 i + α * d.1 i := (h i).1.1
-        simp only [Prod.fst_add, Prod.smul_fst, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        rcases this with h2 | h2
-        · exact h2.1
-        · linarith [h2.1]
-      · have := (pos_and_pos_or_neg_and_neg_of_mul_pos (hpos i))
-        have h1 : 0 ≤ p.2.2 i + α * d.2.2 i := (h i).1.2
-        simp only [Prod.snd_add, Prod.smul_snd, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        rcases this with h2 | h2
-        · exact h2.2
-        · linarith [h2.2]
+      · simp only [Prod.fst_add, Prod.smul_fst, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        refine lt_of_le_of_ne (h i).1.1 fun h0 ↦ ?_
+        simpa [← h0] using hpos i
+      · simp only [Prod.snd_add, Prod.smul_snd, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        refine lt_of_le_of_ne (h i).1.2 fun h0 ↦ ?_
+        simpa [← h0] using hpos i
       · rw [hd.dualityMeasure_add_smul]
         simpa using (h i).2
   have hclosed : IsClosed S := by
@@ -906,19 +940,13 @@ theorem exists_seq_isLongStepMax {γ σmin σmax : ℝ} {p₀ : LPTriple m n}
 
 /-! ### Theorems 14.3 and 14.4 -/
 
-/-- `σ (1 - σ)` is concave, so on `[a, b]` it is at least its smaller value at an endpoint. -/
-private theorem min_le_mul_one_sub {a b σ : ℝ} (ha : a ≤ σ) (hb : σ ≤ b) :
+/-- `σ (1 - σ)` is concave, so on `[a, b]` it is at least its smaller value at an endpoint:
+`min (a (1 - a)) (b (1 - b)) ≤ σ (1 - σ)` for `σ ∈ [a, b]`. -/
+theorem min_le_mul_one_sub {a b σ : ℝ} (ha : a ≤ σ) (hb : σ ≤ b) :
     min (a * (1 - a)) (b * (1 - b)) ≤ σ * (1 - σ) := by
   rcases le_total (a + σ) 1 with h | h
   · exact (min_le_left _ _).trans (by nlinarith)
   · exact (min_le_right _ _).trans (by nlinarith)
-
-private theorem coeff_le {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) :
-    2 * √2 * γ * (1 - γ) / (1 + γ) ≤ √2 / 2 := by
-  have h1 : 0 ≤ 1 - γ := by linarith
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith [Real.sqrt_nonneg 2, mul_nonneg (Real.sqrt_nonneg 2) (mul_nonneg hγ h1),
-    sq_nonneg (γ - 1 / 2)]
 
 /-- `δ > 0` for `γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1`. -/
 theorem longStepDelta_pos {γ σmin σmax : ℝ} (hγ : 0 < γ) (hγ1 : γ < 1) (hσmin : 0 < σmin)
@@ -942,6 +970,40 @@ theorem longStepDelta_le_one {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (σmi
     _ ≤ √2 / 2 * (1 / 4) := mul_le_mul_of_nonneg_right (coeff_le hγ hγ1) (by norm_num)
     _ ≤ 1 := by nlinarith [sqrt_two_le_two]
 
+/-- `δ ≥ 0` for `γ ∈ [0, 1]` and `0 ≤ σmin ≤ σmax ≤ 1`. -/
+theorem longStepDelta_nonneg {γ σmin σmax : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin)
+    (hσ : σmin ≤ σmax) (hσmax : σmax ≤ 1) : 0 ≤ longStepDelta γ σmin σmax := by
+  unfold longStepDelta
+  have h1 : 0 ≤ 1 - γ := by linarith
+  have h2 : 0 ≤ min (σmin * (1 - σmin)) (σmax * (1 - σmax)) :=
+    le_min (mul_nonneg hσmin (by linarith)) (mul_nonneg (by linarith) (by linarith))
+  positivity
+
+/-- `1 - δ / n ≥ 0` for `δ ≤ 1` (also for `n = 0`, where `δ / n = 0`). -/
+private theorem one_sub_div_card_nonneg {δ : ℝ} (hδ : δ ≤ 1) :
+    0 ≤ 1 - δ / Fintype.card n := by
+  rcases Nat.eq_zero_or_pos (Fintype.card n) with hn | hn
+  · simp [hn]
+  · have : δ / Fintype.card n ≤ 1 := by
+      rw [div_le_one (by exact_mod_cast hn)]
+      exact hδ.trans (by exact_mod_cast hn)
+    linarith
+
+/-- The iteration count of linear convergence: `(1 - q)ᵏ ≤ ε` for `0 < q ≤ 1`, `ε > 0` and
+`k ≥ C log (1 / ε)` with `C q = 1`. -/
+private theorem one_sub_pow_le {q C ε : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (hC : C * q = 1)
+    (hε : 0 < ε) {k : ℕ} (hk : C * Real.log (1 / ε) ≤ k) : (1 - q) ^ k ≤ ε := by
+  calc (1 - q) ^ k ≤ Real.exp (-q) ^ k :=
+        pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) k
+    _ = Real.exp (k * -q) := (Real.exp_natCast_mul _ _).symm
+    _ ≤ Real.exp (Real.log ε) := by
+        refine Real.exp_le_exp.2 ?_
+        rw [one_div, Real.log_inv] at hk
+        have := mul_le_mul_of_nonneg_right hk hq.le
+        rw [mul_right_comm, hC, one_mul] at this
+        linarith
+    _ = ε := Real.exp_log hε
+
 /-- Steps of the long-step method stay in `N₋∞(γ)`. -/
 theorem IsLongStep.mem_lpWideNbhd {γ σmin σmax : ℝ} {p q : LPTriple m n}
     (h : IsLongStep A b c γ σmin σmax p q) : q ∈ lpWideNbhd A b c γ := by
@@ -952,8 +1014,9 @@ theorem IsLongStep.mem_lpWideNbhd {γ σmin σmax : ℝ} {p q : LPTriple m n}
 measure by the factor `1 - δ / n`, with `δ = 2^(3/2) γ (1 - γ) / (1 + γ) ·
 min (σmin (1 - σmin)) (σmax (1 - σmax))` independent of `n` (`ConvexAnalysis.longStepDelta`;
 `δ > 0` for `γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1` by `ConvexAnalysis.longStepDelta_pos`). The
-step is any admissible step (`ConvexAnalysis.IsLongStep`), so NW's largest step is covered by
-`ConvexAnalysis.IsLongStepMax.isLongStep`; only `γ ∈ [0, 1]` and `σmax ≤ 1` are needed here. -/
+step is any admissible step (`ConvexAnalysis.IsLongStep`); NW's largest step is
+`ConvexAnalysis.IsLongStepMax.dualityMeasure_le`. Only `γ ∈ [0, 1]` and `σmax ≤ 1` are needed
+here. -/
 theorem IsLongStep.dualityMeasure_le {γ σmin σmax : ℝ} {p q : LPTriple m n}
     (h : IsLongStep A b c γ σmin σmax p q) (hp : p ∈ lpPrimalDualSet A b c) (hγ : 0 ≤ γ)
     (hγ1 : γ ≤ 1) (hσmax : σmax ≤ 1) :
@@ -971,7 +1034,30 @@ theorem IsLongStep.dualityMeasure_le {γ σmin σmax : ℝ} {p q : LPTriple m n}
   unfold longStepDelta
   linarith
 
+/-- **[NW, Theorem 14.3][NW] for NW's rule**: a step of [NW, Algorithm 14.2][NW] with the largest
+step length from `p ∈ N₋∞(γ)`, `γ ∈ (0, 1]`, `0 ≤ σmin`, `σmax ≤ 1`, has
+`μ⁺ ≤ (1 - δ / n) μ`. -/
+theorem IsLongStepMax.dualityMeasure_le {γ σmin σmax : ℝ} {p q : LPTriple m n}
+    (h : IsLongStepMax A b c γ σmin σmax p q) (hp : p ∈ lpWideNbhd A b c γ) (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) :
+    dualityMeasure q.1 q.2.2 ≤
+      (1 - longStepDelta γ σmin σmax / Fintype.card n) * dualityMeasure p.1 p.2.2 :=
+  (h.isLongStep hp hγ hγ1 hσmin hσmax).dualityMeasure_le (lpStrictPrimalDualSet_subset hp.1)
+    hγ.le hγ1 hσmax
+
 variable {γ σmin σmax : ℝ} {p : ℕ → LPTriple m n}
+
+/-- **Runs of NW's rule are runs of the long-step method**: a run of [NW, Algorithm 14.2][NW]
+from `p 0 ∈ N₋∞(γ)`, `γ ∈ (0, 1]`, `0 ≤ σmin`, `σmax ≤ 1`, is a run of
+`ConvexAnalysis.IsLongStep`. -/
+theorem longStepMax_isLongStep (h0 : p 0 ∈ lpWideNbhd A b c γ)
+    (h : ∀ k, IsLongStepMax A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 < γ) (hγ1 : γ ≤ 1)
+    (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) (k : ℕ) :
+    IsLongStep A b c γ σmin σmax (p k) (p (k + 1)) := by
+  refine (h k).isLongStep ?_ hγ hγ1 hσmin hσmax
+  cases k with
+  | zero => exact h0
+  | succ k => exact (h k).mem_lpWideNbhd
 
 /-- **Linear convergence of the duality measure** ([NW, Theorem 14.3][NW] along a run): the
 iterates of the long-step method from `p 0 ∈ N₋∞(γ)` stay in `N₋∞(γ)` and
@@ -986,13 +1072,7 @@ theorem longStep_dualityMeasure_le_pow (h0 : p 0 ∈ lpWideNbhd A b c γ)
   | zero => simpa using h0
   | succ k ih =>
     refine ⟨(h k).mem_lpWideNbhd, ?_⟩
-    have hr : 0 ≤ 1 - longStepDelta γ σmin σmax / Fintype.card n := by
-      rcases Nat.eq_zero_or_pos (Fintype.card n) with hn | hn
-      · simp [hn]
-      · have : longStepDelta γ σmin σmax / Fintype.card n ≤ 1 := by
-          rw [div_le_one (by exact_mod_cast hn)]
-          exact (longStepDelta_le_one hγ hγ1 σmin σmax).trans (by exact_mod_cast hn)
-        linarith
+    have hr := one_sub_div_card_nonneg (n := n) (longStepDelta_le_one hγ hγ1 σmin σmax)
     calc _ ≤ (1 - longStepDelta γ σmin σmax / Fintype.card n) * dualityMeasure (p k).1 (p k).2.2 :=
           (h k).dualityMeasure_le (lpStrictPrimalDualSet_subset ih.1.1) hγ hγ1 hσmax
       _ ≤ (1 - longStepDelta γ σmin σmax / Fintype.card n) *
@@ -1012,30 +1092,26 @@ theorem longStep_dualityMeasure_le (h0 : p 0 ∈ lpWideNbhd A b c γ)
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [dualityMeasure]
   have hδ := longStepDelta_pos hγ hγ1 hσmin hσ hσmax
-  set δ := longStepDelta γ σmin σmax
   have hN : (0 : ℝ) < Fintype.card n := by positivity
   have hμ0 : 0 ≤ dualityMeasure (p 0).1 (p 0).2.2 :=
     dualityMeasure_nonneg (fun i ↦ (h0.1.2.2.1 i).le) fun i ↦ (h0.1.2.2.2 i).le
-  have hr : 0 ≤ 1 - δ / Fintype.card n := by
-    have : δ / Fintype.card n ≤ 1 := by
-      rw [div_le_one hN]
-      exact (longStepDelta_le_one hγ.le hγ1.le σmin σmax).trans
-        (by exact_mod_cast Fintype.card_pos)
+  have hq1 : longStepDelta γ σmin σmax / Fintype.card n ≤ 1 := by
+    have := one_sub_div_card_nonneg (n := n) (longStepDelta_le_one hγ.le hγ1.le σmin σmax)
     linarith
   refine (longStep_dualityMeasure_le_pow h0 h hγ.le hγ1.le hσmax.le k).2.trans
-    (mul_le_mul_of_nonneg_right ?_ hμ0)
-  calc (1 - δ / Fintype.card n) ^ k ≤ Real.exp (-(δ / Fintype.card n)) ^ k :=
-        pow_le_pow_left₀ hr (by linarith [Real.add_one_le_exp (-(δ / Fintype.card n))]) k
-    _ = Real.exp (k * -(δ / Fintype.card n)) := (Real.exp_natCast_mul _ _).symm
-    _ ≤ Real.exp (Real.log ε) := by
-        refine Real.exp_le_exp.2 ?_
-        rw [one_div, Real.log_inv] at hk
-        have := mul_le_mul_of_nonneg_right hk (div_pos hδ hN).le
-        have e : Fintype.card n / δ * -Real.log ε * (δ / Fintype.card n) = -Real.log ε := by
-          field_simp
-        rw [e] at this
-        linarith
-    _ = ε := Real.exp_log hε
+    (mul_le_mul_of_nonneg_right (one_sub_pow_le (div_pos hδ hN) hq1 ?_ hε hk) hμ0)
+  field_simp
+
+/-- **[NW, Theorem 14.4][NW] for NW's rule**: the bound `μ k ≤ ε μ 0` for
+`k ≥ (n / δ) log (1 / ε)` along every run of [NW, Algorithm 14.2][NW] with the largest step
+lengths. -/
+theorem longStepMax_dualityMeasure_le (h0 : p 0 ∈ lpWideNbhd A b c γ)
+    (h : ∀ k, IsLongStepMax A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 < γ) (hγ1 : γ < 1)
+    (hσmin : 0 < σmin) (hσ : σmin ≤ σmax) (hσmax : σmax < 1) {ε : ℝ} (hε : 0 < ε) {k : ℕ}
+    (hk : Fintype.card n / longStepDelta γ σmin σmax * Real.log (1 / ε) ≤ k) :
+    dualityMeasure (p k).1 (p k).2.2 ≤ ε * dualityMeasure (p 0).1 (p 0).2.2 :=
+  longStep_dualityMeasure_le h0 (longStepMax_isLongStep h0 h hγ hγ1.le hσmin.le hσmax.le) hγ
+    hγ1 hσmin hσ hσmax hε hk
 
 /-- **The duality measure tends to `0`** along every run of the long-step method from
 `p 0 ∈ N₋∞(γ)` with `γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1`. -/
@@ -1047,12 +1123,7 @@ theorem longStep_tendsto_dualityMeasure (h0 : p 0 ∈ lpWideNbhd A b c γ)
   · simp [dualityMeasure]
   have hδ := longStepDelta_pos hγ hγ1 hσmin hσ hσmax
   have hN : (0 : ℝ) < Fintype.card n := by positivity
-  have hr : 0 ≤ 1 - longStepDelta γ σmin σmax / Fintype.card n := by
-    have : longStepDelta γ σmin σmax / Fintype.card n ≤ 1 := by
-      rw [div_le_one hN]
-      exact (longStepDelta_le_one hγ.le hγ1.le σmin σmax).trans
-        (by exact_mod_cast Fintype.card_pos)
-    linarith
+  have hr := one_sub_div_card_nonneg (n := n) (longStepDelta_le_one hγ.le hγ1.le σmin σmax)
   have hr1 : 1 - longStepDelta γ σmin σmax / Fintype.card n < 1 := by
     have := div_pos hδ hN; linarith
   have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1).mul_const
@@ -1063,10 +1134,10 @@ theorem longStep_tendsto_dualityMeasure (h0 : p 0 ∈ lpWideNbhd A b c γ)
   have := (longStep_dualityMeasure_le_pow h0 h hγ.le hγ1.le hσmax.le k).1
   exact dualityMeasure_nonneg (fun i ↦ (this.1.2.2.1 i).le) fun i ↦ (this.1.2.2.2 i).le
 
-/-- **Convergence of the values** ([NW, Section 14.1][NW], after Theorem 14.4): along a run of
-the long-step method, the duality gap is `c ⬝ᵥ x k - b ⬝ᵥ λ k = n μ k ≤ n μ 0 (1 - δ / n)ᵏ`,
-and this bounds the suboptimality of the primal value `c ⬝ᵥ x k` and of the dual value
-`b ⬝ᵥ λ k`. -/
+/-- **Convergence of the values**: along a run of the long-step method, the duality gap is
+`c ⬝ᵥ x k - b ⬝ᵥ λ k = n μ k ≤ n μ 0 (1 - δ / n)ᵏ` (by `ConvexAnalysis.lp_gap_eq_dotProduct`, the
+definition (14.6) of `μ` and [NW, Theorem 14.3][NW]), and this bounds the suboptimality of the
+primal value `c ⬝ᵥ x k` and of the dual value `b ⬝ᵥ λ k`. -/
 theorem longStep_value_le (h0 : p 0 ∈ lpWideNbhd A b c γ)
     (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (hσmax : σmax ≤ 1) (k : ℕ) :
@@ -1088,9 +1159,147 @@ theorem longStep_value_le (h0 : p 0 ∈ lpWideNbhd A b c γ)
   rw [lp_gap_eq_card_mul_dualityMeasure hF.1 hF.2.1]
   exact hle
 
+/-! ### Boundedness and limit points -/
+
+/-- Two triples satisfying the equality constraints differ by orthogonal `Δx` and `Δs`:
+`(x - x')ᵀ (s - s') = 0`. -/
+theorem dotProduct_sub_sub_eq_zero {p p' : LPTriple m n} (hc : p.2.1 ᵥ* A + p.2.2 = c)
+    (hb : A *ᵥ p.1 = b) (hc' : p'.2.1 ᵥ* A + p'.2.2 = c) (hb' : A *ᵥ p'.1 = b) :
+    (p.1 - p'.1) ⬝ᵥ (p.2.2 - p'.2.2) = 0 := by
+  refine dotProduct_eq_zero_of_vecMul_add_eq_zero (A := A) (y := p.2.1 - p'.2.1) ?_ ?_
+  · rw [sub_vecMul]
+    calc _ = (p.2.1 ᵥ* A + p.2.2) - (p'.2.1 ᵥ* A + p'.2.2) := by abel
+      _ = 0 := by rw [hc, hc', sub_self]
+  · rw [mulVec_sub, hb, hb', sub_self]
+
+/-- **Feasible points are bounded by the gap**: for feasible triples `p = (x, λ, s)` and
+`q = (x̂, λ̂, ŝ)`, `ŝᵢ xᵢ + x̂ᵢ sᵢ ≤ xᵀ s + x̂ᵀ ŝ` for all `i` (from `(x - x̂)ᵀ (s - ŝ) = 0`). For
+`q ∈ F°` this bounds `x` and `s` by the duality gap `xᵀ s = n μ`. -/
+theorem mul_add_mul_le_of_mem_lpPrimalDualSet {p q : LPTriple m n}
+    (hp : p ∈ lpPrimalDualSet A b c) (hq : q ∈ lpPrimalDualSet A b c) (i : n) :
+    q.2.2 i * p.1 i + q.1 i * p.2.2 i ≤ p.1 ⬝ᵥ p.2.2 + q.1 ⬝ᵥ q.2.2 := by
+  have h0 := dotProduct_sub_sub_eq_zero hp.1 hp.2.1 hq.1 hq.2.1
+  simp only [sub_dotProduct, dotProduct_sub] at h0
+  have e : p.1 ⬝ᵥ p.2.2 + q.1 ⬝ᵥ q.2.2 = ∑ j, (q.2.2 j * p.1 j + q.1 j * p.2.2 j) := by
+    rw [Finset.sum_add_distrib]
+    have e1 : ∑ j, q.2.2 j * p.1 j = p.1 ⬝ᵥ q.2.2 :=
+      Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+    have e2 : ∑ j, q.1 j * p.2.2 j = q.1 ⬝ᵥ p.2.2 := rfl
+    linarith
+  rw [e]
+  exact Finset.single_le_sum (f := fun j ↦ q.2.2 j * p.1 j + q.1 j * p.2.2 j)
+    (fun j _ ↦ add_nonneg (mul_nonneg (hq.2.2.2 j) (hp.2.2.1 j))
+      (mul_nonneg (hq.2.2.1 j) (hp.2.2.2 j))) (Finset.mem_univ i)
+
+/-- **The iterates of the long-step method are bounded** in `(x, s)`: along a run from
+`p 0 ∈ N₋∞(γ)` with `γ ∈ [0, 1]` and `0 ≤ σmin ≤ σmax ≤ 1`, `μ k ≤ μ 0`, so `(x k, s k)` lies in
+the box `0 ≤ x ≤ 2 x₀ᵀ s₀ / s₀`, `0 ≤ s ≤ 2 x₀ᵀ s₀ / x₀` (coordinatewise), by
+`ConvexAnalysis.mul_add_mul_le_of_mem_lpPrimalDualSet` with `q = p 0`. The multipliers `λ k` are
+bounded if `A` has full row rank, but need not be otherwise. -/
+theorem longStep_mem_Icc (h0 : p 0 ∈ lpWideNbhd A b c γ)
+    (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
+    (hσmin : 0 ≤ σmin) (hσ : σmin ≤ σmax) (hσmax : σmax ≤ 1) (k : ℕ) :
+    ((p k).1, (p k).2.2) ∈ Icc (0 : (n → ℝ) × (n → ℝ))
+      (fun i ↦ 2 * ((p 0).1 ⬝ᵥ (p 0).2.2) / (p 0).2.2 i,
+        fun i ↦ 2 * ((p 0).1 ⬝ᵥ (p 0).2.2) / (p 0).1 i) := by
+  obtain ⟨hk, hμ⟩ := longStep_dualityMeasure_le_pow h0 h hγ hγ1 hσmax k
+  have hF := lpStrictPrimalDualSet_subset hk.1
+  have hF0 := lpStrictPrimalDualSet_subset h0.1
+  have hδ := longStepDelta_nonneg hγ hγ1 hσmin hσ hσmax
+  have hr := one_sub_div_card_nonneg (n := n) (longStepDelta_le_one hγ hγ1 σmin σmax)
+  have hr1 : 1 - longStepDelta γ σmin σmax / Fintype.card n ≤ 1 := by
+    have : 0 ≤ longStepDelta γ σmin σmax / Fintype.card n := div_nonneg hδ (Nat.cast_nonneg _)
+    linarith
+  have hμ0 := dualityMeasure_nonneg hF0.2.2.1 hF0.2.2.2
+  have hgap : (p k).1 ⬝ᵥ (p k).2.2 ≤ (p 0).1 ⬝ᵥ (p 0).2.2 := by
+    rw [← card_mul_dualityMeasure, ← card_mul_dualityMeasure]
+    refine mul_le_mul_of_nonneg_left (hμ.trans ?_) (Nat.cast_nonneg _)
+    exact mul_le_of_le_one_left hμ0 (pow_le_one₀ hr hr1)
+  have hb := fun i ↦ mul_add_mul_le_of_mem_lpPrimalDualSet hF hF0 i
+  refine ⟨⟨hF.2.2.1, hF.2.2.2⟩, fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [le_div_iff₀ (h0.1.2.2.2 i)]
+    have := mul_nonneg (h0.1.2.2.1 i).le (hF.2.2.2 i)
+    nlinarith [hb i]
+  · rw [le_div_iff₀ (h0.1.2.2.1 i)]
+    have := mul_nonneg (h0.1.2.2.2 i).le (hF.2.2.1 i)
+    nlinarith [hb i]
+
+/-- **Cluster points exist** in `(x, s)`: every run of the long-step method from
+`p 0 ∈ N₋∞(γ)` with `γ ∈ [0, 1]` and `0 ≤ σmin ≤ σmax ≤ 1` has a cluster point of
+`(x k, s k)`, for every `A`. -/
+theorem longStep_exists_mapClusterPt (h0 : p 0 ∈ lpWideNbhd A b c γ)
+    (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
+    (hσmin : 0 ≤ σmin) (hσ : σmin ≤ σmax) (hσmax : σmax ≤ 1) :
+    ∃ z : (n → ℝ) × (n → ℝ), MapClusterPt z atTop fun k ↦ ((p k).1, (p k).2.2) := by
+  obtain ⟨z, -, ψ, hψ, hlim⟩ :=
+    isCompact_Icc.tendsto_subseq (longStep_mem_Icc h0 h hγ hγ1 hσmin hσ hσmax)
+  exact ⟨z, MapClusterPt.of_comp hψ.tendsto_atTop hlim.mapClusterPt⟩
+
+/-- **Limit points are solutions**: for every cluster point `(x⋆, s⋆)` of `(x k, s k)` along a run
+of the long-step method from `p 0 ∈ N₋∞(γ)` (`γ ∈ (0, 1)`, `0 < σmin ≤ σmax < 1`), `x⋆` solves the
+primal program, and there is `λ⋆` with `(x⋆, λ⋆, s⋆)` feasible that solves the dual program, for
+every `A`. Cluster points exist by `ConvexAnalysis.longStep_exists_mapClusterPt`. -/
+theorem longStep_isMinOn_of_mapClusterPt_fst_snd (h0 : p 0 ∈ lpWideNbhd A b c γ)
+    (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 < γ) (hγ1 : γ < 1)
+    (hσmin : 0 < σmin) (hσ : σmin ≤ σmax) (hσmax : σmax < 1) {x' s' : n → ℝ}
+    (hz : MapClusterPt (x', s') atTop fun k ↦ ((p k).1, (p k).2.2)) :
+    ∃ y, (x', y, s') ∈ lpPrimalDualSet A b c ∧
+      IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} x' ∧
+      IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} y := by
+  obtain ⟨ψ, hψ, hlim⟩ := hz.tendsto_subseq
+  have hk : ∀ k, p k ∈ lpPrimalDualSet A b c := fun k ↦ lpStrictPrimalDualSet_subset
+    (longStep_dualityMeasure_le_pow h0 h hγ.le hγ1.le hσmax.le k).1.1
+  have hR : IsClosed (LinearMap.range A.vecMulLinear : Set (n → ℝ)) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have h1 : IsClosed {z : (n → ℝ) × (n → ℝ) | 0 ≤ z.1} := isClosed_le continuous_const (by fun_prop)
+  have h2 : IsClosed {z : (n → ℝ) × (n → ℝ) | A *ᵥ z.1 = b} :=
+    isClosed_eq (by fun_prop) continuous_const
+  have h3 : IsClosed {z : (n → ℝ) × (n → ℝ) | 0 ≤ z.2} := isClosed_le continuous_const (by fun_prop)
+  have h4 : IsClosed {z : (n → ℝ) × (n → ℝ) | c - z.2 ∈ LinearMap.range A.vecMulLinear} :=
+    hR.preimage (by fun_prop)
+  obtain ⟨hx', hAx', hs', y, hy⟩ := (h1.inter (h2.inter (h3.inter h4))).mem_of_tendsto hlim
+    (Eventually.of_forall fun k ↦ ⟨(hk _).2.2.1, (hk _).2.1, (hk _).2.2.2, _,
+      eq_sub_of_add_eq (hk _).1⟩)
+  have hF : (x', y, s') ∈ lpPrimalDualSet A b c :=
+    ⟨by rw [show y ᵥ* A = c - s' from hy, sub_add_cancel], hAx', hx', hs'⟩
+  have hcont : Continuous fun z : (n → ℝ) × (n → ℝ) ↦ dualityMeasure z.1 z.2 := by
+    unfold dualityMeasure dotProduct
+    fun_prop
+  have hμ : dualityMeasure x' s' = 0 := tendsto_nhds_unique ((hcont.tendsto _).comp hlim)
+    ((longStep_tendsto_dualityMeasure h0 h hγ hγ1 hσmin hσ hσmax).comp hψ.tendsto_atTop)
+  exact ⟨y, hF, lp_isMinOn_and_isMaxOn_of_dualityMeasure_eq_zero hF hμ⟩
+
+/-- **Cluster points of the triples exist under full row rank**: if `A` has full row rank, the
+multipliers `λ k = (Aᵀ)⁻¹ (c - s k)` are bounded as well, and every run of the long-step method
+from `p 0 ∈ N₋∞(γ)` (`γ ∈ [0, 1]`, `0 ≤ σmin ≤ σmax ≤ 1`) has a cluster point. Without full row
+rank, `λ k` can drift along the null space of `Aᵀ`. -/
+theorem longStep_exists_mapClusterPt_of_rank_eq (hA : A.rank = Fintype.card m)
+    (h0 : p 0 ∈ lpWideNbhd A b c γ) (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1)))
+    (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσ : σmin ≤ σmax) (hσmax : σmax ≤ 1) :
+    ∃ p', MapClusterPt p' atTop p := by
+  obtain ⟨z, -, ψ, hψ, hlim⟩ :=
+    isCompact_Icc.tendsto_subseq (longStep_mem_Icc h0 h hγ hγ1 hσmin hσ hσmax)
+  obtain ⟨g, hg⟩ := A.vecMulLinear.exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.2 (vecMul_injective_of_rank_eq hA))
+  have hgc : Continuous g := g.continuous_of_finiteDimensional
+  let Φ : (n → ℝ) × (n → ℝ) → LPTriple m n := fun z ↦ (z.1, g (c - z.2), z.2)
+  have hΦ : Continuous Φ :=
+    continuous_fst.prodMk ((hgc.comp (continuous_const.sub continuous_snd)).prodMk continuous_snd)
+  have hp : ∀ k, Φ ((p k).1, (p k).2.2) = p k := fun k ↦ by
+    have hk := (longStep_dualityMeasure_le_pow h0 h hγ hγ1 hσmax k).1.1
+    have e : g (c - (p k).2.2) = (p k).2.1 := by
+      rw [← eq_sub_of_add_eq hk.1]
+      exact LinearMap.congr_fun hg _
+    exact Prod.ext rfl (Prod.ext e rfl)
+  refine ⟨Φ z, MapClusterPt.of_comp hψ.tendsto_atTop (Tendsto.mapClusterPt ?_)⟩
+  have := (hΦ.tendsto z).comp hlim
+  simpa only [Function.comp_def, hp] using this
+
 /-- **Limit points are solutions**: every cluster point `(x⋆, λ⋆, s⋆)` of a run of the long-step
 method from `p 0 ∈ N₋∞(γ)` (`γ ∈ (0, 1)`, `0 < σmin ≤ σmax < 1`) is feasible, `x⋆` solves the
-primal and `λ⋆` the dual program. -/
+primal and `λ⋆` the dual program. Such cluster points exist if `A` has full row rank
+(`ConvexAnalysis.longStep_exists_mapClusterPt_of_rank_eq`); in general, use the cluster points
+of `(x k, s k)` (`ConvexAnalysis.longStep_isMinOn_of_mapClusterPt_fst_snd`). -/
 theorem longStep_isMinOn_of_mapClusterPt (h0 : p 0 ∈ lpWideNbhd A b c γ)
     (h : ∀ k, IsLongStep A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 < γ) (hγ1 : γ < 1)
     (hσmin : 0 < σmin) (hσ : σmin ≤ σmax) (hσmax : σmax < 1) {p' : LPTriple m n}
@@ -1112,19 +1321,6 @@ theorem longStep_isMinOn_of_mapClusterPt (h0 : p 0 ∈ lpWideNbhd A b c γ)
   exact ⟨hmem, lp_isMinOn_and_isMaxOn_of_dualityMeasure_eq_zero hmem hμ⟩
 
 /-! ### The central path -/
-
-/-- Two triples satisfying the equality constraints differ by orthogonal `Δx` and `Δs`:
-`(x - x')ᵀ (s - s') = 0`. -/
-theorem dotProduct_sub_sub_eq_zero {p p' : LPTriple m n} (hc : p.2.1 ᵥ* A + p.2.2 = c)
-    (hb : A *ᵥ p.1 = b) (hc' : p'.2.1 ᵥ* A + p'.2.2 = c) (hb' : A *ᵥ p'.1 = b) :
-    (p.1 - p'.1) ⬝ᵥ (p.2.2 - p'.2.2) = 0 := by
-  have h1 : (p.2.1 - p'.2.1) ᵥ* A + (p.2.2 - p'.2.2) = 0 := by
-    rw [sub_vecMul]
-    calc _ = (p.2.1 ᵥ* A + p.2.2) - (p'.2.1 ᵥ* A + p'.2.2) := by abel
-      _ = 0 := by rw [hc, hc', sub_self]
-  have h2 : A *ᵥ (p.1 - p'.1) = 0 := by rw [mulVec_sub, hb, hb', sub_self]
-  rw [eq_neg_of_add_eq_zero_right h1, dotProduct_neg, dotProduct_comm, ← dotProduct_mulVec, h2,
-    dotProduct_zero, neg_zero]
 
 /-- Vectors orthogonal to the null space of `A` lie in the row space of `A`. -/
 theorem exists_vecMul_eq_of_forall_dotProduct_eq_zero {g : n → ℝ}
@@ -1196,7 +1392,7 @@ central path with the same parameter have the same `x` and `s`, for every `A`. -
 theorem fst_eq_and_snd_snd_eq (h : IsCentralPathPoint A b c τ p)
     (h' : IsCentralPathPoint A b c τ p') : p.1 = p'.1 ∧ p.2.2 = p'.2.2 := by
   have huv := dotProduct_sub_sub_eq_zero h.1.1 h.1.2.1 h'.1.1 h'.1.2.1
-  obtain ⟨h1, h2⟩ := eq_zero_of_mul_add_mul_eq_zero h.1.2.2.1 h'.1.2.2.2 huv fun i ↦ by
+  obtain ⟨h1, h2⟩ := eq_zero_of_mul_add_mul_eq_zero h.1.2.2.1 h'.1.2.2.2 huv.ge fun i ↦ by
     simp only [Pi.sub_apply]
     linear_combination h.2 i - h'.2 i
   exact ⟨sub_eq_zero.1 h1, sub_eq_zero.1 h2⟩
@@ -1282,8 +1478,10 @@ theorem exists_isCentralPathPoint_of_isMinOn {τ : ℝ} (hτ : 0 < τ) {x : n �
   · have := (hx i).ne'
     field_simp
 
-/-- `σ t - τ log t ≥ (1 - k) σ t + τ + τ log (k σ / τ)` for `t, σ, τ, k > 0`. -/
-private theorem sub_mul_log_ge {σ τ t k : ℝ} (hσ : 0 < σ) (hτ : 0 < τ) (ht : 0 < t)
+/-- A lower bound for the barrier term of one coordinate:
+`σ t - τ log t ≥ (1 - k) σ t + τ + τ log (k σ / τ)` for `t, σ, τ, k > 0` (from
+`log y ≤ y - 1`); with `k < 1` it shows that `σ t - τ log t` is coercive on `(0, ∞)`. -/
+theorem sub_mul_log_ge {σ τ t k : ℝ} (hσ : 0 < σ) (hτ : 0 < τ) (ht : 0 < t)
     (hk : 0 < k) : (1 - k) * σ * t + τ + τ * Real.log (k * σ / τ) ≤ σ * t - τ * Real.log t := by
   have h := Real.log_le_sub_one_of_pos (show 0 < k * σ / τ * t by positivity)
   rw [Real.log_mul (by positivity) ht.ne'] at h
@@ -1368,8 +1566,10 @@ theorem exists_isCentralPathPoint (hF : (lpStrictPrimalDualSet A b c).Nonempty) 
   exact ⟨_, hy⟩
 
 /-- **The central path exists iff `F°` is nonempty** [NW, Section 14.1][NW] ("defined uniquely for
-each `τ > 0` if and only if `F°` is nonempty"; uniqueness: `IsCentralPathPoint.eq` under full
-row rank, `IsCentralPathPoint.fst_eq_and_snd_snd_eq` in `(x, s)` for every `A`). -/
+each `τ > 0` if and only if `F°` is nonempty"; uniqueness:
+`ConvexAnalysis.IsCentralPathPoint.eq` under full row rank and
+`ConvexAnalysis.IsCentralPathPoint.fst_eq_and_snd_snd_eq` in `(x, s)` for every `A`;
+`ConvexAnalysis.existsUnique_isCentralPathPoint_iff` is NW's statement). -/
 theorem exists_isCentralPathPoint_iff {τ : ℝ} (hτ : 0 < τ) :
     (∃ p, IsCentralPathPoint A b c τ p) ↔ (lpStrictPrimalDualSet A b c).Nonempty :=
   ⟨fun ⟨p, hp⟩ ↦ ⟨p, hp.1⟩, fun hF ↦ exists_isCentralPathPoint hF hτ⟩
@@ -1381,6 +1581,12 @@ theorem existsUnique_isCentralPathPoint (hA : A.rank = Fintype.card m)
   let ⟨p, hp⟩ := exists_isCentralPathPoint hF hτ
   ⟨p, hp, fun _ hp' ↦ hp'.eq hA hp⟩
 
+/-- **The central path is defined uniquely iff `F°` is nonempty** [NW, Section 14.1][NW]: if `A`
+has full row rank and `τ > 0`, (14.13) has exactly one solution iff `F°` is nonempty. -/
+theorem existsUnique_isCentralPathPoint_iff (hA : A.rank = Fintype.card m) {τ : ℝ} (hτ : 0 < τ) :
+    (∃! p, IsCentralPathPoint A b c τ p) ↔ (lpStrictPrimalDualSet A b c).Nonempty :=
+  ⟨fun ⟨p, hp, _⟩ ↦ ⟨p, hp.1⟩, fun hF ↦ existsUnique_isCentralPathPoint hA hF hτ⟩
+
 /-- **(14.13) are the optimality conditions of the barrier problem (14.14)** [NW, Section 14.1][NW]:
 for `τ > 0` and `x > 0` with `A x = b`, `x` minimizes the barrier on `{x > 0 | A x = b}` iff
 `(x, λ, τ / x)` is a central path point for some `λ`. -/
@@ -1390,19 +1596,37 @@ theorem isMinOn_lpBarrier_iff {τ : ℝ} (hτ : 0 < τ) {x : n → ℝ} (hx : �
       ∃ y, IsCentralPathPoint A b c τ (x, y, fun i ↦ τ / x i) :=
   ⟨exists_isCentralPathPoint_of_isMinOn hτ hx hAx, fun ⟨_, hy⟩ ↦ hy.isMinOn_lpBarrier⟩
 
+/-- **The barrier problem has at most one solution** [NW, (14.14)][NW]: for `τ > 0`, two
+minimizers of the barrier on `{x > 0 | A x = b}` coincide, for every `A`. -/
+theorem eq_of_isMinOn_lpBarrier {τ : ℝ} (hτ : 0 < τ) {x x' : n → ℝ}
+    (hx : (∀ i, 0 < x i) ∧ A *ᵥ x = b) (hx' : (∀ i, 0 < x' i) ∧ A *ᵥ x' = b)
+    (hmin : IsMinOn (lpBarrier c τ) {x | (∀ i, 0 < x i) ∧ A *ᵥ x = b} x)
+    (hmin' : IsMinOn (lpBarrier c τ) {x | (∀ i, 0 < x i) ∧ A *ᵥ x = b} x') : x = x' := by
+  obtain ⟨y, hy⟩ := (isMinOn_lpBarrier_iff hτ hx.1 hx.2).1 hmin
+  obtain ⟨y', hy'⟩ := (isMinOn_lpBarrier_iff hτ hx'.1 hx'.2).1 hmin'
+  exact (hy.fst_eq_and_snd_snd_eq hy').1
+
 /-! ### Neighborhoods and the short-step method -/
 
 /-- In `N₂(θ)`, every product is at least `(1 - θ) μ`. -/
 theorem mul_ge_of_mem_lpTwoNormNbhd {θ : ℝ} {p : LPTriple m n} (hp : p ∈ lpTwoNormNbhd A b c θ)
     (i : n) : (1 - θ) * dualityMeasure p.1 p.2.2 ≤ p.1 i * p.2.2 i := by
   have hi : |p.1 i * p.2.2 i - dualityMeasure p.1 p.2.2| ≤
-      √(∑ j, (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2) := by
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (Finset.single_le_sum
-      (f := fun j ↦ (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2)
-      (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i))
+      √(∑ j, (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2) :=
+    abs_le_sqrt_sum_sq (fun j ↦ p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) i
   have := (abs_le.1 (hi.trans hp.2)).1
   linarith
+
+/-- **[NW, Exercise 14.2 (i)][NW]**: `N₂(θ) ⊆ N₂(θ')` for `θ ≤ θ'`. -/
+theorem lpTwoNormNbhd_mono {θ θ' : ℝ} (h : θ ≤ θ') :
+    lpTwoNormNbhd A b c θ ⊆ lpTwoNormNbhd A b c θ' := fun _ hp ↦
+  ⟨hp.1, hp.2.trans (mul_le_mul_of_nonneg_right h
+    (dualityMeasure_nonneg (fun j ↦ (hp.1.2.2.1 j).le) fun j ↦ (hp.1.2.2.2 j).le))⟩
+
+/-- **[NW, Exercise 14.2 (i)][NW]**: `N₋∞(γ) ⊆ N₋∞(γ')` for `γ' ≤ γ`. -/
+theorem lpWideNbhd_anti {γ γ' : ℝ} (h : γ' ≤ γ) : lpWideNbhd A b c γ ⊆ lpWideNbhd A b c γ' :=
+  fun _ hp ↦ ⟨hp.1, fun i ↦ (mul_le_mul_of_nonneg_right h
+    (dualityMeasure_nonneg (fun j ↦ (hp.1.2.2.1 j).le) fun j ↦ (hp.1.2.2.2 j).le)).trans (hp.2 i)⟩
 
 /-- **[NW, Exercise 14.2 (ii)][NW]**: `N₂(θ) ⊆ N₋∞(γ)` for `γ ≤ 1 - θ`. -/
 theorem lpTwoNormNbhd_subset_lpWideNbhd {θ γ : ℝ} (h : γ ≤ 1 - θ) :
@@ -1430,11 +1654,8 @@ theorem mem_lpTwoNormNbhd_zero_iff {p : LPTriple m n} :
   have := mul_ge_of_mem_lpTwoNormNbhd hp i
   have h2 : p.1 i * p.2.2 i ≤ dualityMeasure p.1 p.2.2 := by
     have hi : |p.1 i * p.2.2 i - dualityMeasure p.1 p.2.2| ≤
-        √(∑ j, (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2) := by
-      rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (Finset.single_le_sum
-        (f := fun j ↦ (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2)
-        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i))
+        √(∑ j, (p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) ^ 2) :=
+      abs_le_sqrt_sum_sq (fun j ↦ p.1 j * p.2.2 j - dualityMeasure p.1 p.2.2) i
     have := (abs_le.1 (hi.trans hp.2)).2
     linarith
   linarith
@@ -1511,11 +1732,8 @@ theorem add_mem_lpTwoNormNbhd (hp : p ∈ lpTwoNormNbhd A b c θ) (hθ : 0 ≤ �
     refine (hd.sqrt_sum_mul_sq_le_of_mem_lpTwoNormNbhd hp hθ1).trans ?_
     rw [mul_div_assoc', div_le_iff₀ h1θ]
     nlinarith
-  have hi : ∀ i, |d.1 i * d.2.2 i| ≤ σ * θ * μ := fun i ↦ by
-    refine le_trans ?_ hB
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun j ↦ (d.1 j * d.2.2 j) ^ 2)
-      (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i))
+  have hi : ∀ i, |d.1 i * d.2.2 i| ≤ σ * θ * μ := fun i ↦
+    (abs_le_sqrt_sum_sq (fun j ↦ d.1 j * d.2.2 j) i).trans hB
   have hprod : ∀ i, (p + d).1 i * (p + d).2.2 i = σ * μ + d.1 i * d.2.2 i := fun i ↦ by
     have := hd.add_smul_mul 1 i
     rw [one_smul] at this
@@ -1614,34 +1832,23 @@ theorem shortStep_classical_cond (N : ℕ) (hN : N ≠ 0) :
 Theorem 14.4 holds with `n` replaced by `n^(1/2)`"): with the classical parameters `θ = 2/5` and
 `σ = 1 - 2 / (5 √n)`, a run from `p 0 ∈ N₂(2/5)` has `μ k ≤ ε μ 0` for all
 `k ≥ (5 √n / 2) log (1 / ε)`. [NW] state this without proof or parameters; the proof here is the
-standard one from [NW, Lemma 14.1][NW] (`IsPrimalDualDirection.add_mem_lpTwoNormNbhd`). -/
-theorem shortStep_dualityMeasure_le [Nonempty n] {p : ℕ → LPTriple m n}
+standard one from [NW, Lemma 14.1][NW]
+(`ConvexAnalysis.IsPrimalDualDirection.add_mem_lpTwoNormNbhd`). -/
+theorem shortStep_dualityMeasure_le {p : ℕ → LPTriple m n}
     (h0 : p 0 ∈ lpTwoNormNbhd A b c (2 / 5))
     (h : ∀ k, IsShortStep A (1 - 2 / (5 * √(Fintype.card n))) (p k) (p (k + 1))) {ε : ℝ}
     (hε : 0 < ε) {k : ℕ} (hk : 5 * √(Fintype.card n) / 2 * Real.log (1 / ε) ≤ k) :
     dualityMeasure (p k).1 (p k).2.2 ≤ ε * dualityMeasure (p 0).1 (p 0).2.2 := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [dualityMeasure]
   obtain ⟨hσ, hσ1, hcond⟩ := shortStep_classical_cond (Fintype.card n) Fintype.card_ne_zero
-  set N : ℝ := (Fintype.card n : ℝ)
-  have hN : 0 < N := by simp only [N]; exact_mod_cast Fintype.card_pos
-  have hq0 : 0 < 2 / (5 * √N) := by positivity
-  set σ := 1 - 2 / (5 * √N)
+  have hN : (0 : ℝ) < √(Fintype.card n) := Real.sqrt_pos.2 (by exact_mod_cast Fintype.card_pos)
   obtain ⟨-, hμ⟩ := shortStep_dualityMeasure_eq h0 h (by norm_num) (by norm_num)
     (by linarith) hσ1 hcond k
   rw [hμ]
   have hμ0 : 0 ≤ dualityMeasure (p 0).1 (p 0).2.2 :=
     dualityMeasure_nonneg (fun i ↦ (h0.1.2.2.1 i).le) fun i ↦ (h0.1.2.2.2 i).le
-  refine mul_le_mul_of_nonneg_right ?_ hμ0
-  calc σ ^ k ≤ Real.exp (-(2 / (5 * √N))) ^ k :=
-        pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-(2 / (5 * √N)))]) k
-    _ = Real.exp (k * -(2 / (5 * √N))) := (Real.exp_natCast_mul _ _).symm
-    _ ≤ Real.exp (Real.log ε) := by
-        refine Real.exp_le_exp.2 ?_
-        rw [one_div, Real.log_inv] at hk
-        have := mul_le_mul_of_nonneg_right hk hq0.le
-        have e : 5 * √N / 2 * -Real.log ε * (2 / (5 * √N)) = -Real.log ε := by
-          field_simp
-        rw [e] at this
-        linarith
-    _ = ε := Real.exp_log hε
+  refine mul_le_mul_of_nonneg_right (one_sub_pow_le (by positivity) (by linarith) ?_ hε hk) hμ0
+  field_simp
 
 end ConvexAnalysis
