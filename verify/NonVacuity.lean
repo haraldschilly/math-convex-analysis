@@ -75,7 +75,14 @@ a state for `E = {1}`; `activeSet_terminates`, and through it
 `x₂² = 0` on `ℝ²`, where LICQ fails, with `λ = -2`: the same; for `min x` subject to `x = 1` with
 `μ k = k + 1`, and for `min x²` subject to `x = 1` with `μ k = k + 1`, `λ 0 = 0` and genuine
 multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallArithmetic`
-(`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `Basic`
+(`Ball.radius_mul_le_of_forall_mul_mem_Icc`), `BarrierMethods` (the barrier `x - μ log x` of
+`min x` s.t. `x ≥ 0` with minimizer `μ`: `gradient_logBarrier_eq_zero_iff`,
+`exists_isKKTPoint_of_norm_gradient_logBarrier_le` with `x k = μ k = 4⁻ᵏ`,
+`le_add_card_mul_of_gradient_logBarrier_eq_zero` (sharp at `0`); `exists_isMinOn_logBarrier` on
+`[0, 1]`; `tendsto_iInf_add_div_of_subset_closure` and `isMinOn_of_mapClusterPt_barrier` for
+`min x` on `[0, ∞)` with the barrier `1 / x` and the minimizers `1 / (k + 1)`;
+`tendsto_penaltyMethod` for `min x²` s.t. `x = 1`; `not_tendsto_iInf_nesterovBarrier` is a
+concrete theorem), `Basic`
 (`ConvexFun.add`, `ConvexFun.eq_bot_of_lowerSemicontinuous`), `BasicFeasible` (on
 [NW, Example 13.1]: `mem_extremePoints_lp_iff_exists_isLPBasis`, `exists_isLPBasis_isMinOn`),
 `BestApproximation`
@@ -191,7 +198,13 @@ increase of `r_d` for `αp ≠ αd`, a binding fraction-to-the-boundary step, th
 both directions of the KKT form; on `min ½ x₁²` s.t. `x₁ ≥ 0` with `ker G ∩ ker A ≠ 0`, cluster
 points of `(y, λ)` and the failing side of `exists_isQPDirection_qpResidual_iff`; and on the data
 of `exists_qpWideNbhd_dualityMeasure_lt` an `IsQPLongStepMax` step where the decrease binds at
-`α = 512/2089`), `IterateConvergence`
+`α = 512/2089`), `InteriorPointNLP` (on `min x` s.t. `x ≥ 0` with the central path `x = s = μ`,
+`z = 1`: `LICQAt.exists_isKKTPoint_of_ipError_le`,
+`exists_isKKTPoint_of_mapClusterPt_of_ipError_le` under MFCQ, an `IsIPStep` with `W = 0` and
+unit steps, and `basicIP_exists_isKKTPoint` on a run of Algorithm 19.1 with `σ = 1/2`,
+`τ = 9/10`; `basicIP_waechterBiegler` on a run from `exists_seq_of_forall_exists` with matrices
+for which `pₓ = 1` solves (19.6); `exists_basicIP_mapClusterPt_notMem_feasibleSet` is a concrete
+theorem), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -10226,5 +10239,336 @@ example : IsMinOn (qpObjective iqG iqc) {x | iqb ≤ iqA *ᵥ x} 0 := by
   · intro i; fin_cases i <;> simp
 
 end InteriorPointQP
+
+/-! ### `InteriorPointNLP` and `BarrierMethods` -/
+
+section InteriorPointNLP
+
+open scoped InnerProductSpace Topology
+
+/-! [NW, Chapter 19] on `min x` subject to `x ≥ 0` on `ℝ`: the central path `x = s = μ`, `z = 1`,
+an actual run of Algorithm 19.1, and the primal barrier `P(x; μ) = x - μ log x` with minimizer
+`x = μ`. -/
+
+/-- The constraint `x ≥ 0` on `ℝ`. -/
+def ipnC : Unit → ℝ → ℝ := fun _ x ↦ x
+
+theorem ipn_gradient_c (i : Unit) : gradient (ipnC i) = fun _ ↦ 1 := pm_gradient_id
+
+/-- The error function (19.10) at `(a, a, 1)` is `|a - μ|`. -/
+theorem ipn_ipError (μ a : ℝ) :
+    ipError ∅ (fun x : ℝ ↦ x) ipnC μ a (fun _ ↦ a) (fun _ ↦ 1) = |a - μ| := by
+  have h1 : ipDualResidual (fun x : ℝ ↦ x) ipnC a (fun _ ↦ 1) = 0 := by
+    simp [ipDualResidual, pm_gradient_id, ipn_gradient_c]
+  have h2 : ipComplementarity (∅ : Set Unit) μ (fun _ ↦ a) (fun _ ↦ 1) = fun _ ↦ a - μ :=
+    funext fun i ↦ by rw [ipComplementarity_of_notMem (notMem_empty i)]; ring
+  have h3 : ipPrimalResidual ∅ ipnC a (fun _ ↦ a) = 0 :=
+    funext fun i ↦ by rw [ipPrimalResidual_of_notMem (notMem_empty i)]; simp [ipnC]
+  rw [ipError, h1, h2, h3, norm_zero, norm_zero, pi_norm_const, Real.norm_eq_abs]
+  simp
+
+theorem ipn_licqAt : LICQAt ∅ ipnC 0 :=
+  (linearIndependent_subsingleton_index_iff _).2 fun i ↦ by
+    rw [ipn_gradient_c]
+    exact one_ne_zero
+
+theorem ipn_mfcqAt : MFCQAt ∅ ipnC 0 :=
+  ⟨linearIndependent_empty_type, 1, fun i hi ↦ absurd hi (notMem_empty i), fun i _ _ ↦ by
+    rw [ipn_gradient_c]
+    norm_num⟩
+
+theorem ipn_tendsto : Tendsto (fun k : ℕ ↦ (1 / 4 : ℝ) ^ k) atTop (𝓝 0) :=
+  tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+
+/-- [NW, Theorem 19.1] for iterates obtained by any means, on the central path `x = s = μ k`,
+`z = 1`, with `μ k = 4⁻ᵏ`: the limit `0` is a KKT point and the multipliers converge. -/
+example : ∃ lamhat, IsKKTPoint ∅ (fun x : ℝ ↦ x) ipnC 0 lamhat ∧
+    Tendsto (fun (_ : ℕ) (_ : Unit) ↦ (1 : ℝ)) atTop (𝓝 lamhat) :=
+  ipn_licqAt.exists_isKKTPoint_of_ipError_le (f := fun x : ℝ ↦ x) (s := fun k _ ↦ (1 / 4 : ℝ) ^ k)
+    (μ := fun k ↦ (1 / 4 : ℝ) ^ k) (ε := fun _ ↦ 0) ipn_tendsto (fun _ ↦ continuousAt_id)
+    (by rw [pm_gradient_id]; exact continuousAt_const)
+    (fun i ↦ by rw [ipn_gradient_c]; exact continuousAt_const)
+    (.of_forall fun k i _ ↦ by positivity) (.of_forall fun _ _ _ ↦ zero_le_one) ipn_tendsto
+    tendsto_const_nhds (.of_forall fun k ↦ by rw [ipn_ipError, sub_self, abs_zero])
+
+/-- [NW, Theorem 19.1] for cluster points, under MFCQ, on the same iterates. -/
+example : (0 : ℝ) ∈ feasibleSet ∅ ipnC ∧ ∃ lamhat, IsKKTPoint ∅ (fun x : ℝ ↦ x) ipnC 0 lamhat ∧
+    MapClusterPt lamhat (atTop ⊓ comap (fun k : ℕ ↦ (1 / 4 : ℝ) ^ k) (𝓝 0))
+      fun (_ : ℕ) (_ : Unit) ↦ (1 : ℝ) := by
+  have h := exists_isKKTPoint_of_mapClusterPt_of_ipError_le (s := fun k _ ↦ (1 / 4 : ℝ) ^ k)
+    (μ := fun k ↦ (1 / 4 : ℝ) ^ k) (ε := fun _ ↦ 0) (lam := fun _ _ ↦ 1) (f := fun x : ℝ ↦ x)
+    (c := ipnC) (E := ∅)
+    ipn_tendsto.mapClusterPt (fun _ ↦ continuousAt_id)
+    (by rw [pm_gradient_id]; exact continuousAt_const)
+    (fun i ↦ by rw [ipn_gradient_c]; exact continuousAt_const)
+    (.of_forall fun k i _ ↦ by positivity) (.of_forall fun _ _ _ ↦ zero_le_one) ipn_tendsto
+    tendsto_const_nhds (.of_forall fun k ↦ by rw [ipn_ipError, sub_self, abs_zero])
+  exact ⟨h.1, h.2.2 ipn_mfcqAt⟩
+
+/-- The central-path triple `(a, a, 1)`. -/
+def ipnV (a : ℝ) : IPTriple ℝ Unit := (a, fun _ ↦ a, fun _ ↦ 1)
+
+/-- An actual step of the primal–dual iteration with `W = 0`, `μ = a/4` and `τ = 9/10`: the
+direction `(-3a/4, -3a/4, 0)` solves (19.6), and the full steps `αs = αz = 1` are the largest
+allowed by the fraction-to-the-boundary rule (19.9); the step lands on the central path at
+`a/4`. -/
+theorem ipn_isIPStep {a : ℝ} (ha : 0 < a) :
+    IsIPStep ∅ (fun x : ℝ ↦ x) ipnC 0 (9 / 10) (a / 4) (ipnV a) (ipnV (a / 4)) := by
+  refine ⟨(-(3 * a / 4), fun _ ↦ -(3 * a / 4), fun _ ↦ 0), ⟨?_, fun i _ ↦ ?_,
+    fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_⟩, 1, 1, ⟨?_, fun α hα ↦ hα.1.2⟩,
+    ⟨?_, fun α hα ↦ hα.1.2⟩, ?_⟩
+  · simp [ipnV, ipDualResidual, pm_gradient_id, ipn_gradient_c]
+  · simp only [ipnV]
+    ring
+  · simp [ipnV, ipn_gradient_c, ipnC]
+  · exact mem_fractionToBoundarySet one_pos le_rfl fun i ↦ by simp only [ipnV]; linarith
+  · exact one_mem_fractionToBoundarySet (by norm_num) (fun i ↦ by simp [ipnV])
+      fun i ↦ by simp
+  · simp only [ipnV, ipStep, one_smul]
+    refine Prod.ext ?_ (Prod.ext ?_ ?_)
+    · simp only; ring
+    · funext i; simp only [Pi.add_apply]; ring
+    · funext i; simp
+
+/-- The run `(v 1, 1), (v 1, 1/4), (v (1/4), 1/4), (v (1/4), 1/16), …` of Algorithm 19.1 with
+`σ = 1/2`, `τ = 9/10` and `W = 0`: outer iterations at the central-path points, then one inner
+step. -/
+def ipnRun (k : ℕ) : IPTriple ℝ Unit × ℝ :=
+  (ipnV ((1 / 4) ^ (k / 2)), (1 / 4) ^ ((k + 1) / 2))
+
+theorem ipnRun_step (k : ℕ) : IsBasicIPStep ∅ (fun x : ℝ ↦ x) ipnC (fun _ ↦ 0) (1 / 2) (9 / 10)
+    (ipnRun k) (ipnRun (k + 1)) := by
+  have hstop : ∀ μ a : ℝ, IPInnerStopTest ∅ (fun x : ℝ ↦ x) ipnC (ipnV a, μ) ↔ |a - μ| ≤ μ :=
+    fun μ a ↦ by rw [IPInnerStopTest, ← ipn_ipError]; rfl
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · have h1 : 2 * j / 2 = j := by omega
+    have h2 : (2 * j + 1) / 2 = j := by omega
+    have h3 : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+    have hj : (0 : ℝ) < (1 / 4) ^ j := by positivity
+    refine Or.inl ⟨?_, ?_, ?_, ?_⟩
+    · simp only [ipnRun, h1, h2, hstop, sub_self, abs_zero]
+      exact hj.le
+    · simp only [ipnRun, h1, h2]
+    · simp only [ipnRun, h3]
+      positivity
+    · simp only [ipnRun, h2, h3, pow_succ]
+      linarith
+  · have h1 : (2 * j + 1) / 2 = j := by omega
+    have h2 : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+    have h3 : (2 * j + 1 + 1 + 1) / 2 = j + 1 := by omega
+    have hj : (0 : ℝ) < (1 / 4) ^ j := by positivity
+    refine Or.inr ⟨?_, ?_, ?_⟩
+    · simp only [ipnRun, h1, h2, hstop, pow_succ, not_le]
+      rw [abs_of_pos (by linarith)]
+      linarith
+    · simp only [ipnRun, h2, h3]
+    · simp only [ipnRun, h1, h2, h3, pow_succ]
+      convert ipn_isIPStep hj using 2 <;> ring
+
+theorem ipnRun_tendsto : Tendsto (fun k ↦ (ipnRun k).2) atTop (𝓝 0) :=
+  (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp
+    ((Nat.tendsto_div_const_atTop (by norm_num)).comp (tendsto_add_atTop_nat 1))
+
+/-- [NW, Theorem 19.1] for a run of Algorithm 19.1: the outer iterates `x = 4⁻ʲ` converge to
+`0`, a KKT point, and the multipliers converge along them. -/
+example : (0 : ℝ) ∈ feasibleSet ∅ ipnC ∧ ∃ lamhat, IsKKTPoint ∅ (fun x : ℝ ↦ x) ipnC 0 lamhat := by
+  have hpos : ∀ k, 0 < (ipnRun k).2 := fun k ↦ by simp only [ipnRun]; positivity
+  have hfr := basicIP_frequently_innerStopTest ipnRun_step hpos ipnRun_tendsto
+  have : (atTop ⊓ 𝓟 {k | IPInnerStopTest ∅ (fun x : ℝ ↦ x) ipnC (ipnRun k)}).NeBot :=
+    frequently_mem_iff_neBot.1 hfr
+  have hx : Tendsto (fun k ↦ (ipnRun k).1.1) atTop (𝓝 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).comp
+      (Nat.tendsto_div_const_atTop (by norm_num))
+  have h := basicIP_exists_isKKTPoint ipnRun_step (by norm_num)
+    (fun i _ ↦ by simp [ipnRun, ipnV]) (fun i _ ↦ by simp [ipnRun, ipnV]) (hpos 0)
+    ipnRun_tendsto (hx.mono_left inf_le_left).mapClusterPt (fun _ ↦ continuousAt_id)
+    (by rw [pm_gradient_id]; exact continuousAt_const)
+    (fun i ↦ by rw [ipn_gradient_c]; exact continuousAt_const)
+  obtain ⟨lamhat, hK, -⟩ := h.2.1 ipn_licqAt
+  exact ⟨h.1, lamhat, hK⟩
+
+/-! [NW, Example 19.2] (Wächter–Biegler): a run of Algorithm 19.1 for `min x` subject to
+`x² - 1 ≥ 0`, `x - 1/2 ≥ 0` from `x = -2`, `s = z = (1, 1)`, `μ = 1`, with matrices `B v`
+chosen so that the direction with `pₓ = 1` solves (19.6). -/
+
+/-- A direction with `pₓ = 1` for (19.6) at `v` with `μ = 1`: the slack and multiplier parts
+solve the last two block rows. -/
+def wbD (v : IPTriple ℝ (Fin 2)) : IPTriple ℝ (Fin 2) :=
+  (1, fun i ↦ gradient (waechterBieglerC i) v.1 + waechterBieglerC i v.1 - v.2.1 i,
+    fun i ↦ (1 - v.2.1 i * v.2.2 i -
+      v.2.2 i * (gradient (waechterBieglerC i) v.1 + waechterBieglerC i v.1 - v.2.1 i)) / v.2.1 i)
+
+/-- The matrix `B v` (a scalar on `ℝ`) for which `wbD v` also solves the first block row. -/
+def wbB (v : IPTriple ℝ (Fin 2)) : ℝ →L[ℝ] ℝ :=
+  (-ipDualResidual (fun x : ℝ ↦ x) waechterBieglerC v.1 v.2.2 +
+    ∑ i, (wbD v).2.2 i • gradient (waechterBieglerC i) v.1) • ContinuousLinearMap.id ℝ ℝ
+
+theorem wb_isIPDirection (v : IPTriple ℝ (Fin 2)) (hs : ∀ i, 0 < v.2.1 i) :
+    IsIPDirection ∅ (fun x : ℝ ↦ x) waechterBieglerC (wbB v) 1 v (wbD v) := by
+  refine ⟨?_, fun i _ ↦ ?_, fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_⟩
+  · simp only [wbB, wbD, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
+      smul_eq_mul, mul_one]
+    ring
+  · simp only [wbD]
+    field_simp [(hs i).ne']
+    ring
+  · simp only [wbD, Real.inner_apply]
+    ring
+
+/-- The states of the run: `μ = 1`, `x < -1`, `x² - s₁ - 1 ≥ 0` and `s, z > 0`. -/
+def wbS : Set (IPTriple ℝ (Fin 2) × ℝ) :=
+  {p | p.2 = 1 ∧ p.1.1 < -1 ∧ 0 ≤ p.1.1 ^ 2 - p.1.2.1 0 - 1 ∧ (∀ i, 0 < p.1.2.1 i) ∧
+    ∀ i, 0 < p.1.2.2 i}
+
+theorem wb_exists_run : ∃ p : ℕ → IPTriple ℝ (Fin 2) × ℝ,
+    p 0 = ((-2, fun _ ↦ 1, fun _ ↦ 1), 1) ∧
+      ∀ k, IsBasicIPStep ∅ (fun x : ℝ ↦ x) waechterBieglerC wbB (1 / 2) (9 / 10) (p k)
+        (p (k + 1)) :=
+  exists_seq_of_forall_exists (S := wbS) (fun p ⟨hμ, hx, hg, hs, hz⟩ ↦ by
+    obtain ⟨w, hw⟩ := exists_isIPStep (wb_isIPDirection p.1 hs) (by norm_num : (0 : ℝ) < 9 / 10)
+      (fun i _ ↦ hs i) fun i _ ↦ hz i
+    have hpos := hw.pos (by norm_num) (fun i _ ↦ hs i) fun i _ ↦ hz i
+    have hwb := hw.waechterBiegler (by norm_num) (by linarith) hg hs hz
+    refine ⟨(w, 1), ⟨rfl, hwb.1, hwb.2, fun i ↦ hpos.1 i (notMem_empty i),
+      fun i ↦ hpos.2 i (notMem_empty i)⟩, Or.inr ⟨?_, hμ.symm, ?_⟩⟩
+    · rw [IPInnerStopTest, hμ, not_le]
+      exact lt_trans (by norm_num) (waechterBiegler_ipError_gt hx (hs 1).le).1
+    · rw [hμ]
+      exact hw) ⟨rfl, by norm_num, by norm_num, fun _ ↦ one_pos, fun _ ↦ one_pos⟩
+
+/-- [NW, Example 19.2]: on this run, no iterate and no limit point is feasible, and `μ` does not
+tend to `0`. -/
+example : ∃ p : ℕ → IPTriple ℝ (Fin 2) × ℝ,
+    (∀ k, IsBasicIPStep ∅ (fun x : ℝ ↦ x) waechterBieglerC wbB (1 / 2) (9 / 10) (p k) (p (k + 1))) ∧
+      (∀ k, (p k).1.1 < -1 ∧ (p k).1.1 ∉ feasibleSet ∅ waechterBieglerC) ∧
+      ¬ Tendsto (fun k ↦ (p k).2) atTop (𝓝 0) := by
+  obtain ⟨p, h0, hrun⟩ := wb_exists_run
+  have h := basicIP_waechterBiegler hrun (by norm_num) (by rw [h0]; norm_num)
+    (by rw [h0]; norm_num) (fun i ↦ by rw [h0]; exact one_pos) (fun i ↦ by rw [h0]; exact one_pos)
+    (by rw [h0]; exact one_pos)
+  exact ⟨p, hrun, fun k ↦ ⟨(h.1 k).1, (h.1 k).2.1⟩, h.2.2⟩
+
+/-- The inner iterates of Algorithm 19.1 can have an infeasible limit point (a theorem of the
+library about a concrete run): its hypotheses hold for every `τ`. -/
+example : ∃ p : ℕ → IPTriple (EuclideanSpace ℝ (Fin 2)) Unit × ℝ,
+    0 < (p 0).2 ∧ Tendsto (fun k ↦ (p k).2) atTop (𝓝 0) ∧
+      MapClusterPt !₂[(1 : ℝ), 0] atTop (fun k ↦ (p k).1.1) :=
+  let ⟨p, _, h0, hμ, hcl, _⟩ := exists_basicIP_mapClusterPt_notMem_feasibleSet (1 / 2)
+  ⟨p, h0, hμ, hcl⟩
+
+/-! The primal log-barrier method (Section 19.6). -/
+
+/-- `x = μ` minimizes the barrier `P(x; μ) = x - μ log x`: `∇P(μ; μ) = 1 - μ / μ = 0`. -/
+theorem ipn_gradient_logBarrier {μ : ℝ} (hμ : 0 < μ) :
+    gradient (logBarrier (fun x : ℝ ↦ x) ipnC μ) μ = 0 := by
+  rw [gradient_logBarrier (f := fun x : ℝ ↦ x) (c := ipnC) differentiableAt_id
+    (fun _ ↦ differentiableAt_id) fun _ ↦ hμ]
+  simp [pm_gradient_id, ipn_gradient_c, ipnC, hμ.ne']
+
+/-- [NW, (19.50)]: `x = μ` with `z = 1` solves the perturbed KKT system. -/
+example {μ : ℝ} (hμ : 0 < μ) : ∃ z : Unit → ℝ,
+    gradient (fun x : ℝ ↦ x) μ - ∑ i, z i • gradient (ipnC i) μ = 0 ∧ ∀ i, ipnC i μ * z i = μ :=
+  (gradient_logBarrier_eq_zero_iff (f := fun x : ℝ ↦ x) (c := ipnC) differentiableAt_id
+    (fun _ ↦ differentiableAt_id)
+    fun _ ↦ hμ).1 (ipn_gradient_logBarrier hμ)
+
+/-- [NW, Framework 19.5] with the exact barrier minimizers `x k = μ k = 4⁻ᵏ`. -/
+example : (0 : ℝ) ∈ feasibleSet ∅ ipnC ∧ ∃ lamhat, IsKKTPoint ∅ (fun x : ℝ ↦ x) ipnC 0 lamhat ∧
+    Tendsto (fun k i ↦ (1 / 4 : ℝ) ^ k / ipnC i ((1 / 4 : ℝ) ^ k)) atTop (𝓝 lamhat) := by
+  have h := exists_isKKTPoint_of_norm_gradient_logBarrier_le (τ := fun _ ↦ 0)
+    (μ := fun k ↦ (1 / 4 : ℝ) ^ k) (f := fun x : ℝ ↦ x) (c := ipnC) ipn_tendsto
+    (.of_forall fun _ ↦ differentiableAt_id) (fun _ ↦ .of_forall fun _ ↦ differentiableAt_id)
+    (by rw [pm_gradient_id]; exact continuousAt_const)
+    (fun i ↦ by rw [ipn_gradient_c]; exact continuousAt_const)
+    (.of_forall fun k _ ↦ by simp only [ipnC]; positivity) (.of_forall fun k ↦ by positivity)
+    ipn_tendsto tendsto_const_nhds
+    (.of_forall fun k ↦ by rw [ipn_gradient_logBarrier (by positivity), norm_zero])
+  exact ⟨h.1, h.2.1 ipn_licqAt⟩
+
+/-- The convex gap bound ([BV, Section 11.2.2]) for `min x` subject to `x ≥ 0`: the barrier
+minimizer `μ` is `μ`-optimal, with equality at the solution `0`. -/
+example {μ : ℝ} (hμ : 0 < μ) {y : ℝ} (hy : y ∈ feasibleSet ∅ ipnC) : μ ≤ y + 1 * μ := by
+  have := le_add_card_mul_of_gradient_logBarrier_eq_zero (f := fun x : ℝ ↦ x) (c := ipnC)
+    (convexOn_id convex_univ)
+    (fun _ ↦ concaveOn_id convex_univ) differentiableAt_id (fun _ ↦ differentiableAt_id)
+    (fun _ ↦ hμ) hμ.le (ipn_gradient_logBarrier hμ) hy
+  simpa using this
+
+/-- The constraints `x ≥ 0`, `1 - x ≥ 0` with the compact feasible set `[0, 1]`. -/
+def ipnC₂ : Fin 2 → ℝ → ℝ := ![fun x ↦ x, fun x ↦ 1 - x]
+
+theorem ipn_feasibleSet₂ : feasibleSet ∅ ipnC₂ = Icc 0 1 := by
+  ext x
+  simp [feasibleSet, ipnC₂, Fin.forall_fin_two]
+
+/-- Barrier minimizers exist on `[0, 1]`. -/
+example {μ : ℝ} (hμ : 0 < μ) : ∃ x ∈ strictFeasibleSet ipnC₂,
+    IsMinOn (logBarrier (fun x : ℝ ↦ x) ipnC₂ μ) (strictFeasibleSet ipnC₂) x :=
+  exists_isMinOn_logBarrier continuous_id
+    (fun i ↦ by fin_cases i <;> simp [ipnC₂] <;> fun_prop)
+    (ipn_feasibleSet₂ ▸ isCompact_Icc) ⟨1 / 2, fun i ↦ by fin_cases i <;> norm_num [ipnC₂]⟩ hμ
+
+/-! The barrier function method ([Nesterov, Section 1.3.3]) for `min x` on `[0, ∞)` with the
+barrier `1 / x` on `F₀ = (0, ∞)` and `t k = (k + 1)²`, whose auxiliary minimizers are
+`x k = 1 / (k + 1)`. -/
+
+/-- The corrected [Nesterov, Theorem 1.3.4]. -/
+example : Tendsto (fun k : ℕ ↦ ⨅ x : Ioi (0 : ℝ), (x : ℝ) + 1 / (x : ℝ) / ((k : ℝ) + 1) ^ 2) atTop
+    (𝓝 (⨅ x : Ici (0 : ℝ), (x : ℝ))) :=
+  tendsto_iInf_add_div_of_subset_closure (f₀ := fun x ↦ x) (F' := fun x ↦ 1 / x)
+    ⟨1, mem_Ioi.2 one_pos⟩ Ioi_subset_Ici_self (closure_Ioi (0 : ℝ)).symm.subset continuousOn_id
+    ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact le_of_lt hx⟩
+    ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact le_of_lt (one_div_pos.2 hx)⟩
+    (tendsto_pow_atTop (by norm_num) |>.comp (tendsto_natCast_atTop_atTop.atTop_add
+      tendsto_const_nhds))
+
+/-- Cluster points of the auxiliary minimizers `x k = 1 / (k + 1)` are global solutions. -/
+example : (0 : ℝ) ∈ Ici 0 ∧ IsMinOn (fun x : ℝ ↦ x) (Ici 0) 0 :=
+  isMinOn_of_mapClusterPt_barrier (F₀ := Ioi 0) (f₀ := fun x ↦ x) (F' := fun x ↦ 1 / x)
+    isClosed_Ici
+    Ioi_subset_Ici_self (closure_Ioi (0 : ℝ)).symm.subset continuousOn_id
+    ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact le_of_lt (one_div_pos.2 hx)⟩
+    (t := fun k : ℕ ↦ ((k : ℝ) + 1) ^ 2) (x := fun k : ℕ ↦ 1 / ((k : ℝ) + 1))
+    (tendsto_pow_atTop (by norm_num) |>.comp (tendsto_natCast_atTop_atTop.atTop_add
+      tendsto_const_nhds))
+    (.of_forall fun k ↦ ⟨by simp only [mem_Ioi]; positivity, fun y hy ↦ by
+      have hy : 0 < y := hy
+      have ha : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+      have key : y + 1 / y / ((k : ℝ) + 1) ^ 2 -
+          (1 / ((k : ℝ) + 1) + 1 / (1 / ((k : ℝ) + 1)) / ((k : ℝ) + 1) ^ 2) =
+          (((k : ℝ) + 1) * y - 1) ^ 2 / (y * ((k : ℝ) + 1) ^ 2) := by
+        field_simp
+        ring
+      have : 0 ≤ (((k : ℝ) + 1) * y - 1) ^ 2 / (y * ((k : ℝ) + 1) ^ 2) := by positivity
+      linarith⟩)
+    tendsto_one_div_add_atTop_nhds_zero_nat.mapClusterPt
+
+/-- [Nesterov, Theorem 1.3.3] for `min x²` subject to `x = 1` with the penalty `(x - 1)²` and
+`t k = k + 1`: the minimizers `x k = t k / (1 + t k)` of `x² + t k (x - 1)²`. -/
+example : Tendsto (fun k : ℕ ↦ (((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) ^ 2) atTop (𝓝 (1 ^ 2)) := by
+  have h := tendsto_penaltyMethod (Q := univ) (f₀ := fun x : ℝ ↦ x ^ 2)
+    (Φ := fun x ↦ (x - 1) ^ 2) (xstar := 1) (tbar := 1) (t := fun k ↦ (k : ℝ) + 1)
+    (x := fun k ↦ ((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) isClosed_univ (by fun_prop) (by fun_prop)
+    (fun _ ↦ sq_nonneg _) (mem_univ _) (by norm_num) (fun y _ hy ↦ by
+      have : y = 1 := by nlinarith [sq_nonneg (y - 1)]
+      rw [this])
+    ((Metric.isBounded_Icc (-1 : ℝ) 1).subset fun y hy ↦ by
+      have := hy.2
+      constructor <;> nlinarith [sq_nonneg (y - 1)])
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+    (fun k ↦ ⟨mem_univ _, fun y _ ↦ by
+      have hk : (0 : ℝ) < 1 + ((k : ℝ) + 1) := by positivity
+      have key : y ^ 2 + ((k : ℝ) + 1) * (y - 1) ^ 2 -
+          ((((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) ^ 2 +
+            ((k : ℝ) + 1) * (((k : ℝ) + 1) / (1 + ((k : ℝ) + 1)) - 1) ^ 2) =
+          (1 + ((k : ℝ) + 1)) * (y - ((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) ^ 2 := by
+        field_simp
+        ring
+      have : 0 ≤ (1 + ((k : ℝ) + 1)) * (y - ((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) ^ 2 := by
+        positivity
+      linarith⟩)
+  exact h.1
+
+end InteriorPointNLP
 
 end NonVacuity

@@ -113,6 +113,18 @@ numbers refer to the editions in `docs/references.bib`.
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
   suffices, in any Hausdorff locally convex space.
   Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
+- **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
+  `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
+  `F₀ = Q ∩ int F` under the Slater condition): the proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which
+  fails when the solutions are not in the closure of `F₀`. For `f₀ x = -x` and `f₁ x = x (x + 1) (x - 1)² ≤ 0` on
+  `Q = ℝ`, the feasible set is `[-1, 0] ∪ {1}`, `f* = -1` at the isolated point `1`, `F₀ = (-1, 0)`, the logarithmic
+  barrier `-log (-f₁)` is nonnegative on `F₀`, and `Ψ*_k → inf_{F₀} f₀ = 0`. In general `Ψ*_k → inf_{F₀} f₀`, which
+  is `f*` when the feasible set lies in the closure of `F₀`; then cluster points of the auxiliary minimizers are
+  global solutions. ReasBook's formalization of the book states the theorem with the optimal value on `F₀`.
+  Lean: [`not_tendsto_iInf_nesterovBarrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.not_tendsto_iInf_nesterovBarrier),
+  [`tendsto_iInf_add_div`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div),
+  [`tendsto_iInf_add_div_of_subset_closure`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure),
+  [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier).
 
 ## Gaps and slips in proofs
 
@@ -257,6 +269,17 @@ numbers refer to the editions in `docs/references.bib`.
   [`exists_isActiveSetStep_not_isMinOn`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.exists_isActiveSetStep_not_isMinOn),
   [`activeSet_terminates_of_exists_isEQPSolution`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates_of_exists_isEQPSolution),
   [`activeSet_terminates`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.activeSet_terminates).
+- **Nocedal–Wright, Theorem 19.1** speaks of "all limit points `x̂` of `{x_k}`" for the iterates of Algorithm 19.1,
+  whose index `k` counts the inner iterations too; the proof uses `E(x_k, s_k, y_k, z_k; μ_k) ≤ μ_k`, which holds
+  only at the outer iterates, where the inner stop test is met, and Exercise 19.2 (b) refers to this condition, so
+  the outer iterates are meant. Read for all iterates, the first claim is false: for `min 0` subject to
+  `x₀ + x₁² = 0` on `ℝ²` (LICQ everywhere), the exact Hessian of the Lagrangian vanishes at the multiplier `0`, so
+  (19.6) is singular but solvable, and the iterates `(1, 0), (0, 1 - δ), (δ² - 1, 1)`, with an outer iteration at
+  `(δ² - 1, 1)` and `δ = 2^-(j+2)`, form a run with `μ_k → 0` whose limit point `(1, 0)` is infeasible. Whether a
+  run in which every primal–dual matrix is nonsingular (as NW's inertia correction (19.25) would ensure) can have an
+  infeasible limit point is not settled here. The library states the theorem for the outer iterates.
+  Lean: [`exists_basicIP_mapClusterPt_notMem_feasibleSet`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet),
+  [`basicIP_exists_isKKTPoint`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.basicIP_exists_isKKTPoint).
 
 ## Weaker hypotheses than in the source
 
@@ -375,3 +398,12 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`inner_pos_of_isEQPSolution_erase`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.inner_pos_of_isEQPSolution_erase),
   [`IsEQPSolution.strictAntiOn`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.IsEQPSolution.strictAntiOn),
   [`not_exists_isActiveSetStep_seq`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.not_exists_isActiveSetStep_seq).
+- **Convergence of interior-point methods** (Nocedal–Wright, Theorem 19.1): NW assume LICQ at the limit point and
+  `f`, `c` continuously differentiable. Under MFCQ at the limit point the multipliers stay bounded along the iterates
+  that approach it, and the limit point is a KKT point with a multiplier that is a cluster point of the multipliers;
+  continuity of the constraints and of the gradients at the limit point suffices, for iterates obtained by any means
+  with equality and inequality constraints. Probably known to experts; NW mention MFCQ only for the slack
+  reformulation (Exercise 19.1 (d)). The same holds for the primal barrier method (Framework 19.5).
+  Lean: [`MFCQAt.exists_isKKTPoint_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.MFCQAt.exists_isKKTPoint_of_ipError_le),
+  [`exists_isKKTPoint_of_mapClusterPt_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_isKKTPoint_of_mapClusterPt_of_ipError_le),
+  [`exists_isKKTPoint_of_norm_gradient_logBarrier_le`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.exists_isKKTPoint_of_norm_gradient_logBarrier_le).

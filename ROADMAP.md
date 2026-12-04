@@ -2880,7 +2880,7 @@ Linear and quadratic programming (Nocedal–Wright):
   shape, `B p = -g`, and `TrustRegion.lean` comes first in the import order) and sharing a lemma between
   `workingNullSpace` and `SQP.lean`'s `nullSpaceProj` (a projection onto the null space of all constraints, not of
   a working subset; no common lemma would shorten either); formalizing the zero-curvature step (listed above).
-- [ ] T. interior-point methods for linear programming: the central path, primal–dual path-following methods and
+- [x] T. interior-point methods for linear programming: the central path, primal–dual path-following methods and
   their polynomial complexity [NW, Chapter 14]; interior-point methods for convex QP [NW, Section 16.6] (the duality
   gap lemma `quadraticModel_sub_le_sum_mul` of `QuadraticProgramming.lean` is there for it); then barrier methods
   for nonlinear programs [NW, Chapter 19]
@@ -3033,6 +3033,60 @@ Linear and quadratic programming (Nocedal–Wright):
     quadratic term), for the box bound from `0 ≤ (y - ŷ)ᵀ (λ - λ̂)` (LP has the identity `= 0` with different
     variables) and a generic closedness argument for the largest step (the sets differ: the QP one needs `μ_d ≥ 0` and
     the decrease condition), since none would shorten both files.
+  - T3 done in `InteriorPointNLP.lean` and `BarrierMethods.lean` (NLP, [NW, Chapter 19] and
+    [Nesterov, Section 1.3.3]), in the setting of `NonlinearProgramming.lean` (`E`, `f`, `c` on a Hilbert space; one
+    multiplier vector `λ`, one slack vector `s` whose entries for `i ∈ E` are unused; the error function (19.10) is the
+    maximum of the norms of the three residual blocks, sup norms on `ι → ℝ`). Theorem 19.1 for iterates obtained by any
+    means with equality constraints (Exercise 19.2 (a)–(c)), along a filter: feasibility of limit points and
+    convergence of the slacks (`mem_feasibleSet_of_ipError_le`), cluster points of the multipliers are KKT
+    multipliers without a CQ (`isKKTPoint_of_mapClusterPt_of_ipError_le`), LICQ with converging multipliers
+    (`LICQAt.exists_isKKTPoint_of_ipError_le`), MFCQ with bounded multipliers
+    (`MFCQAt.exists_eventually_norm_le_of_ipError_le`, `MFCQAt.exists_isKKTPoint_of_ipError_le`), and the
+    cluster-point form (`exists_isKKTPoint_of_mapClusterPt_of_ipError_le`); constraints and gradients continuous at
+    `x̂` only. Algorithm 19.1 as a step relation: `IsIPDirection` (19.6) with the matrix `W` as data and NW's
+    `lagrangianHessian`, `ipStep` (19.8), `IsIPStep` with T2's `fractionToBoundarySet` (19.9), `IPInnerStopTest`,
+    `IsBasicIPStep` on states `(v, μ)`; facts `IsIPStep.pos`, `exists_isIPStep`, `IsIPDirection.linearization`,
+    `neg_div_add_eq_zero_iff` ((19.5b)·S = (19.2b)), `ipError_zero_eq_zero_iff` (Exercise 19.1 (a), (b)), and for runs
+    `basicIP_pos`, `basicIP_frequently_innerStopTest`, `basicIP_exists_isKKTPoint` (Theorem 19.1 for the cluster points
+    of the outer iterates). `exists_basicIP_mapClusterPt_notMem_feasibleSet`: a run on `ℝ²` (`min 0` s.t.
+    `x₀ + x₁² = 0`, exact Hessian `0`, singular but solvable (19.6)) whose inner iterates have the infeasible limit
+    point `(1, 0)`, so Theorem 19.1 holds only for the outer iterates (which the proof and Exercise 19.2 (b) use).
+    Example 19.2: `waechterBiegler_step`, `waechterBiegler_lt_neg_one` (any linearized steps),
+    `IsIPStep.waechterBiegler`, `basicIP_waechterBiegler` (every run from `x < 0`, `x² - s₁ - 1 ≥ 0` stays at `x < -1`,
+    never feasible, error `> 3/2`, `μ ↛ 0`), and `waechterBiegler_feasible_mem_region` (the region (19.54) as written
+    contains the right branch and the feasible point `(2, 3, 3/2)`; a docstring remark, not a finding). Primal barrier
+    (Section 19.6):
+    `strictFeasibleSet`, `logBarrier` (19.44), `hasGradientAt_logBarrier`/`gradient_logBarrier` (19.46),
+    `gradient_logBarrier_eq_zero_iff` ((19.47), (19.50)), `ipError_logBarrier`, Framework 19.5 under LICQ and MFCQ
+    (`exists_isKKTPoint_of_norm_gradient_logBarrier_le`), the convex gap bound
+    `le_add_card_mul_add_norm_gradient_logBarrier` and its corollaries for `∇P = 0` and for barrier minimizers
+    ([BV, Section 11.2.2], `m / t`, checked against the book), existence of barrier minimizers on a compact feasible set
+    with a strictly feasible point (`exists_isMinOn_logBarrier`). Nesterov's Theorem 1.3.4 is false as stated
+    (`not_tendsto_iInf_nesterovBarrier`: `f₀ = -x`, `f₁ = x (x + 1) (x - 1)²`, feasible set `[-1, 0] ∪ {1}`,
+    `Ψ*_k → 0 ≠ f* = -1`); corrected forms `tendsto_iInf_add_div` (limit `inf_{F₀} f₀`, no topology),
+    `tendsto_iInf_add_div_of_subset_closure` (`= f*` if `F ⊆ closure F₀`), `isMinOn_of_mapClusterPt_barrier`
+    (cluster points of global barrier minimizers are solutions). Nesterov's Theorem 1.3.3 (`tendsto_penaltyMethod`,
+    proof correct; any proper metric space, `t k → ∞` not necessarily increasing, the sublevel set bounded within `Q`).
+    FINDINGS: Nesterov 1.3.4 (false as stated), Theorem 19.1 for all iterates (gaps and slips), the MFCQ and weak
+    smoothness version of Theorem 19.1 (weaker hypotheses). Witnesses in `verify/NonVacuity.lean` on `min x` s.t.
+    `x ≥ 0` (central path `x = s = μ`, `z = 1`; an `IsIPStep` with `W = 0`, `τ = 9/10` and unit steps; a run of
+    Algorithm 19.1 with `σ = 1/2`; the barrier `x - μ log x` with minimizer `μ`, Framework 19.5, the gap bound, sharp at
+    `0`), on `[0, 1]` (existence), a Wächter–Biegler run built with `exists_seq_of_forall_exists` and matrices for which
+    `pₓ = 1` solves (19.6), the barrier `1 / x` on `(0, ∞)` (Theorem 1.3.4 corrected, cluster points) and the penalty
+    `(x - 1)²` for `min x²` s.t. `x = 1` (Theorem 1.3.3). Not done: the trust-region method of Section 19.5
+    (Algorithm 19.4) and Theorem 19.2 (proved in NW's reference, not in NW); the superlinear rate of Section 19.8 (no
+    theorem in NW); the linear algebra (19.12)–(19.17), the inertia correction (19.24), (19.25) and Algorithm B.1; the
+    barrier-update heuristics (19.19)–(19.22); quasi-Newton variants and filters; the adaptive variant of Algorithm
+    19.1 (only the `μ` rule differs); NW's claim that the limit points `(-β, 0, 0)` of Example 19.2 are not stationary
+    for a feasibility measure; the optional item 5 (nonsingularity of (19.6) under LICQ, strict complementarity and
+    second-order sufficiency, the local central path by the implicit function theorem, descent of the merit function
+    (19.26)), left for a later package because items 1–4 took the time; whether Theorem 19.1 fails for all iterates
+    also when every primal–dual matrix is nonsingular; self-concordant barriers (M18). Mathlib (master, 2026-12-04) has
+    no interior-point, barrier or penalty methods, central paths or constraint qualifications, and no open pull request
+    covers them (searched for barrier, interior point, central path, Mangasarian, constraint qualification, KKT,
+    penalty function, log barrier; only the unrelated #46209 and #39168). optlib has none; ReasBook formalizes
+    Nesterov's Theorems 1.3.3 and 1.3.4 (its Theorems 1.10.22, 1.10.23, the latter with the optimal value on `F₀`) and
+    Sun–Yuan's interior-point penalty functions (its Section 10.3) in its own framework; nothing is adapted.
 
 Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
@@ -3061,8 +3115,8 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 | Beck | about 55% | spectral functions (Chapter 7); constrained subgradient methods with Polyak steps, incremental and dual projected subgradient methods (Chapter 8); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); conditional gradient (Chapter 13); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 50% | relative interior calculus (Section 6); closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); cyclic monotonicity (Section 24); Legendre functions (Section 26); the `ri` form of Fenchel duality (Section 31); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6) |
-| Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
-| NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP, QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
+| Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3; done in M17-T3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
+| NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP (done in M17-T), QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
 | Ortega–Rheinboldt | about 25% | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |
 | [RW] | about 20% | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); sum and chain rules for limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
 | Clarke 1983 | about 20% (Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
@@ -3145,7 +3199,10 @@ Notes on findings (in `notes/`, each published only after the author's decision)
 - [ ] a collected note on textbook statements that are false as stated (`FINDINGS.md`), to be written after M17:
   Bauschke–Combettes, Theorem 5.33 (iii) (with errors depending on the point, the distance to `C` need not converge,
   even for closed convex `C`; `QuasiFejer.lean`); Nocedal–Wright, Theorem 3.6 at `c₁ = 1/2` (`NewtonLineSearch.lean`);
-  Horst–Tuy, Theorem I.1 as literally stated; possibly Beck, Theorem 8.31 at `k = 0`; and further findings of M17.
+  Horst–Tuy, Theorem I.1 as literally stated; Nesterov, Theorem 1.3.4 (the barrier function method: the optimal
+  values tend to `inf_{F₀} f₀`, not to `f*`, when the solutions are not in the closure of `F₀`;
+  `BarrierMethods.lean`); possibly Nocedal–Wright, Theorem 19.1 read for all iterates of Algorithm 19.1
+  (`InteriorPointNLP.lean`); possibly Beck, Theorem 8.31 at `k = 0`; and further findings of M17.
   For each item first a thorough search (errata, earlier editions, the original papers, later uses), then, in the
   style of the first note: the Lean counterexample, how the formalization found it, the corrected statement
 
