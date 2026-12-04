@@ -20,17 +20,19 @@ semidefinite and `A : Matrix m n ℝ`, on triples `(x, y, λ)` of the primal var
 (16.58) with residuals and the residual relations (16.65) for separate step lengths (16.64),
 the solvability and uniqueness of the direction, the feasible long-step path-following method
 in `N₋∞(γ)` with its complexity `O (m log (1 / ε))` and its limit points, the
-fraction-to-the-boundary rule (16.66) and the central path. [NW] state no theorem in Section
-16.6 and say that the algorithms of Chapter 14 extend to convex quadratic programs; the
-long-step analysis here is the library's own adaptation of [NW, Theorems 14.3, 14.4][NW], and it
-shows that the extension needs a decrease condition in the step rule.
+fraction-to-the-boundary rule (16.66) and the central path (existence and uniqueness). [NW]
+state no theorem in Section 16.6 and say that the algorithms of Chapter 14 extend to convex
+quadratic programs; the long-step analysis here is the library's own adaptation of
+[NW, Theorems 14.3, 14.4][NW]. The rule (14.20) of Algorithm 14.2, transferred literally (the
+largest `α` with the triple in `N₋∞(γ)`), can increase `μ`; (16.60) allows further conditions on
+`α`, and the library adds a sufficient-decrease condition.
 
 ## Main definitions
 
 * `ConvexAnalysis.QPTriple m n`: triples `(x, y, λ)`, a product type, so that a step is
   `p + α • d`.
 * `ConvexAnalysis.qpObjective G c`, `ConvexAnalysis.qpWolfeDual G b`: the objective `q` and the
-  objective `bᵀ λ - ½ xᵀ G x` of the Wolfe dual.
+  objective `bᵀ λ - ½ xᵀ G x` of the Wolfe dual [NW, (12.95)][NW].
 * `ConvexAnalysis.qpDualResidual G A c`, `ConvexAnalysis.qpPrimalResidual A b`: the residuals
   `r_d = G x - Aᵀ λ + c` and `r_p = A x - y - b` of (16.59).
 * `ConvexAnalysis.qpPrimalDualSet G A b c`, `ConvexAnalysis.qpStrictPrimalDualSet G A b c`,
@@ -40,13 +42,16 @@ shows that the extension needs a decrease condition in the step rule.
 * `ConvexAnalysis.IsQPDirection G A r_d r_p σ p d`: `d` solves the Newton system (16.58) at `p`
   with the residuals `r_d`, `r_p` as data and centering parameter `σ`;
   `ConvexAnalysis.qpStep p d αp αd` is the step (16.64) with separate step lengths.
-* `ConvexAnalysis.IsQPLongStep G A b c γ σmin σmax`, `ConvexAnalysis.IsQPLongStepMax`: a step of
-  the feasible long-step method with any admissible step length, and with the largest one;
-  both require the decrease `μ(α) ≤ (1 - α (1 - σ) / 2) μ`. `ConvexAnalysis.qpLongStepBound` and
-  `ConvexAnalysis.qpLongStepDelta` are the constants `ᾱ` and `δ'`.
+* `ConvexAnalysis.IsQPLongStep G A b c γ σmin σmax`: a step of the feasible long-step method with
+  any step length that stays in `N₋∞(γ)` and decreases `μ` as much as the guaranteed step
+  `ᾱ = ConvexAnalysis.qpLongStepBound γ σ m` does; `ConvexAnalysis.IsQPLongStepMax` (the largest
+  `α` with `μ(α) ≤ (1 - α (1 - σ) / 2) μ`) and `ConvexAnalysis.IsQPLongStepMin` (the `α`
+  minimizing `μ(α)` in `N₋∞(γ)`) are two rules giving such steps.
+  `ConvexAnalysis.qpLongStepDelta` is the constant `δ'`.
 * `ConvexAnalysis.fractionToBoundarySet τ y Δy`: the step lengths allowed by (16.66).
 * `ConvexAnalysis.IsQPCentralPathPoint G A b c τ`, `ConvexAnalysis.qpBarrier G A b c τ`: the
-  central path (the solutions of (16.57) with `σ μ = τ`) and the logarithmic barrier function.
+  central path (the solutions of (16.57) with `σ μ = τ`) and the logarithmic barrier function;
+  `ConvexAnalysis.qpPotential τ`: the primal–dual potential used to construct the central path.
 
 ## Main statements
 
@@ -81,10 +86,13 @@ shows that the extension needs a decrease condition in the step rule.
   **the long-step method for convex quadratic programs**: `μ⁺ ≤ (1 - δ' / m) μ` with
   `δ' = 2√2 γ (1 - γ) / (1 + γ) · σmin (1 - σmax)² / 4` independent of `m`, `μ k ≤ ε μ 0` for
   `k ≥ (m / δ') log (1 / ε)`, `μ k → 0`, and the gap of the iterates.
-* `ConvexAnalysis.exists_seq_isQPLongStepMax`, `ConvexAnalysis.qpLongStepMax_isQPLongStep`: the
-  method with the largest step length is defined and is an instance.
-* `ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`: **the largest step in `N₋∞(γ)` alone can
-  increase `μ`**, so the rule (14.20) does not transfer to quadratic programs unchanged.
+* `ConvexAnalysis.exists_seq_isQPLongStepMax`, `ConvexAnalysis.qpLongStepMax_isQPLongStep`,
+  `ConvexAnalysis.exists_seq_isQPLongStepMin`, `ConvexAnalysis.qpLongStepMin_isQPLongStep`: the
+  methods with the largest step and with the step minimizing `μ(α)` are defined and are
+  instances.
+* `ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`: **the rule (14.20), transferred
+  literally, can increase `μ`**: the largest step with the triple in `N₋∞(γ)` is not always a
+  step of the long-step method.
 * `ConvexAnalysis.qpLongStep_mem_Icc`, `ConvexAnalysis.qpLongStep_exists_mapClusterPt`,
   `ConvexAnalysis.qpLongStep_isMinOn_of_mapClusterPt_snd`,
   `ConvexAnalysis.qpLongStep_exists_mapClusterPt_of_ker`,
@@ -92,15 +100,20 @@ shows that the extension needs a decrease condition in the step rule.
   bounded and its cluster points belong to solutions of the quadratic program and of the Wolfe
   dual; the triples have cluster points if `ker G ∩ ker A = 0`, and these are solutions.
 * `ConvexAnalysis.exists_isGreatest_fractionToBoundarySet`,
-  `ConvexAnalysis.mem_fractionToBoundarySet_of_le`,
+  `ConvexAnalysis.mem_fractionToBoundarySet_of_le`, `ConvexAnalysis.mem_fractionToBoundarySet`,
   `ConvexAnalysis.qpStep_pos_of_mem_fractionToBoundarySet`: **the fraction-to-the-boundary rule
-  (16.66)**: the largest step lengths exist and are positive, and the new `y`, `λ` stay positive,
-  also with the common step length `min αp αd`.
+  (16.66)**: the largest step lengths exist and are positive, with an explicit lower bound, and
+  the new `y`, `λ` stay positive, also with the common step length `min αp αd`.
 * `ConvexAnalysis.IsQPCentralPathPoint.snd_eq_and_mulVec_eq`,
   `ConvexAnalysis.IsQPCentralPathPoint.eq`, `ConvexAnalysis.IsQPCentralPathPoint.isMinOn_qpBarrier`,
   `ConvexAnalysis.mem_qpWideNbhd_one_iff`: **the central path** is unique in `(y, λ)`, `G x`,
   `A x` (and in `x` if `ker G ∩ ker A = 0`), its points minimize the barrier, and `N₋∞(1)` is
   the central path.
+* `ConvexAnalysis.exists_isQPCentralPathPoint_iff`,
+  `ConvexAnalysis.existsUnique_isQPCentralPathPoint_iff`, `ConvexAnalysis.exists_isMinOn_qpBarrier`,
+  `ConvexAnalysis.isMinOn_qpBarrier_iff`: **existence of the central path**: for every `τ > 0`
+  iff `F°` is nonempty (uniquely if `ker G ∩ ker A = 0`), and the central path solves the
+  barrier problem; its minimizers are exactly the `x` of central path points.
 
 ## Implementation notes
 
@@ -108,8 +121,11 @@ The setting is the matrix form of [NW, Section 16.6][NW] and of `ConvexAnalysis.
 not the inner-product form of `ConvexAnalysis.QuadraticProgramming`: the few facts needed (the
 gap identity, sufficiency and necessity of (16.55)) are proved directly, the necessity by a
 first-order condition and Farkas' lemma (`ConvexAnalysis.exists_nonneg_mulVec_eq_iff`), which is
-shorter than a bridge through `EuclideanSpace`. Only positive semidefiniteness of `G` is used
-(symmetry alone for the gap identity and the necessity of the KKT conditions); [NW] assume no
+shorter than a bridge through `EuclideanSpace` (so `ConvexAnalysis.IsLocalMinOn.exists_qp_kkt`
+repeats the content of `ConvexAnalysis.IsLocalMinOn.exists_isQPKKTPoint` of package S in matrix
+form). Only positive semidefiniteness of `G` is used (symmetry alone for
+`ConvexAnalysis.qpObjective_sub_qpWolfeDual`, the necessity of the KKT conditions and the
+first-order condition of the barrier; nothing for the gap identity); [NW] assume no
 rank condition, and none is needed except for uniqueness of `x`, where `ker G ∩ ker A = 0`
 replaces the full rank of `A` of the linear case. The Newton system is solved through
 `S = G + Aᵀ Y⁻¹ Λ A` of (16.62), whose kernel is `ker G ∩ ker A` for positive semidefinite `G`.
@@ -121,24 +137,37 @@ give `|Δyᵢ Δλᵢ| ≤ 2^(-3/2) (1 + 1/γ) m μ` and `Δyᵀ Δλ / m ≤ (1
 `α ≤ longStepBound γ σ (m + 1)` keep the triple in `N₋∞(γ)` (the `+ 1` absorbs the quadratic
 term of `μ(α)`), and steps `α ≤ 2 γ (1 - σ) / (1 + γ)` decrease `μ` by the factor
 `1 - α (1 - σ) / 2`; `ᾱ = 2√2 γ (1 - γ) / (1 + γ) · σ (1 - σ) / (m + 1)` satisfies both. These
-constants are derived here; no theorem number of a source is claimed for them. Without the
-decrease condition the largest step in `N₋∞(γ)` can increase `μ`
-(`ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`: `G = A = 1`, `b = c = 0`,
-`γ = 1/10`, `σ = 3/4`, `μ` grows from `17/8` to `87737/32768`), unlike for linear programs, where
-`μ(α)` is affine; NW's remark that the algorithms of Chapter 14 extend "through a simple
-extension" does not cover this. The method with the decrease condition added to (14.20) is
-`ConvexAnalysis.IsQPLongStepMax`.
+constants are derived here; no theorem number of a source is claimed for them. [NW] give no step
+rule for quadratic programs: after (16.60) `α` "is chosen to retain `(y⁺, λ⁺) > 0` and possibly
+to satisfy various other conditions". The rule (14.20) of Algorithm 14.2, transferred literally
+(the largest step with the triple in `N₋∞(γ)`), can increase `μ`
+(`ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`: `G = A = 1`, `b = c = 0`, `γ = 1/10`,
+`σ = 3/4`, `μ` grows from `17/8` to `87737/32768`), unlike for linear programs, where `μ(α)` is
+affine. The step relation `ConvexAnalysis.IsQPLongStep` therefore asks for the decrease of the
+guaranteed step `ᾱ`. Two rules give such steps: `ConvexAnalysis.IsQPLongStepMax` adds the
+sufficient-decrease condition `μ(α) ≤ (1 - α (1 - σ) / 2) μ` to (14.20); for `Δyᵀ Δλ > 0` it is
+`α ≤ α* = (1 - σ) μ / (2 μ_d)` with `μ_d = Δyᵀ Δλ / m`, and for `G = 0` (where `Δyᵀ Δλ = 0`) it
+always holds, so the rule is (14.20). `ConvexAnalysis.IsQPLongStepMin` minimizes `μ(α)` over the
+steps in `N₋∞(γ)`; for linear programs this is again (14.20). A better `δ'` (from
+`ᾱ = min (longStepBound γ σ (m + 1)) (2 γ (1 - σ) / (1 + γ))`, larger by a factor of about 11
+for typical parameters) is possible but not used, to keep the constants in the closed form of
+[NW].
 
 The iterates `x k` need not be bounded: the directions are determined up to `ker G ∩ ker A`, and
 `q` is constant on such lines for feasible data. The slacks and multipliers are bounded since
 `(y - ŷ)ᵀ (λ - λ̂) = (x - x̂)ᵀ G (x - x̂) ≥ 0` for feasible triples, and `x` is recovered from
 `(A x, G x) = (y + b, Aᵀ λ - c)` up to `ker G ∩ ker A`; the range of `x ↦ (A x, G x)` is
-closed, so the cluster points of `(y k, λ k)` still come from feasible triples.
+closed, so the cluster points of `(y k, λ k)` still come from feasible triples
+(`ConvexAnalysis.isClosed_setOf_exists_mem_qpPrimalDualSet`).
 
-Not formalized: the existence of the central path (for a strictly feasible triple, the barrier
-is constant along `ker G ∩ ker A` and coercive modulo it; the proof needs a Cauchy–Schwarz
-bound for positive semidefinite forms to control `G x` on sublevel sets, and the first-order
-condition of the barrier), the short-step method in `N₂(θ)`, equality constraints, the
+The central path is constructed, as for monotone linear complementarity problems, by minimizing
+the potential `∑ (yᵢ λᵢ - τ log (yᵢ λᵢ))` over the pairs `(y, λ)` of strictly feasible triples
+(`ConvexAnalysis.qpPotential`): this avoids the barrier's lack of coercivity along
+`ker G ∩ ker A`. On a sublevel set the products lie in a compact subinterval of `(0, ∞)`, the
+bound `0 ≤ (y - ŷ)ᵀ (λ - λ̂)` bounds `y` and `λ`, and at a minimizer the derivative of the
+potential along the Newton direction with `σ μ = τ` is `-∑ (yᵢ λᵢ - τ)² / (yᵢ λᵢ)`.
+
+Not formalized: the short-step method in `N₂(θ)`, equality constraints, the
 convergence of infeasible methods, Algorithm 16.4 (which has no convergence theorem in [NW]),
 the starting-point heuristic, and the choice of the step length by minimizing the optimality
 measure.
@@ -178,11 +207,12 @@ section PosSemidef
 variable {G : Matrix n n ℝ}
 
 /-- A real positive semidefinite matrix has `vᵀ G v ≥ 0`. -/
-theorem dotProduct_mulVec_self_nonneg (hG : G.PosSemidef) (v : n → ℝ) : 0 ≤ v ⬝ᵥ G *ᵥ v := by
+theorem Matrix.PosSemidef.dotProduct_mulVec_self_nonneg (hG : G.PosSemidef) (v : n → ℝ) :
+    0 ≤ v ⬝ᵥ G *ᵥ v := by
   simpa using hG.dotProduct_mulVec_nonneg v
 
 /-- For a real positive semidefinite matrix, `G v = 0` iff `vᵀ G v = 0`. -/
-theorem mulVec_eq_zero_iff_of_posSemidef (hG : G.PosSemidef) {v : n → ℝ} :
+theorem Matrix.PosSemidef.mulVec_eq_zero_iff (hG : G.PosSemidef) {v : n → ℝ} :
     G *ᵥ v = 0 ↔ v ⬝ᵥ G *ᵥ v = 0 := by
   simpa using hG.dotProduct_mulVec_zero_iff (x := v) |>.symm
 
@@ -201,7 +231,7 @@ variable (G : Matrix n n ℝ) (A : Matrix m n ℝ) (b : m → ℝ) (c : n → �
 noncomputable def qpObjective (x : n → ℝ) : ℝ := x ⬝ᵥ G *ᵥ x / 2 + c ⬝ᵥ x
 
 /-- The objective `bᵀ λ - ½ xᵀ G x` of the Wolfe dual of the quadratic program, which is
-maximized over the pairs `(x, λ)` with `G x + c = Aᵀ λ` and `λ ≥ 0`. -/
+maximized over the pairs `(x, λ)` with `G x + c = Aᵀ λ` and `λ ≥ 0` [NW, (12.95)][NW]. -/
 noncomputable def qpWolfeDual (x : n → ℝ) (lam : m → ℝ) : ℝ := b ⬝ᵥ lam - x ⬝ᵥ G *ᵥ x / 2
 
 /-- The dual residual `r_d = G x - Aᵀ λ + c` of a triple [NW, (16.59)][NW]. -/
@@ -264,6 +294,38 @@ theorem isClosed_qpPrimalDualSet : IsClosed (qpPrimalDualSet G A b c) := by
   have h4 : IsClosed {p : QPTriple m n | 0 ≤ p.2.2} := isClosed_le continuous_const (by fun_prop)
   exact h1.inter (h2.inter (h3.inter h4))
 
+/-- **The pairs `(y, λ)` of feasible triples form a closed set**: `(y, λ)` belongs to a feasible
+triple iff `y, λ ≥ 0` and `(y + b, Aᵀ λ - c)` lies in the range of `x ↦ (A x, G x)`, a
+subspace. (The triples themselves need not form a bounded set even when their `(y, λ)` do.) -/
+theorem isClosed_setOf_exists_mem_qpPrimalDualSet :
+    IsClosed {z : (m → ℝ) × (m → ℝ) | ∃ x, (x, z.1, z.2) ∈ qpPrimalDualSet G A b c} := by
+  set L : (n → ℝ) →ₗ[ℝ] (m → ℝ) × (n → ℝ) := A.mulVecLin.prod G.mulVecLin
+  have hL : ∀ x, L x = (A *ᵥ x, G *ᵥ x) := fun x ↦ rfl
+  have e : {z : (m → ℝ) × (m → ℝ) | ∃ x, (x, z.1, z.2) ∈ qpPrimalDualSet G A b c} =
+      {z | 0 ≤ z.1} ∩ ({z | 0 ≤ z.2} ∩ {z | (z.1 + b, z.2 ᵥ* A - c) ∈ LinearMap.range L}) := by
+    ext z
+    simp only [mem_ofPred_eq, mem_inter_iff, LinearMap.mem_range, hL, Prod.mk.injEq]
+    constructor
+    · rintro ⟨x, hd, hp, hy, hl⟩
+      obtain h1 : z.1 = A *ᵥ x - b := qpPrimalResidual_eq_zero_iff.1 hp
+      obtain h2 : G *ᵥ x + c = z.2 ᵥ* A := qpDualResidual_eq_zero_iff.1 hd
+      exact ⟨hy, hl, x, by rw [h1, sub_add_cancel], by rw [← h2, add_sub_cancel_right]⟩
+    · rintro ⟨hy, hl, x, h1, h2⟩
+      refine ⟨x, qpDualResidual_eq_zero_iff.2 ?_, qpPrimalResidual_eq_zero_iff.2 ?_, hy, hl⟩
+      · show G *ᵥ x + c = z.2 ᵥ* A
+        rw [h2, sub_add_cancel]
+      · show z.1 = A *ᵥ x - b
+        rw [h1, add_sub_cancel_right]
+  rw [e]
+  exact (isClosed_le continuous_const (by fun_prop)).inter
+    ((isClosed_le continuous_const (by fun_prop)).inter
+      ((Submodule.isClosed_of_finiteDimensional _).preimage (by fun_prop)))
+
+/-- `N₋∞(γ) ⊆ N₋∞(γ')` for `γ' ≤ γ`. -/
+theorem qpWideNbhd_anti {γ γ' : ℝ} (h : γ' ≤ γ) : qpWideNbhd G A b c γ ⊆ qpWideNbhd G A b c γ' :=
+  fun _ hp ↦ ⟨hp.1, fun i ↦ (mul_le_mul_of_nonneg_right h
+    (dualityMeasure_nonneg (fun j ↦ (hp.1.2.2.1 j).le) fun j ↦ (hp.1.2.2.2 j).le)).trans (hp.2 i)⟩
+
 /-- A feasible triple has a feasible `x`: `A x ≥ b`. -/
 theorem le_mulVec_of_mem_qpPrimalDualSet {p : QPTriple m n} (hp : p ∈ qpPrimalDualSet G A b c) :
     b ≤ A *ᵥ p.1 := fun i ↦ by
@@ -311,7 +373,7 @@ theorem qpWolfeDual_le_qpObjective (hG : G.PosSemidef) {x' x'' : n → ℝ} {lam
     (hd : G *ᵥ x'' + c = lam ᵥ* A) (hlam : 0 ≤ lam) (hx' : b ≤ A *ᵥ x') :
     qpWolfeDual G b x'' lam ≤ qpObjective G c x' := by
   have h := qpObjective_sub_qpWolfeDual (b := b) (x' := x') hG.isHermitian.isSymm hd
-  have h1 := dotProduct_mulVec_self_nonneg hG (x' - x'')
+  have h1 := Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG (x' - x'')
   have h2 : 0 ≤ lam ⬝ᵥ (A *ᵥ x' - b) :=
     Finset.sum_nonneg fun i _ ↦ mul_nonneg (hlam i) (sub_nonneg.2 (hx' i))
   linarith
@@ -546,7 +608,7 @@ theorem dualityMeasure_add_smul (hd : IsQPDirection G A rd rp σ p d) (α : ℝ)
   rw [← h1, ← h2]
   ring
 
-/-- **The quadratic term** [NW, Section 16.6][NW]: for the system of the feasible methods,
+/-- **The quadratic term**: for the feasible Newton system (16.58) of [NW] (zero residuals),
 `Δyᵀ Δλ = Δxᵀ G Δx`. -/
 theorem dotProduct_eq (hd : IsQPDirection G A 0 0 σ p d) : d.2.1 ⬝ᵥ d.2.2 = d.1 ⬝ᵥ G *ᵥ d.1 := by
   obtain ⟨h1, h2, -⟩ := hd
@@ -556,7 +618,7 @@ theorem dotProduct_eq (hd : IsQPDirection G A 0 0 σ p d) : d.2.1 ⬝ᵥ d.2.2 =
 /-- For positive semidefinite `G`, the system of the feasible methods has `Δyᵀ Δλ ≥ 0`. -/
 theorem dotProduct_nonneg (hG : G.PosSemidef) (hd : IsQPDirection G A 0 0 σ p d) :
     0 ≤ d.2.1 ⬝ᵥ d.2.2 := by
-  rw [hd.dotProduct_eq]; exact dotProduct_mulVec_self_nonneg hG _
+  rw [hd.dotProduct_eq]; exact Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG _
 
 /-- For positive semidefinite `G`, the system of the feasible methods has `Δyᵀ Δλ / m ≥ 0`. -/
 theorem dualityMeasure_nonneg (hG : G.PosSemidef) (hd : IsQPDirection G A 0 0 σ p d) :
@@ -582,7 +644,7 @@ theorem qpNewton_unique (hG : G.PosSemidef) {y lam : m → ℝ} (hy : ∀ i, 0 <
     rw [mulVec_sub]; linear_combination hd.2.1 - hd'.2.1
   have huv : 0 ≤ (d.2.1 - d'.2.1) ⬝ᵥ (d.2.2 - d'.2.2) := by
     rw [← e2, dotProduct_comm, dotProduct_mulVec, ← e1, dotProduct_comm]
-    exact dotProduct_mulVec_self_nonneg hG _
+    exact Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG _
   obtain ⟨h3, h4⟩ := eq_zero_of_mul_add_mul_eq_zero hy hl huv fun i ↦ by
     simp only [Pi.sub_apply]; linear_combination hd.2.2 i - hd'.2.2 i
   rw [h3] at e2
@@ -629,11 +691,11 @@ theorem exists_qpNewton_iff (hG : G.PosSemidef) {y lam : m → ℝ} (hy : ∀ i,
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     rw [hv, dotProduct_zero] at hq
     have hD : ∀ i, 0 < D i := fun i ↦ div_pos (hl i) (hy i)
-    have h1 := dotProduct_mulVec_self_nonneg hG v
+    have h1 := Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG v
     have h2 : ∀ i ∈ Finset.univ, 0 ≤ D i * (A *ᵥ v) i ^ 2 :=
       fun i _ ↦ mul_nonneg (hD i).le (sq_nonneg _)
     have h3 := Finset.sum_nonneg h2
-    have hGv : G *ᵥ v = 0 := (mulVec_eq_zero_iff_of_posSemidef hG).2 (by linarith)
+    have hGv : G *ᵥ v = 0 := (Matrix.PosSemidef.mulVec_eq_zero_iff hG).2 (by linarith)
     have hAv : A *ᵥ v = 0 := funext fun i ↦ by
       have := (Finset.sum_eq_zero_iff_of_nonneg h2).1 (by linarith) i (Finset.mem_univ i)
       simpa [(hD i).ne'] using this
@@ -695,8 +757,10 @@ theorem exists_isQPDirection (hG : G.PosSemidef) {p : QPTriple m n} (hy : ∀ i,
 
 /-- **The Newton step of [NW] exists iff `c ⊥ ker G ∩ ker A`**: for positive semidefinite `G`
 and a triple with `y, λ > 0`, the Newton system (16.58) with the residuals (16.59) of the
-triple has a solution iff `cᵀ v = 0` for all `v` with `G v = 0` and `A v = 0`. If this fails and
-the quadratic program is feasible, its objective is unbounded below along such a `v`. -/
+triple has a solution iff `cᵀ v = 0` for all `v` with `G v = 0` and `A v = 0`. (If this fails
+and the quadratic program is feasible, its objective is unbounded below, since
+`q (x + t v) = q x + t cᵀ v` and `A (x + t v) = A x` for symmetric `G`; this remark is not
+formalized here.) -/
 theorem exists_isQPDirection_qpResidual_iff (hG : G.PosSemidef) {p : QPTriple m n}
     (hy : ∀ i, 0 < p.2.1 i) (hl : ∀ i, 0 < p.2.2 i) (σ : ℝ) :
     (∃ d, IsQPDirection G A (qpDualResidual G A c p) (qpPrimalResidual A b p) σ p d) ↔
@@ -739,6 +803,25 @@ theorem dotProduct_le_sum_sq_div {x s u v : n → ℝ} (hx : ∀ i, 0 < x i) (hs
   rw [div_div, le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg (s i * u i - x i * v i)]
 
+/-- **The quadratic term, sharp form**: under the hypotheses of [NW, Lemma 14.2][NW] for vectors
+(`ConvexAnalysis.sqrt_sum_mul_sq_le_of_forall_le_mul'`), for every `σ`,
+`uᵀ v / n ≤ (1 - 2 σ + σ² / γ) μ / 4`. -/
+theorem dualityMeasure_le_of_forall_le_mul' {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
+    (hs : ∀ i, 0 < s i) (hcen : ∀ i, γ * dualityMeasure x s ≤ x i * s i) (hγ : 0 < γ)
+    (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
+    dualityMeasure u v ≤ (1 - 2 * σ + σ ^ 2 / γ) / 4 * dualityMeasure x s := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [dualityMeasure]
+  have hN : (0 : ℝ) < Fintype.card n := by positivity
+  have h1 := dotProduct_le_sum_sq_div (u := u) (v := v) hx hs
+  have h2 := sum_sq_div_mul_le hx hs hcen hγ h
+  refine le_of_mul_le_mul_left ?_ hN
+  rw [card_mul_dualityMeasure]
+  have e : (Fintype.card n : ℝ) * ((1 - 2 * σ + σ ^ 2 / γ) / 4 * dualityMeasure x s) =
+      (1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure x s) / 4 := by ring
+  rw [e]
+  linarith
+
 /-- **The quadratic term is at most `(1 + 1/γ) μ / 4`**: under the hypotheses of
 [NW, Lemma 14.2][NW] for vectors (`ConvexAnalysis.sqrt_sum_mul_sq_le_of_forall_le_mul`) with
 `σ ∈ [0, 1]`, `uᵀ v / n ≤ (1 + 1/γ) μ / 4`. For the search directions of quadratic programs this
@@ -748,19 +831,11 @@ theorem dualityMeasure_le_of_forall_le_mul {x s u v : n → ℝ} {γ σ : ℝ} (
     (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1)
     (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
     dualityMeasure u v ≤ (1 + 1 / γ) / 4 * dualityMeasure x s := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · simp [dualityMeasure]
-  have hN : (0 : ℝ) < Fintype.card n := by positivity
-  have h1 := dotProduct_le_sum_sq_div (u := u) (v := v) hx hs
-  have h2 := sum_sq_div_mul_le hx hs hcen hγ h
-  have hc : 1 - 2 * σ + σ ^ 2 / γ ≤ 1 + 1 / γ := by
-    have : σ ^ 2 / γ ≤ 1 / γ := by gcongr; nlinarith
-    linarith
-  have hμ : 0 ≤ dualityMeasure x s := dualityMeasure_nonneg (fun i ↦ (hx i).le) fun i ↦ (hs i).le
-  have h3 := mul_le_mul_of_nonneg_right hc (mul_nonneg hN.le hμ)
-  refine le_of_mul_le_mul_left ?_ hN
-  rw [card_mul_dualityMeasure]
-  nlinarith
+  refine (dualityMeasure_le_of_forall_le_mul' hx hs hcen hγ h).trans
+    (mul_le_mul_of_nonneg_right ?_ (dualityMeasure_nonneg (fun i ↦ (hx i).le)
+      fun i ↦ (hs i).le))
+  have : σ ^ 2 / γ ≤ 1 / γ := by gcongr; nlinarith
+  linarith
 
 /-! ### The long-step path-following method for convex quadratic programs -/
 
@@ -778,9 +853,6 @@ for quadratic programs, the analogue of `δ` in [NW, Theorem 14.3][NW]; it does 
 `m`. -/
 noncomputable def qpLongStepDelta (γ σmin σmax : ℝ) : ℝ :=
   2 * √2 * γ * (1 - γ) / (1 + γ) * (σmin * (1 - σmax) ^ 2) / 4
-
-private theorem sqrt_two_le_two' : √2 ≤ 2 := by
-  rw [Real.sqrt_le_left (by norm_num)]; norm_num
 
 private theorem coeff_nonneg {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) :
     0 ≤ 2 * √2 * γ * (1 - γ) / (1 + γ) := by
@@ -826,7 +898,7 @@ theorem qpLongStepBound_le {γ σ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hσ
   refine mul_le_of_le_one_right (by positivity) ?_
   rw [div_le_one (by positivity)]
   have : (1 - γ) * σ ≤ 1 := by nlinarith
-  nlinarith [sqrt_two_le_two', Real.sqrt_nonneg 2, mul_nonneg h2 hσ]
+  nlinarith [sqrt_two_le_two, Real.sqrt_nonneg 2, mul_nonneg h2 hσ]
 
 /-- `δ > 0` for `γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1`. -/
 theorem qpLongStepDelta_pos {γ σmin σmax : ℝ} (hγ : 0 < γ) (hγ1 : γ < 1) (hσmin : 0 < σmin)
@@ -843,9 +915,10 @@ theorem qpLongStepDelta_nonneg {γ σmin σmax : ℝ} (hγ : 0 ≤ γ) (hγ1 : �
   have := coeff_nonneg hγ hγ1
   positivity
 
-/-- `δ ≤ 1` for `γ ∈ [0, 1]` and `0 ≤ σmin ≤ σmax ≤ 1`. -/
+/-- `δ ≤ 1` for `γ, σmin, σmax ∈ [0, 1]`. -/
 theorem qpLongStepDelta_le_one {γ σmin σmax : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin)
-    (hσ : σmin ≤ σmax) (hσmax : σmax ≤ 1) : qpLongStepDelta γ σmin σmax ≤ 1 := by
+    (hσmin1 : σmin ≤ 1) (hσmax0 : 0 ≤ σmax) (hσmax : σmax ≤ 1) :
+    qpLongStepDelta γ σmin σmax ≤ 1 := by
   unfold qpLongStepDelta
   have h0 := coeff_nonneg hγ hγ1
   have hc : 2 * √2 * γ * (1 - γ) / (1 + γ) ≤ 2 * √2 := by
@@ -855,16 +928,16 @@ theorem qpLongStepDelta_le_one {γ σmin σmax : ℝ} (hγ : 0 ≤ γ) (hγ1 : �
     have h1 : (1 - σmax) ^ 2 ≤ 1 := by nlinarith
     nlinarith [sq_nonneg (1 - σmax)]
   have := mul_le_mul hc hs (by nlinarith [sq_nonneg (1 - σmax)]) (by positivity)
-  nlinarith [sqrt_two_le_two']
+  nlinarith [sqrt_two_le_two]
 
 namespace IsQPDirection
 
 variable {γ σ : ℝ} {p d : QPTriple m n}
 
-/-- The quadratic term along a direction of the feasible methods from `N₋∞(γ)`:
-`Δyᵀ Δλ / m ≤ (1 + 1/γ) μ / 4` for `γ > 0`, `σ ∈ [0, 1]`. -/
-theorem dualityMeasure_le (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσ : 0 ≤ σ)
-    (hσ1 : σ ≤ 1) (hd : IsQPDirection G A 0 0 σ p d) :
+/-- The quadratic term along a solution of the Newton system (16.58) at `p ∈ N₋∞(γ)` (any
+residuals): `Δyᵀ Δλ / m ≤ (1 + 1/γ) μ / 4` for `γ > 0`, `σ ∈ [0, 1]`. -/
+theorem dualityMeasure_le {rd : n → ℝ} {rp : m → ℝ} (hp : p ∈ qpWideNbhd G A b c γ)
+    (hγ : 0 < γ) (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (hd : IsQPDirection G A rd rp σ p d) :
     dualityMeasure d.2.1 d.2.2 ≤ (1 + 1 / γ) / 4 * dualityMeasure p.2.1 p.2.2 :=
   dualityMeasure_le_of_forall_le_mul hp.1.2.2.1 hp.1.2.2.2 hp.2 hγ hσ hσ1 hd.2.2
 
@@ -904,7 +977,7 @@ private theorem le_add_smul_mul (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G A b
       _ ≤ σ * μ * (1 - γ) * 1 := by
           gcongr
           rw [div_le_one (by positivity)]
-          nlinarith [sqrt_two_le_two']
+          nlinarith [sqrt_two_le_two]
       _ = σ * μ * (1 - γ) := mul_one _
   have ht1 : t ≤ 1 := htle.trans (longStepBound_lt_one hγ.le hγ1 hσ hσ1
     (Nat.succ_ne_zero _)).le
@@ -924,32 +997,29 @@ theorem add_smul_mem_qpWideNbhd (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G A b
     {α : ℝ} (hα : 0 ≤ α) (hαle : α ≤ longStepBound γ σ (Fintype.card m + 1)) :
     p + α • d ∈ qpWideNbhd G A b c γ := by
   obtain ⟨hr1, hr2⟩ := hd.qpResidual_add_smul hp.1.1 hp.1.2.1 α
-  refine ⟨⟨hr1, hr2, ?_, ?_⟩, fun i ↦ hd.le_add_smul_mul hG hp hγ hγ1 hσ hσ1 hα hαle i⟩
-  all_goals
-    intro i
+  have hpos : ∀ i, 0 < p.2.1 i + α * d.2.1 i ∧ 0 < p.2.2 i + α * d.2.2 i := fun i ↦ by
     have : Nonempty m := ⟨i⟩
     have hμ : 0 < dualityMeasure p.2.1 p.2.2 := dualityMeasure_pos hp.1.2.2.1 hp.1.2.2.2
     have hμd := hd.dualityMeasure_nonneg hG
-    have hpos := pos_of_forall_mul_pos (hp.1.2.2.1 i) (hp.1.2.2.2 i) hα
-      (u := d.2.1 i) (v := d.2.2 i) fun t ht ↦ by
-        have h := hd.le_add_smul_mul hG hp hγ hγ1 hσ hσ1 ht.1 (ht.2.trans hαle) i
-        have ht1 : t < 1 := (ht.2.trans hαle).trans_lt
-          (longStepBound_lt_one hγ.le hγ1 hσ hσ1 (Nat.succ_ne_zero _))
-        rw [hd.dualityMeasure_add_smul] at h
-        have : t * (1 - σ) ≤ t := by nlinarith [ht.1]
-        have : 0 < 1 - t * (1 - σ) := by linarith
-        simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Pi.add_apply,
-          Pi.smul_apply, smul_eq_mul] at h
-        exact lt_of_lt_of_le (by positivity) h
-  · simpa using hpos.1
-  · simpa using hpos.2
+    refine pos_of_forall_mul_pos (hp.1.2.2.1 i) (hp.1.2.2.2 i) hα fun t ht ↦ ?_
+    have h := hd.le_add_smul_mul hG hp hγ hγ1 hσ hσ1 ht.1 (ht.2.trans hαle) i
+    have ht1 : t < 1 := (ht.2.trans hαle).trans_lt
+      (longStepBound_lt_one hγ.le hγ1 hσ hσ1 (Nat.succ_ne_zero _))
+    rw [hd.dualityMeasure_add_smul] at h
+    have : t * (1 - σ) ≤ t := by nlinarith [ht.1]
+    have : 0 < 1 - t * (1 - σ) := by linarith
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul] at h
+    exact lt_of_lt_of_le (by positivity) h
+  refine ⟨⟨hr1, hr2, fun i ↦ by simpa using (hpos i).1, fun i ↦ by simpa using (hpos i).2⟩,
+    fun i ↦ hd.le_add_smul_mul hG hp hγ hγ1 hσ hσ1 hα hαle i⟩
 
-/-- **Sufficient decrease of the complementarity measure**: for positive semidefinite `G`,
-`p ∈ N₋∞(γ)` with `γ > 0`, `σ ∈ [0, 1]` and the direction of the feasible methods, steps
+/-- **Sufficient decrease of the complementarity measure**: for `p ∈ N₋∞(γ)` with `γ > 0`,
+`σ ∈ [0, 1]` and a solution of the Newton system (16.58) (any residuals, any `G`), steps
 `0 ≤ α ≤ 2 γ (1 - σ) / (1 + γ)` have `μ(α) ≤ (1 - α (1 - σ) / 2) μ`: the quadratic term
 `α² Δyᵀ Δλ / m` costs at most half of the linear decrease `α (1 - σ) μ`. -/
-theorem dualityMeasure_add_smul_le (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G A b c γ)
-    (hγ : 0 < γ) (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (hd : IsQPDirection G A 0 0 σ p d) {α : ℝ}
+theorem dualityMeasure_add_smul_le {rd : n → ℝ} {rp : m → ℝ} (hp : p ∈ qpWideNbhd G A b c γ)
+    (hγ : 0 < γ) (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (hd : IsQPDirection G A rd rp σ p d) {α : ℝ}
     (hα : 0 ≤ α) (hαle : α ≤ 2 * γ * (1 - σ) / (1 + γ)) :
     dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
       (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2 := by
@@ -957,82 +1027,77 @@ theorem dualityMeasure_add_smul_le (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G 
   have hμ : 0 ≤ dualityMeasure p.2.1 p.2.2 :=
     ConvexAnalysis.dualityMeasure_nonneg (fun i ↦ (hp.1.2.2.1 i).le) fun i ↦ (hp.1.2.2.2 i).le
   have hT := hd.dualityMeasure_le hp hγ hσ hσ1
-  have hμd := hd.dualityMeasure_nonneg hG
   have h1σ : 0 ≤ 1 - σ := by linarith
   have h1 : α * dualityMeasure d.2.1 d.2.2 ≤ (1 - σ) * dualityMeasure p.2.1 p.2.2 / 2 :=
     calc α * dualityMeasure d.2.1 d.2.2
-        ≤ 2 * γ * (1 - σ) / (1 + γ) * ((1 + 1 / γ) / 4 * dualityMeasure p.2.1 p.2.2) :=
-          mul_le_mul hαle hT hμd (by positivity)
+        ≤ α * ((1 + 1 / γ) / 4 * dualityMeasure p.2.1 p.2.2) := mul_le_mul_of_nonneg_left hT hα
+      _ ≤ 2 * γ * (1 - σ) / (1 + γ) * ((1 + 1 / γ) / 4 * dualityMeasure p.2.1 p.2.2) :=
+          mul_le_mul_of_nonneg_right hαle (by positivity)
       _ = (1 - σ) * dualityMeasure p.2.1 p.2.2 / 2 := by
           field_simp
           ring
   nlinarith [mul_le_mul_of_nonneg_left h1 hα]
 
-end IsQPDirection
+/-- **The guaranteed step `ᾱ`**: for positive semidefinite `G`, `p ∈ N₋∞(γ)` with `γ ∈ (0, 1]`,
+`σ ∈ [0, 1]` and the direction of the feasible methods, `ᾱ = ConvexAnalysis.qpLongStepBound γ σ m`
+lies in `[0, 1]`, keeps the triple in `N₋∞(γ)` and gives `μ(ᾱ) ≤ (1 - ᾱ (1 - σ) / 2) μ`. -/
+theorem qpLongStepBound_mem (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) (hσ : 0 ≤ σ) (hσ1 : σ ≤ 1) (hd : IsQPDirection G A 0 0 σ p d) :
+    qpLongStepBound γ σ (Fintype.card m) ∈ Icc (0 : ℝ) 1 ∧
+      p + qpLongStepBound γ σ (Fintype.card m) • d ∈ qpWideNbhd G A b c γ ∧
+      dualityMeasure (p + qpLongStepBound γ σ (Fintype.card m) • d).2.1
+          (p + qpLongStepBound γ σ (Fintype.card m) • d).2.2 ≤
+        (1 - qpLongStepBound γ σ (Fintype.card m) * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2 := by
+  have h0 : 0 ≤ qpLongStepBound γ σ (Fintype.card m) := qpLongStepBound_nonneg hγ.le hγ1 hσ hσ1 _
+  refine ⟨⟨h0, (qpLongStepBound_lt_one hγ.le hγ1 hσ hσ1 _).le⟩,
+    hd.add_smul_mem_qpWideNbhd hG hp hγ hγ1 hσ hσ1 h0
+      (qpLongStepBound_le_longStepBound hγ.le hγ1 _), ?_⟩
+  rcases isEmpty_or_nonempty m with hm | hm
+  · simp [dualityMeasure]
+  exact hd.dualityMeasure_add_smul_le hp hγ hσ hσ1 h0
+    (qpLongStepBound_le hγ.le hγ1 hσ hσ1 Fintype.card_ne_zero)
 
-variable (G A b c) in
-/-- One step of the **long-step path-following method for convex quadratic programs**, the
-analogue of [NW, Algorithm 14.2][NW] with a sufficient decrease condition: `σ ∈ [σmin, σmax]`,
-`d` solves the Newton system of the feasible methods (zero residuals), and the step length
-`α ∈ [ᾱ, 1]`, `ᾱ = ConvexAnalysis.qpLongStepBound γ σ m`, keeps the triple in `N₋∞(γ)` and
-decreases the complementarity measure to `μ(α) ≤ (1 - α (1 - σ) / 2) μ`. Unlike for linear
-programs, the decrease condition does not follow from the neighborhood: `μ(α)` has the
-quadratic term `α² Δyᵀ Δλ / m ≥ 0`, and NW's rule without it, the largest `α` with the triple in
-`N₋∞(γ)`, can increase `μ` (`ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`). -/
-def IsQPLongStep (γ σmin σmax : ℝ) (p q : QPTriple m n) : Prop :=
-  ∃ σ ∈ Icc σmin σmax, ∃ d, IsQPDirection G A 0 0 σ p d ∧
-    ∃ α ∈ Icc (qpLongStepBound γ σ (Fintype.card m)) 1, p + α • d ∈ qpWideNbhd G A b c γ ∧
-      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
-        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2 ∧ q = p + α • d
+/-- `μ(α)` is a continuous (quadratic) function of the step length. -/
+theorem continuous_dualityMeasure {rd : n → ℝ} {rp : m → ℝ}
+    (hd : IsQPDirection G A rd rp σ p d) :
+    Continuous fun α : ℝ ↦ dualityMeasure (p + α • d).2.1 (p + α • d).2.2 := by
+  rw [show (fun α : ℝ ↦ dualityMeasure (p + α • d).2.1 (p + α • d).2.2) = fun α ↦
+    (1 - α * (1 - σ)) * dualityMeasure p.2.1 p.2.2 + α ^ 2 * dualityMeasure d.2.1 d.2.2 from
+    funext hd.dualityMeasure_add_smul]
+  fun_prop
 
-variable (G A b c) in
-/-- One step of the long-step method for convex quadratic programs with the largest step:
-`σ ∈ [σmin, σmax]`, `d` solves the Newton system of the feasible methods, and `α` is the largest
-value in `[0, 1]` with `p + α d ∈ N₋∞(γ)` and `μ(α) ≤ (1 - α (1 - σ) / 2) μ`, the rule (14.20) of
-[NW] with the decrease condition added. -/
-def IsQPLongStepMax (γ σmin σmax : ℝ) (p q : QPTriple m n) : Prop :=
-  ∃ σ ∈ Icc σmin σmax, ∃ d, IsQPDirection G A 0 0 σ p d ∧
-    ∃ α, IsGreatest {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
-      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
-        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} α ∧ q = p + α • d
-
-/-- **The largest step exists**: for positive semidefinite `G`, `p ∈ N₋∞(γ)`, `γ > 0`,
-`σ ∈ (0, 1]` and the direction of the feasible methods, the set of `α ∈ [0, 1]` with
-`p + α d ∈ N₋∞(γ)` and `μ(α) ≤ (1 - α (1 - σ) / 2) μ` is closed, so it has a largest element. -/
-theorem IsQPDirection.exists_isGreatest (hG : G.PosSemidef) {γ σ : ℝ} {p d : QPTriple m n}
-    (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
-    (hd : IsQPDirection G A 0 0 σ p d) :
-    ∃ α, IsGreatest {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
-      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
-        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} α := by
-  set S := {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
-      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
-        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2}
+/-- **The neighborhood-feasible step lengths form a compact set**: for positive semidefinite
+`G`, `p ∈ N₋∞(γ)`, `γ > 0`, `σ ∈ (0, 1]` and the direction of the feasible methods, the
+`α ∈ [0, 1]` with `p + α d ∈ N₋∞(γ)` form a closed set (on it `yᵢ λᵢ ≥ γ μ(α) ≥ γ σ μ > 0`, so
+the strict inequalities of `N₋∞(γ)` follow from the closed ones). -/
+theorem isCompact_setOf_mem_qpWideNbhd (hG : G.PosSemidef) (hp : p ∈ qpWideNbhd G A b c γ)
+    (hγ : 0 < γ) (hσ : 0 < σ) (hσ1 : σ ≤ 1) (hd : IsQPDirection G A 0 0 σ p d) :
+    IsCompact {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ} := by
   set μ := dualityMeasure p.2.1 p.2.2
   set μd := dualityMeasure d.2.1 d.2.2
   have hμd : 0 ≤ μd := hd.dualityMeasure_nonneg hG
-  have hS : S = Icc 0 1 ∩ {α | (1 - α * (1 - σ)) * μ + α ^ 2 * μd ≤ (1 - α * (1 - σ) / 2) * μ} ∩
+  have hS : {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ} = Icc 0 1 ∩
       ⋂ i, ({α | 0 ≤ p.2.1 i + α * d.2.1 i} ∩ {α | 0 ≤ p.2.2 i + α * d.2.2 i} ∩
         {α | γ * ((1 - α * (1 - σ)) * μ + α ^ 2 * μd) ≤
           (p.2.1 i + α * d.2.1 i) * (p.2.2 i + α * d.2.2 i)}) := by
     ext α
-    simp only [S, mem_inter_iff, mem_iInter, mem_ofPred_eq, hd.dualityMeasure_add_smul]
+    simp only [mem_inter_iff, mem_iInter, mem_ofPred_eq]
     constructor
-    · rintro ⟨hα, ⟨⟨-, -, hy, hl⟩, hcen⟩, hdec⟩
-      refine ⟨⟨hα, hdec⟩, fun i ↦ ⟨⟨?_, ?_⟩, ?_⟩⟩
+    · rintro ⟨hα, ⟨-, -, hy, hl⟩, hcen⟩
+      refine ⟨hα, fun i ↦ ⟨⟨?_, ?_⟩, ?_⟩⟩
       · simpa using (hy i).le
       · simpa using (hl i).le
       · have := hcen i
         rw [hd.dualityMeasure_add_smul] at this
         simpa using this
-    · rintro ⟨⟨hα, hdec⟩, h⟩
+    · rintro ⟨hα, h⟩
       have hpos : ∀ i, 0 < (p.2.1 i + α * d.2.1 i) * (p.2.2 i + α * d.2.2 i) := fun i ↦ by
         have : Nonempty m := ⟨i⟩
         have hμ : 0 < μ := dualityMeasure_pos hp.1.2.2.1 hp.1.2.2.2
         have : 0 < 1 - α * (1 - σ) := by nlinarith [hα.1, hα.2]
         exact lt_of_lt_of_le (by positivity) (h i).2
       obtain ⟨hr1, hr2⟩ := hd.qpResidual_add_smul hp.1.1 hp.1.2.1 α
-      refine ⟨hα, ⟨⟨hr1, hr2, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩, hdec⟩
+      refine ⟨hα, ⟨hr1, hr2, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
       · simp only [Prod.snd_add, Prod.smul_snd, Prod.fst_add, Prod.smul_fst, Pi.add_apply,
           Pi.smul_apply, smul_eq_mul]
         refine lt_of_le_of_ne (h i).1.1 fun h0 ↦ ?_
@@ -1042,14 +1107,78 @@ theorem IsQPDirection.exists_isGreatest (hG : G.PosSemidef) {γ σ : ℝ} {p d :
         simpa [← h0] using hpos i
       · rw [hd.dualityMeasure_add_smul]
         simpa using (h i).2
-  have hclosed : IsClosed S := by
-    rw [hS]
-    refine (isClosed_Icc.inter (isClosed_le (by fun_prop) (by fun_prop))).inter
-      (isClosed_iInter fun i ↦ ?_)
-    refine ((isClosed_le continuous_const ?_).inter (isClosed_le continuous_const ?_)).inter
-      (isClosed_le ?_ ?_) <;> fun_prop
-  have hcpt : IsCompact S := isCompact_Icc.of_isClosed_subset hclosed fun α hα ↦ hα.1
-  exact hcpt.exists_isGreatest ⟨0, ⟨le_rfl, zero_le_one⟩, by simpa using hp, by simp⟩
+  rw [hS]
+  refine isCompact_Icc.inter_right (isClosed_iInter fun i ↦ ?_)
+  refine ((isClosed_le continuous_const ?_).inter (isClosed_le continuous_const ?_)).inter
+    (isClosed_le ?_ ?_) <;> fun_prop
+
+end IsQPDirection
+
+variable (G A b c) in
+/-- One step of the **long-step path-following method for convex quadratic programs**, the
+analogue of [NW, Algorithm 14.2][NW] with a sufficient decrease condition: `σ ∈ [σmin, σmax]`,
+`d` solves the Newton system of the feasible methods (zero residuals), and the step length
+`α ∈ [0, 1]` keeps the triple in `N₋∞(γ)` and decreases the complementarity measure at least as
+much as the guaranteed step `ᾱ = ConvexAnalysis.qpLongStepBound γ σ m` would by
+`ConvexAnalysis.IsQPDirection.qpLongStepBound_mem`: `μ(α) ≤ (1 - ᾱ (1 - σ) / 2) μ`. The step
+with the largest `α` (`ConvexAnalysis.IsQPLongStepMax`) and the step minimizing `μ(α)`
+(`ConvexAnalysis.IsQPLongStepMin`) are instances. Unlike for linear programs, a decrease
+condition does not follow from the neighborhood: `μ(α)` has the quadratic term
+`α² Δyᵀ Δλ / m ≥ 0`, and the largest `α` with the triple in `N₋∞(γ)` can increase `μ`
+(`ConvexAnalysis.exists_qpWideNbhd_dualityMeasure_lt`). -/
+def IsQPLongStep (γ σmin σmax : ℝ) (p q : QPTriple m n) : Prop :=
+  ∃ σ ∈ Icc σmin σmax, ∃ d, IsQPDirection G A 0 0 σ p d ∧
+    ∃ α ∈ Icc (0 : ℝ) 1, p + α • d ∈ qpWideNbhd G A b c γ ∧
+      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+        (1 - qpLongStepBound γ σ (Fintype.card m) * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2 ∧
+      q = p + α • d
+
+variable (G A b c) in
+/-- One step of the long-step method for convex quadratic programs with the largest step:
+`σ ∈ [σmin, σmax]`, `d` solves the Newton system of the feasible methods, and `α` is the largest
+value in `[0, 1]` with `p + α d ∈ N₋∞(γ)` and `μ(α) ≤ (1 - α (1 - σ) / 2) μ`: the rule (14.20)
+of [NW, Algorithm 14.2][NW], transferred to quadratic programs, with a sufficient decrease
+condition added ((16.60) of [NW] allows further conditions on `α`). -/
+def IsQPLongStepMax (γ σmin σmax : ℝ) (p q : QPTriple m n) : Prop :=
+  ∃ σ ∈ Icc σmin σmax, ∃ d, IsQPDirection G A 0 0 σ p d ∧
+    ∃ α, IsGreatest {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
+      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} α ∧ q = p + α • d
+
+variable (G A b c) in
+/-- One step of the long-step method for convex quadratic programs that **minimizes `μ(α)`** over
+the `α ∈ [0, 1]` with `p + α d ∈ N₋∞(γ)`, for `σ ∈ [σmin, σmax]` and a direction of the
+feasible methods. For linear programs `μ(α)` is affine and decreasing, so this is the largest
+step (14.20) of [NW, Algorithm 14.2][NW]; for quadratic programs it is the faithful analogue. -/
+def IsQPLongStepMin (γ σmin σmax : ℝ) (p q : QPTriple m n) : Prop :=
+  ∃ σ ∈ Icc σmin σmax, ∃ d, IsQPDirection G A 0 0 σ p d ∧
+    ∃ α ∈ {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ},
+      IsMinOn (fun α ↦ dualityMeasure (p + α • d).2.1 (p + α • d).2.2)
+        {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ} α ∧ q = p + α • d
+
+/-- **The largest step exists**: for positive semidefinite `G`, `p ∈ N₋∞(γ)`, `γ > 0`,
+`σ ∈ (0, 1]` and the direction of the feasible methods, the set of `α ∈ [0, 1]` with
+`p + α d ∈ N₋∞(γ)` and `μ(α) ≤ (1 - α (1 - σ) / 2) μ` is compact, so it has a largest
+element. -/
+theorem IsQPDirection.exists_isGreatest (hG : G.PosSemidef) {γ σ : ℝ} {p d : QPTriple m n}
+    (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
+    (hd : IsQPDirection G A 0 0 σ p d) :
+    ∃ α, IsGreatest {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
+      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} α := by
+  have hc : IsClosed {α : ℝ | dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+      (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} :=
+    isClosed_le hd.continuous_dualityMeasure (by fun_prop)
+  have hK := (hd.isCompact_setOf_mem_qpWideNbhd hG hp hγ hσ hσ1).inter_right hc
+  have e : {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ ∧
+      dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+        (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} =
+      {α ∈ Icc (0 : ℝ) 1 | p + α • d ∈ qpWideNbhd G A b c γ} ∩
+        {α : ℝ | dualityMeasure (p + α • d).2.1 (p + α • d).2.2 ≤
+          (1 - α * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2} := by
+    ext α; simp only [mem_inter_iff, mem_ofPred_eq, and_assoc]
+  rw [e]
+  exact hK.exists_isGreatest ⟨0, ⟨⟨le_rfl, zero_le_one⟩, by simpa using hp⟩, by simp⟩
 
 /-- **The method can always proceed**: from every `p ∈ N₋∞(γ)` there is a step of
 `ConvexAnalysis.IsQPLongStepMax`, for positive semidefinite `G`, `γ > 0` and
@@ -1061,11 +1190,29 @@ theorem exists_isQPLongStepMax (hG : G.PosSemidef) {γ σmin σmax : ℝ} {p : Q
   obtain ⟨α, hα⟩ := hd.exists_isGreatest hG hp hγ hσmin (hσ.trans hσmax)
   exact ⟨_, σmin, ⟨le_rfl, hσ⟩, d, hd, α, hα, rfl⟩
 
+/-- **The step minimizing `μ(α)` exists**: from every `p ∈ N₋∞(γ)` there is a step of
+`ConvexAnalysis.IsQPLongStepMin`, for positive semidefinite `G`, `γ > 0` and
+`0 < σmin ≤ σmax ≤ 1`. -/
+theorem exists_isQPLongStepMin (hG : G.PosSemidef) {γ σmin σmax : ℝ} {p : QPTriple m n}
+    (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσmin : 0 < σmin) (hσ : σmin ≤ σmax)
+    (hσmax : σmax ≤ 1) : ∃ q, IsQPLongStepMin G A b c γ σmin σmax p q := by
+  obtain ⟨d, hd⟩ := exists_isQPDirection (A := A) hG hp.1.2.2.1 hp.1.2.2.2 0 σmin
+  obtain ⟨α, hα, hmin⟩ := (hd.isCompact_setOf_mem_qpWideNbhd hG hp hγ hσmin
+    (hσ.trans hσmax)).exists_isMinOn ⟨0, ⟨le_rfl, zero_le_one⟩, by simpa using hp⟩
+    hd.continuous_dualityMeasure.continuousOn
+  exact ⟨_, σmin, ⟨le_rfl, hσ⟩, d, hd, α, hα, hmin, rfl⟩
+
 /-- Steps with the largest step length stay in `N₋∞(γ)`. -/
 theorem IsQPLongStepMax.mem_qpWideNbhd {γ σmin σmax : ℝ} {p q : QPTriple m n}
     (h : IsQPLongStepMax G A b c γ σmin σmax p q) : q ∈ qpWideNbhd G A b c γ := by
   obtain ⟨σ, -, d, -, α, hα, rfl⟩ := h
   exact hα.1.2.1
+
+/-- Steps minimizing `μ(α)` stay in `N₋∞(γ)`. -/
+theorem IsQPLongStepMin.mem_qpWideNbhd {γ σmin σmax : ℝ} {p q : QPTriple m n}
+    (h : IsQPLongStepMin G A b c γ σmin σmax p q) : q ∈ qpWideNbhd G A b c γ := by
+  obtain ⟨σ, -, d, -, α, hα, -, rfl⟩ := h
+  exact hα.2
 
 /-- Steps of the long-step method stay in `N₋∞(γ)`. -/
 theorem IsQPLongStep.mem_qpWideNbhd {γ σmin σmax : ℝ} {p q : QPTriple m n}
@@ -1080,20 +1227,26 @@ theorem IsQPLongStepMax.isQPLongStep (hG : G.PosSemidef) {γ σmin σmax : ℝ} 
     (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) :
     IsQPLongStep G A b c γ σmin σmax p q := by
   obtain ⟨σ, hσ, d, hd, α, hα, rfl⟩ := h
-  have hσ0 : 0 ≤ σ := hσmin.trans hσ.1
   have hσ1 : σ ≤ 1 := hσ.2.trans hσmax
-  set ᾱ := qpLongStepBound γ σ (Fintype.card m)
-  have h0 : 0 ≤ ᾱ := qpLongStepBound_nonneg hγ.le hγ1 hσ0 hσ1 _
-  have hmem : p + ᾱ • d ∈ qpWideNbhd G A b c γ := hd.add_smul_mem_qpWideNbhd hG hp hγ hγ1 hσ0
-    hσ1 h0 (qpLongStepBound_le_longStepBound hγ.le hγ1 _)
-  have hdec : dualityMeasure (p + ᾱ • d).2.1 (p + ᾱ • d).2.2 ≤
-      (1 - ᾱ * (1 - σ) / 2) * dualityMeasure p.2.1 p.2.2 := by
-    rcases isEmpty_or_nonempty m with hm | hm
-    · simp [dualityMeasure]
-    exact hd.dualityMeasure_add_smul_le hG hp hγ hσ0 hσ1 h0
-      (qpLongStepBound_le hγ.le hγ1 hσ0 hσ1 Fintype.card_ne_zero)
-  have hle := hα.2 ⟨⟨h0, (qpLongStepBound_lt_one hγ.le hγ1 hσ0 hσ1 _).le⟩, hmem, hdec⟩
-  exact ⟨σ, hσ, d, hd, α, ⟨hle, hα.1.1.2⟩, hα.1.2.1, hα.1.2.2, rfl⟩
+  obtain ⟨h0, hmem, hdec⟩ := hd.qpLongStepBound_mem hG hp hγ hγ1 (hσmin.trans hσ.1) hσ1
+  have hle := hα.2 ⟨h0, hmem, hdec⟩
+  have hμ := ConvexAnalysis.dualityMeasure_nonneg (fun i ↦ (hp.1.2.2.1 i).le)
+    fun i ↦ (hp.1.2.2.2 i).le
+  refine ⟨σ, hσ, d, hd, α, hα.1.1, hα.1.2.1,
+    hα.1.2.2.trans (mul_le_mul_of_nonneg_right ?_ hμ), rfl⟩
+  have := mul_le_mul_of_nonneg_right hle (sub_nonneg.2 hσ1)
+  linarith
+
+/-- **The step minimizing `μ(α)` is admissible**: a step of `ConvexAnalysis.IsQPLongStepMin`
+from `p ∈ N₋∞(γ)` has `μ(α) ≤ μ(ᾱ)`, so it is a step of `ConvexAnalysis.IsQPLongStep`. -/
+theorem IsQPLongStepMin.isQPLongStep (hG : G.PosSemidef) {γ σmin σmax : ℝ} {p q : QPTriple m n}
+    (h : IsQPLongStepMin G A b c γ σmin σmax p q) (hp : p ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) :
+    IsQPLongStep G A b c γ σmin σmax p q := by
+  obtain ⟨σ, hσ, d, hd, α, hα, hmin, rfl⟩ := h
+  obtain ⟨h0, hmem, hdec⟩ := hd.qpLongStepBound_mem hG hp hγ hγ1 (hσmin.trans hσ.1)
+    (hσ.2.trans hσmax)
+  exact ⟨σ, hσ, d, hd, α, hα.1, hα.2, (hmin ⟨h0, hmem⟩).trans hdec, rfl⟩
 
 /-- **The method runs forever**: from every `p₀ ∈ N₋∞(γ)` there is an infinite run of
 `ConvexAnalysis.IsQPLongStepMax`, for positive semidefinite `G`, `γ > 0` and
@@ -1102,29 +1255,40 @@ theorem exists_seq_isQPLongStepMax (hG : G.PosSemidef) {γ σmin σmax : ℝ} {p
     (hp : p₀ ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσmin : 0 < σmin) (hσ : σmin ≤ σmax)
     (hσmax : σmax ≤ 1) :
     ∃ p : ℕ → QPTriple m n, p 0 = p₀ ∧
-      ∀ k, IsQPLongStepMax G A b c γ σmin σmax (p k) (p (k + 1)) := by
-  have h : ∀ q : qpWideNbhd G A b c γ, ∃ q' : qpWideNbhd G A b c γ,
-      IsQPLongStepMax G A b c γ σmin σmax q q' := fun q ↦ by
-    obtain ⟨q', hq'⟩ := exists_isQPLongStepMax hG q.2 hγ hσmin hσ hσmax
-    exact ⟨⟨q', hq'.mem_qpWideNbhd⟩, hq'⟩
-  choose g hg using h
-  refine ⟨fun k ↦ (g^[k] ⟨p₀, hp⟩ : qpWideNbhd G A b c γ), rfl, fun k ↦ ?_⟩
-  simp only [Function.iterate_succ_apply']
-  exact hg _
+      ∀ k, IsQPLongStepMax G A b c γ σmin σmax (p k) (p (k + 1)) :=
+  exists_seq_of_forall_exists (fun _ hq ↦
+    let ⟨q', hq'⟩ := exists_isQPLongStepMax hG hq hγ hσmin hσ hσmax
+    ⟨q', hq'.mem_qpWideNbhd, hq'⟩) hp
+
+/-- From every `p₀ ∈ N₋∞(γ)` there is an infinite run of `ConvexAnalysis.IsQPLongStepMin`, for
+positive semidefinite `G`, `γ > 0` and `0 < σmin ≤ σmax ≤ 1`. -/
+theorem exists_seq_isQPLongStepMin (hG : G.PosSemidef) {γ σmin σmax : ℝ} {p₀ : QPTriple m n}
+    (hp : p₀ ∈ qpWideNbhd G A b c γ) (hγ : 0 < γ) (hσmin : 0 < σmin) (hσ : σmin ≤ σmax)
+    (hσmax : σmax ≤ 1) :
+    ∃ p : ℕ → QPTriple m n, p 0 = p₀ ∧
+      ∀ k, IsQPLongStepMin G A b c γ σmin σmax (p k) (p (k + 1)) :=
+  exists_seq_of_forall_exists (fun _ hq ↦
+    let ⟨q', hq'⟩ := exists_isQPLongStepMin hG hq hγ hσmin hσ hσmax
+    ⟨q', hq'.mem_qpWideNbhd, hq'⟩) hp
 
 /-- **The analogue of [NW, Theorem 14.3][NW] for convex quadratic programs**: a step of the
 long-step method reduces the complementarity measure by the factor `1 - δ / m`, with
 `δ = 2^(3/2) γ (1 - γ) / (1 + γ) · σmin (1 - σmax)² / 4` independent of `m`
 (`ConvexAnalysis.qpLongStepDelta`; `δ > 0` for `γ ∈ (0, 1)` and `0 < σmin ≤ σmax < 1`). The
-analysis is the library's adaptation of [NW]'s proof for linear programs: the step bound gets
-`σ (1 - σ) / (m + 1)` in place of `σ / n`, and the decrease condition of
-`ConvexAnalysis.IsQPLongStep` gives half the linear rate. -/
+step relation `ConvexAnalysis.IsQPLongStep` contains the decrease by the factor
+`1 - ᾱ (1 - σ) / 2`, and this theorem only compares that factor with `1 - δ / m`; the content of
+the analysis is that the rules of the method give such steps:
+`ConvexAnalysis.IsQPLongStepMax.isQPLongStep` and `ConvexAnalysis.IsQPLongStepMin.isQPLongStep`,
+through `ConvexAnalysis.IsQPDirection.add_smul_mem_qpWideNbhd` (the step `ᾱ` stays in the
+neighborhood) and `ConvexAnalysis.IsQPDirection.dualityMeasure_add_smul_le` (it decreases `μ`).
+The analysis is the library's adaptation of [NW]'s proof for linear programs: the step bound
+gets `σ (1 - σ) / (m + 1)` in place of `σ / n`, and the decrease is half the linear rate. -/
 theorem IsQPLongStep.dualityMeasure_le {γ σmin σmax : ℝ} {p q : QPTriple m n}
     (h : IsQPLongStep G A b c γ σmin σmax p q) (hp : p ∈ qpPrimalDualSet G A b c) (hγ : 0 ≤ γ)
     (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) :
     dualityMeasure q.2.1 q.2.2 ≤
       (1 - qpLongStepDelta γ σmin σmax / Fintype.card m) * dualityMeasure p.2.1 p.2.2 := by
-  obtain ⟨σ, hσ, d, hd, α, hα, -, hdec, rfl⟩ := h
+  obtain ⟨σ, hσ, d, hd, α, -, -, hdec, rfl⟩ := h
   rcases isEmpty_or_nonempty m with hm | hm
   · simp [dualityMeasure]
   have hμ := dualityMeasure_nonneg hp.2.2.1 hp.2.2.2
@@ -1149,8 +1313,6 @@ theorem IsQPLongStep.dualityMeasure_le {γ σmin σmax : ℝ} {p q : QPTriple m 
           div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hs hc) (by positivity)
       _ ≤ κ * (σ * (1 - σ) ^ 2) / ((M + 1) * 2) :=
           div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith)
-  have h2 : qpLongStepBound γ σ (Fintype.card m) * (1 - σ) ≤ α * (1 - σ) :=
-    mul_le_mul_of_nonneg_right hα.1 (by linarith)
   linarith
 
 /-- **The analogue of [NW, Theorem 14.3][NW] for the largest step**: a step of
@@ -1179,6 +1341,16 @@ theorem qpLongStepMax_isQPLongStep (hG : G.PosSemidef) (h0 : p 0 ∈ qpWideNbhd 
   | zero => exact h0
   | succ k => exact (h k).mem_qpWideNbhd
 
+/-- **Runs minimizing `μ(α)` are runs of the long-step method**. -/
+theorem qpLongStepMin_isQPLongStep (hG : G.PosSemidef) (h0 : p 0 ∈ qpWideNbhd G A b c γ)
+    (h : ∀ k, IsQPLongStepMin G A b c γ σmin σmax (p k) (p (k + 1))) (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) (hσmin : 0 ≤ σmin) (hσmax : σmax ≤ 1) (k : ℕ) :
+    IsQPLongStep G A b c γ σmin σmax (p k) (p (k + 1)) := by
+  refine (h k).isQPLongStep hG ?_ hγ hγ1 hσmin hσmax
+  cases k with
+  | zero => exact h0
+  | succ k => exact (h k).mem_qpWideNbhd
+
 /-- **Linear convergence of the complementarity measure**: the iterates of the long-step method
 from `p 0 ∈ N₋∞(γ)` stay in `N₋∞(γ)` and `μ k ≤ (1 - δ / m)ᵏ μ 0`. -/
 theorem qpLongStep_dualityMeasure_le_pow (h0 : p 0 ∈ qpWideNbhd G A b c γ)
@@ -1192,7 +1364,7 @@ theorem qpLongStep_dualityMeasure_le_pow (h0 : p 0 ∈ qpWideNbhd G A b c γ)
   | succ k ih =>
     refine ⟨(h k).mem_qpWideNbhd, ?_⟩
     have hr := one_sub_div_card_nonneg (n := m)
-      (qpLongStepDelta_le_one hγ hγ1 hσmin hσ hσmax)
+      (qpLongStepDelta_le_one hγ hγ1 hσmin (hσ.trans hσmax) (hσmin.trans hσ) hσmax)
     calc _ ≤ (1 - qpLongStepDelta γ σmin σmax / Fintype.card m) *
           dualityMeasure (p k).2.1 (p k).2.2 :=
           (h k).dualityMeasure_le (qpStrictPrimalDualSet_subset ih.1.1) hγ hγ1 hσmin hσmax
@@ -1218,7 +1390,8 @@ theorem qpLongStep_dualityMeasure_le (h0 : p 0 ∈ qpWideNbhd G A b c γ)
     dualityMeasure_nonneg (fun i ↦ (h0.1.2.2.1 i).le) fun i ↦ (h0.1.2.2.2 i).le
   have hq1 : qpLongStepDelta γ σmin σmax / Fintype.card m ≤ 1 := by
     have := one_sub_div_card_nonneg (n := m)
-      (qpLongStepDelta_le_one hγ.le hγ1.le hσmin.le hσ hσmax.le)
+      (qpLongStepDelta_le_one hγ.le hγ1.le hσmin.le (hσ.trans hσmax.le)
+        (hσmin.le.trans hσ) hσmax.le)
     linarith
   refine (qpLongStep_dualityMeasure_le_pow h0 h hγ.le hγ1.le hσmin.le hσ hσmax.le k).2.trans
     (mul_le_mul_of_nonneg_right (one_sub_pow_le (div_pos hδ hN) hq1 ?_ hε hk) hμ0)
@@ -1245,7 +1418,8 @@ theorem qpLongStep_tendsto_dualityMeasure (h0 : p 0 ∈ qpWideNbhd G A b c γ)
   have hδ := qpLongStepDelta_pos hγ hγ1 hσmin hσmax
   have hN : (0 : ℝ) < Fintype.card m := by positivity
   have hr := one_sub_div_card_nonneg (n := m)
-    (qpLongStepDelta_le_one hγ.le hγ1.le hσmin.le hσ hσmax.le)
+    (qpLongStepDelta_le_one hγ.le hγ1.le hσmin.le (hσ.trans hσmax.le)
+        (hσmin.le.trans hσ) hσmax.le)
   have hr1 : 1 - qpLongStepDelta γ σmin σmax / Fintype.card m < 1 := by
     have := div_pos hδ hN; linarith
   have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1).mul_const
@@ -1313,7 +1487,7 @@ theorem mul_add_mul_le_of_mem_qpPrimalDualSet (hG : G.PosSemidef) {p q : QPTripl
     (hp : p ∈ qpPrimalDualSet G A b c) (hq : q ∈ qpPrimalDualSet G A b c) (i : m) :
     q.2.2 i * p.2.1 i + q.2.1 i * p.2.2 i ≤ p.2.1 ⬝ᵥ p.2.2 + q.2.1 ⬝ᵥ q.2.2 := by
   have h0 := dotProduct_sub_sub_eq hp.1 hp.2.1 hq.1 hq.2.1
-  have h1 := dotProduct_mulVec_self_nonneg hG (p.1 - q.1)
+  have h1 := Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG (p.1 - q.1)
   rw [← h0] at h1
   simp only [sub_dotProduct, dotProduct_sub] at h1
   have e : ∑ j, (q.2.2 j * p.2.1 j + q.2.1 j * p.2.2 j) = p.2.1 ⬝ᵥ q.2.2 + q.2.1 ⬝ᵥ p.2.2 := by
@@ -1347,7 +1521,8 @@ theorem qpLongStep_mem_Icc (hG : G.PosSemidef) (h0 : p 0 ∈ qpWideNbhd G A b c 
   have hF := qpStrictPrimalDualSet_subset hk.1
   have hF0 := qpStrictPrimalDualSet_subset h0.1
   have hδ := qpLongStepDelta_nonneg (σmax := σmax) hγ hγ1 hσmin
-  have hr := one_sub_div_card_nonneg (n := m) (qpLongStepDelta_le_one hγ hγ1 hσmin hσ hσmax)
+  have hr := one_sub_div_card_nonneg (n := m)
+    (qpLongStepDelta_le_one hγ hγ1 hσmin (hσ.trans hσmax) (hσmin.trans hσ) hσmax)
   have hr1 : 1 - qpLongStepDelta γ σmin σmax / Fintype.card m ≤ 1 := by
     have : 0 ≤ qpLongStepDelta γ σmin σmax / Fintype.card m := div_nonneg hδ (Nat.cast_nonneg _)
     linarith
@@ -1393,25 +1568,8 @@ theorem qpLongStep_isMinOn_of_mapClusterPt_snd (hG : G.PosSemidef)
   obtain ⟨ψ, hψ, hlim⟩ := hz.tendsto_subseq
   have hk : ∀ k, p k ∈ qpPrimalDualSet G A b c := fun k ↦ qpStrictPrimalDualSet_subset
     (qpLongStep_dualityMeasure_le_pow h0 h hγ.le hγ1.le hσmin.le hσ hσmax.le k).1.1
-  set L : (n → ℝ) →ₗ[ℝ] (m → ℝ) × (n → ℝ) := A.mulVecLin.prod G.mulVecLin
-  have hL : ∀ x, L x = (A *ᵥ x, G *ᵥ x) := fun x ↦ rfl
-  have hR : IsClosed (LinearMap.range L : Set ((m → ℝ) × (n → ℝ))) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have h1 : IsClosed {z : (m → ℝ) × (m → ℝ) | 0 ≤ z.1} := isClosed_le continuous_const (by fun_prop)
-  have h2 : IsClosed {z : (m → ℝ) × (m → ℝ) | 0 ≤ z.2} := isClosed_le continuous_const (by fun_prop)
-  have h3 : IsClosed {z : (m → ℝ) × (m → ℝ) | (z.1 + b, z.2 ᵥ* A - c) ∈ LinearMap.range L} :=
-    hR.preimage (by fun_prop)
-  obtain ⟨hy', hl', x', hx'⟩ := (h1.inter (h2.inter h3)).mem_of_tendsto hlim
-    (Eventually.of_forall fun k ↦ ⟨(hk _).2.2.1, (hk _).2.2.2, (p (ψ k)).1, by
-      show L _ = ((p (ψ k)).2.1 + b, (p (ψ k)).2.2 ᵥ* A - c)
-      rw [hL, qpPrimalResidual_eq_zero_iff.1 (hk _).2.1,
-        ← qpDualResidual_eq_zero_iff.1 (hk _).1]
-      simp⟩)
-  rw [hL, Prod.mk.injEq] at hx'
-  have hF : (x', y', l') ∈ qpPrimalDualSet G A b c := by
-    refine ⟨qpDualResidual_eq_zero_iff.2 ?_, qpPrimalResidual_eq_zero_iff.2 ?_, hy', hl'⟩
-    · simp only; rw [hx'.2, sub_add_cancel]
-    · simp only; rw [hx'.1, add_sub_cancel_right]
+  obtain ⟨x', hF⟩ := isClosed_setOf_exists_mem_qpPrimalDualSet.mem_of_tendsto hlim
+    (Eventually.of_forall fun k ↦ ⟨(p (ψ k)).1, hk _⟩)
   have hcont : Continuous fun z : (m → ℝ) × (m → ℝ) ↦ dualityMeasure z.1 z.2 := by
     unfold dualityMeasure dotProduct
     fun_prop
@@ -1489,13 +1647,12 @@ end Runs
 
 /-! ### The largest step in the neighborhood alone does not decrease `μ` -/
 
-/-- **NW's step rule (14.20) without a decrease condition fails for quadratic programs**: for
+/-- **The rule (14.20), transferred literally, can increase `μ` for quadratic programs**: for
 `min ½ ‖x‖²` s.t. `x ≥ 0` on `ℝ²` (`G = A = 1`, `b = c = 0`), the triple
 `p = ((1/2, 2), (1/2, 2), (1/2, 2)) ∈ N₋∞(1/10)` with `μ = 17/8` and `σ = 3/4`, the direction of
 the feasible methods is `d = (v, v, v)` with `v = (43/32, -77/128)`, the full step `α = 1` is the
-largest `α ∈ [0, 1]` with `p + α d ∈ N₋∞(1/10)`, and `μ(p + d) = 87737/32768 > μ`. So the
-transfer of [NW, Algorithm 14.2][NW] to quadratic programs needs the decrease condition of
-`ConvexAnalysis.IsQPLongStep`. -/
+largest `α ∈ [0, 1]` with `p + α d ∈ N₋∞(1/10)`, and `μ(p + d) = 87737/32768 > μ`. The step
+relations of the library add a sufficient-decrease condition (`ConvexAnalysis.IsQPLongStep`). -/
 theorem exists_qpWideNbhd_dualityMeasure_lt :
     ∃ p d : QPTriple (Fin 2) (Fin 2),
       p ∈ qpWideNbhd (1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 0 (1 / 10) ∧
@@ -1533,9 +1690,7 @@ theorem exists_qpWideNbhd_dualityMeasure_lt :
   · fin_cases i <;> simp [v₀]
   · simp only [hμ]
     fin_cases i <;> simp [v₀] <;> norm_num
-  · have : ((v₀, v₀, v₀) : QPTriple (Fin 2) (Fin 2)) + (v, v, v) = (v₀ + v, v₀ + v, v₀ + v) := rfl
-    rw [this]
-    exact hμ1
+  · exact hμ1
 
 /-! ### The fraction-to-the-boundary rule -/
 
@@ -1573,19 +1728,27 @@ theorem mem_fractionToBoundarySet_of_le {τ : ℝ} (hτ : 0 ≤ τ) {y dy : m �
     (hle : α' ≤ α) : α' ∈ fractionToBoundarySet τ y dy := by
   refine ⟨⟨hα', hle.trans hα.1.2⟩, fun i ↦ ?_⟩
   have h := hα.2 i
-  have ht : 0 ≤ τ * y i := mul_nonneg hτ (hy i)
-  -- `τ y + t Δy` is affine in `t`, nonnegative at `t = 0` and at `t = α`
-  have hα0 : 0 < α := hα'.trans_le hle
-  have e : τ * y i + α' * dy i =
-      (1 - α' / α) * (τ * y i) + α' / α * (τ * y i + α * dy i) := by
-    field_simp
-    ring
-  have h1 : 0 ≤ 1 - α' / α := sub_nonneg.2 ((div_le_one hα0).2 hle)
-  have h2 : 0 ≤ τ * y i + α * dy i := by linarith
-  have h3 : 0 ≤ τ * y i + α' * dy i := by
-    rw [e]
-    exact add_nonneg (mul_nonneg h1 ht) (mul_nonneg (div_nonneg hα'.le hα0.le) h2)
-  linarith
+  have ht := mul_nonneg hτ (hy i)
+  rcases le_or_gt 0 (dy i) with h0 | h0
+  · nlinarith [mul_nonneg hα'.le h0]
+  · nlinarith [mul_le_mul_of_nonpos_right hle h0.le]
+
+omit [Fintype m] in
+/-- **A lower bound for the fraction-to-the-boundary step**: every `α₀ ∈ (0, 1]` with
+`α₀ (-Δyᵢ) ≤ τ yᵢ` for all `i` is allowed. -/
+theorem mem_fractionToBoundarySet {τ : ℝ} {y dy : m → ℝ} {α₀ : ℝ} (h0 : 0 < α₀) (h1 : α₀ ≤ 1)
+    (h : ∀ i, α₀ * -dy i ≤ τ * y i) : α₀ ∈ fractionToBoundarySet τ y dy :=
+  ⟨⟨h0, h1⟩, fun i ↦ by linarith [h i]⟩
+
+omit [Fintype m] in
+/-- The full step `1` is allowed by the fraction-to-the-boundary rule if `Δy ≥ 0`, for `τ ≥ 0`
+and `y ≥ 0`. -/
+theorem one_mem_fractionToBoundarySet {τ : ℝ} {y dy : m → ℝ} (hτ : 0 ≤ τ) (hy : 0 ≤ y)
+    (hdy : 0 ≤ dy) : 1 ∈ fractionToBoundarySet τ y dy :=
+  mem_fractionToBoundarySet one_pos le_rfl fun i ↦ by
+    have h1 : 0 ≤ y i := hy i
+    have h2 : 0 ≤ dy i := hdy i
+    nlinarith [mul_nonneg hτ h1]
 
 omit [Fintype m] in
 /-- **The fraction-to-the-boundary rule keeps the iterates positive** [NW, (16.66)][NW]: for
@@ -1635,11 +1798,8 @@ variable {τ : ℝ} {p p' : QPTriple m n}
 
 /-- The complementarity measure of the central path point with parameter `τ` is `τ`. -/
 theorem dualityMeasure_eq [Nonempty m] (h : IsQPCentralPathPoint G A b c τ p) :
-    dualityMeasure p.2.1 p.2.2 = τ := by
-  unfold dualityMeasure
-  simp only [dotProduct, h.2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have : (Fintype.card m : ℝ) ≠ 0 := by positivity
-  field_simp
+    dualityMeasure p.2.1 p.2.2 = τ :=
+  dualityMeasure_eq_of_forall_mul_eq h.2
 
 /-- The central path lies in every wide neighborhood `N₋∞(γ)` with `γ ≤ 1`. -/
 theorem mem_qpWideNbhd {γ : ℝ} (h : IsQPCentralPathPoint G A b c τ p) (hγ : γ ≤ 1) :
@@ -1658,7 +1818,7 @@ theorem snd_eq_and_mulVec_eq (hG : G.PosSemidef) (h : IsQPCentralPathPoint G A b
     p.2 = p'.2 ∧ G *ᵥ p.1 = G *ᵥ p'.1 ∧ A *ᵥ p.1 = A *ᵥ p'.1 := by
   have huv := dotProduct_sub_sub_eq h.1.1 h.1.2.1 h'.1.1 h'.1.2.1
   obtain ⟨h1, h2⟩ := eq_zero_of_mul_add_mul_eq_zero h.1.2.2.1 h'.1.2.2.2
-    (huv ▸ dotProduct_mulVec_self_nonneg hG _) fun i ↦ by
+    (huv ▸ Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG _) fun i ↦ by
       simp only [Pi.sub_apply]
       linear_combination h.2 i - h'.2 i
   have hy := sub_eq_zero.1 h1
@@ -1694,18 +1854,14 @@ theorem isMinOn_qpBarrier (hG : G.PosSemidef) (h : IsQPCentralPathPoint G A b c 
   have g1 := qpObjective_sub_qpWolfeDual (b := b) hG.1.isSymm (x' := x') hd
   have g2 := qpObjective_sub_qpWolfeDual (b := b) hG.1.isSymm (x' := p.1) hd
   rw [sub_self, zero_dotProduct, zero_div, zero_add, ← hyb] at g2
-  have hq := dotProduct_mulVec_self_nonneg hG (x' - p.1)
+  have hq := Matrix.PosSemidef.dotProduct_mulVec_self_nonneg hG (x' - p.1)
   set t := A *ᵥ x' - b
   have ht : ∀ i, 0 < t i := fun i ↦ by simp [t, hx' i]
   have hterm : ∀ i, τ * Real.log (t i) - τ * Real.log (p.2.1 i) ≤
       p.2.2 i * t i - p.2.2 i * p.2.1 i := fun i ↦ by
-    have hlog := Real.log_le_sub_one_of_pos (div_pos (ht i) (hy i))
-    rw [Real.log_div (ht i).ne' (hy i).ne'] at hlog
+    have := mul_mul_log_sub_log_le (hy i) (hl i) (ht i)
     rw [← hτ i, ← mul_sub]
-    calc p.2.1 i * p.2.2 i * (Real.log (t i) - Real.log (p.2.1 i))
-        ≤ p.2.1 i * p.2.2 i * (t i / p.2.1 i - 1) :=
-          mul_le_mul_of_nonneg_left hlog (mul_pos (hy i) (hl i)).le
-      _ = _ := by have := (hy i).ne'; field_simp
+    linarith
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hterm i
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
     ← Finset.mul_sum] at hsum
@@ -1722,13 +1878,304 @@ end IsQPCentralPathPoint
 with parameter `μ`. -/
 theorem mem_qpWideNbhd_one_iff {p : QPTriple m n} :
     p ∈ qpWideNbhd G A b c 1 ↔
-      IsQPCentralPathPoint G A b c (dualityMeasure p.2.1 p.2.2) p := by
-  refine ⟨fun hp ↦ ⟨hp.1, fun i ↦ ?_⟩, fun hp ↦ hp.mem_qpWideNbhd le_rfl⟩
-  have hge : ∀ j ∈ Finset.univ, dualityMeasure p.2.1 p.2.2 ≤ p.2.1 j * p.2.2 j := fun j _ ↦ by
-    simpa using hp.2 j
-  have hsum : ∑ j, p.2.1 j * p.2.2 j = ∑ j : m, dualityMeasure p.2.1 p.2.2 := by
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact (card_mul_dualityMeasure p.2.1 p.2.2).symm
-  exact ((Finset.sum_eq_sum_iff_of_le hge).1 hsum.symm i (Finset.mem_univ i)).symm
+      IsQPCentralPathPoint G A b c (dualityMeasure p.2.1 p.2.2) p :=
+  ⟨fun hp ↦ ⟨hp.1, mul_eq_dualityMeasure_of_forall_le fun j ↦ by simpa using hp.2 j⟩,
+    fun hp ↦ hp.mem_qpWideNbhd le_rfl⟩
+
+/-! ### Existence of the central path -/
+
+/-- The **primal–dual potential** `Ψ(y, λ) = ∑ (yᵢ λᵢ - τ log (yᵢ λᵢ))`. Its minimizer over the
+pairs `(y, λ)` of strictly feasible triples is the central path point with parameter `τ`
+(`ConvexAnalysis.exists_isQPCentralPathPoint`), as for monotone linear complementarity
+problems. -/
+noncomputable def qpPotential (τ : ℝ) (z : (m → ℝ) × (m → ℝ)) : ℝ :=
+  ∑ i, (z.1 i * z.2 i - τ * Real.log (z.1 i * z.2 i))
+
+/-- **The potential attains its minimum** on the strictly feasible triples, for positive
+semidefinite `G`, `F°` nonempty and `τ > 0`: on a sublevel set the products `yᵢ λᵢ` lie in a
+compact subinterval of `(0, ∞)`, and `0 ≤ (y - ŷ)ᵀ (λ - λ̂)` with a strictly feasible `(ŷ, λ̂)`
+bounds `y` and `λ`; the pairs of feasible triples form a closed set
+(`ConvexAnalysis.isClosed_setOf_exists_mem_qpPrimalDualSet`). -/
+theorem exists_isMinOn_qpPotential (hG : G.PosSemidef)
+    (hF : (qpStrictPrimalDualSet G A b c).Nonempty) {τ : ℝ} (hτ : 0 < τ) :
+    ∃ p ∈ qpStrictPrimalDualSet G A b c, ∀ q ∈ qpStrictPrimalDualSet G A b c,
+      qpPotential τ (p.2.1, p.2.2) ≤ qpPotential τ (q.2.1, q.2.2) := by
+  obtain ⟨q₀, hq₀⟩ := hF
+  rcases isEmpty_or_nonempty m with hm | hm
+  · exact ⟨q₀, hq₀, fun q _ ↦ by simp [qpPotential]⟩
+  set Z := {z : (m → ℝ) × (m → ℝ) | ∃ x, (x, z.1, z.2) ∈ qpPrimalDualSet G A b c}
+  set Ψ : (m → ℝ) × (m → ℝ) → ℝ := qpPotential τ
+  set f₀ := τ - τ * Real.log τ
+  have hlo : ∀ w : ℝ, 0 < w → f₀ ≤ w - τ * Real.log w := fun w hw ↦ by
+    have := sub_mul_log_ge one_pos hτ hw one_pos
+    rw [show (1 : ℝ) * 1 / τ = τ⁻¹ by ring, Real.log_inv] at this
+    simp only [f₀]
+    linarith
+  set K₀ := Ψ (q₀.2.1, q₀.2.2)
+  set M : ℝ := (Fintype.card m : ℝ)
+  set C := K₀ - (M - 1) * f₀
+  have hC : ∀ z : (m → ℝ) × (m → ℝ), (∀ i, 0 < z.1 i * z.2 i) → Ψ z ≤ K₀ →
+      ∀ i, z.1 i * z.2 i - τ * Real.log (z.1 i * z.2 i) ≤ C := by
+    intro z hz hle i
+    have hnn : ∀ j ∈ Finset.univ,
+        0 ≤ z.1 j * z.2 j - τ * Real.log (z.1 j * z.2 j) - f₀ := fun j _ ↦
+      sub_nonneg.2 (hlo _ (hz j))
+    have h := Finset.single_le_sum hnn (Finset.mem_univ i)
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    simp only [Ψ, qpPotential] at hle
+    simp only [C, M]
+    linarith
+  set Lw := Real.exp (-(C / τ))
+  set Uw := 2 * (C - τ - τ * Real.log (1 / 2 * 1 / τ))
+  have hw : ∀ w : ℝ, 0 < w → w - τ * Real.log w ≤ C → Lw ≤ w ∧ w ≤ Uw := by
+    intro w hw hle
+    constructor
+    · have : -(C / τ) ≤ Real.log w := by
+        rw [neg_le, le_div_iff₀ hτ]
+        linarith
+      simpa [Lw] using (Real.le_log_iff_exp_le hw).1 this
+    · have := sub_mul_log_ge one_pos hτ hw (show (0 : ℝ) < 1 / 2 by norm_num)
+      simp only [Uw]
+      linarith
+  have hq₀F := qpStrictPrimalDualSet_subset hq₀
+  set R := M * Uw + q₀.2.1 ⬝ᵥ q₀.2.2
+  have hgap₀ : 0 < q₀.2.1 ⬝ᵥ q₀.2.2 :=
+    Finset.sum_pos (fun i _ ↦ mul_pos (hq₀.2.2.1 i) (hq₀.2.2.2 i)) Finset.univ_nonempty
+  have hLw : 0 < Lw := Real.exp_pos _
+  -- the bounds on a sublevel set
+  have hbd : ∀ q ∈ qpStrictPrimalDualSet G A b c, Ψ (q.2.1, q.2.2) ≤ K₀ →
+      ∀ i, (Lw * q₀.2.1 i / R ≤ q.2.1 i ∧ q.2.1 i ≤ R / q₀.2.2 i) ∧
+        (Lw * q₀.2.2 i / R ≤ q.2.2 i ∧ q.2.2 i ≤ R / q₀.2.1 i) := by
+    intro q hq hle i
+    have hprod : ∀ j, 0 < q.2.1 j * q.2.2 j := fun j ↦ mul_pos (hq.2.2.1 j) (hq.2.2.2 j)
+    have hwj := fun j ↦ hw _ (hprod j) (hC (q.2.1, q.2.2) hprod hle j)
+    have hgap : q.2.1 ⬝ᵥ q.2.2 ≤ M * Uw := by
+      calc q.2.1 ⬝ᵥ q.2.2 = ∑ j, q.2.1 j * q.2.2 j := rfl
+        _ ≤ ∑ _j : m, Uw := Finset.sum_le_sum fun j _ ↦ (hwj j).2
+        _ = M * Uw := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have hb := mul_add_mul_le_of_mem_qpPrimalDualSet hG (qpStrictPrimalDualSet_subset hq) hq₀F i
+    have hR : 0 < R := by
+      have : 0 ≤ M * Uw := (dotProduct_nonneg_of_nonneg (fun j ↦ (hq.2.2.1 j).le)
+        fun j ↦ (hq.2.2.2 j).le).trans hgap
+      positivity
+    have hy := hq.2.2.1 i
+    have hl := hq.2.2.2 i
+    have hy₀ := hq₀.2.2.1 i
+    have hl₀ := hq₀.2.2.2 i
+    have h1 : q₀.2.2 i * q.2.1 i ≤ R := by nlinarith [mul_pos hy₀ hl]
+    have h2 : q₀.2.1 i * q.2.2 i ≤ R := by nlinarith [mul_pos hl₀ hy]
+    have hwi := (hwj i).1
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · rw [div_le_iff₀ hR]
+      nlinarith [mul_le_mul_of_nonneg_left h2 hy.le, mul_le_mul_of_nonneg_left hwi hy₀.le]
+    · rw [le_div_iff₀ hl₀]; linarith
+    · rw [div_le_iff₀ hR]
+      nlinarith [mul_le_mul_of_nonneg_left h1 hl.le, mul_le_mul_of_nonneg_left hwi hl₀.le]
+    · rw [le_div_iff₀ hy₀]; linarith
+  set lo : (m → ℝ) × (m → ℝ) := (fun i ↦ Lw * q₀.2.1 i / R, fun i ↦ Lw * q₀.2.2 i / R)
+  set hi : (m → ℝ) × (m → ℝ) := (fun i ↦ R / q₀.2.2 i, fun i ↦ R / q₀.2.1 i)
+  set K := Icc lo hi ∩ Z
+  have hR : 0 < R := by
+    have : 0 ≤ Uw := by
+      have h := hw _ (mul_pos (hq₀.2.2.1 (Classical.arbitrary m)) (hq₀.2.2.2 _))
+        (hC (q₀.2.1, q₀.2.2) (fun j ↦ mul_pos (hq₀.2.2.1 j) (hq₀.2.2.2 j)) le_rfl _)
+      linarith [h.1]
+    positivity
+  have hKpos : ∀ z ∈ K, ∀ i, 0 < z.1 i ∧ 0 < z.2 i := fun z hz i ↦
+    ⟨(div_pos (mul_pos hLw (hq₀.2.2.1 i)) hR).trans_le (hz.1.1.1 i),
+      (div_pos (mul_pos hLw (hq₀.2.2.2 i)) hR).trans_le (hz.1.1.2 i)⟩
+  have hmemK : ∀ q ∈ qpStrictPrimalDualSet G A b c, Ψ (q.2.1, q.2.2) ≤ K₀ →
+      ((q.2.1, q.2.2) : (m → ℝ) × (m → ℝ)) ∈ K := fun q hq hle ↦
+    ⟨⟨⟨fun i ↦ (hbd q hq hle i).1.1, fun i ↦ (hbd q hq hle i).2.1⟩,
+      ⟨fun i ↦ (hbd q hq hle i).1.2, fun i ↦ (hbd q hq hle i).2.2⟩⟩,
+      q.1, qpStrictPrimalDualSet_subset hq⟩
+  have hKc : IsCompact K := isCompact_Icc.inter_right isClosed_setOf_exists_mem_qpPrimalDualSet
+  have hcont : ContinuousOn Ψ K := by
+    refine continuousOn_finsetSum _ fun i _ ↦ ContinuousOn.sub (by fun_prop)
+      (continuousOn_const.mul (ContinuousOn.log (by fun_prop) fun z hz ↦ ?_))
+    exact (mul_pos (hKpos z hz i).1 (hKpos z hz i).2).ne'
+  obtain ⟨z, hzK, hmin⟩ := hKc.exists_isMinOn ⟨_, hmemK q₀ hq₀ le_rfl⟩ hcont
+  obtain ⟨x, hx⟩ := hzK.2
+  refine ⟨(x, z.1, z.2), ⟨hx.1, hx.2.1, fun i ↦ (hKpos z hzK i).1, fun i ↦ (hKpos z hzK i).2⟩,
+    fun q hq ↦ ?_⟩
+  by_cases hle : Ψ (q.2.1, q.2.2) ≤ K₀
+  · exact hmin (hmemK q hq hle)
+  · exact (hmin (hmemK q₀ hq₀ le_rfl)).trans (not_le.1 hle).le
+
+/-- **Existence of the central path** for convex quadratic programs: for positive semidefinite
+`G`, `F°` nonempty and `τ > 0`, the perturbed KKT system (16.57) of [NW] with `σ μ = τ` has a
+strictly feasible solution. At a minimizer of the potential `ConvexAnalysis.qpPotential` over
+`F°`, the direction of the feasible methods with `σ μ = τ` gives products
+`wᵢ(t) = wᵢ + t (τ - wᵢ) + t² Δyᵢ Δλᵢ`, and the derivative `-∑ (wᵢ - τ)² / wᵢ` of the potential
+along it must vanish. -/
+theorem exists_isQPCentralPathPoint (hG : G.PosSemidef)
+    (hF : (qpStrictPrimalDualSet G A b c).Nonempty) {τ : ℝ} (hτ : 0 < τ) :
+    ∃ p, IsQPCentralPathPoint G A b c τ p := by
+  obtain ⟨p, hp, hmin⟩ := exists_isMinOn_qpPotential hG hF hτ
+  refine ⟨p, hp, ?_⟩
+  rcases isEmpty_or_nonempty m with hm | hm
+  · exact fun i ↦ isEmptyElim i
+  set μ := dualityMeasure p.2.1 p.2.2
+  have hμ : 0 < μ := dualityMeasure_pos hp.2.2.1 hp.2.2.2
+  obtain ⟨d, hd⟩ := exists_isQPDirection (A := A) hG hp.2.2.1 hp.2.2.2 0 (τ / μ)
+  have hcomp : ∀ i, d.2.1 i * p.2.2 i + p.2.1 i * d.2.2 i = τ - p.2.1 i * p.2.2 i := fun i ↦ by
+    have h := hd.2.2 i
+    rw [div_mul_cancel₀ τ hμ.ne'] at h
+    linarith
+  have hw : ∀ i, 0 < p.2.1 i * p.2.2 i := fun i ↦ mul_pos (hp.2.2.1 i) (hp.2.2.2 i)
+  -- the potential along the direction
+  have hderiv : HasDerivAt (fun t : ℝ ↦ ∑ i, ((p.2.1 i + t * d.2.1 i) * (p.2.2 i + t * d.2.2 i) -
+      τ * Real.log ((p.2.1 i + t * d.2.1 i) * (p.2.2 i + t * d.2.2 i))))
+      (∑ i, ((τ - p.2.1 i * p.2.2 i) -
+        τ * ((τ - p.2.1 i * p.2.2 i) / (p.2.1 i * p.2.2 i)))) 0 := by
+    refine HasDerivAt.fun_sum fun i _ ↦ ?_
+    have h1 : HasDerivAt (fun t : ℝ ↦ p.2.1 i + t * d.2.1 i) (d.2.1 i) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (d.2.1 i)).const_add (p.2.1 i)
+    have h2 : HasDerivAt (fun t : ℝ ↦ p.2.2 i + t * d.2.2 i) (d.2.2 i) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (d.2.2 i)).const_add (p.2.2 i)
+    have h3 : HasDerivAt (fun t : ℝ ↦ (p.2.1 i + t * d.2.1 i) * (p.2.2 i + t * d.2.2 i))
+        (τ - p.2.1 i * p.2.2 i) 0 := by
+      have := h1.mul h2
+      simp only [zero_mul, add_zero] at this
+      rw [← hcomp i]
+      exact this
+    have h4 := (h3.log (by simpa using (hw i).ne')).const_mul τ
+    simp only [zero_mul, add_zero] at h4
+    exact h3.sub h4
+  have hloc : IsLocalMin (fun t : ℝ ↦ ∑ i, ((p.2.1 i + t * d.2.1 i) * (p.2.2 i + t * d.2.2 i) -
+      τ * Real.log ((p.2.1 i + t * d.2.1 i) * (p.2.2 i + t * d.2.2 i)))) 0 := by
+    have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, 0 < p.2.1 i + t * d.2.1 i ∧ 0 < p.2.2 i + t * d.2.2 i := by
+      rw [Filter.eventually_all]
+      intro i
+      have c1 : Continuous fun t : ℝ ↦ p.2.1 i + t * d.2.1 i := by fun_prop
+      have c2 : Continuous fun t : ℝ ↦ p.2.2 i + t * d.2.2 i := by fun_prop
+      exact ((c1.tendsto 0).eventually (lt_mem_nhds (by simpa using hp.2.2.1 i))).and
+        ((c2.tendsto 0).eventually (lt_mem_nhds (by simpa using hp.2.2.2 i)))
+    refine hev.mono fun t ht ↦ ?_
+    obtain ⟨hr1, hr2⟩ := hd.qpResidual_add_smul hp.1 hp.2.1 t
+    have hq : p + t • d ∈ qpStrictPrimalDualSet G A b c :=
+      ⟨hr1, hr2, fun i ↦ by simpa using (ht i).1, fun i ↦ by simpa using (ht i).2⟩
+    have := hmin _ hq
+    simp only [qpPotential, Prod.snd_add, Prod.smul_snd, Prod.fst_add, Prod.smul_fst,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+    simpa using this
+  have h0 := hloc.hasDerivAt_eq_zero hderiv
+  have hterm : ∀ i, (τ - p.2.1 i * p.2.2 i) - τ * ((τ - p.2.1 i * p.2.2 i) / (p.2.1 i * p.2.2 i))
+      = -((τ - p.2.1 i * p.2.2 i) ^ 2 / (p.2.1 i * p.2.2 i)) := fun i ↦ by
+    have := (hw i).ne'
+    generalize p.2.1 i * p.2.2 i = w at this ⊢
+    field_simp
+    ring
+  simp only [hterm] at h0
+  have hall := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦
+    neg_nonpos.2 (div_nonneg (sq_nonneg _) (hw i).le)).1 h0
+  intro i
+  have h := hall i (Finset.mem_univ i)
+  rw [neg_eq_zero, div_eq_zero_iff, or_iff_left (hw i).ne', sq_eq_zero_iff, sub_eq_zero] at h
+  exact h.symm
+
+/-- **The central path exists iff `F°` is nonempty**, for positive semidefinite `G` and
+`τ > 0`. -/
+theorem exists_isQPCentralPathPoint_iff (hG : G.PosSemidef) {τ : ℝ} (hτ : 0 < τ) :
+    (∃ p, IsQPCentralPathPoint G A b c τ p) ↔ (qpStrictPrimalDualSet G A b c).Nonempty :=
+  ⟨fun ⟨p, hp⟩ ↦ ⟨p, hp.1⟩, fun hF ↦ exists_isQPCentralPathPoint hG hF hτ⟩
+
+/-- **The central path is defined uniquely iff `F°` is nonempty**, for positive semidefinite `G`
+with `ker G ∩ ker A = 0` and `τ > 0`. -/
+theorem existsUnique_isQPCentralPathPoint_iff (hG : G.PosSemidef)
+    (hK : ∀ v, G *ᵥ v = 0 → A *ᵥ v = 0 → v = 0) {τ : ℝ} (hτ : 0 < τ) :
+    (∃! p, IsQPCentralPathPoint G A b c τ p) ↔ (qpStrictPrimalDualSet G A b c).Nonempty := by
+  refine ⟨fun ⟨p, hp, _⟩ ↦ ⟨p, hp.1⟩, fun hF ↦ ?_⟩
+  obtain ⟨p, hp⟩ := exists_isQPCentralPathPoint hG hF hτ
+  exact ⟨p, hp, fun _ hp' ↦ hp'.eq hG hK hp⟩
+
+/-- **The barrier problem has a solution** if `F°` is nonempty: for positive semidefinite `G`
+and `τ > 0`, the `x` of the central path point minimizes the barrier on `{x | A x > b}`. -/
+theorem exists_isMinOn_qpBarrier (hG : G.PosSemidef)
+    (hF : (qpStrictPrimalDualSet G A b c).Nonempty) {τ : ℝ} (hτ : 0 < τ) :
+    ∃ x, (∀ i, b i < (A *ᵥ x) i) ∧
+      IsMinOn (qpBarrier G A b c τ) {x | ∀ i, b i < (A *ᵥ x) i} x := by
+  obtain ⟨p, hp⟩ := exists_isQPCentralPathPoint hG hF hτ
+  refine ⟨p.1, fun i ↦ ?_, hp.isMinOn_qpBarrier hG⟩
+  have h := congrFun (qpPrimalResidual_eq_zero_iff.1 hp.1.2.1) i
+  have := hp.1.2.2.1 i
+  simp only [Pi.sub_apply] at h
+  linarith
+
+/-- **Minimizers of the barrier are central path points** (necessity of the KKT conditions of
+the barrier problem): for symmetric `G`, `τ > 0` and `x` with `A x > b` minimizing
+`q x - τ ∑ log (A x - b)ᵢ` on `{x | A x > b}`, the triple `(x, A x - b, τ / (A x - b))` is the
+central path point with parameter `τ`. -/
+theorem isQPCentralPathPoint_of_isMinOn_qpBarrier (hGs : G.IsSymm) {τ : ℝ} (hτ : 0 < τ)
+    {x : n → ℝ} (hx : ∀ i, b i < (A *ᵥ x) i)
+    (hmin : IsMinOn (qpBarrier G A b c τ) {x | ∀ i, b i < (A *ᵥ x) i} x) :
+    IsQPCentralPathPoint G A b c τ (x, A *ᵥ x - b, fun i ↦ τ / (A *ᵥ x - b) i) := by
+  set y := A *ᵥ x - b
+  have hy : ∀ i, 0 < y i := fun i ↦ by simp [y, hx i]
+  set w := G *ᵥ x + c - (fun i ↦ τ / y i) ᵥ* A
+  have hg : ∀ v, w ⬝ᵥ v = 0 := by
+    intro v
+    have hexp : ∀ t : ℝ, qpObjective G c (x + t • v) =
+        qpObjective G c x + t * ((G *ᵥ x + c) ⬝ᵥ v) + t ^ 2 * (v ⬝ᵥ G *ᵥ v) / 2 := fun t ↦ by
+      have h3 : v ⬝ᵥ G *ᵥ x = x ⬝ᵥ G *ᵥ v := hGs.dotProduct_mulVec_comm
+      simp only [qpObjective, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
+        dotProduct_smul, smul_dotProduct, smul_eq_mul, h3, dotProduct_comm (G *ᵥ x) v,
+        dotProduct_comm c v]
+      ring
+    have h1 : HasDerivAt (fun t : ℝ ↦ qpObjective G c (x + t • v)) ((G *ᵥ x + c) ⬝ᵥ v) 0 := by
+      rw [show (fun t : ℝ ↦ qpObjective G c (x + t • v)) = fun t ↦ qpObjective G c x +
+        t * ((G *ᵥ x + c) ⬝ᵥ v) + t ^ 2 * (v ⬝ᵥ G *ᵥ v) / 2 from funext hexp]
+      refine HasDerivAt.congr_deriv ((((hasDerivAt_id (0 : ℝ)).mul_const
+        ((G *ᵥ x + c) ⬝ᵥ v)).const_add (qpObjective G c x)).add
+          (((hasDerivAt_pow 2 (0 : ℝ)).mul_const (v ⬝ᵥ G *ᵥ v)).div_const 2)) ?_
+      simp
+    have h2 : ∀ i ∈ Finset.univ, HasDerivAt (fun t : ℝ ↦ Real.log ((A *ᵥ (x + t • v) - b) i))
+        ((A *ᵥ v) i / y i) 0 := by
+      intro i _
+      have : HasDerivAt (fun t : ℝ ↦ (A *ᵥ (x + t • v) - b) i) ((A *ᵥ v) i) 0 := by
+        simp only [mulVec_add, mulVec_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
+          smul_eq_mul]
+        simpa [add_sub_right_comm] using
+          ((hasDerivAt_id (0 : ℝ)).mul_const ((A *ᵥ v) i)).const_add ((A *ᵥ x) i - b i)
+      simpa [y] using this.log (by simpa [y] using (hy i).ne')
+    have h3 := h1.sub ((HasDerivAt.fun_sum h2).const_mul τ)
+    have hloc : IsLocalMin (fun t : ℝ ↦ qpBarrier G A b c τ (x + t • v)) 0 := by
+      have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, b i < (A *ᵥ (x + t • v)) i := by
+        rw [Filter.eventually_all]
+        intro i
+        have hc : Continuous fun t : ℝ ↦ (A *ᵥ (x + t • v)) i := by
+          simp only [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+          fun_prop
+        exact (hc.tendsto 0).eventually (lt_mem_nhds (by simpa using hx i))
+      refine hev.mono fun t ht ↦ ?_
+      simp only [zero_smul, add_zero]
+      exact hmin ht
+    have key : w ⬝ᵥ v = (G *ᵥ x + c) ⬝ᵥ v - τ * ∑ i ∈ Finset.univ, (A *ᵥ v) i / y i := by
+      rw [sub_dotProduct, ← dotProduct_mulVec]
+      congr 1
+      simp only [dotProduct, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    rw [key]
+    exact hloc.hasDerivAt_eq_zero h3
+  have hw : w = 0 := dotProduct_self_eq_zero.1 (hg w)
+  refine ⟨⟨?_, ?_, hy, fun i ↦ div_pos hτ (hy i)⟩, fun i ↦ ?_⟩
+  · simp only [qpDualResidual]
+    have : G *ᵥ x + c - (fun i ↦ τ / y i) ᵥ* A = 0 := hw
+    rw [← this]
+    abel
+  · simp [qpPrimalResidual, y]
+  · have := (hy i).ne'
+    simp only
+    field_simp
+
+/-- **(16.57) with `σ μ = τ` are the optimality conditions of the barrier problem**: for positive
+semidefinite `G`, `τ > 0` and `x` with `A x > b`, `x` minimizes the barrier on `{x | A x > b}`
+iff `(x, A x - b, τ / (A x - b))` is the central path point with parameter `τ`. -/
+theorem isMinOn_qpBarrier_iff (hG : G.PosSemidef) {τ : ℝ} (hτ : 0 < τ) {x : n → ℝ}
+    (hx : ∀ i, b i < (A *ᵥ x) i) :
+    IsMinOn (qpBarrier G A b c τ) {x | ∀ i, b i < (A *ᵥ x) i} x ↔
+      IsQPCentralPathPoint G A b c τ (x, A *ᵥ x - b, fun i ↦ τ / (A *ᵥ x - b) i) :=
+  ⟨isQPCentralPathPoint_of_isMinOn_qpBarrier hG.isHermitian.isSymm hτ hx,
+    fun h ↦ h.isMinOn_qpBarrier hG⟩
 
 end ConvexAnalysis

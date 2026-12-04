@@ -2968,13 +2968,15 @@ Linear and quadratic programming (Nocedal–Wright):
     (`dualityMeasure_le_of_forall_le_mul`); steps `α ≤ longStepBound γ σ (m + 1)` stay in N₋∞(γ)
     (`add_smul_mem_qpWideNbhd`), steps `α ≤ 2γ(1 - σ)/(1 + γ)` give `μ(α) ≤ (1 - α (1 - σ)/2) μ`
     (`dualityMeasure_add_smul_le`), and `ᾱ = qpLongStepBound γ σ m = 2√2 γ (1 - γ)/(1 + γ) · σ (1 - σ)/(m + 1)`
-    satisfies both. Step relations `IsQPLongStep` (any `α ∈ [ᾱ, 1]` in N₋∞(γ) with that decrease) and
-    `IsQPLongStepMax` (the largest such `α`; exists, `exists_seq_isQPLongStepMax`, and is an instance,
-    `qpLongStepMax_isQPLongStep`). `μ⁺ ≤ (1 - δ'/m) μ` with `δ' = qpLongStepDelta = 2√2 γ (1 - γ)/(1 + γ) · σmin (1 -
+    satisfies both. Step relations `IsQPLongStep` (any `α ∈ [0, 1]` in N₋∞(γ) with `μ(α) ≤ (1 - ᾱ (1 - σ)/2) μ`),
+    `IsQPLongStepMax` (the largest `α` in N₋∞(γ) with `μ(α) ≤ (1 - α (1 - σ)/2) μ`) and `IsQPLongStepMin` (the `α`
+    minimizing `μ(α)` in N₋∞(γ)); both rules exist (`exists_seq_isQPLongStepMax`, `exists_seq_isQPLongStepMin`) and
+    are instances (`qpLongStepMax_isQPLongStep`, `qpLongStepMin_isQPLongStep`). `μ⁺ ≤ (1 - δ'/m) μ` with `δ' = qpLongStepDelta = 2√2 γ (1 - γ)/(1 + γ) · σmin (1 -
     σmax)²/4` (independent of `m`), `k ≥ (m/δ') log (1/ε)` gives `μ k ≤ ε μ 0` (`qpLongStep_dualityMeasure_le`,
     `qpLongStepMax_dualityMeasure_le`), `μ k → 0`, gap and primal/Wolfe-dual suboptimality (`qpLongStep_value_le`).
-    The decrease condition is needed: NW's literal rule (largest `α` with the triple in N₋∞(γ)) can increase `μ`
-    (`exists_qpWideNbhd_dualityMeasure_lt`: `G = A = 1`, `b = c = 0` on `ℝ²`, `γ = 1/10`, `σ = 3/4`, `μ` from `17/8`
+    NW give no step rule for QP ((16.60): `α` "is chosen to retain `(y⁺, λ⁺) > 0` and possibly to satisfy various other
+    conditions"); the rule (14.20) of Algorithm 14.2, transferred literally (largest `α` with the triple in N₋∞(γ)),
+    can increase `μ` (`exists_qpWideNbhd_dualityMeasure_lt`: `G = A = 1`, `b = c = 0` on `ℝ²`, `γ = 1/10`, `σ = 3/4`, `μ` from `17/8`
     to `87737/32768`), unlike in LP where `μ(α)` is affine. Limit points: `(y k, λ k)` lies in a box
     (`qpLongStep_mem_Icc`, from `(y - ŷ)ᵀ (λ - λ̂) = (x - x̂)ᵀ G (x - x̂) ≥ 0`), its cluster points come with an `x⋆`
     solving the QP and the Wolfe dual (`qpLongStep_isMinOn_of_mapClusterPt_snd`, via the closed range of `x ↦ (A x,
@@ -2985,16 +2987,16 @@ Linear and quadratic programming (Nocedal–Wright):
     also with `min αp αd` (`qpStep_pos_of_mem_fractionToBoundarySet`). Central path `IsQPCentralPathPoint` ((16.57)
     with `σμ = τ`): unique in `(y, λ)`, `G x`, `A x` (`snd_eq_and_mulVec_eq`), unique under `ker G ∩ ker A = 0`
     (`IsQPCentralPathPoint.eq`), minimizes the barrier `qpBarrier` (`isMinOn_qpBarrier`), and N₋∞(1) is the central
-    path (`mem_qpWideNbhd_one_iff`). T1 gained the public `sum_sq_div_mul_le` (the sum in its sharper Lemma 14.2)
+    path (`mem_qpWideNbhd_one_iff`); it exists for every `τ > 0` iff `F°` is nonempty (`exists_isQPCentralPathPoint_iff`,
+    `existsUnique_isQPCentralPathPoint_iff`, by minimizing the primal–dual potential `qpPotential` over the pairs of
+    strictly feasible triples), and the barrier problem is equivalent to it (`exists_isMinOn_qpBarrier`,
+    `isMinOn_qpBarrier_iff`). T1 gained the public `sum_sq_div_mul_le` (the sum in its sharper Lemma 14.2)
     and made `abs_le_sqrt_sum_sq`, `one_sub_div_card_nonneg`, `one_sub_pow_le` public. Witnesses in
     `verify/NonVacuity.lean` on `min ½ x₁² + x₂` s.t. `x ≥ 0` with the singular `G = diag (1, 0)`: a step from the
     central point `((1, 1), (1, 1), (1, 1))` with `Δyᵀ Δλ = 1/16 > 0` and `μ(α) = 1 - α/2 + α²/32`, an
     `IsQPLongStepMax`/`IsQPLongStep` step with `γ = σ = 1/2`, the complexity bound and a solving cluster point on a run
     with `σ ∈ [1/4, 3/4]`, `r_d = (-1/4, 0) ≠ 0` after the step with `αp = 1`, `αd = 0`, the fraction-to-the-boundary
-    rule, the unique central point and the KKT form at the solution `x = 0`. Not done: existence of the central path
-    (the barrier is constant along `ker G ∩ ker A` and coercive modulo it, but bounding `G x` on sublevel sets needs a
-    Cauchy–Schwarz inequality for PSD forms and the first-order condition of the barrier; longer than the remaining
-    budget), the short-step method in N₂(θ) and equality constraints (optional in the brief), infeasible methods,
+    rule, the unique central point and the KKT form at the solution `x = 0`. Not done: the short-step method in N₂(θ) and equality constraints (optional in the brief), infeasible methods,
     Algorithm 16.4 (no theorem in NW), the starting-point heuristic and the step choice by minimizing the optimality
     measure. NW's optimality measure after (16.66) writes `(y⁺)ᵀ z⁺`, probably a misprint for `(y⁺)ᵀ λ⁺`. Mathlib has
     no interior-point methods, central paths, barrier methods or quadratic programs, and no open pull request covers
@@ -3002,6 +3004,35 @@ Linear and quadratic programming (Nocedal–Wright):
     path, barrier, complementarity, Wolfe dual, linear complementarity, path following, duality gap, positive
     semidefinite quadratic; only the unrelated #46209 and #39168). optlib has no interior-point methods; ReasBook's
     (Sun–Yuan, Section 9.7) are for LP; nothing is adapted. Not a FINDINGS entry (NW state no theorem in Section 16.6).
+    Reviews (Claude, Gemini): no wrong statement; constants re-derived and the counterexample confirmed exactly; both
+    agree on no FINDINGS entry. Acted on: existence of the central path (route of the Claude review, via the
+    primal–dual potential; the old docstring's claim that a Cauchy–Schwarz bound is needed is gone) with the iff, unique
+    existence, the barrier problem and its first-order condition (`isQPCentralPathPoint_of_isMinOn_qpBarrier`); the
+    step relation `IsQPLongStep` now measures the decrease at the guaranteed step `ᾱ`, so that both rules are instances,
+    with the new rule `IsQPLongStepMin` and the remark that the decrease condition of `IsQPLongStepMax` is
+    `α ≤ (1 - σ) μ / (2 μ_d)` and reduces to (14.20) for `G = 0`; the docstring of `IsQPLongStep.dualityMeasure_le`
+    says where the content lies; wording ("transferred literally", no QP step rule in NW); weaker hypotheses
+    (`dualityMeasure_add_smul_le` without PSD and for any residuals, `IsQPDirection.dualityMeasure_le` for any
+    residuals, the sharp `dualityMeasure_le_of_forall_le_mul'`, `qpLongStepDelta_le_one` for
+    `σmin, σmax ∈ [0, 1]` without `σmin ≤ σmax`), `qpWideNbhd_anti`; witnesses for `ker G ∩ ker A ≠ 0` (cluster points of
+    `(y, λ)`, the failing Newton system with residuals), a binding `IsQPLongStepMax` step at `α = 512/2089`, a binding
+    fraction-to-the-boundary step, `qpLongStep_value_le`, `existsUnique_qpNewton_iff` and both directions of the KKT
+    form; citations (`qpWolfeDual` as (12.95), the feasible Newton system for `Δyᵀ Δλ = Δxᵀ G Δx`, symmetry needed for
+    the Wolfe identity and not the gap identity, the unboundedness remark marked as not formalized); shared helpers in
+    `InteriorPointLP.lean` (`sqrt_two_le_two` public, `dualityMeasure_eq_of_forall_mul_eq`,
+    `mul_eq_dualityMeasure_of_forall_le`, `mul_mul_log_sub_log_le`, the run helper `exists_seq_of_forall_exists`, used
+    by T1 and T2), `isClosed_setOf_exists_mem_qpPrimalDualSet` factored out, the PSD helpers renamed to
+    `Matrix.PosSemidef.dotProduct_mulVec_self_nonneg` and `Matrix.PosSemidef.mulVec_eq_zero_iff` (Mathlib has only
+    the `star` forms), proof simplifications, and the lower bound `mem_fractionToBoundarySet` and
+    `one_mem_fractionToBoundarySet` for T3. Declined: the better `δ'` from `ᾱ = min (longStepBound γ σ (m + 1))
+    (2γ (1 - σ)/(1 + γ))` (about 11 times larger; it would change the closed form of `qpLongStepBound` and every bound
+    lemma, for a constant only); a bridge from `IsLocalMinOn.exists_qp_kkt` to package S's
+    `IsLocalMinOn.exists_isQPKKTPoint` (inner-product form with `G : H →L[ℝ] H` and constraint vectors; the transfer
+    through `EuclideanSpace` and `Matrix.toEuclideanLin` would be longer than the direct Farkas proof; for the docking
+    list); shared lemmas for the vector-level `μ(α)` identity (the LP version has `Δxᵀ Δs = 0` built in, the QP one the
+    quadratic term), for the box bound from `0 ≤ (y - ŷ)ᵀ (λ - λ̂)` (LP has the identity `= 0` with different
+    variables) and a generic closedness argument for the largest step (the sets differ: the QP one needs `μ_d ≥ 0` and
+    the decrease condition), since none would shorten both files.
 
 Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,

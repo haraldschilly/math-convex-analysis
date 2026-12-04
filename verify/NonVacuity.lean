@@ -185,8 +185,13 @@ from `exists_seq_isLongStepMax` with `σ ∈ [1/4, 3/4]`, the failure of the lar
 with the singular `G = diag (1, 0)`: a step with `Δyᵀ Δλ = 1/16 > 0`, `IsQPLongStepMax` and
 `IsQPLongStep` with `γ = σ = 1/2`, `qpLongStepMax_dualityMeasure_le`,
 `qpLongStep_exists_mapClusterPt_of_ker` and `qpLongStep_isMinOn_of_mapClusterPt` on a run from
-`exists_seq_isQPLongStepMax`, the increase of `r_d` for `αp ≠ αd`, the fraction-to-the-boundary
-rule, the central point and `qp_isMinOn_iff`), `IterateConvergence`
+`exists_seq_isQPLongStepMax` with `qpLongStep_value_le`, a run of `IsQPLongStepMin`, the
+increase of `r_d` for `αp ≠ αd`, a binding fraction-to-the-boundary step, the central point,
+`existsUnique_qpNewton_iff`, `existsUnique_isQPCentralPathPoint_iff`, `isMinOn_qpBarrier_iff`,
+both directions of the KKT form; on `min ½ x₁²` s.t. `x₁ ≥ 0` with `ker G ∩ ker A ≠ 0`, cluster
+points of `(y, λ)` and the failing side of `exists_isQPDirection_qpResidual_iff`; and on the data
+of `exists_qpWideNbhd_dualityMeasure_lt` an `IsQPLongStepMax` step where the decrease binds at
+`α = 512/2089`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -9993,6 +9998,8 @@ example : ∃ p : ℕ → QPTriple (Fin 2) (Fin 2), p 0 = iqCentral ∧
     (∀ k, IsQPLongStepMax iqG iqA iqb iqc (1 / 2) (1 / 4) (3 / 4) (p k) (p (k + 1))) ∧
     (∀ k : ℕ, 2 / qpLongStepDelta (1 / 2) (1 / 4) (3 / 4) * Real.log (1 / (1 / 10)) ≤ k →
       dualityMeasure (p k).2.1 (p k).2.2 ≤ 1 / 10) ∧
+    (∀ k, qpObjective iqG iqc (p k).1 - qpWolfeDual iqG iqb (p k).1 (p k).2.2 ≤
+      2 * (1 - qpLongStepDelta (1 / 2) (1 / 4) (3 / 4) / 2) ^ k) ∧
     ∃ p', MapClusterPt p' atTop p ∧
       IsMinOn (qpObjective iqG iqc) {x | iqb ≤ iqA *ᵥ x} p'.1 := by
   have hc := iq_isQPCentralPathPoint.mem_qpWideNbhd (γ := 1 / 2) (by norm_num)
@@ -10003,9 +10010,13 @@ example : ∃ p : ℕ → QPTriple (Fin 2) (Fin 2), p 0 = iqCentral ∧
     (by norm_num) (by norm_num)
   obtain ⟨p', hp'⟩ := qpLongStep_exists_mapClusterPt_of_ker iqG_posSemidef iqA_ker h0 hl
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  refine ⟨p, hp0, hp, fun k hk ↦ ?_, p', hp',
+  refine ⟨p, hp0, hp, fun k hk ↦ ?_, fun k ↦ ?_, p', hp',
     (qpLongStep_isMinOn_of_mapClusterPt iqG_posSemidef h0 hl (by norm_num) (by norm_num)
       (by norm_num) (by norm_num) (by norm_num) hp').2.1⟩
+  swap
+  · have := (qpLongStep_value_le iqG_posSemidef h0 hl (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) k).1
+    simpa [hp0, iq_dualityMeasure_central] using this
   have := qpLongStepMax_dualityMeasure_le iqG_posSemidef h0 hp (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (ε := 1 / 10) (by norm_num) (k := k)
     (by simpa using hk)
@@ -10035,6 +10046,166 @@ example : IsGreatest (fractionToBoundarySet (1 / 2) iqCentral.2.1 iqDir.2.1) 1 �
     ⟨⟨one_pos, le_rfl⟩, fun i ↦ by fin_cases i <;> norm_num [iqCentral, iqDir]⟩
   exact ⟨⟨h, fun _ hα ↦ hα.1.2⟩, pos_of_mem_fractionToBoundarySet (by norm_num)
     (fun i ↦ by fin_cases i <;> norm_num [iqCentral]) h⟩
+
+/-- A binding fraction-to-the-boundary step: with `τ = 1/4` the largest step for the slacks is
+`1/2`, the largest for the multipliers is `1`, and the step (16.64) with these step lengths
+keeps `y` and `λ` positive. -/
+example : IsGreatest (fractionToBoundarySet (1 / 4) iqCentral.2.1 iqDir.2.1) (1 / 2) ∧
+    IsGreatest (fractionToBoundarySet (1 / 4) iqCentral.2.2 iqDir.2.2) 1 ∧
+    (∀ i, 0 < (qpStep iqCentral iqDir (1 / 2) 1).2.1 i) ∧
+    ∀ i, 0 < (qpStep iqCentral iqDir (1 / 2) 1).2.2 i := by
+  have h1 : (1 / 2 : ℝ) ∈ fractionToBoundarySet (1 / 4) iqCentral.2.1 iqDir.2.1 :=
+    ⟨⟨by norm_num, by norm_num⟩, fun i ↦ by fin_cases i <;> norm_num [iqCentral, iqDir]⟩
+  have h2 : (1 : ℝ) ∈ fractionToBoundarySet (1 / 4) iqCentral.2.2 iqDir.2.2 :=
+    ⟨⟨by norm_num, le_rfl⟩, fun i ↦ by fin_cases i <;> norm_num [iqCentral, iqDir]⟩
+  have hpos := qpStep_pos_of_mem_fractionToBoundarySet (by norm_num) (by norm_num)
+    iq_isQPCentralPathPoint.1.2.2.1 iq_isQPCentralPathPoint.1.2.2.2 h1 h2
+  refine ⟨⟨h1, fun α hα ↦ ?_⟩, ⟨h2, fun α hα ↦ hα.1.2⟩, hpos.1.1, hpos.1.2⟩
+  have := hα.2 1
+  norm_num [iqCentral, iqDir] at this
+  linarith
+
+/-- A run with the step minimizing `μ(α)` (`γ = 1/2`, `σ ∈ [1/4, 3/4]`) is a run of the
+long-step method, so the complexity bound applies to it. -/
+example : ∃ p : ℕ → QPTriple (Fin 2) (Fin 2), p 0 = iqCentral ∧
+    (∀ k, IsQPLongStepMin iqG iqA iqb iqc (1 / 2) (1 / 4) (3 / 4) (p k) (p (k + 1))) ∧
+    ∀ k, dualityMeasure (p k).2.1 (p k).2.2 ≤
+      (1 - qpLongStepDelta (1 / 2) (1 / 4) (3 / 4) / 2) ^ k := by
+  have hc := iq_isQPCentralPathPoint.mem_qpWideNbhd (γ := 1 / 2) (by norm_num)
+  obtain ⟨p, hp0, hp⟩ := exists_seq_isQPLongStepMin iqG_posSemidef hc (σmin := 1 / 4)
+    (σmax := 3 / 4) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have h0 : p 0 ∈ qpWideNbhd iqG iqA iqb iqc (1 / 2) := hp0 ▸ hc
+  have hl := qpLongStepMin_isQPLongStep iqG_posSemidef h0 hp (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+  refine ⟨p, hp0, hp, fun k ↦ ?_⟩
+  have := (qpLongStep_dualityMeasure_le_pow h0 hl (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) k).2
+  simpa [hp0, iq_dualityMeasure_central] using this
+
+/-- The Newton system is uniquely solvable for every right-hand side at the central point
+(`ker G ∩ ker A = 0`), the central path exists for every `τ > 0` and is unique, and the barrier
+problem is equivalent to it. -/
+example : (∀ (r₁ : Fin 2 → ℝ) (r₂ r₃ : Fin 2 → ℝ), ∃! d : QPTriple (Fin 2) (Fin 2),
+      iqG *ᵥ d.1 - d.2.2 ᵥ* iqA = r₁ ∧ iqA *ᵥ d.1 - d.2.1 = r₂ ∧
+        ∀ i, iqCentral.2.2 i * d.2.1 i + iqCentral.2.1 i * d.2.2 i = r₃ i) ∧
+    (∀ τ : ℝ, 0 < τ → ∃! p, IsQPCentralPathPoint iqG iqA iqb iqc τ p) ∧
+    IsQPCentralPathPoint iqG iqA iqb iqc 1
+      (iqCentral.1, iqA *ᵥ iqCentral.1 - iqb, fun i ↦ 1 / (iqA *ᵥ iqCentral.1 - iqb) i) := by
+  have hF : (qpStrictPrimalDualSet iqG iqA iqb iqc).Nonempty := ⟨_, iq_isQPCentralPathPoint.1⟩
+  have hx : ∀ i, iqb i < (iqA *ᵥ iqCentral.1) i := fun i ↦ by
+    fin_cases i <;> simp [iqA, iqb, iqCentral]
+  refine ⟨(existsUnique_qpNewton_iff iqG_posSemidef iq_isQPCentralPathPoint.1.2.2.1
+    iq_isQPCentralPathPoint.1.2.2.2).2 iqA_ker,
+    fun τ hτ ↦ (existsUnique_isQPCentralPathPoint_iff iqG_posSemidef iqA_ker hτ).2 hF,
+    (isMinOn_qpBarrier_iff iqG_posSemidef one_pos hx).1
+      (iq_isQPCentralPathPoint.isMinOn_qpBarrier iqG_posSemidef)⟩
+
+/-- The KKT conditions are necessary: the solution `x = 0` of `min ½ x₁² + x₂` s.t. `x ≥ 0` has
+a multiplier (here `λ = (0, 1)`). -/
+example : ∃ lam : Fin 2 → ℝ, 0 ≤ lam ∧ iqG *ᵥ 0 + iqc = lam ᵥ* iqA ∧
+    ∀ i, (iqA *ᵥ 0 - iqb) i * lam i = 0 := by
+  have hmin : IsMinOn (qpObjective iqG iqc) {x | iqb ≤ iqA *ᵥ x} 0 := by
+    refine (qp_isMinOn_iff iqG_posSemidef (by simp [iqA, iqb])).2
+      ⟨0, ![0, 1], ⟨?_, ?_, ?_, ?_⟩, fun i ↦ by simp⟩
+    · ext j; fin_cases j <;> simp [qpDualResidual, iqA, iqc]
+    · ext i; fin_cases i <;> simp [qpPrimalResidual, iqA, iqb]
+    · exact le_rfl
+    · intro i; fin_cases i <;> simp
+  exact IsLocalMinOn.exists_qp_kkt iqG_posSemidef.isHermitian.isSymm hmin.isLocalMinOn
+    (by simp [iqA, iqb])
+
+/-! The program `min ½ x₁²` s.t. `x₁ ≥ 0` on `ℝ²`, where `ker G ∩ ker A = span e₂ ≠ 0`. -/
+
+/-- The constraint row `(1, 0)`. -/
+def ikA : Matrix (Fin 1) (Fin 2) ℝ := !![1, 0]
+
+theorem ikA_mulVec (v : Fin 2 → ℝ) : ikA *ᵥ v = ![v 0] := by
+  ext i; fin_cases i; simp [ikA, mulVec, dotProduct, Fin.sum_univ_two]
+
+theorem vecMul_ikA (y : Fin 1 → ℝ) : y ᵥ* ikA = ![y 0, 0] := by
+  ext j; fin_cases j <;> simp [ikA, vecMul, dotProduct]
+
+/-- The central point `((1, 0), 1, 1)` with `τ = 1`. -/
+def ikCentral : QPTriple (Fin 1) (Fin 2) := (![1, 0], ![1], ![1])
+
+theorem ik_isQPCentralPathPoint : IsQPCentralPathPoint iqG ikA 0 0 1 ikCentral := by
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [qpDualResidual, ikCentral, iqG_mulVec, vecMul_ikA]
+  · ext i; fin_cases i; simp [qpPrimalResidual, ikCentral, ikA_mulVec]
+  all_goals fin_cases i; norm_num [ikCentral]
+
+/-- With `ker G ∩ ker A ≠ 0` (`e₂` is in both kernels), a run of the long-step method has a
+cluster point of `(y, λ)` (although `x` need not be bounded), which comes from a solution; and
+with the linear term `c = (0, 1)` the Newton system with residuals has no solution at the
+central point of `c = 0`, since `cᵀ e₂ ≠ 0`. -/
+example : iqG *ᵥ ![0, 1] = 0 ∧ ikA *ᵥ ![0, 1] = 0 ∧
+    (∃ p : ℕ → QPTriple (Fin 1) (Fin 2), p 0 = ikCentral ∧
+      (∀ k, IsQPLongStepMax iqG ikA 0 0 (1 / 2) (1 / 4) (3 / 4) (p k) (p (k + 1))) ∧
+      ∃ z : (Fin 1 → ℝ) × (Fin 1 → ℝ), MapClusterPt z atTop (fun k ↦ ((p k).2.1, (p k).2.2)) ∧
+        ∃ x', (x', z.1, z.2) ∈ qpPrimalDualSet iqG ikA 0 0 ∧
+          IsMinOn (qpObjective iqG 0) {x | 0 ≤ ikA *ᵥ x} x') ∧
+    ¬ ∃ d, IsQPDirection iqG ikA (qpDualResidual iqG ikA ![0, 1] ikCentral)
+      (qpPrimalResidual ikA 0 ikCentral) (1 / 2) ikCentral d := by
+  have hc := ik_isQPCentralPathPoint.mem_qpWideNbhd (γ := 1 / 2) (by norm_num)
+  refine ⟨by simp [iqG_mulVec], by simp [ikA_mulVec], ?_, fun hex ↦ ?_⟩
+  · obtain ⟨p, hp0, hp⟩ := exists_seq_isQPLongStepMax iqG_posSemidef hc (σmin := 1 / 4)
+      (σmax := 3 / 4) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have h0 : p 0 ∈ qpWideNbhd iqG ikA 0 0 (1 / 2) := hp0 ▸ hc
+    have hl := qpLongStepMax_isQPLongStep iqG_posSemidef h0 hp (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num)
+    obtain ⟨z, hz⟩ := qpLongStep_exists_mapClusterPt iqG_posSemidef h0 hl (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    obtain ⟨x', hx', hmin, -⟩ := qpLongStep_isMinOn_of_mapClusterPt_snd iqG_posSemidef h0 hl
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hz
+    exact ⟨p, hp0, hp, z, hz, x', hx', hmin⟩
+  · have := (exists_isQPDirection_qpResidual_iff (b := 0) (c := ![0, 1]) iqG_posSemidef
+      ik_isQPCentralPathPoint.1.2.2.1 ik_isQPCentralPathPoint.1.2.2.2 (1 / 2)).1 hex ![0, 1]
+      (by simp [iqG_mulVec]) (by simp [ikA_mulVec])
+    simp [dotProduct, Fin.sum_univ_two] at this
+
+/-! The data of `exists_qpWideNbhd_dualityMeasure_lt`: `G = A = 1`, `b = c = 0` on `ℝ²`. -/
+
+/-- The point `(1/2, 2)`. -/
+def icV₀ : Fin 2 → ℝ := ![1 / 2, 2]
+
+/-- The direction `(43/32, -77/128)`. -/
+def icV : Fin 2 → ℝ := ![43 / 32, -77 / 128]
+
+theorem ic_dualityMeasure : dualityMeasure icV₀ icV₀ = 17 / 8 := by
+  simp [icV₀, dualityMeasure, dotProduct, Fin.sum_univ_two]; norm_num
+
+theorem ic_isQPDirection : IsQPDirection (1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 0 (3 / 4)
+    (icV₀, icV₀, icV₀) (icV, icV, icV) := by
+  refine ⟨by simp, by simp, fun i ↦ ?_⟩
+  simp only [ic_dualityMeasure]
+  fin_cases i <;> simp [icV₀, icV] <;> norm_num
+
+theorem ic_dualityMeasure_add_smul (α : ℝ) :
+    dualityMeasure ((icV₀, icV₀, icV₀) + α • (icV, icV, icV) : QPTriple (Fin 2) (Fin 2)).2.1
+      ((icV₀, icV₀, icV₀) + α • (icV, icV, icV) : QPTriple (Fin 2) (Fin 2)).2.2 =
+      (1 - α / 4) * (17 / 8) + α ^ 2 * (35513 / 32768) := by
+  rw [ic_isQPDirection.dualityMeasure_add_smul, ic_dualityMeasure]
+  have : dualityMeasure icV icV = 35513 / 32768 := by
+    simp [icV, dualityMeasure, dotProduct, Fin.sum_univ_two]; norm_num
+  rw [this]
+  ring
+
+/-- **A binding step of `IsQPLongStepMax`** on the data where the rule (14.20) alone increases
+`μ`: the sufficient-decrease condition binds at `α = 512/2089 < 1`, the unconstrained minimizer
+`(1 - σ) μ / (2 μ_d)` of `μ(α)`, while the neighborhood still allows larger steps. -/
+example : IsQPLongStepMax (1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0 0 (1 / 10) (3 / 4) (3 / 4)
+    (icV₀, icV₀, icV₀) ((icV₀, icV₀, icV₀) + (512 / 2089 : ℝ) • (icV, icV, icV)) := by
+  refine ⟨3 / 4, ⟨le_rfl, le_rfl⟩, _, ic_isQPDirection, 512 / 2089,
+    ⟨⟨⟨by norm_num, by norm_num⟩, ⟨⟨by simp [qpDualResidual], by simp [qpPrimalResidual],
+      fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩, ?_⟩, fun α hα ↦ ?_⟩, rfl⟩
+  · fin_cases i <;> norm_num [icV₀, icV]
+  · fin_cases i <;> norm_num [icV₀, icV]
+  · rw [ic_dualityMeasure_add_smul]
+    fin_cases i <;> norm_num [icV₀, icV]
+  · rw [ic_dualityMeasure_add_smul, ic_dualityMeasure]; norm_num
+  · obtain ⟨⟨h0, -⟩, -, hdec⟩ := hα
+    rw [ic_dualityMeasure_add_smul, ic_dualityMeasure] at hdec
+    nlinarith
 
 /-- The central path: the point with `τ = 1` is unique (`ker G ∩ ker A = 0`) and minimizes the
 barrier `q x - log x₁ - log x₂`. -/

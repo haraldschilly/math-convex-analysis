@@ -201,6 +201,32 @@ theorem dualityMeasure_pos [Nonempty n] {x s : n → ℝ} (hx : ∀ i, 0 < x i) 
   div_pos (Finset.sum_pos (fun i _ ↦ mul_pos (hx i) (hs i)) Finset.univ_nonempty)
     (by positivity)
 
+/-- Vectors with constant products `xᵢ sᵢ = τ` have duality measure `τ`. -/
+theorem dualityMeasure_eq_of_forall_mul_eq [Nonempty n] {x s : n → ℝ} {τ : ℝ}
+    (h : ∀ i, x i * s i = τ) : dualityMeasure x s = τ := by
+  unfold dualityMeasure
+  simp only [dotProduct, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have : (Fintype.card n : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- If every product `xᵢ sᵢ` is at least the duality measure, all products are equal to it. -/
+theorem mul_eq_dualityMeasure_of_forall_le {x s : n → ℝ}
+    (h : ∀ i, dualityMeasure x s ≤ x i * s i) (i : n) : x i * s i = dualityMeasure x s := by
+  have hsum : ∑ j, x j * s j = ∑ j : n, dualityMeasure x s := by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact (card_mul_dualityMeasure x s).symm
+  exact ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hsum.symm i (Finset.mem_univ i)).symm
+
+/-- `x s (log t - log x) ≤ t s - x s` for `x, s, t > 0` (from `log y ≤ y - 1`): the termwise
+inequality behind the minimality of central path points for logarithmic barriers. -/
+theorem mul_mul_log_sub_log_le {x s t : ℝ} (hx : 0 < x) (hs : 0 < s) (ht : 0 < t) :
+    x * s * (Real.log t - Real.log x) ≤ t * s - x * s := by
+  have hlog := Real.log_le_sub_one_of_pos (div_pos ht hx)
+  rw [Real.log_div ht.ne' hx.ne'] at hlog
+  calc x * s * (Real.log t - Real.log x) ≤ x * s * (t / x - 1) :=
+        mul_le_mul_of_nonneg_left hlog (mul_pos hx hs).le
+    _ = t * s - x * s := by have := hx.ne'; field_simp
+
 /-! ### Feasible sets and neighborhoods of the central path -/
 
 /-- A primal–dual triple `(x, λ, s)` for the linear program `min c ⬝ᵥ x` s.t. `A x = b`, `x ≥ 0`
@@ -697,7 +723,8 @@ noncomputable def longStepBound (γ σ : ℝ) (N : ℕ) : ℝ :=
 noncomputable def longStepDelta (γ σmin σmax : ℝ) : ℝ :=
   2 * √2 * γ * (1 - γ) / (1 + γ) * min (σmin * (1 - σmin)) (σmax * (1 - σmax))
 
-private theorem sqrt_two_le_two : √2 ≤ 2 := by
+/-- `√2 ≤ 2`, used in the bounds on the step lengths. -/
+theorem sqrt_two_le_two : √2 ≤ 2 := by
   rw [Real.sqrt_le_left (by norm_num)]; norm_num
 
 /-- The coefficient `2^(3/2) γ (1 - γ) / (1 + γ)` of (14.27) and of `δ` is at most `√2 / 2` for
@@ -932,20 +959,28 @@ theorem IsLongStepMax.mem_lpWideNbhd {γ σmin σmax : ℝ} {p q : LPTriple m n}
   obtain ⟨σ, -, d, -, α, hα, rfl⟩ := h
   exact hα.1.2
 
+/-- **Runs of a step relation**: if every point of `S` has an `R`-successor in `S`, then from
+every `p₀ ∈ S` there is an infinite run of `R`. -/
+theorem exists_seq_of_forall_exists {α : Type*} {S : Set α} {R : α → α → Prop}
+    (h : ∀ p ∈ S, ∃ q ∈ S, R p q) {p₀ : α} (hp₀ : p₀ ∈ S) :
+    ∃ p : ℕ → α, p 0 = p₀ ∧ ∀ k, R (p k) (p (k + 1)) := by
+  have h' : ∀ q : S, ∃ q' : S, R q q' := fun q ↦
+    let ⟨q', hq', hR⟩ := h q q.2
+    ⟨⟨q', hq'⟩, hR⟩
+  choose g hg using h'
+  refine ⟨fun k ↦ (g^[k] ⟨p₀, hp₀⟩ : S), rfl, fun k ↦ ?_⟩
+  simp only [Function.iterate_succ_apply']
+  exact hg _
+
 /-- **Algorithm 14.2 runs forever**: from every `p₀ ∈ N₋∞(γ)` there is an infinite run of
 [NW, Algorithm 14.2][NW], for every `A`, `γ > 0` and `0 < σmin ≤ σmax ≤ 1`. -/
 theorem exists_seq_isLongStepMax {γ σmin σmax : ℝ} {p₀ : LPTriple m n}
     (hp : p₀ ∈ lpWideNbhd A b c γ) (hγ : 0 < γ) (hσmin : 0 < σmin) (hσ : σmin ≤ σmax)
     (hσmax : σmax ≤ 1) :
-    ∃ p : ℕ → LPTriple m n, p 0 = p₀ ∧ ∀ k, IsLongStepMax A b c γ σmin σmax (p k) (p (k + 1)) := by
-  have h : ∀ q : lpWideNbhd A b c γ, ∃ q' : lpWideNbhd A b c γ,
-      IsLongStepMax A b c γ σmin σmax q q' := fun q ↦ by
-    obtain ⟨q', hq'⟩ := exists_isLongStepMax q.2 hγ hσmin hσ hσmax
-    exact ⟨⟨q', hq'.mem_lpWideNbhd⟩, hq'⟩
-  choose g hg using h
-  refine ⟨fun k ↦ (g^[k] ⟨p₀, hp⟩ : lpWideNbhd A b c γ), rfl, fun k ↦ ?_⟩
-  simp only [Function.iterate_succ_apply']
-  exact hg _
+    ∃ p : ℕ → LPTriple m n, p 0 = p₀ ∧ ∀ k, IsLongStepMax A b c γ σmin σmax (p k) (p (k + 1)) :=
+  exists_seq_of_forall_exists (fun _ hq ↦
+    let ⟨q', hq'⟩ := exists_isLongStepMax hq hγ hσmin hσ hσmax
+    ⟨q', hq'.mem_lpWideNbhd, hq'⟩) hp
 
 /-! ### Theorems 14.3 and 14.4 -/
 
@@ -1368,11 +1403,8 @@ variable {τ : ℝ} {p p' : LPTriple m n}
 
 /-- The duality measure of the central path point with parameter `τ` is `τ`. -/
 theorem dualityMeasure_eq [Nonempty n] (h : IsCentralPathPoint A b c τ p) :
-    dualityMeasure p.1 p.2.2 = τ := by
-  unfold dualityMeasure
-  simp only [dotProduct, h.2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have : (Fintype.card n : ℝ) ≠ 0 := by positivity
-  field_simp
+    dualityMeasure p.1 p.2.2 = τ :=
+  dualityMeasure_eq_of_forall_mul_eq h.2
 
 /-- The central path lies in every wide neighborhood `N₋∞(γ)` with `γ ≤ 1`. -/
 theorem mem_lpWideNbhd {γ : ℝ} (h : IsCentralPathPoint A b c τ p) (hγ : γ ≤ 1) :
@@ -1426,13 +1458,8 @@ theorem isMinOn_lpBarrier (h : IsCentralPathPoint A b c τ p) :
   simp only at g1
   have hterm : ∀ i, τ * Real.log (x' i) - τ * Real.log (p.1 i) ≤
       x' i * p.2.2 i - p.1 i * p.2.2 i := fun i ↦ by
-    have hlog := Real.log_le_sub_one_of_pos (div_pos (hx' i) (hx i))
-    rw [Real.log_div (hx' i).ne' (hx i).ne'] at hlog
     rw [← hτ i, ← mul_sub]
-    calc p.1 i * p.2.2 i * (Real.log (x' i) - Real.log (p.1 i))
-        ≤ p.1 i * p.2.2 i * (x' i / p.1 i - 1) :=
-          mul_le_mul_of_nonneg_left hlog (mul_pos (hx i) (hs i)).le
-      _ = _ := by have := (hx i).ne'; field_simp
+    exact mul_mul_log_sub_log_le (hx i) (hs i) (hx' i)
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hterm i
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
     ← Finset.mul_sum] at hsum
@@ -1646,14 +1673,9 @@ theorem lpTwoNormNbhd_subset_lpWideNbhd {θ γ : ℝ} (h : γ ≤ 1 - θ) :
 
 /-- **[NW, Exercise 14.5][NW]**: `N₋∞(1)` is the central path, the point with parameter `μ`. -/
 theorem mem_lpWideNbhd_one_iff {p : LPTriple m n} :
-    p ∈ lpWideNbhd A b c 1 ↔ IsCentralPathPoint A b c (dualityMeasure p.1 p.2.2) p := by
-  refine ⟨fun hp ↦ ⟨hp.1, fun i ↦ ?_⟩, fun hp ↦ hp.mem_lpWideNbhd le_rfl⟩
-  have hge : ∀ j ∈ Finset.univ, dualityMeasure p.1 p.2.2 ≤ p.1 j * p.2.2 j := fun j _ ↦ by
-    simpa using hp.2 j
-  have hsum : ∑ j, p.1 j * p.2.2 j = ∑ j : n, dualityMeasure p.1 p.2.2 := by
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact (card_mul_dualityMeasure p.1 p.2.2).symm
-  exact ((Finset.sum_eq_sum_iff_of_le hge).1 hsum.symm i (Finset.mem_univ i)).symm
+    p ∈ lpWideNbhd A b c 1 ↔ IsCentralPathPoint A b c (dualityMeasure p.1 p.2.2) p :=
+  ⟨fun hp ↦ ⟨hp.1, mul_eq_dualityMeasure_of_forall_le fun j ↦ by simpa using hp.2 j⟩,
+    fun hp ↦ hp.mem_lpWideNbhd le_rfl⟩
 
 /-- **[NW, Exercise 14.5][NW]**: `N₂(0)` is the central path, the point with parameter `μ`. -/
 theorem mem_lpTwoNormNbhd_zero_iff {p : LPTriple m n} :
@@ -1805,15 +1827,10 @@ of the short-step method. -/
 theorem exists_seq_isShortStep {θ σ : ℝ} {p₀ : LPTriple m n}
     (hp : p₀ ∈ lpTwoNormNbhd A b c θ) (hθ : 0 ≤ θ) (hθ1 : θ < 1) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
     (hcond : √2 / 4 * (θ ^ 2 + Fintype.card n * (1 - σ) ^ 2) ≤ σ * θ * (1 - θ)) :
-    ∃ p : ℕ → LPTriple m n, p 0 = p₀ ∧ ∀ k, IsShortStep A σ (p k) (p (k + 1)) := by
-  have h : ∀ q : lpTwoNormNbhd A b c θ, ∃ q' : lpTwoNormNbhd A b c θ,
-      IsShortStep A σ q q' := fun q ↦ by
-    obtain ⟨d, hd⟩ := exists_isPrimalDualDirection (A := A) q.2.1.2.2.1 q.2.1.2.2.2 σ
-    exact ⟨⟨_, (hd.add_mem_lpTwoNormNbhd q.2 hθ hθ1 hσ hσ1 hcond).1⟩, d, hd, rfl⟩
-  choose g hg using h
-  refine ⟨fun k ↦ (g^[k] ⟨p₀, hp⟩ : lpTwoNormNbhd A b c θ), rfl, fun k ↦ ?_⟩
-  simp only [Function.iterate_succ_apply']
-  exact hg _
+    ∃ p : ℕ → LPTriple m n, p 0 = p₀ ∧ ∀ k, IsShortStep A σ (p k) (p (k + 1)) :=
+  exists_seq_of_forall_exists (S := lpTwoNormNbhd A b c θ) (fun _ hq ↦
+    let ⟨d, hd⟩ := exists_isPrimalDualDirection (A := A) hq.1.2.2.1 hq.1.2.2.2 σ
+    ⟨_, (hd.add_mem_lpTwoNormNbhd hq hθ hθ1 hσ hσ1 hcond).1, d, hd, rfl⟩) hp
 
 /-- The classical parameters `θ = 2/5` and `σ = 1 - 2 / (5 √n)` of the short-step method
 satisfy the condition `2^(-3/2) (θ² + n (1 - σ)²) ≤ σ θ (1 - θ)` of
