@@ -41,7 +41,8 @@ regular interval matrices, and the interval hull of the solution set. M- and H-m
   `M x` is `{A x | A ∈ M}` (each `Mᵢₖ` occurs once in `(M x)ᵢ`), with
   `ConvexAnalysis.IntervalArith.mid_mulVec_pure` (`mid (M x) = M̌ x`) and
   `ConvexAnalysis.IntervalArith.rad_mulVec_pure` (`rad (M x) = rad M |x|`)
-  ([Neumaier, Proposition 3.1.12][Neumaier1990]).
+  ([Neumaier, Proposition 3.1.4][Neumaier1990], (10) there, and
+  [Neumaier, Proposition 3.1.12][Neumaier1990]).
 * `ConvexAnalysis.IntervalArith.mem_solutionSet_iff_inter_nonempty`,
   `ConvexAnalysis.IntervalArith.mem_solutionSet_iff_zero_mem`: **Beeck's theorem**
   ([Neumaier, Theorem 3.4.3][Neumaier1990]): `x ∈ Σ(M, b)` iff `M x ∩ b ≠ ∅` iff `0 ∈ M x - b`.
@@ -57,6 +58,9 @@ regular interval matrices, and the interval hull of the solution set. M- and H-m
 * `ConvexAnalysis.IntervalArith.isRegular_iff_zero_mem_mulVec`,
   `ConvexAnalysis.IntervalArith.isRegular_iff_abs_mulVec_le`: **characterizations of regularity**
   ([Neumaier, Corollary 3.4.5][Neumaier1990]).
+* `ConvexAnalysis.IntervalArith.solutionSet_subset_solutionSet_matMul`,
+  `ConvexAnalysis.IntervalArith.IsRegular.of_matMul_map_pure`: preconditioning with a real matrix
+  `C` keeps all solutions, and regularity of `C M` implies that of `M`.
 * `ConvexAnalysis.IntervalArith.IsRegular.isCompact_solutionSet`: the solution set of a regular
   (possibly rectangular) interval matrix is compact; for square `M` it is the continuous image
   `{A⁻¹ b' | A ∈ M, b' ∈ b}` (`ConvexAnalysis.IntervalArith.IsRegular.solutionSet_eq_image`).
@@ -71,6 +75,11 @@ regular interval matrices, and the interval hull of the solution set. M- and H-m
   `ι → ι → NonemptyInterval ℝ` of `ConvexAnalysis.HansenSengupta`. Mathlib has no entrywise order
   on matrices, so matrix inequalities are written `∀ i k`; vectors carry the `Pi` order and the
   `Pi` absolute value. Neumaier's `u > 0` (all entries positive) is `∀ i, 0 < u i`.
+* Order conventions: on `NonemptyInterval ℝ`, Mathlib's `≤` is inclusion (`X ≤ Y` iff `X ⊆ Y`),
+  not Neumaier's order `X ≤ Y` (`sup X ≤ inf Y`); it extends to interval vectors by the `Pi`
+  order (`hull M b h ≤ X` means `Mᴴ b ⊆ X`). Real vectors and matrices are ordered entrywise.
+* `ConvexAnalysis.IntervalArith.IsRegular` is `protected`, since Mathlib has a root `IsRegular`
+  (cancellative elements); write `IntervalArith.IsRegular` (DESIGN, section 5).
 * Real matrices enter interval formulas as thin matrices `A.map .pure`, and interval vectors with
   real entries as `fun k ↦ .pure (x k)`. The endpoint matrices `inf M`, `sup M` are
   `M.map (·.fst)` and `M.map (·.snd)`, the midpoint and radius matrices `M.map mid` and `M.map rad`.
@@ -135,7 +144,7 @@ theorem mid_add_rad (X : NonemptyInterval ℝ) : mid X + rad X = X.snd := by
   unfold mid rad
   ring
 
-/-- `x ∈ X` iff `|x - X̌| ≤ rad X`. -/
+/-- `x ∈ X` iff `|x - X̌| ≤ rad X` ([Neumaier, Proposition 1.6.3][Neumaier1990], (13) there). -/
 theorem mem_iff_abs_sub_mid_le : x ∈ X ↔ |x - mid X| ≤ rad X := by
   rw [NonemptyInterval.mem_def, abs_sub_le_iff]
   unfold mid rad
@@ -240,7 +249,7 @@ theorem snd_mul_pure_of_nonneg (X : NonemptyInterval ℝ) {c : ℝ} (hc : 0 ≤ 
   rw [max_self, max_self, max_eq_right (mul_le_mul_of_nonneg_right X.fst_le_snd hc)]
 
 /-- Two intervals meet iff the distance of their midpoints is at most the sum of their radii
-([Neumaier, Proposition 1.6.3][Neumaier1990] for the intersection of intervals). -/
+([Neumaier, Proposition 1.6.3][Neumaier1990], (17) there). -/
 theorem exists_mem_and_mem_iff : (∃ x, x ∈ X ∧ x ∈ Y) ↔ |mid X - mid Y| ≤ rad X + rad Y := by
   constructor
   · rintro ⟨x, hx, hy⟩
@@ -267,7 +276,7 @@ theorem zero_mem_sub_iff : (0 : ℝ) ∈ X - Y ↔ ∃ x, x ∈ X ∧ x ∈ Y :=
   · rintro ⟨x, hx, hy⟩
     exact ⟨hx.1.trans hy.2, hy.1.trans hx.2⟩
 
-/-- The magnitude is `|X̌| + rad X` ([Neumaier, Section 1.6][Neumaier1990]). -/
+/-- The magnitude is `|X̌| + rad X` ([Neumaier, Proposition 1.6.2][Neumaier1990], (9) there). -/
 theorem mag_eq_abs_mid_add_rad (X : NonemptyInterval ℝ) : mag X = |mid X| + rad X := by
   have h := X.fst_le_snd
   unfold mag mid rad
@@ -281,7 +290,9 @@ theorem mag_eq_abs_mid_add_rad (X : NonemptyInterval ℝ) : mag X = |mid X| + ra
       max_eq_left (by rw [ha]; exact abs_le.2 ⟨by linarith, by linarith⟩), ha]
     ring
 
-/-- The mignitude is `max 0 (|X̌| - rad X)` ([Neumaier, Section 1.6][Neumaier1990]). -/
+/-- The mignitude is `max 0 (|X̌| - rad X)`; this is [Neumaier, Proposition 1.6.2][Neumaier1990],
+(10) there (`mig X ≥ |X̌| - rad X`, with equality iff `0` is not in the open interior of `X`), in
+exact form. -/
 theorem mig_eq_max_abs_mid_sub_rad (X : NonemptyInterval ℝ) :
     mig X = max 0 (|mid X| - rad X) := by
   rw [abs_eq_max_neg, ← max_sub_sub_right, mid_sub_rad]
@@ -372,6 +383,30 @@ theorem matrixBox_map_pure (A : Matrix m n ℝ) : matrixBox (A.map .pure) = {A} 
   exact ⟨fun h ↦ Matrix.ext fun i k ↦ le_antisymm (h i k).2 (h i k).1,
     fun h ↦ h ▸ fun _ _ ↦ ⟨le_rfl, le_rfl⟩⟩
 
+/-- The lower endpoint matrix of a thin interval matrix. -/
+@[simp]
+theorem map_fst_map_pure (A : Matrix m n ℝ) : (A.map NonemptyInterval.pure).map (·.fst) = A := by
+  ext
+  simp
+
+/-- The upper endpoint matrix of a thin interval matrix. -/
+@[simp]
+theorem map_snd_map_pure (A : Matrix m n ℝ) : (A.map NonemptyInterval.pure).map (·.snd) = A := by
+  ext
+  simp
+
+/-- The midpoint matrix of a thin interval matrix. -/
+@[simp]
+theorem map_mid_map_pure (A : Matrix m n ℝ) : (A.map NonemptyInterval.pure).map mid = A := by
+  ext
+  simp
+
+/-- The radius matrix of a thin interval matrix is `0`. -/
+@[simp]
+theorem map_rad_map_pure (A : Matrix m n ℝ) : (A.map NonemptyInterval.pure).map rad = 0 := by
+  ext
+  simp
+
 /-- **Inclusion** of interval matrices gives inclusion of their sets. -/
 theorem matrixBox_mono (h : ∀ i k, N i k ≤ M i k) : matrixBox N ⊆ matrixBox M :=
   fun _ hA i k ↦ IntervalArith.mem_of_le_of_mem (h i k) (hA i k)
@@ -412,8 +447,20 @@ theorem rad_mulVec_pure (M : Matrix m n (NonemptyInterval ℝ)) (x : n → ℝ) 
   simp only [mulVec, rad_sum, rad_mul_pure, Matrix.mulVec, dotProduct, Matrix.map_apply,
     Pi.abs_apply]
 
+/-- The midpoint of `C X` for a real matrix `C` and an interval vector `X` is `C X̌`
+([Neumaier, Proposition 3.1.12][Neumaier1990], (36) there). -/
+theorem mid_mulVec_map_pure (C : Matrix m n ℝ) (X : n → NonemptyInterval ℝ) (i : m) :
+    mid (mulVec (C.map .pure) X i) = (C *ᵥ (mid ∘ X)) i := by
+  simp [mulVec, mid_sum, mid_pure_mul, Matrix.mulVec, dotProduct]
+
+/-- The radius of `C X` for a real matrix `C` and an interval vector `X` is `|C| rad X`
+([Neumaier, Proposition 3.1.12][Neumaier1990], (41) there). -/
+theorem rad_mulVec_map_pure (C : Matrix m n ℝ) (X : n → NonemptyInterval ℝ) (i : m) :
+    rad (mulVec (C.map .pure) X i) = (C.map abs *ᵥ (rad ∘ X)) i := by
+  simp [mulVec, rad_sum, rad_pure_mul, Matrix.mulVec, dotProduct]
+
 /-- For a nonnegative real vector `x`, the lower endpoint of `M x` is `(inf M) x`
-([Neumaier, Proposition 3.1.5][Neumaier1990]). -/
+([Neumaier, Section 3.1][Neumaier1990], (16) there). -/
 theorem fst_mulVec_pure_of_nonneg (M : Matrix m n (NonemptyInterval ℝ)) {x : n → ℝ}
     (hx : 0 ≤ x) (i : m) :
     (mulVec M (fun k ↦ .pure (x k)) i).fst = (M.map (·.fst) *ᵥ x) i := by
@@ -421,7 +468,7 @@ theorem fst_mulVec_pure_of_nonneg (M : Matrix m n (NonemptyInterval ℝ)) {x : n
     Matrix.map_apply]
 
 /-- For a nonnegative real vector `x`, the upper endpoint of `M x` is `(sup M) x`
-([Neumaier, Proposition 3.1.5][Neumaier1990]). -/
+([Neumaier, Section 3.1][Neumaier1990], (16) there). -/
 theorem snd_mulVec_pure_of_nonneg (M : Matrix m n (NonemptyInterval ℝ)) {x : n → ℝ}
     (hx : 0 ≤ x) (i : m) :
     (mulVec M (fun k ↦ .pure (x k)) i).snd = (M.map (·.snd) *ᵥ x) i := by
@@ -489,6 +536,17 @@ theorem mul_mem_matrixBox_matMul {M : Matrix m n (NonemptyInterval ℝ)}
   fun i k ↦ by
     rw [Matrix.mul_apply]
     exact sum_mem_sum fun j _ ↦ mul_mem_mul (hA i j) (hB j k)
+
+/-- **Inclusion isotonicity** of the interval matrix product
+([Neumaier, Proposition 3.1.2][Neumaier1990], (7) there). -/
+theorem matMul_mono {M M' : Matrix m n (NonemptyInterval ℝ)}
+    {N N' : Matrix n p (NonemptyInterval ℝ)}
+    (hM : ∀ i j, M' i j ≤ M i j) (hN : ∀ j k, N' j k ≤ N j k) (i : m) (k : p) :
+    matMul M' N' i k ≤ matMul M N i k := by
+  have h := fun j ↦ NonemptyInterval.le_def.1 (mul_mono (hM i j) (hN j k))
+  rw [NonemptyInterval.le_def]
+  simp only [matMul, Matrix.of_apply, fst_sum, snd_sum]
+  exact ⟨Finset.sum_le_sum fun j _ ↦ (h j).1, Finset.sum_le_sum fun j _ ↦ (h j).2⟩
 
 /-- The midpoint of `C N` for a real matrix `C` is `C Ň`
 ([Neumaier, Proposition 3.1.12][Neumaier1990], (36) there). -/
@@ -638,6 +696,15 @@ theorem convex_solutionSet_inter_orthant [DecidableEq n] {s : n → ℝ} (hs : �
   exact ho.inter (((convex_Iic _).linear_preimage (Matrix.mulVecLin _)).inter
     ((convex_Ici _).linear_preimage (Matrix.mulVecLin _)))
 
+/-- **Preconditioning** ([Neumaier, Section 4.1][Neumaier1990]): for a real matrix `C`, the
+solutions of `M x = b` solve the preconditioned system `(C M) x = C b`. -/
+theorem solutionSet_subset_solutionSet_matMul {l : Type*} [Fintype m] (C : Matrix l m ℝ) :
+    solutionSet M b ⊆ solutionSet (matMul (C.map .pure) M) (mulVec (C.map .pure) b) := by
+  rintro x ⟨A, hA, hx⟩
+  refine ⟨C * A, mul_mem_matrixBox_matMul (mem_matrixBox_map_pure C) hA, ?_⟩
+  rw [← mulVec_mulVec]
+  exact mulVec_mem_box (mem_matrixBox_map_pure C) hx
+
 end SolutionSet
 
 /-! ### Regularity -/
@@ -649,12 +716,12 @@ variable {m n : Type*} [Fintype n] {M N : Matrix m n (NonemptyInterval ℝ)}
 /-- An interval matrix `M` is **regular** if every `A ∈ M` has rank `n`, that is, `A x = 0` only
 for `x = 0` ([Neumaier, Section 3.4][Neumaier1990]). For square matrices this means that every
 `A ∈ M` is invertible (`ConvexAnalysis.IntervalArith.isRegular_iff_forall_isUnit`). -/
-def IsRegular (M : Matrix m n (NonemptyInterval ℝ)) : Prop :=
+protected def IsRegular (M : Matrix m n (NonemptyInterval ℝ)) : Prop :=
   ∀ A ∈ matrixBox M, ∀ x : n → ℝ, A *ᵥ x = 0 → x = 0
 
 /-- A square interval matrix is regular iff all its matrices are invertible. -/
 theorem isRegular_iff_forall_isUnit [DecidableEq n] {M : Matrix n n (NonemptyInterval ℝ)} :
-    IsRegular M ↔ ∀ A ∈ matrixBox M, IsUnit A := by
+    IntervalArith.IsRegular M ↔ ∀ A ∈ matrixBox M, IsUnit A := by
   refine forall₂_congr fun A _ ↦ ?_
   rw [← mulVec_injective_iff_isUnit]
   constructor
@@ -664,18 +731,21 @@ theorem isRegular_iff_forall_isUnit [DecidableEq n] {M : Matrix n n (NonemptyInt
     exact h (by rw [hx, mulVec_zero])
 
 /-- A matrix of a regular square interval matrix is invertible. -/
-theorem IsRegular.isUnit [DecidableEq n] {M : Matrix n n (NonemptyInterval ℝ)} (h : IsRegular M)
+theorem IsRegular.isUnit [DecidableEq n] {M : Matrix n n (NonemptyInterval ℝ)}
+    (h : IntervalArith.IsRegular M)
     {A : Matrix n n ℝ} (hA : A ∈ matrixBox M) : IsUnit A :=
   isRegular_iff_forall_isUnit.1 h A hA
 
 /-- Interval matrices contained in a regular one are regular. -/
-theorem IsRegular.mono (h : IsRegular M) (hNM : ∀ i k, N i k ≤ M i k) : IsRegular N :=
+theorem IsRegular.mono (h : IntervalArith.IsRegular M) (hNM : ∀ i k, N i k ≤ M i k) :
+    IntervalArith.IsRegular N :=
   fun A hA ↦ h A (matrixBox_mono hNM hA)
 
 /-- **Characterization of regularity** ([Neumaier, Corollary 3.4.5][Neumaier1990], (i) ⇔ (ii)):
 `M` is regular iff `0 ∈ M x` only for `x = 0`. -/
 theorem isRegular_iff_zero_mem_mulVec :
-    IsRegular M ↔ ∀ x : n → ℝ, (0 : m → ℝ) ∈ box (mulVec M fun k ↦ .pure (x k)) → x = 0 := by
+    IntervalArith.IsRegular M ↔
+      ∀ x : n → ℝ, (0 : m → ℝ) ∈ box (mulVec M fun k ↦ .pure (x k)) → x = 0 := by
   simp only [box_mulVec_pure, mem_image]
   exact ⟨fun h x ⟨A, hA, hAx⟩ ↦ h A hA x hAx, fun h A hA x hAx ↦ h x ⟨A, hA, hAx⟩⟩
 
@@ -683,7 +753,7 @@ theorem isRegular_iff_zero_mem_mulVec :
 `M` is regular iff `|Ǎ x| ≤ rad M |x|` only for `x = 0`; by the Oettli–Prager theorem
 `|Ǎ x| ≤ rad M |x|` means `x ∈ Σ(M, 0)`. -/
 theorem isRegular_iff_abs_mulVec_le :
-    IsRegular M ↔ ∀ x : n → ℝ, |M.map mid *ᵥ x| ≤ M.map rad *ᵥ |x| → x = 0 := by
+    IntervalArith.IsRegular M ↔ ∀ x : n → ℝ, |M.map mid *ᵥ x| ≤ M.map rad *ᵥ |x| → x = 0 := by
   have h : ∀ x : n → ℝ, x ∈ solutionSet M 0 ↔ |M.map mid *ᵥ x| ≤ M.map rad *ᵥ |x| := by
     intro x
     rw [mem_solutionSet_iff_abs_sub_le]
@@ -696,6 +766,13 @@ theorem isRegular_iff_abs_mulVec_le :
     exact forall_congr' fun i ↦ ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ h ▸ ⟨le_rfl, le_rfl⟩⟩
   simp only [← h, mem_solutionSet, hb, mem_singleton_iff]
   exact ⟨fun h x ⟨A, hA, hAx⟩ ↦ h A hA x hAx, fun h A hA x hAx ↦ h x ⟨A, hA, hAx⟩⟩
+
+/-- If the preconditioned matrix `C M` is regular for a real matrix `C`, so is `M`
+([Neumaier, Section 4.1][Neumaier1990]). -/
+theorem IsRegular.of_matMul_map_pure {l : Type*} [Fintype m] {C : Matrix l m ℝ}
+    (h : IntervalArith.IsRegular (matMul (C.map .pure) M)) : IntervalArith.IsRegular M :=
+  fun A hA x hx ↦ h (C * A) (mul_mem_matrixBox_matMul (mem_matrixBox_map_pure C) hA) x
+    (by rw [← mulVec_mulVec, hx, mulVec_zero])
 
 end Regular
 
@@ -812,7 +889,8 @@ theorem isUnit_transpose_mul_self {A : Matrix m n ℝ} (h : ∀ x, A *ᵥ x = 0 
 ([Neumaier, Section 3.4][Neumaier1990]):
 each solution is `(Aᵀ A)⁻¹ Aᵀ b'` with `A ∈ M`, `b' ∈ b`, a continuous function on the compact set
 `M × b`. -/
-theorem IsRegular.isBounded_solutionSet (h : IsRegular M) (b : m → NonemptyInterval ℝ) :
+theorem IsRegular.isBounded_solutionSet (h : IntervalArith.IsRegular M)
+    (b : m → NonemptyInterval ℝ) :
     Bornology.IsBounded (solutionSet M b) := by
   set f : Matrix m n ℝ × (m → ℝ) → n → ℝ := fun p ↦ (p.1ᵀ * p.1)⁻¹ *ᵥ (p.1ᵀ *ᵥ p.2)
   have hK : IsCompact (matrixBox M ×ˢ box b) := (isCompact_matrixBox M).prod isCompact_Icc
@@ -838,13 +916,15 @@ theorem IsRegular.isBounded_solutionSet (h : IsRegular M) (b : m → NonemptyInt
     ((Matrix.isUnit_iff_isUnit_det _).1 hu), one_mulVec]
 
 /-- The solution set of a regular interval matrix is compact. -/
-theorem IsRegular.isCompact_solutionSet (h : IsRegular M) (b : m → NonemptyInterval ℝ) :
+theorem IsRegular.isCompact_solutionSet (h : IntervalArith.IsRegular M)
+    (b : m → NonemptyInterval ℝ) :
     IsCompact (solutionSet M b) :=
   Metric.isCompact_of_isClosed_isBounded (isClosed_solutionSet M b) (h.isBounded_solutionSet b)
 
 /-- For a regular square interval matrix, `Σ(M, b) = {A⁻¹ b' | A ∈ M, b' ∈ b}`
 ([Neumaier, Section 3.4][Neumaier1990], (5) there). -/
-theorem IsRegular.solutionSet_eq_image {M : Matrix n n (NonemptyInterval ℝ)} (h : IsRegular M)
+theorem IsRegular.solutionSet_eq_image {M : Matrix n n (NonemptyInterval ℝ)}
+    (h : IntervalArith.IsRegular M)
     (b : n → NonemptyInterval ℝ) :
     solutionSet M b =
       (fun p : Matrix n n ℝ × (n → ℝ) ↦ p.1⁻¹ *ᵥ p.2) '' (matrixBox M ×ˢ box b) := by
@@ -860,7 +940,8 @@ theorem IsRegular.solutionSet_eq_image {M : Matrix n n (NonemptyInterval ℝ)} (
       (h.isUnit hA)), one_mulVec] using hc
 
 /-- The solution set of a regular square interval matrix is nonempty. -/
-theorem IsRegular.solutionSet_nonempty {M : Matrix n n (NonemptyInterval ℝ)} (h : IsRegular M)
+theorem IsRegular.solutionSet_nonempty {M : Matrix n n (NonemptyInterval ℝ)}
+    (h : IntervalArith.IsRegular M)
     (b : n → NonemptyInterval ℝ) : (solutionSet M b).Nonempty := by
   rw [h.solutionSet_eq_image]
   exact ((nonempty_of_mem (map_mid_mem_matrixBox M)).prod (box_nonempty b)).image _
@@ -868,33 +949,34 @@ theorem IsRegular.solutionSet_nonempty {M : Matrix n n (NonemptyInterval ℝ)} (
 /-- The **hull** `Mᴴ b = □Σ(M, b)` of the solution set of a regular square interval matrix `M`
 ([Neumaier, Section 3.4][Neumaier1990], (3) there); `b ↦ Mᴴ b` is Neumaier's *hull inverse*. -/
 noncomputable def hull (M : Matrix n n (NonemptyInterval ℝ)) (b : n → NonemptyInterval ℝ)
-    (h : IsRegular M) : n → NonemptyInterval ℝ :=
+    (h : IntervalArith.IsRegular M) : n → NonemptyInterval ℝ :=
   boxHull (solutionSet M b) (h.solutionSet_nonempty b) (h.isBounded_solutionSet b)
 
 variable {M N : Matrix n n (NonemptyInterval ℝ)} {b c : n → NonemptyInterval ℝ}
 
 /-- The solution set lies in the box of its hull. -/
-theorem solutionSet_subset_box_hull (h : IsRegular M) : solutionSet M b ⊆ box (hull M b h) :=
+theorem solutionSet_subset_box_hull (h : IntervalArith.IsRegular M) :
+    solutionSet M b ⊆ box (hull M b h) :=
   subset_box_boxHull
 
 /-- The hull is the least interval vector that encloses the solution set. -/
-theorem hull_le_iff (h : IsRegular M) {X : n → NonemptyInterval ℝ} :
+theorem hull_le_iff (h : IntervalArith.IsRegular M) {X : n → NonemptyInterval ℝ} :
     hull M b h ≤ X ↔ solutionSet M b ⊆ box X :=
   boxHull_le_iff
 
 /-- The lower endpoints of the hull are attained by solutions. -/
-theorem exists_mem_solutionSet_eq_fst_hull (h : IsRegular M) (i : n) :
+theorem exists_mem_solutionSet_eq_fst_hull (h : IntervalArith.IsRegular M) (i : n) :
     ∃ x ∈ solutionSet M b, x i = (hull M b h i).fst :=
   exists_mem_eq_fst_boxHull (h.isCompact_solutionSet b) i
 
 /-- The upper endpoints of the hull are attained by solutions. -/
-theorem exists_mem_solutionSet_eq_snd_hull (h : IsRegular M) (i : n) :
+theorem exists_mem_solutionSet_eq_snd_hull (h : IntervalArith.IsRegular M) (i : n) :
     ∃ x ∈ solutionSet M b, x i = (hull M b h i).snd :=
   exists_mem_eq_snd_boxHull (h.isCompact_solutionSet b) i
 
 /-- **Monotonicity of the hull** ([Neumaier, Section 3.4][Neumaier1990], (4) there). -/
-theorem hull_mono (hM : IsRegular M) (hN : IsRegular N) (hNM : ∀ i k, N i k ≤ M i k)
-    (hcb : c ≤ b) : hull N c hN ≤ hull M b hM :=
+theorem hull_mono (hM : IntervalArith.IsRegular M) (hN : IntervalArith.IsRegular N)
+    (hNM : ∀ i k, N i k ≤ M i k) (hcb : c ≤ b) : hull N c hN ≤ hull M b hM :=
   (hull_le_iff hN).2 ((solutionSet_mono hNM hcb).trans (solutionSet_subset_box_hull hM))
 
 end SolutionHull

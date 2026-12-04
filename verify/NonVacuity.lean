@@ -210,7 +210,11 @@ positive and an H-matrix) with the inverse bounds of Theorem 3.6.5 and its hull 
 `IsInversePositive.isLeast_of_signMatrix_mulVec_eq` and `isGreatest_of_signMatrix_mulVec_eq`,
 `IsHMatrix.abs_inv_le_div`, a strictly diagonally dominant H-matrix that is not an M-matrix,
 `IsHMatrix.solutionSet_subset_box_krawczykInverse` on the butterfly, a regular thin matrix that is
-not an H-matrix, `isHMatrix_of_matrixScaledNorm_lt_one`, and Example 3.6.2 for `n = 3`;
+not an H-matrix, `isHMatrix_of_matrixScaledNorm_lt_one`, `fst_hull` and `snd_hull`,
+`isHMatrix_iff_mid` (⇐) on the butterfly matrix, `IsMMatrix.sub_iff` for `2 I - (0, 1; 1, 0)`,
+`IsRegular.isHMatrix_of_isLowerTriangular` on a regular triangular interval matrix, Kuttler's
+theorem (⇐) and `isLeast_isGreatest_of_nonneg` on an inverse positive interval matrix whose
+endpoints are not Z-matrices, and Example 3.6.2 for `n = 3`;
 `not_convex_solutionSet_butterfly`, `not_isMMatrix_butterfly` and `tridiagonal_mulVec_three` are
 concrete theorems),
 `IterateConvergence`
@@ -10711,6 +10715,121 @@ example : ConvexAnalysis.IsMMatrix ilsT := by
   · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsT]
   · fin_cases i <;> norm_num
   · fin_cases i <;> norm_num [ilsT, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+/-- [Neumaier, Theorem 3.6.7]: the endpoints of the hull of [Neumaier, Example 3.4.2]. -/
+example : (hull ilsM ilsB ilsM_isMMatrix.isInversePositive.1 0).fst = 3 / 10 ∧
+    (hull ilsM ilsB ilsM_isMMatrix.isInversePositive.1 1).snd = -3 / 10 := by
+  constructor
+  · rw [ilsM_isMMatrix.isInversePositive.fst_hull (x := ![3 / 10, -3 / 5])]
+    · norm_num
+    · ext i
+      fin_cases i <;> norm_num [signMatrix, ilsM, ilsB, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · rw [ilsM_isMMatrix.isInversePositive.snd_hull (x := ![3 / 5, -3 / 10])]
+    · norm_num
+    · ext i
+      fin_cases i <;> norm_num [signMatrix, ilsM, ilsB, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- The lower endpoint matrix of an inverse positive interval matrix that is not a Z-matrix. -/
+noncomputable def ipL : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![3 / 8, -5 / 8, 3 / 8; 3 / 8, 3 / 8, -5 / 8; -5 / 8, 3 / 8, 3 / 8]
+
+/-- The upper endpoint matrix: the inverse of the cyclic matrix `(1, 1, 0; 0, 1, 1; 1, 0, 1)`. -/
+noncomputable def ipU : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![1 / 2, -1 / 2, 1 / 2; 1 / 2, 1 / 2, -1 / 2; -1 / 2, 1 / 2, 1 / 2]
+
+/-- The inverse of `ipL`. -/
+theorem ipL_mul : !![3, 3, 2; 2, 3, 3; 3, 2, 3] * ipL = 1 := by
+  ext i k
+  fin_cases i <;> fin_cases k <;> norm_num [ipL, Matrix.mul_apply, Fin.sum_univ_three]
+
+/-- The inverse of `ipU`. -/
+theorem ipU_mul : !![1, 1, 0; 0, 1, 1; 1, 0, 1] * ipU = 1 := by
+  ext i k
+  fin_cases i <;> fin_cases k <;> norm_num [ipU, Matrix.mul_apply, Fin.sum_univ_three]
+
+/-- The interval matrix `[ipL, ipU]`; `ipL ≤ ipU` since `ipL = ipU - J / 8`. -/
+noncomputable def ipM : Matrix (Fin 3) (Fin 3) (NonemptyInterval ℝ) :=
+  fun i k ↦ ⟨(ipL i k, ipU i k), by fin_cases i <;> fin_cases k <;> norm_num [ipL, ipU]⟩
+
+/-- **Kuttler's theorem** (⇐) on a matrix that is not a Z-matrix: the endpoint matrices have the
+nonnegative inverses `(3, 3, 2; 2, 3, 3; 3, 2, 3)` and `(1, 1, 0; 0, 1, 1; 1, 0, 1)`. -/
+theorem ipM_isInversePositive : IsInversePositive ipM := by
+  have hL : ipM.map (·.fst) = ipL := Matrix.ext fun _ _ ↦ rfl
+  have hU : ipM.map (·.snd) = ipU := Matrix.ext fun _ _ ↦ rfl
+  rw [isInversePositive_iff, hL, hU, Matrix.inv_eq_left_inv ipL_mul, Matrix.inv_eq_left_inv ipU_mul]
+  refine ⟨⟨(Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse ipL_mul),
+    fun i k ↦ ?_⟩, ⟨(Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse ipU_mul),
+    fun i k ↦ ?_⟩⟩ <;> fin_cases i <;> fin_cases k <;> norm_num
+
+/-- Neither endpoint matrix of `ipM` is a Z-matrix. -/
+example : ¬ IsZMatrix (ipM.map (·.fst)) ∧ ¬ IsZMatrix (ipM.map (·.snd)) := by
+  constructor <;> intro h <;> have := h 0 2 (by decide) <;>
+    norm_num [ipM, ipL, ipU, Matrix.map_apply] at this
+
+/-- [Neumaier, Theorem 3.6.7], (5) there, for `b = (1, 1, 1) ≥ 0`: the hull of `Σ(ipM, b)` is
+`[sup ipM⁻¹ b, inf ipM⁻¹ b] = [(2, 2, 2), (8, 8, 8)]`. -/
+example : IsLeast (solutionSet ipM fun _ ↦ .pure 1) ![2, 2, 2] ∧
+    IsGreatest (solutionSet ipM fun _ ↦ .pure 1) ![8, 8, 8] := by
+  have h := ipM_isInversePositive.isLeast_isGreatest_of_nonneg (b := fun _ ↦ .pure 1)
+    fun _ ↦ by norm_num
+  have hL : ipM.map (·.fst) = ipL := Matrix.ext fun _ _ ↦ rfl
+  have hU : ipM.map (·.snd) = ipU := Matrix.ext fun _ _ ↦ rfl
+  rw [hL, hU, Matrix.inv_eq_left_inv ipL_mul, Matrix.inv_eq_left_inv ipU_mul] at h
+  convert h using 2 <;> ext i <;> fin_cases i <;>
+    norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+/-- [Neumaier, Theorem 3.7.5 (ii)] (⇐) on [Neumaier, Example 3.4.1]: `⟨M̌⟩ = 3 I` and
+`⟨M̌⟩⁻¹ rad M (1, 1) = (2/3, 2/3) < (1, 1)`. -/
+example : IsHMatrix ilsH := by
+  have hc : comparison ((ilsH.map mid).map .pure) = !![3, 0; 0, 3] := by
+    ext i k
+    fin_cases i <;> fin_cases k <;> norm_num [comparison, ilsH, IntervalArith.mid]
+  have hinv : (!![3, 0; 0, 3] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ = !![1 / 3, 0; 0, 1 / 3] :=
+    Matrix.inv_eq_left_inv (by
+      ext i k
+      fin_cases i <;> fin_cases k <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two])
+  refine isHMatrix_iff_mid.2 ⟨⟨fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ ?_⟩, fun _ ↦ 1,
+    fun _ ↦ one_pos, fun i ↦ ?_⟩
+  · rw [hc]
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · rw [hc, hinv]
+    fin_cases i <;> norm_num [ilsH, IntervalArith.rad, Matrix.mulVec, dotProduct,
+      Fin.sum_univ_two, Matrix.mul_apply]
+
+/-- [Neumaier, Proposition 3.6.3 (iii)]: `2 I - (0, 1; 1, 0)` is an M-matrix, since
+`(2 I)⁻¹ (0, 1; 1, 0) (1, 1) = (1/2, 1/2) < (1, 1)`. -/
+example :
+    ConvexAnalysis.IsMMatrix ((!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ) - !![0, 1; 1, 0]) := by
+  have h2 : ConvexAnalysis.IsMMatrix (!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ) := by
+    refine ⟨fun i k hik ↦ ?_, fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ ?_⟩
+    · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num
+    · fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  have hinv : (!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ = !![1 / 2, 0; 0, 1 / 2] :=
+    Matrix.inv_eq_left_inv (by
+      ext i k
+      fin_cases i <;> fin_cases k <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two])
+  refine (h2.sub_iff fun i k ↦ ?_).2 ⟨fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ ?_⟩
+  · fin_cases i <;> fin_cases k <;> norm_num
+  · rw [hinv]
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.mul_apply]
+
+/-- The lower triangular interval matrix `([1, 2], 0; [-5, 5], [-3, -1])`. -/
+def ilsLT : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![⟨(1, 2), by norm_num⟩, 0; ⟨(-5, 5), by norm_num⟩, ⟨(-3, -1), by norm_num⟩]
+
+/-- [Neumaier, Corollary 3.7.4]: `ilsLT` is regular (every member has determinant
+`A₀₀ A₁₁ ≠ 0`), hence an H-matrix. -/
+example : IsHMatrix ilsLT := by
+  have hlt : ilsLT.IsLowerTriangular := by
+    intro i k hik
+    fin_cases i <;> fin_cases k <;> first | rfl | exact absurd hik (by decide)
+  refine IntervalArith.IsRegular.isHMatrix_of_isLowerTriangular ?_ hlt
+  refine isRegular_iff_forall_isUnit.2 fun A hA ↦ ?_
+  have h00 : (1 : ℝ) ≤ A 0 0 := (hA 0 0).1
+  have h01 : A 0 1 = 0 := le_antisymm (hA 0 1).2 (hA 0 1).1
+  have h11 : A 1 1 ≤ -1 := (hA 1 1).2
+  rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_two, h01, zero_mul, sub_zero]
+  exact isUnit_iff_ne_zero.2 (mul_neg_of_pos_of_neg (by linarith) (by linarith)).ne
 
 end IntervalLinearSystems
 

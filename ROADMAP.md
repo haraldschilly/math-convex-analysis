@@ -3115,51 +3115,73 @@ Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,
   Chapters 3, 4)
   - U1 done in `IntervalLinearSystems.lean` and `MMatrices.lean` ([Neumaier, Chapter 3]). Interval matrices are
-    `Matrix m n (NonemptyInterval ℝ)` (definitionally the functions of `HansenSengupta.lean`) with the set
-    `matrixBox M`, entrywise `mid`, `rad`, `mag`; matrix inequalities as `∀ i k`, vectors with the `Pi` order and
-    `|·|`, `u > 0` as `∀ i, 0 < u i`. Section 3.1 as far as used: `mulVec` (interval matrix times interval vector),
-    `matMul`, inclusion and monotonicity, exactness for real vectors (`box_mulVec_pure`: the box of `M x` is
-    `{A x | A ∈ M}`; `mid_mulVec_pure`, `rad_mulVec_pure`, Proposition 3.1.12), midpoint/radius calculus, and
-    `mid`/`rad` of products with thin matrices (for preconditioning in U2). Section 3.4: `solutionSet M b` for
-    rectangular `M`, Beeck 3.4.3 (`mem_solutionSet_iff_inter_nonempty`, `mem_solutionSet_iff_zero_mem`),
-    Oettli–Prager 3.4.4 (`mem_solutionSet_iff_abs_sub_le`), closedness, the polyhedron in each closed orthant
+    `Matrix m n (NonemptyInterval ℝ)` (definitionally the functions of `HansenSengupta.lean`) with the set `matrixBox
+    M`, entrywise `mid`, `rad`, `mag`; matrix inequalities as `∀ i k`, vectors with the `Pi` order and `|·|`, `u > 0`
+    as `∀ i, 0 < u i`. Section 3.1 as far as used: `mulVec` (interval matrix times interval vector), `matMul`,
+    inclusion and monotonicity, exactness for real vectors (`box_mulVec_pure`: the box of `M x` is `{A x | A ∈ M}`;
+    `mid_mulVec_pure`, `rad_mulVec_pure`, Proposition 3.1.12), midpoint/radius calculus, and `mid`/`rad` of products
+    with thin matrices (for preconditioning in U2). Section 3.4: `solutionSet M b` for rectangular `M`, Beeck 3.4.3
+    (`mem_solutionSet_iff_inter_nonempty`, `mem_solutionSet_iff_zero_mem`), Oettli–Prager 3.4.4
+    (`mem_solutionSet_iff_abs_sub_le`), closedness, the polyhedron in each closed orthant
     (`solutionSet_inter_orthant`, `convex_solutionSet_inter_orthant`; not stated by Neumaier, a corollary of
     Oettli–Prager), the butterfly of Example 3.4.1 (`solutionSet_butterfly`, `not_convex_solutionSet_butterfly`),
-    `IsRegular` with Corollary 3.4.5 (`isRegular_iff_zero_mem_mulVec`, `isRegular_iff_abs_mulVec_le`), compactness
-    of the solution set of a regular (also rectangular) `M`, `boxHull` and `hull M b h` (= `Mᴴ b`) with attained
+    `IsRegular` with Corollary 3.4.5 (`isRegular_iff_zero_mem_mulVec`, `isRegular_iff_abs_mulVec_le`), compactness of
+    the solution set of a regular (also rectangular) `M`, `boxHull` and `hull M b h` (= `Mᴴ b`) with attained
     endpoints, minimality and monotonicity (`hull_mono`). Section 3.6: real Z- and M-matrices (`IsZMatrix`,
-    `IsMMatrix`: `A u > 0` for some `u > 0`), the minimum principle, Proposition 3.6.3 (i), (ii) and (iii) in `u`-form
-    (`IsMMatrix.sub_iff`), Corollary 3.6.4 (`IsZMatrix.isMMatrix_iff_inv_nonneg`, `isMMatrix_iff_forall_eq_zero`,
-    (iii) ⇒ (i) by a theorem of the alternative `exists_nonneg_vecMul_pos` and a perturbation lemma instead of
-    Perron–Frobenius), interval M-matrices (`IntervalArith.IsMMatrix` by endpoints, equivalent to Neumaier's
-    definition and to all members being M-matrices; Theorem 3.6.5 with `(sup M)⁻¹ ≤ A⁻¹ ≤ (inf M)⁻¹`), inverse
-    positive matrices with Kuttler's 3.6.6 (`isInversePositive_iff`), Theorem 3.6.7 (`signMatrix M x` = `A(x)`;
-    existence of the least and greatest solutions by the sign-pattern iteration, `exists_isLeast`,
+    `IsMMatrix`: `A u > 0` for some `u > 0`), the minimum principle, Proposition 3.6.3 (i), (ii) and (iii) in
+    `u`-form (`IsMMatrix.sub_iff`), Corollary 3.6.4 (`IsZMatrix.isMMatrix_iff_inv_nonneg`,
+    `isMMatrix_iff_forall_eq_zero`, (iii) ⇒ (i) by a theorem of the alternative `exists_nonneg_vecMul_pos` and a
+    perturbation lemma instead of Perron–Frobenius), interval M-matrices (`IntervalArith.IsMMatrix` by endpoints,
+    equivalent to Neumaier's definition and to all members being M-matrices; Theorem 3.6.5 with `(sup M)⁻¹ ≤ A⁻¹ ≤
+    (inf M)⁻¹`), inverse positive matrices with Kuttler's 3.6.6 (`isInversePositive_iff`), Theorem 3.6.7 (`signMatrix
+    M x` = `A(x)`; existence of the least and greatest solutions by the sign-pattern iteration, `exists_isLeast`,
     `exists_isGreatest`, `fst_hull`, `snd_hull`, and the cases (5) for `b ≥ 0`, `0 ∈ b`, `b ≤ 0`). Section 3.7:
-    `comparison M` (`⟨M⟩`), Proposition 3.7.1 (1), (2) with the exact equality condition (`comparison_eq_iff`), (5) for
-    `B = I`, (6) for vectors, (7); `IsHMatrix` (`⟨M⟩ u > 0`), `IsStrictlyDiagDominant`, `scaledNorm`,
-    `matrixScaledNorm`, Proposition 3.7.2, Proposition 3.7.3 (both equivalences), Corollary 3.7.4 (lower and upper
-    triangular, via a well-founded nonzero pattern), Theorem 3.7.5 ((i), (ii) in `u`-form with (14), (iii):
-    `IsHMatrix.isRegular`, `IsHMatrix.abs_inv_le` and the vector form `abs_le_inv_mulVec`, equality for M-matrices),
-    Theorem 3.7.7 (17), (18), the Krawczyk inverse 3.7.8 (`krawczykInverse`,
-    `IsHMatrix.solutionSet_subset_box_krawczykInverse`), and `IsHMatrix.isUnit_of_map_pure` (real H-matrices are
-    invertible, extending Mathlib's Levy–Desplanques theorem). Spectral-radius conditions `ρ(P) < 1` are stated as
-    `P u < u` for some `u > 0` throughout (Perron–Frobenius is not in Mathlib). Left out: sublinear mappings
-    (Section 3.5; U2 can state its results for the concrete maps hull, Krawczyk inverse and Gauss inverse), the
-    distance `q` and Schröder's theorem (Section 3.3, for U2 if needed), least squares (3.4.1a), (3.4.5a), Examples
-    3.4.6 and 3.7.6, Proposition 3.6.8, Proposition 3.7.1 (3), (4) for general `B`, sublinearity of the Krawczyk
-    inverse, the connection to `HansenSengupta.lean` (item 6 of the brief), Example 3.6.2 for general `n` (checked
-    for `n = 3`). Findings (in `FINDINGS.md`): Proposition 3.1.11 (31) "iff" is false (`comparison_eq_iff`, the
-    correct condition is `rad Mᵢᵢ ≤ |M̌ᵢᵢ|`); the vector `A u` of Example 3.6.2 is wrong in its last entry
-    (`tridiagonal_mulVec_three`); the matrix of Example 3.4.1 is called an M-matrix on p. 111 but is only an
-    H-matrix (`not_isMMatrix_butterfly`). Theorem 3.7.8 has the interval `b` (not its midpoint) as first summand.
-    Mathlib (master, 2026-12-04) has no M-, H-, comparison, inverse positive or interval matrices and no open pull
-    request on them (searched for M-matrix, H-matrix, comparison matrix, diagonally dominant, inverse positive,
-    Oettli, Prager, interval matrix, spectral radius matrix, Levy-Desplanques); Perron–Frobenius is in the open PRs
-    #39914, #39919, #39920, #39921, #39922, #39925; Levy–Desplanques is `Matrix.det_ne_zero_of_sum_row_lt_diag`.
-    optlib and ReasBook have nothing on the topic. Witnesses in `verify/NonVacuity.lean` on Examples 3.4.1 and 3.4.2
-    (Oettli–Prager, interval M-matrix with inverse bounds and hull, H-matrix not M-matrix, Krawczyk inverse), a
-    regular thin matrix that is not an H-matrix, Proposition 3.7.2, and Example 3.6.2 for `n = 3`.
+    `comparison M` (`⟨M⟩`), Proposition 3.7.1 (1), (2) with the exact equality condition (`comparison_eq_iff`), (5)
+    with `A = I`, `B = M` (`one_sub_mag_le_comparison`), (6) for vectors (`comparison_mulVec_abs_le`, stronger), (7);
+    `IsHMatrix` (`⟨M⟩ u > 0`), `IsStrictlyDiagDominant`, `scaledNorm`, `matrixScaledNorm`, Proposition 3.7.2,
+    Proposition 3.7.3 (both equivalences), Corollary 3.7.4 (lower and upper triangular, via a well-founded nonzero
+    pattern), Theorem 3.7.5 ((i), (ii) in `u`-form with (14), (iii): `IsHMatrix.isRegular`, `IsHMatrix.abs_inv_le`
+    and the vector form `abs_le_inv_mulVec`, equality for M-matrices), Theorem 3.7.7 (17), (18), the Krawczyk inverse
+    3.7.8 (`krawczykInverse`, `IsHMatrix.solutionSet_subset_box_krawczykInverse`), and `IsHMatrix.isUnit_of_map_pure`
+    (real H-matrices are invertible, extending Mathlib's Levy–Desplanques theorem). Spectral-radius conditions `ρ(P)
+    < 1` are stated as `P u < u` for some `u > 0` throughout (Perron–Frobenius is not in Mathlib). Left out:
+    sublinear mappings (Section 3.5; U2 can state its results for the concrete maps hull, Krawczyk inverse and Gauss
+    inverse), the distance `q` and Schröder's theorem (Section 3.3, for U2 if needed), least squares (3.4.1a),
+    (3.4.5a), Examples 3.4.6 and 3.7.6, Theorem 3.6.8, Proposition 3.7.1 (3), (4) for general `B`, sublinearity of
+    the Krawczyk inverse, the connection to `HansenSengupta.lean` (item 6 of the brief), Example 3.6.2 for general
+    `n` (checked for `n = 3`), subdistributivity and associativity of `matMul` (U2 if needed). API for U2:
+    `IntervalArith.IsRegular` is protected (the root namespace has Mathlib's `IsRegular`; DESIGN §5), preconditioning
+    (`mid_mulVec_map_pure`, `rad_mulVec_map_pure`, `solutionSet_subset_solutionSet_matMul`,
+    `IsRegular.of_matMul_map_pure`), `matMul_mono`, simp lemmas for thin matrices (`map_mid_map_pure`, ...),
+    `IsMMatrix.transpose`, `IsMMatrix.submatrix`, `comparison_transpose`, `comparison_submatrix`,
+    `IsHMatrix.transpose`, `IsHMatrix.submatrix`, `IsHMatrix.hull_le_krawczykInverse`. Findings (in `FINDINGS.md`,
+    under gaps and slips; the statements stand under natural readings): Proposition 3.1.11 (31) needs the open
+    interior `(inf, sup)` of `Mᵢᵢ`, as in the scalar rule Proposition 1.6.2 (10), where "int" seems dropped
+    (`comparison_eq_iff`; counterexample `[0, 2]` in `comparison_eq_mid_sub_rad_zero_two`); the vector `A u` of
+    Example 3.6.2 is wrong in its last entry for `n ≥ 2`, the conclusion stands (`tridiagonal_mulVec_three`);
+    "M-matrix" after (9) in Section 3.7 is a misprint for "H-matrix" (`not_isMMatrix_butterfly`). Note for U2: the
+    `u`-form of Theorem 4.1.1 (iv) follows from `isMMatrix_one_sub_iff` and `IsZMatrix.isMMatrix_iff_forall_eq_zero`
+    without Perron–Frobenius; Mathlib PR #43691 (Gaussian elimination) is worth a look. Mathlib (master, 2026-12-04)
+    has no M-, H-, comparison, inverse positive or interval matrices and no open pull request on them (searched for
+    M-matrix, H-matrix, comparison matrix, diagonally dominant, inverse positive, Oettli, Prager, interval matrix,
+    spectral radius matrix, Levy-Desplanques); Perron–Frobenius is in the open PRs #39914, #39919, #39920, #39921,
+    #39922, #39923, #39925; Levy–Desplanques is `Matrix.det_ne_zero_of_sum_row_lt_diag`. optlib and ReasBook have
+    nothing on the topic. Witnesses in `verify/NonVacuity.lean` on Examples 3.4.1 and 3.4.2 (Oettli–Prager, interval
+    M-matrix with inverse bounds and hull, H-matrix not M-matrix, Krawczyk inverse), a regular thin matrix that is
+    not an H-matrix, Proposition 3.7.2, Example 3.6.2 for `n = 3`, the hull endpoints of Example 3.4.2, an inverse
+    positive matrix that is not a Z-matrix (Kuttler, Theorem 3.6.7 (5)), `isHMatrix_iff_mid`, `IsMMatrix.sub_iff`,
+    and Corollary 3.7.4 on a lower triangular interval matrix. Review (Claude) and review (Gemini), acted on in one
+    fix round: no wrong Lean statement. Acted on: the three findings recalibrated as slips with charitable readings;
+    citations (3.7.1 (5) with `A = I`, `B = M`; Section 3.1 (16); Theorem 3.6.8; Section 3.2 (1), (2) for the scaled
+    norms; Proposition 1.6.2 (9), (10) for the midpoint-radius identities; 3.1.4 (10) for `box_mulVec_pure`); the
+    non-vacuity witnesses above; the API for U2 above; `exists_nonneg_vecMul_pos` derived from Farkas
+    (`exists_nonneg_mulVec_le_iff`); the StdSimplex import dropped; `map_pure_one` through `Matrix.map_one`;
+    docstring fixes; the Krawczyk remark (first summand `b`, not its midpoint) moved to the implementation notes.
+    Declined: a junk-value `hull` without the regularity argument (the argument keeps the hull honest); linking
+    `mid`/`rad` to `Ball.ofInterval` (no use yet); replacing `mul_apply_mem_sum_mul_pure` and
+    `mulVec_apply_mem_sum_mul_pure` of `HansenSengupta.lean` (docking pass); norm axioms and submultiplicativity for
+    `scaledNorm`, `hull_neg`, `hull_add_le`, subdistributivity and associativity (U2 if needed); `IsUnit.det` helpers
+    (each use is one rewrite).
 - [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
 

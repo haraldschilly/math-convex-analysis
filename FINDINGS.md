@@ -130,23 +130,6 @@ numbers refer to the editions in `docs/references.bib`.
   [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier),
   [`inter_subset_closure_inter_interior`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.inter_subset_closure_inter_interior).
 
-- **Neumaier 1990, Proposition 3.1.11**, (31) there: for an interval matrix `A`, `⟨A⟩ ≥ ⟨Ǎ⟩ - rad A` "with
-  equality iff `0 ∉ A_ii`" for all `i`. The "only if" fails: for the `1 × 1` matrix `A = ([0, 2])`, both sides are
-  `0`. Equality holds iff `rad A_ii ≤ |Ǎ_ii|` for all `i`, that is, iff no diagonal entry contains `0` in its
-  interior. Proposition 3.7.1 (2) repeats the statement with "if" only, which is correct.
-  Lean: [`comparison_eq_iff`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.comparison_eq_iff).
-- **Neumaier 1990, Example 3.6.2**: for the tridiagonal matrix `A = tridiag(-1, 2, -1)` and
-  `u_i = (i + 1)(n + 1 - i)`, the book states `A u = (n + 3, 2, …, 2, n + 3)`; the last entry is `2`
-  (`n = 3`: `A u = (6, 2, 2)`). The vector `u_i = i (n + 1 - i) + n + 1` gives the stated `A u`. The conclusion,
-  that `A` is an M-matrix, is unaffected.
-  Lean: [`tridiagonal_mulVec_three`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.tridiagonal_mulVec_three).
-- **Neumaier 1990, Section 3.7**, after (9): "the matrix in Example 3.4.1 is diagonally dominant, and hence an
-  M-matrix". Its off-diagonal entries are `[-1, 1]`, so it is not an M-matrix; it is a strictly diagonally dominant
-  H-matrix.
-  Lean: [`not_isMMatrix_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.not_isMMatrix_butterfly),
-  [`isStrictlyDiagDominant_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly).
-
-
 ## Gaps and slips in proofs
 
 - **Nesterov, Theorem 1.1.2** (complexity of global optimization on a box): two repairable gaps in the textbook proof
@@ -304,6 +287,25 @@ numbers refer to the editions in `docs/references.bib`.
   outer iterates.
   Lean: [`exists_basicIP_mapClusterPt_notMem_feasibleSet`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet),
   [`basicIP_exists_isKKTPoint`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.basicIP_exists_isKKTPoint).
+- **Neumaier, Proposition 3.1.11**, (31) there: for an interval matrix `A`, `⟨A⟩ ≥ ⟨Ǎ⟩ - rad A` "with equality
+  iff `0 ∉ A_ii`" for all `i`. Read literally, the "only if" fails: for the `1 × 1` matrix `A = ([0, 2])` both sides
+  are `0`. Presumably an `int` was dropped: the proof says "apply the corresponding rules for the scalar case", and
+  the scalar rule (Proposition 1.6.2 (10)) reads "with equality iff `0 ∉ int(a)`", with the open interior
+  `int(a) = (inf a, sup a)`. With it the statement is correct: equality holds iff `rad A_ii ≤ |Ǎ_ii|` for all `i`.
+  (Neumaier's interior of an interval matrix, p. 78, keeps thin entries, so the scalar `int` is the one meant.)
+  Proposition 3.7.1 (2) restates the matrix rule with "if" only, which is correct.
+  Lean: [`comparison_eq_mid_sub_rad_zero_two`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.comparison_eq_mid_sub_rad_zero_two),
+  [`comparison_eq_iff`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.comparison_eq_iff).
+- **Neumaier, Example 3.6.2**: errors in the worked numbers of an example whose conclusion stands. For the tridiagonal
+  matrix `A = tridiag(-1, 2, -1)` and `u_i = (i + 1)(n + 1 - i)`, the book states `A u = (n + 3, 2, …, 2, n + 3)`;
+  for `n ≥ 2` the last entry is `2` (`n = 3`: `A u = (6, 2, 2)`). The vector `u_i = i (n + 1 - i) + n + 1` gives the
+  stated `A u`. Either vector shows that `A` is an M-matrix.
+  Lean: [`tridiagonal_mulVec_three`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.tridiagonal_mulVec_three).
+- **Neumaier, Section 3.7**, after (9): "the matrix in Example 3.4.1 is diagonally dominant, and hence an M-matrix".
+  Its off-diagonal entries are `[-1, 1]`, so it is not an M-matrix; "H-matrix" is evidently meant (a misprint), as
+  the next paragraph says "strictly diagonally dominant, and hence an H-matrix".
+  Lean: [`not_isMMatrix_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.not_isMMatrix_butterfly),
+  [`isStrictlyDiagDominant_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly).
 
 ## Weaker hypotheses than in the source
 

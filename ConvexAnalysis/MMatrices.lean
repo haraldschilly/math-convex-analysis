@@ -6,8 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.IntervalLinearSystems
-public import Mathlib.Analysis.Convex.StdSimplex
-public import Mathlib.Analysis.LocallyConvex.Separation
+public import ConvexAnalysis.LinearProgramming
 public import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
@@ -89,8 +88,9 @@ interval matrices, solution sets and hulls are those of `ConvexAnalysis.Interval
   `ConvexAnalysis.IntervalArith.IsHMatrix.abs_le_scaledNorm_smul_of_mem_solutionSet`,
   `ConvexAnalysis.IntervalArith.IsHMatrix.abs_inv_le_div`: bounds for the hull and the inverse
   ([Neumaier, Theorem 3.7.7][Neumaier1990]).
-* `ConvexAnalysis.IntervalArith.IsHMatrix.solutionSet_subset_box_krawczykInverse`: the Krawczyk
-  inverse encloses the solution set ([Neumaier, Theorem 3.7.8][Neumaier1990]).
+* `ConvexAnalysis.IntervalArith.IsHMatrix.solutionSet_subset_box_krawczykInverse`,
+  `ConvexAnalysis.IntervalArith.IsHMatrix.hull_le_krawczykInverse`: the Krawczyk inverse encloses
+  the solution set and its hull ([Neumaier, Theorem 3.7.8][Neumaier1990]).
 
 ## Implementation notes
 
@@ -99,36 +99,45 @@ interval matrices, solution sets and hulls are those of `ConvexAnalysis.Interval
   (iii) ⇒ (i), 3.7.3 (iii) ⇒ (i) and 3.7.5 (ii). Here, a condition `ρ(P) < 1` for a nonnegative
   `P` is replaced by its scaled form `P u < u` for some `u > 0`, which is equivalent by
   [Neumaier, Corollary 3.2.3][Neumaier1990]. Corollary 3.6.4 (iii) ⇒ (i) is proved instead with a
-  theorem of the alternative (`ConvexAnalysis.exists_nonneg_vecMul_pos`, from the separation of a
-  compact simplex from a closed cone) and the perturbation lemma
+  theorem of the alternative (`ConvexAnalysis.exists_nonneg_vecMul_pos`, from Farkas' lemma
+  `ConvexAnalysis.exists_nonneg_mulVec_le_iff`) and the perturbation lemma
   `ConvexAnalysis.IsZMatrix.isMMatrix_of_nonneg`; 3.7.3 (iii) ⇒ (i) then follows.
 * The comparison matrix and H-matrices are defined once, for interval matrices; a real matrix `A`
   enters as `A.map .pure` (`ConvexAnalysis.IntervalArith.comparison_map_pure`). Real M-matrices
   are a separate notion, `ConvexAnalysis.IsMMatrix`, linked by
   `ConvexAnalysis.IntervalArith.isMMatrix_map_pure_iff`.
 * Neumaier's matrix `|I - M|` is written `(M - 1).map mag` (the two agree), and the scaled norm
-  of a matrix is `‖|M| u‖ᵤ`, the operator norm of `‖·‖ᵤ` for thin `M`.
-* The sublinearity of the Krawczyk inverse and Proposition 3.6.8 (the hull inverse of an inverse
+  of a matrix is `‖|M| u‖ᵤ`, the operator norm of `‖·‖ᵤ` for thin `M`. The Krawczyk inverse of
+  Theorem 3.7.8 has the interval vector `b` itself as its first summand, as in Neumaier.
+* For Gaussian elimination, principal submatrices and transposes of M- and H-matrices are again
+  M- and H-matrices (`ConvexAnalysis.IsMMatrix.submatrix`,
+  `ConvexAnalysis.IntervalArith.IsHMatrix.submatrix`, `ConvexAnalysis.IsMMatrix.transpose`,
+  `ConvexAnalysis.IntervalArith.IsHMatrix.transpose`).
+* The sublinearity of the Krawczyk inverse and Theorem 3.6.8 (the hull inverse of an inverse
   positive matrix is regular) are not formalized; nor are Proposition 3.7.1 (3), (4) (with the
   distance `q` and a general `B`) and Example 3.7.6.
-* **Remarks on the text.** (1) In [Neumaier, Example 3.6.2][Neumaier1990] the tridiagonal matrix
-  `A = tridiag(-1, 2, -1)` and `uᵢ = (i + 1)(n + 1 - i)` give `A u = (n + 3, 2, …, 2, 2)`, not
-  `(n + 3, 2, …, 2, n + 3)` as stated; `uᵢ = i (n + 1 - i) + n + 1` gives the stated vector. The
-  conclusion (`A` is an M-matrix) is unaffected (`ConvexAnalysis.tridiagonal_mulVec_three` for
-  `n = 3`).
-  (2) [Neumaier, Proposition 3.1.11][Neumaier1990], (31) there, claims equality in
-  `⟨M⟩ ≥ ⟨M̌⟩ - rad M` iff `0 ∉ Mᵢᵢ` for all `i`; the "only if" fails for `M = ([0, 2])`. The
-  correct condition is `rad Mᵢᵢ ≤ |M̌ᵢᵢ|` (`ConvexAnalysis.IntervalArith.comparison_eq_iff`);
-  Proposition 3.7.1 (2) states only "if" and is correct. (3) [Neumaier, Section 3.7][Neumaier1990],
-  after (9), calls the matrix of Example 3.4.1 "diagonally dominant, and hence an M-matrix"; its
-  off-diagonal entries are `[-1, 1]`, so it is a strictly diagonally dominant H-matrix but not an
-  M-matrix (`ConvexAnalysis.IntervalArith.not_isMMatrix_butterfly`). (4) Theorem 3.7.8 has the
-  interval vector `b` itself, not its midpoint, as the first summand of the Krawczyk inverse.
+* **Remarks on the text.** (1) In [Neumaier, Example 3.6.2][Neumaier1990] the worked numbers are
+  off: the tridiagonal matrix `A = tridiag(-1, 2, -1)` and `uᵢ = (i + 1)(n + 1 - i)` give
+  `A u = (n + 3, 2, …, 2, 2)` for `n ≥ 2`, not `(n + 3, 2, …, 2, n + 3)` as stated;
+  `uᵢ = i (n + 1 - i) + n + 1` gives the stated vector. The conclusion (`A` is an M-matrix) stands
+  (`ConvexAnalysis.tridiagonal_mulVec_three` for `n = 3`).
+  (2) [Neumaier, Proposition 3.1.11][Neumaier1990], (31) there, read literally, claims equality in
+  `⟨M⟩ ≥ ⟨M̌⟩ - rad M` iff `0 ∉ Mᵢᵢ` for all `i`; the "only if" fails for `M = ([0, 2])`
+  (`ConvexAnalysis.IntervalArith.comparison_eq_mid_sub_rad_zero_two`). The proof refers to the
+  scalar rule [Neumaier, Proposition 1.6.2][Neumaier1990], (10) there, which has "iff
+  `0 ∉ int(a)`" with the open interior `(inf a, sup a)`; with this `int` the statement is correct
+  (`ConvexAnalysis.IntervalArith.comparison_eq_iff`: `rad Mᵢᵢ ≤ |M̌ᵢᵢ|`), and Proposition
+  3.7.1 (2) restates it with "if" only.
+  (3) [Neumaier, Section 3.7][Neumaier1990], after (9), calls the matrix of Example 3.4.1
+  "diagonally dominant, and hence an M-matrix"; its off-diagonal entries are `[-1, 1]`, so this is
+  evidently a misprint for "H-matrix", as the next paragraph has it
+  (`ConvexAnalysis.IntervalArith.not_isMMatrix_butterfly`,
+  `ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly`).
 * Mathlib search (December 2026): Mathlib has no M-matrices, H-matrices, comparison matrices,
   inverse positive matrices or interval matrices, and no open pull request on them (search terms
   "M-matrix", "H-matrix", "comparison matrix", "inverse positive", "diagonally dominant",
   "spectral radius matrix", "Levy-Desplanques"). The Perron–Frobenius theorem is the subject of
-  the open pull requests #39914, #39919, #39920, #39921, #39922 and #39925. Mathlib has the
+  the open pull requests #39914, #39919, #39920, #39921, #39922, #39923 and #39925. Mathlib has the
   Levy–Desplanques theorem `Matrix.det_ne_zero_of_sum_row_lt_diag`, which
   `ConvexAnalysis.IntervalArith.IsHMatrix.isUnit_of_map_pure` extends from strictly diagonally
   dominant matrices to real H-matrices. optlib and ReasBook have nothing on the topic.
@@ -319,8 +328,8 @@ theorem IsMMatrix.inv_nonneg (h : IsMMatrix A) (i k : n) : 0 ≤ A⁻¹ i k := b
     by_cases hj : j = k <;> simp [hj]
   simpa [mulVec_single_one] using h.nonneg_of_mulVec_nonneg hx i
 
-/-- **An M-matrix maps no positive vector to a vector with a nonpositive entry under its
-inverse** ([Neumaier, Proposition 3.6.3 (ii)][Neumaier1990]): `x > 0` implies `A⁻¹ x > 0`. -/
+/-- **The inverse of an M-matrix maps positive vectors to positive vectors**
+([Neumaier, Proposition 3.6.3 (ii)][Neumaier1990]): `x > 0` implies `A⁻¹ x > 0`. -/
 theorem IsMMatrix.inv_mulVec_pos (h : IsMMatrix A) (hx : ∀ i, 0 < x i) (i : n) :
     0 < (A⁻¹ *ᵥ x) i :=
   pos_mulVec_of_isUnit_of_nonneg (isUnit_nonsing_inv_iff.2 h.isUnit) h.inv_nonneg hx i
@@ -328,8 +337,7 @@ theorem IsMMatrix.inv_mulVec_pos (h : IsMMatrix A) (hx : ∀ i, 0 < x i) (i : n)
 /-- **Perturbation of an M-matrix** ([Neumaier, Proposition 3.6.3 (iii)][Neumaier1990]): for an
 M-matrix `A` and a nonnegative `B`, the matrix `A - B` is an M-matrix iff `A⁻¹ B u < u` for some
 `u > 0`. Neumaier states the right side as `ρ(A⁻¹ B) < 1`; for the nonnegative matrix `A⁻¹ B` the
-two
-are equivalent by Perron–Frobenius ([Neumaier, Corollary 3.2.3][Neumaier1990], (5) there), which
+two are equivalent by Perron–Frobenius ([Neumaier, Corollary 3.2.3][Neumaier1990], (5) there), which
 is not in Mathlib, so the scaled form is the statement here. -/
 theorem IsMMatrix.sub_iff (h : IsMMatrix A) (hB : ∀ i k, 0 ≤ B i k) :
     IsMMatrix (A - B) ↔ ∃ u : n → ℝ, (∀ i, 0 < u i) ∧ ∀ i, ((A⁻¹ * B) *ᵥ u) i < u i := by
@@ -371,61 +379,23 @@ theorem isMMatrix_one_sub_iff (hP : ∀ i k, 0 ≤ P i k) :
     · simpa [Matrix.one_apply_ne hik] using hP i k
     · simpa [sub_mulVec] using hPu i
 
+omit [DecidableEq n] in
 /-- **A theorem of the alternative**: if `A u ≤ 0` with `u ≥ 0` only for `u = 0`, then `yᵀ A > 0`
-for some `y ≥ 0`. By Hahn–Banach, the compact convex image of the standard simplex under `A` is
-separated from the closed convex cone of nonpositive vectors. -/
-theorem exists_nonneg_vecMul_pos [Fintype m] [DecidableEq m] {A : Matrix m n ℝ}
+for some `y ≥ 0`. This is Farkas' lemma `ConvexAnalysis.exists_nonneg_mulVec_le_iff` for `-Aᵀ`
+and the right-hand side `-e`. -/
+theorem exists_nonneg_vecMul_pos [Fintype m] {A : Matrix m n ℝ}
     (h : ∀ u : n → ℝ, 0 ≤ u → A *ᵥ u ≤ 0 → u = 0) :
     ∃ y : m → ℝ, 0 ≤ y ∧ ∀ k, 0 < (y ᵥ* A) k := by
-  set K : Set (n → ℝ) := {u | 0 ≤ u ∧ ∑ i, u i = 1}
-  have hK : Convex ℝ K := by
-    rintro u ⟨hu0, hu1⟩ v ⟨hv0, hv1⟩ a b ha hb hab
-    refine ⟨add_nonneg (smul_nonneg ha hu0) (smul_nonneg hb hv0), ?_⟩
-    simp [Finset.sum_add_distrib, ← Finset.mul_sum, hu1, hv1, hab]
-  have hKc : IsCompact K := by
-    refine (isCompact_Icc (a := (0 : n → ℝ)) (b := 1)).of_isClosed_subset ?_ ?_
-    · exact (isClosed_le continuous_const continuous_id).inter
-        (isClosed_eq (continuous_finsetSum _ fun i _ ↦ continuous_apply i) continuous_const)
-    · rintro u ⟨hu0, hu1⟩
-      refine ⟨hu0, fun i ↦ ?_⟩
-      rw [Pi.one_apply, ← hu1]
-      exact Finset.single_le_sum (f := u) (fun j _ ↦ hu0 j) (Finset.mem_univ i)
-  set s : Set (m → ℝ) := Matrix.mulVecLin A '' K
-  have hs : Convex ℝ s := hK.linear_image _
-  have hsc : IsCompact s := hKc.image (Matrix.mulVecLin A).continuous_of_finiteDimensional
-  have hdis : Disjoint s (Iic 0) := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨u, hu, rfl⟩ hAu
-    have := h u hu.1 hAu
-    have h1 := hu.2
-    simp [this] at h1
-  obtain ⟨f, a, c, hfa, hac, hfc⟩ :=
-    geometric_hahn_banach_compact_closed hs hsc (convex_Iic 0) isClosed_Iic hdis
-  have hc0 : c < 0 := by simpa using hfc 0 (mem_Iic.2 le_rfl)
-  have hfnn : ∀ w : m → ℝ, w ≤ 0 → 0 ≤ f w := by
-    intro w hw
-    by_contra hneg
-    rw [not_le] at hneg
-    have := hfc ((c / f w) • w) (smul_nonpos_of_nonneg_of_nonpos
-      (div_nonneg_of_nonpos hc0.le hneg.le) hw)
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hneg.ne] at this
-    exact lt_irrefl _ this
-  refine ⟨fun i ↦ -f (Pi.single i 1), fun i ↦ ?_, fun k ↦ ?_⟩
-  · have := hfnn (-Pi.single i 1) (by
-      intro j
-      by_cases hj : j = i <;> simp [hj])
-    simpa using this
-  · have hk : Pi.single k (1 : ℝ) ∈ K := ⟨fun j ↦ by
-      by_cases hj : j = k <;> simp [hj], by simp⟩
-    have := hfa _ ⟨_, hk, rfl⟩
-    rw [IntervalArith.apply_eq_sum] at this
-    have hyA : (fun i ↦ -f (Pi.single i 1)) ᵥ* A ⬝ᵥ Pi.single k 1 =
-        -∑ i, (A *ᵥ Pi.single k 1) i * f (Pi.single i 1) := by
-      rw [← dotProduct_mulVec, dotProduct, ← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [dotProduct_single_one] at hyA
-    simp only [Matrix.mulVecLin_apply] at this
-    linarith
+  obtain ⟨y, hy, hAy⟩ := (exists_nonneg_mulVec_le_iff (-Aᵀ) fun _ ↦ (-1 : ℝ)).2 fun u hu hAu ↦ by
+    have hu0 : u = 0 := h u hu fun i ↦ by
+      have := hAu i
+      simp only [vecMul_neg, vecMul_transpose, Pi.zero_apply, Pi.neg_apply] at this
+      simpa using this
+    simp [hu0]
+  refine ⟨y, hy, fun k ↦ ?_⟩
+  have := hAy k
+  simp only [neg_mulVec, mulVec_transpose, Pi.neg_apply] at this
+  linarith
 
 /-- **Characterization of M-matrices** among Z-matrices ([Neumaier, Corollary 3.6.4][Neumaier1990],
 (i) ⇔ (ii)): a Z-matrix is an M-matrix iff it is invertible with a nonnegative inverse. -/
@@ -435,6 +405,33 @@ theorem IsZMatrix.isMMatrix_iff_inv_nonneg (hA : IsZMatrix A) :
     pos_mulVec_of_isUnit_of_nonneg (isUnit_nonsing_inv_iff.2 hu) h0 fun _ ↦ one_pos, fun i ↦ ?_⟩⟩
   rw [mulVec_mulVec, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hu), one_mulVec]
   exact one_pos
+
+/-- The transpose of an M-matrix is an M-matrix. -/
+theorem IsMMatrix.transpose (h : IsMMatrix A) : IsMMatrix Aᵀ := by
+  refine h.isZMatrix.transpose.isMMatrix_iff_inv_nonneg.2
+    ⟨(Matrix.isUnit_transpose _).2 h.isUnit, fun i k ↦ ?_⟩
+  rw [← Matrix.transpose_nonsing_inv, transpose_apply]
+  exact h.inv_nonneg k i
+
+omit [DecidableEq n] in
+/-- **Principal submatrices of M-matrices are M-matrices**: for an injective `e : p → n`,
+`A.submatrix e e` is an M-matrix (with `u ∘ e`: the dropped off-diagonal terms are `≤ 0`). -/
+theorem IsMMatrix.submatrix {p : Type*} [Fintype p] {e : p → n} (he : Function.Injective e)
+    (h : IsMMatrix A) : IsMMatrix (A.submatrix e e) := by
+  classical
+  obtain ⟨hZ, u, hu, hAu⟩ := h
+  refine ⟨fun i k hik ↦ hZ _ _ (he.ne hik), u ∘ e, fun i ↦ hu _, fun i ↦ ?_⟩
+  have hsub : (A.submatrix e e *ᵥ (u ∘ e)) i = ∑ k ∈ Finset.univ.image e, A (e i) k * u k := by
+    rw [Finset.sum_image fun x _ y _ hxy ↦ he hxy]
+    rfl
+  have hrest : ∑ k ∈ Finset.univ \ Finset.univ.image e, A (e i) k * u k ≤ 0 :=
+    Finset.sum_nonpos fun k hk ↦ mul_nonpos_of_nonpos_of_nonneg (hZ _ _ fun hik ↦
+      (Finset.mem_sdiff.1 hk).2 (hik ▸ Finset.mem_image_of_mem e (Finset.mem_univ i))) (hu k).le
+  have hsplit := Finset.sum_sdiff (Finset.subset_univ (Finset.univ.image e))
+    (f := fun k ↦ A (e i) k * u k)
+  have hpos : 0 < ∑ k, A (e i) k * u k := hAu (e i)
+  rw [hsub]
+  linarith
 
 /-- **Characterization of M-matrices** among Z-matrices ([Neumaier, Corollary 3.6.4][Neumaier1990],
 (i) ⇔ (iii)): a Z-matrix is an M-matrix iff `u ≥ 0`, `A u ≤ 0` imply `u = 0`. Neumaier proves
@@ -453,9 +450,7 @@ theorem IsZMatrix.isMMatrix_iff_forall_eq_zero (hA : IsZMatrix A) :
     obtain ⟨y, hy, hyA⟩ := exists_nonneg_vecMul_pos h
     have hAT : IsMMatrix Aᵀ :=
       hA.transpose.isMMatrix_of_nonneg hy fun k ↦ by rw [mulVec_transpose]; exact hyA k
-    refine hA.isMMatrix_iff_inv_nonneg.2 ⟨(Matrix.isUnit_transpose _).1 hAT.isUnit, fun i k ↦ ?_⟩
-    have := hAT.inv_nonneg k i
-    rwa [← Matrix.transpose_nonsing_inv, transpose_apply] at this
+    simpa using hAT.transpose
 
 end Real
 
@@ -527,13 +522,13 @@ theorem IsMMatrix.isMMatrix_of_mem (h : IsMMatrix M) (hA : A ∈ matrixBox M) :
 variable [DecidableEq n]
 
 /-- **Interval M-matrices are regular** ([Neumaier, Theorem 3.6.5 (iii)][Neumaier1990]). -/
-theorem IsMMatrix.isRegular (h : IsMMatrix M) : IsRegular M :=
+theorem IsMMatrix.isRegular (h : IsMMatrix M) : IntervalArith.IsRegular M :=
   isRegular_iff_forall_isUnit.2 fun _ hA ↦ (h.isMMatrix_of_mem hA).isUnit
 
 /-- An interval matrix is **inverse positive** ([Neumaier, Section 3.6][Neumaier1990]) if it is
 regular and all inverses of its matrices are nonnegative. -/
 def IsInversePositive (M : Matrix n n (NonemptyInterval ℝ)) : Prop :=
-  IsRegular M ∧ ∀ A ∈ matrixBox M, ∀ i k, 0 ≤ A⁻¹ i k
+  IntervalArith.IsRegular M ∧ ∀ A ∈ matrixBox M, ∀ i k, 0 ≤ A⁻¹ i k
 
 /-- **Kuttler's theorem** ([Neumaier, Proposition 3.6.6][Neumaier1990], attributed there to
 [Kuttler][Kuttler1971]): an interval matrix is inverse positive iff its endpoint matrices `inf M`
@@ -597,7 +592,8 @@ theorem IsMMatrix.isInversePositive (h : IsMMatrix M) : IsInversePositive M :=
   ⟨h.isRegular, fun _ hA ↦ (h.isMMatrix_of_mem hA).inv_nonneg⟩
 
 /-- **The inverse of an interval M-matrix** ([Neumaier, Theorem 3.6.5 (iii)][Neumaier1990], (2)
-there): `0 ≤ (sup M)⁻¹ ≤ A⁻¹ ≤ (inf M)⁻¹` for `A ∈ M`. -/
+there): `(sup M)⁻¹ ≤ A⁻¹ ≤ (inf M)⁻¹` for `A ∈ M`; the bounds are nonnegative by
+`ConvexAnalysis.IsMMatrix.inv_nonneg` (`sup M`, `inf M` are M-matrices). -/
 theorem IsMMatrix.inv_mem_matrixIcc (h : IsMMatrix M) (hA : A ∈ matrixBox M) :
     A⁻¹ ∈ matrixIcc (M.map (·.snd))⁻¹ (M.map (·.fst))⁻¹ :=
   h.isInversePositive.inv_mem_matrixIcc hA
@@ -926,10 +922,13 @@ theorem comparison_mid_sub_rad_le (M : Matrix n n (NonemptyInterval ℝ)) (i k :
 
 omit [Fintype n] in
 /-- **Equality in `⟨M⟩ ≥ ⟨M̌⟩ - rad M`** ([Neumaier, Proposition 3.7.1][Neumaier1990], (2) there):
-it holds iff `rad Mᵢᵢ ≤ |M̌ᵢᵢ|` for all `i`, that is, iff no `Mᵢᵢ` contains `0` in its interior.
-Neumaier's Proposition 3.7.1 states "if `0 ∉ Mᵢᵢ`", which is correct. His Proposition 3.1.11,
-(31) there, states "iff `0 ∉ Mᵢᵢ`"; the "only if" fails for the `1 × 1` matrix `M = ([0, 2])`,
-where `⟨M⟩ = 0 = |1| - 1`. -/
+it holds iff `rad Mᵢᵢ ≤ |M̌ᵢᵢ|` for all `i`, that is, iff no `Mᵢᵢ` contains `0` in its open
+interior `(inf Mᵢᵢ, sup Mᵢᵢ)`, as in the scalar rule [Neumaier, Proposition 1.6.2][Neumaier1990],
+(10) there. Neumaier's Proposition 3.7.1 states "if `0 ∉ Mᵢᵢ`", which is correct. His
+Proposition 3.1.11, (31) there, states "iff `0 ∉ Mᵢᵢ`"; read literally, the "only if" fails for
+the `1 × 1` matrix `M = ([0, 2])`, where `⟨M⟩ = 0 = |1| - 1`
+(`ConvexAnalysis.IntervalArith.comparison_eq_mid_sub_rad_zero_two`); presumably `int` was
+dropped. -/
 theorem comparison_eq_iff (M : Matrix n n (NonemptyInterval ℝ)) :
     comparison M = comparison ((M.map mid).map .pure) - M.map rad ↔
       ∀ i, rad (M i i) ≤ |mid (M i i)| := by
@@ -949,26 +948,32 @@ theorem comparison_eq_iff (M : Matrix n n (NonemptyInterval ℝ)) :
     · rw [mag_eq_abs_mid_add_rad]
       ring
 
+omit [Fintype n] [DecidableEq n] in
+/-- The equality condition of [Neumaier, Proposition 3.1.11][Neumaier1990], (31) there, read
+literally, fails: for `M = ([0, 2])`, `⟨M⟩ = ⟨M̌⟩ - rad M` although `0 ∈ M₀₀`. -/
+theorem comparison_eq_mid_sub_rad_zero_two :
+    let M : Matrix (Fin 1) (Fin 1) (NonemptyInterval ℝ) := fun _ _ ↦ ⟨(0, 2), by norm_num⟩
+    comparison M = comparison ((M.map mid).map .pure) - M.map rad ∧ (0 : ℝ) ∈ M 0 0 := by
+  intro M
+  refine ⟨(comparison_eq_iff M).2 fun i ↦ ?_, by norm_num [M, NonemptyInterval.mem_def]⟩
+  norm_num [M, mid, rad]
+
 omit [Fintype n] in
-/-- The identity as an interval matrix consists of thin entries. -/
-theorem one_apply_eq_pure (i k : n) :
-    (1 : Matrix n n (NonemptyInterval ℝ)) i k = .pure ((1 : Matrix n n ℝ) i k) := by
-  rcases eq_or_ne i k with rfl | h
-  · rw [Matrix.one_apply_eq, Matrix.one_apply_eq, NonemptyInterval.pure_one]
-  · rw [Matrix.one_apply_ne h, Matrix.one_apply_ne h]
-    rfl
+/-- The identity as an interval matrix is the thin identity. -/
+theorem map_pure_one : (1 : Matrix n n ℝ).map NonemptyInterval.pure = 1 :=
+  Matrix.map_one _ rfl NonemptyInterval.pure_one
 
 omit [Fintype n] in
 /-- `|A - I| ≤ |M - I|` for `A ∈ M`. -/
 theorem abs_sub_one_le_mag (hA : A ∈ matrixBox M) (i k : n) :
     |(A - 1) i k| ≤ mag ((M - 1) i k) := by
   refine abs_le_mag ?_
-  rw [Matrix.sub_apply, Matrix.sub_apply, one_apply_eq_pure]
+  rw [Matrix.sub_apply, Matrix.sub_apply, ← map_pure_one, Matrix.map_apply]
   exact NonemptyInterval.sub_mem_sub _ _ (hA i k) (NonemptyInterval.mem_pure_self _)
 
 omit [Fintype n] in
 /-- **Comparison matrix and distance to the identity** ([Neumaier, Proposition 3.7.1][Neumaier1990],
-(5) there, for `B = I`): `⟨M⟩ ≥ I - |M - I|`. -/
+(5) there, with `A = I` and `B = M`: `|I - M| ≥ I - ⟨M⟩`): `⟨M⟩ ≥ I - |M - I|`. -/
 theorem one_sub_mag_le_comparison (M : Matrix n n (NonemptyInterval ℝ)) (i k : n) :
     (1 : Matrix n n ℝ) i k - mag ((M - 1) i k) ≤ comparison M i k := by
   rcases eq_or_ne i k with rfl | hik
@@ -985,7 +990,8 @@ theorem one_sub_mag_le_comparison (M : Matrix n n (NonemptyInterval ℝ)) (i k :
       Matrix.one_apply_ne hik, sub_zero, zero_sub]
 
 /-- **The comparison inequality** ([Neumaier, Proposition 3.7.1][Neumaier1990], (6) there, for a
-vector): `|A x| ≥ ⟨M⟩ |x|` for all `A ∈ M`. -/
+vector): `|A x| ≥ ⟨M⟩ |x|` for all `A ∈ M`. This is stronger than (6) for the thin `x`, which
+bounds only the magnitude of the interval vector `M x`; here the bound holds for each member. -/
 theorem comparison_mulVec_abs_le (hA : A ∈ matrixBox M) (x : n → ℝ) :
     comparison M *ᵥ |x| ≤ |A *ᵥ x| := fun i ↦ by
   have e : (A *ᵥ x) i = A i i * x i + ∑ k ∈ Finset.univ.erase i, A i k * x k :=
@@ -1014,6 +1020,21 @@ theorem comparison_anti (hNM : ∀ i k, N i k ≤ M i k) (i k : n) :
   split_ifs
   · exact mig_anti (hNM i k)
   · exact neg_le_neg (mag_mono (hNM i k))
+
+omit [Fintype n] in
+/-- The comparison matrix of the transpose is the transpose of the comparison matrix. -/
+theorem comparison_transpose (M : Matrix n n (NonemptyInterval ℝ)) :
+    comparison Mᵀ = (comparison M)ᵀ := by
+  ext i k
+  simp [comparison, eq_comm]
+
+omit [Fintype n] in
+/-- The comparison matrix of a principal submatrix. -/
+theorem comparison_submatrix {p : Type*} [DecidableEq p] {e : p → n}
+    (he : Function.Injective e) (M : Matrix n n (NonemptyInterval ℝ)) :
+    comparison (M.submatrix e e) = (comparison M).submatrix e e := by
+  ext i k
+  simp [comparison, he.eq_iff]
 
 /-! ### H-matrices -/
 
@@ -1058,20 +1079,18 @@ theorem IsMMatrix.isHMatrix (h : IsMMatrix M) : IsHMatrix M := by
 omit [DecidableEq n] in
 /-- A thin interval matrix is an M-matrix iff its real matrix is one. -/
 theorem isMMatrix_map_pure_iff : IsMMatrix (A.map .pure) ↔ ConvexAnalysis.IsMMatrix A := by
-  have h1 : (A.map NonemptyInterval.pure).map (·.fst) = A := by ext; simp
-  have h2 : (A.map NonemptyInterval.pure).map (·.snd) = A := by ext; simp
-  rw [IsMMatrix, h1, h2]
+  rw [IsMMatrix, map_fst_map_pure, map_snd_map_pure]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, h.1⟩⟩
 
 /-! ### Scaled maximum norms -/
 
 /-- The **scaled maximum norm** `‖x‖ᵤ = maxᵢ |xᵢ| / uᵢ` for `u > 0`
-([Neumaier, Section 3.7][Neumaier1990]). -/
+([Neumaier, Section 3.2][Neumaier1990], (1) there). -/
 noncomputable def scaledNorm (u x : n → ℝ) : ℝ :=
   ⨆ i, |x i| / u i
 
 /-- The scaled maximum norm `‖M‖ᵤ = ‖|M| u‖ᵤ` of an interval matrix, the operator norm of the
-scaled maximum norm for thin matrices ([Neumaier, Section 3.7][Neumaier1990]). -/
+scaled maximum norm for thin matrices ([Neumaier, Section 3.2][Neumaier1990], (2) there). -/
 noncomputable def matrixScaledNorm (u : n → ℝ) (M : Matrix n n (NonemptyInterval ℝ)) : ℝ :=
   scaledNorm u (M.map mag *ᵥ u)
 
@@ -1198,7 +1217,7 @@ theorem exists_mem_matrixBox_apply_eq_zero {i : n} (h : (0 : ℝ) ∈ M i i) :
 
 /-- **Regular triangular matrices are H-matrices** ([Neumaier, Corollary 3.7.4][Neumaier1990]),
 lower triangular case. -/
-theorem IsRegular.isHMatrix_of_isLowerTriangular [LinearOrder n] (h : IsRegular M)
+theorem IsRegular.isHMatrix_of_isLowerTriangular [LinearOrder n] (h : IntervalArith.IsRegular M)
     (hM : M.IsLowerTriangular) : IsHMatrix M := by
   have hd : ∀ i, (0 : ℝ) ∉ M i i := fun i hi ↦ by
     obtain ⟨A, hA, hAi, hA0⟩ := exists_mem_matrixBox_apply_eq_zero hi
@@ -1214,7 +1233,7 @@ theorem IsRegular.isHMatrix_of_isLowerTriangular [LinearOrder n] (h : IsRegular 
 
 /-- **Regular triangular matrices are H-matrices** ([Neumaier, Corollary 3.7.4][Neumaier1990]),
 upper triangular case. -/
-theorem IsRegular.isHMatrix_of_isUpperTriangular [LinearOrder n] (h : IsRegular M)
+theorem IsRegular.isHMatrix_of_isUpperTriangular [LinearOrder n] (h : IntervalArith.IsRegular M)
     (hM : M.IsUpperTriangular) : IsHMatrix M := by
   have hd : ∀ i, (0 : ℝ) ∉ M i i := fun i hi ↦ by
     obtain ⟨A, hA, hAi, hA0⟩ := exists_mem_matrixBox_apply_eq_zero hi
@@ -1290,7 +1309,7 @@ theorem IsHMatrix.abs_le_inv_mulVec (h : IsHMatrix M) (hA : A ∈ matrixBox M) (
   rwa [mulVec_mulVec, Matrix.nonsing_inv_mul _ hd, one_mulVec] at this
 
 /-- **H-matrices are regular** ([Neumaier, Theorem 3.7.5 (iii)][Neumaier1990]). -/
-theorem IsHMatrix.isRegular (h : IsHMatrix M) : IsRegular M := fun A hA x hx ↦ by
+theorem IsHMatrix.isRegular (h : IsHMatrix M) : IntervalArith.IsRegular M := fun A hA x hx ↦ by
   have := h.abs_le_inv_mulVec hA x
   rw [hx, abs_zero, mulVec_zero] at this
   exact funext fun i ↦ abs_nonpos_iff.1 (this i)
@@ -1339,7 +1358,8 @@ theorem IsHMatrix.mag_hull_le (h : IsHMatrix M) (i : n) :
   mag_boxHull_le fun _ hx ↦ h.abs_le_of_mem_solutionSet hx i
 
 /-- ([Neumaier, Theorem 3.7.7][Neumaier1990], (17) there, second inequality): if `M` is an
-H-matrix and `⟨M⟩ u ≥ v > 0`, then `⟨M⟩⁻¹ |y| ≤ ‖y‖ᵥ u`. -/
+H-matrix and `⟨M⟩ u ≥ v > 0`, then `⟨M⟩⁻¹ |y| ≤ ‖y‖ᵥ u`. Neumaier's hypothesis `u > 0` in (16)
+is not needed. -/
 theorem IsHMatrix.inv_mulVec_abs_le (h : IsHMatrix M) (hv : ∀ i, 0 < v i)
     (huv : v ≤ comparison M *ᵥ u) (y : n → ℝ) :
     (comparison M)⁻¹ *ᵥ |y| ≤ scaledNorm v y • u := by
@@ -1353,7 +1373,8 @@ theorem IsHMatrix.inv_mulVec_abs_le (h : IsHMatrix M) (hv : ∀ i, 0 < v i)
   rwa [mulVec_mulVec, Matrix.nonsing_inv_mul _ hd, one_mulVec] at this
 
 /-- **A crude bound for the solution set of an H-matrix** ([Neumaier, Theorem 3.7.7][Neumaier1990],
-(17) there): if `⟨M⟩ u ≥ v > 0`, every `x ∈ Σ(M, b)` satisfies `|x| ≤ ‖b‖ᵥ u`. -/
+(17) there): if `⟨M⟩ u ≥ v > 0`, every `x ∈ Σ(M, b)` satisfies `|x| ≤ ‖b‖ᵥ u` (without
+Neumaier's hypothesis `u > 0`). -/
 theorem IsHMatrix.abs_le_scaledNorm_smul_of_mem_solutionSet (h : IsHMatrix M)
     (hv : ∀ i, 0 < v i) (huv : v ≤ comparison M *ᵥ u) (hx : x ∈ solutionSet M b) :
     |x| ≤ scaledNorm v (mag ∘ b) • u := by
@@ -1362,7 +1383,8 @@ theorem IsHMatrix.abs_le_scaledNorm_smul_of_mem_solutionSet (h : IsHMatrix M)
   rwa [show |(mag ∘ b : n → ℝ)| = mag ∘ b from abs_of_nonneg fun i ↦ mag_nonneg _] at this
 
 /-- **A bound for the inverse of an H-matrix** ([Neumaier, Theorem 3.7.7][Neumaier1990], (18)
-there): if `⟨M⟩ u ≥ v > 0`, then `|A⁻¹ᵢₖ| ≤ uᵢ / vₖ` for all `A ∈ M`. -/
+there): if `⟨M⟩ u ≥ v > 0`, then `|A⁻¹ᵢₖ| ≤ uᵢ / vₖ` for all `A ∈ M` (without Neumaier's
+hypothesis `u > 0`). -/
 theorem IsHMatrix.abs_inv_le_div (h : IsHMatrix M) (hv : ∀ i, 0 < v i)
     (huv : v ≤ comparison M *ᵥ u) (hA : A ∈ matrixBox M) (i k : n) :
     |A⁻¹ i k| ≤ u i / v k := by
@@ -1390,14 +1412,15 @@ theorem mem_symmInterval {y r : ℝ} : y ∈ symmInterval r ↔ |y| ≤ |r| := b
   rfl
 
 /-- The **Krawczyk inverse** ([Neumaier, Theorem 3.7.8][Neumaier1990], (20) there):
-`Mᴷ b = b + ⟨M⟩⁻¹ |M - I| |b| [-1, 1]`, with the interval vector `b` itself (not its midpoint) as
-the first summand. -/
+`Mᴷ b = b + ⟨M⟩⁻¹ |M - I| |b| [-1, 1]`, with the interval vector `b` itself as the first
+summand. -/
 noncomputable def krawczykInverse (M : Matrix n n (NonemptyInterval ℝ))
     (b : n → NonemptyInterval ℝ) : n → NonemptyInterval ℝ :=
   fun i ↦ b i + symmInterval (((comparison M)⁻¹ *ᵥ ((M - 1).map mag *ᵥ (mag ∘ b))) i)
 
 /-- **The Krawczyk inverse encloses the solution set** ([Neumaier, Theorem 3.7.8][Neumaier1990],
-(21) there): for an H-matrix `M`, `Σ(M, b) ⊆ Mᴷ b`; hence also `Mᴴ b ⊆ Mᴷ b`. -/
+(21) there): for an H-matrix `M`, `Σ(M, b) ⊆ Mᴷ b`; hence also `Mᴴ b ⊆ Mᴷ b`
+(`ConvexAnalysis.IntervalArith.IsHMatrix.hull_le_krawczykInverse`). -/
 theorem IsHMatrix.solutionSet_subset_box_krawczykInverse (h : IsHMatrix M)
     (b : n → NonemptyInterval ℝ) : solutionSet M b ⊆ box (krawczykInverse M b) := by
   rintro x ⟨A, hA, hAx⟩
@@ -1422,6 +1445,24 @@ theorem IsHMatrix.solutionSet_subset_box_krawczykInverse (h : IsHMatrix M)
   have := add_mem_add (mem_box.1 hAx i) (mem_symmInterval.2 hi)
   rwa [add_sub_cancel] at this
 
+/-- **The Krawczyk inverse encloses the hull** ([Neumaier, Theorem 3.7.8][Neumaier1990], (21)
+there): `Mᴴ b ⊆ Mᴷ b` for an H-matrix `M`. -/
+theorem IsHMatrix.hull_le_krawczykInverse (h : IsHMatrix M) (b : n → NonemptyInterval ℝ) :
+    hull M b h.isRegular ≤ krawczykInverse M b :=
+  (hull_le_iff h.isRegular).2 (h.solutionSet_subset_box_krawczykInverse b)
+
+/-- The transpose of an H-matrix is an H-matrix. -/
+theorem IsHMatrix.transpose (h : IsHMatrix M) : IsHMatrix Mᵀ := by
+  rw [isHMatrix_iff_isMMatrix_comparison, comparison_transpose]
+  exact h.isMMatrix_comparison.transpose
+
+/-- **Principal submatrices of H-matrices are H-matrices**: for an injective `e : p → n`,
+`M.submatrix e e` is an H-matrix. -/
+theorem IsHMatrix.submatrix {p : Type*} [Fintype p] [DecidableEq p] {e : p → n}
+    (he : Function.Injective e) (h : IsHMatrix M) : IsHMatrix (M.submatrix e e) := by
+  rw [isHMatrix_iff_isMMatrix_comparison, comparison_submatrix he]
+  exact h.isMMatrix_comparison.submatrix he
+
 end Comparison
 
 /-! ### The matrix of the butterfly example -/
@@ -1437,8 +1478,9 @@ theorem isStrictlyDiagDominant_butterfly :
 
 /-- The matrix of [Neumaier, Example 3.4.1][Neumaier1990] is not an M-matrix: its off-diagonal
 entries `[-1, 1]` are not `≤ 0`. Neumaier's text after (9) in Section 3.7 calls it "diagonally
-dominant, and hence an M-matrix"; it is an H-matrix
-(`ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly`). -/
+dominant, and hence an M-matrix", evidently a misprint for "H-matrix" (the next paragraph says
+"strictly diagonally dominant, and hence an H-matrix"); it is a strictly diagonally dominant
+H-matrix (`ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly`). -/
 theorem not_isMMatrix_butterfly :
     ¬ IsMMatrix !![(⟨(2, 4), by norm_num⟩ : NonemptyInterval ℝ), ⟨(-1, 1), by norm_num⟩;
       ⟨(-1, 1), by norm_num⟩, ⟨(2, 4), by norm_num⟩] := fun h ↦ by
@@ -1449,8 +1491,8 @@ end IntervalArith
 
 /-- [Neumaier, Example 3.6.2][Neumaier1990] for `n = 3`: for `A = tridiag(-1, 2, -1)` the vector
 `uᵢ = (i + 1)(n + 1 - i) = (6, 6, 4)` gives `A u = (6, 2, 2)`, not `(n + 3, 2, n + 3) = (6, 2, 6)`
-as stated there; `uᵢ = i (n + 1 - i) + n + 1 = (7, 8, 7)` gives `(6, 2, 6)`. In general the first
-vector gives `A u = (n + 3, 2, …, 2)`. -/
+as stated there; `uᵢ = i (n + 1 - i) + n + 1 = (7, 8, 7)` gives `(6, 2, 6)`. For `n ≥ 2` the first
+vector gives `A u = (n + 3, 2, …, 2)` (for `n = 1`, `A u = (4)`). -/
 theorem tridiagonal_mulVec_three :
     (!![2, -1, 0; -1, 2, -1; 0, -1, 2] : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ![6, 6, 4] = ![6, 2, 2] ∧
       (!![2, -1, 0; -1, 2, -1; 0, -1, 2] : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ![7, 8, 7] =
