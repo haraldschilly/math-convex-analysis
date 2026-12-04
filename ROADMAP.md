@@ -2920,6 +2920,20 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 | Granas–Dugundji | about 20% | domain invariance and continuation (1.2, 1.3); Browder–Göhde–Kirk (4.1); Stampacchia, Hartman–Stampacchia, Minty–Browder (4.4); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); variational inequalities on compact convex sets (5.8); Leray–Schauder (6.5); Fan–Browder and Fan's minimax inequality (7.1); Ryll-Nardzewski (7.9); Sections 8–20 |
 | Horst–Tuy | about 15% | concave minimization at extreme points and d.c. functions (I.1, I.7–I.9); outer approximation (II.1, II.2); concavity cuts (III.1); convex envelopes, simplicial bisection, restart (IV.2, IV.4, IV.6, IV.7); Chapters V–IX; d.c. programming (Chapter X) |
 
+The author's decision (2026-12-04): the focus stays on optimization (global optimization, methods, Newton-type
+methods). M18 takes (1) global optimization continued: [HT, Chapters V–IX] (cutting plane methods, conical
+subdivision, decomposition), Lipschitz optimization (Piyavskii–Shubert), bilinear problems and McCormick
+relaxations, αBB underestimators, interval branch and bound with a convergence theorem (on top of item U); and
+(2) Newton-type methods: the local superlinear convergence of the trust-region Newton method [NW, Theorem 4.9]
+(which unlocks the local results left out in items L and P), inexact Newton (Dembo–Eisenstat–Steihaug), Steihaug's
+CG and L-BFGS [NW, Chapter 7], self-concordance and the damped Newton method with complexity bounds
+[Nesterov, Chapter 5], accelerated cubic regularization [Nesterov, Section 4.2]. M19 takes (3) globalization of
+constrained methods: merit functions, the Maratos effect, second-order corrections and filter methods
+[NW, Chapter 15], Robinson's active-set identification [NW, Theorem 18.1], [NW, Theorem 17.6]; (4) nonsmooth
+methods: cutting planes, the ellipsoid method, Kelley's and the level method, nonsmooth lower bounds
+[Nesterov, Sections 3.2, 3.3], mirror descent [Beck, Chapter 9]; (5) derivative-free methods: the convergence
+theory of pattern and coordinate search [NW, Chapter 9]. The packages are written out after M17.
+
 M17 takes the parts selected above. Directions after M17, each about the size of a milestone:
 - the packages of the survey not selected for M17 (listed at the end of M17);
 - relative interiors and `ri`/`sri` calculus in general, beyond item V ([R, Sections 6, 16, 31], [BC, Section 6.2]);
