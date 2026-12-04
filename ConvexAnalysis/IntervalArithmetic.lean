@@ -37,7 +37,7 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   of an interval not containing `0`, the exponential, the logarithm of a positive interval, the
   square root and natural powers of intervals. `ConvexAnalysis.IntervalArith.mag` and
   `ConvexAnalysis.IntervalArith.mig` are the largest and the least absolute value of a point of an
-  interval.
+  interval. `ConvexAnalysis.IntervalArith.div` is the quotient `X Y⁻¹` (`0` if `0 ∈ Y`).
 * `ConvexAnalysis.IntervalArith.box X`, `ConvexAnalysis.IntervalArith.width X`,
   `ConvexAnalysis.IntervalArith.ofCorners a b`: the box of an interval vector
   `X : ι → NonemptyInterval ℝ`, its width (the largest length of a side), and the interval vector of
@@ -671,7 +671,265 @@ theorem length_pow_le (X : NonemptyInterval ℝ) (k : ℕ) :
     rw [mag]
     ring
 
+/-- The product of an interval with `1`. -/
+@[simp]
+theorem mul_one_right (X : NonemptyInterval ℝ) : mul X 1 = X := by
+  ext <;> simp [mul, X.fst_le_snd]
+
+/-- The product of `1` with an interval. -/
+@[simp]
+theorem mul_one_left (X : NonemptyInterval ℝ) : mul 1 X = X := by
+  ext <;> simp [mul, X.fst_le_snd]
+
+/-- The product of an interval with `0`. -/
+@[simp]
+theorem mul_zero_right (X : NonemptyInterval ℝ) : mul X 0 = 0 := by
+  ext <;> simp [mul]
+
+/-- The product of `0` with an interval. -/
+@[simp]
+theorem mul_zero_left (X : NonemptyInterval ℝ) : mul 0 X = 0 := by
+  ext <;> simp [mul]
+
+/-- Inclusion isotonicity of interval subtraction. -/
+theorem sub_mono {X X' Y Y' : NonemptyInterval ℝ} (hX : X ≤ X') (hY : Y ≤ Y') :
+    X - Y ≤ X' - Y' := by
+  rw [NonemptyInterval.le_def] at hX hY ⊢
+  rw [NonemptyInterval.fst_sub, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
+    NonemptyInterval.snd_sub]
+  constructor <;> linarith [hX.1, hX.2, hY.1, hY.2]
+
+/-- The magnitude is at most `r` if every point has absolute value at most `r`. -/
+theorem mag_le_of_forall {X : NonemptyInterval ℝ} {r : ℝ} (h : ∀ y ∈ X, |y| ≤ r) : mag X ≤ r :=
+  max_le (h _ (fst_mem X)) (h _ (snd_mem X))
+
+/-- The product of thin intervals is thin. -/
+theorem mul_pure_pure (a c : ℝ) : mul (.pure a) (.pure c) = .pure (a * c) := by
+  ext <;> simp [mul]
+
+/-- `X (-Y) = -(X Y)`. -/
+theorem mul_neg_right (X Y : NonemptyInterval ℝ) : mul X (-Y) = -mul X Y := by
+  refine le_antisymm (mul_le_iff.2 fun x hx y hy ↦ ?_) (neg_le_iff.2 fun z hz ↦ ?_)
+  · have : -y ∈ Y := by
+      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg] at hy
+      exact ⟨by linarith [hy.2], by linarith [hy.1]⟩
+    have h := mul_mem_mul hx this
+    rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
+    exact ⟨by linarith [h.2], by linarith [h.1]⟩
+  · rw [← SetLike.mem_coe, coe_mul] at hz
+    obtain ⟨x, hx, y, hy, rfl⟩ := hz
+    have : -y ∈ -Y := by
+      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
+      exact ⟨by linarith [hy.2], by linarith [hy.1]⟩
+    rw [← mul_neg]
+    exact mul_mem_mul hx this
+
+/-- `(-X) Y = -(X Y)`. -/
+theorem mul_neg_left (X Y : NonemptyInterval ℝ) : mul (-X) Y = -mul X Y := by
+  refine le_antisymm (mul_le_iff.2 fun x hx y hy ↦ ?_) (neg_le_iff.2 fun z hz ↦ ?_)
+  · have : -x ∈ X := by
+      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg] at hx
+      exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
+    have h := mul_mem_mul this hy
+    rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
+    exact ⟨by linarith [h.2], by linarith [h.1]⟩
+  · rw [← SetLike.mem_coe, coe_mul] at hz
+    obtain ⟨x, hx, y, hy, rfl⟩ := hz
+    have : -x ∈ -X := by
+      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
+      exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
+    rw [← neg_mul]
+    exact mul_mem_mul this hy
+
+/-- The product of two nonpositive intervals: its lower endpoint. -/
+theorem fst_mul_of_nonpos_of_nonpos (hX : X.snd ≤ 0) (hY : Y.snd ≤ 0) :
+    (mul X Y).fst = X.snd * Y.snd := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  refine le_antisymm ((min_le_right _ _).trans (min_le_right _ _)) ?_
+  change _ ≤ min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd))
+  simp only [le_min_iff]
+  refine ⟨⟨?_, ?_⟩, ?_, le_rfl⟩ <;> nlinarith
+
+/-- The product of two nonpositive intervals: its upper endpoint. -/
+theorem snd_mul_of_nonpos_of_nonpos (hX : X.snd ≤ 0) (hY : Y.snd ≤ 0) :
+    (mul X Y).snd = X.fst * Y.fst := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  refine le_antisymm ?_ ((le_max_left _ _).trans (le_max_left _ _))
+  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) ≤ _
+  simp only [max_le_iff]
+  refine ⟨⟨le_rfl, ?_⟩, ?_, ?_⟩ <;> nlinarith
+
+/-- The product of a nonpositive and a nonnegative interval: its lower endpoint. -/
+theorem fst_mul_of_nonpos_of_nonneg (hX : X.snd ≤ 0) (hY : 0 ≤ Y.fst) :
+    (mul X Y).fst = X.fst * Y.snd := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  refine le_antisymm ((min_le_left _ _).trans (min_le_right _ _)) ?_
+  change _ ≤ min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd))
+  simp only [le_min_iff]
+  refine ⟨⟨?_, le_rfl⟩, ?_, ?_⟩ <;> nlinarith
+
+/-- The product of a nonpositive and a nonnegative interval: its upper endpoint. -/
+theorem snd_mul_of_nonpos_of_nonneg (hX : X.snd ≤ 0) (hY : 0 ≤ Y.fst) :
+    (mul X Y).snd = X.snd * Y.fst := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  refine le_antisymm ?_ ((le_max_left _ _).trans (le_max_right _ _))
+  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) ≤ _
+  simp only [max_le_iff]
+  refine ⟨⟨?_, ?_⟩, le_rfl, ?_⟩ <;> nlinarith
+
+/-- The product of a nonnegative interval `P` and an interval `Y`: its lower endpoint is
+`inf P (inf Y)⁺ - sup P (inf Y)⁻`. -/
+theorem fst_mul_of_nonneg (hP : 0 ≤ X.fst) (Y : NonemptyInterval ℝ) :
+    (mul X Y).fst = X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  change min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd)) = _
+  rcases le_total 0 Y.fst with hY | hY
+  · have e : X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 = X.fst * Y.fst := by
+      rw [max_eq_left hY, max_eq_right (by linarith : -Y.fst ≤ 0), mul_zero, sub_zero]
+    rw [e]
+    refine le_antisymm ((min_le_left _ _).trans (min_le_left _ _)) ?_
+    simp only [le_min_iff]
+    refine ⟨⟨le_rfl, ?_⟩, ?_, ?_⟩ <;> nlinarith
+  · have e : X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 = X.snd * Y.fst := by
+      rw [max_eq_right hY, max_eq_left (by linarith : 0 ≤ -Y.fst), mul_zero, zero_sub, mul_neg,
+        neg_neg]
+    rw [e]
+    refine le_antisymm ((min_le_right _ _).trans (min_le_left _ _)) ?_
+    simp only [le_min_iff]
+    refine ⟨⟨?_, ?_⟩, le_rfl, ?_⟩ <;> nlinarith
+
+/-- The product of a nonnegative interval `P` and an interval `Y`: its upper endpoint is
+`sup P (sup Y)⁺ - inf P (sup Y)⁻`. -/
+theorem snd_mul_of_nonneg (hP : 0 ≤ X.fst) (Y : NonemptyInterval ℝ) :
+    (mul X Y).snd = X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 := by
+  have h1 := X.fst_le_snd
+  have h2 := Y.fst_le_snd
+  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) = _
+  rcases le_total 0 Y.snd with hY | hY
+  · have e : X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 = X.snd * Y.snd := by
+      rw [max_eq_left hY, max_eq_right (by linarith : -Y.snd ≤ 0), mul_zero, sub_zero]
+    rw [e]
+    refine le_antisymm ?_ ((le_max_right _ _).trans (le_max_right _ _))
+    simp only [max_le_iff]
+    refine ⟨⟨?_, ?_⟩, ?_, le_rfl⟩ <;> nlinarith
+  · have e : X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 = X.fst * Y.snd := by
+      rw [max_eq_right hY, max_eq_left (by linarith : 0 ≤ -Y.snd), mul_zero, zero_sub, mul_neg,
+        neg_neg]
+    rw [e]
+    refine le_antisymm ?_ ((le_max_right _ _).trans (le_max_left _ _))
+    simp only [max_le_iff]
+    refine ⟨⟨?_, le_rfl⟩, ?_, ?_⟩ <;> nlinarith
+
+/-- `|X - Y| ≤ |X| + |Y|`. -/
+theorem mag_sub_le (X Y : NonemptyInterval ℝ) : mag (X - Y) ≤ mag X + mag Y := by
+  refine mag_le_of_forall fun z hz ↦ ?_
+  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at hz
+  have h1 := abs_le.1 (abs_le_mag (fst_mem X))
+  have h2 := abs_le.1 (abs_le_mag (snd_mem X))
+  have h3 := abs_le.1 (abs_le_mag (fst_mem Y))
+  have h4 := abs_le.1 (abs_le_mag (snd_mem Y))
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- `|X Y| ≤ |X| |Y|`. -/
+theorem mag_mul_le (X Y : NonemptyInterval ℝ) : mag (mul X Y) ≤ mag X * mag Y := by
+  refine mag_le_of_forall fun z hz ↦ ?_
+  rw [← SetLike.mem_coe, coe_mul] at hz
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  rw [abs_mul]
+  exact mul_le_mul (abs_le_mag hx) (abs_le_mag hy) (abs_nonneg _) (mag_nonneg _)
+
 end Operations
+
+/-! ### Interval division -/
+
+section Div
+
+variable {X X' Y Y' : NonemptyInterval ℝ} {x y : ℝ}
+
+open Classical in
+/-- The **quotient** `X / Y = {x / y | x ∈ X, y ∈ Y}` of intervals with `0 ∉ Y`, computed as
+`X Y⁻¹`; it is `0` if `0 ∈ Y` (a junk value). -/
+noncomputable def div (X Y : NonemptyInterval ℝ) : NonemptyInterval ℝ :=
+  if h : (0 : ℝ) ∈ Y then 0 else mul X (inv Y h)
+
+/-- The quotient for `0 ∉ Y` is the product with the inverse. -/
+theorem div_of_notMem (h : (0 : ℝ) ∉ Y) : div X Y = mul X (inv Y h) := by
+  simp [div, h]
+
+/-- The **inclusion property** of interval division. -/
+theorem div_mem_div (h : (0 : ℝ) ∉ Y) (hx : x ∈ X) (hy : y ∈ Y) : x / y ∈ div X Y := by
+  rw [div_of_notMem h, div_eq_mul_inv]
+  exact mul_mem_mul hx (inv_mem_inv h hy)
+
+/-- **Division is exact**: every point of `X / Y` is a quotient of points of `X` and `Y`. -/
+theorem exists_eq_div_of_mem (h : (0 : ℝ) ∉ Y) {z : ℝ} (hz : z ∈ div X Y) :
+    ∃ x ∈ X, ∃ y ∈ Y, z = x / y := by
+  rw [div_of_notMem h, ← SetLike.mem_coe, coe_mul, coe_inv] at hz
+  obtain ⟨x, hx, w, ⟨y, hy, rfl⟩, rfl⟩ := hz
+  exact ⟨x, hx, y, hy, (div_eq_mul_inv x y).symm⟩
+
+/-- **Inclusion isotonicity** of interval division. -/
+theorem div_mono (h : (0 : ℝ) ∉ Y') (hX : X ≤ X') (hY : Y ≤ Y') : div X Y ≤ div X' Y' := by
+  have h' : (0 : ℝ) ∉ Y := fun h0 ↦ h (IntervalArith.mem_of_le_of_mem hY h0)
+  rw [div_of_notMem h, div_of_notMem h']
+  exact mul_mono hX (inv_mono h' h hY)
+
+/-- The quotient of thin intervals is thin. -/
+theorem div_pure_pure (a c : ℝ) :
+    div (.pure a) (.pure c) = .pure (a / c) := by
+  by_cases hc : c = 0
+  · subst hc
+    simp only [div, NonemptyInterval.mem_pure_self, dite_true, div_zero]
+    rfl
+  · have h : (0 : ℝ) ∉ NonemptyInterval.pure c := fun h0 ↦
+      hc ((NonemptyInterval.mem_pure.1 h0).symm)
+    refine le_antisymm ?_ ?_
+    · rw [div_of_notMem h]
+      refine (mul_le_iff).2 fun x hx y hy ↦ ?_
+      rw [NonemptyInterval.mem_pure] at hx ⊢
+      rw [← SetLike.mem_coe, coe_inv, NonemptyInterval.coe_pure, Set.image_singleton,
+        Set.mem_singleton_iff] at hy
+      rw [hx, hy, div_eq_mul_inv]
+    · refine NonemptyInterval.le_def.2 ?_
+      have := div_mem_div h (NonemptyInterval.mem_pure_self a) (NonemptyInterval.mem_pure_self c)
+      exact ⟨this.1, this.2⟩
+
+/-- The quotient of a nonpositive by a positive interval: its lower endpoint. -/
+theorem fst_div_of_nonpos_of_pos (hX : X.snd ≤ 0) (hY : 0 < Y.fst) :
+    (div X Y).fst = X.fst / Y.fst := by
+  have h : (0 : ℝ) ∉ Y := fun h ↦ (h.1.trans_lt hY).false
+  rw [div_of_notMem h, fst_mul_of_nonpos_of_nonneg hX (inv_nonneg.2 (hY.le.trans Y.fst_le_snd)),
+    div_eq_mul_inv]
+  rfl
+
+/-- The quotient of a nonpositive by a positive interval: its upper endpoint. -/
+theorem snd_div_of_nonpos_of_pos (hX : X.snd ≤ 0) (hY : 0 < Y.fst) :
+    (div X Y).snd = X.snd / Y.snd := by
+  have h : (0 : ℝ) ∉ Y := fun h ↦ (h.1.trans_lt hY).false
+  rw [div_of_notMem h, snd_mul_of_nonpos_of_nonneg hX (inv_nonneg.2 (hY.le.trans Y.fst_le_snd)),
+    div_eq_mul_inv]
+  rfl
+
+/-- `(-X) / Y = -(X / Y)`. -/
+theorem div_neg_left (X Y : NonemptyInterval ℝ) : div (-X) Y = -div X Y := by
+  by_cases h : (0 : ℝ) ∈ Y
+  · simp [div, h]
+  · rw [div_of_notMem h, div_of_notMem h, mul_neg_left]
+
+/-- `|X / Y| ≤ |X| / ⟨Y⟩` for `0 ∉ Y`. -/
+theorem mag_div_le (h : (0 : ℝ) ∉ Y) : mag (div X Y) ≤ mag X / mig Y := by
+  refine mag_le_of_forall fun z hz ↦ ?_
+  obtain ⟨x, hx, y, hy, rfl⟩ := exists_eq_div_of_mem h hz
+  rw [abs_div]
+  have hm := mig_pos h
+  exact div_le_div₀ (mag_nonneg _) (abs_le_mag hx) hm (mig_le_abs hy)
+
+end Div
 
 
 /-! ### Boxes -/
@@ -1674,6 +1932,44 @@ theorem snd_sum (s : Finset ι) (F : ι → NonemptyInterval ℝ) :
     (∑ i ∈ s, F i).snd = ∑ i ∈ s, (F i).snd :=
   map_sum (⟨⟨fun F : NonemptyInterval ℝ ↦ F.snd, rfl⟩, fun _ _ ↦ rfl⟩ :
     NonemptyInterval ℝ →+ ℝ) F s
+
+/-- A point of a finite sum of intervals is a sum of points of the summands: interval addition is
+exact. -/
+theorem exists_eq_sum_of_mem_sum [DecidableEq ι] {s : Finset ι}
+    {F : ι → NonemptyInterval ℝ} {y : ℝ} (h : y ∈ ∑ j ∈ s, F j) :
+    ∃ f : ι → ℝ, (∀ j ∈ s, f j ∈ F j) ∧ ∑ j ∈ s, f j = y := by
+  induction s using Finset.induction_on generalizing y with
+  | empty =>
+    rw [Finset.sum_empty, show (0 : NonemptyInterval ℝ) = .pure 0 from rfl,
+      NonemptyInterval.mem_pure] at h
+    exact ⟨0, by simp, by simp [h]⟩
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, ← SetLike.mem_coe, coe_add] at h
+    obtain ⟨x, hx, y', hy', rfl⟩ := Set.mem_add.1 h
+    obtain ⟨f, hf, hfs⟩ := ih hy'
+    have hne : ∀ j ∈ s, j ≠ a := fun j hj hja ↦ ha (hja ▸ hj)
+    refine ⟨Function.update f a x, fun j hj ↦ ?_, ?_⟩
+    · rcases Finset.mem_insert.1 hj with rfl | hj
+      · rw [Function.update_self]
+        exact hx
+      · rw [Function.update_of_ne (hne j hj)]
+        exact hf j hj
+    · rw [Finset.sum_insert ha, Function.update_self, Finset.sum_congr rfl fun j hj ↦
+        Function.update_of_ne (hne j hj) x f, hfs]
+
+/-- Finite sums of intervals are inclusion isotone. -/
+theorem sum_mono {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
+    (h : ∀ k ∈ s, F k ≤ G k) : ∑ k ∈ s, F k ≤ ∑ k ∈ s, G k := by
+  rw [NonemptyInterval.le_def, fst_sum, fst_sum, snd_sum, snd_sum]
+  exact ⟨Finset.sum_le_sum fun k hk ↦ (NonemptyInterval.le_def.1 (h k hk)).1,
+    Finset.sum_le_sum fun k hk ↦ (NonemptyInterval.le_def.1 (h k hk)).2⟩
+
+/-- `|∑ Fₖ| ≤ ∑ |Fₖ|`. -/
+theorem mag_sum_le [DecidableEq ι] (s : Finset ι) (F : ι → NonemptyInterval ℝ) :
+    mag (∑ k ∈ s, F k) ≤ ∑ k ∈ s, mag (F k) := by
+  refine mag_le_of_forall fun z hz ↦ ?_
+  obtain ⟨f, hf, rfl⟩ := exists_eq_sum_of_mem_sum hz
+  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k hk ↦ abs_le_mag (hf k hk))
 
 variable [Fintype ι]
 

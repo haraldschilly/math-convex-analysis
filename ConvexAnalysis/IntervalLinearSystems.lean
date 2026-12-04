@@ -128,6 +128,12 @@ noncomputable def mid (X : NonemptyInterval ℝ) : ℝ := (X.fst + X.snd) / 2
 /-- The **radius** `rad X = (b - a) / 2` of `X = [a, b]`. -/
 noncomputable def rad (X : NonemptyInterval ℝ) : ℝ := (X.snd - X.fst) / 2
 
+/-- The radius is monotone. -/
+theorem rad_le_rad {X Y : NonemptyInterval ℝ} (h : X ≤ Y) : rad X ≤ rad Y := by
+  have := NonemptyInterval.le_def.1 h
+  unfold rad
+  linarith
+
 /-- The radius is nonnegative. -/
 theorem rad_nonneg (X : NonemptyInterval ℝ) : 0 ≤ rad X := by
   have := X.fst_le_snd
@@ -316,6 +322,23 @@ theorem exists_mem_abs_eq_mig (X : NonemptyInterval ℝ) : ∃ x ∈ X, |x| = mi
     exact ⟨le_rfl, mig_le_mag X⟩
   obtain ⟨x, hx, h⟩ := this
   exact ⟨x, hx, h⟩
+
+/-- The mignitude is at least `c` if every point has absolute value at least `c`. -/
+theorem le_mig_of_forall {Z : NonemptyInterval ℝ} {c : ℝ} (h : ∀ z ∈ Z, c ≤ |z|) :
+    c ≤ mig Z := by
+  obtain ⟨z, hz, hzZ⟩ := exists_mem_abs_eq_mig Z
+  exact hzZ ▸ h z hz
+
+/-- `⟨X - Y⟩ ≥ ⟨X⟩ - |Y|`. -/
+theorem mig_sub_mag_le (X Y : NonemptyInterval ℝ) : mig X - mag Y ≤ mig (X - Y) := by
+  refine le_mig_of_forall fun z hz ↦ ?_
+  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at hz
+  have h3 := abs_le.1 (abs_le_mag (fst_mem Y))
+  have h4 := abs_le.1 (abs_le_mag (snd_mem Y))
+  rw [sub_le_iff_le_add, mig]
+  refine max_le (add_nonneg (abs_nonneg _) (mag_nonneg _)) (max_le ?_ ?_)
+  · linarith [le_abs_self z]
+  · linarith [neg_abs_le z]
 
 /-- Some point of `X` has absolute value `mag X`. -/
 theorem exists_mem_abs_eq_mag (X : NonemptyInterval ℝ) : ∃ x ∈ X, |x| = mag X := by

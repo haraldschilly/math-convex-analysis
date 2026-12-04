@@ -49,6 +49,7 @@ factor `(1 + β) / (1 - β)` when `‖C M - I‖ᵤ ≤ β < 1`.
   `ConvexAnalysis.IntervalArith.hull_eq_hull_matMul_of_isMMatrix`: `Mᴴ b ⊆ (C M)ᴴ (C b)`, with
   equality for `C ≥ 0` and `C M` an M-matrix ([Neumaier, Theorem 4.1.5][Neumaier1990]), and
   Corollary 4.1.6 (`ConvexAnalysis.IntervalArith.IsInversePositive.hull_eq_hull_matMul`,
+  `ConvexAnalysis.IntervalArith.IsMMatrix.isMMatrix_matMul_inv`,
   `ConvexAnalysis.IntervalArith.IsMMatrix.hull_eq_hull_matMul_inv`).
 * `ConvexAnalysis.IntervalArith.IsRegular.isStronglyRegular_of_inv_nonneg`,
   `ConvexAnalysis.IntervalArith.IsRegular.isHMatrix_of_isMMatrix_mid`
@@ -108,7 +109,8 @@ factor `(1 + β) / (1 - β)` when `‖C M - I‖ᵤ ≤ β < 1`.
 * Left out: the numbers of Example 4.1.4 (`verify/NonVacuity.lean` applies Corollary 4.1.6 to
   the matrix of that example instead), the 3 × 3 matrix of Example 4.1.8 (its regularity is
   Example 3.4.6, not formalized in `ConvexAnalysis.IntervalLinearSystems`), the residual Krawczyk
-  iteration, the quadratic approximation property and Example 4.2.7 of Section 4.2.
+  iteration, the quadratic approximation property and Example 4.2.7 of Section 4.2, and
+  Propositions 4.2.2 and 4.2.3 (pages 126–127 are missing from the copy of the book used).
 * Mathlib search (December 2026): Mathlib has no interval matrices, no preconditioning of interval
   systems and no Krawczyk method, and no open pull request on them (search terms "interval
   matrix", "Krawczyk", "preconditioning", "strongly regular", "interval arithmetic"). optlib and
@@ -169,7 +171,7 @@ theorem IsMMatrix.one_sub_of_le (h : IsMMatrix (1 - Q)) (hP : ∀ i k, 0 ≤ P i
   exact fun x hx hxP ↦ h x hx (hxP.trans (mulVec_le_mulVec_of_le hPQ hx))
 
 /-- `ρ(X Y) = ρ(Y X)` for nonnegative `X`, `Y`, in the form `ρ(X Y) < 1 → ρ(Y X) < 1`
-([Neumaier, Section 3.2][Neumaier1990], (9) there). -/
+([Neumaier, Proposition 3.2.4][Neumaier1990], (9) there). -/
 theorem IsMMatrix.one_sub_mul_comm (hX : ∀ i k, 0 ≤ X i k) (hY : ∀ i k, 0 ≤ Y i k)
     (h : IsMMatrix (1 - X * Y)) : IsMMatrix (1 - Y * X) := by
   rw [isMMatrix_one_sub_iff_forall (mul_nonneg_of_nonneg hX hY)] at h
@@ -229,26 +231,6 @@ namespace IntervalArith
 section One
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {M : Matrix n n (NonemptyInterval ℝ)}
-
-/-- The product of an interval with `1`. -/
-@[simp]
-theorem mul_one_right (X : NonemptyInterval ℝ) : mul X 1 = X := by
-  ext <;> simp [mul, X.fst_le_snd]
-
-/-- The product of `1` with an interval. -/
-@[simp]
-theorem mul_one_left (X : NonemptyInterval ℝ) : mul 1 X = X := by
-  ext <;> simp [mul, X.fst_le_snd]
-
-/-- The product of an interval with `0`. -/
-@[simp]
-theorem mul_zero_right (X : NonemptyInterval ℝ) : mul X 0 = 0 := by
-  ext <;> simp [mul]
-
-/-- The product of `0` with an interval. -/
-@[simp]
-theorem mul_zero_left (X : NonemptyInterval ℝ) : mul 0 X = 0 := by
-  ext <;> simp [mul]
 
 /-- Multiplying by the thin identity on the right does nothing. -/
 theorem matMul_map_pure_one (M : Matrix n n (NonemptyInterval ℝ)) :
@@ -705,15 +687,13 @@ theorem IsInversePositive.hull_eq_hull_matMul (h : IsInversePositive M)
   hull_eq_hull_matMul_of_isMMatrix h.1 (isInversePositive_iff.1 h).2.2
     h.isMMatrix_matMul_inv_snd b
 
-/-- **The hull of an interval M-matrix by preconditioning**
-([Neumaier, Corollary 4.1.6 (ii)][Neumaier1990]): if `M` is an interval M-matrix and the real
-matrix `D` lies between `sup M` and its diagonal part (`D` has the diagonal of `sup M` and
-`sup Mᵢₖ ≤ Dᵢₖ ≤ 0` off the diagonal), then `Mᴴ b = (D⁻¹ M)ᴴ (D⁻¹ b)`. -/
-theorem IsMMatrix.hull_eq_hull_matMul_inv {D : Matrix n n ℝ} (h : IsMMatrix M)
-    (hdiag : ∀ i, D i i = (M i i).snd) (hoff : ∀ i k, i ≠ k → (M i k).snd ≤ D i k ∧ D i k ≤ 0)
-    (b : n → NonemptyInterval ℝ) :
-    ∃ hD : IsMMatrix (matMul (D⁻¹.map .pure) M),
-      hull M b h.isRegular = hull _ (mulVec (D⁻¹.map .pure) b) hD.isRegular := by
+/-- **Preconditioning an interval M-matrix** ([Neumaier, Corollary 4.1.6 (ii)][Neumaier1990]):
+if `M` is an interval M-matrix and the real matrix `D` lies between `sup M` and its diagonal part
+(`D` has the diagonal of `sup M` and `sup Mᵢₖ ≤ Dᵢₖ ≤ 0` off the diagonal), then `D` is an
+M-matrix and `D⁻¹ M` is an interval M-matrix. -/
+theorem IsMMatrix.isMMatrix_matMul_inv {D : Matrix n n ℝ} (h : IsMMatrix M)
+    (hdiag : ∀ i, D i i = (M i i).snd) (hoff : ∀ i k, i ≠ k → (M i k).snd ≤ D i k ∧ D i k ≤ 0) :
+    ConvexAnalysis.IsMMatrix D ∧ IsMMatrix (matMul (D⁻¹.map .pure) M) := by
   have hMD : ∀ i k, (M i k).snd ≤ D i k := fun i k ↦ by
     rcases eq_or_ne i k with rfl | hik
     · exact (hdiag i).ge
@@ -722,10 +702,19 @@ theorem IsMMatrix.hull_eq_hull_matMul_inv {D : Matrix n n ℝ} (h : IsMMatrix M)
   have hDM : ConvexAnalysis.IsMMatrix D := ⟨fun i k hik ↦ (hoff i k hik).2, u, hu, fun i ↦
     (hLu i).trans_le (mulVec_le_mulVec_of_le (fun i k ↦ ((M i k).fst_le_snd).trans (hMD i k))
       (fun k ↦ (hu k).le) i)⟩
-  have hDinv := hDM.inv_nonneg
-  have hD : IsMMatrix (matMul (D⁻¹.map .pure) M) := isMMatrix_matMul_inv_of_le hDM.isUnit
-    hDinv hMD h.1.isUnit h.1.inv_nonneg
-  exact ⟨hD, hull_eq_hull_matMul_of_isMMatrix h.isRegular hDinv hD b⟩
+  exact ⟨hDM, isMMatrix_matMul_inv_of_le hDM.isUnit hDM.inv_nonneg hMD h.1.isUnit
+    h.1.inv_nonneg⟩
+
+/-- **The hull of an interval M-matrix by preconditioning**
+([Neumaier, Corollary 4.1.6 (ii)][Neumaier1990]): for `M` and `D` as in
+`ConvexAnalysis.IntervalArith.IsMMatrix.isMMatrix_matMul_inv`, `Mᴴ b = (D⁻¹ M)ᴴ (D⁻¹ b)`. -/
+theorem IsMMatrix.hull_eq_hull_matMul_inv {D : Matrix n n ℝ} (h : IsMMatrix M)
+    (hdiag : ∀ i, D i i = (M i i).snd) (hoff : ∀ i k, i ≠ k → (M i k).snd ≤ D i k ∧ D i k ≤ 0)
+    (b : n → NonemptyInterval ℝ) :
+    hull M b h.isRegular = hull _ (mulVec (D⁻¹.map .pure) b)
+      (h.isMMatrix_matMul_inv hdiag hoff).2.isRegular :=
+  hull_eq_hull_matMul_of_isMMatrix h.isRegular (h.isMMatrix_matMul_inv hdiag hoff).1.inv_nonneg
+    (h.isMMatrix_matMul_inv hdiag hoff).2 b
 
 /-- **Regular matrices with an inverse positive midpoint are strongly regular**
 ([Neumaier, Proposition 4.1.7 (i)][Neumaier1990]). Neumaier argues with a Perron vector of
@@ -1149,49 +1138,36 @@ theorem inter_le_right (X Y : NonemptyInterval ℝ) : inter X Y ≤ Y := by
   · exact NonemptyInterval.le_def.2 ⟨le_max_right _ _, min_le_right _ _⟩
   · exact le_rfl
 
+/-- Two intervals that contain a common interval meet. -/
+theorem max_fst_le_min_snd (hX : Z ≤ X) (hY : Z ≤ Y) : max X.fst Y.fst ≤ min X.snd Y.snd := by
+  rw [NonemptyInterval.le_def] at hX hY
+  exact max_le
+    (le_min (hX.1.trans (Z.fst_le_snd.trans hX.2)) (hX.1.trans (Z.fst_le_snd.trans hY.2)))
+    (le_min (hY.1.trans (Z.fst_le_snd.trans hX.2)) (hY.1.trans (Z.fst_le_snd.trans hY.2)))
+
 /-- An interval contained in `X` and `Y` is contained in `X ∩ Y`. -/
 theorem le_inter (hX : Z ≤ X) (hY : Z ≤ Y) : Z ≤ inter X Y := by
+  have h := max_fst_le_min_snd hX hY
   rw [NonemptyInterval.le_def] at hX hY
-  have h : max X.fst Y.fst ≤ min X.snd Y.snd :=
-    max_le (le_min (hX.1.trans (Z.fst_le_snd.trans hX.2)) (hX.1.trans (Z.fst_le_snd.trans hY.2)))
-      (le_min (hY.1.trans (Z.fst_le_snd.trans hX.2)) (hY.1.trans (Z.fst_le_snd.trans hY.2)))
   unfold inter
   split_ifs
   exact NonemptyInterval.le_def.2 ⟨max_le hX.1 hY.1, le_min hX.2 hY.2⟩
 
 /-- If `X` and `Y` meet, `X ∩ Y` lies in `X`. -/
 theorem inter_le_left (hX : Z ≤ X) (hY : Z ≤ Y) : inter X Y ≤ X := by
-  rw [NonemptyInterval.le_def] at hX hY
-  have h : max X.fst Y.fst ≤ min X.snd Y.snd :=
-    max_le (le_min (hX.1.trans (Z.fst_le_snd.trans hX.2)) (hX.1.trans (Z.fst_le_snd.trans hY.2)))
-      (le_min (hY.1.trans (Z.fst_le_snd.trans hX.2)) (hY.1.trans (Z.fst_le_snd.trans hY.2)))
+  have h := max_fst_le_min_snd hX hY
   unfold inter
   split_ifs
   exact NonemptyInterval.le_def.2 ⟨le_max_left _ _, min_le_left _ _⟩
 
-/-- A point of a finite sum of intervals is a sum of points of the summands: interval addition is
-exact. -/
-theorem exists_eq_sum_of_mem_sum {ι : Type*} [DecidableEq ι] {s : Finset ι}
-    {F : ι → NonemptyInterval ℝ} {y : ℝ} (h : y ∈ ∑ j ∈ s, F j) :
-    ∃ f : ι → ℝ, (∀ j ∈ s, f j ∈ F j) ∧ ∑ j ∈ s, f j = y := by
-  induction s using Finset.induction_on generalizing y with
-  | empty =>
-    rw [Finset.sum_empty, show (0 : NonemptyInterval ℝ) = .pure 0 from rfl,
-      NonemptyInterval.mem_pure] at h
-    exact ⟨0, by simp, by simp [h]⟩
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, ← SetLike.mem_coe, coe_add] at h
-    obtain ⟨x, hx, y', hy', rfl⟩ := Set.mem_add.1 h
-    obtain ⟨f, hf, hfs⟩ := ih hy'
-    have hne : ∀ j ∈ s, j ≠ a := fun j hj hja ↦ ha (hja ▸ hj)
-    refine ⟨Function.update f a x, fun j hj ↦ ?_, ?_⟩
-    · rcases Finset.mem_insert.1 hj with rfl | hj
-      · rw [Function.update_self]
-        exact hx
-      · rw [Function.update_of_ne (hne j hj)]
-        exact hf j hj
-    · rw [Finset.sum_insert ha, Function.update_self, Finset.sum_congr rfl fun j hj ↦
-        Function.update_of_ne (hne j hj) x f, hfs]
+/-- If `X` and `Y` meet, `inter X Y` is their intersection `X ⊓ Y` in Mathlib's lattice
+`Interval ℝ` (used in `ConvexAnalysis.IntervalArith.hansenSenguptaStep`). -/
+theorem coe_inter (h : max X.fst Y.fst ≤ min X.snd Y.snd) :
+    ((inter X Y : NonemptyInterval ℝ) : _root_.Interval ℝ) = (X : _root_.Interval ℝ) ⊓ Y := by
+  have h' : X.fst ≤ Y.snd ∧ Y.fst ≤ X.snd :=
+    ⟨(le_max_left _ _).trans (h.trans (min_le_right _ _)),
+      (le_max_right _ _).trans (h.trans (min_le_left _ _))⟩
+  simp only [_root_.Interval.inf_coe, inter, h, h'.1, h'.2, and_self, dite_true]
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {M : Matrix n n (NonemptyInterval ℝ)}
   {b : n → NonemptyInterval ℝ} {C : Matrix n n ℝ}
@@ -1502,13 +1478,6 @@ theorem exists_abs_sub_le_of_mem (hM : IntervalArith.IsRegular M)
   constructor <;> linarith [hd k]
 
 omit [DecidableEq n] in
-/-- The radius is monotone. -/
-theorem rad_le_rad {X Y : NonemptyInterval ℝ} (h : X ≤ Y) : rad X ≤ rad Y := by
-  have := NonemptyInterval.le_def.1 h
-  unfold rad
-  linarith
-
-omit [DecidableEq n] in
 /-- The scaled norm of the radius is monotone. -/
 theorem scaledNorm_rad_le_scaledNorm_rad {u : n → ℝ} (hu : ∀ i, 0 < u i)
     {X Y : n → NonemptyInterval ℝ} (h : X ≤ Y) :
@@ -1626,20 +1595,6 @@ theorem scaledNorm_rad_hull_matMul (hM : IntervalArith.IsRegular M)
   rw [mulVec_one_map_pure, one_map_pure_matMul] at hzK
   exact ⟨scaledNorm_rad_le_scaledNorm_rad hu hz,
     scaledNorm_rad_le_of_le_krawczyk hM hu hβ hE hz hzK⟩
-
-omit [Fintype n] [DecidableEq n] in
-/-- Inclusion isotonicity of interval subtraction. -/
-theorem sub_mono {X X' Y Y' : NonemptyInterval ℝ} (hX : X ≤ X') (hY : Y ≤ Y') :
-    X - Y ≤ X' - Y' := by
-  rw [NonemptyInterval.le_def] at hX hY ⊢
-  rw [NonemptyInterval.fst_sub, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
-    NonemptyInterval.snd_sub]
-  constructor <;> linarith [hX.1, hX.2, hY.1, hY.2]
-
-omit [Fintype n] [DecidableEq n] in
-/-- The magnitude is at most `r` if every point has absolute value at most `r`. -/
-theorem mag_le_of_forall {X : NonemptyInterval ℝ} {r : ℝ} (h : ∀ y ∈ X, |y| ≤ r) : mag X ≤ r :=
-  max_le (h _ (fst_mem X)) (h _ (snd_mem X))
 
 omit [DecidableEq n] in
 /-- `|E z| ≤ |E| |z|` for an interval matrix `E` and an interval vector `z`. -/

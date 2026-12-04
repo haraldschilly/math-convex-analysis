@@ -25,7 +25,6 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
 * `ConvexAnalysis.schur`, `ConvexAnalysis.IntervalArith.schur`: the **Schur complement** of the
   `(0, 0)` entry of a real and of an interval matrix on `Fin (n + 1)`
   ([Neumaier, Section 4.5][Neumaier1990], (11) there).
-* `ConvexAnalysis.IntervalArith.div`: the quotient of intervals.
 * `ConvexAnalysis.IntervalArith.HasTriangularDecomp A`: interval Gauss elimination without
   pivoting runs through (no pivot contains `0`).
 * `ConvexAnalysis.IntervalArith.gaussInv A b`: the **Gauss inverse** `Aᴳ b`, defined recursively
@@ -67,6 +66,8 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
 
 ## Implementation notes
 
+* Interval division `ConvexAnalysis.IntervalArith.div` and the other interval operations used
+  here are in `ConvexAnalysis.IntervalArithmetic`.
 * Elimination is a recursion on `Fin (n + 1)` through the Schur complement of the `(0, 0)` entry;
   Neumaier's Proposition 4.5.2 serves as the definition. The Gauss inverse is a total function
   (a quotient by an interval containing `0` is `0`), and
@@ -84,7 +85,8 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   `Aᴳ (-b) = -Aᴳ b` (`ConvexAnalysis.IntervalArith.gaussInv_neg`). Neumaier states the equality
   cases for `0 < b` and `0 > b`; they rest on [Neumaier, Theorem 3.6.7][Neumaier1990], (5)
   there, which has `b ≥ 0` and `b ≤ 0`, and so do the statements here.
-* Left out: Lemma 4.5.6 (ii), Examples 4.5.5 and 4.5.9, the preconditioned elimination and the
+* Left out: the equality clause of Theorem 4.5.7 (if `⟨A⟩ = inf A`, then (16) and (17) hold
+  with equality), Lemma 4.5.6 (ii), Examples 4.5.5 and 4.5.9, the preconditioned elimination and the
   results that need Section 4.4 (Theorems 4.5.10 to 4.5.13), and Sections 4.3 and 4.4.
 * Mathlib search (December 2026): Mathlib has no interval Gauss elimination and no interval
   matrices. It has block determinant formulas with Schur complements
@@ -163,118 +165,6 @@ theorem schur_inv_mulVec {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hA : IsUn
     one_mulVec]
 
 namespace IntervalArith
-
-/-! ### Interval division -/
-
-section Div
-
-variable {X X' Y Y' : NonemptyInterval ℝ} {x y : ℝ}
-
-open Classical in
-/-- The **quotient** `X / Y = {x / y | x ∈ X, y ∈ Y}` of intervals with `0 ∉ Y`, computed as
-`X Y⁻¹`; it is `0` if `0 ∈ Y` (a junk value). -/
-noncomputable def div (X Y : NonemptyInterval ℝ) : NonemptyInterval ℝ :=
-  if h : (0 : ℝ) ∈ Y then 0 else mul X (inv Y h)
-
-/-- The quotient for `0 ∉ Y` is the product with the inverse. -/
-theorem div_of_notMem (h : (0 : ℝ) ∉ Y) : div X Y = mul X (inv Y h) := by
-  simp [div, h]
-
-/-- The **inclusion property** of interval division. -/
-theorem div_mem_div (h : (0 : ℝ) ∉ Y) (hx : x ∈ X) (hy : y ∈ Y) : x / y ∈ div X Y := by
-  rw [div_of_notMem h, div_eq_mul_inv]
-  exact mul_mem_mul hx (inv_mem_inv h hy)
-
-/-- **Division is exact**: every point of `X / Y` is a quotient of points of `X` and `Y`. -/
-theorem exists_eq_div_of_mem (h : (0 : ℝ) ∉ Y) {z : ℝ} (hz : z ∈ div X Y) :
-    ∃ x ∈ X, ∃ y ∈ Y, z = x / y := by
-  rw [div_of_notMem h, ← SetLike.mem_coe, coe_mul, coe_inv] at hz
-  obtain ⟨x, hx, w, ⟨y, hy, rfl⟩, rfl⟩ := hz
-  exact ⟨x, hx, y, hy, (div_eq_mul_inv x y).symm⟩
-
-/-- **Inclusion isotonicity** of interval division. -/
-theorem div_mono (h : (0 : ℝ) ∉ Y') (hX : X ≤ X') (hY : Y ≤ Y') : div X Y ≤ div X' Y' := by
-  have h' : (0 : ℝ) ∉ Y := fun h0 ↦ h (IntervalArith.mem_of_le_of_mem hY h0)
-  rw [div_of_notMem h, div_of_notMem h']
-  exact mul_mono hX (inv_mono h' h hY)
-
-/-- The quotient of thin intervals is thin. -/
-theorem div_pure_pure (a c : ℝ) :
-    div (.pure a) (.pure c) = .pure (a / c) := by
-  by_cases hc : c = 0
-  · subst hc
-    simp only [div, NonemptyInterval.mem_pure_self, dite_true, div_zero]
-    rfl
-  · have h : (0 : ℝ) ∉ NonemptyInterval.pure c := fun h0 ↦
-      hc ((NonemptyInterval.mem_pure.1 h0).symm)
-    refine le_antisymm ?_ ?_
-    · rw [div_of_notMem h]
-      refine (mul_le_iff).2 fun x hx y hy ↦ ?_
-      rw [NonemptyInterval.mem_pure] at hx ⊢
-      rw [← SetLike.mem_coe, coe_inv, NonemptyInterval.coe_pure, Set.image_singleton,
-        Set.mem_singleton_iff] at hy
-      rw [hx, hy, div_eq_mul_inv]
-    · refine NonemptyInterval.le_def.2 ?_
-      have := div_mem_div h (NonemptyInterval.mem_pure_self a) (NonemptyInterval.mem_pure_self c)
-      exact ⟨this.1, this.2⟩
-
-end Div
-
-section Mag
-
-variable {X Y : NonemptyInterval ℝ}
-
-/-- The mignitude is at least `c` if every point has absolute value at least `c`. -/
-theorem le_mig_of_forall {Z : NonemptyInterval ℝ} {c : ℝ} (h : ∀ z ∈ Z, c ≤ |z|) :
-    c ≤ mig Z := by
-  obtain ⟨z, hz, hzZ⟩ := exists_mem_abs_eq_mig Z
-  exact hzZ ▸ h z hz
-
-/-- `|X - Y| ≤ |X| + |Y|`. -/
-theorem mag_sub_le (X Y : NonemptyInterval ℝ) : mag (X - Y) ≤ mag X + mag Y := by
-  refine mag_le_of_forall fun z hz ↦ ?_
-  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at hz
-  have h1 := abs_le.1 (abs_le_mag (fst_mem X))
-  have h2 := abs_le.1 (abs_le_mag (snd_mem X))
-  have h3 := abs_le.1 (abs_le_mag (fst_mem Y))
-  have h4 := abs_le.1 (abs_le_mag (snd_mem Y))
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
-/-- `⟨X - Y⟩ ≥ ⟨X⟩ - |Y|`. -/
-theorem mig_sub_mag_le (X Y : NonemptyInterval ℝ) : mig X - mag Y ≤ mig (X - Y) := by
-  refine le_mig_of_forall fun z hz ↦ ?_
-  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at hz
-  have h3 := abs_le.1 (abs_le_mag (fst_mem Y))
-  have h4 := abs_le.1 (abs_le_mag (snd_mem Y))
-  rw [sub_le_iff_le_add, mig]
-  refine max_le (add_nonneg (abs_nonneg _) (mag_nonneg _)) (max_le ?_ ?_)
-  · linarith [le_abs_self z]
-  · linarith [neg_abs_le z]
-
-/-- `|X Y| ≤ |X| |Y|`. -/
-theorem mag_mul_le (X Y : NonemptyInterval ℝ) : mag (mul X Y) ≤ mag X * mag Y := by
-  refine mag_le_of_forall fun z hz ↦ ?_
-  rw [← SetLike.mem_coe, coe_mul] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  rw [abs_mul]
-  exact mul_le_mul (abs_le_mag hx) (abs_le_mag hy) (abs_nonneg _) (mag_nonneg _)
-
-/-- `|X / Y| ≤ |X| / ⟨Y⟩` for `0 ∉ Y`. -/
-theorem mag_div_le (h : (0 : ℝ) ∉ Y) : mag (div X Y) ≤ mag X / mig Y := by
-  refine mag_le_of_forall fun z hz ↦ ?_
-  obtain ⟨x, hx, y, hy, rfl⟩ := exists_eq_div_of_mem h hz
-  rw [abs_div]
-  have hm := mig_pos h
-  exact div_le_div₀ (mag_nonneg _) (abs_le_mag hx) hm (mig_le_abs hy)
-
-/-- `|∑ Fₖ| ≤ ∑ |Fₖ|`. -/
-theorem mag_sum_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (F : ι → NonemptyInterval ℝ) :
-    mag (∑ k ∈ s, F k) ≤ ∑ k ∈ s, mag (F k) := by
-  refine mag_le_of_forall fun z hz ↦ ?_
-  obtain ⟨f, hf, rfl⟩ := exists_eq_sum_of_mem_sum hz
-  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k hk ↦ abs_le_mag (hf k hk))
-
-end Mag
 
 /-! ### The Schur complement and the Gauss inverse -/
 
@@ -396,13 +286,6 @@ theorem HasTriangularDecomp.hull_le {A : Matrix (Fin n) (Fin n) (NonemptyInterva
     hull A b hA.isRegular ≤ gaussInv A b :=
   (hull_le_iff _).2 (hA.solutionSet_subset b)
 
-/-- Finite sums of intervals are inclusion isotone. -/
-theorem sum_mono {ι : Type*} {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
-    (h : ∀ k ∈ s, F k ≤ G k) : ∑ k ∈ s, F k ≤ ∑ k ∈ s, G k := by
-  rw [NonemptyInterval.le_def, fst_sum, fst_sum, snd_sum, snd_sum]
-  exact ⟨Finset.sum_le_sum fun k hk ↦ (NonemptyInterval.le_def.1 (h k hk)).1,
-    Finset.sum_le_sum fun k hk ↦ (NonemptyInterval.le_def.1 (h k hk)).2⟩
-
 /-- The Schur complement is inclusion isotone. -/
 theorem schur_mono {A A' : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h0 : (0 : ℝ) ∉ A 0 0) (h : ∀ i k, A' i k ≤ A i k) (i k : Fin n) :
@@ -434,10 +317,6 @@ theorem HasTriangularDecomp.mono :
       exact div_mono h0 (sub_mono (hb 0) (sum_mono fun k _ ↦ mul_mono (h _ _) (hx k))) (h 0 0)
     · rw [gaussInv_succ_tail, gaussInv_succ_tail]
       exact hx i
-
-/-- The product of thin intervals is thin. -/
-theorem mul_pure_pure (a c : ℝ) : mul (.pure a) (.pure c) = .pure (a * c) := by
-  ext <;> simp [mul]
 
 /-- The Schur complement of a thin matrix is the thin Schur complement. -/
 theorem schur_map_pure (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
@@ -624,152 +503,6 @@ theorem IsHMatrix.mag_gaussInv_le {A : Matrix (Fin n) (Fin n) (NonemptyInterval 
 
 end Gauss
 
-section Endpoints
-
-variable {X Y : NonemptyInterval ℝ}
-
-/-- The product of two nonpositive intervals: its lower endpoint. -/
-theorem fst_mul_of_nonpos_of_nonpos (hX : X.snd ≤ 0) (hY : Y.snd ≤ 0) :
-    (mul X Y).fst = X.snd * Y.snd := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  refine le_antisymm ((min_le_right _ _).trans (min_le_right _ _)) ?_
-  change _ ≤ min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd))
-  simp only [le_min_iff]
-  refine ⟨⟨?_, ?_⟩, ?_, le_rfl⟩ <;> nlinarith
-
-/-- The product of two nonpositive intervals: its upper endpoint. -/
-theorem snd_mul_of_nonpos_of_nonpos (hX : X.snd ≤ 0) (hY : Y.snd ≤ 0) :
-    (mul X Y).snd = X.fst * Y.fst := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  refine le_antisymm ?_ ((le_max_left _ _).trans (le_max_left _ _))
-  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) ≤ _
-  simp only [max_le_iff]
-  refine ⟨⟨le_rfl, ?_⟩, ?_, ?_⟩ <;> nlinarith
-
-/-- The product of a nonpositive and a nonnegative interval: its lower endpoint. -/
-theorem fst_mul_of_nonpos_of_nonneg (hX : X.snd ≤ 0) (hY : 0 ≤ Y.fst) :
-    (mul X Y).fst = X.fst * Y.snd := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  refine le_antisymm ((min_le_left _ _).trans (min_le_right _ _)) ?_
-  change _ ≤ min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd))
-  simp only [le_min_iff]
-  refine ⟨⟨?_, le_rfl⟩, ?_, ?_⟩ <;> nlinarith
-
-/-- The product of a nonpositive and a nonnegative interval: its upper endpoint. -/
-theorem snd_mul_of_nonpos_of_nonneg (hX : X.snd ≤ 0) (hY : 0 ≤ Y.fst) :
-    (mul X Y).snd = X.snd * Y.fst := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  refine le_antisymm ?_ ((le_max_left _ _).trans (le_max_right _ _))
-  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) ≤ _
-  simp only [max_le_iff]
-  refine ⟨⟨?_, ?_⟩, le_rfl, ?_⟩ <;> nlinarith
-
-/-- The product of a nonnegative interval `P` and an interval `Y`: its lower endpoint is
-`inf P (inf Y)⁺ - sup P (inf Y)⁻`. -/
-theorem fst_mul_of_nonneg (hP : 0 ≤ X.fst) (Y : NonemptyInterval ℝ) :
-    (mul X Y).fst = X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  change min (min (X.fst * Y.fst) (X.fst * Y.snd)) (min (X.snd * Y.fst) (X.snd * Y.snd)) = _
-  rcases le_total 0 Y.fst with hY | hY
-  · have e : X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 = X.fst * Y.fst := by
-      rw [max_eq_left hY, max_eq_right (by linarith : -Y.fst ≤ 0), mul_zero, sub_zero]
-    rw [e]
-    refine le_antisymm ((min_le_left _ _).trans (min_le_left _ _)) ?_
-    simp only [le_min_iff]
-    refine ⟨⟨le_rfl, ?_⟩, ?_, ?_⟩ <;> nlinarith
-  · have e : X.fst * max Y.fst 0 - X.snd * max (-Y.fst) 0 = X.snd * Y.fst := by
-      rw [max_eq_right hY, max_eq_left (by linarith : 0 ≤ -Y.fst), mul_zero, zero_sub, mul_neg,
-        neg_neg]
-    rw [e]
-    refine le_antisymm ((min_le_right _ _).trans (min_le_left _ _)) ?_
-    simp only [le_min_iff]
-    refine ⟨⟨?_, ?_⟩, le_rfl, ?_⟩ <;> nlinarith
-
-/-- The product of a nonnegative interval `P` and an interval `Y`: its upper endpoint is
-`sup P (sup Y)⁺ - inf P (sup Y)⁻`. -/
-theorem snd_mul_of_nonneg (hP : 0 ≤ X.fst) (Y : NonemptyInterval ℝ) :
-    (mul X Y).snd = X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 := by
-  have h1 := X.fst_le_snd
-  have h2 := Y.fst_le_snd
-  change max (max (X.fst * Y.fst) (X.fst * Y.snd)) (max (X.snd * Y.fst) (X.snd * Y.snd)) = _
-  rcases le_total 0 Y.snd with hY | hY
-  · have e : X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 = X.snd * Y.snd := by
-      rw [max_eq_left hY, max_eq_right (by linarith : -Y.snd ≤ 0), mul_zero, sub_zero]
-    rw [e]
-    refine le_antisymm ?_ ((le_max_right _ _).trans (le_max_right _ _))
-    simp only [max_le_iff]
-    refine ⟨⟨?_, ?_⟩, ?_, le_rfl⟩ <;> nlinarith
-  · have e : X.snd * max Y.snd 0 - X.fst * max (-Y.snd) 0 = X.fst * Y.snd := by
-      rw [max_eq_right hY, max_eq_left (by linarith : 0 ≤ -Y.snd), mul_zero, zero_sub, mul_neg,
-        neg_neg]
-    rw [e]
-    refine le_antisymm ?_ ((le_max_right _ _).trans (le_max_left _ _))
-    simp only [max_le_iff]
-    refine ⟨⟨?_, le_rfl⟩, ?_, ?_⟩ <;> nlinarith
-
-/-- The quotient of a nonpositive by a positive interval: its lower endpoint. -/
-theorem fst_div_of_nonpos_of_pos (hX : X.snd ≤ 0) (hY : 0 < Y.fst) :
-    (div X Y).fst = X.fst / Y.fst := by
-  have h : (0 : ℝ) ∉ Y := fun h ↦ (h.1.trans_lt hY).false
-  rw [div_of_notMem h, fst_mul_of_nonpos_of_nonneg hX (inv_nonneg.2 (hY.le.trans Y.fst_le_snd)),
-    div_eq_mul_inv]
-  rfl
-
-/-- The quotient of a nonpositive by a positive interval: its upper endpoint. -/
-theorem snd_div_of_nonpos_of_pos (hX : X.snd ≤ 0) (hY : 0 < Y.fst) :
-    (div X Y).snd = X.snd / Y.snd := by
-  have h : (0 : ℝ) ∉ Y := fun h ↦ (h.1.trans_lt hY).false
-  rw [div_of_notMem h, snd_mul_of_nonpos_of_nonneg hX (inv_nonneg.2 (hY.le.trans Y.fst_le_snd)),
-    div_eq_mul_inv]
-  rfl
-
-/-- `X (-Y) = -(X Y)`. -/
-theorem mul_neg_right (X Y : NonemptyInterval ℝ) : mul X (-Y) = -mul X Y := by
-  refine le_antisymm (mul_le_iff.2 fun x hx y hy ↦ ?_) (neg_le_iff.2 fun z hz ↦ ?_)
-  · have : -y ∈ Y := by
-      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg] at hy
-      exact ⟨by linarith [hy.2], by linarith [hy.1]⟩
-    have h := mul_mem_mul hx this
-    rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
-    exact ⟨by linarith [h.2], by linarith [h.1]⟩
-  · rw [← SetLike.mem_coe, coe_mul] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have : -y ∈ -Y := by
-      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
-      exact ⟨by linarith [hy.2], by linarith [hy.1]⟩
-    rw [← mul_neg]
-    exact mul_mem_mul hx this
-
-/-- `(-X) Y = -(X Y)`. -/
-theorem mul_neg_left (X Y : NonemptyInterval ℝ) : mul (-X) Y = -mul X Y := by
-  refine le_antisymm (mul_le_iff.2 fun x hx y hy ↦ ?_) (neg_le_iff.2 fun z hz ↦ ?_)
-  · have : -x ∈ X := by
-      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg] at hx
-      exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
-    have h := mul_mem_mul this hy
-    rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
-    exact ⟨by linarith [h.2], by linarith [h.1]⟩
-  · rw [← SetLike.mem_coe, coe_mul] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have : -x ∈ -X := by
-      rw [NonemptyInterval.mem_def, NonemptyInterval.fst_neg, NonemptyInterval.snd_neg]
-      exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
-    rw [← neg_mul]
-    exact mul_mem_mul this hy
-
-/-- `(-X) / Y = -(X / Y)`. -/
-theorem div_neg_left (X Y : NonemptyInterval ℝ) : div (-X) Y = -div X Y := by
-  by_cases h : (0 : ℝ) ∈ Y
-  · simp [div, h]
-  · rw [div_of_notMem h, div_of_notMem h, mul_neg_left]
-
-end Endpoints
-
 section MSchur
 
 variable {n : ℕ}
@@ -791,18 +524,25 @@ theorem gaussInv_neg {n : ℕ} (A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ
         neg_neg]
     · rw [Pi.neg_apply, gaussInv_succ_tail, gaussInv_succ_tail, hr, ih, Pi.neg_apply]
 
+/-- The signs behind the Schur complement of an interval M-matrix: a positive pivot, nonpositive
+entries in its row and column, and nonpositive multipliers. -/
+theorem IsMMatrix.schur_signs {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
+    (h : IsMMatrix A) (i k : Fin n) :
+    0 < (A 0 0).fst ∧ (A i.succ 0).snd ≤ 0 ∧ (A 0 k.succ).snd ≤ 0 ∧
+      (div (A i.succ 0) (A 0 0)).snd ≤ 0 := by
+  have hα : 0 < (A 0 0).fst := by simpa using h.1.diag_pos 0
+  have ha' : (A i.succ 0).snd ≤ 0 := h.2 _ _ (Fin.succ_ne_zero i)
+  refine ⟨hα, ha', h.2 _ _ (Fin.succ_ne_zero k).symm, ?_⟩
+  rw [snd_div_of_nonpos_of_pos ha' hα]
+  exact div_nonpos_of_nonpos_of_nonneg ha' (hα.le.trans (A 0 0).fst_le_snd)
+
 /-- **The Schur complement of an interval M-matrix** ([Neumaier, Lemma 4.5.6 (iii)]
 [Neumaier1990]): its lower endpoint matrix is the Schur complement of `inf A`. -/
 theorem IsMMatrix.schur_map_fst {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h : IsMMatrix A) :
     (schur A).map (·.fst) = ConvexAnalysis.schur (A.map (·.fst)) := by
-  have hα : 0 < (A 0 0).fst := by simpa using h.1.diag_pos 0
   ext i k
-  have ha' : (A i.succ 0).snd ≤ 0 := h.2 _ _ (Fin.succ_ne_zero i)
-  have ha : (A 0 k.succ).snd ≤ 0 := h.2 _ _ (Fin.succ_ne_zero k).symm
-  have hd : (div (A i.succ 0) (A 0 0)).snd ≤ 0 := by
-    rw [snd_div_of_nonpos_of_pos ha' hα]
-    exact div_nonpos_of_nonpos_of_nonneg ha' (hα.le.trans (A 0 0).fst_le_snd)
+  obtain ⟨hα, ha', ha, hd⟩ := h.schur_signs i k
   simp only [Matrix.map_apply, schur, ConvexAnalysis.schur, Matrix.of_apply,
     NonemptyInterval.fst_sub, snd_mul_of_nonpos_of_nonpos hd ha,
     fst_div_of_nonpos_of_pos ha' hα]
@@ -812,13 +552,8 @@ theorem IsMMatrix.schur_map_fst {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (Nonempt
 theorem IsMMatrix.schur_map_snd {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h : IsMMatrix A) :
     (schur A).map (·.snd) = ConvexAnalysis.schur (A.map (·.snd)) := by
-  have hα : 0 < (A 0 0).fst := by simpa using h.1.diag_pos 0
   ext i k
-  have ha' : (A i.succ 0).snd ≤ 0 := h.2 _ _ (Fin.succ_ne_zero i)
-  have ha : (A 0 k.succ).snd ≤ 0 := h.2 _ _ (Fin.succ_ne_zero k).symm
-  have hd : (div (A i.succ 0) (A 0 0)).snd ≤ 0 := by
-    rw [snd_div_of_nonpos_of_pos ha' hα]
-    exact div_nonpos_of_nonpos_of_nonneg ha' (hα.le.trans (A 0 0).fst_le_snd)
+  obtain ⟨hα, ha', ha, hd⟩ := h.schur_signs i k
   simp only [Matrix.map_apply, schur, ConvexAnalysis.schur, Matrix.of_apply,
     NonemptyInterval.snd_sub, fst_mul_of_nonpos_of_nonpos hd ha,
     snd_div_of_nonpos_of_pos ha' hα]
@@ -990,9 +725,10 @@ section BarthNuding
 variable {n : ℕ} {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)}
 
 /-- **The Barth–Nuding theorem** ([Neumaier, Theorem 4.5.8][Neumaier1990], (19) there, due to
-Barth and Nuding and to Beeck): for an interval M-matrix `A`, interval Gauss elimination runs
-through and `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, where `A⁻¹ = [(sup A)⁻¹, (inf A)⁻¹]` is the interval
-inverse. -/
+Barth and Nuding and to Beeck): for an interval M-matrix `A`, `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, where
+`A⁻¹ = [(sup A)⁻¹, (inf A)⁻¹]` is the interval inverse. (Interval Gauss elimination runs through
+for `A`: `ConvexAnalysis.IntervalArith.IsHMatrix.hasTriangularDecomp` with
+`ConvexAnalysis.IntervalArith.IsMMatrix.isHMatrix`.) -/
 theorem IsMMatrix.hull_le_gaussInv_le (h : IsMMatrix A) (b : Fin n → NonemptyInterval ℝ) :
     hull A b h.isRegular ≤ gaussInv A b ∧
       gaussInv A b ≤ mulVec h.isInversePositive.invMatrix b := by

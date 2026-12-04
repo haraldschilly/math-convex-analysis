@@ -218,8 +218,9 @@ endpoints are not Z-matrices, and Example 3.6.2 for `n = 3`;
 `not_convex_solutionSet_butterfly`, `not_isMMatrix_butterfly` and `tridiagonal_mulVec_three` are
 concrete theorems), `IntervalPreconditioning` (a strongly regular matrix that is not an H-matrix,
 with Theorem 4.1.11 and the radius bound (17) of Theorem 4.2.6 for `β = 1/10`, Theorem 4.1.12 for
-its midpoint matrix, Example 4.1.8 (regular, not strongly regular), Corollary 4.1.6 (i) and (ii)
-on Example 3.4.2, and the enclosure of the hull by every Krawczyk iterate there),
+its midpoint matrix and for a proper interval submatrix, Example 4.1.8 (regular, not strongly
+regular), Corollary 4.1.6 (i) and (ii) on Example 3.4.2, the enclosure of the hull by every
+Krawczyk iterate there, and Theorem 4.2.4 and (16') with the preconditioner `C = I ≠ Ǎ⁻¹`),
 `IntervalGaussElimination` (triangular decompositions of a 2 × 2 H-matrix that is not an
 M-matrix and of a 3 × 3 tridiagonal interval M-matrix, with Alefeld's bound and the enclosure of
 concrete solutions, Barth–Nuding with two equality cases, Proposition 4.5.4 on a matrix with and
@@ -10927,6 +10928,73 @@ example : ∀ i k, (1 - ((psM.map IntervalArith.mid).map .pure |>.map IntervalAr
     rw [Matrix.map_apply, Matrix.map_apply]
     exact NonemptyInterval.le_def.2 (mid_mem _)).2
 
+/-- A proper interval submatrix of `psM`: its diagonal entries `[-1/20, 1/20]` are not thin. -/
+noncomputable def psN : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![⟨(-1 / 20, 1 / 20), by norm_num⟩, .pure 1; .pure 1, ⟨(-1 / 20, 1 / 20), by norm_num⟩]
+
+/-- `psN ⊆ psM`. -/
+theorem psN_le : ∀ i k, psN i k ≤ psM i k := fun i k ↦ by
+  fin_cases i <;> fin_cases k <;> norm_num [psN, psM, NonemptyInterval.le_def]
+
+/-- [Neumaier, Theorem 4.1.12 (i), (ii), (iii)] on `psN ⊆ psM`, with `u = (1, 1)` in (i). -/
+example (b : Fin 2 → ℝ)
+    (hb : |(psM.map IntervalArith.mid)⁻¹ *ᵥ b| ≤ (fun _ ↦ 1) -
+      ((psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad) *ᵥ fun _ ↦ 1) :
+    |(psN.map IntervalArith.mid)⁻¹ *ᵥ b| ≤ (fun _ ↦ 1) -
+      ((psN.map IntervalArith.mid)⁻¹.map abs * psN.map IntervalArith.rad) *ᵥ (fun _ ↦ 1) ∧
+    ∀ i k, (1 - (psN.map IntervalArith.mid)⁻¹.map abs * psN.map IntervalArith.rad)⁻¹ i k ≤
+      (1 - (psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad)⁻¹ i k :=
+  ⟨psM_isStronglyRegular.abs_inv_mulVec_le_of_le psN_le (fun _ ↦ zero_le_one) hb,
+    (psM_isStronglyRegular.inv_one_sub_le_of_le psN_le).2⟩
+
+/-- The interval matrix `kwM = ([9/10, 1], [-1/10, 1/10]; [-1/10, 1/10], [9/10, 1])`, whose
+midpoint is not `I`; Krawczyk's iteration is run on it with `C = I ≠ Ǎ⁻¹`. -/
+noncomputable def kwM : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![⟨(9 / 10, 1), by norm_num⟩, ⟨(-1 / 10, 1 / 10), by norm_num⟩;
+    ⟨(-1 / 10, 1 / 10), by norm_num⟩, ⟨(9 / 10, 1), by norm_num⟩]
+
+/-- `|kwM - I|` has all entries `1/10`. -/
+theorem kwM_E : (kwM - 1).map mag = !![1 / 10, 1 / 10; 1 / 10, 1 / 10] := by
+  ext i k
+  fin_cases i <;> fin_cases k <;> norm_num [kwM, mag, Matrix.one_apply]
+
+/-- `kwM` is an H-matrix: `⟨kwM⟩ (1, 1) = (4/5, 4/5) > 0`. -/
+theorem kwM_isHMatrix : IsHMatrix kwM := ⟨fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ by
+  fin_cases i <;> norm_num [kwM, comparison, mig, mag, Matrix.mulVec, dotProduct,
+    Fin.sum_univ_two]⟩
+
+/-- [Neumaier, Theorem 4.2.4] with `C = I` on `kwM`, `u = (1, 1)`, `β = 1/5`: the limit of
+Krawczyk's iteration started at the hull overestimates its radius by a factor of at most `3/2`. -/
+example (b : Fin 2 → NonemptyInterval ℝ) :
+    scaledNorm (fun _ ↦ 1) (fun i ↦ IntervalArith.rad (krawczykLimit 1 kwM b
+      (hull kwM b kwM_isHMatrix.isRegular) i)) ≤
+      3 / 2 * scaledNorm (fun _ ↦ 1)
+        (fun i ↦ IntervalArith.rad (hull kwM b kwM_isHMatrix.isRegular i)) := by
+  have hE : matrixScaledNorm (fun _ ↦ 1)
+      (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) kwM - 1) ≤ 1 / 5 := by
+    rw [matrixScaledNorm, one_map_pure_matMul, kwM_E,
+      scaledNorm_le_iff (fun _ ↦ one_pos) (by norm_num)]
+    intro i
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  have h := (scaledNorm_rad_krawczykLimit (C := 1) (b := b) kwM_isHMatrix.isRegular
+    (u := fun _ ↦ 1) (fun _ ↦ one_pos) (by norm_num) hE le_rfl).2
+  norm_num at h
+  exact h
+
+/-- [Neumaier, Section 4.2], (16') there, with `C = I` on `kwM`: `I - |kwM - I|` is an
+M-matrix, so the limit of Krawczyk's iteration lies in `b + (I - |E|)⁻¹ |E| |b| [-1, 1]`. -/
+example (b : Fin 2 → NonemptyInterval ℝ) :
+    krawczykLimit 1 kwM b (hull kwM b kwM_isHMatrix.isRegular) ≤ fun i ↦
+      mulVec ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) b i +
+        symmInterval (((1 - (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) kwM - 1).map mag)⁻¹
+          *ᵥ ((matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) kwM - 1).map mag *ᵥ
+            (mag ∘ mulVec ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) b))) i) :=
+  krawczykLimit_le_of_isMMatrix _ le_rfl (by
+    rw [one_map_pure_matMul, kwM_E]
+    refine ⟨fun i k hik ↦ ?_, fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ ?_⟩
+    · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num
+    · fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two])
+
 /-- [Neumaier, Example 4.1.8]: a regular matrix that is not strongly regular. -/
 example : IntervalArith.IsRegular !![(⟨(0, 2), by norm_num⟩ : NonemptyInterval ℝ), .pure 1;
       .pure (-1), ⟨(0, 2), by norm_num⟩] ∧
@@ -10943,9 +11011,15 @@ example : hull ilsM ilsB ilsM_isMMatrix.isInversePositive.1 =
     ∃ hD : IsMMatrix (matMul ((!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.map .pure) ilsM),
       hull ilsM ilsB ilsM_isMMatrix.isRegular = hull _
         (mulVec ((!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.map .pure) ilsB) hD.isRegular :=
-  ⟨ilsM_isMMatrix.isInversePositive.hull_eq_hull_matMul ilsB,
-    ilsM_isMMatrix.hull_eq_hull_matMul_inv (fun i ↦ by fin_cases i <;> rfl) (fun i k hik ↦ by
-      fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsM]) ilsB⟩
+  by
+  have hdiag : ∀ i, (!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ) i i = (ilsM i i).snd := fun i ↦ by
+    fin_cases i <;> rfl
+  have hoff : ∀ i k, i ≠ k → (ilsM i k).snd ≤ (!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ) i k ∧
+      (!![2, 0; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ) i k ≤ 0 := fun i k hik ↦ by
+    fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsM]
+  exact ⟨ilsM_isMMatrix.isInversePositive.hull_eq_hull_matMul ilsB,
+    (ilsM_isMMatrix.isMMatrix_matMul_inv hdiag hoff).2,
+    ilsM_isMMatrix.hull_eq_hull_matMul_inv hdiag hoff ilsB⟩
 
 /-- [Neumaier, Section 4.2], (6) there: Krawczyk's iteration on [Neumaier, Example 3.4.2] with
 `C = Ǎ⁻¹`, started at the Krawczyk inverse, encloses the hull in every step. -/

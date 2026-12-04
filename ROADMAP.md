@@ -3191,7 +3191,8 @@ Interval methods and qualification conditions:
     `hull_eq_hull_matMul_of_isMMatrix`), Corollary 4.1.6, Proposition 4.1.7, Example 4.1.8 (the 2 × 2 matrix:
     regular, not strongly regular), Proposition 4.1.9, Theorem 4.1.10 (`IsStronglyRegular.mag_hull_le`,
     `inv_mulVec_le`: the midpoint inverse is the optimal preconditioner for (6)), Theorem 4.1.11, Theorem 4.1.12
-    (Krawczyk) in `u`-form. Section 4.2: Lemma 4.2.1 and (3) (`hull_le_add_hull_sub`, `hull_le_add_symmInterval`),
+    (Krawczyk: (i) for a given `u ≥ 0`, (ii), (iii); `abs_inv_mulVec_le_of_le`, `inv_one_sub_le_of_le`).
+    Section 4.2: Lemma 4.2.1 and (3) (`hull_le_add_hull_sub`, `hull_le_add_symmInterval`),
     the iteration (5) (`krawczykStep`, `krawczykIter`, intersection `inter` with a junk value for empty
     intersections, which never arises from an enclosure of the hull), (6) (`hull_le_krawczykIter`), nested iterates
     and their limit `krawczykLimit` (endpoints converge), Theorem 4.2.4 (`scaledNorm_rad_krawczykLimit`, the factor
@@ -3212,7 +3213,8 @@ Interval methods and qualification conditions:
     the equality cases are stated for `b ≥ 0`, `b ≤ 0` (Neumaier writes `0 < b`, `0 > b`; his proof rests on
     Theorem 3.6.7 (5), which has `≥`, `≤`). Left out: the triangular factors `L`, `R` and with them (9), Theorem 4.5.1
     (iii) (sublinear mappings, `Aᴳ = Rᶠ Lᶠ`), `L' ⊆ L`, `R' ⊆ R` in 4.5.1 (i), Corollary 4.5.3, (16) of Theorem
-    4.5.7; Lemma 4.5.6 (ii); Examples 4.1.4 (numbers; Corollary 4.1.6 is applied to Example 3.4.2 instead), the 3 × 3
+    4.5.7; the equality clause of Theorem 4.5.7 (if `⟨A⟩ = inf A`, (16) and (17) hold with equality); Lemma 4.5.6
+    (ii); Examples 4.1.4 (numbers; Corollary 4.1.6 is applied to Example 3.4.2 instead), the 3 × 3
     matrix of 4.1.8 (needs Example 3.4.6), 4.2.7, 4.5.5, 4.5.9; the residual Krawczyk iteration and the quadratic
     approximation property of Section 4.2; Propositions 4.2.2 and 4.2.3 (pages 126–127 are missing from the scan);
     the preconditioned elimination and Theorems 4.5.10–4.5.13 (they need Theorems 4.4.9–4.4.11); Sections 4.3
@@ -3228,7 +3230,31 @@ Interval methods and qualification conditions:
     of a 3 × 3 interval M-matrix with Alefeld's bound and concrete solutions in the Gauss inverse, Barth–Nuding with
     two equality cases, Proposition 4.5.4 with a regular thin matrix without decomposition, and Theorem 4.5.1 (iv)
     on Example 3.6.2. No new findings: the statements checked against the page images hold as stated (natural
-    readings: strong regularity presupposes `Ǎ` invertible; `0 < b` in 4.5.8 as `0 ≤ b`).
+    readings: strong regularity presupposes `Ǎ` invertible; `0 < b` in 4.5.8 as `0 ≤ b`). Notes, not formalized:
+    the equality clause of Theorem 4.5.7 says "if `⟨A⟩ = inf A` (and in particular if `Ǎ` is diagonal)"; the
+    "in particular" fails for an H-matrix with a negative diagonal entry (`1 × 1`, `A = [-2, -1]`: `Ǎ` diagonal,
+    `⟨A⟩ = 1 ≠ inf A = -2`), while the equality conclusion still holds for diagonal `Ǎ` (row sign changes commute
+    with elimination); recorded here only, since the equality clause is not formalized (it needs Lemma 4.5.6 (ii)
+    and an exact version of Alefeld's induction). Typos in proofs, below the threshold of `FINDINGS.md`: the proof
+    of Proposition 4.1.1 labels its first step "(iii) ⇒ (vi)" but proves (iii) ⇒ (iv), and writes `rad(B)` for
+    `rad(B₀)`; the proof of Lemma 4.5.6 (iii) has reversed endpoints that cancel in the next line. Review (Claude),
+    acted on in one fix round: no wrong statement or definition. Acted on: the "Left out" lists (equality clause
+    of 4.5.7; Propositions 4.2.2, 4.2.3); the citation of `IsMMatrix.one_sub_mul_comm` (Proposition 3.2.4 (9));
+    the docstring of `IsMMatrix.hull_le_gaussInv_le` (the decomposition comes from `IsHMatrix.hasTriangularDecomp`);
+    the 4.1.12 wording above; generic interval lemmas moved to `IntervalArithmetic.lean` (`mul_one_*`,
+    `mul_zero_*`, `mul_pure_pure`, `mul_neg_*`, the endpoint formulas of `mul`, `sub_mono`, `mag_le_of_forall`,
+    `mag_sub_le`, `mag_mul_le`, `div` with its lemmas, `exists_eq_sum_of_mem_sum`, `sum_mono`, `mag_sum_le`) and
+    `IntervalLinearSystems.lean` (`rad_le_rad`, `le_mig_of_forall`, `mig_sub_mag_le`, which need `mid`, `rad` and
+    `exists_mem_abs_eq_mig`); `coe_inter` (`inter X Y = X ⊓ Y` in Mathlib's `Interval ℝ` when they meet, the
+    intersection of `HansenSengupta.lean`); `IsMMatrix.isMMatrix_matMul_inv` split from
+    `IsMMatrix.hull_eq_hull_matMul_inv`; shared lemmas `max_fst_le_min_snd` (for `le_inter`, `inter_le_left`) and
+    `IsMMatrix.schur_signs` (for `schur_map_fst`, `schur_map_snd`); witnesses for Theorem 4.1.12 with a proper
+    interval `N ⊂ M`, and for Theorem 4.2.4 and (16') with `C = I ≠ Ǎ⁻¹`. Declined: abbreviations for
+    `Ǎ⁻¹ M` and `r(M) = |Ǎ⁻¹| rad M` (churn in many statements for little gain); `sub_mono` and `rad_le_rad`
+    kept with their direct three-line proofs; the three Barth–Nuding equality proofs already share
+    `IsMMatrix.hull_eq_gaussInv_of_isLeast_isGreatest` and differ only in the sign rewriting; Gauss elimination on
+    a general `Fintype` with a reindexing lemma, and the triangular factors `L`, `R` (later work, listed as left
+    out above).
 - [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
 
