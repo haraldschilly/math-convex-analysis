@@ -254,6 +254,26 @@ theorem snd_mul_pure_of_nonneg (X : NonemptyInterval ℝ) {c : ℝ} (hc : 0 ≤ 
   change max (max (X.fst * c) (X.fst * c)) (max (X.snd * c) (X.snd * c)) = X.snd * c
   rw [max_self, max_self, max_eq_right (mul_le_mul_of_nonneg_right X.fst_le_snd hc)]
 
+/-- The lower endpoint of `c X` for `c ≥ 0`. -/
+theorem fst_pure_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (X : NonemptyInterval ℝ) :
+    (mul (.pure c) X).fst = c * X.fst := by
+  change min (min (c * X.fst) (c * X.snd)) (min (c * X.fst) (c * X.snd)) = c * X.fst
+  rw [min_self, min_eq_left (mul_le_mul_of_nonneg_left X.fst_le_snd hc)]
+
+/-- The upper endpoint of `c X` for `c ≥ 0`. -/
+theorem snd_pure_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (X : NonemptyInterval ℝ) :
+    (mul (.pure c) X).snd = c * X.snd := by
+  change max (max (c * X.fst) (c * X.snd)) (max (c * X.fst) (c * X.snd)) = c * X.snd
+  rw [max_self, max_eq_right (mul_le_mul_of_nonneg_left X.fst_le_snd hc)]
+
+/-- For `X ⊆ Y`, `|Y̌ - X̌| ≤ rad Y - rad X`. -/
+theorem abs_mid_sub_mid_le {X Y : NonemptyInterval ℝ} (h : X ≤ Y) :
+    |mid Y - mid X| ≤ rad Y - rad X := by
+  have := NonemptyInterval.le_def.1 h
+  unfold mid rad
+  rw [abs_le]
+  constructor <;> linarith
+
 /-- Two intervals meet iff the distance of their midpoints is at most the sum of their radii
 ([Neumaier, Proposition 1.6.3][Neumaier1990], (17) there). -/
 theorem exists_mem_and_mem_iff : (∃ x, x ∈ X ∧ x ∈ Y) ↔ |mid X - mid Y| ≤ rad X + rad Y := by
@@ -447,6 +467,20 @@ noncomputable def mulVec (M : Matrix m n (NonemptyInterval ℝ)) (X : n → None
 theorem mulVec_mem_box {X : n → NonemptyInterval ℝ} {x : n → ℝ} (hA : A ∈ matrixBox M)
     (hx : x ∈ box X) : A *ᵥ x ∈ box (mulVec M X) :=
   mem_box.2 fun i ↦ sum_mem_sum fun k _ ↦ mul_mem_mul (hA i k) (mem_box.1 hx k)
+
+/-- `|E z| ≤ |E| |z|` for an interval matrix `E` and an interval vector `z`. -/
+theorem mag_mulVec_le (E : Matrix m n (NonemptyInterval ℝ)) (z : n → NonemptyInterval ℝ)
+    (i : m) : mag (mulVec E z i) ≤ (E.map mag *ᵥ (mag ∘ z)) i := by
+  classical
+  refine mag_le_of_forall fun y hy ↦ ?_
+  obtain ⟨f, hf, rfl⟩ := exists_eq_sum_of_mem_sum hy
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+  have := hf k (Finset.mem_univ k)
+  rw [← SetLike.mem_coe, coe_mul] at this
+  obtain ⟨e, he, w, hw, hew⟩ := this
+  rw [← hew]
+  simp only [abs_mul, Matrix.map_apply, Function.comp_apply]
+  exact mul_le_mul (abs_le_mag he) (abs_le_mag hw) (abs_nonneg _) (mag_nonneg _)
 
 /-- **Inclusion isotonicity** of the interval matrix-vector product. -/
 theorem mulVec_mono {X Y : n → NonemptyInterval ℝ} (hM : ∀ i k, N i k ≤ M i k) (hX : Y ≤ X) :

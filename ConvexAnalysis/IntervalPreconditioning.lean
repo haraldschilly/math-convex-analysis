@@ -109,8 +109,9 @@ factor `(1 + β) / (1 - β)` when `‖C M - I‖ᵤ ≤ β < 1`.
 * Left out: the numbers of Example 4.1.4 (`verify/NonVacuity.lean` applies Corollary 4.1.6 to
   the matrix of that example instead), the 3 × 3 matrix of Example 4.1.8 (its regularity is
   Example 3.4.6, not formalized in `ConvexAnalysis.IntervalLinearSystems`), the residual Krawczyk
-  iteration, the quadratic approximation property and Example 4.2.7 of Section 4.2, and
-  Propositions 4.2.2 and 4.2.3 (pages 126–127 are missing from the copy of the book used).
+  iteration, the quadratic approximation property and Example 4.2.7 of Section 4.2, and the
+  results 4.2.2 and 4.2.3 (Theorem 4.2.3 by the remarks to Chapter 4; pages 126–127 are missing
+  from the copy of the book used).
 * Mathlib search (December 2026): Mathlib has no interval matrices, no preconditioning of interval
   systems and no Krawczyk method, and no open pull request on them (search terms "interval
   matrix", "Krawczyk", "preconditioning", "strongly regular", "interval arithmetic"). optlib and
@@ -536,20 +537,6 @@ theorem IsHMatrix.isStronglyRegular (h : IsHMatrix M) : IsStronglyRegular M := b
 
 /-! ### Preconditioning and the hull -/
 
-omit [Fintype n] [DecidableEq n] in
-/-- The lower endpoint of `c X` for `c ≥ 0`. -/
-theorem fst_pure_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (X : NonemptyInterval ℝ) :
-    (mul (.pure c) X).fst = c * X.fst := by
-  change min (min (c * X.fst) (c * X.snd)) (min (c * X.fst) (c * X.snd)) = c * X.fst
-  rw [min_self, min_eq_left (mul_le_mul_of_nonneg_left X.fst_le_snd hc)]
-
-omit [Fintype n] [DecidableEq n] in
-/-- The upper endpoint of `c X` for `c ≥ 0`. -/
-theorem snd_pure_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (X : NonemptyInterval ℝ) :
-    (mul (.pure c) X).snd = c * X.snd := by
-  change max (max (c * X.fst) (c * X.snd)) (max (c * X.fst) (c * X.snd)) = c * X.snd
-  rw [max_self, max_eq_right (mul_le_mul_of_nonneg_left X.fst_le_snd hc)]
-
 omit [DecidableEq n] in
 /-- For `C ≥ 0`, `inf (C M) = C inf M`. -/
 theorem map_fst_matMul_map_pure_of_nonneg (hC : ∀ i k, 0 ≤ C i k)
@@ -721,7 +708,8 @@ theorem IsMMatrix.hull_eq_hull_matMul_inv {D : Matrix n n ℝ} (h : IsMMatrix M)
 `rad M |Ǎ⁻¹|`; here the M-matrix property of `I - rad M Ǎ⁻¹` follows from regularity by
 Oettli–Prager, and `ρ(X Y) = ρ(Y X)` gives that of `I - Ǎ⁻¹ rad M`. -/
 theorem IsRegular.isStronglyRegular_of_inv_nonneg (hM : IntervalArith.IsRegular M)
-    (hA : IsUnit (M.map mid)) (hA0 : ∀ i k, 0 ≤ (M.map mid)⁻¹ i k) : IsStronglyRegular M := by
+    (hA0 : ∀ i k, 0 ≤ (M.map mid)⁻¹ i k) : IsStronglyRegular M := by
+  have hA : IsUnit (M.map mid) := hM.isUnit (map_mid_mem_matrixBox M)
   have hdA := (Matrix.isUnit_iff_isUnit_det _).1 hA
   have habs : (M.map mid)⁻¹.map abs = (M.map mid)⁻¹ := by
     ext i k
@@ -743,7 +731,7 @@ theorem IsRegular.isStronglyRegular_of_inv_nonneg (hM : IntervalArith.IsRegular 
 ([Neumaier, Proposition 4.1.7 (ii)][Neumaier1990]). -/
 theorem IsRegular.isHMatrix_of_isMMatrix_mid (hM : IntervalArith.IsRegular M)
     (hA : ConvexAnalysis.IsMMatrix (M.map mid)) : IsHMatrix M := by
-  have hS := hM.isStronglyRegular_of_inv_nonneg hA.isUnit hA.inv_nonneg
+  have hS := hM.isStronglyRegular_of_inv_nonneg hA.inv_nonneg
   obtain ⟨-, u, hu, hPu⟩ := isStronglyRegular_iff_exists.1 hS
   have hmid : IsMMatrix ((M.map mid).map .pure) := isMMatrix_map_pure_iff.2 hA
   have hcomp : comparison ((M.map mid).map .pure) = M.map mid := by
@@ -769,25 +757,28 @@ theorem le_symmInterval_of_mag_le {X : NonemptyInterval ℝ} {r : ℝ} (h : mag 
   exact ⟨(abs_le.1 h1).1, (abs_le.1 h2).2⟩
 
 omit [DecidableEq n] in
+/-- **Exactness of `C b`**: every point of `(C b)ᵢ` is `(C y)ᵢ` for some `y ∈ b`. -/
+theorem exists_mulVec_eq_of_mem {i : n} {y : ℝ} (hy : y ∈ mulVec (C.map .pure) b i) :
+    ∃ z ∈ box b, (C *ᵥ z) i = y := by
+  classical
+  obtain ⟨f, hf, hfs⟩ := exists_eq_sum_of_mem_sum hy
+  have hk : ∀ k, ∃ z ∈ b k, C i k * z = f k := fun k ↦ by
+    have := hf k (Finset.mem_univ k)
+    rw [Matrix.map_apply, ← SetLike.mem_coe, coe_mul, NonemptyInterval.coe_pure] at this
+    obtain ⟨c, hc, z, hz, hcz⟩ := this
+    rw [Set.mem_singleton_iff] at hc
+    exact ⟨z, hz, hc ▸ hcz⟩
+  choose z hz hzf using hk
+  exact ⟨z, mem_box.2 hz, by simp only [Matrix.mulVec, dotProduct, hzf, hfs]⟩
+
+omit [DecidableEq n] in
 /-- The magnitude of `C b` for a real matrix `C` is attained: if `|(C y)ᵢ| ≤ r` for all `y ∈ b`,
 then `|(C b)ᵢ| ≤ r`. -/
 theorem mag_mulVec_map_pure_le {b : n → NonemptyInterval ℝ} {r : ℝ} {i : n}
-    (h : ∀ y ∈ box b, |(C *ᵥ y) i| ≤ r) : mag (mulVec (C.map .pure) b i) ≤ r := by
-  have hl : ∀ k, ∃ y ∈ b k, C i k * y = (mul (.pure (C i k)) (b k)).fst := fun k ↦ by
-    obtain ⟨x, hx, y, hy, hxy⟩ := exists_mul_eq_fst (.pure (C i k)) (b k)
-    rw [show x = C i k from le_antisymm hx.2 hx.1] at hxy
-    exact ⟨y, hy, hxy⟩
-  have hu : ∀ k, ∃ y ∈ b k, C i k * y = (mul (.pure (C i k)) (b k)).snd := fun k ↦ by
-    obtain ⟨x, hx, y, hy, hxy⟩ := exists_mul_eq_snd (.pure (C i k)) (b k)
-    rw [show x = C i k from le_antisymm hx.2 hx.1] at hxy
-    exact ⟨y, hy, hxy⟩
-  choose yl hyl hyl' using hl
-  choose yu hyu hyu' using hu
-  have e1 : (mulVec (C.map .pure) b i).fst = (C *ᵥ yl) i := by
-    simp only [mulVec, Matrix.map_apply, fst_sum, Matrix.mulVec, dotProduct, hyl']
-  have e2 : (mulVec (C.map .pure) b i).snd = (C *ᵥ yu) i := by
-    simp only [mulVec, Matrix.map_apply, snd_sum, Matrix.mulVec, dotProduct, hyu']
-  exact max_le (e1 ▸ h yl (mem_box.2 hyl)) (e2 ▸ h yu (mem_box.2 hyu))
+    (h : ∀ y ∈ box b, |(C *ᵥ y) i| ≤ r) : mag (mulVec (C.map .pure) b i) ≤ r :=
+  mag_le_of_forall fun y hy ↦ by
+    obtain ⟨z, hz, rfl⟩ := exists_mulVec_eq_of_mem hy
+    exact h z hz
 
 /-- **A bound for the hull by preconditioning** ([Neumaier, Proposition 4.1.9 (i)][Neumaier1990],
 (6) there): if `B = C M C'` is an H-matrix, then `|Mᴴ b| ≤ |C'| ⟨B⟩⁻¹ |C b|`. -/
@@ -1003,15 +994,6 @@ theorem abs_inv_sub_le_of_matrixScaledNorm_le {u w : n → ℝ} {β : ℝ} (hu :
     _ ≤ β / (1 - β) * u i * w k := mul_le_mul_of_nonneg_right (h3 i) (hw k)
     _ = β / (1 - β) * (u i * w k) := by ring
 
-omit [Fintype n] [DecidableEq n] in
-/-- For `X ⊆ Y`, `|Y̌ - X̌| ≤ rad Y - rad X`. -/
-theorem abs_mid_sub_mid_le {X Y : NonemptyInterval ℝ} (h : X ≤ Y) :
-    |mid Y - mid X| ≤ rad Y - rad X := by
-  have := NonemptyInterval.le_def.1 h
-  unfold mid rad
-  rw [abs_le]
-  constructor <;> linarith
-
 /-- The key estimate (12) in the proof of [Neumaier, Theorem 4.1.12][Neumaier1990]: for a strongly
 regular `M` and `N ⊆ M`, there is a nonnegative `F` (Neumaier's `I + |E|`) with `I ≤ F`,
 `|Ň⁻¹ v| ≤ F |Ǎ⁻¹ v|` for all `v` and `F (I - r(M)) ≤ I - r(N)`, where
@@ -1064,12 +1046,16 @@ theorem IsStronglyRegular.exists_le_of_le (h : IsStronglyRegular M)
   linarith
 
 /-- **Krawczyk's monotonicity theorem** ([Neumaier, Theorem 4.1.12 (i)][Neumaier1990]): for a
-strongly regular `M`, `N ⊆ M`, a real vector `b` and `u ≥ 0`,
-`|Ǎ⁻¹ b| ≤ u - r(M) u` implies `|Ň⁻¹ b| ≤ u - r(N) u`, where `r(M) = |Ǎ⁻¹| rad M`. -/
+strongly regular `M`, `N ⊆ M`, an interval vector `b` and `u ≥ 0`,
+`|Ǎ⁻¹ b| ≤ u - r(M) u` implies `|Ň⁻¹ b| ≤ u - r(N) u`, where `r(M) = |Ǎ⁻¹| rad M` and `Ǎ⁻¹ b`
+is computed in interval arithmetic. A real `b` enters as the thin vector
+`fun k ↦ .pure (b k)`. -/
 theorem IsStronglyRegular.abs_inv_mulVec_le_of_le (h : IsStronglyRegular M)
-    (hNM : ∀ i k, N i k ≤ M i k) {b u : n → ℝ} (hu : 0 ≤ u)
-    (hb : |(M.map mid)⁻¹ *ᵥ b| ≤ u - ((M.map mid)⁻¹.map abs * M.map rad) *ᵥ u) :
-    |(N.map mid)⁻¹ *ᵥ b| ≤ u - ((N.map mid)⁻¹.map abs * N.map rad) *ᵥ u := by
+    (hNM : ∀ i k, N i k ≤ M i k) {b : n → NonemptyInterval ℝ} {u : n → ℝ} (hu : 0 ≤ u)
+    (hb : mag ∘ mulVec ((M.map mid)⁻¹.map .pure) b ≤
+      u - ((M.map mid)⁻¹.map abs * M.map rad) *ᵥ u) :
+    mag ∘ mulVec ((N.map mid)⁻¹.map .pure) b ≤
+      u - ((N.map mid)⁻¹.map abs * N.map rad) *ᵥ u := by
   obtain ⟨F, hF1, hFv, hF⟩ := h.exists_le_of_le hNM
   have hF0 : ∀ i k, 0 ≤ F i k := fun i k ↦ by
     rcases eq_or_ne i k with rfl | hik
@@ -1078,18 +1064,25 @@ theorem IsStronglyRegular.abs_inv_mulVec_le_of_le (h : IsStronglyRegular M)
   have e : ∀ (P : Matrix n n ℝ), u - P *ᵥ u = (1 - P) *ᵥ u := fun P ↦ by
     rw [Matrix.sub_mulVec, one_mulVec]
   rw [e] at hb ⊢
-  refine (hFv b).trans ((mulVec_le_mulVec_of_nonneg hF0 hb).trans ?_)
+  -- `|Ň⁻¹ b| ≤ F |Ǎ⁻¹ b|`, pointwise for `y ∈ b` and then by exactness of `Ň⁻¹ b`
+  have hb' : mag ∘ mulVec ((N.map mid)⁻¹.map .pure) b ≤
+      F *ᵥ (mag ∘ mulVec ((M.map mid)⁻¹.map .pure) b) := fun i ↦
+    mag_mulVec_map_pure_le fun y hy ↦ (hFv y i).trans (mulVec_le_mulVec_of_nonneg hF0
+      (fun k ↦ abs_le_mag (mem_box.1 (mulVec_mem_box (mem_matrixBox_map_pure _) hy) k)) i)
+  refine hb'.trans ((mulVec_le_mulVec_of_nonneg hF0 hb).trans ?_)
   rw [mulVec_mulVec]
   exact mulVec_le_mulVec_of_le hF hu
 
 /-- **Krawczyk's monotonicity theorem** ([Neumaier, Theorem 4.1.12 (ii), (iii)][Neumaier1990]):
-for a strongly regular `M`, `N ⊆ M` and a real vector `b`,
+for a strongly regular `M`, `N ⊆ M` and an interval vector `b`,
 `(I - r(N))⁻¹ |Ň⁻¹ b| ≤ (I - r(M))⁻¹ |Ǎ⁻¹ b|` and `(I - r(N))⁻¹ ≤ (I - r(M))⁻¹`, where
 `r(M) = |Ǎ⁻¹| rad M`. -/
 theorem IsStronglyRegular.inv_one_sub_le_of_le (h : IsStronglyRegular M)
     (hNM : ∀ i k, N i k ≤ M i k) :
-    (∀ b : n → ℝ, (1 - (N.map mid)⁻¹.map abs * N.map rad)⁻¹ *ᵥ |(N.map mid)⁻¹ *ᵥ b| ≤
-      (1 - (M.map mid)⁻¹.map abs * M.map rad)⁻¹ *ᵥ |(M.map mid)⁻¹ *ᵥ b|) ∧
+    (∀ b : n → NonemptyInterval ℝ, (1 - (N.map mid)⁻¹.map abs * N.map rad)⁻¹ *ᵥ
+        (mag ∘ mulVec ((N.map mid)⁻¹.map .pure) b) ≤
+      (1 - (M.map mid)⁻¹.map abs * M.map rad)⁻¹ *ᵥ
+        (mag ∘ mulVec ((M.map mid)⁻¹.map .pure) b)) ∧
     ∀ i k, (1 - (N.map mid)⁻¹.map abs * N.map rad)⁻¹ i k ≤
       (1 - (M.map mid)⁻¹.map abs * M.map rad)⁻¹ i k := by
   have hMM := (isStronglyRegular_iff_isMMatrix.1 h).2
@@ -1099,9 +1092,9 @@ theorem IsStronglyRegular.inv_one_sub_le_of_le (h : IsStronglyRegular M)
   have hdA := (Matrix.isUnit_iff_isUnit_det _).1 hMM.isUnit
   have hdB := (Matrix.isUnit_iff_isUnit_det _).1 hNN.isUnit
   refine ⟨fun b ↦ ?_, fun i k ↦ ?_⟩
-  · set u := PA⁻¹ *ᵥ |(M.map mid)⁻¹ *ᵥ b|
-    have hu : 0 ≤ u := mulVec_nonneg hMM.inv_nonneg (abs_nonneg _)
-    have hPu : PA *ᵥ u = |(M.map mid)⁻¹ *ᵥ b| := by
+  · set u := PA⁻¹ *ᵥ (mag ∘ mulVec ((M.map mid)⁻¹.map .pure) b)
+    have hu : 0 ≤ u := mulVec_nonneg hMM.inv_nonneg fun _ ↦ mag_nonneg _
+    have hPu : PA *ᵥ u = mag ∘ mulVec ((M.map mid)⁻¹.map .pure) b := by
       rw [mulVec_mulVec, Matrix.mul_nonsing_inv _ hdA, one_mulVec]
     have h1 := h.abs_inv_mulVec_le_of_le hNM hu (b := b) (by
       rw [show u - _ = PA *ᵥ u by simp [PA, Matrix.sub_mulVec]]
@@ -1161,7 +1154,7 @@ theorem inter_le_left (hX : Z ≤ X) (hY : Z ≤ Y) : inter X Y ≤ X := by
   exact NonemptyInterval.le_def.2 ⟨le_max_left _ _, min_le_left _ _⟩
 
 /-- If `X` and `Y` meet, `inter X Y` is their intersection `X ⊓ Y` in Mathlib's lattice
-`Interval ℝ` (used in `ConvexAnalysis.IntervalArith.hansenSenguptaStep`). -/
+`Interval ℝ` (used in `ConvexAnalysis.hansenSenguptaStep`). -/
 theorem coe_inter (h : max X.fst Y.fst ≤ min X.snd Y.snd) :
     ((inter X Y : NonemptyInterval ℝ) : _root_.Interval ℝ) = (X : _root_.Interval ℝ) ⊓ Y := by
   have h' : X.fst ≤ Y.snd ∧ Y.fst ≤ X.snd :=
@@ -1208,19 +1201,6 @@ omit [Fintype n] in
 theorem one_apply_eq_pure (i k : n) :
     (1 : Matrix n n (NonemptyInterval ℝ)) i k = .pure ((1 : Matrix n n ℝ) i k) := by
   rw [← map_pure_one, Matrix.map_apply]
-
-/-- **Exactness of `C b`**: every point of `(C b)ᵢ` is `(C y)ᵢ` for some `y ∈ b`. -/
-theorem exists_mulVec_eq_of_mem {i : n} {y : ℝ} (hy : y ∈ mulVec (C.map .pure) b i) :
-    ∃ z ∈ box b, (C *ᵥ z) i = y := by
-  obtain ⟨f, hf, hfs⟩ := exists_eq_sum_of_mem_sum hy
-  have hk : ∀ k, ∃ z ∈ b k, C i k * z = f k := fun k ↦ by
-    have := hf k (Finset.mem_univ k)
-    rw [Matrix.map_apply, ← SetLike.mem_coe, coe_mul, NonemptyInterval.coe_pure] at this
-    obtain ⟨c, hc, z, hz, hcz⟩ := this
-    rw [Set.mem_singleton_iff] at hc
-    exact ⟨z, hz, hc ▸ hcz⟩
-  choose z hz hzf using hk
-  exact ⟨z, mem_box.2 hz, by simp only [Matrix.mulVec, dotProduct, hzf, hfs]⟩
 
 /-- **Exactness of `(C M - I) z`** ([Neumaier, Theorem 4.2.4][Neumaier1990], proof): every point of
 `((C M - I) z)ᵢ` is `((C A - I) y)ᵢ` for some `A ∈ M` and `y ∈ z`. -/
@@ -1595,21 +1575,6 @@ theorem scaledNorm_rad_hull_matMul (hM : IntervalArith.IsRegular M)
   rw [mulVec_one_map_pure, one_map_pure_matMul] at hzK
   exact ⟨scaledNorm_rad_le_scaledNorm_rad hu hz,
     scaledNorm_rad_le_of_le_krawczyk hM hu hβ hE hz hzK⟩
-
-omit [DecidableEq n] in
-/-- `|E z| ≤ |E| |z|` for an interval matrix `E` and an interval vector `z`. -/
-theorem mag_mulVec_le (E : Matrix n n (NonemptyInterval ℝ)) (z : n → NonemptyInterval ℝ)
-    (i : n) : mag (mulVec E z i) ≤ (E.map mag *ᵥ (mag ∘ z)) i := by
-  classical
-  refine mag_le_of_forall fun y hy ↦ ?_
-  obtain ⟨f, hf, rfl⟩ := exists_eq_sum_of_mem_sum hy
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-  have := hf k (Finset.mem_univ k)
-  rw [← SetLike.mem_coe, coe_mul] at this
-  obtain ⟨e, he, w, hw, hew⟩ := this
-  rw [← hew]
-  simp only [abs_mul, Matrix.map_apply, Function.comp_apply]
-  exact mul_le_mul (abs_le_mag he) (abs_le_mag hw) (abs_nonneg _) (mag_nonneg _)
 
 omit [Fintype n] [DecidableEq n] in
 /-- For an interval `X` with midpoint `0`, `X Y ⊇ |X| |Y| [-1, 1]`: the lower endpoint of `X Y` is

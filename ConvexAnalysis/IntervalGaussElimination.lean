@@ -53,6 +53,12 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   `⟨Σ(A)⟩ ≥ Σ(⟨A⟩)`; Schur complements of M-matrices are M-matrices, with
   `Σ(A) = [Σ(inf A), Σ(sup A)]`; Schur complements of H-matrices are H-matrices
   ([Neumaier, Lemma 4.5.6 (i), (iii), (iv)][Neumaier1990]).
+* `ConvexAnalysis.IntervalArith.comparison_schur_eq_iff`,
+  `ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq`,
+  `ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two`: [Neumaier, Lemma 4.5.6 (ii)]
+  [Neumaier1990] corrected. If `0 ∉ A₀₀` and `⟨A⟩ = inf A`, then `⟨Σ(A)⟩ = Σ(inf A)` iff the
+  diagonal of `Σ(inf A)` is nonnegative, as it is for H-matrices; as stated by Neumaier, without
+  this condition, (ii) is false (a thin `2 × 2` counterexample).
 * `ConvexAnalysis.IntervalArith.IsHMatrix.hasTriangularDecomp`,
   `ConvexAnalysis.IntervalArith.IsHMatrix.mag_gaussInv_le`: **Alefeld's theorem**
   ([Neumaier, Theorem 4.5.7][Neumaier1990]): an H-matrix has a triangular decomposition, and
@@ -85,9 +91,19 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   `Aᴳ (-b) = -Aᴳ b` (`ConvexAnalysis.IntervalArith.gaussInv_neg`). Neumaier states the equality
   cases for `0 < b` and `0 > b`; they rest on [Neumaier, Theorem 3.6.7][Neumaier1990], (5)
   there, which has `b ≥ 0` and `b ≤ 0`, and so do the statements here.
+* Lemma 4.5.6 (ii) reads "if `⟨A⟩ = inf A` then `⟨Σ(A)⟩ = Σ(inf A)`" for every `A`, and the proof
+  says that the argument for (i) "holds with equality". Off the diagonal it does; on the diagonal
+  `⟨Σ(A)⟩ᵢᵢ = mig Σ(A)ᵢᵢ ≥ 0`, so equality fails when `Σ(inf A)ᵢᵢ < 0`, for instance for the thin
+  matrix `(1, -1; -1, 1/2)` with `Σ(A) = -1/2`
+  (`ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two`). Neumaier uses (ii) only for
+  H-matrices (in the proof of (iv), for the thin M-matrix `⟨A⟩`, and in the equality clause of
+  Theorem 4.5.7), where it holds (`ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq`).
 * Left out: the equality clause of Theorem 4.5.7 (if `⟨A⟩ = inf A`, then (16) and (17) hold
-  with equality), Lemma 4.5.6 (ii), Examples 4.5.5 and 4.5.9, the preconditioned elimination and the
-  results that need Section 4.4 (Theorems 4.5.10 to 4.5.13), and Sections 4.3 and 4.4.
+  with equality; (16) involves the factors `L`, `R`, and (17) the magnitude of the sublinear map
+  `Aᴳ`), Examples 4.5.5 and 4.5.9, the preconditioned elimination and the results that need
+  Section 4.4 (Lemma 4.5.10 and Theorems 4.5.11 to 4.5.13), the perturbation results Lemma 4.5.14
+  and Theorem 4.5.15 (they need the factors `L`, `R`, the distance `q` and the magnitude of `Aᴳ`),
+  and Sections 4.3 and 4.4.
 * Mathlib search (December 2026): Mathlib has no interval Gauss elimination and no interval
   matrices. It has block determinant formulas with Schur complements
   (`Mathlib/LinearAlgebra/Matrix/SchurComplement.lean`) and the reduction of a matrix to diagonal
@@ -232,19 +248,10 @@ theorem HasTriangularDecomp.solutionSet_subset :
     have hα : B 0 0 ≠ 0 := fun h ↦ h0 (h ▸ hB 0 0)
     -- the reduced system for the tail of `x`
     have hx' : (fun i : Fin n ↦ x i.succ) ∈ solutionSet (schur A) (schurRhs A b) := by
-      refine ⟨Matrix.of fun i k ↦ B i.succ k.succ - B i.succ 0 / B 0 0 * B 0 k.succ,
-        fun i k ↦ ?_, mem_box.2 fun i ↦ ?_⟩
+      refine ⟨ConvexAnalysis.schur B, fun i k ↦ ?_, mem_box.2 fun i ↦ ?_⟩
       · exact NonemptyInterval.sub_mem_sub _ _ (hB _ _)
           (mul_mem_mul (div_mem_div h0 (hB _ _) (hB _ _)) (hB _ _))
-      · have e : (Matrix.of fun i k ↦ B i.succ k.succ - B i.succ 0 / B 0 0 * B 0 k.succ) *ᵥ
-            (fun i : Fin n ↦ x i.succ) = fun i : Fin n ↦ (B *ᵥ x) i.succ -
-              B i.succ 0 / B 0 0 * (B *ᵥ x) 0 := by
-          ext i
-          simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Matrix.of_apply, sub_mul,
-            Finset.sum_sub_distrib, mul_add, Finset.mul_sum, mul_assoc]
-          field_simp
-          ring
-        rw [e]
+      · rw [schur_mulVec_tail B hα x i]
         exact NonemptyInterval.sub_mem_sub _ _ (mem_box.1 hBx _)
           (mul_mem_mul (div_mem_div h0 (hB _ _) (hB _ _)) (mem_box.1 hBx 0))
     have ih := HasTriangularDecomp.solutionSet_subset hA.2 _ hx'
@@ -422,6 +429,130 @@ theorem IsHMatrix.schur {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterva
   obtain ⟨-, u, hu, hSu⟩ := h.isMMatrix_comparison.schur
   refine ⟨u, hu, fun i ↦ (hSu i).trans_le ?_⟩
   exact mulVec_le_mulVec_of_le (schur_comparison_le (h.zero_notMem 0)) (fun k ↦ (hu k).le) i
+
+/-- If `⟨M⟩ = inf M`, the off-diagonal entries of `M` have `inf Mᵢₖ = -|Mᵢₖ|`. -/
+theorem fst_eq_neg_mag_of_comparison_eq {m : Type*} [DecidableEq m]
+    {M : Matrix m m (NonemptyInterval ℝ)} (hM : comparison M = M.map (·.fst)) {i k : m}
+    (hik : i ≠ k) : (M i k).fst = -mag (M i k) := by
+  have := congrFun (congrFun hM i) k
+  rwa [comparison_apply_of_ne _ hik, Matrix.map_apply, eq_comm] at this
+
+/-- If `⟨M⟩ = inf M`, a diagonal entry with `0 ∉ Mᵢᵢ` has `inf Mᵢᵢ > 0`. -/
+theorem fst_pos_of_comparison_eq {m : Type*} [DecidableEq m]
+    {M : Matrix m m (NonemptyInterval ℝ)} (hM : comparison M = M.map (·.fst)) {i : m}
+    (h0 : (0 : ℝ) ∉ M i i) : 0 < (M i i).fst := by
+  have := congrFun (congrFun hM i) i
+  rw [comparison_apply_self, Matrix.map_apply] at this
+  exact this ▸ mig_pos h0
+
+/-- The products in the Schur complement when `⟨A⟩ = inf A`: if `inf X = -|X|`, `inf Z = -|Z|`
+and `inf α > 0`, then `sup ((X / α) Z) = |(X / α) Z| = inf X / inf α · inf Z`. -/
+theorem snd_mul_div_eq_of_fst_eq_neg_mag {X α Z : NonemptyInterval ℝ} (hX : X.fst = -mag X)
+    (hZ : Z.fst = -mag Z) (hα : 0 < α.fst) :
+    (mul (div X α) Z).snd = X.fst / α.fst * Z.fst ∧
+      mag (mul (div X α) Z) = X.fst / α.fst * Z.fst := by
+  have h0 : (0 : ℝ) ∉ α := fun h ↦ (h.1.trans_lt hα).false
+  have hmig : mig α = α.fst := by
+    have := α.fst_le_snd
+    rw [mig, max_eq_left (show -α.snd ≤ α.fst by linarith), max_eq_right hα.le]
+  have hmem : X.fst / α.fst * Z.fst ∈ mul (div X α) Z :=
+    mul_mem_mul (div_mem_div h0 (fst_mem X) (fst_mem α)) (fst_mem Z)
+  have hup : mag (mul (div X α) Z) ≤ X.fst / α.fst * Z.fst := by
+    refine (mag_mul_le _ _).trans ?_
+    calc mag (div X α) * mag Z ≤ mag X / mig α * mag Z :=
+          mul_le_mul_of_nonneg_right (mag_div_le h0) (mag_nonneg _)
+      _ = X.fst / α.fst * Z.fst := by rw [hmig, hX, hZ]; ring
+  have hsm : (mul (div X α) Z).snd ≤ mag (mul (div X α) Z) :=
+    (le_abs_self _).trans (le_max_right _ _)
+  exact ⟨le_antisymm (hsm.trans hup) hmem.2, le_antisymm hup (hmem.2.trans hsm)⟩
+
+/-- **The lower endpoints of the Schur complement when `⟨A⟩ = inf A`**: if `0 ∉ A₀₀` and
+`⟨A⟩ = inf A`, then `inf Σ(A) = Σ(inf A)` (the setting of [Neumaier, Lemma 4.5.6 (ii)]
+[Neumaier1990]). -/
+theorem schur_map_fst_of_comparison_eq
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)} (h0 : (0 : ℝ) ∉ A 0 0)
+    (hA : comparison A = A.map (·.fst)) :
+    (schur A).map (·.fst) = ConvexAnalysis.schur (A.map (·.fst)) := by
+  ext i k
+  simp only [Matrix.map_apply, schur, ConvexAnalysis.schur, Matrix.of_apply,
+    NonemptyInterval.fst_sub, (snd_mul_div_eq_of_fst_eq_neg_mag
+      (fst_eq_neg_mag_of_comparison_eq hA (Fin.succ_ne_zero i))
+      (fst_eq_neg_mag_of_comparison_eq hA (Fin.succ_ne_zero k).symm)
+      (fst_pos_of_comparison_eq hA h0)).1]
+
+/-- **The comparison matrix of the Schur complement when `⟨A⟩ = inf A`**, the corrected form of
+[Neumaier, Lemma 4.5.6 (ii)][Neumaier1990]: if `0 ∉ A₀₀` and `⟨A⟩ = inf A`, then
+`⟨Σ(A)⟩ = Σ(inf A)` iff the diagonal of `Σ(inf A)` is nonnegative. Off the diagonal the
+equality always holds. Neumaier states (ii) without a condition on the diagonal (and without
+`0 ∉ A₀₀`); then it fails, for the thin matrix `(1, -1; -1, 1/2)`
+(`ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two`). For H-matrices the condition holds
+(`ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq`). -/
+theorem comparison_schur_eq_iff
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)} (h0 : (0 : ℝ) ∉ A 0 0)
+    (hA : comparison A = A.map (·.fst)) :
+    comparison (schur A) = ConvexAnalysis.schur (A.map (·.fst)) ↔
+      ∀ i, 0 ≤ ConvexAnalysis.schur (A.map (·.fst)) i i := by
+  have hfst : ∀ i k, (schur A i k).fst = ConvexAnalysis.schur (A.map (·.fst)) i k :=
+    fun i k ↦ by rw [← schur_map_fst_of_comparison_eq h0 hA]; rfl
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h, comparison_apply_self]
+    exact mig_nonneg _
+  ext i k
+  rw [← hfst]
+  rcases eq_or_ne i k with rfl | hik
+  · have h1 := (schur A i i).fst_le_snd
+    have h2 := (hfst i i).symm ▸ h i
+    rw [comparison_apply_self, mig, max_eq_left (show -(schur A i i).snd ≤ (schur A i i).fst by
+      linarith), max_eq_right h2]
+  · rw [comparison_apply_of_ne _ hik]
+    have hX := fst_eq_neg_mag_of_comparison_eq hA (Fin.succ_inj.not.2 hik)
+    obtain ⟨hY1, hY2⟩ := snd_mul_div_eq_of_fst_eq_neg_mag
+      (fst_eq_neg_mag_of_comparison_eq hA (Fin.succ_ne_zero i))
+      (fst_eq_neg_mag_of_comparison_eq hA (Fin.succ_ne_zero k).symm)
+      (fst_pos_of_comparison_eq hA h0)
+    simp only [schur, Matrix.of_apply]
+    have h1 := mag_sub_le (A i.succ k.succ) (mul (div (A i.succ 0) (A 0 0)) (A 0 k.succ))
+    have h2 : |(A i.succ k.succ - mul (div (A i.succ 0) (A 0 0)) (A 0 k.succ)).fst| ≤
+        mag (A i.succ k.succ - mul (div (A i.succ 0) (A 0 0)) (A 0 k.succ)) :=
+      le_max_left _ _
+    rw [NonemptyInterval.fst_sub] at h2 ⊢
+    linarith [neg_le_abs ((A i.succ k.succ).fst -
+      (mul (div (A i.succ 0) (A 0 0)) (A 0 k.succ)).snd)]
+
+/-- **[Neumaier, Lemma 4.5.6 (ii)][Neumaier1990] for H-matrices**: if `A` is an H-matrix with
+`⟨A⟩ = inf A`, then `⟨Σ(A)⟩ = Σ(inf A) = inf Σ(A)`. Neumaier uses (ii) only in this case: in the
+proof of (iv) for the thin M-matrix `⟨A⟩`, and for the equality clause of Theorem 4.5.7. -/
+theorem IsHMatrix.comparison_schur_eq
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)} (h : IsHMatrix A)
+    (hA : comparison A = A.map (·.fst)) :
+    comparison (IntervalArith.schur A) = ConvexAnalysis.schur (A.map (·.fst)) ∧
+      comparison (IntervalArith.schur A) = (IntervalArith.schur A).map (·.fst) := by
+  have hM := h.isMMatrix_comparison.schur
+  rw [hA] at hM
+  have e := (comparison_schur_eq_iff (h.zero_notMem 0) hA).2 fun i ↦ (hM.diag_pos i).le
+  exact ⟨e, e.trans (schur_map_fst_of_comparison_eq (h.zero_notMem 0) hA).symm⟩
+
+/-- **[Neumaier, Lemma 4.5.6 (ii)][Neumaier1990] is false as stated**: the thin matrix
+`A = (1, -1; -1, 1/2)` has `⟨A⟩ = A = inf A` and `0 ∉ A₀₀`, but its Schur complement is
+`Σ(A) = -1/2`, so `⟨Σ(A)⟩ = 1/2 ≠ -1/2 = Σ(inf A)`. -/
+theorem comparison_schur_ne_fin_two :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := !![1, -1; -1, 1 / 2]
+    comparison (A.map .pure) = (A.map NonemptyInterval.pure).map (·.fst) ∧
+      (0 : ℝ) ∉ A.map NonemptyInterval.pure 0 0 ∧
+      comparison (schur (A.map .pure)) ≠
+        ConvexAnalysis.schur ((A.map NonemptyInterval.pure).map (·.fst)) := by
+  intro A
+  have hA : comparison (A.map .pure) = (A.map NonemptyInterval.pure).map (·.fst) := by
+    rw [map_fst_map_pure]
+    ext i k
+    rw [comparison_map_pure]
+    fin_cases i <;> fin_cases k <;> norm_num [A]
+  have h0 : (0 : ℝ) ∉ A.map NonemptyInterval.pure 0 0 := by
+    simp [A, NonemptyInterval.mem_def]
+  refine ⟨hA, h0, fun h ↦ ?_⟩
+  have := (comparison_schur_eq_iff h0 hA).1 h 0
+  rw [map_fst_map_pure] at this
+  norm_num [A, ConvexAnalysis.schur] at this
 
 /-- **H-matrices have a triangular decomposition** ([Neumaier, Theorem 4.5.7][Neumaier1990],
 Alefeld): interval Gauss elimination without pivoting runs through for H-matrices. -/

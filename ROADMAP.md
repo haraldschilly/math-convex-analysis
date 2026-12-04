@@ -3191,70 +3191,98 @@ Interval methods and qualification conditions:
     `hull_eq_hull_matMul_of_isMMatrix`), Corollary 4.1.6, Proposition 4.1.7, Example 4.1.8 (the 2 × 2 matrix:
     regular, not strongly regular), Proposition 4.1.9, Theorem 4.1.10 (`IsStronglyRegular.mag_hull_le`,
     `inv_mulVec_le`: the midpoint inverse is the optimal preconditioner for (6)), Theorem 4.1.11, Theorem 4.1.12
-    (Krawczyk: (i) for a given `u ≥ 0`, (ii), (iii); `abs_inv_mulVec_le_of_le`, `inv_one_sub_le_of_le`).
-    Section 4.2: Lemma 4.2.1 and (3) (`hull_le_add_hull_sub`, `hull_le_add_symmInterval`),
-    the iteration (5) (`krawczykStep`, `krawczykIter`, intersection `inter` with a junk value for empty
-    intersections, which never arises from an enclosure of the hull), (6) (`hull_le_krawczykIter`), nested iterates
-    and their limit `krawczykLimit` (endpoints converge), Theorem 4.2.4 (`scaledNorm_rad_krawczykLimit`, the factor
-    `(1 + β) / (1 - β)`, proved without the distance `q`), Corollary 4.2.5 (`scaledNorm_rad_hull_matMul`), Theorem
-    4.2.6 with (16), the equality case and (17) (`IsStronglyRegular.krawczykLimit_le_krawczykInverse`,
-    `krawczykLimit_eq_krawczykInverse_iff`, `scaledNorm_rad_krawczykInverse`), proved through the fixed point
-    inclusion of the limit, which gives (16') for every `C` (`krawczykLimit_le_of_isMMatrix`). Section 4.5:
-    `schur` (real and interval Schur complement of the `(0, 0)` entry on `Fin (n + 1)`), interval `div`,
-    `HasTriangularDecomp` and `gaussInv` defined recursively by Proposition 4.5.2, (13), (14) (a total function, `0`
-    for a quotient by an interval containing `0`), Theorem 4.5.1 (i) (`HasTriangularDecomp.mono`), (ii)
-    (`solutionSet_subset`, `isRegular`, `hull_le`), (iv) for thin right-hand sides (`gaussInv_map_pure`),
-    Proposition 4.5.4 (`hasTriangularDecomp_fin_two_iff`), Lemma 4.5.6 (i), (iii) with `Σ(A) = [Σ(inf A),
-    Σ(sup A)]`, (iv), Alefeld's Theorem 4.5.7 (`IsHMatrix.hasTriangularDecomp`, (17) as `|Aᴳ b| ≤ ⟨A⟩⁻¹ |b|`,
-    `IsHMatrix.mag_gaussInv_le`), the Barth–Nuding Theorem 4.5.8 (`IsMMatrix.hull_le_gaussInv_le` with the interval
-    inverse `IsInversePositive.invMatrix = [(sup A)⁻¹, (inf A)⁻¹]`; equality `hull_eq_gaussInv_of_nonneg`,
-    `_of_zero_mem`, `_of_nonpos`), proved by a direct induction through the Schur complement
-    (`IsMMatrix.le_fst_gaussInv`) and `Aᴳ (-b) = -Aᴳ b` instead of Neumaier's `L R` factorization and Theorem 4.4.8;
-    the equality cases are stated for `b ≥ 0`, `b ≤ 0` (Neumaier writes `0 < b`, `0 > b`; his proof rests on
-    Theorem 3.6.7 (5), which has `≥`, `≤`). Left out: the triangular factors `L`, `R` and with them (9), Theorem 4.5.1
-    (iii) (sublinear mappings, `Aᴳ = Rᶠ Lᶠ`), `L' ⊆ L`, `R' ⊆ R` in 4.5.1 (i), Corollary 4.5.3, (16) of Theorem
-    4.5.7; the equality clause of Theorem 4.5.7 (if `⟨A⟩ = inf A`, (16) and (17) hold with equality); Lemma 4.5.6
-    (ii); Examples 4.1.4 (numbers; Corollary 4.1.6 is applied to Example 3.4.2 instead), the 3 × 3
-    matrix of 4.1.8 (needs Example 3.4.6), 4.2.7, 4.5.5, 4.5.9; the residual Krawczyk iteration and the quadratic
-    approximation property of Section 4.2; Propositions 4.2.2 and 4.2.3 (pages 126–127 are missing from the scan);
-    the preconditioned elimination and Theorems 4.5.10–4.5.13 (they need Theorems 4.4.9–4.4.11); Sections 4.3
-    (Gauss–Seidel; one Hansen–Sengupta sweep is in `HansenSengupta.lean`) and 4.4. Mathlib (master, 2026-12-04) has
-    no interval matrices, preconditioning, Krawczyk method or interval Gauss elimination, and no open pull request on
-    them (searched for interval matrix, Krawczyk, preconditioning, strongly regular, Gaussian elimination, LU
-    decomposition, Schur complement); it has block determinants with Schur complements (`SchurComplement.lean`) and
-    the transvection reduction (`Transvection.lean`); PR #43691 (Gaussian elimination to triangular form with row
-    exchanges, an existence statement) does not compute the elimination recursively and is not reusable here. optlib
-    and ReasBook have nothing on the topic. Witnesses in `verify/NonVacuity.lean`: a strongly regular matrix that is
-    not an H-matrix (with Theorems 4.1.11, 4.1.12 and 4.2.6 (17)), Example 4.1.8, Corollary 4.1.6 on Example 3.4.2,
-    the Krawczyk iterates there; triangular decompositions of the H-matrix of Example 3.4.1 (not an M-matrix) and
-    of a 3 × 3 interval M-matrix with Alefeld's bound and concrete solutions in the Gauss inverse, Barth–Nuding with
-    two equality cases, Proposition 4.5.4 with a regular thin matrix without decomposition, and Theorem 4.5.1 (iv)
-    on Example 3.6.2. No new findings: the statements checked against the page images hold as stated (natural
-    readings: strong regularity presupposes `Ǎ` invertible; `0 < b` in 4.5.8 as `0 ≤ b`). Notes, not formalized:
-    the equality clause of Theorem 4.5.7 says "if `⟨A⟩ = inf A` (and in particular if `Ǎ` is diagonal)"; the
-    "in particular" fails for an H-matrix with a negative diagonal entry (`1 × 1`, `A = [-2, -1]`: `Ǎ` diagonal,
-    `⟨A⟩ = 1 ≠ inf A = -2`), while the equality conclusion still holds for diagonal `Ǎ` (row sign changes commute
-    with elimination); recorded here only, since the equality clause is not formalized (it needs Lemma 4.5.6 (ii)
+    (Krawczyk: (i) for a given `u ≥ 0`, (ii), (iii), for interval right-hand sides `b` as in the book;
+    `abs_inv_mulVec_le_of_le`, `inv_one_sub_le_of_le`). Section 4.2: Lemma 4.2.1 and (3) (`hull_le_add_hull_sub`,
+    `hull_le_add_symmInterval`), the iteration (5) (`krawczykStep`, `krawczykIter`, intersection `inter` with a junk
+    value for empty intersections, which never arises from an enclosure of the hull), (6) (`hull_le_krawczykIter`),
+    nested iterates and their limit `krawczykLimit` (endpoints converge), Theorem 4.2.4
+    (`scaledNorm_rad_krawczykLimit`, the factor `(1 + β) / (1 - β)`, proved without the distance `q`), Corollary
+    4.2.5 (`scaledNorm_rad_hull_matMul`), Theorem 4.2.6 with (16), the equality case and (17)
+    (`IsStronglyRegular.krawczykLimit_le_krawczykInverse`, `krawczykLimit_eq_krawczykInverse_iff`,
+    `scaledNorm_rad_krawczykInverse`), proved through the fixed point inclusion of the limit, which gives (16') for
+    every `C` (`krawczykLimit_le_of_isMMatrix`). Section 4.5: `schur` (real and interval Schur complement of the
+    `(0, 0)` entry on `Fin (n + 1)`), interval `div`, `HasTriangularDecomp` and `gaussInv` defined recursively by
+    Proposition 4.5.2, (13), (14) (a total function, `0` for a quotient by an interval containing `0`), Theorem
+    4.5.1 (i) (`HasTriangularDecomp.mono`), (ii) (`solutionSet_subset`, `isRegular`, `hull_le`), (iv) for thin
+    right-hand sides (`gaussInv_map_pure`), Proposition 4.5.4 (`hasTriangularDecomp_fin_two_iff`), Lemma 4.5.6 (i),
+    (iii) with `Σ(A) = [Σ(inf A), Σ(sup A)]`, (iv), and (ii) corrected (`comparison_schur_eq_iff`: for `0 ∉ A₀₀` and
+    `⟨A⟩ = inf A`, `⟨Σ(A)⟩ = Σ(inf A)` iff `Σ(inf A)` has a nonnegative diagonal; `IsHMatrix.comparison_schur_eq`;
+    the counterexample `comparison_schur_ne_fin_two` to (ii) as stated), Alefeld's Theorem 4.5.7
+    (`IsHMatrix.hasTriangularDecomp`, (17) as `|Aᴳ b| ≤ ⟨A⟩⁻¹ |b|`, `IsHMatrix.mag_gaussInv_le`), the Barth–Nuding
+    Theorem 4.5.8 (`IsMMatrix.hull_le_gaussInv_le` with the interval inverse `IsInversePositive.invMatrix = [(sup
+    A)⁻¹, (inf A)⁻¹]`; equality `hull_eq_gaussInv_of_nonneg`, `_of_zero_mem`, `_of_nonpos`), proved by a direct
+    induction through the Schur complement (`IsMMatrix.le_fst_gaussInv`) and `Aᴳ (-b) = -Aᴳ b` instead of Neumaier's
+    `L R` factorization and Theorem 4.4.8; the equality cases are stated for `b ≥ 0`, `b ≤ 0` (Neumaier writes `0 <
+    b`, `0 > b`; his proof rests on Theorem 3.6.7 (5), which has `≥`, `≤`). Left out: the triangular factors `L`,
+    `R` and with them (9), Theorem 4.5.1 (iii) (sublinear mappings, `Aᴳ = Rᶠ Lᶠ`), `L' ⊆ L`, `R' ⊆ R` in 4.5.1 (i),
+    Corollary 4.5.3, (16) of Theorem 4.5.7; the equality clause of Theorem 4.5.7 (if `⟨A⟩ = inf A`, (16) and (17)
+    hold with equality; (16) needs `L`, `R`, (17) the magnitude of the sublinear map `Aᴳ`); Examples 4.1.4 (numbers;
+    Corollary 4.1.6 is applied to Example 3.4.2 instead), the 3 × 3 matrix of 4.1.8 (needs Example 3.4.6), 4.2.7,
+    4.5.5, 4.5.9; the residual Krawczyk iteration and the quadratic approximation property of Section 4.2; the
+    results 4.2.2 and 4.2.3 (Theorem 4.2.3 by the chapter remarks; pages 126–127 are missing from the scan); the
+    preconditioned elimination, Lemma 4.5.10 and Theorems 4.5.11–4.5.13 (they need Theorems 4.4.9–4.4.11); Lemma
+    4.5.14 and Theorem 4.5.15 (perturbation of the triangular decomposition; they need `L`, `R`, the distance `q`
+    and `|Aᴳ|`); Sections 4.3 (Gauss–Seidel; one Hansen–Sengupta sweep is in `HansenSengupta.lean`) and 4.4. Mathlib
+    (master, 2026-12-04) has no interval matrices, preconditioning, Krawczyk method or interval Gauss elimination,
+    and no open pull request on them (searched for interval matrix, Krawczyk, preconditioning, strongly regular,
+    Gaussian elimination, LU decomposition, Schur complement); it has block determinants with Schur complements
+    (`SchurComplement.lean`) and the transvection reduction (`Transvection.lean`); PR #43691 (Gaussian elimination
+    to triangular form with row exchanges, an existence statement) does not compute the elimination recursively and
+    is not reusable here. optlib and ReasBook have nothing on the topic. Witnesses in `verify/NonVacuity.lean`: a
+    strongly regular matrix that is not an H-matrix (with Theorems 4.1.11, 4.1.12 and 4.2.6 (17), and Theorem 4.1.2
+    with `C' ≠ I`), Example 4.1.8, Corollary 4.1.6 on Example 3.4.2, the Krawczyk iterates there; triangular
+    decompositions of the H-matrix of Example 3.4.1 (not an M-matrix) and of a 3 × 3 interval M-matrix with
+    Alefeld's bound and concrete solutions in the Gauss inverse, Barth–Nuding with its three equality cases, Lemma
+    4.5.6 (ii) (corrected) on an H-matrix that is not an M-matrix, Proposition 4.5.4 with a regular thin matrix
+    without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2. Finding (in `FINDINGS.md`, found by the Gemini
+    review): Lemma 4.5.6 (ii) is false as stated (thin `A = (1, -1; -1, 1/2)`: `⟨A⟩ = inf A`, `⟨Σ(A)⟩ = 1/2 ≠ -1/2 =
+    Σ(inf A)`; the proof's "holds with equality" fails on the diagonal); Neumaier uses it only for H-matrices, where
+    it holds. The other statements checked against the page images hold as stated (natural readings: strong
+    regularity presupposes `Ǎ` invertible; `0 < b` in 4.5.8 as `0 ≤ b`). Notes, not formalized: the equality clause
+    of Theorem 4.5.7 says "if `⟨A⟩ = inf A` (and in particular if `Ǎ` is diagonal)"; the "in particular" fails for
+    an H-matrix with a negative diagonal entry (`1 × 1`, `A = [-2, -1]`: `Ǎ` diagonal, `⟨A⟩ = 1 ≠ inf A = -2`),
+    while the equality conclusion still holds for diagonal `Ǎ` (row sign changes commute with elimination); recorded
+    here only, since the equality clause is not formalized (it needs Lemma 4.5.6 (ii), now in its corrected form,
     and an exact version of Alefeld's induction). Typos in proofs, below the threshold of `FINDINGS.md`: the proof
     of Proposition 4.1.1 labels its first step "(iii) ⇒ (vi)" but proves (iii) ⇒ (iv), and writes `rad(B)` for
-    `rad(B₀)`; the proof of Lemma 4.5.6 (iii) has reversed endpoints that cancel in the next line. Review (Claude),
-    acted on in one fix round: no wrong statement or definition. Acted on: the "Left out" lists (equality clause
-    of 4.5.7; Propositions 4.2.2, 4.2.3); the citation of `IsMMatrix.one_sub_mul_comm` (Proposition 3.2.4 (9));
-    the docstring of `IsMMatrix.hull_le_gaussInv_le` (the decomposition comes from `IsHMatrix.hasTriangularDecomp`);
-    the 4.1.12 wording above; generic interval lemmas moved to `IntervalArithmetic.lean` (`mul_one_*`,
-    `mul_zero_*`, `mul_pure_pure`, `mul_neg_*`, the endpoint formulas of `mul`, `sub_mono`, `mag_le_of_forall`,
-    `mag_sub_le`, `mag_mul_le`, `div` with its lemmas, `exists_eq_sum_of_mem_sum`, `sum_mono`, `mag_sum_le`) and
-    `IntervalLinearSystems.lean` (`rad_le_rad`, `le_mig_of_forall`, `mig_sub_mag_le`, which need `mid`, `rad` and
-    `exists_mem_abs_eq_mig`); `coe_inter` (`inter X Y = X ⊓ Y` in Mathlib's `Interval ℝ` when they meet, the
-    intersection of `HansenSengupta.lean`); `IsMMatrix.isMMatrix_matMul_inv` split from
-    `IsMMatrix.hull_eq_hull_matMul_inv`; shared lemmas `max_fst_le_min_snd` (for `le_inter`, `inter_le_left`) and
-    `IsMMatrix.schur_signs` (for `schur_map_fst`, `schur_map_snd`); witnesses for Theorem 4.1.12 with a proper
-    interval `N ⊂ M`, and for Theorem 4.2.4 and (16') with `C = I ≠ Ǎ⁻¹`. Declined: abbreviations for
-    `Ǎ⁻¹ M` and `r(M) = |Ǎ⁻¹| rad M` (churn in many statements for little gain); `sub_mono` and `rad_le_rad`
-    kept with their direct three-line proofs; the three Barth–Nuding equality proofs already share
-    `IsMMatrix.hull_eq_gaussInv_of_isLeast_isGreatest` and differ only in the sign rewriting; Gauss elimination on
-    a general `Fintype` with a reindexing lemma, and the triangular factors `L`, `R` (later work, listed as left
-    out above). Review (Gemini): still open (two runs failed on tool permissions; deferred for budget reasons).
+    `rad(B₀)`; the proof of Lemma 4.5.6 (iii) has reversed endpoints that cancel in the next line; the proof of
+    Theorem 4.1.5 refers to "the proof of Theorem 3.6.5" for the matrices `A(x)` of the proof of Theorem 3.6.7; the
+    proof of Theorem 4.5.1 (iii) calls (7) and (8) the fixed point equations of the forward and backward
+    substitutions, which are (6) and (7). Review (Claude), acted on in one fix round: no wrong statement or
+    definition. Acted on: the "Left out" lists (equality clause of 4.5.7; results 4.2.2, 4.2.3); the citation of
+    `IsMMatrix.one_sub_mul_comm` (Proposition 3.2.4 (9)); the docstring of `IsMMatrix.hull_le_gaussInv_le` (the
+    decomposition comes from `IsHMatrix.hasTriangularDecomp`); the 4.1.12 wording above; generic interval lemmas
+    moved to `IntervalArithmetic.lean` (`mul_one_*`, `mul_zero_*`, `mul_pure_pure`, `mul_neg_*`, the endpoint
+    formulas of `mul`, `sub_mono`, `mag_le_of_forall`, `mag_sub_le`, `mag_mul_le`, `div` with its lemmas,
+    `exists_eq_sum_of_mem_sum`, `sum_mono`, `mag_sum_le`) and `IntervalLinearSystems.lean` (`rad_le_rad`,
+    `le_mig_of_forall`, `mig_sub_mag_le`, which need `mid`, `rad` and `exists_mem_abs_eq_mig`); `coe_inter` (`inter
+    X Y = X ⊓ Y` in Mathlib's `Interval ℝ` when they meet, the intersection of `HansenSengupta.lean`);
+    `IsMMatrix.isMMatrix_matMul_inv` split from `IsMMatrix.hull_eq_hull_matMul_inv`; shared lemmas
+    `max_fst_le_min_snd` (for `le_inter`, `inter_le_left`) and `IsMMatrix.schur_signs` (for `schur_map_fst`,
+    `schur_map_snd`); witnesses for Theorem 4.1.12 with a proper interval `N ⊂ M`, and for Theorem 4.2.4 and (16')
+    with `C = I ≠ Ǎ⁻¹`. Declined: abbreviations for `Ǎ⁻¹ M` and `r(M) = |Ǎ⁻¹| rad M` (churn in many statements for
+    little gain); `sub_mono` and `rad_le_rad` kept with their direct three-line proofs; the three Barth–Nuding
+    equality proofs already share `IsMMatrix.hull_eq_gaussInv_of_isLeast_isGreatest` and differ only in the sign
+    rewriting; Gauss elimination on a general `Fintype` with a reindexing lemma, and the triangular factors `L`, `R`
+    (later work, listed as left out above). Review (Gemini): no wrong Lean statement or definition. Acted on: Lemma
+    4.5.6 (ii) is false as stated (counterexample, corrected statement and `FINDINGS.md` entry above); Theorem
+    4.1.12 generalized from real to interval right-hand sides, as Neumaier states it (through
+    `mag_mulVec_map_pure_le`); the redundant `IsUnit (M.map mid)` dropped from
+    `IsRegular.isStronglyRegular_of_inv_nonneg` (regularity gives it); the Theorem 4.1.12 witness now uses a
+    concrete interval `b` with `hb` discharged, applies (ii), and a submatrix `N ⊂ M` with a different midpoint; new
+    witnesses for the Barth–Nuding case `b ≤ 0` and for Theorem 4.1.2 with `C' ≠ I`; Lemma 4.5.14 and Theorem 4.5.15
+    added to the "Left out" lists; result kinds (Theorem 4.2.3, Lemma 4.5.10); the broken link to
+    `ConvexAnalysis.hansenSenguptaStep`; `HasTriangularDecomp.solutionSet_subset` reuses `schur` and
+    `schur_mulVec_tail`; `mag_mulVec_map_pure_le` shortened through `exists_mulVec_eq_of_mem`;
+    `fst_pure_mul_of_nonneg`, `snd_pure_mul_of_nonneg`, `abs_mid_sub_mid_le` and `mag_mulVec_le` (now for
+    rectangular matrices) moved to `IntervalLinearSystems.lean`; two proof-reference typos (Theorems 4.1.5, 4.5.1
+    (iii)) recorded above, after checking them. Declined: the equality clause of Theorem 4.5.7, even with Lemma
+    4.5.6 (ii) corrected (it needs `L`, `R` or an exact version of Alefeld's induction for symmetric right-hand
+    sides, not short); equality forms of `mag_mul_le` and `mag_div_le` (no use yet; with that clause); dropping
+    `IsStronglyRegular M` from `IsStronglyRegular.inv_mulVec_le` (it follows from the other hypothesis by Theorem
+    4.1.2, but keeps dot notation); starting the Theorem 4.2.4 witness at the Krawczyk inverse instead of the hull
+    (the hypotheses are jointly satisfied as is; the `ilsM` witness already runs a non-constant iteration);
+    witnesses for Proposition 4.1.9 (ii) and (3) of Section 4.2.
 - [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
   - V1 done in `RelativeInterior.lean` and `GeneralizedInteriors.lean` ([R, Section 6], [BC, Section 6.2]).
@@ -3322,7 +3350,7 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 | [BC] | about 70% | Browder–Göhde–Kirk (4.29); quasi-Fejér sequences and inexact KM (5.4), ergodic convergence (5.5); generalized interiors `ri`/`sri` (6.2) and their forms of 15.3, 15.23, 16.47, 16.48; polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); cyclic monotonicity (22.2–22.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6); Halpern iterations (30.1), Dykstra for `m` sets |
 | Beck | about 55% | spectral functions (Chapter 7); constrained subgradient methods with Polyak steps, incremental and dual projected subgradient methods (Chapter 8); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); conditional gradient (Chapter 13); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 50% | relative interior calculus (Section 6); closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); cyclic monotonicity (Section 24); Legendre functions (Section 26); the `ri` form of Fenchel duality (Section 31); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
-| Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6). Since covered by M17-U: Chapter 3 (without sublinear maps and the distance `q`), Sections 4.1, 4.2 and 4.5 (without the triangular factors and Theorems 4.5.10–4.5.13) |
+| Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6). Since covered by M17-U: Chapter 3 (without sublinear maps and the distance `q`), Sections 4.1, 4.2 and 4.5 (without the triangular factors, Lemma 4.5.10, Theorems 4.5.11–4.5.13, Lemma 4.5.14 and Theorem 4.5.15) |
 | Nesterov | about 30% | conjugate gradients, penalty and barrier methods (1.3); the lower bound for strongly convex problems and constant-step schemes for `μ > 0` (2.1, 2.2); minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods (Chapter 5); excessive gap (6.2); conditional gradients (6.4); Chapter 7 |
 | NW | about 25% | rates of line search methods, Hessian modification, interpolation (3.3–3.5); trust regions (Chapter 4); conjugate gradients (Chapter 5); superlinear BFGS, SR1, DFP (6.4, 6.6); Gauss–Newton and Levenberg–Marquardt (Chapter 10); Broyden's method and merit functions (Chapter 11); sensitivity and duality (12.8, 12.9); the simplex method (Chapter 13); interior-point methods for LP and NLP, QP, penalty and augmented Lagrangian methods, SQP (Chapters 14–19) |
 | Ortega–Rheinboldt | about 25% | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |

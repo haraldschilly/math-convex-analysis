@@ -140,6 +140,19 @@ numbers refer to the editions in `docs/references.bib`.
   [`tendsto_iInf_add_div_of_subset_closure`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure),
   [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier),
   [`inter_subset_closure_inter_interior`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.inter_subset_closure_inter_interior).
+- **Neumaier, Lemma 4.5.6 (ii)** (the Schur complement `Σ(A) = A' - a' α⁻¹ aᵀ` in interval Gauss elimination):
+  "if `⟨A⟩ = A̲` then `⟨Σ(A)⟩ = Σ(A̲)`", for every `A ∈ IRⁿˣⁿ` with `n > 1`. The proof says that the argument for (i)
+  "holds with equality". Off the diagonal it does, but the diagonal entries `⟨Σ(A)⟩ᵢᵢ = mig Σ(A)ᵢᵢ` are never
+  negative, while those of `Σ(A̲)` can be: the thin matrix `A = (1, -1; -1, 1/2)` has `⟨A⟩ = A = A̲` and `0 ∉ A₁₁`,
+  but `Σ(A) = -1/2` and `⟨Σ(A)⟩ = 1/2`. (The statement also omits `0 ∉ A₁₁`, which (i) has and without which `Σ(A)`
+  is not defined.) A charitable reading takes the lemma in the context of the sentence before it, "We now show that
+  every H-matrix has a triangular decomposition"; but (i) and (iii) state their own hypotheses, so (ii) reads as a
+  claim for all `A`. If `0 ∉ A₁₁` and `⟨A⟩ = A̲`, then `⟨Σ(A)⟩ = Σ(A̲)` holds iff the diagonal of `Σ(A̲)` is
+  nonnegative, in particular for H-matrices. Neumaier uses (ii) only there: the proof of (iv) cites it for the thin
+  M-matrix `⟨A⟩`, and the equality clause of Alefeld's Theorem 4.5.7 concerns H-matrices; no other result is affected.
+  Lean: [`comparison_schur_ne_fin_two`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two),
+  [`comparison_schur_eq_iff`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_eq_iff),
+  [`IsHMatrix.comparison_schur_eq`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq).
 
 ## Gaps and slips in proofs
 

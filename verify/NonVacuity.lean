@@ -218,13 +218,15 @@ endpoints are not Z-matrices, and Example 3.6.2 for `n = 3`;
 `not_convex_solutionSet_butterfly`, `not_isMMatrix_butterfly` and `tridiagonal_mulVec_three` are
 concrete theorems), `IntervalPreconditioning` (a strongly regular matrix that is not an H-matrix,
 with Theorem 4.1.11 and the radius bound (17) of Theorem 4.2.6 for `β = 1/10`, Theorem 4.1.12 for
-its midpoint matrix and for a proper interval submatrix, Example 4.1.8 (regular, not strongly
-regular), Corollary 4.1.6 (i) and (ii) on Example 3.4.2, the enclosure of the hull by every
-Krawczyk iterate there, and Theorem 4.2.4 and (16') with the preconditioner `C = I ≠ Ǎ⁻¹`),
+its midpoint matrix and for a proper interval submatrix with another midpoint and an interval
+right-hand side, Theorem 4.1.2 with `C' ≠ I`, Example 4.1.8 (regular, not strongly regular),
+Corollary 4.1.6 (i) and (ii) on Example 3.4.2, the enclosure of the hull by every Krawczyk iterate
+there, and Theorem 4.2.4 and (16') with the preconditioner `C = I ≠ Ǎ⁻¹`),
 `IntervalGaussElimination` (triangular decompositions of a 2 × 2 H-matrix that is not an
 M-matrix and of a 3 × 3 tridiagonal interval M-matrix, with Alefeld's bound and the enclosure of
-concrete solutions, Barth–Nuding with two equality cases, Proposition 4.5.4 on a matrix with and
-a regular thin matrix without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2),
+concrete solutions, Barth–Nuding with its three equality cases, Lemma 4.5.6 (ii) (corrected) on an
+H-matrix that is not an M-matrix, Proposition 4.5.4 on a matrix with and a regular thin matrix
+without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2),
 `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
@@ -10940,24 +10942,70 @@ example : ∀ i k, (1 - ((psM.map IntervalArith.mid).map .pure |>.map IntervalAr
     rw [Matrix.map_apply, Matrix.map_apply]
     exact NonemptyInterval.le_def.2 (mid_mem _)).2
 
-/-- A proper interval submatrix of `psM`: its diagonal entries `[-1/20, 1/20]` are not thin. -/
+/-- A proper interval submatrix of `psM` with a different midpoint `(1/20, 1; 1, 0)`. -/
 noncomputable def psN : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
-  !![⟨(-1 / 20, 1 / 20), by norm_num⟩, .pure 1; .pure 1, ⟨(-1 / 20, 1 / 20), by norm_num⟩]
+  !![⟨(0, 1 / 10), by norm_num⟩, .pure 1; .pure 1, ⟨(-1 / 20, 1 / 20), by norm_num⟩]
 
 /-- `psN ⊆ psM`. -/
 theorem psN_le : ∀ i k, psN i k ≤ psM i k := fun i k ↦ by
   fin_cases i <;> fin_cases k <;> norm_num [psN, psM, NonemptyInterval.le_def]
 
-/-- [Neumaier, Theorem 4.1.12 (i), (ii), (iii)] on `psN ⊆ psM`, with `u = (1, 1)` in (i). -/
-example (b : Fin 2 → ℝ)
-    (hb : |(psM.map IntervalArith.mid)⁻¹ *ᵥ b| ≤ (fun _ ↦ 1) -
-      ((psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad) *ᵥ fun _ ↦ 1) :
-    |(psN.map IntervalArith.mid)⁻¹ *ᵥ b| ≤ (fun _ ↦ 1) -
+/-- The interval right-hand side `psB = ([-1/2, 1/2], [0, 4/5])`. -/
+noncomputable def psB : Fin 2 → NonemptyInterval ℝ :=
+  ![⟨(-1 / 2, 1 / 2), by norm_num⟩, ⟨(0, 4 / 5), by norm_num⟩]
+
+/-- `|Ǎ⁻¹ psB| ≤ u - r(psM) u = (9/10, 9/10)` for `u = (1, 1)`. -/
+theorem psB_le : mag ∘ mulVec ((psM.map IntervalArith.mid)⁻¹.map .pure) psB ≤ (fun _ ↦ 1) -
+    ((psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad) *ᵥ fun _ ↦ 1 := by
+  intro i
+  rw [psM_r, Function.comp_apply]
+  refine mag_mulVec_map_pure_le fun y hy ↦ ?_
+  have h0 := mem_box.1 hy 0
+  have h1 := mem_box.1 hy 1
+  simp only [psB, NonemptyInterval.mem_def, Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
+  rw [psM_mid, psM_inv, abs_le]
+  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
+    constructor <;> linarith [h0.1, h0.2, h1.1, h1.2]
+
+/-- [Neumaier, Theorem 4.1.12 (i), (ii), (iii)] on `psN ⊆ psM`, whose midpoints differ, and the
+interval right-hand side `psB`, with `u = (1, 1)` in (i). -/
+example : mag ∘ mulVec ((psN.map IntervalArith.mid)⁻¹.map .pure) psB ≤ (fun _ ↦ 1) -
       ((psN.map IntervalArith.mid)⁻¹.map abs * psN.map IntervalArith.rad) *ᵥ (fun _ ↦ 1) ∧
+    (1 - (psN.map IntervalArith.mid)⁻¹.map abs * psN.map IntervalArith.rad)⁻¹ *ᵥ
+        (mag ∘ mulVec ((psN.map IntervalArith.mid)⁻¹.map .pure) psB) ≤
+      (1 - (psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad)⁻¹ *ᵥ
+        (mag ∘ mulVec ((psM.map IntervalArith.mid)⁻¹.map .pure) psB) ∧
     ∀ i k, (1 - (psN.map IntervalArith.mid)⁻¹.map abs * psN.map IntervalArith.rad)⁻¹ i k ≤
       (1 - (psM.map IntervalArith.mid)⁻¹.map abs * psM.map IntervalArith.rad)⁻¹ i k :=
-  ⟨psM_isStronglyRegular.abs_inv_mulVec_le_of_le psN_le (fun _ ↦ zero_le_one) hb,
+  ⟨psM_isStronglyRegular.abs_inv_mulVec_le_of_le psN_le (fun _ ↦ zero_le_one) psB_le,
+    (psM_isStronglyRegular.inv_one_sub_le_of_le psN_le).1 psB,
     (psM_isStronglyRegular.inv_one_sub_le_of_le psN_le).2⟩
+
+/-- `psM` with its columns exchanged: `psM (0, 1; 1, 0) = (1, [-1/10, 1/10]; [-1/10, 1/10], 1)`. -/
+theorem psM_matMul_swap :
+    matMul (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) psM)
+        ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) =
+      !![.pure 1, ⟨(-1 / 10, 1 / 10), by norm_num⟩; ⟨(-1 / 10, 1 / 10), by norm_num⟩, .pure 1] := by
+  rw [one_map_pure_matMul]
+  ext1 i k
+  fin_cases i <;> fin_cases k <;>
+    ext <;> simp [matMul, Fin.sum_univ_two, psM, mul] <;> norm_num
+
+/-- [Neumaier, Theorem 4.1.2] with `C = I`, `C' = (0, 1; 1, 0)`: `psM C'` is an H-matrix, so `psM`
+is strongly regular and `psMᴴ b ⊆ C' (psM C')ᴴ b`, although `psM` is not an H-matrix. -/
+example (b : Fin 2 → NonemptyInterval ℝ) : ∃ h : IsHMatrix (matMul (matMul
+      ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) psM)
+      ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure)),
+    IsStronglyRegular psM ∧ hull psM b psM_isStronglyRegular.isRegular ≤
+      mulVec ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure)
+        (hull _ (mulVec ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) b) h.isRegular) := by
+  have h : IsHMatrix (matMul (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) psM)
+      ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure)) := by
+    rw [psM_matMul_swap]
+    exact ⟨fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ by
+      fin_cases i <;> norm_num [comparison, mig, mag, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_two]⟩
+  exact ⟨h, h.isStronglyRegular_of_matMul_matMul, h.hull_le_mulVec_hull _ b⟩
 
 /-- The interval matrix `kwM = ([9/10, 1], [-1/10, 1/10]; [-1/10, 1/10], [9/10, 1])`, whose
 midpoint is not `I`; Krawczyk's iteration is run on it with `C = I ≠ Ǎ⁻¹`. -/
@@ -11088,6 +11136,34 @@ example (b : Fin 3 → NonemptyInterval ℝ) :
     (geT_isMMatrix.hull_eq_gaussInv_of_nonneg fun _ ↦ by norm_num).2,
     (geT_isMMatrix.hull_eq_gaussInv_of_zero_mem fun i ↦ by
       fin_cases i <;> norm_num [NonemptyInterval.mem_def]).1⟩
+
+/-- [Neumaier, Theorem 4.5.8], the equality case `b ≤ 0`, on `geT` with
+`b = ([-1, 0], -1, [-2, -1])`. -/
+example : hull geT ![⟨(-1, 0), by norm_num⟩, .pure (-1), ⟨(-2, -1), by norm_num⟩]
+      geT_isMMatrix.isRegular =
+      gaussInv geT ![⟨(-1, 0), by norm_num⟩, .pure (-1), ⟨(-2, -1), by norm_num⟩] ∧
+    gaussInv geT ![⟨(-1, 0), by norm_num⟩, .pure (-1), ⟨(-2, -1), by norm_num⟩] =
+      mulVec geT_isMMatrix.isInversePositive.invMatrix
+        ![⟨(-1, 0), by norm_num⟩, .pure (-1), ⟨(-2, -1), by norm_num⟩] :=
+  geT_isMMatrix.hull_eq_gaussInv_of_nonpos fun i ↦ by fin_cases i <;> norm_num
+
+/-- [Neumaier, Lemma 4.5.6 (ii)], corrected: the H-matrix
+`([2, 3], [-1, 1/2]; [-1, 1/2], [2, 3])`, which is not an M-matrix, has `⟨A⟩ = inf A`, and
+`⟨Σ(A)⟩ = Σ(inf A) = inf Σ(A)`. -/
+example : let A : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+      !![⟨(2, 3), by norm_num⟩, ⟨(-1, 1 / 2), by norm_num⟩;
+        ⟨(-1, 1 / 2), by norm_num⟩, ⟨(2, 3), by norm_num⟩]
+    ¬ IsMMatrix A ∧ comparison (IntervalArith.schur A) = ConvexAnalysis.schur (A.map (·.fst)) ∧
+      comparison (IntervalArith.schur A) = (IntervalArith.schur A).map (·.fst) := by
+  intro A
+  have hA : comparison A = A.map (·.fst) := by
+    ext i k
+    fin_cases i <;> fin_cases k <;> norm_num [A, comparison, mig, mag]
+  have hH : IsHMatrix A := ⟨fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ by
+    fin_cases i <;> norm_num [A, comparison, mig, mag, Matrix.mulVec, dotProduct,
+      Fin.sum_univ_two]⟩
+  exact ⟨fun h ↦ by have := h.2 0 1 (by decide); norm_num [A] at this,
+    hH.comparison_schur_eq hA⟩
 
 /-- [Neumaier, Theorem 4.5.7] (Alefeld) on the H-matrix `ilsH`, which is not an M-matrix: the
 Gauss inverse contains the solution `(2, 1)` of the butterfly and `|Aᴳ b| ≤ ⟨A⟩⁻¹ |b|`. -/
