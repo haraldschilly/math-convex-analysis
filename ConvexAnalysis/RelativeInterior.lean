@@ -54,8 +54,14 @@ little in every direction of the affine hull without leaving `C`) and the inclus
 Most proofs use the prolongation criterion and Mathlib's
 `Convex.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior`
 ([R, Theorem 6.1][R]) instead of Rockafellar's reductions through Corollary 6.3.1, direct sums
-and Theorem 6.8. Theorem 6.8 (relative interiors of sections) and Theorem 6.9 (the convex hull
-of a union) are not formalized: no result here needs them.
+and Theorem 6.8. Not formalized, since no result here needs them: Theorem 6.8 (relative
+interiors of sections), Theorem 6.9 (the convex hull of a union), Corollary 6.3.3 (a convex
+subset of the relative boundary has lower dimension), Corollary 6.5.1 (intersection with an
+affine set that meets `ri C`), Corollary 6.5.2 (`ri C₂ ⊆ ri C₁` for `C₂ ⊆ cl C₁` not inside the
+relative boundary), Corollary 6.6.1 (`ri (λ C) = λ ri C`, the case `A = λ • id` of
+`ConvexAnalysis.Convex.intrinsicInterior_image_linearMap`), Corollary 6.8.1 (the cone generated
+by `{1} × C`), and the inclusions `A (cl C) ⊆ cl (A C)` of Theorem 6.6 and
+`cl C + cl D ⊆ cl (C + D)` of Corollary 6.6.2, which hold for every continuous map.
 
 Mathlib (master, 2026-12-04) has `intrinsicInterior`, `intrinsicClosure`, their images under
 affine equivalences and isometries, products, nonemptiness, and Theorem 6.1, but none of the
@@ -256,7 +262,7 @@ theorem Convex.inter_intrinsicInterior_nonempty (hC : Convex ℝ C) {U : Set E} 
 
 /-- [R, Theorem 6.5][R]: if the relative interiors of finitely many convex sets `C i` meet, the
 relative interior of their intersection is the intersection of their relative interiors. -/
-theorem intrinsicInterior_iInter {ι : Type*} [Finite ι] {C : ι → Set E}
+theorem intrinsicInterior_iInter {ι : Sort*} [Finite ι] {C : ι → Set E}
     (hC : ∀ i, Convex ℝ (C i)) (h : (⋂ i, intrinsicInterior ℝ (C i)).Nonempty) :
     intrinsicInterior ℝ (⋂ i, C i) = ⋂ i, intrinsicInterior ℝ (C i) := by
   refine Subset.antisymm (intrinsicInterior_iInter_subset hC h) fun z hz ↦ ?_
@@ -285,27 +291,28 @@ theorem closure_iInter_eq {ι : Sort*} {C : ι → Set E} (hC : ∀ i, Convex �
         hw)
   exact closure_mono hseg (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
 
+/-- `f C ∩ f D` as an intersection over `Bool`, to apply [R, Theorem 6.5][R] to two sets. -/
+private theorem inter_eq_iInter_cond {α : Type*} (f : Set α → Set α) (C D : Set α) :
+    f C ∩ f D = ⋂ b : Bool, f (cond b C D) := by
+  ext; simp [Bool.forall_bool, and_comm]
+
 /-- [R, Theorem 6.5][R] for two sets, [BC, Fact 6.14 (v)][BC]: if the relative interiors of
 convex sets `C` and `D` meet, then `ri (C ∩ D) = ri C ∩ ri D`. -/
 theorem Convex.intrinsicInterior_inter (hC : Convex ℝ C) (hD : Convex ℝ D)
     (h : (intrinsicInterior ℝ C ∩ intrinsicInterior ℝ D).Nonempty) :
     intrinsicInterior ℝ (C ∩ D) = intrinsicInterior ℝ C ∩ intrinsicInterior ℝ D := by
-  have hC' : ∀ b : Bool, Convex ℝ (cond b C D) := Bool.forall_bool.2 ⟨hD, hC⟩
-  have e : ∀ f : Set E → Set E, f C ∩ f D = ⋂ b : Bool, f (cond b C D) := fun f ↦ by
-    ext; simp [Bool.forall_bool, and_comm]
-  have := intrinsicInterior_iInter hC' (by rwa [← e (intrinsicInterior ℝ)])
-  rwa [← inter_eq_iInter, ← e (intrinsicInterior ℝ)] at this
+  have := intrinsicInterior_iInter (C := fun b : Bool ↦ cond b C D) (Bool.forall_bool.2 ⟨hD, hC⟩)
+    (by rwa [← inter_eq_iInter_cond (intrinsicInterior ℝ)])
+  rwa [← inter_eq_iInter, ← inter_eq_iInter_cond (intrinsicInterior ℝ)] at this
 
 /-- [R, Theorem 6.5][R] for two sets: if the relative interiors of convex sets `C` and `D` meet,
 then `cl (C ∩ D) = cl C ∩ cl D`. -/
 theorem Convex.closure_inter (hC : Convex ℝ C) (hD : Convex ℝ D)
     (h : (intrinsicInterior ℝ C ∩ intrinsicInterior ℝ D).Nonempty) :
     closure (C ∩ D) = closure C ∩ closure D := by
-  have hC' : ∀ b : Bool, Convex ℝ (cond b C D) := Bool.forall_bool.2 ⟨hD, hC⟩
-  have e : ∀ f : Set E → Set E, f C ∩ f D = ⋂ b : Bool, f (cond b C D) := fun f ↦ by
-    ext; simp [Bool.forall_bool, and_comm]
-  have := closure_iInter_eq hC' (by rwa [← e (intrinsicInterior ℝ)])
-  rwa [← inter_eq_iInter, ← e closure] at this
+  have := closure_iInter_eq (C := fun b : Bool ↦ cond b C D) (Bool.forall_bool.2 ⟨hD, hC⟩)
+    (by rwa [← inter_eq_iInter_cond (intrinsicInterior ℝ)])
+  rwa [← inter_eq_iInter, ← inter_eq_iInter_cond closure] at this
 
 /-- [R, Theorem 6.6][R], [BC, Corollary 6.15 (i)][BC]: the relative interior of the image of a
 convex set under a linear map is the image of its relative interior. -/

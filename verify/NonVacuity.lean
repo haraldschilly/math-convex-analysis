@@ -11301,15 +11301,64 @@ example : intrinsicInterior ℝ (LinearMap.fst ℝ ℝ ℝ ⁻¹' Icc 0 1) =
   Convex.intrinsicInterior_preimage_linearMap (convex_Icc 0 1) _
     ⟨(1 / 2, 0), interior_subset_intrinsicInterior (by rw [interior_Icc]; norm_num)⟩
 
+/-- `0` lies in the core of `[-1, 1]`. -/
+example : (0 : ℝ) ∈ core (Icc (-1) 1) :=
+  interior_subset_core (by rw [interior_Icc]; norm_num)
+
+/-- [BC, Proposition 6.19 (iii)]: `D = [0, ∞)` is a cone and `D - cone {1} = ℝ`, so
+`0 ∈ sri (D - {1})`. -/
+example : (0 : ℝ) ∈ strongRelativeInterior (Ici (0 : ℝ) - ContinuousLinearMap.id ℝ ℝ '' {1}) := by
+  refine zero_mem_strongRelativeInterior_sub_image_of_isCone _
+    (fun t ht y hy ↦ mem_Ici.2 (smul_nonneg ht.le hy)) ⊤ (by simp) ?_
+  rw [Submodule.top_coe]
+  refine eq_univ_of_forall fun x ↦ ⟨|x| + 1 + x, ?_, |x| + 1, ?_, by ring⟩
+  · simp only [mem_Ici]
+    linarith [neg_abs_le x]
+  · have hx : |x| + 1 ≠ 0 := by positivity
+    exact mem_conicalHull.2 ⟨(|x| + 1)⁻¹, by positivity, by simp [hx]⟩
+
+/-- [BC, Proposition 15.5 (iv)]: `f = ‖·‖` is continuous and finite at `0 ∈ dom ι_seg`. -/
+example : (0 : ℝ × ℝ) ∈ strongRelativeInterior
+    (effectiveDomain (fun x : ℝ × ℝ ↦ ((‖x‖ : ℝ) : EReal)) -
+      effectiveDomain (convexIndicator seg)) :=
+  zero_mem_strongRelativeInterior_effectiveDomain_sub_of_continuousAt (x := 0)
+    (by rw [effectiveDomain_convexIndicator]; exact ⟨⟨le_rfl, zero_le_one⟩, rfl⟩)
+    (EReal.coe_lt_top _) (continuous_coe_real_ereal.comp continuous_norm).continuousAt
+
+/-- [BC, Proposition 15.5 (v)] and [BC, Remark 15.6]: `f = g = ι_seg`, whose domains have empty
+interior and meeting relative interiors. -/
+example : (0 : ℝ × ℝ) ∈ strongRelativeInterior
+    (effectiveDomain (convexIndicator seg) - effectiveDomain (convexIndicator seg)) := by
+  have hf : ConvexFun (convexIndicator seg) := convexFun_convexIndicator_iff.2 seg_convex
+  refine zero_mem_strongRelativeInterior_effectiveDomain_sub_of_intrinsicInterior hf hf ?_
+  rw [effectiveDomain_convexIndicator]
+  exact ⟨_, half_mem_intrinsicInterior_seg, half_mem_intrinsicInterior_seg⟩
+
 /-- [BC, Proposition 6.19 (iv)] fails as stated: on `ℓ²` there is a nonempty convex set `D`
-with `span D = ℓ²` and `0 ∉ sri (D - D)`; also a subspace of codimension one whose strong relative
-interior misses `0`. -/
+with `span D = ℓ²` and `0 ∉ sri (D - D)`. -/
 example : ∃ D : Set (lp (fun _ : ℕ ↦ ℝ) 2), Convex ℝ D ∧ D.Nonempty ∧
     Submodule.span ℝ D = ⊤ ∧ (0 : lp (fun _ : ℕ ↦ ℝ) 2) ∉ strongRelativeInterior (D - D) := by
   have ho := (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
   obtain ⟨φ, hφ⟩ := exists_not_continuous_of_linearIndependent ho.linearIndependent
-    fun n ↦ (ho.1 n).le
   exact ⟨_, zero_notMem_strongRelativeInterior_sub_of_not_continuous φ hφ⟩
+
+/-- [BC, Proposition 6.19 (ii) (c)] needs a closed subspace: on `ℓ²` the kernel `D` of a
+discontinuous functional is a linear subspace of codimension one, `C = {0}` is a linear subspace,
+and with `L = id`, `0 ∉ sri (D - L C)`; still `0 ∈ ri D`. -/
+example : ∃ D : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2),
+    Module.finrank ℝ (lp (fun _ : ℕ ↦ ℝ) 2 ⧸ D) = 1 ∧
+    (0 : lp (fun _ : ℕ ↦ ℝ) 2) ∈ algebraicRelativeInterior (D : Set (lp (fun _ : ℕ ↦ ℝ) 2)) ∧
+    (0 : lp (fun _ : ℕ ↦ ℝ) 2) ∉ strongRelativeInterior ((D : Set (lp (fun _ : ℕ ↦ ℝ) 2)) -
+      ContinuousLinearMap.id ℝ _ '' ((⊥ : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) : Set _)) := by
+  have ho := (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
+  obtain ⟨φ, hφ⟩ := exists_not_continuous_of_linearIndependent ho.linearIndependent
+  have hne : φ ≠ 0 := by
+    rintro rfl
+    exact hφ (continuous_zero : Continuous (0 : lp (fun _ : ℕ ↦ ℝ) 2 → ℝ))
+  refine ⟨LinearMap.ker φ, finrank_quotient_ker φ hne, ?_, ?_⟩
+  · rw [algebraicRelativeInterior_submodule]
+    exact (LinearMap.ker φ).zero_mem
+  · simpa using zero_notMem_strongRelativeInterior_ker φ hφ
 
 end GeneralizedInteriors
 

@@ -119,7 +119,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `strongRelativeInterior`, `algebraicRelativeInterior` (BC's `ri`; the name keeps it apart from Rockafellar's
   topological relative interior, which is Mathlib's `intrinsicInterior` and agrees with it in finite dimension) and
   `quasiRelativeInterior`. Qualification conditions are written `0 ∈ strongRelativeInterior (D - L '' C)`, in
-  finite dimension with `intrinsicInterior`.
+  finite dimension with `intrinsicInterior`; proofs reduce them to the core within `cl span D`
+  (`zero_mem_strongRelativeInterior_iff_zero_mem_core`) or to a closed subspace
+  (`zero_mem_strongRelativeInterior_iff_exists_submodule`).
 - Uniform and strong convexity of `f : E → EReal` are stated like `ConvexFun`, with real upper bounds in place of
   values (`UniformConvexFun φ f`, `StrongConvexFun m f` with Mathlib's modulus `m / 2 * r ^ 2`); quasiconvexity is
   Mathlib's `QuasiconvexOn ℝ univ f`, which works for `EReal` values.
@@ -254,3 +256,4 @@ Open Mathlib pull requests the library follows:
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #45891 | positive tangent cone through curves | ours is the local form; derive theirs or keep both |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it |
+| #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean` |

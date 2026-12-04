@@ -3304,23 +3304,38 @@ Interval methods and qualification conditions:
     intrinsicInterior` in finite dimension, nonempty) and (iii) (`int C ≠ ∅` makes all of them `int C`); the bridge
     `zero_mem_strongRelativeInterior_iff_exists_submodule` (the form of `add_of_submodule`); Proposition 6.19 (i),
     (ii) (a), (b), (c), (iii), (iv) corrected, (v), (vi), (vii), (viii), (x) for real normed spaces and
-    `L : E →L[ℝ] F`; Proposition 15.5 (iv) (any `f`, `g`: finiteness and continuity of `f` at a point of `dom g`)
-    and (v) (finite dimension, convex `f`, `g`); (ii), (iii) are the chain lemmas
-    `zero_mem_strongRelativeInterior_of_mem_core`, `_of_mem_interior`. `MonotoneSum.lean`:
-    `IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior` ([BC, Corollary 25.5 (v)], without convexity of the
-    domains). Findings (in `FINDINGS.md`): [BC, Proposition 6.19 (iv)] is false as stated. Its proof uses
+    `L : E →L[ℝ] F`, with the sharp form of (iv) (`Convex.zero_mem_strongRelativeInterior_sub_self_iff`:
+    `0 ∈ sri (C - C)` iff `span (C - C)` is closed, for nonempty convex `C`) and (vii) for `L = id`
+    (`_sub_of_mem_interior_left`, `_right`); Proposition 6.21 (i) for any sets
+    (`zero_mem_strongRelativeInterior_sub_image_iff_prod_sub_graph`); Proposition 15.5 (iv) (any `f`, `g`: `f`
+    continuous at a point `x ∈ dom g` with `f x < ⊤`) and (v) (finite dimension, convex `f`, `g`); (ii), (iii) are
+    the chain lemmas `zero_mem_strongRelativeInterior_of_mem_core`, `_of_mem_interior`; Proposition 15.24 (vii)
+    with `L` (`_effectiveDomain_sub_image_of_continuousAt`, and `_of_eventually_le` for the condition of the
+    Fenchel–Rockafellar theorem). API for V2: `zero_mem_core_iff`, the translation
+    `mem_strongRelativeInterior_iff_zero_mem_sub_singleton` and `sub_singleton_sub_sub_singleton`, the flip
+    `zero_mem_strongRelativeInterior_sub_comm`, `inter_nonempty_of_zero_mem_strongRelativeInterior_sub`, the
+    constructor `zero_mem_strongRelativeInterior_of_forall`, the restriction to `V = cl span D`
+    (`zero_mem_strongRelativeInterior_iff_zero_mem_core`), `isClosed_span_of_zero_mem_strongRelativeInterior`,
+    `mem_interior_effectiveDomain_of_continuousAt`, `_of_eventually_le`, `algebraicRelativeInterior_submodule`.
+    `MonotoneSum.lean`: `IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior` ([BC, Corollary 25.5 (v)]; the
+    convexity of the domains there comes only from [BC, Definition 6.9] being stated for convex sets, and
+    [BC, Corollary 25.4] has the condition without it) and `add_of_zero_mem_core`. Findings (in `FINDINGS.md`): [BC, Proposition 6.19 (iv)] is false as stated. Its proof uses
     `span (D - D) = span D`; for a discontinuous linear functional `φ`, `D = {φ = 1}` is nonempty and convex with
     `span D = H`, but `D - D = ker φ` is dense and proper, so `0 ∉ sri (D - D)`
     (`zero_notMem_strongRelativeInterior_sub_of_not_continuous`; discontinuous functionals exist on every
-    infinite-dimensional normed space, `exists_not_continuous_of_linearIndependent`, applied to `ℓ²` in
+    infinite-dimensional normed space, `exists_not_continuous_of_not_finiteDimensional`, and on `ℓ²` in
     `verify/NonVacuity.lean`); the corrected statement asks `span (D - D)` closed and `C ≠ ∅`
-    (`zero_mem_strongRelativeInterior_image_sub_image`). In (ii) (b), (c) the finite-codimensional subspace must be
-    closed (as in Fact 2.28, which the proof cites): `0 ∉ sri (ker φ)` (`zero_notMem_strongRelativeInterior_ker`);
-    the closed versions are proved without closedness of the other subspace. Left out: Proposition 6.19 (ix) and
-    Fact 6.14 (ii), (iv) (Borwein–Lewis on `qri`, separable spaces); Example 6.11 (i), (iii)–(v) (the `ℓ²` model
-    of (iii) needs summable sequences with `|ξₙ| ≤ 4⁻ⁿ`, not cheap); Propositions 6.16, 6.17, Example 6.18, Fact
-    6.13; [R] Corollaries 6.3.3, 6.5.1, 6.5.2, 6.6.1, 6.8.1, Theorems 6.8 and 6.9 (6.9 is the relative interior of
-    `conv (C₁ ∪ … ∪ Cₘ)`, not of a sum; the sum is Corollary 6.6.2). Mathlib (master, 2026-12-04) has
+    (`zero_mem_strongRelativeInterior_image_sub_image`). It does not propagate: [BC] never cites (iv), and
+    Proposition 15.24 has no analogue of it. Under gaps: in (ii) (b), (c) the finite-codimensional subspace must be
+    closed (as in Fact 2.28, which the proof cites; the natural reading): `ker φ` has codimension one
+    (`finrank_quotient_ker`) and `0 ∉ sri (ker φ)` (`zero_notMem_strongRelativeInterior_ker`); the closed versions
+    are proved without closedness of the other subspace. Left out (no result needs them yet): Proposition 6.19 (ix)
+    and Fact 6.14 (ii), (iv) (Borwein–Lewis on `qri`, separable spaces); Example 6.11 (i) (it refers to Example
+    8.42 (iii)), (iii)–(v) (the `ℓ²` model of (iii) needs summable sequences with `|ξₙ| ≤ 4⁻ⁿ`, not cheap);
+    Propositions 6.16, 6.17, Example 6.18, Fact 6.13, Proposition 6.20 (several sets), Proposition 6.21 (ii); [R]
+    Corollaries 6.3.3, 6.5.1, 6.5.2, 6.6.1, 6.8.1, Theorems 6.8 and 6.9 (6.9 is the relative interior of
+    `conv (C₁ ∪ … ∪ Cₘ)`, not of a sum; the sum is Corollary 6.6.2), and the inclusions `A (cl C) ⊆ cl (A C)`,
+    `cl C + cl D ⊆ cl (C + D)` of Theorem 6.6 and Corollary 6.6.2 (true for any continuous map). Mathlib (master, 2026-12-04) has
     `intrinsicInterior` with images, products, nonemptiness and Theorem 6.1, no conical hull of a set, no core and
     no generalized relative interiors. Open PR #46264 (extreme subsets and intrinsic interiors, not reviewed yet)
     proves the prolongation criterion; our names and statements of the criterion and its two helpers follow it
@@ -3328,7 +3343,20 @@ Interval methods and qualification conditions:
     core convex). ReasBook formalizes [R, Section 6] on `Fin n → ℝ` on an old Mathlib; not used. Witnesses: the
     segment `[0, 1] × {0}` (empty interior and core, `(1/2, 0)` in `ri`, `sri`, `qri` by the prolongation
     criterion), both examples of [BC, Remark 15.6], Proposition 6.19 (vii) for intervals, Example 6.11 (ii) for the
-    axis, `conicalHull`, Theorems 6.5 and 6.7 for intervals, the sum theorem through `sri`, the `ℓ²` counterexample.
+    axis, `conicalHull`, Theorems 6.5 and 6.7 for intervals, the sum theorem through `sri`, the `ℓ²` counterexample,
+    `0 ∈ core [-1, 1]`, Proposition 6.19 (iii) for `[0, ∞) - {1}`, Proposition 15.5 (iv), (v) through `‖·‖` and
+    indicator functions, and `0 ∈ ri (ker φ) \ sri (ker φ)` on `ℓ²` with `ker φ` of codimension one.
+    Review (Claude, Gemini): no wrong statement; both confirmed the two findings. Fixed: FINDINGS calibration
+    (6.19 (iv) stays false as stated, with the note that it does not propagate and the sharp form; (ii) (b), (c)
+    moved to gaps; the "weaker hypotheses" entry for the sum theorem and 15.5 (iv) dropped, the `MonotoneSum`
+    docstring corrected); the V2 API listed above; 6.21 (i); docstrings (`strongRelativeInterior_submodule`,
+    `f x < ⊤`, the `¬ FiniteDimensional` corollary for the existence of discontinuous functionals, the `ℓ²`
+    witness); consistent left-out lists; README prolongation criterion with `z ∈ C`; `{ι : Sort*}` in
+    `intrinsicInterior_iInter`; the duplicated `Bool` boilerplate factored out; the finite-dimensionality
+    arguments of the four (ii) (b), (c) variants are now all instances, as in Mathlib's
+    `Submodule.isClosed_sup_finiteDimensional`; the new witnesses. Declined: restating `MonotoneSum`'s hypotheses
+    through `core` (kept stable, `add_of_zero_mem_core` added instead); `qri` of a subspace through a Mathlib
+    lemma (Mathlib has no `intrinsicInterior` lemma for affine subspaces).
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
