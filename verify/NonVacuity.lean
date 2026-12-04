@@ -204,7 +204,16 @@ of `exists_qpWideNbhd_dualityMeasure_lt` an `IsQPLongStepMax` step where the dec
 unit steps, and `basicIP_exists_isKKTPoint` on a run of Algorithm 19.1 with `σ = 1/2`,
 `τ = 9/10`; `basicIP_waechterBiegler` on a run from `exists_seq_of_forall_exists` with matrices
 for which `pₓ = 1` solves (19.6); `exists_basicIP_mapClusterPt_notMem_feasibleSet` is a concrete
-theorem), `IterateConvergence`
+theorem), `IntervalLinearSystems` and `MMatrices` (on [Neumaier, Examples 3.4.1 and 3.4.2]: the
+Oettli–Prager test for a solution and a non-solution, an interval M-matrix (so regular, inverse
+positive and an H-matrix) with the inverse bounds of Theorem 3.6.5 and its hull from
+`IsInversePositive.isLeast_of_signMatrix_mulVec_eq` and `isGreatest_of_signMatrix_mulVec_eq`,
+`IsHMatrix.abs_inv_le_div`, a strictly diagonally dominant H-matrix that is not an M-matrix,
+`IsHMatrix.solutionSet_subset_box_krawczykInverse` on the butterfly, a regular thin matrix that is
+not an H-matrix, `isHMatrix_of_matrixScaledNorm_lt_one`, and Example 3.6.2 for `n = 3`;
+`not_convex_solutionSet_butterfly`, `not_isMMatrix_butterfly` and `tridiagonal_mulVec_three` are
+concrete theorems),
+`IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -10577,5 +10586,132 @@ example : Tendsto (fun k : ℕ ↦ (((k : ℝ) + 1) / (1 + ((k : ℝ) + 1))) ^ 2
   exact h.1
 
 end InteriorPointNLP
+
+section IntervalLinearSystems
+
+open ConvexAnalysis.IntervalArith Matrix
+
+/-! [Neumaier, Chapter 3]: linear interval equations, M- and H-matrices. The matrix
+`ilsM = (2, [-1, 0]; [-1, 0], 2)` with the thin right-hand side `(6/5, -6/5)` is
+[Neumaier, Example 3.4.2]; `ilsH = ([2, 4], [-1, 1]; [-1, 1], [2, 4])` is the matrix of
+[Neumaier, Example 3.4.1]. -/
+
+/-- The interval M-matrix of [Neumaier, Example 3.4.2]. -/
+def ilsM : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![.pure 2, ⟨(-1, 0), by norm_num⟩; ⟨(-1, 0), by norm_num⟩, .pure 2]
+
+/-- The right-hand side of [Neumaier, Example 3.4.2]. -/
+noncomputable def ilsB : Fin 2 → NonemptyInterval ℝ := ![.pure (6 / 5), .pure (-6 / 5)]
+
+/-- The interval matrix of [Neumaier, Example 3.4.1]. -/
+def ilsH : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![⟨(2, 4), by norm_num⟩, ⟨(-1, 1), by norm_num⟩; ⟨(-1, 1), by norm_num⟩, ⟨(2, 4), by norm_num⟩]
+
+/-- The right-hand side of [Neumaier, Example 3.4.1]. -/
+def ilsC : Fin 2 → NonemptyInterval ℝ := ![⟨(-3, 3), by norm_num⟩, 0]
+
+/-- The tridiagonal matrix of [Neumaier, Example 3.6.2] for `n = 3`. -/
+def ilsT : Matrix (Fin 3) (Fin 3) ℝ := !![2, -1, 0; -1, 2, -1; 0, -1, 2]
+
+/-- Oettli–Prager on [Neumaier, Example 3.4.2]: `(3/5, -3/10)` is a solution, `0` is not. -/
+example : ![3 / 5, -3 / 10] ∈ solutionSet ilsM ilsB ∧ (0 : Fin 2 → ℝ) ∉ solutionSet ilsM ilsB := by
+  constructor
+  · rw [mem_solutionSet_iff_abs_sub_le]
+    intro i
+    fin_cases i <;>
+      norm_num [ilsM, ilsB, Matrix.mulVec, dotProduct, Fin.sum_univ_two, IntervalArith.mid,
+        IntervalArith.rad, abs_of_nonneg]
+  · rw [mem_solutionSet_iff_abs_sub_le]
+    intro h
+    have := h 0
+    norm_num [ilsM, ilsB, Matrix.mulVec, dotProduct, Fin.sum_univ_two, IntervalArith.mid,
+      IntervalArith.rad] at this
+
+/-- [Neumaier, Example 3.4.2] is an interval M-matrix (with `u = (1, 1)`). -/
+theorem ilsM_isMMatrix : IsMMatrix ilsM := by
+  refine ⟨⟨fun i k hik ↦ ?_, fun _ ↦ 1, fun _ ↦ one_pos, fun i ↦ ?_⟩, fun i k hik ↦ ?_⟩
+  · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsM]
+  · fin_cases i <;> norm_num [ilsM, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsM]
+
+example : IntervalArith.IsRegular ilsM ∧ IsInversePositive ilsM ∧ IsHMatrix ilsM :=
+  ⟨ilsM_isMMatrix.isRegular, ilsM_isMMatrix.isInversePositive, ilsM_isMMatrix.isHMatrix⟩
+
+/-- A member of `ilsM`. -/
+theorem ilsM_mem : !![2, -1 / 2; -1 / 2, 2] ∈ matrixBox ilsM := fun i k ↦ by
+  fin_cases i <;> fin_cases k <;> norm_num [ilsM, NonemptyInterval.mem_def]
+
+/-- [Neumaier, Theorem 3.6.5]: the inverse bounds for a member of `ilsM`. -/
+example : (!![2, -1 / 2; -1 / 2, 2] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ ∈
+    matrixIcc (ilsM.map (·.snd))⁻¹ (ilsM.map (·.fst))⁻¹ :=
+  ilsM_isMMatrix.inv_mem_matrixIcc ilsM_mem
+
+/-- [Neumaier, Theorem 3.6.7] on [Neumaier, Example 3.4.2]: the hull is
+`[3/10, 3/5] × [-3/5, -3/10]`. -/
+example : IsLeast (solutionSet ilsM ilsB) ![3 / 10, -3 / 5] ∧
+    IsGreatest (solutionSet ilsM ilsB) ![3 / 5, -3 / 10] := by
+  refine ⟨ilsM_isMMatrix.isInversePositive.isLeast_of_signMatrix_mulVec_eq ?_,
+    ilsM_isMMatrix.isInversePositive.isGreatest_of_signMatrix_mulVec_eq ?_⟩ <;>
+  · ext i
+    fin_cases i <;> norm_num [signMatrix, ilsM, ilsB, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- [Neumaier, Theorem 3.7.7], (18) there, for `ilsM` with `u = v = (1, 1)`. -/
+example (i k : Fin 2) : |(!![2, -1 / 2; -1 / 2, 2] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ i k| ≤ 1 := by
+  have h := ilsM_isMMatrix.isHMatrix.abs_inv_le_div (u := fun _ ↦ 1) (v := fun _ ↦ 1)
+    (fun _ ↦ one_pos) (fun j ↦ ?_) ilsM_mem i k
+  · simpa using h
+  · rw [ilsM_isMMatrix.comparison_eq]
+    fin_cases j <;> norm_num [ilsM, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- [Neumaier, Example 3.4.1] is a strictly diagonally dominant H-matrix, but not an M-matrix
+(its off-diagonal entries `[-1, 1]` are not `≤ 0`). -/
+theorem ilsH_isStrictlyDiagDominant : IsStrictlyDiagDominant ilsH :=
+  isStrictlyDiagDominant_butterfly
+
+example : IsHMatrix ilsH ∧ ¬ IsMMatrix ilsH :=
+  ⟨ilsH_isStrictlyDiagDominant.isHMatrix, not_isMMatrix_butterfly⟩
+
+/-- [Neumaier, Theorem 3.7.8]: the Krawczyk inverse of `ilsH` contains the solution `(2, 1)` of
+the butterfly. -/
+example : ![2, 1] ∈ box (krawczykInverse ilsH ilsC) :=
+  ilsH_isStrictlyDiagDominant.isHMatrix.solutionSet_subset_box_krawczykInverse ilsC
+    ⟨!![2, -1; -1, 2], fun i k ↦ by
+      fin_cases i <;> fin_cases k <;> norm_num [ilsH, NonemptyInterval.mem_def],
+    mem_box.2 fun i ↦ by
+      fin_cases i <;>
+        norm_num [ilsC, NonemptyInterval.mem_def, Matrix.mulVec, dotProduct, Fin.sum_univ_two]⟩
+
+/-- A regular thin matrix that is not an H-matrix: `⟨A⟩ (2, 1) = (0, -2) ≤ 0`. -/
+example : IntervalArith.IsRegular ((!![1, 2; 3, 4] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) ∧
+    ¬ IsHMatrix ((!![1, 2; 3, 4] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) := by
+  constructor
+  · refine isRegular_iff_forall_isUnit.2 fun A hA ↦ ?_
+    rw [matrixBox_map_pure, mem_singleton_iff] at hA
+    rw [hA, Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_two_of]
+    norm_num
+  · rw [isHMatrix_iff_forall_eq_zero]
+    intro h
+    have := congrFun (h ![2, 1] (fun i ↦ by fin_cases i <;> norm_num) (fun i ↦ by
+      fin_cases i <;> norm_num [comparison_map_pure, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_two])) 0
+    norm_num at this
+
+/-- [Neumaier, Proposition 3.7.2]: `M = (1, [-1/4, 1/4]; [0, 1/4], 1)` has `‖M - I‖_e ≤ 1/4`. -/
+example : IsHMatrix (!![.pure 1, ⟨(-1 / 4, 1 / 4), by norm_num⟩; ⟨(0, 1 / 4), by norm_num⟩,
+    .pure 1] : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ)) := by
+  refine (isHMatrix_of_matrixScaledNorm_lt_one (u := fun _ ↦ 1) (fun _ ↦ one_pos)
+    (lt_of_le_of_lt ((scaledNorm_le_iff (fun _ ↦ one_pos) (by norm_num : (0 : ℝ) ≤ 1 / 4)).2
+      fun i ↦ ?_) (by norm_num))).1
+  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two, mag, Matrix.one_apply,
+    abs_of_nonneg]
+
+/-- [Neumaier, Example 3.6.2] for `n = 3` is an M-matrix (and a Z-matrix). -/
+example : ConvexAnalysis.IsMMatrix ilsT := by
+  refine ⟨fun i k hik ↦ ?_, ![6, 6, 4], fun i ↦ ?_, fun i ↦ ?_⟩
+  · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsT]
+  · fin_cases i <;> norm_num
+  · fin_cases i <;> norm_num [ilsT, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+end IntervalLinearSystems
 
 end NonVacuity

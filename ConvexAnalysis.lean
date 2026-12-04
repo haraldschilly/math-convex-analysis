@@ -136,3 +136,5 @@ import ConvexAnalysis.InteriorPointLP
 import ConvexAnalysis.InteriorPointQP
 import ConvexAnalysis.InteriorPointNLP
 import ConvexAnalysis.BarrierMethods
+import ConvexAnalysis.IntervalLinearSystems
+import ConvexAnalysis.MMatrices

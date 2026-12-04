@@ -130,6 +130,23 @@ numbers refer to the editions in `docs/references.bib`.
   [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier),
   [`inter_subset_closure_inter_interior`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.inter_subset_closure_inter_interior).
 
+- **Neumaier 1990, Proposition 3.1.11**, (31) there: for an interval matrix `A`, `⟨A⟩ ≥ ⟨Ǎ⟩ - rad A` "with
+  equality iff `0 ∉ A_ii`" for all `i`. The "only if" fails: for the `1 × 1` matrix `A = ([0, 2])`, both sides are
+  `0`. Equality holds iff `rad A_ii ≤ |Ǎ_ii|` for all `i`, that is, iff no diagonal entry contains `0` in its
+  interior. Proposition 3.7.1 (2) repeats the statement with "if" only, which is correct.
+  Lean: [`comparison_eq_iff`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.comparison_eq_iff).
+- **Neumaier 1990, Example 3.6.2**: for the tridiagonal matrix `A = tridiag(-1, 2, -1)` and
+  `u_i = (i + 1)(n + 1 - i)`, the book states `A u = (n + 3, 2, …, 2, n + 3)`; the last entry is `2`
+  (`n = 3`: `A u = (6, 2, 2)`). The vector `u_i = i (n + 1 - i) + n + 1` gives the stated `A u`. The conclusion,
+  that `A` is an M-matrix, is unaffected.
+  Lean: [`tridiagonal_mulVec_three`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.tridiagonal_mulVec_three).
+- **Neumaier 1990, Section 3.7**, after (9): "the matrix in Example 3.4.1 is diagonally dominant, and hence an
+  M-matrix". Its off-diagonal entries are `[-1, 1]`, so it is not an M-matrix; it is a strictly diagonally dominant
+  H-matrix.
+  Lean: [`not_isMMatrix_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.not_isMMatrix_butterfly),
+  [`isStrictlyDiagDominant_butterfly`](ConvexAnalysis/MMatrices.lean#ConvexAnalysis.IntervalArith.isStrictlyDiagDominant_butterfly).
+
+
 ## Gaps and slips in proofs
 
 - **Nesterov, Theorem 1.1.2** (complexity of global optimization on a box): two repairable gaps in the textbook proof
