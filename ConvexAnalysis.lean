@@ -139,3 +139,4 @@ import ConvexAnalysis.BarrierMethods
 import ConvexAnalysis.IntervalLinearSystems
 import ConvexAnalysis.MMatrices
 import ConvexAnalysis.IntervalPreconditioning
+import ConvexAnalysis.IntervalGaussElimination

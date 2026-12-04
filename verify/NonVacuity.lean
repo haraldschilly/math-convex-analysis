@@ -220,6 +220,10 @@ concrete theorems), `IntervalPreconditioning` (a strongly regular matrix that is
 with Theorem 4.1.11 and the radius bound (17) of Theorem 4.2.6 for `β = 1/10`, Theorem 4.1.12 for
 its midpoint matrix, Example 4.1.8 (regular, not strongly regular), Corollary 4.1.6 (i) and (ii)
 on Example 3.4.2, and the enclosure of the hull by every Krawczyk iterate there),
+`IntervalGaussElimination` (triangular decompositions of a 2 × 2 H-matrix that is not an
+M-matrix and of a 3 × 3 tridiagonal interval M-matrix, with Alefeld's bound and the enclosure of
+concrete solutions, Barth–Nuding with two equality cases, Proposition 4.5.4 on a matrix with and
+a regular thin matrix without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2),
 `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
@@ -10950,5 +10954,89 @@ example (l : ℕ) : hull ilsM ilsB ilsM_isMMatrix.isRegular ≤
   hull_le_krawczykIter _ (ilsM_isMMatrix.isHMatrix.hull_le_krawczykInverse ilsB) l
 
 end IntervalPreconditioning
+
+section IntervalGaussElimination
+
+open ConvexAnalysis.IntervalArith Matrix
+
+/-! [Neumaier, Section 4.5]: interval Gauss elimination, on the H-matrix `ilsH`, the M-matrix
+`ilsM`, the thin M-matrix `ilsT` and the tridiagonal interval M-matrix `geT` with diagonal
+`[2, 3]` and off-diagonal entries `[-1, 0]`. -/
+
+/-- A tridiagonal `3 × 3` interval M-matrix. -/
+def geT : Matrix (Fin 3) (Fin 3) (NonemptyInterval ℝ) :=
+  !![⟨(2, 3), by norm_num⟩, ⟨(-1, 0), by norm_num⟩, 0;
+    ⟨(-1, 0), by norm_num⟩, ⟨(2, 3), by norm_num⟩, ⟨(-1, 0), by norm_num⟩;
+    0, ⟨(-1, 0), by norm_num⟩, ⟨(2, 3), by norm_num⟩]
+
+/-- `geT` is an interval M-matrix: `inf geT (3, 4, 3) = (2, 2, 2) > 0`. -/
+theorem geT_isMMatrix : IsMMatrix geT := by
+  refine ⟨⟨fun i k hik ↦ ?_, ![3, 4, 3], fun i ↦ ?_, fun i ↦ ?_⟩, fun i k hik ↦ ?_⟩
+  · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [geT]
+  · fin_cases i <;> norm_num
+  · fin_cases i <;> norm_num [geT, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [geT]
+
+/-- [Neumaier, Theorems 4.5.7 and 4.5.1 (ii)]: `geT` has a triangular decomposition, and its
+Gauss inverse applied to `b = (1, 1, 1)` contains the solution `(3/2, 2, 3/2)` of `inf geT x = b`
+and encloses the hull. -/
+example : HasTriangularDecomp geT ∧ ![3 / 2, 2, 3 / 2] ∈ box (gaussInv geT fun _ ↦ .pure 1) ∧
+    hull geT (fun _ ↦ .pure 1) geT_isMMatrix.isRegular ≤ gaussInv geT fun _ ↦ .pure 1 := by
+  have hT := geT_isMMatrix.isHMatrix.hasTriangularDecomp
+  refine ⟨hT, hT.solutionSet_subset _ ⟨!![2, -1, 0; -1, 2, -1; 0, -1, 2], fun i k ↦ ?_,
+    mem_box.2 fun i ↦ ?_⟩, hT.hull_le _⟩
+  · fin_cases i <;> fin_cases k <;> norm_num [geT, NonemptyInterval.mem_def]
+  · fin_cases i <;>
+      norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, NonemptyInterval.mem_def]
+
+/-- [Neumaier, Theorem 4.5.8] (Barth–Nuding) on `geT`: `geTᴴ b ⊆ geTᴳ b ⊆ geT⁻¹ b` for every
+`b`, with equality for `b = (1, 1, 1) ≥ 0` and for `b = ([-1, 1], 0, [-1, 1]) ∋ 0`. -/
+example (b : Fin 3 → NonemptyInterval ℝ) :
+    (hull geT b geT_isMMatrix.isRegular ≤ gaussInv geT b ∧
+      gaussInv geT b ≤ mulVec geT_isMMatrix.isInversePositive.invMatrix b) ∧
+    gaussInv geT (fun _ ↦ .pure 1) =
+      mulVec geT_isMMatrix.isInversePositive.invMatrix (fun _ ↦ .pure 1) ∧
+    hull geT ![⟨(-1, 1), by norm_num⟩, 0, ⟨(-1, 1), by norm_num⟩] geT_isMMatrix.isRegular =
+      gaussInv geT ![⟨(-1, 1), by norm_num⟩, 0, ⟨(-1, 1), by norm_num⟩] :=
+  ⟨geT_isMMatrix.hull_le_gaussInv_le b,
+    (geT_isMMatrix.hull_eq_gaussInv_of_nonneg fun _ ↦ by norm_num).2,
+    (geT_isMMatrix.hull_eq_gaussInv_of_zero_mem fun i ↦ by
+      fin_cases i <;> norm_num [NonemptyInterval.mem_def]).1⟩
+
+/-- [Neumaier, Theorem 4.5.7] (Alefeld) on the H-matrix `ilsH`, which is not an M-matrix: the
+Gauss inverse contains the solution `(2, 1)` of the butterfly and `|Aᴳ b| ≤ ⟨A⟩⁻¹ |b|`. -/
+example : HasTriangularDecomp ilsH ∧ ![2, 1] ∈ box (gaussInv ilsH ilsC) ∧
+    mag ∘ gaussInv ilsH ilsC ≤ (comparison ilsH)⁻¹ *ᵥ (mag ∘ ilsC) := by
+  have hH := ilsH_isStrictlyDiagDominant.isHMatrix
+  refine ⟨hH.hasTriangularDecomp, hH.hasTriangularDecomp.solutionSet_subset ilsC
+    ⟨!![2, -1; -1, 2], fun i k ↦ ?_, mem_box.2 fun i ↦ ?_⟩, hH.mag_gaussInv_le ilsC⟩
+  · fin_cases i <;> fin_cases k <;> norm_num [ilsH, NonemptyInterval.mem_def]
+  · fin_cases i <;>
+      norm_num [ilsC, NonemptyInterval.mem_def, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- [Neumaier, Proposition 4.5.4] (Alefeld–Reichmann): `ilsM` has a triangular decomposition,
+while the regular thin matrix `(0, 1; 1, 0)` has none. -/
+example : HasTriangularDecomp ilsM ∧
+    IntervalArith.IsRegular ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) ∧
+    ¬ HasTriangularDecomp ((!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) := by
+  refine ⟨hasTriangularDecomp_fin_two_iff.2 ⟨ilsM_isMMatrix.isRegular, by norm_num [ilsM]⟩,
+    isRegular_iff_forall_isUnit.2 fun A hA ↦ ?_, fun h ↦ ?_⟩
+  · rw [matrixBox_map_pure, Set.mem_singleton_iff] at hA
+    rw [hA, Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_two_of]
+    norm_num
+  · exact (hasTriangularDecomp_fin_two_iff.1 h).2 (by simp [NonemptyInterval.mem_def])
+
+/-- [Neumaier, Theorem 4.5.1 (iv)]: on the thin M-matrix `ilsT`, interval Gauss elimination is
+Gauss elimination. -/
+example (b : Fin 3 → ℝ) : gaussInv (ilsT.map .pure) (fun k ↦ .pure (b k)) =
+    fun i ↦ .pure ((ilsT⁻¹ *ᵥ b) i) := by
+  have hT : ConvexAnalysis.IsMMatrix ilsT := by
+    refine ⟨fun i k hik ↦ ?_, ![3, 4, 3], fun i ↦ ?_, fun i ↦ ?_⟩
+    · fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [ilsT]
+    · fin_cases i <;> norm_num
+    · fin_cases i <;> norm_num [ilsT, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  exact ((isMMatrix_map_pure_iff.2 hT).isHMatrix.hasTriangularDecomp.gaussInv_map_pure b).2
+
+end IntervalGaussElimination
 
 end NonVacuity

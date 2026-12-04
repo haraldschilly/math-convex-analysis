@@ -106,9 +106,9 @@ factor `(1 + β) / (1 - β)` when `‖C M - I‖ᵤ ≤ β < 1`.
   4.2.4) are kept as arguments, since `ConvexAnalysis.IntervalArith.hull` takes a regularity
   proof.
 * Left out: the numbers of Example 4.1.4 (`verify/NonVacuity.lean` applies Corollary 4.1.6 to
-  the matrix of that example instead), the 3 × 3 matrix of Example 4.1.8 (its regularity is Example 3.4.6, not formalized in
-  `ConvexAnalysis.IntervalLinearSystems`), the residual Krawczyk iteration, the quadratic
-  approximation property and Example 4.2.7 of Section 4.2.
+  the matrix of that example instead), the 3 × 3 matrix of Example 4.1.8 (its regularity is
+  Example 3.4.6, not formalized in `ConvexAnalysis.IntervalLinearSystems`), the residual Krawczyk
+  iteration, the quadratic approximation property and Example 4.2.7 of Section 4.2.
 * Mathlib search (December 2026): Mathlib has no interval matrices, no preconditioning of interval
   systems and no Krawczyk method, and no open pull request on them (search terms "interval
   matrix", "Krawczyk", "preconditioning", "strongly regular", "interval arithmetic"). optlib and
