@@ -181,7 +181,12 @@ at `α = 5/6`, `IsLongStep.dualityMeasure_le`, `IsLongStepMax.dualityMeasure_le`
 `longStep_isMinOn_of_mapClusterPt_fst_snd` and `longStep_exists_mapClusterPt_of_rank_eq` on a run
 from `exists_seq_isLongStepMax` with `σ ∈ [1/4, 3/4]`, the failure of the largest step for
 `σ = 0`, `shortStep_dualityMeasure_le` on a run from `exists_seq_isShortStep`,
-`existsUnique_isCentralPathPoint`), `IterateConvergence`
+`existsUnique_isCentralPathPoint`), `InteriorPointQP` (on `min ½ x₁² + x₂` s.t. `x ≥ 0`
+with the singular `G = diag (1, 0)`: a step with `Δyᵀ Δλ = 1/16 > 0`, `IsQPLongStepMax` and
+`IsQPLongStep` with `γ = σ = 1/2`, `qpLongStepMax_dualityMeasure_le`,
+`qpLongStep_exists_mapClusterPt_of_ker` and `qpLongStep_isMinOn_of_mapClusterPt` on a run from
+`exists_seq_isQPLongStepMax`, the increase of `r_d` for `αp ≠ αd`, the fraction-to-the-boundary
+rule, the central point and `qp_isMinOn_iff`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -9877,5 +9882,178 @@ example : IsMinOn (fun x ↦ ipc ⬝ᵥ x) {x | 0 ≤ x ∧ ipA *ᵥ x = ipb} ![
     (by simp [dualityMeasure, dotProduct, Fin.sum_univ_two])).1
 
 end InteriorPointLP
+
+/-! ### `InteriorPointQP` -/
+
+section InteriorPointQP
+
+open Matrix
+
+/-- The singular positive semidefinite matrix `diag (1, 0)` of the program
+`min ½ x₁² + x₂` s.t. `x ≥ 0`. -/
+def iqG : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![1, 0]
+
+/-- The constraint matrix `1` (the constraints `x ≥ 0`). -/
+def iqA : Matrix (Fin 2) (Fin 2) ℝ := 1
+
+/-- The right-hand side `0`. -/
+def iqb : Fin 2 → ℝ := 0
+
+/-- The linear term `x₂`. -/
+def iqc : Fin 2 → ℝ := ![0, 1]
+
+theorem iqG_posSemidef : iqG.PosSemidef :=
+  PosSemidef.diagonal fun i ↦ by fin_cases i <;> simp
+
+theorem iqG_mulVec (v : Fin 2 → ℝ) : iqG *ᵥ v = ![v 0, 0] := by
+  ext i; fin_cases i <;> simp [iqG, mulVec_diagonal]
+
+theorem iqA_ker (v : Fin 2 → ℝ) (_ : iqG *ᵥ v = 0) (hA : iqA *ᵥ v = 0) : v = 0 := by
+  simpa [iqA] using hA
+
+/-- The point `((1, 1), (1, 1), (1, 1))` of the central path, with `τ = 1`. -/
+def iqCentral : QPTriple (Fin 2) (Fin 2) := (![1, 1], ![1, 1], ![1, 1])
+
+/-- The direction of the feasible methods at `iqCentral` with `σ = 1/2`; `Δyᵀ Δλ = 1/16 > 0`. -/
+def iqDir : QPTriple (Fin 2) (Fin 2) := (![-1 / 4, -1 / 2], ![-1 / 4, -1 / 2], ![-1 / 4, 0])
+
+/-- The next iterate, with the unit step. -/
+def iqNext : QPTriple (Fin 2) (Fin 2) := (![3 / 4, 1 / 2], ![3 / 4, 1 / 2], ![3 / 4, 1])
+
+theorem iq_dualityMeasure_central : dualityMeasure iqCentral.2.1 iqCentral.2.2 = 1 := by
+  simp [dualityMeasure, iqCentral, dotProduct, Fin.sum_univ_two]
+
+theorem iq_dualityMeasure_next : dualityMeasure iqNext.2.1 iqNext.2.2 = 17 / 32 := by
+  simp [dualityMeasure, iqNext, dotProduct, Fin.sum_univ_two]; norm_num
+
+theorem iq_isQPCentralPathPoint : IsQPCentralPathPoint iqG iqA iqb iqc 1 iqCentral := by
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [qpDualResidual, iqCentral, iqG_mulVec, iqA, iqc]
+  · ext i; fin_cases i <;> simp [qpPrimalResidual, iqCentral, iqA, iqb]
+  all_goals fin_cases i <;> norm_num [iqCentral]
+
+theorem iq_isQPDirection : IsQPDirection iqG iqA 0 0 (1 / 2) iqCentral iqDir := by
+  refine ⟨?_, ?_, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [iqDir, iqG_mulVec, iqA]
+  · ext i; fin_cases i <;> simp [iqDir, iqA]
+  · rw [iq_dualityMeasure_central]
+    fin_cases i <;> simp [iqCentral, iqDir] <;> norm_num
+
+theorem iq_add_dir : iqCentral + (1 : ℝ) • iqDir = iqNext := by
+  simp only [one_smul, iqCentral, iqDir, iqNext, Prod.mk_add_mk]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> ext i <;> fin_cases i <;> simp <;> norm_num
+
+theorem iq_next_mem : iqNext ∈ qpWideNbhd iqG iqA iqb iqc (1 / 2) := by
+  refine ⟨⟨?_, ?_, fun i ↦ ?_, fun i ↦ ?_⟩, fun i ↦ ?_⟩
+  · ext j; fin_cases j <;> simp [qpDualResidual, iqNext, iqG_mulVec, iqA, iqc]
+  · ext i; fin_cases i <;> simp [qpPrimalResidual, iqNext, iqA, iqb]
+  · fin_cases i <;> norm_num [iqNext]
+  · fin_cases i <;> norm_num [iqNext]
+  · rw [iq_dualityMeasure_next]
+    fin_cases i <;> norm_num [iqNext]
+
+/-- The quadratic term of `μ(α)` is exercised: for the singular `G = diag (1, 0)`,
+`Δyᵀ Δλ = Δxᵀ G Δx = 1/16 > 0`, and `μ(α) = 1 - α / 2 + α² / 32`. -/
+example : iqG *ᵥ ![0, 1] = 0 ∧
+    iqDir.2.1 ⬝ᵥ iqDir.2.2 = iqDir.1 ⬝ᵥ iqG *ᵥ iqDir.1 ∧ 0 < iqDir.2.1 ⬝ᵥ iqDir.2.2 ∧
+    ∀ α : ℝ, dualityMeasure (iqCentral + α • iqDir).2.1 (iqCentral + α • iqDir).2.2 =
+      1 - α / 2 + α ^ 2 / 32 := by
+  refine ⟨by simp [iqG_mulVec], iq_isQPDirection.dotProduct_eq, ?_, fun α ↦ ?_⟩
+  · simp [iqDir, dotProduct, Fin.sum_univ_two]
+  · rw [iq_isQPDirection.dualityMeasure_add_smul, iq_dualityMeasure_central]
+    have : dualityMeasure iqDir.2.1 iqDir.2.2 = 1 / 32 := by
+      simp [dualityMeasure, iqDir, dotProduct, Fin.sum_univ_two]; norm_num
+    rw [this]
+    ring
+
+theorem iq_isQPLongStepMax :
+    IsQPLongStepMax iqG iqA iqb iqc (1 / 2) (1 / 2) (1 / 2) iqCentral iqNext :=
+  ⟨1 / 2, ⟨le_rfl, le_rfl⟩, iqDir, iq_isQPDirection, 1,
+    ⟨⟨⟨zero_le_one, le_rfl⟩, by rw [iq_add_dir]; exact iq_next_mem, by
+      rw [iq_add_dir, iq_dualityMeasure_next, iq_dualityMeasure_central]; norm_num⟩,
+      fun _ hα ↦ hα.1.2⟩, iq_add_dir.symm⟩
+
+/-- One step of the long-step method for convex quadratic programs with `γ = σ = 1/2` and unit
+step length, as a step with the largest and with an admissible step length, and the decrease of
+`μ` for it. -/
+example : IsQPLongStep iqG iqA iqb iqc (1 / 2) (1 / 2) (1 / 2) iqCentral iqNext ∧
+    dualityMeasure iqNext.2.1 iqNext.2.2 ≤
+      (1 - qpLongStepDelta (1 / 2) (1 / 2) (1 / 2) / 2) * 1 := by
+  have hc := iq_isQPCentralPathPoint.mem_qpWideNbhd (γ := 1 / 2) (by norm_num)
+  refine ⟨iq_isQPLongStepMax.isQPLongStep iqG_posSemidef hc (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num), ?_⟩
+  have := iq_isQPLongStepMax.dualityMeasure_le iqG_posSemidef hc (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+  simpa [iq_dualityMeasure_central] using this
+
+/-- A run of the long-step method with the largest step lengths, `γ = 1/2` and
+`σ ∈ [1/4, 3/4]`, from the central point: the complexity bound, the gap of the iterates, and a
+cluster point of the triples (here `ker G ∩ ker A = 0`), which solves the program. -/
+example : ∃ p : ℕ → QPTriple (Fin 2) (Fin 2), p 0 = iqCentral ∧
+    (∀ k, IsQPLongStepMax iqG iqA iqb iqc (1 / 2) (1 / 4) (3 / 4) (p k) (p (k + 1))) ∧
+    (∀ k : ℕ, 2 / qpLongStepDelta (1 / 2) (1 / 4) (3 / 4) * Real.log (1 / (1 / 10)) ≤ k →
+      dualityMeasure (p k).2.1 (p k).2.2 ≤ 1 / 10) ∧
+    ∃ p', MapClusterPt p' atTop p ∧
+      IsMinOn (qpObjective iqG iqc) {x | iqb ≤ iqA *ᵥ x} p'.1 := by
+  have hc := iq_isQPCentralPathPoint.mem_qpWideNbhd (γ := 1 / 2) (by norm_num)
+  obtain ⟨p, hp0, hp⟩ := exists_seq_isQPLongStepMax iqG_posSemidef hc (σmin := 1 / 4)
+    (σmax := 3 / 4) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have h0 : p 0 ∈ qpWideNbhd iqG iqA iqb iqc (1 / 2) := hp0 ▸ hc
+  have hl := qpLongStepMax_isQPLongStep iqG_posSemidef h0 hp (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+  obtain ⟨p', hp'⟩ := qpLongStep_exists_mapClusterPt_of_ker iqG_posSemidef iqA_ker h0 hl
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  refine ⟨p, hp0, hp, fun k hk ↦ ?_, p', hp',
+    (qpLongStep_isMinOn_of_mapClusterPt iqG_posSemidef h0 hl (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num) hp').2.1⟩
+  have := qpLongStepMax_dualityMeasure_le iqG_posSemidef h0 hp (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (ε := 1 / 10) (by norm_num) (k := k)
+    (by simpa using hk)
+  rwa [hp0, iq_dualityMeasure_central, mul_one] at this
+
+/-- **Different step lengths may increase the dual residual** [NW, (16.64), (16.65)][NW]: from
+the feasible central point, the step with `αp = 1`, `αd = 0` gives `r_d = (αp - αd) G Δx ≠ 0`,
+while the primal residual stays `0`. -/
+example : qpDualResidual iqG iqA iqc iqCentral = 0 ∧
+    qpDualResidual iqG iqA iqc (qpStep iqCentral iqDir 1 0) = ![-1 / 4, 0] ∧
+    qpPrimalResidual iqA iqb (qpStep iqCentral iqDir 1 0) = 0 := by
+  have hd := iq_isQPCentralPathPoint.1.1
+  have hp := iq_isQPCentralPathPoint.1.2.1
+  have hdir : IsQPDirection iqG iqA (qpDualResidual iqG iqA iqc iqCentral)
+      (qpPrimalResidual iqA iqb iqCentral) (1 / 2) iqCentral iqDir := by
+    rw [hd, hp]; exact iq_isQPDirection
+  obtain ⟨h1, h2⟩ := hdir.qpResidual_qpStep_eq 1 0
+  refine ⟨hd, ?_, by rw [h1, hp, smul_zero]⟩
+  rw [h2, hd, smul_zero, zero_add, iqG_mulVec]
+  ext i; fin_cases i <;> simp [iqDir]
+
+/-- The fraction-to-the-boundary rule (16.66) with `τ = 1/2` allows the unit step for the
+slacks, and keeps them positive. -/
+example : IsGreatest (fractionToBoundarySet (1 / 2) iqCentral.2.1 iqDir.2.1) 1 ∧
+    ∀ i, 0 < iqCentral.2.1 i + 1 * iqDir.2.1 i := by
+  have h : (1 : ℝ) ∈ fractionToBoundarySet (1 / 2) iqCentral.2.1 iqDir.2.1 :=
+    ⟨⟨one_pos, le_rfl⟩, fun i ↦ by fin_cases i <;> norm_num [iqCentral, iqDir]⟩
+  exact ⟨⟨h, fun _ hα ↦ hα.1.2⟩, pos_of_mem_fractionToBoundarySet (by norm_num)
+    (fun i ↦ by fin_cases i <;> norm_num [iqCentral]) h⟩
+
+/-- The central path: the point with `τ = 1` is unique (`ker G ∩ ker A = 0`) and minimizes the
+barrier `q x - log x₁ - log x₂`. -/
+example : (∃! p, IsQPCentralPathPoint iqG iqA iqb iqc 1 p) ∧
+    IsMinOn (qpBarrier iqG iqA iqb iqc 1) {x | ∀ i, iqb i < (iqA *ᵥ x) i} iqCentral.1 :=
+  ⟨⟨iqCentral, iq_isQPCentralPathPoint, fun _ hp ↦
+      hp.eq iqG_posSemidef iqA_ker iq_isQPCentralPathPoint⟩,
+    iq_isQPCentralPathPoint.isMinOn_qpBarrier iqG_posSemidef⟩
+
+/-- The KKT form (16.55): `x = 0` with `y = 0`, `λ = (0, 1)` solves `min ½ x₁² + x₂` s.t.
+`x ≥ 0`. -/
+example : IsMinOn (qpObjective iqG iqc) {x | iqb ≤ iqA *ᵥ x} 0 := by
+  refine (qp_isMinOn_iff iqG_posSemidef (by simp [iqA, iqb])).2 ⟨0, ![0, 1], ⟨?_, ?_, ?_, ?_⟩,
+    fun i ↦ by simp⟩
+  · ext j; fin_cases j <;> simp [qpDualResidual, iqA, iqc]
+  · ext i; fin_cases i <;> simp [qpPrimalResidual, iqA, iqb]
+  · exact le_rfl
+  · intro i; fin_cases i <;> simp
+
+end InteriorPointQP
 
 end NonVacuity

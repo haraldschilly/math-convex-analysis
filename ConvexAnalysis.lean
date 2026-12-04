@@ -133,3 +133,4 @@ import ConvexAnalysis.SimplexMethod
 import ConvexAnalysis.QuadraticProgramming
 import ConvexAnalysis.ActiveSetMethod
 import ConvexAnalysis.InteriorPointLP
+import ConvexAnalysis.InteriorPointQP

@@ -528,7 +528,7 @@ theorem existsUnique_lpNewton_iff {x s : n → ℝ} (hx : ∀ i, 0 < x i) (hs : 
 /-! ### Lemmas 14.1 and 14.2 -/
 
 /-- A coordinate is bounded by the Euclidean norm: `|aᵢ| ≤ √(∑ aⱼ²)`. -/
-private theorem abs_le_sqrt_sum_sq (a : n → ℝ) (i : n) : |a i| ≤ √(∑ j, a j ^ 2) := by
+theorem abs_le_sqrt_sum_sq (a : n → ℝ) (i : n) : |a i| ≤ √(∑ j, a j ^ 2) := by
   rw [← Real.sqrt_sq_eq_abs]
   exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun j ↦ a j ^ 2) (fun j _ ↦ sq_nonneg _)
     (Finset.mem_univ i))
@@ -601,18 +601,14 @@ theorem sqrt_sum_mul_sq_le_of_pos {x s u v : n → ℝ} (hx : ∀ i, 0 < x i) (h
     (by simpa only [dotProduct, hprod] using huv)
   simpa only [hprod, hsum] using h
 
-/-- **[NW, Lemma 14.2][NW] for vectors, sharp form**: if `x, s > 0`, `xᵢ sᵢ ≥ γ μ` for all `i`
-with `μ = xᵀ s / n` and `γ > 0`, `uᵀ v ≥ 0` and `S u + X v = σ μ e - X S e`, then
-`‖U V e‖₂ ≤ 2^(-3/2) (1 - 2 σ + σ² / γ) n μ`, the bound before the last step of [NW]'s proof.
-For linear programs `u = Δx`, `v = Δs` and `uᵀ v = 0`; the inequality `uᵀ v ≥ 0` is the case of
-convex quadratic programs [NW, Section 16.6][NW]. -/
-theorem sqrt_sum_mul_sq_le_of_forall_le_mul' {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
+/-- The weighted sum in the proof of [NW, Lemma 14.2][NW]: if `x, s > 0`, `xᵢ sᵢ ≥ γ μ` for all
+`i` with `μ = xᵀ s / n` and `γ > 0`, and `S u + X v = σ μ e - X S e`, then
+`∑ (sᵢ uᵢ + xᵢ vᵢ)² / (xᵢ sᵢ) ≤ (1 - 2 σ + σ² / γ) n μ`. -/
+theorem sum_sq_div_mul_le {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
     (hs : ∀ i, 0 < s i) (hcen : ∀ i, γ * dualityMeasure x s ≤ x i * s i) (hγ : 0 < γ)
-    (huv : 0 ≤ u ⬝ᵥ v) (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
-    √(∑ i, (u i * v i) ^ 2) ≤
-      √2 / 4 * ((1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure x s)) := by
-  refine (sqrt_sum_mul_sq_le_of_pos hx hs huv).trans ?_
-  gcongr
+    (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
+    ∑ i, (s i * u i + x i * v i) ^ 2 / (x i * s i) ≤
+      (1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure x s) := by
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [dualityMeasure, dotProduct]
   set μ := dualityMeasure x s
@@ -634,6 +630,19 @@ theorem sqrt_sum_mul_sq_le_of_forall_le_mul' {x s u v : n → ℝ} {γ σ : ℝ}
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_const,
           Finset.card_univ, nsmul_eq_mul, nsmul_eq_mul, hsum]
         field_simp
+
+/-- **[NW, Lemma 14.2][NW] for vectors, sharp form**: if `x, s > 0`, `xᵢ sᵢ ≥ γ μ` for all `i`
+with `μ = xᵀ s / n` and `γ > 0`, `uᵀ v ≥ 0` and `S u + X v = σ μ e - X S e`, then
+`‖U V e‖₂ ≤ 2^(-3/2) (1 - 2 σ + σ² / γ) n μ`, the bound before the last step of [NW]'s proof.
+For linear programs `u = Δx`, `v = Δs` and `uᵀ v = 0`; the inequality `uᵀ v ≥ 0` is the case of
+convex quadratic programs [NW, Section 16.6][NW]. -/
+theorem sqrt_sum_mul_sq_le_of_forall_le_mul' {x s u v : n → ℝ} {γ σ : ℝ} (hx : ∀ i, 0 < x i)
+    (hs : ∀ i, 0 < s i) (hcen : ∀ i, γ * dualityMeasure x s ≤ x i * s i) (hγ : 0 < γ)
+    (huv : 0 ≤ u ⬝ᵥ v) (h : ∀ i, s i * u i + x i * v i = σ * dualityMeasure x s - x i * s i) :
+    √(∑ i, (u i * v i) ^ 2) ≤
+      √2 / 4 * ((1 - 2 * σ + σ ^ 2 / γ) * (Fintype.card n * dualityMeasure x s)) :=
+  (sqrt_sum_mul_sq_le_of_pos hx hs huv).trans
+    (mul_le_mul_of_nonneg_left (sum_sq_div_mul_le hx hs hcen hγ h) (by positivity))
 
 /-- **[NW, Lemma 14.2][NW] for vectors**: under the hypotheses of
 `ConvexAnalysis.sqrt_sum_mul_sq_le_of_forall_le_mul'` and `σ ∈ [0, 1]`,
@@ -980,7 +989,7 @@ theorem longStepDelta_nonneg {γ σmin σmax : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ 
   positivity
 
 /-- `1 - δ / n ≥ 0` for `δ ≤ 1` (also for `n = 0`, where `δ / n = 0`). -/
-private theorem one_sub_div_card_nonneg {δ : ℝ} (hδ : δ ≤ 1) :
+theorem one_sub_div_card_nonneg {δ : ℝ} (hδ : δ ≤ 1) :
     0 ≤ 1 - δ / Fintype.card n := by
   rcases Nat.eq_zero_or_pos (Fintype.card n) with hn | hn
   · simp [hn]
@@ -991,7 +1000,7 @@ private theorem one_sub_div_card_nonneg {δ : ℝ} (hδ : δ ≤ 1) :
 
 /-- The iteration count of linear convergence: `(1 - q)ᵏ ≤ ε` for `0 < q ≤ 1`, `ε > 0` and
 `k ≥ C log (1 / ε)` with `C q = 1`. -/
-private theorem one_sub_pow_le {q C ε : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (hC : C * q = 1)
+theorem one_sub_pow_le {q C ε : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (hC : C * q = 1)
     (hε : 0 < ε) {k : ℕ} (hk : C * Real.log (1 / ε) ≤ k) : (1 - q) ^ k ≤ ε := by
   calc (1 - q) ^ k ≤ Real.exp (-q) ^ k :=
         pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) k
