@@ -3101,6 +3101,15 @@ Linear and quadratic programming (Nocedal–Wright):
     the barrier (19.51) and weakening `ConvexOn ℝ univ` and global continuity to convex domains (to be decided with
     the self-concordance package of M18); replacing the inline copies of `MapClusterPt.neBot_inf_comap` in
     `NonlinearProgramming.lean` and `PenaltyMethods.lean` (docking pass); the other proof simplifications.
+    Review (Gemini, of the state before the Claude fixes): no wrong statement. Acted on: the inner-product form of the
+    convex gap bound `add_inner_gradient_logBarrier_le` (for the local norms of M18), from which the norm form follows;
+    the docstring on Framework 19.5 (NW state no theorem there; the library's hypotheses compared with Theorem 19.1);
+    (19.51), (19.52) named correctly in "Left out"; the smoothness clause dropped from the MFCQ entry in `FINDINGS.md`
+    (with the total `gradient` it is partly formal; the docstrings state the hypotheses); (19.54) has `s₁ ≥ 0`;
+    singular verbs for Nesterov; a shorter proof of `inf_{(-1, 0)} (-x) = 0` through `iInf_eq_iInf_of_subset_closure`.
+    The indexing remark on `IsBasicIPStep` and the attained auxiliary minima were already done. Declined: a
+    `MapClusterPt` wrapper for Framework 19.5 (the filter parameter covers cluster points); the convex-domain
+    weakenings, as above; shortening `hE` in `ipError_zero_eq_zero_iff`.
 
 Interval methods and qualification conditions:
 - [ ] U. interval linear systems: Oettli–Prager, Beeck, M- and H-matrices, interval Gauss elimination (Neumaier,

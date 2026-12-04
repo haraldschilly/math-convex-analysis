@@ -282,9 +282,9 @@ numbers refer to the editions in `docs/references.bib`.
   `(δ² - 1, 1)` and `δ = 2^-(j+2)`, form a run with `μ_k → 0` whose limit point `(1, 0)` is infeasible. Taking one
   solution of the consistent system is a run of Algorithm 19.1, which says "Solve (19.6)"; NW concede that the
   matrix can be singular (Section 19.3, "Handling nonconvexity and singularity", the reason for their inertia
-  correction). Whether a
-  run in which every primal–dual matrix is nonsingular (as NW's inertia correction (19.25) would ensure) can have an
-  infeasible limit point is not settled here. The library states the theorem for the outer iterates.
+  correction). Whether a run in which every primal–dual matrix is nonsingular (as the inertia correction (19.25)
+  would ensure) can have an infeasible limit point is not settled here. The library states the theorem for the
+  outer iterates.
   Lean: [`exists_basicIP_mapClusterPt_notMem_feasibleSet`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet),
   [`basicIP_exists_isKKTPoint`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.basicIP_exists_isKKTPoint).
 
@@ -405,13 +405,11 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`inner_pos_of_isEQPSolution_erase`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.inner_pos_of_isEQPSolution_erase),
   [`IsEQPSolution.strictAntiOn`](ConvexAnalysis/QuadraticProgramming.lean#ConvexAnalysis.IsEQPSolution.strictAntiOn),
   [`not_exists_isActiveSetStep_seq`](ConvexAnalysis/ActiveSetMethod.lean#ConvexAnalysis.not_exists_isActiveSetStep_seq).
-- **Convergence of interior-point methods** (Nocedal–Wright, Theorem 19.1): NW assume LICQ at the limit point and
-  `f`, `c` continuously differentiable. MFCQ at the limit point suffices (the multipliers stay bounded along the
-  iterates that approach it, and the limit point is a KKT point with a multiplier that is a cluster point of the
-  multipliers), with the constraints and the gradients continuous at the limit point only. This is known in the
-  literature on sequential (approximate-KKT) optimality conditions (Andreani–Martínez–Svaiter 2010,
-  Andreani–Haeser–Martínez 2011; at a local minimizer, MFCQ is equivalent to a nonempty bounded set of
-  multipliers, Gauvin 1977); the entry records
-  only that NW's statement assumes more.
+- **Convergence of interior-point methods** (Nocedal–Wright, Theorem 19.1): NW assume LICQ at the limit point. MFCQ
+  suffices: the multipliers stay bounded along the iterates that approach the limit point, and it is a KKT point with
+  a multiplier that is a cluster point of the multipliers. This is known in the literature on sequential
+  (approximate-KKT) optimality conditions (Andreani–Martínez–Svaiter 2010, Andreani–Haeser–Martínez 2011; at a local
+  minimizer, MFCQ is equivalent to a nonempty bounded set of multipliers, Gauvin 1977); the entry records only that
+  NW's statement assumes more. (The smoothness hypotheses of the Lean statements are discussed in their docstrings.)
   Lean: [`MFCQAt.exists_isKKTPoint_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.MFCQAt.exists_isKKTPoint_of_ipError_le),
   [`exists_isKKTPoint_of_mapClusterPt_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_isKKTPoint_of_mapClusterPt_of_ipError_le).

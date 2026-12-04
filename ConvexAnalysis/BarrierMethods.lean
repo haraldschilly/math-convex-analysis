@@ -37,10 +37,12 @@ Theorem 1.3.3.
 * `ConvexAnalysis.exists_isKKTPoint_of_norm_gradient_logBarrier_le`: **Framework 19.5**: limit
   points of approximate barrier minimizers (`‖∇P(x k; μ k)‖ ≤ τ k → 0`, `μ k → 0`) are feasible,
   KKT points under LICQ with converging multiplier estimates, and KKT points under MFCQ.
-* `ConvexAnalysis.le_add_card_mul_add_norm_gradient_logBarrier`,
+* `ConvexAnalysis.add_inner_gradient_logBarrier_le`,
+  `ConvexAnalysis.le_add_card_mul_add_norm_gradient_logBarrier`,
   `ConvexAnalysis.le_add_card_mul_of_gradient_logBarrier_eq_zero`,
   `ConvexAnalysis.le_add_card_mul_of_isMinOn_logBarrier`: **the convex gap bound**: for convex
-  `f` and concave `c i`, `f x ≤ f y + m μ + ‖∇P(x; μ)‖ ‖y - x‖` for all feasible `y`; barrier
+  `f` and concave `c i`, `f x + ⟪∇P(x; μ), y - x⟫ ≤ f y + m μ`, hence
+  `f x ≤ f y + m μ + ‖∇P(x; μ)‖ ‖y - x‖`, for all feasible `y`; barrier
   minimizers are `m μ`-optimal ([BV, Section 11.2.2][BV]: `m / t`).
 * `ConvexAnalysis.exists_isMinOn_logBarrier`: **barrier minimizers exist** for every `μ > 0` if
   the feasible set is compact and has a strictly feasible point.
@@ -61,18 +63,22 @@ Theorem 1.3.3.
 The barrier problem has inequality constraints only (`E = ∅` in the setting of
 `ConvexAnalysis.NonlinearProgramming`), as in [NW, (19.43)][NW]. `ConvexAnalysis.logBarrier` is
 defined everywhere with `Real.log`; the statements restrict to the strictly feasible set. The
-gradient results assume differentiability at the point and, for Framework 19.5, differentiability
-near the limit point with gradients continuous there (NW: twice continuously differentiable).
+gradient results assume differentiability at the point. NW state no convergence theorem for
+Framework 19.5; the library's version assumes `f` and the constraints differentiable near the limit
+point `x̂` with gradients continuous at `x̂` (near `x̂` so that the gradient of `P` at the iterates
+is given by (19.46)), while Theorem 19.1 in `ConvexAnalysis.InteriorPointNLP` needs only the
+continuity of the constraints and of the gradients at `x̂` (NW: `f` and `c` continuously
+differentiable).
 
 *Two conventions.* NW write the barrier function as `P(x; μ) = f x - μ ∑ i, log (c i x)` for
-constraints `c i x ≥ 0` and let `μ → 0`; Nesterov write `Ψ_k = f₀ + F / t_k` for constraints
-`f_j ≤ 0` with a barrier `F`, for example the logarithmic barrier `F = -∑ j, log (-f_j)`, and let
+constraints `c i x ≥ 0` and let `μ → 0`; Nesterov writes `Ψ_k = f₀ + F / t_k` for constraints
+`f_j ≤ 0` with a barrier `F`, for example the logarithmic barrier `F = -∑ j, log (-f_j)`, and lets
 `t_k → ∞`. With `c j = -f j` and `μ = 1 / t` the two agree: `P(·; 1 / t) = f₀ + F / t`. The
 statements on Nesterov's method take any barrier `F` bounded below on `F₀`.
 
-*Nesterov's Theorem 1.3.4.* Nesterov set `F = {x ∈ ℝⁿ | f_j x ≤ 0 for all j}` (without the basic
-set `Q`; the feasible set of (1.3.5) is `Q ∩ F`) and `F₀ = Q ∩ int F`, assume the Slater
-condition (1.3.11) and a barrier bounded below on `F₀`, and claim `lim Ψ*_k = f*`, the optimal
+*Nesterov's Theorem 1.3.4.* Nesterov sets `F = {x ∈ ℝⁿ | f_j x ≤ 0 for all j}` (without the basic
+set `Q`; the feasible set of (1.3.5) is `Q ∩ F`) and `F₀ = Q ∩ int F`, assumes the Slater
+condition (1.3.11) and a barrier bounded below on `F₀`, and claims `lim Ψ*_k = f*`, the optimal
 value of (1.3.5). The Slater condition asks for a point `x̄ ∈ ℝⁿ` with `f_j x̄ < 0`, not
 `x̄ ∈ Q`, so `F₀` may even be empty, while the scheme starts at `x₀ ∈ F₀`. The proof bounds
 `lim sup Ψ*_k` by `f₀ x̄` for `x̄ ∈ F₀` and concludes `lim sup Ψ*_k ≤ f*`, which needs
@@ -116,8 +122,8 @@ adapted.
 
 Left out: self-concordant barriers ([Nesterov, Chapter 5][Nesterov], planned for M18), the
 barrier-update heuristics and the Newton steps on the barrier function of [NW, Section 19.6][NW]
-(the ill-conditioning of `∇²P` and the primal–dual reformulation (19.52)), and the power and
-exponential barriers of [Nesterov, Example 1.3.4][Nesterov] (the theorems take any barrier
+(the Hessian (19.51) of `P`, its asymptotic form (19.52) and the ill-conditioning), and the power
+and exponential barriers of [Nesterov, Example 1.3.4][Nesterov] (the theorems take any barrier
 bounded below on `F₀`).
 
 ## References
@@ -276,17 +282,17 @@ section Convex
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ι : Type*}
   [Fintype ι] {f : H → ℝ} {c : ι → H → ℝ} {μ : ℝ} {x : H}
 
-/-- **Suboptimality of approximate barrier minimizers in the convex case**: for `f` convex and the
-`c i` concave, differentiable at a strictly feasible `x`, and `μ ≥ 0`,
-`f x ≤ f y + m μ + ‖∇P(x; μ)‖ ‖y - x‖` for every feasible `y`, where `m` is the number of
+/-- **The convex gap bound, inner-product form**: for `f` convex and the `c i` concave,
+differentiable at a strictly feasible `x`, and `μ ≥ 0`,
+`f x + ⟪∇P(x; μ), y - x⟫ ≤ f y + m μ` for every feasible `y`, where `m` is the number of
 constraints. The multiplier estimates `z i = μ / c i x` [NW, (19.47)][NW] are dual feasible:
 `x` almost minimizes the convex Lagrangian `f - ∑ i, z i c i`, whose value at `x` is
 `f x - m μ`. -/
-theorem le_add_card_mul_add_norm_gradient_logBarrier (hf : ConvexOn ℝ univ f)
+theorem add_inner_gradient_logBarrier_le (hf : ConvexOn ℝ univ f)
     (hc : ∀ i, ConcaveOn ℝ univ (c i)) (hfd : DifferentiableAt ℝ f x)
     (hcd : ∀ i, DifferentiableAt ℝ (c i) x) (hx : x ∈ strictFeasibleSet c) (hμ : 0 ≤ μ) {y : H}
     (hy : y ∈ feasibleSet ∅ c) :
-    f x ≤ f y + Fintype.card ι * μ + ‖gradient (logBarrier f c μ) x‖ * ‖y - x‖ := by
+    f x + ⟪gradient (logBarrier f c μ) x, y - x⟫_ℝ ≤ f y + Fintype.card ι * μ := by
   have h1 : f x + ⟪gradient f x, y - x⟫_ℝ ≤ f y :=
     ConvexOn.add_hasGradientAt_le hf (mem_univ x) (mem_univ y) hfd.hasGradientAt
   have h2 : ∀ i, μ / c i x * c i y ≤ μ / c i x * (c i x + ⟪gradient (c i) x, y - x⟫_ℝ) :=
@@ -299,13 +305,23 @@ theorem le_add_card_mul_add_norm_gradient_logBarrier (hf : ConvexOn ℝ univ f)
     rw [sum_inner, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [mul_add, div_mul_cancel₀ μ (hx i).ne', real_inner_smul_left]
-  have h5 : ⟪gradient (logBarrier f c μ) x, y - x⟫_ℝ ≥
-      -(‖gradient (logBarrier f c μ) x‖ * ‖y - x‖) := by
-    have := abs_real_inner_le_norm (gradient (logBarrier f c μ) x) (y - x)
-    linarith [neg_abs_le ⟪gradient (logBarrier f c μ) x, y - x⟫_ℝ]
-  rw [gradient_logBarrier hfd hcd hx, inner_sub_left] at h5
-  rw [gradient_logBarrier hfd hcd hx]
+  rw [gradient_logBarrier hfd hcd hx, inner_sub_left]
   have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h2 i
+  linarith
+
+/-- **Suboptimality of approximate barrier minimizers in the convex case**: for `f` convex and the
+`c i` concave, differentiable at a strictly feasible `x`, and `μ ≥ 0`,
+`f x ≤ f y + m μ + ‖∇P(x; μ)‖ ‖y - x‖` for every feasible `y`, where `m` is the number of
+constraints (from `ConvexAnalysis.add_inner_gradient_logBarrier_le` by Cauchy–Schwarz). -/
+theorem le_add_card_mul_add_norm_gradient_logBarrier (hf : ConvexOn ℝ univ f)
+    (hc : ∀ i, ConcaveOn ℝ univ (c i)) (hfd : DifferentiableAt ℝ f x)
+    (hcd : ∀ i, DifferentiableAt ℝ (c i) x) (hx : x ∈ strictFeasibleSet c) (hμ : 0 ≤ μ) {y : H}
+    (hy : y ∈ feasibleSet ∅ c) :
+    f x ≤ f y + Fintype.card ι * μ + ‖gradient (logBarrier f c μ) x‖ * ‖y - x‖ := by
+  have h := add_inner_gradient_logBarrier_le hf hc hfd hcd hx hμ hy
+  have := real_inner_le_norm (gradient (logBarrier f c μ) x) (y - x)
+  have := neg_abs_le ⟪gradient (logBarrier f c μ) x, y - x⟫_ℝ
+  have := abs_real_inner_le_norm (gradient (logBarrier f c μ) x) (y - x)
   linarith
 
 /-- **The barrier minimizers are `m μ`-optimal in the convex case** (the bound `m / t` of
@@ -667,20 +683,14 @@ theorem not_tendsto_iInf_nesterovBarrier :
       ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact hbar x hx⟩ ht
     have : Nonempty (Ioo (-1 : ℝ) 0) := hne.to_subtype
     have hinf : ⨅ x : Ioo (-1 : ℝ) 0, -(x : ℝ) = (0 : ℝ) := by
-      refine le_antisymm ?_ (le_ciInf fun x : Ioo (-1 : ℝ) 0 ↦ neg_nonneg.2 x.2.2.le)
-      by_contra hcon
-      push Not at hcon
-      set m := ⨅ x : Ioo (-1 : ℝ) 0, -(x : ℝ)
-      have hmem : -(min m (1 / 2) / 2) ∈ Ioo (-1 : ℝ) 0 := by
-        constructor
-        · have := min_le_right m (1 / 2); linarith
-        · have : 0 < min m (1 / 2) := lt_min hcon (by norm_num)
-          linarith
-      have : m ≤ -(-(min m (1 / 2) / 2)) := ciInf_le (f := fun x : Ioo (-1 : ℝ) 0 ↦ -(x : ℝ))
-        ⟨0, by rintro _ ⟨x, rfl⟩; exact neg_nonneg.2 x.2.2.le⟩ (⟨_, hmem⟩ : Ioo (-1 : ℝ) 0)
-      rw [neg_neg] at this
-      have h1 : 0 < min m (1 / 2) := lt_min hcon (by norm_num)
-      linarith [min_le_left m (1 / 2)]
+      have hbdd : BddBelow ((fun x : ℝ ↦ -x) '' Ioo (-1) 0) :=
+        ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact neg_nonneg.2 hx.2.le⟩
+      rw [← (iInf_eq_iInf_of_subset_closure hne Ioo_subset_Icc_self
+        (closure_Ioo (by norm_num : (-1 : ℝ) ≠ 0)).symm.subset continuousOn_neg hbdd).2]
+      have : Nonempty (Icc (-1 : ℝ) 0) := ⟨⟨0, by norm_num, le_rfl⟩⟩
+      refine le_antisymm ?_ (le_ciInf fun x : Icc (-1 : ℝ) 0 ↦ neg_nonneg.2 x.2.2)
+      exact (ciInf_le ⟨0, by rintro _ ⟨x, rfl⟩; exact neg_nonneg.2 x.2.2⟩
+        (⟨0, by norm_num, le_rfl⟩ : Icc (-1 : ℝ) 0)).trans (by simp)
     rw [hinf] at h
     refine ⟨h, fun h' ↦ ?_⟩
     have := tendsto_nhds_unique h h'

@@ -108,7 +108,7 @@ the literature on sequential (approximate-KKT) optimality conditions
 bounded set of multipliers at a local minimizer [Gauvin1977]. NW's Exercise 19.1 (d) mentions
 MFCQ only for the slack reformulation.
 
-*Example 19.2.* NW describe the region (19.54), `x² - s₁ - 1 ≥ 0`, `s ≥ 0`, as "to the left of
+*Example 19.2.* NW describe the region (19.54), `x² - s₁ - 1 ≥ 0`, `s₁ ≥ 0`, as "to the left of
 the parabola"; as written it also contains the right branch and feasible points such as
 `(2, 3, 3/2)`. The invariant region of the argument is (19.54) with `x < 0`
 (`ConvexAnalysis.waechterBiegler_feasible_mem_region`); a remark, not a finding. NW's text
@@ -996,7 +996,7 @@ theorem gradient_waechterBieglerC_zero (x : ℝ) : gradient (waechterBieglerC 0)
   simp
 
 /-- **The region (19.54) as written contains feasible points**: `(x, s₁, s₂) = (2, 3, 3/2)` has
-`x² - s₁ - 1 ≥ 0` and `s ≥ 0`, and `2` is feasible for (19.53) with these slacks, although NW
+`x² - s₁ - 1 ≥ 0` and `s₁ ≥ 0`, and `2` is feasible for (19.53) with these slacks, although NW
 describe (19.54) as the region "to the left of the parabola" from which no iterate becomes
 feasible. The invariant region of the argument is (19.54) with `x < 0`
 (`ConvexAnalysis.waechterBiegler_lt_neg_one`). -/
