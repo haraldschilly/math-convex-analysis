@@ -546,7 +546,9 @@ The coverage items of the external review of 2026-11-30 (its section 2.2), added
   ([BC, Proposition 13.23]); support functions sublinear, `σ_{C+D} = σ_C + σ_D`; `(f + g ∘ A)* u =
   min_w f* (u - A† w) + g* w` with attainment when `g` is convex and bounded above near a point of `A (dom f)`
   ([BC, Theorem 15.27]), with the sum rule `(f + g)* = f* □ g*` (Attouch–Brézis, [BC, Theorem 15.3]) and the
-  composition rule `(g ∘ A)* u = min {g* w | A† w = u}` as special cases; no lower semicontinuity needed
+  composition rule `(g ∘ A)* u = min {g* w | A† w = u}` as special cases; no lower semicontinuity needed (the
+  forms under `0 ∈ sri (dom g - A (dom f))` for lower semicontinuous `f`, `g` are in `SriQualification.lean`,
+  M17-V2)
 - [x] prox calculus (`ProxCalculus.lean`): the scaled Moreau decomposition and identity for `γ > 0`
   ([BC, Theorem 14.3], pointwise for every `f`), `prox_{γ f*}` ([BC, Proposition 24.8 (ix)]); translation, tilt,
   constants, linear isometries `H ≃ K`, rescaling and reflection as equalities ([BC, Proposition 24.8]; all but the
@@ -602,7 +604,8 @@ added once checked against the book.
   [BC, Theorem 25.3, Corollary 25.6], local maximal monotonicity [BC, Section 25.2], parallel sums
   [BC, Section 25.5]. The convenient sum rule [BC, Corollary 16.48 (ii)] (`dom f ∩ int dom g ≠ ∅`, lower
   semicontinuous `g`) is in `SumRule.lean` (last item of M14); [BC, Corollary 16.48 (i)] (`0 ∈ sri (dom f - dom g)`)
-  is not done (the sum rule of `MonotoneSum.lean` needs `cone (dom ∂f - dom ∂g) = H`)
+  is in `SriQualification.lean` (M17-V2), proved through strong duality, not through `MonotoneSum.lean` (whose sum
+  rule needs `cone (dom ∂f - dom ∂g) = H`)
 - [x] uniformly and strongly convex functions, uniformly and strongly monotone operators, quasiconvex functions
   (`UniformConvexFun.lean`, `UniformConvexity.lean`): `UniformConvexFun φ f`, `StrongConvexFun m f` for
   `f : E → EReal` ([BC, Definition 10.7], with real upper bounds as for `ConvexFun`; Mathlib's `UniformConvexOn`
@@ -728,7 +731,7 @@ added once checked against the book.
   ([BC, Proposition 16.27], `ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous`) and the projection onto a
   closed affine subspace as Mathlib's `EuclideanGeometry.orthogonalProjection`
   (`prox_convexIndicator_affineSubspace`). Not done: [BC, Proposition 23.21 (i)] (see
-  M13); [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`). Mathlib search (2026-12-02,
+  M13); [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`; done in M17-V2). Mathlib search (2026-12-02,
   `gh search prs` for "lower semicontinuous convex continuous", "convex Baire", "cocoercive", "Moreau envelope",
   "proximal operator", "Douglas-Rachford", "subdifferential sum"): only #41501 (Baillon–Haddad), already tracked
 
@@ -3283,7 +3286,7 @@ Interval methods and qualification conditions:
     4.1.2, but keeps dot notation); starting the Theorem 4.2.4 witness at the Krawczyk inverse instead of the hull
     (the hypotheses are jointly satisfied as is; the `ilsM` witness already runs a non-constant iteration);
     witnesses for Proposition 4.1.9 (ii) and (3) of Section 4.2.
-- [ ] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
+- [x] V. the `sri` qualification [BC, Theorem 15.3, Corollary 16.48 (i)] and relative interiors in finite dimension
   [R, Section 6]
   - V1 done in `RelativeInterior.lean` and `GeneralizedInteriors.lean` ([R, Section 6], [BC, Section 6.2]).
     `RelativeInterior.lean` (finite-dimensional real normed spaces, Mathlib's `intrinsicInterior` as `ri`): the
@@ -3357,6 +3360,41 @@ Interval methods and qualification conditions:
     `Submodule.isClosed_sup_finiteDimensional`; the new witnesses. Declined: restating `MonotoneSum`'s hypotheses
     through `core` (kept stable, `add_of_zero_mem_core` added instead); `qri` of a subspace through a Mathlib
     lemma (Mathlib has no `intrinsicInterior` lemma for affine subspaces).
+  - V2 done in `SriQualification.lean` ([BC, Sections 15.1, 15.3, 16.4]), for convex lower semicontinuous
+    `f : H → EReal`, `g : K → EReal` on Hilbert spaces and `A : H →L[ℝ] K`, without properness (lower
+    semicontinuity and a primal value above `⊥` exclude the value `⊥`): strong Fenchel–Rockafellar duality under
+    `0 ∈ sri (dom g - A (dom f))` [BC, Theorem 15.23] with dual attainment and zero gap
+    (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`,
+    `iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`)
+    and its core case [BC, Proposition 15.22]; the conjugate of `f + g ∘ A` with attainment and as an infimum
+    [BC, Theorem 15.27 (i)] and of `g ∘ A` [BC, Corollary 15.28 (i)]; Attouch–Brézis `(f + g)* = f* □ g*` with an
+    exact infimal convolution [BC, Theorem 15.3] and its core case [BC, Proposition 15.2]; `f □ g = (f* + g*)*`
+    exact under `0 ∈ sri (dom f* - dom g*)` [BC, Proposition 15.7 (i)]; the sum rule with a linear map
+    [BC, Theorem 16.47 (i)], the sum rules [BC, Corollary 16.48 (i)] and, in finite dimension, (iv)
+    (`ri dom f ∩ ri dom g ≠ ∅`, via V1's Proposition 15.5 (v)), the `m`-fold sum rule [BC, Corollary 16.50 (i)]
+    (condition 16.42 with `⋂_{j<i} dom f_j`), the chain rule [BC, Corollary 16.53 (i)], `sri dom f ⊆ dom ∂f`
+    [BC, Corollary 16.49]; the counterexample of [BC, Remark 15.4 (i)] on `ℝ²` (`f = -√(ξ₁ ξ₂) + ι` of the
+    quadrant, `g = ι_{ξ₁ = 0}`: the conical hull of `dom f - dom g` is closed, `0 ∉ sri`, `(f + g)* 0 = 0` but
+    `(f* □ g*) 0 = ⊤`); a Baire lemma for increasing closed convex sets (a form of [BC, Proposition 6.12 (ii)]) and
+    convexity of marginal functions [BC, Proposition 8.35] (`ConvexFun.iInf_prodMk`). The proof differs from [BC]:
+    the value function `v y = inf_x f x + g (A x + y)` is convex and `⊤` outside `V = cl span (dom g - A (dom f))`,
+    Baire's theorem in `V` (closed sets by weak compactness of balls) bounds `v` above near `0` in `V`, and a
+    subgradient of `v` at `0` solves the dual; no translation, restriction or Proposition 13.23 is needed, and the
+    core case is not proved first. `ConjugateCalculus.lean`: the step from duality to the conjugate of `f + g ∘ A` is
+    now shared (`exists_fenchelConjugate_add_comp_eq_add_of_exists_dual`). The docstrings say how the families relate:
+    the new theorems need lower semicontinuity and have the weaker qualification (Proposition 15.24 (vii) bridges
+    them), the continuity forms need none. Left out: the polyhedral cases (ii), (iii) of Theorems 15.27 and 16.47 and
+    Fact 15.25 (they need polyhedral theory); the rest of Proposition 15.7 and Corollary 15.8; Corollary 16.50
+    (ii)–(v) ((iv), (v) are covered by `subdifferential_sum` and `subdifferential_sum_of_mem_interior`); Remark 15.4
+    (ii), (iii) (non-closed sums of closed subspaces, discontinuous functionals); the finite-dimensional sum rule
+    without lower semicontinuity [R, Theorem 23.8]; a condition list for Proposition 15.24 beyond V1 (its items are
+    the cases of Proposition 6.19 there). No finding: the statements checked on the page images are correct. Mathlib
+    (master, 2026-12-05) has no conjugates, infimal convolutions or subdifferentials of extended-valued functions;
+    `gh search prs` for Attouch Brezis, Fenchel Rockafellar, subdifferential sum rule, infimal convolution,
+    conjugate sum, strong relative interior, Fenchel conjugate found nothing relevant. Witnesses (Remark 15.6): on
+    the segment `[0, 1] × {0}` of the Euclidean plane, with empty interiors and `0 ∉ core`, Attouch–Brézis, the sum
+    rules 16.48 (i), (iv), 16.50 (i) with three functions and 16.49 at `(1/2, 0)` for `ι + ⟪a, ·⟫`; the chain rule
+    and Fenchel–Rockafellar duality with the non-surjective `t ↦ (t, 0)`.
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
@@ -3375,7 +3413,7 @@ Estimated by the survey of 2026-12-03 (state after M16, before M17), by chapter 
 
 | Text | Coverage | Main gaps at the time of the survey |
 |---|---|---|
-| [BC] | about 70% | Browder–Göhde–Kirk (4.29); quasi-Fejér sequences and inexact KM (5.4), ergodic convergence (5.5); generalized interiors `ri`/`sri` (6.2) and their forms of 15.3, 15.23, 16.47, 16.48; polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); cyclic monotonicity (22.2–22.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6); Halpern iterations (30.1), Dykstra for `m` sets |
+| [BC] | about 70% | Browder–Göhde–Kirk (4.29); quasi-Fejér sequences and inexact KM (5.4), ergodic convergence (5.5); generalized interiors `ri`/`sri` (6.2) and their forms of 15.3, 15.23, 16.47, 16.48 (both done in M17-V); polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); cyclic monotonicity (22.2–22.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6); Halpern iterations (30.1), Dykstra for `m` sets |
 | Beck | about 55% | spectral functions (Chapter 7); constrained subgradient methods with Polyak steps, incremental and dual projected subgradient methods (Chapter 8); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); conditional gradient (Chapter 13); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 50% | relative interior calculus (Section 6); closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); cyclic monotonicity (Section 24); Legendre functions (Section 26); the `ri` form of Fenchel duality (Section 31); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 50% | interpolation forms (2.4); interval linear systems: Beeck, Oettli–Prager, sublinear maps, M- and H-matrices (Chapter 3); interval Gauss elimination (4.5); hull computation (Chapter 6). Since covered by M17-U: Chapter 3 (without sublinear maps and the distance `q`), Sections 4.1, 4.2 and 4.5 (without the triangular factors, Lemma 4.5.10, Theorems 4.5.11–4.5.13, Lemma 4.5.14 and Theorem 4.5.15) |
