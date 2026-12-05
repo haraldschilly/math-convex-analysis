@@ -676,7 +676,7 @@ theorem exists_eq_zero_of_hansenSengupta {M : ι → ι → NonemptyInterval ℝ
     exact box_mono (fun i ↦ NonemptyInterval.le_def.2 ⟨(hX' i).1.le, (hX' i).2.le⟩)
       (mem_box_of_hansenSengupta_of_mulVec_eq hl hH hX' (hGM A hA) hb hz')
   obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_intervalNewton_subset (fun i ↦ (X i).fst_le_snd) hf
-    (isCompact_setOf_forall_mem M) (convex_setOf_forall_mem M) hunit h𝒜 hN
+    (isCompact_matrixBox (Matrix.of M)) (convex_matrixBox (Matrix.of M)) hunit h𝒜 hN
   obtain ⟨X'', hX'', hxX''⟩ := mem_hansenSengupta_of_eq_zero h𝒜 (fun A hA ↦ hGM A hA) hb l hx hfx
   rw [hH, Option.some_inj] at hX''
   exact ⟨x, hX'' ▸ hxX'', hfx⟩
@@ -701,7 +701,7 @@ theorem existsUnique_eq_zero_of_hansenSengupta {M : ι → ι → NonemptyInterv
     (hX' : ∀ i, (X i).fst < (X' i).fst ∧ (X' i).snd < (X i).snd) :
     ∃! x, x ∈ box X ∧ f x = 0 := by
   obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_hansenSengupta
-    (h𝒜.continuousOn (isCompact_setOf_forall_mem M)) (h𝒜.isSlopeEnclosureAt hx₀) hGM hb hl hH hX'
+    (h𝒜.continuousOn (isCompact_matrixBox (Matrix.of M))) (h𝒜.isSlopeEnclosureAt hx₀) hGM hb hl hH hX'
   have hxX : x ∈ box X :=
     box_mono (fun i ↦ NonemptyInterval.le_def.2 ⟨(hX' i).1.le, (hX' i).2.le⟩) hx
   exact ⟨x, ⟨hxX, hfx⟩, fun y hy ↦ h𝒜.injOn (fun A hA ↦ isUnit_of_mul_isUnit_right

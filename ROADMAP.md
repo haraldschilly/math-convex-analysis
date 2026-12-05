@@ -1176,9 +1176,9 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   (they need the max over the multiplier set). optlib's `Optlib/Optimality/Constrained_Problem.lean` is covered
   (there on `EuclideanSpace ℝ (Fin n)` with `C¹` data, a domain, and `F = T` as hypothesis of the KKT theorem); no
   proof was adapted from it. Mathlib has the Lagrange multiplier rule for equality constraints (its module lists
-  KKT as a TODO) but no KKT conditions, constraint qualifications or second-order conditions; the open PR #45891
-  proposes `HasDerivWithinAt.mem_posTangentConeAt` for curves in the set for all `t > 0` (the library has the local
-  form `mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually`); no open PR covers the rest (searched for KKT,
+  KKT as a TODO) but no KKT conditions, constraint qualifications or second-order conditions; PR #45891 (merged
+  after M17) added `HasDerivAt.mem_posTangentConeAt`, which replaced the library's local form in the docking pass
+  after M17; no open PR covers the rest (searched for KKT,
   Karush, LICQ, Mangasarian, constraint qualification, tangent cone, Lagrange multiplier, Lyusternik, critical
   cone, second order optimality, Taylor second order).
 - [x] ADMM with dual step `τ ρ`, `τ ∈ (0, (1 + √5) / 2)` (Fazel–Pong–Sun–Tseng 2013), and convergence of the primal
@@ -2486,8 +2486,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `IsKKTPoint.sqp_quadratic` under Assumptions 18.2 in the notions of `NonlinearProgramming.lean` (LICQ and the
   second-order conditions via `fderiv_fderiv_nlpLagrangian_apply_eq`; `ProperSpace H`; no local solution), where
   moreover each step is the unique solution of the quadratic program (18.7) (symmetric Hessians by Schwarz,
-  `isSymmetric_of_hasGradientAt`; the reduced Hessian stays positive definite nearby, `eventually_forall_inner_pos`,
-  from Finsler's lemma of `AugmentedLagrangian.lean`). Theorem 18.2: the two-sided derivative of
+  `isSymmetric_of_hasFDerivAt_gradient`; the reduced Hessian stays positive definite nearby,
+  `eventually_forall_inner_pos`, from Finsler's lemma of `AugmentedLagrangian.lean`). Theorem 18.2: the two-sided derivative of
   `t ↦ φ₁(x + t p; μ)` at `0` is `⟪∇f, p⟫ - μ ‖c‖₁` (18.29) and the bound (18.30), for any `B` in (18.9) and with
   `f`, `c` only differentiable at `x`; descent for positive definite `B` with `μ ≥ ‖λ_{k+1}‖∞`, at feasible points
   for a positive definite reduced Hessian, and in general for a reduced Hessian `⪰ m > 0` and `‖B‖ ≤ β` when
@@ -4632,3 +4632,30 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   identical identities `norm_one_sub_smul_add_smul_sq` (Averaged) and `mul_norm_sq_add_mul_norm_sq`
   (UniformConvexFun), in files that do not import each other; the long ADMM, BFGS and KL proofs, which no Mathlib
   lemma shortens clearly.
+- 2026-12-05, third run of the `mathlib-sync` skill, on M17 (the files written or changed since `c749639`): Mathlib
+  `24cdd2a` → `07be4be` (58 commits), toolchain `v4.37.0-rc1` → `v4.37.0-rc2`, no repair needed; `docbuild` pins
+  doc-gen4 `v4.37.0-rc2` and the same Mathlib. Tracked PRs: #45891 (positive tangent cone through curves) is merged as
+  `HasDerivWithinAt.mem_posTangentConeAt`, with any base point `t₀` and the curve in the set only for `t ↓ t₀`, so it
+  is the library's local form, which is removed (`mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually`; the two
+  tangent cone theorems of `NonlinearProgramming.lean` call Mathlib's `HasDerivAt.mem_posTangentConeAt`); #42647
+  (polytopes, `IsPolytope` in abstract convex spaces, no extreme points or H-representations yet) is merged and noted
+  in `BasicFeasible.lean` and `ConcaveMinimization.lean`; the other tracked PRs are open and unchanged in shape. A
+  search of Mathlib for the 328 new theorems whose statements use only Mathlib's notions (`tools/MathlibOnly.lean`,
+  `exact?` on each, 51 of them stopped by the heartbeat limit; grep) found one statement Mathlib has:
+  `finiteDimensional_quotient_ker` (unused) is Mathlib's `Submodule.CoFG.ker` and is removed. A scan for theorems with
+  identical statements (up to binder and universe names) found `isSymmetric_of_hasGradientAt` (`SQP.lean`) identical
+  to `isSymmetric_of_hasFDerivAt_gradient` (`CubicNewton.lean`, imported by `SQP.lean`); the first is removed. Proved
+  once: the interval matrix as a set of matrices, its compactness and convexity, are `IntervalArith.matrixBox` and its
+  lemmas of `IntervalLinearSystems.lean` (any `m × n`), which `RadiiPolynomial.lean` now imports; the square copies
+  `setOf_forall_mem_eq_matrixIcc`, `isCompact_setOf_forall_mem` and `convex_setOf_forall_mem` are removed; the
+  gradient of the trust-region model, `hasGradientAt_quadraticModel`, follows from `hasGradientAt_quadratic` of
+  `LineSearchRates.lean`. No statement changed. 114892 → 114812 lines. Left: `lipschitzWith_relu` has the statement of
+  Mathlib's `MeasureTheory.Lp.lipschitzWith_pos_part`, a one-line lemma in the `Lp` files (importing them for the name
+  is not worth it); `LipschitzWith.isClosed_fixedPoints` is a one-line wrapper of Mathlib's `isClosed_fixedPoints`,
+  kept as the closed half of [BC, Corollary 4.24] next to `LipschitzWith.convex_fixedPoints`;
+  `Matrix.PosSemidef.dotProduct_mulVec_self_nonneg` and `.mulVec_eq_zero_iff` are one-line real forms of Mathlib's
+  lemmas with `star`; the exact Krasnosel'skiĭ–Mann theorems of `Fejer.lean` as the case `e = 0` of `QuasiFejer.lean`
+  (decided in M17-F: they carry the rate and are imported by the splitting files); private helpers that restate a
+  Mathlib lemma in one line (`EReal.coe_toReal` for `∃ r, f x = r`, affine maps as convex and concave functions). The
+  M17 packages already derive their Newton, Dennis–Moré, quadratic-model and perturbation lemmas from the older files
+  (`Kantorovich.lean`, `QuasiNewton.lean`, `LineSearchRates.lean`), so no larger merge was found.

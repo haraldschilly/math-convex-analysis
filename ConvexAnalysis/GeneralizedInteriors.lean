@@ -991,11 +991,6 @@ section Counterexamples
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The kernel of a linear functional has finite codimension. -/
-theorem finiteDimensional_quotient_ker (φ : E →ₗ[ℝ] ℝ) :
-    FiniteDimensional ℝ (E ⧸ LinearMap.ker φ) :=
-  LinearEquiv.finiteDimensional (LinearMap.quotKerEquivRange φ).symm
-
 /-- The kernel of a nonzero linear functional has codimension one. -/
 theorem finrank_quotient_ker (φ : E →ₗ[ℝ] ℝ) (hφ : φ ≠ 0) :
     Module.finrank ℝ (E ⧸ LinearMap.ker φ) = 1 := by

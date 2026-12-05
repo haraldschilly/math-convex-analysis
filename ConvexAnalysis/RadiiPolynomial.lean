@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.IntervalArithmetic
 public import ConvexAnalysis.IntervalNewton
+public import ConvexAnalysis.IntervalLinearSystems
 public import ConvexAnalysis.Kantorovich
 public import Mathlib.Topology.MetricSpace.Contracting
 
@@ -866,30 +867,6 @@ theorem krawczyk_subset_box_intervalKrawczyk {Fx₀ : ι → NonemptyInterval �
   · exact NonemptyInterval.sub_mem_sub _ _ (IntervalArith.mem_box.1 hx j)
       (NonemptyInterval.mem_pure_self _)
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- An interval matrix `M` of `NonemptyInterval`s, as a set of matrices, is the interval matrix
-`ConvexAnalysis.matrixIcc` of its lower and upper endpoints. -/
-theorem setOf_forall_mem_eq_matrixIcc (M : ι → ι → NonemptyInterval ℝ) :
-    {A : Matrix ι ι ℝ | ∀ k j, A k j ∈ M k j} =
-      matrixIcc (fun k j ↦ (M k j).fst) (fun k j ↦ (M k j).snd) := by
-  ext A
-  exact ⟨fun h ↦ mem_matrixIcc.2 fun k j ↦ NonemptyInterval.mem_def.1 (h k j),
-    fun h k j ↦ NonemptyInterval.mem_def.2 (mem_matrixIcc.1 h k j)⟩
-
-omit [DecidableEq ι] in
-/-- An interval matrix `M` of `NonemptyInterval`s, as a set of matrices, is compact. -/
-theorem isCompact_setOf_forall_mem (M : ι → ι → NonemptyInterval ℝ) :
-    IsCompact {A : Matrix ι ι ℝ | ∀ k j, A k j ∈ M k j} := by
-  rw [setOf_forall_mem_eq_matrixIcc]
-  exact isCompact_matrixIcc _ _
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- An interval matrix `M` of `NonemptyInterval`s, as a set of matrices, is convex. -/
-theorem convex_setOf_forall_mem (M : ι → ι → NonemptyInterval ℝ) :
-    Convex ℝ {A : Matrix ι ι ℝ | ∀ k j, A k j ∈ M k j} := by
-  rw [setOf_forall_mem_eq_matrixIcc]
-  exact convex_matrixIcc _ _
-
 /-- The **Krawczyk test in interval arithmetic**: let the interval matrix `M` enclose the slopes
 of `f` on the box `X` (every slope matrix has its entries in `M`), let `x₀ ∈ X`, and let the
 interval vector `Fx₀` enclose `f(x₀)` (for the exact value take the point intervals
@@ -912,7 +889,7 @@ theorem existsUnique_eq_zero_of_intervalKrawczyk {Fx₀ : ι → NonemptyInterva
     exact fun i _ ↦ ⟨(hK i).1.trans_le (IntervalArith.mem_box.1 hz' i).1,
       (IntervalArith.mem_box.1 hz' i).2.trans_lt (hK i).2⟩
   exact existsUnique_eq_zero_of_krawczyk_subset_interior (fun i ↦ (X i).fst_le_snd)
-    (h𝒜.continuousOn (isCompact_setOf_forall_mem M)) h𝒜 hx₀ hsub
+    (h𝒜.continuousOn (IntervalArith.isCompact_matrixBox (Matrix.of M))) h𝒜 hx₀ hsub
 
 end Krawczyk
 

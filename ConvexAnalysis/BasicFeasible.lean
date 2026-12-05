@@ -71,9 +71,9 @@ Mathlib has no linear programs, bases or basic feasible points (its `Linarith` o
 simplex algorithm on rational matrices but proves nothing about it), and no pull request adds them
 (searched 2026-12-03 for linear programming, LinearProgram, basic feasible, simplex method,
 simplex algorithm, Bland, extreme point polyhedron, vertex polytope, polyhedron, pivot: closed
-pull requests #7386, #9693, #10026, #10159 defined linear programs but were not merged; the open
-#42647 defines polytopes in convex spaces). optlib has only Farkas' lemma; ReasBook has no basic
-feasible points.
+pull requests #7386, #9693, #10026, #10159 defined linear programs but were not merged; #42647,
+merged later, defines polytopes in abstract convex spaces, without H-representations). optlib has
+only Farkas' lemma; ReasBook has no basic feasible points.
 
 ## References
 

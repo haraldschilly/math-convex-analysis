@@ -558,7 +558,7 @@ theorem isSlopeEnclosure_of_isRoundedEval_pderiv
       (ContinuousLinearMap.pi fun k ↦ fderiv ℝ (fun y ↦ (F k).eval y) x) (box X) x :=
     fun x hx ↦ (hasFDerivAt_pi.2 fun k ↦ (hasFDerivAt_eval
       ((hM k k).isSmoothAt_of_pderiv hx)).differentiableAt.hasFDerivAt).hasFDerivWithinAt
-  rw [setOf_forall_mem_eq_matrixIcc]
+  rw [show {A | ∀ k j, A k j ∈ M k j} = matrixBox (Matrix.of M) from rfl, matrixBox_eq_matrixIcc]
   refine isSlopeEnclosure_matrixIcc_of_hasFDerivWithinAt (convex_Icc _ _) hd fun x hx ↦
     mem_matrixIcc.2 fun k j ↦ ?_
   rw [LinearMap.toMatrix'_apply]
@@ -611,14 +611,9 @@ theorem existsUnique_eq_zero_of_intervalNewton_subset_pderiv
     (hunit : ∀ A : Matrix ι ι ℝ, (∀ k j, A k j ∈ M k j) → IsUnit A) (hx₀ : x₀ ∈ box X)
     (hN : intervalNewton (fun x k ↦ (F k).eval x) {A | ∀ k j, A k j ∈ M k j} x₀ ⊆ box X) :
     ∃! x, x ∈ box X ∧ (fun k ↦ (F k).eval x) = 0 := by
-  rw [setOf_forall_mem_eq_matrixIcc] at hN
-  have hunit' : ∀ A ∈ matrixIcc (fun k j ↦ (M k j).fst) (fun k j ↦ (M k j).snd), IsUnit A :=
-    fun A hA ↦ hunit A (by rwa [← setOf_forall_mem_eq_matrixIcc] at hA)
-  have hs := isSlopeEnclosure_of_isRoundedEval_pderiv hM
-  rw [setOf_forall_mem_eq_matrixIcc] at hs
   exact existsUnique_eq_zero_of_intervalNewton_subset (fun i ↦ (X i).fst_le_snd)
-    (isCompact_matrixIcc (fun k j ↦ (M k j).fst) (fun k j ↦ (M k j).snd))
-    (convex_matrixIcc _ _) hunit' hs hx₀ hN
+    (isCompact_matrixBox (Matrix.of M)) (convex_matrixBox (Matrix.of M)) hunit
+    (isSlopeEnclosure_of_isRoundedEval_pderiv hM) hx₀ hN
 
 end Slope
 

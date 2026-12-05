@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.PolyhedralDuality
+public import Mathlib.Analysis.Calculus.TangentCone.Deriv
 public import Mathlib.Analysis.Calculus.Implicit
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Calculus.TangentCone.Seq
@@ -126,12 +127,11 @@ convex case under Slater's condition.
   (`IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`, whose module lists the KKT theorem as a
   TODO), Fermat's rule on the positive tangent cone, the implicit and inverse function theorems, and
   Taylor's formula in dimension one (`taylor_isLittleO`), but no KKT conditions, constraint
-  qualifications or second-order conditions for constrained problems. The open Mathlib PR #45891
-  proposes `HasDerivWithinAt.mem_posTangentConeAt` for curves that stay in the set for all
-  `t > 0`; `ConvexAnalysis.mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually` is the local
-  form. No open PR covers the rest (searched for KKT, Karush, LICQ, Mangasarian, constraint
-  qualification, tangent cone, Lagrange multiplier, Lyusternik, critical cone, second order
-  optimality, Taylor second order).
+  qualifications or second-order conditions for constrained problems. Mathlib's
+  `HasDerivAt.mem_posTangentConeAt` (Mathlib PR #45891, merged) gives the velocity of a curve in
+  the positive tangent cone; the tangent cone theorems below use it. No open PR covers the rest
+  (searched for KKT, Karush, LICQ, Mangasarian, constraint qualification, tangent cone, Lagrange
+  multiplier, Lyusternik, critical cone, second order optimality, Taylor second order).
 
 ## References
 
@@ -190,27 +190,6 @@ theorem exists_hasDerivAt_eq_of_hasStrictFDerivAt [CompleteSpace E] [FiniteDimen
     filter_upwards [hcont.eventually hΦ.eventually_right_inverse] with t ht
     have := congrArg Prod.fst ht
     simpa [ℓ, Φ, e] using this
-
-/-- A curve `γ` with `γ 0 = x` that stays in `s` for small `t > 0` has its velocity
-`γ' 0 = y` in the positive tangent cone of `s` at `x`. Open Mathlib PR #45891 proposes the case
-where `γ` is continuous on `[0, ∞)` and `γ t ∈ s` for all `t > 0`, under the name
-`HasDerivWithinAt.mem_posTangentConeAt`. -/
-theorem mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually {γ : ℝ → E} {x y : E}
-    {s : Set E} (hγ : HasDerivWithinAt γ y (Ici 0) 0) (h0 : γ 0 = x)
-    (hs : ∀ᶠ t in 𝓝[>] 0, γ t ∈ s) : y ∈ posTangentConeAt s x := by
-  have hγ' : HasDerivWithinAt γ y (Ioi 0) 0 := hγ.mono Ioi_subset_Ici_self
-  refine mem_tangentConeAt_of_seq (𝓝[>] (0 : ℝ)) (fun t ↦ t⁻¹.toNNReal) (fun t ↦ γ t - x)
-    ?_ ?_ ?_
-  · have := hγ'.continuousWithinAt.tendsto
-    rw [h0] at this
-    simpa using this.sub_const x
-  · filter_upwards [hs] with t ht
-    simpa using ht
-  · rw [hasDerivWithinAt_iff_tendsto_slope, Ici_sdiff_left] at hγ
-    refine hγ.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 ht.le)]
-    simp [slope, h0]
 
 /-- **The tangent cone of [NW, Definition 12.2][NW]**: at a point `x ∈ s`, `d` lies in Mathlib's
 positive tangent cone iff there are points `z k ∈ s` (for large `k`) with `z k → x` and scalars
@@ -283,7 +262,7 @@ theorem posTangentConeAt_setOf_eq_eq_ker [CompleteSpace E] [FiniteDimensional �
     exact tendsto_nhds_unique hlim h0
   · intro hd
     obtain ⟨γ, hγ0, hγ, hγG⟩ := exists_hasDerivAt_eq_of_hasStrictFDerivAt hG hG' d
-    refine mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually hγ.hasDerivWithinAt hγ0 ?_
+    refine HasDerivAt.mem_posTangentConeAt hγ hγ0 ?_
     filter_upwards [nhdsWithin_le_nhds hγG] with t ht
     have : G' d = 0 := hd
     simp [ht, this]
@@ -666,7 +645,7 @@ theorem MFCQAt.linearizedCone_subset_posTangentConeAt (hM : MFCQAt E c x)
     obtain ⟨γ, hγ0, hγ, hγE⟩ := exists_hasDerivAt_eq_of_linearIndependent hli hcE d
     have hγx : Tendsto γ (𝓝[>] 0) (𝓝 x) :=
       hγ0 ▸ hγ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    refine mem_posTangentConeAt_of_hasDerivWithinAt_of_eventually hγ.hasDerivWithinAt hγ0
+    refine HasDerivAt.mem_posTangentConeAt hγ hγ0
       (eventually_mem_feasibleSet hx hcont hγx ?_ (eventually_all.2 fun i ↦ ?_))
     · filter_upwards [nhdsWithin_le_nhds hγE] with t ht i hi
       rw [ht i hi, hx.1 i hi, hdE i hi, mul_zero, add_zero]

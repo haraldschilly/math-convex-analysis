@@ -90,9 +90,9 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   `(x⋆, λ⋆)` iff the second-order sufficient conditions hold, so for the algorithm with (18.7)
   NW's assumptions are the right ones. `ConvexAnalysis.IsKKTPoint.sqp_quadratic` proves, under
   them, that each step is the unique solution of (18.7): the Hessians are symmetric (Schwarz,
-  `ConvexAnalysis.isSymmetric_of_hasGradientAt`) and the reduced Hessian stays positive definite
-  near `(x⋆, λ⋆)` (`ConvexAnalysis.eventually_forall_inner_pos`, from Finsler's lemma). NW's
-  assumption of a local solution is redundant (`ConvexAnalysis.IsKKTPoint.eventually_lt`).
+  `ConvexAnalysis.isSymmetric_of_hasFDerivAt_gradient`) and the reduced Hessian stays positive
+  definite near `(x⋆, λ⋆)` (`ConvexAnalysis.eventually_forall_inner_pos`, from Finsler's lemma).
+  NW's assumption of a local solution is redundant (`ConvexAnalysis.IsKKTPoint.eventually_lt`).
 * The subproblem (18.7) uses the model `ConvexAnalysis.quadraticModel` of the trust-region
   methods, with symmetric `B`; the converse direction (a local solution of the subproblem solves
   (18.9)) is the KKT theorem for affine constraints,
@@ -675,24 +675,6 @@ theorem fderiv_fderiv_nlpLagrangian_apply_eq
   rw [hev.fderiv_eq, hd.fderiv]
   simp [inner_sub_left, sum_inner, inner_smul_left]
 
-/-- **A Hessian is symmetric** (Schwarz): if `f'` is the gradient of `f` near `x` and has the
-derivative `A` at `x`, then `A` is symmetric. -/
-theorem isSymmetric_of_hasGradientAt (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
-    {A : H →L[ℝ] H} (hA : HasFDerivAt f' A xs) : (A : H →ₗ[ℝ] H).IsSymmetric := by
-  have h1 : ∀ᶠ y in 𝓝 xs, HasFDerivAt f (innerSL ℝ (f' y)) y := by
-    filter_upwards [hfg] with y hy
-    have := hasGradientAt_iff_hasFDerivAt.1 hy
-    convert this using 1
-    ext
-    simp [InnerProductSpace.toDual_apply_apply]
-  have h2 : HasFDerivAt (fun y ↦ innerSL ℝ (f' y))
-      ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp A) xs :=
-    (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).hasFDerivAt.comp xs hA
-  intro v w
-  have := second_derivative_symmetric_of_eventually h1 h2 v w
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply] at this
-  exact this.trans (real_inner_comm v (A w))
-
 end Assumptions
 
 section AssumptionsProper
@@ -851,9 +833,9 @@ theorem IsKKTPoint.sqp_quadratic
     Filter.mem_of_superset (isOpen_ball.mem_nhds hxk) ball_subset_closedBall
   have hxk' : x k ∈ closedBall xs r := ball_subset_closedBall hxk
   have s1 : ∀ v w, ⟪Hf (x k) v, w⟫_ℝ = ⟪v, Hf (x k) w⟫_ℝ :=
-    isSymmetric_of_hasGradientAt (hnb.mono fun y hy ↦ hfg y hy) (hf _ hxk')
+    isSymmetric_of_hasFDerivAt_gradient (hnb.mono fun y hy ↦ hfg y hy) (hf _ hxk')
   have s2 : ∀ i v w, ⟪Hc i (x k) v, w⟫_ℝ = ⟪v, Hc i (x k) w⟫_ℝ := fun i ↦
-    isSymmetric_of_hasGradientAt (hnb.mono fun y hy ↦ hc i y hy) (hc' i _ hxk')
+    isSymmetric_of_hasFDerivAt_gradient (hnb.mono fun y hy ↦ hc i y hy) (hc' i _ hxk')
   have hsym : ((Hf (x k) - ∑ i, lam k i • Hc i (x k) : H →L[ℝ] H) : H →ₗ[ℝ] H).IsSymmetric := by
     intro v w
     simp only [ContinuousLinearMap.coe_coe, sub_apply, sum_apply,

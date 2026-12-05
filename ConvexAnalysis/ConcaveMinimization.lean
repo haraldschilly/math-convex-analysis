@@ -94,10 +94,11 @@ the tools of the simplicial branch and bound method for concave minimization of 
 * Mathlib has no convex envelope, no concave minimization and no branch and bound; no open
   Mathlib pull request covers them (searched for "convex envelope", "concave minimization",
   "extreme point minimum", "Bauer maximum principle", "convex hull function" on 2026-12-03). The
-  open pull request #42647 (polytopes) is related. optlib has no convex envelope (code search on
-  2026-12-03). ReasBook formalizes Rockafellar's convex hull of an `EReal`-valued function on
-  `Fin n → ℝ` (`convexHullFunction`, with the greatest-minorant property and the formula with
-  convex combinations, [R, Section 5][R]); the envelope here is real valued on a set `D` of any
+  pull request #42647, merged after this file was written, defines polytopes (`IsPolytope`) in
+  abstract convex spaces, with no extreme points or minimization yet. optlib has no convex envelope
+  (code search on 2026-12-03). ReasBook formalizes Rockafellar's convex hull of an `EReal`-valued
+  function on `Fin n → ℝ` (`convexHullFunction`, with the greatest-minorant property and the formula
+  with convex combinations, [R, Section 5][R]); the envelope here is real valued on a set `D` of any
   real vector space, so it is proved anew.
 
 ## References

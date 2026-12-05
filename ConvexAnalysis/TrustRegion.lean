@@ -199,22 +199,13 @@ theorem quadraticModel_add (hB : (B : E →ₗ[ℝ] E).IsSymmetric) (p q : E) :
 /-- The gradient of the model `f_k + ⟪g, p⟫ + ⟪B p, p⟫ / 2` is `g + B p` for symmetric `B`. -/
 theorem hasGradientAt_quadraticModel [CompleteSpace E] (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (p : E) : HasGradientAt (quadraticModel c g B) (g + B p) p := by
-  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleO_nhds_zero]
-  have e : (fun h ↦ quadraticModel c g B (p + h) - quadraticModel c g B p -
-      (InnerProductSpace.toDual ℝ E (g + B p)) h) = fun h ↦ ⟪B h, h⟫_ℝ / 2 := by
-    funext h
-    rw [quadraticModel_add hB, InnerProductSpace.toDual_apply_apply]
-    ring
-  rw [e]
-  refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : E ↦ ‖h‖ ^ 2) ?_
-    (Asymptotics.isLittleO_norm_pow_id one_lt_two)
-  refine Asymptotics.IsBigO.of_bound (‖B‖ / 2) (Eventually.of_forall fun h ↦ ?_)
-  rw [norm_div, Real.norm_two, norm_pow, norm_norm, Real.norm_eq_abs]
-  have := abs_real_inner_le_norm (B h) h
-  have := B.le_opNorm h
-  calc |⟪B h, h⟫_ℝ| / 2 ≤ ‖B h‖ * ‖h‖ / 2 := by gcongr
-    _ ≤ ‖B‖ * ‖h‖ * ‖h‖ / 2 := by gcongr
-    _ = ‖B‖ / 2 * ‖h‖ ^ 2 := by ring
+  have h := hasGradientAt_quadratic (b := -g) (f := fun q ↦ quadraticModel c g B q - c) hB
+    (fun z ↦ by simp only [quadraticModel, inner_neg_left]; ring) p
+  rw [hasGradientAt_iff_hasFDerivAt] at h ⊢
+  convert h.add_const c using 1
+  · ext q
+    simp
+  · rw [sub_neg_eq_add, add_comm]
 
 /-- `|⟪B z, z⟫| ≤ β ‖z‖²` for `‖B‖ ≤ β`. -/
 theorem abs_inner_apply_self_le_of_norm_le {β : ℝ} (hB : ‖B‖ ≤ β) (z : E) :
