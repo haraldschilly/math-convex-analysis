@@ -3440,7 +3440,141 @@ monotone operator theory beyond item D (local boundedness, parallel sums, Spinga
   with M17-F); the module docstrings already cited them correctly (`BestApproximation.lean`: Dykstra for two sets
   [BC, Theorem 30.7], von Neumann for two subspaces [BC, Corollary 5.30]).
 
-## Coverage of the reference texts, and directions after M17
+## Plan after M17
+
+The author's decision (2026-12-05): all of the following, in this order. Steps 1–4 come before M18; the milestones
+after M19 take up the directions of the coverage section, one milestone each, optimization first. Each milestone is
+written out in packages (as M18 and M19 below) when the one before it is done; the order of M20–M30 is a proposal.
+
+1. **Docking pass after M17** (`.claude/skills/mathlib-sync/SKILL.md`): update Mathlib, replace our lemmas and
+   proofs by Mathlib's, and remove duplication among the 23 packages of M17 and with the older files (interval
+   matrices and the interval files of M11, the LP/QP/NLP files, relative interiors and the sum rules). Together with
+   it, the **unused-hypothesis scan**: run Batteries' `unusedArguments` linter over `ConvexAnalysis`; for each hit,
+   drop the hypothesis (the theorem gets stronger) or record why it stays (a uniform API, a hypothesis needed only
+   for the statement to make sense). A dropped hypothesis that the source assumes goes into `FINDINGS.md` under
+   weaker hypotheses. The linter finds only hypotheses the proof never mentions; a second, optional pass removes the
+   hypotheses of the main theorems one at a time and recompiles. Review of the docking diff by Claude and Gemini.
+2. **Write out M18 and M19** (the sections below) as package briefs: each package checked against the library after
+   the docking (much of the ground exists: `TrustRegion.lean`, `CubicNewton.lean`, `DampedNewton.lean`,
+   `NonlinearEquations.lean` with inexact Newton for equations, `BranchAndBound.lean`, `IntervalBranchAndBound.lean`,
+   `HansenSengupta.lean`, `OuterApproximation.lean`, `ConcavityCuts.lean`), against Mathlib and open Mathlib PRs,
+   optlib and ReasBook, and every theorem number against the book.
+3. **The collected corrections note** (`notes/`, on a branch; the item under Paper): for each item a thorough search
+   first (errata, earlier editions, the original papers, later uses), then the Lean counterexample, how the
+   formalization found it, and the corrected statement, sharp where we have it (Neumaier, Lemma 4.5.6 (ii): iff the
+   diagonal of `Σ(A̲)` is nonnegative; BC, Proposition 6.19 (iv): iff `span (D - D)` is closed). Reviewed by two model
+   families; published only after the author's decision.
+4. **Paper v1.3** after the docking: statistics; the M17 topics (LP, QP and NLP, global optimization, interval
+   matrices, generalized interiors and the `sri` qualification); the findings of M17; the value-function proof of the
+   `sri` theorems; a section on what the formalization shows about the literature (errors sit in "obvious" steps,
+   sharp forms come cheaply once a counterexample exists, results under weaker hypotheses, the unused-hypothesis
+   scan); the docking. Reviewed by Claude and Gemini; tag `paper-v1.3`, a new aiXiv version.
+5. **The parts left out in M17** are placed below: [NW, Theorem 4.9] opens M18 (with the local results of items L
+   and P); Neumaier's Sections 4.3, 4.4 and the end of 4.5 go with interval branch and bound (M18-F); the polyhedral
+   cases of [BC, Theorems 15.27, 16.47], `qri` and the finite-dimensional theorems without lower semicontinuity go to
+   M20; the survey's packages not selected for M17 go to M19 (Nesterov's nonsmooth lower bounds), M21 (V-FISTA, the
+   ergodic ADMM rate, Beck's other first-order methods), M23 (monotone operators), M24–M26 ([RW], Clarke's normal
+   cones), M27 (KL rates under a Łojasiewicz exponent) and M29 (Borsuk–Ulam).
+
+Later milestones (proposal; each written out when it is next):
+- M20. Polyhedral theory and relative interiors: faces and Minkowski–Weyl ([R, Sections 18, 19], with Mathlib's
+  partial results), the polyhedral cases of [BC, Theorems 15.27, 16.47] and [BC, Fact 15.25], the finite-dimensional
+  theorems without lower semicontinuity ([R, Theorems 16.4, 23.8], [R, Section 31]), closedness criteria
+  ([R, Section 9]), `qri` (Borwein–Lewis).
+- M21. Bregman distances and Legendre functions ([R, Section 26]) and the rest of Beck: non-Euclidean proximal
+  gradient and V-FISTA (10.7, 10.9), dual-based proximal gradient (Chapter 12), alternating minimization
+  (Chapter 14), spectral functions (Chapter 7), incremental and dual projected subgradient methods (8.3, 8.4), the
+  ergodic ADMM rate (15.4).
+- M22. Saddle functions, minimax theorems and bifunctions ([R, Sections 33–39]).
+- M23. Monotone operators beyond M17-D: local boundedness and Rockafellar–Veselý, Debrunner–Flor, parallel sums and
+  compositions, partial inverses and Spingarn's method, parallel splitting ([BC, Chapters 20, 21, 25, 26, 28]), and
+  the other gaps of the [BC] row (proximal average, Toland–Singer, Pasch–Hausdorff envelopes, subgradient
+  projectors).
+- M24. Set-valued analysis I ([RW, Chapters 4–8]): set convergence, variational geometry, epi-convergence, horizon
+  and regular subderivatives.
+- M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the calculus of limiting
+  subdifferentials, piecewise linear-quadratic functions, graphical convergence, prox-regularity.
+- M26. Clarke's calculus for sets and vector maps: tangent and normal cones, generalized Jacobians, the multiplier
+  rule, calmness and value functions (Clarke, Chapters 2, 6).
+- M27. O-minimal geometry: semialgebraic and tame functions have the KL property, so that M16's KL theorems apply to
+  concrete problems; KL rates under a Łojasiewicz exponent.
+- M28. Interior-point methods in Nesterov's general form beyond M18, conic duality, the excessive gap technique
+  ([Nesterov, Section 6.2]) and [Nesterov, Chapter 7].
+- M29. Degree theory and continuation (Ortega–Rheinboldt, Chapter 6; Granas–Dugundji) with Borsuk–Ulam and Hadamard's
+  theorem; secant and continuation methods (Ortega–Rheinboldt, 7.2–7.5).
+- M30. Verified linear algebra beyond item U: hull computation (Neumaier, Chapter 6), Rump's methods, and the rest of
+  Neumaier (2.4, 3.3, 3.5).
+
+After every milestone or two: a docking pass and a paper update, as in `AGENTS.md`.
+
+## M18. Global optimization and Newton-type methods
+
+The author's choice (2026-12-04): global optimization continued, and Newton-type methods. Package briefs are written
+after the docking pass (plan, step 2); the scope below is preliminary.
+
+Shared ground:
+- [ ] A. rates and Krylov subspaces: a common API for Q- and R-linear, superlinear and quadratic convergence
+  (Ortega–Rheinboldt, Chapter 9) that the existing local theorems can be stated in, and Krylov subspaces with the
+  spectral bounds of conjugate gradients, used by B, J, K and M19. Small; existing statements are restated only
+  where it costs little.
+
+Newton-type methods, local:
+- [ ] B. local superlinear and quadratic convergence of the trust-region Newton method [NW, Theorem 4.9] and the
+  local results it unlocks: the local convergence of Levenberg–Marquardt (left out in item L) and of the
+  trust-region method for nonlinear equations (left out in item P).
+
+Global optimization:
+- [ ] C. Lipschitz optimization: the Piyavskii–Shubert method ([HT, Section XI.1]): the saw-tooth lower envelope,
+  convergence of the values and of the cluster points, finite `ε`-termination, as an instance of
+  `BranchAndBound.lean` where that fits.
+- [ ] D. bilinear problems and McCormick relaxations: the McCormick envelope is the convex and concave envelope of
+  `x y` on a box (Al-Khayyal–Falk), its gap bound, and convergence of spatial branch and bound with it.
+- [ ] E. αBB underestimators (Androulakis–Maranas–Floudas): validity for `α` above the negative part of the
+  Hessian's spectrum on a box, the maximal gap `α ∑ (uᵢ - lᵢ)² / 4`, consistency for branch and bound.
+- [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
+  `IntervalBranchAndBound.lean`: inclusion functions of convergence order `α`, the enclosure of the global minimum
+  converges, and the accepted boxes shrink to the global minimizers; with Neumaier's interval Gauss–Seidel and fixed
+  point forms for linear systems (Sections 4.3, 4.4) and the triangular factors and perturbation results of
+  Section 4.5 (4.5.10–4.5.15), where the interval Newton steps need them.
+- [ ] G. cutting and successive approximation methods for concave minimization ([HT, Chapters V, VI]).
+- [ ] H. conical and rectangular partition methods ([HT, Chapter VII]): conical bisection, normal and exhaustive
+  subdivision, convergence through `BranchAndBound.lean`.
+- [ ] I. decomposition and special problem classes ([HT, Chapters VIII, IX]), as far as the brief finds theorems
+  of reasonable size.
+
+Newton-type methods, large-scale and complexity:
+- [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region
+  ([NW, Section 7.1]), with the forcing sequences of `NonlinearEquations.lean`.
+- [ ] K. limited-memory BFGS ([NW, Section 7.2]): the two-loop recursion computes the L-BFGS matrix, the compact
+  representation, positive definiteness, and R-linear convergence for strongly convex functions (Liu–Nocedal).
+- [ ] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
+  the Hessian along segments, the damped Newton method with its complexity and its region of quadratic convergence.
+- [ ] M. self-concordant barriers and path-following ([Nesterov, Sections 5.2, 5.3]): the barrier parameter, the
+  central path, the complexity `O(√ν log (ν / ε))` of the short-step method, the logarithmic barrier of a polyhedron
+  with `ν = m`.
+- [ ] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
+  `CubicNewton.lean`.
+
+## M19. Constrained globalization, nonsmooth and derivative-free methods
+
+The author's choice (2026-12-04); briefs follow M18.
+
+- [ ] A. merit functions for constrained optimization ([NW, Chapter 15]): exactness of the `ℓ₁` merit function, its
+  directional derivative along the SQP step, the Maratos effect and the second-order correction, a line-search SQP
+  method with global convergence (on top of `SQP.lean`).
+- [ ] B. filter methods ([NW, Chapter 15]): a filter SQP or trust-region filter method with a global convergence
+  theorem from the literature (Fletcher–Leyffer–Toint), chosen in the brief.
+- [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
+- [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
+  ellipsoid method with its complexity ([Nesterov, Section 3.2]).
+- [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
+  Section 3.3]).
+- [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
+  entropic setup on the simplex with the `log n` factor.
+- [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
+  coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
+
+## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
 M17 (survey of 2026-12-03) are in parentheses.
@@ -3460,40 +3594,11 @@ M17 (survey of 2026-12-03) are in parentheses.
 | Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
 
 The author's decision (2026-12-04): the focus stays on optimization (global optimization, methods, Newton-type
-methods). M18 takes (1) global optimization continued: [HT, Chapters V–IX] (cutting plane methods, conical
-subdivision, decomposition), Lipschitz optimization (Piyavskii–Shubert), bilinear problems and McCormick
-relaxations, αBB underestimators, interval branch and bound with a convergence theorem (on top of item U); and
-(2) Newton-type methods: the local superlinear convergence of the trust-region Newton method [NW, Theorem 4.9]
-(which unlocks the local results left out in items L and P), inexact Newton (Dembo–Eisenstat–Steihaug), Steihaug's
-CG and L-BFGS [NW, Chapter 7], self-concordance and the damped Newton method with complexity bounds
-[Nesterov, Chapter 5], accelerated cubic regularization [Nesterov, Section 4.2]. M19 takes (3) globalization of
-constrained methods: merit functions, the Maratos effect, second-order corrections and filter methods
-[NW, Chapter 15], Robinson's active-set identification [NW, Theorem 18.1], [NW, Theorem 17.6]; (4) nonsmooth
-methods: cutting planes, the ellipsoid method, Kelley's and the level method, nonsmooth lower bounds
-[Nesterov, Sections 3.2, 3.3], mirror descent [Beck, Chapter 9]; (5) derivative-free methods: the convergence
-theory of pattern and coordinate search [NW, Chapter 9]. The packages are written out after M17.
-
-M17 takes the parts selected above. Directions after M17, each about the size of a milestone:
-- the packages of the survey not selected for M17 (listed at the end of M17);
-- relative interiors beyond item V: the finite-dimensional theorems without lower semicontinuity ([R, Sections 16,
-  23, 31]), `qri` (Borwein–Lewis), and the polyhedral cases of [BC, Theorems 15.27, 16.47];
-- polyhedral theory beyond items R–T: faces and Minkowski–Weyl ([R, Sections 18, 19]), with Mathlib's partial
-  results;
-- Bregman distances and Legendre functions ([R, Section 26]), the basis of mirror descent and non-Euclidean methods
-  (Beck, Chapter 9);
-- saddle functions, minimax theorems and bifunctions ([R, Sections 33–39]);
-- set-valued and variational analysis: set and epi-convergence, metric regularity, the calculus of limiting
-  subdifferentials, prox-regularity ([RW, Chapters 4–13]);
-- o-minimal geometry, so that semialgebraic and tame functions have the KL property (the hypothesis of M16's KL
-  theorems is then checkable for concrete problems); nothing of this is in Mathlib;
-- self-concordance and interior-point methods in Nesterov's general form (Nesterov, Chapter 5), and conic duality;
-- Clarke's calculus for sets and vector maps: normal cones, generalized Jacobians, the multiplier rule
-  (Clarke, Chapters 2, 6);
-- degree theory and continuation (Ortega–Rheinboldt, Chapter 6; Granas–Dugundji), with Borsuk–Ulam;
-- a common API for convergence rates (Q- and R-factors, `O(1/k)` statements) and ergodic gap functions, which several
-  methods state separately;
-- Krylov subspaces and spectral bounds, shared by conjugate gradients and quasi-Newton analyses;
-- interval matrices and verified linear algebra beyond item U (Neumaier, Chapters 4, 6; Rump).
+methods); M18 and M19 take the topics listed in their sections. The other directions (the survey's packages not
+selected for M17, relative interiors beyond item V, polyhedral theory, Legendre functions, saddle functions,
+set-valued and variational analysis, o-minimal geometry, interior-point methods in general form, Clarke's calculus
+for sets, degree theory, rates and Krylov subspaces, verified linear algebra) are scheduled in the plan after M17
+(M18-A and M20–M30).
 
 ## Paper
 
