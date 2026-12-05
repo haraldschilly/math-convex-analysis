@@ -24,6 +24,8 @@ The infimal convolution and the conjugate formulas that need no duality are in
 * `ConvexAnalysis.fenchelConjugate_comp_neg`: `(f ∘ (-·))* = f* ∘ (-·)`.
 * `ConvexAnalysis.fenchelConjugate_comp_smul`: `(f (c • ·))* = f* (c⁻¹ • ·)` for `c ≠ 0`, and
   `ConvexAnalysis.fenchelConjugate_const_mul_comp_smul`: `(c f (c⁻¹ • ·))* = c f*` for `c > 0`.
+* `ConvexAnalysis.ConvexFun.add_inner`, `ConvexAnalysis.LowerSemicontinuous.add_inner`,
+  `ConvexAnalysis.effectiveDomain_add_inner`: the tilted function `f + ⟪a, ·⟫`.
 * `ConvexAnalysis.supportFunction_apply_add_le`: support functions are subadditive (with
   `ConvexAnalysis.supportFunction_smul`, sublinear), and
   `ConvexAnalysis.supportFunction_add`: `σ_{C + D} = σ_C + σ_D`.
@@ -133,6 +135,28 @@ theorem supportFunction_add (C D : Set H) (u : H) :
 
 end SupportFunction
 
+section Tilt
+
+/-- The tilted function `f + ⟪a, ·⟫` of a convex `f` is convex. -/
+theorem ConvexFun.add_inner (hf : ConvexFun f) (a : H) :
+    ConvexFun fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal) :=
+  hf.add_of_bot_lt_right (by simpa using convexFun_inner_sub a 0) fun _ ↦ EReal.bot_lt_coe _
+
+/-- The tilted function `f + ⟪a, ·⟫` of a lower semicontinuous `f` is lower semicontinuous. -/
+theorem LowerSemicontinuous.add_inner (hf : LowerSemicontinuous f) (a : H) :
+    LowerSemicontinuous fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal) :=
+  LowerSemicontinuous.add_ereal hf
+    (continuous_coe_real_ereal.comp (continuous_const.inner continuous_id)).lowerSemicontinuous
+
+/-- The tilted function `f + ⟪a, ·⟫` has the domain of `f`. -/
+theorem effectiveDomain_add_inner (f : H → EReal) (a : H) :
+    effectiveDomain (fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal)) = effectiveDomain f :=
+  ext fun y ↦ ⟨fun hy ↦ mem_effectiveDomain.2 (lt_top_iff_ne_top.2 fun ha ↦ by
+    simp [mem_effectiveDomain, ha] at hy),
+    fun hy ↦ EReal.add_lt_top (mem_effectiveDomain.1 hy).ne (EReal.coe_ne_top _)⟩
+
+end Tilt
+
 section Duality
 
 /-- The conjugate as the negative of an infimum, `φ* u = -inf_x (⟪-u, x⟫ + φ x)`. -/
@@ -175,8 +199,8 @@ the tilted problem `inf_x f x - ⟪x, u⟫ + g (A x)` attains the primal value, 
 interior
 (`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior`).
 No convexity is needed. -/
-theorem exists_fenchelConjugate_add_comp_eq_add_of_exists_dual (A : H →L[ℝ] K) {x₀ : H}
-    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ effectiveDomain g) {u : H}
+theorem exists_fenchelConjugate_add_comp_eq_add_of_exists_dual (A : H →L[ℝ] K)
+    (hf : (effectiveDomain f).Nonempty) (hg : (effectiveDomain g).Nonempty) {u : H}
     (h : ∃ w : K, -fenchelConjugate (fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)) ((A†) w) -
       fenchelConjugate g (-w) = ⨅ x, (f x + ((⟪-u, x⟫_ℝ : ℝ) : EReal)) + g (A x)) :
     ∃ w, fenchelConjugate (f + g ∘ A) u =
@@ -190,7 +214,8 @@ theorem exists_fenchelConjugate_add_comp_eq_add_of_exists_dual (A : H →L[ℝ] 
       abel
   refine ⟨-w, ?_⟩
   rw [fenchelConjugate_eq_neg_iInf, ← hinf, ← hw,
-    neg_neg_sub (bot_lt_fenchelConjugate hx₀ _).ne' (bot_lt_fenchelConjugate hAx₀ _).ne',
+    neg_neg_sub (bot_lt_fenchelConjugate hf.some_mem _).ne'
+      (bot_lt_fenchelConjugate hg.some_mem _).ne',
     map_neg, sub_neg_eq_add, add_comm u]
 
 /-- **Conjugate of `f + g ∘ A`, with attainment** [BC, Theorem 15.27][BC] under the condition
@@ -206,10 +231,8 @@ theorem exists_fenchelConjugate_add_comp_eq_add (hf : ConvexFun f) (hg : ConvexF
     ∃ w, fenchelConjugate (f + g ∘ A) u =
       fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
   have hAx₀ : A x₀ ∈ effectiveDomain g := hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)
-  have hF : ConvexFun fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal) :=
-    hf.add_of_bot_lt_right (by simpa using convexFun_inner_sub (-u) 0) fun _ ↦ EReal.bot_lt_coe _
-  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A hx₀ hAx₀
-    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hF hg A
+  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A ⟨x₀, hx₀⟩ ⟨_, hAx₀⟩
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf.add_inner (-u)) hg A
       (EReal.add_lt_top hx₀.ne (EReal.coe_ne_top _)) hM)
 
 /-- **Conjugate of `f + g ∘ A`** [BC, Theorem 15.27][BC] under the condition
@@ -227,20 +250,56 @@ theorem fenchelConjugate_add_comp_eq_iInf (hf : ConvexFun f) (hg : ConvexFun g) 
   obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_comp_eq_add hf hg A hx₀ hM u
   exact hw ▸ iInf_le _ w
 
-/-- Under the qualification, `(g ∘ A)* u` is `⊤` or attained by some `w` with `A† w = u`. -/
-private theorem fenchelConjugate_comp_eq_top_or_exists (hg : ConvexFun g) (A : H →L[ℝ] K)
-    {x₀ : H} {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (u : H) :
+/-- If `(g ∘ A)* u = (0 + g ∘ A)* u` is attained in the formula of
+`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add` with `f = 0`, then `(g ∘ A)* u` is `⊤`
+or attained by some `w` with `A† w = u`. -/
+private theorem fenchelConjugate_comp_eq_top_or_exists (A : H →L[ℝ] K)
+    (hdom : (effectiveDomain g).Nonempty) {u : H}
+    (h : ∃ w, fenchelConjugate (0 + g ∘ A) u =
+      fenchelConjugate (0 : H → EReal) (u - (A†) w) + fenchelConjugate g w) :
     fenchelConjugate (g ∘ A) u = ⊤ ∨
       ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u := by
-  have hAx₀ : A x₀ ∈ effectiveDomain g := hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)
-  obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_comp_eq_add (f := 0) convexFun_zero hg A
-    (x₀ := x₀) EReal.zero_lt_top hM u
+  obtain ⟨w, hw⟩ := h
   rw [zero_add, fenchelConjugate_zero] at hw
   by_cases hAw : (A†) w = u
   · exact Or.inr ⟨w, hAw, by rw [hw, hAw, sub_self, convexIndicator_of_mem rfl, zero_add]⟩
   · refine Or.inl ?_
     rw [hw, convexIndicator_of_notMem (by simpa [sub_eq_zero] using Ne.symm hAw),
-      EReal.top_add_of_ne_bot (bot_lt_fenchelConjugate hAx₀ w).ne']
+      EReal.top_add_of_ne_bot (bot_lt_fenchelConjugate hdom.some_mem w).ne']
+
+/-- **From the conjugate of `f + g ∘ A` to the conjugate of `g ∘ A`, with attainment**: if the
+formula of `ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add` holds with attainment for
+`f = 0` at `u ∈ range A†`, then some `w` with `A† w = u` has `g* w = (g ∘ A)* u`. This is the
+step from [BC, Theorem 15.27][BC] to [BC, Corollary 15.28][BC], shared by the continuity form
+(`ConvexAnalysis.exists_fenchelConjugate_comp_eq`) and the form with the strong relative interior
+(`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_zero_mem_strongRelativeInterior`). -/
+theorem exists_fenchelConjugate_comp_eq_of_exists_add (A : H →L[ℝ] K)
+    (hdom : (effectiveDomain g).Nonempty) {u : H} (hu : u ∈ range (A†))
+    (h : ∃ w, fenchelConjugate (0 + g ∘ A) u =
+      fenchelConjugate (0 : H → EReal) (u - (A†) w) + fenchelConjugate g w) :
+    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u := by
+  rcases fenchelConjugate_comp_eq_top_or_exists A hdom h with h | h
+  · obtain ⟨w, rfl⟩ := hu
+    refine ⟨w, rfl, ?_⟩
+    rw [h]
+    exact top_le_iff.1 (h ▸ fenchelConjugate_comp_adjoint_le g A w)
+  · exact h
+
+/-- **From the conjugate of `f + g ∘ A` to the conjugate of `g ∘ A`**: if the formula of
+`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add` holds with attainment for `f = 0` at
+`u`, then `(g ∘ A)* u = ⨅ {g* w | A† w = u}`. -/
+theorem fenchelConjugate_comp_eq_iInf_of_exists_add (A : H →L[ℝ] K)
+    (hdom : (effectiveDomain g).Nonempty) {u : H}
+    (h : ∃ w, fenchelConjugate (0 + g ∘ A) u =
+      fenchelConjugate (0 : H → EReal) (u - (A†) w) + fenchelConjugate g w) :
+    fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w := by
+  refine le_antisymm (le_iInf₂ fun w hw ↦ ?_) ?_
+  · rw [← hw]
+    exact fenchelConjugate_comp_adjoint_le g A w
+  rcases fenchelConjugate_comp_eq_top_or_exists A hdom h with h | ⟨w, hw, h⟩
+  · rw [h]
+    exact le_top
+  · exact (iInf₂_le w hw).trans h.le
 
 /-- **Conjugate of a composition with attainment**: for convex `g` bounded above near a point
 `A x₀` and `u` in the range of `A†`, some `w` with `A† w = u` has `g* w = (g ∘ A)* u`
@@ -249,13 +308,11 @@ private theorem fenchelConjugate_comp_eq_top_or_exists (hg : ConvexFun g) (A : H
 semicontinuous). -/
 theorem exists_fenchelConjugate_comp_eq (hg : ConvexFun g) (A : H →L[ℝ] K)
     {x₀ : H} {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) {u : H} (hu : u ∈ range (A†)) :
-    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u := by
-  rcases fenchelConjugate_comp_eq_top_or_exists hg A hM u with h | h
-  · obtain ⟨w, rfl⟩ := hu
-    refine ⟨w, rfl, ?_⟩
-    rw [h]
-    exact top_le_iff.1 (h ▸ fenchelConjugate_comp_adjoint_le g A w)
-  · exact h
+    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u :=
+  exists_fenchelConjugate_comp_eq_of_exists_add A
+    ⟨_, hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)⟩ hu
+    (exists_fenchelConjugate_add_comp_eq_add (f := 0) convexFun_zero hg A (x₀ := x₀)
+      EReal.zero_lt_top hM u)
 
 /-- **Conjugate of a composition** with a bounded linear map, `(g ∘ A)* u = ⨅ {g* w | A† w = u}`
 ([BC, Corollary 15.28][BC] under the condition `cont g ∩ range A ≠ ∅` of
@@ -264,14 +321,11 @@ theorem exists_fenchelConjugate_comp_eq (hg : ConvexFun g) (A : H →L[ℝ] K)
 (`ConvexAnalysis.exists_fenchelConjugate_comp_eq`), and is `⊤` otherwise. -/
 theorem fenchelConjugate_comp_eq_iInf (hg : ConvexFun g) (A : H →L[ℝ] K)
     {x₀ : H} {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (u : H) :
-    fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w := by
-  refine le_antisymm (le_iInf₂ fun w hw ↦ ?_) ?_
-  · rw [← hw]
-    exact fenchelConjugate_comp_adjoint_le g A w
-  rcases fenchelConjugate_comp_eq_top_or_exists hg A hM u with h | ⟨w, hw, h⟩
-  · rw [h]
-    exact le_top
-  · exact (iInf₂_le w hw).trans h.le
+    fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w :=
+  fenchelConjugate_comp_eq_iInf_of_exists_add A
+    ⟨_, hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)⟩
+    (exists_fenchelConjugate_add_comp_eq_add (f := 0) convexFun_zero hg A (x₀ := x₀)
+      EReal.zero_lt_top hM u)
 
 end LinearMap
 

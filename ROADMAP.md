@@ -731,7 +731,7 @@ added once checked against the book.
   ([BC, Proposition 16.27], `ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous`) and the projection onto a
   closed affine subspace as Mathlib's `EuclideanGeometry.orthogonalProjection`
   (`prox_convexIndicator_affineSubspace`). Not done: [BC, Proposition 23.21 (i)] (see
-  M13); [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`; done in M17-V2). Mathlib search (2026-12-02,
+  M13). [BC, Corollary 16.48 (i), (iv)] (the conditions with `sri` and `ri`) came later, in M17-V2. Mathlib search (2026-12-02,
   `gh search prs` for "lower semicontinuous convex continuous", "convex Baire", "cocoercive", "Moreau envelope",
   "proximal operator", "Douglas-Rachford", "subdifferential sum"): only #41501 (Baillon–Haddad), already tracked
 
@@ -3366,35 +3366,68 @@ Interval methods and qualification conditions:
     `0 ∈ sri (dom g - A (dom f))` [BC, Theorem 15.23] with dual attainment and zero gap
     (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`,
     `iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`)
-    and its core case [BC, Proposition 15.22]; the conjugate of `f + g ∘ A` with attainment and as an infimum
-    [BC, Theorem 15.27 (i)] and of `g ∘ A` [BC, Corollary 15.28 (i)]; Attouch–Brézis `(f + g)* = f* □ g*` with an
-    exact infimal convolution [BC, Theorem 15.3] and its core case [BC, Proposition 15.2]; `f □ g = (f* + g*)*`
-    exact under `0 ∈ sri (dom f* - dom g*)` [BC, Proposition 15.7 (i)]; the sum rule with a linear map
-    [BC, Theorem 16.47 (i)], the sum rules [BC, Corollary 16.48 (i)] and, in finite dimension, (iv)
-    (`ri dom f ∩ ri dom g ≠ ∅`, via V1's Proposition 15.5 (v)), the `m`-fold sum rule [BC, Corollary 16.50 (i)]
-    (condition 16.42 with `⋂_{j<i} dom f_j`), the chain rule [BC, Corollary 16.53 (i)], `sri dom f ⊆ dom ∂f`
-    [BC, Corollary 16.49]; the counterexample of [BC, Remark 15.4 (i)] on `ℝ²` (`f = -√(ξ₁ ξ₂) + ι` of the
-    quadrant, `g = ι_{ξ₁ = 0}`: the conical hull of `dom f - dom g` is closed, `0 ∉ sri`, `(f + g)* 0 = 0` but
-    `(f* □ g*) 0 = ⊤`); a Baire lemma for increasing closed convex sets (a form of [BC, Proposition 6.12 (ii)]) and
-    convexity of marginal functions [BC, Proposition 8.35] (`ConvexFun.iInf_prodMk`). The proof differs from [BC]:
+    and its core case [BC, Proposition 15.22], Fenchel duality [BC, Proposition 15.13] and its cone form
+    [BC, Corollary 15.14]; the conjugate of `f + g ∘ A` with attainment and as an infimum [BC, Theorem 15.27 (i)]
+    and of `g ∘ A`, with attainment for `u ∈ range A†` [BC, Corollary 15.28 (i)]; Attouch–Brézis
+    `(f + g)* = f* □ g*` with an exact infimal convolution [BC, Theorem 15.3] and its core case
+    [BC, Proposition 15.2], both with attainment; `f □ g = (f* + g*)*` and exactness under
+    `0 ∈ sri (dom f* - dom g*)` [BC, Proposition 15.7 (i)]; the sum rule with a linear map
+    [BC, Theorem 16.47 (i)] and the optimality condition `isMinOn_add_comp_iff_of_zero_mem_strongRelativeInterior`,
+    the sum rules [BC, Corollary 16.48 (i)] and, in finite dimension, (iv) (`ri dom f ∩ ri dom g ≠ ∅`, via V1's
+    Proposition 15.5 (v)), the `m`-fold sum rules [BC, Corollary 16.50 (i)] (condition 16.42 with
+    `⋂_{j<i} dom f_j`) and (v) (finite dimension, `⋂ ri dom f_i ≠ ∅`), the chain rule [BC, Corollary 16.53 (i)],
+    `sri dom f ⊆ dom ∂f` [BC, Corollary 16.49]; the counterexample of [BC, Remark 15.4 (i)] on `ℝ²`
+    (`f = -√(ξ₁ ξ₂) + ι` of the quadrant, `g = ι_{ξ₁ = 0}`: the conical hull of `dom f - dom g` is closed,
+    `0 ∉ sri`, `(f + g)* 0 = 0` but `(f* □ g*) 0 = ⊤`) and of Remark 15.4 (iii) on every infinite-dimensional
+    Hilbert space (a discontinuous linear functional `f` and `g = ι_{0}`: `0 ∈ core`, `(f + g)* ≡ 0`,
+    `f* □ g* ≡ ⊤`). No properness is assumed (lower semicontinuity and a finite value exclude `⊥`). Moved and
+    shared: a Baire lemma for increasing closed convex sets (`exists_zero_mem_interior_of_monotone`, extending
+    [BC, Proposition 6.12 (ii)] to increasing sequences) is in `GeneralizedInteriors.lean`, where
+    `Convex.core_eq_interior_of_isClosed` now follows from it; convexity of marginal functions
+    [BC, Proposition 8.35] (`ConvexFun.iInf_prodMk`) is in `InfimalConvolution.lean`, where
+    `ConvexFun.infimalConvolution` now follows from it; the tilt lemmas `ConvexFun.add_inner`,
+    `LowerSemicontinuous.add_inner`, `effectiveDomain_add_inner` are in `ConjugateCalculus.lean`. The proof differs
+    from [BC]:
     the value function `v y = inf_x f x + g (A x + y)` is convex and `⊤` outside `V = cl span (dom g - A (dom f))`,
     Baire's theorem in `V` (closed sets by weak compactness of balls) bounds `v` above near `0` in `V`, and a
     subgradient of `v` at `0` solves the dual; no translation, restriction or Proposition 13.23 is needed, and the
-    core case is not proved first. `ConjugateCalculus.lean`: the step from duality to the conjugate of `f + g ∘ A` is
-    now shared (`exists_fenchelConjugate_add_comp_eq_add_of_exists_dual`). The docstrings say how the families relate:
+    core case is not proved first. `ConjugateCalculus.lean`: the steps from duality to the conjugate of `f + g ∘ A`
+    and from there to `g ∘ A` are now shared (`exists_fenchelConjugate_add_comp_eq_add_of_exists_dual`,
+    `exists_fenchelConjugate_comp_eq_of_exists_add`, `fenchelConjugate_comp_eq_iInf_of_exists_add`). The docstrings
+    say how the families relate:
     the new theorems need lower semicontinuity and have the weaker qualification (Proposition 15.24 (vii) bridges
     them), the continuity forms need none. Left out: the polyhedral cases (ii), (iii) of Theorems 15.27 and 16.47 and
     Fact 15.25 (they need polyhedral theory); the rest of Proposition 15.7 and Corollary 15.8; Corollary 16.50
-    (ii)–(v) ((iv), (v) are covered by `subdifferential_sum` and `subdifferential_sum_of_mem_interior`); Remark 15.4
-    (ii), (iii) (non-closed sums of closed subspaces, discontinuous functionals); the finite-dimensional sum rule
-    without lower semicontinuity [R, Theorem 23.8]; a condition list for Proposition 15.24 beyond V1 (its items are
-    the cases of Proposition 6.19 there). No finding: the statements checked on the page images are correct. Mathlib
+    (ii)–(iv) ((ii), (iii) with closed subspaces; (iv) follows from `subdifferential_sum` with
+    `ConvexFun.continuousAt_of_lowerSemicontinuous`, and in finite dimension is
+    `subdifferential_sum_of_mem_interior`); Remark 15.4 (ii) (closed subspaces with a non-closed sum); the `sri`
+    form of the optimality condition with a normal cone; the finite-dimensional results without lower
+    semicontinuity [R, Theorems 16.4, 23.8] (16.4 shows that Remark 15.4 (iii) needs infinite dimension); a
+    condition list for Proposition 15.24 beyond V1 (its items are the cases of Proposition 6.19 there). No finding:
+    the statements checked on the page images are correct. Mathlib
     (master, 2026-12-05) has no conjugates, infimal convolutions or subdifferentials of extended-valued functions;
     `gh search prs` for Attouch Brezis, Fenchel Rockafellar, subdifferential sum rule, infimal convolution,
     conjugate sum, strong relative interior, Fenchel conjugate found nothing relevant. Witnesses (Remark 15.6): on
     the segment `[0, 1] × {0}` of the Euclidean plane, with empty interiors and `0 ∉ core`, Attouch–Brézis, the sum
-    rules 16.48 (i), (iv), 16.50 (i) with three functions and 16.49 at `(1/2, 0)` for `ι + ⟪a, ·⟫`; the chain rule
-    and Fenchel–Rockafellar duality with the non-surjective `t ↦ (t, 0)`.
+    rules 16.48 (i), (iv), 16.50 (i), (v) with three functions and 16.49 at `(1/2, 0)` for `ι + ⟪a, ·⟫`, 16.48 (i)
+    for the different segments `[0, 1] × {0}` and `[-1/2, 1/2] × {0}` with arbitrary tilts, 15.7 (i) for
+    `ι_segE □ ι_segE`, 15.14 with the (degenerate) cone `ℝ²`; the chain rule and Fenchel–Rockafellar duality with
+    the non-surjective `t ↦ (t, 0)`; Remark 15.4 (iii) on `ℓ²`.
+    Review (Claude, Gemini): no wrong statement and no error in BC; both found the false claim that 16.50 (v) was
+    covered by the continuity forms, the missing attainment form of 15.28 (i) claimed in the docstring and README,
+    the redundant hypotheses `f, g ≠ ⊥` in 15.7 (i) and `⊥ <` in 16.50 (i), the wrong "cover a neighborhood"
+    in the implementation note, "proper" in docstrings where only `⊥ <` is assumed, and the missing 15.7 (i)
+    witness. Fixed: 16.50 (v) proved (`subdifferential_sum_range_of_intrinsicInterior`) with a witness, the
+    left-out list reworded; `exists_fenchelConjugate_comp_eq_of_zero_mem_strongRelativeInterior`, sharing the step
+    with the continuity form; the redundant hypotheses dropped (`subdifferential_sum_eq_empty_of_eq_bot` in
+    `FiniteSum.lean` made public), 15.7 (i) split into the equality and the attainment; the common point in
+    `exists_fenchelConjugate_add_comp_eq_add_of_exists_dual` replaced by nonempty domains; new 15.13, 15.14, the
+    core attainment form and the `sri` optimality condition; Remark 15.4 (iii) formalized; the documentation
+    points (implementation note, "proper", `iInf_prodMk` more general than 8.35, references, the attainment form
+    in the main statements, the chain-rule witness's docstring, the 102-character line, the M14 note); the
+    duplications (Baire lemma, marginal functions, tilt lemmas) removed as described above; witnesses for 15.7 (i)
+    and for distinct domains. Declined: the `sri` form of the normal-cone optimality condition (it needs an `sri`
+    version of `subdifferential_add_convexIndicator`; left out above).
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's

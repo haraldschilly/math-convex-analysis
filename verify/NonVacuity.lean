@@ -425,14 +425,21 @@ the projected Dennis–Moré condition holds and the unprojected one fails: `isI
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
-`subdifferential_add_of_zero_mem_strongRelativeInterior`, `subdifferential_add_of_intrinsicInterior`
-and `subdifferential_sum_range_of_zero_mem_strongRelativeInterior` (three functions),
-`ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior` at the midpoint; with the
+`subdifferential_add_of_zero_mem_strongRelativeInterior` (also for the different segment
+`[-1/2, 1/2] × {0}`), `subdifferential_add_of_intrinsicInterior`,
+`subdifferential_sum_range_of_zero_mem_strongRelativeInterior` and
+`subdifferential_sum_range_of_intrinsicInterior` (three functions),
+`ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior` at the midpoint, the exact
+infimal convolution `ι_segE □ ι_segE`
+(`exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior`), the cone form
+`exists_neg_fenchelConjugate_eq_iInf_of_zero_mem_strongRelativeInterior_sub_cone`; with the
 non-surjective `t ↦ (t, 0)`:
 `subdifferential_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior` and
 `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`; the
 library's `exists_fenchelConjugate_add_ne_infimalConvolution` shows that the `sri` condition cannot
-be weakened to closedness of the cone),
+be weakened to closedness of the cone, and
+`exists_fenchelConjugate_add_ne_infimalConvolution_of_not_finiteDimensional` on `ℓ²` that lower
+semicontinuity cannot be dropped),
 `StochasticGradient` (SGD on `x²` on
 `ℝ` with the noisy gradients `2 x k + ξ (k + 1)` for independent fair signs `ξ k = ±1` on the
 product of fair coins, with their natural filtration, from `x 0 = 1`: unbiasedness through
@@ -11381,24 +11388,35 @@ open scoped InnerProductSpace InnerProduct
 `segE = [0, 1] × {0}` in the Euclidean plane, where `0 ∈ sri (segE - segE)` but the domains have
 empty interior, so that the continuity forms do not apply. -/
 
-/-- The segment `[0, 1] × {0}` in the Euclidean plane. -/
-def segE : Set (EuclideanSpace ℝ (Fin 2)) := {v | 0 ≤ v 0 ∧ v 0 ≤ 1 ∧ v 1 = 0}
+/-- The segment `[l, r] × {0}` in the Euclidean plane. -/
+def axisSeg (l r : ℝ) : Set (EuclideanSpace ℝ (Fin 2)) := {v | l ≤ v 0 ∧ v 0 ≤ r ∧ v 1 = 0}
 
-theorem segE_convex : Convex ℝ segE := fun x hx y hy a b ha hb hab ↦ by
-  simp only [segE, mem_ofPred_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
-  have h1 := mul_nonneg ha hx.1
-  have h2 := mul_nonneg hb hy.1
+theorem axisSeg_convex (l r : ℝ) : Convex ℝ (axisSeg l r) := fun x hx y hy a b ha hb hab ↦ by
+  simp only [axisSeg, mem_ofPred_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
+  have h1 := mul_nonneg ha (sub_nonneg.2 hx.1)
+  have h2 := mul_nonneg hb (sub_nonneg.2 hy.1)
   have h3 := mul_nonneg ha (sub_nonneg.2 hx.2.1)
   have h4 := mul_nonneg hb (sub_nonneg.2 hy.2.1)
-  refine ⟨by linarith, by nlinarith, by rw [hx.2.2, hy.2.2]; ring⟩
+  have e1 : a * x 0 + b * y 0 - l = a * (x 0 - l) + b * (y 0 - l) := by
+    linear_combination l * hab
+  have e2 : r - (a * x 0 + b * y 0) = a * (r - x 0) + b * (r - y 0) := by
+    linear_combination (-r) * hab
+  refine ⟨by linarith, by linarith, by rw [hx.2.2, hy.2.2]; ring⟩
 
-theorem segE_isClosed : IsClosed segE := by
+theorem axisSeg_isClosed (l r : ℝ) : IsClosed (axisSeg l r) := by
   have h : ∀ i : Fin 2, Continuous fun v : EuclideanSpace ℝ (Fin 2) ↦ v i := fun i ↦
     (continuous_apply i).comp (PiLp.continuous_ofLp 2 _)
   exact (isClosed_le continuous_const (h 0)).inter
     ((isClosed_le (h 0) continuous_const).inter (isClosed_eq (h 1) continuous_const))
 
-theorem zero_mem_segE : (0 : EuclideanSpace ℝ (Fin 2)) ∈ segE := by simp [segE]
+/-- The segment `[0, 1] × {0}` in the Euclidean plane. -/
+abbrev segE : Set (EuclideanSpace ℝ (Fin 2)) := axisSeg 0 1
+
+theorem segE_convex : Convex ℝ segE := axisSeg_convex 0 1
+
+theorem segE_isClosed : IsClosed segE := axisSeg_isClosed 0 1
+
+theorem zero_mem_segE : (0 : EuclideanSpace ℝ (Fin 2)) ∈ segE := by simp [axisSeg]
 
 /-- In finite dimension, `0 ∈ sri (C - C)` for every nonempty convex `C`
 ([BC, Proposition 6.19 (iv)] corrected). -/
@@ -11421,25 +11439,36 @@ theorem interior_segE : interior segE = ∅ :=
   eq_empty_of_subset_empty fun p hp ↦
     notMem_core_of_subset_axisE (fun q (hq : q ∈ segE) ↦ hq.2.2) p (interior_subset_core hp)
 
+/-- The tilted indicator `ι_[l, r] × {0} + ⟪a, ·⟫`. -/
+noncomputable def tiltSeg (l r : ℝ) (a : EuclideanSpace ℝ (Fin 2)) :
+    EuclideanSpace ℝ (Fin 2) → EReal :=
+  fun v ↦ convexIndicator (axisSeg l r) v + ((⟪a, v⟫_ℝ : ℝ) : EReal)
+
+theorem convexFun_tiltSeg (l r : ℝ) (a : EuclideanSpace ℝ (Fin 2)) : ConvexFun (tiltSeg l r a) :=
+  (convexFun_convexIndicator_iff.2 (axisSeg_convex l r)).add_inner a
+
+theorem lowerSemicontinuous_tiltSeg (l r : ℝ) (a : EuclideanSpace ℝ (Fin 2)) :
+    LowerSemicontinuous (tiltSeg l r a) :=
+  LowerSemicontinuous.add_inner (lowerSemicontinuous_convexIndicator_iff.2 (axisSeg_isClosed l r)) a
+
+theorem effectiveDomain_tiltSeg (l r : ℝ) (a : EuclideanSpace ℝ (Fin 2)) :
+    effectiveDomain (tiltSeg l r a) = axisSeg l r :=
+  (effectiveDomain_add_inner _ a).trans (effectiveDomain_convexIndicator _)
+
 /-- The tilted indicator `ι_segE + ⟪a, ·⟫`. -/
-noncomputable def tiltSegE (a : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) → EReal :=
-  fun v ↦ convexIndicator segE v + ((⟪a, v⟫_ℝ : ℝ) : EReal)
+noncomputable abbrev tiltSegE (a : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) → EReal :=
+  tiltSeg 0 1 a
 
 theorem convexFun_tiltSegE (a : EuclideanSpace ℝ (Fin 2)) : ConvexFun (tiltSegE a) :=
-  (convexFun_convexIndicator_iff.2 segE_convex).add_of_bot_lt_right
-    (by simpa using convexFun_inner_sub a 0) fun _ ↦ EReal.bot_lt_coe _
+  convexFun_tiltSeg 0 1 a
 
 theorem lowerSemicontinuous_tiltSegE (a : EuclideanSpace ℝ (Fin 2)) :
     LowerSemicontinuous (tiltSegE a) :=
-  LowerSemicontinuous.add_ereal (lowerSemicontinuous_convexIndicator_iff.2 segE_isClosed)
-    (continuous_coe_real_ereal.comp (continuous_const.inner continuous_id)).lowerSemicontinuous
+  lowerSemicontinuous_tiltSeg 0 1 a
 
 theorem effectiveDomain_tiltSegE (a : EuclideanSpace ℝ (Fin 2)) :
-    effectiveDomain (tiltSegE a) = segE := by
-  ext v
-  by_cases hv : v ∈ segE
-  · simp [tiltSegE, mem_effectiveDomain, hv]
-  · simp [tiltSegE, mem_effectiveDomain, hv]
+    effectiveDomain (tiltSegE a) = segE :=
+  effectiveDomain_tiltSeg 0 1 a
 
 /-- **Attouch–Brézis** [BC, Theorem 15.3] in the situation of [BC, Remark 15.6]: for
 `f = ι_segE + ⟪a, ·⟫` and `g = ι_segE`, `0 ∈ sri (dom f - dom g)` but `0 ∉ core (dom f - dom g)`,
@@ -11478,8 +11507,7 @@ example (a : ℕ → EuclideanSpace ℝ (Fin 2)) (x : EuclideanSpace ℝ (Fin 2)
       ∑ i ∈ Finset.range 3, subdifferential (tiltSegE (a i)) x := by
   refine subdifferential_sum_range_of_zero_mem_strongRelativeInterior
     (fun i _ ↦ convexFun_tiltSegE (a i)) (fun i _ ↦ lowerSemicontinuous_tiltSegE (a i))
-    (fun i _ v ↦ EReal.bot_lt_add_iff.2 ⟨bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ v),
-      EReal.bot_lt_coe _⟩) (fun i hi hi1 ↦ ?_) x
+    (fun i hi hi1 ↦ ?_) x
   have e : (⋂ j < i, effectiveDomain (tiltSegE (a j))) = segE := by
     simp only [effectiveDomain_tiltSegE]
     ext v
@@ -11493,7 +11521,7 @@ criterion, [R, Theorem 6.4]). -/
 theorem half_mem_intrinsicInterior_segE :
     (EuclideanSpace.single 0 (1 / 2) : EuclideanSpace ℝ (Fin 2)) ∈ intrinsicInterior ℝ segE := by
   rw [Convex.mem_intrinsicInterior_iff segE_convex]
-  refine ⟨by simp [segE]; norm_num, fun x ⟨hx0, hx1, hx2⟩ ↦ ⟨1 / 2, by norm_num, ?_⟩⟩
+  refine ⟨by simp [axisSeg]; norm_num, fun x ⟨hx0, hx1, hx2⟩ ↦ ⟨1 / 2, by norm_num, ?_⟩⟩
   refine ⟨?_, ?_, ?_⟩ <;> simp [hx2] <;> linarith
 
 /-- [BC, Corollary 16.49]: `ι_segE + ⟪a, ·⟫` has a subgradient at `(1/2, 0) ∈ sri (dom f)`, a
@@ -11514,6 +11542,51 @@ example (a x : EuclideanSpace ℝ (Fin 2)) :
       EReal.bot_lt_coe _⟩
   · rw [effectiveDomain_tiltSegE, effectiveDomain_tiltSegE]
     exact ⟨_, hm, hm⟩
+
+/-- **Sum rule for three functions in finite dimension** [BC, Corollary 16.50 (v)] with
+`f i = ι_segE + ⟪a i, ·⟫`: `(1/2, 0)` lies in the relative interior of every domain, which have
+empty interior, so `subdifferential_sum_of_mem_interior` does not apply. -/
+example (a : ℕ → EuclideanSpace ℝ (Fin 2)) (x : EuclideanSpace ℝ (Fin 2)) :
+    subdifferential (∑ i ∈ Finset.range 3, tiltSegE (a i)) x =
+      ∑ i ∈ Finset.range 3, subdifferential (tiltSegE (a i)) x :=
+  subdifferential_sum_range_of_intrinsicInterior (fun i _ ↦ convexFun_tiltSegE (a i))
+    (fun i _ ↦ lowerSemicontinuous_tiltSegE (a i))
+    ⟨_, mem_iInter₂.2 fun i _ ↦ by
+      rw [effectiveDomain_tiltSegE]
+      exact half_mem_intrinsicInterior_segE⟩ x
+
+/-- The support function of `segE`, the conjugate of `ι_segE`, is finite everywhere. -/
+theorem fenchelConjugate_convexIndicator_segE_lt_top (u : EuclideanSpace ℝ (Fin 2)) :
+    fenchelConjugate (convexIndicator segE) u < ⊤ := by
+  rw [fenchelConjugate_convexIndicator]
+  refine lt_of_le_of_lt (b := ((|u 0| : ℝ) : EReal)) (iSup₂_le fun x hx ↦ ?_) (EReal.coe_lt_top _)
+  rw [EReal.coe_le_coe_iff]
+  obtain ⟨hx0, hx1, hx2⟩ := hx
+  have key : x 0 * u 0 ≤ |u 0| := by
+    rcases abs_cases (u 0) with ⟨h, _⟩ | ⟨h, _⟩ <;> nlinarith
+  simp [PiLp.inner_apply, Fin.sum_univ_two, hx2]
+  linarith
+
+/-- **Exact infimal convolution** [BC, Proposition 15.7 (i)] for `f = g = ι_segE`, whose
+conjugate, the support function of `segE`, is finite everywhere. -/
+example (u : EuclideanSpace ℝ (Fin 2)) :
+    infimalConvolution (convexIndicator segE) (convexIndicator segE) =
+        fenchelConjugate (fenchelConjugate (convexIndicator segE) +
+          fenchelConjugate (convexIndicator segE)) ∧
+      ∃ w, infimalConvolution (convexIndicator segE) (convexIndicator segE) u =
+        convexIndicator segE w + convexIndicator segE (u - w) := by
+  have hdom : effectiveDomain (fenchelConjugate (convexIndicator segE)) = univ :=
+    eq_univ_of_forall fenchelConjugate_convexIndicator_segE_lt_top
+  have h : (0 : EuclideanSpace ℝ (Fin 2)) ∈ strongRelativeInterior
+      (effectiveDomain (fenchelConjugate (convexIndicator segE)) -
+        effectiveDomain (fenchelConjugate (convexIndicator segE))) := by
+    rw [hdom]
+    exact zero_mem_strongRelativeInterior_of_mem_core
+      (zero_mem_core_iff.2 fun z ↦ ⟨1, one_pos, z, mem_univ _, 0, mem_univ _, by simp⟩)
+  have hc := convexFun_convexIndicator_iff.2 segE_convex
+  have hl := lowerSemicontinuous_convexIndicator_iff.2 segE_isClosed
+  exact ⟨infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior hc hc hl hl
+    h, exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior hc hc hl hl h u⟩
 
 /-- The embedding `t ↦ (t, 0)` of `ℝ` into the plane, which is not surjective. -/
 noncomputable def axisMap : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
@@ -11539,8 +11612,8 @@ theorem zero_mem_strongRelativeInterior_segE_sub_range :
     exact ⟨0, zero_mem_segE, axisMap (-s), mem_range_self _, by simp⟩
 
 /-- **Chain rule** [BC, Corollary 16.53 (i)] with the non-surjective `axisMap`: for
-`g = ι_segE + ⟪a, ·⟫`, `0 ∈ sri (dom g - range axisMap)`, while `g` is continuous at no point of
-`range axisMap`, so the continuity form does not apply. -/
+`g = ι_segE + ⟪a, ·⟫`, `0 ∈ sri (dom g - range axisMap)`, while `g` is bounded above near no
+point of `dom g ∩ range axisMap`, so the continuity form does not apply. -/
 example (a : EuclideanSpace ℝ (Fin 2)) (x : ℝ) :
     ¬ Function.Surjective axisMap ∧
       subdifferential (tiltSegE a ∘ axisMap) x =
@@ -11563,6 +11636,64 @@ example (a : EuclideanSpace ℝ (Fin 2)) :
     ext; simp [mem_effectiveDomain]
   rw [effectiveDomain_tiltSegE, this, image_univ]
   exact zero_mem_strongRelativeInterior_segE_sub_range
+
+theorem zero_mem_strongRelativeInterior_segE_sub_axisSeg :
+    (0 : EuclideanSpace ℝ (Fin 2)) ∈ strongRelativeInterior (segE - axisSeg (-1 / 2) (1 / 2)) := by
+  refine zero_mem_strongRelativeInterior_iff_exists_submodule.2
+    ⟨LinearMap.range (axisMap : ℝ →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)),
+      Submodule.isClosed_of_finiteDimensional _, ?_, fun z hz ↦ ?_⟩
+  · rintro _ ⟨x, hx, y, hy, rfl⟩
+    refine ⟨x 0 - y 0, ?_⟩
+    ext i; fin_cases i <;> simp [axisMap_apply, hx.2.2, hy.2.2]
+  · obtain ⟨s, rfl⟩ := hz
+    set t := (2 * |s| + 2)⁻¹
+    have ht : 0 < t := by positivity
+    have hts : |t * s| ≤ 1 / 2 := by
+      rw [abs_mul, abs_of_pos ht, ← div_eq_inv_mul, div_le_iff₀ (by positivity)]
+      linarith [abs_nonneg s]
+    obtain ⟨h1, h2⟩ := abs_le.1 hts
+    refine ⟨t, ht, 0, zero_mem_segE, axisMap (-(t * s)), ?_, ?_⟩
+    · simp only [axisSeg, axisMap_apply, mem_ofPred_eq]
+      norm_num
+      constructor <;> linarith
+    · show (0 : EuclideanSpace ℝ (Fin 2)) - axisMap (-(t * s)) = t • axisMap s
+      rw [zero_sub, map_neg, neg_neg, ← smul_eq_mul, map_smul]
+
+/-- **Sum rule** [BC, Corollary 16.48 (i)] for tilted indicators of the different segments
+`[0, 1] × {0}` and `[-1/2, 1/2] × {0}`, with arbitrary tilts. -/
+example (a b x : EuclideanSpace ℝ (Fin 2)) :
+    subdifferential (tiltSegE a + tiltSeg (-1 / 2) (1 / 2) b) x =
+      subdifferential (tiltSegE a) x + subdifferential (tiltSeg (-1 / 2) (1 / 2) b) x := by
+  refine subdifferential_add_of_zero_mem_strongRelativeInterior (convexFun_tiltSegE a)
+    (convexFun_tiltSeg _ _ b) (lowerSemicontinuous_tiltSegE a) (lowerSemicontinuous_tiltSeg _ _ b)
+    ?_ x
+  rw [effectiveDomain_tiltSegE, effectiveDomain_tiltSeg]
+  exact zero_mem_strongRelativeInterior_segE_sub_axisSeg
+
+/-- **Duality for minimization over a cone** [BC, Corollary 15.14] for `ι_segE + ⟪a, ·⟫` and the
+cone `K = ℝ²` (degenerate: `K⊕ = {0}`). -/
+example (a : EuclideanSpace ℝ (Fin 2)) :
+    ∃ w, -w ∈ polarCone ((⊤ : PointedCone ℝ (EuclideanSpace ℝ (Fin 2))) : Set _) ∧
+      -fenchelConjugate (tiltSegE a) w =
+        ⨅ x ∈ ((⊤ : PointedCone ℝ (EuclideanSpace ℝ (Fin 2))) : Set _), tiltSegE a x := by
+  refine exists_neg_fenchelConjugate_eq_iInf_of_zero_mem_strongRelativeInterior_sub_cone
+    (convexFun_tiltSegE a) (lowerSemicontinuous_tiltSegE a) ⊤ (by simp) ?_
+  refine zero_mem_strongRelativeInterior_of_mem_core (zero_mem_core_iff.2 fun z ↦
+    ⟨1, one_pos, 0, ?_, -z, by simp, by simp⟩)
+  rw [effectiveDomain_tiltSegE]
+  exact zero_mem_segE
+
+/-- [BC, Remark 15.4 (iii)] on `ℓ²`: without lower semicontinuity the Attouch–Brézis theorem
+fails even under the core condition. -/
+example : ∃ f g : lp (fun _ : ℕ ↦ ℝ) 2 → EReal, ConvexFun f ∧ ConvexFun g ∧
+      ¬ LowerSemicontinuous f ∧ LowerSemicontinuous g ∧ IsProper f ∧ IsProper g ∧
+      (0 : lp (fun _ : ℕ ↦ ℝ) 2) ∈ core (effectiveDomain f - effectiveDomain g) ∧
+      fenchelConjugate (f + g) = 0 ∧
+      infimalConvolution (fenchelConjugate f) (fenchelConjugate g) = fun _ ↦ ⊤ := by
+  refine exists_fenchelConjugate_add_ne_infimalConvolution_of_not_finiteDimensional fun _ ↦ ?_
+  have ho := (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
+  have := ho.linearIndependent.finite_of_isNoetherian
+  exact not_finite ℕ
 
 end SriQualification
 

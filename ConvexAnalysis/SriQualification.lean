@@ -10,6 +10,7 @@ public import ConvexAnalysis.GeneralizedInteriors
 public import ConvexAnalysis.WeakConvergence
 public import ConvexAnalysis.FenchelMoreau
 public import ConvexAnalysis.FiniteSum
+public import ConvexAnalysis.Polar
 
 /-!
 # The `sri` qualification: Attouch–Brézis and Fenchel–Rockafellar in general form
@@ -26,39 +27,53 @@ above near a point of `A (dom f)`", which needs no lower semicontinuity.
 ## Main statements
 
 * **Strong Fenchel–Rockafellar duality** [BC, Theorem 15.23][BC]:
-  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`
+  `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`
   says that for convex lower semicontinuous `f : H → EReal`, `g : K → EReal` and a bounded
   linear map `A` with `0 ∈ sri (dom g - A (dom f))`, some `w` has
   `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`; the core case [BC, Proposition 15.22][BC] is
-  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_core`.
+  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_core`, Fenchel
+  duality (`A = id`, [BC, Proposition 15.13][BC]) is
+  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_of_zero_mem_strongRelativeInterior`,
+  and duality for the minimization over a closed convex cone [BC, Corollary 15.14][BC] is
+  `exists_neg_fenchelConjugate_eq_iInf_of_zero_mem_strongRelativeInterior_sub_cone`.
 * `ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior`:
   the **conjugate of `f + g ∘ A`** with attainment, `(f + g ∘ A)* u = f* (u - A† w) + g* w`
-  [BC, Theorem 15.27 (i)][BC], and the conjugate of a composition [BC, Corollary 15.28 (i)][BC]
-  (`ConvexAnalysis.fenchelConjugate_comp_eq_iInf_of_zero_mem_strongRelativeInterior`).
+  [BC, Theorem 15.27 (i)][BC], and the conjugate of a composition with attainment
+  [BC, Corollary 15.28 (i)][BC]
+  (`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_zero_mem_strongRelativeInterior`,
+  `ConvexAnalysis.fenchelConjugate_comp_eq_iInf_of_zero_mem_strongRelativeInterior`).
 * `ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`:
-  the **Attouch–Brézis theorem** [BC, Theorem 15.3][BC], `(f + g)* = f* □ g*` with an exact
-  infimal convolution under `0 ∈ sri (dom f - dom g)`; the core case [BC, Proposition 15.2][BC]
-  is `ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core`.
-* `ConvexAnalysis.exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior`: the
-  infimal convolution `f □ g` is exact and equal to `(f* + g*)*` if
-  `0 ∈ sri (dom f* - dom g*)` [BC, Proposition 15.7 (i)][BC].
+  the **Attouch–Brézis theorem** [BC, Theorem 15.3][BC], `(f + g)* = f* □ g*` under
+  `0 ∈ sri (dom f - dom g)`, with an exact infimal convolution
+  (`ConvexAnalysis.exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior`); the
+  core case [BC, Proposition 15.2][BC] is
+  `ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core` (with attainment
+  `ConvexAnalysis.exists_fenchelConjugate_add_eq_add_of_zero_mem_core`).
+* `ConvexAnalysis.infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior`:
+  `f □ g = (f* + g*)*` if `0 ∈ sri (dom f* - dom g*)`, and the infimal convolution is exact
+  (`ConvexAnalysis.exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior`)
+  [BC, Proposition 15.7 (i)][BC].
 * `ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior`:
   the **sum rule with a linear map** `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))`
   [BC, Theorem 16.47 (i)][BC]; the chain rule [BC, Corollary 16.53 (i)][BC]
-  (`ConvexAnalysis.subdifferential_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior`).
+  (`ConvexAnalysis.subdifferential_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior`)
+  and the optimality condition
+  `ConvexAnalysis.isMinOn_add_comp_iff_of_zero_mem_strongRelativeInterior`.
 * `ConvexAnalysis.subdifferential_add_of_zero_mem_strongRelativeInterior`: the **sum rule**
   `∂(f + g) = ∂f + ∂g` under `0 ∈ sri (dom f - dom g)` [BC, Corollary 16.48 (i)][BC], and in
   finite dimension under `ri dom f ∩ ri dom g ≠ ∅` [BC, Corollary 16.48 (iv)][BC]
   (`ConvexAnalysis.subdifferential_add_of_intrinsicInterior`); for `m` functions
-  [BC, Corollary 16.50 (i)][BC]
-  (`ConvexAnalysis.subdifferential_sum_range_of_zero_mem_strongRelativeInterior`).
+  [BC, Corollary 16.50 (i), (v)][BC]
+  (`ConvexAnalysis.subdifferential_sum_range_of_zero_mem_strongRelativeInterior`,
+  `ConvexAnalysis.subdifferential_sum_range_of_intrinsicInterior`).
 * `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior`:
-  `sri (dom f) ⊆ dom ∂f` for proper convex lower semicontinuous `f` [BC, Corollary 16.49][BC].
-* `ConvexAnalysis.exists_fenchelConjugate_add_ne_infimalConvolution`: the `sri` condition of the
-  Attouch–Brézis theorem cannot be weakened to a closed conical hull [BC, Remark 15.4 (i)][BC].
-* `ConvexAnalysis.exists_zero_mem_interior_of_monotone`: a Baire lemma for increasing closed
-  convex sets, and `ConvexAnalysis.ConvexFun.iInf_prodMk`: marginal functions of convex functions
-  are convex [BC, Proposition 8.35][BC].
+  `sri (dom f) ⊆ dom ∂f` for convex lower semicontinuous `f` that never takes the value `⊥`
+  [BC, Corollary 16.49][BC].
+* The qualification is tight: it cannot be weakened to a closed conical hull of
+  `dom f - dom g` (`ConvexAnalysis.exists_fenchelConjugate_add_ne_infimalConvolution`,
+  [BC, Remark 15.4 (i)][BC]), and lower semicontinuity cannot be dropped, even under the core
+  condition (`exists_fenchelConjugate_add_ne_infimalConvolution_of_not_finiteDimensional`,
+  [BC, Remark 15.4 (iii)][BC]).
 
 ## Implementation notes
 
@@ -67,19 +82,22 @@ theorem first (Proposition 15.2, by the uniform boundedness principle, weak comp
 Fenchel–Moreau theorem), derives the core case of Fenchel–Rockafellar duality from it
 (Proposition 15.22), and then restricts `f` and `g` to closed subspaces after a translation
 (Theorems 15.3 and 15.23). Here the value function `v y = inf_x f x + g (A x + y)` carries the
-argument: it is convex, its domain is `D = dom g - A (dom f)`, and it is `⊤` outside the closed
-subspace `V = cl span D`. The qualification says that `0` lies in the core of `D` within `V`
-(`ConvexAnalysis.zero_mem_strongRelativeInterior_iff_zero_mem_core`), so the closed convex sets
-`{y ∈ V | ∃ x, ‖x‖ ≤ n, f x ≤ n, g (A x + y) ≤ n}` (closed by weak compactness of balls and weak
-lower semicontinuity of `f` and `g`) cover a neighborhood of `0` in `V`, and by Baire's theorem
-one of them is a neighborhood of `0` in `V`: `v` is bounded above near `0` in the Hilbert space
-`V`. A subgradient `w ∈ V` of `v` at `0`
-(`ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`) solves the dual problem.
-No translation, no restriction of `f` or `g` and no conjugate of a restriction
+argument: it is convex (`ConvexAnalysis.ConvexFun.iInf_prodMk`, [BC, Proposition 8.35][BC]), its
+domain is `D = dom g - A (dom f)`, and it is `⊤` outside the closed subspace `V = cl span D`.
+The qualification says that `0` lies in the core of `D` within `V`
+(`ConvexAnalysis.zero_mem_strongRelativeInterior_iff_zero_mem_core`), so the increasing closed
+convex sets `{y ∈ V | ∃ x, ‖x‖ ≤ n, f x ≤ n, g (A x + y) ≤ n}` (closed by weak compactness of
+balls and weak lower semicontinuity of `f` and `g`), whose union is `D`, absorb every vector of
+`V`. By Baire's theorem (`ConvexAnalysis.exists_zero_mem_interior_of_monotone`, which extends
+[BC, Proposition 6.12 (ii)][BC] to increasing sequences) one of them is a neighborhood of `0` in
+`V`: `v` is bounded above near `0` in the Hilbert space `V`. A subgradient `w ∈ V` of `v` at
+`0` (`ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_eventually_le`) solves the dual
+problem. No translation, no restriction of `f` or `g` and no conjugate of a restriction
 ([BC, Proposition 13.23][BC]) is needed. The conjugate of `f + g ∘ A` follows by
 tilting `f` (`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_exists_dual`, shared with
-the continuity form), and the sum rule from strong duality for the tilted problem with the
-primal–dual optimality conditions
+the continuity form, as is the step to `g ∘ A`,
+`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_exists_add`), and the sum rule from strong
+duality for the tilted problem with the primal–dual optimality conditions
 (`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq`), as [BC] derives
 Theorem 16.47 from Theorem 15.27 and Proposition 16.42.
 
@@ -98,12 +116,18 @@ than `⊥`, `f` and `g` never take the value `⊥`
 
 Left out: the polyhedral cases (ii), (iii) of [BC, Theorems 15.27, 16.47][BC] and
 [BC, Fact 15.25][BC] (they rest on [R]'s polyhedral theory); the rest of [BC, Proposition 15.7][BC]
-and [BC, Corollary 15.8][BC]; [BC, Corollary 16.50 (ii)–(v)][BC] (the cases (iv), (v) through
-continuity and interior points are `ConvexAnalysis.subdifferential_sum`,
-`ConvexAnalysis.subdifferential_sum_of_mem_interior`); [BC, Remark 15.4 (ii), (iii)][BC] (they
-need non-closed sums of closed subspaces and a discontinuous linear functional on an
-infinite-dimensional space). [R, Theorem 23.8][R] proves the finite-dimensional sum rule without
-lower semicontinuity; here lower semicontinuity is assumed as in [BC].
+and [BC, Corollary 15.8][BC]; [BC, Corollary 16.50 (ii)–(iv)][BC] ((ii), (iii) through closed
+subspaces; (iv), `dom f_m ∩ ⋂_{i<m} int dom f_i ≠ ∅`, follows from
+`ConvexAnalysis.subdifferential_sum` with the continuity of lower semicontinuous convex functions
+on the interior of their domain, `ConvexAnalysis.ConvexFun.continuousAt_of_lowerSemicontinuous`,
+and in finite dimension is `ConvexAnalysis.subdifferential_sum_of_mem_interior`);
+[BC, Remark 15.4 (ii)][BC] (it needs closed subspaces with a non-closed sum); the `sri` form of
+the optimality condition with a normal cone
+(`ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`). [R, Theorem 23.8][R]
+proves the finite-dimensional sum rule without lower semicontinuity, and [R, Theorem 16.4][R] the
+Attouch–Brézis theorem in `ℝⁿ` for `m` proper convex functions whose domains have a common
+relative interior point, also without lower semicontinuity (so [BC, Remark 15.4 (iii)][BC] needs
+infinite dimension); here lower semicontinuity is assumed as in [BC].
 
 Mathlib (master, 2026-12-05) has no Fenchel conjugates, infimal convolutions or subdifferentials
 of extended-valued functions, and no open pull request on the Attouch–Brézis theorem,
@@ -113,8 +137,10 @@ sums or the strong relative interior (searched for these terms).
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Proposition 8.35, Sections 15.1, 15.3, 15.4 and 16.4.
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorem 23.8.
+  Spaces*][BC], 2nd ed., Springer, 2017, Propositions 6.12, 6.19, 8.35 and 13.23, Sections 15.1,
+  15.3, 15.4 and 16.4, Theorem 27.2.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 16.4 and
+  23.8.
 
 ## Tags
 
@@ -128,76 +154,6 @@ open Set Filter Topology
 open scoped InnerProductSpace InnerProduct Pointwise
 
 namespace ConvexAnalysis
-
-section Baire
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-
-/-- **A Baire lemma for increasing convex sets**: if closed convex sets `C 0 ⊆ C 1 ⊆ ⋯` in a
-Banach space absorb every vector (every ray from `0` meets their union), then `0` is an interior
-point of one of them. For a single set this is [BC, Proposition 6.12 (ii)][BC]
-(`ConvexAnalysis.Convex.core_eq_interior_of_isClosed`). -/
-theorem exists_zero_mem_interior_of_monotone {C : ℕ → Set E} (hmono : Monotone C)
-    (hconv : ∀ n, Convex ℝ (C n)) (hcl : ∀ n, IsClosed (C n))
-    (h : ∀ z, ∃ t : ℝ, 0 < t ∧ ∃ n, t • z ∈ C n) : ∃ n, (0 : E) ∈ interior (C n) := by
-  obtain ⟨t₀, -, n₀, h₀⟩ := h 0
-  rw [smul_zero] at h₀
-  set B : ℕ → Set E := fun n ↦ (fun z ↦ ((n : ℝ) + 1)⁻¹ • z) ⁻¹' C n
-  have hB : ∀ n, IsClosed (B n) := fun n ↦ (hcl n).preimage (by fun_prop)
-  have hU : ⋃ n, B n = univ := eq_univ_of_forall fun z ↦ by
-    obtain ⟨t, ht, m, hz⟩ := h z
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt ht
-    refine mem_iUnion.2 ⟨max k (max m n₀), ?_⟩
-    have hkn : (k : ℝ) ≤ (max k (max m n₀) : ℕ) := by exact_mod_cast le_max_left _ _
-    have hn' : ((max k (max m n₀) : ℕ) + 1 : ℝ)⁻¹ / t ∈ Icc (0 : ℝ) 1 := by
-      refine ⟨by positivity, (div_le_one ht).2 ?_⟩
-      calc ((max k (max m n₀) : ℕ) + 1 : ℝ)⁻¹ ≤ ((k : ℝ) + 1)⁻¹ := by gcongr
-        _ ≤ t := by simpa using hk.le
-    have := (hconv (max k (max m n₀))).smul_mem_of_zero_mem
-      (hmono ((le_max_right m n₀).trans (le_max_right k _)) h₀)
-      (hmono ((le_max_left m n₀).trans (le_max_right k _)) hz) hn'
-    rwa [smul_smul, div_mul_cancel₀ _ ht.ne'] at this
-  obtain ⟨n, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hB hU
-  have hc : ((n : ℝ) + 1)⁻¹ ≠ 0 := by positivity
-  let φ : E ≃ₜ E := Homeomorph.smulOfNeZero _ hc
-  have hφ : B n = φ ⁻¹' C n := rfl
-  rw [hφ, ← φ.preimage_interior] at hp
-  obtain ⟨s, hs, m, hm⟩ := h (-(φ p))
-  have hy : φ p ∈ interior (C (max n m)) := interior_mono (hmono (le_max_left _ _)) hp
-  have hz : (0 : E) + s • ((0 : E) - φ p) ∈ C (max n m) := by
-    simpa using hmono (le_max_right n m) hm
-  exact ⟨max n m, (hconv _).openSegment_interior_self_subset_interior hy hz
-    (mem_openSegment_add_smul_sub hs)⟩
-
-end Baire
-
-section Marginal
-
-variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
-
-/-- The **marginal function** `y ↦ inf_x Φ (x, y)` of a jointly convex `Φ` is convex
-([BC, Proposition 8.35][BC]), with no further hypothesis. -/
-theorem ConvexFun.iInf_prodMk {Φ : E × F → EReal} (hΦ : ConvexFun Φ) :
-    ConvexFun fun y ↦ ⨅ x, Φ (x, y) := by
-  rintro ⟨y, t⟩ hy ⟨y', t'⟩ hy' a b ha hb hab
-  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hy hy' ⊢
-  refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_
-  rw [EReal.coe_lt_coe_iff] at hr
-  set ε := r - (a * t + b * t')
-  have hε : 0 < ε := sub_pos.2 hr
-  obtain ⟨x, hx⟩ := iInf_lt_iff.1 (hy.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right t hε)))
-  obtain ⟨x', hx'⟩ :=
-    iInf_lt_iff.1 (hy'.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right t' hε)))
-  have h := hΦ.apply_smul_add_smul_le hx.le hx'.le ha hb hab
-  simp only [Prod.smul_mk, Prod.mk_add_mk] at h
-  refine (iInf_le _ (a • x + b • x')).trans (h.trans ?_)
-  rw [EReal.coe_le_coe_iff]
-  have e : a * (t + ε) + b * (t' + ε) = r := by
-    simp only [ε]
-    linear_combination (r - (a * t + b * t')) * hab
-  exact e.le
-
-end Marginal
 
 section Duality
 
@@ -410,18 +366,75 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_core (hf : 
   exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hf hg hflsc
     hglsc A (zero_mem_strongRelativeInterior_of_mem_core h)
 
-omit [CompleteSpace H] in
-/-- The tilted function `f + ⟪a, ·⟫` is convex and lower semicontinuous with the domain of `f`. -/
-private theorem tilt (hf : ConvexFun f) (hflsc : LowerSemicontinuous f) (a : H) :
-    ConvexFun (fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal)) ∧
-      LowerSemicontinuous (fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal)) ∧
-      effectiveDomain (fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal)) = effectiveDomain f := by
-  refine ⟨hf.add_of_bot_lt_right (by simpa using convexFun_inner_sub a 0)
-    fun _ ↦ EReal.bot_lt_coe _, LowerSemicontinuous.add_ereal hflsc
-    (continuous_coe_real_ereal.comp (continuous_const.inner continuous_id)).lowerSemicontinuous,
-    ext fun y ↦ ⟨fun hy ↦ mem_effectiveDomain.2 (lt_top_iff_ne_top.2 fun ha ↦ by
-      simp [mem_effectiveDomain, ha] at hy),
-      fun hy ↦ EReal.add_lt_top (mem_effectiveDomain.1 hy).ne (EReal.coe_ne_top _)⟩⟩
+/-- **Fenchel duality under the `sri` qualification** [BC, Proposition 15.13][BC]: for convex lower
+semicontinuous `f`, `g : H → EReal` with `0 ∈ sri (dom f - dom g)`, some `w` attains
+`-f* w - g* (-w) = inf_x f x + g x`. [BC] assumes `f`, `g` proper. The continuity form, without
+lower semicontinuity, is `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_of_zero_mem_strongRelativeInterior
+    {f g : H → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
+    (hglsc : LowerSemicontinuous g)
+    (h : (0 : H) ∈ strongRelativeInterior (effectiveDomain f - effectiveDomain g)) :
+    ∃ w : H, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  have h' := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior
+    hf hg hflsc hglsc (ContinuousLinearMap.id ℝ H)
+    (by simpa using zero_mem_strongRelativeInterior_sub_comm.1 h)
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using h'
+
+/-- **Duality for minimization over a cone under the `sri` qualification**
+[BC, Corollary 15.14][BC]: for a convex lower semicontinuous `f` and a closed convex cone `K`
+with `0 ∈ sri (dom f - K)`, some `w` in the dual cone `K⊕ = -K⊖` attains
+`-f* w = inf_{x ∈ K} f x`; by weak duality `-f* v ≤ inf_{x ∈ K} f x` for every `v ∈ K⊕`, so this
+is [BC]'s `inf f (K) = -min f* (K⊕)`. [BC] assumes `f` proper. -/
+theorem exists_neg_fenchelConjugate_eq_iInf_of_zero_mem_strongRelativeInterior_sub_cone
+    {f : H → EReal} (hf : ConvexFun f) (hflsc : LowerSemicontinuous f) (K : PointedCone ℝ H)
+    (hK : IsClosed (K : Set H))
+    (h : (0 : H) ∈ strongRelativeInterior (effectiveDomain f - (K : Set H))) :
+    ∃ w, -w ∈ polarCone (K : Set H) ∧ -fenchelConjugate f w = ⨅ x ∈ (K : Set H), f x := by
+  -- weak duality: `-f* w ≤ inf_K f` for `w ∈ K⊕`
+  have hweak : ∀ w, -w ∈ polarCone (K : Set H) →
+      -fenchelConjugate f w ≤ ⨅ x ∈ (K : Set H), f x := by
+    intro w hw
+    refine le_iInf₂ fun x hx ↦ EReal.neg_le.1 ?_
+    have h1 : ((⟪x, w⟫_ℝ : ℝ) : EReal) - f x ≤ fenchelConjugate f w :=
+      le_iSup (fun x ↦ ((⟪x, w⟫_ℝ : ℝ) : EReal) - f x) x
+    have h2 : 0 ≤ ⟪x, w⟫_ℝ := by
+      have := mem_polarCone.1 hw x hx
+      rw [inner_neg_right] at this
+      linarith
+    refine le_trans ?_ h1
+    simpa using EReal.sub_le_sub (EReal.coe_nonneg.2 h2) (le_refl (f x))
+  have hK0 : -(0 : H) ∈ polarCone (K : Set H) := by
+    rw [neg_zero]
+    exact (polarCone (K : Set H)).zero_mem
+  obtain ⟨x₀, hx₀f, hx₀K⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
+  -- if `inf_K f = ⊥`, then `w = 0` works
+  have hbot : ⨅ x ∈ (K : Set H), f x = ⊥ → ∃ w, -w ∈ polarCone (K : Set H) ∧
+      -fenchelConjugate f w = ⨅ x ∈ (K : Set H), f x := fun hb ↦
+    ⟨0, hK0, le_antisymm (hweak 0 hK0) (hb ▸ bot_le)⟩
+  rcases eq_or_ne (f x₀) ⊥ with hb | hb
+  · exact hbot (le_bot_iff.1 ((iInf₂_le x₀ hx₀K).trans hb.le))
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x₀ = r := ⟨_, (EReal.coe_toReal hx₀f.ne hb).symm⟩
+  have hfb : ∀ x, f x ≠ ⊥ := hf.ne_bot_of_lowerSemicontinuous (hflsc _) hr
+  obtain ⟨w, hw⟩ := exists_neg_fenchelConjugate_sub_eq_iInf_add_of_zero_mem_strongRelativeInterior
+    hf (convexFun_convexIndicator_iff.2 K.convex) hflsc
+    (lowerSemicontinuous_convexIndicator_iff.2 hK) (by rwa [effectiveDomain_convexIndicator])
+  rw [fenchelConjugate_convexIndicator_pointedCone] at hw
+  have hQ : ⨅ x, f x + convexIndicator (K : Set H) x = ⨅ x ∈ (K : Set H), f x := by
+    refine le_antisymm (le_iInf₂ fun x hx ↦ (iInf_le _ x).trans_eq ?_) (le_iInf fun x ↦ ?_)
+    · rw [convexIndicator_of_mem hx, add_zero]
+    by_cases hx : x ∈ (K : Set H)
+    · rw [convexIndicator_of_mem hx, add_zero]
+      exact iInf₂_le x hx
+    · rw [convexIndicator_of_notMem hx, EReal.add_top_of_ne_bot (hfb x)]
+      exact le_top
+  rw [hQ] at hw
+  by_cases hwK : -w ∈ polarCone (K : Set H)
+  · refine ⟨w, hwK, ?_⟩
+    rwa [convexIndicator_of_mem (show -w ∈ (polarCone (K : Set H) : Set H) from hwK),
+      sub_zero] at hw
+  · refine hbot ?_
+    rw [← hw, convexIndicator_of_notMem (show -w ∉ (polarCone (K : Set H) : Set H) from hwK),
+      EReal.sub_top]
 
 /-- **Conjugate of `f + g ∘ A` under the `sri` qualification, with attainment**
 [BC, Theorem 15.27 (i)][BC]: for convex lower semicontinuous `f`, `g` with
@@ -435,10 +448,10 @@ theorem exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInteri
     ∃ w, fenchelConjugate (f + g ∘ A) u =
       fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
   obtain ⟨_, hAx₀, x₀, hx₀, rfl⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
-  obtain ⟨hF, hFlsc, hdom⟩ := tilt hf hflsc (-u)
-  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A hx₀ hAx₀
-    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hF hg
-      hFlsc hglsc A (by rwa [hdom]))
+  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A ⟨x₀, hx₀⟩ ⟨_, hAx₀⟩
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior
+      (hf.add_inner (-u)) hg (LowerSemicontinuous.add_inner hflsc (-u)) hglsc A
+      (by rwa [effectiveDomain_add_inner]))
 
 /-- **Conjugate of `f + g ∘ A` under the `sri` qualification** [BC, Theorem 15.27 (i)][BC]:
 `(f + g ∘ A)* u = ⨅ w, f* (u - A† w) + g* w`, and the infimum is attained
@@ -456,29 +469,45 @@ theorem fenchelConjugate_add_comp_eq_iInf_of_zero_mem_strongRelativeInterior
       A h u
   exact hw ▸ iInf_le _ w
 
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- The `sri` qualification for `f = 0`: `0 ∈ sri (dom g - range A)` is
+`0 ∈ sri (dom g - A (dom 0))`. -/
+private theorem zero_mem_strongRelativeInterior_sub_image_effectiveDomain_zero {g : K → EReal}
+    (A : H →L[ℝ] K) (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - range A)) :
+    (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain 0) := by
+  rwa [show effectiveDomain (0 : H → EReal) = univ from
+    eq_univ_of_forall fun _ ↦ EReal.zero_lt_top, image_univ]
+
+/-- **Conjugate of a composition under the `sri` qualification, with attainment**
+[BC, Corollary 15.28 (i)][BC]: for a convex lower semicontinuous `g` with
+`0 ∈ sri (dom g - range A)` and `u` in the range of `A†`, some `w` with `A† w = u` has
+`g* w = (g ∘ A)* u`. [BC] assumes `g` proper. The continuity form, without lower
+semicontinuity, is `ConvexAnalysis.exists_fenchelConjugate_comp_eq`. -/
+theorem exists_fenchelConjugate_comp_eq_of_zero_mem_strongRelativeInterior (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (A : H →L[ℝ] K)
+    (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - range A)) {u : H}
+    (hu : u ∈ range (A†)) :
+    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u := by
+  obtain ⟨_, hz, -⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
+  exact exists_fenchelConjugate_comp_eq_of_exists_add A ⟨_, hz⟩ hu
+    (exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior convexFun_zero
+      hg lowerSemicontinuous_const hglsc A
+      (zero_mem_strongRelativeInterior_sub_image_effectiveDomain_zero A h) u)
+
 /-- **Conjugate of a composition under the `sri` qualification** [BC, Corollary 15.28 (i)][BC]:
 for a convex lower semicontinuous `g` with `0 ∈ sri (dom g - range A)`,
-`(g ∘ A)* u = ⨅ {g* w | A† w = u}`, attained if `u ∈ range A†`. -/
+`(g ∘ A)* u = ⨅ {g* w | A† w = u}`; the infimum is attained if `u ∈ range A†`
+(`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_zero_mem_strongRelativeInterior`) and is `⊤`
+otherwise. -/
 theorem fenchelConjugate_comp_eq_iInf_of_zero_mem_strongRelativeInterior (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (A : H →L[ℝ] K)
     (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - range A)) (u : H) :
     fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w := by
-  refine le_antisymm (le_iInf₂ fun w hw ↦ hw ▸ fenchelConjugate_comp_adjoint_le g A w) ?_
-  have h' : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain 0) := by
-    rwa [show effectiveDomain (0 : H → EReal) = univ from
-      eq_univ_of_forall fun _ ↦ EReal.zero_lt_top, image_univ]
-  obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior
-    convexFun_zero hg lowerSemicontinuous_const hglsc A h' u
-  rw [zero_add, fenchelConjugate_zero] at hw
-  have hdom : (effectiveDomain g).Nonempty := by
-    obtain ⟨_, hz, -⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
-    exact ⟨_, hz⟩
-  by_cases hAw : (A†) w = u
-  · refine (iInf₂_le w hAw).trans_eq ?_
-    rw [hw, hAw, sub_self, convexIndicator_of_mem rfl, zero_add]
-  · rw [hw, convexIndicator_of_notMem (by simpa [sub_eq_zero] using Ne.symm hAw),
-      EReal.top_add_of_ne_bot (bot_lt_fenchelConjugate hdom.some_mem w).ne']
-    exact le_top
+  obtain ⟨_, hz, -⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
+  exact fenchelConjugate_comp_eq_iInf_of_exists_add A ⟨_, hz⟩
+    (exists_fenchelConjugate_add_comp_eq_add_of_zero_mem_strongRelativeInterior convexFun_zero
+      hg lowerSemicontinuous_const hglsc A
+      (zero_mem_strongRelativeInterior_sub_image_effectiveDomain_zero A h) u)
 
 /-- **The Attouch–Brézis theorem, with attainment** [BC, Theorem 15.3][BC]: for convex lower
 semicontinuous `f`, `g` with `0 ∈ sri (dom f - dom g)`, every `u` has some `w` with
@@ -516,6 +545,18 @@ theorem fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInt
     exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc h u
   exact hw ▸ infimalConvolution_le _ _ u w
 
+/-- The Attouch–Brézis theorem under the core qualification `0 ∈ core (dom f - dom g)`, with
+attainment [BC, Proposition 15.2][BC]: every `u` has some `w` with
+`(f + g)* u = f* w + g* (u - w)`, a special case of
+`ConvexAnalysis.exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior`. -/
+theorem exists_fenchelConjugate_add_eq_add_of_zero_mem_core {f g : H → EReal}
+    (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
+    (hglsc : LowerSemicontinuous g) (h : (0 : H) ∈ core (effectiveDomain f - effectiveDomain g))
+    (u : H) :
+    ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w) :=
+  exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc
+    (zero_mem_strongRelativeInterior_of_mem_core h) u
+
 /-- The Attouch–Brézis theorem under the core qualification `0 ∈ core (dom f - dom g)`
 [BC, Proposition 15.2][BC]: `(f + g)* = f* □ g*`, a special case of
 `ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`.
@@ -527,30 +568,55 @@ theorem fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core {f g : H →
   fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc
     (zero_mem_strongRelativeInterior_of_mem_core h)
 
+/-- Under `0 ∈ sri (dom f* - dom g*)`, neither `f` nor `g` takes the value `⊥` (else its
+conjugate would be `⊤`), and `f** = f`, `g** = g` for lower semicontinuous convex `f`, `g`. -/
+private theorem fenchelConjugate_fenchelConjugate_eq_of_zero_mem_strongRelativeInterior
+    {f g : H → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
+    (hglsc : LowerSemicontinuous g)
+    (h : (0 : H) ∈ strongRelativeInterior
+      (effectiveDomain (fenchelConjugate f) - effectiveDomain (fenchelConjugate g))) :
+    fenchelConjugate (fenchelConjugate f) = f ∧ fenchelConjugate (fenchelConjugate g) = g := by
+  obtain ⟨u₀, hf₀, hg₀⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
+  refine ⟨hf.fenchelConjugate_fenchelConjugate_eq hflsc fun x hx ↦ ?_,
+    hg.fenchelConjugate_fenchelConjugate_eq hglsc fun x hx ↦ ?_⟩
+  · exact (mem_effectiveDomain.1 hf₀).ne (fenchelConjugate_eq_top_of_eq_bot hx u₀)
+  · exact (mem_effectiveDomain.1 hg₀).ne (fenchelConjugate_eq_top_of_eq_bot hx u₀)
+
+/-- **The infimal convolution as a conjugate** [BC, Proposition 15.7 (i)][BC]: for convex lower
+semicontinuous `f`, `g` with `0 ∈ sri (dom f* - dom g*)`, `f □ g = (f* + g*)*`; so `f □ g` is
+lower semicontinuous (`ConvexAnalysis.lowerSemicontinuous_fenchelConjugate`), and it is exact
+(`ConvexAnalysis.exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior`). [BC]
+assumes `f`, `g` proper; here the hypothesis excludes the value `⊥`. -/
+theorem infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior
+    {f g : H → EReal} (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
+    (hglsc : LowerSemicontinuous g)
+    (h : (0 : H) ∈ strongRelativeInterior
+      (effectiveDomain (fenchelConjugate f) - effectiveDomain (fenchelConjugate g))) :
+    infimalConvolution f g = fenchelConjugate (fenchelConjugate f + fenchelConjugate g) := by
+  have e := fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior
+    (convexFun_fenchelConjugate f) (convexFun_fenchelConjugate g)
+    (lowerSemicontinuous_fenchelConjugate f) (lowerSemicontinuous_fenchelConjugate g) h
+  obtain ⟨hff, hgg⟩ :=
+    fenchelConjugate_fenchelConjugate_eq_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc h
+  rw [e, hff, hgg]
+
 /-- **Exact infimal convolution** [BC, Proposition 15.7 (i)][BC]: for convex lower semicontinuous
-`f`, `g` that never take the value `⊥` and satisfy `0 ∈ sri (dom f* - dom g*)`, every `u` has some
-`w` with `(f □ g) u = f w + g (u - w)`, and `f □ g = (f* + g*)*`, so `f □ g` is lower
-semicontinuous (`ConvexAnalysis.lowerSemicontinuous_fenchelConjugate`). -/
+`f`, `g` with `0 ∈ sri (dom f* - dom g*)`, every `u` has some `w` with
+`(f □ g) u = f w + g (u - w)`. -/
 theorem exists_infimalConvolution_eq_add_of_zero_mem_strongRelativeInterior {f g : H → EReal}
     (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
-    (hglsc : LowerSemicontinuous g) (hfb : ∀ x, f x ≠ ⊥) (hgb : ∀ x, g x ≠ ⊥)
+    (hglsc : LowerSemicontinuous g)
     (h : (0 : H) ∈ strongRelativeInterior
       (effectiveDomain (fenchelConjugate f) - effectiveDomain (fenchelConjugate g))) (u : H) :
-    infimalConvolution f g u = fenchelConjugate (fenchelConjugate f + fenchelConjugate g) u ∧
-      ∃ w, infimalConvolution f g u = f w + g (u - w) := by
+    ∃ w, infimalConvolution f g u = f w + g (u - w) := by
   obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior
     (convexFun_fenchelConjugate f) (convexFun_fenchelConjugate g)
     (lowerSemicontinuous_fenchelConjugate f) (lowerSemicontinuous_fenchelConjugate g) h u
-  rw [hf.fenchelConjugate_fenchelConjugate_eq hflsc hfb,
-    hg.fenchelConjugate_fenchelConjugate_eq hglsc hgb] at hw
-  have h1 : infimalConvolution f g u ≤
-      fenchelConjugate (fenchelConjugate f + fenchelConjugate g) u :=
-    hw ▸ infimalConvolution_le f g u w
-  obtain ⟨_, hx1, hx2⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
-  have h2 := fenchelConjugate_add_le_infimalConvolution ⟨_, hx1⟩ ⟨_, hx2⟩ u
-  rw [hf.fenchelConjugate_fenchelConjugate_eq hflsc hfb,
-    hg.fenchelConjugate_fenchelConjugate_eq hglsc hgb] at h2
-  exact ⟨le_antisymm h1 h2, w, (le_antisymm h1 h2).trans hw⟩
+  obtain ⟨hff, hgg⟩ :=
+    fenchelConjugate_fenchelConjugate_eq_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc h
+  rw [hff, hgg] at hw
+  exact ⟨w, (congrFun (infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior
+    hf hg hflsc hglsc h) u).trans hw⟩
 
 /-- **Sum rule with a linear map under the `sri` qualification** [BC, Theorem 16.47 (i)][BC]:
 for convex lower semicontinuous `f : H → EReal`, `g : K → EReal` and a bounded linear map `A`
@@ -566,7 +632,8 @@ theorem subdifferential_add_comp_continuousLinearMap_of_zero_mem_strongRelativeI
     (subset_subdifferential_add_comp_continuousLinearMap f g A x)
   obtain ⟨r, hr⟩ := hu.exists_coe
   have hsub := (hasSubgradientAt_iff_of_eq_coe hr).1 hu
-  obtain ⟨hF, hFlsc, hdom⟩ := tilt hf hflsc (-u)
+  have hF := hf.add_inner (-u)
+  have hFlsc := LowerSemicontinuous.add_inner hflsc (-u)
   set F : H → EReal := fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)
   have hFg : ∀ y, F y + g (A y) = (f + g ∘ A) y + ((⟪-u, y⟫_ℝ : ℝ) : EReal) := fun y ↦ by
     simp only [F, Pi.add_apply, Function.comp_apply]
@@ -585,7 +652,7 @@ theorem subdifferential_add_comp_continuousLinearMap_of_zero_mem_strongRelativeI
     ring
   obtain ⟨w, hw⟩ :=
     exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hF hg
-      hFlsc hglsc A (by rwa [hdom])
+      hFlsc hglsc A (by rwa [effectiveDomain_add_inner])
   rw [hmin] at hw
   obtain ⟨h1, h2⟩ := (hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq A hFx).2 hw
   rw [hasSubgradientAt_add_inner_iff, sub_neg_eq_add] at h1
@@ -598,12 +665,35 @@ theorem subdifferential_comp_continuousLinearMap_of_zero_mem_strongRelativeInter
     (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (A : H →L[ℝ] K)
     (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - range A)) (x : H) :
     subdifferential (g ∘ A) x = (A†) '' subdifferential g (A x) := by
-  have h' : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain 0) := by
-    rwa [show effectiveDomain (0 : H → EReal) = univ from
-      eq_univ_of_forall fun _ ↦ EReal.zero_lt_top, image_univ]
   have h := subdifferential_add_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior
-    convexFun_zero hg lowerSemicontinuous_const hglsc A h' x
+    convexFun_zero hg lowerSemicontinuous_const hglsc A
+    (zero_mem_strongRelativeInterior_sub_image_effectiveDomain_zero A h) x
   rwa [zero_add, subdifferential_zero, Set.singleton_zero, zero_add] at h
+
+/-- **Primal optimality condition under the `sri` qualification**: for convex lower
+semicontinuous `f`, `g` with `0 ∈ sri (dom g - A (dom f))`, `x` minimizes `f + g ∘ A` (with a
+value greater than `⊥`) iff `-A† w ∈ ∂f x` for some `w ∈ ∂g (A x)` ([BC, Theorem 27.2][BC] under
+the qualification of [BC, Theorem 16.47 (i)][BC]). The continuity form, without lower
+semicontinuity, is `ConvexAnalysis.isMinOn_add_comp_iff`. -/
+theorem isMinOn_add_comp_iff_of_zero_mem_strongRelativeInterior (hf : ConvexFun f)
+    (hg : ConvexFun g) (hflsc : LowerSemicontinuous f) (hglsc : LowerSemicontinuous g)
+    (A : H →L[ℝ] K)
+    (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain f)) {x : H}
+    (hx : ⊥ < f x + g (A x)) :
+    IsMinOn (f + g ∘ A) univ x ↔
+      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
+  obtain ⟨_, hAx₀, x₀, hx₀, rfl⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
+  have hdom : (f + g ∘ A) x₀ < ⊤ := EReal.add_lt_top hx₀.ne hAx₀.ne
+  have key : IsMinOn (f + g ∘ A) univ x ↔ (0 : H) ∈ subdifferential (f + g ∘ A) x := by
+    rw [mem_subdifferential, hasSubgradientAt_zero_iff]
+    exact ⟨fun h ↦ ⟨(h (mem_univ x₀)).trans_lt hdom, hx, h⟩, fun h ↦ h.2.2⟩
+  rw [key, subdifferential_add_comp_continuousLinearMap_of_zero_mem_strongRelativeInterior hf hg
+    hflsc hglsc A h]
+  constructor
+  · rintro ⟨v, hv, _, ⟨w, hw, rfl⟩, h0⟩
+    exact ⟨w, hw, by rwa [← eq_neg_of_add_eq_zero_left h0]⟩
+  · rintro ⟨w, hw, hv⟩
+    exact ⟨_, hv, _, ⟨w, hw, rfl⟩, neg_add_cancel _⟩
 
 end Duality
 
@@ -671,7 +761,8 @@ theorem ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior [Comple
   obtain ⟨u, hu, -⟩ := h0
   exact ⟨u, hu⟩
 
-/-- [BC, Corollary 16.49][BC]: `sri (dom f) ⊆ dom ∂f` for a proper convex lower semicontinuous `f`;
+/-- [BC, Corollary 16.49][BC]: `sri (dom f) ⊆ dom ∂f` for a convex lower semicontinuous `f` that
+never takes the value `⊥` ([BC] assumes `f` proper);
 with `ConvexAnalysis.interior_subset_core`, `ConvexAnalysis.core_subset_strongRelativeInterior`
 and `ConvexAnalysis.ConvexFun.setOf_continuousAt_inter_effectiveDomain_eq_interior` this is the
 chain `int dom f = cont f ⊆ sri dom f ⊆ dom ∂f ⊆ dom f`. -/
@@ -680,11 +771,8 @@ theorem ConvexFun.strongRelativeInterior_effectiveDomain_subset [CompleteSpace H
     strongRelativeInterior (effectiveDomain f) ⊆ {x | (subdifferential f x).Nonempty} :=
   fun _ hx ↦ hf.nonempty_subdifferential_of_mem_strongRelativeInterior hflsc hx (hbot _)
 
-/-- **Sum rule for finitely many functions under the `sri` qualification**
-[BC, Corollary 16.50 (i)][BC]: for proper convex lower semicontinuous `f 0, …, f (m - 1)` with
-`0 ∈ sri (dom (f i) - ⋂ j < i, dom (f j))` for `1 ≤ i < m` (BC's (16.42), indexed from `0`),
-`∂(∑ i < m, f i) x = ∑ i < m, ∂(f i) x` for every `x`. -/
-theorem subdifferential_sum_range_of_zero_mem_strongRelativeInterior [CompleteSpace H]
+/-- The `m`-fold sum rule for summands that never take the value `⊥`. -/
+private theorem subdifferential_sum_range_of_bot_lt [CompleteSpace H]
     {f : ℕ → H → EReal} {m : ℕ} (hf : ∀ i < m, ConvexFun (f i))
     (hflsc : ∀ i < m, LowerSemicontinuous (f i)) (hbot : ∀ i < m, ∀ x, ⊥ < f i x)
     (h : ∀ i < m, 1 ≤ i → (0 : H) ∈ strongRelativeInterior
@@ -709,6 +797,53 @@ theorem subdifferential_sum_range_of_zero_mem_strongRelativeInterior [CompleteSp
         hflsc i (by rw [Finset.mem_range] at hi; omega)
     · rw [effectiveDomain_sum hbot', zero_mem_strongRelativeInterior_sub_comm]
       simpa only [Finset.mem_range] using h m (by omega) hm
+
+/-- **Sum rule for finitely many functions under the `sri` qualification**
+[BC, Corollary 16.50 (i)][BC]: for convex lower semicontinuous `f 0, …, f (m - 1)` with
+`0 ∈ sri (dom (f i) - ⋂ j < i, dom (f j))` for `1 ≤ i < m` (BC's (16.42), indexed from `0`),
+`∂(∑ i < m, f i) x = ∑ i < m, ∂(f i) x` for every `x`. [BC] assumes the `f i` proper; if one of
+them takes the value `⊥`, both sides are empty. -/
+theorem subdifferential_sum_range_of_zero_mem_strongRelativeInterior [CompleteSpace H]
+    {f : ℕ → H → EReal} {m : ℕ} (hf : ∀ i < m, ConvexFun (f i))
+    (hflsc : ∀ i < m, LowerSemicontinuous (f i))
+    (h : ∀ i < m, 1 ≤ i → (0 : H) ∈ strongRelativeInterior
+      (effectiveDomain (f i) - ⋂ j < i, effectiveDomain (f j))) (x : H) :
+    subdifferential (∑ i ∈ Finset.range m, f i) x =
+      ∑ i ∈ Finset.range m, subdifferential (f i) x := by
+  by_cases hbot : ∀ i < m, ∀ x, ⊥ < f i x
+  · exact subdifferential_sum_range_of_bot_lt hf hflsc hbot h x
+  push Not at hbot
+  obtain ⟨j, hj, y, hy⟩ := hbot
+  obtain ⟨h1, h2⟩ := subdifferential_sum_eq_empty_of_eq_bot (Finset.mem_range.2 hj)
+    (le_bot_iff.1 hy) x
+  rw [h1, h2]
+
+/-- **Sum rule for finitely many functions in finite dimension** [BC, Corollary 16.50 (v)][BC]:
+for convex lower semicontinuous `f 0, …, f (m - 1)` on a finite-dimensional space whose domains
+have a common relative interior point, `∂(∑ i < m, f i) x = ∑ i < m, ∂(f i) x` for every `x`. -/
+theorem subdifferential_sum_range_of_intrinsicInterior [FiniteDimensional ℝ H]
+    {f : ℕ → H → EReal} {m : ℕ} (hf : ∀ i < m, ConvexFun (f i))
+    (hflsc : ∀ i < m, LowerSemicontinuous (f i))
+    (h : (⋂ i < m, intrinsicInterior ℝ (effectiveDomain (f i))).Nonempty) (x : H) :
+    subdifferential (∑ i ∈ Finset.range m, f i) x =
+      ∑ i ∈ Finset.range m, subdifferential (f i) x := by
+  obtain ⟨z, hz⟩ := h
+  simp only [mem_iInter] at hz
+  refine subdifferential_sum_range_of_zero_mem_strongRelativeInterior hf hflsc
+    (fun i hi _ ↦ ?_) x
+  have hC : ∀ j : Fin i, Convex ℝ (effectiveDomain (f j)) := fun j ↦
+    (hf j (j.2.trans hi)).convex_effectiveDomain
+  have e : (⋂ j < i, effectiveDomain (f j)) = ⋂ j : Fin i, effectiveDomain (f j) := by
+    ext y
+    simp only [mem_iInter, Fin.forall_iff]
+  have hD : Convex ℝ (⋂ j < i, effectiveDomain (f j)) := e ▸ convex_iInter hC
+  have hzD : z ∈ intrinsicInterior ℝ (⋂ j < i, effectiveDomain (f j)) := by
+    rw [e, intrinsicInterior_iInter hC ⟨z, mem_iInter.2 fun j ↦ hz j (j.2.trans hi)⟩]
+    exact mem_iInter.2 fun j ↦ hz j (j.2.trans hi)
+  have hfi := (hf i hi).convex_effectiveDomain
+  rw [Convex.strongRelativeInterior_eq_intrinsicInterior (hfi.sub hD),
+    Convex.intrinsicInterior_sub hfi hD]
+  exact ⟨z, hz i hi, z, hzD, sub_self z⟩
 
 end SumRule
 
@@ -878,5 +1013,74 @@ theorem exists_fenchelConjugate_add_ne_infimalConvolution :
       rw [hgv, EReal.add_top_of_ne_bot (bot_lt_fenchelConjugate (hdomf ▸ h0Q) _).ne']
 
 end Counterexample
+
+section NotLowerSemicontinuous
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- **Lower semicontinuity cannot be dropped in the Attouch–Brézis theorem**
+[BC, Remark 15.4 (iii)][BC]: on every infinite-dimensional Hilbert space, a discontinuous linear
+functional `f = φ` (`ConvexAnalysis.exists_not_continuous_of_not_finiteDimensional`) and
+`g = ι_{0}` are proper and convex with `0 ∈ core (dom f - dom g)` (as `dom f = H`), and `g` is
+lower semicontinuous; but `(f + g)* = ι_{0}* ≡ 0` while `f* ≡ ⊤` (a real upper bound of `f*` at
+`u` would force `φ = ⟪·, u⟫`), so `f* □ g* ≡ ⊤`. So `f` is not lower semicontinuous, by
+`ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core`. -/
+theorem exists_fenchelConjugate_add_ne_infimalConvolution_of_not_finiteDimensional
+    (hH : ¬ FiniteDimensional ℝ H) :
+    ∃ f g : H → EReal, ConvexFun f ∧ ConvexFun g ∧ ¬ LowerSemicontinuous f ∧
+      LowerSemicontinuous g ∧ IsProper f ∧ IsProper g ∧
+      (0 : H) ∈ core (effectiveDomain f - effectiveDomain g) ∧
+      fenchelConjugate (f + g) = 0 ∧
+      infimalConvolution (fenchelConjugate f) (fenchelConjugate g) = fun _ ↦ ⊤ := by
+  obtain ⟨φ, hφ⟩ := exists_not_continuous_of_not_finiteDimensional hH
+  set f : H → EReal := fun x ↦ (φ x : EReal)
+  set g : H → EReal := convexIndicator {0}
+  have hf : ConvexFun f := convexFun_coe_iff.2 (φ.convexOn convex_univ)
+  have hg : ConvexFun g := convexFun_convexIndicator_iff.2 (convex_singleton 0)
+  have hglsc : LowerSemicontinuous g :=
+    lowerSemicontinuous_convexIndicator_iff.2 isClosed_singleton
+  have hfg : f + g = g := by
+    ext x
+    by_cases hx : x = 0
+    · subst hx
+      simp [f, g, convexIndicator_of_mem]
+    · simp [f, g, convexIndicator_of_notMem (show x ∉ ({0} : Set H) from hx)]
+  have hg0 : fenchelConjugate g = 0 := by
+    ext u
+    simp [g, fenchelConjugate_convexIndicator, supportFunction]
+  have hftop : ∀ u, fenchelConjugate f u = ⊤ := by
+    intro u
+    by_contra hne
+    have hc := EReal.le_coe_toReal hne
+    set c := (fenchelConjugate f u).toReal
+    have hle : ∀ x, ⟪x, u⟫_ℝ - φ x ≤ c := fun x ↦ by
+      have := (le_iSup (fun x ↦ ((⟪x, u⟫_ℝ : ℝ) : EReal) - f x) x).trans hc
+      rwa [← EReal.coe_sub, EReal.coe_le_coe_iff] at this
+    have heq : ∀ x, φ x = ⟪x, u⟫_ℝ := by
+      intro x
+      by_contra hx
+      have hd : ⟪x, u⟫_ℝ - φ x ≠ 0 := sub_ne_zero.2 (Ne.symm hx)
+      have := hle (((|c| + 1) / (⟪x, u⟫_ℝ - φ x)) • x)
+      rw [real_inner_smul_left, map_smul, smul_eq_mul, ← mul_sub, div_mul_cancel₀ _ hd] at this
+      linarith [le_abs_self c]
+    exact hφ (by
+      rw [show (φ : H → ℝ) = fun x ↦ ⟪x, u⟫_ℝ from funext heq]
+      exact continuous_id.inner continuous_const)
+  have hconv : infimalConvolution (fenchelConjugate f) (fenchelConjugate g) = fun _ ↦ ⊤ := by
+    ext u
+    simp [infimalConvolution, hftop, hg0]
+  have hcore : (0 : H) ∈ core (effectiveDomain f - effectiveDomain g) :=
+    zero_mem_core_iff.2 fun z ↦ ⟨1, one_pos, z, EReal.coe_lt_top _, 0,
+      by simp [g], by simp⟩
+  have hfg0 : fenchelConjugate (f + g) = 0 := by rw [hfg, hg0]
+  refine ⟨f, g, hf, hg, fun hflsc ↦ ?_, hglsc, ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩,
+    ⟨fun x ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ x), 0,
+      by simp [g]⟩, hcore, hfg0, hconv⟩
+  have := congrFun (fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core hf hg hflsc hglsc
+    hcore) 0
+  rw [hfg0, hconv] at this
+  simp at this
+
+end NotLowerSemicontinuous
 
 end ConvexAnalysis

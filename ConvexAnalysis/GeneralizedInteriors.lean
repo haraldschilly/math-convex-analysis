@@ -54,7 +54,8 @@ Fenchel–Rockafellar duality theorem and the sum and chain rules for subdiffere
 * **[BC, Proposition 6.12][BC]**: `core C = int C` if `int C ≠ ∅`
   (`ConvexAnalysis.Convex.core_eq_interior_of_nonempty_interior`), if `C` is closed in a Banach
   space (`ConvexAnalysis.Convex.core_eq_interior_of_isClosed`), or in finite dimension
-  (`ConvexAnalysis.Convex.core_eq_interior`).
+  (`ConvexAnalysis.Convex.core_eq_interior`); the Baire argument for (ii) works for increasing
+  sequences of closed convex sets (`ConvexAnalysis.exists_zero_mem_interior_of_monotone`).
 * **[BC, Fact 6.14][BC]** (i): in finite dimension, `ri C = sri C = qri C` is Mathlib's
   `intrinsicInterior ℝ C` (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_intrinsicInterior`,
   `ConvexAnalysis.Convex.strongRelativeInterior_eq_intrinsicInterior`,
@@ -629,29 +630,58 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
 
+/-- **A Baire lemma for increasing convex sets**: if closed convex sets `C 0 ⊆ C 1 ⊆ ⋯` in a
+Banach space absorb every vector (every ray from `0` meets their union), then `0` is an interior
+point of one of them. This extends [BC, Proposition 6.12 (ii)][BC]
+(`ConvexAnalysis.Convex.core_eq_interior_of_isClosed`, the case of a constant sequence) to
+increasing sequences. The proof uses Baire's theorem. -/
+theorem exists_zero_mem_interior_of_monotone [CompleteSpace E] {C : ℕ → Set E}
+    (hmono : Monotone C)
+    (hconv : ∀ n, Convex ℝ (C n)) (hcl : ∀ n, IsClosed (C n))
+    (h : ∀ z, ∃ t : ℝ, 0 < t ∧ ∃ n, t • z ∈ C n) : ∃ n, (0 : E) ∈ interior (C n) := by
+  obtain ⟨t₀, -, n₀, h₀⟩ := h 0
+  rw [smul_zero] at h₀
+  set B : ℕ → Set E := fun n ↦ (fun z ↦ ((n : ℝ) + 1)⁻¹ • z) ⁻¹' C n
+  have hB : ∀ n, IsClosed (B n) := fun n ↦ (hcl n).preimage (by fun_prop)
+  have hU : ⋃ n, B n = univ := eq_univ_of_forall fun z ↦ by
+    obtain ⟨t, ht, m, hz⟩ := h z
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt ht
+    refine mem_iUnion.2 ⟨max k (max m n₀), ?_⟩
+    have hkn : (k : ℝ) ≤ (max k (max m n₀) : ℕ) := by exact_mod_cast le_max_left _ _
+    have hn' : ((max k (max m n₀) : ℕ) + 1 : ℝ)⁻¹ / t ∈ Icc (0 : ℝ) 1 := by
+      refine ⟨by positivity, (div_le_one ht).2 ?_⟩
+      calc ((max k (max m n₀) : ℕ) + 1 : ℝ)⁻¹ ≤ ((k : ℝ) + 1)⁻¹ := by gcongr
+        _ ≤ t := by simpa using hk.le
+    have := (hconv (max k (max m n₀))).smul_mem_of_zero_mem
+      (hmono ((le_max_right m n₀).trans (le_max_right k _)) h₀)
+      (hmono ((le_max_left m n₀).trans (le_max_right k _)) hz) hn'
+    rwa [smul_smul, div_mul_cancel₀ _ ht.ne'] at this
+  obtain ⟨n, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hB hU
+  have hc : ((n : ℝ) + 1)⁻¹ ≠ 0 := by positivity
+  let φ : E ≃ₜ E := Homeomorph.smulOfNeZero _ hc
+  have hφ : B n = φ ⁻¹' C n := rfl
+  rw [hφ, ← φ.preimage_interior] at hp
+  obtain ⟨s, hs, m, hm⟩ := h (-(φ p))
+  have hy : φ p ∈ interior (C (max n m)) := interior_mono (hmono (le_max_left _ _)) hp
+  have hz : (0 : E) + s • ((0 : E) - φ p) ∈ C (max n m) := by
+    simpa using hmono (le_max_right n m) hm
+  exact ⟨max n m, (hconv _).openSegment_interior_self_subset_interior hy hz
+    (mem_openSegment_add_smul_sub hs)⟩
+
 /-- [BC, Proposition 6.12 (ii)][BC]: the core of a closed convex set in a Banach space is its
-interior. The proof uses Baire's theorem. -/
+interior. The proof uses Baire's theorem (`ConvexAnalysis.exists_zero_mem_interior_of_monotone`). -/
 theorem Convex.core_eq_interior_of_isClosed [CompleteSpace E] (hC : Convex ℝ C)
     (hcl : IsClosed C) : core C = interior C := by
   refine Subset.antisymm (fun x hx ↦ ?_) interior_subset_core
   obtain ⟨hxC, h⟩ := mem_core_iff.1 hx
-  set A : ℕ → Set E := fun n ↦ (fun z ↦ x + ((n : ℝ) + 1)⁻¹ • z) ⁻¹' C
-  have hA : ∀ n, IsClosed (A n) := fun n ↦ hcl.preimage (by fun_prop)
-  have hU : ⋃ n, A n = univ := eq_univ_of_forall fun z ↦ by
-    obtain ⟨t, ht, hz⟩ := h z
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt ht
-    refine mem_iUnion.2 ⟨n, ?_⟩
-    have hn' : ((n : ℝ) + 1)⁻¹ / t ∈ Icc (0 : ℝ) 1 :=
-      ⟨by positivity, (div_le_one ht).2 (by simpa using hn.le)⟩
-    have := hC.add_smul_mem hxC hz hn'
-    rwa [smul_smul, div_mul_cancel₀ _ ht.ne'] at this
-  obtain ⟨n, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hA hU
-  have hc : ((n : ℝ) + 1)⁻¹ ≠ 0 := by positivity
-  let φ : E ≃ₜ E := (Homeomorph.smulOfNeZero _ hc).trans (Homeomorph.addLeft x)
-  have hφ : A n = φ ⁻¹' C := rfl
-  rw [hφ, ← φ.preimage_interior] at hp
-  rw [← Convex.core_eq_interior_of_nonempty_interior hC ⟨_, hp⟩]
-  exact hx
+  obtain ⟨-, hn⟩ := exists_zero_mem_interior_of_monotone (C := fun _ ↦ (x + ·) ⁻¹' C)
+    monotone_const (fun _ ↦ hC.translate_preimage_right x)
+    (fun _ ↦ hcl.preimage (by fun_prop)) fun z ↦
+      let ⟨t, ht, hz⟩ := h z
+      ⟨t, ht, 0, hz⟩
+  have e : (x + ·) ⁻¹' C = Homeomorph.addLeft x ⁻¹' C := rfl
+  rw [e, ← (Homeomorph.addLeft x).preimage_interior] at hn
+  simpa using hn
 
 variable [FiniteDimensional ℝ E]
 

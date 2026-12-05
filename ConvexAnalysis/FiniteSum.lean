@@ -150,7 +150,7 @@ theorem subset_subdifferential_sum (s : Finset ι) (f : ι → H → EReal) (x :
     exact (Set.add_subset_add_left ih).trans (subset_subdifferential_add _ _ x)
 
 /-- If one summand takes the value `⊥`, both sides of the sum rule are empty. -/
-private theorem subdifferential_sum_eq_empty_of_eq_bot {j : ι} (hj : j ∈ s) {y : H}
+theorem subdifferential_sum_eq_empty_of_eq_bot {j : ι} (hj : j ∈ s) {y : H}
     (hy : f j y = ⊥) (x : H) :
     subdifferential (∑ i ∈ s, f i) x = ∅ ∧ ∑ i ∈ s, subdifferential (f i) x = ∅ := by
   classical

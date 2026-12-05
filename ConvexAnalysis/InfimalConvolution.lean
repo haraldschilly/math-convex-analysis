@@ -28,7 +28,8 @@ and the Moreau envelope as an infimal convolution in `ConvexAnalysis.MoreauEnvel
   functions that never take the value `⊥`; the inclusion `⊇` holds for all functions
   (`ConvexAnalysis.add_subset_effectiveDomain_infimalConvolution`).
 * `ConvexAnalysis.ConvexFun.infimalConvolution`: the infimal convolution of convex functions is
-  convex.
+  convex, by `ConvexAnalysis.ConvexFun.iInf_prodMk`: marginal functions of convex functions are
+  convex [BC, Proposition 8.35][BC].
 * `ConvexAnalysis.infimalConvolution_convexIndicator`: `ι_C □ ι_D = ι_{C + D}`.
 * `ConvexAnalysis.fenchelConjugate_infimalConvolution`: `(f □ g)* = f* + g*`;
   `ConvexAnalysis.fenchelConjugate_infimalConvolution_of_ne_bot` for functions that never take the
@@ -49,8 +50,8 @@ assumes that `f` and `g` never take the value `⊥`. Convexity needs no such hyp
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Definition 12.1, Example 12.3, Propositions 12.6, 12.11
-  and 13.24.
+  Spaces*][BC], 2nd ed., Springer, 2017, Proposition 8.35, Definition 12.1, Example 12.3,
+  Propositions 12.6, 12.11 and 13.24.
 
 ## Tags
 
@@ -63,6 +64,36 @@ open Set
 open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
+
+section Marginal
+
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+
+/-- The **marginal function** `y ↦ inf_x Φ (x, y)` of a jointly convex `Φ` is convex, with no
+further hypothesis. This is more general than [BC, Proposition 8.35][BC] (the infimum over the
+second variable of a convex `Φ : H × K → ]-∞, +∞]`): here `Φ` may take the value `⊥`, the spaces
+are real vector spaces, and the infimum is over the first variable. -/
+theorem ConvexFun.iInf_prodMk {Φ : E × F → EReal} (hΦ : ConvexFun Φ) :
+    ConvexFun fun y ↦ ⨅ x, Φ (x, y) := by
+  rintro ⟨y, t⟩ hy ⟨y', t'⟩ hy' a b ha hb hab
+  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hy hy' ⊢
+  refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_
+  rw [EReal.coe_lt_coe_iff] at hr
+  set ε := r - (a * t + b * t')
+  have hε : 0 < ε := sub_pos.2 hr
+  obtain ⟨x, hx⟩ := iInf_lt_iff.1 (hy.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right t hε)))
+  obtain ⟨x', hx'⟩ :=
+    iInf_lt_iff.1 (hy'.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right t' hε)))
+  have h := hΦ.apply_smul_add_smul_le hx.le hx'.le ha hb hab
+  simp only [Prod.smul_mk, Prod.mk_add_mk] at h
+  refine (iInf_le _ (a • x + b • x')).trans (h.trans ?_)
+  rw [EReal.coe_le_coe_iff]
+  have e : a * (t + ε) + b * (t' + ε) = r := by
+    simp only [ε]
+    linear_combination (r - (a * t + b * t')) * hab
+  exact e.le
+
+end Marginal
 
 section Basic
 
@@ -157,36 +188,11 @@ theorem ConvexFun.infimalConvolution (hf : ConvexFun f) (hg : ConvexFun g) :
     rw [h]
     exact convexFun_bot
   simp only [not_exists] at hfb hgb
-  rintro ⟨x, t⟩ hx ⟨x', t'⟩ hx' a b ha hb hab
-  simp only [mem_epigraph, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at hx hx' ⊢
-  refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_
-  rw [EReal.coe_lt_coe_iff] at hr
-  -- `f y + g (x - y) < t + ε` and `f y' + g (x' - y') < t' + ε` with `ε = r - (a t + b t')`
-  set ε := r - (a * t + b * t')
-  have hε : 0 < ε := sub_pos.2 hr
-  have hlt : ∀ {z : E} {s : ℝ}, ConvexAnalysis.infimalConvolution f g z ≤ s →
-      ∃ y : E, ∃ p q : ℝ, f y = p ∧ g (z - y) = q ∧ p + q < s + ε := by
-    intro z s hz
-    obtain ⟨y, hy⟩ :=
-      iInf_lt_iff.1 (hz.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right s hε)))
-    have hfy := lt_top_of_add_lt_top_left (hgb _) (hy.trans (EReal.coe_lt_top _))
-    have hgy := lt_top_of_add_lt_top_right (hfb _) (hy.trans (EReal.coe_lt_top _))
-    refine ⟨y, (f y).toReal, (g (z - y)).toReal, (EReal.coe_toReal hfy.ne (hfb y)).symm,
-      (EReal.coe_toReal hgy.ne (hgb _)).symm, ?_⟩
-    rw [← EReal.coe_toReal hfy.ne (hfb y), ← EReal.coe_toReal hgy.ne (hgb _), ← EReal.coe_add,
-      EReal.coe_lt_coe_iff] at hy
-    exact hy
-  obtain ⟨y, p, q, hp, hq, hpq⟩ := hlt hx
-  obtain ⟨y', p', q', hp', hq', hpq'⟩ := hlt hx'
-  have h1 := hf.apply_smul_add_smul_le hp.le hp'.le ha hb hab
-  have h2 := hg.apply_smul_add_smul_le hq.le hq'.le ha hb hab
-  have e : a • (x - y) + b • (x' - y') = (a • x + b • x') - (a • y + b • y') := by
-    simp only [smul_sub]
-    abel
-  rw [e] at h2
-  refine ((infimalConvolution_le f g _ (a • y + b • y')).trans (add_le_add h1 h2)).trans ?_
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  nlinarith [mul_le_mul_of_nonneg_left hpq.le ha, mul_le_mul_of_nonneg_left hpq'.le hb]
+  have hΦ : ConvexFun fun p : E × E ↦ f p.1 + g (p.2 - p.1) :=
+    (hf.comp_linearMap (LinearMap.fst ℝ E E)).add_of_bot_lt_right
+      (hg.comp_linearMap (LinearMap.snd ℝ E E - LinearMap.fst ℝ E E))
+      fun p ↦ bot_lt_iff_ne_bot.2 (hgb _)
+  exact hΦ.iInf_prodMk
 
 end Basic
 
