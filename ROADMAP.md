@@ -3522,17 +3522,24 @@ Shared ground:
   superlinear theorems are already in the vocabulary), `ConvergesWithQOrder p` (real `p`, with `x k → x⋆`),
   `ConvergesQQuadratically`, `ConvergesRLinearly q`, `ConvergesRSuperlinearly` (Ortega–Rheinboldt's `R₁ = 0`, as
   a bound `C q ^ k` for every `q > 0`; Nocedal–Wright's domination form implies it, the converse is noted but not
-  formalized) and `ConvergesRQuadratically`. All are upper bounds (`Q₁ ≤ q`, `Q_p < ∞`, `R₁ ≤ q`, `R₂ < 1`), as
+  formalized) and `ConvergesRQuadratically`. All are upper bounds (`Q₁ ≤ max q 0`, `Q_p < ∞`, `R₁ ≤ max q 0`,
+`R₂ < 1`; `Q_p < ∞` implies Q-order `≥ p` but is stronger, e.g. for `e (k + 1) = e k² |log e k|`), as
   convergence theorems state rates; OR's "Q-linear" (`0 < Q₁ < 1`) would exclude superlinear convergence. Relations:
   Q-linear ⇒ R-linear with the same factor (the predicate form of OR 9.3.1), Q-superlinear ⇔ Q-linear with every
-  `q ∈ (0, 1)`, Q-order `p > 1` ⇒ Q-superlinear, order `p` ⇒ order `p' ∈ (0, p]`, Q-quadratic ⇔ order `2` ⇒
+  `q ∈ (0, 1)`, Q-order `p > 1` ⇒ Q-superlinear, order `p` ⇒ order `p' ∈ [0, p]`, Q-quadratic ⇔ order `2` ⇒
   R-quadratic (first step of OR 9.3.2) ⇒ R-superlinear, Q-superlinear ⇒ R-superlinear ⇒ R-linear with every factor,
   `tendsto` for all, `of_norm_le_mul` (domination) lemmas; `‖x (k + 1) - x k‖ ~ ‖x k - x⋆‖` and the ratio `→ 1`
   along Q-superlinear sequences (the library had only the inline step `x k - x⋆ = O(p k)` in
   `dennisMore_of_isLittleO_sub`, left as it is); norm independence: R-rates preserved by continuous linear maps,
   Q-superlinear and Q-orders by continuous linear equivalences (OR 9.1.6, 9.2.2); counterexamples
   `exists_convergesRLinearly_not_convergesQLinearly` (`2⁻ᵏ` / `4⁻ᵏ` alternating) and
-  `exists_convergesQLinearly_not_convergesQLinearly_map` (`ℝ × ℝ` with the max norm and `(a, b) ↦ (a, 4 b)`).
+  `exists_convergesQLinearly_not_convergesQLinearly_map` (`ℝ × ℝ` with the max norm and `(a, b) ↦ (a, 4 b)`);
+  constructors from the bound alone, `convergesQQuadratically_of_forall_le` and `convergesWithQOrder_of_forall_le`
+  (`p ≥ 1`; from `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ p` for `k ≥ K` and `C ‖x K - x⋆‖ ^ (p - 1) < 1`, any sign of
+  `C`), with the induction of Q-quadratic ⇒ R-quadratic extracted as `convergesRQuadratically_of_forall_le_mul_sq`;
+  index shifts `converges*_comp_add_iff` for all seven predicates (`x (k + n)` against `x k`, OR E 9.1-4; the R-forms
+  rescale `C` by `q ^ n`, or `q` by `2 ^ n`-th powers and roots) and `congr'` under `x =ᶠ[atTop] y`, for M18-B
+  (from some index on, a run is Newton's method).
   `ConvergenceRateBridges.lean`: corollaries, without changing the original statements, for
   `norm_newtonSeq_succ_sub_le_mul_sq` (Q-quadratic) and `norm_apply_newtonSeq_succ_le` (gradients Q-quadratic),
   `exists_forall_newtonSeq_quadratic`, `exists_forall_newtonSeq_superlinear`, `newton_kantorovich` (R-linear with
@@ -3540,8 +3547,10 @@ Shared ground:
   `inexactNewton_tendsto` (Q-linear), `inexactNewton_isLittleO`, `inexactNewton_quadratic`,
   `inexactNewton_tendsto_of_lt_one` (Q-linear in `‖J x⋆ ·‖`, R-linear in `‖·‖`), `broyden_exists_superlinear`,
   `bfgs_isLittleO_sub`, `sqp_quadratic` (Q-quadratic in the primal–dual pair), `IsDampedNewtonRun.exists_quadratic`
-  (gradients R-quadratic), `IsCGRun.inner_sub_le_chebyshev` (R-linear in the `A`-norm; in finite dimension CG
-  terminates, so the content is the dimension-free factor), `intervalNewton_diam_succ_le`/`intervalNewton_tendsto_diam`
+  (gradients, values `f (x k) - ⨅ f` and iterates, the latter to a critical point in `S` via
+  `norm_sub_le_of_hessian`, all R-quadratic), `IsCGRun.apply_eq_of_finrank_le` (R-linear with factor `0` in the
+  `A`-norm: CG terminates in finite dimension, so a Chebyshev-factor bridge would say less than termination; the
+  dimension-free content stays in the explicit `IsCGRun.inner_sub_le_chebyshev`), `intervalNewton_diam_succ_le`/`intervalNewton_tendsto_diam`
   (diameters Q-quadratic, points of the boxes R-quadratic), `steepestDescent_exact_eventually_sub_le` (values
   Q-linear with factor `r²`). Not bridged, as their shapes already are the vocabulary or do not fit: the other
   `=o` theorems (`isLittleO_sub_of_newton`, `isLittleO_sub_iff_dennisMore`, `broyden_superlinear`, the BFGS variants,
@@ -3554,7 +3563,14 @@ Shared ground:
   vocabulary and no open PR proposes one (searched: rate of convergence, Q-linear, superlinear convergence,
   quadratic convergence, order of convergence, linear convergence); optlib has none; ReasBook's Sun–Yuan book
   (Section 1.5, branch `book/sun-yuan-optimization-theory-methods-v4.30.0`) defines Q-orders by limits of
-  quotients and R-factors by `limsup`, with majorant characterizations; nothing adapted.
+  quotients and R-factors by `limsup`, with majorant characterizations; nothing adapted. Kept as they are: R-linear
+  allows every `q < 1` (negative factors force the errors to vanish, `ConvergesRLinearly.max_zero`) while R-quadratic
+  asks for `q ∈ [0, 1)`, since `q ^ 2 ^ k` with `q < 0` is `|q| ^ 2 ^ k` and nothing would be gained; the hypothesis
+  `0 ≤ r` of `steepestDescent_exact_convergesQLinearly`. Citations checked against OR (9.1.1, 9.1.6, 9.1.8, 9.2.2,
+  9.3.1, 9.3.2, E 9.1-2, E 9.1-4, 12.6.2) and NW (Appendix A.2, Theorems 3.4, 3.5, 6.6, 11.2, 11.3, 11.5, 18.4,
+  (5.36)); the Dennis–Moré step–error lemma is cited without a number. Review: an independent review of the package
+  was done and acted on (the CG bridge replaced, index shifts, eventual equality and constructors added, the
+  Q-order docstrings corrected, the damped Newton bridges extended, citations checked).
 
 Newton-type methods, local:
 - [ ] B. local superlinear and quadratic convergence of the trust-region Newton method [NW, Theorem 4.9] and the

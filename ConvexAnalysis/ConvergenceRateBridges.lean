@@ -43,10 +43,12 @@ keep their explicit constants.
 * BFGS: `ConvexAnalysis.bfgs_convergesQSuperlinearly` [NW, Theorem 6.6][NW] (with the hypotheses of
   `ConvexAnalysis.bfgs_isLittleO_sub`).
 * SQP: `ConvexAnalysis.sqp_convergesQQuadratically` [NW, Theorem 18.4][NW].
-* The damped Newton method: `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_gradient`
-  [BV, Section 9.5.3][BV].
-* Conjugate gradients: `ConvexAnalysis.IsCGRun.convergesRLinearly_chebyshev`, the Chebyshev bound
-  [NW, (5.36)][NW] as R-linear convergence of the errors in the `A`-norm.
+* The damped Newton method [BV, Section 9.5.3][BV]: R-quadratic convergence of the gradients,
+  `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_gradient`, of the values,
+  `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_sub_iInf`, and of the iterates,
+  `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically`.
+* Conjugate gradients: `ConvexAnalysis.IsCGRun.convergesRLinearly_zero`, R-linear convergence with
+  factor `0` of the errors in the `A`-norm on a finite-dimensional space.
 * Interval Newton: `ConvexAnalysis.intervalNewton_convergesQQuadratically_diam` (the diameters) and
   `ConvexAnalysis.intervalNewton_convergesRQuadratically` (any points of the boxes).
 * Steepest descent with exact line searches:
@@ -64,8 +66,10 @@ keep their explicit constants.
   `ConvexAnalysis.broyden_superlinear`, the variants of `ConvexAnalysis.bfgs_isLittleO_sub` and
   `ConvexAnalysis.sqp_isLittleO_sub_iff_nullSpaceProj`) are used in the same way.
 * The conjugate gradient method on a finite-dimensional space terminates
-  (`ConvexAnalysis.IsCGRun.apply_eq_of_finrank_le`), so every R-rate holds trivially; the
-  Chebyshev bound is the statement with a factor that does not depend on the dimension.
+  (`ConvexAnalysis.IsCGRun.apply_eq_of_finrank_le`), so its errors converge R-linearly with
+  factor `0` and every R-rate holds. The Chebyshev bound [NW, (5.36)][NW] has a factor that does
+  not depend on the dimension, but as a rate predicate it would say less than termination; its
+  content lives only in the explicit estimate `ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev`.
 * Rates of first-order methods for function values (`O(1 / k)`, `O(1 / k²)`) are not covered:
   they are sublinear, and their content is the explicit constant.
 
@@ -77,6 +81,8 @@ keep their explicit constants.
   Variables*][OrtegaRheinboldt1970], Academic Press, 1970, Theorem 12.6.2.
 * [S. Boyd, L. Vandenberghe, *Convex Optimization*][BV], Cambridge University Press, 2004,
   Section 9.5.3.
+* [J. F. Traub, H. Woźniakowski, *Convergence and complexity of Newton iteration for operator
+  equations*][TW], J. ACM 26 (1979), 250–258, Theorem 2.1.
 * [R. S. Dembo, S. C. Eisenstat, T. Steihaug, *Inexact Newton methods*][DemboEisenstatSteihaug1982],
   SIAM J. Numer. Anal. 19 (1982), 400–408.
 
@@ -385,6 +391,62 @@ theorem IsDampedNewtonRun.convergesRQuadratically_gradient
   rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h1
   linarith
 
+/-- **The values of the damped Newton method converge R-quadratically** [BV, Section 9.5.3][BV]:
+under the hypotheses of `ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`, the gaps
+`f (x k) - ⨅ f` converge R-quadratically to `0`; from the quadratically convergent phase on,
+`f (x (k₀ + j)) - ⨅ f ≤ 2 m³ / L² · (1/2) ^ 2 ^ (j + 1)`. -/
+theorem IsDampedNewtonRun.convergesRQuadratically_sub_iInf
+    (hrun : IsDampedNewtonRun f f' A α β x p t)
+    (hα0 : 0 < α) (hα : α < 1 / 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    (hf : ∀ x, HasGradientAt f (f' x) x) (hA : ∀ x, HasFDerivAt f' (A x) x)
+    (hM : ∀ x y, ‖f' x - f' y‖ ≤ M * ‖x - y‖) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖A x - A y‖ ≤ L * ‖x - y‖) {S : Set H} (hS : Convex ℝ S)
+    (hSf : {y | f y ≤ f (x 0)} ⊆ S) (hm0 : 0 < m) (hm : ∀ y ∈ S, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A y v, v⟫_ℝ)
+    {η : ℝ} (hη0 : 0 < η) (hη : L * η ≤ min 1 (3 * (1 - 2 * α)) * m ^ 2) :
+    ConvergesRQuadratically (fun k ↦ f (x k) - ⨅ y, f y) 0 := by
+  obtain ⟨k₀, -, h⟩ := hrun.exists_quadratic hα0 hα hβ0 hβ1 hf hA hM hL0 hL hS hSf hm0 hm hη0 hη
+  have hSc : StrongConvexOn S m f :=
+    strongConvexOn_of_hessian hS (fun y _ ↦ hf y) (fun y _ ↦ hA y) hm
+  have hbdd : BddBelow (range f) := ⟨f (x 0) - ‖f' (x 0)‖ ^ 2 / (2 * m), by
+    rintro _ ⟨y, rfl⟩
+    exact sub_sq_div_le_of_strongConvexOn_sublevel hf hSc hSf hm0 le_rfl y⟩
+  refine convergesRQuadratically_of_forall_le (q := 1 / 2) (K := k₀) (C := 2 * m ^ 3 / L ^ 2)
+    (by norm_num) (by norm_num) fun j ↦ ?_
+  rw [sub_zero, Real.norm_of_nonneg (sub_nonneg.2 (ciInf_le hbdd _))]
+  refine (h j).2.2.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  exact pow_le_pow_of_le_one (by norm_num) (by norm_num)
+    (Nat.pow_le_pow_right two_pos (Nat.le_succ j))
+
+/-- **The iterates of the damped Newton method converge R-quadratically** [BV, Section 9.5.3][BV]
+to a critical point `x⋆ ∈ S` (the minimizer of `f`), under the hypotheses of
+`ConvexAnalysis.IsDampedNewtonRun.exists_quadratic`: the iterates stay in the sublevel set, so
+`‖x k - x⋆‖ ≤ ‖∇f (x k)‖ / m` (`ConvexAnalysis.norm_sub_le_of_hessian`), and the gradients converge
+R-quadratically (`ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_gradient`). -/
+theorem IsDampedNewtonRun.convergesRQuadratically
+    (hrun : IsDampedNewtonRun f f' A α β x p t)
+    (hα0 : 0 < α) (hα : α < 1 / 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    (hf : ∀ x, HasGradientAt f (f' x) x) (hA : ∀ x, HasFDerivAt f' (A x) x)
+    (hM : ∀ x y, ‖f' x - f' y‖ ≤ M * ‖x - y‖) (hL0 : 0 < L)
+    (hL : ∀ x y, ‖A x - A y‖ ≤ L * ‖x - y‖) {S : Set H} (hS : Convex ℝ S)
+    (hSf : {y | f y ≤ f (x 0)} ⊆ S) (hm0 : 0 < m) (hm : ∀ y ∈ S, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A y v, v⟫_ℝ)
+    {η : ℝ} (hη0 : 0 < η) (hη : L * η ≤ min 1 (3 * (1 - 2 * α)) * m ^ 2) {xs : H}
+    (hxs : f' xs = 0) (hxsS : xs ∈ S) : ConvergesRQuadratically x xs := by
+  have hsub : ∀ k, f (x k) ≤ f (x 0) := by
+    intro k
+    induction k with
+    | zero => exact le_rfl
+    | succ k ih =>
+      have h := (dampedNewton_le_sub hf (hA _) hM hm0 (hm _ (hSf ih)) (hrun.apply_eq k) hα0
+        hα.le hβ0 hβ1).2.2
+      rw [← hrun.step_eq k, ← hrun.succ_eq k] at h
+      have : 0 ≤ α * β * m / M ^ 2 * ‖f' (x k)‖ ^ 2 := by positivity
+      linarith
+  refine (hrun.convergesRQuadratically_gradient hα0 hα hβ0 hβ1 hf hA hM hL0 hL hS hSf hm0 hm hη0
+    hη).of_norm_le_mul (K := 1 / m) (Eventually.of_forall fun k ↦ ?_)
+  rw [sub_zero, one_div_mul_eq_div]
+  exact norm_sub_le_of_hessian hm0 hxs (fun w _ ↦ hA w)
+    fun w hw ↦ hm w (hS.segment_subset hxsS (hSf (hsub k)) hw)
+
 end DampedNewton
 
 /-! ### Conjugate gradients -/
@@ -394,29 +456,22 @@ section CG
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
   {A : H →L[ℝ] H} {b : H} {x r p : ℕ → H}
 
-/-- **The Chebyshev bound as R-linear convergence** [NW, (5.36)][NW]: under the hypotheses of
-`ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev`, the errors in the `A`-norm,
-`‖x k - x⋆‖_A = √⟪A (x k - x⋆), x k - x⋆⟫`, converge R-linearly to `0` with factor
-`(√κ - 1) / (√κ + 1)`, `κ = c / a`. -/
-theorem IsCGRun.convergesRLinearly_chebyshev (h : IsCGRun A b x r p)
+/-- **Conjugate gradients converge R-linearly with factor `0`** on a finite-dimensional space:
+the errors in the `A`-norm, `‖x k - x⋆‖_A = √⟪A (x k - x⋆), x k - x⋆⟫`, vanish from
+`k = dim H` on (`ConvexAnalysis.IsCGRun.apply_eq_of_finrank_le`). The dimension-free content of
+the Chebyshev bound [NW, (5.36)][NW] lives only in the explicit estimate
+`ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev`. -/
+theorem IsCGRun.convergesRLinearly_zero (h : IsCGRun A b x r p)
     (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ) {xs : H}
-    (hxs : A xs = b) {a c : ℝ} (ha : 0 < a) (hac : a ≤ c)
-    (hs : ∀ μ, Module.End.HasEigenvalue (A : H →ₗ[ℝ] H) μ → μ ∈ Icc a c) :
-    ConvergesRLinearly ((√(c / a) - 1) / (√(c / a) + 1))
-      (fun k ↦ √⟪A (x k - xs), x k - xs⟫_ℝ) 0 := by
-  have hκ : 1 ≤ √(c / a) := by
-    rw [Real.one_le_sqrt]
-    exact (one_le_div ha).2 hac
-  have hρ0 : 0 ≤ (√(c / a) - 1) / (√(c / a) + 1) := div_nonneg (by linarith) (by linarith)
-  refine ⟨(div_lt_one (by linarith)).2 (by linarith), 2 * √⟪A (x 0 - xs), x 0 - xs⟫_ℝ,
-    Eventually.of_forall fun k ↦ ?_⟩
-  rw [sub_zero, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  calc √⟪A (x k - xs), x k - xs⟫_ℝ
-      ≤ √((2 * ((√(c / a) - 1) / (√(c / a) + 1)) ^ k) ^ 2 * ⟪A (x 0 - xs), x 0 - xs⟫_ℝ) :=
-        Real.sqrt_le_sqrt (h.inner_sub_le_chebyshev hAs hA hxs ha hac hs k)
-    _ = 2 * √⟪A (x 0 - xs), x 0 - xs⟫_ℝ * ((√(c / a) - 1) / (√(c / a) + 1)) ^ k := by
-      rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
-      ring
+    (hxs : A xs = b) : ConvergesRLinearly 0 (fun k ↦ √⟪A (x k - xs), x k - xs⟫_ℝ) 0 := by
+  refine ⟨one_pos, 0, eventually_atTop.2 ⟨Module.finrank ℝ H, fun k hk ↦ ?_⟩⟩
+  have h1 := h.apply_eq_of_finrank_le hAs hA hk
+  have h0 : x k - xs = 0 := by
+    by_contra hne
+    have := hA _ hne
+    rw [map_sub, h1, hxs, sub_self, inner_zero_left] at this
+    exact lt_irrefl _ this
+  simp [h0]
 
 end CG
 

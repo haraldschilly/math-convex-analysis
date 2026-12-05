@@ -176,6 +176,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `x⋆` and coercivity `μ ‖z‖² ≤ ⟪A z, z⟫` in place of positive definiteness. Quasi-Newton matrices are `B : E →L[ℝ] E` with `(B : E →ₗ[ℝ] E).IsSymmetric` and positive
   definiteness as the inequality `∀ z ≠ 0, 0 < ⟪B z, z⟫`; trace and determinant are `LinearMap.trace` and
   `LinearMap.det`. Superlinear convergence is `(fun k ↦ x (k + 1) - x⋆) =o[atTop] fun k ↦ x k - x⋆`.
+  Local rates are stated with the predicates `ConvergesQ*`/`ConvergesR*` of `ConvergenceRates.lean`
+  (`ConvergesQSuperlinearly` is this `=o` form), which are upper bounds (`Q₁ ≤ q`, `Q_p < ∞`, `R₁ ≤ q`,
+  `R₂ < 1`); theorems with explicit constants keep their statements and are bridged to the predicates.
   Trust-region runs are the predicate `IsTrustRegionRun` (NW's Algorithm 4.1) on iterates, steps and radii, with
   the model `quadraticModel` and the conditions (4.20), (4.25) on the steps as hypotheses of the convergence
   theorems; `‖B k‖` in (4.20) is replaced by a uniform bound `β > 0`, and dogleg steps are the predicate

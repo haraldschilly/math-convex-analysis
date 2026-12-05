@@ -44,7 +44,15 @@ sequence (R-rates). Every predicate implies `x k → x⋆`.
   Q-linear with every factor `q ∈ (0, 1)`;
   `ConvexAnalysis.ConvergesWithQOrder.convergesQSuperlinearly` (order `p > 1`),
   `ConvexAnalysis.ConvergesQQuadratically.convergesQSuperlinearly`,
-  `ConvexAnalysis.ConvergesWithQOrder.mono` (order `p` implies order `p' ∈ (0, p]`).
+  `ConvexAnalysis.ConvergesWithQOrder.mono` (order `p` implies order `p' ∈ [0, p]`).
+* Constructors from the bound alone: `ConvexAnalysis.convergesQQuadratically_of_forall_le` (if
+  `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ 2` for `k ≥ K` and `C ‖x K - x⋆‖ < 1`),
+  `ConvexAnalysis.convergesWithQOrder_of_forall_le` (the same for a real order `p ≥ 1`) and
+  `ConvexAnalysis.convergesRQuadratically_of_forall_le_mul_sq`.
+* Index shifts and eventually equal sequences: `ConvexAnalysis.convergesQLinearly_comp_add_iff`,
+  …, `ConvexAnalysis.convergesRQuadratically_comp_add_iff` (`fun k ↦ x (k + n)` converges at a
+  rate iff `x` does; compare [Ortega–Rheinboldt, E 9.1-4][OrtegaRheinboldt1970]) and
+  `ConvexAnalysis.ConvergesQLinearly.congr'`, …, `ConvexAnalysis.ConvergesRQuadratically.congr'`.
 * `ConvexAnalysis.ConvergesQSuperlinearly.convergesRSuperlinearly`,
   `ConvexAnalysis.ConvergesQQuadratically.convergesRQuadratically` (the first step of the proof of
   [Ortega–Rheinboldt, 9.3.2][OrtegaRheinboldt1970] for `p = 2`),
@@ -63,12 +71,14 @@ sequence (R-rates). Every predicate implies `x k → x⋆`.
 
 ## Implementation notes
 
-* The predicates are bounds, not exact rates: `ConvergesQLinearly q x x⋆` says that the
-  Q-factor `Q₁ = limsup ‖x (k + 1) - x⋆‖ / ‖x k - x⋆‖` of Ortega–Rheinboldt is at most `q` (it
-  follows from `Q₁ < q` and implies `Q₁ ≤ q`), and it includes superlinear convergence, whereas
-  Ortega–Rheinboldt call a sequence Q-linear if `0 < Q₁ < 1`. Likewise `ConvergesWithQOrder p`
-  is `Q_p < ∞` (Q-order at least `p`, [Ortega–Rheinboldt, 9.1.8][OrtegaRheinboldt1970]),
-  `ConvergesRLinearly q` is `R₁ ≤ q`, `ConvergesRSuperlinearly` is `R₁ = 0` and
+* The predicates are bounds, not exact rates: `ConvergesQLinearly q x x⋆` bounds the Q-factor
+  `Q₁ = limsup ‖x (k + 1) - x⋆‖ / ‖x k - x⋆‖` of Ortega–Rheinboldt (it follows from `Q₁ < q` and
+  implies `Q₁ ≤ max q 0`, that is `Q₁ ≤ q` for `q ≥ 0`), and it includes superlinear
+  convergence, whereas Ortega–Rheinboldt call a sequence Q-linear if `0 < Q₁ < 1`. Likewise
+  `ConvergesWithQOrder p` is `Q_p < ∞` ([Ortega–Rheinboldt, 9.1.1][OrtegaRheinboldt1970]), which
+  implies that the Q-order is at least `p` ([Ortega–Rheinboldt, 9.1.8][OrtegaRheinboldt1970]) but
+  is stronger: `e (k + 1) = e k ^ 2 |log e k|` has Q-order `2` and `Q₂ = ∞`.
+  `ConvergesRLinearly q` implies `R₁ ≤ max q 0`, `ConvergesRSuperlinearly` is `R₁ = 0` and
   `ConvergesRQuadratically` is `R₂ < 1`. These are the forms in which convergence theorems
   state rates. The factors `Q_p`, `R_p` themselves are not defined.
 * `ConvergesQSuperlinearly` is the form `(fun k ↦ x (k + 1) - x⋆) =o[atTop] fun k ↦ x k - x⋆`
@@ -91,7 +101,7 @@ sequence (R-rates). Every predicate implies `x k → x⋆`.
   derive the qualitative rates from them.
 * `ConvergesWithQOrder` and `ConvergesQQuadratically` contain `x k → x⋆` because the bound
   `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ p` alone does not imply it; the other predicates imply it.
-* Mathlib (master, 2026-12-05) has no notion of a rate of convergence of a sequence (searched for
+* Mathlib (master `07be4be`) has no notion of a rate of convergence of a sequence (searched for
   rate of convergence, Q-linear, superlinear, quadratic convergence, order of convergence), and no
   open Mathlib PR proposes one. optlib has none. ReasBook's formalization of
   [Sun–Yuan, Section 1.5][SunYuan2006] (branch `book/sun-yuan-optimization-theory-methods-v4.30.0`)
@@ -135,9 +145,11 @@ def ConvergesQLinearly (q : ℝ) (x : ℕ → E) (xs : E) : Prop :=
 def ConvergesQSuperlinearly (x : ℕ → E) (xs : E) : Prop :=
   (fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs
 
-/-- **Convergence with Q-order (at least) `p`**: `x k → x⋆` and eventually
+/-- **Convergence with Q-order `p`**: `x k → x⋆` and eventually
 `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ p` for some `C`, Ortega–Rheinboldt's `Q_p < ∞`
-([Ortega–Rheinboldt, 9.1.1 and 9.1.8][OrtegaRheinboldt1970]). -/
+([Ortega–Rheinboldt, 9.1.1][OrtegaRheinboldt1970]). This implies that the Q-order is at least `p`
+([Ortega–Rheinboldt, 9.1.8][OrtegaRheinboldt1970]) but is stronger. The predicate is meant for
+`p ≥ 1`; for `p ≤ 0` it degenerates, since `‖x k - x⋆‖ ^ p` is large or the junk value `0 ^ p`. -/
 def ConvergesWithQOrder (p : ℝ) (x : ℕ → E) (xs : E) : Prop :=
   Tendsto x atTop (𝓝 xs) ∧ ∃ C, ∀ᶠ k in atTop, ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ p
 
@@ -332,9 +344,9 @@ theorem ConvergesQSuperlinearly.convergesRSuperlinearly (h : ConvergesQSuperline
 theorem ConvergesWithQOrder.tendsto (h : ConvergesWithQOrder p x xs) : Tendsto x atTop (𝓝 xs) :=
   h.1
 
-/-- **A Q-order `p` gives every Q-order `p' ∈ (0, p]`**: eventually `‖x k - x⋆‖ ≤ 1`, so
+/-- **A Q-order `p` gives every Q-order `p' ∈ [0, p]`**: eventually `‖x k - x⋆‖ ≤ 1`, so
 `‖x k - x⋆‖ ^ p ≤ ‖x k - x⋆‖ ^ p'`. -/
-theorem ConvergesWithQOrder.mono (h : ConvergesWithQOrder p x xs) (hp' : 0 < p')
+theorem ConvergesWithQOrder.mono (h : ConvergesWithQOrder p x xs) (hp' : 0 ≤ p')
     (hpp' : p' ≤ p) : ConvergesWithQOrder p' x xs := by
   obtain ⟨hlim, C, hC⟩ := h
   refine ⟨hlim, max C 0, ?_⟩
@@ -345,8 +357,8 @@ theorem ConvergesWithQOrder.mono (h : ConvergesWithQOrder p x xs) (hp' : 0 < p')
     _ ≤ max C 0 * ‖x k - xs‖ ^ p :=
       mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
     _ ≤ max C 0 * ‖x k - xs‖ ^ p' :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) hk1 hp'.le
-        hpp') (le_max_right _ _)
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) hk1 hp' hpp')
+        (le_max_right _ _)
 
 /-- **A Q-order `p > 1` implies Q-superlinear convergence**: `C ‖x k - x⋆‖ ^ (p - 1) → 0`. -/
 theorem ConvergesWithQOrder.convergesQSuperlinearly (h : ConvergesWithQOrder p x xs)
@@ -440,38 +452,88 @@ theorem convergesRQuadratically_of_forall_le {K : ℕ} {C : ℝ} (hq0 : 0 ≤ q)
   rw [hqk]
   exact h j
 
+/-- **R-quadratic convergence from a quadratic bound on a tail**: if
+`‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ 2` for all `k ≥ K` and `C ‖x K - x⋆‖ < 1`, then `x` converges
+R-quadratically. For `C > 0` the numbers `a k = C ‖x k - x⋆‖` satisfy `a (k + 1) ≤ a k ^ 2`, so
+`a (K + j) ≤ a K ^ 2 ^ j`; for `C ≤ 0` the errors vanish from `K + 1` on. -/
+theorem convergesRQuadratically_of_forall_le_mul_sq {K : ℕ} {C : ℝ}
+    (h : ∀ k ≥ K, ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ 2) (hK : C * ‖x K - xs‖ < 1) :
+    ConvergesRQuadratically x xs := by
+  rcases le_or_gt C 0 with hC | hC
+  · refine convergesRQuadratically_of_forall_le (K := K + 1) (q := 0) (C := 0) le_rfl one_pos
+      fun j ↦ ?_
+    rw [zero_mul, show K + 1 + j = K + j + 1 by omega]
+    exact (h (K + j) (by omega)).trans (mul_nonpos_of_nonpos_of_nonneg hC (sq_nonneg _))
+  set a := C * ‖x K - xs‖
+  have ha0 : 0 ≤ a := mul_nonneg hC.le (norm_nonneg _)
+  have hj : ∀ j, C * ‖x (K + j) - xs‖ ≤ a ^ 2 ^ j := by
+    intro j
+    induction j with
+    | zero => simp [a]
+    | succ j ih =>
+      have h0 : 0 ≤ C * ‖x (K + j) - xs‖ := mul_nonneg hC.le (norm_nonneg _)
+      calc C * ‖x (K + (j + 1)) - xs‖ ≤ C * (C * ‖x (K + j) - xs‖ ^ 2) :=
+            mul_le_mul_of_nonneg_left (h (K + j) (by omega)) hC.le
+        _ = (C * ‖x (K + j) - xs‖) ^ 2 := by ring
+        _ ≤ (a ^ 2 ^ j) ^ 2 := pow_le_pow_left₀ h0 ih 2
+        _ = a ^ 2 ^ (j + 1) := by rw [← pow_mul, pow_succ]
+  refine convergesRQuadratically_of_forall_le (K := K) (q := a) (C := C⁻¹) ha0 hK fun j ↦ ?_
+  rw [inv_mul_eq_div, le_div_iff₀ hC, mul_comm]
+  exact hj j
+
 /-- **Q-quadratic convergence implies R-quadratic convergence**, the first step of the proof of
-[Ortega–Rheinboldt, 9.3.2][OrtegaRheinboldt1970] for `p = 2`: with `D = max C 1`, the numbers
-`a k = D ‖x k - x⋆‖` satisfy `a (k + 1) ≤ a k ^ 2` eventually, so `a (K + j) ≤ (1/2) ^ 2 ^ j` once
-`a K ≤ 1/2`. -/
+[Ortega–Rheinboldt, 9.3.2][OrtegaRheinboldt1970] for `p = 2`: eventually `C ‖x k - x⋆‖ < 1`, and
+`ConvexAnalysis.convergesRQuadratically_of_forall_le_mul_sq` applies from there on. -/
 theorem ConvergesQQuadratically.convergesRQuadratically (h : ConvergesQQuadratically x xs) :
     ConvergesRQuadratically x xs := by
   obtain ⟨hlim, C, hC⟩ := h
-  set D := max C 1
-  have hD1 : 1 ≤ D := le_max_right _ _
-  have he := tendsto_iff_norm_sub_tendsto_zero.1 hlim
-  have hsmall : ∀ᶠ k in atTop, D * ‖x k - xs‖ ≤ 1 / 2 := by
-    have h' : Tendsto (fun k ↦ D * ‖x k - xs‖) atTop (𝓝 0) := by simpa using he.const_mul D
-    exact h'.eventually (ge_mem_nhds (by norm_num))
+  have hsmall : ∀ᶠ k in atTop, C * ‖x k - xs‖ < 1 := by
+    have h' : Tendsto (fun k ↦ C * ‖x k - xs‖) atTop (𝓝 0) := by
+      simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hlim).const_mul C
+    exact h'.eventually (gt_mem_nhds one_pos)
   obtain ⟨K, hK⟩ := eventually_atTop.1 (hC.and hsmall)
-  have hstep : ∀ k ≥ K, D * ‖x (k + 1) - xs‖ ≤ (D * ‖x k - xs‖) ^ 2 := fun k hk ↦ by
-    have h1 := (hK k hk).1
-    have h2 : C * ‖x k - xs‖ ^ 2 ≤ D * ‖x k - xs‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
-    have h3 := mul_le_mul_of_nonneg_left (h1.trans h2) (by linarith : (0 : ℝ) ≤ D)
-    nlinarith
-  have hj : ∀ j, D * ‖x (K + j) - xs‖ ≤ (1 / 2) ^ 2 ^ j := by
-    intro j
-    induction j with
-    | zero => simpa using (hK K le_rfl).2
-    | succ j ih =>
-      calc D * ‖x (K + (j + 1)) - xs‖ ≤ (D * ‖x (K + j) - xs‖) ^ 2 := hstep (K + j) (by omega)
-        _ ≤ ((1 / 2) ^ 2 ^ j) ^ 2 := by gcongr
-        _ = (1 / 2) ^ 2 ^ (j + 1) := by rw [← pow_mul, pow_succ]
-  refine convergesRQuadratically_of_forall_le (q := 1 / 2) (K := K) (C := 1) (by norm_num)
-    (by norm_num) fun j ↦ ?_
-  rw [one_mul]
-  exact (le_mul_of_one_le_left (norm_nonneg _) hD1).trans (hj j)
+  exact convergesRQuadratically_of_forall_le_mul_sq (fun k hk ↦ (hK k hk).1) (hK K le_rfl).2
+
+/-- **Q-quadratic convergence from the bound alone**: if `‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ 2`
+for all `k ≥ K` and `C ‖x K - x⋆‖ < 1`, then `x` converges Q-quadratically; the convergence
+`x k → x⋆` follows from `ConvexAnalysis.convergesRQuadratically_of_forall_le_mul_sq`. -/
+theorem convergesQQuadratically_of_forall_le {K : ℕ} {C : ℝ}
+    (h : ∀ k ≥ K, ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ 2) (hK : C * ‖x K - xs‖ < 1) :
+    ConvergesQQuadratically x xs :=
+  ⟨(convergesRQuadratically_of_forall_le_mul_sq h hK).tendsto, C, eventually_atTop.2 ⟨K, h⟩⟩
+
+/-- **Convergence with Q-order `p ≥ 1` from the bound alone**: if
+`‖x (k + 1) - x⋆‖ ≤ C ‖x k - x⋆‖ ^ p` for all `k ≥ K` and `C ‖x K - x⋆‖ ^ (p - 1) < 1`, then `x`
+converges with Q-order `p`: the errors do not increase from `K` on, so `x` converges Q-linearly
+with factor `max (C ‖x K - x⋆‖ ^ (p - 1)) 0`. -/
+theorem convergesWithQOrder_of_forall_le {K : ℕ} {C : ℝ} (hp : 1 ≤ p)
+    (h : ∀ k ≥ K, ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ p)
+    (hK : C * ‖x K - xs‖ ^ (p - 1) < 1) : ConvergesWithQOrder p x xs := by
+  refine ⟨?_, C, eventually_atTop.2 ⟨K, h⟩⟩
+  set θ := C * ‖x K - xs‖ ^ (p - 1)
+  have hθ1 : max θ 0 < 1 := max_lt hK one_pos
+  have hθ : ∀ k, ‖x k - xs‖ ≤ ‖x K - xs‖ → C * ‖x k - xs‖ ^ (p - 1) ≤ max θ 0 := fun k hk ↦ by
+    rcases le_or_gt 0 C with hC | hC
+    · exact (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hk (by linarith))
+        hC).trans (le_max_left _ _)
+    · exact (mul_nonpos_of_nonpos_of_nonneg hC.le (by positivity)).trans (le_max_right _ _)
+  have hstep : ∀ k ≥ K, ‖x k - xs‖ ≤ ‖x K - xs‖ →
+      ‖x (k + 1) - xs‖ ≤ max θ 0 * ‖x k - xs‖ := fun k hk hle ↦
+    calc ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ p := h k hk
+      _ = C * ‖x k - xs‖ ^ (p - 1) * ‖x k - xs‖ := by
+        rw [mul_assoc, ← Real.rpow_add_one' (norm_nonneg _) (by linarith)]
+        ring_nf
+      _ ≤ max θ 0 * ‖x k - xs‖ := mul_le_mul_of_nonneg_right (hθ k hle) (norm_nonneg _)
+  have hdec : ∀ k ≥ K, ‖x k - xs‖ ≤ ‖x K - xs‖ := by
+    intro k hk
+    induction k, hk using Nat.le_induction with
+    | base => exact le_rfl
+    | succ k hk ih =>
+      calc ‖x (k + 1) - xs‖ ≤ max θ 0 * ‖x k - xs‖ := hstep k hk ih
+        _ ≤ ‖x k - xs‖ := mul_le_of_le_one_left (norm_nonneg _) hθ1.le
+        _ ≤ ‖x K - xs‖ := ih
+  exact ConvergesQLinearly.tendsto
+    ⟨hθ1, eventually_atTop.2 ⟨K, fun k hk ↦ hstep k hk (hdec k hk)⟩⟩
 
 /-! ### Steps and errors -/
 
@@ -543,6 +605,142 @@ theorem ConvergesQQuadratically.of_norm_le_mul (h : ConvergesQQuadratically x xs
     (hyx : ∀ᶠ k in atTop, ‖y k - ys‖ ≤ d * ‖x k - xs‖) : ConvergesQQuadratically y ys :=
   convergesQQuadratically_iff_convergesWithQOrder_two.2
     ((convergesQQuadratically_iff_convergesWithQOrder_two.1 h).of_norm_le_mul zero_le_two hxy hyx)
+
+/-! ### Index shifts and eventually equal sequences -/
+
+/-- A property holds eventually along `k + n` iff it holds eventually. -/
+private theorem eventually_atTop_add_iff {P : ℕ → Prop} (n : ℕ) :
+    (∀ᶠ k in atTop, P (k + n)) ↔ ∀ᶠ k in atTop, P k := by
+  conv_rhs => rw [← map_add_atTop_eq_nat n]
+  rfl
+
+/-- A bound `C q ^ k` on the errors survives an index shift, with `C` rescaled by `q ^ n`. -/
+private theorem exists_eventually_le_mul_pow_comp_add_iff (n : ℕ) :
+    (∃ C, ∀ᶠ k in atTop, ‖x (k + n) - xs‖ ≤ C * q ^ k) ↔
+      ∃ C, ∀ᶠ k in atTop, ‖x k - xs‖ ≤ C * q ^ k := by
+  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun ⟨C, hC⟩ ↦ ⟨C * q ^ n, ?_⟩⟩
+  · rcases eq_or_ne q 0 with rfl | hq
+    · refine ⟨C, (eventually_atTop_add_iff (P := fun k ↦ ‖x k - xs‖ ≤ C * 0 ^ k) n).1 ?_⟩
+      filter_upwards [hC, eventually_gt_atTop 0] with k hk hk0
+      rw [zero_pow hk0.ne'] at hk
+      rwa [zero_pow (by omega)]
+    · refine ⟨C / q ^ n, (eventually_atTop_add_iff (P := fun k ↦ ‖x k - xs‖ ≤ C / q ^ n * q ^ k)
+        n).1 ?_⟩
+      filter_upwards [hC] with k hk
+      calc ‖x (k + n) - xs‖ ≤ C * q ^ k := hk
+        _ = C / q ^ n * q ^ (k + n) := by
+          rw [pow_add]
+          field_simp
+  · filter_upwards [(eventually_atTop_add_iff (P := fun k ↦ ‖x k - xs‖ ≤ C * q ^ k) n).2 hC]
+      with k hk
+    calc ‖x (k + n) - xs‖ ≤ C * q ^ (k + n) := hk
+      _ = C * q ^ n * q ^ k := by ring
+
+/-- **Q-linear convergence does not depend on finitely many terms**: `fun k ↦ x (k + n)`
+converges Q-linearly with factor `q` iff `x` does (compare
+[Ortega–Rheinboldt, E 9.1-4][OrtegaRheinboldt1970]). -/
+theorem convergesQLinearly_comp_add_iff (n : ℕ) :
+    ConvergesQLinearly q (fun k ↦ x (k + n)) xs ↔ ConvergesQLinearly q x xs := by
+  have e : ∀ k, k + 1 + n = k + n + 1 := fun k ↦ by omega
+  simp only [ConvergesQLinearly, e]
+  exact and_congr_right' (eventually_atTop_add_iff
+    (P := fun k ↦ ‖x (k + 1) - xs‖ ≤ q * ‖x k - xs‖) n)
+
+/-- `fun k ↦ x (k + n)` converges Q-superlinearly iff `x` does. -/
+theorem convergesQSuperlinearly_comp_add_iff (n : ℕ) :
+    ConvergesQSuperlinearly (fun k ↦ x (k + n)) xs ↔ ConvergesQSuperlinearly x xs := by
+  have e : ∀ k, k + 1 + n = k + n + 1 := fun k ↦ by omega
+  simp only [ConvergesQSuperlinearly, isLittleO_iff, e]
+  exact forall_congr' fun c ↦ imp_congr_right fun _ ↦ eventually_atTop_add_iff
+    (P := fun k ↦ ‖x (k + 1) - xs‖ ≤ c * ‖x k - xs‖) n
+
+/-- `fun k ↦ x (k + n)` converges with Q-order `p` iff `x` does (with the same constant). -/
+theorem convergesWithQOrder_comp_add_iff (n : ℕ) :
+    ConvergesWithQOrder p (fun k ↦ x (k + n)) xs ↔ ConvergesWithQOrder p x xs := by
+  have e : ∀ k, k + 1 + n = k + n + 1 := fun k ↦ by omega
+  simp only [ConvergesWithQOrder, e]
+  exact and_congr (tendsto_add_atTop_iff_nat n) (exists_congr fun C ↦ eventually_atTop_add_iff
+    (P := fun k ↦ ‖x (k + 1) - xs‖ ≤ C * ‖x k - xs‖ ^ p) n)
+
+/-- `fun k ↦ x (k + n)` converges Q-quadratically iff `x` does (with the same constant). -/
+theorem convergesQQuadratically_comp_add_iff (n : ℕ) :
+    ConvergesQQuadratically (fun k ↦ x (k + n)) xs ↔ ConvergesQQuadratically x xs := by
+  simp only [convergesQQuadratically_iff_convergesWithQOrder_two, convergesWithQOrder_comp_add_iff]
+
+/-- `fun k ↦ x (k + n)` converges R-linearly with factor `q` iff `x` does; the constant `C` of
+the bound `C q ^ k` changes by the factor `q ^ n`. -/
+theorem convergesRLinearly_comp_add_iff (n : ℕ) :
+    ConvergesRLinearly q (fun k ↦ x (k + n)) xs ↔ ConvergesRLinearly q x xs :=
+  and_congr_right' (exists_eventually_le_mul_pow_comp_add_iff n)
+
+/-- `fun k ↦ x (k + n)` converges R-superlinearly iff `x` does. -/
+theorem convergesRSuperlinearly_comp_add_iff (n : ℕ) :
+    ConvergesRSuperlinearly (fun k ↦ x (k + n)) xs ↔ ConvergesRSuperlinearly x xs :=
+  forall₂_congr fun _ _ ↦ exists_eventually_le_mul_pow_comp_add_iff n
+
+/-- `fun k ↦ x (k + n)` converges R-quadratically iff `x` does; the factor `q` of the bound
+`C q ^ 2 ^ k` becomes `q ^ 2 ^ n` in one direction and `q ^ (1 / 2 ^ n)` in the other. -/
+theorem convergesRQuadratically_comp_add_iff (n : ℕ) :
+    ConvergesRQuadratically (fun k ↦ x (k + n)) xs ↔ ConvergesRQuadratically x xs := by
+  constructor
+  · rintro ⟨q, ⟨hq0, hq1⟩, C, hC⟩
+    obtain ⟨K, hK⟩ := eventually_atTop.1 hC
+    refine convergesRQuadratically_of_forall_le (K := K + n) (q := q ^ 2 ^ K) (C := C)
+      (by positivity) (pow_lt_one₀ hq0 hq1 (pow_ne_zero _ two_ne_zero)) fun j ↦ ?_
+    have := hK (K + j) (Nat.le_add_right K j)
+    rw [show K + n + j = K + j + n by omega, ← pow_mul, ← pow_add]
+    exact this
+  · rintro ⟨q, ⟨hq0, hq1⟩, C, hC⟩
+    refine ⟨q ^ 2 ^ n, ⟨by positivity, pow_lt_one₀ hq0 hq1 (pow_ne_zero _ two_ne_zero)⟩, C, ?_⟩
+    filter_upwards [(eventually_atTop_add_iff (P := fun k ↦ ‖x k - xs‖ ≤ C * q ^ 2 ^ k) n).2 hC]
+      with k hk
+    rw [← pow_mul, ← pow_add, add_comm n k]
+    exact hk
+
+variable {x' : ℕ → E}
+
+/-- Q-linear convergence passes to an eventually equal sequence. -/
+theorem ConvergesQLinearly.congr' (h : ConvergesQLinearly q x xs) (hxx' : x =ᶠ[atTop] x') :
+    ConvergesQLinearly q x' xs := by
+  refine ⟨h.1, ?_⟩
+  filter_upwards [h.2, hxx', (tendsto_add_atTop_nat 1).eventually hxx'] with k hk h0 h1
+  rwa [← h0, ← h1]
+
+/-- Q-superlinear convergence passes to an eventually equal sequence. -/
+theorem ConvergesQSuperlinearly.congr' (h : ConvergesQSuperlinearly x xs)
+    (hxx' : x =ᶠ[atTop] x') : ConvergesQSuperlinearly x' xs :=
+  IsLittleO.congr' h
+    (((tendsto_add_atTop_nat 1).eventually hxx').mono fun _ hk ↦ congrArg (· - xs) hk)
+    (hxx'.mono fun _ hk ↦ congrArg (· - xs) hk)
+
+/-- A Q-order passes to an eventually equal sequence. -/
+theorem ConvergesWithQOrder.congr' (h : ConvergesWithQOrder p x xs) (hxx' : x =ᶠ[atTop] x') :
+    ConvergesWithQOrder p x' xs := by
+  obtain ⟨hlim, C, hC⟩ := h
+  refine ⟨hlim.congr' hxx', C, ?_⟩
+  filter_upwards [hC, hxx', (tendsto_add_atTop_nat 1).eventually hxx'] with k hk h0 h1
+  rwa [← h0, ← h1]
+
+/-- Q-quadratic convergence passes to an eventually equal sequence. -/
+theorem ConvergesQQuadratically.congr' (h : ConvergesQQuadratically x xs)
+    (hxx' : x =ᶠ[atTop] x') : ConvergesQQuadratically x' xs :=
+  convergesQQuadratically_iff_convergesWithQOrder_two.2
+    ((convergesQQuadratically_iff_convergesWithQOrder_two.1 h).congr' hxx')
+
+/-- R-linear convergence passes to an eventually equal sequence. -/
+theorem ConvergesRLinearly.congr' (h : ConvergesRLinearly q x xs) (hxx' : x =ᶠ[atTop] x') :
+    ConvergesRLinearly q x' xs :=
+  h.of_norm_le_mul (K := 1) (hxx'.mono fun k hk ↦ by rw [hk, one_mul])
+
+/-- R-superlinear convergence passes to an eventually equal sequence. -/
+theorem ConvergesRSuperlinearly.congr' (h : ConvergesRSuperlinearly x xs)
+    (hxx' : x =ᶠ[atTop] x') : ConvergesRSuperlinearly x' xs :=
+  h.of_norm_le_mul (K := 1) (hxx'.mono fun k hk ↦ by rw [hk, one_mul])
+
+/-- R-quadratic convergence passes to an eventually equal sequence. -/
+theorem ConvergesRQuadratically.congr' (h : ConvergesRQuadratically x xs)
+    (hxx' : x =ᶠ[atTop] x') : ConvergesRQuadratically x' xs :=
+  h.of_norm_le_mul (K := 1) (hxx'.mono fun k hk ↦ by rw [hk, one_mul])
 
 section Map
 

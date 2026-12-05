@@ -132,11 +132,15 @@ for the fields `sgdField`, `spikeField` and the ReLU field), `ConservativeField`
 (`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
 (`ConvexFun.continuousAt_of_mem_interior`), `ConvergenceRates` (`2⁻ᵏ` converges Q-linearly with
 factor `1/2` but not Q-superlinearly; `2^(-2ᵏ)` converges Q-quadratically, hence with Q-order
-`3/2`, Q-superlinearly, R-quadratically, R-superlinearly and R-linearly with factor `1/10`; the
-counterexamples `exists_convergesRLinearly_not_convergesQLinearly` and
+`3/2`, Q-superlinearly, R-quadratically, R-superlinearly and R-linearly with factor `1/10`;
+`convergesQQuadratically_of_forall_le`, `convergesWithQOrder_of_forall_le` and the index shift
+`convergesQQuadratically_comp_add_iff` for the same sequence; the counterexamples
+`exists_convergesRLinearly_not_convergesQLinearly` and
 `exists_convergesQLinearly_not_convergesQLinearly_map` are concrete),
 `ConvergenceRateBridges` (`newtonSeq_convergesQQuadratically` and
-`newtonSeq_convergesQQuadratically_gradient` for Newton's method on `x² / 2 + x⁴ / 4` from `1/4`),
+`newtonSeq_convergesQQuadratically_gradient` for Newton's method on `x² / 2 + x⁴ / 4` from `1/4`;
+`IsDampedNewtonRun.convergesRQuadratically_sub_iInf` and `IsDampedNewtonRun.convergesRQuadratically`
+for damped Newton on `x²` from `1`),
 `CubicNewton` (`cubicNewton_rate`, with steps from
 `exists_isCubicNewtonStep`), `CyclicMonotone` (`isMaximalMonotone_rightAngleRotation` and
 `not_isNCyclicallyMonotone_three_rightAngleRotation`, `not_isParamonotone_rightAngleRotation`
@@ -8795,6 +8799,24 @@ example : (dampedNewtonSeq (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) sqHess (1 /
   rw [h8, h3, iInf_sq_real]
   norm_num [dampedNewtonSeq]
 
+/-- **R-quadratic convergence of damped Newton** for `x²` from `x₀ = 1` (the data above): the
+gaps `f (x k) - ⨅ f` and the iterates converge R-quadratically to `0`. -/
+example : ConvergesRQuadratically (fun k ↦ (dampedNewtonSeq (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x)
+      sqHess (1 / 4) (1 / 2) 1 k) ^ 2 - ⨅ y : ℝ, y ^ 2) 0 ∧
+    ConvergesRQuadratically
+      (dampedNewtonSeq (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) sqHess (1 / 4) (1 / 2) 1) 0 := by
+  have hrun := isDampedNewtonRun_dampedNewtonSeq (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x)
+    (α := 1 / 4) (β := 1 / 2) (x₀ := 1) fun x ↦
+      isInvertible_of_mul_norm_sq_le_inner two_pos (sqHess_le x)
+  exact ⟨hrun.convergesRQuadratically_sub_iInf (M := 2) (m := 2) (L := 1) (η := 4) (S := univ)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) sq_hasGradientAt sqHess_hasFDerivAt
+    two_mul_lipschitz one_pos (fun _ _ ↦ by simp [sqHess]) convex_univ (subset_univ _) two_pos
+    (fun y _ ↦ sqHess_le y) (by norm_num) (by norm_num),
+    hrun.convergesRQuadratically (M := 2) (m := 2) (L := 1) (η := 4) (S := univ)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) sq_hasGradientAt sqHess_hasFDerivAt
+    two_mul_lipschitz one_pos (fun _ _ ↦ by simp [sqHess]) convex_univ (subset_univ _) two_pos
+    (fun y _ ↦ sqHess_le y) (by norm_num) (by norm_num) (by norm_num) (mem_univ 0)⟩
+
 /-- Toy data in `ℝ`: the feature `0` with the label `0` and the feature `1` with the label `1`.
 The data are separable, so only the penalty keeps the weight finite. -/
 def lrX : Fin 2 → ℝ := ![0, 1]
@@ -11730,6 +11752,25 @@ example : ConvergesQQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
     (by norm_num), hq.convergesQSuperlinearly, hq.convergesRQuadratically,
     hq.convergesRQuadratically.convergesRSuperlinearly.convergesRLinearly (by norm_num)
       (by norm_num)⟩
+
+/-- **The constructors from the bound alone** for `2^(-2ᵏ)`: `‖x (k + 1)‖ = 1 · ‖x k‖ ^ 2` with
+`1 · ‖x 0‖ = 1/2 < 1`, so it converges Q-quadratically and with Q-order `2` (real exponent); by
+the index shift, so does `2^(-2^(k + 3))`, and it converges R-quadratically. -/
+example : ConvergesQQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesWithQOrder 2 (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesQQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ (k + 3)) 0 ∧
+    ConvergesRQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ (k + 3)) 0 := by
+  have h : ∀ k ≥ 0, ‖(1 / 2 : ℝ) ^ 2 ^ (k + 1) - 0‖ ≤ 1 * ‖(1 / 2 : ℝ) ^ 2 ^ k - 0‖ ^ 2 :=
+    fun k _ ↦ by rw [sub_zero, sub_zero, one_mul, ← norm_pow, ← pow_mul, ← pow_succ]
+  have hq := convergesQQuadratically_of_forall_le (x := fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) (xs := 0)
+    (K := 0) (C := 1) h (by norm_num)
+  have hq3 := (convergesQQuadratically_comp_add_iff (x := fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k)
+    (xs := 0) 3).2 hq
+  refine ⟨hq, convergesWithQOrder_of_forall_le (x := fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) (xs := 0)
+    (K := 0) (C := 1) one_le_two
+    (fun k hk ↦ by rw [Real.rpow_two]; exact h k hk) ?_, hq3, hq3.convergesRQuadratically⟩
+  rw [show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
+  norm_num
 
 /-- R-linear convergence does not imply Q-linear convergence, and the factor of Q-linear
 convergence depends on the norm (concrete sequences in the proofs). -/
