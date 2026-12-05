@@ -701,7 +701,8 @@ theorem existsUnique_eq_zero_of_hansenSengupta {M : ι → ι → NonemptyInterv
     (hX' : ∀ i, (X i).fst < (X' i).fst ∧ (X' i).snd < (X i).snd) :
     ∃! x, x ∈ box X ∧ f x = 0 := by
   obtain ⟨x, hx, hfx⟩ := exists_eq_zero_of_hansenSengupta
-    (h𝒜.continuousOn (isCompact_matrixBox (Matrix.of M))) (h𝒜.isSlopeEnclosureAt hx₀) hGM hb hl hH hX'
+    (h𝒜.continuousOn (isCompact_matrixBox (Matrix.of M))) (h𝒜.isSlopeEnclosureAt hx₀) hGM hb hl
+    hH hX'
   have hxX : x ∈ box X :=
     box_mono (fun i ↦ NonemptyInterval.le_def.2 ⟨(hX' i).1.le, (hX' i).2.le⟩) hx
   exact ⟨x, ⟨hxX, hfx⟩, fun y hy ↦ h𝒜.injOn (fun A hA ↦ isUnit_of_mul_isUnit_right

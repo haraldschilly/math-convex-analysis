@@ -4658,4 +4658,15 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   (decided in M17-F: they carry the rate and are imported by the splitting files); private helpers that restate a
   Mathlib lemma in one line (`EReal.coe_toReal` for `∃ r, f x = r`, affine maps as convex and concave functions). The
   M17 packages already derive their Newton, Dennis–Moré, quadratic-model and perturbation lemmas from the older files
-  (`Kantorovich.lean`, `QuasiNewton.lean`, `LineSearchRates.lean`), so no larger merge was found.
+  (`Kantorovich.lean`, `QuasiNewton.lean`, `LineSearchRates.lean`), so no larger merge was found. The
+  unused-hypothesis scan (Batteries' `unusedArguments` linter over the whole library, rerun until clean) found 3
+  theorems (two in the first run, one after the first fixes), all with unused instance arguments, all dropped:
+  `strongRelativeInterior_submodule` and `core_eq_empty_and_strongRelativeInterior_eq` ([BC, Example 6.11 (ii)])
+  without `[ContinuousAdd E] [ContinuousConstSMul ℝ E]`, `isCompact_matrixIcc` without `[Finite m] [Finite n]`
+  (Tychonoff), and with it `isCompact_matrixBox`, which only passed them on. No definition and no named hypothesis was
+  hit: Lean's own `linter.unusedVariables` already rejects unused named hypotheses under `--wfail`, so the Batteries
+  linter adds only instance arguments; no binder of the library is named `_h…`. None is kept, and none is a hypothesis
+  of a cited source, so `FINDINGS.md` gets no entry. The one-at-a-time removal pass was not done; a textual scan for
+  hypotheses `0 < c` that the proof uses only as `0 ≤ c` or `c ≠ 0` lists candidates for it (66 theorems, for example
+  `exists_moreSorensen_of_isMinOn`, `add_mem_lpTwoNormNbhd`, `IsKKTPoint.eventually_exists_le_add_sum`,
+  `projectedSubgradient_best_le_of_const`, `dampedNewton_le_sub`).

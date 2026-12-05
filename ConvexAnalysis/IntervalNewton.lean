@@ -204,8 +204,8 @@ theorem convex_matrixIcc (A₁ A₂ : Matrix m n ℝ) : Convex ℝ (matrixIcc A�
   intro A hA B hB θ η hθ hη hθη i j
   simpa using convex_Icc (A₁ i j) (A₂ i j) (hA i j) (hB i j) hθ hη hθη
 
-/-- Interval matrices are compact. -/
-theorem isCompact_matrixIcc [Finite m] [Finite n] (A₁ A₂ : Matrix m n ℝ) :
+/-- Interval matrices are compact (Tychonoff; `m` and `n` need not be finite). -/
+theorem isCompact_matrixIcc (A₁ A₂ : Matrix m n ℝ) :
     IsCompact (matrixIcc A₁ A₂) := by
   have : matrixIcc A₁ A₂ = Set.pi univ fun i ↦ Set.pi univ fun j ↦ Icc (A₁ i j) (A₂ i j) := by
     ext A

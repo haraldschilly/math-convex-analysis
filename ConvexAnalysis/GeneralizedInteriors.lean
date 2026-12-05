@@ -483,8 +483,7 @@ theorem zero_mem_strongRelativeInterior_iff_zero_mem_core [ContinuousAdd E]
 
 /-- A closed linear subspace `V` is its own strong relative interior; in particular
 `0 ∈ sri V`. -/
-theorem strongRelativeInterior_submodule [ContinuousAdd E] [ContinuousConstSMul ℝ E]
-    (V : Submodule ℝ E) (hV : IsClosed (V : Set E)) :
+theorem strongRelativeInterior_submodule (V : Submodule ℝ E) (hV : IsClosed (V : Set E)) :
     strongRelativeInterior (V : Set E) = V := by
   refine Subset.antisymm strongRelativeInterior_subset fun x hx ↦
     mem_strongRelativeInterior_iff.2 ⟨hx, fun z hz ↦ ⟨1, one_pos, ?_⟩⟩
@@ -493,8 +492,8 @@ theorem strongRelativeInterior_submodule [ContinuousAdd E] [ContinuousConstSMul 
 
 /-- [BC, Example 6.11 (ii)][BC]: a proper closed linear subspace `V` has empty core and is its
 own strong relative interior. -/
-theorem core_eq_empty_and_strongRelativeInterior_eq [ContinuousAdd E] [ContinuousConstSMul ℝ E]
-    (V : Submodule ℝ E) (hV : IsClosed (V : Set E)) (hne : V ≠ ⊤) :
+theorem core_eq_empty_and_strongRelativeInterior_eq (V : Submodule ℝ E) (hV : IsClosed (V : Set E))
+    (hne : V ≠ ⊤) :
     core (V : Set E) = ∅ ∧ strongRelativeInterior (V : Set E) = V :=
   ⟨core_submodule_eq_empty V hne, strongRelativeInterior_submodule V hV⟩
 

@@ -393,7 +393,7 @@ theorem matrixBox_eq_matrixIcc (M : Matrix m n (NonemptyInterval ℝ)) :
   simp only [mem_matrixBox, mem_matrixIcc, Matrix.map_apply, NonemptyInterval.mem_def, mem_Icc]
 
 /-- The set of an interval matrix is compact. -/
-theorem isCompact_matrixBox [Finite m] [Finite n] (M : Matrix m n (NonemptyInterval ℝ)) :
+theorem isCompact_matrixBox (M : Matrix m n (NonemptyInterval ℝ)) :
     IsCompact (matrixBox M) := by
   rw [matrixBox_eq_matrixIcc]
   exact isCompact_matrixIcc _ _
