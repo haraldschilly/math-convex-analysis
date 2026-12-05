@@ -273,7 +273,7 @@ verify/con-leche.sh                  # re-check everything with con-leche, an ex
 ```
 
 CI runs all of them on every push. `verify/con-leche.sh` re-checks the library and everything it imports (about
-410,000 declarations, under a minute after the export) with [con-leche](https://github.com/leanprover/con-leche), an
+420,000 declarations, about a minute and a half after the export) with [con-leche](https://github.com/leanprover/con-leche), an
 external checker of the Lean FRO whose consistency is proved in Lean: it accepts no file with a proof of `False`
 and only the three standard axioms. The declarations reach it through `lean4export`, since its `.olean` reader
 does not yet read the format of this toolchain. The website build also re-checks everything with Tenet, another

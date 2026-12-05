@@ -357,9 +357,12 @@ numbers refer to the editions in `docs/references.bib`.
 
 ## Weaker hypotheses than in the source
 
-- **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h` and bounded dual iterates: no
-  strong convexity, convexity, completeness or lower bound on `g - h`.
-  Lean: [`IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt).
+- **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h`: no strong convexity,
+  convexity or lower bound on `g - h`. Along a subsequence on which the primal and dual iterates both converge, the
+  limit is critical in any real inner product space; a cluster point of the primal iterates is critical when the dual
+  iterates are bounded and the space is proper (finite-dimensional).
+  Lean: [`IsDCASeq.hasSubgradientAt_of_tendsto`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.IsDCASeq.hasSubgradientAt_of_tendsto),
+  [`IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt).
 - **Convex envelope bounds in simplicial branch and bound** (Horst–Tuy, Proposition IV.3 (40)) need only continuity
   of `f` on the initial simplex, no concavity, and the feasible set may be any closed subset.
   Lean: [`exists_isMinOn_and_tendsto_envelopeBound`](ConvexAnalysis/SimplicialBranchAndBound.lean#ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_envelopeBound).
