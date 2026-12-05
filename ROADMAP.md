@@ -3514,10 +3514,9 @@ The author's choice (2026-12-04): global optimization continued, and Newton-type
 after the docking pass (plan, step 2); the scope below is preliminary.
 
 Shared ground:
-- [ ] A. rates and Krylov subspaces: a common API for Q- and R-linear, superlinear and quadratic convergence
-  (Ortega–Rheinboldt, Chapter 9) that the existing local theorems can be stated in, and Krylov subspaces with the
-  spectral bounds of conjugate gradients, used by B, J, K and M19. Small; existing statements are restated only
-  where it costs little.
+- [ ] A. rates of convergence: a common API for Q- and R-linear, superlinear and quadratic convergence
+  (Ortega–Rheinboldt, Chapter 9), with bridges from the existing local theorems; used by B, J–N and M19. (Krylov
+  subspaces and the Chebyshev bound of conjugate gradients exist already, in `ConjugateGradient.lean`.)
 
 Newton-type methods, local:
 - [ ] B. local superlinear and quadratic convergence of the trust-region Newton method [NW, Theorem 4.9] and the
