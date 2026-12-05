@@ -3514,9 +3514,47 @@ The author's choice (2026-12-04): global optimization continued, and Newton-type
 after the docking pass (plan, step 2); the scope below is preliminary.
 
 Shared ground:
-- [ ] A. rates of convergence: a common API for Q- and R-linear, superlinear and quadratic convergence
+- [x] A. rates of convergence: a common API for Q- and R-linear, superlinear and quadratic convergence
   (Ortega–Rheinboldt, Chapter 9), with bridges from the existing local theorems; used by B, J–N and M19. (Krylov
   subspaces and the Chebyshev bound of conjugate gradients exist already, in `ConjugateGradient.lean`.)
+  `ConvergenceRates.lean` (imports only Mathlib): predicates on `x : ℕ → E`, `E` a seminormed group,
+  `ConvergesQLinearly q`, `ConvergesQSuperlinearly` (by definition the library's `=o` form, so the existing
+  superlinear theorems are already in the vocabulary), `ConvergesWithQOrder p` (real `p`, with `x k → x⋆`),
+  `ConvergesQQuadratically`, `ConvergesRLinearly q`, `ConvergesRSuperlinearly` (Ortega–Rheinboldt's `R₁ = 0`, as
+  a bound `C q ^ k` for every `q > 0`; Nocedal–Wright's domination form implies it, the converse is noted but not
+  formalized) and `ConvergesRQuadratically`. All are upper bounds (`Q₁ ≤ q`, `Q_p < ∞`, `R₁ ≤ q`, `R₂ < 1`), as
+  convergence theorems state rates; OR's "Q-linear" (`0 < Q₁ < 1`) would exclude superlinear convergence. Relations:
+  Q-linear ⇒ R-linear with the same factor (the predicate form of OR 9.3.1), Q-superlinear ⇔ Q-linear with every
+  `q ∈ (0, 1)`, Q-order `p > 1` ⇒ Q-superlinear, order `p` ⇒ order `p' ∈ (0, p]`, Q-quadratic ⇔ order `2` ⇒
+  R-quadratic (first step of OR 9.3.2) ⇒ R-superlinear, Q-superlinear ⇒ R-superlinear ⇒ R-linear with every factor,
+  `tendsto` for all, `of_norm_le_mul` (domination) lemmas; `‖x (k + 1) - x k‖ ~ ‖x k - x⋆‖` and the ratio `→ 1`
+  along Q-superlinear sequences (the library had only the inline step `x k - x⋆ = O(p k)` in
+  `dennisMore_of_isLittleO_sub`, left as it is); norm independence: R-rates preserved by continuous linear maps,
+  Q-superlinear and Q-orders by continuous linear equivalences (OR 9.1.6, 9.2.2); counterexamples
+  `exists_convergesRLinearly_not_convergesQLinearly` (`2⁻ᵏ` / `4⁻ᵏ` alternating) and
+  `exists_convergesQLinearly_not_convergesQLinearly_map` (`ℝ × ℝ` with the max norm and `(a, b) ↦ (a, 4 b)`).
+  `ConvergenceRateBridges.lean`: corollaries, without changing the original statements, for
+  `norm_newtonSeq_succ_sub_le_mul_sq` (Q-quadratic) and `norm_apply_newtonSeq_succ_le` (gradients Q-quadratic),
+  `exists_forall_newtonSeq_quadratic`, `exists_forall_newtonSeq_superlinear`, `newton_kantorovich` (R-linear with
+  factor `1/2`; R-quadratic for `β L η < 1/2`), `norm_newtonSeq_succ_sub_le_of_mem_closedBall` (Q-quadratic),
+  `inexactNewton_tendsto` (Q-linear), `inexactNewton_isLittleO`, `inexactNewton_quadratic`,
+  `inexactNewton_tendsto_of_lt_one` (Q-linear in `‖J x⋆ ·‖`, R-linear in `‖·‖`), `broyden_exists_superlinear`,
+  `bfgs_isLittleO_sub`, `sqp_quadratic` (Q-quadratic in the primal–dual pair), `IsDampedNewtonRun.exists_quadratic`
+  (gradients R-quadratic), `IsCGRun.inner_sub_le_chebyshev` (R-linear in the `A`-norm; in finite dimension CG
+  terminates, so the content is the dimension-free factor), `intervalNewton_diam_succ_le`/`intervalNewton_tendsto_diam`
+  (diameters Q-quadratic, points of the boxes R-quadratic), `steepestDescent_exact_eventually_sub_le` (values
+  Q-linear with factor `r²`). Not bridged, as their shapes already are the vocabulary or do not fit: the other
+  `=o` theorems (`isLittleO_sub_of_newton`, `isLittleO_sub_iff_dennisMore`, `broyden_superlinear`, the BFGS variants,
+  `sqp_isLittleO_sub_iff_nullSpaceProj`), the one-step statement `isLittleO_newtonMap_sub`, the global linear rates
+  of steepest descent under Polyak–Łojasiewicz (explicit `∀ N` bounds on values, R-linear by inspection) and
+  `IsKKTPoint.sqp_quadratic` (same rate as `sqp_quadratic`). Left out: the factors `Q_p`, `R_p` themselves (in
+  `ℝ≥0∞`; 9.3.1 is stated in predicate form), R-orders other than `2`, the equivalence of the two R-superlinear
+  forms, and the sublinear vocabulary `O(1 / k)`, `O(1 / k²)` for first-order methods (item 4 of the brief; their
+  content is the explicit constant, which the existing theorems state). Mathlib (master `07be4be`) has no rate
+  vocabulary and no open PR proposes one (searched: rate of convergence, Q-linear, superlinear convergence,
+  quadratic convergence, order of convergence, linear convergence); optlib has none; ReasBook's Sun–Yuan book
+  (Section 1.5, branch `book/sun-yuan-optimization-theory-methods-v4.30.0`) defines Q-orders by limits of
+  quotients and R-factors by `limsup`, with majorant characterizations; nothing adapted.
 
 Newton-type methods, local:
 - [ ] B. local superlinear and quadratic convergence of the trust-region Newton method [NW, Theorem 4.9] and the

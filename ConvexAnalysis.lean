@@ -143,3 +143,5 @@ import ConvexAnalysis.IntervalGaussElimination
 import ConvexAnalysis.RelativeInterior
 import ConvexAnalysis.GeneralizedInteriors
 import ConvexAnalysis.SriQualification
+import ConvexAnalysis.ConvergenceRates
+import ConvexAnalysis.ConvergenceRateBridges

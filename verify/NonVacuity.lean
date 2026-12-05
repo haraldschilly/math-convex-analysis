@@ -130,7 +130,14 @@ Luenberger's bound with the large eigenvalue `s = {4}` and `IsCGRun.inner_sub_le
 `IsCirculationPotential.hasDerivAt_comp`, `isConservativeField_iff_isCirculationConservative`,
 for the fields `sgdField`, `spikeField` and the ReLU field), `ConservativeField`
 (`IsConservativeField.add`, `PathDifferentiable.sub_eq_sub_of_subset`), `Continuity`
-(`ConvexFun.continuousAt_of_mem_interior`), `CubicNewton` (`cubicNewton_rate`, with steps from
+(`ConvexFun.continuousAt_of_mem_interior`), `ConvergenceRates` (`2⁻ᵏ` converges Q-linearly with
+factor `1/2` but not Q-superlinearly; `2^(-2ᵏ)` converges Q-quadratically, hence with Q-order
+`3/2`, Q-superlinearly, R-quadratically, R-superlinearly and R-linearly with factor `1/10`; the
+counterexamples `exists_convergesRLinearly_not_convergesQLinearly` and
+`exists_convergesQLinearly_not_convergesQLinearly_map` are concrete),
+`ConvergenceRateBridges` (`newtonSeq_convergesQQuadratically` and
+`newtonSeq_convergesQQuadratically_gradient` for Newton's method on `x² / 2 + x⁴ / 4` from `1/4`),
+`CubicNewton` (`cubicNewton_rate`, with steps from
 `exists_isCubicNewtonStep`), `CyclicMonotone` (`isMaximalMonotone_rightAngleRotation` and
 `not_isNCyclicallyMonotone_three_rightAngleRotation`, `not_isParamonotone_rightAngleRotation`
 for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdifferential` and
@@ -11696,5 +11703,56 @@ example : ∃ f g : lp (fun _ : ℕ ↦ ℝ) 2 → EReal, ConvexFun f ∧ Convex
   exact not_finite ℕ
 
 end SriQualification
+
+section ConvergenceRates
+
+/-- `2⁻ᵏ` converges Q-linearly to `0` with factor `1/2`, but not Q-superlinearly. -/
+example : ConvergesQLinearly (1 / 2) (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) 0 ∧
+    ¬ConvergesQSuperlinearly (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) 0 := by
+  refine ⟨⟨by norm_num, Eventually.of_forall fun k ↦ ?_⟩, ?_⟩
+  · simp [pow_succ, mul_comm]
+  · exact not_isLittleO_of_ratio (r := 1 / 2) (by norm_num) (fun k ↦ by simp [pow_succ, mul_comm])
+      fun k ↦ by positivity
+
+/-- `2^(-2ᵏ)` converges Q-quadratically to `0` (with `C = 1`, an equality), hence with Q-order
+`3/2`, Q-superlinearly, R-quadratically, R-superlinearly and R-linearly with factor `1/10`. -/
+example : ConvergesQQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesWithQOrder (3 / 2) (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesQSuperlinearly (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesRQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 ∧
+    ConvergesRLinearly (1 / 10) (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 := by
+  have hq : ConvergesQQuadratically (fun k : ℕ ↦ (1 / 2 : ℝ) ^ 2 ^ k) 0 := by
+    refine ⟨(convergesQSuperlinearly_pow_two_pow (by norm_num)).tendsto, 1,
+      Eventually.of_forall fun k ↦ ?_⟩
+    show ‖(1 / 2 : ℝ) ^ 2 ^ (k + 1) - 0‖ ≤ 1 * ‖(1 / 2 : ℝ) ^ 2 ^ k - 0‖ ^ 2
+    rw [sub_zero, sub_zero, one_mul, ← norm_pow, ← pow_mul, ← pow_succ]
+  exact ⟨hq, (convergesQQuadratically_iff_convergesWithQOrder_two.1 hq).mono (by norm_num)
+    (by norm_num), hq.convergesQSuperlinearly, hq.convergesRQuadratically,
+    hq.convergesRQuadratically.convergesRSuperlinearly.convergesRLinearly (by norm_num)
+      (by norm_num)⟩
+
+/-- R-linear convergence does not imply Q-linear convergence, and the factor of Q-linear
+convergence depends on the norm (concrete sequences in the proofs). -/
+example : (∃ x : ℕ → ℝ, ConvergesRLinearly (1 / 2) x 0 ∧ ∀ q, ¬ConvergesQLinearly q x 0) ∧
+    ∃ (x : ℕ → ℝ × ℝ) (e : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ),
+      ConvergesQLinearly (1 / 2) x 0 ∧ ∀ q, ¬ConvergesQLinearly q (fun k ↦ e (x k)) (e 0) :=
+  ⟨exists_convergesRLinearly_not_convergesQLinearly,
+    exists_convergesQLinearly_not_convergesQLinearly_map⟩
+
+/-- **Newton's method converges Q-quadratically** [NW, Theorem 3.5] for `x² / 2 + x⁴ / 4` from
+`1/4` (the data of `quarticNewton`), the iterates to `0` and the gradients to `0`. -/
+example : ConvergesQQuadratically quarticNewton 0 ∧
+    ConvergesQQuadratically (fun k ↦ quarticNewton k + quarticNewton k ^ 3) 0 :=
+  ⟨newtonSeq_convergesQQuadratically (f' := fun x : ℝ ↦ x + x ^ 3) (A := quarticHess) (xs := 0)
+    (x₀ := 1 / 4) (ρ := 1 / 4) (β := 1) (L := 3 / 2) (by norm_num) quarticHess_zero_isInvertible
+    norm_inverse_quarticHess_zero (by norm_num) quartic_hasFDerivWithinAt
+    (fun x hx y hy ↦ quarticHess_lipschitz hx hy) (by norm_num) (by norm_num),
+  newtonSeq_convergesQQuadratically_gradient (f' := fun x : ℝ ↦ x + x ^ 3) (A := quarticHess)
+    (xs := 0) (x₀ := 1 / 4) (ρ := 1 / 4) (β := 1) (L := 3 / 2) (by norm_num)
+    quarticHess_zero_isInvertible norm_inverse_quarticHess_zero (by norm_num)
+    quartic_hasFDerivWithinAt (fun x hx y hy ↦ quarticHess_lipschitz hx hy) (by norm_num)
+    (by norm_num)⟩
+
+end ConvergenceRates
 
 end NonVacuity
