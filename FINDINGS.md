@@ -10,7 +10,9 @@ where the book's statement fails without it, a weaker one where the proof does n
 inequality where the boundary case is false. Each module docstring says how its statements relate to the cited
 ones; the items below are the deviations that matter mathematically.
 
-Most items are small, and some may be known to experts; we list what we checked, not a claim of priority. Book
+Most items are small, and some may be known to experts; we list what we checked, not a claim of priority.
+A literature search (December 2026) for the false statements looked for errata, earlier editions, the original
+sources and later uses; each entry says what it found. Book
 numbers refer to the editions in `docs/references.bib`.
 
 ## Statements that are false as stated
@@ -27,7 +29,12 @@ numbers refer to the editions in `docs/references.bib`.
   converge. Definition 5.32 lets the errors depend on the point of `C`, and the proof takes an infimum over `C` as if
   they did not. Counterexample: `x k = (-1)^k e k` for an orthonormal sequence `e`, even for a closed convex `C`.
   With errors independent of the point, or in finite dimension, the statement holds, and the book's own application
-  (the inexact Krasnosel'skiĭ–Mann iteration) is not affected.
+  (the inexact Krasnosel'skiĭ–Mann iteration) is not affected. Literature: the section is new in the 2nd edition.
+  Combettes' original (Quasi-Fejérian analysis, 2001, Propositions 3.3, 3.5, 3.6) claims the convergence of the
+  distance only for errors independent of the point (his Types I and II; the book's definition is his Type III), and
+  Combettes–Vũ (2013) use the infimum argument only for "stationarily" quasi-Fejér sequences. Arakcheev–Bauschke
+  ([arXiv:2512.17039](https://arxiv.org/abs/2512.17039), Example 3.19 with Corollary 7.7) give, without saying so, a
+  counterexample for a convex set that is not closed. We found no erratum and no remark on 5.33 (iii).
   Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
   A note is planned.
@@ -37,7 +44,9 @@ numbers refer to the editions in `docs/references.bib`.
   nonempty with `span D = H`, but `D − D = ker φ` is a dense proper subspace, so `0 ∉ sri (D − D)`. The sharp
   condition: for nonempty convex `D`, `0 ∈ sri (D − D)` iff `span (D − D)` is closed (for `C = ∅` the statement fails
   trivially); in finite dimension nothing changes. The error does not propagate: the book never cites (iv), and
-  Proposition 15.24, which lists the conditions of Proposition 6.19 for domains, has no analogue of it.
+  Proposition 15.24, which lists the conditions of Proposition 6.19 for domains, has no analogue of it. Literature:
+  no erratum or remark found; the sharp condition is close to known descriptions of the strong quasi-relative
+  interior (Zălinescu, *Convex Analysis in General Vector Spaces*, 2002).
   Lean: [`zero_notMem_strongRelativeInterior_sub_of_not_continuous`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous),
   [`exists_not_continuous_of_not_finiteDimensional`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.exists_not_continuous_of_not_finiteDimensional),
   [`Convex.zero_mem_strongRelativeInterior_sub_self_iff`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.Convex.zero_mem_strongRelativeInterior_sub_self_iff),
@@ -47,7 +56,9 @@ numbers refer to the editions in `docs/references.bib`.
   `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the
   iterates satisfies the strong Wolfe conditions with `c₁ = 1/2`, `c₂ = 5/8` and NW's condition (3.35), yet the unit
   step is never admissible. The theorem holds for `c₁ < 1/2`, under weaker hypotheses (a derivative of the gradient
-  at `x⋆` only).
+  at `x⋆` only). Literature: the source NW name, Dennis–Moré (SIAM Review 1977, Theorem 6.4), assumes `α < 1/2`, and
+  Moré–Sorensen (Newton's method, 1984) remark that `μ < 1/2` is needed; the slip is the book's. It is in no errata
+  list, and we found no published counterexample at `c₁ = 1/2`.
   Lean: [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
   [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one).
 - **Nocedal–Wright, Theorem 6.1** (SR1 on a strongly convex quadratic terminates in at most `n` steps, provided
@@ -92,14 +103,16 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_forall_bfgs_isLittleO_sub_of_quartic`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_quartic),
   [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
   [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
-- **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` at which the first-order necessary
-  conditions hold with multipliers `λ⋆` is a local minimizer of the `ℓ₁` penalty function `φ₁(·; μ)` for all
-  `μ > ‖λ⋆‖∞`) is false if "first-order necessary conditions" means the KKT conditions, as NW use the phrase before
+- **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
+  conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
+  function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW use the phrase before
   Theorem 17.2 ("any KKT point (that is, a point satisfying first-order necessary conditions; see (12.34))"): for
   `min -x²` subject to `x³ = 0`, `0` is the only feasible point and a KKT point with every multiplier, but no
   `φ₁(·; μ)` has a local minimum at `0`. Theorem 17.5, in contrast, states LICQ explicitly. If the phrase is read as
   including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for local solutions that are not strict,
-  with a proof by metric regularity of the active constraints.
+  with a proof by metric regularity of the active constraints. Literature: NW's source, Han–Mangasarian (1979,
+  Theorem 4.4), assumes a constraint qualification, and the phenomenon, with an almost identical example, is
+  published (Bertsekas–Ozdaglar, JOTA 2002, Example 7.3); new is at most the remark on NW's statement.
   Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
   [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
   [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
@@ -122,7 +135,9 @@ numbers refer to the editions in `docs/references.bib`.
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
-  suffices, in any Hausdorff locally convex space.
+  suffices, in any Hausdorff locally convex space. Known: Bauer's minimum principle assumes semicontinuity, and
+  Rockafellar ([R, Section 32], pp. 345–346) shows by an example that the statement fails without it, even for upper
+  semicontinuous `f`; the entry concerns only HT's literal statement.
   Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
   `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
@@ -134,7 +149,9 @@ numbers refer to the editions in `docs/references.bib`.
   scheme starts at `x₀ ∈ F₀`. In general `Ψ*_k → inf_{F₀} f₀` (for `f₀` bounded below on `F₀`), which is `f*` when the
   feasible set lies in the closure of `F₀`, as it does for convex `Q` and `f_j` with `F₀` nonempty; then cluster
   points of the auxiliary minimizers are global solutions. ReasBook's formalization of the book states the theorem
-  with the optimal value on `F₀`.
+  with the optimal value on `F₀`. Literature: the closure condition is classical in the barrier literature
+  (Fiacco–McCormick; Forsgren–Gill–Wright, SIAM Review 2002, Section 3.3, with an isolated feasible minimizer as
+  here); it is missing from Nesterov's statement only.
   Lean: [`not_tendsto_iInf_nesterovBarrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.not_tendsto_iInf_nesterovBarrier),
   [`tendsto_iInf_add_div`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div),
   [`tendsto_iInf_add_div_of_subset_closure`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure),
@@ -223,7 +240,7 @@ numbers refer to the editions in `docs/references.bib`.
   BFGS update "based on (18.13)" announced just before the theorem); a misprint, not formalized.
 - **Nocedal–Wright, proof of Theorem 11.3 (i)** (inexact Newton methods): with `ρ (x k) ≤ 1 / (4 β⋆)` and the
   choice `η = 1 / (8 ‖J (x⋆)‖ β⋆)`, the bracket in (11.22) is at most `3/4` for `η k ≤ η`, not `1/2` as NW say;
-  Q-linear convergence still follows. A slip only.
+  Q-linear convergence still follows. A slip only, corrected in the official errata of the 2nd edition (entry 44).
   Lean: [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto).
 - **Nocedal–Wright, Theorem 11.5** (local superlinear convergence of Broyden's method) is stated without proof under
   "the assumptions of Theorem 11.2", which do not say whether the Lipschitz part of Theorem 11.2 is meant; NW refer

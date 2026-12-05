@@ -2425,8 +2425,8 @@ stated are these; for each, Lean checks a counterexample and the library proves 
     a positive definite Hessian at the minimizer is needed ($x^4$ with unit Wolfe steps converges only
     linearly). All three counterexamples are formalized (for example
     \lean{not_forall_bfgs_isLittleO_sub_of_quartic}).
-  \item \cite[Theorem~17.3]{NW}, first part, if ``first-order necessary conditions'' means the KKT
-    conditions, as the book uses the phrase before Theorem~17.2: for $\min -x^2$ subject to $x^3 = 0$, the
+  \item \cite[Theorem~17.3]{NW}, first part, if ``the first-order necessary conditions of Theorem~12.1''
+    are the KKT conditions, as the book uses the phrase before Theorem~17.2: for $\min -x^2$ subject to $x^3 = 0$, the
     point $0$ is a KKT point with every multiplier, but no $\ell_1$ penalty function has a local minimum
     there (\lean{isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty}). With LICQ it holds.
   \item The remark after~\cite[Theorem~18.2]{NW} that positive definiteness of the reduced Hessian
@@ -2450,6 +2450,18 @@ stated are these; for each, Lean checks a counterexample and the library proves 
     the diagonal of $\Sigma(\underline A)$ is nonnegative, in particular for H-matrices, the only case the
     book uses (\lean{IntervalArith.comparison_schur_eq_iff}).
 \end{itemize}
+A search of the literature (errata, earlier editions, the original sources, later uses) found none of
+these in an erratum, but several are known in substance. Rockafellar gives a counterexample to the
+statement of Theorem~I.1 without semicontinuity~\cite[Section~32]{R}; the condition missing from
+Theorem~1.3.4 is standard in the barrier literature, with an example of the same kind
+in~\cite[Section~3.3]{ForsgrenGillWright2002}; Theorem~17.3 asks for ``the first-order necessary
+conditions of Theorem~12.1'', which may be read as including LICQ, and the phenomenon is published
+in~\cite[Example~7.3]{BertsekasOzdaglar2002}; and the sources of Theorems~5.33~(iii) and~3.6 state them
+with the hypothesis the books dropped (\cite[Propositions~3.5, 3.6]{Combettes2001},
+\cite[Theorem~6.4]{DennisMore1977}). Arakcheev and Bauschke~\cite{ArakcheevBauschke2025} give, without
+saying so, a counterexample to Theorem~5.33~(iii) for a convex set that is not closed. These are errors of
+the books, not of the theory; what the formalization adds is a checked counterexample for each, a
+corrected statement, and for Proposition~6.19~(iv) and Lemma~4.5.6~(ii) a sharp one.
 
 The gaps and slips are of several kinds. Theorems stated without proof or with a sketch were proved:
 \cite[Theorems~3.4, 5.5, 6.4 and~11.5]{NW}, the last under a Dini condition on the Jacobian that
