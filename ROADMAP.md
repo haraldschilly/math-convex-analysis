@@ -3453,7 +3453,8 @@ written out in packages (as M18 and M19 below) when the one before it is done; t
    drop the hypothesis (the theorem gets stronger) or record why it stays (a uniform API, a hypothesis needed only
    for the statement to make sense). A dropped hypothesis that the source assumes goes into `FINDINGS.md` under
    weaker hypotheses. The linter finds only hypotheses the proof never mentions; a second, optional pass removes the
-   hypotheses of the main theorems one at a time and recompiles. Review of the docking diff by Claude and Gemini.
+   hypotheses of the main theorems one at a time and recompiles. Done on 2026-12-05 (Mathlib `07be4be`; see
+   Reviews).
 2. **Write out M18 and M19** (the sections below) as package briefs: each package checked against the library after
    the docking (much of the ground exists: `TrustRegion.lean`, `CubicNewton.lean`, `DampedNewton.lean`,
    `NonlinearEquations.lean` with inexact Newton for equations, `BranchAndBound.lean`, `IntervalBranchAndBound.lean`,
@@ -4669,4 +4670,6 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   of a cited source, so `FINDINGS.md` gets no entry. The one-at-a-time removal pass was not done; a textual scan for
   hypotheses `0 < c` that the proof uses only as `0 ≤ c` or `c ≠ 0` lists candidates for it (66 theorems, for example
   `exists_moreSorensen_of_isMinOn`, `add_mem_lpTwoNormNbhd`, `IsKKTPoint.eventually_exists_le_add_sum`,
-  `projectedSubgradient_best_le_of_const`, `dampedNewton_le_sub`).
+  `projectedSubgradient_best_le_of_const`, `dampedNewton_le_sub`). Review: the lead compared every changed public statement in the diff with the old one
+  (dropped instance arguments only, removed names replaced at their call sites); none is weaker, and the build was
+  rerun green.
