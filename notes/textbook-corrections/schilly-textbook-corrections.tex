@@ -1,4 +1,4 @@
-% A collected note on textbook statements that are false as stated (draft, not published).
+% A collected note on textbook statements that need correction (draft, not published).
 % Build: ./build.sh (pdflatex, bibtex, pdflatex x2).
 % Lean names refer to the library at the commit given in Appendix A.
 \documentclass[11pt,a4paper]{article}
@@ -17,8 +17,8 @@
 \usepackage{hyperref}
 
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
-  urlcolor=blue!50!black, pdftitle={Ten textbook statements in convex analysis and optimization
-  that are false as stated: counterexamples checked in Lean}, pdfauthor={Harald Schilly, Claude
+  urlcolor=blue!50!black, pdftitle={Nine textbook statements in convex analysis and optimization
+  that need correction: counterexamples checked in Lean}, pdfauthor={Harald Schilly, Claude
   (Opus 5.5)}}
 
 % Lean names: typewriter, with line breaks after dots and underscores. All names are in the
@@ -58,7 +58,7 @@
 % The fixed parts of each item.
 \newcommand{\itm}[1]{\paragraph{#1}}
 
-\title{Ten textbook statements in convex analysis and optimization that are false as stated:
+\title{Nine textbook statements in convex analysis and optimization that need correction:
   counterexamples checked in Lean}
 \author{Harald Schilly\thanks{Independent researcher.
     \href{mailto:harald.schilly@gmail.com}{\texttt{harald.schilly@gmail.com}}}
@@ -71,22 +71,17 @@
 \maketitle
 
 \begin{abstract}
-  While formalizing large parts of five textbooks on convex analysis and optimization in Lean~4,
-  we found ten statements that are false as printed: in Bauschke--Combettes, \emph{Convex Analysis
-  and Monotone Operator Theory in Hilbert Spaces} (2nd ed.), Theorem~5.33\,(iii) and
-  Proposition~6.19\,(iv); in Nocedal--Wright, \emph{Numerical Optimization} (2nd ed.),
-  Theorems~3.6, 6.1, 6.6 and~17.3 and a remark after Theorem~18.2; in Horst--Tuy, \emph{Global
-  Optimization} (3rd ed.), Theorem~I.1; in Nesterov, \emph{Lectures on Convex Optimization}
-  (2nd ed.), Theorem~1.3.4; and in Neumaier, \emph{Interval Methods for Systems of Equations},
-  Lemma~4.5.6\,(ii). For each we give the statement as printed, the step where its proof fails, a
-  counterexample with a short proof, a corrected statement, and what a literature search found.
-  For most items the correct form is in the source the book relies on or is known in
-  substance, and we say so per item. Two items are weaker: an ambiguous hypothesis
-  (Theorem~17.3) and a parenthetical remark (after Theorem~18.2); Theorem~6.1 is vacuous as
-  printed and false under the only reading in which its hypothesis can hold. We add explicit
-  counterexamples, checked by Lean's kernel for nine items, corrected statements proved in Lean,
-  and for some items a sharp form. Four gaps in proofs that are not false statements are listed
-  separately. The formal proofs and this note were written by an AI system.
+  While formalizing parts of five textbooks on convex analysis and optimization in Lean~4, we
+  found nine statements that need correction: Theorem~5.33\,(iii) and Proposition~6.19\,(iv) of
+  Bauschke--Combettes; Theorems~3.6, 6.1 and~6.6 and a remark after Theorem~18.2 of
+  Nocedal--Wright; Theorem~I.1 of Horst--Tuy; Theorem~1.3.4 of Nesterov; and Lemma~4.5.6\,(ii) of
+  Neumaier. Eight are false as printed, one of them a parenthetical remark; Theorem~6.1 of
+  Nocedal--Wright is vacuous as printed and false under the only reading in which its hypothesis
+  can hold. For each we give a counterexample, a corrected statement and what a literature search
+  found; most corrections are in the books' sources or known in substance. Counterexamples for
+  eight items and all corrected statements are checked in Lean. We also discuss an ambiguous
+  statement (Nocedal--Wright, Theorem~17.3) and four slips in proofs. The formal proofs and this
+  note were written by an AI system.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -95,44 +90,42 @@ The library \cite{ConvexAnalysisLean} formalizes convex analysis and optimizatio
 \cite{deMouraUllrich2021} on top of Mathlib \cite{mathlib2020}. Its most recent milestone
 formalized large parts of the textbooks of Bauschke and Combettes \cite{BC}, Nocedal and Wright
 \cite{NW}, Horst and Tuy \cite{HT}, Nesterov \cite{Nesterov} and Neumaier \cite{Neumaier1990}, with
-smaller parts of Beck \cite{Beck}. The work was done by AI agents, one work package at a time, and
-every package was checked by independent review agents, which compared the formal statements with the
-book, often on the page images (Appendix~\ref{sec:ai}).
-
-A formal statement must name every hypothesis, and a formal proof cannot skip a step. Most textbook
-theorems pass this test unchanged; some need a hypothesis that the surrounding text supplies, and the
-library records these in its documentation. For the ten statements of this note the test fails in a
-stronger sense: the statement as printed is false, and a counterexample exists. They were found in
-three ways: a proof step that Lean would not accept (an infimum taken over a set although the errors
-depend on the point, Section~\ref{sec:bc533}; an identity of spans that holds only if $0$ lies in
-the affine hull, Section~\ref{sec:bc619}; ``the preceding argument holds with equality'',
-Section~\ref{sec:neumaier}); a hypothesis that the proof uses but the statement does not contain
-(Sections~\ref{sec:nw66}, \ref{sec:ht}, \ref{sec:nesterov}); and the boundary of a parameter range
-that the statement admits (Section~\ref{sec:nw36}). The item on Neumaier's Lemma~4.5.6\,(ii) was found by the review by Gemini.
+smaller parts of Beck \cite{Beck}, by AI agents whose work was checked by independent review
+agents against the books (Appendix~\ref{sec:ai}). A formal statement must name every hypothesis,
+and a formal proof cannot skip a step. Most textbook theorems pass this test, some with a
+hypothesis that the surrounding text supplies. For the nine statements of this note it fails in a
+stronger sense: a counterexample exists to the statement as printed or, for Theorem~6.1 of
+\cite{NW}, to the only reading of it whose hypothesis can hold. Section~\ref{sec:discussion}
+groups them by where the error sits.
 
 \paragraph{What we claim and what we do not.}
-We claim that each statement, as printed in the edition cited, is false, and we give a
-counterexample. We do not claim that the mathematics is new. For most items the correct form is in
-the source that the book relies on (Combettes \cite{Combettes2001} for
-Section~\ref{sec:bc533}, Dennis and Mor\'e \cite{DennisMore1977} for Section~\ref{sec:nw36}, Han and
-Mangasarian \cite{HanMangasarian1979} for Section~\ref{sec:nw173}) or is known in substance
-(Rockafellar \cite[Section~32]{R} for Section~\ref{sec:ht}, Forsgren, Gill and Wright
-\cite{ForsgrenGillWright2002} for Section~\ref{sec:nesterov}). Each item ends with what a literature
-search (December 2026) found: errata lists, earlier editions where their text was public, the
-original sources and later uses. ``We found no erratum'' means that we read the errata lists named
-there; it does not exclude a remark we did not find. What we add is the explicit counterexample,
-checked by Lean for nine of the ten items, the corrected statement, proved in Lean for all ten, and
-for some items (Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:neumaier}) a sharp form.
+We claim that each statement, as printed in the edition cited, needs correction in this sense, and
+we give a counterexample. We do not claim that the mathematics is new. For most items the correct
+form is in the source that the book relies on (Combettes \cite{Combettes2001} for
+Section~\ref{sec:bc533}, Dennis and Mor\'e \cite{DennisMore1977} for Section~\ref{sec:nw36}) or is
+known in substance (Rockafellar \cite[Section~32]{R} for Section~\ref{sec:ht}, Forsgren, Gill and
+Wright \cite{ForsgrenGillWright2002} for Section~\ref{sec:nesterov}). Each item ends with what a
+literature search (December 2026) found; ``we found no erratum'' means that we read the errata
+lists named there, not that no remark exists. What we add is the explicit
+counterexample, checked by Lean for eight of the nine items, the corrected statement, proved in Lean
+for all nine, and for some items (Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:neumaier}) a
+sharp form.
 
 \paragraph{Calibration.}
 A textbook statement is read in context, and a reader who knows the subject supplies what the
 authors evidently meant. For each item we therefore state two readings: the \emph{natural} one, the
 statement as printed with the book's definitions, and the \emph{charitable} one, the strongest
-repair that the surrounding text supports. Table~\ref{tab:items} summarizes them. For seven items the
-charitable reading needs a hypothesis that the statement does not contain and that the reader has to
-take from elsewhere (a different definition, the surrounding text, a later chapter); for
-Theorem~17.3 of \cite{NW} the two readings are both defensible, and we count it as an ambiguity.
-None of the errors propagates to a later result of its book, as far as we checked; the books' own
+repair that the surrounding text supports. Table~\ref{tab:items} summarizes them. For seven items
+the charitable reading is true but needs a hypothesis that the statement does not contain and that
+the reader has to take from elsewhere: from the proof or the problem statement (Horst--Tuy), from
+the source (Theorem~3.6 of \cite{NW}), from the implementation sections and a preceding assumption
+(Theorem~6.6), from a later page (the remark after Theorem~18.2), from the introductory sentence
+(Neumaier), or by changing a set or a value in the statement (Proposition~6.19\,(iv) of \cite{BC},
+Nesterov). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading contradicts the book's own
+definition, and for Theorem~6.1 of \cite{NW} even the charitable reading is false.
+Theorem~17.3 of \cite{NW}, where both readings are defensible, is treated separately as an
+ambiguity (Section~\ref{sec:nw173}). None of the errors propagates beyond the items listed here
+(the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as we checked; the books' own
 applications satisfy the missing hypotheses.
 
 \begin{table}[t]
@@ -144,41 +137,34 @@ applications satisfy the missing hypotheses.
 Item & Natural reading & Charitable reading & Literature \\
 \midrule
 BC Thm.~5.33\,(iii) & errors depend on the point (Def.~5.32): false & errors independent of the
-  point: true & partly known \\
+  point (contradicts Def.~5.32): true & partly known \\
 BC Prop.~6.19\,(iv) & $\Span D$ closed: false & $\Span(D-D)$ closed, $C\ne\emptyset$: true &
   slip unnoted; fix follows from known facts \\
 NW Thm.~3.6 & $c_1 \le 1/2$: false at $c_1 = 1/2$ & $c_1 < 1/2$: true & partly known (source has
   $<$) \\
-NW Thm.~6.1 & hypothesis for all $k$: vacuous & hypothesis for the updates used: false for $n$,
-  true for $n+1$ & partly known ($n+1$ classical) \\
+NW Thm.~6.1 & hypothesis for all $k$: vacuous & hypothesis for the updates used: false (true for
+  $n+1$ steps) & partly known ($n+1$ classical) \\
 NW Thm.~6.6 & any Wolfe steps, minimizer: false & unit steps first, $c_1<1/2$, Hessian positive
   definite: true & partly known \\
-NW Thm.~17.3 & ``conditions of Thm.~12.1'' $=$ KKT: false & includes LICQ: true & phenomenon
-  published \\
-NW after Thm.~18.2 & any margin $\mu > \norm{\lambda_{k+1}}_\infty$: false & margin $\gtrsim
-  \norm{c_k}_1$: true & partly known (implicitly) \\
+NW after Thm.~18.2 & any margin $\mu > \norm{\lambda_{k+1}}_\infty$: false & $\mu$ above a threshold
+  depending on the iterate (margin $\gtrsim\norm{c_k}_1$): true & partly known (implicitly) \\
 HT Thm.~I.1 & $f\colon D\to\R$ concave: false & $f$ concave on $\R^n$ or lsc: true & known \\
 Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{F_0} f_0$, or feasible set in
   $\cl F_0$: true & partly known \\
 Neumaier Lem.~4.5.6\,(ii) & all $\A$: false & H-matrices: true & not found \\
 \bottomrule
 \end{tabular}
-\caption{The ten items, their two readings, and the literature status of
+\caption{The nine items, their two readings, and the literature status of
 Sections~\ref{sec:bc}--\ref{sec:other}.}
 \label{tab:items}
 \end{table}
-
-\paragraph{Shape of the items.}
-Each item gives the statement as printed (quoted; where we paraphrase, we say so), the two readings,
-where the proof fails, a counterexample with a short proof, the corrected statement with its Lean
-name and all its hypotheses, the literature, and the effect on the rest of the book. Lean names are
-in the namespace \lean{ConvexAnalysis} at the commit of Appendix~\ref{app:lean}.
 
 \paragraph{Conventions.}
 $H$ is a real inner product space, complete where we say Hilbert space. For a set $C$,
 $d_C(x) = \inf_{z\in C}\norm{x - z}$. In Lean, division by zero gives zero; where a formula of a
 book divides, the Lean statement either assumes the denominator nonzero or uses this convention on
-purpose, and we say which.
+purpose, and we say which. Lean names are in the namespace \lean{ConvexAnalysis} at the commit of
+Appendix~\ref{app:lean}.
 
 \section{Bauschke and Combettes}\label{sec:bc}
 
@@ -202,7 +188,10 @@ d_C^2(x_{n+1}) \le d_C^2(x_n) + \varepsilon_n$. Hence, the claim follows from Le
 on $x$. Charitable: errors independent of $x$, that is, the quantifiers
 $(\exists(\varepsilon_n))(\forall x\in C)$. The charitable reading contradicts the order of
 quantifiers in (5.41), which is chosen on purpose: parts (i), (ii) and (iv) of Theorem~5.33 hold
-for errors that depend on the point.
+for errors that depend on the point, and the book's own application needs them: in the proof of
+Proposition~5.34\,(i) the error $\delta\lambda_n\norm{e_n}$ of the squared estimate (5.46) has
+$\delta = 2\beta + \sum_n\lambda_n\norm{e_n}$ with $\beta = \sup_n\norm{x_n - x}$, which depends on
+the fixed point $x$.
 
 \itm{Where the proof fails.} The infimum over $x\in C$ of $\norm{x_{n+1}-x}^2 \le
 \norm{x_n-x}^2+\varepsilon_n$ gives $d_C^2(x_{n+1}) \le d_C^2(x_n) + \varepsilon_n$ only if
@@ -243,31 +232,34 @@ $\norm{x_{k+1}-z} \le \norm{x_k - z}+\varepsilon_k$ (Combettes' Type~I) is
 For the inexact Krasnosel'ski\u{\i}--Mann iteration $x_{k+1} = x_k + t_k(Tx_k + e_k - x_k)$ with
 $T$ nonexpansive on a real normed space, $t_k\in[0,1]$ and $\sum_kt_k\norm{e_k}<\infty$, the
 distance $d_{\Fix T}(x_k)$ converges (\lean{inexactKrasnoselskiiMann_tendsto_infDist}).
-In finite dimension $d_C(x_k)$ converges also for errors that depend on the point, since the
-component of $x_k$ in $\Span(C - C)$ converges; this is on paper only.
+If $\Span(C - C)$ is finite-dimensional (in particular in finite dimension), $d_C(x_k)$ converges
+also for errors that depend on the point, since the component of $x_k$ in $\Span(C - C)$ converges;
+this is on paper only.
 
 \itm{Literature.} The section on quasi-Fej\'er monotonicity is new in the second edition: the
 table of contents and the index of the first edition (2011) have no quasi-Fej\'er notion. The source
-is correct. Combettes \cite[Definition~1.1]{Combettes2001} distinguishes three types: Type~I,
-``$(\exists(\varepsilon_n) \in \ell_+ \cap \ell^1)(\forall x \in S)(\forall n \in \N)\
-\norm{x_{n+1} - x} \le \norm{x_n - x} + \varepsilon_n$'', Type~II, the same with squares, and
-Type~III, ``$(\forall x \in S)(\exists(\varepsilon_n) \in \ell_+ \cap \ell^1)(\forall n \in \N)\
-\norm{x_{n+1} - x}^2 \le \norm{x_n - x}^2 + \varepsilon_n$''. Definition~5.32 of \cite{BC} is Type~III.
+is correct. Combettes \cite[Definition~1.1]{Combettes2001} distinguishes three types: Types~I and~II
+with errors independent of $x$, ``$(\exists(\varepsilon_n) \in \ell_+ \cap \ell^1)(\forall x \in
+S)$'', in $\norm{x_{n+1} - x} \le \norm{x_n - x} + \varepsilon_n$ and in its squared form, and
+Type~III, ``$(\forall x \in S)(\exists(\varepsilon_n) \in \ell_+ \cap \ell^1)$'', squared, which is
+Definition~5.32 of \cite{BC}.
 Combettes claims the convergence of $d_S(x_n)$ only for Types~I and~II (Propositions~3.5 and~3.6,
 with the proof ``Take the infimum over $x \in S$ in (2)''); his Proposition~3.3 on Type~III has no
 distance claim. Combettes and V\~u \cite[Proposition~3.4]{CombettesVu2013} use the infimum argument
 only for ``stationarily'' quasi-Fej\'er sequences, whose errors do not depend on the point.
-Arakcheev and Bauschke \cite[Example~3.19 with Corollary~7.7]{ArakcheevBauschke2025} give, without
-saying so, a counterexample for a convex set that is not closed: their Example~3.19 is a Fej\'er*
-monotone sequence whose distance to a convex set does not converge, and their Corollary~7.7 says
-that Fej\'er* monotone sequences are quasi-Fej\'er of Type~III. The publisher's correction to the
+Arakcheev and Bauschke \cite{ArakcheevBauschke2025} (the latter an author of \cite{BC}) do not
+mention Theorem~5.33, but two of their results together give, by our inference, a counterexample
+for a convex set that is not closed: their Example~3.19 is a Fej\'er* monotone sequence whose
+distance to a convex set does not converge, and their Corollary~7.7 says that Fej\'er* monotone
+sequences are quasi-Fej\'er of Type~III. The publisher's correction to the
 second edition \cite{BCcorrection} has no entry for Chapter~5, and the authors' pages have no errata
 list. We found no remark that Theorem~5.33\,(iii) is false, and no counterexample for a closed
 convex set.
 
-\itm{Effect on the book.} None found. Section~5.5 uses parts (i), (ii) and (iv) of
-Theorem~5.33, and for the inexact Krasnosel'ski\u{\i}--Mann iteration of Proposition~5.34 the error
-$\lambda_n\norm{e_n}$ in the proof does not depend on the fixed point.
+\itm{Effect on the book.} None found. Proposition~5.34 uses part (iv) of Theorem~5.33,
+and Section~5.5 uses parts (i), (ii) and (iv). For its inexact Krasnosel'ski\u{\i}--Mann iteration the unsquared estimate (5.43) has
+the error $\lambda_n\norm{e_n}$, independent of the fixed point (Combettes' Type~I), so the
+conclusion of (iii) holds there (\lean{inexactKrasnoselskiiMann_tendsto_infDist} above).
 
 \subsection{\texorpdfstring{Proposition 6.19\,(iv)}{Proposition 6.19 (iv)}: a qualification condition}\label{sec:bc619}
 
@@ -303,11 +295,9 @@ and $\Span D = \mathcal H$ is closed, but $0\notin\sri(D - D)$.
 $\ker\varphi$ is not closed, hence dense, and it is proper. So $\cone(\ker\varphi) = \ker\varphi \ne
 \mathcal H = \cspan(\ker\varphi)$, and $0\notin\sri(\ker\varphi)$. \qed
 
-In Lean: \lean{zero_notMem_strongRelativeInterior_sub_of_not_continuous} (for a real normed space
-$E$ and a linear $\varphi\colon E\to\R$ that is not continuous: $\varphi^{-1}(1)$ is convex and
-nonempty, its span is $E$, and $0\notin\sri(\varphi^{-1}(1) - \varphi^{-1}(1))$), and
-\lean{exists_not_continuous_of_not_finiteDimensional} (every infinite-dimensional real normed space
-has a discontinuous linear functional).
+In Lean: \lean{zero_notMem_strongRelativeInterior_sub_of_not_continuous} (these claims for any
+real normed space and discontinuous linear $\varphi$) and
+\lean{exists_not_continuous_of_not_finiteDimensional} (existence of $\varphi$).
 
 \itm{Corrected statement.} The sharp condition:
 \begin{theorem}[\lean{Convex.zero_mem_strongRelativeInterior_sub_self_iff}]\label{thm:bc619}
@@ -323,17 +313,22 @@ convex $C\subseteq E$ with $\Span(L(C) - L(C))$ closed, $0\in\sri(L(C) - L(C))$
 The corrected condition is stronger than the printed one: if $\Span(D-D)$ is closed, so is
 $\Span D = \Span(D - D) + \R d$ for any $d\in D$. In finite dimension both always hold.
 
+A reader may object that the counterexample needs a discontinuous linear functional, whose
+existence rests on the axiom of choice and which no explicit construction provides. But every
+counterexample has this form: if $C\ne\emptyset$, $\Span D$ is closed and $\Span(D - D)$ is not,
+then $\Span(D - D)$ is a hyperplane of $\Span D = \Span(D - D) + \R d$ that is not closed, that
+is, the kernel of a discontinuous linear functional on the closed subspace $\Span D$. Conversely, the construction above works in any closed subspace. So item (iv) fails in a space
+exactly when some closed subspace carries a discontinuous linear functional, and it holds in finite
+dimension.
+
 \itm{Literature.} The publisher's correction \cite{BCcorrection} has a single entry for
 Chapter~6, after (6.3), and none for Proposition~6.19; we found no remark on item (iv) and no source
 for it, and it may be the authors' own addition to the list (an inference). The wording of the first
-edition could not be checked. The sharp condition is a direct consequence of known facts: for a
-convex set $U$, $x\in\sri U$ iff $x$ lies in the intrinsic core of $U$ and $\aff U$ is a closed
-\emph{linear} subspace, a characterization going back to Z\u{a}linescu \cite{Zalinescu2002} and
-quoted by Bo\c{t} and Csetnek \cite[(3)]{BotCsetnek2012}; Long, Mordukhovich and Nam
-\cite[Proposition~3.10]{LongMordukhovichNam2024} state it in the form $\sri\Omega = \operatorname{iri}
-\Omega$ if $\aff\Omega$ is closed and $\emptyset$ otherwise; and \cite[Example~6.10\,(ii)]{BC} itself
-says that $0\in\sri C$ for a nonempty convex $C = -C$ with closed span. Applied to $U = D - D$, these
-give Theorem~\ref{thm:bc619}. What appears not to have been noted is the slip in item (iv).
+edition could not be checked. The sharp condition follows from known facts: $x\in\sri U$ iff $x$ lies in
+the intrinsic core of the convex set $U$ and $\aff U$ is a closed \emph{linear} subspace
+(Z\u{a}linescu \cite{Zalinescu2002}, quoted in \cite[(3)]{BotCsetnek2012}; also
+\cite[Proposition~3.10]{LongMordukhovichNam2024}), and \cite[Example~6.10\,(ii)]{BC} itself says
+that $0\in\sri C$ for a nonempty convex $C = -C$ with closed span. What appears not to have been noted is the slip in item (iv).
 
 \itm{Effect on the book.} None: the book never cites item (iv), and
 \cite[Proposition~15.24]{BC}, which lists the conditions of Proposition~6.19 for domains, has no
@@ -344,8 +339,8 @@ of finite codimension must be closed, as in Fact~2.28, which the proof cites
 \section{Nocedal and Wright}\label{sec:nw}
 
 The official errata list of the second edition \cite{NWerrata} (80 entries, last updated May~27,
-2008) and the list on Wright's page have no entry on any of the five items of this section, and no
-entry at all for Chapters~17--19. Entries~23 and~24 correct two formulas inside the proof of
+2008) and the list on Wright's page have no entry on any of the four items of this section or on
+Theorem~17.3 (Section~\ref{sec:nw173}), and no entry at all for Chapters~17--19. Entries~23 and~24 correct two formulas inside the proof of
 Theorem~6.6.
 
 \subsection{Theorem 3.6 at \texorpdfstring{$c_1 = 1/2$}{c1 = 1/2}: acceptance of the unit step}\label{sec:nw36}
@@ -392,9 +387,8 @@ $|f'(x/2)| \le \tfrac58|f'(x)|$ reads $x^2 \le 1/4$; both hold. Every hypothesis
 holds with $c_1 = 1/2$, $c_2 = 5/8$ ((3.35) holds with equality to $0$, since the $p_k$ are Newton
 steps), and conclusion (i) fails at every $k$.
 
-In Lean, \lean{strongWolfeConditions_halving_and_not_armijoCondition_one} states these hypotheses
-for this run (with (3.35) in the form $f'(x_k) + p_k = o(p_k)$, the Hessian taken at $x^* = 0$) and
-that the unit step fails the sufficient decrease condition at every $k$.
+Lean: \lean{strongWolfeConditions_halving_and_not_armijoCondition_one}, with (3.35) as
+$f'(x_k) + p_k = o(p_k)$ (Hessian at $x^* = 0$).
 
 \itm{Corrected statement.}
 \begin{theorem}[\lean{eventually_armijoCondition_one}]
@@ -411,12 +405,10 @@ $x_{k+1} - x^\star = o(\norm{x_k - x^\star})$ (\lean{isLittleO_sub_of_eventually
 Only a derivative of the gradient at $x^\star$ is used, and the condition on $p_k$ is (3.35) with
 the Hessian at $x^\star$, equivalent to (3.35) when the Hessian is continuous at $x^\star$.
 
-\itm{Literature.} The source that NW name has the strict inequality. In the technical report
-version of Dennis and Mor\'e \cite{DennisMore1977}, the sufficient decrease condition is
-``(6.7) $f(x_k + \lambda_k p_k) \le f(x_k) + \alpha\lambda_k\ip{\nabla f(x_k)}{p_k}$,
-$\alpha \in (0,1/2)$'', followed by ``The reason for choosing $\alpha < 1/2$ is that with this choice,
-Theorem~6.4 shows that [\dots] $\lambda_k = 1$ will satisfy (6.7) for all sufficiently large $k$.''
-Mor\'e and Sorensen \cite[p.~19]{MoreSorensen1982} write: ``The restriction $\mu < \frac12$ also
+\itm{Literature.} The source that NW name has the strict inequality. Dennis and Mor\'e \cite{DennisMore1977} take
+$\alpha \in (0,1/2)$ in their sufficient decrease condition (6.7): ``The reason for choosing
+$\alpha < 1/2$ is that with this choice, Theorem~6.4 shows that [\dots] $\lambda_k = 1$ will
+satisfy (6.7) for all sufficiently large $k$.'' Mor\'e and Sorensen \cite[p.~19]{MoreSorensen1982} write: ``The restriction $\mu < \frac12$ also
 allows $\alpha = 1$ to be ultimately acceptable to Newton and quasi-Newton methods; failure to take
 $\mu < \frac12$ prevents these methods from converging superlinearly.'' So the need for the strict
 inequality is classical, and $c_1 \le 1/2$ is a slip of the book; it is in no errata list, and at
@@ -449,9 +441,8 @@ Charitable: the hypothesis for the updates whose result is used, that is, for th
 f_{k+1}\ne0$. Then ``at most $n$ steps'' is false and $n+1$ is right. With the skip convention the
 proof needs the nonsingularity of $H_k$, which is not assumed.
 
-\itm{Where the proof fails.} The proof itself shows that the hypothesis cannot hold: at the first
-$k\le n$ at which $s_k$ lies in the span of $s_0,\dots,s_{k-1}$ (such a $k$ exists among $n+1$
-vectors in $\R^n$), the hereditary property $H_ky_j = s_j$ ($j<k$) gives $H_ky_k = s_k$. The
+\itm{Where the proof fails.} At the first $k\le n$ with $s_k\in\Span(s_0,\dots,s_{k-1})$, the
+hereditary property $H_ky_j = s_j$ ($j<k$) gives $H_ky_k = s_k$, so the hypothesis cannot hold; the
 independent case counts $n+1$ iterates.
 
 \itm{Counterexamples.} (a) \emph{Vacuity.} For any symmetric $A$ on a finite-dimensional space,
@@ -476,6 +467,9 @@ $s_0 - H_0y_0 = (-6/25, 6/25)$, the denominator is $-18/125$, and
 which is singular with $H_1x_1 = 0$. So $x_2 = x_1$, $s_1 = y_1 = 0$, every later update is skipped,
 and the iterates stay at $x_1 \ne 0$ (\lean{sr1_iterate_succ_eq_and_inner_eq}; Lean's convention
 $1/0 = 0$ makes the update the identity when its denominator vanishes, which is NW's skip rule).
+Run~(c) does not satisfy the charitable hypothesis (the denominator vanishes at $k = 1$ while
+$\nabla f_2 = x_1\ne0$), so it refutes no reading of the theorem; it shows that the skip
+convention needs the injectivity assumption of the second theorem below.
 
 \itm{Corrected statements.}
 \begin{theorem}[\lean{sr1_quadratic_termination_of_inner_ne_zero}]
@@ -492,13 +486,12 @@ $1/0 = 0$ makes the update the identity when its denominator vanishes, which is 
 Positive definiteness of $A$ is not needed, and the bound $n+1$ is sharp by (b).
 
 \itm{Literature.} The classical form is correct. Dennis and Mor\'e
-\cite[Theorem~7.1]{DennisMore1977} state it for \emph{given} spanning steps $s_0,\dots,s_m$ (``The
-following theorem, essentially due to Fiacco and McCormick (1968)'' \cite{FiaccoMcCormick1968}),
-with the conclusion $H_{m+1} = A^{-1}$ and the denominator condition (7.7), which can hold there;
+\cite[Theorem~7.1]{DennisMore1977} state it for \emph{given} spanning steps $s_0,\dots,s_m$ (``essentially due to Fiacco and McCormick (1968)'' \cite{FiaccoMcCormick1968}), with the
+conclusion $H_{m+1} = A^{-1}$ and the denominator condition (7.7), which can hold there;
 they add: ``Unfortunately, there is no guarantee that (7.7) will hold''. The count $n+1$ is the
-classical one: ``the rank-one method terminates in at most $n+1$ steps'' in Leyffer's notes
-\cite[Theorem~4.2.1]{Leyffer2016}, and the $(n+1)$-step analysis of Khalfan, Byrd and Schnabel
-\cite{KhalfanByrdSchnabel1993}. NW recast the theorem for the steps the method generates, where
+classical one: Andrei \cite[p.~5]{Andrei2021} reports that Fiacco and McCormick showed termination
+``in at most $n + 1$ steps'', and Leyffer's notes \cite[Theorem~4.2.1]{Leyffer2016} say ``the
+rank-one method terminates in at most $n+1$ steps''. NW recast the theorem for the steps the method generates, where
 the condition cannot hold for all $k$; lecture slides and at least one recent preprint repeat ``at
 most $n$ steps''. We found no remark that the hypothesis is vacuous, that $n$ should be $n+1$, or
 that $H_k$ can become singular from a positive definite $H_0$.
@@ -519,10 +512,8 @@ convergence is superlinear.''
 
 \itm{Readings.} Natural: the iterates of Algorithm~6.1 with any Wolfe steps, $x^*$ any minimizer
 with Assumption~6.2. Charitable: the line search tries the unit step first and accepts it when it is
-a Wolfe step, as NW recommend in Section~3.3 (``The line search algorithm will always try the step
-length $\alpha = 1$ first, and will accept this value if it satisfies the Wolfe conditions. [\dots]
-This implementation detail turns out to be crucial in obtaining a fast rate of convergence'') and in
-Section~6.1; $c_1 < 1/2$; and $\nabla^2 f(x^*)$ positive definite, which the proof uses through
+a Wolfe step, as NW recommend in Section~3.3 (``This implementation detail turns out to be crucial in
+obtaining a fast rate of convergence'') and in Section~6.1; $c_1 < 1/2$; and $\nabla^2 f(x^*)$ positive definite, which the proof uses through
 $G_*^{-1/2}$ and which Assumption~6.1 of the preceding theorem provides.
 
 \itm{Where the proof fails.} That the unit step is \emph{admissible} near the solution does not
@@ -530,7 +521,7 @@ make the line search \emph{take} it; Theorem~3.6, which the proof invokes, needs
 (Section~\ref{sec:nw36}); and ``minimizer'' does not give the positive definite Hessian behind
 $G_*^{-1/2}$.
 
-\itm{Counterexamples.} (a) \emph{Wolfe steps that are not unit steps.} For $f(x) = x^2$ on $\R$,
+\itm{Counterexamples.} (a) \emph{Non-unit Wolfe steps.} For $f(x) = x^2$ on $\R$,
 $B_k = 2$, $p_k = -x_k$, $\alpha_k = 1/2$ and $x_k = 2^{-k}$: in one dimension the BFGS update is the
 secant slope $y_k/s_k = 2$, so this is a BFGS run; the step $1/2$ satisfies the Wolfe conditions for
 $(c_1,c_2) = (1/4, 1/2)$ ($x^2/4 \le \tfrac34x^2$ and $-x^2 \ge -x^2$) and for $(3/4, 7/8)$
@@ -554,9 +545,8 @@ gives $x_k = r^k$ and $B_{k+1} = 4r^{2k}(r^2 + r + 1)$, since $x_{k+1}(1 - r^2/(
 (r+1)/(r^2+r+1) = r^{k+2}$ by the defining equation. The unit steps satisfy the Wolfe conditions for
 $(1/4, 9/10)$ (the sufficient decrease condition reads $r^4\le r$, the curvature condition $r^3\le
 9/10$), (6.52) holds, and the convergence is linear with ratio $r$
-(\lean{not_forall_bfgs_isLittleO_sub_of_quartic}, which also states the derivative of $4x^3$ and the
-Lipschitz bound on $[-1,1]$, and includes the hypothesis that the unit step is taken whenever it is
-a Wolfe step).
+(\lean{not_forall_bfgs_isLittleO_sub_of_quartic}, with the derivative of $4x^3$, the Lipschitz
+bound and the unit-step hypothesis).
 
 \itm{Corrected statement.}
 \begin{theorem}[\lean{bfgs_isLittleO_sub}]\label{thm:bfgs}
@@ -571,10 +561,7 @@ a Wolfe step).
   x^\star}^2 < \infty$. Then $\alpha_k = 1$ for all large $k$ and $x_{k+1} - x^\star =
   o(\norm{x_k - x^\star})$.
 \end{theorem}
-The form with (6.52) is \lean{bfgs_isLittleO_sub_of_summable}. The core of the proof
-(\lean{bfgs_isLittleO_of_summable_sq}) needs only square-summable relative secant errors, since the
-first term of NW's (6.53) is quadratic in the secant error; as superlinear convergence implies
-(6.52), this covers no further runs.
+The form with (6.52) is \lean{bfgs_isLittleO_sub_of_summable}.
 
 \itm{Literature.} The missing hypotheses are standard. Byrd and Nocedal's abstract
 \cite{ByrdNocedal1989} reads ``globally and superlinearly convergent on uniformly convex problems''
@@ -584,72 +571,14 @@ only one function evaluation per iteration is needed if the trial value $\alpha_
 in the line search''. Mor\'e and Sorensen \cite[p.~57]{MoreSorensen1982} state Powell's result with
 ``$\nabla^2f(x^*)$ is positive definite'' and $\mu<\tfrac12$. NW's own text has the unit-step proviso
 (Sections~3.3 and~6.1). The statement of the theorem omits it; we found no errata entry or remark on
-this, and the concrete counterexamples (a)--(c) appear not to be published. That $c_1 > 1/2$ rules
-out superlinear convergence is not new: it is NW's remark after Theorem~3.6 and Mor\'e--Sorensen's.
+this. We do not claim the runs (a)--(c) as new: (a) is a trivial run, and (c) is the secant method
+at a triple root, whose linear convergence is to be expected (D\'{\i}ez \cite{Diez2003} treats the
+secant method at multiple roots; we could not access the text); we found them nowhere stated as
+counterexamples to Theorem~6.6. That $c_1 > 1/2$ rules out superlinear convergence is not new
+either: it is NW's remark after Theorem~3.6 and Mor\'e--Sorensen's.
 
 \itm{Effect on the book.} None beyond the theorem: it is the local rate result of the chapter, and
 the surrounding text makes the intended algorithm clear.
-
-\subsection{Theorem 17.3: exactness of the \texorpdfstring{$\ell_1$}{l1} penalty function}\label{sec:nw173}
-
-\itm{Statement as printed.} \cite[Theorem~17.3]{NW}, first part: ``Suppose that $x^*$ is a strict
-local solution of the nonlinear programming problem (17.6) at which the first-order necessary
-conditions of Theorem~12.1 are satisfied, with Lagrange multipliers $\lambda_i^*$, $i \in \mathcal E
-\cup \mathcal I$. Then $x^*$ is a local minimizer of $\phi_1(x; \mu)$ for all $\mu > \mu^*$, where
-$\mu^* = \norm{\lambda^*}_\infty = \max |\lambda_i^*|$. (17.23)'' Here $\phi_1(x;\mu) = f(x) +
-\mu\sum_{i\in\mathcal E}|c_i(x)| + \mu\sum_{i\in\mathcal I}[c_i(x)]^-$ (17.22). Theorem~12.1
-(``First-Order Necessary Conditions'') assumes LICQ at $x^*$ and concludes the KKT conditions
-(12.34).
-
-\itm{Readings.} This item is an ambiguity. Reading~A: ``the first-order necessary conditions of
-Theorem~12.1'' includes the hypothesis of Theorem~12.1, LICQ; then the statement is true. Reading~B:
-the phrase means the conditions (12.34), the KKT conditions, as NW use it before Theorem~17.2 (``any
-KKT point (that is, a point satisfying first-order necessary conditions; see (12.34))''); then it is
-false. Theorem~17.5 of the same chapter states LICQ explicitly.
-
-\itm{Where a proof needs more.} Exactness compares the decrease of $f$ with the growth of the
-infeasibility $h(y) = \sum_i|c_i(y)|$ (with $[c_i]^-$ for inequalities) near $x^*$, and needs an error
-bound $\operatorname{dist}(y,\Omega)\le K h(y)$; LICQ or MFCQ gives it, the KKT conditions do not.
-
-\itm{Counterexample (Reading~B).} For $\min -x^2$ subject to $x^3 = 0$ on $\R$, the feasible set is
-$\{0\}$, so $0$ is a strict local solution, and since $\nabla f(0) = \nabla c(0) = 0$ it is a KKT
-point with every multiplier $\lambda$. But $\phi_1(x;\mu) = -x^2 + \mu|x|^3 < 0 = \phi_1(0;\mu)$ for
-$0 < |x| < 1/\mu$ (and for all $x \ne 0$ if $\mu\le0$), so $0$ is not a local minimizer of
-$\phi_1(\cdot;\mu)$ for any $\mu$. Lean (\lean{isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty}): the
-feasible set of $x^3 = 0$ is $\{0\}$, $(0,\lambda)$ is a KKT point of $-x^2$ for every $\lambda$, and
-for every $\mu$, $0$ is not a local minimizer of $\phi_1(\cdot;\mu)$.
-
-\itm{Corrected statement (Reading~A).}
-\begin{theorem}[\lean{IsLocalMinOn.isLocalMin_l1Penalty}]
-  Let $H$ be a real Hilbert space, $c_i\colon H\to\R$ for $i$ in a finite set $\iota$, with equality
-  constraints for $i\in\mathcal E\subseteq\iota$ and $c_i\ge0$ for the others. Let $x$ be a local
-  minimizer of $f$ on the feasible set, $(x,\lambda)$ a KKT point, LICQ hold at $x$, $|\lambda_i| <
-  \mu$ for all $i$, $f$ and the active $c_i$ strictly differentiable at $x$, and the inactive $c_i$
-  continuous at $x$. Then $x$ is a local minimizer of $\phi_1(\cdot;\mu)$.
-\end{theorem}
-If $x$ is a strict local solution, it is a strict local minimizer
-(\lean{IsKKTPoint.eventually_lt_l1Penalty_of_licqAt}, same hypotheses with the strict local
-minimum). The proof uses metric regularity of the active constraints under LICQ. The second part of
-Theorem~17.3, under the second-order sufficient conditions, needs no constraint qualification and is
-correct (\lean{IsKKTPoint.eventually_lt_l1Penalty}).
-
-\itm{Literature.} The source has a constraint qualification: Han and Mangasarian
-\cite[Theorem~4.4]{HanMangasarian1979} assume the Mangasarian--Fromovitz condition at a strict local
-minimum; Burke \cite[Section~6]{Burke1991} summarizes: ``Han and Mangasarian [\dots] show that if the
-Mangasarian-Fromovitz constraint qualification is satisfied at a strict local solution $\bar x$ to
-$P$, then there exists an $\bar\alpha \ge 0$ such that $\bar x$ is a local solution to $P_\alpha$ for
-all $\alpha \ge \bar\alpha$'', and Pietrzykowski \cite{Pietrzykowski1969} assumes surjective
-constraint derivatives. The phenomenon is published with an almost identical example: Bertsekas and
-Ozdaglar \cite[Example~7.3]{BertsekasOzdaglar2002} ($f = -x_1^4 - x_2$, $g_1 = x_2$, $g_2 = x_1^6 +
-x_2^3$) conclude ``Hence, the existence of Lagrange multipliers does not guarantee the existence of an
-exact penalty.'' In Burke's terms, exact penalization is equivalent to calmness, and for our example
-the value function $u\mapsto-|u|^{2/3}$ of $\min -x^2$ subject to $x^3 = u$ is not calm at $0$. So new
-is at most the remark on NW's wording. Reading~B has propagated: Liu and Dai
-\cite[Proposition~6]{LiuDai2023} state the converse direction ``if $x^*$ is a strict local minimizer
-[\dots] at which the KKT conditions are satisfied'' without a constraint qualification, citing NW's
-Theorem~17.3 and Han--Mangasarian; the example above shows that a constraint qualification is needed.
-
-\itm{Effect on the book.} None found.
 
 \subsection{The remark after Theorem 18.2: descent for the \texorpdfstring{$\ell_1$}{l1} merit function}\label{sec:nw182}
 
@@ -664,16 +593,21 @@ reduced Hessian $Z_k^\top\nabla^2_{xx}L_kZ_k$ to be positive definite''. The nex
 satisfying (18.32) ``with some margin''.
 
 \itm{Readings.} Natural: the remark together with (18.32), any margin $\mu -
-\norm{\lambda_{k+1}}_\infty > 0$; false at infeasible iterates. Charitable: the ``more detailed
-analysis'' asks for a margin of the order of $\norm{c_k}_1$, which ``some margin'' may be meant to
-cover; or the remark refers to reduced-Hessian variants of SQP, whose step ignores the cross term (an
-inference; we did not find this contrast stated).
+\norm{\lambda_{k+1}}_\infty > 0$; false at infeasible iterates. Charitable: under a positive
+definite reduced Hessian, $p_k\ne0$ is a descent direction for $\phi_1(\cdot;\mu)$ for all $\mu$
+large enough, with a threshold that depends on the iterate. This is true: if $c_k\ne0$, the
+derivative $\nabla f_k^\top p_k - \mu\norm{c_k}_1$ is negative for large $\mu$, and if $c_k = 0$,
+then $p_k$ lies in the null space and descent holds for every $\mu$ (below). So only the
+threshold $\norm{\lambda_{k+1}}_\infty$ is wrong; the ``more detailed analysis'' asks for a margin
+of the order of $\norm{c_k}_1$, which ``some margin'' may be meant to cover. NW themselves add that
+increasing $\mu$ to satisfy (18.32) ``may select inappropriate values of $\mu$'', which supports
+reading the remark as loose. (The remark may also refer to reduced-Hessian variants of SQP, whose
+step ignores the cross term; an inference, not stated anywhere we found.)
 
 \itm{Where the argument fails.} By (18.30), descent needs $-p_k^\top\nabla^2_{xx}L_kp_k <
 (\mu - \norm{\lambda_{k+1}}_\infty)\norm{c_k}_1$. If $\nabla^2_{xx}L_k$ is positive definite only on
 the null space of $A_k$, the range-space component of $p_k$, of size $O(\norm{c_k}_1)$, can carry
-negative curvature of order $\norm{c_k}_1^2$, which a fixed positive margin does not dominate when
-$\norm{c_k}_1$ is not small, and which no margin independent of $c_k$ controls for all iterates.
+negative curvature of order $\norm{c_k}_1^2$, which no margin independent of $c_k$ dominates.
 
 \itm{Counterexample.} On $\R^2$, $\min y_2^2 - y_1^2$ subject to $y_1 = 0$, at $x = (1,0)$. The
 constraint is linear, so $\nabla^2_{xx}L = \mathrm{diag}(-2,2)$ for every multiplier. The system
@@ -685,13 +619,11 @@ derivative is $2\delta^2 - \mu\delta$, positive for $\mu < 2\delta = 2\norm{c_k}
 arbitrarily close to the solution when the margin is small (\lean{sqp_reflHessian} computes the
 data for a unit vector $e$ in any real inner product space).
 
-\begin{proposition}[\lean{not_forall_l1Penalty_lt_of_reducedHessian}]
-  The following is false: for all $f\colon\R^2\to\R$ with gradient $f'$ everywhere, $B$ symmetric
-  with $f'$ differentiable at $x$ with derivative $B$, one constraint $c$ with constant gradient $a$
-  (LICQ: $a$ linearly independent), $(p,\lambda)$ solving (18.9) at $x$ with $B$, $\ip{Bw}{w} > 0$
-  for $w\ne0$ with $\ip{a}{w} = 0$, $\norm{\lambda}_\infty < \mu$ and $p\ne0$, one has
-  $\phi_1(x + tp;\mu) < \phi_1(x;\mu)$ for all small $t > 0$.
-\end{proposition}
+In Lean, \lean{not_forall_l1Penalty_lt_of_reducedHessian} refutes the general claim on $\R^2$:
+for $f$ with gradient $f'$ everywhere, $f'$ differentiable at $x$ with symmetric derivative $B$, one
+constraint with constant gradient $a$ (linearly independent), $(p,\lambda)$ solving (18.9) with
+$B$, $\ip{Bw}{w} > 0$ for $w\ne0$ with $\ip{a}{w} = 0$, $\norm{\lambda}_\infty < \mu$ and $p\ne0$,
+$\phi_1(x + tp;\mu) < \phi_1(x;\mu)$ for all small $t > 0$.
 
 \itm{Corrected statement.} A margin proportional to $\norm{c_k}_1$ suffices:
 \begin{theorem}[\lean{exists_inner_sub_mul_sum_abs_neg}]
@@ -709,10 +641,10 @@ $-\ip{Bp}{p}\le(\beta^2/m + \beta)\norm{p_Y}^2$ for the range-space component $p
 (\lean{inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero}).
 
 \itm{Literature.} The correct mechanism is built into published penalty updates. NW's own rule, a
-page later, is step-dependent: ``(18.35) is satisfied for $\mu \ge (\nabla f_k^\top p_k +
-(\sigma/2)p_k^\top\nabla^2_{xx}L_kp_k)/((1 - \rho)\norm{c_k}_1)$. (18.36)'', with ``The constant
-$\sigma$ is used to handle the case in which the Hessian $\nabla^2_{xx}L_k$ is not positive
-definite'' and $\sigma = 1$ if $p_k^\top\nabla^2_{xx}L_kp_k > 0$, $0$ otherwise (18.37). Byrd,
+page later, is step-dependent: $\mu \ge (\nabla f_k^\top p_k + (\sigma/2)p_k^\top\nabla^2_{xx}L_kp_k)/((1 -
+\rho)\norm{c_k}_1)$ (18.36), with $\sigma = 1$ if $p_k^\top\nabla^2_{xx}L_kp_k > 0$ and $0$
+otherwise (18.37), ``to handle the case in which the Hessian $\nabla^2_{xx}L_k$ is not positive
+definite''. Byrd,
 Curtis and Nocedal \cite[(3.6) and Lemma~4.7]{ByrdCurtisNocedal2008} assume only a positive
 definite reduced Hessian and use a rule of the same structure, whose boundedness proof splits the step
 into tangential and normal components. With an exact step and $p_k^\top\nabla^2_{xx}L_kp_k<0$ these
@@ -739,7 +671,11 @@ Charitable: $f$ concave on $\R^n$, or on a neighbourhood of $D$, as the proof as
 semicontinuous, as Chapter~IV of the same book assumes for convex envelopes.
 
 \itm{Where the proof fails.} A concave function on $D$ need not be continuous at the relative
-boundary of $D$, so Weierstrass' theorem does not apply.
+boundary of $D$, so Weierstrass' theorem does not apply. The second half of the proof shows that
+every $x\in D$ has an extreme point $v$ with $f(v)\le f(x)$; it gives the theorem whenever $f$
+restricted to the extreme points attains its infimum, in particular for polytopes $D$, which have
+finitely many extreme points. Only the attainment of the minimum fails, and the counterexample needs infinitely many
+extreme points.
 
 \itm{Counterexample.} On the closed unit disk $D\subset\R^2 = \mathbb C$, let $f = 0$ on the open
 disk and $f(e^{i\theta}) = -\theta/(2\pi)$ for $\theta\in[0,2\pi)$. Then $f$ takes values in
@@ -754,25 +690,29 @@ Lean checks the corrected statement.
   compact and convex, and $f\colon E\to\R$ concave and lower semicontinuous on $K$. Then $f$ attains
   its minimum over $K$ at an extreme point of $K$.
 \end{theorem}
-This is Bauer's minimum principle \cite{Bauer1958}; the proof combines the existence of a minimizer
+This is Bauer's minimum principle \cite{Bauer1958}, in the form with semicontinuity in which it
+is usually stated (e.g.\ \cite[19.1.5--19.1.6]{Border}); the proof combines the existence of a minimizer
 with the Krein--Milman lemma for the extreme subset of minimizers.
 
-\itm{Literature.} Known. Bauer's principle is stated with semicontinuity. Rockafellar
+\itm{Literature.} Known. Rockafellar
 \cite[pp.~345--346]{R}, after Corollary~32.3.2, writes: ``The condition $C \subset \operatorname{ri}
 (\operatorname{dom} f)$ in Corollary~32.3.2 cannot be weakened to $C \subset \operatorname{dom} f$,
 even when $f$ is closed, without a risk that the supremum of f relative to $C$ might not be attained
 or might not be finite.'' His first example, $f(\xi_1,\xi_2) = \xi_1^2/\xi_2 - \xi_2$ on $C =
-\{\xi_1^4\le\xi_2\le1\}$ (with $f(0,0) = 0$), gives a real-valued concave function $-f$ on a compact
-convex set, even upper semicontinuous, without a minimum: a counterexample to Theorem~I.1 as printed,
-which also shows that upper semicontinuity is not enough. Kwon \cite[p.~2]{Kwon2025} states the
-construction we use: ``a function with value $0$ in the interior of a Euclidean ball and arbitrary
-finite values on the boundary is convex''. No source names Theorem~I.1 as wrong, and we found no
-erratum; at least one later paper restates it without semicontinuity, citing \cite{HT}
-\cite{MoriNitandaTakeda2021}, and applies it to a continuous function. So this item is the precise
+\{\xi_1^2\le\xi_2\le1\}$ (with $f(0,0) = 0$), has $f < 1$ on $C$ with supremum $1$, so $-f$ is a
+real-valued concave function on a compact convex set, even upper semicontinuous, without a minimum:
+a counterexample to Theorem~I.1 as printed, which also shows that upper semicontinuity is not
+enough. His second example, on $\{\xi_1^4\le\xi_2\le1\}$, makes $-f$ unbounded below. Kwon \cite[p.~2]{Kwon2025} states our
+construction (value $0$ inside a ball, arbitrary on the boundary). No source names Theorem~I.1 as
+wrong, and we found no erratum; at least one later paper restates it without semicontinuity
+\cite{MoriNitandaTakeda2021}, for a continuous function. So this item is the precise
 statement of a known caveat, not a discovery.
 
-\itm{Effect on the book.} None found: the book's applications concern functions concave on an
-open set containing $D$, hence continuous on $D$.
+\itm{Effect on the book.} None found. The book notes (p.~265) that most concave minimization
+methods require that $f$ ``can be extended to a finite concave function on a suitable set $A$, $A
+\supset D$''; where it treats objectives finite only on $D$ (Chapter~VI, p.~265: ``$D$ is a
+polytope, while $f(x)$ is finite only on $D$''), $D$ is a polytope, and there the theorem holds as
+printed.
 
 \subsection{Nesterov, Theorem 1.3.4: the barrier function method}\label{sec:nesterov}
 
@@ -800,14 +740,9 @@ feasible set is $[-1,0]\cup\{1\}$, and $f^* = -1$ at the isolated point $1$. The
 nonnegative on $\mathcal F_0$ (there $-f_1 = |x|(x+1)(x-1)^2 < \tfrac14\cdot4$) and tends to $\infty$ at
 $-1$ and $0$, so the auxiliary minima are attained. Since $-x > 0$ and $F\ge0$ on $(-1,0)$,
 $\Psi_k^*\ge0$, while $\Psi_k^*\le-\bar x + F(\bar x)/t_k\to-\bar x$ for each $\bar x\in(-1,0)$. So
-$\Psi_k^*\to0\ne f^*$.
+$\Psi_k^*\to0\ne f^*$. Lean (\lean{not_tendsto_iInf_nesterovBarrier}) states each claim of this
+paragraph, for every sequence $t_k\to\infty$.
 
-\begin{proposition}[\lean{not_tendsto_iInf_nesterovBarrier}]
-  For $f_1$ as above: $1$ minimizes $-x$ on $\{f_1\le0\}$; $f_1(1)\le0$; $f_1(-1/2) < 0$; $F =
-  -\log(-f_1)\ge0$ on $(-1,0)$ and $F\to\infty$ at $-1$ and at $0$ within $(-1,0)$; for every $t > 0$
-  the function $-x + F(x)/t$ attains its minimum on $(-1,0)$; and for every sequence $t_k\to\infty$,
-  $\inf_{(-1,0)}(-x + F/t_k)\to0$ and not to $-1$.
-\end{proposition}
 
 \itm{Corrected statements.}
 \begin{theorem}[\lean{tendsto_iInf_add_div}]
@@ -829,16 +764,13 @@ $Q\cap\inte\mathcal F\ne\emptyset$, then $Q\cap\mathcal F\subseteq\cl(Q\cap\inte
 
 \itm{Literature.} The condition is classical. Forsgren, Gill and Wright
 \cite[Section~3.3]{ForsgrenGillWright2002} require ``that at least one of the points in $\mathcal
-N^*$ must lie in the closure of strict$(\mathcal F)$'', because ``a sequence of barrier minimizers,
-each of which lies in strict$(\mathcal F)$, cannot converge to a feasible point in a neighborhood
-that contains no other feasible points'', with an example of the same kind ($\min(x+1)^2$ subject
+N^*$ must lie in the closure of strict$(\mathcal F)$'', with an example of the same kind ($\min(x+1)^2$ subject
 to $x(x-1)\ge0$, $x\ge0$, whose minimizer $0$ is isolated); their Theorem~3.10 assumes it and follows
 Fiacco and McCormick \cite{FiaccoMcCormick1968} and Wright \cite{Wright1992} (we could not read
 these two). The gap is already in Nesterov's 1998 lecture notes \cite[Theorem~1.3.2]{Nesterov1998}.
-ReasBook \cite{ReasBook} formalizes the theorem with the optimal value on $\mathcal F_0$, the
-corrected form, without remarking on the difference. We found no erratum (the publisher's pages could
-not be inspected; Crossref lists no correction). The Slater-point slip appears unremarked; it is
-minor.
+ReasBook \cite{ReasBook} formalizes the corrected form, with the optimal value on $\mathcal F_0$,
+without remarking on the difference. We found no erratum (Crossref lists no correction; the
+publisher's pages could not be inspected).
 
 \itm{Effect on the book.} None found; where the book uses barriers for convex problems, the
 closure condition holds.
@@ -851,9 +783,7 @@ A'\end{pmatrix}\in\mathbb{IR}^{n\times n}$ with $0\notin\alpha$, the Schur compl
 $\Sigma(\A) = A' - a'\alpha^{-1}a^\top$ in interval arithmetic; $\underline{A}$ is the matrix of lower
 endpoints, and the comparison matrix $\langle\A\rangle$ has $\mig\A_{ii}$ on the diagonal and
 $-\magn\A_{ik}$ off it. \cite[Lemma~4.5.6]{Neumaier1990}, introduced by ``We now show that every
-H-matrix has a triangular decomposition. We need the following auxiliary result.'', reads:\footnote{We
-read the lemma in a scan whose text recognition is poor; the wording follows the library's
-documentation, and the scan confirms its structure. Typography may differ.}
+H-matrix has a triangular decomposition. We need the following auxiliary result.'', reads (checked against the page image of p.~157):
 \begin{quote}
   Let $\A \in \mathbb{IR}^{n\times n}$ ($n > 1$). Then (i) If $0 \notin \A_{11}$ then
   $\langle\Sigma(\A)\rangle \ge \Sigma(\langle\A\rangle)$. (ii) If $\langle\A\rangle = \underline A$
@@ -875,7 +805,9 @@ can be negative.
 \itm{Counterexample.} The thin matrix $\A = \begin{pmatrix}1&-1\\-1&1/2\end{pmatrix}$ has
 $\langle\A\rangle = \A = \underline A$ and $0\notin\A_{11}$, but $\Sigma(\A) = 1/2 - 1 = -1/2$, so
 $\langle\Sigma(\A)\rangle = 1/2\ne-1/2 = \Sigma(\underline A)$
-(\lean{IntervalArith.comparison_schur_ne_fin_two}).
+(\lean{IntervalArith.comparison_schur_ne_fin_two}). Since $\A$ is thin, with $\langle\A\rangle$,
+$\A$ and $\underline A$ all equal, it refutes (ii) however the notation of its hypothesis is read;
+it is not an H-matrix, as the charitable reading requires.
 
 \itm{Corrected statement.}
 \begin{theorem}[\lean{IntervalArith.comparison_schur_eq_iff}]\label{thm:neumaier}
@@ -906,10 +838,61 @@ elementary.
 \itm{Effect on the book.} None: Neumaier uses (ii) only for H-matrices, in the proof of (iv) for
 the thin M-matrix $\langle\A\rangle$ and in the equality clause of Alefeld's Theorem~4.5.7.
 
-\section{Gaps that are not false statements}\label{sec:gaps}
+\section{An ambiguous statement: Nocedal--Wright, Theorem 17.3}\label{sec:nw173}
 
-Four further items are gaps or slips in proofs, or imprecise formulations, whose intended statements
-are true.
+\itm{Statement as printed.} \cite[Theorem~17.3]{NW}, first part: ``Suppose that $x^*$ is a strict
+local solution of the nonlinear programming problem (17.6) at which the first-order necessary
+conditions of Theorem~12.1 are satisfied, with Lagrange multipliers $\lambda_i^*$, $i \in \mathcal E
+\cup \mathcal I$. Then $x^*$ is a local minimizer of $\phi_1(x; \mu)$ for all $\mu > \mu^*$, where
+$\mu^* = \norm{\lambda^*}_\infty = \max |\lambda_i^*|$. (17.23)'' Here $\phi_1(x;\mu) = f(x) +
+\mu\sum_{i\in\mathcal E}|c_i(x)| + \mu\sum_{i\in\mathcal I}[c_i(x)]^-$ (17.22). Theorem~12.1
+(``First-Order Necessary Conditions'') assumes LICQ at $x^*$ and concludes the KKT conditions
+(12.34).
+
+\itm{Two readings.} Reading~A: ``the first-order necessary conditions of Theorem~12.1'' includes
+the hypothesis of Theorem~12.1, LICQ; then the statement is true. For this reading: NW cite (12.34)
+when they mean the KKT system alone, as in the next theorem (Theorem~17.4: ``it satisfies the KKT
+conditions (12.34)''), and Theorem~17.5 states LICQ explicitly. Reading~B: the phrase means the
+conditions (12.34), as NW use the phrase before Theorem~17.2 (``any KKT point (that is, a point
+satisfying first-order necessary conditions; see (12.34))''); then it is false. We count the item
+as an ambiguity, not as an error.
+
+\itm{Counterexample to Reading~B.} For $\min -x^2$ subject to $x^3 = 0$ on $\R$, the feasible set
+is $\{0\}$, so $0$ is a strict local solution, and since $\nabla f(0) = \nabla c(0) = 0$ it is a KKT
+point with every multiplier $\lambda$. But $\phi_1(x;\mu) = -x^2 + \mu|x|^3 < 0 = \phi_1(0;\mu)$ for
+$0 < |x| < 1/\mu$ (and for all $x \ne 0$ if $\mu\le0$), so $0$ is not a local minimizer of
+$\phi_1(\cdot;\mu)$ for any $\mu$ (\lean{isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty}).
+
+\itm{Reading~A in Lean.}
+\begin{theorem}[\lean{IsLocalMinOn.isLocalMin_l1Penalty}]
+  Let $H$ be a real Hilbert space, $c_i\colon H\to\R$ for $i$ in a finite set $\iota$, with equality
+  constraints for $i\in\mathcal E\subseteq\iota$ and $c_i\ge0$ for the others. Let $x$ be a local
+  minimizer of $f$ on the feasible set, $(x,\lambda)$ a KKT point, LICQ hold at $x$, $|\lambda_i| <
+  \mu$ for all $i$, $f$ and the active $c_i$ strictly differentiable at $x$, and the inactive $c_i$
+  continuous at $x$. Then $x$ is a local minimizer of $\phi_1(\cdot;\mu)$.
+\end{theorem}
+If $x$ is a strict local solution, it is a strict local minimizer
+(\lean{IsKKTPoint.eventually_lt_l1Penalty_of_licqAt}). The second part of Theorem~17.3, under the
+second-order sufficient conditions, needs no constraint qualification and is correct
+(\lean{IsKKTPoint.eventually_lt_l1Penalty}).
+
+\itm{Literature.} The source has a constraint qualification: Han and Mangasarian
+\cite[Theorem~4.4]{HanMangasarian1979} assume the Mangasarian--Fromovitz condition (as Burke
+\cite[Section~6]{Burke1991} confirms), Pietrzykowski \cite{Pietrzykowski1969} surjective
+constraint derivatives. The phenomenon is published with
+an almost identical example: Bertsekas and Ozdaglar \cite[Example~7.3]{BertsekasOzdaglar2002}
+conclude ``Hence, the existence of Lagrange multipliers does not guarantee the existence of an exact
+penalty.'' (In Burke's terms: the value function $u\mapsto-|u|^{2/3}$ of $\min -x^2$ subject to $x^3 = u$ is
+not calm at $0$.) New is at most the remark on NW's wording. Reading~B has been used: Liu and Dai \cite[Proposition~6]{LiuDai2023} state
+the same implication, ``if $x^*$ is a strict local minimizer [\dots] at which the KKT conditions are
+satisfied'', without a constraint qualification, citing NW's Theorem~17.3 and Han--Mangasarian
+(Proposition~6 of the arXiv version; we did not check the journal version); the example above shows
+that a constraint qualification is needed.
+
+\section{Slips in proofs}\label{sec:gaps}
+
+Four further items are slips in proofs or imprecise formulations whose theorems, as intended, are
+true.
 
 \paragraph{Nesterov, the display after Theorem~2.2.2.} In the proof of Theorem~2.2.2
 \cite[p.~91]{Nesterov} reads ``$f(x_k) - f^* \le (10\mu R^2/3)[e^{(k+1)q_f^{1/2}} - 1]^{-1}$''. From
@@ -917,65 +900,46 @@ are true.
 $f(x_k) - f^*\le 2(4+q)\mu R^2E/(3(E-1)^2)$; the display drops the factor $E/(E-1)$. It is false at
 $k = 0$: for $f(x) = Lx^2/2$ on $\R$, $\mu = L/100$, $x_0 = R\ne0$,
 $f(x_0) - f^* = LR^2/2 > 10\mu R^2/(3(e^{1/10}-1))$ (\lean{not_sub_le_ten_mul_div_of_quadratic}). The
-conclusions drawn from it, the guarantee for $k > \sqrt{Q_f}\ln(1 + 10\mu R^2/(3\varepsilon))$ and the
-bound (2.2.17), follow from (2.2.13) (\lean{IsOptimalMethodRun.sub_le_mul_exp_div},
-\lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}). The display is new in the 2018 edition; the 1998 notes
-\cite{Nesterov1998} have a different Theorem~2.2.2. We found no erratum or discussion.
+conclusions drawn from it, the iteration bound and (2.2.17), follow from (2.2.13)
+(\lean{IsOptimalMethodRun.sub_le_mul_exp_div}, \lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}). The display is new in the 2018 edition; we found no erratum or discussion.
 
-\paragraph{Nocedal--Wright, Theorem~19.1 read for all iterates.} The theorem speaks of ``all limit
-points $\hat x$ of $\{x_k\}$'' for Algorithm~19.1, whose index counts inner iterations too; the proof
-uses the inner stop test, which holds only at the outer iterates, and Exercise~19.2\,(b) refers to
-it. Read for all iterates, the first claim is false: for $\min 0$ subject to $x_0 + x_1^2 = 0$ on
-$\R^2$, the exact Hessian of the Lagrangian vanishes at the multiplier $0$, the primal--dual system
-(19.6) is singular but consistent, and choosing one of its solutions at each step gives a run with
-$\mu_k\to0$ and an infeasible limit point (\lean{exists_basicIP_mapClusterPt_notMem_feasibleSet}).
-The caveat is that this run uses a singular system, which ``Solve (19.6)'' admits and which NW
-discuss in Section~19.3; whether a run with nonsingular systems can have an infeasible limit point is
-not settled here. The source, Byrd, Gilbert and Nocedal \cite[Theorem~5.1\,(B)]{ByrdGilbertNocedal2000}
-(we infer the attribution from structure and wording), states ``All limit points $\hat x$ of
-$\{x_{k_l}\}$ are feasible'' for the outer iterates; the library proves this form
-(\lean{basicIP_exists_isKKTPoint}). Infeasible limit points of interior-point iterates are well known
-by another mechanism, a stalled inner loop with nonsingular systems (W\"achter and Biegler
-\cite{WaechterBiegler2000}, NW's Example~19.2).
-
-\paragraph{Beck, Theorem~8.31 at $k = 0$.} For the projected subgradient method with steps
-$t_k = 2/(\sigma(k+1))$, part (b) uses the weights $\alpha_n^k = 2n/(k(k+1))$, which are $0/0$ at $k =
-0$, and the proof of (a) divides by $\sum_{n=0}^k n = 0$ there. Part (a) still holds at $k = 0$ by the
-strong subgradient inequality (\lean{projectedSubgradient_best_le_of_strongConvexOn}). Remark~8.32 and
-Theorems~8.33 and~8.37 inherit the degenerate case. The source, Lacoste-Julien, Schmidt and Bach
-\cite{LacosteJulienSchmidtBach2012}, indexes from $t = 1$ with positive weights; the degenerate case
-comes from the book's reindexing. We checked only the author's home page for errata.
-
-\paragraph{Nocedal--Wright, proof of Theorem~11.3\,(i).} With $\rho(x_k)\le1/(4\beta^*)$ and
-$\eta = 1/(8\norm{J(x^*)}\beta^*)$, the bracket in (11.22) is at most $3/4$, not $1/2$; Q-linear
-convergence still follows (\lean{inexactNewton_tendsto}). This slip is in the official errata
-\cite[entry~44]{NWerrata}: ``p.~279, line~11. `at most 1/2' $\to$ `at most 3/4'\,''.
+\paragraph{Three smaller slips.} Read for all iterates of Algorithm~19.1 (inner ones included),
+the claim of Theorem~19.1 of \cite{NW} that ``all limit points $\hat x$ of $\{x_k\}$'' are feasible
+fails for $\min 0$ subject to $x_0 + x_1^2 = 0$, along a run with singular but consistent systems
+(19.6) (\lean{exists_basicIP_mapClusterPt_notMem_feasibleSet}); for the outer iterates, as in its source
+(by our inference) \cite[Theorem~5.1\,(B)]{ByrdGilbertNocedal2000}, it holds (\lean{basicIP_exists_isKKTPoint}). In Beck's
+Theorem~8.31 \cite{Beck} the weights $2n/(k(k+1))$ are $0/0$ at $k = 0$, a case that the book's
+reindexing of its source \cite{LacosteJulienSchmidtBach2012} creates; part (a) still holds there
+(\lean{projectedSubgradient_best_le_of_strongConvexOn}). The bound $1/2$ in the proof of
+Theorem~11.3\,(i) of \cite{NW} should be $3/4$ (\lean{inexactNewton_tendsto}); this is already entry~44
+of the official errata \cite{NWerrata}.
 
 \section{Discussion}\label{sec:discussion}
 
-The ten errors sit in few kinds of places. Three are a step that looks obvious: an infimum over a set
-taken through an error term that depends on the point (Theorem~5.33\,(iii)), an identity of spans that
-needs $0$ in the affine hull (Proposition~6.19\,(iv)), and ``holds with equality'' where equality holds
-off the diagonal only (Lemma~4.5.6\,(ii)). Four are a hypothesis lost between the source and the book,
-or between the proof and the statement: the strict inequality $\alpha<1/2$ of Dennis and Mor\'e, the
-constraint qualification of Han and Mangasarian, the closure condition of the barrier literature, and
-the concavity on $\R^n$ that Horst and Tuy's proof uses. Two concern the gap between an algorithm as
-specified and as recommended for implementation, which the statement does not bridge (Theorem~6.6 with
-any Wolfe steps, and the remark after Theorem~18.2 with a fixed margin), and one is an order of
-quantifiers, a hypothesis ``for all $k$'' that the method itself makes impossible (Theorem~6.1).
-Theorem~5.33\,(iii) combines two kinds: the definition was generalized from Combettes' Types~I and~II
-to Type~III, and one consequence was not rechecked.
+The nine errors sit in few kinds of places. Three are a step that looks obvious: an infimum taken
+through an error term that depends on the point (Theorem~5.33\,(iii) of \cite{BC}), an identity of
+spans that needs $0$ in the affine hull (Proposition~6.19\,(iv)), and ``holds with equality'' where
+equality holds off the diagonal only (Neumaier). Three are a hypothesis lost between the source and
+the book, or between the proof and the statement: the strict inequality $\alpha<1/2$ of Dennis and
+Mor\'e (Theorem~3.6 of \cite{NW}), the closure condition of the barrier literature (Nesterov), and
+the concavity on $\R^n$ that Horst and Tuy's proof uses. Two lie between an algorithm as specified
+and as recommended for implementation (Theorem~6.6 with any Wolfe steps, the remark after
+Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that the method itself
+makes impossible (Theorem~6.1). Theorem~5.33\,(iii) also generalizes a definition (Combettes'
+Types~I and~II to Type~III) without rechecking one consequence, and Theorem~17.3 leaves a hypothesis
+of its source implicit in a cross-reference.
 
 None of these is hard to see once the statement is written with every hypothesis, and each book
-handles its own applications correctly. What the formalization contributes is that it does not let
-a hypothesis stay in the surrounding text, in the source, or in the reader's mind. For authors of
-textbooks the lesson, if any, is modest: when a definition is generalized, recheck each of its
-consequences; state the hypotheses of a theorem with the theorem, including those that the
-implementation section supplies; and test a statement at the boundary of its parameter range. The
-literature search shows that such slips travel: four of the statements are repeated in lecture
-notes or papers, in one case into a research paper's proposition.
+handles its own applications correctly. The lesson, if any, is modest: when a definition is
+generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
+section supplies; and test a statement at the boundary of its parameter range. Such slips travel:
+Theorems~3.6, 6.1, 6.6 and~17.3 of \cite{NW} and Theorem~I.1 of \cite{HT} are repeated in lecture
+notes or papers, and Theorem~17.3 under Reading~B went into a research paper's proposition
+\cite{LiuDai2023}.
 
-{\small\raggedright
+{\footnotesize\raggedright
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\let\oldbibitem\bibitem\renewcommand{\bibitem}{\setlength{\itemsep}{0pt}\oldbibitem}
 \bibliographystyle{plainurl}
 \bibliography{references}}
 
@@ -988,9 +952,7 @@ The results are in the library \cite{ConvexAnalysisLean}, source at
 \url{https://github.com/haraldschilly/math-convex-analysis}, documentation at
 \url{https://dev.harald.schil.ly/math-convex-analysis/}, at commit
 \texttt{0459962}\footnote{Full hash \texttt{0459962aa4f6a8af877861501c1198917bda233c}.}, built with
-Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. All Lean names are in the namespace
-\lean{ConvexAnalysis}. Table~\ref{tab:names} lists the files and names per item. Lean's kernel checks
-every proof against its statement. The library is built with all warnings treated as errors, and an
+Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. Each item names its declarations; the documentation finds them by name. Lean's kernel checks every proof against its statement. The library is built with warnings as errors, and an
 automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no axioms
 beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}); in
 particular there is no \lean{sorry}. The continuous integration also re-checks the library with two
@@ -998,66 +960,10 @@ independent proof checkers. A reader can check a single result by adding
 \texttt{\#print axioms ConvexAnalysis.not\_tendsto\_iInf\_nesterovBarrier} to a file that imports the
 library and running \texttt{lake env lean} on it.
 
-\begin{footnotesize}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}
-  >{\raggedright\arraybackslash}p{0.76\textwidth}@{}}
-\caption{Items, files (in the directory \texttt{ConvexAnalysis}) and Lean names (namespace
-\texttt{ConvexAnalysis}) of the results; the definitions are discussed below.}\label{tab:names}\\
-\toprule
-Item & File and Lean names \\
-\midrule
-\endfirsthead
-\toprule
-Item & File and Lean names \\
-\midrule
-\endhead
-BC Thm.~5.33\,(iii) & \texttt{QuasiFejer.lean}: \lean{quasiFejerMonotone_neg_one_pow_smul_closure_convexHull},
-  \lean{quasiFejerMonotone_neg_one_pow_smul_of_forall_inner}, \lean{tendsto_infDist_of_norm_sub_sq_le},
-  \lean{tendsto_infDist_of_norm_sub_le}, \lean{inexactKrasnoselskiiMann_tendsto_infDist} \\
-BC Prop.~6.19\,(iv) & \texttt{GeneralizedInteriors.lean}: \lean{zero_notMem_strongRelativeInterior_sub_of_not_continuous},
-  \lean{exists_not_continuous_of_not_finiteDimensional},
-  \lean{Convex.zero_mem_strongRelativeInterior_sub_self_iff},
-  \lean{zero_mem_strongRelativeInterior_image_sub_image} \\
-NW Thm.~3.6 & \texttt{NewtonLineSearch.lean}: \lean{not_armijoCondition_one_half_of_newton},
-  \lean{strongWolfeConditions_halving_and_not_armijoCondition_one},
-  \lean{eventually_armijoCondition_one}, \lean{eventually_strongWolfeConditions_one},
-  \lean{eventually_wolfeConditions_one}, \lean{isLittleO_sub_of_eventually_eq_add} \\
-NW Thm.~6.1 & \texttt{QuasiNewtonUpdates.lean}: \lean{sr1_not_forall_inner_ne_zero},
-  \lean{sr1_eq_zero_of_inner_ne_zero}, \lean{sr1_iterate_one_eq_half_and_iterate_two_eq_zero},
-  \lean{sr1_iterate_succ_eq_and_inner_eq}, \lean{sr1_quadratic_termination_of_inner_ne_zero},
-  \lean{sr1_quadratic_termination} \\
-NW Thm.~6.6 & \texttt{QuasiNewtonSuperlinear.lean}:
-  \lean{not_forall_bfgs_isLittleO_sub_of_wolfeConditions},
-  \lean{not_forall_bfgs_isLittleO_sub_of_half_lt}, \lean{not_isLittleO_of_armijoCondition_sq},
-  \lean{not_forall_bfgs_isLittleO_sub_of_quartic}, \lean{bfgs_isLittleO_sub},
-  \lean{bfgs_isLittleO_sub_of_summable}, \lean{bfgs_isLittleO_of_summable_sq} \\
-NW Thm.~17.3 & \texttt{PenaltyMethods.lean}: \lean{isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty},
-  \lean{IsLocalMinOn.isLocalMin_l1Penalty}, \lean{IsKKTPoint.eventually_lt_l1Penalty_of_licqAt},
-  \lean{IsKKTPoint.eventually_lt_l1Penalty} \\
-NW after Thm.~18.2 & \texttt{SQP.lean}: \lean{not_forall_l1Penalty_lt_of_reducedHessian}, \lean{sqp_reflHessian},
-  \lean{sqp_hasDerivAt_l1Penalty}, \lean{exists_inner_sub_mul_sum_abs_le},
-  \lean{exists_inner_sub_mul_sum_abs_neg}, \lean{inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero} \\
-HT Thm.~I.1 & \texttt{ConcaveMinimization.lean}: \lean{ConcaveOn.exists_mem_extremePoints_isMinOn}
-  (the counterexample: on paper) \\
-Nesterov Thm.~1.3.4 & \texttt{BarrierMethods.lean}: \lean{not_tendsto_iInf_nesterovBarrier}, \lean{tendsto_iInf_add_div},
-  \lean{tendsto_iInf_add_div_of_subset_closure}, \lean{isMinOn_of_mapClusterPt_barrier},
-  \lean{inter_subset_closure_inter_interior} \\
-Neumaier Lem.~4.5.6\,(ii) & \texttt{IntervalGaussElimination.lean}:
-  \lean{IntervalArith.comparison_schur_ne_fin_two}, \lean{IntervalArith.comparison_schur_eq_iff},
-  \lean{IntervalArith.IsHMatrix.comparison_schur_eq} \\
-Gaps (Section~\ref{sec:gaps}) & \texttt{EstimateSequences.lean}:
-  \lean{not_sub_le_ten_mul_div_of_quadratic}, \lean{IsOptimalMethodRun.sub_le_mul_exp_div},
-  \lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}; \texttt{InteriorPointNLP.lean}:
-  \lean{exists_basicIP_mapClusterPt_notMem_feasibleSet}, \lean{basicIP_exists_isKKTPoint};
-  \texttt{ProjectedSubgradient.lean}: \lean{projectedSubgradient_best_le_of_strongConvexOn};
-  \texttt{NonlinearEquations.lean}: \lean{inexactNewton_tendsto} \\
-\bottomrule
-\end{longtable}
-\end{footnotesize}
 
 \paragraph{What must be trusted.}
-The check guarantees that the statements are proved, not that they say what the books say. This
-comes down to a few comparisons, which we invite the reader to make.
+The check guarantees that the statements are proved, not that they say what the books say; this
+comes down to a few comparisons.
 \begin{itemize}[leftmargin=1.5em, nosep]
 \item \lean{QuasiFejerMonotone} is (5.41) with the quantifiers $\forall z\,\exists\varepsilon$; it
   allows $C = \emptyset$, which the counterexample does not use. \lean{strongRelativeInterior} is
@@ -1068,34 +974,30 @@ comes down to a few comparisons, which we invite the reader to make.
 \item \lean{sr1Update} is (6.24); with the arguments exchanged it is (6.25). With Lean's
   $1/0 = 0$ it leaves the matrix unchanged when the denominator vanishes, which is NW's skip rule;
   the theorems that need a nonzero denominator assume it.
-\item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, which is the gradient wherever
-  the function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability
-  where they use it. \lean{l1Penalty} is (17.22) with the violations $c_i$ and $\min(c_i,0)$.
-\item \lean{kktMatrix} is the matrix of (18.9) acting on $(p,\lambda)\in H\times\R^\iota$; the
-  infima in Section~\ref{sec:nesterov} are Lean's \lean{iInf} over a subtype, which is the
-  infimum for nonempty sets bounded below, as the theorems assume.
-\item The comparison matrix \lean{IntervalArith.comparison} has $\mig\A_{ii}$ on the diagonal and
-  $-\magn\A_{ik}$ off it,
-  \lean{IntervalArith.schur} is $\Sigma(\A)$ with interval operations, and Lean indexes from $0$, so
-  $\A_{11}$ is \texttt{A 0 0}.
+\item \lean{kktMatrix} is the matrix of (18.9) on $(p,\lambda)\in H\times\R^\iota$; the infima in
+  Section~\ref{sec:nesterov} are Lean's \lean{iInf} over a subtype, the infimum for nonempty sets
+  bounded below, as the theorems assume.
+\item \lean{IntervalArith.comparison} is $\langle\A\rangle$, \lean{IntervalArith.schur} is
+  $\Sigma(\A)$ in interval arithmetic, and Lean indexes from $0$, so $\A_{11}$ is \texttt{A 0 0}.
+\item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, the gradient wherever the
+  function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability where
+  they use it. \lean{l1Penalty} is (17.22) with the violations $c_i$ and $\min(c_i,0)$.
 \end{itemize}
-On paper only are the counterexample to Horst--Tuy's Theorem~I.1, the convergence of $d_C(x_k)$ in
-finite dimension in Section~\ref{sec:bc533}, the calmness remark in Section~\ref{sec:nw173}, and the
-discussion of the literature.
+On paper only are the counterexample and the polytope remark for Horst--Tuy, the remarks on
+finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous functionals
+(Section~\ref{sec:bc619}) and on calmness (Section~\ref{sec:nw173}), and the literature.
 
 \section{Use of AI}\label{sec:ai}
 
 The Lean formalization and this note were written by Claude, a large language model of Anthropic,
-in the version Claude Opus~5.5, working as agents in Claude Code with access to the repository, a
-Lean installation and web search. Harald Schilly asked for the milestone of the library that
-formalizes the textbooks, for independent reviews of each work package, for the literature search
-and for this note; he selected the work and is responsible for the content. Agents formalized the
-textbooks one work package at a time; for each package an independent Claude agent and Gemini
-(Google), a language model of another family, reviewed the statements against the books, and their
-findings were checked against the sources before they were adopted. The Gemini review found the item on Neumaier's Lemma~4.5.6\,(ii); the others were found during
-the formalization or its reviews. A research agent searched the literature for each item (errata, earlier editions,
-original sources, later uses) and recorded what it verified and what it inferred; its findings set
-the wording of the literature paragraphs. A further agent wrote this draft. The draft has not yet
-been reviewed as a whole.
+in the version Claude Opus~5.5, working as agents in Claude Code with a Lean installation and
+web search. Harald Schilly asked for the formalization of the textbooks, the
+reviews, the literature search and this note; he selected the work and is responsible for the
+content. For each work package an independent Claude agent and Gemini (Google), a model of another
+family, reviewed the statements against the books; the Gemini review found the item on
+Neumaier's Lemma~4.5.6\,(ii), and the others were found during the formalization or its reviews. A
+research agent searched the literature, recording what it verified and what it inferred. A further
+agent wrote this note; an independent Claude agent reviewed it, redoing the counterexamples by hand
+and checking quotations and Lean names. All findings were checked against the sources.
 
 \end{document}
