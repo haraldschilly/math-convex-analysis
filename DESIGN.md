@@ -182,14 +182,16 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   Trust-region runs are the predicate `IsTrustRegionRun` (NW's Algorithm 4.1) on iterates, steps and radii, with
   the model `quadraticModel` and the conditions (4.20), (4.25) on the steps as hypotheses of the convergence
   theorems; `‖B k‖` in (4.20) is replaced by a uniform bound `β > 0`, and dogleg steps are the predicate
-  `IsDoglegStep`. Nonlinear least squares take a residual `r : E → F` and a Jacobian `J : E → E →L[ℝ] F`
-  between Hilbert spaces, with NW's `Jᵀ` as Mathlib's adjoint; Gauss–Newton and Levenberg–Marquardt steps enter
-  through their equations `J† J p = -J† r` and `J† J p + λ p = -J† r`, and a Levenberg–Marquardt run is an
-  `IsTrustRegionRun` with `B k = J (x k)† J (x k)`. A run of the linear conjugate gradient method is the predicate
-  `IsCGRun A b x r p` with NW's formulas (5.24) (Lean's `x / 0 = 0` keeps the run at the solution once
-  `r k = 0`); Krylov subspaces `krylovSubspace A v k = span {v, …, A^(k - 1) v}` and polynomials `Q(A)` live in
-  `Module.End ℝ H`, and the eigenvalue bounds use Mathlib's `Module.End.HasEigenvalue`. Nonlinear conjugate
-  gradient methods take the iteration and the directions `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` as
+  `IsDoglegStep`. The local theory takes the weaker `IsLocalTrustRegionRun` (only what the proofs use, eventually),
+  which runs of Algorithm 4.1 and of NW's Algorithm 11.5 (`IsEquationTrustRegionRun`) satisfy, and Newton steps
+  implicitly, as any `p_kᴺ` with `B k p_kᴺ = -∇f (x k)`. Nonlinear least squares take a residual `r : E → F` and a
+  Jacobian `J : E → E →L[ℝ] F` between Hilbert spaces, with NW's `Jᵀ` as Mathlib's adjoint; Gauss–Newton and
+  Levenberg–Marquardt steps enter through their equations `J† J p = -J† r` and `J† J p + λ p = -J† r`, and a
+  Levenberg–Marquardt run is an `IsTrustRegionRun` with `B k = J (x k)† J (x k)`. A run of the linear conjugate
+  gradient method is the predicate `IsCGRun A b x r p` with NW's formulas (5.24) (Lean's `x / 0 = 0` keeps the run at
+  the solution once `r k = 0`); Krylov subspaces `krylovSubspace A v k = span {v, …, A^(k - 1) v}` and polynomials
+  `Q(A)` live in `Module.End ℝ H`, and the eigenvalue bounds use Mathlib's `Module.End.HasEigenvalue`. Nonlinear
+  conjugate gradient methods take the iteration and the directions `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` as
   hypotheses, like the line search methods.
 - Stochastic methods live on a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`; a run of the
   stochastic gradient method is the predicate `IsSGDSeq ℱ P α x g` (adapted iterates, `g k` `ℱ (k + 1)`-measurable,

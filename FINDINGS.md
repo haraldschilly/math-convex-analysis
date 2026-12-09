@@ -282,8 +282,8 @@ numbers refer to the editions in `docs/references.bib`.
   the bound (11.57) uses `‖r k‖ = f (x k)^{1/2}`, which is `(2 f (x k))^{1/2}` (only a constant changes); and "for
   all `k` sufficiently large, we have `ρ k > 1/4`, and so the trust region radius `Δ k` will not be increased beyond
   this point" should read "decreased", as the next sentence (`Δ k ≥ Δ K`) shows. The library derives the theorem
-  from the local theory of Theorem 4.9 applied to `‖r‖² / 2`.
-  Lean: [`trustRegion_convergesQQuadratically_of_isMinOn`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.trustRegion_convergesQQuadratically_of_isMinOn).
+  from the local theory of Theorem 4.9 applied to `‖r‖² / 2`, for runs of Algorithm 11.5.
+  Lean: [`IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn).
 - **Nesterov, Section 2.2.1** (optimality of the general scheme (2.2.7), after Theorem 2.2.2): a slip in an
   intermediate display; all results stand. With `q = μ / L`, `R = ‖x0 - x*‖` and `E = e^{(k + 1) √q}`,
   `(e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})² = (E - 1)² / E`, so (2.2.13) gives
@@ -430,12 +430,18 @@ numbers refer to the editions in `docs/references.bib`.
   model Hessians need only converge to `∇²f (x⋆)`; for the quadratic rate a Lipschitz bound at `x⋆` suffices. The
   steps need not lie in the trust region (`‖p k‖ ≤ γ Δ k` suffices), any `η < 1` works (NW: `η < 1/4`), (4.20)
   may use any bound `β > 0` in place of `‖B k‖`, and the steps need only equal the Newton steps when these satisfy
-  `‖p_kᴺ‖ ≤ Δ k / 2` (NW: for all large `k`); in real Hilbert spaces. The local convergence of the
+  `‖p_kᴺ‖ ≤ Δ k / 2` (NW: for all large `k`); in real Hilbert spaces, and for every trust-region run that does not
+  reduce the radius when `ρ k ≥ 1/4` (Algorithms 4.1 and 11.5 alike). The local convergence of the
   Levenberg–Marquardt method (Section 10.3, stated there without proof) holds for zero residuals with `J` Lipschitz
-  near `x⋆` and `J x⋆` of full rank, with inexact steps satisfying (10.42), and needs no second derivative of `r`.
+  near `x⋆` and `J x⋆` of full rank, and needs no second derivative of `r`: Q-quadratic for steps that satisfy
+  (10.42) and `‖p k‖ ≤ γ Δ k` and are the Gauss–Newton steps whenever these satisfy `‖p_kᴳᴺ‖ ≤ Δ k / 2` (exact
+  steps are such steps), Q-superlinear for steps with (10.42) and `‖p k‖ ≤ γ Δ k` that are close to the Gauss–Newton
+  steps in the sense of (4.53).
   Lean: [`IsTrustRegionRun.convergesQSuperlinearly_of_hessian`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian),
   [`IsTrustRegionRun.convergesQQuadratically_of_hessian`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsTrustRegionRun.convergesQQuadratically_of_hessian),
-  [`levenbergMarquardt_convergesQQuadratically`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.levenbergMarquardt_convergesQQuadratically).
+  [`IsLocalTrustRegionRun`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsLocalTrustRegionRun),
+  [`levenbergMarquardt_convergesQQuadratically`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.levenbergMarquardt_convergesQQuadratically),
+  [`levenbergMarquardt_convergesQSuperlinearly`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.levenbergMarquardt_convergesQSuperlinearly).
 - **Al-Baali's theorem for Fletcher–Reeves** (Nocedal–Wright, Theorem 5.7) without a bounded level set: a gradient
   that is Lipschitz on the level set and values bounded below along the iterates suffice, with no relation between
   `c₁` and `c₂` (NW: `c₁ < c₂`; the existence of strong Wolfe steps needs `c₁ ≤ c₂`) and no nonzero gradients.

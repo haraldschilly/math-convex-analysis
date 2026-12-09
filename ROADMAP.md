@@ -2569,7 +2569,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `E → G`, now the Lipschitz case of the new `norm_sub_sub_apply_le_of_monotoneOn`) to `Kantorovich.lean`;
   `norm_sq_div_two_le_iff` is public. Theorem 11.7 is covered by
   `levenbergMarquardt_tendsto_gradient` and `levenbergMarquardt_frequently_norm_lt` (M17-L) for Algorithm 4.1 with
-  `B = J†J`; NW's Algorithm 11.5 shrinks the radius to `‖p k‖ / 4` instead of `Δ k / 4`, which is not formalized.
+  `B = J†J`; NW's Algorithm 11.5 shrinks the radius to `‖p k‖ / 4` instead of `Δ k / 4` (formalized in M18-B as
+  `IsEquationTrustRegionRun`, for the local theory only).
   Findings (in `FINDINGS.md`): weaker hypotheses for Theorems 11.2 (11.8) and 11.3 (classical, Ortega–Rheinboldt
   10.2.1); a slip in the proof of Theorem 11.3 (the bracket in (11.22) is at most `3/4`, not `1/2`); Theorem 11.5
   stated without proof and proved here under a Dini condition, with the misprint "Kelley [177, Chapter 6]" (Broyden
@@ -2590,7 +2591,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   2-D and Dembo–Eisenstat–Steihaug witnesses.
   Left out: Theorem 11.8 (local quadratic convergence of the trust-region method; it would need eventual
   acceptance of exact Newton steps and an eventual form of Theorem 11.3 (iii); done in M18-B through [NW, Theorem
-  4.9], `trustRegion_convergesQQuadratically_of_isMinOn`), Algorithm 11.5's radius rule, the
+  4.9], `IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn`), Algorithm 11.5's radius rule (M18-B, for the
+  local theory only), the
   regularized directions of Algorithm 11.4, Broyden's second update and globalized Broyden methods, tensor methods,
   and continuation methods with Theorem 11.9 (Section 11.3; probability-one homotopy theory, out of scope). Mathlib
   has Newton's method only for polynomials, no inexact Newton or Broyden method, no Frobenius norm of operators; the
@@ -3575,43 +3577,67 @@ Shared ground:
 
 Newton-type methods, local:
 - [x] B. local superlinear and quadratic convergence of the trust-region Newton method [NW, Theorem 4.9] and the
-  local results it unlocks: the local convergence of Levenberg–Marquardt (left out in item L) and of the
-  trust-region method for nonlinear equations (left out in item P). Done in `TrustRegionLocal.lean`, for runs
-  `IsTrustRegionRun` of Algorithm 4.1 in real Hilbert spaces, with the predicates of item A. General theorems with
-  model Hessians `B k → A`, `A` the strict derivative of the gradient at `x⋆` (the model error is then
-  `o(‖p‖²)` along arbitrary steps `p → 0`, `eventually_abs_sub_quadraticModel_le`), `A` coercive (`μ ‖z‖² ≤
-  ⟪A z, z⟫`), (4.20) with any `β > 0`, `‖p k‖ ≤ γ Δ k`, Newton steps given implicitly by `B k p_kᴺ = -∇f (x k)`
-  and (4.53) as "for every `ε > 0`, eventually `‖p_kᴺ‖ ≤ Δ k / 2 → ‖p k - p_kᴺ‖ ≤ ε ‖p_kᴺ‖`":
-  `IsTrustRegionRun.eventually_radius_inactive` (eventually `‖p_kᴺ‖ ≤ Δ k / 2`, `‖p k‖ < Δ k`, every step taken,
-  radius kept while `∇f (x k) ≠ 0`), `IsTrustRegionRun.convergesQSuperlinearly`,
-  `IsTrustRegionRun.convergesQQuadratically` (`‖B k - A‖ = O(‖x k - x⋆‖)`, `‖∇f (y) - A (y - x⋆)‖ =
-  O(‖y - x⋆‖²)`, steps equal to Newton steps whenever `‖p_kᴺ‖ ≤ Δ k / 2`). Theorem 4.9 itself is
-  `IsTrustRegionRun.convergesQSuperlinearly_of_hessian` (`B k = ∇²f (x k)` eventually, the Hessian only continuous
-  at `x⋆`), the quadratic remark after it `IsTrustRegionRun.convergesQQuadratically_of_hessian` (Hessian Lipschitz
-  at `x⋆` on a ball). Dogleg and exact steps: `IsDoglegStep.eq_of_norm_le`, `eq_of_isMinOn_closedBall`,
-  `eq_of_quadraticModel_le` (for positive definite `B`, a step with model value at most that of the Newton step is
-  the Newton step), and `IsTrustRegionRun.convergesQQuadratically_of_isDoglegStep`,
-  `IsTrustRegionRun.convergesQQuadratically_of_isMinOn` (eventually Newton steps, Q-quadratic). Least squares and
-  equations: `hasStrictFDerivAt_adjoint_apply` (at a zero residual with `J` Lipschitz near `x⋆`, `J† r` has the
+  local results it unlocks: the local convergence of Levenberg–Marquardt (left out in item L) and of the trust-region
+  method for nonlinear equations (left out in item P). Done in `TrustRegionLocal.lean`, in real Hilbert spaces, with
+  the predicates of item A, for local trust-region runs `IsLocalTrustRegionRun`: the properties the proofs use, all
+  eventually (radii `≥ 0`, `> 0` where `∇f (x k) ≠ 0`; step taken iff `ρ k > η`; if `ρ k ≥ 1/4`, radius not reduced
+  and kept unless `‖p k‖ = Δ k`), so the shrink rule does not matter. Runs `IsTrustRegionRun` of Algorithm 4.1 are
+  local runs (`IsTrustRegionRun.isLocalTrustRegionRun`), and so are runs `IsEquationTrustRegionRun` of NW's Algorithm
+  11.5 (shrink to `‖p k‖ / 4`) that converge to a zero of `r` with steps in the trust region
+  (`IsEquationTrustRegionRun.isLocalTrustRegionRun`; a zero radius stops the run). General theorems with model
+  Hessians `B k → A`, `A` the strict derivative of the gradient at `x⋆` (the model error is then `o(‖p‖²)` along
+  arbitrary steps `p → 0`, `eventually_abs_sub_quadraticModel_le`, through Mathlib's
+  `HasStrictFDerivAt.approximates_deriv_on_nhds`), `A` coercive (`μ ‖z‖² ≤ ⟪A z, z⟫`), (4.20) with any `β > 0`, `‖p
+  k‖ ≤ γ Δ k`, Newton steps given implicitly by `B k p_kᴺ = -∇f (x k)`:
+  `IsLocalTrustRegionRun.eventually_radius_inactive` with a fixed `θ < 1` in `‖p k - p_kᴺ‖ ≤ θ ‖p_kᴺ‖` (eventually
+  `‖p_kᴺ‖ ≤ Δ k / 2`, every step taken, `p k = 0` at a zero gradient, `‖p k‖ < Δ k` and radius kept while `∇f (x k) ≠
+  0`), `IsLocalTrustRegionRun.convergesQLinearly` (every factor in `(θ, 1)`),
+  `IsLocalTrustRegionRun.convergesQSuperlinearly` ((4.53) as "for every `ε > 0`, eventually `‖p_kᴺ‖ ≤ Δ k / 2 → ‖p k
+  - p_kᴺ‖ ≤ ε ‖p_kᴺ‖`"), `IsLocalTrustRegionRun.convergesQQuadratically` (`‖B k - A‖ = O(‖x k - x⋆‖)`, `‖∇f (y) - A
+  (y - x⋆)‖ = O(‖y - x⋆‖²)`, steps equal to Newton steps whenever `‖p_kᴺ‖ ≤ Δ k / 2`); and for item J,
+  `eventually_norm_sub_le_of_norm_apply_add_le` and `forall_eventually_norm_sub_le_of_norm_apply_add_le` (the
+  residual condition `‖B k p k + ∇f (x k)‖ ≤ η_k ‖∇f (x k)‖` gives `‖p k - p_kᴺ‖ ≤ 2 (‖A‖ + 1) / μ · η_k ‖p_kᴺ‖`, and
+  (4.53) if `η_k → 0`). Theorem 4.9 itself is `IsLocalTrustRegionRun.convergesQSuperlinearly_of_hessian` (`B k = ∇²f
+  (x k)` eventually, the Hessian only continuous at `x⋆`), the quadratic remark after it
+  `IsLocalTrustRegionRun.convergesQQuadratically_of_hessian` (Hessian Lipschitz at `x⋆` on a ball). Dogleg and exact
+  steps: `IsDoglegStep.eq_of_norm_le`, `eq_of_isMinOn_closedBall`, `eq_of_quadraticModel_le` (for positive definite
+  `B`, a step with model value at most that of the Newton step is the Newton step), and
+  `IsLocalTrustRegionRun.convergesQQuadratically_of_isDoglegStep`,
+  `IsLocalTrustRegionRun.convergesQQuadratically_of_isMinOn` (eventually Newton steps, Q-quadratic). The theorems for
+  Algorithm 4.1 keep their names in the namespace `IsTrustRegionRun`
+  (`IsTrustRegionRun.convergesQSuperlinearly_of_hessian` etc.) as corollaries. Least squares and equations:
+  `hasStrictFDerivAt_adjoint_apply_of_eq_zero` (at a zero residual with `J` Lipschitz near `x⋆`, `J† r` has the
   strict derivative `J (x⋆)† J (x⋆)`; no second derivative of `r`), `levenbergMarquardt_convergesQQuadratically`
-  (zero residual, `J x⋆` of full rank, steps with (10.42), eventually Gauss–Newton steps, Q-quadratic),
+  (zero residual, `J x⋆` of full rank, steps with (10.42) and `‖p k‖ ≤ γ Δ k` that are the Gauss–Newton steps
+  whenever these satisfy `‖p_kᴳᴺ‖ ≤ Δ k / 2`, Q-quadratic), `levenbergMarquardt_convergesQSuperlinearly` (steps close
+  to the Gauss–Newton steps in the sense of (4.53), Q-superlinear),
   `levenbergMarquardt_convergesQQuadratically_of_isMinOn` (exact steps), and Theorem 11.8 as
-  `trustRegion_convergesQQuadratically_of_isMinOn` (`r : E → E`, `J x⋆` invertible; eventually Newton steps
-  `J (x k) p k = -r (x k)`). Not needed of NW's hypotheses: the Lipschitz Hessian for the superlinear rate, Lipschitz
-  continuity near `x⋆` for the quadratic rate (at `x⋆` suffices), steps inside the trust region, `η < 1/4`,
-  `‖B k‖` in (4.20), symmetry of `B k` (general theorems), `p k = p_kᴺ` for all large `k` (follows), `ℝⁿ`. Slips
-  recorded (module docstring, `FINDINGS.md`): NW's proof of Theorem 4.9 (p. 94) writes the Taylor remainder as
-  `½ ∫₀¹ pᵀ ∇²f (x + t p) p dt` (the weight is `1 - t`; the bound `L/4 ‖p‖³` still holds) and cites (3.33) for
-  `o(‖x k - x⋆‖²)` where (3.33) gives `O`; the proof of Theorem 11.8 (pp. 294–295) has `‖r k‖ = f (x k)^{1/2}` in
-  (11.57) (it is `(2 f)^{1/2}`) and "will not be increased" for "decreased". The proofs here go through the
-  ratios `→ 1` (`IsTrustRegionRun.eventually_of_abs_sub_quadraticModel_le`) and need no Taylor formula. Witnesses
-  in `verify/NonVacuity.lean`: the trust-region Newton run from `1` for `y² / 2 + y⁴ / 4` (radius `2`, ratios
-  `≥ 3/4`) in Theorem 4.9 and in the dogleg theorem; `lmRun` in both Levenberg–Marquardt theorems; a run for
-  `r (y) = y` in Theorem 11.8. Left out: Theorem 4.8 (NW refer to Moré–Sorensen), the rate (10.30) for nonzero
-  residuals, Exercise 11.9 (`x⋆` a limit point only). Mathlib has no trust-region, Gauss–Newton or
-  Levenberg–Marquardt methods; no open PR (searched 2026-12-09 for trust region, trust-region, superlinear
-  convergence, Levenberg Marquardt, Newton method local convergence); optlib has no trust-region methods;
-  ReasBook's Sun–Yuan Chapter 6 (branch v4.30.0) has only global convergence theorems. Nothing adapted.
+  `IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn` for runs of Algorithm 11.5 and
+  `nonlinearEquations_convergesQQuadratically_of_isMinOn` for local runs (`r : E → E`, `J x⋆` invertible; eventually
+  Newton steps `J (x k) p k = -r (x k)`). Not needed of NW's hypotheses: the Lipschitz Hessian for the superlinear
+  rate, Lipschitz continuity near `x⋆` for the quadratic rate (at `x⋆` suffices), steps inside the trust region, `η <
+  1/4`, `‖B k‖` in (4.20), symmetry of `B k` (general theorems), `p k = p_kᴺ` for all large `k` (follows), `ℝⁿ`.
+  Slips recorded (module docstring, `FINDINGS.md`): NW's proof of Theorem 4.9 (p. 94) writes the Taylor remainder as
+  `½ ∫₀¹ pᵀ ∇²f (x + t p) p dt` (the weight is `1 - t`; the bound `L/4 ‖p‖³` still holds) and cites (3.33) for `o(‖x
+  k - x⋆‖²)` where (3.33) gives `O`; the proof of Theorem 11.8 (pp. 294–295) has `‖r k‖ = f (x k)^{1/2}` in (11.57)
+  (it is `(2 f)^{1/2}`) and "will not be increased" for "decreased". The proofs here go through the ratios `→ 1`
+  (`IsLocalTrustRegionRun.eventually_of_abs_sub_quadraticModel_le`) and need no Taylor formula. Design limits: the
+  general theorems assume `B k → A`, which covers Newton and Gauss–Newton models but not SR1 trust-region methods in
+  general (their matrices need not converge to the Hessian); the ratio lemmas are tied to `quadraticModel` and
+  `reductionRatio`. Witnesses in `verify/NonVacuity.lean`: the trust-region Newton run from `1` for `y² / 2 + y⁴ / 4`
+  (radius `2`, ratios `≥ 3/4`) in Theorem 4.9 and, as dogleg and as exact steps, in the two quadratic theorems; a run
+  of Algorithm 11.5 for `r (y) = y + y³` from `1` with the Newton steps (ratios `≥ 3/4`, never at the root) in all
+  three Levenberg–Marquardt theorems and in Theorem 11.8. Left out: Theorem 4.8 (NW refer to Moré–Sorensen), the
+  two-dimensional subspace minimization (no local theorem of its own in NW; its steps are covered when they satisfy
+  (4.20) and (4.53)), the rate (10.30) for nonzero residuals, Exercise 11.9 (`x⋆` a limit point only), and the global
+  theory of Algorithm 11.5 (Theorem 11.7 is covered for Algorithm 4.1 only, item M17-P). Mathlib has no trust-region,
+  Gauss–Newton or Levenberg–Marquardt methods; no open PR (searched 2026-12-09 for trust region, trust-region,
+  superlinear convergence, Levenberg Marquardt, Newton method local convergence); optlib has no trust-region methods;
+  ReasBook's Sun–Yuan Chapter 6 (branch v4.30.0) has only global convergence theorems, plus the double dogleg step
+  and Steihaug-CG (see item J). Nothing adapted. Review: an independent review found no wrong statement and was acted
+  on (the local-run interface and Algorithm 11.5 with literal Theorem 11.8, the fixed-`θ`, Q-linear and
+  residual-condition lemmas for item J, the superlinear Levenberg–Marquardt theorem, genuine witnesses, renames,
+  Mathlib's `approximates_deriv_on_nhds`, and the factored Levenberg–Marquardt bounds).
 
 Global optimization:
 - [ ] C. Lipschitz optimization: the Piyavskii–Shubert method ([HT, Section XI.1]): the saw-tooth lower envelope,
@@ -3633,8 +3659,12 @@ Global optimization:
   of reasonable size.
 
 Newton-type methods, large-scale and complexity:
-- [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region
-  ([NW, Section 7.1]), with the forcing sequences of `NonlinearEquations.lean`.
+- [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region ([NW,
+  Section 7.1]), with the forcing sequences of `NonlinearEquations.lean`. The local theory is ready in
+  `TrustRegionLocal.lean` (item B): `IsLocalTrustRegionRun.convergesQLinearly` and `convergesQSuperlinearly`, with
+  `eventually_norm_sub_le_of_norm_apply_add_le` turning the residual condition into the closeness to Newton steps.
+  ReasBook's formalization of Sun–Yuan, Chapter 6 (branch v4.30.0) proves Steihaug-CG (Algorithm 6.1.12, Theorem
+  6.1.14) and the double dogleg step (Theorem 6.1.11) without `sorry`: candidates to adapt with attribution.
 - [ ] K. limited-memory BFGS ([NW, Section 7.2]): the two-loop recursion computes the L-BFGS matrix, the compact
   representation, positive definiteness, and R-linear convergence for strongly convex functions (Liu–Nocedal).
 - [ ] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
@@ -3675,7 +3705,7 @@ M17 (survey of 2026-12-03) are in parentheses.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); Gauss–Seidel and fixed point equations for linear systems (4.3, 4.4), the triangular factors and the perturbation results of 4.5 (4.5.10–4.5.15); hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); local superlinear convergence of trust-region Newton (4.9); large-scale methods: inexact Newton, Steihaug–CG, L-BFGS (Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: inexact Newton, Steihaug–CG, L-BFGS (Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods in general form (Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 35% (15%) | cutting plane methods beyond outer approximation (V); conical and rectangular algorithms (VII); decomposition (VI); special problem classes (VIII, IX); parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

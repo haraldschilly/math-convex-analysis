@@ -89,8 +89,10 @@ Newton and inexact Newton methods with Wolfe steps.
   `S (R₀)` of the level set, where NW assume an arbitrary neighbourhood (NW's proof goes through
   Theorems 4.5 and 4.6, which use `S (R₀)`).
 * Theorem 11.8 (local quadratic convergence of the trust-region method with exact steps) is
-  `ConvexAnalysis.trustRegion_convergesQQuadratically_of_isMinOn` in `TrustRegionLocal.lean`,
-  through the local theory of trust-region methods (NW's Theorem 4.9) rather than Theorem 11.2.
+  `ConvexAnalysis.IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn` in
+  `TrustRegionLocal.lean`, for runs of Algorithm 11.5 itself
+  (`ConvexAnalysis.IsEquationTrustRegionRun`, with the shrink rule `‖p k‖ / 4`), through the
+  local theory of trust-region methods (NW's Theorem 4.9) rather than Theorem 11.2.
 * Left out: the regularized directions of Algorithm 11.4 for near-singular Jacobians, the
   watchdog and nonmonotone strategies, and continuation (homotopy) methods with Theorem 11.9
   (Section 11.3).

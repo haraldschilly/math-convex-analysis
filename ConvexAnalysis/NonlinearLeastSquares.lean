@@ -123,8 +123,9 @@ dimension, `r` continuous, bounded level set, an open `N` around it on which `J`
 derivative of `r`, (10.42) with `‖J k† J k‖`) and obtains `S (R₀) ⊆ N` and the bounds by
 compactness.
 
-The local quadratic convergence of the Levenberg–Marquardt method for zero residuals is
-`ConvexAnalysis.levenbergMarquardt_convergesQQuadratically` in `TrustRegionLocal.lean`.
+The local convergence of the Levenberg–Marquardt method for zero residuals is
+`ConvexAnalysis.levenbergMarquardt_convergesQQuadratically` and
+`ConvexAnalysis.levenbergMarquardt_convergesQSuperlinearly` in `TrustRegionLocal.lean`.
 
 Left out: the linear least-squares algorithms of Section 10.2 (QR, SVD, conjugate gradients); the
 implementation of the Levenberg–Marquardt method (the QR updates (10.36)–(10.38) and the scaled
