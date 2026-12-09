@@ -123,10 +123,12 @@ dimension, `r` continuous, bounded level set, an open `N` around it on which `J`
 derivative of `r`, (10.42) with `‖J k† J k‖`) and obtains `S (R₀) ⊆ N` and the bounds by
 compactness.
 
+The local quadratic convergence of the Levenberg–Marquardt method for zero residuals is
+`ConvexAnalysis.levenbergMarquardt_convergesQQuadratically` in `TrustRegionLocal.lean`.
+
 Left out: the linear least-squares algorithms of Section 10.2 (QR, SVD, conjugate gradients); the
 implementation of the Levenberg–Marquardt method (the QR updates (10.36)–(10.38) and the scaled
-trust regions (10.39)–(10.41)); its local convergence (it needs the local theory of trust-region
-methods, NW's Theorem 4.9, which `TrustRegion.lean` leaves out); the methods for large-residual
+trust regions (10.39)–(10.41)); the methods for large-residual
 problems and orthogonal distance regression (Sections 10.3, 10.4); the continuity of
 `λ ↦ p (λ)` and the existence of `λ` with `‖p (λ)‖ = Δ`; and the monotonicity of `‖p (λ)‖` for
 `-γ² < λ < 0` under full rank (NW's interval `(-λ₁, ∞)`; the method uses `λ ≥ 0`).

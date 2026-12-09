@@ -479,7 +479,12 @@ singular `B = diag (1, 0)` with a boundary dogleg step and a model constant on t
 4.1 for `x²` through every branch (a rejected Cauchy step with `B = 0` and `ρ = 0`, an accepted
 boundary step that doubles the radius, interior steps), in
 `IsTrustRegionRun.tendsto_gradient` (`η = 1/8`) and `IsTrustRegionRun.frequently_norm_lt`
-(`η = 0`)), `TsengPeacemanRachford`
+(`η = 0`)), `TrustRegionLocal` (the trust-region Newton run from `1` for `y² / 2 + y⁴ / 4` with
+Newton steps and constant radius `2`, in `IsTrustRegionRun.convergesQSuperlinearly_of_hessian`
+and, as dogleg steps, `IsTrustRegionRun.convergesQQuadratically_of_isDoglegStep`; the
+Levenberg–Marquardt run for `r (y) = (y, y²)` in `levenbergMarquardt_convergesQQuadratically`
+and `levenbergMarquardt_convergesQQuadratically_of_isMinOn`; a run for `r (y) = y` with exact
+steps in `trustRegion_convergesQQuadratically_of_isMinOn`), `TsengPeacemanRachford`
 (`projectedTseng_tendsto_sub`, `peacemanRachford_tendsto_of_uniformlyMonotone`), `Tychonoff`
 (`exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`), `UniformConvexFun`
 (`UniformConvexFun.existsUnique_isMinOn_of_coe_le`), `UniformConvexity`
@@ -11795,5 +11800,289 @@ example : ConvergesQQuadratically quarticNewton 0 ∧
     (by norm_num)⟩
 
 end ConvergenceRates
+
+/-! ### `TrustRegionLocal` -/
+
+section TrustRegionLocal
+
+open Metric Topology
+open scoped InnerProductSpace
+
+/-! The function `f (y) = y² / 2 + y⁴ / 4` on `ℝ`, with the gradient `y + y³` and the Hessian
+`1 + 3 y²`, and the trust-region Newton run from `1` with constant radius `2`. -/
+
+/-- `f (y) = y² / 2 + y⁴ / 4`. -/
+noncomputable def tlF (y : ℝ) : ℝ := y ^ 2 / 2 + y ^ 4 / 4
+
+/-- The Hessian `1 + 3 y²` of `tlF` as an operator on `ℝ`. -/
+noncomputable def tlH (y : ℝ) : ℝ →L[ℝ] ℝ := (1 + 3 * y ^ 2) • ContinuousLinearMap.id ℝ ℝ
+
+theorem tlH_apply (y z : ℝ) : tlH y z = (1 + 3 * y ^ 2) * z := by simp [tlH]
+
+theorem tlF_hasGradientAt (y : ℝ) : HasGradientAt tlF (y + y ^ 3) y := by
+  have h : HasDerivAt tlF (y + y ^ 3) y :=
+    (((hasDerivAt_pow 2 y).div_const 2).add ((hasDerivAt_pow 4 y).div_const 4)).congr_deriv
+      (by norm_num)
+  simpa using h.hasGradientAt
+
+theorem tlH_hasFDerivAt (y : ℝ) : HasFDerivAt (fun y : ℝ ↦ y + y ^ 3) (tlH y) y := by
+  refine (((hasDerivAt_id y).add (hasDerivAt_pow 3 y)).hasFDerivAt).congr_fderiv ?_
+  ext
+  simp [tlH_apply]
+
+theorem tlH_isSymmetric (y : ℝ) : ((tlH y : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ).IsSymmetric := fun u v ↦ by
+  simp only [ContinuousLinearMap.coe_coe, tlH_apply, inner_real]; ring
+
+theorem tlH_nonneg (y z : ℝ) : 0 ≤ ⟪tlH y z, z⟫_ℝ := by
+  rw [tlH_apply, inner_real, mul_assoc]
+  exact mul_nonneg (by positivity) (mul_self_nonneg z)
+
+/-- `‖H (y) - H (0)‖ ≤ 3 |y|` for `|y| < 1`. -/
+theorem norm_tlH_sub_le {y : ℝ} (hy : y ∈ ball (0 : ℝ) 1) : ‖tlH y - tlH 0‖ ≤ 3 * ‖y - 0‖ := by
+  rw [mem_ball_zero_iff, Real.norm_eq_abs] at hy
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun z ↦ ?_
+  rw [sub_apply, tlH_apply, tlH_apply, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs,
+    Real.norm_eq_abs, show (1 + 3 * y ^ 2) * z - (1 + 3 * 0 ^ 2) * z = 3 * y ^ 2 * z by ring,
+    abs_mul, abs_mul, abs_pow]
+  have hy2 : y ^ 2 ≤ |y| := by rw [← sq_abs]; nlinarith [abs_nonneg y]
+  norm_num
+  nlinarith [mul_le_mul_of_nonneg_right hy2 (abs_nonneg z)]
+
+/-- The Newton step `-(y + y³) / (1 + 3 y²)`. -/
+noncomputable def tlN (y : ℝ) : ℝ := -(y + y ^ 3) / (1 + 3 * y ^ 2)
+
+theorem tlH_tlN (y : ℝ) : tlH y (tlN y) = -(y + y ^ 3) := by
+  rw [tlH_apply, tlN]; field_simp
+
+theorem add_tlN (y : ℝ) : y + tlN y = 2 * y ^ 3 / (1 + 3 * y ^ 2) := by
+  rw [tlN]; field_simp; ring
+
+theorem norm_tlN_le {y : ℝ} (hy : 0 < y) : ‖tlN y‖ ≤ y := by
+  rw [Real.norm_eq_abs, tlN, abs_div, abs_neg, abs_of_pos (by positivity : 0 < y + y ^ 3),
+    abs_of_pos (by positivity : (0 : ℝ) < 1 + 3 * y ^ 2), div_le_iff₀ (by positivity)]
+  nlinarith [pow_pos hy 3]
+
+/-- The predicted reduction of the Newton step, `(y + y³)² / (2 (1 + 3 y²))`. -/
+theorem tl_pred (y : ℝ) :
+    quadraticModel (tlF y) (y + y ^ 3) (tlH y) 0 - quadraticModel (tlF y) (y + y ^ 3) (tlH y)
+      (tlN y) = (y + y ^ 3) ^ 2 / (2 * (1 + 3 * y ^ 2)) := by
+  rw [quadraticModel_zero_sub_quadraticModel, tlH_tlN, inner_real, inner_real, tlN]
+  field_simp
+  ring
+
+/-- The ratio of the Newton step is at least `3/4` on `(0, 1]`. -/
+theorem tl_ratio {y : ℝ} (h0 : 0 < y) (h1 : y ≤ 1) :
+    3 / 4 ≤ reductionRatio tlF (y + y ^ 3) (tlH y) y (tlN y) := by
+  have hD : 0 < 1 + 3 * y ^ 2 := by positivity
+  have hz0 : 0 ≤ 2 * y ^ 3 / (1 + 3 * y ^ 2) := by positivity
+  have hz : 2 * y ^ 3 / (1 + 3 * y ^ 2) ≤ y / 2 := by
+    rw [div_le_iff₀ hD]; nlinarith [pow_pos h0 3]
+  have hpos : 0 < (y + y ^ 3) ^ 2 / (2 * (1 + 3 * y ^ 2)) := by positivity
+  have hle : (y + y ^ 3) ^ 2 / (2 * (1 + 3 * y ^ 2)) ≤ y ^ 2 / 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [pow_le_pow_of_le_one h0.le h1 (show 4 ≤ 6 by norm_num)]
+  have hact : 3 / 8 * y ^ 2 ≤ tlF y - tlF (y + tlN y) := by
+    rw [add_tlN]
+    unfold tlF
+    have h2 := pow_le_pow_left₀ hz0 hz 2
+    have h4 := pow_le_pow_left₀ hz0 hz 4
+    nlinarith [pow_nonneg h0.le 4]
+  rw [reductionRatio, tl_pred, le_div_iff₀ hpos]
+  linarith
+
+/-- The iterates `x 0 = 1`, `x (k + 1) = 2 x k³ / (1 + 3 x k²)` of Newton's method. -/
+noncomputable def tlX : ℕ → ℝ
+  | 0 => 1
+  | k + 1 => 2 * tlX k ^ 3 / (1 + 3 * tlX k ^ 2)
+
+theorem tlX_succ (k : ℕ) : tlX (k + 1) = tlX k + tlN (tlX k) := by
+  rw [add_tlN]; rfl
+
+theorem tlX_bounds (k : ℕ) : 0 < tlX k ∧ tlX k ≤ (1 / 2) ^ k := by
+  induction k with
+  | zero => norm_num [tlX]
+  | succ k ih =>
+    obtain ⟨h0, h1⟩ := ih
+    have hle : tlX k ≤ 1 := h1.trans (pow_le_one₀ (by norm_num) (by norm_num))
+    have hD : 0 < 1 + 3 * tlX k ^ 2 := by positivity
+    have h2 : 2 * tlX k ^ 3 ≤ tlX k / 2 * (1 + 3 * tlX k ^ 2) := by nlinarith [pow_pos h0 3]
+    refine ⟨by rw [tlX]; positivity, ?_⟩
+    have h3 : tlX k / 2 ≤ (1 / 2) ^ (k + 1) := by rw [pow_succ]; linarith
+    rw [tlX, div_le_iff₀ hD]
+    exact h2.trans (mul_le_mul_of_nonneg_right h3 hD.le)
+
+theorem tlX_le_one (k : ℕ) : tlX k ≤ 1 :=
+  (tlX_bounds k).2.trans (pow_le_one₀ (by norm_num) (by norm_num))
+
+theorem tendsto_tlX : Tendsto tlX atTop (𝓝 0) :=
+  squeeze_zero (fun k ↦ (tlX_bounds k).1.le) (fun k ↦ (tlX_bounds k).2)
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
+
+/-- **A trust-region Newton run** [NW, Algorithm 4.1] for `y² / 2 + y⁴ / 4` from `1` with the
+Hessians as model Hessians, `Δ k = 2`, `Δmax = 4` and any `η < 3/4`: every step is the Newton
+step, it lies inside the trust region (`|p k| ≤ x k ≤ 1`), its ratio is at least `3/4`, so it is
+taken and the radius is kept. -/
+theorem tlRun (η : ℝ) (hη : η < 3 / 4) :
+    IsTrustRegionRun tlF (fun y ↦ y + y ^ 3) (fun k ↦ tlH (tlX k)) 4 η tlX
+      (fun k ↦ tlN (tlX k)) (fun _ ↦ 2) where
+  radius_zero_pos := by norm_num
+  radius_zero_lt := by norm_num
+  radius_succ k := by
+    have hr := tl_ratio (tlX_bounds k).1 (tlX_le_one k)
+    have hp : ‖tlN (tlX k)‖ ≠ 2 :=
+      ((norm_tlN_le (tlX_bounds k).1).trans_lt ((tlX_le_one k).trans_lt one_lt_two)).ne
+    have h14 : ¬reductionRatio tlF (tlX k + tlX k ^ 3) (tlH (tlX k)) (tlX k) (tlN (tlX k)) <
+        1 / 4 := not_lt.2 (by linarith)
+    simp only [h14, hp, and_false, ↓reduceIte]
+  step_succ k := by
+    simp only [hη.trans_le (tl_ratio (tlX_bounds k).1 (tlX_le_one k)), ↓reduceIte]
+    exact tlX_succ k
+
+/-- The Newton steps of `tlRun` satisfy (4.20) with `c₁ = 1/2`, `β = 4`. -/
+theorem tl_decrease (k : ℕ) :
+    1 / 2 * ‖tlX k + tlX k ^ 3‖ * min 2 (‖tlX k + tlX k ^ 3‖ / 4) ≤
+      quadraticModel (tlF (tlX k)) (tlX k + tlX k ^ 3) (tlH (tlX k)) 0 -
+        quadraticModel (tlF (tlX k)) (tlX k + tlX k ^ 3) (tlH (tlX k)) (tlN (tlX k)) := by
+  have h0 := (tlX_bounds k).1
+  have h1 := tlX_le_one k
+  set y := tlX k
+  rw [tl_pred, Real.norm_eq_abs, abs_of_pos (by positivity : 0 < y + y ^ 3)]
+  have hD : 1 + 3 * y ^ 2 ≤ 4 := by nlinarith
+  calc 1 / 2 * (y + y ^ 3) * min 2 ((y + y ^ 3) / 4)
+      ≤ 1 / 2 * (y + y ^ 3) * ((y + y ^ 3) / 4) := by
+        gcongr
+        exact min_le_right _ _
+    _ = (y + y ^ 3) ^ 2 / (2 * 4) := by ring
+    _ ≤ _ := by gcongr
+
+/-- **[NW, Theorem 4.9]** along `tlRun` (`η = 1/8`): the steps are the Newton steps, the Hessian
+`1 + 3 y²` is continuous with `H (0) = 1`, (4.20) holds with `c₁ = 1/2`, `β = 4`; the trust region
+becomes inactive and the iterates converge Q-superlinearly to `0`. -/
+example : (∀ᶠ k in atTop, ‖tlN (tlX k)‖ < 2 ∧ tlX (k + 1) = tlX k + tlN (tlX k)) ∧
+    ConvergesQSuperlinearly tlX 0 := by
+  have hHc : ContinuousAt tlH 0 := by unfold tlH; fun_prop
+  obtain ⟨h1, h2⟩ := (tlRun (1 / 8) (by norm_num)).convergesQSuperlinearly_of_hessian (xs := 0)
+    (H := tlH) (μ := 1) (β := 4) (c₁ := 1 / 2) (γ := 1) (pN := fun k ↦ tlN (tlX k))
+    (by norm_num) (Eventually.of_forall tlF_hasGradientAt) (Eventually.of_forall tlH_hasFDerivAt)
+    hHc (by norm_num) one_pos
+    (fun z ↦ by rw [tlH_apply, inner_real, Real.norm_eq_abs, sq_abs]; nlinarith)
+    tendsto_tlX (Eventually.of_forall fun k ↦ rfl) (by norm_num) (by norm_num)
+    (Eventually.of_forall tl_decrease)
+    (Eventually.of_forall fun k ↦ by
+      rw [one_mul]
+      exact (norm_tlN_le (tlX_bounds k).1).trans ((tlX_le_one k).trans one_le_two))
+    (Eventually.of_forall fun k ↦ tlH_tlN _)
+    (fun ε hε ↦ Eventually.of_forall fun k _ ↦ by simp; positivity)
+  exact ⟨h1.mono fun k hk ↦ hk.2, h2⟩
+
+/-- **Dogleg runs converge quadratically** (the remark after [NW, Theorem 4.9]) along `tlRun`:
+its Newton steps are dogleg steps, and the Hessian is `3`-Lipschitz at `0` on `ball 0 1`. -/
+example : (∀ᶠ k in atTop, tlX (k + 1) = tlX k + tlN (tlX k)) ∧ ConvergesQQuadratically tlX 0 :=
+  (tlRun (1 / 8) (by norm_num)).convergesQQuadratically_of_isDoglegStep (xs := 0) (H := tlH)
+    (ρ := 1) (L := 3) (μ := 1) (by norm_num) (Eventually.of_forall tlF_hasGradientAt) one_pos
+    (fun y _ ↦ tlH_hasFDerivAt y) (fun y hy ↦ norm_tlH_sub_le hy) (by norm_num) one_pos
+    (fun z ↦ by rw [tlH_apply, inner_real, Real.norm_eq_abs, sq_abs]; nlinarith) tendsto_tlX
+    (Eventually.of_forall fun k ↦ rfl) (Eventually.of_forall fun k ↦ tlH_tlN _)
+    (Eventually.of_forall fun k ↦ isDoglegStep_of_norm_le (tlH_isSymmetric _) (tlH_nonneg _)
+      (tlH_tlN _) ((norm_tlN_le (tlX_bounds k).1).trans ((tlX_le_one k).trans one_le_two)))
+
+/-- `r (0) = 0`. -/
+theorem nlsR_zero : nlsR 0 = 0 := by ext i; fin_cases i <;> simp [nlsR]
+
+/-- `lmX` is eventually `0`. -/
+theorem lmX_eventually (k : ℕ) (hk : 1 ≤ k) : lmX k = 0 := by
+  simp [lmX, Nat.one_le_iff_ne_zero.1 hk]
+
+theorem tendsto_lmX : Tendsto lmX atTop (𝓝 0) :=
+  tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun k hk ↦ (lmX_eventually k hk).symm⟩)
+
+/-- **Local quadratic convergence of the Levenberg–Marquardt method** [NW, Section 10.3] along
+`lmRun` for `r (y) = (y, y²)` (`η = 1/8`): `r (0) = 0`, `J` is `2`-Lipschitz, `J (0)` has full rank
+with `γ = 1`, the steps satisfy (10.42) with `c₁ = 1/4`, `β = 5`, and from `k = 1` on they are the
+Gauss–Newton steps `0`. -/
+example : (∀ᶠ k in atTop, lmX (k + 1) = lmX k + gnDir (lmX k)) ∧ ConvergesQQuadratically lmX 0 :=
+  levenbergMarquardt_convergesQQuadratically (lmRun (1 / 8) (by norm_num) (by norm_num))
+    (by norm_num) one_pos (fun y _ ↦ hasFDerivAt_nlsR y) (fun y _ z _ ↦ norm_nlsJ_sub_le y z)
+    nlsR_zero one_pos (fun z ↦ nlsJ_fullRank 0 z) tendsto_lmX (by norm_num : (0 : ℝ) < 5)
+    (by norm_num : (0 : ℝ) < 1 / 4) (Eventually.of_forall fun k ↦ (lm_decrease k).1)
+    (Eventually.of_forall fun k ↦ (lm_decrease k).2) (Eventually.of_forall fun k ↦ gnDir_spec _)
+    (eventually_atTop.2 ⟨1, fun k hk _ ↦ by
+      simp [lmP, gnDir, lmX_eventually k hk, Nat.one_le_iff_ne_zero.1 hk]⟩)
+
+/-- **[NW, Theorem 11.8] for least squares** along `lmRun`: from `k = 1` on, the step `0` solves
+the subproblem (10.31) exactly at the zero residual `r (0) = 0`. -/
+example : (∀ᶠ k in atTop, (nlsJ (lmX k)).adjoint (nlsJ (lmX k) (lmX (k + 1) - lmX k)) =
+      -(nlsJ (lmX k)).adjoint (nlsR (lmX k))) ∧ ConvergesQQuadratically lmX 0 :=
+  levenbergMarquardt_convergesQQuadratically_of_isMinOn (lmRun (1 / 8) (by norm_num) (by norm_num))
+    (by norm_num) one_pos (fun y _ ↦ hasFDerivAt_nlsR y) (fun y _ z _ ↦ norm_nlsJ_sub_le y z)
+    nlsR_zero one_pos (fun z ↦ nlsJ_fullRank 0 z) tendsto_lmX
+    (eventually_atTop.2 ⟨1, fun k hk ↦ by
+      have hk0 : k ≠ 0 := Nat.one_le_iff_ne_zero.1 hk
+      have hp : lmP k = 0 := by simp [lmP, hk0]
+      refine ⟨isMinOn_iff.2 fun q _ ↦ ?_, ?_⟩
+      · simp only [lmX_eventually k hk, hp, nlsR_zero, map_zero, add_zero, norm_zero]
+        rw [zero_pow two_ne_zero]
+        positivity
+      · simp only [hp, norm_zero, lmΔ, hk0, ↓reduceIte]
+        positivity⟩)
+
+/-! Newton's equation `r (y) = y` on `ℝ` with `J = id`, for [NW, Theorem 11.8]. -/
+
+/-- The radii `2, 2, 1/2, 1/8, …`. -/
+noncomputable def ntΔ (k : ℕ) : ℝ := if k = 0 then 2 else 2 / 4 ^ (k - 1)
+
+/-- The ratios of the run for `‖y‖² / 2` along `lmX`, `lmP`: `ρ 0 = 1` (the model is exact),
+`ρ k = 0` at the solution (`0 / 0`). -/
+theorem reductionRatio_nt (k : ℕ) :
+    reductionRatio (fun y : ℝ ↦ ‖y‖ ^ 2 / 2) ((ContinuousLinearMap.id ℝ ℝ).adjoint (lmX k))
+      ((ContinuousLinearMap.id ℝ ℝ).adjoint ∘L ContinuousLinearMap.id ℝ ℝ) (lmX k) (lmP k) =
+      if k = 0 then 1 else 0 := by
+  rw [reductionRatio, quadraticModel_adjoint_comp_self, quadraticModel_adjoint_comp_self]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num [lmX, lmP]
+  · simp [lmX, lmP, hk.ne']
+
+/-- **A run of Algorithm 11.5** (as Algorithm 4.1) for `r (y) = y` from `1`, `Δ 0 = 2`: the
+exact step `-1` lands on the root with `ρ = 1` and keeps the radius; then `ρ = 0 / 0 = 0`. -/
+theorem ntRun (η : ℝ) (hη : 0 ≤ η) (hη' : η < 1) :
+    IsTrustRegionRun (fun y : ℝ ↦ ‖y‖ ^ 2 / 2) (fun y ↦ (ContinuousLinearMap.id ℝ ℝ).adjoint y)
+      (fun _ ↦ (ContinuousLinearMap.id ℝ ℝ).adjoint ∘L ContinuousLinearMap.id ℝ ℝ) 4 η lmX lmP
+      ntΔ where
+  radius_zero_pos := by norm_num [ntΔ]
+  radius_zero_lt := by norm_num [ntΔ]
+  radius_succ k := by
+    rw [reductionRatio_nt]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · norm_num [ntΔ, lmP]
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hk
+      simp only [ntΔ, show 0 + j + 1 ≠ 0 by omega, show 0 + j + 1 + 1 ≠ 0 by omega, ite_false]
+      norm_num [pow_succ]
+      ring
+  step_succ k := by
+    rw [reductionRatio_nt]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp [hη', lmX, lmP]
+    · simp [hk.ne', not_lt.2 hη, lmX]
+
+/-- **[NW, Theorem 11.8]** along `ntRun` (`η = 1/8`): `J = id` is invertible and Lipschitz with
+`L = 0`, and from `k = 1` on the exact step is `0`. -/
+example : (∀ᶠ k in atTop, lmX (k + 1) - lmX k = -lmX k) ∧ ConvergesQQuadratically lmX 0 := by
+  obtain ⟨h1, h2⟩ := trustRegion_convergesQQuadratically_of_isMinOn (r := fun y : ℝ ↦ y)
+    (J := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (ρ := 1) (L := 0)
+    (ntRun (1 / 8) (by norm_num) (by norm_num)) (by norm_num) one_pos
+    (fun y _ ↦ hasFDerivAt_id y) (fun y _ z _ ↦ by simp) rfl
+    ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩ tendsto_lmX
+    (eventually_atTop.2 ⟨1, fun k hk ↦ by
+      have hk0 : k ≠ 0 := Nat.one_le_iff_ne_zero.1 hk
+      have hp : lmP k = 0 := by simp [lmP, hk0]
+      refine ⟨isMinOn_iff.2 fun q _ ↦ ?_, ?_⟩
+      · simp only [lmX_eventually k hk, hp, map_zero, add_zero, norm_zero]
+        rw [zero_pow two_ne_zero]
+        positivity
+      · simp only [hp, norm_zero, ntΔ, hk0, ↓reduceIte]
+        positivity⟩)
+  exact ⟨h1.mono fun k hk ↦ by simpa using hk, h2⟩
+
+end TrustRegionLocal
 
 end NonVacuity

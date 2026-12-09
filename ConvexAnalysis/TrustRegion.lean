@@ -76,7 +76,8 @@ be unique for singular `B`: for `B = diag (1, 0)`, `g = (1, 0)`, `p^B = (-1, 5)`
 constant on the second segment. NW's description (the full step if it is feasible, otherwise the
 intersection of the path with the boundary) is `ConvexAnalysis.isDoglegStep_of_norm_le` and
 `ConvexAnalysis.exists_isDoglegStep_norm_eq`, whose step is the path at the supremum of the
-feasible parameters; for positive definite `B` it is the only dogleg step (not formalized).
+feasible parameters; for positive definite `B` it is the only dogleg step (formalized only for
+`‖p^B‖ ≤ Δ`, `ConvexAnalysis.IsDoglegStep.eq_of_norm_le` in `TrustRegionLocal.lean`).
 
 NW prove the necessity in Theorem 4.1 in `ℝⁿ` through the Lagrange multiplier rule and a density
 argument on the unit sphere. Here it is proved directly in every real inner product space: the
@@ -105,12 +106,13 @@ gives no decrease; here each taken step is bounded by `min (‖p k‖ / γ, ε /
 `R = min (ε / β₁, R₀)` may equal `R₀`, but the closed ball `B (x m, R₀)` need not lie in the
 open set `S (R₀)` (here `R ≤ R₀ / 2`). None affects the conclusion.
 
-Left out: the local superlinear convergence of the trust-region Newton method
-[NW, Theorem 4.9][NW] (it needs a model of steps asymptotically similar to Newton steps,
-(4.53)); Theorem 4.8 (convergence to second-order points, proved only by reference to Moré and
-Sorensen); the two-dimensional subspace minimization and Steihaug's conjugate gradient method
-(Section 4.1, Chapter 7); the iterative solution of the subproblem (Algorithm 4.3, the hard case);
-Lemma 4.7 (ii); and the enhancements of Section 4.5 (scaling, other norms, Algorithm 4.4).
+The local convergence of the trust-region Newton method [NW, Theorem 4.9][NW], with dogleg and
+exact steps, is in `TrustRegionLocal.lean`
+(`ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian`). Left out: Theorem 4.8
+(convergence to second-order points, proved only by reference to Moré and Sorensen); the
+two-dimensional subspace minimization and Steihaug's conjugate gradient method (Section 4.1,
+Chapter 7); the iterative solution of the subproblem (Algorithm 4.3, the hard case); Lemma 4.7
+(ii); and the enhancements of Section 4.5 (scaling, other norms, Algorithm 4.4).
 
 Mathlib has no trust-region methods, and no open Mathlib PR proposes them (searched on
 2026-12-03 for trust region, trust-region, Cauchy point, dogleg, More Sorensen). optlib has none.

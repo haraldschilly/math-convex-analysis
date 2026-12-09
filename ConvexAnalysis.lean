@@ -145,3 +145,4 @@ import ConvexAnalysis.GeneralizedInteriors
 import ConvexAnalysis.SriQualification
 import ConvexAnalysis.ConvergenceRates
 import ConvexAnalysis.ConvergenceRateBridges
+import ConvexAnalysis.TrustRegionLocal

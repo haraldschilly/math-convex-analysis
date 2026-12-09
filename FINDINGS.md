@@ -192,6 +192,13 @@ numbers refer to the editions in `docs/references.bib`.
   `Δ k` gives no decrease. And `R = min (ε / β₁, R₀)` may equal `R₀`, while the closed ball `B (x m, R₀)` need not lie
   in the open neighbourhood `S (R₀)` on which the gradient is Lipschitz.
   Lean: [`IsTrustRegionRun.tendsto_gradient`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.IsTrustRegionRun.tendsto_gradient).
+- **Nocedal–Wright, Theorem 4.9** (local superlinear convergence of the trust-region Newton method): two slips in
+  the proof (p. 94), neither affecting the conclusion. The Taylor estimate writes the remainder as
+  `½ ∫₀¹ pᵀ ∇²f (x k + t p) p dt`, while the integral form has the weight `1 - t` (and Theorem 2.1, which it cites,
+  gives the mean value form); the bound `L/4 ‖p k‖³` still holds, the correct one being `L/6 ‖p k‖³`. And "we have
+  from (3.33) that `‖x k + p_kᴺ - x⋆‖ = o(‖x k - x⋆‖²)`": (3.33) gives `O(‖x k - x⋆‖²)`, which is what the proof
+  needs. The library's proof needs no Taylor formula.
+  Lean: [`IsTrustRegionRun.convergesQSuperlinearly_of_hessian`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian).
 - **Nocedal–Wright, Theorem 5.5** (Luenberger's eigenvalue bound for conjugate gradients) comes with a sketch only. It
   says that the polynomial with roots at the `k` largest eigenvalues and at `(λ₁ + λₙ₋ₖ) / 2` attains the value
   `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the other eigenvalues. For `k ≥ 1` and `λ₁ < λₙ₋ₖ` the
@@ -270,6 +277,13 @@ numbers refer to the editions in `docs/references.bib`.
   bound on `r`.
   Lean: [`summable_inner_adjoint_apply_sq_div_of_wolfeConditions`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.summable_inner_adjoint_apply_sq_div_of_wolfeConditions),
   [`levenbergMarquardt_tendsto_gradient`](ConvexAnalysis/NonlinearLeastSquares.lean#ConvexAnalysis.levenbergMarquardt_tendsto_gradient).
+- **Nocedal–Wright, Theorem 11.8** (local quadratic convergence of the trust-region method for nonlinear
+  equations): two slips in the proof (pp. 294–295), neither affecting the conclusion. With `f = ½ ‖r‖²` (11.35),
+  the bound (11.57) uses `‖r k‖ = f (x k)^{1/2}`, which is `(2 f (x k))^{1/2}` (only a constant changes); and "for
+  all `k` sufficiently large, we have `ρ k > 1/4`, and so the trust region radius `Δ k` will not be increased beyond
+  this point" should read "decreased", as the next sentence (`Δ k ≥ Δ K`) shows. The library derives the theorem
+  from the local theory of Theorem 4.9 applied to `‖r‖² / 2`.
+  Lean: [`trustRegion_convergesQQuadratically_of_isMinOn`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.trustRegion_convergesQQuadratically_of_isMinOn).
 - **Nesterov, Section 2.2.1** (optimality of the general scheme (2.2.7), after Theorem 2.2.2): a slip in an
   intermediate display; all results stand. With `q = μ / L`, `R = ‖x0 - x*‖` and `E = e^{(k + 1) √q}`,
   `(e^{(k + 1) √q / 2} - e^{-(k + 1) √q / 2})² = (E - 1)² / E`, so (2.2.13) gives
@@ -411,6 +425,17 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`monotoneOn_norm_doglegPath`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.monotoneOn_norm_doglegPath),
   [`isMinOn_quadraticModel_iff`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.isMinOn_quadraticModel_iff),
   [`cauchyPoint_decrease`](ConvexAnalysis/TrustRegion.lean#ConvexAnalysis.cauchyPoint_decrease).
+- **Local convergence of trust-region Newton methods** (Nocedal–Wright, Theorem 4.9 and the remark after it): for
+  the superlinear rate the Hessian need only be continuous at the minimizer `x⋆` (NW: Lipschitz near `x⋆`), and the
+  model Hessians need only converge to `∇²f (x⋆)`; for the quadratic rate a Lipschitz bound at `x⋆` suffices. The
+  steps need not lie in the trust region (`‖p k‖ ≤ γ Δ k` suffices), any `η < 1` works (NW: `η < 1/4`), (4.20)
+  may use any bound `β > 0` in place of `‖B k‖`, and the steps need only equal the Newton steps when these satisfy
+  `‖p_kᴺ‖ ≤ Δ k / 2` (NW: for all large `k`); in real Hilbert spaces. The local convergence of the
+  Levenberg–Marquardt method (Section 10.3, stated there without proof) holds for zero residuals with `J` Lipschitz
+  near `x⋆` and `J x⋆` of full rank, with inexact steps satisfying (10.42), and needs no second derivative of `r`.
+  Lean: [`IsTrustRegionRun.convergesQSuperlinearly_of_hessian`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian),
+  [`IsTrustRegionRun.convergesQQuadratically_of_hessian`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.IsTrustRegionRun.convergesQQuadratically_of_hessian),
+  [`levenbergMarquardt_convergesQQuadratically`](ConvexAnalysis/TrustRegionLocal.lean#ConvexAnalysis.levenbergMarquardt_convergesQQuadratically).
 - **Al-Baali's theorem for Fletcher–Reeves** (Nocedal–Wright, Theorem 5.7) without a bounded level set: a gradient
   that is Lipschitz on the level set and values bounded below along the iterates suffice, with no relation between
   `c₁` and `c₂` (NW: `c₁ < c₂`; the existence of strong Wolfe steps needs `c₁ ≤ c₂`) and no nonzero gradients.

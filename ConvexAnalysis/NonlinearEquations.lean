@@ -88,10 +88,12 @@ Newton and inexact Newton methods with Wolfe steps.
   `Δ k / 4` instead of `‖p k‖ / 4`. They assume that `D` contains a uniform neighbourhood
   `S (R₀)` of the level set, where NW assume an arbitrary neighbourhood (NW's proof goes through
   Theorems 4.5 and 4.6, which use `S (R₀)`).
-* Left out: Theorem 11.8 (local quadratic convergence of the trust-region method; it would combine
-  the eventual acceptance of exact Newton steps with Theorem 11.3 (iii)), the regularized
-  directions of Algorithm 11.4 for near-singular Jacobians, the watchdog and nonmonotone
-  strategies, and continuation (homotopy) methods with Theorem 11.9 (Section 11.3).
+* Theorem 11.8 (local quadratic convergence of the trust-region method with exact steps) is
+  `ConvexAnalysis.trustRegion_convergesQQuadratically_of_isMinOn` in `TrustRegionLocal.lean`,
+  through the local theory of trust-region methods (NW's Theorem 4.9) rather than Theorem 11.2.
+* Left out: the regularized directions of Algorithm 11.4 for near-singular Jacobians, the
+  watchdog and nonmonotone strategies, and continuation (homotopy) methods with Theorem 11.9
+  (Section 11.3).
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no inexact Newton
   method or merit function for systems of equations; no open Mathlib PR covers them (searched on
   2026-12-03 for "inexact Newton", "nonlinear equations", "forcing term", "secant method").
