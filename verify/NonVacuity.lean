@@ -176,7 +176,9 @@ the hyperbolic bounds `prod_le_div_sinh_sq` and `sub_le_div_sinh_sq`;
 (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`), `FiniteSum`
 (`subdifferential_sum_of_mem_interior`), `FistaConvergence`
 (`fista_exists_tendsto_toWeakSpace_beckTeboulle`, `acceleratedGradient_exists_tendsto`),
-`GlobalComplexity` (`ZeroOrder.isLeast_pow_of_two_mul_le`), `Gradient`
+`GlobalComplexity` (`ZeroOrder.isLeast_pow_of_two_mul_le`;
+`ZeroOrder.exists_lipschitzWith_lt_output` and `ZeroOrder.exists_lipschitzWith_lt_output_find`
+for `centerMethod`), `Gradient`
 (`StrongConvexOn.add_hasGradientWithinAt_add_le`), `HairyBall`
 (`exists_mem_sphere_eq_zero_of_odd_finrank`, with a tangent rotation field on `S²`), `Halpern`
 (`exists_isFixedPt_of_lipschitzOnWith_of_mapsTo` for `1 - x` on `[0, 1]`; `halpern_tendsto` with
@@ -288,10 +290,11 @@ iterates `2⁻ᵏ`), `LineSearchRates` (`quadratic_steepestDescent_rate` for `Q 
 `LipschitzOptimization` (the run `1/2, 0, 1, 1/3, 1/3, …` of Piyavskii's algorithm for
 `|t - 1/3|` on `[0, 1]` with `L = 1`, with the tooth formula at its fourth point, in
 `IsPiyavskiiRun.tendsto_bound`, `tendsto_incumbent`, `isMinOn_of_mapClusterPt`,
+`isMinOn_of_mapClusterPt_of_incumbent`,
 `exists_incumbent_sub_bound_le` and the corrected Proposition XI.1,
 `IsPiyavskiiRun.exists_error_le`;
 a run with `L = 2` from `exists_isPiyavskiiRun` in `IsPiyavskiiRun.mapClusterPt_of_isMinOn`;
-`ZeroOrder.exists_lipschitzWith_lt_output` for `centerMethod`; the counterexamples
+the counterexamples
 `exists_isPiyavskiiRun_not_mapClusterPt` and `not_oneStepOptimal_third_point` are concrete),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
@@ -1710,6 +1713,13 @@ example (x₀ : ℝ) :=
 /-- The exact complexity for `L = 1`, `ε = 1/4` on `[0, 1]`. -/
 example := ZeroOrder.isLeast_pow_of_two_mul_le (ι := Fin 1) 1 (ε := 1 / 4) (by norm_num)
   (by norm_num)
+
+/-- **[HT, Theorem XI.1]** for the method that answers with the centre, after three queries. -/
+example := ZeroOrder.exists_lipschitzWith_lt_output (ι := Fin 1) ZeroOrder.centerMethod one_pos 3
+
+/-- **[HT, Theorem XI.1] with a stopping rule**: stop once three values are known. -/
+example := ZeroOrder.exists_lipschitzWith_lt_output_find (ι := Fin 1) ZeroOrder.centerMethod
+  one_pos (fun h ↦ 3 ≤ h.length) fun f ↦ ⟨3, by simp⟩
 
 /-! ### `Gradient` -/
 
@@ -12271,8 +12281,20 @@ example := lp_run.isMinOn_of_mapClusterPt lpF_lipschitzWith.lipschitzOnWith le_r
     have h3 : n ≠ 2 := by omega
     simp [lpX, h1, h2, h3]))
 
+/-- **[HT, Proposition XI.2] as stated**, for evaluation points of least value along `lp_run`:
+they have a cluster point, and it is a minimizer. -/
+example : ∃ c ∈ Icc (0 : ℝ) 1, IsMinOn lpF (Icc 0 1) c ∧ MapClusterPt c atTop
+    fun k ↦ lpX (Classical.choose (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)) := by
+  obtain ⟨c, hc, hcl⟩ := isCompact_Icc.exists_mapClusterPt (f := (atTop : Filter ℕ))
+    (u := fun k ↦
+      lpX (Classical.choose (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)))
+    (tendsto_principal.2 (Eventually.of_forall fun k ↦ lpX_mem _))
+  exact ⟨c, hc, (lp_run.isMinOn_of_mapClusterPt_of_incumbent lpF_lipschitzWith.lipschitzOnWith
+    le_rfl (fun k ↦ ⟨lpX_mem _, (Classical.choose_spec
+      (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)).2⟩) hcl).2, hcl⟩
+
 /-- The iteration bound with `ε = 1/10`. -/
-example := lp_run.exists_incumbent_sub_bound_le zero_le_one (ε := 1 / 10) (by norm_num)
+example := lp_run.exists_incumbent_sub_bound_le (ε := 1 / 10) (by norm_num)
 
 /-- **Every minimizer is a cluster point** for `L = 2 > 1 = K`, along a run from the midpoint. -/
 example : ∃ x : ℕ → ℝ, IsPiyavskiiRun lpF 2 0 1 x ∧ MapClusterPt (1 / 3 : ℝ) atTop x := by
@@ -12285,11 +12307,8 @@ open scoped NNReal in
 /-- **[HT, Proposition XI.1], corrected,** along `lp_run` at `k = 2`, after `0` and `1`. -/
 example (t y : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :=
   (show IsPiyavskiiRun lpF ((1 : ℝ≥0) : ℝ) 0 1 lpX by simpa using lp_run).exists_error_le
-    (k := 2) (by norm_num) lpF_lipschitzWith.lipschitzOnWith ⟨1, by norm_num [lpX]⟩
+    (k := 2) (by norm_num) ⟨1, by norm_num [lpX]⟩
     ⟨2, by norm_num [lpX]⟩ ⟨lpF_lipschitzWith.lipschitzOnWith, fun _ _ ↦ rfl⟩ ht y
-
-/-- **[HT, Theorem XI.1]** for the method that answers with the centre, after three queries. -/
-example := ZeroOrder.exists_lipschitzWith_lt_output (ι := Fin 1) ZeroOrder.centerMethod one_pos 3
 
 end LipschitzOptimization
 

@@ -6,7 +6,6 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.BranchAndBound
-public import ConvexAnalysis.GlobalComplexity
 public import Mathlib.Topology.Order.Lattice
 
 /-!
@@ -18,10 +17,11 @@ constant `L` give the **saw-tooth cover** `F_k t = max_j (f (x j) - L |t - x j|)
 `L`-Lipschitz function with these values and a minorant of `f`, and **Piyavskii's algorithm**
 (Piyavskii 1972, rediscovered by Shubert 1972; [HT, Algorithm XI.3][HT]) evaluates `f` next at a
 minimizer of `F_k`. This file proves the properties of saw-tooth covers, the convergence of
-Piyavskii's algorithm with a bound on the number of steps until its stopping test holds, the
-one-step optimality of [HT, Proposition XI.1][HT] (which is false as stated and is proved under
-an added hypothesis), and [HT, Theorem XI.1][HT] (no algorithm minimizes every Lipschitz function
-exactly with finitely many evaluations).
+Piyavskii's algorithm with a bound on the number of steps until its stopping test holds, and the
+one-step optimality of [HT, Proposition XI.1][HT] (under the standing assumption of the paragraph
+before it, which the statement omits and without which it fails at the third point of Horst and
+Tuy's own algorithm). [HT, Theorem XI.1][HT] (no algorithm minimizes every Lipschitz function
+exactly with finitely many evaluations) is in `GlobalComplexity.lean`.
 
 ## Main definitions
 
@@ -60,24 +60,25 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
   `min f`, which is at most the incumbent value;
   `ConvexAnalysis.IsPiyavskiiRun.incumbent_le_add_of_sub_le`: the stopping test certifies an
   `ε`-optimal incumbent.
-* `ConvexAnalysis.IsPiyavskiiRun.exists_incumbent_sub_bound_le`: **finite `ε`-termination with an
-  iteration bound**: the stopping test `incumbent - min F_k ≤ ε` of [HT, Algorithm XI.3][HT] holds
-  at some `k ≤ ⌊L (b - a) / ε⌋₊`, for every `f`.
+* `ConvexAnalysis.IsPiyavskiiRun.exists_incumbent_sub_bound_le`: **an iteration bound**: the
+  stopping test `incumbent - min F_k ≤ ε` of [HT, Algorithm XI.3][HT] holds at some
+  `k ≤ ⌊L (b - a) / ε⌋₊`, for every `f`.
 * `ConvexAnalysis.IsPiyavskiiRun.tendsto_bound`, `ConvexAnalysis.IsPiyavskiiRun.tendsto_incumbent`,
   `ConvexAnalysis.IsPiyavskiiRun.exists_isMinOn_and_tendsto`,
-  `ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt`: **convergence**
+  `ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt_of_incumbent`: **convergence**
   ([HT, Proposition XI.2][HT]): the lower bounds increase and the incumbent values decrease to
-  `min f`, and every cluster point of the points is a global minimizer.
+  `min f`, and every cluster point of incumbent points is a global minimizer;
+  `ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt`: so is every cluster point of the
+  evaluation points, a stronger statement.
 * `ConvexAnalysis.IsPiyavskiiRun.mapClusterPt_of_isMinOn`: for `L > K`, **every global minimizer
-  is a cluster point** of the points; `ConvexAnalysis.exists_isPiyavskiiRun_not_mapClusterPt`
-  shows that `L > K` is needed.
+  is a cluster point** of the evaluation points;
+  `ConvexAnalysis.exists_isPiyavskiiRun_not_mapClusterPt` shows that `L > K` is needed for runs
+  that continue after the gap has closed.
 * `ConvexAnalysis.exists_error_le_of_isMinOn`, `ConvexAnalysis.IsPiyavskiiRun.exists_error_le`:
   **one-step optimality** ([HT, Proposition XI.1][HT]) when the minimizer of the cover lies
   between two points, in particular along a run once `a` and `b` have been evaluated;
-  `ConvexAnalysis.not_oneStepOptimal_third_point`: the counterexample to the statement of Horst
-  and Tuy at the third point of their algorithm.
-* `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output`: **no finite exact algorithm**
-  ([HT, Theorem XI.1][HT]), from the complexity bounds of `GlobalComplexity`.
+  `ConvexAnalysis.not_oneStepOptimal_third_point`: without this assumption the statement fails at
+  the third point of Horst and Tuy's algorithm.
 
 ## Implementation notes
 
@@ -85,12 +86,16 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
   (`LipschitzOnWith`), and the method uses `L : ℝ` with `K ≤ L`; Horst and Tuy use the constant
   of `f` itself, and after [HT, Proposition XI.2][HT] any `L' > L` (their `L` is `K` here). Points
   are indexed from `0`: `x 0` is the `x¹` of Horst and Tuy, and the cover `sawtooth f L x k` of
-  `x 0, …, x k` is their `F_{k+1}`. The incumbent value is the one of `BranchAndBound.lean`.
+  `x 0, …, x k` is their `F_{k+1}`. The incumbent value is the one of `BranchAndBound.lean`. The
+  constant of the cover and of runs is real, since no sign is needed for the iteration bound; the
+  class `ConvexAnalysis.lipschitzInterpolants` and the one-step results take `L : ℝ≥0`, the type
+  of the constant of `LipschitzOnWith`, and use the run with its coercion to `ℝ`.
 * Runs. A run may start anywhere in `[a, b]` (Horst and Tuy start at the midpoint), does not stop,
   and breaks ties in the minimization of the cover arbitrarily. Horst and Tuy stop when the
-  incumbent value is within `ε` of the minimum of the cover, but do not show that this happens;
-  `ConvexAnalysis.IsPiyavskiiRun.exists_incumbent_sub_bound_le` does, with the bound
-  `⌊L (b - a) / ε⌋₊ + 1` on the number of evaluations, about twice the number
+  incumbent value is within `ε` of the minimum of the cover. That this happens follows from
+  [HT, Proposition XI.2][HT], but they give no bound on the number of iterations;
+  `ConvexAnalysis.IsPiyavskiiRun.exists_incumbent_sub_bound_le` gives the bound
+  `⌊L (b - a) / ε⌋₊ + 1` on the number of evaluations, for every `f`, about twice the number
   `⌈L (b - a) / (2 ε)⌉` of the passive grid (4) of [HT, Section XI.1.1][HT]. The bound is not
   claimed to be optimal. A computable version on sorted lists is left out: real arithmetic is not
   executable, and the predicate covers every way of breaking ties.
@@ -108,33 +113,44 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
   point make it a minimizer. The general theory gives neither the iteration bound nor the
   converse statement for `L > K`, and needs no exhaustiveness here; the exhaustiveness factor
   (33) of Horst and Tuy is `ConvexAnalysis.toothPoint_sub_le`.
-* Cluster points. [HT, Proposition XI.2][HT] speaks of the accumulation points of the evaluation
-  points; the converse for `L > K` is not stated there. For `L = K` a run may stay at an optimal
-  point forever (`ConvexAnalysis.exists_isPiyavskiiRun_not_mapClusterPt`); Horst and Tuy's
-  algorithm stops there, since the gap is `0`.
-* One-step optimality. [HT, Proposition XI.1][HT] (p. 615) claims that Piyavskii's point
+* Cluster points. [HT, Proposition XI.2][HT] speaks of the accumulation points of the current
+  iteration points `xᵏ` of (24), points with the incumbent value
+  (`ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt_of_incumbent`); its proof works with the
+  evaluation points, and `ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt` states the
+  result for them. The converse for `L > K` is not stated by Horst and Tuy; no novelty is
+  claimed for it. For `L = K` a run may stay at an optimal point forever
+  (`ConvexAnalysis.exists_isPiyavskiiRun_not_mapClusterPt`); Horst and Tuy's algorithm stops
+  there, since the gap is `0`.
+* One-step optimality. [HT, Proposition XI.1][HT] (p. 615) states that Piyavskii's point
   minimizes the worst-case error `Δ_k = sup_φ (min_j φ (x j) - min φ)` over the class `Φ_{k-1}`
   (17), (18). The statement here avoids suprema: every pair of a function `φ ∈ Φ` and a point
   `t` with error `min_j φ (x j) ⊓ φ p - φ t` after the evaluation at `p` is matched by a pair
   `ψ ∈ Φ`, `s` with at least this error after an evaluation at any other `y`; the comparison
   point need not lie in `[a, b]`. The adversary `ψ` is the saw-tooth cover with one more cone at
-  `y`. The proof of Horst and Tuy (pp. 615–616) assumes that the minimizer of the cover has
-  evaluated points on both sides, and asserts the final optimality without argument. At the
-  third point of Algorithm XI.3, after `x¹ = (a + b) / 2` and `x² = a`, the minimizer of the cover
-  can be `b`, which has no point on its right, and then the statement fails
-  (`ConvexAnalysis.not_oneStepOptimal_third_point`: for `f t = |t - 1/2|` on `[0, 1]` and
-  `L = 1`, `Δ = 1/4` at Piyavskii's point `1`, and `Δ ≤ 3/16` at `7/8`). With points on both sides
-  of the minimizer, as from the fourth point on, the statement holds
+  `y`. The paragraph before the proposition (p. 614) assumes that `a` and `b` are among the
+  points for `k ≥ 3`, and the proof (pp. 615–616) uses evaluated points on both sides of the
+  minimizer of the cover; the proposition does not repeat this assumption. Without it the
+  statement fails at the third point of Algorithm XI.3, a step of Horst and Tuy's own algorithm:
+  after `x¹ = (a + b) / 2` and `x² = a`, the minimizer of the cover can be `b`, which has no point
+  on its right (`ConvexAnalysis.not_oneStepOptimal_third_point`: for `f t = |t - 1/2|` on
+  `[0, 1]` and `L = 1`, `Δ = 1/4` at Piyavskii's point `1`, and `Δ ≤ 1/6` at `5/6`). This is
+  known in substance: Sukharev's one-step optimal rule
+  ([Sukharev, Chapter 4, Section 4.2][Sukharev1992], p. 173) takes, when the minimizer of the
+  cover is an unevaluated endpoint, a point inside the end gap instead (here `5/6`), and agrees
+  with Piyavskii's rule only from the third step on. With points on both sides of the
+  minimizer, as from the fourth point on, the statement holds
   (`ConvexAnalysis.exists_error_le_of_isMinOn`). The second point, where every choice has the
   same worst-case error, is not formalized.
-* No finite exact algorithm. [HT, Theorem XI.1][HT] is the case `n = 1` of the lower complexity
-  bound of `GlobalComplexity.lean` (for `[0, 1]`; an interval `[a, b]` is an affine change of
-  variables, not carried out), stated there for adaptive methods that may answer anywhere. It
-  needs `L > 0`: for `L = 0` the class consists of the constants. The proof of Horst and Tuy
-  (p. 605) modifies a function `f` between the answer `x*` and a neighbouring point `xʲ`; this
-  lowers the minimum only if `f (x*) > f (xʲ) - L |x* - xʲ|` (printed with `xʲ - x*` in place of
-  `|x* - xʲ|`), which fails if `f` has slope `L` on both sides of `x*`, so the proof needs a
-  suitable `f`, for example a constant one.
+* No finite exact algorithm. [HT, Theorem XI.1][HT] is
+  `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output` and, for a number of evaluations
+  chosen by a stopping rule, `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find`, in
+  `GlobalComplexity.lean`, for `[0, 1]ⁿ` (`n = 1` is the interval `[0, 1]`; an interval `[a, b]`
+  is an affine change of variables, not carried out). Like Horst and Tuy's definition (1), they
+  assume `L > 0`; for `L = 0` the class consists of the constants. The proof of Horst and Tuy
+  (p. 605) lowers `f` between the answer `x*` and its left neighbour `xʲ` (the right one only if
+  there is no left one) under the condition `f (x*) > f (xʲ) - L (xʲ - x*)`, which can never hold
+  for `xʲ < x*`; `x* - xʲ` is meant. The intended condition fails when `f` falls with slope `L`
+  from `xʲ` to `x*`, so the proof needs a suitable `f`, for example a constant one.
 * Left out: the reference cover and Evtushenko's method (Algorithms XI.1, XI.2), for which Horst
   and Tuy give no theorem; Strongin's estimates of `L`; the multivariate extension (13'), (14'),
   which Horst and Tuy do not pursue (the Lipschitz branch and bound method on boxes of
@@ -147,12 +163,15 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
 ## References
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer,
-  1996, Chapter XI: Section XI.1 (Theorem XI.1, (4), (6)–(9), Algorithm XI.3, (15)–(18),
-  Proposition XI.1) and Section XI.2.1 ((22)–(26), Proposition XI.2, (33), (34)).
+  1996, Chapter XI: Section XI.1 ((4), (6)–(9), Algorithm XI.3, (15)–(18), Proposition XI.1)
+  and Section XI.2.1 ((22)–(26), Proposition XI.2, (33), (34)); Theorem XI.1 is in
+  `GlobalComplexity.lean`.
 * [S. A. Piyavskii, *An algorithm for finding the absolute extremum of a function*][Piyavskii1972],
   USSR Comput. Math. Math. Phys. 12 (1972), 57–67.
 * [B. O. Shubert, *A sequential method seeking the global maximum of a function*][Shubert1972], SIAM
   J. Numer. Anal. 9 (1972), 379–388.
+* [A. G. Sukharev, *Minimax Models in the Theory of Numerical Methods*][Sukharev1992], Kluwer,
+  1992, Chapter 4, Section 4.2.
 
 ## Tags
 
@@ -574,16 +593,19 @@ include h
 `ε > 0`, the stopping test `incumbent f x k - min F_k ≤ ε` of [HT, Algorithm XI.3][HT] holds at
 some `k ≤ ⌊L (b - a) / ε⌋₊`, that is after at most `⌊L (b - a) / ε⌋₊ + 1` evaluations of `f`. As
 long as the test fails, the new points keep a distance more than `ε / L` from all earlier ones.
-No Lipschitz condition on `f` is needed for this; with one, the incumbent is then `ε`-optimal
-(`ConvexAnalysis.IsPiyavskiiRun.incumbent_le_add_of_sub_le`). Horst and Tuy do not prove that the
-algorithm stops. -/
-theorem exists_incumbent_sub_bound_le (hL : 0 ≤ L) {ε : ℝ} (hε : 0 < ε) :
+No Lipschitz condition on `f` and no sign of `L` is needed for this; for `f` Lipschitz with a
+constant at most `L`, the incumbent is then `ε`-optimal
+(`ConvexAnalysis.IsPiyavskiiRun.incumbent_le_add_of_sub_le`). For such `f`, that the stopping test
+holds eventually also follows from [HT, Proposition XI.2][HT]
+(`ConvexAnalysis.IsPiyavskiiRun.tendsto_bound`, `ConvexAnalysis.IsPiyavskiiRun.tendsto_incumbent`);
+Horst and Tuy give no bound on the number of iterations. -/
+theorem exists_incumbent_sub_bound_le {ε : ℝ} (hε : 0 < ε) :
     ∃ k ≤ ⌊L * (b - a) / ε⌋₊, incumbent f x k - sawtooth f L x k (x (k + 1)) ≤ ε := by
   by_contra! H
-  rcases hL.eq_or_lt with rfl | hL
-  · have := incumbent_sub_sawtooth_le (f := f) (L := 0) (x := x) (k := 0) le_rfl (x 1)
-    have := H 0 (Nat.zero_le _)
-    linarith
+  rcases le_or_gt L 0 with hL | hL
+  · have h1 := incumbent_sub_sawtooth_le (f := f) (L := L) (x := x) (k := 0) le_rfl (x 1)
+    have h2 := H 0 (Nat.zero_le _)
+    nlinarith [abs_nonneg (x 1 - x 0)]
   set n := ⌊L * (b - a) / ε⌋₊ + 1
   -- the points `x 0, …, x n` are `ε / L`-separated
   have hsep : ∀ i j, i < j → j ≤ n → ε / L < |x j - x i| := by
@@ -633,13 +655,12 @@ theorem exists_incumbent_sub_bound_le (hL : 0 ≤ L) {ε : ℝ} (hε : 0 < ε) :
 theorem tendsto_incumbent_sub_bound {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
     (hKL : (K : ℝ) ≤ L) :
     Tendsto (fun k ↦ incumbent f x k - sawtooth f L x k (x (k + 1))) atTop (𝓝 0) := by
-  have hL : 0 ≤ L := K.2.trans hKL
   have hanti : Antitone fun k ↦ incumbent f x k - sawtooth f L x k (x (k + 1)) :=
     fun i j hij ↦ sub_le_sub (antitone_incumbent f x hij) (h.monotone_bound hij)
   rw [tendsto_order]
   refine ⟨fun c hc ↦ Eventually.of_forall fun k ↦ ?_, fun c hc ↦ ?_⟩
   · linarith [h.bound_le_incumbent (k := k) hf hKL]
-  · obtain ⟨k, -, hk⟩ := h.exists_incumbent_sub_bound_le hL (half_pos hc)
+  · obtain ⟨k, -, hk⟩ := h.exists_incumbent_sub_bound_le (half_pos hc)
     exact eventually_atTop.2 ⟨k, fun m hm ↦ (hanti hm).trans_lt (by linarith)⟩
 
 /-- **Convergence of the lower bounds** ([HT, Proposition XI.2][HT]): for a `K`-Lipschitz `f`
@@ -682,8 +703,10 @@ theorem exists_isMinOn_and_tendsto {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc 
     hf.continuousOn
   exact ⟨z, hz, hmin, h.tendsto_bound hf hKL hz hmin, h.tendsto_incumbent hf hKL hz hmin⟩
 
-/-- **Every cluster point of Piyavskii's points is a global minimizer** ([HT, Proposition XI.2][HT];
-there for the points `z k` of the branch and bound form, which are the points `x (k + 1)`). -/
+/-- **Every cluster point of Piyavskii's evaluation points is a global minimizer**. This is
+stronger than the statement of [HT, Proposition XI.2][HT], which is about the incumbent points
+(24) (`ConvexAnalysis.IsPiyavskiiRun.isMinOn_of_mapClusterPt_of_incumbent`); its proof works
+with the evaluation points. -/
 theorem isMinOn_of_mapClusterPt {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
     (hKL : (K : ℝ) ≤ L) {z : ℝ} (hz : MapClusterPt z atTop x) :
     z ∈ Icc a b ∧ IsMinOn f (Icc a b) z := by
@@ -718,6 +741,27 @@ theorem isMinOn_of_mapClusterPt {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b
     nlinarith
   nlinarith [le_abs_self (f z - f (x i)), mul_le_mul_of_nonneg_left h4 hL]
 
+/-- **Every cluster point of incumbent points is a global minimizer** ([HT, Proposition XI.2][HT]
+as stated there, for the current iteration points `xᵏ` of (24)): if `z k ∈ [a, b]` has the
+incumbent value `f (z k) = min_{j ≤ k} f (x j)`, for example an evaluation point of least value,
+then every cluster point of `z` minimizes `f` on `[a, b]`. A corollary of the convergence of the
+incumbent values and the continuity of `f`. -/
+theorem isMinOn_of_mapClusterPt_of_incumbent {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
+    (hKL : (K : ℝ) ≤ L) {z : ℕ → ℝ} (hz : ∀ k, z k ∈ Icc a b ∧ f (z k) = incumbent f x k)
+    {c : ℝ} (hc : MapClusterPt c atTop z) : c ∈ Icc a b ∧ IsMinOn f (Icc a b) c := by
+  obtain ⟨w, -, hmin, -, hinc⟩ := h.exists_isMinOn_and_tendsto hf hKL
+  obtain ⟨φ, hφ, hlim⟩ := hc.tendsto_subseq
+  have hmem : ∀ᶠ k in atTop, (z ∘ φ) k ∈ Icc a b := Eventually.of_forall fun k ↦ (hz (φ k)).1
+  have hcI : c ∈ Icc a b := isClosed_Icc.mem_of_tendsto hlim hmem
+  have h1 : Tendsto (f ∘ z ∘ φ) atTop (𝓝 (f c)) :=
+    (hf.continuousOn c hcI).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, hmem⟩)
+  have h2 : Tendsto (f ∘ z ∘ φ) atTop (𝓝 (f w)) := by
+    have : f ∘ z ∘ φ = incumbent f x ∘ φ := funext fun k ↦ (hz (φ k)).2
+    rw [this]
+    exact hinc.comp hφ.tendsto_atTop
+  have hcw := tendsto_nhds_unique h1 h2
+  exact ⟨hcI, isMinOn_iff.2 fun y hy ↦ hcw ▸ isMinOn_iff.1 hmin y hy⟩
+
 /-- Reflection: `t ↦ f (-t)` on `[-b, -a]` with the points `-x k`. -/
 theorem neg : IsPiyavskiiRun (fun t ↦ f (-t)) L (-b) (-a) (fun n ↦ -x n) where
   mem_Icc k := ⟨neg_le_neg (h.mem_Icc k).2, neg_le_neg (h.mem_Icc k).1⟩
@@ -728,7 +772,7 @@ theorem neg : IsPiyavskiiRun (fun t ↦ f (-t)) L (-b) (-a) (fun n ↦ -x n) whe
 end IsPiyavskiiRun
 
 /-- Reflection of a function that is Lipschitz on `[a, b]`. -/
-theorem LipschitzOnWith.comp_neg_Icc {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) :
+theorem lipschitzOnWith_comp_neg_Icc {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) :
     LipschitzOnWith K (fun t ↦ f (-t)) (Icc (-b) (-a)) :=
   LipschitzOnWith.of_dist_le_mul fun u hu v hv ↦ by
     have := hf.dist_le_mul (-u) ⟨le_neg.1 hu.2, neg_le.1 hu.1⟩ (-v) ⟨le_neg.1 hv.2, neg_le.1 hv.1⟩
@@ -821,7 +865,7 @@ theorem mapClusterPt_of_isMinOn {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b
   rcases hz.2.lt_or_eq with hzb | hzb
   · exact h.mapClusterPt_of_isMinOn_of_lt hf hKL hz hzb hmin
   · rcases hz.1.lt_or_eq with haz | haz
-    · have hn := h.neg.mapClusterPt_of_isMinOn_of_lt (LipschitzOnWith.comp_neg_Icc hf) hKL
+    · have hn := h.neg.mapClusterPt_of_isMinOn_of_lt (lipschitzOnWith_comp_neg_Icc hf) hKL
         ⟨neg_le_neg hz.2, neg_le_neg hz.1⟩ (neg_lt_neg haz)
         (isMinOn_iff.2 fun u hu ↦ by
           simpa using isMinOn_iff.1 hmin _ ⟨le_neg.1 hu.2, neg_le.1 hu.1⟩)
@@ -889,7 +933,7 @@ theorem incumbent_neg : incumbent (fun t ↦ f (-t)) (fun n ↦ -x n) k = incumb
 /-- Reflection `t ↦ -t` of the class `Φ`. -/
 theorem comp_neg_mem_lipschitzInterpolants (hφ : φ ∈ lipschitzInterpolants f L a b x k) :
     (fun t ↦ φ (-t)) ∈ lipschitzInterpolants (fun t ↦ f (-t)) L (-b) (-a) (fun n ↦ -x n) k :=
-  ⟨LipschitzOnWith.comp_neg_Icc hφ.1, fun j hj ↦ by simp [hφ.2 j hj]⟩
+  ⟨lipschitzOnWith_comp_neg_Icc hφ.1, fun j hj ↦ by simp [hφ.2 j hj]⟩
 
 /-- The case `p ≤ y` of `ConvexAnalysis.exists_error_le_of_isMinOn`. -/
 private theorem exists_error_le_aux (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L f (Icc a b))
@@ -1040,17 +1084,9 @@ private theorem exists_error_le_aux (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L
     rw [abs_of_nonpos (by linarith : t - x ir ≤ 0), neg_sub] at this
     nlinarith [mul_le_mul_of_nonneg_left hC.le hLn]
 
-/-- **One-step optimality of Piyavskii's choice** ([HT, Proposition XI.1][HT], corrected): let
-`f` be `L`-Lipschitz on `[a, b]`, `L > 0`, and let `p` minimize the saw-tooth cover of
-`x 0, …, x k` over `[a, b]`, with points `x j` on both sides of `p`. Evaluating at `p` is optimal
-in the worst case over the class `Φ` of functions that are `L`-Lipschitz on `[a, b]` and agree
-with `f` at the points: whatever error `min_{j ≤ k} φ (x j) ⊓ φ p - φ t` a function `φ ∈ Φ` causes
-after the evaluation at `p`, some `ψ ∈ Φ` causes at least as large an error after an evaluation
-at any other `y ∈ [a, b]`. In terms of suprema, `Δ (p) ≤ Δ (y)` for the worst-case errors (17),
-(18) of [HT, Section XI.1.2][HT]. The points on both sides are needed:
-`ConvexAnalysis.not_oneStepOptimal_third_point` is a counterexample at the third point of
-[HT, Algorithm XI.3][HT], where the minimizer `b` of the cover is not yet bracketed. -/
-theorem exists_error_le_of_isMinOn (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L f (Icc a b))
+/-- `ConvexAnalysis.exists_error_le_of_isMinOn` for a Lipschitz `f`. -/
+private theorem exists_error_le_of_isMinOn_aux (hL : (0 : ℝ) < L)
+    (hf : LipschitzOnWith L f (Icc a b))
     (hx : ∀ j ≤ k, x j ∈ Icc a b) {p : ℝ} (hp : p ∈ Icc a b)
     (hmin : IsMinOn (sawtooth f L x k) (Icc a b) p) (hl : ∃ i ≤ k, x i ≤ p)
     (hr : ∃ i ≤ k, p ≤ x i) (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ}
@@ -1066,7 +1102,7 @@ theorem exists_error_le_of_isMinOn (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L 
       exact isMinOn_iff.1 hmin _ ⟨le_neg.1 hu.2, neg_le.1 hu.1⟩
   obtain ⟨i, hi, hip⟩ := hl
   obtain ⟨i', hi', hpi'⟩ := hr
-  obtain ⟨ψ', hψ', s', hs', hle⟩ := exists_error_le_aux hL (LipschitzOnWith.comp_neg_Icc hf)
+  obtain ⟨ψ', hψ', s', hs', hle⟩ := exists_error_le_aux hL (lipschitzOnWith_comp_neg_Icc hf)
     (fun j hj ↦ hneg _ (hx j hj)) (hneg p hp) hmin' ⟨i', hi', neg_le_neg hpi'⟩
     ⟨i, hi, neg_le_neg hip⟩ (comp_neg_mem_lipschitzInterpolants hφ) (hneg t ht) (y := -y)
     (neg_le_neg hyp)
@@ -1074,31 +1110,64 @@ theorem exists_error_le_of_isMinOn (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L 
   · simpa using comp_neg_mem_lipschitzInterpolants hψ'
   · simpa [incumbent_neg] using hle
 
+/-- **One-step optimality of Piyavskii's choice** ([HT, Proposition XI.1][HT], under the
+standing assumption of the paragraph before it): let `L > 0` and let `p` minimize the saw-tooth
+cover of `x 0, …, x k` over `[a, b]`, with points `x j` on both sides of `p`. Evaluating at `p`
+is optimal in the worst case over the class `Φ` of functions that are `L`-Lipschitz on `[a, b]`
+and agree with `f` at the points: whatever error `min_{j ≤ k} φ (x j) ⊓ φ p - φ t` a function
+`φ ∈ Φ` causes after the evaluation at `p`, some `ψ ∈ Φ` causes at least as large an error after
+an evaluation at any `y`, in `[a, b]` or not. In terms of suprema, `Δ (p) ≤ Δ (y)` for the
+worst-case errors (17), (18) of [HT, Section XI.1.2][HT]. Only the values of `f` at the points
+matter, so `f` itself need not be Lipschitz. The points on both sides are needed:
+`ConvexAnalysis.not_oneStepOptimal_third_point` is a counterexample at the third point of
+[HT, Algorithm XI.3][HT], where the minimizer `b` of the cover is not yet bracketed. -/
+theorem exists_error_le_of_isMinOn (hL : (0 : ℝ) < L) (hx : ∀ j ≤ k, x j ∈ Icc a b) {p : ℝ}
+    (hp : p ∈ Icc a b) (hmin : IsMinOn (sawtooth f L x k) (Icc a b) p) (hl : ∃ i ≤ k, x i ≤ p)
+    (hr : ∃ i ≤ k, p ≤ x i) (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ}
+    (ht : t ∈ Icc a b) (y : ℝ) :
+    ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
+      min (incumbent f x k) (φ p) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
+  have hsaw : sawtooth φ L x k = sawtooth f L x k := sawtooth_congr (fun _ _ ↦ rfl) hφ.2
+  have hinc : incumbent φ x k = incumbent f x k :=
+    Finset.inf'_congr _ rfl fun j hj ↦ hφ.2 j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+  have hcl : lipschitzInterpolants φ L a b x k = lipschitzInterpolants f L a b x k := by
+    ext ψ
+    exact and_congr_right fun _ ↦ forall₂_congr fun j hj ↦ by rw [hφ.2 j hj]
+  have := exists_error_le_of_isMinOn_aux hL hφ.1 hx hp (hsaw ▸ hmin) hl hr
+    ⟨hφ.1, fun _ _ ↦ rfl⟩ ht y
+  rwa [hcl, hinc] at this
+
 /-- One-step optimality along a run of Piyavskii's algorithm once `a` and `b` have been evaluated
 ([HT, Proposition XI.1][HT] for the points after the third one of [HT, Algorithm XI.3][HT]). -/
 theorem IsPiyavskiiRun.exists_error_le (h : IsPiyavskiiRun f L a b x) (hL : (0 : ℝ) < L)
-    (hf : LipschitzOnWith L f (Icc a b)) (ha : ∃ i ≤ k, x i = a) (hb : ∃ i ≤ k, x i = b)
+    (ha : ∃ i ≤ k, x i = a) (hb : ∃ i ≤ k, x i = b)
     (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ} (ht : t ∈ Icc a b) (y : ℝ) :
     ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
       min (incumbent f x k) (φ (x (k + 1))) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
   obtain ⟨i, hi, hia⟩ := ha
   obtain ⟨i', hi', hib⟩ := hb
-  exact exists_error_le_of_isMinOn hL hf (fun j _ ↦ h.mem_Icc j) (h.mem_Icc (k + 1))
+  exact exists_error_le_of_isMinOn hL (fun j _ ↦ h.mem_Icc j) (h.mem_Icc (k + 1))
     (h.isMinOn k) ⟨i, hi, hia ▸ (h.mem_Icc (k + 1)).1⟩ ⟨i', hi', hib ▸ (h.mem_Icc (k + 1)).2⟩
     hφ ht y
 
 end OneStep
 
-/-- **[HT, Proposition XI.1][HT] is false as stated.** Take `f t = |t - 1/2|` on `[0, 1]`,
-`L = 1`, and the first two points `x 0 = 1/2` (the midpoint) and `x 1 = 0` (a minimizer of the
-first cover) of [HT, Algorithm XI.3][HT]. The second cover `max (-|t - 1/2|, 1/2 - |t|)` has the
-unique minimizer `1` on `[0, 1]`, so Piyavskii's third point is `b = 1`. With it, the function
-`φ t = max (1/2 - t, t - 1)` of the class `Φ` causes the error `1/4`, while after an evaluation at
-`7/8` every function of `Φ` causes an error of at most `3/16`. So `Δ (1) = 1/4 > 3/16 ≥ Δ (7/8)`
-for the worst-case errors (17), (18): Piyavskii's choice is not optimal in one step. The proof
-of Horst and Tuy assumes that the minimizer of the cover lies between two evaluation points;
-`ConvexAnalysis.exists_error_le_of_isMinOn` is the statement under this assumption. -/
+/-- **[HT, Proposition XI.1][HT] fails at the third point of [HT, Algorithm XI.3][HT].** Take
+the `1`-Lipschitz function `f t = |t - 1/2|` on `[0, 1]`, `L = 1`, and the first two points
+`x 0 = 1/2` (the midpoint) and `x 1 = 0` (a minimizer of the first cover) of the algorithm. The
+second cover `max (-|t - 1/2|, 1/2 - |t|)` has the unique minimizer `1` on `[0, 1]`, so
+Piyavskii's third point is `b = 1`. With it, the function `φ t = max (1/2 - t, t - 1)` of the
+class `Φ` causes the error `1/4`, while after an evaluation at `5/6` every function of `Φ` causes
+an error of at most `1/6`. So `Δ (1) = 1/4 > 1/6 ≥ Δ (5/6)` for the worst-case errors (17), (18):
+Piyavskii's choice is not optimal in one step. The point `5/6`, a third of the end gap
+`[1/2, 1]` away from the unevaluated end `1`, is the choice of the one-step optimal rule of
+[Sukharev, Chapter 4, Section 4.2][Sukharev1992] (stated there for maximization), with
+`Δ (5/6) = 1/6`. The paragraph before the
+proposition assumes that `a` and `b` are among the points, and the proof uses points on both sides
+of the minimizer of the cover; `ConvexAnalysis.exists_error_le_of_isMinOn` is the statement under
+this assumption. -/
 theorem not_oneStepOptimal_third_point :
+    LipschitzWith 1 (fun t : ℝ ↦ |t - 1 / 2|) ∧
     IsMinOn (sawtooth (fun t ↦ |t - 1 / 2|) 1 (fun n ↦ if n = 0 then 1 / 2 else 0) 0)
         (Icc 0 1) 0 ∧
       (∀ p ∈ Icc (0 : ℝ) 1, IsMinOn (sawtooth (fun t ↦ |t - 1 / 2|) 1
@@ -1108,7 +1177,7 @@ theorem not_oneStepOptimal_third_point :
         ∀ ψ ∈ lipschitzInterpolants (fun t ↦ |t - 1 / 2|) 1 0 1
           (fun n ↦ if n = 0 then 1 / 2 else 0) 1, ∀ s ∈ Icc (0 : ℝ) 1,
           min (incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
-              (ψ (7 / 8)) - ψ s + 1 / 16 ≤
+              (ψ (5 / 6)) - ψ s + 1 / 12 ≤
             min (incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
               (φ 1) - φ t := by
   have hF1 : ∀ u ∈ Icc (0 : ℝ) 1, sawtooth (fun t ↦ |t - 1 / 2|) 1
@@ -1127,7 +1196,10 @@ theorem not_oneStepOptimal_third_point :
   have hinc : incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1 = 0 := by
     rw [BranchAndBound.incumbent_succ, BranchAndBound.incumbent_zero]
     norm_num
-  refine ⟨isMinOn_iff.2 fun u hu ↦ ?_, fun p hp ↦ ⟨fun hmin ↦ ?_, ?_⟩, ?_⟩
+  refine ⟨LipschitzWith.of_le_add_mul 1 fun u v ↦ ?_, isMinOn_iff.2 fun u hu ↦ ?_,
+    fun p hp ↦ ⟨fun hmin ↦ ?_, ?_⟩, ?_⟩
+  · simp only [Real.dist_eq, NNReal.coe_one, one_mul]
+    linarith [abs_sub_le u v (1 / 2)]
   · simp only [sawtooth_zero, ↓reduceIte, sub_self, abs_zero, one_mul, zero_sub]
     norm_num
     rw [abs_le]
@@ -1155,49 +1227,19 @@ theorem not_oneStepOptimal_third_point :
       linarith [neg_abs_le (ψ s - ψ u)]
     have h0 := hlip 0 ⟨le_rfl, zero_le_one⟩
     have h1 := hlip (1 / 2) ⟨by norm_num, by norm_num⟩
-    have h2 := hlip (7 / 8) ⟨by norm_num, by norm_num⟩
+    have h2 := hlip (5 / 6) ⟨by norm_num, by norm_num⟩
     have e0 : ψ 0 = 1 / 2 := by have := hψ.2 1 le_rfl; norm_num at this; exact this
     have e1 : ψ (1 / 2) = 0 := by have := hψ.2 0 (Nat.zero_le 1); norm_num at this; exact this
     rw [e0, sub_zero, abs_of_nonneg hs.1] at h0
     rw [e1] at h1
     rcases le_total s (1 / 2) with hs1 | hs1
-    · linarith [min_le_left 0 (ψ (7 / 8))]
-    rcases le_total s (7 / 8) with hs2 | hs2
-    · rw [abs_of_nonpos (by linarith : s - 7 / 8 ≤ 0)] at h2
-      rcases le_total 0 (ψ (7 / 8)) with hc | hc
+    · linarith [min_le_left 0 (ψ (5 / 6))]
+    rcases le_total s (5 / 6) with hs2 | hs2
+    · rw [abs_of_nonpos (by linarith : s - 5 / 6 ≤ 0)] at h2
+      rcases le_total 0 (ψ (5 / 6)) with hc | hc
       · rw [min_eq_left hc]; linarith
       · rw [min_eq_right hc]; linarith
-    · rw [abs_of_nonneg (by linarith : 0 ≤ s - 7 / 8)] at h2
-      linarith [min_le_right 0 (ψ (7 / 8)), hs.2]
-
-/-- **No algorithm minimizes every Lipschitz function exactly with finitely many evaluations**
-([HT, Theorem XI.1][HT]): for every zero-order method `M` on the box `[0, 1]ⁿ`, `n ≥ 1`, every
-`L > 0` and every number `N` of evaluations, some `L`-Lipschitz `f` has a value on the box below
-the value at the answer of `M` after `N` evaluations. A corollary of the lower complexity bound
-`ConvexAnalysis.ZeroOrder.pow_le_of_forall_output_lt_add_of_two_mul_le` of `GlobalComplexity`;
-Horst and Tuy state it for an interval `[a, b]` (here `n = 1` and `[a, b] = [0, 1]`; the general
-interval is an affine change of variables, not carried out). For `L = 0` the class consists of
-constants and one evaluation suffices. -/
-theorem ZeroOrder.exists_lipschitzWith_lt_output {ι : Type*} [Fintype ι] [Nonempty ι]
-    (M : ZeroOrder.Method ι) {L : ℝ≥0} (hL : 0 < L) (N : ℕ) :
-    ∃ f : (ι → ℝ) → ℝ, LipschitzWith L f ∧ ∃ y ∈ Icc (0 : ι → ℝ) 1, f y < f (M.output f N) := by
-  by_contra! H
-  set ε : ℝ := L / (2 * (N + 1))
-  have hL' : (0 : ℝ) < L := hL
-  have hε : 0 < ε := by positivity
-  have h2ε : 2 * ε ≤ L := by
-    have : 2 * ε = L / (N + 1) := by simp only [ε]; field_simp
-    rw [this]
-    exact div_le_self hL'.le (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
-  have hpow := ZeroOrder.pow_le_of_forall_output_lt_add_of_two_mul_le M hε h2ε
-    fun f hf y hy ↦ (H f hf y hy).trans_lt (lt_add_of_pos_right _ hε)
-  have hfl : ⌊(L : ℝ) / (2 * ε)⌋₊ = N + 1 := by
-    have : (L : ℝ) / (2 * ε) = ((N + 1 : ℕ) : ℝ) := by
-      simp only [ε]; push_cast; field_simp
-    rw [this, Nat.floor_natCast]
-  rw [hfl] at hpow
-  have hc : Fintype.card ι ≠ 0 := Fintype.card_ne_zero
-  have := Nat.le_self_pow hc (N + 1 + 1)
-  omega
+    · rw [abs_of_nonneg (by linarith : 0 ≤ s - 5 / 6)] at h2
+      linarith [min_le_right 0 (ψ (5 / 6)), hs.2]
 
 end ConvexAnalysis

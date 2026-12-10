@@ -117,6 +117,10 @@ function for every method.
   [Nesterov, (1.1.7)][Nesterov] asks.
 * `ConvexAnalysis.ZeroOrder.exists_forall_norm_sub_gridPoint_two_le`: the closed boxes in the
   proof of [Nesterov, Theorem 1.1.2][Nesterov] overlap: for `p = 2` one point meets all `2ⁿ`.
+* `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output`,
+  `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find`: **no exact method with finitely
+  many evaluations** ([HT, Theorem XI.1][HT], for `n ≥ 1` and `L > 0`), for a fixed number of
+  evaluations and for a number that a stopping rule chooses from the values seen.
 
 ## Implementation notes
 
@@ -126,7 +130,9 @@ function for every method.
   query and the answer are functions of it. The method is deterministic, and it may be
   adaptive. A method that stops after at most `N` queries on every function is covered by
   padding: it makes further queries, whose values it ignores, until `N` queries are made; so the
-  number `N` of queries is a parameter of the run, not of the method. Query points and answers
+  number `N` of queries is a parameter of the run, not of the method. A method with a stopping
+  rule, whose number of queries depends on the values seen and need not be bounded, appears in
+  `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find`. Query points and answers
   may lie anywhere in `ι → ℝ`, and the functions of the class are `L`-Lipschitz on `[0, 1]ⁿ` and
   arbitrary outside. Nesterov's goal, in the class `P∞` of [Nesterov, Theorem 1.1.2][Nesterov]
   and in [Nesterov, (1.1.7)][Nesterov], also asks for `x̂ ∈ [0, 1]ⁿ`. The `_mem_Icc` variants of
@@ -192,6 +198,8 @@ function for every method.
   Comput. Math. Math. Phys. 11(4), 1971.
 * [E. Novak, *Deterministic and Stochastic Error Bounds in Numerical Analysis*][Novak1988],
   Lecture Notes in Mathematics 1349, Springer, 1988, Proposition 1.3.6 and the Example after it.
+* [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer,
+  1996, Section XI.1 (Theorem XI.1 and the definition (1)).
 
 ## Tags
 
@@ -323,6 +331,18 @@ queries agree. -/
 theorem output_eq_of_forall_lt {N : ℕ} (h : ∀ k < N, f (M.query g k) = g (M.query g k)) :
     M.output f N = M.output g N := by
   rw [output, output, history_eq_of_forall_lt h]
+
+/-- If the runs of `M` on `f` and `g` have the same history after `N` queries, they have the same
+history after every `k ≤ N` queries. -/
+theorem history_eq_of_le {k N : ℕ} (hkN : k ≤ N) (h : M.history f N = M.history g N) :
+    M.history f k = M.history g k := by
+  induction N with
+  | zero => rwa [Nat.le_zero.1 hkN]
+  | succ N ih =>
+    rcases Nat.of_le_succ hkN with hk | rfl
+    · rw [history_succ, history_succ] at h
+      exact ih hk (List.cons.inj h).2
+    · exact h
 
 end Method
 
@@ -1215,6 +1235,52 @@ theorem isLeast_ite_ceil_pow_mem_Icc [Fintype ι] (L : ℝ≥0) {ε : ℝ} (hε 
       fun _ hy ↦ output_centerMethod_le_add hε.le h hf hy 0⟩⟩
   · exact ⟨gridMethod _, fun f hf ↦ ⟨output_gridMethod_mem_Icc _ _ f,
       fun _ hy ↦ output_gridMethod_ceil_le_add hε hf hy⟩⟩
+
+/-! ### No exact method with finitely many evaluations -/
+
+/-- **No method minimizes every Lipschitz function exactly with finitely many evaluations**
+([HT, Theorem XI.1][HT], there for an interval): for every zero-order method `M` on the box
+`[0, 1]ⁿ`, `n ≥ 1`, every `L > 0` and every number `N` of evaluations, some `L`-Lipschitz `f`, on
+which `M` runs as on the zero function, has a value on the box below its value at the answer of
+`M` after `N` evaluations. `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find` allows
+a number of evaluations that depends on the values seen. Horst and Tuy's definition (1) of
+Lipschitz functions has `L > 0`; for `L = 0` the class consists of the constants and no
+evaluation is needed. -/
+theorem exists_lipschitzWith_lt_output [Fintype ι] [Nonempty ι] (M : Method ι) {L : ℝ≥0}
+    (hL : 0 < L) (N : ℕ) :
+    ∃ f : (ι → ℝ) → ℝ, LipschitzWith L f ∧ M.history f N = M.history 0 N ∧
+      ∃ y ∈ Icc (0 : ι → ℝ) 1, f y < f (M.output f N) := by
+  have hL' : (0 : ℝ) < L := hL
+  have hL0 : (L : ℝ) ≠ 0 := hL'.ne'
+  have hε : (0 : ℝ) < L / (2 * (N + 1)) := by positivity
+  have hN : N + 1 < (⌊(L : ℝ) / (2 * (L / (2 * (N + 1))))⌋₊ + 1) ^ Fintype.card ι := by
+    have : (L : ℝ) / (2 * (L / (2 * (N + 1)))) = ((N + 1 : ℕ) : ℝ) := by
+      push_cast
+      field_simp
+    rw [this, Nat.floor_natCast]
+    exact (Nat.lt_succ_self _).trans_le (Nat.le_self_pow Fintype.card_ne_zero _)
+  obtain ⟨f, hf, hh, -, h0, -, y, hy, hfy⟩ := exists_lipschitzWith_output_eq_zero M hε hN
+  exact ⟨f, hf, hh, y, hy, by rw [h0, hfy]; exact neg_lt_zero.2 hε⟩
+
+/-- **[HT, Theorem XI.1][HT] for methods with a stopping rule**: let `M` stop after the first
+number `N` of queries for which `stop (M.history f N)` holds, and let it stop on every function.
+Then for `n ≥ 1` and `L > 0` some `L`-Lipschitz `f` has a value on the box `[0, 1]ⁿ` below its
+value at the answer of `M`. The number of evaluations may depend on the values seen; on the
+resisting function of `ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output` for the stopping
+time on the zero function, `M` sees the same values, stops at the same time and gives the same
+answer. -/
+theorem exists_lipschitzWith_lt_output_find [Fintype ι] [Nonempty ι] (M : Method ι) {L : ℝ≥0}
+    (hL : 0 < L) (stop : List ((ι → ℝ) × ℝ) → Prop) [DecidablePred stop]
+    (hstop : ∀ f : (ι → ℝ) → ℝ, ∃ N, stop (M.history f N)) :
+    ∃ f : (ι → ℝ) → ℝ, LipschitzWith L f ∧
+      ∃ y ∈ Icc (0 : ι → ℝ) 1, f y < f (M.output f (Nat.find (hstop f))) := by
+  obtain ⟨f, hf, hh, y, hy, hfy⟩ := exists_lipschitzWith_lt_output M hL (Nat.find (hstop 0))
+  have hN : Nat.find (hstop f) = Nat.find (hstop 0) := by
+    rw [Nat.find_eq_iff]
+    refine ⟨by rw [hh]; exact Nat.find_spec (hstop 0), fun n hn ↦ ?_⟩
+    rw [Method.history_eq_of_le hn.le hh]
+    exact Nat.find_min (hstop 0) hn
+  exact ⟨f, hf, y, hy, by rw [hN]; exact hfy⟩
 
 end ZeroOrder
 

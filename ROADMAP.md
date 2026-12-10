@@ -3652,27 +3652,34 @@ Global optimization:
   tooth value (`sawtooth_le_toothValue_of_isMinOn`), the shrinking factor `(1 + K/L)/2` of (33) (`toothPoint_sub_le`).
   Runs `IsPiyavskiiRun f L a b x` (any start in `[a, b]`, no stop, arbitrary ties), which exist for every `f` and `L`
   (`exists_isPiyavskiiRun`). The key inequality `incumbent_sub_sawtooth_le` (gap `≤ L ·` distance of the new point to
-  each earlier one) gives **finite `ε`-termination with an iteration bound** (`exists_incumbent_sub_bound_le`: the
-  stopping test of Algorithm XI.3 holds at some `k ≤ ⌊L (b - a) / ε⌋₊`, with no Lipschitz condition; HT do not prove
-  that the algorithm stops), and from it Proposition XI.2: `monotone_bound`, `tendsto_bound`, `tendsto_incumbent`,
-  `exists_isMinOn_and_tendsto`, `isMinOn_of_mapClusterPt`; for `L > K` every global minimizer is a cluster point
-  (`mapClusterPt_of_isMinOn`, not in HT, whose remark after Proposition XI.2 uses `L' > L` only for exhaustiveness),
-  and `exists_isPiyavskiiRun_not_mapClusterPt` shows that `L > K` is needed (the run `1/2, 0, 0, …` for
-  `min t (1 - t)`, `L = K = 1`). **Branch and bound route not taken**: an instance of `BranchAndBound.IsRun` would need
+  each earlier one) gives **an iteration bound** (`exists_incumbent_sub_bound_le`: the stopping test of Algorithm XI.3
+  holds at some `k ≤ ⌊L (b - a) / ε⌋₊`, with no Lipschitz condition; that the test holds eventually also follows from
+  Proposition XI.2, but HT give no bound), and from it Proposition XI.2: `monotone_bound`, `tendsto_bound`,
+  `tendsto_incumbent`, `exists_isMinOn_and_tendsto`, `isMinOn_of_mapClusterPt_of_incumbent` (HT's statement, for the
+  incumbent points (24)) and the stronger `isMinOn_of_mapClusterPt` for all evaluation points; for `L > K` every
+  global minimizer is a cluster point (`mapClusterPt_of_isMinOn`, not stated by HT, whose remark after Proposition
+  XI.2 uses `L' > L` only for exhaustiveness; no novelty claimed), and `exists_isPiyavskiiRun_not_mapClusterPt` shows
+  that `L > K` is needed for runs that continue after the gap has closed (the run `1/2, 0, 0, …` for `min t (1 - t)`,
+  `L = K = 1`). **Branch and bound route not taken**: an instance of `BranchAndBound.IsRun` would need
   the teeth as a fixed tree of list nodes, a root split at the start, finite partitions and a consistency proof, and
   would give neither the iteration bound nor the converse for `L > K`; the direct proofs are a few lines each from the
-  key inequality. Proposition XI.1 (one-step optimality) **is false as stated** (`not_oneStepOptimal_third_point`):
-  for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`, after `x¹ = 1/2`, `x² = 0` the cover has the unique minimizer `1`, where the
-  worst-case error (17), (18) is `1/4`, while at `7/8` it is at most `3/16`. HT's proof (pp. 615–616) assumes evaluated
-  points on both sides of the minimizer and asserts the final step without argument; under that hypothesis the
-  statement holds (`exists_error_le_of_isMinOn`, in the supremum-free form "every error `φ ∈ Φ`, `t` causes after
-  evaluating at `p` is matched by some `ψ ∈ Φ`, `s` after evaluating at `y`", the class `lipschitzInterpolants`;
-  `IsPiyavskiiRun.exists_error_le` along a run once `a` and `b` are evaluated, i.e. from HT's fourth point on). Theorem
-  XI.1 is `ZeroOrder.exists_lipschitzWith_lt_output`, a corollary of the lower bound of `GlobalComplexity.lean` on
+  key inequality. Proposition XI.1 (one-step optimality) **omits the standing assumption** of the paragraph before it
+  (p. 614: `a` and `b` are among the points), which its proof (pp. 615–616) uses; without it the statement fails at the
+  third point of HT's own Algorithm XI.3 (`not_oneStepOptimal_third_point`): for the `1`-Lipschitz `f t = |t - 1/2|`
+  on `[0, 1]`, `L = 1`, after `x¹ = 1/2`, `x² = 0` the cover has the unique minimizer `1`, where the worst-case error
+  (17), (18) is `1/4`, while at `5/6` it is at most `1/6`. Known in substance from Sukharev (1992, Chapter 4, Section
+  4.2, p. 173), whose one-step optimal rule takes `5/6` here and agrees with Piyavskii's only from the third step on.
+  Under the assumption the statement holds (`exists_error_le_of_isMinOn`, in the supremum-free form "every error
+  `φ ∈ Φ`, `t` causes after evaluating at `p` is matched by some `ψ ∈ Φ`, `s` after evaluating at `y`", the class
+  `lipschitzInterpolants`, with no Lipschitz condition on `f` itself; `IsPiyavskiiRun.exists_error_le` along a run
+  once `a` and `b` are evaluated, i.e. from HT's fourth point on). Theorem XI.1 is
+  `ZeroOrder.exists_lipschitzWith_lt_output` (a fixed number of evaluations, the resisting function seen as the zero
+  function) and `ZeroOrder.exists_lipschitzWith_lt_output_find` (a number chosen by a stopping rule from the values
+  seen, as HT's "finite number of evaluations" allows), both in `GlobalComplexity.lean`, from its resisting oracle, on
   `[0, 1]ⁿ` (`n = 1` is HT's case for `[0, 1]`; general `[a, b]` by an affine change of variables, not carried out);
-  HT's proof (p. 605) has the condition `f (x*) > f (xʲ) - L (xʲ - x*)` with the sign slip `xʲ - x*` for `x* - xʲ`, and
-  the contradiction needs a suitable `f` (it fails if `f` has slope `L` on both sides of `x*`); the theorem needs
-  `L > 0`. Left out: a computable version on sorted lists (real arithmetic is not executable; the predicate covers all
+  HT's proof (p. 605) uses the left neighbour `xʲ < x*` of the answer and the condition `f (x*) > f (xʲ) - L (xʲ - x*)`,
+  which can never hold (`x* - xʲ` is meant), and the intended condition fails when `f` falls with slope `L` from `xʲ`
+  to `x*`, so the proof needs a suitable `f`. Left out: a computable version on sorted lists (real arithmetic is not executable; the predicate covers all
   tie-breaking), the reference cover and Evtushenko's method (Algorithms XI.1, XI.2; no theorems in HT), Strongin's
   estimates of `L`, the second point of Proposition XI.1 (all choices tie), and the multivariate extension (13'), (14')
   (HT do not pursue it; the box method of `BranchAndBound.lean` covers dimension `n`). Mathlib (master, searched
@@ -3680,6 +3687,14 @@ Global optimization:
   optlib has nothing; ReasBook (all branches) has nothing (its Nesterov formalization has the uniform grid method only).
   Citations checked against HT (pp. 604–621: Theorem XI.1, (4), (6)–(9), Algorithm XI.3, (15)–(18), Propositions
   XI.1, XI.2, (22)–(26), (33), (34)). The paragraph of `BranchAndBound.lean` on Piyavskii–Shubert now points here.
+  Review: an independent review (HT checked on the page images) found no wrong Lean statement, and a literature
+  search found Sukharev's one-step optimal rule and no erratum of HT. Changes: Proposition XI.1 moved from "false as
+  stated" to "gaps and slips" in `FINDINGS.md` (the omitted standing assumption, Sukharev's prior analysis, the
+  optimal point `5/6`); Proposition XI.2 attributed for the incumbent points, with the corollary
+  `isMinOn_of_mapClusterPt_of_incumbent`; Theorem XI.1 moved to `GlobalComplexity.lean` with the history equality and
+  the stopping-rule version; `L > 0` dropped as a finding (HT's definition (1) has it); termination credited to
+  Proposition XI.2, only the bound is new; redundant hypotheses dropped (`hf` in the one-step results, `0 ≤ L` in the
+  iteration bound); `lipschitzOnWith_comp_neg_Icc` renamed; `Sukharev1992` added to the bibliography.
 - [ ] D. bilinear problems and McCormick relaxations: the McCormick envelope is the convex and concave envelope of
   `x y` on a box (Al-Khayyal–Falk), its gap bound, and convergence of spatial branch and bound with it.
 - [ ] E. αBB underestimators (Androulakis–Maranas–Floudas): validity for `α` above the negative part of the
