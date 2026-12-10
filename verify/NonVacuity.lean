@@ -285,6 +285,14 @@ iterates `2⁻ᵏ`), `LineSearchRates` (`quadratic_steepestDescent_rate` for `Q 
 `diag (1, 3)`; `steepestDescent_exact_linear_rate` on `diag (1, 3)`; `hasGradientAt_quadratic`),
 `LinearProgramming`
 (`exists_lp_strong_duality`), `LipschitzCertificate` (`norm_layeredNetwork_sub_le_of_isProx`),
+`LipschitzOptimization` (the run `1/2, 0, 1, 1/3, 1/3, …` of Piyavskii's algorithm for
+`|t - 1/3|` on `[0, 1]` with `L = 1`, with the tooth formula at its fourth point, in
+`IsPiyavskiiRun.tendsto_bound`, `tendsto_incumbent`, `isMinOn_of_mapClusterPt`,
+`exists_incumbent_sub_bound_le` and the corrected Proposition XI.1,
+`IsPiyavskiiRun.exists_error_le`;
+a run with `L = 2` from `exists_isPiyavskiiRun` in `IsPiyavskiiRun.mapClusterPt_of_isMinOn`;
+`ZeroOrder.exists_lipschitzWith_lt_output` for `centerMethod`; the counterexamples
+`exists_isPiyavskiiRun_not_mapClusterPt` and `not_oneStepOptimal_third_point` are concrete),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
@@ -12176,5 +12184,113 @@ example : (∀ᶠ k in atTop, tlH (tlX k) (tlX (k + 1) - tlX k) = -(tlX k + tlX 
     (Eventually.of_forall nt_isMinOn)
 
 end TrustRegionLocal
+
+/-! ### `LipschitzOptimization` -/
+
+section LipschitzOptimization
+
+/-- `|t - 1/3|`, which is `1`-Lipschitz with the minimizer `1/3` on `[0, 1]`. -/
+def lpF (t : ℝ) : ℝ := |t - 1 / 3|
+
+/-- The run `1/2, 0, 1, 1/3, 1/3, …` of Piyavskii's algorithm for `lpF` on `[0, 1]`, `L = 1`. -/
+def lpX (n : ℕ) : ℝ := if n = 0 then 1 / 2 else if n = 1 then 0 else if n = 2 then 1 else 1 / 3
+
+theorem lpF_lipschitzWith : LipschitzWith 1 lpF := LipschitzWith.of_le_add_mul 1 fun t s ↦ by
+  rw [Real.dist_eq, NNReal.coe_one, one_mul]
+  unfold lpF
+  linarith [abs_sub_le t s (1 / 3)]
+
+theorem lpX_mem (n : ℕ) : lpX n ∈ Icc (0 : ℝ) 1 := by
+  unfold lpX; split_ifs <;> norm_num
+
+theorem lp_sawtooth_zero_ge {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+    -1 / 3 ≤ sawtooth lpF 1 lpX 0 u := by
+  rw [sawtooth_zero]
+  have : |u - 1 / 2| ≤ 1 / 2 := abs_le.2 ⟨by linarith [hu.1], by linarith [hu.2]⟩
+  norm_num [lpF, lpX]
+  linarith
+
+theorem lp_sawtooth_two_nonneg {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+    0 ≤ sawtooth lpF 1 lpX 2 u := by
+  rcases le_total u (1 / 3) with h | h
+  · refine le_trans ?_ (sub_mul_abs_le_sawtooth (j := 1) (by norm_num))
+    norm_num [lpF, lpX, abs_of_nonneg hu.1]
+    linarith
+  rcases le_total u (1 / 2) with h' | h'
+  · refine le_trans ?_ (sub_mul_abs_le_sawtooth (j := 0) (by norm_num))
+    norm_num [lpF, lpX, abs_of_nonpos (by linarith : u - 1 / 2 ≤ 0)]
+    linarith
+  · refine le_trans ?_ (sub_mul_abs_le_sawtooth (j := 2) le_rfl)
+    norm_num [lpF, lpX, abs_of_nonpos (by linarith [hu.2] : u - 1 ≤ 0)]
+    linarith
+
+theorem lp_run : IsPiyavskiiRun lpF 1 0 1 lpX where
+  mem_Icc := lpX_mem
+  isMinOn k := isMinOn_iff.2 fun u hu ↦ by
+    rcases (show k = 0 ∨ k = 1 ∨ 2 ≤ k by omega) with rfl | rfl | hk
+    · refine le_trans ?_ (lp_sawtooth_zero_ge hu)
+      rw [sawtooth_zero]; norm_num [lpF, lpX]
+    · refine le_trans ?_ ((lp_sawtooth_zero_ge hu).trans (sawtooth_mono zero_le_one))
+      rw [sawtooth_succ, sawtooth_zero]; norm_num [lpF, lpX]
+    · have hx : lpX (k + 1) = 1 / 3 := by
+        simp [lpX, show k ≠ 0 by omega, show k ≠ 1 by omega]
+      refine le_trans ?_ ((lp_sawtooth_two_nonneg hu).trans (sawtooth_mono hk))
+      rw [hx]
+      refine (sawtooth_le lpF_lipschitzWith.lipschitzOnWith le_rfl (fun j _ ↦ lpX_mem j)
+        ⟨by norm_num, by norm_num⟩).trans ?_
+      simp [lpF]
+
+theorem lp_isMinOn : IsMinOn lpF (Icc 0 1) (1 / 3) :=
+  isMinOn_iff.2 fun u _ ↦ by simp [lpF]
+
+/-- The tooth formula on concrete data: the tooth on `[0, 1/2]` has its downward peak at the
+minimizer `1/3` of `lpF`, with value `0`. -/
+example : toothPoint lpF 1 0 (1 / 2) = 1 / 3 ∧ toothValue lpF 1 0 (1 / 2) = 0 := by
+  norm_num [toothPoint, toothValue, lpF, abs_of_pos, abs_of_neg]
+
+/-- **[HT, (15), (16)]** for the run `lp_run` at `k = 2`. -/
+example := exists_eq_toothPoint_of_isMinOn (f := lpF) (x := lpX) (k := 2) one_pos
+  lpF_lipschitzWith.lipschitzOnWith le_rfl (fun j _ ↦ lpX_mem j) ⟨1, by norm_num [lpX]⟩
+  ⟨0, by norm_num [lpX]⟩ (lp_run.isMinOn 2)
+
+/-- **[HT, Proposition XI.2]** along `lp_run`. -/
+example : Tendsto (fun k ↦ sawtooth lpF 1 lpX k (lpX (k + 1))) atTop (nhds 0) ∧
+    Tendsto (BranchAndBound.incumbent lpF lpX) atTop (nhds 0) := by
+  have h := lp_run.tendsto_bound lpF_lipschitzWith.lipschitzOnWith le_rfl
+    ⟨by norm_num, by norm_num⟩ lp_isMinOn
+  have h' := lp_run.tendsto_incumbent lpF_lipschitzWith.lipschitzOnWith le_rfl
+    ⟨by norm_num, by norm_num⟩ lp_isMinOn
+  simp only [lpF, sub_self, abs_zero] at h h'
+  exact ⟨h, h'⟩
+
+/-- The cluster point `1/3` of `lp_run` is a minimizer. -/
+example := lp_run.isMinOn_of_mapClusterPt lpF_lipschitzWith.lipschitzOnWith le_rfl
+  (z := 1 / 3) (Tendsto.mapClusterPt (tendsto_atTop_of_eventually_const (i₀ := 3) fun n hn ↦ by
+    have h1 : n ≠ 0 := by omega
+    have h2 : n ≠ 1 := by omega
+    have h3 : n ≠ 2 := by omega
+    simp [lpX, h1, h2, h3]))
+
+/-- The iteration bound with `ε = 1/10`. -/
+example := lp_run.exists_incumbent_sub_bound_le zero_le_one (ε := 1 / 10) (by norm_num)
+
+/-- **Every minimizer is a cluster point** for `L = 2 > 1 = K`, along a run from the midpoint. -/
+example : ∃ x : ℕ → ℝ, IsPiyavskiiRun lpF 2 0 1 x ∧ MapClusterPt (1 / 3 : ℝ) atTop x := by
+  obtain ⟨x, -, hx⟩ := exists_isPiyavskiiRun lpF 2 (a := 0) (b := 1) (x₀ := 1 / 2)
+    ⟨by norm_num, by norm_num⟩
+  exact ⟨x, hx, hx.mapClusterPt_of_isMinOn lpF_lipschitzWith.lipschitzOnWith (by norm_num)
+    ⟨by norm_num, by norm_num⟩ lp_isMinOn⟩
+
+open scoped NNReal in
+/-- **[HT, Proposition XI.1], corrected,** along `lp_run` at `k = 2`, after `0` and `1`. -/
+example (t y : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :=
+  (show IsPiyavskiiRun lpF ((1 : ℝ≥0) : ℝ) 0 1 lpX by simpa using lp_run).exists_error_le
+    (k := 2) (by norm_num) lpF_lipschitzWith.lipschitzOnWith ⟨1, by norm_num [lpX]⟩
+    ⟨2, by norm_num [lpX]⟩ ⟨lpF_lipschitzWith.lipschitzOnWith, fun _ _ ↦ rfl⟩ ht y
+
+/-- **[HT, Theorem XI.1]** for the method that answers with the centre, after three queries. -/
+example := ZeroOrder.exists_lipschitzWith_lt_output (ι := Fin 1) ZeroOrder.centerMethod one_pos 3
+
+end LipschitzOptimization
 
 end NonVacuity

@@ -139,6 +139,17 @@ numbers refer to the editions in `docs/references.bib`.
   Rockafellar ([R, Section 32], pp. 345–346) shows by an example that the statement fails without it, even for upper
   semicontinuous `f`; the entry concerns only HT's literal statement.
   Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
+- **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: among all choices of the
+  next evaluation point, the minimizer of the saw-tooth cover minimizes the worst-case error (17), (18) over the
+  `L`-Lipschitz functions with the known values): false at the third point of Algorithm XI.3. For `f t = |t - 1/2|`
+  on `[0, 1]`, `L = 1`, `x¹ = 1/2`, `x² = 0`, the cover has the unique minimizer `1`, where the worst-case error is
+  `1/4`, while evaluating at `7/8` leaves at most `3/16`. The proof (pp. 615–616) assumes evaluated points on both
+  sides of the minimizer and asserts its final step without argument. With evaluated points on both sides the
+  statement holds, along every run from the fourth point on (once `a` and `b` are evaluated). The literature was not
+  searched for this entry.
+  Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
+  [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
+  [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
   `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
   `F₀ = Q ∩ int F` under the Slater condition): the proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which
@@ -368,6 +379,14 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`zero_notMem_strongRelativeInterior_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_ker),
   [`finrank_quotient_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.finrank_quotient_ker),
   [`zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient).
+- **Horst–Tuy, Theorem XI.1** (no method with a fixed number of evaluations finds a global minimizer of every
+  `L`-Lipschitz function on an interval): the proof (p. 605) states the condition `f (x*) > f (xʲ) - L (xʲ - x*)`,
+  with `xʲ - x*` for `x* - xʲ` (a misprint); the contradiction needs a suitable modification of `f` (it fails if `f`
+  has slope `L` on both sides of `x*`), and the theorem needs `L > 0`. The statement follows from the exact lower
+  bound of `GlobalComplexity.lean`, here for `[0, 1]ⁿ`. Horst–Tuy also do not show that Algorithm XI.3 stops; it
+  does, after at most `⌊L (b - a) / ε⌋₊` iterations, for every `f`.
+  Lean: [`ZeroOrder.exists_lipschitzWith_lt_output`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output),
+  [`IsPiyavskiiRun.exists_incumbent_sub_bound_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_incumbent_sub_bound_le).
 
 ## Weaker hypotheses than in the source
 

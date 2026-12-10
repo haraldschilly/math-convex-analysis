@@ -220,10 +220,11 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   bisection of [HT, Section IV.3.2][HT], and the maximum with the bound of the parent of
   [HT, Section IV.4.5][HT]. It is not literally an algorithm of [HT, Chapter XI][HT], whose box
   method, Algorithm XI.4, uses another bound; [HT, Remark XI.1 (i)][HT] extends its convergence,
-  [HT, Proposition XI.3][HT], to other bounds such as this one. The methods of Piyavskii and
-  Shubert ([HT, Section XI.1][HT]), which minimize the saw-tooth lower envelope
-  `max_j (f (x j) - K |t - x j|)` of a function of one variable, are related but not formalized
-  here.
+  [HT, Proposition XI.3][HT], to other bounds such as this one. The method of Piyavskii and
+  Shubert ([HT, Section XI.1][HT]), which minimizes the saw-tooth lower envelope
+  `max_j (f (x j) - K |t - x j|)` of a function of one variable, is formalized in
+  `LipschitzOptimization.lean`, with direct proofs instead of its branch and bound
+  interpretation ([HT, Section XI.2.1][HT]); the implementation notes there say why.
 * Interval Newton. The exclusion test
   `ConvexAnalysis.not_isLocalMin_of_intervalNewton_inter_eq_empty` shows that a box contains no
   local minimizer of the objective; it does not show that no point of the box beats the
@@ -246,7 +247,7 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 * [H. Ratschek, J. Rokne, *New Computer Methods for Global Optimization*][RatschekRokne1988], Ellis
   Horwood, 1988.
 
-Related work, not formalized here:
+Related work, formalized in `LipschitzOptimization.lean`:
 
 * [S. A. Piyavskii, *An algorithm for finding the absolute extremum of a function*][Piyavskii1972],
   USSR Comput. Math. Math. Phys. 12 (1972), 57–67.
