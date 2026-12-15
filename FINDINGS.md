@@ -38,6 +38,7 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
   A note is planned.
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Bauschke–Combettes, Proposition 6.19 (iv)** (`D = L(C)` and `span D` closed imply `0 ∈ sri (D − L(C))`): the
   proof uses `span (D − D) = span D`, which fails unless `0` lies in the affine hull of `D`. For a discontinuous linear
   functional `φ` (one exists on every infinite-dimensional normed space), the hyperplane `D = {φ = 1}` is convex and
@@ -51,6 +52,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`exists_not_continuous_of_not_finiteDimensional`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.exists_not_continuous_of_not_finiteDimensional),
   [`Convex.zero_mem_strongRelativeInterior_sub_self_iff`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.Convex.zero_mem_strongRelativeInterior_sub_self_iff),
   [`zero_mem_strongRelativeInterior_image_sub_image`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_image_sub_image).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 3.6**, at `c₁ = 1/2`: the unit step need not eventually satisfy the sufficient decrease
   condition. For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`,
   `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the
@@ -61,6 +63,7 @@ numbers refer to the editions in `docs/references.bib`.
   list, and we found no published counterexample at `c₁ = 1/2`.
   Lean: [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
   [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 6.1** (SR1 on a strongly convex quadratic terminates in at most `n` steps, provided
   `(s k - H k y k)ᵀ y k ≠ 0` for all `k`): the hypothesis is vacuous, both literally and for the iterations
   performed. At the first `k ≤ n` at which `s k` lies in the span of the earlier steps the hereditary property
@@ -81,6 +84,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`sr1_quadratic_termination_of_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination_of_inner_ne_zero),
   [`sr1_iterate_succ_eq_and_inner_eq`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_iterate_succ_eq_and_inner_eq),
   [`sr1_quadratic_termination`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 6.6** (superlinear convergence of BFGS): the last line of the proof needs unit steps,
   "the unit step length `α_k = 1` will satisfy the Wolfe conditions near the solution", but the theorem is stated
   for the iterates of Algorithm 6.1, whose line search returns any Wolfe step with `0 < c₁ < c₂ < 1`. For
@@ -103,6 +107,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_forall_bfgs_isLittleO_sub_of_quartic`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_quartic),
   [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
   [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
   conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
   function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW use the phrase before
@@ -116,6 +121,7 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
   [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
   [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, the remark after Theorem 18.2** (the `ℓ₁` merit function along the SQP step), a parenthetical
   remark that is imprecise. After (18.32), `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k`
   "can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". Read literally,
@@ -132,6 +138,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`sqp_reflHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_reflHessian),
   [`exists_inner_sub_mul_sum_abs_neg`](ConvexAnalysis/SQP.lean#ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg),
   [`inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`](ConvexAnalysis/SQP.lean#ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
   concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
@@ -139,6 +146,7 @@ numbers refer to the editions in `docs/references.bib`.
   Rockafellar ([R, Section 32], pp. 345–346) shows by an example that the statement fails without it, even for upper
   semicontinuous `f`; the entry concerns only HT's literal statement.
   Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
   `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
   `F₀ = Q ∩ int F` under the Slater condition): the proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which
@@ -157,6 +165,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`tendsto_iInf_add_div_of_subset_closure`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure),
   [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier),
   [`inter_subset_closure_inter_interior`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.inter_subset_closure_inter_interior).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Neumaier, Lemma 4.5.6 (ii)** (the Schur complement `Σ(A) = A' - a' α⁻¹ aᵀ` in interval Gauss elimination):
   "if `⟨A⟩ = A̲` then `⟨Σ(A)⟩ = Σ(A̲)`", for every `A ∈ IRⁿˣⁿ` with `n > 1`. The proof says that the argument for (i)
   "holds with equality". Off the diagonal it does, but the diagonal entries `⟨Σ(A)⟩ᵢᵢ = mig Σ(A)ᵢᵢ` are never
@@ -170,6 +179,7 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`comparison_schur_ne_fin_two`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two),
   [`comparison_schur_eq_iff`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_eq_iff),
   [`IsHMatrix.comparison_schur_eq`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 
 ## Gaps and slips in proofs
 
@@ -181,6 +191,7 @@ numbers refer to the editions in `docs/references.bib`.
 - **Beck, Theorem 8.31**: at `k = 0` the weights of (b) are `0/0`, and the proof of (a) divides by `0`; the statement
   of (a) still holds there.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
   minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
   and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
@@ -249,6 +260,7 @@ numbers refer to the editions in `docs/references.bib`.
   choice `η = 1 / (8 ‖J (x⋆)‖ β⋆)`, the bracket in (11.22) is at most `3/4` for `η k ≤ η`, not `1/2` as NW say;
   Q-linear convergence still follows. A slip only, corrected in the official errata of the 2nd edition (entry 44).
   Lean: [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Theorem 11.5** (local superlinear convergence of Broyden's method) is stated without proof under
   "the assumptions of Theorem 11.2", which do not say whether the Lipschitz part of Theorem 11.2 is meant; NW refer
   to Dennis–Schnabel (Chapter 8) and to Kelley's book, whose proofs assume a Lipschitz Jacobian. The library proves
@@ -301,6 +313,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`IsOptimalMethodRun.sub_le_mul_exp_div`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log_add`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, Example 13.1** (a run of the simplex method): errors in the worked numbers. The pivots and the
   points are right, and for the stated objective `-4 x₁ - 2 x₂` the example is a valid run of Bland's rule, ending at
   `(11/3, 4/3, 0, 0)` with value `-52/3`. The printed multipliers, reduced costs and objective values are those of the
@@ -342,6 +355,7 @@ numbers refer to the editions in `docs/references.bib`.
   outer iterates.
   Lean: [`exists_basicIP_mapClusterPt_notMem_feasibleSet`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_basicIP_mapClusterPt_notMem_feasibleSet),
   [`basicIP_exists_isKKTPoint`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.basicIP_exists_isKKTPoint).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Neumaier, Proposition 3.1.11**, (31) there: for an interval matrix `A`, `⟨A⟩ ≥ ⟨Ǎ⟩ - rad A` "with equality
   iff `0 ∉ A_ii`" for all `i`. Read literally, the "only if" fails: for the `1 × 1` matrix `A = ([0, 2])` both sides
   are `0`. Presumably an `int` was dropped: the proof says "apply the corresponding rules for the scalar case", and
@@ -384,6 +398,7 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
   [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
   [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Theorem XI.1** (no algorithm that uses finitely many evaluations finds a global minimizer of every
   `L`-Lipschitz function on an interval): the proof (p. 605) lowers `f` between the answer `x*` and its left neighbour
   `xʲ` under the condition `f (x*) > f (xʲ) - L (xʲ - x*)`, which can never hold for `xʲ < x*`; `x* - xʲ` is meant
@@ -392,6 +407,7 @@ numbers refer to the editions in `docs/references.bib`.
   rule from the values seen, on `[0, 1]ⁿ`.
   Lean: [`ZeroOrder.exists_lipschitzWith_lt_output`](ConvexAnalysis/GlobalComplexity.lean#ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output),
   [`ZeroOrder.exists_lipschitzWith_lt_output_find`](ConvexAnalysis/GlobalComplexity.lean#ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Section X.4.3** (spatial branch and bound for jointly constrained bilinear problems): the
   cross-references are shifted, with no effect on the mathematics. Algorithm X.6 cites "Proposition X.19 (i) and
   Proposition X.20" for the envelopes (meaning Propositions X.16 (i) and X.17); Proposition X.18 speaks of
