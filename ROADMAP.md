@@ -3695,8 +3695,53 @@ Global optimization:
   the stopping-rule version; `L > 0` dropped as a finding (HT's definition (1) has it); termination credited to
   Proposition XI.2, only the bound is new; redundant hypotheses dropped (`hf` in the one-step results, `0 ≤ L` in the
   iteration bound); `lipschitzOnWith_comp_neg_Icc` renamed; `Sukharev1992` added to the bibliography.
-- [ ] D. bilinear problems and McCormick relaxations: the McCormick envelope is the convex and concave envelope of
-  `x y` on a box (Al-Khayyal–Falk), its gap bound, and convergence of spatial branch and bound with it.
+- [x] D. bilinear problems and McCormick relaxations: the McCormick envelope is the convex and concave envelope of
+  `x y` on a box (Al-Khayyal–Falk), its gap bound, and convergence of spatial branch and bound with it. Done in
+  `McCormick.lean`, with the library's real-valued `convexEnvelope` (the concave envelope written as
+  `-convexEnvelope D (-f)`, as the library has no concave envelope). The estimators `mcCormickLower l₁ u₁ l₂ u₂ x y`
+  and `mcCormickUpper` (bounds, convexity and concavity for linear functionals, the reflection `y ↦ -y` between
+  them); **the envelopes** of `x y` on `Icc l₁ u₁ ×ˢ Icc l₂ u₂ ⊆ ℝ × ℝ`, `convexEnvelope_fst_mul_snd` and
+  `convexEnvelope_neg_fst_mul_snd` ([HT, Proposition X.17]), and of `x i * x j`, `i ≠ j`, on a box in `ι → ℝ`
+  (`convexEnvelope_apply_mul_apply`, `convexEnvelope_neg_apply_mul_apply`), all from one private lemma (every point
+  is a convex combination of the corners of one of the two triangles of the diagonal from `(l₁, u₂)` to `(u₁, l₂)`,
+  for points `p + (c₁ - x) • e₁ + (c₂ - y) • e₂` of any convex set; degenerate rectangles allowed); **the gap** `≤ (u₁
+  - l₁) (u₂ - l₂) / 4` for both envelopes, attained at the center (`mul_sub_convexEnvelope_le`,
+  `isMaxOn_mul_sub_convexEnvelope`, `mul_sub_convexEnvelope_center`, `neg_convexEnvelope_neg_sub_mul_le`,
+  `neg_convexEnvelope_neg_sub_mul_center`). **Factorable relaxation**: `mcCormickTerm a …` (`a` times the under- or
+  overestimator by the sign of `a`) and `mcCormickRelaxation g A l u` for `g x + ∑ i, ∑ j, A i j * (x i * x j)` (any
+  square matrix, diagonal terms allowed): convex on the box for convex `g`, a minorant, gap `≤ ∑ |A i j| (u i - l i)
+  (u j - l j) / 4` (`sub_mcCormickRelaxation_le`), below the convex envelope, which has the same gap
+  (`sub_convexEnvelope_le_of_bilinear`); `exists_mcCormickRelaxation_lt_convexEnvelope`: the relaxation depends on
+  the representation and is not the envelope of the sum (`x₀ x₁ - x₁ x₀ = 0` has relaxation `-1/2` at the center
+  of the unit square). **Spatial branch and bound**: `mcCormickBound D g A a b p`, the infimum over the feasible part
+  of the box of node `p` of its relaxation, on the longest-edge bisection tree of `BranchAndBound.lean`; valid and
+  consistent for `g` continuous on the box (`isLowerBound_mcCormickBound`, `isConsistent_mcCormickBound`, gap `≤ (∑
+  |A i j|) / 4 · diam²`), so `exists_isMinOn_and_tendsto_mcCormick`, `isMinOn_of_mapClusterPt_mcCormick` and
+  `exists_incumbent_sub_bound_le_mcCormick` follow from `IsRun.exists_isMinOn_and_tendsto` etc. for every closed
+  `D` in the box, and `isRun_mcCormick` gives runs (best-first, pruned). This is [HT, Proposition X.18] (problem
+  (SBC), `f (x) + x y + g (y)` with `f`, `g` convex on an open set containing the box and a closed convex `K`) under
+  weaker hypotheses (`FINDINGS.md`): only continuity of `g`, any closed feasible subset, any products. Added to
+  `BranchAndBound.lean` for this and for item E: `IsLowerBound.isConsistent_of_uniformContinuousOn` (bounds within
+  `ω (diam)` of the infimum of a uniformly continuous `f` on the node are consistent; the infimum enters through its
+  lower bounds, so it need not be attained) and `IsSubdivision.mono`. **Bilinear programs**:
+  `exists_isMinOn_convexHull_prod` (`c x + B x y + d y`, `B` bilinear, over `conv s × conv t`, `s`, `t` finite, is
+  minimized at a point of `s × t`; [HT, Proposition IX.1] for bounded polyhedra, by the minimum principle in each
+  variable). Witnesses in `verify/NonVacuity.lean`: the envelopes of `x y` on `[0, 1]²` at `(3/4, 1/2)` (values `1/4`
+  and `1/2`) and in `Fin 2 → ℝ`, the gap `1/4` at the center, `min x y` over `[-1, 1]²`, and the run for `x₀ + x₀
+  x₁` on `[-1, 1]²` (centers evaluated) in the three convergence theorems. Left out: the scaling `convexEnvelope (a
+  x y) = a · …` (stated in the docstring of `mcCormickTerm`, not formalized), the equality of the relaxation with
+  the envelope of the sum for disjoint pairs ([HT, Proposition X.16]; it would follow from Falk's
+  `convexEnvelope_pi_sum` after a change of coordinates), McCormick's general factorable composition rules
+  (products of functions with bounds, other univariate envelopes), the Al-Khayyal–Falk splitting rule through the
+  iteration point and the choice of the iteration point as the minimizer of the relaxation, the cutting plane and
+  polyhedral annexation methods of [HT, Section IX.1], unbounded polyhedra in Proposition IX.1, and Proposition
+  X.15 (biconcave minima on the boundary). McCormick (1976) and Al-Khayyal–Falk (1983) are paywalled; they are cited
+  for the results without theorem numbers, and the numbers cited are [HT]'s, checked on the page images (Section
+  X.4.3, pp. 592–600; Section IX.1.1, p. 449). The cross-references inside [HT, Section X.4.3] are shifted (Algorithm
+  X.6 cites Propositions X.19 (i), X.20 for X.16 (i), X.17; Proposition X.18 speaks of Algorithm X.5 and problem (91)
+  and calls itself Proposition X.21), recorded in the module docstring and `FINDINGS.md`. Mathlib (master `07be4be`,
+  searched 2026-12-15 for McCormick, bilinear program, convex envelope, convex underestimator, bilinear relaxation)
+  has nothing and no open PR; optlib and ReasBook (default branches) have nothing. Nothing adapted.
 - [ ] E. αBB underestimators (Androulakis–Maranas–Floudas): validity for `α` above the negative part of the
   Hessian's spectrum on a box, the maximal gap `α ∑ (uᵢ - lᵢ)² / 4`, consistency for branch and bound.
 - [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
@@ -3708,7 +3753,8 @@ Global optimization:
 - [ ] H. conical and rectangular partition methods ([HT, Chapter VII]): conical bisection, normal and exhaustive
   subdivision, convergence through `BranchAndBound.lean`.
 - [ ] I. decomposition and special problem classes ([HT, Chapters VIII, IX]), as far as the brief finds theorems
-  of reasonable size.
+  of reasonable size. (Proposition IX.1, the vertex property of bilinear programs over polytopes, is done in item
+  D.)
 
 Newton-type methods, large-scale and complexity:
 - [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region ([NW,

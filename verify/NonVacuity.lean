@@ -296,7 +296,11 @@ iterates `2⁻ᵏ`), `LineSearchRates` (`quadratic_steepestDescent_rate` for `Q 
 a run with `L = 2` from `exists_isPiyavskiiRun` in `IsPiyavskiiRun.mapClusterPt_of_isMinOn`;
 the counterexamples
 `exists_isPiyavskiiRun_not_mapClusterPt` and `not_oneStepOptimal_third_point` are concrete),
-`MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `Minty`
+`MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `McCormick` (the convex and concave
+envelopes of `x y` on the unit square at `(3/4, 1/2)` and in `Fin 2 → ℝ`, the maximal gap `1/4` at
+the center, the vertex property of `min x y` over `[-1, 1]²`, and `isRun_mcCormick`,
+`exists_isMinOn_and_tendsto_mcCormick`, `isMinOn_of_mapClusterPt_mcCormick`,
+`exists_incumbent_sub_bound_le_mcCormick` for `x₀ + x₀ x₁` on `[-1, 1]²`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
 `MoreauEnvelope` (`ConvexFun.lipschitzWith_gradient_moreauEnvelope`), `Nash`
@@ -12311,5 +12315,106 @@ example (t y : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :=
     ⟨2, by norm_num [lpX]⟩ ⟨lpF_lipschitzWith.lipschitzOnWith, fun _ _ ↦ rfl⟩ ht y
 
 end LipschitzOptimization
+
+/-! ### `McCormick` -/
+
+section McCormick
+
+open Topology BranchAndBound Box
+
+/-- The convex envelope of `x y` on the unit square at `(3/4, 1/2)` is `1/4`, the McCormick
+underestimator ([HT, Proposition X.17][HT]). -/
+example :
+    convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun w : ℝ × ℝ ↦ w.1 * w.2) (3 / 4, 1 / 2) = 1 / 4 := by
+  rw [convexEnvelope_fst_mul_snd ⟨⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩⟩]
+  norm_num [mcCormickLower]
+
+/-- The concave envelope of `x y` on the unit square at `(3/4, 1/2)` is `1/2`, the McCormick
+overestimator. -/
+example :
+    -convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun w : ℝ × ℝ ↦ -(w.1 * w.2)) (3 / 4, 1 / 2) = 1 / 2 := by
+  rw [convexEnvelope_neg_fst_mul_snd ⟨⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩⟩]
+  norm_num [mcCormickUpper]
+
+/-- The maximal gap `1/4` of the convex envelope of `x y` on the unit square, attained at the
+center `(1/2, 1/2)`, where the envelope is `0`. -/
+example : convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun w : ℝ × ℝ ↦ w.1 * w.2) (1 / 2, 1 / 2) = 0 ∧
+    IsMaxOn (fun w ↦ w.1 * w.2 - convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun v ↦ v.1 * v.2) w)
+      (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) (1 / 2, 1 / 2) := by
+  have h := mul_sub_convexEnvelope_center (l₁ := 0) (u₁ := 1) (l₂ := 0) (u₂ := 1) zero_le_one
+    zero_le_one
+  have hm := isMaxOn_mul_sub_convexEnvelope (l₁ := 0) (u₁ := 1) (l₂ := 0) (u₂ := 1) zero_le_one
+    zero_le_one
+  constructor
+  · norm_num at h ⊢
+    linarith
+  · norm_num at hm ⊢
+    exact hm
+
+/-- The convex envelope of `x₀ x₁` on the unit square in `Fin 2 → ℝ`. -/
+example : convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ y 0 * y 1) ![3 / 4, 1 / 2] = 1 / 4 := by
+  rw [convexEnvelope_apply_mul_apply (by decide)
+    ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
+  norm_num [mcCormickLower]
+
+/-- The bilinear program `min x y` over `[-1, 1]²` attains its minimum at a pair of vertices
+([HT, Proposition IX.1][HT]). -/
+example : ∃ v ∈ ({-1, 1} : Set ℝ), ∃ w ∈ ({-1, 1} : Set ℝ),
+    IsMinOn (fun z : ℝ × ℝ ↦ (0 : ℝ →ₗ[ℝ] ℝ) z.1 + LinearMap.mul ℝ ℝ z.1 z.2 +
+      (0 : ℝ →ₗ[ℝ] ℝ) z.2) (convexHull ℝ {-1, 1} ×ˢ convexHull ℝ {-1, 1}) (v, w) :=
+  exists_isMinOn_convexHull_prod _ _ _ (toFinite _) (toFinite _) ⟨1, Or.inr rfl⟩ ⟨1, Or.inr rfl⟩
+
+/-- The box `[-1, 1]²` in `Fin 2 → ℝ` is nonempty. -/
+theorem mc_hab : (fun _ : Fin 2 ↦ (-1 : ℝ)) ≤ fun _ ↦ 1 := fun _ ↦ by norm_num
+
+/-- The centers of the boxes of the bisection tree of `[-1, 1]²`. -/
+noncomputable def mcPt (p : List Bool) : Fin 2 → ℝ :=
+  midpoint ℝ (bisectionTree (fun _ ↦ -1) (fun _ ↦ 1) p).1
+    (bisectionTree (fun _ ↦ -1) (fun _ ↦ 1) p).2
+
+/-- The centers lie in their boxes. -/
+theorem mcPt_mem (p : List Bool) :
+    mcPt p ∈ bisectionSet (fun _ ↦ -1) (fun _ ↦ 1) p ∩ Icc (fun _ ↦ -1) fun _ ↦ 1 :=
+  ⟨midpoint_mem_Icc (bisectionTree_fst_le_snd mc_hab p),
+    bisectionSet_subset mc_hab p (midpoint_mem_Icc (bisectionTree_fst_le_snd mc_hab p))⟩
+
+/-- **Spatial branch and bound with McCormick bounds** for the nonconvex objective
+`x₀ + x₀ x₁` on `[-1, 1]²` (`g x = x₀`, `A = [[0, 1], [0, 0]]`), evaluating at the centers of the
+selected boxes: the McCormick bounds and the incumbent values converge to the minimum. -/
+example := exists_isMinOn_and_tendsto_mcCormick
+  (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
+    ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
+    fun p _ ↦ mcPt_mem p)
+  mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn
+
+/-- The boxes selected by the McCormick run. -/
+noncomputable def mcSel (k : ℕ) : List Bool :=
+  bestFirstPrunedNode (Icc (fun _ ↦ -1) fun _ ↦ 1)
+    (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j, (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j *
+      (y i * y j))
+    (bisectionSet (fun _ ↦ -1) fun _ ↦ 1)
+    (mcCormickBound (Icc (fun _ ↦ -1) fun _ ↦ 1) (fun y ↦ y 0) !![0, 1; 0, 0] (fun _ ↦ -1)
+      fun _ ↦ 1) mcPt k
+
+/-- Every cluster point of the centers evaluated by the McCormick run is a global minimizer. -/
+example {z : Fin 2 → ℝ} (hz : MapClusterPt z atTop fun k ↦ mcPt (mcSel k)) :=
+  isMinOn_of_mapClusterPt_mcCormick
+    (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
+      ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
+      fun p _ ↦ mcPt_mem p)
+    mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn hz
+
+/-- The stopping test of the McCormick run with `ε = 1/10` holds after finitely many steps. -/
+example := exists_incumbent_sub_bound_le_mcCormick
+  (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
+    ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
+    fun p _ ↦ mcPt_mem p)
+  mc_hab subset_rfl (continuous_apply 0).continuousOn (ε := 1 / 10) (by norm_num)
+
+/-- The McCormick relaxation of `x₀ x₁ - x₁ x₀ = 0` is `-1/2` at the center of the unit square,
+below the convex envelope `0`. -/
+example := exists_mcCormickRelaxation_lt_convexEnvelope
+
+end McCormick
 
 end NonVacuity

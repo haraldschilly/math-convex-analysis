@@ -209,7 +209,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsFixedPt (layer W (U x + b) R) (z x)`, not a definition, with a firmly nonexpansive activation `R`.
 - Global optimization follows [HT]: objectives are real valued, with Mathlib's `ConvexOn ℝ D` and `ConcaveOn ℝ D`,
   and the convex envelope `convexEnvelope D f` is the supremum in `ℝ` of the convex minorants on `D` (for convex `D`
-  and `f` with a convex minorant, Rockafellar's `conv (f + ι_D)` on `D`), the form the lower bounds need. Branch and bound runs on subdivision trees
+  and `f` with a convex minorant, Rockafellar's `conv (f + ι_D)` on `D`), the form the lower bounds need; concave
+  envelopes are written `-convexEnvelope D (fun z ↦ -f z)`, and products enter as `∑ i, ∑ j, A i j * (x i * x j)`
+  with `A : Matrix ι ι ℝ`. Branch and bound runs on subdivision trees
   `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families `V : Fin (n + 1) → E`, both bisected
   along a longest edge. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex on
   `C`); the d.c. results that need conjugates or `ε`-subdifferentials (Toland–Singer duality, Hiriart-Urruty's

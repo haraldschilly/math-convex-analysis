@@ -401,6 +401,14 @@ numbers refer to the editions in `docs/references.bib`.
 - **Convex envelope bounds in simplicial branch and bound** (Horst–Tuy, Proposition IV.3 (40)) need only continuity
   of `f` on the initial simplex, no concavity, and the feasible set may be any closed subset.
   Lean: [`exists_isMinOn_and_tendsto_envelopeBound`](ConvexAnalysis/SimplicialBranchAndBound.lean#ConvexAnalysis.Simplicial.exists_isMinOn_and_tendsto_envelopeBound).
+- **Spatial branch and bound with McCormick bounds** (Horst–Tuy, Proposition X.18, for `f (x) + x y + g (y)` with
+  `f`, `g` convex on an open set containing the box and a closed convex constraint set): convergence needs only
+  continuity of the non-bilinear part on the box; the feasible set may be any closed subset of the box, and the
+  products any `∑ A i j x i x j`, as the McCormick gap is at most `∑ |A i j| (u i - l i) (u j - l j) / 4`.
+  (In Horst–Tuy's Section X.4.3 the cross-references are shifted: Algorithm X.6 cites "Propositions X.19 (i), X.20"
+  for X.16 (i), X.17, and Proposition X.18 speaks of "Algorithm X.5" and calls itself "Proposition X.21".)
+  Lean: [`exists_isMinOn_and_tendsto_mcCormick`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_mcCormick),
+  [`sub_mcCormickRelaxation_le`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.sub_mcCormickRelaxation_le).
 - **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
   continuity; linearization cuts need neither compactness nor continuity of the constraint function.
   Lean: [`IsOuterApproxSeq.isMinOn_of_mapClusterPt`](ConvexAnalysis/OuterApproximation.lean#ConvexAnalysis.IsOuterApproxSeq.isMinOn_of_mapClusterPt).

@@ -123,6 +123,10 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 * `ConvexAnalysis.BranchAndBound.isLowerBound_and_isConsistent_of_mem_Icc`: **interval branch and
   bound**. The lower endpoints of an inclusion function whose width on bounded nodes tends to `0`
   with the diameter are consistent lower bounds.
+* `ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent_of_uniformContinuousOn`: **relaxation
+  bounds**. For `f` uniformly continuous on `D`, lower bounds within `ω (diam)` of the infimum of
+  `f` on each node, `ω t → 0`, are consistent; this covers the optimal values of relaxations whose
+  gap vanishes with the diameter, such as the McCormick bounds of `ConvexAnalysis.McCormick`.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
@@ -682,6 +686,14 @@ theorem IsSubdivision.subset_append {D : Set X} {S : List ι → Set X} (hS : Is
   | nil => exact subset_rfl
   | cons i t ih => exact (hS.subset_parent _ i).trans ih
 
+/-- A subdivision tree of `D` is a subdivision tree of every subset of `D`, for example of `D`
+intersected with a feasible set. -/
+theorem IsSubdivision.mono {D D' : Set X} {S : List ι → Set X} (hS : IsSubdivision D S)
+    (h : D' ⊆ D) : IsSubdivision D' S where
+  subset_root := h.trans hS.subset_root
+  subset_parent := hS.subset_parent
+  inter_subset_iUnion p := (inter_subset_inter_right _ h).trans (hS.inter_subset_iUnion p)
+
 /-- Every cluster point of points `y k ∈ D` whose values tend to the infimum `m` of `f` on the
 closed set `D` minimizes the lower semicontinuous `f` on `D`. -/
 private theorem isMinOn_of_mapClusterPt_of_tendsto [TopologicalSpace X] {D : Set X} {f : X → ℝ}
@@ -854,6 +866,41 @@ theorem IsConsistent.of_le {D : Set X} {f : X → ℝ} {S : List ι → Set X} {
   intro p y hy hd
   exact squeeze_zero (fun n ↦ sub_nonneg.2 (hβ' _ _ (hy n)))
     (fun n ↦ sub_le_sub_left (hle _ ⟨_, hy n⟩) _) (hc p y hy hd)
+
+/-- **Bounds near the infimum are consistent**: for `f` uniformly continuous on `D`, lower bounds
+`β p` that are at least the infimum of `f` on the feasible part of the node minus
+`ω (diam (S p))`, with `ω t → 0` as `t → 0`, are consistent. The infimum enters through its lower
+bounds `c`, so that it need not be attained. This covers the optimal value of a relaxation whose
+gap to `f` on a node is at most `ω` of its diameter, such as the McCormick relaxation of
+`ConvexAnalysis.BranchAndBound.mcCormickBound`; for `ω = 0` it covers every bound between the
+infimum and `f`. Nothing is asked of unbounded nodes or of nodes without a feasible point. -/
+theorem IsLowerBound.isConsistent_of_uniformContinuousOn {D : Set X} {f : X → ℝ}
+    {S : List ι → Set X} {β : List ι → ℝ} (hβ : IsLowerBound D f S β)
+    (hf : UniformContinuousOn f D) {ω : ℝ → ℝ} (hω : Tendsto ω (𝓝 0) (𝓝 0))
+    (h : ∀ p, Bornology.IsBounded (S p) → (S p ∩ D).Nonempty →
+      ∀ c : ℝ, (∀ y ∈ S p ∩ D, c ≤ f y) → c - ω (diam (S p)) ≤ β p) :
+    IsConsistent D f S β := by
+  intro q y hy hd
+  rw [Metric.uniformContinuousOn_iff] at hf
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun n ↦
+    ha.trans_le (sub_nonneg.2 (hβ _ _ (hy n))), fun ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hδε⟩ := hf (ε / 2) (half_pos hε)
+  have hb : ∀ᶠ n in atTop, Bornology.IsBounded (S (q n)) :=
+    (hd.eventually (gt_mem_nhds ENNReal.zero_lt_top)).mono fun _ hn ↦
+      isBounded_iff_ediam_ne_top.2 hn.ne
+  have hωε : ∀ᶠ n in atTop, ω (diam (S (q n))) < ε / 2 :=
+    (hω.comp (tendsto_diam_of_tendsto_ediam hd)).eventually (gt_mem_nhds (half_pos hε))
+  have hδn : ∀ᶠ n in atTop, ediam (S (q n)) < ENNReal.ofReal δ :=
+    hd.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))
+  filter_upwards [hb, hωε, hδn] with n hbn hωn hδn
+  have hc : ∀ w ∈ S (q n) ∩ D, f (y n) - ε / 2 ≤ f w := by
+    intro w hw
+    have hdist : dist (y n) w < δ :=
+      edist_lt_ofReal.1 ((edist_le_ediam_of_mem (hy n).1 hw.1).trans_lt hδn)
+    have := hδε _ (hy n).2 _ hw.2 hdist
+    rw [Real.dist_eq] at this
+    linarith [(abs_lt.1 this).2]
+  linarith [h _ hbn ⟨_, hy n⟩ _ hc]
 
 /-- **Interval branch and bound**: an inclusion function, which encloses the values of `f` on the
 feasible part of each node in an interval `[lo p, hi p]`, of width at most `ω (diam (S p))` on
