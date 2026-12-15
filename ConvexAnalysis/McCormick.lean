@@ -128,8 +128,8 @@ its minimum at a pair of vertices.
   `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ` and linear terms on any real vector spaces; it is
   [HT, Proposition IX.1][HT] for bounded polyhedra (the vertices of the polytopes are such
   sets). [HT] states it for polyhedra with a finite optimal value, which needs the representation
-  of unbounded polyhedra and is not covered. The proof applies the minimum principle for concave (here affine)
-  functions, `ConcaveOn.exists_le_of_mem_convexHull`, in each variable.
+  of unbounded polyhedra and is not covered. The proof applies the minimum principle for concave
+  (here affine) functions, `ConcaveOn.exists_le_of_mem_convexHull`, in each variable.
 * Mathlib (master, searched 2026-12-15 for "McCormick", "bilinear program", "convex envelope",
   "convex underestimator", "bilinear relaxation") has no McCormick relaxation and no convex
   envelope, and no open pull request covers them. optlib and ReasBook (default branches, code
