@@ -70,6 +70,14 @@
 %   Tenet: docs workflow run for d38c232 (run 47488800162): "OK: 476159 checked in 5329 modules, 0 failed"
 %   The text was revised after the Claude referee review of the draft (still describing d38c232);
 %   Section 4.6 also uses the literature search added to FINDINGS.md after d38c232.
+%   A second referee review, by Gemini (of the text at 435a00f, 18 findings), was acted on in the
+%   commit "Paper v1.3: act on the Gemini review" (15 December 2026); it recounted the statistics
+%   and found one wrong: the unused-argument scan (2a80f3e) dropped instance arguments from four
+%   theorems, not three. Main statements used by NonVacuity, recounted textually at d38c232:
+%   fully qualified names in the `## Main statements` sections of the module docstrings -> 2,684;
+%   of these, names occurring (also as a dotted suffix) in verify/NonVacuity.lean outside
+%   comments -> 433. The same script gives 172 of 1,757 at c749639, where version 1.2 reported
+%   176 of about 1,500 by an unrecorded method.
 %   timeline: commit times with TZ=Europe/Berlin git log; night breaks from gaps > 3 h between commits
 \documentclass[a4paper,11pt,oneside,titlepage=false,abstract=true,parskip=half-,
   headings=small,numbers=noenddot]{scrreprt}
@@ -258,7 +266,7 @@
   \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
     Chapter~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{Version 1.3, 5 December 2026}
+\date{Version 1.3, 15 December 2026}
 
 \begin{document}
 \maketitle
@@ -278,7 +286,8 @@
   interval linear systems with computer-assisted proofs checked by the kernel, and upper and lower
   complexity bounds. Together with Mathlib, it covers what the optlib library proves, in
   Hilbert-space form, with two exceptions. Lean checks every proof, no proof uses an axiom beyond
-  Lean's three standard ones, an external checker, con-leche, re-checks every declaration, and two
+  Lean's three standard ones, an external checker, con-leche, re-checks every declaration of the library, and
+  two
   further checks look for vacuous statements. We explain the design, what Mathlib provided, and where
   the formal statements differ from the sources. Formalizing the sources turned up statements in
   textbooks of Bauschke and Combettes, Nocedal and Wright, Nesterov, Horst and Tuy and Neumaier that
@@ -562,9 +571,10 @@ No properness and no lower semicontinuity are assumed; this is the classical for
 continuity condition~\cite[Chapter~I]{EkelandTemam1976}. The roles of $f$ and $g$ follow~\cite{BC}: the
 condition must be on $g$ in $K$. It cannot be moved to $g \circ A$: for $A = 0$, $f = 0$ and
 $g(t) = -\sqrt{t}$ (with $g = +\infty$ on $t < 0$) on $\R$, $\subd(f + g \circ A)(0) = \{0\}$ but
-$\subd g(0) = \emptyset$. The hypothesis $x_0 \in \dom f$ is also needed, because continuity in $\Rbar$
-holds at points near which $g \equiv +\infty$; the docstrings record counterexamples for each
-hypothesis. For surjective $A$ the chain rule needs no qualification
+$\subd g(0) = \emptyset$. The hypothesis $A x_0 \in \dom g$ is also needed, because continuity in
+$\Rbar$ holds at points near which $g \equiv +\infty$ (a docstring gives a counterexample for the
+chain rule), and so is $x_0 \in \dom f$, which ties the continuity point to $\dom f$.
+For surjective $A$ the chain rule needs no qualification
 (\lean{subdifferential_comp_continuousLinearMap_of_surjective}), by the open mapping theorem.
 
 A convex function that is lower semicontinuous on the interior of its domain in a Banach space is
@@ -689,7 +699,8 @@ $g \circ A$~\cite[Theorem~15.27~(i), Corollary~15.28~(i)]{BC}, the Attouch--Br\'
 $(f + g)^* = f^* \mathbin{\square} g^*$ with an exact infimal convolution~\cite[Theorem~15.3]{BC}, the
 sum and chain rules for subdifferentials~\cite[Theorem~16.47~(i), Corollaries~16.48~(i), 16.50~(i),
 16.53~(i)]{BC} (for example \lean{subdifferential_add_of_zero_mem_strongRelativeInterior}),
-$\operatorname{sri} \dom f \subseteq \dom \subd f$~\cite[Corollary~16.49]{BC}, and in finite dimension
+$\operatorname{sri} \dom f \subseteq \dom \subd f$ for $f > -\infty$~\cite[Corollary~16.49]{BC}, and in finite
+dimension
 the sum rules under $\operatorname{ri} \dom f \cap \operatorname{ri} \dom g \ne \emptyset$
 (\lean{subdifferential_add_of_intrinsicInterior}). The counterexamples of~\cite[Remark~15.4]{BC} are
 formalized: on $\R^2$ a closed conical hull of $\dom f - \dom g$ does not suffice
@@ -804,15 +815,16 @@ multipliers and reduced costs turned out to belong to a different objective
 (Section~\ref{sec:books}).
 
 \paragraph{Quadratic programs.}
-For $q(x) = \frac12\ip{Gx}{x} + \ip{c}{x}$ with symmetric $G$ on a real inner product space and finitely
-many linear constraints, the KKT conditions characterize the solutions for positive semidefinite $G$
+For $q(x) = \frac12\ip{Gx}{x} + \ip{c}{x}$ with bounded symmetric $G$ on a real Hilbert space and
+finitely many linear constraints, the KKT conditions characterize the solutions for positive semidefinite $G$
 and are necessary for every symmetric $G$ without a constraint qualification
 (\lean{isMinOn_qpFeasibleSet_iff}, \lean{IsLocalMinOn.exists_isQPKKTPoint}). The active-set
 method~\cite[Algorithm~16.3]{NW} is a step relation on pairs of an iterate and a working set. For every
 symmetric $G$, there is no infinite run in which every move has a positive step length
 (\lean{not_exists_isActiveSetStep_seq}): drop steps keep $q$ and occur at minimizers on the working
 affine set, move steps decrease $q$ strictly. For positive definite $G$ in finite dimension the method
-therefore reaches the solution (\lean{activeSet_terminates}), with Nocedal and Wright's assumption that
+therefore reaches the solution from a feasible start whose working constraints are active with linearly
+independent normals (\lean{activeSet_terminates}), with Nocedal and Wright's assumption that
 move steps have positive length as a hypothesis on the reachable states. Section~\ref{sec:books}
 describes a gap in the algorithm for positive semidefinite $G$.
 
@@ -839,7 +851,8 @@ $(x_k, s_k)$ gives a primal and a dual solution for every $A$, every cluster poi
 primal--dual solution (\lean{longStep_isMinOn_of_mapClusterPt}), and under full row rank such cluster
 points exist (\lean{longStep_exists_mapClusterPt_of_rank_eq}). For the short-step method, whose bound $O(\sqrt n
 \log(1/\varepsilon))$ Nocedal and Wright state without proof, the library proves
-$k \ge (5\sqrt n/2)\log(1/\varepsilon)$ for $\theta = 2/5$ (\lean{shortStep_dualityMeasure_le}).
+$k \ge (5\sqrt n/2)\log(1/\varepsilon)$ for $\theta = 2/5$ and $\sigma = 1 - 2/(5\sqrt n)$ from a start in
+$\mathcal N_2(2/5)$ (\lean{shortStep_dualityMeasure_le}).
 
 For convex quadratic programs~\cite[Section~16.6]{NW} the book gives no step rule and no theorem. The
 library adapts the long-step method with its own constants: a step relation that measures the
@@ -907,17 +920,20 @@ approximate stationary points are stationary for the infeasibility and, if feasi
 points with convergent multiplier estimates~\cite[Theorem~17.2]{NW}
 (\lean{exists_isKKTPoint_of_tendsto_quadraticPenalty}). The $\ell_1$ penalty function is exact: at a
 local solution that is a KKT point with LICQ, with $f$ and the active constraints strictly
-differentiable, every $\mu > \|\lambda\|_\infty$ makes it a local minimizer, and a strict one at a strict
+differentiable and the inactive ones continuous, every
+$\mu > \|\lambda\|_\infty$ makes it a local minimizer, and a strict one at a strict
 local solution~\cite[Theorem~17.3]{NW} (\lean{IsLocalMinOn.isLocalMin_l1Penalty},
 \lean{IsKKTPoint.eventually_lt_l1Penalty_of_licqAt}, with metric regularity of the active
 constraints, \lean{HasStrictFDerivAt.exists_eventually_norm_sub_le}), and directionally stationary
 points are KKT points~\cite[Theorem~17.4]{NW}. For equality constraints, at a KKT point with the
 second-order sufficient conditions the solution is a strict local minimizer of the augmented
 Lagrangian for large $\mu$, in finite dimension and with no constraint qualification~\cite[Theorem~17.5]{NW}
-(\lean{IsKKTPoint.eventually_augmentedLagrangian_lt}), and the method of multipliers converges to a KKT
-point $x^\star$ if $\mu \to \infty$, the multiplier estimates stay bounded, the gradients of the
-augmented Lagrangian tend to $0$, the gradients are continuous at $x^\star$ and the constraint gradients
-there are linearly independent (\lean{exists_isKKTPoint_of_tendsto_augmentedLagrangian}). Lagrange multipliers are the derivatives of
+(\lean{IsKKTPoint.eventually_augmentedLagrangian_lt}), and if the iterates of the method of multipliers
+converge to $x^\star$ with $\mu \to \infty$, bounded multiplier estimates and gradients of the augmented
+Lagrangian tending to $0$, $f$ and the constraints are differentiable near $x^\star$ with gradients
+continuous at $x^\star$, and the constraint gradients there are linearly independent, then $x^\star$ is a
+KKT point and the updated multipliers converge to its multiplier
+(\lean{exists_isKKTPoint_of_tendsto_augmentedLagrangian}). Lagrange multipliers are the derivatives of
 the local optimal value under LICQ, strict complementarity and the second-order sufficient
 conditions~\cite[Section~12.8]{NW}
 (\lean{IsKKTPoint.exists_hasFDerivAt_nlpLocalValue}), and the dual function and the Wolfe dual satisfy
@@ -926,10 +942,12 @@ conditions~\cite[Section~12.8]{NW}
 \emph{Sequential quadratic programming.} The KKT matrix is nonsingular under LICQ and positive
 definiteness on the null space~\cite[Lemma~16.1]{NW}, the Newton step on the KKT system is the SQP
 step, and the Newton--KKT iteration converges quadratically from every start near a KKT point with a
-nonsingular KKT matrix~\cite[Theorem~18.4]{NW} (\lean{sqp_quadratic}); under the assumptions of the book
+nonsingular KKT matrix and Lipschitz Hessians near it~\cite[Theorem~18.4]{NW}
+(\lean{sqp_quadratic}); under the assumptions of the book
 the same follows for its form (\lean{IsKKTPoint.sqp_quadratic}). The Dennis--Mor\'e characterization of
 superlinear convergence of quasi-Newton SQP~\cite[Theorem~18.5]{NW}, due to Boggs, Tolle and
-Wang~\cite{BoggsTolleWang1982}, needs only a nonsingular KKT matrix and derivatives at $x^\star$
+Wang~\cite{BoggsTolleWang1982}, needs, for iterates $x_k \to x^\star$, only a nonsingular KKT matrix,
+derivatives at $x^\star$ and constraint gradients continuous there
 (\lean{sqp_isLittleO_sub_iff_nullSpaceProj}).
 
 \emph{Interior-point and barrier methods.} Theorem~19.1 of~\cite{NW} is proved for iterates obtained by
@@ -943,8 +961,10 @@ an infeasible limit point (\lean{exists_basicIP_mapClusterPt_notMem_feasibleSet}
 Section~\ref{sec:books}). For the primal logarithmic barrier, approximate stationary points converge to
 KKT points~\cite[Framework~19.5]{NW}, barrier minimizers are $m\mu$-optimal for convex programs, and the
 barrier function method of Nesterov~\cite[Section~1.3.3]{Nesterov2018} converges to the infimum over
-$Q \cap \operatorname{int} \mathcal F$ (\lean{tendsto_iInf_add_div}), which is the optimal value when the
-feasible set lies in the closure of that set, for example for convex programs with a Slater point
+$Q \cap \operatorname{int} \mathcal F$ if that set is nonempty and the objective and the barrier are
+bounded below on it (\lean{tendsto_iInf_add_div}), which is the optimal value when the objective is
+continuous on the feasible set and the feasible set lies in the closure of
+$Q \cap \operatorname{int} \mathcal F$, for example for convex programs with a Slater point
 (\lean{tendsto_iInf_add_div_of_subset_closure}); Nesterov's Theorem~1.3.4 claims it in general
 (Section~\ref{sec:books}).
 
@@ -1223,9 +1243,11 @@ zero residuals, locally (\lean{gaussNewton_tendsto_gradient}, \lean{levenbergMar
 
 \paragraph{Quasi-Newton updates.}
 The DFP, SR1 and Broyden-class updates~\cite[Chapter~6]{NW} are operators on a real inner product space
-with their secant equations, symmetry and positive definiteness; on quadratics, SR1 and the Broyden
-class with exact line searches recover the Hessian (\lean{sr1_quadratic_termination},
-\lean{broyden_quadratic_eq}). BFGS converges superlinearly under the hypotheses of the book plus unit
+with their secant equations, symmetry and positive definiteness; on quadratics, SR1 with unit steps recovers the
+inverse Hessian from linearly independent steps and terminates after $n + 1$ steps
+(\lean{sr1_apply_apply_eq}, \lean{sr1_quadratic_termination_of_inner_ne_zero}), and the Broyden class
+with exact line searches recovers the Hessian (\lean{broyden_quadratic_eq}).
+BFGS converges superlinearly under the hypotheses of the book plus unit
 steps whenever they are Wolfe steps, $c_1 < 1/2$ and a positive definite Hessian at the minimizer
 (\lean{bfgs_isLittleO_sub}); Section~\ref{sec:books} shows that each addition is needed. Broyden's
 method for equations is in Section~\ref{sec:newton}.
@@ -1233,8 +1255,9 @@ method for equations is in Section~\ref{sec:newton}.
 \paragraph{Damped Newton and logistic regression.}
 Damped Newton with backtracking~\cite[Algorithms~9.2 and~9.5]{BV} is a predicate on runs; the library
 proves the damped and the quadratically convergent phase and the iteration bound (9.36) of Boyd and
-Vandenberghe (\lean{IsDampedNewtonRun.sub_iInf_le}), with the bounds assumed on a convex set containing
-the initial sublevel set. As an application, L2-penalized logistic regression with an unpenalized
+Vandenberghe (\lean{IsDampedNewtonRun.sub_iInf_le}), with the Lipschitz bounds on the gradient and the
+Hessian assumed globally and the strong convexity bound on a convex set containing the initial
+sublevel set. As an application, L2-penalized logistic regression with an unpenalized
 intercept, the objective of the \texttt{newton-cholesky} solver of
 scikit-learn~\cite{PedregosaEtAl2011}, has a unique minimizer iff both classes have positive weight
 (\lean{existsUnique_isMinOn_logisticObjective_intercept_iff}), computable error bounds from Bach's
@@ -1571,9 +1594,12 @@ Hartman--Stampacchia theorem~\cite{HartmanStampacchia1966} on compact convex set
 (\lean{exists_isVISolution_of_isCompact}) and on closed convex sets of proper spaces when
 $\{x \in K : \ip{F(x)}{x - x_0} < 0\}$ is bounded (weaker than the book's coercivity), Minty's lemma,
 existence for monotone hemicontinuous $F$ on bounded closed convex sets of Hilbert spaces through the
-KKM lemma in the weak topology, the Minty--Browder theorem and Stampacchia's theorem. The
-Browder--G\"ohde--Kirk theorem~\cite{Browder1965,Gohde1965,Kirk1965}, \cite[Theorem~4.29]{BC} is the case
-$t = 1$ of the theorem for maps pointing into the set (\lean{exists_isFixedPt_of_lipschitzOnWith_of_mapsTo}),
+KKM lemma in the weak topology, the Minty--Browder theorem and Stampacchia's theorem. A nonexpansive map on a bounded
+closed convex set $D$ of a Hilbert space with
+$x + t(Tx - x) \in D$ for some $t > 0$ at every $x \in D$ has a fixed
+point~\cite[Theorem~4.4.8]{GranasDugundji2003};
+the case $t = 1$ is the Browder--G\"ohde--Kirk theorem~\cite{Browder1965,Gohde1965,Kirk1965},
+\cite[Theorem~4.29]{BC} (\lean{exists_isFixedPt_of_lipschitzOnWith_of_mapsTo}),
 and the Leray--Schauder alternative~\cite{LeraySchauder1934} with Schaefer's theorem~\cite{Schaefer1955}
 follows from Schauder's theorem by a Urysohn function
 (\lean{exists_isFixedPt_of_continuous_of_isBounded_setOf_eq_smul}).
@@ -1619,8 +1645,10 @@ For $r \colon E \to E$ on a Banach space~\cite[Chapter~11]{NW}, Newton's method 
 superlinearly if $r$ is differentiable at the root and the map used as Jacobian is continuous there with
 an invertible value, where the book assumes continuous differentiability on an open set (classical for
 Newton-like iterations~\cite[10.2.1]{OrtegaRheinboldt1970}); inexact Newton
-methods with $\|r_k + J_k p_k\| \le \eta_k\|r_k\|$ converge linearly, superlinearly for $\eta_k \to 0$ and
-quadratically for $\eta_k = O(\|r_k\|)$~\cite[Theorem~11.3]{NW}, \cite{DemboEisenstatSteihaug1982}
+methods with $\|r_k + J_k p_k\| \le \eta_k\|r_k\|$ and $\eta_k \le \eta$ small enough converge linearly from
+starts near the root, and convergent runs converge superlinearly for $\eta_k \to 0$ and, with $J$
+Lipschitz at the root, quadratically for $\eta_k = O(\|r_k\|)$~\cite[Theorem~11.3]{NW},
+\cite{DemboEisenstatSteihaug1982}
 (\lean{inexactNewton_tendsto}, \lean{inexactNewton_isLittleO}, \lean{inexactNewton_quadratic}).
 Broyden's method~\cite{Broyden1965} in finite dimension converges superlinearly to a root $x^\star$
 with an invertible Jacobian $J(x^\star)$, Lipschitz at $x^\star$, for $x_0$ near $x^\star$ and $B_0$
@@ -1754,8 +1782,8 @@ $|\check A x - \check b| \le \operatorname{rad} \mathbf A\, |x| + \operatorname{
 (\lean{IntervalArith.mem_solutionSet_iff_abs_sub_le}); it is a polyhedron in each orthant and need not be
 convex (Neumaier's butterfly example). Regularity, M-matrices (a Z-matrix $A$ with $Au > 0$ for some
 $u > 0$) and H-matrices are characterized as in the book, with Perron--Frobenius arguments replaced by such
-vectors $u$; strong regularity is equivalent to the H-matrix property of the preconditioned
-matrix~\cite[Proposition~4.1.1]{Neumaier1990}, the midpoint inverse is the optimal preconditioner for the
+vectors $u$; strong regularity is equivalent to $\check A$ being invertible and $\check A^{-1}\mathbf A$
+an H-matrix~\cite[Proposition~4.1.1]{Neumaier1990}, the midpoint inverse is the optimal preconditioner for the
 bound of Theorem~4.1.10, and the Krawczyk iteration for linear systems converges to an enclosure of
 the hull with the overestimation factor of~\cite[Theorem~4.2.4]{Neumaier1990}. Interval Gauss
 elimination~\cite[Section~4.5]{Neumaier1990}, a total function that returns $0$ after a division by an
@@ -1916,10 +1944,11 @@ $3LR^2/(32(N + 2)^2) \le f(x_{N+1}) - f(x^*) \le 2LR^2/(N + 2)^2$
 $N + 1$ gradients smaller than FISTA's by more than the factor $64/3$. The output $x_{N+1}$ is not one
 of FISTA's test points, so the theorem is needed for every point of the span.
 
-For strongly convex problems the lower bound is Nesterov's Theorem~2.1.13~\cite{Nesterov2018}, proved
+For strongly convex problems, $0 < \mu < L$, the lower bound is Nesterov's
+Theorem~2.1.13~\cite{Nesterov2018}, proved
 in every real Hilbert space with a linear isometry $R$ and a unit vector orthogonal to its range, in
 particular on $\ell^2$ with the right shift (\lean{LowerBound.exists_le_sub_of_mem_span_lp}). On the
-same worst function his constant step scheme satisfies
+same worst function his constant step scheme with $y_0 = x_0$ satisfies
 $\frac{\mu}{2} q^{2k}\|x_0 - x^*\|^2 \le f(x_k) - f^* \le (1 - \sqrt{\mu/L})^k \frac{L + \mu}{2}
 \|x_0 - x^*\|^2$ with $q = (\sqrt{Q} - 1)/(\sqrt{Q} + 1)$ and $Q = L/\mu$
 (\lean{LowerBound.exists_le_sub_le_of_constantStep}). The scheme comes from Nesterov's estimating
@@ -2224,7 +2253,8 @@ reading, are these; for each, Lean checks a counterexample and the library prove
     quasi-Fej\'er monotone with respect to the closed convex hull of $\{0\} \cup \{e_j\}$, and $d_C(x_k)$
     alternates between $0$ and $1$ (\lean{quasiFejerMonotone_neg_one_pow_smul_closure_convexHull}). With
     errors independent of the point it holds, and the book's application is not affected.
-  \item \cite[Proposition~6.19~(iv)]{BC}: the proof uses $\operatorname{span}(D - D) =
+  \item \cite[Proposition~6.19~(iv)]{BC} ($D = L(C)$ and $\operatorname{span} D$ closed imply
+    $0 \in \operatorname{sri}(D - L(C))$): the proof uses $\operatorname{span}(D - D) =
     \operatorname{span} D$, which fails unless $0$ lies in the affine hull of $D$. For a discontinuous
     linear functional $\varphi$, the hyperplane $D = \{\varphi = 1\}$ has $\operatorname{span} D = H$,
     but $D - D = \ker \varphi$ is dense and proper, so $0 \notin \operatorname{sri}(D - D)$
@@ -2240,7 +2270,7 @@ reading, are these; for each, Lean checks a counterexample and the library prove
     $(s_k - H_k y_k)^\top y_k \ne 0$ for all $k$): the hypothesis cannot hold for all $k$
     (\lean{sr1_not_forall_inner_ne_zero}); under the satisfiable reading, for the updates whose result
     is used, $n$ steps do not suffice ($x^2/2$ on $\R$ from $x_0 = 1$, $H_0 = 1/2$), but $n + 1$ do, as the
-    book's proof says (\lean{sr1_quadratic_termination}).
+    book's proof says (\lean{sr1_quadratic_termination_of_inner_ne_zero}).
   \item \cite[Theorem~6.6]{NW} (superlinear convergence of BFGS): the proof needs unit steps, but the
     theorem allows any Wolfe steps; for $c_1 > 1/2$ no line search converges superlinearly on $x^2$; and
     a positive definite Hessian at the minimizer is needed ($x^4$ with unit Wolfe steps converges only
@@ -2269,15 +2299,18 @@ reading, are these; for each, Lean checks a counterexample and the library prove
     for $\min -x$ subject to $x(x + 1)(x - 1)^2 \le 0$ the optimal value $-1$ is attained at the isolated
     point $1$, and the values of the auxiliary problems tend to $0$
     (\lean{not_tendsto_iInf_nesterovBarrier}); in general they tend to the infimum over
-    $Q \cap \operatorname{int} \mathcal F$. ReasBook's formalization of the book~\cite{ReasBook} states
+    $Q \cap \operatorname{int} \mathcal F$ (for an objective bounded below there).
+    ReasBook's formalization of the book~\cite{ReasBook} states
     the theorem in this correct form, with the optimal value over $Q \cap \operatorname{int} \mathcal F$.
   \item \cite[Lemma~4.5.6~(ii)]{Neumaier1990} (if $\langle \mathbf A\rangle = \underline A$, then
     $\langle \Sigma(\mathbf A)\rangle = \Sigma(\underline A)$ for the Schur complement): the proof says
     that the argument of~(i) ``holds with equality''. Off the diagonal it does, but the diagonal of a
     comparison matrix is never negative: the thin matrix $(1, -1; -1, 1/2)$ has $\Sigma = -1/2$ and
-    $\langle\Sigma\rangle = 1/2$ (\lean{IntervalArith.comparison_schur_ne_fin_two}). The equality holds iff
-    the diagonal of $\Sigma(\underline A)$ is nonnegative, in particular for H-matrices, the only case the
-    book uses (\lean{IntervalArith.comparison_schur_eq_iff}).
+    $\langle\Sigma\rangle = 1/2$ (\lean{IntervalArith.comparison_schur_ne_fin_two}). The lemma follows a
+    sentence on H-matrices, but~(i) and~(iii) state their own hypotheses, so~(ii) reads as a claim for
+    all $\mathbf A$. For $0 \notin \mathbf A_{11}$, which~(ii) omits, the equality holds iff the diagonal
+    of $\Sigma(\underline A)$ is nonnegative, in particular for H-matrices, the only case the book uses
+    (\lean{IntervalArith.comparison_schur_eq_iff}).
 \end{itemize}
 A search of the literature (errata, earlier editions, the original sources, later uses) found none of
 these in an erratum, but several are known in substance. Bauer's minimum principle~\cite{Bauer1958}
@@ -2287,10 +2320,14 @@ with an example of the same kind in~\cite[Section~3.3]{ForsgrenGillWright2002}; 
 ``the first-order necessary conditions of Theorem~12.1'', which may be read as including LICQ, and the
 phenomenon is published in~\cite[Example~7.3]{BertsekasOzdaglar2002}; the sources of
 Theorems~5.33~(iii) and~3.6 state them with the hypothesis the books dropped
-(\cite[Propositions~3.3, 3.5 and~3.6]{Combettes2001}, \cite[Theorem~6.4]{DennisMore1977}); and the
+(\cite[Propositions~3.3, 3.5 and~3.6]{Combettes2001}, \cite[Theorem~6.4]{DennisMore1977}); the
 sharp condition for Proposition~6.19~(iv) is close to known descriptions of the strong quasi-relative
-interior~\cite{Zalinescu2002}. Arakcheev and Bauschke~\cite{ArakcheevBauschke2025} give, without saying
-so, a counterexample to Theorem~5.33~(iii) for a convex set that is not closed. These are errors of the
+interior~\cite{Zalinescu2002}; the count $n + 1$ for SR1 is the classical one, and unit steps,
+$c_1 < 1/2$ and a positive definite Hessian are standard hypotheses for the superlinear convergence of
+BFGS, the first named in the book's own text; the book's penalty update~(18.36) contains the margin
+that the remark after Theorem~18.2 lacks; and for Lemma~4.5.6~(ii) we found no erratum or later
+correction. Arakcheev and Bauschke~\cite{ArakcheevBauschke2025} give, without saying so, a counterexample
+to Theorem~5.33~(iii) for a convex set that is not closed. These are errors of the
 books, not of the theory; what the formalization adds is a checked counterexample for each and a
 corrected statement, for Proposition~6.19~(iv) and Lemma~4.5.6~(ii) a sharp one.
 
@@ -2359,19 +2396,17 @@ caution that they come from one library and parts of eight books, all of them ca
 widely used.
 
 \paragraph{Several errors sit in steps that look obvious.}
-Four of the ten false statements of M17 do not come from a hard argument but from one step so
-plausible that the text does not justify it: an infimum over $z \in C$ of inequalities whose error terms depend on $z$
-(\cite[Theorem~5.33~(iii)]{BC}); $\operatorname{span}(D - D) = \operatorname{span} D$
-(\cite[Proposition~6.19~(iv)]{BC}); an argument that ``holds with equality'', which it does off the
-diagonal (\cite[Lemma~4.5.6~(ii)]{Neumaier1990}); unit steps near the solution, where the theorem
-allows any Wolfe step (\cite[Theorem~6.6]{NW}). Two of the gaps are of the same kind: a subspace of
-finite codimension that is closed because the cited fact is about closed subspaces
-(\cite[Proposition~6.19~(ii)]{BC}), and a global solution as the starting point of a proof whose
-statement does not provide one (\cite[Theorem~17.1]{NW}). The other false statements are of other kinds:
-a boundary case that the source excludes (\cite[Theorem~3.6]{NW}), a hypothesis that can never
-hold (\cite[Theorem~6.1]{NW}), a hypothesis missing from a statement whose proof uses it
-(\cite[Theorem~I.1]{HorstTuy1996}, \cite[Theorem~1.3.4]{Nesterov2018}), and an ambiguous or imprecise
-formulation (\cite[Theorem~17.3]{NW} and the remark after Theorem~18.2). Only the items of~\cite{BC} need
+The ten items of M17 differ in weight. Five numbered results are false as stated
+(\cite[Theorem~5.33~(iii) and Proposition~6.19~(iv)]{BC}, \cite[Theorems~3.6 and~6.6]{NW},
+\cite[Theorem~1.3.4]{Nesterov2018}); two are false as literally stated but hold in the context of
+their proofs or uses (\cite[Theorem~I.1]{HorstTuy1996}, \cite[Lemma~4.5.6~(ii)]{Neumaier1990}); the
+hypothesis of~\cite[Theorem~6.1]{NW} can never hold, and the theorem fails under the satisfiable
+reading; \cite[Theorem~17.3]{NW} is ambiguous; and the item after Theorem~18.2 is a parenthetical
+remark. Four of them come not from a hard argument but from one step so plausible that the text does
+not justify it (Theorem~5.33~(iii), Proposition~6.19~(iv), Lemma~4.5.6~(ii), Theorem~6.6), and so do
+two gaps: a subspace of finite codimension that is closed because the cited fact is about closed
+subspaces (\cite[Proposition~6.19~(ii)]{BC}), and a global solution as the starting point of a proof
+whose statement does not provide one (\cite[Theorem~17.1]{NW}). Only the items of~\cite{BC} need
 infinite dimension; the others have counterexamples in $\R$, $\R^2$ or with $2 \times 2$ matrices. For
 \cite[Theorem~5.33~(iii) and Proposition~6.19~(iv)]{BC} and~\cite[Lemma~4.5.6~(ii)]{Neumaier1990} we
 checked that the error does not propagate to a later result of the book, which may be why the steps went
@@ -2402,9 +2437,10 @@ library's version of it lives on every infinite-dimensional Hilbert space.
 
 \paragraph{A scan for unused hypotheses.}
 The plan after M17 asked for a systematic search: Batteries' \texttt{unusedArguments} linter over the
-whole library, each hit either dropped or justified. It found three theorems, all with unused instance
-arguments (for example \texttt{[Finite m] [Finite n]} in a compactness lemma for interval matrices), all
-dropped, and none was a hypothesis of a cited source. The scan found so little because Lean's own
+whole library, each hit either dropped or justified. It found unused instance arguments in four
+theorems (for example \texttt{[Finite m] [Finite n]} in a compactness lemma for interval matrices; two of
+the four only passed them on to the other two), all dropped, and none was a hypothesis of a cited
+source. The scan found so little because Lean's own
 \texttt{linter.unusedVariables} already rejects unused named hypotheses, and the build fails on every
 warning; what remains for the Batteries linter are instance arguments. Neither linter sees a hypothesis
 that the proof mentions but does not need. A second pass, which removes the hypotheses of the main
@@ -2573,10 +2609,10 @@ Every package was reviewed independently: the first four packages (A--D) by a Cl
 every package from M17-E on by a Claude review agent and by Gemini through its command-line tool, both on
 the same files and without the implementation agent's conclusions. The three largest packages were
 split into parts (interior-point methods into T1--T3, interval linear systems into U1 and U2, the
-$\operatorname{sri}$ qualification into V1 and V2), each reviewed on its own, and for U1, U2 and T3 the
-two reviews were separate runs; in all, the roadmap records 50 reviews of 27 parts, 27 by Claude and 23
-by Gemini. A fix round followed each review, in which every finding was checked against the source and
-the code and then fixed or recorded with the reason why not.
+$\operatorname{sri}$ qualification into V1 and V2), each reviewed on its own; in all, the roadmap records 50
+reviews of 27 parts, 27 by Claude and 23 by Gemini. Each part had a fix round that acted on its reviews
+(for T3 and U2 one round per review), in which every finding was checked against the source and the
+code and then fixed or recorded with the reason why not.
 
 Table~\ref{tab:timeline} shows the growth of the library. The history spans about 135 hours, from
 29 November 2026, 16:25, to 5 December 2026, 07:24 (CET), with breaks of 5 to 10 hours in five of the
@@ -2658,8 +2694,8 @@ examples avoid degenerate data such as iterates that reach the solution in the f
 lists eight witnesses as degenerate, for example ADMM with $f = g = 0$, where a nondegenerate one
 would cost much more. A
 witness shows only that the hypotheses of one theorem are consistent; it does not show that the
-theorem says what its docstring claims, and not every main statement is applied (at version~1.2,
-176 of about 1{,}500 that the module docstrings name).
+theorem says what its docstring claims, and not every main statement is applied (by a textual count, the
+examples use about 430 of the about 2{,}700 that the module docstrings name).
 
 \section{What the reviews found}\label{sec:findings}
 
@@ -2720,9 +2756,9 @@ known in the literature on sequential optimality conditions~\cite{AndreaniMartin
 AndreaniHaeserMartinez2011}, together with Gauvin's characterization of MFCQ~\cite{Gauvin1977}, and the
 entry now records only that the book assumes more. In the package on estimating sequences the
 reviewers asked to attribute two bounds to the first edition of Nesterov's book; without that text the
-attribution could not be checked, and the library makes none. For the false statements of
+attribution could not be checked, and the library makes none. For the ten false statements of M17 in
 Section~\ref{sec:books}, the search of errata, earlier editions and the original papers that the plan
-after M17 asks for has been done; the collected note will repeat it for the gaps.
+after M17 asks for has been done; for the gaps it is still to be done.
 
 \section{Limits and responsibility}
 
@@ -2747,11 +2783,14 @@ but imprecise prose, which was corrected. Version~1.3 was updated by the same AI
 \texttt{FINDINGS.md}, the commit messages, the module docstrings and the Lean statements of the main
 theorems; the numbers of the checks are those of the continuous integration runs for that commit, and
 every Lean name was again checked by the script.
-% UPDATE after the Gemini review
 The draft of version~1.3 was reviewed by a Claude referee agent against the repository, which recounted
 the numbers and resolved every Lean name; it found no false theorem, but prose that omitted hypotheses
-of the Lean theorems, claims about the literature that were not fair to the books, and too much length,
-which this version acts on. A review by Gemini is pending and will be added before the release.
+of the Lean theorems, claims about the literature that were not fair to the books, and too much length.
+The revised text was then reviewed by Gemini against the repository; it also found no false theorem,
+but prose statements that were wrong or omitted hypotheses of the Lean theorems (for example
+$\operatorname{sri} \dom f \subseteq \dom \subd f$ without excluding the value $-\infty$), a miscounted
+scan, an outdated statistic, and claims about the literature and the reviews that went beyond the
+records. This version acts on both reviews.
 
 \chapter{Conclusion and future work}\label{sec:conclusion}
 
@@ -2770,8 +2809,9 @@ numerical bounds as well; the statements, definitions and prose need the reviews
 literature need the original sources, and in the end everything needs the reader.
 
 The human author has decided the plan after M17, recorded in \texttt{ROADMAP.md}: after the docking run
-and this paper, a collected note on the textbook findings, each checked first against errata, earlier
-editions and the original papers, and published only after his decision. Milestone M18 continues global
+and this paper, a collected note on the textbook findings, with the search of errata, earlier editions
+and the original papers extended to the gaps, published only after his decision.
+Milestone M18 continues global
 optimization (Lipschitz optimization by the Piyavskii--Shubert method, McCormick relaxations, $\alpha$BB
 underestimators, interval branch and bound with a convergence theorem, the cutting, conical and
 decomposition methods of Horst and Tuy) and Newton-type methods (a common API for convergence rates,
