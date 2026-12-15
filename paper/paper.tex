@@ -2415,8 +2415,8 @@ attempt either succeeds or produces the counterexample.
 
 \paragraph{Sharp corrected forms come cheaply.}
 Once Lean has checked a counterexample, the failing step is known, and the condition under which it
-holds is often the exact condition for the statement. For Neumaier's lemma the comparison matrix of the
-Schur complement equals $\Sigma(\underline A)$ iff the diagonal of $\Sigma(\underline A)$ is
+holds is often the exact condition for the statement. For Neumaier's lemma (with $\langle\mathbf A\rangle = \underline A$ and
+$0 \notin \mathbf A_{11}$) the comparison matrix of the Schur complement equals $\Sigma(\underline A)$ iff the diagonal of $\Sigma(\underline A)$ is
 nonnegative, and for~\cite[Proposition~6.19~(iv)]{BC}, $0 \in \operatorname{sri}(D - D)$ iff
 $\operatorname{span}(D - D)$ is closed, a condition close to known descriptions of the strong
 quasi-relative interior~\cite{Zalinescu2002}. In the library the proof of the first equivalence has
