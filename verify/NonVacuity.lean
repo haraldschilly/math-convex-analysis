@@ -67,7 +67,13 @@ steps, a blocked move and the stopping test, `not_isActiveSetStep_of_nonneg`,
 starts `W₀ = {3}` and `W₀ = ∅`; a degenerate move with `α = 0` from a state; the solution as
 a state for `E = {1}`; `activeSet_terminates`, and through it
 `activeSet_terminates_of_exists_isEQPSolution`, and `activeSet_run_terminates` for
-`min x² + 2 x` s.t. `x ≥ 0` from `x₀ = 1`, with a blocked step `α = 1/2`), `Algorithms`
+`min x² + 2 x` s.t. `x ≥ 0` from `x₀ = 1`, with a blocked step `α = 1/2`), `AlphaBB` (for
+`x³ - x` on `Fin 1 → ℝ`: `convexOn_alphaBB_of_mem_matrixIcc` on every box with the scaled
+Gerschgorin parameter of the interval Hessian `[6 l, 6 u]`,
+`convexOn_alphaBB_of_mem_matrixIcc_of_le` with `α = 3` on `[-1, 1]`, the maximal separation `3`
+at the center, `alphaBBBound_le_cons`, and `isRun_alphaBB`, `exists_isMinOn_and_tendsto_alphaBB`,
+`exists_incumbent_sub_bound_le_alphaBB` with the Gerschgorin parameters of the boxes; αBB
+strictly below the McCormick envelope of `x₀ x₁` at `(0, 1/2)`), `Algorithms`
 (`ista_rate`,
 `ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `lipschitzWith_iff_norm_le`), `Averaged`
 (`IsAveraged.comp`), `AugmentedLagrangian` (for [NW, Example 12.1]:
@@ -1035,6 +1041,156 @@ example :=
 example :=
   eq_of_ae_hasFDerivAt_zero (E := ℝ) MeasureTheory.volume (h := fun _ ↦ 1)
     (LipschitzWith.const 1).locallyLipschitz (Eventually.of_forall fun x ↦ hasFDerivAt_const 1 x)
+
+/-! ### `AlphaBB` -/
+
+section AlphaBB
+
+open Topology BranchAndBound Box
+
+/-- The objective `x³ - x` on `Fin 1 → ℝ`. -/
+def abbF (y : Fin 1 → ℝ) : ℝ := y 0 ^ 3 - y 0
+
+/-- The coordinate of `Fin 1 → ℝ` as a continuous linear functional. -/
+noncomputable abbrev abbP : (Fin 1 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+
+/-- The derivative of `x³ - x`. -/
+theorem abbF_hasFDerivAt (x : Fin 1 → ℝ) :
+    HasFDerivAt abbF ((3 * x 0 ^ 2 - 1) • abbP) x := by
+  have h0 : HasFDerivAt (fun y : Fin 1 → ℝ ↦ y 0) abbP x := hasFDerivAt_apply 0 x
+  have h := (h0.pow 3).sub h0
+  have e : abbF = (fun y : Fin 1 → ℝ ↦ y 0 ^ 3) - fun y ↦ y 0 := rfl
+  rw [e]
+  convert h using 1
+  ext v
+  simp
+  ring
+
+/-- The second derivative of `x³ - x`. -/
+theorem abbF_hasFDerivAt' (x : Fin 1 → ℝ) :
+    HasFDerivAt (fun y : Fin 1 → ℝ ↦ (3 * y 0 ^ 2 - 1) • abbP)
+      (((6 * x 0) • abbP).smulRight abbP) x := by
+  have h0 : HasFDerivAt (fun y : Fin 1 → ℝ ↦ y 0) abbP x := hasFDerivAt_apply 0 x
+  have h1 : HasFDerivAt (fun y : Fin 1 → ℝ ↦ 3 * y 0 ^ 2 - 1) ((6 * x 0) • abbP) x := by
+    have h := ((h0.pow 2).const_mul 3).sub_const 1
+    convert h using 1
+    ext v
+    simp
+    ring
+  exact h1.smul_const abbP
+
+/-- On every box `B`, the interval Hessian `[6 B.1 0, 6 B.2 0]` of `x³ - x` contains its
+Hessians. -/
+theorem abbF_hessian_mem {B : (Fin 1 → ℝ) × (Fin 1 → ℝ)} {x : Fin 1 → ℝ} (hx : x ∈ Icc B.1 B.2) :
+    Matrix.of (fun i j ↦ ((6 * x 0) • abbP).smulRight abbP (Pi.single i 1) (Pi.single j 1)) ∈
+      matrixIcc !![6 * B.1 0] !![6 * B.2 0] :=
+  mem_matrixIcc.2 fun i j ↦ by
+    fin_cases i
+    fin_cases j
+    have h1 := hx.1 0
+    have h2 := hx.2 0
+    simp
+    constructor <;> linarith
+
+/-- **Rigorous αBB for `x³ - x`**: on every box `B`, the αBB underestimator with the scaled
+Gerschgorin parameter of the interval Hessian `[6 B.1 0, 6 B.2 0]` is convex. -/
+example (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
+    ConvexOn ℝ (Icc B.1 B.2) (alphaBB abbF
+      (gerschgorinAlpha !![6 * B.1 0] !![6 * B.2 0] fun _ ↦ 1) B.1 B.2) :=
+  convexOn_alphaBB_of_mem_matrixIcc (convex_Icc _ _)
+    (fun x _ ↦ (abbF_hasFDerivAt x).hasFDerivWithinAt)
+    (fun x _ ↦ (abbF_hasFDerivAt' x).hasFDerivWithinAt)
+    (fun x _ v w ↦ by simp; ring) (fun _ hx ↦ abbF_hessian_mem hx) (fun _ ↦ one_pos) le_rfl
+
+/-- The uniform parameter `α = 3 = -(-6) / 2` from the Gerschgorin bound `-6` of the interval
+Hessian `[-6, 6]` makes the αBB underestimator of `x³ - x` on `[-1, 1]` convex. -/
+example : ConvexOn ℝ (Icc (fun _ ↦ -1) fun _ ↦ 1)
+    (alphaBB abbF (fun _ ↦ 3) (fun _ ↦ -1) fun _ ↦ 1) :=
+  convexOn_alphaBB_of_mem_matrixIcc_of_le (H₁ := !![-6]) (H₂ := !![6]) (m := -6) (convex_Icc _ _)
+    (fun x _ ↦ (abbF_hasFDerivAt x).hasFDerivWithinAt)
+    (fun x _ ↦ (abbF_hasFDerivAt' x).hasFDerivWithinAt)
+    (fun x _ v w ↦ by simp; ring) (fun _ hx ↦ by
+      simpa using abbF_hessian_mem (B := ((fun _ ↦ -1), fun _ ↦ 1)) hx)
+    (fun i ↦ by fin_cases i; simp) fun _ ↦ by norm_num
+
+/-- The maximal separation of the αBB underestimator of `x³ - x` on `[-1, 1]` with `α = 3`,
+`3 · 2² / 4 = 3`, at the center `0`. -/
+example : abbF (midpoint ℝ (fun _ ↦ -1) fun _ ↦ 1) -
+    alphaBB abbF (fun _ ↦ 3) (fun _ ↦ -1) (fun _ ↦ 1) (midpoint ℝ (fun _ ↦ -1) fun _ ↦ 1) = 3 := by
+  rw [sub_alphaBB_midpoint]
+  norm_num
+
+/-- αBB is strictly below the McCormick envelope of `x₀ x₁` on `[0, 1]²` at `(0, 1/2)`: there
+the envelope is `0` and the αBB underestimator with `α = 1/2` is `-1/8`. -/
+example : alphaBB (fun y : Fin 2 → ℝ ↦ y 0 * y 1) (fun _ ↦ 1 / 2) 0 1 ![0, 1 / 2] = -1 / 8 ∧
+    convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ y 0 * y 1) ![0, 1 / 2] = 0 := by
+  refine ⟨by norm_num [alphaBB, Fin.sum_univ_two], ?_⟩
+  rw [convexEnvelope_apply_mul_apply (by decide)
+    ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
+  norm_num [mcCormickLower]
+
+/-- The box `[-1, 1]` in `Fin 1 → ℝ` is nonempty. -/
+theorem abb_hab : (fun _ : Fin 1 ↦ (-1 : ℝ)) ≤ fun _ ↦ 1 := fun _ ↦ by norm_num
+
+/-- The scaled Gerschgorin parameters of the boxes. -/
+noncomputable def abbα (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) : Fin 1 → ℝ :=
+  gerschgorinAlpha !![6 * B.1 0] !![6 * B.2 0] fun _ ↦ 1
+
+/-- The parameters are nonnegative. -/
+theorem abbα_nonneg (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) : 0 ≤ abbα B :=
+  gerschgorinAlpha_nonneg _ _ _
+
+/-- On the subboxes of `[-1, 1]`, the parameters are at most those of the root. -/
+theorem abbα_le (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) (hB : B.1 ≤ B.2)
+    (hBab : Icc B.1 B.2 ⊆ Icc (fun _ ↦ -1) fun _ ↦ 1) :
+    abbα B ≤ gerschgorinAlpha !![-6] !![6] fun _ ↦ 1 := by
+  obtain ⟨h1, h2⟩ := (Icc_subset_Icc_iff hB).1 hBab
+  have a1 := h1 0
+  have a2 := h2 0
+  have a3 := hB 0
+  refine gerschgorinAlpha_le_gerschgorinAlpha (fun _ ↦ zero_le_one) ?_ ?_ <;>
+    refine mem_matrixIcc.2 fun i j ↦ ?_ <;> fin_cases i <;> fin_cases j <;> simp at a1 a2 ⊢ <;>
+    constructor <;> linarith
+
+/-- The centers of the boxes of the bisection tree of `[-1, 1]`. -/
+noncomputable def abbPt (p : List Bool) : Fin 1 → ℝ :=
+  midpoint ℝ (bisectionTree (fun _ ↦ -1) (fun _ ↦ 1) p).1
+    (bisectionTree (fun _ ↦ -1) (fun _ ↦ 1) p).2
+
+/-- The centers lie in their boxes. -/
+theorem abbPt_mem (p : List Bool) :
+    abbPt p ∈ bisectionSet (fun _ ↦ -1) (fun _ ↦ 1) p ∩ Icc (fun _ ↦ -1) fun _ ↦ 1 :=
+  ⟨midpoint_mem_Icc (bisectionTree_fst_le_snd abb_hab p),
+    bisectionSet_subset abb_hab p (midpoint_mem_Icc (bisectionTree_fst_le_snd abb_hab p))⟩
+
+/-- `x³ - x` is continuous. -/
+theorem abbF_continuousOn : ContinuousOn abbF (Icc (fun _ ↦ -1) fun _ ↦ 1) :=
+  (((continuous_apply 0).pow 3).sub (continuous_apply 0)).continuousOn
+
+/-- **Rigorous αBB branch and bound** for `x³ - x` on `[-1, 1]`, with the scaled Gerschgorin
+parameters of the interval Hessians of the boxes, evaluating at the centers: the αBB bounds and
+the incumbent values converge to the minimum. -/
+example := exists_isMinOn_and_tendsto_alphaBB
+  (isRun_alphaBB (α := abbα) (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl
+    ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
+  (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl isClosed_Icc abbF_continuousOn
+
+/-- The stopping test of the αBB run with `ε = 1/10` holds after finitely many steps. -/
+example := exists_incumbent_sub_bound_le_alphaBB
+  (isRun_alphaBB (α := abbα) (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl
+    ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
+  (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl abbF_continuousOn
+  (by norm_num : (0 : ℝ) < 1 / 10)
+
+/-- The αBB bounds with the constant parameter `3` increase from a node to its children. -/
+example (p : List Bool) (c : Bool) :
+    alphaBBBound (Icc (fun _ ↦ -1) fun _ ↦ 1) abbF (fun _ _ ↦ 3) (fun _ ↦ -1) (fun _ ↦ 1) p ≤
+      alphaBBBound (Icc (fun _ ↦ -1) fun _ ↦ 1) abbF (fun _ _ ↦ 3) (fun _ ↦ -1) (fun _ ↦ 1)
+        (c :: p) :=
+  alphaBBBound_le_cons (A := fun _ ↦ 3) (fun _ _ _ _ ↦ by norm_num) (fun _ _ _ ↦ le_rfl) abb_hab
+    abbF_continuousOn ⟨_, abbPt_mem (c :: p)⟩ le_rfl
+
+end AlphaBB
 
 /-! ### `Averaged` -/
 
