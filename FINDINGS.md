@@ -108,20 +108,6 @@ numbers refer to the editions in `docs/references.bib`.
   [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
   [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
-  conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
-  function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW use the phrase before
-  Theorem 17.2 ("any KKT point (that is, a point satisfying first-order necessary conditions; see (12.34))"): for
-  `min -x²` subject to `x³ = 0`, `0` is the only feasible point and a KKT point with every multiplier, but no
-  `φ₁(·; μ)` has a local minimum at `0`. Theorem 17.5, in contrast, states LICQ explicitly. If the phrase is read as
-  including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for local solutions that are not strict,
-  with a proof by metric regularity of the active constraints. Literature: NW's source, Han–Mangasarian (1979,
-  Theorem 4.4), assumes a constraint qualification, and the phenomenon, with an almost identical example, is
-  published (Bertsekas–Ozdaglar, JOTA 2002, Example 7.3); new is at most the remark on NW's statement.
-  Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
-  [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
-  [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Nocedal–Wright, the remark after Theorem 18.2** (the `ℓ₁` merit function along the SQP step), a parenthetical
   remark that is imprecise. After (18.32), `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k`
   "can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". Read literally,
@@ -179,6 +165,44 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`comparison_schur_ne_fin_two`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two),
   [`comparison_schur_eq_iff`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_eq_iff),
   [`IsHMatrix.comparison_schur_eq`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+## Statements that need their context
+
+Two statements are false under one reading of their text but true when read with their context: the hypothesis
+of one is ambiguous, and the other omits an assumption stated on the preceding page. Lean has the counterexample
+to the first reading and the statement under the contextual one.
+
+- **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
+  conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
+  function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW use the phrase before
+  Theorem 17.2 ("any KKT point (that is, a point satisfying first-order necessary conditions; see (12.34))"): for
+  `min -x²` subject to `x³ = 0`, `0` is the only feasible point and a KKT point with every multiplier, but no
+  `φ₁(·; μ)` has a local minimum at `0`. Theorem 17.5, in contrast, states LICQ explicitly. If the phrase is read as
+  including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for local solutions that are not strict,
+  with a proof by metric regularity of the active constraints. Literature: NW's source, Han–Mangasarian (1979,
+  Theorem 4.4), assumes a constraint qualification, and the phenomenon, with an almost identical example, is
+  published (Bertsekas–Ozdaglar, JOTA 2002, Example 7.3); new is at most the remark on NW's statement.
+  Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
+  [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
+  [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+- **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: the minimizer of the
+  saw-tooth cover minimizes the worst-case error (17), (18) of the next step over the `L`-Lipschitz functions with
+  the known values): the statement omits the standing assumption of the paragraph before it (p. 614), that `a` and
+  `b` are among the evaluated points, which the proof (pp. 615–616) uses (the remark on p. 613 that the second and
+  third points are `a` and `b` holds up to ties: after `x¹ = (a + b)/2` and `x² = a`, the cover is also minimal
+  inside `(a, x¹)` if `f(a) = f(x¹) - L (x¹ - a)`). Without it the statement fails at the third
+  point of Horst–Tuy's own Algorithm XI.3, which starts at the midpoint: for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`,
+  `x¹ = 1/2`, `x² = 0`, the cover has the unique minimizer `1`, where the worst-case error is `1/4`, while evaluating
+  at `5/6` leaves at most `1/6`. With the assumption (from the fourth point on) the statement holds. Known in
+  substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4, Subsection 4.2,
+  pp. 172–173) derives the one-step optimal rule, which at an unevaluated end gap takes a point inside the gap (here
+  `5/6`), and which coincides from the third step on with the polygonal method started at the endpoint `x₁ = 0` (his
+  (4.11)), not with Piyavskii's rule as such.
+  Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
+  [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
+  [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 
 ## Gaps and slips in proofs
@@ -382,23 +406,6 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`zero_notMem_strongRelativeInterior_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_ker),
   [`finrank_quotient_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.finrank_quotient_ker),
   [`zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient).
-- **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: the minimizer of the
-  saw-tooth cover minimizes the worst-case error (17), (18) of the next step over the `L`-Lipschitz functions with
-  the known values): the statement omits the standing assumption of the paragraph before it (p. 614), that `a` and
-  `b` are among the evaluated points, which the proof (pp. 615–616) uses (the remark on p. 613 that the second and
-  third points are `a` and `b` holds up to ties: after `x¹ = (a + b)/2` and `x² = a`, the cover is also minimal
-  inside `(a, x¹)` if `f(a) = f(x¹) - L (x¹ - a)`). Without it the statement fails at the third
-  point of Horst–Tuy's own Algorithm XI.3, which starts at the midpoint: for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`,
-  `x¹ = 1/2`, `x² = 0`, the cover has the unique minimizer `1`, where the worst-case error is `1/4`, while evaluating
-  at `5/6` leaves at most `1/6`. With the assumption (from the fourth point on) the statement holds. Known in
-  substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4, Subsection 4.2,
-  pp. 172–173) derives the one-step optimal rule, which at an unevaluated end gap takes a point inside the gap (here
-  `5/6`), and which coincides from the third step on with the polygonal method started at the endpoint `x₁ = 0` (his
-  (4.11)), not with Piyavskii's rule as such.
-  Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
-  [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
-  [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Theorem XI.1** (no algorithm that uses finitely many evaluations finds a global minimizer of every
   `L`-Lipschitz function on an interval): the proof (p. 605) lowers `f` between the answer `x*` and its left neighbour
   `xʲ` under the condition `f (x*) > f (xʲ) - L (xʲ - x*)`, which can never hold for `xʲ < x*`; `x* - xʲ` is meant
