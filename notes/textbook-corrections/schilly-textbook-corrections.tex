@@ -13,7 +13,6 @@
 \usepackage{url}
 \usepackage{enumitem}
 \usepackage{array}
-\usepackage{longtable}
 \usepackage{hyperref}
 
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
@@ -84,7 +83,7 @@
   hypothesis is ambiguous (false under one reading), and Proposition~XI.1 of Horst--Tuy, which
   omits an assumption made on the preceding page and fails without it at the third step of the
   book's own algorithm.
-  Five slips in proofs complete the note. The formal proofs and this note were written by an AI
+  Five slips in proofs or formulations, one of them in a sixth textbook (Beck), complete the note. The formal proofs and this note were written by an AI
   system.
 \end{abstract}
 
@@ -119,14 +118,15 @@ sharp form.
 A textbook statement is read in context, and a reader who knows the subject supplies what the
 authors evidently meant. For each item we therefore state two readings: the \emph{natural} one, the
 statement as printed with the book's definitions, and the \emph{charitable} one, the strongest
-repair that the surrounding text supports. Table~\ref{tab:items} summarizes them. For seven items
-the charitable reading is true but needs a hypothesis that the statement does not contain and that
-the reader has to take from elsewhere: from the proof or another chapter (Horst--Tuy), from
-the source (Theorem~3.6 of \cite{NW}), from the implementation sections and a preceding assumption
-(Theorem~6.6), from a later page (the remark after Theorem~18.2), from the introductory sentence
-(Neumaier; it states the aim of the lemma, not an assumption on its matrix, and parts (iii)
-and (iv) state their own hypotheses), or by changing a set or a value in the statement (Proposition~6.19\,(iv) of \cite{BC},
-Nesterov). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading contradicts the book's own
+repair that the surrounding text supports or, where it supports none, the smallest correction.
+Table~\ref{tab:items} summarizes them. For five items the charitable reading is true but needs a
+hypothesis that the statement does not contain and that the reader has to take from elsewhere:
+from the proof or another chapter (Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
+the implementation sections and a preceding assumption (Theorem~6.6), from a later page (the remark
+after Theorem~18.2), or from the introductory sentence (Neumaier; it states the aim of the lemma,
+not an assumption on its matrix, and parts (iii) and (iv) state their own hypotheses). For two
+items the charitable reading is a correction: a set or a value in the statement has to change
+(Proposition~6.19\,(iv) of \cite{BC}, Nesterov). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading contradicts the book's own
 definition, and for Theorem~6.1 of \cite{NW} even the charitable reading is false.
 Two further statements are treated separately (Section~\ref{sec:context}): Theorem~17.3 of
 \cite{NW}, where both readings are defensible, and Proposition~XI.1 of \cite{HT}, whose missing
@@ -156,8 +156,8 @@ NW Thm.~6.6 & any Wolfe steps, minimizer: false & unit steps first, $c_1<1/2$, H
 NW after Thm.~18.2 & any margin $\mu > \norm{\lambda_{k+1}}_\infty$: false & $\mu$ above a threshold
   depending on the iterate (margin $\gtrsim\norm{c_k}_1$): true & partly known (implicitly) \\
 HT Thm.~I.1 & $f\colon D\to\R$ concave: false & $f$ concave on $\R^n$ or lsc: true & known \\
-Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{F_0} f_0$, or feasible set in
-  $\cl F_0$: true & partly known \\
+Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{\mathcal F_0} f_0$, or feasible set in
+  $\cl \mathcal F_0$: true & partly known \\
 Neumaier Lem.~4.5.6\,(ii) & all $\A$: false & H-matrices: true & not found \\
 \bottomrule
 \end{tabular}
@@ -220,8 +220,9 @@ and $\sum_k \varepsilon_k(z) \le 4$. For even $k$, $x_k = e_k\in C$. For odd $k$
 $\norm{-e_k - z}^2 = 1 + 2\ip{z}{e_k} + \norm{z}^2 \ge 1$ for $z\in S$, and $0\in C$, so
 $d_C(x_k) = 1$. \qed
 
-The errors $\varepsilon_k(z)$ depend on $z$, as (5.41) allows; no common summable bound exists,
-since $\sup_{z\in C}\varepsilon_k(z) \ge 2$. In Lean this is
+The errors $\varepsilon_k(z)$ depend on $z$, as (5.41) allows; no common summable sequence of
+errors exists, since for even $k$ and $z = e_k\in C$ the increase $\norm{x_{k+1} - e_k}^2 -
+\norm{x_k - e_k}^2$ is $2$. In Lean this is
 \lean{quasiFejerMonotone_neg_one_pow_smul_closure_convexHull} (for any real inner product space and
 any orthonormal sequence $e\colon\N\to H$; completeness is not needed), from the general
 \lean{quasiFejerMonotone_neg_one_pow_smul_of_forall_inner}.
@@ -240,8 +241,9 @@ For the inexact Krasnosel'ski\u{\i}--Mann iteration $x_{k+1} = x_k + t_k(Tx_k + 
 $T$ nonexpansive on a real normed space, $t_k\in[0,1]$ and $\sum_kt_k\norm{e_k}<\infty$, the
 distance $d_{\Fix T}(x_k)$ converges (\lean{inexactKrasnoselskiiMann_tendsto_infDist}).
 If $\Span(C - C)$ is finite-dimensional (in particular in finite dimension), $d_C(x_k)$ converges
-also for errors that depend on the point, since the component of $x_k$ in $\Span(C - C)$ converges;
-this is on paper only.
+also for errors that depend on the point: for $c_0\in C$, the component $u_k$ of $x_k - c_0$ in
+$V = \Span(C - C)$ converges by part (i), and so does $\norm{x_k - c_0}^2 - \norm{u_k}^2$, and
+$d_C(x_k)^2 = d_{C-c_0}(u_k)^2 + \norm{x_k - c_0}^2 - \norm{u_k}^2$; this is on paper only.
 
 \itm{Literature.} The section on quasi-Fej\'er monotonicity is new in the second edition: the
 table of contents and the index of the first edition (2011) have no quasi-Fej\'er notion. The source
@@ -332,9 +334,10 @@ dimension.
 Chapter~6, after (6.3), and none for Proposition~6.19; we found no remark on item (iv) and no source
 for it, and it may be the authors' own addition to the list (an inference). The wording of the first
 edition could not be checked. The sharp condition follows from known facts: $x\in\sri U$ iff $x$ lies in
-the intrinsic core of the convex set $U$ and $\aff U$ is a closed \emph{linear} subspace
+the intrinsic core of the convex set $U$ and $\aff U$ is closed
 (Z\u{a}linescu \cite{Zalinescu2002}, quoted in \cite[(3)]{BotCsetnek2012}; also
-\cite[Proposition~3.10]{LongMordukhovichNam2024}), and \cite[Example~6.10\,(ii)]{BC} itself says
+\cite[Proposition~3.10]{LongMordukhovichNam2024}), where for $U = D - D$, which contains $0$,
+$\aff U = \Span(D - D)$; and \cite[Example~6.10\,(ii)]{BC} itself says
 that $0\in\sri C$ for a nonempty convex $C = -C$ with closed span. What appears not to have been noted is the slip in item (iv).
 
 \itm{Effect on the book.} None: the book never cites item (iv), and
@@ -501,7 +504,9 @@ classical one: Andrei \cite[p.~5]{Andrei2021} reports that Fiacco and McCormick 
 rank-one method terminates in at most $n+1$ steps''. NW recast the theorem for the steps the method generates, where
 the condition cannot hold for all $k$; lecture slides and at least one recent preprint repeat ``at
 most $n$ steps''. We found no remark that the hypothesis is vacuous, that $n$ should be $n+1$, or
-that $H_k$ can become singular from a positive definite $H_0$.
+that, with the skip rule, the iteration (6.25), (6.28) on a strongly convex quadratic can reach a
+singular $H_k$ with $H_k\nabla f_k = 0$ and stall away from the solution from a positive definite
+$H_0$ (that SR1 does not preserve positive definiteness is well known).
 
 \itm{Effect on the book.} None found; the rest of Chapter~6 does not use the step count.
 
@@ -620,11 +625,12 @@ negative curvature of order $\norm{c_k}_1^2$, which no margin independent of $c_
 constraint is linear, so $\nabla^2_{xx}L = \mathrm{diag}(-2,2)$ for every multiplier. The system
 (18.9) is $(-2p_1 - \lambda, 2p_2) = (2, 0)$, $p_1 = -1$, so $p = (-1,0)$ and $\lambda_{k+1} = 0$. The
 reduced Hessian on $\{y_1 = 0\}$ is $2 > 0$, LICQ holds, and $\mu = 1 > 0$. But
-$\phi_1(x + tp;1) = -(1-t)^2 + |1 - t| = \phi_1(x;1) + t(1-t)$, which increases for $t\in(0,1)$. At
-$x = (\delta,0)$ the step is $(-\delta,0)$, again with $\lambda_{k+1} = 0$, and the directional
-derivative is $2\delta^2 - \mu\delta$, positive for $\mu < 2\delta = 2\norm{c_k}$: the failure occurs
-arbitrarily close to the solution when the margin is small (\lean{sqp_reflHessian} computes the
-data for a unit vector $e$ in any real inner product space).
+$\phi_1(x + tp;1) = -(1-t)^2 + |1 - t| = \phi_1(x;1) + t(1-t)$, which increases for $t\in(0,1)$
+(\lean{sqp_reflHessian} computes these data for $x = e$, a unit vector in any real inner product
+space). At $x = (\delta,0)$ with $\delta > 0$ the step is $(-\delta,0)$, again with
+$\lambda_{k+1} = 0$, and the directional derivative is $2\delta^2 - \mu\delta$, positive for
+$\mu < 2\delta = 2\norm{c_k}$: the failure occurs arbitrarily close to the solution when the
+margin is small.
 
 In Lean, \lean{not_forall_l1Penalty_lt_of_reducedHessian} refutes the general claim on $\R^2$:
 for $f$ with gradient $f'$ everywhere, $f'$ differentiable at $x$ with symmetric derivative $B$, one
@@ -747,7 +753,8 @@ feasible set is $[-1,0]\cup\{1\}$, and $f^* = -1$ at the isolated point $1$. The
 nonnegative on $\mathcal F_0$ (there $-f_1 = |x|(x+1)(x-1)^2 < \tfrac14\cdot4$) and tends to $\infty$ at
 $-1$ and $0$, so the auxiliary minima are attained. Since $-x > 0$ and $F\ge0$ on $(-1,0)$,
 $\Psi_k^*\ge0$, while $\Psi_k^*\le-\bar x + F(\bar x)/t_k\to-\bar x$ for each $\bar x\in(-1,0)$. So
-$\Psi_k^*\to0\ne f^*$. Lean (\lean{not_tendsto_iInf_nesterovBarrier}) states each claim of this
+$\Psi_k^*\to0\ne f^*$. Lean (\lean{setOf_nesterovF1_nonpos},
+\lean{interior_setOf_nesterovF1_nonpos}, \lean{not_tendsto_iInf_nesterovBarrier}) states each claim of this
 paragraph, for every sequence $t_k\to\infty$.
 
 
@@ -839,7 +846,7 @@ diagonal is positive.
 \itm{Literature.} Not found. Neumaier's pages have no errata list, and we found no later text that
 restates or corrects (ii); Alefeld and Mayer use the Schur complement of the book for interval
 Cholesky without restating (ii). The interval literature that is not public (Alefeld 1977, Mayer's
-survey and book) could not be checked, so ``not noted'' means as far as we could find. The fix is
+survey and book) could not be checked, so ``not found'' means as far as we could find. The fix is
 elementary.
 
 \itm{Effect on the book.} None: Neumaier uses (ii) only for H-matrices, in the proof of (iv) for
@@ -959,7 +966,8 @@ a function in $\Phi_2(f)$; its minimum on $[0,1]$ is $\min\{(v - s)/2,\, v + s -
 worst case is $v = 0$, so $\Delta_3 = \max\{s/2,\, 1/2 - s\}$. Piyavskii's point $1$ ($s = 1/2$)
 gives $\Delta_3 = 1/4$, attained by $\varphi(u) = \max\{1/2 - u, u - 1\}$, while $5/6$
 ($s = 1/3$) gives $\Delta_3 = 1/6$. (A point in $[0,1/2]$ leaves the gap $[1/2,1]$ as it is and
-gives $\Delta_3 = 1/2$.) At the second point every choice gives $\Delta_2 = L(b-a)/2$, so the
+gives $\Delta_3 = 1/2$.) At the second point of Algorithm~XI.3, which starts at the midpoint, every choice gives
+$\Delta_2 = L(b-a)/2$, so the
 proposition holds there.
 
 In Lean, \lean{not_oneStepOptimal_third_point} states that $f$ is $1$-Lipschitz, that $0$ minimizes
@@ -1000,7 +1008,7 @@ the assumption; we could not check Hansen and Jaumard's survey or the first two 
 \itm{Effect on the book.} None found: the convergence of the algorithm (Proposition~XI.2) is
 proved without it, as a branch and bound method.
 
-\section{Slips in proofs}\label{sec:gaps}
+\section{Slips in proofs and formulations}\label{sec:gaps}
 
 Five further items are slips in proofs or imprecise formulations whose theorems, as intended, are
 true.
@@ -1008,11 +1016,12 @@ true.
 \paragraph{Nesterov, the display after Theorem~2.2.2.} In the proof of Theorem~2.2.2
 \cite[p.~91]{Nesterov} reads ``$f(x_k) - f^* \le (10\mu R^2/3)[e^{(k+1)q_f^{1/2}} - 1]^{-1}$''. From
 (2.2.13), with $q = \mu/L$, $R = \norm{x_0 - x^*}$ and $E = e^{(k+1)\sqrt q}$, one gets
-$f(x_k) - f^*\le 2(4+q)\mu R^2E/(3(E-1)^2)$; the display drops the factor $E/(E-1)$. It is false at
+$f(x_k) - f^*\le 2(4+q)\mu R^2E/(3(E-1)^2)\le 10\mu R^2E/(3(E-1)^2)$
+(\lean{IsOptimalMethodRun.sub_le_mul_exp_div}); the display drops the factor $E/(E-1)$. It is false at
 $k = 0$: for $f(x) = Lx^2/2$ on $\R$, $\mu = L/100$, $x_0 = R\ne0$,
 $f(x_0) - f^* = LR^2/2 > 10\mu R^2/(3(e^{1/10}-1))$ (\lean{not_sub_le_ten_mul_div_of_quadratic}). The
 conclusions drawn from it, the iteration bound and (2.2.17), follow from (2.2.13)
-(\lean{IsOptimalMethodRun.sub_le_mul_exp_div}, \lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}). The display is new in the 2018 edition; we found no erratum or discussion.
+(\lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}, \lean{IsOptimalMethodRun.sub_le_of_lt_mul_log_add}). The display is new in the 2018 edition; we found no erratum or discussion.
 
 \paragraph{Horst--Tuy, the proof of Theorem~XI.1.} The theorem (p.~605) reads ``There is no
 algorithm for solving any problem (UL) in $\Phi_L[a,b]$ that uses only a finite number of
@@ -1037,8 +1046,8 @@ fails for $\min 0$ subject to $x_0 + x_1^2 = 0$, along a run with singular but c
 Theorem~8.31 \cite{Beck} the weights $2n/(k(k+1))$ are $0/0$ at $k = 0$, a case that the book's
 reindexing of its source \cite{LacosteJulienSchmidtBach2012} creates; part (a) still holds there
 (\lean{projectedSubgradient_best_le_of_strongConvexOn}). The bound $1/2$ in the proof of
-Theorem~11.3\,(i) of \cite{NW} should be $3/4$ (\lean{inexactNewton_tendsto}); this is already entry~44
-of the official errata \cite{NWerrata}.
+Theorem~11.3\,(i) of \cite{NW} should be $3/4$; the theorem holds (\lean{inexactNewton_tendsto}),
+and the slip is already entry~44 of the official errata \cite{NWerrata}.
 
 \section{Discussion}\label{sec:discussion}
 
@@ -1109,7 +1118,7 @@ comes down to a few comparisons.
   $\Sigma(\A)$ in interval arithmetic, and Lean indexes from $0$, so $\A_{11}$ is \texttt{A 0 0}.
 \item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, the gradient wherever the
   function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability where
-  they use it. \lean{l1Penalty} is (17.22) with the violations $c_i$ and $\min(c_i,0)$.
+  they use it. \lean{l1Penalty} is (17.22), with $|c_i|$ and $|\min(c_i,0)| = [c_i]^-$.
 \item \lean{sawtooth} \texttt{f L x k} is the cover $F_{k+1}$ of Horst and Tuy, since Lean indexes
   the points from $0$; \lean{IsPiyavskiiRun} is Algorithm~XI.3 with any start, ties broken
   arbitrarily and no stopping test; \lean{lipschitzInterpolants} with the same \texttt{k} is
@@ -1122,7 +1131,8 @@ comes down to a few comparisons.
 On paper only are the counterexample and the polytope remark for Theorem~I.1 of Horst--Tuy, the
 exact errors $1/4$ and $1/6$ and the remark on the second point for Proposition~XI.1, the remarks on
 finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous functionals
-(Section~\ref{sec:bc619}) and on calmness (Section~\ref{sec:nw173}), and the literature.
+(Section~\ref{sec:bc619}), the points $(\delta,0)$ in Section~\ref{sec:nw182}, the remark on
+calmness (Section~\ref{sec:nw173}), and the literature.
 
 \section{Use of AI}\label{sec:ai}
 
@@ -1135,7 +1145,11 @@ family, reviewed the statements against the books; the Gemini review found the i
 Neumaier's Lemma~4.5.6\,(ii), and the others were found during the formalization or its reviews. A
 research agent searched the literature, recording what it verified and what it inferred. A further
 agent wrote this note, and a further one added the section on Proposition~XI.1 of Horst--Tuy and
-the slip in the proof of Theorem~XI.1; an independent Claude agent reviewed it, redoing the counterexamples by hand
-and checking quotations and Lean names. All findings were checked against the sources.
+the slip in the proof of Theorem~XI.1. An independent Claude agent reviewed the draft and, a
+second time, the additions, and Gemini (Google) reviewed the whole note; they redid the
+counterexamples by hand and checked quotations and Lean names. They found no error in the
+counterexamples or the corrected statements; they found a misquoted example and a misstated
+characterization from the literature, a gap in a side argument, and imprecise wording and Lean
+citations, all corrected. All findings were checked against the sources.
 
 \end{document}
