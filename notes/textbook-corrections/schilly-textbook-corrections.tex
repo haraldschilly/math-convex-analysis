@@ -65,7 +65,7 @@
   \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
     Appendix~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{Draft, 5 December 2026}
+\date{Draft, 15 December 2026}
 
 \begin{document}
 \maketitle
@@ -79,15 +79,18 @@
   Nocedal--Wright is vacuous as printed and false under the only reading in which its hypothesis
   can hold. For each we give a counterexample, a corrected statement and what a literature search
   found; most corrections are in the books' sources or known in substance. Counterexamples for
-  eight items and all corrected statements are checked in Lean. We also discuss an ambiguous
-  statement (Nocedal--Wright, Theorem~17.3) and four slips in proofs. The formal proofs and this
-  note were written by an AI system.
+  eight items and all corrected statements are checked in Lean. We also discuss two statements
+  that are false as printed but correct in their context: Theorem~17.3 of Nocedal--Wright, whose
+  hypothesis is ambiguous, and Proposition~XI.1 of Horst--Tuy, which omits a standing assumption
+  of the paragraph before it and fails without it at the third step of the book's own algorithm.
+  Five slips in proofs complete the note. The formal proofs and this note were written by an AI
+  system.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
 
 The library \cite{ConvexAnalysisLean} formalizes convex analysis and optimization in Lean~4
-\cite{deMouraUllrich2021} on top of Mathlib \cite{mathlib2020}. Its most recent milestone
+\cite{deMouraUllrich2021} on top of Mathlib \cite{mathlib2020}. Its recent milestones
 formalized large parts of the textbooks of Bauschke and Combettes \cite{BC}, Nocedal and Wright
 \cite{NW}, Horst and Tuy \cite{HT}, Nesterov \cite{Nesterov} and Neumaier \cite{Neumaier1990}, with
 smaller parts of Beck \cite{Beck}, by AI agents whose work was checked by independent review
@@ -123,8 +126,10 @@ the source (Theorem~3.6 of \cite{NW}), from the implementation sections and a pr
 (Neumaier), or by changing a set or a value in the statement (Proposition~6.19\,(iv) of \cite{BC},
 Nesterov). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading contradicts the book's own
 definition, and for Theorem~6.1 of \cite{NW} even the charitable reading is false.
-Theorem~17.3 of \cite{NW}, where both readings are defensible, is treated separately as an
-ambiguity (Section~\ref{sec:nw173}). None of the errors propagates beyond the items listed here
+Two further statements are treated separately (Section~\ref{sec:context}), since a reader who
+takes them with their context gets a true statement: Theorem~17.3 of \cite{NW}, where both
+readings are defensible, and Proposition~XI.1 of \cite{HT}, whose proof uses an assumption stated
+a few lines before it but not in the proposition. None of the errors propagates beyond the items listed here
 (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as we checked; the books' own
 applications satisfy the missing hypotheses.
 
@@ -838,7 +843,13 @@ elementary.
 \itm{Effect on the book.} None: Neumaier uses (ii) only for H-matrices, in the proof of (iv) for
 the thin M-matrix $\langle\A\rangle$ and in the equality clause of Alefeld's Theorem~4.5.7.
 
-\section{An ambiguous statement: Nocedal--Wright, Theorem 17.3}\label{sec:nw173}
+\section{Two statements that need their context}\label{sec:context}
+
+The two statements of this section are false as printed, but the text around them supplies what
+makes them true: in the first an ambiguous cross-reference, read one way, and in the second an
+assumption stated in the paragraph before it. We do not count them among the nine items.
+
+\subsection{Nocedal--Wright, Theorem 17.3: an ambiguous hypothesis}\label{sec:nw173}
 
 \itm{Statement as printed.} \cite[Theorem~17.3]{NW}, first part: ``Suppose that $x^*$ is a strict
 local solution of the nonlinear programming problem (17.6) at which the first-order necessary
@@ -889,9 +900,89 @@ satisfied'', without a constraint qualification, citing NW's Theorem~17.3 and Ha
 (Proposition~6 of the arXiv version; we did not check the journal version); the example above shows
 that a constraint qualification is needed.
 
+\subsection{Horst--Tuy, Proposition XI.1: an omitted standing assumption}\label{sec:htxi1}
+
+\itm{Statement as printed.} Horst and Tuy minimize a function $f$ that is Lipschitz with
+constant $L$ on $[a,b]$ \cite[Section~XI.1]{HT}. Piyavskii's algorithm (Algorithm~XI.3) starts at
+$x^1 = (a+b)/2$ and takes as $x^{k+1}$ a minimizer over $[a,b]$ of the saw-tooth cover
+$F_k(x) = \max_{i=1,\dots,k}\{f(x^i) - L|x - x^i|\}$. The text notes (p.~613): ``Obviously, the
+second and the third evaluation points in Piyavskii's algorithm are $a$ and $b$, where $x^2 = a$
+implies $x^3 = b$ and $x^2 = b$ implies $x^3 = a$.'' The next paragraph begins (p.~614): ``Now
+suppose that for $k \ge 3$ the first $k$ evaluation points have already been generated and
+ordered so that we have $a = y^1 \le y^2 \le \dots \le y^k = b$, where $\{y^1,\dots,y^k\} =
+\{x^1,\dots,x^k\}$.'' Then $\Phi_{k-1}(f)$ denotes ``the set of all Lipschitz functions (with
+Lipschitz constant $L$) which coincide with $f(x)$ at these points'', the first $k-1$ evaluation
+points, $\varphi^* = \min\varphi[a,b]$, and with the next evaluation point $x^k$
+\begin{align*}
+  \Delta_k(\varphi) &:= \min\{\varphi(x^1),\varphi(x^2),\dots,\varphi(x^k)\} - \varphi^*
+  \tag{17}\\
+  \Delta_k &:= \sup\{\Delta_k(\varphi)\colon \varphi\in\Phi_{k-1}(f)\} \tag{18}
+\end{align*}
+``Proposition~XI.1. Piyavskii's algorithm is optimal in one step in the sense of (17), (18).''
+(p.~615). The proof takes $a_{k-1}, b_{k-1}\in\{x^1,\dots,x^{k-1}\}$, ``the nearest evaluation
+points to the left and to the right of $x^{P,k}$'', the minimizer of $F_{k-1}$.
+
+\itm{Readings.} Natural: the proposition for every $k$, in particular for every step of
+Algorithm~XI.3. Charitable: under the assumption of p.~614 that $a$ and $b$ are among the
+evaluated points, which the proof uses through $a_{k-1}$ and $b_{k-1}$; along Algorithm~XI.3 this
+covers the fourth and later points. The first is false at the third point, the second is true. The
+assumption stands a few lines above the proposition, so we count it as correct in context; but it
+restricts the proposition, which as printed also covers the third step of the book's algorithm.
+
+\itm{Where the proof fails.} If $x^{P,k}$ is an end of $[a,b]$ that has not been evaluated, it
+has no evaluated neighbour on one side, and a point inside the end gap can do better than the end.
+
+\itm{Counterexample to the natural reading.} Let $f(t) = |t - 1/2|$ on $[0,1]$ and $L = 1$. Then
+$x^1 = 1/2$, $F_1(t) = -|t - 1/2|$ is least at $0$ and $1$, and we take $x^2 = 0$. Now $F_2(t) =
+\max\{-|t - 1/2|, 1/2 - t\} = 1/2 - t$ on $[0,1]$, so $x^3 = 1$, the unique minimizer. Every
+$\varphi\in\Phi_2(f)$ has $\varphi(1/2) = 0$ and $\varphi(0) = 1/2$. Evaluate next at $t = 1/2 + s$,
+$s\in(0,1/2]$, and let $v = \varphi(t)\in[-s,s]$. Then $\varphi\ge\max\{1/2 - u,\, v - |u - t|\}$,
+a function in $\Phi_2(f)$; its minimum on $[0,1]$ is $\min\{(v - s)/2,\, v + s - 1/2\}$, and the
+worst case is $v = 0$, so $\Delta_3 = \max\{s/2,\, 1/2 - s\}$. Piyavskii's point $1$ ($s = 1/2$)
+gives $\Delta_3 = 1/4$, attained by $\varphi(u) = \max\{1/2 - u, u - 1\}$, while $5/6$
+($s = 1/3$) gives $\Delta_3 = 1/6$. (A point in $[0,1/2]$ leaves the gap $[1/2,1]$ as it is and
+gives $\Delta_3 = 1/2$.) At the second point every choice gives $\Delta_2 = L(b-a)/2$, so the
+proposition holds there.
+
+In Lean, \lean{not_oneStepOptimal_third_point} states that $f$ is $1$-Lipschitz, that $0$ minimizes
+$F_1$ on $[0,1]$, that $1$ is the unique minimizer of $F_2$, and that some $\varphi\in\Phi_2(f)$
+and $t\in[0,1]$ give after the evaluation at $1$ an error larger by at least $1/12$ than every
+$\psi\in\Phi_2(f)$ at every point of $[0,1]$ after the evaluation at $5/6$; so $\Delta_3$ at $1$
+exceeds $\Delta_3$ at $5/6$ by at least $1/12$. The exact values $1/4$ and $1/6$ and the remark on
+the second point are on paper.
+
+\itm{The charitable reading in Lean.}
+\begin{theorem}[\lean{exists_error_le_of_isMinOn}]
+  Let $L > 0$, $x_0,\dots,x_k\in[a,b]$, and let $p\in[a,b]$ minimize the saw-tooth cover
+  $\max_{j\le k}(f(x_j) - L|t - x_j|)$ over $[a,b]$, with $x_i\le p\le x_{i'}$ for some
+  $i,i'\le k$. Let $\Phi$ be the set of functions that are $L$-Lipschitz on $[a,b]$ and agree with
+  $f$ at $x_0,\dots,x_k$, and $m = \min_{j\le k}f(x_j)$. Then for all $\varphi\in\Phi$,
+  $t\in[a,b]$ and $y\in\R$ there are $\psi\in\Phi$ and $s\in[a,b]$ with
+  $\min\{m,\varphi(p)\} - \varphi(t) \le \min\{m,\psi(y)\} - \psi(s)$.
+\end{theorem}
+Taking suprema, the worst-case error (18) after an evaluation at $p$ is at most the one after an
+evaluation at any $y$. The statement avoids suprema, and $f$ itself need not be Lipschitz. Along a
+run of Piyavskii's algorithm (any start, ties broken arbitrarily), once $a$ and $b$ have been
+evaluated, this is \lean{IsPiyavskiiRun.exists_error_le}.
+
+\itm{Literature.} Known in substance. Horst and Tuy cite Sukharev (1985) ``for a related
+definition''. Sukharev's book \cite[Chapter~4, Section~4.2]{Sukharev1992} derives the one-step
+optimal algorithm for Lipschitz functions on $[0,1]$, stated for maximization and started at
+$x_1 = 1/2$: the next point is the peak of the cover if it lies inside $(0,1)$, and a third of the
+way into the end gap if the peak is an end, for example $1 - (1 - \alpha_{i+1})/3$ at the end $1$,
+with $\alpha_{i+1}$ the largest evaluated point (here $5/6$). He adds (p.~173): ``This makes it
+clear that, starting from the third step, the one-step optimal algorithm (4.8)--(4.10) coincides
+with the algorithm $x_1 = 0$, $x_{i+1} = \arg\max_{x\in K}\phi_{2i}(x)$, $i \ge 1$, (4.11) which is
+sometimes called polygonal method''. That form of Piyavskii's method starts at an end and evaluates
+the other end second. We found no erratum for \cite{HT} and no remark that Proposition~XI.1 needs
+the assumption; we could not check Hansen and Jaumard's survey or the first two editions.
+
+\itm{Effect on the book.} None found: the convergence of the algorithm (Proposition~XI.2) is
+proved without it, as a branch and bound method.
+
 \section{Slips in proofs}\label{sec:gaps}
 
-Four further items are slips in proofs or imprecise formulations whose theorems, as intended, are
+Five further items are slips in proofs or imprecise formulations whose theorems, as intended, are
 true.
 
 \paragraph{Nesterov, the display after Theorem~2.2.2.} In the proof of Theorem~2.2.2
@@ -902,6 +993,20 @@ $k = 0$: for $f(x) = Lx^2/2$ on $\R$, $\mu = L/100$, $x_0 = R\ne0$,
 $f(x_0) - f^* = LR^2/2 > 10\mu R^2/(3(e^{1/10}-1))$ (\lean{not_sub_le_ten_mul_div_of_quadratic}). The
 conclusions drawn from it, the iteration bound and (2.2.17), follow from (2.2.13)
 (\lean{IsOptimalMethodRun.sub_le_mul_exp_div}, \lean{IsOptimalMethodRun.sub_le_of_lt_mul_log}). The display is new in the 2018 edition; we found no erratum or discussion.
+
+\paragraph{Horst--Tuy, the proof of Theorem~XI.1.} The theorem (p.~605) reads ``There is no
+algorithm for solving any problem (UL) in $\Phi_L[a,b]$ that uses only a finite number of
+function evaluations.'' The proof lowers $f$ between the answer $x^*$ and the nearest evaluation
+point $x^j$ on its left, to $f^1(x) = \max\{f(x^j) - L(x - x^j), f(x^*) - L(x^* - x)\}$ on
+$[x^j,x^*]$, and states $f^1(\bar x) = \frac12(f(x^j) + f(x^*) - L(x^* - x^j)) < f(x^*)$
+``whenever $f(x^*) > f(x^j) - L(x^j - x^*)$''. For $x^j < x^*$ this condition never holds, since
+$f$ is $L$-Lipschitz; $x^* - x^j$ is meant, a misprint. The intended condition fails when $f$ falls
+with slope $L$ from $x^j$ to $x^*$, and then $f^1 = f$; so the proof needs a suitable $f$, for
+example a constant one. The theorem holds: on $[0,1]^n$, $n\ge1$, for $L > 0$ and every
+deterministic method with $N$ evaluations, some $L$-Lipschitz $f$, on which the method sees the
+same values as on the zero function, has a value on the box below its value at the method's answer
+(\lean{ZeroOrder.exists_lipschitzWith_lt_output}); also for a number of evaluations chosen by a
+stopping rule from the values seen (\lean{ZeroOrder.exists_lipschitzWith_lt_output_find}).
 
 \paragraph{Three smaller slips.} Read for all iterates of Algorithm~19.1 (inner ones included),
 the claim of Theorem~19.1 of \cite{NW} that ``all limit points $\hat x$ of $\{x_k\}$'' are feasible
@@ -926,8 +1031,10 @@ the concavity on $\R^n$ that Horst and Tuy's proof uses. Two lie between an algo
 and as recommended for implementation (Theorem~6.6 with any Wolfe steps, the remark after
 Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that the method itself
 makes impossible (Theorem~6.1). Theorem~5.33\,(iii) also generalizes a definition (Combettes'
-Types~I and~II to Type~III) without rechecking one consequence, and Theorem~17.3 leaves a hypothesis
-of its source implicit in a cross-reference.
+Types~I and~II to Type~III) without rechecking one consequence. Of the two statements of
+Section~\ref{sec:context}, Theorem~17.3 leaves a hypothesis of its source implicit in a
+cross-reference, and Proposition~XI.1 of \cite{HT} leaves out the assumption of the paragraph
+before it, which excludes the third step of the book's own algorithm.
 
 None of these is hard to see once the statement is written with every hypothesis, and each book
 handles its own applications correctly. The lesson, if any, is modest: when a definition is
@@ -951,7 +1058,7 @@ notes or papers, and Theorem~17.3 under Reading~B went into a research paper's p
 The results are in the library \cite{ConvexAnalysisLean}, source at
 \url{https://github.com/haraldschilly/math-convex-analysis}, documentation at
 \url{https://dev.harald.schil.ly/math-convex-analysis/}, at commit
-\texttt{0459962}\footnote{Full hash \texttt{0459962aa4f6a8af877861501c1198917bda233c}.}, built with
+\texttt{2b5509f}\footnote{Full hash \texttt{2b5509fe205cf49a95efe7923a92336dd9cae091}.}, built with
 Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. Each item names its declarations; the documentation finds them by name. Lean's kernel checks every proof against its statement. The library is built with warnings as errors, and an
 automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no axioms
 beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}); in
@@ -982,8 +1089,17 @@ comes down to a few comparisons.
 \item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, the gradient wherever the
   function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability where
   they use it. \lean{l1Penalty} is (17.22) with the violations $c_i$ and $\min(c_i,0)$.
+\item \lean{sawtooth} \texttt{f L x k} is the cover $F_{k+1}$ of Horst and Tuy, since Lean indexes
+  the points from $0$; \lean{IsPiyavskiiRun} is Algorithm~XI.3 with any start, ties broken
+  arbitrarily and no stopping test; \lean{lipschitzInterpolants} with the same \texttt{k} is
+  $\Phi_{k+1}(f)$. The error
+  $\min\{m,\varphi(p)\} - \varphi(t)$, over $t\in[a,b]$, is $\Delta_k(\varphi)$ of (17) with
+  $\varphi^*$ unfolded, and the comparison of pairs $(\varphi,t)$ and $(\psi,s)$ replaces the
+  suprema of (18). \lean{ZeroOrder.Method} is a deterministic method that chooses its next point
+  and its answer from the values seen, the ``algorithm'' of Theorem~XI.1.
 \end{itemize}
-On paper only are the counterexample and the polytope remark for Horst--Tuy, the remarks on
+On paper only are the counterexample and the polytope remark for Theorem~I.1 of Horst--Tuy, the
+exact errors $1/4$ and $1/6$ and the remark on the second point for Proposition~XI.1, the remarks on
 finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous functionals
 (Section~\ref{sec:bc619}) and on calmness (Section~\ref{sec:nw173}), and the literature.
 
@@ -997,7 +1113,8 @@ content. For each work package an independent Claude agent and Gemini (Google), 
 family, reviewed the statements against the books; the Gemini review found the item on
 Neumaier's Lemma~4.5.6\,(ii), and the others were found during the formalization or its reviews. A
 research agent searched the literature, recording what it verified and what it inferred. A further
-agent wrote this note; an independent Claude agent reviewed it, redoing the counterexamples by hand
+agent wrote this note, and a further one added the section on Proposition~XI.1 of Horst--Tuy and
+the slip in the proof of Theorem~XI.1; an independent Claude agent reviewed it, redoing the counterexamples by hand
 and checking quotations and Lean names. All findings were checked against the sources.
 
 \end{document}
