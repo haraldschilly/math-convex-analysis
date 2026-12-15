@@ -80,9 +80,10 @@
   can hold. For each we give a counterexample, a corrected statement and what a literature search
   found; most corrections are in the books' sources or known in substance. Counterexamples for
   eight items and all corrected statements are checked in Lean. We also discuss two statements
-  that are false as printed but correct in their context: Theorem~17.3 of Nocedal--Wright, whose
-  hypothesis is ambiguous, and Proposition~XI.1 of Horst--Tuy, which omits a standing assumption
-  of the paragraph before it and fails without it at the third step of the book's own algorithm.
+  that are true only when read with their context: Theorem~17.3 of Nocedal--Wright, whose
+  hypothesis is ambiguous (false under one reading), and Proposition~XI.1 of Horst--Tuy, which
+  omits an assumption made on the preceding page and fails without it at the third step of the
+  book's own algorithm.
   Five slips in proofs complete the note. The formal proofs and this note were written by an AI
   system.
 \end{abstract}
@@ -120,16 +121,17 @@ authors evidently meant. For each item we therefore state two readings: the \emp
 statement as printed with the book's definitions, and the \emph{charitable} one, the strongest
 repair that the surrounding text supports. Table~\ref{tab:items} summarizes them. For seven items
 the charitable reading is true but needs a hypothesis that the statement does not contain and that
-the reader has to take from elsewhere: from the proof or the problem statement (Horst--Tuy), from
+the reader has to take from elsewhere: from the proof or another chapter (Horst--Tuy), from
 the source (Theorem~3.6 of \cite{NW}), from the implementation sections and a preceding assumption
 (Theorem~6.6), from a later page (the remark after Theorem~18.2), from the introductory sentence
-(Neumaier), or by changing a set or a value in the statement (Proposition~6.19\,(iv) of \cite{BC},
+(Neumaier; it states the aim of the lemma, not an assumption on its matrix, and parts (iii)
+and (iv) state their own hypotheses), or by changing a set or a value in the statement (Proposition~6.19\,(iv) of \cite{BC},
 Nesterov). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading contradicts the book's own
 definition, and for Theorem~6.1 of \cite{NW} even the charitable reading is false.
-Two further statements are treated separately (Section~\ref{sec:context}), since a reader who
-takes them with their context gets a true statement: Theorem~17.3 of \cite{NW}, where both
-readings are defensible, and Proposition~XI.1 of \cite{HT}, whose proof uses an assumption stated
-a few lines before it but not in the proposition. None of the errors propagates beyond the items listed here
+Two further statements are treated separately (Section~\ref{sec:context}): Theorem~17.3 of
+\cite{NW}, where both readings are defensible, and Proposition~XI.1 of \cite{HT}, whose missing
+hypothesis is written out in the running text of the same subsection, as an assumption on the
+objects of the statement, and is used by its proof. None of the errors propagates beyond the items listed here
 (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as we checked; the books' own
 applications satisfy the missing hypotheses.
 
@@ -845,9 +847,15 @@ the thin M-matrix $\langle\A\rangle$ and in the equality clause of Alefeld's The
 
 \section{Two statements that need their context}\label{sec:context}
 
-The two statements of this section are false as printed, but the text around them supplies what
-makes them true: in the first an ambiguous cross-reference, read one way, and in the second an
-assumption stated in the paragraph before it. We do not count them among the nine items.
+The two statements of this section are true only when read with their context. Theorem~17.3 of
+\cite{NW} is ambiguous: under one reading of a cross-reference it has the hypothesis it needs,
+under the other it is false. Proposition~XI.1 of \cite{HT} is false as printed, but the
+hypothesis it lacks is written out on the preceding page, in the running text of the same
+subsection, as an assumption on the evaluation points of which the statement speaks, and its proof
+uses it. This is our criterion for not counting it among the nine items: for those the reader has
+to take the missing hypothesis from a proof, a source, another chapter, a later page, an
+implementation section or a sentence that states an aim rather than an assumption, or has to
+change the statement.
 
 \subsection{Nocedal--Wright, Theorem 17.3: an ambiguous hypothesis}\label{sec:nw173}
 
@@ -900,19 +908,23 @@ satisfied'', without a constraint qualification, citing NW's Theorem~17.3 and Ha
 (Proposition~6 of the arXiv version; we did not check the journal version); the example above shows
 that a constraint qualification is needed.
 
-\subsection{Horst--Tuy, Proposition XI.1: an omitted standing assumption}\label{sec:htxi1}
+\subsection{Horst--Tuy, Proposition XI.1: an omitted assumption}\label{sec:htxi1}
 
 \itm{Statement as printed.} Horst and Tuy minimize a function $f$ that is Lipschitz with
 constant $L$ on $[a,b]$ \cite[Section~XI.1]{HT}. Piyavskii's algorithm (Algorithm~XI.3) starts at
 $x^1 = (a+b)/2$ and takes as $x^{k+1}$ a minimizer over $[a,b]$ of the saw-tooth cover
 $F_k(x) = \max_{i=1,\dots,k}\{f(x^i) - L|x - x^i|\}$. The text notes (p.~613): ``Obviously, the
 second and the third evaluation points in Piyavskii's algorithm are $a$ and $b$, where $x^2 = a$
-implies $x^3 = b$ and $x^2 = b$ implies $x^3 = a$.'' The next paragraph begins (p.~614): ``Now
-suppose that for $k \ge 3$ the first $k$ evaluation points have already been generated and
-ordered so that we have $a = y^1 \le y^2 \le \dots \le y^k = b$, where $\{y^1,\dots,y^k\} =
-\{x^1,\dots,x^k\}$.'' Then $\Phi_{k-1}(f)$ denotes ``the set of all Lipschitz functions (with
-Lipschitz constant $L$) which coincide with $f(x)$ at these points'', the first $k-1$ evaluation
-points, $\varphi^* = \min\varphi[a,b]$, and with the next evaluation point $x^k$
+implies $x^3 = b$ and $x^2 = b$ implies $x^3 = a$.'' The description of the algorithm goes on
+(p.~614): ``Now suppose that for $k \ge 3$ the first $k$ evaluation points have already been
+generated and ordered so that we have $a = y^1 \le y^2 \le \dots \le y^k = b$, where
+$\{y^1,\dots,y^k\} = \{x^1,\dots,x^k\}$'', and gives the next point (15) and the value (16) of the
+cover there in terms of the neighbours $y^j, y^{j+1}$ of the lowest tooth. A new paragraph sets up
+the one-step analysis: ``Let $f(x^1),f(x^2),\dots,f(x^{k-1})$ be the values of $f\in\Phi_L[a,b]$
+at the first $k-1$ evaluation points of a saw-tooth cover algorithm for solving problem (UL) (or
+problem UL$_\varepsilon$).'' Then $\Phi_{k-1}(f)$ is ``the set of all Lipschitz functions (with
+Lipschitz constant $L$) which coincide with $f(x)$ at these points'', $\varphi^* =
+\min\varphi[a,b]$, and with the next evaluation point $x^k$
 \begin{align*}
   \Delta_k(\varphi) &:= \min\{\varphi(x^1),\varphi(x^2),\dots,\varphi(x^k)\} - \varphi^*
   \tag{17}\\
@@ -920,21 +932,27 @@ points, $\varphi^* = \min\varphi[a,b]$, and with the next evaluation point $x^k$
 \end{align*}
 ``Proposition~XI.1. Piyavskii's algorithm is optimal in one step in the sense of (17), (18).''
 (p.~615). The proof takes $a_{k-1}, b_{k-1}\in\{x^1,\dots,x^{k-1}\}$, ``the nearest evaluation
-points to the left and to the right of $x^{P,k}$'', the minimizer of $F_{k-1}$.
+points to the left and to the right of $x^{P,k}$'', the minimizer of $F_{k-1}$, ``(cf.\ (15),
+(16), where $a_{k-1}$, $b_{k-1}$ correspond to $y^j$, $y^{j+1}$)''. (Its first line writes
+$\Phi_k(f)$ for $\Phi_{k-1}(f)$, a misprint.)
 
-\itm{Readings.} Natural: the proposition for every $k$, in particular for every step of
-Algorithm~XI.3. Charitable: under the assumption of p.~614 that $a$ and $b$ are among the
-evaluated points, which the proof uses through $a_{k-1}$ and $b_{k-1}$; along Algorithm~XI.3 this
-covers the fourth and later points. The first is false at the third point, the second is true. The
-assumption stands a few lines above the proposition, so we count it as correct in context; but it
-restricts the proposition, which as printed also covers the third step of the book's algorithm.
+\itm{Readings.} Natural: the proposition for every $k$, in the general setting of the paragraph
+before it, in particular for every step of Algorithm~XI.3. Charitable: with the assumption of
+p.~614, which in the indexing of the proposition reads $k-1\ge3$, with $a$ and $b$ among
+$x^1,\dots,x^{k-1}$; the proof refers to it through (15), (16). Along Algorithm~XI.3 this covers
+the fourth and later points (when $x^2$ and $x^3$ are $a$ and $b$, as p.~613 says). The first
+reading is false at the third point, the second is true. The assumption is written out in the same
+subsection, so we count the proposition as correct in context; but it restricts the proposition,
+which as printed also covers the third step of the book's algorithm.
 
 \itm{Where the proof fails.} If $x^{P,k}$ is an end of $[a,b]$ that has not been evaluated, it
 has no evaluated neighbour on one side, and a point inside the end gap can do better than the end.
 
 \itm{Counterexample to the natural reading.} Let $f(t) = |t - 1/2|$ on $[0,1]$ and $L = 1$. Then
-$x^1 = 1/2$, $F_1(t) = -|t - 1/2|$ is least at $0$ and $1$, and we take $x^2 = 0$. Now $F_2(t) =
-\max\{-|t - 1/2|, 1/2 - t\} = 1/2 - t$ on $[0,1]$, so $x^3 = 1$, the unique minimizer. Every
+$x^1 = 1/2$, $F_1(t) = -|t - 1/2|$ is least at $0$ and $1$, and we take $x^2 = 0$ (the choice
+$x^2 = 1$ is symmetric). Now $F_2(t) =
+\max\{-|t - 1/2|, 1/2 - t\} = 1/2 - t$ on $[0,1]$, so $x^3 = 1$, the unique minimizer (for
+$\varepsilon < 1/2$, so that the stopping test of Algorithm~XI.3 fails). Every
 $\varphi\in\Phi_2(f)$ has $\varphi(1/2) = 0$ and $\varphi(0) = 1/2$. Evaluate next at $t = 1/2 + s$,
 $s\in(0,1/2]$, and let $v = \varphi(t)\in[-s,s]$. Then $\varphi\ge\max\{1/2 - u,\, v - |u - t|\}$,
 a function in $\Phi_2(f)$; its minimum on $[0,1]$ is $\min\{(v - s)/2,\, v + s - 1/2\}$, and the
@@ -966,13 +984,15 @@ run of Piyavskii's algorithm (any start, ties broken arbitrarily), once $a$ and 
 evaluated, this is \lean{IsPiyavskiiRun.exists_error_le}.
 
 \itm{Literature.} Known in substance. Horst and Tuy cite Sukharev (1985) ``for a related
-definition''. Sukharev's book \cite[Chapter~4, Section~4.2]{Sukharev1992} derives the one-step
-optimal algorithm for Lipschitz functions on $[0,1]$, stated for maximization and started at
-$x_1 = 1/2$: the next point is the peak of the cover if it lies inside $(0,1)$, and a third of the
-way into the end gap if the peak is an end, for example $1 - (1 - \alpha_{i+1})/3$ at the end $1$,
-with $\alpha_{i+1}$ the largest evaluated point (here $5/6$). He adds (p.~173): ``This makes it
-clear that, starting from the third step, the one-step optimal algorithm (4.8)--(4.10) coincides
-with the algorithm $x_1 = 0$, $x_{i+1} = \arg\max_{x\in K}\phi_{2i}(x)$, $i \ge 1$, (4.11) which is
+definition'', a short paper on passive and sequential algorithms \cite{Sukharev1985}. His book
+\cite[Chapter~4, Subsection~4.2, pp.~172--173]{Sukharev1992}, a translation of the Russian
+edition of 1989, derives the one-step optimal algorithm for Lipschitz functions on $[0,1]$, stated
+for maximization and started at $x_1 = 1/2$: the next point is the peak of the cover if it lies
+inside $(0,1)$, and a third of the way into the end gap if the peak is an end, for example
+$1 - (1 - \alpha_{i+1})/3$ at the end $1$, where $\alpha_{i+1}$ is the point at which the cone from
+the largest evaluated point reaches the record value (here $\alpha_{i+1} = 1/2$, and the rule gives
+$5/6$). He adds (p.~173): ``This makes it clear that, starting from the third step, the one-step
+optimal algorithm (4.8)--(4.10) coincides with the algorithm $x_1 = 0$ [printed $x_i$], $x_{i+1} = \arg\max_{x\in K}\phi_{2i}(x)$, $i \ge 1$, (4.11) which is
 sometimes called polygonal method''. That form of Piyavskii's method starts at an end and evaluates
 the other end second. We found no erratum for \cite{HT} and no remark that Proposition~XI.1 needs
 the assumption; we could not check Hansen and Jaumard's survey or the first two editions.
@@ -1002,11 +1022,12 @@ $[x^j,x^*]$, and states $f^1(\bar x) = \frac12(f(x^j) + f(x^*) - L(x^* - x^j)) <
 ``whenever $f(x^*) > f(x^j) - L(x^j - x^*)$''. For $x^j < x^*$ this condition never holds, since
 $f$ is $L$-Lipschitz; $x^* - x^j$ is meant, a misprint. The intended condition fails when $f$ falls
 with slope $L$ from $x^j$ to $x^*$, and then $f^1 = f$; so the proof needs a suitable $f$, for
-example a constant one. The theorem holds: on $[0,1]^n$, $n\ge1$, for $L > 0$ and every
+example a constant one. The theorem holds: on $[0,1]^n$, $n\ge1$ (for $[a,b]$ by an affine
+change of variables, not formalized), for $L > 0$ and every
 deterministic method with $N$ evaluations, some $L$-Lipschitz $f$, on which the method sees the
 same values as on the zero function, has a value on the box below its value at the method's answer
-(\lean{ZeroOrder.exists_lipschitzWith_lt_output}); also for a number of evaluations chosen by a
-stopping rule from the values seen (\lean{ZeroOrder.exists_lipschitzWith_lt_output_find}).
+(\lean{ZeroOrder.exists_lipschitzWith_lt_output}); also for a number of evaluations chosen from
+the values seen by a stopping rule that stops on every function (\lean{ZeroOrder.exists_lipschitzWith_lt_output_find}).
 
 \paragraph{Three smaller slips.} Read for all iterates of Algorithm~19.1 (inner ones included),
 the claim of Theorem~19.1 of \cite{NW} that ``all limit points $\hat x$ of $\{x_k\}$'' are feasible
@@ -1033,11 +1054,11 @@ Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that 
 makes impossible (Theorem~6.1). Theorem~5.33\,(iii) also generalizes a definition (Combettes'
 Types~I and~II to Type~III) without rechecking one consequence. Of the two statements of
 Section~\ref{sec:context}, Theorem~17.3 leaves a hypothesis of its source implicit in a
-cross-reference, and Proposition~XI.1 of \cite{HT} leaves out the assumption of the paragraph
-before it, which excludes the third step of the book's own algorithm.
+cross-reference, and Proposition~XI.1 of \cite{HT} leaves out an assumption made on the
+preceding page, which excludes the third step of the book's own algorithm.
 
-None of these is hard to see once the statement is written with every hypothesis, and each book
-handles its own applications correctly. The lesson, if any, is modest: when a definition is
+None of these is hard to see once the statement is written with every hypothesis, and, as far as
+we checked, none affects the later results of its book. The lesson, if any, is modest: when a definition is
 generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
 section supplies; and test a statement at the boundary of its parameter range. Such slips travel:
 Theorems~3.6, 6.1, 6.6 and~17.3 of \cite{NW} and Theorem~I.1 of \cite{HT} are repeated in lecture
@@ -1092,8 +1113,8 @@ comes down to a few comparisons.
 \item \lean{sawtooth} \texttt{f L x k} is the cover $F_{k+1}$ of Horst and Tuy, since Lean indexes
   the points from $0$; \lean{IsPiyavskiiRun} is Algorithm~XI.3 with any start, ties broken
   arbitrarily and no stopping test; \lean{lipschitzInterpolants} with the same \texttt{k} is
-  $\Phi_{k+1}(f)$. The error
-  $\min\{m,\varphi(p)\} - \varphi(t)$, over $t\in[a,b]$, is $\Delta_k(\varphi)$ of (17) with
+  $\Phi_{k+1}(f)$. The supremum over $t\in[a,b]$ of the error
+  $\min\{m,\varphi(p)\} - \varphi(t)$ is $\Delta(\varphi)$ of (17) for the next point $p$, with
   $\varphi^*$ unfolded, and the comparison of pairs $(\varphi,t)$ and $(\psi,s)$ replaces the
   suprema of (18). \lean{ZeroOrder.Method} is a deterministic method that chooses its next point
   and its answer from the values seen, the ``algorithm'' of Theorem~XI.1.
