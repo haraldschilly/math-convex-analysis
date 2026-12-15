@@ -1424,6 +1424,22 @@ theorem halveLongest_iterate_nonneg {w : ι → ℝ} (hw : 0 ≤ w) (k : ℕ) :
     rw [iterate_succ_apply']
     exact halveLongest_nonneg ih
 
+/-- Halving the longest edge keeps the edge lengths positive. -/
+theorem halveLongest_pos {w : ι → ℝ} (hw : ∀ i, 0 < w i) (i : ι) : 0 < halveLongest w i := by
+  by_cases hi : i = longestEdge w
+  · subst hi
+    simpa [halveLongest] using hw _
+  · simpa [halveLongest, hi] using hw i
+
+/-- Repeated halving keeps the edge lengths positive. -/
+theorem halveLongest_iterate_pos {w : ι → ℝ} (hw : ∀ i, 0 < w i) (k : ℕ) (i : ι) :
+    0 < halveLongest^[k] w i := by
+  induction k generalizing i with
+  | zero => exact hw i
+  | succ k ih =>
+    rw [iterate_succ_apply']
+    exact halveLongest_pos ih i
+
 /-- Repeated halving decreases the edge lengths. -/
 theorem halveLongest_iterate_antitone {w : ι → ℝ} (hw : 0 ≤ w) :
     Antitone fun k ↦ halveLongest^[k] w :=
@@ -1489,6 +1505,14 @@ theorem bisectionTree_fst_le_snd {a b : ι → ℝ} (hab : a ≤ b) (p : List Bo
   have := halveLongest_iterate_nonneg (sub_nonneg.2 hab) p.length
   rw [← bisectionTree_snd_sub_fst] at this
   exact sub_nonneg.1 this
+
+/-- The boxes of the bisection tree of a box with positive edge lengths have positive edge
+lengths. -/
+theorem bisectionTree_fst_lt_snd {a b : ι → ℝ} (hab : ∀ i, a i < b i) (p : List Bool) (i : ι) :
+    (bisectionTree a b p).1 i < (bisectionTree a b p).2 i := by
+  have := halveLongest_iterate_pos (w := b - a) (fun i ↦ sub_pos.2 (hab i)) p.length i
+  rw [← bisectionTree_snd_sub_fst] at this
+  exact sub_pos.1 this
 
 /-- Both halves of a box lie in the box. -/
 theorem Icc_bisect_subset {B : (ι → ℝ) × (ι → ℝ)} (hB : B.1 ≤ B.2) (c : Bool) :

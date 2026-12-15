@@ -1092,6 +1092,10 @@ theorem abbF_hessian_mem {B : (Fin 1 → ℝ) × (Fin 1 → ℝ)} {x : Fin 1 →
     simp
     constructor <;> linarith
 
+/-- A `1 × 1` matrix is symmetric. -/
+theorem abb_isSymm (c : ℝ) : (!![c] : Matrix (Fin 1) (Fin 1) ℝ).IsSymm :=
+  Matrix.IsSymm.ext fun i j ↦ by fin_cases i; fin_cases j; rfl
+
 /-- **Rigorous αBB for `x³ - x`**: on every box `B`, the αBB underestimator with the scaled
 Gerschgorin parameter of the interval Hessian `[6 B.1 0, 6 B.2 0]` is convex. -/
 example (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
@@ -1100,7 +1104,7 @@ example (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
   convexOn_alphaBB_of_mem_matrixIcc (convex_Icc _ _)
     (fun x _ ↦ (abbF_hasFDerivAt x).hasFDerivWithinAt)
     (fun x _ ↦ (abbF_hasFDerivAt' x).hasFDerivWithinAt)
-    (fun x _ v w ↦ by simp; ring) (fun _ hx ↦ abbF_hessian_mem hx) (fun _ ↦ one_pos) le_rfl
+    (fun _ hx ↦ abbF_hessian_mem hx) (abb_isSymm _) (abb_isSymm _) (fun _ ↦ one_pos) le_rfl
 
 /-- The uniform parameter `α = 3 = -(-6) / 2` from the Gerschgorin bound `-6` of the interval
 Hessian `[-6, 6]` makes the αBB underestimator of `x³ - x` on `[-1, 1]` convex. -/
@@ -1109,9 +1113,8 @@ example : ConvexOn ℝ (Icc (fun _ ↦ -1) fun _ ↦ 1)
   convexOn_alphaBB_of_mem_matrixIcc_of_le (H₁ := !![-6]) (H₂ := !![6]) (m := -6) (convex_Icc _ _)
     (fun x _ ↦ (abbF_hasFDerivAt x).hasFDerivWithinAt)
     (fun x _ ↦ (abbF_hasFDerivAt' x).hasFDerivWithinAt)
-    (fun x _ v w ↦ by simp; ring) (fun _ hx ↦ by
-      simpa using abbF_hessian_mem (B := ((fun _ ↦ -1), fun _ ↦ 1)) hx)
-    (fun i ↦ by fin_cases i; simp) fun _ ↦ by norm_num
+    (fun _ hx ↦ by simpa using abbF_hessian_mem (B := ((fun _ ↦ -1), fun _ ↦ 1)) hx)
+    (abb_isSymm _) (abb_isSymm _) (fun i ↦ by fin_cases i; simp) fun _ ↦ by norm_num
 
 /-- The maximal separation of the αBB underestimator of `x³ - x` on `[-1, 1]` with `α = 3`,
 `3 · 2² / 4 = 3`, at the center `0`. -/
@@ -1129,6 +1132,76 @@ example : alphaBB (fun y : Fin 2 → ℝ ↦ y 0 * y 1) (fun _ ↦ 1 / 2) 0 1 ![
     ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
   norm_num [mcCormickLower]
 
+/-- The product `x₀ x₁` on `Fin 2 → ℝ`. -/
+def abbG (y : Fin 2 → ℝ) : ℝ := y 0 * y 1
+
+/-- The coordinates of `Fin 2 → ℝ` as continuous linear functionals. -/
+noncomputable abbrev abbQ (k : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj k
+
+/-- The derivative of `x₀ x₁`. -/
+theorem abbG_hasFDerivAt (x : Fin 2 → ℝ) :
+    HasFDerivAt abbG (x 0 • abbQ 1 + x 1 • abbQ 0) x :=
+  (hasFDerivAt_apply 0 x).mul (hasFDerivAt_apply 1 x)
+
+/-- The second derivative of `x₀ x₁`. -/
+theorem abbG_hasFDerivAt' (x : Fin 2 → ℝ) :
+    HasFDerivAt (fun y : Fin 2 → ℝ ↦ y 0 • abbQ 1 + y 1 • abbQ 0)
+      ((abbQ 0).smulRight (abbQ 1) + (abbQ 1).smulRight (abbQ 0)) x :=
+  ((hasFDerivAt_apply 0 x).smul_const (abbQ 1)).add ((hasFDerivAt_apply 1 x).smul_const (abbQ 0))
+
+/-- The Hessian `!![0, 1; 1, 0]` of `x₀ x₁`. -/
+def abbH : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 1, 0]
+
+/-- The Hessian is symmetric. -/
+theorem abbH_isSymm : abbH.IsSymm :=
+  Matrix.IsSymm.ext fun i j ↦ by fin_cases i <;> fin_cases j <;> rfl
+
+/-- The Hessian matrix of `x₀ x₁` lies in the (degenerate) interval matrix `[abbH, abbH]`. -/
+theorem abbG_hessian_mem :
+    Matrix.of (fun i j ↦ ((abbQ 0).smulRight (abbQ 1) + (abbQ 1).smulRight (abbQ 0))
+      (Pi.single i 1) (Pi.single j 1)) ∈ matrixIcc abbH abbH :=
+  mem_matrixIcc.2 fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [abbH]
+
+/-- The scaled Gerschgorin parameters of `!![0, 1; 1, 0]` with the scaling `d = (1, 2)` are
+`(1, 1/4)`: the off-diagonal terms `|1| · 2 / 1` and `|1| · 1 / 2` enter. -/
+theorem abbG_gerschgorinAlpha : gerschgorinAlpha abbH abbH ![1, 2] = ![1, 1 / 4] := by
+  funext i
+  fin_cases i <;>
+    norm_num [gerschgorinAlpha, abbH, Finset.sum_erase_eq_sub, Fin.sum_univ_two]
+
+/-- **Scaled Gerschgorin parameters in two variables**: the αBB underestimator of `x₀ x₁` on
+`[0, 1] × [0, 2]` with the parameters `(1, 1/4)` of the scaling `d = (1, 2)` by the edge lengths
+is convex. -/
+example : ConvexOn ℝ (Icc 0 ![1, 2]) (alphaBB abbG ![1, 1 / 4] 0 ![1, 2]) :=
+  convexOn_alphaBB_of_mem_matrixIcc (d := ![1, 2]) (convex_Icc _ _)
+    (fun x _ ↦ (abbG_hasFDerivAt x).hasFDerivWithinAt)
+    (fun x _ ↦ (abbG_hasFDerivAt' x).hasFDerivWithinAt) (fun _ _ ↦ abbG_hessian_mem)
+    abbH_isSymm abbH_isSymm (fun i ↦ by fin_cases i <;> norm_num) abbG_gerschgorinAlpha.le
+
+/-- Gerschgorin's eigenvalue bound for `!![0, 1; 1, 0]`, whose eigenvalue `1` has the
+eigenvector `(1, 1)`: the bound `-1 = 0 - |1|` is at most `1`. -/
+example : (-1 : ℝ) ≤ 1 :=
+  le_of_hasEigenvalue_of_mem_matrixIcc (H := abbH) (H₁ := abbH) (H₂ := abbH)
+    (mem_matrixIcc.2 fun _ _ ↦ ⟨le_rfl, le_rfl⟩)
+    (Module.End.hasEigenvalue_of_hasEigenvector (x := ![1, 1])
+      ⟨by
+        rw [Module.End.mem_eigenspace_iff]
+        funext i
+        fin_cases i <;> simp [abbH],
+       by simp⟩)
+    fun i ↦ by fin_cases i <;> norm_num [abbH, Finset.sum_erase_eq_sub, Fin.sum_univ_two]
+
+/-- With the scaling by the box widths, the αBB underestimators of `x₀ x₁` with the scaled
+Gerschgorin parameters of `!![0, 1; 1, 0]` are a box relaxation on `[0, 1]²` with a quadratic
+gap. -/
+example : IsBoxRelaxation abbG 0 1
+    (fun B ↦ alphaBB abbG (gerschgorinAlpha abbH abbH (B.2 - B.1)) B.1 B.2)
+    fun t ↦ (∑ i, (max 0 (-abbH i i) +
+      ∑ j ∈ Finset.univ.erase i, max |abbH i j| |abbH i j|)) / 8 * t ^ 2 :=
+  isBoxRelaxation_alphaBB_gerschgorinAlpha_sub (G₁ := fun _ ↦ abbH) (G₂ := fun _ ↦ abbH)
+    (fun _ _ _ ↦ mem_matrixIcc.2 fun _ _ ↦ ⟨le_rfl, le_rfl⟩)
+    fun _ _ _ ↦ mem_matrixIcc.2 fun _ _ ↦ ⟨le_rfl, le_rfl⟩
+
 /-- The box `[-1, 1]` in `Fin 1 → ℝ` is nonempty. -/
 theorem abb_hab : (fun _ : Fin 1 ↦ (-1 : ℝ)) ≤ fun _ ↦ 1 := fun _ ↦ by norm_num
 
@@ -1136,21 +1209,23 @@ theorem abb_hab : (fun _ : Fin 1 ↦ (-1 : ℝ)) ≤ fun _ ↦ 1 := fun _ ↦ by
 noncomputable def abbα (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) : Fin 1 → ℝ :=
   gerschgorinAlpha !![6 * B.1 0] !![6 * B.2 0] fun _ ↦ 1
 
-/-- The parameters are nonnegative. -/
-theorem abbα_nonneg (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) : 0 ≤ abbα B :=
-  gerschgorinAlpha_nonneg _ _ _
-
-/-- On the subboxes of `[-1, 1]`, the parameters are at most those of the root. -/
-theorem abbα_le (B : (Fin 1 → ℝ) × (Fin 1 → ℝ)) (hB : B.1 ≤ B.2)
+/-- On the subboxes of `[-1, 1]`, the interval Hessians lie in that of the root. -/
+theorem abb_mem {B : (Fin 1 → ℝ) × (Fin 1 → ℝ)} (hB : B.1 ≤ B.2)
     (hBab : Icc B.1 B.2 ⊆ Icc (fun _ ↦ -1) fun _ ↦ 1) :
-    abbα B ≤ gerschgorinAlpha !![-6] !![6] fun _ ↦ 1 := by
+    !![6 * B.1 0] ∈ matrixIcc !![-6] !![6] ∧ !![6 * B.2 0] ∈ matrixIcc !![-6] !![6] := by
   obtain ⟨h1, h2⟩ := (Icc_subset_Icc_iff hB).1 hBab
   have a1 := h1 0
   have a2 := h2 0
   have a3 := hB 0
-  refine gerschgorinAlpha_le_gerschgorinAlpha (fun _ ↦ zero_le_one) ?_ ?_ <;>
-    refine mem_matrixIcc.2 fun i j ↦ ?_ <;> fin_cases i <;> fin_cases j <;> simp at a1 a2 ⊢ <;>
-    constructor <;> linarith
+  constructor <;> refine mem_matrixIcc.2 fun i j ↦ ?_ <;> fin_cases i <;> fin_cases j <;>
+    simp at a1 a2 ⊢ <;> constructor <;> linarith
+
+/-- The αBB underestimators of `x³ - x` with the parameters `abbα` are a box relaxation. -/
+theorem abbR : IsBoxRelaxation abbF (fun _ ↦ -1) (fun _ ↦ 1)
+    (fun B ↦ alphaBB abbF (abbα B) B.1 B.2)
+    fun t ↦ (∑ i, gerschgorinAlpha !![-6] !![6] (fun _ ↦ 1) i) / 4 * t ^ 2 :=
+  isBoxRelaxation_alphaBB_gerschgorinAlpha (fun _ ↦ zero_le_one)
+    (fun _ hB hBab ↦ (abb_mem hB hBab).1) fun _ hB hBab ↦ (abb_mem hB hBab).2
 
 /-- The centers of the boxes of the bisection tree of `[-1, 1]`. -/
 noncomputable def abbPt (p : List Bool) : Fin 1 → ℝ :=
@@ -1167,28 +1242,40 @@ theorem abbPt_mem (p : List Bool) :
 theorem abbF_continuousOn : ContinuousOn abbF (Icc (fun _ ↦ -1) fun _ ↦ 1) :=
   (((continuous_apply 0).pow 3).sub (continuous_apply 0)).continuousOn
 
-/-- **Rigorous αBB branch and bound** for `x³ - x` on `[-1, 1]`, with the scaled Gerschgorin
-parameters of the interval Hessians of the boxes, evaluating at the centers: the αBB bounds and
-the incumbent values converge to the minimum. -/
+/-- **αBB branch and bound** for `x³ - x` on `[-1, 1]`, with the scaled Gerschgorin parameters
+of the interval Hessians of the boxes, evaluating at the centers: the αBB bounds and the
+incumbent values converge to the minimum. -/
 example := exists_isMinOn_and_tendsto_alphaBB
-  (isRun_alphaBB (α := abbα) (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl
+  (isRun_alphaBB (α := abbα) (fun _ ↦ gerschgorinAlpha_nonneg _ _ _) abb_hab subset_rfl
     ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
-  (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl isClosed_Icc abbF_continuousOn
+  abbR (tendsto_alphaBBGap _) abb_hab subset_rfl isClosed_Icc abbF_continuousOn
+
+/-- **Rigorous αBB branch and bound** for `x³ - x` on `[-1, 1]` with the scaling by the box
+widths: every node relaxation is a convex underestimator, and the method converges. -/
+example := convexOn_and_exists_isMinOn_and_tendsto_alphaBB
+  (G₁ := fun B ↦ !![6 * B.1 0]) (G₂ := fun B ↦ !![6 * B.2 0]) (d := fun B ↦ B.2 - B.1)
+  (isRun_alphaBB (fun _ ↦ gerschgorinAlpha_nonneg _ _ _) abb_hab subset_rfl
+    ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
+  abb_hab subset_rfl isClosed_Icc (fun x _ ↦ (abbF_hasFDerivAt x).hasFDerivWithinAt)
+  (fun x _ ↦ (abbF_hasFDerivAt' x).hasFDerivWithinAt) (fun _ _ hy ↦ abbF_hessian_mem hy)
+  (fun _ ↦ abb_isSymm _) (fun _ ↦ abb_isSymm _)
+  (fun p i ↦ sub_pos.2 (bisectionTree_fst_lt_snd (fun _ ↦ by norm_num) p i))
+  (isBoxRelaxation_alphaBB_gerschgorinAlpha_sub (H₁ := !![-6]) (H₂ := !![6])
+    (fun _ hB hBab ↦ (abb_mem hB hBab).1) fun _ hB hBab ↦ (abb_mem hB hBab).2)
+  (tendsto_alphaBBGap _)
 
 /-- The stopping test of the αBB run with `ε = 1/10` holds after finitely many steps. -/
 example := exists_incumbent_sub_bound_le_alphaBB
-  (isRun_alphaBB (α := abbα) (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl
+  (isRun_alphaBB (α := abbα) (fun _ ↦ gerschgorinAlpha_nonneg _ _ _) abb_hab subset_rfl
     ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
-  (fun B _ _ ↦ abbα_nonneg B) abbα_le abb_hab subset_rfl abbF_continuousOn
+  abbR (tendsto_alphaBBGap _) abb_hab subset_rfl abbF_continuousOn
   (by norm_num : (0 : ℝ) < 1 / 10)
 
-/-- The αBB bounds with the constant parameter `3` increase from a node to its children. -/
-example (p : List Bool) (c : Bool) :
-    alphaBBBound (Icc (fun _ ↦ -1) fun _ ↦ 1) abbF (fun _ _ ↦ 3) (fun _ ↦ -1) (fun _ ↦ 1) p ≤
-      alphaBBBound (Icc (fun _ ↦ -1) fun _ ↦ 1) abbF (fun _ _ ↦ 3) (fun _ ↦ -1) (fun _ ↦ 1)
-        (c :: p) :=
-  alphaBBBound_le_cons (A := fun _ ↦ 3) (fun _ _ _ _ ↦ by norm_num) (fun _ _ _ ↦ le_rfl) abb_hab
-    abbF_continuousOn ⟨_, abbPt_mem (c :: p)⟩ le_rfl
+/-- On the αBB run with the constant parameter `3`, the bounds of the selected nodes increase. -/
+example := monotone_alphaBBBound
+  (isRun_alphaBB (α := fun _ _ ↦ 3) (fun _ _ ↦ by norm_num) abb_hab subset_rfl
+    ⟨_, left_mem_Icc.2 abb_hab⟩ abbF_continuousOn (pt := abbPt) fun p _ ↦ abbPt_mem p)
+  (fun _ _ ↦ by norm_num) abb_hab abbF_continuousOn fun _ _ ↦ le_rfl
 
 end AlphaBB
 

@@ -248,7 +248,9 @@ variable [CompleteSpace H] {f : H → ℝ} {s : Set H}
 
 /-- **Strong convexity from a Hessian bound** on a convex set: if `f` has the gradient `f'` and
 `f'` the derivative `A x` at the points of the convex set `s`, and `m ‖v‖² ≤ ⟪A x v, v⟫` for
-`x ∈ s`, then `f` is `m`-strongly convex on `s`. -/
+`x ∈ s`, then `f` is `m`-strongly convex on `s`. For `m = 0` in normed spaces, with the second
+derivative `f'' x : E →L[ℝ] E →L[ℝ] ℝ` and derivatives within `s`, see
+`ConvexAnalysis.convexOn_of_hasFDerivWithinAt2_nonneg`. -/
 theorem strongConvexOn_of_hessian {m : ℝ} (hs : Convex ℝ s)
     (hf : ∀ x ∈ s, HasGradientAt f (f' x) x) (hA : ∀ x ∈ s, HasFDerivAt f' (A x) x)
     (hm : ∀ x ∈ s, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) : StrongConvexOn s m f := by

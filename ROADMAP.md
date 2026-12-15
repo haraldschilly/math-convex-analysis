@@ -3792,50 +3792,81 @@ Global optimization:
   - x i) (u i - x i)`: below `f` on the box for `α ≥ 0` (`alphaBB_le`), equal at the vertices
   (`alphaBB_eq_of_forall_eq_or_eq`), the separation `f - L = ∑ α i (x i - l i) (u i - x i)` (`sub_alphaBB`, independent
   of `f`), **the maximal separation** `∑ α i (u i - l i)² / 4` as a bound at every point, its value at the center and
-  `isMaxOn_sub_alphaBB` (Maranas–Floudas), the diameter form `(∑ α i) / 4 · ‖u - l‖²`, and the monotonicity
-  `alphaBB_le_alphaBB` on subboxes for parameters that do not increase. **Convexity**: the general criterion
-  `convexOn_of_hasFDerivWithinAt2_nonneg` (a function with a positive semidefinite second Fréchet derivative within a
-  convex set of a real normed space is convex there; Mathlib has only the one-dimensional case, which it reduces to
-  along segments), and `convexOn_alphaBB` (`0 ≤ f'' x v v + 2 ∑ α i v i²` on `s`, i.e. `∇²f + 2 diag α ⪰ 0`),
-  `convexOn_alphaBB_of_le_hessian` (`m ∑ v i² ≤ f'' x v v` and `α i ≥ -m / 2`, the condition `α ≥ max (0, -λ_min /
-  2)`). **Rigorous parameters** (Adjiman–Dallwig–Floudas–Neumaier): the scaled Gerschgorin bound for quadratic forms
-  `sum_mul_sq_le_sum_sum_mul_mul` (symmetric `H`, `d > 0`) and its interval form `sum_mul_sq_le_of_mem_matrixIcc` on
-  `matrixIcc H₁ H₂` (`IntervalNewton.lean`), the eigenvalue form `le_of_hasEigenvalue_of_mem_matrixIcc` from Mathlib's
-  `eigenvalue_mem_ball` (no symmetry needed), `apply_apply_eq_sum_sum` (a bilinear form in coordinates),
+  `isMaxOn_sub_alphaBB` (Maranas–Floudas), the diameter form `(∑ α i) / 4 · ‖u - l‖²` (`sum_mul_sq_div_four_le`),
+  `alphaBB_zero`, and the monotonicity `alphaBB_le_alphaBB` on subboxes for parameters that do not increase.
+  **Convexity**: the general criterion `convexOn_of_hasFDerivWithinAt2_nonneg` (a function with a second Fréchet
+  derivative within a convex set of a real normed space that is positive semidefinite in the directions `z - y` of
+  the set is convex there; Mathlib has only the one-dimensional case, which it reduces to along segments), the
+  interior form `convexOn_of_hasFDerivAt2_nonneg_interior` (derivatives only on the interior, `f` continuous on
+  `s ⊆ closure (interior s)`, through `ConvexOn.of_interior`, extension of convexity from the interior by
+  continuity), `convexOn_alphaBB` (`0 ≤ f'' x v v + 2 ∑ α i v i²` on `s`, i.e. `∇²f + 2 diag α ⪰ 0`),
+  `convexOn_alphaBB_of_le_hessian` (`m ∑ v i² ≤ f'' x v v` and `α i ≥ -m / 2`, the quadratic-form version of
+  `α ≥ max (0, -λ_min / 2)`), `alphaBB_le_convexEnvelope` (a convex αBB underestimator lies below the convex
+  envelope) and `isDC_of_convexOn_alphaBB` (it gives a d.c. decomposition, `DCFunctions.lean`). **Rigorous
+  parameters** (Adjiman–Dallwig–Floudas–Neumaier): the scaled Gerschgorin bound for quadratic forms
+  `sum_mul_sq_le_sum_sum_mul_mul` (symmetric `H`, `d > 0`), its interval forms `sum_mul_sq_le_of_mem_matrixIcc`
+  (symmetric `H` in `matrixIcc H₁ H₂` of `IntervalNewton.lean`) and `sum_mul_sq_le_of_mem_matrixIcc_of_isSymm` (any
+  `H` in `[H₁, H₂]` with symmetric bounds, through the symmetric part `(H + Hᵀ) / 2`), the eigenvalue form
+  `le_of_hasEigenvalue_of_mem_matrixIcc` from Mathlib's `eigenvalue_mem_ball` (no symmetry needed),
+  `apply_apply_eq_sum_sum` (a bilinear form in coordinates, from Mathlib's `pi_eq_sum_univ'`),
   `gerschgorinAlpha H₁ H₂ d` (`max (0, -(H₁ i i - ∑ j ≠ i, max |H₁ i j| |H₂ i j| d j / d i) / 2)`) with
-  `convexOn_alphaBB_of_mem_matrixIcc` (Hessian matrices `(f'' x eᵢ eⱼ)` in `[H₁, H₂]`, symmetric second derivatives,
-  `α ≥ gerschgorinAlpha H₁ H₂ d`), the uniform `convexOn_alphaBB_of_mem_matrixIcc_of_le`, and the monotonicity
-  `gerschgorinAlpha_le_gerschgorinAlpha` under inclusion of interval matrices. **Branch and bound** as the second
-  instance of the box-relaxation API of item D: `isBoxRelaxation_alphaBB` for box-dependent parameters `0 ≤ α B ≤ A`
-  on the boxes in `Icc a b` (gap `(∑ A i) / 4 · t²`; convexity is not needed for convergence),
-  `isBoxRelaxation_alphaBB_gerschgorinAlpha` (the scaled Gerschgorin parameters of interval Hessians on the boxes
-  that lie in the root's), `alphaBBBound` (defined through `relaxationBoxBound`), `isLowerBound_alphaBBBound`,
-  `isConsistent_alphaBBBound`, `alphaBBBound_le_cons` (bounds increase from a node to a child with a feasible point
-  when the parameters do not increase, through `relaxationBoxBound_le_relaxationBoxBound`), `isRun_alphaBB`,
-  `exists_isMinOn_and_tendsto_alphaBB`, `isMinOn_of_mapClusterPt_alphaBB`,
-  `isMinOn_of_mapClusterPt_of_le_incumbent_alphaBB`, `exists_incumbent_sub_bound_le_alphaBB`, all one-line
-  instances of the generic theorems, for `f` continuous on the box and any closed feasible subset. **Comparison with
+  `convexOn_alphaBB_of_mem_matrixIcc` (Hessian matrices `(f'' x eᵢ eⱼ)` in `[H₁, H₂]` with symmetric bounds, no
+  symmetry of `f''`, `α ≥ gerschgorinAlpha H₁ H₂ d`), its `C²` form `convexOn_alphaBB_of_contDiffOn` on a box with
+  `l < u` (derivatives `fderivWithin`), the convexity test `convexOn_of_mem_matrixIcc` (parameters `0`), the uniform
+  `convexOn_alphaBB_of_mem_matrixIcc_of_le`, the monotonicity `gerschgorinAlpha_le_gerschgorinAlpha` under inclusion
+  of interval matrices, and `gerschgorinAlpha_mul_sq_div_four_le` (with the scaling by the box widths `w`, the
+  separation `gerschgorinAlpha G₁ G₂ w i · w i² / 4` is at most `c i / 8 · ‖w‖²` for `G₁, G₂ ∈ [H₁, H₂]`, although the
+  parameters are unbounded on thin boxes). **Branch and bound** as the second instance of the box-relaxation API of
+  item D: `isBoxRelaxation_alphaBB` (parameters `α B ≥ 0` whose maximal separation is at most `ω (diam)`; convexity
+  is not needed for convergence), `isBoxRelaxation_alphaBB_of_le` (bounded parameters `0 ≤ α B ≤ A`, gap
+  `(∑ A i) / 4 · t²`), `isBoxRelaxation_alphaBB_gerschgorinAlpha` (the scaled Gerschgorin parameters with a fixed
+  scaling of interval Hessians on the boxes that lie in the root's) and `isBoxRelaxation_alphaBB_gerschgorinAlpha_sub`
+  (the scaling `d = B.2 - B.1` of Adjiman et al. by the edge lengths of each box, gap `(∑ c i) / 8 · t²`),
+  `bddBelow_image_alphaBB`, `alphaBBBound` (defined through `relaxationBoxBound`), `isLowerBound_alphaBBBound` and
+  `isRun_alphaBB` (only `α ≥ 0` on the nodes), `isConsistent_alphaBBBound`, `alphaBBBound_le_cons` and
+  `monotone_alphaBBBound` (bounds increase from a node to a child with a feasible point when the parameters do not
+  increase), `exists_isMinOn_and_tendsto_alphaBB`, `isMinOn_of_mapClusterPt_alphaBB`,
+  `isMinOn_of_mapClusterPt_of_le_incumbent_alphaBB`, `exists_incumbent_sub_bound_le_alphaBB` (each for a box
+  relaxation of the αBB underestimators with gap `ω t → 0`, one-line instances of the generic theorems, for `f`
+  continuous on the box and any closed feasible subset), and the combined **rigorous αBB** theorem
+  `convexOn_and_exists_isMinOn_and_tendsto_alphaBB` (interval Hessians with symmetric bounds on the nodes, scalings
+  `d > 0` on the nodes: every node relaxation is a convex underestimator on its box, and the bounds and incumbents
+  converge). In `BranchAndBound.lean`: `halveLongest_pos`, `halveLongest_iterate_pos`, `bisectionTree_fst_lt_snd`
+  (positive edge lengths on the tree of a box with `a < b`, so `d = B.2 - B.1 > 0` there). **Comparison with
   McCormick** (item 4 of the brief): `convexOn_alphaBB_mul` (uniform αBB of `x i * x j`, `i ≠ j`, with the least
-  parameter `α = 1/2` is convex) and `alphaBB_mul_le_convexEnvelope` (it lies below the convex envelope, through
-  `convexEnvelope_apply_mul_apply`, i.e. below McCormick's underestimator; strictly at `(0, 1/2)` on `[0, 1]²` in
-  `verify/NonVacuity.lean`). Witnesses in `verify/NonVacuity.lean`: `x³ - x` on `Fin 1 → ℝ` with explicit first and
-  second derivatives, convex αBB underestimators on every box with the scaled Gerschgorin parameter of the interval
-  Hessian `[6 l, 6 u]`, the uniform `α = 3` on `[-1, 1]` from the Gerschgorin bound `-6`, the separation `3` at the
-  center, and the rigorous run (box-dependent Gerschgorin parameters, centers evaluated) in
-  `exists_isMinOn_and_tendsto_alphaBB` and `exists_incumbent_sub_bound_le_alphaBB`; `alphaBBBound_le_cons`. Left out:
-  the "only if" direction of the convexity criterion (only sufficient conditions are formalized), the other methods
-  of Adjiman et al. for `α` (E-matrix, Mori–Kokame, Kharitonov, Hertz, lower bounding Hessian, H-matrix), a uniform
-  bound for the scaling `d = u - l` of the boxes themselves (the monotonicity holds for a fixed `d`), the relaxation of
-  nonconvex constraints by αBB underestimators (the feasible set of the relaxed problem then depends on the box; out
-  of scope of `relaxationBoxBound`, as recorded for item D), and the αBB variants with exponential or spline
-  underestimators. Deferred again from item D: the monotonicity of the McCormick relaxation under refinement (αBB
-  does not need it; the convergence theorems do not either). The three papers are not freely accessible (no
-  preprint on the authors' pages; checked 2026-12-15); they are cited for the results without theorem or equation
-  numbers, and the statements are proved from first principles; no published statement was found false. The
-  bibliographic data were checked at Crossref. Mathlib (master `07be4be`, searched 2026-12-15 for alphaBB,
-  Gershgorin, convex underestimator, Hessian eigenvalue, second derivative convex, convexOn fderiv) has the
-  Gershgorin circle theorem (used) and nothing else on the topic, and no open PR; optlib and ReasBook (default
-  branches) have nothing. Nothing adapted.
+  parameter `α = 1/2` is convex) and `alphaBB_mul_le_convexEnvelope` (it lies below the convex envelope, which is
+  McCormick's underestimator by `convexEnvelope_apply_mul_apply`; a case of `alphaBB_le_convexEnvelope`; strictly at
+  `(0, 1/2)` on `[0, 1]²` in `verify/NonVacuity.lean`). Witnesses in `verify/NonVacuity.lean`: `x³ - x` on `Fin 1 → ℝ`
+  with explicit first and second derivatives, convex αBB underestimators on every box with the scaled Gerschgorin
+  parameter of the interval Hessian `[6 l, 6 u]`, the uniform `α = 3` on `[-1, 1]` from the Gerschgorin bound `-6`,
+  the separation `3` at the center, the run with box-dependent Gerschgorin parameters (centers evaluated) in
+  `exists_isMinOn_and_tendsto_alphaBB` and `exists_incumbent_sub_bound_le_alphaBB`, the combined theorem with the
+  scaling by the box widths, and `monotone_alphaBBBound`; `x₀ x₁` on `Fin 2 → ℝ` with the interval Hessian
+  `!![0, 1; 1, 0]` and `d = (1, 2)` (parameters `(1, 1/4)`, off-diagonal terms and the scaling exercised), its
+  eigenvalue bound, and the relaxation with the scaling by the box widths. Left out: the "only if" direction of the
+  convexity criterion (only sufficient conditions are formalized), the other methods of Adjiman et al. for `α`
+  (E-matrix, Mori–Kokame, Kharitonov, Hertz, lower bounding Hessian, H-matrix), the relaxation of nonconvex
+  constraints by αBB underestimators (the feasible set of the relaxed problem then depends on the box; out of scope
+  of `relaxationBoxBound`, as recorded for item D), and the αBB variants with exponential or spline underestimators.
+  Deferred again from item D: the monotonicity of the McCormick relaxation under refinement (αBB does not need it;
+  the convergence theorems do not either). The three papers are not freely accessible (no preprint on the authors'
+  pages; checked 2026-12-15); they are cited for the results without theorem or equation numbers, and the statements
+  are proved from first principles; no published statement was found false. The bibliographic data were checked at
+  Crossref. Mathlib (master `07be4be`, searched 2026-12-15 for alphaBB, Gershgorin, convex underestimator, Hessian
+  eigenvalue, second derivative convex, convexOn fderiv) has the Gershgorin circle theorem (used) and nothing else on
+  the topic, and no open PR; optlib and ReasBook (default branches) have nothing. Nothing adapted.
+  Review (Claude and Gemini; neither found a false or vacuous statement): the separation hypothesis replaces the
+  uniform bound `A` in the box relaxation, which covers the scaling by the box widths; the B&B wrappers take the
+  box relaxation, and lower bounds, runs and monotonicity need only `α ≥ 0`; symmetric interval bounds replace the
+  symmetry of `f''`; the combined theorem, the interior criterion, the directional PSD hypothesis, the `C²` form,
+  the convexity test, `alphaBB_le_convexEnvelope`, the d.c. corollary, `monotone_alphaBBBound` and the `Fin 2`
+  witnesses were added; the McCormick comparison is now a corollary. Deferred: a bridge from eigenvalues of a
+  symmetric matrix to the quadratic-form hypothesis of `convexOn_alphaBB_of_le_hessian` (its docstring now says
+  "quadratic-form version"; the bridge needs the spectral theorem for `Matrix.IsHermitian` and is not used by any
+  method here), the scaled eigenvalue bound for `d ≠ 1` (through the similar matrix `D⁻¹ H D`; the convexity
+  theorems use the quadratic-form bound, which is scaled), and proving `strongConvexOn_of_hessian` of
+  `DampedNewton.lean` from the new criterion (a later docking pass; the two are cross-referenced, and DESIGN.md
+  records the second-derivative convention for spaces without an inner product).
 - [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
   `IntervalBranchAndBound.lean`: inclusion functions of convergence order `α`, the enclosure of the global minimum
   converges, and the accepted boxes shrink to the global minimizers; with Neumaier's interval Gauss–Seidel and fixed
