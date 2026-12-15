@@ -1,0 +1,28 @@
+You are an independent referee of a short mathematical note: notes/textbook-corrections/schilly-textbook-corrections.tex
+in this repository (with references.bib next to it). It reports nine statements from textbooks on convex analysis and
+optimization (Bauschke–Combettes, Nocedal–Wright, Horst–Tuy, Nesterov, Neumaier) that need correction, two statements
+that are true only in their context (Nocedal–Wright Theorem 17.3; Horst–Tuy Proposition XI.1), and five slips in
+proofs. Each item has a counterexample and a corrected statement, checked in a Lean 4 library; the library is
+ConvexAnalysis/ in this repository at the commit the note's Appendix A names, and FINDINGS.md lists the same findings
+with links to the Lean declarations. Do not modify any file.
+
+Read it as a careful referee in optimization would, and as one of the textbook authors would. Focus on:
+1. Mathematics: redo every counterexample by hand and check every corrected statement. Report any error.
+2. Lean: for each \lean{...} name, find the declaration in ConvexAnalysis/ (names are relative to the namespace
+   ConvexAnalysis) and check that its statement says what the note claims, including all hypotheses.
+3. Fairness: for each item, is the "natural" reading really what the book prints, and is the "charitable" reading the
+   strongest repair the book supports? Is the criterion separating the nine items from the two "context" statements
+   applied consistently? Is anything presented as new that is known? Mark claims about the literature that you cannot
+   check as "unverified".
+4. Consistency: counts, cross-references, abstract versus body, the table, the appendices.
+5. Presentation: what a referee of a journal's "short communications" would ask to cut or clarify.
+
+Answer in English with a numbered list of findings: location (section and a quote), severity (error / unfair /
+inconsistency / presentation), what is wrong, concrete fix. Say explicitly whether you found a mathematical error.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl. Do not compile LaTeX and do not run python or any other program.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
