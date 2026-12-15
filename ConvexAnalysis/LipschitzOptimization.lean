@@ -128,16 +128,19 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
   `ψ ∈ Φ`, `s` with at least this error after an evaluation at any other `y`; the comparison
   point need not lie in `[a, b]`. The adversary `ψ` is the saw-tooth cover with one more cone at
   `y`. The paragraph before the proposition (p. 614) assumes that `a` and `b` are among the
-  points for `k ≥ 3`, and the proof (pp. 615–616) uses evaluated points on both sides of the
-  minimizer of the cover; the proposition does not repeat this assumption. Without it the
+  points for `k ≥ 3` (the remark on p. 613 that the second and third points are `a` and `b` holds
+  up to ties: after `x¹ = (a + b) / 2` and `x² = a`, the cover is also minimal inside `(a, x¹)`
+  if `f a = f x¹ - L (x¹ - a)`), and the proof (pp. 615–616) uses evaluated points on both sides
+  of the minimizer of the cover; the proposition does not repeat this assumption. Without it the
   statement fails at the third point of Algorithm XI.3, a step of Horst and Tuy's own algorithm:
   after `x¹ = (a + b) / 2` and `x² = a`, the minimizer of the cover can be `b`, which has no point
   on its right (`ConvexAnalysis.not_oneStepOptimal_third_point`: for `f t = |t - 1/2|` on
   `[0, 1]` and `L = 1`, `Δ = 1/4` at Piyavskii's point `1`, and `Δ ≤ 1/6` at `5/6`). This is
   known in substance: Sukharev's one-step optimal rule
-  ([Sukharev, Chapter 4, Section 4.2][Sukharev1992], p. 173) takes, when the minimizer of the
-  cover is an unevaluated endpoint, a point inside the end gap instead (here `5/6`), and agrees
-  with Piyavskii's rule only from the third step on. With points on both sides of the
+  ([Sukharev, Chapter 4, Subsection 4.2][Sukharev1992], pp. 172–173) takes, at an unevaluated end
+  gap, a point inside the gap (here `5/6`), and coincides from the third step on with the
+  polygonal method started at the endpoint `x₁ = 0` (his (4.11)), not with Piyavskii's rule as
+  such. With points on both sides of the
   minimizer, as from the fourth point on, the statement holds
   (`ConvexAnalysis.exists_error_le_of_isMinOn`). The second point, where every choice has the
   same worst-case error, is not formalized.
@@ -171,7 +174,7 @@ incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} 
 * [B. O. Shubert, *A sequential method seeking the global maximum of a function*][Shubert1972], SIAM
   J. Numer. Anal. 9 (1972), 379–388.
 * [A. G. Sukharev, *Minimax Models in the Theory of Numerical Methods*][Sukharev1992], Kluwer,
-  1992, Chapter 4, Section 4.2.
+  1992, Chapter 4, Subsection 4.2.
 
 ## Tags
 
@@ -1161,7 +1164,7 @@ class `Φ` causes the error `1/4`, while after an evaluation at `5/6` every func
 an error of at most `1/6`. So `Δ (1) = 1/4 > 1/6 ≥ Δ (5/6)` for the worst-case errors (17), (18):
 Piyavskii's choice is not optimal in one step. The point `5/6`, a third of the end gap
 `[1/2, 1]` away from the unevaluated end `1`, is the choice of the one-step optimal rule of
-[Sukharev, Chapter 4, Section 4.2][Sukharev1992] (stated there for maximization), with
+[Sukharev, Chapter 4, Subsection 4.2][Sukharev1992] (stated there for maximization), with
 `Δ (5/6) = 1/6`. The paragraph before the
 proposition assumes that `a` and `b` are among the points, and the proof uses points on both sides
 of the minimizer of the cover; `ConvexAnalysis.exists_error_le_of_isMinOn` is the statement under

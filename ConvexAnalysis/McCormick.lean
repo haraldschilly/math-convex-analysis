@@ -8,7 +8,8 @@ module
 public import ConvexAnalysis.BranchAndBound
 public import ConvexAnalysis.ConcaveMinimization
 public import Mathlib.Algebra.BigOperators.Field
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.Analysis.Convex.Mul
+public import Mathlib.Data.Matrix.Mul
 
 /-!
 # McCormick relaxations of bilinear functions
@@ -21,31 +22,36 @@ each product `x i * x j` of a function `g x + ∑ i, ∑ j, A i j * (x i * x j)`
 McCormick envelope (the convex one for `A i j ≥ 0`, the concave one otherwise) gives a convex
 underestimator, the **McCormick relaxation**, whose gap is at most
 `∑ i, ∑ j, |A i j| (u i - l i) (u j - l j) / 4`. As the boxes shrink, the gap vanishes like the
-square of their diameter, so spatial branch and bound with these bounds converges by the theory of
-`ConvexAnalysis.BranchAndBound`. Finally, a bilinear program over a product of polytopes attains
-its minimum at a pair of vertices.
+square of their diameter: the relaxation is a box relaxation in the sense of
+`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`, so spatial branch and bound with these bounds
+converges by the theory of `ConvexAnalysis.BranchAndBound`. Finally, a function concave in each
+variable, in particular a bilinear one, attains its minimum over a product of polytopes at a pair
+of vertices.
 
 ## Main definitions
 
 * `ConvexAnalysis.mcCormickLower l₁ u₁ l₂ u₂ x y`, `ConvexAnalysis.mcCormickUpper l₁ u₁ l₂ u₂ x y`:
   the **McCormick under- and overestimators** of `x y` on `[l₁, u₁] × [l₂, u₂]`.
-* `ConvexAnalysis.mcCormickTerm a l₁ u₁ l₂ u₂ x y`: the convex underestimator of `a x y` built
-  from them, `a` times the lower one for `a ≥ 0` and `a` times the upper one for `a < 0`.
+* `ConvexAnalysis.mcCormickTerm a l₁ u₁ l₂ u₂ x y`: the convex envelope of `a x y` built from
+  them, `a` times the lower one for `a ≥ 0` and `a` times the upper one for `a < 0`.
 * `ConvexAnalysis.mcCormickRelaxation g A l u`: the **McCormick relaxation** of
   `g x + ∑ i, ∑ j, A i j * (x i * x j)` on the box `Icc l u`, term by term.
 * `ConvexAnalysis.BranchAndBound.mcCormickBound D g A a b`: the lower bound of **spatial branch and
   bound** on the longest-edge bisection tree of `Icc a b`, the infimum of the McCormick relaxation
-  of the box of the node over its feasible part.
+  of the box of the node over its feasible part
+  (`ConvexAnalysis.BranchAndBound.relaxationBoxBound`).
 
 ## Main statements
 
 * `ConvexAnalysis.convexEnvelope_fst_mul_snd`, `ConvexAnalysis.convexEnvelope_neg_fst_mul_snd`:
   on `[l₁, u₁] × [l₂, u₂]`, the convex envelope of `x y` is `mcCormickLower`, and the concave
   envelope (the negative of the convex envelope of `-x y`) is `mcCormickUpper`
-  ([HT, Proposition X.17][HT]; McCormick, Al-Khayyal–Falk).
+  ([HT, Proposition X.17][HT]; McCormick [McCormick1976], Al-Khayyal–Falk [AlKhayyalFalk1983]).
 * `ConvexAnalysis.convexEnvelope_apply_mul_apply`,
   `ConvexAnalysis.convexEnvelope_neg_apply_mul_apply`: the same for `x i * x j`, `i ≠ j`, on a box
-  in `ι → ℝ`.
+  in `ι → ℝ`; `ConvexAnalysis.convexEnvelope_mul_fst_mul_snd`,
+  `ConvexAnalysis.convexEnvelope_mul_apply_mul_apply`: the convex envelope of `a x y` is the
+  McCormick term, for every sign of `a` (with `ConvexAnalysis.convexEnvelope_const_mul`).
 * `ConvexAnalysis.mul_sub_convexEnvelope_le`, `ConvexAnalysis.isMaxOn_mul_sub_convexEnvelope`,
   `ConvexAnalysis.mul_sub_convexEnvelope_center`, and
   `ConvexAnalysis.neg_convexEnvelope_neg_sub_mul_le`,
@@ -58,8 +64,14 @@ its minimum at a pair of vertices.
   `ConvexAnalysis.mcCormickRelaxation_le_convexEnvelope`,
   `ConvexAnalysis.sub_convexEnvelope_le_of_bilinear`: it lies below the convex envelope, which
   therefore has the same gap bound.
-* `ConvexAnalysis.exists_mcCormickRelaxation_lt_convexEnvelope`: the relaxation is not the convex
-  envelope in general, since it depends on how the function is written as a sum of products.
+* `ConvexAnalysis.exists_mcCormickRelaxation_lt_convexEnvelope`,
+  `ConvexAnalysis.exists_convexOn_mcCormickRelaxation_lt_convexEnvelope`: the relaxation is not the
+  convex envelope in general, not even of a convex function such as `(x₀ - x₁)²`, and the gap
+  bound is sharp.
+* `ConvexAnalysis.sum_sum_mul_mul_eq_dotProduct_mulVec`: the objective
+  `∑ i, ∑ j, A i j * (x i * x j)` is the quadratic form `x ⬝ᵥ A *ᵥ x`.
+* `ConvexAnalysis.BranchAndBound.isBoxRelaxation_mcCormick`: the McCormick relaxation is a box
+  relaxation with the gap `(∑ i, ∑ j, |A i j|) / 4 · diam²`.
 * `ConvexAnalysis.BranchAndBound.isLowerBound_mcCormickBound`,
   `ConvexAnalysis.BranchAndBound.isConsistent_mcCormickBound`: for `g` continuous on the box, the
   McCormick bounds are valid and consistent;
@@ -69,10 +81,15 @@ its minimum at a pair of vertices.
   spatial branch and bound** with McCormick bounds over a closed subset of the box: the bounds and
   the incumbent values tend to the minimum, every cluster point of the evaluated points is a
   global minimizer, and the stopping test holds after finitely many steps (compare
-  [HT, Proposition X.18][HT]); `ConvexAnalysis.BranchAndBound.isRun_mcCormick`: such runs exist.
-* `ConvexAnalysis.exists_isMinOn_convexHull_prod`: a bilinear function plus linear terms attains
-  its minimum over a product of polytopes `conv s × conv t` at a pair of points of `s × t`
-  ([HT, Proposition IX.1][HT], for bounded polyhedra).
+  [HT, Proposition X.18][HT]); `ConvexAnalysis.BranchAndBound.isRun_mcCormick`: such runs exist;
+  `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick`: the
+  incumbent points have cluster points, and all of them are global minimizers, the form of the
+  statement of [HT, Proposition X.18][HT].
+* `ConvexAnalysis.exists_isMinOn_convexHull_prod_of_concaveOn`: a function concave in each
+  variable attains its minimum over a product of polytopes `conv s × conv t` at a point of
+  `s × t`; `ConvexAnalysis.exists_mem_extremePoints_isMinOn_convexHull_prod`: at a pair of
+  extreme points; `ConvexAnalysis.exists_isMinOn_convexHull_prod`: the case of a bilinear
+  function plus linear terms ([HT, Proposition IX.1][HT], for bounded polyhedra).
 
 ## Implementation notes
 
@@ -90,22 +107,30 @@ its minimum at a pair of vertices.
 * The relaxation is the sum of the term relaxations; for a pairing structure such as the problem
   (SBC) of [HT, Section X.4.3][HT], `f (x) + ∑ i, x i y i + g (y)`, its terms are the convex
   envelopes of the products (`ConvexAnalysis.convexEnvelope_apply_mul_apply`), and their sum is
-  the convex envelope of the sum for linear `f`, `g` ([HT, Proposition X.16][HT], from Falk's
-  theorem `ConvexAnalysis.convexEnvelope_pi_sum`); this is not formalized here. In general the sum
-  of the envelopes of the terms is only a convex minorant of the sum
+  the convex envelope of the sum for linear `f`, `g` ([HT, Proposition X.16][HT]: part (i) from
+  Falk's theorem [HT, Theorem IV.8][HT], `ConvexAnalysis.convexEnvelope_pi_sum`, part (ii) from
+  [HT, Theorem IV.9][HT], `ConvexAnalysis.convexEnvelope_add_affineMap`); this is not formalized
+  here. In general the sum of the envelopes of the terms is only a convex minorant of the sum
   (`ConvexAnalysis.add_convexEnvelope_le`), and it depends on the representation: the function
   `x₀ x₁ - x₁ x₀ = 0` has the relaxation `-1/2` at the center of the unit square
-  (`ConvexAnalysis.exists_mcCormickRelaxation_lt_convexEnvelope`). Diagonal terms `x i * x i` are
-  allowed; their McCormick underestimator `max (2 l x - l²) (2 u x - u²)` is valid, but not the
-  envelope `x²`.
-* Branch and bound. The bound of a node is the infimum of its relaxation over the feasible part
-  (`sInf`, the junk value `0` for nodes without a feasible point, which are never selected); it is
-  the optimal value of a convex program when `g` is convex and the feasible set `D` is convex. Its
-  gap is at most `(∑ i, ∑ j, |A i j|) / 4` times the squared diameter of the box in the sup norm,
-  so it is within that amount of the infimum of the objective on the node, and
-  `ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent_of_uniformContinuousOn` gives the
-  consistency. Convergence then follows from
-  `ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto`. Compared with
+  (`ConvexAnalysis.exists_mcCormickRelaxation_lt_convexEnvelope`), and the convex function
+  `(x₀ - x₁)²`, written as `x₀² - 2 x₀ x₁ + x₁²`, has the relaxation `-1` there, the full gap
+  bound (`ConvexAnalysis.exists_convexOn_mcCormickRelaxation_lt_convexEnvelope`). Convex parts,
+  in particular terms `A i i * x i ^ 2` with `A i i > 0`, are better put into `g`. Diagonal terms
+  `x i * x i` are allowed; for `A i i > 0` their McCormick underestimator
+  `max (2 l x - l²) (2 u x - u²)` is valid, but not the envelope `x²`; for `A i i < 0` it is the
+  secant, the envelope.
+* The objective is written `∑ i, ∑ j, A i j * (x i * x j)` with `A : Matrix ι ι ℝ`;
+  `ConvexAnalysis.sum_sum_mul_mul_eq_dotProduct_mulVec` turns it into the notation
+  `x ⬝ᵥ A *ᵥ x` of the quadratic programming files.
+* Branch and bound. The bound of a node is the infimum of its relaxation over the feasible part,
+  `ConvexAnalysis.BranchAndBound.relaxationBoxBound` (`sInf`, the junk value `0` for nodes without
+  a feasible point; no theorem depends on it, and the runs delete such nodes); it is the optimal
+  value of a convex program when `g` is convex and the feasible set `D` is convex. Its gap is at
+  most `(∑ i, ∑ j, |A i j|) / 4` times the squared diameter of the box in the sup norm
+  (`ConvexAnalysis.BranchAndBound.isBoxRelaxation_mcCormick`), and the convergence theorems are
+  instances of those for box relaxations in `ConvexAnalysis.BranchAndBound`, which hold on every
+  tree of boxes and serve other relaxations (αBB) as well. Compared with
   [HT, Algorithm X.6][HT] and [HT, Proposition X.18][HT] (problem (SBC)): `g` need only be
   continuous on the box, not convex on an open set containing it; the feasible set is any closed
   subset of the box, not the intersection of the box with a closed convex set; and the products
@@ -114,22 +139,32 @@ its minimum at a pair of vertices.
   subdivision longest-edge bisection, a special case of [HT]'s bound improving selection and
   exhaustive subdivision; the splitting rule of Al-Khayyal and Falk through the iteration point
   is not covered.
+* [HT, Proposition X.18][HT] states that the incumbent points have accumulation points, all of
+  them optimal; `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick`
+  is this form, from `ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_le_incumbent`.
 * In [HT, Section X.4.3][HT], Algorithm X.6 refers to "Proposition X.19 (i) and Proposition X.20"
   for the envelope (meaning Propositions X.16 (i) and X.17), Proposition X.18 to "Algorithm X.5"
-  and "problem (91)" (meaning Algorithm X.6 and problem (94)), and its proof calls itself
-  "Proposition X.21"; these are slips in the cross-references, recorded here for readers of [HT].
-* Literature. The envelope of `x y` on a rectangle is due to McCormick (1976), whose paper builds
-  convex underestimators of factorable functions, and was shown to be the convex and concave
-  envelope by Al-Khayyal and Falk (1983). Both papers are not freely accessible; they are cited
-  for the results without theorem numbers, and the numbered citations refer to [HT], where the
-  statements were checked.
-* The vertex property of bilinear programs, `ConvexAnalysis.exists_isMinOn_convexHull_prod`, is
-  stated for polytopes given as convex hulls of finite sets `s`, `t`, with a bilinear map
-  `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ` and linear terms on any real vector spaces; it is
-  [HT, Proposition IX.1][HT] for bounded polyhedra (the vertices of the polytopes are such
-  sets). [HT] states it for polyhedra with a finite optimal value, which needs the representation
-  of unbounded polyhedra and is not covered. The proof applies the minimum principle for concave
-  (here affine) functions, `ConcaveOn.exists_le_of_mem_convexHull`, in each variable.
+  and "problem (91)" (meaning Algorithm X.6 and problem (94)), its proof calls itself
+  "Proposition X.21", and the remark after it (p. 600) again names "Algorithm X.5"; these are
+  slips in the cross-references, recorded here for readers of [HT].
+* Literature. The envelope of `x y` on a rectangle is due to McCormick [McCormick1976], whose
+  paper builds convex underestimators of factorable functions, and was shown to be the convex
+  envelope by Al-Khayyal and Falk [AlKhayyalFalk1983]. Both papers are not freely accessible;
+  they are cited for the results without theorem numbers, and the numbered citations refer to
+  [HT], where the statements were checked.
+* The vertex property, `ConvexAnalysis.exists_isMinOn_convexHull_prod_of_concaveOn`, is stated
+  for polytopes given as convex hulls of finite sets `s`, `t` in any real vector spaces and a
+  function concave in each variable; the proof applies the minimum principle for concave
+  functions, `ConcaveOn.exists_le_of_mem_convexHull`, in each variable. For a bilinear map
+  `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ` plus linear terms (`ConvexAnalysis.exists_isMinOn_convexHull_prod`) it
+  is [HT, Proposition IX.1][HT] for bounded polyhedra; the extreme points of `conv s` are a subset
+  of `s` with the same convex hull (`ConvexAnalysis.convexHull_extremePoints_convexHull`, from the
+  Krein–Milman theorem, in Hausdorff locally convex spaces), which gives the pair of vertices
+  (`ConvexAnalysis.exists_mem_extremePoints_isMinOn_convexHull_prod`). [HT] states
+  Proposition IX.1 for polyhedra with a finite optimal value, which needs the representation of
+  unbounded polyhedra and is not covered. For biconcave functions on a compact convex set that
+  need not be a product (jointly constrained problems), [HT, Proposition X.15][HT] gives only a
+  minimizer on the boundary.
 * Mathlib (master, searched 2026-12-15 for "McCormick", "bilinear program", "convex envelope",
   "convex underestimator", "bilinear relaxation") has no McCormick relaxation and no convex
   envelope, and no open pull request covers them. optlib and ReasBook (default branches, code
@@ -138,7 +173,7 @@ its minimum at a pair of vertices.
 ## References
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996.
-  Section IX.1.1 (Proposition IX.1), Section X.4.3 (Propositions X.16, X.17, X.18, Algorithm X.6).
+  Section IX.1.1 (Proposition IX.1), Section X.4.3 (Propositions X.15–X.18, Algorithm X.6).
 * [G. P. McCormick, *Computability of global solutions to factorable nonconvex programs: Part I —
   Convex underestimating problems*][McCormick1976], Math. Programming 10 (1976), 147–175.
 * [F. A. Al-Khayyal, J. E. Falk, *Jointly constrained biconvex programming*][AlKhayyalFalk1983],
@@ -360,8 +395,8 @@ private theorem mem_Icc_of_mem_pair {l u c : ℝ} (h : l ≤ u) (hc : c ∈ ({l,
 variable {l₁ u₁ l₂ u₂ : ℝ} {z : ℝ × ℝ}
 
 /-- **The convex envelope of `x y` on a rectangle** is the McCormick underestimator
-`max (l₂ x + l₁ y - l₁ l₂) (u₂ x + u₁ y - u₁ u₂)` ([HT, Proposition X.17][HT]; McCormick (1976),
-Al-Khayyal–Falk (1983)). -/
+`max (l₂ x + l₁ y - l₁ l₂) (u₂ x + u₁ y - u₁ u₂)` ([HT, Proposition X.17][HT]; McCormick
+[McCormick1976], Al-Khayyal–Falk [AlKhayyalFalk1983]). -/
 theorem convexEnvelope_fst_mul_snd (hz : z ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) :
     convexEnvelope (Icc l₁ u₁ ×ˢ Icc l₂ u₂) (fun w ↦ w.1 * w.2) z =
       mcCormickLower l₁ u₁ l₂ u₂ z.1 z.2 := by
@@ -381,7 +416,7 @@ theorem convexEnvelope_fst_mul_snd (hz : z ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂)
 
 /-- **The concave envelope of `x y` on a rectangle** is the McCormick overestimator
 `min (u₂ x + l₁ y - l₁ u₂) (l₂ x + u₁ y - u₁ l₂)`: the convex envelope of `-x y` is its negative
-([HT, Proposition X.17][HT] applied to `x (-y)`; McCormick (1976), Al-Khayyal–Falk (1983)). -/
+([HT, Proposition X.17][HT] applied to `x (-y)`; the same argument). -/
 theorem convexEnvelope_neg_fst_mul_snd (hz : z ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) :
     convexEnvelope (Icc l₁ u₁ ×ˢ Icc l₂ u₂) (fun w ↦ -(w.1 * w.2)) z =
       -mcCormickUpper l₁ u₁ l₂ u₂ z.1 z.2 := by
@@ -540,10 +575,9 @@ end Envelope
 section Relaxation
 
 /-- The **McCormick term** for `a x y` on `[l₁, u₁] × [l₂, u₂]`: `a` times the underestimator
-for `a ≥ 0`, and `a` times the overestimator for `a < 0`. It is `|a|` times the convex envelope of
-`x y` or of `-x y` on the rectangle (`ConvexAnalysis.convexEnvelope_fst_mul_snd`,
-`ConvexAnalysis.convexEnvelope_neg_fst_mul_snd`), so the convex envelope of `a x y`; the scaling
-is not formalized. -/
+for `a ≥ 0`, and `a` times the overestimator for `a < 0`. It is the convex envelope of `a x y` on
+the rectangle (`ConvexAnalysis.convexEnvelope_mul_fst_mul_snd`,
+`ConvexAnalysis.convexEnvelope_mul_apply_mul_apply`). -/
 noncomputable def mcCormickTerm (a l₁ u₁ l₂ u₂ x y : ℝ) : ℝ :=
   if 0 ≤ a then a * mcCormickLower l₁ u₁ l₂ u₂ x y else a * mcCormickUpper l₁ u₁ l₂ u₂ x y
 
@@ -570,6 +604,29 @@ theorem mul_sub_mcCormickTerm_le (hx : x ∈ Icc l₁ u₁) (hy : y ∈ Icc l₂
     rw [abs_of_neg (not_le.1 ha)]
     linarith
 
+/-- **The convex envelope of `a x y` on a rectangle** is the McCormick term, for every sign of `a`
+(from `ConvexAnalysis.convexEnvelope_fst_mul_snd`, `ConvexAnalysis.convexEnvelope_neg_fst_mul_snd`
+and `ConvexAnalysis.convexEnvelope_const_mul`). -/
+theorem convexEnvelope_mul_fst_mul_snd (a : ℝ) {z : ℝ × ℝ} (hz : z ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) :
+    convexEnvelope (Icc l₁ u₁ ×ˢ Icc l₂ u₂) (fun w ↦ a * (w.1 * w.2)) z =
+      mcCormickTerm a l₁ u₁ l₂ u₂ z.1 z.2 := by
+  have hD : Convex ℝ (Icc l₁ u₁ ×ˢ Icc l₂ u₂) := (convex_Icc _ _).prod (convex_Icc _ _)
+  by_cases ha : 0 ≤ a
+  · simp only [mcCormickTerm, ha, ↓reduceIte]
+    rw [convexEnvelope_const_mul (f := fun w : ℝ × ℝ ↦ w.1 * w.2) hD
+      ⟨_, convexOn_mcCormickLower hD (LinearMap.fst ℝ ℝ ℝ)
+      (LinearMap.snd ℝ ℝ ℝ) l₁ u₁ l₂ u₂, fun w (hw : w ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) ↦
+        mcCormickLower_le_mul hw.1 hw.2⟩ ha hz, convexEnvelope_fst_mul_snd hz]
+  · simp only [mcCormickTerm, ha, ↓reduceIte]
+    have hne : (convexMinorants (Icc l₁ u₁ ×ˢ Icc l₂ u₂) fun w : ℝ × ℝ ↦ -(w.1 * w.2)).Nonempty :=
+      ⟨_, (concaveOn_mcCormickUpper hD (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ) l₁ u₁ l₂
+        u₂).neg, fun w (hw : w ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) ↦
+          neg_le_neg (mul_le_mcCormickUpper hw.1 hw.2)⟩
+    have h := convexEnvelope_const_mul hD hne (neg_nonneg.2 (not_le.1 ha).le) hz
+    simp only [neg_mul_neg] at h
+    rw [h, convexEnvelope_neg_fst_mul_snd hz]
+    ring
+
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
 
 /-- The McCormick term of two linear functionals is convex. -/
@@ -584,32 +641,65 @@ theorem convexOn_mcCormickTerm (hs : Convex ℝ s) (φ ψ : E →ₗ[ℝ] ℝ) (
     funext z
     simp
 
-/-- A finite sum of convex functions is convex. -/
-private theorem convexOn_sum {κ : Type*} {t : Finset κ} {f : κ → E → ℝ} (hs : Convex ℝ s)
-    (h : ∀ k ∈ t, ConvexOn ℝ s (f k)) : ConvexOn ℝ s fun z ↦ ∑ k ∈ t, f k z := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using convexOn_const (0 : ℝ) hs
-  | insert k t hk ih =>
-    simp only [Finset.sum_insert hk]
-    exact (h k (Finset.mem_insert_self k t)).add
-      (ih fun k' hk' ↦ h k' (Finset.mem_insert_of_mem hk'))
-
 variable {ι : Type*} [Fintype ι] {g : (ι → ℝ) → ℝ} {A : Matrix ι ι ℝ} {l u x : ι → ℝ}
+
+open Matrix in
+/-- The double sum `∑ i, ∑ j, A i j * (x i * x j)` of the library's bilinear objectives is the
+quadratic form `x ⬝ᵥ A *ᵥ x` of Mathlib's matrix notation, used in
+`ConvexAnalysis.QuadraticProgramming`. -/
+theorem sum_sum_mul_mul_eq_dotProduct_mulVec (A : Matrix ι ι ℝ) (x : ι → ℝ) :
+    ∑ i, ∑ j, A i j * (x i * x j) = x ⬝ᵥ A *ᵥ x := by
+  simp only [dotProduct, mulVec, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+
+omit [Fintype ι] in
+/-- **The convex envelope of `a * x i * x j`**, `i ≠ j`, on a box in `ι → ℝ` is the McCormick
+term in the two coordinates, for every sign of `a`. -/
+theorem convexEnvelope_mul_apply_mul_apply (a : ℝ) {i j : ι} (hij : i ≠ j) (hx : x ∈ Icc l u) :
+    convexEnvelope (Icc l u) (fun y ↦ a * (y i * y j)) x =
+      mcCormickTerm a (l i) (u i) (l j) (u j) (x i) (x j) := by
+  have hD : Convex ℝ (Icc l u) := convex_Icc l u
+  by_cases ha : 0 ≤ a
+  · simp only [mcCormickTerm, ha, ↓reduceIte]
+    rw [convexEnvelope_const_mul (f := fun y : ι → ℝ ↦ y i * y j) hD ⟨_, convexOn_mcCormickLower hD
+      (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) (LinearMap.proj j) (l i) (u i) (l j) (u j),
+      fun y (hy : y ∈ Icc l u) ↦ mcCormickLower_le_mul ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 j, hy.2 j⟩⟩ ha hx,
+      convexEnvelope_apply_mul_apply hij hx]
+  · simp only [mcCormickTerm, ha, ↓reduceIte]
+    have hne : (convexMinorants (Icc l u) fun y : ι → ℝ ↦ -(y i * y j)).Nonempty :=
+      ⟨_, (concaveOn_mcCormickUpper hD (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i)
+        (LinearMap.proj j) (l i) (u i) (l j) (u j)).neg, fun y (hy : y ∈ Icc l u) ↦
+          neg_le_neg (mul_le_mcCormickUpper ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 j, hy.2 j⟩)⟩
+    have h := convexEnvelope_const_mul hD hne (neg_nonneg.2 (not_le.1 ha).le) hx
+    simp only [neg_mul_neg] at h
+    rw [h, convexEnvelope_neg_apply_mul_apply hij hx]
+    ring
 
 /-- The **McCormick relaxation** of `g x + ∑ i, ∑ j, A i j * (x i * x j)` on the box `Icc l u`:
 `g` plus the McCormick terms of the products. It is convex for convex `g`
 (`ConvexAnalysis.convexOn_mcCormickRelaxation`), lies below the function on the box
 (`ConvexAnalysis.mcCormickRelaxation_le`), and its gap is at most
-`∑ i, ∑ j, |A i j| (u i - l i) (u j - l j) / 4` (`ConvexAnalysis.sub_mcCormickRelaxation_le`). -/
+`∑ i, ∑ j, |A i j| (u i - l i) (u j - l j) / 4` (`ConvexAnalysis.sub_mcCormickRelaxation_le`).
+The relaxation depends on how the function is split into `g` and the products, and it is not the
+convex envelope in general, not even of a convex function
+(`ConvexAnalysis.exists_convexOn_mcCormickRelaxation_lt_convexEnvelope`); convex parts, in
+particular terms `A i i * x i ^ 2` with `A i i > 0`, are better put into `g`. -/
 noncomputable def mcCormickRelaxation (g : (ι → ℝ) → ℝ) (A : Matrix ι ι ℝ) (l u x : ι → ℝ) : ℝ :=
   g x + ∑ i, ∑ j, mcCormickTerm (A i j) (l i) (u i) (l j) (u j) (x i) (x j)
 
 /-- The McCormick relaxation is convex on the box if `g` is. -/
 theorem convexOn_mcCormickRelaxation (hg : ConvexOn ℝ (Icc l u) g) :
-    ConvexOn ℝ (Icc l u) (mcCormickRelaxation g A l u) :=
-  hg.add (convexOn_sum (convex_Icc l u) fun i _ ↦ convexOn_sum (convex_Icc l u) fun j _ ↦
-    convexOn_mcCormickTerm (convex_Icc l u) (LinearMap.proj i) (LinearMap.proj j) _ _ _ _ _)
+    ConvexOn ℝ (Icc l u) (mcCormickRelaxation g A l u) := by
+  have hs : Convex ℝ (Icc l u) := convex_Icc l u
+  have h : mcCormickRelaxation g A l u = g + ∑ i, ∑ j, fun y : ι → ℝ ↦
+      mcCormickTerm (A i j) (l i) (u i) (l j) (u j) (y i) (y j) := by
+    funext y
+    simp [mcCormickRelaxation, Finset.sum_apply]
+  rw [h]
+  exact hg.add (Finset.sum_induction _ (ConvexOn ℝ (Icc l u)) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
+    (convexOn_const 0 hs) fun i _ ↦ Finset.sum_induction _ _ (fun _ _ h₁ h₂ ↦ h₁.add h₂)
+      (convexOn_const 0 hs) fun j _ ↦ convexOn_mcCormickTerm hs (LinearMap.proj i)
+        (LinearMap.proj j) _ _ _ _ _)
 
 /-- The McCormick relaxation lies below the function on the box. -/
 theorem mcCormickRelaxation_le (hx : x ∈ Icc l u) :
@@ -666,6 +756,41 @@ theorem exists_mcCormickRelaxation_lt_convexEnvelope :
     exact (ConvexOn.eqOn_convexEnvelope (convexOn_const 0 (convex_Icc _ _))
       ⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩).symm
 
+/-- **The McCormick relaxation is not the convex envelope even of a convex function**, and the gap
+bound `ConvexAnalysis.sub_mcCormickRelaxation_le` is sharp: `(x₀ - x₁)²`, written as
+`x₀² - 2 x₀ x₁ + x₁²` (`A = !![1, -2; 0, 1]`, `g = 0`), is convex, so it is its own convex
+envelope on the unit square and `0` at the center, where its McCormick relaxation is `-1`; the
+gap `1` equals the bound `∑ i, ∑ j, |A i j| / 4`. -/
+theorem exists_convexOn_mcCormickRelaxation_lt_convexEnvelope :
+    ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (x : Fin 2 → ℝ), x ∈ Icc 0 1 ∧
+      ConvexOn ℝ univ (fun y : Fin 2 → ℝ ↦ ∑ i, ∑ j, A i j * (y i * y j)) ∧
+      mcCormickRelaxation (fun _ ↦ 0) A 0 1 x = -1 ∧
+      convexEnvelope (Icc 0 1) (fun y ↦ 0 + ∑ i, ∑ j, A i j * (y i * y j)) x = 0 ∧
+      0 + ∑ i, ∑ j, A i j * (x i * x j) - mcCormickRelaxation (fun _ ↦ 0) A 0 1 x =
+        ∑ i, ∑ j, |A i j| * (((1 : Fin 2 → ℝ) i - (0 : Fin 2 → ℝ) i) *
+          ((1 : Fin 2 → ℝ) j - (0 : Fin 2 → ℝ) j)) / 4 := by
+  set A : Matrix (Fin 2) (Fin 2) ℝ := !![1, -2; 0, 1]
+  let π : Fin 2 → (Fin 2 → ℝ) →ₗ[ℝ] ℝ := fun i ↦ LinearMap.proj i
+  have hf : (fun y : Fin 2 → ℝ ↦ ∑ i, ∑ j, A i j * (y i * y j)) =
+      (fun t : ℝ ↦ t ^ 2) ∘ (π 0 - π 1) := by
+    funext y
+    simp [A, π, Fin.sum_univ_two]
+    ring
+  have hconv : ConvexOn ℝ univ (fun y : Fin 2 → ℝ ↦ ∑ i, ∑ j, A i j * (y i * y j)) := by
+    rw [hf]
+    have := (Even.convexOn_pow (𝕜 := ℝ) even_two).comp_linearMap (π 0 - π 1)
+    rwa [preimage_univ] at this
+  have hx : (fun _ ↦ 1 / 2 : Fin 2 → ℝ) ∈ Icc 0 1 := ⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩
+  have hrel : mcCormickRelaxation (fun _ ↦ 0) A 0 1 (fun _ ↦ 1 / 2) = -1 := by
+    norm_num [A, mcCormickRelaxation, mcCormickTerm, mcCormickLower, mcCormickUpper,
+      Fin.sum_univ_two]
+  refine ⟨A, fun _ ↦ 1 / 2, hx, hconv, hrel, ?_, ?_⟩
+  · simp_rw [zero_add]
+    rw [← ConvexOn.eqOn_convexEnvelope (hconv.subset (subset_univ _) (convex_Icc _ _)) hx]
+    norm_num [A, Fin.sum_univ_two]
+  · rw [hrel]
+    norm_num [A, Fin.sum_univ_two]
+
 end Relaxation
 
 /-! ### Spatial branch and bound with McCormick bounds -/
@@ -676,41 +801,24 @@ open Box
 
 section McCormick
 
-variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] {g : (ι → ℝ) → ℝ}
-  {A : Matrix ι ι ℝ} {a b : ι → ℝ} {D : Set (ι → ℝ)}
+variable {ι : Type*} [Fintype ι] {g : (ι → ℝ) → ℝ} {A : Matrix ι ι ℝ} {a b : ι → ℝ}
+  {D : Set (ι → ℝ)}
 
-/-- The **McCormick bound** of the node `p` of the bisection tree of `Icc a b`: the infimum, over
-the feasible part of the box of `p`, of the McCormick relaxation of
-`g x + ∑ i, ∑ j, A i j * (x i * x j)` on that box. For `g` convex and `D` convex it is the
-optimal value of a convex program. On a node without a feasible point it is the junk value
-`sInf ∅ = 0`, which is harmless, since such nodes are never selected. -/
-noncomputable def mcCormickBound (D : Set (ι → ℝ)) (g : (ι → ℝ) → ℝ) (A : Matrix ι ι ℝ)
-    (a b : ι → ℝ) (p : List Bool) : ℝ :=
-  sInf (mcCormickRelaxation g A (bisectionTree a b p).1 (bisectionTree a b p).2 ''
-    (bisectionSet a b p ∩ D))
-
-omit [Nonempty ι] [DecidableEq ι] in
 /-- The objective `g x + ∑ i, ∑ j, A i j * (x i * x j)` is continuous on the box if `g` is. -/
 theorem continuousOn_add_bilinear (hg : ContinuousOn g (Icc a b)) :
     ContinuousOn (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) (Icc a b) :=
   hg.add (continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
     continuous_const.mul ((continuous_apply i).mul (continuous_apply j))).continuousOn
 
-/-- On a box of the tree, the gap of the McCormick relaxation is at most
-`(∑ i, ∑ j, |A i j|) / 4` times the squared diameter of the box. -/
-theorem sub_mcCormickRelaxation_le_diam (hab : a ≤ b) {p : List Bool} {y : ι → ℝ}
-    (hy : y ∈ bisectionSet a b p) :
-    g y + ∑ i, ∑ j, A i j * (y i * y j) -
-        mcCormickRelaxation g A (bisectionTree a b p).1 (bisectionTree a b p).2 y ≤
-      (∑ i, ∑ j, |A i j|) / 4 * diam (bisectionSet a b p) ^ 2 := by
-  set l := (bisectionTree a b p).1
-  set u := (bisectionTree a b p).2
-  have hlu : l ≤ u := bisectionTree_fst_le_snd hab p
-  have hd : diam (bisectionSet a b p) = ‖u - l‖ := diam_Icc_eq_norm_sub hlu
+/-- On a box `Icc l u`, the gap of the McCormick relaxation is at most `(∑ i, ∑ j, |A i j|) / 4`
+times the squared diameter `‖u - l‖` of the box in the sup norm. -/
+theorem sub_mcCormickRelaxation_le_norm {l u y : ι → ℝ} (hlu : l ≤ u) (hy : y ∈ Icc l u) :
+    g y + ∑ i, ∑ j, A i j * (y i * y j) - mcCormickRelaxation g A l u y ≤
+      (∑ i, ∑ j, |A i j|) / 4 * ‖u - l‖ ^ 2 := by
   have he : ∀ i, u i - l i ≤ ‖u - l‖ := fun i ↦
     (le_abs_self _).trans (norm_le_pi_norm (u - l) i)
   refine (sub_mcCormickRelaxation_le hy).trans ?_
-  rw [hd, Finset.sum_div, Finset.sum_mul]
+  rw [Finset.sum_div, Finset.sum_mul]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [Finset.sum_div, Finset.sum_mul]
   refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -720,49 +828,63 @@ theorem sub_mcCormickRelaxation_le_diam (hab : a ≤ b) {p : List Bool} {y : ι 
   have := mul_le_mul_of_nonneg_left h1 (abs_nonneg (A i j))
   linarith
 
-omit [Nonempty ι] [DecidableEq ι] in
-/-- The objective is bounded below on the box if `g` is continuous there. -/
-private theorem bddBelow_add_bilinear (hg : ContinuousOn g (Icc a b)) :
-    BddBelow ((fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) '' Icc a b) :=
-  isCompact_Icc.bddBelow_image (continuousOn_add_bilinear hg)
+/-- The McCormick relaxation is a **box relaxation** of `g x + ∑ i, ∑ j, A i j * (x i * x j)` with
+the gap `(∑ i, ∑ j, |A i j|) / 4 · t²`, quadratic in the diameter `t` of the box; so the theory
+of relaxation bounds (`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`) applies. -/
+theorem isBoxRelaxation_mcCormick (g : (ι → ℝ) → ℝ) (A : Matrix ι ι ℝ) (a b : ι → ℝ) :
+    IsBoxRelaxation (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) a b
+      (fun B ↦ mcCormickRelaxation g A B.1 B.2) fun t ↦ (∑ i, ∑ j, |A i j|) / 4 * t ^ 2 where
+  le _ _ _ _ hy := mcCormickRelaxation_le hy
+  sub_le _ hB _ _ hy := sub_mcCormickRelaxation_le_norm hB hy
 
-/-- The relaxation of a box of the tree is bounded below on the box. -/
-private theorem bddBelow_mcCormickRelaxation (hab : a ≤ b) (hg : ContinuousOn g (Icc a b))
-    (p : List Bool) :
-    BddBelow (mcCormickRelaxation g A (bisectionTree a b p).1 (bisectionTree a b p).2 ''
-      (bisectionSet a b p ∩ D)) := by
-  obtain ⟨m, hm⟩ := bddBelow_add_bilinear (A := A) hg
-  refine ⟨m - (∑ i, ∑ j, |A i j|) / 4 * diam (bisectionSet a b p) ^ 2, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  have h1 := hm ⟨y, bisectionSet_subset hab p hy.1, rfl⟩
-  have h2 := sub_mcCormickRelaxation_le_diam (g := g) (A := A) hab hy.1
-  simp only at h1
-  linarith
+/-- The gap `c · t²` of the McCormick relaxation tends to `0` with the diameter `t`. -/
+theorem tendsto_mcCormickGap (A : Matrix ι ι ℝ) :
+    Tendsto (fun t : ℝ ↦ (∑ i, ∑ j, |A i j|) / 4 * t ^ 2) (𝓝 0) (𝓝 0) := by
+  simpa using ((continuous_pow 2).tendsto 0).const_mul ((∑ i, ∑ j, |A i j|) / 4)
+
+variable [Nonempty ι] [DecidableEq ι]
+
+/-- The **McCormick bound** of the node `p` of the bisection tree of `Icc a b`: the infimum, over
+the feasible part of the box of `p`, of the McCormick relaxation of
+`g x + ∑ i, ∑ j, A i j * (x i * x j)` on that box, the relaxation bound
+`ConvexAnalysis.BranchAndBound.relaxationBoxBound` of the McCormick relaxation. For `g` convex and
+`D` convex it is the optimal value of a convex program. On a node without a feasible point it is
+the junk value `sInf ∅ = 0`. No theorem depends on it, since lower bounds and consistency concern
+feasible points only; runs delete such nodes
+(`ConvexAnalysis.BranchAndBound.bestFirstPrunedPartition` does, as Step k.3 of
+[HT, Algorithm X.6][HT]), and a run that kept one would have to respect its bound `0` in the
+best-first selection. -/
+noncomputable def mcCormickBound (D : Set (ι → ℝ)) (g : (ι → ℝ) → ℝ) (A : Matrix ι ι ℝ)
+    (a b : ι → ℝ) (p : List Bool) : ℝ :=
+  relaxationBoxBound D (fun B ↦ mcCormickRelaxation g A B.1 B.2) (bisectionTree a b p)
+
+/-- On a box of the tree, the gap of the McCormick relaxation is at most
+`(∑ i, ∑ j, |A i j|) / 4` times the squared diameter of the box. -/
+theorem sub_mcCormickRelaxation_le_diam (hab : a ≤ b) {p : List Bool} {y : ι → ℝ}
+    (hy : y ∈ bisectionSet a b p) :
+    g y + ∑ i, ∑ j, A i j * (y i * y j) -
+        mcCormickRelaxation g A (bisectionTree a b p).1 (bisectionTree a b p).2 y ≤
+      (∑ i, ∑ j, |A i j|) / 4 * diam (bisectionSet a b p) ^ 2 := by
+  rw [bisectionSet, diam_Icc_eq_norm_sub (bisectionTree_fst_le_snd hab p)]
+  exact sub_mcCormickRelaxation_le_norm (bisectionTree_fst_le_snd hab p) hy
 
 /-- The McCormick bounds are **lower bounds** of `g x + ∑ i, ∑ j, A i j * (x i * x j)` on the
 feasible part of every node, for `g` continuous on the box. -/
 theorem isLowerBound_mcCormickBound (hab : a ≤ b) (hg : ContinuousOn g (Icc a b)) :
     IsLowerBound D (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) (bisectionSet a b)
       (mcCormickBound D g A a b) :=
-  fun p y hy ↦ (csInf_le (bddBelow_mcCormickRelaxation hab hg p) ⟨y, hy, rfl⟩).trans
-    (mcCormickRelaxation_le hy.1)
+  isLowerBound_relaxationBoxBound (isBoxRelaxation_mcCormick g A a b)
+    (continuousOn_add_bilinear hg) (bisectionTree_fst_le_snd hab) (bisectionSet_subset hab)
 
-/-- **Consistency of the McCormick bounds**: for `g` continuous on the box and `D` in the box, the
-gap between the objective and the McCormick bound tends to `0` along every sequence of nodes whose
-boxes shrink (compare the proof of [HT, Proposition X.18][HT]). The bound is within
+/-- **Consistency of the McCormick bounds**: for `g` continuous on the box, the gap between the
+objective and the McCormick bound tends to `0` along every sequence of nodes whose boxes shrink
+(compare the proof of [HT, Proposition X.18][HT]). The bound is within
 `(∑ i, ∑ j, |A i j|) / 4 · diam²` of the infimum of the objective on the node. -/
-theorem isConsistent_mcCormickBound (hab : a ≤ b) (hD : D ⊆ Icc a b)
-    (hg : ContinuousOn g (Icc a b)) :
+theorem isConsistent_mcCormickBound (hab : a ≤ b) (hg : ContinuousOn g (Icc a b)) :
     IsConsistent D (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) (bisectionSet a b)
-      (mcCormickBound D g A a b) := by
-  refine (isLowerBound_mcCormickBound hab hg).isConsistent_of_uniformContinuousOn
-    ((isCompact_Icc.uniformContinuousOn_of_continuous (continuousOn_add_bilinear hg)).mono hD)
-    (ω := fun t ↦ (∑ i, ∑ j, |A i j|) / 4 * t ^ 2) ?_ fun p _ hne c hc ↦ ?_
-  · simpa using ((continuous_pow 2).tendsto 0).const_mul ((∑ i, ∑ j, |A i j|) / 4)
-  · refine le_csInf (hne.image _) ?_
-    rintro _ ⟨y, hy, rfl⟩
-    have := sub_mcCormickRelaxation_le_diam (g := g) (A := A) hab hy.1
-    linarith [hc y hy]
+      (mcCormickBound D g A a b) :=
+  isConsistent_relaxationBoxBound (isBoxRelaxation_mcCormick g A a b) (tendsto_mcCormickGap A)
+    (continuousOn_add_bilinear hg) (bisectionTree_fst_le_snd hab) (bisectionSet_subset hab)
 
 /-- **Spatial branch and bound with McCormick bounds** is a branch and bound run: the best-first
 run that deletes by bound and by infeasibility, for a nonempty `D` in the box, `g` continuous on
@@ -778,8 +900,8 @@ theorem isRun_mcCormick (hab : a ≤ b) (hD : D ⊆ Icc a b) (hne : D.Nonempty)
         (mcCormickBound D g A a b) pt)
       fun k ↦ pt (bestFirstPrunedNode D (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j))
         (bisectionSet a b) (mcCormickBound D g A a b) pt k) :=
-  isRun_bestFirstPruned ((isSubdivision_bisectionSet hab).mono hD)
-    (isLowerBound_mcCormickBound hab hg) hne hpt
+  isRun_relaxationBoxBound (isBoxRelaxation_mcCormick g A a b) hab hD hne
+    (continuousOn_add_bilinear hg) hpt
 
 variable {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → ι → ℝ}
 
@@ -796,10 +918,8 @@ theorem exists_isMinOn_and_tendsto_mcCormick
         (𝓝 (g z + ∑ i, ∑ j, A i j * (z i * z j))) ∧
       Tendsto (incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x) atTop
         (𝓝 (g z + ∑ i, ∑ j, A i j * (z i * z j))) :=
-  h.exists_isMinOn_and_tendsto ((isSubdivision_bisectionSet hab).mono hD)
-    (isExhaustive_bisectionSet hab) (isLowerBound_mcCormickBound hab hg)
-    (isConsistent_mcCormickBound hab hD hg) (isCompact_Icc.of_isClosed_subset hDc hD)
-    ((continuousOn_add_bilinear hg).mono hD).lowerSemicontinuousOn
+  exists_isMinOn_and_tendsto_relaxationBoxBound h (isBoxRelaxation_mcCormick g A a b)
+    (tendsto_mcCormickGap A) hab hD hDc (continuousOn_add_bilinear hg)
 
 /-- Every cluster point of the points evaluated by spatial branch and bound with McCormick bounds
 minimizes the objective on the closed set `D` ([HT, Proposition X.18][HT]). -/
@@ -809,10 +929,25 @@ theorem isMinOn_of_mapClusterPt_mcCormick
     (hab : a ≤ b) (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hg : ContinuousOn g (Icc a b))
     {z : ι → ℝ} (hz : MapClusterPt z atTop x) :
     z ∈ D ∧ IsMinOn (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) D z :=
-  h.isMinOn_of_mapClusterPt ((isSubdivision_bisectionSet hab).mono hD)
-    (isExhaustive_bisectionSet hab) (isLowerBound_mcCormickBound hab hg)
-    (isConsistent_mcCormickBound hab hD hg) hDc
-    ((continuousOn_add_bilinear hg).mono hD).lowerSemicontinuousOn hz
+  isMinOn_of_mapClusterPt_relaxationBoxBound h (isBoxRelaxation_mcCormick g A a b)
+    (tendsto_mcCormickGap A) hab hD hDc (continuousOn_add_bilinear hg) hz
+
+/-- **[HT, Proposition X.18][HT] for the incumbent points**: for feasible points `y k` at least as
+good as the incumbent value after step `k`, for example the best points found so far, cluster
+points exist, and every one of them minimizes the objective on the closed set `D`, for spatial
+branch and bound with McCormick bounds. -/
+theorem isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick
+    (h : IsRun D (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) (bisectionSet a b)
+      (mcCormickBound D g A a b) P sel x)
+    (hab : a ≤ b) (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hg : ContinuousOn g (Icc a b))
+    {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
+    (hy : ∀ k, g (y k) + ∑ i, ∑ j, A i j * (y k i * y k j) ≤
+      incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k) :
+    (∃ z, MapClusterPt z atTop y) ∧ ∀ z, MapClusterPt z atTop y →
+      z ∈ D ∧ IsMinOn (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) D z :=
+  isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound h
+    (isBoxRelaxation_mcCormick g A a b) (tendsto_mcCormickGap A) hab hD hDc
+    (continuousOn_add_bilinear hg) hyD hy
 
 /-- **Finite termination of spatial branch and bound with McCormick bounds**: for every `ε > 0`,
 the stopping test `incumbent - bound ≤ ε` holds at some step, and then one of the evaluated points
@@ -824,9 +959,8 @@ theorem exists_incumbent_sub_bound_le_mcCormick
     ∃ k, incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k -
         mcCormickBound D g A a b (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D,
       g (x j) + ∑ i, ∑ i', A i i' * (x j i * x j i') ≤ g y + ∑ i, ∑ i', A i i' * (y i * y i') + ε :=
-  h.exists_incumbent_sub_bound_le ((isSubdivision_bisectionSet hab).mono hD)
-    (isExhaustive_bisectionSet hab) (isLowerBound_mcCormickBound hab hg)
-    (isConsistent_mcCormickBound hab hD hg) hε
+  exists_incumbent_sub_bound_le_relaxationBoxBound h (isBoxRelaxation_mcCormick g A a b)
+    (tendsto_mcCormickGap A) hab hD (continuousOn_add_bilinear hg) hε
 
 end McCormick
 
@@ -838,32 +972,79 @@ section BilinearProgram
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
 
+/-- **A function concave in each variable attains its minimum over `conv s × conv t` at a point
+of `s × t`**, for finite nonempty `s` and `t`: it suffices that `φ (·, y)` is concave on `conv s`
+for every `y ∈ conv t` and `φ (v, ·)` is concave on `conv t` for every `v ∈ s`. On a compact
+convex set that is not a product, [HT, Proposition X.15][HT] gives for biconcave functions only a
+minimizer on the boundary. -/
+theorem exists_isMinOn_convexHull_prod_of_concaveOn {φ : E × F → ℝ} {s : Set E} {t : Set F}
+    (hs : s.Finite) (ht : t.Finite) (hs' : s.Nonempty) (ht' : t.Nonempty)
+    (h₁ : ∀ y ∈ convexHull ℝ t, ConcaveOn ℝ (convexHull ℝ s) fun x ↦ φ (x, y))
+    (h₂ : ∀ v ∈ s, ConcaveOn ℝ (convexHull ℝ t) fun y ↦ φ (v, y)) :
+    ∃ v ∈ s, ∃ w ∈ t, IsMinOn φ (convexHull ℝ s ×ˢ convexHull ℝ t) (v, w) := by
+  obtain ⟨⟨v, w⟩, ⟨hv, hw⟩, hmin⟩ := exists_min_image (s ×ˢ t) φ (hs.prod ht) (hs'.prod ht')
+  refine ⟨v, hv, w, hw, isMinOn_iff.2 ?_⟩
+  rintro ⟨x, y⟩ ⟨hx, hy⟩
+  -- minimize in `x` for fixed `y`, then in `y` for the point of `s` found
+  obtain ⟨v', hv', hv'le⟩ := (h₁ y hy).exists_le_of_mem_convexHull (subset_convexHull ℝ s) hx
+  obtain ⟨w', hw', hw'le⟩ := (h₂ v' hv').exists_le_of_mem_convexHull (subset_convexHull ℝ t) hy
+  exact (hmin (v', w') ⟨hv', hw'⟩).trans (hw'le.trans hv'le)
+
 /-- **A bilinear program attains its minimum at a pair of vertices** ([HT, Proposition IX.1][HT],
 for bounded polyhedra): the function `c x + B x y + d y`, with `B` bilinear and `c`, `d` linear,
 attains its minimum over `conv s × conv t`, `s` and `t` finite and nonempty, at a point of
-`s × t`. For polytopes given by their vertex sets, the minimum is attained at a pair of vertices. -/
+`s × t`. For polytopes given by their vertex sets, the minimum is attained at a pair of vertices;
+`ConvexAnalysis.exists_mem_extremePoints_isMinOn_convexHull_prod` states this for any finite
+generating sets. -/
 theorem exists_isMinOn_convexHull_prod (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (c : E →ₗ[ℝ] ℝ) (d : F →ₗ[ℝ] ℝ)
     {s : Set E} {t : Set F} (hs : s.Finite) (ht : t.Finite) (hs' : s.Nonempty)
     (ht' : t.Nonempty) :
     ∃ v ∈ s, ∃ w ∈ t, IsMinOn (fun z : E × F ↦ c z.1 + B z.1 z.2 + d z.2)
       (convexHull ℝ s ×ˢ convexHull ℝ t) (v, w) := by
-  obtain ⟨⟨v, w⟩, ⟨hv, hw⟩, hmin⟩ := exists_min_image (s ×ˢ t)
-    (fun z : E × F ↦ c z.1 + B z.1 z.2 + d z.2) (hs.prod ht) (hs'.prod ht')
-  refine ⟨v, hv, w, hw, isMinOn_iff.2 ?_⟩
-  rintro ⟨x, y⟩ ⟨hx, hy⟩
-  -- minimize in `x` for fixed `y`, then in `y` for the vertex found
-  have hxc : ConcaveOn ℝ univ fun x' ↦ c x' + B x' y + d y := by
-    convert ((c + B.flip y).concaveOn convex_univ).add_const (d y) using 1
-    funext x'
+  refine exists_isMinOn_convexHull_prod_of_concaveOn hs ht hs' ht' (fun y _ ↦ ?_) fun v _ ↦ ?_
+  · convert ((c + B.flip y).concaveOn (convex_convexHull ℝ s)).add_const (d y) using 1
+    funext x
     simp [add_assoc]
-  obtain ⟨v', hv', hv'le⟩ := hxc.exists_le_of_mem_convexHull (subset_univ s) hx
-  have hyc : ConcaveOn ℝ univ fun y' ↦ c v' + B v' y' + d y' := by
-    convert ((B v' + d).concaveOn convex_univ).add_const (c v') using 1
-    funext y'
+  · convert ((B v + d).concaveOn (convex_convexHull ℝ t)).add_const (c v) using 1
+    funext y
     simp only [Pi.add_apply, LinearMap.add_apply]
     ring
-  obtain ⟨w', hw', hw'le⟩ := hyc.exists_le_of_mem_convexHull (subset_univ t) hy
-  exact (hmin (v', w') ⟨hv', hw'⟩).trans (hw'le.trans hv'le)
+
+variable [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+  [LocallyConvexSpace ℝ E]
+
+/-- The convex hull of a finite set `s` is the convex hull of its extreme points, in a Hausdorff
+locally convex space (from the Krein–Milman theorem `closure_convexHull_extremePoints`). -/
+theorem convexHull_extremePoints_convexHull {s : Set E} (hs : s.Finite) :
+    convexHull ℝ ((convexHull ℝ s).extremePoints ℝ) = convexHull ℝ s := by
+  have hfin : ((convexHull ℝ s).extremePoints ℝ).Finite :=
+    hs.subset (extremePoints_convexHull_subset (𝕜 := ℝ))
+  rw [← (hfin.isCompact_convexHull (𝕜 := ℝ)).isClosed.closure_eq]
+  exact closure_convexHull_extremePoints (hs.isCompact_convexHull (𝕜 := ℝ)) (convex_convexHull ℝ s)
+
+variable [TopologicalSpace F] [T2Space F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+  [LocallyConvexSpace ℝ F]
+
+/-- **A function concave in each variable attains its minimum over a product of polytopes at a
+pair of vertices**: `conv s × conv t`, for finite nonempty `s`, `t` in Hausdorff locally convex
+spaces (for example finite-dimensional ones), and `φ` as in
+`ConvexAnalysis.exists_isMinOn_convexHull_prod_of_concaveOn`. With `φ` bilinear plus linear terms
+this is [HT, Proposition IX.1][HT] for bounded polyhedra, in its "pair of vertices" form. -/
+theorem exists_mem_extremePoints_isMinOn_convexHull_prod {φ : E × F → ℝ} {s : Set E} {t : Set F}
+    (hs : s.Finite) (ht : t.Finite) (hs' : s.Nonempty) (ht' : t.Nonempty)
+    (h₁ : ∀ y ∈ convexHull ℝ t, ConcaveOn ℝ (convexHull ℝ s) fun x ↦ φ (x, y))
+    (h₂ : ∀ v ∈ (convexHull ℝ s).extremePoints ℝ, ConcaveOn ℝ (convexHull ℝ t) fun y ↦ φ (v, y)) :
+    ∃ v ∈ (convexHull ℝ s).extremePoints ℝ, ∃ w ∈ (convexHull ℝ t).extremePoints ℝ,
+      IsMinOn φ (convexHull ℝ s ×ˢ convexHull ℝ t) (v, w) := by
+  have hs₁ := convexHull_extremePoints_convexHull hs
+  have ht₁ := convexHull_extremePoints_convexHull ht
+  have := exists_isMinOn_convexHull_prod_of_concaveOn (φ := φ)
+    (hs.subset (extremePoints_convexHull_subset (𝕜 := ℝ)))
+    (ht.subset (extremePoints_convexHull_subset (𝕜 := ℝ)))
+    ((hs.isCompact_convexHull (𝕜 := ℝ)).extremePoints_nonempty (hs'.mono (subset_convexHull ℝ s)))
+    ((ht.isCompact_convexHull (𝕜 := ℝ)).extremePoints_nonempty (ht'.mono (subset_convexHull ℝ t)))
+    (by rw [hs₁, ht₁]; exact h₁) (by rw [ht₁]; exact h₂)
+  rwa [hs₁, ht₁] at this
 
 end BilinearProgram
 

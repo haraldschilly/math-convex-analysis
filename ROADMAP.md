@@ -3667,8 +3667,9 @@ Global optimization:
   (p. 614: `a` and `b` are among the points), which its proof (pp. 615–616) uses; without it the statement fails at the
   third point of HT's own Algorithm XI.3 (`not_oneStepOptimal_third_point`): for the `1`-Lipschitz `f t = |t - 1/2|`
   on `[0, 1]`, `L = 1`, after `x¹ = 1/2`, `x² = 0` the cover has the unique minimizer `1`, where the worst-case error
-  (17), (18) is `1/4`, while at `5/6` it is at most `1/6`. Known in substance from Sukharev (1992, Chapter 4, Section
-  4.2, p. 173), whose one-step optimal rule takes `5/6` here and agrees with Piyavskii's only from the third step on.
+  (17), (18) is `1/4`, while at `5/6` it is at most `1/6`. Known in substance from Sukharev (1992, Chapter 4, Subsection
+  4.2, pp. 172–173), whose one-step optimal rule takes `5/6` here and coincides from the third step on with the
+  polygonal method started at the endpoint `x₁ = 0` (his (4.11)), not with Piyavskii's rule as such.
   Under the assumption the statement holds (`exists_error_le_of_isMinOn`, in the supremum-free form "every error
   `φ ∈ Φ`, `t` causes after evaluating at `p` is matched by some `ψ ∈ Φ`, `s` after evaluating at `y`", the class
   `lipschitzInterpolants`, with no Lipschitz condition on `f` itself; `IsPiyavskiiRun.exists_error_le` along a run
@@ -3728,8 +3729,7 @@ Global optimization:
   minimized at a point of `s × t`; [HT, Proposition IX.1] for bounded polyhedra, by the minimum principle in each
   variable). Witnesses in `verify/NonVacuity.lean`: the envelopes of `x y` on `[0, 1]²` at `(3/4, 1/2)` (values `1/4`
   and `1/2`) and in `Fin 2 → ℝ`, the gap `1/4` at the center, `min x y` over `[-1, 1]²`, and the run for `x₀ + x₀
-  x₁` on `[-1, 1]²` (centers evaluated) in the three convergence theorems. Left out: the scaling `convexEnvelope (a
-  x y) = a · …` (stated in the docstring of `mcCormickTerm`, not formalized), the equality of the relaxation with
+  x₁` on `[-1, 1]²` (centers evaluated) in the three convergence theorems. Left out: the equality of the relaxation with
   the envelope of the sum for disjoint pairs ([HT, Proposition X.16]; it would follow from Falk's
   `convexEnvelope_pi_sum` after a change of coordinates), McCormick's general factorable composition rules
   (products of functions with bounds, other univariate envelopes), the Al-Khayyal–Falk splitting rule through the
@@ -3737,11 +3737,38 @@ Global optimization:
   polyhedral annexation methods of [HT, Section IX.1], unbounded polyhedra in Proposition IX.1, and Proposition
   X.15 (biconcave minima on the boundary). McCormick (1976) and Al-Khayyal–Falk (1983) are paywalled; they are cited
   for the results without theorem numbers, and the numbers cited are [HT]'s, checked on the page images (Section
-  X.4.3, pp. 592–600; Section IX.1.1, p. 449). The cross-references inside [HT, Section X.4.3] are shifted (Algorithm
+  X.4.3, pp. 592–601; Section IX.1.1, p. 449). The cross-references inside [HT, Section X.4.3] are shifted (Algorithm
   X.6 cites Propositions X.19 (i), X.20 for X.16 (i), X.17; Proposition X.18 speaks of Algorithm X.5 and problem (91)
-  and calls itself Proposition X.21), recorded in the module docstring and `FINDINGS.md`. Mathlib (master `07be4be`,
+  and calls itself Proposition X.21; the remark on p. 600 again names Algorithm X.5), recorded in the module docstring
+  and `FINDINGS.md`. Mathlib (master `07be4be`,
   searched 2026-12-15 for McCormick, bilinear program, convex envelope, convex underestimator, bilinear relaxation)
   has nothing and no open PR; optlib and ReasBook (default branches) have nothing. Nothing adapted.
+  After the review (Claude; no false or vacuous statement found): **relaxation bounds on boxes** proved once in
+  `BranchAndBound.lean` for item E and later: `IsBoxRelaxation f a b R ω` (a relaxation `R B` below `f` on every
+  subbox `Icc B.1 B.2` of `Icc a b`, gap `≤ ω ‖B.2 - B.1‖`), `relaxationBoxBound D R B` (the infimum of `R B` over the
+  feasible part), `isLowerBound_relaxationBoxBound` and `isConsistent_relaxationBoxBound` on every tree of boxes in
+  `Icc a b`, and on the bisection tree `isRun_relaxationBoxBound`, `exists_isMinOn_and_tendsto_relaxationBoxBound`,
+  `isMinOn_of_mapClusterPt_relaxationBoxBound`, `isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound`,
+  `exists_incumbent_sub_bound_le_relaxationBoxBound`; McCormick is the instance `isBoxRelaxation_mcCormick` (gap
+  `(∑ |A i j|) / 4 · t²`), `mcCormickBound` is defined through `relaxationBoxBound`, and the McCormick theorems keep
+  their names (`isConsistent_mcCormickBound` lost its unused hypothesis `D ⊆ Icc a b`). HT's Proposition X.18 form for
+  the incumbent points: `IsRun.isMinOn_of_mapClusterPt_of_le_incumbent` and
+  `isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick` (cluster points exist and are minimizers).
+  `IsLowerBound.isConsistent_of_uniformContinuousOn` takes a set `E` containing the feasible parts of the nodes on
+  which `f` is uniformly continuous, and `Simplicial.isConsistent_minBound` is now derived from it (the private lemma
+  stays for the vertex bound, which is not a lower bound for nonconcave `f`). `convexEnvelope_const_mul` (`c ≥ 0`) in
+  `ConcaveMinimization.lean`, with `convexEnvelope_mul_fst_mul_snd` and `convexEnvelope_mul_apply_mul_apply` (the
+  McCormick term is the convex envelope of `a x y` for every sign of `a`);
+  `sum_sum_mul_mul_eq_dotProduct_mulVec` (the objective is `x ⬝ᵥ A *ᵥ x`);
+  `exists_convexOn_mcCormickRelaxation_lt_convexEnvelope` (`(x₀ - x₁)²` with `A = !![1, -2; 0, 1]` has relaxation `-1`
+  at the center of the unit square, where it and its envelope are `0`: the relaxation is not the envelope even of a
+  convex function, and the gap bound is sharp), with the advice to put convex parts into `g`;
+  `exists_isMinOn_convexHull_prod_of_concaveOn` (functions concave in each variable; the bilinear theorem is now a
+  corollary), `convexHull_extremePoints_convexHull` and `exists_mem_extremePoints_isMinOn_convexHull_prod` (a pair of
+  extreme points, by Krein–Milman). Docstrings: the junk value on infeasible nodes, linked citations of McCormick and
+  Al-Khayyal–Falk, [HT, Proposition X.16] (ii) from Theorem IV.9 (`convexEnvelope_add_affineMap`); FINDINGS: the
+  cross-reference slips moved to "Gaps and slips", the fairness remark on Proposition X.18. The bibliographic data of
+  `McCormick1976` and `AlKhayyalFalk1983` were rechecked at Crossref.
 - [ ] E. αBB underestimators (Androulakis–Maranas–Floudas): validity for `α` above the negative part of the
   Hessian's spectrum on a box, the maximal gap `α ∑ (uᵢ - lᵢ)² / 4`, consistency for branch and bound.
 - [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and

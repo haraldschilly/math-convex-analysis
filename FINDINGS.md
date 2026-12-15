@@ -122,7 +122,7 @@ numbers refer to the editions in `docs/references.bib`.
   with (18.32), this is false at infeasible iterates, also under LICQ and for a symmetric Hessian: on `ℝ²`, for
   `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with `λ_{k+1} = 0`, the reduced
   Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At
-  `x = (δ, 0)` the derivative along the step is `2 δ² - μ δ`, positive for `μ < 2 δ = 2 ‖c k‖`: the failure occurs
+  `x = (δ, 0)`, `δ > 0`, the derivative along the step is `2 δ² - μ δ`, positive for `μ < 2 δ = 2 ‖c k‖`: the failure occurs
   arbitrarily close to the solution when the margin `μ - ‖λ_{k+1}‖∞` is small. The statement is true when the margin
   exceeds a multiple of `‖c k‖₁` (with `⟪B w, w⟫ ≥ m ‖w‖²` on the null space and `‖B‖ ≤ β`, the range-space part of
   the step contributes at most `(β²/m + β) κ² ‖c k‖₁²`), so a fixed margin suffices near feasibility; this is
@@ -371,13 +371,16 @@ numbers refer to the editions in `docs/references.bib`.
 - **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: the minimizer of the
   saw-tooth cover minimizes the worst-case error (17), (18) of the next step over the `L`-Lipschitz functions with
   the known values): the statement omits the standing assumption of the paragraph before it (p. 614), that `a` and
-  `b` are among the evaluated points, which the proof (pp. 615–616) uses. Without it the statement fails at the third
+  `b` are among the evaluated points, which the proof (pp. 615–616) uses (the remark on p. 613 that the second and
+  third points are `a` and `b` holds up to ties: after `x¹ = (a + b)/2` and `x² = a`, the cover is also minimal
+  inside `(a, x¹)` if `f(a) = f(x¹) - L (x¹ - a)`). Without it the statement fails at the third
   point of Horst–Tuy's own Algorithm XI.3, which starts at the midpoint: for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`,
   `x¹ = 1/2`, `x² = 0`, the cover has the unique minimizer `1`, where the worst-case error is `1/4`, while evaluating
   at `5/6` leaves at most `1/6`. With the assumption (from the fourth point on) the statement holds. Known in
-  substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4, Section 4.2, p. 173)
-  derives the one-step optimal rule, which at an unevaluated end gap takes a point inside the gap (here `5/6`), and
-  notes that it agrees with Piyavskii's rule only from the third step on.
+  substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4, Subsection 4.2,
+  pp. 172–173) derives the one-step optimal rule, which at an unevaluated end gap takes a point inside the gap (here
+  `5/6`), and which coincides from the third step on with the polygonal method started at the endpoint `x₁ = 0` (his
+  (4.11)), not with Piyavskii's rule as such.
   Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
   [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
   [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
@@ -389,6 +392,12 @@ numbers refer to the editions in `docs/references.bib`.
   rule from the values seen, on `[0, 1]ⁿ`.
   Lean: [`ZeroOrder.exists_lipschitzWith_lt_output`](ConvexAnalysis/GlobalComplexity.lean#ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output),
   [`ZeroOrder.exists_lipschitzWith_lt_output_find`](ConvexAnalysis/GlobalComplexity.lean#ConvexAnalysis.ZeroOrder.exists_lipschitzWith_lt_output_find).
+- **Horst–Tuy, Section X.4.3** (spatial branch and bound for jointly constrained bilinear problems): the
+  cross-references are shifted, with no effect on the mathematics. Algorithm X.6 cites "Proposition X.19 (i) and
+  Proposition X.20" for the envelopes (meaning Propositions X.16 (i) and X.17); Proposition X.18 speaks of
+  "Algorithm X.5" and "problem (91)" (meaning Algorithm X.6 and problem (94)), its proof calls itself
+  "Proposition X.21", and the remark after it (p. 600) again names "Algorithm X.5".
+  Lean: [`McCormick.lean`](ConvexAnalysis/McCormick.lean) (module docstring).
 
 ## Weaker hypotheses than in the source
 
@@ -405,9 +414,11 @@ numbers refer to the editions in `docs/references.bib`.
   `f`, `g` convex on an open set containing the box and a closed convex constraint set): convergence needs only
   continuity of the non-bilinear part on the box; the feasible set may be any closed subset of the box, and the
   products any `∑ A i j x i x j`, as the McCormick gap is at most `∑ |A i j| (u i - l i) (u j - l j) / 4`.
-  (In Horst–Tuy's Section X.4.3 the cross-references are shifted: Algorithm X.6 cites "Propositions X.19 (i), X.20"
-  for X.16 (i), X.17, and Proposition X.18 speaks of "Algorithm X.5" and calls itself "Proposition X.21".)
+  Horst–Tuy's proof uses the convexity of `f`, `g` only for their continuity; convexity is what makes the bounding
+  subproblems convex. The Lean theorem is for best-first selection and longest-edge bisection, a special case of
+  Horst–Tuy's bound-improving selection and exhaustive subdivision.
   Lean: [`exists_isMinOn_and_tendsto_mcCormick`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_mcCormick),
+  [`isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick),
   [`sub_mcCormickRelaxation_le`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.sub_mcCormickRelaxation_le).
 - **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
   continuity; linearization cuts need neither compactness nor continuity of the constraint function.

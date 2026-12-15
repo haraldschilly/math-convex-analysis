@@ -211,9 +211,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   and the convex envelope `convexEnvelope D f` is the supremum in `ℝ` of the convex minorants on `D` (for convex `D`
   and `f` with a convex minorant, Rockafellar's `conv (f + ι_D)` on `D`), the form the lower bounds need; concave
   envelopes are written `-convexEnvelope D (fun z ↦ -f z)`, and products enter as `∑ i, ∑ j, A i j * (x i * x j)`
-  with `A : Matrix ι ι ℝ`. Branch and bound runs on subdivision trees
-  `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families `V : Fin (n + 1) → E`, both bisected
-  along a longest edge. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex on
+  with `A : Matrix ι ι ℝ` (equal to `x ⬝ᵥ A *ᵥ x` by `sum_sum_mul_mul_eq_dotProduct_mulVec`). Branch and bound runs
+  on subdivision trees `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families
+  `V : Fin (n + 1) → E`, both bisected along a longest edge. Relaxation bounds on boxes go through
+  `IsBoxRelaxation f a b R ω` and `relaxationBoxBound`, proved once for every tree of boxes; McCormick and αBB are
+  instances. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex on
   `C`); the d.c. results that need conjugates or `ε`-subdifferentials (Toland–Singer duality, Hiriart-Urruty's
   condition, the DCA) take `EReal`-valued `g`, `h` and minimize `g - h` on `dom g`, as in [BC]. Outer approximation
   runs are the predicate `IsOuterApproxSeq f D Dk l x` with cuts `l : ℕ → X → ℝ`, and concavity cuts the predicate

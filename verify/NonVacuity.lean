@@ -298,8 +298,10 @@ the counterexamples
 `exists_isPiyavskiiRun_not_mapClusterPt` and `not_oneStepOptimal_third_point` are concrete),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `McCormick` (the convex and concave
 envelopes of `x y` on the unit square at `(3/4, 1/2)` and in `Fin 2 → ℝ`, the maximal gap `1/4` at
-the center, the vertex property of `min x y` over `[-1, 1]²`, and `isRun_mcCormick`,
+the center, the envelope of `-2 x y`, the vertex property of `min x y` over `[-1, 1]²` (also at
+extreme points), `isBoxRelaxation_mcCormick`, and `isRun_mcCormick`,
 `exists_isMinOn_and_tendsto_mcCormick`, `isMinOn_of_mapClusterPt_mcCormick`,
+`isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick` (the incumbent points),
 `exists_incumbent_sub_bound_le_mcCormick` for `x₀ + x₀ x₁` on `[-1, 1]²`), `Minty`
 (`IsMaximalMonotone.isFirmlyNonexpansive_resolventMap`), `MonotoneOperator`
 (`IsMonotoneOp.isMaximalMonotone_of_continuous`), `MonotoneSum` (`IsMaximalMonotone.add`),
@@ -12357,6 +12359,37 @@ example : convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ y 0 * y 1) ![3 / 4
     ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
   norm_num [mcCormickLower]
 
+/-- The convex envelope of `-2 x y` on the unit square at `(3/4, 1/2)` is the McCormick term `-1`,
+`-2` times the overestimator. -/
+example :
+    convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun w : ℝ × ℝ ↦ -2 * (w.1 * w.2)) (3 / 4, 1 / 2) = -1 := by
+  rw [convexEnvelope_mul_fst_mul_snd _ ⟨⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩⟩]
+  norm_num [mcCormickTerm, mcCormickUpper]
+
+/-- The McCormick relaxation of `x₀ + x₀ x₁` is a box relaxation on `[-1, 1]²`. -/
+example : IsBoxRelaxation (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j,
+      (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j)) (fun _ ↦ -1) (fun _ ↦ 1)
+    (fun B ↦ mcCormickRelaxation (fun y ↦ y 0) !![0, 1; 0, 0] B.1 B.2)
+    fun t ↦ (∑ i, ∑ j, |(!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j|) / 4 * t ^ 2 :=
+  isBoxRelaxation_mcCormick _ _ _ _
+
+/-- `min x y` over `[-1, 1]²`, a function concave (here linear) in each variable, attains its
+minimum at a pair of extreme points. -/
+example : ∃ v ∈ (convexHull ℝ ({-1, 1} : Set ℝ)).extremePoints ℝ,
+    ∃ w ∈ (convexHull ℝ ({-1, 1} : Set ℝ)).extremePoints ℝ,
+      IsMinOn (fun z : ℝ × ℝ ↦ z.1 * z.2) (convexHull ℝ {-1, 1} ×ˢ convexHull ℝ {-1, 1}) (v, w) :=
+  exists_mem_extremePoints_isMinOn_convexHull_prod (toFinite _) (toFinite _) ⟨1, Or.inr rfl⟩
+    ⟨1, Or.inr rfl⟩
+    (fun y _ ↦ by
+      convert ((LinearMap.mul ℝ ℝ).flip y).concaveOn (convex_convexHull ℝ ({-1, 1} : Set ℝ))
+        using 1
+      funext x
+      simp [mul_comm])
+    fun v _ ↦ by
+      convert (LinearMap.mul ℝ ℝ v).concaveOn (convex_convexHull ℝ ({-1, 1} : Set ℝ)) using 1
+      funext y
+      simp
+
 /-- The bilinear program `min x y` over `[-1, 1]²` attains its minimum at a pair of vertices
 ([HT, Proposition IX.1][HT]). -/
 example : ∃ v ∈ ({-1, 1} : Set ℝ), ∃ w ∈ ({-1, 1} : Set ℝ),
@@ -12404,6 +12437,23 @@ example {z : Fin 2 → ℝ} (hz : MapClusterPt z atTop fun k ↦ mcPt (mcSel k))
       fun p _ ↦ mcPt_mem p)
     mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn hz
 
+/-- The incumbent points of the McCormick run, the best centers evaluated so far. -/
+noncomputable def mcInc (k : ℕ) : Fin 2 → ℝ :=
+  mcPt (mcSel (exists_le_and_apply_eq_incumbent (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j,
+    (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j)) (fun k ↦ mcPt (mcSel k))
+      k).choose)
+
+/-- The incumbent points of the McCormick run have cluster points, and all of them are global
+minimizers ([HT, Proposition X.18][HT]). -/
+example := isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick
+  (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
+    ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
+    fun p _ ↦ mcPt_mem p)
+  mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn (y := mcInc)
+  (fun _ ↦ (mcPt_mem _).2) fun k ↦ (exists_le_and_apply_eq_incumbent (fun y : Fin 2 → ℝ ↦
+    y 0 + ∑ i, ∑ j, (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j))
+      (fun k ↦ mcPt (mcSel k)) k).choose_spec.2.le
+
 /-- The stopping test of the McCormick run with `ε = 1/10` holds after finitely many steps. -/
 example := exists_incumbent_sub_bound_le_mcCormick
   (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
@@ -12414,6 +12464,10 @@ example := exists_incumbent_sub_bound_le_mcCormick
 /-- The McCormick relaxation of `x₀ x₁ - x₁ x₀ = 0` is `-1/2` at the center of the unit square,
 below the convex envelope `0`. -/
 example := exists_mcCormickRelaxation_lt_convexEnvelope
+
+/-- The McCormick relaxation of the convex `(x₀ - x₁)²` is `-1` at the center of the unit square,
+below the envelope `0`, the full gap bound. -/
+example := exists_convexOn_mcCormickRelaxation_lt_convexEnvelope
 
 end McCormick
 

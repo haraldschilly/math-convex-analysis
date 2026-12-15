@@ -693,7 +693,9 @@ theorem bddBelow_of_continuousOn (hc : ContinuousOn f (convexHull ℝ (range V))
   ((finite_range V).isCompact_convexHull ℝ).bddBelow_image hc
 
 /-- For `f` uniformly continuous on the initial simplex, the values at two points of the simplex
-of a node are close when the simplex is small. -/
+of a node are close when the simplex is small. (The vertex bound is not a lower bound for
+nonconcave `f`, so its consistency does not follow from
+`ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent_of_uniformContinuousOn`.) -/
 private theorem eventually_abs_sub_lt (hc : ContinuousOn f (convexHull ℝ (range V)))
     {q : ℕ → List Bool} (hd : Tendsto (fun k ↦ ediam (bisectionSet V (q k))) atTop (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ k in atTop, ∀ y ∈ bisectionSet V (q k),
@@ -724,14 +726,16 @@ between `f` and its infimum on the simplex tends to `0` as the simplices shrink.
 theorem isConsistent_minBound (hc : ContinuousOn f (convexHull ℝ (range V))) :
     IsConsistent D f (bisectionSet V) (minBound f V) := by
   have hb := bddBelow_of_continuousOn hc
-  intro q z hz hd
-  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦
-    ha.trans_le (sub_nonneg.2 (minBound_le hb (hz k).1)), fun ε hε ↦ ?_⟩
-  filter_upwards [eventually_abs_sub_lt hc hd (half_pos hε)] with k hk
-  have : f (z k) - ε / 2 ≤ minBound f V (q k) := le_csInf ⟨_, z k, (hz k).1, rfl⟩ (by
+  refine IsLowerBound.isConsistent_of_uniformContinuousOn (E := convexHull ℝ (range V))
+    (ω := fun _ ↦ 0) (fun _ _ hy ↦ minBound_le hb hy.1)
+    (((finite_range V).isCompact_convexHull ℝ).uniformContinuousOn_of_continuous hc)
+    (fun p ↦ inter_subset_left.trans (bisectionSet_subset V p)) tendsto_const_nhds
+    fun p _ hne c hc' ↦ ?_
+  obtain ⟨y, hy⟩ := hne
+  rw [sub_zero]
+  exact le_csInf ⟨_, y, hy.1, rfl⟩ (by
     rintro _ ⟨w, hw, rfl⟩
-    linarith [(abs_lt.1 (hk _ (hz k).1 w hw)).2])
-  linarith
+    exact hc' w ⟨hw, bisectionSet_subset V p hw⟩)
 
 /-- **Consistency of the convex envelope bound** ([HT, Proposition IV.3][HT], case (40)): for `f`
 continuous on the initial simplex; no concavity is needed. -/

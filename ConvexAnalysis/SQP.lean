@@ -1042,8 +1042,8 @@ fails, also under LICQ and for symmetric `B`: on `ℝ²` with `e = (1, 0)`, `f y
 (gradient `f' y = B y`, `B = 2 I - 4 e eᵀ`, constant Hessian) and the linear constraint
 `c y = y₁` (so `B = ∇²ₓₓL(x, λ)` for every `λ`), the SQP step at `x = e` is `p = -e` with
 `λ_{k+1} = 0`, the reduced Hessian is `2 > 0` on the null space `{y₁ = 0}`, `μ = 1 > 0`, and yet
-`φ₁(e - t e; 1) = φ₁(e; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At `x = δ e` the step is
-`-δ e`, again with `λ_{k+1} = 0`, and `D = 2 δ² - μ δ`, which is positive for `μ < 2 δ = 2 ‖c‖`:
+`φ₁(e - t e; 1) = φ₁(e; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At `x = δ e`, `δ > 0`, the step
+is `-δ e`, again with `λ_{k+1} = 0`, and `D = 2 δ² - μ δ`, which is positive for `μ < 2 δ = 2 ‖c‖`:
 the failure occurs arbitrarily close to the solution `0` when the margin `μ - ‖λ_{k+1}‖∞` is
 small. The relaxation holds at feasible iterates
 (`ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`) and, in general, when the
