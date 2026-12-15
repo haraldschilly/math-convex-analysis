@@ -53,7 +53,9 @@ the tools of the simplicial branch and bound method for concave minimization of 
   larger; `ConvexAnalysis.add_convexEnvelope_le`: the envelope of a sum is at least the sum of the
   envelopes; `ConvexAnalysis.convexEnvelope_add_affineMap`: adding an affine function commutes
   with the envelope ([HT, Theorem IV.9][HT]); `ConvexAnalysis.convexEnvelope_const_mul`: the
-  envelope of `c f`, `c ≥ 0`, is `c` times the envelope of `f`.
+  envelope of `c f`, `c ≥ 0`, is `c` times the envelope of `f`, and
+  `ConvexAnalysis.convexEnvelope_const_mul_of_nonpos`: for `c ≤ 0` it is `-c` times the envelope
+  of `-f`.
 * `ConvexAnalysis.isGLB_convexEnvelope_convexHull`: for a concave function on the convex hull of
   finitely many points `v i`, the envelope at `x` is the infimum of `∑ i, w i * f (v i)` over
   the weights `w` that represent `x` ([HT, Theorem IV.6][HT], **Falk–Hoffman**).
@@ -385,14 +387,14 @@ theorem add_convexEnvelope_le (hD : Convex ℝ D) (hf : BddBelow (f '' D))
     ⟨(convexOn_convexEnvelope hD hf).add (convexOn_convexEnvelope hD hf'), fun _ hy ↦
       add_le_add (convexEnvelope_le hD hf hy) (convexEnvelope_le hD hf' hy)⟩ hx
 
-/-- **The convex envelope of a nonnegative multiple**: for `c ≥ 0`, the envelope of `c f` on a
-convex set `D` is `c` times the envelope of `f`, if `f` has a convex minorant on `D`. -/
-theorem convexEnvelope_const_mul (hD : Convex ℝ D) (hne : (convexMinorants D f).Nonempty)
-    {c : ℝ} (hc : 0 ≤ c) (hx : x ∈ D) :
-    convexEnvelope D (fun y ↦ c * f y) x = c * convexEnvelope D f x := by
+/-- **The convex envelope of a nonnegative multiple**: for `c ≥ 0`, the envelope of `c f` on `D`
+is `c` times the envelope of `f`, if `f` has a convex minorant on `D` (then `D` is convex). -/
+theorem convexEnvelope_const_mul (hne : (convexMinorants D f).Nonempty) {c : ℝ} (hc : 0 ≤ c)
+    (hx : x ∈ D) : convexEnvelope D (fun y ↦ c * f y) x = c * convexEnvelope D f x := by
   rcases hc.eq_or_lt with rfl | hc
   · simp only [zero_mul]
-    exact ((ConvexOn.eqOn_convexEnvelope (convexOn_const 0 hD)) hx).symm
+    obtain ⟨g, hg, -⟩ := hne
+    exact ((ConvexOn.eqOn_convexEnvelope (convexOn_const 0 hg.1)) hx).symm
   have hmem : (fun y ↦ c * convexEnvelope D f y) ∈ convexMinorants D fun y ↦ c * f y :=
     ⟨(convexOn_convexEnvelope_of_nonempty hne).smul hc.le, fun y hy ↦
       mul_le_mul_of_nonneg_left (convexEnvelope_le_of_nonempty hne hy) hc.le⟩
@@ -404,6 +406,14 @@ theorem convexEnvelope_const_mul (hD : Convex ℝ D) (hne : (convexMinorants D f
       exact this⟩
   have := le_convexEnvelope hsub hx
   rwa [inv_mul_le_iff₀ hc] at this
+
+/-- **The convex envelope of a nonpositive multiple**: for `c ≤ 0`, the envelope of `c f` on `D`
+is `-c` times the envelope of `-f`, if `-f` has a convex minorant on `D`. -/
+theorem convexEnvelope_const_mul_of_nonpos (hne : (convexMinorants D fun y ↦ -f y).Nonempty)
+    {c : ℝ} (hc : c ≤ 0) (hx : x ∈ D) :
+    convexEnvelope D (fun y ↦ c * f y) x = -c * convexEnvelope D (fun y ↦ -f y) x := by
+  rw [← convexEnvelope_const_mul hne (neg_nonneg.2 hc) hx]
+  simp only [neg_mul_neg]
 
 /-- An affine function is convex on every convex set. -/
 private theorem convexOn_affineMap (h : E →ᵃ[ℝ] ℝ) (hD : Convex ℝ D) : ConvexOn ℝ D h :=

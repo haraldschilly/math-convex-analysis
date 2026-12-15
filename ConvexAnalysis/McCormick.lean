@@ -48,13 +48,16 @@ of vertices.
   envelope (the negative of the convex envelope of `-x y`) is `mcCormickUpper`
   ([HT, Proposition X.17][HT]; McCormick [McCormick1976], Al-Khayyal–Falk [AlKhayyalFalk1983]).
 * `ConvexAnalysis.convexEnvelope_apply_mul_apply`,
-  `ConvexAnalysis.convexEnvelope_neg_apply_mul_apply`: the same for `x i * x j`, `i ≠ j`, on a box
-  in `ι → ℝ`; `ConvexAnalysis.convexEnvelope_mul_fst_mul_snd`,
+  `ConvexAnalysis.convexEnvelope_neg_apply_mul_apply`: the same for `x i * x j` on a box in
+  `ι → ℝ` (`i ≠ j`; for the concave envelope also `i = j`, the secant of `x i ^ 2`);
+  `ConvexAnalysis.convexEnvelope_mul_fst_mul_snd`,
   `ConvexAnalysis.convexEnvelope_mul_apply_mul_apply`: the convex envelope of `a x y` is the
-  McCormick term, for every sign of `a` (with `ConvexAnalysis.convexEnvelope_const_mul`).
+  McCormick term, for every sign of `a` (with `ConvexAnalysis.convexEnvelope_const_mul` and
+  `ConvexAnalysis.convexEnvelope_const_mul_of_nonpos`).
 * `ConvexAnalysis.mul_sub_convexEnvelope_le`, `ConvexAnalysis.isMaxOn_mul_sub_convexEnvelope`,
   `ConvexAnalysis.mul_sub_convexEnvelope_center`, and
   `ConvexAnalysis.neg_convexEnvelope_neg_sub_mul_le`,
+  `ConvexAnalysis.isMaxOn_neg_convexEnvelope_neg_sub_mul`,
   `ConvexAnalysis.neg_convexEnvelope_neg_sub_mul_center`: the **maximal gap** between `x y` and
   either envelope is `(u₁ - l₁) (u₂ - l₂) / 4`, attained at the center.
 * `ConvexAnalysis.convexOn_mcCormickRelaxation`, `ConvexAnalysis.mcCormickRelaxation_le`,
@@ -119,7 +122,7 @@ of vertices.
   in particular terms `A i i * x i ^ 2` with `A i i > 0`, are better put into `g`. Diagonal terms
   `x i * x i` are allowed; for `A i i > 0` their McCormick underestimator
   `max (2 l x - l²) (2 u x - u²)` is valid, but not the envelope `x²`; for `A i i < 0` it is the
-  secant, the envelope.
+  secant, the envelope (`ConvexAnalysis.convexEnvelope_mul_apply_mul_apply`).
 * The objective is written `∑ i, ∑ j, A i j * (x i * x j)` with `A : Matrix ι ι ℝ`;
   `ConvexAnalysis.sum_sum_mul_mul_eq_dotProduct_mulVec` turns it into the notation
   `x ⬝ᵥ A *ᵥ x` of the quadratic programming files.
@@ -485,6 +488,14 @@ theorem neg_convexEnvelope_neg_sub_mul_center (h₁ : l₁ ≤ u₁) (h₂ : l�
     neg_neg, mcCormickUpper_center]
   ring
 
+/-- **The maximal gap of the concave envelope** of `x y` on a rectangle is attained at the center
+(where it is `(u₁ - l₁) (u₂ - l₂) / 4`, `ConvexAnalysis.neg_convexEnvelope_neg_sub_mul_center`). -/
+theorem isMaxOn_neg_convexEnvelope_neg_sub_mul (h₁ : l₁ ≤ u₁) (h₂ : l₂ ≤ u₂) :
+    IsMaxOn (fun w ↦ -convexEnvelope (Icc l₁ u₁ ×ˢ Icc l₂ u₂) (fun v ↦ -(v.1 * v.2)) w - w.1 * w.2)
+      (Icc l₁ u₁ ×ˢ Icc l₂ u₂) ((l₁ + u₁) / 2, (l₂ + u₂) / 2) :=
+  isMaxOn_iff.2 fun _ hw ↦ (neg_convexEnvelope_neg_sub_mul_le hw).trans_eq
+    (neg_convexEnvelope_neg_sub_mul_center h₁ h₂).symm
+
 variable {ι : Type*} {l u x : ι → ℝ} {i j : ι}
 
 /-- The point `x` with the coordinates `i ≠ j` set to `c₁` and `c₂`, written with
@@ -531,10 +542,8 @@ theorem convexEnvelope_apply_mul_apply (hij : i ≠ j) (hx : x ∈ Icc l u) :
   refine (hgf _ (hmem c₁ h₁ c₂ h₂)).trans_eq ?_
   simp [add_smul_single_apply hij, hij.symm]
 
-/-- **The concave envelope of `x i * x j`**, `i ≠ j`, on a box in `ι → ℝ` is the McCormick
-overestimator in the two coordinates: the convex envelope of `-x i * x j` is its negative
-([HT, Proposition X.17][HT] applied to `x i (-x j)`). -/
-theorem convexEnvelope_neg_apply_mul_apply (hij : i ≠ j) (hx : x ∈ Icc l u) :
+/-- The case `i ≠ j` of `ConvexAnalysis.convexEnvelope_neg_apply_mul_apply`. -/
+private theorem convexEnvelope_neg_apply_mul_apply_of_ne (hij : i ≠ j) (hx : x ∈ Icc l u) :
     convexEnvelope (Icc l u) (fun y ↦ -(y i * y j)) x =
       -mcCormickUpper (l i) (u i) (l j) (u j) (x i) (x j) := by
   classical
@@ -567,6 +576,55 @@ theorem convexEnvelope_neg_apply_mul_apply (hij : i ≠ j) (hx : x ∈ Icc l u) 
   rw [key]
   refine (hgf _ (hmem c₁ h₁ c₂ h₂)).trans_eq ?_
   simp [add_smul_single_apply hij, hij.symm]
+
+/-- The case `i = j` of `ConvexAnalysis.convexEnvelope_neg_apply_mul_apply`: the convex envelope
+of the concave `-(x i)²` is the negative of its secant. -/
+private theorem convexEnvelope_neg_apply_mul_self (i : ι) (hx : x ∈ Icc l u) :
+    convexEnvelope (Icc l u) (fun y ↦ -(y i * y i)) x =
+      -mcCormickUpper (l i) (u i) (l i) (u i) (x i) (x i) := by
+  classical
+  refine (eqOn_convexEnvelope
+    (φ := fun y ↦ -mcCormickUpper (l i) (u i) (l i) (u i) (y i) (y i))
+    ⟨(concaveOn_mcCormickUpper (convex_Icc l u) (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i)
+      (LinearMap.proj i) (l i) (u i) (l i) (u i)).neg, fun y (hy : y ∈ Icc l u) ↦
+        neg_le_neg (mul_le_mcCormickUpper ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 i, hy.2 i⟩)⟩ ?_ hx).symm
+  rintro g ⟨hg, hgf⟩ y hy
+  have hU : mcCormickUpper (l i) (u i) (l i) (u i) (y i) (y i) =
+      (l i + u i) * y i - l i * u i := by
+    rw [mcCormickUpper, min_eq_left (le_of_eq (by ring))]
+    ring
+  obtain ⟨t, ht, hyi⟩ := exists_eq_add_mul_sub (⟨hy.1 i, hy.2 i⟩ : y i ∈ Icc (l i) (u i))
+  have hmem : ∀ c ∈ Icc (l i) (u i), Function.update y i c ∈ Icc l u := fun c hc ↦
+    ⟨fun k ↦ by rcases eq_or_ne k i with rfl | hk <;> simp [*, hy.1 k, hc.1],
+      fun k ↦ by rcases eq_or_ne k i with rfl | hk <;> simp [*, hy.2 k, hc.2]⟩
+  have hlu : l i ≤ u i := (hy.1 i).trans (hy.2 i)
+  have hp := hmem (l i) (left_mem_Icc.2 hlu)
+  have hq := hmem (u i) (right_mem_Icc.2 hlu)
+  have hcomb : (1 - t) • Function.update y i (l i) + t • Function.update y i (u i) = y := by
+    funext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp only [Pi.add_apply, Pi.smul_apply, Function.update_self, smul_eq_mul, hyi]
+      ring
+    · simp only [Pi.add_apply, Pi.smul_apply, Function.update_of_ne hk, smul_eq_mul]
+      ring
+  have hconv := hg.2 hp hq (sub_nonneg.2 ht.2) ht.1 (by ring)
+  rw [hcomb] at hconv
+  have h1 := mul_le_mul_of_nonneg_left (hgf _ hp) (sub_nonneg.2 ht.2)
+  have h2 := mul_le_mul_of_nonneg_left (hgf _ hq) ht.1
+  simp only [Function.update_self, smul_eq_mul] at hconv h1 h2
+  show g y ≤ -mcCormickUpper (l i) (u i) (l i) (u i) (y i) (y i)
+  rw [hU, hyi]
+  nlinarith [h1, h2, hconv]
+
+/-- **The concave envelope of `x i * x j`** on a box in `ι → ℝ` is the McCormick overestimator in
+the two coordinates: the convex envelope of `-x i * x j` is its negative
+([HT, Proposition X.17][HT] applied to `x i (-x j)`, for `i ≠ j`). For `i = j` the overestimator
+is the secant of `x i ^ 2`, and the convex envelope of the concave `-x i ^ 2` is its negative. -/
+theorem convexEnvelope_neg_apply_mul_apply (i j : ι) (hx : x ∈ Icc l u) :
+    convexEnvelope (Icc l u) (fun y ↦ -(y i * y j)) x =
+      -mcCormickUpper (l i) (u i) (l j) (u j) (x i) (x j) := by
+  rcases eq_or_ne i j with rfl | hij
+  exacts [convexEnvelope_neg_apply_mul_self i hx, convexEnvelope_neg_apply_mul_apply_of_ne hij hx]
 
 end Envelope
 
@@ -613,18 +671,16 @@ theorem convexEnvelope_mul_fst_mul_snd (a : ℝ) {z : ℝ × ℝ} (hz : z ∈ Ic
   have hD : Convex ℝ (Icc l₁ u₁ ×ˢ Icc l₂ u₂) := (convex_Icc _ _).prod (convex_Icc _ _)
   by_cases ha : 0 ≤ a
   · simp only [mcCormickTerm, ha, ↓reduceIte]
-    rw [convexEnvelope_const_mul (f := fun w : ℝ × ℝ ↦ w.1 * w.2) hD
-      ⟨_, convexOn_mcCormickLower hD (LinearMap.fst ℝ ℝ ℝ)
-      (LinearMap.snd ℝ ℝ ℝ) l₁ u₁ l₂ u₂, fun w (hw : w ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) ↦
-        mcCormickLower_le_mul hw.1 hw.2⟩ ha hz, convexEnvelope_fst_mul_snd hz]
+    rw [convexEnvelope_const_mul (f := fun w : ℝ × ℝ ↦ w.1 * w.2)
+      ⟨_, convexOn_mcCormickLower hD (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ) l₁ u₁ l₂ u₂,
+        fun w (hw : w ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) ↦ mcCormickLower_le_mul hw.1 hw.2⟩ ha hz,
+      convexEnvelope_fst_mul_snd hz]
   · simp only [mcCormickTerm, ha, ↓reduceIte]
-    have hne : (convexMinorants (Icc l₁ u₁ ×ˢ Icc l₂ u₂) fun w : ℝ × ℝ ↦ -(w.1 * w.2)).Nonempty :=
+    rw [convexEnvelope_const_mul_of_nonpos (f := fun w : ℝ × ℝ ↦ w.1 * w.2)
       ⟨_, (concaveOn_mcCormickUpper hD (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ) l₁ u₁ l₂
         u₂).neg, fun w (hw : w ∈ Icc l₁ u₁ ×ˢ Icc l₂ u₂) ↦
-          neg_le_neg (mul_le_mcCormickUpper hw.1 hw.2)⟩
-    have h := convexEnvelope_const_mul hD hne (neg_nonneg.2 (not_le.1 ha).le) hz
-    simp only [neg_mul_neg] at h
-    rw [h, convexEnvelope_neg_fst_mul_snd hz]
+          neg_le_neg (mul_le_mcCormickUpper hw.1 hw.2)⟩ (not_le.1 ha).le hz,
+      convexEnvelope_neg_fst_mul_snd hz]
     ring
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
@@ -653,26 +709,28 @@ theorem sum_sum_mul_mul_eq_dotProduct_mulVec (A : Matrix ι ι ℝ) (x : ι → 
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 omit [Fintype ι] in
-/-- **The convex envelope of `a * x i * x j`**, `i ≠ j`, on a box in `ι → ℝ` is the McCormick
-term in the two coordinates, for every sign of `a`. -/
-theorem convexEnvelope_mul_apply_mul_apply (a : ℝ) {i j : ι} (hij : i ≠ j) (hx : x ∈ Icc l u) :
+/-- **The convex envelope of `a * x i * x j`** on a box in `ι → ℝ` is the McCormick term in the
+two coordinates, for `i ≠ j` and every sign of `a`, and for `i = j` if `a ≤ 0` (then the term is
+`a` times the secant of `x i ^ 2`; for `a > 0` the envelope of `a x i ^ 2` is itself). -/
+theorem convexEnvelope_mul_apply_mul_apply (a : ℝ) {i j : ι} (hij : 0 < a → i ≠ j)
+    (hx : x ∈ Icc l u) :
     convexEnvelope (Icc l u) (fun y ↦ a * (y i * y j)) x =
       mcCormickTerm a (l i) (u i) (l j) (u j) (x i) (x j) := by
   have hD : Convex ℝ (Icc l u) := convex_Icc l u
   by_cases ha : 0 ≤ a
   · simp only [mcCormickTerm, ha, ↓reduceIte]
-    rw [convexEnvelope_const_mul (f := fun y : ι → ℝ ↦ y i * y j) hD ⟨_, convexOn_mcCormickLower hD
+    rw [convexEnvelope_const_mul (f := fun y : ι → ℝ ↦ y i * y j) ⟨_, convexOn_mcCormickLower hD
       (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) (LinearMap.proj j) (l i) (u i) (l j) (u j),
-      fun y (hy : y ∈ Icc l u) ↦ mcCormickLower_le_mul ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 j, hy.2 j⟩⟩ ha hx,
-      convexEnvelope_apply_mul_apply hij hx]
+      fun y (hy : y ∈ Icc l u) ↦ mcCormickLower_le_mul ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 j, hy.2 j⟩⟩ ha hx]
+    rcases ha.eq_or_lt with rfl | ha
+    · simp
+    · rw [convexEnvelope_apply_mul_apply (hij ha) hx]
   · simp only [mcCormickTerm, ha, ↓reduceIte]
-    have hne : (convexMinorants (Icc l u) fun y : ι → ℝ ↦ -(y i * y j)).Nonempty :=
+    rw [convexEnvelope_const_mul_of_nonpos (f := fun y : ι → ℝ ↦ y i * y j)
       ⟨_, (concaveOn_mcCormickUpper hD (LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i)
         (LinearMap.proj j) (l i) (u i) (l j) (u j)).neg, fun y (hy : y ∈ Icc l u) ↦
           neg_le_neg (mul_le_mcCormickUpper ⟨hy.1 i, hy.2 i⟩ ⟨hy.1 j, hy.2 j⟩)⟩
-    have h := convexEnvelope_const_mul hD hne (neg_nonneg.2 (not_le.1 ha).le) hx
-    simp only [neg_mul_neg] at h
-    rw [h, convexEnvelope_neg_apply_mul_apply hij hx]
+      (not_le.1 ha).le hx, convexEnvelope_neg_apply_mul_apply i j hx]
     ring
 
 /-- The **McCormick relaxation** of `g x + ∑ i, ∑ j, A i j * (x i * x j)` on the box `Icc l u`:
@@ -812,9 +870,10 @@ theorem continuousOn_add_bilinear (hg : ContinuousOn g (Icc a b)) :
 
 /-- On a box `Icc l u`, the gap of the McCormick relaxation is at most `(∑ i, ∑ j, |A i j|) / 4`
 times the squared diameter `‖u - l‖` of the box in the sup norm. -/
-theorem sub_mcCormickRelaxation_le_norm {l u y : ι → ℝ} (hlu : l ≤ u) (hy : y ∈ Icc l u) :
+theorem sub_mcCormickRelaxation_le_norm {l u y : ι → ℝ} (hy : y ∈ Icc l u) :
     g y + ∑ i, ∑ j, A i j * (y i * y j) - mcCormickRelaxation g A l u y ≤
       (∑ i, ∑ j, |A i j|) / 4 * ‖u - l‖ ^ 2 := by
+  have hlu : l ≤ u := fun k ↦ (hy.1 k).trans (hy.2 k)
   have he : ∀ i, u i - l i ≤ ‖u - l‖ := fun i ↦
     (le_abs_self _).trans (norm_le_pi_norm (u - l) i)
   refine (sub_mcCormickRelaxation_le hy).trans ?_
@@ -835,7 +894,7 @@ theorem isBoxRelaxation_mcCormick (g : (ι → ℝ) → ℝ) (A : Matrix ι ι �
     IsBoxRelaxation (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) a b
       (fun B ↦ mcCormickRelaxation g A B.1 B.2) fun t ↦ (∑ i, ∑ j, |A i j|) / 4 * t ^ 2 where
   le _ _ _ _ hy := mcCormickRelaxation_le hy
-  sub_le _ hB _ _ hy := sub_mcCormickRelaxation_le_norm hB hy
+  sub_le _ _ _ _ hy := sub_mcCormickRelaxation_le_norm hy
 
 /-- The gap `c · t²` of the McCormick relaxation tends to `0` with the diameter `t`. -/
 theorem tendsto_mcCormickGap (A : Matrix ι ι ℝ) :
@@ -866,7 +925,7 @@ theorem sub_mcCormickRelaxation_le_diam (hab : a ≤ b) {p : List Bool} {y : ι 
         mcCormickRelaxation g A (bisectionTree a b p).1 (bisectionTree a b p).2 y ≤
       (∑ i, ∑ j, |A i j|) / 4 * diam (bisectionSet a b p) ^ 2 := by
   rw [bisectionSet, diam_Icc_eq_norm_sub (bisectionTree_fst_le_snd hab p)]
-  exact sub_mcCormickRelaxation_le_norm (bisectionTree_fst_le_snd hab p) hy
+  exact sub_mcCormickRelaxation_le_norm hy
 
 /-- The McCormick bounds are **lower bounds** of `g x + ∑ i, ∑ j, A i j * (x i * x j)` on the
 feasible part of every node, for `g` continuous on the box. -/

@@ -63,6 +63,10 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
   `ConvexAnalysis.BranchAndBound.bestFirstPrunedNode D f S β pt`: the best-first run that deletes by
   bound and by infeasibility.
 * `ConvexAnalysis.Box.bisectionSet a b`: the tree of longest-edge bisections of the box `Icc a b`.
+* `ConvexAnalysis.BranchAndBound.IsBoxRelaxation f a b R ω`: a **box relaxation** of `f` on
+  `Icc a b`, a function `R B` below `f` on every subbox `Icc B.1 B.2` with a gap at most `ω` of its
+  diameter; `ConvexAnalysis.BranchAndBound.relaxationBoxBound D R B`: the infimum of `R B` over the
+  feasible part of the box, its **relaxation bound**.
 * `ConvexAnalysis.BranchAndBound.lipschitzBound f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzNode f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**:
@@ -129,13 +133,11 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 * `ConvexAnalysis.BranchAndBound.IsLowerBound.isConsistent_of_uniformContinuousOn`: **bounds near
   the infimum**. For `f` uniformly continuous on a set containing the feasible parts of the nodes,
   lower bounds within `ω (diam)` of the infimum of `f` on each node, `ω t → 0`, are consistent.
-* `ConvexAnalysis.BranchAndBound.IsBoxRelaxation`,
-  `ConvexAnalysis.BranchAndBound.relaxationBoxBound`: **relaxation bounds on boxes**. A box
-  relaxation of `f` lies below `f` on every subbox of `Icc a b` with a gap at most `ω` of its
-  diameter; the infimum of the relaxation over the feasible part of a box is its bound.
-  `ConvexAnalysis.BranchAndBound.isLowerBound_relaxationBoxBound`,
-  `ConvexAnalysis.BranchAndBound.isConsistent_relaxationBoxBound`: on every tree of boxes, these
-  bounds are valid and, for `ω t → 0`, consistent;
+* `ConvexAnalysis.BranchAndBound.isLowerBound_relaxationBoxBound`,
+  `ConvexAnalysis.BranchAndBound.isConsistent_relaxationBoxBound`: **relaxation bounds on boxes**.
+  On every tree of boxes, the bounds of a box relaxation are valid and, for `ω t → 0`, consistent;
+  `ConvexAnalysis.BranchAndBound.relaxationBoxBound_le_relaxationBoxBound`: they increase from a
+  box to a subbox if the relaxations do;
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_relaxationBoxBound` and its companions:
   convergence of best-first branch and bound with them on the bisection tree. The McCormick bounds
   of `ConvexAnalysis.McCormick` are an instance.
@@ -1306,14 +1308,28 @@ theorem eventually_incumbent_sub_bound_le_of_isConsistentOnPaths
 `f` is lower semicontinuous on `D`, then every cluster point of feasible points `y k` with
 `f (y k) ≤ incumbent f x k` (for example the incumbent points, the best points found so far)
 minimizes `f` on `D`. This is the form of [HT, Corollary IV.2][HT] and of the convergence
-statements of [HT, Chapters VII, X][HT], for consistent bounds on an exhaustive subdivision. -/
+statements of [HT, Chapters VII, X][HT], for bounds consistent along nested sequences on an
+exhaustive subdivision. -/
+theorem isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths
+    (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
+    (hβ : IsLowerBound D f S β) (hc : IsConsistentOnPaths D f S β) (hD : IsClosed D)
+    (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
+    (hy : ∀ k, f (y k) ≤ incumbent f x k) (hz : MapClusterPt z atTop y) :
+    z ∈ D ∧ IsMinOn f D z :=
+  h.isMinOn_of_mapClusterPt_of_isConsistentRun hS hβ (hc.isConsistentRun h hS hex hβ) hD hf hyD
+    hy hz
+
+/-- **Accumulation points of the incumbent points are global minimizers**, for consistent bounds
+(`ConvexAnalysis.BranchAndBound.IsConsistent`) on an exhaustive subdivision: the form of
+`ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths`
+for the stronger consistency. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistent D f S β) (hD : IsClosed D) (hf : LowerSemicontinuousOn f D)
     {y : ℕ → X} (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ incumbent f x k)
     (hz : MapClusterPt z atTop y) : z ∈ D ∧ IsMinOn f D z :=
-  h.isMinOn_of_mapClusterPt_of_isConsistentRun hS hβ
-    (hc.isConsistentOnPaths.isConsistentRun h hS hex hβ) hD hf hyD hy hz
+  h.isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths hS hex hβ
+    hc.isConsistentOnPaths hD hf hyD hy hz
 
 end IsRun
 
@@ -1615,27 +1631,55 @@ noncomputable def relaxationBoxBound (D : Set (ι → ℝ))
     (R : (ι → ℝ) × (ι → ℝ) → (ι → ℝ) → ℝ) (B : (ι → ℝ) × (ι → ℝ)) : ℝ :=
   sInf (R B '' (Icc B.1 B.2 ∩ D))
 
-/-- The relaxation bound of a box in `Icc a b` is a lower bound of `f` on its feasible part, for
-`f` continuous on `Icc a b`. -/
-theorem relaxationBoxBound_le (hR : IsBoxRelaxation f a b R ω) (hf : ContinuousOn f (Icc a b))
-    {B : (ι → ℝ) × (ι → ℝ)} (hB : B.1 ≤ B.2) (hBab : Icc B.1 B.2 ⊆ Icc a b) {y : ι → ℝ}
-    (hy : y ∈ Icc B.1 B.2 ∩ D) : relaxationBoxBound D R B ≤ f y := by
+/-- The gap of a box relaxation in terms of the diameter of the box. -/
+theorem IsBoxRelaxation.sub_le_diam (hR : IsBoxRelaxation f a b R ω) {B : (ι → ℝ) × (ι → ℝ)}
+    (hB : B.1 ≤ B.2) (hBab : Icc B.1 B.2 ⊆ Icc a b) {y : ι → ℝ} (hy : y ∈ Icc B.1 B.2) :
+    f y - R B y ≤ ω (diam (Icc B.1 B.2)) := by
+  rw [diam_Icc_eq_norm_sub hB]
+  exact hR.sub_le B hB hBab y hy
+
+/-- A box relaxation of a function `f` continuous on `Icc a b` is bounded below on every box in
+`Icc a b`. -/
+theorem IsBoxRelaxation.bddBelow_image (hR : IsBoxRelaxation f a b R ω)
+    (hf : ContinuousOn f (Icc a b)) {B : (ι → ℝ) × (ι → ℝ)} (hB : B.1 ≤ B.2)
+    (hBab : Icc B.1 B.2 ⊆ Icc a b) : BddBelow (R B '' (Icc B.1 B.2 ∩ D)) := by
   obtain ⟨m, hm⟩ := isCompact_Icc.bddBelow_image hf
-  refine (csInf_le ⟨m - ω ‖B.2 - B.1‖, ?_⟩ (mem_image_of_mem (R B) hy)).trans
-    (hR.le B hB hBab y hy.1)
+  refine ⟨m - ω ‖B.2 - B.1‖, ?_⟩
   rintro _ ⟨w, hw, rfl⟩
   have h1 := hm (mem_image_of_mem f (hBab hw.1))
   have h2 := hR.sub_le B hB hBab w hw.1
   linarith
 
+/-- The relaxation bound of a box in `Icc a b` is a lower bound of `f` on its feasible part, for
+`f` continuous on `Icc a b`. -/
+theorem relaxationBoxBound_le (hR : IsBoxRelaxation f a b R ω) (hf : ContinuousOn f (Icc a b))
+    {B : (ι → ℝ) × (ι → ℝ)} (hB : B.1 ≤ B.2) (hBab : Icc B.1 B.2 ⊆ Icc a b) {y : ι → ℝ}
+    (hy : y ∈ Icc B.1 B.2 ∩ D) : relaxationBoxBound D R B ≤ f y :=
+  (csInf_le (hR.bddBelow_image hf hB hBab) (mem_image_of_mem (R B) hy)).trans
+    (hR.le B hB hBab y hy.1)
+
 /-- The relaxation bound of a box with a feasible point is at least every lower bound `c` of `f`
-on the box minus `ω` of its diameter. -/
+on the feasible part of the box minus `ω` of its diameter. -/
 theorem sub_le_relaxationBoxBound (hR : IsBoxRelaxation f a b R ω) {B : (ι → ℝ) × (ι → ℝ)}
     (hB : B.1 ≤ B.2) (hBab : Icc B.1 B.2 ⊆ Icc a b) (hne : (Icc B.1 B.2 ∩ D).Nonempty) {c : ℝ}
-    (hc : ∀ y ∈ Icc B.1 B.2, c ≤ f y) : c - ω ‖B.2 - B.1‖ ≤ relaxationBoxBound D R B := by
+    (hc : ∀ y ∈ Icc B.1 B.2 ∩ D, c ≤ f y) : c - ω ‖B.2 - B.1‖ ≤ relaxationBoxBound D R B := by
   refine le_csInf (hne.image _) ?_
   rintro _ ⟨y, hy, rfl⟩
-  linarith [hc y hy.1, hR.sub_le B hB hBab y hy.1]
+  linarith [hc y hy, hR.sub_le B hB hBab y hy.1]
+
+/-- **Monotonicity of relaxation bounds**: if the relaxation of a box `B'` inside `B` lies above
+that of `B` on the feasible part of `B'` (relaxations built from convex envelopes on the box
+increase as the box shrinks), then the bound of `B'` is at least that of `B`, provided `B'` has a
+feasible point. -/
+theorem relaxationBoxBound_le_relaxationBoxBound (hR : IsBoxRelaxation f a b R ω)
+    (hf : ContinuousOn f (Icc a b)) {B B' : (ι → ℝ) × (ι → ℝ)} (hB : B.1 ≤ B.2)
+    (hBab : Icc B.1 B.2 ⊆ Icc a b) (hsub : Icc B'.1 B'.2 ⊆ Icc B.1 B.2)
+    (hne : (Icc B'.1 B'.2 ∩ D).Nonempty) (hle : ∀ y ∈ Icc B'.1 B'.2 ∩ D, R B y ≤ R B' y) :
+    relaxationBoxBound D R B ≤ relaxationBoxBound D R B' := by
+  refine le_csInf (hne.image _) ?_
+  rintro _ ⟨y, hy, rfl⟩
+  exact (csInf_le (hR.bddBelow_image hf hB hBab)
+    (mem_image_of_mem (R B) ⟨hsub hy.1, hy.2⟩)).trans (hle y hy)
 
 variable {κ : Type*} {T : List κ → (ι → ℝ) × (ι → ℝ)}
 
@@ -1658,7 +1702,7 @@ theorem isConsistent_relaxationBoxBound (hR : IsBoxRelaxation f a b R ω)
     (IsCompact.uniformContinuousOn_of_continuous isCompact_Icc hf)
     (fun p ↦ inter_subset_left.trans (hTab p)) hω fun p _ hne c hc ↦ ?_
   rw [diam_Icc_eq_norm_sub (hT p)]
-  exact sub_le_relaxationBoxBound hR (hT p) (hTab p) hne fun y hy ↦ hc y ⟨hy, hTab p hy⟩
+  exact sub_le_relaxationBoxBound hR (hT p) (hTab p) hne fun y hy ↦ hc y ⟨hy.1, hTab p hy.1⟩
 
 variable [Nonempty ι] [DecidableEq ι] {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool}
   {x : ℕ → ι → ℝ}

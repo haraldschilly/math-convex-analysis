@@ -298,7 +298,8 @@ the counterexamples
 `exists_isPiyavskiiRun_not_mapClusterPt` and `not_oneStepOptimal_third_point` are concrete),
 `MaxRule` (`subdifferential_iSup_of_finiteDimensional`), `McCormick` (the convex and concave
 envelopes of `x y` on the unit square at `(3/4, 1/2)` and in `Fin 2 → ℝ`, the maximal gap `1/4` at
-the center, the envelope of `-2 x y`, the vertex property of `min x y` over `[-1, 1]²` (also at
+the center (also of the concave envelope), the envelopes of `-2 x y` and of `-x₀²`, the
+monotonicity of relaxation bounds, the vertex property of `min x y` over `[-1, 1]²` (also at
 extreme points), `isBoxRelaxation_mcCormick`, and `isRun_mcCormick`,
 `exists_isMinOn_and_tendsto_mcCormick`, `isMinOn_of_mapClusterPt_mcCormick`,
 `isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick` (the incumbent points),
@@ -12359,6 +12360,29 @@ example : convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ y 0 * y 1) ![3 / 4
     ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
   norm_num [mcCormickLower]
 
+/-- The concave envelope of `x y` on the unit square has its maximal gap at the center. -/
+example : IsMaxOn
+    (fun w ↦ -convexEnvelope (Icc 0 1 ×ˢ Icc 0 1) (fun v : ℝ × ℝ ↦ -(v.1 * v.2)) w - w.1 * w.2)
+    (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) ((0 + 1) / 2, (0 + 1) / 2) :=
+  isMaxOn_neg_convexEnvelope_neg_sub_mul zero_le_one zero_le_one
+
+/-- The convex envelope of the concave `-x₀²` on the unit square in `Fin 2 → ℝ` is the negative
+secant `-x₀`, here `-1/2` at `(1/2, 0)`. -/
+example : convexEnvelope (Icc 0 1) (fun y : Fin 2 → ℝ ↦ -(y 0 * y 0)) ![1 / 2, 0] = -1 / 2 := by
+  rw [convexEnvelope_neg_apply_mul_apply 0 0
+    ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩]
+  norm_num [mcCormickUpper]
+
+/-- A relaxation that increases from a box to a subbox gives increasing bounds: the function
+itself as its relaxation, on `[0, 1]` and `[0, 1/2]` in `Fin 1 → ℝ`. -/
+example : relaxationBoxBound (Icc 0 1) (fun _ (y : Fin 1 → ℝ) ↦ y 0) (0, 1) ≤
+    relaxationBoxBound (Icc 0 1) (fun _ (y : Fin 1 → ℝ) ↦ y 0) (0, fun _ ↦ 1 / 2) :=
+  relaxationBoxBound_le_relaxationBoxBound (f := fun y : Fin 1 → ℝ ↦ y 0) (a := 0) (b := 1)
+    (ω := fun _ ↦ 0) ⟨fun _ _ _ _ _ ↦ le_rfl, fun _ _ _ _ _ ↦ by simp⟩
+    (continuous_apply 0).continuousOn zero_le_one subset_rfl
+    (Icc_subset_Icc le_rfl fun _ ↦ by norm_num) ⟨0, ⟨le_rfl, fun _ ↦ by norm_num⟩, le_rfl,
+      zero_le_one⟩ fun _ _ ↦ le_rfl
+
 /-- The convex envelope of `-2 x y` on the unit square at `(3/4, 1/2)` is the McCormick term `-1`,
 `-2` times the overestimator. -/
 example :
@@ -12453,6 +12477,22 @@ example := isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick
   (fun _ ↦ (mcPt_mem _).2) fun k ↦ (exists_le_and_apply_eq_incumbent (fun y : Fin 2 → ℝ ↦
     y 0 + ∑ i, ∑ j, (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j))
       (fun k ↦ mcPt (mcSel k)) k).choose_spec.2.le
+
+/-- The centers evaluated by the McCormick run have a cluster point, and it is a global
+minimizer. -/
+example : ∃ z ∈ Icc (fun _ : Fin 2 ↦ (-1 : ℝ)) (fun _ ↦ 1), IsMinOn
+    (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j,
+      (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j))
+    (Icc (fun _ ↦ -1) fun _ ↦ 1) z := by
+  obtain ⟨z, -, hz⟩ :=
+    (isCompact_Icc (a := fun _ : Fin 2 ↦ (-1 : ℝ)) (b := fun _ ↦ 1)).exists_mapClusterPt
+    (u := fun k ↦ mcPt (mcSel k)) (f := atTop)
+    (tendsto_principal.2 (Eventually.of_forall fun k ↦ (mcPt_mem _).2))
+  exact ⟨z, isMinOn_of_mapClusterPt_mcCormick
+    (isRun_mcCormick (A := !![0, 1; 0, 0]) (g := fun y : Fin 2 → ℝ ↦ y 0) mc_hab subset_rfl
+      ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
+      fun p _ ↦ mcPt_mem p)
+    mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn hz⟩
 
 /-- The stopping test of the McCormick run with `ε = 1/10` holds after finitely many steps. -/
 example := exists_incumbent_sub_bound_le_mcCormick

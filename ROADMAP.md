@@ -3769,6 +3769,22 @@ Global optimization:
   Al-Khayyal–Falk, [HT, Proposition X.16] (ii) from Theorem IV.9 (`convexEnvelope_add_affineMap`); FINDINGS: the
   cross-reference slips moved to "Gaps and slips", the fairness remark on Proposition X.18. The bibliographic data of
   `McCormick1976` and `AlKhayyalFalk1983` were rechecked at Crossref.
+  After the Gemini review (no false or vacuous statement found): `convexEnvelope_neg_apply_mul_apply` holds for
+  `i = j` as well (the secant of `x i ^ 2`), so `convexEnvelope_mul_apply_mul_apply` needs `i ≠ j` only for `a > 0`;
+  `convexEnvelope_const_mul` lost the hypothesis that `D` is convex (implied by a convex minorant), and
+  `convexEnvelope_const_mul_of_nonpos` shortens the scaled envelope proofs; box relaxations got
+  `IsBoxRelaxation.sub_le_diam`, `IsBoxRelaxation.bddBelow_image` and the monotonicity
+  `relaxationBoxBound_le_relaxationBoxBound` (bounds increase from a box to a subbox when the relaxations do);
+  `sub_le_relaxationBoxBound` needs the lower bound `c` on the feasible part only;
+  `IsRun.isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths` for the weaker consistency;
+  `isMaxOn_neg_convexEnvelope_neg_sub_mul`; `sub_mcCormickRelaxation_le_norm` without `l ≤ u`. Deferred: the
+  monotonicity of the McCormick relaxation itself under refinement (true term by term, `x y - (x - l₁) (y - l₂)`
+  increases with `l₁`, `l₂`, and similarly for the other estimators; it would give the monotone form of the stopping
+  test, which the convergence theorems do not need), to be done with αBB in item E, where both instances can use
+  `relaxationBoxBound_le_relaxationBoxBound`. Kept: `a ≤ b` in the box theorems (implied by `D ⊆ Icc a b` and a
+  feasible point, but kept for uniform signatures with `isLowerBound_mcCormickBound`). Out of scope of
+  `relaxationBoxBound`: relaxed nonconvex constraints whose relaxed feasible set depends on the box (αBB for
+  constrained problems); the bound minimizes over the exact feasible part `Icc B.1 B.2 ∩ D`.
 - [ ] E. αBB underestimators (Androulakis–Maranas–Floudas): validity for `α` above the negative part of the
   Hessian's spectrum on a box, the maximal gap `α ∑ (uᵢ - lᵢ)² / 4`, consistency for branch and bound.
 - [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
