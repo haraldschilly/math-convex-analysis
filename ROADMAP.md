@@ -3884,54 +3884,94 @@ Global optimization:
   `IsConsistent.exists_forall_sub_lt` (uniform consistency on an exhaustive subdivision), the level set lemma
   `exists_pos_forall_infDist_lt` (compact `D`, lsc `f`: points of value `≤ min + δ` are within `ε` of the set `M` of
   minimizers; not in Mathlib) and **`IsRun.eventually_forall_infDist_lt`** (the selected sets converge to `M`).
-  `isConsistent_neg_comp` (values at points as upper bounds, for `f` uniformly continuous). **Breadth-first list with
-  the cut-off test** (Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1): `cutoffList β U` by generations
-  (`L 0 = {[]}`, `L (k + 1)` the children `q` with `β q ≤ U (k + 1)`; FIFO processing gives the same generations on
-  the bisection tree), `exists_mem_cutoffList` and `subset_iUnion_cutoffList` (no minimizer is lost if `U k ≥ min`,
-  as stated by MKC on p. 161), `eventually_forall_infDist_lt_cutoffList` and **`tendsto_hausdorffDist_cutoffList`**
-  (`U k → min`: the union of the listed sets tends to `M` in the Hausdorff distance), `diam_le_of_mem_cutoffList`
-  (`‖b - a‖ / 2 ^ ⌊k / n⌋`), and the upper bounds `cutoffUpper D S β u` (the least `u q` of the feasible nodes
-  generated so far, updated once per generation) with `le_cutoffUpper`, `tendsto_cutoffUpper` and
-  `exists_isMinOn_and_tendsto_cutoffUpper` (for `u` consistent from above). **Inclusion functions**
-  (`IntervalGlobalOptimization.lean`, boxes as pairs of corners with the sup norm): `IsInclusionFunction f a b F`,
-  `IsInclusionIsotone F a b`, `HasInclusionOrder f a b F C α` (endpoint form; implies Ratschek–Rokne's excess width
-  `≤ 2 C w ^ α`, follows from excess width `≤ C w ^ α` when `f` attains its extrema; said in the docstring),
-  `HasWidthOrder F a b C α` with `HasWidthOrder.hasInclusionOrder`; `inclusionBound`, `inclusionUpperBound` on the
-  bisection tree, `isLowerBound_inclusionBound`, `inclusionBound_le_cons`, `inclusionUpperBound_cons_le`,
-  `isConsistent_inclusionBound`, `isConsistent_neg_inclusionUpperBound` (any `α > 0`, `f` continuous on the box), the
-  bridge `IsInclusionFunction.isBoxRelaxation` (gap `ω t + C t ^ α`) with `relaxationBoxBound_const`. **Moore–Skelboe
-  with an inclusion function of order `α`** (MKC Algorithm 6.1, Section 6.4): `exists_isMinOn_and_tendsto_inclusion`
-  (any run with these bounds, closed `D ⊆ Icc a b`: lower endpoints, upper endpoints of the leading boxes, the least
-  upper endpoint so far and the incumbent tend to `min`, with the enclosure), `eventually_forall_infDist_lt_inclusion`
-  (the leading boxes converge to `M`), `sub_inclusionBound_le` (rate, isotone `F`) and
-  `exists_lt_incumbent_sub_inclusionBound_le` (iteration bound, width form). **Counterexample**
-  `exists_isRun_not_tendsto_hausdorffDist` (checked in Lean): `f y = y 0` on `[0, 1]`, `F B = [B.1 0 - w, B.2 0]`
-  (isotone, order `1`), the best-first run `bestFirstPrunedPartition` with the centers, whose deletion keeps `q` iff
-  `β q ≤ incumbent`: the boxes `[0, 2⁻ᵏ]` are selected one after the other, `[1/2, 1]` stays in every partition, and
-  the Hausdorff distance to `M = {0}` stays `≥ 1`. **Breadth-first** `inclusionCutoffList` with
-  `exists_isMinOn_and_tendsto_inclusionCutoffList` (closed nonempty `D`; upper bounds from the upper endpoints).
-  **Instances**: `naturalInclusion e` (`isInclusionFunction_`, `isInclusionIsotone_`, `exists_hasWidthOrder_naturalInclusion` with
-  order `1` under `SqrtArgPos`, `inclusionBound_naturalInclusion` = `intervalBound`), `meanValueInclusion f G`
-  (`isInclusionFunction_`, `hasInclusionOrder_meanValueInclusion` with order `2` and constant `n L`,
-  `inclusionBound_meanValueInclusion` = `meanValueBound` by `rfl`), `isConsistent_neg_intervalUpperBound`,
-  `intervalCutoffUpper`, `intervalCutoffList`, `exists_isMinOn_and_tendsto_intervalCutoffList`. Witnesses in
-  `verify/NonVacuity.lean`: `x * x - x` on `[0, 2]` (width order `C = 5`, rate `20 / (k + 1)`, iteration bound for
-  `ε = 1/10`) and `(x * x - 1)²` on `[-2, 2]` (both minimizers `±1` in every list, Hausdorff convergence to
-  `{-1, 1}`). The citation of `IntervalBranchAndBound.lean` was corrected (Algorithm 11.1 is the breadth-first list
-  of Section 11.2.1; best-first is Algorithm 6.1 of Section 6.4); MKC test 2 defines `UF*` from enclosures of point
-  values, while the algorithm updates it with `UF X₁` for a feasible center, both valid upper bounds (not a
-  finding; `cutoffUpper` allows any upper bounds of the feasible nodes). Ratschek–Rokne 1984/1988 and Ichida–Fujii
-  1979 (new in `references.bib`, checked at Crossref) are not available here; they are cited for the topic without
-  theorem numbers, and all statements are proved from first principles. Left out: item 5 of the brief (deletion of
-  boxes without a global minimizer: a run predicate with a weaker deletion rule, the monotonicity test, the Newton
-  test on interior boxes; the implementation note "Interval Newton" of `BranchAndBound.lean` is unchanged), the
-  Ichida–Fujii selection details, Hansen's algorithm, feasibility tests for interval constraints (only a closed
-  feasible subset of the box), computable (dyadic) versions, and the box-by-box update of `UF*` (generation-wise
-  here). Mathlib (searched 2026-12-16; PRs of any state for inclusion function, interval branch and bound, Moore
-  Skelboe, Hausdorff distance, branch and bound, global optimization, interval arithmetic) has `Metric.infDist`,
-  `Metric.hausdorffDist`, `NonemptyInterval` and the `inclusion` tactic for numerical goals, and nothing on inclusion
-  functions as objects, their order, or interval global optimization; no relevant open PR. optlib and ReasBook (code
-  search on the default branches: interval, branch and bound, hausdorffDist, infDist) have nothing. Nothing adapted.
+  `isConsistent_neg_comp` (values at points as upper bounds, for `f` uniformly continuous),
+  `IsRun.bound_eq_of_eventually_mem` (a node that stays in every partition from some step on and is never cut off
+  has bound exactly `min`). **Cut-off lists** (Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1): the predicate
+  `IsCutoffList D f S β U L` (`L 0 = {[]}`, every node of `L (k + 1)` a child of a node of `L k` with `β q ≤ U (k + 1)`,
+  and every child that contains a feasible global minimizer and passes the test is kept) with
+  `IsCutoffList.subset_iUnion` (no minimizer is lost if `U k ≥ min`, as stated by MKC on p. 161),
+  `IsCutoffList.eventually_forall_infDist_lt`, **`IsCutoffList.tendsto_hausdorffDist`** (`U k → min`: the union of
+  the feasible parts `S p ∩ D` of the listed sets tends to `M` in the Hausdorff distance),
+  `IsCutoffList.tendsto_hausdorffDist_of_nonempty` (the same for the whole sets `S p` when every listed node is
+  feasible, for example when infeasible nodes are deleted) and `IsCutoffList.diam_le` (`‖b - a‖ / 2 ^ ⌊k / n⌋` on the
+  bisection tree). Instances: `cutoffList β U` (fixed upper bounds, `isCutoffList_cutoffList`,
+  `exists_mem_cutoffList`) and the breadth-first method `cutoffNodes D S β u` with its upper bounds
+  `cutoffUpper D S β u` (the least `u q` of the feasible nodes generated so far, updated once per generation;
+  infeasible children are deleted), with `isCutoffList_cutoffNodes`, `antitone_cutoffUpper`, `le_cutoffUpper`,
+  `tendsto_cutoffUpper`, `nonempty_of_mem_cutoffNodes` and `exists_isMinOn_and_tendsto_cutoffUpper` (for `u`
+  consistent from above). FIFO processing of the list visits the nodes generation by generation on any tree; MKC's
+  box-by-box update of `UF*` is covered by the predicate with `U (k + 1)` the value of `UF*` before generation `k`.
+  **Inclusion functions** (`IntervalGlobalOptimization.lean`, boxes as pairs of corners with the sup norm), all four
+  predicates structures: `IsInclusionFunction f a b F` (the conclusion of MKC Theorem 5.1),
+  `IsInclusionIsotone F a b` (MKC Definition 5.4), `HasInclusionModulus f a b F ω` (endpoint form with a general
+  modulus `ω`; the endpoint form is the distance (6.3) of MKC Section 6.1 between `F B` and the range when `f` attains
+  its extrema on `B`; excess width (MKC Definition 6.4) and this distance agree up to the factor `2`) and its special
+  case `HasInclusionOrder f a b F C α` (`ω t = C t ^ α`, an abbreviation), `HasWidthModulus F a b ω` and
+  `HasWidthOrder F a b C α` (width form, a Lipschitz interval extension of MKC Definition 6.1 for `α = 1`) with
+  `HasWidthModulus.hasInclusionModulus`; bridges to interval vectors `IsInclusionFunction.mem_of_le`,
+  `isInclusionFunction_of_box`, `isInclusionIsotone_of_box`; `inclusionBound`, `inclusionUpperBound` on the bisection
+  tree, `isLowerBound_inclusionBound`, `inclusionBound_le_cons`, `inclusionUpperBound_cons_le`,
+  `isConsistent_inclusionBound`, `isConsistent_neg_inclusionUpperBound` (any modulus `ω → 0`, `f` continuous on the
+  box), the bridges `IsInclusionFunction.isBoxRelaxation` (gap `ω t + ω' t`) and `HasWidthModulus.isBoxRelaxation`
+  (gap `ω t`) with `relaxationBoxBound_const`. **Moore–Skelboe with an inclusion function** (MKC Algorithm 6.1,
+  Section 6.4), any modulus `ω → 0`: `exists_isMinOn_and_tendsto_inclusion` (any run with these bounds, closed
+  `D ⊆ Icc a b`: lower endpoints, upper endpoints of the leading boxes, the least upper endpoint so far and the
+  incumbent tend to `min`, with the enclosure), `eventually_forall_infDist_lt_inclusion` (the leading boxes converge
+  to `M`); for order `α`: `sub_inclusionBound_le` (rate in the endpoint form, isotone `F`, `D = Icc a b`, since a
+  point of the endpoint form may lie outside a smaller `D`), `sub_inclusionBound_le_of_hasWidthOrder` (rate in the
+  width form, any `D ⊆ Icc a b`) and `exists_lt_incumbent_sub_inclusionBound_le` (iteration bound, width form).
+  **Counterexample** `exists_isRun_not_tendsto_hausdorffDist` (checked in Lean): `f y = y 0` (continuous) on
+  `[0, 1]`, `F B = [B.1 0 - w, B.2 0]` (isotone, order `1` in the endpoint form, width order `C = 2`), the best-first
+  run `bestFirstPrunedPartition` with the centers, whose deletion keeps `q` iff `β q ≤ incumbent`: the boxes
+  `[0, 2⁻ᵏ]` are selected one after the other, `[1/2, 1]` stays in every partition and is never selected, its bound
+  is exactly `0 = min`, and the Hausdorff distance to `M = {0}` stays `≥ 1`. **Breadth-first** `inclusionCutoffUpper`
+  and `inclusionCutoffList` (instances of `cutoffUpper`, `cutoffNodes`) with
+  `exists_isMinOn_and_tendsto_inclusionCutoffList` (closed nonempty `D`, any modulus `ω → 0`; upper bounds from the
+  upper endpoints; decreasing upper bounds; Hausdorff convergence of the whole listed boxes). **Instances**:
+  `naturalInclusion e` (`isInclusionFunction_`, `isInclusionIsotone_`, `exists_hasWidthModulus_naturalInclusion`
+  from `exists_length_intervalEval_le_modulus`, `exists_hasWidthOrder_naturalInclusion` with order `1` under
+  `SqrtArgPos`; `inclusionBound_naturalInclusion`: the bounds equal `intervalBound`, `intervalUpperBound` as
+  functions, without hypotheses), `exists_isMinOn_and_tendsto_intervalCutoffList` (now a corollary of the inclusion
+  version through the modulus), `meanValueInclusion f G` (`isInclusionFunction_`,
+  `hasInclusionOrder_meanValueInclusion` with order `2` and constant `n L`, **`isInclusionIsotone_meanValueInclusion`**
+  for derivative enclosures `G` monotone on subboxes, proved from first principles: the endpoints are
+  `f c ∓ ∑ |G i| r i`, and `|f c' - f c| ≤ ∑ |G i| |c' i - c i|` with `|c' i - c i| + r' i ≤ r i`;
+  `inclusionBound_meanValueInclusion` = `meanValueBound` by `rfl`; `sub_meanValueBound_le`: rate
+  `O(k ^ (-2 / n))` of best-first with the mean value form). Witnesses in `verify/NonVacuity.lean`: `x * x - x` on
+  `[0, 2]` (width order `C = 5`, hence an endpoint modulus; rate `20 / (k + 1)`, iteration bound for `ε = 1/10`),
+  `(x * x - 1)²` on `[-2, 2]` (both minimizers `±1` in every list, decreasing upper bounds, Hausdorff convergence to
+  `{-1, 1}`; `cutoffList` and `inclusionCutoffList` are cut-off lists) and `x²` on `[0, 1]` with `G X = X + X`
+  (mean value form isotone, order `2`, rate `8 / (k + 1)²`). **Reviews** (Claude and Gemini) acted on: general
+  modulus (`HasInclusionModulus`, the natural extension as an instance without duplicated proofs), `IsCutoffList`
+  with the corollary for the whole boxes, isotonicity of the mean value form with the order-`2` rate, the width-form
+  relaxation and rate on any `D`, `inclusionBound_naturalInclusion` without hypotheses, the counterexample with
+  continuity and the width form and the exact bound of the surviving box, `antitone_cutoffUpper`, structures for the
+  predicates with bridges to interval vectors, MKC citations checked on the pages (Definitions 5.3, 5.4, 6.1, 6.4,
+  Theorem 5.1, (6.3), Sections 6.1, 6.4, 11.2.1), docstring fixes. Removed: `intervalCutoffUpper`,
+  `intervalCutoffList`, `isConsistent_neg_intervalUpperBound` (instances of the inclusion versions),
+  `subset_iUnion_cutoffList`, `eventually_forall_infDist_lt_cutoffList`, `tendsto_hausdorffDist_cutoffList`,
+  `diam_le_of_mem_cutoffList`, `length_of_mem_cutoffList`, `cutoffList_cutoffUpper` (now `IsCutoffList` lemmas).
+  Not followed: no iteration bound in the endpoint form or for the mean value form (the stopping test compares with
+  the incumbent values at evaluated points, which the endpoint form does not control; the rate holds); the source of
+  the isotonicity of the mean value form (a reviewer named Caprani–Madsen 1980) is not cited, since it could not be
+  checked here; the deletion of boxes without a global minimizer (item 5) stays left out, but `IsRun.bound_le`
+  survives it when `f` attains its minimum (a box that contains a minimizer is never deleted, so the minimizer stays
+  in a box of the partition), as noted in `BranchAndBound.lean`. The citation of `IntervalBranchAndBound.lean` was
+  corrected (Algorithm 11.1 is the breadth-first list of Section 11.2.1; best-first is Algorithm 6.1 of Section 6.4);
+  MKC test 2 defines `UF*` from enclosures of point values, while the algorithm updates it with `UF X₁` for a feasible
+  center, both valid upper bounds (not a finding; `cutoffUpper` allows any upper bounds of the feasible nodes).
+  Ratschek–Rokne 1984/1988 and Ichida–Fujii 1979 (new in `references.bib`, checked at Crossref) are not available
+  here; they are cited for the topic without theorem numbers, and all statements are proved from first principles.
+  Left out: item 5 of the brief (deletion of boxes without a global minimizer: a run predicate with a weaker deletion
+  rule, the monotonicity test, the Newton test on interior boxes; the implementation note "Interval Newton" of
+  `BranchAndBound.lean` is unchanged), the Ichida–Fujii selection details, Hansen's algorithm, feasibility tests for
+  interval constraints (only a closed feasible subset of the box), computable (dyadic) versions, and an explicit
+  box-by-box update of `UF*` (generation-wise here; covered by `IsCutoffList`). Mathlib (searched 2026-12-16; PRs of
+  any state for inclusion function, interval branch and bound, Moore Skelboe, Hausdorff distance, branch and bound,
+  global optimization, interval arithmetic) has `Metric.infDist`, `Metric.hausdorffDist`, `NonemptyInterval` and the
+  `inclusion` tactic for numerical goals, and nothing on inclusion functions as objects, their order, or interval
+  global optimization; no relevant open PR. optlib and ReasBook (code search on the default branches: interval, branch
+  and bound, hausdorffDist, infDist) have nothing. Nothing adapted.
 - [ ] F2. Neumaier's interval Gauss–Seidel and fixed point forms for linear systems (Sections 4.3, 4.4) and the
   triangular factors and perturbation results of Section 4.5 (4.5.10–4.5.15), where the interval Newton steps need
   them (`IntervalGaussSeidel.lean`): the operator Γ (Propositions 4.3.1, 4.3.2, 4.3.4) and its relation to

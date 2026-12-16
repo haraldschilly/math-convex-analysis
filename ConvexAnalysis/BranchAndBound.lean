@@ -68,12 +68,16 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
   `Icc a b`, a function `R B` below `f` on every subbox `Icc B.1 B.2` with a gap at most `ω` of its
   diameter; `ConvexAnalysis.BranchAndBound.relaxationBoxBound D R B`: the infimum of `R B` over the
   feasible part of the box, its **relaxation bound**.
-* `ConvexAnalysis.BranchAndBound.cutoffList β U`: the **breadth-first list with the cut-off
-  test**, generation by generation: all nodes of a generation are split, and a child `q` is kept
-  if `β q ≤ U (k + 1)` (the list of Algorithm 11.1 of
+* `ConvexAnalysis.BranchAndBound.IsCutoffList D f S β U L`: `L` is a **breadth-first list with
+  the cut-off test**, generation by generation: the nodes of the list `k + 1` are children of
+  nodes of the list `k` with `β q ≤ U (k + 1)`, and every such child whose feasible part contains
+  a global minimizer is kept (the list of Algorithm 11.1 of
   [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]; the cut-off idea is from
-  [Ichida–Fujii][IchidaFujii1979]); `ConvexAnalysis.BranchAndBound.cutoffUpper D S β u`: the
-  upper bounds `U k`, the least of the upper bounds `u q` of the feasible nodes generated so far.
+  [Ichida–Fujii][IchidaFujii1979]). Instances: `ConvexAnalysis.BranchAndBound.cutoffList β U`,
+  which keeps all children that pass the test, and the method
+  `ConvexAnalysis.BranchAndBound.cutoffNodes D S β u` with the upper bounds
+  `ConvexAnalysis.BranchAndBound.cutoffUpper D S β u`, the least of the upper bounds `u q` of the
+  feasible nodes generated so far, which also deletes the children without a feasible point.
 * `ConvexAnalysis.BranchAndBound.lipschitzBound f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzNode f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**:
@@ -157,15 +161,21 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
   `ConvexAnalysis.BranchAndBound.IsConsistent.exists_forall_sub_lt`. The other sets of the
   partition need not converge
   (`ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`).
-* `ConvexAnalysis.BranchAndBound.subset_iUnion_cutoffList`,
-  `ConvexAnalysis.BranchAndBound.tendsto_hausdorffDist_cutoffList`: **the breadth-first list with
-  the cut-off test**. If `U k` is at least the minimum, no global minimizer is lost (as stated
-  after Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]), and if
-  moreover `U k` tends to the minimum, the union of the listed sets converges to the set of
-  minimizers in the Hausdorff distance;
+* `ConvexAnalysis.BranchAndBound.IsCutoffList.subset_iUnion`,
+  `ConvexAnalysis.BranchAndBound.IsCutoffList.tendsto_hausdorffDist`: **the breadth-first list
+  with the cut-off test**. If `U k` is at least the minimum, no global minimizer is lost (as
+  stated after Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]),
+  and if moreover `U k` tends to the minimum, the union of the feasible parts of the listed sets
+  converges to the set of minimizers in the Hausdorff distance;
+  `ConvexAnalysis.BranchAndBound.IsCutoffList.tendsto_hausdorffDist_of_nonempty`: so do the whole
+  sets if every listed set has a feasible point;
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_cutoffUpper`: the upper bounds
   `ConvexAnalysis.BranchAndBound.cutoffUpper` from upper bounds `u` that are consistent from above
-  (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp` for values at points) satisfy both.
+  (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp` for values at points) decrease and
+  satisfy both, and the lists `ConvexAnalysis.BranchAndBound.cutoffNodes` converge as a whole.
+* `ConvexAnalysis.BranchAndBound.IsRun.bound_eq_of_eventually_mem`: a set that stays in the
+  partition of a best-first run with the cut-off rule has bound equal to the minimum, if the
+  least bounds and the incumbent values converge to it.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
@@ -289,16 +299,30 @@ For any bounds on the bisection tree of a box in `n` dimensions:
   local minimizer of the objective; it does not show that no point of the box beats the
   incumbent, which the deletion rule here needs, and it misses minimizers on the boundary of `D`,
   which need not be local minimizers. It is therefore not used.
-* Cut-off test. `ConvexAnalysis.BranchAndBound.cutoffList` defines the generations of the
-  breadth-first list directly; processing the list first in, first out, as Algorithm 11.1 of
-  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009] does, gives the same generations
-  on the bisection tree, since all boxes of one depth have the same edge lengths. A child is kept
-  if its bound is at most `U`, so the test is not strict, unlike the deletion rule of
-  `ConvexAnalysis.BranchAndBound.IsRun`; both keep every minimizer. Algorithm 11.1 updates the
-  upper bound box by box and with the enclosure of `f` on a box whose center is feasible;
-  `ConvexAnalysis.BranchAndBound.cutoffUpper` updates it once per generation with any upper bounds
-  `u q` of the feasible nodes, which covers both the upper endpoints of an inclusion function and
-  the values at feasible points.
+* Cut-off test. A queue processed first in, first out, as in Algorithm 11.1 of
+  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], handles the nodes of any tree
+  generation by generation; on the bisection tree all boxes of one depth have the same edge
+  lengths, so this is also the order of largest width first. For a fixed sequence `U` of upper
+  bounds, one per generation, the generations are exactly `cutoffList β U`
+  (`ConvexAnalysis.BranchAndBound.cutoffList`). Algorithm 11.1 updates its upper bound `UF*` box
+  by box, so that a child may be tested against an earlier, larger value; its lists are still
+  breadth-first lists with the cut-off test in the sense of
+  `ConvexAnalysis.BranchAndBound.IsCutoffList`, with `U (k + 1)` the value of `UF*` before the
+  boxes of generation `k` are processed (every value a child of generation `k + 1` is tested
+  against is at most that, and at least the minimum), which only asks that no child that contains
+  a global minimizer and passes the test is deleted. This also admits the deletion of infeasible
+  children (test 1 (b) there) and later deletion tests that keep the global minimizers. A child is
+  kept if its bound is at most `U`, so the test is not strict, unlike the deletion rule of
+  `ConvexAnalysis.BranchAndBound.IsRun`; both keep every minimizer.
+  `ConvexAnalysis.BranchAndBound.cutoffUpper` updates the upper bound once per generation with any
+  upper bounds `u q` of the feasible nodes, which covers both the upper endpoints of an inclusion
+  function (MKC use those of boxes with a feasible center) and the values at feasible points.
+* Deletion of boxes without a global minimizer (monotonicity and interval Newton tests) is not
+  formalized for `ConvexAnalysis.BranchAndBound.IsRun`, whose deletion rule asks that no point of
+  a deleted set beats the incumbent. The lower bounds of a run stay below the minimum under such
+  deletions when `f` attains its minimum (a minimizer stays in the partition), so
+  `ConvexAnalysis.BranchAndBound.IsRun.bound_le` would survive; for breadth-first lists,
+  `ConvexAnalysis.BranchAndBound.IsCutoffList` already admits them.
 * Rates. The counting step of all rates is
   `ConvexAnalysis.BranchAndBound.exists_lt_two_pow_le_length`, through the injective heap index of
   a node; with `ConvexAnalysis.Box.diam_bisectionSet_le`, a node of depth `d` has diameter at most
@@ -1025,7 +1049,7 @@ feasible part of every node, the values `f (pt p)` at feasible points `pt p` of 
 consistent from above: `IsConsistent` holds for `-f` and the bounds `-f (pt p)`. They are not
 lower bounds; this is the form in which the upper bounds of the cut-off test
 (`ConvexAnalysis.BranchAndBound.cutoffUpper`) enter, as the values at the centers of
-[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009]. -/
+[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]. -/
 theorem isConsistent_neg_comp {D E : Set X} {f : X → ℝ} {S : List ι → Set X}
     (hf : UniformContinuousOn f E) (hSE : ∀ p, S p ∩ D ⊆ E) {pt : List ι → X}
     (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) :
@@ -1045,8 +1069,8 @@ theorem isConsistent_neg_comp {D E : Set X} {f : X → ℝ} {S : List ι → Set
 
 /-- **Points of nearly minimal value are near the minimizers**: for `f` lower semicontinuous on a
 compact set `D` with infimum `m`, and `ε > 0`, there is `δ > 0` such that every `y ∈ D` with
-`f y ≤ m + δ` lies within `ε` of the set of minimizers of `f` on `D`. (If `D` is empty, the
-statement is vacuous; otherwise the minimizers form a nonempty compact set.) -/
+`f y ≤ m + δ` lies within `ε` of the set of minimizers of `f` on `D`. (The hypothesis `hm`
+implies that `D` is nonempty, so the minimizers form a nonempty compact set.) -/
 theorem exists_pos_forall_infDist_lt {D : Set X} {f : X → ℝ} (hD : IsCompact D)
     (hf : LowerSemicontinuousOn f D) {m : ℝ} (hm : IsGLB (f '' D) m) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ y ∈ D, f y ≤ m + δ → infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
@@ -1401,7 +1425,9 @@ on `D`. The other sets of the partition need not converge: with deletion by boun
 partition may never be selected and never be deleted
 (`ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`); the breadth-first list
 with the cut-off test converges as a whole
-(`ConvexAnalysis.BranchAndBound.tendsto_hausdorffDist_cutoffList`). -/
+(`ConvexAnalysis.BranchAndBound.IsCutoffList.tendsto_hausdorffDist`). A set that stays in the
+partition has bound equal to the minimum
+(`ConvexAnalysis.BranchAndBound.IsRun.bound_eq_of_eventually_mem`). -/
 theorem eventually_forall_infDist_lt (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {ε : ℝ} (hε : 0 < ε) :
@@ -1411,6 +1437,21 @@ theorem eventually_forall_infDist_lt (h : IsRun D f S β P sel x) (hS : IsSubdiv
   obtain ⟨d, hd⟩ := hc.exists_forall_sub_lt hex hS hδ
   filter_upwards [h.tendsto_length_sel.eventually_ge_atTop d] with k hk y hy
   exact hlev y hy.2 (by linarith [hd _ hk y hy, h.bound_le_of_isGLB hS hβ hm k])
+
+omit [PseudoMetricSpace X] in
+/-- **A set that stays in the partition has bound equal to the minimum**: if a node `q` is in the
+partition from some step on, a candidate is kept only if its bound is at most the incumbent (the
+cut-off rule of `ConvexAnalysis.BranchAndBound.bestFirstPrunedPartition`), and the least bounds
+and the incumbent values tend to `m`, then `β q = m`. The bound of a node that is never selected
+and never deleted is therefore the minimum itself, as in
+`ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`. -/
+theorem bound_eq_of_eventually_mem (h : IsRun D f S β P sel x) {m : ℝ}
+    (hb : Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m)) (hinc : Tendsto (incumbent f x) atTop (𝓝 m))
+    {q : List ι} (hq : ∀ᶠ k in atTop, q ∈ P k)
+    (hcut : ∀ k, q ∈ P (k + 1) → β q ≤ incumbent f x k) : β q = m := by
+  refine le_antisymm (ge_of_tendsto hinc ?_) (le_of_tendsto hb ?_)
+  · filter_upwards [(tendsto_add_atTop_nat 1).eventually hq] with k hk using hcut k hk
+  · filter_upwards [hq] with k hk using h.le_of_mem k q hk
 
 end IsRun
 
@@ -1502,16 +1543,35 @@ theorem mem_children {L : Finset (List ι)} {q : List ι} :
     q ∈ children L ↔ ∃ p ∈ L, ∃ i, q = i :: p := by
   simp [children, eq_comm]
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- `L` is a **breadth-first list with the cut-off test** for the lower bounds `β` and the upper
+bounds `U`: the list `0` is the root; the nodes of the list `k + 1` are children of nodes of the
+list `k` whose bound is at most `U (k + 1)`; and a child of a listed node whose feasible part
+contains a global minimizer of `f` on `D` is kept if its bound is at most `U (k + 1)`. Any other
+child may be deleted, for example a child without a feasible point or a child that another test
+shows to contain no global minimizer. The list of Algorithm 11.1 of
+[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], generation by generation, is an
+instance, with the upper bound `U (k + 1)` the value of their bound `UF*` when the last box of
+generation `k` was split; the theorems below hold for every such list. -/
+structure IsCutoffList {X : Type*} (D : Set X) (f : X → ℝ) (S : List ι → Set X)
+    (β : List ι → ℝ) (U : ℕ → ℝ) (L : ℕ → Finset (List ι)) : Prop where
+  /-- The first list is the root. -/
+  zero : L 0 = {[]}
+  /-- A listed node is a child of a node of the previous list and passes the cut-off test. -/
+  mem_succ : ∀ k q, q ∈ L (k + 1) → (∃ p ∈ L k, ∃ i, q = i :: p) ∧ β q ≤ U (k + 1)
+  /-- A child that contains a feasible global minimizer and passes the cut-off test is kept. -/
+  mem_succ_of_isMinOn : ∀ k, ∀ p ∈ L k, ∀ i, ∀ z ∈ S (i :: p) ∩ D, IsMinOn f D z →
+    β (i :: p) ≤ U (k + 1) → i :: p ∈ L (k + 1)
+
 open scoped Classical in
 /-- The **breadth-first list with the cut-off test**, generation by generation: the list `k + 1`
 consists of the children of the nodes of the list `k` whose lower bound `β q` is at most the
-upper bound `U (k + 1)` of the minimum; the others are deleted. This is the list of
-[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009], Algorithm 11.1 (a queue: the first
-box is bisected, and a half is put at the end unless its lower bound exceeds the least known upper
-bound), with the cut-off idea of [Ichida and Fujii][IchidaFujii1979]: since all boxes of one depth
-have the same edge lengths, the queue processes the boxes generation by generation. The theorems
-below take any sequence `U` of upper bounds; `ConvexAnalysis.BranchAndBound.cutoffUpper` defines
-the bounds of the algorithm. -/
+upper bound `U (k + 1)` of the minimum; the others are deleted. For a fixed sequence `U`, a
+queue processed first in, first out gives exactly these generations; Algorithm 11.1 of
+[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009] updates its upper bound box by
+box, which `ConvexAnalysis.BranchAndBound.IsCutoffList` covers. The cut-off idea is from
+[Ichida and Fujii][IchidaFujii1979]. `ConvexAnalysis.BranchAndBound.cutoffNodes` also deletes
+the children without a feasible point and computes the upper bounds. -/
 noncomputable def cutoffList (β : List ι → ℝ) (U : ℕ → ℝ) : ℕ → Finset (List ι)
   | 0 => {[]}
   | k + 1 => (children (cutoffList β U k)).filter fun q ↦ β q ≤ U (k + 1)
@@ -1528,22 +1588,18 @@ theorem mem_cutoffList_succ {β : List ι → ℝ} {U : ℕ → ℝ} {k : ℕ} {
   classical
   simp only [cutoffList, Finset.mem_filter, mem_children]
 
-/-- The nodes of the list `k` have depth `k`. -/
-theorem length_of_mem_cutoffList {β : List ι → ℝ} {U : ℕ → ℝ} {k : ℕ} {p : List ι}
-    (hp : p ∈ cutoffList β U k) : p.length = k := by
-  induction k generalizing p with
-  | zero => simpa using hp
-  | succ k ih =>
-    obtain ⟨⟨p', hp', i, rfl⟩, -⟩ := mem_cutoffList_succ.1 hp
-    simp [ih hp']
-
 variable {X : Type*} {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
-  {U : ℕ → ℝ}
+  {U : ℕ → ℝ} {L : ℕ → Finset (List ι)}
 
-/-- **No point is lost** by the cut-off test: a feasible point `z` whose value is at most every
-upper bound `U k`, for example a global minimizer if the `U k` are upper bounds of the minimum,
-lies in a set of every list. [Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009] state
-this after Algorithm 11.1. -/
+/-- `ConvexAnalysis.BranchAndBound.cutoffList` is a breadth-first list with the cut-off test, for
+every feasible set and objective. -/
+theorem isCutoffList_cutoffList : IsCutoffList D f S β U (cutoffList β U) where
+  zero := rfl
+  mem_succ _ _ hq := mem_cutoffList_succ.1 hq
+  mem_succ_of_isMinOn _ p hp i _ _ _ hb := mem_cutoffList_succ.2 ⟨⟨p, hp, i, rfl⟩, hb⟩
+
+/-- **No point is lost** by the cut-off test of `ConvexAnalysis.BranchAndBound.cutoffList`: a
+feasible point `z` whose value is at most every upper bound `U k` lies in a set of every list. -/
 theorem exists_mem_cutoffList (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {z : X}
     (hz : z ∈ D) (hU : ∀ k, f z ≤ U k) (k : ℕ) : ∃ p ∈ cutoffList β U k, z ∈ S p := by
   induction k with
@@ -1554,6 +1610,17 @@ theorem exists_mem_cutoffList (hS : IsSubdivision D S) (hβ : IsLowerBound D f S
     exact ⟨i :: p, mem_cutoffList_succ.2 ⟨⟨p, hp, i, rfl⟩,
       (hβ _ z ⟨hi, hz⟩).trans (hU (k + 1))⟩, hi⟩
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- The nodes of the list `k` have depth `k`. -/
+theorem IsCutoffList.length_of_mem (hL : IsCutoffList D f S β U L) {k : ℕ} {p : List ι}
+    (hp : p ∈ L k) : p.length = k := by
+  induction k generalizing p with
+  | zero => rw [hL.zero] at hp; simpa using hp
+  | succ k ih =>
+    obtain ⟨⟨p', hp', i, rfl⟩, -⟩ := hL.mem_succ k p hp
+    simp [ih hp']
+
+omit [Fintype ι] [DecidableEq ι] in
 /-- A set whose image has a greatest lower bound in `ℝ` is nonempty. -/
 private theorem nonempty_of_isGLB {m : ℝ} (hm : IsGLB (f '' D) m) : D.Nonempty := by
   by_contra hD
@@ -1562,66 +1629,108 @@ private theorem nonempty_of_isGLB {m : ℝ} (hm : IsGLB (f '' D) m) : D.Nonempty
   have := hm.2 (show m + 1 ∈ lowerBounds (f '' ∅) by simp)
   linarith
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- **No global minimizer is lost**: if the upper bounds `U k` are at least the infimum `m` of `f`
-on `D`, then the feasible parts of the sets of every list cover the global minimizers. -/
-theorem subset_iUnion_cutoffList (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {m : ℝ}
-    (hm : IsGLB (f '' D) m) (hU : ∀ k, m ≤ U k) (k : ℕ) :
-    {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ cutoffList β U k, S p ∩ D := by
+on `D`, the feasible parts of the sets of every list cover the global minimizers
+([Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009] state this after
+Algorithm 11.1). -/
+theorem IsCutoffList.subset_iUnion (hL : IsCutoffList D f S β U L) (hS : IsSubdivision D S)
+    (hβ : IsLowerBound D f S β) {m : ℝ} (hm : IsGLB (f '' D) m) (hU : ∀ k, m ≤ U k) (k : ℕ) :
+    {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ L k, S p ∩ D := by
   rintro z ⟨hz, hmin⟩
   have hfz : f z = m := le_antisymm (hm.2 fun _ ⟨w, hw, hw'⟩ ↦ hw' ▸ hmin hw)
     (hm.1 ⟨z, hz, rfl⟩)
-  obtain ⟨p, hp, hzp⟩ := exists_mem_cutoffList hS hβ hz (fun k ↦ hfz ▸ hU k) k
-  exact mem_biUnion hp ⟨hzp, hz⟩
+  induction k with
+  | zero => exact mem_biUnion (x := []) (by rw [hL.zero]; simp) ⟨hS.subset_root hz, hz⟩
+  | succ k ih =>
+    obtain ⟨p, hp, hzp⟩ := mem_iUnion₂.1 ih
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hS.inter_subset_iUnion p hzp)
+    exact mem_biUnion (hL.mem_succ_of_isMinOn k p hp i z ⟨hi, hz⟩ hmin
+      ((hβ _ z ⟨hi, hz⟩).trans (hfz ▸ hU (k + 1)))) ⟨hi, hz⟩
 
 variable [PseudoMetricSpace X]
 
+omit [DecidableEq ι] in
 /-- **The list converges to the set of global minimizers**: for a lower semicontinuous `f` on a
 compact set `D`, consistent lower bounds on an exhaustive subdivision, upper bounds `U k` that
 tend to the infimum `m` of `f` on `D`, and every `ε > 0`, from some generation on every feasible
 point of every set of the list lies within `ε` of the set of minimizers. Only the limit of `U`
 enters, not `m ≤ U k`. -/
-theorem eventually_forall_infDist_lt_cutoffList (hS : IsSubdivision D S) (hex : IsExhaustive S)
-    (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {m : ℝ}
-    (hm : IsGLB (f '' D) m) (hU : Tendsto U atTop (𝓝 m)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, ∀ p ∈ cutoffList β U k, ∀ y ∈ S p ∩ D,
-      infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
+theorem IsCutoffList.eventually_forall_infDist_lt (hL : IsCutoffList D f S β U L)
+    (hS : IsSubdivision D S) (hex : IsExhaustive S) (hc : IsConsistent D f S β) (hD : IsCompact D)
+    (hf : LowerSemicontinuousOn f D) {m : ℝ} (hm : IsGLB (f '' D) m)
+    (hU : Tendsto U atTop (𝓝 m)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, ∀ p ∈ L k, ∀ y ∈ S p ∩ D, infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
   obtain ⟨δ, hδ, hlev⟩ := exists_pos_forall_infDist_lt hD hf hm hε
   obtain ⟨d, hd⟩ := hc.exists_forall_sub_lt hex hS (half_pos hδ)
   filter_upwards [eventually_ge_atTop (d + 1),
     hU.eventually (gt_mem_nhds (show m < m + δ / 2 by linarith))] with k hk hUk p hp y hy
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-  have hlen := length_of_mem_cutoffList hp
+  have hlen := hL.length_of_mem hp
   have h1 := hd p (by omega) y hy
-  have h2 := (mem_cutoffList_succ.1 hp).2
+  have h2 := (hL.mem_succ k p hp).2
   exact hlev y hy.2 (by linarith)
 
+omit [DecidableEq ι] in
 /-- **The list converges to the set of global minimizers in the Hausdorff distance**: under the
-hypotheses of `ConvexAnalysis.BranchAndBound.eventually_forall_infDist_lt_cutoffList` and
+hypotheses of `ConvexAnalysis.BranchAndBound.IsCutoffList.eventually_forall_infDist_lt` and
 `m ≤ U k` for all `k`, the Hausdorff distance between the union of the feasible parts of the sets
 of the list and the set of minimizers tends to `0`. -/
-theorem tendsto_hausdorffDist_cutoffList (hS : IsSubdivision D S) (hex : IsExhaustive S)
-    (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β) (hD : IsCompact D)
-    (hf : LowerSemicontinuousOn f D) {m : ℝ} (hm : IsGLB (f '' D) m) (hUm : ∀ k, m ≤ U k)
-    (hU : Tendsto U atTop (𝓝 m)) :
-    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ cutoffList β U k, S p ∩ D)
-      {z | z ∈ D ∧ IsMinOn f D z}) atTop (𝓝 0) := by
+theorem IsCutoffList.tendsto_hausdorffDist (hL : IsCutoffList D f S β U L)
+    (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
+    (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {m : ℝ}
+    (hm : IsGLB (f '' D) m) (hUm : ∀ k, m ≤ U k) (hU : Tendsto U atTop (𝓝 m)) :
+    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ L k, S p ∩ D) {z | z ∈ D ∧ IsMinOn f D z}) atTop
+      (𝓝 0) := by
   obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn (nonempty_of_isGLB hm) hD
   have hM : ({z | z ∈ D ∧ IsMinOn f D z} : Set X).Nonempty := ⟨z, hz, hmin⟩
   refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
     hausdorffDist_nonneg, fun ε hε ↦ ?_⟩
-  filter_upwards [eventually_forall_infDist_lt_cutoffList hS hex hc hD hf hm hU
-    (half_pos hε)] with k hk
+  filter_upwards [hL.eventually_forall_infDist_lt hS hex hc hD hf hm hU (half_pos hε)] with k hk
   refine (hausdorffDist_le_of_mem_dist (half_pos hε).le ?_ ?_).trans_lt (half_lt_self hε)
   · intro y hy
     obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy
     obtain ⟨w, hw, hdist⟩ := (infDist_lt_iff hM).1 (hk p hp y hyp)
     exact ⟨w, hw, hdist.le⟩
   · intro w hw
-    exact ⟨w, subset_iUnion_cutoffList hS hβ hm hUm k hw, by simp [(half_pos hε).le]⟩
+    exact ⟨w, hL.subset_iUnion hS hβ hm hUm k hw, by simp [(half_pos hε).le]⟩
+
+omit [DecidableEq ι] in
+/-- **The whole sets of the list converge** to the set of global minimizers in the Hausdorff
+distance if the list contains only nodes with a feasible point, as when the test for
+infeasibility of Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]
+is exact (`ConvexAnalysis.BranchAndBound.cutoffNodes`). Without it, sets without feasible points
+may stay in the list. -/
+theorem IsCutoffList.tendsto_hausdorffDist_of_nonempty (hL : IsCutoffList D f S β U L)
+    (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
+    (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {m : ℝ}
+    (hm : IsGLB (f '' D) m) (hUm : ∀ k, m ≤ U k) (hU : Tendsto U atTop (𝓝 m))
+    (hfeas : ∀ k, ∀ p ∈ L k, (S p ∩ D).Nonempty) :
+    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ L k, S p) {z | z ∈ D ∧ IsMinOn f D z}) atTop
+      (𝓝 0) := by
+  obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn (nonempty_of_isGLB hm) hD
+  have hM : ({z | z ∈ D ∧ IsMinOn f D z} : Set X).Nonempty := ⟨z, hz, hmin⟩
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
+    hausdorffDist_nonneg, fun ε hε ↦ ?_⟩
+  obtain ⟨d, hd⟩ := hex.exists_forall_ediam_lt hS
+    (ENNReal.ofReal_pos.2 (show 0 < ε / 4 by positivity))
+  filter_upwards [hL.eventually_forall_infDist_lt hS hex hc hD hf hm hU
+    (show 0 < ε / 4 by positivity), eventually_ge_atTop d] with k hk hkd
+  refine (hausdorffDist_le_of_mem_dist (half_pos hε).le ?_ ?_).trans_lt (half_lt_self hε)
+  · intro y hy
+    obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy
+    obtain ⟨w, hwp⟩ := hfeas k p hp
+    obtain ⟨v, hv, hdist⟩ := (infDist_lt_iff hM).1 (hk p hp w hwp)
+    have hyw : dist y w < ε / 4 := edist_lt_ofReal.1 ((edist_le_ediam_of_mem hyp hwp.1).trans_lt
+      (hd p (by rw [hL.length_of_mem hp]; exact hkd)))
+    exact ⟨v, hv, ((dist_triangle y w v).trans_lt (by linarith)).le⟩
+  · intro w hw
+    obtain ⟨p, hp, hwp⟩ := mem_iUnion₂.1 (hL.subset_iUnion hS hβ hm hUm k hw)
+    exact ⟨w, mem_biUnion hp hwp.1, by simp [(half_pos hε).le]⟩
 
 end Cutoff
 
-/-! ### The upper bounds of the cut-off test -/
+/-! ### The breadth-first method with the cut-off test -/
 
 section CutoffUpper
 
@@ -1629,41 +1738,42 @@ variable {X : Type*} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 open scoped Classical in
 /-- The state of the **breadth-first method with the cut-off test**: the list of generation `k`
-and the upper bound `U k`. The upper bound of the next generation is the least of `U k` and the
-values `u q` of the children `q` of the list with a feasible point, and the children whose lower
-bound exceeds it are deleted. With `u q` the upper endpoint of an inclusion function on the box
-of `q`, this is the update of `U F*` in
-[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009], Algorithm 11.1, which asks for a
-feasible center of the box instead of a feasible point (either makes `u q` an upper bound of the
-minimum); with `u q = f (pt q)` at a feasible point `pt q`, it is the bound from point values of
-test 2 there. Algorithm 11.1 updates `U F*` box by box, so that a box may be tested against an
-earlier value; here all children of a generation are tested against the same value. -/
+and the upper bound `U k`. The children of the list with a feasible point are generated; the
+upper bound of the next generation is the least of `U k` and their values `u q`; and those whose
+lower bound exceeds it are deleted. With `u q` the upper endpoint of an inclusion function on the
+box of `q`, this is the update of `UF*` in Algorithm 11.1 of
+[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], which asks for a feasible center
+of the box instead of a feasible point (either makes `u q` an upper bound of the minimum); with
+`u q = f (pt q)` at a feasible point `pt q`, it is the bound from point values of test 2 there.
+The deletion of children without a feasible point is their test 1 (b), here exact. Algorithm 11.1
+updates `UF*` box by box, so that a box may be tested against an earlier, larger value; here all
+children of a generation are tested against the same value. Both are breadth-first lists with the
+cut-off test (`ConvexAnalysis.BranchAndBound.IsCutoffList`). -/
 noncomputable def cutoffState (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) :
     ℕ → Finset (List ι) × ℝ
   | 0 => ({[]}, u [])
   | k + 1 =>
     let s := cutoffState D S β u k
-    let U := ((children s.1).filter fun q ↦ (S q ∩ D).Nonempty).fold min s.2 u
-    ((children s.1).filter fun q ↦ β q ≤ U, U)
+    let C := (children s.1).filter fun q ↦ (S q ∩ D).Nonempty
+    let U := C.fold min s.2 u
+    (C.filter fun q ↦ β q ≤ U, U)
+
+/-- The **lists of the breadth-first method with the cut-off test**: the children with a feasible
+point of the nodes of the list `k` whose bound is at most
+`ConvexAnalysis.BranchAndBound.cutoffUpper D S β u (k + 1)`. -/
+noncomputable def cutoffNodes (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) (k : ℕ) :
+    Finset (List ι) :=
+  (cutoffState D S β u k).1
 
 /-- The **upper bounds of the cut-off test**: `U 0 = u []`, and `U (k + 1)` is the least of `U k`
-and the values `u q` of the feasible children `q` of the list `k`. -/
+and the values `u q` of the children `q` with a feasible point of the list `k`. -/
 noncomputable def cutoffUpper (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) (k : ℕ) : ℝ :=
   (cutoffState D S β u k).2
 
 variable {D : Set X} {S : List ι → Set X} {β u : List ι → ℝ}
 
-/-- The lists of the state of the breadth-first method are the lists
-`ConvexAnalysis.BranchAndBound.cutoffList` with the upper bounds
-`ConvexAnalysis.BranchAndBound.cutoffUpper`. -/
-theorem cutoffList_cutoffUpper (k : ℕ) :
-    cutoffList β (cutoffUpper D S β u) k = (cutoffState D S β u k).1 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    classical
-    simp only [cutoffList, ih]
-    rfl
+/-- The first list is the root. -/
+theorem cutoffNodes_zero : cutoffNodes D S β u 0 = {[]} := rfl
 
 /-- The first upper bound is `u` at the root. -/
 theorem cutoffUpper_zero : cutoffUpper D S β u 0 = u [] := rfl
@@ -1671,11 +1781,44 @@ theorem cutoffUpper_zero : cutoffUpper D S β u 0 = u [] := rfl
 /-- The recursion of the upper bounds of the cut-off test. -/
 theorem cutoffUpper_succ (k : ℕ) [DecidablePred fun q : List ι ↦ (S q ∩ D).Nonempty] :
     cutoffUpper D S β u (k + 1) =
-      ((children (cutoffList β (cutoffUpper D S β u) k)).filter
+      ((children (cutoffNodes D S β u k)).filter
         fun q ↦ (S q ∩ D).Nonempty).fold min (cutoffUpper D S β u k) u := by
-  rw [cutoffList_cutoffUpper]
-  simp only [cutoffUpper, cutoffState]
+  simp only [cutoffUpper, cutoffNodes, cutoffState]
   congr
+
+/-- The nodes of the list `k + 1` are the children with a feasible point of the nodes of the list
+`k` that pass the cut-off test. -/
+theorem mem_cutoffNodes_succ {k : ℕ} {q : List ι} :
+    q ∈ cutoffNodes D S β u (k + 1) ↔ (∃ p ∈ cutoffNodes D S β u k, ∃ i, q = i :: p) ∧
+      (S q ∩ D).Nonempty ∧ β q ≤ cutoffUpper D S β u (k + 1) := by
+  classical
+  simp only [cutoffNodes, cutoffUpper, cutoffState, Finset.mem_filter, mem_children, and_assoc]
+
+/-- **The upper bounds of the cut-off test decrease.** -/
+theorem antitone_cutoffUpper : Antitone (cutoffUpper D S β u) := by
+  classical
+  refine antitone_nat_of_succ_le fun k ↦ ?_
+  rw [cutoffUpper_succ, Finset.fold_min_le]
+  exact Or.inl le_rfl
+
+/-- The listed nodes have a feasible point, if `D` is nonempty. -/
+theorem nonempty_of_mem_cutoffNodes (hS : IsSubdivision D S) (hD : D.Nonempty) {k : ℕ}
+    {p : List ι} (hp : p ∈ cutoffNodes D S β u k) : (S p ∩ D).Nonempty := by
+  cases k with
+  | zero =>
+    obtain rfl : p = [] := Finset.mem_singleton.1 hp
+    obtain ⟨y, hy⟩ := hD
+    exact ⟨y, hS.subset_root hy, hy⟩
+  | succ k => exact (mem_cutoffNodes_succ.1 hp).2.1
+
+/-- The breadth-first method with the cut-off test gives a breadth-first list with the cut-off
+test, for every objective. -/
+theorem isCutoffList_cutoffNodes {f : X → ℝ} :
+    IsCutoffList D f S β (cutoffUpper D S β u) (cutoffNodes D S β u) where
+  zero := rfl
+  mem_succ _ _ hq := ⟨(mem_cutoffNodes_succ.1 hq).1, (mem_cutoffNodes_succ.1 hq).2.2⟩
+  mem_succ_of_isMinOn _ p hp i z hz _ hb :=
+    mem_cutoffNodes_succ.2 ⟨⟨p, hp, i, rfl⟩, ⟨z, hz⟩, hb⟩
 
 /-- The upper bounds of the cut-off test are at least every common lower bound `m` of the values
 `u q` of the nodes with a feasible point. -/
@@ -1690,6 +1833,19 @@ theorem le_cutoffUpper (hS : IsSubdivision D S) (hD : D.Nonempty) {m : ℝ}
     rw [cutoffUpper_succ, Finset.le_fold_min]
     exact ⟨ih, fun q hq ↦ hu q (Finset.mem_filter.1 hq).2⟩
 
+/-- **No point is lost** by the breadth-first method: a feasible point `z` whose value is at most
+every upper bound lies in a set of every list. -/
+theorem exists_mem_cutoffNodes {f : X → ℝ} (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
+    {z : X} (hz : z ∈ D) (hU : ∀ k, f z ≤ cutoffUpper D S β u k) (k : ℕ) :
+    ∃ p ∈ cutoffNodes D S β u k, z ∈ S p := by
+  induction k with
+  | zero => exact ⟨[], Finset.mem_singleton_self _, hS.subset_root hz⟩
+  | succ k ih =>
+    obtain ⟨p, hp, hzp⟩ := ih
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hS.inter_subset_iUnion p ⟨hzp, hz⟩)
+    exact ⟨i :: p, mem_cutoffNodes_succ.2 ⟨⟨p, hp, i, rfl⟩, ⟨z, hi, hz⟩,
+      (hβ _ z ⟨hi, hz⟩).trans (hU (k + 1))⟩, hi⟩
+
 variable [PseudoMetricSpace X] {f : X → ℝ}
 
 /-- **The upper bounds of the cut-off test converge**: if `u q` is at least the value `f z` of a
@@ -1702,8 +1858,9 @@ theorem tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : IsExhaustive S)
     Tendsto (cutoffUpper D S β u) atTop (𝓝 (f z)) := by
   classical
   have hle := le_cutoffUpper (β := β) hS ⟨z, hz⟩ hum
-  choose p hp hzp using exists_mem_cutoffList hS hβ hz hle
-  have hlen : ∀ k, (p k).length = k := fun k ↦ length_of_mem_cutoffList (hp k)
+  choose p hp hzp using exists_mem_cutoffNodes hS hβ hz hle
+  have hlen : ∀ k, (p k).length = k := fun k ↦
+    (isCutoffList_cutoffNodes (f := f)).length_of_mem (hp k)
   have hdiam := hex.tendsto_ediam_of_tendsto_length hS (p := p)
     (by simp only [hlen]; exact tendsto_id)
   have hup : Tendsto (fun k ↦ u (p k)) atTop (𝓝 (f z)) := by
@@ -1715,25 +1872,26 @@ theorem tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : IsExhaustive S)
     ((tendsto_add_atTop_iff_nat 1).2 hup) (fun k ↦ hle (k + 1)) fun k ↦ ?_
   rw [cutoffUpper_succ, Finset.fold_min_le]
   refine Or.inr ⟨p (k + 1), Finset.mem_filter.2 ⟨?_, z, hzp _, hz⟩, le_rfl⟩
-  obtain ⟨⟨p', hp', i, he⟩, -⟩ := mem_cutoffList_succ.1 (hp (k + 1))
+  obtain ⟨p', hp', i, he⟩ := (mem_cutoffNodes_succ.1 (hp (k + 1))).1
   exact mem_children.2 ⟨p', hp', i, he⟩
 
 /-- **Convergence of the breadth-first method with the cut-off test**: for a lower semicontinuous
 `f` on a nonempty compact set `D`, an exhaustive subdivision, consistent lower bounds `β`, and
 values `u q` that are at least the value of `f` at some feasible point of every node `q` with one
 and are consistent from above, `f` has a minimizer `z` on `D`; the upper bounds
-`ConvexAnalysis.BranchAndBound.cutoffUpper` are at least `f z` and tend to `f z`; every list
-covers the minimizers; and the lists converge to the set of minimizers in the Hausdorff distance.
-The values `u` may be the upper endpoints of an inclusion function, or the values of `f` at
-feasible points (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp`). -/
+`ConvexAnalysis.BranchAndBound.cutoffUpper` decrease, are at least `f z` and tend to `f z`; the
+feasible parts of the sets of every list cover the minimizers; and the union of the sets of the
+list (all of which have a feasible point) converges to the set of minimizers in the Hausdorff
+distance. The values `u` may be the upper endpoints of an inclusion function, or the values of
+`f` at feasible points (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp`). -/
 theorem exists_isMinOn_and_tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
     (hu : IsConsistent D (fun y ↦ -f y) S fun p ↦ -u p) (hD : IsCompact D) (hDne : D.Nonempty)
     (hf : LowerSemicontinuousOn f D) (hum : ∀ q, (S q ∩ D).Nonempty → ∃ y ∈ S q ∩ D, f y ≤ u q) :
-    ∃ z ∈ D, IsMinOn f D z ∧ (∀ k, f z ≤ cutoffUpper D S β u k) ∧
-      Tendsto (cutoffUpper D S β u) atTop (𝓝 (f z)) ∧
-      (∀ k, {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ cutoffList β (cutoffUpper D S β u) k, S p ∩ D) ∧
-      Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ cutoffList β (cutoffUpper D S β u) k, S p ∩ D)
+    ∃ z ∈ D, IsMinOn f D z ∧ Antitone (cutoffUpper D S β u) ∧
+      (∀ k, f z ≤ cutoffUpper D S β u k) ∧ Tendsto (cutoffUpper D S β u) atTop (𝓝 (f z)) ∧
+      (∀ k, {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ cutoffNodes D S β u k, S p ∩ D) ∧
+      Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ cutoffNodes D S β u k, S p)
         {z | z ∈ D ∧ IsMinOn f D z}) atTop (𝓝 0) := by
   obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn hDne hD
   have hum' : ∀ q, (S q ∩ D).Nonempty → f z ≤ u q := fun q hq ↦ by
@@ -1742,8 +1900,11 @@ theorem exists_isMinOn_and_tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : I
   have hle := le_cutoffUpper (β := β) hS hDne hum'
   have hU := tendsto_cutoffUpper hS hex hβ hu hz hum'
   have hm := hmin.isGLB hz
-  exact ⟨z, hz, hmin, hle, hU, subset_iUnion_cutoffList hS hβ hm hle,
-    tendsto_hausdorffDist_cutoffList hS hex hβ hc hD hf hm hle hU⟩
+  have hL : IsCutoffList D f S β (cutoffUpper D S β u) (cutoffNodes D S β u) :=
+    isCutoffList_cutoffNodes
+  exact ⟨z, hz, hmin, antitone_cutoffUpper, hle, hU, hL.subset_iUnion hS hβ hm hle,
+    hL.tendsto_hausdorffDist_of_nonempty hS hex hβ hc hD hf hm hle hU
+      fun _ _ hp ↦ nonempty_of_mem_cutoffNodes hS hDne hp⟩
 
 end CutoffUpper
 
@@ -2034,12 +2195,14 @@ theorem isExhaustive_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
   filter_upwards [eventually_ge_atTop (Fintype.card ι * m)] with n hn
   exact (diam_bisectionSet_le hab (hn.trans (hlen n))).trans_lt hm
 
-/-- The boxes of the `k`-th breadth-first list on the bisection tree have diameter at most
-`‖b - a‖ / 2 ^ ⌊k / n⌋`, `n` the dimension: they all have depth `k`. -/
-theorem diam_le_of_mem_cutoffList {a b : ι → ℝ} (hab : a ≤ b) {β : List Bool → ℝ}
-    {U : ℕ → ℝ} {k : ℕ} {p : List Bool} (hp : p ∈ cutoffList β U k) :
+/-- The boxes of the `k`-th list of a breadth-first list with the cut-off test on the bisection
+tree have diameter at most `‖b - a‖ / 2 ^ ⌊k / n⌋`, `n` the dimension: they all have depth
+`k`. -/
+theorem IsCutoffList.diam_le {X : Type*} {D : Set X} {f : X → ℝ} {S : List Bool → Set X}
+    {a b : ι → ℝ} (hab : a ≤ b) {β : List Bool → ℝ} {U : ℕ → ℝ} {L : ℕ → Finset (List Bool)}
+    (hL : IsCutoffList D f S β U L) {k : ℕ} {p : List Bool} (hp : p ∈ L k) :
     diam (bisectionSet a b p) ≤ ‖b - a‖ / 2 ^ (k / Fintype.card ι) :=
-  diam_bisectionSet_le hab (by rw [length_of_mem_cutoffList hp]; exact Nat.mul_div_le k _)
+  diam_bisectionSet_le hab (by rw [hL.length_of_mem hp]; exact Nat.mul_div_le k _)
 
 end Bisection
 

@@ -248,12 +248,15 @@ concrete solutions, Barth–Nuding with its three equality cases, Lemma 4.5.6 (i
 H-matrix that is not an M-matrix, Proposition 4.5.4 on a matrix with and a regular thin matrix
 without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2),
 `IntervalGlobalOptimization` (for `x * x - x` on `[0, 2]`: the natural interval extension has
-order `1` in the width form with `C = 5`, `sub_inclusionBound_le` gives the rate `20 / (k + 1)`,
+order `1` in the width form with `C = 5`, hence a modulus in the endpoint form,
+`sub_inclusionBound_le` gives the rate `20 / (k + 1)`,
 `exists_lt_incumbent_sub_inclusionBound_le` the iteration bound for `ε = 1/10`; for
 `(x * x - 1)²` on `[-2, 2]` with the two minimizers `±1`:
 `exists_isMinOn_and_tendsto_intervalCutoffList` keeps both in every list and converges to them in
-the Hausdorff distance; `exists_isRun_not_tendsto_hausdorffDist` is a concrete theorem with an
-isotone inclusion function of order `1`), `IterateConvergence`
+the Hausdorff distance, and `cutoffList` and `cutoffNodes` are `IsCutoffList`s; for `x²` on
+`[0, 1]` with the derivative enclosure `X + X`: the mean value form is isotone, of order `2`, and
+`sub_meanValueBound_le` gives the rate `8 / (k + 1)²`; `exists_isRun_not_tendsto_hausdorffDist`
+is a concrete theorem with an isotone inclusion function of order `1`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -12781,7 +12784,7 @@ theorem igo_hab : (0 : Fin 1 → ℝ) ≤ fun _ ↦ 2 := fun _ ↦ by norm_num
 /-- The natural interval extension of `x * x - x` has order `1` in the width form on `[0, 2]`,
 with the constant `5`: its width on `[l, u]` is `(u - l) (u + l + 1)`. -/
 theorem igo_hasWidthOrder : HasWidthOrder (naturalInclusion igoE) 0 (fun _ ↦ 2) 5 1 := by
-  intro B hB hBab
+  refine ⟨fun B hB hBab ↦ ?_⟩
   set X := ofCorners B.1 B.2 0 with hX
   have hn : naturalInclusion igoE B = IntervalArith.mul X X + -X := by
     rw [naturalInclusion, igoE_intervalEval]; rfl
@@ -12813,7 +12816,7 @@ theorem igo_le (y : Fin 1 → ℝ) : -1 / 4 ≤ igoE.eval y := by
 inclusion function. -/
 theorem igo_bound :
     inclusionBound (naturalInclusion igoE) 0 (fun _ ↦ 2) = intervalBound igoE 0 fun _ ↦ 2 :=
-  funext fun p ↦ (inclusionBound_naturalInclusion igo_hab (igoE_intervalEval _) p).1
+  (inclusionBound_naturalInclusion igoE 0 _).1
 
 /-- The interval branch and bound run for `x * x - x` on `[0, 2]`, with the bounds of the natural
 inclusion function. -/
@@ -12830,7 +12833,7 @@ example (k : ℕ) :
       20 * ((k : ℝ) + 1)⁻¹ := by
   have h := (sub_inclusionBound_le igo_isRun
     (isInclusionIsotone_naturalInclusion (igoE_intervalEval _))
-    (igo_hasWidthOrder.hasInclusionOrder (isInclusionFunction_naturalInclusion
+    (igo_hasWidthOrder.hasInclusionModulus (isInclusionFunction_naturalInclusion
       (igoE_intervalEval _))) (by norm_num) one_pos igo_hab (fun y _ ↦ igo_le y) k).2
   rw [igo_bound] at h
   have hn : ‖(fun _ : Fin 1 ↦ (2 : ℝ)) - 0‖ = 2 := by
@@ -12890,18 +12893,106 @@ theorem igoQ_minimizers :
       exact mul_self_nonneg _
 
 /-- **The breadth-first list with the cut-off test keeps both global minimizers** `±1` of
-`(x * x - 1)²` on `[-2, 2]` in every generation, and converges to them in the Hausdorff
-distance. -/
-example : (∀ k, ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ)) ⊆
-      ⋃ p ∈ intervalCutoffList igoQ (fun _ ↦ -2) (fun _ ↦ 2) k,
-        bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p) ∧
-    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ intervalCutoffList igoQ (fun _ ↦ -2) (fun _ ↦ 2) k,
-      bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p) ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ)))
-      atTop (𝓝 0) := by
-  obtain ⟨-, -, -, -, -, hcov, -, hH⟩ :=
+`(x * x - 1)²` on `[-2, 2]` in every generation, its upper bounds decrease, and it converges to
+the minimizers in the Hausdorff distance. -/
+example : Antitone (inclusionCutoffUpper (naturalInclusion igoQ)
+      (Icc (fun _ ↦ -2) fun _ ↦ 2) (fun _ ↦ -2) (fun _ ↦ 2)) ∧
+    (∀ k, ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ)) ⊆
+      ⋃ p ∈ inclusionCutoffList (naturalInclusion igoQ) (Icc (fun _ ↦ -2) fun _ ↦ 2)
+        (fun _ ↦ -2) (fun _ ↦ 2) k, bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p) ∧
+    Tendsto (fun k ↦ hausdorffDist
+      (⋃ p ∈ inclusionCutoffList (naturalInclusion igoQ) (Icc (fun _ ↦ -2) fun _ ↦ 2)
+        (fun _ ↦ -2) (fun _ ↦ 2) k, bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p)
+      ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ))) atTop (𝓝 0) := by
+  obtain ⟨-, -, -, hanti, -, -, hcov, -, hH⟩ :=
     exists_isMinOn_and_tendsto_intervalCutoffList (e := igoQ) igoQ_hab rfl
   rw [igoQ_minimizers] at hcov hH
-  exact ⟨hcov, hH⟩
+  exact ⟨hanti, hcov, hH⟩
+
+/-- **Cut-off lists**: the generations of `ConvexAnalysis.BranchAndBound.cutoffList` for the
+fixed upper bound `0 = min (x * x - 1)²` on `[-2, 2]` form a cut-off list, and so do those of the
+breadth-first method with the cut-off test and the feasibility test. -/
+example : IsCutoffList (Icc (fun _ ↦ -2) fun _ ↦ 2) (fun y ↦ igoQ.eval y)
+      (bisectionSet (fun _ ↦ -2) fun _ ↦ 2) (intervalBound igoQ (fun _ ↦ -2) fun _ ↦ 2)
+      (fun _ ↦ 0) (cutoffList (intervalBound igoQ (fun _ ↦ -2) fun _ ↦ 2) fun _ ↦ 0) ∧
+    IsCutoffList (Icc (fun _ ↦ -2) fun _ ↦ 2) (fun y ↦ igoQ.eval y)
+      (bisectionSet (fun _ ↦ -2) fun _ ↦ 2)
+      (inclusionBound (naturalInclusion igoQ) (fun _ ↦ -2) fun _ ↦ 2)
+      (inclusionCutoffUpper (naturalInclusion igoQ) (Icc (fun _ ↦ -2) fun _ ↦ 2) (fun _ ↦ -2)
+        fun _ ↦ 2)
+      (inclusionCutoffList (naturalInclusion igoQ) (Icc (fun _ ↦ -2) fun _ ↦ 2) (fun _ ↦ -2)
+        fun _ ↦ 2) :=
+  ⟨isCutoffList_cutoffList, isCutoffList_cutoffNodes⟩
+
+/-- The square `x²` in one variable. -/
+noncomputable def igoSq (y : Fin 1 → ℝ) : ℝ := y 0 * y 0
+
+/-- The derivative of `x²` at `x`: `v ↦ 2 x v`, written as the derivative of a product. -/
+noncomputable def igoSq' (x : Fin 1 → ℝ) : StrongDual ℝ (Fin 1 → ℝ) :=
+  x 0 • ContinuousLinearMap.proj 0 + x 0 • ContinuousLinearMap.proj 0
+
+/-- The enclosure `X + X` of the derivative `2 x` of `x²` on the box `X`. -/
+noncomputable def igoSqG (X : Fin 1 → NonemptyInterval ℝ) (_ : Fin 1) : NonemptyInterval ℝ :=
+  X 0 + X 0
+
+/-- `0 ≤ 1` in `Fin 1 → ℝ`. -/
+theorem igoSq_hab : (0 : Fin 1 → ℝ) ≤ fun _ ↦ 1 := fun _ ↦ by norm_num
+
+/-- `x²` has the derivative `igoSq'`. -/
+theorem igoSq_hasFDerivWithinAt :
+    ∀ x ∈ Icc (0 : Fin 1 → ℝ) (fun _ ↦ 1), HasFDerivWithinAt igoSq (igoSq' x)
+      (Icc (0 : Fin 1 → ℝ) fun _ ↦ 1) x := fun x _ ↦
+  ((hasFDerivAt_apply 0 x).mul (hasFDerivAt_apply 0 x)).hasFDerivWithinAt
+
+/-- `X + X` encloses the derivative `2 x` of `x²` on the box `X`. -/
+theorem igoSq_hG : ∀ X ≤ ofCorners (0 : Fin 1 → ℝ) (fun _ ↦ 1), ∀ x ∈ box X, ∀ i,
+    igoSq' x (Pi.single i 1) ∈ igoSqG X i := fun X _ x hx i ↦ by
+  have h : igoSq' x (Pi.single i 1) = x 0 + x 0 := by
+    rw [Subsingleton.elim i 0]
+    simp [igoSq']
+  rw [h]
+  exact add_mem_add (mem_box.1 hx 0) (mem_box.1 hx 0)
+
+/-- `X ↦ X + X` is inclusion isotone. -/
+theorem igoSq_hGmono : ∀ X Y : Fin 1 → NonemptyInterval ℝ, X ≤ Y →
+    Y ≤ ofCorners (0 : Fin 1 → ℝ) (fun _ ↦ 1) → igoSqG X ≤ igoSqG Y := fun X Y hXY _ i ↦ by
+  have h := NonemptyInterval.le_def.1 (hXY 0)
+  refine NonemptyInterval.le_def.2 ⟨?_, ?_⟩ <;>
+    simp only [igoSqG, NonemptyInterval.fst_add, NonemptyInterval.snd_add] <;> linarith [h.1, h.2]
+
+/-- The length of `X + X` is at most `2 · width X`. -/
+theorem igoSq_hGw : ∀ X ≤ ofCorners (0 : Fin 1 → ℝ) (fun _ ↦ 1), ∀ i,
+    (igoSqG X i).length ≤ 2 * width X := fun X _ _ ↦ by
+  have := length_le_width X 0
+  rw [igoSqG, NonemptyInterval.length_add]
+  linarith
+
+/-- **The mean value form of `x²` has order `2`** in the endpoint form on `[0, 1]`, with the
+constant `n L = 2`. -/
+example : HasInclusionOrder igoSq 0 (fun _ ↦ 1) (meanValueInclusion igoSq igoSqG)
+    (Fintype.card (Fin 1) * 2) 2 :=
+  hasInclusionOrder_meanValueInclusion igoSq_hasFDerivWithinAt igoSq_hG igoSq_hGw
+
+/-- **The mean value form of `x²` is inclusion isotone** on `[0, 1]`. -/
+example : IsInclusionIsotone (meanValueInclusion igoSq igoSqG) 0 fun _ ↦ 1 :=
+  isInclusionIsotone_meanValueInclusion igoSq_hasFDerivWithinAt igoSq_hG igoSq_hGmono
+
+/-- **Rate of order `2` of the Moore–Skelboe algorithm with the mean value form** for `x²` on
+`[0, 1]`: the lower bound of the `k`-th selected box is within `8 / (k + 1)²` of the minimum
+`0`. -/
+example (k : ℕ) :
+    -meanValueBound igoSq igoSqG 0 (fun _ ↦ 1) (meanValueNode igoSq igoSqG 0 (fun _ ↦ 1) k) ≤
+      8 / ((k : ℝ) + 1) ^ 2 := by
+  have h := (sub_meanValueBound_le
+    (isRun_bestFirst (D := Icc 0 fun _ ↦ 1) (f := igoSq) (pt := bisectionCenter 0 fun _ ↦ 1)
+      (bisectionCenter_mem igoSq_hab)) igoSq_hasFDerivWithinAt igoSq_hG igoSq_hGmono igoSq_hGw
+    zero_le_two igoSq_hab (m := 0) (fun y _ ↦ mul_self_nonneg (y 0)) k).2
+  have hn : ‖(fun _ : Fin 1 ↦ (1 : ℝ)) - 0‖ = 1 := by
+    rw [sub_zero, pi_norm_const]; norm_num
+  rw [hn, Fintype.card_fin, Nat.cast_one, div_one] at h
+  norm_num at h
+  rw [div_eq_mul_inv]
+  exact h
 
 end IntervalGlobalOptimization
 
