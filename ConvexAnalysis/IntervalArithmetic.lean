@@ -42,6 +42,8 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   `ConvexAnalysis.IntervalArith.ofCorners a b`: the box of an interval vector
   `X : ι → NonemptyInterval ℝ`, its width (the largest length of a side), and the interval vector of
   `Icc a b`.
+* `ConvexAnalysis.IntervalArith.intervalHull S`: the **interval hull** of a bounded set of reals, an
+  element of Mathlib's lattice `Interval ℝ` (`⊥` for the empty set).
 * `ConvexAnalysis.ArithExpr ι`: arithmetic expressions in the variables `ι` with constants, `+`,
   `-`, `*`, `⁻¹`, `exp`, `log`, `√` and natural powers; `ConvexAnalysis.ArithExpr.eval` is the real
   value, `ConvexAnalysis.ArithExpr.IsDefinedAt` the domain condition, and
@@ -2148,6 +2150,223 @@ theorem abs_sub_le_sum_mag_mul_width (hf : ∀ x ∈ box X, HasFDerivWithinAt f 
     (length_le_width X i)) (abs_le_mag (hG z hz i)) (abs_nonneg _) (width_nonneg X)
 
 end MeanValueForm
+
+/-! ### Points of interval operations -/
+
+section Points
+
+variable {ι : Type*}
+
+/-- Interval multiplication is commutative. -/
+protected theorem mul_comm (X Y : NonemptyInterval ℝ) : mul X Y = mul Y X :=
+  SetLike.coe_injective <| by
+    rw [coe_mul, coe_mul, Set.image2_swap]
+    simp only [mul_comm]
+
+/-- `|mag X| = mag X`. -/
+theorem abs_mag (X : NonemptyInterval ℝ) : |mag X| = mag X := abs_of_nonneg (mag_nonneg X)
+
+/-- The mignitude of an interval containing `0` is `0`. -/
+theorem mig_eq_zero_of_zero_mem {X : NonemptyInterval ℝ} (h : (0 : ℝ) ∈ X) : mig X = 0 :=
+  le_antisymm ((mig_le_abs h).trans_eq abs_zero) (mig_nonneg X)
+
+/-- A thin interval lies in `X` iff its point does. -/
+theorem pure_le_iff_mem {X : NonemptyInterval ℝ} {x : ℝ} : NonemptyInterval.pure x ≤ X ↔ x ∈ X := by
+  rw [NonemptyInterval.le_def, NonemptyInterval.mem_def]
+  rfl
+
+/-- An interval all of whose points equal `c` lies in the thin interval `[c, c]`. -/
+theorem le_pure_of_forall {X : NonemptyInterval ℝ} {c : ℝ} (h : ∀ y ∈ X, y = c) :
+    X ≤ NonemptyInterval.pure c :=
+  NonemptyInterval.le_def.2 ⟨(h _ (fst_mem X)).ge, (h _ (snd_mem X)).le⟩
+
+/-- Every interval `X` lies in `P + (X - P)`. -/
+theorem le_add_sub (X P : NonemptyInterval ℝ) : X ≤ P + (X - P) :=
+  le_of_forall_mem fun x hx ↦ by
+    have := add_mem_add (fst_mem P) (NonemptyInterval.sub_mem_sub _ _ hx (fst_mem P))
+    rwa [add_sub_cancel] at this
+
+/-- **Subtraction is exact**: a point of `X - Y` is a difference of points of `X` and `Y`. -/
+theorem exists_eq_sub_of_mem_sub {X Y : NonemptyInterval ℝ} {y : ℝ} (h : y ∈ X - Y) :
+    ∃ x ∈ X, ∃ z ∈ Y, y = x - z := by
+  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at h
+  refine ⟨y + max Y.fst (X.fst - y), ⟨?_, ?_⟩, max Y.fst (X.fst - y), ⟨le_max_left _ _, ?_⟩,
+    by ring⟩
+  · linarith [le_max_right Y.fst (X.fst - y)]
+  · rcases max_cases Y.fst (X.fst - y) with ⟨h1, -⟩ | ⟨h1, -⟩ <;> rw [h1] <;>
+      linarith [X.fst_le_snd]
+  · exact max_le Y.fst_le_snd (by linarith)
+
+/-- A point of a finite sum of interval products is a sum of products of points. -/
+theorem exists_eq_sum_mul_of_mem [DecidableEq ι] {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
+    {y : ℝ} (h : y ∈ ∑ k ∈ s, mul (F k) (G k)) :
+    ∃ f g : ι → ℝ, (∀ k, f k ∈ F k ∧ g k ∈ G k) ∧ y = ∑ k ∈ s, f k * g k := by
+  obtain ⟨p, hp, rfl⟩ := exists_eq_sum_of_mem_sum h
+  have : ∀ k, ∃ f ∈ F k, ∃ g ∈ G k, k ∈ s → f * g = p k := fun k ↦ by
+    by_cases hk : k ∈ s
+    · have := hp k hk
+      rw [← SetLike.mem_coe, coe_mul] at this
+      obtain ⟨f, hf, g, hg, hfg⟩ := this
+      exact ⟨f, hf, g, hg, fun _ ↦ hfg⟩
+    · exact ⟨_, fst_mem _, _, fst_mem _, fun h ↦ absurd h hk⟩
+  choose f hf g hg hfg using this
+  exact ⟨f, g, fun k ↦ ⟨hf k, hg k⟩, Finset.sum_congr rfl fun k hk ↦ (hfg k hk).symm⟩
+
+/-- For `X ≤ 0`, the upper endpoint of `X Z` is `β inf Z` for some `β ∈ X`. -/
+theorem exists_snd_mul_eq_of_snd_nonpos {X' Z' : NonemptyInterval ℝ} (hX : X'.snd ≤ 0) :
+    ∃ β ∈ X', (mul X' Z').snd = β * Z'.fst := by
+  have hs := snd_mem (mul X' Z')
+  rw [← SetLike.mem_coe, coe_mul] at hs
+  obtain ⟨β, hβ, ζ, hζ, he⟩ := hs
+  refine ⟨β, hβ, le_antisymm ?_ (NonemptyInterval.mem_def.1 (mul_mem_mul hβ (fst_mem Z'))).2⟩
+  rw [← he]
+  exact mul_le_mul_of_nonpos_left (NonemptyInterval.mem_def.1 hζ).1
+    ((NonemptyInterval.mem_def.1 hβ).2.trans hX)
+
+/-- For `X ≤ 0`, the lower endpoint of `X Z` is `β sup Z` for some `β ∈ X`. -/
+theorem exists_fst_mul_eq_of_snd_nonpos {X' Z' : NonemptyInterval ℝ} (hX : X'.snd ≤ 0) :
+    ∃ β ∈ X', (mul X' Z').fst = β * Z'.snd := by
+  have hs := fst_mem (mul X' Z')
+  rw [← SetLike.mem_coe, coe_mul] at hs
+  obtain ⟨β, hβ, ζ, hζ, he⟩ := hs
+  refine ⟨β, hβ, le_antisymm (NonemptyInterval.mem_def.1 (mul_mem_mul hβ (snd_mem Z'))).1 ?_⟩
+  rw [← he]
+  exact mul_le_mul_of_nonpos_left (NonemptyInterval.mem_def.1 hζ).2
+    ((NonemptyInterval.mem_def.1 hβ).2.trans hX)
+
+/-- For `a > 0`, the lower endpoint of `R / a` is `inf R / α` for some `α ∈ a`. -/
+theorem exists_fst_div_eq_of_pos {R a : NonemptyInterval ℝ} (ha : 0 < a.fst) :
+    ∃ α ∈ a, (div R a).fst = R.fst / α := by
+  have h0 : (0 : ℝ) ∉ a := fun h ↦ (NonemptyInterval.mem_def.1 h).1.not_gt ha
+  obtain ⟨γ, hγ, α, hα, he⟩ := exists_eq_div_of_mem h0 (fst_mem (div R a))
+  have hαpos : 0 < α := ha.trans_le (NonemptyInterval.mem_def.1 hα).1
+  refine ⟨α, hα, le_antisymm (NonemptyInterval.mem_def.1 (div_mem_div h0 (fst_mem R) hα)).1 ?_⟩
+  rw [he]
+  exact (div_le_div_iff_of_pos_right hαpos).2 (NonemptyInterval.mem_def.1 hγ).1
+
+/-- For `a > 0`, the upper endpoint of `R / a` is `sup R / α` for some `α ∈ a`. -/
+theorem exists_snd_div_eq_of_pos {R a : NonemptyInterval ℝ} (ha : 0 < a.fst) :
+    ∃ α ∈ a, (div R a).snd = R.snd / α := by
+  have h0 : (0 : ℝ) ∉ a := fun h ↦ (NonemptyInterval.mem_def.1 h).1.not_gt ha
+  obtain ⟨γ, hγ, α, hα, he⟩ := exists_eq_div_of_mem h0 (snd_mem (div R a))
+  have hαpos : 0 < α := ha.trans_le (NonemptyInterval.mem_def.1 hα).1
+  refine ⟨α, hα, le_antisymm ?_ (NonemptyInterval.mem_def.1 (div_mem_div h0 (snd_mem R) hα)).2⟩
+  rw [he]
+  exact (div_le_div_iff_of_pos_right hαpos).2 (NonemptyInterval.mem_def.1 hγ).2
+
+end Points
+
+/-! ### The interval hull of a bounded set of reals -/
+
+section Hull
+
+variable {S T : Set ℝ} {x : ℝ}
+
+/-- A point of a nonempty interval, seen in `Interval ℝ`. -/
+@[simp]
+theorem mem_interval_coe {J : NonemptyInterval ℝ} : x ∈ (J : _root_.Interval ℝ) ↔ x ∈ J := by
+  simp
+
+/-- The empty interval has no points. -/
+theorem notMem_interval_bot : x ∉ (⊥ : _root_.Interval ℝ) := by
+  rw [← SetLike.mem_coe, Interval.coe_bot]
+  exact Set.notMem_empty x
+
+open Classical in
+/-- The **interval hull** `□S` of a set of reals: the least closed interval containing `S`, as an
+element of Mathlib's lattice `Interval ℝ` (`⊥` for the empty set). For an unbounded set the value
+is `⊥` (a junk value; the hull is only used for subsets of an interval). -/
+noncomputable def intervalHull (S : Set ℝ) : _root_.Interval ℝ :=
+  if h : S.Nonempty ∧ BddBelow S ∧ BddAbove S then
+    ↑(⟨(sInf S, sSup S), csInf_le_csSup h.1 h.2.1 h.2.2⟩ : NonemptyInterval ℝ)
+  else ⊥
+
+/-- A bounded set lies in its interval hull. -/
+theorem subset_intervalHull (hb : BddBelow S) (ha : BddAbove S) :
+    S ⊆ (intervalHull S : Set ℝ) := by
+  intro x hx
+  have h : S.Nonempty ∧ BddBelow S ∧ BddAbove S := ⟨⟨x, hx⟩, hb, ha⟩
+  rw [intervalHull, dite_eq_left h, Interval.coe_coe, NonemptyInterval.coe_def]
+  exact ⟨csInf_le hb hx, le_csSup ha hx⟩
+
+/-- **The hull is the least interval containing the set**: for a bounded set `S` and an interval
+`I`, `□S ⊆ I` iff `S ⊆ I`. -/
+theorem intervalHull_le_iff (hb : BddBelow S) (ha : BddAbove S) {I : _root_.Interval ℝ} :
+    intervalHull S ≤ I ↔ S ⊆ I := by
+  refine ⟨fun h ↦ (subset_intervalHull hb ha).trans (Interval.coe_subset_coe.2 h), fun h ↦ ?_⟩
+  by_cases hS : S.Nonempty
+  · have h' : S.Nonempty ∧ BddBelow S ∧ BddAbove S := ⟨hS, hb, ha⟩
+    rw [intervalHull, dite_eq_left h']
+    induction I using Interval.recBotCoe with
+    | bot =>
+      obtain ⟨x, hx⟩ := hS
+      exact absurd (h hx) notMem_interval_bot
+    | coe J =>
+      refine WithBot.coe_le_coe.2 (NonemptyInterval.le_def.2 ⟨?_, ?_⟩)
+      · exact le_csInf hS fun x hx ↦ (h hx).1
+      · exact csSup_le hS fun x hx ↦ (h hx).2
+  · rw [intervalHull, dite_eq_right fun h' ↦ hS h'.1]
+    exact bot_le
+
+/-- The hull of a bounded set is empty iff the set is. -/
+theorem intervalHull_eq_bot_iff (hb : BddBelow S) (ha : BddAbove S) :
+    intervalHull S = ⊥ ↔ S = ∅ := by
+  constructor
+  · intro h
+    have := subset_intervalHull hb ha
+    rw [h, Interval.coe_bot] at this
+    exact Set.subset_empty_iff.1 this
+  · rintro rfl
+    exact le_bot_iff.1 ((intervalHull_le_iff hb ha).2 (Set.empty_subset _))
+
+/-- The hull is monotone on bounded sets. -/
+theorem intervalHull_mono (hb : BddBelow T) (ha : BddAbove T) (h : S ⊆ T) :
+    intervalHull S ≤ intervalHull T :=
+  (intervalHull_le_iff (hb.mono h) (ha.mono h)).2 (h.trans (subset_intervalHull hb ha))
+
+/-- The hull of an interval is the interval itself. -/
+theorem intervalHull_coe (I : _root_.Interval ℝ) : intervalHull I = I := by
+  induction I using Interval.recBotCoe with
+  | bot =>
+    have h := (intervalHull_le_iff (S := ((⊥ : _root_.Interval ℝ) : Set ℝ)) (I := ⊥)
+      (by rw [Interval.coe_bot]; exact bddBelow_empty)
+      (by rw [Interval.coe_bot]; exact bddAbove_empty)).2 subset_rfl
+    exact le_bot_iff.1 h
+  | coe J =>
+    have hb : BddBelow (((J : _root_.Interval ℝ) : Set ℝ)) := by
+      rw [Interval.coe_coe, NonemptyInterval.coe_def]; exact bddBelow_Icc
+    have ha : BddAbove (((J : _root_.Interval ℝ) : Set ℝ)) := by
+      rw [Interval.coe_coe, NonemptyInterval.coe_def]; exact bddAbove_Icc
+    refine le_antisymm ((intervalHull_le_iff hb ha).2 subset_rfl) ?_
+    exact Interval.coe_subset_coe.1 (subset_intervalHull hb ha)
+
+/-- An element of `Interval ℝ` is `⊥` iff it has no points. -/
+theorem interval_eq_bot_iff {I : _root_.Interval ℝ} : I = ⊥ ↔ (I : Set ℝ) = ∅ := by
+  induction I using Interval.recBotCoe with
+  | bot => simp [Interval.coe_bot]
+  | coe J =>
+    refine ⟨fun h ↦ absurd h WithBot.coe_ne_bot, fun h ↦ ?_⟩
+    have : J.fst ∈ ((J : _root_.Interval ℝ) : Set ℝ) := by
+      rw [SetLike.mem_coe, mem_interval_coe]; exact fst_mem J
+    rw [h] at this
+    exact absurd this (Set.notMem_empty _)
+
+/-- A point of an element of `Interval ℝ` lies in a nonempty interval it equals. -/
+theorem exists_eq_coe_of_mem {I : _root_.Interval ℝ} {t : ℝ} (h : t ∈ I) :
+    ∃ Z : NonemptyInterval ℝ, I = Z ∧ t ∈ Z := by
+  induction I using Interval.recBotCoe with
+  | bot => exact absurd h notMem_interval_bot
+  | coe J => exact ⟨J, rfl, mem_interval_coe.1 h⟩
+
+/-- If an interval `I` contains a nonempty interval `V`, it is a nonempty interval. -/
+theorem exists_eq_coe_of_coe_le {I : _root_.Interval ℝ} {V : NonemptyInterval ℝ}
+    (h : (V : _root_.Interval ℝ) ≤ I) : ∃ V' : NonemptyInterval ℝ, I = V' ∧ V ≤ V' := by
+  obtain ⟨V', hV', -⟩ := exists_eq_coe_of_mem ((Interval.coe_subset_coe.2 h)
+    (by rw [SetLike.mem_coe, mem_interval_coe]; exact fst_mem V))
+  rw [hV'] at h
+  exact ⟨V', hV', WithBot.coe_le_coe.1 h⟩
+
+end Hull
 
 end IntervalArith
 

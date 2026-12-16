@@ -166,21 +166,36 @@ numbers refer to the editions in `docs/references.bib`.
   [`comparison_schur_eq_iff`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_eq_iff),
   [`IsHMatrix.comparison_schur_eq`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+- **Neumaier, Corollary 4.4.7** (Krawczyk's first iterate and the fixed point inverse): "Let `A ∈ IRⁿˣⁿ`,
+  `C ∈ Rⁿˣⁿ`. (i) If `A` is an H-matrix then `Cb + (I - CA)x ⊆ x` implies `Aᶠb ⊆ x`. (ii) If `Cb + (I - CA)x ⊆ int(x)`
+  then `A` is an H-matrix and `Aᶠb ⊆ int(x)`." As printed, both parts are false.
+  (i): for `C = 0` the hypothesis `x ⊆ x` holds for every box; `A = 1`, `b = 1`, `x = [-1, 0]` gives `Aᶠb = 1 ⊄ x`.
+  (ii): the thin `A = (1, 2; 2, 1)` is not an H-matrix, but `C = A⁻¹` gives `CA = I`, and for `b = (1, 1)`,
+  `x = [0, 1]²` the iterate `Cb = (1/3, 1/3)` lies in `int(x)`. The proof cites Theorems 4.3.5 and 4.4.5 for the
+  Krawczyk iterate, which concern `CA` and `Cb`; presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant. Found
+  here (December 2026). Lean: [`not_forall_fixedPointInv_le_of_krawczyk`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk),
+  [`not_forall_isHMatrix_of_krawczyk_lt`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_isHMatrix_of_krawczyk_lt).
 - **Neumaier, Theorem 4.5.12** (preconditioned interval Gauss elimination): "If `CA` is strictly diagonally dominant,
   i.e. `max_i ∑_{k≠i} |CA|ᵢₖ / ⟨CA⟩ᵢᵢ ≤ β < 1`, then `‖rad Aᴴb‖ ≤ ‖rad (CA)ᴳ(Cb)‖ ≤ (1+β)/(1-β) ‖rad Aᴴb‖`."
   The upper bound fails for `C = I`, `A = ([2, 3], 1; 1, 2)`, `b = (1, 2)`: `β = 1/2`, the solution set is the single
-  point `(0, 1)`, so `rad Aᴴb = 0`, but Gauss elimination gives `(Aᴳb)₁ = [-1/18, 1/20]` (checked in exact rational
-  arithmetic). The proof replaces `CA` by `B` with `Bᵢᵢ = (CA)ᵢᵢ`, `Bᵢₖ = [-1, 1](CA)ᵢₖ`, so that Theorem 4.5.11 (which
-  needs a diagonal midpoint) applies, and then cites Theorem 4.4.9; but 4.4.9 for `B` bounds `Bᶠ(Cb)` by the hull of
-  `Σ(B, Cb)`, which is fat here, not by `Aᴴb`. The statement holds if, in addition, the midpoint of `CA` is diagonal
-  (then 4.5.11 applies to `CA` itself); this covers Neumaier's special case (24), `C = Ǎ⁻¹`, in exact arithmetic. For
-  the counterexample the fixed point inverse `Aᶠb` is thin, as Theorem 4.4.9 says; only the Gauss inverse
-  overestimates. Found here (December 2026); a literature search (Neumaier's publication page and errata, works citing
-  the book on preconditioned interval Gauss elimination) found no correction; Mayer's 2017 book was not consulted.
+  point `(0, 1)`, so `rad Aᴴb = 0`, but Gauss elimination gives `Aᴳb = ([-1/18, 1/20], [9/10, 10/9])` (checked in
+  exact rational arithmetic). The counterexample satisfies all hypotheses (`CA` is an H-matrix, strictly diagonally
+  dominant, `C` invertible). The proof replaces `CA` by `B` with `Bᵢᵢ = (CA)ᵢᵢ`, `Bᵢₖ = [-1, 1](CA)ᵢₖ`, so that
+  Theorem 4.5.11 (which needs a diagonal midpoint) applies, and then cites Theorem 4.4.9; but 4.4.9 for `B` bounds
+  `Bᶠ(Cb)` by the hull of `Σ(B, Cb)`, which is fat here, not by `Aᴴb`. The statement holds if, in addition, the
+  midpoint of `CA` is diagonal (then 4.5.11 applies to `CA` itself). The theorem's "in particular" clause, `C = Ǎ⁻¹`
+  with `‖|Ǎ⁻¹| rad(A)‖∞ ≤ β < 1` (24), is correct as printed: there `mid(CA) = I`, and (24) gives the hypothesis with
+  the same `β`; preconditioned with `Ǎ⁻¹`, the counterexample gives a thin `(CA)ᴳ(Cb)`. Theorem 4.5.13 uses the same
+  passage to `B` but survives it, since Theorem 4.4.11, applied to `B`, involves only `rad(Cb)` and
+  `‖B - I‖ = ‖CA - I‖`. For the counterexample the fixed point inverse `Aᶠb` is thin, as Theorem 4.4.9 says; only the
+  Gauss inverse overestimates. Found here (December 2026); a literature search (Neumaier's publication page and
+  errata, works citing the book on preconditioned interval Gauss elimination) found no correction; Mayer's 2017 book
+  was not consulted.
   Lean: [`not_forall_rad_gaussInv_le`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_rad_gaussInv_le),
   [`gaussInv_counterexample`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.gaussInv_counterexample),
   [`hull_counterexample_le`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.hull_counterexample_le),
   [`rad_gaussInv_le_of_mid_eq_zero`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero),
+  [`rad_gaussInv_le_of_inv_mid`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid),
   [`IsHMatrix.gaussInv_le_fixedPointInv`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_fixedPointInv).
 
 ## Statements that need their context

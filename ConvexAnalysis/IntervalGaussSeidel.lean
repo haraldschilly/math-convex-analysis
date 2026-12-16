@@ -14,14 +14,17 @@ public import ConvexAnalysis.HansenSengupta
 Neumaier's Gauss–Seidel operator `Γ(A, b, x)` for square interval linear systems, his fixed point
 inverse `Aᶠ`, and the comparison of the Gauss inverse `Aᴳ` with `Aᶠ`
 ([Neumaier, Sections 4.3 to 4.5][Neumaier1990]). The main finding: **Theorem 4.5.12 of Neumaier
-is false as stated**; it holds when the midpoint of the preconditioned matrix is diagonal.
+is false as stated**; it holds when the midpoint of the preconditioned matrix is diagonal, in
+particular in its special case (24) with the midpoint inverse as preconditioner. Corollary 4.4.7
+is false as printed, with `A` where `CA` is meant.
 
 ## Main definitions
 
 * `ConvexAnalysis.IntervalArith.gaussSeidelHull a b x`: the scalar operator
   `Γ(a, b, x) = □{ξ ∈ x | α ξ ∈ b for some α ∈ a}` ([Neumaier, Section 4.3][Neumaier1990], (4)
   there), an element of Mathlib's lattice `Interval ℝ` (`⊥` is the empty set), built from the
-  interval hull `ConvexAnalysis.IntervalArith.intervalHull` of a bounded set.
+  interval hull `ConvexAnalysis.IntervalArith.intervalHull` of a bounded set (in
+  `ConvexAnalysis.IntervalArithmetic`).
 * `ConvexAnalysis.IntervalArith.gaussSeidelOp A b l X`: the Gauss–Seidel operator (15), one sweep
   through the rows in the order of the list `l`; `none` if a side becomes empty.
 * `ConvexAnalysis.IntervalArith.gaussSeidelIter`, `ConvexAnalysis.IntervalArith.splittingIter`:
@@ -85,7 +88,12 @@ is false as stated**; it holds when the midpoint of the preconditioned matrix is
   H-matrix with diagonal midpoint.
 * **[Neumaier, Theorem 4.5.12][Neumaier1990] is false as stated**
   (`ConvexAnalysis.IntervalArith.not_forall_rad_gaussInv_le`); the corrected statement is
-  `ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero`.
+  `ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero`, and its "in particular" clause,
+  the case (24) with `C = Ǎ⁻¹`, holds as printed
+  (`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid`).
+* **[Neumaier, Corollary 4.4.7][Neumaier1990] is false as printed** (with `A` where `CA` is
+  meant): `ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk` ((i)) and
+  `ConvexAnalysis.IntervalArith.not_forall_isHMatrix_of_krawczyk_lt` ((ii)).
 * `ConvexAnalysis.IntervalArith.hansenSengupta_zero_eq_gaussSeidelOp`: the Hansen–Sengupta
   operator of `ConvexAnalysis.HansenSengupta` at `x₀ = 0` is `Γ(G, -b, ·)` when no diagonal
   entry contains `0`.
@@ -108,43 +116,57 @@ is false as stated**; it holds when the midpoint of the preconditioned matrix is
   uniqueness and the implications (8) of Theorem 4.4.1 by the same contraction. Theorem 4.4.4 (ii)
   (sublinearity and normality of `Aᶠ`, `|Aᶠ| = ⟨A⟩⁻¹`) is stated for vectors: `|Aᶠ b| ≤ ⟨A⟩⁻¹ |b|`
   with equality for symmetric `b`. Theorem 4.4.4 (iv) is stated for thin right-hand sides.
-* Theorem 4.4.9 is stated with `x̌ + w [-1, 1]` for Neumaier's `x̌ + ⟨CA⟩⁻¹ |CA| (x - x̌)`, and
-  (22) with an upper bound `r` of the radii of `Aᴴ b` in place of the maximum norm. Regularity of
-  `A` follows from the H-property of `C A`
-  (`ConvexAnalysis.IntervalArith.isRegular_of_isHMatrix_matMul`).
+* Theorem 4.4.9 (21) is stated in the magnitude form `|zᵢ - x̌ᵢ| ≤ wᵢ` for `z = (C A)ᶠ (C b)`
+  and `w = ⟨CA⟩⁻¹ |CA| rad x`, which is equivalent to Neumaier's
+  `z ⊆ x̌ + ⟨CA⟩⁻¹ |CA| (x - x̌)`, and (22) with an upper bound `r` of the radii of `Aᴴ b` in place
+  of the maximum norm. Regularity of `A` follows from the H-property of `C A`
+  (`ConvexAnalysis.IntervalArith.IsRegular.of_matMul_map_pure`).
   Its proof uses that each interval entry occurs once in a row of `J` for `(C A, C b)`, so a point
   of the row comes from a single `Ã ∈ A` (`ConvexAnalysis.IntervalArith.mig_mul_mag_sub_mid_le`).
 * The Barth–Nuding proof follows Neumaier: for an M-matrix the endpoints of `Aᶠ b` are attained
   by point systems with matrices in `A`.
-* Theorem 4.5.11 (20) is proved as Neumaier does, by induction through the Schur complement with
-  Lemma 4.5.10, in the form `Aᴳ b ⊆ J(Aᴳ b)`; with the H-property this gives `Aᴳ b ⊆ Aᶠ b`
-  (`ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_jacobiOp`). The midpoint condition is
-  `mid Aᵢₖ = 0` for `i ≠ k`.
+* Theorem 4.5.11 (20) is proved by induction through the Schur complement with Lemma 4.5.10, in
+  the form `Aᴳ b ⊆ J(Aᴳ b)`; with the H-property this gives `Aᴳ b ⊆ Aᶠ b`
+  (`ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_jacobiOp`). Neumaier's induction also
+  passes to the Schur complement, but compares with the formulas of his Theorem 4.4.10 for `Aᶠ`,
+  which are not needed here. The midpoint condition is `mid Aᵢₖ = 0` for `i ≠ k`.
 * **Theorem 4.5.12.** Neumaier: if `C A` is strictly diagonally dominant with ratio `β < 1`, then
   `‖rad Aᴴ b‖ ≤ ‖rad (CA)ᴳ (Cb)‖ ≤ (1 + β) / (1 - β) ‖rad Aᴴ b‖`. The upper bound fails for
   `C = I`, `A = ([2, 3], 1; 1, 2)`, `b = (1, 2)`: `β = 1/2`, the solution set is `{(0, 1)}`, but
-  `(Aᴳ b)₀ = [-1/18, 1/20]` (`ConvexAnalysis.IntervalArith.gaussInv_counterexample`,
+  `Aᴳ b = ([-1/18, 1/20], [9/10, 10/9])` (`ConvexAnalysis.IntervalArith.gaussInv_counterexample`,
   `ConvexAnalysis.IntervalArith.hull_counterexample_le`). The proof passes to `B` with
   `Bᵢᵢ = (CA)ᵢᵢ`, `Bᵢₖ = [-1, 1] (CA)ᵢₖ`, uses `(CA)ᴳ (Cb) ⊆ Bᴳ (Cb) ⊆ Bᶠ (Cb)` (Theorems
   4.5.1 (i), 4.5.11) and then Theorem 4.4.9; but Theorem 4.4.9 applied to `B` bounds `Bᶠ (Cb)` by
   the hull of `Σ(B, Cb)`, which can be much larger than `Aᴴ b` (here it is fat, while `Aᴴ b` is
   thin). With the additional hypothesis that `mid (C A)` is diagonal, `B` is not needed:
   Theorem 4.5.11 applies to `C A` itself and Theorem 4.4.9 gives the bound. The hypothesis holds
-  for Neumaier's special case (24), `C = Ǎ⁻¹`, in exact arithmetic (not formalized here). For
-  the counterexample, `Aᶠ b = (0, 1)` is thin, as Theorem 4.4.9 says. A literature search
-  (December 2026: Neumaier's publication page, errata of his later papers, citing works on
-  preconditioned interval Gauss elimination) found no correction.
-* Left out: Example 4.3.3 (i), (iii) and the Krawczyk half of Example 4.3.6 (the Gauss–Seidel
-  halves of Examples 4.3.3 (ii) and 4.3.6 are checked in `verify/NonVacuity.lean`);
-  Lemma 4.3.8, Theorem 4.3.9, Corollary 4.3.10 and Theorem 4.4.5 (ii) (they need a limit argument
-  for the Gauss–Seidel iteration on arbitrary boxes); Proposition 4.3.13 and Corollaries 4.3.14,
-  4.3.15 (the matrix `r*(A)` and radius estimates for products); Corollaries 4.4.6 and 4.4.7
-  (limits of the Gauss–Seidel iteration; 4.4.7 as printed has `A` where `CA` is meant: for `C = 0`
-  its hypothesis of (i) holds for every box); Theorem 4.4.10 (only its consequence 4.5.11 (20) is
-  proved, not the formulas (24), (25)), Theorems 4.4.11, 4.4.12 (Thiel), Corollary 4.4.13; the
-  equality (21) of Theorem 4.5.11; Theorems 4.5.13 to 4.5.15; the sublinear-map framework of
-  Theorems 4.4.1 to 4.4.3. The translation `H(x₀, X) = x₀ + Γ(G, -b, X - x₀)` for general `x₀`
-  is not formalized.
+  for Neumaier's special case (24), `C = Ǎ⁻¹`, since `mid (Ǎ⁻¹ A) = I`; (24) then gives (22) with
+  the same `β`, so the "in particular" clause is correct as printed
+  (`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid`; preconditioned with `Ǎ⁻¹`, the
+  counterexample gives a thin `(C A)ᴳ (C b)`, see `verify/NonVacuity.lean`). Theorem 4.5.13
+  (not formalized) uses the same passage to `B` ("the argument of the previous proof") but
+  survives it: Theorem 4.4.11, applied to `B`, bounds `rad Bᶠ (Cb)` by `‖rad (Cb)‖` and
+  `‖B - I‖ = ‖CA - I‖` only, without reference to `Aᴴ b`. For the counterexample,
+  `Aᶠ b = (0, 1)` is thin, as Theorem 4.4.9 says. A literature search (December 2026: Neumaier's
+  publication page, errata of his later papers, citing works on preconditioned interval Gauss
+  elimination) found no correction.
+* **Corollary 4.4.7** as printed has `A` and `b` where `CA` and `Cb` are presumably meant, and both
+  parts are then false: for `C = 0` the hypothesis of (i) holds for every box
+  (`ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk`), and for a thin `A`
+  that is not an H-matrix and `C = A⁻¹` the hypothesis of (ii) holds for every box containing
+  `A⁻¹ b` in its interior (`ConvexAnalysis.IntervalArith.not_forall_isHMatrix_of_krawczyk_lt`).
+  Neumaier's proof applies Theorems 4.3.5 and 4.4.5 to the Krawczyk iterate, which concern `CA`
+  and `Cb`.
+* Left out: Example 4.3.3 (i), (iii) (Example 4.3.3 (ii) and both halves of Example 4.3.6 are
+  checked in `verify/NonVacuity.lean`); Lemma 4.3.8, Theorem 4.3.9, Corollary 4.3.10 and
+  Theorem 4.4.5 (ii) (they need a limit argument for the Gauss–Seidel iteration on arbitrary
+  boxes); Proposition 4.3.13 and Corollaries 4.3.14, 4.3.15 (the matrix `r*(A)` and radius
+  estimates for products); Corollary 4.4.6 (the limit of the Gauss–Seidel iteration) and
+  Corollary 4.4.7 with `CA`, `Cb` in place of `A`, `b`; Theorem 4.4.10 (used in Neumaier's proof
+  of 4.5.11, not needed here), Theorems 4.4.11, 4.4.12 (Thiel), Corollary 4.4.13; the equality
+  (21) of Theorem 4.5.11; Theorems 4.5.13 to 4.5.15; the sublinear-map framework of Theorems
+  4.4.1 to 4.4.3. The translation `H(x₀, X) = x₀ + Γ(G, -b, X - x₀)` for general `x₀` is not
+  formalized.
 * Mathlib search (December 2026): Mathlib has no interval matrices, no interval Gauss–Seidel or
   Jacobi iteration and no H-matrices; open pull requests for "Gauss-Seidel", "Jacobi iteration",
   "fixed point inverse", "H-matrix", "interval matrix" and "inclusion function" found nothing
@@ -169,103 +191,6 @@ open scoped Pointwise
 namespace ConvexAnalysis
 
 namespace IntervalArith
-
-/-! ### The interval hull of a bounded set of reals -/
-
-section Hull
-
-variable {S T : Set ℝ} {x : ℝ}
-
-/-- A point of a nonempty interval, seen in `Interval ℝ`. -/
-@[simp]
-theorem mem_interval_coe {J : NonemptyInterval ℝ} : x ∈ (J : _root_.Interval ℝ) ↔ x ∈ J := by
-  simp
-
-/-- The empty interval has no points. -/
-theorem notMem_interval_bot : x ∉ (⊥ : _root_.Interval ℝ) := by
-  rw [← SetLike.mem_coe, Interval.coe_bot]
-  exact Set.notMem_empty x
-
-open Classical in
-/-- The **interval hull** `□S` of a set of reals: the least closed interval containing `S`, as an
-element of Mathlib's lattice `Interval ℝ` (`⊥` for the empty set). For an unbounded set the value
-is `⊥` (a junk value; the hull is only used for subsets of an interval). -/
-noncomputable def intervalHull (S : Set ℝ) : _root_.Interval ℝ :=
-  if h : S.Nonempty ∧ BddBelow S ∧ BddAbove S then
-    ↑(⟨(sInf S, sSup S), csInf_le_csSup h.1 h.2.1 h.2.2⟩ : NonemptyInterval ℝ)
-  else ⊥
-
-/-- A bounded set lies in its interval hull. -/
-theorem subset_intervalHull (hb : BddBelow S) (ha : BddAbove S) :
-    S ⊆ (intervalHull S : Set ℝ) := by
-  intro x hx
-  have h : S.Nonempty ∧ BddBelow S ∧ BddAbove S := ⟨⟨x, hx⟩, hb, ha⟩
-  rw [intervalHull, dite_eq_left h, Interval.coe_coe, NonemptyInterval.coe_def]
-  exact ⟨csInf_le hb hx, le_csSup ha hx⟩
-
-/-- **The hull is the least interval containing the set**: for a bounded set `S` and an interval
-`I`, `□S ⊆ I` iff `S ⊆ I`. -/
-theorem intervalHull_le_iff (hb : BddBelow S) (ha : BddAbove S) {I : _root_.Interval ℝ} :
-    intervalHull S ≤ I ↔ S ⊆ I := by
-  refine ⟨fun h ↦ (subset_intervalHull hb ha).trans (Interval.coe_subset_coe.2 h), fun h ↦ ?_⟩
-  by_cases hS : S.Nonempty
-  · have h' : S.Nonempty ∧ BddBelow S ∧ BddAbove S := ⟨hS, hb, ha⟩
-    rw [intervalHull, dite_eq_left h']
-    induction I using Interval.recBotCoe with
-    | bot =>
-      obtain ⟨x, hx⟩ := hS
-      exact absurd (h hx) notMem_interval_bot
-    | coe J =>
-      refine WithBot.coe_le_coe.2 (NonemptyInterval.le_def.2 ⟨?_, ?_⟩)
-      · exact le_csInf hS fun x hx ↦ (h hx).1
-      · exact csSup_le hS fun x hx ↦ (h hx).2
-  · rw [intervalHull, dite_eq_right fun h' ↦ hS h'.1]
-    exact bot_le
-
-/-- The hull of a bounded set is empty iff the set is. -/
-theorem intervalHull_eq_bot_iff (hb : BddBelow S) (ha : BddAbove S) :
-    intervalHull S = ⊥ ↔ S = ∅ := by
-  constructor
-  · intro h
-    have := subset_intervalHull hb ha
-    rw [h, Interval.coe_bot] at this
-    exact Set.subset_empty_iff.1 this
-  · rintro rfl
-    exact le_bot_iff.1 ((intervalHull_le_iff hb ha).2 (Set.empty_subset _))
-
-/-- The hull is monotone on bounded sets. -/
-theorem intervalHull_mono (hb : BddBelow T) (ha : BddAbove T) (h : S ⊆ T) :
-    intervalHull S ≤ intervalHull T :=
-  (intervalHull_le_iff (hb.mono h) (ha.mono h)).2 (h.trans (subset_intervalHull hb ha))
-
-/-- The hull of an interval is the interval itself. -/
-theorem intervalHull_coe (I : _root_.Interval ℝ) : intervalHull I = I := by
-  induction I using Interval.recBotCoe with
-  | bot =>
-    have h := (intervalHull_le_iff (S := ((⊥ : _root_.Interval ℝ) : Set ℝ)) (I := ⊥)
-      (by rw [Interval.coe_bot]; exact bddBelow_empty)
-      (by rw [Interval.coe_bot]; exact bddAbove_empty)).2 subset_rfl
-    exact le_bot_iff.1 h
-  | coe J =>
-    have hb : BddBelow (((J : _root_.Interval ℝ) : Set ℝ)) := by
-      rw [Interval.coe_coe, NonemptyInterval.coe_def]; exact bddBelow_Icc
-    have ha : BddAbove (((J : _root_.Interval ℝ) : Set ℝ)) := by
-      rw [Interval.coe_coe, NonemptyInterval.coe_def]; exact bddAbove_Icc
-    refine le_antisymm ((intervalHull_le_iff hb ha).2 subset_rfl) ?_
-    exact Interval.coe_subset_coe.1 (subset_intervalHull hb ha)
-
-/-- An element of `Interval ℝ` is `⊥` iff it has no points. -/
-theorem interval_eq_bot_iff {I : _root_.Interval ℝ} : I = ⊥ ↔ (I : Set ℝ) = ∅ := by
-  induction I using Interval.recBotCoe with
-  | bot => simp [Interval.coe_bot]
-  | coe J =>
-    refine ⟨fun h ↦ absurd h WithBot.coe_ne_bot, fun h ↦ ?_⟩
-    have : J.fst ∈ ((J : _root_.Interval ℝ) : Set ℝ) := by
-      rw [SetLike.mem_coe, mem_interval_coe]; exact fst_mem J
-    rw [h] at this
-    exact absurd this (Set.notMem_empty _)
-
-end Hull
 
 /-! ### The scalar Gauss–Seidel operator -/
 
@@ -585,42 +510,7 @@ end Scalar
 
 section Vector
 
-variable {ι : Type*}
-
-/-- A point of an element of `Interval ℝ` lies in a nonempty interval it equals. -/
-theorem exists_eq_coe_of_mem {I : _root_.Interval ℝ} {t : ℝ} (h : t ∈ I) :
-    ∃ Z : NonemptyInterval ℝ, I = Z ∧ t ∈ Z := by
-  induction I using Interval.recBotCoe with
-  | bot => exact absurd h notMem_interval_bot
-  | coe J => exact ⟨J, rfl, mem_interval_coe.1 h⟩
-
-/-- A point of a finite sum of interval products is a sum of products of points. -/
-theorem exists_eq_sum_mul_of_mem [DecidableEq ι] {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
-    {y : ℝ} (h : y ∈ ∑ k ∈ s, mul (F k) (G k)) :
-    ∃ f g : ι → ℝ, (∀ k, f k ∈ F k ∧ g k ∈ G k) ∧ y = ∑ k ∈ s, f k * g k := by
-  obtain ⟨p, hp, rfl⟩ := exists_eq_sum_of_mem_sum h
-  have : ∀ k, ∃ f ∈ F k, ∃ g ∈ G k, k ∈ s → f * g = p k := fun k ↦ by
-    by_cases hk : k ∈ s
-    · have := hp k hk
-      rw [← SetLike.mem_coe, coe_mul] at this
-      obtain ⟨f, hf, g, hg, hfg⟩ := this
-      exact ⟨f, hf, g, hg, fun _ ↦ hfg⟩
-    · exact ⟨_, fst_mem _, _, fst_mem _, fun h ↦ absurd h hk⟩
-  choose f hf g hg hfg using this
-  exact ⟨f, g, fun k ↦ ⟨hf k, hg k⟩, Finset.sum_congr rfl fun k hk ↦ (hfg k hk).symm⟩
-
-/-- **Subtraction is exact**: a point of `X - Y` is a difference of points of `X` and `Y`. -/
-theorem exists_eq_sub_of_mem_sub {X Y : NonemptyInterval ℝ} {y : ℝ} (h : y ∈ X - Y) :
-    ∃ x ∈ X, ∃ z ∈ Y, y = x - z := by
-  rw [NonemptyInterval.mem_def, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub] at h
-  refine ⟨y + max Y.fst (X.fst - y), ⟨?_, ?_⟩, max Y.fst (X.fst - y), ⟨le_max_left _ _, ?_⟩,
-    by ring⟩
-  · linarith [le_max_right Y.fst (X.fst - y)]
-  · rcases max_cases Y.fst (X.fst - y) with ⟨h1, -⟩ | ⟨h1, -⟩ <;> rw [h1] <;>
-      linarith [X.fst_le_snd]
-  · exact max_le Y.fst_le_snd (by linarith)
-
-variable [Fintype ι] [DecidableEq ι] {A A' A'' : Matrix ι ι (NonemptyInterval ℝ)}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A A' A'' : Matrix ι ι (NonemptyInterval ℝ)}
   {b b' : ι → NonemptyInterval ℝ} {X X' Y Y' Z Z' : ι → NonemptyInterval ℝ} {l : List ι}
 
 /-- The right-hand side `bᵢ - ∑_{k ≠ i} Aᵢₖ Xₖ` of the `i`-th equation solved for `xᵢ`. -/
@@ -760,14 +650,6 @@ theorem gaussSeidelOp_mono (hA : ∀ i k, A' i k ≤ A i k) (hb : b' ≤ b) (hX 
     exact ⟨Y, by rw [gaussSeidelOp_cons, gaussSeidelRow_eq_some_iff.2 ⟨Z, hZ, rfl⟩,
       Option.bind_some, hY], hYY⟩
 
-/-- If an interval `I` contains a nonempty interval `V`, it is a nonempty interval. -/
-theorem exists_eq_coe_of_coe_le {I : _root_.Interval ℝ} {V : NonemptyInterval ℝ}
-    (h : (V : _root_.Interval ℝ) ≤ I) : ∃ V' : NonemptyInterval ℝ, I = V' ∧ V ≤ V' := by
-  obtain ⟨V', hV', -⟩ := exists_eq_coe_of_mem ((Interval.coe_subset_coe.2 h)
-    (by rw [SetLike.mem_coe, mem_interval_coe]; exact fst_mem V))
-  rw [hV'] at h
-  exact ⟨V', hV', WithBot.coe_le_coe.1 h⟩
-
 omit [Fintype ι] in
 /-- Updating two ordered boxes at the same row with ordered sides keeps them ordered. -/
 theorem update_le_update {i : ι} {v v' : NonemptyInterval ℝ} (h : Z ≤ Z') (hv : v ≤ v') :
@@ -893,15 +775,6 @@ theorem rowRhs_one (b X : ι → NonemptyInterval ℝ) (i : ι) : rowRhs 1 b X i
   rw [rowRhs, this]
   exact NonemptyInterval.ext (Prod.ext (sub_zero _) (sub_zero _))
 
-omit [Fintype ι] in
-/-- The real identity matrix lies in the interval identity matrix. -/
-theorem one_mem_matrixBox_one :
-    (1 : Matrix ι ι ℝ) ∈ matrixBox (1 : Matrix ι ι (NonemptyInterval ℝ)) :=
-  fun j k ↦ by
-    rcases eq_or_ne j k with rfl | hjk
-    · rw [Matrix.one_apply_eq, Matrix.one_apply_eq]; exact ⟨le_rfl, le_rfl⟩
-    · rw [Matrix.one_apply_ne hjk, Matrix.one_apply_ne hjk]; exact ⟨le_rfl, le_rfl⟩
-
 /-- For the identity matrix, the sweep replaces each side `Xᵢ` of a row `i ∈ l` by a subset of
 `bᵢ ∩ Xᵢ`. -/
 theorem gaussSeidelOp_one_le (h : gaussSeidelOp 1 b l X = some Y) {i : ι} (hi : i ∈ l) :
@@ -1007,12 +880,6 @@ theorem gaussSeidelIter_le_splittingIter {M A₀ E : Matrix ι ι (NonemptyInter
     obtain ⟨w', hw', hww'⟩ := gaussSeidelOp_le_splitting hM hw
     exact ⟨w', by rw [splittingIter, hz, Option.bind_some, hw'], hyw.trans hww'⟩
 
-/-- Every interval `X` lies in `P + (X - P)`. -/
-theorem le_add_sub (X P : NonemptyInterval ℝ) : X ≤ P + (X - P) :=
-  le_of_forall_mem fun x hx ↦ by
-    have := add_mem_add (fst_mem P) (NonemptyInterval.sub_mem_sub _ _ hx (fst_mem P))
-    rwa [add_sub_cancel] at this
-
 /-- **Gauss–Seidel iteration is at least as good as Krawczyk's iteration**
 ([Neumaier, Theorem 4.3.5][Neumaier1990], the case `A₀ = I`, `E = C A - I`): every nonempty iterate
 of the preconditioned Gauss–Seidel iteration (24) through all rows lies in the corresponding
@@ -1036,51 +903,6 @@ theorem gaussSeidelIter_le_krawczykIter (C : Matrix ι ι ℝ) (A : Matrix ι ι
       (gaussSeidelOp_le hw' i))
 
 /-! ### H-matrices and Gauss–Seidel iteration -/
-
-/-- A point `z` lies in `X (-|r|, |r|)` iff `|z| ≤ |X| |r|`. -/
-theorem mem_mul_symmInterval_iff {X : NonemptyInterval ℝ} {r z : ℝ} :
-    z ∈ mul X (symmInterval r) ↔ |z| ≤ mag X * |r| := by
-  constructor
-  · intro h
-    rw [← SetLike.mem_coe, coe_mul] at h
-    obtain ⟨p, hp, q, hq, rfl⟩ := h
-    rw [abs_mul]
-    exact mul_le_mul (abs_le_mag hp) (mem_symmInterval.1 hq) (abs_nonneg _) (mag_nonneg _)
-  · intro h
-    obtain ⟨p, hp, hpm⟩ := exists_mem_abs_eq_mag X
-    rcases eq_or_ne p 0 with hp0 | hp0
-    · rw [← hpm, hp0, abs_zero, zero_mul, abs_nonpos_iff] at h
-      rw [h, ← zero_mul (0 : ℝ)]
-      exact mul_mem_mul (hp0 ▸ hp) (mem_symmInterval.2 (by simp))
-    · have hq : z / p ∈ symmInterval r := mem_symmInterval.2 (by
-        rw [abs_div, div_le_iff₀ (abs_pos.2 hp0), hpm, mul_comm]; exact h)
-      have := mul_mem_mul hp hq
-      rwa [mul_div_cancel₀ _ hp0] at this
-
-/-- `X (-|r|, |r|) = (-|X| |r|, |X| |r|)`. -/
-theorem mul_symmInterval (X : NonemptyInterval ℝ) (r : ℝ) :
-    mul X (symmInterval r) = symmInterval (mag X * |r|) :=
-  SetLike.ext fun z ↦ by
-    rw [mem_mul_symmInterval_iff, mem_symmInterval,
-      abs_of_nonneg (mul_nonneg (mag_nonneg X) (abs_nonneg r))]
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- A sum of symmetric intervals is symmetric. -/
-theorem sum_symmInterval (s : Finset ι) (r : ι → ℝ) :
-    ∑ k ∈ s, symmInterval (r k) = symmInterval (∑ k ∈ s, |r k|) := by
-  refine NonemptyInterval.ext (Prod.ext ?_ ?_)
-  · rw [fst_sum]
-    simp only [symmInterval, abs_of_nonneg (Finset.sum_nonneg fun k _ ↦ abs_nonneg (r k)),
-      Finset.sum_neg_distrib]
-  · rw [snd_sum]
-    simp only [symmInterval, abs_of_nonneg (Finset.sum_nonneg fun k _ ↦ abs_nonneg (r k))]
-
-/-- `X - (-|r|, |r|)` for `X` symmetric. -/
-theorem symmInterval_sub_symmInterval (r s : ℝ) :
-    symmInterval r - symmInterval s = symmInterval (|r| + |s|) := by
-  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
-    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
-      abs_of_nonneg (add_nonneg (abs_nonneg r) (abs_nonneg s))] <;> ring
 
 /-- **Large boxes need not be improved** ([Neumaier, Proposition 4.3.7][Neumaier1990]): if `A` is
 not an H-matrix, there is `u ≥ 0`, `u ≠ 0`, such that for every `t` the box `t u [-1, 1]` is
@@ -1149,10 +971,6 @@ theorem gaussSeidelHull_eq_of_gaussSeidelOp_eq_self (h : gaussSeidelOp A b l X =
       rw [hV, this]
     · exact ih hrest hi
 
-/-- The mignitude of an interval containing `0` is `0`. -/
-theorem mig_eq_zero_of_zero_mem {X : NonemptyInterval ℝ} (h : (0 : ℝ) ∈ X) : mig X = 0 :=
-  le_antisymm ((mig_le_abs h).trans_eq abs_zero) (mig_nonneg X)
-
 /-- **Fixed boxes of the Gauss–Seidel operator** ([Neumaier, Proposition 4.3.11][Neumaier1990],
 (33) there): if a sweep through all rows fixes `X`, then `⟨A⟩ |X| ≤ |b|`. -/
 theorem comparison_mulVec_mag_le (hl : ∀ i, i ∈ l) (h : gaussSeidelOp A b l X = some X) :
@@ -1173,19 +991,12 @@ theorem comparison_mulVec_mag_le (hl : ∀ i, i ∈ l) (h : gaussSeidelOp A b l 
         (Finset.sum_le_sum fun k _ ↦ mag_mul_le _ _)))
     linarith
 
-/-- For an M-matrix `P`, `P x ≤ y` implies `x ≤ P⁻¹ y`. -/
-theorem le_inv_mulVec_of_isMMatrix {P : Matrix ι ι ℝ} (hP : ConvexAnalysis.IsMMatrix P)
-    {x y : ι → ℝ} (h : P *ᵥ x ≤ y) : x ≤ P⁻¹ *ᵥ y := by
-  have := mulVec_le_mulVec_of_nonneg hP.inv_nonneg h
-  rwa [mulVec_mulVec, Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 hP.isUnit),
-    one_mulVec] at this
-
 /-- **Fixed boxes for H-matrices** ([Neumaier, Corollary 4.3.12][Neumaier1990]): for an H-matrix
 `A`, a box fixed by a sweep through all rows satisfies `|X| ≤ ⟨A⟩⁻¹ |b|`. -/
 theorem IsHMatrix.mag_le_of_gaussSeidelOp_eq_self (hA : IsHMatrix A) (hl : ∀ i, i ∈ l)
     (h : gaussSeidelOp A b l X = some X) :
     (fun i ↦ mag (X i)) ≤ (comparison A)⁻¹ *ᵥ fun i ↦ mag (b i) :=
-  le_inv_mulVec_of_isMMatrix hA.isMMatrix_comparison (comparison_mulVec_mag_le hl h)
+  hA.isMMatrix_comparison.le_inv_mulVec (comparison_mulVec_mag_le hl h)
 
 end Vector
 
@@ -1240,11 +1051,6 @@ theorem excess_mono_left (h : X ≤ X') : excess X Z ≤ excess X' Z := by
 theorem excess_anti_right (h : Z' ≤ Z) : excess X Z ≤ excess X Z' := by
   have := NonemptyInterval.le_def.1 h
   exact max_le_max le_rfl (max_le_max (by linarith) (by linarith))
-
-/-- A thin interval lies in `X` iff its point does. -/
-theorem pure_le_iff_mem : NonemptyInterval.pure x ≤ X ↔ x ∈ X := by
-  rw [NonemptyInterval.le_def, NonemptyInterval.mem_def]
-  rfl
 
 end Excess
 
@@ -1386,34 +1192,6 @@ theorem IsHMatrix.exists_jacobiOp_eq_self_of_le (hA : IsHMatrix A) (hX : jacobiO
     exact excess_eq_zero_iff.1 (le_antisymm (ge_of_tendsto' ht hbound) (excess_nonneg _ _))
   exact ⟨L, le_antisymm hJL hLJ, hL 0⟩
 
-/-- `mag (-|r|, |r|) = |r|`. -/
-theorem mag_symmInterval (r : ℝ) : mag (symmInterval r) = |r| := by
-  simp [mag, symmInterval]
-
-/-- `(-|s|, |s|) / a = (-|s| / ⟨a⟩, |s| / ⟨a⟩)` for `0 ∉ a`. -/
-theorem div_symmInterval {a : NonemptyInterval ℝ} (h0 : (0 : ℝ) ∉ a) (s : ℝ) :
-    div (symmInterval s) a = symmInterval (|s| / mig a) := by
-  have hm := mig_pos h0
-  refine SetLike.ext fun z ↦ ?_
-  rw [mem_symmInterval, abs_of_nonneg (div_nonneg (abs_nonneg s) hm.le)]
-  constructor
-  · intro hz
-    obtain ⟨σ, hσ, α, hα, rfl⟩ := exists_eq_div_of_mem h0 hz
-    rw [abs_div]
-    exact div_le_div₀ (abs_nonneg s) (mem_symmInterval.1 hσ) hm (mig_le_abs hα)
-  · intro hz
-    obtain ⟨α, hα, hαm⟩ := exists_mem_abs_eq_mig a
-    have hα0 : α ≠ 0 := fun h ↦ h0 (h ▸ hα)
-    have hσ : z * α ∈ symmInterval s := mem_symmInterval.2 (by
-      rw [abs_mul, hαm]; exact (le_div_iff₀ hm).1 hz)
-    have := div_mem_div h0 hσ hα
-    rwa [mul_div_cancel_right₀ _ hα0] at this
-
-/-- An interval all of whose points equal `c` lies in the thin interval `[c, c]`. -/
-theorem le_pure_of_forall {X : NonemptyInterval ℝ} {c : ℝ} (h : ∀ y ∈ X, y = c) :
-    X ≤ NonemptyInterval.pure c :=
-  NonemptyInterval.le_def.2 ⟨(h _ (fst_mem X)).ge, (h _ (snd_mem X)).le⟩
-
 /-- Solving the `i`-th equation of `M x = c` for `xᵢ`. -/
 theorem div_sub_sum_eq_of_mulVec_eq {M : Matrix ι ι ℝ} {x c : ι → ℝ} (h : M *ᵥ x = c) {i : ι}
     (hi : M i i ≠ 0) : (c i - ∑ k ∈ Finset.univ.erase i, M i k * x k) / M i i = x i := by
@@ -1447,9 +1225,10 @@ theorem IsHMatrix.exists_jacobiOp_eq_self (hA : IsHMatrix A) (b : ι → Nonempt
   rw [mulVec_mulVec, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hM.isUnit),
     one_mulVec]
 
-/-- **Neumaier's fixed point inverse** `Aᶠ b` of an H-matrix `A` ([Neumaier, Theorem 4.4.4][
-Neumaier1990]): the unique solution `z` of `zᵢ = (bᵢ - ∑_{k ≠ i} Aᵢₖ zₖ) / Aᵢᵢ` for all `i`, that
-is, the unique fixed point of `ConvexAnalysis.IntervalArith.jacobiOp`
+/-- **Neumaier's fixed point inverse** `Aᶠ b` of an H-matrix `A`
+([Neumaier, Theorem 4.4.4][Neumaier1990]): the unique solution `z` of
+`zᵢ = (bᵢ - ∑_{k ≠ i} Aᵢₖ zₖ) / Aᵢᵢ` for all `i`, that is, the unique fixed point of
+`ConvexAnalysis.IntervalArith.jacobiOp`
 (`ConvexAnalysis.IntervalArith.IsHMatrix.eq_fixedPointInv_iff`). -/
 noncomputable def fixedPointInv (A : Matrix ι ι (NonemptyInterval ℝ)) (b : ι → NonemptyInterval ℝ)
     (h : IsHMatrix A) : ι → NonemptyInterval ℝ :=
@@ -1615,52 +1394,6 @@ theorem IsHMatrix.gaussSeidelOp_fixedPointInv (h : IsHMatrix A) :
   obtain ⟨Y, hY, hzY⟩ := h.exists_gaussSeidelOp_eq_some_of_fixedPointInv_le (l := l) le_rfl
   rw [hY, le_antisymm (gaussSeidelOp_le hY) hzY]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- For `X ≤ 0`, the upper endpoint of `X Z` is `β inf Z` for some `β ∈ X`. -/
-theorem exists_snd_mul_eq_of_snd_nonpos {X' Z' : NonemptyInterval ℝ} (hX : X'.snd ≤ 0) :
-    ∃ β ∈ X', (mul X' Z').snd = β * Z'.fst := by
-  have hs := snd_mem (mul X' Z')
-  rw [← SetLike.mem_coe, coe_mul] at hs
-  obtain ⟨β, hβ, ζ, hζ, he⟩ := hs
-  refine ⟨β, hβ, le_antisymm ?_ (NonemptyInterval.mem_def.1 (mul_mem_mul hβ (fst_mem Z'))).2⟩
-  rw [← he]
-  exact mul_le_mul_of_nonpos_left (NonemptyInterval.mem_def.1 hζ).1
-    ((NonemptyInterval.mem_def.1 hβ).2.trans hX)
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- For `X ≤ 0`, the lower endpoint of `X Z` is `β sup Z` for some `β ∈ X`. -/
-theorem exists_fst_mul_eq_of_snd_nonpos {X' Z' : NonemptyInterval ℝ} (hX : X'.snd ≤ 0) :
-    ∃ β ∈ X', (mul X' Z').fst = β * Z'.snd := by
-  have hs := fst_mem (mul X' Z')
-  rw [← SetLike.mem_coe, coe_mul] at hs
-  obtain ⟨β, hβ, ζ, hζ, he⟩ := hs
-  refine ⟨β, hβ, le_antisymm (NonemptyInterval.mem_def.1 (mul_mem_mul hβ (snd_mem Z'))).1 ?_⟩
-  rw [← he]
-  exact mul_le_mul_of_nonpos_left (NonemptyInterval.mem_def.1 hζ).2
-    ((NonemptyInterval.mem_def.1 hβ).2.trans hX)
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- For `a > 0`, the lower endpoint of `R / a` is `inf R / α` for some `α ∈ a`. -/
-theorem exists_fst_div_eq_of_pos {R a : NonemptyInterval ℝ} (ha : 0 < a.fst) :
-    ∃ α ∈ a, (div R a).fst = R.fst / α := by
-  have h0 : (0 : ℝ) ∉ a := fun h ↦ (NonemptyInterval.mem_def.1 h).1.not_gt ha
-  obtain ⟨γ, hγ, α, hα, he⟩ := exists_eq_div_of_mem h0 (fst_mem (div R a))
-  have hαpos : 0 < α := ha.trans_le (NonemptyInterval.mem_def.1 hα).1
-  refine ⟨α, hα, le_antisymm (NonemptyInterval.mem_def.1 (div_mem_div h0 (fst_mem R) hα)).1 ?_⟩
-  rw [he]
-  exact (div_le_div_iff_of_pos_right hαpos).2 (NonemptyInterval.mem_def.1 hγ).1
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- For `a > 0`, the upper endpoint of `R / a` is `sup R / α` for some `α ∈ a`. -/
-theorem exists_snd_div_eq_of_pos {R a : NonemptyInterval ℝ} (ha : 0 < a.fst) :
-    ∃ α ∈ a, (div R a).snd = R.snd / α := by
-  have h0 : (0 : ℝ) ∉ a := fun h ↦ (NonemptyInterval.mem_def.1 h).1.not_gt ha
-  obtain ⟨γ, hγ, α, hα, he⟩ := exists_eq_div_of_mem h0 (snd_mem (div R a))
-  have hαpos : 0 < α := ha.trans_le (NonemptyInterval.mem_def.1 hα).1
-  refine ⟨α, hα, le_antisymm ?_ (NonemptyInterval.mem_def.1 (div_mem_div h0 (snd_mem R) hα)).2⟩
-  rw [he]
-  exact (div_le_div_iff_of_pos_right hαpos).2 (NonemptyInterval.mem_def.1 hγ).2
-
 /-- A point matrix with diagonal `α` and off-diagonal entries `β` solves row `i` if the
 `i`-th coordinate is `(c - ∑_{k ≠ i} βₖ yₖ) / αᵢ`. -/
 theorem mulVec_of_ite_apply {α : ι → ℝ} {β : ι → ι → ℝ} {y : ι → ℝ} {c : ℝ} {i : ι}
@@ -1733,8 +1466,8 @@ theorem IsMMatrix.snd_fixedPointInv_mem_solutionSet (h : IsMMatrix A) :
     rw [mulVec_of_ite_apply hα0 (e1.trans (by rw [e2]))]
     exact snd_mem _
 
-/-- **The Barth–Nuding theorem for the fixed point inverse** ([Neumaier, Theorem 4.4.8][
-Neumaier1990]): for an M-matrix, `Aᶠ b = Aᴴ b` for every `b`. -/
+/-- **The Barth–Nuding theorem for the fixed point inverse**
+([Neumaier, Theorem 4.4.8][Neumaier1990]): for an M-matrix, `Aᶠ b = Aᴴ b` for every `b`. -/
 theorem IsMMatrix.fixedPointInv_eq_hull (h : IsMMatrix A) :
     fixedPointInv A b h.isHMatrix = hull A b h.isRegular := by
   refine le_antisymm (fun i ↦ NonemptyInterval.le_def.2 ⟨?_, ?_⟩) h.isHMatrix.hull_le_fixedPointInv
@@ -1744,44 +1477,6 @@ theorem IsMMatrix.fixedPointInv_eq_hull (h : IsMMatrix A) :
       h.snd_fixedPointInv_mem_solutionSet)) i)).2
 
 /-! #### Preconditioning -/
-
-/-- A point of `(C A)ᵢₖ` for a thin `C` is `∑ⱼ Cᵢⱼ Ãⱼₖ` with `Ãⱼₖ ∈ Aⱼₖ`. -/
-theorem exists_eq_sum_of_mem_matMul_map_pure {C : Matrix ι ι ℝ} {i k : ι} {β : ℝ}
-    (h : β ∈ matMul (C.map .pure) A i k) :
-    ∃ g : ι → ℝ, (∀ j, g j ∈ A j k) ∧ β = ∑ j, C i j * g j := by
-  simp only [matMul, Matrix.of_apply, Matrix.map_apply] at h
-  obtain ⟨f, g, hfg, rfl⟩ := exists_eq_sum_mul_of_mem h
-  refine ⟨g, fun j ↦ (hfg j).2, Finset.sum_congr rfl fun j _ ↦ ?_⟩
-  rw [show f j = C i j by simpa using (hfg j).1]
-
-/-- A point of `(C b)ᵢ` for a thin `C` is `∑ⱼ Cᵢⱼ b̃ⱼ` with `b̃ⱼ ∈ bⱼ`. -/
-theorem exists_eq_sum_of_mem_mulVec_map_pure {C : Matrix ι ι ℝ} {i : ι} {α : ℝ}
-    (h : α ∈ mulVec (C.map .pure) b i) :
-    ∃ t : ι → ℝ, (∀ j, t j ∈ b j) ∧ α = ∑ j, C i j * t j := by
-  simp only [mulVec, Matrix.map_apply] at h
-  obtain ⟨f, g, hfg, rfl⟩ := exists_eq_sum_mul_of_mem h
-  refine ⟨g, fun j ↦ (hfg j).2, Finset.sum_congr rfl fun j _ ↦ ?_⟩
-  rw [show f j = C i j by simpa using (hfg j).1]
-
-/-- If `C A` is an H-matrix, then `A` is regular. -/
-theorem isRegular_of_isHMatrix_matMul {C : Matrix ι ι ℝ} (h : IsHMatrix (matMul (C.map .pure) A)) :
-    IntervalArith.IsRegular A :=
-  isRegular_iff_forall_isUnit.2 fun Ã hÃ ↦ by
-    have := h.isRegular.isUnit (mul_mem_matrixBox_matMul (mem_matrixBox_map_pure C) hÃ)
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_mul] at this
-    exact (Matrix.isUnit_iff_isUnit_det _).2 (isUnit_of_mul_isUnit_right this)
-
-/-- `rad Z ≤ |Z - m|` for every `m`. -/
-theorem rad_le_mag_sub_pure (Z' : NonemptyInterval ℝ) (m : ℝ) :
-    rad Z' ≤ mag (Z' - .pure m) := by
-  have h1 : Z'.snd - m ≤ mag (Z' - .pure m) :=
-    (le_abs_self _).trans (abs_le_mag (NonemptyInterval.sub_mem_sub _ _ (snd_mem Z')
-      (NonemptyInterval.mem_pure_self m)))
-  have h2 : m - Z'.fst ≤ mag (Z' - .pure m) :=
-    (neg_le_abs _).trans' (by linarith) |>.trans (abs_le_mag (NonemptyInterval.sub_mem_sub _ _
-      (fst_mem Z') (NonemptyInterval.mem_pure_self m)))
-  unfold rad
-  linarith
 
 /-- **The key estimate (23) in the proof of [Neumaier, Theorem 4.4.9][Neumaier1990]**: if `z` is a
 fixed point of the Jacobi operator of `(C A, C b)` and `Σ(A, b) ⊆ x`, then with
@@ -1855,20 +1550,21 @@ theorem mig_mul_mag_sub_mid_le {C : Matrix ι ι ℝ} (hA : IntervalArith.IsRegu
   exact div_le_div₀ hs hS hmpos (mig_le_abs hβ₀)
 
 /-- **Preconditioned fixed point inverse** ([Neumaier, Theorem 4.4.9][Neumaier1990], (21) there):
-if `C A` is an H-matrix, then `x = Aᴴ b ⊆ (C A)ᶠ (C b)`, and `(C A)ᶠ (C b) ⊆ x̌ + w [-1, 1]` with
-`w = ⟨C A⟩⁻¹ |C A| rad x`; Neumaier writes the right-hand side as `x̌ + ⟨CA⟩⁻¹ |CA| (x - x̌)`. -/
+if `C A` is an H-matrix, then `x = Aᴴ b ⊆ z = (C A)ᶠ (C b)`, and `|zᵢ - x̌ᵢ| ≤ wᵢ` for all `i` with
+`w = ⟨C A⟩⁻¹ |C A| rad x`; this magnitude form is equivalent to `z ⊆ x̌ + w [-1, 1]`, which
+Neumaier writes as `x̌ + ⟨CA⟩⁻¹ |CA| (x - x̌)`. -/
 theorem hull_le_fixedPointInv_matMul {C : Matrix ι ι ℝ}
     (h : IsHMatrix (matMul (C.map .pure) A)) :
-    hull A b (isRegular_of_isHMatrix_matMul h) ≤
+    hull A b h.isRegular.of_matMul_map_pure ≤
         fixedPointInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) h ∧
       (fun i ↦ mag (fixedPointInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) h i -
-        .pure (mid (hull A b (isRegular_of_isHMatrix_matMul h) i)))) ≤
+        .pure (mid (hull A b h.isRegular.of_matMul_map_pure i)))) ≤
         (comparison (matMul (C.map .pure) A))⁻¹ *ᵥ ((matMul (C.map .pure) A).map mag *ᵥ
-          fun k ↦ rad (hull A b (isRegular_of_isHMatrix_matMul h) k)) := by
-  have hA := isRegular_of_isHMatrix_matMul h
+          fun k ↦ rad (hull A b h.isRegular.of_matMul_map_pure k)) := by
+  have hA := h.isRegular.of_matMul_map_pure
   refine ⟨(hull_le_iff _).2 ((solutionSet_subset_solutionSet_matMul C).trans
     h.solutionSet_subset_box_fixedPointInv), ?_⟩
-  refine le_inv_mulVec_of_isMMatrix h.isMMatrix_comparison fun i ↦ ?_
+  refine h.isMMatrix_comparison.le_inv_mulVec fun i ↦ ?_
   have := mig_mul_mag_sub_mid_le (b := b) hA (solutionSet_subset_box_hull hA)
     (jacobiOp_fixedPointInv h _) (h.zero_notMem i)
   rw [comparison_mulVec_apply, Matrix.mulVec, dotProduct,
@@ -1887,12 +1583,12 @@ theorem rad_fixedPointInv_matMul_le {C : Matrix ι ι ℝ}
     (h : IsHMatrix (matMul (C.map .pure) A)) {β r : ℝ} (hβ : β < 1)
     (hdd : ∀ i, ∑ k ∈ Finset.univ.erase i, mag (matMul (C.map .pure) A i k) /
       mig (matMul (C.map .pure) A i i) ≤ β)
-    (hr : ∀ k, rad (hull A b (isRegular_of_isHMatrix_matMul h) k) ≤ r) (i : ι) :
-    rad (hull A b (isRegular_of_isHMatrix_matMul h) i) ≤
+    (hr : ∀ k, rad (hull A b h.isRegular.of_matMul_map_pure k) ≤ r) (i : ι) :
+    rad (hull A b h.isRegular.of_matMul_map_pure i) ≤
         rad (fixedPointInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) h i) ∧
       rad (fixedPointInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) h i) ≤
         (1 + β) / (1 - β) * r := by
-  have hA := isRegular_of_isHMatrix_matMul h
+  have hA := h.isRegular.of_matMul_map_pure
   set B := matMul (C.map .pure) A
   set z := fixedPointInv B (mulVec (C.map .pure) b) h
   set x := hull A b hA
@@ -1931,89 +1627,7 @@ end FixedPointInverse
 
 section GaussInverse
 
-/-! #### Symmetric intervals -/
-
-/-- `|mag X| = mag X`. -/
-theorem abs_mag (X : NonemptyInterval ℝ) : |mag X| = mag X := abs_of_nonneg (mag_nonneg X)
-
-/-- The midpoint of a symmetric interval is `0`. -/
-theorem mid_symmInterval (r : ℝ) : mid (symmInterval r) = 0 := by
-  simp [mid, symmInterval]
-
-/-- An interval with midpoint `0` is `|X| [-1, 1]`. -/
-theorem eq_symmInterval_of_mid_eq_zero {X : NonemptyInterval ℝ} (h : mid X = 0) :
-    X = symmInterval (mag X) := by
-  have h1 : X.fst = -X.snd := by unfold mid at h; linarith
-  have h2 : 0 ≤ X.snd := by have := X.fst_le_snd; linarith
-  have hm : mag X = X.snd := by simp [mag, h1, abs_of_nonneg h2]
-  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
-    simp [symmInterval, hm, abs_of_nonneg h2, h1]
-
-/-- Interval multiplication is commutative. -/
-theorem mul_swap (X Y : NonemptyInterval ℝ) : mul X Y = mul Y X :=
-  SetLike.coe_injective <| by
-    rw [coe_mul, coe_mul, Set.image2_swap]
-    simp only [mul_comm]
-
-/-- `(-|r|, |r|) Z = (-|r| |Z|, |r| |Z|)`. -/
-theorem symmInterval_mul (r : ℝ) (Z : NonemptyInterval ℝ) :
-    mul (symmInterval r) Z = symmInterval (|r| * mag Z) := by
-  rw [mul_swap, mul_symmInterval, mul_comm]
-
-/-- `|Y - r [-1, 1]| = |Y| + |r|`. -/
-theorem mag_sub_symmInterval (Y : NonemptyInterval ℝ) (s : ℝ) :
-    mag (Y - symmInterval s) = mag Y + |s| := by
-  refine le_antisymm ((mag_sub_le _ _).trans_eq (by rw [mag_symmInterval])) ?_
-  obtain ⟨y, hy, hym⟩ := exists_mem_abs_eq_mag Y
-  rcases le_total 0 y with h | h
-  · have hσ : -|s| ∈ symmInterval s := mem_symmInterval.2 (by rw [abs_neg, abs_abs])
-    have := abs_le_mag (NonemptyInterval.sub_mem_sub _ _ hy hσ)
-    rw [sub_neg_eq_add, abs_of_nonneg (add_nonneg h (abs_nonneg s))] at this
-    rw [← hym, abs_of_nonneg h]
-    exact this
-  · have hσ : |s| ∈ symmInterval s := mem_symmInterval.2 (by rw [abs_abs])
-    have := abs_le_mag (NonemptyInterval.sub_mem_sub _ _ hy hσ)
-    rw [abs_of_nonpos (by linarith [abs_nonneg s] : y - |s| ≤ 0)] at this
-    rw [← hym, abs_of_nonpos h]
-    linarith
-
-/-- `|Y / a| = |Y| / ⟨a⟩` for `0 ∉ a`. -/
-theorem mag_div_eq {Y a : NonemptyInterval ℝ} (h0 : (0 : ℝ) ∉ a) :
-    mag (div Y a) = mag Y / mig a := by
-  refine le_antisymm (mag_div_le h0) ?_
-  obtain ⟨y, hy, hym⟩ := exists_mem_abs_eq_mag Y
-  obtain ⟨α, hα, hαm⟩ := exists_mem_abs_eq_mig a
-  have := abs_le_mag (div_mem_div h0 hy hα)
-  rwa [abs_div, hym, hαm] at this
-
-/-- Symmetric intervals are ordered by their radii. -/
-theorem symmInterval_le_symmInterval {s t : ℝ} (h : |s| ≤ |t|) : symmInterval s ≤ symmInterval t :=
-  NonemptyInterval.le_def.2 ⟨neg_le_neg h, h⟩
-
-/-- `(Y - P [-1, 1]) - Q [-1, 1] = Y - (|P| + |Q|) [-1, 1]`. -/
-theorem sub_symmInterval_sub_symmInterval (Y : NonemptyInterval ℝ) (P Q : ℝ) :
-    Y - symmInterval P - symmInterval Q = Y - symmInterval (|P| + |Q|) := by
-  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
-    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
-      abs_of_nonneg (add_nonneg (abs_nonneg P) (abs_nonneg Q))] <;> ring
-
-/-- `Y - q [-1, 1] = Y + q [-1, 1]`. -/
-theorem sub_symmInterval_eq_add (Y : NonemptyInterval ℝ) (q : ℝ) :
-    Y - symmInterval q = Y + symmInterval q := by
-  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
-    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
-      NonemptyInterval.fst_add, NonemptyInterval.snd_add] <;> ring
-
-/-- A sum of products with symmetric first factors is symmetric. -/
-theorem sum_mul_eq_symmInterval {ι : Type*} {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
-    (hF : ∀ k ∈ s, F k = symmInterval (mag (F k))) :
-    ∑ k ∈ s, mul (F k) (G k) = symmInterval (∑ k ∈ s, mag (F k) * mag (G k)) := by
-  have : ∀ k ∈ s, mul (F k) (G k) = symmInterval (mag (F k) * mag (G k)) := fun k hk ↦ by
-    conv_lhs => rw [hF k hk]
-    rw [symmInterval_mul, abs_mag]
-  rw [Finset.sum_congr rfl this, sum_symmInterval]
-  congr 1
-  exact Finset.sum_congr rfl fun k _ ↦ abs_of_nonneg (mul_nonneg (mag_nonneg _) (mag_nonneg _))
+/-! #### Sums over `Fin (n + 1)` -/
 
 /-- Splitting off the first index from a sum over `k ≠ j + 1`. -/
 theorem sum_erase_succ_eq {n : ℕ} (f : Fin (n + 1) → ℝ) (j : Fin n) :
@@ -2045,7 +1659,9 @@ theorem schur_mid_eq_zero {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInter
 /-- For an H-matrix whose off-diagonal entries have midpoint `0`, the Gauss inverse `x = Aᴳ b`
 satisfies `x ⊆ J(x)` for the Jacobi operator; the core of [Neumaier, Theorem 4.5.11][Neumaier1990].
 The proof is an induction through the Schur complement with Lemma 4.5.10
-(`ConvexAnalysis.IntervalArith.le_div_sub_mul`), as Neumaier's. -/
+(`ConvexAnalysis.IntervalArith.le_div_sub_mul`). Neumaier's induction also goes through the Schur
+complement but uses the formulas of his Theorem 4.4.10 for `Aᶠ`; here the inclusion `x ⊆ J(x)` is
+shown directly, and `x ⊆ Aᶠ b` follows from the H-property. -/
 theorem IsHMatrix.gaussInv_le_jacobiOp :
     ∀ {n : ℕ} {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)},
     IsHMatrix A → (∀ i k, i ≠ k → mid (A i k) = 0) → ∀ b : Fin n → NonemptyInterval ℝ,
@@ -2165,15 +1781,16 @@ is diagonal**, then `rad Aᴴ b ≤ rad (C A)ᴳ (C b)` and the radii of `(C A)�
 condition the upper bound is false (`ConvexAnalysis.IntervalArith.not_forall_rad_gaussInv_le`);
 Neumaier's proof passes to the matrix `B` with `Bᵢₖ = [-1, 1] (CA)ᵢₖ` off the diagonal and
 applies Theorem 4.4.9 to it, which bounds `B`'s enclosure by the hull of `B`, not of `A`. The
-midpoint condition holds for `C = (mid A)⁻¹` (Neumaier's (24)) in exact arithmetic. -/
+midpoint condition holds for `C = (mid A)⁻¹`, Neumaier's case (24)
+(`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid`). -/
 theorem rad_gaussInv_le_of_mid_eq_zero {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)}
     {b : Fin n → NonemptyInterval ℝ} {C : Matrix (Fin n) (Fin n) ℝ}
     (h : IsHMatrix (matMul (C.map .pure) A))
     (hmid : ∀ i k, i ≠ k → mid (matMul (C.map .pure) A i k) = 0) {β r : ℝ} (hβ : β < 1)
     (hdd : ∀ i, ∑ k ∈ Finset.univ.erase i, mag (matMul (C.map .pure) A i k) /
       mig (matMul (C.map .pure) A i i) ≤ β)
-    (hr : ∀ k, rad (hull A b (isRegular_of_isHMatrix_matMul h) k) ≤ r) (i : Fin n) :
-    rad (hull A b (isRegular_of_isHMatrix_matMul h) i) ≤
+    (hr : ∀ k, rad (hull A b h.isRegular.of_matMul_map_pure k) ≤ r) (i : Fin n) :
+    rad (hull A b h.isRegular.of_matMul_map_pure i) ≤
         rad (gaussInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) i) ∧
       rad (gaussInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) i) ≤
         (1 + β) / (1 - β) * r := by
@@ -2181,6 +1798,74 @@ theorem rad_gaussInv_le_of_mid_eq_zero {A : Matrix (Fin n) (Fin n) (NonemptyInte
     (h.hasTriangularDecomp.solutionSet_subset _))) i), ?_⟩
   exact (rad_le_rad (h.gaussInv_le_fixedPointInv hmid _ i)).trans
     (rad_fixedPointInv_matMul_le h hβ hdd hr i).2
+
+/-- If `mid B = I` and the rows of `rad B` sum to at most `β < 1` (that is, `‖|B - I|‖_∞ ≤ β`),
+then `B` is strictly diagonally dominant with `∑_{k ≠ i} |Bᵢₖ| / ⟨Bᵢᵢ⟩ ≤ β` in every row; the
+step from (24) to (22) in the proof of [Neumaier, Theorem 4.5.12][Neumaier1990]. -/
+theorem sum_mag_div_mig_le_of_map_mid_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {B : Matrix ι ι (NonemptyInterval ℝ)} (hB : B.map mid = 1) {β : ℝ} (hβ : β < 1)
+    (h : ∀ i, ∑ k, rad (B i k) ≤ β) (i : ι) :
+    ∑ k ∈ Finset.univ.erase i, mag (B i k) / mig (B i i) ≤ β ∧
+      ∑ k ∈ Finset.univ.erase i, mag (B i k) < mig (B i i) := by
+  have hoff : ∀ k ∈ Finset.univ.erase i, mag (B i k) = rad (B i k) := fun k hk ↦ by
+    have e : mid (B i k) = 0 := by
+      simpa [Matrix.one_apply_ne (Finset.ne_of_mem_erase hk).symm] using
+        congrFun (congrFun hB i) k
+    rw [mag_eq_abs_mid_add_rad, e, abs_zero, zero_add]
+  have hmig : 1 - rad (B i i) ≤ mig (B i i) := by
+    have e : mid (B i i) = 1 := by simpa using congrFun (congrFun hB i) i
+    rw [mig_eq_max_abs_mid_sub_rad, e, abs_one]
+    exact le_max_right _ _
+  have hsplit := Finset.add_sum_erase Finset.univ (fun k ↦ rad (B i k)) (Finset.mem_univ i)
+  have ht := rad_nonneg (B i i)
+  have hS : ∑ k ∈ Finset.univ.erase i, mag (B i k) ≤ β - rad (B i i) := by
+    rw [Finset.sum_congr rfl hoff]
+    linarith [h i]
+  have hS0 : 0 ≤ ∑ k ∈ Finset.univ.erase i, mag (B i k) :=
+    Finset.sum_nonneg fun _ _ ↦ mag_nonneg _
+  have hβ0 : 0 ≤ β := by linarith
+  refine ⟨?_, by linarith⟩
+  rw [← Finset.sum_div, div_le_iff₀ (by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_left hmig hβ0, mul_nonneg (sub_nonneg.2 hβ.le) ht]
+
+/-- **Neumaier's condition (24)** `‖|Ǎ⁻¹| rad A‖_∞ ≤ β < 1` makes the preconditioned matrix
+`Ǎ⁻¹ A` strictly diagonally dominant ([Neumaier, Theorem 4.5.12][Neumaier1990]). -/
+theorem isStrictlyDiagDominant_matMul_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι (NonemptyInterval ℝ)} (hA : IsUnit (A.map mid)) {β : ℝ} (hβ : β < 1)
+    (h24 : ∀ i, ∑ k, ((A.map mid)⁻¹.map abs * A.map rad) i k ≤ β) :
+    IsStrictlyDiagDominant (matMul ((A.map mid)⁻¹.map .pure) A) := fun i ↦ by
+  have hrow : ∀ j, ∑ k, rad (matMul ((A.map mid)⁻¹.map .pure) A j k) ≤ β := fun j ↦
+    (Finset.sum_congr rfl fun k _ ↦ congrFun (congrFun (map_rad_matMul_inv A) j) k).trans_le
+      (h24 j)
+  exact (sum_mag_div_mig_le_of_map_mid_eq_one (map_mid_matMul_inv hA) hβ hrow i).2
+
+/-- **[Neumaier, Theorem 4.5.12][Neumaier1990], the case (24)**: for the midpoint inverse
+`C = Ǎ⁻¹` and `‖|Ǎ⁻¹| rad A‖_∞ ≤ β < 1`, `rad Aᴴ b ≤ rad (C A)ᴳ (C b)` and the radii of
+`(C A)ᴳ (C b)` are at most `(1 + β) / (1 - β)` times an upper bound `r` of the radii of `Aᴴ b`.
+The "in particular" clause of Theorem 4.5.12 is thus correct as printed: `mid (C A) = I`
+(`ConvexAnalysis.IntervalArith.map_mid_matMul_inv`), so the midpoint condition of
+`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero` holds, and (24) gives (22) with
+the same `β` (`ConvexAnalysis.IntervalArith.sum_mag_div_mig_le_of_map_mid_eq_one`). -/
+theorem rad_gaussInv_le_of_inv_mid {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)}
+    {b : Fin n → NonemptyInterval ℝ} (hA : IsUnit (A.map mid)) {β r : ℝ} (hβ : β < 1)
+    (h24 : ∀ i, ∑ k, ((A.map mid)⁻¹.map abs * A.map rad) i k ≤ β)
+    (hr : ∀ k, rad (hull A b
+      (isStrictlyDiagDominant_matMul_inv hA hβ h24).isHMatrix.isRegular.of_matMul_map_pure k) ≤ r)
+    (i : Fin n) :
+    rad (hull A b
+        (isStrictlyDiagDominant_matMul_inv hA hβ h24).isHMatrix.isRegular.of_matMul_map_pure i) ≤
+        rad (gaussInv (matMul ((A.map mid)⁻¹.map .pure) A)
+          (mulVec ((A.map mid)⁻¹.map .pure) b) i) ∧
+      rad (gaussInv (matMul ((A.map mid)⁻¹.map .pure) A) (mulVec ((A.map mid)⁻¹.map .pure) b) i) ≤
+        (1 + β) / (1 - β) * r := by
+  have hB := map_mid_matMul_inv hA
+  have hrow : ∀ j, ∑ k, rad (matMul ((A.map mid)⁻¹.map .pure) A j k) ≤ β := fun j ↦
+    (Finset.sum_congr rfl fun k _ ↦ congrFun (congrFun (map_rad_matMul_inv A) j) k).trans_le
+      (h24 j)
+  have hmid : ∀ i k, i ≠ k → mid (matMul ((A.map mid)⁻¹.map .pure) A i k) = 0 :=
+    fun i k hik ↦ by simpa [Matrix.one_apply_ne hik] using congrFun (congrFun hB i) k
+  exact rad_gaussInv_le_of_mid_eq_zero (isStrictlyDiagDominant_matMul_inv hA hβ h24).isHMatrix
+    hmid hβ (fun j ↦ (sum_mag_div_mig_le_of_map_mid_eq_one hB hβ hrow j).1) hr i
 
 /-! #### The counterexample -/
 
@@ -2221,11 +1906,15 @@ theorem counterexample_ratio (i : Fin 2) :
   fin_cases i <;>
     norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, counterexampleMatrix, mag, mig]
 
-/-- The counterexample matrix is an H-matrix. -/
-theorem isHMatrix_counterexample : IsHMatrix counterexampleMatrix := by
-  refine IsStrictlyDiagDominant.isHMatrix fun i ↦ ?_
+/-- The counterexample matrix is strictly diagonally dominant. -/
+theorem isStrictlyDiagDominant_counterexample : IsStrictlyDiagDominant counterexampleMatrix := by
+  intro i
   fin_cases i <;>
     norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, counterexampleMatrix, mag, mig]
+
+/-- The counterexample matrix is an H-matrix. -/
+theorem isHMatrix_counterexample : IsHMatrix counterexampleMatrix :=
+  isStrictlyDiagDominant_counterexample.isHMatrix
 
 /-- The solution set of the counterexample is the single point `(0, 1)`, so its hull is thin. -/
 theorem hull_counterexample_le :
@@ -2262,16 +1951,20 @@ theorem hull_counterexample_le :
 /-- **[Neumaier, Theorem 4.5.12][Neumaier1990] is false as stated.** Its bound (23),
 `‖rad (C A)ᴳ (C b)‖ ≤ (1 + β) / (1 - β) ‖rad Aᴴ b‖`, fails for `C = I`,
 `A = ([2, 3], 1; 1, 2)` (strictly diagonally dominant with `β = 1/2`) and `b = (1, 2)`: the
-solution set is the single point `(0, 1)`, but `(Aᴳ b)₀ = [-1/18, 1/20]`. Here the bound is
-stated with an upper bound `r` of the radii of `Aᴴ b`. The corrected statement, with the
-additional hypothesis that `mid (C A)` is diagonal, is
-`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero`. -/
+solution set is the single point `(0, 1)`, but
+`Aᴳ b = ([-1/18, 1/20], [9/10, 10/9])`. The negated statement carries all hypotheses of the
+theorem and of its corrected form: `C A` is an H-matrix and strictly diagonally dominant with
+ratio `0 ≤ β < 1`, and `C` is invertible. Here the bound is stated with an upper bound `r` of the
+radii of `Aᴴ b`. The corrected statement, with the additional hypothesis that `mid (C A)` is
+diagonal, is `ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero`; the case (24),
+`C = Ǎ⁻¹`, is `ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid`. -/
 theorem not_forall_rad_gaussInv_le :
     ¬ ∀ (A : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ)) (b : Fin 2 → NonemptyInterval ℝ)
-      (C : Matrix (Fin 2) (Fin 2) ℝ) (β r : ℝ) (hA : IntervalArith.IsRegular A), β < 1 →
+      (C : Matrix (Fin 2) (Fin 2) ℝ) (β r : ℝ) (h : IsHMatrix (matMul (C.map .pure) A)),
+      IsUnit C → IsStrictlyDiagDominant (matMul (C.map .pure) A) → 0 ≤ β → β < 1 →
       (∀ i, ∑ k ∈ Finset.univ.erase i, mag (matMul (C.map .pure) A i k) /
         mig (matMul (C.map .pure) A i i) ≤ β) →
-      (∀ k, rad (hull A b hA k) ≤ r) →
+      (∀ k, rad (hull A b h.isRegular.of_matMul_map_pure k) ≤ r) →
       ∀ i, rad (gaussInv (matMul (C.map .pure) A) (mulVec (C.map .pure) b) i) ≤
         (1 + β) / (1 - β) * r := by
   intro h
@@ -2279,10 +1972,72 @@ theorem not_forall_rad_gaussInv_le :
       isHMatrix_counterexample.isRegular k) ≤ 0 := fun k ↦ by
     have := rad_le_rad (hull_counterexample_le k)
     fin_cases k <;> exact this.trans_eq (rad_pure _)
-  have := h counterexampleMatrix counterexampleRhs 1 (1 / 2) 0 _ (by norm_num)
-    (by simpa only [one_map_pure_matMul] using counterexample_ratio) hr 0
+  have := h counterexampleMatrix counterexampleRhs 1 (1 / 2) 0
+    (by rw [one_map_pure_matMul]; exact isHMatrix_counterexample) isUnit_one
+    (by rw [one_map_pure_matMul]; exact isStrictlyDiagDominant_counterexample) (by norm_num)
+    (by norm_num) (by simpa only [one_map_pure_matMul] using counterexample_ratio) hr 0
   rw [one_map_pure_matMul, mulVec_one_map_pure, gaussInv_counterexample] at this
   norm_num [rad] at this
+
+/-! #### Corollary 4.4.7 as printed -/
+
+/-- **[Neumaier, Corollary 4.4.7 (i)][Neumaier1990] is false as printed**: "if `A` is an
+H-matrix, then `Cb + (I - CA) x ⊆ x` implies `Aᶠ b ⊆ x`" fails for `C = 0`, for which the
+hypothesis holds for every box: `A = 1`, `b = 1`, `x = [-1, 0]`. The expression `Cb + (I - CA) x`
+is written as `C b - (C A - I) x`, as in `ConvexAnalysis.IntervalArith.krawczykStep` (the two agree,
+since interval negation is exact). Presumably `CA` and `Cb` are meant in place of `A` and `b`. -/
+theorem not_forall_fixedPointInv_le_of_krawczyk :
+    ¬ ∀ (A : Matrix (Fin 1) (Fin 1) (NonemptyInterval ℝ)) (b x : Fin 1 → NonemptyInterval ℝ)
+      (C : Matrix (Fin 1) (Fin 1) ℝ) (h : IsHMatrix A),
+      (∀ i, mulVec (C.map .pure) b i - mulVec (matMul (C.map .pure) A - 1) x i ≤ x i) →
+      fixedPointInv A b h ≤ x := by
+  intro H
+  have hA : IsHMatrix ((1 : Matrix (Fin 1) (Fin 1) ℝ).map NonemptyInterval.pure) := by
+    rw [map_pure_one]
+    exact isHMatrix_one
+  have hK : ∀ i, mulVec ((0 : Matrix (Fin 1) (Fin 1) ℝ).map .pure) (fun _ ↦ .pure 1) i -
+      mulVec (matMul ((0 : Matrix (Fin 1) (Fin 1) ℝ).map .pure)
+        ((1 : Matrix (Fin 1) (Fin 1) ℝ).map .pure) - 1) (fun _ ↦ ⟨(-1, 0), by norm_num⟩) i ≤
+        (⟨(-1, 0), by norm_num⟩ : NonemptyInterval ℝ) := fun i ↦ by
+    fin_cases i
+    refine NonemptyInterval.le_def.2 ⟨?_, ?_⟩ <;>
+      simp [mulVec, matMul, mul, min_def, max_def] <;> norm_num
+  have hle := H _ _ _ 0 hA hK
+  have hsol : (fun _ ↦ (1 : ℝ)) ∈ solutionSet ((1 : Matrix (Fin 1) (Fin 1) ℝ).map .pure)
+      (fun _ ↦ .pure 1) :=
+    ⟨1, mem_matrixBox_map_pure 1, mem_box.2 fun i ↦ by
+      rw [one_mulVec]
+      exact NonemptyInterval.mem_pure_self 1⟩
+  have h1 := NonemptyInterval.mem_def.1
+    ((mem_box.1 (hA.solutionSet_subset_box_fixedPointInv hsol)) 0)
+  have h2 := NonemptyInterval.le_def.1 (hle 0)
+  norm_num at h1 h2
+  linarith [h1.2, h2.2]
+
+/-- **[Neumaier, Corollary 4.4.7 (ii)][Neumaier1990] is false as printed**: "if
+`Cb + (I - CA) x ⊆ int x`, then `A` is an H-matrix (and `Aᶠ b ⊆ int x`)" fails for the thin
+`A = (1, 2; 2, 1)`, which is not an H-matrix, with `C = A⁻¹ = (-1/3, 2/3; 2/3, -1/3)`, so that
+`C A = I`, `b = (1, 1)` and `x = [0, 1]²`: `C b - (C A - I) x = (1/3, 1/3)` lies in the interior
+of `x`. Presumably `CA` is meant in place of `A`. -/
+theorem not_forall_isHMatrix_of_krawczyk_lt :
+    ¬ ∀ (A : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ)) (b x : Fin 2 → NonemptyInterval ℝ)
+      (C : Matrix (Fin 2) (Fin 2) ℝ),
+      (∀ i, (x i).fst <
+          (mulVec (C.map .pure) b i - mulVec (matMul (C.map .pure) A - 1) x i).fst ∧
+        (mulVec (C.map .pure) b i - mulVec (matMul (C.map .pure) A - 1) x i).snd <
+          (x i).snd) →
+      IsHMatrix A := by
+  intro H
+  have hH := H ((!![1, 2; 2, 1] : Matrix (Fin 2) (Fin 2) ℝ).map .pure) (fun _ ↦ .pure 1)
+    (fun _ ↦ ⟨(0, 1), by norm_num⟩) !![-1 / 3, 2 / 3; 2 / 3, -1 / 3] (fun i ↦ by
+      fin_cases i <;>
+        norm_num [mulVec, matMul, mul, min_def, max_def, Fin.sum_univ_two, Matrix.one_apply])
+  obtain ⟨u, hu, hAu⟩ := hH
+  have h0 := hAu 0
+  have h1 := hAu 1
+  rw [comparison_mulVec_apply] at h0 h1
+  norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, mag, mig] at h0 h1
+  linarith [hu 0, hu 1]
 
 end GaussInverse
 

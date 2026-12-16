@@ -13003,8 +13003,8 @@ open ConvexAnalysis.IntervalArith Matrix
 /-! [Neumaier, Sections 4.3 to 4.5]: the Gauss–Seidel operator, the fixed point inverse and the
 counterexample to Theorem 4.5.12. -/
 
-/-- **Example 4.3.6 of Neumaier**: for `A = [1/2, 3/2]`, `b = 1` and `x = [-2, 2]`, one
-Gauss–Seidel step gives `[2/3, 2]`, while Krawczyk's iteration with `C = 1` stays at `[0, 2]`. -/
+/-- **Example 4.3.6 of Neumaier**, Gauss–Seidel half: for `A = [1/2, 3/2]`, `b = 1` and
+`x = [-2, 2]`, one Gauss–Seidel step gives `[2/3, 2]`. -/
 example : gaussSeidelOp (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _)
     ![.pure 1] [0] ![⟨(-2, 2), by norm_num⟩] = some ![⟨(2 / 3, 2), by norm_num⟩] := by
   have h0 : (0 : ℝ) ∉ (⟨(1 / 2, 3 / 2), by norm_num⟩ : NonemptyInterval ℝ) := by
@@ -13028,6 +13028,38 @@ example : gaussSeidelOp (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) 
   funext i
   fin_cases i
   rfl
+
+/-- **Example 4.3.6 of Neumaier**, Krawczyk half: with `C = 1`, Krawczyk's iteration
+(`ConvexAnalysis.IntervalArith.krawczykIter`) for the same data reaches `[0, 2]` in one step and
+stays there. -/
+example (l : ℕ) :
+    krawczykIter 1 (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _) ![.pure 1]
+      ![⟨(-2, 2), by norm_num⟩] (l + 1) = ![⟨(0, 2), by norm_num⟩] := by
+  have hs : ∀ a : ℝ, (h : a ≤ 2) → -2 ≤ a → a ≤ 0 →
+      krawczykStep 1 (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _) ![.pure 1]
+        ![⟨(a, 2), h⟩] = ![⟨(0, 2), by norm_num⟩] := by
+    intro a h h1 h2
+    funext i
+    fin_cases i
+    unfold krawczykStep
+    rw [one_map_pure_matMul, mulVec_one_map_pure]
+    have e : ConvexAnalysis.IntervalArith.mulVec
+        ((!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _) - 1) ![⟨(a, 2), h⟩] 0 =
+          (⟨(-1, 1), by norm_num⟩ : NonemptyInterval ℝ) := by
+      simp only [ConvexAnalysis.IntervalArith.mulVec, Fin.sum_univ_one]
+      refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+        simp [ConvexAnalysis.IntervalArith.mul, min_def, max_def] <;> split_ifs <;> linarith
+    have e2 : (![NonemptyInterval.pure 1] 0 - (⟨(-1, 1), by norm_num⟩ : NonemptyInterval ℝ)) =
+        ⟨(0, 2), by norm_num⟩ := by
+      refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;> norm_num
+    simp only [Fin.zero_eta, Fin.isValue, e, e2]
+    unfold inter
+    split_ifs with hc
+    · refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;> simp [max_eq_left h2]
+    · exact absurd (by simp [max_eq_left h2]) hc
+  rw [krawczykIter, Function.iterate_succ_apply,
+    hs (-2) (by norm_num) le_rfl (by norm_num)]
+  exact Function.iterate_fixed (hs 0 (by norm_num) (by norm_num) le_rfl) l
 
 /-- The matrix `(1, 0; 2, 1)` of [Neumaier, Example 4.3.3 (ii)]. -/
 def gsA : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) := !![.pure 1, .pure 0; .pure 2, .pure 1]
@@ -13133,7 +13165,7 @@ example (i : Fin 2) :
           1 / 2 := by
     simpa only [one_map_pure_matMul] using counterexample_ratio
   have hr : ∀ k, ConvexAnalysis.IntervalArith.rad (hull counterexampleMatrix counterexampleRhs
-      (isRegular_of_isHMatrix_matMul counterexample_isHMatrix_one) k) ≤ 0 := fun k ↦ by
+      counterexample_isHMatrix_one.isRegular.of_matMul_map_pure k) ≤ 0 := fun k ↦ by
     have := rad_le_rad (hull_counterexample_le k)
     fin_cases k <;> exact this.trans_eq (rad_pure _)
   have := (rad_fixedPointInv_matMul_le counterexample_isHMatrix_one (by norm_num) hdd hr i).2
@@ -13169,15 +13201,49 @@ example (i : Fin 2) :
     intro i k hik
     fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [gdA, mid]
   have hr : ∀ k, ConvexAnalysis.IntervalArith.rad (hull gdA (fun _ ↦ .pure 0)
-      (isRegular_of_isHMatrix_matMul gdA_isHMatrix) k) ≤ 0 := fun k ↦ by
-    have hle : hull gdA (fun _ ↦ .pure 0) (isRegular_of_isHMatrix_matMul gdA_isHMatrix) ≤
+      gdA_isHMatrix.isRegular.of_matMul_map_pure k) ≤ 0 := fun k ↦ by
+    have hle : hull gdA (fun _ ↦ .pure 0) gdA_isHMatrix.isRegular.of_matMul_map_pure ≤
         fun _ ↦ .pure 0 := by
       refine (hull_le_iff _).2 fun x ⟨A, hA, hx⟩ ↦ ?_
       have h0 : A *ᵥ x = 0 := funext fun i ↦ NonemptyInterval.mem_pure.1 ((mem_box.1 hx) i)
-      rw [isRegular_of_isHMatrix_matMul gdA_isHMatrix A hA x h0]
+      rw [gdA_isHMatrix.isRegular.of_matMul_map_pure A hA x h0]
       exact mem_box.2 fun _ ↦ NonemptyInterval.mem_pure_self 0
     exact (rad_le_rad (hle k)).trans_eq (rad_pure _)
   have := (rad_gaussInv_le_of_mid_eq_zero gdA_isHMatrix hmid (by norm_num) gdA_ratio hr i).2
+  simpa using this
+
+/-- The midpoint inverse `Ǎ⁻¹ = (1/2, -1/4; -1/4, 5/8)` of the counterexample to
+[Neumaier, Theorem 4.5.12]. -/
+theorem counterexample_mid_inv :
+    (counterexampleMatrix.map mid)⁻¹ = !![1 / 2, -1 / 4; -1 / 4, 5 / 8] := by
+  refine Matrix.inv_eq_right_inv ?_
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [counterexampleMatrix, mid, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- **[Neumaier, Theorem 4.5.12], case (24)**, on the counterexample to the general statement:
+with `C = Ǎ⁻¹ = (1/2, -1/4; -1/4, 5/8)`, `|Ǎ⁻¹| rad A = (1/4, 0; 1/8, 0)`, so (24) holds with
+`β = 1/4`; `C A = ([3/4, 5/4], 0; [-1/8, 1/8], 1)` and `C b = (0, 1)`. The corollary
+`ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid` gives that `(C A)ᴳ (C b)` is thin, so it
+equals `Aᴴ b = (0, 1)`, while without preconditioning `Aᴳ b` is not thin. -/
+example (i : Fin 2) :
+    ConvexAnalysis.IntervalArith.rad
+      (gaussInv (matMul ((counterexampleMatrix.map mid)⁻¹.map .pure) counterexampleMatrix)
+        (mulVec ((counterexampleMatrix.map mid)⁻¹.map .pure) counterexampleRhs) i) ≤ 0 := by
+  have hA : IsUnit (counterexampleMatrix.map mid) := by
+    rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, Matrix.det_fin_two]
+    norm_num [counterexampleMatrix, mid]
+  have h24 : ∀ i, ∑ k, ((counterexampleMatrix.map mid)⁻¹.map abs *
+      counterexampleMatrix.map ConvexAnalysis.IntervalArith.rad) i k ≤ 1 / 4 := by
+    rw [counterexample_mid_inv]
+    intro i
+    fin_cases i <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two, counterexampleMatrix,
+      ConvexAnalysis.IntervalArith.rad, abs_of_neg]
+  have hr : ∀ k, ConvexAnalysis.IntervalArith.rad (hull counterexampleMatrix counterexampleRhs
+      isHMatrix_counterexample.isRegular k) ≤ 0 := fun k ↦ by
+    have := rad_le_rad (hull_counterexample_le k)
+    fin_cases k <;> exact this.trans_eq (rad_pure _)
+  have := (rad_gaussInv_le_of_inv_mid hA (by norm_num) h24 hr i).2
   simpa using this
 
 end IntervalGaussSeidel

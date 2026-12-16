@@ -1617,16 +1617,7 @@ omit [Fintype n] [DecidableEq n] in
 /-- `|X + w [-1, 1]| ≥ |X| + w` for `w ≥ 0` (in fact with equality). -/
 theorem add_le_mag_add_symmInterval (X : NonemptyInterval ℝ) {w : ℝ} (hw : 0 ≤ w) :
     mag X + w ≤ mag (X + symmInterval w) := by
-  obtain ⟨y, hy, hyX⟩ := exists_mem_abs_eq_mag X
-  rcases le_total 0 y with h0 | h0
-  · have := abs_le_mag (add_mem_add hy (mem_symmInterval.2 (le_refl |w|)))
-    rw [abs_of_nonneg (add_nonneg h0 hw)] at this
-    rw [← hyX, abs_of_nonneg h0]
-    exact this
-  · have := abs_le_mag (add_mem_add hy (mem_symmInterval.2 (abs_neg w).le))
-    rw [abs_of_nonpos (by linarith : y + -w ≤ 0)] at this
-    rw [← hyX, abs_of_nonpos h0]
-    linarith
+  rw [← sub_symmInterval_eq_add, mag_sub_symmInterval, abs_of_nonneg hw]
 
 /-- **The limit of Krawczyk's iteration for a general preconditioner**
 ([Neumaier, Section 4.2][Neumaier1990], (16') there): if `Mᴴ b ⊆ x` and `I - |C M - I|` is an

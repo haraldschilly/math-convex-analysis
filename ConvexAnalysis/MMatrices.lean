@@ -334,6 +334,13 @@ theorem IsMMatrix.inv_mulVec_pos (h : IsMMatrix A) (hx : ∀ i, 0 < x i) (i : n)
     0 < (A⁻¹ *ᵥ x) i :=
   pos_mulVec_of_isUnit_of_nonneg (isUnit_nonsing_inv_iff.2 h.isUnit) h.inv_nonneg hx i
 
+/-- For an M-matrix `A`, `A x ≤ y` implies `x ≤ A⁻¹ y`. -/
+theorem IsMMatrix.le_inv_mulVec (h : IsMMatrix A) {y : n → ℝ} (hx : A *ᵥ x ≤ y) :
+    x ≤ A⁻¹ *ᵥ y := by
+  have := mulVec_le_mulVec_of_nonneg h.inv_nonneg hx
+  rwa [mulVec_mulVec, Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 h.isUnit),
+    one_mulVec] at this
+
 /-- **Perturbation of an M-matrix** ([Neumaier, Proposition 3.6.3 (iii)][Neumaier1990]): for an
 M-matrix `A` and a nonnegative `B`, the matrix `A - B` is an M-matrix iff `A⁻¹ B u < u` for some
 `u > 0`. Neumaier states the right side as `ρ(A⁻¹ B) < 1`; for the nonnegative matrix `A⁻¹ B` the
@@ -964,6 +971,12 @@ theorem map_pure_one : (1 : Matrix n n ℝ).map NonemptyInterval.pure = 1 :=
   Matrix.map_one _ rfl NonemptyInterval.pure_one
 
 omit [Fintype n] in
+/-- The real identity matrix lies in the interval identity matrix. -/
+theorem one_mem_matrixBox_one :
+    (1 : Matrix n n ℝ) ∈ matrixBox (1 : Matrix n n (NonemptyInterval ℝ)) :=
+  map_pure_one (n := n) ▸ mem_matrixBox_map_pure 1
+
+omit [Fintype n] in
 /-- `|A - I| ≤ |M - I|` for `A ∈ M`. -/
 theorem abs_sub_one_le_mag (hA : A ∈ matrixBox M) (i k : n) :
     |(A - 1) i k| ≤ mag ((M - 1) i k) := by
@@ -1410,6 +1423,137 @@ omit [Fintype n] [DecidableEq n] in
 theorem mem_symmInterval {y r : ℝ} : y ∈ symmInterval r ↔ |y| ≤ |r| := by
   rw [NonemptyInterval.mem_def, abs_le]
   rfl
+
+/-- A point `z` lies in `X (-|r|, |r|)` iff `|z| ≤ |X| |r|`. -/
+theorem mem_mul_symmInterval_iff {X : NonemptyInterval ℝ} {r z : ℝ} :
+    z ∈ mul X (symmInterval r) ↔ |z| ≤ mag X * |r| := by
+  constructor
+  · intro h
+    rw [← SetLike.mem_coe, coe_mul] at h
+    obtain ⟨p, hp, q, hq, rfl⟩ := h
+    rw [abs_mul]
+    exact mul_le_mul (abs_le_mag hp) (mem_symmInterval.1 hq) (abs_nonneg _) (mag_nonneg _)
+  · intro h
+    obtain ⟨p, hp, hpm⟩ := exists_mem_abs_eq_mag X
+    rcases eq_or_ne p 0 with hp0 | hp0
+    · rw [← hpm, hp0, abs_zero, zero_mul, abs_nonpos_iff] at h
+      rw [h, ← zero_mul (0 : ℝ)]
+      exact mul_mem_mul (hp0 ▸ hp) (mem_symmInterval.2 (by simp))
+    · have hq : z / p ∈ symmInterval r := mem_symmInterval.2 (by
+        rw [abs_div, div_le_iff₀ (abs_pos.2 hp0), hpm, mul_comm]; exact h)
+      have := mul_mem_mul hp hq
+      rwa [mul_div_cancel₀ _ hp0] at this
+
+/-- `X (-|r|, |r|) = (-|X| |r|, |X| |r|)`. -/
+theorem mul_symmInterval (X : NonemptyInterval ℝ) (r : ℝ) :
+    mul X (symmInterval r) = symmInterval (mag X * |r|) :=
+  SetLike.ext fun z ↦ by
+    rw [mem_mul_symmInterval_iff, mem_symmInterval,
+      abs_of_nonneg (mul_nonneg (mag_nonneg X) (abs_nonneg r))]
+
+/-- A sum of symmetric intervals is symmetric. -/
+theorem sum_symmInterval {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
+    ∑ k ∈ s, symmInterval (r k) = symmInterval (∑ k ∈ s, |r k|) := by
+  refine NonemptyInterval.ext (Prod.ext ?_ ?_)
+  · rw [fst_sum]
+    simp only [symmInterval, abs_of_nonneg (Finset.sum_nonneg fun k _ ↦ abs_nonneg (r k)),
+      Finset.sum_neg_distrib]
+  · rw [snd_sum]
+    simp only [symmInterval, abs_of_nonneg (Finset.sum_nonneg fun k _ ↦ abs_nonneg (r k))]
+
+/-- `X - (-|r|, |r|)` for `X` symmetric. -/
+theorem symmInterval_sub_symmInterval (r s : ℝ) :
+    symmInterval r - symmInterval s = symmInterval (|r| + |s|) := by
+  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
+      abs_of_nonneg (add_nonneg (abs_nonneg r) (abs_nonneg s))] <;> ring
+
+/-- `mag (-|r|, |r|) = |r|`. -/
+theorem mag_symmInterval (r : ℝ) : mag (symmInterval r) = |r| := by
+  simp [mag, symmInterval]
+
+/-- `(-|s|, |s|) / a = (-|s| / ⟨a⟩, |s| / ⟨a⟩)` for `0 ∉ a`. -/
+theorem div_symmInterval {a : NonemptyInterval ℝ} (h0 : (0 : ℝ) ∉ a) (s : ℝ) :
+    div (symmInterval s) a = symmInterval (|s| / mig a) := by
+  have hm := mig_pos h0
+  refine SetLike.ext fun z ↦ ?_
+  rw [mem_symmInterval, abs_of_nonneg (div_nonneg (abs_nonneg s) hm.le)]
+  constructor
+  · intro hz
+    obtain ⟨σ, hσ, α, hα, rfl⟩ := exists_eq_div_of_mem h0 hz
+    rw [abs_div]
+    exact div_le_div₀ (abs_nonneg s) (mem_symmInterval.1 hσ) hm (mig_le_abs hα)
+  · intro hz
+    obtain ⟨α, hα, hαm⟩ := exists_mem_abs_eq_mig a
+    have hα0 : α ≠ 0 := fun h ↦ h0 (h ▸ hα)
+    have hσ : z * α ∈ symmInterval s := mem_symmInterval.2 (by
+      rw [abs_mul, hαm]; exact (le_div_iff₀ hm).1 hz)
+    have := div_mem_div h0 hσ hα
+    rwa [mul_div_cancel_right₀ _ hα0] at this
+
+/-- The midpoint of a symmetric interval is `0`. -/
+theorem mid_symmInterval (r : ℝ) : mid (symmInterval r) = 0 := by
+  simp [mid, symmInterval]
+
+/-- An interval with midpoint `0` is `|X| [-1, 1]`. -/
+theorem eq_symmInterval_of_mid_eq_zero {X : NonemptyInterval ℝ} (h : mid X = 0) :
+    X = symmInterval (mag X) := by
+  have h1 : X.fst = -X.snd := by unfold mid at h; linarith
+  have h2 : 0 ≤ X.snd := by have := X.fst_le_snd; linarith
+  have hm : mag X = X.snd := by simp [mag, h1, abs_of_nonneg h2]
+  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+    simp [symmInterval, hm, abs_of_nonneg h2, h1]
+
+/-- `(-|r|, |r|) Z = (-|r| |Z|, |r| |Z|)`. -/
+theorem symmInterval_mul (r : ℝ) (Z : NonemptyInterval ℝ) :
+    mul (symmInterval r) Z = symmInterval (|r| * mag Z) := by
+  rw [IntervalArith.mul_comm, mul_symmInterval, mul_comm]
+
+/-- `|Y - r [-1, 1]| = |Y| + |r|`. -/
+theorem mag_sub_symmInterval (Y : NonemptyInterval ℝ) (s : ℝ) :
+    mag (Y - symmInterval s) = mag Y + |s| := by
+  refine le_antisymm ((mag_sub_le _ _).trans_eq (by rw [mag_symmInterval])) ?_
+  obtain ⟨y, hy, hym⟩ := exists_mem_abs_eq_mag Y
+  rcases le_total 0 y with h | h
+  · have hσ : -|s| ∈ symmInterval s := mem_symmInterval.2 (by rw [abs_neg, abs_abs])
+    have := abs_le_mag (NonemptyInterval.sub_mem_sub _ _ hy hσ)
+    rw [sub_neg_eq_add, abs_of_nonneg (add_nonneg h (abs_nonneg s))] at this
+    rw [← hym, abs_of_nonneg h]
+    exact this
+  · have hσ : |s| ∈ symmInterval s := mem_symmInterval.2 (by rw [abs_abs])
+    have := abs_le_mag (NonemptyInterval.sub_mem_sub _ _ hy hσ)
+    rw [abs_of_nonpos (by linarith [abs_nonneg s] : y - |s| ≤ 0)] at this
+    rw [← hym, abs_of_nonpos h]
+    linarith
+
+/-- Symmetric intervals are ordered by their radii. -/
+theorem symmInterval_le_symmInterval {s t : ℝ} (h : |s| ≤ |t|) : symmInterval s ≤ symmInterval t :=
+  NonemptyInterval.le_def.2 ⟨neg_le_neg h, h⟩
+
+/-- `(Y - P [-1, 1]) - Q [-1, 1] = Y - (|P| + |Q|) [-1, 1]`. -/
+theorem sub_symmInterval_sub_symmInterval (Y : NonemptyInterval ℝ) (P Q : ℝ) :
+    Y - symmInterval P - symmInterval Q = Y - symmInterval (|P| + |Q|) := by
+  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
+      abs_of_nonneg (add_nonneg (abs_nonneg P) (abs_nonneg Q))] <;> ring
+
+/-- `Y - q [-1, 1] = Y + q [-1, 1]`. -/
+theorem sub_symmInterval_eq_add (Y : NonemptyInterval ℝ) (q : ℝ) :
+    Y - symmInterval q = Y + symmInterval q := by
+  refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+    simp only [symmInterval, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub,
+      NonemptyInterval.fst_add, NonemptyInterval.snd_add] <;> ring
+
+/-- A sum of products with symmetric first factors is symmetric. -/
+theorem sum_mul_eq_symmInterval {ι : Type*} {s : Finset ι} {F G : ι → NonemptyInterval ℝ}
+    (hF : ∀ k ∈ s, F k = symmInterval (mag (F k))) :
+    ∑ k ∈ s, mul (F k) (G k) = symmInterval (∑ k ∈ s, mag (F k) * mag (G k)) := by
+  have : ∀ k ∈ s, mul (F k) (G k) = symmInterval (mag (F k) * mag (G k)) := fun k hk ↦ by
+    conv_lhs => rw [hF k hk]
+    rw [symmInterval_mul, abs_mag]
+  rw [Finset.sum_congr rfl this, sum_symmInterval]
+  congr 1
+  exact Finset.sum_congr rfl fun k _ ↦ abs_of_nonneg (mul_nonneg (mag_nonneg _) (mag_nonneg _))
 
 /-- The **Krawczyk inverse** ([Neumaier, Theorem 3.7.8][Neumaier1990], (20) there):
 `Mᴷ b = b + ⟨M⟩⁻¹ |M - I| |b| [-1, 1]`, with the interval vector `b` itself as the first

@@ -368,6 +368,27 @@ theorem exists_mem_abs_eq_mag (X : NonemptyInterval ℝ) : ∃ x ∈ X, |x| = ma
   obtain ⟨x, hx, h⟩ := this
   exact ⟨x, hx, h⟩
 
+/-- `|Y / a| = |Y| / ⟨a⟩` for `0 ∉ a`. -/
+theorem mag_div_eq {Y a : NonemptyInterval ℝ} (h0 : (0 : ℝ) ∉ a) :
+    mag (div Y a) = mag Y / mig a := by
+  refine le_antisymm (mag_div_le h0) ?_
+  obtain ⟨y, hy, hym⟩ := exists_mem_abs_eq_mag Y
+  obtain ⟨α, hα, hαm⟩ := exists_mem_abs_eq_mig a
+  have := abs_le_mag (div_mem_div h0 hy hα)
+  rwa [abs_div, hym, hαm] at this
+
+/-- `rad Z ≤ |Z - m|` for every `m`. -/
+theorem rad_le_mag_sub_pure (Z' : NonemptyInterval ℝ) (m : ℝ) :
+    rad Z' ≤ mag (Z' - .pure m) := by
+  have h1 : Z'.snd - m ≤ mag (Z' - .pure m) :=
+    (le_abs_self _).trans (abs_le_mag (NonemptyInterval.sub_mem_sub _ _ (snd_mem Z')
+      (NonemptyInterval.mem_pure_self m)))
+  have h2 : m - Z'.fst ≤ mag (Z' - .pure m) :=
+    (neg_le_abs _).trans' (by linarith) |>.trans (abs_le_mag (NonemptyInterval.sub_mem_sub _ _
+      (fst_mem Z') (NonemptyInterval.mem_pure_self m)))
+  unfold rad
+  linarith
+
 end MidRad
 
 /-! ### Interval matrices -/
@@ -632,6 +653,25 @@ theorem map_rad_matMul_map_pure_right (M : Matrix m n (NonemptyInterval ℝ)) (C
     (matMul M (C.map .pure)).map rad = M.map rad * C.map abs := by
   ext i k
   simp [matMul, rad_sum, rad_mul_pure, Matrix.mul_apply]
+
+/-- A point of `(C A)ᵢₖ` for a thin `C` is `∑ⱼ Cᵢⱼ Ãⱼₖ` with `Ãⱼₖ ∈ Aⱼₖ`. -/
+theorem exists_eq_sum_of_mem_matMul_map_pure [DecidableEq n] {C : Matrix m n ℝ}
+    {A : Matrix n p (NonemptyInterval ℝ)} {i : m} {k : p} {β : ℝ}
+    (h : β ∈ matMul (C.map .pure) A i k) :
+    ∃ g : n → ℝ, (∀ j, g j ∈ A j k) ∧ β = ∑ j, C i j * g j := by
+  simp only [matMul, Matrix.of_apply, Matrix.map_apply] at h
+  obtain ⟨f, g, hfg, rfl⟩ := exists_eq_sum_mul_of_mem h
+  refine ⟨g, fun j ↦ (hfg j).2, Finset.sum_congr rfl fun j _ ↦ ?_⟩
+  rw [show f j = C i j by simpa using (hfg j).1]
+
+/-- A point of `(C b)ᵢ` for a thin `C` is `∑ⱼ Cᵢⱼ b̃ⱼ` with `b̃ⱼ ∈ bⱼ`. -/
+theorem exists_eq_sum_of_mem_mulVec_map_pure [DecidableEq n] {C : Matrix m n ℝ}
+    {b : n → NonemptyInterval ℝ} {i : m} {α : ℝ} (h : α ∈ mulVec (C.map .pure) b i) :
+    ∃ t : n → ℝ, (∀ j, t j ∈ b j) ∧ α = ∑ j, C i j * t j := by
+  simp only [mulVec, Matrix.map_apply] at h
+  obtain ⟨f, g, hfg, rfl⟩ := exists_eq_sum_mul_of_mem h
+  refine ⟨g, fun j ↦ (hfg j).2, Finset.sum_congr rfl fun j _ ↦ ?_⟩
+  rw [show f j = C i j by simpa using (hfg j).1]
 
 end MatMul
 

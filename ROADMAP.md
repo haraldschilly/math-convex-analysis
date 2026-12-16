@@ -3997,28 +3997,55 @@ Global optimization:
   (`IsMMatrix.fixedPointInv_eq_hull`); **Theorem 4.4.9** (21) (`hull_le_fixedPointInv_matMul`, with the key estimate
   (23) `mig_mul_mag_sub_mid_le`; `A` regular follows from `C A` H-matrix) and (22) (`rad_fixedPointInv_matMul_le`,
   with an upper bound `r` of the radii in place of the maximum norm). **Theorem 4.5.11** (20)
-  (`IsHMatrix.gaussInv_le_fixedPointInv`, by Neumaier's induction in the form `Aᴳ b ⊆ J(Aᴳ b)`).
+  (`IsHMatrix.gaussInv_le_fixedPointInv`, by induction through the Schur complement in the form `Aᴳ b ⊆ J(Aᴳ b)`;
+  Neumaier's induction compares with the formulas of 4.4.10 instead).
   **Finding: Theorem 4.5.12 is false as stated** (`not_forall_rad_gaussInv_le`): for `C = I`,
   `A = ([2, 3], 1; 1, 2)` (strictly diagonally dominant, `β = 1/2`), `b = (1, 2)` the solution set is `{(0, 1)}`
-  (`hull_counterexample_le`), but `(Aᴳ b)₀ = [-1/18, 1/20]` (`gaussInv_counterexample`, exact rational arithmetic),
+  (`hull_counterexample_le`), but `Aᴳ b = ([-1/18, 1/20], [9/10, 10/9])` (`gaussInv_counterexample`, exact rational
+  arithmetic); the negated statement carries all hypotheses (`CA` H-matrix and strictly diagonally dominant, `C`
+  invertible, `0 ≤ β < 1`),
   so (23) fails; `Aᶠ b` is thin there, as 4.4.9 says. The proof applies 4.4.9 to the matrix `B` with off-diagonal
   entries `[-1, 1] (CA)ᵢₖ`, which bounds `Bᶠ (Cb)` by the hull of `Σ(B, Cb)`, not of `Σ(A, b)`. Corrected:
-  `rad_gaussInv_le_of_mid_eq_zero` adds that `mid (C A)` is diagonal (true for Neumaier's (24), `C = Ǎ⁻¹`, in exact
-  arithmetic). Literature search (Neumaier's publication page, errata, citing works on preconditioned interval Gauss
-  elimination; Mayer's 2017 book was not consulted): no correction found. In `FINDINGS.md`. Non-vacuity: the
-  Gauss–Seidel halves of Examples 4.3.6 and 4.3.3 (ii), the thin H-matrix `fpH` that is not an M-matrix, Barth–Nuding
-  on the M-matrix `geT` with `b ∋ 0` not symmetric, 4.4.9 on the counterexample (`Aᶠ b` thin), the corrected 4.5.12
-  on the diagonal-midpoint matrix `gdA`. Left out: Examples 4.3.3 (i), (iii) and the Krawczyk half of 4.3.6;
+  `rad_gaussInv_le_of_mid_eq_zero` adds that `mid (C A)` is diagonal. The "in particular" clause (24), `C = Ǎ⁻¹` with
+  `‖|Ǎ⁻¹| rad A‖∞ ≤ β < 1`, is correct as printed: `rad_gaussInv_le_of_inv_mid` (via `map_mid_matMul_inv`,
+  `map_rad_matMul_inv`, `isStrictlyDiagDominant_matMul_inv`, `sum_mag_div_mig_le_of_map_mid_eq_one`). Theorem 4.5.13
+  (not formalized) uses the same passage to `B` but survives it (4.4.11 for `B` involves only `rad (Cb)` and
+  `‖B - I‖ = ‖CA - I‖`). Literature search (Neumaier's publication page, errata, citing works on preconditioned
+  interval Gauss elimination; Mayer's 2017 book was not consulted): no correction found. In `FINDINGS.md`.
+  **Finding: Corollary 4.4.7 is false as printed** (`A` where `CA` is meant):
+  `not_forall_fixedPointInv_le_of_krawczyk` ((i), `C = 0`) and `not_forall_isHMatrix_of_krawczyk_lt` ((ii), thin
+  `A = (1, 2; 2, 1)`, `C = A⁻¹`); in `FINDINGS.md`. Non-vacuity: both halves
+  of Example 4.3.6 (Gauss–Seidel and Krawczyk with `C = 1`), Example 4.3.3 (ii), the thin H-matrix `fpH` that is not
+  an M-matrix, Barth–Nuding on the M-matrix `geT` with `b ∋ 0` not symmetric, 4.4.9 on the counterexample (`Aᶠ b`
+  thin), the corrected 4.5.12 on the diagonal-midpoint matrix `gdA`, and case (24) on the counterexample
+  preconditioned with `Ǎ⁻¹ = (1/2, -1/4; -1/4, 5/8)` (`β = 1/4`, `(C A)ᴳ (C b)` thin). Left out: Examples 4.3.3 (i),
+  (iii);
   Lemma 4.3.8, Theorem 4.3.9, Corollary 4.3.10 and Theorem 4.4.5 (ii) (a limit argument for the Gauss–Seidel
   iteration on arbitrary boxes; so `isUnit_of_hansenSengupta` still does not conclude the H-property);
-  Proposition 4.3.13 and Corollaries 4.3.14, 4.3.15 (`r*(A)`, radius estimates of products); Corollaries 4.4.6, 4.4.7
-  (limits of the iteration; 4.4.7 as printed has `A` where `CA` is meant, for `C = 0` the hypothesis of (i) holds for
-  every box); Theorem 4.4.10 (only its consequence 4.5.11 (20) is used), 4.4.11, Thiel's 4.4.12, Corollary 4.4.13,
+  Proposition 4.3.13 and Corollaries 4.3.14, 4.3.15 (`r*(A)`, radius estimates of products); Corollary 4.4.6 (limit
+  of the iteration) and 4.4.7 with `CA`, `Cb`; Theorem 4.4.10 (used in Neumaier's proof of 4.5.11, not needed here),
+  4.4.11, Thiel's 4.4.12, Corollary 4.4.13,
   the equality (21) of 4.5.11, Theorems 4.5.13 to 4.5.15; sublinear maps (Theorems 4.4.1 to 4.4.3); the translation
   `H(x₀, X) = x₀ + Γ(G, -b, X - x₀)` for general `x₀`. Mathlib (searched 2026-12-16; PRs of any state for
   Gauss-Seidel, Gauss-Seidel interval, Jacobi iteration, fixed point inverse, H-matrix, interval matrix, Schur
   complement, inclusion function, interval branch and bound, Moore Skelboe, Hausdorff distance): no interval
   matrices, no interval Gauss–Seidel or Jacobi iteration, no H-matrices; no relevant open PR. Nothing adapted.
+  **Reviews** (Claude, Gemini; acted on in "M18-F2: act on the reviews"): the negated 4.5.12 carries all hypotheses;
+  corollary for case (24) with a non-vacuity example; `isRegular_of_isHMatrix_matMul` dropped for
+  `IsRegular.of_matMul_map_pure`; docstrings of 4.4.9, 4.5.11 and two citation links fixed. Generic helpers moved:
+  `intervalHull` and the facts about points of interval operations (`IntervalArith.mul_comm`, formerly `mul_swap`,
+  `exists_eq_sub_of_mem_sub`, `exists_eq_sum_mul_of_mem`, the endpoint lemmas `exists_*_eq_of_*`, `le_add_sub`,
+  `pure_le_iff_mem`, `le_pure_of_forall`, `mig_eq_zero_of_zero_mem`, `abs_mag`) to `IntervalArithmetic.lean`;
+  `mag_div_eq`, `rad_le_mag_sub_pure` and the thin-preconditioner lemmas `exists_eq_sum_of_mem_matMul_map_pure`,
+  `exists_eq_sum_of_mem_mulVec_map_pure` to `IntervalLinearSystems.lean`; the `symmInterval` algebra,
+  `one_mem_matrixBox_one` and `IsMMatrix.le_inv_mulVec` (formerly `le_inv_mulVec_of_isMMatrix`) to `MMatrices.lean`;
+  `add_le_mag_add_symmInterval` in `IntervalPreconditioning.lean` now follows from `mag_sub_symmInterval`. Left in
+  place, being specific to this file: `excess`, `update_le_update`, `mulVec_of_ite_apply`,
+  `div_sub_sum_eq_of_mulVec_eq`, `sum_erase_succ_eq`, `sum_erase_zero_eq`. Not done (optional review items, for a
+  later package): the Hansen–Sengupta bridge for general `x₀`; a `boxLimit` shared with `krawczykLimit` and the lemma
+  that `gaussSeidelIter` stays `some` when `Σ ∩ x ≠ ∅`; Corollary 4.4.6 (convergence of the Gauss–Seidel iteration from
+  `Aᶠ b ≤ X₀` via the excess). Each needs new infrastructure (a translation lemma for `Γ`, a limit construction
+  for `Option`-valued nested iterations) beyond the scope of the review fixes.
 - [ ] G. cutting and successive approximation methods for concave minimization ([HT, Chapters V, VI]).
 - [ ] H. conical and rectangular partition methods ([HT, Chapter VII]): conical bisection, normal and exhaustive
   subdivision, convergence through `BranchAndBound.lean`.
