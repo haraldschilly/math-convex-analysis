@@ -9,6 +9,7 @@ public import ConvexAnalysis.Box
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Set.Finite.List
@@ -67,6 +68,12 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
   `Icc a b`, a function `R B` below `f` on every subbox `Icc B.1 B.2` with a gap at most `ω` of its
   diameter; `ConvexAnalysis.BranchAndBound.relaxationBoxBound D R B`: the infimum of `R B` over the
   feasible part of the box, its **relaxation bound**.
+* `ConvexAnalysis.BranchAndBound.cutoffList β U`: the **breadth-first list with the cut-off
+  test**, generation by generation: all nodes of a generation are split, and a child `q` is kept
+  if `β q ≤ U (k + 1)` (the list of Algorithm 11.1 of
+  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]; the cut-off idea is from
+  [Ichida–Fujii][IchidaFujii1979]); `ConvexAnalysis.BranchAndBound.cutoffUpper D S β u`: the
+  upper bounds `U k`, the least of the upper bounds `u q` of the feasible nodes generated so far.
 * `ConvexAnalysis.BranchAndBound.lipschitzBound f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzNode f K a b`,
   `ConvexAnalysis.BranchAndBound.lipschitzPoint f K a b`: the **Lipschitz branch and bound method**:
@@ -141,6 +148,24 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_relaxationBoxBound` and its companions:
   convergence of best-first branch and bound with them on the bisection tree. The McCormick bounds
   of `ConvexAnalysis.McCormick` are an instance.
+* `ConvexAnalysis.BranchAndBound.IsRun.eventually_forall_infDist_lt`: **the selected sets converge
+  to the set of global minimizers**. For consistent bounds on an exhaustive subdivision, a compact
+  `D` and a lower semicontinuous `f`, eventually every feasible point of the selected set is
+  within `ε` of the set `M` of minimizers; from the level set lemma
+  `ConvexAnalysis.BranchAndBound.exists_pos_forall_infDist_lt` (points of value at most
+  `min f + δ` are within `ε` of `M`) and the uniform consistency
+  `ConvexAnalysis.BranchAndBound.IsConsistent.exists_forall_sub_lt`. The other sets of the
+  partition need not converge
+  (`ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`).
+* `ConvexAnalysis.BranchAndBound.subset_iUnion_cutoffList`,
+  `ConvexAnalysis.BranchAndBound.tendsto_hausdorffDist_cutoffList`: **the breadth-first list with
+  the cut-off test**. If `U k` is at least the minimum, no global minimizer is lost (as stated
+  after Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]), and if
+  moreover `U k` tends to the minimum, the union of the listed sets converges to the set of
+  minimizers in the Hausdorff distance;
+  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_cutoffUpper`: the upper bounds
+  `ConvexAnalysis.BranchAndBound.cutoffUpper` from upper bounds `u` that are consistent from above
+  (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp` for values at points) satisfy both.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
@@ -164,6 +189,22 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   The stopping test with tolerance `ε` holds after fewer than `max 1 ((K ‖b - a‖ / ε) ^ n)` steps,
   `n` the dimension, and the incumbent is then `ε`-optimal. This bound is not in [HT][HT], which has
   only [HT, Theorem XI.1][HT] and the passive grid (XI.4) in dimension one.
+
+For any bounds on the bisection tree of a box in `n` dimensions:
+
+* `ConvexAnalysis.BranchAndBound.exists_lt_two_pow_le_length`: among `2 ^ d` distinct nodes of the
+  binary tree, one has depth at least `d`.
+* `ConvexAnalysis.BranchAndBound.IsRun.exists_lt_two_pow_incumbent_sub_bound_le`,
+  `ConvexAnalysis.BranchAndBound.IsRun.exists_lt_incumbent_sub_bound_le_rpow`: **iteration bound**
+  for a gap `f (x k) - β (sel k) ≤ ω (diam)` with a monotone `ω`; for `ω t = C t ^ α`, the stopping
+  test holds after fewer than `max 1 (2 ^ n (C ‖b - a‖ ^ α / ε) ^ (n / α))` steps. The Lipschitz
+  iteration bounds are the case `ω t = K t / 2`.
+* `ConvexAnalysis.BranchAndBound.IsRun.sub_bound_le`,
+  `ConvexAnalysis.BranchAndBound.IsRun.sub_bound_le_rpow`: **rate of the lower bounds**. If the
+  bounds do not decrease from a node to its children and `f y - β p ≤ C diam (S p) ^ α` at some
+  feasible `y` of every feasible node, then `m - β (sel k) ≤ C (2 ‖b - a‖) ^ α (k + 1) ^ (-α / n)`.
+  The convergence speed of the Moore–Skelboe algorithm is a topic of
+  [Ratschek–Rokne][RatschekRokne1988]; the form here is proved from first principles.
 
 ## Implementation notes
 
@@ -248,11 +289,29 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
   local minimizer of the objective; it does not show that no point of the box beats the
   incumbent, which the deletion rule here needs, and it misses minimizers on the boundary of `D`,
   which need not be local minimizers. It is therefore not used.
+* Cut-off test. `ConvexAnalysis.BranchAndBound.cutoffList` defines the generations of the
+  breadth-first list directly; processing the list first in, first out, as Algorithm 11.1 of
+  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009] does, gives the same generations
+  on the bisection tree, since all boxes of one depth have the same edge lengths. A child is kept
+  if its bound is at most `U`, so the test is not strict, unlike the deletion rule of
+  `ConvexAnalysis.BranchAndBound.IsRun`; both keep every minimizer. Algorithm 11.1 updates the
+  upper bound box by box and with the enclosure of `f` on a box whose center is feasible;
+  `ConvexAnalysis.BranchAndBound.cutoffUpper` updates it once per generation with any upper bounds
+  `u q` of the feasible nodes, which covers both the upper endpoints of an inclusion function and
+  the values at feasible points.
+* Rates. The counting step of all rates is
+  `ConvexAnalysis.BranchAndBound.exists_lt_two_pow_le_length`, through the injective heap index of
+  a node; with `ConvexAnalysis.Box.diam_bisectionSet_le`, a node of depth `d` has diameter at most
+  `‖b - a‖ / 2 ^ ⌊d / n⌋`.
 * Mathlib has no branch and bound, Lipschitz global optimization or interval global optimization,
   and no Mathlib pull request mentions branch and bound (searched on 2026-11-30); optlib and
-  ReasBook have none either. Mathlib's Kőnig lemma (`exists_seq_covby_of_forall_covby_finite`) is
-  stated for strongly atomic partial orders; the short direct proof for the tree of lists avoids an
-  order instance on a type synonym of `List ι`.
+  ReasBook have none either; searched again on 2026-12-16 (also "Hausdorff distance", "inclusion
+  function", "Moore Skelboe", "interval branch and bound", "cut-off"), with the same result.
+  Mathlib has `Metric.infDist` and `Metric.hausdorffDist`, but no lemma that points of nearly
+  minimal value are near the minimizers. Mathlib's Kőnig lemma
+  (`exists_seq_covby_of_forall_covby_finite`) is stated for strongly atomic partial orders; the
+  short direct proof for the tree of lists avoids an order instance on a type synonym of
+  `List ι`.
 
 ## References
 
@@ -264,6 +323,10 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 * [S. Skelboe, *Computation of rational interval functions*][Skelboe1974], BIT 14 (1974), 87–95.
 * [H. Ratschek, J. Rokne, *New Computer Methods for Global Optimization*][RatschekRokne1988], Ellis
   Horwood, 1988.
+* [R. E. Moore, R. B. Kearfott, M. J. Cloud, *Introduction to Interval
+  Analysis*][MooreKearfottCloud2009], SIAM, 2009, Section 11.2.1 (Algorithm 11.1).
+* [K. Ichida, Y. Fujii, *An interval arithmetic method for global optimization*][IchidaFujii1979],
+  Computing 23 (1979), 85–97.
 
 Related work, formalized in `LipschitzOptimization.lean`:
 
@@ -275,7 +338,8 @@ Related work, formalized in `LipschitzOptimization.lean`:
 ## Tags
 
 branch and bound, global optimization, exhaustive subdivision, consistent bounding, Lipschitz
-optimization, bisection, interval branch and bound, Moore–Skelboe algorithm, Kőnig's lemma
+optimization, bisection, interval branch and bound, Moore–Skelboe algorithm, Kőnig's lemma,
+cut-off test, Hausdorff distance, rate of convergence
 -/
 
 @[expose] public section
@@ -854,6 +918,29 @@ theorem IsExhaustive.exists_forall_diam_lt [Finite ι] {D : Set X} {S : List ι 
   (hex.exists_forall_ediam_lt hS (ENNReal.ofReal_pos.2 hδ)).imp fun _ hd p hp ↦
     ENNReal.toReal_lt_of_lt_ofReal (hd p hp)
 
+/-- On an exhaustive subdivision, the extended diameters of the sets of nodes whose depth tends to
+infinity tend to `0`, nested or not. -/
+theorem IsExhaustive.tendsto_ediam_of_tendsto_length [Finite ι] {D : Set X} {S : List ι → Set X}
+    (hex : IsExhaustive S) (hS : IsSubdivision D S) {p : ℕ → List ι}
+    (hp : Tendsto (fun k ↦ (p k).length) atTop atTop) :
+    Tendsto (fun k ↦ ediam (S (p k))) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ (ENNReal.not_lt_zero ha).elim, fun δ hδ ↦ ?_⟩
+  obtain ⟨d, hd⟩ := hex.exists_forall_ediam_lt hS hδ
+  exact (hp.eventually_ge_atTop d).mono fun k hk ↦ hd _ hk
+
+/-- **Uniform consistency**: on an exhaustive subdivision, consistent bounds are uniformly
+consistent in the depth: for every `η > 0`, the gap `f y - β p` is less than `η` at all feasible
+points of all nodes of depth at least some `d`. -/
+theorem IsConsistent.exists_forall_sub_lt [Finite ι] {D : Set X} {f : X → ℝ}
+    {S : List ι → Set X} {β : List ι → ℝ} (hc : IsConsistent D f S β) (hex : IsExhaustive S)
+    (hS : IsSubdivision D S) {η : ℝ} (hη : 0 < η) :
+    ∃ d, ∀ p : List ι, d ≤ p.length → ∀ y ∈ S p ∩ D, f y - β p < η := by
+  by_contra! h
+  choose p hp y hy hle using h
+  obtain ⟨d, hd⟩ := ((hc p y hy (hex.tendsto_ediam_of_tendsto_length hS
+    (tendsto_atTop_mono hp tendsto_id))).eventually (gt_mem_nhds hη)).exists
+  exact (hle d).not_gt hd
+
 /-- Lower bounds whose gap on a bounded node is at most `ω` of the diameter of its set, with
 `ω t → 0` as `t → 0`, are consistent. Nothing is asked of unbounded nodes, since the sets of a
 sequence of nodes with `ediam (S (p n)) → 0` are eventually bounded. -/
@@ -932,6 +1019,55 @@ theorem isLowerBound_and_isConsistent_of_mem_Icc {D : Set X} {f : X → ℝ} {S 
   have hlo : IsLowerBound D f S lo := fun p y hy ↦ (hF p y hy).1
   exact ⟨hlo, hlo.isConsistent hω fun p hp y hy ↦
     (sub_le_sub_right (hF p y hy).2 _).trans (hw p hp)⟩
+
+/-- **Consistent point values**: for `f` uniformly continuous on a set `E` that contains the
+feasible part of every node, the values `f (pt p)` at feasible points `pt p` of the nodes are
+consistent from above: `IsConsistent` holds for `-f` and the bounds `-f (pt p)`. They are not
+lower bounds; this is the form in which the upper bounds of the cut-off test
+(`ConvexAnalysis.BranchAndBound.cutoffUpper`) enter, as the values at the centers of
+[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009]. -/
+theorem isConsistent_neg_comp {D E : Set X} {f : X → ℝ} {S : List ι → Set X}
+    (hf : UniformContinuousOn f E) (hSE : ∀ p, S p ∩ D ⊆ E) {pt : List ι → X}
+    (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) :
+    IsConsistent D (fun y ↦ -f y) S fun p ↦ -f (pt p) := by
+  intro q y hy hd
+  rw [Metric.uniformContinuousOn_iff] at hf
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hδε⟩ := hf ε hε
+  filter_upwards [hd.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with n hn
+  have hp := hpt _ ⟨_, hy n⟩
+  have hdist : dist (pt (q n)) (y n) < δ :=
+    edist_lt_ofReal.1 ((edist_le_ediam_of_mem hp.1 (hy n).1).trans_lt hn)
+  have := hδε _ (hSE _ hp) _ (hSE _ (hy n)) hdist
+  rw [Real.dist_eq] at this
+  rw [Real.dist_eq, sub_zero, neg_sub_neg]
+  exact this
+
+/-- **Points of nearly minimal value are near the minimizers**: for `f` lower semicontinuous on a
+compact set `D` with infimum `m`, and `ε > 0`, there is `δ > 0` such that every `y ∈ D` with
+`f y ≤ m + δ` lies within `ε` of the set of minimizers of `f` on `D`. (If `D` is empty, the
+statement is vacuous; otherwise the minimizers form a nonempty compact set.) -/
+theorem exists_pos_forall_infDist_lt {D : Set X} {f : X → ℝ} (hD : IsCompact D)
+    (hf : LowerSemicontinuousOn f D) {m : ℝ} (hm : IsGLB (f '' D) m) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ y ∈ D, f y ≤ m + δ → infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
+  set M := {z | z ∈ D ∧ IsMinOn f D z}
+  set K := D ∩ {y | ε ≤ infDist y M}
+  have hK : IsCompact K :=
+    hD.inter_right (isClosed_le continuous_const (continuous_infDist_pt M))
+  rcases K.eq_empty_or_nonempty with hK0 | hKne
+  · refine ⟨1, one_pos, fun y hy _ ↦ not_le.1 fun hle ↦ ?_⟩
+    exact (Set.eq_empty_iff_forall_notMem.1 hK0) y ⟨hy, hle⟩
+  obtain ⟨y₀, hy₀, hmin⟩ := (hf.mono inter_subset_left).exists_isMinOn hKne hK
+  have hlt : m < f y₀ := by
+    refine lt_of_le_of_ne (hm.1 ⟨y₀, hy₀.1, rfl⟩) fun heq ↦ ?_
+    have hM : y₀ ∈ M := ⟨hy₀.1, fun w hw ↦ heq ▸ hm.1 ⟨w, hw, rfl⟩⟩
+    have := hy₀.2
+    simp only [mem_ofPred_eq, infDist_zero_of_mem hM] at this
+    linarith
+  refine ⟨(f y₀ - m) / 2, by linarith, fun y hy hfy ↦ not_le.1 fun hle ↦ ?_⟩
+  have := hmin ⟨hy, hle⟩
+  simp only [mem_ofPred_eq] at this
+  linarith
 
 end Metric
 
@@ -1151,10 +1287,8 @@ namespace IsRun
 
 /-- The extended diameters of the selected sets tend to `0`. -/
 theorem tendsto_ediam (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
-    (hex : IsExhaustive S) : Tendsto (fun k ↦ ediam (S (sel k))) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ (ENNReal.not_lt_zero ha).elim, fun δ hδ ↦ ?_⟩
-  obtain ⟨d, hd⟩ := hex.exists_forall_ediam_lt hS hδ
-  exact (h.tendsto_length_sel.eventually_ge_atTop d).mono fun k hk ↦ hd _ hk
+    (hex : IsExhaustive S) : Tendsto (fun k ↦ ediam (S (sel k))) atTop (𝓝 0) :=
+  hex.tendsto_ediam_of_tendsto_length hS h.tendsto_length_sel
 
 /-- The diameters of the selected sets tend to `0`. -/
 theorem tendsto_diam (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
@@ -1260,6 +1394,24 @@ theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
   exact ⟨z, hz, hmin, h.tendsto_bound_of_isMinOn hS hex hβ hc hz hmin,
     h.tendsto_incumbent_of_isMinOn hS hex hβ hc hz hmin⟩
 
+/-- **The selected sets converge to the set of global minimizers**: for a lower semicontinuous `f`
+on a compact set `D`, consistent bounds on an exhaustive subdivision, and every `ε > 0`, from some
+step on every feasible point of the selected set lies within `ε` of the set of minimizers of `f`
+on `D`. The other sets of the partition need not converge: with deletion by bound, a set of the
+partition may never be selected and never be deleted
+(`ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`); the breadth-first list
+with the cut-off test converges as a whole
+(`ConvexAnalysis.BranchAndBound.tendsto_hausdorffDist_cutoffList`). -/
+theorem eventually_forall_infDist_lt (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
+    (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
+    (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, ∀ y ∈ S (sel k) ∩ D, infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
+  have hm := h.isGLB_csInf_image hS hβ
+  obtain ⟨δ, hδ, hlev⟩ := exists_pos_forall_infDist_lt hD hf hm hε
+  obtain ⟨d, hd⟩ := hc.exists_forall_sub_lt hex hS hδ
+  filter_upwards [h.tendsto_length_sel.eventually_ge_atTop d] with k hk y hy
+  exact hlev y hy.2 (by linarith [hd _ hk y hy, h.bound_le_of_isGLB hS hβ hm k])
+
 end IsRun
 
 /-- On an exhaustive subdivision, lower bounds that are consistent along nested sequences are
@@ -1334,6 +1486,266 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent (h : IsRun D f S β P sel x)
 end IsRun
 
 end Exhaustive
+
+/-! ### Breadth-first lists with the cut-off test -/
+
+section Cutoff
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The children of the nodes of `L`. -/
+def children (L : Finset (List ι)) : Finset (List ι) :=
+  L.biUnion fun p ↦ Finset.univ.image (· :: p)
+
+/-- The children of the nodes of `L` are the nodes `i :: p`, `p ∈ L`. -/
+theorem mem_children {L : Finset (List ι)} {q : List ι} :
+    q ∈ children L ↔ ∃ p ∈ L, ∃ i, q = i :: p := by
+  simp [children, eq_comm]
+
+open scoped Classical in
+/-- The **breadth-first list with the cut-off test**, generation by generation: the list `k + 1`
+consists of the children of the nodes of the list `k` whose lower bound `β q` is at most the
+upper bound `U (k + 1)` of the minimum; the others are deleted. This is the list of
+[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009], Algorithm 11.1 (a queue: the first
+box is bisected, and a half is put at the end unless its lower bound exceeds the least known upper
+bound), with the cut-off idea of [Ichida and Fujii][IchidaFujii1979]: since all boxes of one depth
+have the same edge lengths, the queue processes the boxes generation by generation. The theorems
+below take any sequence `U` of upper bounds; `ConvexAnalysis.BranchAndBound.cutoffUpper` defines
+the bounds of the algorithm. -/
+noncomputable def cutoffList (β : List ι → ℝ) (U : ℕ → ℝ) : ℕ → Finset (List ι)
+  | 0 => {[]}
+  | k + 1 => (children (cutoffList β U k)).filter fun q ↦ β q ≤ U (k + 1)
+
+/-- The first list is the root. -/
+@[simp]
+theorem cutoffList_zero (β : List ι → ℝ) (U : ℕ → ℝ) : cutoffList β U 0 = {[]} := rfl
+
+/-- The nodes of the list `k + 1` are the children of the nodes of the list `k` that pass the
+cut-off test. -/
+theorem mem_cutoffList_succ {β : List ι → ℝ} {U : ℕ → ℝ} {k : ℕ} {q : List ι} :
+    q ∈ cutoffList β U (k + 1) ↔
+      (∃ p ∈ cutoffList β U k, ∃ i, q = i :: p) ∧ β q ≤ U (k + 1) := by
+  classical
+  simp only [cutoffList, Finset.mem_filter, mem_children]
+
+/-- The nodes of the list `k` have depth `k`. -/
+theorem length_of_mem_cutoffList {β : List ι → ℝ} {U : ℕ → ℝ} {k : ℕ} {p : List ι}
+    (hp : p ∈ cutoffList β U k) : p.length = k := by
+  induction k generalizing p with
+  | zero => simpa using hp
+  | succ k ih =>
+    obtain ⟨⟨p', hp', i, rfl⟩, -⟩ := mem_cutoffList_succ.1 hp
+    simp [ih hp']
+
+variable {X : Type*} {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
+  {U : ℕ → ℝ}
+
+/-- **No point is lost** by the cut-off test: a feasible point `z` whose value is at most every
+upper bound `U k`, for example a global minimizer if the `U k` are upper bounds of the minimum,
+lies in a set of every list. [Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009] state
+this after Algorithm 11.1. -/
+theorem exists_mem_cutoffList (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {z : X}
+    (hz : z ∈ D) (hU : ∀ k, f z ≤ U k) (k : ℕ) : ∃ p ∈ cutoffList β U k, z ∈ S p := by
+  induction k with
+  | zero => exact ⟨[], by simp, hS.subset_root hz⟩
+  | succ k ih =>
+    obtain ⟨p, hp, hzp⟩ := ih
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hS.inter_subset_iUnion p ⟨hzp, hz⟩)
+    exact ⟨i :: p, mem_cutoffList_succ.2 ⟨⟨p, hp, i, rfl⟩,
+      (hβ _ z ⟨hi, hz⟩).trans (hU (k + 1))⟩, hi⟩
+
+/-- A set whose image has a greatest lower bound in `ℝ` is nonempty. -/
+private theorem nonempty_of_isGLB {m : ℝ} (hm : IsGLB (f '' D) m) : D.Nonempty := by
+  by_contra hD
+  rw [not_nonempty_iff_eq_empty] at hD
+  subst hD
+  have := hm.2 (show m + 1 ∈ lowerBounds (f '' ∅) by simp)
+  linarith
+
+/-- **No global minimizer is lost**: if the upper bounds `U k` are at least the infimum `m` of `f`
+on `D`, then the feasible parts of the sets of every list cover the global minimizers. -/
+theorem subset_iUnion_cutoffList (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {m : ℝ}
+    (hm : IsGLB (f '' D) m) (hU : ∀ k, m ≤ U k) (k : ℕ) :
+    {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ cutoffList β U k, S p ∩ D := by
+  rintro z ⟨hz, hmin⟩
+  have hfz : f z = m := le_antisymm (hm.2 fun _ ⟨w, hw, hw'⟩ ↦ hw' ▸ hmin hw)
+    (hm.1 ⟨z, hz, rfl⟩)
+  obtain ⟨p, hp, hzp⟩ := exists_mem_cutoffList hS hβ hz (fun k ↦ hfz ▸ hU k) k
+  exact mem_biUnion hp ⟨hzp, hz⟩
+
+variable [PseudoMetricSpace X]
+
+/-- **The list converges to the set of global minimizers**: for a lower semicontinuous `f` on a
+compact set `D`, consistent lower bounds on an exhaustive subdivision, upper bounds `U k` that
+tend to the infimum `m` of `f` on `D`, and every `ε > 0`, from some generation on every feasible
+point of every set of the list lies within `ε` of the set of minimizers. Only the limit of `U`
+enters, not `m ≤ U k`. -/
+theorem eventually_forall_infDist_lt_cutoffList (hS : IsSubdivision D S) (hex : IsExhaustive S)
+    (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) {m : ℝ}
+    (hm : IsGLB (f '' D) m) (hU : Tendsto U atTop (𝓝 m)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, ∀ p ∈ cutoffList β U k, ∀ y ∈ S p ∩ D,
+      infDist y {z | z ∈ D ∧ IsMinOn f D z} < ε := by
+  obtain ⟨δ, hδ, hlev⟩ := exists_pos_forall_infDist_lt hD hf hm hε
+  obtain ⟨d, hd⟩ := hc.exists_forall_sub_lt hex hS (half_pos hδ)
+  filter_upwards [eventually_ge_atTop (d + 1),
+    hU.eventually (gt_mem_nhds (show m < m + δ / 2 by linarith))] with k hk hUk p hp y hy
+  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  have hlen := length_of_mem_cutoffList hp
+  have h1 := hd p (by omega) y hy
+  have h2 := (mem_cutoffList_succ.1 hp).2
+  exact hlev y hy.2 (by linarith)
+
+/-- **The list converges to the set of global minimizers in the Hausdorff distance**: under the
+hypotheses of `ConvexAnalysis.BranchAndBound.eventually_forall_infDist_lt_cutoffList` and
+`m ≤ U k` for all `k`, the Hausdorff distance between the union of the feasible parts of the sets
+of the list and the set of minimizers tends to `0`. -/
+theorem tendsto_hausdorffDist_cutoffList (hS : IsSubdivision D S) (hex : IsExhaustive S)
+    (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β) (hD : IsCompact D)
+    (hf : LowerSemicontinuousOn f D) {m : ℝ} (hm : IsGLB (f '' D) m) (hUm : ∀ k, m ≤ U k)
+    (hU : Tendsto U atTop (𝓝 m)) :
+    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ cutoffList β U k, S p ∩ D)
+      {z | z ∈ D ∧ IsMinOn f D z}) atTop (𝓝 0) := by
+  obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn (nonempty_of_isGLB hm) hD
+  have hM : ({z | z ∈ D ∧ IsMinOn f D z} : Set X).Nonempty := ⟨z, hz, hmin⟩
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
+    hausdorffDist_nonneg, fun ε hε ↦ ?_⟩
+  filter_upwards [eventually_forall_infDist_lt_cutoffList hS hex hc hD hf hm hU
+    (half_pos hε)] with k hk
+  refine (hausdorffDist_le_of_mem_dist (half_pos hε).le ?_ ?_).trans_lt (half_lt_self hε)
+  · intro y hy
+    obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy
+    obtain ⟨w, hw, hdist⟩ := (infDist_lt_iff hM).1 (hk p hp y hyp)
+    exact ⟨w, hw, hdist.le⟩
+  · intro w hw
+    exact ⟨w, subset_iUnion_cutoffList hS hβ hm hUm k hw, by simp [(half_pos hε).le]⟩
+
+end Cutoff
+
+/-! ### The upper bounds of the cut-off test -/
+
+section CutoffUpper
+
+variable {X : Type*} {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open scoped Classical in
+/-- The state of the **breadth-first method with the cut-off test**: the list of generation `k`
+and the upper bound `U k`. The upper bound of the next generation is the least of `U k` and the
+values `u q` of the children `q` of the list with a feasible point, and the children whose lower
+bound exceeds it are deleted. With `u q` the upper endpoint of an inclusion function on the box
+of `q`, this is the update of `U F*` in
+[Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009], Algorithm 11.1, which asks for a
+feasible center of the box instead of a feasible point (either makes `u q` an upper bound of the
+minimum); with `u q = f (pt q)` at a feasible point `pt q`, it is the bound from point values of
+test 2 there. Algorithm 11.1 updates `U F*` box by box, so that a box may be tested against an
+earlier value; here all children of a generation are tested against the same value. -/
+noncomputable def cutoffState (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) :
+    ℕ → Finset (List ι) × ℝ
+  | 0 => ({[]}, u [])
+  | k + 1 =>
+    let s := cutoffState D S β u k
+    let U := ((children s.1).filter fun q ↦ (S q ∩ D).Nonempty).fold min s.2 u
+    ((children s.1).filter fun q ↦ β q ≤ U, U)
+
+/-- The **upper bounds of the cut-off test**: `U 0 = u []`, and `U (k + 1)` is the least of `U k`
+and the values `u q` of the feasible children `q` of the list `k`. -/
+noncomputable def cutoffUpper (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) (k : ℕ) : ℝ :=
+  (cutoffState D S β u k).2
+
+variable {D : Set X} {S : List ι → Set X} {β u : List ι → ℝ}
+
+/-- The lists of the state of the breadth-first method are the lists
+`ConvexAnalysis.BranchAndBound.cutoffList` with the upper bounds
+`ConvexAnalysis.BranchAndBound.cutoffUpper`. -/
+theorem cutoffList_cutoffUpper (k : ℕ) :
+    cutoffList β (cutoffUpper D S β u) k = (cutoffState D S β u k).1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    classical
+    simp only [cutoffList, ih]
+    rfl
+
+/-- The first upper bound is `u` at the root. -/
+theorem cutoffUpper_zero : cutoffUpper D S β u 0 = u [] := rfl
+
+/-- The recursion of the upper bounds of the cut-off test. -/
+theorem cutoffUpper_succ (k : ℕ) [DecidablePred fun q : List ι ↦ (S q ∩ D).Nonempty] :
+    cutoffUpper D S β u (k + 1) =
+      ((children (cutoffList β (cutoffUpper D S β u) k)).filter
+        fun q ↦ (S q ∩ D).Nonempty).fold min (cutoffUpper D S β u k) u := by
+  rw [cutoffList_cutoffUpper]
+  simp only [cutoffUpper, cutoffState]
+  congr
+
+/-- The upper bounds of the cut-off test are at least every common lower bound `m` of the values
+`u q` of the nodes with a feasible point. -/
+theorem le_cutoffUpper (hS : IsSubdivision D S) (hD : D.Nonempty) {m : ℝ}
+    (hu : ∀ q, (S q ∩ D).Nonempty → m ≤ u q) (k : ℕ) : m ≤ cutoffUpper D S β u k := by
+  classical
+  induction k with
+  | zero =>
+    obtain ⟨y, hy⟩ := hD
+    exact hu [] ⟨y, hS.subset_root hy, hy⟩
+  | succ k ih =>
+    rw [cutoffUpper_succ, Finset.le_fold_min]
+    exact ⟨ih, fun q hq ↦ hu q (Finset.mem_filter.1 hq).2⟩
+
+variable [PseudoMetricSpace X] {f : X → ℝ}
+
+/-- **The upper bounds of the cut-off test converge**: if `u q` is at least the value `f z` of a
+feasible point `z` for every node `q` with a feasible point (so `z` is a minimizer, and it stays
+in the list), and the values `u` are consistent from above (`IsConsistent` for `-f` and `-u`),
+then `U k → f z`. -/
+theorem tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : IsExhaustive S)
+    (hβ : IsLowerBound D f S β) (hu : IsConsistent D (fun y ↦ -f y) S fun p ↦ -u p) {z : X}
+    (hz : z ∈ D) (hum : ∀ q, (S q ∩ D).Nonempty → f z ≤ u q) :
+    Tendsto (cutoffUpper D S β u) atTop (𝓝 (f z)) := by
+  classical
+  have hle := le_cutoffUpper (β := β) hS ⟨z, hz⟩ hum
+  choose p hp hzp using exists_mem_cutoffList hS hβ hz hle
+  have hlen : ∀ k, (p k).length = k := fun k ↦ length_of_mem_cutoffList (hp k)
+  have hdiam := hex.tendsto_ediam_of_tendsto_length hS (p := p)
+    (by simp only [hlen]; exact tendsto_id)
+  have hup : Tendsto (fun k ↦ u (p k)) atTop (𝓝 (f z)) := by
+    have := (hu p (fun _ ↦ z) (fun k ↦ ⟨hzp k, hz⟩) hdiam).const_add (f z)
+    simp only [neg_sub_neg, add_sub_cancel, add_zero] at this
+    exact this
+  rw [← tendsto_add_atTop_iff_nat 1]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    ((tendsto_add_atTop_iff_nat 1).2 hup) (fun k ↦ hle (k + 1)) fun k ↦ ?_
+  rw [cutoffUpper_succ, Finset.fold_min_le]
+  refine Or.inr ⟨p (k + 1), Finset.mem_filter.2 ⟨?_, z, hzp _, hz⟩, le_rfl⟩
+  obtain ⟨⟨p', hp', i, he⟩, -⟩ := mem_cutoffList_succ.1 (hp (k + 1))
+  exact mem_children.2 ⟨p', hp', i, he⟩
+
+/-- **Convergence of the breadth-first method with the cut-off test**: for a lower semicontinuous
+`f` on a nonempty compact set `D`, an exhaustive subdivision, consistent lower bounds `β`, and
+values `u q` that are at least the value of `f` at some feasible point of every node `q` with one
+and are consistent from above, `f` has a minimizer `z` on `D`; the upper bounds
+`ConvexAnalysis.BranchAndBound.cutoffUpper` are at least `f z` and tend to `f z`; every list
+covers the minimizers; and the lists converge to the set of minimizers in the Hausdorff distance.
+The values `u` may be the upper endpoints of an inclusion function, or the values of `f` at
+feasible points (`ConvexAnalysis.BranchAndBound.isConsistent_neg_comp`). -/
+theorem exists_isMinOn_and_tendsto_cutoffUpper (hS : IsSubdivision D S) (hex : IsExhaustive S)
+    (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
+    (hu : IsConsistent D (fun y ↦ -f y) S fun p ↦ -u p) (hD : IsCompact D) (hDne : D.Nonempty)
+    (hf : LowerSemicontinuousOn f D) (hum : ∀ q, (S q ∩ D).Nonempty → ∃ y ∈ S q ∩ D, f y ≤ u q) :
+    ∃ z ∈ D, IsMinOn f D z ∧ (∀ k, f z ≤ cutoffUpper D S β u k) ∧
+      Tendsto (cutoffUpper D S β u) atTop (𝓝 (f z)) ∧
+      (∀ k, {z | z ∈ D ∧ IsMinOn f D z} ⊆ ⋃ p ∈ cutoffList β (cutoffUpper D S β u) k, S p ∩ D) ∧
+      Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ cutoffList β (cutoffUpper D S β u) k, S p ∩ D)
+        {z | z ∈ D ∧ IsMinOn f D z}) atTop (𝓝 0) := by
+  obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn hDne hD
+  have hum' : ∀ q, (S q ∩ D).Nonempty → f z ≤ u q := fun q hq ↦ by
+    obtain ⟨y, hy, hyu⟩ := hum q hq
+    exact (hmin hy.2).trans hyu
+  have hle := le_cutoffUpper (β := β) hS hDne hum'
+  have hU := tendsto_cutoffUpper hS hex hβ hu hz hum'
+  have hm := hmin.isGLB hz
+  exact ⟨z, hz, hmin, hle, hU, subset_iUnion_cutoffList hS hβ hm hle,
+    tendsto_hausdorffDist_cutoffList hS hex hβ hc hD hf hm hle hU⟩
+
+end CutoffUpper
 
 end BranchAndBound
 
@@ -1622,6 +2034,13 @@ theorem isExhaustive_bisectionSet {a b : ι → ℝ} (hab : a ≤ b) :
   filter_upwards [eventually_ge_atTop (Fintype.card ι * m)] with n hn
   exact (diam_bisectionSet_le hab (hn.trans (hlen n))).trans_lt hm
 
+/-- The boxes of the `k`-th breadth-first list on the bisection tree have diameter at most
+`‖b - a‖ / 2 ^ ⌊k / n⌋`, `n` the dimension: they all have depth `k`. -/
+theorem diam_le_of_mem_cutoffList {a b : ι → ℝ} (hab : a ≤ b) {β : List Bool → ℝ}
+    {U : ℕ → ℝ} {k : ℕ} {p : List Bool} (hp : p ∈ cutoffList β U k) :
+    diam (bisectionSet a b p) ≤ ‖b - a‖ / 2 ^ (k / Fintype.card ι) :=
+  diam_bisectionSet_le hab (by rw [length_of_mem_cutoffList hp]; exact Nat.mul_div_le k _)
+
 end Bisection
 
 /-! ### Relaxation bounds on boxes -/
@@ -1825,6 +2244,224 @@ theorem exists_incumbent_sub_bound_le_relaxationBoxBound
 
 end Relaxation
 
+/-! ### Iteration bounds and rates on the bisection tree -/
+
+section Rates
+
+variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] {f : (ι → ℝ) → ℝ}
+  {D : Set (ι → ℝ)} {a b : ι → ℝ} {β : List Bool → ℝ} {P : ℕ → Finset (List Bool)}
+  {sel : ℕ → List Bool} {x : ℕ → ι → ℝ}
+
+/-- The heap index of a node of the binary tree: `1` at the root, and `2 n`, `2 n + 1` at the
+children of a node of index `n`. -/
+private def heapIndex : List Bool → ℕ
+  | [] => 1
+  | c :: p => 2 * heapIndex p + c.toNat
+
+private theorem one_le_heapIndex (p : List Bool) : 1 ≤ heapIndex p := by
+  induction p with
+  | nil => exact le_rfl
+  | cons c p ih =>
+    simp only [heapIndex]
+    omega
+
+private theorem heapIndex_lt (p : List Bool) : heapIndex p < 2 ^ (p.length + 1) := by
+  induction p with
+  | nil => simp [heapIndex]
+  | cons c p ih =>
+    simp only [heapIndex, List.length_cons, pow_succ]
+    have := Bool.toNat_le c
+    omega
+
+private theorem heapIndex_injective : Injective heapIndex := by
+  intro p q h
+  induction p generalizing q with
+  | nil =>
+    cases q with
+    | nil => rfl
+    | cons c q =>
+      simp only [heapIndex] at h
+      have := one_le_heapIndex q
+      omega
+  | cons c p ih =>
+    cases q with
+    | nil =>
+      simp only [heapIndex] at h
+      have := one_le_heapIndex p
+      omega
+    | cons c' q =>
+      simp only [heapIndex] at h
+      have hc := Bool.toNat_le c
+      have hc' := Bool.toNat_le c'
+      have h1 : c.toNat = c'.toNat := by omega
+      have h2 : heapIndex p = heapIndex q := by omega
+      rw [ih h2]
+      cases c <;> cases c' <;> simp_all
+
+/-- **Counting nodes of the binary tree**: among `2 ^ d` distinct nodes, one has depth at least
+`d`, since there are only `2 ^ d - 1` nodes of depth less than `d`. This is the counting step of
+the iteration bounds and rates below. -/
+theorem exists_lt_two_pow_le_length {s : ℕ → List Bool} (hs : Injective s) (d : ℕ) :
+    ∃ k < 2 ^ d, d ≤ (s k).length := by
+  by_contra! h
+  have hmaps : Set.MapsTo (fun k ↦ heapIndex (s k)) (Finset.range (2 ^ d))
+      (Finset.Ico 1 (2 ^ d)) := by
+    intro k hk
+    have hk' := h k (Finset.mem_range.1 (Finset.mem_coe.1 hk))
+    exact Finset.mem_coe.2 (Finset.mem_Ico.2 ⟨one_le_heapIndex _,
+      (heapIndex_lt _).trans_le (Nat.pow_le_pow_right two_pos hk')⟩)
+  have := Finset.card_le_card_of_injOn _ hmaps fun i _ j _ hij ↦ hs (heapIndex_injective hij)
+  simp only [Finset.card_range, Nat.card_Ico] at this
+  have := Nat.one_le_two_pow (n := d)
+  omega
+
+/-- **Iteration bound for branch and bound on the bisection tree**: if the gap between the value at
+the evaluated point and the bound of the selected box is at most `ω` of its diameter, `ω`
+monotone on `[0, ∞)`, and `ω (‖b - a‖ / 2 ^ m) ≤ ε`, then the stopping test
+`incumbent - bound ≤ ε` holds at some step `k < 2 ^ (n m)`, `n` the dimension, and the incumbent
+value is then within `ε` of every value of `f` on `D`. Among the first `2 ^ (n m)` selected boxes
+one has depth at least `n m` (`ConvexAnalysis.BranchAndBound.exists_lt_two_pow_le_length`), so
+diameter at most `‖b - a‖ / 2 ^ m` (`ConvexAnalysis.Box.diam_bisectionSet_le`). -/
+theorem IsRun.exists_lt_two_pow_incumbent_sub_bound_le
+    (h : IsRun D f (bisectionSet a b) β P sel x) (hab : a ≤ b) (hD : D ⊆ Icc a b)
+    (hβ : IsLowerBound D f (bisectionSet a b) β) {ω : ℝ → ℝ} (hω : MonotoneOn ω (Ici 0))
+    (hgap : ∀ k, f (x k) - β (sel k) ≤ ω (diam (bisectionSet a b (sel k)))) {ε : ℝ} {m : ℕ}
+    (hm : ω (‖b - a‖ / 2 ^ m) ≤ ε) :
+    ∃ k < 2 ^ (Fintype.card ι * m), incumbent f x k - β (sel k) ≤ ε ∧
+      ∀ y ∈ D, incumbent f x k ≤ f y + ε := by
+  obtain ⟨k, hk, hlen⟩ := exists_lt_two_pow_le_length h.injective_sel (Fintype.card ι * m)
+  have hgapk : incumbent f x k - β (sel k) ≤ ε := by
+    have h1 := incumbent_le (f := f) (x := x) (le_refl k)
+    have h2 := hω diam_nonneg (div_nonneg (norm_nonneg _) (by positivity))
+      (diam_bisectionSet_le hab hlen)
+    linarith [hgap k]
+  exact ⟨k, hk, hgapk, fun y hy ↦ h.incumbent_le_add_of_sub_le
+    ((isSubdivision_bisectionSet hab).mono hD) hβ hgapk hy⟩
+
+omit [Fintype ι] [Nonempty ι] [DecidableEq ι] in
+/-- The gap `t ↦ C t ^ α` of an approximation of order `α` is monotone on `[0, ∞)`. -/
+theorem monotoneOn_mul_rpow {C α : ℝ} (hC : 0 ≤ C) (hα : 0 ≤ α) :
+    MonotoneOn (fun t ↦ C * t ^ α) (Ici 0) :=
+  fun _ hs _ _ hst ↦ mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hs hst hα) hC
+
+/-- **Iteration bound for bounds of order `α`**: if the gap between the value at the evaluated
+point and the bound of the selected box is at most `C d ^ α`, `d` its diameter, `C ≥ 0`,
+`α > 0`, then for every `ε > 0` the stopping test `incumbent - bound ≤ ε` holds at some step
+`k < max 1 (2 ^ n (C ‖b - a‖ ^ α / ε) ^ (n / α))`, `n` the dimension, and the incumbent value is
+then within `ε` of every value of `f` on `D`. For `C = K / 2`, `α = 1` this is the bound
+`max 1 ((K ‖b - a‖ / ε) ^ n)` of the Lipschitz method
+(`ConvexAnalysis.BranchAndBound.exists_lt_incumbent_sub_lipschitzBound_le`). -/
+theorem IsRun.exists_lt_incumbent_sub_bound_le_rpow
+    (h : IsRun D f (bisectionSet a b) β P sel x) (hab : a ≤ b) (hD : D ⊆ Icc a b)
+    (hβ : IsLowerBound D f (bisectionSet a b) β) {C α : ℝ} (hC : 0 ≤ C) (hα : 0 < α)
+    (hgap : ∀ k, f (x k) - β (sel k) ≤ C * diam (bisectionSet a b (sel k)) ^ α) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ k : ℕ, (k : ℝ) < max 1 ((2 : ℝ) ^ (Fintype.card ι : ℕ) *
+        (C * ‖b - a‖ ^ α / ε) ^ ((Fintype.card ι : ℝ) / α)) ∧
+      incumbent f x k - β (sel k) ≤ ε ∧ ∀ y ∈ D, incumbent f x k ≤ f y + ε := by
+  set n := Fintype.card ι
+  set W := ‖b - a‖
+  set R := C * W ^ α / ε with hR
+  have hW : 0 ≤ W := norm_nonneg _
+  by_cases hR1 : R ≤ 1
+  · obtain ⟨k, hk, hgapk⟩ := h.exists_lt_two_pow_incumbent_sub_bound_le hab hD hβ
+      (monotoneOn_mul_rpow hC hα.le) hgap (m := 0) (by
+        simpa [hR, div_le_one hε] using hR1)
+    refine ⟨k, lt_max_of_lt_left ?_, hgapk⟩
+    simp only [mul_zero, pow_zero, Nat.lt_one_iff] at hk
+    simp [hk]
+  · rw [not_le] at hR1
+    have hs : 1 < R ^ (1 / α) := Real.one_lt_rpow hR1 (by positivity)
+    obtain ⟨N, hN1, hN2⟩ := exists_nat_pow_near hs.le one_lt_two
+    have hR0 : 0 < R := zero_lt_one.trans hR1
+    have hsα : (R ^ (1 / α)) ^ α = R := by
+      rw [← Real.rpow_mul hR0.le, one_div_mul_cancel hα.ne', Real.rpow_one]
+    have hlt : R < ((2 : ℝ) ^ (N + 1)) ^ α := by
+      rw [← hsα]
+      exact Real.rpow_lt_rpow (by positivity) hN2 hα
+    have hCW : C * W ^ α = R * ε := by rw [hR]; field_simp
+    obtain ⟨k, hk, hgapk⟩ := h.exists_lt_two_pow_incumbent_sub_bound_le hab hD hβ
+      (monotoneOn_mul_rpow hC hα.le) hgap (m := N + 1) (by
+        show C * (W / 2 ^ (N + 1)) ^ α ≤ ε
+        rw [Real.div_rpow hW (by positivity), mul_div_assoc', hCW,
+          div_le_iff₀ (by positivity)]
+        nlinarith)
+    refine ⟨k, lt_max_of_lt_right ?_, hgapk⟩
+    calc (k : ℝ) < 2 ^ (n * (N + 1)) := by exact_mod_cast hk
+      _ = (2 : ℝ) ^ (n : ℕ) * ((2 : ℝ) ^ N) ^ (n : ℕ) := by
+        rw [← pow_mul, ← pow_add]; ring_nf
+      _ ≤ (2 : ℝ) ^ (n : ℕ) * (R ^ (1 / α)) ^ (n : ℕ) := by gcongr
+      _ = (2 : ℝ) ^ (n : ℕ) * R ^ ((n : ℝ) / α) := by
+        rw [← Real.rpow_natCast (R ^ (1 / α)), ← Real.rpow_mul hR0.le, one_div_mul_eq_div]
+
+/-- **Rate of the lower bounds of branch and bound on the bisection tree**: if the bounds do not
+decrease from a box to its halves, and on every box with a feasible point some feasible value is
+within `ω (diam)` of the bound (`ω` monotone on `[0, ∞)`; the excess form of an inclusion
+function of order `α` has `ω t = C t ^ α`), then after step `k` the bound of the selected box is
+within `ω (‖b - a‖ / 2 ^ ⌊⌊log₂ (k + 1)⌋ / n⌋)` of every lower bound `m` of `f` on `D` (for example
+its infimum), `n` the dimension: among the boxes selected up to step `k`, one has depth at least
+`⌊log₂ (k + 1)⌋`, and the bounds increase along the run. The convergence speed of the
+Moore–Skelboe algorithm is studied in [Ratschek–Rokne][RatschekRokne1988]; this form is proved
+from first principles. -/
+theorem IsRun.sub_bound_le (h : IsRun D f (bisectionSet a b) β P sel x) (hab : a ≤ b)
+    (hmono : ∀ p i, (bisectionSet a b (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
+    {ω : ℝ → ℝ} (hω : MonotoneOn ω (Ici 0))
+    (hexc : ∀ p, (bisectionSet a b p ∩ D).Nonempty →
+      ∃ y ∈ bisectionSet a b p ∩ D, f y - β p ≤ ω (diam (bisectionSet a b p)))
+    {m : ℝ} (hm : ∀ y ∈ D, m ≤ f y) (k : ℕ) :
+    m - β (sel k) ≤ ω (‖b - a‖ / 2 ^ (Nat.log 2 (k + 1) / Fintype.card ι)) := by
+  set d := Nat.log 2 (k + 1)
+  obtain ⟨j, hj, hlen⟩ := exists_lt_two_pow_le_length h.injective_sel d
+  have hjk : j ≤ k := by
+    have : 2 ^ d ≤ k + 1 := Nat.pow_log_le_self 2 (Nat.succ_ne_zero k)
+    omega
+  obtain ⟨y, hy, hfy⟩ := hexc (sel j) ⟨x j, h.point_mem j⟩
+  have h1 := hω diam_nonneg (div_nonneg (norm_nonneg _) (by positivity))
+    (diam_bisectionSet_le hab ((Nat.mul_div_le d (Fintype.card ι)).trans hlen))
+  have h2 := h.monotone_bound hmono hjk
+  linarith [hm y hy.2]
+
+/-- **Rate `O(k ^ (-α / n))` of the lower bounds** for bounds of order `α`: under the hypotheses
+of `ConvexAnalysis.BranchAndBound.IsRun.sub_bound_le` with `ω t = C t ^ α`, `C ≥ 0`, `α > 0`,
+the bound of the box selected at step `k` is within `C (2 ‖b - a‖) ^ α (k + 1) ^ (-α / n)` of
+every lower bound `m` of `f` on `D`, `n` the dimension. -/
+theorem IsRun.sub_bound_le_rpow (h : IsRun D f (bisectionSet a b) β P sel x) (hab : a ≤ b)
+    (hmono : ∀ p i, (bisectionSet a b (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
+    {C α : ℝ} (hC : 0 ≤ C) (hα : 0 < α)
+    (hexc : ∀ p, (bisectionSet a b p ∩ D).Nonempty →
+      ∃ y ∈ bisectionSet a b p ∩ D, f y - β p ≤ C * diam (bisectionSet a b p) ^ α)
+    {m : ℝ} (hm : ∀ y ∈ D, m ≤ f y) (k : ℕ) :
+    m - β (sel k) ≤ C * (2 * ‖b - a‖) ^ α * ((k : ℝ) + 1) ^ (-(α / Fintype.card ι)) := by
+  set n := Fintype.card ι
+  have hn : 0 < n := Fintype.card_pos
+  set d := Nat.log 2 (k + 1)
+  set q := d / n
+  set W := ‖b - a‖
+  have hW : 0 ≤ W := norm_nonneg _
+  refine (h.sub_bound_le hab hmono (monotoneOn_mul_rpow hC hα.le) hexc hm k).trans ?_
+  have hk1 : (0 : ℝ) < k + 1 := by positivity
+  have hpow : ((k : ℝ) + 1) ^ ((n : ℝ)⁻¹) ≤ 2 ^ (q + 1) := by
+    have h1 : k + 1 < 2 ^ (d + 1) := Nat.lt_pow_succ_log_self one_lt_two (k + 1)
+    have h2 : d + 1 ≤ n * (q + 1) := Nat.lt_mul_div_succ d hn
+    have h3 : ((k : ℝ) + 1) ≤ ((2 : ℝ) ^ (q + 1)) ^ n := by
+      rw [← pow_mul, mul_comm]
+      exact_mod_cast h1.le.trans (Nat.pow_le_pow_right two_pos h2)
+    calc ((k : ℝ) + 1) ^ ((n : ℝ)⁻¹) ≤ (((2 : ℝ) ^ (q + 1)) ^ n) ^ ((n : ℝ)⁻¹) :=
+          Real.rpow_le_rpow hk1.le h3 (by positivity)
+      _ = 2 ^ (q + 1) := Real.pow_rpow_inv_natCast (by positivity) hn.ne'
+  have hbase : W / 2 ^ q ≤ 2 * W * ((k : ℝ) + 1) ^ (-(n : ℝ)⁻¹) := by
+    rw [Real.rpow_neg hk1.le, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity)
+      (by positivity)]
+    calc W * ((k : ℝ) + 1) ^ ((n : ℝ)⁻¹) ≤ W * 2 ^ (q + 1) := by gcongr
+      _ = 2 * W * 2 ^ q := by ring
+  calc C * (W / 2 ^ q) ^ α ≤ C * (2 * W * ((k : ℝ) + 1) ^ (-(n : ℝ)⁻¹)) ^ α := by
+        gcongr
+    _ = C * (2 * W) ^ α * ((k : ℝ) + 1) ^ (-(α / n)) := by
+      rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hk1.le]
+      ring_nf
+
+end Rates
+
 /-! ### Branch and bound for Lipschitz functions on a box -/
 
 section Lipschitz
@@ -1971,67 +2608,6 @@ theorem isMinOn_of_mapClusterPt_lipschitzPoint (hab : a ≤ b)
     (isExhaustive_bisectionSet hab) (isLowerBound_lipschitzBound hab hf)
     (isConsistent_lipschitzBound hab hf) isClosed_Icc hf.continuousOn.lowerSemicontinuousOn hy
 
-/-- The heap index of a node of the binary tree: `1` at the root, and `2 n`, `2 n + 1` at the
-children of a node of index `n`. -/
-private def heapIndex : List Bool → ℕ
-  | [] => 1
-  | c :: p => 2 * heapIndex p + c.toNat
-
-private theorem one_le_heapIndex (p : List Bool) : 1 ≤ heapIndex p := by
-  induction p with
-  | nil => exact le_rfl
-  | cons c p ih =>
-    simp only [heapIndex]
-    omega
-
-private theorem heapIndex_lt (p : List Bool) : heapIndex p < 2 ^ (p.length + 1) := by
-  induction p with
-  | nil => simp [heapIndex]
-  | cons c p ih =>
-    simp only [heapIndex, List.length_cons, pow_succ]
-    have := Bool.toNat_le c
-    omega
-
-private theorem heapIndex_injective : Injective heapIndex := by
-  intro p q h
-  induction p generalizing q with
-  | nil =>
-    cases q with
-    | nil => rfl
-    | cons c q =>
-      simp only [heapIndex] at h
-      have := one_le_heapIndex q
-      omega
-  | cons c p ih =>
-    cases q with
-    | nil =>
-      simp only [heapIndex] at h
-      have := one_le_heapIndex p
-      omega
-    | cons c' q =>
-      simp only [heapIndex] at h
-      have hc := Bool.toNat_le c
-      have hc' := Bool.toNat_le c'
-      have h1 : c.toNat = c'.toNat := by omega
-      have h2 : heapIndex p = heapIndex q := by omega
-      rw [ih h2]
-      cases c <;> cases c' <;> simp_all
-
-/-- Among `2 ^ d` distinct nodes of the binary tree, one has depth at least `d`. -/
-private theorem exists_lt_two_pow_le_length {s : ℕ → List Bool} (hs : Injective s) (d : ℕ) :
-    ∃ k < 2 ^ d, d ≤ (s k).length := by
-  by_contra! h
-  have hmaps : Set.MapsTo (fun k ↦ heapIndex (s k)) (Finset.range (2 ^ d))
-      (Finset.Ico 1 (2 ^ d)) := by
-    intro k hk
-    have hk' := h k (Finset.mem_range.1 (Finset.mem_coe.1 hk))
-    exact Finset.mem_coe.2 (Finset.mem_Ico.2 ⟨one_le_heapIndex _,
-      (heapIndex_lt _).trans_le (Nat.pow_le_pow_right two_pos hk')⟩)
-  have := Finset.card_le_card_of_injOn _ hmaps fun i _ j _ hij ↦ hs (heapIndex_injective hij)
-  simp only [Finset.card_range, Nat.card_Ico] at this
-  have := Nat.one_le_two_pow (n := d)
-  omega
-
 /-- **Iteration bound for the Lipschitz method**: if `K ‖b - a‖ ≤ 2 ^ (m + 1) ε`, then at some
 step `k < 2 ^ (n m)`, `n` the dimension, the stopping test `incumbent - bound ≤ ε` holds, and the
 incumbent value is then within `ε` of every value of `f` on the box. The gap at the center of a
@@ -2041,52 +2617,36 @@ theorem exists_lt_two_pow_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} {m : ℕ} (hm : K * ‖b - a‖ ≤ 2 ^ (m + 1) * ε) :
     ∃ k < 2 ^ (Fintype.card ι * m),
       incumbent f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
-        ε ∧ ∀ y ∈ Icc a b, incumbent f (lipschitzPoint f K a b) k ≤ f y + ε := by
-  have h := isRun_lipschitz (f := f) (K := K) hab
-  obtain ⟨k, hk, hlen⟩ := exists_lt_two_pow_le_length h.injective_sel (Fintype.card ι * m)
-  have hgap : incumbent f (lipschitzPoint f K a b) k -
-      lipschitzBound f K a b (lipschitzNode f K a b k) ≤ ε := by
-    have h1 := incumbent_le (f := f) (x := lipschitzPoint f K a b) (le_refl k)
-    have h2 : f (lipschitzPoint f K a b k) - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
-        K * diam (bisectionSet a b (lipschitzNode f K a b k)) / 2 :=
-      apply_midpoint_sub_lipschitzBound_le hab _
-    have h3 : (K : ℝ) * diam (bisectionSet a b (lipschitzNode f K a b k)) ≤
-        K * (‖b - a‖ / 2 ^ m) :=
-      mul_le_mul_of_nonneg_left (diam_bisectionSet_le hab hlen) K.2
-    have h4 : (K : ℝ) * (‖b - a‖ / 2 ^ m) / 2 ≤ ε := by
+        ε ∧ ∀ y ∈ Icc a b, incumbent f (lipschitzPoint f K a b) k ≤ f y + ε :=
+  (isRun_lipschitz hab).exists_lt_two_pow_incumbent_sub_bound_le hab subset_rfl
+    (isLowerBound_lipschitzBound hab hf) (ω := fun t ↦ K * t / 2)
+    (fun _ _ _ _ hst ↦ by dsimp only; gcongr)
+    (fun _ ↦ apply_midpoint_sub_lipschitzBound_le hab _) (by
+      show (K : ℝ) * (‖b - a‖ / 2 ^ m) / 2 ≤ ε
       rw [mul_div_assoc', div_div, ← pow_succ, div_le_iff₀ (by positivity)]
-      linarith
-    linarith
-  exact ⟨k, hk, hgap, fun y hy ↦ h.incumbent_le_add_of_sub_le (isSubdivision_bisectionSet hab)
-    (isLowerBound_lipschitzBound hab hf) hgap hy⟩
+      linarith)
 
 /-- **Iteration bound for the Lipschitz method**, explicit form: for `ε > 0`, the stopping test
 `incumbent - bound ≤ ε` holds at some step `k < max 1 ((K ‖b - a‖ / ε) ^ n)`, `n` the dimension,
-and the incumbent value is then within `ε` of every value of `f` on the box. Horst and Tuy give
-no such bound; compare the passive grid (XI.4) of [HT, Section XI.1][HT] in dimension one. -/
+and the incumbent value is then within `ε` of every value of `f` on the box; the case `C = K / 2`,
+`α = 1` of `ConvexAnalysis.BranchAndBound.IsRun.exists_lt_incumbent_sub_bound_le_rpow`. Horst
+and Tuy give no such bound; compare the passive grid (XI.4) of [HT, Section XI.1][HT] in
+dimension one. -/
 theorem exists_lt_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, (k : ℝ) < max 1 ((K * ‖b - a‖ / ε) ^ Fintype.card ι) ∧
       incumbent f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
         ε ∧ ∀ y ∈ Icc a b, incumbent f (lipschitzPoint f K a b) k ≤ f y + ε := by
-  by_cases hx : K * ‖b - a‖ < ε
-  · obtain ⟨k, hk, hgap⟩ :=
-      exists_lt_two_pow_incumbent_sub_lipschitzBound_le hab hf (ε := ε) (m := 0)
-        (by norm_num; linarith)
-    refine ⟨k, lt_max_of_lt_left ?_, hgap⟩
-    simp only [mul_zero, pow_zero, Nat.lt_one_iff] at hk
-    simp [hk]
-  · rw [not_lt] at hx
-    have hx1 : 1 ≤ K * ‖b - a‖ / ε := by
-      rwa [le_div_iff₀ hε, one_mul]
-    obtain ⟨n, hn1, hn2⟩ := exists_nat_pow_near hx1 one_lt_two
-    rw [div_lt_iff₀ hε] at hn2
-    obtain ⟨k, hk, hgap⟩ :=
-      exists_lt_two_pow_incumbent_sub_lipschitzBound_le hab hf (m := n) hn2.le
-    refine ⟨k, lt_max_of_lt_right ?_, hgap⟩
-    calc (k : ℝ) < 2 ^ (Fintype.card ι * n) := by exact_mod_cast hk
-      _ = (2 ^ n) ^ Fintype.card ι := by rw [← pow_mul, mul_comm]
-      _ ≤ (K * ‖b - a‖ / ε) ^ Fintype.card ι := by gcongr
+  obtain ⟨k, hk, hgap⟩ := (isRun_lipschitz hab).exists_lt_incumbent_sub_bound_le_rpow hab
+    subset_rfl (isLowerBound_lipschitzBound hab hf) (C := K / 2) (α := 1) (by positivity)
+    one_pos (fun k ↦ by
+      have h := apply_midpoint_sub_lipschitzBound_le (f := f) (K := K) hab (lipschitzNode f K a b k)
+      rw [Real.rpow_one]
+      exact h.trans_eq (by ring)) hε
+  refine ⟨k, hk.trans_eq ?_, hgap⟩
+  rw [Real.rpow_one, div_one, Real.rpow_natCast, ← mul_pow]
+  congr 2
+  field_simp
 
 end Lipschitz
 

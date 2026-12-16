@@ -105,10 +105,13 @@ has no zero in a box.
   of a near-miss system (`ConvexAnalysis.not_exists_sq_add_sq_eq_one_and_mul_eq`), each in `1`–`3.5`
   seconds of kernel time.
 * Relation to `ConvexAnalysis.BranchAndBound`. The minimum test is the bound part of a branch
-  and bound run ([Moore–Kearfott–Cloud, Section 11.2][MooreKearfottCloud2009], Algorithm 11.1:
-  bisection in a direction of maximum width, deletion of boxes whose lower bound exceeds an
-  upper bound from a point evaluation): every piece is deleted, here by its bound `L`, and the
-  incumbent is the upper bound `U` at the point `p`, which is found outside Lean. Why the test
+  and bound run (compare the breadth-first list of Algorithm 11.1 of
+  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]: bisection in a direction of
+  maximum width, deletion of boxes whose lower bound exceeds an upper bound from a point
+  evaluation; the best-first method of Moore and Skelboe is Algorithm 6.1 of
+  [Moore–Kearfott–Cloud, Section 6.4][MooreKearfottCloud2009]), processed depth-first: every
+  piece is deleted, here by its bound `L`, and the incumbent is the upper bound `U` at the point
+  `p`, which is found outside Lean. Why the test
   succeeds for every `L` below the minimum at a large enough depth, up to the rounding at the
   precision `2⁻ᵖʳᵉᶜ`, is the uniform convergence of the enclosures on small boxes:
   `ConvexAnalysis.ArithExpr.exists_length_intervalEval_le` for the natural extension (defined on
@@ -116,8 +119,9 @@ has no zero in a box.
   `ConvexAnalysis.ArithExpr.exists_meanValueForm_pderiv_approx` for the mean value form; the
   convergence of best-first branch and bound with these bounds is
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_interval` and
-  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_meanValue_pderiv`. None of this is
-  needed for soundness, and it is not connected formally.
+  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_meanValue_pderiv`, that of the
+  breadth-first list `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_intervalCutoffList`.
+  None of this is needed for soundness, and it is not connected formally.
 * Searches on 2026-12-01 (Mathlib `5a27f5e`): Mathlib's `dyadic_interval [binSplit := n]` splits
   each interval of the goal uniformly into `2ⁿ` pieces and takes the hull of the results; there
   is no adaptive subdivision, no mean value form and no global optimization in Mathlib. No pull
@@ -127,7 +131,7 @@ has no zero in a box.
 ## References
 
 * [R. E. Moore, R. B. Kearfott, M. J. Cloud, *Introduction to Interval
-  Analysis*][MooreKearfottCloud2009], SIAM, 2009, Section 11.2.
+  Analysis*][MooreKearfottCloud2009], SIAM, 2009, Sections 6.4 and 11.2.1.
 * [A. Neumaier, *Interval Methods for Systems of Equations*][Neumaier1990], Cambridge University
   Press, 1990, Section 2.3.
 

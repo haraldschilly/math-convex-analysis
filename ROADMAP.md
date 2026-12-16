@@ -3867,11 +3867,77 @@ Global optimization:
   theorems use the quadratic-form bound, which is scaled), and proving `strongConvexOn_of_hessian` of
   `DampedNewton.lean` from the new criterion (a later docking pass; the two are cross-referenced, and DESIGN.md
   records the second-derivative convention for spaces without an inner product).
-- [ ] F. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
+- F. interval branch and bound and Neumaier's Sections 4.3–4.5, in two parts:
+- [x] F1. interval branch and bound with a convergence theorem (Moore–Skelboe, Ichida–Fujii) on top of item U and
   `IntervalBranchAndBound.lean`: inclusion functions of convergence order `α`, the enclosure of the global minimum
-  converges, and the accepted boxes shrink to the global minimizers; with Neumaier's interval Gauss–Seidel and fixed
-  point forms for linear systems (Sections 4.3, 4.4) and the triangular factors and perturbation results of
-  Section 4.5 (4.5.10–4.5.15), where the interval Newton steps need them.
+  converges, and the accepted boxes shrink to the global minimizers. Done in `IntervalGlobalOptimization.lean`, with
+  generic lemmas in `BranchAndBound.lean`. **Generic** (`BranchAndBound.lean`): `exists_lt_two_pow_le_length` is
+  public (among `2 ^ d` distinct nodes of the binary tree one has depth `≥ d`); the **iteration bound**
+  `IsRun.exists_lt_two_pow_incumbent_sub_bound_le` for a gap `f (x k) - β (sel k) ≤ ω (diam)` with `ω` monotone on
+  `[0, ∞)` (stopping test at some `k < 2 ^ (n m)` if `ω (‖b - a‖ / 2 ^ m) ≤ ε`) and its explicit form
+  `IsRun.exists_lt_incumbent_sub_bound_le_rpow` for `ω t = C t ^ α`, any `α > 0`
+  (`k < max 1 (2 ^ n (C ‖b - a‖ ^ α / ε) ^ (n / α))`); the two Lipschitz iteration bounds are re-derived from them
+  with unchanged statements; the **rate of the lower bounds** `IsRun.sub_bound_le` (bounds that do not decrease to
+  feasible children, a feasible `y` with `f y - β p ≤ ω (diam)` in every feasible node:
+  `m - β (sel k) ≤ ω (‖b - a‖ / 2 ^ ⌊⌊log₂ (k + 1)⌋ / n⌋)`) and `IsRun.sub_bound_le_rpow`
+  (`≤ C (2 ‖b - a‖) ^ α (k + 1) ^ (-α / n)`). `IsExhaustive.tendsto_ediam_of_tendsto_length`,
+  `IsConsistent.exists_forall_sub_lt` (uniform consistency on an exhaustive subdivision), the level set lemma
+  `exists_pos_forall_infDist_lt` (compact `D`, lsc `f`: points of value `≤ min + δ` are within `ε` of the set `M` of
+  minimizers; not in Mathlib) and **`IsRun.eventually_forall_infDist_lt`** (the selected sets converge to `M`).
+  `isConsistent_neg_comp` (values at points as upper bounds, for `f` uniformly continuous). **Breadth-first list with
+  the cut-off test** (Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1): `cutoffList β U` by generations
+  (`L 0 = {[]}`, `L (k + 1)` the children `q` with `β q ≤ U (k + 1)`; FIFO processing gives the same generations on
+  the bisection tree), `exists_mem_cutoffList` and `subset_iUnion_cutoffList` (no minimizer is lost if `U k ≥ min`,
+  as stated by MKC on p. 161), `eventually_forall_infDist_lt_cutoffList` and **`tendsto_hausdorffDist_cutoffList`**
+  (`U k → min`: the union of the listed sets tends to `M` in the Hausdorff distance), `diam_le_of_mem_cutoffList`
+  (`‖b - a‖ / 2 ^ ⌊k / n⌋`), and the upper bounds `cutoffUpper D S β u` (the least `u q` of the feasible nodes
+  generated so far, updated once per generation) with `le_cutoffUpper`, `tendsto_cutoffUpper` and
+  `exists_isMinOn_and_tendsto_cutoffUpper` (for `u` consistent from above). **Inclusion functions**
+  (`IntervalGlobalOptimization.lean`, boxes as pairs of corners with the sup norm): `IsInclusionFunction f a b F`,
+  `IsInclusionIsotone F a b`, `HasInclusionOrder f a b F C α` (endpoint form; implies Ratschek–Rokne's excess width
+  `≤ 2 C w ^ α`, follows from excess width `≤ C w ^ α` when `f` attains its extrema; said in the docstring),
+  `HasWidthOrder F a b C α` with `HasWidthOrder.hasInclusionOrder`; `inclusionBound`, `inclusionUpperBound` on the
+  bisection tree, `isLowerBound_inclusionBound`, `inclusionBound_le_cons`, `inclusionUpperBound_cons_le`,
+  `isConsistent_inclusionBound`, `isConsistent_neg_inclusionUpperBound` (any `α > 0`, `f` continuous on the box), the
+  bridge `IsInclusionFunction.isBoxRelaxation` (gap `ω t + C t ^ α`) with `relaxationBoxBound_const`. **Moore–Skelboe
+  with an inclusion function of order `α`** (MKC Algorithm 6.1, Section 6.4): `exists_isMinOn_and_tendsto_inclusion`
+  (any run with these bounds, closed `D ⊆ Icc a b`: lower endpoints, upper endpoints of the leading boxes, the least
+  upper endpoint so far and the incumbent tend to `min`, with the enclosure), `eventually_forall_infDist_lt_inclusion`
+  (the leading boxes converge to `M`), `sub_inclusionBound_le` (rate, isotone `F`) and
+  `exists_lt_incumbent_sub_inclusionBound_le` (iteration bound, width form). **Counterexample**
+  `exists_isRun_not_tendsto_hausdorffDist` (checked in Lean): `f y = y 0` on `[0, 1]`, `F B = [B.1 0 - w, B.2 0]`
+  (isotone, order `1`), the best-first run `bestFirstPrunedPartition` with the centers, whose deletion keeps `q` iff
+  `β q ≤ incumbent`: the boxes `[0, 2⁻ᵏ]` are selected one after the other, `[1/2, 1]` stays in every partition, and
+  the Hausdorff distance to `M = {0}` stays `≥ 1`. **Breadth-first** `inclusionCutoffList` with
+  `exists_isMinOn_and_tendsto_inclusionCutoffList` (closed nonempty `D`; upper bounds from the upper endpoints).
+  **Instances**: `naturalInclusion e` (`isInclusionFunction_`, `isInclusionIsotone_`, `exists_hasWidthOrder_naturalInclusion` with
+  order `1` under `SqrtArgPos`, `inclusionBound_naturalInclusion` = `intervalBound`), `meanValueInclusion f G`
+  (`isInclusionFunction_`, `hasInclusionOrder_meanValueInclusion` with order `2` and constant `n L`,
+  `inclusionBound_meanValueInclusion` = `meanValueBound` by `rfl`), `isConsistent_neg_intervalUpperBound`,
+  `intervalCutoffUpper`, `intervalCutoffList`, `exists_isMinOn_and_tendsto_intervalCutoffList`. Witnesses in
+  `verify/NonVacuity.lean`: `x * x - x` on `[0, 2]` (width order `C = 5`, rate `20 / (k + 1)`, iteration bound for
+  `ε = 1/10`) and `(x * x - 1)²` on `[-2, 2]` (both minimizers `±1` in every list, Hausdorff convergence to
+  `{-1, 1}`). The citation of `IntervalBranchAndBound.lean` was corrected (Algorithm 11.1 is the breadth-first list
+  of Section 11.2.1; best-first is Algorithm 6.1 of Section 6.4); MKC test 2 defines `UF*` from enclosures of point
+  values, while the algorithm updates it with `UF X₁` for a feasible center, both valid upper bounds (not a
+  finding; `cutoffUpper` allows any upper bounds of the feasible nodes). Ratschek–Rokne 1984/1988 and Ichida–Fujii
+  1979 (new in `references.bib`, checked at Crossref) are not available here; they are cited for the topic without
+  theorem numbers, and all statements are proved from first principles. Left out: item 5 of the brief (deletion of
+  boxes without a global minimizer: a run predicate with a weaker deletion rule, the monotonicity test, the Newton
+  test on interior boxes; the implementation note "Interval Newton" of `BranchAndBound.lean` is unchanged), the
+  Ichida–Fujii selection details, Hansen's algorithm, feasibility tests for interval constraints (only a closed
+  feasible subset of the box), computable (dyadic) versions, and the box-by-box update of `UF*` (generation-wise
+  here). Mathlib (searched 2026-12-16; PRs of any state for inclusion function, interval branch and bound, Moore
+  Skelboe, Hausdorff distance, branch and bound, global optimization, interval arithmetic) has `Metric.infDist`,
+  `Metric.hausdorffDist`, `NonemptyInterval` and the `inclusion` tactic for numerical goals, and nothing on inclusion
+  functions as objects, their order, or interval global optimization; no relevant open PR. optlib and ReasBook (code
+  search on the default branches: interval, branch and bound, hausdorffDist, infDist) have nothing. Nothing adapted.
+- [ ] F2. Neumaier's interval Gauss–Seidel and fixed point forms for linear systems (Sections 4.3, 4.4) and the
+  triangular factors and perturbation results of Section 4.5 (4.5.10–4.5.15), where the interval Newton steps need
+  them (`IntervalGaussSeidel.lean`): the operator Γ (Propositions 4.3.1, 4.3.2, 4.3.4) and its relation to
+  `HansenSengupta.lean`, Theorem 4.3.5 with Example 4.3.6, H-matrices and Gauss–Seidel (4.3.7–4.3.15), the fixed
+  point inverse (Theorems 4.4.4–4.4.12, Corollary 4.4.13, Barth–Nuding, Thiel), Gauss inverse versus fixed point
+  inverse (4.5.10–4.5.13, with Theorem 4.5.12 in corrected form and its counterexample), optionally 4.5.14, 4.5.15.
 - [ ] G. cutting and successive approximation methods for concave minimization ([HT, Chapters V, VI]).
 - [ ] H. conical and rectangular partition methods ([HT, Chapter VII]): conical bisection, normal and exhaustive
   subdivision, convergence through `BranchAndBound.lean`.

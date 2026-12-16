@@ -93,7 +93,8 @@ multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallAr
 [NW, Example 13.1]: `mem_extremePoints_lp_iff_exists_isLPBasis`, `exists_isLPBasis_isMinOn`),
 `BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
-(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`), `Broyden`
+(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`; the rates and the
+cut-off list through the examples of `IntervalGlobalOptimization`), `Broyden`
 (`broyden_superlinear` for the run `broydenSeq` on `x + x³ = 0` from `1/40` with `B₀ = J 0`, and
 on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/20, 1]] ≠ J 0`;
 `broyden_exists_superlinear`, which applies `broyden_exists_superlinear_of_summable`), `Brouwer`
@@ -246,7 +247,13 @@ M-matrix and of a 3 × 3 tridiagonal interval M-matrix, with Alefeld's bound and
 concrete solutions, Barth–Nuding with its three equality cases, Lemma 4.5.6 (ii) (corrected) on an
 H-matrix that is not an M-matrix, Proposition 4.5.4 on a matrix with and a regular thin matrix
 without decomposition, and Theorem 4.5.1 (iv) on Example 3.6.2),
-`IterateConvergence`
+`IntervalGlobalOptimization` (for `x * x - x` on `[0, 2]`: the natural interval extension has
+order `1` in the width form with `C = 5`, `sub_inclusionBound_le` gives the rate `20 / (k + 1)`,
+`exists_lt_incumbent_sub_inclusionBound_le` the iteration bound for `ε = 1/10`; for
+`(x * x - 1)²` on `[-2, 2]` with the two minimizers `±1`:
+`exists_isMinOn_and_tendsto_intervalCutoffList` keeps both in every list and converges to them in
+the Hausdorff distance; `exists_isRun_not_tendsto_hausdorffDist` is a concrete theorem with an
+isotone inclusion function of order `1`), `IterateConvergence`
 (`forwardBackward_exists_tendsto_toWeakSpace`, `gradientDescent_exists_tendsto_toWeakSpace`),
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
@@ -12753,5 +12760,149 @@ below the envelope `0`, the full gap bound. -/
 example := exists_convexOn_mcCormickRelaxation_lt_convexEnvelope
 
 end McCormick
+
+/-! ### `IntervalGlobalOptimization` -/
+
+section IntervalGlobalOptimization
+
+open Topology Metric BranchAndBound Box IntervalArith
+
+/-- The expression `x * x - x` in one variable. -/
+noncomputable def igoE : ArithExpr (Fin 1) :=
+  .add (.mul (.var 0) (.var 0)) (.neg (.var 0))
+
+/-- The natural interval extension of `x * x - x` is defined on every box. -/
+theorem igoE_intervalEval (X : Fin 1 → NonemptyInterval ℝ) :
+    igoE.intervalEval X = some (IntervalArith.mul (X 0) (X 0) + -X 0) := rfl
+
+/-- `0 ≤ 2` in `Fin 1 → ℝ`. -/
+theorem igo_hab : (0 : Fin 1 → ℝ) ≤ fun _ ↦ 2 := fun _ ↦ by norm_num
+
+/-- The natural interval extension of `x * x - x` has order `1` in the width form on `[0, 2]`,
+with the constant `5`: its width on `[l, u]` is `(u - l) (u + l + 1)`. -/
+theorem igo_hasWidthOrder : HasWidthOrder (naturalInclusion igoE) 0 (fun _ ↦ 2) 5 1 := by
+  intro B hB hBab
+  set X := ofCorners B.1 B.2 0 with hX
+  have hn : naturalInclusion igoE B = IntervalArith.mul X X + -X := by
+    rw [naturalInclusion, igoE_intervalEval]; rfl
+  have h1 := hBab (left_mem_Icc.2 hB)
+  have h2 := hBab (right_mem_Icc.2 hB)
+  have hm : mag X ≤ 2 := mag_le_of_forall fun y hy ↦ by
+    have := NonemptyInterval.mem_def.1 hy
+    simp only [hX, ofCorners, min_eq_left (hB 0), max_eq_right (hB 0)] at this
+    have := h1.1 0
+    have := h2.2 0
+    rw [abs_le]
+    simp only [Pi.zero_apply] at *
+    constructor <;> linarith
+  have hl : X.length ≤ ‖B.2 - B.1‖ := by
+    have := length_le_width (ofCorners B.1 B.2) 0
+    rwa [width_ofCorners, norm_sub_rev] at this
+  have hl0 := X.length_nonneg
+  have hmul := length_mul_le X X
+  have hm0 := mag_nonneg X
+  rw [hn, NonemptyInterval.length_add, NonemptyInterval.length_neg, Real.rpow_one]
+  nlinarith
+
+/-- `x * x - x ≥ -1/4`. -/
+theorem igo_le (y : Fin 1 → ℝ) : -1 / 4 ≤ igoE.eval y := by
+  show -1 / 4 ≤ y 0 * y 0 + -y 0
+  nlinarith [sq_nonneg (y 0 - 1 / 2)]
+
+/-- The lower bounds of the natural interval extension of `x * x - x` are those of its natural
+inclusion function. -/
+theorem igo_bound :
+    inclusionBound (naturalInclusion igoE) 0 (fun _ ↦ 2) = intervalBound igoE 0 fun _ ↦ 2 :=
+  funext fun p ↦ (inclusionBound_naturalInclusion igo_hab (igoE_intervalEval _) p).1
+
+/-- The interval branch and bound run for `x * x - x` on `[0, 2]`, with the bounds of the natural
+inclusion function. -/
+theorem igo_isRun : IsRun (Icc 0 fun _ ↦ 2) (fun y ↦ igoE.eval y) (bisectionSet 0 fun _ ↦ 2)
+    (inclusionBound (naturalInclusion igoE) 0 fun _ ↦ 2)
+    (bestFirstPartition (intervalBound igoE 0 fun _ ↦ 2)) (intervalNode igoE 0 fun _ ↦ 2)
+    (intervalPoint igoE 0 fun _ ↦ 2) :=
+  igo_bound ▸ isRun_interval igo_hab
+
+/-- **Rate of interval branch and bound** for `x * x - x` on `[0, 2]`: the lower bound of the
+`k`-th selected box is within `20 / (k + 1)` of the minimum `-1/4`. -/
+example (k : ℕ) :
+    -1 / 4 - intervalBound igoE 0 (fun _ ↦ 2) (intervalNode igoE 0 (fun _ ↦ 2) k) ≤
+      20 * ((k : ℝ) + 1)⁻¹ := by
+  have h := (sub_inclusionBound_le igo_isRun
+    (isInclusionIsotone_naturalInclusion (igoE_intervalEval _))
+    (igo_hasWidthOrder.hasInclusionOrder (isInclusionFunction_naturalInclusion
+      (igoE_intervalEval _))) (by norm_num) one_pos igo_hab (fun y _ ↦ igo_le y) k).2
+  rw [igo_bound] at h
+  have hn : ‖(fun _ : Fin 1 ↦ (2 : ℝ)) - 0‖ = 2 := by
+    rw [sub_zero, pi_norm_const]; norm_num
+  rw [hn, Fintype.card_fin, Nat.cast_one, div_one, Real.rpow_neg_one, Real.rpow_one] at h
+  linarith
+
+/-- **Iteration bound** for `x * x - x` on `[0, 2]` with `ε = 1/10`: the stopping test holds
+after fewer than `max 1 (2 · (5 · 2 / (1/10)))` steps. -/
+example : ∃ k : ℕ, (k : ℝ) < max 1 ((2 : ℝ) ^ (Fintype.card (Fin 1) : ℕ) *
+      (5 * ‖(fun _ : Fin 1 ↦ (2 : ℝ)) - 0‖ ^ (1 : ℝ) / (1 / 10)) ^
+        ((Fintype.card (Fin 1) : ℝ) / 1)) ∧
+    incumbent (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k -
+        inclusionBound (naturalInclusion igoE) 0 (fun _ ↦ 2) (intervalNode igoE 0 (fun _ ↦ 2) k)
+      ≤ 1 / 10 ∧
+      ∀ y ∈ Icc 0 fun _ ↦ 2,
+        incumbent (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k ≤ igoE.eval y + 1 / 10 :=
+  exists_lt_incumbent_sub_inclusionBound_le igo_isRun
+    (isInclusionFunction_naturalInclusion (igoE_intervalEval _)) igo_hasWidthOrder (by norm_num)
+    one_pos igo_hab subset_rfl (by norm_num)
+
+/-- The expression `(x * x - 1)²` in one variable, with the two global minimizers `±1` on
+`[-2, 2]`. -/
+noncomputable def igoQ : ArithExpr (Fin 1) :=
+  .mul (.add (.mul (.var 0) (.var 0)) (.const (-1))) (.add (.mul (.var 0) (.var 0)) (.const (-1)))
+
+/-- `-2 ≤ 2` in `Fin 1 → ℝ`. -/
+theorem igoQ_hab : (fun _ ↦ -2 : Fin 1 → ℝ) ≤ fun _ ↦ 2 := fun _ ↦ by norm_num
+
+/-- The global minimizers of `(x * x - 1)²` on `[-2, 2]` are `-1` and `1`. -/
+theorem igoQ_minimizers :
+    {z | z ∈ Icc (fun _ ↦ -2 : Fin 1 → ℝ) (fun _ ↦ 2) ∧
+      IsMinOn (fun y ↦ igoQ.eval y) (Icc (fun _ ↦ -2) fun _ ↦ 2) z} =
+      {fun _ ↦ -1, fun _ ↦ 1} := by
+  have hev : ∀ y : Fin 1 → ℝ, igoQ.eval y = (y 0 * y 0 + -1) * (y 0 * y 0 + -1) := fun _ ↦ rfl
+  have hfun : ∀ (y : Fin 1 → ℝ) (c : ℝ), y 0 = c → y = fun _ ↦ c := fun y c h ↦ by
+    funext i; rw [Subsingleton.elim i 0, h]
+  ext z
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · rintro ⟨-, hmin⟩
+    have h1 := hmin (show (fun _ ↦ 1 : Fin 1 → ℝ) ∈ Icc (fun _ ↦ -2) fun _ ↦ 2 from
+      ⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩)
+    simp only [mem_ofPred_eq, hev] at h1
+    have h0 : (z 0 * z 0 + -1) * (z 0 * z 0 + -1) = 0 := by
+      nlinarith [mul_self_nonneg (z 0 * z 0 + -1)]
+    have h2 : (z 0 + 1) * (z 0 - 1) = 0 := by
+      have := mul_self_eq_zero.1 h0
+      linarith
+    rcases mul_eq_zero.1 h2 with h | h
+    · exact Or.inl (hfun z _ (by linarith))
+    · exact Or.inr (hfun z _ (by linarith))
+  · rintro (rfl | rfl) <;>
+    · refine ⟨⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩, isMinOn_iff.2 fun y _ ↦ ?_⟩
+      simp only [hev]
+      norm_num
+      exact mul_self_nonneg _
+
+/-- **The breadth-first list with the cut-off test keeps both global minimizers** `±1` of
+`(x * x - 1)²` on `[-2, 2]` in every generation, and converges to them in the Hausdorff
+distance. -/
+example : (∀ k, ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ)) ⊆
+      ⋃ p ∈ intervalCutoffList igoQ (fun _ ↦ -2) (fun _ ↦ 2) k,
+        bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p) ∧
+    Tendsto (fun k ↦ hausdorffDist (⋃ p ∈ intervalCutoffList igoQ (fun _ ↦ -2) (fun _ ↦ 2) k,
+      bisectionSet (fun _ ↦ -2) (fun _ ↦ 2) p) ({fun _ ↦ -1, fun _ ↦ 1} : Set (Fin 1 → ℝ)))
+      atTop (𝓝 0) := by
+  obtain ⟨-, -, -, -, -, hcov, -, hH⟩ :=
+    exists_isMinOn_and_tendsto_intervalCutoffList (e := igoQ) igoQ_hab rfl
+  rw [igoQ_minimizers] at hcov hH
+  exact ⟨hcov, hH⟩
+
+end IntervalGlobalOptimization
 
 end NonVacuity
