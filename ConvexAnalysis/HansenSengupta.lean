@@ -58,7 +58,10 @@ zeros, every zero lies in the result, and a result inside the box proves a uniqu
   once and its result `X'` lies in the interior of `X`, side by side, then **every real matrix in
   `G` is invertible**, and the solutions of `B (x - x₀) = -c` with `B ∈ G`, `c ∈ b` lie in `X'`.
   [Neumaier, Theorem 4.4.5 (ii)][Neumaier1990] proves more for the natural order of the rows: `G` is
-  an H-matrix.
+  an H-matrix (not formalized; it rests on Theorem 4.3.9). Neumaier's operator `Γ` and his fixed
+  point inverse are in `ConvexAnalysis.IntervalGaussSeidel`; at `x₀ = 0` the operator here is `Γ`
+  for `G y = -b` when no diagonal entry contains `0`
+  (`ConvexAnalysis.IntervalArith.hansenSengupta_zero_eq_gaussSeidelOp`).
 * `ConvexAnalysis.mem_hansenSengupta_of_eq_zero`,
   `ConvexAnalysis.ne_zero_of_hansenSengupta_eq_none`:
   every zero of `f` in `X` lies in `X'`, and if an intersection is empty, `f` has no zero in `X`
@@ -589,7 +592,9 @@ private theorem gaussSeidelSweep_lt_of_hansenSengupta {B : Matrix ι ι ℝ}
 /-- **The Hansen–Sengupta test certifies regularity**: if the sweep through the rows of `l`,
 without repetitions, gives `X'` with every side `X' i` in the interior of `X i`, then every real
 matrix `B` in the interval matrix `G` is invertible. [Neumaier, Theorem 4.4.5 (ii)][Neumaier1990]
-shows, for the natural order of the rows, that `G` is even an H-matrix. -/
+shows, for the natural order of the rows, that `G` is even an H-matrix; that theorem rests on his
+Theorem 4.3.9 and is not formalized (`ConvexAnalysis.IntervalGaussSeidel` has the operator `Γ`
+and the fixed point inverse). -/
 theorem isUnit_of_hansenSengupta (hl : l.Nodup) (hH : hansenSengupta G b x₀ l X = some X')
     (hX' : ∀ i, (X i).fst < (X' i).fst ∧ (X' i).snd < (X i).snd) {B : Matrix ι ι ℝ}
     (hB : ∀ i j, B i j ∈ G i j) : IsUnit B :=

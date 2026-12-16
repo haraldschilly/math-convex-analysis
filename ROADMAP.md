@@ -3972,12 +3972,53 @@ Global optimization:
   `inclusion` tactic for numerical goals, and nothing on inclusion functions as objects, their order, or interval
   global optimization; no relevant open PR. optlib and ReasBook (code search on the default branches: interval, branch
   and bound, hausdorffDist, infDist) have nothing. Nothing adapted.
-- [ ] F2. Neumaier's interval Gauss–Seidel and fixed point forms for linear systems (Sections 4.3, 4.4) and the
-  triangular factors and perturbation results of Section 4.5 (4.5.10–4.5.15), where the interval Newton steps need
-  them (`IntervalGaussSeidel.lean`): the operator Γ (Propositions 4.3.1, 4.3.2, 4.3.4) and its relation to
-  `HansenSengupta.lean`, Theorem 4.3.5 with Example 4.3.6, H-matrices and Gauss–Seidel (4.3.7–4.3.15), the fixed
-  point inverse (Theorems 4.4.4–4.4.12, Corollary 4.4.13, Barth–Nuding, Thiel), Gauss inverse versus fixed point
-  inverse (4.5.10–4.5.13, with Theorem 4.5.12 in corrected form and its counterexample), optionally 4.5.14, 4.5.15.
+- [x] F2. Neumaier's interval Gauss–Seidel and fixed point forms for linear systems (Sections 4.3, 4.4) and the
+  Gauss inverse versus the fixed point inverse (Section 4.5). Done in `IntervalGaussSeidel.lean`. **Scalar operator**
+  `gaussSeidelHull a b x = Γ(a, b, x)`, defined as the hull (`intervalHull`) of the truncated solution set (Neumaier's
+  (4)), with values in Mathlib's `Interval ℝ`; the formulas (5) (`gaussSeidelHull_of_zero_notMem`, the cases
+  `0 ∈ a`), Propositions 4.3.1, 4.3.2, (7) to (14) (`mem_gaussSeidelHull`, `gaussSeidelHull_le`,
+  `zero_notMem_and_eq_div_of_gaussSeidelHull_eq`, `le_div_of_le_gaussSeidelHull`, `gaussSeidelHull_one`,
+  `gaussSeidelHull_eq_bot_iff`, `gaussSeidelHull_mono`, `gaussSeidelHull_eq_of_eq`, `gaussSeidelHull_le_sub` for
+  `a ⊆ a' + a''`) and Lemma 4.5.10 (`le_div_sub_mul`). **Vector operator** `gaussSeidelOp A b l X` (15), rows in the
+  order of a list, `Option`-valued; Proposition 4.3.4 (16) to (20) (`gaussSeidelOp_le`,
+  `exists_gaussSeidelOp_eq_some_of_mem_solutionSet`, `gaussSeidelOp_one_apply`, `gaussSeidelOp_eq_none_of_inf_eq_bot`,
+  `gaussSeidelOp_mono`, `gaussSeidelOp_le_splitting`); **Theorem 4.3.5** (`gaussSeidelIter_le_splittingIter`,
+  `gaussSeidelIter_le_krawczykIter`); Proposition 4.3.7 (`exists_gaussSeidelOp_zero_eq_self`), 4.3.11
+  (`comparison_mulVec_mag_le`), Corollary 4.3.12 (`IsHMatrix.mag_le_of_gaussSeidelOp_eq_self`). **Bridge**:
+  `hansenSengupta_zero_eq_gaussSeidelOp` (the Hansen–Sengupta operator at `x₀ = 0` is `Γ(G, -b, ·)` when no `Gᵢᵢ`
+  contains `0`); the docstrings of `HansenSengupta.lean` and `isUnit_of_hansenSengupta` point to it. **Fixed point
+  inverse** `fixedPointInv A b h` for H-matrices, the unique fixed point of the Jacobi operator `jacobiOp`: existence
+  (`IsHMatrix.exists_jacobiOp_eq_self`, nested Jacobi iteration from `⟨A⟩⁻¹ |b| [-1, 1]` with a sup/inf limit; the
+  limit is a fixed point because `J` contracts the `excess`), uniqueness (`IsHMatrix.eq_fixedPointInv_iff`), the
+  implications (8) of Theorem 4.4.1 for the Jacobi splitting (`IsHMatrix.fixedPointInv_le`,
+  `IsHMatrix.le_fixedPointInv`), Theorem 4.4.4 (ii) for vectors (`mag_fixedPointInv_le`, equality for symmetric `b`:
+  `fixedPointInv_symmInterval`), (iii) (`IsHMatrix.fixedPointInv_mono`, `IsHMatrix.hull_le_fixedPointInv`), (iv) for
+  thin `b` (`fixedPointInv_map_pure`); Theorem 4.4.5 (i) (18) to (20); **Barth–Nuding** 4.4.8
+  (`IsMMatrix.fixedPointInv_eq_hull`); **Theorem 4.4.9** (21) (`hull_le_fixedPointInv_matMul`, with the key estimate
+  (23) `mig_mul_mag_sub_mid_le`; `A` regular follows from `C A` H-matrix) and (22) (`rad_fixedPointInv_matMul_le`,
+  with an upper bound `r` of the radii in place of the maximum norm). **Theorem 4.5.11** (20)
+  (`IsHMatrix.gaussInv_le_fixedPointInv`, by Neumaier's induction in the form `Aᴳ b ⊆ J(Aᴳ b)`).
+  **Finding: Theorem 4.5.12 is false as stated** (`not_forall_rad_gaussInv_le`): for `C = I`,
+  `A = ([2, 3], 1; 1, 2)` (strictly diagonally dominant, `β = 1/2`), `b = (1, 2)` the solution set is `{(0, 1)}`
+  (`hull_counterexample_le`), but `(Aᴳ b)₀ = [-1/18, 1/20]` (`gaussInv_counterexample`, exact rational arithmetic),
+  so (23) fails; `Aᶠ b` is thin there, as 4.4.9 says. The proof applies 4.4.9 to the matrix `B` with off-diagonal
+  entries `[-1, 1] (CA)ᵢₖ`, which bounds `Bᶠ (Cb)` by the hull of `Σ(B, Cb)`, not of `Σ(A, b)`. Corrected:
+  `rad_gaussInv_le_of_mid_eq_zero` adds that `mid (C A)` is diagonal (true for Neumaier's (24), `C = Ǎ⁻¹`, in exact
+  arithmetic). Literature search (Neumaier's publication page, errata, citing works on preconditioned interval Gauss
+  elimination; Mayer's 2017 book was not consulted): no correction found. In `FINDINGS.md`. Non-vacuity: the
+  Gauss–Seidel halves of Examples 4.3.6 and 4.3.3 (ii), the thin H-matrix `fpH` that is not an M-matrix, Barth–Nuding
+  on the M-matrix `geT` with `b ∋ 0` not symmetric, 4.4.9 on the counterexample (`Aᶠ b` thin), the corrected 4.5.12
+  on the diagonal-midpoint matrix `gdA`. Left out: Examples 4.3.3 (i), (iii) and the Krawczyk half of 4.3.6;
+  Lemma 4.3.8, Theorem 4.3.9, Corollary 4.3.10 and Theorem 4.4.5 (ii) (a limit argument for the Gauss–Seidel
+  iteration on arbitrary boxes; so `isUnit_of_hansenSengupta` still does not conclude the H-property);
+  Proposition 4.3.13 and Corollaries 4.3.14, 4.3.15 (`r*(A)`, radius estimates of products); Corollaries 4.4.6, 4.4.7
+  (limits of the iteration; 4.4.7 as printed has `A` where `CA` is meant, for `C = 0` the hypothesis of (i) holds for
+  every box); Theorem 4.4.10 (only its consequence 4.5.11 (20) is used), 4.4.11, Thiel's 4.4.12, Corollary 4.4.13,
+  the equality (21) of 4.5.11, Theorems 4.5.13 to 4.5.15; sublinear maps (Theorems 4.4.1 to 4.4.3); the translation
+  `H(x₀, X) = x₀ + Γ(G, -b, X - x₀)` for general `x₀`. Mathlib (searched 2026-12-16; PRs of any state for
+  Gauss-Seidel, Gauss-Seidel interval, Jacobi iteration, fixed point inverse, H-matrix, interval matrix, Schur
+  complement, inclusion function, interval branch and bound, Moore Skelboe, Hausdorff distance): no interval
+  matrices, no interval Gauss–Seidel or Jacobi iteration, no H-matrices; no relevant open PR. Nothing adapted.
 - [ ] G. cutting and successive approximation methods for concave minimization ([HT, Chapters V, VI]).
 - [ ] H. conical and rectangular partition methods ([HT, Chapter VII]): conical bisection, normal and exhaustive
   subdivision, convergence through `BranchAndBound.lean`.

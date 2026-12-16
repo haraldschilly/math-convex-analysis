@@ -12996,4 +12996,190 @@ example (k : ℕ) :
 
 end IntervalGlobalOptimization
 
+section IntervalGaussSeidel
+
+open ConvexAnalysis.IntervalArith Matrix
+
+/-! [Neumaier, Sections 4.3 to 4.5]: the Gauss–Seidel operator, the fixed point inverse and the
+counterexample to Theorem 4.5.12. -/
+
+/-- **Example 4.3.6 of Neumaier**: for `A = [1/2, 3/2]`, `b = 1` and `x = [-2, 2]`, one
+Gauss–Seidel step gives `[2/3, 2]`, while Krawczyk's iteration with `C = 1` stays at `[0, 2]`. -/
+example : gaussSeidelOp (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _)
+    ![.pure 1] [0] ![⟨(-2, 2), by norm_num⟩] = some ![⟨(2 / 3, 2), by norm_num⟩] := by
+  have h0 : (0 : ℝ) ∉ (⟨(1 / 2, 3 / 2), by norm_num⟩ : NonemptyInterval ℝ) := by
+    rw [NonemptyInterval.mem_def]; norm_num
+  have hd : div (.pure 1) ⟨(1 / 2, 3 / 2), by norm_num⟩ = ⟨(2 / 3, 2), by norm_num⟩ := by
+    refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+      norm_num [div, mul, ConvexAnalysis.IntervalArith.inv, NonemptyInterval.mem_def, min_def,
+        max_def]
+  have hr : rowRhs (!![⟨(1 / 2, 3 / 2), by norm_num⟩] : Matrix (Fin 1) (Fin 1) _) ![.pure 1]
+      ![⟨(-2, 2), by norm_num⟩] 0 = .pure 1 := by
+    simp [rowRhs]
+  rw [gaussSeidelOp_cons, gaussSeidelRow, hr]
+  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.empty_val', Matrix.cons_val_fin_one]
+  have hinf : ((⟨(-2, 2), by norm_num⟩ : NonemptyInterval ℝ) : _root_.Interval ℝ) ⊓
+      ↑(⟨(2 / 3, 2), by norm_num⟩ : NonemptyInterval ℝ) =
+        ↑(⟨(2 / 3, 2), by norm_num⟩ : NonemptyInterval ℝ) :=
+    inf_eq_right.2 (WithBot.coe_le_coe.2 (NonemptyInterval.le_def.2 ⟨by norm_num, le_rfl⟩))
+  rw [gaussSeidelHull_of_zero_notMem h0, hd, hinf]
+  show some (Function.update _ 0 _) = some _
+  congr 1
+  funext i
+  fin_cases i
+  rfl
+
+/-- The matrix `(1, 0; 2, 1)` of [Neumaier, Example 4.3.3 (ii)]. -/
+def gsA : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) := !![.pure 1, .pure 0; .pure 2, .pure 1]
+
+/-- The box `[-1, 1]²`. -/
+def gsX : Fin 2 → NonemptyInterval ℝ := ![⟨(-1, 1), by norm_num⟩, ⟨(-1, 1), by norm_num⟩]
+
+/-- **Example 4.3.3 (ii) of Neumaier**: for `A = (1, 0; 2, 1)`, `b = (0, 2)` and
+`x = [-1, 1]²`, the Gauss–Seidel operator is empty, although each `(A x)ᵢ` meets `bᵢ`. -/
+example : gaussSeidelOp gsA ![.pure 0, .pure 2] [0, 1] gsX = none := by
+  have h0 : (0 : ℝ) ∉ (NonemptyInterval.pure 1 : NonemptyInterval ℝ) := by
+    intro h; rw [NonemptyInterval.mem_pure] at h; norm_num at h
+  have e0 : (Finset.univ.erase (0 : Fin 2)) = {1} := by decide
+  have e1 : (Finset.univ.erase (1 : Fin 2)) = {0} := by decide
+  have hd : ∀ c : ℝ, div (.pure c) (.pure 1) = .pure c := fun c ↦ by
+    refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+      norm_num [div, mul, ConvexAnalysis.IntervalArith.inv, NonemptyInterval.mem_def, min_def,
+        max_def]
+  have hr0 : rowRhs gsA ![.pure 0, .pure 2] gsX 0 = .pure 0 := by
+    simp only [rowRhs, e0, Finset.sum_singleton]
+    refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+      norm_num [gsA, gsX, mul, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub]
+  have hrow0 : gaussSeidelRow gsA ![.pure 0, .pure 2] gsX 0 =
+      some (Function.update gsX 0 (.pure 0)) := by
+    refine gaussSeidelRow_eq_some_iff.2 ⟨.pure 0, ?_, rfl⟩
+    rw [hr0, show gsA 0 0 = .pure 1 from rfl, gaussSeidelHull_of_zero_notMem h0, hd]
+    exact inf_eq_right.2 (WithBot.coe_le_coe.2 (NonemptyInterval.le_def.2
+      ⟨by norm_num [gsX], by norm_num [gsX]⟩))
+  have hr1 : rowRhs gsA ![.pure 0, .pure 2] (Function.update gsX 0 (.pure 0)) 1 = .pure 2 := by
+    simp only [rowRhs, e1, Finset.sum_singleton, Function.update_self]
+    refine NonemptyInterval.ext (Prod.ext ?_ ?_) <;>
+      norm_num [gsA, mul, NonemptyInterval.fst_sub, NonemptyInterval.snd_sub]
+  have hrow1 : gaussSeidelRow gsA ![.pure 0, .pure 2] (Function.update gsX 0 (.pure 0)) 1 =
+      none := by
+    unfold gaussSeidelRow
+    rw [hr1, show gsA 1 1 = .pure 1 from rfl, gaussSeidelHull_of_zero_notMem h0, hd,
+      Function.update_of_ne (show (1 : Fin 2) ≠ 0 by decide)]
+    have hbot : ((gsX 1 : NonemptyInterval ℝ) : _root_.Interval ℝ) ⊓
+        ↑(NonemptyInterval.pure (2 : ℝ)) = ⊥ := by
+      rw [interval_eq_bot_iff, Interval.coe_inf, Interval.coe_coe, Interval.coe_coe]
+      ext t
+      simp only [Set.mem_inter_iff, SetLike.mem_coe, NonemptyInterval.mem_def,
+        Set.mem_empty_iff_false, iff_false]
+      rintro ⟨⟨-, h⟩, h2, -⟩
+      norm_num [gsX] at h h2
+      linarith
+    rw [hbot]
+    rfl
+  rw [gaussSeidelOp_cons, hrow0, Option.bind_some, gaussSeidelOp_cons, hrow1]
+  rfl
+
+/-- A thin H-matrix that is not an M-matrix. -/
+def fpH : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![.pure 2, .pure 1; .pure (-1), .pure 2]
+
+/-- `fpH` is strictly diagonally dominant, hence an H-matrix. -/
+theorem fpH_isHMatrix : IsHMatrix fpH := by
+  refine IsStrictlyDiagDominant.isHMatrix fun i ↦ ?_
+  fin_cases i <;> norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, fpH, mag, mig]
+
+/-- `fpH` is not an M-matrix (its entry `(0, 1)` is positive). -/
+example : ¬ IsMMatrix fpH := fun h ↦ by
+  have := (isMMatrix_iff.1 h).1 0 1 (by decide)
+  norm_num [fpH] at this
+
+/-- **The fixed point inverse of an H-matrix that is not an M-matrix**
+([Neumaier, Theorems 4.4.4 and 4.4.5]): `Aᴴ b ⊆ Aᶠ b`, `|Aᶠ b| ≤ ⟨A⟩⁻¹ |b|`, and the
+Gauss–Seidel sweep fixes `Aᶠ b`. -/
+example (b : Fin 2 → NonemptyInterval ℝ) :
+    hull fpH b fpH_isHMatrix.isRegular ≤ fixedPointInv fpH b fpH_isHMatrix ∧
+      (fun i ↦ mag (fixedPointInv fpH b fpH_isHMatrix i)) ≤
+        (comparison fpH)⁻¹ *ᵥ (fun k ↦ mag (b k)) ∧
+      gaussSeidelOp fpH b [0, 1] (fixedPointInv fpH b fpH_isHMatrix) =
+        some (fixedPointInv fpH b fpH_isHMatrix) :=
+  ⟨fpH_isHMatrix.hull_le_fixedPointInv, mag_fixedPointInv_le fpH_isHMatrix b,
+    fpH_isHMatrix.gaussSeidelOp_fixedPointInv⟩
+
+/-- **The Barth–Nuding theorem for the fixed point inverse** ([Neumaier, Theorem 4.4.8]) on the
+M-matrix `geT`, with a right-hand side that contains `0` and is not symmetric. -/
+example : fixedPointInv geT ![⟨(-1, 2), by norm_num⟩, .pure 1, .pure 0]
+      geT_isMMatrix.isHMatrix = hull geT ![⟨(-1, 2), by norm_num⟩, .pure 1, .pure 0]
+      geT_isMMatrix.isRegular :=
+  geT_isMMatrix.fixedPointInv_eq_hull
+
+/-- `C = I` as a thin interval matrix, for the counterexample. -/
+theorem counterexample_isHMatrix_one :
+    IsHMatrix (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) counterexampleMatrix) := by
+  rw [one_map_pure_matMul]
+  exact isHMatrix_counterexample
+
+/-- **[Neumaier, Theorem 4.4.9] holds where Theorem 4.5.12 fails**: for the strictly diagonally
+dominant counterexample (`β = 1/2`, `C = I`), the fixed point inverse is thin, like the hull
+`(0, 1)`, while the Gauss inverse is not
+(`ConvexAnalysis.IntervalArith.gaussInv_counterexample`). -/
+example (i : Fin 2) :
+    ConvexAnalysis.IntervalArith.rad (fixedPointInv
+      (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) counterexampleMatrix)
+      (mulVec ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) counterexampleRhs)
+      counterexample_isHMatrix_one i) ≤ 0 := by
+  have hdd : ∀ i, ∑ k ∈ Finset.univ.erase i,
+      mag (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) counterexampleMatrix i k) /
+        mig (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) counterexampleMatrix i i) ≤
+          1 / 2 := by
+    simpa only [one_map_pure_matMul] using counterexample_ratio
+  have hr : ∀ k, ConvexAnalysis.IntervalArith.rad (hull counterexampleMatrix counterexampleRhs
+      (isRegular_of_isHMatrix_matMul counterexample_isHMatrix_one) k) ≤ 0 := fun k ↦ by
+    have := rad_le_rad (hull_counterexample_le k)
+    fin_cases k <;> exact this.trans_eq (rad_pure _)
+  have := (rad_fixedPointInv_matMul_le counterexample_isHMatrix_one (by norm_num) hdd hr i).2
+  simpa using this
+
+/-- An H-matrix with diagonal midpoint: `([2, 3], [-1, 1]; [-1, 1], [2, 3])`. -/
+def gdA : Matrix (Fin 2) (Fin 2) (NonemptyInterval ℝ) :=
+  !![⟨(2, 3), by norm_num⟩, ⟨(-1, 1), by norm_num⟩; ⟨(-1, 1), by norm_num⟩, ⟨(2, 3), by norm_num⟩]
+
+/-- `gdA` (preconditioned with `C = I`) is strictly diagonally dominant with ratio `1/2`. -/
+theorem gdA_ratio (i : Fin 2) :
+    ∑ k ∈ Finset.univ.erase i,
+      mag (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) gdA i k) /
+        mig (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) gdA i i) ≤ 1 / 2 := by
+  rw [one_map_pure_matMul]
+  fin_cases i <;> norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, gdA, mag, mig]
+
+/-- `gdA` is an H-matrix. -/
+theorem gdA_isHMatrix : IsHMatrix (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) gdA) := by
+  rw [one_map_pure_matMul]
+  refine IsStrictlyDiagDominant.isHMatrix fun i ↦ ?_
+  fin_cases i <;> norm_num [Finset.sum_erase_eq_sub, Fin.sum_univ_two, gdA, mag, mig]
+
+/-- **The corrected [Neumaier, Theorem 4.5.12]** applied to `gdA` (diagonal midpoint, `β = 1/2`)
+with `b = 0`, whose hull is `0`. -/
+example (i : Fin 2) :
+    ConvexAnalysis.IntervalArith.rad
+      (gaussInv (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) gdA)
+      (mulVec ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) fun _ ↦ .pure 0) i) ≤ 0 := by
+  have hmid : ∀ i k, i ≠ k →
+      mid (matMul ((1 : Matrix (Fin 2) (Fin 2) ℝ).map .pure) gdA i k) = 0 := by
+    rw [one_map_pure_matMul]
+    intro i k hik
+    fin_cases i <;> fin_cases k <;> first | exact absurd rfl hik | norm_num [gdA, mid]
+  have hr : ∀ k, ConvexAnalysis.IntervalArith.rad (hull gdA (fun _ ↦ .pure 0)
+      (isRegular_of_isHMatrix_matMul gdA_isHMatrix) k) ≤ 0 := fun k ↦ by
+    have hle : hull gdA (fun _ ↦ .pure 0) (isRegular_of_isHMatrix_matMul gdA_isHMatrix) ≤
+        fun _ ↦ .pure 0 := by
+      refine (hull_le_iff _).2 fun x ⟨A, hA, hx⟩ ↦ ?_
+      have h0 : A *ᵥ x = 0 := funext fun i ↦ NonemptyInterval.mem_pure.1 ((mem_box.1 hx) i)
+      rw [isRegular_of_isHMatrix_matMul gdA_isHMatrix A hA x h0]
+      exact mem_box.2 fun _ ↦ NonemptyInterval.mem_pure_self 0
+    exact (rad_le_rad (hle k)).trans_eq (rad_pure _)
+  have := (rad_gaussInv_le_of_mid_eq_zero gdA_isHMatrix hmid (by norm_num) gdA_ratio hr i).2
+  simpa using this
+
+end IntervalGaussSeidel
+
 end NonVacuity

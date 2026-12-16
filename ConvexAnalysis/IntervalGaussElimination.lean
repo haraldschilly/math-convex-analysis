@@ -103,7 +103,9 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   `Aᴳ`), Examples 4.5.5 and 4.5.9, the preconditioned elimination and the results that need
   Section 4.4 (Lemma 4.5.10 and Theorems 4.5.11 to 4.5.13), the perturbation results Lemma 4.5.14
   and Theorem 4.5.15 (they need the factors `L`, `R`, the distance `q` and the magnitude of `Aᴳ`),
-  and Sections 4.3 and 4.4.
+  and Sections 4.3 and 4.4. Sections 4.3, 4.4, Lemma 4.5.10, Theorem 4.5.11 (20) and Theorem 4.5.12
+  (corrected, with a counterexample to the statement as printed) are in
+  `ConvexAnalysis.IntervalGaussSeidel`.
 * Mathlib search (December 2026): Mathlib has no interval Gauss elimination and no interval
   matrices. It has block determinant formulas with Schur complements
   (`Mathlib/LinearAlgebra/Matrix/SchurComplement.lean`) and the reduction of a matrix to diagonal
