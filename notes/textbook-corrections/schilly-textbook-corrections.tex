@@ -16,7 +16,7 @@
 \usepackage{hyperref}
 
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
-  urlcolor=blue!50!black, pdftitle={Ten textbook statements in convex analysis and optimization
+  urlcolor=blue!50!black, pdftitle={Eleven textbook statements in convex analysis and optimization
   that need correction: counterexamples checked in Lean}, pdfauthor={Harald Schilly, Claude
   (Opus 5.5)}}
 
@@ -66,28 +66,29 @@
 % The fixed parts of each item.
 \newcommand{\itm}[1]{\paragraph{#1}}
 
-\title{Ten textbook statements in convex analysis and optimization that need correction:
+\title{Eleven textbook statements in convex analysis and optimization that need correction:
   counterexamples checked in Lean}
 \author{Harald Schilly\thanks{Independent researcher.
     \href{mailto:harald.schilly@gmail.com}{\texttt{harald.schilly@gmail.com}}}
   \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
     Appendix~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{Version 2, 17 December 2026 (version 1: 15 December 2026)}
+\date{Version 3, 17 December 2026 (version 1: 15 December 2026; version 2: 17 December 2026)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
   While formalizing parts of five textbooks on convex analysis and optimization in Lean~4, we
-  found ten statements that need correction: Theorem~5.33\,(iii) and Proposition~6.19\,(iv) of
+  found eleven statements that need correction: Theorem~5.33\,(iii) and Proposition~6.19\,(iv) of
   Bauschke--Combettes; Theorems~3.6, 6.1 and~6.6 and a remark after Theorem~18.2 of
-  Nocedal--Wright; Theorem~I.1 of Horst--Tuy; Theorem~1.3.4 of Nesterov; and Lemma~4.5.6\,(ii) and
-  Theorem~4.5.12 of Neumaier. Nine are false as printed, one of them a parenthetical remark;
+  Nocedal--Wright; Theorem~I.1 and Proposition~VII.11 of Horst--Tuy; Theorem~1.3.4 of Nesterov; and
+  Lemma~4.5.6\,(ii) and Theorem~4.5.12 of Neumaier. Ten are false as printed, one of them a
+  parenthetical remark;
   Theorem~6.1 of Nocedal--Wright is vacuous as printed and false under the only reading in which
   its hypothesis can hold. For each we give a counterexample, a corrected statement and what a
   literature search found; most corrections are in the books' sources or known in substance. Counterexamples for
-  nine items and all corrected statements are checked in Lean. We also discuss two statements
+  ten items and all corrected statements are checked in Lean. We also discuss two statements
   that are true only when read with their context: Theorem~17.3 of Nocedal--Wright, whose
   hypothesis is ambiguous (false under one reading), and Proposition~XI.1 of Horst--Tuy, which
   omits an assumption made on the preceding page and fails without it at the third step of the
@@ -105,7 +106,7 @@ formalized large parts of the textbooks of Bauschke and Combettes \cite{BC}, Noc
 smaller parts of Beck \cite{Beck}, by AI agents whose work was checked by independent review
 agents against the books (Appendix~\ref{sec:ai}). A formal statement must name every hypothesis,
 and a formal proof cannot skip a step. Most textbook theorems pass this test, some with a
-hypothesis that the surrounding text supplies. For the ten statements of this note it fails in a
+hypothesis that the surrounding text supplies. For the eleven statements of this note it fails in a
 stronger sense: a counterexample exists to the statement as printed or, for Theorem~6.1 of
 \cite{NW}, to the only reading of it whose hypothesis can hold. Section~\ref{sec:discussion}
 groups them by where the error sits.
@@ -119,9 +120,9 @@ known in substance (Rockafellar \cite[Section~32]{R} for Section~\ref{sec:ht}, F
 Wright \cite{ForsgrenGillWright2002} for Section~\ref{sec:nesterov}). Each item ends with what a
 literature search (December 2026) found; ``we found no erratum'' means that we read the errata
 lists named there, not that no remark exists. What we add is the explicit
-counterexample, checked by Lean for nine of the ten items (all but Theorem~I.1 of
-Horst--Tuy), the corrected statement, proved in Lean for all ten, and for some items
-(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:neumaier}) a
+counterexample, checked by Lean for ten of the eleven items (all but Theorem~I.1 of
+Horst--Tuy), the corrected statement, proved in Lean for all eleven, and for some items
+(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:neumaier}, \ref{sec:ht711}) a
 sharp form.
 
 \paragraph{Calibration.}
@@ -135,8 +136,9 @@ from the proof or another chapter (Horst--Tuy), from the source (Theorem~3.6 of 
 the implementation sections and a preceding assumption (Theorem~6.6), from a later page (the remark
 after Theorem~18.2), or from the introductory sentence (Lemma~4.5.6\,(ii) of Neumaier; it states
 the aim of the lemma, not an assumption on its matrix, and parts (iii) and (iv) state their own
-hypotheses). For three items the charitable reading is a correction: a set or a value in the
-statement has to change (Proposition~6.19\,(iv) of \cite{BC}, Nesterov), or a hypothesis has to
+hypotheses). For four items the charitable reading is a correction: a set or a value in the
+statement has to change (Proposition~6.19\,(iv) of \cite{BC}, Nesterov), the potential of the
+statement has to be replaced (Proposition~VII.11 of \cite{HT}), or a hypothesis has to
 be added that the proof tries to do without (Theorem~4.5.12 of Neumaier, whose special case with
 the midpoint inverse satisfies it, while a remark of the book uses the general case). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading
 contradicts the book's own
@@ -145,7 +147,8 @@ Two further statements are treated separately (Section~\ref{sec:context}): Theor
 \cite{NW}, where both readings are defensible, and Proposition~XI.1 of \cite{HT}, whose missing
 hypothesis is written out in the running text of the same subsection, as an assumption on the
 objects of the statement, and is used by its proof. Apart from one remark in Neumaier's text that
-uses Theorem~4.5.12 where it fails (Section~\ref{sec:neumaier4512}), none of the errors propagates
+uses Theorem~4.5.12 where it fails (Section~\ref{sec:neumaier4512}) and the conical form of
+Proposition~VII.11 in the same book (Section~\ref{sec:ht711}), none of the errors propagates
 beyond the items listed here (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as
 we checked; elsewhere the books' own applications satisfy the missing hypotheses.
 
@@ -170,6 +173,8 @@ NW Thm.~6.6 & any Wolfe steps, minimizer: false & unit steps first, $c_1<1/2$, H
 NW after Thm.~18.2 & any margin $\mu > \norm{\lambda_{k+1}}_\infty$: false & $\mu$ above a threshold
   depending on the iterate (margin $\gtrsim\norm{c_k}_1$): true & partly known (implicitly) \\
 HT Thm.~I.1 & $f\colon D\to\R$ concave: false & $f$ concave on $\R^n$ or lsc: true & known \\
+HT Prop.~VII.11 & $\rho(M)$ increases: false & (test index, zeros) increases lexicographically:
+  true & not found \\
 Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{\mathcal F_0} f_0$, or feasible set in
   $\cl \mathcal F_0$: true & partly known \\
 Neumaier Lem.~4.5.6\,(ii) & all $\A$: false & H-matrices: true & not found \\
@@ -177,7 +182,7 @@ Neumaier Thm.~4.5.12 & any $C$ with $C\A$ strictly diagonally dominant: false & 
   $\midp(C\A)$ diagonal, e.g.\ $C = \midp(\A)^{-1}$: true & not found \\
 \bottomrule
 \end{tabular}
-\caption{The ten items, their two readings, and the literature status of
+\caption{The eleven items, their two readings, and the literature status of
 Sections~\ref{sec:bc}--\ref{sec:other}.}
 \label{tab:items}
 \end{table}
@@ -189,10 +194,12 @@ book divides, the Lean statement either assumes the denominator nonzero or uses 
 purpose, and we say which. Lean names are in the namespace \lean{ConvexAnalysis} at the commit of
 Appendix~\ref{app:lean}.
 
-\paragraph{Version~2.} This version adds the tenth item, Theorem~4.5.12 of
+\paragraph{Versions~2 and~3.} Version~2 added the tenth item, Theorem~4.5.12 of
 \cite{Neumaier1990} (Section~\ref{sec:neumaier4512}), and the slip in Corollary~4.4.7 of the same
-book (Section~\ref{sec:gaps}), both found while formalizing Sections~4.3--4.5 of that book, and
-updates the library commit of Appendix~\ref{app:lean}. The other items are unchanged.
+book (Section~\ref{sec:gaps}), both found while formalizing Sections~4.3--4.5 of that book.
+Version~3 adds the eleventh item, Proposition~VII.11 of \cite{HT} and its conical form
+(Section~\ref{sec:ht711}), found while formalizing Chapter~VII of that book. Each version updates
+the library commit of Appendix~\ref{app:lean}; the other items are unchanged.
 
 \section{Bauschke and Combettes}\label{sec:bc}
 
@@ -748,6 +755,111 @@ methods require that $f$ ``can be extended to a finite concave function on a sui
 polytope, while $f(x)$ is finite only on $D$''), $D$ is a polytope, and there the theorem holds as
 printed.
 
+\subsection{Horst--Tuy, Proposition VII.11: a potential for \texorpdfstring{$D$}{D}-bisections}
+\label{sec:ht711}
+
+\itm{Statement as printed.} Section~VII.3.1 of \cite{HT} prepares the exact simplicial algorithm
+for concave minimization over a polytope $D\subset\R^n_+$ given by ``$g_i(x) := \sum_{j=1}^n
+a_{ij}x_j - b_i \ge 0$, $(i=1,\dots,m)$, $x\ge0$. (27)'' A simplex $M = [u^1,\dots,u^r]\subset\R^n_+$
+($r\le n+1$) is \emph{trivial} if ``$g_i(u^p)\cdot g_i(u^q)\ge0$ $\forall p,q$'' for every $i$ (28),
+that is, if no constraint takes values of opposite signs at two vertices. For a nontrivial $M$ the
+\emph{test index} $s$ is the first such constraint: (28) holds for $i = 1,\dots,s-1$, ``while there are
+$p,q$ such that $g_s(u^p)\cdot g_s(u^q) < 0$. (30)'' The book defines ``$\rho(M) = s +$ the number of
+indices $j$ such that $g_s(u^j) = 0$'' and takes the zero $v = \lambda u^p + (1-\lambda)u^q$ of $g_s$
+on the edge $[u^p,u^q]$ (31); $M_1$ (resp.\ $M_2$) replaces $u^p$ (resp.\ $u^q$) by $v$. Then
+(pp.~354--355, checked against the page images):
+\begin{quote}
+  Proposition~VII.11. The set $\{M_1, M_2\}$ is a partition of $M$. If each $M_\nu$ $(\nu=1,2)$ is
+  nontrivial, then $\rho(M_\nu) > \rho(M)$.
+\end{quote}
+The proof of the second assertion shows that $g_i(v)\cdot g_i(u^j)\ge0$ for $i<s$ and all $j$, and
+concludes: ``Therefore, when $M_\nu$ is still nontrivial, its test index $s_\nu$ is at least equal to
+$s$. If $s_\nu = s$, then it follows from (30) and (31) that the number of vertices $u$ satisfying
+$g_s(u) = 0$ has increased by at least one. Consequently, $\rho(M_\nu) > \rho(M)$.'' The splitting is
+called a $D$-bisection, and the text goes on:
+\begin{quote}
+  Noting that $\rho(M) \le m+r$, we can conclude the following corollary.
+
+  Corollary~VII.6. Any sequence of simplices $M_k$ such that $M_{k+1}$ is obtained from $M_k$ by a
+  $D$-bisection is finite.
+
+  Corollary~VII.7. Any simplex can be partitioned into trivial subsimplices by means of a finite
+  number of successive $D$-bisections.
+\end{quote}
+
+\itm{Readings.} Natural: $\rho(M_\nu) > \rho(M)$ for each child $M_\nu$ that is nontrivial, as the
+proof (``when $M_\nu$ is still nontrivial'') and the conical form of the proposition below
+(``for $\nu = 1,2$, unless $K_\nu$ is trivial'') read it. Alternatively, only when both children are
+nontrivial. The counterexample has both children nontrivial and refutes both readings. No reading
+saves $\rho$; the smallest correction replaces $\rho$ by the lexicographic order of the pair (test
+index, number of zeros), so the charitable reading is a correction.
+
+\itm{Where the proof fails.} The proof treats only the case $s_\nu = s$. If $s_\nu > s$, then
+$\rho(M_\nu) - \rho(M) = (s_\nu - s) + (z_\nu - z)$, where $z$ counts the zeros of $g_s$ at the vertices
+of $M$ and $z_\nu$ those of another constraint, $g_{s_\nu}$, at the vertices of $M_\nu$; $z_\nu$ may be
+$0$ while $z$ is as large as $r-2$. So $\rho$ drops when $z - z_\nu > s_\nu - s$. This needs $z\ge2$, hence
+$r\ge4$: for triangles $\rho$ cannot drop, though it can stay equal (see the chain below), and the
+counterexample is in the smallest dimension.
+
+\itm{Counterexample.} In $\R^3$, let $D$ be given by $g_1(x) = x_1 - 1$, $g_2(x) = 3/2 - x_2$, $g_3(x)
+= 10 - x_1$, $g_4(x) = 10 - x_3$ and $x\ge0$, the box $[1,10]\times[0,3/2]\times[0,10]$; let $M$ have
+the vertices $u^1 = (2,1,1)$, $u^2 = (0,1,1)$, $u^3 = (1,2,1)$, $u^4 = (1,1,2)$, which are affinely
+independent and lie in $\R^3_+$. The values of $g_1$ at the vertices are $1,-1,0,0$, so $s = 1$ with
+two zeros and $\rho(M) = 3$. The zero of $g_1$ on $[u^1,u^2]$ is $v = (1,1,1)$, and $M_1 =
+[v,u^2,u^3,u^4]$, $M_2 = [u^1,v,u^3,u^4]$. On both, $g_1$ takes the values $0,-1,0,0$ resp.\ $1,0,0,0$,
+so it is trivial there, and $g_2$ takes the values $1/2,1/2,-1/2,1/2$: both children are nontrivial,
+with test index $2$ and no zero of $g_2$, so $\rho(M_1) = \rho(M_2) = 2 < 3 = \rho(M)$
+(\lean{Simplicial.exists_htPotential_lt}, which states affine independence, $u^j\ge0$, the test
+indices, the $D$-bisection and the values of $\rho$; $g_3$ and $g_4$ only make $D$ bounded, which the
+Lean statement does not include).
+
+\itm{Corrected statements.} The Lean statements are for any finite system of affine functions
+$g_1,\dots,g_m$ on a real vector space and any family of $r$ points as vertices, affinely independent
+or not.
+\begin{theorem}[\lean{Simplicial.IsDBisection.lt_or_eq_and_lt}]\label{thm:ht711}
+  If $M'$ arises from $M$ by a $D$-bisection, and $s$ and $s'$ are the test indices of $M$ and $M'$,
+  then $s < s'$, or $s = s'$ and $g_s$ vanishes at more vertices of $M'$ than of $M$.
+\end{theorem}
+\begin{corollary}[\lean{Simplicial.length_le_of_isDBisection}]
+  A sequence $M_0,\dots,M_N$ of simplices with $r$ vertices, each $M_{k+1}$ obtained from $M_k$ by a
+  $D$-bisection, has $N\le(r-1)m$.
+\end{corollary}
+\emph{Proof.} The test constraint takes values of opposite signs, so at most $r-2$ vertices are
+zeros of it. Hence the potential $(r-1)(s-1) + z$ lies in $\{0,\dots,(r-1)m-1\}$, and by
+Theorem~\ref{thm:ht711} it increases strictly along the nontrivial simplices $M_0,\dots,M_{N-1}$. \qed
+
+This is Corollary~VII.6 with a bound, and Corollary~VII.7 follows: every simplex is the union of
+finitely many trivial simplices, each obtained from it by finitely many successive $D$-bisections
+(\lean{Simplicial.exists_finset_isTrivial}; the Lean statement gives the union, not the partition,
+which comes from the first assertion of Proposition~VII.11). The bound $(r-1)m$ is attained, and
+it exceeds the $m + r$ of the book's remark. In $\R^2$, let $g_i(x) = 2^{-i} - x_1 - x_2$ for $i =
+1,\dots,4$, and let $T(a,b)$ be the triangle with vertices $0$, $(a,0)$, $(0,b)$. Then
+\[
+  T(1,1),\ T(\tfrac12,1),\ T(\tfrac12,\tfrac12),\ T(\tfrac14,\tfrac12),\ T(\tfrac14,\tfrac14),\
+  \dots,\ T(\tfrac1{16},\tfrac18),\ T(\tfrac1{16},\tfrac1{16})
+\]
+is a chain of $8 = (r-1)m > m + r = 7$ successive $D$-bisections (\lean{Simplicial.exists_dBisection_chain}):
+on $T(2^{-k},2^{-k})$ and $T(2^{-k-1},2^{-k})$ the test index is $k+1$, the zero of $g_{k+1}$ on an
+edge from $0$ is the midpoint of that edge, and the last triangle is trivial. Along the chain $\rho$
+takes the values $1,2,2,3,3,4,4,5$, so it is not strictly increasing either.
+
+\itm{Literature.} Not found. The book follows ``a modified presentation of Tuy and Horst (1988)''
+\cite{TuyHorst1988}, which we could not read (only its abstract), and attributes the idea to Ban
+(1983, 1986) and Tam and Ban (1985), which we could not obtain; whether they use the same potential
+is open. A search found no erratum of the book and no later text that restates or cites
+Propositions~VII.11 or~VII.15; the later papers we could search cite the book only in general. So ``not found'' means as far as we could find.
+
+\itm{Effect on the book.} The conclusions survive. Corollaries~VII.6 and~VII.7 hold, as above, and
+so does the finiteness of the branch and bound procedure built on them (Proposition~VII.12, whose
+proof cites Corollary~VII.6). The same claim returns in Section~VII.3.4 for an unbounded $D$, with
+cones $K = \cone(y^1,\dots,y^r)\subset\R^{n+1}_+$, the constraints $h_i(x,t) = \sum_j a_{ij}x_j -
+b_it$, and $\rho(K) = s + $ the number of $j$ with $h_s(y^j) = 0$: ``Proposition~VII.15. \dots\ Then
+$\rho(K_\nu) > \rho(K)$ for $\nu = 1,2$, unless $K_\nu$ is trivial'' (p.~363, without proof). It fails
+for the cone over the counterexample, generated by $y^j = (u^j,1)$ and split at $(v,1)$: since
+$h_i(u,1) = g_i(u)$, all signs and zeros are as above (on paper). The two consequences the book draws
+from it hold by the same correction. In the proof of Proposition~VII.11, ``(21) holds for all $i =
+1,\dots,s-1$'' refers to (28), a misprint.
+
 \subsection{Nesterov, Theorem 1.3.4: the barrier function method}\label{sec:nesterov}
 
 \itm{Statement as printed.} In \cite[Section~1.3.3]{Nesterov}, the problem is $\min f_0(x)$
@@ -1255,7 +1367,7 @@ and the slip is already entry~44 of the official errata \cite{NWerrata}.
 
 \section{Discussion}\label{sec:discussion}
 
-The ten errors sit in few kinds of places. Three are a step that looks obvious: an infimum taken
+The eleven errors sit in few kinds of places. Three are a step that looks obvious: an infimum taken
 through an error term that depends on the point (Theorem~5.33\,(iii) of \cite{BC}), an identity of
 spans that needs $0$ in the affine hull (Proposition~6.19\,(iv)), and ``holds with equality'' where
 equality holds off the diagonal only (Lemma~4.5.6\,(ii) of Neumaier). Three are a hypothesis lost
@@ -1269,7 +1381,9 @@ makes impossible (Theorem~6.1). One is a proof step that replaces an object by a
 a theorem's hypotheses and overlooks that the conclusion then concerns the wider object: the proof
 of Theorem~4.5.12 of Neumaier widens $C\A$ to a matrix with diagonal midpoint, so that
 Theorem~4.5.11 applies, and Theorem~4.4.9 then bounds the result by the hull of the wider system,
-not of the given one.
+not of the given one. One is a proof that treats one of two cases: Proposition~VII.11 of
+\cite{HT} checks that its potential grows when the test index stays, and takes the case of a larger
+index for granted, although the count of zeros, now of another constraint, can fall by more.
 Theorem~5.33\,(iii) also generalizes a definition (Combettes'
 Types~I and~II to Type~III) without rechecking one consequence. Of the two statements of
 Section~\ref{sec:context}, Theorem~17.3 leaves a hypothesis of its source implicit in a
@@ -1277,15 +1391,15 @@ cross-reference, and Proposition~XI.1 of \cite{HT} leaves out an assumption made
 preceding page, which excludes the third step of the book's own algorithm.
 
 None of these is hard to see once the statement is written with every hypothesis, and, as far as
-we checked, none affects the later results of its book (one remark of Neumaier's text is
-affected). The lesson, if any, is modest: when a definition is
+we checked, none affects the later results of its book (one remark of Neumaier's text and the
+conical form of Proposition~VII.11 are affected). The lesson, if any, is modest: when a definition is
 generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
 section supplies; test a statement at the boundary of its parameter range; and when a proof
 replaces an object by a larger one to meet a theorem's hypotheses, check that the conclusion still
-speaks of the original. Such slips travel:
+speaks of the original; in an argument by a potential, check every case. Such slips travel:
 Theorems~3.6, 6.1, 6.6 and~17.3 of \cite{NW} and Theorem~I.1 of \cite{HT} are repeated in lecture
-notes or papers, and Theorem~17.3 under Reading~B went into a research paper's proposition
-\cite{LiuDai2023}.
+notes or papers, Theorem~17.3 under Reading~B went into a research paper's proposition
+\cite{LiuDai2023}, and Proposition~VII.11 of \cite{HT} returns in the same book for cones.
 
 {\footnotesize\raggedright
 \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
@@ -1301,12 +1415,14 @@ notes or papers, and Theorem~17.3 under Reading~B went into a research paper's p
 The results are in the library \cite{ConvexAnalysisLean}, source at
 \url{https://github.com/haraldschilly/math-convex-analysis}, documentation at
 \url{https://dev.harald.schil.ly/math-convex-analysis/}, at commit
-\texttt{d8dec6f}\footnote{Full hash \texttt{d8dec6fee2ba8a007596dbeaef7a20440a6678e4}. Version~1
-of this note cited commit \texttt{2b5509f}; the declarations it named have the same names here.}, built with
+\texttt{2f88030}\footnote{Full hash \texttt{2f880309b9616e63a4066b73d485800b427dcd85}. Versions~1
+and~2 of this note cited commits \texttt{2b5509f} and \texttt{d8dec6f}; the declarations they named
+have the same names here.}, built with
 Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. Each item names its declarations; the documentation
 finds them by name. The items added in
 version~2 are in the file \path{ConvexAnalysis/IntervalGaussSeidel.lean}, with the examples in
-\path{verify/NonVacuity.lean}. Lean's kernel checks every proof against its
+\path{verify/NonVacuity.lean}; the item added in version~3 is in
+\path{ConvexAnalysis/SimplicialSubdivision.lean}. Lean's kernel checks every proof against its
 statement. The library is built with warnings as errors, and an
 automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no axioms
 beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}); in
@@ -1340,6 +1456,11 @@ comes down to a few comparisons.
   The Krawczyk iterate $C\bb + (I - C\A)\xx$ of
   Corollary~4.4.7 is written $C\bb - (C\A - I)\xx$, the same interval vector, since interval
   negation is exact, and $\inte(\xx)$ by strict inequalities between endpoints.
+\item \lean{Simplicial.IsTrivial} is (28) of \cite{HT}, \lean{Simplicial.IsTestIndex} the test
+  index, and \lean{Simplicial.IsDBisection} the $D$-bisection, for affine functions on a real vector
+  space and a simplex given by its family of vertices; the sign constraints $x\ge0$ are not among the
+  functions, since they are trivial on simplices in $\R^n_+$. \lean{Simplicial.htPotential} is
+  $\rho(M)$, with the test index counted from $1$ as in the book, since Lean counts from $0$.
 \item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, the gradient wherever the
   function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability where
   they use it. \lean{l1Penalty} is (17.22), with $|c_i|$ and $|\min(c_i,0)| = [c_i]^-$.
@@ -1357,7 +1478,8 @@ exact errors $1/4$ and $1/6$ and the remark on the second point for Proposition~
 finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous functionals
 (Section~\ref{sec:bc619}), the points $(\delta,0)$ in Section~\ref{sec:nw182}, the remark on
 calmness (Section~\ref{sec:nw173}), the fat hull $\B^\Hu\bb$ and the remark on Theorem~4.5.13
-(Section~\ref{sec:neumaier4512}), and the literature.
+(Section~\ref{sec:neumaier4512}), the boundedness of $D$, the remark on the dimension and the
+conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), and the literature.
 
 \section{Use of AI}\label{sec:ai}
 
@@ -1386,5 +1508,11 @@ agent, which also checked the quotations against the page images, and Gemini rev
 text; they found no mathematical error, and the Claude agent no misquotation. Their other findings (among them the
 remark on p.~161 of the book that uses Theorem~4.5.12 with $C = I$, the criterion for slips, and
 wording) were checked against the book and acted on.
+
+Version~3 adds Proposition~VII.11 of \cite{HT}, found by a Claude agent while formalizing
+Sections~VII.1--VII.3 of the book; an independent Claude agent, which checked the claim against the
+page images, and Gemini reviewed that formalization and confirmed the counterexample. A further
+Claude agent added the item to this note, checked the quotations against the page images, found
+the conical form, Proposition~VII.15, and had a research agent search the literature. REVIEW-PENDING
 
 \end{document}
