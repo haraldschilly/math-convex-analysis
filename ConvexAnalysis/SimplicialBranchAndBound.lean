@@ -40,10 +40,21 @@ continuity of `f`; concavity makes the bound computable.
   of the convex envelope of `f` on the simplex ([HT, Section IV.4.5][HT], (40), and the method of
   [HT, Section VII.2][HT]).
 * `ConvexAnalysis.Simplicial.minBound f V`: the infimum of `f` on a simplex, below both bounds.
+* `ConvexAnalysis.Simplicial.edgeMax V i`: the length `δ(i, Z)` of the longest edge at the vertex
+  `V i` ([HT, Section VII.1.11][HT]).
+* `ConvexAnalysis.Simplicial.IsNestedSeq V i w`: the simplex `V (s + 1)` arises from `V s` by
+  replacing the vertex `i s` by a point `w s` of the simplex `V s`; such sequences are studied in
+  `ConvexAnalysis.SimplicialSubdivision`.
 
 ## Main statements
 
+* `ConvexAnalysis.Simplicial.convexHull_subset_iUnion_update`: **radial subdivision**
+  ([HT, Proposition IV.1][HT]): the simplices with one vertex `V i`, `c i > 0`, replaced by
+  `∑ c j • V j` cover the simplex.
 * `ConvexAnalysis.Simplicial.isSubdivision_bisectionSet`: the bisection tree subdivides the simplex.
+* `ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le`: **[HT, Proposition VII.4][HT] with
+  rate**: if every new vertex is within `ρ` times the diameter of all vertices, then after `n`
+  steps that replace an endpoint of a longest edge the diameter has shrunk by the factor `ρ`.
 * `ConvexAnalysis.Simplicial.diam_bisectionTree_append_le`: `n` bisections of an `n`-simplex shrink
   its diameter by the factor `√3 / 2` ([HT, Proposition IV.2 (i)][HT]), so the simplices at depth
   `k` have diameter at most `(√3 / 2) ^ (k / n)` times the diameter of the initial simplex
@@ -97,7 +108,9 @@ continuity of `f`; concavity makes the bound computable.
   theorem of Apollonius it has distance at most `√3 / 2 · δ` from every point of the later
   simplices. Within `n` bisections, either a bisected longest edge already has a new endpoint, and
   then the diameter has shrunk, or each bisection has replaced an old vertex, and after `n` of
-  them at most one vertex is old, so a longest edge has a new endpoint.
+  them at most one vertex is old, so a longest edge has a new endpoint. The argument is
+  `ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le` for any nested sequence and any
+  `ρ`, in a real normed space; the rate of bisection is its case `ρ = √3 / 2`.
 * The bounds. [HT, Section VII.2][HT] (the algorithm of Horst 1976) bounds a simplex `M` by the
   minimum of the affine envelope `φ_M` over `D ∩ M`; `envelopeBound` is this infimum, defined for
   any compact `D ⊆ M₀`, convex or not. The evaluated point at a node may be any feasible point of
@@ -134,6 +147,105 @@ namespace ConvexAnalysis
 namespace Simplicial
 
 open BranchAndBound
+
+/-! ### Radial subdivision -/
+
+section Radial
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Radial subdivision** ([HT, Proposition IV.1][HT]): if `w = ∑ j, c j • V j` is a convex
+combination of the points `V j`, then the simplices obtained by replacing one vertex `V i` with
+`c i > 0` by `w` cover the simplex with vertices `V`. -/
+theorem convexHull_subset_iUnion_update {V : ι → E} {c : ι → ℝ} (hc0 : ∀ i, 0 ≤ c i)
+    (hc1 : ∑ i, c i = 1) :
+    convexHull ℝ (range V) ⊆
+      ⋃ (i) (_ : 0 < c i), convexHull ℝ (range (update V i (∑ j, c j • V j))) := by
+  intro x hx
+  obtain ⟨a, ha0, ha1, rfl⟩ := mem_convexHull_range_iff_exists_sum_smul.1 hx
+  have hne : (Finset.univ.filter fun i ↦ 0 < c i).Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at h
+    have : ∑ i, c i = 0 := Finset.sum_eq_zero fun i _ ↦
+      le_antisymm (not_lt.1 (h (Finset.mem_univ i))) (hc0 i)
+    linarith
+  obtain ⟨i, hi, hmin⟩ := Finset.exists_min_image _ (fun i ↦ a i / c i) hne
+  have hci : 0 < c i := (Finset.mem_filter.1 hi).2
+  set t := a i / c i with ht
+  have hti : t * c i = a i := div_mul_cancel₀ _ hci.ne'
+  refine mem_iUnion₂.2 ⟨i, hci, ?_⟩
+  set b : ι → ℝ := fun j ↦ a j - t * c j + if j = i then t else 0 with hb
+  have hupd : update V i (∑ j, c j • V j) =
+      fun j ↦ V j + if j = i then (∑ k, c k • V k) - V i else 0 := by
+    funext j
+    by_cases hj : j = i
+    · subst hj; simp
+    · simp [hj]
+  refine mem_convexHull_range_iff_exists_sum_smul.2 ⟨b, fun j ↦ ?_, ?_, ?_⟩
+  · simp only [hb]
+    by_cases hj : j = i
+    · subst hj
+      simp only [↓reduceIte]
+      rw [hti, sub_self, zero_add]
+      exact div_nonneg (ha0 _) hci.le
+    · simp only [hj, ↓reduceIte, add_zero]
+      rcases (hc0 j).lt_or_eq with hcj | hcj
+      · have h1 : t ≤ a j / c j := hmin j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcj⟩)
+        have := (le_div_iff₀ hcj).1 h1
+        linarith
+      · rw [← hcj, mul_zero, sub_zero]
+        exact ha0 j
+  · simp only [hb, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hc1,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ha1]
+    ring
+  · rw [hupd]
+    simp only [smul_add, Finset.sum_add_distrib, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ↓reduceIte, hb, add_smul, sub_smul, Finset.sum_sub_distrib, mul_smul,
+      ← Finset.smul_sum, ite_smul, zero_smul]
+    have hti' : t • c i • (∑ k, c k • V k - V i) = a i • (∑ k, c k • V k - V i) := by
+      rw [smul_smul, hti]
+    rw [hti']
+    module
+
+omit [Fintype ι] in
+/-- A simplex obtained by replacing a vertex by a point of the simplex lies in the simplex. -/
+theorem convexHull_update_subset {U : ι → E} {v : E} (hv : v ∈ convexHull ℝ (range U)) (p : ι) :
+    convexHull ℝ (range (update U p v)) ⊆ convexHull ℝ (range U) := by
+  refine convexHull_min (range_subset_iff.2 fun j ↦ ?_) (convex_convexHull ℝ _)
+  rcases eq_or_ne j p with rfl | hj
+  · rw [update_self]; exact hv
+  · rw [update_of_ne hj]; exact subset_convexHull ℝ _ (mem_range_self j)
+
+/-- The two simplices of a bisection at a point `v` of the edge `[U p, U q]` cover the simplex
+(the first assertion of [HT, Proposition VII.11][HT]; a radial subdivision). -/
+theorem convexHull_eq_union_update {U : ι → E} {p q : ι} (hpq : p ≠ q) {v : E}
+    (hv : v ∈ segment ℝ (U p) (U q)) :
+    convexHull ℝ (range U) =
+      convexHull ℝ (range (update U p v)) ∪ convexHull ℝ (range (update U q v)) := by
+  have hvU : v ∈ convexHull ℝ (range U) :=
+    segment_subset_convexHull (mem_range_self p) (mem_range_self q) hv
+  refine Subset.antisymm ?_ (union_subset (convexHull_update_subset hvU p)
+    (convexHull_update_subset hvU q))
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hv
+  set c : ι → ℝ := fun j ↦ (if j = p then a else 0) + if j = q then b else 0 with hc
+  have hc0 : ∀ j, 0 ≤ c j := fun j ↦ by
+    simp only [hc]
+    split_ifs <;> linarith
+  have hc1 : ∑ j, c j = 1 := by
+    simp [hc, Finset.sum_add_distrib, hab]
+  have hcv : ∑ j, c j • U j = a • U p + b • U q := by
+    simp [hc, add_smul, Finset.sum_add_distrib, ite_smul]
+  intro x hx
+  have := convexHull_subset_iUnion_update hc0 hc1 hx
+  rw [hcv] at this
+  obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 this
+  by_cases hjp : j = p
+  · subst hjp; exact Or.inl hxj
+  by_cases hjq : j = q
+  · subst hjq; exact Or.inr hxj
+  simp [hc, hjp, hjq] at hj
+
+end Radial
 
 /-! ### Bisection of simplices -/
 
@@ -190,76 +302,35 @@ noncomputable def bisectionSet (V : Fin (n + 1) → E) (p : List Bool) : Set E :
 @[simp] theorem bisectionSet_nil (V : Fin (n + 1) → E) :
     bisectionSet V [] = convexHull ℝ (range V) := rfl
 
-/-- The vertices of a half lie in the simplex. -/
-theorem bisect_mem_convexHull (V : Fin (n + 1) → E) (c : Bool) (k : Fin (n + 1)) :
-    bisect V c k ∈ convexHull ℝ (range V) := by
-  unfold bisect
-  rcases eq_or_ne k (if c then (longestEdge V).2 else (longestEdge V).1) with rfl | hk
-  · rw [update_self]
-    exact (convex_convexHull ℝ _).segment_subset (subset_convexHull ℝ _ (mem_range_self _))
-      (subset_convexHull ℝ _ (mem_range_self _)) (midpoint_mem_segment _ _)
-  · rw [update_of_ne hk]
-    exact subset_convexHull ℝ _ (mem_range_self k)
+/-- The midpoint of the longest edge lies in the simplex. -/
+theorem midpoint_longestEdge_mem_convexHull (V : Fin (n + 1) → E) :
+    midpoint ℝ (V (longestEdge V).1) (V (longestEdge V).2) ∈ convexHull ℝ (range V) :=
+  segment_subset_convexHull (mem_range_self _) (mem_range_self _) (midpoint_mem_segment _ _)
 
 /-- A half lies in the simplex. -/
 theorem convexHull_bisect_subset (V : Fin (n + 1) → E) (c : Bool) :
     convexHull ℝ (range (bisect V c)) ⊆ convexHull ℝ (range V) :=
-  convexHull_min (range_subset_iff.2 (bisect_mem_convexHull V c)) (convex_convexHull ℝ _)
+  convexHull_update_subset (midpoint_longestEdge_mem_convexHull V) _
 
-/-- Replacing `V j` by the midpoint of `V i` and `V j` in a convex combination of the `V k`: the
-weight `w j` moves to the midpoint twice, and `w j` is taken from `w i`. -/
-private theorem sum_update_midpoint {i j : Fin (n + 1)} (hij : i ≠ j) (V : Fin (n + 1) → E)
-    (w : Fin (n + 1) → ℝ) :
-    ∑ k, update (update w i (w i - w j)) j (2 * w j) k = ∑ k, w k ∧
-      ∑ k, update (update w i (w i - w j)) j (2 * w j) k •
-        update V j (midpoint ℝ (V i) (V j)) k = ∑ k, w k • V k := by
-  constructor
-  · rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Fintype.sum_eq_add i j hij]
-    · simp [update_of_ne hij, update_self]
-      ring
-    · intro k ⟨hki, hkj⟩
-      simp [update_of_ne hki, update_of_ne hkj]
-  · rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Fintype.sum_eq_add i j hij]
-    · simp only [update_self, update_of_ne hij, midpoint_eq_smul_add]
-      rw [smul_smul, show (2 * w j * ⅟2 : ℝ) = w j by rw [invOf_eq_inv]; ring]
-      module
-    · intro k ⟨hki, hkj⟩
-      simp [update_of_ne hki, update_of_ne hkj]
+/-- The vertices of a half lie in the simplex. -/
+theorem bisect_mem_convexHull (V : Fin (n + 1) → E) (c : Bool) (k : Fin (n + 1)) :
+    bisect V c k ∈ convexHull ℝ (range V) :=
+  convexHull_bisect_subset V c (subset_convexHull ℝ _ (mem_range_self k))
 
 /-- The two halves cover the simplex. -/
 theorem convexHull_subset_iUnion_bisect (V : Fin (n + 1) → E) :
     convexHull ℝ (range V) ⊆ ⋃ c, convexHull ℝ (range (bisect V c)) := by
-  intro x hx
-  obtain ⟨w, hw0, hw1, rfl⟩ := mem_convexHull_range_iff_exists_sum_smul.1 hx
   set i := (longestEdge V).1 with hi
   set j := (longestEdge V).2 with hj
   by_cases hij : i = j
-  · refine mem_iUnion.2 ⟨false, ?_⟩
-    have : bisect V false = V := by
+  · have : bisect V false = V := by
       simp only [bisect, Bool.false_eq_true, ↓reduceIte, ← hi, ← hj, ← hij, midpoint_self,
         update_eq_self]
-    rwa [this]
-  have hnonneg : ∀ {a b : Fin (n + 1)}, a ≠ b → w b ≤ w a →
-      ∀ k, 0 ≤ update (update w a (w a - w b)) b (2 * w b) k := by
-    intro a b hab hba k
-    rcases eq_or_ne k b with rfl | hkb
-    · simp only [update_self]
-      linarith [hw0 k]
-    rcases eq_or_ne k a with rfl | hka
-    · simp only [update_of_ne hkb, update_self]
-      linarith
-    · simp only [update_of_ne hkb, update_of_ne hka]
-      exact hw0 k
-  rcases le_total (w j) (w i) with h | h
-  · refine mem_iUnion.2 ⟨true, ?_⟩
-    obtain ⟨hs, hv⟩ := sum_update_midpoint hij V w
-    refine mem_convexHull_range_iff_exists_sum_smul.2 ⟨_, hnonneg hij h, hs.trans hw1, ?_⟩
-    simpa only [bisect, ↓reduceIte, ← hi, ← hj] using hv
-  · refine mem_iUnion.2 ⟨false, ?_⟩
-    obtain ⟨hs, hv⟩ := sum_update_midpoint (Ne.symm hij) V w
-    refine mem_convexHull_range_iff_exists_sum_smul.2 ⟨_, hnonneg (Ne.symm hij) h, hs.trans hw1,
-      ?_⟩
-    simpa only [bisect, Bool.false_eq_true, ↓reduceIte, ← hi, ← hj, midpoint_comm] using hv
+    exact fun x hx ↦ mem_iUnion.2 ⟨false, by rw [this]; exact hx⟩
+  rw [convexHull_eq_union_update hij (midpoint_mem_segment (V i) (V j))]
+  rintro x (hx | hx)
+  · exact mem_iUnion.2 ⟨false, by simpa [bisect, ← hi, ← hj] using hx⟩
+  · exact mem_iUnion.2 ⟨true, by simpa [bisect, ← hi, ← hj] using hx⟩
 
 /-- Replacing a point `V r` of an affinely independent family by the midpoint of `V r` and another
 point `V s` keeps the family affinely independent. -/
@@ -341,6 +412,215 @@ theorem diam_bisectionTree_append_le_diam (V : Fin (n + 1) → E) (t p : List Bo
 
 end Bisection
 
+/-! ### Edges at a vertex -/
+
+section EdgeMax
+
+variable {E : Type*} [NormedAddCommGroup E] {n : ℕ}
+
+/-- `edgeMax V i`: the length of the longest edge at the vertex `V i` of the simplex with vertices
+`V`, the number `δ(i, Z)` of [HT, Section VII.1.11][HT]. -/
+noncomputable def edgeMax (V : Fin (n + 1) → E) (i : Fin (n + 1)) : ℝ :=
+  Finset.univ.sup' Finset.univ_nonempty fun j ↦ dist (V i) (V j)
+
+/-- Every edge at a vertex is at most the longest edge at that vertex. -/
+theorem dist_le_edgeMax (V : Fin (n + 1) → E) (i j : Fin (n + 1)) :
+    dist (V i) (V j) ≤ edgeMax V i :=
+  Finset.le_sup' (fun j ↦ dist (V i) (V j)) (Finset.mem_univ j)
+
+/-- The longest edge at a vertex is attained. -/
+theorem exists_dist_eq_edgeMax (V : Fin (n + 1) → E) (i : Fin (n + 1)) :
+    ∃ j, dist (V i) (V j) = edgeMax V i := by
+  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    fun j ↦ dist (V i) (V j)
+  exact ⟨j, hj.symm⟩
+
+/-- The longest edge at a vertex is at most `c` if and only if all edges at it are. -/
+theorem edgeMax_le_iff {V : Fin (n + 1) → E} {i : Fin (n + 1)} {c : ℝ} :
+    edgeMax V i ≤ c ↔ ∀ j, dist (V i) (V j) ≤ c := by
+  simp [edgeMax, Finset.sup'_le_iff]
+
+/-- The longest edge at a vertex has nonnegative length. -/
+theorem edgeMax_nonneg (V : Fin (n + 1) → E) (i : Fin (n + 1)) : 0 ≤ edgeMax V i :=
+  dist_nonneg.trans (dist_le_edgeMax V i i)
+
+/-- The longest edge at a vertex is at most the diameter. -/
+theorem edgeMax_le_diam (V : Fin (n + 1) → E) (i : Fin (n + 1)) : edgeMax V i ≤ diam (range V) :=
+  edgeMax_le_iff.2 fun j ↦ dist_le_diam_of_mem (finite_range V).isBounded (mem_range_self i)
+    (mem_range_self j)
+
+/-- Some vertex is an endpoint of a longest edge: the diameter is the largest `edgeMax`. -/
+theorem exists_edgeMax_eq_diam (V : Fin (n + 1) → E) : ∃ i, edgeMax V i = diam (range V) :=
+  ⟨(longestEdge V).1, le_antisymm (edgeMax_le_diam V _)
+    ((diam_range_eq_dist_longestEdge V).trans_le (dist_le_edgeMax V _ _))⟩
+
+/-- The diameter is at most `c` if all edges at all vertices are. -/
+theorem diam_le_of_forall_edgeMax_le {V : Fin (n + 1) → E} {c : ℝ}
+    (h : ∀ i, edgeMax V i ≤ c) : diam (range V) ≤ c := by
+  obtain ⟨i, hi⟩ := exists_edgeMax_eq_diam V
+  exact hi ▸ h i
+
+end EdgeMax
+
+/-! ### Nested sequences of simplices -/
+
+section Nested
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
+
+/-- Two points of a simplex are at most its diameter apart. -/
+theorem dist_le_diam_of_mem_convexHull {U : Fin (n + 1) → E} {x y : E}
+    (hx : x ∈ convexHull ℝ (range U)) (hy : y ∈ convexHull ℝ (range U)) :
+    dist x y ≤ diam (range U) := by
+  rw [← convexHull_diam]
+  exact dist_le_diam_of_mem ((finite_range U).isCompact_convexHull ℝ).isBounded hx hy
+
+/-- A point within `c` of every vertex of a simplex is within `c` of every point of the simplex. -/
+theorem dist_le_of_forall_dist_le {U : Fin (n + 1) → E} {x : E} {c : ℝ}
+    (h : ∀ k, dist x (U k) ≤ c) {y : E} (hy : y ∈ convexHull ℝ (range U)) : dist x y ≤ c := by
+  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := convexHull_exists_dist_ge hy x
+  rw [dist_comm]
+  exact hk.trans (by rw [dist_comm]; exact h k)
+
+/-- `IsNestedSeq V i w`: the simplices with vertices `V s` form a **nested sequence** in which the
+simplex `V (s + 1)` arises from `V s` by replacing the vertex of index `i s` with a point `w s` of
+the simplex `V s` ([HT, Proposition VII.4][HT]; the branch of a radial subdivision process followed
+by one nested sequence, [HT, Section VII.1.11][HT]). The new vertex keeps the index of the vertex it
+replaces. -/
+structure IsNestedSeq (V : ℕ → Fin (n + 1) → E) (i : ℕ → Fin (n + 1)) (w : ℕ → E) : Prop where
+  /-- The next simplex replaces the vertex `i s` by `w s`. -/
+  succ : ∀ s, V (s + 1) = update (V s) (i s) (w s)
+  /-- The new vertex lies in the current simplex. -/
+  mem : ∀ s, w s ∈ convexHull ℝ (range (V s))
+
+variable {V : ℕ → Fin (n + 1) → E} {i : ℕ → Fin (n + 1)} {w : ℕ → E} {ρ : ℝ}
+
+namespace IsNestedSeq
+
+/-- The simplices of a nested sequence are nested. -/
+theorem convexHull_succ_subset (h : IsNestedSeq V i w) (s : ℕ) :
+    convexHull ℝ (range (V (s + 1))) ⊆ convexHull ℝ (range (V s)) := by
+  rw [h.succ s]
+  exact convexHull_update_subset (h.mem s) _
+
+/-- The simplices of a nested sequence are nested. -/
+theorem convexHull_subset (h : IsNestedSeq V i w) {s t : ℕ} (hst : s ≤ t) :
+    convexHull ℝ (range (V t)) ⊆ convexHull ℝ (range (V s)) := by
+  induction t, hst using Nat.le_induction with
+  | base => exact subset_rfl
+  | succ t _ ih => exact (h.convexHull_succ_subset t).trans ih
+
+/-- The vertices of a later simplex lie in the earlier simplices. -/
+theorem mem_convexHull (h : IsNestedSeq V i w) {s t : ℕ} (hst : s ≤ t) (k : Fin (n + 1)) :
+    V t k ∈ convexHull ℝ (range (V s)) :=
+  h.convexHull_subset hst (subset_convexHull ℝ _ (mem_range_self k))
+
+/-- The diameters of a nested sequence of simplices do not increase. -/
+theorem antitone_diam (h : IsNestedSeq V i w) : Antitone fun s ↦ diam (range (V s)) := by
+  intro s t hst
+  show diam (range (V t)) ≤ diam (range (V s))
+  rw [← convexHull_diam (range (V t)), ← convexHull_diam (range (V s))]
+  exact diam_mono (h.convexHull_subset hst) ((finite_range _).isCompact_convexHull ℝ).isBounded
+
+/-- **The colouring argument** of [HT, Proposition VII.4][HT]: under HT's condition (4) at every
+step, every vertex created at a step `u ∈ [t, s)` (a "white" vertex) is within `ρ` times the
+diameter of `V t` from every point of the simplex `V s`. -/
+private theorem dist_le_of_mem_image (h : IsNestedSeq V i w) (hρ : 0 ≤ ρ) {t t' : ℕ}
+    (h4 : ∀ s, t ≤ s → s < t' → ∀ k, dist (w s) (V s k) ≤ ρ * diam (range (V s))) :
+    ∀ s, t ≤ s → s ≤ t' → ∀ k ∈ (Finset.Ico t s).image i, ∀ y ∈ convexHull ℝ (range (V s)),
+      dist (V s k) y ≤ ρ * diam (range (V t)) := by
+  intro s hts
+  induction s, hts using Nat.le_induction with
+  | base => simp
+  | succ s hts ih =>
+    intro hst' k hk y hy
+    have hy' := h.convexHull_succ_subset s hy
+    rw [h.succ s]
+    rw [Finset.mem_image] at hk
+    obtain ⟨u, hu, rfl⟩ := hk
+    rcases eq_or_ne (i u) (i s) with heq | hne
+    · rw [heq, update_self]
+      exact (dist_le_of_forall_dist_le (h4 s hts (by omega)) hy').trans
+        (mul_le_mul_of_nonneg_left (h.antitone_diam hts) hρ)
+    · rw [update_of_ne hne]
+      have hu' : u ∈ Finset.Ico t s := by
+        rw [Finset.mem_Ico] at hu ⊢
+        refine ⟨hu.1, lt_of_le_of_ne (Nat.lt_succ_iff.1 hu.2) ?_⟩
+        rintro rfl
+        exact hne rfl
+      exact ih (by omega) _ (Finset.mem_image_of_mem i hu') y hy'
+
+/-- **Diameter bound for nested sequences with bisection steps** ([HT, Proposition VII.4][HT] with
+a rate): if every step in `[t, t')` satisfies HT's condition (4), `dist (w s) (V s k) ≤ ρ * δ s`
+for all `k`, where `δ s` is the diameter of `V s`, and if in `[t, t')` there are at least `n` steps
+at which the replaced vertex `V s (i s)` is an endpoint of a longest edge (for example bisections,
+or any point of a longest edge as in [HT, Remarks VII.1 (i)][HT]), then `δ t' ≤ ρ * δ t`. The
+simplices have `n + 1` vertices; any real normed space. -/
+theorem diam_le_of_card_le (h : IsNestedSeq V i w) (hρ : 0 ≤ ρ) {t t' : ℕ}
+    (h4 : ∀ s, t ≤ s → s < t' → ∀ k, dist (w s) (V s k) ≤ ρ * diam (range (V s))) {B : Finset ℕ}
+    (hB : ∀ s ∈ B, t ≤ s ∧ s < t') (hcard : n ≤ B.card)
+    (hlong : ∀ s ∈ B, diam (range (V s)) ≤ edgeMax (V s) (i s)) :
+    diam (range (V t')) ≤ ρ * diam (range (V t)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
+    rw [diam_subsingleton (subsingleton_range _)]
+    exact mul_nonneg hρ diam_nonneg
+  have htt' : t ≤ t' := by
+    obtain ⟨s, hs⟩ := Finset.card_pos.1 (lt_of_lt_of_le hn hcard)
+    exact (hB s hs).1.trans (hB s hs).2.le
+  by_cases hsmall : ∃ s ∈ B, diam (range (V s)) ≤ ρ * diam (range (V t))
+  · obtain ⟨s, hs, hle⟩ := hsmall
+    exact (h.antitone_diam (hB s hs).2.le).trans hle
+  push Not at hsmall
+  have hwhite := dist_le_of_mem_image h hρ h4
+  -- at a step of `B`, the replaced vertex is black
+  have hblack : ∀ s ∈ B, i s ∉ (Finset.Ico t s).image i := by
+    intro s hs hmem
+    have h1 : edgeMax (V s) (i s) ≤ ρ * diam (range (V t)) :=
+      edgeMax_le_iff.2 fun j ↦ hwhite s (hB s hs).1 (hB s hs).2.le _ hmem _
+        (subset_convexHull ℝ _ (mem_range_self j))
+    exact absurd ((hlong s hs).trans h1) (not_le.2 (hsmall s hs))
+  have hinj : Set.InjOn i B := by
+    intro s hs s' hs' hss'
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact hblack s' hs' (Finset.mem_image.2 ⟨s, Finset.mem_Ico.2 ⟨(hB s hs).1, hlt⟩, hss'⟩)
+    · exact hblack s hs (Finset.mem_image.2 ⟨s', Finset.mem_Ico.2 ⟨(hB s' hs').1, hlt⟩,
+        hss'.symm⟩)
+  set W := (Finset.Ico t t').image i
+  have hWcard : n ≤ W.card := by
+    refine hcard.trans ((Finset.card_image_of_injOn hinj).symm.le.trans
+      (Finset.card_le_card ?_))
+    intro k hk
+    obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hk
+    exact Finset.mem_image_of_mem i (Finset.mem_Ico.2 (hB s hs))
+  set U := V t'
+  set a := (longestEdge U).1
+  set b := (longestEdge U).2
+  rw [diam_range_eq_dist_longestEdge U]
+  change dist (U a) (U b) ≤ _
+  by_cases hab : a = b
+  · rw [hab, dist_self]
+    exact mul_nonneg hρ diam_nonneg
+  have hmem : a ∈ W ∨ b ∈ W := by
+    by_contra! hnot
+    have hsub : W ⊆ (Finset.univ.erase a).erase b := fun k hk ↦
+      Finset.mem_erase.2 ⟨fun h ↦ hnot.2 (h ▸ hk), Finset.mem_erase.2
+        ⟨fun h ↦ hnot.1 (h ▸ hk), Finset.mem_univ k⟩⟩
+    have hc := Finset.card_le_card hsub
+    rw [Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨Ne.symm hab, Finset.mem_univ b⟩),
+      Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin] at hc
+    have hn : n = 0 := by omega
+    subst hn
+    exact hab (Fin.ext (by omega))
+  rcases hmem with haW | hbW
+  · exact hwhite t' htt' le_rfl a haW _ (subset_convexHull ℝ _ (mem_range_self b))
+  · rw [dist_comm]
+    exact hwhite t' htt' le_rfl b hbW _ (subset_convexHull ℝ _ (mem_range_self a))
+end IsNestedSeq
+
+end Nested
+
 /-! ### Bisection is exhaustive -/
 
 section Exhaustive
@@ -372,97 +652,51 @@ diameter from every point `y` of the simplex. -/
 theorem dist_midpoint_longestEdge_le {V : Fin (n + 1) → E} {a b : Fin (n + 1)}
     (hab : dist (V a) (V b) = diam (range V)) {y : E} (hy : y ∈ convexHull ℝ (range V)) :
     dist (midpoint ℝ (V a) (V b)) y ≤ √3 / 2 * diam (range V) := by
-  have hd : ∀ k, dist (V k) y ≤ diam (range V) := fun k ↦ by
-    rw [← convexHull_diam]
-    exact dist_le_diam_of_mem ((finite_range V).isCompact_convexHull ℝ).isBounded
-      (subset_convexHull ℝ _ (mem_range_self k)) hy
+  have hd : ∀ k, dist (V k) y ≤ diam (range V) := fun k ↦
+    dist_le_diam_of_mem_convexHull (subset_convexHull ℝ _ (mem_range_self k)) hy
   exact dist_midpoint_le_sqrt_three_div_two_mul (hd a) (hd b) hab
-
-/-- The bisection argument of [HT, Proposition IV.2][HT]: after the bisections `t` of the
-simplex with vertices `V`, either the diameter is at most `√3 / 2` times the initial one, or there
-are `t.length` vertices that are the midpoints created by bisections, each within `√3 / 2` times
-the initial diameter of all points of the current simplex. -/
-private theorem diam_le_or_exists (V : Fin (n + 1) → E) (t : List Bool) :
-    diam (range (bisectionTree V t)) ≤ √3 / 2 * diam (range V) ∨
-      ∃ W : Finset (Fin (n + 1)), W.card = t.length ∧ ∀ k ∈ W,
-        ∀ y ∈ bisectionSet V t, dist (bisectionTree V t k) y ≤ √3 / 2 * diam (range V) := by
-  induction t with
-  | nil => exact Or.inr ⟨∅, rfl, by simp⟩
-  | cons c t ih =>
-    set U := bisectionTree V t with hU
-    have hstep : diam (range (bisectionTree V (c :: t))) ≤ diam (range U) := by
-      simpa using diam_bisectionTree_append_le_diam V [c] t
-    have hdistU : ∀ k, ∀ y ∈ bisectionSet V t, dist (U k) y ≤ diam (range U) := fun k y hy ↦ by
-      rw [← diam_bisectionSet]
-      exact dist_le_diam_of_mem (isCompact_bisectionSet V t).isBounded
-        (subset_convexHull ℝ _ (mem_range_self k)) hy
-    have hsub : bisectionSet V (c :: t) ⊆ bisectionSet V t := by
-      simpa using bisectionSet_append_subset V [c] t
-    have hδU : diam (range U) ≤ diam (range V) := by
-      simpa using diam_bisectionTree_append_le_diam V t []
-    rcases ih with h | ⟨W, hcard, hW⟩
-    · exact Or.inl (hstep.trans h)
-    set i := (longestEdge U).1 with hi
-    set j := (longestEdge U).2 with hj
-    have hlong : diam (range U) = dist (U i) (U j) := diam_range_eq_dist_longestEdge U
-    by_cases hij : i ∈ W ∨ j ∈ W
-    · refine Or.inl (hstep.trans ?_)
-      rw [hlong]
-      rcases hij with hiW | hjW
-      · exact hW i hiW _ (subset_convexHull ℝ _ (mem_range_self j))
-      · rw [dist_comm]
-        exact hW j hjW _ (subset_convexHull ℝ _ (mem_range_self i))
-    push Not at hij
-    set r := if c then j else i with hr
-    have hrW : r ∉ W := by
-      rcases c
-      · exact hij.1
-      · exact hij.2
-    refine Or.inr ⟨insert r W, by rw [Finset.card_insert_of_notMem hrW, hcard]; rfl, ?_⟩
-    intro k hk y hy
-    have hy' := hsub hy
-    have hbis : bisectionTree V (c :: t) = update U r (midpoint ℝ (U i) (U j)) := rfl
-    rw [hbis]
-    rcases Finset.mem_insert.1 hk with rfl | hkW
-    · rw [update_self]
-      refine (dist_midpoint_le_sqrt_three_div_two_mul (hdistU i y hy') (hdistU j y hy')
-        hlong.symm).trans ?_
-      gcongr
-    · have hkr : k ≠ r := fun h ↦ hrW (h ▸ hkW)
-      rw [update_of_ne hkr]
-      exact hW k hkW y hy'
 
 /-- **Diameter bound for simplicial bisection** ([HT, Proposition IV.2 (i)][HT]): `n` successive
 bisections of a simplex with `n + 1` vertices shrink its diameter at least by the factor
-`√3 / 2`. -/
+`√3 / 2`. The bisections form a nested sequence in which every step replaces an endpoint of a
+longest edge by a point within `√3 / 2` times the diameter of all vertices, so this is the case
+`ρ = √3 / 2` of `ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le`. -/
 theorem diam_bisectionTree_le_of_length (V : Fin (n + 1) → E) {t : List Bool}
     (ht : t.length = n) : diam (range (bisectionTree V t)) ≤ √3 / 2 * diam (range V) := by
-  rcases diam_le_or_exists V t with h | ⟨W, hcard, hW⟩
-  · exact h
-  set U := bisectionTree V t
-  set i := (longestEdge U).1
-  set j := (longestEdge U).2
-  rw [diam_range_eq_dist_longestEdge U]
-  change dist (U i) (U j) ≤ _
-  by_cases hij : i = j
-  · rw [hij, dist_self]
-    exact mul_nonneg (by positivity) diam_nonneg
-  have hmem : i ∈ W ∨ j ∈ W := by
-    by_contra! hnot
-    have hsub : W ⊆ (Finset.univ.erase i).erase j := fun k hk ↦
-      Finset.mem_erase.2 ⟨fun h ↦ hnot.2 (h ▸ hk), Finset.mem_erase.2
-        ⟨fun h ↦ hnot.1 (h ▸ hk), Finset.mem_univ k⟩⟩
-    have hc := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨Ne.symm hij, Finset.mem_univ j⟩),
-      Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin, hcard,
-      ht] at hc
-    have hn : n = 0 := by omega
-    subst hn
-    exact hij (Fin.ext (by omega))
-  rcases hmem with hiW | hjW
-  · exact hW i hiW _ (subset_convexHull ℝ _ (mem_range_self j))
-  · rw [dist_comm]
-    exact hW j hjW _ (subset_convexHull ℝ _ (mem_range_self i))
+  set L := t.length
+  set seq : ℕ → Fin (n + 1) → E := fun s ↦ bisectionTree V (t.drop (L - s)) with hseq
+  set c : ℕ → Bool := fun s ↦ t.getD (L - (s + 1)) false
+  set a : ℕ → Fin (n + 1) := fun s ↦
+    if s < L then (if c s then (longestEdge (seq s)).2 else (longestEdge (seq s)).1) else 0
+  set w : ℕ → E := fun s ↦ if s < L then
+    midpoint ℝ (seq s (longestEdge (seq s)).1) (seq s (longestEdge (seq s)).2) else seq s 0
+  have hdrop : ∀ s < L, t.drop (L - (s + 1)) = c s :: t.drop (L - s) := by
+    intro s hs
+    have hk : L - (s + 1) < t.length := by omega
+    rw [List.drop_eq_getElem_cons hk, show L - (s + 1) + 1 = L - s by omega]
+    simp [c, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]
+  have hnest : IsNestedSeq seq a w := by
+    refine ⟨fun s ↦ ?_, fun s ↦ ?_⟩
+    · by_cases hs : s < L
+      · simp only [seq, hdrop s hs, bisectionTree_cons, bisect, a, w, hs, ↓reduceIte]
+      · simp only [seq, a, w, hs, ↓reduceIte, update_eq_self,
+          show L - (s + 1) = L - s by omega]
+    · by_cases hs : s < L
+      · simpa only [w, hs, ↓reduceIte] using midpoint_longestEdge_mem_convexHull (seq s)
+      · simpa only [w, hs, ↓reduceIte] using subset_convexHull ℝ _ (mem_range_self 0)
+  have key := hnest.diam_le_of_card_le (ρ := √3 / 2) (t := 0) (t' := L) (B := Finset.range L)
+    (by positivity) (fun s _ hs k ↦ by
+      simpa only [w, hs, ↓reduceIte] using dist_midpoint_longestEdge_le
+        (diam_range_eq_dist_longestEdge (seq s)).symm (subset_convexHull ℝ _ (mem_range_self k)))
+    (fun s hs ↦ ⟨Nat.zero_le s, Finset.mem_range.1 hs⟩) (by simp [ht]) (fun s hs ↦ by
+      have hs' := Finset.mem_range.1 hs
+      rw [diam_range_eq_dist_longestEdge]
+      simp only [a, hs', ↓reduceIte]
+      split_ifs
+      · rw [dist_comm]; exact dist_le_edgeMax _ _ _
+      · exact dist_le_edgeMax _ _ _)
+  have h0 : t.drop L = [] := List.drop_eq_nil_of_le le_rfl
+  simpa [seq, h0] using key
 
 /-- **Diameter bound for simplicial bisection** ([HT, Proposition IV.2 (i)][HT]), for any node:
 `n` or more further bisections shrink the diameter at least by the factor `√3 / 2`. -/

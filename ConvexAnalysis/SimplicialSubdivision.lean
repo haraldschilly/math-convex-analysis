@@ -24,35 +24,43 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
 
 ## Main definitions
 
-* `ConvexAnalysis.Simplicial.edgeMax V i`: the length `δ(i, Z)` of the longest edge at the vertex
-  `V i`; `ConvexAnalysis.Simplicial.farSet ρ V`: HT's index set `I(Z)` of the vertices with
+* `ConvexAnalysis.Simplicial.edgeMax V i` (in `ConvexAnalysis.SimplicialBranchAndBound`):
+  the length `δ(i, Z)` of the longest edge at the vertex `V i`;
+  `ConvexAnalysis.Simplicial.farSet ρ V`: HT's index set `I(Z)` of the vertices with
   `δ(i, Z) > ρ δ(Z)` ([HT, Section VII.1.11][HT], (12)).
-* `ConvexAnalysis.Simplicial.IsNestedSeq V i w`: the simplex `V (s + 1)` arises from `V s` by
-  replacing the vertex `i s` by a point `w s` of the simplex `V s`.
+* `ConvexAnalysis.Simplicial.IsNestedSeq V i w` (in `ConvexAnalysis.SimplicialBranchAndBound`):
+  the simplex `V (s + 1)` arises from `V s` by replacing the vertex `i s` by a point `w s` of the
+  simplex `V s`.
 * `ConvexAnalysis.Simplicial.IsUtkinPoint ρ U w`: Utkin's conditions (11) and (12) of
   [HT, Section VII.1.11][HT]; `ConvexAnalysis.Simplicial.farCentroid ρ U`: the centroid of the far
   vertices ([HT, Example VII.2][HT], p. 335).
 * `ConvexAnalysis.Simplicial.IsBisectionStep U k x`: `x` is the midpoint of a longest edge of `U`
   with endpoint `U k`.
+* `ConvexAnalysis.Simplicial.radialTree c V`: the tree of radial subdivisions of the simplex `V`
+  with the weights `c U` on every simplex `U`; `ConvexAnalysis.Simplicial.utkinWeights ρ U`: the
+  weights of [HT, Example VII.2][HT].
 * `ConvexAnalysis.Simplicial.IsTrivial g U` ([HT, Definition VII.6][HT]),
   `ConvexAnalysis.Simplicial.IsTestIndex g U s` (the first constraint that is not trivial on `U`),
   `ConvexAnalysis.Simplicial.IsDBisection g U U'` (`U'` is one of the two simplices of a
   `D`-bisection of `U`, [HT, Section VII.3.1][HT]).
 * `ConvexAnalysis.Simplicial.htPotential g U s`: HT's `ρ(M) = s + #{j | g_s(uʲ) = 0}`;
-  `ConvexAnalysis.Simplicial.dPotential g U s`: the potential `(n + 2) s + #{j | g_s(uʲ) = 0}`
-  that does increase.
+  `ConvexAnalysis.Simplicial.dPotential g U s`: the potential `n s + #{j | g_s(uʲ) = 0}` that
+  does increase.
 
 ## Main statements
 
-* `ConvexAnalysis.Simplicial.convexHull_subset_iUnion_update`: **radial subdivision**
-  ([HT, Proposition IV.1][HT]): the simplices with one vertex `V i`, `c i > 0`, replaced by
-  `∑ c j • V j` cover the simplex.
+* `ConvexAnalysis.Simplicial.isSubdivision_radialTree`,
+  `ConvexAnalysis.Simplicial.isExhaustive_radialTree`: trees of radial subdivisions
+  ([HT, Proposition IV.1][HT], `ConvexAnalysis.Simplicial.convexHull_subset_iUnion_update`) are
+  subdivision trees, and **trees of Utkin's subdivisions are exhaustive**;
+  `ConvexAnalysis.Simplicial.isExhaustive_radialTree_utkinWeights`: so is the tree of
+  [HT, Example VII.2][HT].
 * `ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le`: **[HT, Proposition VII.4][HT] with
   rate**: if every new vertex satisfies (4) with `ρ`, then after `n` steps that replace an endpoint
   of a longest edge the diameter has shrunk by the factor `ρ`;
   `ConvexAnalysis.Simplicial.IsNestedSeq.tendsto_diam`: so the diameters tend to `0` if infinitely
   many steps do, and `ConvexAnalysis.Simplicial.IsNestedSeq.exists_tendsto_of_tendsto_diam`: the
-  simplices then shrink to a point in a complete space.
+  simplices then shrink to a point.
 * `ConvexAnalysis.Simplicial.IsNestedSeq.tendsto_diam_of_isBisectionStep`:
   **[HT, Corollary VII.3][HT]** for simplices: a nested sequence of bisections and steps with (4)
   shrinks to a point if it contains infinitely many bisections.
@@ -74,8 +82,10 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
   (test index, number of zeros) increases lexicographically.
 * `ConvexAnalysis.Simplicial.length_le_of_isDBisection`,
   `ConvexAnalysis.Simplicial.exists_finset_isTrivial`: **[HT, Corollary VII.6][HT] and
-  [HT, Corollary VII.7][HT]**: a chain of `D`-bisections has at most `(n + 2) m` steps, and every
-  simplex is the union of finitely many trivial simplices obtained from it by `D`-bisections.
+  [HT, Corollary VII.7][HT]**: a chain of `D`-bisections of a simplex with `n + 1` vertices has at
+  most `n m` steps, and every simplex is covered by finitely many trivial simplices obtained from
+  it by `D`-bisections; `ConvexAnalysis.Simplicial.exists_dBisection_chain`: the bound `n m` is
+  attained for `n = 2`, `m = 4`, beyond HT's `m + r`.
 
 ## Implementation notes
 
@@ -89,7 +99,15 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
 * `ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le` lets the steps that count be any
   steps that replace an endpoint of a longest edge by a point satisfying (4), which generalizes
   [HT, Remarks VII.1 (i)][HT] (any point of a longest edge). As in HT, (4) is assumed at every step,
-  so with bisection steps `ρ ≥ √3 / 2`; the corollary for bisections uses `max ρ (√3 / 2)`.
+  so with bisection steps, in general, `ρ ≥ √3 / 2`; the corollary for bisections uses
+  `max ρ (√3 / 2)`.
+* [HT, Lemma VII.5][HT] is the private lemma `exists_card_lt` behind
+  `ConvexAnalysis.Simplicial.IsNestedSeq.diam_add_le`.
+* `ConvexAnalysis.Simplicial.radialTree` lets a child whose weight is `0` be the radial point
+  alone, a degenerate simplex of diameter `0`: so every child is a subset of its parent, the
+  children cover the parent, and exhaustiveness needs no hypothesis on such children. HT's
+  subdivisions are partitions (the simplices meet only in boundary points); here only the cover
+  is used and proved.
 * In Lemma VII.6 and Proposition VII.6 only steps on simplices of positive diameter carry
   hypotheses; a simplex of diameter `0` is a point.
 * `D`-bisections are formalized as a relation between vertex families. The polytope is given by
@@ -104,11 +122,13 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
   change. When it increases from `s` to `s' > s`, the number of zeros may drop by more than
   `s' - s`. `ConvexAnalysis.Simplicial.exists_htPotential_lt` gives a simplex in `ℝ³₊` with
   `ρ(M) = 3` and `ρ(M_v) = 2` for both children. Corollary VII.6 (finiteness of the process) still
-  holds: the pair (test index, zeros) increases lexicographically, so the potential
-  `(n + 2) s + zeros` increases, and chains have at most `(n + 2) m` steps instead of HT's
-  `m + r`. A brief search found no erratum and no later correction; the method is due to Ban
-  (1983, 1986), and the presentation in HT follows [Tuy and Horst][TuyHorst1988] (of which only
-  the abstract was checked).
+  holds: the pair (test index, zeros) increases lexicographically, and at most `n - 1` of the
+  `n + 1` vertices are zeros of the test constraint, so the potential `n s + zeros` increases, and
+  chains have at most `n m` steps, `(r - 1) m` for HT's `r` vertices, where HT's argument would
+  give `m + r`. This bound is attained (`ConvexAnalysis.Simplicial.exists_dBisection_chain`: `8`
+  steps for `r = 3`, `m = 4`). A brief search found no erratum and no later correction; the
+  method is due to Ban (1983, 1986), and the presentation in HT follows
+  [Tuy and Horst][TuyHorst1988] (of which only the abstract was checked).
 * In the proof of Proposition VII.11 (p. 354), "(21) holds for all `i = 1, …, s - 1`" refers to
   the definition of the test index and should read (28).
 * In the proof of Lemma VII.4 (p. 332), "`ρ δ(i, Z_s) > δ(Z_s)`, i.e. `i ∈ I(Z_s)`" should read
@@ -142,114 +162,11 @@ namespace ConvexAnalysis
 
 namespace Simplicial
 
-/-! ### Radial subdivision -/
-
-section Radial
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **Radial subdivision** ([HT, Proposition IV.1][HT]): if `w = ∑ j, c j • V j` is a convex
-combination of the points `V j`, then the simplices obtained by replacing one vertex `V i` with
-`c i > 0` by `w` cover the simplex with vertices `V`. -/
-theorem convexHull_subset_iUnion_update {V : ι → E} {c : ι → ℝ} (hc0 : ∀ i, 0 ≤ c i)
-    (hc1 : ∑ i, c i = 1) :
-    convexHull ℝ (range V) ⊆
-      ⋃ (i) (_ : 0 < c i), convexHull ℝ (range (update V i (∑ j, c j • V j))) := by
-  intro x hx
-  obtain ⟨a, ha0, ha1, rfl⟩ := mem_convexHull_range_iff_exists_sum_smul.1 hx
-  have hne : (Finset.univ.filter fun i ↦ 0 < c i).Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at h
-    have : ∑ i, c i = 0 := Finset.sum_eq_zero fun i _ ↦
-      le_antisymm (not_lt.1 (h (Finset.mem_univ i))) (hc0 i)
-    linarith
-  obtain ⟨i, hi, hmin⟩ := Finset.exists_min_image _ (fun i ↦ a i / c i) hne
-  have hci : 0 < c i := (Finset.mem_filter.1 hi).2
-  set t := a i / c i with ht
-  have hti : t * c i = a i := div_mul_cancel₀ _ hci.ne'
-  refine mem_iUnion₂.2 ⟨i, hci, ?_⟩
-  set b : ι → ℝ := fun j ↦ a j - t * c j + if j = i then t else 0 with hb
-  have hupd : update V i (∑ j, c j • V j) =
-      fun j ↦ V j + if j = i then (∑ k, c k • V k) - V i else 0 := by
-    funext j
-    by_cases hj : j = i
-    · subst hj; simp
-    · simp [hj]
-  refine mem_convexHull_range_iff_exists_sum_smul.2 ⟨b, fun j ↦ ?_, ?_, ?_⟩
-  · simp only [hb]
-    by_cases hj : j = i
-    · subst hj
-      simp only [↓reduceIte]
-      rw [hti, sub_self, zero_add]
-      exact div_nonneg (ha0 _) hci.le
-    · simp only [hj, ↓reduceIte, add_zero]
-      rcases (hc0 j).lt_or_eq with hcj | hcj
-      · have h1 : t ≤ a j / c j := hmin j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcj⟩)
-        have := (le_div_iff₀ hcj).1 h1
-        linarith
-      · rw [← hcj, mul_zero, sub_zero]
-        exact ha0 j
-  · simp only [hb, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hc1,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ha1]
-    ring
-  · rw [hupd]
-    simp only [smul_add, Finset.sum_add_distrib, smul_ite, smul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte, hb, add_smul, sub_smul, Finset.sum_sub_distrib, mul_smul,
-      ← Finset.smul_sum, ite_smul, zero_smul]
-    have hti' : t • c i • (∑ k, c k • V k - V i) = a i • (∑ k, c k • V k - V i) := by
-      rw [smul_smul, hti]
-    rw [hti']
-    module
-
-end Radial
-
 /-! ### Edges at a vertex -/
 
 section EdgeMax
 
 variable {E : Type*} [NormedAddCommGroup E] {n : ℕ}
-
-/-- `edgeMax V i`: the length of the longest edge at the vertex `V i` of the simplex with vertices
-`V`, the number `δ(i, Z)` of [HT, Section VII.1.11][HT]. -/
-noncomputable def edgeMax (V : Fin (n + 1) → E) (i : Fin (n + 1)) : ℝ :=
-  Finset.univ.sup' Finset.univ_nonempty fun j ↦ dist (V i) (V j)
-
-/-- Every edge at a vertex is at most the longest edge at that vertex. -/
-theorem dist_le_edgeMax (V : Fin (n + 1) → E) (i j : Fin (n + 1)) :
-    dist (V i) (V j) ≤ edgeMax V i :=
-  Finset.le_sup' (fun j ↦ dist (V i) (V j)) (Finset.mem_univ j)
-
-/-- The longest edge at a vertex is attained. -/
-theorem exists_dist_eq_edgeMax (V : Fin (n + 1) → E) (i : Fin (n + 1)) :
-    ∃ j, dist (V i) (V j) = edgeMax V i := by
-  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-    fun j ↦ dist (V i) (V j)
-  exact ⟨j, hj.symm⟩
-
-/-- The longest edge at a vertex is at most `c` if and only if all edges at it are. -/
-theorem edgeMax_le_iff {V : Fin (n + 1) → E} {i : Fin (n + 1)} {c : ℝ} :
-    edgeMax V i ≤ c ↔ ∀ j, dist (V i) (V j) ≤ c := by
-  simp [edgeMax, Finset.sup'_le_iff]
-
-/-- The longest edge at a vertex has nonnegative length. -/
-theorem edgeMax_nonneg (V : Fin (n + 1) → E) (i : Fin (n + 1)) : 0 ≤ edgeMax V i :=
-  dist_nonneg.trans (dist_le_edgeMax V i i)
-
-/-- The longest edge at a vertex is at most the diameter. -/
-theorem edgeMax_le_diam (V : Fin (n + 1) → E) (i : Fin (n + 1)) : edgeMax V i ≤ diam (range V) :=
-  edgeMax_le_iff.2 fun j ↦ dist_le_diam_of_mem (finite_range V).isBounded (mem_range_self i)
-    (mem_range_self j)
-
-/-- Some vertex is an endpoint of a longest edge: the diameter is the largest `edgeMax`. -/
-theorem exists_edgeMax_eq_diam (V : Fin (n + 1) → E) : ∃ i, edgeMax V i = diam (range V) :=
-  ⟨(longestEdge V).1, le_antisymm (edgeMax_le_diam V _)
-    ((diam_range_eq_dist_longestEdge V).trans_le (dist_le_edgeMax V _ _))⟩
-
-/-- The diameter is at most `c` if all edges at all vertices are. -/
-theorem diam_le_of_forall_edgeMax_le {V : Fin (n + 1) → E} {c : ℝ}
-    (h : ∀ i, edgeMax V i ≤ c) : diam (range V) ≤ c := by
-  obtain ⟨i, hi⟩ := exists_edgeMax_eq_diam V
-  exact hi ▸ h i
 
 /-- `farIdx θ U`: the vertices of the simplex `U` at which some edge is longer than `θ`. -/
 noncomputable def farIdx (θ : ℝ) (U : Fin (n + 1) → E) : Finset (Fin (n + 1)) :=
@@ -305,160 +222,9 @@ section Nested
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
 
-/-- Two points of a simplex are at most its diameter apart. -/
-theorem dist_le_diam_of_mem_convexHull {U : Fin (n + 1) → E} {x y : E}
-    (hx : x ∈ convexHull ℝ (range U)) (hy : y ∈ convexHull ℝ (range U)) :
-    dist x y ≤ diam (range U) := by
-  rw [← convexHull_diam]
-  exact dist_le_diam_of_mem ((finite_range U).isCompact_convexHull ℝ).isBounded hx hy
-
-/-- A point within `c` of every vertex of a simplex is within `c` of every point of the simplex. -/
-theorem dist_le_of_forall_dist_le {U : Fin (n + 1) → E} {x : E} {c : ℝ}
-    (h : ∀ k, dist x (U k) ≤ c) {y : E} (hy : y ∈ convexHull ℝ (range U)) : dist x y ≤ c := by
-  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := convexHull_exists_dist_ge hy x
-  rw [dist_comm]
-  exact hk.trans (by rw [dist_comm]; exact h k)
-
-/-- `IsNestedSeq V i w`: the simplices with vertices `V s` form a **nested sequence** in which the
-simplex `V (s + 1)` arises from `V s` by replacing the vertex of index `i s` with a point `w s` of
-the simplex `V s` ([HT, Proposition VII.4][HT]; the branch of a radial subdivision process followed
-by one nested sequence, [HT, Section VII.1.11][HT]). The new vertex keeps the index of the vertex it
-replaces. -/
-structure IsNestedSeq (V : ℕ → Fin (n + 1) → E) (i : ℕ → Fin (n + 1)) (w : ℕ → E) : Prop where
-  /-- The next simplex replaces the vertex `i s` by `w s`. -/
-  succ : ∀ s, V (s + 1) = update (V s) (i s) (w s)
-  /-- The new vertex lies in the current simplex. -/
-  mem : ∀ s, w s ∈ convexHull ℝ (range (V s))
-
 variable {V : ℕ → Fin (n + 1) → E} {i : ℕ → Fin (n + 1)} {w : ℕ → E} {ρ : ℝ}
 
 namespace IsNestedSeq
-
-/-- The simplices of a nested sequence are nested. -/
-theorem convexHull_succ_subset (h : IsNestedSeq V i w) (s : ℕ) :
-    convexHull ℝ (range (V (s + 1))) ⊆ convexHull ℝ (range (V s)) := by
-  refine convexHull_min (range_subset_iff.2 fun k ↦ ?_) (convex_convexHull ℝ _)
-  rw [h.succ s]
-  rcases eq_or_ne k (i s) with rfl | hk
-  · rw [update_self]
-    exact h.mem s
-  · rw [update_of_ne hk]
-    exact subset_convexHull ℝ _ (mem_range_self k)
-
-/-- The simplices of a nested sequence are nested. -/
-theorem convexHull_subset (h : IsNestedSeq V i w) {s t : ℕ} (hst : s ≤ t) :
-    convexHull ℝ (range (V t)) ⊆ convexHull ℝ (range (V s)) := by
-  induction t, hst using Nat.le_induction with
-  | base => exact subset_rfl
-  | succ t _ ih => exact (h.convexHull_succ_subset t).trans ih
-
-/-- The vertices of a later simplex lie in the earlier simplices. -/
-theorem mem_convexHull (h : IsNestedSeq V i w) {s t : ℕ} (hst : s ≤ t) (k : Fin (n + 1)) :
-    V t k ∈ convexHull ℝ (range (V s)) :=
-  h.convexHull_subset hst (subset_convexHull ℝ _ (mem_range_self k))
-
-/-- The diameters of a nested sequence of simplices do not increase. -/
-theorem antitone_diam (h : IsNestedSeq V i w) : Antitone fun s ↦ diam (range (V s)) := by
-  intro s t hst
-  show diam (range (V t)) ≤ diam (range (V s))
-  rw [← convexHull_diam (range (V t)), ← convexHull_diam (range (V s))]
-  exact diam_mono (h.convexHull_subset hst) ((finite_range _).isCompact_convexHull ℝ).isBounded
-
-/-- **The colouring argument** of [HT, Proposition VII.4][HT]: under HT's condition (4) at every
-step, every vertex created at a step `u ∈ [t, s)` (a "white" vertex) is within `ρ` times the
-diameter of `V t` from every point of the simplex `V s`. -/
-private theorem dist_le_of_mem_image (h : IsNestedSeq V i w) (hρ : 0 ≤ ρ)
-    (h4 : ∀ s k, dist (w s) (V s k) ≤ ρ * diam (range (V s))) (t : ℕ) :
-    ∀ s, t ≤ s → ∀ k ∈ (Finset.Ico t s).image i, ∀ y ∈ convexHull ℝ (range (V s)),
-      dist (V s k) y ≤ ρ * diam (range (V t)) := by
-  intro s hts
-  induction s, hts using Nat.le_induction with
-  | base => simp
-  | succ s hts ih =>
-    intro k hk y hy
-    have hy' := h.convexHull_succ_subset s hy
-    rw [h.succ s]
-    rw [Finset.mem_image] at hk
-    obtain ⟨u, hu, rfl⟩ := hk
-    rcases eq_or_ne (i u) (i s) with heq | hne
-    · rw [heq, update_self]
-      exact (dist_le_of_forall_dist_le (h4 s) hy').trans
-        (mul_le_mul_of_nonneg_left (h.antitone_diam hts) hρ)
-    · rw [update_of_ne hne]
-      have hu' : u ∈ Finset.Ico t s := by
-        rw [Finset.mem_Ico] at hu ⊢
-        refine ⟨hu.1, lt_of_le_of_ne (Nat.lt_succ_iff.1 hu.2) ?_⟩
-        rintro rfl
-        exact hne rfl
-      exact ih _ (Finset.mem_image_of_mem i hu') y hy'
-
-/-- **Diameter bound for nested sequences with bisection steps** ([HT, Proposition VII.4][HT] with
-a rate): if every step satisfies HT's condition (4), `dist (w s) (V s k) ≤ ρ * δ s` for all `k`,
-where `δ s` is the diameter of `V s`, and if in `[t, t')` there are at least `n` steps at which the
-replaced vertex `V s (i s)` is an endpoint of a longest edge (for example bisections, or any point
-of a longest edge as in [HT, Remarks VII.1 (i)][HT]), then `δ t' ≤ ρ * δ t`. The simplices have
-`n + 1` vertices; any real normed space. -/
-theorem diam_le_of_card_le (h : IsNestedSeq V i w) (hρ : 0 ≤ ρ)
-    (h4 : ∀ s k, dist (w s) (V s k) ≤ ρ * diam (range (V s))) {t t' : ℕ} {B : Finset ℕ}
-    (hB : ∀ s ∈ B, t ≤ s ∧ s < t') (hcard : n ≤ B.card)
-    (hlong : ∀ s ∈ B, diam (range (V s)) ≤ edgeMax (V s) (i s)) :
-    diam (range (V t')) ≤ ρ * diam (range (V t)) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
-    rw [diam_subsingleton (subsingleton_range _)]
-    exact mul_nonneg hρ diam_nonneg
-  have htt' : t ≤ t' := by
-    obtain ⟨s, hs⟩ := Finset.card_pos.1 (lt_of_lt_of_le hn hcard)
-    exact (hB s hs).1.trans (hB s hs).2.le
-  by_cases hsmall : ∃ s ∈ B, diam (range (V s)) ≤ ρ * diam (range (V t))
-  · obtain ⟨s, hs, hle⟩ := hsmall
-    exact (h.antitone_diam (hB s hs).2.le).trans hle
-  push Not at hsmall
-  have hwhite := dist_le_of_mem_image h hρ h4 t
-  -- at a step of `B`, the replaced vertex is black
-  have hblack : ∀ s ∈ B, i s ∉ (Finset.Ico t s).image i := by
-    intro s hs hmem
-    have h1 : edgeMax (V s) (i s) ≤ ρ * diam (range (V t)) :=
-      edgeMax_le_iff.2 fun j ↦ hwhite s (hB s hs).1 _ hmem _
-        (subset_convexHull ℝ _ (mem_range_self j))
-    exact absurd ((hlong s hs).trans h1) (not_le.2 (hsmall s hs))
-  have hinj : Set.InjOn i B := by
-    intro s hs s' hs' hss'
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact hblack s' hs' (Finset.mem_image.2 ⟨s, Finset.mem_Ico.2 ⟨(hB s hs).1, hlt⟩, hss'⟩)
-    · exact hblack s hs (Finset.mem_image.2 ⟨s', Finset.mem_Ico.2 ⟨(hB s' hs').1, hlt⟩,
-        hss'.symm⟩)
-  set W := (Finset.Ico t t').image i
-  have hWcard : n ≤ W.card := by
-    refine hcard.trans ((Finset.card_image_of_injOn hinj).symm.le.trans
-      (Finset.card_le_card ?_))
-    intro k hk
-    obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hk
-    exact Finset.mem_image_of_mem i (Finset.mem_Ico.2 (hB s hs))
-  set U := V t'
-  set a := (longestEdge U).1
-  set b := (longestEdge U).2
-  rw [diam_range_eq_dist_longestEdge U]
-  change dist (U a) (U b) ≤ _
-  by_cases hab : a = b
-  · rw [hab, dist_self]
-    exact mul_nonneg hρ diam_nonneg
-  have hmem : a ∈ W ∨ b ∈ W := by
-    by_contra! hnot
-    have hsub : W ⊆ (Finset.univ.erase a).erase b := fun k hk ↦
-      Finset.mem_erase.2 ⟨fun h ↦ hnot.2 (h ▸ hk), Finset.mem_erase.2
-        ⟨fun h ↦ hnot.1 (h ▸ hk), Finset.mem_univ k⟩⟩
-    have hc := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨Ne.symm hab, Finset.mem_univ b⟩),
-      Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin] at hc
-    have hn : n = 0 := by omega
-    subst hn
-    exact hab (Fin.ext (by omega))
-  rcases hmem with haW | hbW
-  · exact hwhite t' htt' a haW _ (subset_convexHull ℝ _ (mem_range_self b))
-  · rw [dist_comm]
-    exact hwhite t' htt' b hbW _ (subset_convexHull ℝ _ (mem_range_self a))
 
 /-- Infinitely many steps with a property give, after every `t`, `m` such steps in some
 `[t, t')`. -/
@@ -512,13 +278,14 @@ theorem tendsto_diam (h : IsNestedSeq V i w) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
   refine tendsto_zero_of_forall_exists_le h.antitone_diam (fun _ ↦ diam_nonneg) hρ0 hρ1
     fun t ↦ ?_
   obtain ⟨t', B, hB, hcard⟩ := exists_finset_of_frequently hlong t n
-  exact ⟨t', h.diam_le_of_card_le hρ0 h4 (fun s hs ↦ ⟨(hB s hs).1, (hB s hs).2.1⟩) hcard.ge
-    fun s hs ↦ (hB s hs).2.2⟩
+  exact ⟨t', h.diam_le_of_card_le hρ0 (fun s _ _ ↦ h4 s)
+    (fun s hs ↦ ⟨(hB s hs).1, (hB s hs).2.1⟩) hcard.ge fun s hs ↦ (hB s hs).2.2⟩
 
 /-- **The intersection of a nested sequence of simplices with diameters tending to `0` is a point**
-([HT, Proposition VII.4][HT], its conclusion): in a complete space, all vertices converge to a
-common point `v`, and `v` is the only point of all simplices. -/
-theorem exists_tendsto_of_tendsto_diam [CompleteSpace E] (h : IsNestedSeq V i w)
+([HT, Proposition VII.4][HT], its conclusion): all vertices converge to a common point `v`, and
+`v` is the only point of all simplices. No completeness is needed: the vertices stay in the
+compact first simplex. -/
+theorem exists_tendsto_of_tendsto_diam (h : IsNestedSeq V i w)
     (hd : Tendsto (fun s ↦ diam (range (V s))) atTop (𝓝 0)) :
     ∃ v, (∀ k, Tendsto (fun s ↦ V s k) atTop (𝓝 v)) ∧
       ⋂ s, convexHull ℝ (range (V s)) = {v} := by
@@ -527,7 +294,9 @@ theorem exists_tendsto_of_tendsto_diam [CompleteSpace E] (h : IsNestedSeq V i w)
       (h.mem_convexHull hsu k')
   have hc : CauchySeq fun s ↦ V s 0 :=
     cauchySeq_of_le_tendsto_0 _ (fun t u s hst hsu ↦ hdist 0 0 hst hsu) hd
-  obtain ⟨v, hv⟩ := cauchySeq_tendsto_of_complete hc
+  obtain ⟨v, -, hv⟩ := cauchySeq_tendsto_of_isComplete
+    ((finite_range (V 0)).isCompact_convexHull ℝ).isComplete
+    (fun s ↦ h.mem_convexHull (Nat.zero_le s) 0) hc
   have hall : ∀ k, Tendsto (fun s ↦ V s k) atTop (𝓝 v) := by
     intro k
     refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun s ↦
@@ -885,12 +654,163 @@ theorem isUtkinPoint_farCentroid {U : Fin (n + 1) → E} (hU : 0 < diam (range U
 
 end Nested
 
-/-! ### Bisection and eccentricity: [HT, Corollary VII.3] -/
+/-! ### Trees of radial subdivisions -/
 
-section Bisection
+section RadialTree
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
-  {V : ℕ → Fin (n + 1) → E} {i : ℕ → Fin (n + 1)} {w : ℕ → E} {ρ : ℝ}
+open BranchAndBound
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
+  {c : (Fin (n + 1) → E) → Fin (n + 1) → ℝ} {V : Fin (n + 1) → E} {ρ : ℝ}
+
+/-- The point `∑ j, c U j • U j` with respect to which a radial subdivision rule with the weights
+`c U` subdivides the simplex `U` ([HT, Section IV.3][HT]). -/
+noncomputable def radialPoint (c : (Fin (n + 1) → E) → Fin (n + 1) → ℝ) (U : Fin (n + 1) → E) :
+    E :=
+  ∑ j, c U j • U j
+
+/-- The child `i` of the simplex `U` in a radial subdivision: `U i` replaced by the radial point if
+its weight is positive ([HT, Proposition IV.1][HT]); otherwise the child is the radial point
+alone, a degenerate simplex that keeps the tree a subdivision tree and has diameter `0`. -/
+noncomputable def radialChild (c : (Fin (n + 1) → E) → Fin (n + 1) → ℝ) (U : Fin (n + 1) → E)
+    (i : Fin (n + 1)) : Fin (n + 1) → E :=
+  if 0 < c U i then update U i (radialPoint c U) else fun _ ↦ radialPoint c U
+
+/-- The vertices of the **tree of radial subdivisions** of the simplex `V` with the weight rule
+`c`: the node `i :: p` is the child `i` of the node `p`. -/
+noncomputable def radialTree (c : (Fin (n + 1) → E) → Fin (n + 1) → ℝ) (V : Fin (n + 1) → E) :
+    List (Fin (n + 1)) → Fin (n + 1) → E
+  | [] => V
+  | i :: p => radialChild c (radialTree c V p) i
+
+/-- The radial point lies in the simplex if the weights are convex weights. -/
+theorem radialPoint_mem (hc : ∀ U, (∀ j, 0 ≤ c U j) ∧ ∑ j, c U j = 1) (U : Fin (n + 1) → E) :
+    radialPoint c U ∈ convexHull ℝ (range U) :=
+  mem_convexHull_range_iff_exists_sum_smul.2 ⟨c U, (hc U).1, (hc U).2, rfl⟩
+
+/-- **A tree of radial subdivisions is a subdivision tree** of every set `D` in the root
+simplex, for a rule with convex weights. -/
+theorem isSubdivision_radialTree (hc : ∀ U, (∀ j, 0 ≤ c U j) ∧ ∑ j, c U j = 1) {D : Set E}
+    (hD : D ⊆ convexHull ℝ (range V)) :
+    IsSubdivision D fun p ↦ convexHull ℝ (range (radialTree c V p)) where
+  subset_root := hD
+  subset_parent p i := by
+    change convexHull ℝ (range (radialChild c (radialTree c V p) i)) ⊆ _
+    unfold radialChild
+    split_ifs
+    · exact convexHull_update_subset (radialPoint_mem hc _) i
+    · exact convexHull_min (range_subset_iff.2 fun _ ↦ radialPoint_mem hc _)
+        (convex_convexHull ℝ _)
+  inter_subset_iUnion p := by
+    rintro x ⟨hx, -⟩
+    obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1
+      (convexHull_subset_iUnion_update (hc (radialTree c V p)).1 (hc _).2 hx)
+    refine mem_iUnion.2 ⟨i, ?_⟩
+    change x ∈ convexHull ℝ (range (radialChild c (radialTree c V p) i))
+    simpa only [radialChild, radialPoint, hi, ↓reduceIte] using hxi
+
+/-- **Trees of Utkin's subdivisions are exhaustive** ([HT, Proposition VII.6][HT] for the whole
+tree): if on every simplex of positive diameter the radial point satisfies Utkin's conditions
+(11), (12) and the weights are positive only at vertices of `farSet ρ U`, with `0 ≤ ρ < 1`, then
+every nested sequence of simplices of the tree shrinks to a point. A child of weight `0` is a
+point, and so are its descendants. -/
+theorem isExhaustive_radialTree (hc : ∀ U, (∀ j, 0 ≤ c U j) ∧ ∑ j, c U j = 1)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
+    (hU : ∀ U, 0 < diam (range U) →
+      (∀ j, 0 < c U j → j ∈ farSet ρ U) ∧ IsUtkinPoint ρ U (radialPoint c U)) :
+    IsExhaustive fun p ↦ convexHull ℝ (range (radialTree c V p)) := by
+  have hS := isSubdivision_radialTree (V := V) hc (subset_refl _)
+  refine hS.isExhaustive_of_tendsto_diam ((finite_range V).isCompact_convexHull ℝ).isBounded
+    fun p hp ↦ ?_
+  choose a ha using hp
+  set U : ℕ → Fin (n + 1) → E := fun k ↦ radialTree c V (p k)
+  have hsucc : ∀ k, U (k + 1) = radialChild c (U k) (a k) := fun k ↦ by
+    simp only [U, ha k, radialTree]
+  simp only [convexHull_diam]
+  have hanti : Antitone fun k ↦ diam (range (U k)) := by
+    refine antitone_nat_of_succ_le fun k ↦ ?_
+    change diam (range (U (k + 1))) ≤ diam (range (U k))
+    rw [← convexHull_diam (range (U (k + 1))), ← convexHull_diam (range (U k))]
+    refine diam_mono ?_ ((finite_range _).isCompact_convexHull ℝ).isBounded
+    simpa [U, ha k] using hS.subset_parent (p k) (a k)
+  by_cases hpos : ∀ k, 0 < c (U k) (a k)
+  · have hnest : IsNestedSeq U a fun k ↦ radialPoint c (U k) :=
+      ⟨fun k ↦ by rw [hsucc, radialChild]; simp only [hpos k, ↓reduceIte],
+        fun k ↦ radialPoint_mem hc _⟩
+    exact hnest.tendsto_diam_of_isUtkinPoint hρ0 hρ1 fun s hs ↦
+      ⟨(hU _ hs).2, (hU _ hs).1 _ (hpos s)⟩
+  · push Not at hpos
+    obtain ⟨k, hk⟩ := hpos
+    have h0 : diam (range (U (k + 1))) = 0 := by
+      rw [hsucc, radialChild]
+      simp only [not_lt.2 hk, ↓reduceIte]
+      exact diam_subsingleton (by
+        rintro _ ⟨_, rfl⟩ _ ⟨_, rfl⟩
+        rfl)
+    refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨k + 1, fun m hm ↦ ?_⟩)
+    exact (le_antisymm ((hanti hm).trans h0.le) diam_nonneg).symm
+
+/-- The weights of [HT, Example VII.2][HT]: equal weights on the vertices of `farSet ρ U` if `U`
+has positive diameter, and the weight `1` on the first vertex otherwise. -/
+noncomputable def utkinWeights (ρ : ℝ) (U : Fin (n + 1) → E) (j : Fin (n + 1)) : ℝ :=
+  if 0 < diam (range U) then (if j ∈ farSet ρ U then ((farSet ρ U).card : ℝ)⁻¹ else 0)
+  else if j = 0 then 1 else 0
+
+/-- **The tree of the subdivisions of [HT, Example VII.2][HT] is exhaustive**: radial
+subdivision of every simplex with respect to the average of its vertices with a long edge
+(`ρ = 1 - 1 / (n + 1)`) shrinks every nested sequence of simplices to a point. Any real normed
+space. -/
+theorem isExhaustive_radialTree_utkinWeights (V : Fin (n + 1) → E) :
+    IsExhaustive fun p ↦
+      convexHull ℝ (range (radialTree (utkinWeights (1 - 1 / (n + 1 : ℝ))) V p)) := by
+  set ρ : ℝ := 1 - 1 / (n + 1 : ℝ)
+  have hn : (0 : ℝ) < 1 / (n + 1) := by positivity
+  have hn1 : 1 / (n + 1 : ℝ) ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  have hρ0 : 0 ≤ ρ := by simp only [ρ]; linarith
+  have hρ1 : ρ < 1 := by simp only [ρ]; linarith
+  have hw : ∀ U : Fin (n + 1) → E, 0 < diam (range U) →
+      radialPoint (utkinWeights ρ) U = farCentroid ρ U := fun U hU ↦ by
+    simp only [radialPoint, farCentroid, utkinWeights, hU, ↓reduceIte]
+  have hc : ∀ U : Fin (n + 1) → E, (∀ j, 0 ≤ utkinWeights ρ U j) ∧
+      ∑ j, utkinWeights ρ U j = 1 := by
+    intro U
+    by_cases hU : 0 < diam (range U)
+    · have hfc : IsUtkinPoint ρ U (farCentroid ρ U) := isUtkinPoint_farCentroid hU
+      obtain ⟨c', -, hc1, -, hpos, -⟩ := hfc
+      obtain ⟨j, hj⟩ : ∃ j, 0 < c' j := by
+        by_contra! h
+        have : ∑ j, c' j ≤ 0 := Finset.sum_nonpos fun j _ ↦ h j
+        linarith
+      have hcard : (0 : ℝ) < (farSet ρ U).card := by
+        exact_mod_cast Finset.card_pos.2 ⟨j, (hpos j).1 hj⟩
+      refine ⟨fun j ↦ ?_, ?_⟩
+      · simp only [utkinWeights, hU, ↓reduceIte]
+        split_ifs
+        exacts [inv_nonneg.2 hcard.le, le_rfl]
+      · simp only [utkinWeights, hU, ↓reduceIte, Finset.sum_ite_mem, Finset.univ_inter,
+          Finset.sum_const, nsmul_eq_mul]
+        exact mul_inv_cancel₀ hcard.ne'
+    · refine ⟨fun j ↦ ?_, ?_⟩
+      · simp only [utkinWeights, hU, ↓reduceIte]
+        split_ifs <;> norm_num
+      · simp [utkinWeights, hU]
+  refine isExhaustive_radialTree hc hρ0 hρ1 fun U hU ↦ ⟨fun j hj ↦ ?_, ?_⟩
+  · simp only [utkinWeights, hU, ↓reduceIte] at hj
+    by_contra hjU
+    simp only [hjU, ↓reduceIte, lt_irrefl] at hj
+  · rw [hw U hU]
+    exact isUtkinPoint_farCentroid hU
+
+end RadialTree
+
+
+/-! ### Bisection and eccentricity: [HT, Corollary VII.3][HT] -/
+
+section BisectionStep
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
 
 /-- `IsBisectionStep U k x`: the point `x` is the midpoint of a longest edge of the simplex `U` that
 has the vertex `U k` as an endpoint, so that replacing `U k` by `x` is a bisection. -/
@@ -902,6 +822,13 @@ theorem IsBisectionStep.diam_le_edgeMax {U : Fin (n + 1) → E} {k : Fin (n + 1)
     (h : IsBisectionStep U k x) : diam (range U) ≤ edgeMax U k := by
   obtain ⟨j, hj, -⟩ := h
   exact hj ▸ dist_le_edgeMax U k j
+
+end BisectionStep
+
+section Bisection
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+  {V : ℕ → Fin (n + 1) → E} {i : ℕ → Fin (n + 1)} {w : ℕ → E} {ρ : ℝ}
 
 /-- The midpoint of a longest edge has eccentricity at most `√3 / 2`
 ([HT, Lemma VII.1][HT]). -/
@@ -915,14 +842,14 @@ bisection or replaces a vertex by a point of eccentricity at most `ρ` (within `
 diameter of every vertex), and in `[t, t')` there are at least `n` bisections, then the diameter
 drops by the factor `max ρ (√3 / 2)`. -/
 theorem IsNestedSeq.diam_le_of_card_le_of_isBisectionStep (h : IsNestedSeq V i w) (hρ : 0 ≤ ρ)
-    (hstep : ∀ s, IsBisectionStep (V s) (i s) (w s) ∨
+    {t t' : ℕ} (hstep : ∀ s, t ≤ s → s < t' → IsBisectionStep (V s) (i s) (w s) ∨
       ∀ k, dist (w s) (V s k) ≤ ρ * diam (range (V s)))
-    {t t' : ℕ} {B : Finset ℕ} (hB : ∀ s ∈ B, t ≤ s ∧ s < t') (hcard : n ≤ B.card)
+    {B : Finset ℕ} (hB : ∀ s ∈ B, t ≤ s ∧ s < t') (hcard : n ≤ B.card)
     (hbis : ∀ s ∈ B, IsBisectionStep (V s) (i s) (w s)) :
     diam (range (V t')) ≤ max ρ (√3 / 2) * diam (range (V t)) := by
-  refine h.diam_le_of_card_le (le_max_of_le_left hρ) (fun s k ↦ ?_) hB hcard
+  refine h.diam_le_of_card_le (le_max_of_le_left hρ) (fun s hts hst' k ↦ ?_) hB hcard
     fun s hs ↦ (hbis s hs).diam_le_edgeMax
-  rcases hstep s with hb | hρs
+  rcases hstep s hts hst' with hb | hρs
   · exact (hb.dist_le k).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) diam_nonneg)
   · exact (hρs k).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) diam_nonneg)
 
@@ -956,12 +883,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {m n : ℕ}
 /-- An affine function of a convex combination is the convex combination of its values. -/
 theorem affineMap_sum_smul {ι : Type*} [Fintype ι] (g : E →ᵃ[ℝ] ℝ) {c : ι → ℝ}
     (hc : ∑ i, c i = 1) (U : ι → E) : g (∑ i, c i • U i) = ∑ i, c i * g (U i) := by
-  have hlin : ∀ x, g.linear x = g x - g 0 := fun x ↦ by simpa using g.linear_apply_vsub x 0
-  have h1 : g (∑ i, c i • U i) = g.linear (∑ i, c i • U i) + g 0 := by rw [hlin]; ring
-  rw [h1, map_sum]
-  simp only [map_smul, smul_eq_mul]
-  simp only [hlin, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hc, one_mul]
-  ring
+  have := Finset.univ.map_affineCombination U c hc g
+  rwa [Finset.affineCombination_eq_linear_combination _ _ _ hc,
+    Finset.affineCombination_eq_linear_combination _ _ _ hc] at this
 
 /-- `IsTrivialRow g U`: the affine function `g` has no two values of opposite signs at the
 vertices `U p` (one row of [HT, Definition VII.6][HT], (28)). -/
@@ -990,9 +914,10 @@ noncomputable def htPotential (g : Fin m → E →ᵃ[ℝ] ℝ) (U : Fin (n + 1)
   (s : ℕ) + 1 + zeroCount (g s) U
 
 /-- A lexicographic potential that does increase under `D`-bisection: the test index weighted by
-`n + 2`, plus the number of vertices at which the test constraint vanishes (at most `n + 1`). -/
+`n`, plus the number of vertices at which the test constraint vanishes (at most `n - 1` for a test
+index, `ConvexAnalysis.Simplicial.IsTestIndex.zeroCount_add_two_le`). -/
 noncomputable def dPotential (g : Fin m → E →ᵃ[ℝ] ℝ) (U : Fin (n + 1) → E) (s : Fin m) : ℕ :=
-  (n + 2) * s + zeroCount (g s) U
+  n * s + zeroCount (g s) U
 
 /-- `IsDBisection g U U'`: the simplex `U'` arises from `U` by a **`D`-bisection**
 ([HT, Section VII.3.1][HT]): for the test index `s` of `U` and two vertices `U p`, `U q` at which
@@ -1064,9 +989,9 @@ theorem IsTestIndex.not_isTrivial (hs : IsTestIndex g U s) : ¬ IsTrivial g U :=
 
 /-- **[HT, Proposition VII.10][HT]**: if the simplex with vertices `U` is trivial for the
 system `g i x ≥ 0`, its part in the feasible set `D = {x | ∀ i, 0 ≤ g i x}` is the convex hull of
-the vertices in `D`, a face of the simplex. Any real vector space and any finite system of affine
-inequalities ([HT]: a polytope in `ℝⁿ₊`, the nonnegativity constraints being part of the system
-here). -/
+the vertices in `D` (a face of the simplex if the vertices are affinely independent). Any real
+vector space and any finite system of affine inequalities ([HT]: a polytope in `ℝⁿ₊`, the
+nonnegativity constraints being part of the system here). -/
 theorem IsTrivial.convexHull_inter_eq (hU : IsTrivial g U) :
     convexHull ℝ (range U) ∩ {x | ∀ i, 0 ≤ g i x} =
       convexHull ℝ (range U ∩ {x | ∀ i, 0 ≤ g i x}) := by
@@ -1127,33 +1052,49 @@ theorem IsTestIndex.le_and_zeroCount_lt (hs : IsTestIndex g U s) {p : Fin (n + 1
   rw [heq, Finset.card_insert_of_notMem (by simp [hp])]
   exact Nat.lt_succ_self _
 
-/-- The potential `ConvexAnalysis.Simplicial.dPotential` increases strictly when the test index
-increases, or stays and the test constraint vanishes at more vertices. -/
-theorem dPotential_lt (h : s < s' ∨ (s = s' ∧ zeroCount (g s) U < zeroCount (g s') U')) :
-    dPotential g U s < dPotential g U' s' := by
-  unfold dPotential
-  rcases h with hlt | ⟨rfl, hlt⟩
-  · have h1 : zeroCount (g s) U ≤ n + 1 :=
-      (Finset.card_le_univ _).trans (by simp)
-    have h2 : (n + 2) * ((s : ℕ) + 1) ≤ (n + 2) * s' := Nat.mul_le_mul_left _ hlt
-    rw [mul_add, mul_one] at h2
-    omega
-  · omega
-
-/-- The potential `ConvexAnalysis.Simplicial.dPotential` is less than `(n + 2) m`. -/
-theorem dPotential_lt_mul (hs : IsTestIndex g U s) : dPotential g U s < (n + 2) * m := by
+/-- At least two vertices are not zeros of the test constraint: it has values of opposite signs. -/
+theorem IsTestIndex.zeroCount_add_two_le (hs : IsTestIndex g U s) :
+    zeroCount (g s) U + 2 ≤ n + 1 := by
   classical
-  unfold dPotential
   obtain ⟨p, q, hpq⟩ : ∃ p q, g s (U p) * g s (U q) < 0 := by
     have := hs.2
     unfold IsTrivialRow at this
     push Not at this
     exact this
   have hp : g s (U p) ≠ 0 := fun h ↦ by rw [h, zero_mul] at hpq; exact lt_irrefl 0 hpq
-  have h1 : zeroCount (g s) U ≤ n + 1 :=
-    (Finset.card_le_univ _).trans (by simp)
-  have h1' : zeroCount (g s) U < n + 2 := by omega
-  have h2 : (n + 2) * ((s : ℕ) + 1) ≤ (n + 2) * m := Nat.mul_le_mul_left _ s.isLt
+  have hq : g s (U q) ≠ 0 := fun h ↦ by rw [h, mul_zero] at hpq; exact lt_irrefl 0 hpq
+  have hne : p ≠ q := by
+    rintro rfl
+    nlinarith [mul_self_nonneg (g s (U p))]
+  have hsub : (Finset.univ.filter fun j ↦ g s (U j) = 0) ⊆ (Finset.univ.erase p).erase q :=
+    fun j hj ↦ by
+      have hj := (Finset.mem_filter.1 hj).2
+      exact Finset.mem_erase.2 ⟨fun h ↦ hq (h ▸ hj), Finset.mem_erase.2
+        ⟨fun h ↦ hp (h ▸ hj), Finset.mem_univ j⟩⟩
+  have hc := Finset.card_le_card hsub
+  rw [Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨hne.symm, Finset.mem_univ q⟩),
+    Finset.card_erase_of_mem (Finset.mem_univ p), Finset.card_univ, Fintype.card_fin] at hc
+  unfold zeroCount
+  omega
+
+/-- The potential `ConvexAnalysis.Simplicial.dPotential` increases strictly when the test index
+increases, or stays and the test constraint vanishes at more vertices. -/
+theorem dPotential_lt (hs : IsTestIndex g U s)
+    (h : s < s' ∨ (s = s' ∧ zeroCount (g s) U < zeroCount (g s') U')) :
+    dPotential g U s < dPotential g U' s' := by
+  unfold dPotential
+  have h1 := hs.zeroCount_add_two_le
+  rcases h with hlt | ⟨rfl, hlt⟩
+  · have h2 : n * ((s : ℕ) + 1) ≤ n * s' := Nat.mul_le_mul_left _ hlt
+    rw [mul_add, mul_one] at h2
+    omega
+  · omega
+
+/-- The potential `ConvexAnalysis.Simplicial.dPotential` is less than `n m`. -/
+theorem dPotential_lt_mul (hs : IsTestIndex g U s) : dPotential g U s < n * m := by
+  unfold dPotential
+  have h1 := hs.zeroCount_add_two_le
+  have h2 : n * ((s : ℕ) + 1) ≤ n * m := Nat.mul_le_mul_left _ s.isLt
   rw [mul_add, mul_one] at h2
   omega
 
@@ -1182,7 +1123,7 @@ theorem IsDBisection.lt_or_eq_and_lt (h : IsDBisection g U U') (hs : IsTestIndex
 /-- Under a `D`-bisection, the potential `ConvexAnalysis.Simplicial.dPotential` increases. -/
 theorem IsDBisection.dPotential_lt (h : IsDBisection g U U') (hs : IsTestIndex g U s)
     (hs' : IsTestIndex g U' s') : dPotential g U s < dPotential g U' s' :=
-  Simplicial.dPotential_lt (h.lt_or_eq_and_lt hs hs')
+  Simplicial.dPotential_lt hs (h.lt_or_eq_and_lt hs hs')
 
 /-- A `D`-bisection starts from a simplex with a test index. -/
 theorem IsDBisection.exists_isTestIndex (h : IsDBisection g U U') : ∃ s, IsTestIndex g U s := by
@@ -1190,9 +1131,10 @@ theorem IsDBisection.exists_isTestIndex (h : IsDBisection g U U') : ∃ s, IsTes
   exact ⟨s, hs⟩
 
 /-- **[HT, Corollary VII.6][HT]** with a bound: a sequence of `N` successive `D`-bisections of a
-simplex with `n + 1` vertices for a system of `m` affine inequalities has `N ≤ (n + 2) m`. -/
+simplex with `n + 1` vertices for a system of `m` affine inequalities has `N ≤ n m`, that is,
+`(r - 1) m` for HT's `r` vertices (HT's argument would give `m + r`). -/
 theorem length_le_of_isDBisection {U : ℕ → Fin (n + 1) → E} {N : ℕ}
-    (h : ∀ k < N, IsDBisection g (U k) (U (k + 1))) : N ≤ (n + 2) * m := by
+    (h : ∀ k < N, IsDBisection g (U k) (U (k + 1))) : N ≤ n * m := by
   have key : ∀ k < N, ∀ s, IsTestIndex g (U k) s → k ≤ dPotential g (U k) s := by
     intro k
     induction k with
@@ -1213,7 +1155,7 @@ theorem length_le_of_isDBisection {U : ℕ → Fin (n + 1) → E} {N : ℕ}
 /-- **[HT, Corollary VII.6][HT]**: every sequence of successive `D`-bisections is finite. -/
 theorem not_forall_isDBisection (U : ℕ → Fin (n + 1) → E) :
     ¬ ∀ k, IsDBisection g (U k) (U (k + 1)) := fun h ↦
-  absurd (length_le_of_isDBisection (N := (n + 2) * m + 1) fun k _ ↦ h k) (by omega)
+  absurd (length_le_of_isDBisection (N := n * m + 1) fun k _ ↦ h k) (by omega)
 
 /-- On an edge where the affine function `h` takes values of opposite signs, it has a zero. -/
 theorem exists_mem_segment_apply_eq_zero {h : E →ᵃ[ℝ] ℝ} {x y : E} (hxy : h x * h y < 0) :
@@ -1239,56 +1181,20 @@ theorem exists_mem_segment_apply_eq_zero {h : E →ᵃ[ℝ] ℝ} {x y : E} (hxy 
   field_simp
   ring
 
-/-- A simplex obtained by replacing a vertex by a point of the simplex lies in the simplex. -/
-theorem convexHull_update_subset {v : E} (hv : v ∈ convexHull ℝ (range U)) (p : Fin (n + 1)) :
-    convexHull ℝ (range (update U p v)) ⊆ convexHull ℝ (range U) := by
-  refine convexHull_min (range_subset_iff.2 fun j ↦ ?_) (convex_convexHull ℝ _)
-  rcases eq_or_ne j p with rfl | hj
-  · rw [update_self]; exact hv
-  · rw [update_of_ne hj]; exact subset_convexHull ℝ _ (mem_range_self j)
-
-/-- The two simplices of a bisection at a point `v` of the edge `[U p, U q]` cover the simplex
-(the first assertion of [HT, Proposition VII.11][HT]; a radial subdivision). -/
-theorem convexHull_eq_union_update {p q : Fin (n + 1)} (hpq : p ≠ q) {v : E}
-    (hv : v ∈ segment ℝ (U p) (U q)) :
-    convexHull ℝ (range U) =
-      convexHull ℝ (range (update U p v)) ∪ convexHull ℝ (range (update U q v)) := by
-  have hvU : v ∈ convexHull ℝ (range U) :=
-    segment_subset_convexHull (mem_range_self p) (mem_range_self q) hv
-  refine Subset.antisymm ?_ (union_subset (convexHull_update_subset hvU p)
-    (convexHull_update_subset hvU q))
-  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hv
-  set c : Fin (n + 1) → ℝ := fun j ↦ (if j = p then a else 0) + if j = q then b else 0 with hc
-  have hc0 : ∀ j, 0 ≤ c j := fun j ↦ by
-    simp only [hc]
-    split_ifs <;> linarith
-  have hc1 : ∑ j, c j = 1 := by
-    simp [hc, Finset.sum_add_distrib, hab]
-  have hcv : ∑ j, c j • U j = a • U p + b • U q := by
-    simp [hc, add_smul, Finset.sum_add_distrib, ite_smul]
-  intro x hx
-  have := convexHull_subset_iUnion_update hc0 hc1 hx
-  rw [hcv] at this
-  obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 this
-  by_cases hjp : j = p
-  · subst hjp; exact Or.inl hxj
-  by_cases hjq : j = q
-  · subst hjq; exact Or.inr hxj
-  simp [hc, hjp, hjq] at hj
-
-/-- **[HT, Corollary VII.7][HT]**: every simplex is the union of finitely many trivial
-subsimplices, each obtained from it by finitely many successive `D`-bisections. -/
+/-- **[HT, Corollary VII.7][HT]** (with a cover for HT's partition): every simplex is covered by,
+and is the union of, finitely many trivial simplices, each obtained from it by finitely many
+successive `D`-bisections. -/
 theorem exists_finset_isTrivial (g : Fin m → E →ᵃ[ℝ] ℝ) (U : Fin (n + 1) → E) :
     ∃ F : Finset (Fin (n + 1) → E), (∀ U' ∈ F, IsTrivial g U' ∧
       Relation.ReflTransGen (IsDBisection g) U U') ∧
       convexHull ℝ (range U) = ⋃ U' ∈ F, convexHull ℝ (range U') := by
   classical
   suffices ∀ N : ℕ, ∀ U : Fin (n + 1) → E,
-      (∀ s, IsTestIndex g U s → (n + 2) * m ≤ N + dPotential g U s) →
+      (∀ s, IsTestIndex g U s → n * m ≤ N + dPotential g U s) →
       ∃ F : Finset (Fin (n + 1) → E), (∀ U' ∈ F, IsTrivial g U' ∧
         Relation.ReflTransGen (IsDBisection g) U U') ∧
         convexHull ℝ (range U) = ⋃ U' ∈ F, convexHull ℝ (range U') from
-    this ((n + 2) * m) U fun _ _ ↦ Nat.le_add_right _ _
+    this (n * m) U fun _ _ ↦ Nat.le_add_right _ _
   intro N
   induction N with
   | zero =>
@@ -1337,7 +1243,7 @@ theorem exists_finset_isTrivial (g : Fin m → E →ᵃ[ℝ] ℝ) (U : Fin (n + 
 
 end DBisection
 
-/-! ### The counterexample to [HT, Proposition VII.11] -/
+/-! ### The counterexample to [HT, Proposition VII.11][HT] -/
 
 section Counterexample
 
@@ -1444,6 +1350,114 @@ theorem exists_htPotential_lt :
     norm_num
   · rw [hU2, htPotential, htPotential, hz0, hz1 _ (fun j ↦ by fin_cases j <;> norm_num)]
     norm_num
+
+/-- The number `2⁻ᵏ` of the long chain of `D`-bisections. -/
+noncomputable def chainC (k : ℕ) : ℝ := (1 / 2 : ℝ) ^ k
+
+/-- The numbers `2⁻ᵏ` are positive. -/
+theorem chainC_pos (k : ℕ) : 0 < chainC k := by
+  unfold chainC
+  positivity
+
+/-- `2⁻⁽ᵏ⁺¹⁾ = 2⁻ᵏ / 2`. -/
+theorem chainC_succ (k : ℕ) : chainC (k + 1) = chainC k / 2 := by
+  simp only [chainC, pow_succ]
+  ring
+
+/-- The numbers `2⁻ᵏ` decrease. -/
+theorem chainC_le {i k : ℕ} (h : i ≤ k) : chainC k ≤ chainC i :=
+  pow_le_pow_of_le_one (by norm_num) (by norm_num) h
+
+/-- The constraints `2⁻⁽ⁱ⁺¹⁾ - x₀ - x₁ ≥ 0`, `i = 0, …, 3`, of the long chain of `D`-bisections
+in `ℝ²` (`ConvexAnalysis.Simplicial.exists_dBisection_chain`). -/
+noncomputable def chainG : Fin 4 → (Fin 2 → ℝ) →ᵃ[ℝ] ℝ := fun i ↦
+  AffineMap.const ℝ (Fin 2 → ℝ) (chainC ((i : ℕ) + 1)) -
+    (LinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0 +
+      LinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1).toAffineMap
+
+/-- The values of the constraints of the long chain. -/
+theorem chainG_apply (i : Fin 4) (x : Fin 2 → ℝ) :
+    chainG i x = chainC ((i : ℕ) + 1) - x 0 - x 1 := by
+  simp [chainG]
+  ring
+
+/-- The triangle with the vertices `0`, `(a, 0)`, `(0, b)`. -/
+def chainTriangle (a b : ℝ) : Fin 3 → Fin 2 → ℝ :=
+  ![0, ![a, 0], ![0, b]]
+
+/-- The triangles of the long chain of `D`-bisections: `(a, b) = (2⁻ᵏ, 2⁻ᵏ)` at step `2 k` and
+`(2⁻⁽ᵏ⁺¹⁾, 2⁻ᵏ)` at step `2 k + 1`. -/
+noncomputable def chainU (j : ℕ) : Fin 3 → Fin 2 → ℝ :=
+  chainTriangle (chainC ((j + 1) / 2)) (chainC (j / 2))
+
+/-- The test index of the triangle `0`, `(a, 0)`, `(0, b)` for the constraints of the long chain
+is `k` if `a, b ≤ 2⁻ᵏ` and one of them exceeds `2⁻⁽ᵏ⁺¹⁾`. -/
+theorem isTestIndex_chainTriangle {k : ℕ} (hk : k < 4) {a b : ℝ} (ha0 : 0 ≤ a)
+    (ha : a ≤ chainC k) (hb : b ≤ chainC k) (hab : chainC (k + 1) < a ∨ chainC (k + 1) < b) :
+    IsTestIndex chainG (chainTriangle a b) ⟨k, hk⟩ := by
+  refine ⟨fun i hi ↦ isTrivialRow_iff.2 (Or.inl fun j ↦ ?_), fun h ↦ ?_⟩
+  · have hik : (i : ℕ) + 1 ≤ k := hi
+    have := chainC_le hik
+    fin_cases j <;> simp [chainTriangle, chainG_apply] <;> linarith [chainC_pos ((i : ℕ) + 1)]
+  · have h0 := chainC_pos (k + 1)
+    rcases isTrivialRow_iff.1 h with h | h
+    · rcases hab with hab | hab
+      · have := h 1
+        simp [chainTriangle, chainG_apply] at this
+        linarith
+      · have := h 2
+        simp [chainTriangle, chainG_apply] at this
+        linarith
+    · have := h 0
+      simp [chainTriangle, chainG_apply] at this
+      linarith
+
+/-- **The bound `n m` of [HT, Corollary VII.6][HT] is attained** (`n = 2`, `m = 4`): in `ℝ²`, for
+the four constraints `2⁻⁽ⁱ⁺¹⁾ - x₀ - x₁ ≥ 0`, `i = 0, …, 3`, the triangles
+`ConvexAnalysis.Simplicial.chainU j` form a chain of `8` successive `D`-bisections; the bound
+`m + r` (`r = 3` vertices) that HT's argument would give is exceeded, and
+`ConvexAnalysis.Simplicial.length_le_of_isDBisection` gives `8 ≤ n m = 8`. -/
+theorem exists_dBisection_chain :
+    ∃ (g : Fin 4 → (Fin 2 → ℝ) →ᵃ[ℝ] ℝ) (U : ℕ → Fin 3 → Fin 2 → ℝ),
+      ∀ j < 8, IsDBisection g (U j) (U (j + 1)) := by
+  refine ⟨chainG, chainU, fun j hj ↦ ?_⟩
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
+  · have hk : k < 4 := by omega
+    have e1 : (2 * k + 1) / 2 = k := by omega
+    have e2 : 2 * k / 2 = k := by omega
+    have e3 : (2 * k + 1 + 1) / 2 = k + 1 := by omega
+    simp only [chainU, e1, e2, e3]
+    have hs := chainC_succ k
+    have hc := chainC_pos k
+    refine ⟨⟨k, hk⟩, 0, 1, ![chainC (k + 1), 0],
+      isTestIndex_chainTriangle hk hc.le le_rfl le_rfl (Or.inl (by linarith)), ?_, ?_, ?_,
+      Or.inr ?_⟩
+    · simp [chainTriangle, chainG_apply]
+      nlinarith
+    · refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
+      funext x
+      fin_cases x <;> simp [chainTriangle, hs, div_eq_inv_mul]
+    · simp [chainG_apply]
+    · funext x y
+      fin_cases x <;> fin_cases y <;> simp [chainTriangle]
+  · have hk : k < 4 := by omega
+    have e1 : (2 * k + 1 + 1) / 2 = k + 1 := by omega
+    have e2 : (2 * k + 1) / 2 = k := by omega
+    have e3 : (2 * k + 1 + 1 + 1) / 2 = k + 1 := by omega
+    simp only [chainU, e1, e2, e3]
+    have hs := chainC_succ k
+    have hc := chainC_pos k
+    refine ⟨⟨k, hk⟩, 0, 2, ![0, chainC (k + 1)],
+      isTestIndex_chainTriangle hk (chainC_pos _).le (by linarith) le_rfl
+        (Or.inr (by linarith)), ?_, ?_, ?_, Or.inr ?_⟩
+    · simp [chainTriangle, chainG_apply]
+      nlinarith
+    · refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
+      funext x
+      fin_cases x <;> simp [chainTriangle, hs, div_eq_inv_mul]
+    · simp [chainG_apply]
+    · funext x y
+      fin_cases x <;> fin_cases y <;> simp [chainTriangle]
 
 end Counterexample
 end Simplicial

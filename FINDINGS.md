@@ -141,15 +141,19 @@ numbers refer to the editions in `docs/references.bib`.
   can drop by more: in `ℝ³₊`, the simplex with vertices `(2, 1, 1)`, `(0, 1, 1)`, `(1, 2, 1)`, `(1, 1, 2)` and the
   constraints `x₁ ≥ 1`, `x₂ ≤ 3/2`, `x₁ ≤ 10`, `x₃ ≤ 10` has `s = 1` with two zeros, `ρ(M) = 3`, and the
   bisection at `v = (1, 1, 1)` gives two nontrivial simplices with test index `2` and no zero, `ρ(M_v) = 2`.
-  Corollaries VII.6 and VII.7 (every chain of `D`-bisections is finite; every simplex splits into finitely many
-  trivial ones) remain true: the pair (test index, number of zeros) increases lexicographically, so
-  `(n + 2) s + #zeros` increases and a chain has at most `(n + 2) m` steps (HT: `ρ(M) ≤ m + r`). Found here
-  (December 2026). Literature: a brief search found no erratum and no later discussion; HT follow Tuy–Horst (Math.
-  Program. 41, 1988), of which only the abstract was available, and the idea goes back to Ban (1983, 1986), not
-  consulted.
+  Corollaries VII.6 and VII.7 (every chain of `D`-bisections is finite; every simplex is covered by finitely many
+  trivial ones) remain true: the pair (test index, number of zeros) increases lexicographically, and at most `r - 2`
+  of the `r` vertices are zeros of the test constraint, so `(r - 1) s + #zeros` increases and a chain has at most
+  `(r - 1) m` steps (HT's argument, with `ρ(M) ≤ m + r`, would give `m + r`). The bound `(r - 1) m` is attained: in
+  `ℝ²`, for the constraints `2⁻⁽ⁱ⁺¹⁾ - x₁ - x₂ ≥ 0`, `i = 0, …, 3`, the triangles `0`, `(a, 0)`, `(0, b)` with
+  `(a, b)` running through `(1, 1)`, `(1/2, 1)`, `(1/2, 1/2)`, …, `(1/16, 1/16)` form a chain of `8 > m + r = 7`
+  `D`-bisections. Found here (December 2026). Literature: a brief search found no erratum and no later discussion; HT
+  follow Tuy–Horst (Math. Program. 41, 1988), of which only the abstract was available, and the idea goes back to Ban
+  (1983, 1986), not consulted.
   Lean: [`exists_htPotential_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_htPotential_lt),
   [`IsDBisection.lt_or_eq_and_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsDBisection.lt_or_eq_and_lt),
   [`length_le_of_isDBisection`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.length_le_of_isDBisection),
+  [`exists_dBisection_chain`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_dBisection_chain),
   [`exists_finset_isTrivial`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_finset_isTrivial).
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
   `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
@@ -472,16 +476,19 @@ to the first reading and the statement under the contextual one.
   "Algorithm X.5" and "problem (91)" (meaning Algorithm X.6 and problem (94)), its proof calls itself
   "Proposition X.21", and the remark after it (p. 600) again names "Algorithm X.5".
   Lean: [`McCormick.lean`](ConvexAnalysis/McCormick.lean) (module docstring).
-- **Horst–Tuy, Sections VII.1 and VII.3** (conical and simplicial subdivisions): slips with no effect on the results. In
-  Example VII.2 (p. 335) the proof that the centroid of the vertices with a long edge satisfies (11) bounds every
+- **Horst–Tuy, Sections VII.1 and VII.3** (conical and simplicial subdivisions): slips with no effect on the results.
+  In Example VII.2 (p. 335) the proof that the centroid of the vertices with a long edge satisfies (11) bounds every
   `‖vʲ - vⁱ‖`, `i, j ∈ I(Z)`, by `ρ δ(Z)`, which fails when `vⁱ`, `vʲ` span a longest edge; the claim holds since the
   term `j = i` vanishes. In the proof of Lemma VII.4 (p. 332), "`ρ δ(i, Z_s) > δ(Z_s)`" should read
   `δ(i, Z_s) > ρ δ(Z_s)`; in the proof of Proposition VII.11 (p. 354), "(21)" should read (28). In the branch and
-  bound variant (p. 320), "`β(Q) > α` if and only if `μ(Q) ≤ 1`" should read `β(Q) ≥ α` (`β(Q) = α` when
-  `μ(Q) ≤ 1`), and Step 2 of Algorithms VII.1* (p. 322) and VII.2 (p. 325) defines the kept cones by
-  `β(Q) ≥ γ_k - ε` where the proof uses `β(Q) < γ_k - ε`. The rule (*) of Section VII.1.6 (p. 314) prescribes an
-  ω-subdivision if `μ(Q*) - 1 > η_k`, the paragraph after it if `μ(Q*) - 1 ≤ η_k`; which one Tuy (1991) means was
-  not checked.
+  bound variant (p. 320), "`β(Q) > α` if and only if `μ(Q) ≤ 1`" should read `β(Q) ≥ α` (`β(Q) = α` when `μ(Q) ≤ 1`),
+  and Step 2 of Algorithms VII.1* (p. 322) and VII.2 (p. 325) defines the kept cones by `β(Q) ≥ γ_k - ε` where the
+  proof uses `β(Q) < γ_k - ε`. The rule (*) of Section VII.1.6 (p. 314) prescribes an ω-subdivision if
+  `μ(Q*) - 1 > η_k`, the paragraph after it if `μ(Q*) - 1 ≤ η_k`; which one Tuy (1991) means was not checked. In the
+  proof of Proposition VII.5 (p. 308), the eccentricity is written with the point `w = ω(Q)` where the subdivision
+  point `u` is meant (its eccentricity tends to `1`, so by Lemma VII.1 the steps are eventually not bisections and
+  `u = w`), and the conclusion that the limit `w*` is a vertex uses the strict convexity of the Euclidean norm without
+  saying so.
   Lean: [`isUtkinPoint_farCentroid`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.isUtkinPoint_farCentroid),
   [`IsNestedSeq.diam_succ_lt_or_card_farSet_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_succ_lt_or_card_farSet_lt),
   [`SimplicialSubdivision.lean`](ConvexAnalysis/SimplicialSubdivision.lean) and
@@ -526,14 +533,19 @@ to the first reading and the statement under the contextual one.
   that cut a longest edge, resp. within `(n + 1) n / 2` steps of Utkin's process), and in Proposition VII.4 the steps
   that count may replace an endpoint of a longest edge by any point satisfying (4). Only the bisection steps of
   Corollary VII.3 use an inner product.
-  Lean: [`IsNestedSeq.diam_le_of_card_le`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le),
+  Lean: [`IsNestedSeq.diam_le_of_card_le`](ConvexAnalysis/SimplicialBranchAndBound.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_le_of_card_le),
   [`IsNestedSeq.tendsto_diam`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.tendsto_diam),
   [`IsNestedSeq.diam_add_le`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_add_le),
   [`IsNestedSeq.tendsto_diam_of_isUtkinPoint`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.tendsto_diam_of_isUtkinPoint).
-- **Conical branch and bound** (Horst–Tuy, Theorem VII.3, for a polytope in `ℝⁿ`): with exhaustive subdivision of the
-  section simplices, convergence holds for any compact feasible set containing the apex in a real normed space, with
-  `f` concave and continuous on the simplex over the root cone.
+- **Conical branch and bound** (Horst–Tuy, Theorem VII.3, for a polytope in `ℝⁿ` with `0` a vertex, normal subdivision
+  and generators on the level surface `f = γ`): convergence holds for any compact feasible set in a real normed space,
+  which need not contain the apex `0`, with `f` concave and continuous on the simplex over the root cone, and any
+  feasible point of each cone in the normality condition. Stronger here: the generators stay on a fixed hyperplane
+  `ℓ = 1`, and normality is the condition `IsConeNormal` for this setting (the evaluated points come close to all
+  points `μ • T p i`); it holds for exhaustive subdivisions, while HT's non-exhaustive normal rules (ω-subdivision,
+  Proposition VII.5) are not shown to satisfy it.
   Lean: [`exists_isMinOn_and_tendsto_conical`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.exists_isMinOn_and_tendsto_conical),
+  [`exists_isMinOn_and_tendsto_conical_of_isExhaustive`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.exists_isMinOn_and_tendsto_conical_of_isExhaustive),
   [`isNormal_conicalBound`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.isNormal_conicalBound).
 - **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
   continuity; linearization cuts need neither compactness nor continuity of the constraint function.

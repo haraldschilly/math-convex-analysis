@@ -4155,14 +4155,14 @@ Global optimization:
   "see VI.4.6", Section VI.4.6 "Separable Problems"). Not done (optional simplifications): `ConcaveOn.secant_le`
   from `ConvexOn.secant_mono` and `concaveOn_quadratic` from `Even.convexOn_pow` (the direct proofs are short and
   self-contained), `exists_modulus_of_continuousOn_Icc` for any compact set (no use for it yet).
-- [x] H2. conical and simplicial partition methods ([HT, Sections IV.3, VII.1–VII.3]), on top of H1. Done in two
-  new files. `SimplicialSubdivision.lean`: radial subdivision (`convexHull_subset_iUnion_update`, Proposition IV.1);
+- [x] H2. conical and simplicial partition methods ([HT, Sections IV.3, VII.1–VII.3]), on top of H1. Done in two new
+  files. `SimplicialSubdivision.lean`: radial subdivision (`convexHull_subset_iUnion_update`, Proposition IV.1);
   `edgeMax` (`δ(i, Z)`), `farSet` (`I(Z)`), `IsNestedSeq`; **Proposition VII.4 with a rate**
   (`IsNestedSeq.diam_le_of_card_le`: `n` steps that replace an endpoint of a longest edge by a point with (4) shrink
   the diameter by `ρ`; `IsNestedSeq.tendsto_diam`, `exists_tendsto_of_tendsto_diam`), in any real normed space, with
   any replaced endpoint of a longest edge (more than Remarks VII.1 (i)); **Corollary VII.3** for simplices
-  (`IsNestedSeq.tendsto_diam_of_isBisectionStep`, rate with `max ρ (√3 / 2)`; the Apollonius bound of Lemma VII.1
-  is public as `dist_midpoint_le_sqrt_three_div_two_mul`, `dist_midpoint_longestEdge_le` in
+  (`IsNestedSeq.tendsto_diam_of_isBisectionStep`, rate with `max ρ (√3 / 2)`; the Apollonius bound of Lemma VII.1 is
+  public as `dist_midpoint_le_sqrt_three_div_two_mul`, `dist_midpoint_longestEdge_le` in
   `SimplicialBranchAndBound.lean`); **Utkin's class**: Lemmas VII.3, VII.4, VII.6 (`IsNestedSeq.edgeMax_succ_le`,
   `IsNestedSeq.diam_succ_lt_or_card_farSet_lt`, `IsNestedSeq.diam_add_le`: the factor `ρ` within `(n + 1) n / 2`
   steps; Lemma VII.5 is the private `exists_card_lt`), `IsUtkinPoint` (conditions (11), (12)), **Proposition VII.6**
@@ -4171,38 +4171,69 @@ Global optimization:
   **Proposition VII.10** (`IsTrivial.convexHull_inter_eq`), **the finding on Proposition VII.11**
   (`exists_htPotential_lt`: HT's `ρ(M)` drops from `3` to `2` for both children of a `D`-bisection of a simplex in
   `ℝ³₊`; the proof treats only an unchanged test index; corrected: `IsDBisection.lt_or_eq_and_lt`, the pair (test
-  index, zeros) increases lexicographically), Corollaries VII.6, VII.7 (`length_le_of_isDBisection`: at most
-  `(n + 2) m` steps, `not_forall_isDBisection`, `exists_finset_isTrivial`). `ConicalBranchAndBound.lean`:
-  `coneSet T p` (= `PointedCone.hull ℝ (range (T p))`), `IsSectionTree ℓ T` (section simplices in `ℓ = 1`),
-  `mem_coneSet_iff`, `isSubdivision_coneSet`, `coneHeight` (HT's `μ(Q)`), `coneRegion`, `conicalBound` (the bound of
-  the branch and bound variant of Section VII.1.8, plus `f 0`), `isLowerBound_conicalBound`, `conicalBound_le_cons`;
-  `IsConeNormal` (Definition VII.1 for a fixed section hyperplane), **`isConeNormal_of_isExhaustive`** (Corollary
-  VII.1 (1)), `IsConeNormal.isNormal` (the cone condition implies `IsNormal`), `isNormal_conicalBound`;
-  `coneMaxPoint` (HT's `ω(Q)`), `conicalPoint`, `isRun_conical`; **convergence** (Theorem VII.3 in branch and bound
-  form): `exists_isMinOn_and_tendsto_conical`, `isMinOn_of_mapClusterPt_of_le_incumbent_conical`,
+  index, zeros) increases lexicographically), Corollaries VII.6, VII.7 (`length_le_of_isDBisection`: at most `n m`
+  steps, `not_forall_isDBisection`, `exists_finset_isTrivial`). `ConicalBranchAndBound.lean`: `coneSet T p` (=
+  `PointedCone.hull ℝ (range (T p))`), `IsSectionTree ℓ T` (section simplices in `ℓ = 1`), `mem_coneSet_iff`,
+  `isSubdivision_coneSet`, `coneHeight` (HT's `μ(Q)`), `coneRegion`, `conicalBound` (the bound of the branch and bound
+  variant of Section VII.1.8, plus `f 0`), `isLowerBound_conicalBound`, `conicalBound_le_cons`; `IsConeNormal`
+  (Definition VII.1 for a fixed section hyperplane), **`isConeNormal_of_isExhaustive`** (Corollary VII.1 (1)),
+  `IsConeNormal.isNormal` (the cone condition implies `IsNormal`), `isNormal_conicalBound`; `coneMaxPoint` (HT's
+  `ω(Q)`), `conicalPoint`, `isRun_conical`; **convergence** (Theorem VII.3 in branch and bound form):
+  `exists_isMinOn_and_tendsto_conical`, `isMinOn_of_mapClusterPt_of_le_incumbent_conical`,
   `exists_incumbent_sub_bound_le_conical`, and **the Thoai–Tuy algorithm** with conical bisection
   (`exists_isMinOn_and_tendsto_thoaiTuy`), for any compact `D` with `0 ∈ D` in a real normed space. NonVacuity: the
   process of Example VII.2 on a triangle (Propositions VII.4, VII.6, Lemma VII.6), a `D`-bisection with the corrected
   Proposition VII.11, and the Thoai–Tuy run and normality for `-‖x‖²` on a triangle. **Book checks** (recorded in the
-  module docstrings and `FINDINGS.md`): Proposition VII.11 false as stated (literature: no erratum or later
-  discussion found; Tuy–Horst 1988 only as abstract, Ban 1983/1986 not available); "(21)" for (28) on p. 354;
-  Lemma VII.4 proof (p. 332) `ρ δ(i, Z_s) > δ(Z_s)` for `δ(i, Z_s) > ρ δ(Z_s)`; Example VII.2 (p. 335) bounds
-  `‖vʲ - vⁱ‖` by `ρ δ(Z)` without justification (the claim holds); Example VII.2 is numbered twice (pp. 335, 377);
-  p. 320 `β(Q) > α` should be `≥`; Step 2 of Algorithms VII.1* (p. 322) and VII.2 (p. 325) `≥` for `<`; rule (*)
-  (p. 314) and the paragraph after it disagree on when to use ω-subdivision (Tuy 1991 not checked); the proof of
-  Proposition VII.5 read, no error found; Remark VII.5 (Jung's theorem, called "Young inequality") not formalized.
-  **Left out**: the (DG) procedure and gauge form; HT's algorithms with generators on the level surface `f = γ`
-  (Algorithms VII.1, VII.1*, VII.2 with phases and restarts, Theorems VII.1, VII.2, VII.4–VII.6): the theorems here
-  are the branch and bound form with a fixed section hyperplane; normal but not exhaustive rules (ω-subdivision with
-  the normality test, the basic NCS process, Proposition VII.5) and the hybrid processes of item 6 of the brief
-  (Propositions VII.5, VII.9, Theorem VII.8, Lemma VII.2), which need node-dependent rules; Remark VII.5;
-  unbounded domains, END processes, Algorithm VII.4 and Theorem VII.9; the ES branch and bound procedure
-  (Proposition VII.12), the modified ES algorithm and Theorem VII.10. **Mathlib** (searched again 2026-12-17:
-  conical subdivision, simplicial cone, exhaustive subdivision, Falk Soland, branch and bound, bisection simplex,
-  radial subdivision, concave minimization, longest edge): no open PR; Mathlib has `PointedCone.IsSimplicial`
-  (merged #32355; our cones need not have independent generators), and #46658 (tensor products of simplicial cones)
-  is unrelated. optlib (`ClosedCone.lean`: finite unions of cones, for Farkas) and ReasBook have no subdivision or
-  branch and bound code. Nothing adapted. New references: `TuyHorst1988`, `ThoaiTuy1980` (checked at Crossref).
+  module docstrings and `FINDINGS.md`): Proposition VII.11 false as stated (literature: no erratum or later discussion
+  found; Tuy–Horst 1988 only as abstract, Ban 1983/1986 not available); "(21)" for (28) on p. 354; Lemma VII.4 proof
+  (p. 332) `ρ δ(i, Z_s) > δ(Z_s)` for `δ(i, Z_s) > ρ δ(Z_s)`; Example VII.2 (p. 335) bounds `‖vʲ - vⁱ‖` by `ρ δ(Z)`
+  without justification (the claim holds); Example VII.2 is numbered twice (pp. 335, 377); p. 320 `β(Q) > α` should be
+  `≥`; Step 2 of Algorithms VII.1* (p. 322) and VII.2 (p. 325) `≥` for `<`; rule (*) (p. 314) and the paragraph after
+  it disagree on when to use ω-subdivision (Tuy 1991 not checked); the proof of Proposition VII.5 (p. 308) read, minor
+  slips (see the Reviews below); Remark VII.5 (Jung's theorem, called "Young inequality") not formalized. **Left
+  out**: the (DG) procedure and gauge form; HT's algorithms with generators on the level surface `f = γ` (Algorithms
+  VII.1, VII.1*, VII.2 with phases and restarts, Theorems VII.1, VII.2, VII.4–VII.6): the theorems here are the branch
+  and bound form with a fixed section hyperplane; normal but not exhaustive rules (ω-subdivision with the normality
+  test, the basic NCS process, Proposition VII.5) and the hybrid processes of item 6 of the brief (Propositions VII.5,
+  VII.9, Theorem VII.8, Lemma VII.2), which need node-dependent rules; Remark VII.5; unbounded domains, END processes,
+  Algorithm VII.4 and Theorem VII.9; the ES branch and bound procedure (Proposition VII.12), the modified ES algorithm
+  and Theorem VII.10. **Mathlib** (searched again 2026-12-17: conical subdivision, simplicial cone, exhaustive
+  subdivision, Falk Soland, branch and bound, bisection simplex, radial subdivision, concave minimization, longest
+  edge): no open PR; Mathlib has `PointedCone.IsSimplicial` (merged #32355; our cones need not have independent
+  generators), and #46658 (tensor products of simplicial cones) is unrelated. optlib (`ClosedCone.lean`: finite unions
+  of cones, for Farkas) and ReasBook have no subdivision or branch and bound code. Nothing adapted. New references:
+  `TuyHorst1988`, `ThoaiTuy1980` (checked at Crossref). **Reviews** (Claude, Gemini; both found no false or vacuous
+  statement and confirmed the finding on Proposition VII.11 and the other book claims), acted on in "M18-H2: act on
+  the reviews": the potential is `n s + zeros` (`IsTestIndex.zeroCount_add_two_le`: at most `n - 1` zeros), so chains
+  have at most `n m` steps, `(r - 1) m` for HT's `r` vertices next to the `m + r` of HT's argument, and
+  `exists_dBisection_chain` attains it (`8` steps for `r = 3`, `m = 4`; in `FINDINGS.md`); "cover" instead of
+  "partition" or "split" (disjoint relative interiors are not proved: nothing uses them);
+  `exists_tendsto_of_tendsto_diam` without `CompleteSpace`, `IsBisectionStep` and its diameter bound in a normed
+  space, the hypothesis (4) of `diam_le_of_card_le` only for `t ≤ s < t'`; a single cone layer `cone V` (=
+  `PointedCone.hull`, any `AddCommGroup`) with coordinates, `cone_smul`, `cone_subset_iUnion_update`,
+  `apply_eq_zero_iff_of_mem_cone`, `smul_mem_cone`, `mem_cone_iff_of_apply_eq_one`,
+  `linearIndependent_of_affineIndependent` and the concavity-cut characterization
+  `sum_smul_mem_convexHull_insert_zero_iff` (`←` from `Convex.add_sum_smul_mem` of `ConcavityCuts.lean`), with
+  `coneSet T p = cone (T p)` and the tree lemmas derived from it; the convergence theorems take `IsConeNormal` and any
+  feasible `w p` with the weak incumbent condition `incumbent ≤ f 0` and `≤ f (w (sel k))`, with
+  `exists_isMinOn_and_tendsto_conical_of_isExhaustive` as the exhaustive corollary, and `isRun_conical` takes
+  `D.Nonempty` and `pt` only on feasible cones; `radialTree` with `isSubdivision_radialTree`,
+  `isExhaustive_radialTree` (Utkin's conditions on every simplex; children of weight `0` are points) and
+  `isExhaustive_radialTree_utkinWeights` (Example VII.2); dedup: the radial, `edgeMax` and nested-sequence core moved
+  to `SimplicialBranchAndBound.lean`, `convexHull_update_subset` for any index type, the bisection lemmas and the rate
+  `diam_bisectionTree_le_of_length` derived from it and from `IsNestedSeq.diam_le_of_card_le` with `ρ = √3 / 2`
+  (`diam_le_or_exists` removed), `affineMap_sum_smul` from `Finset.map_affineCombination`, unused hypotheses and
+  variables removed; documentation: Proposition VII.5 (p. 308, rechecked: the eccentricity is written with `w` where
+  the subdivision point `u` is meant, and "`w*` must be a vertex" uses the strict convexity of the Euclidean norm),
+  rule (*) of p. 314 in the module docstring of `ConicalBranchAndBound.lean`, "in general `ρ ≥ √3 / 2`", the
+  `FINDINGS.md` entry on conical branch and bound (weaker: any compact `D` in a normed space, `0 ∈ D` not needed, any
+  feasible `w`; stronger: a fixed section hyperplane and `IsConeNormal`), Lemma VII.5 is the private `exists_card_lt`
+  (said in the module docstring), the "face" in `IsTrivial.convexHull_inter_eq` needs affine independence, the `[HT]`
+  links of two headings. NonVacuity: the radial tree of Example VII.2 on the triangle, the chain of `8`
+  `D`-bisections, and the cone layer on the cone over the triangle. Not done: `exists_htPotential_lt` does not state
+  that the polytope is nonempty and compact, since its constraints `g` omit `x ≥ 0` (the vertices are stated to lie in
+  `ℝ³₊`); a separate lemma that nested paths of `radialTree` are `IsNestedSeq` (it is a step in the proof of
+  `isExhaustive_radialTree`).
 - [ ] I. decomposition and special problem classes ([HT, Chapters VIII, IX]), as far as the brief finds theorems
   of reasonable size. (Proposition IX.1, the vertex property of bilinear programs over polytopes, is done in item
   D.)
