@@ -175,6 +175,7 @@ numbers refer to the editions in `docs/references.bib`.
   Krawczyk iterate, which concern `CA` and `Cb`; presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant. Found
   here (December 2026). Lean: [`not_forall_fixedPointInv_le_of_krawczyk`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk),
   [`not_forall_isHMatrix_of_krawczyk_lt`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_isHMatrix_of_krawczyk_lt).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2, among the slips).
 - **Neumaier, Theorem 4.5.12** (preconditioned interval Gauss elimination): "If `CA` is strictly diagonally dominant,
   i.e. `max_i ∑_{k≠i} |CA|ᵢₖ / ⟨CA⟩ᵢᵢ ≤ β < 1`, then `‖rad Aᴴb‖ ≤ ‖rad (CA)ᴳ(Cb)‖ ≤ (1+β)/(1-β) ‖rad Aᴴb‖`."
   The upper bound fails for `C = I`, `A = ([2, 3], 1; 1, 2)`, `b = (1, 2)`: `β = 1/2`, the solution set is the single
@@ -197,6 +198,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`rad_gaussInv_le_of_mid_eq_zero`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero),
   [`rad_gaussInv_le_of_inv_mid`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid),
   [`IsHMatrix.gaussInv_le_fixedPointInv`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_fixedPointInv).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2).
 
 ## Statements that need their context
 

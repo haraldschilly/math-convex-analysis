@@ -33,7 +33,7 @@ literature searches); it is not part of the library's results.
   [`notes/lipschitz-complexity/`](notes/lipschitz-complexity/).
 - H. Schilly, Claude (Opus 5.5), *A remark on local boundedness of conservative set-valued fields*,
   [aiXiv:2612.01069](https://aixiv.online/abs/2612.01069); source in [`notes/conservative-local-boundedness/`](notes/conservative-local-boundedness/).
-- H. Schilly, Claude (Opus 5.5), *Nine textbook statements in convex analysis and optimization that need correction:
+- H. Schilly, Claude (Opus 5.5), *Ten textbook statements in convex analysis and optimization that need correction:
   counterexamples checked in Lean*, [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112); source in
   [`notes/textbook-corrections/`](notes/textbook-corrections/).
 
