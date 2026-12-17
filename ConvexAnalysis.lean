@@ -114,6 +114,8 @@ import ConvexAnalysis.QuasiNewtonSuperlinear
 import ConvexAnalysis.StochasticGradient
 import ConvexAnalysis.ConcaveMinimization
 import ConvexAnalysis.SimplicialBranchAndBound
+import ConvexAnalysis.SimplicialSubdivision
+import ConvexAnalysis.ConicalBranchAndBound
 import ConvexAnalysis.DCFunctions
 import ConvexAnalysis.DCProgramming
 import ConvexAnalysis.OuterApproximation

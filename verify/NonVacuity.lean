@@ -122,7 +122,9 @@ line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_con
 at a cluster point from compactness, `condGrad_hasSubgradientAt_of_mapClusterPt` with the adaptive
 steps for `L = 4`, iterates `1/2 - 2^(-(k + 1))`; for `‖y - (2, 0)‖² / 2` on the unit disk of `ℝ²`
 (`isStronglyConvexSet_closedBall`, `isMinOn_inner_closedBall`) with adaptive steps from `(0, 1)`:
-`condGrad_sub_le_pow_mul_of_isStronglyConvexSet`), `Conjugate`
+`condGrad_sub_le_pow_mul_of_isStronglyConvexSet`), `ConicalBranchAndBound`
+(`exists_isMinOn_and_tendsto_thoaiTuy` and `isNormal_conicalBound` for `-‖x‖²` on a triangle in
+the cone spanned by `e₀`, `e₁`), `Conjugate`
 (`isMinOn_fenchelConjugate_add_comp_neg_of_hasSubgradientAt`), `ConjugateCalculus`
 (`fenchelConjugate_add_eq_infimalConvolution_of_continuousAt`), `ConjugateGradient` (an exact
 run of the conjugate gradient method for `A = [[2, 1], [1, 2]]`, `b = (1, 0)` from `0`, which
@@ -464,7 +466,10 @@ hypotheses), `Simplex`
 (`exists_isFixedPt_stdSimplex`), `SimplicialBranchAndBound` (`isExhaustive_bisectionSet`,
 `diam_bisectionSet_le`, `isGLB_envelopeBound`, and `exists_isMinOn_and_tendsto_envelopeBound` with
 `isRun_envelopeBound` for `-‖x‖²` on a triangle and on two of its vertices, a nonconvex set with
-infeasible simplices), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
+infeasible simplices), `SimplicialSubdivision` (`IsNestedSeq.tendsto_diam_of_isUtkinPoint`,
+`IsNestedSeq.diam_add_le_of_isUtkinPoint` and `IsNestedSeq.tendsto_diam` for the process of
+[HT, Example VII.2] on a triangle; `IsDBisection.lt_or_eq_and_lt` on the counterexample to
+[HT, Proposition VII.11]), `SmoothConvex` (`strongConvexOn_iff_mul_norm_sub_sq_le_inner`,
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
@@ -13404,5 +13409,117 @@ example : IsMinOn (fun y ↦ ∑ j, rbF j (y j)) rbD ![7, 3] := by
     mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h3), mul_nonneg (sub_nonneg.2 h2) (sub_nonneg.2 h5)]
 
 end RectangularBranchAndBound
+
+/-! ### `SimplicialSubdivision`, `ConicalBranchAndBound` -/
+
+section SimplicialSubdivision
+
+open Topology Metric Function BranchAndBound Simplicial Conical
+
+/-- The ratio `ρ = 1 - 1 / 3` of [HT, Example VII.2][HT] for triangles. -/
+noncomputable abbrev utkinRho : ℝ := 1 - 1 / ((2 : ℕ) + 1 : ℝ)
+
+/-- The new vertex of the process of [HT, Example VII.2][HT]: the centroid of the far vertices,
+or a vertex if the simplex is a point. -/
+noncomputable def utkinW (U : Fin 3 → EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
+  if 0 < diam (range U) then farCentroid utkinRho U else U 0
+
+/-- The vertex replaced in the process: an endpoint of a longest edge. -/
+noncomputable def utkinI (U : Fin 3 → EuclideanSpace ℝ (Fin 2)) : Fin 3 :=
+  (exists_edgeMax_eq_diam U).choose
+
+/-- The process of [HT, Example VII.2][HT] started at the triangle. -/
+noncomputable def utkinSeq : ℕ → Fin 3 → EuclideanSpace ℝ (Fin 2)
+  | 0 => triangle
+  | s + 1 => update (utkinSeq s) (utkinI (utkinSeq s)) (utkinW (utkinSeq s))
+
+theorem utkinW_mem (U : Fin 3 → EuclideanSpace ℝ (Fin 2)) :
+    utkinW U ∈ convexHull ℝ (range U) := by
+  unfold utkinW
+  split_ifs with h
+  · exact (isUtkinPoint_farCentroid h).mem_convexHull
+  · exact subset_convexHull ℝ _ (mem_range_self 0)
+
+theorem isNestedSeq_utkinSeq :
+    IsNestedSeq utkinSeq (fun s ↦ utkinI (utkinSeq s)) fun s ↦ utkinW (utkinSeq s) :=
+  ⟨fun _ ↦ rfl, fun _ ↦ utkinW_mem _⟩
+
+theorem utkin_hw (s : ℕ) (h : 0 < diam (range (utkinSeq s))) :
+    IsUtkinPoint utkinRho (utkinSeq s) (utkinW (utkinSeq s)) ∧
+      utkinI (utkinSeq s) ∈ farSet utkinRho (utkinSeq s) := by
+  refine ⟨by simpa only [utkinW, h, ↓reduceIte] using isUtkinPoint_farCentroid h,
+    mem_farSet.2 ?_⟩
+  rw [utkinI, (exists_edgeMax_eq_diam _).choose_spec]
+  norm_num
+  linarith
+
+/-- **[HT, Proposition VII.6][HT]** for the process of [HT, Example VII.2][HT] on the triangle: the
+diameters tend to `0`, and the triangle shrinks to within `ρ` of its diameter in `3` steps
+([HT, Lemma VII.6][HT]). -/
+example : Tendsto (fun s ↦ diam (range (utkinSeq s))) atTop (𝓝 0) ∧
+    diam (range (utkinSeq ((2 + 1) * 2 / 2))) ≤ utkinRho * diam (range (utkinSeq 0)) :=
+  ⟨isNestedSeq_utkinSeq.tendsto_diam_of_isUtkinPoint (by norm_num) (by norm_num) utkin_hw,
+    by simpa using isNestedSeq_utkinSeq.diam_add_le_of_isUtkinPoint (by norm_num) utkin_hw 0⟩
+
+/-- **[HT, Proposition VII.4][HT]** for the same process: every step replaces an endpoint of a
+longest edge by a point within `ρ` times the diameter of all vertices. -/
+example : Tendsto (fun s ↦ diam (range (utkinSeq s))) atTop (𝓝 0) := by
+  refine isNestedSeq_utkinSeq.tendsto_diam (ρ := utkinRho) (by norm_num) (by norm_num)
+    (fun s k ↦ ?_) (Frequently.of_forall fun s ↦ ?_)
+  · by_cases h : 0 < diam (range (utkinSeq s))
+    · exact (utkin_hw s h).1.dist_le k
+    · have h0 : diam (range (utkinSeq s)) = 0 := le_antisymm (not_lt.1 h) diam_nonneg
+      rw [h0, mul_zero]
+      refine (dist_le_diam_of_mem_convexHull (utkinW_mem _)
+        (subset_convexHull ℝ _ (mem_range_self k))).trans h0.le
+  · rw [utkinI, (exists_edgeMax_eq_diam _).choose_spec]
+
+/-- A `D`-bisection exists, and the corrected [HT, Proposition VII.11][HT] applies to it. -/
+example : ∃ (g : Fin 4 → (Fin 3 → ℝ) →ᵃ[ℝ] ℝ) (U U' : Fin 4 → Fin 3 → ℝ) (s s' : Fin 4),
+    IsDBisection g U U' ∧ IsTestIndex g U s ∧ IsTestIndex g U' s' ∧
+      (s < s' ∨ (s = s' ∧ zeroCount (g s) U < zeroCount (g s') U')) := by
+  obtain ⟨g, U, p, q, v, -, -, h0, hpq, hv, hv0, h1, -⟩ := exists_htPotential_lt
+  have hD : IsDBisection g U (update U p v) := ⟨0, p, q, v, h0, hpq, hv, hv0, Or.inl rfl⟩
+  exact ⟨g, U, _, 0, 1, hD, h0, h1, hD.lt_or_eq_and_lt h0 h1⟩
+
+/-- The sides `e₀`, `e₁` of the triangle: generators of the cone over the triangle. -/
+def coneGen : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![triangle 1, triangle 2]
+
+/-- The functional `x₀ + x₁`, equal to `1` on the generators. -/
+noncomputable def coneEll : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) :=
+  EuclideanSpace.proj 0 + EuclideanSpace.proj 1
+
+theorem coneEll_gen (i : Fin 2) : coneEll (coneGen i) = 1 := by
+  fin_cases i <;> simp [coneEll, coneGen, triangle]
+
+theorem triangle_subset_coneSet :
+    convexHull ℝ (range triangle) ⊆ coneSet (bisectionTree coneGen) [] := by
+  have hgen : ∀ i, coneGen i ∈ coneSet (bisectionTree coneGen) [] := fun i ↦ by
+    simpa using smul_mem_coneSet (T := bisectionTree coneGen) (p := []) zero_le_one
+      (subset_convexHull ℝ _ (mem_range_self i))
+  refine convexHull_min (range_subset_iff.2 fun i ↦ ?_) (convex_coneSet _ _)
+  fin_cases i
+  exacts [zero_mem_coneSet _ _, hgen 0, hgen 1]
+
+/-- **The conical algorithm of Thoai and Tuy** ([HT, Theorem VII.3][HT]) for `-‖x‖²` on the
+triangle, in the cone generated by `e₀` and `e₁` with conical bisection: the bounds and incumbent
+values converge to the minimum. -/
+example := exists_isMinOn_and_tendsto_thoaiTuy (f := fun x ↦ -‖x‖ ^ 2)
+  (D := convexHull ℝ (range triangle)) coneEll_gen
+  ((finite_range triangle).isCompact_convexHull ℝ) (subset_convexHull ℝ _ (mem_range_self 0))
+  triangle_subset_coneSet
+  (concaveOn_neg_norm_sq.subset (subset_univ _) (convex_convexHull ℝ _))
+  (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn
+
+/-- Exhaustive conical bisection is normal for the conical bound of `-‖x‖²` on the triangle
+([HT, Corollary VII.1 (1)][HT]). -/
+example := isNormal_conicalBound (isSectionTree_bisectionTree coneEll_gen)
+  ((finite_range triangle).isCompact_convexHull ℝ) (isExhaustive_bisectionSet coneGen)
+  (by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ -‖x‖ ^ 2).continuousOn
+  (fun p hp ↦ coneMaxPoint_spec (isSectionTree_bisectionTree coneEll_gen)
+    ((finite_range triangle).isCompact_convexHull ℝ) hp)
+  (fun p _ ↦ conicalPoint_le (fun x ↦ -‖x‖ ^ 2) _ p)
+
+end SimplicialSubdivision
 
 end NonVacuity

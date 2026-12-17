@@ -347,10 +347,13 @@ section Exhaustive
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
-/-- The midpoint of a longest edge `[a, b]` of length `δ` has distance at most `√3 / 2 · δ` from
-every point `y` within distance `δ` of `a` and `b` (the theorem of Apollonius). -/
-private theorem dist_midpoint_le {a b y : E} {δ : ℝ} (ha : dist a y ≤ δ) (hb : dist b y ≤ δ)
-    (hab : dist a b = δ) : dist (midpoint ℝ a b) y ≤ √3 / 2 * δ := by
+/-- **The midpoint of a longest edge** ([HT, Lemma VII.1][HT]): the midpoint of a segment `[a, b]`
+of length `δ` has distance at most `√3 / 2 · δ` from every point `y` within distance `δ` of `a`
+and `b` (the theorem of Apollonius). Applied to the vertices of a simplex of diameter `δ` and a
+longest edge, it bounds the eccentricity of bisection
+(`ConvexAnalysis.Simplicial.dist_midpoint_longestEdge_le`). -/
+theorem dist_midpoint_le_sqrt_three_div_two_mul {a b y : E} {δ : ℝ} (ha : dist a y ≤ δ)
+    (hb : dist b y ≤ δ) (hab : dist a b = δ) : dist (midpoint ℝ a b) y ≤ √3 / 2 * δ := by
   have hap := EuclideanGeometry.dist_sq_add_dist_sq_eq_two_mul_dist_midpoint_sq_add_half_dist_sq
     y a b
   rw [dist_comm y a, dist_comm y b, dist_comm y, hab] at hap
@@ -362,6 +365,18 @@ private theorem dist_midpoint_le {a b y : E} {δ : ℝ} (ha : dist a y ≤ δ) (
     rw [mul_pow, div_pow, h3]
     nlinarith
   exact (pow_le_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 hsq
+
+/-- **The midpoint of a longest edge** of a simplex ([HT, Lemma VII.1][HT]): if `[V a, V b]` is a
+longest edge of the simplex with vertices `V`, its midpoint has distance at most `√3 / 2` times the
+diameter from every point `y` of the simplex. -/
+theorem dist_midpoint_longestEdge_le {V : Fin (n + 1) → E} {a b : Fin (n + 1)}
+    (hab : dist (V a) (V b) = diam (range V)) {y : E} (hy : y ∈ convexHull ℝ (range V)) :
+    dist (midpoint ℝ (V a) (V b)) y ≤ √3 / 2 * diam (range V) := by
+  have hd : ∀ k, dist (V k) y ≤ diam (range V) := fun k ↦ by
+    rw [← convexHull_diam]
+    exact dist_le_diam_of_mem ((finite_range V).isCompact_convexHull ℝ).isBounded
+      (subset_convexHull ℝ _ (mem_range_self k)) hy
+  exact dist_midpoint_le_sqrt_three_div_two_mul (hd a) (hd b) hab
 
 /-- The bisection argument of [HT, Proposition IV.2][HT]: after the bisections `t` of the
 simplex with vertices `V`, either the diameter is at most `√3 / 2` times the initial one, or there
@@ -410,7 +425,8 @@ private theorem diam_le_or_exists (V : Fin (n + 1) → E) (t : List Bool) :
     rw [hbis]
     rcases Finset.mem_insert.1 hk with rfl | hkW
     · rw [update_self]
-      refine (dist_midpoint_le (hdistU i y hy') (hdistU j y hy') hlong.symm).trans ?_
+      refine (dist_midpoint_le_sqrt_three_div_two_mul (hdistU i y hy') (hdistU j y hy')
+        hlong.symm).trans ?_
       gcongr
     · have hkr : k ≠ r := fun h ↦ hrW (h ▸ hkW)
       rw [update_of_ne hkr]
