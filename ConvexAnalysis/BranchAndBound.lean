@@ -87,7 +87,8 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
 * `ConvexAnalysis.BranchAndBound.IsNormal D f S β pt`: the subdivision with the bounds `β` is
   **normal** for the points `pt` at which the nodes evaluate `f`: along every nested sequence of
   nodes with feasible points, the gap `f (pt (p n)) - β (p n)` is frequently less than every
-  `ε > 0`, the common form of [HT, Definition VII.4][HT] and [HT, Definition VII.7][HT].
+  `ε > 0`: the one-sided form of [HT, Definition VII.4][HT] and [HT, Definition VII.7][HT], which
+  agrees with their form `lim inf |f (ω) - β| = 0` for lower bounds.
 
 ## Main statements
 
@@ -180,15 +181,19 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 * `ConvexAnalysis.BranchAndBound.IsRun.bound_eq_of_eventually_mem`: a set that stays in the
   partition of a best-first run with the cut-off rule has bound equal to the minimum, if the
   least bounds and the incumbent values converge to it.
-* `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`: **normal subdivisions give
+* `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal_of_incumbent_le`,
+  `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`: **normal subdivisions give
   consistent runs**. For lower bounds that do not decrease from a node to its children, a run on a
-  normal subdivision that evaluates `f` at points at least as good as `pt` is consistent in the
+  normal subdivision whose incumbent at step `k` is at most `f (pt (sel k))` is consistent in the
   sense of Horst and Tuy, so the convergence theorems above apply (the step from normality to
   convergence in [HT, Theorem VII.8][HT] and [HT, Theorem VII.11][HT]);
-  `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isNormal`: on an exhaustive subdivision,
-  bounds consistent along nested sequences are normal ([HT, Corollary VII.1 (1)][HT],
-  [HT, Corollary VII.5 (1)][HT]). The normal rectangular algorithm is in
-  `RectangularBranchAndBound.lean`.
+  `ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto_of_isConsistentRun` is the
+  form for a lower semicontinuous `f` on a compact `D`;
+  `ConvexAnalysis.BranchAndBound.IsNormal.of_tendsto`: a gap that tends to `0` along nested
+  sequences gives normality; `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isNormal`: on an
+  exhaustive subdivision, bounds consistent along nested sequences are normal
+  ([HT, Corollary VII.5 (1)][HT]; the conical [HT, Corollary VII.1 (1)][HT] is not covered, as
+  cones do not shrink). The normal rectangular algorithm is in `RectangularBranchAndBound.lean`.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
@@ -358,7 +363,7 @@ For any bounds on the bisection tree of a box in `n` dimensions:
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996.
   Chapter IV (branch and bound: Sections IV.1–IV.4, Definitions IV.2, IV.4, IV.6, IV.10,
-  Theorem IV.3), Chapter VII (normal subdivisions: Definitions VII.4, VII.7, Corollaries VII.1,
+  Theorem IV.3), Chapter VII (normal subdivisions: Definitions VII.4, VII.7, Corollary
   VII.5), Chapter XI (Lipschitz and continuous optimization: Proposition XI.3).
 * [R. Horst, P. M. Pardalos, N. V. Thoai, *Introduction to Global
   Optimization*][HorstPardalosThoai2000], 2nd ed., Kluwer, 2000.
@@ -1266,6 +1271,22 @@ theorem isMinOn_of_mapClusterPt_of_isConsistentRun [TopologicalSpace X]
       (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm) (fun k ↦ hm.1 ⟨y k, hyD k, rfl⟩) hy)
     hD hf hz
 
+/-- **Convergence of branch and bound** in the form of Horst and Tuy for a lower semicontinuous
+function on a compact set: if the bounds are consistent along the run and do not decrease from a
+node to its children, then `f` has a minimizer `z` on `D`, the bounds of the selected nodes
+increase to `f z` (`ConvexAnalysis.BranchAndBound.IsRun.monotone_bound`), and the incumbent values
+decrease to `f z` (`ConvexAnalysis.BranchAndBound.antitone_incumbent`). -/
+theorem exists_isMinOn_and_tendsto_of_isConsistentRun (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) [TopologicalSpace X]
+    (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) :
+    ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) ∧
+      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+  obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn ⟨x 0, (h.point_mem 0).2⟩ hD
+  have hm := hmin.isGLB hz
+  exact ⟨z, hz, hmin, h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm,
+    h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm⟩
+
 end IsRun
 
 /-- The best-first run that deletes by bound and by infeasibility
@@ -1555,10 +1576,14 @@ variable {X : Type*} {ι : Type*}
 /-- `IsNormal D f S β pt`: the subdivision `S` with the bounds `β` is **normal** for the points
 `pt` at which the nodes evaluate `f`: along every nested sequence of nodes with feasible points,
 `lim inf (f (pt (p n)) - β (p n)) ≤ 0`, that is, the gap is frequently less than every `ε > 0`.
-This is the common form of the normality of [HT, Definition VII.4][HT] (simplices) and
-[HT, Definition VII.7][HT] (rectangles), with `pt` the solution `ω` of the linear program of the
-node; [HT, Definition VII.1][HT] (cones) is a geometric condition on the same points that implies
-it. Unlike `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`, it does not ask the sets to
+The condition is one-sided. [HT, Definition VII.4][HT] (simplices) and
+[HT, Definition VII.7][HT] (rectangles) ask `lim inf |f (ωₕ) - β(Mₕ)| = 0`, with `ω` the solution
+of the linear program of the node; for lower bounds `β` and feasible points `pt p` the gap is
+nonnegative and the two forms agree. Without lower bounds (for example for the Falk–Soland
+relaxation of summands that are not concave) the one-sided form may hold while the absolute one
+fails. [HT, Definition VII.1][HT] (cones) is a geometric condition on the same points; that it
+implies this form is left to the conical algorithm. Unlike
+`ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`, it does not ask the sets to
 shrink, and it asks the gap to be small only infinitely often along each sequence. With bounds that
 do not decrease from a node to its children, it makes every run that evaluates `f` at the points
 `pt` consistent in the sense of Horst and Tuy
@@ -1573,15 +1598,23 @@ section Metric
 variable [PseudoMetricSpace X] {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
   {pt : List ι → X}
 
-/-- **Exhaustive subdivisions are normal** ([HT, Corollary VII.1 (1)][HT],
-[HT, Corollary VII.5 (1)][HT]): on an exhaustive subdivision, bounds that are consistent along
-nested sequences are normal for every choice of feasible points `pt p ∈ S p ∩ D` of the nodes
-with a feasible point; the gap even tends to `0`. -/
+omit [PseudoMetricSpace X] in
+/-- A subdivision along whose nested sequences of nodes with feasible points the gap
+`f (pt (p n)) - β (p n)` tends to `0` is normal. -/
+theorem IsNormal.of_tendsto (h : ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) →
+    (∀ n, (S (p n) ∩ D).Nonempty) → Tendsto (fun n ↦ f (pt (p n)) - β (p n)) atTop (𝓝 0)) :
+    IsNormal D f S β pt := fun p hp hne _ hε ↦
+  ((h p hp hne).eventually (gt_mem_nhds hε)).frequently
+
+/-- **Exhaustive subdivisions are normal** ([HT, Corollary VII.5 (1)][HT] for simplices; its
+conical analogue [HT, Corollary VII.1 (1)][HT] concerns cones, whose sets do not shrink, and is
+not covered here): on an exhaustive subdivision, bounds that are consistent along nested sequences
+are normal for every choice of feasible points `pt p ∈ S p ∩ D` of the nodes with a feasible
+point; the gap even tends to `0`. -/
 theorem IsConsistentOnPaths.isNormal (hc : IsConsistentOnPaths D f S β) (hex : IsExhaustive S)
-    (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) : IsNormal D f S β pt := by
-  intro p hp hne ε hε
-  exact ((hc p (fun n ↦ pt (p n)) hp (fun n ↦ hpt _ (hne n)) (hex p hp)).eventually
-    (gt_mem_nhds hε)).frequently
+    (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) : IsNormal D f S β pt :=
+  IsNormal.of_tendsto fun p hp hne ↦
+    hc p (fun n ↦ pt (p n)) hp (fun n ↦ hpt _ (hne n)) (hex p hp)
 
 /-- Consistent bounds on an exhaustive subdivision are normal
 (`ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isNormal`). -/
@@ -1612,8 +1645,10 @@ theorem strictMono_of_nested (h : IsRun D f S β P sel x) {s : ℕ → ℕ}
 /-- **Normal subdivisions give consistent runs** (the step from normality to convergence in the
 proofs of [HT, Theorem VII.8][HT] and [HT, Theorem VII.11][HT]): if the bounds are lower bounds
 that do not decrease from a node to its children with a feasible point, the subdivision is normal
-for the points `pt`, and the run evaluates `f` at points at least as good as `pt (sel k)`, then
-the bounds are consistent along the run in the sense of Horst and Tuy. Along a nested sequence of
+for the points `pt`, and the incumbent at step `k` is at most `f (pt (sel k))` (for example
+because the run evaluates `f` at a point at least as good as `pt (sel k)`, or because the
+incumbent is also updated from other points), then the bounds are consistent along the run in the
+sense of Horst and Tuy. Along a nested sequence of
 selected nodes, the gap between the incumbent and the bound does not increase (children are
 selected after their parents), it is nonnegative, and normality makes it frequently small. Hence
 the convergence theorems of the form of Horst and Tuy apply
@@ -1621,9 +1656,10 @@ the convergence theorems of the form of Horst and Tuy apply
 `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentRun`,
 `ConvexAnalysis.BranchAndBound.IsRun.exists_incumbent_sub_bound_le_of_isConsistentRun`,
 `ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`). -/
-theorem isConsistentRun_of_isNormal (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
-    (hβ : IsLowerBound D f S β) (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
-    {pt : List ι → X} (hn : IsNormal D f S β pt) (hx : ∀ k, f (x k) ≤ f (pt (sel k))) :
+theorem isConsistentRun_of_isNormal_of_incumbent_le (h : IsRun D f S β P sel x)
+    (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
+    (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {pt : List ι → X}
+    (hn : IsNormal D f S β pt) (hx : ∀ k, incumbent f x k ≤ f (pt (sel k))) :
     IsConsistentRun f β sel x := by
   intro s hs
   have hsm := h.strictMono_of_nested hs
@@ -1644,9 +1680,18 @@ theorem isConsistentRun_of_isNormal (h : IsRun D f S β P sel x) (hS : IsSubdivi
   obtain ⟨n, hn'⟩ := (hn (fun n ↦ sel (s n)) hs (fun n ↦ ⟨x (s n), h.point_mem _⟩) ε hε).exists
   filter_upwards [eventually_ge_atTop n] with m hm
   refine (hanti hm).trans_lt ?_
-  have := incumbent_le (f := f) (x := x) (le_refl (s n))
   simp only [hg]
   linarith [hx (s n)]
+
+/-- **Normal subdivisions give consistent runs**, for a run that evaluates `f` at points at least
+as good as `pt (sel k)`
+(`ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal_of_incumbent_le`). -/
+theorem isConsistentRun_of_isNormal (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
+    (hβ : IsLowerBound D f S β) (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
+    {pt : List ι → X} (hn : IsNormal D f S β pt) (hx : ∀ k, f (x k) ≤ f (pt (sel k))) :
+    IsConsistentRun f β sel x :=
+  h.isConsistentRun_of_isNormal_of_incumbent_le hS hβ hmono hn fun k ↦
+    (incumbent_le le_rfl).trans (hx k)
 
 end IsRun
 

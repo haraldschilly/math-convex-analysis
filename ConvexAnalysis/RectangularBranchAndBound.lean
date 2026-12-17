@@ -22,11 +22,12 @@ a point `ω(M)`, is a lower bound. A box is cut along one coordinate into two bo
 **ω-subdivision** of Falk and Soland cuts at `ω(M)` along a coordinate whose summand has the
 largest gap `f j (ω j) - secant`; rule (ii) of [HT, Proposition VII.17][HT] halves an edge with the
 largest estimate of these gaps, for example the estimates `c j (s j - r j)² / 8` of Kalantari and
-Rosen for concave quadratics. Neither rule is exhaustive, but both are **normal**
-(`ConvexAnalysis.BranchAndBound.IsNormal`): along every nested sequence of boxes, the gap
-`F (ω) - β` is frequently small. With the bounds increasing from a box to its parts, this makes
-every run consistent in the sense of Horst and Tuy, and the convergence theorems of
-`ConvexAnalysis.BranchAndBound` apply.
+Rosen for concave quadratics. Neither rule is exhaustive in general (rule (ii) with the estimates
+of Kalantari and Rosen and all `c j > 0` is, since every edge is then halved again and again), but
+both are **normal** (`ConvexAnalysis.BranchAndBound.IsNormal`): along every nested sequence of
+boxes, the gap `F (ω) - β` is frequently small. With the bounds increasing from a box to its
+parts, this makes every run consistent in the sense of Horst and Tuy, and the convergence theorems
+of `ConvexAnalysis.BranchAndBound` apply.
 
 ## Main definitions
 
@@ -58,18 +59,24 @@ every run consistent in the sense of Horst and Tuy, and the convergence theorems
   a uniformly continuous function; `ConvexAnalysis.exists_modulus_of_continuousOn_Icc`: a modulus
   of continuity of a continuous function on a compact interval.
 * `ConvexAnalysis.BranchAndBound.falkSolandRelax_eq_convexEnvelope`: the relaxation is the
-  **convex envelope** on a nondegenerate box ([HT, (37)][HT]);
+  **convex envelope** on the box, also with degenerate edges ([HT, (37)][HT]);
   `ConvexAnalysis.BranchAndBound.falkSolandBound_le`,
   `ConvexAnalysis.BranchAndBound.falkSolandBound_le_falkSolandBound`: the bounds are lower bounds
   and increase when the box shrinks;
   `ConvexAnalysis.BranchAndBound.exists_isBoxRelaxation_falkSolandRelax`: it is a box relaxation
   (`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`) for continuous summands.
 * `ConvexAnalysis.BranchAndBound.isNormal_falkSoland`: **the ω-subdivision is normal**
-  ([HT, Proposition VII.17 (i)][HT]), for summands that are only continuous on the edges;
-  `ConvexAnalysis.BranchAndBound.isNormal_falkSoland_of_isMidpointRule`: so is rule (ii)
-  ([HT, Proposition VII.17 (ii)][HT]).
-* `ConvexAnalysis.BranchAndBound.isRun_falkSoland`: the best-first run with deletion on the tree
-  of the ω-subdivision is a branch and bound run;
+  ([HT, Proposition VII.17 (i)][HT]), in the one-sided sense, for summands that are only
+  continuous on the edges; `ConvexAnalysis.BranchAndBound.isNormal_falkSoland_of_isMidpointRule`:
+  so is rule (ii) ([HT, Proposition VII.17 (ii)][HT]), for any estimates that satisfy (40).
+* `ConvexAnalysis.BranchAndBound.isRun_falkSoland`: the best-first run with deletion on any tree
+  of cut boxes is a branch and bound run;
+  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSolandBound` and its companions
+  `ConvexAnalysis.BranchAndBound.isConsistentRun_falkSolandBound`,
+  `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound`,
+  `ConvexAnalysis.BranchAndBound.eventually_incumbent_sub_bound_le_falkSolandBound`,
+  `ConvexAnalysis.BranchAndBound.exists_incumbent_sub_bound_le_falkSolandBound`: convergence on
+  every tree of cut boxes that is normal for the minimizers of the relaxation;
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland`,
   `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland`,
   `ConvexAnalysis.BranchAndBound.eventually_incumbent_sub_bound_le_falkSoland`: **convergence of
@@ -77,19 +84,21 @@ every run consistent in the sense of Horst and Tuy, and the convergence theorems
   [HT, Corollary VII.9][HT]): `F` has a minimizer `z` on `D`, the bounds of the selected boxes
   increase to `F z`, the incumbent values decrease to `F z`, cluster points of the incumbent points
   are global minimizers, and the stopping test holds at a finite step for every `ε > 0`;
-  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule`: the
-  same for rule (ii);
+  `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule` and
+  its companions: the same for rule (ii);
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_bisection`: the same for
   longest-edge bisection, an exhaustive subdivision.
 * `ConvexAnalysis.BranchAndBound.falkSolandRelax_quadratic_eq_alphaBB`,
+  `ConvexAnalysis.BranchAndBound.alphaBB_quadratic_eq_convexEnvelope`,
   `ConvexAnalysis.BranchAndBound.sub_falkSolandRelax_quadratic_le`,
   `ConvexAnalysis.BranchAndBound.isMaxOn_sub_falkSolandRelax_quadratic`: **concave quadratics**
   ([HT, Proposition VII.18][HT]): for summands `q j t - c j / 2 · t²`, `c ≥ 0`, the relaxation is
-  the αBB underestimator with `α = c / 2` (`ConvexAnalysis.alphaBB`), and the gap is at most
+  the αBB underestimator with `α = c / 2` (`ConvexAnalysis.alphaBB`), the convex envelope, and the
+  gap is at most
   `∑ j, c j (s j - r j)² / 8`, attained at the center of the box;
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_kalantariRosen`: convergence of the
   algorithm of Kalantari and Rosen ([HT, Algorithm VII.7][HT] in separated coordinates), rule (ii)
-  with these estimates.
+  with these estimates and any choice among edges of equal estimate.
 
 ## Implementation notes
 
@@ -97,23 +106,38 @@ every run consistent in the sense of Horst and Tuy, and the convergence theorems
   optimal solutions of the linear programs `LP(M, D)`. Here `D` is any closed subset of the box and
   `ω(M)` any feasible minimizer of the relaxation, which exists by compactness
   (`ConvexAnalysis.BranchAndBound.isFalkSolandPoint_falkSolandPoint`); for a polytope the relaxation
-  is a linear program. Normality needs only continuity of the summands on the edges of `Icc a b`,
-  not concavity; concavity enters through the lower bounds and their monotonicity. The run evaluates
-  `F` at points at least as good as `ω(M)` of the selected box, and the incumbent is formed from
-  these points; HT update it with all points `ω(M)` of the new boxes (Step 2 of Algorithm VII.7),
-  which only lowers it earlier. Boxes are pairs of corners; a cut at `w` is clamped to the edge, so
-  the tree is defined for every rule.
-* Proof of normality. The proof of [HT, Proposition VII.17 (i)][HT] on p. 370 passes to a
-  subsequence along which the cut coordinate is fixed and `ω₁ʰ` converges, and uses that the
-  previous cut point `ω₁ʰ⁻¹` is an endpoint of the current edge, which holds only for consecutive
-  cuts of the same edge; it also uses Lipschitz continuity of a concave function on compact
-  subintervals of the open edge, which does not cover edges whose endpoint stays at `c₁` while `ω₁`
-  tends to it from inside. The proof of `ConvexAnalysis.BranchAndBound.isNormal_falkSoland` avoids
-  both: some coordinate is cut infinitely often, the lengths of its edges decrease, so their
+  is a linear program.
+* Normality. `ConvexAnalysis.BranchAndBound.IsNormal` is one-sided: the gap `F (ω) - β` is
+  frequently below every `ε > 0`. [HT, Definition VII.7][HT] asks `lim inf |F (ω) - β| = 0`, and
+  rule (i) takes the coordinate of the largest absolute gap. For concave summands the gaps are
+  nonnegative and the forms agree. The one-sided normality of the ω-subdivision needs only
+  continuity of the summands, and that of rule (ii) only (40); the absolute form can fail without
+  concavity: for `f₀ = 0`, `f₁ t = (t - 1/2)²` on `[0, 1]²` with `D = [0, 1] × {1/2}`, the rule with
+  the largest signed gap always cuts the first coordinate, and the gap stays `-1/4`. Concavity
+  enters the convergence theorems through the lower bounds and their monotonicity.
+* Runs and rules. The run evaluates `F` at points at least as good as `ω(M)` of the selected box,
+  and the incumbent is formed from these points. Algorithm VII.6 takes the best feasible point known
+  (its Step 5), and Algorithm VII.7 names all points `ω(M)` of the new boxes (its Step 2); this only
+  lowers the incumbent earlier, and
+  `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal_of_incumbent_le` admits it. Boxes
+  are pairs of corners; a cut at `w` is clamped to the edge, so the tree is defined for every rule.
+  A cut rule is a function of the box, not of the node: the hybrid processes of
+  [HT, Sections VII.1, VII.2][HT], which choose between ω-subdivision and bisection by the history
+  of the node, would need rules that depend on the node. The conditions on the rules concern only
+  boxes with a feasible point, the only boxes that are selected.
+* Proof of normality. The proof of [HT, Proposition VII.17 (i)][HT] on p. 370, where `c₁`, `d₁` (not
+  defined there) are the root edge of (SCP), passes to a subsequence along which the cut coordinate
+  is `1` and `ω₁ʰ` converges, and uses that the previous cut point `ω₁ʰ⁻¹` is an endpoint of the
+  current edge `[r₁ʰ, s₁ʰ]`. That holds only for consecutive cuts of the edge, but the step is
+  easily repaired: by nestedness `ω₁ʰ⁻¹` lies outside the open edge, so `ω₁ʰ` is within
+  `|ω₁ʰ - ω₁ʰ⁻¹| → 0` of an endpoint. The case `ω̄₁ = c₁` uses the same step (`s₁ʰ = ω₁ʰ⁻¹`). A
+  second, minor point: Lipschitz continuity on compact subintervals of `(c₁, d₁)` does not cover
+  edges with `r₁ʰ = c₁` while `ω̄₁ ∈ (c₁, d₁)`; there the limit edge is nondegenerate and the slopes
+  stay bounded anyway. The proof of `ConvexAnalysis.BranchAndBound.isNormal_falkSoland` needs no
+  subsequence: some coordinate is cut infinitely often, the lengths of its edges decrease, so their
   decrements tend to `0`, and at a cut of that edge the cut point lies within the decrement of an
   endpoint of the edge, where the gap of the secant is small by uniform continuity
-  (`ConvexAnalysis.sub_secant_le_add`). The normality obtained is the form with `lim inf` of
-  [HT, Definition VII.7][HT].
+  (`ConvexAnalysis.sub_secant_le_add`).
 * Book check ([HT, Section VII.4][HT], pp. 367–380 of the third edition). On p. 371, the names of
   the rules are swapped: rule (i) is called a bisection and rule (ii) the ω-subdivision. P. 374
   correctly calls rule (i) the method of Falk and Soland, and Example VII.2 runs rule (ii) as
@@ -131,9 +155,9 @@ every run consistent in the sense of Horst and Tuy, and the convergence theorems
   at `(7, 3)`, the gaps and the index forced by rule (i) are checked in `verify/NonVacuity.lean`.
 * Left out. The reduction of a concave quadratic to separable form by `C`-conjugate directions
   ([HT, Section VII.4.3][HT]; the statements here are in the separated coordinates), the finite
-  "complete" algorithm of Falk and Soland ([HT, Section VI.4.6][HT]), and the pieces of uncertain
-  feasibility. Deletion follows `ConvexAnalysis.BranchAndBound.IsRun` (strict inequality) rather
-  than `β(M) ≥ f(xᵏ) - ε` of Step 2 of Algorithm VII.6.
+  "complete" algorithm of Falk and Soland ([HT, Section VI.4.6][HT], "Separable Problems"), and the
+  pieces of uncertain feasibility. Deletion follows `ConvexAnalysis.BranchAndBound.IsRun` (strict
+  inequality) rather than `β(M) ≥ f(xᵏ) - ε` of Step 2 of Algorithm VII.6.
 * Mathlib. Mathlib has `slope` and the monotonicity of slopes of convex and concave functions
   (`ConvexOn.secant_mono`, `ConcaveOn.slope_anti_adjacent`), but no secant lower bound in the form
   used here, and nothing on branch and bound or concave minimization. Mathlib pull requests of any
@@ -182,18 +206,16 @@ variable {g : ℝ → ℝ} {r s t : ℝ}
 theorem secant_left (g : ℝ → ℝ) (r s : ℝ) : secant g r s r = g r := by
   simp [secant]
 
-/-- The secant interpolates `g` at the right endpoint. -/
-@[simp]
-theorem secant_right (g : ℝ → ℝ) (r s : ℝ) : secant g r s s = g s := by
-  have h := sub_smul_slope g r s
-  rw [smul_eq_mul, vsub_eq_sub] at h
-  rw [secant, mul_comm, h, add_sub_cancel]
-
-/-- The secant is affine: `secant g r s t = g r + m (t - r)` with `m (s - r) = g s - g r`. -/
-theorem slope_mul_sub (g : ℝ → ℝ) (r s : ℝ) : slope g r s * (s - r) = g s - g r := by
+/-- `slope g r s * (s - r) = g s - g r`, also for `r = s`. -/
+private theorem slope_mul_sub (g : ℝ → ℝ) (r s : ℝ) : slope g r s * (s - r) = g s - g r := by
   have h := sub_smul_slope g r s
   rw [smul_eq_mul, vsub_eq_sub] at h
   rw [mul_comm, h]
+
+/-- The secant interpolates `g` at the right endpoint. -/
+@[simp]
+theorem secant_right (g : ℝ → ℝ) (r s : ℝ) : secant g r s s = g s := by
+  rw [secant, slope_mul_sub, add_sub_cancel]
 
 /-- The gap of the secant as a weighted sum of the differences to the endpoints:
 `(s - r) (g t - secant g r s t) = (s - t) (g t - g r) + (t - r) (g t - g s)`. -/
@@ -485,8 +507,11 @@ section Bisection
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
 
-/-- The rule of **longest-edge bisection**: cut a longest edge at its midpoint. It is the rule (ii)
-of [HT, Proposition VII.17][HT] with `σ_j = s_j - r_j`, the length of the edge `j`. -/
+/-- The rule of **longest-edge bisection**: cut a longest edge at its midpoint. It cuts like
+rule (ii) of [HT, Proposition VII.17][HT] with the estimates `σ_j = s_j - r_j`, but these need
+not bound the gaps of the summands as [HT, (40)][HT] asks; the convergence of branch and bound on
+this tree comes from exhaustiveness
+(`ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_bisection`). -/
 noncomputable def bisectionRule (B : (ι → ℝ) × (ι → ℝ)) : ι × ℝ :=
   (longestEdge (B.2 - B.1),
     (B.1 (longestEdge (B.2 - B.1)) + B.2 (longestEdge (B.2 - B.1))) / 2)
@@ -609,19 +634,31 @@ theorem falkSolandBound_eq_of_isMinOn {z : ι → ℝ} (hz : z ∈ Icc B.1 B.2 �
     falkSolandBound D f B = falkSolandRelax f B z :=
   IsLeast.csInf_eq ⟨mem_image_of_mem _ hz, by rintro _ ⟨y, hy, rfl⟩; exact hmin hy⟩
 
-/-- **The Falk–Soland relaxation is the convex envelope** of the separable concave function on a
-nondegenerate box ([HT, (37)][HT], from Falk's theorem [HT, Theorem IV.8][HT],
-`ConvexAnalysis.convexEnvelope_pi_Icc_sum`). On degenerate edges it is still a minorant, but the
-envelope on the degenerate box is the function itself there. -/
-theorem falkSolandRelax_eq_convexEnvelope (hB : ∀ j, B.1 j < B.2 j)
+/-- **The Falk–Soland relaxation is the convex envelope** of the separable concave function on the
+box ([HT, (37)][HT], from Falk's theorem [HT, Theorem IV.8][HT] in the form
+`ConvexAnalysis.convexEnvelope_pi_sum`). Degenerate edges are allowed: there the secant is the
+constant `f j (B.1 j)`, the value of the envelope on a point. -/
+theorem falkSolandRelax_eq_convexEnvelope (hB : B.1 ≤ B.2)
     (hf : ∀ j, ConcaveOn ℝ (Icc (B.1 j) (B.2 j)) (f j)) (hy : y ∈ Icc B.1 B.2) :
     falkSolandRelax f B y = convexEnvelope (Icc B.1 B.2) (fun y ↦ ∑ j, f j (y j)) y := by
-  rw [convexEnvelope_pi_Icc_sum hB hf hy, falkSolandRelax]
+  have hb : ∀ j, BddBelow (f j '' Icc (B.1 j) (B.2 j)) := fun j ↦
+    ⟨min (f j (B.1 j)) (f j (B.2 j)), by
+      rintro _ ⟨t, ht, rfl⟩
+      exact (hf j).min_le_of_mem_Icc (left_mem_Icc.2 (hB j)) (right_mem_Icc.2 (hB j)) ht⟩
+  rw [← pi_univ_Icc] at hy ⊢
+  rw [convexEnvelope_pi_sum (fun j ↦ convex_Icc _ _) hb hy, falkSolandRelax]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h := sub_pos.2 (hB j)
-  rw [secant, slope_def_field]
-  field_simp
-  ring
+  have hyj := hy j (mem_univ j)
+  rcases (hB j).lt_or_eq with hlt | heq
+  · rw [convexEnvelope_Icc hlt (hf j) hyj, secant, slope_def_field]
+    have h := sub_pos.2 hlt
+    field_simp
+    ring
+  · have hy1 : y j = B.1 j := le_antisymm (hyj.2.trans heq.ge) hyj.1
+    rw [hy1, secant_left, convexEnvelope_eq_of_isMinOn (convex_Icc _ _) (left_mem_Icc.2 (hB j))
+      fun t ht ↦ by
+        show f j (B.1 j) ≤ f j t
+        rw [le_antisymm (ht.2.trans heq.ge) ht.1]]
 
 /-- **The Falk–Soland relaxation is a box relaxation**
 (`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`) of the separable concave function on
@@ -697,14 +734,18 @@ structure IsFalkSolandPoint (D : Set (ι → ℝ)) (f : ι → ℝ → ℝ)
 
 /-- `IsFalkSolandRule D f pt rule`: the points `pt` and the cut rule `rule` are the
 **ω-subdivision** of Falk and Soland, rule (i) of [HT, Proposition VII.17][HT]: `pt B` is a
-feasible minimizer of the relaxation (`ConvexAnalysis.BranchAndBound.IsFalkSolandPoint`), and the
-box is cut at `pt B` along a coordinate whose summand has the largest gap there. -/
+feasible minimizer of the relaxation (`ConvexAnalysis.BranchAndBound.IsFalkSolandPoint`), and a
+box with a feasible point is cut at `pt B` along a coordinate whose summand has the largest gap
+there; boxes without a feasible point are never selected, so the rule is free there. HT take the
+largest absolute gap `|f j (ω j) - secant|`; for concave summands the gaps are nonnegative and the
+two agree. HT also require the cut point to lie in the open edge; here a cut at an endpoint is
+allowed (one part is then the whole box, the other a face). -/
 structure IsFalkSolandRule (D : Set (ι → ℝ)) (f : ι → ℝ → ℝ) (pt : (ι → ℝ) × (ι → ℝ) → ι → ℝ)
     (rule : (ι → ℝ) × (ι → ℝ) → ι × ℝ) : Prop extends IsFalkSolandPoint D f pt where
-  /-- The box is cut at the point `pt B`. -/
-  snd_eq : ∀ B : (ι → ℝ) × (ι → ℝ), (rule B).2 = pt B (rule B).1
-  /-- The cut coordinate has the largest gap at `pt B`. -/
-  gap_le : ∀ (B : (ι → ℝ) × (ι → ℝ)) (i : ι),
+  /-- A box with a feasible point is cut at the point `pt B`. -/
+  snd_eq : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ∩ D).Nonempty → (rule B).2 = pt B (rule B).1
+  /-- On a box with a feasible point, the cut coordinate has the largest gap at `pt B`. -/
+  gap_le : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ∩ D).Nonempty → ∀ i : ι,
     falkSolandGap f B i (pt B i) ≤ falkSolandGap f B (rule B).1 (pt B (rule B).1)
 
 open scoped Classical in
@@ -752,8 +793,8 @@ noncomputable def falkSolandRule (D : Set (ι → ℝ)) (f : ι → ℝ → ℝ)
 theorem isFalkSolandRule_falkSolandRule (hD : IsClosed D) :
     IsFalkSolandRule D f (falkSolandPoint D f) (falkSolandRule D f) where
   toIsFalkSolandPoint := isFalkSolandPoint_falkSolandPoint hD
-  snd_eq _ := rfl
-  gap_le B i := (Finset.univ.exists_max_image (fun i ↦ falkSolandGap f B i
+  snd_eq _ _ := rfl
+  gap_le B _ i := (Finset.univ.exists_max_image (fun i ↦ falkSolandGap f B i
     (falkSolandPoint D f B i)) Finset.univ_nonempty).choose_spec.2 i (Finset.mem_univ i)
 
 end OmegaSubdivision
@@ -790,9 +831,30 @@ theorem falkSolandBound_le_cons (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc
     (le_cutTree_fst_and_cutTree_snd_le hab p).1 (le_cutTree_fst_and_cutTree_snd_le hab p).2)
     (fst_le_cut_fst (cutTree_fst_le_snd hab p) c) (cut_snd_le_snd (cutTree_fst_le_snd hab p) c) hne
 
+/-- Along a nested sequence of boxes of a cut tree, some coordinate is cut infinitely often, and
+the decrements of the lengths of its edges tend to `0`. -/
+private theorem exists_frequently_cut (hab : a ≤ b) {p : ℕ → List Bool}
+    (hp : ∀ n, ∃ c, p (n + 1) = c :: p n) :
+    ∃ j, (∃ᶠ n in atTop, (rule (cutTree rule a b (p n))).1 = j) ∧
+      Tendsto (fun n ↦ ((cutTree rule a b (p n)).2 j - (cutTree rule a b (p n)).1 j) -
+        ((cutTree rule a b (p (n + 1))).2 j - (cutTree rule a b (p (n + 1))).1 j)) atTop
+        (𝓝 0) := by
+  obtain ⟨j, hj⟩ : ∃ j, ∃ᶠ n in atTop, (rule (cutTree rule a b (p n))).1 = j := by
+    by_contra! h
+    obtain ⟨n, hn⟩ := (eventually_all.2 h).exists
+    exact hn _ rfl
+  refine ⟨j, hj, ?_⟩
+  have hℓ0 : ∀ n, 0 ≤ (cutTree rule a b (p n)).2 j - (cutTree rule a b (p n)).1 j :=
+    fun n ↦ sub_nonneg.2 (cutTree_fst_le_snd hab _ j)
+  have hlim := tendsto_atTop_ciInf (antitone_cutTree_snd_sub_fst (rule := rule) hab hp j)
+    ⟨0, forall_mem_range.2 hℓ0⟩
+  simpa using hlim.sub (hlim.comp (tendsto_add_atTop_nat 1))
+
 /-- **The ω-subdivision is normal** ([HT, Proposition VII.17 (i)][HT]): for summands continuous on
 the edges of `Icc a b`, the Falk–Soland bounds on the tree of boxes cut by the ω-subdivision are
-normal (`ConvexAnalysis.BranchAndBound.IsNormal`) for the minimizers `pt`. No concavity is needed.
+normal (`ConvexAnalysis.BranchAndBound.IsNormal`) for the minimizers `pt`. No concavity is needed
+for this one-sided normality; for concave summands the gaps are nonnegative, and it is the
+normality of [HT, Definition VII.7][HT] with absolute values.
 
 Along a nested sequence of feasible boxes, some coordinate `j` is cut infinitely often. The gap
 `F (ω) - β` is the sum of the gaps of the summands, at most `card ι` times the gap of the cut
@@ -800,17 +862,15 @@ coordinate. The lengths of the edge `j` decrease, so their decrements tend to `0
 the edge `j` the cut point `ω_j` is an endpoint of the next edge: it lies within the decrement of
 an endpoint of the current edge. By uniform continuity of `f j`, the gap of a secant at a point
 near an endpoint is small (`ConvexAnalysis.sub_secant_le_add`), whether the edges shrink to a point
-or not. This replaces the proof of [HT, p. 370][HT], which passes to a subsequence on which
-`ω_1ʰ` converges and then uses the cut point `ω_1ʰ⁻¹` of the previous cut, an endpoint of the
-current edge only for consecutive cuts, and which uses Lipschitz continuity on compact
-subintervals of the open edge, which does not cover edges that keep an endpoint of the root
-edge. -/
+or not. The proof of [HT, p. 370][HT] passes to a subsequence instead; the module docstring
+comments on it. -/
 theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
     (hr : IsFalkSolandRule D f pt rule) :
     IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p) := by
   intro p hp hne ε hε
   have : Nonempty ι := ⟨(rule (a, b)).1⟩
+  obtain ⟨j, hj, hdiff⟩ := exists_frequently_cut (rule := rule) hab hp
   set T : ℕ → (ι → ℝ) × (ι → ℝ) := fun n ↦ cutTree rule a b (p n) with hTdef
   have hT : ∀ n, (T n).1 ≤ (T n).2 := fun n ↦ cutTree_fst_le_snd hab _
   have hTab : ∀ n, a ≤ (T n).1 ∧ (T n).2 ≤ b := fun n ↦ le_cutTree_fst_and_cutTree_snd_le hab _
@@ -823,24 +883,14 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
   have hgap : ∀ n, (∑ i, f i (pt (T n) i)) - falkSolandBound D f (T n) =
       ∑ i, falkSolandGap f (T n) i (pt (T n) i) := fun n ↦ by
     rw [falkSolandBound_eq_of_isMinOn (hω n) (hr.isMinOn _ (hne n)), sum_falkSolandGap]
-  -- some coordinate is cut infinitely often
-  obtain ⟨j, hj⟩ : ∃ j, ∃ᶠ n in atTop, (rule (T n)).1 = j := by
-    by_contra! h
-    obtain ⟨n, hn⟩ := (eventually_all.2 h).exists
-    exact hn _ rfl
-  -- the lengths of the edge `j` decrease, and their decrements tend to `0`
+  -- the decrements of the lengths of the edge `j` cut infinitely often tend to `0`
   set ℓ : ℕ → ℝ := fun n ↦ (T n).2 j - (T n).1 j with hℓdef
-  have hℓ0 : ∀ n, 0 ≤ ℓ n := fun n ↦ sub_nonneg.2 (hT n j)
-  have hℓanti : Antitone ℓ := antitone_cutTree_snd_sub_fst hab hp j
-  have hdiff : Tendsto (fun n ↦ ℓ n - ℓ (n + 1)) atTop (𝓝 0) := by
-    have hlim := tendsto_atTop_ciInf hℓanti ⟨0, forall_mem_range.2 hℓ0⟩
-    simpa using hlim.sub (hlim.comp (tendsto_add_atTop_nat 1))
   -- at a cut of the edge `j`, the cut point is within the decrement of an endpoint
   have hend : ∀ n, (rule (T n)).1 = j →
       min (pt (T n) j - (T n).1 j) ((T n).2 j - pt (T n) j) ≤ ℓ n - ℓ (n + 1) := by
     intro n hn
     obtain ⟨c, hc⟩ := hsucc n
-    have hwj : (rule (T n)).2 = pt (T n) j := by rw [hr.snd_eq, hn]
+    have hwj : (rule (T n)).2 = pt (T n) j := by rw [hr.snd_eq _ (hne n), hn]
     have hmem : pt (T n) j ∈ Icc ((T n).1 j) ((T n).2 j) := ⟨(hω n).1.1 j, (hω n).1.2 j⟩
     have hcl := max_min_eq (B := T n) hmem
     simp only [hℓdef, hc]
@@ -900,7 +950,7 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
       Fintype.card ι * falkSolandGap f (T n) j (pt (T n) j) := by
     calc ∑ i, falkSolandGap f (T n) i (pt (T n) i)
         ≤ ∑ _i : ι, falkSolandGap f (T n) j (pt (T n) j) := Finset.sum_le_sum fun i _ ↦ by
-          have := hr.gap_le (T n) i
+          have := hr.gap_le (T n) (hne n) i
           rwa [hn] at this
       _ = _ := by simp
   have hε' : (Fintype.card ι : ℝ) * (2 * η) = ε := by
@@ -910,13 +960,13 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
   rw [hgap n]
   nlinarith
 
-/-- The run of the **normal rectangular algorithm with ω-subdivision** (Algorithm VII.6 of
-[HT, Section VII.4.1][HT] with rule (i) of [HT, Proposition VII.17][HT], the method of Falk and
-Soland): the best-first run that deletes by bound and by infeasibility on the tree of boxes cut by
-the ω-subdivision, evaluating `f` at the minimizers `pt`, is a branch and bound run, for a
-nonempty `D` in the box and concave summands. -/
+/-- The run of the **normal rectangular algorithm** (Algorithm VII.6 of [HT, Section VII.4.1][HT];
+with rule (i) of [HT, Proposition VII.17][HT], the method of Falk and Soland): the best-first run
+that deletes by bound and by infeasibility on the tree of boxes cut by any rule, evaluating `f` at
+the minimizers `pt` of the relaxation, is a branch and bound run, for a nonempty `D` in the box
+and concave summands. -/
 theorem isRun_falkSoland (hab : a ≤ b) (hD : D ⊆ Icc a b) (hne : D.Nonempty)
-    (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j)) (hr : IsFalkSolandRule D f pt rule) :
+    (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j)) (hpt : IsFalkSolandPoint D f pt) :
     IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p))
       (bestFirstPrunedPartition D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
@@ -927,13 +977,116 @@ theorem isRun_falkSoland (hab : a ≤ b) (hD : D ⊆ Icc a b) (hne : D.Nonempty)
         (cutSet rule a b) (fun p ↦ falkSolandBound D f (cutTree rule a b p))
         (fun p ↦ pt (cutTree rule a b p)) k)) :=
   isRun_bestFirstPruned ((isSubdivision_cutSet hab).mono hD) (isLowerBound_falkSolandBound hab hfc)
-    hne fun _ hp ↦ hr.mem _ hp
+    hne fun _ hp ↦ hpt.mem _ hp
 
 variable {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → ι → ℝ}
 
+/-! #### Runs on a normal tree of cut boxes -/
+
+/-- Every run with the Falk–Soland bounds on a tree of cut boxes that is normal for the minimizers
+`pt`, and that evaluates `f` at points at least as good as `pt`, is **consistent** in the sense of
+Horst and Tuy, by `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`. -/
+theorem isConsistentRun_falkSolandBound
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p)) :
+    IsConsistentRun (fun y ↦ ∑ j, f j (y j)) (fun p ↦ falkSolandBound D f (cutTree rule a b p))
+      sel x :=
+  h.isConsistentRun_of_isNormal ((isSubdivision_cutSet hab).mono hD)
+    (isLowerBound_falkSolandBound hab hfc) (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne)
+    hn hx
+
+/-- **Convergence on a normal tree of cut boxes** (the proof of [HT, Theorem VII.11][HT]): for the
+separable function `F y = ∑ j, f j (y j)` with summands concave and continuous on the edges of
+`Icc a b`, a closed feasible set `D` in the box, a tree of cut boxes that is normal for the
+minimizers `pt`, and every run that evaluates `F` at points at least as good as `pt`, `F` has a
+minimizer `z` on `D`, and the bounds of the selected boxes and the incumbent values tend to `F z`;
+the bounds increase (`ConvexAnalysis.BranchAndBound.IsRun.monotone_bound` with
+`ConvexAnalysis.BranchAndBound.falkSolandBound_le_cons`) and the incumbent values decrease
+(`ConvexAnalysis.BranchAndBound.antitone_incumbent`). -/
+theorem exists_isMinOn_and_tendsto_falkSolandBound
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
+    (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p)) :
+    ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
+      Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
+        (𝓝 (∑ j, f j (z j))) ∧
+      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+  h.exists_isMinOn_and_tendsto_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
+    (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSolandBound h hx hab hD hfc hn)
+    (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne)
+    (isCompact_Icc.of_isClosed_subset hDc hD)
+    ((continuousOn_sum_apply hf).mono hD).lowerSemicontinuousOn
+
+/-- **Cluster points of the incumbent points are global minimizers** on a normal tree of cut boxes:
+every cluster point of feasible points `y k` with `F (y k) ≤ incumbent F x k`, for example the
+incumbent points `xᵏ` of [HT], minimizes `F` on the closed set `D`, and such cluster points
+exist. -/
+theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
+    (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
+    {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
+    (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
+    (∃ z, MapClusterPt z atTop y) ∧
+      ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z := by
+  refine ⟨?_, fun z hz ↦ h.isMinOn_of_mapClusterPt_of_isConsistentRun
+    ((isSubdivision_cutSet hab).mono hD) (isLowerBound_falkSolandBound hab hfc)
+    (isConsistentRun_falkSolandBound h hx hab hD hfc hn) hDc
+    ((continuousOn_sum_apply hf).mono hD).lowerSemicontinuousOn hyD hy hz⟩
+  obtain ⟨z, -, hz⟩ := (isCompact_Icc.of_isClosed_subset hDc hD).exists_mapClusterPt
+    (u := y) (f := atTop) (tendsto_principal.2 (Eventually.of_forall hyD))
+  exact ⟨z, hz⟩
+
+/-- **Finite termination** on a normal tree of cut boxes: for every `ε > 0`, the stopping test
+`incumbent - bound ≤ ε` holds from some step on, and at such a step one of the evaluated points is
+`ε`-optimal (`ConvexAnalysis.BranchAndBound.IsRun.incumbent_le_add_of_sub_le`). -/
+theorem eventually_incumbent_sub_bound_le_falkSolandBound
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in atTop, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+      falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε :=
+  h.eventually_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
+    (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSolandBound h hx hab hD hfc hn)
+    (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne) hε
+
+/-- **Finite termination with an `ε`-optimal point** on a normal tree of cut boxes: for every
+`ε > 0`, the stopping test holds at some step `k`, and one of the points `x i`, `i ≤ k`, is
+`ε`-optimal. -/
+theorem exists_incumbent_sub_bound_le_falkSolandBound
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+        falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
+      ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
+  h.exists_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
+    (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSolandBound h hx hab hD hfc hn) hε
+
+/-! #### The ω-subdivision -/
+
 /-- Every run with the ω-subdivision that evaluates `f` at points at least as good as the
-minimizers `pt` is **consistent** in the sense of Horst and Tuy, by
-`ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`. -/
+minimizers `pt` is **consistent** in the sense of Horst and Tuy. -/
 theorem isConsistentRun_falkSoland
     (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
@@ -942,17 +1095,17 @@ theorem isConsistentRun_falkSoland
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsFalkSolandRule D f pt rule) :
     IsConsistentRun (fun y ↦ ∑ j, f j (y j)) (fun p ↦ falkSolandBound D f (cutTree rule a b p))
       sel x :=
-  h.isConsistentRun_of_isNormal ((isSubdivision_cutSet hab).mono hD)
-    (isLowerBound_falkSolandBound hab hfc) (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne)
-    (isNormal_falkSoland hab hf hr) hx
+  isConsistentRun_falkSolandBound h hx hab hD hfc (isNormal_falkSoland hab hf hr)
 
 /-- **Convergence of the normal rectangular algorithm with ω-subdivision** ([HT, Theorem VII.11][HT]
 and [HT, Corollary VII.9][HT] for rule (i), the method of Falk and Soland): for the separable
 function `F y = ∑ j, f j (y j)` with summands concave and continuous on the edges of `Icc a b`
 (HT's (SCP)), a closed feasible set `D` in the box, and every run with the ω-subdivision that
 evaluates `F` at points at least as good as the minimizers `pt`, `F` has a minimizer `z` on `D`,
-and the bounds of the selected boxes increase to `F z` and the incumbent values decrease to `F z`.
-[HT] assumes a polytope `D` and basic optimal solutions of the linear programs. -/
+and the bounds of the selected boxes increase to `F z` and the incumbent values decrease to `F z`
+(the monotonicity: `ConvexAnalysis.BranchAndBound.IsRun.monotone_bound`,
+`ConvexAnalysis.BranchAndBound.antitone_incumbent`). [HT] assumes a polytope `D` and basic optimal
+solutions of the linear programs. -/
 theorem exists_isMinOn_and_tendsto_falkSoland
     (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
@@ -962,16 +1115,8 @@ theorem exists_isMinOn_and_tendsto_falkSoland
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) := by
-  have hc := isConsistentRun_falkSoland h hx hab hD hfc hf hr
-  have hS := (isSubdivision_cutSet (rule := rule) hab).mono hD
-  have hβ := isLowerBound_falkSolandBound (D := D) (rule := rule) hab hfc
-  obtain ⟨z, hz, hmin⟩ := (isCompact_Icc.of_isClosed_subset hDc hD).exists_isMinOn
-    ⟨x 0, (h.point_mem 0).2⟩ ((continuousOn_sum_apply hf).mono hD)
-  have hm := hmin.isGLB hz
-  exact ⟨z, hz, hmin, h.tendsto_bound_of_isConsistentRun hS hβ hc
-    (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne) hm,
-    h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm⟩
+      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+  exists_isMinOn_and_tendsto_falkSolandBound h hx hab hD hDc hfc hf (isNormal_falkSoland hab hf hr)
 
 /-- **Cluster points of the incumbent points are global minimizers** for the normal rectangular
 algorithm with ω-subdivision ([HT, Theorem VII.11][HT]): every cluster point of feasible points
@@ -986,14 +1131,9 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland
     {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
     (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
     (∃ z, MapClusterPt z atTop y) ∧
-      ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z := by
-  refine ⟨?_, fun z hz ↦ h.isMinOn_of_mapClusterPt_of_isConsistentRun
-    ((isSubdivision_cutSet hab).mono hD) (isLowerBound_falkSolandBound hab hfc)
-    (isConsistentRun_falkSoland h hx hab hD hfc hf hr) hDc
-    ((continuousOn_sum_apply hf).mono hD).lowerSemicontinuousOn hyD hy hz⟩
-  obtain ⟨z, -, hz⟩ := (isCompact_Icc.of_isClosed_subset hDc hD).exists_mapClusterPt
-    (u := y) (f := atTop) (tendsto_principal.2 (Eventually.of_forall hyD))
-  exact ⟨z, hz⟩
+      ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z :=
+  isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound h hx hab hD hDc hfc hf
+    (isNormal_falkSoland hab hf hr) hyD hy
 
 /-- **Finite termination of the normal rectangular algorithm with ω-subdivision** (the first part
 of [HT, Theorem VII.11][HT]: the algorithm can be infinite only if `ε = 0`): for every `ε > 0`, the
@@ -1009,9 +1149,8 @@ theorem eventually_incumbent_sub_bound_le_falkSoland
     (hε : 0 < ε) :
     ∀ᶠ k in atTop, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
       falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε :=
-  h.eventually_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
-    (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSoland h hx hab hD hfc hf hr)
-    (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne) hε
+  eventually_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc
+    (isNormal_falkSoland hab hf hr) hε
 
 /-- **Finite termination with an `ε`-optimal point** for the normal rectangular algorithm with
 ω-subdivision ([HT, Theorem VII.11][HT]): for every `ε > 0`, the stopping test holds at some step
@@ -1026,8 +1165,7 @@ theorem exists_incumbent_sub_bound_le_falkSoland
     ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
         falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
       ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
-  h.exists_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
-    (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSoland h hx hab hD hfc hf hr) hε
+  exists_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc (isNormal_falkSoland hab hf hr) hε
 
 end Algorithm
 
@@ -1104,6 +1242,17 @@ theorem falkSolandRelax_quadratic_eq_alphaBB (hy : y ∈ Icc B.1 B.2) :
   rw [falkSolandRelax, alphaBB, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ secant_quadratic ⟨hy.1 j, hy.2 j⟩
 
+/-- **The αBB underestimator of a separable concave quadratic is its convex envelope** on the box
+([HT, Proposition VII.18 (1)][HT]), for `c ≥ 0`: it is the Falk–Soland relaxation
+(`ConvexAnalysis.BranchAndBound.falkSolandRelax_quadratic_eq_alphaBB`), which is the envelope
+(`ConvexAnalysis.BranchAndBound.falkSolandRelax_eq_convexEnvelope`). -/
+theorem alphaBB_quadratic_eq_convexEnvelope (hc : 0 ≤ c) (hB : B.1 ≤ B.2) (hy : y ∈ Icc B.1 B.2) :
+    alphaBB (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) (fun j ↦ c j / 2) B.1 B.2 y =
+      convexEnvelope (Icc B.1 B.2) (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) y := by
+  rw [← falkSolandRelax_quadratic_eq_alphaBB hy]
+  exact falkSolandRelax_eq_convexEnvelope hB
+    (fun j ↦ (concaveOn_quadratic (hc j)).subset (subset_univ _) (convex_Icc _ _)) hy
+
 /-- The gap of the Falk–Soland relaxation of a separable concave quadratic
 ([HT, Proposition VII.18][HT], (48)): `∑ j, c j / 2 · (y j - r j) (s j - y j)` on the box. -/
 theorem sub_falkSolandRelax_quadratic (hy : y ∈ Icc B.1 B.2) :
@@ -1161,18 +1310,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℝ → ℝ} {D 
 omit [DecidableEq ι] in
 /-- `IsMidpointRule D f pt σ rule`: the cut rule `rule` is rule (ii) of
 [HT, Proposition VII.17][HT]: with estimates `σ B i` of the gaps of the summands at the minimizers
-`pt B` (the first half of HT's (40)), the box is cut at the midpoint of an edge with the largest
-estimate. The second half of (40), `σ → 0` as the edge shrinks, is a hypothesis of the theorems. -/
+`pt B` (the first half of HT's (40)), a box with a feasible point is cut at the midpoint of an edge
+with the largest estimate. The second half of (40), `σ → 0` as the edge shrinks, is a hypothesis
+of the theorems. All conditions concern boxes with a feasible point only, so `σ B i` may be the
+gap itself. -/
 structure IsMidpointRule (D : Set (ι → ℝ)) (f : ι → ℝ → ℝ) (pt : (ι → ℝ) × (ι → ℝ) → ι → ℝ)
     (σ : (ι → ℝ) × (ι → ℝ) → ι → ℝ) (rule : (ι → ℝ) × (ι → ℝ) → ι × ℝ) : Prop
     extends IsFalkSolandPoint D f pt where
   /-- On a box with a feasible point, `σ B i` bounds the gap of the summand `i` at `pt B`. -/
   gap_le : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ∩ D).Nonempty → ∀ i,
     falkSolandGap f B i (pt B i) ≤ σ B i
-  /-- The cut coordinate has the largest estimate. -/
-  le_fst : ∀ (B : (ι → ℝ) × (ι → ℝ)) (i : ι), σ B i ≤ σ B (rule B).1
-  /-- The box is cut at the midpoint of the edge. -/
-  snd_eq : ∀ B : (ι → ℝ) × (ι → ℝ), (rule B).2 = (B.1 (rule B).1 + B.2 (rule B).1) / 2
+  /-- On a box with a feasible point, the cut coordinate has the largest estimate. -/
+  le_fst : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ∩ D).Nonempty → ∀ i : ι, σ B i ≤ σ B (rule B).1
+  /-- A box with a feasible point is cut at the midpoint of the edge. -/
+  snd_eq : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ∩ D).Nonempty →
+    (rule B).2 = (B.1 (rule B).1 + B.2 (rule B).1) / 2
 
 omit [DecidableEq ι] in
 /-- The rule (ii) of [HT, Proposition VII.17][HT] for the estimates `σ`: cut an edge with the
@@ -1192,23 +1344,25 @@ theorem isMidpointRule_midpointRule [Nonempty ι] (hpt : IsFalkSolandPoint D f p
     IsMidpointRule D f pt σ (midpointRule σ) where
   toIsFalkSolandPoint := hpt
   gap_le := hσ
-  le_fst B i := (Finset.univ.exists_max_image (σ B) Finset.univ_nonempty).choose_spec.2 i
+  le_fst B _ i := (Finset.univ.exists_max_image (σ B) Finset.univ_nonempty).choose_spec.2 i
     (Finset.mem_univ i)
-  snd_eq _ := rfl
+  snd_eq _ _ := rfl
 
 /-- **Rule (ii) is normal** ([HT, Proposition VII.17 (ii)][HT]): if the estimates `σ B i` tend to
 `0` uniformly as the edge `i` of `B` shrinks (the second half of (40)), the Falk–Soland bounds on
 the tree of boxes cut by rule (ii) are normal for the minimizers `pt`. Some edge is halved
 infinitely often along a nested sequence, so it shrinks to a point, and at those steps its
-estimate, the largest one, bounds all gaps. -/
+estimate, the largest one, bounds all gaps. Neither continuity nor concavity of the summands is
+needed. -/
 theorem isNormal_falkSoland_of_isMidpointRule (hab : a ≤ b)
     (hr : IsMidpointRule D f pt σ rule)
     (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
-      B.2 i - B.1 i < δ → σ B i < ε) :
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε) :
     IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p) := by
   intro p hp hne ε hε
   have : Nonempty ι := ⟨(rule (a, b)).1⟩
+  obtain ⟨j, hj, hdiff⟩ := exists_frequently_cut (rule := rule) hab hp
   set T : ℕ → (ι → ℝ) × (ι → ℝ) := fun n ↦ cutTree rule a b (p n) with hTdef
   have hT : ∀ n, (T n).1 ≤ (T n).2 := fun n ↦ cutTree_fst_le_snd hab _
   have hTab : ∀ n, a ≤ (T n).1 ∧ (T n).2 ≤ b := fun n ↦ le_cutTree_fst_and_cutTree_snd_le hab _
@@ -1220,21 +1374,14 @@ theorem isNormal_falkSoland_of_isMidpointRule (hab : a ≤ b)
   have hgap : ∀ n, (∑ i, f i (pt (T n) i)) - falkSolandBound D f (T n) =
       ∑ i, falkSolandGap f (T n) i (pt (T n) i) := fun n ↦ by
     rw [falkSolandBound_eq_of_isMinOn (hω n) (hr.isMinOn _ (hne n)), sum_falkSolandGap]
-  obtain ⟨j, hj⟩ : ∃ j, ∃ᶠ n in atTop, (rule (T n)).1 = j := by
-    by_contra! h
-    obtain ⟨n, hn⟩ := (eventually_all.2 h).exists
-    exact hn _ rfl
   set ℓ : ℕ → ℝ := fun n ↦ (T n).2 j - (T n).1 j with hℓdef
   have hℓ0 : ∀ n, 0 ≤ ℓ n := fun n ↦ sub_nonneg.2 (hT n j)
   have hℓanti : Antitone ℓ := antitone_cutTree_snd_sub_fst hab hp j
-  have hdiff : Tendsto (fun n ↦ ℓ n - ℓ (n + 1)) atTop (𝓝 0) := by
-    have hlim := tendsto_atTop_ciInf hℓanti ⟨0, forall_mem_range.2 hℓ0⟩
-    simpa using hlim.sub (hlim.comp (tendsto_add_atTop_nat 1))
   -- a cut of the edge `j` halves it
   have hhalf : ∀ n, (rule (T n)).1 = j → ℓ (n + 1) = ℓ n / 2 := by
     intro n hn
     obtain ⟨c, hc⟩ := hsucc n
-    have hwj : (rule (T n)).2 = ((T n).1 j + (T n).2 j) / 2 := by rw [hr.snd_eq, hn]
+    have hwj : (rule (T n)).2 = ((T n).1 j + (T n).2 j) / 2 := by rw [hr.snd_eq _ (hne n), hn]
     have hmem : ((T n).1 j + (T n).2 j) / 2 ∈ Icc ((T n).1 j) ((T n).2 j) :=
       ⟨by linarith [hT n j], by linarith [hT n j]⟩
     have hcl := max_min_eq (B := T n) hmem
@@ -1259,11 +1406,12 @@ theorem isNormal_falkSoland_of_isMidpointRule (hab : a ≤ b)
   have hcard : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   obtain ⟨δ, hδ, hσδ⟩ := hσ j (ε / Fintype.card ι) (div_pos hε hcard)
   refine (hj.and_eventually (hℓlim.eventually (gt_mem_nhds hδ))).mono fun n ⟨hn, hℓn⟩ ↦ ?_
-  have hσj : σ (T n) j < ε / Fintype.card ι := hσδ (T n) (hTab n).1 (hT n) (hTab n).2 hℓn
+  have hσj : σ (T n) j < ε / Fintype.card ι :=
+    hσδ (T n) (hTab n).1 (hT n) (hTab n).2 (hne n) hℓn
   have hsum : ∑ i, falkSolandGap f (T n) i (pt (T n) i) ≤ Fintype.card ι * σ (T n) j := by
     calc ∑ i, falkSolandGap f (T n) i (pt (T n) i) ≤ ∑ _i : ι, σ (T n) j :=
           Finset.sum_le_sum fun i _ ↦ (hr.gap_le (T n) (hne n) i).trans (by
-            have := hr.le_fst (T n) i
+            have := hr.le_fst (T n) (hne n) i
             rwa [hn] at this)
       _ = _ := by simp
   have hε' : (Fintype.card ι : ℝ) * (ε / Fintype.card ι) = ε := by field_simp
@@ -1272,6 +1420,21 @@ theorem isNormal_falkSoland_of_isMidpointRule (hab : a ≤ b)
   nlinarith
 
 variable {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → ι → ℝ}
+
+/-- Every run with rule (ii) that evaluates `f` at points at least as good as the minimizers `pt`
+is **consistent** in the sense of Horst and Tuy, for estimates `σ` that tend to `0` as the edge
+shrinks. -/
+theorem isConsistentRun_falkSoland_of_isMidpointRule
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hr : IsMidpointRule D f pt σ rule)
+    (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε) :
+    IsConsistentRun (fun y ↦ ∑ j, f j (y j)) (fun p ↦ falkSolandBound D f (cutTree rule a b p))
+      sel x :=
+  isConsistentRun_falkSolandBound h hx hab hD hfc (isNormal_falkSoland_of_isMidpointRule hab hr hσ)
 
 /-- **Convergence of the normal rectangular algorithm with rule (ii)** ([HT, Theorem VII.11][HT]
 and [HT, Corollary VII.9][HT] for rule (ii)): as
@@ -1284,50 +1447,81 @@ theorem exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule
     (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsMidpointRule D f pt σ rule)
     (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
-      B.2 i - B.1 i < δ → σ B i < ε) :
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε) :
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) := by
-  have hS := (isSubdivision_cutSet (rule := rule) hab).mono hD
-  have hβ := isLowerBound_falkSolandBound (D := D) (rule := rule) hab hfc
-  have hmono := fun p c hne ↦ falkSolandBound_le_cons (D := D) (rule := rule) hab hfc p c hne
-  have hc := h.isConsistentRun_of_isNormal hS hβ hmono
-    (isNormal_falkSoland_of_isMidpointRule hab hr hσ) hx
-  obtain ⟨z, hz, hmin⟩ := (isCompact_Icc.of_isClosed_subset hDc hD).exists_isMinOn
-    ⟨x 0, (h.point_mem 0).2⟩ ((continuousOn_sum_apply hf).mono hD)
-  have hm := hmin.isGLB hz
-  exact ⟨z, hz, hmin, h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm,
-    h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm⟩
+      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+  exists_isMinOn_and_tendsto_falkSolandBound h hx hab hD hDc hfc hf
+    (isNormal_falkSoland_of_isMidpointRule hab hr hσ)
+
+/-- **Cluster points of the incumbent points are global minimizers** for the normal rectangular
+algorithm with rule (ii) ([HT, Theorem VII.11][HT]). -/
+theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland_of_isMidpointRule
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsMidpointRule D f pt σ rule)
+    (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε)
+    {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
+    (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
+    (∃ z, MapClusterPt z atTop y) ∧
+      ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z :=
+  isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound h hx hab hD hDc hfc hf
+    (isNormal_falkSoland_of_isMidpointRule hab hr hσ) hyD hy
+
+/-- **Finite termination with an `ε`-optimal point** for the normal rectangular algorithm with
+rule (ii) ([HT, Theorem VII.11][HT]). -/
+theorem exists_incumbent_sub_bound_le_falkSoland_of_isMidpointRule
+    (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j (x k j) ≤ ∑ j, f j (pt (cutTree rule a b (sel k)) j)) (hab : a ≤ b)
+    (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hr : IsMidpointRule D f pt σ rule)
+    (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+        falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
+      ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
+  exists_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc
+    (isNormal_falkSoland_of_isMidpointRule hab hr hσ) hε
 
 variable {q c : ι → ℝ}
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The estimates of Kalantari and Rosen bound the gaps** ([HT, (49)][HT], from
+[HT, Proposition VII.18 (2)][HT]): for the summand `q j t - c j / 2 · t²`, `c j ≥ 0`, the gap at
+every point of the edge is at most `c j (s j - r j)² / 8`. -/
+theorem falkSolandGap_quadratic_le {B : (ι → ℝ) × (ι → ℝ)} {j : ι} (hc : 0 ≤ c j) {t : ℝ}
+    (ht : t ∈ Icc (B.1 j) (B.2 j)) :
+    falkSolandGap (fun j t ↦ q j * t - c j / 2 * t ^ 2) B j t ≤ c j * (B.2 j - B.1 j) ^ 2 / 8 := by
+  unfold falkSolandGap
+  rw [secant_quadratic ht]
+  nlinarith [mul_nonneg hc (sq_nonneg (2 * t - B.1 j - B.2 j))]
+
 omit [DecidableEq ι] in
-/-- **The estimates of Kalantari and Rosen** ([HT, (49)][HT]): for the separable concave quadratic
-with summands `q j t - c j / 2 · t²`, `c ≥ 0`, the estimates `σ B j = c j (s j - r j)² / 8` bound
-the gaps at every point of the box ([HT, Proposition VII.18 (2)][HT]), so rule (ii) with them,
-Algorithm VII.7 of [HT, Section VII.4.3][HT] in the coordinates `y`, is
+/-- **The rule of Kalantari and Rosen**: rule (ii) with the estimates `c j (s j - r j)² / 8` of
+[HT, (49)][HT], Algorithm VII.7 of [HT, Section VII.4.3][HT] in the coordinates `y`, is
 `ConvexAnalysis.BranchAndBound.midpointRule` of these estimates. -/
 theorem isMidpointRule_quadratic [Nonempty ι] (hc : 0 ≤ c)
     (hpt : IsFalkSolandPoint D (fun j t ↦ q j * t - c j / 2 * t ^ 2) pt) :
     IsMidpointRule D (fun j t ↦ q j * t - c j / 2 * t ^ 2) pt
       (fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8)
-      (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) := by
-  refine isMidpointRule_midpointRule hpt fun B hne i ↦ ?_
-  have ht := (hpt.mem B hne).1
-  have hti : pt B i ∈ Icc (B.1 i) (B.2 i) := ⟨ht.1 i, ht.2 i⟩
-  unfold falkSolandGap
-  rw [secant_quadratic hti]
-  nlinarith [mul_nonneg (hc i) (sq_nonneg (2 * pt B i - B.1 i - B.2 i))]
+      (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) :=
+  isMidpointRule_midpointRule hpt fun B hne i ↦ by
+    have ht := (hpt.mem B hne).1
+    exact falkSolandGap_quadratic_le (hc i) ⟨ht.1 i, ht.2 i⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The estimates of Kalantari and Rosen tend to `0` uniformly as the edge shrinks (the second
 half of [HT, (40)][HT]). -/
 theorem tendsto_kalantariRosen (c : ι → ℝ) (i : ι) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
-      B.2 i - B.1 i < δ → c i * (B.2 i - B.1 i) ^ 2 / 8 < ε := by
+      (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → c i * (B.2 i - B.1 i) ^ 2 / 8 < ε := by
   refine ⟨min 1 (ε / (|c i| + 1)), lt_min one_pos (div_pos hε (by positivity)),
-    fun B _ hB _ hδ ↦ ?_⟩
+    fun B _ hB _ _ hδ ↦ ?_⟩
   have h0 : 0 ≤ B.2 i - B.1 i := sub_nonneg.2 (hB i)
   have h1 : B.2 i - B.1 i < 1 := hδ.trans_le (min_le_left _ _)
   have h2 : B.2 i - B.1 i < ε / (|c i| + 1) := hδ.trans_le (min_le_right _ _)
@@ -1341,30 +1535,28 @@ theorem tendsto_kalantariRosen (c : ι → ℝ) (i : ι) {ε : ℝ} (hε : 0 < �
 /-- **Convergence of the algorithm of Kalantari and Rosen** (Algorithm VII.7 of
 [HT, Section VII.4.3][HT] in the coordinates `y`, rule (ii) with the estimates (49)): for the
 separable concave quadratic `∑ j, (q j y j - c j / 2 · y j²)`, `c ≥ 0`, on a closed `D` in
-`Icc a b`, and every run with these estimates that evaluates `F` at points at least as good as the
-minimizers `pt`, `F` has a minimizer `z` on `D`, and the bounds and the incumbent values tend to
-`F z`. -/
-theorem exists_isMinOn_and_tendsto_kalantariRosen [Nonempty ι]
-    (h : IsRun D (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2))
-      (cutSet (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) a b)
-      (fun p ↦ falkSolandBound D (fun j t ↦ q j * t - c j / 2 * t ^ 2)
-        (cutTree (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) a b p)) P sel x)
-    (hx : ∀ k, ∑ j, (q j * x k j - c j / 2 * x k j ^ 2) ≤ ∑ j, (q j *
-      pt (cutTree (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) a b (sel k)) j -
-      c j / 2 *
-        pt (cutTree (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) a b (sel k)) j ^ 2))
+`Icc a b`, every rule (ii) with these estimates (with any choice among edges of equal estimate,
+for example `ConvexAnalysis.BranchAndBound.midpointRule`, see
+`ConvexAnalysis.BranchAndBound.isMidpointRule_quadratic`), and every run that evaluates `F` at
+points at least as good as the minimizers `pt`, `F` has a minimizer `z` on `D`, and the bounds and
+the incumbent values tend to `F z`. -/
+theorem exists_isMinOn_and_tendsto_kalantariRosen
+    (h : IsRun D (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D (fun j t ↦ q j * t - c j / 2 * t ^ 2) (cutTree rule a b p)) P
+      sel x)
+    (hx : ∀ k, ∑ j, (q j * x k j - c j / 2 * x k j ^ 2) ≤
+      ∑ j, (q j * pt (cutTree rule a b (sel k)) j - c j / 2 * pt (cutTree rule a b (sel k)) j ^ 2))
     (hab : a ≤ b) (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hc : 0 ≤ c)
-    (hpt : IsFalkSolandPoint D (fun j t ↦ q j * t - c j / 2 * t ^ 2) pt) :
+    (hr : IsMidpointRule D (fun j t ↦ q j * t - c j / 2 * t ^ 2) pt
+      (fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) rule) :
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D (fun j t ↦ q j * t - c j / 2 * t ^ 2)
-        (cutTree (midpointRule fun B j ↦ c j * (B.2 j - B.1 j) ^ 2 / 8) a b (sel k))) atTop
-        (𝓝 (∑ j, (q j * z j - c j / 2 * z j ^ 2))) ∧
+        (cutTree rule a b (sel k))) atTop (𝓝 (∑ j, (q j * z j - c j / 2 * z j ^ 2))) ∧
       Tendsto (incumbent (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) x) atTop
         (𝓝 (∑ j, (q j * z j - c j / 2 * z j ^ 2))) :=
   exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule (f := fun j t ↦ q j * t - c j / 2 * t ^ 2)
     h hx hab hD hDc (fun j ↦ (concaveOn_quadratic (hc j)).subset (subset_univ _) (convex_Icc _ _))
-    (fun j ↦ by fun_prop) (isMidpointRule_quadratic hc hpt)
-    fun i _ hε ↦ tendsto_kalantariRosen c i hε
+    (fun j ↦ by fun_prop) hr fun i _ hε ↦ tendsto_kalantariRosen c i hε
 
 end Midpoint
 

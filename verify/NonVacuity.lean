@@ -13318,9 +13318,9 @@ theorem rb_relax (y : Fin 2 → ℝ) : falkSolandRelax rbF (rbA, rbB) y = -8 * y
   simp [falkSolandRelax, secant, slope_def_field, Fin.sum_univ_two, rbA, rbB, rbF]
   ring
 
-/-- **The first bound of Example VII.2** is `β₀ = -104`, attained at `ω⁰ = (7, 3)`
-([HT, Section VII.4.4][HT]), with the certificate `8 y₁ + 16 y₂ ≤ 104` from
-`6 (y₁ + y₂ ≤ 10) + 2 (y₁ + 5 y₂ ≤ 22)`. -/
+/-- **The first bound of Example VII.2** is `β(M₁) = -104`, attained at `ω¹ = (7, 3)`
+([HT, Section VII.4.4][HT], where it is written `β₀`, `ω₀`), with the certificate
+`8 y₁ + 16 y₂ ≤ 104` from `6 (y₁ + y₂ ≤ 10) + 2 (y₁ + 5 y₂ ≤ 22)`. -/
 example : falkSolandBound rbD rbF (rbA, rbB) = -104 := by
   have hmin : IsMinOn (falkSolandRelax rbF (rbA, rbB)) (Icc rbA rbB ∩ rbD) ![7, 3] := by
     rintro y ⟨-, ⟨⟨⟨⟨h1, h2⟩, -⟩, -⟩, -⟩⟩
@@ -13331,7 +13331,7 @@ example : falkSolandBound rbD rbF (rbA, rbB) = -104 := by
   rw [falkSolandBound_eq_of_isMinOn ⟨rb_sub rb_mem, rb_mem⟩ hmin, rb_relax]
   norm_num
 
-/-- `ω⁰ = (7, 3)` is the only minimizer of the relaxation on `M₁`. -/
+/-- `ω¹ = (7, 3)` is the only minimizer of the relaxation on `M₁`. -/
 theorem rb_eq {y : Fin 2 → ℝ} (hy : y ∈ Icc rbA rbB ∩ rbD)
     (hmin : IsMinOn (falkSolandRelax rbF (rbA, rbB)) (Icc rbA rbB ∩ rbD) y) : y = ![7, 3] := by
   have h := hmin ⟨rb_sub rb_mem, rb_mem⟩
@@ -13342,7 +13342,7 @@ theorem rb_eq {y : Fin 2 → ℝ} (hy : y ∈ Icc rbA rbB ∩ rbD)
   funext i
   fin_cases i <;> simp <;> linarith
 
-/-- **The gaps at `ω⁰ = (7, 3)`** are `7` and `12`, so every ω-subdivision (rule (i) of
+/-- **The gaps at `ω¹ = (7, 3)`** are `7` and `12`, so every ω-subdivision (rule (i) of
 [HT, Proposition VII.17][HT]) cuts `M₁` along the second coordinate; Horst and Tuy take `j₁ = 1`
 in their run with the ω-subdivision ([HT, Section VII.4.4][HT], p. 379). -/
 example : falkSolandGap rbF (rbA, rbB) 0 7 = 7 ∧ falkSolandGap rbF (rbA, rbB) 1 3 = 12 ∧
@@ -13354,7 +13354,7 @@ example : falkSolandGap rbF (rbA, rbB) 0 7 = 7 ∧ falkSolandGap rbF (rbA, rbB) 
   refine ⟨g0, g1, fun {pt rule} hr ↦ ?_⟩
   have hne : (Icc (rbA, rbB).1 (rbA, rbB).2 ∩ rbD).Nonempty := ⟨_, rb_sub rb_mem, rb_mem⟩
   have hpt := rb_eq (hr.mem _ hne) (hr.isMinOn _ hne)
-  have hg := hr.gap_le (rbA, rbB) 1
+  have hg := hr.gap_le (rbA, rbB) hne 1
   rw [hpt] at hg
   generalize hj : (rule (rbA, rbB)).1 = j at hg
   fin_cases j
@@ -13376,7 +13376,7 @@ example : ∑ j, rbF j (midpoint ℝ rbA rbB j) - falkSolandRelax rbF (rbA, rbB)
 example := exists_isMinOn_and_tendsto_falkSoland (f := rbF) (D := rbD) (a := rbA) (b := rbB)
   (pt := falkSolandPoint rbD rbF) (rule := falkSolandRule rbD rbF)
   (isRun_falkSoland rb_hab rb_sub ⟨_, rb_mem⟩ rb_concave
-    (isFalkSolandRule_falkSolandRule rb_closed)) (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
+    (isFalkSolandPoint_falkSolandPoint rb_closed)) (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
   rb_concave rb_cont (isFalkSolandRule_falkSolandRule rb_closed)
 
 /-- The tree of the rule of Kalantari and Rosen on Example VII.2. -/
@@ -13386,14 +13386,12 @@ abbrev rbKR : (Fin 2 → ℝ) × (Fin 2 → ℝ) → Fin 2 × ℝ :=
 /-- **The algorithm of Kalantari and Rosen on Example VII.2** (Algorithm VII.7 of
 [HT, Section VII.4.3][HT]): the best-first run with rule (ii) and the estimates (49) converges. -/
 example :=
-  have hr := isRun_bestFirstPruned (D := rbD) (f := fun y ↦ ∑ j, rbF j (y j))
-    (S := cutSet rbKR rbA rbB) (β := fun p ↦ falkSolandBound rbD rbF (cutTree rbKR rbA rbB p))
-    (pt := fun p ↦ falkSolandPoint rbD rbF (cutTree rbKR rbA rbB p))
-    ((isSubdivision_cutSet rb_hab).mono rb_sub) (isLowerBound_falkSolandBound rb_hab rb_concave)
-    ⟨_, rb_mem⟩ fun _ hp ↦ (isFalkSolandPoint_falkSolandPoint rb_closed).mem _ hp
+  have hc : (0 : Fin 2 → ℝ) ≤ ![2, 8] := fun j ↦ by fin_cases j <;> norm_num
   exists_isMinOn_and_tendsto_kalantariRosen (q := 0) (c := ![2, 8]) (D := rbD) (a := rbA)
-    (b := rbB) (pt := falkSolandPoint rbD rbF) hr (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
-    (fun j ↦ by fin_cases j <;> norm_num) (isFalkSolandPoint_falkSolandPoint rb_closed)
+    (b := rbB) (pt := falkSolandPoint rbD rbF) (rule := rbKR)
+    (isRun_falkSoland rb_hab rb_sub ⟨_, rb_mem⟩ rb_concave
+      (isFalkSolandPoint_falkSolandPoint rb_closed)) (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
+    hc (isMidpointRule_quadratic hc (isFalkSolandPoint_falkSolandPoint rb_closed))
 
 /-- The minimum of Example VII.2 is `f (7, 3) = -85`. -/
 example : IsMinOn (fun y ↦ ∑ j, rbF j (y j)) rbD ![7, 3] := by

@@ -479,11 +479,13 @@ to the first reading and the statement under the contextual one.
 - **The normal rectangular algorithm** (Horst–Tuy, Theorem VII.11 and Corollary VII.9, the method of Falk and
   Soland for separable concave minimization): Horst–Tuy assume a polytope `D` and basic optimal solutions of the
   linear programs. Convergence holds for any closed feasible set in the box and any feasible minimizer of the
-  relaxation, and the normality of the ω-subdivision and of the midpoint rule (Proposition VII.17) needs only
-  continuity of the summands, no concavity. The proof of normality differs from Horst–Tuy's, whose case analysis
-  (p. 370) uses the previous cut point as an endpoint of the current edge and Lipschitz continuity on compact
-  subintervals of the open edge, which does not cover edges that keep an endpoint of the root box.
+  relaxation. The proof of normality (Proposition VII.17) differs from Horst–Tuy's and needs no subsequence; in the
+  one-sided form used here, which agrees with Horst–Tuy's for concave summands, rule (i) needs only continuity of
+  the summands and rule (ii) only the estimates (40). Horst–Tuy's proof (p. 370) treats an earlier cut point as an
+  endpoint of the current edge, true only for consecutive cuts but easily repaired by nestedness, and its Lipschitz
+  argument misses edges that keep an endpoint of the root edge, a minor point.
   Lean: [`isNormal_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.isNormal_falkSoland),
+  [`isNormal_falkSoland_of_isMidpointRule`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.isNormal_falkSoland_of_isMidpointRule),
   [`exists_isMinOn_and_tendsto_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland),
   [`isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland),
   [`exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule).

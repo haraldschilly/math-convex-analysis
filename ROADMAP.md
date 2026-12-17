@@ -4050,14 +4050,18 @@ Global optimization:
 - [x] H1. normal subdivisions and the normal rectangular algorithm ([HT, Sections VII.1, VII.4]). Done in a new
   section of `BranchAndBound.lean` and in `RectangularBranchAndBound.lean`. **Normal subdivisions**
   (`BranchAndBound.lean`): the predicate `IsNormal D f S β pt` (along every nested sequence of nodes with feasible
-  points, `f (pt (p n)) - β (p n) < ε` frequently, for every `ε > 0`: the `lim inf` form common to
-  [HT, Definitions VII.4, VII.7]; Definition VII.1 for cones is a geometric condition that implies it);
-  **`IsRun.isConsistentRun_of_isNormal`** (lower bounds that do not decrease to children with a feasible point, a
-  normal subdivision and a run that evaluates `f` at points at least as good as `pt (sel k)` give a run consistent
-  in the sense of Horst and Tuy, so all convergence theorems of HT's form apply; the step from normality to
-  convergence in Theorems VII.8 and VII.11), with `IsRun.strictMono_of_nested` (a child is selected after its
-  parent); `IsConsistentOnPaths.isNormal`, `IsConsistent.isNormal` (exhaustive implies normal, Corollaries VII.1 (1),
-  VII.5 (1)); witness `isNormal_lipschitzBound`. The API takes any tree `List ι → Set X` and any evaluation points,
+  points, `f (pt (p n)) - β (p n) < ε` frequently, for every `ε > 0`: the one-sided form of the `lim inf |·|`
+  of [HT, Definitions VII.4, VII.7], equal to it for lower bounds; that the cone condition of Definition VII.1
+  implies it is left to H2), `IsNormal.of_tendsto`;
+  **`IsRun.isConsistentRun_of_isNormal_of_incumbent_le`** (lower bounds that do not decrease to children with a
+  feasible point, a normal subdivision and an incumbent at most `f (pt (sel k))` give a run consistent in the sense
+  of Horst and Tuy, so all convergence theorems of HT's form apply; the step from normality to convergence in
+  Theorems VII.8 and VII.11) and its form `IsRun.isConsistentRun_of_isNormal` for evaluated points at least as good
+  as `pt (sel k)`, with `IsRun.strictMono_of_nested` (a child is selected after its parent);
+  `IsRun.exists_isMinOn_and_tendsto_of_isConsistentRun` (compact `D`, lower semicontinuous `f`, bounds that
+  increase to children); `IsConsistentOnPaths.isNormal`, `IsConsistent.isNormal` (exhaustive implies normal,
+  Corollary VII.5 (1); the conical Corollary VII.1 (1) is for H2, as cones do not shrink); witness
+  `isNormal_lipschitzBound`. The API takes any tree `List ι → Set X` and any evaluation points,
   so the conical and simplicial algorithms of H2 can use it. **Rectangular algorithm**
   (`RectangularBranchAndBound.lean`): `secant g r s t` through Mathlib's `slope` (no junk on degenerate intervals),
   `ConcaveOn.secant_le`, `ConcaveOn.secant_le_secant` (secants on subintervals lie above), `sub_secant_le_add` (the
@@ -4067,33 +4071,48 @@ Global optimization:
   bisection as an instance (`Box.bisectionRule`, `Box.bisectionTree_eq_cutTree`). The **Falk–Soland relaxation**
   `falkSolandRelax f B` (sum of the secants), `falkSolandBound D f B` (its infimum over the feasible part, an
   instance of `relaxationBoxBound`), `falkSolandGap`; `falkSolandRelax_eq_convexEnvelope` ([HT, (37)], from
-  `convexEnvelope_pi_Icc_sum`), `falkSolandBound_le`, `falkSolandBound_le_falkSolandBound`,
+  `convexEnvelope_pi_sum`, also on boxes with degenerate edges), `falkSolandBound_le`,
+  `falkSolandBound_le_falkSolandBound`,
   `exists_isBoxRelaxation_falkSolandRelax`. The **ω-subdivision**: `IsFalkSolandPoint D f pt` (feasible minimizers
   of the relaxation, HT's `ω(M)`, any minimizer), `IsFalkSolandRule D f pt rule` (rule (i) of Proposition VII.17),
   instances `falkSolandPoint`, `falkSolandRule` for closed `D`; **`isNormal_falkSoland`** (Proposition VII.17 (i),
-  for summands only continuous on the edges); `isRun_falkSoland` (the best-first run with deletion on the cut tree),
+  one-sided, for summands only continuous on the edges); `isRun_falkSoland` (the best-first run with deletion on
+  any cut tree); for every cut tree that is normal for the minimizers: `isConsistentRun_falkSolandBound`,
+  `exists_isMinOn_and_tendsto_falkSolandBound`, `isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound`,
+  `eventually_incumbent_sub_bound_le_falkSolandBound`, `exists_incumbent_sub_bound_le_falkSolandBound`; for rule (i):
   `isConsistentRun_falkSoland`, **`exists_isMinOn_and_tendsto_falkSoland`** (Theorem VII.11 with Corollary VII.9:
   a minimizer exists, the selected bounds increase and the incumbent values decrease to `min F`),
   `isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland` (cluster points of the incumbent points are global
   minimizers, HT's statement), `eventually_incumbent_sub_bound_le_falkSoland`,
-  `exists_incumbent_sub_bound_le_falkSoland` (HT's "infinite only if `ε = 0`"). **Rule (ii)**: `IsMidpointRule D f pt σ rule`, `midpointRule σ`,
-  `isNormal_falkSoland_of_isMidpointRule` (Proposition VII.17 (ii)),
-  `exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule`. **Longest-edge bisection**:
+  `exists_incumbent_sub_bound_le_falkSoland` (HT's "infinite only if `ε = 0`"). **Rule (ii)**:
+  `IsMidpointRule D f pt σ rule`, `midpointRule σ`,
+  `isNormal_falkSoland_of_isMidpointRule` (Proposition VII.17 (ii), from (40) alone),
+  `isConsistentRun_falkSoland_of_isMidpointRule`, `exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule`,
+  `isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland_of_isMidpointRule`,
+  `exists_incumbent_sub_bound_le_falkSoland_of_isMidpointRule`. **Longest-edge bisection**:
   `exists_isMinOn_and_tendsto_falkSoland_bisection`, a corollary of the box relaxation theorems; it cuts like
   rule (ii) with `σ_j = s_j - r_j`, but these need not bound the gaps as (40) asks (the brief's "it is rule (ii)"
   holds only for such summands; `√t` on `[0, s]` has gap `√s / 4 > s` at `s / 4`), so its convergence comes from
   exhaustiveness. **Proposition VII.18** (Kalantari–Rosen) for summands `q j t - c j / 2 t²`, `c ≥ 0`:
   `concaveOn_quadratic`, `secant_quadratic`, `falkSolandRelax_quadratic_eq_alphaBB` (the relaxation is
-  `alphaBB` with `α = c / 2`, (45)), `sub_falkSolandRelax_quadratic` ((48)), `sub_falkSolandRelax_quadratic_le`
+  `alphaBB` with `α = c / 2`, (45)), `alphaBB_quadratic_eq_convexEnvelope` (Proposition VII.18 (1)),
+  `sub_falkSolandRelax_quadratic` ((48)), `sub_falkSolandRelax_quadratic_le`
   ((46)), `sub_falkSolandRelax_quadratic_midpoint`, `isMaxOn_sub_falkSolandRelax_quadratic` (the maximum
-  `∑ c j (s j - r j)² / 8` at the center); `isMidpointRule_quadratic`, `tendsto_kalantariRosen` (the estimates (49)
-  satisfy (40)) and **`exists_isMinOn_and_tendsto_kalantariRosen`** (Algorithm VII.7 in separated coordinates).
+  `∑ c j (s j - r j)² / 8` at the center); `falkSolandGap_quadratic_le`, `isMidpointRule_quadratic`,
+  `tendsto_kalantariRosen` (the estimates (49) satisfy (40)) and **`exists_isMinOn_and_tendsto_kalantariRosen`**
+  (Algorithm VII.7 in separated coordinates, for every rule (ii) with these estimates, any tie-breaking).
   **Weaker hypotheses** than HT (in `FINDINGS.md`): Theorem VII.11 and Corollary VII.9 for any closed `D` (HT: a
-  polytope) and any feasible minimizer of the relaxation (HT: a basic optimal solution); normality needs only
-  continuity of the summands, no concavity. HT's proof of Proposition VII.17 (i) (p. 370) uses the previous cut point
-  `ω₁ʰ⁻¹` as an endpoint of the current edge (true only for consecutive cuts of that edge) and Lipschitz continuity on
-  compact subintervals of the open edge (which misses edges with `r₁ʰ = c₁`); the proof here avoids both (decrements
-  of the edge lengths tend to `0`, uniform continuity). **Book check** (page images, pp. 298, 344, 366–380): the
+  polytope) and any feasible minimizer of the relaxation (HT: a basic optimal solution); the one-sided normality
+  needs only continuity of the summands for rule (i) and only (40) for rule (ii). Without concavity the gaps can be
+  negative and HT's absolute form can fail (`f₀ = 0`, `f₁ t = (t - 1/2)²` on `[0, 1]²`, `D = [0, 1] × {1/2}`: the
+  gap stays `-1/4`). HT's proof of Proposition VII.17 (i) (p. 370; `c₁`, `d₁` there are the root edge of (SCP), not
+  defined in the proof) takes the previous term `ω₁ʰ⁻¹` of a convergent subsequence as an endpoint of the current
+  edge, true only for consecutive cuts of that edge (also in the case `ω̄₁ = c₁`); the step is easily repaired, as
+  by nestedness `ω₁ʰ⁻¹` lies outside the open edge and `|ω₁ʰ - ω₁ʰ⁻¹| → 0` along the subsequence (so a reviewer's
+  objection that cut points may alternate between the ends does not apply). Its Lipschitz argument on compact
+  subintervals of `(c₁, d₁)` misses edges with `r₁ʰ = c₁`, a minor point (the limit edge is then nondegenerate).
+  The proof here needs no subsequence (decrements of the edge lengths tend to `0`, uniform continuity). **Book
+  check** (page images, pp. 298, 344, 366–380): the
   `lim inf` in Definitions VII.1, VII.4, VII.7 confirmed; p. 371 swaps the names of rules (i) and (ii) (p. 374 is
   right, p. 377 runs rule (ii) as "bisection", p. 379 introduces the ω-subdivision run by "applying rule (ii)");
   p. 374 cites "Corollary VII.8" for Corollary VII.9; Algorithm VII.6 subdivides in Step 4, not "Step 5"
@@ -4106,8 +4125,9 @@ Global optimization:
   on the pentagon in `[0, 8] × [0, 4]`): first bound `-104` at `(7, 3)` (certificate `6 (x₁ + x₂ ≤ 10) +
   2 (x₁ + 5 x₂ ≤ 22)`), `(7, 3)` the unique minimizer of the relaxation, the minimum `-85` (by `nlinarith`), gaps
   `7`, `12` and the forced index, the maximal gap `32` at the center, `exists_isMinOn_and_tendsto_falkSoland` for
-  `isRun_falkSoland` with `falkSolandRule`, `exists_isMinOn_and_tendsto_kalantariRosen` for the best-first run with
-  `midpointRule`. Left out (H1 part): the reduction of a concave quadratic to separable form by `C`-conjugate
+  `isRun_falkSoland` with `falkSolandRule`, `exists_isMinOn_and_tendsto_kalantariRosen` for `isRun_falkSoland` with
+  `midpointRule` and `isMidpointRule_quadratic`. Left out (H1 part): the reduction of a concave quadratic to
+  separable form by `C`-conjugate
   directions (Algorithm VII.7's change of variables); the finite "complete" algorithm of Falk and Soland
   (Section VI.4.6); HT's deletion `β(M) ≥ f(xᵏ) - ε` (the strict rule of `IsRun`, with the stopping test, covers
   it); incumbent updates from all new boxes (only lowers the incumbent earlier); pieces of uncertain feasibility.
@@ -4117,17 +4137,34 @@ Global optimization:
   (`ConvexOn.secant_mono`), no secant lower bound in this form, no subdivisions, normality or branch and bound; the
   only hits are #32355 (simplicial pointed cones, merged) and #46658 (tensor products of simplicial cones), both
   unrelated. optlib and ReasBook (code search: branch and bound, concave minimization, Falk, subdivision, secant):
-  nothing. Nothing adapted.
+  nothing. Nothing adapted. **Reviews** (Claude, Gemini; both confirmed the book claims and found no false or
+  vacuous statement), acted on: one-sided normality documented (`IsNormal`, module docstring, `FINDINGS.md`, here);
+  the docstring of `Box.bisectionRule` no longer calls it rule (ii); `falkSolandRelax_eq_convexEnvelope` for every
+  box with `B.1 ≤ B.2`, with `alphaBB_quadratic_eq_convexEnvelope`; the conditions of `IsFalkSolandRule`,
+  `IsMidpointRule` and the hypothesis (40) only on boxes with a feasible point (so `σ` may be the gap itself);
+  endpoint cuts noted (HT ask for the open edge); `isRun_falkSoland` from `IsFalkSolandPoint` for any rule; the
+  Kalantari–Rosen theorem for every rule (ii) with the estimates (49); the generic `…_falkSolandBound` theorems for
+  normal cut trees, with the rule (i) and rule (ii) theorems as corollaries (rule (ii) companions added);
+  `isConsistentRun_of_isNormal_of_incumbent_le`, `IsNormal.of_tendsto`,
+  `IsRun.exists_isMinOn_and_tendsto_of_isConsistentRun` for H2; citations of Corollaries VII.1 (1), VII.5 (1) and
+  of Definition VII.1 corrected; "not exhaustive in general", rules depend only on the box (hybrid processes would
+  need node-dependent rules), the p. 370 remarks reworded after checking the page, the incumbent update (Step 5
+  of Algorithm VII.6, Step 2 of Algorithm VII.7), the monotonicity lemmas named in the convergence docstrings,
+  NonVacuity notation `M₁`, `ω¹`; the shared setup of the two normality proofs is the private
+  `exists_frequently_cut`; `slope_mul_sub` is private. Checked and unchanged: "Section VI.4.6" (p. 371 says
+  "see VI.4.6", Section VI.4.6 "Separable Problems"). Not done (optional simplifications): `ConcaveOn.secant_le`
+  from `ConvexOn.secant_mono` and `concaveOn_quadratic` from `Even.convexOn_pow` (the direct proofs are short and
+  self-contained), `exists_modulus_of_continuousOn_Icc` for any compact set (no use for it yet).
 - [ ] H2. conical and simplicial partition methods ([HT, Sections IV.3, VII.1–VII.3]), on top of H1:
   exhaustive simplicial subdivisions (Proposition VII.4 with a rate in any real normed space, Corollary VII.3 with
   the Apollonius lemma VII.1 made public, Utkin's class: Proposition VII.6 with Lemmas VII.3–VII.6 and Example VII.2
   of p. 335); conical branch and bound in `ConicalBranchAndBound.lean` (`coneSet` of a tree of section simplices,
-  `mem_coneSet_iff`, `isSubdivision_coneSet`, the bound from `coneHeight`, normality of exhaustive subdivisions and
-  convergence, Theorem VII.3 in branch and bound form, the Thoai–Tuy algorithm with bisection; the API that packages
+  `mem_coneSet_iff`, `isSubdivision_coneSet`, the bound from `coneHeight`, normality of exhaustive subdivisions
+  (Corollary VII.1 (1); that the cone condition of Definition VII.1 implies `IsNormal`) and convergence, Theorem VII.3 in branch and bound form, the Thoai–Tuy algorithm with bisection; the API that packages
   G and I need); the subdivision of the exact simplicial algorithm (Proposition VII.10, the finding on
   Proposition VII.11 (p. 355: `ρ(M)` need not increase; counterexample in `ℝ³` and the lexicographic correction),
   Corollaries VII.6, VII.7); optionally the hybrid ω-subdivision/bisection processes (Propositions VII.5, VII.9,
-  Theorem VII.8, Lemma VII.2). Book checks still open for H2: Algorithms VII.1*, VII.2 Step 2 (`≥` for `<`), p. 320
+  Theorem VII.8, Lemma VII.2; they need rules that depend on the node, not only on the box). Book checks still open for H2: Algorithms VII.1*, VII.2 Step 2 (`≥` for `<`), p. 320
   (`≤` for `≥`), rule (*) of Section VII.1.6, the proofs of Example VII.2 (p. 335), Remark VII.5, Lemma VII.4 and
   Proposition VII.5. Left out as in the brief: the (DG) procedure and gauge form, the one-phase Algorithms VII.1*,
   VII.2 and Theorems VII.4–VII.6, unbounded domains, END processes, Algorithm VII.4 and Theorem VII.9, the modified ES
