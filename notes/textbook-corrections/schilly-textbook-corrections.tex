@@ -122,7 +122,7 @@ literature search (December 2026) found; ``we found no erratum'' means that we r
 lists named there, not that no remark exists. What we add is the explicit
 counterexample, checked by Lean for ten of the eleven items (all but Theorem~I.1 of
 Horst--Tuy), the corrected statement, proved in Lean for all eleven, and for some items
-(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:neumaier}, \ref{sec:ht711}) a
+(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:ht711}, \ref{sec:neumaier}) a
 sharp form.
 
 \paragraph{Calibration.}
@@ -132,7 +132,7 @@ statement as printed with the book's definitions, and the \emph{charitable} one,
 repair that the surrounding text supports or, where it supports none, the smallest correction.
 Table~\ref{tab:items} summarizes them. For five items the charitable reading is true but needs a
 hypothesis that the statement does not contain and that the reader has to take from elsewhere:
-from the proof or another chapter (Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
+from the proof or another chapter (Theorem~I.1 of Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
 the implementation sections and a preceding assumption (Theorem~6.6), from a later page (the remark
 after Theorem~18.2), or from the introductory sentence (Lemma~4.5.6\,(ii) of Neumaier; it states
 the aim of the lemma, not an assumption on its matrix, and parts (iii) and (iv) state their own
@@ -767,7 +767,7 @@ that is, if no constraint takes values of opposite signs at two vertices. For a 
 $p,q$ such that $g_s(u^p)\cdot g_s(u^q) < 0$. (30)'' The book defines ``$\rho(M) = s +$ the number of
 indices $j$ such that $g_s(u^j) = 0$'' and takes the zero $v = \lambda u^p + (1-\lambda)u^q$ of $g_s$
 on the edge $[u^p,u^q]$ (31); $M_1$ (resp.\ $M_2$) replaces $u^p$ (resp.\ $u^q$) by $v$. Then
-(pp.~354--355, checked against the page images):
+(p.~355; the definitions are on pp.~353--354; all checked against the page images):
 \begin{quote}
   Proposition~VII.11. The set $\{M_1, M_2\}$ is a partition of $M$. If each $M_\nu$ $(\nu=1,2)$ is
   nontrivial, then $\rho(M_\nu) > \rho(M)$.
@@ -798,8 +798,11 @@ index, number of zeros), so the charitable reading is a correction.
 $\rho(M_\nu) - \rho(M) = (s_\nu - s) + (z_\nu - z)$, where $z$ counts the zeros of $g_s$ at the vertices
 of $M$ and $z_\nu$ those of another constraint, $g_{s_\nu}$, at the vertices of $M_\nu$; $z_\nu$ may be
 $0$ while $z$ is as large as $r-2$. So $\rho$ drops when $z - z_\nu > s_\nu - s$. This needs $z\ge2$, hence
-$r\ge4$: for triangles $\rho$ cannot drop, though it can stay equal (see the chain below), and the
-counterexample is in the smallest dimension.
+$r\ge4$: for triangles $\rho$ cannot drop, and for simplices ($r\le n+1$) the counterexample below is in
+the smallest dimension in which it drops. In $\R^2$, $\rho$ can stay equal, which refutes the
+proposition as well: the triangle $(2,1)$, $(0,1)$, $(1,2)$ with $g_1(x) = x_1 - 1$, $g_2(x) = 3/2
+- x_2$ and $g_3(x) = 10 - x_1$ has $s = 1$ and $\rho = 2$, and its two children at $v = (1,1)$ have test index $2$ and $\rho
+= 2$ (on paper).
 
 \itm{Counterexample.} In $\R^3$, let $D$ be given by $g_1(x) = x_1 - 1$, $g_2(x) = 3/2 - x_2$, $g_3(x)
 = 10 - x_1$, $g_4(x) = 10 - x_3$ and $x\ge0$, the box $[1,10]\times[0,3/2]\times[0,10]$; let $M$ have
@@ -810,14 +813,15 @@ two zeros and $\rho(M) = 3$. The zero of $g_1$ on $[u^1,u^2]$ is $v = (1,1,1)$, 
 so it is trivial there, and $g_2$ takes the values $1/2,1/2,-1/2,1/2$: both children are nontrivial,
 with test index $2$ and no zero of $g_2$, so $\rho(M_1) = \rho(M_2) = 2 < 3 = \rho(M)$
 (\lean{Simplicial.exists_htPotential_lt}, which states affine independence, $u^j\ge0$, the test
-indices, the $D$-bisection and the values of $\rho$; $g_3$ and $g_4$ only make $D$ bounded, which the
+indices, the $D$-bisection and the inequalities $\rho(M_\nu) < \rho(M)$; $g_3$ and $g_4$ only make $D$ bounded, which the
 Lean statement does not include).
 
 \itm{Corrected statements.} The Lean statements are for any finite system of affine functions
 $g_1,\dots,g_m$ on a real vector space and any family of $r$ points as vertices, affinely independent
 or not.
 \begin{theorem}[\lean{Simplicial.IsDBisection.lt_or_eq_and_lt}]\label{thm:ht711}
-  If $M'$ arises from $M$ by a $D$-bisection, and $s$ and $s'$ are the test indices of $M$ and $M'$,
+  If $M'$ arises from $M$ by a $D$-bisection and is nontrivial, and $s$ and $s'$ are the test
+  indices of $M$ and $M'$,
   then $s < s'$, or $s = s'$ and $g_s$ vanishes at more vertices of $M'$ than of $M$.
 \end{theorem}
 \begin{corollary}[\lean{Simplicial.length_le_of_isDBisection}]
@@ -831,17 +835,18 @@ Theorem~\ref{thm:ht711} it increases strictly along the nontrivial simplices $M_
 This is Corollary~VII.6 with a bound, and Corollary~VII.7 follows: every simplex is the union of
 finitely many trivial simplices, each obtained from it by finitely many successive $D$-bisections
 (\lean{Simplicial.exists_finset_isTrivial}; the Lean statement gives the union, not the partition,
-which comes from the first assertion of Proposition~VII.11). The bound $(r-1)m$ is attained, and
-it exceeds the $m + r$ of the book's remark. In $\R^2$, let $g_i(x) = 2^{-i} - x_1 - x_2$ for $i =
-1,\dots,4$, and let $T(a,b)$ be the triangle with vertices $0$, $(a,0)$, $(0,b)$. Then
+which comes from the first assertion of Proposition~VII.11). For triangles the bound $(r-1)m$ is
+attained for every $m$, and it exceeds the $m + r$ of the book's remark for $m\ge4$. In $\R^2$, let
+$g_i(x) = 2^{-i} - x_1 - x_2$ for $i = 1,\dots,m$, and let $T(a,b)$ be the triangle with vertices $0$, $(a,0)$, $(0,b)$. Then
 \[
   T(1,1),\ T(\tfrac12,1),\ T(\tfrac12,\tfrac12),\ T(\tfrac14,\tfrac12),\ T(\tfrac14,\tfrac14),\
-  \dots,\ T(\tfrac1{16},\tfrac18),\ T(\tfrac1{16},\tfrac1{16})
+  \dots,\ T(2^{-m},2^{1-m}),\ T(2^{-m},2^{-m})
 \]
-is a chain of $8 = (r-1)m > m + r = 7$ successive $D$-bisections (\lean{Simplicial.exists_dBisection_chain}):
-on $T(2^{-k},2^{-k})$ and $T(2^{-k-1},2^{-k})$ the test index is $k+1$, the zero of $g_{k+1}$ on an
-edge from $0$ is the midpoint of that edge, and the last triangle is trivial. Along the chain $\rho$
-takes the values $1,2,2,3,3,4,4,5$, so it is not strictly increasing either.
+is a chain of $2m = (r-1)m$ successive $D$-bisections; Lean checks the case $m = 4$, with $8 > m + r
+= 7$ (\lean{Simplicial.exists_dBisection_chain}). On
+$T(2^{-k},2^{-k})$ and $T(2^{-k-1},2^{-k})$ the test index is $k+1$, the zero of $g_{k+1}$ on an
+edge from $0$ is the midpoint of that edge, and the last triangle is trivial. For $m = 4$, $\rho$ takes the values
+$1,2,2,3,3,4,4,5$ along the chain, so it is not strictly increasing either.
 
 \itm{Literature.} Not found. The book follows ``a modified presentation of Tuy and Horst (1988)''
 \cite{TuyHorst1988}, which we could not read (only its abstract), and attributes the idea to Ban
@@ -851,14 +856,17 @@ Propositions~VII.11 or~VII.15; the later papers we could search cite the book on
 
 \itm{Effect on the book.} The conclusions survive. Corollaries~VII.6 and~VII.7 hold, as above, and
 so does the finiteness of the branch and bound procedure built on them (Proposition~VII.12, whose
-proof cites Corollary~VII.6). The same claim returns in Section~VII.3.4 for an unbounded $D$, with
+proof cites Corollary~VII.6). The same claim returns in Section~VII.3.4 (``Unbounded feasible set''), in a conical form that
+covers bounded $D$ as well (dropping $g_3$ and $g_4$ in the counterexample makes $D$ unbounded without changing
+any sign or zero), with
 cones $K = \cone(y^1,\dots,y^r)\subset\R^{n+1}_+$, the constraints $h_i(x,t) = \sum_j a_{ij}x_j -
 b_it$, and $\rho(K) = s + $ the number of $j$ with $h_s(y^j) = 0$: ``Proposition~VII.15. \dots\ Then
 $\rho(K_\nu) > \rho(K)$ for $\nu = 1,2$, unless $K_\nu$ is trivial'' (p.~363, without proof). It fails
 for the cone over the counterexample, generated by $y^j = (u^j,1)$ and split at $(v,1)$: since
 $h_i(u,1) = g_i(u)$, all signs and zeros are as above (on paper). The two consequences the book draws
-from it hold by the same correction. In the proof of Proposition~VII.11, ``(21) holds for all $i =
-1,\dots,s-1$'' refers to (28), a misprint.
+from it (p.~363: sequences of $D$-bisections of cones are finite, and every cone is partitioned into
+trivial subcones by finitely many of them) hold by the same correction. In the definition of the test index (p.~354), ``(21) holds for
+all $i=1,\dots,s-1$'' should refer to (28), a misprint.
 
 \subsection{Nesterov, Theorem 1.3.4: the barrier function method}\label{sec:nesterov}
 
@@ -1150,7 +1158,7 @@ The two statements of this section are true only when read with their context. T
 under the other it is false. Proposition~XI.1 of \cite{HT} is false as printed, but the
 hypothesis it lacks is written out on the preceding page, in the running text of the same
 subsection, as an assumption on the evaluation points of which the statement speaks, and its proof
-uses it. This is our criterion for not counting it among the ten items: for those the reader has
+uses it. This is our criterion for not counting it among the eleven items: for those the reader has
 to take the missing hypothesis from a proof, a source, another chapter, a later page, an
 implementation section or a sentence that states an aim rather than an assumption, or has to
 change the statement. A misprinted symbol whose correction is forced by the statement's own
@@ -1374,7 +1382,7 @@ equality holds off the diagonal only (Lemma~4.5.6\,(ii) of Neumaier). Three are 
 between the source and
 the book, or between the proof and the statement: the strict inequality $\alpha<1/2$ of Dennis and
 Mor\'e (Theorem~3.6 of \cite{NW}), the closure condition of the barrier literature (Nesterov), and
-the concavity on $\R^n$ that Horst and Tuy's proof uses. Two lie between an algorithm as specified
+the concavity on $\R^n$ that the proof of Theorem~I.1 of Horst and Tuy uses. Two lie between an algorithm as specified
 and as recommended for implementation (Theorem~6.6 with any Wolfe steps, the remark after
 Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that the method itself
 makes impossible (Theorem~6.1). One is a proof step that replaces an object by a wider one to meet
@@ -1394,9 +1402,9 @@ None of these is hard to see once the statement is written with every hypothesis
 we checked, none affects the later results of its book (one remark of Neumaier's text and the
 conical form of Proposition~VII.11 are affected). The lesson, if any, is modest: when a definition is
 generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
-section supplies; test a statement at the boundary of its parameter range; and when a proof
+section supplies; test a statement at the boundary of its parameter range; when a proof
 replaces an object by a larger one to meet a theorem's hypotheses, check that the conclusion still
-speaks of the original; in an argument by a potential, check every case. Such slips travel:
+speaks of the original; and in an argument by a potential, check every case. Such slips travel:
 Theorems~3.6, 6.1, 6.6 and~17.3 of \cite{NW} and Theorem~I.1 of \cite{HT} are repeated in lecture
 notes or papers, Theorem~17.3 under Reading~B went into a research paper's proposition
 \cite{LiuDai2023}, and Proposition~VII.11 of \cite{HT} returns in the same book for cones.
@@ -1458,8 +1466,9 @@ comes down to a few comparisons.
   negation is exact, and $\inte(\xx)$ by strict inequalities between endpoints.
 \item \lean{Simplicial.IsTrivial} is (28) of \cite{HT}, \lean{Simplicial.IsTestIndex} the test
   index, and \lean{Simplicial.IsDBisection} the $D$-bisection, for affine functions on a real vector
-  space and a simplex given by its family of vertices; the sign constraints $x\ge0$ are not among the
-  functions, since they are trivial on simplices in $\R^n_+$. \lean{Simplicial.htPotential} is
+  space and a simplex given by its family of vertices. The sign constraints $x\ge0$ may be among the
+  functions or not, since they are trivial on simplices in $\R^n_+$; the counterexample omits them
+  and states $u^j\ge0$. \lean{Simplicial.htPotential} is
   $\rho(M)$, with the test index counted from $1$ as in the book, since Lean counts from $0$.
 \item \lean{IsKKTPoint} is (12.34) with Mathlib's \lean{gradient}, the gradient wherever the
   function is differentiable; the theorems of Section~\ref{sec:nw173} assume differentiability where
@@ -1478,8 +1487,9 @@ exact errors $1/4$ and $1/6$ and the remark on the second point for Proposition~
 finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous functionals
 (Section~\ref{sec:bc619}), the points $(\delta,0)$ in Section~\ref{sec:nw182}, the remark on
 calmness (Section~\ref{sec:nw173}), the fat hull $\B^\Hu\bb$ and the remark on Theorem~4.5.13
-(Section~\ref{sec:neumaier4512}), the boundedness of $D$, the remark on the dimension and the
-conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), and the literature.
+(Section~\ref{sec:neumaier4512}), the boundedness of $D$, the remark on the dimension with its
+example in $\R^2$, the values of $\rho$ along the chain, the triviality of its last triangle, the
+chain for $m\ne4$, and the conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), and the literature.
 
 \section{Use of AI}\label{sec:ai}
 
@@ -1510,9 +1520,13 @@ remark on p.~161 of the book that uses Theorem~4.5.12 with $C = I$, the criterio
 wording) were checked against the book and acted on.
 
 Version~3 adds Proposition~VII.11 of \cite{HT}, found by a Claude agent while formalizing
-Sections~VII.1--VII.3 of the book; an independent Claude agent, which checked the claim against the
+Chapter~VII of the book; an independent Claude agent, which checked the claim against the
 page images, and Gemini reviewed that formalization and confirmed the counterexample. A further
 Claude agent added the item to this note, checked the quotations against the page images, found
-the conical form, Proposition~VII.15, and had a research agent search the literature. REVIEW-PENDING
+the conical form, Proposition~VII.15, and had a research agent search the literature. An independent Claude agent, which checked the quotations against the
+page images, and Gemini reviewed the version-3 text and found no mathematical error; the Claude
+agent found that the misprint ``(21)'' sits in the definition of the test index, not in the proof.
+Their other findings (counts left at ten, bounds stated without their range, an example of equality
+in $\R^2$, and wording) were checked and acted on.
 
 \end{document}

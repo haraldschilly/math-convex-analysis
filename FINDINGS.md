@@ -480,7 +480,7 @@ to the first reading and the statement under the contextual one.
   In Example VII.2 (p. 335) the proof that the centroid of the vertices with a long edge satisfies (11) bounds every
   `‖vʲ - vⁱ‖`, `i, j ∈ I(Z)`, by `ρ δ(Z)`, which fails when `vⁱ`, `vʲ` span a longest edge; the claim holds since the
   term `j = i` vanishes. In the proof of Lemma VII.4 (p. 332), "`ρ δ(i, Z_s) > δ(Z_s)`" should read
-  `δ(i, Z_s) > ρ δ(Z_s)`; in the proof of Proposition VII.11 (p. 354), "(21)" should read (28). In the branch and
+  `δ(i, Z_s) > ρ δ(Z_s)`; in the definition of the test index (p. 354), "(21)" should read (28). In the branch and
   bound variant (p. 320), "`β(Q) > α` if and only if `μ(Q) ≤ 1`" should read `β(Q) ≥ α` (`β(Q) = α` when `μ(Q) ≤ 1`),
   and Step 2 of Algorithms VII.1* (p. 322) and VII.2 (p. 325) defines the kept cones by `β(Q) ≥ γ_k - ε` where the
   proof uses `β(Q) < γ_k - ε`. The rule (*) of Section VII.1.6 (p. 314) prescribes an ω-subdivision if

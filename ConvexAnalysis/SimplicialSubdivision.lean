@@ -129,8 +129,8 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
   steps for `r = 3`, `m = 4`). A brief search found no erratum and no later correction; the
   method is due to Ban (1983, 1986), and the presentation in HT follows
   [Tuy and Horst][TuyHorst1988] (of which only the abstract was checked).
-* In the proof of Proposition VII.11 (p. 354), "(21) holds for all `i = 1, …, s - 1`" refers to
-  the definition of the test index and should read (28).
+* In the definition of the test index (p. 354, before Proposition VII.11), "(21) holds for all
+  `i = 1, …, s - 1`" should read (28).
 * In the proof of Lemma VII.4 (p. 332), "`ρ δ(i, Z_s) > δ(Z_s)`, i.e. `i ∈ I(Z_s)`" should read
   `δ(i, Z_s) > ρ δ(Z_s)`.
 * In Example VII.2 (p. 335) the bound `‖vʲ - vⁱ‖ ≤ ρ δ(Z)` for `i, j ∈ I(Z)` is used without
