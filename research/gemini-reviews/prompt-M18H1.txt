@@ -1,0 +1,42 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M18-H1: commit d40f23d (`git show d40f23d`). A new section "Normal subdivisions" in
+ConvexAnalysis/BranchAndBound.lean (the predicate `IsNormal` along nested feasible paths, Horst–Tuy's normality with
+lim inf; `IsRun.isConsistentRun_of_isNormal`; exhaustive and consistent implies normal; the Lipschitz bound is
+normal) and a new file ConvexAnalysis/RectangularBranchAndBound.lean: secants of concave functions, boxes cut by
+hyperplanes x_j = w and trees of such cuts, the Falk–Soland relaxation of a separable concave function and its
+bound, the omega-subdivision rule (Horst–Tuy, Proposition VII.17 (i)) and the midpoint rule (ii), normality of both,
+convergence of the normal rectangular algorithm (Horst–Tuy, Theorem VII.11, Corollary VII.9), the longest-edge
+bisection instance, and the Kalantari–Rosen quadratic case (Proposition VII.18, the gap (s-r)^2/8 bound). Also
+changed: verify/NonVacuity.lean (Horst–Tuy's Example VII.2 of Section VII.4.4), ROADMAP.md (items M18-H1 and H2),
+README.md, FINDINGS.md, docs/references.bib. The package brief the implementer followed is
+research/m18/package-H.md (items 1 and 2 only). The library's conventions are in AGENTS.md and DESIGN.md. Do not
+modify any file and do not run lake or lean.
+
+Focus, in this order:
+1. Statements: is every theorem correct, in the right generality, and non-vacuous (can its hypotheses hold
+   together)? In particular: `IsNormal` (is "frequently f(pt) - beta < eps along nested feasible paths" the right
+   form of lim inf (f(omega_h) - beta(M_h)) = 0, and is it strong enough for `isConsistentRun_of_isNormal`?); the
+   hypotheses of `isConsistentRun_of_isNormal` (monotone bounds to feasible children, f (x k) <= f (pt (sel k)));
+   `IsConsistentOnPaths.isNormal`; `Box.cut`, `cutTree`, `isSubdivision_cutSet` (clamping of the cut value,
+   degenerate boxes); `falkSolandRelax_eq_convexEnvelope` (nondegenerate boxes?); `IsFalkSolandPoint`,
+   `IsFalkSolandRule` (largest gap on every box, also infeasible ones); `isNormal_falkSoland`;
+   `exists_isMinOn_and_tendsto_falkSoland` and companions; `IsMidpointRule` and the hypothesis on sigma; the
+   quadratic case and `exists_isMinOn_and_tendsto_kalantariRosen`.
+2. Claims about the literature (Horst–Tuy Chapter VII numbering, Falk–Soland 1969, Kalantari–Rosen 1987; the
+   claimed misprints of Horst–Tuy on pp. 370–379, the claimed gaps in Horst–Tuy's proof of Proposition VII.17 (i),
+   and the FINDINGS entry under weaker hypotheses): consistent and correctly hedged? Mark as "unverified" what you
+   cannot check without the book.
+3. API: duplication with existing lemmas (BranchAndBound.lean, ConcaveMinimization.lean, AlphaBB.lean,
+   SimplicialBranchAndBound.lean, Mathlib's `slope`); what the later package H2 (exhaustive simplicial subdivisions,
+   conical branch and bound with `IsNormal`) will need from this API.
+4. Documentation: module docstring sections, docstrings of every public declaration, citations.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
