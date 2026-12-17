@@ -1,0 +1,30 @@
+You are an independent referee for a short mathematical note in this repository:
+notes/textbook-corrections/schilly-textbook-corrections.tex (with references.bib). Version 1 was published; commit
+ca14abe makes version 2 (`git show ca14abe`). It adds a tenth item, Neumaier (Interval Methods for Systems of
+Equations, 1990), Theorem 4.5.12 (false as stated: counterexample A = ([2,3], 1; 1, 2), b = (1, 2), C = I; corrected
+under the hypothesis that mid(CA) is diagonal), and Corollary 4.4.7 (i), (ii) as a slip (A where CA is meant), and
+updates title, abstract, introduction, Table 1, discussion and appendices. The Lean formalization is in
+ConvexAnalysis/IntervalGaussSeidel.lean; the library's record is FINDINGS.md (entries "Neumaier, Corollary 4.4.7"
+and "Neumaier, Theorem 4.5.12"). Do not modify any file and do not run lake, lean or latex.
+
+Focus, in this order:
+1. Mathematics of the new subsection on Theorem 4.5.12: recompute the counterexample (solution set, interval
+   Gaussian elimination step by step, the fat B^H(Cb), the thin A^F b, the preconditioned case C = mid(A)^{-1});
+   is the diagnosis of the proof gap right; is the corrected theorem stated as in the Lean code (compare with
+   `rad_gaussInv_le_of_mid_eq_zero`, `rad_gaussInv_le_of_inv_mid`, `not_forall_rad_gaussInv_le`)?
+2. The Corollary 4.4.7 paragraph: are both counterexamples right and do they match the Lean statements
+   (`not_forall_fixedPointInv_le_of_krawczyk`, `not_forall_isHMatrix_of_krawczyk_lt`)?
+3. Consistency: every count ("ten", "nine of the ten", number of slips), Table 1, abstract, introduction,
+   discussion, appendices; every \lean{...} name exists in the repository (grep); the cited commit.
+4. Claims about the literature and about the book that the note cannot back (mark as "unverified" what you cannot
+   check without the book); overclaiming; wording.
+Answer in English with a numbered list of findings: location (section/line), severity (mathematical error /
+inconsistency / overclaim / wording), what is wrong, concrete fix. Say explicitly whether you found a mathematical
+error.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
