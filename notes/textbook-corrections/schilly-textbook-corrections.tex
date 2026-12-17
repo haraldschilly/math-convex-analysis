@@ -93,8 +93,7 @@
   omits an assumption made on the preceding page and fails without it at the third step of the
   book's own algorithm.
   Six slips in proofs or formulations, one of them in a sixth textbook (Beck), complete the
-  note. The formal proofs and this note were written by an AI system. Version~2 adds
-  Theorem~4.5.12 and Corollary~4.4.7 of Neumaier.
+  note. The formal proofs and this note were written by an AI system.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -139,15 +138,16 @@ the aim of the lemma, not an assumption on its matrix, and parts (iii) and (iv) 
 hypotheses). For three items the charitable reading is a correction: a set or a value in the
 statement has to change (Proposition~6.19\,(iv) of \cite{BC}, Nesterov), or a hypothesis has to
 be added that the proof tries to do without (Theorem~4.5.12 of Neumaier, whose special case with
-the midpoint inverse satisfies it). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading
+the midpoint inverse satisfies it, while a remark of the book uses the general case). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading
 contradicts the book's own
 definition, and for Theorem~6.1 of \cite{NW} even the charitable reading is false.
 Two further statements are treated separately (Section~\ref{sec:context}): Theorem~17.3 of
 \cite{NW}, where both readings are defensible, and Proposition~XI.1 of \cite{HT}, whose missing
 hypothesis is written out in the running text of the same subsection, as an assumption on the
-objects of the statement, and is used by its proof. None of the errors propagates beyond the items listed here
-(the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as we checked; the books' own
-applications satisfy the missing hypotheses.
+objects of the statement, and is used by its proof. Apart from one remark in Neumaier's text that
+uses Theorem~4.5.12 where it fails (Section~\ref{sec:neumaier4512}), none of the errors propagates
+beyond the items listed here (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as
+we checked; elsewhere the books' own applications satisfy the missing hypotheses.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -174,7 +174,7 @@ Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{\mathcal F_0} f_0$, or f
   $\cl \mathcal F_0$: true & partly known \\
 Neumaier Lem.~4.5.6\,(ii) & all $\A$: false & H-matrices: true & not found \\
 Neumaier Thm.~4.5.12 & any $C$ with $C\A$ strictly diagonally dominant: false & in addition
-  $\midp(C\A)$ diagonal, e.g.\ $C = \check\A^{-1}$ as in (24): true & not found \\
+  $\midp(C\A)$ diagonal, e.g.\ $C = \midp(\A)^{-1}$: true & not found \\
 \bottomrule
 \end{tabular}
 \caption{The ten items, their two readings, and the literature status of
@@ -189,7 +189,7 @@ book divides, the Lean statement either assumes the denominator nonzero or uses 
 purpose, and we say which. Lean names are in the namespace \lean{ConvexAnalysis} at the commit of
 Appendix~\ref{app:lean}.
 
-\paragraph{Version~2.} This version (17 December 2026) adds the tenth item, Theorem~4.5.12 of
+\paragraph{Version~2.} This version adds the tenth item, Theorem~4.5.12 of
 \cite{Neumaier1990} (Section~\ref{sec:neumaier4512}), and the slip in Corollary~4.4.7 of the same
 book (Section~\ref{sec:gaps}), both found while formalizing Sections~4.3--4.5 of that book, and
 updates the library commit of Appendix~\ref{app:lean}. The other items are unchanged.
@@ -876,17 +876,19 @@ the thin M-matrix $\langle\A\rangle$ and in the equality clause of Alefeld's The
 \subsection{\texorpdfstring{Neumaier, Theorem 4.5.12}{Neumaier, Theorem 4.5.12}: preconditioned interval Gauss elimination}
 \label{sec:neumaier4512}
 
-\itm{Statement as printed.} We keep the notation of Section~\ref{sec:neumaier} and write interval
-vectors in bold. For a regular $\A\in\IR^{n\times n}$ and $\bb\in\IR^n$, $\A^\Hu\bb$ is the interval
-hull of the solution set $\Sigma(\A,\bb) = \{x : \tilde Ax = \tilde b$ for some $\tilde A\in\A$,
-$\tilde b\in\bb\}$. The Gauss inverse $\A^\Gu\bb$ is the result of interval Gauss elimination
-without pivoting: with $\A$ partitioned as in Section~\ref{sec:neumaier} and $\bb = (\bb_1, b')$,
-$\A^\Gu\bb = (\xi, x')$ with $x' = \Sigma(\A)^\Gu(b' - a'\alpha^{-1}\bb_1)$ and $\xi = (\bb_1 -
+\itm{Statement as printed.} We keep the notation of Section~\ref{sec:neumaier}, with interval
+matrices in bold, and write the interval vectors $\bb$ and $\xx$ of the statements in bold as well;
+parts of a partitioned vector and auxiliary vectors such as $x'$ and $z$ are in italic, as in the
+book. For a regular $\A\in\IR^{n\times n}$ and $\bb\in\IR^n$, $\A^\Hu\bb$ is the interval hull of
+the solution set $\Sigma(\A,\bb) = \{x : \tilde Ax = \tilde b$ for some $\tilde A\in\A$, $\tilde
+b\in\bb\}$. The Gauss inverse $\A^\Gu\bb$ is the result of interval Gauss elimination without
+pivoting: with $\A$ partitioned as in Section~\ref{sec:neumaier} and $\bb = (b_1, b')$,
+$\A^\Gu\bb = (\xi, x')$ with $x' = \Sigma(\A)^\Gu(b' - a'\alpha^{-1}b_1)$ and $\xi = (b_1 -
 a^\top x')/\alpha$ \cite[Proposition~4.5.2, (14)]{Neumaier1990}. For an H-matrix $\A$, the fixed
 point inverse $\A^\Fu\bb$ is the unique solution $z$ of $z_i = (\bb_i - \sum_{k\ne i}\A_{ik}z_k)/
 \A_{ii}$ \cite[Theorem~4.4.4]{Neumaier1990}. $\check\A = \midp\A$ is the midpoint matrix, $\rad$
 the radius, and $|\A|$ the matrix of magnitudes $\magn\A_{ik}$. \cite[Theorem~4.5.12]{Neumaier1990}
-reads (checked against the page images of pp.~162--163):
+reads (checked against the page images of pp.~162--163; the statement does not introduce $\bb$):
 \begin{quote}
   Let $\A \in \IR^{n\times n}$ and $C \in \R^{n\times n}$. If $C\A$ is strictly diagonally dominant,
   i.e.
@@ -908,25 +910,30 @@ The proof: ``Define $\B \in \IR^{n\times n}$ by $\B_{ii} := (C\A)_{ii}$ and $\B_
 \langle C\A\rangle$; in particular (22) implies that $\B$ is an H-matrix. Since $C\A \subseteq \B$,
 Theorem~4.5.1(i) and Theorem~4.5.11 imply $\A^\Hu\bb \subseteq (C\A)^\Gu(C\bb) \subseteq
 \B^\Gu(C\bb) \subseteq \B^\Fu(C\bb)$. Now (23) follows from Theorem~4.4.9. Finally, (24) implies
-$\Sigma_k\,|C\A - I|_{ik} \le \beta$ and hence (22) and (23).'' Theorem~4.5.11 (p.~161) assumes an
-H-matrix whose midpoint is diagonal and gives $\A^\Gu\bb\subseteq\A^\Fu\bb$. Theorem~4.4.9
-(p.~148) assumes that $C\A$ is an H-matrix and gives $\A^\Hu\bb\subseteq(C\A)^\Fu(C\bb)$ and, under
-(22), the bound (23) with $(C\A)^\Fu(C\bb)$ in place of $(C\A)^\Gu(C\bb)$; we call that bound
-(4.4.22), its number in Section~4.4.
+$\sum_k|C\A - I|_{ik} \le \beta$ and hence (22) and (23).'' ($\check\B$ is in fact diagonal, as
+Theorem~4.5.11 needs.) Theorem~4.5.11 (p.~161) assumes an H-matrix whose midpoint is diagonal and
+gives $\A^\Gu\bb\subseteq\A^\Fu\bb$. Theorem~4.4.9 (p.~148) assumes that $C\A$ is an H-matrix and
+gives $\A^\Hu\bb\subseteq(C\A)^\Fu(C\bb)$ and, under (22), the bound (23) with $(C\A)^\Fu(C\bb)$ in
+place of $(C\A)^\Gu(C\bb)$; we call that bound (4.4.22), its number in the book's Section~4.4.
 
-\itm{Readings.} Natural: as printed, for every $C$ with (22). Charitable: with the additional
-hypothesis that $\midp(C\A)$ is diagonal, which holds in the ``in particular'' case $C =
-\check\A^{-1}$, where $\midp(C\A) = I$. This is the setting that the text before Theorem~4.5.11
-prepares: ``After preconditioning a strongly regular matrix with the midpoint inverse we always
-obtain an H-matrix whose midpoint is the identity matrix.'' (p.~161). But the passage to $\B$ in the
-proof serves precisely to drop this hypothesis, so the charitable reading is a correction of the
-statement, not a reading of it.
+\itm{Readings.} Natural: as printed, for every $C$ with (22). The book uses it so: before
+Theorem~4.5.11 it says of interval Gauss elimination without preconditioning (p.~161): ``When $\A$
+is diagonally dominant, this does not happen, and indeed Theorem~4.5.11 below (applied with $C =
+I$) provides an overestimation bound in this case.'' Theorem~4.5.11 has no $C$, so presumably
+Theorem~4.5.12 with $C = I$ is meant, the setting of the counterexample below. Charitable: with the
+additional hypothesis that $\midp(C\A)$ is diagonal, which holds in the ``in particular'' case $C =
+\check\A^{-1}$, where $\midp(C\A) = I$, the setting of the next paragraph on p.~161: ``After
+preconditioning a strongly regular matrix with the midpoint inverse we always obtain an H-matrix
+whose midpoint is the identity matrix.'' But the passage to $\B$ in the proof serves precisely to
+drop this hypothesis, and the remark just quoted relies on the general case; so the charitable
+reading is a correction of the statement, not a reading of it.
 
 \itm{Where the proof fails.} The chain of inclusions is correct, and Theorem~4.4.9 applies to the
 H-matrix $\B$ with preconditioner $I$. But it then compares $\B^\Fu(C\bb)$ with the hull
 $\B^\Hu(C\bb)$ of $\Sigma(\B, C\bb)$, not with $\A^\Hu\bb$; since $\B$ is wider than $C\A$, its hull
-can be much wider. The proof applies Theorem~4.4.9 to a matrix other than the one its conclusion
-speaks of. Without $\B$, Theorem~4.5.11 needs the diagonal midpoint.
+can be much wider. The proof replaces $C\A$ by a wider matrix to meet the hypotheses of
+Theorem~4.5.11, and the conclusion of Theorem~4.4.9 then concerns the wider matrix. Without $\B$,
+Theorem~4.5.11 needs the diagonal midpoint.
 
 \itm{Counterexample.} Let $C = I$, $\A = \begin{pmatrix}[2,3]&1\\1&2\end{pmatrix}$ and the thin
 $\bb = (1,2)^\top$. Both rows of (22) give $1/2$ (magnitude $1$ off the diagonal, mignitudes $2$ on
@@ -938,27 +945,36 @@ Schur complement $\Sigma(\A) = 2 - 1\cdot[1/3,1/2]\cdot1 = [3/2,5/3]$, the reduc
 $2 - 1\cdot[1/3,1/2]\cdot1 = [3/2,5/3]$, and by back substitution
 \[
   x_2 = \frac{[3/2,5/3]}{[3/2,5/3]} = \Bigl[\frac{9}{10},\frac{10}{9}\Bigr],\qquad
-  x_1 = \frac{1 - [9/10,10/9]}{[2,3]} = \frac{[-1/9,1/10]}{[2,3]} = \Bigl[-\frac1{18},\frac1{20}\Bigr].
+  x_1 = \frac{1 - [9/10,10/9]}{[2,3]} = \frac{[-1/9,1/10]}{[2,3]}
+  = \Bigl[-\frac1{18},\frac1{20}\Bigr].
 \]
 So $\A^\Gu\bb = ([-1/18,1/20],[9/10,10/9])$ and $\norm{\rad\A^\Gu\bb}_\infty = 19/180 > 0 =
 \frac{1+\beta}{1-\beta}\norm{\rad\A^\Hu\bb}_\infty$: the upper bound of (23) fails, for every
 constant in place of $(1+\beta)/(1-\beta)$. The overestimation comes from dividing $[3/2,5/3]$ by
 itself: the Schur complement and the reduced right-hand side both depend on the entry $[2,3]$,
-which interval arithmetic treats as independent. In Lean: \lean{IntervalArith.gaussInv_counterexample},
-\lean{IntervalArith.hull_counterexample_le}, \lean{IntervalArith.isStrictlyDiagDominant_counterexample}
-and \lean{IntervalArith.not_forall_rad_gaussInv_le}, the negation of the upper bound for $n = 2$
-with all hypotheses ($C\A$ an H-matrix and strictly diagonally dominant with (22), $0\le\beta<1$,
-$C$ invertible).
+which interval arithmetic treats as independent. In Lean:
+\lean{IntervalArith.gaussInv_counterexample}, \lean{IntervalArith.hull_counterexample_le},
+\lean{IntervalArith.isStrictlyDiagDominant_counterexample} and
+\lean{IntervalArith.not_forall_rad_gaussInv_le}, the negation of the upper bound for $n = 2$ with
+all hypotheses ($C\A$ an H-matrix and strictly diagonally dominant with (22), $0\le\beta<1$, $C$
+invertible).
 
 Here $\B = \begin{pmatrix}[2,3]&[-1,1]\\ [-1,1]&2\end{pmatrix}$ contains
 $\begin{pmatrix}2&-1\\-1&2\end{pmatrix}$, whose solution $(4/3,5/3)$ lies in $\Sigma(\B,\bb)$ together
-with $(0,1)$, so $\B^\Hu\bb$ is fat (on paper). The fixed point inverse $\A^\Fu\bb = (0,1)$ is thin,
-as Theorem~4.4.9 says; only the Gauss inverse overestimates. Preconditioned with $C =
-\check\A^{-1} = \begin{pmatrix}1/2&-1/4\\-1/4&5/8\end{pmatrix}$, the same system satisfies (24) with
-$\beta = 1/4$, and $C\A = \begin{pmatrix}[3/4,5/4]&0\\ [-1/8,1/8]&1\end{pmatrix}$, $C\bb = (0,1)^\top$
-give the thin $(C\A)^\Gu(C\bb) = (0,1) = \A^\Hu\bb$. Both facts are checked in Lean in the
-library's file of examples (\texttt{verify/NonVacuity.lean}), the first with the library's form of
-Theorem~4.4.9, the second with the corollary below.
+with $(0,1)$, so $\B^\Hu\bb$ is fat. The fixed point inverse $\A^\Fu\bb = (0,1)$ is thin, as
+Theorem~4.4.9 says; only the Gauss inverse overestimates. But $\B^\Fu\bb = ([-1/3,4/3],[1/3,5/3])$
+(the fixed point equations $z_1 = (1 - [-1,1]z_2)/[2,3]$, $z_2 = (2 - [-1,1]z_1)/2$ give
+$\overline z_1 = (1 + \overline z_2)/2$, $\overline z_2 = 1 + \overline z_1/2$, so $\overline z =
+(4/3,5/3)$, and then $\underline z = (-1/3,1/3)$). So neither reading of Theorem~4.4.9 closes the
+chain $\A^\Gu\bb\subseteq\B^\Gu\bb\subseteq\B^\Fu\bb$: for $\B$ it compares $\B^\Fu\bb$ with
+the fat $\B^\Hu\bb$, and for $\A$ it speaks of $\A^\Fu\bb = (0,1)$, not of $\B^\Fu\bb$ (these
+facts about $\B$ are on paper). Preconditioned with $C = \check\A^{-1} =
+\begin{pmatrix}1/2&-1/4\\-1/4&5/8\end{pmatrix}$, the same system satisfies (24) with $\beta = 1/4$,
+and $C\A = \begin{pmatrix}[3/4,5/4]&0\\ [-1/8,1/8]&1\end{pmatrix}$, $C\bb = (0,1)^\top$ give the thin
+$(C\A)^\Gu(C\bb) = (0,1) = \A^\Hu\bb$. The library's file of examples
+(\texttt{verify/NonVacuity.lean}) checks in Lean that $\A^\Fu\bb$ is thin, with the library's form
+of Theorem~4.4.9, and, with the corollary below, the value of $\check\A^{-1}$, (24) with $\beta =
+1/4$, and that $(C\A)^\Gu(C\bb)$ is thin; the entries of $C\A$ and $C\bb$ are on paper.
 
 \itm{Corrected statement.}
 \begin{theorem}[\lean{IntervalArith.rad_gaussInv_le_of_mid_eq_zero}]\label{thm:neumaier4512}
@@ -969,8 +985,8 @@ Theorem~4.4.9, the second with the corollary below.
 \end{theorem}
 \emph{Proof.} $\Sigma(\A,\bb)\subseteq\Sigma(C\A,C\bb)\subseteq(C\A)^\Gu(C\bb)$, since
 interval Gauss elimination encloses the solution set, gives the lower bound. Theorem~4.5.11
-applies to $C\A$ itself and gives $(C\A)^\Gu(C\bb)\subseteq(C\A)^\Fu(C\bb)$,
-and (4.4.22) bounds the latter. \qed
+applies to $C\A$ itself and gives $(C\A)^\Gu(C\bb)\subseteq(C\A)^\Fu(C\bb)$, and (4.4.22) bounds
+the latter. \qed
 
 The lower bound holds componentwise, which is stronger than the printed one. In Lean the H-property
 of $C\A$ is a separate hypothesis: with Lean's $x/0 = 0$, the quotients alone would not exclude
@@ -983,22 +999,37 @@ $0\in(C\A)_{ii}$. The upper bound is stated with any $r$ that bounds all radii o
 So the ``in particular'' clause is correct as printed: $\midp(\check\A^{-1}\A) = I$, and since
 $\rad(\check\A^{-1}\A) = |\check\A^{-1}|\rad\A$, the radii off the diagonal are the magnitudes there
 and $\mig(\check\A^{-1}\A)_{ii}\ge1 - \rad(\check\A^{-1}\A)_{ii}$; so (24) gives (22) with the same
-$\beta$.
+$\beta$. Both need the midpoint of $C\A$ to be exactly diagonal. The book also has approximate
+midpoint inverses in view: the text before the theorem announces ``the quadratic approximation
+property of the preconditioned Gauss inverse and its regularity when $\norm{C\A - I} < \frac12$''
+(p.~162), and the algorithm on p.~150 takes ``an approximate inverse $C\approx\check\A^{-1}$'',
+noting: ``In practice, rounding errors will lead to a preconditioned matrix whose midpoint is only
+approximately diagonal.'' For such $C$ the correction does not establish (23).
 
-\itm{Literature.} Not found. Neumaier's notes to Section~4.5 (p.~168) say: ``The overestimation
-result in Theorem~4.5.12 is new''. A search of Neumaier's publication page, the errata of his later
-papers, and works that cite the book on preconditioned interval Gauss elimination found no
-correction. Mayer's book on interval analysis (2017) was not consulted, so ``not found'' means as
-far as we could find.
+\itm{Literature.} Not found. Neumaier's notes to the book's Section~4.5 (p.~168) say: ``The
+overestimation result in Theorem~4.5.12 is new''. A search of Neumaier's publication page, the
+errata of his later papers, and works that cite the book on preconditioned interval Gauss
+elimination found no correction. Mayer's book on interval analysis (2017) was not consulted, so
+``not found'' means as far as we could find.
 
-\itm{Effect on the book.} Small. The case (24), preconditioning with the midpoint inverse, which
-the text before Theorem~4.5.11 discusses, holds as printed. Theorem~4.5.13 (p.~163), a radius
-bound for $(C\A)^\Gu(C\bb)$
-when $\norm{C\A - I}\le\beta<1/2$ and $0\in(C\A)^\Gu(C\bb)$, is proved by ``This follows from
-Theorem~4.4.11, using the argument of the previous proof.'' It uses the same passage to $\B$ but,
-as far as we checked on paper, survives it: Theorem~4.4.11, applied to $\B$, involves only
-$\rad(C\bb)$ and $\norm{\B - I} = \norm{C\A - I}$, not a hull. We found no other citation of
-Theorem~4.5.12 in the book.
+\itm{Effect on the book.} One remark in the text fails; the rest is unaffected, as far as we
+checked. The remark on p.~161 quoted under Readings, that diagonal dominance gives an
+overestimation bound for Gauss elimination with $C = I$, fails as stated: in the counterexample
+there is no bound relative to the hull. (What survives is an absolute bound: $\A^\Gu\bb\subseteq
+\B^\Fu\bb$ and $|\B^\Fu\bb|\le\langle\B\rangle^{-1}|\bb| = \langle\A\rangle^{-1}|\bb|$ by Theorems~4.5.1\,(i), 4.5.11
+and~4.4.4, on paper.)
+The notes point the same way: ``Kopp (1976) showed empirically that the bounds are acceptable for
+diagonally dominant systems (cf.\ Theorem~4.5.11)'' (p.~168). The case (24) holds as printed.
+Theorem~4.5.13 (p.~163) assumes $\A$ strongly regular and $\norm{C\A - I}\le\beta<\frac12$ in some
+scaled maximum norm, and bounds $\norm{\rad(C\A)^\Gu(C\bb)}$ by $\norm{\rad(C\bb)}/(1-2\beta)$ when
+$0\in(C\A)^\Gu(C\bb)$; its proof is ``This follows from Theorem~4.4.11, using the argument of the
+previous proof.'' It uses the same passage to $\B$ but, as far as we checked on paper, survives it.
+Theorem~4.4.11 is applied to $\B$ with $C = I$: $\B$ is strongly regular, since its midpoint is
+diagonal and $\langle\B\rangle = \langle C\A\rangle$ is an M-matrix ($C\A$ is an H-matrix because
+$\norm{C\A - I} < 1$); $|\B - I| = |C\A - I|$ entrywise, so the two have the same scaled maximum
+norm; and $0\in(C\A)^\Gu(C\bb)\subseteq\B^\Gu(C\bb)\subseteq\B^\Fu(C\bb)$. Its bound involves only
+$\rad(C\bb)$ and $\norm{\B - I}$, not a hull. A text search found no citation of Theorem~4.5.12 by
+number elsewhere in the book.
 
 \section{Two statements that need their context}\label{sec:context}
 
@@ -1010,7 +1041,11 @@ subsection, as an assumption on the evaluation points of which the statement spe
 uses it. This is our criterion for not counting it among the ten items: for those the reader has
 to take the missing hypothesis from a proof, a source, another chapter, a later page, an
 implementation section or a sentence that states an aim rather than an assumption, or has to
-change the statement.
+change the statement. A misprinted symbol whose correction is forced by the statement's own
+one-line proof we count as a slip (Section~\ref{sec:gaps}), not as an item: Corollary~4.4.7 of
+\cite{Neumaier1990}. Theorem~3.6 of \cite{NW} (stated without proof; the strict inequality comes
+from the source) and Lemma~4.5.6\,(ii) of \cite{Neumaier1990} (whose proof claims equality without
+the missing hypothesis) do not meet this criterion and are counted as items.
 
 \subsection{Nocedal--Wright, Theorem 17.3: an ambiguous hypothesis}\label{sec:nw173}
 
@@ -1158,8 +1193,9 @@ proved without it, as a branch and bound method.
 
 \section{Slips in proofs and formulations}\label{sec:gaps}
 
-Six further items are slips in proofs or imprecise formulations whose theorems, as intended, are
-true.
+Six further items are slips in proofs, misprints, or imprecise formulations whose theorems, as
+intended, are true; a misprint counts here if its correction is forced by the statement's own proof
+(Section~\ref{sec:context}).
 
 \paragraph{Nesterov, the display after Theorem~2.2.2.} In the proof of Theorem~2.2.2
 \cite[p.~91]{Nesterov} reads ``$f(x_k) - f^* \le (10\mu R^2/3)[e^{(k+1)q_f^{1/2}} - 1]^{-1}$''. From
@@ -1200,9 +1236,11 @@ misprint; as printed, both parts are false. For (i), $C = 0$ turns the hypothesi
 \begin{pmatrix}1&2\\2&1\end{pmatrix}$ is not an H-matrix (that would need $u > 0$ with $u_1 > 2u_2$ and
 $u_2 > 2u_1$), but $C = \A^{-1}$ gives $C\A = I$, and for $\bb = (1,1)^\top$ and $\xx = [0,1]^2$
 the iterate is $C\bb = (1/3,1/3)^\top\in\inte(\xx)$
-(\lean{IntervalArith.not_forall_isHMatrix_of_krawczyk_lt}). The intended statements are not
-formalized. The book's later use, in the proof of Theorem~5.5.1 (p.~204), concludes that the
-preconditioned matrix $C\A(\xx)$ is regular, in line with the intended reading.
+(\lean{IntervalArith.not_forall_isHMatrix_of_krawczyk_lt}). The intended statements follow, as the
+proof says, from Theorems~4.3.5 and~4.4.5 applied to $C\A$ and $C\bb$ (on paper; they are not
+formalized). The book's later use, in the proof of Theorem~5.5.1 (p.~204), applies the corollary to
+the already preconditioned matrix $C\A(\xx)$ with $C = I$, where both readings agree; so the
+misprint has no effect there.
 
 \paragraph{Three smaller slips.} Read for all iterates of Algorithm~19.1 (inner ones included),
 the claim of Theorem~19.1 of \cite{NW} that ``all limit points $\hat x$ of $\{x_k\}$'' are feasible
@@ -1227,10 +1265,11 @@ Mor\'e (Theorem~3.6 of \cite{NW}), the closure condition of the barrier literatu
 the concavity on $\R^n$ that Horst and Tuy's proof uses. Two lie between an algorithm as specified
 and as recommended for implementation (Theorem~6.6 with any Wolfe steps, the remark after
 Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that the method itself
-makes impossible (Theorem~6.1). One is a proof step that uses a theorem outside its hypotheses:
-the proof of Theorem~4.5.12 of Neumaier needs Theorem~4.5.11 for a matrix whose midpoint is not
-diagonal, and its passage to a wider matrix that meets these hypotheses changes what
-Theorem~4.4.9 then bounds: the hull of the wider system, not of the given one.
+makes impossible (Theorem~6.1). One is a proof step that replaces an object by a wider one to meet
+a theorem's hypotheses and overlooks that the conclusion then concerns the wider object: the proof
+of Theorem~4.5.12 of Neumaier widens $C\A$ to a matrix with diagonal midpoint, so that
+Theorem~4.5.11 applies, and Theorem~4.4.9 then bounds the result by the hull of the wider system,
+not of the given one.
 Theorem~5.33\,(iii) also generalizes a definition (Combettes'
 Types~I and~II to Type~III) without rechecking one consequence. Of the two statements of
 Section~\ref{sec:context}, Theorem~17.3 leaves a hypothesis of its source implicit in a
@@ -1238,7 +1277,8 @@ cross-reference, and Proposition~XI.1 of \cite{HT} leaves out an assumption made
 preceding page, which excludes the third step of the book's own algorithm.
 
 None of these is hard to see once the statement is written with every hypothesis, and, as far as
-we checked, none affects the later results of its book. The lesson, if any, is modest: when a definition is
+we checked, none affects the later results of its book (one remark of Neumaier's text is
+affected). The lesson, if any, is modest: when a definition is
 generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
 section supplies; test a statement at the boundary of its parameter range; and when a proof
 replaces an object by a larger one to meet a theorem's hypotheses, check that the conclusion still
@@ -1265,8 +1305,8 @@ The results are in the library \cite{ConvexAnalysisLean}, source at
 of this note cited commit \texttt{2b5509f}; the declarations it named have the same names here.}, built with
 Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. Each item names its declarations; the documentation
 finds them by name. The items added in
-version~2 are in the file \lean{ConvexAnalysis/IntervalGaussSeidel.lean}, with the examples in
-\lean{verify/NonVacuity.lean}. Lean's kernel checks every proof against its
+version~2 are in the file \path{ConvexAnalysis/IntervalGaussSeidel.lean}, with the examples in
+\path{verify/NonVacuity.lean}. Lean's kernel checks every proof against its
 statement. The library is built with warnings as errors, and an
 automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no axioms
 beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}); in
@@ -1341,6 +1381,10 @@ Version~2 adds Theorem~4.5.12 and Corollary~4.4.7 of \cite{Neumaier1990}. Theore
 part~(i) of the corollary were found during the formalization of Sections~4.3--4.5 of the book,
 part~(ii) in its review; an independent Claude agent and Gemini reviewed that formalization and
 confirmed the counterexample to Theorem~4.5.12. A further Claude agent added the two items
-to this note and checked the quotations against the page images of the book.
+to this note and checked the quotations against the page images of the book. An independent Claude
+agent, which also checked the quotations against the page images, and Gemini reviewed the version-2
+text; they found no mathematical error, and the Claude agent no misquotation. Their other findings (among them the
+remark on p.~161 of the book that uses Theorem~4.5.12 with $C = I$, the criterion for slips, and
+wording) were checked against the book and acted on.
 
 \end{document}
