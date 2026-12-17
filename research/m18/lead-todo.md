@@ -19,3 +19,7 @@
   but the note calls it ambiguous -> make FINDINGS agree (e.g. say "ambiguous; false under one reading" and move or
   mark it); optional: sentence on bfgs_isLittleO_sub's summability hypothesis vs (6.52); formalize the HT I.1
   counterexample (concave on closed disk, 0 on open disk) -> small package or docking item.
+- aiXiv check of the note v2 (2026-12-17, listed, no changes required). Notes: (1) "no Tenet in CI": wrong, Tenet
+  runs in .github/workflows/docs.yml (the checker read only lean.yml); (2) website title: already "Ten" after
+  800e53f; (3) optional for a v3: one sentence in Section 3.3 that the summability hypothesis of
+  bfgs_isLittleO_sub is deliberately weaker than (6.52) and how the proof recovers summability.
