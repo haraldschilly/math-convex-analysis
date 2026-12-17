@@ -476,6 +476,17 @@ to the first reading and the statement under the contextual one.
   Lean: [`exists_isMinOn_and_tendsto_mcCormick`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_mcCormick),
   [`isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick),
   [`sub_mcCormickRelaxation_le`](ConvexAnalysis/McCormick.lean#ConvexAnalysis.sub_mcCormickRelaxation_le).
+- **The normal rectangular algorithm** (Horst–Tuy, Theorem VII.11 and Corollary VII.9, the method of Falk and
+  Soland for separable concave minimization): Horst–Tuy assume a polytope `D` and basic optimal solutions of the
+  linear programs. Convergence holds for any closed feasible set in the box and any feasible minimizer of the
+  relaxation, and the normality of the ω-subdivision and of the midpoint rule (Proposition VII.17) needs only
+  continuity of the summands, no concavity. The proof of normality differs from Horst–Tuy's, whose case analysis
+  (p. 370) uses the previous cut point as an endpoint of the current edge and Lipschitz continuity on compact
+  subintervals of the open edge, which does not cover edges that keep an endpoint of the root box.
+  Lean: [`isNormal_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.isNormal_falkSoland),
+  [`exists_isMinOn_and_tendsto_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland),
+  [`isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland),
+  [`exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule`](ConvexAnalysis/RectangularBranchAndBound.lean#ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule).
 - **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
   continuity; linearization cuts need neither compactness nor continuity of the constraint function.
   Lean: [`IsOuterApproxSeq.isMinOn_of_mapClusterPt`](ConvexAnalysis/OuterApproximation.lean#ConvexAnalysis.IsOuterApproxSeq.isMinOn_of_mapClusterPt).

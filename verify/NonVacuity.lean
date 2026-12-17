@@ -93,8 +93,10 @@ multiplier updates: `exists_isKKTPoint_of_tendsto_augmentedLagrangian`), `BallAr
 [NW, Example 13.1]: `mem_extremePoints_lp_iff_exists_isLPBasis`, `exists_isLPBasis_isMinOn`),
 `BestApproximation`
 (`dykstra_tendsto`, `haugazeau_prox_convexIndicator_tendsto`, `vonNeumann_tendsto`), `Box`
-(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`; the rates and the
-cut-off list through the examples of `IntervalGlobalOptimization`), `Broyden`
+(`diam_Icc_sInf_sSup`), `BranchAndBound` (`IsRun.exists_isMinOn_and_tendsto`,
+`isNormal_lipschitzBound`; the rates and the cut-off list through the examples of
+`IntervalGlobalOptimization`; `IsNormal` and `IsRun.isConsistentRun_of_isNormal` through
+`RectangularBranchAndBound`), `Broyden`
 (`broyden_superlinear` for the run `broydenSeq` on `x + x³ = 0` from `1/40` with `B₀ = J 0`, and
 on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/20, 1]] ≠ J 0`;
 `broyden_exists_superlinear`, which applies `broyden_exists_superlinear_of_summable`), `Brouwer`
@@ -437,7 +439,13 @@ and with `t k = 1 / (k + 2)`, `e k = 1 / (k + 1)`, `∑ ‖e k‖ = ∞` (as in 
 `IsAveraged.inexactKrasnoselskiiMann_exists_tendsto` with `α = 1/2` and `ρ k = 3/2 ∈ (1, 2]`,
 `inexactKrasnoselskiiMann_quasiFejerMonotone` for a run that is not Fejér monotone,
 `quasiFejerMonotone_neg_one_pow_smul_closure_convexHull` in `ℓ²`),
-`RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`), `Recession`
+`RadiiPolynomial` (`existsUnique_eq_zero_of_radii_polynomial_real`, for `√2`),
+`RectangularBranchAndBound` (on [HT, Example VII.2], `f = -x₁² - 4 x₂²` on a pentagon in
+`[0, 8] × [0, 4]`: the first bound `-104` at `(7, 3)`, the minimum `-85` there, the gaps `7` and
+`12` at `(7, 3)`, so that every ω-subdivision cuts along the second coordinate, the maximal gap
+`32` at the center; `exists_isMinOn_and_tendsto_falkSoland` for the run `isRun_falkSoland` with
+`falkSolandRule`, and `exists_isMinOn_and_tendsto_kalantariRosen` for the best-first run with
+`midpointRule` and the estimates (49)), `Recession`
 (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`), `Schauder`
 (`exists_isFixedPt_of_isClosed_of_convex_of_mapsTo_isCompact`), `Sensitivity` (for
 [NW, Example 12.1], and for `min x` subject to `x - 1 ≥ 0` with an active inequality:
@@ -2270,6 +2278,12 @@ example :=
     (BranchAndBound.isLowerBound_lipschitzBound hab hf)
     (BranchAndBound.isConsistent_lipschitzBound hab hf) isCompact_Icc
     hf.continuousOn.lowerSemicontinuousOn
+
+/-- The Lipschitz bounds on the bisection tree of the unit square are normal for the centers. -/
+example :=
+  have hf : LipschitzOnWith 1 (fun x : Fin 2 → ℝ ↦ ‖x‖) (Icc 0 1) :=
+    lipschitzWith_one_norm.lipschitzOnWith
+  BranchAndBound.isNormal_lipschitzBound (a := 0) (b := 1) zero_le_one hf
 
 /-! ### `IterateConvergence` -/
 
@@ -13247,5 +13261,150 @@ example (i : Fin 2) :
   simpa using this
 
 end IntervalGaussSeidel
+
+/-! ### `RectangularBranchAndBound` -/
+
+section RectangularBranchAndBound
+
+open Topology BranchAndBound Box
+
+/-- The polytope of Example VII.2 of [HT, Section VII.4.4][HT] (from Kalantari and Rosen), with
+the vertices `(0, 1)`, `(4, 0)`, `(8, 2)`, `(7, 3)`, `(2, 4)`. -/
+abbrev rbD : Set (Fin 2 → ℝ) :=
+  {y | y 0 + y 1 ≤ 10} ∩ {y | y 0 + 5 * y 1 ≤ 22} ∩ {y | -3 * y 0 + 2 * y 1 ≤ 2} ∩
+    {y | -y 0 - 4 * y 1 ≤ -4} ∩ {y | y 0 - 2 * y 1 ≤ 4}
+
+/-- The summands `-t²` and `-4 t²` of `f x = -(2 x₁² + 8 x₂²) / 2`, in the form
+`q j t - c j / 2 · t²` with `q = 0`, `c = (2, 8)`. -/
+abbrev rbF : Fin 2 → ℝ → ℝ := fun j t ↦ (0 : Fin 2 → ℝ) j * t - ![2, 8] j / 2 * t ^ 2
+
+/-- The lower corner `(0, 0)` of the box `M₁` of the example. -/
+abbrev rbA : Fin 2 → ℝ := 0
+
+/-- The upper corner `(8, 4)` of the box `M₁` of the example. -/
+abbrev rbB : Fin 2 → ℝ := ![8, 4]
+
+/-- The box `M₁` is nonempty. -/
+theorem rb_hab : rbA ≤ rbB := fun i ↦ by fin_cases i <;> norm_num [rbA, rbB]
+
+/-- The polytope is closed. -/
+theorem rb_closed : IsClosed rbD :=
+  ((((isClosed_le (by fun_prop) continuous_const).inter
+    (isClosed_le (by fun_prop) continuous_const)).inter
+    (isClosed_le (by fun_prop) continuous_const)).inter
+    (isClosed_le (by fun_prop) continuous_const)).inter
+    (isClosed_le (by fun_prop) continuous_const)
+
+/-- The polytope lies in `M₁ = [0, 8] × [0, 4]`. -/
+theorem rb_sub : rbD ⊆ Icc rbA rbB := by
+  rintro y ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩
+  simp only [mem_ofPred_eq] at h1 h2 h3 h4 h5
+  refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;> fin_cases i <;> simp [rbA, rbB] <;> linarith
+
+/-- `(7, 3)` is feasible. -/
+theorem rb_mem : (![7, 3] : Fin 2 → ℝ) ∈ rbD := by
+  refine ⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩ <;> simp <;> norm_num
+
+/-- The summands are concave. -/
+theorem rb_concave : ∀ j, ConcaveOn ℝ (Icc (rbA j) (rbB j)) (rbF j) := fun j ↦
+  (concaveOn_quadratic (by fin_cases j <;> norm_num)).subset (subset_univ _) (convex_Icc _ _)
+
+/-- The summands are continuous. -/
+theorem rb_cont : ∀ j, ContinuousOn (rbF j) (Icc (rbA j) (rbB j)) := fun j ↦ by
+  fun_prop
+
+/-- The Falk–Soland relaxation on `M₁ = [0, 8] × [0, 4]` is `-8 y₁ - 16 y₂`. -/
+theorem rb_relax (y : Fin 2 → ℝ) : falkSolandRelax rbF (rbA, rbB) y = -8 * y 0 - 16 * y 1 := by
+  simp [falkSolandRelax, secant, slope_def_field, Fin.sum_univ_two, rbA, rbB, rbF]
+  ring
+
+/-- **The first bound of Example VII.2** is `β₀ = -104`, attained at `ω⁰ = (7, 3)`
+([HT, Section VII.4.4][HT]), with the certificate `8 y₁ + 16 y₂ ≤ 104` from
+`6 (y₁ + y₂ ≤ 10) + 2 (y₁ + 5 y₂ ≤ 22)`. -/
+example : falkSolandBound rbD rbF (rbA, rbB) = -104 := by
+  have hmin : IsMinOn (falkSolandRelax rbF (rbA, rbB)) (Icc rbA rbB ∩ rbD) ![7, 3] := by
+    rintro y ⟨-, ⟨⟨⟨⟨h1, h2⟩, -⟩, -⟩, -⟩⟩
+    simp only [mem_ofPred_eq] at h1 h2 ⊢
+    rw [rb_relax, rb_relax]
+    simp
+    linarith
+  rw [falkSolandBound_eq_of_isMinOn ⟨rb_sub rb_mem, rb_mem⟩ hmin, rb_relax]
+  norm_num
+
+/-- `ω⁰ = (7, 3)` is the only minimizer of the relaxation on `M₁`. -/
+theorem rb_eq {y : Fin 2 → ℝ} (hy : y ∈ Icc rbA rbB ∩ rbD)
+    (hmin : IsMinOn (falkSolandRelax rbF (rbA, rbB)) (Icc rbA rbB ∩ rbD) y) : y = ![7, 3] := by
+  have h := hmin ⟨rb_sub rb_mem, rb_mem⟩
+  simp only [mem_ofPred_eq, rb_relax] at h
+  obtain ⟨-, ⟨⟨⟨⟨h1, h2⟩, -⟩, -⟩, -⟩⟩ := hy
+  simp only [mem_ofPred_eq] at h1 h2
+  simp at h
+  funext i
+  fin_cases i <;> simp <;> linarith
+
+/-- **The gaps at `ω⁰ = (7, 3)`** are `7` and `12`, so every ω-subdivision (rule (i) of
+[HT, Proposition VII.17][HT]) cuts `M₁` along the second coordinate; Horst and Tuy take `j₁ = 1`
+in their run with the ω-subdivision ([HT, Section VII.4.4][HT], p. 379). -/
+example : falkSolandGap rbF (rbA, rbB) 0 7 = 7 ∧ falkSolandGap rbF (rbA, rbB) 1 3 = 12 ∧
+    ∀ {pt rule}, IsFalkSolandRule rbD rbF pt rule → (rule (rbA, rbB)).1 = 1 := by
+  have g0 : falkSolandGap rbF (rbA, rbB) 0 7 = 7 := by
+    norm_num [falkSolandGap, secant, slope_def_field, rbA, rbB, rbF]
+  have g1 : falkSolandGap rbF (rbA, rbB) 1 3 = 12 := by
+    norm_num [falkSolandGap, secant, slope_def_field, rbA, rbB, rbF]
+  refine ⟨g0, g1, fun {pt rule} hr ↦ ?_⟩
+  have hne : (Icc (rbA, rbB).1 (rbA, rbB).2 ∩ rbD).Nonempty := ⟨_, rb_sub rb_mem, rb_mem⟩
+  have hpt := rb_eq (hr.mem _ hne) (hr.isMinOn _ hne)
+  have hg := hr.gap_le (rbA, rbB) 1
+  rw [hpt] at hg
+  generalize hj : (rule (rbA, rbB)).1 = j at hg
+  fin_cases j
+  · simp at hg
+    rw [g1, g0] at hg
+    norm_num at hg
+  · rfl
+
+/-- The maximal gap of the relaxation on `M₁` is `∑ j, c j (s j - r j)² / 8 = 16 + 16 = 32`, at
+the center `(4, 2)`; the estimates (49) of Kalantari and Rosen tie at `16`. -/
+example : ∑ j, rbF j (midpoint ℝ rbA rbB j) - falkSolandRelax rbF (rbA, rbB)
+    (midpoint ℝ rbA rbB) = 32 := by
+  refine (sub_falkSolandRelax_quadratic_midpoint (q := 0) (c := ![2, 8]) (B := (rbA, rbB))
+    rb_hab).trans ?_
+  norm_num [Fin.sum_univ_two, rbA, rbB]
+
+/-- **The algorithm of Falk and Soland on Example VII.2**: the best-first run with the
+ω-subdivision converges ([HT, Theorem VII.11][HT], [HT, Corollary VII.9][HT]). -/
+example := exists_isMinOn_and_tendsto_falkSoland (f := rbF) (D := rbD) (a := rbA) (b := rbB)
+  (pt := falkSolandPoint rbD rbF) (rule := falkSolandRule rbD rbF)
+  (isRun_falkSoland rb_hab rb_sub ⟨_, rb_mem⟩ rb_concave
+    (isFalkSolandRule_falkSolandRule rb_closed)) (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
+  rb_concave rb_cont (isFalkSolandRule_falkSolandRule rb_closed)
+
+/-- The tree of the rule of Kalantari and Rosen on Example VII.2. -/
+abbrev rbKR : (Fin 2 → ℝ) × (Fin 2 → ℝ) → Fin 2 × ℝ :=
+  midpointRule fun B j ↦ ![2, 8] j * (B.2 j - B.1 j) ^ 2 / 8
+
+/-- **The algorithm of Kalantari and Rosen on Example VII.2** (Algorithm VII.7 of
+[HT, Section VII.4.3][HT]): the best-first run with rule (ii) and the estimates (49) converges. -/
+example :=
+  have hr := isRun_bestFirstPruned (D := rbD) (f := fun y ↦ ∑ j, rbF j (y j))
+    (S := cutSet rbKR rbA rbB) (β := fun p ↦ falkSolandBound rbD rbF (cutTree rbKR rbA rbB p))
+    (pt := fun p ↦ falkSolandPoint rbD rbF (cutTree rbKR rbA rbB p))
+    ((isSubdivision_cutSet rb_hab).mono rb_sub) (isLowerBound_falkSolandBound rb_hab rb_concave)
+    ⟨_, rb_mem⟩ fun _ hp ↦ (isFalkSolandPoint_falkSolandPoint rb_closed).mem _ hp
+  exists_isMinOn_and_tendsto_kalantariRosen (q := 0) (c := ![2, 8]) (D := rbD) (a := rbA)
+    (b := rbB) (pt := falkSolandPoint rbD rbF) hr (fun _ ↦ le_rfl) rb_hab rb_sub rb_closed
+    (fun j ↦ by fin_cases j <;> norm_num) (isFalkSolandPoint_falkSolandPoint rb_closed)
+
+/-- The minimum of Example VII.2 is `f (7, 3) = -85`. -/
+example : IsMinOn (fun y ↦ ∑ j, rbF j (y j)) rbD ![7, 3] := by
+  rintro y ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩
+  simp only [mem_ofPred_eq] at h1 h2 h3 h4 h5 ⊢
+  simp [Fin.sum_univ_two, rbF]
+  nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2), mul_nonneg (sub_nonneg.2 h1)
+    (sub_nonneg.2 h5), mul_nonneg (sub_nonneg.2 h2) (sub_nonneg.2 h3),
+    mul_nonneg (sub_nonneg.2 h3) (sub_nonneg.2 h4), mul_nonneg (sub_nonneg.2 h4) (sub_nonneg.2 h5),
+    mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h3), mul_nonneg (sub_nonneg.2 h2) (sub_nonneg.2 h5)]
+
+end RectangularBranchAndBound
 
 end NonVacuity

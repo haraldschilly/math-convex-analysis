@@ -150,4 +150,5 @@ import ConvexAnalysis.TrustRegionLocal
 import ConvexAnalysis.LipschitzOptimization
 import ConvexAnalysis.McCormick
 import ConvexAnalysis.AlphaBB
+import ConvexAnalysis.RectangularBranchAndBound
 import ConvexAnalysis.IntervalGlobalOptimization

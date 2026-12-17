@@ -84,6 +84,10 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
   the bound `f c - K r` at the center `c` of a box of radius `r` (the bound (IV.14') of
   [HT, Section IV.4.1][HT], there with the Euclidean norm), best-first selection, and evaluation at
   the centers.
+* `ConvexAnalysis.BranchAndBound.IsNormal D f S β pt`: the subdivision with the bounds `β` is
+  **normal** for the points `pt` at which the nodes evaluate `f`: along every nested sequence of
+  nodes with feasible points, the gap `f (pt (p n)) - β (p n)` is frequently less than every
+  `ε > 0`, the common form of [HT, Definition VII.4][HT] and [HT, Definition VII.7][HT].
 
 ## Main statements
 
@@ -176,6 +180,15 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 * `ConvexAnalysis.BranchAndBound.IsRun.bound_eq_of_eventually_mem`: a set that stays in the
   partition of a best-first run with the cut-off rule has bound equal to the minimum, if the
   least bounds and the incumbent values converge to it.
+* `ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`: **normal subdivisions give
+  consistent runs**. For lower bounds that do not decrease from a node to its children, a run on a
+  normal subdivision that evaluates `f` at points at least as good as `pt` is consistent in the
+  sense of Horst and Tuy, so the convergence theorems above apply (the step from normality to
+  convergence in [HT, Theorem VII.8][HT] and [HT, Theorem VII.11][HT]);
+  `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isNormal`: on an exhaustive subdivision,
+  bounds consistent along nested sequences are normal ([HT, Corollary VII.1 (1)][HT],
+  [HT, Corollary VII.5 (1)][HT]). The normal rectangular algorithm is in
+  `RectangularBranchAndBound.lean`.
 
 For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 
@@ -187,7 +200,9 @@ For `f` Lipschitz with constant `K` on a box `Icc a b` in `ι → ℝ`:
 * `ConvexAnalysis.BranchAndBound.isLowerBound_lipschitzBound`,
   `ConvexAnalysis.BranchAndBound.isConsistent_lipschitzBound`,
   `ConvexAnalysis.BranchAndBound.isRun_lipschitz`: the Lipschitz method is a branch and bound run
-  with valid and consistent bounds.
+  with valid and consistent bounds;
+  `ConvexAnalysis.BranchAndBound.isNormal_lipschitzBound`: the bisection tree with the Lipschitz
+  bounds is normal for the centers.
 * `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_lipschitz`,
   `ConvexAnalysis.BranchAndBound.monotone_lipschitzBound_lipschitzNode`: the lower bounds increase
   to `min f` and the incumbent values decrease to `min f`;
@@ -330,7 +345,9 @@ For any bounds on the bisection tree of a box in `n` dimensions:
 * Mathlib has no branch and bound, Lipschitz global optimization or interval global optimization,
   and no Mathlib pull request mentions branch and bound (searched on 2026-11-30); optlib and
   ReasBook have none either; searched again on 2026-12-16 (also "Hausdorff distance", "inclusion
-  function", "Moore Skelboe", "interval branch and bound", "cut-off"), with the same result.
+  function", "Moore Skelboe", "interval branch and bound", "cut-off"), with the same result, and
+  on 2026-12-17 (also "normal subdivision", "exhaustive subdivision", "conical subdivision",
+  "rectangular subdivision"), again with the same result.
   Mathlib has `Metric.infDist` and `Metric.hausdorffDist`, but no lemma that points of nearly
   minimal value are near the minimizers. Mathlib's Kőnig lemma
   (`exists_seq_covby_of_forall_covby_finite`) is stated for strongly atomic partial orders; the
@@ -341,7 +358,8 @@ For any bounds on the bisection tree of a box in `n` dimensions:
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996.
   Chapter IV (branch and bound: Sections IV.1–IV.4, Definitions IV.2, IV.4, IV.6, IV.10,
-  Theorem IV.3), Chapter XI (Lipschitz and continuous optimization: Proposition XI.3).
+  Theorem IV.3), Chapter VII (normal subdivisions: Definitions VII.4, VII.7, Corollaries VII.1,
+  VII.5), Chapter XI (Lipschitz and continuous optimization: Proposition XI.3).
 * [R. Horst, P. M. Pardalos, N. V. Thoai, *Introduction to Global
   Optimization*][HorstPardalosThoai2000], 2nd ed., Kluwer, 2000.
 * [S. Skelboe, *Computation of rational interval functions*][Skelboe1974], BIT 14 (1974), 87–95.
@@ -1527,6 +1545,112 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent (h : IsRun D f S β P sel x)
 end IsRun
 
 end Exhaustive
+
+/-! ### Normal subdivisions -/
+
+section Normal
+
+variable {X : Type*} {ι : Type*}
+
+/-- `IsNormal D f S β pt`: the subdivision `S` with the bounds `β` is **normal** for the points
+`pt` at which the nodes evaluate `f`: along every nested sequence of nodes with feasible points,
+`lim inf (f (pt (p n)) - β (p n)) ≤ 0`, that is, the gap is frequently less than every `ε > 0`.
+This is the common form of the normality of [HT, Definition VII.4][HT] (simplices) and
+[HT, Definition VII.7][HT] (rectangles), with `pt` the solution `ω` of the linear program of the
+node; [HT, Definition VII.1][HT] (cones) is a geometric condition on the same points that implies
+it. Unlike `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`, it does not ask the sets to
+shrink, and it asks the gap to be small only infinitely often along each sequence. With bounds that
+do not decrease from a node to its children, it makes every run that evaluates `f` at the points
+`pt` consistent in the sense of Horst and Tuy
+(`ConvexAnalysis.BranchAndBound.IsRun.isConsistentRun_of_isNormal`). -/
+def IsNormal (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List ι → ℝ) (pt : List ι → X) :
+    Prop :=
+  ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 1) = i :: p n) → (∀ n, (S (p n) ∩ D).Nonempty) →
+    ∀ ε > 0, ∃ᶠ n in atTop, f (pt (p n)) - β (p n) < ε
+
+section Metric
+
+variable [PseudoMetricSpace X] {D : Set X} {f : X → ℝ} {S : List ι → Set X} {β : List ι → ℝ}
+  {pt : List ι → X}
+
+/-- **Exhaustive subdivisions are normal** ([HT, Corollary VII.1 (1)][HT],
+[HT, Corollary VII.5 (1)][HT]): on an exhaustive subdivision, bounds that are consistent along
+nested sequences are normal for every choice of feasible points `pt p ∈ S p ∩ D` of the nodes
+with a feasible point; the gap even tends to `0`. -/
+theorem IsConsistentOnPaths.isNormal (hc : IsConsistentOnPaths D f S β) (hex : IsExhaustive S)
+    (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) : IsNormal D f S β pt := by
+  intro p hp hne ε hε
+  exact ((hc p (fun n ↦ pt (p n)) hp (fun n ↦ hpt _ (hne n)) (hex p hp)).eventually
+    (gt_mem_nhds hε)).frequently
+
+/-- Consistent bounds on an exhaustive subdivision are normal
+(`ConvexAnalysis.BranchAndBound.IsConsistentOnPaths.isNormal`). -/
+theorem IsConsistent.isNormal (hc : IsConsistent D f S β) (hex : IsExhaustive S)
+    (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) : IsNormal D f S β pt :=
+  hc.isConsistentOnPaths.isNormal hex hpt
+
+end Metric
+
+variable [Fintype ι] [DecidableEq ι] {D : Set X} {f : X → ℝ} {S : List ι → Set X}
+  {β : List ι → ℝ} {P : ℕ → Finset (List ι)} {sel : ℕ → List ι} {x : ℕ → X}
+
+namespace IsRun
+
+/-- Along a nested sequence of selected nodes, a child is selected after its parent: the steps
+increase. -/
+theorem strictMono_of_nested (h : IsRun D f S β P sel x) {s : ℕ → ℕ}
+    (hs : ∀ n, ∃ i, sel (s (n + 1)) = i :: sel (s n)) : StrictMono s := by
+  refine strictMono_nat_of_lt_succ fun n ↦ ?_
+  obtain ⟨i, hi⟩ := hs n
+  rcases h.eq_nil_or_exists_eq_cons_sel (h.sel_mem (s (n + 1))) with h0 | ⟨i', j, hj, hq⟩
+  · rw [hi] at h0
+    exact absurd h0 (List.cons_ne_nil _ _)
+  · rw [hi] at hq
+    rw [h.injective_sel (List.cons.inj hq).2]
+    exact hj
+
+/-- **Normal subdivisions give consistent runs** (the step from normality to convergence in the
+proofs of [HT, Theorem VII.8][HT] and [HT, Theorem VII.11][HT]): if the bounds are lower bounds
+that do not decrease from a node to its children with a feasible point, the subdivision is normal
+for the points `pt`, and the run evaluates `f` at points at least as good as `pt (sel k)`, then
+the bounds are consistent along the run in the sense of Horst and Tuy. Along a nested sequence of
+selected nodes, the gap between the incumbent and the bound does not increase (children are
+selected after their parents), it is nonnegative, and normality makes it frequently small. Hence
+the convergence theorems of the form of Horst and Tuy apply
+(`ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound_of_isConsistentRun`,
+`ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent_of_isConsistentRun`,
+`ConvexAnalysis.BranchAndBound.IsRun.exists_incumbent_sub_bound_le_of_isConsistentRun`,
+`ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt_of_isConsistentRun`). -/
+theorem isConsistentRun_of_isNormal (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
+    (hβ : IsLowerBound D f S β) (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p))
+    {pt : List ι → X} (hn : IsNormal D f S β pt) (hx : ∀ k, f (x k) ≤ f (pt (sel k))) :
+    IsConsistentRun f β sel x := by
+  intro s hs
+  have hsm := h.strictMono_of_nested hs
+  set g : ℕ → ℝ := fun n ↦ incumbent f x (s n) - β (sel (s n)) with hg
+  have hg0 : ∀ n, 0 ≤ g n := fun n ↦ sub_nonneg.2 (h.bound_le_incumbent hS hβ (s n))
+  have hanti : Antitone g := by
+    refine antitone_nat_of_succ_le fun n ↦ ?_
+    obtain ⟨i, hi⟩ := hs n
+    have h1 := antitone_incumbent f x (hsm (Nat.lt_succ_self n)).le
+    have h2 : β (sel (s n)) ≤ β (sel (s (n + 1))) := by
+      have hmem := h.point_mem (s (n + 1))
+      rw [hi] at hmem ⊢
+      exact hmono _ _ ⟨_, hmem⟩
+    simp only [hg]
+    linarith
+  refine tendsto_order.2 ⟨fun c hc ↦ Eventually.of_forall fun n ↦ hc.trans_le (hg0 n),
+    fun ε hε ↦ ?_⟩
+  obtain ⟨n, hn'⟩ := (hn (fun n ↦ sel (s n)) hs (fun n ↦ ⟨x (s n), h.point_mem _⟩) ε hε).exists
+  filter_upwards [eventually_ge_atTop n] with m hm
+  refine (hanti hm).trans_lt ?_
+  have := incumbent_le (f := f) (x := x) (le_refl (s n))
+  simp only [hg]
+  linarith [hx (s n)]
+
+end IsRun
+
+end Normal
 
 /-! ### Breadth-first lists with the cut-off test -/
 
@@ -2722,6 +2846,15 @@ theorem isConsistent_lipschitzBound (hab : a ≤ b) (hf : LipschitzOnWith K f (I
   (isLowerBound_lipschitzBound hab hf).isConsistent (ω := fun t ↦ K * t)
     (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul (K : ℝ))
     fun _ _ _ hy ↦ sub_lipschitzBound_le hab hf hy.1
+
+/-- The Lipschitz bounds on the bisection tree are **normal** for the centers of the boxes, as
+longest-edge bisection is exhaustive (`ConvexAnalysis.BranchAndBound.IsConsistent.isNormal`). -/
+theorem isNormal_lipschitzBound (hab : a ≤ b) (hf : LipschitzOnWith K f (Icc a b)) :
+    IsNormal (Icc a b) f (bisectionSet a b) (lipschitzBound f K a b)
+      fun p ↦ midpoint ℝ (bisectionTree a b p).1 (bisectionTree a b p).2 :=
+  (isConsistent_lipschitzBound hab hf).isNormal (isExhaustive_bisectionSet hab) fun p _ ↦
+    ⟨midpoint_mem_Icc (bisectionTree_fst_le_snd hab p),
+      bisectionSet_subset hab p (midpoint_mem_Icc (bisectionTree_fst_le_snd hab p))⟩
 
 /-- The node selected at step `k` of the **Lipschitz branch and bound method** on `Icc a b`:
 best-first selection on the bisection tree with the bounds
