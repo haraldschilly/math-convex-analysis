@@ -113,7 +113,7 @@ numbers refer to the editions in `docs/references.bib`.
   "can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". Read literally,
   with (18.32), this is false at infeasible iterates, also under LICQ and for a symmetric Hessian: on `ℝ²`, for
   `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with `λ_{k+1} = 0`, the reduced
-  Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` increases for `t ∈ (0, 1)`. At
+  Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` is larger than `φ₁(x; 1)` for `t ∈ (0, 1)`. At
   `x = (δ, 0)`, `δ > 0`, the derivative along the step is `2 δ² - μ δ`, positive for `μ < 2 δ = 2 ‖c k‖`: the failure occurs
   arbitrarily close to the solution when the margin `μ - ‖λ_{k+1}‖∞` is small. The statement is true when the margin
   exceeds a multiple of `‖c k‖₁` (with `⟪B w, w⟫ ≥ m ‖w‖²` on the null space and `‖B‖ ≤ β`, the range-space part of

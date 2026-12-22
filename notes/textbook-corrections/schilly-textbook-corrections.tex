@@ -73,7 +73,7 @@
   \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
     Appendix~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{Version 3, 17 December 2026 (version 1: 15 December 2026; version 2: 17 December 2026)}
+\date{Version 3, 22 December 2026 (version 1: 15 December 2026; version 2: 17 December 2026)}
 
 \begin{document}
 \maketitle
@@ -199,7 +199,9 @@ Appendix~\ref{app:lean}.
 book (Section~\ref{sec:gaps}), both found while formalizing Sections~4.3--4.5 of that book.
 Version~3 adds the eleventh item, Proposition~VII.11 of \cite{HT} and its conical form
 (Section~\ref{sec:ht711}), found while formalizing Chapter~VII of that book. Each version updates
-the library commit of Appendix~\ref{app:lean}; the other items are unchanged.
+the library commit of Appendix~\ref{app:lean}; the other items are unchanged, except that
+version~3 corrects a wording in the counterexample of Section~\ref{sec:nw182} (the merit function is
+larger than at $x$ for all $t\in(0,1)$, but increases only up to $t = 1/2$).
 
 \section{Bauschke and Combettes}\label{sec:bc}
 
@@ -653,7 +655,7 @@ negative curvature of order $\norm{c_k}_1^2$, which no margin independent of $c_
 constraint is linear, so $\nabla^2_{xx}L = \mathrm{diag}(-2,2)$ for every multiplier. The system
 (18.9) is $(-2p_1 - \lambda, 2p_2) = (2, 0)$, $p_1 = -1$, so $p = (-1,0)$ and $\lambda_{k+1} = 0$. The
 reduced Hessian on $\{y_1 = 0\}$ is $2 > 0$, LICQ holds, and $\mu = 1 > 0$. But
-$\phi_1(x + tp;1) = -(1-t)^2 + |1 - t| = \phi_1(x;1) + t(1-t)$, which increases for $t\in(0,1)$
+$\phi_1(x + tp;1) = -(1-t)^2 + |1 - t| = \phi_1(x;1) + t(1-t) > \phi_1(x;1)$ for $t\in(0,1)$
 (\lean{sqp_reflHessian} computes these data for $x = e$, a unit vector in any real inner product
 space). At $x = (\delta,0)$ with $\delta > 0$ the step is $(-\delta,0)$, again with
 $\lambda_{k+1} = 0$, and the directional derivative is $2\delta^2 - \mu\delta$, positive for
@@ -1527,6 +1529,8 @@ the conical form, Proposition~VII.15, and had a research agent search the litera
 page images, and Gemini reviewed the version-3 text and found no mathematical error; the Claude
 agent found that the misprint ``(21)'' sits in the definition of the test index, not in the proof.
 Their other findings (counts left at ten, bounds stated without their range, an example of equality
-in $\R^2$, and wording) were checked and acted on.
+in $\R^2$, and wording) were checked and acted on. Before publication a newer model, Claude Opus~5.6,
+read the whole note and recomputed the counterexamples by hand; it found the wording error in
+Section~\ref{sec:nw182} that version~3 corrects, and no other error.
 
 \end{document}
