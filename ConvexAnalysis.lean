@@ -156,3 +156,6 @@ import ConvexAnalysis.McCormick
 import ConvexAnalysis.AlphaBB
 import ConvexAnalysis.RectangularBranchAndBound
 import ConvexAnalysis.IntervalGlobalOptimization
+import ConvexAnalysis.PolyhedronVertices
+import ConvexAnalysis.SpecialConcaveProblems
+import ConvexAnalysis.Decomposition

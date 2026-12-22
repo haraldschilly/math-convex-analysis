@@ -223,6 +223,18 @@ numbers refer to the editions in `docs/references.bib`.
   [`IsHMatrix.gaussInv_le_fixedPointInv`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_fixedPointInv).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2).
 
+- **Horst–Tuy, Proposition IX.4** (an infimum `f (x) = inf_(y ∈ J) (r(y) x + s(y))` of affine functions is bounded below
+  on the halfline from `x⁰` in the direction `u` if and only if `inf_y r(y) u ≥ 0`, p. 463): the point `x⁰ ∈ ℝⁿ` is
+  arbitrary, but the statement needs `f (x⁰) > -∞`. For the bilinear program `min x y - y` over `x, y ≥ 0`,
+  `f (x) = inf_(y ≥ 0) (x - 1) y`, every slope in the direction `u = 1` is nonnegative, and `f (0) = -∞`. The proof uses
+  `f (x⁰)` as a lower bound. This matters in Algorithm IX.4 (Thieu's outer approximation, for unbounded `X`, `Y`),
+  which tests boundedness by these slopes only: in the example Step 2a accepts `x¹ = 0` as a global solution and says
+  that the linear program over `Y` "must be solvable", while the bilinear program is unbounded below. Checking that the
+  minimum over `Y` is finite repairs it. Literature: a web
+  search found no erratum or remark; the source, T. V. Thieu (Math. Program. 41, 1988), was not available to us.
+  Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
+  [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
+
 ## Statements that need their context
 
 Two statements are false under one reading of their text but true when read with their context: the hypothesis
@@ -516,6 +528,22 @@ to the first reading and the statement under the contextual one.
   Lean: [`isBounded_range_and_isMinOn_supportingHyperplane`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.isBounded_range_and_isMinOn_supportingHyperplane),
   [`forall_mem_and_exists_lt_of_mapClusterPt`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.forall_mem_and_exists_lt_of_mapClusterPt).
 
+- **Horst–Tuy, Chapters VIII and IX** (decomposition; special problems of concave minimization): gaps and slips with no
+  effect on the results. The proof of Proposition IX.2 (p. 450: a unique best response `ȳ` makes `x̄` a local minimizer)
+  replaces the minimum over `Y` by the minimum over its vertices, which covers bounded `Y` only; for unbounded polyhedra
+  one also needs that `F (x, ·)` stays bounded below for `x` near `x̄`, which follows from the uniqueness of `ȳ`. The proof
+  of Proposition IX.8 (p. 485: the linear complementarity problem as a mixed integer program) sets
+  `α = 1 / max {xᵢ, Mᵢ x + qᵢ}`, which violates the constraint `α ≤ 1` if the maximum is less than `1`; the minimum of `1`
+  and this number works. Proposition IX.6 (a solution of the complementarity problem at an extreme point, p. 470), called
+  an immediate consequence, needs the minimum principle for concave functions on unbounded sets. The proof of
+  Proposition VIII.3 (p. 384) cites "Proposition VII.2" (meaning VIII.2), the statement of Lemma VIII.1 (p. 396) has lost
+  its left-hand side `Δf`, and in the proof of Corollary VIII.3 (p. 410) `A (x + λ z) v ≤ 0` should read
+  `(A (x + λ z) - c) v ≤ 0`, likewise for `w`.
+  Lean: [`eventually_forall_le_polyhedron`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.eventually_forall_le_polyhedron),
+  [`exists_lcp_iff_exists_mip`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.exists_lcp_iff_exists_mip),
+  [`exists_mem_extremePoints_isComplementaritySolution`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.exists_mem_extremePoints_isComplementaritySolution),
+  [`Decomposition.lean`](ConvexAnalysis/Decomposition.lean) (module docstring).
+
 ## Weaker hypotheses than in the source
 
 - **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h`: no strong convexity,
@@ -572,6 +600,20 @@ to the first reading and the statement under the contextual one.
 - **Concave functions along halflines** (Horst–Tuy, Proposition VI.1): a concave function that is bounded below on one
   halfline does not decrease in its direction from any point, in every real vector space, without a topology.
   Lean: [`ConcaveOn.le_apply_add_of_forall_le`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le).
+- **Linear programs with a reverse convex constraint** (Horst–Tuy, Theorems IX.4, IX.5, Proposition IX.13): the
+  optimality criterion needs no concavity of `f` and no polyhedron, only a convex `D` and continuity of `f` for the
+  necessity, and only regularity for the sufficiency; the perturbations `ε_k` in Theorem IX.5 need not be convex; the
+  regularization `f - ε (‖x‖² + 1)` works for every concave `f`, continuous or not, on every convex set with finitely
+  many extreme points.
+  Lean: [`isMinOn_reverseConvex_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.isMinOn_reverseConvex_iff),
+  [`isMinOn_of_mapClusterPt_reverseConvex`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_reverseConvex),
+  [`eventually_isRegularLRCP_sub`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.eventually_isRegularLRCP_sub).
+- **Decomposition** (Horst–Tuy, Theorems VIII.2–VIII.4): branch and bound in the nonlinear variables works for every
+  continuous `f` with a box relaxation whose gap vanishes with the diameter, and any closed set `Ω`; the Pardalos–Rosen
+  bound for any set over the box; Benders decomposition is finite without bounded projection or value function.
+  Lean: [`isMinOn_of_mapClusterPt_partialBoxBound`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialBoxBound),
+  [`sub_le_mul_of_isMinOn_uniformInterpolant`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.sub_le_mul_of_isMinOn_uniformInterpolant),
+  [`benders_length_le`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.benders_length_le).
 - **Deeper cuts for concave minimization** (Horst–Tuy, Theorem V.4): the improved cut `∑ xᵢ / t'ᵢ ≥ 1` is valid for all
   `t'` with `F (t'ᵢ eᵢ) v ≥ α` for `v ∈ D`, `∑ vᵢ / tᵢ ≥ 1`. That `F` is affine in `v`, that
   `F u v ≥ min (f u) (f v)` and that `t'` is maximal (hence `t' ≥ t`) are not needed.

@@ -403,7 +403,9 @@ for `min x` subject to `x - 1 ≥ 0` ([NW, Example 17.2]):
 `IsDirStationaryAt.exists_isKKTPoint_l1Penalty`, `isDirStationaryAt_l1Infeasibility`),
 `PoincareMiranda` (`exists_mem_Icc_eq_zero_real`), `Polar`
 (`prox_convexIndicator_add_prox_convexIndicator_polarCone`),
-`PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `ProjectedSubgradient` (for `-x` on
+`PolyhedralDuality` (`exists_kkt_of_isMinOn_of_affine`), `PolyhedronVertices`
+(`ConcaveOn.exists_mem_extremePoints_isMinOn_lp` for `min (x₀, 1)` on a half-line in `ℝ²`),
+`ProjectedSubgradient` (for `-x` on
 `[0, 1]`: `projectedSubgradient_polyak_exists_tendsto` and `projectedSubgradient_polyak_best_le`
 with Polyak's step from `0`, `projectedSubgradient_best_le_of_const` and
 `projectedSubgradient_centerMass_le_of_mul_norm_eq_inv_sqrt` from `1/2`, where the projection is
@@ -484,6 +486,12 @@ infeasible simplices), `SimplicialSubdivision` (`IsNestedSeq.tendsto_diam_of_isU
 `strictConvexOn_of_inner_sub_sub_pos`),
 `SmoothLowerBound` (`LowerBound.exists_le_sub_le_of_fista`), `Smoothing`
 (`norm_gradient_nesterovSmoothing_sub_le`), `SmoothingComplexity` (`sfista_complexity_huber`),
+`SpecialConcaveProblems` (`exists_mem_extremePoints_isMinOn_polyhedron_prod` with an unbounded
+factor; `eventually_forall_le_convexHull` at a local, not global minimizer of a bilinear program on
+the unit square, `eventually_forall_le_polyhedron` for `Y = [0, ∞)`; `forall_le_add_smul_iff` with
+infinitely many functions; the linear complementarity problem `M = 1`, `q = (-1, 1)`;
+`isMinOn_reverseConvex_iff`, `isMinOn_of_mapClusterPt_reverseConvex`, `eventually_isRegularLRCP_sub`
+for a problem that is not regular, and `exists_isMinOn_reverseConvex_edge` on the unit square),
 `Splitting` (`douglasRachford_exists_tendsto_toWeakSpace`), `SQP` (for [NW, Example 12.1]:
 `IsKKTPoint.sqp_quadratic`; an SQP step at the infeasible point `(-2, -2)`:
 `isMinOn_quadraticModel_of_kktMatrix`, `sqp_hasDerivAt_l1Penalty`,
@@ -13859,5 +13867,335 @@ example := isNormal_conicalBound (isSectionTree_bisectionTree coneEll_gen)
   (fun p _ ↦ conicalPoint_le (fun x ↦ -‖x‖ ^ 2) _ p)
 
 end SimplicialSubdivision
+
+/-! ### `PolyhedronVertices`, `SpecialConcaveProblems` -/
+
+section SpecialConcaveProblems
+
+open Topology Matrix
+
+/-- **The minimum principle on an unbounded polyhedron**: `min (x₀, 1)` on the half-line
+`{x ≥ 0, x₀ - x₁ = 0}`. -/
+example : ∃ v ∈ {x : Fin 2 → ℝ | 0 ≤ x ∧ !![1, -1] *ᵥ x = ![0]}.extremePoints ℝ,
+    IsMinOn (fun x ↦ min (x 0) 1) {x : Fin 2 → ℝ | 0 ≤ x ∧ !![1, -1] *ᵥ x = ![0]} v :=
+  ConcaveOn.exists_mem_extremePoints_isMinOn_lp
+    (((LinearMap.proj 0 : (Fin 2 → ℝ) →ₗ[ℝ] ℝ).concaveOn ((convex_Ici _).inter
+      ((convex_singleton _).linear_preimage (Matrix.mulVecLin _)))).inf
+      (concaveOn_const _ ((convex_Ici _).inter
+        ((convex_singleton _).linear_preimage (Matrix.mulVecLin _)))))
+    ⟨0, forall_mem_image.2 fun x hx ↦ le_min (hx.1 0) zero_le_one⟩
+    ⟨0, le_rfl, by ext i; fin_cases i; simp⟩
+
+/-- `[0, 1]` by two inequalities. -/
+noncomputable def scpA : Fin 2 → ℝ →ₗ[ℝ] ℝ := ![-LinearMap.id, LinearMap.id]
+
+theorem scpA_set : {x | ∀ k, scpA k x ≤ (![0, 1] : Fin 2 → ℝ) k} = Icc 0 1 := by
+  ext x; simp [scpA, Fin.forall_fin_two]
+
+/-- **A bilinear program with an unbounded factor** ([HT, Proposition IX.1][HT]): `x y - x` for
+`x ∈ [0, 1]`, `y ≥ 0`. -/
+example : ∃ v ∈ {x | ∀ k, scpA k x ≤ (![0, 1] : Fin 2 → ℝ) k}.extremePoints ℝ,
+    ∃ w ∈ {y : ℝ | ∀ k : Unit, (fun _ ↦ -LinearMap.id : Unit → ℝ →ₗ[ℝ] ℝ) k y ≤
+      (fun _ ↦ 0 : Unit → ℝ) k}.extremePoints ℝ,
+      ∀ x ∈ {x | ∀ k, scpA k x ≤ (![0, 1] : Fin 2 → ℝ) k},
+        ∀ y ∈ {y : ℝ | ∀ k : Unit, (fun _ ↦ -LinearMap.id : Unit → ℝ →ₗ[ℝ] ℝ) k y ≤
+          (fun _ ↦ 0 : Unit → ℝ) k}, v * w - v ≤ x * y - x := by
+  have hY : {y : ℝ | ∀ k : Unit, (fun _ ↦ -LinearMap.id : Unit → ℝ →ₗ[ℝ] ℝ) k y ≤
+      (fun _ ↦ 0 : Unit → ℝ) k} = Ici 0 := by ext y; simp
+  refine exists_mem_extremePoints_isMinOn_polyhedron_prod (φ := fun x y ↦ x * y - x) (m := -1)
+    (fun y _ ↦ ?_) (fun x _ ↦ ?_) (fun v hv ↦ by simpa [scpA] using hv 1)
+    (fun v hv ↦ by simpa using hv ()) ⟨0, by rw [scpA_set]; simp⟩ ⟨0, by rw [hY]; simp⟩ ?_
+  · rw [scpA_set]
+    exact ⟨convex_Icc _ _, fun x _ x' _ p q _ _ _ ↦ le_of_eq (by simp only [smul_eq_mul]; ring)⟩
+  · rw [hY]
+    refine ⟨convex_Ici _, fun y _ y' _ p q _ _ h ↦ le_of_eq ?_⟩
+    simp only [smul_eq_mul]
+    linear_combination -x * h
+  · rw [scpA_set, hY]
+    intro x hx y hy
+    have := mul_nonneg hx.1 (mem_Ici.1 hy)
+    linarith [hx.2]
+
+/-- **A local minimizer that is not global** ([HT, Proposition IX.2][HT]):
+`φ x y = -4 (x - 1/2) (y - 1/2) + x / 2` on the unit square, at `(1, 1)` with the value `-1/2`; the
+value at `(0, 0)` is `-1`. -/
+example : (∀ᶠ x in 𝓝[Icc 0 1] (1 : ℝ), ∀ y ∈ convexHull ℝ {(0 : ℝ), 1},
+      -4 * ((1 : ℝ) - 1 / 2) * (1 - 1 / 2) + 1 / 2 ≤ -4 * (x - 1 / 2) * (y - 1 / 2) + x / 2) ∧
+    -4 * ((0 : ℝ) - 1 / 2) * (0 - 1 / 2) + 0 / 2 <
+      -4 * ((1 : ℝ) - 1 / 2) * (1 - 1 / 2) + 1 / 2 := by
+  refine ⟨eventually_forall_le_convexHull (φ := fun x y : ℝ ↦
+    -4 * (x - 1 / 2) * (y - 1 / 2) + x / 2) (toFinite _) (fun w _ ↦ by fun_prop)
+    (fun x _ ↦ ⟨convex_convexHull ℝ _, fun y _ y' _ p q _ _ h ↦ le_of_eq ?_⟩)
+    (fun x hx ↦ by linarith [hx.2]) (fun w hw hne ↦ ?_), by norm_num⟩
+  · simp only [smul_eq_mul]
+    linear_combination (2 * (x - 1 / 2) + x / 2) * h
+  · rcases hw with rfl | rfl
+    · norm_num
+    · exact absurd rfl hne
+
+/-- The local form of a unique best response for the unbounded `Y = [0, ∞)`: the objective
+`(x - 1)² + x y` at `(1, 0)`. -/
+example : ∀ᶠ x in 𝓝[Ici 0] (1 : ℝ), ∀ y : ℝ,
+    (∀ k : Unit, (fun _ ↦ -ContinuousLinearMap.id ℝ ℝ : Unit → ℝ →L[ℝ] ℝ) k y ≤
+      (fun _ ↦ 0 : Unit → ℝ) k) →
+    ((1 : ℝ) - 1) ^ 2 + ContinuousLinearMap.mul ℝ ℝ 1 0 ≤
+      (x - 1) ^ 2 + ContinuousLinearMap.mul ℝ ℝ x y :=
+  eventually_forall_le_polyhedron (B := fun x ↦ ContinuousLinearMap.mul ℝ ℝ x)
+    (c := fun x ↦ (x - 1) ^ 2) (by fun_prop) (by fun_prop) (fun v hv ↦ by simpa using hv ())
+    (fun k ↦ by simp) (fun x _ ↦ by simp; positivity) fun y hy hne ↦ by
+      have : 0 ≤ y := by simpa using hy ()
+      simpa using lt_of_le_of_ne this hne.symm
+
+/-- [HT, Proposition IX.4][HT] with infinitely many affine functions `x / (j + 1)`. -/
+example : ∃ m, ∀ θ : ℝ, 0 ≤ θ → ∀ j : ℕ,
+    m ≤ (((j : ℝ) + 1)⁻¹ • LinearMap.id : ℝ →ₗ[ℝ] ℝ) (0 + θ • 1) + 0 :=
+  (forall_le_add_smul_iff (r := fun j : ℕ ↦ (((j : ℝ) + 1)⁻¹ • LinearMap.id : ℝ →ₗ[ℝ] ℝ))
+    (s := fun _ ↦ 0) (x₀ := 0) (u := 1) ⟨0, by rintro _ ⟨j, rfl⟩; simp⟩).2
+    fun j ↦ by simp; positivity
+
+/-- **A linear complementarity problem**: `M = 1`, `q = (-1, 1)`, with the solution `(1, 0)`. -/
+theorem scp_lcp : ∃ z : Fin 2 → ℝ, 0 ≤ z ∧ 0 ≤ (1 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ z + ![-1, 1] ∧
+    z ⬝ᵥ ((1 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ z + ![-1, 1]) = 0 :=
+  ⟨![1, 0], by simp [Pi.le_def, Fin.forall_fin_two], by simp [Pi.le_def, Fin.forall_fin_two],
+    by simp [dotProduct, Fin.sum_univ_two]⟩
+
+/-- It has a solution at a vertex ([HT, Proposition IX.6][HT]), and its mixed integer form is
+solvable ([HT, Proposition IX.8][HT]). -/
+example := And.intro (exists_mem_extremePoints_isComplementaritySolution_lcp 1 ![-1, 1] scp_lcp)
+  ((exists_lcp_iff_exists_mip 1 ![-1, 1]).1 scp_lcp)
+
+/-- **The optimality criterion for a reverse convex constraint** ([HT, Theorem IX.4][HT]):
+`min -x` for `x ∈ [0, 1]`, `x (2 - x) ≤ 3 / 4`, with the solution `1 / 2`. -/
+example : IsMinOn (-ContinuousLinearMap.id ℝ ℝ) (Icc 0 1 ∩ {x : ℝ | x * (2 - x) ≤ 3 / 4})
+    (1 / 2) := by
+  have hreg : IsRegularLRCP (Icc 0 1) (fun x : ℝ ↦ x * (2 - x)) (3 / 4) := by
+    rintro x ⟨hx, hfx⟩
+    have hx2 : x ≤ 1 / 2 := by
+      have : x * (2 - x) ≤ 3 / 4 := hfx
+      nlinarith [hx.1, hx.2]
+    have h : x ∈ closure (Ico (0 : ℝ) (1 / 2)) := by
+      rw [closure_Ico (by norm_num)]
+      exact ⟨hx.1, hx2⟩
+    have hsub : Ico (0 : ℝ) (1 / 2) ⊆ Icc 0 1 ∩ {x | x * (2 - x) < 3 / 4} := fun y hy ↦
+      ⟨⟨hy.1, by linarith [hy.2]⟩, by
+        show y * (2 - y) < 3 / 4
+        nlinarith [hy.1, hy.2]⟩
+    exact closure_mono hsub h
+  refine (isMinOn_reverseConvex_iff (w := 1) (convex_Icc _ _) (by fun_prop) (by simp)
+    (by norm_num) (fun x hx hfx ↦ ?_) hreg).2 fun x hx hcx ↦ ?_
+  · have : x ≠ 1 := by rintro rfl; norm_num at hfx
+    simpa using lt_of_le_of_ne hx.2 this
+  · have : 1 / 2 ≤ x := by simpa using hcx
+    nlinarith [hx.2]
+
+/-- **Convergence under perturbation** ([HT, Theorem IX.5][HT]): `min -x` for `x ∈ [0, 1]`,
+`x ≤ 1 / 2`, with the perturbations `1 / (k + 2)`. -/
+example : IsMinOn (-ContinuousLinearMap.id ℝ ℝ) (Icc 0 1 ∩ {x : ℝ | x ≤ 1 / 2}) (1 / 2) := by
+  have hlim : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
+  have hle : ∀ k : ℕ, ((k : ℝ) + 2)⁻¹ ≤ 1 / 2 := fun k ↦ by
+    rw [one_div]
+    exact inv_anti₀ two_pos (by linarith [k.cast_nonneg (α := ℝ)])
+  refine (isMinOn_of_mapClusterPt_reverseConvex (f := fun x ↦ x) (ε := fun k _ ↦ ((k : ℝ) + 2)⁻¹)
+    (δ := fun k ↦ ((k : ℝ) + 2)⁻¹) (x := fun k ↦ 1 / 2 + ((k : ℝ) + 2)⁻¹) isClosed_Icc
+    continuousOn_id (fun k _ _ ↦ by positivity) (fun _ _ _ ↦ le_rfl) hlim
+    (fun k ↦ ⟨by positivity, by linarith [hle k]⟩) (fun k ↦ by simp) (fun k y _ hy ↦ ?_) ?_).2
+  · have : 1 / 2 + ((k : ℝ) + 2)⁻¹ ≤ y := by simpa using hy
+    linarith
+  · have h := hlim.const_add (1 / 2 : ℝ)
+    rw [add_zero] at h
+    exact h.mapClusterPt
+
+/-- `min (x, 2 - x)` is concave. -/
+theorem scp_concave : ConcaveOn ℝ (Icc (0 : ℝ) 2) fun x : ℝ ↦ min x (2 - x) :=
+  (concaveOn_id (convex_Icc _ _)).inf
+    ⟨convex_Icc _ _, fun x _ y _ p q _ _ h ↦ le_of_eq (by
+      show p * (2 - x) + q * (2 - y) = 2 - (p * x + q * y)
+      linear_combination 2 * h)⟩
+
+/-- **Regularization** ([HT, Proposition IX.13][HT]): the feasible set `{0, 2}` of
+`x ∈ [0, 2]`, `min (x, 2 - x) ≤ 0` consists of isolated points, so the problem is not regular; small
+perturbations are. -/
+example : ¬ IsRegularLRCP (Icc 0 2) (fun x : ℝ ↦ min x (2 - x)) 0 ∧
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      IsRegularLRCP (Icc 0 2) (fun x : ℝ ↦ min x (2 - x) - ε * (‖x‖ ^ 2 + 1)) 0 := by
+  refine ⟨fun h ↦ ?_, eventually_isRegularLRCP_sub scp_concave ?_⟩
+  · have h0 := h (show (0 : ℝ) ∈ _ from ⟨by simp, by simp⟩)
+    have he : Icc (0 : ℝ) 2 ∩ {x | min x (2 - x) < 0} = ∅ := by
+      ext x
+      simp only [mem_inter_iff, mem_Icc, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and,
+        not_lt, and_imp]
+      exact fun h1 h2 ↦ le_min h1 (by linarith)
+    rw [he, closure_empty] at h0
+    exact h0
+  · rw [← segment_eq_Icc zero_le_two, ← convexHull_pair]
+    exact (toFinite _).subset extremePoints_convexHull_subset
+
+/-- The unit square by four inequalities. -/
+noncomputable def scpSq : Fin 2 ⊕ Fin 2 → (Fin 2 → ℝ) →ₗ[ℝ] ℝ :=
+  Sum.elim (fun i ↦ -LinearMap.proj i) fun i ↦ LinearMap.proj i
+
+theorem scpSq_set :
+    {x | ∀ k, scpSq k x ≤ (Sum.elim 0 1 : Fin 2 ⊕ Fin 2 → ℝ) k} = Icc 0 1 := by
+  ext x; simp [scpSq, Sum.forall, Pi.le_def]
+
+/-- The objective `-x₀ - x₁`. -/
+noncomputable def scpC : (Fin 2 → ℝ) →ₗ[ℝ] ℝ :=
+  -(LinearMap.proj 0 : (Fin 2 → ℝ) →ₗ[ℝ] ℝ) - (LinearMap.proj 1 : (Fin 2 → ℝ) →ₗ[ℝ] ℝ)
+
+theorem scpC_apply (x : Fin 2 → ℝ) : scpC x = -x 0 - x 1 := rfl
+
+/-- **A solution on an edge** ([HT, Proposition IX.11][HT]): `min -x₀ - x₁` on the unit square with
+`min (x₀, x₁) ≤ 1 / 2`; the point `(1 / 2, 1)` is a solution. -/
+example := exists_isMinOn_reverseConvex_edge (a := scpSq) (β := Sum.elim 0 1)
+  (f := fun x ↦ min (x 0) (x 1)) (α := 1 / 2) (w := 1) (x₀ := ![1 / 2, 1])
+  (c := scpC)
+  (by
+    rw [scpSq_set]
+    exact ((LinearMap.proj 0 : (Fin 2 → ℝ) →ₗ[ℝ] ℝ).concaveOn (convex_Icc _ _)).inf
+      ((LinearMap.proj 1 : (Fin 2 → ℝ) →ₗ[ℝ] ℝ).concaveOn (convex_Icc _ _)))
+  (by fun_prop)
+  ((Metric.isBounded_Icc (0 : Fin 2 → ℝ) 1).subset fun x hx ↦ scpSq_set ▸ hx.1)
+  (by simp [scpSq, Sum.forall])
+  (fun x hx hfx ↦ by
+    have h : x ∈ Icc (0 : Fin 2 → ℝ) 1 := scpSq_set ▸ hx
+    have h0 := h.2 0
+    have h1 := h.2 1
+    simp only [Pi.one_apply] at h0 h1
+    rw [scpC_apply, scpC_apply, Pi.one_apply, Pi.one_apply]
+    rcases min_le_iff.1 hfx with h2 | h2 <;> linarith)
+  ⟨scpSq_set.symm ▸ (by simp [Pi.le_def, Fin.forall_fin_two]; norm_num :
+    (![1 / 2, 1] : Fin 2 → ℝ) ∈ Icc 0 1), by simp⟩
+  (isMinOn_iff.2 fun x hx ↦ by
+    have h : x ∈ Icc (0 : Fin 2 → ℝ) 1 := scpSq_set ▸ hx.1
+    have h0 := h.2 0
+    have h1 := h.2 1
+    simp only [Pi.one_apply] at h0 h1
+    rw [scpC_apply, scpC_apply, show (![1 / 2, 1] : Fin 2 → ℝ) 0 = 1 / 2 from rfl,
+      show (![1 / 2, 1] : Fin 2 → ℝ) 1 = 1 from rfl]
+    rcases min_le_iff.1 (show min (x 0) (x 1) ≤ 1 / 2 from hx.2) with h2 | h2 <;> linarith)
+
+end SpecialConcaveProblems
+
+/-! ### `Decomposition` -/
+
+section Decomposition
+
+open Topology Matrix BranchAndBound Box
+
+/-- The data of a small Benders decomposition: `min y` for `y ≥ x`, `0 ≤ y ≤ 2`. -/
+def decA : Matrix (Fin 2) (Fin 1) ℝ := !![1; 0]
+
+/-- The matrix of `y`. -/
+def decB : Matrix (Fin 2) (Fin 1) ℝ := !![-1; 1]
+
+/-- The vertex `(1, 0)` of the dual polyhedron `{w ≥ 0, w₁ - w₀ ≥ -1}`. -/
+theorem dec_vertex : ![1, 0] ∈ (bendersPolyhedron decB ![1]).extremePoints ℝ := by
+  have key : ∀ w ∈ bendersPolyhedron decB ![1], 0 ≤ w 0 ∧ 0 ≤ w 1 ∧ w 0 ≤ 1 + w 1 := by
+    intro w hw
+    have h := hw.2 0
+    simp [decB, vecMul, dotProduct, Fin.sum_univ_two] at h
+    exact ⟨hw.1 0, hw.1 1, by linarith⟩
+  rw [mem_extremePoints]
+  refine ⟨⟨by simp [Pi.le_def, Fin.forall_fin_two], fun i ↦ ?_⟩,
+    fun u hu v hv ⟨p, q, hp, hq, hpq, h⟩ ↦ ?_⟩
+  · fin_cases i
+    simp [decB, vecMul, dotProduct, Fin.sum_univ_two]
+  · obtain ⟨hu0, hu1, hu2⟩ := key u hu
+    obtain ⟨hv0, hv1, hv2⟩ := key v hv
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp at h0 h1
+    have e1 : u 1 = 0 := by nlinarith [mul_nonneg hp.le hu1, mul_nonneg hq.le hv1]
+    have e2 : v 1 = 0 := by nlinarith [mul_nonneg hp.le hu1, mul_nonneg hq.le hv1]
+    have e3 : u 0 = 1 := by nlinarith
+    have e4 : v 0 = 1 := by nlinarith
+    constructor <;> ext i <;> fin_cases i <;> simp [*]
+
+/-- **One Benders cut**: the vertex `(1, 0)` gives the cut `x ≤ t`, violated by `(x, t) = (1, 0)`,
+so a run of the decomposition algorithm of length `1` exists ([HT, Theorem VIII.4][HT]). -/
+example : 1 ≤ Nat.card (BendersIndex decB ![1]) :=
+  benders_length_le decA decB ![0, 2] ![1] (X := univ) (N := 1)
+    (i := fun _ ↦ .inr ⟨_, dec_vertex⟩) fun k ↦ .inl ⟨(![1], 0), ⟨mem_univ _, by
+      rintro _ ⟨j, hj, rfl⟩
+      exact absurd hj (by simp [Subsingleton.elim j k])⟩, by
+      simp [bendersCut, bendersRhs, bendersForm_apply, decA, mulVec, dotProduct,
+        Fin.sum_univ_two]⟩
+
+/-- The set of the pairs `(x, x)`, `x ∈ [0, 1]`. -/
+def decΩ : Set ((Fin 1 → ℝ) × ℝ) := {z | z.1 ∈ Icc 0 1 ∧ z.2 = z.1 0}
+
+/-- **The Pardalos–Rosen bound is attained** ([HT, Corollary VIII.1][HT]): for
+`f x = -x² / 2`, `d y = y / 2` on `decΩ` the relaxed objective vanishes, so `x = 1 / 2` is one of
+its minimizers. Its error `1 / 8` is the bound `σ Δf` with `σ = 1 / 4` and `Δf = 1 / 2`. -/
+example : (∀ w ∈ decΩ,
+      (∑ j, ((0 : Fin 1 → ℝ) j * (1 / 2) - (1 : Fin 1 → ℝ) j / 2 * (1 / 2) ^ 2) + (1 / 2) / 2) -
+        (∑ j, ((0 : Fin 1 → ℝ) j * w.1 j - (1 : Fin 1 → ℝ) j / 2 * w.1 j ^ 2) + w.2 / 2) ≤
+      (∑ j : Fin 1, (1 : Fin 1 → ℝ) j * (1 : Fin 1 → ℝ) j ^ 2) /
+        (∑ j : Fin 1, (1 : Fin 1 → ℝ) j * (1 : Fin 1 → ℝ) j ^ 2 *
+          (1 + pardalosRosenEta ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) ^ 2) *
+        (1 / 2)) ∧
+    (∑ j : Fin 1, (1 : Fin 1 → ℝ) j * (1 : Fin 1 → ℝ) j ^ 2) /
+      (∑ j : Fin 1, (1 : Fin 1 → ℝ) j * (1 : Fin 1 → ℝ) j ^ 2 *
+        (1 + pardalosRosenEta ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) ^ 2) =
+        1 / 4 := by
+  refine ⟨sub_le_mul_of_isMinOn_secant (q := 0) (lam := 1) (β := 1) (Ω := decΩ)
+    (d := fun y : ℝ ↦ y / 2) (z := (fun _ ↦ 1 / 2, 1 / 2)) (δ := 1 / 2)
+    (fun _ ↦ one_pos) (fun _ ↦ one_pos) (fun w hw ↦ hw.1)
+    ⟨⟨fun _ ↦ by norm_num, fun _ ↦ by norm_num⟩, rfl⟩ (isMinOn_iff.2 fun w hw ↦ ?_)
+    fun u hu v hv ↦ ?_, sum_div_sum_pardalosRosenEta_eq (fun _ ↦ one_pos) (fun _ ↦ one_pos)
+      fun _ ↦ by simp⟩
+  · have h2 : w.2 = w.1 0 := hw.2
+    simp [secant, slope_def_field, h2]
+    linarith
+  · have h1 := hv.1 0
+    have h2 := hv.2 0
+    simp at h1 h2 ⊢
+    nlinarith [sq_nonneg (u 0)]
+
+/-- The set `{(x, y) | x ∈ [0, 1], y ∈ [0, 1], x ≤ 2 y}`. -/
+def decΩ' : Set ((Fin 1 → ℝ) × ℝ) := Icc 0 1 ×ˢ Icc 0 1 ∩ {z | z.1 0 ≤ 2 * z.2}
+
+theorem decΩ'_isCompact : IsCompact decΩ' :=
+  (isCompact_Icc.prod isCompact_Icc).inter_right (isClosed_le (by fun_prop) (by fun_prop))
+
+/-- The function `-t ^ 2`. -/
+def decF : Fin 1 → ℝ → ℝ := fun _ t ↦ -t ^ 2
+
+theorem continuous_decF (j : Fin 1) : Continuous (decF j) := by unfold decF; fun_prop
+
+/-- `-t ^ 2` is concave. -/
+theorem dec_concave (j : Fin 1) :
+    ConcaveOn ℝ (Icc ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) (decF j) :=
+  (even_two.convexOn_pow (𝕜 := ℝ)).neg.subset (subset_univ _) (convex_Icc _ _)
+
+/-- **Branch and bound in the nonlinear variable only** ([HT, Theorem VIII.2][HT], with bisection)
+for `-x² + y` on `decΩ'`: there is a run whose points minimize the relaxed node problems; its
+incumbent values converge, and a positive tolerance is reached. -/
+example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
+    Tendsto (incumbent (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x) atTop
+      (𝓝 (sInf ((fun z ↦ ∑ j, decF j (z.1 j) + z.2) '' decΩ'))) ∧
+    ∃ k, ∃ j ≤ k, ∀ z ∈ decΩ', ∑ i, decF i ((x j).1 i) + (x j).2 ≤
+      ∑ i, decF i (z.1 i) + z.2 + 1 / 100 := by
+  have hab : (0 : Fin 1 → ℝ) ≤ 1 := zero_le_one
+  have hfj : ∀ j, ContinuousOn (decF j) (Icc ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) :=
+    fun j ↦ (continuous_decF j).continuousOn
+  have hΩ : ∀ z ∈ decΩ', z.1 ∈ Icc (0 : Fin 1 → ℝ) 1 := fun z hz ↦ hz.1.1
+  have hne : decΩ'.Nonempty := ⟨(0, 0), ⟨⟨le_rfl, hab⟩, by simp⟩, by simp⟩
+  have hg : BddBelow ((fun z : (Fin 1 → ℝ) × ℝ ↦ z.2) '' decΩ') :=
+    ⟨0, forall_mem_image.2 fun z hz ↦ hz.1.2.1⟩
+  have hbdd : BddBelow ((fun z : (Fin 1 → ℝ) × ℝ ↦ ∑ j, decF j (z.1 j) + z.2) '' decΩ') :=
+    decΩ'_isCompact.bddBelow_image ((continuous_finsetSum _ fun j _ ↦ (continuous_decF j).comp
+      ((continuous_apply j).comp continuous_fst)).add continuous_snd).continuousOn
+  obtain ⟨P, sel, x, hrun, hx⟩ := exists_isRun_falkSoland_partialBoxBound (g := fun y : ℝ ↦ y)
+    hab dec_concave hfj hΩ decΩ'_isCompact hne continuous_id
+  obtain ⟨ω, hω, hR⟩ := exists_isBoxRelaxation_falkSolandRelax dec_concave hfj
+  have hlim := tendsto_incumbent_partialBoxBound (g := fun y : ℝ ↦ y) hrun hx hR hω hab hΩ
+    (continuousOn_sum_apply hfj) hg (isGLB_csInf (hne.image _) hbdd)
+  obtain ⟨k, -, h⟩ := exists_incumbent_sub_bound_le_partialBoxBound (g := fun y : ℝ ↦ y) hrun hx
+    hR hω hab hΩ (continuousOn_sum_apply hfj) hg (ε := 1 / 100) (by norm_num)
+  exact ⟨x, fun k ↦ (hrun.point_mem k).2, hlim, k, h⟩
+
+end Decomposition
 
 end NonVacuity
