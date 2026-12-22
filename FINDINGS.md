@@ -493,6 +493,21 @@ to the first reading and the statement under the contextual one.
   [`IsNestedSeq.diam_succ_lt_or_card_farSet_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_succ_lt_or_card_farSet_lt),
   [`SimplicialSubdivision.lean`](ConvexAnalysis/SimplicialSubdivision.lean) and
   [`ConicalBranchAndBound.lean`](ConvexAnalysis/ConicalBranchAndBound.lean) (module docstrings).
+- **Horst–Tuy, Proposition V.5** (the cut and split algorithm for concave minimization over a polytope is finite): the
+  proof (p. 210) has a gap. It bounds the distance from `0` to the hyperplanes `H_j` below because the half-spaces
+  `L_j` contain the polytope spanned by `0` and the points `θᵢ eᵢ`. As `0` is a vertex of this polytope, this does not
+  follow: for every `M > 0` the half-space `x - M y ≤ 1` contains `0`, `e₁` and `e₂`, and its boundary is at distance
+  `1 / √(1 + M²)`. The proposition holds: `D` has interior points (assumed on p. 181), so by the continuity of `f`
+  there is a point better than the incumbent with positive coordinates, and the hyperplanes separate it from `0`, which
+  bounds their coefficients below as well.
+  Lean: [`not_forall_dotProduct_smul_le_one`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.not_forall_dotProduct_smul_le_one).
+- **Horst–Tuy, Theorem VI.2** (outer approximation of an unbounded convex set `D`, p. 237): the hypothesis that `{f = α}`
+  is bounded for some `α < f (x⁰)` admits constant functions `f`, with the empty level set, and for these the conclusion
+  fails: on `D = {x > 0, x y ≥ 1}` from the quadrant with `x⁰ = (2, 2)`, every vertex of the relaxation is a minimizer,
+  and the choice of the rightmost one gives the unbounded sequence `(2, 0), (4, 0), (4 + 2√3, 0), …`. For nonconstant
+  `f` the statement is fine; the theorem in Lean assumes that `{f ≥ α}` is bounded. The example is on paper only.
+  Lean: [`isBounded_range_and_isMinOn_supportingHyperplane`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.isBounded_range_and_isMinOn_supportingHyperplane),
+  [`forall_mem_and_exists_lt_of_mapClusterPt`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.forall_mem_and_exists_lt_of_mapClusterPt).
 
 ## Weaker hypotheses than in the source
 

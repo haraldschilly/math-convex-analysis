@@ -66,7 +66,9 @@ choose `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. The superlevel set `{f �
 * Not formalized: the choice of the largest `θᵢ` ((7) of [HT], the deepest cut of this form,
   [HT, Definitions III.2, III.3][HT]); in the degenerate case Balas's enlargement of `D` and the
   solvability of the system `π uᵢ ≥ 1 / θᵢ` for a pointed cone ([HT, Lemma III.1][HT]; the cut is
-  valid for every solution); the convergence of cutting procedures ([HT, Section III.3][HT]), the
+  valid for every solution); the convergence of general cutting procedures ([HT, Section III.3][HT];
+  the finiteness of cutting algorithms for concave minimization over polytopes is in
+  `ConvexAnalysis.ConcaveCuttingPlanes`), the
   cuts for reverse convex constraints ([HT, Section III.4][HT]), generalized concavity cuts
   ([HT, Section III.5][HT]) and cuts using negative edge extensions ([HT, Section III.6][HT]).
 * Mathlib has no cutting planes, and no open Mathlib pull request covers them (searched on

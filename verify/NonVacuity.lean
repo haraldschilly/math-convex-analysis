@@ -113,6 +113,12 @@ iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConcaveOn.exists_mem_isMinOn_convexHull` for `-‖x‖²` on a triangle, `convexEnvelope_Icc` for
 `-t²` on `[0, 1]`, `convexEnvelope_pi_Icc_sum` for `-x₀² - x₁²` on the unit square,
 `exists_convexEnvelope_convexHull_eq_sum_mul` for `-‖x‖²` at the center of the square),
+`ConcaveCuttingPlanes` (`one_lt_sum_repr_div_of_generating_concavityCut` for `F u v = -⟪u, v⟫` on a
+polygon with a point below the level `α`; `not_forall_dotProduct_smul_le_one` for constant cuts;
+`isExtremeFaceRel_zeroFace_iff` for the vertex `1` of `[0, 1]`; `not_forall_mem_facialCut` with one
+facial cut), `ConcaveSuccessiveApproximation`
+(`isBounded_range_and_isMinOn_supportingHyperplane` for the infinite run `diskX`,
+`forall_mem_and_exists_lt_of_mapClusterPt` for `{x² ≤ y}`, `isMinOn_of_isMinOn_weightSet`),
 `ConcavityCuts` (`isValidCut_concavityCut` for `-‖x‖²` at the vertex `0` of the quadrant of `ℝ²`,
 `isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`, `isValidCut_of_le_apply`
 for the quadrant spanned by three directions),
@@ -5888,7 +5894,8 @@ example (N : ℕ) : ∑ k ∈ range N, ∫ ω, ‖2 * coinIter (fun _ ↦ 1 / 4)
 
 end StochasticGradient
 
-/-! ### `DCFunctions`, `DCProgramming`, `OuterApproximation`, `ConcavityCuts` -/
+/-! ### `DCFunctions`, `DCProgramming`, `OuterApproximation`, `ConcavityCuts`,
+`ConcaveCuttingPlanes`, `ConcaveSuccessiveApproximation` -/
 
 section DCProgramming
 
@@ -6299,6 +6306,258 @@ example : ‖(!₂[1, 0] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 - 1 ≤ 0 ∧
     have e : ‖diskX k‖⁻¹ * (2 * (‖diskX k‖⁻¹ * ‖diskX k‖ ^ 2)) = 2 := by field_simp
     have e2 : ∀ t : ℝ, 2 * t - 2 ≤ 0 ↔ t ≤ 1 := fun t ↦ by constructor <;> intro h <;> linarith
     rw [e, e2, inv_mul_le_iff₀ hk, mul_one]
+
+/-- The disk run in the ball of radius `2`, a compact start for the method of [HT, Section VI.1]. -/
+def diskB (k : ℕ) : Set (EuclideanSpace ℝ (Fin 2)) := diskD k ∩ Metric.closedBall 0 2
+
+/-- **Outer approximation of an unbounded set, the iterates** ([HT, Lemma VI.2, Theorem VI.2][HT])
+for `f z = min (-z₀) (3 - 2 ‖z‖)`, whose superlevel set `{f ≥ -1}` is bounded: the disk run
+`x k = (1, 3⁻ᵏ)` never stops, is bounded, and its cluster points are solutions. -/
+example : Bornology.IsBounded (range diskX) ∧ (∃ xc, MapClusterPt xc atTop diskX) ∧
+    ∀ xc, MapClusterPt xc atTop diskX → ‖xc‖ ^ 2 - 1 ≤ 0 ∧
+      IsMinOn (fun z : EuclideanSpace ℝ (Fin 2) ↦ min (-z 0) (3 - 2 * ‖z‖))
+        {z | ‖z‖ ^ 2 - 1 ≤ 0} xc := by
+  have hn : ∀ k, 0 < ‖diskX k‖ := fun k ↦ one_pos.trans (one_lt_norm_diskX k)
+  have hy1 : ∀ k, ‖‖diskX k‖⁻¹ • diskX k‖ = 1 := fun k ↦ by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (hn k).ne']
+  have hf : ConcaveOn ℝ univ fun z : EuclideanSpace ℝ (Fin 2) ↦ min (-z 0) (3 - 2 * ‖z‖) := by
+    refine ConcaveOn.inf (f := fun z : EuclideanSpace ℝ (Fin 2) ↦ -z 0)
+      (g := fun z ↦ 3 - 2 * ‖z‖) ?_ ?_
+    · exact ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).toLinearMap.convexOn convex_univ).neg
+    · exact (concaveOn_const 3 convex_univ).sub
+        (convexOn_univ_norm.smul (by norm_num : (0 : ℝ) ≤ 2))
+  refine isBounded_range_and_isMinOn_supportingHyperplane (x₀ := 0) (g := fun z ↦ ‖z‖ ^ 2 - 1)
+    (α := -1) (y := fun k ↦ ‖diskX k‖⁻¹ • diskX k)
+    (p := fun k ↦ (2 : ℝ) • (‖diskX k‖⁻¹ • diskX k)) (Dk := diskB) hf (by norm_num) ?_
+    ((convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).sub
+      (concaveOn_const 1 convex_univ)) (by simp) (fun k ↦ ?_) (fun k ↦ by simp [hy1 k])
+    (fun k ↦ ?_) (fun k ↦ hasSubgradientAt_coe_iff.2 fun z ↦ ?_) ?_ (fun k ↦ ?_)
+    (fun k ↦ ⟨diskX_mem k, ?_⟩) (fun k ↦ isMinOn_iff.2 fun z hz ↦ ?_)
+  · refine (Metric.isBounded_closedBall (x := 0) (r := 2)).subset fun z hz ↦ ?_
+    have := (le_min_iff.1 (show -1 ≤ min (-z 0) (3 - 2 * ‖z‖) from hz)).2
+    simp only [Metric.mem_closedBall, dist_zero_right]
+    linarith
+  · refine ⟨1 - ‖diskX k‖⁻¹, ‖diskX k‖⁻¹, ?_, by positivity, by ring, by simp⟩
+    exact sub_nonneg.2 (inv_le_one_of_one_le₀ (one_lt_norm_diskX k).le)
+  · have := one_lt_norm_diskX k
+    nlinarith
+  · set yk := ‖diskX k‖⁻¹ • diskX k with hyk
+    have h1 := hy1 k
+    rw [real_inner_smul_right, inner_sub_left, real_inner_self_eq_norm_sq, h1]
+    nlinarith [norm_sub_sq_real z yk, sq_nonneg ‖z - yk‖]
+  · intro z hz
+    simp only [mem_ofPred_eq] at hz
+    have : ‖z‖ ≤ 1 := by nlinarith [norm_nonneg z]
+    exact ⟨closedBall_subset_diskD (by simpa using this),
+      by simpa using this.trans one_le_two⟩
+  · rw [diskB, diskB, diskD_succ, inter_right_comm]
+    congr 1
+    ext z
+    simp only [mem_ofPred_eq, real_inner_smul_left, inner_sub_right, real_inner_smul_right,
+      real_inner_self_eq_norm_sq]
+    have hk := hn k
+    have e : ‖diskX k‖⁻¹ * (2 * (‖diskX k‖⁻¹ * ‖diskX k‖ ^ 2)) = 2 := by field_simp
+    have e2 : ∀ t : ℝ, 2 * t - 2 ≤ 0 ↔ t ≤ 1 := fun t ↦ by constructor <;> intro h <;> linarith
+    rw [e, e2, inv_mul_le_iff₀ hk, mul_one]
+  · have h1 : ((1 / 3 : ℝ) ^ k) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    have h0 : (0 : ℝ) ≤ (1 / 3 : ℝ) ^ k := by positivity
+    simp only [Metric.mem_closedBall, dist_zero_right, norm_diskX]
+    exact Real.sqrt_le_iff.2 ⟨by norm_num, by nlinarith⟩
+  · have h2 : ‖z‖ ≤ 2 := by simpa using hz.2
+    have h1 : z 0 ≤ 1 := hz.1.1
+    refine (min_le_left _ _).trans (le_min ?_ ?_)
+    · simp [diskX]; exact h1
+    · simp [diskX]; linarith
+
+/-- The parameters `a k = 3ᵏ⁺¹` of the points `(a k, (a k)²)` on the parabola. -/
+def parA (k : ℕ) : ℝ := 3 ^ (k + 1)
+
+theorem three_le_parA (k : ℕ) : 3 ≤ parA k := by
+  have : (1 : ℝ) ≤ 3 ^ k := one_le_pow₀ (by norm_num)
+  rw [parA, pow_succ]; linarith
+
+theorem three_mul_parA_le {k j : ℕ} (h : k < j) : 3 * parA k ≤ parA j := by
+  have : (3 : ℝ) ^ (k + 1 + 1) ≤ 3 ^ (j + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+  rw [parA, parA]; rw [pow_succ] at this; linarith
+
+/-- The directions `u k = (a k / ((a k)² - 1), 1)` of the relaxations of `{x² ≤ y}`. -/
+noncomputable def parU (k : ℕ) : EuclideanSpace ℝ (Fin 2) := !₂[parA k / (parA k ^ 2 - 1), 1]
+
+theorem tendsto_parU : Tendsto parU atTop (𝓝 !₂[0, 1]) := by
+  have hc : Continuous fun t : ℝ ↦ (!₂[t, 1] : EuclideanSpace ℝ (Fin 2)) :=
+    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ by fin_cases i <;> simp <;> fun_prop)
+  have h0 : Tendsto (fun k ↦ parA k / (parA k ^ 2 - 1)) atTop (𝓝 0) := by
+    refine squeeze_zero (g := fun k ↦ (1 / 3 : ℝ) ^ k) (fun k ↦ ?_) (fun k ↦ ?_)
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
+    · have := three_le_parA k
+      exact div_nonneg (by linarith) (by nlinarith)
+    · have h3 := three_le_parA k
+      have e : (1 / 3 : ℝ) ^ k * parA k = 3 := by
+        rw [parA, pow_succ, ← mul_assoc, ← mul_pow]; norm_num
+      have hp : (0 : ℝ) < (1 / 3) ^ k := by positivity
+      rw [div_le_iff₀ (by nlinarith)]
+      nlinarith
+  exact (hc.tendsto 0).comp h0
+
+/-- **Outer approximation of an unbounded set, the directions** ([HT, Lemma VI.3][HT]) for `-‖x‖²`
+on `{x² ≤ y}` from `x₀ = (0, 1)`: the halflines in the directions `u k` leave the set at
+`(a k, (a k)²)`, the tangent there removes all later ones, and their limit is the direction `(0, 1)`
+of the parabola, along which `f` is unbounded below. -/
+example : (∀ s : ℝ, 0 ≤ s → (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0 ^ 2 - z 1)
+      (!₂[0, 1] + s • !₂[0, 1]) ≤ 0) ∧
+    ∀ c : ℝ, ∃ s : ℝ, 0 ≤ s ∧ -‖(!₂[0, 1] + s • !₂[0, 1] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 < c := by
+  have hn : ∀ z : EuclideanSpace ℝ (Fin 2), ‖z‖ ^ 2 = z 0 ^ 2 + z 1 ^ 2 := fun z ↦ by
+    simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+  have hpos : ∀ k, 0 < parA k ^ 2 - 1 := fun k ↦ by nlinarith [three_le_parA k]
+  have hg : ConvexOn ℝ univ fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0 ^ 2 - z 1 :=
+    ((Even.convexOn_pow even_two).comp_linearMap
+      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).toLinearMap).sub
+      ((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).toLinearMap.concaveOn convex_univ)
+  refine forall_mem_and_exists_lt_of_mapClusterPt (f := fun z ↦ -‖z‖ ^ 2) (α := -2)
+    (y := fun k ↦ !₂[parA k, parA k ^ 2]) (p := fun k ↦ !₂[2 * parA k, -1])
+    (t := fun k ↦ parA k ^ 2 - 1) concaveOn_neg_norm_sq (by simp [hn]) ?_ hg (by simp)
+    (fun k ↦ (hpos k).le) (fun k ↦ ?_) (fun k ↦ by simp)
+    (fun k ↦ hasSubgradientAt_coe_iff.2 fun z ↦ ?_) (fun k j hkj s hs ↦ ?_) (fun k c ↦ ?_)
+    (fun h ↦ by simpa using congrArg (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 1) h)
+    tendsto_parU.mapClusterPt
+  · refine (Metric.isBounded_closedBall (x := 0) (r := 2)).subset fun z hz ↦ ?_
+    have : -‖z‖ ^ 2 = -2 := hz
+    simp only [Metric.mem_closedBall, dist_zero_right]
+    nlinarith [norm_nonneg z]
+  · have := (hpos k).ne'
+    ext i
+    fin_cases i
+    · simp [parU]; field_simp
+    · simp [parU]
+  · simp only [PiLp.inner_apply, Fin.sum_univ_two]
+    simp
+    nlinarith [sq_nonneg (z 0 - parA k)]
+  · have h3 := three_le_parA k
+    have h3j := three_mul_parA_le hkj
+    have hu : 2 * parA k * (parA j / (parA j ^ 2 - 1)) ≤ 1 := by
+      rw [← mul_div_assoc, div_le_one (hpos j)]
+      nlinarith
+    simp only [PiLp.inner_apply, Fin.sum_univ_two]
+    simp [parU]
+    nlinarith [mul_le_mul_of_nonneg_left hu hs]
+  · refine ⟨|c|, abs_nonneg c, ?_⟩
+    simp only [hn]
+    simp [parU]
+    nlinarith [neg_abs_le c, abs_nonneg c, sq_nonneg (|c| * (parA k / (parA k ^ 2 - 1)))]
+
+/-- The polygon `{0 ≤ x₀, x₁ ≤ 17/10, x₀ + x₁ ≤ 3}`. -/
+def cutPolygon : Set (EuclideanSpace ℝ (Fin 2)) :=
+  {x | (∀ i, 0 ≤ x i ∧ x i ≤ 17 / 10) ∧ x 0 + x 1 ≤ 3}
+
+/-- **The deeper cut of Tuy and Konno** ([HT, Theorem V.4, Corollary V.1][HT]) for `-‖x‖²`, that is
+`F u v = -⟪u, v⟫`, on `cutPolygon` with `α = -4`: the concavity cut has `θ = 2`, and `t = 23/10` is
+still valid for the better point `(3/2, 3/2)`. -/
+example : 1 < ∑ i, (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.repr !₂[3 / 2, 3 / 2] i /
+    (23 / 10 : ℝ) := by
+  have hF : ∀ u v : EuclideanSpace ℝ (Fin 2), konnoForm 0 LinearMap.id u v = -⟪u, v⟫_ℝ :=
+    fun u v ↦ by simp [konnoForm]
+  have hn : ∀ z : EuclideanSpace ℝ (Fin 2), ‖z‖ ^ 2 = z 0 ^ 2 + z 1 ^ 2 := fun z ↦ by
+    simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+  have hs : ∀ (i : Fin 2) (c : ℝ) (v : EuclideanSpace ℝ (Fin 2)),
+      ⟪c • EuclideanSpace.single i (1 : ℝ), v⟫_ℝ = c * v i := fun i c v ↦ by
+    rw [real_inner_smul_left, EuclideanSpace.inner_single_left]; simp
+  refine one_lt_sum_repr_div_of_generating_concavityCut (f := fun x ↦ -‖x‖ ^ 2) (α := -4)
+    (F := konnoForm 0 LinearMap.id) (D := cutPolygon) (θ := fun _ ↦ 2) (t := fun _ ↦ 23 / 10)
+    (y := ![!₂[17 / 10, 2 / 5], !₂[2 / 5, 17 / 10]])
+    (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis concaveOn_neg_norm_sq
+    (fun x hx i ↦ by simpa using (hx.1 i).1) (by simp) (fun _ ↦ two_pos) (fun i ↦ ?_)
+    (fun _ ↦ by norm_num) (fun x _ ↦ by simp [hF]) (fun v _ ↦ ?_) (fun u v ↦ ?_)
+    (fun i ↦ isMinOn_iff.2 fun v hv ↦ ?_) (fun i ↦ ?_) (fun i v hv _ ↦ ?_) ?_ ?_
+  · simp [norm_smul]; norm_num
+  · simp only [hF]
+    exact ((innerₛₗ ℝ v).convexOn convex_univ).neg.congr fun u _ ↦ by
+      simp [real_inner_comm]
+  · rw [hF]
+    have := real_inner_le_norm u v
+    rcases le_total ‖u‖ ‖v‖ with h | h
+    · refine (min_le_right _ _).trans ?_
+      nlinarith [norm_nonneg u, norm_nonneg v]
+    · refine (min_le_left _ _).trans ?_
+      nlinarith [norm_nonneg u, norm_nonneg v]
+  · have := (hv.1.1 i).2
+    fin_cases i <;> simp [hF, hs] at this ⊢ <;> linarith
+  · fin_cases i <;> simp only [hn] <;> norm_num
+  · have := (hv.1 i).2
+    simp [hF, hs]
+    linarith
+  · refine ⟨fun i ↦ ?_, by norm_num⟩
+    fin_cases i <;> norm_num
+  · simp only [hn]; norm_num
+
+/-- **Cut and split** ([HT, Proposition V.5][HT]) for `-∑ xᵢ²` with `γ = -1`, `θ = 1`, `z j i = eᵢ`
+and the better point `(1, 1)`: the point `(1, 1)` repeated for ever violates the condition that
+later hyperplanes `x₀ + x₁ = 1` do not cut off earlier points. -/
+example : ¬ ∀ i j : ℕ, i < j → (fun _ ↦ 1 : Fin 2 → ℝ) ⬝ᵥ ((1 : ℝ) • fun _ ↦ 1) ≤ 1 := by
+  have hf : ConcaveOn ℝ univ fun x : Fin 2 → ℝ ↦ -∑ i, x i ^ 2 := by
+    refine ConvexOn.neg ?_
+    have h : ∀ i : Fin 2, ConvexOn ℝ univ fun x : Fin 2 → ℝ ↦ x i ^ 2 := fun i ↦
+      (Even.convexOn_pow even_two).comp_linearMap
+        (LinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) i)
+    exact ((h 0).add (h 1)).congr fun x _ ↦ by simp
+  refine not_forall_dotProduct_smul_le_one (γ := -1) (θ := fun _ ↦ 1) (xs := fun _ ↦ 1)
+    (z := fun _ i ↦ Pi.single i 1) (p := fun _ _ ↦ 1) (w := fun _ _ ↦ 1) (s := fun _ ↦ 1) hf
+    (by simp) (fun _ ↦ one_pos) (fun _ ↦ one_pos) (by norm_num) (fun _ i ↦ by simp)
+    (fun _ i ↦ ?_) (fun _ ↦ ⟨fun _ ↦ 1, fun _ ↦ zero_le_one, ?_⟩)
+    (by simp) (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) (fun _ _ ↦ by simp)
+  · fin_cases i <;> simp
+  · ext i; fin_cases i <;> simp
+
+/-- The constraints `x ≥ 0`, `1 - x ≥ 0` of `[0, 1]`. -/
+noncomputable def unitConstraints : Fin 2 → ℝ →ᵃ[ℝ] ℝ :=
+  ![AffineMap.id ℝ ℝ, AffineMap.const ℝ ℝ 1 - AffineMap.id ℝ ℝ]
+
+theorem mem_Icc_iff_unitConstraints (y : ℝ) :
+    y ∈ Icc (0 : ℝ) 1 ↔ ∀ i, 0 ≤ unitConstraints i y := by
+  simp [unitConstraints, Fin.forall_fin_two]
+
+/-- **An extreme face** ([HT, Definition V.2, Proposition V.2][HT]): the vertex `1` of `[0, 1]`
+relative to `[1/2, 2]`. -/
+example : IsExtremeFaceRel (zeroFace (Icc 0 1) (fun i ↦ ⇑(unitConstraints i))
+    (tightSet (fun i ↦ ⇑(unitConstraints i)) 1)) (Icc (1 / 2) 2) := by
+  refine (isExtremeFaceRel_zeroFace_iff (A := ⊤)
+    (by ext y; simpa using mem_Icc_iff_unitConstraints y) (by norm_num)).2 fun y hy i hi ↦ ?_
+  fin_cases i
+  · have := hy.2.1
+    simp [unitConstraints]
+    linarith
+  · exact absurd (by simp [tightSet, unitConstraints]) hi
+
+/-- **Finiteness of the facial cut algorithm** ([HT, Theorem V.3][HT]) on `[0, 1]`: a facial cut
+`y ≥ 1/2` that removes the face `{0}`, followed by the cuts `y - 1 ≥ 1` at the point `1`; the
+second of them removes the point. -/
+example : ¬ ∀ k : ℕ, (1 : ℝ) ∈ Icc (0 : ℝ) 1 ∩
+    ⋂ i ∈ Iio k, if i = 0 then Ici (1 / 2 : ℝ) else {y | 1 ≤ y - 1} :=
+  not_forall_mem_facialCut (ℓ := fun i ↦ ⇑(unitConstraints i)) (Metric.isBounded_Icc 0 1)
+    (x := fun _ ↦ 1) (π := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (δ := fun _ ↦ 1) (S := {0})
+    (Z := fun _ ↦ {0}) (fun _ ↦ one_pos)
+    (fun k hk ↦ by simp [show k ≠ 0 from hk]) (fun _ _ _ ↦ by simp) (fun _ _ ↦ rfl)
+    (fun k hk ↦ ⟨0, by simp [show k = 0 from hk, zeroFace, unitConstraints]⟩)
+    (fun k hk ↦ by
+      rw [Set.disjoint_left]
+      rintro y ⟨-, hy⟩ h
+      have h0 : y = 0 := by simpa [unitConstraints] using hy
+      norm_num [show k = 0 from hk, h0] at h)
+
+/-- **The stop of the Falk–Hoffman algorithm** ([HT, Algorithm VI.4][HT]) for `-t²` on
+`[0, 1] = conv {0, 1}`: the weights `(0, 1)` solve the linear program, so `1` is a solution. -/
+example : IsMinOn (fun t : ℝ ↦ -t ^ 2) (Icc 0 1) ((![0, 1] : Fin 2 → ℝ) 1) := by
+  have hh : convexHull ℝ (range (![0, 1] : Fin 2 → ℝ)) = Icc 0 1 := by
+    rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, union_empty, singleton_union,
+      convexHull_pair, segment_eq_Icc zero_le_one]
+  refine isMinOn_of_isMinOn_weightSet (v := ![0, 1]) (w := ![0, 1])
+    (concaveOn_neg_sq.subset (subset_univ _) (convex_convexHull ℝ _)) hh.ge
+    ⟨by simp [Fin.forall_fin_two], by simp [Fin.sum_univ_two], by simp [Fin.sum_univ_two]⟩
+    (isMinOn_iff.2 fun w hw ↦ ?_) (by simp [Fin.forall_fin_two]) (by simp)
+  have h := hw.2.1
+  rw [Fin.sum_univ_two] at h
+  have := hw.1 0
+  simp [Fin.sum_univ_two]
+  linarith
 
 end DCProgramming
 
