@@ -65,6 +65,9 @@ of `ConvexAnalysis.BranchAndBound` apply.
   and increase when the box shrinks;
   `ConvexAnalysis.BranchAndBound.exists_isBoxRelaxation_falkSolandRelax`: it is a box relaxation
   (`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`) for continuous summands.
+* `ConvexAnalysis.BranchAndBound.frequently_sum_falkSolandGap_lt`: along nested boxes cut at points
+  `w n` in the coordinate with the largest gap, the gaps become small (used also for the
+  decomposition method of [HT, Section VIII.2.2][HT]).
 * `ConvexAnalysis.BranchAndBound.isNormal_falkSoland`: **the ω-subdivision is normal**
   ([HT, Proposition VII.17 (i)][HT]), in the one-sided sense, for summands that are only
   continuous on the edges; `ConvexAnalysis.BranchAndBound.isNormal_falkSoland_of_isMidpointRule`:
@@ -850,25 +853,28 @@ private theorem exists_frequently_cut (hab : a ≤ b) {p : ℕ → List Bool}
     ⟨0, forall_mem_range.2 hℓ0⟩
   simpa using hlim.sub (hlim.comp (tendsto_add_atTop_nat 1))
 
-/-- **The ω-subdivision is normal** ([HT, Proposition VII.17 (i)][HT]): for summands continuous on
-the edges of `Icc a b`, the Falk–Soland bounds on the tree of boxes cut by the ω-subdivision are
-normal (`ConvexAnalysis.BranchAndBound.IsNormal`) for the minimizers `pt`. No concavity is needed
-for this one-sided normality; for concave summands the gaps are nonnegative, and it is the
-normality of [HT, Definition VII.7][HT] with absolute values.
+/-- **The gaps of an ω-subdivision become small** (the core of [HT, Proposition VII.17 (i)][HT]):
+along a nested sequence of boxes, let every box be cut at a point `w n` of the box along a
+coordinate whose summand has the largest gap there. Then the sum of the gaps at `w n` is smaller
+than any `ε > 0` infinitely often, for summands continuous on the edges of `Icc a b`. The points
+`w n` need not be minimizers.
 
-Along a nested sequence of feasible boxes, some coordinate `j` is cut infinitely often. The gap
-`F (ω) - β` is the sum of the gaps of the summands, at most `card ι` times the gap of the cut
-coordinate. The lengths of the edge `j` decrease, so their decrements tend to `0`, and at a cut of
-the edge `j` the cut point `ω_j` is an endpoint of the next edge: it lies within the decrement of
-an endpoint of the current edge. By uniform continuity of `f j`, the gap of a secant at a point
-near an endpoint is small (`ConvexAnalysis.sub_secant_le_add`), whether the edges shrink to a point
-or not. The proof of [HT, p. 370][HT] passes to a subsequence instead; the module docstring
-comments on it. -/
-theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
-    (hr : IsFalkSolandRule D f pt rule) :
-    IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
-      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p) := by
-  intro p hp hne ε hε
+Some coordinate `j` is cut infinitely often. The sum of the gaps is at most `card ι` times the gap
+of the cut coordinate. The lengths of the edge `j` decrease, so their decrements tend to `0`, and at
+a cut of the edge `j` the cut point is an endpoint of the next edge: it lies within the decrement of
+an endpoint of the current edge. By uniform continuity of `f j`, the gap of a secant at a point near
+an endpoint is small (`ConvexAnalysis.sub_secant_le_add`), whether the edges shrink to a point or
+not. The proof of [HT, p. 370][HT] passes to a subsequence instead; the module docstring comments on
+it. -/
+theorem frequently_sum_falkSolandGap_lt (hab : a ≤ b)
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) {p : ℕ → List Bool}
+    (hp : ∀ n, ∃ c, p (n + 1) = c :: p n) {w : ℕ → ι → ℝ}
+    (hw : ∀ n, w n ∈ cutSet rule a b (p n))
+    (hsnd : ∀ n, (rule (cutTree rule a b (p n))).2 = w n (rule (cutTree rule a b (p n))).1)
+    (hgap : ∀ n i, falkSolandGap f (cutTree rule a b (p n)) i (w n i) ≤
+      falkSolandGap f (cutTree rule a b (p n)) (rule (cutTree rule a b (p n))).1
+        (w n (rule (cutTree rule a b (p n))).1)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ n in atTop, ∑ i, falkSolandGap f (cutTree rule a b (p n)) i (w n i) < ε := by
   have : Nonempty ι := ⟨(rule (a, b)).1⟩
   obtain ⟨j, hj, hdiff⟩ := exists_frequently_cut (rule := rule) hab hp
   set T : ℕ → (ι → ℝ) × (ι → ℝ) := fun n ↦ cutTree rule a b (p n) with hTdef
@@ -878,29 +884,24 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
     intro n
     obtain ⟨c, hc⟩ := hp n
     exact ⟨c, by simp only [hTdef, hc, cutTree_cons]⟩
-  have hω : ∀ n, pt (T n) ∈ Icc (T n).1 (T n).2 ∩ D := fun n ↦ hr.mem _ (hne n)
-  -- the gap is the sum of the gaps of the summands
-  have hgap : ∀ n, (∑ i, f i (pt (T n) i)) - falkSolandBound D f (T n) =
-      ∑ i, falkSolandGap f (T n) i (pt (T n) i) := fun n ↦ by
-    rw [falkSolandBound_eq_of_isMinOn (hω n) (hr.isMinOn _ (hne n)), sum_falkSolandGap]
   -- the decrements of the lengths of the edge `j` cut infinitely often tend to `0`
   set ℓ : ℕ → ℝ := fun n ↦ (T n).2 j - (T n).1 j with hℓdef
   -- at a cut of the edge `j`, the cut point is within the decrement of an endpoint
   have hend : ∀ n, (rule (T n)).1 = j →
-      min (pt (T n) j - (T n).1 j) ((T n).2 j - pt (T n) j) ≤ ℓ n - ℓ (n + 1) := by
+      min (w n j - (T n).1 j) ((T n).2 j - w n j) ≤ ℓ n - ℓ (n + 1) := by
     intro n hn
     obtain ⟨c, hc⟩ := hsucc n
-    have hwj : (rule (T n)).2 = pt (T n) j := by rw [hr.snd_eq _ (hne n), hn]
-    have hmem : pt (T n) j ∈ Icc ((T n).1 j) ((T n).2 j) := ⟨(hω n).1.1 j, (hω n).1.2 j⟩
+    have hwj : (rule (T n)).2 = w n j := by rw [hsnd n, hn]
+    have hmem : w n j ∈ Icc ((T n).1 j) ((T n).2 j) := ⟨(hw n).1 j, (hw n).2 j⟩
     have hcl := max_min_eq (B := T n) hmem
     simp only [hℓdef, hc]
     cases c
     · rw [cut_false]
       simp only [hn, hwj, hcl, update_self]
-      linarith [min_le_right (pt (T n) j - (T n).1 j) ((T n).2 j - pt (T n) j)]
+      linarith [min_le_right (w n j - (T n).1 j) ((T n).2 j - w n j)]
     · rw [cut_true]
       simp only [hn, hwj, hcl, update_self]
-      linarith [min_le_left (pt (T n) j - (T n).1 j) ((T n).2 j - pt (T n) j)]
+      linarith [min_le_left (w n j - (T n).1 j) ((T n).2 j - w n j)]
   -- uniform continuity and a bound of `f j`
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hf j)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (a j) (left_mem_Icc.2 (hab j)))
@@ -922,7 +923,7 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
     exact this.eventually (gt_mem_nhds hη0)
   refine (hj.and_eventually hev).mono fun n ⟨hn, hd, hMd⟩ ↦ ?_
   -- the gap of the summand `j`
-  have hts : pt (T n) j ∈ Icc ((T n).1 j) ((T n).2 j) := ⟨(hω n).1.1 j, (hω n).1.2 j⟩
+  have hts : w n j ∈ Icc ((T n).1 j) ((T n).2 j) := ⟨(hw n).1 j, (hw n).2 j⟩
   have hI : Icc ((T n).1 j) ((T n).2 j) ⊆ Icc (a j) (b j) :=
     Icc_subset_Icc ((hTab n).1 j) ((hTab n).2 j)
   have hrI := hI (left_mem_Icc.2 (hT n j))
@@ -940,25 +941,42 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
       rw [Real.dist_eq] at this
       exact this.le)
     (hM _ htI _ hrI) (hM _ htI _ hsI) he
-  have hMe : 2 * C * min (pt (T n) j - (T n).1 j) ((T n).2 j - pt (T n) j) / δ < η :=
+  have hMe : 2 * C * min (w n j - (T n).1 j) ((T n).2 j - w n j) / δ < η :=
     (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hend n hn) (by positivity))
       hδ.le).trans_lt hMd
-  have hGj : falkSolandGap f (T n) j (pt (T n) j) < 2 * η := by
+  have hGj : falkSolandGap f (T n) j (w n j) < 2 * η := by
     unfold falkSolandGap
     linarith
-  have hsum : ∑ i, falkSolandGap f (T n) i (pt (T n) i) ≤
-      Fintype.card ι * falkSolandGap f (T n) j (pt (T n) j) := by
-    calc ∑ i, falkSolandGap f (T n) i (pt (T n) i)
-        ≤ ∑ _i : ι, falkSolandGap f (T n) j (pt (T n) j) := Finset.sum_le_sum fun i _ ↦ by
-          have := hr.gap_le (T n) (hne n) i
+  have hsum : ∑ i, falkSolandGap f (T n) i (w n i) ≤
+      Fintype.card ι * falkSolandGap f (T n) j (w n j) := by
+    calc ∑ i, falkSolandGap f (T n) i (w n i)
+        ≤ ∑ _i : ι, falkSolandGap f (T n) j (w n j) := Finset.sum_le_sum fun i _ ↦ by
+          have := hgap n i
           rwa [hn] at this
       _ = _ := by simp
   have hε' : (Fintype.card ι : ℝ) * (2 * η) = ε := by
     rw [hη]
     field_simp
-  change ∑ i, f i (pt (T n) i) - falkSolandBound D f (T n) < ε
-  rw [hgap n]
+  change ∑ i, falkSolandGap f (T n) i (w n i) < ε
   nlinarith
+
+/-- **The ω-subdivision is normal** ([HT, Proposition VII.17 (i)][HT]): for summands continuous on
+the edges of `Icc a b`, the Falk–Soland bounds on the tree of boxes cut by the ω-subdivision are
+normal (`ConvexAnalysis.BranchAndBound.IsNormal`) for the minimizers `pt`. No concavity is needed
+for this one-sided normality; for concave summands the gaps are nonnegative, and it is the
+normality of [HT, Definition VII.7][HT] with absolute values.
+
+The gap `F (ω) - β` is the sum of the gaps of the summands, which is small infinitely often by
+`ConvexAnalysis.BranchAndBound.frequently_sum_falkSolandGap_lt`. -/
+theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
+    (hr : IsFalkSolandRule D f pt rule) :
+    IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
+      (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p) := by
+  intro p hp hne ε hε
+  refine (frequently_sum_falkSolandGap_lt hab hf hp (fun n ↦ (hr.mem _ (hne n)).1)
+    (fun n ↦ hr.snd_eq _ (hne n)) (fun n ↦ hr.gap_le _ (hne n)) hε).mono fun n hn ↦ ?_
+  rwa [sum_falkSolandGap,
+    ← falkSolandBound_eq_of_isMinOn (hr.mem _ (hne n)) (hr.isMinOn _ (hne n))] at hn
 
 /-- The run of the **normal rectangular algorithm** (Algorithm VII.6 of [HT, Section VII.4.1][HT];
 with rule (i) of [HT, Proposition VII.17][HT], the method of Falk and Soland): the best-first run

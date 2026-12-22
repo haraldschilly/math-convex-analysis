@@ -181,6 +181,9 @@ for multiplication by `I` on `ℂ`; `ConvexFun.isMaximalCyclicallyMonotone_subdi
 `isMinOn_sub_iff_epsSubdifferential_subset` at the minimizer `1/2`, and the DCA from `2` with
 `IsDCASeq.sub_add_le`; `IsDCASeq.exists_hasSubgradientAt_of_mapClusterPt` for the DCA run
 `1 + 2⁻ᵏ` of `x² - (x² / 2 + |x|)`, which never stops),
+`Decomposition` (a Benders cut for `min y`, `y ≥ x`; the Pardalos–Rosen bound attained at `1 / 8`,
+and `sub_le_mul_of_isMinOn_of_le_sq` with two cells; branch and bound for `-x² + y`, with
+bisection and with the ω-subdivision),
 `Ekeland` (`exists_forall_le_add_norm_gradient_le`),
 `EpsSubdifferential` (`HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`, with a proper
 `ε`-subgradient), `EquilibriumNetwork` (`existsUnique_isFixedPt_layer`,
@@ -13941,7 +13944,7 @@ example : ∀ᶠ x in 𝓝[Ici 0] (1 : ℝ), ∀ y : ℝ,
     ((1 : ℝ) - 1) ^ 2 + ContinuousLinearMap.mul ℝ ℝ 1 0 ≤
       (x - 1) ^ 2 + ContinuousLinearMap.mul ℝ ℝ x y :=
   eventually_forall_le_polyhedron (B := fun x ↦ ContinuousLinearMap.mul ℝ ℝ x)
-    (c := fun x ↦ (x - 1) ^ 2) (by fun_prop) (by fun_prop) (fun v hv ↦ by simpa using hv ())
+    (c := fun x ↦ (x - 1) ^ 2) (by fun_prop) (by fun_prop)
     (fun k ↦ by simp) (fun x _ ↦ by simp; positivity) fun y hy hne ↦ by
       have : 0 ≤ y := by simpa using hy ()
       simpa using lt_of_le_of_ne this hne.symm
@@ -14057,13 +14060,7 @@ example := exists_isMinOn_reverseConvex_edge (a := scpSq) (β := Sum.elim 0 1)
   (by fun_prop)
   ((Metric.isBounded_Icc (0 : Fin 2 → ℝ) 1).subset fun x hx ↦ scpSq_set ▸ hx.1)
   (by simp [scpSq, Sum.forall])
-  (fun x hx hfx ↦ by
-    have h : x ∈ Icc (0 : Fin 2 → ℝ) 1 := scpSq_set ▸ hx
-    have h0 := h.2 0
-    have h1 := h.2 1
-    simp only [Pi.one_apply] at h0 h1
-    rw [scpC_apply, scpC_apply, Pi.one_apply, Pi.one_apply]
-    rcases min_le_iff.1 hfx with h2 | h2 <;> linarith)
+  (by norm_num [scpC_apply])
   ⟨scpSq_set.symm ▸ (by simp [Pi.le_def, Fin.forall_fin_two]; norm_num :
     (![1 / 2, 1] : Fin 2 → ℝ) ∈ Icc 0 1), by simp⟩
   (isMinOn_iff.2 fun x hx ↦ by
@@ -14153,6 +14150,38 @@ example : (∀ w ∈ decΩ,
     simp at h1 h2 ⊢
     nlinarith [sq_nonneg (u 0)]
 
+/-- **The number of cells for a given accuracy** ([HT, Corollary VIII.2][HT]): for `f x = -x² / 2`,
+`d y = -y` on `decΩ` with `k = 2` cells, the minimizer `x = 1` of the interpolated problem is
+optimal up to `ε Δf` with `ε = 1 / 16` and `Δf = 1 / 2`. The condition on `k` holds with
+equality. -/
+example := sub_le_mul_of_isMinOn_of_le_sq (q := (0 : Fin 1 → ℝ)) (lam := 1) (β := 1) (Ω := decΩ)
+  (k := fun _ ↦ 2) (d := fun y : ℝ ↦ -y) (z := (1, 1)) (δ := 1 / 2) (ε := 1 / 16) (by norm_num)
+  (fun _ ↦ one_pos) (fun _ ↦ one_pos) (fun w hw ↦ hw.1) ⟨⟨zero_le_one, le_rfl⟩, rfl⟩
+  (isMinOn_iff.2 fun w hw ↦ by
+    have h0 := hw.1.1 0
+    have h1 := hw.1.2 0
+    have h2 : w.2 = w.1 0 := hw.2
+    have e1 := uniformInterpolant_node (fun t : ℝ ↦ 0 * t - 1 / 2 * t ^ 2) one_pos two_ne_zero 2
+    norm_num at e1
+    simp only [Pi.zero_apply, Pi.one_apply] at h0 h1
+    rcases le_total (w.1 0) (1 / 2) with h | h
+    · have e2 := uniformInterpolant_eq_secant (fun t : ℝ ↦ 0 * t - 1 / 2 * t ^ 2) one_pos
+        two_ne_zero 0 (t := w.1 0) ⟨by simpa using h0, by norm_num; linarith⟩
+      norm_num [secant, slope_def_field] at e1 e2 ⊢
+      rw [e1, e2, h2]
+      linarith
+    · have e2 := uniformInterpolant_eq_secant (fun t : ℝ ↦ 0 * t - 1 / 2 * t ^ 2) one_pos
+        two_ne_zero 1 (t := w.1 0) ⟨by norm_num; linarith, by norm_num; linarith⟩
+      norm_num [secant, slope_def_field] at e1 e2 ⊢
+      rw [e1, e2, h2]
+      linarith)
+  (fun u hu v hv ↦ by
+    have h1 := hv.1 0
+    have h2 := hv.2 0
+    simp at h1 h2 ⊢
+    nlinarith [sq_nonneg (u 0)])
+  (fun j ↦ by norm_num [pardalosRosenEta])
+
 /-- The set `{(x, y) | x ∈ [0, 1], y ∈ [0, 1], x ≤ 2 y}`. -/
 def decΩ' : Set ((Fin 1 → ℝ) × ℝ) := Icc 0 1 ×ˢ Icc 0 1 ∩ {z | z.1 0 ≤ 2 * z.2}
 
@@ -14169,8 +14198,8 @@ theorem dec_concave (j : Fin 1) :
     ConcaveOn ℝ (Icc ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) (decF j) :=
   (even_two.convexOn_pow (𝕜 := ℝ)).neg.subset (subset_univ _) (convex_Icc _ _)
 
-/-- **Branch and bound in the nonlinear variable only** ([HT, Theorem VIII.2][HT], with bisection)
-for `-x² + y` on `decΩ'`: there is a run whose points minimize the relaxed node problems; its
+/-- **Branch and bound in the nonlinear variable only**, with bisection, for `-x² + y` on `decΩ'`:
+there is a run whose points minimize the relaxed node problems; its
 incumbent values converge, and a positive tolerance is reached. -/
 example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
     Tendsto (incumbent (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x) atTop
@@ -14188,13 +14217,41 @@ example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
     decΩ'_isCompact.bddBelow_image ((continuous_finsetSum _ fun j _ ↦ (continuous_decF j).comp
       ((continuous_apply j).comp continuous_fst)).add continuous_snd).continuousOn
   obtain ⟨P, sel, x, hrun, hx⟩ := exists_isRun_falkSoland_partialBoxBound (g := fun y : ℝ ↦ y)
-    hab dec_concave hfj hΩ decΩ'_isCompact hne continuous_id
+    hab dec_concave hfj hΩ hne hg fun B hB ↦
+      exists_isMinOn_falkSolandRelax_of_isCompact decΩ'_isCompact continuous_id decF B hB
   obtain ⟨ω, hω, hR⟩ := exists_isBoxRelaxation_falkSolandRelax dec_concave hfj
   have hlim := tendsto_incumbent_partialBoxBound (g := fun y : ℝ ↦ y) hrun hx hR hω hab hΩ
     (continuousOn_sum_apply hfj) hg (isGLB_csInf (hne.image _) hbdd)
   obtain ⟨k, -, h⟩ := exists_incumbent_sub_bound_le_partialBoxBound (g := fun y : ℝ ↦ y) hrun hx
     hR hω hab hΩ (continuousOn_sum_apply hfj) hg (ε := 1 / 100) (by norm_num)
   exact ⟨x, fun k ↦ (hrun.point_mem k).2, hlim, k, h⟩
+
+/-- **The method with the ω-subdivision** ([HT, Algorithm VIII.2 and Theorem VIII.2][HT]) for
+`-x² + y` on `decΩ'`: a run exists, and every cluster point of the evaluated incumbent points is
+optimal. -/
+example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
+    (∀ (y : ℕ → (Fin 1 → ℝ) × ℝ) z, (∀ k, y k ∈ decΩ') →
+      (∀ k, ∑ j, decF j ((y k).1 j) + (y k).2 ≤
+        incumbent (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x k) → MapClusterPt z atTop y →
+      IsMinOn (fun z ↦ ∑ j, decF j (z.1 j) + z.2) decΩ' z) ∧
+    ∃ k, ∃ j ≤ k, ∀ z ∈ decΩ', ∑ i, decF i ((x j).1 i) + (x j).2 ≤
+      ∑ i, decF i (z.1 i) + z.2 + 1 / 100 := by
+  have hab : (0 : Fin 1 → ℝ) ≤ 1 := zero_le_one
+  have hfj : ∀ j, ContinuousOn (decF j) (Icc ((0 : Fin 1 → ℝ) j) ((1 : Fin 1 → ℝ) j)) :=
+    fun j ↦ (continuous_decF j).continuousOn
+  have hΩ : ∀ z ∈ decΩ', z.1 ∈ Icc (0 : Fin 1 → ℝ) 1 := fun z hz ↦ hz.1.1
+  have hne : decΩ'.Nonempty := ⟨(0, 0), ⟨⟨le_rfl, hab⟩, by simp⟩, by simp⟩
+  have hg : BddBelow ((fun z : (Fin 1 → ℝ) × ℝ ↦ z.2) '' decΩ') :=
+    ⟨0, forall_mem_image.2 fun z hz ↦ hz.1.2.1⟩
+  obtain ⟨pt, rule, hr⟩ := exists_isPartialFalkSolandRule (g := fun y : ℝ ↦ y) (f := decF) hne
+    fun B hB ↦ exists_isMinOn_falkSolandRelax_of_isCompact decΩ'_isCompact continuous_id decF B hB
+  obtain ⟨P, sel, hrun⟩ := isRun_partialFalkSoland hab dec_concave hfj hΩ hne hg hr
+  obtain ⟨k, -, h⟩ := exists_incumbent_sub_bound_le_partialFalkSoland hrun (fun _ ↦ le_rfl) hab
+    dec_concave hfj hΩ hg hr (ε := 1 / 100) (by norm_num)
+  exact ⟨_, fun k ↦ (hrun.point_mem k).2, fun y z hy hyz hz ↦
+    (isMinOn_of_mapClusterPt_partialFalkSoland (g := fun y : ℝ ↦ y) hrun (fun _ ↦ le_rfl) hab
+      dec_concave hfj hΩ decΩ'_isCompact.isClosed hg
+      (continuous_id.lowerSemicontinuous.lowerSemicontinuousOn _) hr hy hyz hz).2, k, h⟩
 
 end Decomposition
 

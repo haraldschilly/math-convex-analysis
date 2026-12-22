@@ -381,6 +381,13 @@ theorem lagrangian_le_of_linear (f₀ : E → ℝ) (g : ι → E → ℝ) (ℓ :
     mul_nonpos_of_nonneg_of_nonpos (hlam k) (sub_nonpos.2 (hℓy k))
   linarith
 
+omit [Fintype κ] in
+/-- A polyhedron `{x | ∀ k, ℓ k x ≤ β k}` is convex. -/
+theorem convex_setOf_forall_le (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ) :
+    Convex ℝ {x : E | ∀ k, ℓ k x ≤ β k} := by
+  simp only [ofPred_forall]
+  exact convex_iInter fun k ↦ convex_halfSpace_le (ℓ k).isLinear _
+
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition** on a
 real vector space, for affine constraints `ℓ k y ≤ β k` with linear functionals `ℓ k`; the form
 with inner products is `exists_le_lagrangian_of_le_of_affine`. No topology is needed. Compare
@@ -391,9 +398,7 @@ theorem exists_le_lagrangian_of_le_of_linear (hf₀ : ConvexOn ℝ univ f₀)
     (hp : ∀ y, (∀ k, ℓ k y ≤ β k) → (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
     ∃ (μ : ι → ℝ) (lam : κ → ℝ), (∀ i, 0 ≤ μ i) ∧ (∀ k, 0 ≤ lam k) ∧
       ∀ y, p ≤ f₀ y + ∑ i, μ i * g i y + ∑ k, lam k * (ℓ k y - β k) := by
-  have hP : Convex ℝ {y : E | ∀ k, ℓ k y ≤ β k} := by
-    simp only [ofPred_forall]
-    exact convex_iInter fun k ↦ convex_halfSpace_le (ℓ k).isLinear _
+  have hP : Convex ℝ {y : E | ∀ k, ℓ k y ≤ β k} := convex_setOf_forall_le ℓ β
   obtain ⟨z, hzP, hzg⟩ := hslater
   -- Slater's condition for the nonaffine constraints on the polyhedron
   obtain ⟨μ, hμ, hL⟩ := exists_lagrangeMultipliers_of_le (hf₀.subset (subset_univ _) hP)

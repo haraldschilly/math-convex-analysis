@@ -3734,7 +3734,7 @@ Global optimization:
   `convexEnvelope_pi_sum` after a change of coordinates), McCormick's general factorable composition rules
   (products of functions with bounds, other univariate envelopes), the Al-Khayyal–Falk splitting rule through the
   iteration point and the choice of the iteration point as the minimizer of the relaxation, the cutting plane and
-  polyhedral annexation methods of [HT, Section IX.1], unbounded polyhedra in Proposition IX.1, and Proposition
+  polyhedral annexation methods of [HT, Section IX.1], and Proposition
   X.15 (biconcave minima on the boundary). McCormick (1976) and Al-Khayyal–Falk (1983) are paywalled; they are cited
   for the results without theorem numbers, and the numbers cited are [HT]'s, checked on the page images (Section
   X.4.3, pp. 592–601; Section IX.1.1, p. 449). The cross-references inside [HT, Section X.4.3] are shifted (Algorithm
@@ -4267,16 +4267,25 @@ Global optimization:
   VIII.1, convexity; Propositions VIII.2, VIII.3); Benders cuts with the finite description of the constraint set and
   the finiteness of the decomposition algorithm (Propositions VIII.4–VIII.7, Corollary VIII.3, Theorem VIII.4), without
   Minkowski–Weyl; the Pardalos–Rosen bound (Lemma VIII.1, Theorem VIII.3, Corollaries VIII.1, VIII.2); branch and
-  bound in the nonlinear variables for any box relaxation, with the secants of separable concave functions as instance
-  (Theorem VIII.2, bisection only). Left out: network flows and the single-source problem (Section VIII.5; they need
-  flows on directed graphs, for which a Mathlib pull request, #43017, is open); the ω-subdivision in Theorem VIII.2,
+  bound in the nonlinear variables with the ω-subdivision for separable concave functions (Theorem VIII.2; its core
+  `frequently_sum_falkSolandGap_lt` is shared with `RectangularBranchAndBound.lean`), and with bisection for any box
+  relaxation. Left out: network flows and the single-source problem (Section VIII.5; they need
+  flows on directed graphs, for which a Mathlib pull request, #43017, is open);
   the simplicial variant (Theorem VIII.1) and the conical and polyhedral ones (Sections VIII.2.3, VIII.3.1), the
-  mixed integer form of the interpolated problem (VIII.3.2); the polyhedron `conv (D \ int G)` (Proposition
+  mixed integer form of the interpolated problem (VIII.3.2), the decomposition by outer approximation (VIII.4.5:
+  Algorithm VIII.7, Theorem VIII.5); the polyhedron `conv (D \ int G)` (Proposition
   IX.10, Corollary IX.3; Minkowski–Weyl); the algorithms of Chapter IX with cuts, cone splitting and edge search
   (Theorems IX.1–IX.3, IX.6–IX.8, Propositions IX.3, IX.7, IX.14, IX.15). Book: Proposition IX.4 is false as stated;
   gaps and slips in `FINDINGS.md`. Mathlib search of 2026-12-22 (Benders, linear complementarity, bilinear program,
   extreme points polyhedron, Minkowski–Weyl, concave minimization, decomposition optimization, polyhedron vertices,
-  transportation problem): nothing in master or open PRs.
+  transportation problem): nothing in master or open PRs. **Reviews** (Claude, Gemini; both found no false or vacuous
+  statement and confirmed the counterexample to Proposition IX.4) acted on: the real Theorem VIII.2 (before, bisection
+  only); the misprint in (19), p. 395; the corrected remarks on the book in `FINDINGS.md`; superfluous hypotheses removed
+  (no lines and `ProperSpace` in `eventually_forall_le_polyhedron`, `k ≠ 0` in Corollary VIII.2, a lower bound on the
+  whole set in `ConcaveOn.le_apply_add_smul_of_forall_le`, continuity of `g`, compactness of `Ω` for the existence of
+  runs); `lcp_inv_smul_of_mip`; the common step `ConcaveOn.exists_ssubset_active_apply_le`; an example for Corollary
+  VIII.2. For a later docking pass: `concaveOn_generatingInf` is a special case of `concaveOn_sInf_image`, but neither
+  file imports the other.
 
 Newton-type methods, large-scale and complexity:
 - [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region ([NW,

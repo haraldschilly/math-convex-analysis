@@ -82,12 +82,13 @@ section Polyhedron
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
 
-/-- A concave function that is bounded below on a set containing the half-line `y + s d`, `s ≥ 0`,
-does not fall below its value at the end point `y` on this half-line. -/
-theorem ConcaveOn.le_apply_add_smul_of_bddBelow {C : Set E} (hf : ConcaveOn ℝ C f)
-    (hb : BddBelow (f '' C)) {y d : E} (hray : ∀ s : ℝ, 0 ≤ s → y + s • d ∈ C) {t : ℝ}
-    (ht : 0 ≤ t) : f y ≤ f (y + t • d) := by
-  obtain ⟨m, hm⟩ := hb
+/-- A function that is concave on a set containing the half-line `y + s d`, `s ≥ 0`, and bounded
+below on this half-line does not fall below its value at the end point `y` there. For a function
+that is concave on the whole space, `ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le` gives this
+for the direction `d` from every point. -/
+theorem ConcaveOn.le_apply_add_smul_of_forall_le {C : Set E} (hf : ConcaveOn ℝ C f) {y d : E}
+    (hray : ∀ s : ℝ, 0 ≤ s → y + s • d ∈ C) {m : ℝ} (hm : ∀ s : ℝ, 0 ≤ s → m ≤ f (y + s • d))
+    {t : ℝ} (ht : 0 ≤ t) : f y ≤ f (y + t • d) := by
   by_contra! hlt
   have hy : y ∈ C := by simpa using hray 0 le_rfl
   have ht0 : 0 < t := by
@@ -105,7 +106,7 @@ theorem ConcaveOn.le_apply_add_smul_of_bddBelow {C : Set E} (hf : ConcaveOn ℝ 
         show (s - t) / s + t / s = 1 by field_simp; ring, one_smul,
         div_mul_cancel₀ _ hs0.ne']
     rw [he] at h
-    have hms := hm (mem_image_of_mem f (hray s hs0.le))
+    have hms := hm s hs0.le
     have h' : (s - t) * f y + t * f (y + s • d) ≤ s * f (y + t • d) := by
       have := mul_le_mul_of_nonneg_left h hs0.le
       simp only [smul_eq_mul] at this
@@ -116,7 +117,7 @@ theorem ConcaveOn.le_apply_add_smul_of_bddBelow {C : Set E} (hf : ConcaveOn ℝ 
   have h := key (t + (t * (f (y + t • d) - m) / (f y - f (y + t • d)) + 1))
     (by
       have := div_nonneg (mul_nonneg ht0.le
-        (sub_nonneg.2 (hm (mem_image_of_mem f (hray t ht0.le))))) hδ.le
+        (sub_nonneg.2 (hm t ht0.le))) hδ.le
       linarith)
   rw [add_sub_cancel_left, add_mul, div_mul_cancel₀ _ hδ.ne'] at h
   linarith
@@ -213,6 +214,28 @@ theorem exists_pos_add_smul_mem_polyhedron [Finite κ] {v : E} (hx : ∀ k, a k 
       rw [map_add, map_smul, smul_eq_mul, div_mul_cancel₀ _ (hk₀ : 0 < a k₀ v).ne']
       ring
 
+/-- **Moving to a point with more active constraints**: let `v` be a direction in the face of `x` in
+which the polyhedron can be left both ways. One of the two exit points has no larger value of a
+concave function, and more active constraints. -/
+theorem ConcaveOn.exists_ssubset_active_apply_le [Finite κ]
+    (hf : ConcaveOn ℝ {x | ∀ k, a k x ≤ β k} f) (hx : ∀ k, a k x ≤ β k) {v : E}
+    (hv : ∀ k, a k x = β k → a k v = 0) (hp : ∃ k, 0 < a k v) (hq : ∃ k, 0 < a k (-v)) :
+    ∃ t : ℝ, (∀ k, a k (x + t • v) ≤ β k) ∧
+      {k | a k x = β k} ⊂ {k | a k (x + t • v) = β k} ∧ f (x + t • v) ≤ f x := by
+  obtain ⟨t, ht, hfeas, hsub⟩ := exists_pos_add_smul_mem_polyhedron hx hv hp
+  obtain ⟨s, hs, hfeas', hsub'⟩ := exists_pos_add_smul_mem_polyhedron hx (v := -v)
+    (fun k hk ↦ by rw [map_neg, hv k hk, neg_zero]) hq
+  have hmem : x ∈ segment ℝ (x + t • v) (x + s • -v) := by
+    refine ⟨s / (s + t), t / (s + t), by positivity, by positivity, by field_simp, ?_⟩
+    have : s / (s + t) * t = t / (s + t) * s := by ring
+    rw [smul_add, smul_add, smul_smul, smul_smul, this, add_add_add_comm, ← add_smul,
+      ← smul_add, add_neg_cancel, smul_zero, add_zero, ← add_div, div_self (by positivity),
+      one_smul]
+  rcases min_le_iff.1 (hf.min_le_of_mem_segment hfeas hfeas' hmem) with h | h
+  · exact ⟨t, hfeas, hsub, h⟩
+  · simp only [smul_neg, ← neg_smul] at hfeas' hsub' h
+    exact ⟨-s, hfeas', hsub', h⟩
+
 /-- **Every value of a concave function on a line-free polyhedron is at least the value at some
 vertex**, if the function is bounded below on the polyhedron. The polyhedron
 `P = {x | ∀ k, a k x ≤ β k}` contains no line if and only if the `a k` have no common zero other
@@ -240,27 +263,19 @@ theorem ConcaveOn.exists_mem_extremePoints_le_polyhedron [Finite κ]
     intro w hw hpos hnn
     obtain ⟨t, ht, hfeas, hsub⟩ := exists_pos_add_smul_mem_polyhedron hx hw hpos
     refine ⟨_, hfeas, hsub, ?_⟩
-    have := ConcaveOn.le_apply_add_smul_of_bddBelow hf hb (y := x + t • w) (d := -w)
-      (fun s hs k ↦ by
-        have h1 := hfeas k
-        have h2 := mul_nonneg hs (hnn k)
-        rw [map_add, map_smul, map_neg, smul_eq_mul]
-        linarith) ht.le
+    have hray : ∀ s : ℝ, 0 ≤ s → x + t • w + s • -w ∈ {x | ∀ k, a k x ≤ β k} := fun s hs k ↦ by
+      have h1 := hfeas k
+      have h2 := mul_nonneg hs (hnn k)
+      rw [map_add, map_smul, map_neg, smul_eq_mul]
+      linarith
+    obtain ⟨m, hm⟩ := hb
+    have := ConcaveOn.le_apply_add_smul_of_forall_le hf hray
+      (fun s hs ↦ hm (mem_image_of_mem _ (hray s hs))) ht.le
     simpa using this
   by_cases hp : ∃ k, 0 < a k v
   · by_cases hq : ∃ k, 0 < a k (-v)
-    · obtain ⟨t, ht, hfeas, hsub⟩ := exists_pos_add_smul_mem_polyhedron hx hv hp
-      obtain ⟨s, hs, hfeas', hsub'⟩ := exists_pos_add_smul_mem_polyhedron hx hv' hq
-      have hst : 0 < s + t := by positivity
-      have hmem : x ∈ segment ℝ (x + t • v) (x + s • -v) := by
-        refine ⟨s / (s + t), t / (s + t), by positivity, by positivity, by field_simp, ?_⟩
-        have : s / (s + t) * t = t / (s + t) * s := by ring
-        rw [smul_add, smul_add, smul_smul, smul_smul, this, add_add_add_comm, ← add_smul,
-          ← smul_add, add_neg_cancel, smul_zero, add_zero, ← add_div, div_self hst.ne', one_smul]
-      have hmin := hf.min_le_of_mem_segment hfeas hfeas' hmem
-      rcases min_le_iff.1 hmin with h | h
-      · exact ⟨_, hfeas, hsub, h⟩
-      · exact ⟨_, hfeas', hsub', h⟩
+    · obtain ⟨t, h⟩ := ConcaveOn.exists_ssubset_active_apply_le hf hx hv hp hq
+      exact ⟨_, h⟩
     · push Not at hq
       exact hhalf v hv hp fun k ↦ by simpa using hq k
   · push Not at hp
@@ -291,18 +306,17 @@ theorem bddBelow_image_polyhedron_iff [Finite κ] (hne : {x | ∀ k, a k x ≤ �
     (ℓ : E →ₗ[ℝ] ℝ) :
     BddBelow (ℓ '' {x | ∀ k, a k x ≤ β k}) ↔ ∀ u, (∀ k, a k u ≤ 0) → 0 ≤ ℓ u := by
   have := Fintype.ofFinite κ
-  have hconv : Convex ℝ {x | ∀ k, a k x ≤ β k} := by
-    simp only [ofPred_forall]
-    exact convex_iInter fun k ↦ convex_halfSpace_le (a k).isLinear _
   constructor
   · intro hb u hu
     obtain ⟨z, hz⟩ := hne
-    have h := ConcaveOn.le_apply_add_smul_of_bddBelow (ℓ.concaveOn hconv) hb (y := z) (d := u)
-      (fun s hs k ↦ by
-        have h1 := mul_nonpos_of_nonneg_of_nonpos hs (hu k)
-        have h2 : a k z ≤ β k := hz k
-        rw [map_add, map_smul, smul_eq_mul]
-        linarith) zero_le_one
+    have hray : ∀ s : ℝ, 0 ≤ s → z + s • u ∈ {x | ∀ k, a k x ≤ β k} := fun s hs k ↦ by
+      have h1 := mul_nonpos_of_nonneg_of_nonpos hs (hu k)
+      have h2 : a k z ≤ β k := hz k
+      rw [map_add, map_smul, smul_eq_mul]
+      linarith
+    obtain ⟨m, hm⟩ := hb
+    have h := ConcaveOn.le_apply_add_smul_of_forall_le (ℓ.concaveOn (convex_setOf_forall_le a β))
+      hray (fun s hs ↦ hm (mem_image_of_mem _ (hray s hs))) zero_le_one
     rw [one_smul, map_add] at h
     linarith
   · intro h
@@ -363,7 +377,9 @@ theorem ConcaveOn.exists_mem_extremePoints_isMinOn_lp_le
 
 /-- The minimum of a concave function on the polyhedron `{x | x ≥ 0, A x = b}` in standard form: if
 the function is bounded below there and the polyhedron is nonempty, the minimum is attained at a
-vertex. The vertices are the basic feasible points (`ConvexAnalysis.mem_extremePoints_lp_iff`). -/
+vertex. The vertices are the feasible points with linearly independent support columns
+(`ConvexAnalysis.mem_extremePoints_lp_iff`), and the basic feasible points if `A` has full row rank
+(`ConvexAnalysis.mem_extremePoints_lp_iff_exists_isLPBasis`). -/
 theorem ConcaveOn.exists_mem_extremePoints_isMinOn_lp
     (hf : ConcaveOn ℝ {x | 0 ≤ x ∧ A *ᵥ x = b} g) (hb : BddBelow (g '' {x | 0 ≤ x ∧ A *ᵥ x = b}))
     (hne : {x | 0 ≤ x ∧ A *ᵥ x = b}.Nonempty) :
@@ -377,6 +393,7 @@ theorem ConcaveOn.exists_mem_extremePoints_isMinOn_lp
       fun h i ↦ le_antisymm (h.1 i) (h.2 i)⟩
   rw [h] at hf hb hne ⊢
   exact ConcaveOn.exists_mem_extremePoints_isMinOn_lp_le hf hb hne
+
 end Matrix
 
 end Polyhedron

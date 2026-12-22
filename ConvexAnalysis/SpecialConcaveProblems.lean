@@ -47,8 +47,8 @@ that may be unbounded.
 * `ConvexAnalysis.exists_mem_extremePoints_isComplementaritySolution`,
   `ConvexAnalysis.exists_mem_extremePoints_isComplementaritySolution_lcp`: **a solvable problem has
   a solution at an extreme point**, in the linear case at a vertex [HT, Proposition IX.6][HT].
-* `ConvexAnalysis.exists_lcp_iff_exists_mip`: the mixed integer formulation of Pardalos and Rosen
-  [HT, Proposition IX.8][HT].
+* `ConvexAnalysis.exists_lcp_iff_exists_mip`, `ConvexAnalysis.lcp_inv_smul_of_mip`: the mixed
+  integer formulation of Pardalos and Rosen [HT, Proposition IX.8][HT].
 
 *Linear programs with a reverse convex constraint* `min c x` for `x ∈ D`, `f x ≤ α`, `f` concave:
 * `ConvexAnalysis.isLeast_pcp_iff`: the equivalence with a parametric concave program
@@ -73,16 +73,17 @@ that may be unbounded.
   nonnegative, but `f (x⁰) = -∞`. The outer approximation method of Thieu
   [HT, Algorithm IX.4][HT] uses the proposition for unbounded `Y` and concludes in Step 2a that the
   minimum over `Y` at a vertex in `X` is finite. In this example it is not: the bilinear program is
-  unbounded below, and the method has to check the finiteness.
+  unbounded below, and the method has to check the finiteness. The same happens for bounded
+  `X = [0, 5]`.
 * The proof of [HT, Proposition IX.2][HT] replaces the minimum over `Y` by the minimum over the
   vertices of `Y`, which is justified for bounded `Y` only. For unbounded `Y` one also has to
   exclude that `F x ·` becomes unbounded below for `x` near the given point. It is excluded, since
   the unique minimizer makes `F x₀ ·` positive on the nonzero recession directions, and these can be
   normalized to a compact set.
 * In the proof of [HT, Proposition IX.8][HT] the scaling factor `1 / max {xᵢ, Mᵢ x + qᵢ}` violates
-  the constraint `α ≤ 1` if the maximum is less than `1`; a smaller factor works. The statement here
-  needs neither the assumption `qᵢ < 0` for some `i` nor the optimality of the solution of the
-  mixed integer program.
+  the constraint `α ≤ 1` if the maximum is less than `1`; `1 / max {1, xᵢ, Mᵢ x + qᵢ}` works. The
+  statement here needs neither the assumption `qᵢ < 0` for some `i` nor the optimality of the
+  solution of the mixed integer program.
 * The reverse convex constraint is `f x ≤ α`; the book also writes `D \ int G` with
   `G = {f ≥ α}`, which is the same set for a continuous concave `f` with a value above `α`.
   In [HT, Theorem IX.4][HT] concavity of `f` and polyhedrality of `D` are not used: `D` convex and
@@ -264,19 +265,30 @@ theorem eventually_forall_le_convexHull [AddCommGroup F] [Module ℝ F] {t : Set
   obtain ⟨w, hw, hwy⟩ := (hφ x hxX).exists_le_of_mem_convexHull (subset_convexHull ℝ t) hy
   exact (hx w hw).trans hwy
 
-variable [NormedAddCommGroup F] [NormedSpace ℝ F] [ProperSpace F] {κ : Type*} [Finite κ]
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] {κ : Type*} [Finite κ]
   {b : κ → F →L[ℝ] ℝ} {β : κ → ℝ}
 
 /-- **A unique best response gives a local minimizer**, for an unbounded polyhedron
-`Y = {y | ∀ k, b k y ≤ β k}` without lines ([HT, Proposition IX.2][HT], whose proof covers bounded
-`Y`). The objective is `c x + B x y`, with `B x` linear and `B`, `c` continuous at `x₀` within
-`X`. -/
+`Y = {y | ∀ k, b k y ≤ β k}` ([HT, Proposition IX.2][HT], whose proof covers bounded `Y`). The
+uniqueness implies that `Y` contains no line. The objective is `c x + B x y`, with `B x` linear and
+`B`, `c` continuous at `x₀` within `X`. -/
 theorem eventually_forall_le_polyhedron {B : E → F →L[ℝ] ℝ} {c : E → ℝ}
     (hB : ContinuousWithinAt B X x₀) (hc : ContinuousWithinAt c X x₀)
-    (hline : ∀ v, (∀ k, b k v = 0) → v = 0)
     (hy₀Y : ∀ k, b k y₀ ≤ β k) (hx₀ : ∀ x ∈ X, c x₀ + B x₀ y₀ ≤ c x + B x y₀)
     (hy₀ : ∀ y, (∀ k, b k y ≤ β k) → y ≠ y₀ → B x₀ y₀ < B x₀ y) :
     ∀ᶠ x in 𝓝[X] x₀, ∀ y, (∀ k, b k y ≤ β k) → c x₀ + B x₀ y₀ ≤ c x + B x y := by
+  have hline : ∀ v, (∀ k, b k v = 0) → v = 0 := by
+    intro v hv
+    by_contra hv0
+    have h1 := hy₀ (y₀ + v) (fun k ↦ by simpa [hv k] using hy₀Y k) (by simpa using hv0)
+    have h2 := hy₀ (y₀ - v) (fun k ↦ by simpa [hv k] using hy₀Y k) (by simpa using hv0)
+    rw [map_add] at h1
+    rw [map_sub] at h2
+    linarith
+  have : FiniteDimensional ℝ F := Module.Finite.of_injective
+    (LinearMap.pi fun k ↦ (b k : F →ₗ[ℝ] ℝ)) ((injective_iff_map_eq_zero _).2 fun v hv ↦
+      hline v fun k ↦ congrFun hv k)
+  have : ProperSpace F := FiniteDimensional.proper_real F
   -- the recession directions of norm one form a compact set, on which `B x₀` is positive
   have hK : IsCompact ({u : F | ∀ k, b k u ≤ 0} ∩ Metric.sphere 0 1) := by
     refine (isCompact_sphere 0 1).inter_left ?_
@@ -329,13 +341,7 @@ theorem eventually_forall_le_polyhedron {B : E → F →L[ℝ] ℝ} {c : E → �
   filter_upwards [hrec, hvert] with x hx hxv y hy
   obtain ⟨w, hw, hwy⟩ := ConcaveOn.exists_mem_extremePoints_le_polyhedron
     (a := fun k ↦ (b k : F →ₗ[ℝ] ℝ)) (β := β)
-    ((B x : F →ₗ[ℝ] ℝ).concaveOn
-      (convex_iff_forall_pos.2 fun u hu v hv p q hp hq hpq k ↦ by
-        have h1 := mul_le_mul_of_nonneg_left (hu k) hp.le
-        have h2 := mul_le_mul_of_nonneg_left (hv k) hq.le
-        have h3 : p * β k + q * β k = β k := by rw [← add_mul, hpq, one_mul]
-        simp only [map_add, map_smul, smul_eq_mul]
-        linarith))
+    ((B x : F →ₗ[ℝ] ℝ).concaveOn (convex_setOf_forall_le _ β))
     ((bddBelow_image_polyhedron_iff ⟨y₀, hy₀Y⟩ _).2 hx) hline hy
   have := hxv w hw
   have hwy' : B x w ≤ B x y := hwy
@@ -457,9 +463,31 @@ theorem exists_mem_extremePoints_isComplementaritySolution_lcp (M : Matrix ι ι
     ⟨z, mem_univ z, hz⟩
   exact ⟨x, hx, hsol.2.2.2⟩
 
+/-- **A solution from the mixed integer form** (the first half of [HT, Proposition IX.8][HT]): from
+a feasible point `(α, y, z)` of the mixed integer program with `α > 0`, the point `α⁻¹ y` solves the
+linear complementarity problem. The point need not be optimal. -/
+theorem lcp_inv_smul_of_mip {M : Matrix ι ι ℝ} {q : ι → ℝ} {α : ℝ} {y z : ι → ℝ} (hα : 0 < α)
+    (hz : ∀ i, z i = 0 ∨ z i = 1)
+    (h : ∀ i, 0 ≤ (M *ᵥ y) i + q i * α ∧ (M *ᵥ y) i + q i * α ≤ 1 - z i ∧ 0 ≤ y i ∧ y i ≤ z i) :
+    0 ≤ α⁻¹ • y ∧ 0 ≤ M *ᵥ (α⁻¹ • y) + q ∧ (α⁻¹ • y) ⬝ᵥ (M *ᵥ (α⁻¹ • y) + q) = 0 := by
+  have e : ∀ i, (M *ᵥ (α⁻¹ • y) + q) i = α⁻¹ * ((M *ᵥ y) i + q i * α) := fun i ↦ by
+    rw [mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp
+  refine ⟨fun i ↦ mul_nonneg (inv_pos.2 hα).le (h i).2.2.1, fun i ↦ ?_,
+    Finset.sum_eq_zero fun i _ ↦ ?_⟩
+  · rw [e]
+    exact mul_nonneg (inv_pos.2 hα).le (h i).1
+  · rw [e, Pi.smul_apply, smul_eq_mul]
+    obtain ⟨h1, h2, h3, h4⟩ := h i
+    rcases hz i with hi | hi
+    · rw [hi] at h4
+      simp [le_antisymm h4 h3]
+    · rw [hi, sub_self] at h2
+      simp [le_antisymm h2 h1]
+
 /-- **The mixed integer form of the linear complementarity problem** (Pardalos–Rosen;
 [HT, Proposition IX.8][HT]): the problem has a solution if and only if the mixed integer system has
-one with `α > 0`; then `x = α⁻¹ y` is a solution. -/
+one with `α > 0`. -/
 theorem exists_lcp_iff_exists_mip (M : Matrix ι ι ℝ) (q : ι → ℝ) :
     (∃ x, 0 ≤ x ∧ 0 ≤ M *ᵥ x + q ∧ x ⬝ᵥ (M *ᵥ x + q) = 0) ↔
       ∃ (α : ℝ) (y z : ι → ℝ), 0 < α ∧ α ≤ 1 ∧ (∀ i, z i = 0 ∨ z i = 1) ∧
@@ -501,20 +529,7 @@ theorem exists_lcp_iff_exists_mip (M : Matrix ι ι ℝ) (q : ι → ℝ) :
       · simp [h]
       · exact hle _ (hcx i)
   · rintro ⟨α, y, z, hα, -, hz, h⟩
-    have e : ∀ i, (M *ᵥ (α⁻¹ • y) + q) i = α⁻¹ * ((M *ᵥ y) i + q i * α) := fun i ↦ by
-      rw [mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      field_simp
-    refine ⟨α⁻¹ • y, fun i ↦ mul_nonneg (inv_pos.2 hα).le (h i).2.2.1, fun i ↦ ?_,
-      Finset.sum_eq_zero fun i _ ↦ ?_⟩
-    · rw [e]
-      exact mul_nonneg (inv_pos.2 hα).le (h i).1
-    · rw [e, Pi.smul_apply, smul_eq_mul]
-      obtain ⟨h1, h2, h3, h4⟩ := h i
-      rcases hz i with hi | hi
-      · rw [hi] at h4
-        simp [le_antisymm h4 h3]
-      · rw [hi, sub_self] at h2
-        simp [le_antisymm h2 h1]
+    exact ⟨_, lcp_inv_smul_of_mip hα hz h⟩
 
 end Complementarity
 
@@ -569,8 +584,8 @@ private theorem exists_apply_eq_and_lt {c : E →ₗ[ℝ] ℝ} (hD : Convex ℝ 
   nlinarith
 
 /-- **Necessary condition** ([HT, Theorem IX.4][HT]): let `w ∈ D` be a point as in HT's (27), with
-`f w ≥ α` and `c w < c x` for all `x ∈ D` with `f x < α`. If `x₀` is optimal, then `f x ≥ α` for all
-`x ∈ D` with `c x ≤ c x₀`. -/
+`f w ≥ α` and `c w < c x` for all `x ∈ D` with `f x < α`. If a feasible `x₀` is optimal, then
+`f x ≥ α` for all `x ∈ D` with `c x ≤ c x₀`. -/
 theorem le_apply_of_isMinOn_reverseConvex {c : E →ₗ[ℝ] ℝ} (hD : Convex ℝ D)
     (hf : ContinuousOn f D) (hw : w ∈ D) (hfw : α ≤ f w)
     (hcw : ∀ x ∈ D, f x < α → c w < c x) (hmin : IsMinOn c (D ∩ {x | f x ≤ α}) x₀) :
@@ -592,8 +607,9 @@ theorem isMinOn_reverseConvex_of_le_apply {c : E →L[ℝ] ℝ} (hreg : IsRegula
   exact (h y hy (le_of_lt hcy)).not_gt hfy
 
 /-- **The optimality criterion for a reverse convex constraint** ([HT, Theorem IX.4][HT]): in a
-regular problem, `x₀` is optimal if and only if no point of `D` with `c x ≤ c x₀` satisfies
-`f x < α`. -/
+regular problem, a feasible point `x₀` is optimal if and only if no point of `D` with `c x ≤ c x₀`
+satisfies `f x < α`. The feasibility of `x₀` is not a hypothesis, since `IsMinOn` does not contain
+it; for other `x₀` the theorem characterizes when `c x₀` is a lower bound. -/
 theorem isMinOn_reverseConvex_iff {c : E →L[ℝ] ℝ} (hD : Convex ℝ D)
     (hf : ContinuousOn f D) (hw : w ∈ D) (hfw : α ≤ f w)
     (hcw : ∀ x ∈ D, f x < α → c w < c x) (hreg : IsRegularLRCP D f α) :
@@ -750,24 +766,11 @@ theorem exists_edge_apply_le (hf : ConcaveOn ℝ {x | ∀ k, a k x ≤ β k} f)
     exact hw0 (hray w hcw h)
   have hv' : ∀ k, a k x = β k → a k (-v) = 0 := fun k hk ↦ by rw [map_neg, hv k hk, neg_zero]
   have hcv' : c (-v) = 0 := by rw [map_neg, hcv, neg_zero]
-  obtain ⟨t, ht, hfeas, hsub⟩ := exists_pos_add_smul_mem_polyhedron hx hv (hstep v hv hv0 hcv)
-  obtain ⟨s, hs, hfeas', hsub'⟩ :=
-    exists_pos_add_smul_mem_polyhedron hx hv' (hstep _ hv' (neg_ne_zero.2 hv0) hcv')
-  suffices h : ∃ y, (∀ k, a k y ≤ β k) ∧ {k | a k x = β k} ⊂ {k | a k y = β k} ∧
-      f y ≤ f x ∧ c y = c x by
-    obtain ⟨y, hy, hsub, hle, hcy⟩ := h
-    obtain ⟨w, hw, hfw, hcw, hu⟩ :=
-      ih _ (hn ▸ ncard_lt_ncard (compl_lt_compl_iff_lt.2 hsub)) hy (hle.trans hfx) rfl
-    exact ⟨w, hw, hfw, hcw.trans hcy, hu⟩
-  have hmem : x ∈ segment ℝ (x + t • v) (x + s • -v) := by
-    refine ⟨s / (s + t), t / (s + t), by positivity, by positivity, by field_simp, ?_⟩
-    have h1 : s / (s + t) * t = t / (s + t) * s := by ring
-    rw [smul_add, smul_add, smul_smul, smul_smul, h1, add_add_add_comm, ← add_smul,
-      ← smul_add, add_neg_cancel, smul_zero, add_zero, ← add_div,
-      div_self (by positivity), one_smul]
-  rcases min_le_iff.1 (hf.min_le_of_mem_segment hfeas hfeas' hmem) with h | h
-  · exact ⟨_, hfeas, hsub, h, by simp [hcv]⟩
-  · exact ⟨_, hfeas', hsub', h, by simp [hcv]⟩
+  obtain ⟨t, hy, hsub, hle⟩ := ConcaveOn.exists_ssubset_active_apply_le hf hx hv
+    (hstep v hv hv0 hcv) (hstep _ hv' (neg_ne_zero.2 hv0) hcv')
+  obtain ⟨w, hw, hfw, hcw, hu⟩ :=
+    ih _ (hn ▸ ncard_lt_ncard (compl_lt_compl_iff_lt.2 hsub)) hy (hle.trans hfx) rfl
+  exact ⟨w, hw, hfw, hcw.trans (by simp [hcv]), hu⟩
 
 end Edge
 
@@ -777,18 +780,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Type*} [Fi
   {a : κ → E →ₗ[ℝ] ℝ} {β : κ → ℝ} {f : E → ℝ} {α : ℝ} {c : E →ₗ[ℝ] ℝ}
 
 /-- **Solutions on edges** ([HT, Proposition IX.11][HT]): let `D` be a polyhedron, `f` concave and
-continuous on it, `{x ∈ D | f x ≥ α}` bounded, and `c w < c x` for some `w ∈ D` and all feasible
-`x`. If the problem is solvable, some solution satisfies `f x = α` and lies on an edge of `D`: the
-functionals active at `x` have a common kernel of dimension at most one. -/
+continuous on it, `{x ∈ D | f x ≥ α}` bounded, and `c w` less than the optimal value for some
+`w ∈ D`. If the problem is solvable, some solution satisfies `f x = α` and lies on an edge of `D`:
+the functionals active at `x` have a common kernel of dimension at most one. -/
 theorem exists_isMinOn_reverseConvex_edge (hf : ConcaveOn ℝ {x | ∀ k, a k x ≤ β k} f)
     (hcont : ContinuousOn f {x | ∀ k, a k x ≤ β k})
     (hb : Bornology.IsBounded {x | (∀ k, a k x ≤ β k) ∧ α ≤ f x}) {w : E} (hw : ∀ k, a k w ≤ β k)
-    (hcw : ∀ x, (∀ k, a k x ≤ β k) → f x ≤ α → c w < c x) {x₀ : E}
+    {x₀ : E} (hcw : c w < c x₀)
     (hx₀ : x₀ ∈ {x | ∀ k, a k x ≤ β k} ∩ {x | f x ≤ α})
     (hmin : IsMinOn c ({x | ∀ k, a k x ≤ β k} ∩ {x | f x ≤ α}) x₀) :
     ∃ x ∈ {x | ∀ k, a k x ≤ β k} ∩ {x | f x ≤ α},
       IsMinOn c ({x | ∀ k, a k x ≤ β k} ∩ {x | f x ≤ α}) x ∧ f x = α ∧
         ∃ u, ∀ v, (∀ k, a k x = β k → a k v = 0) → ∃ t : ℝ, v = t • u := by
+  have hcw' : ∀ x, (∀ k, a k x ≤ β k) → f x ≤ α → c w < c x := fun x hx hfx ↦
+    hcw.trans_le (isMinOn_iff.1 hmin x ⟨hx, hfx⟩)
   have hray : ∀ v, c v = 0 → (∀ k, a k v ≤ 0) → v = 0 := by
     intro v hcv hv
     by_contra hv0
@@ -800,7 +805,7 @@ theorem exists_isMinOn_reverseConvex_edge (hf : ConcaveOn ℝ {x | ∀ k, a k x 
         linarith [hw k]
       refine hR _ ⟨hfeas, ?_⟩
       by_contra! h
-      have := hcw _ hfeas h.le
+      have := hcw' _ hfeas h.le
       simp [hcv] at this
     have hn : 0 < ‖v‖ := norm_pos_iff.2 hv0
     have h0 : 0 ≤ R := (norm_nonneg _).trans (hmem 0 le_rfl)
@@ -814,7 +819,7 @@ theorem exists_isMinOn_reverseConvex_edge (hf : ConcaveOn ℝ {x | ∀ k, a k x 
   have hxmin : IsMinOn c ({x | ∀ k, a k x ≤ β k} ∩ {x | f x ≤ α}) x :=
     isMinOn_iff.2 fun y hy ↦ hcx ▸ isMinOn_iff.1 hmin y hy
   exact ⟨x, ⟨hx, hfx⟩, hxmin,
-    apply_eq_of_isMinOn_reverseConvex hf.1 hcont ⟨hx, hfx⟩ hw (hcw x hx hfx) hxmin, hu⟩
+    apply_eq_of_isMinOn_reverseConvex hf.1 hcont ⟨hx, hfx⟩ hw (hcw' x hx hfx) hxmin, hu⟩
 
 end EdgeOptimal
 

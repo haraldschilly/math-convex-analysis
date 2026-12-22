@@ -32,15 +32,15 @@ decomposition, which finds the constraints of `{(x, t) | g x ≤ t}` one by one.
 * `ConvexAnalysis.uniformInterpolant g β k`: the piecewise linear interpolant of `g` on `k` equal
   cells of `[0, β]`.
 * `ConvexAnalysis.pardalosRosenEta q lam β`: the number `η = min {1, |2 (q / λ) / β - 1|}`.
-* `ConvexAnalysis.BranchAndBound.partialBoxBound Ω g R B`: the minimum of a relaxation of `f` plus
+* `ConvexAnalysis.BranchAndBound.partialBoxBound Ω g R B`: the infimum of a relaxation of `f` plus
   `g y` over the points of `Ω` with `x` in the box `B`.
 
 ## Main statements
 
 * `ConvexAnalysis.isMinOn_iff_of_isValueFunction`: **the problems in `(x, y)` and in `x` are
   equivalent** [HT, Proposition VIII.2][HT]; `ConvexAnalysis.convexOn_sInf_image_fiber`: `g` is
-  convex [HT, Proposition VIII.1][HT]; `ConvexAnalysis.le_add_of_isLeast_relaxed`: lower bounds from
-  an underestimator of `f` [HT, Proposition VIII.3][HT].
+  convex [HT, Proposition VIII.1][HT]; `ConvexAnalysis.le_add_of_mem_lowerBounds_relaxed`: lower
+  bounds from an underestimator of `f` [HT, Proposition VIII.3][HT].
 * `ConvexAnalysis.exists_nonneg_mulVec_le_and_dotProduct_le_iff_extremePoints`,
   `ConvexAnalysis.setOf_exists_eq_relaxedSet_bendersCut`: **the finitely many Benders cuts describe
   the set** `{(x, t) | g x ≤ t}` [HT, Propositions VIII.4–VIII.7][HT];
@@ -57,37 +57,50 @@ decomposition, which finds the constraints of `{(x, t) | g x ≤ t}` one by one.
   `ConvexAnalysis.BranchAndBound.tendsto_incumbent_partialBoxBound`,
   `ConvexAnalysis.BranchAndBound.exists_incumbent_sub_bound_le_partialBoxBound`: **branch and bound
   in the variables `x` only** converges, and stops after finitely many steps for a positive
-  tolerance; `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_falkSoland_partialBoxBound`: for
-  separable concave `f` [HT, Theorem VIII.2][HT], with bisection; such a run exists by
-  `ConvexAnalysis.BranchAndBound.exists_isRun_falkSoland_partialBoxBound`.
+  tolerance, for bisection and any box relaxation;
+  `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_falkSoland_partialBoxBound`: for separable
+  concave `f`.
+* `ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialFalkSoland`,
+  `ConvexAnalysis.BranchAndBound.exists_incumbent_sub_bound_le_partialFalkSoland`: **convergence and
+  finiteness of the method with the ω-subdivision**, which cuts at the solution of the relaxed
+  problem [HT, Algorithm VIII.2 and Theorem VIII.2][HT]; runs exist by
+  `ConvexAnalysis.BranchAndBound.exists_isPartialFalkSolandRule` and
+  `ConvexAnalysis.BranchAndBound.isRun_partialFalkSoland`.
 
 ## Implementation notes
 
 * The cuts of [HT, Section VIII.4][HT] use the extreme directions of the dual polyhedron `W`. Here
   they are the vertices of the normalized base of its recession cone. So the finite description
   needs no Minkowski–Weyl theorem, only the minimum of a linear function at a vertex
-  (`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_lp_le`). It also shows the polyhedral
-  part of [HT, Proposition VIII.1][HT] for `Ω = {(x, y) | A x + B y ≤ c, y ≥ 0}`.
+  (`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_lp_le`). It also shows
+  that the epigraph of `g` is a polyhedron for `Ω = {(x, y) | A x + B y ≤ c, y ≥ 0}`, the polyhedral
+  part of [HT, Proposition VIII.1][HT]; the projection of `Ω` is the case `d = 0`, `t = 0`.
 * The set `{(x, t) | g x ≤ t}` is written as `∃ y ≥ 0, A x + B y ≤ c ∧ d y ≤ t`, which avoids the
-  value `g x = -∞`; the two agree when the minimum is attained. No boundedness is assumed.
+  value `g x = -∞`; the two agree when the minimum is attained. No boundedness is assumed. (HT treat
+  bounded projections first and then unbounded ones, with `g` bounded below.)
   Further constraints on `x`, such as `x ≥ 0`, belong to the set `X`.
 * The optimality of the point at which the decomposition algorithm stops is
   `ConvexAnalysis.isMinOn_of_isMinOn_relaxedSet`.
 * The quadratic functions are `q t - λ t² / 2` on `[0, β]`. The bound is stated without HT's
   normalization `ρ j = λ j β j² / (λ₁ β₁²)`, which cancels, and for any set `Ω` whose `x`-part lies
   in the box. The range of `f` is an upper bound `δ` of all differences `f u - f v` on the box.
-* The branch and bound theorems take any box relaxation of `f`
+* The theorems for bisection take any box relaxation of `f`
   (`ConvexAnalysis.BranchAndBound.IsBoxRelaxation`), so they also cover McCormick and αBB
   relaxations. Only the boxes in `x` have to shrink; nothing is needed in the direction of `y`.
-  HT's Theorem VIII.2 allows the ω-subdivision as well, and Theorem VIII.1 is the variant with
-  simplices; both are not formalized here.
-* Slips in the book, without effect on the results: the proof of Proposition VIII.3 cites
-  "Proposition VII.2" for VIII.2 (p. 384), the statement of Lemma VIII.1 lacks its left-hand side
-  `Δf` (p. 396), and the proof of Corollary VIII.3 writes `A (x + λ z) v ≤ 0` where the constant `c`
-  is missing (p. 410).
-* Not formalized: network flow problems ([HT, Section VIII.5][HT]), which need flows on directed
-  graphs, and the conical and polyhedral underestimation methods of
-  [HT, Sections VIII.2.3, VIII.3.1][HT].
+  The ω-subdivision need not shrink the boxes; its convergence rests on
+  `ConvexAnalysis.BranchAndBound.frequently_sum_falkSolandGap_lt`.
+* Misprints in the book: (19) on p. 395 (`ConvexAnalysis.pardalosRosenEta`); the proof of
+  Proposition VIII.3 cites "Proposition VII.2" for VIII.2 (p. 384); Lemma VIII.1 is headed "Lemma
+  VII.1" and its statement lacks the left-hand side `Δf` (p. 396); (26), (27) on p. 404 and the
+  master problem on pp. 405–406 have `x⁰`, `x^k` for the variable `x`; (28) on p. 408 has
+  `A x + B y ≤ 0` for `≤ c`; in the proof of Corollary VIII.3 (p. 410) the cuts at
+  `(x, t) + λ (z, s)` read `(A (x + λ z) - c) v ≤ 0` and `(A (x + λ z) - c) w ≤ t + λ s`, without
+  the omission of `c` and `λ s`.
+* Not formalized: the simplicial variant ([HT, Algorithm VIII.1 and Theorem VIII.1][HT]), the
+  conical and polyhedral underestimation methods ([HT, Sections VIII.2.3, VIII.3.1][HT]), the mixed
+  integer form of the interpolated problem ([HT, Section VIII.3.2][HT]), the decomposition by outer
+  approximation ([HT, Section VIII.4.5][HT]: Algorithm VIII.7, Theorem VIII.5), and network flow
+  problems ([HT, Section VIII.5][HT]), which need flows on directed graphs.
 * Mathlib has no Benders decomposition, and no open Mathlib pull request adds it (searched on
   2026-12-22 for "Benders" and "decomposition optimization").
 
@@ -176,8 +189,9 @@ theorem convexOn_sInf_image_fiber [AddCommGroup E] [Module ℝ E] [AddCommGroup 
   linarith
 
 /-- **Lower bounds** ([HT, Proposition VIII.3][HT]): if `ψ ≤ f` on `M`, every lower bound of
-`ψ x + d y` over the points of `Ω` with `x ∈ M` is a lower bound of `f + g` on `M`. -/
-theorem le_add_of_isLeast_relaxed (hg : IsValueFunction Ω d g) {M : Set E}
+`ψ x + d y` over the points of `Ω` with `x ∈ M` is a lower bound of `f + g` on `M`. In the book
+`ψ` is affine, so that the bound is the value of a linear program. -/
+theorem le_add_of_mem_lowerBounds_relaxed (hg : IsValueFunction Ω d g) {M : Set E}
     (hψ : ∀ x ∈ M, ψ x ≤ f x) {m : ℝ}
     (hm : m ∈ lowerBounds ((fun z : E × F ↦ ψ z.1 + d z.2) '' {z ∈ Ω | z.1 ∈ M})) :
     ∀ x ∈ M ∩ Prod.fst '' Ω, m ≤ f x + g x := by
@@ -445,7 +459,7 @@ section PardalosRosen
 variable {ι : Type*} [Fintype ι]
 
 /-- The piecewise linear interpolant of `g` at the points `i β / k`: in each cell of length `β / k`
-the secant of `g` ([HT, Section VIII.3.2][HT]). -/
+the secant of `g` ([HT, Section VIII.3.2][HT]). It is meant for `k ≠ 0` and `t ∈ [0, β]`. -/
 noncomputable def uniformInterpolant (g : ℝ → ℝ) (β : ℝ) (k : ℕ) (t : ℝ) : ℝ :=
   secant g (⌊t / (β / k)⌋₊ * (β / k)) ((⌊t / (β / k)⌋₊ + 1) * (β / k)) t
 
@@ -506,7 +520,9 @@ theorem sub_uniformInterpolant_mem_Icc {q lam β : ℝ} {k : ℕ} (hlam : 0 ≤ 
     linarith
 
 /-- The number `η = min {1, |x̄ / (β / 2) - 1|}` of [HT, Section VIII.3.2][HT], (19), where
-`x̄ = q / λ` is the unconstrained maximizer of `q t - λ t² / 2`. -/
+`x̄ = q / λ` is the unconstrained maximizer of `q t - λ t² / 2`. In the book the `- 1` in (19)
+stands outside the absolute value, a misprint: `0 ≤ η ≤ 1`, the proof of Lemma VIII.1 and the remark
+after Corollary VIII.1 hold for the form given here. -/
 noncomputable def pardalosRosenEta (q lam β : ℝ) : ℝ := min 1 |2 * (q / lam) / β - 1|
 
 /-- The range of `q t - λ t² / 2` on `[0, β]` is at least `λ β² (1 + η)² / 8` (the four cases in the
@@ -587,6 +603,16 @@ theorem exists_sum_quadratic_sub_ge (hlam : ∀ j, 0 < lam j) (hβ : ∀ j, 0 < 
   rw [Finset.sum_div, ← Finset.sum_sub_distrib]
   exact Finset.sum_le_sum fun j _ ↦ h j
 
+/-- The denominator in the Pardalos–Rosen bound is positive. -/
+theorem sum_mul_one_add_pardalosRosenEta_pos [Nonempty ι] (hlam : ∀ j, 0 < lam j)
+    (hβ : ∀ j, 0 < β j) :
+    0 < ∑ j, lam j * β j ^ 2 * (1 + pardalosRosenEta (q j) (lam j) (β j)) ^ 2 :=
+  Finset.sum_pos (fun j _ ↦ by
+    have h1 := hlam j
+    have h2 := hβ j
+    have h3 := (pardalosRosenEta_mem_Icc (q j) (lam j) (β j)).1
+    positivity) Finset.univ_nonempty
+
 variable {F : Type*} {Ω : Set ((ι → ℝ) × F)} {d : F → ℝ} {z : (ι → ℝ) × F} {δ : ℝ}
 
 /-- The absolute form of the Pardalos–Rosen bound: a minimizer of the interpolated problem is
@@ -637,11 +663,7 @@ theorem sub_le_mul_of_isMinOn_uniformInterpolant (hlam : ∀ j, 0 < lam j) (hβ 
     positivity
   rcases isEmpty_or_nonempty ι with h | h
   · simp [num]
-  have hden : 0 < den := Finset.sum_pos (fun j _ ↦ by
-    have h1 := hlam j
-    have h2 := hβ j
-    have h3 : 0 ≤ pardalosRosenEta (q j) (lam j) (β j) := le_min zero_le_one (abs_nonneg _)
-    positivity) Finset.univ_nonempty
+  have hden : 0 < den := sum_mul_one_add_pardalosRosenEta_pos hlam hβ
   calc num / 8 = num / den * (den / 8) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left h1 (div_nonneg hnum hden.le)
 
@@ -668,7 +690,8 @@ theorem sub_le_mul_of_isMinOn_secant (hlam : ∀ j, 0 < lam j) (hβ : ∀ j, 0 <
       exact isMinOn_iff.1 hmin w hw) hδ
   simpa using h
 
-/-- The relative error `σ` in [HT, Corollary VIII.1][HT] lies between `1 / 4` and `1`. -/
+/-- The relative error `σ` in [HT, Corollary VIII.1][HT] lies between `1 / 4` and `1` (compare the
+remark after the corollary, p. 398; its strict inequality `σ < 1` is not formalized). -/
 theorem sum_div_sum_pardalosRosenEta_mem_Icc [Nonempty ι] (hlam : ∀ j, 0 < lam j)
     (hβ : ∀ j, 0 < β j) :
     (∑ j, lam j * β j ^ 2) /
@@ -690,8 +713,8 @@ theorem sum_div_sum_pardalosRosenEta_mem_Icc [Nonempty ι] (hlam : ∀ j, 0 < la
   have h0 : 0 < ∑ j, lam j * β j ^ 2 := Finset.sum_pos (fun j _ ↦ hpos j) Finset.univ_nonempty
   exact ⟨(le_div_iff₀ (h0.trans_le h1)).2 (by linarith), (div_le_one (h0.trans_le h1)).2 h1⟩
 
-/-- The relative error in [HT, Corollary VIII.1][HT] is `1 / 4` if no unconstrained maximizer
-`q j / λ j` lies inside its interval. -/
+/-- The relative error in [HT, Corollary VIII.1][HT] is `1 / 4` (the remark after it) if no
+unconstrained maximizer `q j / λ j` lies inside its interval. -/
 theorem sum_div_sum_pardalosRosenEta_eq [Nonempty ι] (hlam : ∀ j, 0 < lam j)
     (hβ : ∀ j, 0 < β j) (h : ∀ j, q j / lam j ∉ Ioo 0 (β j)) :
     (∑ j, lam j * β j ^ 2) /
@@ -706,7 +729,7 @@ theorem sum_div_sum_pardalosRosenEta_eq [Nonempty ι] (hlam : ∀ j, 0 < lam j)
 `k j² ≥ n ρ j / (ε ∑ i, ρ i (1 + η i)²)`, a minimizer of the interpolated problem is optimal up to
 `ε δ`. -/
 theorem sub_le_mul_of_isMinOn_of_le_sq {ε : ℝ} (hε : 0 < ε) (hlam : ∀ j, 0 < lam j)
-    (hβ : ∀ j, 0 < β j) (hk : ∀ j, k j ≠ 0) (hΩ : ∀ w ∈ Ω, w.1 ∈ Icc 0 β) (hz : z ∈ Ω)
+    (hβ : ∀ j, 0 < β j) (hΩ : ∀ w ∈ Ω, w.1 ∈ Icc 0 β) (hz : z ∈ Ω)
     (hmin : IsMinOn (fun w : (ι → ℝ) × F ↦ ∑ j, uniformInterpolant
       (fun t ↦ q j * t - lam j / 2 * t ^ 2) (β j) (k j) (w.1 j) + d w.2) Ω z)
     (hδ : ∀ u ∈ Icc 0 β, ∀ v ∈ Icc 0 β,
@@ -716,6 +739,15 @@ theorem sub_le_mul_of_isMinOn_of_le_sq {ε : ℝ} (hε : 0 < ε) (hlam : ∀ j, 
     ∀ w ∈ Ω, (∑ j, (q j * z.1 j - lam j / 2 * z.1 j ^ 2) + d z.2) -
       (∑ j, (q j * w.1 j - lam j / 2 * w.1 j ^ 2) + d w.2) ≤ ε * δ := by
   intro w hw
+  have hk : ∀ j, k j ≠ 0 := fun j hj ↦ by
+    have : Nonempty ι := ⟨j⟩
+    have h1 := hkε j
+    rw [hj, Nat.cast_zero, zero_pow two_ne_zero] at h1
+    have h2 := hlam j
+    have h3 := hβ j
+    have h4 := sum_mul_one_add_pardalosRosenEta_pos (q := q) hlam hβ
+    have h5 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+    exact h1.not_gt (by positivity)
   refine (sub_le_mul_of_isMinOn_uniformInterpolant hlam hβ hk hΩ hz hmin hδ w hw).trans ?_
   have hδ0 : 0 ≤ δ := by
     have := hδ _ (hΩ z hz) _ (hΩ z hz)
@@ -723,12 +755,8 @@ theorem sub_le_mul_of_isMinOn_of_le_sq {ε : ℝ} (hε : 0 < ε) (hlam : ∀ j, 
   refine mul_le_mul_of_nonneg_right ?_ hδ0
   rcases isEmpty_or_nonempty ι with h | h
   · simp [hε.le]
+  have hden := sum_mul_one_add_pardalosRosenEta_pos (q := q) hlam hβ
   set den := ∑ j, lam j * β j ^ 2 * (1 + pardalosRosenEta (q j) (lam j) (β j)) ^ 2
-  have hden : 0 < den := Finset.sum_pos (fun j _ ↦ by
-    have h1 := hlam j
-    have h2 := hβ j
-    have h3 : 0 ≤ pardalosRosenEta (q j) (lam j) (β j) := le_min zero_le_one (abs_nonneg _)
-    positivity) Finset.univ_nonempty
   have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   rw [div_le_iff₀ hden]
   calc ∑ j, lam j * β j ^ 2 / (k j : ℝ) ^ 2 ≤ ∑ _j : ι, ε * den / Fintype.card ι := by
@@ -757,7 +785,9 @@ variable {ι : Type*} [Fintype ι] {F : Type*} {f : (ι → ℝ) → ℝ} {g : F
   {Ω : Set ((ι → ℝ) × F)} {a b : ι → ℝ} {R : (ι → ℝ) × (ι → ℝ) → (ι → ℝ) → ℝ} {ω : ℝ → ℝ}
 
 /-- The bound of a box `B` in the variables `x`: the infimum of the relaxation `R B x + g y` over
-the points `(x, y) ∈ Ω` with `x ∈ B` ([HT, Section VIII.2][HT], (5)). -/
+the points `(x, y) ∈ Ω` with `x ∈ B` ([HT, Section VIII.2][HT], (5)). On a box without such a point
+it is the junk value `sInf ∅ = 0`; no theorem depends on it, as for
+`ConvexAnalysis.BranchAndBound.relaxationBoxBound`. -/
 noncomputable def partialBoxBound (Ω : Set ((ι → ℝ) × F)) (g : F → ℝ)
     (R : (ι → ℝ) × (ι → ℝ) → (ι → ℝ) → ℝ) (B : (ι → ℝ) × (ι → ℝ)) : ℝ :=
   sInf ((fun z ↦ R B z.1 + g z.2) '' (Icc B.1 B.2 ×ˢ univ ∩ Ω))
@@ -877,8 +907,8 @@ theorem tendsto_incumbent_partialBoxBound
     (isLowerBound_partialBoxBound hR hab hf hg)
     (isConsistentRun_partialBoxBound h hx hR hω hab hΩ hf hg) hm
 
-/-- **Branch and bound with a positive tolerance stops** ([HT, Theorems VIII.1, VIII.2][HT]: the
-algorithm can be infinite only for `ε = 0`), with an `ε`-optimal point. -/
+/-- **Branch and bound with a positive tolerance stops**, with an `ε`-optimal point (as in
+[HT, Theorems VIII.1, VIII.2][HT], which are about other subdivisions). -/
 theorem exists_incumbent_sub_bound_le_partialBoxBound
     (h : IsRun Ω (fun z ↦ f z.1 + g z.2) (fun p ↦ bisectionSet a b p ×ˢ (univ : Set F))
       (fun p ↦ partialBoxBound Ω g R (bisectionTree a b p)) P sel x)
@@ -896,8 +926,8 @@ theorem exists_incumbent_sub_bound_le_partialBoxBound
     (isConsistentRun_partialBoxBound h hx hR hω hab hΩ hf hg) hε
 
 /-- **Cluster points of the incumbents are optimal** in branch and bound in the variables `x`, for
-closed `Ω`, continuous `g` and any box relaxation of `f`. The points `y k` are any points of `Ω`
-that are at least as good as the incumbent value. -/
+closed `Ω`, lower semicontinuous `g` and any box relaxation of `f`. The points `y k` are any points
+of `Ω` that are at least as good as the incumbent value. -/
 theorem isMinOn_of_mapClusterPt_partialBoxBound [TopologicalSpace F]
     (h : IsRun Ω (fun z ↦ f z.1 + g z.2) (fun p ↦ bisectionSet a b p ×ˢ (univ : Set F))
       (fun p ↦ partialBoxBound Ω g R (bisectionTree a b p)) P sel x)
@@ -905,8 +935,8 @@ theorem isMinOn_of_mapClusterPt_partialBoxBound [TopologicalSpace F]
       (bisectionSet a b (sel k) ×ˢ univ ∩ Ω) (x k))
     (hR : IsBoxRelaxation f a b R ω) (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b)
     (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hΩc : IsClosed Ω) (hf : ContinuousOn f (Icc a b))
-    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : Continuous g) {y : ℕ → (ι → ℝ) × F}
-    (hyΩ : ∀ k, y k ∈ Ω)
+    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
+    {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
     (hy : ∀ k, f (y k).1 + g (y k).2 ≤ incumbent (fun z ↦ f z.1 + g z.2) x k)
     {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
     z ∈ Ω ∧ IsMinOn (fun z ↦ f z.1 + g z.2) Ω z :=
@@ -914,13 +944,13 @@ theorem isMinOn_of_mapClusterPt_partialBoxBound [TopologicalSpace F]
     (isSubdivision_prod_univ (isSubdivision_bisectionSet hab) hΩ)
     (isLowerBound_partialBoxBound hR hab hf hg)
     (isConsistentRun_partialBoxBound h hx hR hω hab hΩ hf hg) hΩc
-    ((hf.comp continuous_fst.continuousOn hΩ).add
-      (hgc.comp continuous_snd).continuousOn).lowerSemicontinuousOn hyΩ hy hz
+    ((hf.comp continuous_fst.continuousOn hΩ).lowerSemicontinuousOn.add
+      (hgc.comp continuous_snd.continuousOn (mapsTo_image _ _))) hyΩ hy hz
 
-/-- **Decomposition for separable concave functions** ([HT, Theorem VIII.2][HT], with bisection of
-
-the longest edge): with the secants of the `f j` as relaxation, every cluster point of the
-incumbents is optimal. -/
+/-- **Bisection for separable concave functions**: with the secants of the `f j` as relaxation and
+bisection of the longest edge, every cluster point of the incumbents is optimal. This is a variant
+of [HT, Algorithm VIII.2][HT], which uses the ω-subdivision; for that one see
+`ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialFalkSoland`. -/
 theorem isMinOn_of_mapClusterPt_falkSoland_partialBoxBound [TopologicalSpace F] {f : ι → ℝ → ℝ}
     (h : IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
       (fun p ↦ bisectionSet a b p ×ˢ (univ : Set F))
@@ -930,8 +960,8 @@ theorem isMinOn_of_mapClusterPt_falkSoland_partialBoxBound [TopologicalSpace F] 
     (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
     (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hΩc : IsClosed Ω)
-    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : Continuous g) {y : ℕ → (ι → ℝ) × F}
-    (hyΩ : ∀ k, y k ∈ Ω)
+    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
+    {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
     (hy : ∀ k, ∑ j, f j ((y k).1 j) + g (y k).2 ≤
       incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
     {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
@@ -940,40 +970,264 @@ theorem isMinOn_of_mapClusterPt_falkSoland_partialBoxBound [TopologicalSpace F] 
   exact isMinOn_of_mapClusterPt_partialBoxBound (f := fun y ↦ ∑ j, f j (y j)) h hx hR hω hab hΩ hΩc
     (continuousOn_sum_apply hf) hg hgc hyΩ hy hz
 
-/-- **The algorithm for separable concave functions exists** ([HT, Algorithm VIII.2][HT], with
-bisection): on a nonempty compact set `Ω` there is a best-first run whose points minimize the relaxed
-node problems, to which the convergence theorems above apply. -/
-theorem exists_isRun_falkSoland_partialBoxBound [TopologicalSpace F] {f : ι → ℝ → ℝ} (hab : a ≤ b)
+omit [Nonempty ι] [DecidableEq ι] in
+/-- On a compact set `Ω` the relaxed node problems of a separable function have solutions, for
+continuous `g`. For a polyhedron `Ω` and linear `g` it suffices that they are bounded below. -/
+theorem exists_isMinOn_falkSolandRelax_of_isCompact [TopologicalSpace F] (hΩc : IsCompact Ω)
+    (hgc : Continuous g) (f : ι → ℝ → ℝ) (B : (ι → ℝ) × (ι → ℝ))
+    (hne : (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty) :
+    ∃ z ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω,
+      IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) z :=
+  (hΩc.inter_left (isClosed_Icc.prod isClosed_univ)).exists_isMinOn hne
+    (((continuous_falkSolandRelax f B).comp continuous_fst).add
+      (hgc.comp continuous_snd)).continuousOn
+
+/-- Best-first branch and bound with bisection has a run whose points minimize the relaxed node
+problems, for separable concave `f`, if these problems have solutions
+(`ConvexAnalysis.BranchAndBound.exists_isMinOn_falkSolandRelax_of_isCompact`). -/
+theorem exists_isRun_falkSoland_partialBoxBound {f : ι → ℝ → ℝ} (hab : a ≤ b)
     (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
-    (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hΩc : IsCompact Ω) (hne : Ω.Nonempty) (hgc : Continuous g) :
+    (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hne : Ω.Nonempty) (hg : BddBelow ((fun z ↦ g z.2) '' Ω))
+    (hex : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+      ∃ z ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω,
+        IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) z) :
     ∃ (P : ℕ → Finset (List Bool)) (sel : ℕ → List Bool) (x : ℕ → (ι → ℝ) × F),
       IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2) (fun p ↦ bisectionSet a b p ×ˢ (univ : Set F))
         (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (bisectionTree a b p)) P sel x ∧
       ∀ k, IsMinOn (fun z ↦ falkSolandRelax f (bisectionTree a b (sel k)) z.1 + g z.2)
         (bisectionSet a b (sel k) ×ˢ univ ∩ Ω) (x k) := by
   obtain ⟨ω, -, hR⟩ := exists_isBoxRelaxation_falkSolandRelax hfc hf
-  have hcont : ∀ B : (ι → ℝ) × (ι → ℝ),
-      Continuous fun z : (ι → ℝ) × F ↦ falkSolandRelax f B z.1 + g z.2 := fun B ↦ by
-    simp only [falkSolandRelax, secant]
-    fun_prop
-  have hex : ∀ p, ∃ z, (bisectionSet a b p ×ˢ univ ∩ Ω).Nonempty →
-      z ∈ bisectionSet a b p ×ˢ univ ∩ Ω ∧
-        IsMinOn (fun z ↦ falkSolandRelax f (bisectionTree a b p) z.1 + g z.2)
-          (bisectionSet a b p ×ˢ univ ∩ Ω) z := fun p ↦ by
-    by_cases h : (bisectionSet a b p ×ˢ univ ∩ Ω).Nonempty
-    · have hcl : IsClosed (bisectionSet a b p ×ˢ (univ : Set F)) :=
-        (isClosed_Icc (a := (bisectionTree a b p).1) (b := (bisectionTree a b p).2)).prod
-          isClosed_univ
-      obtain ⟨z, hz, hmin⟩ := (hΩc.inter_left hcl).exists_isMinOn h (hcont _).continuousOn
-      exact ⟨z, fun _ ↦ ⟨hz, hmin⟩⟩
+  have hex' : ∀ B : (ι → ℝ) × (ι → ℝ), ∃ z, (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+      z ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω ∧
+        IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) z := fun B ↦ by
+    by_cases h : (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty
+    · obtain ⟨z, hz⟩ := hex B h
+      exact ⟨z, fun _ ↦ hz⟩
     · exact ⟨hne.some, fun h' ↦ absurd h' h⟩
-  choose pt hpt using hex
-  obtain ⟨P, sel, hrun⟩ := isRun_partialBoxBound hR hab hΩ hne (continuousOn_sum_apply hf)
-    (hΩc.bddBelow_image (hgc.comp continuous_snd).continuousOn) fun p hp ↦ (hpt p hp).1
-  exact ⟨P, sel, _, hrun, fun k ↦ (hpt (sel k) ⟨_, hrun.point_mem k⟩).2⟩
+  choose pt hpt using hex'
+  obtain ⟨P, sel, hrun⟩ := isRun_partialBoxBound (pt := fun p ↦ pt (bisectionTree a b p)) hR hab hΩ
+    hne (continuousOn_sum_apply hf) hg fun p hp ↦ (hpt _ hp).1
+  exact ⟨P, sel, _, hrun, fun k ↦ (hpt _ ⟨_, hrun.point_mem k⟩).2⟩
 
 end Partial
+
+/-! ### The ω-subdivision in the nonlinear variables -/
+
+section PartialOmega
+
+variable {ι : Type*} [Fintype ι] {F : Type*} {f : ι → ℝ → ℝ} {g : F → ℝ}
+  {Ω : Set ((ι → ℝ) × F)} {a b : ι → ℝ} {pt : (ι → ℝ) × (ι → ℝ) → (ι → ℝ) × F}
+  {rule : (ι → ℝ) × (ι → ℝ) → ι × ℝ}
+
+/-- `IsPartialFalkSolandRule Ω g f pt rule`: the points `pt` and the cut rule `rule` are the
+**ω-subdivision in the variables `x`** of [HT, Algorithm VIII.2][HT]. On every box `B` over which
+`Ω` has a point, `pt B = (ω, y)` minimizes the sum of the secants of the `f j` plus `g y` over these
+points, and the box is cut at `ω` along a coordinate with the largest gap `f j (ω j) - secant`. -/
+structure IsPartialFalkSolandRule (Ω : Set ((ι → ℝ) × F)) (g : F → ℝ) (f : ι → ℝ → ℝ)
+    (pt : (ι → ℝ) × (ι → ℝ) → (ι → ℝ) × F) (rule : (ι → ℝ) × (ι → ℝ) → ι × ℝ) : Prop where
+  /-- `pt B` is a point of `Ω` over the box. -/
+  mem : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+    pt B ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω
+  /-- `pt B` solves the relaxed problem of the box. -/
+  isMinOn : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+    IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) (pt B)
+  /-- The box is cut at the point `pt B`. -/
+  snd_eq : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+    (rule B).2 = (pt B).1 (rule B).1
+  /-- The cut coordinate has the largest gap. -/
+  gap_le : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty → ∀ i : ι,
+    falkSolandGap f B i ((pt B).1 i) ≤ falkSolandGap f B (rule B).1 ((pt B).1 (rule B).1)
+
+/-- An ω-subdivision in the variables `x` exists if the relaxed node problems have solutions. -/
+theorem exists_isPartialFalkSolandRule [Nonempty ι] (hne : Ω.Nonempty)
+    (hex : ∀ B : (ι → ℝ) × (ι → ℝ), (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+      ∃ z ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω,
+        IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) z) :
+    ∃ pt rule, IsPartialFalkSolandRule Ω g f pt rule := by
+  have hex' : ∀ B : (ι → ℝ) × (ι → ℝ), ∃ z, (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty →
+      z ∈ Icc B.1 B.2 ×ˢ univ ∩ Ω ∧
+        IsMinOn (fun z ↦ falkSolandRelax f B z.1 + g z.2) (Icc B.1 B.2 ×ˢ univ ∩ Ω) z := fun B ↦ by
+    by_cases h : (Icc B.1 B.2 ×ˢ univ ∩ Ω).Nonempty
+    · obtain ⟨z, hz⟩ := hex B h
+      exact ⟨z, fun _ ↦ hz⟩
+    · exact ⟨hne.some, fun h' ↦ absurd h' h⟩
+  choose pt hpt using hex'
+  have hmax : ∀ B : (ι → ℝ) × (ι → ℝ), ∃ j, ∀ i,
+      falkSolandGap f B i ((pt B).1 i) ≤ falkSolandGap f B j ((pt B).1 j) := fun B ↦ by
+    obtain ⟨j, -, hj⟩ := Finset.univ.exists_max_image
+      (fun i ↦ falkSolandGap f B i ((pt B).1 i)) Finset.univ_nonempty
+    exact ⟨j, fun i ↦ hj i (Finset.mem_univ i)⟩
+  choose j hj using hmax
+  exact ⟨pt, fun B ↦ (j B, (pt B).1 (j B)), fun B h ↦ (hpt B h).1, fun B h ↦ (hpt B h).2,
+    fun _ _ ↦ rfl, fun B _ ↦ hj B⟩
+
+variable [DecidableEq ι]
+
+/-- The bounds of the boxes in a tree cut by any rule are lower bounds, for separable concave
+`f`. -/
+theorem isLowerBound_partialFalkSoland (hab : a ≤ b)
+    (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) :
+    IsLowerBound Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p) := by
+  obtain ⟨ω, -, hR⟩ := exists_isBoxRelaxation_falkSolandRelax hfc hf
+  exact fun p _ hz ↦ partialBoxBound_le hR (continuousOn_sum_apply hf) hg
+    (cutTree_fst_le_snd hab p) (Box.cutSet_subset hab p) hz
+
+/-- The bounds do not decrease from a box to a part over which `Ω` has a point. -/
+theorem partialBoxBound_le_cons (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hg : BddBelow ((fun z ↦ g z.2) '' Ω))
+    (p : List Bool) (c : Bool) (hne : (Box.cutSet rule a b (c :: p) ×ˢ univ ∩ Ω).Nonempty) :
+    partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p) ≤
+      partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (c :: p)) := by
+  obtain ⟨ω, -, hR⟩ := exists_isBoxRelaxation_falkSolandRelax hfc hf
+  obtain ⟨m, hm⟩ := hR.bddBelow_image (D := univ) (continuousOn_sum_apply hf)
+    (cutTree_fst_le_snd (rule := rule) hab p) (Box.cutSet_subset hab p)
+  obtain ⟨m', hm'⟩ := hg
+  have h1 := fst_le_cut_fst (B := cutTree rule a b p) (j := (rule (cutTree rule a b p)).1)
+    (w := (rule (cutTree rule a b p)).2) (cutTree_fst_le_snd hab p) c
+  have h2 := cut_snd_le_snd (B := cutTree rule a b p) (j := (rule (cutTree rule a b p)).1)
+    (w := (rule (cutTree rule a b p)).2) (cutTree_fst_le_snd hab p) c
+  refine le_csInf (hne.image _) (forall_mem_image.2 fun z hz ↦ ?_)
+  have hzB : z.1 ∈ Icc (cutTree rule a b p).1 (cutTree rule a b p).2 :=
+    ⟨h1.trans hz.1.1.1, hz.1.1.2.trans h2⟩
+  have hbd : BddBelow ((fun z ↦ falkSolandRelax f (cutTree rule a b p) z.1 + g z.2) ''
+      (Icc (cutTree rule a b p).1 (cutTree rule a b p).2 ×ˢ univ ∩ Ω)) :=
+    ⟨m + m', forall_mem_image.2 fun w hw ↦
+      add_le_add (hm (mem_image_of_mem _ ⟨hw.1.1, mem_univ _⟩)) (hm' (mem_image_of_mem _ hw.2))⟩
+  refine (csInf_le hbd (mem_image_of_mem _ ⟨⟨hzB, mem_univ _⟩, hz.2⟩)).trans
+    (add_le_add ?_ le_rfl)
+  exact falkSolandRelax_le_falkSolandRelax (concaveOn_Icc_of_le hfc
+    (le_cutTree_fst_and_cutTree_snd_le hab p).1 (le_cutTree_fst_and_cutTree_snd_le hab p).2)
+    h1 h2 hz.1.1
+
+/-- **The ω-subdivision in the variables `x` is normal**: the step
+`f (ω^q) - ψ_q (ω^q) → 0` in the proof of [HT, Theorem VIII.2][HT], here along a subsequence, which
+is enough since the bounds are monotone. -/
+theorem isNormal_partialFalkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j)))
+    (hr : IsPartialFalkSolandRule Ω g f pt rule) :
+    IsNormal Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2) (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p))
+      fun p ↦ pt (cutTree rule a b p) := by
+  intro p hp hne ε hε
+  refine (frequently_sum_falkSolandGap_lt hab hf hp (fun n ↦ (hr.mem _ (hne n)).1.1)
+    (fun n ↦ hr.snd_eq _ (hne n)) (fun n ↦ hr.gap_le _ (hne n)) hε).mono fun n hn ↦ ?_
+  have hbd : partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (p n)) =
+      falkSolandRelax f (cutTree rule a b (p n)) (pt (cutTree rule a b (p n))).1 +
+        g (pt (cutTree rule a b (p n))).2 :=
+    IsLeast.csInf_eq ⟨mem_image_of_mem _ (hr.mem _ (hne n)),
+      forall_mem_image.2 fun w hw ↦ isMinOn_iff.1 (hr.isMinOn _ (hne n)) w hw⟩
+  rw [sum_falkSolandGap] at hn
+  dsimp only
+  rw [hbd]
+  linarith
+
+/-- **Algorithm VIII.2 of [HT] has a run**: the best-first run on the boxes cut by the ω-subdivision
+that evaluates the points `pt`. -/
+theorem isRun_partialFalkSoland (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
+    (hne : Ω.Nonempty) (hg : BddBelow ((fun z ↦ g z.2) '' Ω))
+    (hr : IsPartialFalkSolandRule Ω g f pt rule) :
+    ∃ P sel, IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) P sel
+      fun k ↦ pt (cutTree rule a b (sel k)) :=
+  ⟨_, _, isRun_bestFirstPruned (pt := fun p ↦ pt (cutTree rule a b p))
+    (isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ)
+    (isLowerBound_partialFalkSoland hab hfc hf hg) hne fun _ hp ↦ hr.mem _ hp⟩
+
+variable {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool} {x : ℕ → (ι → ℝ) × F}
+
+/-- Every run of the ω-subdivision in the variables `x` that evaluates points at least as good as
+`pt` is consistent. -/
+theorem isConsistentRun_partialFalkSoland
+    (h : IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j ((x k).1 j) + g (x k).2 ≤
+      ∑ j, f j ((pt (cutTree rule a b (sel k))).1 j) + g (pt (cutTree rule a b (sel k))).2)
+    (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
+    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hr : IsPartialFalkSolandRule Ω g f pt rule) :
+    IsConsistentRun (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) sel x :=
+  h.isConsistentRun_of_isNormal (isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ)
+    (isLowerBound_partialFalkSoland hab hfc hf hg)
+    (fun p c hne ↦ partialBoxBound_le_cons hab hfc hf hg p c hne)
+    (isNormal_partialFalkSoland hab hf hr) hx
+
+/-- **Decomposition for separable concave functions stops for a positive tolerance** (the first part
+of [HT, Theorem VIII.2][HT]): in every run of the ω-subdivision in the variables `x`, the stopping
+test holds at some step, with an `ε`-optimal point. -/
+theorem exists_incumbent_sub_bound_le_partialFalkSoland
+    (h : IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j ((x k).1 j) + g (x k).2 ≤
+      ∑ j, f j ((pt (cutTree rule a b (sel k))).1 j) + g (pt (cutTree rule a b (sel k))).2)
+    (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
+    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hr : IsPartialFalkSolandRule Ω g f pt rule) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ k, incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k -
+        partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (sel k)) ≤ ε ∧
+      ∃ i ≤ k, ∀ z ∈ Ω, ∑ j, f j ((x i).1 j) + g (x i).2 ≤ ∑ j, f j (z.1 j) + g z.2 + ε :=
+  h.exists_incumbent_sub_bound_le_of_isConsistentRun
+    (isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ)
+    (isLowerBound_partialFalkSoland hab hfc hf hg)
+    (isConsistentRun_partialFalkSoland h hx hab hfc hf hΩ hg hr) hε
+
+/-- The incumbent values of the ω-subdivision in the variables `x` converge to the infimum, and so
+do the lower bounds. -/
+theorem tendsto_incumbent_and_bound_partialFalkSoland
+    (h : IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j ((x k).1 j) + g (x k).2 ≤
+      ∑ j, f j ((pt (cutTree rule a b (sel k))).1 j) + g (pt (cutTree rule a b (sel k))).2)
+    (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
+    (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hr : IsPartialFalkSolandRule Ω g f pt rule) {m : ℝ}
+    (hm : IsGLB ((fun z ↦ ∑ j, f j (z.1 j) + g z.2) '' Ω) m) :
+    Tendsto (incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x) atTop (𝓝 m) ∧
+      Tendsto (fun k ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (sel k))) atTop
+        (𝓝 m) :=
+  have hS := isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ
+  have hβ := isLowerBound_partialFalkSoland hab hfc hf hg
+  have hc := isConsistentRun_partialFalkSoland h hx hab hfc hf hΩ hg hr
+  ⟨h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm,
+    h.tendsto_bound_of_isConsistentRun hS hβ hc
+      (fun p c hne ↦ partialBoxBound_le_cons hab hfc hf hg p c hne) hm⟩
+
+/-- **Decomposition for separable concave functions converges** ([HT, Theorem VIII.2][HT]): in every
+run of the ω-subdivision in the variables `x`, every cluster point of the incumbents minimizes
+`∑ j, f j (x j) + g y` on `Ω`. [HT] take a polyhedron `Ω` and a linear function `g`; a closed set
+`Ω` and a lower semicontinuous `g` suffice. -/
+theorem isMinOn_of_mapClusterPt_partialFalkSoland [TopologicalSpace F]
+    (h : IsRun Ω (fun z ↦ ∑ j, f j (z.1 j) + g z.2)
+      (fun p ↦ Box.cutSet rule a b p ×ˢ (univ : Set F))
+      (fun p ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b p)) P sel x)
+    (hx : ∀ k, ∑ j, f j ((x k).1 j) + g (x k).2 ≤
+      ∑ j, f j ((pt (cutTree rule a b (sel k))).1 j) + g (pt (cutTree rule a b (sel k))).2)
+    (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
+    (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
+    (hΩc : IsClosed Ω) (hg : BddBelow ((fun z ↦ g z.2) '' Ω))
+    (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
+    (hr : IsPartialFalkSolandRule Ω g f pt rule) {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
+    (hy : ∀ k, ∑ j, f j ((y k).1 j) + g (y k).2 ≤
+      incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
+    {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
+    z ∈ Ω ∧ IsMinOn (fun z ↦ ∑ j, f j (z.1 j) + g z.2) Ω z :=
+  h.isMinOn_of_mapClusterPt_of_isConsistentRun
+    (isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ)
+    (isLowerBound_partialFalkSoland hab hfc hf hg)
+    (isConsistentRun_partialFalkSoland h hx hab hfc hf hΩ hg hr) hΩc
+    (((continuousOn_sum_apply hf).comp continuous_fst.continuousOn hΩ).lowerSemicontinuousOn.add
+      (hgc.comp continuous_snd.continuousOn (mapsTo_image _ _))) hyΩ hy hz
+
+end PartialOmega
 
 end BranchAndBound
 

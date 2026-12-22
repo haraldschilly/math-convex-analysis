@@ -227,10 +227,11 @@ numbers refer to the editions in `docs/references.bib`.
   on the halfline from `x⁰` in the direction `u` if and only if `inf_y r(y) u ≥ 0`, p. 463): the point `x⁰ ∈ ℝⁿ` is
   arbitrary, but the statement needs `f (x⁰) > -∞`. For the bilinear program `min x y - y` over `x, y ≥ 0`,
   `f (x) = inf_(y ≥ 0) (x - 1) y`, every slope in the direction `u = 1` is nonnegative, and `f (0) = -∞`. The proof uses
-  `f (x⁰)` as a lower bound. This matters in Algorithm IX.4 (Thieu's outer approximation, for unbounded `X`, `Y`),
+  `f (x⁰)` as a lower bound. The context does not assume a finite `f`: it allows unbounded `X` and `Y` and
+  `f` with a domain `dom f` (pp. 449, 462). This matters in Algorithm IX.4 (Thieu's outer approximation, for unbounded `X`, `Y`),
   which tests boundedness by these slopes only: in the example Step 2a accepts `x¹ = 0` as a global solution and says
-  that the linear program over `Y` "must be solvable", while the bilinear program is unbounded below. Checking that the
-  minimum over `Y` is finite repairs it. Literature: a web
+  that the linear program over `Y` "must be solvable", while the bilinear program is unbounded below (also for
+  `X = [0, 5]`, with only `Y` unbounded). Checking that the minimum over `Y` is finite repairs it. Literature: a web
   search found no erratum or remark; the source, T. V. Thieu (Math. Program. 41, 1988), was not available to us.
   Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
   [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
@@ -533,16 +534,21 @@ to the first reading and the statement under the contextual one.
   replaces the minimum over `Y` by the minimum over its vertices, which covers bounded `Y` only; for unbounded polyhedra
   one also needs that `F (x, ·)` stays bounded below for `x` near `x̄`, which follows from the uniqueness of `ȳ`. The proof
   of Proposition IX.8 (p. 485: the linear complementarity problem as a mixed integer program) sets
-  `α = 1 / max {xᵢ, Mᵢ x + qᵢ}`, which violates the constraint `α ≤ 1` if the maximum is less than `1`; the minimum of `1`
-  and this number works. Proposition IX.6 (a solution of the complementarity problem at an extreme point, p. 470), called
+  `α = 1 / max {xᵢ, Mᵢ x + qᵢ}`, which violates the constraint `α ≤ 1` if the maximum is less than `1`;
+  `1 / max {1, xᵢ, Mᵢ x + qᵢ}` works. Proposition IX.6 (a solution of the complementarity problem at an extreme point, p. 470), called
   an immediate consequence, needs the minimum principle for concave functions on unbounded sets. The proof of
-  Proposition VIII.3 (p. 384) cites "Proposition VII.2" (meaning VIII.2), the statement of Lemma VIII.1 (p. 396) has lost
-  its left-hand side `Δf`, and in the proof of Corollary VIII.3 (p. 410) `A (x + λ z) v ≤ 0` should read
-  `(A (x + λ z) - c) v ≤ 0`, likewise for `w`.
+  Proposition VIII.3 (p. 384) cites "Proposition VII.2" (meaning VIII.2), and the statement of Lemma VIII.1 (p. 396, headed
+  "Lemma VII.1") has "If" for its left-hand side `Δf`. In (19) on p. 395 the number `ηⱼ` of the Pardalos–Rosen bound is
+  printed as `min {1, |2 x̄ⱼ / βⱼ| - 1}` instead of `min {1, |2 x̄ⱼ / βⱼ - 1|}`; as printed it can be negative, and
+  `0 ≤ η ≤ 1`, which the proof and the remark `σ ∈ [1/4, 1]` (p. 398) use, fails. In Section VIII.4, (26) and (27) (p. 404) and the
+  master problem (pp. 405–406) have `x⁰`, `xᵏ` for the variable `x`, (28) (p. 408) has `A x + B y ≤ 0` for `≤ c`, and in the
+  proof of Corollary VIII.3 (p. 410) the cuts at `(x, t) + λ (z, s)` should read `(A (x + λ z) - c) v ≤ 0` and
+  `(A (x + λ z) - c) w ≤ t + λ s`.
   Lean: [`eventually_forall_le_polyhedron`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.eventually_forall_le_polyhedron),
   [`exists_lcp_iff_exists_mip`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.exists_lcp_iff_exists_mip),
   [`exists_mem_extremePoints_isComplementaritySolution`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.exists_mem_extremePoints_isComplementaritySolution),
-  [`Decomposition.lean`](ConvexAnalysis/Decomposition.lean) (module docstring).
+  [`pardalosRosenEta_mem_Icc`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.pardalosRosenEta_mem_Icc),
+  [`exists_sum_quadratic_sub_ge`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.exists_sum_quadratic_sub_ge).
 
 ## Weaker hypotheses than in the source
 
@@ -608,10 +614,14 @@ to the first reading and the statement under the contextual one.
   Lean: [`isMinOn_reverseConvex_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.isMinOn_reverseConvex_iff),
   [`isMinOn_of_mapClusterPt_reverseConvex`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_reverseConvex),
   [`eventually_isRegularLRCP_sub`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.eventually_isRegularLRCP_sub).
-- **Decomposition** (Horst–Tuy, Theorems VIII.2–VIII.4): branch and bound in the nonlinear variables works for every
-  continuous `f` with a box relaxation whose gap vanishes with the diameter, and any closed set `Ω`; the Pardalos–Rosen
-  bound for any set over the box; Benders decomposition is finite without bounded projection or value function.
-  Lean: [`isMinOn_of_mapClusterPt_partialBoxBound`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialBoxBound),
+- **Decomposition** (Horst–Tuy, Theorems VIII.2–VIII.4): the method with the ω-subdivision converges for every closed set
+  `Ω` over the box and every lower semicontinuous `g` that is bounded below on `Ω`, if the relaxed node problems have
+  solutions (HT: a polyhedron and a linear `g`); with bisection, for every continuous `f` with a box relaxation whose gap
+  vanishes with the diameter. The Pardalos–Rosen bound holds for any set over the box. The finiteness of Benders
+  decomposition needs neither a bounded projection (HT treat unbounded ones in Section VIII.4.3) nor a lower bound of the
+  value function.
+  Lean: [`isMinOn_of_mapClusterPt_partialFalkSoland`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialFalkSoland),
+  [`isMinOn_of_mapClusterPt_partialBoxBound`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.BranchAndBound.isMinOn_of_mapClusterPt_partialBoxBound),
   [`sub_le_mul_of_isMinOn_uniformInterpolant`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.sub_le_mul_of_isMinOn_uniformInterpolant),
   [`benders_length_le`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.benders_length_le).
 - **Deeper cuts for concave minimization** (Horst–Tuy, Theorem V.4): the improved cut `∑ xᵢ / t'ᵢ ≥ 1` is valid for all
