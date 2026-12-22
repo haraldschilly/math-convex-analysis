@@ -47,6 +47,9 @@ choose `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. The superlevel set `{f �
   for a cone with vertex `x₀` spanned by any finite family `uᵢ` and containing `D`, every linear
   functional `π` with `π uᵢ ≥ 1 / θᵢ` (`≥ 0` for `θᵢ = +∞`) gives the `γ`-valid cut
   `π (x - x₀) ≥ 1`.
+* `ConvexAnalysis.one_lt_apply_sub_of_lt`, `ConvexAnalysis.isMinOn_of_apply_sub_le_one`: the strict
+  form of this cut if all `θᵢ` are finite, and the **sufficient condition for global optimality**
+  [HT, Theorem V.1][HT].
 
 ## Implementation notes
 
@@ -270,5 +273,36 @@ theorem isValidCut_of_le_apply {D : Set E} {I : Finset ι} (hf : ConcaveOn ℝ C
     exact mul_le_mul_of_nonneg_left (hπ i hi) (ht i)
   have := ConcaveOn.le_apply_add_sum_smul_of_lt_one hf h₀ hγ₀ hθ hC hγ hray ht (by linarith)
   linarith
+
+/-- **Valid cuts in the degenerate case, strict form** [HT, Theorem V.1, (7)][HT]: if all `θᵢ` are
+finite, then every `x ∈ D` with `f x < γ` satisfies `π (x - x₀) > 1` for every linear functional `π`
+with `π uᵢ ≥ 1 / θᵢ`. -/
+theorem one_lt_apply_sub_of_lt {D : Set E} (hf : ConcaveOn ℝ C f)
+    (hD : ∀ x ∈ D, ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ x = x₀ + ∑ i, t i • u i) (h₀ : x₀ ∈ C)
+    (hγ₀ : γ ≤ f x₀) (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • u i ∈ C)
+    (hγ : ∀ i, γ ≤ f (x₀ + θ i • u i)) (π : E →ₗ[ℝ] ℝ) (hπ : ∀ i, 1 / θ i ≤ π (u i)) {x : E}
+    (hx : x ∈ D) (hfx : f x < γ) : 1 < π (x - x₀) := by
+  obtain ⟨t, ht, rfl⟩ := hD x hx
+  by_contra! hle
+  have h : ∑ i, t i / θ i ≤ π (x₀ + ∑ i, t i • u i - x₀) := by
+    rw [add_sub_cancel_left, map_sum]
+    simp only [map_smul, smul_eq_mul]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [div_eq_mul_one_div]
+    exact mul_le_mul_of_nonneg_left (hπ i) (ht i)
+  exact hfx.not_ge (ConcaveOn.le_apply_add_sum_smul hf h₀ hγ₀ hθ hC hγ ht (h.trans hle))
+
+/-- **A sufficient condition for global optimality** [HT, Theorem V.1][HT]: let `D` lie in the cone
+with vertex `x₀` spanned by the `uᵢ`, and let `f (x₀ + θᵢ uᵢ) ≥ f x₀`, `θᵢ > 0`. If a linear
+functional `π` with `π uᵢ ≥ 1 / θᵢ` satisfies `π (x - x₀) ≤ 1` on `D`, then `x₀` minimizes the
+concave function `f` on `D`. -/
+theorem isMinOn_of_apply_sub_le_one {D : Set E} (hf : ConcaveOn ℝ C f)
+    (hD : ∀ x ∈ D, ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ x = x₀ + ∑ i, t i • u i) (h₀ : x₀ ∈ C)
+    (hθ : ∀ i, 0 < θ i) (hC : ∀ i, x₀ + θ i • u i ∈ C)
+    (hγ : ∀ i, f x₀ ≤ f (x₀ + θ i • u i)) (π : E →ₗ[ℝ] ℝ) (hπ : ∀ i, 1 / θ i ≤ π (u i))
+    (hle : ∀ x ∈ D, π (x - x₀) ≤ 1) : IsMinOn f D x₀ :=
+  isMinOn_iff.2 fun x hx ↦ by
+    by_contra! hlt
+    exact (one_lt_apply_sub_of_lt hf hD h₀ le_rfl hθ hC hγ π hπ hx hlt).not_ge (hle x hx)
 
 end ConvexAnalysis

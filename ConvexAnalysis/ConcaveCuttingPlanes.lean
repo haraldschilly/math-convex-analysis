@@ -45,7 +45,7 @@ formalizes the finiteness results and the stronger cuts of [HT, Chapter V][HT].
 
 * `ConvexAnalysis.not_forall_mem_cutSet`: **finiteness of the cutting algorithm** with bounded cuts
   [HT, Theorem V.2][HT], and `ConvexAnalysis.le_of_forall_cutSet_apply_le_one`, the correctness of
-  its stopping test [HT, Theorem V.1][HT].
+  its stopping test (with `ConvexAnalysis.one_lt_apply_sub_of_lt`, [HT, Theorem V.1][HT]).
 * `ConvexAnalysis.Convex.mem_extremePoints_of_mem_nhds`: a vertex of the remaining polytope that
   satisfies the cuts strictly is a vertex of `D`.
 * `ConvexAnalysis.isExtremeFaceRel_zeroFace_iff`: the characterization of **extreme faces**
@@ -76,15 +76,17 @@ formalizes the finiteness results and the stronger cuts of [HT, Chapter V][HT].
   `ℓ i`; [HT] has `ℓ i y = y i`. That a face is not a vertex is stated by two distinct points; HT's
   condition `|Z| < n - m` is a rank condition for it.
 * **The proof of [HT, Proposition V.5][HT]** (p. 210) has a gap. It infers from
-  `0, θ i • e i ∈ {p j ≤ 1}` that the distance `1 / ‖p j‖` from `0` to the hyperplane `{p j = 1}` is
-  bounded below. This does not follow, since `0` is a vertex of the polytope spanned by these
-  points: `p = (1, -M)` satisfies `p ≤ 1` at `0`, `e₁` and `e₂` for every `M > 0`. The proposition
-  holds: `D` has interior points (assumed on p. 181), so by continuity there is a feasible point
-  `xs` better than the incumbent with positive coordinates, and `p j ⬝ᵥ xs ≥ 1` then bounds `p j`
-  from below as well.
-* [HT, Proposition V.9][HT] (p. 219) is stated for a positive semidefinite `C`, and its proof uses
-  `c i i > 0`. If `c i i = 0`, then `f (τ e i) = 2 p i τ ≥ 0 > α` for all `τ ≥ 0`, so `θ i = +∞` and
-  the equation has no positive root. `ConvexAnalysis.isGreatest_quadratic_root` assumes `c > 0`.
+  `0, θ i • e i, w 0 ∈ {p j ≤ 1}` that the distance `1 / ‖p j‖` from `0` to the hyperplane
+  `{p j = 1}` is bounded below. This does not follow, since `0` is a vertex of the polytope spanned
+  by these points: `p = (1, -M)` satisfies `p ≤ 1` at `0`, `e₁`, `e₂` and a given point with
+  positive coordinates for all large `M`. The proposition holds: `D` has interior points (assumed on
+  p. 181), so by continuity there is a feasible point `xs` better than the incumbent with positive
+  coordinates, and `p j ⬝ᵥ xs ≥ 1` then bounds `p j` from below as well.
+* `ConvexAnalysis.isGreatest_quadratic_root` assumes `c > 0`; in [HT, Proposition V.9][HT] this
+  follows from the standing assumption (p. 181) that all level sets `{f ≥ α}` are bounded.
+* In [HT, Algorithm V.2][HT] (p. 198) the initial threshold may be `δ₀ = 0`. Then no facial cut is
+  ever made and the proof of [HT, Theorem V.3][HT] (`‖π k‖ ≤ 1 / δ`) does not apply;
+  `ConvexAnalysis.not_forall_mem_facialCut` assumes `δ k > 0`.
 * Not formalized: the linear programs that compute extreme faces, facial cuts and Konno's cuts
   ([HT, Procedure I, Propositions V.3, V.10][HT]), the extension of a concave function from `D` to
   the whole space [HT, Proposition V.1][HT], and the bilinear programming cuts of [HT, Section
@@ -103,6 +105,8 @@ formalizes the finiteness results and the stronger cuts of [HT, Chapter V][HT].
   Math. Programming 11 (1976), 117–127.
 * [A. Majthay, A. Whinston, *Quasi-concave minimization subject to linear
   constraints*][MajthayWhinston1974], Discrete Math. 9 (1974), 35–59.
+
+The three articles are cited through [HT]; they were not consulted.
 
 ## Tags
 
@@ -183,10 +187,10 @@ theorem mem_cutSet_of_lt (hv : ∀ i < k, IsValidCut (γ i) f (cutSet D x π i)
     · have := hv i i.lt_succ_self y h (hf.trans_le (hγ i i.lt_succ_self))
       linarith
 
-/-- **Correctness of the stopping test of the cutting algorithm** [HT, Theorem V.1, Algorithm V.1,
-Step 2][HT]: if the current cut excludes strictly every point of `D k` that is not better than the
-incumbent, and `π k (y - x k) ≤ 1` on `D k`, then the incumbent value `γ k` is a lower bound of
-`f` on `D`. -/
+/-- **Correctness of the stopping test of the cutting algorithm** [HT, Algorithm V.1, Step 2][HT]:
+if every point of `D k` better than the incumbent satisfies the current cut strictly (for concavity
+cuts by `ConvexAnalysis.one_lt_apply_sub_of_lt`, the first part of [HT, Theorem V.1][HT]), and
+`π k (y - x k) ≤ 1` on `D k`, then the incumbent value `γ k` is a lower bound of `f` on `D`. -/
 theorem le_of_forall_cutSet_apply_le_one (hv : ∀ i < k, IsValidCut (γ i) f (cutSet D x π i)
     fun y ↦ π i (y - x i) - 1) (hγ : ∀ i < k, γ k ≤ γ i)
     (hk : ∀ y ∈ cutSet D x π k, f y < γ k → 1 < π k (y - x k))
@@ -402,7 +406,7 @@ theorem mem_intrinsicInterior_zeroFace_iff (hD : D = {y | y ∈ A ∧ ∀ i, 0 �
     simp
 
 /-- `F` is an **extreme face** of a polyhedron relative to `M` [HT, Definition V.2][HT]:
-`∅ ≠ F ∩ M ⊆ ri F`. -/
+`∅ ≠ F ∩ M ⊆ ri F`. In [HT] `F` is a face; this is not part of the definition here. -/
 def IsExtremeFaceRel (F M : Set E) : Prop :=
   (F ∩ M).Nonempty ∧ F ∩ M ⊆ intrinsicInterior ℝ F
 
@@ -425,17 +429,22 @@ section FacialFinite
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] {κ : Type*} [Finite κ]
   {D : Set E} {ℓ : κ → E → ℝ}
 
-/-- **Finiteness of the facial cut algorithm** [HT, Theorem V.3][HT]. In iteration `k` of
-[HT, Algorithm V.2][HT] a cut with feasible set `C k` is added. If `k ∉ S` it is a concavity cut
+/-- **Finiteness of the facial cut algorithm** [HT, Theorem V.3][HT]. In iteration `k` of [HT,
+Algorithm V.2][HT] a cut with feasible set `C k` is added. If `k ∉ S` it is a concavity cut
 `π k (y - x k) ≥ 1`, and after a cut of depth less than `δ k` (that is, `‖π k‖ δ k > 1`) the next
-step is not of this kind; the threshold `δ` changes only at the steps `k ∈ S`. If `k ∈ S`, the cut
-eliminates a face of `D` (with zero set `Z k`) that meets the region `⋂_{i < k} C i` left over
-before; this covers the vertices and the facial cuts of [HT]. Then the run is finite: no infinite
-sequence of points `x k ∈ D ∩ ⋂_{i < k} C i` exists, if `D` is bounded. -/
+step is not of this kind. Here `δ k` is the threshold in force at the start of iteration `k` or
+after it (`δ_{k-1}` or `δ_k` in [HT]); it does not change between two steps outside `S`. If `k ∈ S`,
+the cut eliminates a face of `D` (with zero set `Z k`) that meets the region `⋂_{i < k} C i` left
+over before; this covers the vertices and the facial cuts of [HT]. The statement covers all cycles
+of the algorithm together (the cuts are kept when the incumbent changes), if the first step of each
+cycle is counted in `S`: its point is a vertex of `D`
+(`ConvexAnalysis.Convex.mem_extremePoints_of_mem_nhds`), a face removed by its cut. Then the run is
+finite: no infinite sequence of points `x k ∈ D ∩ ⋂_{i < k} C i` exists, if `D` is bounded. -/
 theorem not_forall_mem_facialCut (hD : IsBounded D) {x : ℕ → E} {π : ℕ → E →L[ℝ] ℝ}
     {C : ℕ → Set E} {δ : ℕ → ℝ} {S : Set ℕ} {Z : ℕ → Set κ} (hδ : ∀ k, 0 < δ k)
     (hC : ∀ k ∉ S, C k ⊆ {y | 1 ≤ π k (y - x k)})
-    (hdeep : ∀ k ∉ S, k + 1 ∉ S → ‖π k‖ * δ k ≤ 1) (hδS : ∀ k ∉ S, δ (k + 1) = δ k)
+    (hdeep : ∀ k ∉ S, k + 1 ∉ S → ‖π k‖ * δ k ≤ 1)
+    (hδS : ∀ k ∉ S, k + 1 ∉ S → δ (k + 1) = δ k)
     (hmeet : ∀ k ∈ S, (zeroFace D ℓ (Z k) ∩ ⋂ i ∈ Iio k, C i).Nonempty)
     (hcut : ∀ k ∈ S, Disjoint (zeroFace D ℓ (Z k)) (C k)) :
     ¬ ∀ k, x k ∈ D ∩ ⋂ i ∈ Iio k, C i := by
@@ -455,7 +464,7 @@ theorem not_forall_mem_facialCut (hD : IsBounded D) {x : ℕ → E} {π : ℕ �
   have hconst : ∀ k, δ (N + 1 + k) = δ (N + 1) := fun k ↦ by
     induction k with
     | zero => rfl
-    | succ k ih => rw [← ih, ← hδS _ (hnot k)]; rfl
+    | succ k ih => rw [← ih, ← hδS _ (hnot k) (hnot (k + 1))]; rfl
   refine not_forall_one_le_apply_sub (x := fun k ↦ x (N + 1 + k)) (π := fun k ↦ π (N + 1 + k))
     (C := 1 / δ (N + 1)) (hD.subset (range_subset_iff.2 fun k ↦ (h _).1)) (fun k ↦ ?_)
     fun k j hkj ↦ ?_
@@ -473,7 +482,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {F : E → E → ℝ} {f : 
   {α : ℝ}
 
 /-- The function `Φ x = inf_{v ∈ M} F x v` of [HT, Section V.4.1][HT], (35); meaningful where
-`F x` is bounded below on `M`. -/
+`F x` is bounded below on `M ≠ ∅` (otherwise the value is the junk value `0`). -/
 noncomputable def generatingInf (F : E → E → ℝ) (M : Set E) (x : E) : ℝ := ⨅ v : M, F x v
 
 omit [AddCommGroup E] [Module ℝ E] in
@@ -567,7 +576,8 @@ theorem Convex.mem_of_one_le_sum_div {G : Set E} (hG : Convex ℝ G) (b : Module
 for `(f, D)`. If `F (tᵢ bᵢ) v ≥ α` and `F (t'ᵢ bᵢ) v ≥ α` for all `v ∈ D` with `∑ vᵢ / tᵢ ≥ 1`
 (that is, `Φ_t ≥ α` at the points `tᵢ bᵢ` and `t'ᵢ bᵢ`, `ConvexAnalysis.le_generatingInf_iff`),
 then every `x ∈ D` with `f x < α` satisfies `∑ xᵢ / t'ᵢ > 1`. In [HT] `t'ᵢ` is the largest number
-with `Φ_t (t'ᵢ bᵢ) ≥ α`, so that `t' ≥ t`. -/
+with `Φ_t (t'ᵢ bᵢ) ≥ α`, so that `t' ≥ t` (finite; the case `t'ᵢ = +∞` is not covered), and `F u` is
+affine; neither is needed. -/
 theorem one_lt_sum_repr_div_of_generating (b : Module.Basis ι ℝ E)
     (hD : ∀ x ∈ D, ∀ i, 0 ≤ b.repr x i) (ht : ∀ i, 0 < t i) (ht' : ∀ i, 0 < t' i)
     (hdiag : ∀ x ∈ D, F x x = f x) (hF : ∀ v ∈ D, ConcaveOn ℝ univ (F · v))
@@ -582,10 +592,10 @@ theorem one_lt_sum_repr_div_of_generating (b : Module.Basis ι ℝ E)
   rw [hdiag x hx] at this
   exact this.not_gt hfx
 
-/-- **[HT, Corollary V.1][HT]**: the improvement of the concavity cut. Let `θᵢ > 0` with
-`f 0 ≥ α`, `f (θᵢ bᵢ) ≥ α`, and let `y i ∈ D` minimize `F (θᵢ bᵢ) ·` over the points `v ∈ D` with
-`∑ vⱼ / θⱼ ≥ 1`. If `f (y i) ≥ α` for all `i` and `F (tᵢ bᵢ) v ≥ α` for all these `v`, then
-`∑ xᵢ / tᵢ > 1` for every `x ∈ D` with `f x < α`. -/
+/-- **[HT, Corollary V.1][HT]**: the improvement of the concavity cut. Let `θᵢ > 0` with `f 0 ≥ α`,
+`f (θᵢ bᵢ) ≥ α`, and let `F (θᵢ bᵢ) v ≥ F (θᵢ bᵢ) (y i)` for all `v ∈ D` with `∑ vⱼ / θⱼ ≥ 1` (in
+[HT] `y i` is a minimizer). If `f (y i) ≥ α` for all `i` and `F (tᵢ bᵢ) v ≥ α` for all these `v`,
+then `∑ xᵢ / tᵢ > 1` for every `x ∈ D` with `f x < α`. -/
 theorem one_lt_sum_repr_div_of_generating_concavityCut (b : Module.Basis ι ℝ E) {θ : ι → ℝ}
     (hf : ConcaveOn ℝ univ f) (hD : ∀ x ∈ D, ∀ i, 0 ≤ b.repr x i) (h0 : α ≤ f 0)
     (hθ : ∀ i, 0 < θ i) (hfθ : ∀ i, α ≤ f (θ i • b i)) (ht : ∀ i, 0 < t i)
@@ -677,6 +687,15 @@ theorem isGreatest_quadratic_root {π c α : ℝ} (hc : 0 < c) (hα : α < 0) :
     by_contra! hlt
     have hτ' : α ≤ 2 * π * τ - c * τ ^ 2 := hτ
     nlinarith [mul_le_mul_of_nonneg_left hτ' hc.le]
+
+/-- The largest `τ` with `f (τ e) ≥ α` for `f x = 2 ⟪p, x⟫ - ⟪x, C x⟫` ([HT, Proposition V.9][HT]),
+the coefficient `θ` of the concavity cut in the direction `e`. -/
+theorem isGreatest_konnoForm_smul {e : H} (he : 0 < ⟪e, C e⟫_ℝ) {α : ℝ} (hα : α < 0) :
+    IsGreatest {τ : ℝ | α ≤ konnoForm p C (τ • e) (τ • e)}
+      ((⟪p, e⟫_ℝ + √(⟪p, e⟫_ℝ ^ 2 - ⟪e, C e⟫_ℝ * α)) / ⟪e, C e⟫_ℝ) := by
+  convert (isGreatest_quadratic_root (π := ⟪p, e⟫_ℝ) he hα).1 using 4 with τ
+  rw [konnoForm_self, map_smul, real_inner_smul_left, real_inner_smul_right, real_inner_smul_right]
+  ring
 
 end Quadratic
 

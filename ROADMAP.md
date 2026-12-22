@@ -4048,7 +4048,8 @@ Global optimization:
   for `Option`-valued nested iterations) beyond the scope of the review fixes.
 - [x] G. cutting and successive approximation methods for concave minimization ([HT, Chapters V, VI]). Done in
   `ConcaveCuttingPlanes.lean` and `ConcaveSuccessiveApproximation.lean`. **Chapter V**: finiteness of the cutting
-  algorithm with bounded cuts (Theorem V.2; for bounded `D` in a proper space) and its stopping test (Theorem V.1);
+  algorithm with bounded cuts (Theorem V.2; for bounded `D` in a proper space) and its stopping test; the sufficient
+  condition for optimality (Theorem V.1, in `ConcavityCuts.lean`);
   active constraints, faces and extreme faces relative to a set (Definition V.2, Proposition V.2), facial cuts and what
   they keep (Proposition V.4), finiteness of the facial cut algorithm (Theorem V.3); the generating function
   `inf_v F x v` (Propositions V.6, V.7), the deeper cut (Theorem V.4, Corollary V.1), Konno's quadratic case
@@ -4056,11 +4057,12 @@ Global optimization:
   here. **Chapter VI**: Proposition VI.1 in any real vector space, Corollary VI.1 for `conv V + cone U`; outer
   approximation with `m` linear constraints ends after at most `m` steps (Theorems VI.1, VI.4); outer approximation of
   an unbounded convex set (Lemmas VI.1–VI.3, Theorem VI.2; the hypothesis there admits constant functions, for which it
-  fails, see `FINDINGS.md`); polyhedral annexation (Proposition VI.4, Corollary VI.2, Phase II of Theorem VI.3); the
+  fails, see `FINDINGS.md`); polyhedral annexation (Proposition VI.4, the polar of an annexed polytope, Phase II of Theorem VI.3); the
   Falk–Hoffman relaxation as a linear program and its stop (Proposition VI.7, Algorithm VI.4); the concave interpolant
   (Proposition VI.10) and finiteness of polyhedral underestimation (Theorem VI.5). Left out: results on how
   to compute the objects by linear programs (Procedure I, Propositions V.3, V.10; bilinear programming cuts V.4.3); the
-  extension of concave functions (V.1); updates of vertex sets, facet–vertex duality (VI.5), constraint dropping (VI.3),
+  extension of concave functions (V.1); the bounded convergence principle for general cuts (Lemma III.2); minima over
+  general closed convex sets (Proposition VI.2); updates of vertex sets, facet–vertex duality (VI.5, Corollary VI.2), the restarts of annexation, constraint dropping (VI.3),
   the error estimate VI.6; Rosen's algorithm (Section VI.3.3); the facets of trunks, the dual form VI.13 and the
   separable case VI.14 (Sections VI.4.2–VI.4.6). Mathlib search of 2026-12-22 ("cutting
   plane", "concave minimization", "extreme point polyhedron", "outer approximation", "recession cone"): nothing

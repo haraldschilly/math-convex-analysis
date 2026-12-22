@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
+public import ConvexAnalysis.ClusterPoints
 public import ConvexAnalysis.ConcaveCuttingPlanes
 public import ConvexAnalysis.ConcaveMinimization
 public import ConvexAnalysis.OuterApproximation
@@ -44,14 +45,16 @@ of easier problems, after [HT, Chapter VI][HT].
   [HT, Corollary VI.1][HT].
 * `ConvexAnalysis.outerApprox_length_le`: **finiteness of outer approximation** under `m` linear
   constraints, at most `m` iterations [HT, Theorems VI.1, VI.4][HT], with the two stopping tests
-  `ConvexAnalysis.isMinOn_of_isMinOn_relaxedSet` and `ConvexAnalysis.exists_mem_relaxedSet_lt`.
+  `ConvexAnalysis.isMinOn_of_isMinOn_relaxedSet` and
+  `ConvexAnalysis.add_smul_mem_relaxedSet_and_exists_lt`.
 * `ConvexAnalysis.forall_mem_and_exists_lt_of_mapClusterPt`,
   `ConvexAnalysis.isBounded_range_and_isMinOn_supportingHyperplane`: **outer approximation of an
   unbounded convex set** `{g ≤ 0}` [HT, Theorem VI.2][HT]: cluster points of the directions are
   directions of halflines in `D` on which `f` is unbounded below, and the iterates `x k` are bounded
   and their cluster points are solutions.
-* `ConvexAnalysis.annexation_length_le`, `ConvexAnalysis.le_of_subset_annexSeq`: **polyhedral
-  annexation** is finite and its stopping test is correct ([HT, Section VI.2, Theorem VI.3][HT]).
+* `ConvexAnalysis.annexation_length_le`, `ConvexAnalysis.le_of_subset_annexSeq`: a cycle of
+  **polyhedral annexation** (Phase II of [HT, Theorem VI.3][HT]) is finite and its stopping test is
+  correct.
 * `ConvexAnalysis.isMinOn_convexEnvelope_of_isMinOn_weightSet`,
   `ConvexAnalysis.isMinOn_of_isMinOn_weightSet`: the relaxed problem of the **Falk–Hoffman
   algorithm** is a linear program, and its stopping test is correct
@@ -78,7 +81,8 @@ of easier problems, after [HT, Chapter VI][HT].
   minimizes `f`, and the choice of the rightmost vertex gives the points `(2, 0)`, `(4, 0)`,
   `(4 + 2 √3, 0)`, …, an unbounded sequence. HT's proof of Lemma VI.2 uses `f (x k) < f x₀`. The
   theorem here assumes that `{f ≥ α}` is bounded; for nonconstant concave `f` on `ℝⁿ`, `n ≥ 2`, this
-  is equivalent to HT's condition (this remark is on paper only).
+  is equivalent to HT's condition, and for `n = 1` the method stops after at most two cuts (these
+  remarks are on paper only).
 * Finiteness of polyhedral annexation counts the vertices of `D`; the restarts (Phase I) of
   [HT, Algorithm VI.3][HT] and its concavity cuts are not modeled.
 * Not formalized: the updates of vertex sets and extreme directions, the duality of facets and
@@ -87,9 +91,10 @@ of easier problems, after [HT, Chapter VI][HT].
   [HT, Proposition VI.3][HT], the error estimate of [HT, Proposition VI.6][HT], Rosen's algorithm
   [HT, Section VI.3.3][HT], and the computation of the interpolants from the facets of the trunks,
   their dual description and the separable case [HT, Sections VI.4.2–VI.4.6][HT].
-* In the proof of [HT, Theorem VI.5][HT] (p. 280), "`X k ≠ X h` for all `h < k`" does not bound the
-  number of steps by the number of vertices; the argument is `x k ∉ X k ⊇ {x h | h < k}`, which the
-  text before the theorem gives.
+* In [HT, Theorem VI.2][HT] `x₀` is an interior point of `D`; the theorems here assume `g x₀ < 0`,
+  which HT's proof uses (for `g = max 0 (‖x‖ - 1)` and `x₀ = 0` the subgradient `0` gives no cut).
+  Sequences with finitely many directions `u k` are covered by a shift of the index; once `f` is
+  bounded below on some `D k`, no further directions occur.
 * Mathlib has none of these methods, and no open Mathlib pull request covers them (searched on
   2026-12-22 for "outer approximation", "concave minimization", "recession cone").
 
@@ -98,7 +103,8 @@ of easier problems, after [HT, Chapter VI][HT].
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996,
   Chapter VI.
 * [J. E. Falk, K. R. Hoffman, *A successive underestimation method for concave minimization
-  problems*][FalkHoffman1976], Math. Oper. Res. 1 (1976), 251–259.
+  problems*][FalkHoffman1976], Math. Oper. Res. 1 (1976), 251–259
+  (cited through [HT]).
 
 ## Tags
 
@@ -236,23 +242,24 @@ theorem outerApprox_length_le [Fintype ι] {N : ℕ} {i : Fin N → ι}
     · exact key k j hlt he.symm
   simpa using Fintype.card_le_of_injective i hinj
 
-/-- **The stop at an optimal solution** ([HT, Algorithm VI.1][HT], Step 2a): a minimizer over a
-relaxation that satisfies all constraints is a minimizer over the feasible set. -/
+/-- **The stop at an optimal solution** ([HT, Algorithm VI.1][HT], Step 2a): a minimizer `x` over
+a relaxation satisfies `f x ≤ f y` for all feasible `y` (`IsMinOn` does not contain that `x` is
+feasible); so it is a solution if it satisfies all constraints. -/
 theorem isMinOn_of_isMinOn_relaxedSet {S : Set ι} {x : E}
     (hmin : IsMinOn f (relaxedSet D₁ A b S) x) : IsMinOn f (relaxedSet D₁ A b univ) x :=
   hmin.of_subset fun _ hy ↦ ⟨hy.1, fun i _ ↦ hy.2 i (mem_univ i)⟩
 
 /-- **The stop at an unbounded halfline** ([HT, Algorithm VI.1][HT], Step 1a): let `u` be a
 direction in which `D₁` recedes, with `A i u ≤ 0` for all `i`, and let `f` decrease somewhere on the
-halfline from `0` in the direction `u`. Then from every feasible point the halfline in the
-direction `u` is feasible and `f` is unbounded below on it. -/
-theorem exists_mem_relaxedSet_lt (hf : ConcaveOn ℝ univ f) {u : E}
+halfline from some point `x₀` in the direction `u` (`x₀ = 0` in [HT]). Then from every feasible
+point the halfline in the direction `u` is feasible and `f` is unbounded below on it. -/
+theorem add_smul_mem_relaxedSet_and_exists_lt (hf : ConcaveOn ℝ univ f) {x₀ u : E}
     (hu₁ : ∀ x ∈ D₁, ∀ t : ℝ, 0 ≤ t → x + t • u ∈ D₁) (hu : ∀ i, A i u ≤ 0) {t : ℝ} (ht : 0 ≤ t)
-    (hlt : f (t • u) < f 0) {x : E} (hx : x ∈ relaxedSet D₁ A b univ) :
+    (hlt : f (x₀ + t • u) < f x₀) {x : E} (hx : x ∈ relaxedSet D₁ A b univ) :
     (∀ s : ℝ, 0 ≤ s → x + s • u ∈ relaxedSet D₁ A b univ) ∧
       ∀ c : ℝ, ∃ s : ℝ, 0 ≤ s ∧ f (x + s • u) < c := by
   refine ⟨fun s hs ↦ ⟨hu₁ x hx.1 s hs, fun i hi ↦ ?_⟩,
-    ConcaveOn.exists_lt_of_lt hf (x₀ := 0) ht (by simpa using hlt) x⟩
+    ConcaveOn.exists_lt_of_lt hf ht hlt x⟩
   rw [map_add, map_smul, smul_eq_mul]
   nlinarith [hx.2 i hi, hu i]
 
@@ -447,10 +454,9 @@ theorem isBounded_range_and_isMinOn_supportingHyperplane (hf : ConcaveOn ℝ uni
     antitone_nat_of_succ_le fun k ↦ by rw [hsucc k]; exact inter_subset_left
   have hbdd : IsBounded (range x) := (ConcaveOn.isBounded_setOf_le hf hα hb (f (x 0))).subset
     (range_subset_iff.2 fun k ↦ hmin 0 (hanti (Nat.zero_le k) (hmem k)))
-  refine ⟨hbdd, ?_, fun xc hxc ↦ isMinOn_of_mapClusterPt_supportingHyperplane hg hx₀ hy hgy hgx hp
+  exact ⟨hbdd, nonempty_setOf_mapClusterPt hbdd, fun xc hxc ↦
+    isMinOn_of_mapClusterPt_supportingHyperplane hg hx₀ hy hgy hgx hp
     hD0 hsucc hmem hmin hcont.continuousAt.lowerSemicontinuousAt hxc⟩
-  obtain ⟨xc, -, φ, hφ, hlim⟩ := tendsto_subseq_of_bounded hbdd fun n ↦ mem_range_self n
-  exact ⟨xc, hlim.mapClusterPt.of_comp hφ.tendsto_atTop⟩
 
 end UnboundedCuts
 
@@ -467,8 +473,8 @@ theorem subset_setOf_forall_le_one_iff {D K₀ : Set E} (hD : D ⊆ K₀) (V : S
     D ⊆ {x ∈ K₀ | ∀ v ∈ V, v x ≤ 1} ↔ ∀ v ∈ V, ∀ x ∈ D, v x ≤ 1 :=
   ⟨fun h v hv _ hx ↦ (h hx).2 v hv, fun h x hx ↦ ⟨hD hx, fun v hv ↦ h v hv x hx⟩⟩
 
-/-- **The polar of an annexed polytope** [HT, Corollary VI.2][HT]: the polar of `conv (P ∪ {z})` is
-the polar of `P` with the constraint `v z ≤ 1` added. -/
+/-- **The polar of an annexed polytope**, a step in the proof of [HT, Corollary VI.2][HT]: the polar
+of `conv (P ∪ {z})` is the polar of `P` with the constraint `v z ≤ 1` added. -/
 theorem forall_convexHull_insert_le_one_iff (v : E →ₗ[ℝ] ℝ) (P : Set E) (z : E) :
     (∀ x ∈ convexHull ℝ (insert z P), v x ≤ 1) ↔ (∀ x ∈ P, v x ≤ 1) ∧ v z ≤ 1 := by
   refine ⟨fun h ↦ ⟨fun x hx ↦ h x (subset_convexHull ℝ _ (mem_insert_of_mem _ hx)),
@@ -488,10 +494,11 @@ theorem monotone_annexSeq (P₁ : Set E) (z : ℕ → E) : Monotone (annexSeq P�
 
 /-- The annexed polytopes stay in the convex set `G = {f ≥ α}`. -/
 theorem annexSeq_subset {G P₁ : Set E} (hG : Convex ℝ G) (hP : P₁ ⊆ G) {z : ℕ → E}
-    (hz : ∀ k, z k ∈ G) (k : ℕ) : annexSeq P₁ z k ⊆ G := by
+    {k : ℕ} (hz : ∀ j < k, z j ∈ G) : annexSeq P₁ z k ⊆ G := by
   induction k with
   | zero => exact hP
-  | succ k ih => exact convexHull_min (insert_subset (hz k) ih) hG
+  | succ k ih => exact convexHull_min (insert_subset (hz k k.lt_succ_self)
+      (ih fun j hj ↦ hz j (hj.trans k.lt_succ_self))) hG
 
 /-- **Finiteness of polyhedral annexation** ([HT, Section VI.2.2, Theorem VI.3][HT], Phase II): let
 `0 ∈ P₁` and let iteration `k` annex the point `z k = s k • y k`, `s k ≥ 1`, for a vertex `y k ∈ V`
@@ -521,14 +528,14 @@ theorem annexation_length_le {P₁ : Set E} (h0 : (0 : E) ∈ P₁) {V : Finset 
 /-- **The stop of polyhedral annexation** ([HT, Section VI.2.2][HT]): if all vertices of `D` lie in
 an annexed polytope, then `f ≥ α` on `D`; with `α = f x₀ - ε` the incumbent `x₀` is `ε`-optimal. -/
 theorem le_of_subset_annexSeq (hf : ConcaveOn ℝ univ f) {P₁ V : Set E} {z : ℕ → E} {k : ℕ}
-    (hP : ∀ x ∈ P₁, α ≤ f x) (hPc : Convex ℝ P₁) (hz : ∀ k, α ≤ f (z k))
+    (hP : ∀ x ∈ P₁, α ≤ f x) (hPc : Convex ℝ P₁) (hz : ∀ j < k, α ≤ f (z j))
     (hV : V ⊆ annexSeq P₁ z k) {x : E} (hx : x ∈ convexHull ℝ V) : α ≤ f x := by
   have hc : Convex ℝ (annexSeq P₁ z k) := by
     cases k with
     | zero => exact hPc
     | succ k => exact convex_convexHull ℝ _
   exact (annexSeq_subset (hf.convex_ge α) (fun x hx ↦ ⟨mem_univ x, hP x hx⟩)
-    (fun k ↦ ⟨mem_univ _, hz k⟩) k (convexHull_min hV hc hx)).2
+    (fun j hj ↦ ⟨mem_univ _, hz j hj⟩) (convexHull_min hV hc hx)).2
 
 end Annexation
 
@@ -599,12 +606,16 @@ section PolyhedralUnderestimation
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f g : E → ℝ} {D X Y : Set E} {x : E}
 
-/-- The **concave interpolant** of `f` on `X` [HT, Section VI.4.1][HT]: the largest `t` such that
-`(x, t)` lies in the convex hull of the points `(v, f v)`, `v ∈ X`. Its hypograph over `conv X` is
-HT's trunk with base `X`. Outside `conv X` its value is the junk value `0`. -/
+/-- The **concave interpolant** of `f` on `X` [HT, Section VI.4.1][HT]: the supremum of the `t` such
+that `(x, t)` lies in the convex hull of the points `(v, f v)`, `v ∈ X`. For finite `X` (the case of
+[HT]) it is a maximum, and the hypograph over `conv X` is HT's trunk with base `X`; this is not
+proved here. Outside `conv X`, and where these `t` are unbounded above, the value is the junk value
+`0`. -/
 noncomputable def concaveInterpolant (X : Set E) (f : E → ℝ) (x : E) : ℝ :=
   sSup {t | (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)}
 
+/-- The convex hull of the points `(v, f v)`, `v ∈ X`, lies below every concave function `g ≥ f` on
+`X` (the inclusion `P ⊆ G` in the proof of [HT, Proposition VI.10][HT]). -/
 theorem ConcaveOn.le_of_mem_convexHull_graph (hg : ConcaveOn ℝ (convexHull ℝ X) g)
     (hfg : ∀ v ∈ X, f v ≤ g v) {t : ℝ}
     (ht : (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)) : t ≤ g x := by
@@ -615,6 +626,7 @@ theorem ConcaveOn.le_of_mem_convexHull_graph (hg : ConcaveOn ℝ (convexHull ℝ
       exact ⟨subset_convexHull ℝ X hv, hfg v hv⟩) hg.convex_hypograph
   exact (h ht).2
 
+/-- Over every point of `conv X` lies a point of the convex hull of the graph of `f` on `X`. -/
 theorem nonempty_setOf_mem_convexHull_graph (f : E → ℝ) (hx : x ∈ convexHull ℝ X) :
     {t | (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)}.Nonempty := by
   have h : LinearMap.fst ℝ E ℝ '' convexHull ℝ ((fun v ↦ (v, f v)) '' X) = convexHull ℝ X := by
@@ -632,6 +644,7 @@ theorem concaveInterpolant_le (hg : ConcaveOn ℝ (convexHull ℝ X) g) (hfg : �
   csSup_le (nonempty_setOf_mem_convexHull_graph f hx) fun _ ht ↦
     ConcaveOn.le_of_mem_convexHull_graph hg hfg ht
 
+/-- The convex hull of the graph of a concave `f` on `X` lies below the concave interpolant. -/
 theorem ConcaveOn.le_concaveInterpolant (hf : ConcaveOn ℝ (convexHull ℝ X) f) {t : ℝ}
     (ht : (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)) : t ≤ concaveInterpolant X f x :=
   le_csSup ⟨f x, fun _ hs ↦ ConcaveOn.le_of_mem_convexHull_graph hf (fun _ _ ↦ le_rfl) hs⟩ ht

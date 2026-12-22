@@ -493,24 +493,25 @@ to the first reading and the statement under the contextual one.
   [`IsNestedSeq.diam_succ_lt_or_card_farSet_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsNestedSeq.diam_succ_lt_or_card_farSet_lt),
   [`SimplicialSubdivision.lean`](ConvexAnalysis/SimplicialSubdivision.lean) and
   [`ConicalBranchAndBound.lean`](ConvexAnalysis/ConicalBranchAndBound.lean) (module docstrings).
-- **Horst–Tuy, Proposition V.5** (the cut and split algorithm for concave minimization over a polytope is finite): the
-  proof (p. 210) has a gap. It bounds the distance from `0` to the hyperplanes `H_j` below because the half-spaces
-  `L_j` contain the polytope spanned by `0` and the points `θᵢ eᵢ`. As `0` is a vertex of this polytope, this does not
-  follow: for every `M > 0` the half-space `x - M y ≤ 1` contains `0`, `e₁` and `e₂`, and its boundary is at distance
-  `1 / √(1 + M²)`. The proposition holds: `D` has interior points (assumed on p. 181), so by the continuity of `f`
-  there is a point better than the incumbent with positive coordinates, and the hyperplanes separate it from `0`, which
-  bounds their coefficients below as well.
+- **Horst–Tuy, Proposition V.5** (the cut and split algorithm for concave minimization over a polytope is finite if the
+  hyperplanes do not cut off points generated earlier, unless the incumbent is optimal): the proof (p. 210) has a gap.
+  It bounds the distance from `0` to the hyperplanes `H_j` below because the half-spaces `L_j` contain the polytope
+  spanned by `0`, the points `θᵢ eᵢ` and the first point `ω⁰`. As `0` is a vertex of this polytope, this does not
+  follow: for all large `M` the half-space `x - M y ≤ 1` contains `0`, `e₁`, `e₂` and a given point `ω⁰` with positive
+  coordinates, and its boundary is at distance `1 / √(1 + M²)`. The proposition holds: `D` has interior points (assumed
+  on p. 181), so by the continuity of `f` the better point `x*` of the proof can be chosen with positive coordinates.
+  The hyperplanes of the cones that contain `x*` separate it from `0`, which bounds their coefficients below as well.
   Lean: [`not_forall_dotProduct_smul_le_one`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.not_forall_dotProduct_smul_le_one).
-- **Horst–Tuy, Proposition V.9** (p. 219; the concavity cut for a concave quadratic function `2 p x - x C x` with
-  positive semidefinite `C`): the claim that `θᵢ` is the larger root of `2 pᵢ λ - cᵢᵢ λ² = α` needs `cᵢᵢ > 0`, which the
-  proof asserts but which holds in general only for positive definite `C`. If `cᵢᵢ = 0`, then `θᵢ = +∞` and there is no
-  positive root.
-  Lean: [`isGreatest_quadratic_root`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.isGreatest_quadratic_root) (with `c > 0`).
+- **Horst–Tuy, Theorem V.3** (finiteness of the facial cut algorithm, pp. 198–199): Algorithm V.2 allows the initial
+  threshold `δ₀ = 0`. Then no facial cut is ever made, the algorithm is Algorithm V.1, whose finiteness needs bounded
+  cuts (Theorem V.2), and the bound `‖πᵏ‖ ≤ 1 / δ` in the proof is void. With `δ₀ > 0` the theorem holds.
+  Lean: [`not_forall_mem_facialCut`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.not_forall_mem_facialCut).
 - **Horst–Tuy, Theorem VI.2** (outer approximation of an unbounded convex set `D`, p. 237): the hypothesis that `{f = α}`
   is bounded for some `α < f (x⁰)` admits constant functions `f`, with the empty level set, and for these the conclusion
   fails: on `D = {x > 0, x y ≥ 1}` from the quadrant with `x⁰ = (2, 2)`, every vertex of the relaxation is a minimizer,
-  and the choice of the rightmost one gives the unbounded sequence `(2, 0), (4, 0), (4 + 2√3, 0), …`. For nonconstant
-  `f` the statement is fine; the theorem in Lean assumes that `{f ≥ α}` is bounded. The example is on paper only.
+  and the choice of the rightmost one gives the unbounded sequence `(2, 0), (4, 0), (4 + 2√3, 0), …`
+  (`D = {g ≤ 0}` with the convex function `g = √((x - y)² + 4) - (x + y)`). For nonconstant
+  `f` the statement is fine (in dimension one the method stops after at most two cuts); the theorem in Lean assumes that `{f ≥ α}` is bounded. The example is on paper only.
   Lean: [`isBounded_range_and_isMinOn_supportingHyperplane`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.isBounded_range_and_isMinOn_supportingHyperplane),
   [`forall_mem_and_exists_lt_of_mapClusterPt`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.forall_mem_and_exists_lt_of_mapClusterPt).
 
@@ -567,6 +568,13 @@ to the first reading and the statement under the contextual one.
   Lean: [`exists_isMinOn_and_tendsto_conical`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.exists_isMinOn_and_tendsto_conical),
   [`exists_isMinOn_and_tendsto_conical_of_isExhaustive`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.exists_isMinOn_and_tendsto_conical_of_isExhaustive),
   [`isNormal_conicalBound`](ConvexAnalysis/ConicalBranchAndBound.lean#ConvexAnalysis.Conical.isNormal_conicalBound).
+- **Concave functions along halflines** (Horst–Tuy, Proposition VI.1): a concave function that is bounded below on one
+  halfline does not decrease in its direction from any point, in every real vector space, without a topology.
+  Lean: [`ConcaveOn.le_apply_add_of_forall_le`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le).
+- **Deeper cuts for concave minimization** (Horst–Tuy, Theorem V.4): the improved cut `∑ xᵢ / t'ᵢ ≥ 1` is valid for all
+  `t'` with `F (t'ᵢ eᵢ) v ≥ α` for `v ∈ D`, `∑ vᵢ / tᵢ ≥ 1`. That `F` is affine in `v`, that
+  `F u v ≥ min (f u) (f v)` and that `t'` is maximal (hence `t' ≥ t`) are not needed.
+  Lean: [`one_lt_sum_repr_div_of_generating`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.one_lt_sum_repr_div_of_generating).
 - **Outer approximation** (Horst–Tuy, Theorems II.1, II.2): lower semicontinuity of the objective instead of
   continuity; linearization cuts need neither compactness nor continuity of the constraint function.
   Lean: [`IsOuterApproxSeq.isMinOn_of_mapClusterPt`](ConvexAnalysis/OuterApproximation.lean#ConvexAnalysis.IsOuterApproxSeq.isMinOn_of_mapClusterPt).

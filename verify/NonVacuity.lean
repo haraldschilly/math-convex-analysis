@@ -119,10 +119,11 @@ polygon with a point below the level `α`; `not_forall_dotProduct_smul_le_one` f
 facial cut), `ConcaveSuccessiveApproximation`
 (`isBounded_range_and_isMinOn_supportingHyperplane` for the infinite run `diskX`,
 `forall_mem_and_exists_lt_of_mapClusterPt` for `{x² ≤ y}`, `isMinOn_of_isMinOn_weightSet`,
+`outerApprox_length_le` with a direction and a point, `annexation_length_le` and
 `polyhedralUnderestimation_length_le` with one step),
 `ConcavityCuts` (`isValidCut_concavityCut` for `-‖x‖²` at the vertex `0` of the quadrant of `ℝ²`,
 `isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`, `isValidCut_of_le_apply`
-for the quadrant spanned by three directions),
+for the quadrant spanned by three directions, `isMinOn_of_apply_sub_le_one` for `-t²` on `[0, 1]`),
 `ConditionalGradient` (for `x² - x` on `[0, 1]`, with the generalized steps of `g = -x`:
 `condGrad_rate` with the steps `2 / (k + 2)` from `0`, iterates `0, 1, 1/3, 2/3, …`, and with exact
 line search; `condGrad_exists_condGradGap_le_of_convexOn`; `condGrad_tendsto_condGradGap_zero` and,
@@ -6536,7 +6537,7 @@ example : ¬ ∀ k : ℕ, (1 : ℝ) ∈ Icc (0 : ℝ) 1 ∩
   not_forall_mem_facialCut (ℓ := fun i ↦ ⇑(unitConstraints i)) (Metric.isBounded_Icc 0 1)
     (x := fun _ ↦ 1) (π := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (δ := fun _ ↦ 1) (S := {0})
     (Z := fun _ ↦ {0}) (fun _ ↦ one_pos)
-    (fun k hk ↦ by simp [show k ≠ 0 from hk]) (fun _ _ _ ↦ by simp) (fun _ _ ↦ rfl)
+    (fun k hk ↦ by simp [show k ≠ 0 from hk]) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ rfl)
     (fun k hk ↦ ⟨0, by simp [show k = 0 from hk, zeroFace, unitConstraints]⟩)
     (fun k hk ↦ by
       rw [Set.disjoint_left]
@@ -6580,6 +6581,34 @@ example : 1 ≤ ({0, 1, 2} : Finset ℝ).card := by
       (by rintro v (rfl | rfl) <;> norm_num) h0
     simp only [ite_eq_left]
     linarith
+
+/-- **Global optimality** ([HT, Theorem V.1][HT]) for `-t²` on `[0, 1]` seen from the vertex `1`
+with the edge direction `-1`, `θ = 2` and `π t = -t`. -/
+example : IsMinOn (fun t : ℝ ↦ -t ^ 2) (Icc 0 1) 1 :=
+  isMinOn_of_apply_sub_le_one (ι := Unit) (C := univ) (u := fun _ ↦ -1) (θ := fun _ ↦ 2)
+    concaveOn_neg_sq (fun x hx ↦ ⟨fun _ ↦ 1 - x, fun _ ↦ by linarith [hx.2], by simp⟩) (mem_univ _)
+    (fun _ ↦ two_pos) (fun _ ↦ mem_univ _) (fun _ ↦ by norm_num) (-LinearMap.id)
+    (fun _ ↦ by norm_num) fun x hx ↦ by simp; linarith [hx.1]
+
+/-- **Outer approximation** ([HT, Theorem VI.1][HT]) on `{x ≤ 1, x ≥ 0}` in `ℝ`: the first step cuts
+off the direction `1`, the second the point `-1`. -/
+example : 2 ≤ Fintype.card (Fin 2) := by
+  refine outerApprox_length_le (D₁ := (univ : Set ℝ)) (N := 2) (i := id)
+    (A := ![LinearMap.id, -LinearMap.id]) (b := ![1, 0]) fun k ↦ ?_
+  fin_cases k
+  · exact Or.inr ⟨1, fun j hj ↦ absurd hj (Fin.not_lt_zero j), by simp⟩
+  · refine Or.inl ⟨-1, ⟨mem_univ _, ?_⟩, by simp⟩
+    rintro _ ⟨j, hj, rfl⟩
+    obtain rfl : j = 0 := by have : j < 1 := hj; omega
+    simp
+
+/-- **Polyhedral annexation** (Phase II of [HT, Theorem VI.3][HT]) in `ℝ`, one step from `P₁ = {0}`
+with the vertex `1` and its extension `2`. -/
+example : 1 ≤ ({0, 1} : Finset ℝ).card :=
+  annexation_length_le (P₁ := {0}) (mem_singleton _) (y := fun _ ↦ 1) (s := fun _ ↦ 2)
+    (fun _ _ ↦ by norm_num) (by simp) fun k hk ↦ by
+      obtain rfl : k = 0 := by omega
+      simp [annexSeq]
 
 end DCProgramming
 
