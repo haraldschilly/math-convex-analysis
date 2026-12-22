@@ -155,6 +155,7 @@ numbers refer to the editions in `docs/references.bib`.
   [`length_le_of_isDBisection`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.length_le_of_isDBisection),
   [`exists_dBisection_chain`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_dBisection_chain),
   [`exists_finset_isTrivial`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_finset_isTrivial).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 3).
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
   `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
   `F₀ = Q ∩ int F` under the Slater condition): the proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which

@@ -23,3 +23,5 @@
   runs in .github/workflows/docs.yml (the checker read only lean.yml); (2) website title: already "Ten" after
   800e53f; (3) optional for a v3: one sentence in Section 3.3 that the summability hypothesis of
   bfgs_isLittleO_sub is deliberately weaker than (6.52) and how the proof recovers summability.
+- Note v3 published 2026-12-22 (aiXiv:2612.05112v3, library commit 2f88030). The optional sentence in Section 3.3 on
+  the summability hypothesis of bfgs_isLittleO_sub is not in v3; keep it for a possible v4.
