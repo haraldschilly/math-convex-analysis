@@ -501,6 +501,11 @@ to the first reading and the statement under the contextual one.
   there is a point better than the incumbent with positive coordinates, and the hyperplanes separate it from `0`, which
   bounds their coefficients below as well.
   Lean: [`not_forall_dotProduct_smul_le_one`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.not_forall_dotProduct_smul_le_one).
+- **Horst–Tuy, Proposition V.9** (p. 219; the concavity cut for a concave quadratic function `2 p x - x C x` with
+  positive semidefinite `C`): the claim that `θᵢ` is the larger root of `2 pᵢ λ - cᵢᵢ λ² = α` needs `cᵢᵢ > 0`, which the
+  proof asserts but which holds in general only for positive definite `C`. If `cᵢᵢ = 0`, then `θᵢ = +∞` and there is no
+  positive root.
+  Lean: [`isGreatest_quadratic_root`](ConvexAnalysis/ConcaveCuttingPlanes.lean#ConvexAnalysis.isGreatest_quadratic_root) (with `c > 0`).
 - **Horst–Tuy, Theorem VI.2** (outer approximation of an unbounded convex set `D`, p. 237): the hypothesis that `{f = α}`
   is bounded for some `α < f (x⁰)` admits constant functions `f`, with the empty level set, and for these the conclusion
   fails: on `D = {x > 0, x y ≥ 1}` from the quadrant with `x⁰ = (2, 2)`, every vertex of the relaxation is a minimizer,

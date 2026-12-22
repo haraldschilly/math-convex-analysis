@@ -82,6 +82,9 @@ formalizes the finiteness results and the stronger cuts of [HT, Chapter V][HT].
   holds: `D` has interior points (assumed on p. 181), so by continuity there is a feasible point
   `xs` better than the incumbent with positive coordinates, and `p j ⬝ᵥ xs ≥ 1` then bounds `p j`
   from below as well.
+* [HT, Proposition V.9][HT] (p. 219) is stated for a positive semidefinite `C`, and its proof uses
+  `c i i > 0`. If `c i i = 0`, then `f (τ e i) = 2 p i τ ≥ 0 > α` for all `τ ≥ 0`, so `θ i = +∞` and
+  the equation has no positive root. `ConvexAnalysis.isGreatest_quadratic_root` assumes `c > 0`.
 * Not formalized: the linear programs that compute extreme faces, facial cuts and Konno's cuts
   ([HT, Procedure I, Propositions V.3, V.10][HT]), the extension of a concave function from `D` to
   the whole space [HT, Proposition V.1][HT], and the bilinear programming cuts of [HT, Section

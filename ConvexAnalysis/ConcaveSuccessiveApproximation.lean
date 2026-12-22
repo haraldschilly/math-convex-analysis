@@ -22,6 +22,8 @@ of easier problems, after [HT, Chapter VI][HT].
   time until it contains `D`.
 * **Successive underestimation** replaces `f` by its convex envelope over polytopes `S k ⊇ D`; the
   relaxed problem is a linear program (Falk–Hoffman).
+* **Polyhedral underestimation** replaces `f` by the least concave function with the same values at
+  finitely many points, and adds the minimizers of these functions to the points.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ of easier problems, after [HT, Chapter VI][HT].
 * `ConvexAnalysis.annexSeq P₁ z`: the expanding polytopes `P (k + 1) = conv (P k ∪ {z k})`.
 * `ConvexAnalysis.weightSet v D`: the feasible set of the linear program of
   [HT, Proposition VI.7][HT].
+* `ConvexAnalysis.concaveInterpolant X f`: the least concave function with the values of `f` on `X`,
+  whose hypograph is HT's trunk with base `X`.
 
 ## Main statements
 
@@ -52,6 +56,12 @@ of easier problems, after [HT, Chapter VI][HT].
   `ConvexAnalysis.isMinOn_of_isMinOn_weightSet`: the relaxed problem of the **Falk–Hoffman
   algorithm** is a linear program, and its stopping test is correct
   [HT, Proposition VI.7, Algorithm VI.4][HT].
+* `ConvexAnalysis.concaveInterpolant_le`, `ConvexAnalysis.ConcaveOn.concaveInterpolant_eq`,
+  `ConvexAnalysis.ConcaveOn.concaveOn_concaveInterpolant`: the interpolant is the least concave
+  function with the values of `f` on `X` [HT, Proposition VI.10][HT];
+  `ConvexAnalysis.polyhedralUnderestimation_length_le`,
+  `ConvexAnalysis.isMinOn_of_concaveInterpolant_eq`: **polyhedral underestimation** is finite
+  [HT, Theorem VI.5][HT] and its stopping test is correct.
 
 ## Implementation notes
 
@@ -75,21 +85,25 @@ of easier problems, after [HT, Chapter VI][HT].
   vertices [HT, Proposition VI.5][HT] beyond the polar of an annexed polytope
   (`ConvexAnalysis.forall_convexHull_insert_le_one_iff`), constraint dropping
   [HT, Proposition VI.3][HT], the error estimate of [HT, Proposition VI.6][HT], Rosen's algorithm
-  and the polyhedral underestimation algorithm ([HT, Sections VI.3.3, VI.4][HT]).
+  [HT, Section VI.3.3][HT], and the computation of the interpolants from the facets of the trunks,
+  their dual description and the separable case [HT, Sections VI.4.2–VI.4.6][HT].
+* In the proof of [HT, Theorem VI.5][HT] (p. 280), "`X k ≠ X h` for all `h < k`" does not bound the
+  number of steps by the number of vertices; the argument is `x k ∉ X k ⊇ {x h | h < k}`, which the
+  text before the theorem gives.
 * Mathlib has none of these methods, and no open Mathlib pull request covers them (searched on
   2026-12-22 for "outer approximation", "concave minimization", "recession cone").
 
 ## References
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996,
-  Chapter VI (Sections VI.1–VI.3).
+  Chapter VI.
 * [J. E. Falk, K. R. Hoffman, *A successive underestimation method for concave minimization
   problems*][FalkHoffman1976], Math. Oper. Res. 1 (1976), 251–259.
 
 ## Tags
 
 concave minimization, outer approximation, polyhedral annexation, inner approximation, convex
-underestimation, convex envelope, recession direction, global optimization
+underestimation, convex envelope, concave interpolant, recession direction, global optimization
 -/
 
 @[expose] public section
@@ -578,5 +592,111 @@ theorem isMinOn_of_isMinOn_weightSet (hf : ConcaveOn ℝ (convexHull ℝ (range 
   exact h3.ne rfl
 
 end Underestimation
+
+/-! ### Concave polyhedral underestimation -/
+
+section PolyhedralUnderestimation
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f g : E → ℝ} {D X Y : Set E} {x : E}
+
+/-- The **concave interpolant** of `f` on `X` [HT, Section VI.4.1][HT]: the largest `t` such that
+`(x, t)` lies in the convex hull of the points `(v, f v)`, `v ∈ X`. Its hypograph over `conv X` is
+HT's trunk with base `X`. Outside `conv X` its value is the junk value `0`. -/
+noncomputable def concaveInterpolant (X : Set E) (f : E → ℝ) (x : E) : ℝ :=
+  sSup {t | (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)}
+
+theorem ConcaveOn.le_of_mem_convexHull_graph (hg : ConcaveOn ℝ (convexHull ℝ X) g)
+    (hfg : ∀ v ∈ X, f v ≤ g v) {t : ℝ}
+    (ht : (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)) : t ≤ g x := by
+  have h : convexHull ℝ ((fun v ↦ (v, f v)) '' X) ⊆
+      {p : E × ℝ | p.1 ∈ convexHull ℝ X ∧ p.2 ≤ g p.1} :=
+    convexHull_min (by
+      rintro _ ⟨v, hv, rfl⟩
+      exact ⟨subset_convexHull ℝ X hv, hfg v hv⟩) hg.convex_hypograph
+  exact (h ht).2
+
+theorem nonempty_setOf_mem_convexHull_graph (f : E → ℝ) (hx : x ∈ convexHull ℝ X) :
+    {t | (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)}.Nonempty := by
+  have h : LinearMap.fst ℝ E ℝ '' convexHull ℝ ((fun v ↦ (v, f v)) '' X) = convexHull ℝ X := by
+    rw [LinearMap.image_convexHull, image_image]
+    simp
+  rw [← h] at hx
+  obtain ⟨⟨y, t⟩, hy, rfl⟩ := hx
+  exact ⟨t, hy⟩
+
+/-- **The concave interpolant is the least concave function above the values of `f` on `X`**
+[HT, Proposition VI.10][HT]: `φ ≤ g` on `conv X` for every concave `g` with `f ≤ g` on `X`. With
+`g = f` it is an underestimator of a concave `f`. -/
+theorem concaveInterpolant_le (hg : ConcaveOn ℝ (convexHull ℝ X) g) (hfg : ∀ v ∈ X, f v ≤ g v)
+    (hx : x ∈ convexHull ℝ X) : concaveInterpolant X f x ≤ g x :=
+  csSup_le (nonempty_setOf_mem_convexHull_graph f hx) fun _ ht ↦
+    ConcaveOn.le_of_mem_convexHull_graph hg hfg ht
+
+theorem ConcaveOn.le_concaveInterpolant (hf : ConcaveOn ℝ (convexHull ℝ X) f) {t : ℝ}
+    (ht : (x, t) ∈ convexHull ℝ ((fun v ↦ (v, f v)) '' X)) : t ≤ concaveInterpolant X f x :=
+  le_csSup ⟨f x, fun _ hs ↦ ConcaveOn.le_of_mem_convexHull_graph hf (fun _ _ ↦ le_rfl) hs⟩ ht
+
+/-- The concave interpolant of a concave `f` agrees with `f` on `X` [HT, Proposition VI.10][HT]. -/
+theorem ConcaveOn.concaveInterpolant_eq (hf : ConcaveOn ℝ (convexHull ℝ X) f) (hx : x ∈ X) :
+    concaveInterpolant X f x = f x :=
+  (concaveInterpolant_le hf (fun _ _ ↦ le_rfl) (subset_convexHull ℝ X hx)).antisymm
+    (ConcaveOn.le_concaveInterpolant hf (subset_convexHull ℝ _ ⟨x, hx, rfl⟩))
+
+/-- The concave interpolant of a concave function is concave [HT, Proposition VI.10][HT]. -/
+theorem ConcaveOn.concaveOn_concaveInterpolant (hf : ConcaveOn ℝ (convexHull ℝ X) f) :
+    ConcaveOn ℝ (convexHull ℝ X) (concaveInterpolant X f) := by
+  refine ⟨convex_convexHull ℝ X, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨s, hs, hs'⟩ := exists_lt_of_lt_csSup (nonempty_setOf_mem_convexHull_graph f hx)
+    (sub_lt_self (concaveInterpolant X f x) hε)
+  obtain ⟨t, ht, ht'⟩ := exists_lt_of_lt_csSup (nonempty_setOf_mem_convexHull_graph f hy)
+    (sub_lt_self (concaveInterpolant X f y) hε)
+  have h : a * s + b * t ≤ concaveInterpolant X f (a • x + b • y) :=
+    ConcaveOn.le_concaveInterpolant hf
+      (convex_convexHull ℝ ((fun v ↦ (v, f v)) '' X) hs ht ha hb hab)
+  simp only [smul_eq_mul]
+  have e : ε = a * ε + b * ε := by rw [← add_mul, hab, one_mul]
+  nlinarith [mul_le_mul_of_nonneg_left hs'.le ha, mul_le_mul_of_nonneg_left ht'.le hb]
+
+/-- More interpolation points give a better underestimator. -/
+theorem ConcaveOn.concaveInterpolant_mono (hf : ConcaveOn ℝ (convexHull ℝ Y) f) (hXY : X ⊆ Y)
+    (hx : x ∈ convexHull ℝ X) : concaveInterpolant X f x ≤ concaveInterpolant Y f x :=
+  csSup_le (nonempty_setOf_mem_convexHull_graph f hx) fun _ ht ↦
+    ConcaveOn.le_concaveInterpolant hf (convexHull_mono (image_mono hXY) ht)
+
+/-- **The stop of polyhedral underestimation** ([HT, Section VI.4.1][HT]): if `x` minimizes the
+interpolant on `D` and its value there is `f z` for a feasible point `z` (the incumbent), then `z`
+minimizes `f` on `D`. -/
+theorem isMinOn_of_concaveInterpolant_eq (hf : ConcaveOn ℝ (convexHull ℝ X) f)
+    (hD : D ⊆ convexHull ℝ X) (hmin : IsMinOn (concaveInterpolant X f) D x) {z : E}
+    (hz : concaveInterpolant X f x = f z) : IsMinOn f D z :=
+  isMinOn_iff.2 fun y hy ↦ hz ▸ (isMinOn_iff.1 hmin y hy).trans
+    (concaveInterpolant_le hf (fun _ _ ↦ le_rfl) (hD hy))
+
+/-- **Finiteness of polyhedral underestimation** [HT, Theorem VI.5][HT]: the points `x k` are taken
+from a finite set `V` (the vertices of `D`; HT's `x k` minimizes the interpolant on `D`), step `k`
+adds `x k` to the interpolation points `X k`, and the stopping test fails: the bound
+`φ k (x k)` is less than the incumbent value `γ k ≤ f (x k)`. Then there are at most `|V|` steps. -/
+theorem polyhedralUnderestimation_length_le {M : Set E} (hf : ConcaveOn ℝ M f) {V : Finset E}
+    {X : ℕ → Set E} {x : ℕ → E} {γ : ℕ → ℝ} {N : ℕ} (hXM : ∀ k < N, convexHull ℝ (X k) ⊆ M)
+    (hsucc : ∀ k, X (k + 1) = insert (x k) (X k)) (hxV : ∀ k < N, x k ∈ V)
+    (hγ : ∀ k < N, γ k ≤ f (x k)) (hstop : ∀ k < N, concaveInterpolant (X k) f (x k) < γ k) :
+    N ≤ V.card := by
+  have hmono : Monotone X := monotone_nat_of_le_succ fun k ↦ by
+    rw [hsucc k]; exact subset_insert _ _
+  have hnot : ∀ k < N, x k ∉ X k := fun k hk hx ↦ by
+    have h := ConcaveOn.concaveInterpolant_eq (hf.subset (hXM k hk) (convex_convexHull ℝ _)) hx
+    exact absurd (h ▸ hstop k hk) (not_lt.2 (hγ k hk))
+  have hinj : InjOn x (Finset.range N) := by
+    have key : ∀ i j, i < j → j < N → x i ≠ x j := fun i j hij hj he ↦
+      hnot j hj (he ▸ hmono (Nat.succ_le_of_lt hij) (by rw [hsucc i]; exact mem_insert _ _))
+    intro i hi j hj he
+    rcases lt_trichotomy i j with h | h | h
+    · exact absurd he (key i j h (by simpa using hj))
+    · exact h
+    · exact absurd he.symm (key j i h (by simpa using hi))
+  simpa using Finset.card_le_card_of_injOn x (fun k hk ↦ hxV k (Finset.mem_range.1 hk)) hinj
+
+end PolyhedralUnderestimation
 
 end ConvexAnalysis

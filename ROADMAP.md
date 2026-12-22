@@ -4057,11 +4057,12 @@ Global optimization:
   approximation with `m` linear constraints ends after at most `m` steps (Theorems VI.1, VI.4); outer approximation of
   an unbounded convex set (Lemmas VI.1–VI.3, Theorem VI.2; the hypothesis there admits constant functions, for which it
   fails, see `FINDINGS.md`); polyhedral annexation (Proposition VI.4, Corollary VI.2, Phase II of Theorem VI.3); the
-  Falk–Hoffman relaxation as a linear program and its stop (Proposition VI.7, Algorithm VI.4). Left out: results on how
+  Falk–Hoffman relaxation as a linear program and its stop (Proposition VI.7, Algorithm VI.4); the concave interpolant
+  (Proposition VI.10) and finiteness of polyhedral underestimation (Theorem VI.5). Left out: results on how
   to compute the objects by linear programs (Procedure I, Propositions V.3, V.10; bilinear programming cuts V.4.3); the
   extension of concave functions (V.1); updates of vertex sets, facet–vertex duality (VI.5), constraint dropping (VI.3),
-  the error estimate VI.6; Rosen's algorithm and polyhedral underestimation (Sections VI.3.3, VI.4), whose cut and
-  relaxation steps are close to `ConcavityCuts` and `ConcaveMinimization`. Mathlib search of 2026-12-22 ("cutting
+  the error estimate VI.6; Rosen's algorithm (Section VI.3.3); the facets of trunks, the dual form VI.13 and the
+  separable case VI.14 (Sections VI.4.2–VI.4.6). Mathlib search of 2026-12-22 ("cutting
   plane", "concave minimization", "extreme point polyhedron", "outer approximation", "recession cone"): nothing
   in master or open PRs.
 - [x] H1. normal subdivisions and the normal rectangular algorithm ([HT, Sections VII.1, VII.4]). Done in a new
@@ -4304,7 +4305,7 @@ M17 (survey of 2026-12-03) are in parentheses.
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); Gauss–Seidel and fixed point equations for linear systems (4.3, 4.4), the triangular factors and the perturbation results of 4.5 (4.5.10–4.5.15); hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: inexact Newton, Steihaug–CG, L-BFGS (Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods in general form (Chapter 5); excessive gap (6.2); Chapter 7 |
-| Horst–Tuy | about 50% (15%; after M18-G) | convergence of general cutting procedures (III.3–III.6); polyhedral underestimation and the linear programs behind the cuts (parts of V, VI); decomposition and special problem classes (VIII, IX); parts of d.c. programming (X) |
+| Horst–Tuy | about 50% (15%; after M18-G) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); decomposition and special problem classes (VIII, IX); parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |

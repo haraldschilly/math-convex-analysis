@@ -118,7 +118,8 @@ polygon with a point below the level `α`; `not_forall_dotProduct_smul_le_one` f
 `isExtremeFaceRel_zeroFace_iff` for the vertex `1` of `[0, 1]`; `not_forall_mem_facialCut` with one
 facial cut), `ConcaveSuccessiveApproximation`
 (`isBounded_range_and_isMinOn_supportingHyperplane` for the infinite run `diskX`,
-`forall_mem_and_exists_lt_of_mapClusterPt` for `{x² ≤ y}`, `isMinOn_of_isMinOn_weightSet`),
+`forall_mem_and_exists_lt_of_mapClusterPt` for `{x² ≤ y}`, `isMinOn_of_isMinOn_weightSet`,
+`polyhedralUnderestimation_length_le` with one step),
 `ConcavityCuts` (`isValidCut_concavityCut` for `-‖x‖²` at the vertex `0` of the quadrant of `ℝ²`,
 `isValidCut_concavityCut_of_recession` for `-x₀²`, constant along `e₁`, `isValidCut_of_le_apply`
 for the quadrant spanned by three directions),
@@ -6558,6 +6559,27 @@ example : IsMinOn (fun t : ℝ ↦ -t ^ 2) (Icc 0 1) ((![0, 1] : Fin 2 → ℝ) 
   have := hw.1 0
   simp [Fin.sum_univ_two]
   linarith
+
+/-- **Polyhedral underestimation** ([HT, Theorem VI.5][HT]) for `-(t - 1)²` on `D = {0, 1, 2}` in
+`[-1, 3]`, one step: the interpolant of the end points is `-4 < f 0 = -1`. -/
+example : 1 ≤ ({0, 1, 2} : Finset ℝ).card := by
+  have hf : ConcaveOn ℝ univ fun t : ℝ ↦ -(t - 1) ^ 2 := by
+    refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+    obtain rfl : b = 1 - a := by linarith
+    simp only [smul_eq_mul]
+    nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg (x - y))]
+  refine polyhedralUnderestimation_length_le (M := univ) (γ := fun _ ↦ -1) (x := fun _ ↦ 0)
+    (X := fun k ↦ if k = 0 then {-1, 3} else {0, -1, 3}) hf (fun _ _ ↦ subset_univ _)
+    (fun k ↦ ?_) (by simp) (by simp) fun k hk ↦ ?_
+  · rcases k with - | k <;> simp
+  · obtain rfl : k = 0 := by omega
+    have h0 : (0 : ℝ) ∈ convexHull ℝ {-1, 3} := by
+      rw [convexHull_pair, segment_eq_Icc (by norm_num)]; norm_num
+    have := concaveInterpolant_le (f := fun t : ℝ ↦ -(t - 1) ^ 2) (g := fun _ ↦ -4)
+      (concaveOn_const _ (convex_convexHull ℝ {(-1 : ℝ), 3}))
+      (by rintro v (rfl | rfl) <;> norm_num) h0
+    simp only [ite_eq_left]
+    linarith
 
 end DCProgramming
 
