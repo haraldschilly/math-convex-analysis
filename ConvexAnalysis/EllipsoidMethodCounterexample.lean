@@ -13,33 +13,35 @@ public import ConvexAnalysis.EllipsoidMethod
 [Nesterov, Theorem 3.2.11][Nesterov] states for the ellipsoid method on `Q ⊆ B(y 0, R)`: if `f` is
 Lipschitz on `B(x*, R)` with the constant `M`, then the best feasible test point satisfies
 `f - f* ≤ M R (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)`. This file shows that the
-Lipschitz condition is on too small a ball, and that the constant is too small for the best of the
-first `k` test points. The corrected statement, with `2 M R` and `f` Lipschitz on `B(x*, 2 R)`, is
-`ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall`.
+bound can fail in early steps, since `B(x*, R)` need not contain `Q`, and that the constant is too
+small for the best of the first `k` test points if `k = 1`. The corrected statement, with `2 M R`
+and `f` Lipschitz on `Q`, is `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall`.
 
 ## Main statements
 
-* `ConvexAnalysis.EllipsoidCounterexample.exists_forall_le`: **no bound with the Lipschitz condition
-  on `B(x*, R)`**. In the plane there are a compact convex `Q` with interior points in the unit disk
-  and `x* ∈ Q` such that for every `K` some convex `f`, constant on `B(x*, 1)` and minimal at `x*`,
-  and some run have `f ≥ f x* + K` at all feasible points among `y 0, …, y 7`, of which there are at
-  least two.
-* `ConvexAnalysis.EllipsoidCounterexample.exists_lt_sub`: **`M R` is too small for `k = 1`**, for
-  the best of the first `k` test points, in every dimension `n ≥ 2`, for a linear `f` and a ball
+* `ConvexAnalysis.EllipsoidMethodCounterexample.exists_forall_le`: **no bound for early steps with
+  the Lipschitz condition on `B(x*, R)`**. In the plane there are a compact convex `Q` with interior
+  points in the unit disk and `x* ∈ Q` such that for every `K` some convex `f` with the unique
+  minimizer `x*`, `1`-Lipschitz on `B(x*, 1)`, and some run have `f ≥ f x* + K` at `y 2` and `y 7`,
+  the only feasible points among `y 0, …, y 7`.
+* `ConvexAnalysis.EllipsoidMethodCounterexample.exists_lt_sub`: **`M R` is too small for `k = 1`**,
+  for the best of the first `k` test points, in every dimension `n ≥ 2`, for a linear `f` and a ball
   `Q`.
 
 ## Implementation notes
 
 * The book's `f*_{i(k)}` is a minimum over `i(k) + 1` feasible points, one more than there are among
-  the first `k` test points. The first counterexample covers this reading: for `3 ≤ k ≤ 7` the
-  feasible points up to the next one after `y 2` are among `y 0, …, y 7`. The second one does not:
-  it is about the points computed before step `k`. For `f` Lipschitz on `B(x*, 2 R)` and the book's
-  index, the constant `M R` is not decided here.
-* In the first counterexample, `f = N max (⟪c, x - x*⟫ - 1) 0` vanishes on `B(x*, 1)`, and the two
-  feasible test points `y 2` and `y 7` lie outside this ball in the direction `c`. The infeasible
-  steps `0`, `1`, `3`–`6` use separators chosen for this purpose; `Q` is the part of the disk that
-  they separate from the test points with a margin. The run was found by a numerical search; its
-  data are exact numbers in `ℚ(√3)`, and all inequalities follow from rational bounds of `√3`.
+  the first `k` test points. The first counterexample covers this reading: for `3 ≤ k ≤ 7` these two
+  points are `y 2` and `y 7`. The second one does not: it is about the points computed before step
+  `k`.
+* The failures are limited to early steps. `ConvexAnalysis.EllipsoidMethod` proves that the printed
+  Lipschitz condition suffices once the bound is small, and the constant `M R` for large `k`.
+* In the first counterexample, `f = max (N (⟪c, x - x*⟫ - 1)) ‖x - x*‖` is the distance to `x*` on
+  `B(x*, 1)`, and the two feasible test points `y 2` and `y 7` lie outside this ball in the
+  direction `c`. The infeasible steps `0`, `1`, `3`–`6` use separators chosen for this purpose; `Q`
+  is the part of the disk that they separate from the test points with a margin. The run was found
+  by a numerical search; its data are exact numbers in `ℚ(√3)`, and all inequalities follow from
+  rational bounds of `√3`.
 
 ## References
 
@@ -58,7 +60,7 @@ open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
-namespace EllipsoidCounterexample
+namespace EllipsoidMethodCounterexample
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
@@ -615,67 +617,58 @@ theorem point_notMem {j : ℕ} (hj : j ∈ ({0, 1, 3, 4, 5, 6} : Finset ℕ)) :
 
 /-! ### The objective and the counterexample -/
 
-/-- The objective `f x = N max (⟪c, x - x*⟫ - 1) 0` with `c = (5 / 4) cutVec 2`, `‖c‖ ≤ 1`. -/
+/-- The objective `f x = max (N (⟪c, x - x*⟫ - 1)) ‖x - x*‖` with `c = (5 / 4) cutVec 2`,
+`‖c‖ ≤ 1`. -/
 noncomputable def objective (N : ℝ) (x : ℝ²) : ℝ :=
-  N * max (⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1) 0
+  max (N * (⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1)) ‖x - minPoint‖
 
 /-- The objective is convex. -/
-theorem convexOn_objective {N : ℝ} (hN : 0 ≤ N) : ConvexOn ℝ univ (objective N) := by
-  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  simp only [objective, smul_eq_mul]
-  set c := (5 / 4 : ℝ) • cutVec 2
-  have e : ⟪c, a • x + b • y - minPoint⟫_ℝ - 1 =
-      a * (⟪c, x - minPoint⟫_ℝ - 1) + b * (⟪c, y - minPoint⟫_ℝ - 1) := by
-    simp only [inner_sub_right, inner_add_right, real_inner_smul_right]
-    linear_combination (⟪c, minPoint⟫_ℝ + 1) * hab
-  have h1 := mul_le_mul_of_nonneg_left (le_max_left (⟪c, x - minPoint⟫_ℝ - 1) 0) ha
-  have h2 := mul_le_mul_of_nonneg_left (le_max_left (⟪c, y - minPoint⟫_ℝ - 1) 0) hb
-  have h3 := mul_nonneg ha (le_max_right (⟪c, x - minPoint⟫_ℝ - 1) 0)
-  have h4 := mul_nonneg hb (le_max_right (⟪c, y - minPoint⟫_ℝ - 1) 0)
-  have h5 : max (⟪c, a • x + b • y - minPoint⟫_ℝ - 1) 0 ≤
-      a * max (⟪c, x - minPoint⟫_ℝ - 1) 0 + b * max (⟪c, y - minPoint⟫_ℝ - 1) 0 :=
-    max_le (by rw [e]; linarith) (by linarith)
-  linarith [mul_le_mul_of_nonneg_left h5 hN]
+theorem convexOn_objective (N : ℝ) : ConvexOn ℝ univ (objective N) := by
+  refine ConvexOn.sup ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ le_of_eq ?_⟩ ?_
+  · simp only [inner_sub_right, inner_add_right, real_inner_smul_right, smul_eq_mul]
+    linear_combination (N * (⟪(5 / 4 : ℝ) • cutVec 2, minPoint⟫_ℝ + 1)) * hab
+  · simpa [dist_eq_norm] using convexOn_univ_dist minPoint
 
-/-- The objective vanishes on the ball `B(x*, 1)`. -/
-theorem objective_eq_zero (N : ℝ) {x : ℝ²} (hx : x ∈ closedBall minPoint 1) :
-    objective N x = 0 := by
+/-- On the ball `B(x*, 1)` the objective is the distance to `x*`. -/
+theorem objective_eq_norm {N : ℝ} (hN : 0 ≤ N) {x : ℝ²} (hx : x ∈ closedBall minPoint 1) :
+    objective N x = ‖x - minPoint‖ := by
   have h1 : ‖(5 / 4 : ℝ) • cutVec 2‖ ≤ 1 := by
     rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
     linarith [norm_cutVec_two_le]
   have h2 := (real_inner_le_norm ((5 / 4 : ℝ) • cutVec 2) (x - minPoint)).trans
     (mul_le_mul h1 (mem_closedBall_iff_norm.1 hx) (norm_nonneg _) zero_le_one)
-  rw [objective, max_eq_right (by linarith), mul_zero]
+  exact max_eq_right ((mul_nonpos_of_nonneg_of_nonpos hN (by linarith)).trans (norm_nonneg _))
 
-/-- **The Lipschitz condition of [Nesterov, Theorem 3.2.11][Nesterov] gives no bound at all.** In
-the plane there are a compact convex `Q` with interior points in the unit disk and `x* ∈ Q` such
-that for every `K` there are a convex `f`, constant on `B(x*, 1)` and with minimizer `x*`, and a run
-of the ellipsoid method from the unit disk (`y 0 = 0`, `R = 1`, `H 0 = I`) with two feasible points
-among `y 0, …, y 7`, at both of which `f ≥ f x* + K`. As `f` is Lipschitz on `B(x*, R)` with every
-constant `M ≥ 0`, no bound `f - f* ≤ C M R` can hold for the best of these feasible points, whatever
-`C` depends on (`k`, `n`, `Q`, `R`), even if the next feasible point after the first one is
-counted. -/
+/-- **The Lipschitz condition of [Nesterov, Theorem 3.2.11][Nesterov] gives no bound for early
+steps.** In the plane there are a compact convex `Q` with interior points in the unit disk and
+`x* ∈ Q` such that for every `K` there are a convex `f` with the unique minimizer `x*`,
+`1`-Lipschitz on `B(x*, 1)`, and a run of the ellipsoid method from the unit disk (`y 0 = 0`,
+`R = 1`, `H 0 = I`) whose feasible points among `y 0, …, y 7` are exactly `y 2` and `y 7`, with
+`f ≥ f x* + K` at both. So for `3 ≤ k ≤ 7`, no bound `f - f* ≤ C M R` can hold for the best of the
+feasible points among the first `k` test points, whatever `C` depends on (`k`, `n`, `Q`, `R`), even
+if the next feasible point is counted. For small volume ratios the condition does suffice
+(`ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_mul_le_one`). -/
 theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ IsClosed Q ∧
     (interior Q).Nonempty ∧ Q ⊆ closedBall 0 1 ∧ xs ∈ Q ∧
     ∀ K : ℝ, ∃ (f : ℝ² → ℝ) (y g : ℕ → ℝ²) (H : ℕ → ℝ² →L[ℝ] ℝ²), ConvexOn ℝ univ f ∧
-      IsMinOn f univ xs ∧ (∀ x ∈ closedBall xs 1, f x = f xs) ∧ y 0 = 0 ∧
-      H 0 = (1 : ℝ) ^ 2 • 1 ∧ IsEllipsoidRun f Q y g H ∧ y 2 ∈ Q ∧ y 7 ∈ Q ∧
-      ∀ j ≤ 7, y j ∈ Q → f xs + K ≤ f (y j) := by
+      (∀ x ≠ xs, f xs < f x) ∧ LipschitzOnWith 1 f (closedBall xs 1) ∧ y 0 = 0 ∧
+      H 0 = (1 : ℝ) ^ 2 • 1 ∧ IsEllipsoidRun f Q y g H ∧
+      (∀ j ≤ 7, y j ∈ Q ↔ j = 2 ∨ j = 7) ∧ ∀ j ≤ 7, y j ∈ Q → f xs + K ≤ f (y j) := by
   refine ⟨feasibleSet, minPoint, convex_feasibleSet, isClosed_feasibleSet,
     nonempty_interior_feasibleSet, fun x hx ↦ mem_closedBall_zero_iff.2 hx.1,
     feasibleInterior_subset minPoint_mem, fun K ↦ ?_⟩
-  set N : ℝ := 50 * |K| + 1 with hN
+  set N : ℝ := 50 * |K| + 100 with hN
   have hN0 : 0 < N := by positivity
-  have hmin : objective N minPoint = 0 := objective_eq_zero N (mem_closedBall_self zero_le_one)
-  have hpos : ∀ x, 0 ≤ objective N x := fun x ↦ mul_nonneg hN0.le (le_max_right _ _)
+  have hmin : objective N minPoint = 0 := by
+    rw [objective_eq_norm hN0.le (mem_closedBall_self zero_le_one), sub_self, norm_zero]
   have hval : ∀ {x : ℝ²}, 408 / 500 < ⟪cutVec 2, x - minPoint⟫_ℝ →
-      0 < ⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1 ∧ K ≤ objective N x := fun {x} hx ↦ by
+      |K| + 2 ≤ N * (⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1) := fun {x} hx ↦ by
     have h1 : 1 / 50 < ⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1 := by
       rw [real_inner_smul_left]
       linarith
-    refine ⟨by linarith, ?_⟩
-    rw [objective, max_eq_left (by linarith)]
-    nlinarith [le_abs_self K]
+    linarith [mul_le_mul_of_nonneg_left h1.le hN0.le]
+  have hle : ∀ {x : ℝ²}, 408 / 500 < ⟪cutVec 2, x - minPoint⟫_ℝ → K ≤ objective N x := fun hx ↦
+    (by linarith [le_abs_self K, hval hx] : K ≤ _).trans (le_max_left _ _)
   -- the cutting vectors, with the subgradient of the objective at `y 2`
   set g' : ℕ → ℝ² := fun k ↦ if k = 2 then (N * (5 / 4)) • cutVec 2 else cutVec k with hg'
   have hstep : ∀ k < 7, point (k + 1) = ellipsoidCenter 2 (shape k) (g' k) (point k) ∧
@@ -697,7 +690,7 @@ theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ Is
   have hex : ∃ y g H, IsEllipsoidRun (objective N) feasibleSet y g H ∧
       (∀ k ≤ 7, y k = point k ∧ H k = shape k) ∧ ∀ k < 7, g k = g' k := by
     refine exists_isEllipsoidRun (K := 7) (y' := point) (g' := g')
-      (H' := shape) (convexOn_objective hN0.le) convex_feasibleSet isClosed_feasibleSet
+      (H' := shape) (convexOn_objective N) convex_feasibleSet isClosed_feasibleSet
       ⟨_, feasibleInterior_subset minPoint_mem⟩ (fun k hk hkQ ↦ ?_) (fun k hk hkQ ↦ ?_)
       (fun k hk hkQ x hx ↦ ?_) (fun k hk ↦ by rw [hfin]; exact (hstep k hk).1)
       (fun k hk ↦ by rw [hfin]; exact (hstep k hk).2)
@@ -709,15 +702,16 @@ theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ Is
       have e : g' 2 = N • (5 / 4 : ℝ) • cutVec 2 := by simp [hg', smul_smul]
       rw [e, hasSubgradientAt_coe_iff]
       intro x
-      have h1 := (hval lt_inner_point_two).1
+      have h1 := hval lt_inner_point_two
+      have h5 : ‖point 2 - minPoint‖ ≤ 2 := (norm_sub_le _ _).trans (by
+        linarith [(feasibleInterior_subset point_two_mem).1,
+          (feasibleInterior_subset minPoint_mem).1])
       have h3 : ⟪x - point 2, N • (5 / 4 : ℝ) • cutVec 2⟫_ℝ =
           N * (⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ -
             ⟪(5 / 4 : ℝ) • cutVec 2, point 2 - minPoint⟫_ℝ) := by
         rw [real_inner_comm, real_inner_smul_left, ← inner_sub_right, sub_sub_sub_cancel_right]
-      rw [h3, objective, objective, max_eq_left h1.le]
-      have h4 := mul_le_mul_of_nonneg_left
-        (le_max_left (⟪(5 / 4 : ℝ) • cutVec 2, x - minPoint⟫_ℝ - 1) 0) hN0.le
-      linarith
+      rw [h3, objective, max_eq_left (by linarith [abs_nonneg K])]
+      exact le_trans (by linarith) (le_max_left _ _)
     · have h2 := hne k hk hkQ
       have e : g' k = cutVec k := by simp [hg', h2]
       intro h0
@@ -729,11 +723,21 @@ theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ Is
       rw [e]
       exact le_trans (by norm_num) (hx.2 k (hcases k hk h2))
   obtain ⟨y, g, H, hrun, hyH, -⟩ := hex
-  refine ⟨objective N, y, g, H, convexOn_objective hN0.le, fun x _ ↦ ?_, fun x hx ↦ ?_, ?_, ?_,
-    hrun, ?_, ?_, fun j hj hjQ ↦ ?_⟩
-  · rw [mem_ofPred_eq, hmin]
-    exact hpos x
-  · rw [hmin, objective_eq_zero N hx]
+  have hiff : ∀ j ≤ 7, y j ∈ feasibleSet ↔ j = 2 ∨ j = 7 := fun j hj ↦ by
+    rw [(hyH j hj).1]
+    refine ⟨fun hjQ ↦ ?_, ?_⟩
+    · by_contra! hne'
+      exact point_notMem (hcases j (lt_of_le_of_ne hj hne'.2) hne'.1) hjQ
+    · rintro (rfl | rfl)
+      · exact feasibleInterior_subset point_two_mem
+      · exact feasibleInterior_subset point_seven_mem
+  refine ⟨objective N, y, g, H, convexOn_objective N, fun x hx ↦ ?_, ?_, ?_, ?_, hrun, hiff,
+    fun j hj hjQ ↦ ?_⟩
+  · rw [hmin]
+    exact (norm_pos_iff.2 (sub_ne_zero.2 hx)).trans_le (le_max_right _ _)
+  · refine LipschitzOnWith.of_le_add fun x hx z hz ↦ ?_
+    rw [objective_eq_norm hN0.le hx, objective_eq_norm hN0.le hz, dist_eq_norm]
+    linarith [norm_sub_le_norm_sub_add_norm_sub x z minPoint]
   · rw [(hyH 0 (by norm_num)).1, point]
     ext i
     fin_cases i <;> simp
@@ -741,18 +745,10 @@ theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ Is
     ext v i
     rw [symOp_apply]
     fin_cases i <;> simp
-  · rw [(hyH 2 (by norm_num)).1]
-    exact feasibleInterior_subset point_two_mem
-  · rw [(hyH 7 le_rfl).1]
-    exact feasibleInterior_subset point_seven_mem
-  · rw [(hyH j hj).1] at hjQ ⊢
-    rw [hmin, zero_add]
-    rcases hj.eq_or_lt with rfl | hj7
-    · exact (hval lt_inner_point_seven).2
-    · by_cases h2 : j = 2
-      · subst h2
-        exact (hval lt_inner_point_two).2
-      · exact absurd hjQ (point_notMem (hcases j hj7 h2))
+  · rw [(hyH j hj).1, hmin, zero_add]
+    rcases (hiff j hj).1 hjQ with rfl | rfl
+    · exact hle lt_inner_point_two
+    · exact hle lt_inner_point_seven
 
 /-- **The constant `M R` is too small for the best of the test points computed so far**, even for a
 linear `f` (which is Lipschitz everywhere) on a ball: in dimension `n ≥ 2`, for `Q = B(0, R)`,
@@ -808,6 +804,6 @@ theorem exists_lt_sub {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ 
       Real.rpow_lt_one (one_sub_one_div_sq_nonneg _) (sub_lt_self _ (by positivity)) (by norm_num)
     nlinarith [mul_pos hM' hR]
 
-end EllipsoidCounterexample
+end EllipsoidMethodCounterexample
 
 end ConvexAnalysis

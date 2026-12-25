@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.CuttingPlaneSchemes
 public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.MaxRule
+public import ConvexAnalysis.ProjectedSubgradient
 public import ConvexAnalysis.SmoothLowerBound
 
 /-!
@@ -28,18 +29,20 @@ less than the dimension [Nesterov, Theorem 3.2.1][Nesterov], and the analogous b
 
 ## Main statements
 
-* `ConvexAnalysis.exists_forall_le_sub_of_orthonormal`, `ConvexAnalysis.exists_forall_le_sub`:
+* `ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal`,
+  `ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub`:
   **[Nesterov, Theorem 3.2.1][Nesterov]**, `f (x i) - f x* ≥ M R / (2 (2 + √(k + 1)))` for all
   `i ≤ k`.
-* `ConvexAnalysis.exists_forall_le_sub_of_strongConvexOn`: **[Nesterov, Theorem 3.2.5][Nesterov]**,
-  `f (x i) - f x* ≥ M² / (2 μ (2 + √(k + 1))²)` for all `i ≤ k`.
+* `ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_strongConvexOn`:
+  **[Nesterov, Theorem 3.2.5][Nesterov]**, `f (x i) - f x* ≥ M² / (2 μ (2 + √(k + 1))²)` for all
+  `i ≤ k`.
 * `ConvexAnalysis.NonsmoothLowerBound.subdifferential_worstFunction`: the subdifferential of the bad
   function; `ConvexAnalysis.NonsmoothLowerBound.isMinOn_worstPoint`: its minimizer.
-* `ConvexAnalysis.exists_sub_le_of_normalized`: **[Nesterov, Theorem 3.2.2][Nesterov]** for `Q = H`,
-  the rate of the subgradient method with normalized steps.
-* `ConvexAnalysis.exists_forall_le_sub_and_exists_sub_le`: **the order is attained**: on the bad
-  function, the best of the points `x 0, …, x k` of the subgradient method with steps of length
-  `R / √(k + 1)` is within `M R / √(k + 1)`, at most `6` times the lower bound.
+* `ConvexAnalysis.exists_sub_le_of_normalized`: **[Nesterov, Theorem 3.2.2][Nesterov]**, the rate of
+  the projected subgradient method with normalized steps.
+* `ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_and_exists_sub_le`: **the order is
+  attained**: on the bad function, the best of the points `x 0, …, x k` of the subgradient method
+  with steps of length `R / √(k + 1)` is within `M R / √(k + 1)`, at most `6` times the lower bound.
 
 ## Implementation notes
 
@@ -54,11 +57,15 @@ less than the dimension [Nesterov, Theorem 3.2.1][Nesterov], and the analogous b
   the bad function is strongly convex. The projected subgradient method attains the order `1 / k`
   for the best value (`ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn`), for
   subgradients that are bounded along the iterates. This hypothesis differs from the Lipschitz
-  condition on a ball here, so the two bounds are not compared in a theorem.
-* `ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq` is the rate of the subgradient method
-  for subgradients that are bounded along the iterates. Here `f` is Lipschitz only on `B(x*, R)`,
-  which the iterates may leave; the proof through Nesterov's `v_f` (`ConvexAnalysis.cutDistance`)
-  covers this case.
+  condition here, so the two bounds are not compared in a theorem.
+* `ConvexAnalysis.projectedSubgradient_best_le_of_mul_norm_eq` is the rate of the projected
+  subgradient method for subgradients that are bounded along the iterates. In
+  `ConvexAnalysis.exists_sub_le_of_normalized`, `f` is Lipschitz only on a ball `B(c, R)`, which the
+  iterates may leave; the proof through Nesterov's `v_f` (`ConvexAnalysis.cutDistance`) covers this
+  case.
+* In the lower bounds `f` is `M`-Lipschitz on `B(x0, 2 R)`. This ball contains `B(x*, R)`, the ball
+  of the book, and `Q = B(x0, R)`, so the bounds also hold for methods on this bounded set, as long
+  as their test points stay in the span.
 * The smooth counterparts are in `ConvexAnalysis.SmoothLowerBound` and
   `ConvexAnalysis.StronglyConvexLowerBound`. Mathlib has no lower complexity bounds for optimization
   methods (December 2026, including open pull requests).
@@ -152,9 +159,9 @@ theorem hasSubgradientAt_oracleSubgradient (hγ : 0 ≤ γ) (hμ : 0 ≤ μ) (x 
     real_inner_self_eq_norm_sq, real_inner_comm (e _) y, real_inner_comm (e _) x]
   linarith
 
-/-- **The subdifferential of the bad function** [Nesterov, (3.2.4)][Nesterov]: the convex hull of
-the vectors `γ e i + μ x` with maximal `⟪e i, x⟫`. The oracle returns one of its vertices. -/
-theorem subdifferential_worstFunction [CompleteSpace H] (hγ : 0 < γ) (hμ : 0 ≤ μ) (x : H) :
+/-- **The subdifferential of the bad function** [Nesterov, Section 3.2.1][Nesterov]: the convex hull
+of the vectors `γ e i + μ x` with maximal `⟪e i, x⟫`. The oracle returns one of its vertices. -/
+theorem subdifferential_worstFunction [CompleteSpace H] (hγ : 0 ≤ γ) (hμ : 0 ≤ μ) (x : H) :
     subdifferential (fun z ↦ (worstFunction e γ μ z : EReal)) x =
       convexHull ℝ ((fun i ↦ γ • e i + μ • x) '' {i | ∀ j, ⟪e j, x⟫_ℝ ≤ ⟪e i, x⟫_ℝ}) := by
   set g : Fin (m + 1) → H → ℝ := fun i z ↦ γ * ⟪e i, z⟫_ℝ + μ / 2 * ‖z‖ ^ 2 with hg
@@ -162,9 +169,9 @@ theorem subdifferential_worstFunction [CompleteSpace H] (hγ : 0 < γ) (hμ : 0 
     refine le_antisymm ?_ (ciSup_le fun i ↦ ?_)
     · rw [worstFunction, iSup_inner_eq z]
       exact le_ciSup (f := fun i ↦ g i z) (Set.finite_range _).bddAbove (oracleIndex e z)
-    · exact add_le_add_left (mul_le_mul_of_nonneg_left (inner_le_iSup e z i) hγ.le) _
+    · exact add_le_add_left (mul_le_mul_of_nonneg_left (inner_le_iSup e z i) hγ) _
   have hconv : ∀ i, ConvexOn ℝ univ (g i) := fun i ↦
-    ((((innerSL ℝ (e i)).toLinearMap.convexOn convex_univ).smul hγ.le).congr fun z _ ↦ by
+    ((((innerSL ℝ (e i)).toLinearMap.convexOn convex_univ).smul hγ).congr fun z _ ↦ by
       simp).add
         ((convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).smul (by positivity : 0 ≤ μ / 2))
   have hgrad : ∀ i, HasGradientAt (g i) (γ • e i + μ • x) x := fun i ↦ by
@@ -175,6 +182,12 @@ theorem subdifferential_worstFunction [CompleteSpace H] (hγ : 0 < γ) (hμ : 0 
     ext z
     simp
     ring
+  rcases hγ.eq_or_lt with rfl | hγ0
+  · have h2 : worstFunction e 0 μ = g 0 := by ext z; simp [worstFunction, hg]
+    rw [h2, subdifferential_coe_eq_singleton_of_hasGradientAt (hconv 0) (hgrad 0)]
+    simp only [zero_smul, zero_add]
+    rw [Set.Nonempty.image_const (Set.nonempty_def.2 (exists_forall_inner_le e x)),
+      convexHull_singleton]
   simp_rw [h1]
   rw [subdifferential_coe_iSup_eq_convexHull hconv (fun i ↦ by fun_prop) x]
   congr 1
@@ -187,8 +200,8 @@ theorem subdifferential_worstFunction [CompleteSpace H] (hγ : 0 < γ) (hμ : 0 
     (le_ciSup (f := fun i ↦ g i x) (Set.finite_range _).bddAbove i) (ciSup_le fun j ↦ ?_)⟩
   · have h2 := le_ciSup (f := fun i ↦ g i x) (Set.finite_range _).bddAbove j
     rw [← h] at h2
-    exact le_of_mul_le_mul_left (by simpa [hg] using h2) hγ
-  · exact add_le_add_left (mul_le_mul_of_nonneg_left (h j) hγ.le) _
+    exact le_of_mul_le_mul_left (by simpa [hg] using h2) hγ0
+  · exact add_le_add_left (mul_le_mul_of_nonneg_left (h j) hγ) _
 
 /-- The bad function is `μ`-strongly convex. -/
 theorem strongConvexOn_worstFunction (hγ : 0 ≤ γ) (μ : ℝ) :
@@ -334,26 +347,24 @@ theorem worstFunction_nonneg_of_mem_span (he : Orthonormal ℝ e) (hγ : 0 ≤ �
     (LowerBound.span_le_of_forall_mem
       (fun p _ hu ↦ oracleSubgradient_mem_orthogonalFrom he p hu) hx hy _ le_rfl)
 
-end NonsmoothLowerBound
-
-open NonsmoothLowerBound
-
 /-! ### The lower bounds -/
 
 /-- **The lower complexity bound for nonsmooth convex optimization**
 [Nesterov, Theorem 3.2.1][Nesterov]. Let `e 0, …, e k` be an orthonormal family in a real inner
 product space, `M, R > 0` and `x0` a starting point. There are a convex function `f`, a selection
 `g` of its subgradients and a minimizer `x*` with `‖x0 - x*‖ = R` such that `f` is `M`-Lipschitz on
-`B(x*, R)` and for every sequence with `x i ∈ x0 + span {g (x 0), …, g (x (i - 1))}`, `i ≤ k`,
+`B(x0, 2 R)` and for every sequence with `x i ∈ x0 + span {g (x 0), …, g (x (i - 1))}`, `i ≤ k`,
 **all** of `x 0, …, x k` satisfy `f (x i) - f x* ≥ M R / (2 (2 + √(k + 1)))`. The function and the
 selection are the same for all methods and depend on `k`. `f` is even strongly convex with the
-modulus `M / (R (2 + √(k + 1)))`. -/
+modulus `M / (R (2 + √(k + 1)))`. The book has the Lipschitz condition on `B(x*, R)`; the ball here
+contains it and `B(x0, R)`, so that the bound also applies to the minimization of `f` on
+`Q = B(x0, R)`, which contains `x*`. -/
 theorem exists_forall_le_sub_of_orthonormal {k : ℕ} {e : Fin (k + 1) → H} (he : Orthonormal ℝ e)
     {M : ℝ≥0} (hM : 0 < M) {R : ℝ} (hR : 0 < R) (x0 : H) :
     ∃ (f : H → ℝ) (g : H → H) (xs : H),
       (∀ x, HasSubgradientAt (fun z ↦ (f z : EReal)) (g x) x) ∧
-      StrongConvexOn univ (M / (R * (2 + √(k + 1)))) f ∧ LipschitzOnWith M f (closedBall xs R) ∧
-      IsMinOn f univ xs ∧ ‖x0 - xs‖ = R ∧
+      StrongConvexOn univ (M / (R * (2 + √(k + 1)))) f ∧
+      LipschitzOnWith M f (closedBall x0 (2 * R)) ∧ IsMinOn f univ xs ∧ ‖x0 - xs‖ = R ∧
       ∀ x : ℕ → H, (∀ i ≤ k, x i - x0 ∈ Submodule.span ℝ (Set.range fun j : Fin i ↦ g (x j))) →
         ∀ i ≤ k, M * R / (2 * (2 + √(k + 1))) ≤ f (x i) - f xs := by
   have hM' : (0 : ℝ) < M := hM
@@ -384,11 +395,8 @@ theorem exists_forall_le_sub_of_orthonormal {k : ℕ} {e : Fin (k + 1) → H} (h
       rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
     rwa [h2, sub_sub_sub_cancel_right] at h
   · refine LipschitzOnWith.of_le_add_mul M fun x hx y hy ↦ ?_
-    have hb : ∀ z ∈ closedBall (x0 + worstPoint e γ μ) R, ‖z - x0‖ ≤ 2 * R := fun z hz ↦ by
-      have h1 := norm_add_le (z - (x0 + worstPoint e γ μ)) (worstPoint e γ μ)
-      rw [sub_add_eq_sub_sub, sub_add_cancel, ← sub_add_eq_sub_sub, hnorm] at h1
-      linarith [mem_closedBall_iff_norm.1 hz]
-    have h := worstFunction_sub_le (e := e) he.1 hγ0.le hμ0.le (hb x hx) (hb y hy)
+    have h := worstFunction_sub_le (e := e) he.1 hγ0.le hμ0.le (mem_closedBall_iff_norm.1 hx)
+      (mem_closedBall_iff_norm.1 hy)
     have hc : γ + μ * (2 * R) = M := by
       rw [hγ, hμ]
       field_simp
@@ -403,13 +411,13 @@ theorem exists_forall_le_sub_of_orthonormal {k : ℕ} {e : Fin (k + 1) → H} (h
     linarith
 
 /-- **[Nesterov, Theorem 3.2.1][Nesterov]** on `ℝⁿ` for `0 ≤ k ≤ n - 1`; see
-`ConvexAnalysis.exists_forall_le_sub_of_orthonormal`. -/
+`ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal`. -/
 theorem exists_forall_le_sub {n k : ℕ} (hk : k + 1 ≤ n) {M : ℝ≥0} (hM : 0 < M) {R : ℝ}
     (hR : 0 < R) (x0 : EuclideanSpace ℝ (Fin n)) :
     ∃ (f : EuclideanSpace ℝ (Fin n) → ℝ)
       (g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (xs : EuclideanSpace ℝ (Fin n)),
       (∀ x, HasSubgradientAt (fun z ↦ (f z : EReal)) (g x) x) ∧
-      ConvexOn ℝ univ f ∧ LipschitzOnWith M f (closedBall xs R) ∧
+      ConvexOn ℝ univ f ∧ LipschitzOnWith M f (closedBall x0 (2 * R)) ∧
       IsMinOn f univ xs ∧ ‖x0 - xs‖ = R ∧
       ∀ x : ℕ → EuclideanSpace ℝ (Fin n),
         (∀ i ≤ k, x i - x0 ∈ Submodule.span ℝ (Set.range fun j : Fin i ↦ g (x j))) →
@@ -420,18 +428,18 @@ theorem exists_forall_le_sub {n k : ℕ} (hk : k + 1 ≤ n) {M : ℝ≥0} (hM : 
   exact ⟨f, g, xs, h1, strongConvexOn_zero.1 (h2.mono (by positivity)), h3⟩
 
 /-- **The lower complexity bound for strongly convex nonsmooth functions**
-[Nesterov, Theorem 3.2.5][Nesterov], for an orthonormal family `e 0, …, e k` in a real inner
-product space: for `μ, M > 0` and `x0` there are a `μ`-strongly convex `f`, a selection `g` of its
-subgradients and its minimizer `x*`, such that `f` is `M`-Lipschitz on `B(x*, ‖x0 - x*‖)` and all of
-`x 0, …, x k` satisfy `f (x i) - f x* ≥ M² / (2 μ (2 + √(k + 1))²)` if
-`x i ∈ x0 + span {g (x 0), …, g (x (i - 1))}` for `i ≤ k`. This is
-`ConvexAnalysis.exists_forall_le_sub_of_orthonormal` for the radius `R = M / (μ (2 + √(k + 1)))`,
-the value of `‖x0 - x*‖`. -/
+[Nesterov, Theorem 3.2.5][Nesterov], for an orthonormal family `e 0, …, e k` in a real inner product
+space: for `μ, M > 0` and `x0` there are a `μ`-strongly convex `f`, a selection `g` of its
+subgradients and its minimizer `x*`, such that `f` is `M`-Lipschitz on `B(x0, 2 ‖x0 - x*‖)`, a ball
+that contains `B(x*, ‖x0 - x*‖)`, and all of `x 0, …, x k` satisfy
+`f (x i) - f x* ≥ M² / (2 μ (2 + √(k + 1))²)` if `x i ∈ x0 + span {g (x 0), …, g (x (i - 1))}` for
+`i ≤ k`. This is `ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal` for the
+radius `R = M / (μ (2 + √(k + 1)))`, the value of `‖x0 - x*‖`. -/
 theorem exists_forall_le_sub_of_strongConvexOn {k : ℕ} {e : Fin (k + 1) → H}
     (he : Orthonormal ℝ e) {M : ℝ≥0} (hM : 0 < M) {μ : ℝ} (hμ : 0 < μ) (x0 : H) :
     ∃ (f : H → ℝ) (g : H → H) (xs : H),
       (∀ x, HasSubgradientAt (fun z ↦ (f z : EReal)) (g x) x) ∧
-      StrongConvexOn univ μ f ∧ LipschitzOnWith M f (closedBall xs ‖x0 - xs‖) ∧
+      StrongConvexOn univ μ f ∧ LipschitzOnWith M f (closedBall x0 (2 * ‖x0 - xs‖)) ∧
       IsMinOn f univ xs ∧ ‖x0 - xs‖ = M / (μ * (2 + √(k + 1))) ∧
       ∀ x : ℕ → H, (∀ i ≤ k, x i - x0 ∈ Submodule.span ℝ (Set.range fun j : Fin i ↦ g (x j))) →
         ∀ i ≤ k, (M : ℝ) ^ 2 / (2 * μ * (2 + √(k + 1)) ^ 2) ≤ f (x i) - f xs := by
@@ -443,18 +451,23 @@ theorem exists_forall_le_sub_of_strongConvexOn {k : ℕ} {e : Fin (k + 1) → H}
     field_simp
   · field_simp
 
+end NonsmoothLowerBound
+
 /-! ### The subgradient method attains the order of the lower bound -/
 
 section SubgradientMethod
 
-variable {f : H → ℝ} {x u : ℕ → H} {t h : ℕ → ℝ} {c : H}
+variable {f : H → ℝ} {x u : ℕ → H} {t h : ℕ → ℝ} {c : H} {Q : Set H}
 
-/-- The subgradient method with normalized steps in terms of Nesterov's `v_f`, the core of the
-proof of [Nesterov, Theorem 3.2.2][Nesterov] for `Q = H`: if `x (i + 1) = x i - t i u i` with
-`t i ‖u i‖ = h i` whenever `u i ≠ 0`, then `v_f(c; x i) ≤ (‖x 0 - c‖² + ∑ h i²) / (2 ∑ h i)` for
-some `i < N`, if `∑_{i < N} h i > 0` and `h i ≥ 0`. The vectors `u i` are arbitrary. -/
-theorem exists_cutDistance_le_of_normalized (hx : ∀ i, x (i + 1) = x i - t i • u i)
-    (hh0 : ∀ i, 0 ≤ h i) (hh : ∀ i, u i ≠ 0 → t i * ‖u i‖ = h i) (c : H) {N : ℕ}
+/-- The projected subgradient method with normalized steps in terms of Nesterov's `v_f`, the core of
+the proof of [Nesterov, Theorem 3.2.2][Nesterov]: let `Q` be convex, `c ∈ Q`, and let `x (i + 1)` be
+the nearest point of `Q` to `x i - t i u i` with `t i ‖u i‖ = h i` whenever `u i ≠ 0`. If `h i ≥ 0`
+and `∑_{i < N} h i > 0`, then `v_f(c; x i) ≤ (‖x 0 - c‖² + ∑ h i²) / (2 ∑ h i)` for some `i < N`.
+The vectors `u i` are arbitrary. For `Q = H` the step is `x i - t i u i`
+(`ConvexAnalysis.isProxAt_convexIndicator_univ`). -/
+theorem exists_cutDistance_le_of_normalized (hQ : Convex ℝ Q)
+    (hx : ∀ i, IsProxAt (convexIndicator Q) (x (i + 1)) (x i - t i • u i))
+    (hh0 : ∀ i, 0 ≤ h i) (hh : ∀ i, u i ≠ 0 → t i * ‖u i‖ = h i) (hc : c ∈ Q) {N : ℕ}
     (hN : 0 < ∑ i ∈ range N, h i) :
     ∃ i < N, cutDistance (u i) (x i) c ≤
       (‖x 0 - c‖ ^ 2 + ∑ i ∈ range N, h i ^ 2) / (2 * ∑ i ∈ range N, h i) := by
@@ -465,23 +478,25 @@ theorem exists_cutDistance_le_of_normalized (hx : ∀ i, x (i + 1) = x i - t i �
     have := hne i hi
     rw [h0, cutDistance_zero] at this
     linarith
-  have h1 : ∀ i < N, ‖x (i + 1) - c‖ ^ 2 =
+  have h1 : ∀ i < N, ‖x (i + 1) - c‖ ^ 2 ≤
       ‖x i - c‖ ^ 2 - 2 * (h i * cutDistance (u i) (x i) c) + h i ^ 2 := fun i hi ↦ by
     have hn := norm_pos_iff.2 (hu i hi)
     have e : h i * cutDistance (u i) (x i) c = t i * ⟪u i, x i - c⟫_ℝ := by
       rw [← hh i (hu i hi), cutDistance]
       field_simp
-    rw [hx, sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, mul_pow,
+    refine (le_add_of_nonneg_right (sq_nonneg _)).trans
+      ((IsProxAt.norm_sub_sq_add_norm_sub_sq_le_of_convex hQ (hx i) hc).trans_eq ?_)
+    rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, mul_pow,
       ← hh i (hu i hi), mul_pow, Real.norm_eq_abs, sq_abs, hh i (hu i hi), e, real_inner_comm]
-  have h2 : ∀ K ≤ N, ‖x K - c‖ ^ 2 = ‖x 0 - c‖ ^ 2 -
+  have h2 : ∀ K ≤ N, ‖x K - c‖ ^ 2 ≤ ‖x 0 - c‖ ^ 2 -
       2 * ∑ i ∈ range K, h i * cutDistance (u i) (x i) c + ∑ i ∈ range K, h i ^ 2 := by
     intro K
     induction K with
     | zero => simp
     | succ K ih =>
       intro hK
-      rw [h1 K hK, ih (by omega), sum_range_succ, sum_range_succ]
-      ring
+      rw [sum_range_succ, sum_range_succ]
+      linarith [h1 K hK, ih (by omega)]
   set B := (‖x 0 - c‖ ^ 2 + ∑ i ∈ range N, h i ^ 2) / (2 * ∑ i ∈ range N, h i) with hB
   have h3 : ∑ i ∈ range N, h i * B < ∑ i ∈ range N, h i * cutDistance (u i) (x i) c := by
     obtain ⟨j, hj, hj0⟩ := exists_lt_of_sum_lt (s := range N) (f := fun _ ↦ (0 : ℝ)) (g := h)
@@ -494,21 +509,23 @@ theorem exists_cutDistance_le_of_normalized (hx : ∀ i, x (i + 1) = x i - t i �
     field_simp
   linarith [h2 N le_rfl, sq_nonneg ‖x N - c‖]
 
-/-- **[Nesterov, Theorem 3.2.2][Nesterov]** for `Q = H`: the subgradient method with normalized
-steps has `f (x i) - f c ≤ M (‖x 0 - c‖² + ∑ h i²) / (2 ∑ h i)` for some `i < N`, if
+/-- **[Nesterov, Theorem 3.2.2][Nesterov]**: the projected subgradient method on a convex set `Q`
+with normalized steps, `t i ‖u i‖ = h i`, has
+`f (x i) - f c ≤ M (‖x 0 - c‖² + ∑ h i²) / (2 ∑ h i)` for some `i < N` and every `c ∈ Q`, if
 `f y - f c ≤ M ‖y - c‖` on the ball `B(c, R)`, `R ≥ ‖x 0 - c‖`. The variant
-`ConvexAnalysis.exists_subgradientMethod_le_of_mul_norm_eq` bounds the subgradients along the
+`ConvexAnalysis.projectedSubgradient_best_le_of_mul_norm_eq` bounds the subgradients along the
 iterates instead; here the iterates may leave the ball, and the subgradients there may be
 large. -/
-theorem exists_sub_le_of_normalized
+theorem exists_sub_le_of_normalized (hQ : Convex ℝ Q)
     (hu : ∀ i, HasSubgradientAt (fun z ↦ (f z : EReal)) (u i) (x i))
-    (hx : ∀ i, x (i + 1) = x i - t i • u i) (hh0 : ∀ i, 0 ≤ h i)
-    (hh : ∀ i, u i ≠ 0 → t i * ‖u i‖ = h i) {M R : ℝ} (hM0 : 0 ≤ M) (hR : ‖x 0 - c‖ ≤ R)
+    (hx : ∀ i, IsProxAt (convexIndicator Q) (x (i + 1)) (x i - t i • u i))
+    (hh0 : ∀ i, 0 ≤ h i) (hh : ∀ i, u i ≠ 0 → t i * ‖u i‖ = h i) (hc : c ∈ Q)
+    {M R : ℝ} (hM0 : 0 ≤ M) (hR : ‖x 0 - c‖ ≤ R)
     (hM : ∀ y ∈ closedBall c R, f y - f c ≤ M * ‖y - c‖) {N : ℕ}
     (hN : 0 < ∑ i ∈ range N, h i) :
     ∃ i < N, f (x i) - f c ≤
       M * ((‖x 0 - c‖ ^ 2 + ∑ i ∈ range N, h i ^ 2) / (2 * ∑ i ∈ range N, h i)) := by
-  obtain ⟨i, hi, hle⟩ := exists_cutDistance_le_of_normalized hx hh0 hh c hN
+  obtain ⟨i, hi, hle⟩ := exists_cutDistance_le_of_normalized hQ hx hh0 hh hc hN
   -- the test point with the smallest `v_f` is at least as good as `x 0`
   obtain ⟨j, hj, hmin⟩ := (range N).exists_min_image (fun i ↦ cutDistance (u i) (x i) c)
     ⟨i, mem_range.2 hi⟩
@@ -532,8 +549,10 @@ theorem sub_mem_span_of_subgradientMethod (hx : ∀ i, x (i + 1) = x i - t i •
 
 end SubgradientMethod
 
+namespace NonsmoothLowerBound
+
 /-- **The lower bound is exact up to a constant factor**: for the function and the subgradients of
-`ConvexAnalysis.exists_forall_le_sub_of_orthonormal`, the subgradient method
+`ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal`, the subgradient method
 `x (i + 1) = x i - t i g (x i)` with steps of length `t i ‖g (x i)‖ = R / √(k + 1)` (whenever
 `g (x i) ≠ 0`) satisfies
 `M R / (2 (2 + √(k + 1))) ≤ min_{i ≤ k} f (x i) - f x* ≤ M R / √(k + 1)`: all of `x 0, …, x k`
@@ -543,7 +562,7 @@ theorem exists_forall_le_sub_and_exists_sub_le {k : ℕ} {e : Fin (k + 1) → H}
     (he : Orthonormal ℝ e) {M : ℝ≥0} (hM : 0 < M) {R : ℝ} (hR : 0 < R) (x0 : H) :
     ∃ (f : H → ℝ) (g : H → H) (xs : H),
       (∀ x, HasSubgradientAt (fun z ↦ (f z : EReal)) (g x) x) ∧
-      LipschitzOnWith M f (closedBall xs R) ∧ IsMinOn f univ xs ∧ ‖x0 - xs‖ = R ∧
+      LipschitzOnWith M f (closedBall x0 (2 * R)) ∧ IsMinOn f univ xs ∧ ‖x0 - xs‖ = R ∧
       ∀ (x : ℕ → H) (t : ℕ → ℝ), x 0 = x0 → (∀ i, x (i + 1) = x i - t i • g (x i)) →
         (∀ i, g (x i) ≠ 0 → t i * ‖g (x i)‖ = R / √(k + 1)) →
         (∀ i ≤ k, M * R / (2 * (2 + √(k + 1))) ≤ f (x i) - f xs) ∧
@@ -554,11 +573,16 @@ theorem exists_forall_le_sub_and_exists_sub_le {k : ℕ} {e : Fin (k + 1) → H}
     exact sub_mem_span_of_subgradientMethod hx i
   have hs2 : √((k : ℝ) + 1) ^ 2 = k + 1 := Real.sq_sqrt (by positivity)
   have hs0 : 0 < √((k : ℝ) + 1) := by positivity
+  have hball : closedBall xs R ⊆ closedBall x0 (2 * R) := closedBall_subset_closedBall' (by
+    rw [dist_comm, dist_eq_norm, h5]; linarith)
   obtain ⟨i, hi, h⟩ := exists_sub_le_of_normalized (h := fun _ ↦ R / √(k + 1)) (N := k + 1)
-    (c := xs) (R := R) (fun i ↦ h1 (x i)) hx (fun _ ↦ by positivity) ht M.coe_nonneg
+    (c := xs) (R := R) convex_univ (fun i ↦ h1 (x i))
+    (fun i ↦ hx i ▸ isProxAt_convexIndicator_univ _) (fun _ ↦ by positivity) ht (Set.mem_univ _)
+    M.coe_nonneg
     (by rw [hx0, h5])
     (fun y hy ↦ (le_abs_self _).trans (by
-      simpa [Real.dist_eq, dist_eq_norm] using h3.dist_le_mul y hy xs (mem_closedBall_self hR.le)))
+      simpa [Real.dist_eq, dist_eq_norm] using
+        h3.dist_le_mul y (hball hy) xs (hball (mem_closedBall_self hR.le))))
     (by simp only [sum_const, card_range, nsmul_eq_mul]; positivity)
   refine ⟨i, by omega, h.trans (le_of_eq ?_)⟩
   simp only [sum_const, card_range, nsmul_eq_mul, hx0, h5, Nat.cast_add, Nat.cast_one]
@@ -566,5 +590,7 @@ theorem exists_forall_le_sub_and_exists_sub_le {k : ℕ} {e : Fin (k + 1) → H}
   rw [← hs2]
   field_simp
   ring
+
+end NonsmoothLowerBound
 
 end ConvexAnalysis

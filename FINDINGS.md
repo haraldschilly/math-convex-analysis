@@ -254,29 +254,54 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_exists_abs_l1Infeasibility_sub_le_mul_add`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le_mul_add),
   [`exists_norm_not_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.exists_norm_not_violation_le_add_sq),
   [`l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet).
-- **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed.; the rate of the ellipsoid method on `Q ⊆
-  B(y₀, R)`): for `f` Lipschitz on `B(x*, R)` with constant `M` the book states `f*_{i(k)} - f* ≤ M R (1 -
-  1/(n+1)²)^{k/2} (vol B(x₀, R) / vol Q)^{1/n}`. The proof combines Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7.
-  These need a ball around `x*` that contains `Q`, of radius `D = diam Q` in Corollary 3.2.4; `B(x*, R)` need not
-  contain `Q`, as `R` is the radius of a ball around the starting point. (1) With the Lipschitz condition on `B(x*,
-  R)` only, no bound of this form holds, whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and
-  runs with convex functions that are constant on `B(x*, 1)`, for which the first two feasible test points, `y₂` and
-  `y₇`, both have arbitrarily large errors. This covers `f*_{i(k)}` for `3 ≤ k ≤ 7`, also with the book's index, by
-  which the minimum includes the next feasible point after the first `k` test points. (2) For the best of the first
-  `k` test points the constant `M R` is too small even for `f` Lipschitz on the whole space: for a linear `f` on `Q =
-  B(0, R)` in any dimension `n ≥ 2` and `k = 1`, the error at `y₀ = 0` is `M R`. With the book's index, (2) says
-  nothing: whether `M R` suffices there for `f` Lipschitz on `B(x*, 2R)` is open here (a random search in the plane
-  with `k ≤ 7` found no counterexample). **Corrected**: with `f` Lipschitz on `B(x*, 2R)` and `2 M R` in place of `M
-  R`, the bound holds for the best of the feasible points among the first `k` test points; more generally with `M D`
-  for every `D` with `Q ⊆ B(x*, D)` and `f` Lipschitz on `B(x*, D)`, for example `D = diam Q`. The final estimate
-  becomes `(2 M R² / ρ) e^{-k / (2 (n+1)²)}`, and the number of steps `2 (n+1)² ln (2 M R² / (ρ ε))`: the factor `2`
-  enters only the logarithm, so the book's conclusions on the complexity stand. Literature: a short web search found
-  no erratum or remark; earlier editions were not checked.
-  Lean: [`EllipsoidCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidCounterexample.exists_forall_le),
-  [`EllipsoidCounterexample.exists_lt_sub`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidCounterexample.exists_lt_sub),
+- **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed., p. 223; the rate of the ellipsoid method
+  on `Q ⊆ B(y₀, R)`): for `f` Lipschitz on `B(x*, R)` with constant `M` the book bounds the error `f*_{i(k)} - f*` by
+  `M R τ_k` with `τ_k = (1 - 1/(n+1)²)^{k/2} (vol B(y₀, R) / vol Q)^{1/n}` (the book prints `x₀` for the center `y₀`).
+  The proof refers to Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7. Corollary 3.2.4 has the factor `D = diam Q`, and
+  the preceding Theorem 3.2.10 has `D` both there and as the radius of the ball around `x*`. Here `R` is the radius of
+  a ball around the starting point, and `B(x*, R)` need not contain `Q`.
+
+  **When it fails** (in Lean). (1) In early steps the Lipschitz condition on `B(x*, R)` gives no bound of this form,
+  whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and runs with convex functions that have
+  the same unique minimizer `x*` and are `1`-Lipschitz on `B(x*, 1)`, for which the only feasible points among
+  `y₀, …, y₇`, namely `y₂` and `y₇`, both have arbitrarily large errors. This covers `3 ≤ k ≤ 7`, also with the book's
+  index, by which the minimum includes the next feasible point after the first `k` test points. (2) For the best of
+  the first `k` test points, `M R` is too small even for `f` Lipschitz on the whole space: for a linear `f` on
+  `Q = B(0, R)` in any dimension `n ≥ 2` and `k = 1`, the error at `y₀ = 0` is `M R`. With the book's index, (2) says
+  nothing.
+
+  **Corrected** (in Lean). If `f` is convex and `M`-Lipschitz on `Q`, the best of the feasible points among the first
+  `k` test points, if there is one, has an error of at most `2 M R τ_k`; no condition outside `Q` is needed. In
+  general `V τ_k` holds for every `V` with `f - f* ≤ V` on `Q`, for example `V = M diam Q`. So `D` in place of `R` in
+  both places also repairs the theorem. The final estimate becomes `(2 M R² / ρ) e^{-k / (2 (n+1)²)}`, and the number
+  of steps `2 (n+1)² ln (2 M R² / (ρ ε))` for `ε < 2 M R`: the factor `2` enters only the logarithm, so the book's
+  conclusions on the complexity stand.
+
+  **When the printed form holds** (for the best of the first `k` test points, hence also with the book's index). In
+  Lean: with `f` Lipschitz on `B(x*, R)` only, `2 M R τ_k` is right as soon as `2 τ_k ≤ 1`. The constant `M R` is
+  right for `f` Lipschitz on `Q` if `2ⁿ ρ_nᵏ ≤ (1 - 1/(n+1)²)^{nk/2}`, where `ρ_n` is the exact volume factor of one
+  step; for such `k` the theorem holds as printed whenever `τ_k ≤ 1`. In the plane this means `k ≥ 10` (in Lean); for
+  `n = 3, 4, 5, 10` it means `k ≥ 29, 63, 115, 807` (computed, not in Lean). Numerical evidence only: in the plane
+  with `k ≤ 9`, `f` Lipschitz on `B(x*, 2R)` and the book's index, an optimization over the cuts found errors of at
+  most `0.82` times the printed bound (few restarts for `k = 8, 9`). Not decided: the constant `M R` with the book's
+  index for smaller `k`.
+
+  Literature: the corrected form is well known. The argument by a shrunken copy of `Q` is in Nemirovski's lecture
+  notes (*Information-Based Complexity of Convex Programming*, 1994/95, Lemma 2.2.1) and in Bubeck (*Convex
+  Optimization: Algorithms and Complexity*, 2015, Theorems 2.1 and 2.4), with the oscillation of `f` on `Q` in place
+  of `M R`. Rodomanov and Nesterov (Math. Program. 199, 2023, introduction) cite Theorem 3.2.11 for the complexity of
+  the method with `M` as the Lipschitz constant on `Q`. A short web search found no erratum; earlier editions were not
+  checked.
+  Lean: [`EllipsoidMethodCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_forall_le),
+  [`EllipsoidMethodCounterexample.exists_lt_sub`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_lt_sub),
   [`IsEllipsoidRun.exists_sub_le_of_subset_closedBall`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall),
   [`IsEllipsoidRun.exists_sub_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le),
-  [`IsEllipsoidRun.exists_le_add`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_le_add).
+  [`IsEllipsoidRun.exists_le_add`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_le_add),
+  [`IsEllipsoidRun.exists_sub_le_of_two_mul_le_one`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_mul_le_one),
+  [`IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le),
+  [`IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one),
+  [`two_sq_mul_ellipsoidRatio_two_pow_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.two_sq_mul_ellipsoidRatio_two_pow_le),
+  [`exists_sub_le_of_localizationSet_subset`](ConvexAnalysis/CuttingPlaneSchemes.lean#ConvexAnalysis.exists_sub_le_of_localizationSet_subset).
 
 ## Statements that need their context
 

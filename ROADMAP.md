@@ -4515,29 +4515,42 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
   Done in five files. `NonsmoothLowerBound.lean`: Nesterov's bad function for an orthonormal family of `k + 1` vectors
   in any real inner product space, its subdifferential (in Hilbert spaces) and minimizer, the resisting oracle;
-  **Theorem 3.2.1** (`exists_forall_le_sub_of_orthonormal`; `exists_forall_le_sub` on `ℝⁿ`, `k + 1 ≤ n`) and **Theorem
-  3.2.5** for strongly convex functions, for all test points up to `x k` of methods that stay in `x0` plus the span of
-  the past subgradients, with one function and one selection of subgradients for all methods; Theorem 3.2.2 for `Q =
-  H` with `f` Lipschitz on the ball only, and the two-sided bound for the subgradient method on the bad function
-  (ratio at most `6`). `CuttingPlaneSchemes.lean`: `v_f`, `ω_f`, Lemmas 3.2.1 and 3.2.2, localization sets, **Theorem
-  3.2.9**, the scheme (3.2.52) as `IsCuttingPlaneRun`, Lemma 3.2.5, Corollary 3.2.4, and the rate `M D θ^{k/n}` for
-  cuts that keep at most the fraction `θ` of the volume. `EllipsoidMethod.lean` (dimension `n ≥ 2`): **Lemma 3.2.7**
-  with the exact volume factor, the method (3.2.53) as `IsEllipsoidRun`, existence of runs, the rate with the constant
-  `M D`, the number of steps to a feasible test point and to accuracy `ε`; runs with a vanishing subgradient are
-  included. `EllipsoidMethodCounterexample.lean`: **Theorem 3.2.11 is false as printed** (the Lipschitz condition on
-  `B(x*, R)` gives no bound), and `M R` is too small for the best of the first `k` test points; the corrected bound
-  has `2 M R` and `B(x*, 2R)` (FINDINGS.md). `FeasibilityLowerBound.lean`: **Theorem 3.2.7** for every deterministic
-  method, with `log₂` in place of `ln` and an oracle that is a fixed function of the point. The positive square root
-  of a positive operator in finite dimension moved from `EquilibriumNetwork.lean` to `QuasiNewton.lean`
-  (`exists_isPositive_comp_self_eq`). **Open**: whether the constant `M R` holds with the book's index (the next
-  feasible point counted) for `f` Lipschitz on `B(x*, 2R)`. **Left out**: Grünbaum's theorem (Lemma 3.2.6, stated
-  without proof in the book; it needs the Brunn–Minkowski inequality, open Mathlib PR #44928), so the rate of the
-  method of centers of gravity has `θ` as a hypothesis; Theorem 3.2.8 (no proof in the book); that the next ellipsoid
-  has the least volume; the exercise on functional constraints with a Slater point; Sections 3.2.4 and 3.2.5;
-  inscribed ellipsoids and analytic centers. **Mathlib** (ellipsoid, cutting plane, Grünbaum, center of gravity,
-  complexity lower bound, localization): nothing in master or in open pull requests, except the Brunn–Minkowski
-  inequality (#44928, open). A code search of optlib and ReasBook for the ellipsoid method and cutting planes found
-  nothing.
+  **Theorem 3.2.1** (`NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal`;
+  `NonsmoothLowerBound.exists_forall_le_sub` on `ℝⁿ`, `k + 1 ≤ n`) and **Theorem 3.2.5** for strongly convex
+  functions, for all test points up to `x k` of methods that stay in `x0` plus the span of the past subgradients, with
+  one function and one selection of subgradients for all methods; the function is `M`-Lipschitz on `B(x0, 2R)`, so the
+  bounds also apply to `Q = B(x0, R)` (for E); **Theorem 3.2.2** for projected steps on convex `Q` with `f` Lipschitz
+  on a ball only, and the two-sided bound for the subgradient method on the bad function (ratio at most `6`).
+  `CuttingPlaneSchemes.lean`: `v_f`, `ω_f`, Lemmas 3.2.1 and 3.2.2, localization sets, **Theorem 3.2.9**, the scheme
+  (3.2.52) as `IsCuttingPlaneRun`, Lemma 3.2.5; the rate `V (vol S / vol Q)^{1/n}` for `f - f* ≤ V` on `Q` without a
+  condition outside `Q` (well known, not from the book), a version with a Lipschitz condition on a small ball around
+  `x*` (Corollary 3.2.4), and the rate `V θ^{k/n}` for cuts that keep at most the fraction `θ` of the volume.
+  `EllipsoidMethod.lean` (dimension `n ≥ 2`): **Lemma 3.2.7** with the exact volume factor, the method (3.2.53) as
+  `IsEllipsoidRun`, existence of runs, the rate with the constant `V`, the number of steps to a feasible test point
+  and to accuracy `ε`; runs with a vanishing subgradient are included. `EllipsoidMethodCounterexample.lean`: **Theorem
+  3.2.11 is false as printed** (in early steps the Lipschitz condition on `B(x*, R)` gives no bound), and `M R` is too
+  small for the best of the first `k` test points for `k = 1`; the corrected bound has `2 M R` and `f` `M`-Lipschitz
+  on `Q`; the printed form holds for large `k` once the volume term is at most `1` (FINDINGS.md).
+  `FeasibilityLowerBound.lean`: **Theorem 3.2.7** for every deterministic method, with `log₂` in place of `ln` and an
+  oracle that is a fixed function of the point. The positive square root of a positive operator in finite dimension
+  moved from `EquilibriumNetwork.lean` to `QuasiNewton.lean` (`exists_isPositive_comp_self_eq`); a separation lemma
+  for complete convex sets is in `Prox.lean` (`exists_ne_zero_forall_inner_sub_nonneg`). **Open**: whether the
+  constant `M R` holds with the book's index (the next feasible point counted) for small `k`; for large `k` it
+  does with `f` Lipschitz on `Q` (`k ≥ 10` in the plane, in Lean), and numerics suggest it for all `k` in the plane
+  with `f` Lipschitz on `B(x*, 2R)`. **Left out**: Grünbaum's theorem (Lemma 3.2.6, stated without proof in the book; it needs the Brunn–Minkowski inequality,
+  open Mathlib PR #44928), so the rate of the method of centers of gravity has `θ` as a hypothesis; Theorem 3.2.8 (no
+  proof in the book); that the next ellipsoid has the least volume; the exercise on functional constraints with a
+  Slater point; Sections 3.2.4 and 3.2.5; inscribed ellipsoids and analytic centers. **Mathlib** (ellipsoid, cutting
+  plane, Grünbaum, center of gravity, complexity lower bound, localization): nothing in master or in open pull
+  requests, except the Brunn–Minkowski inequality (#44928, open). A code search of optlib and ReasBook for the
+  ellipsoid method and cutting planes found nothing.
+  Reviewed by a Claude agent (`research/m19/review-D-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M19D.md`); no statement was false. Acted on: all findings, among them the rate
+  without a Lipschitz condition outside `Q` as the main theorem, the conditions under which the printed Theorem 3.2.11
+  holds, a counterexample with a unique minimizer and with the feasible test points in its statement, the Lipschitz
+  condition on `B(x0, 2R)` in the lower bounds, and the counting of queries in the feasibility problem. In one point
+  differently: the separation lemma follows from the projection theorem of the library, not from Mathlib's Hahn–Banach
+  theorem, which would need a complete space and a closed set instead of a complete set.
 - [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
   Section 3.3]).
 - [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the

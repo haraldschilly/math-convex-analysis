@@ -15,8 +15,8 @@ public import Mathlib.Data.Int.CardIntervalMod
 A method for the feasibility problem looks for a point of a closed convex set `S ⊆ [-R, R]ⁿ` that
 contains a ball of radius `ε`, and learns about `S` only from a separation oracle: at a point
 outside `S` the oracle returns a nonzero vector that separates the point from `S`. This file proves
-that every deterministic method needs more than `n ln (R / (2 ε))` calls in the worst case
-[Nesterov, Theorem 3.2.7][Nesterov].
+that for every deterministic method and `N ≤ n ln (R / (2 ε))` there are such a set and an oracle
+for which none of the first `N` queries lies in `S` [Nesterov, Theorem 3.2.7][Nesterov].
 
 ## Main definitions
 
@@ -43,6 +43,9 @@ that every deterministic method needs more than `n ln (R / (2 ε))` calls in the
   halves lies in both of them.
 * The estimate in the book's proof gives the logarithm to base `2`, which is the larger number; the
   book states the theorem with the natural logarithm.
+* A point of `S` counts as found when it is queried. A method that names a point without querying it
+  is covered with one answer less: its output after `N - 1` answers is the query `N - 1`. With `N`
+  answers and no further query this is not claimed; it fails for `n = 1`, `R = 2 ε`, `N = 0`.
 * The queries need not lie in the box. Randomized methods are not covered.
 * The lower bound `n ln (M R / (8 ε))` for minimization [Nesterov, Theorem 3.2.8][Nesterov], which
   the book states without proof, is left out.
@@ -322,10 +325,11 @@ theorem exists_forall_query_notMem (hn : 0 < n) (A : List ℝⁿ → ℝⁿ) {R 
   · rw [h2 x hxb]
     exact ⟨(hG₀ x hxb).1, fun z hz ↦ (hG₀ x hxb).2 z (hbox z hz)⟩
 
-/-- The lower bound with the logarithm to base `2`: `N ≤ n log₂ (R / (2 ε))` queries are not enough
-to find a point of every ball of radius `ε > 0` in `[-R, R]ⁿ`. The proof of
-[Nesterov, Theorem 3.2.7][Nesterov] gives this number; the theorem states the smaller
-`n ln (R / (2 ε))` (`ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem_of_le_log`). -/
+/-- The lower bound with the logarithm to base `2`: for `N ≤ n log₂ (R / (2 ε))`, the first `N`
+queries of every method miss some ball of radius `ε > 0` in `[-R, R]ⁿ`, with a suitable separation
+oracle. The proof of [Nesterov, Theorem 3.2.7][Nesterov] gives this number; the theorem states the
+smaller `n ln (R / (2 ε))`
+(`ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem_of_le_log`). -/
 theorem exists_forall_query_notMem_of_le_logb (hn : 0 < n) (A : List ℝⁿ → ℝⁿ) {R ε : ℝ}
     (hR : 0 < R) (hε : 0 < ε) {N : ℕ} (hN : (N : ℝ) ≤ n * Real.logb 2 (R / (2 * ε))) :
     ∃ (c : ℝⁿ) (g : ℝⁿ → ℝⁿ), (∀ x ∈ closedBall c ε, ∀ j, |x j| ≤ R) ∧
@@ -350,9 +354,9 @@ theorem exists_forall_query_notMem_of_le_logb (hn : 0 < n) (A : List ℝⁿ → 
   rw [lt_div_iff₀ hε] at h5
   linarith
 
-/-- **[Nesterov, Theorem 3.2.7][Nesterov]**: `N ≤ n ln (R / (2 ε))` calls of a separation oracle are
-not enough to find a point of every closed convex `S ⊆ [-R, R]ⁿ` that contains a ball of radius
-`ε > 0`; the sets `S` in the proof are balls of radius `ε`. -/
+/-- **[Nesterov, Theorem 3.2.7][Nesterov]**: for `N ≤ n ln (R / (2 ε))`, the first `N` queries of
+every method miss some closed convex `S ⊆ [-R, R]ⁿ` that contains a ball of radius `ε > 0`, with a
+suitable separation oracle for `S`; here `S` is itself a ball of radius `ε`. -/
 theorem exists_forall_query_notMem_of_le_log (hn : 0 < n) (A : List ℝⁿ → ℝⁿ) {R ε : ℝ}
     (hR : 0 < R) (hε : 0 < ε) {N : ℕ} (hN : (N : ℝ) ≤ n * Real.log (R / (2 * ε))) :
     ∃ (c : ℝⁿ) (g : ℝⁿ → ℝⁿ), (∀ x ∈ closedBall c ε, ∀ j, |x j| ≤ R) ∧

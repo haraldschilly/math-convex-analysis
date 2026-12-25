@@ -525,10 +525,11 @@ step: `exists_isLineSearchSQPRun_of_state` and
 `CuttingPlaneSchemes` (`exists_sub_le_mul_rpow_of_measure_le` with `θ = 1/2` for two bisection steps
 on `[-1, 1]`; the theorems on `IsCuttingPlaneRun` through the ellipsoid method), `EllipsoidMethod`
 (a run from `exists_isEllipsoidRun` for a linear function on a disk in the plane, and
-`IsEllipsoidRun.exists_le_add` for it), `EllipsoidMethodCounterexample`
-(`EllipsoidCounterexample.exists_lt_sub`), `NonsmoothLowerBound`
-(`exists_forall_le_sub_and_exists_sub_le` for a run of the subgradient method in `ℝ⁴`,
-`exists_forall_le_sub_of_strongConvexOn` on `ℓ²`), `FeasibilityLowerBound`
+`IsEllipsoidRun.exists_le_add` for it; the printed bound of [Nesterov, Theorem 3.2.11] for
+`k ≥ 10`), `EllipsoidMethodCounterexample` (`EllipsoidMethodCounterexample.exists_lt_sub`),
+`NonsmoothLowerBound` (`NonsmoothLowerBound.exists_forall_le_sub_and_exists_sub_le` for a run of the
+subgradient method in `ℝ⁴`, `NonsmoothLowerBound.exists_forall_le_sub_of_strongConvexOn` on `ℓ²`),
+`FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
@@ -15800,10 +15801,10 @@ open MeasureTheory Metric
 open scoped InnerProductSpace
 
 /-- Two cuts through the midpoints (bisection, the centers of gravity in dimension one) for
-`|x - 1/3|` on `[-1, 1]` from `0`, with `θ = 1/2`: one of the points `0`, `1/2` is within `1/2` of
+`|x - 1/3|` on `[-1, 1]` from `0`, with `θ = 1/2`: one of the points `0`, `1/2` is within `1/3` of
 the minimum. -/
 example : ∃ i < 2, |(![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i) - 1 / 3| - |(1 / 3 : ℝ) - 1 / 3| ≤
-    1 * 2 * (1 / 2 : ℝ) ^ (((2 : ℕ) : ℝ) / Module.finrank ℝ ℝ) := by
+    4 / 3 * (1 / 2 : ℝ) ^ (((2 : ℕ) : ℝ) / Module.finrank ℝ ℝ) := by
   have e1 : localizationSet (Icc (-1 : ℝ) 1) (fun i ↦ (![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i))
       (fun i ↦ (![-1, 1] : Fin 2 → ℝ) (Fin.ofNat 2 i)) (Finset.range 1) = Icc 0 1 := by
     ext z
@@ -15814,11 +15815,13 @@ example : ∃ i < 2, |(![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i) - 1 / 3| - |
     ext z
     simp [localizationSet, Finset.range_add_one]
     constructor <;> intro h <;> refine ⟨?_, ?_⟩ <;> grind
-  refine exists_sub_le_mul_rpow_of_measure_le (f := fun x : ℝ ↦ |x - 1 / 3|) (M := 1) (D := 2)
+  refine exists_sub_le_mul_rpow_of_measure_le (f := fun x : ℝ ↦ |x - 1 / 3|) (V := 4 / 3)
     (c := 1 / 3) (G := fun i ↦ (![-1, 1] : Fin 2 → ℝ) (Fin.ofNat 2 i)) volume (by norm_num)
-    (convex_Icc (-1 : ℝ) 1) (by constructor <;> norm_num) two_pos (fun x hx ↦ ?_) (by simp)
-    two_pos (fun i hi ↦ ?_) (fun i hi ↦ ?_) zero_le_one (fun y _ ↦ by simp) (fun i hi ↦ ?_)
-  · rw [mem_closedBall, Real.dist_eq, abs_le]
+    (convex_Icc (-1 : ℝ) 1) (by constructor <;> norm_num) (by simp) (by simp) ?_ (fun x hx ↦ ?_)
+    two_pos (fun i hi ↦ ?_) (fun i hi ↦ ?_) (fun i hi ↦ ?_)
+  · simpa [Real.dist_eq] using convexOn_dist (1 / 3 : ℝ) (convex_Icc (-1) 1)
+  · simp only [sub_self, abs_zero, sub_zero]
+    rw [abs_le]
     constructor <;> linarith [hx.1, hx.2]
   · interval_cases i <;> constructor <;> norm_num
   · rw [hasSubgradientAt_coe_iff]
@@ -15858,12 +15861,56 @@ example {e a : EuclideanSpace ℝ (Fin 2)} (he : ‖e‖ = 1) (ha : ‖a‖ = 1)
     (hyH 0 le_rfl).2 (fun x hx ↦ by
       rw [(hyH 0 le_rfl).1, mem_closedBall_zero_iff]
       linarith [mem_closedBall_iff_norm.1 hx, norm_le_norm_sub_add x a])
-    (convex_closedBall a 1) (by simp [he]) one_pos subset_rfl one_pos
+    (convex_closedBall a 1) (hf.subset (subset_univ _) (convex_closedBall a 1)) (by simp [he])
+    one_pos subset_rfl one_pos
     (fun x _ ↦ by
       rw [← inner_sub_right]
       simpa [he] using real_inner_le_norm e (x - (a - e))) hε
     ((le_max_left _ _).trans_lt hk) ((le_max_right _ _).trans hk.le)
   exact ⟨j, hjQ, hj⟩
+
+/-- For runs on the unit disk from the unit disk itself, the bound of [Nesterov, Theorem 3.2.11]
+holds as printed for `k ≥ 10`, and with twice its constant for `k ≥ 12`, with the Lipschitz
+condition on `B(x*, 1)` only. (`k ≥ 12` makes twice the volume term at most `1`.) -/
+example {f : EuclideanSpace ℝ (Fin 2) → ℝ} {y g H} (h : IsEllipsoidRun f (closedBall 0 1) y g H)
+    (hy : y 0 = 0) (hH : H 0 = (1 : ℝ) ^ 2 • 1) {xs : EuclideanSpace ℝ (Fin 2)}
+    (hxs : xs ∈ closedBall 0 1) (hf : LipschitzOnWith 1 f (closedBall xs 1)) {k : ℕ}
+    (hk : 10 ≤ k) : ∃ j < k, y j ∈ closedBall 0 1 ∧ f (y j) - f xs ≤ (8 / 9 : ℝ) ^ ((k : ℝ) / 2) ∧
+      (12 ≤ k → ∃ j < k, y j ∈ closedBall 0 1 ∧
+        f (y j) - f xs ≤ 2 * (8 / 9 : ℝ) ^ ((k : ℝ) / 2)) := by
+  have hv : (volume.real (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) /
+      volume.real (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)) = 1 := div_self
+    (ENNReal.toReal_pos (measure_closedBall_pos _ _ one_pos).ne' measure_closedBall_lt_top.ne).ne'
+  have hd : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := by simp
+  have hq : (1 - 1 / (((2 : ℕ) : ℝ) + 1) ^ 2) = 8 / 9 := by norm_num
+  have hL : ∀ x ∈ closedBall xs 1, f x - f xs ≤ 1 * ‖x - xs‖ := fun x hx ↦
+    (le_abs_self _).trans (by
+      simpa [Real.dist_eq, dist_eq_norm] using
+        hf.dist_le_mul x hx xs (mem_closedBall_self zero_le_one))
+  have hμ := (measure_closedBall_pos volume (0 : EuclideanSpace ℝ (Fin 2)) one_pos).ne'
+  have h0 : ∃ j < k, y j ∈ closedBall 0 1 := ⟨0, by omega, by rw [hy]; simp⟩
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_of_two_pow_mul_le_of_le_one volume (by simp) one_pos
+    hH (by rw [hy]) (convex_closedBall _ _) hxs hμ zero_le_one hL
+    (by rw [hd]; exact two_sq_mul_ellipsoidRatio_two_pow_le hk)
+    (by
+      rw [hd, hy, hv, hq, Real.one_rpow, mul_one]
+      exact Real.rpow_le_one (by norm_num) (by norm_num) (by positivity)) h0
+  rw [hd, hy, hv, hq] at hle
+  simp only [Real.one_rpow, mul_one, one_mul] at hle
+  refine ⟨j, hj, hjQ, hle, fun hk' ↦ ?_⟩
+  obtain ⟨i, hi, hiQ, hle⟩ := h.exists_sub_le_of_two_mul_le_one (k := k) volume (by simp) one_pos hH
+    (by rw [hy]) (convex_closedBall _ _) hxs hμ zero_le_one hL
+    (by
+      rw [hd, hy, hv, hq, Real.one_rpow, mul_one]
+      have h6 : (6 : ℝ) ≤ k / 2 := by
+        have : (12 : ℝ) ≤ k := by exact_mod_cast hk'
+        linarith
+      have := Real.rpow_le_rpow_of_exponent_ge (by norm_num : (0 : ℝ) < 8 / 9) (by norm_num) h6
+      norm_num at this ⊢
+      linarith) h0
+  rw [hd, hy, hv, hq] at hle
+  simp only [Real.one_rpow, mul_one, one_mul] at hle
+  exact ⟨i, hi, hiQ, hle⟩
 
 /-- The lower bound for nonsmooth convex functions in `ℝ⁴` with `k = 3`, `M = R = 1`: on the bad
 function, the best of the first four points of the subgradient method with steps of length `1/2` has
@@ -15872,7 +15919,8 @@ example (x0 : EuclideanSpace ℝ (Fin 4)) :
     ∃ (f : EuclideanSpace ℝ (Fin 4) → ℝ) (x : ℕ → EuclideanSpace ℝ (Fin 4))
       (xs : EuclideanSpace ℝ (Fin 4)), x 0 = x0 ∧ IsMinOn f univ xs ∧
       (∀ i ≤ 3, 1 / 8 ≤ f (x i) - f xs) ∧ ∃ i ≤ 3, f (x i) - f xs ≤ 1 / 2 := by
-  obtain ⟨f, g, xs, -, -, h, -, hall⟩ := exists_forall_le_sub_and_exists_sub_le (k := 3)
+  obtain ⟨f, g, xs, -, -, h, -, hall⟩ :=
+    NonsmoothLowerBound.exists_forall_le_sub_and_exists_sub_le (k := 3)
     (EuclideanSpace.basisFun (Fin 4) ℝ).orthonormal (M := 1) one_pos (R := 1) one_pos x0
   have h4 : √(((3 : ℕ) : ℝ) + 1) = 2 := by
     rw [show ((3 : ℕ) : ℝ) + 1 = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
@@ -15890,7 +15938,7 @@ example (x0 : EuclideanSpace ℝ (Fin 4)) :
 
 /-- The lower bound for strongly convex functions on `ℓ²` with `k = 8`. -/
 example (x0 : lp (fun _ : ℕ ↦ ℝ) 2) :=
-  exists_forall_le_sub_of_strongConvexOn (k := 8) (M := 1) (μ := 1)
+  NonsmoothLowerBound.exists_forall_le_sub_of_strongConvexOn (k := 8) (M := 1) (μ := 1)
     ((default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal.comp
       (fun i : Fin 9 ↦ (i : ℕ)) Fin.val_injective) one_pos one_pos x0
 
@@ -15900,9 +15948,10 @@ example (A : List (EuclideanSpace ℝ (Fin 2)) → EuclideanSpace ℝ (Fin 2)) :
   FeasibilityProblem.exists_forall_query_notMem two_pos A (R := 1) (ε := 1 / 8) (by norm_num)
     (N := 4) (by norm_num)
 
-/-- The constant of [Nesterov, Theorem 3.2.11] is too small in the plane. -/
-example := EllipsoidCounterexample.exists_lt_sub (E := EuclideanSpace ℝ (Fin 2)) volume (by simp)
-  (M := 1) one_pos (R := 1) one_pos
+/-- The constant of [Nesterov, Theorem 3.2.11] is too small in the plane for the best of the first
+`k` test points, `k = 1`. -/
+example := EllipsoidMethodCounterexample.exists_lt_sub (E := EuclideanSpace ℝ (Fin 2)) volume
+  (by simp) (M := 1) one_pos (R := 1) one_pos
 
 end NonsmoothComplexity
 

@@ -36,27 +36,41 @@ polynomial in `n` and in the logarithms of the data.
 * `ConvexAnalysis.exists_isEllipsoidRun`: runs exist, and every finite beginning can be continued.
 * `ConvexAnalysis.IsEllipsoidRun.isCuttingPlaneRun`: the method is a cutting plane scheme.
 * `ConvexAnalysis.IsEllipsoidRun.exists_sub_le`: **the rate**
-  `M D (1 - 1 / (n + 1)²)^(k/2) (vol E_0 / vol Q)^(1/n)` for `Q ⊆ B(c, D)` and any first ellipsoid;
-  `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall`: for the ball `B(y 0, R)`, with
-  `D = 2 R`, a **corrected form of [Nesterov, Theorem 3.2.11][Nesterov]**.
+  `V (1 - 1 / (n + 1)²)^(k/2) (vol E_0 / vol Q)^(1/n)` for convex `f` with `f w - f c ≤ V` on `Q`
+  and any first ellipsoid; `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall`: for
+  the first ellipsoid `B(y 0, R)` and `f` that is `M`-Lipschitz on `Q`, with `V = 2 M R`, a
+  **corrected form of [Nesterov, Theorem 3.2.11][Nesterov]**.
+* `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le`,
+  `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_mul_le_one`,
+  `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one`: **conditions under
+  which the constant or the Lipschitz condition of the book, or both, suffice**.
 * `ConvexAnalysis.IsEllipsoidRun.exists_mem_of_log_lt`,
   `ConvexAnalysis.IsEllipsoidRun.exists_sub_le_exp`, `ConvexAnalysis.IsEllipsoidRun.exists_le_add`:
-  if `Q` contains a ball of radius `ρ`, a feasible test point after `2 (n + 1)² ln (R / ρ)` steps,
-  the error `(2 M R² / ρ) exp (-k / (2 (n + 1)²))`, and accuracy `ε` after
-  `2 (n + 1)² ln (2 M R² / (ρ ε))` steps.
+  if `Q` contains a ball of radius `ρ`, there is a feasible test point after more than
+  `2 (n + 1)² ln (R / ρ)` steps, the error is then at most `(2 M R² / ρ) exp (-k / (2 (n + 1)²))`,
+  and at most `ε` if also `k ≥ 2 (n + 1)² ln (2 M R² / (ρ ε))` (which is the stronger condition for
+  `ε < 2 M R`).
 
 ## Implementation notes
 
 * **The constant in [Nesterov, Theorem 3.2.11][Nesterov].** The book states the rate with `M R` for
-  `f` that is `M`-Lipschitz on `B(x*, R)`, where `Q ⊆ B(y 0, R)`. The results that its proof cites
-  need a ball around `x*` that contains `Q`; `B(x*, R)` does not in general, while `B(x*, 2 R)`
-  does. The module `ConvexAnalysis.EllipsoidMethodCounterexample` shows that with the Lipschitz
-  condition on `B(x*, R)` only, no bound of this kind holds (in the plane), and that `M R` is too
-  small for the best of the first `k` test points even for linear `f`, in every dimension `n ≥ 2`,
-  for `k = 1`. We prove the bound with `2 M R` and the Lipschitz condition on `B(x*, 2 R)`. The
-  book's `f*_{i(k)}` is a minimum over `i(k) + 1` feasible points, so it includes the next one after
-  the first `k` test points. Whether the constant `M R` is right for this larger set of points and
-  `f` that is Lipschitz on `B(x*, 2 R)` is not decided here.
+  `f` that is `M`-Lipschitz on `B(x*, R)`, where `Q ⊆ B(y 0, R)`. Its proof cites results for a ball
+  around `x*` that contains `Q`; `B(x*, R)` need not contain `Q`, while `B(x*, 2 R)` does. With
+  `D = diam Q` in place of `R` in both places, as in [Nesterov, Theorem 3.2.10][Nesterov], the
+  statement is right.
+  * *When it fails.* `ConvexAnalysis.EllipsoidMethodCounterexample` has a run in the plane for which
+    the Lipschitz condition on `B(x*, R)` gives no bound for `3 ≤ k ≤ 7`, and shows that `M R` is
+    too small for the best of the first `k` test points for `k = 1`, even for linear `f`, in every
+    dimension.
+  * *When it holds.* With `2 M R`, the condition on `B(x*, R)` suffices once twice the volume term
+    `(1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)` is at most `1`. The constant `M R` is
+    right for `f` Lipschitz on `Q` if `2ⁿ ellipsoidRatio nᵏ ≤ (1 - 1 / (n + 1)²)^(n k / 2)`, since
+    the exact volume factor is smaller than the one in the bound. This is proved for `n = 2`,
+    `k ≥ 10`; numerical evaluation gives `k ≥ 29, 63, 115, 807` for `n = 3, 4, 5, 10`. For such `k`
+    the printed statement holds whenever the volume term is at most `1`.
+  * *Open.* The book's `f*_{i(k)}` is a minimum over `i(k) + 1` feasible points, so it includes the
+    next one after the first `k` test points. Whether `M R` is right for this larger set of points,
+    `f` Lipschitz on `Q` and smaller `k` is not decided here.
 * The dimension is at least `2`: the formulas divide by `n² - 1`. The inclusion
   `ConvexAnalysis.ellipsoid_inter_subset` holds for every real number `n > 1` in every real inner
   product space.
@@ -403,6 +417,61 @@ theorem ellipsoidRatio_le {d : ℕ} (hd : 2 ≤ d) :
     _ = (1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((d : ℝ) / 2) := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hq, mul_one_div]
 
+/-- Taking `d`-th roots in a bound on the volume factor: if
+`Cᵈ ellipsoidRatio dᵏ ≤ (1 - 1 / (d + 1)²)^(d k / 2)`, then
+`C (ellipsoidRatio dᵏ x)^(1/d) ≤ (1 - 1 / (d + 1)²)^(k/2) x^(1/d)`. For `C = 1` the hypothesis is
+`ConvexAnalysis.ellipsoidRatio_pow_le`. -/
+theorem mul_rpow_ellipsoidRatio_pow_mul_le {d k : ℕ} (hd : 0 < d) {C x : ℝ} (hC : 0 ≤ C)
+    (hx : 0 ≤ x) (hk : C ^ d * ellipsoidRatio d ^ k ≤
+      ((1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ d) :
+    C * (ellipsoidRatio d ^ k * x) ^ (1 / (d : ℝ)) ≤
+      (1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) * x ^ (1 / (d : ℝ)) := by
+  have hq := Real.rpow_nonneg (one_sub_one_div_sq_nonneg d) ((k : ℝ) / 2)
+  have hρ := pow_nonneg (ellipsoidRatio_nonneg d) k
+  rw [one_div]
+  calc C * (ellipsoidRatio d ^ k * x) ^ (d : ℝ)⁻¹
+      = (C ^ d * ellipsoidRatio d ^ k * x) ^ (d : ℝ)⁻¹ := by
+        rw [mul_assoc (C ^ d), Real.mul_rpow (pow_nonneg hC d) (by positivity),
+          Real.pow_rpow_inv_natCast hC hd.ne']
+    _ ≤ (((1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ d * x) ^ (d : ℝ)⁻¹ :=
+        Real.rpow_le_rpow (by positivity) (by gcongr) (by positivity)
+    _ = _ := by rw [Real.mul_rpow (by positivity) hx, Real.pow_rpow_inv_natCast hq hd.ne']
+
+/-- The powers of the volume factor, `ellipsoidRatio dᵏ ≤ (1 - 1 / (d + 1)²)^(d k / 2)`. -/
+theorem ellipsoidRatio_pow_le {d : ℕ} (hd : 2 ≤ d) (k : ℕ) :
+    ellipsoidRatio d ^ k ≤ ((1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ d := by
+  have hq := one_sub_one_div_sq_nonneg d
+  calc _ ≤ ((1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((d : ℝ) / 2)) ^ k :=
+        pow_le_pow_left₀ (ellipsoidRatio_nonneg _) (ellipsoidRatio_le hd) k
+    _ = _ := by
+        rw [← Real.rpow_mul_natCast hq, ← Real.rpow_mul_natCast hq]
+        congr 1
+        ring
+
+/-- In the plane, `2² ellipsoidRatio 2ᵏ ≤ (1 - 1 / 9)ᵏ` for `k ≥ 10`, the hypothesis of
+`ConvexAnalysis.mul_rpow_ellipsoidRatio_pow_mul_le` with `C = 2`. -/
+theorem two_sq_mul_ellipsoidRatio_two_pow_le {k : ℕ} (hk : 10 ≤ k) :
+    2 ^ 2 * ellipsoidRatio 2 ^ k ≤
+      ((1 - 1 / (((2 : ℕ) : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ 2 := by
+  have h1 : ellipsoidRatio 2 ^ 2 = 16 / 27 := by
+    rw [ellipsoidRatio, Real.sq_sqrt (by norm_num)]
+    norm_num
+  have h2 : ((1 - 1 / (((2 : ℕ) : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ 2 = (8 / 9 : ℝ) ^ k := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), Nat.cast_ofNat,
+      div_mul_cancel₀ _ two_ne_zero, Real.rpow_natCast]
+    norm_num
+  have h3 : (16 : ℝ) ≤ (4 / 3) ^ k :=
+    (by norm_num : (16 : ℝ) ≤ (4 / 3) ^ 10).trans (pow_le_pow_right₀ (by norm_num) hk)
+  rw [h2]
+  refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+  calc (2 ^ 2 * ellipsoidRatio 2 ^ k) ^ 2 = 16 * (16 / 27) ^ k := by
+        rw [mul_pow, ← pow_mul (ellipsoidRatio 2), mul_comm k 2, pow_mul (ellipsoidRatio 2), h1]
+        norm_num
+    _ ≤ (4 / 3) ^ k * (16 / 27) ^ k := by gcongr
+    _ = ((8 / 9 : ℝ) ^ k) ^ 2 := by
+        rw [← mul_pow, ← pow_mul, mul_comm k 2, pow_mul]
+        norm_num
+
 /-- **The volume of the next ellipsoid** (the second part of [Nesterov, Lemma 3.2.7][Nesterov], as
 an equality): in dimension `d ≥ 2`, `vol E(H₊, c₊) = ellipsoidRatio d · vol E(H, c)`; with
 `ConvexAnalysis.ellipsoidRatio_le` this is the bound of the book. -/
@@ -417,6 +486,41 @@ theorem measure_ellipsoid_ellipsoidShape (hd : 2 ≤ Module.finrank ℝ E)
     ← ENNReal.ofReal_mul (ellipsoidRatio_nonneg _), ellipsoidRatio, ← Real.sqrt_mul]
   have := sq_div_sq_sub_one_pos hd'
   exact mul_nonneg (by positivity) (div_nonneg (by linarith) (by linarith))
+
+/-- `1 - 1 / (n + 1)² ≤ exp (-1 / (n + 1)²)`, to the power `k / 2`. -/
+theorem one_sub_one_div_sq_rpow_le_exp (d k : ℕ) :
+    (1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) ≤
+      Real.exp (-(k / (2 * ((d : ℝ) + 1) ^ 2))) := by
+  have h1 := Real.add_one_le_exp (-(1 / ((d : ℝ) + 1) ^ 2))
+  calc _ ≤ Real.exp (-(1 / ((d : ℝ) + 1) ^ 2)) ^ ((k : ℝ) / 2) :=
+        Real.rpow_le_rpow (one_sub_one_div_sq_nonneg d) (by linarith) (by positivity)
+    _ = _ := by
+        rw [← Real.exp_mul]
+        congr 1
+        field_simp
+
+/-- The volume ratio for `B(xb, ρ) ⊆ Q`: `(vol B(y, R) / vol Q)^(1/n) ≤ R / ρ`. -/
+theorem rpow_measureReal_closedBall_div_le {Q : Set E} {R ρ : ℝ}
+    (hd : 0 < Module.finrank ℝ E) (hR : 0 ≤ R) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q)
+    (hμ' : μ Q ≠ ⊤) (z : E) :
+    (μ.real (closedBall z R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ)) ≤ R / ρ := by
+  have hB : 0 < μ.real (closedBall (0 : E) 1) :=
+    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
+  have h1 : ∀ (w : E) {r : ℝ}, 0 ≤ r → μ.real (closedBall w r) =
+      r ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) := fun w r hr ↦ by
+    rw [measureReal_def, Measure.addHaar_closedBall' μ w hr, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (by positivity), measureReal_def]
+  have h2 : ρ ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) ≤ μ.real Q := by
+    rw [← h1 xb hρ.le]
+    exact ENNReal.toReal_mono hμ' (measure_mono hρQ)
+  have h3 : μ.real (closedBall z R) / μ.real Q ≤ (R / ρ) ^ Module.finrank ℝ E := by
+    rw [h1 z hR, div_pow]
+    calc _ ≤ R ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) /
+          (ρ ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1)) := by gcongr
+      _ = _ := by field_simp
+  calc _ ≤ ((R / ρ) ^ Module.finrank ℝ E) ^ (1 / (Module.finrank ℝ E : ℝ)) :=
+        Real.rpow_le_rpow (div_nonneg measureReal_nonneg measureReal_nonneg) h3 (by positivity)
+    _ = R / ρ := by rw [one_div, Real.pow_rpow_inv_natCast (by positivity) hd.ne']
 
 end Volume
 
@@ -444,17 +548,6 @@ section Existence
 
 variable [FiniteDimensional ℝ E] {f : E → ℝ} {Q : Set E}
 
-/-- A point outside a nonempty closed convex set is separated from it by a nonzero vector. -/
-theorem exists_ne_zero_forall_inner_nonneg (hQ : Convex ℝ Q) (hQc : IsClosed Q) (hQn : Q.Nonempty)
-    {y : E} (hy : y ∉ Q) : ∃ g ≠ (0 : E), ∀ x ∈ Q, 0 ≤ ⟪g, y - x⟫_ℝ := by
-  obtain ⟨v, hv, hmin⟩ := exists_norm_eq_iInf_of_complete_convex hQn hQc.isComplete hQ y
-  rw [norm_eq_iInf_iff_real_inner_le_zero hQ hv] at hmin
-  refine ⟨y - v, fun h ↦ hy (by rwa [sub_eq_zero.1 h]), fun x hx ↦ ?_⟩
-  have h1 : ⟪y - v, y - x⟫_ℝ = ‖y - v‖ ^ 2 - ⟪y - v, x - v⟫_ℝ := by
-    rw [← real_inner_self_eq_norm_sq, ← inner_sub_right, sub_sub_sub_cancel_right]
-  rw [h1]
-  linarith [hmin x hx, sq_nonneg ‖y - v‖]
-
 /-- **Runs of the ellipsoid method exist** for convex `f` and nonempty closed convex `Q`, and every
 finite beginning of a run (`K` steps with data `y'`, `g'`, `H'`) can be continued; for `K = 0` this
 is a run from the arbitrary starting data `y' 0`, `H' 0`. -/
@@ -474,7 +567,7 @@ theorem exists_isEllipsoidRun (hf : ConvexOn ℝ univ f) (hQ : Convex ℝ Q) (hQ
     · obtain ⟨g, hg⟩ := nonempty_subdifferential_of_continuous hf
         (continuousOn_univ.1 (hf.continuousOn isOpen_univ)) y
       exact ⟨g, fun _ ↦ hg, fun h ↦ absurd hy h⟩
-    · obtain ⟨g, hg⟩ := exists_ne_zero_forall_inner_nonneg hQ hQc hQn hy
+    · obtain ⟨g, hg⟩ := exists_ne_zero_forall_inner_sub_nonneg hQn hQc.isComplete hQ hy
       exact ⟨g, fun h ↦ absurd h hy, fun _ ↦ hg⟩
   choose G hG1 hG2 using hor
   set o : ℕ → E → E := fun k y ↦ if k < K then g' k else G y with ho
@@ -578,62 +671,96 @@ theorem rpow_measureReal_div_le (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Modul
     (μ.real (ellipsoid (H k) (y k)) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ)) ≤
       (1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
         (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ)) := by
-  set d := Module.finrank ℝ E
-  have hd' : (0 : ℝ) < d := by exact_mod_cast (by omega : 0 < d)
-  set q := 1 - 1 / ((d : ℝ) + 1) ^ 2
-  have hq : 0 ≤ q := one_sub_one_div_sq_nonneg d
-  have hr : 0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q :=
-    div_nonneg measureReal_nonneg measureReal_nonneg
-  have h1 : (q ^ ((d : ℝ) / 2)) ^ k = (q ^ ((k : ℝ) / 2)) ^ (d : ℝ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hq, ← Real.rpow_mul hq]
-    congr 1
-    ring
   rw [h.measureReal_ellipsoid μ hd hH hpd hg, mul_div_assoc]
-  calc _ ≤ ((q ^ ((k : ℝ) / 2)) ^ (d : ℝ) *
-        (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q)) ^ (1 / (d : ℝ)) := by
-        rw [← h1]
-        exact Real.rpow_le_rpow (mul_nonneg (pow_nonneg (ellipsoidRatio_nonneg _) _) hr)
-          (mul_le_mul_of_nonneg_right
-            (pow_le_pow_left₀ (ellipsoidRatio_nonneg _) (ellipsoidRatio_le hd) k) hr)
-          (by positivity)
-    _ = _ := by
-        rw [Real.mul_rpow (by positivity) hr, ← Real.rpow_mul (by positivity),
-          mul_one_div_cancel hd'.ne', Real.rpow_one]
+  simpa using mul_rpow_ellipsoidRatio_pow_mul_le (d := Module.finrank ℝ E) (k := k)
+    (by omega) zero_le_one
+    (div_nonneg measureReal_nonneg measureReal_nonneg)
+    (by simpa using ellipsoidRatio_pow_le hd k)
 
-/-- **The rate of the ellipsoid method** ([Nesterov, Theorem 3.2.11][Nesterov] with the constant
-`D` of [Nesterov, Corollary 3.2.4][Nesterov] in place of `R`): let `Q` be convex with positive
-volume, contained in the first ellipsoid `E_0 = E(H 0, y 0)`, `c ∈ Q ⊆ B(c, D)`, and
-`f x - f c ≤ M ‖x - c‖` on `B(c, D)`. If one of the first `k` test points is feasible, then the best
-of the feasible ones satisfies
-`f (y j) - f c ≤ M D (1 - 1 / (n + 1)²)^(k/2) (vol E_0 / vol Q)^(1/n)`. -/
-theorem exists_sub_le (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finrank ℝ E)
-    (hH : (H 0 : E →ₗ[ℝ] E).IsSymmetric) (hpd : ∀ z ≠ 0, 0 < ⟪H 0 z, z⟫_ℝ)
-    (hQE : Q ⊆ ellipsoid (H 0) (y 0)) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hD : 0 < D)
-    (hQD : Q ⊆ closedBall c D) (hμ : μ Q ≠ 0) (hM0 : 0 ≤ M)
-    (hM : ∀ x ∈ closedBall c D, f x - f c ≤ M * ‖x - c‖) {k : ℕ} (hk : ∃ j < k, y j ∈ Q) :
-    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
-      M * D * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
-        (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
-  have hq := one_sub_one_div_sq_nonneg (Module.finrank ℝ E)
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A test point with a vanishing subgradient is feasible and minimizes `f`. -/
+theorem mem_and_le_of_eq_zero (h : IsEllipsoidRun f Q y g H) {j : ℕ} (hj : g j = 0) (c : E) :
+    y j ∈ Q ∧ f (y j) ≤ f c := by
+  have hjQ : y j ∈ Q := by
+    by_contra hjQ
+    exact h.ne_zero j hjQ hj
+  have h1 := hasSubgradientAt_coe_iff.1 (h.subgradient j hjQ) c
+  rw [hj, inner_zero_right, add_zero] at h1
+  exact ⟨hjQ, h1⟩
+
+/-- **The rate of the ellipsoid method** with the exact volume factor: let `Q` be convex with
+positive volume, contained in the first ellipsoid `E_0 = E(H 0, y 0)`, `f` convex on `Q`, `c ∈ Q`
+and `f w - f c ≤ V` on `Q`. If one of the first `k` test points is feasible, then the best of the
+feasible ones satisfies `f (y j) - f c ≤ V (ellipsoidRatio nᵏ vol E_0 / vol Q)^(1/n)`. -/
+theorem exists_sub_le_mul_ellipsoidRatio {V : ℝ} (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hH : (H 0 : E →ₗ[ℝ] E).IsSymmetric)
+    (hpd : ∀ z ≠ 0, 0 < ⟪H 0 z, z⟫_ℝ) (hQE : Q ⊆ ellipsoid (H 0) (y 0)) (hQ : Convex ℝ Q)
+    (hc : c ∈ Q) (hμ : μ Q ≠ 0) (hf : ConvexOn ℝ Q f) (hV : ∀ w ∈ Q, f w - f c ≤ V) {k : ℕ}
+    (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤ V * (ellipsoidRatio (Module.finrank ℝ E) ^ k *
+      (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q)) ^ (1 / (Module.finrank ℝ E : ℝ)) := by
   have hr : 0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q :=
     div_nonneg measureReal_nonneg measureReal_nonneg
+  have hρ := pow_nonneg (ellipsoidRatio_nonneg (Module.finrank ℝ E)) k
+  have hV0 : 0 ≤ V := by simpa using hV c hc
   by_cases hg : ∃ j < k, g j = 0
-  · -- a vanishing subgradient: the test point is a minimizer
-    obtain ⟨j, hj, hgj⟩ := hg
-    have hjQ : y j ∈ Q := by
-      by_contra hjQ
-      exact h.ne_zero j hjQ hgj
-    have h1 := hasSubgradientAt_coe_iff.1 (h.subgradient j hjQ) c
-    rw [hgj, inner_zero_right, add_zero] at h1
+  · obtain ⟨j, hj, hgj⟩ := hg
+    obtain ⟨hjQ, h1⟩ := h.mem_and_le_of_eq_zero hgj c
+    exact ⟨j, hj, hjQ, (sub_nonpos.2 h1).trans (by positivity)⟩
+  push Not at hg
+  have hfin : ∀ k, μ (ellipsoid (H k) (y k)) ≠ ⊤ := fun k ↦ by
+    obtain ⟨h1, h2⟩ := h.isSymmetric_and_pos hd hH hpd k
+    rw [measure_ellipsoid μ h1 h2]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_closedBall_lt_top.ne
+  rw [← mul_div_assoc, ← h.measureReal_ellipsoid μ hd hH hpd hg]
+  exact (h.isCuttingPlaneRun hd hH hpd hQE).exists_sub_le μ hQ hc hμ
+    ((measure_mono hQE).trans_lt (hfin 0).lt_top).ne hf hV hk (hfin k)
+
+/-- The rate under a local Lipschitz condition, with the exact volume factor: under the hypotheses
+of `exists_sub_le_mul_ellipsoidRatio` on `Q`, `c` and the test points, let `Q ⊆ B(c, D)` and
+`r = (ellipsoidRatio nᵏ vol E_0 / vol Q)^(1/n)`. If `f x - f c ≤ M ‖x - c‖` on `B(c, D r)`, then the
+best of the feasible points satisfies `f (y j) - f c ≤ M D r`. -/
+theorem exists_sub_le_of_forall_mem_closedBall (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hH : (H 0 : E →ₗ[ℝ] E).IsSymmetric)
+    (hpd : ∀ z ≠ 0, 0 < ⟪H 0 z, z⟫_ℝ) (hQE : Q ⊆ ellipsoid (H 0) (y 0)) (hQ : Convex ℝ Q)
+    (hc : c ∈ Q) (hD : 0 < D) (hQD : Q ⊆ closedBall c D) (hμ : μ Q ≠ 0) (hM0 : 0 ≤ M) {k : ℕ}
+    (hM : ∀ x ∈ closedBall c (D * (ellipsoidRatio (Module.finrank ℝ E) ^ k *
+      (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q)) ^ (1 / (Module.finrank ℝ E : ℝ))),
+      f x - f c ≤ M * ‖x - c‖) (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤ M * (D * (ellipsoidRatio (Module.finrank ℝ E) ^ k *
+      (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q)) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  have hr : 0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q :=
+    div_nonneg measureReal_nonneg measureReal_nonneg
+  have hρ := pow_nonneg (ellipsoidRatio_nonneg (Module.finrank ℝ E)) k
+  by_cases hg : ∃ j < k, g j = 0
+  · obtain ⟨j, hj, hgj⟩ := hg
+    obtain ⟨hjQ, h1⟩ := h.mem_and_le_of_eq_zero hgj c
     exact ⟨j, hj, hjQ, (sub_nonpos.2 h1).trans (by positivity)⟩
   push Not at hg
   obtain ⟨h1, h2⟩ := h.isSymmetric_and_pos hd hH hpd k
-  obtain ⟨j, hj, hjQ, hle⟩ := (h.isCuttingPlaneRun hd hH hpd hQE).exists_sub_le μ hQ hc hD hQD hμ
-    hM0 hM hk (by
+  rw [← mul_div_assoc, ← h.measureReal_ellipsoid μ hd hH hpd hg] at hM ⊢
+  exact (h.isCuttingPlaneRun hd hH hpd hQE).exists_sub_le_of_forall_mem_closedBall μ hQ hc hD hQD
+    hμ hM0 hM hk (by
       rw [measure_ellipsoid μ h1 h2]
       exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_closedBall_lt_top.ne)
-  exact ⟨j, hj, hjQ, hle.trans (mul_le_mul_of_nonneg_left
-    (h.rpow_measureReal_div_le μ hd hH hpd hg) (by positivity))⟩
+
+/-- **The rate of the ellipsoid method**: under the hypotheses of
+`exists_sub_le_mul_ellipsoidRatio`, the best of the feasible points among the first `k` test points,
+if there is one, satisfies
+`f (y j) - f c ≤ V (1 - 1 / (n + 1)²)^(k/2) (vol E_0 / vol Q)^(1/n)`, where `f w - f c ≤ V` on
+`Q`. -/
+theorem exists_sub_le {V : ℝ} (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finrank ℝ E)
+    (hH : (H 0 : E →ₗ[ℝ] E).IsSymmetric) (hpd : ∀ z ≠ 0, 0 < ⟪H 0 z, z⟫_ℝ)
+    (hQE : Q ⊆ ellipsoid (H 0) (y 0)) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0)
+    (hf : ConvexOn ℝ Q f) (hV : ∀ w ∈ Q, f w - f c ≤ V) {k : ℕ} (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
+      V * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+        (μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_mul_ellipsoidRatio μ hd hH hpd hQE hQ hc hμ hf hV hk
+  refine ⟨j, hj, hjQ, hle.trans (mul_le_mul_of_nonneg_left ?_ (by simpa using hV c hc))⟩
+  simpa using mul_rpow_ellipsoidRatio_pow_mul_le (d := Module.finrank ℝ E) (k := k)
+    (by omega) zero_le_one
+    (div_nonneg measureReal_nonneg measureReal_nonneg) (by simpa using ellipsoidRatio_pow_le hd k)
 
 /-- If the bound on the volume ratio is below `1`, one of the first `k` test points is feasible. -/
 theorem exists_mem_of_rpow_lt_one (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finrank ℝ E)
@@ -669,64 +796,122 @@ theorem isSymmetric_and_pos_sq_smul_one (hR : 0 < R) :
   simp only [smul_apply, one_apply_eq_self, real_inner_smul_left, real_inner_self_eq_norm_sq]
   positivity
 
-/-- **[Nesterov, Theorem 3.2.11][Nesterov], corrected**: let `H 0 = R² I`, let `Q ⊆ B(y 0, R)` be
-convex with positive volume, `c ∈ Q` (for example a minimizer of `f` on `Q`), and
-`f x - f c ≤ M ‖x - c‖` on `B(c, 2 R)`. If one of the first `k` test points is feasible, then the
-best of the feasible ones satisfies
-`f (y j) - f c ≤ 2 M R (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)`. The book has `M R`
-in place of `2 M R` and assumes the Lipschitz condition only on `B(c, R)`; this is not enough for
-any bound (`ConvexAnalysis.EllipsoidCounterexample.exists_forall_le`), see the module docstring. -/
-theorem exists_sub_le_of_subset_closedBall (h : IsEllipsoidRun f Q y g H)
-    (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)
-    (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0) (hM0 : 0 ≤ M)
-    (hM : ∀ x ∈ closedBall c (2 * R), f x - f c ≤ M * ‖x - c‖) {k : ℕ} (hk : ∃ j < k, y j ∈ Q) :
-    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
-      M * (2 * R) * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
-        (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The starting data `H 0 = R² I`, `Q ⊆ B(y 0, R)` of [Nesterov, (3.2.53)][Nesterov] in terms of
+the first ellipsoid, and `Q ⊆ B(c, 2 R)` for `c ∈ Q`. -/
+theorem of_subset_closedBall (hR : 0 < R) (hH : H 0 = R ^ 2 • 1) (hQR : Q ⊆ closedBall (y 0) R)
+    (hc : c ∈ Q) : (H 0 : E →ₗ[ℝ] E).IsSymmetric ∧ (∀ z ≠ 0, 0 < ⟪H 0 z, z⟫_ℝ) ∧
+      ellipsoid (H 0) (y 0) = closedBall (y 0) R ∧ Q ⊆ closedBall c (2 * R) := by
   obtain ⟨h1, h2⟩ := isSymmetric_and_pos_sq_smul_one (E := E) hR
-  have he : ellipsoid (H 0) (y 0) = closedBall (y 0) R := by rw [hH, ellipsoid_sq_smul_one hR]
-  rw [← he] at hQR ⊢
-  refine h.exists_sub_le μ hd (hH ▸ h1) (hH ▸ h2) hQR hQ hc (by positivity) (fun x hx ↦ ?_) hμ hM0
-    hM hk
-  rw [he] at hQR
+  refine ⟨hH ▸ h1, hH ▸ h2, by rw [hH, ellipsoid_sq_smul_one hR], fun x hx ↦ ?_⟩
   calc dist x c ≤ dist x (y 0) + dist c (y 0) := dist_triangle_right _ _ _
     _ ≤ 2 * R := by linarith [mem_closedBall.1 (hQR hx), mem_closedBall.1 (hQR hc)]
 
-/-- `1 - 1 / (n + 1)² ≤ exp (-1 / (n + 1)²)`, to the power `k / 2`. -/
-theorem _root_.ConvexAnalysis.one_sub_one_div_sq_rpow_le_exp (d k : ℕ) :
-    (1 - 1 / ((d : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) ≤
-      Real.exp (-(k / (2 * ((d : ℝ) + 1) ^ 2))) := by
-  have h1 := Real.add_one_le_exp (-(1 / ((d : ℝ) + 1) ^ 2))
-  calc _ ≤ Real.exp (-(1 / ((d : ℝ) + 1) ^ 2)) ^ ((k : ℝ) / 2) :=
-        Real.rpow_le_rpow (one_sub_one_div_sq_nonneg d) (by linarith) (by positivity)
-    _ = _ := by
-        rw [← Real.exp_mul]
-        congr 1
-        field_simp
+/-- **[Nesterov, Theorem 3.2.11][Nesterov], corrected**: let `H 0 = R² I`, let `Q ⊆ B(y 0, R)` be
+convex with positive volume, `f` convex on `Q`, `c ∈ Q` (for example a minimizer of `f` on `Q`), and
+`f x - f c ≤ M ‖x - c‖` on `Q`, for example `f` `M`-Lipschitz on `Q`. If one of the first `k` test
+points is feasible, then the best of the feasible ones satisfies `f (y j) - f c ≤ 2 M R (1 - 1 / (n
++ 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)`. The book has `M R` in place of `2 M R` and assumes the
+Lipschitz condition on `B(c, R)`, which need not contain `Q`; see the module docstring. -/
+theorem exists_sub_le_of_subset_closedBall (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)
+    (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0)
+    (hf : ConvexOn ℝ Q f) (hM0 : 0 ≤ M) (hM : ∀ x ∈ Q, f x - f c ≤ M * ‖x - c‖) {k : ℕ}
+    (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
+      M * (2 * R) * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+        (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  obtain ⟨h1, h2, he, hD⟩ := of_subset_closedBall hR hH hQR hc
+  rw [← he] at hQR ⊢
+  exact h.exists_sub_le μ hd h1 h2 hQR hQ hc hμ hf (fun w hw ↦ (hM w hw).trans
+    (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 (hD hw)) hM0)) hk
 
-omit [FiniteDimensional ℝ E] in
-/-- The volume ratio for `B(xb, ρ) ⊆ Q`: `(vol B(y, R) / vol Q)^(1/n) ≤ R / ρ`. -/
-theorem _root_.ConvexAnalysis.rpow_measureReal_closedBall_div_le [FiniteDimensional ℝ E]
-    (hd : 0 < Module.finrank ℝ E) (hR : 0 ≤ R) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q)
-    (hμ' : μ Q ≠ ⊤) (z : E) :
-    (μ.real (closedBall z R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ)) ≤ R / ρ := by
-  have hB : 0 < μ.real (closedBall (0 : E) 1) :=
-    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
-  have h1 : ∀ (w : E) {r : ℝ}, 0 ≤ r → μ.real (closedBall w r) =
-      r ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) := fun w r hr ↦ by
-    rw [measureReal_def, Measure.addHaar_closedBall' μ w hr, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), measureReal_def]
-  have h2 : ρ ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) ≤ μ.real Q := by
-    rw [← h1 xb hρ.le]
-    exact ENNReal.toReal_mono hμ' (measure_mono hρQ)
-  have h3 : μ.real (closedBall z R) / μ.real Q ≤ (R / ρ) ^ Module.finrank ℝ E := by
-    rw [h1 z hR, div_pow]
-    calc _ ≤ R ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1) /
-          (ρ ^ Module.finrank ℝ E * μ.real (closedBall (0 : E) 1)) := by gcongr
-      _ = _ := by field_simp
-  calc _ ≤ ((R / ρ) ^ Module.finrank ℝ E) ^ (1 / (Module.finrank ℝ E : ℝ)) :=
-        Real.rpow_le_rpow (div_nonneg measureReal_nonneg measureReal_nonneg) h3 (by positivity)
-    _ = R / ρ := by rw [one_div, Real.pow_rpow_inv_natCast (by positivity) hd.ne']
+/-- **The constant `M R` of [Nesterov, Theorem 3.2.11][Nesterov] is right for large `k`**: under the
+hypotheses of `exists_sub_le_of_subset_closedBall`, if
+`2ⁿ ellipsoidRatio nᵏ ≤ (1 - 1 / (n + 1)²)^(n k / 2)`, then the best of the feasible points among
+the first `k` test points, if there is one, satisfies the bound with `M R` in place of `2 M R`. In
+the plane the condition holds for `k ≥ 10` (`ConvexAnalysis.two_sq_mul_ellipsoidRatio_two_pow_le`).
+-/
+theorem exists_sub_le_of_two_pow_mul_le (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)
+    (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0)
+    (hf : ConvexOn ℝ Q f) (hM0 : 0 ≤ M) (hM : ∀ x ∈ Q, f x - f c ≤ M * ‖x - c‖) {k : ℕ}
+    (hk2 : 2 ^ Module.finrank ℝ E * ellipsoidRatio (Module.finrank ℝ E) ^ k ≤
+      ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ Module.finrank ℝ E)
+    (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
+      M * R * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+        (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  obtain ⟨h1, h2, he, hD⟩ := of_subset_closedBall hR hH hQR hc
+  rw [← he] at hQR ⊢
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_mul_ellipsoidRatio μ hd h1 h2 hQR hQ hc hμ hf
+    (V := M * (2 * R)) (fun w hw ↦ (hM w hw).trans
+      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 (hD hw)) hM0)) hk
+  have h3 := mul_rpow_ellipsoidRatio_pow_mul_le (d := Module.finrank ℝ E) (k := k)
+    (by omega) zero_le_two
+    (div_nonneg measureReal_nonneg measureReal_nonneg :
+      0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) hk2
+  refine ⟨j, hj, hjQ, hle.trans ?_⟩
+  linarith [mul_le_mul_of_nonneg_left h3 (mul_nonneg hM0 hR.le)]
+
+/-- **The Lipschitz condition of [Nesterov, Theorem 3.2.11][Nesterov] suffices once the bound is
+small**: let `H 0 = R² I`, let `Q ⊆ B(y 0, R)` be convex with positive volume, `c ∈ Q` and
+`f x - f c ≤ M ‖x - c‖` on `B(c, R)`, as in the book. If
+`2 (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n) ≤ 1` and one of the first `k` test points
+is feasible, then the best of the feasible ones satisfies the bound with the constant `2 M R`. -/
+theorem exists_sub_le_of_two_mul_le_one (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)
+    (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0) (hM0 : 0 ≤ M)
+    (hM : ∀ x ∈ closedBall c R, f x - f c ≤ M * ‖x - c‖) {k : ℕ}
+    (hk2 : 2 * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+      (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) ≤ 1)
+    (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
+      M * (2 * R) * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+        (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  obtain ⟨h1, h2, he, hD⟩ := of_subset_closedBall hR hH hQR hc
+  rw [← he] at hQR hk2 ⊢
+  have h3 := mul_rpow_ellipsoidRatio_pow_mul_le (d := Module.finrank ℝ E) (k := k) (C := 1)
+    (by omega) zero_le_one
+    (div_nonneg measureReal_nonneg measureReal_nonneg :
+      0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) (by simpa using ellipsoidRatio_pow_le hd k)
+  rw [one_mul] at h3
+  have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : 0 ≤ 2 * R)
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_of_forall_mem_closedBall μ hd h1 h2 hQR hQ hc
+    (by positivity) hD hμ hM0 (fun x hx ↦ hM x (closedBall_subset_closedBall (h4.trans
+      (by nlinarith)) hx)) hk
+  exact ⟨j, hj, hjQ, hle.trans (by
+    rw [mul_assoc M (2 * R)]; exact mul_le_mul_of_nonneg_left h4 hM0)⟩
+
+/-- **[Nesterov, Theorem 3.2.11][Nesterov] as printed, for large `k`**: with the Lipschitz condition
+on `B(c, R)` and the constant `M R`, the bound holds if `k` satisfies the condition of
+`exists_sub_le_of_two_pow_mul_le` and the right-hand side is at most `M R`, that is,
+`(1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n) ≤ 1`. -/
+theorem exists_sub_le_of_two_pow_mul_le_of_le_one (h : IsEllipsoidRun f Q y g H)
+    (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)
+    (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q) (hc : c ∈ Q) (hμ : μ Q ≠ 0) (hM0 : 0 ≤ M)
+    (hM : ∀ x ∈ closedBall c R, f x - f c ≤ M * ‖x - c‖) {k : ℕ}
+    (hk2 : 2 ^ Module.finrank ℝ E * ellipsoidRatio (Module.finrank ℝ E) ^ k ≤
+      ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2)) ^ Module.finrank ℝ E)
+    (hk1 : (1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+      (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ)) ≤ 1)
+    (hk : ∃ j < k, y j ∈ Q) :
+    ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
+      M * R * ((1 - 1 / ((Module.finrank ℝ E : ℝ) + 1) ^ 2) ^ ((k : ℝ) / 2) *
+        (μ.real (closedBall (y 0) R) / μ.real Q) ^ (1 / (Module.finrank ℝ E : ℝ))) := by
+  obtain ⟨h1, h2, he, hD⟩ := of_subset_closedBall hR hH hQR hc
+  rw [← he] at hQR hk1 ⊢
+  have h3 := mul_rpow_ellipsoidRatio_pow_mul_le (d := Module.finrank ℝ E) (k := k)
+    (by omega) zero_le_two
+    (div_nonneg measureReal_nonneg measureReal_nonneg :
+      0 ≤ μ.real (ellipsoid (H 0) (y 0)) / μ.real Q) hk2
+  have h4 := mul_le_mul_of_nonneg_left h3 hR.le
+  rw [← mul_assoc, mul_comm R 2] at h4
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_of_forall_mem_closedBall μ hd h1 h2 hQR hQ hc
+    (by positivity) hD hμ hM0 (fun x hx ↦ hM x (closedBall_subset_closedBall (h4.trans
+      (mul_le_of_le_one_right hR.le hk1)) hx)) hk
+  exact ⟨j, hj, hjQ, hle.trans (by
+    rw [mul_assoc M R]; exact mul_le_mul_of_nonneg_left h4 hM0)⟩
 
 /-- **The number of steps to a feasible test point** [Nesterov, Section 3.2.8][Nesterov]: if
 `B(xb, ρ) ⊆ Q ⊆ B(y 0, R)`, `H 0 = R² I` and `k > 2 (n + 1)² ln (R / ρ)`, then one of the first `k`
@@ -756,13 +941,13 @@ theorem exists_mem_of_log_lt (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.f
         linarith
 
 /-- **The final estimate for the ellipsoid method** [Nesterov, Section 3.2.8][Nesterov], with the
-corrected constant: if `B(xb, ρ) ⊆ Q ⊆ B(y 0, R)`, `Q` is convex, `H 0 = R² I`, `c ∈ Q`,
-`f x - f c ≤ M ‖x - c‖` on `B(c, 2 R)` and `k > 2 (n + 1)² ln (R / ρ)`, then some feasible test
+corrected constant: if `B(xb, ρ) ⊆ Q ⊆ B(y 0, R)`, `Q` is convex, `f` convex on `Q`, `H 0 = R² I`,
+`c ∈ Q`, `f x - f c ≤ M ‖x - c‖` on `Q` and `k > 2 (n + 1)² ln (R / ρ)`, then some feasible test
 point among the first `k` has `f (y j) - f c ≤ (2 M R² / ρ) exp (-k / (2 (n + 1)²))`. -/
 theorem exists_sub_le_exp (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finrank ℝ E)
     (hR : 0 < R) (hH : H 0 = R ^ 2 • 1) (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q)
-    (hc : c ∈ Q) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q) (hM0 : 0 ≤ M)
-    (hM : ∀ x ∈ closedBall c (2 * R), f x - f c ≤ M * ‖x - c‖) {k : ℕ}
+    (hf : ConvexOn ℝ Q f) (hc : c ∈ Q) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q)
+    (hM0 : 0 ≤ M) (hM : ∀ x ∈ Q, f x - f c ≤ M * ‖x - c‖) {k : ℕ}
     (hk : 2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2 * Real.log (R / ρ) < k) :
     ∃ j < k, y j ∈ Q ∧ f (y j) - f c ≤
       2 * M * R ^ 2 / ρ * Real.exp (-(k / (2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2))) := by
@@ -770,7 +955,7 @@ theorem exists_sub_le_exp (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finr
   let μ : Measure E := Measure.addHaar
   have hμ' : μ Q ≠ ⊤ := ((measure_mono hQR).trans_lt measure_closedBall_lt_top).ne
   obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_of_subset_closedBall μ hd hR hH hQR hQ hc
-    ((measure_closedBall_pos μ xb hρ).trans_le (measure_mono hρQ)).ne' hM0 hM
+    ((measure_closedBall_pos μ xb hρ).trans_le (measure_mono hρQ)).ne' hf hM0 hM
     (h.exists_mem_of_log_lt hd hR hH hQR hρ hρQ hk)
   refine ⟨j, hj, hjQ, hle.trans ?_⟩
   calc _ ≤ M * (2 * R) * (Real.exp (-(k / (2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2))) * (R / ρ)) :=
@@ -786,12 +971,12 @@ hypotheses of `exists_sub_le_exp`, `k > 2 (n + 1)² ln (R / ρ)` steps with
 condition implies the first if `ε < 2 M R`. -/
 theorem exists_le_add (h : IsEllipsoidRun f Q y g H) (hd : 2 ≤ Module.finrank ℝ E)
     (hR : 0 < R) (hH : H 0 = R ^ 2 • 1) (hQR : Q ⊆ closedBall (y 0) R) (hQ : Convex ℝ Q)
-    (hc : c ∈ Q) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q) (hM0 : 0 < M)
-    (hM : ∀ x ∈ closedBall c (2 * R), f x - f c ≤ M * ‖x - c‖) {ε : ℝ} (hε : 0 < ε) {k : ℕ}
+    (hf : ConvexOn ℝ Q f) (hc : c ∈ Q) (hρ : 0 < ρ) {xb : E} (hρQ : closedBall xb ρ ⊆ Q)
+    (hM0 : 0 < M) (hM : ∀ x ∈ Q, f x - f c ≤ M * ‖x - c‖) {ε : ℝ} (hε : 0 < ε) {k : ℕ}
     (hk : 2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2 * Real.log (R / ρ) < k)
     (hkε : 2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2 * Real.log (2 * M * R ^ 2 / (ρ * ε)) ≤ k) :
     ∃ j < k, y j ∈ Q ∧ f (y j) ≤ f c + ε := by
-  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_exp hd hR hH hQR hQ hc hρ hρQ hM0.le hM hk
+  obtain ⟨j, hj, hjQ, hle⟩ := h.exists_sub_le_exp hd hR hH hQR hQ hf hc hρ hρQ hM0.le hM hk
   refine ⟨j, hj, hjQ, ?_⟩
   have h1 : Real.log (2 * M * R ^ 2 / (ρ * ε)) ≤
       k / (2 * ((Module.finrank ℝ E : ℝ) + 1) ^ 2) := by

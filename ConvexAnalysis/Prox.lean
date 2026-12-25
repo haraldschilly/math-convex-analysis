@@ -450,6 +450,19 @@ theorem exists_isProxAt_convexIndicator {C : Set H} (hne : C.Nonempty) (hcomp : 
   rw [norm_sub_rev, heq, norm_sub_rev]
   exact ciInf_le ⟨0, forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨y, hy⟩ : C)
 
+/-- A point outside a nonempty complete convex set is separated from it by a nonzero vector, namely
+`x - p` for the projection `p` of `x`. -/
+theorem exists_ne_zero_forall_inner_sub_nonneg {C : Set H} (hne : C.Nonempty) (hcomp : IsComplete C)
+    (hC : Convex ℝ C) (hx : x ∉ C) : ∃ g ≠ (0 : H), ∀ y ∈ C, 0 ≤ ⟪g, x - y⟫_ℝ := by
+  obtain ⟨p, hp⟩ := exists_isProxAt_convexIndicator hne hcomp hC x
+  obtain ⟨hpC, h⟩ := mem_normalCone.1 ((isProxAt_convexIndicator_iff_mem_normalCone hC hne).1 hp)
+  refine ⟨x - p, fun h0 ↦ hx (by rwa [sub_eq_zero.1 h0]), fun y hy ↦ ?_⟩
+  have h1 : ⟪x - p, x - y⟫_ℝ = ‖x - p‖ ^ 2 - ⟪y - p, x - p⟫_ℝ := by
+    rw [real_inner_comm (x - p) (y - p), ← real_inner_self_eq_norm_sq, ← inner_sub_right,
+      sub_sub_sub_cancel_right]
+  rw [h1]
+  linarith [h y hy, sq_nonneg ‖x - p‖]
+
 /-- A point `p ∈ C` with `⟪y - p, x - p⟫ ≤ 0` for all `y ∈ C` is the projection of `x` onto `C`,
 for every set `C` and without completeness (the easy half of [BC, Theorem 3.16][BC]). -/
 theorem prox_convexIndicator_eq_of_inner_le {C : Set H} (hp : p ∈ C)
