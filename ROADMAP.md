@@ -4314,9 +4314,19 @@ Newton-type methods, large-scale and complexity:
   Lemma 5.1.7), Sections 5.2.2 (path-following for general self-concordant functions) and 5.2.3. Mathlib: nothing, no
   open PR (searched 2026-12-25 for self-concordant, interior point); ReasBook has Section 5.1 in a different setting,
   nothing adapted.
-- [ ] M. self-concordant barriers and path-following ([Nesterov, Sections 5.2, 5.3]): the barrier parameter, the
+- [x] M. self-concordant barriers and path-following ([Nesterov, Sections 5.2, 5.3]): the barrier parameter, the
   central path, the complexity `O(√ν log (ν / ε))` of the short-step method, the logarithmic barrier of a polyhedron
-  with `ν = m`.
+  with `ν = m`. Done in `SelfConcordantBarrier.lean`, in real Hilbert spaces, without inverse Hessians:
+  `IsSelfConcordantBarrier` (Definition 5.3.2 in the form (5.3.6); (5.3.4) by `isSelfConcordantBarrier_iff`), `add`,
+  `sum`, `const_mul`, `comp_affine`, `isSelfConcordantBarrier_neg_log_sub` (Theorems 5.3.1–5.3.4), Example 5.3.1 (3),
+  (4), `isSelfConcordantBarrier_polyhedron`; Lemma 5.3.1, Theorem 5.3.7 with its converse, Corollaries 5.3.2–5.3.4,
+  Theorems 5.3.8–5.3.10, Lemma 5.3.2; `IsPathFollowingRun` with the three variants of the Newton step
+  (`IsCenteringStep`), `centered`, `le_t_succ`, `complexity` (Theorem 5.3.11 with an explicit bound) and
+  `exists_pathFollowing` (parameters (5.3.28), bounded domain in finite dimension). In `SelfConcordantNewton.lean`:
+  `existsUnique_isMinOn_of_isBounded`. Left out: Example 5.3.1 (1), (2), epigraph barriers (Theorem 5.3.5, Corollary
+  5.3.1), Theorem 5.3.6 (implicit barriers), Section 5.3.5 (finding the analytic center; it would remove the assumption
+  on the starting point and can reuse `IsSelfConcordantOn.centeringStep` with decreasing `t`), Section 5.2.2. Mathlib:
+  nothing, no open PR (searched 2026-12-25); ReasBook has parts, Theorem 5.3.11 not complete; nothing adapted.
 - [ ] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
   `CubicNewton.lean`.
 

@@ -120,7 +120,8 @@ Theorems 1.3.3 and 1.3.4 (its Theorems 1.10.22, 1.10.23) and Sun–Yuan's interi
 functions (its Section 10.3) in its own framework; optlib has no barrier methods. Nothing is
 adapted.
 
-Left out: self-concordant barriers ([Nesterov, Chapter 5][Nesterov], planned for M18), the
+Self-concordant barriers ([Nesterov, Section 5.3][Nesterov]) and their path-following scheme are in
+`SelfConcordantBarrier.lean`. Left out: the
 barrier-update heuristics and the Newton steps on the barrier function of [NW, Section 19.6][NW]
 (the Hessian (19.51) of `P`, its asymptotic form (19.52) and the ill-conditioning), and the power
 and exponential barriers of [Nesterov, Example 1.3.4][Nesterov] (the theorems take any barrier

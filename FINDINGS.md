@@ -568,6 +568,13 @@ to the first reading and the statement under the contextual one.
   domain without lines gives this); the Hessian is then coercive at every point.
   Lean: [`IsSelfConcordantOn.existsUnique_isMinOn`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn),
   [`IsSelfConcordantOn.exists_coercive`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.exists_coercive).
+- **Nesterov, Theorems 5.3.7–5.3.11 and Corollary 5.3.4** (self-concordant barriers): in Hilbert spaces. Inequality
+  (5.3.11) holds without the assumption `⟨∇F(x), y - x⟩ ≥ 0`, the comparison (5.3.17) of the Hessians with the one at the
+  analytic center without boundedness of the domain, and the gap bounds of Theorem 5.3.10 for every point of the closed
+  domain in place of the optimal value, so without boundedness. Theorem 5.3.11 is proved with an explicit number of steps.
+  Lean: [`IsSelfConcordantBarrier.sq_div_sub_le_inner`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.sq_div_sub_le_inner),
+  [`IsSelfConcordantBarrier.localNorm_center_le`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.localNorm_center_le),
+  [`IsPathFollowingRun.complexity`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsPathFollowingRun.complexity).
 - **Nesterov, Theorem 5.1.14** (recession directions of self-concordant functions): the hypothesis that the line
   `x - τ h` reaches the boundary of the domain is not needed.
   Lean: [`IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos).

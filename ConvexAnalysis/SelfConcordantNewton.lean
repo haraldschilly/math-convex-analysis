@@ -436,6 +436,24 @@ theorem existsUnique_isMinOn_of_no_line [FiniteDimensional ℝ H]
     hf.inner_pos_of_forall_exists_notMem hx (hline x hx u hu)
   exact hf.existsUnique_isMinOn hx hμ hA hb
 
+/-- On a bounded nonempty domain in finite dimension a self-concordant function attains its minimum
+at exactly one point. For a self-concordant barrier this point is the analytic center,
+[Nesterov, Section 5.3.4][Nesterov]. -/
+theorem existsUnique_isMinOn_of_isBounded [FiniteDimensional ℝ H]
+    (hf : IsSelfConcordantOn D M f f' A T) (hD : D.Nonempty) (hb : Bornology.IsBounded D) :
+    ∃! z, z ∈ D ∧ IsMinOn f D z := by
+  obtain ⟨x, hx⟩ := hD
+  obtain ⟨μ, hμ, hA⟩ := exists_mul_norm_sq_le_of_inner_pos fun u hu ↦
+    hf.inner_pos_of_isBounded hb hx hu
+  obtain ⟨C, hC⟩ := hb.subset_closedBall x
+  refine hf.existsUnique_isMinOn hx hμ hA ⟨f x - ‖f' x‖ * C, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  have h1 := hf.apply_add_inner_le hx hy
+  have h2 := (abs_le.1 (abs_real_inner_le_norm (f' x) (y - x))).1
+  have h3 : ‖y - x‖ ≤ C := by simpa [dist_eq_norm] using hC hy
+  have h4 := mul_le_mul_of_nonneg_left h3 (norm_nonneg (f' x))
+  linarith
+
 /-- **Recession directions** [Nesterov, Theorem 5.1.14][Nesterov], (5.1.27): if `⟪f' y, h⟫ ≤ 0` for
 all `y ∈ D`, then `‖h‖_x ≤ M (-⟪f' x, h⟫)`. Nesterov also assumes that the line `x + ℝ h` leaves the
 domain; this is not needed. -/

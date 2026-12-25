@@ -150,7 +150,8 @@ open pull request covers them (searched 2026-12-04 for interior point, interior-
 path, barrier, barrier method, log barrier, logarithmic barrier, path following, duality gap,
 primal-dual, centering, linear programming; the closed, unmerged pull requests #7386, #9693,
 #10026, #10159 define linear programs). optlib has no interior-point methods. ReasBook (branch
-v4.30.0) formalizes Nesterov's Chapter 5 on self-concordant barriers, a different method, and
+v4.30.0) formalizes Nesterov's Chapter 5 on self-concordant barriers, a different method (in this
+library: `SelfConcordantBarrier.lean`), and
 Sun–Yuan's Section 9.7 (by Chenyi Li, Wanli Ma, Zichen Wang), with the existence and
 uniqueness of the central path for injective `Aᵀ` by the same barrier argument and the framework
 of Algorithm 9.7.1 without convergence theorems; the proofs here were written independently, and
