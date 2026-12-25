@@ -1,0 +1,33 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M19-C: commit d4b9fce (`git show HEAD`). New files ConvexAnalysis/ActiveSetIdentification.lean
+(Nocedal-Wright, 2nd ed., Theorem 18.1 of Robinson, and SQP with inequality constraints) and
+ConvexAnalysis/MultiplierMethodLocal.lean (Nocedal-Wright, Theorem 17.6, from Bertsekas). Also changed: docstrings in
+SQP.lean and AugmentedLagrangian.lean, verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M19-C), README.md,
+docs/references.bib. The brief is research/m19/package-C.md; what was left out is listed in ROADMAP.md and the module
+docstrings. The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: is every theorem correct as a formalization of the result it cites, in the right generality, and
+   non-vacuous? In particular: IsNondegenerateSQPStep and its stability theorem; the order of quantifiers and the
+   uniqueness claim in IsKKTPoint.exists_forall_eventually_sqpSubproblem; IsKKTPoint.sqp_quadratic_of_strictComplementarity
+   (existence of runs, runs with steps at most delta); sqp_isLittleO_sub_iff_nullSpaceProj_activeSet;
+   eventually_activeSet_linearized_eq; the two counterexamples; exists_forall_isMinOn_augmentedLagrangian and
+   exists_forall_methodOfMultipliers (uniformity in mu, Q- and R-linear and superlinear rates, exact minimizers in a
+   fixed ball). Are hypotheses unnecessary, or asked at all points where one point suffices?
+2. Claims about the literature in FINDINGS.md and in the docstrings: that Theorem 17.6 fails if mu-bar has only the
+   property stated in Theorem 17.5. Recompute the counterexample. Is the entry fair to the authors? Mark as
+   "unverified" what needs the book.
+3. API: duplication with existing lemmas of the library (SQP, LineSearchSQP, MeritFunctions, Sensitivity,
+   QuadraticProgramming, AugmentedLagrangian, ConvergenceRates) or Mathlib; names; what later packages need.
+4. Documentation: docstrings that claim more than is proved, citations, ROADMAP and README text.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
