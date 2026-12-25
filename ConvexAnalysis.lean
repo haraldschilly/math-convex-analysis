@@ -163,4 +163,5 @@ import ConvexAnalysis.SymmetricTrilinear
 import ConvexAnalysis.SelfConcordant
 import ConvexAnalysis.SelfConcordantBarrier
 import ConvexAnalysis.NewtonCG
+import ConvexAnalysis.LimitedMemoryBFGS
 import ConvexAnalysis.SelfConcordantNewton

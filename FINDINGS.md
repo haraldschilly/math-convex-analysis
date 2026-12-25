@@ -777,6 +777,15 @@ to the first reading and the statement under the contextual one.
   [`inexactNewton_tendsto`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_tendsto),
   [`inexactNewton_isLittleO`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_isLittleO),
   [`inexactNewton_quadratic`](ConvexAnalysis/NonlinearEquations.lean#ConvexAnalysis.inexactNewton_quadratic).
+- **R-linear convergence of L-BFGS** (Liu–Nocedal, *On the limited memory BFGS method for large scale optimization*,
+  Theorem 6.1 of the preprint): Liu and Nocedal assume a `C²` function on `ℝⁿ` with Hessian bounds on the convex level
+  set, and their factor is an unspecified constant, since the proof bounds the trace and the determinant of the matrices.
+  It suffices that `f` is strongly convex on the level set with a cocoercive gradient there, in any real Hilbert space,
+  and the factor is explicit: one inverse BFGS update changes the bounds `a ≤ H ≤ b` to
+  `(1 / a + M)⁻¹ ≤ H⁺ ≤ (M / m) b + 1 / m` if `m ‖s‖² ≤ ⟪y, s⟫` and `‖y‖² ≤ M ⟪y, s⟫`.
+  Lean: [`IsLBFGSRun.convergesRLinearly`](ConvexAnalysis/LimitedMemoryBFGS.lean#ConvexAnalysis.IsLBFGSRun.convergesRLinearly),
+  [`le_inner_bfgsInvUpdate`](ConvexAnalysis/LimitedMemoryBFGS.lean#ConvexAnalysis.le_inner_bfgsInvUpdate),
+  [`inner_bfgsInvUpdate_le`](ConvexAnalysis/LimitedMemoryBFGS.lean#ConvexAnalysis.inner_bfgsInvUpdate_le).
 - **Dropping a constraint in the active-set method** (Nocedal–Wright, Theorem 16.5): NW conclude `a_jᵀ p > 0` and
   descent for the solution `p` of (16.43) only if `p` satisfies the second-order sufficient conditions, and use them
   only to get `pᵀ G p > 0`. Any solution `p` of (16.43) works: by linear independence of the working normals and

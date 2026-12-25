@@ -14595,4 +14595,81 @@ example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) := by
 
 end NewtonCG
 
+section LimitedMemoryBFGS
+
+open scoped InnerProductSpace Topology
+
+/-- **The two-loop recursion**, computed in exact arithmetic for two pairs on `ℝ²` with `⟪y, s⟫ > 0`:
+the newest pair is `s = (0, 1)`, `y = (1, 2)`, the older one `s = (1, 0)`, `y = (2, 1)`, and
+`H₀ = 1`. The two pairs belong to the matrix `[[2, 1], [1, 2]]`. -/
+example : lbfgsTwoLoop (1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
+    [(!₂[0, 1], !₂[1, 2]), (!₂[1, 0], !₂[2, 1])] !₂[1, 0] = !₂[3 / 4, -3 / 8] := by
+  ext i
+  fin_cases i <;> simp only [lbfgsTwoLoop, inner_euclidean_two] <;> norm_num
+
+/-- **The L-BFGS method** for `x²` on `ℝ` with memory `1`, the scaling (7.20) from `H₀ 0 = 1`, the
+Wolfe steps `1/4, 1/2, 1/2, …` and the iterates `2⁻ᵏ`. -/
+theorem isLBFGSRun_sq : IsLBFGSRun (fun x : ℝ ↦ x ^ 2) (fun x ↦ 2 * x) (1 / 4) (1 / 2) 1
+    (fun k ↦ if k = 0 then (1 : ℝ) • 1 else (1 / 2 : ℝ) • 1)
+    (lbfgsPairs (fun k ↦ (1 / 2 : ℝ) ^ k) (fun k ↦ 2 * (1 / 2 : ℝ) ^ k) 1)
+    (fun k ↦ (1 / 2 : ℝ) ^ k) bfgsα := by
+  -- the directions are those of the BFGS run above
+  have hd : ∀ k, -lbfgsInv (if k = 0 then (1 : ℝ) • (1 : ℝ →L[ℝ] ℝ) else (1 / 2 : ℝ) • 1)
+      (lbfgsPairs (fun k ↦ (1 / 2 : ℝ) ^ k) (fun k ↦ 2 * (1 / 2 : ℝ) ^ k) 1 k)
+      (2 * (1 / 2 : ℝ) ^ k) = bfgsP k := by
+    intro k
+    rcases k with _ | k
+    · simp [lbfgsPairs, lbfgsInv, bfgsP]
+    · have h0 : (1 / 2 : ℝ) ^ k ≠ 0 := by positivity
+      have e : lbfgsPairs (fun k ↦ (1 / 2 : ℝ) ^ k) (fun k ↦ 2 * (1 / 2 : ℝ) ^ k) 1 (k + 1) =
+          [(-(1 / 2 : ℝ) ^ (k + 1), 2 * -(1 / 2 : ℝ) ^ (k + 1))] := by
+        simp [lbfgsPairs]
+        constructor <;> ring
+      have h1 : (1 / 2 : ℝ) ^ (k + 1) ≠ 0 := by positivity
+      rw [e, lbfgsInv, bfgsInvUpdate_apply]
+      simp only [lbfgsInv, inner_real, bfgsP, smul_eq_mul]
+      set t := (1 / 2 : ℝ) ^ (k + 1)
+      have e1 : 2 * t - -t * (2 * t) / (2 * -t * -t) * (2 * -t) = 0 := by field_simp; ring
+      rw [e1, map_zero]
+      field_simp
+      ring
+  refine ⟨fun k ↦ ?_, fun k ↦ ?_, fun k ↦ ?_, fun k ↦ length_lbfgsPairs_le _ _ _ _,
+    fun k q hq ↦ exists_of_mem_lbfgsPairs hq⟩
+  · rw [hd k]; exact bfgsRun_x k
+  · rcases k with _ | k <;> norm_num [bfgsα]
+  · rw [hd k]; exact bfgsRun_wolfe k
+
+/-- **R-linear convergence of L-BFGS** for this run, `m = M = 2`. -/
+example := isLBFGSRun_sq.convergesRLinearly_of_scaling (m := 2) (M := 2) (γ₀ := 1)
+    sq_hasGradientAt two_pos le_rfl
+    ⟨by simpa only [mem_univ, true_and] using
+        (even_two.convexOn_pow (𝕜 := ℝ)).convex_le (((1 / 2 : ℝ) ^ 0) ^ 2),
+      fun a _ b _ s t hs ht hst ↦ sq_strongConvex.2 (mem_univ a) (mem_univ b) hs ht hst⟩
+    (fun y z _ _ ↦ by rw [Real.norm_eq_abs, sq_abs, inner_real]; nlinarith) one_pos (by simp)
+    (fun k ↦ by
+      have h1 : (1 / 2 : ℝ) ^ k ≠ 0 := by positivity
+      simp only [inner_real, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
+      congr 1
+      rw [pow_succ]
+      field_simp) (by norm_num) (by norm_num)
+
+/-- The steps `(1, 0)`, `(0, 1)`, …. -/
+noncomputable def lbS (k : ℕ) : EuclideanSpace ℝ (Fin 2) := if k = 0 then !₂[1, 0] else !₂[0, 1]
+
+/-- The changes of gradients `(2, 1)`, `(1, 2)`, … for the matrix `[[2, 1], [1, 2]]`. -/
+noncomputable def lbY (k : ℕ) : EuclideanSpace ℝ (Fin 2) := if k = 0 then !₂[2, 1] else !₂[1, 2]
+
+/-- The BFGS matrices from `B 0 = 1` with these pairs. -/
+noncomputable def lbB : ℕ → EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)
+  | 0 => ContinuousLinearMap.id ℝ _
+  | k + 1 => bfgsUpdate (lbB k) (lbS k) (lbY k)
+
+/-- **The compact representation** for two BFGS updates of the identity on `ℝ²`. -/
+example (z : EuclideanSpace ℝ (Fin 2)) :=
+  bfgs_apply_eq_compact (n := 2) (B := lbB) (s := lbS) (y := lbY) isSymmetric_id
+    inner_id_self_pos (fun _ _ ↦ rfl) (fun k _ ↦ by
+      rcases k with _ | k <;> norm_num [lbS, lbY, inner_euclidean_two]) z
+
+end LimitedMemoryBFGS
+
 end NonVacuity
