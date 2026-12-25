@@ -14353,23 +14353,22 @@ example : ∃ f' A T, IsSelfConcordantOn {x : ℝ | 0 < x ∧ -log x + x < 2} (�
   exact ⟨_, _, _, h⟩
 
 /-- **The path-following scheme** for the minimization of `x` over `[0, 1]` with the logarithmic
-barrier `-log x - log (1 - x)`, a polyhedral barrier with the parameter `2`: there are iterates in
-`(0, 1)` that tend to `0`. -/
-example : ∃ x : ℕ → ℝ, (∀ᶠ N in atTop, x N ∈ Ioo (0 : ℝ) 1) ∧ ∀ ε > 0, ∀ᶠ N in atTop, x N ≤ ε := by
+barrier `-log x - log (1 - x)`, a polyhedral barrier with the parameter `2`: all iterates are in
+`(0, 1)`, and they tend to `0`. -/
+example : ∃ x : ℕ → ℝ, (∀ N, x N ∈ Ioo (0 : ℝ) 1) ∧ ∀ ε > 0, ∀ᶠ N in atTop, x N ≤ ε := by
   have hF := isSelfConcordantBarrier_polyhedron ![(-1 : ℝ), 1] ![0, 1]
   have hD : {x : ℝ | ∀ i, ⟪![(-1 : ℝ), 1] i, x⟫_ℝ < ![(0 : ℝ), 1] i} = Ioo 0 1 := by
     ext x
     simp [Fin.forall_fin_two]
   rw [hD] at hF
-  obtain ⟨t, x, p, q, -, -, -, h⟩ := hF.exists_pathFollowing (c := (1 : ℝ)) (by simp)
+  obtain ⟨t, x, p, q, -, -, hx, h⟩ := hF.exists_pathFollowing (c := (1 : ℝ)) (by simp)
     (Metric.isBounded_Ioo 0 1) one_ne_zero
   have aux : ∀ {P : ℕ → Prop} (B : ℝ), (∀ N : ℕ, 1 ≤ N → B ≤ N → P N) → ∀ᶠ N in atTop, P N :=
     fun B hB ↦ by
       filter_upwards [eventually_ge_atTop 1,
         (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop B] with N h1 h2 using hB N h1 h2
-  have key : ∀ ε > 0, ∀ᶠ N in atTop, x N ∈ Ioo (0 : ℝ) 1 ∧ x N ≤ ε := fun ε hε ↦
-    (aux _ (h ε hε)).mono fun N hN ↦ ⟨hN.1, by simpa using hN.2 0 (by simp [closure_Ioo])⟩
-  exact ⟨x, (key 1 one_pos).mono fun _ h ↦ h.1, fun ε hε ↦ (key ε hε).mono fun _ h ↦ h.2⟩
+  exact ⟨x, hx, fun ε hε ↦
+    (aux _ (h ε hε)).mono fun N hN ↦ by simpa using hN 0 (by simp [closure_Ioo])⟩
 
 end SelfConcordant
 

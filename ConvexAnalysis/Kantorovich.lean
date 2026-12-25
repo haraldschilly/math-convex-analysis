@@ -1365,9 +1365,9 @@ theorem isInvertible_of_mul_norm_sq_le_inner {T : H →L[ℝ] H} {μ : ℝ} (hμ
   ext v
   exact ext_inner_right ℝ fun w ↦ by simp [B]
 
-/-- In finite dimension a positive definite operator is coercive. -/
+/-- In a proper space, that is in finite dimension, a positive definite operator is coercive. -/
 theorem exists_mul_norm_sq_le_of_inner_pos {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {B : H →L[ℝ] H}
+    [InnerProductSpace ℝ H] [ProperSpace H] {B : H →L[ℝ] H}
     (h : ∀ u, u ≠ 0 → 0 < ⟪B u, u⟫_ℝ) : ∃ μ : ℝ, 0 < μ ∧ ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ := by
   rcases subsingleton_or_nontrivial H with hH | hH
   · exact ⟨1, one_pos, fun v ↦ by simp [Subsingleton.elim v 0]⟩

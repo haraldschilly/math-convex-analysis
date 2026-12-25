@@ -569,9 +569,12 @@ to the first reading and the statement under the contextual one.
   Lean: [`IsSelfConcordantOn.existsUnique_isMinOn`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn),
   [`IsSelfConcordantOn.exists_coercive`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.exists_coercive).
 - **Nesterov, Theorems 5.3.7–5.3.11 and Corollary 5.3.4** (self-concordant barriers): in Hilbert spaces. Inequality
-  (5.3.11) holds without the assumption `⟨∇F(x), y - x⟩ ≥ 0`, the comparison (5.3.17) of the Hessians with the one at the
-  analytic center without boundedness of the domain, and the gap bounds of Theorem 5.3.10 for every point of the closed
-  domain in place of the optimal value, so without boundedness. Theorem 5.3.11 is proved with an explicit number of steps.
+  (5.3.11) holds without the assumption `⟨∇F(x), y - x⟩ ≥ 0`. The gap bound (5.3.23) on the central path holds for every
+  point of the closed domain in place of the optimal value, without boundedness; (5.3.24) and Theorem 5.3.11, with an
+  explicit number of steps, need a Hessian that is coercive at one point instead (in finite dimension, a domain without
+  lines gives this). The comparison (5.3.17) of the Hessians with the one at the analytic center needs only that the
+  center exists; in finite dimension this goes beyond bounded domains only for domains that contain lines.
+  In Corollary 5.3.2 one ray `x + t h` in the domain is enough.
   Lean: [`IsSelfConcordantBarrier.sq_div_sub_le_inner`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.sq_div_sub_le_inner),
   [`IsSelfConcordantBarrier.localNorm_center_le`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.localNorm_center_le),
   [`IsPathFollowingRun.complexity`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsPathFollowingRun.complexity).

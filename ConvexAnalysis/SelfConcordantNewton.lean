@@ -427,7 +427,7 @@ theorem existsUnique_isMinOn_of_localNorm_lt (hf : IsSelfConcordantOn D M f f' A
 /-- [Nesterov, Theorem 5.1.16][Nesterov] with Nesterov's hypotheses: in finite dimension, a
 self-concordant function that is bounded below on a nonempty domain without lines attains its
 minimum at exactly one point. -/
-theorem existsUnique_isMinOn_of_no_line [FiniteDimensional ℝ H]
+theorem existsUnique_isMinOn_of_no_line [ProperSpace H]
     (hf : IsSelfConcordantOn D M f f' A T) (hD : D.Nonempty)
     (hline : ∀ x ∈ D, ∀ u : H, u ≠ 0 → ∃ t : ℝ, x + t • u ∉ D) (hb : BddBelow (f '' D)) :
     ∃! z, z ∈ D ∧ IsMinOn f D z := by
@@ -439,7 +439,7 @@ theorem existsUnique_isMinOn_of_no_line [FiniteDimensional ℝ H]
 /-- On a bounded nonempty domain in finite dimension a self-concordant function attains its minimum
 at exactly one point. For a self-concordant barrier this point is the analytic center,
 [Nesterov, Section 5.3.4][Nesterov]. -/
-theorem existsUnique_isMinOn_of_isBounded [FiniteDimensional ℝ H]
+theorem existsUnique_isMinOn_of_isBounded [ProperSpace H]
     (hf : IsSelfConcordantOn D M f f' A T) (hD : D.Nonempty) (hb : Bornology.IsBounded D) :
     ∃! z, z ∈ D ∧ IsMinOn f D z := by
   obtain ⟨x, hx⟩ := hD
@@ -552,6 +552,33 @@ theorem localNorm_le_decrement_div (hf : IsSelfConcordantOn D M f f' A T) (hx : 
     refine le_of_mul_le_mul_left ?_ h5
     linarith
   linarith
+
+/-- **The dual norms at a point and at the minimizer** `xF`, from the proof of
+[Nesterov, Theorem 5.3.11][Nesterov]: if `M ‖f' x‖*_x ≤ β < 1/2`, then
+`‖c‖*_x ≤ (1 - β) / (1 - 2 β) ‖c‖*_{xF}`. -/
+theorem dual_localNorm_le_of_decrement_le (hf : IsSelfConcordantOn D M f f' A T)
+    {c xF r q qF : H} {β : ℝ} (hx : x ∈ D) (hxF : xF ∈ D)
+    (hmin : IsMinOn f D xF) (hr : A x r = f' x) (hβ : M * localNorm (A x) r ≤ β) (hβ1 : β < 1 / 2)
+    (hq : A x q = c) (hqF : A xF qF = c) :
+    localNorm (A x) q ≤ (1 - β) / (1 - 2 * β) * localNorm (A xF) qF := by
+  have hM := hf.const_nonneg
+  have h0 := mul_nonneg hM (localNorm_nonneg (A x) r)
+  have h1 := mul_le_mul_of_nonneg_left
+    (hf.localNorm_le_decrement_div hx hxF hmin hr (by linarith)) hM
+  have hb : 0 < 1 - β := by linarith
+  have h2 : M * localNorm (A x) (xF - x) ≤ β / (1 - β) := h1.trans (by
+    rw [← mul_div_assoc]
+    have := h0.trans hβ
+    gcongr)
+  have h3 : β / (1 - β) < 1 := by rw [div_lt_one hb]; linarith
+  have h4 := hf.mul_dual_localNorm_le hx (y := xF) (by linarith) (hq.trans hqF.symm)
+  have h5 : (1 - 2 * β) / (1 - β) * localNorm (A x) q ≤ localNorm (A xF) qF := by
+    refine le_trans (mul_le_mul_of_nonneg_right ?_ (localNorm_nonneg _ _)) h4
+    have : (1 - 2 * β) / (1 - β) = 1 - β / (1 - β) := by field_simp; ring
+    linarith
+  have h6 : 0 < 1 - 2 * β := by linarith
+  have h7 := mul_le_mul_of_nonneg_left h5 (div_nonneg hb.le h6.le)
+  rwa [← mul_assoc, div_mul_div_cancel₀ h6.ne', div_self hb.ne', one_mul] at h7
 
 /-- [Nesterov, Theorem 5.2.1][Nesterov], the first inequality of (5.2.5):
 `ω (M ‖x - x⋆‖_{x⋆}) / M² ≤ f x - f x⋆`. -/

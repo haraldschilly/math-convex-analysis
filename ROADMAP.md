@@ -4317,15 +4317,17 @@ Newton-type methods, large-scale and complexity:
 - [x] M. self-concordant barriers and path-following ([Nesterov, Sections 5.2, 5.3]): the barrier parameter, the
   central path, the complexity `O(√ν log (ν / ε))` of the short-step method, the logarithmic barrier of a polyhedron
   with `ν = m`. Done in `SelfConcordantBarrier.lean`, in real Hilbert spaces, without inverse Hessians:
-  `IsSelfConcordantBarrier` (Definition 5.3.2 in the form (5.3.6); (5.3.4) by `isSelfConcordantBarrier_iff`), `add`,
-  `sum`, `const_mul`, `comp_affine`, `isSelfConcordantBarrier_neg_log_sub` (Theorems 5.3.1–5.3.4), Example 5.3.1 (3),
-  (4), `isSelfConcordantBarrier_polyhedron`; Lemma 5.3.1, Theorem 5.3.7 with its converse, Corollaries 5.3.2–5.3.4,
+  `IsSelfConcordantBarrier` (Definition 5.3.2 in the form (5.3.6); (5.3.4) by `isSelfConcordantBarrier_iff`),
+  `isSelfConcordantOn_add_inner`, `add`, `sum`, `const_mul`, `comp_affine`, `isSelfConcordantBarrier_neg_log_sub` (Theorems 5.3.1–5.3.4), Example 5.3.1 (3),
+  (4), `isSelfConcordantBarrier_polyhedron`; Lemma 5.3.1 and Theorem 5.3.7 with their converses, Corollaries 5.3.2–5.3.4,
   Theorems 5.3.8–5.3.10, Lemma 5.3.2; `IsPathFollowingRun` with the three variants of the Newton step
-  (`IsCenteringStep`), `centered`, `le_t_succ`, `complexity` (Theorem 5.3.11 with an explicit bound) and
-  `exists_pathFollowing` (parameters (5.3.28), bounded domain in finite dimension). In `SelfConcordantNewton.lean`:
+  (`IsCenteringStep`), `centered`, `le_t_succ`, `complexity`, `complexity_center`
+  (Theorem 5.3.11 with an explicit bound), the existence of runs, also for the standard Newton step from a centered point
+  (`exists_isPathFollowingRun_of_centered`), and `exists_pathFollowing_of_localNorm_le`, `exists_pathFollowing`
+  (parameters (5.3.28), from an approximately centered point or the analytic center). In `SelfConcordantNewton.lean`:
   `existsUnique_isMinOn_of_isBounded`. Left out: Example 5.3.1 (1), (2), epigraph barriers (Theorem 5.3.5, Corollary
   5.3.1), Theorem 5.3.6 (implicit barriers), Section 5.3.5 (finding the analytic center; it would remove the assumption
-  on the starting point and can reuse `IsSelfConcordantOn.centeringStep` with decreasing `t`), Section 5.2.2. Mathlib:
+  on the starting point and can reuse `IsSelfConcordantBarrier.centered_step`, which allows `γ < 0`), Section 5.2.2. Mathlib:
   nothing, no open PR (searched 2026-12-25); ReasBook has parts, Theorem 5.3.11 not complete; nothing adapted.
 - [ ] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
   `CubicNewton.lean`.
@@ -4361,7 +4363,7 @@ M17 (survey of 2026-12-03) are in parentheses.
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); Gauss–Seidel and fixed point equations for linear systems (4.3, 4.4), the triangular factors and the perturbation results of 4.5 (4.5.10–4.5.15); hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: inexact Newton, Steihaug–CG, L-BFGS (Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
-| Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); self-concordance and interior-point methods in general form (Chapter 5); excessive gap (6.2); Chapter 7 |
+| Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5, after M18-L and M18-M); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |

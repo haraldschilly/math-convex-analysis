@@ -779,6 +779,21 @@ theorem mem_of_localNorm_lt (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D
       _ = _ := one_mul _
   linarith
 
+/-- The closed Dikin ellipsoid lies in the closed domain: if `x ∈ D` and `M ‖y - x‖_x ≤ 1`, then
+`y ∈ closure D`. -/
+theorem mem_closure_of_localNorm_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (h1 : M * localNorm (A x) (y - x) ≤ 1) : y ∈ closure D := by
+  have hl : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[<] 1) (𝓝 y) := by
+    have : Continuous fun t : ℝ ↦ x + t • (y - x) := by fun_prop
+    simpa using (this.tendsto 1).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto hl ?_
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with t ht
+  refine hf.mem_of_localNorm_lt hx ?_
+  rw [add_sub_cancel_left, localNorm_smul, abs_of_pos ht.1]
+  calc _ = t * (M * localNorm (A x) (y - x)) := by ring
+    _ ≤ t * 1 := mul_le_mul_of_nonneg_left h1 ht.1.le
+    _ < 1 := by linarith [ht.2]
+
 /-- [Nesterov, (5.1.10)][Nesterov]: `‖y - x‖_y ≤ ‖y - x‖_x / (1 - M ‖y - x‖_x)` if
 `M ‖y - x‖_x < 1`. -/
 theorem localNorm_le_div_one_sub (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)

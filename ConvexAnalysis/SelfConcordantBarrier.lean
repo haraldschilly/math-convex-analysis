@@ -25,7 +25,7 @@ Newton step for `t ⟪c, ·⟫ + F` after each increase of `t`. The parameter `t
   `closure D`, [Nesterov, Definition 5.3.2][Nesterov]. The equivalent form (5.3.4) is
   `ConvexAnalysis.isSelfConcordantBarrier_iff`.
 * `ConvexAnalysis.IsCenteringStep τ β l ξ`: the parameters for which a Newton step with factor
-  `(1 + ξ)⁻¹` leads from a decrement `l ≤ τ` to one of at most `β`.
+  `(1 + ξ)⁻¹` leads from a decrement `l ≤ τ ≤ 1/2` to one of at most `β`.
 * `ConvexAnalysis.IsPathFollowingRun F' A c γ t x p q ξ`: a run of the scheme (5.3.29).
 
 ## Main statements
@@ -43,7 +43,8 @@ Examples and operations:
 
 Inequalities, for `x ∈ D`:
 * `ConvexAnalysis.IsSelfConcordantBarrier.concaveOn_exp_neg_div`: `exp (-F / ν)` is concave,
-  [Nesterov, Lemma 5.3.1][Nesterov].
+  [Nesterov, Lemma 5.3.1][Nesterov], with the converse
+  `ConvexAnalysis.IsSelfConcordantBarrier.of_concaveOn_exp_neg_div`.
 * `ConvexAnalysis.IsSelfConcordantBarrier.inner_gradient_lt`,
   `ConvexAnalysis.IsSelfConcordantBarrier.inner_gradient_le`,
   `ConvexAnalysis.IsSelfConcordantBarrier.sq_div_sub_le_inner`,
@@ -62,8 +63,10 @@ Path-following:
 * `ConvexAnalysis.IsPathFollowingRun.centered`: the iterates stay close to the central path.
 * `ConvexAnalysis.IsPathFollowingRun.complexity`: **the complexity of the path-following scheme**,
   [Nesterov, Theorem 5.3.11][Nesterov], with an explicit bound.
-* `ConvexAnalysis.IsSelfConcordantBarrier.exists_pathFollowing`: the same for Nesterov's parameters
-  (5.3.28) on a bounded domain in finite dimension, with the existence of runs.
+* `ConvexAnalysis.IsSelfConcordantBarrier.exists_pathFollowing_of_localNorm_le`,
+  `ConvexAnalysis.IsSelfConcordantBarrier.exists_pathFollowing`: the same for Nesterov's parameters
+  (5.3.28), with the existence of runs, from an approximately centered point and, on a bounded
+  domain in finite dimension, from the analytic center.
 
 ## Implementation notes
 
@@ -72,7 +75,7 @@ As in `SelfConcordantNewton.lean`, `H` is a real Hilbert space and there are no 
 `y ∈ closure D` in place of the optimal value `c⋆`, so `D` need not be bounded and the minimum need
 not be attained.
 
-*The proof of Theorem 5.3.7.* Nesterov integrates `φ' ≥ φ² / ν` for
+*The proof of Theorem 5.3.7.* Nesterov proves item 1 by integrating `φ' ≥ φ² / ν` for
 `φ t = ⟪F' (x + t (y - x)), y - x⟫`. Here (5.3.10)–(5.3.12) all follow from the tangent inequality
 of the concave function `exp (-F / ν)`, `ConvexAnalysis.IsSelfConcordantBarrier.exp_neg_div_le`;
 (5.3.11) comes from the product of the inequalities for `(x, y)` and `(y, x)` and holds without the
@@ -87,17 +90,18 @@ domain need not be bounded.
 
 *Complexity.* The book states Theorem 5.3.11 with `O(·)`. The bound here is
 `1 + (1 + (β + √ν) / γ) log (K ‖c‖*_{x 0} / (γ ε))` with `K = ν + (β + √ν) β / (1 - β)`. It has the
-norm of `c` at the starting point; `ConvexAnalysis.IsPathFollowingRun.dual_localNorm_zero_le`
-compares it with the norm at the analytic center used in the book.
+norm of `c` at the starting point; `ConvexAnalysis.IsPathFollowingRun.complexity_center` has the
+norm at the analytic center used in the book. Boundedness of the domain is replaced by a coercive
+Hessian at the starting point.
 
 *Relation to other files.* `BarrierMethods.lean` has the barrier method of [NW, Section 19.6][NW]
 for general convex constraints; its function `P(·; μ)` for a linear objective and a polyhedron is
 `t⁻¹ (t ⟪c, ·⟫ + F)` with `μ = t⁻¹` (`ConvexAnalysis.mul_logBarrier_eq`). `InteriorPointLP.lean` has
 primal–dual path-following methods for linear programs, with the analogous `O(√n log (1 / ε))`.
 
-Left out: linear and quadratic functions are not barriers (Example 5.3.1 (1), (2)), the barrier of
-an epigraph (Theorem 5.3.5, Corollary 5.3.1), implicit barriers (Theorem 5.3.6), and the computation
-of an approximate analytic center (Section 5.3.5).
+Left out: non-constant linear and quadratic functions are not barriers (Example 5.3.1 (1), (2)), the
+barrier of an epigraph (Theorem 5.3.5, Corollary 5.3.1), implicit barriers (Theorem 5.3.6), and the
+computation of an approximate analytic center (Section 5.3.5).
 
 Mathlib has no self-concordant functions, barriers or interior-point methods, and no open pull
 request covers them (searched on 2026-12-25). ReasBook (branch v4.30.0) formalizes parts of
@@ -338,7 +342,8 @@ theorem exp_neg_div_le (hF : IsSelfConcordantBarrier D ν F F' A T) (hν : 0 < �
     _ = _ := by ring
 
 /-- **The gradient of a barrier** [Nesterov, Theorem 5.3.7][Nesterov], (5.3.10):
-`⟪F' x, y - x⟫ < ν` for `x, y ∈ D`. The hypothesis `ν > 0` excludes the constant functions. -/
+`⟪F' x, y - x⟫ < ν` for `x, y ∈ D`. The hypothesis `ν > 0` is needed: a constant function is a
+barrier with the parameter `0`. -/
 theorem inner_gradient_lt (hF : IsSelfConcordantBarrier D ν F F' A T) (hν : 0 < ν) (hx : x ∈ D)
     (hy : y ∈ D) : ⟪F' x, y - x⟫_ℝ < ν := by
   have h : 0 < 1 - ⟪F' x, y - x⟫_ℝ / ν := (mul_pos_iff_of_pos_left (exp_pos (-F x / ν))).1
@@ -412,40 +417,51 @@ theorem concaveOn_exp_neg_div (hF : IsSelfConcordantBarrier D ν F F' A T) (hν 
   linarith
 
 /-- **Characterization of barriers** [Nesterov, Theorem 5.3.7][Nesterov], item 2: a standard
-self-concordant function with (5.3.10) and (5.3.12) is a `ν`-self-concordant barrier. The bound
-(5.3.10) is part of the hypothesis as the logarithm in (5.3.12) must be defined. -/
+self-concordant function with (5.3.12) for all `x, y ∈ D` with `⟪F' x, y - x⟫ < ν`, where the
+logarithm is defined, is a `ν`-self-concordant barrier. The bound (5.3.10) then holds for all
+`x, y ∈ D`. -/
 theorem of_sub_mul_log_le (hF : IsSelfConcordantOn D 1 F F' A T) (hν : 0 < ν)
-    (h1 : ∀ x ∈ D, ∀ y ∈ D, ⟪F' x, y - x⟫_ℝ < ν)
-    (h2 : ∀ x ∈ D, ∀ y ∈ D, F x - ν * log (1 - ⟪F' x, y - x⟫_ℝ / ν) ≤ F y) :
+    (h : ∀ x ∈ D, ∀ y ∈ D, ⟪F' x, y - x⟫_ℝ < ν →
+      F x - ν * log (1 - ⟪F' x, y - x⟫_ℝ / ν) ≤ F y) :
     IsSelfConcordantBarrier D ν F F' A T where
   toIsSelfConcordantOn := hF
   param_nonneg := hν.le
   sq_inner_gradient_le x hx u := by
     -- the tangent inequality of `exp (-F / ν)`
-    have key : ∀ x ∈ D, ∀ y ∈ D,
-        exp (-F y / ν) ≤ exp (-F x / ν) * (1 - ⟪F' x, y - x⟫_ℝ / ν) := fun x hx y hy ↦ by
+    have key : ∀ x ∈ D, ∀ y ∈ D, ⟪F' x, y - x⟫_ℝ < ν →
+        exp (-F y / ν) ≤ exp (-F x / ν) * (1 - ⟪F' x, y - x⟫_ℝ / ν) := fun x hx y hy hxy ↦ by
       have h0 : 0 < 1 - ⟪F' x, y - x⟫_ℝ / ν := by
-        rw [sub_pos, div_lt_one hν]
-        exact h1 x hx y hy
+        rwa [sub_pos, div_lt_one hν]
       rw [← exp_log h0, ← exp_add, exp_le_exp, div_add' _ _ _ hν.ne']
       gcongr
-      linarith [h2 x hx y hy]
+      linarith [h x hx y hy hxy]
     set g := ⟪F' x, u⟫_ℝ
     have hx0 : x + (0 : ℝ) • u ∈ D := by simpa using hx
     have hc : ContinuousAt (fun s : ℝ ↦ x + s • u) 0 := by fun_prop
     have hd := hasDerivAt_inner_apply_add_smul (hF.hasFDerivAt_gradient _ hx0)
     have e0 : x + (0 : ℝ) • u = x := by simp
+    have h5 : Tendsto (fun s : ℝ ↦ ⟪F' (x + s • u), u⟫_ℝ) (𝓝[>] 0) (𝓝 g) := by
+      have := hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+      simpa [g] using this
+    have hid : Tendsto (fun s : ℝ ↦ s) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    -- the logarithms are defined for small `s`
+    have h6 : ∀ᶠ s : ℝ in 𝓝[>] 0, s * g < ν :=
+      (hid.mul_const g).eventually_lt_const (by simpa using hν)
+    have h7 : ∀ᶠ s : ℝ in 𝓝[>] 0, -(s * ⟪F' (x + s • u), u⟫_ℝ) < ν :=
+      (hid.mul h5).neg.eventually_lt_const (by simpa using hν)
     -- the difference quotients of the gradient
     have h3 : ∀ᶠ s : ℝ in 𝓝[>] 0, g * ⟪F' (x + s • u), u⟫_ℝ ≤
         ν * (s⁻¹ * (⟪F' (x + s • u), u⟫_ℝ - g)) := by
       filter_upwards [(hc.eventually (hF.isOpen.mem_nhds hx0)).filter_mono nhdsWithin_le_nhds,
-        self_mem_nhdsWithin] with s hs (hs0 : 0 < s)
-      have k1 := key x hx _ hs
-      have k2 := key _ hs x hx
+        self_mem_nhdsWithin, h6, h7] with s hs (hs0 : 0 < s) hs6 hs7
+      have e' : ⟪F' (x + s • u), x - (x + s • u)⟫_ℝ = -(s * ⟪F' (x + s • u), u⟫_ℝ) := by
+        rw [show x - (x + s • u) = -(s • u) by abel, inner_neg_right, inner_smul_right]
+      have k1 := key x hx _ hs (by rwa [add_sub_cancel_left, inner_smul_right])
+      have k2 := key _ hs x hx (by rwa [e'])
       rw [add_sub_cancel_left, inner_smul_right] at k1
       have e : 1 - ⟪F' (x + s • u), x - (x + s • u)⟫_ℝ / ν =
           1 + s * ⟪F' (x + s • u), u⟫_ℝ / ν := by
-        rw [show x - (x + s • u) = -(s • u) by abel, inner_neg_right, inner_smul_right]; ring
+        rw [e']; ring
       rw [e] at k2
       have k3 := mul_le_mul_sub_of_exp hν (exp_pos _) (exp_pos _) k1 k2
       have k4 : g * ⟪F' (x + s • u), u⟫_ℝ * (s * s) ≤
@@ -456,28 +472,72 @@ theorem of_sub_mul_log_le (hF : IsSelfConcordantOn D 1 F F' A T) (hν : 0 < ν)
         (𝓝 ⟪A x u, u⟫_ℝ) := by
       have := hd.tendsto_slope_zero_right
       simpa [g] using this
-    have h5 : Tendsto (fun s : ℝ ↦ ⟪F' (x + s • u), u⟫_ℝ) (𝓝[>] 0) (𝓝 g) := by
-      have := hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-      simpa [g] using this
     have := le_of_tendsto_of_tendsto (h5.const_mul g) (h4.const_mul ν) h3
     simpa [sq] using this
 
+/-- **The converse of [Nesterov, Lemma 5.3.1][Nesterov]**: a standard self-concordant function for
+which `exp (-F / ν)` is concave is a `ν`-self-concordant barrier. -/
+theorem of_concaveOn_exp_neg_div (hF : IsSelfConcordantOn D 1 F F' A T) (hν : 0 < ν)
+    (hc : ConcaveOn ℝ D fun x ↦ exp (-F x / ν)) : IsSelfConcordantBarrier D ν F F' A T := by
+  have key : ∀ x ∈ D, ∀ y ∈ D,
+      exp (-F y / ν) ≤ exp (-F x / ν) * (1 - ⟪F' x, y - x⟫_ℝ / ν) := by
+    intro x hx y hy
+    have hd : HasDerivAt (fun s : ℝ ↦ exp (-F (x + s • (y - x)) / ν))
+        (exp (-F x / ν) * (-⟪F' x, y - x⟫_ℝ / ν)) 0 := by
+      have e1 : HasDerivAt (fun t : ℝ ↦ x + t • (y - x)) (y - x) 0 := by
+        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (y - x)).const_add x
+      have h0 : HasFDerivAt F (InnerProductSpace.toDual ℝ H (F' x)) (x + (0 : ℝ) • (y - x)) := by
+        simpa using (hF.hasGradientAt x hx).hasFDerivAt
+      have e2' := h0.comp_hasDerivAt (0 : ℝ) e1
+      have e2 : HasDerivAt (fun t : ℝ ↦ F (x + t • (y - x))) ⟪F' x, y - x⟫_ℝ 0 := e2'
+      simpa using (e2.neg.div_const ν).exp
+    have hs := hd.tendsto_slope_zero_right
+    refine le_of_sub_nonneg ?_
+    have := ge_of_tendsto hs (b := exp (-F y / ν) - exp (-F x / ν)) (by
+      filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs
+      have := hc.2 hx hy (by linarith [hs.2] : 0 ≤ 1 - s) hs.1.le (by ring)
+      rw [show (1 - s) • x + s • y = x + s • (y - x) by module] at this
+      simp only [smul_eq_mul, zero_add, zero_smul, add_zero] at this ⊢
+      rw [← div_eq_inv_mul, le_div_iff₀ hs.1]
+      linarith)
+    have e : exp (-F x / ν) * (1 - ⟪F' x, y - x⟫_ℝ / ν) =
+      exp (-F x / ν) + exp (-F x / ν) * (-⟪F' x, y - x⟫_ℝ / ν) := by ring
+    linarith
+  refine .of_sub_mul_log_le hF hν fun x hx y hy hxy ↦ ?_
+  have h1 : 0 < 1 - ⟪F' x, y - x⟫_ℝ / ν := by rwa [sub_pos, div_lt_one hν]
+  have k := log_le_log (exp_pos _) (key x hx y hy)
+  rw [log_mul (exp_pos _).ne' h1.ne', log_exp, log_exp] at k
+  have h2 := mul_le_mul_of_nonneg_left k hν.le
+  rw [mul_add, mul_div_cancel₀ _ hν.ne', mul_div_cancel₀ _ hν.ne'] at h2
+  linarith
+
 /-- **Recession directions** [Nesterov, Corollary 5.3.2][Nesterov], (5.3.13): if `D` contains the
-rays `y + t h`, `t ≥ 0`, for all `y ∈ D`, then `‖h‖_x ≤ -⟪F' x, h⟫`. -/
+ray `x + t h`, `t ≥ 0`, then `‖h‖_x ≤ -⟪F' x, h⟫`. Nesterov assumes this for the rays from all
+points of `D`; by convexity it follows for them, up to the closure. -/
 theorem localNorm_le_neg_inner (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x ∈ D) {h : H}
-    (hh : ∀ y ∈ D, ∀ t : ℝ, 0 ≤ t → y + t • h ∈ D) : localNorm (A x) h ≤ -⟪F' x, h⟫_ℝ := by
+    (hh : ∀ t : ℝ, 0 ≤ t → x + t • h ∈ D) : localNorm (A x) h ≤ -⟪F' x, h⟫_ℝ := by
+  -- the parallel rays are in the closure
+  have hc : ∀ y ∈ D, ∀ t : ℝ, 0 ≤ t → y + t • h ∈ closure D := fun y hy t ht ↦ by
+    have hl : Tendsto (fun s : ℝ ↦ y + s • (x - y) + t • h) (𝓝[>] 0) (𝓝 (y + t • h)) := by
+      have : Continuous fun s : ℝ ↦ y + s • (x - y) + t • h := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine mem_closure_of_tendsto hl ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs
+    have := hF.convex hy (hh (t / s) (div_nonneg ht hs.1.le)) (by linarith [hs.2] : 0 ≤ 1 - s)
+      hs.1.le (by ring)
+    rwa [smul_add, smul_smul, mul_div_cancel₀ _ hs.1.ne', ← add_assoc,
+      show (1 - s) • y + s • x = y + s • (x - y) by module] at this
   have h1 : ∀ y ∈ D, ⟪F' y, h⟫_ℝ ≤ 0 := fun y hy ↦ by
     by_contra! h0
     have ht : 0 ≤ (ν + 1) / ⟪F' y, h⟫_ℝ := by have := hF.param_nonneg; positivity
-    have h2 := hF.inner_gradient_le hy (subset_closure (hh y hy _ ht))
+    have h2 := hF.inner_gradient_le hy (hc y hy _ ht)
     rw [add_sub_cancel_left, inner_smul_right, div_mul_cancel₀ _ h0.ne'] at h2
     linarith
   simpa using hF.toIsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos hx h1
 
-/-- [Nesterov, Corollary 5.3.3][Nesterov], (5.3.14): `F (x + α (y - x)) ≤ F x - ν log (1 - α)` for
-`x, y ∈ D` and `0 ≤ α < 1`. -/
-theorem apply_add_smul_le (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x ∈ D) (hy : y ∈ D)
-    {α : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) : F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := by
+/-- (5.3.14) for `y ∈ D`. -/
+private theorem apply_add_smul_le_of_mem (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x ∈ D)
+    (hy : y ∈ D) {α : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) : F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := by
   -- for a positive parameter, by concavity of `exp (-F / ν)`
   have key : ∀ ν : ℝ, 0 < ν → IsSelfConcordantBarrier D ν F F' A T →
       F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := fun ν hν hF ↦ by
@@ -498,6 +558,24 @@ theorem apply_add_smul_le (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x �
     simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   refine ge_of_tendsto hl (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦ ?_)
   exact key _ (by linarith [hF.param_nonneg]) (hF.mono (by linarith))
+
+/-- [Nesterov, Corollary 5.3.3][Nesterov], (5.3.14): `F (x + α (y - x)) ≤ F x - ν log (1 - α)` for
+`x ∈ D`, `y ∈ closure D` and `0 ≤ α < 1`. -/
+theorem apply_add_smul_le (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x ∈ D)
+    (hy : y ∈ closure D) {α : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) :
+    F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := by
+  have hz : x + α • (y - x) ∈ D := by
+    have := hF.convex.add_smul_sub_mem_interior' (x := y) (y := x) hy
+      (by rwa [hF.isOpen.interior_eq]) (t := 1 - α) ⟨by linarith, by linarith⟩
+    rw [hF.isOpen.interior_eq] at this
+    convert this using 1
+    module
+  have hc : ContinuousAt (fun y ↦ F (x + α • (y - x))) y :=
+    ContinuousAt.comp (f := fun y ↦ x + α • (y - x)) (hF.hasGradientAt _ hz).continuousAt
+      (by fun_prop)
+  have : (𝓝[D] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
+  exact le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds)
+    (eventually_mem_nhdsWithin.mono fun y hy ↦ hF.apply_add_smul_le_of_mem hx hy h0 h1)
 
 /-- **The domain in the local norm** [Nesterov, Theorem 5.3.8][Nesterov], (5.3.16): if `x ∈ D`,
 `y ∈ closure D` and `⟪F' x, y - x⟫ ≥ 0`, then `‖y - x‖_x ≤ ν + 2 √ν`. -/
@@ -552,8 +630,8 @@ theorem localNorm_sub_le (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x �
 
 /-- **The analytic center** [Nesterov, Theorem 5.3.9][Nesterov]: if `xF` minimizes the barrier
 ([Nesterov, Definition 5.3.3][Nesterov]), then `closure D` lies in the ellipsoid
-`‖x - xF‖_{xF} ≤ ν + 2 √ν`. By `ConvexAnalysis.IsSelfConcordantOn.mem_of_localNorm_lt` it contains
-the ellipsoid `‖x - xF‖_{xF} < 1`. -/
+`‖x - xF‖_{xF} ≤ ν + 2 √ν`. By `ConvexAnalysis.IsSelfConcordantOn.mem_closure_of_localNorm_le` it
+contains the ellipsoid `‖x - xF‖_{xF} ≤ 1`. -/
 theorem localNorm_sub_center_le (hF : IsSelfConcordantBarrier D ν F F' A T) {xF : H}
     (hxF : xF ∈ D) (hmin : IsMinOn F D xF) (hx : x ∈ closure D) :
     localNorm (A xF) (x - xF) ≤ ν + 2 * √ν :=
@@ -658,8 +736,9 @@ end IsSelfConcordantBarrier
 
 /-- **The barrier of a level set** [Nesterov, Theorem 5.3.4][Nesterov]: if `f` is self-concordant
 with the constant `M`, `M² (β - f x) ≤ L` where `f x < β`, and `ν ≥ 1 + L`, then `-ν log (β - f)` is
-a `ν`-self-concordant barrier for `{x | f x ≤ β}`. With a lower bound `f⋆` of `f` one can take
-Nesterov's `L = M² (β - f⋆)`. -/
+a `ν`-self-concordant barrier with the domain `{x ∈ D | f x < β}`. With a lower bound `f⋆` of `f`
+one can take Nesterov's `L = M² (β - f⋆)`,
+`ConvexAnalysis.IsSelfConcordantOn.isSelfConcordantBarrier_neg_log_sub_of_le`. -/
 theorem IsSelfConcordantOn.isSelfConcordantBarrier_neg_log_sub {D : Set H} {M : ℝ} {f : H → ℝ}
     {f' : H → H} {A : H → H →L[ℝ] H} {T : H → H →L[ℝ] H →L[ℝ] H}
     (hf : IsSelfConcordantOn D M f f' A T) {β L ν : ℝ} (hL0 : 0 ≤ L)
@@ -681,6 +760,20 @@ theorem IsSelfConcordantOn.isSelfConcordantBarrier_neg_log_sub {D : Set H} {M : 
     change ⟪ν • g, u⟫_ℝ ^ 2 ≤ ν * ⟪ν • B u, u⟫_ℝ
     rw [real_inner_smul_left g, real_inner_smul_left (B u), mul_pow, ← mul_assoc, ← sq]
     exact mul_le_mul_of_nonneg_left h (sq_nonneg ν)
+
+/-- [Nesterov, Theorem 5.3.4][Nesterov] with Nesterov's parameter `ν ≥ 1 + M² (β - f⋆)` for a lower
+bound `f⋆ ≤ β` of `f`. -/
+theorem IsSelfConcordantOn.isSelfConcordantBarrier_neg_log_sub_of_le {D : Set H} {M : ℝ}
+    {f : H → ℝ} {f' : H → H} {A : H → H →L[ℝ] H} {T : H → H →L[ℝ] H →L[ℝ] H}
+    (hf : IsSelfConcordantOn D M f f' A T) {β fs ν : ℝ} (hfs : ∀ x ∈ D, fs ≤ f x) (hβ : fs ≤ β)
+    (hν : 1 + M ^ 2 * (β - fs) ≤ ν) :
+    IsSelfConcordantBarrier {x ∈ D | f x < β} ν (fun x ↦ ν * -log (β - f x))
+      (fun x ↦ ν • (β - f x)⁻¹ • f' x)
+      (fun x ↦ ν • ((β - f x)⁻¹ • A x + ((β - f x)⁻¹) ^ 2 • (innerSL ℝ (f' x)).smulRight (f' x)))
+      (ν • fderiv ℝ fun x ↦ (β - f x)⁻¹ • A x +
+        ((β - f x)⁻¹) ^ 2 • (innerSL ℝ (f' x)).smulRight (f' x)) :=
+  hf.isSelfConcordantBarrier_neg_log_sub (mul_nonneg (sq_nonneg _) (sub_nonneg.2 hβ))
+    (fun x hx _ ↦ by have := hfs x hx; gcongr) hν
 
 /-- **The logarithmic barrier of a half-space** `-log (b - ⟪a, x⟫)` has the parameter `1`. -/
 theorem isSelfConcordantBarrier_neg_log_sub_inner (a : H) (b : ℝ) :
@@ -708,7 +801,8 @@ theorem isSelfConcordantBarrier_neg_log :
     exact le_of_eq (by ring)
 
 /-- **The logarithmic barrier of a convex quadratic inequality** `⟪a, x⟫ + ⟪S x, x⟫ / 2 ≤ b`, for
-example of an ellipsoid, has the parameter `1`, [Nesterov, Example 5.3.1 (4)][Nesterov]. -/
+example of an ellipsoid, has the parameter `1`, [Nesterov, Example 5.3.1 (4)][Nesterov]. The domain
+is the set with `<`; its closure is the set with `≤` if there is a strictly feasible point. -/
 theorem isSelfConcordantBarrier_neg_log_sub_quadratic (a : H) (b : ℝ) {S : H →L[ℝ] H}
     (hS : (S : H →ₗ[ℝ] H).IsSymmetric) (hS0 : ∀ u, 0 ≤ ⟪S u, u⟫_ℝ) :
     IsSelfConcordantBarrier {x : H | ⟪a, x⟫_ℝ + 1 / 2 * ⟪S x, x⟫_ℝ < b} 1
@@ -729,7 +823,8 @@ theorem isSelfConcordantBarrier_neg_log_sub_quadratic (a : H) (b : ℝ) {S : H �
 
 /-- **The logarithmic barrier of a polyhedron** `{x | ⟪a i, x⟫ ≤ b i for all i}`: the function
 `-∑ i, log (b i - ⟪a i, x⟫)` is a self-concordant barrier whose parameter is the number of
-inequalities. -/
+inequalities. The domain is the set with `<`; its closure is the polyhedron if there is a strictly
+feasible point, `ConvexAnalysis.closure_ofPred_forall_inner_lt`. -/
 theorem isSelfConcordantBarrier_polyhedron {ι : Type*} [Fintype ι] (a : ι → H) (b : ι → ℝ) :
     IsSelfConcordantBarrier {x | ∀ i, ⟪a i, x⟫_ℝ < b i} (Fintype.card ι)
       (fun x ↦ ∑ i, -log (b i - ⟪a i, x⟫_ℝ))
@@ -740,6 +835,25 @@ theorem isSelfConcordantBarrier_polyhedron {ι : Type*} [Fintype ι] (a : ι →
   have h := IsSelfConcordantBarrier.sum Finset.univ fun i _ ↦
     isSelfConcordantBarrier_neg_log_sub_inner (a i) (b i)
   simpa [ofPred_forall] using h
+
+omit [CompleteSpace H] in
+/-- The closure of `{x | ⟪a i, x⟫ < b i for all i}` is the polyhedron
+`{x | ⟪a i, x⟫ ≤ b i for all i}` if there is a strictly feasible point. -/
+theorem closure_ofPred_forall_inner_lt {ι : Type*} [Finite ι] (a : ι → H) (b : ι → ℝ)
+    (h : ∃ x, ∀ i, ⟪a i, x⟫_ℝ < b i) :
+    closure {x | ∀ i, ⟪a i, x⟫_ℝ < b i} = {x | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} := by
+  obtain ⟨x₀, h0⟩ := h
+  refine Subset.antisymm (closure_minimal (fun x hx i ↦ (hx i).le) ?_) fun y hy ↦ ?_
+  · simp only [ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_le (by fun_prop) continuous_const
+  · have ht : Tendsto (fun s : ℝ ↦ y + s • (x₀ - y)) (𝓝[>] 0) (𝓝 y) := by
+      have : Continuous fun s : ℝ ↦ y + s • (x₀ - y) := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine mem_closure_of_tendsto ht ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs i
+    simp only [inner_add_right, inner_smul_right, inner_sub_right]
+    nlinarith [mul_pos hs.1 (sub_pos.2 (h0 i)),
+      mul_nonneg (sub_nonneg.2 hs.2.le) (sub_nonneg.2 (hy i))]
 
 omit [CompleteSpace H] in
 /-- **Two conventions**: for the linear objective `⟪c, ·⟫` over a polyhedron, `t` times the barrier
@@ -758,7 +872,9 @@ theorem mul_logBarrier_eq {ι : Type*} [Fintype ι] (a : ι → H) (b : ι → �
 a standard self-concordant function and a point with decrement `l ≤ τ`, leads to a decrement of at
 most `β` in the three cases of [Nesterov, Theorem 5.2.2][Nesterov]: the standard step `ξ = 0`, the
 damped step `ξ = l`, and the intermediate step `ξ = l² / (1 + l)`, with the condition on `τ` and `β`
-from the respective bound. Nesterov's scheme (5.3.29) uses the intermediate step. -/
+from the respective bound. The predicate is meant for `τ ≤ 1/2`, as in
+`ConvexAnalysis.IsSelfConcordantOn.centeringStep`. Nesterov's scheme (5.3.29) uses the intermediate
+step. -/
 def IsCenteringStep (τ β l ξ : ℝ) : Prop :=
   ξ = 0 ∧ τ ^ 2 / (1 - τ) ^ 2 ≤ β ∨ ξ = l ∧ τ ^ 2 * (1 + 1 / (1 + τ)) ≤ β ∨
     ξ = l ^ 2 / (1 + l) ∧ τ ^ 2 * (1 + τ + τ / (1 + τ + τ ^ 2)) ≤ β
@@ -772,6 +888,16 @@ theorem isCenteringStep_intermediate (l : ℝ) :
 /-- The parameters `τ = 1/4`, `β = 1/9`, `γ = 5/36` for the standard Newton step. -/
 theorem isCenteringStep_newton (l : ℝ) : IsCenteringStep (1 / 4) (1 / 9) l 0 :=
   .inl ⟨rfl, by norm_num⟩
+
+/-- The parameters `τ = 1/4`, `β = 9/80`, `γ = 11/80` for the damped Newton step. -/
+theorem isCenteringStep_damped (l : ℝ) : IsCenteringStep (1 / 4) (9 / 80) l l :=
+  .inr (.inl ⟨rfl, by norm_num⟩)
+
+/-- The decrement bound `β` of a centering step is positive if `0 < τ < 1`. -/
+theorem IsCenteringStep.pos {τ β l ξ : ℝ} (h : IsCenteringStep τ β l ξ) (hτ : 0 < τ) (hτ1 : τ < 1) :
+    0 < β := by
+  have h2 : 0 < 1 - τ := by linarith
+  rcases h with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> exact lt_of_lt_of_le (by positivity) h
 
 /-- **One centering step** [Nesterov, Theorem 5.2.2][Nesterov]: for a standard self-concordant
 function, a point `x` with decrement `‖p‖_x ≤ τ ≤ 1/2` and a centering step, the new point is in the
@@ -842,37 +968,55 @@ section Runs
 variable {D : Set H} {ν : ℝ} {F : H → ℝ} {F' : H → H} {A : H → H →L[ℝ] H}
   {T : H → H →L[ℝ] H →L[ℝ] H} {c : H} {β γ μ : ℝ} {t : ℕ → ℝ} {x p q : ℕ → H} {ξ : ℕ → ℝ}
 
+/-- **The decrement for the new parameter**: if `‖t c + F' x‖*_x ≤ β` and `t' = t + γ / ‖c‖*_x`,
+then `‖t' c + F' x‖*_x ≤ β + |γ|`, [Nesterov, Section 5.3.4][Nesterov]. -/
+theorem IsSelfConcordantBarrier.localNorm_le_add_abs (hF : IsSelfConcordantBarrier D ν F F' A T)
+    {t t' : ℝ} {x r q p : H} (hx : x ∈ D) (hr : A x r = t • c + F' x)
+    (hrβ : localNorm (A x) r ≤ β) (hq : A x q = c) (ht : t' = t + γ / localNorm (A x) q)
+    (hp : A x p = t' • c + F' x) : localNorm (A x) p ≤ β + |γ| := by
+  set L := localNorm (A x) q with hL
+  have hL0 : 0 ≤ L := localNorm_nonneg _ _
+  have e : A x p = A x (r + (γ / L) • q) := by
+    rw [map_add, map_smul, hr, hq, hp, ht, add_smul]
+    abel
+  rw [localNorm_eq_of_apply_eq (hF.isSymmetric hx) e]
+  refine (localNorm_add_le (hF.isSymmetric hx) (hF.inner_nonneg _ hx) _ _).trans ?_
+  rw [localNorm_smul, abs_div, abs_of_nonneg hL0, ← hL]
+  have : |γ| / L * L ≤ |γ| := by
+    rcases hL0.eq_or_lt with h | h
+    · rw [← h]; simp
+    · rw [div_mul_cancel₀ _ h.ne']
+  linarith
+
+/-- **One step of the path-following scheme** [Nesterov, Section 5.3.4][Nesterov]: let `x` be
+approximately centered for `t`, `‖t c + F' x‖*_x ≤ β`, (5.3.22), and let `t' = t + γ / ‖c‖*_x`.
+After a centering step for `τ = β + |γ| ≤ 1/2`, (5.3.26), the new point is in `D` and approximately
+centered for `t'`. The parameter `γ` may be negative. -/
+theorem IsSelfConcordantBarrier.centered_step (hF : IsSelfConcordantBarrier D ν F F' A T)
+    {t t' ξ : ℝ} {x r q p : H} (hx : x ∈ D) (hr : A x r = t • c + F' x)
+    (hrβ : localNorm (A x) r ≤ β) (hq : A x q = c) (ht : t' = t + γ / localNorm (A x) q)
+    (hp : A x p = t' • c + F' x) (hβγ : β + |γ| ≤ 1 / 2)
+    (hξ : localNorm (A x) p ≤ β + |γ| → IsCenteringStep (β + |γ|) β (localNorm (A x) p) ξ) :
+    x - (1 + ξ)⁻¹ • p ∈ D ∧ ∀ r', A (x - (1 + ξ)⁻¹ • p) r' = t' • c + F' (x - (1 + ξ)⁻¹ • p) →
+      localNorm (A (x - (1 + ξ)⁻¹ • p)) r' ≤ β := by
+  have h1 := hF.localNorm_le_add_abs hx hr hrβ hq ht hp
+  exact (hF.isSelfConcordantOn_add_inner c t').centeringStep hx hp h1 hβγ (hξ h1)
+
 /-- **The iterates stay close to the central path** (5.3.22): if `‖F' (x 0)‖*_{x 0} ≤ β` and the
-steps are centering steps for `τ = β + γ ≤ 1/2`, then all `x k` are in `D` and
+steps are centering steps for `τ = β + |γ| ≤ 1/2`, then all `x k` are in `D` and
 `‖t k c + F' (x k)‖*_{x k} ≤ β`. This is (5.3.26) with [Nesterov, Lemma 5.2.2][Nesterov], applied to
 the barrier. -/
 theorem IsPathFollowingRun.centered (hrun : IsPathFollowingRun F' A c γ t x p q ξ)
     (hF : IsSelfConcordantBarrier D ν F F' A T) (hx₀ : x 0 ∈ D) {r₀ : H}
-    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hγ : 0 ≤ γ)
-    (hβγ : β + γ ≤ 1 / 2)
-    (hξ : ∀ k, IsCenteringStep (β + γ) β (localNorm (A (x k)) (p k)) (ξ k)) (k : ℕ) :
+    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hβγ : β + |γ| ≤ 1 / 2)
+    (hξ : ∀ k, IsCenteringStep (β + |γ|) β (localNorm (A (x k)) (p k)) (ξ k)) (k : ℕ) :
     x k ∈ D ∧ ∃ r, A (x k) r = t k • c + F' (x k) ∧ localNorm (A (x k)) r ≤ β := by
   induction k with
   | zero => exact ⟨hx₀, r₀, by rw [hr₀, hrun.t_zero, zero_smul, zero_add], hβ⟩
   | succ k ih =>
     obtain ⟨hxk, r, hr, hrβ⟩ := ih
-    have hf := hF.isSelfConcordantOn_add_inner c (t (k + 1))
-    set L := localNorm (A (x k)) (q k) with hL
-    have hL0 : 0 ≤ L := localNorm_nonneg _ _
-    -- the decrement for the new parameter
-    have h1 : localNorm (A (x k)) (p k) ≤ β + γ := by
-      have e : A (x k) (p k) = A (x k) (r + (γ / L) • q k) := by
-        rw [map_add, map_smul, hr, hrun.apply_dual, hrun.apply_newton, hrun.t_succ, add_smul]
-        abel
-      rw [localNorm_eq_of_apply_eq (hF.isSymmetric hxk) e]
-      refine (localNorm_add_le (hF.isSymmetric hxk) (hF.inner_nonneg _ hxk) _ _).trans ?_
-      rw [localNorm_smul, abs_of_nonneg (by positivity), ← hL]
-      have : γ / L * L ≤ γ := by
-        rcases hL0.eq_or_lt with h | h
-        · rw [← h]; simpa using hγ
-        · rw [div_mul_cancel₀ _ h.ne']
-      linarith
-    obtain ⟨h2, h3⟩ := hf.centeringStep hxk (hrun.apply_newton k) h1 hβγ (hξ k)
+    obtain ⟨h2, h3⟩ := hF.centered_step hxk hr hrβ (hrun.apply_dual k) (hrun.t_succ k)
+      (hrun.apply_newton k) hβγ fun _ ↦ hξ k
     rw [← hrun.x_succ k] at h2 h3
     -- a solution of the equation at the new point
     have h4 : A (x (k + 1)) (p (k + 1) - (t (k + 1 + 1) - t (k + 1)) • q (k + 1)) =
@@ -893,22 +1037,24 @@ private theorem localNorm_pos (hf : IsSelfConcordantBarrier D ν F F' A T) {x q 
 `γ / ‖c‖*_{x 0} (1 + γ / (β + √ν))^k ≤ t (k + 1)`. -/
 theorem IsPathFollowingRun.le_t_succ (hrun : IsPathFollowingRun F' A c γ t x p q ξ)
     (hF : IsSelfConcordantBarrier D ν F F' A T) (hx₀ : x 0 ∈ D) {r₀ : H}
-    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hβ0 : 0 < β) (hγ : 0 ≤ γ)
+    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hγ : 0 < γ)
     (hβγ : β + γ ≤ 1 / 2)
     (hξ : ∀ k, IsCenteringStep (β + γ) β (localNorm (A (x k)) (p k)) (ξ k)) (hc : c ≠ 0) (k : ℕ) :
     γ / localNorm (A (x 0)) (q 0) * (1 + γ / (β + √ν)) ^ k ≤ t (k + 1) := by
+  have hβ0 : 0 < β := (hξ 0).pos (by linarith [(localNorm_nonneg _ _).trans hβ]) (by linarith)
   have hB : 0 < β + √ν := by positivity
   induction k with
   | zero => rw [hrun.t_succ, hrun.t_zero]; simp
   | succ k ih =>
-    have hcen := hrun.centered hF hx₀ hr₀ hβ hγ hβγ hξ (k + 1)
+    have hcen := hrun.centered hF hx₀ hr₀ hβ (by rwa [abs_of_pos hγ])
+      (by simpa only [abs_of_pos hγ] using hξ) (k + 1)
     obtain ⟨hxk, r, hr, hrβ⟩ := hcen
     have hL := localNorm_pos hF hxk hc (hrun.apply_dual (k + 1))
     have h0 : 0 ≤ t (k + 1) := le_trans (by have := localNorm_nonneg (A (x 0)) (q 0); positivity) ih
     have h1 := hF.mul_dual_localNorm_le h0 hxk (hrun.apply_dual (k + 1)) hr hrβ
     have h2 : γ / (β + √ν) * t (k + 1) ≤ γ / localNorm (A (x (k + 1))) (q (k + 1)) := by
       rw [div_mul_eq_mul_div, div_le_div_iff₀ hB hL]
-      have := mul_le_mul_of_nonneg_left h1 hγ
+      have := mul_le_mul_of_nonneg_left h1 hγ.le
       linarith
     calc _ = γ / localNorm (A (x 0)) (q 0) * (1 + γ / (β + √ν)) ^ k * (1 + γ / (β + √ν)) := by
           rw [pow_succ]; ring
@@ -920,11 +1066,11 @@ explicit constant: let `K = ν + (β + √ν) β / (1 - β)`. After
 `N ≥ 1 + (1 + (β + √ν) / γ) log (K ‖c‖*_{x 0} / (γ ε))` steps, `N ≥ 1`, the point `x N` is in `D`
 and `⟪c, x N⟫ ≤ ⟪c, y⟫ + ε` for all `y ∈ closure D`; and the criterion `K ≤ ε t N` for stopping
 holds. The book states `N ≤ O(√ν log (ν ‖c‖*_{xF} / ε))` with the norm at the analytic center `xF`;
-for this norm see `ConvexAnalysis.IsPathFollowingRun.dual_localNorm_zero_le`. -/
+for this norm see `ConvexAnalysis.IsPathFollowingRun.complexity_center`. -/
 theorem IsPathFollowingRun.complexity (hrun : IsPathFollowingRun F' A c γ t x p q ξ)
     (hF : IsSelfConcordantBarrier D ν F F' A T) (hx₀ : x 0 ∈ D) (hμ : 0 < μ)
     (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A (x 0) v, v⟫_ℝ) {r₀ : H}
-    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hβ0 : 0 < β) (hγ : 0 < γ)
+    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hγ : 0 < γ)
     (hβγ : β + γ ≤ 1 / 2)
     (hξ : ∀ k, IsCenteringStep (β + γ) β (localNorm (A (x k)) (p k)) (ξ k)) (hc : c ≠ 0)
     {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN1 : 1 ≤ N)
@@ -933,6 +1079,7 @@ theorem IsPathFollowingRun.complexity (hrun : IsPathFollowingRun F' A c γ t x p
     x N ∈ D ∧ ν + (β + √ν) * β / (1 - β) ≤ ε * t N ∧
       ∀ y ∈ closure D, ⟪c, x N⟫_ℝ ≤ ⟪c, y⟫_ℝ + ε := by
   have hν := hF.param_nonneg
+  have hβ0 : 0 < β := (hξ 0).pos (by linarith [(localNorm_nonneg _ _).trans hβ]) (by linarith)
   have hB : 0 < β + √ν := by positivity
   have hβ1 : 0 < 1 - β := by linarith
   set K := ν + (β + √ν) * β / (1 - β) with hK
@@ -940,8 +1087,9 @@ theorem IsPathFollowingRun.complexity (hrun : IsPathFollowingRun F' A c γ t x p
   have hL := localNorm_pos hF hx₀ hc (hrun.apply_dual 0)
   set L := localNorm (A (x 0)) (q 0)
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by lia⟩
-  obtain ⟨hxN, r, hr, hrβ⟩ := hrun.centered hF hx₀ hr₀ hβ hγ.le hβγ hξ (n + 1)
-  have h1 := hrun.le_t_succ hF hx₀ hr₀ hβ hβ0 hγ.le hβγ hξ hc n
+  obtain ⟨hxN, r, hr, hrβ⟩ := hrun.centered hF hx₀ hr₀ hβ (by rwa [abs_of_pos hγ])
+    (by simpa only [abs_of_pos hγ] using hξ) (n + 1)
+  have h1 := hrun.le_t_succ hF hx₀ hr₀ hβ hγ hβγ hξ hc n
   -- the geometric growth beats `K L / (γ ε)`
   set a := γ / (β + √ν) with ha
   have ha0 : 0 < a := by positivity
@@ -971,40 +1119,38 @@ theorem IsPathFollowingRun.complexity (hrun : IsPathFollowingRun F' A c γ t x p
   have h7 : t (n + 1) * (⟪c, x (n + 1)⟫_ℝ - ⟪c, y⟫_ℝ) ≤ t (n + 1) * ε := by linarith
   linarith [le_of_mul_le_mul_left h7 ht]
 
-/-- The norm of `c` at the starting point and at the analytic center `xF`, from the proof of
-[Nesterov, Theorem 5.3.11][Nesterov]: if `‖F' x‖*_x ≤ β < 1/2`, then
-`‖c‖*_x ≤ (1 - β) / (1 - 2 β) ‖c‖*_{xF}`. -/
-theorem IsPathFollowingRun.dual_localNorm_zero_le (hF : IsSelfConcordantBarrier D ν F F' A T)
-    {x xF r q qF : H} (hx : x ∈ D) (hxF : xF ∈ D) (hmin : IsMinOn F D xF) (hr : A x r = F' x)
-    (hβ : localNorm (A x) r ≤ β) (hβ1 : β < 1 / 2) (hq : A x q = c) (hqF : A xF qF = c) :
-    localNorm (A x) q ≤ (1 - β) / (1 - 2 * β) * localNorm (A xF) qF := by
-  have h0 := localNorm_nonneg (A x) r
-  have h1 := hF.localNorm_le_decrement_div hx hxF hmin hr (by linarith)
-  rw [one_mul] at h1
-  have hb : 0 < 1 - β := by linarith
-  have h2 : localNorm (A x) (xF - x) ≤ β / (1 - β) := h1.trans (by
-    have := h0.trans hβ
-    gcongr)
-  have h3 : β / (1 - β) < 1 := by rw [div_lt_one hb]; linarith
-  have h4 := hF.toIsSelfConcordantOn.mul_dual_localNorm_le hx (y := xF) (by linarith)
-    (hq.trans hqF.symm)
-  have h5 : (1 - 2 * β) / (1 - β) * localNorm (A x) q ≤ localNorm (A xF) qF := by
-    refine le_trans (mul_le_mul_of_nonneg_right ?_ (localNorm_nonneg _ _)) h4
-    have : (1 - 2 * β) / (1 - β) = 1 - β / (1 - β) := by field_simp; ring
-    linarith
-  have h6 : 0 < 1 - 2 * β := by linarith
-  have h7 := mul_le_mul_of_nonneg_left h5 (div_nonneg hb.le h6.le)
-  rwa [← mul_assoc, div_mul_div_cancel₀ h6.ne', div_self hb.ne', one_mul] at h7
+/-- **Complexity with the norm at the analytic center** `xF`, as in
+[Nesterov, Theorem 5.3.11][Nesterov]: the bound of `ConvexAnalysis.IsPathFollowingRun.complexity`
+with `(1 - β) / (1 - 2 β) ‖c‖*_{xF}` in place of `‖c‖*_{x 0}`. -/
+theorem IsPathFollowingRun.complexity_center (hrun : IsPathFollowingRun F' A c γ t x p q ξ)
+    (hF : IsSelfConcordantBarrier D ν F F' A T) (hx₀ : x 0 ∈ D) (hμ : 0 < μ)
+    (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A (x 0) v, v⟫_ℝ) {r₀ : H}
+    (hr₀ : A (x 0) r₀ = F' (x 0)) (hβ : localNorm (A (x 0)) r₀ ≤ β) (hγ : 0 < γ)
+    (hβγ : β + γ ≤ 1 / 2)
+    (hξ : ∀ k, IsCenteringStep (β + γ) β (localNorm (A (x k)) (p k)) (ξ k)) (hc : c ≠ 0)
+    {xF qF : H} (hxF : xF ∈ D) (hmin : IsMinOn F D xF) (hqF : A xF qF = c)
+    {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN1 : 1 ≤ N)
+    (hN : 1 + (1 + (β + √ν) / γ) * log ((ν + (β + √ν) * β / (1 - β)) *
+      ((1 - β) / (1 - 2 * β) * localNorm (A xF) qF) / (γ * ε)) ≤ N) :
+    x N ∈ D ∧ ν + (β + √ν) * β / (1 - β) ≤ ε * t N ∧
+      ∀ y ∈ closure D, ⟪c, x N⟫_ℝ ≤ ⟪c, y⟫_ℝ + ε := by
+  refine hrun.complexity hF hx₀ hμ hA hr₀ hβ hγ hβγ hξ hc hε hN1 (le_trans ?_ hN)
+  have hν := hF.param_nonneg
+  have hβ0 : 0 < β := (hξ 0).pos (by linarith [(localNorm_nonneg _ _).trans hβ]) (by linarith)
+  have hβ1 : 0 < 1 - β := by linarith
+  have hL := localNorm_pos hF hx₀ hc (hrun.apply_dual 0)
+  have h := hF.toIsSelfConcordantOn.dual_localNorm_le_of_decrement_le (β := β) hx₀ hxF hmin
+    hr₀
+    (by rwa [one_mul]) (by linarith) (hrun.apply_dual 0) hqF
+  gcongr
 
-/-- **Existence of runs**: if the Hessian is coercive at the starting point, there is a run for
-every rule `ξ k = ρ (‖p k‖_{x k})` with `0 ≤ ρ l` and `l < 1 + ρ l`, for example the intermediate
-step `ρ l = l² / (1 + l)`. -/
-theorem IsSelfConcordantBarrier.exists_isPathFollowingRun
-    (hF : IsSelfConcordantBarrier D ν F F' A T) {x₀ : H} (hx₀ : x₀ ∈ D) (hμ : 0 < μ)
-    (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) {ρ : ℝ → ℝ} (hρ : ∀ l, 0 ≤ l → 0 ≤ ρ l ∧ l < 1 + ρ l)
-    (c : H) (γ : ℝ) :
-    ∃ (t : ℕ → ℝ) (x p q : ℕ → H), x 0 = x₀ ∧
-      IsPathFollowingRun F' A c γ t x p q fun k ↦ ρ (localNorm (A (x k)) (p k)) := by
+/-- Total solutions: a sequence that satisfies the equations of the scheme where `x k ∈ D`. -/
+private theorem exists_preRun (hF : IsSelfConcordantBarrier D ν F F' A T) {x₀ : H} (hx₀ : x₀ ∈ D)
+    (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) (ρ : ℝ → ℝ) (c : H) (γ : ℝ) :
+    ∃ (t : ℕ → ℝ) (x p q : ℕ → H), x 0 = x₀ ∧ t 0 = 0 ∧
+      (∀ k, t (k + 1) = t k + γ / localNorm (A (x k)) (q k)) ∧
+      (∀ k, x (k + 1) = x k - (1 + ρ (localNorm (A (x k)) (p k)))⁻¹ • p k) ∧
+      ∀ k, x k ∈ D → A (x k) (q k) = c ∧ A (x k) (p k) = t (k + 1) • c + F' (x k) := by
   have hsol : ∀ y g, ∃ p, y ∈ D → A y p = g := fun y g ↦ by
     by_cases hy : y ∈ D
     · obtain ⟨p, hp⟩ := hF.exists_apply_eq hx₀ hy hμ hA g
@@ -1016,43 +1162,100 @@ theorem IsSelfConcordantBarrier.exists_isPathFollowingRun
   let pn : ℝ × H → H := fun s ↦ S s.2 (tn s • c + F' s.2)
   let s : ℕ → ℝ × H := fun k ↦ Nat.rec (0, x₀)
     (fun _ s ↦ (tn s, s.2 - (1 + ρ (localNorm (A s.2) (pn s)))⁻¹ • pn s)) k
-  have hx : ∀ k, (s k).2 ∈ D := fun k ↦ by
-    induction k with
-    | zero => exact hx₀
-    | succ k ih =>
-      have := hρ _ (localNorm_nonneg (A (s k).2) (pn (s k)))
-      exact hF.step_mem ih this.1 (by simpa using this.2)
-  exact ⟨fun k ↦ (s k).1, fun k ↦ (s k).2, fun k ↦ pn (s k), fun k ↦ S (s k).2 c, rfl,
-    ⟨rfl, fun k ↦ hS _ _ (hx k), fun k ↦ rfl, fun k ↦ hS _ _ (hx k), fun k ↦ rfl⟩⟩
+  exact ⟨fun k ↦ (s k).1, fun k ↦ (s k).2, fun k ↦ pn (s k), fun k ↦ S (s k).2 c, rfl, rfl,
+    fun k ↦ rfl, fun k ↦ rfl, fun k hk ↦ ⟨hS _ _ hk, hS _ _ hk⟩⟩
 
-/-- **The path-following scheme with Nesterov's parameters** (5.3.28), on a bounded domain in finite
-dimension, from the analytic center: with `β = 0.1263`, `γ = 0.1637` and intermediate Newton steps,
-runs exist, and `N ≥ 1 + (1 + (β + √ν) / γ) log (K ‖c‖*_{x 0} / (γ ε))` steps give the accuracy `ε`,
-`K = ν + (β + √ν) β / (1 - β)`. -/
-theorem IsSelfConcordantBarrier.exists_pathFollowing [FiniteDimensional ℝ H]
+/-- **Existence of runs**: if the Hessian is coercive at the starting point, there is a run for
+every rule `ξ k = ρ (‖p k‖_{x k})` with `0 ≤ ρ l` and `l < 1 + ρ l`, for example the damped and the
+intermediate step, `ρ l = l` and `ρ l = l² / (1 + l)`. The starting point need not be centered; for
+the standard Newton step, `ρ = 0`, see
+`ConvexAnalysis.IsSelfConcordantBarrier.exists_isPathFollowingRun_of_centered`. -/
+theorem IsSelfConcordantBarrier.exists_isPathFollowingRun
+    (hF : IsSelfConcordantBarrier D ν F F' A T) {x₀ : H} (hx₀ : x₀ ∈ D) (hμ : 0 < μ)
+    (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) {ρ : ℝ → ℝ} (hρ : ∀ l, 0 ≤ l → 0 ≤ ρ l ∧ l < 1 + ρ l)
+    (c : H) (γ : ℝ) :
+    ∃ (t : ℕ → ℝ) (x p q : ℕ → H), x 0 = x₀ ∧ (∀ k, x k ∈ D) ∧
+      IsPathFollowingRun F' A c γ t x p q fun k ↦ ρ (localNorm (A (x k)) (p k)) := by
+  obtain ⟨t, x, p, q, h0, ht0, ht, hx, hpq⟩ := exists_preRun hF hx₀ hμ hA ρ c γ
+  have hD : ∀ k, x k ∈ D := fun k ↦ by
+    induction k with
+    | zero => rwa [h0]
+    | succ k ih =>
+      have := hρ _ (localNorm_nonneg (A (x k)) (p k))
+      rw [hx]
+      exact hF.step_mem ih this.1 (by simpa using this.2)
+  exact ⟨t, x, p, q, h0, hD, ht0, fun k ↦ (hpq k (hD k)).1, ht, fun k ↦ (hpq k (hD k)).2, hx⟩
+
+/-- **Existence of runs from an approximately centered point**: if the Hessian is coercive at `x₀`
+and `‖F' x₀‖*_{x₀} ≤ β`, there is a run for every rule `ξ k = ρ (‖p k‖_{x k})` that gives centering
+steps for the decrements `l ≤ β + |γ| ≤ 1/2`. This covers the standard Newton step, `ρ = 0`. -/
+theorem IsSelfConcordantBarrier.exists_isPathFollowingRun_of_centered
+    (hF : IsSelfConcordantBarrier D ν F F' A T) {x₀ : H} (hx₀ : x₀ ∈ D) (hμ : 0 < μ)
+    (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) {r₀ : H} (hr₀ : A x₀ r₀ = F' x₀)
+    (hβ : localNorm (A x₀) r₀ ≤ β) (hβγ : β + |γ| ≤ 1 / 2) {ρ : ℝ → ℝ}
+    (hρ : ∀ l, 0 ≤ l → l ≤ β + |γ| → IsCenteringStep (β + |γ|) β l (ρ l)) (c : H) :
+    ∃ (t : ℕ → ℝ) (x p q : ℕ → H), x 0 = x₀ ∧ (∀ k, x k ∈ D) ∧
+      (∀ k, localNorm (A (x k)) (p k) ≤ β + |γ|) ∧
+      IsPathFollowingRun F' A c γ t x p q fun k ↦ ρ (localNorm (A (x k)) (p k)) := by
+  obtain ⟨t, x, p, q, h0, ht0, ht, hx, hpq⟩ := exists_preRun hF hx₀ hμ hA ρ c γ
+  have hinv : ∀ k, x k ∈ D ∧ ∃ r, A (x k) r = t k • c + F' (x k) ∧ localNorm (A (x k)) r ≤ β :=
+    fun k ↦ by
+      induction k with
+      | zero => rw [h0]; exact ⟨hx₀, r₀, by rw [hr₀, ht0, zero_smul, zero_add], hβ⟩
+      | succ k ih =>
+        obtain ⟨hxk, r, hr, hrβ⟩ := ih
+        obtain ⟨h2, h3⟩ := hF.centered_step hxk hr hrβ (hpq k hxk).1 (ht k) (hpq k hxk).2 hβγ
+          (hρ _ (localNorm_nonneg _ _))
+        rw [← hx k] at h2 h3
+        obtain ⟨r', hr'⟩ := hF.exists_apply_eq hx₀ h2 hμ hA (t (k + 1) • c + F' (x (k + 1)))
+        exact ⟨h2, r', hr', h3 r' hr'⟩
+  refine ⟨t, x, p, q, h0, fun k ↦ (hinv k).1, fun k ↦ ?_, ht0,
+    fun k ↦ (hpq k (hinv k).1).1, ht, fun k ↦ (hpq k (hinv k).1).2, hx⟩
+  obtain ⟨hxk, r, hr, hrβ⟩ := hinv k
+  exact hF.localNorm_le_add_abs hxk hr hrβ (hpq k hxk).1 (ht k) (hpq k hxk).2
+
+/-- **The path-following scheme with Nesterov's parameters** (5.3.28): let the Hessian be coercive
+at `x₀` and `‖F' x₀‖*_{x₀} ≤ β = 0.1263`. With `γ = 0.1637` and intermediate Newton steps, runs from
+`x₀` exist, all iterates are in `D`, and `N ≥ 1 + (1 + (β + √ν) / γ) log (K ‖c‖*_{x₀} / (γ ε))`
+steps give the accuracy `ε`, `K = ν + (β + √ν) β / (1 - β)`. -/
+theorem IsSelfConcordantBarrier.exists_pathFollowing_of_localNorm_le
+    (hF : IsSelfConcordantBarrier D ν F F' A T) {x₀ : H} (hx₀ : x₀ ∈ D) (hμ : 0 < μ)
+    (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x₀ v, v⟫_ℝ) {r₀ : H} (hr₀ : A x₀ r₀ = F' x₀)
+    (hβ : localNorm (A x₀) r₀ ≤ 0.1263) (hc : c ≠ 0) :
+    ∃ (t : ℕ → ℝ) (x p q : ℕ → H), IsPathFollowingRun F' A c 0.1637 t x p q (fun k ↦
+        localNorm (A (x k)) (p k) ^ 2 / (1 + localNorm (A (x k)) (p k))) ∧
+      x 0 = x₀ ∧ (∀ k, x k ∈ D) ∧ ∀ ε : ℝ, 0 < ε → ∀ N : ℕ, 1 ≤ N →
+        1 + (1 + (0.1263 + √ν) / 0.1637) * log ((ν + (0.1263 + √ν) * 0.1263 / (1 - 0.1263)) *
+          localNorm (A (x 0)) (q 0) / (0.1637 * ε)) ≤ N →
+        ∀ y ∈ closure D, ⟪c, x N⟫_ℝ ≤ ⟪c, y⟫_ℝ + ε := by
+  obtain ⟨t, x, p, q, rfl, hD, hrun⟩ := hF.exists_isPathFollowingRun hx₀ hμ hA
+    (ρ := fun l ↦ l ^ 2 / (1 + l)) (fun l hl ↦ ⟨by positivity, by
+      rw [← sub_pos, show 1 + l ^ 2 / (1 + l) - l = 1 / (1 + l) by field_simp; ring]
+      positivity⟩) c 0.1637
+  refine ⟨t, x, p, q, hrun, rfl, hD, fun ε hε N hN1 hN ↦ ?_⟩
+  exact (hrun.complexity hF hx₀ hμ hA hr₀ hβ (by norm_num) (by norm_num) (fun k ↦ by
+      rw [show (0.1263 + 0.1637 : ℝ) = 0.29 by norm_num]
+      exact isCenteringStep_intermediate _) hc hε hN1 hN).2.2
+
+/-- **The path-following scheme from the analytic center** on a bounded domain in finite dimension:
+the analytic center exists, and the conclusions of
+`ConvexAnalysis.IsSelfConcordantBarrier.exists_pathFollowing_of_localNorm_le` hold for runs that
+start there. -/
+theorem IsSelfConcordantBarrier.exists_pathFollowing [ProperSpace H]
     (hF : IsSelfConcordantBarrier D ν F F' A T) (hD : D.Nonempty) (hb : Bornology.IsBounded D)
     (hc : c ≠ 0) :
     ∃ (t : ℕ → ℝ) (x p q : ℕ → H), IsPathFollowingRun F' A c 0.1637 t x p q (fun k ↦
         localNorm (A (x k)) (p k) ^ 2 / (1 + localNorm (A (x k)) (p k))) ∧
-      x 0 ∈ D ∧ IsMinOn F D (x 0) ∧ ∀ ε : ℝ, 0 < ε → ∀ N : ℕ, 1 ≤ N →
+      IsMinOn F D (x 0) ∧ (∀ k, x k ∈ D) ∧ ∀ ε : ℝ, 0 < ε → ∀ N : ℕ, 1 ≤ N →
         1 + (1 + (0.1263 + √ν) / 0.1637) * log ((ν + (0.1263 + √ν) * 0.1263 / (1 - 0.1263)) *
           localNorm (A (x 0)) (q 0) / (0.1637 * ε)) ≤ N →
-        x N ∈ D ∧ ∀ y ∈ closure D, ⟪c, x N⟫_ℝ ≤ ⟪c, y⟫_ℝ + ε := by
+        ∀ y ∈ closure D, ⟪c, x N⟫_ℝ ≤ ⟪c, y⟫_ℝ + ε := by
   obtain ⟨xF, ⟨hxF, hmin⟩, -⟩ := hF.existsUnique_isMinOn_of_isBounded hD hb
   obtain ⟨μ, hμ, hA⟩ := exists_mul_norm_sq_le_of_inner_pos fun u hu ↦
     hF.inner_pos_of_isBounded hb hxF hu
-  obtain ⟨t, x, p, q, h0, hrun⟩ := hF.exists_isPathFollowingRun hxF hμ hA
-    (ρ := fun l ↦ l ^ 2 / (1 + l)) (fun l hl ↦ ⟨by positivity, by
-      rw [← sub_pos, show 1 + l ^ 2 / (1 + l) - l = 1 / (1 + l) by field_simp; ring]
-      positivity⟩) c 0.1637
-  rw [← h0] at hxF hmin hA
-  refine ⟨t, x, p, q, hrun, hxF, hmin, fun ε hε N hN1 hN ↦ ?_⟩
-  have h := hrun.complexity hF hxF hμ hA (r₀ := 0) (β := 0.1263)
-    (by rw [map_zero, hF.gradient_eq_zero hxF hmin]) (by rw [localNorm_zero]; norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (fun k ↦ by
-      rw [show (0.1263 + 0.1637 : ℝ) = 0.29 by norm_num]
-      exact isCenteringStep_intermediate _) hc hε hN1 hN
-  exact ⟨h.1, h.2.2⟩
+  obtain ⟨t, x, p, q, hrun, rfl, h⟩ := hF.exists_pathFollowing_of_localNorm_le hxF hμ hA (r₀ := 0)
+    (by rw [map_zero, hF.gradient_eq_zero hxF hmin]) (by rw [localNorm_zero]; norm_num) hc
+  exact ⟨t, x, p, q, hrun, hmin, h⟩
 
 end Runs
 
