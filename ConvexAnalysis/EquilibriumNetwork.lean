@@ -516,7 +516,7 @@ theorem exists_isFixedPt_layer_forwardBackward_prox_tendsto [CompleteSpace H] {f
   have hRα : ∀ y, y - prox (fun y ↦ (α : EReal) * f y) y ∈
       α • subdifferential f (prox (fun y ↦ (α : EReal) * f y) y) := fun y ↦ by
     have h := hf.resolvent_const_smul_subdifferential hlsc hp hα y
-    exact (h ▸ mem_singleton _ :
+    exact (h ▸ mem_singleton_self _ :
       prox (fun y ↦ (α : EReal) * f y) y ∈
         ConvexAnalysis.resolvent (fun y ↦ α • subdifferential f y) y)
   have hT := isMonotoneOp_subdifferential f
@@ -758,7 +758,7 @@ theorem exists_isFixedPt_layer_peacemanRachford_prox_tendsto [CompleteSpace H] {
   have hRα : ∀ y, y - prox (fun y ↦ (α : EReal) * f y) y ∈
       α • subdifferential f (prox (fun y ↦ (α : EReal) * f y) y) := fun y ↦ by
     have h := hf.resolvent_const_smul_subdifferential hlsc hp hα y
-    exact (h ▸ mem_singleton _ :
+    exact (h ▸ mem_singleton_self _ :
       prox (fun y ↦ (α : EReal) * f y) y ∈
         ConvexAnalysis.resolvent (fun y ↦ α • subdifferential f y) y)
   have hT := isMonotoneOp_subdifferential f

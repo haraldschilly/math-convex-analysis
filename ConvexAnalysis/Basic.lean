@@ -564,7 +564,7 @@ theorem coe_le_of_forall_sub_mul_le {a c : ℝ} {z : EReal}
 theorem lowerSemicontinuous_const_mul {f : α → EReal} (hf : LowerSemicontinuous f) {c : ℝ}
     (hc : 0 ≤ c) : LowerSemicontinuous fun x ↦ (c : EReal) * f x := by
   rcases hc.eq_or_lt with rfl | hc
-  · simpa using lowerSemicontinuous_const (z := (0 : EReal)) (α := α)
+  · simpa using lowerSemicontinuous_const (z := (0 : EReal))
   · exact (mulOrderIso hc).continuous.comp_lowerSemicontinuous hf (mulOrderIso hc).monotone
 
 /-- The sum of two `EReal` valued functions that are lower semicontinuous at `x` is lower

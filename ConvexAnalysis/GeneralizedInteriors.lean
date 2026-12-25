@@ -551,7 +551,7 @@ theorem zero_mem_strongRelativeInterior_sub_of_mem_interior_left
   obtain ⟨y, hyC, hy⟩ := h
   exact zero_mem_strongRelativeInterior_of_mem_interior (interior_maximal
     (sub_subset_sub interior_subset (singleton_subset_iff.2 hyC)) isOpen_interior.sub_right
-    ⟨y, hy, y, mem_singleton y, sub_self y⟩)
+    ⟨y, hy, y, mem_singleton_self y, sub_self y⟩)
 
 /-- [BC, Proposition 6.19 (vii)][BC] with `L = id`, for any sets: if some point of `D` lies in
 the interior of `C`, then `0 ∈ sri (D - C)`. -/
@@ -560,7 +560,7 @@ theorem zero_mem_strongRelativeInterior_sub_of_mem_interior_right
   obtain ⟨y, hyD, hy⟩ := h
   exact zero_mem_strongRelativeInterior_of_mem_interior (interior_maximal
     (sub_subset_sub (singleton_subset_iff.2 hyD) interior_subset) isOpen_interior.sub_left
-    ⟨y, mem_singleton y, y, hy, sub_self y⟩)
+    ⟨y, mem_singleton_self y, y, hy, sub_self y⟩)
 
 /-- [BC, Proposition 6.12 (i)][BC]: the core of a convex set with nonempty interior is its
 interior. -/

@@ -2230,7 +2230,7 @@ example (x₀ : ℝ) :=
       forwardBackwardStep (subdifferential ι01) (fun x ↦ max (x - 1 / 2) 0) 2 y))) n)
     ι01_maximalMonotone zero_le_one halfRelu_cocoercive two_pos (by norm_num) (xs := 0)
     (by simpa using Set.add_mem_add (show (0 : ℝ) ∈ subdifferential ι01 0 from
-      ι01_hasSubgradientAt) (mem_singleton (max ((0 : ℝ) - 1 / 2) 0))) fun _ ↦ rfl
+      ι01_hasSubgradientAt) (mem_singleton_self (max ((0 : ℝ) - 1 / 2) 0))) fun _ ↦ rfl
 
 /-- The first coordinate vector of `ℝ²`. -/
 abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
@@ -6099,7 +6099,7 @@ example : (⨅ k, kelleyX k) ^ 2 - 1 ≤ 0 ∧
 example : IsOuterApproxSeq (fun z : ℝ ↦ -z) {z | z ^ 2 - 1 ≤ 0} (fun k ↦ Icc (-2) (kelleyX k))
     (fun k ↦ linearizationCut (fun z : ℝ ↦ z ^ 2 - 1) (2 * kelleyX k) (kelleyX k)) kelleyX := by
   refine isOuterApproxSeq_linearizationCut (K := ∅) (y := kelleyX) convex_empty (by simp)
-    (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _))
+    (fun k ↦ subset_convexHull ℝ _ (mem_insert_self _ _))
     (fun k ↦ by nlinarith [one_lt_kelleyX k]) (fun k ↦ by nlinarith [one_lt_kelleyX k])
     (fun k ↦ sqSubOne_hasSubgradientAt _) (fun z hz ↦ ?_) kelley_succ
     (fun k ↦ ⟨by linarith [one_lt_kelleyX k], le_rfl⟩)
@@ -6617,7 +6617,7 @@ example : 2 ≤ Fintype.card (Fin 2) := by
 /-- **Polyhedral annexation** (Phase II of [HT, Theorem VI.3][HT]) in `ℝ`, one step from `P₁ = {0}`
 with the vertex `1` and its extension `2`. -/
 example : 1 ≤ ({0, 1} : Finset ℝ).card :=
-  annexation_length_le (P₁ := {0}) (mem_singleton _) (y := fun _ ↦ 1) (s := fun _ ↦ 2)
+  annexation_length_le (P₁ := {0}) (mem_singleton_self _) (y := fun _ ↦ 1) (s := fun _ ↦ 2)
     (fun _ _ ↦ by norm_num) (by simp) fun k hk ↦ by
       obtain rfl : k = 0 := by omega
       simp [annexSeq]

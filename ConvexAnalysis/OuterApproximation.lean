@@ -375,7 +375,7 @@ theorem linearizationCut_pos {K : Set E} (hKc : Convex ℝ K) (hKg : ∀ z ∈ K
   rw [convexHull_insert hne, hKc.convexHull_eq, convexJoin_singleton_left] at hy
   obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 hy
   have hy' : y ∈ convexHull ℝ (insert x {z}) :=
-    segment_subset_convexHull (mem_insert _ _) (mem_insert_of_mem _ (mem_singleton z)) hyz
+    segment_subset_convexHull (mem_insert_self _ _) (mem_insert_of_mem _ (mem_singleton_self z)) hyz
   exact (linearizationCut_geometry (convex_singleton z) (by simpa using hKg z hz) hy' hgy hgx hp
     (δ := -g z) (R := ‖z‖) (by simp) (by simp) (norm_nonneg _)).2.1
 
@@ -524,7 +524,7 @@ theorem isMinOn_of_mapClusterPt_kelley (hg : ConvexOn ℝ univ g) (hgx : ∀ k, 
     (hf : LowerSemicontinuousAt f xc) (hxc : MapClusterPt xc atTop x) :
     g xc ≤ 0 ∧ IsMinOn f {z | g z ≤ 0} xc :=
   isMinOn_of_mapClusterPt_linearizationCut (K := ∅) hg isCompact_empty convex_empty (by simp)
-    (fun k ↦ subset_convexHull ℝ _ (mem_insert _ _)) (fun k ↦ (hgx k).le) hgx hp hD0 hsucc hmem
+    (fun k ↦ subset_convexHull ℝ _ (mem_insert_self _ _)) (fun k ↦ (hgx k).le) hgx hp hD0 hsucc hmem
     hmin hf hxc
 
 /-- **Veinott's supporting hyperplane method** ([Veinott][Veinott1967], [HT, Section II.2][HT];
@@ -544,8 +544,8 @@ theorem isMinOn_of_mapClusterPt_supportingHyperplane (hg : ConvexOn ℝ univ g) 
     g xc ≤ 0 ∧ IsMinOn f {z | g z ≤ 0} xc :=
   isMinOn_of_mapClusterPt_linearizationCut (K := {w}) hg isCompact_singleton (convex_singleton w)
     (by simpa using hw)
-    (fun k ↦ segment_subset_convexHull (mem_insert_of_mem _ (mem_singleton w)) (mem_insert _ _)
-      (hy k))
+    (fun k ↦ segment_subset_convexHull (mem_insert_of_mem _ (mem_singleton_self w))
+      (mem_insert_self _ _) (hy k))
     (fun k ↦ (hgy k).ge) hgx hp hD0
     (fun k ↦ by rw [hsucc k]; simp only [linearizationCut, hgy k, add_zero]) hmem hmin hf hxc
 

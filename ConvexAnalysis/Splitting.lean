@@ -1019,7 +1019,7 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
       intro k
       have ha : γ⁻¹ • (x k - p k) - B (x k) ∈ A (p k) :=
         hA.inv_smul_sub_sub_mem_forwardBackwardStep hγ (x k)
-      have h := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) ha
+      have h := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert_self z _) ha
         (zero_mem_add_singleton_iff.1 hz)
       rwa [show γ⁻¹ • (x k - p k) - B (x k) - -B z = γ⁻¹ • (x k - p k) - (B (x k) - B z) by
         abel] at h
@@ -1034,8 +1034,8 @@ theorem IsMaximalMonotone.forwardBackward_relaxed_tendsto_of_uniformlyMonotone
   · -- `B` uniformly monotone: `φ ‖x k - z‖ ≤ ⟪x k - z, B (x k) - B z⟫`
     obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hxb)
     exact hφ.tendsto_zero (fun k ↦ norm_nonneg _)
-      (fun k ↦ hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _) (mem_singleton _)
-        (mem_singleton _))
+      (fun k ↦ hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert_self z _) (mem_singleton_self _)
+        (mem_singleton_self _))
       (tendsto_inner_zero_of_norm_le hxb hBx)
 
 /-- **Strong convergence of the forward–backward method for uniformly monotone operators**
@@ -1179,7 +1179,7 @@ theorem IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone
     obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hPb)
     have hle : ∀ k, φ ‖P k - p‖ ≤
         ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
-      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hPa k) haA
+      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert_self p _) (hPa k) haA
       have h2 := hB.1 (hQb k) haB
       linarith [hid k]
     have hP0 := hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle hRk
@@ -1190,7 +1190,7 @@ theorem IsMaximalMonotone.douglasRachford_tendsto_of_uniformlyMonotone
     obtain ⟨φ, hφ, hU'⟩ := hU _ (isBounded_insert_range_of_norm_sub_le hQb')
     have hle : ∀ k, φ ‖Q k - p‖ ≤
         ⟪P k - p, ak k + bk k⟫_ℝ + ⟪Q k - P k, bk k + a⟫_ℝ := fun k ↦ by
-      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert p _) (hQb k) haB
+      have h1 := hU' (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert_self p _) (hQb k) haB
       have h2 := hA.1 (hPa k) haA
       linarith [hid k]
     have hQ0 := hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle hRk
@@ -1238,7 +1238,7 @@ theorem douglasRachford_tendsto_of_uniformlyMonotone {f g : H → EReal} (hf : C
       (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hρ hsum hx' hxs hunif
   rw [eA] at h1 h2
   rw [eB] at h2
-  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton p
+  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton_self p
   exact ⟨p, hP, isMinOn_add_of_zero_mem_subdifferential_add hp, h1, h2⟩
 
 end UniformlyMonotone

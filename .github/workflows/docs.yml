@@ -65,7 +65,7 @@ jobs:
           # pinned commits of https://github.com/keithadler/leanviz (MIT) and of the .olean reader
           # https://github.com/keithadler/tenet (MIT or Apache-2.0); bump them together
           LEANVIZ_REV: 1f80be49d0a8ee2210d62a86989f15035abcd083
-          TENET_REV: b35e92a31fd2988e8f0f6ded6f66a5248f7ad8d0
+          TENET_REV: 9bed77bdd67476d7b706c337e95ee131bc7d7c81
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: |
           fetch() {

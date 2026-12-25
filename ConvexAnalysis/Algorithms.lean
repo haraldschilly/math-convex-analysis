@@ -9,7 +9,7 @@ public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.Prox
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -256,7 +256,7 @@ theorem proxGradStep_zero (f' : H → H) (γ : ℝ) (x : H) :
   rw [proxGradStep, h0]
   refine HasSubgradientAt.prox_eq ?_
   rw [sub_self, ← mem_subdifferential, subdifferential_zero]
-  exact mem_singleton _
+  exact mem_singleton_self _
 
 omit [CompleteSpace H] [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
 /-- The minimizers of `f + 0` (the composite problem with `g = 0`) are the minimizers of `f`. -/

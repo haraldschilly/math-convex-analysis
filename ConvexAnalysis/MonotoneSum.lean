@@ -213,7 +213,7 @@ theorem IsMaximalMonotone.add_lipschitzWith (hA : IsMaximalMonotone A) {C : H �
   set x := ContractingWith.fixedPoint Φ hΦ
   have hx : Φ x = x := hΦ.fixedPoint_isFixedPt
   obtain ⟨a, ha, hax⟩ := (hA.const_smul hγ).resolventMap_eq_iff.1 hx
-  refine ⟨x, a + C x, add_mem_add ha (mem_singleton _), ?_⟩
+  refine ⟨x, a + C x, add_mem_add ha (mem_singleton_self _), ?_⟩
   simp only at hax ⊢
   rw [smul_add, hax]
   abel
@@ -273,8 +273,8 @@ theorem IsMaximalMonotone.add_of_submodule (hA : IsMaximalMonotone A) (hB : IsMa
   set K := ‖y - x₀ - u₀‖ + ‖w₀‖
   have hxK : ∀ n, ‖x n - x₀‖ ≤ K := fun n ↦ by
     have h1 := hA.1 (hu n) hu₀
-    have h2 := (hB.isMaximalMonotone_yosidaApprox (hγ n)).1 (mem_singleton (b n))
-      (mem_singleton (yosidaApprox (γ n) B x₀))
+    have h2 := (hB.isMaximalMonotone_yosidaApprox (hγ n)).1 (mem_singleton_self (b n))
+      (mem_singleton_self (yosidaApprox (γ n) B x₀))
     have h3 := hB.norm_yosidaApprox_le (hγ n) hw₀
     refine (norm_le_norm_of_norm_sq_le_inner
       (b := y - x₀ - u₀ - yosidaApprox (γ n) B x₀) ?_).trans ?_
@@ -428,7 +428,7 @@ theorem IsMaximalMonotone.add_of_mem_interior (hA : IsMaximalMonotone A)
     (hx₀B : x₀ ∈ interior {x | (B x).Nonempty}) : IsMaximalMonotone fun x ↦ A x + B x :=
   hA.add_of_zero_mem_interior hB <| interior_maximal
     (sub_subset_sub (singleton_subset_iff.2 hx₀A) interior_subset) isOpen_interior.sub_left
-    ⟨x₀, mem_singleton x₀, x₀, hx₀B, sub_self x₀⟩
+    ⟨x₀, mem_singleton_self x₀, x₀, hx₀B, sub_self x₀⟩
 
 /-- **Rockafellar's sum theorem** with `dom B = H` [BC, Corollary 25.5 (i)][BC]: the sum of a
 maximal monotone `A` and a maximal monotone `B` defined everywhere is maximal monotone. -/

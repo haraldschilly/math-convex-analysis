@@ -373,7 +373,7 @@ maximal monotone `T` and `γ, μ > 0` [BC, Proposition 23.43 (ii)][BC]. -/
 theorem IsMaximalMonotone.norm_yosidaApprox_add_le (hT : IsMaximalMonotone T) (hγ : 0 < γ)
     (hμ : 0 < μ) (x : H) : ‖yosidaApprox (γ + μ) T x‖ ≤ ‖yosidaApprox γ T x‖ := by
   rw [add_comm, hT.yosidaApprox_add hμ hγ]
-  exact (hT.isMaximalMonotone_yosidaApprox hγ).norm_yosidaApprox_le hμ (mem_singleton _)
+  exact (hT.isMaximalMonotone_yosidaApprox hγ).norm_yosidaApprox_le hμ (mem_singleton_self _)
 
 /-- The resolvent of `γ` times the Yosida approximation `T_μ` [BC, Proposition 23.7 (iv)][BC]:
 for a maximal monotone `T` and `γ, μ > 0`,

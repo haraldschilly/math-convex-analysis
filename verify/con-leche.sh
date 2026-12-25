@@ -9,8 +9,8 @@
 #
 # Bump the two revisions together with the Lean toolchain when needed.
 set -euo pipefail
-CON_LECHE_REV=f619b39396be03e2a51ee96aa9ff20f9df6f3b78
-LEAN4EXPORT_REV=26cd00e9c7aee06dffe313226ada0edafb58a717
+CON_LECHE_REV=441d63e48b1f2cca06757332e5c9b988435ba1bc
+LEAN4EXPORT_REV=cd26dd8cde59abdaac66874e05bbfd4131d8452b
 root="$(pwd)"
 work="${CON_LECHE_WORKDIR:-$(mktemp -d)}"
 mkdir -p "$work"

@@ -157,7 +157,7 @@ theorem IsMaximalMonotone.mem_add_forwardBackwardStep [CompleteSpace H]
     (hA : IsMaximalMonotone A) (hγ : 0 < γ) (x : H) :
     γ⁻¹ • (x - forwardBackwardStep A B γ x) + (B (forwardBackwardStep A B γ x) - B x) ∈
       A (forwardBackwardStep A B γ x) + {B (forwardBackwardStep A B γ x)} := by
-  refine ⟨_, hA.inv_smul_sub_sub_mem_forwardBackwardStep hγ x, _, mem_singleton _, ?_⟩
+  refine ⟨_, hA.inv_smul_sub_sub_mem_forwardBackwardStep hγ x, _, mem_singleton_self _, ?_⟩
   simp only
   abel
 
@@ -361,7 +361,7 @@ theorem IsMaximalMonotone.projectedTseng_tendsto_of_uniformlyMonotone (hA : IsMa
   obtain ⟨φ, hφ, hU⟩ := hunif _ (isBounded_insert_range_of_norm_sub_le hzb)
   have hle : ∀ k, φ ‖zk k - z‖ ≤
       ⟪zk k - z, (γ k)⁻¹ • (x k - zk k) + (B (zk k) - B (x k)) - 0⟫_ℝ := fun k ↦
-    hU (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert z _)
+    hU (mem_insert_of_mem _ ⟨k, rfl⟩) (mem_insert_self z _)
       (hA.mem_add_forwardBackwardStep (hγ k) (x k)) hz
   have hz0 := hφ.tendsto_zero (fun k ↦ norm_nonneg _) hle
     (tendsto_inner_zero_of_norm_le hzb (by simpa using hu))
@@ -697,7 +697,7 @@ theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone (hA : Is
     intro k
     rw [← hJA]
     have h1 := hA.norm_reflection_sub_sq_add_le hγ hU (u := x k) (v := y)
-      (mem_insert_of_mem _ ⟨k, rfl⟩) (by rw [hJA]; exact mem_insert p _)
+      (mem_insert_of_mem _ ⟨k, rfl⟩) (by rw [hJA]; exact mem_insert_self p _)
     have h := (hB.const_smul hγ).lipschitzWith_two_smul_resolventMap_sub.norm_sub_le
       ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k)
       ((2 : ℝ) • resolventMap (fun y ↦ γ • A y) y - y)
@@ -745,7 +745,7 @@ theorem IsMaximalMonotone.peacemanRachford_tendsto_of_uniformlyMonotone_right
     have h1 := hB.norm_reflection_sub_sq_add_le hγ hU
       (u := (2 : ℝ) • resolventMap (fun y ↦ γ • A y) (x k) - x k)
       (v := (2 : ℝ) • resolventMap (fun y ↦ γ • A y) y - y) (mem_insert_of_mem _ ⟨k, rfl⟩)
-      (by rw [hJB]; exact mem_insert p _)
+      (by rw [hJB]; exact mem_insert_self p _)
     have e : x (k + 1) - y = peacemanRachfordStep A B γ (x k) - peacemanRachfordStep A B γ y := by
       rw [hy, hx k]
     rw [e]
@@ -800,7 +800,7 @@ theorem peacemanRachford_tendsto_of_uniformlyMonotone (hf : ConvexFun f)
     hfp).peacemanRachford_tendsto_of_uniformlyMonotone
     (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hx' hxs hunif
   rw [hf.resolventMap_const_smul_subdifferential hflsc hfp hγ] at h
-  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton p
+  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton_self p
   exact ⟨p, hP, isMinOn_add_of_zero_mem_subdifferential_add hp, h⟩
 
 /-- **Convergence of the Peaceman–Rachford method for `f + g` with uniformly monotone `∂g`**:
@@ -832,7 +832,7 @@ theorem peacemanRachford_tendsto_of_uniformlyMonotone_right (hf : ConvexFun f)
     (hg.isMaximalMonotone_subdifferential hglsc hgp) hγ hx' hxs hunif
   rw [hf.resolventMap_const_smul_subdifferential hflsc hfp hγ,
     hg.resolventMap_const_smul_subdifferential hglsc hgp hγ] at h
-  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton p
+  have hp : p ∈ {z | 0 ∈ subdifferential f z + subdifferential g z} := hP ▸ mem_singleton_self p
   exact ⟨p, hP, isMinOn_add_of_zero_mem_subdifferential_add hp, h⟩
 
 end PeacemanRachfordMin

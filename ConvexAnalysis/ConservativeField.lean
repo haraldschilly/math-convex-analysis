@@ -332,7 +332,7 @@ theorem IsConservativeField.neg [ProperSpace E] (h : IsConservativeField f D) :
   toIsLocallyBoundedClosedGraph := by
     have h' := h.toIsLocallyBoundedClosedGraph.image (fun v ↦ -v) continuous_neg
     simpa only [image_neg_eq_neg] using h'
-  locallyLipschitz := (LipschitzWith.id.neg (α := ℝ)).locallyLipschitz.comp h.locallyLipschitz
+  locallyLipschitz := (LipschitzWith.id (X := ℝ)).neg.locallyLipschitz.comp h.locallyLipschitz
   hasDerivAt_comp γ hγ := by
     filter_upwards [h.hasDerivAt_comp γ hγ] with t ht hmem v hv
     have := (ht hmem (-v) hv).neg
@@ -925,7 +925,7 @@ def spikeField (x : ℝ) : Set ℝ :=
 theorem isCompact_spikeField (x : ℝ) : IsCompact (spikeField x) := by
   refine ((Set.toFinite ({0, 1 / x} : Set ℝ)).subset ?_).isCompact
   rintro y (rfl | ⟨n, rfl, rfl⟩)
-  · exact mem_insert _ _
+  · exact mem_insert_self _ _
   · refine mem_insert_of_mem _ (mem_singleton_iff.2 ?_)
     field_simp
 
@@ -1642,7 +1642,7 @@ theorem paramBackprop_mem_paramBackpropJacobians {n : ℕ}
     (hσ' : ∀ k < n, ∀ i t, σ' k i t ∈ D k i t) (p : P) :
     paramBackprop x A σ σ' n p ∈ paramBackpropJacobians x A σ D n p := by
   induction n with
-  | zero => exact mem_singleton _
+  | zero => exact mem_singleton_self _
   | succ n ih =>
     exact ⟨_, ⟨_, fun i _ ↦ hσ' n n.lt_succ_self i _, rfl⟩, _,
       ⟨_, rfl, _, ih fun k hk ↦ hσ' k (Nat.lt_succ_of_lt hk), rfl⟩, rfl⟩

@@ -347,7 +347,7 @@ theorem polar_polar [CompleteSpace H] (C : Set H) :
   obtain ⟨s, hs, hsx⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
   have hle : ∀ y ∈ insert (0 : H) C, ⟪y, u⟫_ℝ < s := fun y hy ↦
     EReal.coe_lt_coe_iff.1 ((inner_le_supportFunction hy u).trans_lt hs)
-  have hs0 : 0 < s := by simpa using hle 0 (mem_insert _ _)
+  have hs0 : 0 < s := by simpa using hle 0 (mem_insert_self _ _)
   have hu : s⁻¹ • u ∈ polar C := fun y hy ↦ by
     rw [real_inner_smul_right, inv_mul_le_one₀ hs0]
     exact (hle y (mem_insert_of_mem _ hy)).le

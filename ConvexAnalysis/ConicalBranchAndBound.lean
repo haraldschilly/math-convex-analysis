@@ -344,11 +344,11 @@ theorem smul_mem_convexHull_insert_zero {μ : ℝ} (ht : 0 ≤ t) (htμ : t ≤ 
         (mem_convexHull_range_iff_exists_sum_smul.2 ⟨w, hw0, hw1, ?_⟩)
       simp only [Pi.smul_apply, Finset.smul_sum, smul_comm μ]
     have := (convex_convexHull ℝ _).smul_mem_of_zero_mem
-      (subset_convexHull ℝ _ (mem_insert _ _)) hμy ⟨div_nonneg ht hμ.le, (div_le_one hμ).2 htμ⟩
+      (subset_convexHull ℝ _ (mem_insert_self _ _)) hμy ⟨div_nonneg ht hμ.le, (div_le_one hμ).2 htμ⟩
     rwa [smul_smul, div_mul_cancel₀ _ hμ.ne'] at this
   · have ht0 : t = 0 := le_antisymm (hμ ▸ htμ) ht
     rw [ht0, zero_smul]
-    exact subset_convexHull ℝ _ (mem_insert _ _)
+    exact subset_convexHull ℝ _ (mem_insert_self _ _)
 
 /-- **The simplex cut from a cone by the points `θ i • V i`** ([HT, Section V.1][HT], the
 concavity cut): for linearly independent generators, `θ > 0` and `c ≥ 0`, the point
@@ -380,7 +380,7 @@ theorem sum_smul_mem_convexHull_insert_zero_iff (hV : LinearIndependent ℝ V) {
   · intro hsum
     simpa using ConvexAnalysis.Convex.add_sum_smul_mem
       (convex_convexHull ℝ (insert 0 (range fun i ↦ θ i • V i)))
-      (subset_convexHull ℝ _ (mem_insert _ _)) hθ
+      (subset_convexHull ℝ _ (mem_insert_self _ _)) hθ
       (fun i ↦ by simpa using subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_range_self i))) hc
       hsum
 
@@ -517,7 +517,7 @@ theorem coneSet_inter_subset_coneRegion (hT : IsSectionTree ℓ T) (hD : IsCompa
     coneSet T p ∩ D ⊆ coneRegion D ℓ T p := by
   intro x hx
   rcases hT.mem_coneSet_iff.1 hx.1 with rfl | ⟨hpos, hy⟩
-  · exact subset_convexHull ℝ _ (mem_insert _ _)
+  · exact subset_convexHull ℝ _ (mem_insert_self _ _)
   · have := smul_mem_convexHull_insert_zero hpos.le (apply_le_coneHeight hD hx) hy
     rwa [smul_smul, mul_inv_cancel₀ hpos.ne', one_smul] at this
 
@@ -545,7 +545,7 @@ theorem isCompact_coneSet_inter (hT : IsSectionTree ℓ T) (hD : IsCompact D) :
 theorem coneRegion_subset_coneRegion (hT : IsSectionTree ℓ T) (hD : IsCompact D)
     (h : convexHull ℝ (range (T q)) ⊆ convexHull ℝ (range (T p)))
     (hne : (coneSet T q ∩ D).Nonempty) : coneRegion D ℓ T q ⊆ coneRegion D ℓ T p := by
-  refine convexHull_min (insert_subset (subset_convexHull ℝ _ (mem_insert _ _))
+  refine convexHull_min (insert_subset (subset_convexHull ℝ _ (mem_insert_self _ _))
     (range_subset_iff.2 fun i ↦ ?_)) (convex_convexHull ℝ _)
   exact smul_mem_convexHull_insert_zero (coneHeight_nonneg hT)
     (coneHeight_le_coneHeight hD h hne) (h (subset_convexHull ℝ _ (mem_range_self i)))

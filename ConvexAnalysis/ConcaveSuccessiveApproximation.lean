@@ -478,7 +478,7 @@ of `conv (P ∪ {z})` is the polar of `P` with the constraint `v z ≤ 1` added.
 theorem forall_convexHull_insert_le_one_iff (v : E →ₗ[ℝ] ℝ) (P : Set E) (z : E) :
     (∀ x ∈ convexHull ℝ (insert z P), v x ≤ 1) ↔ (∀ x ∈ P, v x ≤ 1) ∧ v z ≤ 1 := by
   refine ⟨fun h ↦ ⟨fun x hx ↦ h x (subset_convexHull ℝ _ (mem_insert_of_mem _ hx)),
-    h z (subset_convexHull ℝ _ (mem_insert _ _))⟩, fun h x hx ↦ ?_⟩
+    h z (subset_convexHull ℝ _ (mem_insert_self _ _))⟩, fun h x hx ↦ ?_⟩
   exact convexHull_min (t := {x | v x ≤ 1}) (insert_subset h.2 fun y hy ↦ h.1 y hy)
     (convex_halfSpace_le v.isLinear 1) hx
 
@@ -511,7 +511,7 @@ theorem annexation_length_le {P₁ : Set E} (h0 : (0 : E) ∈ P₁) {V : Finset 
     have h1 : (0 : E) ∈ convexHull ℝ (insert (s k • y k) (annexSeq P₁ (fun k ↦ s k • y k) k)) :=
       subset_convexHull ℝ _ (mem_insert_of_mem _ (monotone_annexSeq _ _ (Nat.zero_le k) h0))
     have h2 := (convex_convexHull ℝ _).smul_mem_of_zero_mem h1
-      (subset_convexHull ℝ _ (mem_insert _ _))
+      (subset_convexHull ℝ _ (mem_insert_self _ _))
       (⟨(inv_pos.2 hs0).le, inv_le_one_of_one_le₀ (hs k hk)⟩ : (s k)⁻¹ ∈ Icc (0 : ℝ) 1)
     rwa [smul_smul, inv_mul_cancel₀ hs0.ne', one_smul] at h2
   have hinj : InjOn y (Finset.range N) := by
@@ -702,7 +702,7 @@ theorem polyhedralUnderestimation_length_le {M : Set E} (hf : ConcaveOn ℝ M f)
     exact absurd (h ▸ hstop k hk) (not_lt.2 (hγ k hk))
   have hinj : InjOn x (Finset.range N) := by
     have key : ∀ i j, i < j → j < N → x i ≠ x j := fun i j hij hj he ↦
-      hnot j hj (he ▸ hmono (Nat.succ_le_of_lt hij) (by rw [hsucc i]; exact mem_insert _ _))
+      hnot j hj (he ▸ hmono (Nat.succ_le_of_lt hij) (by rw [hsucc i]; exact mem_insert_self _ _))
     intro i hi j hj he
     rcases lt_trichotomy i j with h | h | h
     · exact absurd he (key i j h (by simpa using hj))

@@ -130,7 +130,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {φ : ℝ 
   {m : ℝ} {u v x y : H}
 
 /-- The identity behind [BC, Proposition 10.8][BC] (Mathlib's private `aux_sub` in
-`Mathlib.Analysis.Convex.Strong`, with real bounds in place of values). -/
+`Mathlib.Analysis.Convex.Strong.Basic`, with real bounds in place of values). -/
 private theorem combo_add_half_norm_sq {a b s t : ℝ} (hab : a + b = 1) (x y : H) :
     a * (s + m / 2 * ‖x‖ ^ 2) + b * (t + m / 2 * ‖y‖ ^ 2) - a * b * (m / 2 * ‖x - y‖ ^ 2) =
       a * s + b * t + m / 2 * ‖a • x + b • y‖ ^ 2 := by
@@ -289,8 +289,8 @@ theorem isStronglyMonotone_iff_isMonotoneOp_sub :
       inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
     linarith
   · intro h x y u v hu hv
-    have h1 := h (Set.sub_mem_sub hu (mem_singleton (β • x)))
-      (Set.sub_mem_sub hv (mem_singleton (β • y)))
+    have h1 := h (Set.sub_mem_sub hu (mem_singleton_self (β • x)))
+      (Set.sub_mem_sub hv (mem_singleton_self (β • y)))
     rw [show u - β • x - (v - β • y) = (u - v) - β • (x - y) by rw [smul_sub]; abel,
       inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq] at h1
     linarith
@@ -380,7 +380,7 @@ theorem IsUniformlyMonotoneOnBounded.subsingleton_setOf_mem (hT : IsUniformlyMon
     (w : H) : {x | w ∈ T x}.Subsingleton := by
   intro x hx y hy
   obtain ⟨φ, hφ, h⟩ := hT {x, y} ((Set.finite_singleton y).insert x).isBounded
-  exact h.eq_of_mem hφ (mem_insert x _) (mem_insert_of_mem x rfl) hx hy
+  exact h.eq_of_mem hφ (mem_insert_self x _) (mem_insert_of_mem x rfl) hx hy
 
 /-- **Uniform monotonicity of the subdifferential** [BC, Example 22.4 (iii)][BC]: the
 subdifferential of a function uniformly convex with modulus `φ` is uniformly monotone with
@@ -453,7 +453,7 @@ theorem IsMaximalMonotone.sub_smul_id (hT : IsMaximalMonotone T) (hs : IsStrongl
     (hβ : 0 ≤ β) : IsMaximalMonotone fun x ↦ T x - {β • x} := by
   refine ⟨isStronglyMonotone_iff_isMonotoneOp_sub.1 hs, fun x w hrel ↦ ?_⟩
   have hmem : w + β • x ∈ T x := hT.2 x _ fun y v hv ↦ by
-    have h := hrel y (v - β • y) (Set.sub_mem_sub hv (mem_singleton _))
+    have h := hrel y (v - β • y) (Set.sub_mem_sub hv (mem_singleton_self _))
     rw [show w + β • x - v = (w - (v - β • y)) + β • (x - y) by rw [smul_sub]; abel,
       inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
     have := sq_nonneg ‖x - y‖

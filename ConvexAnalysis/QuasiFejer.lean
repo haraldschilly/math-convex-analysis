@@ -510,7 +510,7 @@ orthonormal sequence `e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone with resp
 theorem quasiFejerMonotone_neg_one_pow_smul {e : ℕ → H} (he : Orthonormal ℝ e) :
     QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) (insert 0 (range e)) ∧
       ¬ ∃ a, Tendsto (fun k ↦ infDist ((-1 : ℝ) ^ k • e k) (insert 0 (range e))) atTop (𝓝 a) :=
-  quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he (mem_insert _ _)
+  quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he (mem_insert_self _ _)
     (fun j ↦ mem_insert_of_mem _ ⟨j, rfl⟩) fun _ hz ↦ (isClosed_convex_setOf_inner he).2.2 hz
 
 /-- **[BC, Theorem 5.33 (iii)][BC] fails for closed convex sets**: for an orthonormal sequence
@@ -525,7 +525,7 @@ theorem quasiFejerMonotone_neg_one_pow_smul_closure_convexHull {e : ℕ → H}
         (closure (convexHull ℝ (insert 0 (range e))))) atTop (𝓝 a) := by
   obtain ⟨hcl, hcv, hsub⟩ := isClosed_convex_setOf_inner he
   exact quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he
-    (subset_closure (subset_convexHull ℝ _ (mem_insert _ _)))
+    (subset_closure (subset_convexHull ℝ _ (mem_insert_self _ _)))
     (fun j ↦ subset_closure (subset_convexHull ℝ _ (mem_insert_of_mem _ ⟨j, rfl⟩)))
     fun _ hz ↦ closure_minimal (convexHull_min hsub hcv) hcl hz
 

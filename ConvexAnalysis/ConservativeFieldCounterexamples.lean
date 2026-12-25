@@ -105,7 +105,7 @@ section Spike
 
 private theorem isCirculationConservative_and_isCirculationPotential_spikeField :
     IsCirculationConservative spikeField ∧ IsCirculationPotential spikeField fun _ ↦ 0 :=
-  isCirculationConservative_of_hasDerivAt_comp (fun _ ↦ ⟨0, mem_insert _ _⟩)
+  isCirculationConservative_of_hasDerivAt_comp (fun _ ↦ ⟨0, mem_insert_self _ _⟩)
     isCompact_spikeField isClosed_graph_spikeField (LipschitzWith.const (0 : ℝ)).locallyLipschitz
     fun _ hγ ↦ ae_hasDerivAt_comp_spikeField hγ
 
@@ -138,7 +138,7 @@ theorem not_forall_locallyBounded_of_hasDerivAt_comp : ¬∀ (f : ℝ → ℝ) (
     ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) :=
   fun h ↦ not_locallyBounded_spikeField
     (h (fun _ ↦ 0) spikeField (LipschitzWith.const (0 : ℝ)).locallyLipschitz
-      (fun _ ↦ ⟨0, Set.mem_insert _ _⟩) isCompact_spikeField isClosed_graph_spikeField
+      (fun _ ↦ ⟨0, Set.mem_insert_self _ _⟩) isCompact_spikeField isClosed_graph_spikeField
       (fun _ hγ ↦ ae_hasDerivAt_comp_spikeField hγ) 0)
 
 /-- **The convex hull of the spike field has no closed graph**, so it is not conservative in the
@@ -152,7 +152,7 @@ theorem not_isClosed_graph_convexHull_spikeField :
       {p : ℝ × ℝ | p.2 ∈ convexHull ℝ (spikeField p.1)} := by
     intro n
     have hseg : segment ℝ (0 : ℝ) ((n : ℝ) + 1) ⊆ convexHull ℝ (spikeField (1 / ((n : ℝ) + 1))) :=
-      segment_subset_convexHull (mem_insert _ _) (mem_insert_of_mem _ ⟨n, rfl, rfl⟩)
+      segment_subset_convexHull (mem_insert_self _ _) (mem_insert_of_mem _ ⟨n, rfl, rfl⟩)
     apply hseg
     rw [segment_eq_Icc (by positivity)]
     exact ⟨zero_le_one, by simp⟩
