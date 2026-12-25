@@ -4384,9 +4384,27 @@ After the packages (2026-12-25; A–N are done), in this order as in the plan af
 
 The author's choice (2026-12-04); briefs in `research/m19/`.
 
-- [ ] A. merit functions for constrained optimization ([NW, Chapter 15]): exactness of the `ℓ₁` merit function, its
+- [x] A. merit functions for constrained optimization ([NW, Chapter 15]): exactness of the `ℓ₁` merit function, its
   directional derivative along the SQP step, the Maratos effect and the second-order correction, a line-search SQP
   method with global convergence (on top of `SQP.lean`).
+  Done in two files. `MeritFunctions.lean` (equality constraints; `ℓ₁` exactness also with inequality constraints):
+  exact merit functions (Definition 15.1), the `ℓ₁` and `ℓ₂` functions for multipliers with a common bound, and an
+  example (`sin x = 0`) in which LICQ at every feasible point gives no common threshold; the Maratos effect (Example
+  15.4) in any real inner product space, for every merit function `f + μ h(c)` with `h ≥ 0`, `h 0 = 0`, `μ ≥ 0`; the
+  second-order correction (15.36) with violation `O(‖p‖³)`, a counterexample to `O(‖x - x⋆‖³)` without a condition on
+  `p`, and the acceptance of the corrected full step near a solution with the second-order sufficient conditions
+  (finite dimension, `η < 1/2`, `μ > ‖λ⋆‖∞`, model Hessians near `∇²ₓₓL⋆`); Fletcher's augmented Lagrangian (15.26).
+  `LineSearchSQP.lean` (equality and inequality constraints): `IsSQPStep` (the KKT conditions of (18.11)), the model
+  `q_μ` (18.49) and its decrease, the directional derivative and (18.30) with inequality constraints,
+  `IsLineSearchSQPRun`, Theorem 18.3 (`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`), existence of runs, and
+  the counterexample for contraction factors without a lower bound (FINDINGS.md). **Left out**: the watchdog strategy
+  (Algorithm 15.3), the second-order correction for inequality constraints (its working set needs the active-set
+  identification of package C), the choice of `μ` during the iteration (18.36), infeasible subproblems (elastic mode),
+  quasi-Newton updates of `B k` (Theorem 18.6) and trust-region SQP; each needs an analysis of its own. **Mathlib**
+  (merit function, Maratos, exact penalty, second-order correction, sequential quadratic, augmented Lagrangian, line
+  search): nothing in master or open PRs. A code search of optlib and ReasBook (default branches; merit, Maratos, SQP)
+  found no Lean file. **Open for the author**: the two remarks on NW (Theorem 18.3, Section 15.6)
+  could become items of a next version of the collected corrections note.
 - [ ] B. filter methods ([NW, Chapter 15]): a filter SQP or trust-region filter method with a global convergence
   theorem from the literature (Fletcher–Leyffer–Toint), chosen in the brief.
 - [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
@@ -4411,7 +4429,7 @@ only where the entry says so.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); filters and the watchdog strategy (Chapter 15); the local theory of 17.6 and 18.1 |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

@@ -502,7 +502,12 @@ for a problem that is not regular, and `exists_isMinOn_reverseConvex_edge` on th
 `inner_sub_mul_sum_abs_neg_of_kktMatrix`; a quasi-Newton SQP run on `ℝ²` for `min ‖y‖² / 2`
 subject to `y₁ = 0` with `B k = [[1, 1], [1, 1 + 1/(k + 1)]]` and iterates `(0, 1/(k + 1)!)`, where
 the projected Dennis–Moré condition holds and the unprojected one fails: `isInvertible_kktMatrix`,
-`sqp_isLittleO_sub_iff_nullSpaceProj`),
+`sqp_isLittleO_sub_iff_nullSpaceProj`), `MeritFunctions` (for [NW, Example 15.4] on `ℝ²`:
+`maratos_merit_lt` at `(3/5, 4/5)`, `IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt`,
+`IsKKTPoint.exists_forall_add_sq_le_fletcherPenalty`; `isExactMeritFunction_l1Penalty` and
+`isExactMeritFunction_l2Penalty` for `min y² / 2` subject to `y = 1`), `LineSearchSQP` (for
+`min y² / 2` subject to `y ≥ 1` from the infeasible point `-2`: `exists_isLineSearchSQPRun` and
+`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -9042,6 +9047,194 @@ example : (fun k ↦ pdmX (k + 1) - 0) =o[atTop] fun k ↦ pdmX k - 0 :=
     pdm_isInvertible).2 pdm_projected
 
 end SQP
+
+/-! ### `MeritFunctions`, `LineSearchSQP` -/
+
+section MeritFunctions
+
+open Metric Topology
+open scoped InnerProductSpace
+
+/-- The Euclidean plane. -/
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- The point `(3/5, 4/5)` of the unit circle, another one than `±(1, 0)`. -/
+noncomputable def maratosX : ℝ² := (3 / 5 : ℝ) • pdmE0 + (4 / 5 : ℝ) • pdmE1
+
+/-- `(3/5, 4/5)` is a unit vector. -/
+theorem norm_maratosX : ‖maratosX‖ = 1 := by
+  have h : ‖maratosX‖ ^ 2 = 1 := by
+    rw [maratosX, norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, inner_pdmE0_pdmE1,
+      norm_smul, norm_smul, norm_pdmE0, norm_pdmE1]
+    norm_num
+  have := norm_nonneg maratosX
+  nlinarith
+
+/-- `⟪(1, 0), (3/5, 4/5)⟫ = 3/5`. -/
+theorem inner_pdmE0_maratosX : ⟪pdmE0, maratosX⟫_ℝ = 3 / 5 := by
+  rw [maratosX, inner_add_right, real_inner_smul_right, real_inner_smul_right, inner_pdmE0_pdmE0,
+    inner_pdmE0_pdmE1]
+  norm_num
+
+/-- `(3/5, 4/5) ≠ ±(1, 0)`. -/
+theorem maratosX_ne : maratosX ≠ pdmE0 ∧ maratosX ≠ -pdmE0 := by
+  constructor <;> intro h <;> have h1 := inner_pdmE0_maratosX <;> rw [h] at h1
+  · rw [inner_pdmE0_pdmE0] at h1
+    norm_num at h1
+  · rw [inner_neg_right, inner_pdmE0_pdmE0] at h1
+    norm_num at h1
+
+/-- **The Maratos effect** [NW, Example 15.4] on `ℝ²` at the feasible point `(3/5, 4/5)`: the
+`ℓ₁` merit function with `μ = 2` increases along the SQP step. -/
+example : maratosObjective pdmE0 maratosX + 2 * |maratosConstraint () maratosX| <
+    maratosObjective pdmE0 (maratosX + maratosStep pdmE0 maratosX) +
+      2 * |maratosConstraint () (maratosX + maratosStep pdmE0 maratosX)| :=
+  maratos_merit_lt norm_pdmE0 norm_maratosX maratosX_ne.1 maratosX_ne.2 (h := fun t ↦ |t|)
+    (fun t ↦ abs_nonneg t) abs_zero zero_le_two
+
+/-- LICQ holds at the solution of the Maratos problem. -/
+theorem maratos_licqAt : LICQAt univ maratosConstraint pdmE0 := by
+  refine (linearIndependent_subsingleton_index_iff _).2 fun i h ↦ ?_
+  have h1 := congrArg norm h
+  simp only [(hasGradientAt_maratosConstraint _ pdmE0).gradient, norm_smul, norm_pdmE0] at h1
+  norm_num at h1
+
+/-- The second-order sufficient conditions hold at the solution of the Maratos problem: the Hessian
+of the Lagrangian is the identity. -/
+theorem maratos_hessian (w : ℝ²) :
+    fderiv ℝ (fderiv ℝ (nlpLagrangian (maratosObjective pdmE0) maratosConstraint
+      fun _ ↦ 3 / 2)) pdmE0 w w = ‖w‖ ^ 2 := by
+  rw [fderiv_fderiv_nlpLagrangian_apply_eq (f' := fun y ↦ (4 : ℝ) • y - pdmE0)
+    (c' := fun _ y ↦ (2 : ℝ) • y) (Hf := fun _ ↦ (4 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+    (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+    (Filter.Eventually.of_forall fun y ↦ hasGradientAt_maratosObjective _ y)
+    (fun i ↦ Filter.Eventually.of_forall fun y ↦ hasGradientAt_maratosConstraint i y)
+    (((hasFDerivAt_id _).const_smul (4 : ℝ)).sub_const _)
+    fun _ ↦ (hasFDerivAt_id _).const_smul (2 : ℝ)]
+  simp only [Finset.univ_unique, Finset.sum_singleton, sub_apply, smul_apply,
+    ContinuousLinearMap.id_apply, smul_smul]
+  rw [← sub_smul, real_inner_smul_left, real_inner_self_eq_norm_sq]
+  norm_num
+
+/-- **The second-order correction removes the Maratos effect**: near the solution `(1, 0)` of
+Example 15.4 with `λ⋆ = 3/2`, for `μ = 2` and `η = 1/4`, the corrected full SQP step with the exact
+Hessian of the Lagrangian satisfies the sufficient decrease condition. -/
+example := (isKKTPoint_maratos norm_pdmE0).exists_forall_l1Penalty_secondOrderCorrection_lt
+  maratos_licqAt (fun w _ hw ↦ by rw [maratos_hessian]; positivity) (r := 1) (L := 2)
+  (μ := 2) (η := 1 / 4) one_pos
+  (f' := fun y ↦ (4 : ℝ) • y - pdmE0) (c' := fun _ y ↦ (2 : ℝ) • y)
+  (Hf := fun _ ↦ (4 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+  (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+  (fun y _ ↦ hasGradientAt_maratosObjective _ y)
+  (((hasFDerivAt_id _).const_smul (4 : ℝ)).sub_const _)
+  (fun i y _ ↦ hasGradientAt_maratosConstraint i y)
+  (fun _ ↦ (hasFDerivAt_id _).const_smul (2 : ℝ))
+  (fun _ y _ z _ ↦ by rw [← smul_sub, norm_smul]; norm_num)
+  continuousAt_const (fun _ ↦ continuousAt_const) (by norm_num)
+  (lt_of_le_of_lt ((pi_norm_le_iff_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)).2 fun _ ↦ by
+    norm_num) (by norm_num : (3 / 2 : ℝ) < 2))
+
+/-- **Fletcher's augmented Lagrangian** for the Maratos problem has a strict local minimum with
+quadratic growth at `(1, 0)`, for all large `μ`. -/
+example := (isKKTPoint_maratos norm_pdmE0).exists_forall_add_sq_le_fletcherPenalty
+  maratos_licqAt (fun w _ hw ↦ by rw [maratos_hessian]; positivity)
+  (f' := fun y ↦ (4 : ℝ) • y - pdmE0) (c' := fun _ y ↦ (2 : ℝ) • y)
+  (Filter.Eventually.of_forall fun y ↦ hasGradientAt_maratosObjective _ y)
+  (fun i ↦ Filter.Eventually.of_forall fun y ↦ hasGradientAt_maratosConstraint i y)
+  (((hasFDerivAt_id _).const_smul (4 : ℝ)).sub_const _)
+  fun _ ↦ (hasFDerivAt_id _).const_smul (2 : ℝ)
+
+/-- The affine constraint `y - 1` has the gradient `1`. -/
+theorem hasGradientAt_sub_one (y : ℝ) : HasGradientAt (fun z : ℝ ↦ z - 1) 1 y :=
+  hasGradientAt_of_forall_eq_inner_add (b := -1) (fun z ↦ by simp; ring) y
+
+/-- `y² / 2` has the gradient `y`. -/
+theorem hasGradientAt_sq_half (y : ℝ) : HasGradientAt (fun z : ℝ ↦ z ^ 2 / 2) y y := by
+  rw [hasGradientAt_iff_hasFDerivAt, hasFDerivAt_iff_hasDerivAt]
+  convert (hasDerivAt_pow 2 y).div_const 2 using 1
+  simp [InnerProductSpace.toDual_apply_apply]
+
+/-- **Exact merit functions** [NW, Definition 15.1]: for `min y² / 2` subject to `y = 1` on `ℝ`,
+with multiplier `1`, the `ℓ₁` and the `ℓ₂` functions are exact. -/
+example : IsExactMeritFunction (fun y : ℝ ↦ y ^ 2 / 2) (feasibleSet univ fun _ : Unit ↦ (· - 1))
+      (l1Penalty univ (fun y ↦ y ^ 2 / 2) fun _ : Unit ↦ (· - 1)) ∧
+    IsExactMeritFunction (fun y : ℝ ↦ y ^ 2 / 2) (feasibleSet univ fun _ : Unit ↦ (· - 1))
+      (l2Penalty (fun y ↦ y ^ 2 / 2) fun _ : Unit ↦ (· - 1)) := by
+  have hf : ∀ x : ℝ, HasStrictFDerivAt (fun y : ℝ ↦ y ^ 2 / 2) (fderiv ℝ (fun y ↦ y ^ 2 / 2) x) x :=
+    fun x ↦ ContDiffAt.hasStrictFDerivAt_fderiv (n := 1) (by fun_prop) one_ne_zero
+  have hc : ∀ (_ : Unit) (x : ℝ), HasStrictFDerivAt (fun y : ℝ ↦ y - 1) (fderiv ℝ (· - 1) x) x :=
+    fun _ x ↦ ContDiffAt.hasStrictFDerivAt_fderiv (n := 1) (by fun_prop) one_ne_zero
+  have key : ∀ x ∈ feasibleSet univ fun _ : Unit ↦ fun y : ℝ ↦ y - 1,
+      LICQAt univ (fun _ : Unit ↦ fun y : ℝ ↦ y - 1) x ∧
+        IsKKTPoint univ (fun y : ℝ ↦ y ^ 2 / 2) (fun _ : Unit ↦ fun y ↦ y - 1) x fun _ ↦ 1 := by
+    intro x hx
+    have hx1 : x - 1 = 0 := hx.1 () (mem_univ _)
+    refine ⟨(linearIndependent_subsingleton_index_iff _).2 fun i ↦ ?_, hx, ?_,
+      fun i hi ↦ absurd (mem_univ i) hi, fun _ ↦ by rw [hx1, mul_zero]⟩
+    · rw [(hasGradientAt_sub_one x).gradient]
+      exact one_ne_zero
+    · simp only [(hasGradientAt_sq_half x).gradient, (hasGradientAt_sub_one x).gradient,
+        Finset.univ_unique, Finset.sum_singleton, smul_eq_mul, mul_one]
+      linarith
+  exact ⟨isExactMeritFunction_l1Penalty (M := 1)
+      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, fun _ ↦ by simp⟩) hf hc,
+    isExactMeritFunction_l2Penalty (M := 1)
+      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, by simp⟩) hf hc⟩
+
+/-- The SQP step for `min y² / 2` subject to `y - 1 ≥ 0` with `B = 1` at any `y`: `p = 1 - y` with
+multiplier `1`; the constraint is active in the subproblem. -/
+theorem halfSq_isSQPStep (y : ℝ) :
+    IsSQPStep (∅ : Set Unit) y (ContinuousLinearMap.id ℝ ℝ) (fun _ ↦ y - 1) (fun _ ↦ 1) (1 - y)
+      fun _ ↦ 1 :=
+  ⟨by simp, fun _ _ ↦ by simp, by simp, by simp, fun _ ↦ by simp⟩
+
+/-- **Global convergence of line search SQP** [NW, Theorem 18.3] for `min y² / 2` subject to
+`y ≥ 1`, whose constraint is active at the solution `1` with multiplier `1`: from the infeasible
+point `-2`, with `B k = 1`, `μ = 2`, `η = τ = 1/2`, the method runs, and its iterates converge to
+`1` (every limit point is a KKT point, and they lie in `[-2, 1]`). -/
+example : ∃ (x : ℕ → ℝ) (α : ℕ → ℝ), x 0 = -2 ∧
+    IsLineSearchSQPRun (∅ : Set Unit) (fun y ↦ y ^ 2 / 2) (fun y ↦ y) (fun _ y ↦ y - 1)
+      (fun _ _ ↦ 1) (1 / 2) (1 / 2) 2 (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) x (fun k ↦ 1 - x k)
+      (fun _ _ ↦ 1) α ∧
+    Tendsto x atTop (𝓝 1) := by
+  have h1 : ‖(fun _ ↦ 1 : Unit → ℝ)‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ ↦ by simp
+  obtain ⟨x, α, hx0, h⟩ := exists_isLineSearchSQPRun (E := (∅ : Set Unit))
+    (f := fun y : ℝ ↦ y ^ 2 / 2) (f' := fun y ↦ y) (c := fun _ y ↦ y - 1) (c' := fun _ _ ↦ 1)
+    (Bm := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (P := fun y ↦ 1 - y) (L := fun _ _ ↦ 1)
+    (μ := 2) (η := 1 / 2) (τ := 1 / 2) halfSq_isSQPStep hasGradientAt_sq_half
+    (fun _ ↦ hasGradientAt_sub_one)
+    (fun y hy ↦ by
+      simpa only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq] using
+        pow_pos (norm_pos_iff.2 hy) 2)
+    (fun _ ↦ h1.trans one_le_two) (by norm_num) (by norm_num) (by norm_num) (-2)
+  refine ⟨x, α, hx0, h, ?_⟩
+  have hmem : ∀ k, x k ∈ Icc (-2 : ℝ) 1 := fun k ↦ by
+    induction k with
+    | zero => rw [hx0]; norm_num
+    | succ k ih =>
+      have h2 := h.succ k
+      have h3 := h.pos k
+      have h4 := h.le_one k
+      rw [smul_eq_mul] at h2
+      constructor <;> rw [h2] <;> nlinarith [ih.1, ih.2]
+  refine isCompact_Icc.tendsto_nhds_of_unique_mapClusterPt (Eventually.of_forall hmem)
+    fun y _ hy ↦ ?_
+  obtain ⟨lam, hlam, -⟩ := h.exists_isKKTPoint_of_mapClusterPt (K := Icc (-2) 1) (β := 1) (ρ := 1)
+    isCompact_Icc (convex_Icc _ _) (fun y _ ↦ hasGradientAt_sq_half y) continuousOn_id
+    (fun _ y _ ↦ hasGradientAt_sub_one y) (fun _ ↦ continuousOn_const) hmem
+    (fun k ↦ by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ u v ↦ rfl) (fun _ v ↦ real_inner_self_nonneg) (fun _ ↦ ContinuousLinearMap.norm_id_le)
+    one_pos (fun _ ↦ by linarith) hy
+  have h2 : 0 ≤ y - 1 := hlam.mem_feasibleSet.2 () (by simp)
+  have h3 := hlam.gradient_eq
+  have h4 := hlam.complementary ()
+  simp only [(hasGradientAt_sq_half y).gradient, (hasGradientAt_sub_one y).gradient,
+    Finset.univ_unique, Finset.sum_singleton, smul_eq_mul, mul_one] at h3
+  have h5 : lam () = y := h3.symm
+  rw [h5] at h4
+  rcases mul_eq_zero.1 h4 with h6 | h6 <;> linarith
+
+end MeritFunctions
 
 /-! ### `NonlinearEquations`, `Broyden` -/
 

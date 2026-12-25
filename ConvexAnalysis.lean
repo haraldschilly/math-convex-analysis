@@ -127,6 +127,8 @@ import ConvexAnalysis.PenaltyMethods
 import ConvexAnalysis.AugmentedLagrangian
 import ConvexAnalysis.Sensitivity
 import ConvexAnalysis.SQP
+import ConvexAnalysis.MeritFunctions
+import ConvexAnalysis.LineSearchSQP
 import ConvexAnalysis.NonlinearEquations
 import ConvexAnalysis.Broyden
 import ConvexAnalysis.EstimateSequences

@@ -133,16 +133,14 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
 * Left out: Theorem 18.1 (Robinson's active set identification for the inequality-constrained
   subproblem (18.11), which needs the inequality-constrained QP near `x⋆`: continuity of the
   solution of the active-set KKT system, strict complementarity to keep the multipliers positive,
-  and uniform positive definiteness on nearby null spaces; a package of its own); Theorem 18.3
-  (global convergence of line search SQP with the `ℓ₁` merit function, stated by NW without
-  proof, from Powell, with the model `q_μ` of (18.49) and assumptions on the subproblems along
-  the run); Theorem 18.6 (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive
-  definite `∇²ₓₓL⋆`, without proof in NW; NW print "with `r k = s k`", evidently a misprint for
-  `r k = y k`, and mention the damped update of Procedure 18.2 only afterwards, with an
-  R-superlinear rate and no theorem) and Theorem 18.7 (two-step superlinear convergence of
-  reduced-Hessian methods, without proof in NW); the practical algorithms of Sections 18.2–18.6
-  (line search and trust-region SQP, SLQP, second-order corrections, reduced-Hessian and
-  null-space methods).
+  and uniform positive definiteness on nearby null spaces; a package of its own); Theorem 18.6
+  (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive definite `∇²ₓₓL⋆`, without
+  proof in NW; NW print "with `r k = s k`", evidently a misprint for `r k = y k`, and mention the
+  damped update of Procedure 18.2 only afterwards, with an R-superlinear rate and no theorem) and
+  Theorem 18.7 (two-step superlinear convergence of reduced-Hessian methods, without proof in NW);
+  the practical algorithms of Sections 18.2–18.6 (trust-region SQP, SLQP, reduced-Hessian and
+  null-space methods). Theorem 18.3 (global convergence of line search SQP) is in
+  `ConvexAnalysis.LineSearchSQP`, the second-order correction in `ConvexAnalysis.MeritFunctions`.
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no SQP method,
   KKT matrix or merit function; no open Mathlib PR covers them (searched on 2026-12-03 for SQP,
   sequential quadratic, KKT matrix, saddle point matrix, Newton KKT, Lagrange-Newton, Dennis More,
