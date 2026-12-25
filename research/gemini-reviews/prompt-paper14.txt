@@ -1,0 +1,31 @@
+You are an independent referee of a technical paper describing a Lean 4 + Mathlib library on convex analysis and
+optimization. The paper is paper/paper.tex in this repository (draft of version 1.4; it describes library commit
+4620347); version 1.3 is the git tag paper-v1.3 (`git diff paper-v1.3 -- paper/paper.tex` shows what changed). The
+library is in ConvexAnalysis/; ROADMAP.md (milestone M18 and the Reviews section), FINDINGS.md, README.md and DESIGN.md
+are the records the paper summarizes. You may read and grep these files; do not modify any file and do not run lake or
+lean. Names like @CLN@ are placeholders for numbers of a continuous integration run that is not finished; ignore them.
+
+Read the changed parts as a careful referee in optimization and formal verification would. Focus on:
+1. Mathematical correctness of every new statement (milestone M18: convergence rates, local theory of trust-region
+   methods, Newton-CG, limited-memory BFGS, accelerated cubic Newton, self-concordant functions and barriers, the
+   path-following theorem, Lipschitz optimization, McCormick and alpha-BB relaxations, normal subdivisions, conical and
+   simplicial methods, cutting planes, successive approximation, decomposition, interval branch and bound, interval
+   Gauss-Seidel). Check each against the Lean statement it names (grep the name in ConvexAnalysis/) and report every
+   hypothesis the paper omits and every claim that goes beyond the Lean theorem.
+2. The findings about textbooks (M18 paragraph): stated fairly, consistent with FINDINGS.md, nothing presented as new
+   that is known?
+3. Overclaims, novelty, numbers: check statistics, review counts and dates against the repository where possible.
+4. Internal consistency: leftovers from version 1.3, contradictions between sections, outdated statements.
+5. Length and readability: what can be cut.
+
+Answer in English with a numbered list of findings: location (section and a quote), severity (error / overclaim /
+inconsistency / presentation / cut), what is wrong, concrete fix. Say explicitly whether you found any mathematical
+error. Mark claims about cited literature as "unverified" where you cannot check them.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl. Do not compile LaTeX, do not run python, pdftotext or any other program (they are not permitted and the run
+fails). Page estimates can be made from line counts.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.

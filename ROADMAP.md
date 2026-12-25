@@ -4377,7 +4377,7 @@ Newton-type methods, large-scale and complexity:
 After the packages (2026-12-25; A–N are done), in this order as in the plan after M17:
 - [x] a docking pass onto current Mathlib for the files of M18, with the unused-hypothesis scan (see Reviews, fourth run
   of the skill).
-- [ ] paper v1.4: statistics, the topics and findings of M18.
+- [x] paper v1.4: statistics, the topics and findings of M18 (see Paper).
 - [ ] the author's decision on a next version of the collected corrections note.
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
@@ -4459,7 +4459,17 @@ the section on further basic theory by topic instead of milestone (only `[R]` wa
 descriptions of the checks into one (the proof standards now point to the section on the checks); a `#check` of
 the Lean names (no Lean run for this version; a script resolved every name against the declarations).
 Released on 2026-12-03 as tag `paper-v1.2` (commit `33a45ff`, 49 pages) and uploaded as version 5 of
-aiXiv:2611.03751.
+aiXiv:2611.03751. Version 1.3 (2026-12-15, tag `paper-v1.3`) describes it at commit `d38c232` (M0–M17) and is
+version 6 of aiXiv:2611.03751. Version 1.4 (2026-12-25, tag `paper-v1.4`) describes it at commit `7cf633a` (M0–M18):
+convergence rates and large-scale methods, self-concordant barriers and path-following, the section on global
+optimization, interval branch and bound, the findings of M18 and the fourth docking run. Reviewed by a Claude agent
+and by Gemini (`research/gemini-reviews/review-paper14.md`); neither found an error in a theorem taken from Lean. Acted on:
+hypotheses missing from the prose (local convergence theorems assume convergent iterates; the reverse convex
+optimality criterion; α ≥ 0 and symmetric bounds for αBB; the width condition for the mean value form; the stages of
+the restarts), the counterexample to [HT, Theorem I.1], until then on paper only, now in Lean, stale statements on
+pull requests and on which packages Gemini reviewed, and cuts (the list of definitions, the recap of the M17 items,
+older version counts, intermediate timeline rows). Not done: a table in place of the four paragraphs on the docking
+runs, and a rewrite of Chapter 2 without milestone names.
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,

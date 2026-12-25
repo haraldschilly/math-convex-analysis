@@ -18,14 +18,14 @@ Local paths were replaced by placeholders such as `<local copies of the referenc
 
 - [`m18/`](m18/): milestone M18.
   - `common-brief.md` and `package-A.md` … `package-N.md`: the briefs for the implementation agents of the work
-    packages M18-A to M18-N. A–E are implemented; F–N are plans, and `briefs-F-I-summary.md` and
-    `briefs-J-N-summary.md` summarize them, with the possible findings the research agents reported (to be
-    checked when the packages are implemented).
-  - `review-A-claude.md` … `review-E-claude.md`: the independent Claude reviews of the packages A–E.
+    packages M18-A to M18-N. All are implemented; `briefs-F-I-summary.md` and
+    `briefs-J-N-summary.md` summarize them, with the possible findings the research agents reported (the outcome is in
+    `ROADMAP.md`).
+  - `review-A-claude.md` … `review-N-claude.md`: the independent Claude reviews of the packages.
   - `litsearch-HT-XI1.md`: the literature search on Horst–Tuy, Proposition XI.1.
   - `lead-todo.md`: open small items.
-- [`gemini-reviews/`](gemini-reviews/): prompts and reports of the Gemini reviews of M18-D, M18-E, the paper
-  (version 1.3) and the note on textbook corrections.
+- [`gemini-reviews/`](gemini-reviews/): prompts and reports of the Gemini reviews of the packages from M18-D on, the paper
+  (versions 1.3 and 1.4) and the note on textbook corrections.
 - [`corrections-note/`](corrections-note/): the literature search, briefs and Claude reviews behind the note
   [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (source in
   [`notes/textbook-corrections/`](../notes/textbook-corrections/)).
