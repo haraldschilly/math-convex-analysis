@@ -4545,7 +4545,7 @@ descriptions of the checks into one (the proof standards now point to the sectio
 the Lean names (no Lean run for this version; a script resolved every name against the declarations).
 Released on 2026-12-03 as tag `paper-v1.2` (commit `33a45ff`, 49 pages) and uploaded as version 5 of
 aiXiv:2611.03751. Version 1.3 (2026-12-15, tag `paper-v1.3`) describes it at commit `d38c232` (M0–M17) and is
-version 6 of aiXiv:2611.03751. Version 1.4 (2026-12-25, tag `paper-v1.4`) describes it at commit `7cf633a` (M0–M18):
+version 6 of aiXiv:2611.03751. Version 1.4 (2026-12-25, tag `paper-v1.4`, version 7 of aiXiv) describes it at commit `7cf633a` (M0–M18):
 convergence rates and large-scale methods, self-concordant barriers and path-following, the section on global
 optimization, interval branch and bound, the findings of M18 and the fourth docking run. Reviewed by a Claude agent
 and by Gemini (`research/gemini-reviews/review-paper14.md`); neither found an error in a theorem taken from Lean. Acted on:
