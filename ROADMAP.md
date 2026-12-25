@@ -4575,7 +4575,7 @@ numbers and the scopes there stay.
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.
 4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
-   far: [HT, Proposition IX.4]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
+   far: [HT, Proposition IX.4]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
    [NW, Algorithm 18.3] and [NW, Theorem 17.6]; the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
