@@ -4363,13 +4363,20 @@ Newton-type methods, large-scale and complexity:
   `mul_sub_le_fourteen` (Theorem 4.2.3 with the constant `14` instead of `8`); `forall_cubicWeight_condition_iff` and
   `not_cubicWeight_condition` (the choice (4.2.45) violates (4.2.43); the original paper has the correct one;
   FINDINGS.md); the restarts `acceleratedCubicNewton_restart`, `_restart_exp` (Lemma 4.2.7) and
-  `_restart_of_strongConvex` (after Theorem 4.2.4); quadratic convergence of cubic steps for strongly convex functions
-  ((4.2.59), and (4.2.61) with a constant four times smaller). **Left out**: general `p` in Lemmas 4.2.1–4.2.3, Lemma
-  4.2.4, the linear rate (4.2.52) of the unaccelerated method, the count of stages in Theorem 4.2.4, 4.2.7–4.2.9,
-  Section 4.3. **Mathlib** (cubic regularization, Newton method, uniformly convex): nothing in master or open PRs.
-  ReasBook has Lemma 4.2.5 and the rate with the constants of the book, the latter with `sorry`; nothing is adapted.
-  **Open for the author**: the slip in (4.2.45) could become an item of a next version of the collected corrections
-  note.
+  `_restart_of_strongConvex` (after Theorem 4.2.4); `exists_isCubicNewtonStep_norm_lt` (a cubic step can increase the
+  distance to the minimizer, so the induction in the proof of Theorem 4.2.4 fails at its start; FINDINGS.md);
+  `cubicNewton_linear_rate` (4.2.52); quadratic convergence of cubic steps for strongly convex functions ((4.2.59),
+  and (4.2.61) with a constant four times smaller). **Left out**: general `p` in Lemmas 4.2.1–4.2.3, Lemma 4.2.4, the
+  count of stages in Theorem 4.2.4, 4.2.7–4.2.9, Section 4.3. **Mathlib** (cubic regularization, Newton method,
+  uniformly convex): nothing in master or open PRs. ReasBook has Lemma 4.2.5 and the rate with the constants of the
+  book, the latter with `sorry`; nothing is adapted. **Open for the author**: the slip in (4.2.45) and the start of
+  Theorem 4.2.4 could become items of a next version of the collected corrections note. Possible extras: the restarts
+  and the quadratic convergence in the rate vocabulary (`ConvergenceRateBridges.lean`).
+
+After the packages (2026-12-25; A–N are done), in this order as in the plan after M17:
+- [ ] a docking pass onto current Mathlib for the files of M18, with the unused-hypothesis scan.
+- [ ] paper v1.4: statistics, the topics and findings of M18.
+- [ ] the author's decision on a next version of the collected corrections note.
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
 
@@ -4393,19 +4400,20 @@ The author's choice (2026-12-04); briefs follow M18.
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
-M17 (survey of 2026-12-03) are in parentheses.
+M17 (survey of 2026-12-03) are in parentheses. The lists of gaps are updated after M18 (2026-12-25), the percentages
+only where the entry says so.
 
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
-| Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); Gauss–Seidel and fixed point equations for linear systems (4.3, 4.4), the triangular factors and the perturbation results of 4.5 (4.5.10–4.5.15); hull computation (Chapter 6) |
+| Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
-| Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5, after M18-L and M18-M); excessive gap (6.2); Chapter 7 |
+| Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
-| Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); Q- and R-factors (Chapter 9); monotone and global Newton methods (13.3) |
+| Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
 | Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
 
@@ -4454,7 +4462,9 @@ aiXiv:2611.03751.
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
   aiXiv:2612.01069)
-- [ ] a collected note on textbook statements that are false as stated (`FINDINGS.md`), to be written after M17:
+- [x] a collected note on textbook statements that are false as stated (`FINDINGS.md`; `notes/textbook-corrections/`,
+  aiXiv:2612.05112, version 3 with eleven items); candidates for a next version: Horst–Tuy, Proposition IX.4, and the
+  proofs of Nesterov, Theorems 4.2.3 and 4.2.4. The plan was:
   Bauschke–Combettes, Theorem 5.33 (iii) (with errors depending on the point, the distance to `C` need not converge,
   even for closed convex `C`; `QuasiFejer.lean`); Nocedal–Wright, Theorem 3.6 at `c₁ = 1/2` (`NewtonLineSearch.lean`);
   Horst–Tuy, Theorem I.1 as literally stated; Nesterov, Theorem 1.3.4 (the barrier function method: the optimal

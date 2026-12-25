@@ -43,6 +43,8 @@ decreasing `f` by at least `γ`, followed by a quadratically convergent phase wi
   `ConvexAnalysis.inner_sub_pos_of_hessian`.
 * `ConvexAnalysis.strongConvexOn_of_hessian`, `ConvexAnalysis.strictConvexOn_of_hessian`:
   **strong and strict convexity from the Hessian** on a convex set.
+* `ConvexAnalysis.inner_hessian_nonneg_of_convexOn`: the Hessian of a convex function is positive
+  semidefinite.
 * `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_hessian`: the gradient is **cocoercive** on a convex
   set where the Hessian lies between `0` and `M I`.
 * `ConvexAnalysis.norm_sub_le_of_hessian`: the **error bound** `‖z - z⋆‖ ≤ ‖f' z‖ / μ` if
@@ -312,6 +314,25 @@ theorem strongConvexOn_of_hessian {m : ℝ} (hs : Convex ℝ s)
   have h := mul_norm_sub_sq_le_inner_of_hessian (x := y) (y := x)
     (fun z hz ↦ hA z (hs.segment_subset hy hx hz)) fun z hz ↦ hm z (hs.segment_subset hy hx hz) _
   rwa [real_inner_comm] at h
+
+/-- **The Hessian of a convex function is positive semidefinite**, the converse of
+`ConvexAnalysis.strongConvexOn_of_hessian` for `m = 0` on the whole space. -/
+theorem inner_hessian_nonneg_of_convexOn {g : H → H} {A : H →L[ℝ] H} (hf : ConvexOn ℝ univ f)
+    (hg : ∀ x, HasGradientAt f (g x) x) (hA : HasFDerivAt g A x) (v : H) : 0 ≤ ⟪A v, v⟫_ℝ := by
+  have h := hasDerivAt_inner_apply_add_smul (f' := g) (A := fun _ ↦ A) (x := x) (d := v) (t := 0)
+    (by simpa using hA)
+  have hm : Monotone fun t : ℝ ↦ ⟪g (x + t • v), v⟫_ℝ := fun s t hst ↦ by
+    rcases hst.eq_or_lt with rfl | hst
+    · exact le_rfl
+    have h1 := ConvexOn.inner_sub_sub_nonneg_of_hasGradientWithinAt hf (mem_univ (x + t • v))
+      (mem_univ (x + s • v)) (HasGradientAt.hasGradientWithinAt (hg _))
+      (HasGradientAt.hasGradientWithinAt (hg _))
+    rw [add_sub_add_left_eq_sub, ← sub_smul, real_inner_smul_left, real_inner_comm,
+      inner_sub_left] at h1
+    have := nonneg_of_mul_nonneg_right h1 (sub_pos.2 hst)
+    exact sub_nonneg.1 this
+  have h2 := hm.deriv_nonneg (x := 0)
+  rwa [h.deriv] at h2
 
 /-- **Strict convexity from a positive definite Hessian** on a convex set: if `f` has the
 gradient `f'` and `f'` the derivative `A x` at the points of the convex set `s`, and

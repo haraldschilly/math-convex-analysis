@@ -14804,8 +14804,8 @@ example (x₀ : ℝ) : ∃ u : ℕ → ℝ, u 0 = x₀ ∧
   refine ⟨u, h0, fun k ↦ ?_⟩
   rw [← h0]
   refine (acceleratedCubicNewton_restart_exp (σ := 1) (m := 6) (xs := 0) acnF_convex
-    acnF_hasGradientAt acnG_hasFDerivAt acnA_lipschitz two_pos one_pos (fun y ↦ ?_) (by norm_num)
-    ?_ hu k).2
+    acnF_hasGradientAt acnG_hasFDerivAt acnA_lipschitz two_pos one_pos (fun y ↦ ?_) ?_ hu
+    k).2
   · rw [acnF_eq, acnF_eq, sub_zero, Real.norm_eq_abs]
     simp only [abs_zero]
     nlinarith [sq_nonneg y]
@@ -14830,6 +14830,36 @@ example : ∃ u : ℕ → ℝ, u 0 = 1 ∧ ∀ k : ℕ, ‖u k - 0‖ ≤ 1 / 2 
   · have : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
     push_cast
     linarith
+
+/-- **Quadratic convergence** for the same function: a cubic Newton step with `M = L = 2` from any
+point satisfies `16 f (x + h) ≤ 16 f(x)²` (`σ = 2`), and one exists. -/
+example (x : ℝ) : ∃ h : ℝ, 2 * 2 ^ 3 * (acnF (x + h) - acnF 0) ≤
+    (2 + 2) ^ 2 * (acnF x - acnF 0) ^ 2 := by
+  obtain ⟨h, hh⟩ := exists_isCubicNewtonStep (M := 2) acnF_hasGradientAt acnG_hasFDerivAt two_pos x
+  refine ⟨h, hh.two_mul_pow_mul_sub_le acnF_hasGradientAt acnG_hasFDerivAt
+    (fun z _ ↦ acnA_lipschitz z x) two_pos.le le_rfl two_pos (fun y v ↦ ?_) 0⟩
+  have : ⟪acnA y v, v⟫_ℝ = (2 * |y| + 2) * v ^ 2 := by simp [acnA]; ring
+  rw [this, Real.norm_eq_abs, sq_abs]
+  nlinarith [mul_nonneg (abs_nonneg y) (sq_nonneg v)]
+
+/-- **The linear rate without acceleration** for the same function, which is uniformly convex of
+degree `3` with `σ = 1/2`: cubic Newton steps with `M = L = 2` exist from every point, and the
+factor per step is `1 / (1 + √(1/4) / 2) = 4/5`. -/
+example (x₀ : ℝ) : ∃ x : ℕ → ℝ, x 0 = x₀ ∧ ∀ k : ℕ,
+    (1 + √(1 / 2 / 2) / 2) ^ k * (acnF (x (k + 1)) - acnF 0) ≤ 2 / 3 * ‖x 0 - 0‖ ^ 3 := by
+  choose s hs using exists_isCubicNewtonStep (M := 2) acnF_hasGradientAt acnG_hasFDerivAt two_pos
+  let x : ℕ → ℝ := fun k ↦ k.rec x₀ fun _ z ↦ z + s z
+  refine ⟨x, rfl, cubicNewton_linear_rate (h := fun k ↦ s (x k)) acnF_hasGradientAt
+    acnG_hasFDerivAt acnA_lipschitz two_pos (by norm_num) (fun y z ↦ ?_) (fun y ↦ ?_)
+    (fun _ ↦ rfl) fun k ↦ hs (x k)⟩
+  · have h := norm_pow_three_add_le y z
+    have e : ∀ a b : ℝ, ⟪a, b⟫_ℝ = a * b := fun a b ↦ by simp [mul_comm]
+    rw [e, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs] at h
+    rw [e, acnF_eq, acnF_eq, acnG, Real.norm_eq_abs]
+    linarith [sq_nonneg (z - y)]
+  · rw [acnF_eq, acnF_eq, abs_zero]
+    have := pow_nonneg (abs_nonneg y) 3
+    nlinarith [sq_nonneg y]
 
 end AcceleratedCubicNewton
 

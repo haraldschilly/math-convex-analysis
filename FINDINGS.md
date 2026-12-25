@@ -292,6 +292,17 @@ to the first reading and the statement under the contextual one.
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
+- **Nesterov, Theorem 4.2.4** (*Lectures on Convex Optimization*, 2nd ed.; restarts of the accelerated cubic Newton
+  method for strongly convex functions): the process (4.2.64) starts at `y₀ = T_L(x₀)`, and the proof by induction
+  needs `‖y₀ - x⋆‖ ≤ R` (4.2.67), which is said to be true because of `‖x₀ - x⋆‖ ≤ R`. A cubic Newton step can
+  increase the distance to the minimizer: for the strongly convex `f x = 81/5450 x₁² + 4959/125 x₂² + ((3/5 x₁ + 4/5
+  x₂ - 41/5)⁺)³ / 6` on `ℝ²` with a `1`-Lipschitz Hessian and `x⋆ = 0`, the step from `(12, 5)` leads to `(327/25,
+  1/5)`, at a distance larger than `13`. The original paper (Theorem 3 of CORE Discussion Paper 2005/68) has the same
+  step. Starting the restarts at `x₀` repairs the argument, with integer stage lengths `m_k` such that `m_k (m_k + 1)
+  (m_k + 2) ≥ 112 L R / (2^k σ)`; whether the bound (4.2.65) on the number of stages of the process as stated holds is
+  open here. Found here (December 2026). Lean:
+  [`exists_isCubicNewtonStep_norm_lt`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.exists_isCubicNewtonStep_norm_lt),
+  [`acceleratedCubicNewton_restart_of_strongConvex`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.acceleratedCubicNewton_restart_of_strongConvex).
 - **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
   `2 M ‖u₁‖_x ‖u₂‖_x ‖u₃‖_x` for three different directions) is stated without proof, as it "needs some special facts
   from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and through it the local

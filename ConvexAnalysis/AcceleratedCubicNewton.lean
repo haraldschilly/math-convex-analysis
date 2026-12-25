@@ -39,6 +39,8 @@ closed form.
   `ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`: **the rate**
   `f (x k) - f x⋆ ≤ 14 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`.
 * `ConvexAnalysis.exists_isAcceleratedCubicNewtonRun`: runs exist in finite dimension.
+* `ConvexAnalysis.cubicNewton_linear_rate`: **linear convergence** of the method without
+  acceleration under uniform convexity of degree `3` (4.2.52).
 * `ConvexAnalysis.acceleratedCubicNewton_restart`,
   `ConvexAnalysis.acceleratedCubicNewton_restart_exp`: **linear convergence of the restarted
   method** for functions with cubic growth, and
@@ -47,6 +49,8 @@ closed form.
 * `ConvexAnalysis.IsCubicNewtonStep.two_mul_pow_mul_sub_le`,
   `ConvexAnalysis.IsCubicNewtonStep.sq_mul_norm_gradient_le`: **quadratic convergence** of the
   values and of the gradients of the cubic Newton method for strongly convex functions.
+* `ConvexAnalysis.exists_isCubicNewtonStep_norm_lt`: a cubic Newton step can **increase the distance
+  to the minimizer** of a strongly convex function.
 
 ## Implementation notes
 
@@ -60,6 +64,13 @@ of the discussion paper), which are the ones used here. This does not show that 
 for the method with `C = 6 L`; only its proof fails. Lemma 4.2.7 and Theorem 4.2.4 of the book use
 the constant `8`; they are stated here with `14`.
 
+*The start of Theorem 4.2.4.* The process (4.2.64) for strongly convex functions starts at
+`y₀ = T_L(x₀)`, and the induction in its proof needs `‖y₀ - x⋆‖ ≤ R`, which is said to hold because
+of `‖x₀ - x⋆‖ ≤ R`. A cubic Newton step can increase the distance to the minimizer
+(`ConvexAnalysis.exists_isCubicNewtonStep_norm_lt`), so this step fails, also in the original paper
+((6.11) of the discussion paper). The restarts here start at `x₀`. Whether the bound (4.2.65) on the
+number of stages is true is not decided.
+
 *Setting.* `f` is a function on a real Hilbert space with gradient `g` and Hessian `A`; the Hessian
 is Lipschitz on the whole space, since the points `y k` need not lie in a level set of `f`.
 Nesterov's norm `⟪B x, x⟫^(1/2)` is a change of the inner product. Steps are predicates
@@ -67,18 +78,18 @@ Nesterov's norm `⟪B x, x⟫^(1/2)` is a change of the inner product. Steps are
 `3/2` are avoided by squaring. The results compare with every point `z`, not only with a minimizer.
 
 *The unaccelerated method.* Its rate [Nesterov, Theorem 4.2.2][Nesterov] is
-`ConvexAnalysis.cubicNewton_rate_of_convexOn` up to a shift of the index.
+`ConvexAnalysis.cubicNewton_rate_of_convexOn` with `M = L`, with the same constant.
 
 Left out: uniform convexity of a general degree `p` (Lemmas 4.2.1–4.2.3; only `p = 3` is used) and
-Lemma 4.2.4 (`‖·‖³ / 3` has a `2`-Lipschitz Hessian); the linear rate (4.2.52) of the unaccelerated
-method under uniform convexity; the count of stages and steps in Theorem 4.2.4; the discussions in
-4.2.7 and 4.2.9 and the regularization for small gradients in 4.2.8; the lower complexity bounds and
-optimal methods of Section 4.3; inexact and adaptive variants.
+Lemma 4.2.4 (`‖·‖³ / 3` has a `2`-Lipschitz Hessian); the count of stages and steps in Theorem
+4.2.4; the discussions in 4.2.7 and 4.2.9 and the regularization for small gradients in 4.2.8; the
+lower complexity bounds and optimal methods of Section 4.3; inexact and adaptive variants.
 
 Mathlib has no cubic regularization, and no open pull request covers it (searched on 2026-12-25 for
-cubic regularization, Newton method, uniformly convex). ReasBook (branch v4.30.0, Nesterov 2004,
-Chapter 4) has Lemma 4.2.5 and states the rate of the accelerated method with the constants of the
-book, where the proof depends on `sorry`; nothing is adapted.
+cubic regularization, Newton method, uniformly convex). ReasBook (branch v4.30.0; its directory is
+named after the 2004 edition, Chapter 4) has Lemma 4.2.5, among others of Section 4.2, and states
+the rate of the accelerated method with the constants of the book, where the proof depends on
+`sorry`; nothing is adapted.
 
 ## References
 
@@ -140,6 +151,30 @@ theorem norm_pow_three_add_le (x y : H) :
 section Step
 
 variable {f : H → ℝ} {g : H → H} {A : H → H →L[ℝ] H} {L M : ℝ} {x h : H}
+
+/-- **Gradient domination under uniform convexity of degree `3`** [Nesterov, (4.2.50)][Nesterov],
+squared: if `f x + ⟪G, z - x⟫ + σ / 3 ‖z - x‖³ ≤ f z ≤ f x`, then `9 σ (f x - f z)² ≤ 4 ‖G‖³`. -/
+theorem nine_mul_sq_sub_le {f : H → ℝ} {G x z : H} {σ : ℝ} (hσ : 0 ≤ σ)
+    (h : f x + ⟪G, z - x⟫_ℝ + σ / 3 * ‖z - x‖ ^ 3 ≤ f z) (hz : f z ≤ f x) :
+    9 * σ * (f x - f z) ^ 2 ≤ 4 * ‖G‖ ^ 3 := by
+  have h1 := neg_le_of_abs_le (abs_real_inner_le_norm G (z - x))
+  have hG := norm_nonneg G
+  have hr := norm_nonneg (z - x)
+  set a := ‖G‖
+  set r := ‖z - x‖
+  have h2 : f x - f z ≤ r * (a - σ * r ^ 2 / 3) := by linarith
+  have h3 : (f x - f z) ^ 2 ≤ (r * (a - σ * r ^ 2 / 3)) ^ 2 :=
+    pow_le_pow_left₀ (sub_nonneg.2 hz) h2 2
+  rcases hr.eq_or_lt with h0 | h0
+  · rw [← h0] at h3
+    have : (f x - f z) ^ 2 = 0 := le_antisymm (by simpa using h3) (sq_nonneg _)
+    rw [this, mul_zero]; positivity
+  have h4 : 0 ≤ a - σ * r ^ 2 / 3 := nonneg_of_mul_nonneg_right ((sub_nonneg.2 hz).trans h2) h0
+  calc _ ≤ 9 * σ * (r * (a - σ * r ^ 2 / 3)) ^ 2 := by gcongr
+    _ = 4 * a ^ 3 - (a - σ * r ^ 2) ^ 2 * (4 * a - σ * r ^ 2) := by ring
+    _ ≤ _ := by
+      have : 0 ≤ (a - σ * r ^ 2) ^ 2 * (4 * a - σ * r ^ 2) := mul_nonneg (sq_nonneg _) (by linarith)
+      linarith
 
 namespace IsCubicNewtonStep
 
@@ -279,15 +314,15 @@ theorem mul_norm_gradient_le [CompleteSpace H] {σ : ℝ} (hg : ∀ x, HasGradie
 
 /-- **Quadratic convergence of the cubic Newton method** for strongly convex functions
 [Nesterov, (4.2.59)][Nesterov]: if `σ ‖v‖² ≤ ⟪∇²f(y) v, v⟫` for all `y`, `v`, `σ > 0`, then for
-every `z`, in particular a minimizer, with `f z ≤ f (x + h)`:
-`2 σ³ (f (x + h) - f z) ≤ (L + M)² (f x - f z)²`; for `M = L` this is
-`f (x + h) - f z ≤ 2 L² / σ³ (f x - f z)²`. -/
+every `z`, in particular the minimizer, `2 σ³ (f (x + h) - f z) ≤ (L + M)² (f x - f z)²`; for
+`M = L` this is `f (x + h) - f z ≤ 2 L² / σ³ (f x - f z)²`. -/
 theorem two_mul_pow_mul_sub_le [CompleteSpace H] {σ : ℝ} (hg : ∀ x, HasGradientAt f (g x) x)
     (hA : ∀ x, HasFDerivAt g (A x) x)
     (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) (hL0 : 0 ≤ L) (hLM : L ≤ M)
     (hσ0 : 0 < σ) (hσ : ∀ y v, σ * ‖v‖ ^ 2 ≤ ⟪A y v, v⟫_ℝ) (hs : IsCubicNewtonStep g A M x h)
-    {z : H} (hz : f z ≤ f (x + h)) :
-    2 * σ ^ 3 * (f (x + h) - f z) ≤ (L + M) ^ 2 * (f x - f z) ^ 2 := by
+    (z : H) : 2 * σ ^ 3 * (f (x + h) - f z) ≤ (L + M) ^ 2 * (f x - f z) ^ 2 := by
+  rcases le_total (f (x + h)) (f z) with hz | hz
+  · exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 hz)).trans (by positivity)
   have h1 := hs.mul_norm_gradient_le hg hA hL hL0 hLM hσ0.le (hσ x h)
   have h2 := sub_sq_div_le_of_strongConvexOn_sublevel (c := f (x + h)) hg
     (strongConvexOn_of_hessian convex_univ (fun y _ ↦ hg y) (fun y _ ↦ hA y) fun y _ ↦ hσ y)
@@ -304,11 +339,11 @@ theorem two_mul_pow_mul_sub_le [CompleteSpace H] {σ : ℝ} (hg : ∀ x, HasGrad
     _ = _ := by ring
 
 /-- **Quadratic convergence of the gradients** [Nesterov, (4.2.61)][Nesterov]: if
-`σ ‖h‖² ≤ ⟪∇²f(x) h, h⟫`, `σ > 0`, `M ≥ 0`, then `σ² ‖∇f(x + h)‖ ≤ (L + M) / 2 ‖∇f(x)‖²`. The
+`σ ‖h‖² ≤ ⟪∇²f(x) h, h⟫`, `σ ≥ 0`, `M ≥ 0`, then `σ² ‖∇f(x + h)‖ ≤ (L + M) / 2 ‖∇f(x)‖²`. The
 constant is four times smaller than the book's `4 L / σ²` for `M = L`. -/
 theorem sq_mul_norm_gradient_le {σ : ℝ} (hA : ∀ x, HasFDerivAt g (A x) x)
     (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) (hL0 : 0 ≤ L) (hM : 0 ≤ M)
-    (hσ0 : 0 < σ) (hσ : σ * ‖h‖ ^ 2 ≤ ⟪A x h, h⟫_ℝ) (hs : IsCubicNewtonStep g A M x h) :
+    (hσ0 : 0 ≤ σ) (hσ : σ * ‖h‖ ^ 2 ≤ ⟪A x h, h⟫_ℝ) (hs : IsCubicNewtonStep g A M x h) :
     σ ^ 2 * ‖g (x + h)‖ ≤ (L + M) / 2 * ‖g x‖ ^ 2 := by
   have h1 := hs.inner_eq
   have h2 := hs.norm_gradient_le hA hL hM
@@ -323,7 +358,68 @@ theorem sq_mul_norm_gradient_le {σ : ℝ} (hA : ∀ x, HasFDerivAt g (A x) x)
     _ = (L + M) / 2 * (σ * ‖h‖) ^ 2 := by ring
     _ ≤ _ := by gcongr
 
+/-- **The decrease under uniform convexity of degree `3`** [Nesterov, (4.2.51)][Nesterov]: for a
+step with `M = L > 0`, `⟪∇²f(x) h, h⟫ ≥ 0` and
+`f (x + h) + ⟪∇f(x + h), z - (x + h)⟫ + σ / 3 ‖z - (x + h)‖³ ≤ f z ≤ f (x + h)`,
+`(1 + √(σ / L) / 2) (f (x + h) - f z) ≤ f x - f z`. -/
+theorem one_add_mul_sub_le {z : H} [CompleteSpace H] {σ : ℝ}
+    (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x, HasFDerivAt g (A x) x)
+    (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) (hL0 : 0 < L)
+    (hpos : 0 ≤ ⟪A x h, h⟫_ℝ) (hs : IsCubicNewtonStep g A L x h) (hσ : 0 ≤ σ)
+    (hcvx : f (x + h) + ⟪g (x + h), z - (x + h)⟫_ℝ + σ / 3 * ‖z - (x + h)‖ ^ 3 ≤ f z)
+    (hz : f z ≤ f (x + h)) :
+    (1 + √(σ / L) / 2) * (f (x + h) - f z) ≤ f x - f z := by
+  have h1 := hs.sq_mul_norm_gradient_pow_three_le hg hA hL hL0.le le_rfl hpos
+  have h2 := nine_mul_sq_sub_le hσ hcvx hz
+  have h3 := hs.apply_add_le hg hA hL le_rfl
+  have h4 : 0 ≤ f x - f (x + h) := by
+    have : 0 ≤ L / 12 * ‖h‖ ^ 3 := by positivity
+    linarith
+  have h5 : (√(σ / L) / 2 * (f (x + h) - f z)) ^ 2 ≤ (f x - f (x + h)) ^ 2 := by
+    rw [mul_pow, div_pow, Real.sq_sqrt (by positivity)]
+    have : 0 < 4 * L ^ 3 := by positivity
+    refine le_of_mul_le_mul_left ?_ this
+    calc _ = L ^ 2 / 9 * (9 * σ * (f (x + h) - f z) ^ 2) := by field_simp; ring
+      _ ≤ L ^ 2 / 9 * (4 * ‖g (x + h)‖ ^ 3) := by gcongr
+      _ = 4 * ((L / 3) ^ 2 * ‖g (x + h)‖ ^ 3) := by ring
+      _ ≤ 4 * (((L + L) / 2) ^ 3 * (f x - f (x + h)) ^ 2) := by gcongr
+      _ = _ := by ring
+  have := le_of_sq_le_sq h5 h4
+  linarith
+
 end IsCubicNewtonStep
+
+/-- **Linear convergence of the cubic Newton method** without acceleration
+[Nesterov, (4.2.52)][Nesterov]: if `f` is uniformly convex of degree `3` with the parameter `σ`,
+`f y + ⟪∇f(y), z - y⟫ + σ / 3 ‖z - y‖³ ≤ f z`, and has an `L`-Lipschitz Hessian, then the steps with
+`M = L` satisfy `(1 + √(σ / L) / 2) ^ k (f (x (k + 1)) - f x⋆) ≤ L / 3 ‖x 0 - x⋆‖³`. The restarted
+accelerated method (`ConvexAnalysis.acceleratedCubicNewton_restart_exp`) improves `(L / σ)^(1/2)` to
+`(L / σ)^(1/3)` in the number of steps. -/
+theorem cubicNewton_linear_rate [CompleteSpace H] {σ : ℝ} {x h : ℕ → H} {xs : H}
+    (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 < L)
+    (hσ : 0 ≤ σ) (hcvx : ∀ y z, f y + ⟪g y, z - y⟫_ℝ + σ / 3 * ‖z - y‖ ^ 3 ≤ f z)
+    (hmin : ∀ y, f xs ≤ f y)
+    (hx : ∀ k, x (k + 1) = x k + h k) (hs : ∀ k, IsCubicNewtonStep g A L (x k) (h k)) (k : ℕ) :
+    (1 + √(σ / L) / 2) ^ k * (f (x (k + 1)) - f xs) ≤ L / 3 * ‖x 0 - xs‖ ^ 3 := by
+  have hcv : ConvexOn ℝ univ f := convexOn_of_forall_add_inner_le convex_univ fun y _ z _ ↦
+    le_trans (le_add_of_nonneg_right (by positivity)) (hcvx y z)
+  have hpos := fun y ↦ inner_hessian_nonneg_of_convexOn hcv hg (hA y)
+  induction k with
+  | zero =>
+    have h1 := (hs 0).apply_add_le_add (y := xs) hg hA (fun z _ ↦ hL z _) (fun z _ ↦ hL z _)
+      le_rfl hL0.le
+    rw [← hx, norm_sub_rev] at h1
+    rw [pow_zero, one_mul, zero_add]
+    linarith
+  | succ k ih =>
+    have h1 := (hs (k + 1)).one_add_mul_sub_le (z := xs) hg hA (fun z _ ↦ hL z _) hL0 (hpos _ _) hσ
+      (hcvx _ _) (hmin _)
+    rw [← hx] at h1
+    refine le_trans ?_ ih
+    rw [pow_succ, mul_assoc]
+    gcongr
 
 end Step
 
@@ -351,6 +447,9 @@ theorem cubicEstimate_one (z : H) :
     cubicEstimate f g C W x 1 z = f (x 1) + C / 6 * ‖z - x 0‖ ^ 3 := by
   simp [cubicEstimate]
 
+/-- The slope of the first estimating function is `0`. -/
+theorem cubicEstimateSlope_one : cubicEstimateSlope g W x 1 = 0 := by simp [cubicEstimateSlope]
+
 /-- The recursion (4.2.41) of the estimating functions. -/
 theorem cubicEstimate_succ (hk : 1 ≤ k) (z : H) : cubicEstimate f g C W x (k + 1) z =
     cubicEstimate f g C W x k z +
@@ -367,6 +466,10 @@ theorem cubicEstimateSlope_succ (hk : 1 ≤ k) : cubicEstimateSlope g W x (k + 1
 [Nesterov, Theorem 4.2.3][Nesterov]: `v_k = x 0 - √(2 / (C ‖s_k‖)) s_k`. -/
 noncomputable def cubicEstimateArgmin (g : H → H) (C : ℝ) (W : ℕ → ℝ) (x : ℕ → H) (k : ℕ) : H :=
   x 0 - √(2 / (C * ‖cubicEstimateSlope g W x k‖)) • cubicEstimateSlope g W x k
+
+/-- The first estimating function is minimal at the starting point. -/
+theorem cubicEstimateArgmin_one : cubicEstimateArgmin g C W x 1 = x 0 := by
+  rw [cubicEstimateArgmin, cubicEstimateSlope_one, smul_zero, sub_zero]
 
 /-- **The growth of the estimating functions** [Nesterov, (4.2.42)][Nesterov]:
 `ψ_k(v_k) + C / 12 ‖z - v_k‖³ ≤ ψ_k(z)`, by the uniform convexity of `‖·‖³`. -/
@@ -436,7 +539,8 @@ variable {f : H → ℝ} {g : H → H} {A : H → H →L[ℝ] H} {C L M₀ M : �
 general scaling parameters `W 1, W 2, …` (`A_k` in the book, with `W 1 = 1`):
 `x 1 = T_{M₀}(x 0)` and for `k ≥ 1`, `v k` minimizes `ψ_k`,
 `W (k + 1) y k = W k x k + (W (k + 1) - W k) v k` and `x (k + 1) = T_M(y k)`, where `T_M(z) - z` is
-a cubic Newton step at `z`. `ConvexAnalysis.cubicWeight` are the parameters of the book. -/
+a cubic Newton step at `z`. The values `y 0`, `v 0` and `W 0` are not used.
+`ConvexAnalysis.cubicWeight` are the parameters of the book. -/
 structure IsAcceleratedCubicNewtonRun (f : H → ℝ) (g : H → H) (A : H → H →L[ℝ] H) (C M₀ M : ℝ)
     (W : ℕ → ℝ) (x y v : ℕ → H) : Prop where
   /-- The first step is a cubic Newton step with the parameter `M₀`. -/
@@ -471,6 +575,11 @@ private theorem mul_mul_le_of_weight {a W' C K G P r : ℝ} (ha : 0 ≤ a) (hW :
 
 namespace IsAcceleratedCubicNewtonRun
 
+/-- The points `v k` in closed form. -/
+theorem v_eq (h : IsAcceleratedCubicNewtonRun f g A C M₀ M W x y v) (hC : 0 < C) {k : ℕ}
+    (hk : 1 ≤ k) : v k = cubicEstimateArgmin g C W x k :=
+  (isMinOn_cubicEstimate_iff hC).1 (h.isMinOn k hk)
+
 variable [CompleteSpace H]
 
 /-- **The first relation** `R¹_k` of [Nesterov, (4.2.39)][Nesterov], `W k f (x k) ≤ min ψ_k`, for a
@@ -492,7 +601,7 @@ theorem mul_apply_le_cubicEstimate (h : IsAcceleratedCubicNewtonRun f g A C M₀
     exact le_add_of_nonneg_right (by positivity)
   | succ k hk ih =>
     have h1 := cubicEstimate_argmin_add_le (f := f) (g := g) (W := W) (x := x) (k := k) hC z
-    rw [← (isMinOn_cubicEstimate_iff hC).1 (h.isMinOn k hk)] at h1
+    rw [← h.v_eq hC hk] at h1
     have h2 := ih (v k)
     have h3 := ConvexOn.add_hasGradientAt_le hf (mem_univ (x (k + 1))) (mem_univ (x k))
       (hg (x (k + 1)))
@@ -574,7 +683,7 @@ theorem exists_isAcceleratedCubicNewtonRun [FiniteDimensional ℝ H]
   let x : ℕ → H := fun k ↦ k.casesOn x₀ fun k ↦ (st k).1
   have hsl : ∀ k, cubicEstimateSlope g W x (k + 1) = (st k).2 := fun k ↦ by
     induction k with
-    | zero => simp [cubicEstimateSlope, st]
+    | zero => exact cubicEstimateSlope_one
     | succ k ih => rw [cubicEstimateSlope_succ (by omega), ih]
   refine ⟨x, fun k ↦ yy (k - 1) (st (k - 1)), fun k ↦ cubicEstimateArgmin g C W x k, rfl, ?_,
     fun k _ ↦ (isMinOn_cubicEstimate_iff hC).2 rfl, fun k hk ↦ ?_, fun k hk ↦ ?_⟩
@@ -689,6 +798,18 @@ theorem IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen
   rw [cubicWeight] at h1
   linarith
 
+/-- The rate of `ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen` as a quotient:
+`f (x k) - f z ≤ 14 L ‖z - x 0‖³ / (k (k + 1) (k + 2))`. -/
+theorem IsAcceleratedCubicNewtonRun.sub_le_div
+    (h : IsAcceleratedCubicNewtonRun f g A (12 * L) L (2 * L) cubicWeight x y v)
+    (hf : ConvexOn ℝ univ f) (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 < L)
+    {k : ℕ} (hk : 1 ≤ k) (z : H) :
+    f (x k) - f z ≤ 14 * L * ‖z - x 0‖ ^ 3 / (k * (k + 1) * (k + 2)) := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  rw [le_div_iff₀' (by positivity)]
+  exact h.mul_sub_le_fourteen hf hg hA hL hL0 hk z
+
 end Rate
 
 /-! ### Restarts -/
@@ -727,15 +848,10 @@ theorem acceleratedCubicNewton_restart
       x m = u (k + 1)) (k : ℕ) :
     ‖u k - xs‖ ^ 3 ≤ q ^ k * ‖u 0 - xs‖ ^ 3 ∧ f (u k) - f xs ≤ q ^ k * (f (u 0) - f xs) := by
   have hWm : 0 < W m := by
+    clear hq hu
     induction m, hm using Nat.le_induction with
-    | base => rw [hW1]; exact one_pos
-    | succ k hk ih =>
-      have : 1 ≤ W k := by
-        clear ih hq hu
-        induction k, hk using Nat.le_induction with
-        | base => exact hW1.ge
-        | succ k hk ih => exact ih.trans (hW k hk)
-      linarith [hW k hk]
+    | base => exact hW1 ▸ one_pos
+    | succ k hk ih => exact ih.trans_le (hW k hk)
   have hq0 : 0 ≤ q := by
     by_contra hq0
     have : 2 * q * σ * W m < 0 := by
@@ -773,12 +889,18 @@ length `m` with `42 e L ≤ σ m (m + 1) (m + 2)`: the factor per stage is `1 / 
 theorem acceleratedCubicNewton_restart_exp
     (hf : ConvexOn ℝ univ f) (hg : ∀ x, HasGradientAt f (g x) x)
     (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 < L)
-    (hσ : 0 < σ) (hgrow : ∀ y, σ / 3 * ‖y - xs‖ ^ 3 ≤ f y - f xs) {m : ℕ} (hm : 1 ≤ m)
+    (hσ : 0 < σ) (hgrow : ∀ y, σ / 3 * ‖y - xs‖ ^ 3 ≤ f y - f xs) {m : ℕ}
     (hmσ : 42 * Real.exp 1 * L ≤ σ * (m * (m + 1) * (m + 2)))
     (hu : ∀ k, ∃ x y v, IsAcceleratedCubicNewtonRun f g A (12 * L) L (2 * L) cubicWeight x y v ∧
       x 0 = u k ∧ x m = u (k + 1)) (k : ℕ) :
     ‖u k - xs‖ ^ 3 ≤ Real.exp (-k) * ‖u 0 - xs‖ ^ 3 ∧
       f (u k) - f xs ≤ Real.exp (-k) * (f (u 0) - f xs) := by
+  have hm : 1 ≤ m := by
+    by_contra h
+    obtain rfl : m = 0 := by omega
+    have : 0 < 42 * Real.exp 1 * L := by positivity
+    simp at hmσ
+    linarith
   have h := acceleratedCubicNewton_restart (q := Real.exp (-1)) hf hg hA hL hL0.le le_rfl le_rfl
     (by positivity) cubicWeight_one (fun k _ ↦ cubicWeight_le_succ k)
     ((forall_cubicWeight_condition_iff (by positivity)).2 (by linarith)) hσ hgrow hm (by
@@ -788,14 +910,13 @@ theorem acceleratedCubicNewton_restart_exp
       linarith) hu k
   rwa [← Real.exp_natCast_mul, mul_neg_one] at h
 
-/-- The last step of the restart scheme [Nesterov, (4.2.56)][Nesterov]: a cubic Newton step with
-`M = L` from a point `z` with `‖z - x⋆‖³ ≤ e^(-k) ‖u₀ - x⋆‖³` has
-`f (z + h) - f x⋆ ≤ L / 3 e^(-k) ‖u₀ - x⋆‖³`. -/
-theorem IsCubicNewtonStep.sub_le_exp (hg : ∀ x, HasGradientAt f (g x) x)
+/-- The last step of the restart scheme, the display before [Nesterov, (4.2.56)][Nesterov]: a cubic
+Newton step with `M = L` from a point `z` with `‖z - x⋆‖³ ≤ ρ`, for example
+`ρ = e^(-k) ‖u 0 - x⋆‖³`, has `f (z + h) - f x⋆ ≤ L / 3 ρ`. -/
+theorem IsCubicNewtonStep.sub_le_of_norm_pow_le (hg : ∀ x, HasGradientAt f (g x) x)
     (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 ≤ L)
-    {z h u₀ : H} (hs : IsCubicNewtonStep g A L z h) {k : ℕ}
-    (hz : ‖z - xs‖ ^ 3 ≤ Real.exp (-k) * ‖u₀ - xs‖ ^ 3) :
-    f (z + h) - f xs ≤ L / 3 * Real.exp (-k) * ‖u₀ - xs‖ ^ 3 := by
+    {z h : H} (hs : IsCubicNewtonStep g A L z h) {ρ : ℝ} (hz : ‖z - xs‖ ^ 3 ≤ ρ) :
+    f (z + h) - f xs ≤ L / 3 * ρ := by
   have h1 := hs.apply_add_le_add (y := xs) hg hA (fun z _ ↦ hL z _) (fun z _ ↦ hL z _) le_rfl hL0
   rw [norm_sub_rev] at h1
   linarith [mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ L / 3)]
@@ -806,7 +927,9 @@ theorem IsCubicNewtonStep.sub_le_exp (hg : ∀ x, HasGradientAt f (g x) x)
 stage `k` has the length `m k ≥ 1` with `112 L R ≤ 2 ^ k σ m (m + 1) (m + 2)`, then
 `‖u k - x⋆‖ ≤ R / 2 ^ k` and `f (u k) - f x⋆ ≤ (f (u 0) - f x⋆) / 4 ^ k`. The stage lengths shrink
 by the factor `2^(-1/3)`, but are integers here, which the book's rule `m (k + 1) = 2^(-1/3) m k`
-does not give. -/
+does not give. The book starts at `T_L(x₀)` with `‖x₀ - x⋆‖ ≤ R`; the theorem starts at `x₀` itself,
+since the step to `T_L(x₀)` can increase the distance to `x⋆`
+(`ConvexAnalysis.exists_isCubicNewtonStep_norm_lt`). -/
 theorem acceleratedCubicNewton_restart_of_strongConvex
     (hf : ConvexOn ℝ univ f) (hg : ∀ x, HasGradientAt f (g x) x)
     (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 < L)
@@ -846,6 +969,180 @@ theorem acceleratedCubicNewton_restart_of_strongConvex
     · rw [pow_succ, ← div_div]
       linarith [hgrow (u k)]
 
+/-- The values of the restarts of `ConvexAnalysis.acceleratedCubicNewton_restart_of_strongConvex` in
+terms of `R` alone: `f (u (k + 1)) - f x⋆ ≤ σ / 2 (R / 2 ^ (k + 1))²`. -/
+theorem acceleratedCubicNewton_restart_of_strongConvex_apply_le
+    (hf : ConvexOn ℝ univ f) (hg : ∀ x, HasGradientAt f (g x) x)
+    (hA : ∀ x, HasFDerivAt g (A x) x) (hL : ∀ y z, ‖A y - A z‖ ≤ L * ‖y - z‖) (hL0 : 0 < L)
+    (hσ : 0 < σ) (hgrow : ∀ y, σ / 2 * ‖y - xs‖ ^ 2 ≤ f y - f xs) {m : ℕ → ℕ} (hm : ∀ k, 1 ≤ m k)
+    {R : ℝ} (hR : ‖u 0 - xs‖ ≤ R)
+    (hmσ : ∀ k, 112 * L * R ≤ 2 ^ k * σ * (m k * (m k + 1) * (m k + 2)))
+    (hu : ∀ k, ∃ x y v, IsAcceleratedCubicNewtonRun f g A (12 * L) L (2 * L) cubicWeight x y v ∧
+      x 0 = u k ∧ x (m k) = u (k + 1)) (k : ℕ) :
+    f (u (k + 1)) - f xs ≤ σ / 2 * (R / 2 ^ (k + 1)) ^ 2 := by
+  have hR0 : 0 ≤ R := (norm_nonneg _).trans hR
+  have ih := (acceleratedCubicNewton_restart_of_strongConvex hf hg hA hL hL0 hσ hgrow hm hR hmσ
+    hu k).1
+  obtain ⟨x, y, v, h, h0, h1⟩ := hu k
+  have h2 := h.mul_sub_le_fourteen hf hg hA hL hL0 (hm k) xs
+  rw [h0, h1, norm_sub_rev] at h2
+  have hmk : (0 : ℝ) < m k := by exact_mod_cast hm k
+  have hN : (0 : ℝ) < m k * (m k + 1) * (m k + 2) := by positivity
+  refine le_of_mul_le_mul_left (h2.trans ?_) hN
+  have h3 : 14 * L * (R / 2 ^ k) ≤ σ / 8 * (m k * (m k + 1) * (m k + 2)) := by
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
+    linarith [hmσ k]
+  calc _ ≤ 14 * L * (R / 2 ^ k) ^ 3 := by gcongr
+    _ = 14 * L * (R / 2 ^ k) * (R / 2 ^ k) ^ 2 := by ring
+    _ ≤ σ / 8 * (m k * (m k + 1) * (m k + 2)) * (R / 2 ^ k) ^ 2 := by gcongr
+    _ = _ := by rw [pow_succ 2 k, ← div_div]; ring
+
 end Restart
+
+/-! ### A cubic step away from the minimizer -/
+
+section Expansion
+
+open InnerProductSpace (rankOne)
+
+/-- The derivative of `(t⁺)² / 2` is `t⁺`. -/
+private theorem hasDerivAt_max_sq (t : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ max t 0 ^ 2 / 2) (max t 0) t := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [max_eq_right ht.le]
+    refine (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [Iio_mem_nhds ht] with s hs
+    simp [max_eq_right (mem_Iio.1 hs).le]
+  · rw [hasDerivAt_iff_tendsto_slope, max_self]
+    have h : Tendsto (fun s : ℝ ↦ max s 0 / 2) (𝓝[≠] 0) (𝓝 0) := by
+      have : Continuous fun s : ℝ ↦ max s 0 / 2 := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine h.congr' (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
+    have hs' : s ≠ 0 := hs
+    rcases le_total s 0 with h0 | h0
+    · simp [slope_def_field, h0]
+    · simp only [slope_def_field, max_eq_left h0, max_self]; field_simp; ring
+  · rw [max_eq_left ht.le]
+    have h := ((hasDerivAt_id t).pow 2).div_const 2
+    refine (h.congr_deriv (by simp)).congr_of_eventuallyEq ?_
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    simp [max_eq_left (mem_Ioi.1 hs).le]
+
+/-- The derivative of `(t⁺)³ / 6` is `(t⁺)² / 2`. -/
+private theorem hasDerivAt_max_pow_three (t : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ max t 0 ^ 3 / 6) (max t 0 ^ 2 / 2) t := by
+  have h := ((hasDerivAt_max_sq t).mul (hasDerivAt_id t)).div_const 3
+  have e : ∀ s : ℝ, max s 0 ^ 2 * s = max s 0 ^ 3 := fun s ↦ by
+    rcases le_total s 0 with h0 | h0
+    · simp [h0]
+    · rw [max_eq_left h0]; ring
+  have e' : max t 0 * t = max t 0 ^ 2 := by
+    rcases le_total t 0 with h0 | h0
+    · simp [h0]
+    · rw [max_eq_left h0]; ring
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
+  · simp only [id, mul_one, e']; ring
+  · simp only [Pi.mul_apply, id]; rw [← e s]; ring
+
+/-- The function `K / 2 ⟪a, y⟫² + N / 2 ⟪b, y⟫² + ((⟪d, y⟫ - c)⁺)³ / 6` of the example below. -/
+private noncomputable def hingeCubic (a b d : H) (K N c : ℝ) (y : H) : ℝ :=
+  K / 2 * ⟪a, y⟫_ℝ ^ 2 + N / 2 * ⟪b, y⟫_ℝ ^ 2 + max (⟪d, y⟫_ℝ - c) 0 ^ 3 / 6
+
+/-- Its gradient. -/
+private noncomputable def hingeCubicGrad (a b d : H) (K N c : ℝ) (y : H) : H :=
+  (K * ⟪a, y⟫_ℝ) • a + (N * ⟪b, y⟫_ℝ) • b + (max (⟪d, y⟫_ℝ - c) 0 ^ 2 / 2) • d
+
+/-- Its Hessian. -/
+private noncomputable def hingeCubicHess (a b d : H) (K N c : ℝ) (y : H) : H →L[ℝ] H :=
+  K • rankOne ℝ a a + N • rankOne ℝ b b + max (⟪d, y⟫_ℝ - c) 0 • rankOne ℝ d d
+
+private theorem hasGradientAt_hingeCubic [CompleteSpace H] (a b d : H) (K N c : ℝ) (y : H) :
+    HasGradientAt (hingeCubic a b d K N c) (hingeCubicGrad a b d K N c y) y := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  have hl := fun e : H ↦ (innerSL ℝ e).hasFDerivAt (x := y)
+  have h := ((((hl a).pow 2).const_mul (K / 2)).add (((hl b).pow 2).const_mul (N / 2))).add
+    ((hasDerivAt_max_pow_three (⟪d, y⟫_ℝ - c)).comp_hasFDerivAt y ((hl d).sub_const c))
+  refine h.congr_fderiv ?_
+  ext v
+  simp [hingeCubicGrad]
+  ring
+
+private theorem hasFDerivAt_hingeCubicGrad (a b d : H) (K N c : ℝ) (y : H) :
+    HasFDerivAt (hingeCubicGrad a b d K N c) (hingeCubicHess a b d K N c y) y := by
+  have hl := fun e : H ↦ (innerSL ℝ e).hasFDerivAt (x := y)
+  have h := (((hl a).const_mul K).smul_const a).add (((hl b).const_mul N).smul_const b) |>.add
+    (((hasDerivAt_max_sq (⟪d, y⟫_ℝ - c)).comp_hasFDerivAt y ((hl d).sub_const c)).smul_const d)
+  refine h.congr_fderiv ?_
+  ext1 v
+  simp [hingeCubicHess, smul_smul]
+
+private theorem norm_hingeCubicHess_sub_le (a b : H) {d : H} (hd : ‖d‖ = 1) (K N c : ℝ) (y z : H) :
+    ‖hingeCubicHess a b d K N c y - hingeCubicHess a b d K N c z‖ ≤ 1 * ‖y - z‖ := by
+  have e : hingeCubicHess a b d K N c y - hingeCubicHess a b d K N c z =
+      (max (⟪d, y⟫_ℝ - c) 0 - max (⟪d, z⟫_ℝ - c) 0) • rankOne ℝ d d := by
+    simp only [hingeCubicHess, sub_smul]; abel
+  rw [e, norm_smul, InnerProductSpace.norm_rankOne, hd, mul_one, mul_one, Real.norm_eq_abs, one_mul]
+  calc _ ≤ |(⟪d, y⟫_ℝ - c) - (⟪d, z⟫_ℝ - c)| := abs_max_sub_max_le_abs _ _ _
+    _ = |⟪d, y - z⟫_ℝ| := by rw [inner_sub_right]; ring_nf
+    _ ≤ ‖d‖ * ‖y - z‖ := abs_real_inner_le_norm _ _
+    _ = _ := by rw [hd, one_mul]
+
+/-- **A cubic Newton step can increase the distance to the minimizer.** For
+`f x = 81/5450 x₁² + 4959/125 x₂² + ((3/5 x₁ + 4/5 x₂ - 41/5)⁺)³ / 6` on `ℝ²`, which is strongly
+convex with the minimizer `0` and a `1`-Lipschitz Hessian, the step with `M = L = 1` leads from
+`(12, 5)`, at the distance `13`, to `(327/25, 1/5)`, whose distance is larger. So the induction in
+the proof of [Nesterov, Theorem 4.2.4][Nesterov], which starts at `y₀ = T_L(x₀)` and needs
+`‖y₀ - x⋆‖ ≤ R`, does not follow from `‖x₀ - x⋆‖ ≤ R`. -/
+theorem exists_isCubicNewtonStep_norm_lt :
+    ∃ (f : EuclideanSpace ℝ (Fin 2) → ℝ) (g : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
+      (A : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
+      (σ : ℝ) (x h : EuclideanSpace ℝ (Fin 2)),
+      (∀ y, HasGradientAt f (g y) y) ∧ (∀ y, HasFDerivAt g (A y) y) ∧
+      (∀ y z, ‖A y - A z‖ ≤ 1 * ‖y - z‖) ∧ 0 < σ ∧ (∀ y v, σ * ‖v‖ ^ 2 ≤ ⟪A y v, v⟫_ℝ) ∧
+      IsMinOn f univ 0 ∧ IsCubicNewtonStep g A 1 x h ∧ ‖x - 0‖ < ‖x + h - 0‖ := by
+  have hin : ∀ a b : EuclideanSpace ℝ (Fin 2), ⟪a, b⟫_ℝ = a 0 * b 0 + a 1 * b 1 := fun a b ↦ by
+    simp [PiLp.inner_apply, Fin.sum_univ_two, mul_comm]
+  have hns : ∀ a : EuclideanSpace ℝ (Fin 2), ‖a‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 := fun a ↦ by
+    rw [← real_inner_self_eq_norm_sq, hin]; ring
+  have hd : ‖(!₂[3 / 5, 4 / 5] : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
+    rw [← pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero, hns]; norm_num
+  have hlow : ∀ y v : EuclideanSpace ℝ (Fin 2), 81 / 2725 * ‖v‖ ^ 2 ≤
+      ⟪hingeCubicHess !₂[1, 0] !₂[0, 1] !₂[3 / 5, 4 / 5] (81 / 2725) (9918 / 125) (41 / 5) y v,
+        v⟫_ℝ := fun y v ↦ by
+    have hp : 0 ≤ max (⟪!₂[3 / 5, 4 / 5], y⟫_ℝ - 41 / 5) 0 := le_max_right _ _
+    simp only [hingeCubicHess, add_apply, smul_apply, InnerProductSpace.rankOne_apply,
+      inner_add_left, real_inner_smul_left, hns]
+    have h := mul_nonneg hp (mul_self_nonneg ⟪(!₂[3 / 5, 4 / 5] : EuclideanSpace ℝ (Fin 2)), v⟫_ℝ)
+    have h1 : ⟪(!₂[1, 0] : EuclideanSpace ℝ (Fin 2)), v⟫_ℝ = v 0 := by rw [hin]; simp
+    have h2 : ⟪(!₂[0, 1] : EuclideanSpace ℝ (Fin 2)), v⟫_ℝ = v 1 := by rw [hin]; simp
+    rw [h1, h2]
+    nlinarith [sq_nonneg (v 1)]
+  refine ⟨hingeCubic !₂[1, 0] !₂[0, 1] !₂[3 / 5, 4 / 5] (81 / 2725) (9918 / 125) (41 / 5), _, _,
+    81 / 2725, !₂[12, 5], !₂[27 / 25, -24 / 5], hasGradientAt_hingeCubic _ _ _ _ _ _,
+    hasFDerivAt_hingeCubicGrad _ _ _ _ _ _, norm_hingeCubicHess_sub_le _ _ hd _ _ _, by norm_num,
+    hlow, fun y _ ↦ ?_, ⟨?_, fun v ↦ ?_⟩, ?_⟩
+  · have h0 : hingeCubic (!₂[1, 0] : EuclideanSpace ℝ (Fin 2)) !₂[0, 1] !₂[3 / 5, 4 / 5]
+        (81 / 2725) (9918 / 125) (41 / 5) 0 = 0 := by
+      simp only [hingeCubic, inner_zero_right]; norm_num
+    have hp : 0 ≤ max (⟪!₂[3 / 5, 4 / 5], y⟫_ℝ - 41 / 5) 0 := le_max_right _ _
+    change hingeCubic _ _ _ _ _ _ 0 ≤ hingeCubic _ _ _ _ _ _ y
+    rw [h0, hingeCubic]
+    positivity
+  · have hr : ‖(!₂[27 / 25, -24 / 5] : EuclideanSpace ℝ (Fin 2))‖ = 123 / 25 := by
+      rw [← pow_left_inj₀ (norm_nonneg _) (by norm_num) two_ne_zero, hns]; norm_num
+    have hp :
+        max (⟪(!₂[3 / 5, 4 / 5] : EuclideanSpace ℝ (Fin 2)), !₂[12, 5]⟫_ℝ - 41 / 5) 0 = 3 := by
+      rw [hin]; norm_num
+    rw [hr]
+    simp only [hingeCubicGrad, hingeCubicHess, add_apply, smul_apply,
+      InnerProductSpace.rankOne_apply, hin]
+    ext i
+    fin_cases i <;> simp <;> norm_num
+  · refine le_trans ?_ ((by positivity : (0 : ℝ) ≤ 81 / 2725 * ‖v‖ ^ 2).trans (hlow _ v))
+    rw [neg_nonpos]; positivity
+  · rw [sub_zero, sub_zero, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), hns, hns]
+    norm_num
+
+end Expansion
 
 end ConvexAnalysis
