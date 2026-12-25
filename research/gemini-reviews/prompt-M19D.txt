@@ -1,0 +1,35 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M19-D: commit 5fccca3 (`git show 5fccca3`). New files in ConvexAnalysis/: NonsmoothLowerBound.lean,
+CuttingPlaneSchemes.lean, EllipsoidMethod.lean, EllipsoidMethodCounterexample.lean, FeasibilityLowerBound.lean
+(Nesterov, Lectures on Convex Optimization, 2nd ed. 2018, Section 3.2). Also changed: QuasiNewton.lean,
+EquilibriumNetwork.lean, verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M19-D), README.md, DESIGN.md. The brief
+is research/m19/package-D.md; what was left out is listed in ROADMAP.md and the module docstrings. The conventions are
+in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: is every theorem correct as a formalization of the result it cites, in the right generality, and
+   non-vacuous? In particular: the quantifiers in exists_forall_le_sub_of_orthonormal (one function and one subgradient
+   selection for all methods) and the strongly convex version; cutDistance, localizationSet, IsCuttingPlaneRun (what if
+   a subgradient or separator is 0?); ellipsoid_inter_subset and the volume ratio; IsEllipsoidRun;
+   IsEllipsoidRun.exists_sub_le_of_subset_closedBall and exists_le_add (index shifts, hypotheses); the resisting oracle in
+   exists_forall_query_notMem (is it consistent with one set for all queries, is the bound on N right?).
+2. The claim in FINDINGS.md and the docstrings that Nesterov's Theorem 3.2.11 is false as printed. Recompute both
+   counterexamples (exists_forall_le: the 7-step run in the plane; exists_lt_sub: k = 1) by hand: are they runs of the
+   method as defined in (3.2.53), do they satisfy all hypotheses of the theorem, and which of them depends on how the
+   index i(k) is read? Is the entry fair to the author? Mark as "unverified" what needs the book.
+3. API: duplication with existing lemmas of the library (ProjectedSubgradient, SmoothLowerBound,
+   StronglyConvexLowerBound, GlobalComplexity, ConcaveCuttingPlanes, OuterApproximation) or Mathlib; names; what the
+   next package needs (research/m19/package-E.md: Kelley's method and the level method).
+4. Documentation: docstrings that claim more than is proved, citations, ROADMAP and README text; passages that follow a
+   book too closely (see Copyright in AGENTS.md).
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
