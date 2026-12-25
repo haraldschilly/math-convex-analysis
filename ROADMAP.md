@@ -4551,8 +4551,34 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   condition on `B(x0, 2R)` in the lower bounds, and the counting of queries in the feasibility problem. In one point
   differently: the separation lemma follows from the projection theorem of the library, not from Mathlib's Hahn–Banach
   theorem, which would need a complete space and a closed set instead of a complete set.
-- [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
+- [x] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
   Section 3.3]).
+  Done in three files; `g i` are subgradients of `f + ι_Q` at the test points. `CuttingPlaneModel.lean` (any real inner
+  product space): the model of **Definition 3.3.1** with the cuts of `OuterApproximation.lean`, its infimum over `Q`, the
+  record value and the gap: the model is below `f` on `Q`, exact at the test points, convex, Lipschitz and increasing
+  with `k`; the gap decreases and bounds the error of the record value if the model is bounded below on `Q`; minimizers
+  on compact sets, and on bounded closed convex sets of Hilbert spaces. **Kelley's method** (3.3.2) as `IsKelleyRun`:
+  existence of runs on compact `Q`; for `‖g i‖ ≤ M`, a gap of at most `2 M r` once `k + 1` balls of radius `r` cover `Q`,
+  hence convergence of the gap to `0` and of the record values to `inf f` on totally bounded `Q` (the book has no
+  convergence proof); cluster points in `Q` at which `f` is lower semicontinuous within `Q` are minimizers; finite
+  termination if the oracle returns only finitely many cuts (`Q` need not be polyhedral).
+  `KelleyLowerBound.lean`: **Example 3.3.1** on the unit ball of `ℝ × E`, `dim E = n ≥ 1`: for one choice of the
+  minimizers a run with record values at least `(1/4)^(k (√3/2)^n)` (the book has `n - 1`), and the number of iterations
+  for accuracy `ε`; with `N` unit vectors at pairwise angles of at least `60°` the record values are exactly
+  `(1/4)^⌊(k - 2)/N⌋`, and `N ≥ (2/√3)^n` by a comparison of volumes of balls instead of surfaces; a run that reaches the
+  minimizer with its third test point; for `E` with an infinite orthonormal family a run whose record values stay `1`,
+  so boundedness of `Q` is not enough for convergence. `LevelMethod.lean` (bounded convex `Q` in any real inner product
+  space, `‖g i‖ ≤ M`, distances in `Q` at most `D`, `0 < α < 1`): the method (3.3.3) as `IsLevelRun`, existence of runs on
+  complete `Q`, **Lemmas 3.3.1–3.3.3**, the rate `(k + 1) α (1 - α)² (2 - α) (gap k)² ≤ M² D²`, **Theorem 3.3.1**, the best
+  `α = 1/(2 + √2)` with a gap of at most `2 M D / √(k + 1)`, convergence; the test points stay in the span of the
+  subgradients if `Q` is a ball around `x 0`, so the lower bound of D applies, and on its function the two bounds
+  differ by a factor of at most `24` (`NonsmoothLowerBound.exists_forall_isLevelRun`, `k + 1` orthonormal vectors).
+  Slips in the proofs of the book are in FINDINGS.md; no statement is false. **Left out**: Section 3.3.4 (constrained
+  level method), bundle and proximal bundle methods (not in the brief); a lower bound for Kelley's method that holds for
+  every choice of the minimizers (the book has none). The helper for sequences that depend on all previous terms
+  (`exists_seq_of_forall_exists_of_congr`) could also replace the construction in `exists_isPiyavskiiRun` (docking).
+  **Mathlib** (Kelley, cutting plane, level method, bundle method, sphere packing, cap): nothing in master or in open
+  pull requests.
 - [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
   entropic setup on the simplex with the `log n` factor.
 - [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
@@ -4594,7 +4620,7 @@ only where the entry says so.
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15) |
-| Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
+| Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |

@@ -529,6 +529,12 @@ on `[-1, 1]`; the theorems on `IsCuttingPlaneRun` through the ellipsoid method),
 `k ≥ 10`), `EllipsoidMethodCounterexample` (`EllipsoidMethodCounterexample.exists_lt_sub`),
 `NonsmoothLowerBound` (`NonsmoothLowerBound.exists_forall_le_sub_and_exists_sub_le` for a run of the
 subgradient method in `ℝ⁴`, `NonsmoothLowerBound.exists_forall_le_sub_of_strongConvexOn` on `ℓ²`),
+`CuttingPlaneModel` (a run of Kelley's method for `|y|` on `[-1, 1]` from `exists_isKelleyRun`, with
+`IsKelleyRun.tendsto_gap` and `IsKelleyRun.exists_isMinOn_of_finite`), `KelleyLowerBound`
+(`KelleyLowerBound.exists_isKelleyRun_rpow_le` for `E = ℝ³` and
+`KelleyLowerBound.exists_isKelleyRun_recordValue_eq_one` for `E = ℓ²`), `LevelMethod` (a run for
+`|y|` on `[-1, 1]` from `exists_isLevelRun` with `IsLevelRun.gap_le_two_mul_div_sqrt`, and
+`NonsmoothLowerBound.exists_forall_isLevelRun` in `ℝ⁴`),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -15952,6 +15958,113 @@ example (A : List (EuclideanSpace ℝ (Fin 2)) → EuclideanSpace ℝ (Fin 2)) :
 `k` test points, `k = 1`. -/
 example := EllipsoidMethodCounterexample.exists_lt_sub (E := EuclideanSpace ℝ (Fin 2)) volume
   (by simp) (M := 1) one_pos (R := 1) one_pos
+
+/-! ### `CuttingPlaneModel`, `KelleyLowerBound`, `LevelMethod` -/
+
+/-- An oracle for `|y|`: `1` for `y ≥ 0`, `-1` for `y < 0`. -/
+noncomputable def absOracle (y : ℝ) : ℝ := if 0 ≤ y then 1 else -1
+
+theorem hasSubgradientAt_absOracle {Q : Set ℝ} {y : ℝ} (hy : y ∈ Q) :
+    HasSubgradientAt ((fun y : ℝ ↦ ((|y| : ℝ) : EReal)) + convexIndicator Q) (absOracle y) y := by
+  refine HasSubgradientAt.coe_add_convexIndicator (hasSubgradientAt_coe_iff.2 fun z ↦ ?_) hy
+  have hi : ⟪z - y, absOracle y⟫_ℝ = absOracle y * (z - y) := by simp [mul_comm]
+  rw [hi, absOracle]
+  split_ifs with h
+  · rw [abs_of_nonneg h]
+    linarith [le_abs_self z]
+  · rw [abs_of_neg (not_le.1 h)]
+    linarith [neg_le_abs z]
+
+theorem norm_absOracle (y : ℝ) : ‖absOracle y‖ = 1 := by
+  rw [absOracle]
+  split_ifs <;> simp
+
+/-- Kelley's method for `|y|` on `[-1, 1]` from `1`: a run exists, its gap tends to `0`, and since
+the oracle returns only the cuts `y` and `-y`, one of the first three test points is `0`. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ IsKelleyRun (|·|) (Icc (-1) 1) x (absOracle ∘ x) ∧
+    Tendsto (CuttingPlaneModel.gap (|·|) x (absOracle ∘ x) (Icc (-1) 1)) atTop (nhds 0) ∧
+    ∃ j ≤ 2, x j = 0 := by
+  obtain ⟨x, h0, hx⟩ := exists_isKelleyRun (f := (|·|)) isCompact_Icc
+    (fun y hy ↦ hasSubgradientAt_absOracle hy) (show (1 : ℝ) ∈ Icc (-1) 1 by norm_num)
+  refine ⟨x, h0, hx, hx.tendsto_gap isCompact_Icc.totallyBounded
+    fun i ↦ (norm_absOracle _).le, ?_⟩
+  classical
+  have hS : ∀ i, linearizationCut (|·|) ((absOracle ∘ x) i) (x i) ∈
+      ({fun y ↦ y, fun y ↦ -y} : Finset (ℝ → ℝ)) := fun i ↦ by
+    rw [Finset.mem_insert, Finset.mem_singleton]
+    rcases le_or_gt 0 (x i) with h | h
+    · left
+      funext y
+      simp [linearizationCut, absOracle, h, abs_of_nonneg h]
+    · right
+      funext y
+      simp only [linearizationCut, absOracle, Function.comp_apply, not_le.2 h, ite_false,
+        abs_of_neg h, RCLike.inner_apply, conj_trivial]
+      ring
+  obtain ⟨j, hj, hmin⟩ := hx.exists_isMinOn_of_finite hS
+  refine ⟨j, hj.trans Finset.card_le_two, abs_eq_zero.1 (le_antisymm ?_ (abs_nonneg _))⟩
+  simpa using hmin (show (0 : ℝ) ∈ Icc (-1) 1 by norm_num)
+
+/-- The level method for `|y|` on `[-1, 1]` from `1` with the best parameter: the gap is `2` at the
+start and at most `1 / 10` after `1600` test points. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ IsLevelRun (|·|) (Icc (-1) 1) (1 / (2 + √2)) x (absOracle ∘ x) ∧
+    CuttingPlaneModel.gap (|·|) x (absOracle ∘ x) (Icc (-1) 1) 0 = 2 ∧
+    CuttingPlaneModel.gap (|·|) x (absOracle ∘ x) (Icc (-1) 1) 1599 ≤ 1 / 10 ∧
+    ∃ i ≤ 1599, |x i| ≤ 1 / 10 := by
+  have hb : Bornology.IsBounded (Icc (-1 : ℝ) 1) := isBounded_Icc _ _
+  obtain ⟨x, h0, hx⟩ := exists_isLevelRun (f := (|·|)) (α := 1 / (2 + √2)) hb
+    isClosed_Icc.isComplete (convex_Icc _ _) (by positivity)
+    (fun y hy ↦ hasSubgradientAt_absOracle hy) (show (1 : ℝ) ∈ Icc (-1) 1 by norm_num)
+  have hD : ∀ y ∈ Icc (-1 : ℝ) 1, ∀ z ∈ Icc (-1 : ℝ) 1, ‖y - z‖ ≤ 2 := fun y hy z hz ↦ by
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hy.1, hy.2, hz.1, hz.2]
+  have hgap := hx.gap_le_two_mul_div_sqrt (k := 1599) hb (convex_Icc _ _)
+    (fun i _ ↦ (norm_absOracle _).le) hD
+  rw [show ((1599 : ℕ) : ℝ) + 1 = 40 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)] at hgap
+  have hgap' : CuttingPlaneModel.gap (|·|) x (absOracle ∘ x) (Icc (-1) 1) 1599 ≤ 1 / 10 :=
+    hgap.trans (by norm_num)
+  refine ⟨x, h0, hx, ?_, hgap', ?_⟩
+  · have hm : ∀ z, CuttingPlaneModel.model (|·|) x (absOracle ∘ x) 0 z = z := fun z ↦ by
+      simp [CuttingPlaneModel.model, linearizationCut, absOracle, h0]
+    rw [CuttingPlaneModel.gap, CuttingPlaneModel.minValue_eq (z := -1) (by norm_num)
+      fun z hz ↦ by simpa [hm] using hz.1, hm]
+    norm_num [CuttingPlaneModel.recordValue, h0]
+  · obtain ⟨i, hi, hrec⟩ := CuttingPlaneModel.exists_recordValue_eq (|·|) x 1599
+    have h := CuttingPlaneModel.recordValue_sub_le_gap (z := 0)
+      (CuttingPlaneModel.bddBelow_model_image hb (|·|) x (absOracle ∘ x) 1599)
+      (fun i _ ↦ hx.hasSubgradientAt i) (by norm_num)
+    rw [hrec, abs_zero, sub_zero] at h
+    exact ⟨i, hi, h.trans hgap'⟩
+
+/-- The slow run of Kelley's method on the unit ball of `ℝ × ℝ³`. -/
+example := KelleyLowerBound.exists_isKelleyRun_rpow_le (E := EuclideanSpace ℝ (Fin 3)) (by simp)
+
+/-- A run of Kelley's method on the unit ball of `ℝ × ℓ²` with constant record value. -/
+example := KelleyLowerBound.exists_isKelleyRun_recordValue_eq_one
+  (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
+
+/-- The level method on the bad function in `ℝ⁴`, `M = R = 1`: after four test points the record
+value is between `1 / 8` and `2` above the minimum. -/
+example (x0 : EuclideanSpace ℝ (Fin 4)) :
+    ∃ (f : EuclideanSpace ℝ (Fin 4) → ℝ) (x g : ℕ → EuclideanSpace ℝ (Fin 4))
+      (xs : EuclideanSpace ℝ (Fin 4)), IsLevelRun f (closedBall x0 1) (1 / (2 + √2)) x g ∧
+      IsMinOn f univ xs ∧ 1 / 8 ≤ CuttingPlaneModel.recordValue f x 3 - f xs ∧
+      CuttingPlaneModel.recordValue f x 3 - f xs ≤ 2 := by
+  obtain ⟨f, G, xs, hG, -, hmin, hxs, hall⟩ :=
+    NonsmoothLowerBound.exists_forall_isLevelRun (k := 3)
+      (EuclideanSpace.basisFun (Fin 4) ℝ).orthonormal (M := 1) one_pos (R := 1) one_pos x0
+  obtain ⟨x, h0, hx⟩ := exists_isLevelRun (f := f) (α := 1 / (2 + √2)) isBounded_closedBall
+    isClosed_closedBall.isComplete (convex_closedBall x0 1) (by positivity)
+    (fun y hy ↦ (hG y).coe_add_convexIndicator hy) (mem_closedBall_self zero_le_one)
+  obtain ⟨h1, h2⟩ := hall _ x (by positivity) h0 hx
+  have h2 := (h2 rfl).1
+  have h4 : √(((3 : ℕ) : ℝ) + 1) = 2 := by
+    rw [show ((3 : ℕ) : ℝ) + 1 = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
+  rw [h4] at h1 h2
+  refine ⟨f, x, _, xs, hx, hmin, by norm_num at h1 ⊢; exact h1, ?_⟩
+  refine (CuttingPlaneModel.recordValue_sub_le_gap (CuttingPlaneModel.bddBelow_model_image
+    isBounded_closedBall f x (G ∘ x) 3) (fun i _ ↦ hx.hasSubgradientAt i) hxs).trans (h2.trans ?_)
+  norm_num
 
 end NonsmoothComplexity
 

@@ -178,3 +178,6 @@ import ConvexAnalysis.CuttingPlaneSchemes
 import ConvexAnalysis.EllipsoidMethod
 import ConvexAnalysis.EllipsoidMethodCounterexample
 import ConvexAnalysis.FeasibilityLowerBound
+import ConvexAnalysis.CuttingPlaneModel
+import ConvexAnalysis.KelleyLowerBound
+import ConvexAnalysis.LevelMethod
