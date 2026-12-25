@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.LineSearch
 public import ConvexAnalysis.Cocoercive
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -383,6 +384,40 @@ theorem eigenvalues_pos_of_isSymmetric {B : E →L[ℝ] E} (hB : (B : E →ₗ[�
   simp only [ContinuousLinearMap.coe_coe] at he
   rw [he, real_inner_smul_left, real_inner_self_eq_norm_sq, hnorm] at this
   simpa using this
+
+/-- **The square root of a positive operator** on a finite-dimensional real inner product space: a
+positive `S` with `S ∘ S = T`, from the spectral theorem. -/
+theorem exists_isPositive_comp_self_eq {T : E →L[ℝ] E} (hT : T.IsPositive) :
+    ∃ S : E →L[ℝ] E, S.IsPositive ∧ S ∘L S = T := by
+  have hsymm := hT.isSymmetric
+  set e := hsymm.eigenvectorBasis rfl
+  set ev := hsymm.eigenvalues rfl
+  have hev : ∀ i, 0 ≤ ev i := fun i ↦ hT.toLinearMap.nonneg_eigenvalues rfl i
+  have hTe : ∀ i, T (e i) = ev i • e i := fun i ↦ hsymm.apply_eigenvectorBasis rfl i
+  have hS : ∀ u, (∑ i, √(ev i) • rankOne ℝ (e i) (e i) : E →L[ℝ] E) u =
+      ∑ i, (√(ev i) * ⟪e i, u⟫_ℝ) • e i := fun u ↦ by
+    simp [smul_smul]
+  refine ⟨∑ i, √(ev i) • rankOne ℝ (e i) (e i), ?_, ?_⟩
+  · rw [ContinuousLinearMap.isPositive_iff]
+    refine ⟨fun u v ↦ ?_, fun u ↦ ?_⟩
+    · rw [ContinuousLinearMap.coe_coe, hS, hS, sum_inner, inner_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [real_inner_smul_left, real_inner_smul_right, real_inner_comm (e i) u]
+      ring
+    · rw [hS, sum_inner]
+      refine Finset.sum_nonneg fun i _ ↦ ?_
+      rw [real_inner_smul_left, mul_assoc]
+      exact mul_nonneg (Real.sqrt_nonneg _) (mul_self_nonneg _)
+  · ext v
+    have hTv : T v = ∑ i, (ev i * ⟪e i, v⟫_ℝ) • e i := by
+      conv_lhs => rw [← e.sum_repr' v]
+      simp only [map_sum, map_smul, hTe, smul_smul, mul_comm]
+    rw [ContinuousLinearMap.comp_apply, hS, hTv]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hS, inner_sum]
+    simp only [real_inner_smul_right, e.inner_eq_ite, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    rw [← mul_assoc, Real.mul_self_sqrt (hev i)]
 
 /-- A symmetric positive definite operator on a finite-dimensional space has a positive
 determinant. -/

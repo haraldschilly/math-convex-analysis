@@ -522,6 +522,14 @@ step: `exists_isLineSearchSQPRun_of_state` and
 [NW, Example 12.1]: `exists_forall_isMinOn_augmentedLagrangian` with `μ̄ = 1`,
 `IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin` for every `μ₁ > 1` and
 `IsKKTPoint.exists_forall_methodOfMultipliers` with a constant penalty parameter, from every `λ₀`),
+`CuttingPlaneSchemes` (`exists_sub_le_mul_rpow_of_measure_le` with `θ = 1/2` for two bisection steps
+on `[-1, 1]`; the theorems on `IsCuttingPlaneRun` through the ellipsoid method), `EllipsoidMethod`
+(a run from `exists_isEllipsoidRun` for a linear function on a disk in the plane, and
+`IsEllipsoidRun.exists_le_add` for it), `EllipsoidMethodCounterexample`
+(`EllipsoidCounterexample.exists_lt_sub`), `NonsmoothLowerBound`
+(`exists_forall_le_sub_and_exists_sub_le` for a run of the subgradient method in `ℝ⁴`,
+`exists_forall_le_sub_of_strongConvexOn` on `ℓ²`), `FeasibilityLowerBound`
+(`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -15782,5 +15790,120 @@ example {q : ℝ} (hq : q ∈ Set.Ioo (0 : ℝ) 1) (lam₀ : Fin 1 → ℝ) : �
   exact ⟨_, lt_max_of_lt_left hμ, ε, hε, x, lam, h0, fun k ↦ (hrun k).2, h1, h2⟩
 
 end LocalTheory
+
+/-! ### `CuttingPlaneSchemes`, `EllipsoidMethod`, `NonsmoothLowerBound`,
+`FeasibilityLowerBound` -/
+
+section NonsmoothComplexity
+
+open MeasureTheory Metric
+open scoped InnerProductSpace
+
+/-- Two cuts through the midpoints (bisection, the centers of gravity in dimension one) for
+`|x - 1/3|` on `[-1, 1]` from `0`, with `θ = 1/2`: one of the points `0`, `1/2` is within `1/2` of
+the minimum. -/
+example : ∃ i < 2, |(![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i) - 1 / 3| - |(1 / 3 : ℝ) - 1 / 3| ≤
+    1 * 2 * (1 / 2 : ℝ) ^ (((2 : ℕ) : ℝ) / Module.finrank ℝ ℝ) := by
+  have e1 : localizationSet (Icc (-1 : ℝ) 1) (fun i ↦ (![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i))
+      (fun i ↦ (![-1, 1] : Fin 2 → ℝ) (Fin.ofNat 2 i)) (Finset.range 1) = Icc 0 1 := by
+    ext z
+    simp [localizationSet]
+    constructor <;> intro h <;> refine ⟨?_, ?_⟩ <;> grind
+  have e2 : localizationSet (Icc (-1 : ℝ) 1) (fun i ↦ (![0, 1 / 2] : Fin 2 → ℝ) (Fin.ofNat 2 i))
+      (fun i ↦ (![-1, 1] : Fin 2 → ℝ) (Fin.ofNat 2 i)) (Finset.range 2) = Icc 0 (1 / 2) := by
+    ext z
+    simp [localizationSet, Finset.range_add_one]
+    constructor <;> intro h <;> refine ⟨?_, ?_⟩ <;> grind
+  refine exists_sub_le_mul_rpow_of_measure_le (f := fun x : ℝ ↦ |x - 1 / 3|) (M := 1) (D := 2)
+    (c := 1 / 3) (G := fun i ↦ (![-1, 1] : Fin 2 → ℝ) (Fin.ofNat 2 i)) volume (by norm_num)
+    (convex_Icc (-1 : ℝ) 1) (by constructor <;> norm_num) two_pos (fun x hx ↦ ?_) (by simp)
+    two_pos (fun i hi ↦ ?_) (fun i hi ↦ ?_) zero_le_one (fun y _ ↦ by simp) (fun i hi ↦ ?_)
+  · rw [mem_closedBall, Real.dist_eq, abs_le]
+    constructor <;> linarith [hx.1, hx.2]
+  · interval_cases i <;> constructor <;> norm_num
+  · rw [hasSubgradientAt_coe_iff]
+    intro y
+    interval_cases i
+    · have := neg_abs_le (y - 1 / 3)
+      simp [abs_of_neg]
+      norm_num [abs_of_neg]
+      linarith
+    · have := le_abs_self (y - 1 / 3)
+      norm_num [abs_of_pos]
+      linarith
+  · interval_cases i
+    · rw [zero_add, e1]
+      norm_num
+    · rw [show 1 + 1 = 2 from rfl, e1, e2]
+      norm_num
+
+/-- **The ellipsoid method** for a linear function on the unit disk around a point `a` with
+`‖a‖ = 1`, from the disk of radius `2` around `0`: a run exists, and it finds an `ε`-optimal point
+for every `ε > 0`. -/
+example {e a : EuclideanSpace ℝ (Fin 2)} (he : ‖e‖ = 1) (ha : ‖a‖ = 1) :
+    ∃ y g H, IsEllipsoidRun (fun x ↦ ⟪e, x⟫_ℝ) (closedBall a 1) y g H ∧ y 0 = 0 ∧
+      ∀ ε > 0, ∃ j, y j ∈ closedBall a 1 ∧ ⟪e, y j⟫_ℝ ≤ ⟪e, a - e⟫_ℝ + ε := by
+  have hf : ConvexOn ℝ univ fun x : EuclideanSpace ℝ (Fin 2) ↦ ⟪e, x⟫_ℝ :=
+    (innerSL ℝ e).toLinearMap.convexOn convex_univ
+  obtain ⟨y, g, H, hrun, hyH, -⟩ := exists_isEllipsoidRun (K := 0)
+    (y' := fun _ ↦ (0 : EuclideanSpace ℝ (Fin 2))) (g' := fun _ ↦ 0)
+    (H' := fun _ ↦ (2 : ℝ) ^ 2 • 1) hf (convex_closedBall a 1) isClosed_closedBall
+    ⟨a, mem_closedBall_self zero_le_one⟩ (by simp) (by simp) (by simp) (by simp) (by simp)
+  refine ⟨y, g, H, hrun, (hyH 0 le_rfl).1, fun ε hε ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_nat_gt (max
+    (2 * ((Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) + 1) ^ 2 * Real.log (2 / 1))
+    (2 * ((Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) + 1) ^ 2 *
+      Real.log (2 * 1 * 2 ^ 2 / (1 * ε))))
+  obtain ⟨j, -, hjQ, hj⟩ := hrun.exists_le_add (c := a - e) (xb := a) (by simp) two_pos
+    (hyH 0 le_rfl).2 (fun x hx ↦ by
+      rw [(hyH 0 le_rfl).1, mem_closedBall_zero_iff]
+      linarith [mem_closedBall_iff_norm.1 hx, norm_le_norm_sub_add x a])
+    (convex_closedBall a 1) (by simp [he]) one_pos subset_rfl one_pos
+    (fun x _ ↦ by
+      rw [← inner_sub_right]
+      simpa [he] using real_inner_le_norm e (x - (a - e))) hε
+    ((le_max_left _ _).trans_lt hk) ((le_max_right _ _).trans hk.le)
+  exact ⟨j, hjQ, hj⟩
+
+/-- The lower bound for nonsmooth convex functions in `ℝ⁴` with `k = 3`, `M = R = 1`: on the bad
+function, the best of the first four points of the subgradient method with steps of length `1/2` has
+an error between `1/8` and `1/2`. -/
+example (x0 : EuclideanSpace ℝ (Fin 4)) :
+    ∃ (f : EuclideanSpace ℝ (Fin 4) → ℝ) (x : ℕ → EuclideanSpace ℝ (Fin 4))
+      (xs : EuclideanSpace ℝ (Fin 4)), x 0 = x0 ∧ IsMinOn f univ xs ∧
+      (∀ i ≤ 3, 1 / 8 ≤ f (x i) - f xs) ∧ ∃ i ≤ 3, f (x i) - f xs ≤ 1 / 2 := by
+  obtain ⟨f, g, xs, -, -, h, -, hall⟩ := exists_forall_le_sub_and_exists_sub_le (k := 3)
+    (EuclideanSpace.basisFun (Fin 4) ℝ).orthonormal (M := 1) one_pos (R := 1) one_pos x0
+  have h4 : √(((3 : ℕ) : ℝ) + 1) = 2 := by
+    rw [show ((3 : ℕ) : ℝ) + 1 = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
+  rw [h4] at hall
+  let step := fun x ↦ x - ((1 / 2) / ‖g x‖) • g x
+  obtain ⟨h1, i, hi, h2⟩ := hall (fun i ↦ step^[i] x0) (fun i ↦ (1 / 2) / ‖g (step^[i] x0)‖) rfl
+    (fun i ↦ Function.iterate_succ_apply' _ _ _)
+    fun i hi ↦ div_mul_cancel₀ _ (norm_ne_zero_iff.2 hi)
+  refine ⟨f, fun i ↦ step^[i] x0, xs, rfl, h, fun i hi ↦ ?_, i, hi, ?_⟩
+  · have := h1 i hi
+    norm_num at this ⊢
+    exact this
+  · norm_num at h2 ⊢
+    exact h2
+
+/-- The lower bound for strongly convex functions on `ℓ²` with `k = 8`. -/
+example (x0 : lp (fun _ : ℕ ↦ ℝ) 2) :=
+  exists_forall_le_sub_of_strongConvexOn (k := 8) (M := 1) (μ := 1)
+    ((default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal.comp
+      (fun i : Fin 9 ↦ (i : ℕ)) Fin.val_injective) one_pos one_pos x0
+
+/-- No method finds a point of every disk of radius `1/8` in the square `[-1, 1]²` with four calls
+of a separation oracle. -/
+example (A : List (EuclideanSpace ℝ (Fin 2)) → EuclideanSpace ℝ (Fin 2)) :=
+  FeasibilityProblem.exists_forall_query_notMem two_pos A (R := 1) (ε := 1 / 8) (by norm_num)
+    (N := 4) (by norm_num)
+
+/-- The constant of [Nesterov, Theorem 3.2.11] is too small in the plane. -/
+example := EllipsoidCounterexample.exists_lt_sub (E := EuclideanSpace ℝ (Fin 2)) volume (by simp)
+  (M := 1) one_pos (R := 1) one_pos
+
+end NonsmoothComplexity
 
 end NonVacuity

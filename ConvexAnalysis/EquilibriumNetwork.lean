@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.LipschitzCertificate
+public import ConvexAnalysis.QuasiNewton
 public import ConvexAnalysis.TsengPeacemanRachford
 public import ConvexAnalysis.UniformConvexity
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -1441,27 +1442,9 @@ theorem exists_eq_monDEQWeight [FiniteDimensional ℝ H] {W : H →L[ℝ] H} {m 
         real_inner_smul_right, real_inner_self_eq_norm_sq] at h ⊢
       rw [real_inner_comm x (W x)] at *
       nlinarith
-  have hsymm := hP.isSymmetric
-  set e := hsymm.eigenvectorBasis rfl
-  set ev := hsymm.eigenvalues rfl
-  have hev : ∀ i, 0 ≤ ev i := fun i ↦ hP.toLinearMap.nonneg_eigenvalues rfl i
-  have hPe : ∀ i, P (e i) = ev i • e i := fun i ↦ hsymm.apply_eigenvectorBasis rfl i
-  set A : H →L[ℝ] H := ∑ i, √(ev i) • InnerProductSpace.rankOne ℝ (e i) (e i)
+  obtain ⟨A, hA0, hA'⟩ := exists_isPositive_comp_self_eq hP
   have hA : ContinuousLinearMap.adjoint A ∘L A = P := by
-    ext v
-    refine ext_inner_right ℝ fun w ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left]
-    have hPv : P v = ∑ i, (ev i * ⟪e i, v⟫_ℝ) • e i := by
-      conv_lhs => rw [← e.sum_repr' v]
-      simp only [map_sum, map_smul, hPe, smul_smul, mul_comm]
-    have hAv : ∀ u, A u = ∑ i, (√(ev i) * ⟪e i, u⟫_ℝ) • e i := fun u ↦ by
-      simp [A, smul_smul]
-    rw [hPv, hAv, hAv, sum_inner]
-    simp only [inner_sum, sum_inner, real_inner_smul_left, real_inner_smul_right,
-      e.inner_eq_ite, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have := Real.mul_self_sqrt (hev i)
-    linear_combination ⟪e i, v⟫_ℝ * ⟪e i, w⟫_ℝ * this
+    rw [hA0.isSelfAdjoint.adjoint_eq, hA']
   refine ⟨A, (4 : ℝ)⁻¹ • (ContinuousLinearMap.adjoint S - S), ?_⟩
   ext v
   have hv := congrArg (fun T : H →L[ℝ] H ↦ T v) hA

@@ -173,3 +173,8 @@ import ConvexAnalysis.LimitedMemoryBFGS
 import ConvexAnalysis.SelfConcordantNewton
 import ConvexAnalysis.ActiveSetIdentification
 import ConvexAnalysis.MultiplierMethodLocal
+import ConvexAnalysis.NonsmoothLowerBound
+import ConvexAnalysis.CuttingPlaneSchemes
+import ConvexAnalysis.EllipsoidMethod
+import ConvexAnalysis.EllipsoidMethodCounterexample
+import ConvexAnalysis.FeasibilityLowerBound

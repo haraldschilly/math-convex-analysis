@@ -4511,8 +4511,33 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   (`IsNondegenerateSQPStep.eventually_lt`) is still stated in finite dimension. By an argument on paper it holds in
   any real inner product space, but this needs a separate proof instead of the second-order sufficient conditions,
   and all its uses are in finite dimension.
-- [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
+- [x] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
+  Done in five files. `NonsmoothLowerBound.lean`: Nesterov's bad function for an orthonormal family of `k + 1` vectors
+  in any real inner product space, its subdifferential (in Hilbert spaces) and minimizer, the resisting oracle;
+  **Theorem 3.2.1** (`exists_forall_le_sub_of_orthonormal`; `exists_forall_le_sub` on `ℝⁿ`, `k + 1 ≤ n`) and **Theorem
+  3.2.5** for strongly convex functions, for all test points up to `x k` of methods that stay in `x0` plus the span of
+  the past subgradients, with one function and one selection of subgradients for all methods; Theorem 3.2.2 for `Q =
+  H` with `f` Lipschitz on the ball only, and the two-sided bound for the subgradient method on the bad function
+  (ratio at most `6`). `CuttingPlaneSchemes.lean`: `v_f`, `ω_f`, Lemmas 3.2.1 and 3.2.2, localization sets, **Theorem
+  3.2.9**, the scheme (3.2.52) as `IsCuttingPlaneRun`, Lemma 3.2.5, Corollary 3.2.4, and the rate `M D θ^{k/n}` for
+  cuts that keep at most the fraction `θ` of the volume. `EllipsoidMethod.lean` (dimension `n ≥ 2`): **Lemma 3.2.7**
+  with the exact volume factor, the method (3.2.53) as `IsEllipsoidRun`, existence of runs, the rate with the constant
+  `M D`, the number of steps to a feasible test point and to accuracy `ε`; runs with a vanishing subgradient are
+  included. `EllipsoidMethodCounterexample.lean`: **Theorem 3.2.11 is false as printed** (the Lipschitz condition on
+  `B(x*, R)` gives no bound), and `M R` is too small for the best of the first `k` test points; the corrected bound
+  has `2 M R` and `B(x*, 2R)` (FINDINGS.md). `FeasibilityLowerBound.lean`: **Theorem 3.2.7** for every deterministic
+  method, with `log₂` in place of `ln` and an oracle that is a fixed function of the point. The positive square root
+  of a positive operator in finite dimension moved from `EquilibriumNetwork.lean` to `QuasiNewton.lean`
+  (`exists_isPositive_comp_self_eq`). **Open**: whether the constant `M R` holds with the book's index (the next
+  feasible point counted) for `f` Lipschitz on `B(x*, 2R)`. **Left out**: Grünbaum's theorem (Lemma 3.2.6, stated
+  without proof in the book; it needs the Brunn–Minkowski inequality, open Mathlib PR #44928), so the rate of the
+  method of centers of gravity has `θ` as a hypothesis; Theorem 3.2.8 (no proof in the book); that the next ellipsoid
+  has the least volume; the exercise on functional constraints with a Slater point; Sections 3.2.4 and 3.2.5;
+  inscribed ellipsoids and analytic centers. **Mathlib** (ellipsoid, cutting plane, Grünbaum, center of gravity,
+  complexity lower bound, localization): nothing in master or in open pull requests, except the Brunn–Minkowski
+  inequality (#44928, open). A code search of optlib and ReasBook for the ellipsoid method and cutting planes found
+  nothing.
 - [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
   Section 3.3]).
 - [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
@@ -4556,7 +4581,7 @@ only where the entry says so.
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15) |
-| Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
+| Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |

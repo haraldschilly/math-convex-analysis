@@ -254,6 +254,29 @@ numbers refer to the editions in `docs/references.bib`.
   [`not_exists_abs_l1Infeasibility_sub_le_mul_add`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le_mul_add),
   [`exists_norm_not_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.exists_norm_not_violation_le_add_sq),
   [`l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet).
+- **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed.; the rate of the ellipsoid method on `Q ⊆
+  B(y₀, R)`): for `f` Lipschitz on `B(x*, R)` with constant `M` the book states `f*_{i(k)} - f* ≤ M R (1 -
+  1/(n+1)²)^{k/2} (vol B(x₀, R) / vol Q)^{1/n}`. The proof combines Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7.
+  These need a ball around `x*` that contains `Q`, of radius `D = diam Q` in Corollary 3.2.4; `B(x*, R)` need not
+  contain `Q`, as `R` is the radius of a ball around the starting point. (1) With the Lipschitz condition on `B(x*,
+  R)` only, no bound of this form holds, whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and
+  runs with convex functions that are constant on `B(x*, 1)`, for which the first two feasible test points, `y₂` and
+  `y₇`, both have arbitrarily large errors. This covers `f*_{i(k)}` for `3 ≤ k ≤ 7`, also with the book's index, by
+  which the minimum includes the next feasible point after the first `k` test points. (2) For the best of the first
+  `k` test points the constant `M R` is too small even for `f` Lipschitz on the whole space: for a linear `f` on `Q =
+  B(0, R)` in any dimension `n ≥ 2` and `k = 1`, the error at `y₀ = 0` is `M R`. With the book's index, (2) says
+  nothing: whether `M R` suffices there for `f` Lipschitz on `B(x*, 2R)` is open here (a random search in the plane
+  with `k ≤ 7` found no counterexample). **Corrected**: with `f` Lipschitz on `B(x*, 2R)` and `2 M R` in place of `M
+  R`, the bound holds for the best of the feasible points among the first `k` test points; more generally with `M D`
+  for every `D` with `Q ⊆ B(x*, D)` and `f` Lipschitz on `B(x*, D)`, for example `D = diam Q`. The final estimate
+  becomes `(2 M R² / ρ) e^{-k / (2 (n+1)²)}`, and the number of steps `2 (n+1)² ln (2 M R² / (ρ ε))`: the factor `2`
+  enters only the logarithm, so the book's conclusions on the complexity stand. Literature: a short web search found
+  no erratum or remark; earlier editions were not checked.
+  Lean: [`EllipsoidCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidCounterexample.exists_forall_le),
+  [`EllipsoidCounterexample.exists_lt_sub`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidCounterexample.exists_lt_sub),
+  [`IsEllipsoidRun.exists_sub_le_of_subset_closedBall`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall),
+  [`IsEllipsoidRun.exists_sub_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le),
+  [`IsEllipsoidRun.exists_le_add`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_le_add).
 
 ## Statements that need their context
 
@@ -507,6 +530,13 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log_add`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log_add).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+- **Nesterov, Theorem 3.2.7** (the lower bound `n ln (R / (2ε))` for the convex feasibility problem): the theorem
+  holds, and its proof gives the larger number `n log₂ (R / (2ε))`. One slip in the description of the resisting
+  oracle: the new box "is always the half of the box `B_m` which does not contain the test point", but the boxes are
+  closed, so a test point on the dividing hyperplane lies in both halves. The bound is not affected, since the ball in
+  Lemma 3.2.4 lies in the open box; the formal proof uses open boxes.
+  Lean: [`FeasibilityProblem.exists_forall_query_notMem`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem),
+  [`FeasibilityProblem.exists_forall_query_notMem_of_le_logb`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem_of_le_logb).
 - **Nocedal–Wright, Example 13.1** (a run of the simplex method): errors in the worked numbers. The pivots and the
   points are right, and for the stated objective `-4 x₁ - 2 x₂` the example is a valid run of Bland's rule, ending at
   `(11/3, 4/3, 0, 0)` with value `-52/3`. The printed multipliers, reduced costs and objective values are those of the
