@@ -46,23 +46,25 @@ KKT points, are in `ConvexAnalysis.TrustRegionFilter`.
 * **Hypotheses on the phases.** The runs are given, so the success of the feasibility (restoration)
   phase in every iteration is a hypothesis, as in the paper. In this file "stationary" is
   membership in a set `S`, and the efficiency of the phases near nonstationary points is a
-  hypothesis: (H4), or (H5)–(H7) for the phases separately. The Mangasarian–Fromovitz condition (H3)
-  enters only where these are proved.
-* **Weaker hypotheses than in the paper.** The points lie in a compact set `X` of a pseudometric
-  space (for the first theorem a compact set of a topological space); it need not be convex. The
+  hypothesis: (H4), or (H5)–(H7) for the phases separately. Runs are infinite sequences, as the
+  paper assumes for its theorems; its stopping rule is not modelled. The Mangasarian–Fromovitz
+  condition (H3) enters only where these are proved.
+* **Weaker hypotheses than in the paper.** The points lie in a compact set `X` of a topological
+  space for the first theorem, and in a bounded set `X` of a pseudometric space that contains the
+  cluster point for the third; it need not be convex. The
   smoothness of the functions is replaced by continuity, or by a Lipschitz condition on `f` where
   GKV use (H5). [GKV, Theorem 4.3][GonzagaKarasVanti2004] assumes (H5) and (H6); the proof here
   needs neither (H6) nor compactness, only bounded objective values and
   `f (x (k + 1)) ≤ f (x k) + M h (x k)`. The conditions (H4), (H6), (H7) are needed only at cluster
-  points.
+  points, for the third theorem only at the given one.
 * **The margin.** GKV put `x k` into the filter unless `f (x (k + 1)) < f (x k)` (Algorithm 2.1), or
   unless `f (x (k + 1)) < f (x k) - min (h (x k) ^ 2) ε` (Section 4.2). Here the margin is
-  `θ (h (x k))` with `θ ≥ 0` and `θ t = o(√t)` at `0`; for the second theorem `θ` is also bounded
+  `θ (h (x k))` with `θ ≥ 0` and `θ t = o(√t)` at `0`; for the third theorem `θ` is also bounded
   below by positive numbers away from `0`.
 * **Elimination of dominated pairs.** The filter of a run keeps all entries. Removing dominated
   entries does not change the forbidden region
   (`ConvexAnalysis.isFilterAcceptable_filterInsert_iff`), since the envelope is already part of the
-  shifted entries.
+  shifted entries, and it does not change the slack (`ConvexAnalysis.filterSlack_filterInsert`).
 * **Proof.** The key lemma (`ConvexAnalysis.tendsto_inf_principal_of_envelopeAcceptable`) replaces
   the part of [GKV, Lemma 2.5][GonzagaKarasVanti2004] on infeasible points.
 * Mathlib search (December 2026): see `ConvexAnalysis.FilterMethods`.
@@ -127,6 +129,24 @@ theorem filterSlack_anti (hF : F.Finite) (hab : a ≤ b) : filterSlack F b ≤ f
   have h := (le_filterSlack_iff (c := filterSlack F b) hF).1 le_rfl
   (le_filterSlack_iff hF).2 ⟨h.1, fun q hq hqa ↦ h.2 q hq (hqa.trans hab)⟩
 
+/-- **Removing dominated pairs does not change the slack**: a pair that dominates another one has a
+smaller objective value and a smaller height. -/
+theorem filterSlack_filterInsert (hF : F.Finite) (p : ℝ × ℝ) :
+    filterSlack (filterInsert F p) a = filterSlack (insert p F) a := by
+  refine eq_of_forall_le_iff fun s ↦ ?_
+  rw [le_filterSlack_iff (finite_filterInsert hF), le_filterSlack_iff (hF.insert p)]
+  refine and_congr_right fun _ ↦ ⟨fun h q hq hqa ↦ ?_, fun h q hq hqa ↦ ?_⟩
+  · by_cases hpq : p ≤ q
+    · exact (h p (mem_insert_self _ _) (hpq.1.trans hqa)).trans hpq.2
+    · refine h q ?_ hqa
+      rcases hq with rfl | hq
+      · exact absurd le_rfl hpq
+      · exact Or.inr ⟨hq, hpq⟩
+  · refine h q ?_ hqa
+    rcases hq with rfl | hq
+    · exact mem_insert_self _ _
+    · exact Or.inr hq.1
+
 /-- An acceptable pair `(a, s)` with `s ≤ 1` has `s` at most the slack. -/
 theorem IsFilterAcceptable.le_filterSlack (h : IsFilterAcceptable F (a, s)) (hF : F.Finite)
     (hs : s ≤ 1) : s ≤ filterSlack F a :=
@@ -139,6 +159,12 @@ end Slack
 section Run
 
 variable {P : Type*} {f h : P → ℝ} {α : ℝ} {θ : ℝ → ℝ} {x z : ℕ → P}
+
+/-- A margin `θ t = o(√t)` at `0` satisfies `θ 0 ≤ 0`. -/
+theorem nonpos_of_forall_le_mul_sqrt
+    (hθ : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t) : θ 0 ≤ 0 := by
+  obtain ⟨δ, hδ, h1⟩ := hθ 1 one_pos
+  simpa using h1 0 le_rfl hδ
 
 /-- Iteration `k` is an **`f`-iteration** if `f (x (k + 1)) < f (x k) - θ (h (x k))`. The margin
 `θ = 0` gives [GKV, Algorithm 2.1][GonzagaKarasVanti2004], `θ t = min (t ^ 2) ε` the modified
@@ -184,6 +210,26 @@ theorem finite_runFilter (k : ℕ) : (runFilter f h α θ x k).Finite := by
   rintro q ⟨j, hj, -, rfl⟩
   exact ⟨j, hj, rfl⟩
 
+/-- A point `z` that ends a feasibility phase from `x` satisfies the hypothesis on the filter in
+`ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable`: every pair of the filter with the
+temporary pair of `x` has an objective value at least `f z` or an infeasibility above `h z`. Either
+`z = x` is feasible and acceptable to the filter `F`, or `z` is also acceptable together with the
+temporary pair. In the first case `z` is dominated by the temporary pair. -/
+theorem forall_mem_insert_filterShift_le_or_lt {F : Set (ℝ × ℝ)} {x z : P}
+    (hz : (h x = 0 ∧ z = x ∧ IsFilterAcceptable F (f x, h x)) ∨
+      IsFilterAcceptable (insert (filterShift α (f x, h x)) F) (f z, h z)) :
+    ∀ q ∈ insert (filterShift α (f x, h x)) F, f z ≤ q.1 ∨ h z < q.2 := by
+  have hor : ∀ {G : Set (ℝ × ℝ)}, IsFilterAcceptable G (f z, h z) →
+      ∀ q ∈ G, f z ≤ q.1 ∨ h z < q.2 := fun h1 q hq ↦ by
+    by_contra h2
+    push Not at h2
+    exact h1 q hq ⟨h2.1.le, h2.2⟩
+  rcases hz with ⟨h1, rfl, h2⟩ | h1
+  · rintro q (rfl | hq)
+    · exact Or.inl (by simp [filterShift, h1])
+    · exact hor h2 q hq
+  · exact hor h1
+
 /-- A **run of the filter algorithm** of Gonzaga, Karas and Vanti
 [GKV, Algorithm 2.1 and Section 4.2][GonzagaKarasVanti2004] with objective `f` and measure of
 infeasibility `h`: iterate `k` is followed by a feasibility phase, which ends at a point `z k`, and
@@ -191,7 +237,12 @@ an optimality phase, which ends at `x (k + 1)`. Both must be acceptable to the f
 the temporary pair of `x k`. How the two points are found is left open: this includes the
 feasibility (restoration) phase, whose success is a hypothesis here. The condition
 `x (k + 1) ∈ L(z k)` on the linearized constraints is part of the optimality phase
-(`ConvexAnalysis.IsTrustRegionFilterRun`); the results on this predicate do not need it. -/
+(`ConvexAnalysis.IsTrustRegionFilterRun`); the results on this predicate do not need it.
+
+A run is an infinite sequence, as GKV assume for their convergence theorems; their stopping rule
+("if `z k` is stationary then stop with success") is not part of it. In particular
+`f (x (k + 1)) < f (x k)` whenever `h (x k) = 0` (`ConvexAnalysis.IsFilterRun.lt_or_lt_succ`), so a
+run never reaches a feasible point at which no feasible descent is possible. -/
 structure IsFilterRun (f h : P → ℝ) (α : ℝ) (θ : ℝ → ℝ) (x z : ℕ → P) : Prop where
   /-- At a feasible iterate the feasibility phase does nothing. -/
   feasibility_eq : ∀ k, h (x k) = 0 → z k = x k
@@ -224,6 +275,16 @@ theorem IsFilterRun.isFilterAcceptable (k : ℕ) :
       exact subset_insert _ _
     · rw [runFilter_succ_of_not_isFIteration hk]
 
+/-- In a run, `z k` satisfies the hypothesis on the filter in
+`ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable`, also at a feasible iterate. -/
+theorem IsFilterRun.forall_mem_insert_runFilter_le_or_lt (k : ℕ) :
+    ∀ q ∈ insert (filterShift α (f (x k), h (x k))) (runFilter f h α θ x k),
+      f (z k) ≤ q.1 ∨ h (z k) < q.2 :=
+  forall_mem_insert_filterShift_le_or_lt <| by
+    by_cases hk : h (x k) = 0
+    · exact Or.inl ⟨hk, hr.feasibility_eq k hk, hr.isFilterAcceptable k⟩
+    · exact Or.inr (hr.feasibility_acceptable k hk)
+
 /-- One of `f (x (k + 1)) < f (x k) - α h (x k)`, `h (x (k + 1)) < (1 - α) h (x k)` holds in every
 iteration [GKV, Fact 2.3][GonzagaKarasVanti2004]. -/
 theorem IsFilterRun.lt_or_lt_succ (k : ℕ) :
@@ -241,7 +302,8 @@ below on the iterates. No compactness or continuity is needed. -/
 theorem IsFilterRun.tendsto_infeasibility (hα : 0 < α) (h0 : ∀ y, 0 ≤ h y)
     (hf : BddBelow (range fun k ↦ f (x k))) :
     Tendsto (fun k ↦ h (x k)) (atTop ⊓ 𝓟 {k | ¬IsFIteration f h θ x k}) (𝓝 0) :=
-  tendsto_inf_principal_of_envelopeAcceptable hα (fun k ↦ h0 (x k)) hf fun j hj k hjk ↦
+  tendsto_inf_principal_of_envelopeAcceptable hα (fun k _ ↦ h0 (x k))
+    (hf.mono (image_subset_range _ _)) fun j hj k _ hjk ↦
     envelopeAcceptable_of_not_filterShift_le
       (hr.isFilterAcceptable k _ ⟨j, hjk, hj, rfl⟩)
 
@@ -427,12 +489,12 @@ theorem IsFilterRun.tendsto_infeasibility_atTop (hα0 : 0 < α) (hα1 : α < 1) 
     linarith
   · exact h2 hk
 
-variable [PseudoMetricSpace P] {X S : Set P} {a : P}
+variable {X S : Set P} {a : P}
 
 /-- Near a feasible point at which every iteration decreases `f` by at least `M √H` with the filter
 slack `H`, the hypothesis (H4) of GKV, every iteration is an `f`-iteration
 [GKV, Lemma 2.5][GonzagaKarasVanti2004]. -/
-theorem IsFilterRun.exists_forall_isFIteration (hα : α < 1) (h0 : ∀ y, 0 ≤ h y)
+theorem IsFilterRun.exists_forall_isFIteration [TopologicalSpace P] (hα : α < 1) (h0 : ∀ y, 0 ≤ h y)
     (hθ : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t)
     (hh : ContinuousOn h X) (hx : ∀ k, x k ∈ X) (haX : a ∈ X) (ha : h a = 0)
     (H4 : ∃ M > 0, ∃ V ∈ 𝓝 a, ∀ k, x k ∈ V →
@@ -440,9 +502,7 @@ theorem IsFilterRun.exists_forall_isFIteration (hα : α < 1) (h0 : ∀ y, 0 ≤
     ∃ V ∈ 𝓝 a, ∀ k, x k ∈ V → IsFIteration f h θ x k := by
   obtain ⟨M, hM, V, hV, hMV⟩ := H4
   obtain ⟨δ, hδ, hδ'⟩ := hθ (M / 2) (half_pos hM)
-  have hθ0 : θ 0 ≤ 0 := by
-    obtain ⟨δ, hδ, h1⟩ := hθ 1 one_pos
-    simpa using h1 0 le_rfl hδ
+  have hθ0 : θ 0 ≤ 0 := nonpos_of_forall_le_mul_sqrt hθ
   have h1 : ∀ᶠ y in 𝓝[X] a, h y < min δ 1 :=
     (hh a haX).eventually (gt_mem_nhds (by rw [ha]; exact lt_min hδ one_pos))
   refine ⟨V ∩ {y | y ∈ X → h y < min δ 1}, inter_mem hV (eventually_nhdsWithin_iff.1 h1),
@@ -463,15 +523,14 @@ continuous, and let `S` be a set (the stationary points) such that at every feas
 outside `S` the hypothesis (H4) of GKV holds: near it, every complete iteration decreases `f` by at
 least `M √H`, with the filter slack `H`. The margin `θ` may be `0` (GKV's Algorithm 2.1) or any
 `θ ≥ 0` with `θ t = o(√t)` at `0`. -/
-theorem IsFilterRun.exists_mapClusterPt_mem (hα0 : 0 < α) (hα1 : α < 1) (h0 : ∀ y, 0 ≤ h y)
-    (hθ : ∀ t, 0 ≤ t → 0 ≤ θ t) (hθo : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t)
+theorem IsFilterRun.exists_mapClusterPt_mem [TopologicalSpace P] (hα0 : 0 < α) (hα1 : α < 1)
+    (h0 : ∀ y, 0 ≤ h y) (hθ : ∀ t, 0 ≤ t → 0 ≤ θ t)
+    (hθo : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t)
     (hX : IsCompact X) (hf : ContinuousOn f X) (hh : ContinuousOn h X) (hx : ∀ k, x k ∈ X)
     (H4 : ∀ a ∈ X, MapClusterPt a atTop x → h a = 0 → a ∉ S → ∃ M > 0, ∃ V ∈ 𝓝 a, ∀ k, x k ∈ V →
       M * √(filterSlack (runFilter f h α θ x k) (f (x k))) ≤ f (x k) - f (x (k + 1))) :
     ∃ a ∈ X, MapClusterPt a atTop x ∧ h a = 0 ∧ a ∈ S := by
-  have hθ0 : θ 0 ≤ 0 := by
-    obtain ⟨δ, hδ, h1⟩ := hθo 1 one_pos
-    simpa using h1 0 le_rfl hδ
+  have hθ0 : θ 0 ≤ 0 := nonpos_of_forall_le_mul_sqrt hθo
   -- an ultrafilter along which `h → 0` gives a feasible cluster point
   have hcl : ∀ U : Ultrafilter ℕ, (U : Filter ℕ) ≤ atTop → Tendsto (fun k ↦ h (x k)) U (𝓝 0) →
       ∃ a ∈ X, MapClusterPt a atTop x ∧ h a = 0 ∧ Tendsto x U (𝓝 a) := by
@@ -554,6 +613,8 @@ theorem IsFilterRun.exists_mapClusterPt_mem (hα0 : 0 < α) (hα1 : α < 1) (h0 
   have h1 := hMV k hk1
   have h2 := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hsH k hk3)) hM.le
   linarith
+
+variable [PseudoMetricSpace P]
 
 /-- **The conditions on the two phases separately give (H4)**
 [GKV, Lemmas 2.8 and 2.9][GonzagaKarasVanti2004]: let the feasibility phase satisfy
@@ -638,25 +699,27 @@ theorem IsFilterRun.exists_forall_le_sub (h0 : ∀ y, 0 ≤ h y) (hh : Continuou
 
 /-- **Global convergence of the filter algorithm, second form**
 [GKV, Theorem 4.5][GonzagaKarasVanti2004]: with a margin `θ` that is `o(√t)` at `0` and bounded
-below by positive numbers away from `0`, as `θ t = min (t ^ 2) ε`, **every** cluster point of the
-iterates is feasible and stationary. Let `x k`, `z k` lie in a compact set `X` on which `f` is
-Lipschitz and `h ≥ 0` continuous, and assume `dist (z k) (x k) ≤ C h (x k)` for the feasibility
+below by positive numbers away from `0`, as `θ t = min (t ^ 2) ε`, **every** cluster point `a ∈ X`
+of the iterates is feasible and stationary. Let `x k`, `z k` lie in a bounded set `X` on which `f`
+is Lipschitz and `h ≥ 0` continuous, and assume `dist (z k) (x k) ≤ C h (x k)` for the feasibility
 phase (H5). `S` is a set (the stationary points) such that the optimality phase satisfies (H6), (H7)
-near every feasible cluster point outside `S`. -/
+near `a`, if `a` is feasible and outside `S`; nothing is assumed at other cluster points. The
+hypothesis `a ∈ X` holds if `X` is closed. -/
 theorem IsFilterRun.mem_of_mapClusterPt (hα0 : 0 < α) (hα1 : α < 1) (h0 : ∀ y, 0 ≤ h y)
     (hθ : ∀ t, 0 ≤ t → 0 ≤ θ t) (hθo : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t)
     (hθpos : ∀ s > 0, ∃ δ > 0, ∀ t ≥ s, δ ≤ θ t)
-    (hX : IsCompact X) {K : NNReal} (hf : LipschitzOnWith K f X) (hh : ContinuousOn h X)
+    (hX : Bornology.IsBounded X) {K : NNReal} (hf : LipschitzOnWith K f X) (hh : ContinuousOn h X)
     (hx : ∀ k, x k ∈ X) (hz : ∀ k, z k ∈ X) {C : ℝ} (H5 : ∀ k, dist (z k) (x k) ≤ C * h (x k))
-    (H67 : ∀ a ∈ X, MapClusterPt a atTop x → h a = 0 → a ∉ S → ∃ M > 0, ∃ V ∈ 𝓝 a,
-      ∀ k, x k ∈ V →
+    (H67 : h a = 0 → a ∉ S → ∃ M > 0, ∃ V ∈ 𝓝 a, ∀ k, x k ∈ V →
       M * √(filterSlack (runFilter f h α θ x k) (f (x k))) ≤ f (z k) - f (x (k + 1)) ∧
       M * dist (x (k + 1)) (z k) ≤ f (z k) - f (x (k + 1)))
     (haX : a ∈ X) (hac : MapClusterPt a atTop x) : h a = 0 ∧ a ∈ S := by
-  have hθ0 : θ 0 ≤ 0 := by
-    obtain ⟨δ, hδ, h1⟩ := hθo 1 one_pos
-    simpa using h1 0 le_rfl hδ
-  have hbdd : Bornology.IsBounded (f '' X) := (hX.image_of_continuousOn hf.continuousOn).isBounded
+  have hθ0 : θ 0 ≤ 0 := nonpos_of_forall_le_mul_sqrt hθo
+  have hbdd : Bornology.IsBounded (f '' X) := by
+    obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 hX
+    refine Metric.isBounded_iff.2 ⟨K * D, ?_⟩
+    rintro _ ⟨y, hy, rfl⟩ _ ⟨w, hw, rfl⟩
+    exact (hf.dist_le_mul _ hy _ hw).trans (mul_le_mul_of_nonneg_left (hD hy hw) K.2)
   have hsub : range (fun k ↦ f (x k)) ⊆ f '' X := by
     rintro _ ⟨k, rfl⟩
     exact ⟨x k, hx k, rfl⟩
@@ -676,7 +739,7 @@ theorem IsFilterRun.mem_of_mapClusterPt (hα0 : 0 < α) (hα1 : α < 1) (h0 : �
   refine ⟨ha, ?_⟩
   by_contra haS
   obtain ⟨M, hM, V, hV, hMV⟩ := hr.exists_forall_le_sub h0 hh hx hz hf H5 haX ha
-    (H67 a haX hac ha haS)
+    (H67 ha haS)
   obtain ⟨V', hV', hVF⟩ := hr.exists_forall_isFIteration hα1 h0 hθo hh hx haX ha
     ⟨M, hM, V, hV, fun k hk ↦ (hMV k hk).1⟩
   obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 (inter_mem hV hV')

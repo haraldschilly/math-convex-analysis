@@ -237,18 +237,22 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
   [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
 
-- **Gonzaga–Karas–Vanti, Lemma 3.3** (*A globally convergent filter method for nonlinear programming*, SIAM J. Optim.
-  14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the journal
-  version was not available to us): for `z` in a compact set and `z + d` in the linearized set `L(z)`, the lemma claims
-  `|h (z + d) - h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations. The lower bound fails: for
-  the constraint `y ≥ 0` on `ℝ` and `z = -1`, the step `d = t ∈ [0, 1]` lies in `L(z)` and `h (z + d) - h z = -t`, a
-  decrease of first order. The upper bound `h (z + d) ≤ h z + O(‖d‖²)` holds for monotone norms, here proved for the
-  `ℓ₁` norm; for an arbitrary norm, which (1.2) of the paper allows, it fails as well (`|a| + 2 |a - b|`). The
-  convergence proof (Lemma 3.5) uses only the upper bound, so for the `ℓ₁` norm the convergence theorems hold, as
-  proved here; for norms that are not monotone we did not examine them. Literature: a brief web search found no
-  erratum; later papers on the method were not checked.
+- **Gonzaga–Karas–Vanti, Lemmas 3.3 and 4.6** (*A globally convergent filter method for nonlinear programming*, SIAM J.
+  Optim. 14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the journal
+  version was not available to us): for `z` in the compact set `X` and `z + d` in the linearized set `L(z)`, Lemma 3.3
+  claims `|h (z + d) - h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations. The lower bound
+  fails, also for small `d` and `z + d ∈ X`: for the constraint `y ≥ 0` on `ℝ` and `z = -1`, the step `d = t ∈ [0, 1]`
+  lies in `L(z)` and `h (z + d) - h z = -t`, a decrease of first order. Lemma 4.6, for the simplified tangential step
+  (`= h x O(‖d‖) + O(‖d‖²)`), fails in the same way: `z = x = -t`, `d = t`. The upper bound
+  `h (z + d) ≤ h z + O(‖d‖²)` is proved here for the `ℓ₁` norm, for `z` and `z + d` in a convex set on which the
+  gradients of the constraints are Lipschitz; the argument works for every monotone norm (not formalized). For an
+  arbitrary norm, which (1.2) of the paper allows, the upper bound fails as well: `|a| + 2 |a - b|` for the violations
+  of `y₀ ≥ 0`, `y₁ ≥ 0` on `ℝ²`. The convergence proofs use only the upper bounds, so for the `ℓ₁` norm the convergence
+  theorems hold, as proved here (not for the simplified step, which is not formalized); for norms that are not monotone
+  we did not examine them. Literature: brief web searches found no erratum; later papers on the method were not checked.
   Lean: [`not_exists_abs_l1Infeasibility_sub_le`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le),
-  [`not_exists_norm_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_norm_violation_le_add_sq),
+  [`not_exists_abs_l1Infeasibility_sub_le_mul_add`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le_mul_add),
+  [`exists_norm_not_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.exists_norm_not_violation_le_add_sq),
   [`l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet).
 
 ## Statements that need their context
@@ -628,12 +632,22 @@ counterexample to the first reading and the statement under the contextual one.
   [`pardalosRosenEta_mem_Icc`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.pardalosRosenEta_mem_Icc),
   [`exists_sum_quadratic_sub_ge`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.exists_sum_quadratic_sub_ge).
 
-- **Gonzaga–Karas–Vanti, Algorithm 3.2** (the same preprint, p. 14): that the inner loop of the optimality phase
-  terminates is derived from `z k ∉ F̄ k` ("by construction"), where `F̄ k` is the region forbidden by the filter with the
-  temporary entry `(f (x k) - α h (x k), (1 - α) h (x k))`. At a feasible iterate `z k = x k`, and the temporary entry
-  is the pair of `z k` itself, so `z k ∈ F̄ k`. The loop terminates nevertheless: every entry is above the
-  infeasibility of `z k` or has an objective value at least `f (z k)`, and the trial steps decrease `f`.
-  Lean: [`IsProjectedGradientStep.exists_forall_acceptable`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable).
+- **Gonzaga–Karas–Vanti, Algorithm 3.2** (the same preprint, p. 14): the paper concludes that the inner loop of the
+  optimality phase "always terminates", from `z k ∉ F̄ k` ("by construction") and a lemma for `z k` near a feasible
+  nonstationary point; `F̄ k` is the region forbidden by the filter with the temporary entry
+  `(f (x k) - α h (x k), (1 - α) h (x k))`. Let `p` be the projected gradient direction at `z k`. (1) At a feasible
+  iterate `z k = x k`, and the temporary entry is the pair of `z k` itself, so `z k ∈ F̄ k`. If `p ≠ 0`, the loop
+  terminates nevertheless, at feasible and infeasible iterates: every entry has an infeasibility above that of `z k` or
+  an objective value at least `f (z k)`, and the small trial steps decrease `f`. (2) If `p = 0` and `z k` is
+  infeasible, the loop need not terminate with the paper's strict test `ared > η pred`: for `min y₁² / 2` subject to
+  `y₀ = 0`, `α = 1/4`, `B = 0`, `x = (4, 0)` and the acceptable point `z = (1, 0)`, every step into `L(z)` has
+  `pred = 0` and `ared ≤ 0`. Algorithm 2.1 stops "with success" if `z k` is stationary, but p. 4 uses this word for
+  feasible points; whether `p = 0` at an infeasible point is meant to be included is not clear from the text (the
+  algorithm would then stop at an infeasible point). The convergence theorems are not affected, since the paper assumes
+  infinite sequences for them. The runs in Lean use the test `ared ≥ η pred`, which accepts `d = 0` in case (2).
+  Lean: [`IsProjectedGradientStep.exists_optimalityPhase`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsProjectedGradientStep.exists_optimalityPhase),
+  [`IsProjectedGradientStep.exists_forall_acceptable`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable),
+  [`not_mul_predictedReduction_lt_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_mul_predictedReduction_lt_of_mem_linearizedSet).
 
 ## Weaker hypotheses than in the source
 
@@ -887,10 +901,12 @@ counterexample to the first reading and the statement under the contextual one.
   their context".)
   Lean: [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).
 - **Global convergence of a filter method** (Gonzaga–Karas–Vanti, Theorems 2.7, 4.3, 4.5; preprint numbering):
-  the iterates lie in a compact set that need not be convex, in any complete inner product space; the matrices `B k`
-  need not be symmetric; MFCQ is needed only at feasible cluster points. The convergence of the objective values
-  (Theorem 4.3, assumed there: (H5), (H6)) does not use the efficiency condition (H6) of the optimality phase. The modified filter rule works with any margin `θ (h (x k))`, `θ t = o(√t)`, that is bounded below by positive numbers
-  away from `0`, instead of `min (h²) ε`.
+  the iterates lie in a compact set that need not be convex, in any complete inner product space, and the matrices
+  `B k` need not be symmetric. The convergence of the objective values (Theorem 4.3, assumed there: (H5), (H6)) does
+  not use the efficiency condition (H6) of the optimality phase. The modified filter rule works with any margin
+  `θ (h (x k))`, `θ ≥ 0`, `θ t = o(√t)`, that is bounded below by positive numbers away from `0`, instead of
+  `min (h²) ε`. That a given cluster point is a KKT point (Theorem 4.5) needs the Mangasarian–Fromovitz condition only
+  at this point; the paper assumes it at all feasible cluster points (H3).
   Lean: [`IsFilterRun.exists_tendsto_objective`](ConvexAnalysis/FilterGlobalConvergence.lean#ConvexAnalysis.IsFilterRun.exists_tendsto_objective),
   [`IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint),
   [`IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt).

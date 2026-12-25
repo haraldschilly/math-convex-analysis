@@ -39,6 +39,9 @@ infeasibility to `0`. Convergence theorems for algorithms are in
   `ConvexAnalysis.tendsto_zero_of_slantingEnvelopeAcceptable`: **the key lemma**: if `h k ≥ 0`, `f`
   is bounded below and every pair satisfies one of the envelope conditions against *all* earlier
   pairs, then `h k → 0`, for the whole sequence.
+  `ConvexAnalysis.tendsto_inf_principal_of_envelopeAcceptable` and
+  `ConvexAnalysis.tendsto_inf_principal_of_slantingEnvelopeAcceptable`: the same along a set `J` of
+  indices, with conditions on the pairs with index in `J` only.
 * `ConvexAnalysis.tendsto_zero_of_forall_mem_filterSeq`: with the slanting envelope it suffices that
   each pair satisfies the condition against the current filter.
 * `ConvexAnalysis.exists_filterSeq_not_tendsto`: with (15.33) this is false: the removal of
@@ -153,8 +156,8 @@ inequality: `f⁺ ≤ f j - β h⁺` or `h⁺ ≤ h j - β h j`. -/
 def SlantingEnvelopeAcceptable (β : ℝ) (p q : ℝ × ℝ) : Prop :=
   p.1 ≤ q.1 - β * p.2 ∨ p.2 ≤ q.2 - β * q.2
 
-/-- The slanting envelope with `β ∈ [0, 1]` implies the envelope (15.33) with `β (1 - β)`, for
-`h j ≥ 0`. -/
+/-- The slanting envelope with `β ≥ 0` implies the envelope (15.33) with `β (1 - β)`, for
+`h j ≥ 0`. (For `β > 1` this number is negative.) -/
 theorem SlantingEnvelopeAcceptable.envelopeAcceptable (h : SlantingEnvelopeAcceptable β p q)
     (hβ0 : 0 ≤ β) (hq : 0 ≤ q.2) : EnvelopeAcceptable (β * (1 - β)) p q := by
   unfold SlantingEnvelopeAcceptable at h
@@ -246,11 +249,13 @@ section KeyLemma
 variable {f h : ℕ → ℝ} {β : ℝ}
 
 /-- **The key lemma of filter methods**, in a common form for both envelopes and for a set `J` of
-indices whose pairs enter the filter: let `h k ≥ 0`, `f` bounded below and `β > 0`, and for `j ∈ J`,
-`j < k`, let `f k ≤ f j - β min (h j) (h k)` or `h k ≤ (1 - β) h j`. Then `h k → 0` along `J`. -/
-theorem tendsto_inf_principal_of_envelope_min {J : Set ℕ} (hβ : 0 < β) (h0 : ∀ k, 0 ≤ h k)
-    (hf : BddBelow (range f))
-    (henv : ∀ j ∈ J, ∀ k, j < k → f k ≤ f j - β * min (h j) (h k) ∨ h k ≤ h j - β * h j) :
+indices whose pairs enter the filter: let `β > 0`, let `h k ≥ 0` for `k ∈ J` and `f` be bounded
+below on `J`, and for `j < k` in `J` let `f k ≤ f j - β min (h j) (h k)` or `h k ≤ (1 - β) h j`.
+Then `h k → 0` along `J`. Pairs with an index outside `J` need not satisfy any condition. -/
+theorem tendsto_inf_principal_of_envelope_min {J : Set ℕ} (hβ : 0 < β) (h0 : ∀ k ∈ J, 0 ≤ h k)
+    (hf : BddBelow (f '' J))
+    (henv : ∀ j ∈ J, ∀ k ∈ J, j < k →
+      f k ≤ f j - β * min (h j) (h k) ∨ h k ≤ h j - β * h j) :
     Tendsto h (atTop ⊓ 𝓟 J) (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -259,8 +264,10 @@ theorem tendsto_inf_principal_of_envelope_min {J : Set ℕ} (hβ : 0 < β) (h0 :
   obtain ⟨φ, hφ, hφJ⟩ := extraction_of_frequently_atTop hne
   have hJ : ∀ n, φ n ∈ J ∧ ε ≤ h (φ n) := fun n ↦ by
     have := hφJ n
-    rw [Classical.not_imp, Real.dist_eq, sub_zero, abs_of_nonneg (h0 _), not_lt] at this
-    exact this
+    rw [Classical.not_imp] at this
+    refine ⟨this.1, ?_⟩
+    have h1 := this.2
+    rwa [Real.dist_eq, sub_zero, abs_of_nonneg (h0 _ this.1), not_lt] at h1
   have hβε : 0 < β * ε := mul_pos hβ hε
   -- a sequence bounded below cannot decrease by a fixed amount in every step
   have hdec : ∀ u : ℕ → ℝ, BddBelow (range u) → ¬∀ n, u (n + 1) ≤ u n - β * ε := by
@@ -275,30 +282,42 @@ theorem tendsto_inf_principal_of_envelope_min {J : Set ℕ} (hβ : 0 < β) (h0 :
     rw [div_lt_iff₀ hβε] at hn
     linarith [h1 n, hm (mem_range_self n)]
   -- the second alternative of the envelope condition is a transitive relation
-  let r : ℕ → ℕ → Prop := fun a b ↦ h b ≤ h a - β * h a
+  let r : ℕ → ℕ → Prop := fun a b ↦ h (φ b) ≤ h (φ a) - β * h (φ a)
   have hr : IsTrans ℕ r := ⟨fun a b c hab hbc ↦ by
     simp only [r] at hab hbc ⊢
-    linarith [mul_nonneg hβ.le (h0 b)]⟩
-  obtain ⟨g, hg | hg⟩ := exists_increasing_or_nonincreasing_subseq r φ
-  · refine hdec (fun n ↦ h (φ (g n))) ⟨0, forall_mem_range.2 fun n ↦ h0 _⟩ fun n ↦ ?_
+    linarith [mul_nonneg hβ.le (h0 _ (hJ b).1)]⟩
+  obtain ⟨g, hg | hg⟩ := exists_increasing_or_nonincreasing_subseq r id
+  · refine hdec (fun n ↦ h (φ (g n))) ⟨0, forall_mem_range.2 fun n ↦ h0 _ (hJ _).1⟩ fun n ↦ ?_
     have h2 := hg n (n + 1) n.lt_succ_self
-    simp only [r] at h2
+    simp only [r, id] at h2
     linarith [mul_le_mul_of_nonneg_left (hJ (g n)).2 hβ.le]
-  · refine hdec (fun n ↦ f (φ (g n))) (hf.mono (range_comp_subset_range (φ ∘ g) f)) fun n ↦ ?_
-    have h2 := (henv _ (hJ (g n)).1 _ (hφ (g.strictMono n.lt_succ_self))).resolve_right
-      (hg n (n + 1) n.lt_succ_self)
+  · refine hdec (fun n ↦ f (φ (g n))) (hf.mono (by
+      rintro _ ⟨n, rfl⟩
+      exact ⟨_, (hJ (g n)).1, rfl⟩)) fun n ↦ ?_
+    have h2 := (henv _ (hJ (g n)).1 _ (hJ (g (n + 1))).1
+      (hφ (g.strictMono n.lt_succ_self))).resolve_right (hg n (n + 1) n.lt_succ_self)
     linarith [mul_le_mul_of_nonneg_left (le_min (hJ (g n)).2 (hJ (g (n + 1))).2) hβ.le]
 
 /-- The key lemma for the envelope (15.33) and a set `J` of indices whose pairs enter the filter: if
-`h k ≥ 0`, `f` is bounded below, `β > 0` and every pair satisfies [NW, (15.33)][NW] against all
-earlier pairs with index in `J`, then `h k → 0` along `J`. -/
-theorem tendsto_inf_principal_of_envelopeAcceptable {J : Set ℕ} (hβ : 0 < β) (h0 : ∀ k, 0 ≤ h k)
-    (hf : BddBelow (range f))
-    (henv : ∀ j ∈ J, ∀ k, j < k → EnvelopeAcceptable β (f k, h k) (f j, h j)) :
+`h k ≥ 0` on `J`, `f` is bounded below on `J`, `β > 0` and every pair with index in `J` satisfies
+[NW, (15.33)][NW] against all earlier ones with index in `J`, then `h k → 0` along `J`. -/
+theorem tendsto_inf_principal_of_envelopeAcceptable {J : Set ℕ} (hβ : 0 < β)
+    (h0 : ∀ k ∈ J, 0 ≤ h k) (hf : BddBelow (f '' J))
+    (henv : ∀ j ∈ J, ∀ k ∈ J, j < k → EnvelopeAcceptable β (f k, h k) (f j, h j)) :
     Tendsto h (atTop ⊓ 𝓟 J) (𝓝 0) :=
-  tendsto_inf_principal_of_envelope_min hβ h0 hf fun j hj k hjk ↦
-    (henv j hj k hjk).imp_left fun h1 ↦ h1.trans
+  tendsto_inf_principal_of_envelope_min hβ h0 hf fun j hj k hk hjk ↦
+    (henv j hj k hk hjk).imp_left fun h1 ↦ h1.trans
       (sub_le_sub_left (mul_le_mul_of_nonneg_left (min_le_left _ _) hβ.le) _)
+
+/-- The key lemma for the slanting envelope and a set `J` of indices whose pairs enter the
+filter. -/
+theorem tendsto_inf_principal_of_slantingEnvelopeAcceptable {J : Set ℕ} (hβ : 0 < β)
+    (h0 : ∀ k ∈ J, 0 ≤ h k) (hf : BddBelow (f '' J))
+    (henv : ∀ j ∈ J, ∀ k ∈ J, j < k → SlantingEnvelopeAcceptable β (f k, h k) (f j, h j)) :
+    Tendsto h (atTop ⊓ 𝓟 J) (𝓝 0) :=
+  tendsto_inf_principal_of_envelope_min hβ h0 hf fun j hj k hk hjk ↦
+    (henv j hj k hk hjk).imp_left fun h1 ↦ h1.trans
+      (sub_le_sub_left (mul_le_mul_of_nonneg_left (min_le_right _ _) hβ.le) _)
 
 /-- **The key lemma for the envelope (15.33)**: if `h k ≥ 0`, `f` is bounded below, `β > 0` and
 every pair `(f k, h k)` satisfies the envelope condition [NW, (15.33)][NW] against *all* earlier
@@ -307,8 +326,8 @@ theorem tendsto_zero_of_envelopeAcceptable (hβ : 0 < β) (h0 : ∀ k, 0 ≤ h k
     (hf : BddBelow (range f))
     (henv : ∀ j k, j < k → EnvelopeAcceptable β (f k, h k) (f j, h j)) :
     Tendsto h atTop (𝓝 0) := by
-  simpa using tendsto_inf_principal_of_envelopeAcceptable (J := univ) hβ h0 hf
-    fun j _ k hjk ↦ henv j k hjk
+  simpa using tendsto_inf_principal_of_envelopeAcceptable (J := univ) hβ (fun k _ ↦ h0 k)
+    (by rwa [image_univ]) fun j _ k _ hjk ↦ henv j k hjk
 
 /-- **The key lemma for the slanting envelope**: if `h k ≥ 0`, `f` is bounded below, `β > 0` and
 every pair satisfies the slanting envelope condition against all earlier pairs, then the whole
@@ -317,9 +336,8 @@ theorem tendsto_zero_of_slantingEnvelopeAcceptable (hβ : 0 < β)
     (h0 : ∀ k, 0 ≤ h k) (hf : BddBelow (range f))
     (henv : ∀ j k, j < k → SlantingEnvelopeAcceptable β (f k, h k) (f j, h j)) :
     Tendsto h atTop (𝓝 0) := by
-  simpa using tendsto_inf_principal_of_envelope_min (J := univ) hβ h0 hf fun j _ k hjk ↦
-    (henv j k hjk).imp_left fun h1 ↦ h1.trans
-      (sub_le_sub_left (mul_le_mul_of_nonneg_left (min_le_right _ _) hβ.le) _)
+  simpa using tendsto_inf_principal_of_slantingEnvelopeAcceptable (J := univ) hβ (fun k _ ↦ h0 k)
+    (by rwa [image_univ]) fun j _ k _ hjk ↦ henv j k hjk
 
 /-- The filter of [NW, Algorithm 15.1][NW] before step `k`, when the pairs `p 0, p 1, …` are
 accepted one after another: each is added and the pairs it dominates are removed. -/

@@ -31,25 +31,31 @@ points of the iterates are KKT points.
   MFCQ that is not a KKT point its norm is bounded below by a positive number.
 * `ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`: along steps into the
   linearized set the infeasibility grows at most quadratically;
-  `ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le` and
-  `ConvexAnalysis.not_exists_norm_violation_le_add_sq`: [GKV, Lemma 3.3][GonzagaKarasVanti2004] is
-  false as stated.
+  `ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le`,
+  `ConvexAnalysis.exists_norm_not_violation_le_add_sq` and
+  `ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le_mul_add`:
+  [GKV, Lemmas 3.3 and 4.6][GonzagaKarasVanti2004] are false as stated.
 * `ConvexAnalysis.IsTrustRegionFilterRun.exists_forall_le_sub`: the efficiency conditions (H6), (H7)
   of the optimality phase [GKV, Lemma 3.5][GonzagaKarasVanti2004].
 * `ConvexAnalysis.IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint`: **some cluster point of
   the iterates is a KKT point**, for all margins `θ`, also `θ = 0`.
 * `ConvexAnalysis.IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt`: **every cluster point
   is a KKT point**, for the modified algorithm.
-* `ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable`: the inner loop of the
-  optimality phase terminates if the projected gradient direction is not `0`.
+* `ConvexAnalysis.IsProjectedGradientStep.exists_optimalityPhase`: **one optimality phase can be
+  completed** if the projected gradient direction is not `0`: trial steps exist and the inner loop
+  terminates (`ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable`).
+  `ConvexAnalysis.not_mul_predictedReduction_lt_of_mem_linearizedSet`: if the direction is `0` at an
+  infeasible point, no trial step may pass the strict test of GKV.
 
 ## Implementation notes
 
 * **Hypotheses.** As in the paper, except for the generalizations below: the iterates `x k` and the
   points `z k` lie in a compact set `X` (H1), the gradients are Lipschitz on an open set containing
-  `X` (H2), MFCQ holds at the feasible cluster points (H3), `‖z k - x k‖ ≤ C h (x k)` (H5) and
-  `‖B k‖ ≤ β` (H8). (H6) and (H7) are proved. Here `X` need not be convex, the space is any complete
-  inner product space, and the `B k` need not be symmetric.
+  `X` (H2), MFCQ holds at the feasible cluster points (H3; for the second theorem only at the given
+  one), `‖z k - x k‖ ≤ C h (x k)` (H5) and `‖B k‖ ≤ β` (H8). (H6) and (H7) are proved. Here `X` need
+  not be convex, the space is any complete inner product space, and the `B k` need not be symmetric.
+  Runs are infinite sequences, as the paper assumes for its theorems; its stopping rule is not
+  modelled.
 * **The feasibility phase** is a hypothesis: it ends in every iteration at an acceptable point `z k`
   with `h (z k) < (1 - α) h (x k)` and `‖z k - x k‖ ≤ C h (x k)`. It may fail near infeasible
   stationary points of `h`; GKV then stop without success.
@@ -60,12 +66,15 @@ points of the iterates are KKT points.
 * **[GKV, Lemma 3.3][GonzagaKarasVanti2004]** claims `|h (z + d) - h z| = O(‖d‖²)` for
   `z + d ∈ L(z)`, where `h` is any norm of the vector of violations. The lower bound fails already
   for one violated inequality constraint, since the step may repair it to first order. The upper
-  bound, which is all the convergence proof uses, holds for monotone norms such as the `ℓ₁` norm,
-  but not for all norms.
+  bound, which is all the convergence proof uses, holds for the `ℓ₁` norm (and, not formalized, for
+  every monotone norm) if `z` and `z + d` lie in a convex set on which the gradients of the
+  constraints are Lipschitz, but not for all norms.
 * **Termination of the inner loop.** GKV derive it from `z k ∉ F̄ k`, the forbidden region with the
   temporary entry. At a feasible iterate `z k = x k`, and the temporary entry `(f (x k), 0)` forbids
-  `z k`. The conclusion holds: the accepted steps decrease `f`
-  (`ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable`).
+  `z k`. If the projected gradient direction `p` is not `0`, the loop terminates nevertheless, since
+  the accepted steps decrease `f`. If `p = 0` at an infeasible `z k`, it need not terminate with
+  their strict test; the test `ared ≥ η pred` used here accepts the step `0`. GKV stop at
+  "stationary" points `z k`, a word that p. 4 of the preprint uses for feasible points.
 * **Proof.** GKV use the continuity of `z ↦ P_{L(z)}(z - ∇f z)` under MFCQ. Here a strictly feasible
   descent direction at the limit point, corrected to stay tangential to the equality constraints,
   bounds the projected gradient direction from below nearby, by the variational inequality of the
@@ -449,62 +458,110 @@ theorem l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet [CompleteSpace H] [Fi
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, l1Infeasibility]
       ring
 
+/-- A bound `t ≤ K t²` fails for arbitrarily small `t > 0`: the common part of the counterexamples
+below. -/
+private theorem exists_small_step (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ t : ℝ, 0 < t ∧ t ≤ δ ∧ t ≤ 1 ∧ K * t ^ 2 < t := by
+  have h0 : 0 < |K| + 1 := by positivity
+  have ht0 : 0 < 1 / (|K| + 1) := by positivity
+  refine ⟨min δ (1 / (|K| + 1)), lt_min hδ ht0, min_le_left _ _, (min_le_right _ _).trans ?_, ?_⟩
+  · rw [div_le_one h0]
+    linarith [abs_nonneg K]
+  · set t := min δ (1 / (|K| + 1)) with ht
+    have h1 : 0 < t := lt_min hδ ht0
+    have h2 : t * (|K| + 1) ≤ 1 := (le_div_iff₀ h0).1 (min_le_right _ _)
+    nlinarith [mul_le_mul_of_nonneg_right (le_abs_self K) (sq_nonneg t), mul_pos h1 h1]
+
 /-- **[GKV, Lemma 3.3][GonzagaKarasVanti2004] is false as stated**: a step into the linearized set
 can decrease the infeasibility to first order. For the constraint `y ≥ 0` on `ℝ` and `z = -1`, the
-points `z + t`, `t ∈ [0, 1]`, lie in `L(z)` and `h (z + t) - h z = -t`, so there is no bound
-`|h (z + d) - h z| ≤ K ‖d‖²`. The upper bound, the part used in the convergence proof, holds:
+points `z + t`, `t ∈ [0, 1]`, lie in `L(z)` and `h (z + t) - h z = -t`. So there is no bound
+`|h (z + d) - h z| ≤ K ‖d‖²` for `z`, `z + d` in the compact set `[-1, 1]`, not even for small `d`.
+The upper bound, the part used in the convergence proof, holds:
 `ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`. -/
 theorem not_exists_abs_l1Infeasibility_sub_le :
-    ¬∃ K : ℝ, ∀ z ∈ Icc (-1 : ℝ) 1, ∀ d : ℝ,
+    ¬∃ K : ℝ, ∃ δ > 0, ∀ z ∈ Icc (-1 : ℝ) 1, ∀ d : ℝ, ‖d‖ ≤ δ → z + d ∈ Icc (-1 : ℝ) 1 →
       z + d ∈ linearizedSet (∅ : Set Unit) (fun _ y ↦ y) (fun _ _ ↦ 1) z →
       |l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) (z + d) -
         l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) z| ≤ K * ‖d‖ ^ 2 := by
-  rintro ⟨K, hK⟩
+  rintro ⟨K, δ, hδ, hK⟩
   have hin : ∀ y : ℝ, y ≤ 0 → l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) y = -y :=
     fun y hy ↦ by simp [l1Infeasibility, constraintViolation, hy]
-  set t : ℝ := 1 / (|K| + 2) with ht
-  have h0 : 0 < |K| + 2 := by positivity
-  have ht0 : 0 < t := by positivity
-  have ht1 : t * (|K| + 2) = 1 := by rw [ht]; field_simp
-  have ht2 : t ≤ 1 := by nlinarith [abs_nonneg K]
-  have h1 := hK (-1) (by constructor <;> norm_num) t
-    ⟨by simp, fun i _ ↦ by simp [ht0.le]⟩
+  obtain ⟨t, ht0, htδ, ht1, htK⟩ := exists_small_step K hδ
+  have h1 := hK (-1) (by constructor <;> norm_num) t (by rwa [Real.norm_of_nonneg ht0.le])
+    ⟨by linarith, by linarith⟩ ⟨by simp, fun i _ ↦ by simp [ht0.le]⟩
   rw [hin _ (by linarith), hin _ (by norm_num), Real.norm_of_nonneg ht0.le,
     show -(-1 + t) - -(-1 : ℝ) = -t by ring, abs_neg, abs_of_pos ht0] at h1
-  nlinarith [le_abs_self K, mul_pos ht0 ht0,
-    mul_le_mul_of_nonneg_right (le_abs_self K) (sq_nonneg t)]
+  linarith
+
+/-- **[GKV, Lemma 4.6][GonzagaKarasVanti2004] is false as stated** as well: it claims
+`|h (z + d) - h z| = h x O(‖d‖) + O(‖d‖²)` for `z + d` in the linearized set with the derivatives at
+`x`, where `‖z - x‖ = O(h x)`. For the constraint `y ≥ 0` on `ℝ`, `z = x = -t` and `d = t` the left
+side is `t` and the right side `O(t²)`, for arbitrarily small `t`. -/
+theorem not_exists_abs_l1Infeasibility_sub_le_mul_add :
+    ¬∃ K : ℝ, ∃ δ > 0, ∀ x ∈ Icc (-1 : ℝ) 1, ∀ d : ℝ, ‖d‖ ≤ δ → x + d ∈ Icc (-1 : ℝ) 1 →
+      x + d ∈ linearizedSet (∅ : Set Unit) (fun _ y ↦ y) (fun _ _ ↦ 1) x →
+      |l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) (x + d) -
+        l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) x| ≤
+      K * (l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) x * ‖d‖ + ‖d‖ ^ 2) := by
+  rintro ⟨K, δ, hδ, hK⟩
+  have hin : ∀ y : ℝ, y ≤ 0 → l1Infeasibility (∅ : Set Unit) (fun _ (y : ℝ) ↦ y) y = -y :=
+    fun y hy ↦ by simp [l1Infeasibility, constraintViolation, hy]
+  obtain ⟨t, ht0, htδ, ht1, htK⟩ := exists_small_step (2 * K) hδ
+  have h1 := hK (-t) ⟨by linarith, by linarith⟩ t (by rwa [Real.norm_of_nonneg ht0.le])
+    ⟨by linarith, by linarith⟩ ⟨by simp, fun i _ ↦ by simp [ht0.le]⟩
+  rw [hin _ (by linarith), hin _ (by linarith), Real.norm_of_nonneg ht0.le,
+    show -(-t + t) - -(-t) = -t by ring, abs_neg, abs_of_pos ht0] at h1
+  linarith
 
 /-- For a measure of infeasibility `h = N(v)` with an *arbitrary* norm `N` of the vector `v` of
-violations, as GKV allow, even the upper bound of [GKV, Lemma 3.3][GonzagaKarasVanti2004] fails:
-with the norm `N (a, b) = |a| + 2 |a - b|` and the constraints `y ≥ 0` and `-1 ≥ 0` on `ℝ`, the step
-`t ∈ [0, 1]` from `z = -1` lies in the linearized set and increases `N` from `1` to `1 + t`. The
-norm has to be monotone, as the `ℓ₁` norm is. -/
-theorem not_exists_norm_violation_le_add_sq :
-    let c : Fin 2 → ℝ → ℝ := ![fun y ↦ y, fun _ ↦ -1]
-    let c' : Fin 2 → ℝ → ℝ := ![fun _ ↦ 1, fun _ ↦ 0]
-    let N : ℝ → ℝ := fun y ↦ |constraintViolation ∅ c 0 y| +
-      2 * |constraintViolation ∅ c 0 y - constraintViolation ∅ c 1 y|
-    ¬∃ K : ℝ, ∀ d ∈ Icc (0 : ℝ) 1, -1 + d ∈ linearizedSet ∅ c c' (-1) →
-      N (-1 + d) ≤ N (-1) + K * ‖d‖ ^ 2 := by
-  intro c c' N
-  rintro ⟨K, hK⟩
-  have hN : ∀ d ∈ Icc (0 : ℝ) 1, N (-1 + d) = 1 + d := fun d hd ↦ by
-    have h1 : constraintViolation ∅ c 0 (-1 + d) = -1 + d := by
-      simp [c, constraintViolation, hd.2]
-    have h2 : constraintViolation ∅ c 1 (-1 + d) = -1 := by simp [c, constraintViolation]
-    simp only [N, h1, h2]
-    rw [show -1 + d - -1 = d by ring, abs_of_nonneg hd.1, abs_of_nonpos (by linarith [hd.2])]
-    ring
-  set t : ℝ := 1 / (|K| + 2) with ht
-  have h0 : 0 < |K| + 2 := by positivity
-  have ht0 : 0 < t := by positivity
-  have ht1 : t * (|K| + 2) = 1 := by rw [ht]; field_simp
-  have ht2 : t ≤ 1 := by nlinarith [abs_nonneg K]
-  have h1 := hK t ⟨ht0.le, ht2⟩ ⟨by simp, fun i _ ↦ by fin_cases i <;> simp [c, c', ht0.le]⟩
-  have h2 := hN 0 ⟨le_rfl, zero_le_one⟩
-  rw [add_zero] at h2
-  rw [hN t ⟨ht0.le, ht2⟩, h2, Real.norm_of_nonneg ht0.le] at h1
-  nlinarith [mul_pos ht0 ht0, mul_le_mul_of_nonneg_right (le_abs_self K) (sq_nonneg t)]
+violations, as GKV allow, even the upper bound of [GKV, Lemma 3.3][GonzagaKarasVanti2004] fails.
+On `ℝ²` with the constraints `y₀ ≥ 0`, `y₁ ≥ 0` take the norm `N (a, b) = |a| + 2 |a - b|` (a
+seminorm that vanishes only at `0`) and `z = (-1, -1)`: the steps `(t, 0)`, `t ∈ [0, 1]`, lie in the
+linearized set and increase `N` from `1` to `1 + t`, so there is no bound with `K ‖d‖²` even for
+small `d`. For a monotone norm, as the `ℓ₁` norm, this cannot happen. -/
+theorem exists_norm_not_violation_le_add_sq :
+    ∃ N : Seminorm ℝ (Fin 2 → ℝ), (∀ v, N v = 0 → v = 0) ∧
+      let c : Fin 2 → EuclideanSpace ℝ (Fin 2) → ℝ := fun i y ↦ y i
+      let c' : Fin 2 → EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) :=
+        fun i _ ↦ EuclideanSpace.single i 1
+      let z : EuclideanSpace ℝ (Fin 2) := !₂[-1, -1]
+      ¬∃ K : ℝ, ∃ δ > 0, ∀ d, ‖d‖ ≤ δ → z + d ∈ linearizedSet ∅ c c' z →
+        N (fun i ↦ constraintViolation ∅ c i (z + d)) ≤
+          N (fun i ↦ constraintViolation ∅ c i z) + K * ‖d‖ ^ 2 := by
+  obtain ⟨N, hN⟩ : ∃ N : Seminorm ℝ (Fin 2 → ℝ), ∀ v, N v = |v 0| + 2 * |v 0 - v 1| := by
+    refine ⟨Seminorm.of (fun v ↦ |v 0| + 2 * |v 0 - v 1|) (fun v w ↦ ?_) (fun a v ↦ ?_),
+      fun _ ↦ rfl⟩
+    · have h1 := abs_add_le (v 0) (w 0)
+      have h2 := abs_add_le (v 0 - v 1) (w 0 - w 1)
+      rw [show v 0 - v 1 + (w 0 - w 1) = v 0 + w 0 - (v 1 + w 1) by ring] at h2
+      simp only [Pi.add_apply]
+      linarith
+    · simp only [Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul, Real.norm_eq_abs]
+      ring
+  refine ⟨N, fun v hv ↦ ?_, ?_⟩
+  · rw [hN] at hv
+    have h1 : v 0 = 0 := abs_eq_zero.1 (by linarith [abs_nonneg (v 0), abs_nonneg (v 0 - v 1)])
+    have h2 : v 0 - v 1 = 0 :=
+      abs_eq_zero.1 (by linarith [abs_nonneg (v 0), abs_nonneg (v 0 - v 1)])
+    ext i
+    fin_cases i
+    · exact h1
+    · simp only [Fin.mk_one, Pi.zero_apply]
+      linarith
+  · intro c c' z
+    rintro ⟨K, δ, hδ, hK⟩
+    obtain ⟨t, ht0, htδ, ht1, htK⟩ := exists_small_step K hδ
+    have hn : ‖EuclideanSpace.single (0 : Fin 2) t‖ = t := by
+      rw [PiLp.norm_single, Real.norm_of_nonneg ht0.le]
+    have h1 := hK (EuclideanSpace.single 0 t) (by rwa [hn])
+      ⟨by simp, fun i _ ↦ by
+        fin_cases i <;> simp [c, c', z, EuclideanSpace.inner_single_left, ht0.le]⟩
+    have h2 : min (-1 + t) 0 = -1 + t := min_eq_left (by linarith)
+    rw [hn, hN, hN] at h1
+    simp only [constraintViolation, c, z] at h1
+    norm_num [h2] at h1
+    rw [abs_of_nonpos (by linarith), abs_of_pos ht0] at h1
+    linarith
 
 end Infeasibility
 
@@ -572,7 +629,9 @@ feasibility phase, trial steps `d k Δ` with the radii `Δ = r k / 2 ^ i`, `i = 
 linearized set `L(z k)` are computed, each with at least the decrease `generalizedCauchyDecrease` of
 the model with the matrix `B k`. A trial step is rejected if it is forbidden by the filter or if the
 actual reduction is at most `η` times the predicted one; the step `i = j k` is accepted. The
-feasibility phase is only required to succeed (`ConvexAnalysis.IsFilterRun`). -/
+feasibility phase is only required to succeed. Runs are infinite: the stopping rule of GKV is not
+part of the predicate, and a run never reaches a feasible point where the method would have to stop
+(`ConvexAnalysis.IsFilterRun`). -/
 structure IsTrustRegionFilterRun (E : Set ι) (f : H → ℝ) (f' : H → H) (c : ι → H → ℝ)
     (c' : ι → H → H) (α : ℝ) (θ : ℝ → ℝ) (η ξ β Δmin : ℝ) (B : ℕ → H →L[ℝ] H) (x z p : ℕ → H)
     (r : ℕ → ℝ) (j : ℕ → ℕ) (d : ℕ → ℝ → H) : Prop
@@ -650,7 +709,7 @@ theorem mul_predictedReduction_lt {g v : H} {B : H →L[ℝ] H} {R e K ρ : ℝ}
 
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [Fintype ι] in
 /-- If a trial point `y` with `f y < f (x k) - α h (x k)` and `h y ≤ (1 - α) h (x k) + K ρ²` is
-forbidden, a permanent filter pair forbids it, and `α H ≤ (K + 1) ρ²` for the filter slack `H`
+forbidden, a permanent filter pair forbids it, and `α H ≤ K ρ²` for the filter slack `H`
 [GKV, proof of Lemma 3.5][GonzagaKarasVanti2004]. -/
 theorem mul_filterSlack_le_of_not_isFilterAcceptable {f h : H → ℝ} {x : ℕ → H} {k : ℕ} {y : H}
     {K ρ : ℝ} (hα0 : 0 < α) (hα1 : α < 1) (h0 : 0 ≤ h (x k))
@@ -658,7 +717,7 @@ theorem mul_filterSlack_le_of_not_isFilterAcceptable {f h : H → ℝ} {x : ℕ 
     (hy : ¬IsFilterAcceptable (insert (filterShift α (f (x k), h (x k))) (runFilter f h α θ x k))
       (f y, h y)) (hfy : f y < f (x k) - α * h (x k))
     (hhy : h y ≤ (1 - α) * h (x k) + K * ρ ^ 2) :
-    α * filterSlack (runFilter f h α θ x k) (f (x k)) ≤ (K + 1) * ρ ^ 2 := by
+    α * filterSlack (runFilter f h α θ x k) (f (x k)) ≤ K * ρ ^ 2 := by
   unfold IsFilterAcceptable at hy
   push Not at hy
   obtain ⟨w, hw, hwle⟩ := hy
@@ -670,7 +729,7 @@ theorem mul_filterSlack_le_of_not_isFilterAcceptable {f h : H → ℝ} {x : ℕ 
     (le_refl (filterSlack (runFilter f h α θ x k) (f (x k))))).2 w hw
       (by linarith [mul_nonneg hα0.le h0])
   have h2 := mul_le_mul_of_nonneg_left hS (sub_pos.2 hα1).le
-  linarith [sq_nonneg ρ]
+  linarith
 
 /-- **Efficiency of the trust-region optimality phase** [GKV, Lemma 3.5][GonzagaKarasVanti2004]:
 near a feasible point `a` that satisfies MFCQ and is not a KKT point, the optimality phase satisfies
@@ -679,7 +738,7 @@ slack `H`, and at least `M ‖x (k + 1) - z k‖`. The gradients of `f` and the 
 on an open set `U` with `X ⊆ U`, where `X` is bounded and contains all `x k` and `z k`. -/
 theorem IsTrustRegionFilterRun.exists_forall_le_sub
     (hr : IsTrustRegionFilterRun E f f' c c' α θ η ξ β Δmin B x z p r j d)
-    (hα0 : 0 < α) (hα1 : α < 1) (hθo : ∀ ε > 0, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → θ t ≤ ε * √t)
+    (hα0 : 0 < α) (hα1 : α < 1) (hθ0 : θ 0 ≤ 0)
     (hη0 : 0 < η) (hη1 : η < 1) (hξ : 0 < ξ) (hβ : 0 < β) (hΔ : 0 < Δmin) (hB : ∀ k, ‖B k‖ ≤ β)
     (hX : Bornology.IsBounded X) (hU : IsOpen U) (hXU : X ⊆ U)
     (hf : ∀ y ∈ U, HasGradientAt f (f' y) y) (hc : ∀ i, ∀ y ∈ U, HasGradientAt (c i) (c' i y) y)
@@ -700,9 +759,6 @@ theorem IsTrustRegionFilterRun.exists_forall_le_sub
         nlinarith [norm_nonneg (y - w), not_le.1 hL0]))
       (fun i y hy w hw ↦ (hcL i y hy w hw).trans (by
         nlinarith [norm_nonneg (y - w), not_le.1 hL0])) le_rfl
-  have hθ0 : θ 0 ≤ 0 := by
-    obtain ⟨δ, hδ, h1⟩ := hθo 1 one_pos
-    simpa using h1 0 le_rfl hδ
   have haU := hXU haX
   have hcont : ∀ g : H → H, (∀ y ∈ U, ∀ w ∈ U, ‖g y - g w‖ ≤ L * ‖y - w‖) → ContinuousAt g a := by
     intro g hg
@@ -857,13 +913,13 @@ theorem IsTrustRegionFilterRun.exists_forall_le_sub
         (hr.step_mem k i (by omega))
       rw [add_sub_cancel_left, ← hK₂, ← hh] at h5
       have hv2 : K₂ * ‖v‖ ^ 2 ≤ K₂ * ρ ^ 2 := by gcongr
-      have h6 : α * S ≤ (K₂ + 1) * ρ ^ 2 :=
+      have h6 : α * S ≤ K₂ * ρ ^ 2 :=
         mul_filterSlack_le_of_not_isFilterAcceptable hα0 hα1 (h0 _) hhS hforb hfv (by linarith)
       have h7 : √(α / (K₂ + 1)) * √S ≤ ρ := by
         rw [← Real.sqrt_mul (by positivity)]
         refine Real.sqrt_le_iff.2 ⟨hρ0.le, ?_⟩
         rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-        linarith
+        linarith [sq_nonneg ρ]
       calc m * √S * 2 = 2 * m * √S := by ring
         _ ≤ √(α / (K₂ + 1)) * √S := by gcongr
         _ ≤ ρ := h7
@@ -901,22 +957,6 @@ theorem IsTrustRegionFilterRun.exists_forall_le_sub
         _ ≤ η * e * Δ₁ / D * D := by gcongr
         _ = _ := by field_simp
 
-/-- A function with a continuous gradient on an open set is Lipschitz on every compact subset. No
-convexity of the compact set is needed. -/
-theorem exists_lipschitzOnWith_of_isCompact_of_hasGradientAt (hX : IsCompact X) (hU : IsOpen U)
-    (hXU : X ⊆ U) (hf : ∀ y ∈ U, HasGradientAt f (f' y) y) (hf' : ContinuousOn f' U) :
-    ∃ K, LipschitzOnWith K f X := by
-  refine LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hX fun y hy ↦ ?_
-  have h1 : HasStrictFDerivAt f (InnerProductSpace.toDual ℝ H (f' y) : H →L[ℝ] ℝ) y := by
-    refine hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt
-      (f' := fun w ↦ (InnerProductSpace.toDual ℝ H (f' w) : H →L[ℝ] ℝ)) ?_ ?_
-    · filter_upwards [hU.mem_nhds (hXU hy)] with w hw
-        using hasGradientAt_iff_hasFDerivAt.1 (hf w hw)
-    · exact (InnerProductSpace.toDual ℝ H).continuous.continuousAt.comp
-        (hf'.continuousAt (hU.mem_nhds (hXU hy)))
-  obtain ⟨K, s, hs, hK⟩ := h1.exists_lipschitzOnWith
-  exact ⟨K, s, mem_nhdsWithin_of_mem_nhds hs, hK⟩
-
 section Convergence
 
 variable (hr : IsTrustRegionFilterRun E f f' c c' α θ η ξ β Δmin B x z p r j d)
@@ -929,7 +969,6 @@ variable (hr : IsTrustRegionFilterRun E f f' c c' α θ η ξ β Δmin B x z p r
   (hcL : ∀ i, ∀ y ∈ U, ∀ w ∈ U, ‖c' i y - c' i w‖ ≤ L * ‖y - w‖)
   (hx : ∀ k, x k ∈ X) (hz : ∀ k, z k ∈ X) {C : ℝ}
   (H5 : ∀ k, dist (z k) (x k) ≤ C * l1Infeasibility E c (x k))
-  (hM : ∀ a ∈ X, MapClusterPt a atTop x → a ∈ feasibleSet E c → MFCQAt E c a)
 
 include hX hU hXU hf hfL in
 omit [Fintype ι] in
@@ -947,7 +986,7 @@ private theorem continuousOn_infeasibility : ContinuousOn (l1Infeasibility E c) 
   exact (continuousAt_l1Infeasibility fun i ↦
     (hasGradientAt_iff_hasFDerivAt.1 (hc i y (hXU hy))).continuousAt).continuousWithinAt
 
-include hr hα0 hα1 hθ hθo hη0 hη1 hξ hβ hΔ hB hX hU hXU hf hc hfL hcL hx hz H5 hM
+include hr hα0 hα1 hθ hθo hη0 hη1 hξ hβ hΔ hB hX hU hXU hf hc hfL hcL hx hz H5
 
 /-- **Global convergence of the filter method with trust-region steps, first form**
 [GKV, Theorem 2.7 with Lemma 3.5][GonzagaKarasVanti2004]: some cluster point of the iterates is a
@@ -956,7 +995,8 @@ gradients on an open set `U ⊇ X`, let `‖B k‖ ≤ β`, let the feasibility 
 `‖z k - x k‖ ≤ C h (x k)` (H5), and let every feasible cluster point satisfy MFCQ. The margin
 `θ = 0` (Algorithm 2.1) is allowed. That the feasibility phase succeeds in every iteration is part
 of the hypothesis on the run. -/
-theorem IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint :
+theorem IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint
+    (hM : ∀ a ∈ X, MapClusterPt a atTop x → a ∈ feasibleSet E c → MFCQAt E c a) :
     ∃ a ∈ X, MapClusterPt a atTop x ∧ ∃ lam, IsKKTPoint E f c a lam := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_objective hX hU hXU hf hfL
   have hh := continuousOn_infeasibility (E := E) hXU hc
@@ -965,8 +1005,8 @@ theorem IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint :
     hK.continuousOn hh hx fun a haX hac ha haS ↦ by
       obtain ⟨M, hM0, V, hV, hMV⟩ := hr.toIsFilterRun.exists_forall_le_sub
         (fun _ ↦ l1Infeasibility_nonneg) hh hx hz hK H5 haX ha
-        (hr.exists_forall_le_sub hα0 hα1 hθo hη0 hη1 hξ hβ hΔ hB hX.isBounded hU hXU hf hc hfL hcL
-          hK hx hz H5 haX (l1Infeasibility_eq_zero_iff.1 ha)
+        (hr.exists_forall_le_sub hα0 hα1 (nonpos_of_forall_le_mul_sqrt hθo) hη0 hη1 hξ hβ hΔ hB
+          hX.isBounded hU hXU hf hc hfL hcL hK hx hz H5 haX (l1Infeasibility_eq_zero_iff.1 ha)
           (hM a haX hac (l1Infeasibility_eq_zero_iff.1 ha)) haS)
       exact ⟨M, hM0, V, hV, fun k hk ↦ (hMV k hk).1⟩
   exact ⟨a, haX, hac, h1⟩
@@ -975,25 +1015,28 @@ theorem IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint :
 [GKV, Theorem 4.5 with Lemma 3.5][GonzagaKarasVanti2004]: under the hypotheses of
 `ConvexAnalysis.IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint` and with a margin `θ` that is
 bounded below by positive numbers away from `0`, as `θ t = min (t ^ 2) ε`
-(`ConvexAnalysis.min_sq_margin`), **every** cluster point of the iterates is a KKT point. -/
+(`ConvexAnalysis.min_sq_margin`), **every** cluster point `a` of the iterates that satisfies MFCQ,
+if it is feasible, is a KKT point. MFCQ is needed only at `a`, not at the other cluster points. -/
 theorem IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt
-    (hθpos : ∀ s > 0, ∃ δ > 0, ∀ t ≥ s, δ ≤ θ t) (hac : MapClusterPt a atTop x) :
+    (hθpos : ∀ s > 0, ∃ δ > 0, ∀ t ≥ s, δ ≤ θ t) (hac : MapClusterPt a atTop x)
+    (hM : a ∈ feasibleSet E c → MFCQAt E c a) :
     ∃ lam, IsKKTPoint E f c a lam := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_objective hX hU hXU hf hfL
   have hh := continuousOn_infeasibility (E := E) hXU hc
   have haX : a ∈ X := hX.isClosed.mem_of_mapClusterPt hac (Eventually.of_forall hx)
   exact (hr.toIsFilterRun.mem_of_mapClusterPt (S := {a | ∃ lam, IsKKTPoint E f c a lam}) hα0 hα1
-    (fun _ ↦ l1Infeasibility_nonneg) hθ hθo hθpos hX hK hh hx hz H5
-    (fun a haX hac ha haS ↦ hr.exists_forall_le_sub hα0 hα1 hθo hη0 hη1 hξ hβ hΔ hB hX.isBounded
-      hU hXU hf hc hfL hcL hK hx hz H5 haX (l1Infeasibility_eq_zero_iff.1 ha)
-      (hM a haX hac (l1Infeasibility_eq_zero_iff.1 ha)) haS) haX hac).2
+    (fun _ ↦ l1Infeasibility_nonneg) hθ hθo hθpos hX.isBounded hK hh hx hz H5
+    (fun ha haS ↦ hr.exists_forall_le_sub hα0 hα1 (nonpos_of_forall_le_mul_sqrt hθo) hη0 hη1 hξ hβ
+      hΔ hB hX.isBounded hU hXU hf hc hfL hcL hK hx hz H5 haX (l1Infeasibility_eq_zero_iff.1 ha)
+      (hM (l1Infeasibility_eq_zero_iff.1 ha)) haS) haX hac).2
 
 end Convergence
 
 /-- **The inner loop of the optimality phase terminates**: if the projected gradient direction `p`
 at `z` is not `0`, then all trial steps with small radii are acceptable to a finite filter `G` and
 achieve the fraction `η < 1` of the predicted reduction. The hypothesis `hG` says that every pair of
-`G` lies strictly above the pair of `z` or has an objective value at least `f z`. It holds for an
+`G` has an infeasibility above `h z` or an objective value at least `f z`. It holds in every
+iteration of a run (`ConvexAnalysis.IsFilterRun.forall_mem_insert_runFilter_le_or_lt`): for an
 acceptable `z`, and also for a feasible iterate `x k = z k`, which its own temporary pair
 `(f (x k), 0)` dominates. GKV derive the termination from `z k ∉ F̄ k`, which is not true in the
 second case. -/
@@ -1055,6 +1098,112 @@ theorem IsProjectedGradientStep.exists_forall_acceptable {z p : H} {B : H →L[�
   · have h20 := mul_pos hη0 ((mul_pos he0 hΔ0).trans_le h11)
     linarith
   · exact absurd h18 (not_le.2 (h8 q hq h19))
+
+/-- **One optimality phase**: let `z` be the result of the feasibility phase from `x`, that is
+`z = x` for a feasible `x` acceptable to the filter `F`, or a point acceptable to `F` with the
+temporary pair of `x`. If the projected gradient direction `p` at `z` is not `0`, then for every
+initial radius `r > 0` there are trial steps for the radii `r / 2 ^ i`, `i ≤ j`, of which the last
+one is accepted, also with the strict test of GKV, and the earlier ones are rejected. These are the
+conditions of `ConvexAnalysis.IsTrustRegionFilterRun` on one iteration. For `p = 0` this may fail
+with the strict test (`ConvexAnalysis.not_mul_predictedReduction_lt_of_mem_linearizedSet`). -/
+theorem IsProjectedGradientStep.exists_optimalityPhase {x z p : H} {B : H →L[ℝ] H}
+    {F : Set (ℝ × ℝ)} {r : ℝ}
+    (h : IsProjectedGradientStep (linearizedSet E c c' z) (f' z) z p) (hp : p ≠ 0) (hF : F.Finite)
+    (hz : (l1Infeasibility E c x = 0 ∧ z = x ∧ IsFilterAcceptable F (f x, l1Infeasibility E c x)) ∨
+      IsFilterAcceptable (insert (filterShift α (f x, l1Infeasibility E c x)) F)
+        (f z, l1Infeasibility E c z))
+    (hη0 : 0 < η) (hη1 : η < 1) (hξ0 : 0 < ξ) (hξ1 : ξ ≤ 1) (hβ : 0 < β) (hB : ‖B‖ ≤ β)
+    (hr : 0 < r) (hf : HasGradientAt f (f' z) z) (hc : ∀ i, ContinuousAt (c i) z) :
+    ∃ (j : ℕ) (d : ℝ → H),
+      (∀ i ≤ j, ‖d (r / 2 ^ i)‖ ≤ r / 2 ^ i ∧ z + d (r / 2 ^ i) ∈ linearizedSet E c c' z ∧
+        generalizedCauchyDecrease ξ β (f' z) p (r / 2 ^ i) ≤
+          predictedReduction (f' z) B (d (r / 2 ^ i))) ∧
+      (∀ i < j, IsFilterAcceptable (insert (filterShift α (f x, l1Infeasibility E c x)) F)
+          (f (z + d (r / 2 ^ i)), l1Infeasibility E c (z + d (r / 2 ^ i))) →
+        f z - f (z + d (r / 2 ^ i)) ≤ η * predictedReduction (f' z) B (d (r / 2 ^ i))) ∧
+      IsFilterAcceptable (insert (filterShift α (f x, l1Infeasibility E c x)) F)
+        (f (z + d (r / 2 ^ j)), l1Infeasibility E c (z + d (r / 2 ^ j))) ∧
+      η * predictedReduction (f' z) B (d (r / 2 ^ j)) < f z - f (z + d (r / 2 ^ j)) := by
+  classical
+  set G := insert (filterShift α (f x, l1Infeasibility E c x)) F with hGdef
+  have hG : ∀ q ∈ G, f z ≤ q.1 ∨ l1Infeasibility E c z < q.2 :=
+    forall_mem_insert_filterShift_le_or_lt hz
+  have hstep : ∀ Δ : ℝ, ∃ d : H, 0 ≤ Δ → ‖d‖ ≤ Δ ∧ z + d ∈ linearizedSet E c c' z ∧
+      generalizedCauchyDecrease ξ β (f' z) p Δ ≤ predictedReduction (f' z) B d := fun Δ ↦ by
+    by_cases hΔ : 0 ≤ Δ
+    · obtain ⟨d, h1, h2, h3⟩ := h.exists_generalizedCauchyDecrease_le convex_linearizedSet
+        self_mem_linearizedSet hβ hB hΔ
+      refine ⟨d, fun _ ↦ ⟨h1, h2, le_trans ?_ h3⟩⟩
+      have h4 : 0 ≤ projectedDescentRate (f' z) p := (norm_nonneg _).trans
+        (h.norm_le_projectedDescentRate convex_linearizedSet self_mem_linearizedSet)
+      unfold generalizedCauchyDecrease
+      gcongr
+    · exact ⟨0, fun h1 ↦ absurd h1 hΔ⟩
+  choose d hd using hstep
+  have hrad : ∀ i : ℕ, 0 < r / 2 ^ i := fun i ↦ by positivity
+  obtain ⟨ε, hε, hεd⟩ := h.exists_forall_acceptable hp (B := B) (hF.insert _) hG hη0 hη1 hξ0
+    hβ hf hc
+  have hex : ∃ i : ℕ, IsFilterAcceptable G
+      (f (z + d (r / 2 ^ i)), l1Infeasibility E c (z + d (r / 2 ^ i))) ∧
+      η * predictedReduction (f' z) B (d (r / 2 ^ i)) < f z - f (z + d (r / 2 ^ i)) := by
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos hε hr) (one_half_lt_one (α := ℝ))
+    have h1 : r / 2 ^ n ≤ ε := by
+      have h2 := (lt_div_iff₀ hr).1 hn
+      rw [one_div, inv_pow] at h2
+      rw [div_eq_inv_mul]
+      exact h2.le
+    have h2 := hd (r / 2 ^ n) (hrad n).le
+    exact ⟨n, hεd _ (hrad n) h1 _ h2.1 h2.2.2⟩
+  refine ⟨Nat.find hex, d, fun i _ ↦ hd _ (hrad i).le, fun i hi hacc ↦ ?_, Nat.find_spec hex⟩
+  exact not_lt.1 fun h1 ↦ Nat.find_min hex hi ⟨hacc, h1⟩
+
+omit [CompleteSpace H] in
+/-- **The inner loop need not terminate if the projected gradient direction is `0`** at an
+infeasible point `z`: GKV conclude that Algorithm 3.2 "always terminates" (p. 14 of the preprint),
+but with their strict test `ared > η pred` no trial step may be acceptable. For orthonormal
+`e₀, e₁`, for example in `ℝ²`, take `f y = ⟪e₁, y⟫² / 2`, the constraint `⟪e₀, y⟫ = 0`, `B = 0` and
+`α = 1/4`. From `x = 4 e₀` the feasibility phase may end at `z = e₀`: it is acceptable with the
+temporary pair of `x` and `h z = 1 < 3 = (1 - α) h x`. The projected gradient direction at `z` is
+`0`, and for every step `d` into `L(z)` the predicted reduction is `0` and the actual one is not
+positive. The stopping test does not apply in the reading of p. 4, where only feasible points are
+called stationary. With the test `ared ≥ η pred` of `ConvexAnalysis.IsTrustRegionFilterRun` the step
+`d = 0` is accepted. -/
+theorem not_mul_predictedReduction_lt_of_mem_linearizedSet {e₀ e₁ : H} (h0 : ‖e₀‖ = 1)
+    (h01 : ⟪e₁, e₀⟫_ℝ = 0) (η : ℝ) :
+    let f : H → ℝ := fun y ↦ ⟪e₁, y⟫_ℝ ^ 2 / 2
+    let f' : H → H := fun y ↦ ⟪e₁, y⟫_ℝ • e₁
+    let c : Unit → H → ℝ := fun _ y ↦ ⟪e₀, y⟫_ℝ
+    let h : H → ℝ := l1Infeasibility univ c
+    let x : H := (4 : ℝ) • e₀
+    (∀ y, HasFDerivAt f (innerSL ℝ (f' y)) y) ∧
+    h e₀ ≠ 0 ∧ h e₀ < (1 - 1 / 4) * h x ∧
+    IsFilterAcceptable {filterShift (1 / 4) (f x, h x)} (f e₀, h e₀) ∧
+    IsProjectedGradientStep (linearizedSet univ c (fun _ _ ↦ e₀) e₀) (f' e₀) e₀ 0 ∧
+    ∀ d, e₀ + d ∈ linearizedSet univ c (fun _ _ ↦ e₀) e₀ →
+      ¬η * predictedReduction (f' e₀) 0 d < f e₀ - f (e₀ + d) := by
+  intro f f' c h x
+  have hh : ∀ t : ℝ, h (t • e₀) = |t| := fun t ↦ by
+    simp [h, c, l1Infeasibility_univ, inner_smul_right, h0]
+  have h1 : h e₀ = 1 := by simpa using hh 1
+  have h4 : h x = 4 := by simpa using hh 4
+  have hf' : f' e₀ = 0 := by simp [f', h01]
+  refine ⟨fun y ↦ ?_, by simp [h1], by rw [h1, h4]; norm_num, ?_, ⟨by simp [linearizedSet],
+    fun y _ ↦ by simp [hf']⟩, fun d _ ↦ ?_⟩
+  · have h2 := (((innerSL ℝ e₁).hasFDerivAt (x := y)).pow 2).mul_const (1 / 2 : ℝ)
+    refine (h2.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
+    · ext w
+      simp [f']
+      ring
+    · simp only [f, innerSL_apply_apply]
+      ring
+  · intro q hq hle
+    rw [mem_singleton_iff.1 hq, h1, h4] at hle
+    have := hle.2
+    norm_num [filterShift] at this
+  · rw [hf', predictedReduction_eq]
+    simp only [f, inner_zero_left, zero_apply, h01, inner_add_right]
+    simp only [zero_add, zero_div, neg_zero, mul_zero, not_lt]
+    nlinarith [sq_nonneg ⟪e₁, d⟫_ℝ]
 
 end TrustRegion
 

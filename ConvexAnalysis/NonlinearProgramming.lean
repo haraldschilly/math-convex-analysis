@@ -563,6 +563,22 @@ theorem hasGradientAt_of_forall_eq_inner_add {g : H → ℝ} {a : H} {b : ℝ}
   rw [show g = fun y ↦ ⟪a, y⟫_ℝ + b from funext hab, hasGradientAt_iff_hasFDerivAt, hdual]
   exact (innerSL ℝ a).hasFDerivAt.add_const b
 
+/-- A function with a continuous gradient on an open set is Lipschitz on every compact subset. No
+convexity of the compact set is needed. -/
+theorem exists_lipschitzOnWith_of_isCompact_of_hasGradientAt {f' : H → H} {X U : Set H}
+    (hX : IsCompact X) (hU : IsOpen U) (hXU : X ⊆ U) (hf : ∀ y ∈ U, HasGradientAt f (f' y) y)
+    (hf' : ContinuousOn f' U) : ∃ K, LipschitzOnWith K f X := by
+  refine LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hX fun y hy ↦ ?_
+  have h1 : HasStrictFDerivAt f (InnerProductSpace.toDual ℝ H (f' y) : H →L[ℝ] ℝ) y := by
+    refine hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt
+      (f' := fun w ↦ (InnerProductSpace.toDual ℝ H (f' w) : H →L[ℝ] ℝ)) ?_ ?_
+    · filter_upwards [hU.mem_nhds (hXU hy)] with w hw
+        using hasGradientAt_iff_hasFDerivAt.1 (hf w hw)
+    · exact (InnerProductSpace.toDual ℝ H).continuous.continuousAt.comp
+        (hf'.continuousAt (hU.mem_nhds (hXU hy)))
+  obtain ⟨K, s, hs, hK⟩ := h1.exists_lipschitzOnWith
+  exact ⟨K, s, mem_nhdsWithin_of_mem_nhds hs, hK⟩
+
 /-- The **gradient inequality for concave functions**: `g y ≤ g x + ⟪∇g x, y - x⟫`. -/
 theorem ConcaveOn.le_add_inner_gradient {g : H → ℝ} (hg : ConcaveOn ℝ univ g)
     (hd : DifferentiableAt ℝ g x) (y : H) : g y ≤ g x + ⟪gradient g x, y - x⟫_ℝ := by

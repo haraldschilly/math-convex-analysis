@@ -4447,18 +4447,33 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   (Algorithm 3.2) for equality and inequality constraints with the `ℓ₁` infeasibility, `IsTrustRegionFilterRun`; the
   efficiency conditions are proved (Lemma 3.5), so **some cluster point is a KKT point, and for the modified rule every
   cluster point is one**, if the iterates and the points of the feasibility phase stay in a compact set, the gradients
-  are Lipschitz on an open set containing it, `‖B k‖ ≤ β`, MFCQ holds at the feasible cluster points, and the feasibility
-  phase succeeds in every iteration with `‖z k - x k‖ ≤ C h (x k)` (a hypothesis, as in the paper); trial steps exist
-  (generalized Cauchy point) and the inner loop terminates. Lemma 3.3 of the paper is false as stated (counterexamples;
-  the upper bound, which the proof uses, holds for the `ℓ₁` norm), and the argument for termination has a gap at
-  feasible iterates (FINDINGS.md). The run in `verify/NonVacuity.lean` has an infeasible start, an `h`-iteration and a
-  rejected trial step in every iteration. **Left out**: the trust-region SQP-filter algorithm of
+  are Lipschitz on an open set containing it, `‖B k‖ ≤ β`, MFCQ holds at the feasible cluster points (for the second
+  statement only at the given one), and the feasibility phase succeeds in every iteration with
+  `‖z k - x k‖ ≤ C h (x k)` (a hypothesis, as in the paper). Runs are infinite sequences, as the paper assumes; its
+  stopping rule is not modelled. One optimality phase can be completed from every result of the feasibility phase whose
+  projected gradient direction `p` is not `0` (`IsProjectedGradientStep.exists_optimalityPhase`: trial steps by the
+  generalized Cauchy point, termination of the inner loop); for `p = 0` at an infeasible point the loop need not
+  terminate with the paper's strict test (counterexample). Lemmas 3.3 and 4.6 of the paper are false as stated
+  (counterexamples; the upper bound, which the proof uses, holds for the `ℓ₁` norm), and the argument for termination
+  has a gap at feasible iterates (FINDINGS.md). The run in `verify/NonVacuity.lean` has an equality and an inequality
+  constraint, the latter active at the limit, an infeasible start, an `h`-iteration and a rejected trial step in every
+  iteration. **Left out**: the trust-region SQP-filter algorithm of
   Fletcher, Gould, Leyffer, Toint and Wächter (one convergence theory was enough for the package); a concrete feasibility
   phase and with it the existence of runs in general (it can fail near infeasible stationary points of `h`); the
   simplified tangential step (Section 4.3 of the paper); other norms for `h`; local superlinear convergence and
   interior-point filters (not in the brief). **Mathlib** (filter method, filter SQP, feasibility restoration, Pareto
   filter, Mangasarian, nonlinear programming; Maratos and trust region in the sources): nothing in master or in pull
-  requests. A code search of optlib found no Lean file on filter methods.
+  requests. A code search of optlib found no Lean file on filter methods. **Reviewed** by Claude
+  (`research/m19/review-B-claude.md`) and by Gemini (`research/gemini-reviews/review-M19B.md`): no false or vacuous
+  Lean statement. Acted on: `p ≠ 0` stated wherever termination is claimed, with the counterexample for `p = 0`; the
+  counterexamples to Lemma 3.3 made local and, for arbitrary norms, moved to a feasible problem on `ℝ²`; Lemma 4.6
+  added; MFCQ removed from the weaker hypotheses and then required only at the given cluster point; the first theorem
+  for topological spaces; the key lemma for a set `J` of indices with conditions on `J` only, also for the slanting
+  envelope; the theorem on one optimality phase and the bridge from runs to its hypothesis on the filter; the slack is
+  unchanged by the removal of dominated pairs; the inequality constraint in the example. Not acted on:
+  `IsTrustRegionFilterRun` inherits `optimality_le`, which follows from its other fields for `η, ξ, β ≥ 0`; it is kept,
+  since the structure extends `IsFilterRun`. Uniqueness of the projected gradient direction is not added, as nothing
+  uses it.
 - [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
 - [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
