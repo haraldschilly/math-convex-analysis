@@ -1908,7 +1908,8 @@ Global optimization (Horst–Tuy):
   concavity, the LP form `isGLB_envelopeBound`, the junk value `sInf ∅ = 0` on infeasible nodes documented,
   `IsConsistent.of_le` moved, the weaker monotonicity hypothesis, the witness on a nonconvex `D`, the wording of
   [HT, Theorem I.1] (HT states it for concave `f : D → ℝ`; without semicontinuity it fails: on the closed disk,
-  `0` inside and `-θ / (2π)` at `e^{iθ}` is concave without minimum), the assumptions of HT's cases (38) and (40),
+  `0` inside and `-θ / (2π)` at `e^{iθ}` is concave without minimum;
+  since formalized with a similar function, `exists_concaveOn_closedBall_forall_not_isMinOn`), the assumptions of HT's cases (38) and (40),
   the citation of Horst 1976 for Theorem IV.7, the wording of the rate argument, the condition for the equality
   with Rockafellar's `conv (f + ι_D)`, public `_of_nonempty` forms of the envelope lemmas, the bounds in normed
   spaces (inner product only for the rate and convergence), "extreme subset" for "face", `AffineIndependent.bisect`,

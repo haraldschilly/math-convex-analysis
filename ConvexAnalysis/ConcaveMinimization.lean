@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 Harald Schilly. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Harald Schilly, Claude Opus 5.5
+Authors: Harald Schilly, Claude Opus 5.5, Claude Opus 5.6
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.Convex.KreinMilman
 public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Analysis.InnerProductSpace.Convex
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.Order.Interval.Set.Pi
@@ -35,7 +37,9 @@ the tools of the simplicial branch and bound method for concave minimization of 
 
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`: a lower semicontinuous concave
   function on a nonempty compact convex set of a Hausdorff locally convex space attains its
-  minimum at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**).
+  minimum at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**);
+  `ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn`: without semicontinuity, as [HT]
+  state it, this fails on the closed unit disk.
 * `ConvexAnalysis.ConcaveOn.exists_mem_isMinOn_convexHull`: a concave function on the convex hull
   of a finite nonempty set `s` attains its minimum at a point of `s`, so the minimum over a
   polytope is the least vertex value ([HT, Section IV.4.2][HT], (15)).
@@ -163,8 +167,8 @@ variable [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousS
 compact convex set `K` of a Hausdorff locally convex space attains its minimum over `K` at an
 extreme point of `K`. [HT] states it for concave `f : D → ℝ` on a compact convex `D ⊆ ℝⁿ`, and
 its proof uses that a concave function on `ℝⁿ` is continuous. Some semicontinuity is needed: on
-the closed unit disk, the function that is `0` in the open disk and `-θ / (2π)` at `e^{iθ}`,
-`θ ∈ [0, 2π)`, is concave and has no minimum. -/
+the closed unit disk there is a concave function without a minimum
+(`ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn`). -/
 theorem ConcaveOn.exists_mem_extremePoints_isMinOn (hf : ConcaveOn ℝ K f)
     (hlsc : LowerSemicontinuousOn f K) (hK : IsCompact K) (hne : K.Nonempty) :
     ∃ x ∈ K.extremePoints ℝ, IsMinOn f K x := by
@@ -179,6 +183,78 @@ theorem ConcaveOn.exists_mem_extremePoints_isMinOn (hf : ConcaveOn ℝ K f)
     (extremePoints_subset hx).2⟩
 
 end ExtremePoints
+
+section NoMinimum
+
+open Metric
+
+/-- On a strictly convex set, a function that is zero in the interior and has any nonpositive values
+on the rest of the set is concave: no segment passes through a boundary point. -/
+theorem concaveOn_ite_mem_interior {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E}
+    [DecidablePred (· ∈ interior s)] (hs : StrictConvex ℝ s) {g : E → ℝ} (hg : ∀ x ∈ s, g x ≤ 0) :
+    ConcaveOn ℝ s fun x ↦ if x ∈ interior s then 0 else g x := by
+  refine ⟨hs.convex, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  have key : ∀ z ∈ s, (if z ∈ interior s then 0 else g z) ≤ 0 := fun z hz ↦ by
+    split_ifs
+    exacts [le_rfl, hg z hz]
+  rcases ha.eq_or_lt with rfl | ha
+  · obtain rfl : b = 1 := by linarith
+    simp
+  rcases hb.eq_or_lt with rfl | hb
+  · obtain rfl : a = 1 := by linarith
+    simp
+  rcases eq_or_ne x y with rfl | hxy
+  · simp only [← add_smul, hab, one_smul, le_refl]
+  · dsimp only
+    rw [ite_eq_left (hs hx hy hxy ha hb hab)]
+    simp only [smul_eq_mul]
+    nlinarith [key x hx, key y hy]
+
+/-- **[HT, Theorem I.1][HT] fails as literally stated**, for a concave function on a compact convex
+set without any semicontinuity: on the closed unit disk, the function that is `0` in the open disk
+and at `1`, and `-(re z + 1)` at the other points of the circle, is concave, but its infimum `-2` is
+not attained. -/
+theorem exists_concaveOn_closedBall_forall_not_isMinOn :
+    ∃ f : ℂ → ℝ, ConcaveOn ℝ (closedBall 0 1) f ∧
+      ∀ z ∈ closedBall (0 : ℂ) 1, ¬ IsMinOn f (closedBall 0 1) z := by
+  classical
+  let g : ℂ → ℝ := fun z ↦ if z = 1 then 0 else -(z.re + 1)
+  have hre : ∀ z ∈ closedBall (0 : ℂ) 1, -1 ≤ z.re ∧ z.re ≤ 1 := fun z hz ↦
+    abs_le.1 ((Complex.abs_re_le_norm z).trans (by simpa using hz))
+  refine ⟨fun z ↦ if z ∈ interior (closedBall (0 : ℂ) 1) then 0 else g z,
+    concaveOn_ite_mem_interior (strictConvex_closedBall ℝ 0 1) fun z hz ↦ ?_, fun z hz h ↦ ?_⟩
+  · dsimp only [g]
+    split_ifs
+    exacts [le_rfl, by linarith [(hre z hz).1]]
+  -- a point of the circle with a smaller value
+  have key : ∀ t : ℝ, -1 ≤ t → t < 1 →
+      (if z ∈ interior (closedBall (0 : ℂ) 1) then 0 else g z) ≤ -(t + 1) := by
+    intro t ht ht1
+    have hsq : √(1 - t ^ 2) ^ 2 = 1 - t ^ 2 := Real.sq_sqrt (by nlinarith)
+    have hn : ‖(⟨t, √(1 - t ^ 2)⟩ : ℂ)‖ = 1 := by
+      rw [Complex.norm_def, Complex.normSq_mk, Real.sqrt_eq_one]
+      nlinarith
+    have := isMinOn_iff.1 h ⟨t, √(1 - t ^ 2)⟩ (by simp [hn])
+    rw [interior_closedBall _ one_ne_zero, mem_ball_zero_iff (a := (⟨t, _⟩ : ℂ)), hn] at this
+    have h1 : (⟨t, √(1 - t ^ 2)⟩ : ℂ) ≠ 1 := fun e ↦ ht1.ne (by simpa using congrArg Complex.re e)
+    simpa [g, h1, interior_closedBall] using this
+  have h0 := key 0 (by norm_num) one_pos
+  by_cases hzi : z ∈ interior (closedBall (0 : ℂ) 1)
+  · rw [ite_eq_left hzi] at h0
+    linarith
+  simp only [ite_eq_right hzi, g] at key h0
+  split_ifs at key h0 with hz1
+  · linarith
+  have hlt : z.re < 1 := by
+    refine (hre z hz).2.lt_of_ne fun e ↦ hz1 (Complex.ext e ?_)
+    have h2 : ‖z‖ ≤ 1 := by simpa using hz
+    have h3 := Complex.sq_norm z
+    rw [Complex.normSq_apply, e] at h3
+    have : z.im ^ 2 ≤ 0 := by nlinarith [norm_nonneg z]
+    simpa using pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _))
+  linarith [key ((z.re + 1) / 2) (by linarith [(hre z hz).1]) (by linarith)]
+
+end NoMinimum
 
 section Polytope
 

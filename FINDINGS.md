@@ -127,11 +127,12 @@ numbers refer to the editions in `docs/references.bib`.
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
   minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
-  concave without a minimum. The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
+  concave without a minimum (Lean: `f = 0` inside and at `1`, `-(re z + 1)` elsewhere on the circle). The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
   suffices, in any Hausdorff locally convex space. Known: Bauer's minimum principle assumes semicontinuity, and
   Rockafellar ([R, Section 32], pp. 345–346) shows by an example that the statement fails without it, even for upper
   semicontinuous `f`; the entry concerns only HT's literal statement.
-  Lean: [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
+  Lean: [`exists_concaveOn_closedBall_forall_not_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn),
+  [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Horst–Tuy, Proposition VII.11** (the `D`-bisection of the exact simplicial algorithm, Section VII.3.1): for a
   simplex `M` that is not trivial with respect to the constraints `gᵢ (x) ≥ 0`, with test index `s` (the first
