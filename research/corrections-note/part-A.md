@@ -133,10 +133,8 @@ The book's wording (2nd ed., checked against the book text):
 > Proposition 6.19. Let C be a convex subset of H, let K be a real Hilbert space, let L ∈ B(H, K), and let D be a
 > convex subset of K. Suppose that one of the following holds: ... (iv) D = L(C) and span D is closed. ... Then
 > 0 ∈ sri(D − L(C)).
->
-> Proof. ... (iv): Since D − L(C) = D − D = −(D − D) = −(D − L(C)), Proposition 6.4(ii) yields
-> cone(D − L(C)) = cone(D − D) = span(D − D) = span D = [closure of span D] = [closure of span(D − D)] =
-> [closure of span(D − L(C))].
+
+The proof of (iv) uses "span(D − D) = span D".
 
 The step `span(D − D) = span D` fails unless 0 ∈ aff D.
 

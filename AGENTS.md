@@ -58,6 +58,23 @@ doc-gen4 builds the API documentation from them.
 - Code adapted from another library names its source and authors in the file header.
 - All files, comments and commit messages are in English.
 
+## Copyright
+The repository and the website contain our own formalization and our own words, no protected content of the books and
+papers they cite. Mathematical facts may be used freely; their wording, figures and layout may not.
+- Write statements, proof ideas, docstrings and explanations in your own words. Do not translate or closely paraphrase
+  a passage, and do not take over a book's sequence of examples, exercises or remarks as such.
+- Quote only where the exact wording matters, as in a finding about a statement: as short as possible, in quotation
+  marks, with the result or page number. Quote the faulty step, not the whole proof. The same holds for `research/`,
+  which is public too.
+- Lists that map results of a book to Lean names contain numbers, Lean names and our own short descriptions, only for
+  what the library proves; they are no table of contents of the book.
+- Never commit PDFs, scans, page images, figures or extracted text of a source, nor links to unauthorized copies.
+- Code of others only under a compatible license, with source and authors in the file header.
+- Check after each milestone and before a paper or note is published: `tools/text_overlap.py TEXT_DIR` lists every run of
+  9 or more words shared with the reference texts (plain-text extractions, kept outside the repository). Each hit in
+  prose must be a title, a common technical phrase or a marked quotation; rewrite the rest. The script does not find
+  paraphrases, so reviewers of prose look for them.
+
 ## Workflow
 1. **Plan in `ROADMAP.md`.** A milestone is split into work packages (lettered items), each a coherent topic,
    typically one or two new files. Proposals come from comparing the library with its reference texts (the
