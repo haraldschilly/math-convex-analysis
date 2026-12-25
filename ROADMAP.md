@@ -4354,8 +4354,22 @@ Newton-type methods, large-scale and complexity:
   5.3.1), Theorem 5.3.6 (implicit barriers), Section 5.3.5 (finding the analytic center; it would remove the assumption
   on the starting point and can reuse `IsSelfConcordantBarrier.centered_step`, which allows `γ < 0`), Section 5.2.2. Mathlib:
   nothing, no open PR (searched 2026-12-25); ReasBook has parts, Theorem 5.3.11 not complete; nothing adapted.
-- [ ] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
-  `CubicNewton.lean`.
+- [x] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
+  `CubicNewton.lean`. Done in `AcceleratedCubicNewton.lean`: `norm_pow_three_add_le` (uniform convexity of `‖·‖³`,
+  Lemma 4.2.3 for `p = 3`); `IsCubicNewtonStep.two_mul_norm_gradient_pow_three_le` (Lemma 4.2.5),
+  `apply_add_le_sub_inner` (4.2.28), `sq_mul_norm_gradient_pow_three_le` (4.2.29); the estimating functions
+  `cubicEstimate` with their minimizers in closed form and the growth (4.2.42); `IsAcceleratedCubicNewtonRun` with
+  general scaling parameters, its rate `mul_sub_le` under (4.2.43) and existence in finite dimension;
+  `mul_sub_le_fourteen` (Theorem 4.2.3 with the constant `14` instead of `8`); `forall_cubicWeight_condition_iff` and
+  `not_cubicWeight_condition` (the choice (4.2.45) violates (4.2.43); the original paper has the correct one;
+  FINDINGS.md); the restarts `acceleratedCubicNewton_restart`, `_restart_exp` (Lemma 4.2.7) and
+  `_restart_of_strongConvex` (after Theorem 4.2.4); quadratic convergence of cubic steps for strongly convex functions
+  ((4.2.59), and (4.2.61) with a constant four times smaller). **Left out**: general `p` in Lemmas 4.2.1–4.2.3, Lemma
+  4.2.4, the linear rate (4.2.52) of the unaccelerated method, the count of stages in Theorem 4.2.4, 4.2.7–4.2.9,
+  Section 4.3. **Mathlib** (cubic regularization, Newton method, uniformly convex): nothing in master or open PRs.
+  ReasBook has Lemma 4.2.5 and the rate with the constants of the book, the latter with `sorry`; nothing is adapted.
+  **Open for the author**: the slip in (4.2.45) could become an item of a next version of the collected corrections
+  note.
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
 

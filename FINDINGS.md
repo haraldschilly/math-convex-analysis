@@ -281,6 +281,17 @@ to the first reading and the statement under the contextual one.
   is exactly `(⌊L/(2ε)⌋ + 1)ⁿ`.
   Lean: [`GlobalComplexity.lean`](ConvexAnalysis/GlobalComplexity.lean).
   Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
+- **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
+  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45) are
+  derived from the condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥
+  2/3`, which holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for `k = 3`. It
+  holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`. The original paper
+  (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2) has this choice and the constant
+  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. Whether the
+  bound with `8` holds for the method of the book by another argument is open here. Lean:
+  [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
+  [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
+  [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
 - **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
   `2 M ‖u₁‖_x ‖u₂‖_x ‖u₃‖_x` for three different directions) is stated without proof, as it "needs some special facts
   from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and through it the local

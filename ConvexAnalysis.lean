@@ -1,3 +1,4 @@
+import ConvexAnalysis.AcceleratedCubicNewton
 import ConvexAnalysis.Algorithms
 import ConvexAnalysis.Basic
 import ConvexAnalysis.Box

@@ -3,6 +3,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Non-vacuity witnesses
@@ -14712,5 +14713,124 @@ example (z : EuclideanSpace ℝ (Fin 2)) :=
       rcases k with _ | k <;> norm_num [lbS, lbY, inner_euclidean_two]) z
 
 end LimitedMemoryBFGS
+
+section AcceleratedCubicNewton
+
+open scoped InnerProductSpace Topology
+
+/-- The uniform convexity of `‖·‖³ / 3`, for `x = 1`, `y = -1` on `ℝ`: `1 - 6 + 4 ≤ 1`. -/
+example := norm_pow_three_add_le (1 : ℝ) (-1)
+
+/-- `x |x|` has the derivative `2 |x|`. -/
+theorem hasDerivAt_mul_abs (x : ℝ) : HasDerivAt (fun x : ℝ ↦ x * |x|) (2 * |x|) x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [hasDerivAt_iff_tendsto_slope]
+    have h : Tendsto (fun x : ℝ ↦ |x|) (𝓝[≠] 0) (𝓝 (2 * |0|)) := by
+      simpa using (continuous_abs.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
+    refine h.congr' (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
+    have hy' : y ≠ 0 := hy
+    simp [slope_def_field, hy']
+  · have h := (hasDerivAt_id x).mul (hasDerivAt_abs hx)
+    refine h.congr_deriv ?_
+    rcases lt_or_gt_of_ne hx with h | h <;> simp [h, abs_of_neg, abs_of_pos] <;> ring
+
+/-- `|x|³ / 3 + x²`, written with `x |x| x`. -/
+noncomputable def acnF (x : ℝ) : ℝ := x * |x| * x / 3 + x ^ 2
+
+/-- Its derivative `x |x| + 2 x`. -/
+noncomputable def acnG (x : ℝ) : ℝ := x * |x| + 2 * x
+
+/-- Its second derivative `2 |x| + 2`. -/
+noncomputable def acnA (x : ℝ) : ℝ →L[ℝ] ℝ := (2 * |x| + 2) • 1
+
+/-- The gradient. -/
+theorem acnF_hasGradientAt (x : ℝ) : HasGradientAt acnF (acnG x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  have h := (((hasDerivAt_mul_abs x).mul (hasDerivAt_id x)).div_const 3).add
+    ((hasDerivAt_id x).pow 2)
+  refine (h.congr_deriv (g' := acnG x) ?_).hasFDerivAt.congr_fderiv ?_
+  · simp [acnG]; ring
+  · ext; simp
+
+/-- The Hessian. -/
+theorem acnG_hasFDerivAt (x : ℝ) : HasFDerivAt acnG (acnA x) x := by
+  have h := (hasDerivAt_mul_abs x).add ((hasDerivAt_id x).const_mul 2)
+  refine h.hasFDerivAt.congr_fderiv ?_
+  ext; simp [acnA]
+
+/-- The Hessian is `2`-Lipschitz. -/
+theorem acnA_lipschitz (y z : ℝ) : ‖acnA y - acnA z‖ ≤ 2 * ‖y - z‖ := by
+  have : acnA y - acnA z = (2 * (|y| - |z|)) • 1 := by
+    ext; simp [acnA]; ring
+  rw [this, norm_smul, norm_one, mul_one, Real.norm_eq_abs, abs_mul, abs_two, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (abs_abs_sub_abs_le_abs_sub y z) two_pos.le
+
+/-- The function is strictly convex. -/
+theorem acnF_convex : ConvexOn ℝ univ acnF :=
+  (strictConvexOn_of_hessian convex_univ (fun x _ ↦ acnF_hasGradientAt x)
+    (fun x _ ↦ acnG_hasFDerivAt x) fun x _ v hv ↦ by
+      have : ⟪acnA x v, v⟫_ℝ = (2 * |x| + 2) * v ^ 2 := by simp [acnA]; ring
+      rw [this]; positivity).convexOn
+
+/-- **The accelerated cubic Newton method** for `|x|³ / 3 + x²` on `ℝ`, `L = 2`: from every point a
+run exists, and `k (k + 1) (k + 2) f (x k) ≤ 28 |x 0|³`. -/
+example (x₀ : ℝ) : ∃ x : ℕ → ℝ, x 0 = x₀ ∧
+    ∀ k : ℕ, 1 ≤ k → k * (k + 1) * (k + 2) * acnF (x k) ≤ 28 * |x₀| ^ 3 := by
+  obtain ⟨x, y, v, h0, h⟩ := exists_isAcceleratedCubicNewtonRun (C := 12 * 2) (M₀ := 2)
+    (M := 2 * 2) (W := cubicWeight) acnF_hasGradientAt acnG_hasFDerivAt (by norm_num) (by norm_num)
+    (by norm_num) (fun k hk ↦ cubicWeight_pos hk) x₀
+  refine ⟨x, h0, fun k hk ↦ ?_⟩
+  have h1 := h.mul_sub_le_fourteen acnF_convex acnF_hasGradientAt acnG_hasFDerivAt acnA_lipschitz
+    two_pos hk 0
+  rw [h0, zero_sub, norm_neg, Real.norm_eq_abs] at h1
+  have h2 : acnF 0 = 0 := by simp [acnF]
+  rw [h2, sub_zero] at h1
+  linarith
+
+/-- `|x|³ / 3 + x²` in the usual form. -/
+theorem acnF_eq (x : ℝ) : acnF x = |x| ^ 3 / 3 + x ^ 2 := by
+  have : x * |x| * x = |x| ^ 3 := by
+    calc x * |x| * x = x ^ 2 * |x| := by ring
+      _ = _ := by rw [← sq_abs]; ring
+  rw [acnF, this]
+
+/-- **The restarted method** for the same function, with cubic growth (`σ = 1`) and stages of `6`
+steps (`84 e ≤ 6 · 7 · 8`): the values decrease by the factor `1 / e` per stage. -/
+example (x₀ : ℝ) : ∃ u : ℕ → ℝ, u 0 = x₀ ∧
+    ∀ k : ℕ, acnF (u k) - acnF 0 ≤ Real.exp (-k) * (acnF x₀ - acnF 0) := by
+  obtain ⟨u, h0, hu⟩ := exists_acceleratedCubicNewton_restart (C := 12 * 2) (M₀ := 2)
+    (M := 2 * 2) (W := cubicWeight) acnF_hasGradientAt acnG_hasFDerivAt (by norm_num) (by norm_num)
+    (by norm_num) (fun k hk ↦ cubicWeight_pos hk) (fun _ ↦ 6) x₀
+  refine ⟨u, h0, fun k ↦ ?_⟩
+  rw [← h0]
+  refine (acceleratedCubicNewton_restart_exp (σ := 1) (m := 6) (xs := 0) acnF_convex
+    acnF_hasGradientAt acnG_hasFDerivAt acnA_lipschitz two_pos one_pos (fun y ↦ ?_) (by norm_num)
+    ?_ hu k).2
+  · rw [acnF_eq, acnF_eq, sub_zero, Real.norm_eq_abs]
+    simp only [abs_zero]
+    nlinarith [sq_nonneg y]
+  · have := Real.exp_one_lt_three
+    push_cast
+    linarith
+
+/-- **The restarted method under quadratic growth** (`σ = 2`) from `1` with stages of `4` steps
+(`224 ≤ 2 · 4 · 5 · 6`): the distance to the minimizer halves in every stage. -/
+example : ∃ u : ℕ → ℝ, u 0 = 1 ∧ ∀ k : ℕ, ‖u k - 0‖ ≤ 1 / 2 ^ k := by
+  obtain ⟨u, h0, hu⟩ := exists_acceleratedCubicNewton_restart (C := 12 * 2) (M₀ := 2)
+    (M := 2 * 2) (W := cubicWeight) acnF_hasGradientAt acnG_hasFDerivAt (by norm_num) (by norm_num)
+    (by norm_num) (fun k hk ↦ cubicWeight_pos hk) (fun _ ↦ 4) 1
+  refine ⟨u, h0, fun k ↦ ?_⟩
+  refine (acceleratedCubicNewton_restart_of_strongConvex (σ := 2) (m := fun _ ↦ 4) (xs := 0)
+    acnF_convex acnF_hasGradientAt acnG_hasFDerivAt acnA_lipschitz two_pos two_pos (fun y ↦ ?_)
+    (fun _ ↦ by norm_num) (by simp [h0]) (fun k ↦ ?_) hu k).1
+  · rw [acnF_eq, acnF_eq, sub_zero, Real.norm_eq_abs, sq_abs]
+    simp only [abs_zero]
+    have := pow_nonneg (abs_nonneg y) 3
+    linarith
+  · have : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
+    push_cast
+    linarith
+
+end AcceleratedCubicNewton
 
 end NonVacuity
