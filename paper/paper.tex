@@ -2302,7 +2302,7 @@ that proves it; the Slater and KKT theorems moved this way from \texttt{KKT.lean
 \section{Proof standards}\label{sec:standards}
 
 The rules are: no \texttt{sorry}, no \texttt{axiom}, no \texttt{native\_decide}, and no warnings, since
-continuous integration builds with \texttt{--wfail}. Building alone misses an \texttt{axiom}
+continuous integration builds with \texttt{-{}-wfail}. Building alone misses an \texttt{axiom}
 declaration and a \texttt{sorry} hidden by an option that silences its warning. The file
 \texttt{verify/Axioms.lean} is therefore a short metaprogram that visits every constant of every module
 of the library, private ones included, and fails unless each depends only on
@@ -2829,7 +2829,7 @@ SchillyClaude2026b,SchillyClaude2026c} and the plans for the later milestones. H
 against which the citations were checked, among them the original sources of
 Section~\ref{sec:novelty}. Every file header names
 both authors (for example \texttt{Authors: Harald Schilly, Claude Opus 5.5}), and all 338 commits of the
-library history up to \texttt{7cf633a} carry a co-author line for the model.
+library history up to \texttt{7cf633a} carry a co-author line for the AI system.
 
 The human author did not read every formal statement. Whether a statement says what its docstring
 claims, and whether it matches the cited source, was checked by the review agents described in
@@ -2911,7 +2911,7 @@ Lean's kernel checks every proof, and the axiom check confirms that no proof is 
 was added. A wrong proof therefore cannot enter the library unless Lean's kernel or the checking scripts
 are faulty; the scripts are short and can be read: \texttt{verify/Axioms.lean} has 63 lines and
 \texttt{verify/check\_sources.sh} 22, and the GitHub Actions workflow
-\texttt{.github/workflows/lean.yml} runs them after a build with \texttt{--wfail}. In the
+\texttt{.github/workflows/lean.yml} runs them after a build with \texttt{-{}-wfail}. In the
 computer-assisted proofs the kernel also checks the numerical bounds, so these are proofs like any
 other; for the tests evaluated with \texttt{decide +kernel} this includes the kernel's arithmetic on
 natural numbers, which Lean implements with the GMP library and which is part of the trusted kernel.
