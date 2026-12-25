@@ -33,9 +33,14 @@ subproblems converge to such a pair with strict complementarity and the steps te
 * `ConvexAnalysis.IsKKTPoint.exists_forall_eventually_sqpSubproblem`: **[NW, Theorem 18.1][NW]**
   (Robinson), with uniqueness near `0`;
   `ConvexAnalysis.IsKKTPoint.exists_forall_eventually_isNondegenerateSQPStep`: the same for all
-  Hessians `B` near one that is positive definite on the null space of the active gradients.
+  Hessians `B` near one that is positive definite on the null space of the active gradients, with
+  uniqueness among the KKT points;
+  `ConvexAnalysis.IsKKTPoint.exists_forall_eventually_sqpSubproblem_of_isSymmetric`: for symmetric
+  `B` the KKT point is a strict local solution and the only local solution near `0`.
 * `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`: **local quadratic convergence
-  of the SQP method with inequality constraints**, for steps that stay within a fixed distance `δ`.
+  of the SQP method with inequality constraints**, for steps that stay within a fixed distance `δ`;
+  `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_forall_norm_le`: for steps to a KKT point of the
+  subproblem of smallest norm.
 * `ConvexAnalysis.eventually_activeSet_linearized_eq`: **identification by convergence**: if
   `x k → x⋆`, `p k → 0` and the multipliers of the subproblems tend to `λ⋆`, and strict
   complementarity holds, the active set of the subproblem is `A(x⋆)` for all large `k`. Without
@@ -45,11 +50,15 @@ subproblems converge to such a pair with strict complementarity and the steps te
   if `x k → x⋆`, `p k → 0` and `B k (p k) → 0`.
 * `ConvexAnalysis.IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet`: **superlinear
   convergence of quasi-Newton SQP methods with inequality constraints** iff the projected
-  Dennis–Moré condition holds for the constraints in `A(x⋆)`.
+  Dennis–Moré condition holds for the constraints in `A(x⋆)`, for iterates `x k → x⋆` with
+  `B k (x (k + 1) - x k) → 0`, for example bounded `B k`;
+  `ConvexAnalysis.IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet_of_tendsto`: for any
+  `B k` if also `λ k → λ⋆`.
 * `ConvexAnalysis.exists_sqpRun_activeSet_eq_empty`: without strict complementarity the active set
   need not be identified, although the method converges.
 * `ConvexAnalysis.exists_isMinOn_activeSet_ne`: the subproblem at `(x⋆, λ⋆)` itself can have its
-  global solution far from `0`, with another active set.
+  global solution far from `0`, with another active set, and the method that takes it stays at a
+  KKT point other than `x⋆`.
 
 ## Implementation notes
 
@@ -79,7 +88,10 @@ subproblems converge to such a pair with strict complementarity and the steps te
   derivatives near `x⋆` and `∇²f y - ∇²f x⋆ = O(‖y - x⋆‖)`, likewise for the `c i`.
 * Identification by convergence needs no constraint qualification and no second-order condition; it
   holds for any filter and arbitrary Hessians `B k`. If `x⋆` is known to be a KKT point with LICQ,
-  the convergence of the multipliers is a consequence for bounded `B k`.
+  the convergence of the multipliers is a consequence for bounded `B k`. This is where the
+  hypothesis `B k (x (k + 1) - x k) → 0` of
+  `ConvexAnalysis.IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet` enters, which
+  [NW, Theorem 18.5][NW] for equality constraints does not have.
 * Not treated: problems without LICQ or without strict complementarity (stabilized SQP), and
   identification far from the solution, on which NW only report experience.
 
@@ -185,7 +197,7 @@ structure IsNondegenerateSQPStep (E : Set ι) (g : H) (B : H →L[ℝ] H) (cx : 
 namespace IsNondegenerateSQPStep
 
 /-- The equality constraints are active. -/
-theorem subset (h : IsNondegenerateSQPStep E g B cx a A p l) : E ⊆ A := by
+theorem subset_activeSet (h : IsNondegenerateSQPStep E g B cx a A p l) : E ⊆ A := by
   rw [← h.activeSet_eq]
   exact fun i hi ↦ Or.inl hi
 
@@ -219,12 +231,10 @@ theorem eventually_lt [ProperSpace H] (h : IsNondegenerateSQPStep E g B cx a A p
   have hf' : HasFDerivAt (fun q ↦ g + B q) B p := B.hasFDerivAt.const_add g
   have hcc : ∀ i, HasFDerivAt (fun _ : H ↦ a i) (0 : H →L[ℝ] H) p := fun i ↦
     hasFDerivAt_const _ _
-  have hdual : ∀ v : H, (InnerProductSpace.toDual ℝ H v : H →L[ℝ] ℝ) = innerSL ℝ v := fun v ↦ by
-    ext; simp [InnerProductSpace.toDual_apply_apply]
-  have hfd : fderiv ℝ (quadraticModel fk g B) = fun q ↦ innerSL ℝ (g + B q) := funext fun q ↦ by
-    rw [(hasGradientAt_iff_hasFDerivAt.1 (hf q)).fderiv, hdual]
+  have hfd : fderiv ℝ (quadraticModel fk g B) = fun q ↦ innerSL ℝ (g + B q) := funext fun q ↦
+    (hasGradientAt_iff_hasFDerivAt_innerSL.1 (hf q)).fderiv
   have hcd : ∀ i, fderiv ℝ (fun q ↦ cx i + ⟪a i, q⟫_ℝ) = fun _ ↦ innerSL ℝ (a i) := fun i ↦
-    funext fun q ↦ by rw [(hasGradientAt_iff_hasFDerivAt.1 (hgr i q)).fderiv, hdual]
+    funext fun q ↦ (hasGradientAt_iff_hasFDerivAt_innerSL.1 (hgr i q)).fderiv
   refine hK.eventually_lt (.of_forall fun q ↦ (hf q).differentiableAt) ?_
     (fun i _ ↦ .of_forall fun q ↦ (hgr i q).differentiableAt) (fun i _ ↦ ?_) fun w hw hw0 ↦ ?_
   · rw [hfd]
@@ -249,20 +259,6 @@ end ActiveSystem
 section Stability
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
-
-/-- The KKT matrix depends continuously on `(B, a)`. -/
-theorem tendsto_kktMatrix {α : Type*} {l : Filter α} {B : α → H →L[ℝ] H} {B₀ : H →L[ℝ] H}
-    {a : α → ι → H} {a₀ : ι → H} (hB : Tendsto B l (𝓝 B₀))
-    (ha : ∀ i, Tendsto (fun x ↦ a x i) l (𝓝 (a₀ i))) :
-    Tendsto (fun x ↦ kktMatrix (B x) (a x)) l (𝓝 (kktMatrix B₀ a₀)) := by
-  refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix B₀ a₀)).2 ?_
-  have h1 : Tendsto (fun x ↦ ‖B x - B₀‖ + ∑ i, ‖a x i - a₀ i‖) l (𝓝 0) := by
-    simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hB).add
-      (tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_iff_norm_sub_tendsto_zero.1 (ha i))
-  refine squeeze_zero (fun x ↦ norm_nonneg (kktMatrix (B x) (a x) - kktMatrix B₀ a₀))
-    (fun x ↦ ?_) h1
-  rw [← kktMatrix_sub]
-  exact norm_kktMatrix_le
 
 variable [ProperSpace H] {E A : Set ι} {X : Type*} [TopologicalSpace X] {x₀ : X} {g : X → H}
   {B : X → H →L[ℝ] H} {cx : X → ι → ℝ} {a : X → ι → H} {p₀ : H} {l₀ : ι → ℝ}
@@ -391,7 +387,7 @@ theorem IsNondegenerateSQPStep.exists_forall_eventually
   have hzl : (z.1, fun i : A ↦ l i) = z := by simp only [hlA]
   have hIz : ∀ i ∉ A, 0 < cx x i + ⟪a x i, z.1⟫_ℝ := (hSU (mk_mem_prod hxS hzU)).1
   have hstep : IsSQPStep E (g x) (B x) (cx x) (a x) z.1 l := by
-    refine isSQPStep_of_kktMatrix_eq (A := A) h.subset (by rw [hzl]; exact hz) hl0
+    refine isSQPStep_of_kktMatrix_eq (A := A) h.subset_activeSet (by rw [hzl]; exact hz) hl0
       (fun i hi hiE ↦ ?_) fun i hi ↦ (hIz i hi).le
     rw [hlA ⟨i, hi⟩]
     exact (hzpos ⟨i, hi⟩ hiE).le
@@ -403,7 +399,7 @@ theorem IsNondegenerateSQPStep.exists_forall_eventually
     linearIndependent_of_injective_kktMatrix hinj, fun w hw ↦ hposx w fun i ↦ hw i i.2⟩, ?_⟩
   · ext i
     refine ⟨fun hi ↦ by_contra fun hiA ↦ ?_, fun hi ↦ Or.inr (hAz i hi)⟩
-    exact hi.elim (fun h' ↦ hiA (h.subset h')) (hIz i hiA).ne'
+    exact hi.elim (fun h' ↦ hiA (h.subset_activeSet h')) (hIz i hiA).ne'
   · rw [hlA ⟨i, hi⟩]
     exact hzpos ⟨i, hi⟩ hiE
   -- uniqueness
@@ -523,6 +519,36 @@ theorem IsKKTPoint.exists_forall_eventually_isNondegenerateSQPStep
     (a := fun z i ↦ c' i z.1) (hKKT.isNondegenerateSQPStep hLICQ hsc hpos hfg hcg)
     hf'.fst' continuousAt_snd (fun i ↦ (hc i).fst') fun i ↦ (hc' i).fst'
 
+/-- **Robinson's theorem with a symmetric approximate Hessian**: in
+`ConvexAnalysis.IsKKTPoint.exists_forall_eventually_isNondegenerateSQPStep`, if the model Hessian
+`B` is symmetric, `p` is moreover a strict local solution of the subproblem (18.11), and its only
+local solution in `U`. -/
+theorem IsKKTPoint.exists_forall_eventually_sqpSubproblem_of_isSymmetric
+    (hKKT : IsKKTPoint E f c xs lams)
+    (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
+    (hpos : ∀ w, (∀ i ∈ activeSet E c xs, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪HL w, w⟫_ℝ)
+    (hfg : HasGradientAt f (f' xs) xs)
+    (hcg : ∀ i ∈ activeSet E c xs, HasGradientAt (c i) (c' i xs) xs)
+    (hf' : ContinuousAt f' xs) (hc : ∀ i, ContinuousAt (c i) xs)
+    (hc' : ∀ i, ContinuousAt (c' i) xs) :
+    ∃ U ∈ 𝓝 (0 : H), ∀ V ∈ 𝓝 ((0 : H), lams), ∀ᶠ z : H × (H →L[ℝ] H) in 𝓝 (xs, HL),
+      (z.2 : H →ₗ[ℝ] H).IsSymmetric → ∃ p l, p ∈ U ∧ (p, l) ∈ V ∧
+        IsNondegenerateSQPStep E (f' z.1) z.2 (fun i ↦ c i z.1) (fun i ↦ c' i z.1)
+          (activeSet E c xs) p l ∧
+        (∀ᶠ q in 𝓝[feasibleSet E (fun i q ↦ c i z.1 + ⟪c' i z.1, q⟫_ℝ) \ {p}] p,
+          quadraticModel (f z.1) (f' z.1) z.2 p < quadraticModel (f z.1) (f' z.1) z.2 q) ∧
+        (∀ q ∈ U, ∀ m, IsSQPStep E (f' z.1) z.2 (fun i ↦ c i z.1) (fun i ↦ c' i z.1) q m →
+          q = p ∧ m = l) ∧
+        ∀ q ∈ U, q ∈ feasibleSet E (fun i q ↦ c i z.1 + ⟪c' i z.1, q⟫_ℝ) →
+          IsLocalMinOn (quadraticModel (f z.1) (f' z.1) z.2)
+            (feasibleSet E fun i q ↦ c i z.1 + ⟪c' i z.1, q⟫_ℝ) q → q = p := by
+  obtain ⟨U, hU, h⟩ := hKKT.exists_forall_eventually_isNondegenerateSQPStep hLICQ hsc hpos hfg hcg
+    hf' hc hc'
+  refine ⟨U, hU, fun V hV ↦ (h V hV).mono fun z ⟨p, l, hpU, hplV, hN, huniq⟩ hsym ↦
+    ⟨p, l, hpU, hplV, hN, hN.eventually_lt hsym, huniq, fun q hq hqF hqm ↦ ?_⟩⟩
+  obtain ⟨m, hm⟩ := exists_isSQPStep_of_isLocalMinOn hsym hqF hqm
+  exact (huniq q hq m hm).1
+
 /-- **Active-set identification by the SQP subproblem** (Robinson; [NW, Theorem 18.1][NW]): let
 `(x⋆, λ⋆)` be a KKT point of `min f` subject to `c i = 0` (`i ∈ E`), `c i ≥ 0` (`i ∉ E`) in finite
 dimension at which LICQ, strict complementarity and the second-order sufficient conditions hold,
@@ -560,7 +586,7 @@ theorem IsKKTPoint.exists_forall_eventually_sqpSubproblem (hKKT : IsKKTPoint E f
   have hB : ContinuousAt (fun z : H × (ι → ℝ) ↦ Hf z.1 - ∑ i, z.2 i • Hc i z.1) (xs, lams) :=
     hHf.fst'.sub (tendsto_finsetSum Finset.univ fun i _ ↦
       (((continuous_apply i).comp continuous_snd).continuousAt (x := (xs, lams))).smul (hHc i).fst')
-  obtain ⟨U, hU, h⟩ := hKKT.exists_forall_eventually_isNondegenerateSQPStep hLICQ hsc
+  obtain ⟨U, hU, h⟩ := hKKT.exists_forall_eventually_sqpSubproblem_of_isSymmetric hLICQ hsc
     (inner_pos_of_criticalCone hsosc hfg hf.self_of_nhds hcg fun i ↦ (hc' i).self_of_nhds)
     hfg.self_of_nhds (fun i _ ↦ (hcg i).self_of_nhds) hf.self_of_nhds.continuousAt
     (fun i ↦ (hcg i).self_of_nhds.differentiableAt.continuousAt)
@@ -573,7 +599,7 @@ theorem IsKKTPoint.exists_forall_eventually_sqpSubproblem (hKKT : IsKKTPoint E f
     continuousAt_fst.tendsto
   filter_upwards [hmap.eventually (h V hV), hfst.eventually hfg.eventually_nhds, hfst.eventually hf,
     hfst.eventually (eventually_all.2 fun i ↦ (hcg i).eventually_nhds),
-    hfst.eventually (eventually_all.2 hc')] with z ⟨p, l, hpU, hplV, hN, huniq⟩ h1 h2 h3 h4
+    hfst.eventually (eventually_all.2 hc')] with z hz h1 h2 h3 h4
   have s1 : ∀ v w, ⟪Hf z.1 v, w⟫_ℝ = ⟪v, Hf z.1 w⟫_ℝ := isSymmetric_of_hasFDerivAt_gradient h1 h2
   have s2 : ∀ i v w, ⟪Hc i z.1 v, w⟫_ℝ = ⟪v, Hc i z.1 w⟫_ℝ := fun i ↦
     isSymmetric_of_hasFDerivAt_gradient (h3 i) (h4 i)
@@ -582,9 +608,7 @@ theorem IsKKTPoint.exists_forall_eventually_sqpSubproblem (hKKT : IsKKTPoint E f
     simp only [ContinuousLinearMap.coe_coe, sub_apply, sum_apply, smul_apply, inner_sub_left,
       inner_sub_right, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
       RCLike.conj_to_real, s1, s2]
-  refine ⟨p, l, hpU, hplV, hN, hN.eventually_lt hsym, huniq, fun q hq hqF hqm ↦ ?_⟩
-  obtain ⟨m, hm⟩ := exists_isSQPStep_of_isLocalMinOn hsym hqF hqm
-  exact (huniq q hq m hm).1
+  exact hz hsym
 
 end Robinson
 
@@ -602,66 +626,39 @@ private theorem continuousAt_of_isBigO_sub {F : Type*} [NormedAddCommGroup F] {G
     (hG : (fun y ↦ G y - G xs) =O[𝓝 xs] fun y ↦ y - xs) : ContinuousAt G xs :=
   tendsto_sub_nhds_zero_iff.1 (hG.trans_tendsto (tendsto_sub_nhds_zero_iff.2 tendsto_id))
 
-/-- **Taylor's formula with the derivative at the moving point**: if `φ` has the derivatives `Φ y`
-near `x⋆` and `Φ y - Φ x⋆ = O(‖y - x⋆‖)`, then
-`φ y - φ x⋆ - Φ y (y - x⋆) = O(‖y - x⋆‖²)` as `y → x⋆`. -/
-theorem isBigO_sub_sub_apply_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : H → F}
-    {Φ : H → H →L[ℝ] F} (hφ : ∀ᶠ y in 𝓝 xs, HasFDerivAt φ (Φ y) y)
-    (hΦ : (fun y ↦ Φ y - Φ xs) =O[𝓝 xs] fun y ↦ y - xs) :
-    (fun y ↦ φ y - φ xs - Φ y (y - xs)) =O[𝓝 xs] fun y ↦ ‖y - xs‖ ^ 2 := by
-  obtain ⟨C, hC⟩ := hΦ.bound
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff_ball.1 (hφ.and hC)
-  refine IsBigO.of_bound (2 * |C|) ?_
-  filter_upwards [ball_mem_nhds xs hδ] with y hy
-  have hb : ∀ z ∈ closedBall xs ‖y - xs‖, ‖Φ z - Φ xs‖ ≤ |C| * ‖y - xs‖ := fun z hz ↦ by
-    have h1 : z ∈ ball xs δ := by
-      rw [mem_ball, dist_eq_norm] at hy
-      exact mem_ball.2 ((mem_closedBall.1 hz).trans_lt hy)
-    exact ((h z h1).2.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _))).trans
-      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hz) (abs_nonneg C))
-  have hs : ∀ z ∈ closedBall xs ‖y - xs‖, HasFDerivWithinAt φ (Φ z) (closedBall xs ‖y - xs‖) z :=
-    fun z hz ↦ by
-      rw [mem_ball, dist_eq_norm] at hy
-      exact (h z (mem_ball.2 ((mem_closedBall.1 hz).trans_lt hy))).1.hasFDerivWithinAt
-  have hyc : y ∈ closedBall xs ‖y - xs‖ := mem_closedBall_iff_norm.2 le_rfl
-  have h1 := (convex_closedBall xs ‖y - xs‖).norm_image_sub_le_of_norm_hasFDerivWithin_le' hs hb
-    (mem_closedBall_self (norm_nonneg _)) hyc
-  have h2 : ‖(Φ y - Φ xs) (y - xs)‖ ≤ |C| * ‖y - xs‖ * ‖y - xs‖ :=
-    ((Φ y - Φ xs).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hb y hyc) (norm_nonneg _))
-  calc ‖φ y - φ xs - Φ y (y - xs)‖
-      = ‖(φ y - φ xs - Φ xs (y - xs)) - (Φ y - Φ xs) (y - xs)‖ := by
-        rw [sub_apply]; congr 1; abel
-    _ ≤ |C| * ‖y - xs‖ * ‖y - xs‖ + |C| * ‖y - xs‖ * ‖y - xs‖ :=
-        (norm_sub_le _ _).trans (add_le_add h1 h2)
-    _ = 2 * |C| * ‖‖y - xs‖ ^ 2‖ := by rw [norm_pow, norm_norm]; ring
-
 /-- **One step of the SQP method is quadratic**: let `(x⋆, λ⋆)` satisfy `f' x⋆ = ∑ i, λ⋆ i c' i x⋆`,
 `c i x⋆ = 0` for `i ∈ A` and `λ⋆ i = 0` for `i ∉ A`, with an invertible KKT matrix of the
 constraints in `A`. If the Hessians satisfy `Hf y - Hf x⋆ = O(‖y - x⋆‖)` and likewise `Hc i`, there
 is `C` with `‖(x + p, l) - (x⋆, λ⋆)‖ ≤ C ‖(x, λ) - (x⋆, λ⋆)‖²` for all `(x, λ)` near `(x⋆, λ⋆)` and
 all nondegenerate steps `(p, l)` of the subproblem at `(x, λ)` with active set `A`. The multipliers
-`λ i`, `i ∉ A`, need not vanish. -/
+`λ i`, `i ∉ A`, need not vanish; of the constraints `i ∉ A` only the continuity of `Hc i` at `x⋆` is
+used. -/
 theorem exists_eventually_norm_sqpStep_sub_le [CompleteSpace H] [Fintype A]
     (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i ∈ A, c i xs = 0)
     (hlams : ∀ i ∉ A, lams i = 0)
     (hK : (kktMatrix (Hf xs - ∑ i, lams i • Hc i xs) fun i : A ↦ c' i xs).IsInvertible)
     (hf : ∀ᶠ y in 𝓝 xs, HasFDerivAt f' (Hf y) y)
     (hLf : (fun y ↦ Hf y - Hf xs) =O[𝓝 xs] fun y ↦ y - xs)
-    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
-    (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
-    (hLc : ∀ i, (fun y ↦ Hc i y - Hc i xs) =O[𝓝 xs] fun y ↦ y - xs) :
+    (hcg : ∀ i ∈ A, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i ∈ A, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
+    (hLc : ∀ i ∈ A, (fun y ↦ Hc i y - Hc i xs) =O[𝓝 xs] fun y ↦ y - xs)
+    (hHc : ∀ i ∉ A, ContinuousAt (Hc i) xs) :
     ∃ C, ∀ᶠ z : H × (ι → ℝ) in 𝓝 (xs, lams), ∀ p l,
       IsNondegenerateSQPStep E (f' z.1) (Hf z.1 - ∑ i, z.2 i • Hc i z.1) (fun i ↦ c i z.1)
         (fun i ↦ c' i z.1) A p l →
       ‖(z.1 + p, l) - (xs, lams)‖ ≤ C * ‖z - (xs, lams)‖ ^ 2 := by
+  have hHc' : ∀ i, ContinuousAt (Hc i) xs := fun i ↦ by
+    by_cases hi : i ∈ A
+    · exact continuousAt_of_isBigO_sub (hLc i hi)
+    · exact hHc i hi
   have hfst : Tendsto (fun z : H × (ι → ℝ) ↦ z.1) (𝓝 (xs, lams)) (𝓝 xs) :=
     continuousAt_fst.tendsto
   have hB : ContinuousAt (fun z : H × (ι → ℝ) ↦ Hf z.1 - ∑ i, z.2 i • Hc i z.1) (xs, lams) :=
     (continuousAt_of_isBigO_sub hLf).fst'.sub (tendsto_finsetSum Finset.univ fun i _ ↦
       (((continuous_apply i).comp continuous_snd).continuousAt (x := (xs, lams))).smul
-        (continuousAt_of_isBigO_sub (hLc i)).fst')
+        (hHc' i).fst')
   obtain ⟨C, hC⟩ := exists_eventually_norm_le_of_tendsto hK
-    (tendsto_kktMatrix hB.tendsto fun i : A ↦ (hc' i).self_of_nhds.continuousAt.fst'.tendsto)
+    (tendsto_kktMatrix hB.tendsto fun i : A ↦ (hc' i i.2).self_of_nhds.continuousAt.fst'.tendsto)
   -- the orders of the terms of the residual
   have he : (fun z : H × (ι → ℝ) ↦ z.1 - xs) =O[𝓝 (xs, lams)] fun z ↦ z - (xs, lams) :=
     IsBigO.of_bound 1 (.of_forall fun z ↦ by
@@ -669,20 +666,21 @@ theorem exists_eventually_norm_sqpStep_sub_le [CompleteSpace H] [Fintype A]
   have he2 : (fun z : H × (ι → ℝ) ↦ ‖z.1 - xs‖ ^ 2) =O[𝓝 (xs, lams)]
       fun z ↦ ‖z - (xs, lams)‖ ^ 2 := he.norm_norm.pow 2
   have o1 := ((isBigO_sub_sub_apply_sub hf hLf).comp_tendsto hfst).trans he2
-  have o2 : ∀ i, (fun z : H × (ι → ℝ) ↦ c' i z.1 - c' i xs - Hc i z.1 (z.1 - xs))
-      =O[𝓝 (xs, lams)] fun z ↦ ‖z - (xs, lams)‖ ^ 2 := fun i ↦
-    ((isBigO_sub_sub_apply_sub (hc' i) (hLc i)).comp_tendsto hfst).trans he2
-  have o3 : ∀ i, (fun z : H × (ι → ℝ) ↦ c i z.1 - c i xs - ⟪c' i z.1, z.1 - xs⟫_ℝ)
+  have o2 : ∀ i, (fun z : H × (ι → ℝ) ↦
+      lams i • (c' i z.1 - c' i xs - Hc i z.1 (z.1 - xs)))
       =O[𝓝 (xs, lams)] fun z ↦ ‖z - (xs, lams)‖ ^ 2 := fun i ↦ by
+    by_cases hi : i ∈ A
+    · exact (((isBigO_sub_sub_apply_sub (hc' i hi) (hLc i hi)).comp_tendsto hfst).trans
+        he2).const_smul_left (lams i)
+    · simpa only [hlams i hi, zero_smul] using isBigO_zero _ _
+  have o3 : ∀ i ∈ A, (fun z : H × (ι → ℝ) ↦ c i z.1 - c i xs - ⟪c' i z.1, z.1 - xs⟫_ℝ)
+      =O[𝓝 (xs, lams)] fun z ↦ ‖z - (xs, lams)‖ ^ 2 := fun i hi ↦ by
     have h1 : (fun y ↦ innerSL ℝ (c' i y) - innerSL ℝ (c' i xs)) =O[𝓝 xs] fun y ↦ y - xs := by
       refine IsBigO.trans (IsBigO.of_bound 1 (.of_forall fun y ↦ ?_))
-        (hc' i).self_of_nhds.isBigO_sub
+        (hc' i hi).self_of_nhds.isBigO_sub
       rw [← map_sub, innerSL_apply_norm, one_mul]
     have h2 : ∀ᶠ y in 𝓝 xs, HasFDerivAt (c i) (innerSL ℝ (c' i y)) y :=
-      (hcg i).mono fun y hy ↦ by
-        convert hasGradientAt_iff_hasFDerivAt.1 hy using 1
-        ext v
-        simp [InnerProductSpace.toDual_apply_apply]
+      (hcg i hi).mono fun y hy ↦ hasGradientAt_iff_hasFDerivAt_innerSL.1 hy
     exact ((isBigO_sub_sub_apply_sub h2 h1).comp_tendsto hfst).trans he2
   have o4 : ∀ i, (fun z : H × (ι → ℝ) ↦ (z.2 i - lams i) • Hc i z.1 (z.1 - xs))
       =O[𝓝 (xs, lams)] fun z ↦ ‖z - (xs, lams)‖ ^ 2 := fun i ↦ by
@@ -691,7 +689,7 @@ theorem exists_eventually_norm_sqpStep_sub_le [CompleteSpace H] [Fintype A]
       rw [one_mul, norm_norm]
       exact (norm_le_pi_norm (z.2 - lams) i).trans (norm_snd_le (z - (xs, lams))))
     have h2 : (fun z : H × (ι → ℝ) ↦ Hc i z.1) =O[𝓝 (xs, lams)] fun _ ↦ (1 : ℝ) :=
-      ((continuousAt_of_isBigO_sub (hLc i)).fst' (y := lams)).tendsto.isBigO_one ℝ
+      ((hHc' i).fst' (y := lams)).tendsto.isBigO_one ℝ
     have h3 : (fun z : H × (ι → ℝ) ↦ Hc i z.1 (z.1 - xs)) =O[𝓝 (xs, lams)]
         fun z ↦ ‖z - (xs, lams)‖ := by
       refine IsBigO.trans (IsBigO.of_bound 1 (.of_forall fun z ↦ ?_))
@@ -705,8 +703,8 @@ theorem exists_eventually_norm_sqpStep_sub_le [CompleteSpace H] [Fintype A]
           ∑ i, (z.2 i - lams i) • Hc i z.1 (z.1 - xs),
         fun i : A ↦ -(c i z.1 - c i xs - ⟪c' i z.1, z.1 - xs⟫_ℝ))) =O[𝓝 (xs, lams)]
       fun z ↦ ‖z - (xs, lams)‖ ^ 2 :=
-    ((o1.neg_left.add (IsBigO.fun_sum fun i _ ↦ (o2 i).const_smul_left (lams i))).sub
-      (IsBigO.fun_sum fun i _ ↦ o4 i)).prod_left (isBigO_pi.2 fun i ↦ (o3 i).neg_left)
+    ((o1.neg_left.add (IsBigO.fun_sum fun i _ ↦ o2 i)).sub
+      (IsBigO.fun_sum fun i _ ↦ o4 i)).prod_left (isBigO_pi.2 fun i ↦ (o3 i i.2).neg_left)
   obtain ⟨D, hD⟩ := o5.bound
   refine ⟨|C| * D, ?_⟩
   filter_upwards [hC, hD] with z hCz hDz p l hpl
@@ -770,7 +768,10 @@ whose steps and multipliers are KKT points of (18.11) with the exact Hessian and
 * takes strict local solutions of the subproblems, the only KKT points within `δ` of `0`.
 
 The bound `δ` on the steps selects the solution of (18.11) near `0`; it cannot be dropped, since
-(18.11) may have other solutions (`ConvexAnalysis.exists_isMinOn_activeSet_ne`). -/
+(18.11) may have other solutions, from which a run need not return
+(`ConvexAnalysis.exists_isMinOn_activeSet_ne`). It comes from an existence proof;
+`ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_forall_norm_le` replaces it by the rule to take the KKT
+point of (18.11) nearest to `0`. -/
 theorem IsKKTPoint.sqp_quadratic_of_strictComplementarity (hKKT : IsKKTPoint E f c xs lams)
     (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
     (hsosc : ∀ w ∈ criticalCone E c xs lams, w ≠ 0 →
@@ -814,7 +815,8 @@ theorem IsKKTPoint.sqp_quadratic_of_strictComplementarity (hKKT : IsKKTPoint E f
     (by simpa using hN.stationary) (fun i hi ↦ by simpa using hN.eq_zero_of_mem hi)
     (fun i hi ↦ hN.multiplier_eq_zero hi)
     (isInvertible_kktMatrix hN.linearIndependent
-      fun w hw ↦ hpos w fun i hi ↦ hw ⟨i, hi⟩) hf hLf hcg hc' hLc
+      fun w hw ↦ hpos w fun i hi ↦ hw ⟨i, hi⟩) hf hLf (fun i _ ↦ hcg i)
+    (fun i _ ↦ hc' i) (fun i _ ↦ hLc i) fun i _ ↦ continuousAt_of_isBigO_sub (hLc i)
   obtain ⟨δ, hδ, hδU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hU
   have hV : closedBall (0 : H) δ ×ˢ (univ : Set (ι → ℝ)) ∈ 𝓝 ((0 : H), lams) :=
     prod_mem_nhds (closedBall_mem_nhds 0 hδ) univ_mem
@@ -897,6 +899,85 @@ theorem IsKKTPoint.sqp_quadratic_of_strictComplementarity (hKKT : IsKKTPoint E f
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num)).mul_const ‖(x 0, lam 0) - (xs, lams)‖
 
+/-- **Local quadratic convergence for the steps nearest to `0`**: under the hypotheses of
+`ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`, if each step
+`x (k + 1) - x k` is a KKT point of the subproblem (18.11) of smallest norm, the bound on the steps
+holds automatically near `(x⋆, λ⋆)`: such runs exist from every `(x₀, λ₀)` near `(x⋆, λ⋆)`, and each
+of them converges quadratically and has the active set `A(x⋆)` in every step. This rule needs no
+unknown constant. -/
+theorem IsKKTPoint.sqp_quadratic_of_forall_norm_le (hKKT : IsKKTPoint E f c xs lams)
+    (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
+    (hsosc : ∀ w ∈ criticalCone E c xs lams, w ≠ 0 →
+      0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
+    (hf : ∀ᶠ y in 𝓝 xs, HasFDerivAt f' (Hf y) y)
+    (hLf : (fun y ↦ Hf y - Hf xs) =O[𝓝 xs] fun y ↦ y - xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
+    (hLc : ∀ i, (fun y ↦ Hc i y - Hc i xs) =O[𝓝 xs] fun y ↦ y - xs) :
+    ∃ ρ > 0, ∃ C,
+      (∀ z₀ ∈ closedBall (xs, lams) ρ, ∃ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) = z₀ ∧
+        ∀ k, IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1)) ∧
+          ∀ q m, IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) q m → ‖x (k + 1) - x k‖ ≤ ‖q‖) ∧
+      ∀ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) ∈ closedBall (xs, lams) ρ →
+        (∀ k, IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1)) ∧
+          ∀ q m, IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) q m → ‖x (k + 1) - x k‖ ≤ ‖q‖) →
+        Tendsto (fun k ↦ (x k, lam k)) atTop (𝓝 (xs, lams)) ∧
+          ∀ k, ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 ∧
+            IsNondegenerateSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k))
+              (fun i ↦ c i (x k)) (fun i ↦ c' i (x k)) (activeSet E c xs) (x (k + 1) - x k)
+              (lam (k + 1)) := by
+  obtain ⟨ρ, hρ, δ, -, C, hex, h⟩ := hKKT.sqp_quadratic_of_strictComplementarity hLICQ hsc hsosc hfg
+    hf hLf hcg hc' hLc
+  set ρ' := min ρ (1 / (|C| + 1))
+  have hρ' : 0 < ρ' := lt_min hρ (by positivity)
+  have hsub : closedBall (xs, lams) ρ' ⊆ closedBall (xs, lams) ρ :=
+    closedBall_subset_closedBall (min_le_left _ _)
+  have hCρ : |C| * ρ' ≤ 1 := by
+    have h1 := min_le_right ρ (1 / (|C| + 1))
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  refine ⟨ρ', hρ', C, fun z₀ hz₀ ↦ ?_, fun x lam h0 hrun ↦ ?_⟩
+  · obtain ⟨x, lam, h0, hstep⟩ := hex z₀ (hsub hz₀)
+    obtain ⟨-, h1⟩ := h x lam (h0 ▸ hsub hz₀) hstep
+    refine ⟨x, lam, h0, fun k ↦ ⟨(hstep k).2, fun q m hq ↦ ?_⟩⟩
+    rcases le_or_gt ‖q‖ δ with hqδ | hqδ
+    · rw [((h1 k).2.2.2 q hqδ m hq).1]
+    · exact (hstep k).1.trans hqδ.le
+  · -- by comparison with the run from `(x k, λ k)` with steps at most `δ`
+    have key : ∀ k, (x k, lam k) ∈ closedBall (xs, lams) ρ' → ‖x (k + 1) - x k‖ ≤ δ ∧
+        (x (k + 1), lam (k + 1)) ∈ closedBall (xs, lams) ρ' := fun k hk ↦ by
+      obtain ⟨y, ν, hy0, hy⟩ := hex _ (hsub hk)
+      obtain ⟨-, h1⟩ := h y ν (hy0 ▸ hsub hk) hy
+      obtain ⟨h2, h3⟩ := Prod.mk.inj hy0
+      have hy1 := (hy 0).2
+      have hle := (hrun k).2 (y 1 - y 0) (ν 1) (by rw [← h2, ← h3]; exact hy1)
+      have hδ := hle.trans (hy 0).1
+      obtain ⟨h4, h5⟩ := (h1 0).2.2.2 (x (k + 1) - x k) hδ (lam (k + 1))
+        (by rw [h2, h3]; exact (hrun k).1)
+      have h6 : x (k + 1) = y (0 + 1) := by rwa [h2, sub_left_inj] at h4
+      refine ⟨hδ, ?_⟩
+      have h7 := (h1 0).1
+      rw [← h6, ← h5, h2, h3] at h7
+      rw [mem_closedBall_iff_norm] at hk ⊢
+      calc _ ≤ _ := h7
+        _ ≤ |C| * ρ' * ρ' := by
+            rw [mul_assoc, ← sq]
+            exact mul_le_mul (le_abs_self C) (pow_le_pow_left₀ (norm_nonneg _) hk 2)
+              (by positivity) (abs_nonneg C)
+        _ ≤ 1 * ρ' := mul_le_mul_of_nonneg_right hCρ hρ'.le
+        _ = ρ' := one_mul _
+    have hmem : ∀ k, (x k, lam k) ∈ closedBall (xs, lams) ρ' := fun k ↦ by
+      induction k with
+      | zero => exact h0
+      | succ k ih => exact (key k ih).2
+    obtain ⟨h1, h2⟩ := h x lam (hsub h0) fun k ↦ ⟨(key k (hmem k)).1, (hrun k).1⟩
+    exact ⟨h1, fun k ↦ ⟨(h2 k).1, (h2 k).2.1⟩⟩
+
 end Quadratic
 
 /-! ### Identification along convergent sequences -/
@@ -973,8 +1054,9 @@ theorem eventually_activeSet_linearized_eq (hx : Tendsto x l (𝓝 xs)) (hp : Te
 
 /-- **Under LICQ the multipliers of the subproblems converge**: let `(x⋆, λ⋆)` be a KKT point with
 LICQ, let `x k → x⋆`, and let `(p k, λ k)` be KKT points of the subproblems (18.11) with `p k → 0`
-and `B k (p k) → 0` (for example bounded `B k`). Then `λ k → λ⋆`. -/
-theorem IsKKTPoint.tendsto_multiplier_of_isSQPStep [CompleteSpace H] [l.NeBot]
+and `B k (p k) → 0` (for example bounded `B k`). Then `λ k → λ⋆`. The inactive constraints, `f'` and
+all `c' i` are assumed to be continuous at `x⋆`. -/
+theorem IsKKTPoint.tendsto_multiplier_of_isSQPStep [CompleteSpace H]
     (hKKT : IsKKTPoint E f c xs lams) (hLICQ : LICQAt E c xs) (hfg : HasGradientAt f (f' xs) xs)
     (hcg : ∀ i ∈ activeSet E c xs, HasGradientAt (c i) (c' i xs) xs)
     (hf' : ContinuousAt f' xs) (hc : ∀ i ∉ activeSet E c xs, ContinuousAt (c i) xs)
@@ -982,6 +1064,8 @@ theorem IsKKTPoint.tendsto_multiplier_of_isSQPStep [CompleteSpace H] [l.NeBot]
     (hB : Tendsto (fun k ↦ B k (p k)) l (𝓝 0))
     (hstep : ∀ᶠ k in l, IsSQPStep E (f' (x k)) (B k) (fun i ↦ c i (x k)) (fun i ↦ c' i (x k))
       (p k) (lam k)) : Tendsto lam l (𝓝 lams) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
   have hLI : LinearIndependent ℝ fun i : activeSet E c xs ↦ c' i xs := by
     have : (fun i : activeSet E c xs ↦ c' i xs) = fun i : activeSet E c xs ↦ gradient (c i) xs :=
       funext fun i ↦ (hcg i i.2).gradient.symm
@@ -1015,35 +1099,37 @@ theorem IsKKTPoint.tendsto_multiplier_of_isSQPStep [CompleteSpace H] [l.NeBot]
       · rw [hm0 i hi, zero_mul]
   rwa [hLICQ.eq_of_isKKTPoint hKm hKKT] at hm
 
-/-- **Superlinear convergence of quasi-Newton SQP methods with inequality constraints**: let
-`(x⋆, λ⋆)` be a KKT point in finite dimension with LICQ and strict complementarity, at which
-`∇ₓL(·, λ⋆)` has the derivative `HL`, positive definite on the null space of the active gradients.
-If a sequence `x k → x⋆` has KKT points `(x (k + 1) - x k, λ (k + 1))` of the subproblems (18.11)
-with Hessians `B k` as steps and multipliers, and `B k (x (k + 1) - x k) → 0` (for example bounded
-`B k`), then it converges superlinearly iff the projected Dennis–Moré condition
-[NW, (18.63)][NW] holds for the constraints in `A(x⋆)`. This is [NW, Theorem 18.5][NW] after the
-active set has settled. -/
-theorem IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet [ProperSpace H]
-    [Fintype (activeSet E c xs)] {HL : H →L[ℝ] H} {x : ℕ → H} {lam : ℕ → ι → ℝ}
+/-- **Superlinear convergence of quasi-Newton SQP methods with inequality constraints**, for
+convergent multipliers: let `(x⋆, λ⋆)` be a KKT point in finite dimension with LICQ and strict
+complementarity, at which `∇ₓL(·, λ⋆)` has the derivative `HL`, positive definite on the null space
+of the active gradients. If a sequence `(x k, λ k) → (x⋆, λ⋆)` has KKT points
+`(x (k + 1) - x k, λ (k + 1))` of the subproblems (18.11) with Hessians `B k` as steps and
+multipliers, then `x k` converges superlinearly iff the projected Dennis–Moré condition
+[NW, (18.63)][NW] holds for the constraints in `A(x⋆)`. The inactive constraints and all constraint
+gradients are assumed to be continuous at `x⋆`; nothing else is assumed on the `B k`. This is
+[NW, Theorem 18.5][NW] after the active set has settled. -/
+theorem IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet_of_tendsto [ProperSpace H]
+    {HL : H →L[ℝ] H} {x : ℕ → H} {lam : ℕ → ι → ℝ}
     {B : ℕ → H →L[ℝ] H} (hKKT : IsKKTPoint E f c xs lams)
     (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
     (hpos : ∀ w, (∀ i ∈ activeSet E c xs, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪HL w, w⟫_ℝ)
     (hfg : HasGradientAt f (f' xs) xs)
     (hcg : ∀ i ∈ activeSet E c xs, HasGradientAt (c i) (c' i xs) xs)
     (hL : HasFDerivAt (fun y ↦ f' y - ∑ i, lams i • c' i y) HL xs)
-    (hf' : ContinuousAt f' xs) (hc : ∀ i ∉ activeSet E c xs, ContinuousAt (c i) xs)
+    (hc : ∀ i ∉ activeSet E c xs, ContinuousAt (c i) xs)
     (hc' : ∀ i, ContinuousAt (c' i) xs) (hx : Tendsto x atTop (𝓝 xs))
-    (hB : Tendsto (fun k ↦ B k (x (k + 1) - x k)) atTop (𝓝 0))
+    (hlams : Tendsto lam atTop (𝓝 lams))
     (hstep : ∀ᶠ k in atTop, IsSQPStep E (f' (x k)) (B k) (fun i ↦ c i (x k))
       (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1))) :
     ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔
       (fun k ↦ nullSpaceProj (fun i : activeSet E c xs ↦ c' i (x k))
         ((B k - HL) (x (k + 1) - x k))) =o[atTop] fun k ↦ x (k + 1) - x k := by
+  have := Fintype.ofFinite (activeSet E c xs)
   have hN := hKKT.isNondegenerateSQPStep hLICQ hsc hpos hfg hcg
   have hp : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) := by
     have h1 := (hx.comp (tendsto_add_atTop_nat 1)).sub hx
     rwa [sub_self] at h1
-  have hlam := hKKT.tendsto_multiplier_of_isSQPStep hLICQ hfg hcg hf' hc hc' hx hp hB hstep
+  have hlam := hlams.comp (tendsto_add_atTop_nat 1)
   obtain ⟨N, hN'⟩ := eventually_atTop.1 (hstep.and (eventually_activeSet_linearized_eq hx hp hlam
     hKKT.mem_feasibleSet hsc hc (fun i _ ↦ hc' i) hstep))
   have hact : ∀ k, N ≤ k → kktMatrix (B k) (fun i : activeSet E c xs ↦ c' i (x k))
@@ -1062,10 +1148,7 @@ theorem IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet [ProperSpace H]
     (c := fun i ↦ c i) (c' := fun i ↦ c' i) (HL := HL) (xs := xs) (lams := fun i ↦ lams i)
     (x := fun k ↦ x (k + N)) (lam := fun k i ↦ lam (k + N) i) (B := fun k ↦ B (k + N))
     (by simpa only [hsumA] using hL)
-    (fun i ↦ by
-      convert hasGradientAt_iff_hasFDerivAt.1 (hcg i i.2) using 1
-      ext v
-      simp [InnerProductSpace.toDual_apply_apply])
+    (fun i ↦ hasGradientAt_iff_hasFDerivAt_innerSL.1 (hcg i i.2))
     (fun i ↦ hc' i) (by rw [hsumA]; simpa using hN.stationary)
     (fun i ↦ (mem_activeSet_iff_of_mem_feasibleSet hKKT.mem_feasibleSet).1 i.2)
     (hx.comp (tendsto_add_atTop_nat N))
@@ -1080,6 +1163,39 @@ theorem IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet [ProperSpace H]
   rw [hshift, hshift (u := fun k ↦ nullSpaceProj _ _)]
   simp only [show ∀ k, k + N + 1 = k + 1 + N from fun k ↦ by ring]
   exact key
+
+/-- **Superlinear convergence of quasi-Newton SQP methods with inequality constraints**, without
+an assumption on the multipliers: as
+`ConvexAnalysis.IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet_of_tendsto`, for iterates
+`x k → x⋆` with `B k (x (k + 1) - x k) → 0`, for example bounded `B k`. This hypothesis is an
+addition to those of [NW, Theorem 18.5][NW], where the constraints are equations; it serves to
+obtain `λ k → λ⋆` (`ConvexAnalysis.IsKKTPoint.tendsto_multiplier_of_isSQPStep`), on which the
+identification of the active set rests. -/
+theorem IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet [ProperSpace H]
+    {HL : H →L[ℝ] H} {x : ℕ → H} {lam : ℕ → ι → ℝ}
+    {B : ℕ → H →L[ℝ] H} (hKKT : IsKKTPoint E f c xs lams)
+    (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
+    (hpos : ∀ w, (∀ i ∈ activeSet E c xs, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪HL w, w⟫_ℝ)
+    (hfg : HasGradientAt f (f' xs) xs)
+    (hcg : ∀ i ∈ activeSet E c xs, HasGradientAt (c i) (c' i xs) xs)
+    (hL : HasFDerivAt (fun y ↦ f' y - ∑ i, lams i • c' i y) HL xs)
+    (hc : ∀ i ∉ activeSet E c xs, ContinuousAt (c i) xs)
+    (hc' : ∀ i, ContinuousAt (c' i) xs) (hx : Tendsto x atTop (𝓝 xs))
+    (hB : Tendsto (fun k ↦ B k (x (k + 1) - x k)) atTop (𝓝 0))
+    (hstep : ∀ᶠ k in atTop, IsSQPStep E (f' (x k)) (B k) (fun i ↦ c i (x k))
+      (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1))) :
+    ((fun k ↦ x (k + 1) - xs) =o[atTop] fun k ↦ x k - xs) ↔
+      (fun k ↦ nullSpaceProj (fun i : activeSet E c xs ↦ c' i (x k))
+        ((B k - HL) (x (k + 1) - x k))) =o[atTop] fun k ↦ x (k + 1) - x k := by
+  have hp : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) := by
+    have h1 := (hx.comp (tendsto_add_atTop_nat 1)).sub hx
+    rwa [sub_self] at h1
+  have hf' : ContinuousAt f' xs := by
+    simpa only [sub_add_cancel] using hL.continuousAt.fun_add
+      (tendsto_finsetSum Finset.univ fun i _ ↦ (hc' i).tendsto.const_smul (lams i))
+  exact hKKT.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet_of_tendsto hLICQ hsc hpos hfg hcg hL hc
+    hc' hx ((tendsto_add_atTop_iff_nat 1).1
+      (hKKT.tendsto_multiplier_of_isSQPStep hLICQ hfg hcg hf' hc hc' hx hp hB hstep)) hstep
 
 end Identification
 
@@ -1099,7 +1215,7 @@ theorem exists_sqpRun_activeSet_eq_empty :
       IsKKTPoint ∅ f (fun (_ : Unit) y ↦ y) 0 0 ∧ LICQAt ∅ (fun (_ : Unit) (y : ℝ) ↦ y) 0 ∧
       (∀ w ≠ 0, 0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f (fun (_ : Unit) y ↦ y) 0)) 0 w w) ∧
       activeSet ∅ (fun (_ : Unit) (y : ℝ) ↦ y) 0 = univ ∧
-      Tendsto x atTop (𝓝 0) ∧ Tendsto lam atTop (𝓝 0) ∧
+      x 0 = 1 ∧ Tendsto x atTop (𝓝 0) ∧ Tendsto lam atTop (𝓝 0) ∧
       ∀ k, IsSQPStep ∅ (f' (x k)) (Hf (x k)) (fun _ ↦ x k) (fun _ ↦ 1) (x (k + 1) - x k)
           (lam (k + 1)) ∧
         (∀ q m, IsSQPStep ∅ (f' (x k)) (Hf (x k)) (fun _ ↦ x k) (fun _ ↦ 1) q m →
@@ -1153,7 +1269,8 @@ theorem exists_sqpRun_activeSet_eq_empty :
           zero_mul, Finset.sum_const_zero]
         field_simp
         ring
-  refine ⟨f, f', Hf, x, fun _ ↦ 0, hfg, hf', ?_, ?_, ?_, fun w hw ↦ ?_, ?_, ?_, tendsto_const_nhds,
+  refine ⟨f, f', Hf, x, fun _ ↦ 0, hfg, hf', ?_, ?_, ?_, fun w hw ↦ ?_, ?_, rfl, ?_,
+    tendsto_const_nhds,
     fun k ↦ ⟨(hsolve _ (hx0 k) _ _).2 ⟨by rw [hxs], rfl⟩, fun q m h ↦ ?_, ?_⟩⟩
   · exact (continuous_const.add (continuous_const.mul continuous_id)).smul continuous_const
   · refine ⟨⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ ↦ le_rfl⟩, ?_, fun _ _ ↦ le_rfl,
@@ -1197,7 +1314,9 @@ KKT point with LICQ and strict complementarity, and the second-order sufficient 
 critical cone is `{0}`). At `(x⋆, λ⋆)` itself the subproblem (18.11) with the exact Hessian `-4` has
 the nondegenerate KKT point `p = 0` with active set `A(x⋆) = {0}`, but its global minimizer is
 `p = 1`, a KKT point with active set `{1}` and a smaller value. So [NW, Theorem 18.1][NW] is about
-the local solution near `0`, and the bound on the steps in
+the local solution near `0`. The step `p = 1` leads from `(x⋆, λ⋆)` to `(1, (0, 3))`, where `p = 0`
+with the multipliers `(0, 3)` is a KKT point of the subproblem; so the run that takes these steps
+stays at `1`, and the bound on the steps in
 `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity` cannot be dropped. -/
 theorem exists_isMinOn_activeSet_ne :
     ∃ (f : ℝ → ℝ) (g : ℝ) (B : ℝ →L[ℝ] ℝ) (c : Fin 2 → ℝ → ℝ) (a : Fin 2 → ℝ) (lams m : Fin 2 → ℝ),
@@ -1205,7 +1324,7 @@ theorem exists_isMinOn_activeSet_ne :
       IsKKTPoint ∅ f c 0 lams ∧ LICQAt ∅ c 0 ∧ (∀ i, c i 0 = 0 → 0 < lams i) ∧
       criticalCone ∅ c 0 lams = {0} ∧ activeSet ∅ c 0 = {0} ∧
       IsNondegenerateSQPStep ∅ g B (fun i ↦ c i 0) a {0} 0 lams ∧
-      IsSQPStep ∅ g B (fun i ↦ c i 0) a 1 m ∧
+      IsSQPStep ∅ g B (fun i ↦ c i 0) a 1 m ∧ IsSQPStep ∅ (g + B 1) B (fun i ↦ c i 1) a 0 m ∧
       IsMinOn (quadraticModel (f 0) g B) (feasibleSet ∅ fun i q ↦ c i 0 + ⟪a i, q⟫_ℝ) 1 ∧
       quadraticModel (f 0) g B 1 < quadraticModel (f 0) g B 0 ∧
       activeSet ∅ (fun i q ↦ c i 0 + ⟪a i, q⟫_ℝ) 1 = {1} := by
@@ -1251,12 +1370,17 @@ theorem exists_isMinOn_activeSet_ne :
     hLICQ (fun i _ ↦ hsc i) (fun w hw hw0 ↦ absurd (hnull w hw) hw0) (hfg 0) fun i _ ↦ hcg i 0
   rw [hact] at hN
   refine ⟨f, 1, B, c, a, ![1, 0], ![0, 3], hfg, hcg, hKKT, hLICQ, hsc, ?_, hact, by simpa using hN,
-    ?_, isMinOn_iff.2 fun q hq ↦ ?_, ?_, ?_⟩
+    ?_, ?_, isMinOn_iff.2 fun q hq ↦ ?_, ?_, ?_⟩
   · refine Subset.antisymm (fun w hw ↦ ?_) (singleton_subset_iff.2 ⟨⟨by simp, by simp⟩, by simp⟩)
     refine hnull w fun i hi ↦ ?_
     rw [← (hcg i 0).gradient]
     have h1 := hi.resolve_left (notMem_empty i)
     exact hw.2 i (notMem_empty i) h1 (hsc i h1)
+  · refine ⟨fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_, ?_, fun i _ ↦ ?_, fun i ↦ ?_⟩
+    · fin_cases i <;> simp [c, a]
+    · norm_num [B, a]
+    · fin_cases i <;> simp
+    · fin_cases i <;> simp [c, a]
   · refine ⟨fun i hi ↦ absurd hi (notMem_empty i), fun i _ ↦ ?_, ?_, fun i _ ↦ ?_, fun i ↦ ?_⟩
     · fin_cases i <;> simp [c, a]
     · norm_num [B, a]

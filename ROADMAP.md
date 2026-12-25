@@ -2452,26 +2452,25 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   sensitivity); `min x₁² - x₂²` s.t. `x₂² = 0` on `ℝ²` with `λ = -2` (Theorem 17.5 without LICQ); NW's Example 17.2,
   `min x` s.t. `x - 1 ≥ 0` (Theorem 17.4 for an inequality and for `h`, sensitivity with an active inequality,
   `p(u) = 1 + u`); `min x²` s.t. `x - 1 ≥ 0` with `λ = 2` (Theorems 12.12–12.14), and with the constraint stated
-  twice, LICQ failing and `λ̄ = (1, 1) ≠ λ̂ = (2, 0)` (Theorem 12.13 in all three forms, 12.14). Left out: Theorem
-  17.6 (local convergence of the method of multipliers with error bounds, which needs a quantitative implicit
-  function theorem for the perturbed KKT system; now in M19-C), the bound-constrained formulation and Algorithm 17.4 of Section
-  17.4 (no convergence theorem in NW), the ill-conditioning discussion (17.18)–(17.20), the practical `ℓ₁` penalty
-  method (Framework 17.2) and other exact penalties, and inequality constraints in the augmented Lagrangian (NW's
-  slacks (17.47) and bounds (17.48)). Mathlib has no penalty function, augmented Lagrangian, dual function or
-  sensitivity result (only equality-constrained Lagrange multipliers,
-  `IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`); no open PR (searched 2026-12-03 for penalty, augmented
-  Lagrangian, method of multipliers, exact penalty, sensitivity, Lagrangian duality, Wolfe dual, dual function,
-  KKT). optlib proves weak duality and that KKT multipliers solve the dual (`Optlib/Optimality/Weak_Duality.lean`)
-  and has no penalty or augmented Lagrangian method; nothing is adapted. Reviewed by Claude and by Gemini (Google):
-  no wrong Lean statement; the findings were recalibrated. Acted on: Theorem 17.1 moved to the gaps, with slack
-  `ε a → 0`; the counterexample to Theorem 17.3 strengthened to all `μ` (`x³ = 0`) with the reading caveat; the
-  Theorem 17.5 example with `λ < -1` and the negative case for `λ = 0`; the duality entries separated (KKT point vs.
-  convex Lagrangian, dual feasibility `λ i ≥ 0` only for `i ∉ E`); `σ` lifted out of `∀ μ`; unused continuity
-  hypotheses dropped; the uniqueness corollary of Theorem 12.13 and the Wolfe dual feasible set added; `localValue`
-  renamed `nlpLocalValue`; Mathlib's `HasLineDerivAt.tendsto_slope_zero_right` used; the documentation of the method
-  of multipliers corrected; new witnesses (Theorem 17.5 without LICQ, a genuine multiplier run, an active inequality
-  in the sensitivity theorem, Theorem 12.13 with distinct multipliers, Theorem 17.4 for an inequality and for `h`,
-  the strict form of Theorem 17.3).
+  twice, LICQ failing and `λ̄ = (1, 1) ≠ λ̂ = (2, 0)` (Theorem 12.13 in all three forms, 12.14). Theorem
+  17.6 (local convergence of the method of multipliers with error bounds) followed in M19-C. Left out: the
+  bound-constrained formulation and Algorithm 17.4 of Section 17.4 (no convergence theorem in NW), the
+  ill-conditioning discussion (17.18)–(17.20), the practical `ℓ₁` penalty method (Framework 17.2) and other exact
+  penalties, and inequality constraints in the augmented Lagrangian (NW's slacks (17.47) and bounds (17.48)). Mathlib
+  has no penalty function, augmented Lagrangian, dual function or sensitivity result (only equality-constrained
+  Lagrange multipliers, `IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`); no open PR (searched 2026-12-03 for
+  penalty, augmented Lagrangian, method of multipliers, exact penalty, sensitivity, Lagrangian duality, Wolfe dual,
+  dual function, KKT). optlib proves weak duality and that KKT multipliers solve the dual
+  (`Optlib/Optimality/Weak_Duality.lean`) and has no penalty or augmented Lagrangian method; nothing is adapted.
+  Reviewed by Claude and by Gemini (Google): no wrong Lean statement; the findings were recalibrated. Acted on:
+  Theorem 17.1 moved to the gaps, with slack `ε a → 0`; the counterexample to Theorem 17.3 strengthened to all `μ`
+  (`x³ = 0`) with the reading caveat; the Theorem 17.5 example with `λ < -1` and the negative case for `λ = 0`; the
+  duality entries separated (KKT point vs. convex Lagrangian, dual feasibility `λ i ≥ 0` only for `i ∉ E`); `σ` lifted
+  out of `∀ μ`; unused continuity hypotheses dropped; the uniqueness corollary of Theorem 12.13 and the Wolfe dual
+  feasible set added; `localValue` renamed `nlpLocalValue`; Mathlib's `HasLineDerivAt.tendsto_slope_zero_right` used;
+  the documentation of the method of multipliers corrected; new witnesses (Theorem 17.5 without LICQ, a genuine
+  multiplier run, an active inequality in the sensitivity theorem, Theorem 12.13 with distinct multipliers, Theorem
+  17.4 for an inequality and for `h`, the strict form of Theorem 17.3).
 - [x] O. sequential quadratic programming: the Newton–KKT iteration and its local convergence [NW, Chapter 18].
   Done in `SQP.lean`, for equality constraints `c : ι → H → ℝ` on a real inner product space (complete where
   gradients enter), pairs `(x, λ)` in `H × (ι → ℝ)` with the sup norm, gradients and Hessians as maps (`f'`, `c' i`,
@@ -2513,25 +2512,23 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   Theorem 18.2 with `D = 3/2 - 6 < 0`); a quasi-Newton run on `ℝ²` for `min ‖y‖²/2` s.t. `y₁ = 0` with
   `B k = [[1, 1], [1, 1 + 1/(k + 1)]]` from `(0, 1)`, iterates `(0, 1/(k + 1)!)` that never stop, the projected
   Dennis–Moré condition holding (`P k (B k - I) s k = s k / (k + 1)`) and the unprojected one failing, with
-  superlinear convergence from the sufficiency direction. Left out: Theorem 18.1 (Robinson's active-set
-  identification for the inequality-constrained subproblem; it needs the inequality-constrained QP near `x⋆`,
-  continuity of the active-set KKT solution, strict complementarity and uniform positive definiteness on nearby
-  null spaces, a package of its own: M19-C), Theorem 18.3 (global convergence of line search SQP, no proof in NW, Powell's
-  analysis with the model `q_μ` (18.49) and assumptions along the run), Theorem 18.6 (undamped BFGS SQP under
-  `∇²ₓₓL⋆ ≻ 0`, no proof in NW; the damped update of Procedure 18.2 is mentioned afterwards with an R-superlinear
-  rate, no theorem), Theorem 18.7 (reduced-Hessian methods, no proof in NW) and the practical algorithms of Sections
-  18.2–18.6 (line search and trust-region SQP, SLQP, second-order corrections, null-space methods). Mathlib has
-  Newton's method only for polynomials and no SQP method, KKT matrix or merit function; no open PR (searched
-  2026-12-03 for SQP, sequential quadratic, KKT matrix, saddle point matrix, Newton KKT, Lagrange-Newton, Dennis
-  More, merit function). optlib has no SQP method. ReasBook's Sun–Yuan formalization (branch v4.30.0) states the
-  Lagrange–Newton method and its convergence (Chapter 12, Theorems 12.1.4, 12.1.6, 12.3.3, Corollary 12.3.4) with
-  `sorry` in the main theorems; nothing is adapted. Reviewed by Claude and by Gemini (Google): no wrong Lean
-  statement; both checked the counterexample by hand. Acted on: the Theorem 18.4 finding narrowed to the Newton–KKT
-  iteration and the QP form proved under Assumptions 18.2; the Theorem 18.2 remark recalibrated (margin version
-  proved, LICQ and symmetry added to the counterexample, the `δ`-family); Theorem 18.5 weakened from strict to plain
-  differentiability, unused hypotheses dropped from the necessity direction; Newton's method for equations moved to
-  `NewtonLineSearch.lean` with a derivative within the ball; `ProperSpace` for finite dimension; the Theorem 18.6
-  documentation corrected; a non-degenerate witness for Theorem 18.5.
+  superlinear convergence from the sufficiency direction. Theorem 18.1 (Robinson's active-set
+  identification for the inequality-constrained subproblem) followed in M19-C. Left out: Theorem 18.3 (global
+  convergence of line search SQP, no proof in NW, Powell's analysis with the model `q_μ` (18.49) and assumptions along
+  the run), Theorem 18.6 (undamped BFGS SQP under `∇²ₓₓL⋆ ≻ 0`, no proof in NW; the damped update of Procedure 18.2 is
+  mentioned afterwards with an R-superlinear rate, no theorem), Theorem 18.7 (reduced-Hessian methods, no proof in NW)
+  and the practical algorithms of Sections 18.2–18.6 (line search and trust-region SQP, SLQP, second-order
+  corrections, null-space methods). Mathlib has Newton's method only for polynomials and no SQP method, KKT matrix or
+  merit function; no open PR (searched 2026-12-03 for SQP, sequential quadratic, KKT matrix, saddle point matrix,
+  Newton KKT, Lagrange-Newton, Dennis More, merit function). optlib has no SQP method. ReasBook's Sun–Yuan
+  formalization (branch v4.30.0) states the Lagrange–Newton method and its convergence (Chapter 12, Theorems 12.1.4,
+  12.1.6, 12.3.3, Corollary 12.3.4) with `sorry` in the main theorems; nothing is adapted. Reviewed by Claude and by
+  Gemini (Google): no wrong Lean statement; both checked the counterexample by hand. Acted on: the Theorem 18.4
+  finding narrowed to the Newton–KKT iteration and the QP form proved under Assumptions 18.2; the Theorem 18.2 remark
+  recalibrated (margin version proved, LICQ and symmetry added to the counterexample, the `δ`-family); Theorem 18.5
+  weakened from strict to plain differentiability, unused hypotheses dropped from the necessity direction; Newton's
+  method for equations moved to `NewtonLineSearch.lean` with a derivative within the ball; `ProperSpace` for finite
+  dimension; the Theorem 18.6 documentation corrected; a non-degenerate witness for Theorem 18.5.
 - [x] P. nonlinear equations: Broyden's method and its local superlinear convergence, merit functions and
   globalization [NW, Chapter 11]. `NonlinearEquations.lean`: the superlinear part (11.8) of Theorem 11.2
   (`isLittleO_newtonMap_sub`, `exists_forall_newtonSeq_superlinear`; the quadratic part is
@@ -4413,7 +4410,8 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   (FINDINGS.md). **Left out**: the acceptance test of Algorithm 18.3 with the directional derivative (it implies the
   test used here for `⟪B k p k, p k⟫ ≥ 0`, but the convergence proof does not carry over with inequality
   constraints), the watchdog strategy (Algorithm 15.3), the second-order correction for inequality constraints (its
-  working set needs the active-set identification of package C), the choice of `μ` during the iteration (18.36),
+  working set needs the active-set identification, which package C has since provided; the correction is still
+  open), the choice of `μ` during the iteration (18.36),
   infeasible subproblems (elastic mode), quasi-Newton updates of `B k` (Theorem 18.6) and trust-region SQP; each
   needs an analysis of its own. **Mathlib** (merit function, Maratos, exact penalty, second-order correction,
   sequential quadratic, augmented Lagrangian, line search): nothing in master or open PRs. A code search of optlib
@@ -4481,27 +4479,38 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   continuous changes of the data (parameter in any topological space); **Theorem 18.1**: at a KKT point with LICQ,
   strict complementarity and the second-order sufficient conditions, for `(x, λ)` near `(x⋆, λ⋆)` the subproblem has
   exactly one KKT point in a fixed neighborhood of `0`; it has the active set `A(x⋆)`, is a strict local solution, and
-  tends to `(0, λ⋆)`; also for any Hessian near `∇²ₓₓL⋆`; **local quadratic convergence** of the method whose steps
-  stay within a fixed `δ`, with existence of runs and the right active set in every step (the inactive multipliers
-  need not vanish at the start, and `∇²f y - ∇²f x⋆ = O(‖y - x⋆‖)` replaces Lipschitz second derivatives near `x⋆`);
-  **identification by convergence** under strict complementarity, without LICQ or second-order conditions, and the two
-  inclusions without strict complementarity; convergence of the multipliers under LICQ; the projected Dennis–Moré
-  characterization of superlinear convergence for quasi-Newton versions. Examples: `min x²/2 + x³/3` s.t. `x ≥ 0`,
-  where the exact method converges and the active constraint is inactive in every subproblem; `min x - 2x²` on
-  `[0, 1]`, where the subproblem at `(x⋆, λ⋆)` has its global solution far away with another active set.
+  tends to `(0, λ⋆)`; also for any symmetric Hessian near `∇²ₓₓL⋆` (without symmetry: existence and uniqueness of
+  the KKT point); **local quadratic convergence** of the method whose steps stay within a fixed `δ`, or lead to the
+  KKT point of the subproblem nearest to `0`, with existence of runs and the right active set in every step (the
+  inactive multipliers need not vanish at the start, and `∇²f y - ∇²f x⋆ = O(‖y - x⋆‖)` replaces Lipschitz second
+  derivatives near `x⋆`); **identification by convergence** under strict complementarity, without LICQ or second-order
+  conditions, and the two inclusions without strict complementarity; convergence of the multipliers under LICQ; the
+  projected Dennis–Moré characterization of superlinear convergence for quasi-Newton versions, for iterates `x k → x⋆`
+  with `B k (x (k + 1) - x k) → 0` (for example bounded `B k`) or with `λ k → λ⋆`. Examples: `min x²/2 + x³/3` s.t. `x
+  ≥ 0`, where the exact method converges and the active constraint is inactive in every subproblem; `min x - 2x²` on
+  `[0, 1]`, where the subproblem at `(x⋆, λ⋆)` has its global solution far away with another active set, and the run
+  that takes it stays at the wrong KKT point.
   `MultiplierMethodLocal.lean` (equality constraints): the Hessian of the augmented Lagrangian and (17.41);
   **Theorem 17.6** for a given `μ̄` with a positive definite Hessian of `L_A(·, λ⋆; μ̄)`, and at a KKT point with LICQ
   and the second-order sufficient conditions for some `μ̄`: the minimizer over the ball is unique, interior and the
   only stationary point there, with (17.45), (17.46) and claim (c). The proof uses uniform invertibility of the
-  perturbed KKT matrices for `1 / μ ∈ [0, 1 / μ̄]`, no implicit function theorem. **Convergence of the method of
-  multipliers** with exact local minimizers: Q-linear for `λ k`, R-linear for `x k` with factor `q` if `M ≤ q μ k`,
-  superlinear if `μ k → ∞`. With `μ̄` as in the statement of Theorem 17.5 only, the bounds fail (`-y²/2 + y⁴`,
-  `y = 0`, `μ̄ = 1`; FINDINGS.md, statements that need their context). **Left out**: problems without LICQ (stabilized
-  SQP) and global convergence, as in the brief; approximate minimizers in the method of multipliers (Framework
-  17.3) and inequality constraints there; the second-order correction with inequality constraints, which package A
-  deferred to this one. **Mathlib** (Robinson, active set, strict complementarity, strong regularity, sequential
-  quadratic, augmented Lagrangian, method of multipliers): nothing in master or in pull requests. A code search of
-  optlib and ReasBook (default branches) found nothing on these topics. Not yet reviewed.
+  perturbed KKT matrices for `1 / μ ∈ [0, 1 / μ̄]`, after the idea of Bertsekas' proof (1982, Proposition 2.4), but
+  no implicit function theorem. **Convergence of the method of multipliers** with exact local minimizers: Q-linear
+  for `λ k`, R-linear for `x k` with factor `q` if `M ≤ q μ k`, superlinear if `μ k → ∞`, for `‖λ₀ - λ⋆‖ ≤ μ k δ`, so
+  from every `λ₀` for large `μ k`. With `μ̄` as in the statement of Theorem 17.5 only, the bounds fail, at `μ = μ̄` and
+  also on `μ > μ̄` (`-y²/2 + y⁴`, `y = 0`, `μ̄ = 1`), but hold for `μ ≥ μ₁` with every fixed `μ₁ > μ̄` (FINDINGS.md,
+  statements that need their context). **Left out**: problems without LICQ (stabilized SQP) and global convergence, as
+  in the brief; approximate minimizers in the method of multipliers (Framework 17.3) and inequality constraints
+  there; differentiability of the minimizer in `(λ, μ)`, which Bertsekas also proves; the second-order correction with
+  inequality constraints, which package A deferred to this one and which stays open. **Mathlib** (Robinson, active set,
+  strict complementarity, strong regularity, sequential quadratic, augmented Lagrangian, method of multipliers):
+  nothing in master or in pull requests. A code search of optlib and ReasBook (default branches) found nothing on
+  these topics. **Reviewed** by Claude (`research/m19/review-C-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M19C.md`); no statement was false. Acted on: all findings of the first review; of
+  the second all except one: the strict local optimality of nondegenerate steps
+  (`IsNondegenerateSQPStep.eventually_lt`) is still stated in finite dimension. By an argument on paper it holds in
+  any real inner product space, but this needs a separate proof instead of the second-order sufficient conditions,
+  and all its uses are in finite dimension.
 - [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
 - [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,

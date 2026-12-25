@@ -323,10 +323,18 @@ counterexample to the first reading and the statement under the contextual one.
   `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite
   Hessian of `L_A(·, λ⋆; μ)` (17.41). With `μ̄` as in the proof the theorem holds. With the stated property alone it
   fails: for `min -y² / 2 + y⁴` subject to `y = 0` and `μ̄ = 1`, `0` is a strict minimizer of `L_A(·, 0; μ)` for all
-  `μ ≥ 1`, but `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has its only minimizer at `s`, which is not `O(s³)`. The boundary value
-  `μ = μ̄` matters. Literature: neither list of errata mentions it; Bertsekas' book was not consulted.
+  `μ ≥ 1`, but `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has its only minimizer at `s`, which is not `O(s³)`. Excluding
+  `μ = μ̄` does not help: for `μ = 1 + s²`, `L_A(y, 5 s³; μ) = y⁴ + s² y² / 2 - 5 s³ y` also has its only minimizer at
+  `s`, so there are no common constants for all `μ > μ̄`. For all `μ ≥ μ₁` with a fixed `μ₁ > μ̄` the theorem holds,
+  with constants that depend on `μ₁`: the Hessian is positive definite for every `μ > μ̄`. Literature: Bertsekas'
+  *Constrained Optimization and Lagrange Multiplier Methods* (1982), Proposition 2.4, has the positive definite
+  Hessian at the threshold as an explicit hypothesis, which "chosen as in" Theorem 17.5 leaves out; NW's source,
+  Proposition 4.2.3 of Bertsekas' *Nonlinear Programming* (1999), was not consulted. Neither list of errata mentions
+  it.
   Lean: [`exists_forall_exists_lt_norm_sub_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian),
-  [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian).
+  [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian),
+  [`inner_augmentedLagrangianHessian_pos_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin),
+  [`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin).
 
 ## Gaps and slips in proofs
 

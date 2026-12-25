@@ -898,20 +898,8 @@ theorem exists_eventually_norm_le_kktMatrix {A : H →L[ℝ] H} (hc' : ∀ i, Co
     ∃ C, ∀ᶠ z : H × (H →L[ℝ] H) in 𝓝 (xs, A), ∀ v,
       ‖v‖ ≤ C * ‖kktMatrix z.2 (fun i ↦ c' i z.1) v‖ := by
   refine exists_eventually_norm_le_of_tendsto (isInvertible_kktMatrix ha hpos) ?_
-  refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix A fun i ↦ c' i xs)).2 ?_
-  have h1 : Tendsto (fun z : H × (H →L[ℝ] H) ↦ ‖z.2 - A‖ + ∑ i, ‖c' i z.1 - c' i xs‖)
-      (𝓝 (xs, A)) (𝓝 0) := by
-    have h2 := tendsto_iff_norm_sub_tendsto_zero.1 (continuousAt_snd (p := (xs, A))).tendsto
-    have h3 : Tendsto (fun z : H × (H →L[ℝ] H) ↦ ∑ i, ‖c' i z.1 - c' i xs‖) (𝓝 (xs, A)) (𝓝 0) := by
-      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_iff_norm_sub_tendsto_zero.1
-        ((hc' i).tendsto.comp (continuousAt_fst (p := (xs, A))).tendsto)
-    simpa using h2.add h3
-  refine squeeze_zero (fun z ↦ norm_nonneg ((kktMatrix z.2 fun i ↦ c' i z.1) -
-    kktMatrix A fun i ↦ c' i xs)) (fun z ↦ ?_) h1
-  have h4 : (kktMatrix z.2 fun i ↦ c' i z.1) - kktMatrix A (fun i ↦ c' i xs) =
-      kktMatrix (z.2 - A) ((fun i ↦ c' i z.1) - fun i ↦ c' i xs) := kktMatrix_sub.symm
-  rw [h4]
-  exact norm_kktMatrix_le
+  exact tendsto_kktMatrix (continuousAt_snd (p := (xs, A))).tendsto
+    fun i ↦ (hc' i).tendsto.comp (continuousAt_fst (p := (xs, A))).tendsto
 
 /-- **SQP steps near a solution are `O(‖x - x⋆‖)`**: under the hypotheses on `x⋆`, `λ⋆` of
 `ConvexAnalysis.exists_forall_l1Penalty_add_lt` (independent constraint gradients, positive
@@ -1665,9 +1653,7 @@ theorem IsKKTPoint.exists_forall_add_sq_le_fletcherPenalty {Hf : H →L[ℝ] H} 
       DifferentiableAt ℝ (fderiv ℝ g) x := fun {g g' D} hg hD ↦ by
     have h1 : fderiv ℝ g =ᶠ[𝓝 x] fun y ↦ innerSL ℝ (g' y) := by
       filter_upwards [hg] with y hy
-      rw [(hasGradientAt_iff_hasFDerivAt.1 hy).fderiv]
-      ext
-      simp [InnerProductSpace.toDual_apply_apply]
+      exact (hasGradientAt_iff_hasFDerivAt_innerSL.1 hy).fderiv
     exact (((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).differentiableAt.comp x
       hD.differentiableAt).congr_of_eventuallyEq h1)
   have hgc : ∀ i, gradient (c i) x = c' i x := fun i ↦ (hcg i).self_of_nhds.gradient

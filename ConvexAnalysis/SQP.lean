@@ -133,13 +133,14 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
 * The inequality-constrained subproblem (18.11) is treated in `ConvexAnalysis.LineSearchSQP`, its
   local theory (Theorem 18.1, Robinson's active-set identification, and local convergence with
   inequality constraints) in `ConvexAnalysis.ActiveSetIdentification`.
-* Left out: Theorem 18.6 (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive definite `∇²ₓₓL⋆`, without
-  proof in NW; NW print "with `r k = s k`", evidently a misprint for `r k = y k`, and mention the
-  damped update of Procedure 18.2 only afterwards, with an R-superlinear rate and no theorem) and
-  Theorem 18.7 (two-step superlinear convergence of reduced-Hessian methods, without proof in NW);
-  the practical algorithms of Sections 18.2–18.6 (trust-region SQP, SLQP, reduced-Hessian and
-  null-space methods). Theorem 18.3 (global convergence of line search SQP) is in
-  `ConvexAnalysis.LineSearchSQP`, the second-order correction in `ConvexAnalysis.MeritFunctions`.
+* Left out: Theorem 18.6 (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive
+  definite `∇²ₓₓL⋆`, without proof in NW; NW print "with `r k = s k`", evidently a misprint for `r k
+  = y k`, and mention the damped update of Procedure 18.2 only afterwards, with an R-superlinear
+  rate and no theorem) and Theorem 18.7 (two-step superlinear convergence of reduced-Hessian
+  methods, without proof in NW); the practical algorithms of Sections 18.2–18.6 (trust-region SQP,
+  SLQP, reduced-Hessian and null-space methods). Theorem 18.3 (global convergence of line search
+  SQP) is in `ConvexAnalysis.LineSearchSQP`, the second-order correction in
+  `ConvexAnalysis.MeritFunctions`.
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no SQP method,
   KKT matrix or merit function; no open Mathlib PR covers them (searched on 2026-12-03 for SQP,
   sequential quadratic, KKT matrix, saddle point matrix, Newton KKT, Lagrange-Newton, Dennis More,
@@ -268,6 +269,20 @@ theorem linearIndependent_of_injective_kktMatrix (h : Function.Injective (kktMat
     simp [hg]
   have := congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) (h this)
   simpa using this
+
+/-- The KKT matrix depends continuously on `(B, a)`. -/
+theorem tendsto_kktMatrix {α : Type*} {l : Filter α} {B : α → H →L[ℝ] H} {B₀ : H →L[ℝ] H}
+    {a : α → ι → H} {a₀ : ι → H} (hB : Tendsto B l (𝓝 B₀))
+    (ha : ∀ i, Tendsto (fun x ↦ a x i) l (𝓝 (a₀ i))) :
+    Tendsto (fun x ↦ kktMatrix (B x) (a x)) l (𝓝 (kktMatrix B₀ a₀)) := by
+  refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix B₀ a₀)).2 ?_
+  have h1 : Tendsto (fun x ↦ ‖B x - B₀‖ + ∑ i, ‖a x i - a₀ i‖) l (𝓝 0) := by
+    simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hB).add
+      (tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_iff_norm_sub_tendsto_zero.1 (ha i))
+  refine squeeze_zero (fun x ↦ norm_nonneg (kktMatrix (B x) (a x) - kktMatrix B₀ a₀))
+    (fun x ↦ ?_) h1
+  rw [← kktMatrix_sub]
+  exact norm_kktMatrix_le
 
 end KKTMatrix
 
@@ -655,16 +670,14 @@ theorem fderiv_fderiv_nlpLagrangian_apply_eq
     (hf : HasFDerivAt f' (Hf xs) xs) (hc' : ∀ i, HasFDerivAt (c' i) (Hc i xs) xs) (w : H) :
     fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w =
       ⟪(Hf xs - ∑ i, lams i • Hc i xs) w, w⟫_ℝ := by
-  have hdual : ∀ v : H, (InnerProductSpace.toDual ℝ H v : H →L[ℝ] ℝ) = innerSL ℝ v := fun v ↦ by
-    ext; simp [InnerProductSpace.toDual_apply_apply]
   have hev : fderiv ℝ (nlpLagrangian f c lams) =ᶠ[𝓝 xs]
       fun y ↦ innerSL ℝ (f' y - ∑ i, lams i • c' i y) := by
     filter_upwards [hfg, eventually_all.2 hcg] with y hy hcy
-    have h1 := hasGradientAt_iff_hasFDerivAt.1 hy
-    have h2 := fun i ↦ hasGradientAt_iff_hasFDerivAt.1 (hcy i)
+    have h1 := hasGradientAt_iff_hasFDerivAt_innerSL.1 hy
+    have h2 := fun i ↦ hasGradientAt_iff_hasFDerivAt_innerSL.1 (hcy i)
     rw [(hasFDerivAt_nlpLagrangian h1.differentiableAt fun i _ ↦ (h2 i).differentiableAt).fderiv,
       h1.fderiv]
-    simp only [fun i ↦ (h2 i).fderiv, hdual, map_sub, map_sum, map_smul]
+    simp only [fun i ↦ (h2 i).fderiv, map_sub, map_sum, map_smul]
   have hd : HasFDerivAt (fun y ↦ innerSL ℝ (f' y - ∑ i, lams i • c' i y))
       ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp (Hf xs - ∑ i, lams i • Hc i xs)) xs := by
     refine (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).hasFDerivAt.comp xs ?_
@@ -1084,11 +1097,11 @@ end Counterexample
 
 section NullSpace
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*}
   {a : ι → H}
 
 /-- The span of finitely many vectors has an orthogonal projection. -/
-instance hasOrthogonalProjection_span_range (a : ι → H) :
+instance hasOrthogonalProjection_span_range [Finite ι] (a : ι → H) :
     (Submodule.span ℝ (Set.range a)).HasOrthogonalProjection :=
   haveI : FiniteDimensional ℝ (Submodule.span ℝ (Set.range a)) :=
     FiniteDimensional.span_of_finite ℝ (Set.finite_range a)
@@ -1098,23 +1111,23 @@ instance hasOrthogonalProjection_span_range (a : ι → H) :
 /-- The **orthogonal projection onto the null space** `{w | ⟪a i, w⟫ = 0 for all i}` of the
 constraint Jacobian, NW's `P = I - Aᵀ (A Aᵀ)⁻¹ A` [NW, Section 18.7][NW] (for linearly independent
 `a i`; here for any `a`). -/
-noncomputable def nullSpaceProj (a : ι → H) : H →L[ℝ] H :=
+noncomputable def nullSpaceProj [Finite ι] (a : ι → H) : H →L[ℝ] H :=
   (Submodule.span ℝ (Set.range a))ᗮ.starProjection
 
 /-- The projection lies in the null space: `⟪a i, P v⟫ = 0`. -/
-theorem inner_nullSpaceProj_apply (v : H) (i : ι) : ⟪a i, nullSpaceProj a v⟫_ℝ = 0 :=
+theorem inner_nullSpaceProj_apply [Finite ι] (v : H) (i : ι) : ⟪a i, nullSpaceProj a v⟫_ℝ = 0 :=
   Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_range_self i))
     (Submodule.starProjection_apply_mem _ v)
 
 /-- `v - P v` is a combination of the `a i`. -/
-theorem exists_sum_eq_sub_nullSpaceProj (v : H) :
+theorem exists_sum_eq_sub_nullSpaceProj [Fintype ι] (v : H) :
     ∃ μ : ι → ℝ, ∑ i, μ i • a i = v - nullSpaceProj a v := by
   refine (Submodule.mem_span_range_iff_exists_fun ℝ).1 ?_
   rw [nullSpaceProj, Submodule.starProjection_orthogonal]
   simp
 
 /-- `P` vanishes on the combinations of the `a i`. -/
-theorem nullSpaceProj_sum (μ : ι → ℝ) : nullSpaceProj a (∑ i, μ i • a i) = 0 := by
+theorem nullSpaceProj_sum [Fintype ι] (μ : ι → ℝ) : nullSpaceProj a (∑ i, μ i • a i) = 0 := by
   have hm : ∑ i, μ i • a i ∈ Submodule.span ℝ (Set.range a) :=
     (Submodule.mem_span_range_iff_exists_fun ℝ).2 ⟨μ, rfl⟩
   rw [nullSpaceProj, Submodule.starProjection_orthogonal, sub_apply,
@@ -1122,12 +1135,12 @@ theorem nullSpaceProj_sum (μ : ι → ℝ) : nullSpaceProj a (∑ i, μ i • a
   simp
 
 /-- `‖P v‖ ≤ ‖v‖`. -/
-theorem norm_nullSpaceProj_apply_le (v : H) : ‖nullSpaceProj a v‖ ≤ ‖v‖ :=
+theorem norm_nullSpaceProj_apply_le [Finite ι] (v : H) : ‖nullSpaceProj a v‖ ≤ ‖v‖ :=
   Submodule.norm_starProjection_apply_le _ v
 
 /-- `‖P v‖ ≤ ‖v - ∑ i, μ i a i‖` for all `μ`: `‖P v‖` is the distance of `v` to the span of the
 `a i`. -/
-theorem norm_nullSpaceProj_apply_le_sub (v : H) (μ : ι → ℝ) :
+theorem norm_nullSpaceProj_apply_le_sub [Fintype ι] (v : H) (μ : ι → ℝ) :
     ‖nullSpaceProj a v‖ ≤ ‖v - ∑ i, μ i • a i‖ := by
   have : nullSpaceProj a v = nullSpaceProj a (v - ∑ i, μ i • a i) := by
     rw [map_sub, nullSpaceProj_sum, sub_zero]
@@ -1443,18 +1456,8 @@ theorem sqp_isLittleO_sub_of_isLittleO_sub_sum
         _ ≤ _ := norm_sub_le _ _)
   -- the KKT matrices at the iterates converge to the one at `x⋆`
   have hT : Tendsto (fun k ↦ kktMatrix HL fun i ↦ c' i (x k)) atTop
-      (𝓝 (kktMatrix HL fun i ↦ c' i xs)) := by
-    refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix HL fun i ↦ c' i xs)).2 ?_
-    have hu : ∀ i, Tendsto (fun k ↦ ‖c' i (x k) - c' i xs‖) atTop (𝓝 0) := fun i ↦ by
-      simpa using (((hc'c i).tendsto.comp hx).sub_const (c' i xs)).norm
-    refine squeeze_zero (fun k ↦ norm_nonneg ((kktMatrix HL fun i ↦ c' i (x k)) -
-      kktMatrix HL fun i ↦ c' i xs)) (fun k ↦ ?_)
-      (by simpa using tendsto_finsetSum Finset.univ fun i _ ↦ hu i)
-    have : (kktMatrix HL fun i ↦ c' i (x k)) - kktMatrix HL (fun i ↦ c' i xs) =
-        kktMatrix (HL - HL) ((fun i ↦ c' i (x k)) - fun i ↦ c' i xs) := (kktMatrix_sub).symm
-    rw [this]
-    refine norm_kktMatrix_le.trans ?_
-    simp
+      (𝓝 (kktMatrix HL fun i ↦ c' i xs)) :=
+    tendsto_kktMatrix tendsto_const_nhds fun i ↦ (hc'c i).tendsto.comp hx
   obtain ⟨C, hC⟩ := exists_eventually_norm_le_of_tendsto hK hT
   -- the residual `T k (e (k + 1), ν k) = o(N k)`, `ν k = λ (k + 1) - λ⋆ - μ k`
   have h1 : (fun k ↦ HL (x (k + 1) - xs) -

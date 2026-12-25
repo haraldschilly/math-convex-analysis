@@ -10,6 +10,7 @@ public import ConvexAnalysis.NonlinearEquations
 public import ConvexAnalysis.Broyden
 public import ConvexAnalysis.QuasiNewtonSuperlinear
 public import ConvexAnalysis.SQP
+public import ConvexAnalysis.ActiveSetIdentification
 public import ConvexAnalysis.ConjugateGradient
 public import ConvexAnalysis.IntervalNewton
 public import ConvexAnalysis.DampedNewton
@@ -42,7 +43,8 @@ keep their explicit constants.
 * Broyden's method: `ConvexAnalysis.broyden_exists_convergesQSuperlinearly` [NW, Theorem 11.5][NW].
 * BFGS: `ConvexAnalysis.bfgs_convergesQSuperlinearly` [NW, Theorem 6.6][NW] (with the hypotheses of
   `ConvexAnalysis.bfgs_isLittleO_sub`).
-* SQP: `ConvexAnalysis.sqp_convergesQQuadratically` [NW, Theorem 18.4][NW].
+* SQP: `ConvexAnalysis.sqp_convergesQQuadratically` [NW, Theorem 18.4][NW]; with inequality
+  constraints `ConvexAnalysis.IsKKTPoint.sqp_convergesQQuadratically_of_strictComplementarity`.
 * The damped Newton method [BV, Section 9.5.3][BV]: R-quadratic convergence of the gradients,
   `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_gradient`, of the values,
   `ConvexAnalysis.IsDampedNewtonRun.convergesRQuadratically_sub_iInf`, and of the iterates,
@@ -360,6 +362,33 @@ theorem sqp_convergesQQuadratically (hr : 0 < r)
   obtain ⟨ρ, hρ, hρr, C, -, h⟩ := sqp_quadratic hr hf hc hc' hLf hLc hstat hfeas hK
   exact ⟨ρ, hρ, hρr, fun x lam h0 hrun ↦
     ⟨(h x lam h0 hrun).1, C, Eventually.of_forall fun k ↦ ((h x lam h0 hrun).2 k).2⟩⟩
+
+/-- **Local Q-quadratic convergence of the SQP method with inequality constraints**, under the
+hypotheses of `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`: every run that
+starts near `(x⋆, λ⋆)` with steps at most `δ` converges Q-quadratically in the primal–dual
+variables. -/
+theorem IsKKTPoint.sqp_convergesQQuadratically_of_strictComplementarity {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H] {E : Set ι} {f : H → ℝ}
+    {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H} {Hf : H → H →L[ℝ] H} {Hc : ι → H → H →L[ℝ] H}
+    {xs : H} (hKKT : IsKKTPoint E f c xs lams)
+    (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
+    (hsosc : ∀ w ∈ criticalCone E c xs lams, w ≠ 0 →
+      0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
+    (hf : ∀ᶠ y in 𝓝 xs, HasFDerivAt f' (Hf y) y)
+    (hLf : (fun y ↦ Hf y - Hf xs) =O[𝓝 xs] fun y ↦ y - xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
+    (hLc : ∀ i, (fun y ↦ Hc i y - Hc i xs) =O[𝓝 xs] fun y ↦ y - xs) :
+    ∃ ρ > 0, ∃ δ > 0, ∀ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) ∈ closedBall (xs, lams) ρ →
+      (∀ k, ‖x (k + 1) - x k‖ ≤ δ ∧
+        IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+          (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1))) →
+      ConvergesQQuadratically (fun k ↦ (x k, lam k)) (xs, lams) := by
+  obtain ⟨ρ, hρ, δ, hδ, C, -, h⟩ := hKKT.sqp_quadratic_of_strictComplementarity hLICQ hsc hsosc hfg
+    hf hLf hcg hc' hLc
+  exact ⟨ρ, hρ, δ, hδ, fun x lam h0 hrun ↦
+    ⟨(h x lam h0 hrun).1, C, .of_forall fun k ↦ ((h x lam h0 hrun).2 k).1⟩⟩
 
 end SQP
 

@@ -517,9 +517,11 @@ step: `exists_isLineSearchSQPRun_of_state` and
 `IsKKTPoint.exists_forall_eventually_sqpSubproblem`, and for the runs given by
 `IsKKTPoint.sqp_quadratic_of_strictComplementarity` the theorems
 `eventually_activeSet_linearized_eq` and
-`IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet`), `MultiplierMethodLocal` (for
-[NW, Example 12.1]: `exists_forall_isMinOn_augmentedLagrangian` with `μ̄ = 1` and
-`IsKKTPoint.exists_forall_methodOfMultipliers` with a constant penalty parameter),
+`IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet`, and
+`IsKKTPoint.sqp_quadratic_of_forall_norm_le`), `MultiplierMethodLocal` (for
+[NW, Example 12.1]: `exists_forall_isMinOn_augmentedLagrangian` with `μ̄ = 1`,
+`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin` for every `μ₁ > 1` and
+`IsKKTPoint.exists_forall_methodOfMultipliers` with a constant penalty parameter, from every `λ₀`),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -15672,10 +15674,9 @@ example : ∃ ρ > 0, ∀ z₀ ∈ closedBall (-nwOne, diskLam) ρ, ∃ (x : ℕ
       disk_strictComplementarity (fun i _ ↦ hc i) (fun i _ ↦ hc' i)
       (.of_forall fun k ↦ (hstep k).2)
     rwa [disk_activeSet] at h1
-  · have := Fintype.ofFinite (activeSet ∅ diskC (-nwOne))
-    refine (disk_isKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet (f' := fun _ ↦ nwOne)
+  · refine (disk_isKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet (f' := fun _ ↦ nwOne)
       (HL := ContinuousLinearMap.id ℝ ℝ²) disk_licqAt disk_strictComplementarity
-      (fun w _ hw ↦ ?_) (hfd _) (fun i _ ↦ diskC_hasGradientAt i _) ?_ continuousAt_const
+      (fun w _ hw ↦ ?_) (hfd _) (fun i _ ↦ diskC_hasGradientAt i _) ?_
       (fun i _ ↦ hc i) hc' hx ?_ (.of_forall fun k ↦ (hstep k).2)).2 ?_
     · rw [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
       positivity
@@ -15692,6 +15693,17 @@ example : ∃ ρ > 0, ∀ z₀ ∈ closedBall (-nwOne, diskLam) ρ, ∃ (x : ℕ
         with k hk
       exact (norm_nullSpaceProj_apply_le _).trans ((ContinuousLinearMap.le_opNorm _ _).trans
         (mul_le_mul_of_nonneg_right hk (norm_nonneg _)))
+
+/-- The SQP method on the disk that takes the KKT point of the subproblem of smallest norm: such
+runs exist from every starting point near the solution, and they converge quadratically. -/
+example := disk_isKKTPoint.sqp_quadratic_of_forall_norm_le
+  (f' := fun _ ↦ nwOne) (Hf := fun _ ↦ 0) (Hc := diskHc) disk_licqAt disk_strictComplementarity
+  disk_sosc (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+  (by simpa using Asymptotics.isBigO_zero _ _) (fun i ↦ .of_forall (diskC_hasGradientAt i))
+  (fun i ↦ .of_forall (diskC'_hasFDerivAt i))
+  fun i ↦ by
+    simp only [fun y ↦ diskHc_const i y (-nwOne), sub_self]
+    exact Asymptotics.isBigO_zero _ _
 
 /-! The method of multipliers for [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`, at
 `(-1, -1)` with `λ⋆ = -1/2`. -/
@@ -15725,25 +15737,49 @@ example := exists_forall_isMinOn_augmentedLagrangian (f := fun y ↦ ⟪nwOne, y
   continuousAt_const (fun i ↦ .of_forall (nwCircle_hasGradientAt i))
   (fun _ ↦ .of_forall fun y ↦ (hasFDerivAt_id y).const_smul (2 : ℝ)) fun _ ↦ continuousAt_const
 
+/-- `(-1, -1)` minimizes `L_A(·, -1/2; 1)`: `L_A(y, -1/2; 1) = -2 + ‖y + (1, 1)‖² / 2 + c(y)² / 2`.
+-/
+theorem nwCircle_isLocalMin_augmentedLagrangian : IsLocalMin
+    (augmentedLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (fun _ ↦ -1 / 2) 1) (-nwOne) :=
+  .of_forall fun y ↦ by
+    have h1 := norm_add_sq_real nwOne y
+    have h2 := norm_nwOne_sq
+    simp only [augmentedLagrangian, nlpLagrangian, nwCircle, Finset.univ_unique,
+      Finset.sum_singleton, norm_neg, inner_neg_right, real_inner_self_eq_norm_sq]
+    nlinarith [sq_nonneg ‖nwOne + y‖, sq_nonneg (‖y‖ ^ 2 - 2)]
+
+/-- [NW, Theorem 17.6] for every threshold `μ₁ > 1`, as `(-1, -1)` is a local minimizer of
+`L_A(·, -1/2; 1)`. -/
+example {μ₁ : ℝ} (hμ₁ : 1 < μ₁) :=
+  nwCircle_isKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin
+    (f' := fun _ ↦ nwOne) (c' := fun _ y ↦ (2 : ℝ) • y) (Hf := fun _ ↦ 0)
+    (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) nwCircle_licqAt
+    (fun w _ hw ↦ by rw [nwCircle_hessian]; positivity)
+    nwCircle_isLocalMin_augmentedLagrangian hμ₁ (one_pos.trans hμ₁)
+    (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+    continuousAt_const (fun i ↦ .of_forall (nwCircle_hasGradientAt i))
+    (fun _ ↦ .of_forall fun y ↦ (hasFDerivAt_id y).const_smul (2 : ℝ)) fun _ ↦ continuousAt_const
+
 /-- **The method of multipliers with a constant penalty parameter** converges linearly for the
-problem of [NW, Example 12.1], from every multiplier estimate near `-1/2`. -/
-example : ∃ μ > 0, ∃ δ > 0, ∃ ε > 0, ∀ lam₀ ∈ closedBall (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) δ,
+problem of [NW, Example 12.1], from every multiplier estimate and with every rate `q ∈ (0, 1)`, if
+the parameter is large enough. -/
+example {q : ℝ} (hq : q ∈ Set.Ioo (0 : ℝ) 1) (lam₀ : Fin 1 → ℝ) : ∃ μ > 0, ∃ ε > 0,
     ∃ (x : ℕ → ℝ²) (lam : ℕ → Fin 1 → ℝ), lam 0 = lam₀ ∧
       (∀ k, IsMinOn (augmentedLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (lam k) μ)
         (closedBall (-nwOne) ε) (x k) ∧ lam (k + 1) = multiplierUpdate nwCircle (lam k) μ (x k)) ∧
-      ConvergesQLinearly (1 / 2) lam (fun _ ↦ -1 / 2) ∧
-      ConvergesRLinearly (1 / 2) x (-nwOne) := by
-  obtain ⟨μ, hμ, δ, hδ, ε, hε, h⟩ := nwCircle_isKKTPoint.exists_forall_methodOfMultipliers
+      ConvergesQLinearly q lam (fun _ ↦ -1 / 2) ∧ ConvergesRLinearly q x (-nwOne) := by
+  obtain ⟨δ, hδ, ε, hε, h⟩ := nwCircle_isKKTPoint.exists_forall_methodOfMultipliers
     (f' := fun _ ↦ nwOne) (c' := fun _ y ↦ (2 : ℝ) • y) (Hf := fun _ ↦ 0)
     (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) nwCircle_licqAt
     (fun w _ hw ↦ by rw [nwCircle_hessian]; positivity)
     (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
     continuousAt_const (fun i ↦ .of_forall (nwCircle_hasGradientAt i))
     (fun _ ↦ .of_forall fun y ↦ (hasFDerivAt_id y).const_smul (2 : ℝ)) fun _ ↦ continuousAt_const
-  refine ⟨μ, hμ, δ, hδ, ε, hε, fun lam₀ hlam₀ ↦ ?_⟩
-  obtain ⟨⟨x, lam, h0, hrun⟩, hall⟩ := h (fun _ ↦ μ) (fun _ ↦ le_rfl) lam₀ hlam₀
+  obtain ⟨μ, hμ, h⟩ := h q hq
+  obtain ⟨⟨x, lam, h0, hrun⟩, hall⟩ := h (fun _ ↦ max μ (‖lam₀ - fun _ ↦ -1 / 2‖ / δ))
+    (fun _ ↦ le_max_left _ _) lam₀ fun _ ↦ (div_le_iff₀ hδ).1 (le_max_right _ _)
   obtain ⟨h1, h2, -⟩ := hall x lam h0 hrun
-  exact ⟨x, lam, h0, fun k ↦ (hrun k).2, h1, h2⟩
+  exact ⟨_, lt_max_of_lt_left hμ, ε, hε, x, lam, h0, fun k ↦ (hrun k).2, h1, h2⟩
 
 end LocalTheory
 

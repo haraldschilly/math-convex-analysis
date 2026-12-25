@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.ActiveSetIdentification
+public import ConvexAnalysis.MeritFunctions
 public import ConvexAnalysis.ConvergenceRates
 
 /-!
@@ -28,16 +28,20 @@ converge linearly, and for `μ k → ∞` superlinearly.
 * `ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian`: **[NW, Theorem 17.6][NW]** for a given
   `μ̄ > 0` with a positive definite Hessian of `L_A(·, λ⋆; μ̄)` at `x⋆`;
   `ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian`: at a KKT point with LICQ
-  and the second-order sufficient conditions, for some `μ̄`.
+  and the second-order sufficient conditions, for some `μ̄`;
+  `ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`: for every
+  threshold `μ₁ > μ̄`, if `x⋆` is a local minimizer of `L_A(·, λ⋆; μ̄)`.
 * `ConvexAnalysis.exists_forall_methodOfMultipliers`,
   `ConvexAnalysis.IsKKTPoint.exists_forall_methodOfMultipliers`: **local convergence of the method
-  of multipliers**, Q-linear for the multipliers and R-linear for the iterates, superlinear if
-  `μ k → ∞`.
+  of multipliers**, Q-linear for the multipliers and R-linear for the iterates with any given factor
+  `q ∈ (0, 1)`, superlinear if `μ k → ∞`; from every `λ₀` if the `μ k` are large enough.
+* `ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin`: if `x⋆` is a local minimizer
+  of `L_A(·, λ⋆; μ̄)`, the Hessian is positive definite for every `μ > μ̄`.
 * `ConvexAnalysis.exists_forall_norm_le_perturbedKKTMatrix`: the perturbed KKT matrices are
   uniformly invertible for `γ ∈ [0, 1 / μ̄]`.
 * `ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian`: the bounds of Theorem 17.6
-  fail for a `μ̄` at which `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`, but
-  the Hessian at `μ̄` is only positive semidefinite.
+  fail for a `μ̄` such that `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`,
+  but the Hessian at `μ̄` is only positive semidefinite; they fail at `μ = μ̄` and also on `μ > μ̄`.
 
 ## Implementation notes
 
@@ -45,17 +49,24 @@ converge linearly, and for `μ k → ∞` superlinearly.
   states that `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof
   chooses `μ̄` such that the Hessian is positive definite [NW, (17.41)][NW]. With `μ̄` as in the
   proof the theorem holds. The property in the statement alone does not suffice, by the example
-  above, where `μ = μ̄` is the exceptional value.
+  above: the constants `δ, ε, M` exist neither for `μ = μ̄` nor for all `μ > μ̄` together. They
+  exist for all `μ ≥ μ₁` with any fixed `μ₁ > μ̄`, and depend on `μ₁`. In Bertsekas' version,
+  [Bertsekas, Proposition 2.4][Bertsekas1982], the positive definite Hessian at the threshold is an
+  explicit hypothesis.
 * Theorem 17.6 is quoted in NW without proof, from Bertsekas' *Nonlinear Programming* (Proposition
-  4.2.3). The proof here: with `λ⁺ = λ - μ c(x)`, a stationary point `x` of `L_A(·, λ; μ)` solves
-  `∇f x = ∑ i, λ⁺ i ∇c i x`, `c(x) + (1 / μ) λ⁺ = (1 / μ) λ`, a system whose Jacobian at `(x⋆, λ⋆)`
-  is the perturbed KKT matrix with `γ = 1 / μ`. It is injective for `γ ∈ [0, 1 / μ̄]`, so
-  uniformly invertible by compactness, and strict differentiability makes the system uniformly
-  well-conditioned in a neighborhood that does not depend on `μ`. This gives uniqueness of the
-  stationary point and both error bounds. Existence is by minimization over the closed ball; the
+  4.2.3, not consulted). The proof here follows the idea of Bertsekas' proof of
+  [Bertsekas, Proposition 2.4][Bertsekas1982] (pp. 108–110): with `λ⁺ = λ - μ c(x)`, a stationary
+  point `x` of `L_A(·, λ; μ)` solves `∇f x = ∑ i, λ⁺ i ∇c i x`, `c(x) + (1 / μ) λ⁺ = (1 / μ) λ`, a
+  system whose Jacobian at `(x⋆, λ⋆)` is the perturbed KKT matrix with `γ = 1 / μ`, and this matrix
+  is invertible for all `γ` in the compact interval `[0, 1 / μ̄]`. Bertsekas then applies an
+  implicit function theorem near a compact set and integrates the derivative of the solution, which
+  also shows that `x` depends continuously differentiably on `(λ, μ)`; this is not proved here. Here
+  the inverses are uniformly bounded by compactness, and strict differentiability makes the system
+  uniformly well-conditioned in a neighborhood that does not depend on `μ`. This gives uniqueness of
+  the stationary point and both error bounds. Existence is by minimization over the closed ball; the
   minimizer is interior by comparison with a point `y₀` with `c(y₀) = (λ - λ⋆) / μ` (metric
   regularity), for which the terms with the factor `μ` cancel, and the quadratic growth of
-  `L_A(·, λ⋆; μ̄)`. No implicit function theorem is used.
+  `L_A(·, λ⋆; μ̄)`.
 * NW's claim (a) is about the minimizer over the ball `‖x - x⋆‖ ≤ ε`. Here it is shown in addition
   that the minimizer lies in the open ball and is the only stationary point there; so a method for
   unconstrained minimization that stops at a stationary point in the ball finds it.
@@ -76,6 +87,8 @@ have no local theory of the method of multipliers.
   ((17.36)–(17.46), Theorems 17.5, 17.6).
 * [D. P. Bertsekas, *Nonlinear Programming*][Bertsekas1999], 2nd ed., Athena Scientific, 1999,
   Proposition 4.2.3; the source of Theorem 17.6 according to NW, not consulted.
+* [D. P. Bertsekas, *Constrained Optimization and Lagrange Multiplier Methods*][Bertsekas1982],
+  Academic Press, 1982, Proposition 2.4.
 
 ## Tags
 
@@ -132,17 +145,71 @@ theorem hasFDerivAt_gradient_augmentedLagrangian [CompleteSpace H] (hf : HasFDer
       (augmentedLagrangianHessian Hf Hc c c' lam μ x) x := by
   have h1 : ∀ i, HasFDerivAt (fun y ↦ multiplierUpdate c lam μ y i)
       (-(μ • innerSL ℝ (c' i x))) x := fun i ↦ by
-    have h2 : HasFDerivAt (c i) (innerSL ℝ (c' i x)) x := by
-      convert hasGradientAt_iff_hasFDerivAt.1 (hc i) using 1
-      ext v
-      simp [InnerProductSpace.toDual_apply_apply]
-    exact (h2.const_mul μ).const_sub (lam i)
+    exact ((hasGradientAt_iff_hasFDerivAt_innerSL.1 (hc i)).const_mul μ).const_sub (lam i)
   convert hf.sub (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ (h1 i).smul (hc' i)) using 1
   ext v
   simp only [augmentedLagrangianHessian, add_apply, sub_apply, smul_apply, sum_apply,
     ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, neg_apply, Finset.sum_add_distrib,
     neg_smul, Finset.sum_neg_distrib, Finset.smul_sum, smul_eq_mul, smul_smul]
   abel
+
+/-- **The Hessian of the augmented Lagrangian** as the derivative of its gradient at `x`, for `f`,
+`c i` differentiable near `x` with gradients differentiable at `x`. -/
+theorem hasFDerivAt_gradient_augmentedLagrangian_of_eventually [CompleteSpace H]
+    (hfg : ∀ᶠ y in 𝓝 x, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' (Hf x) x)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 x, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i x) x) :
+    HasFDerivAt (gradient (augmentedLagrangian f c lam μ))
+      (augmentedLagrangianHessian Hf Hc c c' lam μ x) x := by
+  refine (hasFDerivAt_gradient_augmentedLagrangian hf (fun i ↦ (hcg i).self_of_nhds)
+    hc').congr_of_eventuallyEq ?_
+  filter_upwards [hfg, eventually_all.2 hcg] with y h1 h2
+  exact (hasGradientAt_augmentedLagrangian_of_hasGradientAt h1 h2).gradient
+
+/-- **The second derivative of the augmented Lagrangian** is the quadratic form of
+`ConvexAnalysis.augmentedLagrangianHessian`. -/
+theorem hasFDerivAt_fderiv_augmentedLagrangian [CompleteSpace H]
+    (hfg : ∀ᶠ y in 𝓝 x, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' (Hf x) x)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 x, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i x) x) :
+    HasFDerivAt (fderiv ℝ (augmentedLagrangian f c lam μ))
+      ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp (augmentedLagrangianHessian Hf Hc c c' lam μ x)) x := by
+  refine ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).hasFDerivAt.comp x
+    (hasFDerivAt_gradient_augmentedLagrangian_of_eventually hfg hf hcg
+      hc')).congr_of_eventuallyEq ?_
+  filter_upwards [hfg, eventually_all.2 hcg] with y h1 h2
+  have h3 := hasGradientAt_augmentedLagrangian_of_hasGradientAt (lam := lam) (μ := μ) h1 h2
+  rw [Function.comp_apply, h3.gradient]
+  exact (hasGradientAt_iff_hasFDerivAt_innerSL.1 h3).fderiv
+
+/-- **Every larger threshold works**: let `c x = 0`, let the Hessian of the Lagrangian be positive
+definite on the null space of the constraint gradients, and let `x` be a local minimizer of
+`L_A(·, λ; μ̄)`, for example a strict one as in the conclusion of [NW, Theorem 17.5][NW]. Then
+`∇²ₓₓL_A(x, λ; μ)` is positive definite for every `μ > μ̄`. At `μ = μ̄` it is only positive
+semidefinite in general (`ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian`). -/
+theorem inner_augmentedLagrangianHessian_pos_of_isLocalMin [CompleteSpace H] {μbar : ℝ}
+    (hc0 : ∀ i, c i x = 0)
+    (hpos : ∀ w, (∀ i, ⟪c' i x, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪(Hf x - ∑ i, lam i • Hc i x) w, w⟫_ℝ)
+    (hfg : ∀ᶠ y in 𝓝 x, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' (Hf x) x)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 x, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i x) x)
+    (hmin : IsLocalMin (augmentedLagrangian f c lam μbar) x) (hμ : μbar < μ) :
+    ∀ w ≠ 0, 0 < ⟪augmentedLagrangianHessian Hf Hc c c' lam μ x w, w⟫_ℝ := fun w hw ↦ by
+  have hd := hasFDerivAt_fderiv_augmentedLagrangian (lam := lam) (μ := μbar) hfg hf hcg hc'
+  have h1 := IsLocalMin.fderiv_fderiv_nonneg hmin (by
+    filter_upwards [hfg, eventually_all.2 hcg] with y h1 h2
+    exact (hasGradientAt_augmentedLagrangian_of_hasGradientAt h1 h2).differentiableAt)
+    hd.differentiableAt w
+  rw [hd.fderiv, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    inner_augmentedLagrangianHessian] at h1
+  rw [inner_augmentedLagrangianHessian]
+  simp only [multiplierUpdate, hc0, mul_zero, sub_zero] at h1 ⊢
+  by_cases h : ∀ i, ⟪c' i x, w⟫_ℝ = 0
+  · simpa [h] using hpos w h hw
+  · obtain ⟨i, hi⟩ := not_forall.1 h
+    have h2 : 0 < ∑ i, ⟪c' i x, w⟫_ℝ ^ 2 := Finset.sum_pos' (fun i _ ↦ sq_nonneg _)
+      ⟨i, Finset.mem_univ i, by positivity⟩
+    nlinarith
 
 /-- **The second part of [NW, (17.41)][NW]**: if the Hessian of the Lagrangian is positive definite
 on the null space of the constraint gradients at a point `x` with `c x = 0`, there is `μ̄ > 0` such
@@ -280,29 +347,19 @@ private theorem exists_eventually_growth
     (hc' : ∀ i, HasFDerivAt (c' i) (Hc i xs) xs) :
     ∃ σ > 0, ∀ᶠ y in 𝓝 xs, augmentedLagrangian f c lams μbar xs + σ * ‖y - xs‖ ^ 2 ≤
       augmentedLagrangian f c lams μbar y := by
-  set L := augmentedLagrangian f c lams μbar
-  set G : H → H := fun y ↦ f' y - ∑ i, multiplierUpdate c lams μbar y i • c' i y
-  have hdual : ∀ v : H, (InnerProductSpace.toDual ℝ H v : H →L[ℝ] ℝ) = innerSL ℝ v := fun v ↦ by
-    ext; simp [InnerProductSpace.toDual_apply_apply]
-  have hLG : ∀ᶠ y in 𝓝 xs, HasFDerivAt L (innerSL ℝ (G y)) y := by
+  have hd := hasFDerivAt_fderiv_augmentedLagrangian (lam := lams) (μ := μbar) hfg hf hcg hc'
+  have hLG : ∀ᶠ y in 𝓝 xs, HasGradientAt (augmentedLagrangian f c lams μbar)
+      (f' y - ∑ i, multiplierUpdate c lams μbar y i • c' i y) y := by
     filter_upwards [hfg, eventually_all.2 hcg] with y h1 h2
-    rw [← hdual]
-    exact hasGradientAt_iff_hasFDerivAt.1
-      (hasGradientAt_augmentedLagrangian_of_hasGradientAt h1 h2)
-  have hG0 : G xs = 0 := by
-    simp [G, multiplierUpdate, hfeas, hstat]
-  have hfd : fderiv ℝ L =ᶠ[𝓝 xs] fun y ↦ innerSL ℝ (G y) := hLG.mono fun y hy ↦ hy.fderiv
-  have hG' : HasFDerivAt (fun y ↦ innerSL ℝ (G y))
-      ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp
-        (augmentedLagrangianHessian Hf Hc c c' lams μbar xs)) xs :=
-    (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).hasFDerivAt.comp xs
-      (hasFDerivAt_gradient_augmentedLagrangian hf (fun i ↦ (hcg i).self_of_nhds) hc')
-  obtain ⟨μ₀, σ, hσ, h⟩ := exists_forall_add_sq_le_add_sum_sq (κ := PEmpty.{1}) (L := L) (x := xs)
-    (g := fun i ↦ i.elim) (hLG.mono fun y hy ↦ hy.differentiableAt)
-    (hfd.differentiableAt_iff.2 hG'.differentiableAt)
-    (by rw [hfd.self_of_nhds]; simp only [hG0, map_zero]) (fun i ↦ i.elim) (fun i ↦ i.elim)
+    exact hasGradientAt_augmentedLagrangian_of_hasGradientAt h1 h2
+  obtain ⟨μ₀, σ, hσ, h⟩ := exists_forall_add_sq_le_add_sum_sq (κ := PEmpty.{1})
+    (L := augmentedLagrangian f c lams μbar) (x := xs)
+    (g := fun i ↦ i.elim) (hLG.mono fun y hy ↦ hy.differentiableAt) hd.differentiableAt
+    (by
+      rw [(hasGradientAt_iff_hasFDerivAt_innerSL.1 hLG.self_of_nhds).fderiv]
+      simp [multiplierUpdate, hfeas, hstat]) (fun i ↦ i.elim) (fun i ↦ i.elim)
     fun w hw _ ↦ by
-      rw [hfd.fderiv_eq, hG'.fderiv]
+      rw [hd.fderiv]
       simpa using hpos w hw
   exact ⟨σ, hσ, (h μ₀ le_rfl).mono fun y hy ↦ by simpa using hy⟩
 
@@ -400,10 +457,7 @@ private theorem exists_forall_mem_ball_of_isMinOn (hfeas : ∀ i, c i xs = 0)
       (ContinuousLinearMap.pi fun i ↦ innerSL ℝ (c' i xs)) xs := by
     refine hasStrictFDerivAt_pi.2 fun i ↦ ?_
     have h1 : ∀ᶠ y in 𝓝 xs, HasFDerivAt (c i) (innerSL ℝ (c' i y)) y :=
-      (hcg i).mono fun y hy ↦ by
-        convert hasGradientAt_iff_hasFDerivAt.1 hy using 1
-        ext v
-        simp [InnerProductSpace.toDual_apply_apply]
+      (hcg i).mono fun y hy ↦ hasGradientAt_iff_hasFDerivAt_innerSL.1 hy
     exact hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt h1
       ((innerSL ℝ).continuous.continuousAt.comp (hc' i))
   obtain ⟨K, hK0, hK⟩ := HasStrictFDerivAt.exists_eventually_norm_sub_le hcG
@@ -479,7 +533,8 @@ such that `∇²ₓₓL_A(x⋆, λ⋆; μ̄)` is positive definite. There are `�
   in the open ball and is the only stationary point of `L_A(·, λ; μ)` there;
 * `‖x - x⋆‖ ≤ M ‖λ - λ⋆‖ / μ` [NW, (17.45)][NW];
 * `‖λ⁺ - λ⋆‖ ≤ M ‖λ - λ⋆‖ / μ` for the updated multipliers `λ⁺ = λ - μ c(x)` [NW, (17.46)][NW];
-* `∇²ₓₓL_A(x, λ; μ)` is positive definite and the gradients `c' i x` are linearly independent. -/
+* `ConvexAnalysis.augmentedLagrangianHessian` is the derivative `∇²ₓₓL_A(x, λ; μ)` of the gradient
+  at `x`, it is positive definite, and the gradients `c' i x` are linearly independent. -/
 theorem exists_forall_isMinOn_augmentedLagrangian
     (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i, c i xs = 0)
     (hLI : LinearIndependent ℝ fun i ↦ c' i xs) (hμbar : 0 < μbar)
@@ -496,6 +551,8 @@ theorem exists_forall_isMinOn_augmentedLagrangian
         (∀ y ∈ ball xs ε, gradient (augmentedLagrangian f c lam μ) y = 0 → y = x) ∧
         ‖x - xs‖ ≤ M * (‖lam - lams‖ / μ) ∧
         ‖multiplierUpdate c lam μ x - lams‖ ≤ M * (‖lam - lams‖ / μ) ∧
+        HasFDerivAt (gradient (augmentedLagrangian f c lam μ))
+          (augmentedLagrangianHessian Hf Hc c c' lam μ x) x ∧
         (∀ w ≠ 0, 0 < ⟪augmentedLagrangianHessian Hf Hc c c' lam μ x w, w⟫_ℝ) ∧
         LinearIndependent ℝ fun i ↦ c' i x := by
   have : FiniteDimensional ℝ H := .of_locallyCompactSpace ℝ
@@ -535,8 +592,10 @@ theorem exists_forall_isMinOn_augmentedLagrangian
     have h1 := (hcg i).self_of_nhds.differentiableAt.continuousAt.abs.tendsto
     simp only [hfeas i, abs_zero] at h1
     exact h1.eventually (ge_mem_nhds one_pos)
-  obtain ⟨e, he, hball⟩ := Metric.eventually_nhds_iff.1 (((((hfg.and (eventually_all.2 hcg)).and
-    hD).and (hgrad0.eventually (gt_mem_nhds hr))).and hgrow).and hcb)
+  obtain ⟨e, he, hball'⟩ := Metric.eventually_nhds_iff.1 ((((((hfg.and (eventually_all.2 hcg)).and
+    hD).and (hgrad0.eventually (gt_mem_nhds hr))).and hgrow).and hcb).and
+      (hf.and (eventually_all.2 hc')))
+  have hball := fun {y} (hy : dist y xs < e) ↦ (hball' hy).1
   set ε := min (e / 2) (r / 2)
   have hε : 0 < ε := lt_min (by positivity) (by positivity)
   have hεe : ∀ y ∈ closedBall xs ε, dist y xs < e := fun y hy ↦
@@ -639,7 +698,13 @@ theorem exists_forall_isMinOn_augmentedLagrangian
   refine ⟨x, hxb, hxmin, fun y hy hmin ↦ huniq x hxb y (hinterior y hy hmin) (hgrad x hx hxmin)
     (hgrad y hy hmin), fun y hy hy0 ↦ huniq x hxb y hy (hgrad x hx hxmin) hy0,
     (norm_fst_le ((x, multiplierUpdate c lam μ x) - (xs, lams))).trans hestM,
-    (norm_snd_le ((x, multiplierUpdate c lam μ x) - (xs, lams))).trans hestM, fun w hw ↦ ?_, ?_⟩
+    (norm_snd_le ((x, multiplierUpdate c lam μ x) - (xs, lams))).trans hestM, ?_, fun w hw ↦ ?_, ?_⟩
+  · have h4 := (hball' (hεe x hx)).2
+    exact hasFDerivAt_gradient_augmentedLagrangian_of_eventually
+      (mem_of_superset (isOpen_ball.mem_nhds hxb) fun y hy ↦
+        (hball (hεe y (ball_subset_closedBall hy))).1.1.1.1.1) h4.1
+      (fun i ↦ mem_of_superset (isOpen_ball.mem_nhds hxb) fun y hy ↦
+        (hball (hεe y (ball_subset_closedBall hy))).1.1.1.1.2 i) h4.2
   · have h4 := hr₁pos (hz1.trans_le (min_le_right _ _)) w hw
     have h5 : μbar * ∑ i, ⟪c' i x, w⟫_ℝ ^ 2 ≤ μ * ∑ i, ⟪c' i x, w⟫_ℝ ^ 2 :=
       mul_le_mul_of_nonneg_right hμ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
@@ -654,7 +719,7 @@ theorem exists_forall_isMinOn_augmentedLagrangian
 /-- **Theorem 17.6 for the method of multipliers**: under the hypotheses of
 `ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian` there are `δ, ε, M > 0` such that for all
 penalty parameters `μ k ≥ μ̄` with `M ≤ q μ k` for some `q < 1`, and all `λ₀` with
-`‖λ₀ - λ⋆‖ ≤ δ`:
+`‖λ₀ - λ⋆‖ ≤ μ k δ` for all `k` (so every `λ₀` is allowed if all `μ k` are large enough):
 * the method of multipliers runs from `λ₀`: there are `x k`, `λ k` with `λ 0 = λ₀` such that `x k`
   minimizes `L_A(·, λ k; μ k)` on the closed ball of radius `ε` around `x⋆` and
   `λ (k + 1) = λ k - μ k c(x k)`;
@@ -672,7 +737,7 @@ theorem exists_forall_methodOfMultipliers
     (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
     (hHc : ∀ i, ContinuousAt (Hc i) xs) :
     ∃ δ > 0, ∃ ε > 0, ∃ M > 0, ∀ (μ : ℕ → ℝ) (q : ℝ), (∀ k, μbar ≤ μ k) → q < 1 →
-      (∀ k, M ≤ q * μ k) → ∀ lam₀ ∈ closedBall lams δ,
+      (∀ k, M ≤ q * μ k) → ∀ lam₀, (∀ k, ‖lam₀ - lams‖ ≤ μ k * δ) →
       (∃ (x : ℕ → H) (lam : ℕ → ι → ℝ), lam 0 = lam₀ ∧ ∀ k, x k ∈ closedBall xs ε ∧
         IsMinOn (augmentedLagrangian f c (lam k) (μ k)) (closedBall xs ε) (x k) ∧
         lam (k + 1) = multiplierUpdate c (lam k) (μ k) (x k)) ∧
@@ -686,41 +751,39 @@ theorem exists_forall_methodOfMultipliers
           ConvergesRSuperlinearly x xs) := by
   obtain ⟨δ, hδ, ε, hε, M, hM, h⟩ := exists_forall_isMinOn_augmentedLagrangian hstat hfeas hLI
     hμbar hpos hfg hf hHf hcg hc' hHc
-  refine ⟨μbar * δ, by positivity, ε, hε, M, hM, fun μ q hμ hq1 hMq lam₀ hlam₀ ↦ ?_⟩
+  refine ⟨δ, hδ, ε, hε, M, hM, fun μ q hμ hq1 hMq lam₀ hlam₀ ↦ ?_⟩
   have hμ0 : ∀ k, 0 < μ k := fun k ↦ hμbar.trans_le (hμ k)
-  have hloc : ∀ k (l : ι → ℝ), ‖l - lams‖ ≤ μbar * δ → ‖l - lams‖ ≤ μ k * δ := fun k l hl ↦
-    hl.trans (mul_le_mul_of_nonneg_right (hμ k) hδ.le)
   have hcontr : ∀ k (l : ι → ℝ), M * (‖l - lams‖ / μ k) ≤ q * ‖l - lams‖ := fun k l ↦ by
     rw [← mul_div_assoc, div_le_iff₀ (hμ0 k)]
     nlinarith [mul_le_mul_of_nonneg_right (hMq k) (norm_nonneg (l - lams))]
-  have hstep : ∀ k (l : ι → ℝ), ‖l - lams‖ ≤ μbar * δ → ∀ y ∈ closedBall xs ε,
+  have hstep : ∀ k (l : ι → ℝ), ‖l - lams‖ ≤ ‖lam₀ - lams‖ → ∀ y ∈ closedBall xs ε,
       IsMinOn (augmentedLagrangian f c l (μ k)) (closedBall xs ε) y →
       ‖y - xs‖ ≤ M * (‖l - lams‖ / μ k) ∧
         ‖multiplierUpdate c l (μ k) y - lams‖ ≤ M * (‖l - lams‖ / μ k) ∧
-        ‖multiplierUpdate c l (μ k) y - lams‖ ≤ μbar * δ := fun k l hl y hy hmin ↦ by
-    obtain ⟨x, -, -, huniq, -, h1, h2, -⟩ := h l (μ k) (hμ k) (hloc k l hl)
+        ‖multiplierUpdate c l (μ k) y - lams‖ ≤ ‖lam₀ - lams‖ := fun k l hl y hy hmin ↦ by
+    obtain ⟨x, -, -, huniq, -, h1, h2, -⟩ := h l (μ k) (hμ k) (hl.trans (hlam₀ k))
     obtain rfl := huniq y hy hmin
     refine ⟨h1, h2, (h2.trans (hcontr k l)).trans (le_trans ?_ hl)⟩
     exact mul_le_of_le_one_left (norm_nonneg _) hq1.le
   constructor
-  · have hex : ∀ k (l : ι → ℝ), ∃ x, ‖l - lams‖ ≤ μbar * δ → x ∈ closedBall xs ε ∧
+  · have hex : ∀ k (l : ι → ℝ), ∃ x, ‖l - lams‖ ≤ ‖lam₀ - lams‖ → x ∈ closedBall xs ε ∧
         IsMinOn (augmentedLagrangian f c l (μ k)) (closedBall xs ε) x := fun k l ↦ by
-      by_cases hl : ‖l - lams‖ ≤ μbar * δ
-      · obtain ⟨x, hx, hmin, -⟩ := h l (μ k) (hμ k) (hloc k l hl)
+      by_cases hl : ‖l - lams‖ ≤ ‖lam₀ - lams‖
+      · obtain ⟨x, hx, hmin, -⟩ := h l (μ k) (hμ k) (hl.trans (hlam₀ k))
         exact ⟨x, fun _ ↦ ⟨ball_subset_closedBall hx, hmin⟩⟩
       · exact ⟨xs, fun hl' ↦ absurd hl' hl⟩
     choose X hX using hex
     let lam : ℕ → ι → ℝ := fun k ↦ Nat.rec lam₀ (fun k l ↦ multiplierUpdate c l (μ k) (X k l)) k
-    have hlam : ∀ k, ‖lam k - lams‖ ≤ μbar * δ := fun k ↦ by
+    have hlam : ∀ k, ‖lam k - lams‖ ≤ ‖lam₀ - lams‖ := fun k ↦ by
       induction k with
-      | zero => exact mem_closedBall_iff_norm.1 hlam₀
+      | zero => exact le_rfl
       | succ k ih => exact (hstep k (lam k) ih _ (hX k _ ih).1 (hX k _ ih).2).2.2
     exact ⟨fun k ↦ X k (lam k), lam, rfl, fun k ↦
       ⟨(hX k _ (hlam k)).1, (hX k _ (hlam k)).2, rfl⟩⟩
   · intro x lam h0 hrun
-    have hlam : ∀ k, ‖lam k - lams‖ ≤ μbar * δ := fun k ↦ by
+    have hlam : ∀ k, ‖lam k - lams‖ ≤ ‖lam₀ - lams‖ := fun k ↦ by
       induction k with
-      | zero => rw [h0]; exact mem_closedBall_iff_norm.1 hlam₀
+      | zero => rw [h0]
       | succ k ih =>
         rw [(hrun k).2.2]
         exact (hstep k (lam k) ih _ (hrun k).1 (hrun k).2.1).2.2
@@ -744,6 +807,19 @@ theorem exists_forall_methodOfMultipliers
 
 /-! ### At a KKT point with the second-order sufficient conditions -/
 
+/-- For equality constraints the second-order sufficient conditions say that the Hessian of the
+Lagrangian is positive definite on the null space of the constraint gradients. -/
+private theorem inner_pos_of_criticalCone_univ
+    (hsosc : ∀ w ∈ criticalCone univ c xs lams, w ≠ 0 →
+      0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' (Hf xs) xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i xs) xs) (w : H) (hw : ∀ i, ⟪c' i xs, w⟫_ℝ = 0)
+    (hw0 : w ≠ 0) : 0 < ⟪(Hf xs - ∑ i, lams i • Hc i xs) w, w⟫_ℝ := by
+  rw [← fderiv_fderiv_nlpLagrangian_apply_eq hfg hcg hf hc']
+  exact hsosc w ⟨⟨fun i _ ↦ by rw [(hcg i).self_of_nhds.gradient]; exact hw i,
+    fun i hi ↦ absurd (mem_univ i) hi⟩, fun i hi ↦ absurd (mem_univ i) hi⟩ hw0
+
 /-- At a KKT point of `min f` subject to `c i = 0` with the second-order sufficient conditions,
 `∇²ₓₓL_A(x⋆, λ⋆; μ)` is positive definite for all large `μ`: the hypothesis on `μ̄` of
 `ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian` holds for every large `μ̄`. -/
@@ -756,11 +832,9 @@ theorem IsKKTPoint.exists_forall_inner_augmentedLagrangianHessian_pos
     (hc' : ∀ i, HasFDerivAt (c' i) (Hc i xs) xs) :
     ∃ μbar > 0, ∀ μ ≥ μbar, ∀ w ≠ 0,
       0 < ⟪augmentedLagrangianHessian Hf Hc c c' lams μ xs w, w⟫_ℝ := by
-  refine ConvexAnalysis.exists_forall_inner_augmentedLagrangianHessian_pos
-    (fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i)) fun w hw hw0 ↦ ?_
-  rw [← fderiv_fderiv_nlpLagrangian_apply_eq hfg hcg hf hc']
-  exact hsosc w ⟨⟨fun i _ ↦ by rw [(hcg i).self_of_nhds.gradient]; exact hw i,
-    fun i hi ↦ absurd (mem_univ i) hi⟩, fun i hi ↦ absurd (mem_univ i) hi⟩ hw0
+  exact ConvexAnalysis.exists_forall_inner_augmentedLagrangianHessian_pos
+    (fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i))
+    (inner_pos_of_criticalCone_univ hsosc hfg hf hcg hc')
 
 /-- **[NW, Theorem 17.6][NW] at a KKT point**: let `(x⋆, λ⋆)` be a KKT point of `min f` subject to
 `c i = 0` in finite dimension at which LICQ and the second-order sufficient conditions hold, and
@@ -787,6 +861,8 @@ theorem IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian
         (∀ y ∈ ball xs ε, gradient (augmentedLagrangian f c lam μ) y = 0 → y = x) ∧
         ‖x - xs‖ ≤ M * (‖lam - lams‖ / μ) ∧
         ‖multiplierUpdate c lam μ x - lams‖ ≤ M * (‖lam - lams‖ / μ) ∧
+        HasFDerivAt (gradient (augmentedLagrangian f c lam μ))
+          (augmentedLagrangianHessian Hf Hc c c' lam μ x) x ∧
         (∀ w ≠ 0, 0 < ⟪augmentedLagrangianHessian Hf Hc c c' lam μ x w, w⟫_ℝ) ∧
         LinearIndependent ℝ fun i ↦ c' i x := by
   obtain ⟨μbar, hμbar, hpos⟩ := hKKT.exists_forall_inner_augmentedLagrangianHessian_pos hsosc hfg
@@ -798,15 +874,53 @@ theorem IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian
     simp only [fun i ↦ (hcg i).self_of_nhds.gradient]
   · simpa only [fun i ↦ (hcg i).self_of_nhds.gradient] using hLICQ.linearIndependent_univ
 
+/-- **[NW, Theorem 17.6][NW] with a threshold from the statement of [NW, Theorem 17.5][NW]**: in the
+setting of `ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian`, let `x⋆` be a
+local minimizer of `L_A(·, λ⋆; μ̄)`. Then the conclusions hold with every threshold `μ₁ > μ̄`, `μ₁ >
+0`, in place of `μ̄`. The constants `δ`, `ε`, `M` depend on `μ₁`; there need not be common ones for
+all `μ > μ̄` (`ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian`). -/
+theorem IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin {μ₁ : ℝ}
+    (hKKT : IsKKTPoint univ f c xs lams) (hLICQ : LICQAt univ c xs)
+    (hsosc : ∀ w ∈ criticalCone univ c xs lams, w ≠ 0 →
+      0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lams)) xs w w)
+    (hmin : IsLocalMin (augmentedLagrangian f c lams μbar) xs) (hμ₁ : μbar < μ₁) (hμ₁0 : 0 < μ₁)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
+    (hf : ∀ᶠ y in 𝓝 xs, HasFDerivAt f' (Hf y) y) (hHf : ContinuousAt Hf xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
+    (hHc : ∀ i, ContinuousAt (Hc i) xs) :
+    ∃ δ > 0, ∃ ε > 0, ∃ M > 0, ∀ (lam : ι → ℝ) (μ : ℝ), μ₁ ≤ μ →
+      ‖lam - lams‖ ≤ μ * δ →
+      ∃ x ∈ ball xs ε, IsMinOn (augmentedLagrangian f c lam μ) (closedBall xs ε) x ∧
+        (∀ y ∈ closedBall xs ε, IsMinOn (augmentedLagrangian f c lam μ) (closedBall xs ε) y →
+          y = x) ∧
+        (∀ y ∈ ball xs ε, gradient (augmentedLagrangian f c lam μ) y = 0 → y = x) ∧
+        ‖x - xs‖ ≤ M * (‖lam - lams‖ / μ) ∧
+        ‖multiplierUpdate c lam μ x - lams‖ ≤ M * (‖lam - lams‖ / μ) ∧
+        HasFDerivAt (gradient (augmentedLagrangian f c lam μ))
+          (augmentedLagrangianHessian Hf Hc c c' lam μ x) x ∧
+        (∀ w ≠ 0, 0 < ⟪augmentedLagrangianHessian Hf Hc c c' lam μ x w, w⟫_ℝ) ∧
+        LinearIndependent ℝ fun i ↦ c' i x := by
+  have hc0 := fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i)
+  refine ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian ?_ hc0 ?_ hμ₁0
+    (inner_augmentedLagrangianHessian_pos_of_isLocalMin hc0
+      (inner_pos_of_criticalCone_univ hsosc hfg hf.self_of_nhds hcg
+        fun i ↦ (hc' i).self_of_nhds) hfg hf.self_of_nhds hcg
+      (fun i ↦ (hc' i).self_of_nhds) hmin hμ₁) hfg hf hHf hcg hc' hHc
+  · rw [← hfg.self_of_nhds.gradient, hKKT.gradient_eq]
+    simp only [fun i ↦ (hcg i).self_of_nhds.gradient]
+  · simpa only [fun i ↦ (hcg i).self_of_nhds.gradient] using hLICQ.linearIndependent_univ
+
 /-- **Local convergence of the method of multipliers**: let `(x⋆, λ⋆)` be a KKT point of `min f`
 subject to `c i = 0` in finite dimension at which LICQ and the second-order sufficient conditions
 hold, and let `f`, `c i` be twice differentiable near `x⋆` with Hessians continuous at `x⋆`. Then
-there are `μ̄, δ, ε > 0` such that for all `μ k ≥ μ̄` and all `λ₀` with `‖λ₀ - λ⋆‖ ≤ δ` the method
-of multipliers (`x k` a minimizer of `L_A(·, λ k; μ k)` on the closed ball of radius `ε` around
-`x⋆`, `λ (k + 1) = λ k - μ k c(x k)`) runs from `λ₀`, and for every run the multipliers converge
-Q-linearly and the iterates R-linearly, with factor `1 / 2`; if `μ k → ∞`, the convergence is
-superlinear. The penalty parameters need not tend to infinity; the rate for given `μ̄` and `q` is in
-`ConvexAnalysis.exists_forall_methodOfMultipliers`. -/
+there are `δ, ε > 0` and for every rate `q ∈ (0, 1)` a `μ̄ > 0` such that for all `μ k ≥ μ̄` and all
+`λ₀` with `‖λ₀ - λ⋆‖ ≤ μ k δ` for all `k` the method of multipliers (`x k` a minimizer of
+`L_A(·, λ k; μ k)` on the closed ball of radius `ε` around `x⋆`, `λ (k + 1) = λ k - μ k c(x k)`)
+runs from `λ₀`, and for every run the multipliers converge Q-linearly and the iterates R-linearly,
+with factor `q`; if `μ k → ∞`, the convergence is superlinear. The penalty parameters need not tend
+to infinity, and every `λ₀` is allowed if all `μ k` are large enough, `μ k ≥ ‖λ₀ - λ⋆‖ / δ`. For a
+given `μ̄` see `ConvexAnalysis.exists_forall_methodOfMultipliers`. -/
 theorem IsKKTPoint.exists_forall_methodOfMultipliers
     (hKKT : IsKKTPoint univ f c xs lams) (hLICQ : LICQAt univ c xs)
     (hsosc : ∀ w ∈ criticalCone univ c xs lams, w ≠ 0 →
@@ -816,14 +930,15 @@ theorem IsKKTPoint.exists_forall_methodOfMultipliers
     (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
     (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
     (hHc : ∀ i, ContinuousAt (Hc i) xs) :
-    ∃ μbar > 0, ∃ δ > 0, ∃ ε > 0, ∀ μ : ℕ → ℝ, (∀ k, μbar ≤ μ k) → ∀ lam₀ ∈ closedBall lams δ,
+    ∃ δ > 0, ∃ ε > 0, ∀ q ∈ Ioo (0 : ℝ) 1, ∃ μbar > 0, ∀ μ : ℕ → ℝ, (∀ k, μbar ≤ μ k) →
+      ∀ lam₀, (∀ k, ‖lam₀ - lams‖ ≤ μ k * δ) →
       (∃ (x : ℕ → H) (lam : ℕ → ι → ℝ), lam 0 = lam₀ ∧ ∀ k, x k ∈ closedBall xs ε ∧
         IsMinOn (augmentedLagrangian f c (lam k) (μ k)) (closedBall xs ε) (x k) ∧
         lam (k + 1) = multiplierUpdate c (lam k) (μ k) (x k)) ∧
       ∀ (x : ℕ → H) (lam : ℕ → ι → ℝ), lam 0 = lam₀ → (∀ k, x k ∈ closedBall xs ε ∧
         IsMinOn (augmentedLagrangian f c (lam k) (μ k)) (closedBall xs ε) (x k) ∧
         lam (k + 1) = multiplierUpdate c (lam k) (μ k) (x k)) →
-        ConvergesQLinearly (1 / 2) lam lams ∧ ConvergesRLinearly (1 / 2) x xs ∧
+        ConvergesQLinearly q lam lams ∧ ConvergesRLinearly q x xs ∧
         (Tendsto μ atTop atTop → ConvergesQSuperlinearly lam lams ∧
           ConvergesRSuperlinearly x xs) := by
   obtain ⟨μ₀, hμ₀, hpos⟩ := hKKT.exists_forall_inner_augmentedLagrangianHessian_pos hsosc hfg
@@ -835,9 +950,10 @@ theorem IsKKTPoint.exists_forall_methodOfMultipliers
     (fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i))
     (by simpa only [fun i ↦ (hcg i).self_of_nhds.gradient] using hLICQ.linearIndependent_univ)
     hμ₀ (hpos μ₀ le_rfl) hfg hf hHf hcg hc' hHc
-  refine ⟨max μ₀ (2 * M), lt_max_of_lt_left hμ₀, δ, hδ, ε, hε, fun μ hμ lam₀ hlam₀ ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := h μ (1 / 2) (fun k ↦ (le_max_left _ _).trans (hμ k)) (by norm_num)
-    (fun k ↦ by linarith [(le_max_right μ₀ (2 * M)).trans (hμ k)]) lam₀ hlam₀
+  refine ⟨δ, hδ, ε, hε, fun q hq ↦
+    ⟨max μ₀ (M / q), lt_max_of_lt_left hμ₀, fun μ hμ lam₀ hlam₀ ↦ ?_⟩⟩
+  obtain ⟨h1, h2⟩ := h μ q (fun k ↦ (le_max_left _ _).trans (hμ k)) hq.2
+    (fun k ↦ (div_le_iff₀' hq.1).1 ((le_max_right μ₀ (M / q)).trans (hμ k))) lam₀ hlam₀
   exact ⟨h1, fun x lam h0 hrun ↦ (h2 x lam h0 hrun).2⟩
 
 end Bertsekas
@@ -850,18 +966,26 @@ section Example
 `min -y² / 2 + y⁴` subject to `y = 0` on `ℝ`, `(0, 0)` is a KKT point with LICQ, and the
 second-order sufficient conditions hold (the critical cone is `{0}`). The point `0` is a strict
 minimizer of `L_A(·, 0; μ)` for all `μ ≥ 1`, so that `μ̄ = 1` has the property stated in
-[NW, Theorem 17.5][NW]; but `L_A(y, 0; 1) = y⁴` has the Hessian `0` at `0`, and both error bounds of
-[NW, Theorem 17.6][NW] fail for `μ = μ̄ = 1`: `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has the only minimizer
-`y = s`, and `s`, `4 s³ - s` are not `O(s³)`. The proof of [NW, Theorem 17.5][NW] chooses `μ̄` with
-a positive definite Hessian, which is what
+[NW, Theorem 17.5][NW]; but `L_A(y, 0; 1) = y⁴` has the Hessian `0` at `0`, and no `δ, ε, M > 0`
+give the error bounds of [NW, Theorem 17.6][NW]:
+* for `μ = 1`, `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has the only minimizer `y = s`, and `λ⁺ = 4 s³ - s`;
+* also not for all `μ > 1`: `L_A(y, 5 s³; 1 + s²) = y⁴ + s² y² / 2 - 5 s³ y` has the only minimizer
+  `y = s`, and `λ⁺ = 4 s³ - s`; here `μ = 1 + s²` is as close to `1` as one likes.
+
+For every fixed threshold `μ₁ > 1` the bounds hold for `μ ≥ μ₁`
+(`ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`). The proof of
+[NW, Theorem 17.5][NW] chooses `μ̄` with a positive definite Hessian, which is what
 `ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian` assumes. -/
 theorem exists_forall_exists_lt_norm_sub_augmentedLagrangian :
     ∃ (f : ℝ → ℝ) (c : Unit → ℝ → ℝ), ContDiff ℝ 2 f ∧ (∀ i, ContDiff ℝ 2 (c i)) ∧
       IsKKTPoint univ f c 0 0 ∧ LICQAt univ c 0 ∧ criticalCone univ c 0 0 = {0} ∧
       (∀ μ : ℝ, 1 ≤ μ → ∀ y ≠ 0, augmentedLagrangian f c 0 μ 0 < augmentedLagrangian f c 0 μ y) ∧
-      ∀ δ > 0, ∀ ε > 0, ∀ M > 0, ∃ lam : Unit → ℝ, ‖lam - 0‖ ≤ 1 * δ ∧ ∃ x ∈ ball (0 : ℝ) ε,
-        (∀ y ≠ x, augmentedLagrangian f c lam 1 x < augmentedLagrangian f c lam 1 y) ∧
-        M * (‖lam - 0‖ / 1) < ‖x - 0‖ ∧ M * (‖lam - 0‖ / 1) < ‖multiplierUpdate c lam 1 x - 0‖ := by
+      ∀ δ > 0, ∀ ε > 0, ∀ M > 0, ∀ η > 0, ∀ S ∈ ({{1}, Ioo 1 (1 + η)} : Set (Set ℝ)), ∃ μ ∈ S,
+        ∃ lam : Unit → ℝ, ‖lam - 0‖ ≤ μ * δ ∧
+        ∃ x ∈ ball (0 : ℝ) ε,
+          (∀ y ≠ x, augmentedLagrangian f c lam μ x < augmentedLagrangian f c lam μ y) ∧
+          M * (‖lam - 0‖ / μ) < ‖x - 0‖ ∧
+          M * (‖lam - 0‖ / μ) < ‖multiplierUpdate c lam μ x - 0‖ := by
   have hfd : HasGradientAt (fun y : ℝ ↦ -(y ^ 2 / 2) + y ^ 4) 0 0 := by
     have h1 : HasDerivAt (fun y : ℝ ↦ -(y ^ 2 / 2) + y ^ 4) 0 0 := by
       simpa using ((hasDerivAt_pow 2 (0 : ℝ)).div_const 2).fun_neg.fun_add (hasDerivAt_pow 4 0)
@@ -870,7 +994,7 @@ theorem exists_forall_exists_lt_norm_sub_augmentedLagrangian :
   refine ⟨fun y ↦ -(y ^ 2 / 2) + y ^ 4, fun _ y ↦ y, by fun_prop, fun _ ↦ by fun_prop,
     ⟨⟨fun _ _ ↦ rfl, fun i hi ↦ absurd (mem_univ i) hi⟩, by simp [hfd.gradient],
       fun i hi ↦ absurd (mem_univ i) hi, fun _ ↦ by simp⟩, ?_, ?_, fun μ hμ y hy ↦ ?_,
-    fun δ hδ ε hε M hM ↦ ?_⟩
+    fun δ hδ ε hε M hM η hη S hS ↦ ?_⟩
   · have := Fintype.ofFinite (activeSet univ (fun (_ : Unit) (y : ℝ) ↦ y) 0)
     refine Fintype.linearIndependent_iff.2 fun g hg i ↦ ?_
     simp only [hcg, smul_eq_mul, mul_one] at hg
@@ -882,35 +1006,49 @@ theorem exists_forall_exists_lt_norm_sub_augmentedLagrangian :
     simp only [augmentedLagrangian, nlpLagrangian, Finset.univ_unique, Finset.sum_singleton,
       Pi.zero_apply]
     nlinarith
-  · obtain ⟨s, hs0, hs⟩ : ∃ s : ℝ, 0 < s ∧ s < min (min ε 1) (min (δ / 4) (1 / (8 * (M + 1)))) :=
+  · obtain ⟨s, hs0, hs⟩ : ∃ s : ℝ, 0 < s ∧
+        s < min (min ε 1) (min (min η (δ / 5)) (1 / (8 * (M + 1)))) :=
       exists_between (by positivity)
     simp only [lt_min_iff] at hs
-    obtain ⟨⟨hsε, hs1⟩, hsδ, hsM⟩ := hs
+    obtain ⟨⟨hsε, hs1⟩, ⟨hsη, hsδ⟩, hsM⟩ := hs
     rw [lt_div_iff₀ (by positivity)] at hsM
     have h2 : s ^ 2 ≤ s := by nlinarith
+    -- `a = 0` for `μ = 1`, `a = 1` for `μ = 1 + s²`
+    obtain ⟨a, ha0, ha1, haS⟩ : ∃ a : ℝ, 0 ≤ a ∧ a ≤ 1 ∧ 1 + a * s ^ 2 ∈ S := by
+      rcases hS with rfl | rfl
+      · exact ⟨0, le_rfl, zero_le_one, by simp⟩
+      · exact ⟨1, zero_le_one, le_rfl, by constructor <;> nlinarith [pow_pos hs0 2]⟩
     have h3 : s ^ 3 ≤ s := by nlinarith
     have h4 : (M + 1) * s ^ 2 ≤ (M + 1) * s := mul_le_mul_of_nonneg_left h2 (by positivity)
-    have h5 : M * (4 * s ^ 3) < s - 4 * s ^ 3 := by
-      nlinarith [mul_pos hs0 (show 0 < 1 - 4 * ((M + 1) * s ^ 2) by linarith)]
     have h6 : 0 < s ^ 3 := by positivity
-    have hn : ‖(fun _ : Unit ↦ 4 * s ^ 3) - 0‖ = 4 * s ^ 3 := by
-      rw [sub_zero, pi_norm_const, Real.norm_of_nonneg (by positivity)]
-    refine ⟨fun _ ↦ 4 * s ^ 3, by rw [hn]; linarith, s, ?_, fun y hy ↦ ?_, ?_, ?_⟩
+    have hμ1 : 1 ≤ 1 + a * s ^ 2 := by nlinarith [mul_nonneg ha0 (sq_nonneg s)]
+    have hl5 : (4 + a) * s ^ 3 ≤ 5 * s ^ 3 := by nlinarith
+    have hl0 : 0 < (4 + a) * s ^ 3 := by positivity
+    have h5 : M * (5 * s ^ 3) < s - 4 * s ^ 3 := by
+      nlinarith [mul_pos hs0 (show 0 < 1 - 5 * ((M + 1) * s ^ 2) by linarith)]
+    have hn : ‖(fun _ : Unit ↦ (4 + a) * s ^ 3) - 0‖ = (4 + a) * s ^ 3 := by
+      rw [sub_zero, pi_norm_const, Real.norm_of_nonneg hl0.le]
+    have h7 : M * ((4 + a) * s ^ 3 / (1 + a * s ^ 2)) < s - 4 * s ^ 3 :=
+      (mul_le_mul_of_nonneg_left ((div_le_self hl0.le hμ1).trans hl5) hM.le).trans_lt h5
+    refine ⟨1 + a * s ^ 2, haS, fun _ ↦ (4 + a) * s ^ 3, ?_, s, ?_, fun y hy ↦ ?_, ?_, ?_⟩
+    · rw [hn]
+      nlinarith
     · rwa [mem_ball_zero_iff, Real.norm_of_nonneg hs0.le]
-    · have h7 : 0 < (y - s) ^ 2 := by
+    · have h8 : 0 < (y - s) ^ 2 := by
         have := sub_ne_zero.2 hy
         positivity
-      have h8 : 0 < (y - s) ^ 2 * ((y + s) ^ 2 + 2 * s ^ 2) := by positivity
+      have h9 : 0 < (y - s) ^ 2 * ((y + s) ^ 2 + 2 * s ^ 2 + a * s ^ 2 / 2) := by positivity
       simp only [augmentedLagrangian, nlpLagrangian, Finset.univ_unique, Finset.sum_singleton]
       nlinarith
-    · rw [hn, div_one, sub_zero, Real.norm_of_nonneg hs0.le]
+    · rw [hn, sub_zero, Real.norm_of_nonneg hs0.le]
       linarith
-    · have h9 : multiplierUpdate (fun (_ : Unit) (y : ℝ) ↦ y) (fun _ ↦ 4 * s ^ 3) 1 s - 0 =
-          fun _ ↦ -(s - 4 * s ^ 3) := by
+    · have h9 : multiplierUpdate (fun (_ : Unit) (y : ℝ) ↦ y) (fun _ ↦ (4 + a) * s ^ 3)
+          (1 + a * s ^ 2) s - 0 = fun _ ↦ -(s - 4 * s ^ 3) := by
         funext i
-        simp [multiplierUpdate]
-      rw [h9, hn, div_one, pi_norm_const, norm_neg, Real.norm_of_nonneg (by nlinarith)]
-      exact h5
+        simp only [multiplierUpdate, sub_zero]
+        ring
+      rw [h9, hn, pi_norm_const, norm_neg, Real.norm_of_nonneg (by nlinarith)]
+      exact h7
 
 end Example
 

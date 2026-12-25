@@ -73,7 +73,10 @@ convex case under Slater's condition.
   under MFCQ the multipliers form a **nonempty compact set** (one direction of [Gauvin1977]).
 * `ConvexAnalysis.IsKKTPoint.isMinOn_of_convex`: KKT points of convex programs are minimizers.
 * `ConvexAnalysis.isLittleO_sub_sub_fderiv_fderiv`: Taylor's formula of order two with the
-  remainder of Peano, for `φ` differentiable near `x` with `fderiv ℝ φ` differentiable at `x`.
+  remainder of Peano, for `φ` differentiable near `x` with `fderiv ℝ φ` differentiable at `x`;
+  `ConvexAnalysis.isBigO_sub_sub_apply_sub`: with the derivative at the moving point, for a
+  derivative that is Lipschitz at `x`; `ConvexAnalysis.IsLocalMin.fderiv_fderiv_nonneg`: the
+  second-order necessary condition for unconstrained problems [NW, Theorem 2.3][NW].
 * `ConvexAnalysis.IsKKTPoint.mem_criticalCone_iff`: the critical cone is `F(x) ∩ {⟪∇f x, w⟫ = 0}`
   [NW, (12.55)][NW].
 * `ConvexAnalysis.IsLocalMinOn.fderiv_fderiv_nlpLagrangian_nonneg`: **second-order necessary
@@ -372,6 +375,63 @@ theorem tendsto_div_sq_of_differentiableAt_fderiv {φ : E → ℝ} {x : E}
   field_simp
   ring
 
+/-- **Taylor's formula with the derivative at the moving point**: if `φ` has the derivatives `Φ y`
+near `x⋆` and `Φ y - Φ x⋆ = O(‖y - x⋆‖)`, then
+`φ y - φ x⋆ - Φ y (y - x⋆) = O(‖y - x⋆‖²)` as `y → x⋆`. -/
+theorem isBigO_sub_sub_apply_sub {φ : E → F} {Φ : E → E →L[ℝ] F} {xs : E}
+    (hφ : ∀ᶠ y in 𝓝 xs, HasFDerivAt φ (Φ y) y)
+    (hΦ : (fun y ↦ Φ y - Φ xs) =O[𝓝 xs] fun y ↦ y - xs) :
+    (fun y ↦ φ y - φ xs - Φ y (y - xs)) =O[𝓝 xs] fun y ↦ ‖y - xs‖ ^ 2 := by
+  obtain ⟨C, hC⟩ := hΦ.bound
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff_ball.1 (hφ.and hC)
+  refine IsBigO.of_bound (2 * |C|) ?_
+  filter_upwards [Metric.ball_mem_nhds xs hδ] with y hy
+  have hb : ∀ z ∈ Metric.closedBall xs ‖y - xs‖, ‖Φ z - Φ xs‖ ≤ |C| * ‖y - xs‖ := fun z hz ↦ by
+    have h1 : z ∈ Metric.ball xs δ := by
+      rw [Metric.mem_ball, dist_eq_norm] at hy
+      exact Metric.mem_ball.2 ((Metric.mem_closedBall.1 hz).trans_lt hy)
+    exact ((h z h1).2.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _))).trans
+      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hz) (abs_nonneg C))
+  have hs : ∀ z ∈ Metric.closedBall xs ‖y - xs‖,
+      HasFDerivWithinAt φ (Φ z) (Metric.closedBall xs ‖y - xs‖) z :=
+    fun z hz ↦ by
+      rw [Metric.mem_ball, dist_eq_norm] at hy
+      exact (h z (Metric.mem_ball.2 ((Metric.mem_closedBall.1 hz).trans_lt hy))).1.hasFDerivWithinAt
+  have hyc : y ∈ Metric.closedBall xs ‖y - xs‖ := mem_closedBall_iff_norm.2 le_rfl
+  have h1 := (convex_closedBall xs ‖y - xs‖).norm_image_sub_le_of_norm_hasFDerivWithin_le' hs hb
+    (Metric.mem_closedBall_self (norm_nonneg _)) hyc
+  have h2 : ‖(Φ y - Φ xs) (y - xs)‖ ≤ |C| * ‖y - xs‖ * ‖y - xs‖ :=
+    ((Φ y - Φ xs).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hb y hyc) (norm_nonneg _))
+  calc ‖φ y - φ xs - Φ y (y - xs)‖
+      = ‖(φ y - φ xs - Φ xs (y - xs)) - (Φ y - Φ xs) (y - xs)‖ := by
+        rw [sub_apply]; congr 1; abel
+    _ ≤ |C| * ‖y - xs‖ * ‖y - xs‖ + |C| * ‖y - xs‖ * ‖y - xs‖ :=
+        (norm_sub_le _ _).trans (add_le_add h1 h2)
+    _ = 2 * |C| * ‖‖y - xs‖ ^ 2‖ := by rw [norm_pow, norm_norm]; ring
+
+/-- **Second-order necessary condition** [NW, Theorem 2.3][NW], in a normed space: at a local
+minimizer the second derivative is positive semidefinite. `φ` is differentiable near `x` with
+`fderiv ℝ φ` differentiable at `x`; NW assume it `C²` near `x`. -/
+theorem IsLocalMin.fderiv_fderiv_nonneg {φ : E → ℝ} {x : E} (h : IsLocalMin φ x)
+    (hφ : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ φ y) (hφ' : DifferentiableAt ℝ (fderiv ℝ φ) x) (w : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ φ) x w w := by
+  have h0 : Tendsto (fun t : ℝ ↦ t • w) (𝓝[≠] 0) (𝓝 0) := by
+    have : Tendsto (fun t : ℝ ↦ t • w) (𝓝 0) (𝓝 ((0 : ℝ) • w)) := tendsto_id.smul_const w
+    rw [zero_smul] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have h1 := tendsto_div_sq_of_differentiableAt_fderiv hφ hφ' h0
+    (s := fun t : ℝ ↦ t) (w := w) self_mem_nhdsWithin
+    (tendsto_const_nhds.congr' (by
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      rw [smul_smul, inv_mul_cancel₀ ht, one_smul]))
+  have h2 : Tendsto (fun t : ℝ ↦ x + t • w) (𝓝[≠] 0) (𝓝 x) := by
+    simpa using h0.const_add x
+  have h3 := ge_of_tendsto h1 (by
+    filter_upwards [h2.eventually h] with t ht
+    rw [h.fderiv_eq_zero, zero_apply, sub_zero]
+    exact div_nonneg (sub_nonneg.2 ht) (sq_nonneg t))
+  linarith
+
 end Taylor
 
 section Inner
@@ -554,13 +614,16 @@ theorem IsLocalMinOn.inner_gradient_nonneg {s : Set H} {d : H} (h : IsLocalMinOn
   rw [inner_gradient_left]
   exact h.hasFDerivWithinAt_nonneg hf.hasFDerivAt.hasFDerivWithinAt hd
 
+/-- The gradient `a` of `g` at `x` as the derivative `⟪a, ·⟫`, with `innerSL` in place of
+`InnerProductSpace.toDual`. -/
+theorem hasGradientAt_iff_hasFDerivAt_innerSL {g : H → ℝ} {a x : H} :
+    HasGradientAt g a x ↔ HasFDerivAt g (innerSL ℝ a) x :=
+  Iff.rfl
+
 /-- An affine function `y ↦ ⟪a, y⟫ + b` has the gradient `a`. -/
 theorem hasGradientAt_of_forall_eq_inner_add {g : H → ℝ} {a : H} {b : ℝ}
     (hab : ∀ y, g y = ⟪a, y⟫_ℝ + b) (x : H) : HasGradientAt g a x := by
-  have hdual : InnerProductSpace.toDual ℝ H a = innerSL ℝ a := by
-    ext y
-    simp [InnerProductSpace.toDual_apply_apply]
-  rw [show g = fun y ↦ ⟪a, y⟫_ℝ + b from funext hab, hasGradientAt_iff_hasFDerivAt, hdual]
+  rw [show g = fun y ↦ ⟪a, y⟫_ℝ + b from funext hab, hasGradientAt_iff_hasFDerivAt_innerSL]
   exact (innerSL ℝ a).hasFDerivAt.add_const b
 
 /-- A function with a continuous gradient on an open set is Lipschitz on every compact subset. No
