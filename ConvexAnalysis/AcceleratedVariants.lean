@@ -174,6 +174,20 @@ theorem backtrack_spec {P : ℝ → Prop} (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : �
     rw [pow_succ, ← mul_assoc, mul_comm _ β]
     exact (min_le_right _ _).trans (mul_le_mul_of_nonneg_left hδj.le hβ0.le)
 
+/-- The step found by backtracking is the initial step `s` or `β` times a rejected trial step. -/
+theorem backtrack_eq_or_exists (P : ℝ → Prop) (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : β < 1) :
+    backtrack P s β = s ∨ ∃ t, backtrack P s β < t ∧ t ≤ s ∧ β * t = backtrack P s β ∧ ¬P t := by
+  unfold backtrack
+  generalize hm : sInf {i : ℕ | P (s * β ^ i)} = m
+  cases m with
+  | zero => simp
+  | succ j =>
+    have hj : j ∉ {i : ℕ | P (s * β ^ i)} := Nat.notMem_of_lt_sInf (by omega)
+    refine Or.inr ⟨s * β ^ j, ?_, mul_le_of_le_one_right hs.le (pow_le_one₀ hβ0.le hβ1.le), ?_, hj⟩
+    · rw [pow_succ, ← mul_assoc]
+      exact mul_lt_of_lt_one_right (by positivity) hβ1
+    · ring
+
 /-- Backtracking returns the initial step `s` if the condition holds at `s`. -/
 theorem backtrack_eq_self {P : ℝ → Prop} (hP : P s) : backtrack P s β = s := by
   have h0 : sInf {i : ℕ | P (s * β ^ i)} = 0 := Nat.sInf_eq_zero.2 (Or.inl (by simpa using hP))

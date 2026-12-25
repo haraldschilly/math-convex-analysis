@@ -504,9 +504,11 @@ subject to `y₁ = 0` with `B k = [[1, 1], [1, 1 + 1/(k + 1)]]` and iterates `(0
 the projected Dennis–Moré condition holds and the unprojected one fails: `isInvertible_kktMatrix`,
 `sqp_isLittleO_sub_iff_nullSpaceProj`), `MeritFunctions` (for [NW, Example 15.4] on `ℝ²`:
 `maratos_merit_lt` at `(3/5, 4/5)`, `IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt`,
+`exists_forall_l1Penalty_resolvedStep_lt`,
 `IsKKTPoint.exists_forall_add_sq_le_fletcherPenalty`; `isExactMeritFunction_l1Penalty` and
 `isExactMeritFunction_l2Penalty` for `min y² / 2` subject to `y = 1`), `LineSearchSQP` (for
-`min y² / 2` subject to `y ≥ 1` from the infeasible point `-2`: `exists_isLineSearchSQPRun` and
+`min y² / 2` subject to `y ≥ 1` from the infeasible point `-2`, with a run that rejects a unit
+step: `exists_isLineSearchSQPRun_of_state` and
 `IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
@@ -9134,6 +9136,34 @@ example := (isKKTPoint_maratos norm_pdmE0).exists_forall_l1Penalty_secondOrderCo
   (lt_of_le_of_lt ((pi_norm_le_iff_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)).2 fun _ ↦ by
     norm_num) (by norm_num : (3 / 2 : ℝ) < 2))
 
+/-- The correction of [NW, Section 18.3][NW] (the subproblem solved again with the constraint values
+at `x + p`) for the same data. -/
+example := exists_forall_l1Penalty_resolvedStep_lt (xs := pdmE0) (lams := fun _ : Unit ↦ 3 / 2)
+  (r := 1) (L := 2) (μ := 2) (η := 1 / 4) one_pos
+  (f' := fun y ↦ (4 : ℝ) • y - pdmE0) (c' := fun _ y ↦ (2 : ℝ) • y)
+  (Hf := (4 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+  (Hc := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²)
+  (fun y _ ↦ hasGradientAt_maratosObjective _ y)
+  (((hasFDerivAt_id _).const_smul (4 : ℝ)).sub_const _)
+  (fun i y _ ↦ hasGradientAt_maratosConstraint i y)
+  (fun _ ↦ (hasFDerivAt_id _).const_smul (2 : ℝ))
+  (fun _ y _ z _ ↦ by rw [← smul_sub, norm_smul]; norm_num)
+  (by rw [Finset.univ_unique, Finset.sum_singleton]; module)
+  (fun i ↦ (isKKTPoint_maratos norm_pdmE0).mem_feasibleSet.1 i (mem_univ i))
+  (by simpa only [(hasGradientAt_maratosConstraint _ _).gradient] using
+    maratos_licqAt.linearIndependent_univ)
+  (fun w _ hw ↦ by
+    have : ((4 : ℝ) • ContinuousLinearMap.id ℝ ℝ² - ∑ _i : Unit, (3 / 2 : ℝ) •
+        (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) w = w := by
+      simp only [Finset.univ_unique, Finset.sum_singleton, sub_apply, smul_apply,
+        ContinuousLinearMap.id_apply]
+      module
+    rw [this]
+    exact real_inner_self_pos.2 hw)
+  (by norm_num)
+  (lt_of_le_of_lt ((pi_norm_le_iff_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)).2 fun _ ↦ by
+    norm_num) (by norm_num : (3 / 2 : ℝ) < 2))
+
 /-- **Fletcher's augmented Lagrangian** for the Maratos problem has a strict local minimum with
 quadratic growth at `(1, 0)`, for all large `μ`. -/
 example := (isKKTPoint_maratos norm_pdmE0).exists_forall_add_sq_le_fletcherPenalty
@@ -9177,54 +9207,89 @@ example : IsExactMeritFunction (fun y : ℝ ↦ y ^ 2 / 2) (feasibleSet univ fun
         Finset.univ_unique, Finset.sum_singleton, smul_eq_mul, mul_one]
       linarith
   exact ⟨isExactMeritFunction_l1Penalty (M := 1)
-      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, fun _ ↦ by simp⟩) hf hc,
+      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, fun _ ↦ by simp⟩) (fun x _ ↦ hf x)
+      (fun x _ i _ ↦ hc i x) fun x _ i _ ↦ (hc i x).continuousAt,
     isExactMeritFunction_l2Penalty (M := 1)
-      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, by simp⟩) hf hc⟩
+      (fun x hx _ ↦ ⟨(key x hx).1, _, (key x hx).2, by simp⟩) (fun x _ ↦ hf x)
+      fun x _ i ↦ hc i x⟩
 
-/-- The SQP step for `min y² / 2` subject to `y - 1 ≥ 0` with `B = 1` at any `y`: `p = 1 - y` with
-multiplier `1`; the constraint is active in the subproblem. -/
+/-- The SQP step for `min y² / 2` subject to `y - 1 ≥ 0` with `B = 1/4` at `y`: `p = -4 y`, with
+multiplier `0`, if `-3 y ≥ 1`, and otherwise `p = 1 - y` with multiplier `(3 y + 1) / 4`. -/
 theorem halfSq_isSQPStep (y : ℝ) :
-    IsSQPStep (∅ : Set Unit) y (ContinuousLinearMap.id ℝ ℝ) (fun _ ↦ y - 1) (fun _ ↦ 1) (1 - y)
-      fun _ ↦ 1 :=
-  ⟨by simp, fun _ _ ↦ by simp, by simp, by simp, fun _ ↦ by simp⟩
+    IsSQPStep (∅ : Set Unit) y ((1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (fun _ ↦ y - 1)
+      (fun _ ↦ 1) (max (-4 * y) (1 - y)) fun _ ↦ max 0 ((3 * y + 1) / 4) := by
+  have hin : ∀ a b : ℝ, ⟪a, b⟫_ℝ = a * b := fun a b ↦ by simp [mul_comm]
+  rcases le_total (-4 * y) (1 - y) with h | h
+  · rw [max_eq_right h, max_eq_right (by linarith)]
+    refine ⟨by simp, fun _ _ ↦ ?_, ?_, fun _ _ ↦ by linarith, fun _ ↦ ?_⟩
+    · rw [hin]; linarith
+    · simp only [Finset.univ_unique, Finset.sum_singleton, smul_apply,
+        ContinuousLinearMap.id_apply, smul_eq_mul]
+      ring
+    · rw [hin]; ring
+  · rw [max_eq_left h, max_eq_left (by linarith)]
+    refine ⟨by simp, fun _ _ ↦ ?_, ?_, fun _ _ ↦ le_rfl, fun _ ↦ zero_mul _⟩
+    · rw [hin]; linarith
+    · simp only [Finset.univ_unique, Finset.sum_singleton, smul_apply,
+        ContinuousLinearMap.id_apply, smul_eq_mul]
+      ring
 
 /-- **Global convergence of line search SQP** [NW, Theorem 18.3] for `min y² / 2` subject to
 `y ≥ 1`, whose constraint is active at the solution `1` with multiplier `1`: from the infeasible
-point `-2`, with `B k = 1`, `μ = 2`, `η = τ = 1/2`, the method runs, and its iterates converge to
-`1` (every limit point is a KKT point, and they lie in `[-2, 1]`). -/
-example : ∃ (x : ℕ → ℝ) (α : ℕ → ℝ), x 0 = -2 ∧
+point `-2`, with `B k = 1/4`, `μ = 6`, `η = τ = 1/2`, the method runs, the line search rejects the
+unit step at `-2` (it leads to `6`), and the iterates converge to `1` (every limit point is a KKT
+point, and `x k`, `x k + p k` lie in `[-2, 6]`). -/
+example : ∃ (x : ℕ → ℝ) (α : ℕ → ℝ), x 0 = -2 ∧ α 0 < 1 ∧
     IsLineSearchSQPRun (∅ : Set Unit) (fun y ↦ y ^ 2 / 2) (fun y ↦ y) (fun _ y ↦ y - 1)
-      (fun _ _ ↦ 1) (1 / 2) (1 / 2) 2 (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) x (fun k ↦ 1 - x k)
-      (fun _ _ ↦ 1) α ∧
+      (fun _ _ ↦ 1) (1 / 2) (1 / 2) 6 (fun _ ↦ (1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ) x
+      (fun k ↦ max (-4 * x k) (1 - x k)) (fun k _ ↦ max 0 ((3 * x k + 1) / 4)) α ∧
     Tendsto x atTop (𝓝 1) := by
-  have h1 : ‖(fun _ ↦ 1 : Unit → ℝ)‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ ↦ by simp
-  obtain ⟨x, α, hx0, h⟩ := exists_isLineSearchSQPRun (E := (∅ : Set Unit))
+  have hBv : ∀ v : ℝ, ⟪((1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ) v, v⟫_ℝ = v ^ 2 / 4 := fun v ↦ by
+    simp only [smul_apply, ContinuousLinearMap.id_apply, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+    ring
+  -- the steps from `[-2, 6]` stay in `[-2, 6]`
+  have hstay : ∀ y ∈ Icc (-2 : ℝ) 6, y + max (-4 * y) (1 - y) ∈ Icc (-2 : ℝ) 6 := fun y hy ↦ by
+    rcases max_cases (-4 * y) (1 - y) with ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h] <;>
+      constructor <;> linarith [hy.1, hy.2]
+  have hl : ∀ y ∈ Icc (-2 : ℝ) 6, ‖(fun _ ↦ max 0 ((3 * y + 1) / 4) : Unit → ℝ)‖ ≤ 5 :=
+    fun y hy ↦ (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun _ ↦ by
+      rw [Real.norm_of_nonneg (le_max_left _ _)]
+      exact max_le (by norm_num) (by linarith [hy.2])
+  obtain ⟨x, α, hx0, hmem, -, h⟩ := exists_isLineSearchSQPRun_of_state (E := (∅ : Set Unit))
+    (I := Icc (-2 : ℝ) 6) (X := id) (U := fun y α ↦ y + α • max (-4 * y) (1 - y))
     (f := fun y : ℝ ↦ y ^ 2 / 2) (f' := fun y ↦ y) (c := fun _ y ↦ y - 1) (c' := fun _ _ ↦ 1)
-    (Bm := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (P := fun y ↦ 1 - y) (L := fun _ _ ↦ 1)
-    (μ := 2) (η := 1 / 2) (τ := 1 / 2) halfSq_isSQPStep hasGradientAt_sq_half
-    (fun _ ↦ hasGradientAt_sub_one)
-    (fun y hy ↦ by
-      simpa only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq] using
-        pow_pos (norm_pos_iff.2 hy) 2)
-    (fun _ ↦ h1.trans one_le_two) (by norm_num) (by norm_num) (by norm_num) (-2)
-  refine ⟨x, α, hx0, h, ?_⟩
-  have hmem : ∀ k, x k ∈ Icc (-2 : ℝ) 1 := fun k ↦ by
-    induction k with
-    | zero => rw [hx0]; norm_num
-    | succ k ih =>
-      have h2 := h.succ k
-      have h3 := h.pos k
-      have h4 := h.le_one k
-      rw [smul_eq_mul] at h2
-      constructor <;> rw [h2] <;> nlinarith [ih.1, ih.2]
+    (Bm := fun _ ↦ (1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (P := fun y ↦ max (-4 * y) (1 - y))
+    (L := fun y _ ↦ max 0 ((3 * y + 1) / 4)) (μ := 6) (η := 1 / 2) (τ := 1 / 2)
+    (fun y hy t ht0 ht1 ↦ ⟨by
+      have := hstay y hy
+      rw [smul_eq_mul]
+      constructor <;> nlinarith [hy.1, hy.2, this.1, this.2], rfl⟩)
+    (fun y _ ↦ halfSq_isSQPStep y) (fun y _ ↦ hasGradientAt_sq_half y)
+    (fun _ y _ ↦ hasGradientAt_sub_one y)
+    (fun y _ hy ↦ by rw [hBv]; positivity)
+    (fun y hy ↦ (hl y hy).trans (by norm_num)) (by norm_num) (by norm_num) (by norm_num)
+    (s₀ := -2) (by norm_num)
+  simp only [id] at h
+  have hrej : ¬SQPSufficientDecrease (∅ : Set Unit) (fun y : ℝ ↦ y ^ 2 / 2) (fun y ↦ y)
+      (fun _ y ↦ y - 1) (fun _ _ ↦ 1) (1 / 2) 6 ((1 / 4 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (x 0)
+      (max (-4 * x 0) (1 - x 0)) 1 := by
+    rw [SQPSufficientDecrease, (h.isSQPStep 0).l1PenaltyModel_sub_eq, hBv, hx0]
+    norm_num [l1Penalty, l1Infeasibility, constraintViolation]
+  refine ⟨x, α, hx0, (h.le_one 0).lt_of_ne fun h0 ↦ hrej (h0 ▸ h.sufficientDecrease 0), h, ?_⟩
   refine isCompact_Icc.tendsto_nhds_of_unique_mapClusterPt (Eventually.of_forall hmem)
     fun y _ hy ↦ ?_
-  obtain ⟨lam, hlam, -⟩ := h.exists_isKKTPoint_of_mapClusterPt (K := Icc (-2) 1) (β := 1) (ρ := 1)
+  obtain ⟨lam, hlam, -⟩ := h.exists_isKKTPoint_of_mapClusterPt (K := Icc (-2) 6) (β := 1) (ρ := 1)
     isCompact_Icc (convex_Icc _ _) (fun y _ ↦ hasGradientAt_sq_half y) continuousOn_id
     (fun _ y _ ↦ hasGradientAt_sub_one y) (fun _ ↦ continuousOn_const) hmem
-    (fun k ↦ by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (fun _ u v ↦ rfl) (fun _ v ↦ real_inner_self_nonneg) (fun _ ↦ ContinuousLinearMap.norm_id_le)
-    one_pos (fun _ ↦ by linarith) hy
+    (fun k ↦ hstay _ (hmem k)) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ u v ↦ by simp [mul_comm, mul_left_comm]) (fun _ v ↦ by rw [hBv]; positivity)
+    (fun _ ↦ by
+      rw [norm_smul]
+      have := ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := ℝ)
+      rw [Real.norm_of_nonneg (by norm_num)]
+      linarith)
+    one_pos (fun k ↦ by linarith [hl _ (hmem k)]) hy
   have h2 : 0 ≤ y - 1 := hlam.mem_feasibleSet.2 () (by simp)
   have h3 := hlam.gradient_eq
   have h4 := hlam.complementary ()

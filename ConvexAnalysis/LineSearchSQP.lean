@@ -6,7 +6,9 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.AcceleratedVariants
+public import ConvexAnalysis.LineSearchRates
 public import ConvexAnalysis.MeritFunctions
+public import ConvexAnalysis.QuadraticProgramming
 
 /-!
 # Line search SQP with the `ℓ₁` merit function
@@ -43,9 +45,14 @@ global convergence theorem [NW, Theorem 18.3][NW], which NW state without proof 
   `B k p k → 0` and `l k i c i (x k) → 0`.
 * `ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`: **global convergence of
   line search SQP** [NW, Theorem 18.3][NW]: every limit point is a KKT point.
-* `ConvexAnalysis.exists_isLineSearchSQPRun`: runs exist.
-* `ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint`: Theorem 18.3 fails if the contraction
-  factors of the line search may tend to `0`, as Algorithm 18.3 allows.
+* `ConvexAnalysis.exists_isLineSearchSQPRun_of_state`, `ConvexAnalysis.exists_isLineSearchSQPRun`:
+  runs exist if the subproblems along the way have KKT points with `‖l‖∞ ≤ μ` and `⟪B p, p⟫ > 0`
+  for `p ≠ 0`; in the first the Hessians may depend on the history.
+* `ConvexAnalysis.isSQPStep_iff_isQPKKTPoint`, `ConvexAnalysis.isSQPStep_iff_isKKTPoint`: the
+  subproblem as a quadratic program and as a nonlinear program.
+* `ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint`: the conclusion of Theorem 18.3 fails if
+  the contraction factors of the line search have no lower bound, as in the rule printed in
+  Algorithm 18.3.
 
 ## Implementation notes
 
@@ -54,13 +61,14 @@ global convergence theorem [NW, Theorem 18.3][NW], which NW state without proof 
   `c i` are continuously differentiable. The proof here needs only positive semidefinite `B k`; the
   bound on the multipliers follows from `‖λ k‖∞ + ρ ≤ μ`. `λ k` is read as the multiplier of the
   subproblem at `x k`. The region may lie in any complete inner product space.
-* **The backtracking factors.** Section 18.7 only says "a backtracking line search, starting from
-  the unit steplength". The proof needs that `α k` is the unit step or at least `τ` times a rejected
-  trial step for a fixed `τ > 0`, which holds for a constant factor and for factors in `[τ, 1)`.
-  Algorithm 18.3 resets `α` to `τ_α α` "for some `τ_α ∈ (0, τ]`", without a lower bound; with this
-  rule the theorem is false (`ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint`): the steps
-  after a rejected unit step can be summable. NW's Algorithm 15.2 has the lower bound
-  (`[τ₁ α, τ₂ α]`).
+* **The backtracking factors.** NW define backtracking in [NW, Algorithm 3.1][NW], with a fixed
+  factor `ρ ∈ (0, 1)`, and require of varying factors `ρ ∈ [ρ_lo, ρ_hi]` with fixed
+  `0 < ρ_lo < ρ_hi < 1`. With this definition Theorem 18.3 is true as stated, and
+  `ConvexAnalysis.IsLineSearchSQPRun` covers it: `α k` is the unit step or at least `τ` times a
+  rejected trial step for a fixed `τ > 0`. The rule printed in Algorithm 18.3, `α ← τ_α α` "for some
+  `τ_α ∈ (0, τ]`", lacks the lower bound; with it the conclusion fails
+  (`ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint`): the steps after a rejected unit step
+  can be summable.
 * **Proof.** With `Δ k = q_μ(0) - q_μ(p k)`, the merit function decreases by at least `η α k Δ k`
   and is bounded below on the region, so `α k Δ k → 0`. By the uniform continuity of the gradients
   the test holds for all steps below some `δ` as long as `Δ k ≥ ε`, so `α k` is bounded below on
@@ -73,7 +81,12 @@ global convergence theorem [NW, Theorem 18.3][NW], which NW state without proof 
   violated constraint `i ∉ E` decreases its violation at the rate `⟪∇c i x, p⟫ ≥ [c i x]⁻`, which
   may be larger than `[c i x]⁻` (`ConvexAnalysis.violationDecreaseRate`). The bound (18.30) holds
   unchanged. The derivative is one-sided.
-* Not treated: the choice of `μ` during the iteration [NW, (18.36)][NW], infeasible subproblems (the
+* Not treated: the acceptance test of [NW, Algorithm 18.3][NW] with the directional derivative `D`
+  of `φ₁` in place of the model decrease. For positive semidefinite `B k` it implies the test used
+  here (`ConvexAnalysis.IsSQPStep.sqpSufficientDecrease_of_le`), but the convergence proof does not
+  carry over: with a violated inequality constraint `-D` can be much larger than the model
+  decrease, and a trial step that fails the test with `D` may pass the one with the model. Also not
+  treated: the choice of `μ` during the iteration [NW, (18.36)][NW], infeasible subproblems (the
   elastic mode), the watchdog strategy, and quasi-Newton updates of `B k` ([NW, Theorem 18.6][NW]).
 * Mathlib search (December 2026): no SQP methods, merit functions or line searches; searches of its
   pull requests for "sequential quadratic", "merit function" and "line search" found nothing
@@ -82,7 +95,7 @@ global convergence theorem [NW, Theorem 18.3][NW], which NW state without proof 
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006,
-  Sections 18.3, 18.4, 18.5 and 18.7.
+  Sections 3.1, 18.3, 18.4, 18.5 and 18.7.
 * [M. J. D. Powell, *Variable metric methods for constrained optimization*][Powell1983], in:
   Mathematical Programming: The State of the Art, Bonn 1982, Springer, 1983, pp. 288–311.
 
@@ -149,23 +162,63 @@ theorem isSQPStep_univ_iff :
     rw [h1]
     abel
 
+omit [Fintype ι] in
+/-- The feasible set of the subproblem (18.11) in the notation of
+`ConvexAnalysis.QuadraticProgramming`. -/
+theorem feasibleSet_linearized_eq_qpFeasibleSet :
+    feasibleSet E (fun i q ↦ cx i + ⟪a i, q⟫_ℝ) = qpFeasibleSet E a (-cx) := by
+  ext q
+  simp only [feasibleSet, qpFeasibleSet, mem_ofPred_eq, Pi.neg_apply]
+  refine and_congr (forall₂_congr fun i _ ↦ ?_) (forall₂_congr fun i _ ↦ ?_)
+  · rw [add_comm, add_eq_zero_iff_eq_neg]
+  · rw [neg_le_iff_add_nonneg']
+
+/-- **The KKT conditions of the subproblem (18.11) are those of a quadratic program**
+(`ConvexAnalysis.IsQPKKTPoint`, [NW, (16.37)][NW]) with the constraint values `b = -cx`. -/
+theorem isSQPStep_iff_isQPKKTPoint :
+    IsSQPStep E g B cx a p l ↔ IsQPKKTPoint E B g a (-cx) p l := by
+  have hc : ∀ i, ⟪a i, p⟫_ℝ - (-cx) i = cx i + ⟪a i, p⟫_ℝ := fun i ↦ by
+    rw [Pi.neg_apply]
+    ring
+  have hF : p ∈ qpFeasibleSet E a (-cx) ↔
+      (∀ i ∈ E, cx i + ⟪a i, p⟫_ℝ = 0) ∧ ∀ i ∉ E, 0 ≤ cx i + ⟪a i, p⟫_ℝ := by
+    rw [← feasibleSet_linearized_eq_qpFeasibleSet]
+    rfl
+  constructor
+  · intro h
+    exact ⟨hF.2 ⟨h.eq_zero, h.nonneg⟩, by rw [← h.stationary, add_comm], h.multiplier_nonneg,
+      fun i ↦ by rw [hc]; exact h.complementary i⟩
+  · intro h
+    exact ⟨(hF.1 h.mem_qpFeasibleSet).1, (hF.1 h.mem_qpFeasibleSet).2, by rw [h.sum_eq, add_comm],
+      h.nonneg, fun i ↦ by rw [← hc]; exact h.complementary i⟩
+
+/-- **The KKT conditions of the subproblem (18.11) are those of nonlinear programming**
+(`ConvexAnalysis.IsKKTPoint`) for the model `fk + ⟪g, q⟫ + ⟪B q, q⟫ / 2` and the linearized
+constraints, for symmetric `B`. So active sets, LICQ and the second-order conditions of
+`ConvexAnalysis.NonlinearProgramming` apply to the subproblem. -/
+theorem isSQPStep_iff_isKKTPoint [CompleteSpace H] (hBs : (B : H →ₗ[ℝ] H).IsSymmetric) :
+    IsSQPStep E g B cx a p l ↔
+      IsKKTPoint E (quadraticModel fk g B) (fun i q ↦ cx i + ⟪a i, q⟫_ℝ) p l := by
+  have hc : (fun i q ↦ cx i + ⟪a i, q⟫_ℝ) = fun i q ↦ ⟪a i, q⟫_ℝ - (-cx) i := by
+    funext i q
+    rw [Pi.neg_apply]
+    ring
+  have hg : gradient (quadraticModel fk g B) p = gradient (quadraticModel 0 g B) p := by
+    rw [(hasGradientAt_quadraticModel hBs p).gradient,
+      (hasGradientAt_quadraticModel hBs p).gradient]
+  rw [isSQPStep_iff_isQPKKTPoint, isQPKKTPoint_iff_isKKTPoint hBs, hc]
+  exact ⟨fun h ↦ ⟨h.1, hg.trans h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, hg.symm.trans h.2, h.3, h.4⟩⟩
+
 /-- **A KKT point of the subproblem (18.11) solves it**, for symmetric positive semidefinite `B`. -/
 theorem IsSQPStep.isMinOn (h : IsSQPStep E g B cx a p l) (hBs : (B : H →ₗ[ℝ] H).IsSymmetric)
     (hB : ∀ v, 0 ≤ ⟪B v, v⟫_ℝ) :
     IsMinOn (quadraticModel fk g B) (feasibleSet E fun i q ↦ cx i + ⟪a i, q⟫_ℝ) p := by
+  have h1 := (isSQPStep_iff_isQPKKTPoint.1 h).isMinOn hBs hB
+  rw [feasibleSet_linearized_eq_qpFeasibleSet]
   refine isMinOn_iff.2 fun q hq ↦ ?_
-  have h1 := quadraticModel_add (c := fk) (g := g) hBs p (q - p)
-  rw [add_sub_cancel, h.stationary, sum_inner] at h1
-  have h2 : 0 ≤ ∑ i, ⟪l i • a i, q - p⟫_ℝ := Finset.sum_nonneg fun i _ ↦ by
-    rw [real_inner_smul_left, inner_sub_right]
-    have h3 := h.complementary i
-    have h4 : 0 ≤ l i * (cx i + ⟪a i, q⟫_ℝ) := by
-      by_cases hi : i ∈ E
-      · have h5 : cx i + ⟪a i, q⟫_ℝ = 0 := hq.1 i hi
-        rw [h5, mul_zero]
-      · exact mul_nonneg (h.multiplier_nonneg i hi) (hq.2 i hi)
-    linarith
-  linarith [hB (q - p)]
+  have h2 := isMinOn_iff.1 h1 q hq
+  simp only [quadraticModel] at h2 ⊢
+  linarith
 
 /-- **A solution of the subproblem (18.11) satisfies its KKT conditions**, for symmetric `B`: the
 constraints are affine, so no constraint qualification is needed. Local solutions suffice, and `B`
@@ -175,16 +228,13 @@ theorem exists_isSQPStep_of_isLocalMinOn [CompleteSpace H]
     (hp : p ∈ feasibleSet E fun i q ↦ cx i + ⟪a i, q⟫_ℝ)
     (h : IsLocalMinOn (quadraticModel fk g B) (feasibleSet E fun i q ↦ cx i + ⟪a i, q⟫_ℝ) p) :
     ∃ l, IsSQPStep E g B cx a p l := by
-  have hg := hasGradientAt_quadraticModel (c := fk) (g := g) hBs p
-  have ha : ∀ i, HasGradientAt (fun q ↦ cx i + ⟪a i, q⟫_ℝ) (a i) p := fun i ↦
-    hasGradientAt_of_forall_eq_inner_add (b := cx i) (fun q ↦ add_comm _ _) p
-  obtain ⟨l, hl⟩ := IsLocalMinOn.exists_isKKTPoint_of_linearCQAt h hp hg.differentiableAt
-    (fun i _ ↦ ⟨a i, cx i, fun q ↦ add_comm _ _⟩) fun i _ ↦ (ha i).differentiableAt.continuousAt
-  refine ⟨l, hp.1, hp.2, ?_, hl.nonneg, hl.complementary⟩
-  have := hl.gradient_eq
-  rw [hg.gradient] at this
-  rw [this]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [(ha i).gradient]
+  rw [feasibleSet_linearized_eq_qpFeasibleSet] at hp h
+  have h1 : IsLocalMinOn (quadraticModel 0 g B) (qpFeasibleSet E a (-cx)) p :=
+    Filter.Eventually.mono h fun q hq ↦ by
+      simp only [quadraticModel] at hq ⊢
+      linarith
+  obtain ⟨l, hl⟩ := IsLocalMinOn.exists_isQPKKTPoint hBs h1 hp
+  exact ⟨l, isSQPStep_iff_isQPKKTPoint.2 hl⟩
 
 end Subproblem
 
@@ -233,20 +283,6 @@ theorem IsSQPStep.inner_eq
   simp only [real_inner_smul_left, h2, Finset.sum_neg_distrib]
   ring
 
-omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Fintype ι] in
-/-- For multipliers with the sign of the KKT conditions, `-|l i| |v i x| ≤ l i c i x`. -/
-theorem neg_abs_mul_abs_constraintViolation_le (hl : i ∉ E → 0 ≤ l i) :
-    -(|l i| * |constraintViolation E c i x|) ≤ l i * c i x := by
-  by_cases hi : i ∈ E
-  · rw [constraintViolation_of_mem hi, ← abs_mul]
-    exact neg_abs_le _
-  · rw [constraintViolation_of_notMem hi]
-    rcases le_total 0 (c i x) with h | h
-    · rw [min_eq_right h, abs_zero, mul_zero, neg_zero]
-      exact mul_nonneg (hl hi) h
-    · rw [min_eq_left h, abs_of_nonpos h, abs_of_nonneg (hl hi)]
-      linarith
-
 /-- The decrease of the model as a sum of terms that are nonnegative for `μ ≥ |l i|` and positive
 semidefinite `B`: `q_μ(0) - q_μ(p) = ⟪B p, p⟫ / 2 + ∑ i, (μ |v i x| + l i c i x)`. -/
 theorem IsSQPStep.l1PenaltyModel_sub_eq_sum
@@ -265,7 +301,7 @@ theorem IsSQPStep.le_l1PenaltyModel_sub
       l1PenaltyModel E f f' c c' μ B x 0 - l1PenaltyModel E f f' c c' μ B x p := by
   rw [h.l1PenaltyModel_sub_eq_sum, l1Infeasibility, Finset.mul_sum]
   gcongr with i
-  have h1 := neg_abs_mul_abs_constraintViolation_le (c := c) (x := x) (h.multiplier_nonneg i)
+  have h1 := neg_abs_mul_abs_constraintViolation_le (c := c) (h.multiplier_nonneg i) x
   have h2 : |l i| ≤ ‖l‖ := norm_le_pi_norm l i
   nlinarith [abs_nonneg (constraintViolation E c i x)]
 
@@ -298,6 +334,18 @@ theorem abs_constraintViolation_le_of_linearized {y : H} {s t : ℝ} (ht0 : 0 �
     · rw [min_eq_left h]
       nlinarith
 
+/-- **The infeasibility along a step that satisfies the linearized constraints**, with the
+linearization errors: for `t ∈ [0, 1]` and any `y` (`y = x + t p` in applications),
+`h(y) ≤ (1 - t) h(x) + ∑ i, |c i y - c i x - t ⟪∇c i x, p⟫|`. The step `p` need not come from a
+quadratic program. -/
+theorem l1Infeasibility_le_of_linearized
+    (hp : p ∈ feasibleSet E fun i q ↦ c i x + ⟪c' i x, q⟫_ℝ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (y : H) : l1Infeasibility E c y ≤
+      (1 - t) * l1Infeasibility E c x + ∑ i, |c i y - c i x - t * ⟪c' i x, p⟫_ℝ| := by
+  rw [l1Infeasibility, l1Infeasibility, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ ↦
+    abs_constraintViolation_le_of_linearized ht0 ht1 (hp.1 i) (hp.2 i)
+
 /-- **The merit function along an SQP step, with the linearization errors**: for `t ∈ [0, 1]`,
 `μ ≥ 0` and `y = x + t p`,
 `φ₁(y; μ) ≤ φ₁(x; μ) + t (⟪∇f x, p⟫ - μ h(x)) + |f y - f x - t ⟪∇f x, p⟫| +
@@ -307,11 +355,7 @@ theorem IsSQPStep.l1Penalty_le
     (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (y : H) :
     l1Penalty E f c μ y ≤ l1Penalty E f c μ x + t * (⟪f' x, p⟫_ℝ - μ * l1Infeasibility E c x) +
       (|f y - f x - t * ⟪f' x, p⟫_ℝ| + μ * ∑ i, |c i y - c i x - t * ⟪c' i x, p⟫_ℝ|) := by
-  have h1 : l1Infeasibility E c y ≤
-      (1 - t) * l1Infeasibility E c x + ∑ i, |c i y - c i x - t * ⟪c' i x, p⟫_ℝ| := by
-    rw [l1Infeasibility, l1Infeasibility, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum fun i _ ↦
-      abs_constraintViolation_le_of_linearized ht0 ht1 (h.eq_zero i) (h.nonneg i)
+  have h1 := l1Infeasibility_le_of_linearized (c := c) (c' := c') ⟨h.eq_zero, h.nonneg⟩ ht0 ht1 y
   have h2 := le_abs_self (f y - f x - t * ⟪f' x, p⟫_ℝ)
   have h3 := mul_le_mul_of_nonneg_left h1 hμ
   unfold l1Penalty
@@ -458,6 +502,25 @@ def SQPSufficientDecrease (E : Set ι) (f : H → ℝ) (f' : H → H) (c : ι �
     (η μ : ℝ) (B : H →L[ℝ] H) (x p : H) (α : ℝ) : Prop :=
   l1Penalty E f c μ (x + α • p) ≤ l1Penalty E f c μ x -
     η * α * (l1PenaltyModel E f f' c c' μ B x 0 - l1PenaltyModel E f f' c c' μ B x p)
+
+/-- **The acceptance test with the directional derivative implies the test with the model**, for
+`⟪B p, p⟫ ≥ 0` and `η, α ≥ 0`: `D' = ⟪∇f x, p⟫ - μ h(x)` is at most `-(q_μ(0) - q_μ(p))`. For
+equality constraints `D'` is the directional derivative of `φ₁(·; μ)` along `p`, used in [NW,
+Algorithm 18.3][NW]; with inequality constraints and `μ ≥ 0` it is an upper bound for it
+(`ConvexAnalysis.IsSQPStep.hasDerivWithinAt_l1Penalty`,
+`ConvexAnalysis.abs_constraintViolation_le_violationDecreaseRate`), so the test with the derivative
+implies the hypothesis. The converse fails in general. -/
+theorem IsSQPStep.sqpSufficientDecrease_of_le {B : H →L[ℝ] H} {x p : H} {l : ι → ℝ} {α : ℝ}
+    (h : IsSQPStep E (f' x) B (fun i ↦ c i x) (fun i ↦ c' i x) p l) (hB : 0 ≤ ⟪B p, p⟫_ℝ)
+    (hη : 0 ≤ η) (hα : 0 ≤ α)
+    (hD : l1Penalty E f c μ (x + α • p) ≤ l1Penalty E f c μ x +
+      η * α * (⟪f' x, p⟫_ℝ - μ * l1Infeasibility E c x)) :
+    SQPSufficientDecrease E f f' c c' η μ B x p α := by
+  have h1 := h.l1PenaltyModel_sub_eq (f := f) (μ := μ)
+  have h2 := mul_nonneg (mul_nonneg hη hα) hB
+  unfold SQPSufficientDecrease
+  rw [h1]
+  linarith
 
 /-- A **run of the line search SQP method** of [NW, Section 18.7][NW] with the `ℓ₁` merit function
 and a fixed penalty parameter `μ`: `p k` satisfies the KKT conditions of the subproblem (18.11) at
@@ -641,28 +704,13 @@ theorem IsLineSearchSQPRun.tendsto_l1PenaltyModel_sub
   exact absurd hk (not_lt.2 (mul_le_mul hak hcon hε.le (h.pos k).le))
 
 omit [CompleteSpace H] in
-/-- For a symmetric positive semidefinite `B` with `‖B‖ ≤ β`, `‖B v‖² ≤ β ⟪B v, v⟫`. -/
+/-- For a symmetric positive semidefinite `B` with `‖B‖ ≤ β`, `‖B v‖² ≤ β ⟪B v, v⟫`
+(`ConvexAnalysis.norm_map_sq_le_mul_inner`). -/
 theorem norm_apply_sq_le_mul_inner {B : H →L[ℝ] H} (hBs : (B : H →ₗ[ℝ] H).IsSymmetric)
     (hB : ∀ v, 0 ≤ ⟪B v, v⟫_ℝ) (hβ : ‖B‖ ≤ β) (v : H) : ‖B v‖ ^ 2 ≤ β * ⟪B v, v⟫_ℝ := by
-  rcases ((norm_nonneg B).trans hβ).eq_or_lt with h0 | h0
-  · have : B = 0 := norm_le_zero_iff.1 (hβ.trans_eq h0.symm)
-    simp [this]
-  have h1 := hB (v - β⁻¹ • B v)
-  have h2 : ⟪B (B v), v⟫_ℝ = ‖B v‖ ^ 2 := by
-    rw [show ⟪B (B v), v⟫_ℝ = ⟪B v, B v⟫_ℝ from hBs (B v) v, real_inner_self_eq_norm_sq]
-  have h3 : ⟪B (B v), B v⟫_ℝ ≤ β * ‖B v‖ ^ 2 := by
-    calc ⟪B (B v), B v⟫_ℝ ≤ ‖B (B v)‖ * ‖B v‖ := real_inner_le_norm _ _
-      _ ≤ (β * ‖B v‖) * ‖B v‖ := by gcongr; exact (B.le_opNorm _).trans (by gcongr)
-      _ = _ := by ring
-  rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, real_inner_smul_left,
-    real_inner_smul_left, real_inner_smul_right, real_inner_smul_right, h2,
-    real_inner_self_eq_norm_sq] at h1
-  have h4 : β⁻¹ * (β⁻¹ * ⟪B (B v), B v⟫_ℝ) ≤ β⁻¹ * ‖B v‖ ^ 2 := by
-    gcongr
-    rw [inv_mul_le_iff₀ h0]
-    exact h3
-  have h5 : β⁻¹ * ‖B v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ := by linarith
-  rwa [inv_mul_le_iff₀ h0] at h5
+  refine norm_map_sq_le_mul_inner hBs hB (fun z ↦ (real_inner_le_norm _ _).trans ?_) v
+  rw [sq, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (B.le_of_opNorm_le hβ z) (norm_nonneg z)
 
 /-- **The iterates become feasible**: under the hypotheses of
 `ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt` the whole sequence satisfies
@@ -690,8 +738,8 @@ theorem IsLineSearchSQPRun.tendsto_l1Infeasibility
       mul_le_mul_of_nonneg_right (by linarith [hμ k]) l1Infeasibility_nonneg
     linarith [hB k (p k)]
   have hterm : ∀ k i, 0 ≤ μ * |constraintViolation E c i (x k)| + l k i * c i (x k) := fun k i ↦ by
-    have h1 := neg_abs_mul_abs_constraintViolation_le (c := c) (x := x k)
-      ((h.isSQPStep k).multiplier_nonneg i)
+    have h1 := neg_abs_mul_abs_constraintViolation_le (c := c)
+      ((h.isSQPStep k).multiplier_nonneg i) (x k)
     have h2 : |l k i| ≤ μ := (norm_le_pi_norm (l k) i).trans (by linarith [hμ k])
     nlinarith [abs_nonneg (constraintViolation E c i (x k))]
   have hBq : Tendsto (fun k ↦ ⟪B k (p k), p k⟫_ℝ) atTop (𝓝 0) := by
@@ -725,8 +773,9 @@ fixed `μ`, `η ∈ (0, 1)` and backtracking factors at least `τ > 0` have `x k
 compact convex set `K` on which `f` and the `c i` have continuous gradients; let the `B k` be
 symmetric positive semidefinite with `‖B k‖ ≤ β`, and the multipliers of the subproblems satisfy
 `‖l k‖∞ + ρ ≤ μ` for some `ρ > 0`. Then every limit point `x⋆` of the iterates is a KKT point of the
-nonlinear program, with a multiplier `‖λ‖∞ + ρ ≤ μ`. NW assume positive definite `B k`, and state no
-lower bound on the backtracking factors; without one the statement fails
+nonlinear program, with a multiplier `‖λ‖∞ + ρ ≤ μ`. NW assume positive definite `B k`. The lower
+bound on the backtracking factors is part of their definition of backtracking (Section 3.1), but
+missing in the rule of Algorithm 18.3, for which the conclusion fails
 (`ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint`). -/
 theorem IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt
     (h : IsLineSearchSQPRun E f f' c c' η τ μ B x p l α)
@@ -819,28 +868,72 @@ theorem IsSQPStep.exists_forall_sqpSufficientDecrease {B : H →L[ℝ] H} {x p :
   rw [← hΔdef]
   linarith
 
-/-- The step found by backtracking from the unit step is the unit step or `τ` times a rejected
-trial step. -/
-theorem backtrack_one_eq_or_exists (P : ℝ → Prop) (hτ0 : 0 < τ) (hτ1 : τ < 1) :
-    backtrack P 1 τ = 1 ∨ ∃ α', backtrack P 1 τ < α' ∧ α' ≤ 1 ∧ τ * α' ≤ backtrack P 1 τ ∧
-      ¬P α' := by
-  unfold backtrack
-  generalize hm : sInf {i : ℕ | P (1 * τ ^ i)} = m
-  cases m with
-  | zero => simp
-  | succ j =>
-    have hj : j ∉ {i : ℕ | P (1 * τ ^ i)} := Nat.notMem_of_lt_sInf (by omega)
-    refine Or.inr ⟨1 * τ ^ j, ?_, ?_, ?_, hj⟩
-    · rw [one_mul, one_mul, pow_succ]
-      exact mul_lt_of_lt_one_right (by positivity) hτ1
-    · rw [one_mul]
-      exact pow_le_one₀ hτ0.le hτ1.le
-    · rw [one_mul, one_mul, pow_succ, mul_comm]
+/-- **One step of the line search exists**: for an SQP step `p` with multiplier `l`,
+`‖l‖∞ ≤ μ`, `⟪B p, p⟫ > 0` if `p ≠ 0`, `η < 1` and `f`, `c i` differentiable at `x`, backtracking
+from the unit step by the factor `τ ∈ (0, 1)` ends with an `α` as in
+`ConvexAnalysis.IsLineSearchSQPRun`. -/
+theorem IsSQPStep.exists_backtracking {B : H →L[ℝ] H} {x p : H} {l : ι → ℝ}
+    (h : IsSQPStep E (f' x) B (fun i ↦ c i x) (fun i ↦ c' i x) p l)
+    (hf : HasGradientAt f (f' x) x) (hc : ∀ i, HasGradientAt (c i) (c' i x) x)
+    (hB : p ≠ 0 → 0 < ⟪B p, p⟫_ℝ) (hμ : ‖l‖ ≤ μ) (hη : η < 1) (hτ0 : 0 < τ) (hτ1 : τ < 1) :
+    ∃ α, 0 < α ∧ α ≤ 1 ∧ SQPSufficientDecrease E f f' c c' η μ B x p α ∧
+      (α = 1 ∨ ∃ α', α < α' ∧ α' ≤ 1 ∧ τ * α' ≤ α ∧
+        ¬SQPSufficientDecrease E f f' c c' η μ B x p α') := by
+  have hacc : ∃ δ > 0, ∀ t, 0 < t → t ≤ δ → SQPSufficientDecrease E f f' c c' η μ B x p t := by
+    by_cases hp : p = 0
+    · exact ⟨1, one_pos, fun t _ _ ↦ by simp [SQPSufficientDecrease, hp]⟩
+    · refine h.exists_forall_sqpSufficientDecrease hf hc (hB hp).le ((norm_nonneg _).trans hμ) hη ?_
+      have h1 := h.le_l1PenaltyModel_sub (f := f) (μ := μ)
+      have h2 : 0 ≤ (μ - ‖l‖) * l1Infeasibility E c x :=
+        mul_nonneg (by linarith) l1Infeasibility_nonneg
+      linarith [hB hp]
+  obtain ⟨δ, hδ, hδ'⟩ := hacc
+  obtain ⟨h1, h2, h3⟩ := backtrack_spec one_pos hτ0 hτ1 hδ hδ'
+  refine ⟨_, (lt_min one_pos (mul_pos hτ0 hδ)).trans_le h2, h3, h1, ?_⟩
+  exact (backtrack_eq_or_exists _ one_pos hτ0 hτ1).imp_right
+    fun ⟨t, ht1, ht2, ht3, ht4⟩ ↦ ⟨t, ht1, ht2, ht3.le, ht4⟩
 
-/-- **Runs of the line search SQP method exist**: if `B y` is positive definite along the steps,
-every subproblem (18.11) has a KKT point `(P y, L y)` with `‖L y‖∞ ≤ μ`, and `f`, `c i` are
-differentiable, then for `η < 1` and `τ ∈ (0, 1)` the method runs from every starting point, with
-backtracking by the factor `τ`. -/
+/-- **Runs of the line search SQP method exist**, with Hessians that may depend on the history: the
+method carries a state `s` with the iterate `X s`, the Hessian `Bm s`, the step `P s` and the
+multiplier `L s`, and `U s α` is the state after the step `α`. A state can hold a quasi-Newton
+matrix or a multiplier estimate `λ k` for `∇²ₓₓL(x k, λ k)`. On a set `I` of states that the method
+does not leave, let `(P s, L s)` be a KKT point of the subproblem (18.11) with `‖L s‖∞ ≤ μ` and
+`⟪Bm s (P s), P s⟫ > 0` if `P s ≠ 0`, and let `f`, `c i` be differentiable at `X s`. Then for
+`η < 1` and `τ ∈ (0, 1)` the method runs from every state in `I`, with backtracking by the factor
+`τ`. The positivity makes the model decrease positive also at points with `h(x) = 0` or
+`‖L s‖∞ = μ`. -/
+theorem exists_isLineSearchSQPRun_of_state {S : Type*} {I : Set S} {X P : S → H}
+    {Bm : S → H →L[ℝ] H} {L : S → ι → ℝ} {U : S → ℝ → S}
+    (hU : ∀ s ∈ I, ∀ α, 0 < α → α ≤ 1 → U s α ∈ I ∧ X (U s α) = X s + α • P s)
+    (hstep : ∀ s ∈ I,
+      IsSQPStep E (f' (X s)) (Bm s) (fun i ↦ c i (X s)) (fun i ↦ c' i (X s)) (P s) (L s))
+    (hf : ∀ s ∈ I, HasGradientAt f (f' (X s)) (X s))
+    (hc : ∀ i, ∀ s ∈ I, HasGradientAt (c i) (c' i (X s)) (X s))
+    (hB : ∀ s ∈ I, P s ≠ 0 → 0 < ⟪Bm s (P s), P s⟫_ℝ) (hμ : ∀ s ∈ I, ‖L s‖ ≤ μ) (hη : η < 1)
+    (hτ0 : 0 < τ) (hτ1 : τ < 1) {s₀ : S} (hs₀ : s₀ ∈ I) :
+    ∃ (s : ℕ → S) (α : ℕ → ℝ), s 0 = s₀ ∧ (∀ k, s k ∈ I) ∧ (∀ k, s (k + 1) = U (s k) (α k)) ∧
+      IsLineSearchSQPRun E f f' c c' η τ μ (fun k ↦ Bm (s k)) (fun k ↦ X (s k))
+        (fun k ↦ P (s k)) (fun k ↦ L (s k)) α := by
+  have hex : ∀ s : I, ∃ α, 0 < α ∧ α ≤ 1 ∧
+      SQPSufficientDecrease E f f' c c' η μ (Bm s) (X s) (P s) α ∧
+      (α = 1 ∨ ∃ α', α < α' ∧ α' ≤ 1 ∧ τ * α' ≤ α ∧
+        ¬SQPSufficientDecrease E f f' c c' η μ (Bm s) (X s) (P s) α') := fun s ↦
+    (hstep s s.2).exists_backtracking (hf s s.2) (fun i ↦ hc i s s.2) (hB s s.2) (hμ s s.2) hη
+      hτ0 hτ1
+  choose A hA0 hA1 hA hAb using hex
+  set s : ℕ → I := fun k ↦ (fun s : I ↦ ⟨U s (A s), (hU s s.2 _ (hA0 s) (hA1 s)).1⟩)^[k] ⟨s₀, hs₀⟩
+    with hs
+  have hsucc : ∀ k, (s (k + 1) : S) = U (s k) (A (s k)) := fun k ↦ by
+    simp only [hs, Function.iterate_succ_apply']
+  exact ⟨fun k ↦ s k, fun k ↦ A (s k), rfl, fun k ↦ (s k).2, hsucc,
+    fun k ↦ hstep _ (s k).2, fun k ↦ hA0 _, fun k ↦ hA1 _, fun k ↦ hA _, fun k ↦ hAb _,
+    fun k ↦ (congrArg X (hsucc k)).trans (hU _ (s k).2 _ (hA0 _) (hA1 _)).2⟩
+
+/-- **Runs of the line search SQP method exist** for Hessians `Bm y` that depend only on the current
+iterate `y`: the special case of `ConvexAnalysis.exists_isLineSearchSQPRun_of_state` in which the
+state is the iterate and the hypotheses hold on all of `H`: every subproblem (18.11) has a KKT point
+`(P y, L y)` with `‖L y‖∞ ≤ μ`, `⟪Bm y (P y), P y⟫ > 0` if `P y ≠ 0`, and `f`, `c i` are
+differentiable. -/
 theorem exists_isLineSearchSQPRun {Bm : H → H →L[ℝ] H} {P : H → H} {L : H → ι → ℝ}
     (hstep : ∀ y, IsSQPStep E (f' y) (Bm y) (fun i ↦ c i y) (fun i ↦ c' i y) (P y) (L y))
     (hf : ∀ y, HasGradientAt f (f' y) y) (hc : ∀ i y, HasGradientAt (c i) (c' i y) y)
@@ -849,26 +942,11 @@ theorem exists_isLineSearchSQPRun {Bm : H → H →L[ℝ] H} {P : H → H} {L : 
     ∃ (x : ℕ → H) (α : ℕ → ℝ), x 0 = x₀ ∧
       IsLineSearchSQPRun E f f' c c' η τ μ (fun k ↦ Bm (x k)) x (fun k ↦ P (x k))
         (fun k ↦ L (x k)) α := by
-  set T : H → ℝ → Prop := fun y ↦ SQPSufficientDecrease E f f' c c' η μ (Bm y) y (P y)
-  set A : H → ℝ := fun y ↦ backtrack (T y) 1 τ
-  have hμ0 : 0 ≤ μ := (norm_nonneg _).trans (hμ x₀)
-  have hacc : ∀ y, ∃ δ > 0, ∀ t, 0 < t → t ≤ δ → T y t := fun y ↦ by
-    by_cases hp : P y = 0
-    · exact ⟨1, one_pos, fun t _ _ ↦ by simp [T, SQPSufficientDecrease, hp]⟩
-    · refine (hstep y).exists_forall_sqpSufficientDecrease (hf y) (fun i ↦ hc i y) (hB y hp).le
-        hμ0 hη ?_
-      have h1 := (hstep y).le_l1PenaltyModel_sub (f := f) (μ := μ)
-      have h2 : 0 ≤ (μ - ‖L y‖) * l1Infeasibility E c y :=
-        mul_nonneg (by linarith [hμ y]) l1Infeasibility_nonneg
-      linarith [hB y hp]
-  have hA : ∀ y, T y (A y) ∧ 0 < A y ∧ A y ≤ 1 := fun y ↦ by
-    obtain ⟨δ, hδ, h⟩ := hacc y
-    obtain ⟨h1, h2, h3⟩ := backtrack_spec one_pos hτ0 hτ1 hδ h
-    exact ⟨h1, (lt_min one_pos (mul_pos hτ0 hδ)).trans_le h2, h3⟩
-  set x : ℕ → H := fun k ↦ (fun y ↦ y + A y • P y)^[k] x₀
-  exact ⟨x, fun k ↦ A (x k), rfl, fun k ↦ hstep _, fun k ↦ (hA _).2.1, fun k ↦ (hA _).2.2,
-    fun k ↦ (hA _).1, fun k ↦ backtrack_one_eq_or_exists _ hτ0 hτ1,
-    fun k ↦ Function.iterate_succ_apply' _ _ _⟩
+  obtain ⟨x, α, h0, -, -, h⟩ := exists_isLineSearchSQPRun_of_state (I := univ) (X := id)
+    (U := fun y α ↦ y + α • P y) (fun _ _ _ _ _ ↦ ⟨mem_univ _, rfl⟩) (fun y _ ↦ hstep y)
+    (fun y _ ↦ hf y) (fun i y _ ↦ hc i y) (fun y _ ↦ hB y) (fun y _ ↦ hμ y) hη hτ0 hτ1
+    (mem_univ x₀)
+  exact ⟨x, α, h0, h⟩
 
 end Existence
 
@@ -876,8 +954,9 @@ end Existence
 
 section Counterexample
 
-/-- **[NW, Theorem 18.3][NW] fails with the backtracking rule of Algorithm 18.3**, which resets `α`
-to `τ_α α` for some `τ_α ∈ (0, τ]`, without a lower bound on `τ_α`. For every `η, τ ∈ (0, 1)`: the
+/-- **With the backtracking rule printed in [NW, Algorithm 18.3][NW] the conclusion of
+[NW, Theorem 18.3][NW] fails**: the rule resets `α` to `τ_α α` for some `τ_α ∈ (0, τ]`, without the
+lower bound on the factors that NW require in Section 3.1. For every `η, τ ∈ (0, 1)`: the
 problem `min y² / 2` subject to `y + 7 ≥ 0` on `ℝ`, `B k = 1/4`, `μ = 1`, and iterates
 `x k = 1 + τ / 2 ^ k`. The steps are `p k = -4 x k` with multiplier `0`, so `μ ≥ ‖λ k‖∞ + 1`;
 `x k` and `x k + p k` lie in `[-6, 2]`; the unit step is rejected, and the first reduced trial step

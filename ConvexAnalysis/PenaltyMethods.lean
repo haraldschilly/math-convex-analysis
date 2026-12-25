@@ -781,24 +781,28 @@ theorem isDirStationaryAt_l1Infeasibility {μhat : ℝ}
     nlinarith
   exact le_of_mul_le_mul_left this hμ0
 
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [Fintype ι] in
+/-- For multipliers with the sign of the KKT conditions, `-|λ i| |v i x| ≤ λ i c i x`. -/
+theorem neg_abs_mul_abs_constraintViolation_le {l : ι → ℝ} {i : ι} (hl : i ∉ E → 0 ≤ l i) (x : H) :
+    -(|l i| * |constraintViolation E c i x|) ≤ l i * c i x := by
+  by_cases hi : i ∈ E
+  · rw [constraintViolation_of_mem hi, ← abs_mul]
+    exact neg_abs_le _
+  · rw [constraintViolation_of_notMem hi]
+    rcases le_total 0 (c i x) with h | h
+    · rw [min_eq_right h, abs_zero, mul_zero, neg_zero]
+      exact mul_nonneg (hl hi) h
+    · rw [min_eq_left h, abs_of_nonpos h, abs_of_nonneg (hl hi)]
+      linarith
+
 omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] in
 /-- The `ℓ₁` penalty function dominates the Lagrangian: for multipliers with `λ i ≥ 0` for
 `i ∉ E`, `L(y, λ) + ∑ i, (μ - |λ i|) |v i y| ≤ φ₁(y; μ)` for every `y`. -/
 theorem nlpLagrangian_add_sum_le_l1Penalty {lam : ι → ℝ} (hlam : ∀ i ∉ E, 0 ≤ lam i) (y : H) :
     nlpLagrangian f c lam y + ∑ i, (μ - |lam i|) * |constraintViolation E c i y| ≤
       l1Penalty E f c μ y := by
-  have key : ∀ i, -(|lam i| * |constraintViolation E c i y|) ≤ lam i * c i y := by
-    intro i
-    by_cases hi : i ∈ E
-    · rw [constraintViolation_of_mem hi, ← abs_mul]
-      exact neg_abs_le _
-    · rw [constraintViolation_of_notMem hi]
-      rcases le_total 0 (c i y) with h | h
-      · rw [min_eq_right h, abs_zero, mul_zero, neg_zero]
-        exact mul_nonneg (hlam i hi) h
-      · rw [min_eq_left h, abs_of_nonpos h, abs_of_nonneg (hlam i hi)]
-        linarith
-  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ key i
+  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦
+    neg_abs_mul_abs_constraintViolation_le (c := c) (hlam i) y
   simp only [Finset.sum_neg_distrib] at this
   simp only [nlpLagrangian, l1Penalty, l1Infeasibility, sub_mul, Finset.sum_sub_distrib,
     ← Finset.mul_sum]

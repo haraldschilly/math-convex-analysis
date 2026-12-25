@@ -4388,23 +4388,48 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   directional derivative along the SQP step, the Maratos effect and the second-order correction, a line-search SQP
   method with global convergence (on top of `SQP.lean`).
   Done in two files. `MeritFunctions.lean` (equality constraints; `ℓ₁` exactness also with inequality constraints):
-  exact merit functions (Definition 15.1), the `ℓ₁` and `ℓ₂` functions for multipliers with a common bound, and an
-  example (`sin x = 0`) in which LICQ at every feasible point gives no common threshold; the Maratos effect (Example
-  15.4) in any real inner product space, for every merit function `f + μ h(c)` with `h ≥ 0`, `h 0 = 0`, `μ ≥ 0`; the
-  second-order correction (15.36) with violation `O(‖p‖³)`, a counterexample to `O(‖x - x⋆‖³)` without a condition on
-  `p`, and the acceptance of the corrected full step near a solution with the second-order sufficient conditions
-  (finite dimension, `η < 1/2`, `μ > ‖λ⋆‖∞`, model Hessians near `∇²ₓₓL⋆`); Fletcher's augmented Lagrangian (15.26).
-  `LineSearchSQP.lean` (equality and inequality constraints): `IsSQPStep` (the KKT conditions of (18.11)), the model
-  `q_μ` (18.49) and its decrease, the directional derivative and (18.30) with inequality constraints,
-  `IsLineSearchSQPRun`, Theorem 18.3 (`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`), existence of runs, and
-  the counterexample for contraction factors without a lower bound (FINDINGS.md). **Left out**: the watchdog strategy
-  (Algorithm 15.3), the second-order correction for inequality constraints (its working set needs the active-set
-  identification of package C), the choice of `μ` during the iteration (18.36), infeasible subproblems (elastic mode),
-  quasi-Newton updates of `B k` (Theorem 18.6) and trust-region SQP; each needs an analysis of its own. **Mathlib**
-  (merit function, Maratos, exact penalty, second-order correction, sequential quadratic, augmented Lagrangian, line
-  search): nothing in master or open PRs. A code search of optlib and ReasBook (default branches; merit, Maratos, SQP)
-  found no Lean file. **Open for the author**: the two remarks on NW (Theorem 18.3, Section 15.6)
-  could become items of a next version of the collected corrections note.
+  exact merit functions (Definition 15.1): the `ℓ₁` and `ℓ₂` functions, if at every local solution LICQ holds and
+  there is a KKT multiplier with a common bound, and an example (`sin x = 0`) in which LICQ at every feasible point
+  gives no common threshold; the Maratos effect (Example 15.4) in any real inner product space, for every merit
+  function `f + μ h(c)` with `h ≥ 0`, `h 0 = 0`, `μ ≥ 0`; second-order corrections `q` with
+  `⟪∇c i x, q⟫ = -c i (x + p)` and `‖q‖ = O(‖p‖²)`: violation `O(‖p‖³)` for Lipschitz constraint gradients, and
+  acceptance of the corrected full step with `η < 1/2`, `μ > ‖λ⋆‖∞` near a solution with LICQ and the second-order
+  sufficient conditions, in finite dimension, for model Hessians near `∇²ₓₓL⋆` and constraint gradients that are
+  Lipschitz near `x⋆` (`exists_forall_l1Penalty_add_lt`); instances are (15.36) and the re-solved subproblem of
+  Section 18.3; an example that the order `O(‖x - x⋆‖³)` needs a bound on `p`, and the bound `‖p‖ = O(‖x - x⋆‖)` for
+  SQP steps near such a solution; Fletcher's augmented Lagrangian (15.26): stationary at KKT points with LICQ and
+  continuous gradients, and under LICQ and the second-order sufficient conditions in finite dimension a strict local
+  minimizer with quadratic growth for all large `μ`. `LineSearchSQP.lean` (equality and inequality constraints):
+  `IsSQPStep` (the KKT conditions of (18.11), with bridges to `IsQPKKTPoint` and `IsKKTPoint`), the model `q_μ`
+  (18.49) and its decrease, the infeasibility along steps that satisfy the linearized constraints
+  (`l1Infeasibility_le_of_linearized`, for package B), the directional derivative and (18.30) with inequality
+  constraints, `IsLineSearchSQPRun`; Theorem 18.3 (`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`): limit
+  points are KKT points if `x k` and `x k + p k` stay in a compact convex set on which `f`, `c i` have continuous
+  gradients, `B k` is symmetric, positive semidefinite and bounded, `μ` is fixed with `‖λ k‖∞ + ρ ≤ μ`, `ρ > 0`, and
+  the backtracking factors are at least `τ > 0`; existence of runs, with Hessians that may depend on the history, if
+  the subproblems have KKT points with `‖λ k‖∞ ≤ μ`, `⟪B k p k, p k⟫ > 0` for `p k ≠ 0`, and `f`, `c i` are
+  differentiable at the iterates; and an example that the conclusion of Theorem 18.3 fails for the rule printed in
+  Algorithm 18.3, which lacks the lower bound on the backtracking factors that NW require in Section 3.1
+  (FINDINGS.md). **Left out**: the acceptance test of Algorithm 18.3 with the directional derivative (it implies the
+  test used here for `⟪B k p k, p k⟫ ≥ 0`, but the convergence proof does not carry over with inequality
+  constraints), the watchdog strategy (Algorithm 15.3), the second-order correction for inequality constraints (its
+  working set needs the active-set identification of package C), the choice of `μ` during the iteration (18.36),
+  infeasible subproblems (elastic mode), quasi-Newton updates of `B k` (Theorem 18.6) and trust-region SQP; each
+  needs an analysis of its own. **Mathlib** (merit function, Maratos, exact penalty, second-order correction,
+  sequential quadratic, augmented Lagrangian, line search): nothing in master or open PRs. A code search of optlib
+  and ReasBook (default branches; merit, Maratos, SQP) found no Lean file. **Reviewed** by Claude
+  (`research/m19/review-A-claude.md`) and by Gemini (`research/gemini-reviews/review-M19A.md`): no false or vacuous
+  Lean statement. Acted on: the entry on Theorem 18.3 corrected (NW do bound the backtracking factors, in Section
+  3.1; only the printed rule of Algorithm 18.3 lacks the bound) and the wording on Section 15.6 softened; the
+  acceptance theorem generalized from (15.36) to all corrections of this kind, with the one of Section 18.3; the
+  bridges, the infeasibility bound, the history-dependent runs and the comparison of the two acceptance tests added;
+  weaker hypotheses for Fletcher's function (stationarity without second derivatives) and for exactness (smoothness
+  only at feasible points); no `DecidableEq` in the signatures; duplicates removed or moved to `PenaltyMethods.lean`
+  and `AcceleratedVariants.lean`; the run in `verify/NonVacuity.lean` now rejects a unit step; missing hypotheses
+  added in README and here. Not acted on: existence of runs still asks for `⟪B k p k, p k⟫ > 0` (for semidefinite
+  `B k` one would have to choose `p = 0` at KKT points). **Open for the author**: the missing bound in the printed
+  rule of Algorithm 18.3 could become a small item of a next version of the collected corrections note; the remark
+  on Section 15.6 is only a missing condition in an explanatory sentence.
 - [ ] B. filter methods ([NW, Chapter 15]): a filter SQP or trust-region filter method with a global convergence
   theorem from the literature (Fletcher–Leyffer–Toint), chosen in the brief.
 - [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].

@@ -240,9 +240,9 @@ numbers refer to the editions in `docs/references.bib`.
 ## Statements that need their context
 
 Four statements are false under one reading of their text but true when read with their context: an ambiguous
-hypothesis, an assumption stated only on the preceding page, a line search described only in words, and an estimate
-that uses a property of the step it does not mention. Lean has the counterexample to the first reading and the
-statement under the contextual one.
+hypothesis, an assumption stated only on the preceding page, a line search rule printed without a bound that the
+book requires elsewhere, and an estimate that uses a property of the step it does not mention. Lean has the
+counterexample to the first reading and the statement under the contextual one.
 
 - **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
   conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
@@ -275,26 +275,30 @@ statement under the contextual one.
   [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
   [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Nocedal–Wright, Theorem 18.3** (every limit point of line search SQP with the `ℓ₁` merit function is a KKT
-  point). The text before the theorem only says that `α k` "is computed by a backtracking line search, starting from
-  the unit steplength". The line search of NW's Algorithm 18.3 resets `α` to `τ_α α` "for some `τ_α ∈ (0, τ]`",
-  without a lower bound on `τ_α`, and with this rule the theorem is false: for `min y² / 2` subject to `y + 7 ≥ 0`
-  with `B k = 1/4`, `μ = 1` and any `η, τ ∈ (0, 1)`, the iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept
-  the first reduced step, satisfy all hypotheses and converge to `1`, while the solution is `0`. The theorem holds
-  when each `α k` is `1` or at least a fixed multiple of a rejected trial step, as for a constant factor or for the
-  rule `[τ₁ α, τ₂ α]` of NW's Algorithm 15.2. Literature: the authors' errata page for the second edition is empty,
-  and M. Carreira-Perpiñán's list of errata has no entry on it; Powell's 1983 paper, the source of the theorem, was
-  not available to us.
+- **Nocedal–Wright, Algorithm 18.3 and Theorem 18.3** (every limit point of line search SQP with the `ℓ₁` merit
+  function is a KKT point). The theorem assumes "a backtracking line search, starting from the unit steplength". NW
+  define backtracking in Section 3.1 (Algorithm 3.1), with a fixed factor `ρ ∈ (0, 1)`, and require of varying
+  factors `ρ ∈ [ρ_lo, ρ_hi]` with fixed `0 < ρ_lo < ρ_hi < 1`; with this definition the theorem is true as stated.
+  The rule printed in Algorithm 18.3, `α ← τ_α α` "for some `τ_α ∈ (0, τ]`", lacks the lower bound of Section 3.1,
+  and with it the conclusion of Theorem 18.3 fails: for `min y² / 2` subject to `y + 7 ≥ 0` with `B k = 1/4`,
+  `μ = 1` and any `η, τ ∈ (0, 1)`, the iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept the first reduced
+  step, satisfy all other hypotheses and converge to `1`, while the solution is `0`. (Algorithm 15.2 has the bound:
+  `[τ₁ α, τ₂ α]`.) So the entry concerns only the printed rule of the algorithm. Literature: the authors' errata
+  page for the second edition is empty, and M. Carreira-Perpiñán's list of errata has no entry on it; Powell's 1983
+  paper, the source of the theorem, was not available to us.
   Lean: [`exists_sqp_tendsto_forall_not_isKKTPoint`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint),
   [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).
-- **Nocedal–Wright, Section 15.6** (second-order correction): the correction decreases `‖c(x)‖` "to the order of"
-  `‖x k - x⋆‖³`, "provided the primary step `p k` satisfies `A k p k + c(x k) = 0`". This condition alone is not enough:
-  at `x k = x⋆` it allows every tangential `p`, and on the unit sphere the violation after the correction is then
-  `‖p‖⁴ / 4`. The bound `O(‖p k‖³)` holds, for constraints with Lipschitz gradients under LICQ, and gives NW's order
-  when `‖p k‖ = O(‖x k - x⋆‖)`, as for SQP steps near a solution that satisfies the usual second-order conditions.
-  Literature: neither list of errata mentions it; a short web search found nothing on NW's sentence.
+- **Nocedal–Wright, Section 15.6** (second-order correction), an explanatory remark, not a theorem: the correction
+  decreases `‖c(x)‖` "to the order of" `‖x k - x⋆‖³`, "provided the primary step `p k` satisfies
+  `A k p k + c(x k) = 0`". This condition alone is not enough: at `x k = x⋆` it allows every tangential `p`, and on
+  the unit sphere the violation after the correction is then `‖p‖⁴ / 4`. The bound `O(‖p k‖³)` holds, for
+  constraints with Lipschitz gradients under LICQ. It gives NW's order when `‖p k‖ = O(‖x k - x⋆‖)`; this holds, in
+  finite dimension, for SQP steps near a solution with LICQ and the second-order sufficient conditions whose model
+  Hessians are near `∇²ₓₓL(x⋆, λ⋆)`, the case NW may have in mind. Literature: neither list of errata mentions it; a
+  short web search found nothing on NW's sentence.
   Lean: [`not_exists_abs_secondOrderCorrection_le_sub`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub),
-  [`exists_forall_abs_secondOrderCorrection_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le).
+  [`exists_forall_abs_secondOrderCorrection_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le),
+  [`exists_forall_norm_sqpStep_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_norm_sqpStep_le).
 
 ## Gaps and slips in proofs
 
@@ -854,8 +858,10 @@ statement under the contextual one.
   NW's statement assumes more. (The smoothness hypotheses of the Lean statements are discussed in their docstrings.)
   Lean: [`MFCQAt.exists_isKKTPoint_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.MFCQAt.exists_isKKTPoint_of_ipError_le),
   [`exists_isKKTPoint_of_mapClusterPt_of_ipError_le`](ConvexAnalysis/InteriorPointNLP.lean#ConvexAnalysis.exists_isKKTPoint_of_mapClusterPt_of_ipError_le).
-- **Global convergence of line search SQP** (Nocedal–Wright, Theorem 18.3): the `B k` need only be symmetric, positive
-  semidefinite and bounded (NW: positive definite), the bound on the multipliers follows from `μ ≥ ‖λ k‖∞ + ρ`, and
+- **Global convergence of line search SQP** (Nocedal–Wright, Theorem 18.3): the `B k` need only be symmetric,
+  positive semidefinite and bounded (NW: positive definite, which also makes the subproblems uniquely solvable and
+  the line search terminate; here the run is given), the bound on the multipliers follows from `μ ≥ ‖λ k‖∞ + ρ`, and
   the compact convex region may lie in any complete inner product space. The steps `p k` need not tend to `0`; the
-  proof uses only `B k p k → 0`. (For the line search see "Statements that need their context".)
+  proof uses only `B k p k → 0`. (The line search is the backtracking of NW's Section 3.1; see "Statements that need
+  their context".)
   Lean: [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).

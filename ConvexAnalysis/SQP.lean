@@ -1296,8 +1296,8 @@ variable [NormedSpace ℝ E] [NormedSpace ℝ F]
 
 /-- A uniform lower bound for operators near an invertible one: if `T k → T` with `T` invertible,
 there is `C` with `‖z‖ ≤ C ‖T k z‖` for all `z` and all large `k`. -/
-theorem exists_eventually_norm_le_of_tendsto {l : Filter ℕ} {T : E →L[ℝ] F}
-    (hT : T.IsInvertible) {Tk : ℕ → E →L[ℝ] F} (hk : Tendsto Tk l (𝓝 T)) :
+theorem exists_eventually_norm_le_of_tendsto {α : Type*} {l : Filter α} {T : E →L[ℝ] F}
+    (hT : T.IsInvertible) {Tk : α → E →L[ℝ] F} (hk : Tendsto Tk l (𝓝 T)) :
     ∃ C, ∀ᶠ k in l, ∀ z, ‖z‖ ≤ C * ‖Tk k z‖ := by
   set β := ‖T.inverse‖
   have hβ : 0 ≤ β := norm_nonneg _

@@ -21,7 +21,9 @@ Merit functions for the nonlinear program `min f` subject to `c i = 0` (`i ∈ E
 exactness, the example of Powell in which every merit function `f + μ h(c)` rejects the SQP step
 (the Maratos effect), and the second-order correction, with which the full step is accepted near a
 solution that satisfies the second-order sufficient conditions. The last part treats Fletcher's
-augmented Lagrangian, a smooth exact merit function.
+augmented Lagrangian, which NW call smooth and exact; proved here are stationarity and a strict
+local minimum with quadratic growth at a solution, with a threshold for `μ` that depends on the
+solution.
 
 ## Main definitions
 
@@ -49,12 +51,18 @@ augmented Lagrangian, a smooth exact merit function.
   `ConvexAnalysis.norm_add_maratosStep_sub`: its error is quadratic.
 * `ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le`: **after the second-order correction
   the constraint violation is `O(‖p‖³)`**;
-  `ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub`: it is not `O(‖x - x⋆‖³)`
-  without a condition on `p`.
-* `ConvexAnalysis.exists_forall_l1Penalty_secondOrderCorrection_lt`,
-  `ConvexAnalysis.IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt`: **the corrected full
-  SQP step satisfies the sufficient decrease condition** with `η < 1/2` near a solution with the
-  second-order sufficient conditions, for `μ > ‖λ⋆‖∞`.
+  `ConvexAnalysis.exists_forall_abs_apply_add_add_le`: the same for every correction of size
+  `O(‖p‖²)` that solves the linearized constraints at `x + p`;
+  `ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub`: the order `O(‖x - x⋆‖³)` needs a
+  bound on `p`; `ConvexAnalysis.exists_forall_norm_sqpStep_le`: SQP steps near a solution are
+  `O(‖x - x⋆‖)`.
+* `ConvexAnalysis.exists_forall_l1Penalty_add_lt`: **the corrected full SQP step satisfies the
+  sufficient decrease condition** with `η < 1/2` near a solution with LICQ and the second-order
+  sufficient conditions, for `μ > ‖λ⋆‖∞` and model Hessians near `∇²ₓₓL(x⋆, λ⋆)`, in finite
+  dimension, for all corrections of this kind; for (15.36) it is
+  `ConvexAnalysis.exists_forall_l1Penalty_secondOrderCorrection_lt` (with the exact Hessian
+  `ConvexAnalysis.IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt`), for the subproblem
+  of [NW, Section 18.3][NW] `ConvexAnalysis.exists_forall_l1Penalty_resolvedStep_lt`.
 * `ConvexAnalysis.IsKKTPoint.hasGradientAt_fletcherPenalty`,
   `ConvexAnalysis.IsKKTPoint.exists_forall_add_sq_le_fletcherPenalty`: a KKT point with LICQ is a
   stationary point of Fletcher's function for every `μ`, and under the second-order sufficient
@@ -75,13 +83,17 @@ augmented Lagrangian, a smooth exact merit function.
   other than `± e`.
 * NW write that the correction decreases `‖c(x)‖` "to the order of `‖x k - x⋆‖³`, provided the
   primary step `p k` satisfies `A k p k + c(x k) = 0`". This needs `‖p k‖ = O(‖x k - x⋆‖)` as well,
-  which holds for the SQP steps near a solution but does not follow from the linearized constraint:
+  which holds for the SQP steps near a solution with LICQ and the second-order sufficient conditions
+  if the model Hessians are near `∇²ₓₓL(x⋆, λ⋆)` (`ConvexAnalysis.exists_forall_norm_sqpStep_le`;
+  NW may have this case in mind), but does not follow from the linearized constraint:
   at `x k = x⋆` every tangential `p` is allowed, and on the unit sphere the violation after the
   correction is `‖p‖⁴ / 4` (`ConvexAnalysis.maratosConstraint_add_secondOrderCorrection`). The
   statement in terms of `‖p‖` is the correct one.
-* The acceptance theorem makes precise what NW say in Sections 15.6 and 18.3 without proof. The
-  Hessian `B` of the subproblem has to be close to `∇²ₓₓL(x⋆, λ⋆)`; the exact Hessian
-  `∇²ₓₓL(x, λ)` is, for `(x, λ)` near `(x⋆, λ⋆)`
+* The acceptance theorem makes precise what NW say in Sections 15.6 and 18.3 without proof. The two
+  sections use different corrections: the minimum norm solution (15.36), and the difference
+  `p' - p` to the solution `p'` of the subproblem with the constraint values
+  `c i (x + p) - ⟪∇c i x, p⟫`. The theorem assumes that the Hessian `B` of the subproblem is close
+  to `∇²ₓₓL(x⋆, λ⋆)`; the exact Hessian `∇²ₓₓL(x, λ)` is, for `(x, λ)` near `(x⋆, λ⋆)`
   (`ConvexAnalysis.IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt`). No condition on
   `B` alone, such as a positive definite reduced Hessian, is claimed to be enough. `η` may be any
   number `< 1/2`. The proof compares both sides up to `o(‖x - x⋆‖²)`: with `w = x - x⋆` the merit
@@ -102,7 +114,7 @@ augmented Lagrangian, a smooth exact merit function.
 ## References
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006,
-  Sections 15.4–15.6 and 18.3.
+  Sections 15.4–15.6 and 18.3 (with Example 18.1).
 * [M. J. D. Powell, *Convergence properties of algorithms for nonlinear optimization*][Powell1986],
   SIAM Rev. 28 (1986), 487–500 (the source of Example 15.4, according to NW).
 
@@ -254,34 +266,37 @@ theorem IsLocalMinOn.isLocalMin_l2Penalty
     simpa [Finset.sum_neg_distrib] using this
 
 /-- **The `ℓ₁` merit function is exact** in the sense of [NW, Definition 15.1][NW] if at every local
-solution LICQ holds and there is a KKT multiplier with `|λ i| ≤ M`, for one `M`, and `f`, `c i` are
-strictly differentiable. The common bound is needed:
+solution LICQ holds and there is a KKT multiplier with `|λ i| ≤ M`, for one `M`, and at every
+feasible point `f` and the active `c i` are strictly differentiable and the inactive `c i`
+continuous. The common bound is needed:
 `ConvexAnalysis.licqAt_sin_and_not_isExactMeritFunction_l1Penalty`. -/
 theorem isExactMeritFunction_l1Penalty {E : Set ι} {M : ℝ}
     (h : ∀ x ∈ feasibleSet E c, IsLocalMinOn f (feasibleSet E c) x →
       LICQAt E c x ∧ ∃ lam, IsKKTPoint E f c x lam ∧ ∀ i, |lam i| ≤ M)
-    (hf : ∀ x, HasStrictFDerivAt f (fderiv ℝ f x) x)
-    (hc : ∀ i x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
+    (hf : ∀ x ∈ feasibleSet E c, HasStrictFDerivAt f (fderiv ℝ f x) x)
+    (hc : ∀ x ∈ feasibleSet E c, ∀ i ∈ activeSet E c x,
+      HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcont : ∀ x ∈ feasibleSet E c, ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
     IsExactMeritFunction f (feasibleSet E c) (l1Penalty E f c) := by
   refine ⟨max M 1, by positivity, fun μ hμ x hx hmin ↦ ?_⟩
   obtain ⟨hL, lam, hKKT, hlam⟩ := h x hx hmin
   exact IsLocalMinOn.isLocalMin_l1Penalty hmin hKKT hL
-    (fun i ↦ (hlam i).trans_lt ((le_max_left _ _).trans_lt hμ)) (hf x) (fun i _ ↦ hc i x)
-    fun i _ ↦ (hc i x).continuousAt
+    (fun i ↦ (hlam i).trans_lt ((le_max_left _ _).trans_lt hμ)) (hf x hx) (hc x hx)
+    (hcont x hx)
 
 /-- **The `ℓ₂` merit function is exact** in the sense of [NW, Definition 15.1][NW], for equality
 constraints, if at every local solution LICQ holds and there is a KKT multiplier with `‖λ‖₂ ≤ M`,
-for one `M`, and `f`, `c i` are strictly differentiable. -/
+for one `M`, and `f`, `c i` are strictly differentiable at every feasible point. -/
 theorem isExactMeritFunction_l2Penalty {M : ℝ}
     (h : ∀ x ∈ feasibleSet univ c, IsLocalMinOn f (feasibleSet univ c) x →
       LICQAt univ c x ∧ ∃ lam, IsKKTPoint univ f c x lam ∧ √(∑ i, lam i ^ 2) ≤ M)
-    (hf : ∀ x, HasStrictFDerivAt f (fderiv ℝ f x) x)
-    (hc : ∀ i x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
+    (hf : ∀ x ∈ feasibleSet univ c, HasStrictFDerivAt f (fderiv ℝ f x) x)
+    (hc : ∀ x ∈ feasibleSet univ c, ∀ i, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
     IsExactMeritFunction f (feasibleSet univ c) (l2Penalty f c) := by
   refine ⟨max M 1, by positivity, fun μ hμ x hx hmin ↦ ?_⟩
   obtain ⟨hL, lam, hKKT, hlam⟩ := h x hx hmin
   exact IsLocalMinOn.isLocalMin_l2Penalty hmin hKKT hL (hlam.trans_lt ((le_max_left _ _).trans_lt
-    hμ)) (hf x) fun i ↦ hc i x
+    hμ)) (hf x hx) (hc x hx)
 
 /-- **LICQ at every feasible point does not make the `ℓ₁` merit function exact** in the sense of
 [NW, Definition 15.1][NW], which asks for one threshold for all local solutions: for `min x² / 2`
@@ -537,8 +552,9 @@ end Maratos
 section Correction
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {a : ι → H} {t : ι → ℝ}
+  {a : ι → H} {t : ι → ℝ}
 
+open Classical in
 /-- The combination `Aᵀ (A Aᵀ)⁻¹ t` of the vectors `a i` (the rows of `A`): the minimum norm
 solution of `⟪a i, v⟫ = t i` for linearly independent `a i`
 (`ConvexAnalysis.inner_minNormSolution`, `ConvexAnalysis.norm_minNormSolution_le`). -/
@@ -550,6 +566,7 @@ equality constraints, with `A` the Jacobian of `c` at `x`. -/
 noncomputable def secondOrderCorrection (c : ι → H → ℝ) (c' : ι → H → H) (x p : H) : H :=
   -minNormSolution (fun i ↦ c' i x) fun i ↦ c i (x + p)
 
+open Classical in
 /-- `⟪a i, Aᵀ (A Aᵀ)⁻¹ t⟫ = t i` for linearly independent `a i`. -/
 theorem inner_minNormSolution (ha : LinearIndependent ℝ a) (i : ι) :
     ⟪a i, minNormSolution a t⟫_ℝ = t i := by
@@ -563,6 +580,7 @@ theorem inner_minNormSolution (ha : LinearIndependent ℝ a) (i : ι) :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [real_inner_smul_right, Matrix.gram_apply, mul_comm]
 
+open Classical in
 /-- `Aᵀ (A Aᵀ)⁻¹ t` has the least norm among the solutions of `⟪a i, v⟫ = t i`. -/
 theorem norm_minNormSolution_le (ha : LinearIndependent ℝ a) {v : H}
     (hv : ∀ i, ⟪a i, v⟫_ℝ = t i) : ‖minNormSolution a t‖ ≤ ‖v‖ := by
@@ -595,6 +613,7 @@ theorem norm_secondOrderCorrection_le {c : ι → H → ℝ} {c' : ι → H → 
   rw [inner_neg_right]
   linarith [hq i]
 
+open Classical in
 /-- Near linearly independent vectors `a₀ i`, the vectors `a i` are linearly independent and the
 entries of `(A Aᵀ)⁻¹` are bounded. -/
 theorem exists_eventually_abs_gram_inv_le {a₀ : ι → H} (ha : LinearIndependent ℝ a₀) :
@@ -619,6 +638,7 @@ theorem exists_eventually_abs_gram_inv_le {a₀ : ι → H} (ha : LinearIndepend
       (f := fun i ↦ ∑ j, |(Matrix.gram ℝ a)⁻¹ i j|)
       (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
 
+open Classical in
 /-- The entries of `(A Aᵀ)⁻¹ t` are bounded by `κ ∑ j, |t j|`. -/
 theorem abs_gram_inv_mulVec_le {κ : ℝ} (h : ∀ i j, |(Matrix.gram ℝ a)⁻¹ i j| ≤ κ) (i : ι) :
     |((Matrix.gram ℝ a)⁻¹.mulVec t) i| ≤ κ * ∑ j, |t j| := by
@@ -627,6 +647,7 @@ theorem abs_gram_inv_mulVec_le {κ : ℝ} (h : ∀ i j, |(Matrix.gram ℝ a)⁻�
   rw [abs_mul]
   exact mul_le_mul_of_nonneg_right (h i j) (abs_nonneg _)
 
+open Classical in
 /-- **The minimum norm solution is bounded uniformly** near linearly independent vectors. -/
 theorem exists_eventually_norm_minNormSolution_le {a₀ : ι → H} (ha : LinearIndependent ℝ a₀) :
     ∃ κ, 0 ≤ κ ∧ ∀ᶠ a in 𝓝 a₀, LinearIndependent ℝ a ∧
@@ -647,7 +668,7 @@ theorem exists_eventually_norm_minNormSolution_le {a₀ : ι → H} (ha : Linear
     _ ≤ κ * (∑ j, |t j|) * (∑ i, ‖a₀ i‖ + 1) := by gcongr
     _ = _ := by ring
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [Fintype ι] in
 /-- **Linearization error against a fixed vector**: if `g` has the gradient `g'` on the segment
 from `y` to `z` and `‖g' ξ - v‖ ≤ C` there, then `|g z - g y - ⟪v, z - y⟫| ≤ C ‖z - y‖`. -/
 theorem abs_sub_sub_inner_le_of_segment [CompleteSpace H] {g : H → ℝ} {g' : H → H} {y z v : H}
@@ -662,6 +683,76 @@ theorem abs_sub_sub_inner_le_of_segment [CompleteSpace H] {g : H → ℝ} {g' : 
   simpa [InnerProductSpace.toDual_apply_apply] using h1
 
 variable [CompleteSpace H] {c : ι → H → ℝ} {c' : ι → H → H} {xs : H} {r L : ℝ}
+
+omit [Fintype ι] in
+/-- The constraint violation after a step that satisfies the linearized constraint is quadratic in
+the step, for a gradient that is `L`-Lipschitz on a ball. -/
+theorem abs_apply_add_le_mul_sq {i : ι} (hc : ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
+    (hL : ∀ y ∈ ball xs r, ∀ z ∈ ball xs r, ‖c' i y - c' i z‖ ≤ L * ‖y - z‖) {x p : H}
+    (hx : x ∈ ball xs r) (hxp : x + p ∈ ball xs r) (hp : ⟪c' i x, p⟫_ℝ = -c i x) :
+    |c i (x + p)| ≤ |L| * ‖p‖ ^ 2 := by
+  have hseg := (convex_ball xs r).segment_subset hx hxp
+  have h2 := abs_sub_sub_inner_le_of_segment (g := c i) (g' := c' i) (v := c' i x)
+    (C := |L| * ‖p‖) (fun ξ hξ ↦ hc ξ (hseg hξ)) fun ξ hξ ↦ by
+      refine (hL ξ (hseg hξ) x hx).trans ?_
+      have h3 := norm_sub_le_of_mem_segment hξ
+      rw [add_sub_cancel_left] at h3
+      exact (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)).trans (by gcongr)
+  rw [add_sub_cancel_left, hp, sub_neg_eq_add, sub_add_cancel] at h2
+  linarith [h2]
+
+omit [Fintype ι] in
+/-- **Every correction `q = O(‖p‖²)` that solves the constraint linearized at `x + p`,
+`⟪∇c i x, q⟫ + c i (x + p) = 0`, makes the violation cubic in the step**, for gradients that are
+`L`-Lipschitz on a ball around `x⋆`: for every `K` there are `C` and `δ > 0` such that
+`|c i (x + p + q)| ≤ C ‖p‖³` for all `x` within `δ` of `x⋆`, `‖p‖ < δ` and such `q` with
+`‖q‖ ≤ K ‖p‖²`. The step `p` may be any vector. The corrections of [NW, (15.36)][NW] and
+[NW, Section 18.3][NW] are of this kind. -/
+theorem exists_forall_abs_apply_add_add_le (hr : 0 < r)
+    (hc : ∀ i, ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
+    (hL : ∀ i, ∀ y ∈ ball xs r, ∀ z ∈ ball xs r, ‖c' i y - c' i z‖ ≤ L * ‖y - z‖) (K : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∃ δ > 0, ∀ x p q : H, ‖x - xs‖ < δ → ‖p‖ < δ →
+      (∀ i, ⟪c' i x, q⟫_ℝ = -c i (x + p)) → ‖q‖ ≤ K * ‖p‖ ^ 2 →
+      ∀ i, |c i (x + p + q)| ≤ C * ‖p‖ ^ 3 := by
+  set C₁ := |K|
+  have hC₁ : 0 ≤ C₁ := abs_nonneg K
+  set δ := min 1 (r / (3 + C₁))
+  have hδr : δ * (3 + C₁) ≤ r := by
+    have : δ ≤ r / (3 + C₁) := min_le_right _ _
+    rwa [le_div_iff₀ (by positivity)] at this
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  refine ⟨|L| * (1 + C₁) * C₁, by positivity, δ, hδ0, fun x p q hx hp hAq hqK i ↦ ?_⟩
+  have hp1 : ‖p‖ ≤ 1 := hp.le.trans (min_le_left _ _)
+  have hp0 := norm_nonneg p
+  have hq : ‖q‖ ≤ C₁ * ‖p‖ ^ 2 := hqK.trans (by gcongr; exact le_abs_self K)
+  have hq' : ‖q‖ ≤ C₁ * ‖p‖ := hq.trans (by gcongr; nlinarith)
+  have hxr : x ∈ ball xs r := by
+    rw [mem_ball, dist_eq_norm]
+    nlinarith [mul_nonneg hδ0.le hC₁]
+  have hxpr : x + p ∈ ball xs r := by
+    rw [mem_ball, dist_eq_norm, add_sub_right_comm]
+    have := norm_add_le (x - xs) p
+    nlinarith [mul_nonneg hδ0.le hC₁]
+  have hxqr : x + p + q ∈ ball xs r := by
+    rw [mem_ball, dist_eq_norm, show x + p + q - xs = (x - xs) + p + q by abel]
+    have h2 := norm_add₃_le (a := x - xs) (b := p) (c := q)
+    have h3 : C₁ * ‖p‖ ≤ C₁ * δ := by gcongr
+    nlinarith
+  have hball := convex_ball xs r
+  have h2 := abs_sub_sub_inner_le_of_segment (g := c i) (g' := c' i) (v := c' i x)
+    (C := |L| * (‖p‖ + ‖q‖)) (fun ξ hξ ↦ hc i ξ (hball.segment_subset hxpr hxqr hξ)) fun ξ hξ ↦ by
+      refine (hL i ξ (hball.segment_subset hxpr hxqr hξ) x hxr).trans ?_
+      have h3 := norm_sub_le_of_mem_segment hξ
+      rw [add_sub_cancel_left] at h3
+      have h4 : ‖ξ - x‖ ≤ ‖p‖ + ‖q‖ := by
+        calc ‖ξ - x‖ = ‖p + (ξ - (x + p))‖ := by congr 1; abel
+          _ ≤ ‖p‖ + ‖ξ - (x + p)‖ := norm_add_le _ _
+          _ ≤ _ := by gcongr
+      exact (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)).trans (by gcongr)
+  rw [add_sub_cancel_left, hAq i, sub_neg_eq_add, sub_add_cancel] at h2
+  calc |c i (x + p + q)| ≤ |L| * (‖p‖ + ‖q‖) * ‖q‖ := h2
+    _ ≤ |L| * (‖p‖ + C₁ * ‖p‖) * (C₁ * ‖p‖ ^ 2) := by gcongr
+    _ = |L| * (1 + C₁) * C₁ * ‖p‖ ^ 3 := by ring
 
 /-- **The second-order correction makes the constraint violation cubic in the step**
 [NW, Section 15.6][NW]: let the `c i` have gradients `c' i` that are `L`-Lipschitz on a ball around
@@ -692,65 +783,31 @@ theorem exists_forall_abs_secondOrderCorrection_le (hr : 0 < r)
   obtain ⟨δ₁, hδ₁, hκ'⟩ := Metric.eventually_nhds_iff.1 (hcont.eventually hev)
   set C₁ := κ * (m * |L|)
   have hC₁ : 0 ≤ C₁ := by positivity
-  set δ := min δ₁ (min 1 (r / (3 + C₁)))
-  have hδr : δ * (3 + C₁) ≤ r := by
-    have : δ ≤ r / (3 + C₁) := (min_le_right _ _).trans (min_le_right _ _)
-    rwa [le_div_iff₀ (by positivity)] at this
-  have hδ0 : 0 < δ := lt_min hδ₁ (lt_min one_pos (by positivity))
-  refine ⟨C₁ + |L| * (1 + C₁) * C₁, by positivity, δ, hδ0, fun x p hx hp hAp ↦ ?_⟩
-  have hp1 : ‖p‖ ≤ 1 := hp.le.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hp0 := norm_nonneg p
-  obtain ⟨hLI, hbd⟩ := hκ' (y := x) (by rw [dist_eq_norm]; exact hx.trans_le (min_le_left _ _))
+  obtain ⟨C₂, hC₂, δ₂, hδ₂, hcub⟩ := exists_forall_abs_apply_add_add_le hr hc hL C₁
+  refine ⟨C₁ + C₂, by positivity, min (min δ₁ δ₂) (r / 2), by positivity,
+    fun x p hx hp hAp ↦ ?_⟩
+  obtain ⟨hx₁₂, hxr'⟩ := lt_min_iff.1 hx
+  obtain ⟨hx₁, hx₂⟩ := lt_min_iff.1 hx₁₂
+  obtain ⟨hp₁₂, hpr'⟩ := lt_min_iff.1 hp
+  obtain ⟨hLI, hbd⟩ := hκ' (y := x) (by rwa [dist_eq_norm])
   have hxr : x ∈ ball xs r := by
     rw [mem_ball, dist_eq_norm]
-    nlinarith [mul_nonneg hδ0.le hC₁]
+    linarith
   have hxpr : x + p ∈ ball xs r := by
     rw [mem_ball, dist_eq_norm, add_sub_right_comm]
-    have := norm_add_le (x - xs) p
-    nlinarith [mul_nonneg hδ0.le hC₁]
-  have hball := convex_ball xs r
-  have h1 : ∀ i, |c i (x + p)| ≤ |L| * ‖p‖ ^ 2 := fun i ↦ by
-    have h2 := abs_sub_sub_inner_le_of_segment (g := c i) (g' := c' i) (v := c' i x)
-      (C := |L| * ‖p‖) (fun ξ hξ ↦ hc i ξ (hball.segment_subset hxr hxpr hξ)) fun ξ hξ ↦ by
-        refine (hL i ξ (hball.segment_subset hxr hxpr hξ) x hxr).trans ?_
-        have h3 := norm_sub_le_of_mem_segment hξ
-        rw [add_sub_cancel_left] at h3
-        exact (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)).trans (by gcongr)
-    rw [add_sub_cancel_left, hAp i, sub_neg_eq_add, sub_add_cancel] at h2
-    linarith [h2]
+    linarith [norm_add_le (x - xs) p]
   set q := secondOrderCorrection c c' x p
   have hq : ‖q‖ ≤ C₁ * ‖p‖ ^ 2 := by
     calc ‖q‖ = ‖minNormSolution (fun i ↦ c' i x) fun i ↦ c i (x + p)‖ := norm_neg _
       _ ≤ κ * ∑ j, |c j (x + p)| := hbd _
-      _ ≤ κ * ∑ _j : ι, |L| * ‖p‖ ^ 2 := by gcongr with j; exact h1 j
+      _ ≤ κ * ∑ _j : ι, |L| * ‖p‖ ^ 2 := by
+          gcongr with j
+          exact abs_apply_add_le_mul_sq (hc j) (hL j) hxr hxpr (hAp j)
       _ = C₁ * ‖p‖ ^ 2 := by simp [C₁, m]; ring
-  have hq' : ‖q‖ ≤ C₁ * ‖p‖ := hq.trans (by gcongr; nlinarith)
-  refine ⟨hq.trans (by gcongr; exact le_add_of_nonneg_right (by positivity)), fun i ↦ ?_⟩
-  have hxqr : x + p + q ∈ ball xs r := by
-    rw [mem_ball, dist_eq_norm, show x + p + q - xs = (x - xs) + p + q by abel]
-    have h2 := norm_add₃_le (a := x - xs) (b := p) (c := q)
-    have h3 : C₁ * ‖p‖ ≤ C₁ * δ := by gcongr
-    nlinarith
-  have h2 := abs_sub_sub_inner_le_of_segment (g := c i) (g' := c' i) (v := c' i x)
-    (C := |L| * (‖p‖ + ‖q‖)) (fun ξ hξ ↦ hc i ξ (hball.segment_subset hxpr hxqr hξ)) fun ξ hξ ↦ by
-      refine (hL i ξ (hball.segment_subset hxpr hxqr hξ) x hxr).trans ?_
-      have h3 := norm_sub_le_of_mem_segment hξ
-      rw [add_sub_cancel_left] at h3
-      have h4 : ‖ξ - x‖ ≤ ‖p‖ + ‖q‖ := by
-        calc ‖ξ - x‖ = ‖p + (ξ - (x + p))‖ := by congr 1; abel
-          _ ≤ ‖p‖ + ‖ξ - (x + p)‖ := norm_add_le _ _
-          _ ≤ _ := by gcongr
-      exact (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)).trans (by gcongr)
-  have h3 := inner_secondOrderCorrection (c := c) (p := p) hLI i
-  rw [add_sub_cancel_left] at h2
-  have h4 : c i (x + p + q) - c i (x + p) - ⟪c' i x, q⟫_ℝ = c i (x + p + q) := by linarith
-  rw [h4] at h2
-  calc |c i (x + p + q)| ≤ |L| * (‖p‖ + ‖q‖) * ‖q‖ := h2
-    _ ≤ |L| * (‖p‖ + C₁ * ‖p‖) * (C₁ * ‖p‖ ^ 2) := by gcongr
-    _ = |L| * (1 + C₁) * C₁ * ‖p‖ ^ 3 := by ring
-    _ ≤ (C₁ + |L| * (1 + C₁) * C₁) * ‖p‖ ^ 3 := by
-        gcongr
-        exact le_add_of_nonneg_left hC₁
+  refine ⟨hq.trans (by gcongr; exact le_add_of_nonneg_right hC₂), fun i ↦ ?_⟩
+  refine (hcub x p q hx₂ (hp₁₂.trans_le (min_le_right _ _)) (fun j ↦ ?_) hq i).trans
+    (by gcongr; exact le_add_of_nonneg_left hC₁)
+  linarith [inner_secondOrderCorrection (c := c) (p := p) hLI j]
 
 omit [CompleteSpace H] in
 /-- On the unit sphere, at `x = e`, the step `s u` along a unit vector `u ⊥ e` satisfies the
@@ -774,10 +831,8 @@ theorem maratosConstraint_add_secondOrderCorrection {e u : H} (he : ‖e‖ = 1)
     (c' := fun _ y ↦ (2 : ℝ) • y) (x := e) (p := s • u) hLI ()
   obtain ⟨b, hb⟩ : ∃ b : ℝ, secondOrderCorrection maratosConstraint (fun _ y ↦ (2 : ℝ) • y) e
       (s • u) = b • e := by
-    refine ⟨-(((Matrix.gram ℝ fun _ : Unit ↦ (2 : ℝ) • e)⁻¹.mulVec
-      fun i ↦ maratosConstraint i (e + s • u)) () * 2), ?_⟩
     simp only [secondOrderCorrection, minNormSolution, Finset.univ_unique, Finset.sum_singleton]
-    rw [smul_smul, neg_smul]
+    exact ⟨_, by rw [smul_smul, ← neg_smul]⟩
   rw [hb, h1, real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, he] at h2
   have hb' : b = -s ^ 2 / 2 := by linarith
   refine ⟨fun i ↦ ?_, ?_⟩
@@ -790,12 +845,13 @@ theorem maratosConstraint_add_secondOrderCorrection {e u : H} (he : ‖e‖ = 1)
     ring
 
 omit [CompleteSpace H] in
-/-- **NW's claim on the second-order correction, read literally, is false**: [NW, Section 15.6][NW]
-says that the correction decreases the constraint violation to the order of `‖x - x⋆‖³` provided
-the step satisfies `A p + c(x) = 0`. On the unit sphere (Example 15.4) with `x⋆ = e` no bound
-`C ‖x - x⋆‖³` holds for all `x` near `x⋆` and all small such `p`: at `x = x⋆` the violation is
-`‖p‖⁴ / 4`. The bound `C ‖p‖³` holds
-(`ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le`). -/
+/-- **The order `O(‖x - x⋆‖³)` of the corrected constraint violation requires a bound on `p`**:
+[NW, Section 15.6][NW] states this order "provided the primary step `p k` satisfies
+`A k p k + c(x k) = 0`". This condition alone does not suffice: on the unit sphere (Example 15.4)
+with `x⋆ = e` no bound `C ‖x - x⋆‖³` holds for all `x` near `x⋆` and all small such `p`: at `x = x⋆`
+the violation is `‖p‖⁴ / 4`. The bound `C ‖p‖³` holds
+(`ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le`), and for SQP steps
+`‖p‖ = O(‖x - x⋆‖)` near a solution (`ConvexAnalysis.exists_forall_norm_sqpStep_le`). -/
 theorem not_exists_abs_secondOrderCorrection_le_sub {e u : H} (he : ‖e‖ = 1) (hu : ‖u‖ = 1)
     (heu : ⟪e, u⟫_ℝ = 0) :
     ¬∃ C, ∃ δ > 0, ∀ x p : H, ‖x - e‖ < δ → ‖p‖ < δ →
@@ -819,10 +875,10 @@ end Correction
 section Acceptance
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H] {ι : Type*}
-  [Fintype ι] [DecidableEq ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H}
+  [Fintype ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H}
   {Hf : H →L[ℝ] H} {Hc : ι → H →L[ℝ] H} {xs : H} {lams : ι → ℝ} {r L μ η : ℝ}
 
-omit [ProperSpace H] [DecidableEq ι] in
+omit [ProperSpace H] in
 /-- `⟪u n, v n⟫ = o(‖w n‖²)` if `u = o(w)` and `v = O(w)`. -/
 private theorem isLittleO_inner_mul {u v w : ℕ → H} (hu : u =o[atTop] w) (hv : v =O[atTop] w) :
     (fun n ↦ ⟪u n, v n⟫_ℝ) =o[atTop] fun n ↦ ‖w n‖ ^ 2 := by
@@ -833,9 +889,78 @@ private theorem isLittleO_inner_mul {u v w : ℕ → H} (hu : u =o[atTop] w) (hv
   refine h1.trans_isLittleO ?_
   simpa [sq] using hu.norm_norm.mul_isBigO hv.norm_norm
 
-/-- The sequential core of
-`ConvexAnalysis.exists_forall_l1Penalty_secondOrderCorrection_lt`. -/
-private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
+/-- **The KKT matrices of the SQP subproblems are uniformly invertible near a solution** with
+linearly independent constraint gradients and a Hessian `A` that is positive definite on their null
+space: `‖v‖ ≤ C ‖K v‖` for `K = [[B, -Aᵀ(x)], [A(x), 0]]`, `(x, B)` near `(x⋆, A)`. -/
+theorem exists_eventually_norm_le_kktMatrix {A : H →L[ℝ] H} (hc' : ∀ i, ContinuousAt (c' i) xs)
+    (ha : LinearIndependent ℝ fun i ↦ c' i xs)
+    (hpos : ∀ w, (∀ i, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪A w, w⟫_ℝ) :
+    ∃ C, ∀ᶠ z : H × (H →L[ℝ] H) in 𝓝 (xs, A), ∀ v,
+      ‖v‖ ≤ C * ‖kktMatrix z.2 (fun i ↦ c' i z.1) v‖ := by
+  refine exists_eventually_norm_le_of_tendsto (isInvertible_kktMatrix ha hpos) ?_
+  refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix A fun i ↦ c' i xs)).2 ?_
+  have h1 : Tendsto (fun z : H × (H →L[ℝ] H) ↦ ‖z.2 - A‖ + ∑ i, ‖c' i z.1 - c' i xs‖)
+      (𝓝 (xs, A)) (𝓝 0) := by
+    have h2 := tendsto_iff_norm_sub_tendsto_zero.1 (continuousAt_snd (p := (xs, A))).tendsto
+    have h3 : Tendsto (fun z : H × (H →L[ℝ] H) ↦ ∑ i, ‖c' i z.1 - c' i xs‖) (𝓝 (xs, A)) (𝓝 0) := by
+      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_iff_norm_sub_tendsto_zero.1
+        ((hc' i).tendsto.comp (continuousAt_fst (p := (xs, A))).tendsto)
+    simpa using h2.add h3
+  refine squeeze_zero (fun z ↦ norm_nonneg ((kktMatrix z.2 fun i ↦ c' i z.1) -
+    kktMatrix A fun i ↦ c' i xs)) (fun z ↦ ?_) h1
+  have h4 : (kktMatrix z.2 fun i ↦ c' i z.1) - kktMatrix A (fun i ↦ c' i xs) =
+      kktMatrix (z.2 - A) ((fun i ↦ c' i z.1) - fun i ↦ c' i xs) := kktMatrix_sub.symm
+  rw [h4]
+  exact norm_kktMatrix_le
+
+/-- **SQP steps near a solution are `O(‖x - x⋆‖)`**: under the hypotheses on `x⋆`, `λ⋆` of
+`ConvexAnalysis.exists_forall_l1Penalty_add_lt` (independent constraint gradients, positive
+definite Hessian of the Lagrangian on their null space), for `x` near `x⋆` and `B` near
+`∇²ₓₓL(x⋆, λ⋆)`. This is what makes `O(‖p‖³)` the order `‖x - x⋆‖³` of [NW, Section 15.6][NW]. -/
+theorem exists_forall_norm_sqpStep_le (hf : HasFDerivAt f' Hf xs)
+    (hcg : ∀ i, HasGradientAt (c i) (c' i xs) xs) (hc' : ∀ i, HasFDerivAt (c' i) (Hc i) xs)
+    (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i, c i xs = 0)
+    (ha : LinearIndependent ℝ fun i ↦ c' i xs)
+    (hpos : ∀ w, (∀ i, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 →
+      0 < ⟪(Hf - ∑ i, lams i • Hc i) w, w⟫_ℝ) :
+    ∃ C, 0 ≤ C ∧ ∃ δ > 0, ∀ (x p : H) (B : H →L[ℝ] H) (l : ι → ℝ), ‖x - xs‖ < δ →
+      ‖B - (Hf - ∑ i, lams i • Hc i)‖ < δ →
+      kktMatrix B (fun i ↦ c' i x) (p, l) = (-f' x, fun i ↦ -c i x) → ‖p‖ ≤ C * ‖x - xs‖ := by
+  obtain ⟨C, hC⟩ := exists_eventually_norm_le_kktMatrix (fun i ↦ (hc' i).continuousAt) ha hpos
+  have hG : (fun x ↦ (-(f' x - ∑ i, lams i • c' i x), fun i ↦ -c i x)) =O[𝓝 xs]
+      fun x ↦ x - xs := by
+    refine IsBigO.prod_left ?_ (isBigO_pi.2 fun i ↦ ?_)
+    · have h := (hf.sub (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
+        (hc' i).const_smul (lams i))).isBigO_sub
+      exact (h.congr_left fun x ↦ by simp [hstat]).neg_left
+    · have h := (hasGradientAt_iff_hasFDerivAt.1 (hcg i)).isBigO_sub
+      exact (h.congr_left fun x ↦ by simp [hfeas]).neg_left
+  obtain ⟨D, hD⟩ := hG.bound
+  obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.eventually_nhds_iff.1 hC
+  obtain ⟨δ₂, hδ₂, h₂⟩ := Metric.eventually_nhds_iff.1 hD
+  refine ⟨|C| * |D|, by positivity, min δ₁ δ₂, lt_min hδ₁ hδ₂, fun x p B l hx hB hstep ↦ ?_⟩
+  have h3 := h₁ (y := (x, B)) (by
+    rw [Prod.dist_eq, dist_eq_norm, dist_eq_norm]
+    exact max_lt (hx.trans_le (min_le_left _ _)) (hB.trans_le (min_le_left _ _))) (p, l - lams)
+  have h4 := h₂ (y := x) (by rw [dist_eq_norm]; exact hx.trans_le (min_le_right _ _))
+  have h5 : kktMatrix B (fun i ↦ c' i x) (p, l - lams) =
+      (-(f' x - ∑ i, lams i • c' i x), fun i ↦ -c i x) := by
+    have h6 : (p, l - lams) = (p, l) + (0, -lams) := by simp [sub_eq_add_neg]
+    rw [h6, map_add, hstep, kktMatrix_apply]
+    refine Prod.ext ?_ (funext fun i ↦ ?_)
+    · simp
+      abel
+    · simp
+  rw [h5] at h3
+  calc ‖p‖ ≤ ‖(p, l - lams)‖ := norm_fst_le (p, l - lams)
+    _ ≤ _ := h3
+    _ ≤ |C| * (|D| * ‖x - xs‖) := by
+        refine mul_le_mul (le_abs_self C) (h4.trans ?_) (norm_nonneg _) (abs_nonneg C)
+        exact mul_le_mul_of_nonneg_right (le_abs_self D) (norm_nonneg _)
+    _ = _ := by ring
+
+/-- The sequential core of `ConvexAnalysis.exists_forall_l1Penalty_add_lt`. -/
+private theorem eventually_l1Penalty_add_lt (hr : 0 < r)
     (hfg : ∀ y ∈ ball xs r, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' Hf xs)
     (hc : ∀ i, ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
     (hc' : ∀ i, HasFDerivAt (c' i) (Hc i) xs)
@@ -844,12 +969,14 @@ private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
     (ha : LinearIndependent ℝ fun i ↦ c' i xs)
     (hpos : ∀ w, (∀ i, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 →
       0 < ⟪(Hf - ∑ i, lams i • Hc i) w, w⟫_ℝ)
-    (hη : η < 1 / 2) (hμ : ‖lams‖ < μ) {x p : ℕ → H} {B : ℕ → H →L[ℝ] H} {l : ℕ → ι → ℝ}
+    (hη : η < 1 / 2) (hμ : ‖lams‖ < μ) {x p q : ℕ → H} {B : ℕ → H →L[ℝ] H} {l : ℕ → ι → ℝ}
+    {K : ℝ}
     (hx : Tendsto x atTop (𝓝 xs)) (hxne : ∀ n, x n ≠ xs)
     (hB : Tendsto B atTop (𝓝 (Hf - ∑ i, lams i • Hc i)))
     (hstep : ∀ n, kktMatrix (B n) (fun i ↦ c' i (x n)) (p n, l n) =
-      (-f' (x n), fun i ↦ -c i (x n))) :
-    ∀ᶠ n in atTop, l1Penalty univ f c μ (x n + p n + secondOrderCorrection c c' (x n) (p n)) <
+      (-f' (x n), fun i ↦ -c i (x n)))
+    (hqA : ∀ n i, ⟪c' i (x n), q n⟫_ℝ = -c i (x n + p n)) (hqK : ∀ n, ‖q n‖ ≤ K * ‖p n‖ ^ 2) :
+    ∀ᶠ n in atTop, l1Penalty univ f c μ (x n + p n + q n) <
       l1Penalty univ f c μ (x n) + η * (⟪f' (x n), p n⟫_ℝ - μ * ∑ i, |c i (x n)|) := by
   set A := Hf - ∑ i, lams i • Hc i with hA
   set G : H → H := fun y ↦ f' y - ∑ i, lams i • c' i y with hGdef
@@ -917,23 +1044,8 @@ private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
       exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
     simpa using (hcw i).isBigO.add h1
   -- the KKT matrices are uniformly invertible
-  have hK := isInvertible_kktMatrix ha hpos
-  have hKt : Tendsto (fun n ↦ kktMatrix (B n) fun i ↦ c' i (x n)) atTop
-      (𝓝 (kktMatrix A fun i ↦ c' i xs)) := by
-    refine (tendsto_iff_norm_sub_tendsto_zero (b := kktMatrix A fun i ↦ c' i xs)).2 ?_
-    have h1 : Tendsto (fun n ↦ ‖B n - A‖ + ∑ i, ‖c' i (x n) - c' i xs‖) atTop (𝓝 0) := by
-      have h2 := tendsto_iff_norm_sub_tendsto_zero.1 hB
-      have h3 : Tendsto (fun n ↦ ∑ i, ‖c' i (x n) - c' i xs‖) atTop (𝓝 0) := by
-        simpa using tendsto_finsetSum Finset.univ fun i _ ↦
-          tendsto_iff_norm_sub_tendsto_zero.1 ((hc'c i).tendsto.comp hx)
-      simpa using h2.add h3
-    refine squeeze_zero (fun n ↦ norm_nonneg ((kktMatrix (B n) fun i ↦ c' i (x n)) -
-      kktMatrix A fun i ↦ c' i xs)) (fun n ↦ ?_) h1
-    have h4 : (kktMatrix (B n) fun i ↦ c' i (x n)) - kktMatrix A (fun i ↦ c' i xs) =
-        kktMatrix (B n - A) ((fun i ↦ c' i (x n)) - fun i ↦ c' i xs) := kktMatrix_sub.symm
-    rw [h4]
-    exact norm_kktMatrix_le
-  obtain ⟨C, hC⟩ := exists_eventually_norm_le_of_tendsto hK hKt
+  obtain ⟨C, hC'⟩ := exists_eventually_norm_le_kktMatrix hc'c ha hpos
+  have hC := (hx.prodMk_nhds hB).eventually hC'
   -- the residual of `(-w, λ⋆)` in the KKT system is `o(w)`
   have hBA : (fun n ↦ (B n - A) (w n)) =o[atTop] w := by
     refine IsLittleO.of_bound fun ε hε ↦ ?_
@@ -971,15 +1083,11 @@ private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
     simpa using hpw.isBigO.sub (isBigO_refl w atTop)
   have hp0 : Tendsto p atTop (𝓝 0) := hpO.trans_tendsto hw0
   -- the second-order correction
-  obtain ⟨C', hC'0, δ, hδ, hcub⟩ := exists_forall_abs_secondOrderCorrection_le hr hc hL ha
-  set q : ℕ → H := fun n ↦ secondOrderCorrection c c' (x n) (p n)
-  have hAp : ∀ n i, ⟪c' i (x n), p n⟫_ℝ = -c i (x n) := fun n i ↦ by
-    simpa using congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) (hstep n)
-  have hcub' : ∀ᶠ n in atTop, ‖q n‖ ≤ C' * ‖p n‖ ^ 2 ∧
-      ∀ i, |c i (x n + p n + q n)| ≤ C' * ‖p n‖ ^ 3 := by
+  obtain ⟨C', hC'0, δ, hδ, hcub⟩ := exists_forall_abs_apply_add_add_le hr hc hL K
+  have hcub' : ∀ᶠ n in atTop, ∀ i, |c i (x n + p n + q n)| ≤ C' * ‖p n‖ ^ 3 := by
     filter_upwards [hw0.norm.eventually (gt_mem_nhds (by simpa using hδ)),
       hp0.norm.eventually (gt_mem_nhds (by simpa using hδ))] with n h1 h2
-    exact hcub (x n) (p n) h1 h2 (hAp n)
+    exact hcub (x n) (p n) (q n) h1 h2 (hqA n) (hqK n)
   have hpp : (fun n ↦ ‖p n‖ ^ 2) =O[atTop] fun n ↦ ‖w n‖ ^ 2 := hpO.norm_norm.pow 2
   have hp1 : (fun n ↦ ‖p n‖) =o[atTop] fun _ ↦ (1 : ℝ) := (isLittleO_one_iff ℝ).2 (by
     simpa using hp0.norm)
@@ -987,14 +1095,14 @@ private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
     have h1 : (fun n ↦ c i (x n + p n + q n)) =O[atTop] fun n ↦ ‖p n‖ * ‖p n‖ ^ 2 := by
       refine IsBigO.of_bound C' (hcub'.mono fun n hn ↦ ?_)
       rw [← pow_succ', Real.norm_of_nonneg (pow_nonneg (norm_nonneg (p n)) _)]
-      exact hn.2 i
+      exact hn i
     refine h1.trans_isLittleO ?_
     simpa using hp1.mul_isBigO hpp
   have hqw : q =o[atTop] w := by
     have h1 : q =O[atTop] fun n ↦ ‖p n‖ * ‖p n‖ := by
-      refine IsBigO.of_bound C' (hcub'.mono fun n hn ↦ ?_)
+      refine IsBigO.of_bound K (Eventually.of_forall fun n ↦ ?_)
       rw [Real.norm_of_nonneg (by positivity), ← sq]
-      exact hn.1
+      exact hqK n
     refine h1.trans_isLittleO ?_
     have h2 := hp1.mul_isBigO hpO.norm_norm
     simp only [one_mul] at h2
@@ -1166,16 +1274,51 @@ private theorem eventually_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
   rw [hM] at k5
   nlinarith
 
-/-- **The full SQP step with the second-order correction is accepted near the solution**
-([NW, Sections 15.6 and 18.3][NW], there without proof). In finite dimension, let `x⋆` be feasible
-for `c i = 0`, `∇f x⋆ = ∑ i, λ⋆ i ∇c i x⋆`, with linearly independent `∇c i x⋆` and
-`⟪∇²ₓₓL(x⋆, λ⋆) w, w⟫ > 0` for `w ≠ 0` in the null space; let `f`, `c i` be differentiable near
-`x⋆` with gradients differentiable at `x⋆`, the `∇c i` Lipschitz near `x⋆`. If `η < 1/2` and
-`μ > ‖λ⋆‖∞`, then for all `x ≠ x⋆` near `x⋆` and all `B` near `∇²ₓₓL(x⋆, λ⋆)`, every solution
-`(p, l)` of the Newton–KKT system (18.9) satisfies
-`φ₁(x + p + p̂; μ) < φ₁(x; μ) + η D(φ₁(x; μ); p)`, with `D = ⟪∇f x, p⟫ - μ ‖c x‖₁` (18.29) and the
-second-order correction `p̂` (15.36). Without the correction this fails
-(`ConvexAnalysis.maratos_merit_lt`). -/
+/-- **The full SQP step with a second-order correction is accepted near the solution** (claimed in
+[NW, Sections 15.6 and 18.3][NW] without proof), for every correction `q` of the size `O(‖p‖²)`
+that solves the constraints linearized at `x + p`, `⟪∇c i x, q⟫ + c i (x + p) = 0`. In finite
+dimension, let `x⋆` be feasible for `c i = 0`, `∇f x⋆ = ∑ i, λ⋆ i ∇c i x⋆`, with linearly
+independent `∇c i x⋆` and `⟪∇²ₓₓL(x⋆, λ⋆) w, w⟫ > 0` for `w ≠ 0` in the null space; let `f`, `c i`
+be differentiable near `x⋆` with gradients differentiable at `x⋆`, the `∇c i` Lipschitz near `x⋆`.
+If `η < 1/2` and `μ > ‖λ⋆‖∞`, then for every `K`, for all `x ≠ x⋆` near `x⋆` and all `B` near
+`∇²ₓₓL(x⋆, λ⋆)`, every solution `(p, l)` of the Newton–KKT system (18.9) and every such `q` with
+`‖q‖ ≤ K ‖p‖²` satisfy `φ₁(x + p + q; μ) < φ₁(x; μ) + η D(φ₁(x; μ); p)`, with
+`D = ⟪∇f x, p⟫ - μ ‖c x‖₁` (18.29). Instances:
+`ConvexAnalysis.exists_forall_l1Penalty_secondOrderCorrection_lt` (15.36) and
+`ConvexAnalysis.exists_forall_l1Penalty_resolvedStep_lt` (Section 18.3). Without the correction this
+fails (`ConvexAnalysis.maratos_merit_lt`). -/
+theorem exists_forall_l1Penalty_add_lt (hr : 0 < r)
+    (hfg : ∀ y ∈ ball xs r, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' Hf xs)
+    (hc : ∀ i, ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i) xs)
+    (hL : ∀ i, ∀ y ∈ ball xs r, ∀ z ∈ ball xs r, ‖c' i y - c' i z‖ ≤ L * ‖y - z‖)
+    (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i, c i xs = 0)
+    (ha : LinearIndependent ℝ fun i ↦ c' i xs)
+    (hpos : ∀ w, (∀ i, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 →
+      0 < ⟪(Hf - ∑ i, lams i • Hc i) w, w⟫_ℝ)
+    (hη : η < 1 / 2) (hμ : ‖lams‖ < μ) (K : ℝ) :
+    ∃ δ > 0, ∀ (x p q : H) (B : H →L[ℝ] H) (l : ι → ℝ), ‖x - xs‖ < δ → x ≠ xs →
+      ‖B - (Hf - ∑ i, lams i • Hc i)‖ < δ →
+      kktMatrix B (fun i ↦ c' i x) (p, l) = (-f' x, fun i ↦ -c i x) →
+      (∀ i, ⟪c' i x, q⟫_ℝ = -c i (x + p)) → ‖q‖ ≤ K * ‖p‖ ^ 2 →
+      l1Penalty univ f c μ (x + p + q) <
+        l1Penalty univ f c μ x + η * (⟪f' x, p⟫_ℝ - μ * ∑ i, |c i x|) := by
+  by_contra! hcon
+  choose x p q B l hx hxne hB hstep hqA hqK hfail using
+    fun n : ℕ ↦ hcon (1 / ((n : ℝ) + 1)) (by positivity)
+  have hlim := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hev := eventually_l1Penalty_add_lt hr hfg hf hc hc' hL hstat hfeas ha
+    hpos hη hμ (x := x) (p := p) (q := q) (B := B) (l := l)
+    (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
+      (fun n ↦ (hx n).le) hlim)) hxne
+    (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
+      (fun n ↦ (hB n).le) hlim)) hstep hqA hqK
+  obtain ⟨n, hn⟩ := hev.exists
+  exact absurd hn (not_lt.2 (hfail n))
+
+/-- **The full SQP step with the minimum norm correction (15.36) is accepted near the solution**:
+`ConvexAnalysis.exists_forall_l1Penalty_add_lt` for the correction
+`p̂ = -Aᵀ (A Aᵀ)⁻¹ c(x + p)` of [NW, Section 15.6][NW]. -/
 theorem exists_forall_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
     (hfg : ∀ y ∈ ball xs r, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' Hf xs)
     (hc : ∀ i, ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
@@ -1191,17 +1334,93 @@ theorem exists_forall_l1Penalty_secondOrderCorrection_lt (hr : 0 < r)
       kktMatrix B (fun i ↦ c' i x) (p, l) = (-f' x, fun i ↦ -c i x) →
       l1Penalty univ f c μ (x + p + secondOrderCorrection c c' x p) <
         l1Penalty univ f c μ x + η * (⟪f' x, p⟫_ℝ - μ * ∑ i, |c i x|) := by
-  by_contra! hcon
-  choose x p B l hx hxne hB hstep hfail using fun n : ℕ ↦ hcon (1 / ((n : ℝ) + 1)) (by positivity)
-  have hlim := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-  have hev := eventually_l1Penalty_secondOrderCorrection_lt hr hfg hf hc hc' hL hstat hfeas ha
-    hpos hη hμ (x := x) (p := p) (B := B) (l := l)
-    (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun n ↦ (hx n).le) hlim)) hxne
-    (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun n ↦ (hB n).le) hlim)) hstep
-  obtain ⟨n, hn⟩ := hev.exists
-  exact absurd hn (not_lt.2 (hfail n))
+  obtain ⟨K, -, δ₁, hδ₁, h₁⟩ := exists_forall_abs_secondOrderCorrection_le hr hc hL ha
+  obtain ⟨M, hM, δ₂, hδ₂, h₂⟩ := exists_forall_norm_sqpStep_le hf
+    (fun i ↦ hc i xs (mem_ball_self hr)) hc' hstat hfeas ha hpos
+  obtain ⟨δ₃, hδ₃, h₃⟩ := exists_forall_l1Penalty_add_lt hr hfg hf hc hc' hL hstat hfeas ha hpos
+    hη hμ K
+  have hcont : ContinuousAt (fun x i ↦ c' i x) xs :=
+    continuousAt_pi.2 fun i ↦ (hc' i).continuousAt
+  obtain ⟨κ, -, hev⟩ := exists_eventually_norm_minNormSolution_le ha
+  obtain ⟨δ₄, hδ₄, h₄⟩ := Metric.eventually_nhds_iff.1 (hcont.eventually hev)
+  refine ⟨min (min δ₁ (δ₁ / (M + 1))) (min δ₂ (min δ₃ δ₄)), by positivity,
+    fun x p B l hx hxne hB hstep ↦ ?_⟩
+  simp only [lt_min_iff] at hx hB
+  have hAp : ∀ i, ⟪c' i x, p⟫_ℝ = -c i x := fun i ↦ by
+    simpa using congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) hstep
+  have hp : ‖p‖ < δ₁ := by
+    have h5 := h₂ x p B l hx.2.1 hB.2.1 hstep
+    have h6 := (lt_div_iff₀ (by positivity)).1 hx.1.2
+    nlinarith [norm_nonneg (x - xs)]
+  refine h₃ x p _ B l hx.2.2.1 hxne hB.2.2.1 hstep (fun i ↦ ?_) (h₁ x p hx.1.1 hp hAp).1
+  have h7 := (h₄ (y := x) (by rw [dist_eq_norm]; exact hx.2.2.2)).1
+  linarith [inner_secondOrderCorrection (c := c) (p := p) h7 i]
+
+/-- **The second-order correction of [NW, Section 18.3][NW]**, for equality constraints: the
+subproblem is solved again with the constraints `⟪∇c i x, p'⟫ + d i = 0`,
+`d i = c i (x + p) - ⟪∇c i x, p⟫`, and the new step `p'` replaces `p`. Under the hypotheses of
+`ConvexAnalysis.exists_forall_l1Penalty_add_lt` the step `p'` satisfies the sufficient decrease
+condition `φ₁(x + p'; μ) < φ₁(x; μ) + η D(φ₁(x; μ); p)`. In general `p' - p` is not the correction
+(15.36): it depends on `B`. -/
+theorem exists_forall_l1Penalty_resolvedStep_lt (hr : 0 < r)
+    (hfg : ∀ y ∈ ball xs r, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' Hf xs)
+    (hc : ∀ i, ∀ y ∈ ball xs r, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, HasFDerivAt (c' i) (Hc i) xs)
+    (hL : ∀ i, ∀ y ∈ ball xs r, ∀ z ∈ ball xs r, ‖c' i y - c' i z‖ ≤ L * ‖y - z‖)
+    (hstat : f' xs = ∑ i, lams i • c' i xs) (hfeas : ∀ i, c i xs = 0)
+    (ha : LinearIndependent ℝ fun i ↦ c' i xs)
+    (hpos : ∀ w, (∀ i, ⟪c' i xs, w⟫_ℝ = 0) → w ≠ 0 →
+      0 < ⟪(Hf - ∑ i, lams i • Hc i) w, w⟫_ℝ)
+    (hη : η < 1 / 2) (hμ : ‖lams‖ < μ) :
+    ∃ δ > 0, ∀ (x p p' : H) (B : H →L[ℝ] H) (l l' : ι → ℝ), ‖x - xs‖ < δ → x ≠ xs →
+      ‖B - (Hf - ∑ i, lams i • Hc i)‖ < δ →
+      kktMatrix B (fun i ↦ c' i x) (p, l) = (-f' x, fun i ↦ -c i x) →
+      kktMatrix B (fun i ↦ c' i x) (p', l') = (-f' x, fun i ↦ -(c i (x + p) - ⟪c' i x, p⟫_ℝ)) →
+      l1Penalty univ f c μ (x + p') <
+        l1Penalty univ f c μ x + η * (⟪f' x, p⟫_ℝ - μ * ∑ i, |c i x|) := by
+  obtain ⟨C, hC⟩ := exists_eventually_norm_le_kktMatrix (fun i ↦ (hc' i).continuousAt) ha hpos
+  obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.eventually_nhds_iff.1 hC
+  obtain ⟨M, hM, δ₂, hδ₂, h₂⟩ := exists_forall_norm_sqpStep_le hf
+    (fun i ↦ hc i xs (mem_ball_self hr)) hc' hstat hfeas ha hpos
+  obtain ⟨δ₃, hδ₃, h₃⟩ := exists_forall_l1Penalty_add_lt hr hfg hf hc hc' hL hstat hfeas ha hpos
+    hη hμ (|C| * |L|)
+  refine ⟨min (r / (M + 1)) (min δ₁ (min δ₂ δ₃)), by positivity,
+    fun x p p' B l l' hx hxne hB hstep hstep' ↦ ?_⟩
+  simp only [lt_min_iff] at hx hB
+  have hAp : ∀ i, ⟪c' i x, p⟫_ℝ = -c i x := fun i ↦ by
+    simpa using congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) hstep
+  have hAp' : ∀ i, ⟪c' i x, p'⟫_ℝ = -(c i (x + p) - ⟪c' i x, p⟫_ℝ) := fun i ↦ by
+    simpa using congrArg (fun z : H × (ι → ℝ) ↦ z.2 i) hstep'
+  have h4 := h₂ x p B l hx.2.2.1 hB.2.2.1 hstep
+  have h5 := (lt_div_iff₀ (by positivity)).1 hx.1
+  have hxr : x ∈ ball xs r := by
+    rw [mem_ball, dist_eq_norm]
+    nlinarith [norm_nonneg (x - xs)]
+  have hxpr : x + p ∈ ball xs r := by
+    rw [mem_ball, dist_eq_norm, add_sub_right_comm]
+    nlinarith [norm_add_le (x - xs) p]
+  have h6 : kktMatrix B (fun i ↦ c' i x) (p' - p, l' - l) = (0, fun i ↦ -c i (x + p)) := by
+    rw [← Prod.mk_sub_mk, map_sub, hstep, hstep']
+    refine Prod.ext (by simp) (funext fun i ↦ ?_)
+    simp [hAp i]
+    ring
+  have h7 := h₁ (y := (x, B)) (by
+    rw [Prod.dist_eq, dist_eq_norm, dist_eq_norm]
+    exact max_lt hx.2.1 hB.2.1) (p' - p, l' - l)
+  have h8 : ‖((0 : H), fun i ↦ -c i (x + p))‖ ≤ |L| * ‖p‖ ^ 2 := by
+    rw [Prod.norm_def, norm_zero, max_eq_right (norm_nonneg _)]
+    refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+    rw [norm_neg]
+    exact abs_apply_add_le_mul_sq (hc i) (hL i) hxr hxpr (hAp i)
+  rw [h6] at h7
+  have h9 := h₃ x p (p' - p) B l hx.2.2.2 hxne hB.2.2.2 hstep
+    (fun i ↦ by rw [inner_sub_right, hAp' i]; ring) (by
+      calc ‖p' - p‖ ≤ ‖(p' - p, l' - l)‖ := norm_fst_le (p' - p, l' - l)
+        _ ≤ _ := h7
+        _ ≤ |C| * (|L| * ‖p‖ ^ 2) :=
+            mul_le_mul (le_abs_self C) h8 (norm_nonneg _) (abs_nonneg C)
+        _ = _ := by ring)
+  rwa [add_assoc, add_sub_cancel] at h9
 
 /-- **The Maratos effect does not occur with the second-order correction**, in the notions of
 `ConvexAnalysis.NonlinearProgramming` and for the exact Hessian of the Lagrangian: let `(x⋆, λ⋆)` be
@@ -1209,8 +1428,8 @@ a KKT point of `min f` subject to `c i = 0` at which LICQ and the second-order s
 hold, with `f`, `c i` differentiable near `x⋆`, the `∇c i` Lipschitz near `x⋆`, and Hessians `Hf`,
 `Hc i` that are continuous at `x⋆` (and are the derivatives of the gradients there); NW's
 Assumptions 18.2 imply this. If `η < 1/2` and `μ > ‖λ⋆‖∞`, then for all `(x, λ)` near `(x⋆, λ⋆)`
-with `x ≠ x⋆`, the SQP step `p` with `B = ∇²ₓₓL(x, λ)` satisfies
-`φ₁(x + p + p̂; μ) < φ₁(x; μ) + η D(φ₁(x; μ); p)`. -/
+with `x ≠ x⋆`, every solution `(p, l)` of the Newton–KKT system (18.9) with `B = ∇²ₓₓL(x, λ)`
+satisfies `φ₁(x + p + p̂; μ) < φ₁(x; μ) + η D(φ₁(x; μ); p)`. -/
 theorem IsKKTPoint.exists_forall_l1Penalty_secondOrderCorrection_lt
     {Hf : H → H →L[ℝ] H} {Hc : ι → H → H →L[ℝ] H}
     (hKKT : IsKKTPoint univ f c xs lams) (hLICQ : LICQAt univ c xs)
@@ -1262,9 +1481,10 @@ end Acceptance
 section Fletcher
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H} {x : H}
+  {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H} {x : H}
   {lam : ι → ℝ} {μ : ℝ}
 
+open Classical in
 /-- The **least-squares multipliers** `(A Aᵀ)⁻¹ A g` of [NW, (15.27)][NW], for the gradient `g` of
 the objective and the constraint gradients `a i`, the rows of `A`. -/
 noncomputable def leastSquaresMultiplier (g : H) (a : ι → H) : ι → ℝ :=
@@ -1276,6 +1496,7 @@ noncomputable def fletcherPenalty (f : H → ℝ) (f' : H → H) (c : ι → H �
     (μ : ℝ) (x : H) : ℝ :=
   augmentedLagrangian f c (leastSquaresMultiplier (f' x) fun i ↦ c' i x) μ x
 
+open Classical in
 /-- The error of the least-squares multipliers: `λ - ν = (A Aᵀ)⁻¹ A (g - Aᵀ ν)`. -/
 theorem leastSquaresMultiplier_sub {g : H} {a : ι → H} (ha : LinearIndependent ℝ a)
     (ν : ι → ℝ) :
@@ -1292,6 +1513,7 @@ theorem leastSquaresMultiplier_sub {g : H} {a : ι → H} (ha : LinearIndependen
   rw [leastSquaresMultiplier, leastSquaresMultiplier, h1, Matrix.mulVec_sub, Matrix.mulVec_mulVec,
     Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
 
+open Classical in
 /-- Where the gradient of the objective is `∑ i, λ i • a i`, the least-squares multipliers are
 `λ`. -/
 theorem leastSquaresMultiplier_sum {a : ι → H} (ha : LinearIndependent ℝ a) :
@@ -1306,6 +1528,32 @@ theorem leastSquaresMultiplier_sum {a : ι → H} (ha : LinearIndependent ℝ a)
 variable [CompleteSpace H]
 
 omit [CompleteSpace H] in
+open Classical in
+/-- Near a point with linearly independent `∇c i x`, the error of the least-squares multipliers is
+bounded by the residual of stationarity: `|λ i (y) - λ i| ≤ C ‖∇f y - ∑ j, λ j ∇c j y‖`, for any
+`λ`, if the `∇c i` are continuous at `x`. -/
+theorem exists_eventually_abs_leastSquaresMultiplier_sub_le_norm (f' : H → H)
+    (hc' : ∀ i, ContinuousAt (c' i) x) (ha : LinearIndependent ℝ fun i ↦ c' i x) (lam : ι → ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ᶠ y in 𝓝 x, ∀ i,
+      |leastSquaresMultiplier (f' y) (fun i ↦ c' i y) i - lam i| ≤
+        C * ‖f' y - ∑ j, lam j • c' j y‖ := by
+  obtain ⟨κ, hκ, h⟩ := exists_eventually_abs_gram_inv_le ha
+  have hcont : ContinuousAt (fun y i ↦ c' i y) x := continuousAt_pi.2 hc'
+  have hS : ContinuousAt (fun y ↦ ∑ i, ‖c' i y‖) x := tendsto_finsetSum _ fun i _ ↦ (hc' i).norm
+  refine ⟨κ * (∑ i, ‖c' i x‖ + 1), by positivity, ?_⟩
+  filter_upwards [hcont.eventually h, hS.eventually (gt_mem_nhds (lt_add_one _))]
+    with y ⟨h1, h2⟩ h4 i
+  rw [← Pi.sub_apply, leastSquaresMultiplier_sub h1, leastSquaresMultiplier]
+  refine (abs_gram_inv_mulVec_le h2 i).trans ?_
+  calc κ * ∑ j, |⟪c' j y, f' y - ∑ i, lam i • c' i y⟫_ℝ|
+      ≤ κ * ∑ j, ‖c' j y‖ * ‖f' y - ∑ i, lam i • c' i y‖ := by
+        gcongr with j
+        exact abs_real_inner_le_norm _ _
+    _ = κ * ((∑ j, ‖c' j y‖) * ‖f' y - ∑ i, lam i • c' i y‖) := by rw [Finset.sum_mul]
+    _ ≤ κ * ((∑ j, ‖c' j x‖ + 1) * ‖f' y - ∑ i, lam i • c' i y‖) := by gcongr
+    _ = _ := by ring
+
+omit [CompleteSpace H] in
 /-- Near a point with `∇f x = ∑ i, λ i ∇c i x` and linearly independent `∇c i x`, the least-squares
 multipliers satisfy `|λ i (y) - λ i| ≤ C ‖y - x‖`, if the gradients are differentiable at `x`. -/
 theorem exists_eventually_abs_leastSquaresMultiplier_sub_le {Hf : H →L[ℝ] H}
@@ -1313,36 +1561,26 @@ theorem exists_eventually_abs_leastSquaresMultiplier_sub_le {Hf : H →L[ℝ] H}
     (hstat : f' x = ∑ i, lam i • c' i x) (ha : LinearIndependent ℝ fun i ↦ c' i x) :
     ∃ C, 0 ≤ C ∧ ∀ᶠ y in 𝓝 x, ∀ i,
       |leastSquaresMultiplier (f' y) (fun i ↦ c' i y) i - lam i| ≤ C * ‖y - x‖ := by
-  obtain ⟨κ, hκ, h⟩ := exists_eventually_abs_gram_inv_le ha
-  have hcont : ContinuousAt (fun y i ↦ c' i y) x := continuousAt_pi.2 fun i ↦ (hc' i).continuousAt
+  obtain ⟨C, hC, h⟩ := exists_eventually_abs_leastSquaresMultiplier_sub_le_norm f'
+    (fun i ↦ (hc' i).continuousAt) ha lam
   have hG : HasFDerivAt (fun y ↦ f' y - ∑ i, lam i • c' i y) (Hf - ∑ i, lam i • Hc i) x :=
     hf.sub (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ (hc' i).const_smul (lam i))
   obtain ⟨M, hM⟩ := hG.isBigO_sub.bound
-  have hS : ContinuousAt (fun y ↦ ∑ i, ‖c' i y‖) x :=
-    tendsto_finsetSum _ fun i _ ↦ (hc' i).continuousAt.norm
-  refine ⟨κ * ((∑ i, ‖c' i x‖ + 1) * |M|), by positivity, ?_⟩
-  filter_upwards [hcont.eventually h, hM, hS.eventually (gt_mem_nhds (lt_add_one _))]
-    with y ⟨h1, h2⟩ h3 h4 i
+  refine ⟨C * |M|, by positivity, ?_⟩
+  filter_upwards [h, hM] with y h1 h3 i
   rw [hstat, sub_self, sub_zero] at h3
-  rw [← Pi.sub_apply, leastSquaresMultiplier_sub h1, leastSquaresMultiplier]
-  refine (abs_gram_inv_mulVec_le h2 i).trans ?_
-  calc κ * ∑ j, |⟪c' j y, f' y - ∑ i, lam i • c' i y⟫_ℝ|
-      ≤ κ * ∑ j, ‖c' j y‖ * (|M| * ‖y - x‖) := by
-        gcongr with j
-        refine (abs_real_inner_le_norm _ _).trans ?_
+  calc _ ≤ C * ‖f' y - ∑ j, lam j • c' j y‖ := h1 i
+    _ ≤ C * (|M| * ‖y - x‖) := by
         gcongr
         exact h3.trans (mul_le_mul_of_nonneg_right (le_abs_self M) (norm_nonneg _))
-    _ = κ * ((∑ j, ‖c' j y‖) * (|M| * ‖y - x‖)) := by rw [Finset.sum_mul]
-    _ ≤ κ * ((∑ j, ‖c' j x‖ + 1) * (|M| * ‖y - x‖)) := by gcongr
     _ = _ := by ring
 
 omit [CompleteSpace H] in
 /-- The difference of Fletcher's function and the augmented Lagrangian with the fixed multiplier
-`λ` is at most `C ‖y - x‖ ∑ i, |c i y|`. -/
-private theorem abs_fletcherPenalty_sub_le {y : H} {C : ℝ}
-    (h : ∀ i, |leastSquaresMultiplier (f' y) (fun i ↦ c' i y) i - lam i| ≤ C * ‖y - x‖) :
-    |fletcherPenalty f f' c c' μ y - augmentedLagrangian f c lam μ y| ≤
-      C * ‖y - x‖ * ∑ i, |c i y| := by
+`λ` is at most `D ∑ i, |c i y|` if the least-squares multipliers at `y` are within `D` of `λ`. -/
+private theorem abs_fletcherPenalty_sub_le {y : H} {D : ℝ}
+    (h : ∀ i, |leastSquaresMultiplier (f' y) (fun i ↦ c' i y) i - lam i| ≤ D) :
+    |fletcherPenalty f f' c c' μ y - augmentedLagrangian f c lam μ y| ≤ D * ∑ i, |c i y| := by
   have h1 : fletcherPenalty f f' c c' μ y - augmentedLagrangian f c lam μ y =
       -∑ i, (leastSquaresMultiplier (f' y) (fun i ↦ c' i y) i - lam i) * c i y := by
     simp only [fletcherPenalty, augmentedLagrangian, nlpLagrangian, sub_mul,
@@ -1354,12 +1592,12 @@ private theorem abs_fletcherPenalty_sub_le {y : H} {C : ℝ}
   exact mul_le_mul_of_nonneg_right (h i) (abs_nonneg _)
 
 /-- **A KKT point is a stationary point of Fletcher's augmented Lagrangian** [NW, (15.26)][NW], for
-every `μ`: for equality constraints under LICQ, with gradients that are differentiable at `x`, the
-function has the gradient `0` at `x`. -/
-theorem IsKKTPoint.hasGradientAt_fletcherPenalty {Hf : H →L[ℝ] H} {Hc : ι → H →L[ℝ] H}
+every `μ`: for equality constraints under LICQ, with gradients that are continuous at `x`, the
+function has the gradient `0` at `x`. No second derivatives are needed. -/
+theorem IsKKTPoint.hasGradientAt_fletcherPenalty
     (hKKT : IsKKTPoint univ f c x lam) (hL : LICQAt univ c x)
     (hfg : HasGradientAt f (f' x) x) (hcg : ∀ i, HasGradientAt (c i) (c' i x) x)
-    (hf : HasFDerivAt f' Hf x) (hc' : ∀ i, HasFDerivAt (c' i) (Hc i) x) :
+    (hf' : ContinuousAt f' x) (hc' : ∀ i, ContinuousAt (c' i) x) :
     HasGradientAt (fletcherPenalty f f' c c' μ) 0 x := by
   have hcx : ∀ i, c i x = 0 := fun i ↦ hKKT.mem_feasibleSet.1 i (mem_univ i)
   have hgc : ∀ i, gradient (c i) x = c' i x := fun i ↦ (hcg i).gradient
@@ -1368,30 +1606,31 @@ theorem IsKKTPoint.hasGradientAt_fletcherPenalty {Hf : H →L[ℝ] H} {Hc : ι �
     simp only [hgc]
   have hLI : LinearIndependent ℝ fun i ↦ c' i x := by
     simpa only [hgc] using hL.linearIndependent_univ
-  obtain ⟨C, hC, hev⟩ := exists_eventually_abs_leastSquaresMultiplier_sub_le hf hc' hstat hLI
+  obtain ⟨C, hC, hev⟩ := exists_eventually_abs_leastSquaresMultiplier_sub_le_norm f' hc' hLI lam
   -- the augmented Lagrangian with the multiplier `λ` is stationary at `x`
   have h1 : HasGradientAt (augmentedLagrangian f c lam μ) 0 x := by
     have h2 := hasGradientAt_augmentedLagrangian (lam := lam) (μ := μ) hfg.differentiableAt
       fun i ↦ (hcg i).differentiableAt
     convert h2 using 1
     simp [multiplierUpdate, hcx, hKKT.gradient_eq]
-  have hS : Tendsto (fun y ↦ C * ∑ i, |c i y|) (𝓝 x) (𝓝 0) := by
-    have := (tendsto_finsetSum Finset.univ fun i _ ↦
-      (hcg i).continuousAt.tendsto.abs).const_mul C
-    simpa [hcx] using this
+  have hcO : (fun y ↦ ∑ i, |c i y|) =O[𝓝 x] fun y ↦ y - x := IsBigO.fun_sum fun i _ ↦ by
+    have h2 := (hasGradientAt_iff_hasFDerivAt.1 (hcg i)).isBigO_sub
+    exact (h2.congr_left fun y ↦ by simp [hcx]).abs_left
+  have hG : Tendsto (fun y ↦ C * ‖f' y - ∑ j, lam j • c' j y‖) (𝓝 x) (𝓝 0) := by
+    have := ((hf'.tendsto.sub (tendsto_finsetSum Finset.univ fun j _ ↦
+      (hc' j).tendsto.const_smul (lam j))).norm).const_mul C
+    simpa [hstat] using this
   have hx0 : fletcherPenalty f f' c c' μ x - augmentedLagrangian f c lam μ x = 0 := by
     have := abs_fletcherPenalty_sub_le (f := f) (c := c) (μ := μ) hev.self_of_nhds
-    rw [sub_self, norm_zero, mul_zero, zero_mul] at this
-    exact abs_nonpos_iff.1 this
+    simpa [hcx] using this
   have h3 : HasFDerivAt (fun y ↦ fletcherPenalty f f' c c' μ y - augmentedLagrangian f c lam μ y)
       (0 : H →L[ℝ] ℝ) x := by
     rw [hasFDerivAt_iff_isLittleO]
-    refine IsLittleO.of_bound fun ε hε ↦ ?_
-    filter_upwards [hev, hS.eventually (gt_mem_nhds hε)] with y h4 h5
-    rw [hx0, zero_apply, sub_zero, sub_zero, Real.norm_eq_abs]
-    refine (abs_fletcherPenalty_sub_le h4).trans ?_
-    calc C * ‖y - x‖ * ∑ i, |c i y| = C * (∑ i, |c i y|) * ‖y - x‖ := by ring
-      _ ≤ ε * ‖y - x‖ := by gcongr
+    have h4 := ((isLittleO_one_iff ℝ).2 hG).mul_isBigO hcO.norm_right
+    simp only [one_mul] at h4
+    refine (IsBigO.trans_isLittleO (IsBigO.of_bound 1 (hev.mono fun y hy ↦ ?_)) h4).of_norm_right
+    rw [hx0, zero_apply, sub_zero, sub_zero, one_mul, Real.norm_eq_abs]
+    exact (abs_fletcherPenalty_sub_le hy).trans (le_abs_self _)
   rw [hasGradientAt_iff_hasFDerivAt] at h1 ⊢
   convert h3.add h1 using 1
   · funext y
@@ -1403,7 +1642,7 @@ end Fletcher
 section FletcherExact
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H] {ι : Type*}
-  [Fintype ι] [DecidableEq ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H} {x : H}
+  [Fintype ι] {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H} {x : H}
   {lam : ι → ℝ}
 
 /-- **A solution is a strict local minimizer of Fletcher's augmented Lagrangian for large `μ`**,
