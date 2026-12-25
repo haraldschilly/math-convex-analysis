@@ -4288,12 +4288,20 @@ Global optimization:
   file imports the other.
 
 Newton-type methods, large-scale and complexity:
-- [ ] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region ([NW,
-  Section 7.1]), with the forcing sequences of `NonlinearEquations.lean`. The local theory is ready in
-  `TrustRegionLocal.lean` (item B): `IsLocalTrustRegionRun.convergesQLinearly` and `convergesQSuperlinearly`, with
-  `eventually_norm_sub_le_of_norm_apply_add_le` turning the residual condition into the closeness to Newton steps.
-  ReasBook's formalization of Sun–Yuan, Chapter 6 (branch v4.30.0) proves Steihaug-CG (Algorithm 6.1.12, Theorem
-  6.1.14) and the double dogleg step (Theorem 6.1.11) without `sorry`: candidates to adapt with attribution.
+- [x] J. inexact Newton methods for optimization: line-search Newton–CG and Steihaug's CG in the trust region ([NW,
+  Section 7.1]). Done in `NewtonCG.lean`, on `ConjugateGradient.lean`, whose algebra (orthogonal residuals, conjugate
+  directions, increasing iterates) now needs only positive curvature along the directions used (`IsCGRun.…_of_pos`).
+  `IsSteihaugStep` (Algorithm 7.2): `IsCGRun.strictMonoOn_norm` and `norm_le` (Theorem 7.3),
+  `quadraticModel_le_cauchyPoint`, `decrease`, `apply_add_eq_zero_or_norm_lt` (an inexact Newton step if the Newton step
+  is inside the region), `exists_isSteihaugStep`; global convergence `tendsto_gradient_of_isSteihaugStep`, existence of
+  runs (`exists_isTrustRegionRun` in `TrustRegion.lean` for any step rule), local superlinear and quadratic convergence
+  `convergesQSuperlinearly_of_isSteihaugStep`, `convergesQQuadratically_of_isSteihaugStep`. `IsNewtonCGDirection`
+  (Algorithm 7.1): descent for every symmetric `B` (`inner_neg`), the angle condition (`angle`), global convergence with
+  Wolfe steps. Theorems 7.1, 7.2: `inexactNewton_gradient_…`, from `NonlinearEquations.lean`. **Left out**:
+  preconditioning (7.13), the trust-region Newton–Lanczos method, Yuan's bound (at least half the optimal decrease for
+  positive definite `B`, cited in NW), the double dogleg step of Sun–Yuan. **Mathlib** (conjugate gradient, trust
+  region, Steihaug, inexact Newton, Krylov): nothing in master or open PRs. ReasBook's Sun–Yuan, Chapter 6, has the
+  preconditioned method with matrices, without the Cauchy comparison and convergence; nothing is adapted.
 - [ ] K. limited-memory BFGS ([NW, Section 7.2]): the two-loop recursion computes the L-BFGS matrix, the compact
   representation, positive definiteness, and R-linear convergence for strongly convex functions (Liu–Nocedal).
 - [x] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
@@ -4362,7 +4370,7 @@ M17 (survey of 2026-12-03) are in parentheses.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); Gauss–Seidel and fixed point equations for linear systems (4.3, 4.4), the triangular factors and the perturbation results of 4.5 (4.5.10–4.5.15); hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: inexact Newton, Steihaug–CG, L-BFGS (Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, L-BFGS, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); merit functions, Maratos effect, filters (Chapter 15); the local theory of 17.6 and 18.1 |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); accelerated cubic Newton, optimal second-order methods, modified Gauss–Newton (4.2–4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5, after M18-L and M18-M); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

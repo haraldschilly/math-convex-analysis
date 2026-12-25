@@ -14372,4 +14372,137 @@ example : ∃ x : ℕ → ℝ, (∀ N, x N ∈ Ioo (0 : ℝ) 1) ∧ ∀ ε > 0, 
 
 end SelfConcordant
 
+section NewtonCG
+
+open scoped InnerProductSpace Topology
+
+/-- **A Steihaug step with the residual test**, computed in exact arithmetic: for
+`B = [[2, 1], [1, 2]]`, `g = (-1, 0)`, `Δ = 1`, `ε = 1/10` the conjugate gradient method makes the two
+steps `(1/2, 0)`, `(2/3, -1/3)` and returns the Newton step. -/
+example : IsSteihaugStep lcgA !₂[-1, 0] 1 (1 / 10) !₂[2 / 3, -1 / 3] := by
+  have hg : -!₂[(-1 : ℝ), 0] = !₂[1, 0] := by ext i; fin_cases i <;> simp
+  have hn : ∀ v : EuclideanSpace ℝ (Fin 2), ∀ a : ℝ, 0 ≤ a → a ^ 2 ≤ v 0 ^ 2 + v 1 ^ 2 → a ≤ ‖v‖ :=
+    fun v a _ h ↦ le_of_sq_le_sq (by rwa [norm_sq_euclidean_two]) (norm_nonneg _)
+  have hn' : ∀ v : EuclideanSpace ℝ (Fin 2), v 0 ^ 2 + v 1 ^ 2 < 1 → ‖v‖ < 1 := fun v h ↦
+    lt_of_pow_lt_pow_left₀ 2 zero_le_one (by rwa [norm_sq_euclidean_two, one_pow])
+  refine .inr ⟨⟨fun h ↦ ?_, hn _ _ (by norm_num) (by norm_num)⟩, lcgX, lcgR, lcgP, 1, ?_, rfl,
+    fun i hi ↦ ?_, .inr ⟨?_, hn' _ (by norm_num [lcgX]), .inl rfl, rfl⟩⟩
+  · simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h
+  · rw [hg]; exact isCGRun_lcg
+  · obtain rfl : i = 0 := by omega
+    refine ⟨?_, hn' _ (by norm_num [lcgX]), fun h ↦ ?_, hn _ _ (by norm_num) (by norm_num [lcgR])⟩
+    · rw [inner_lcgA]; norm_num [lcgP]
+    · simpa [lcgR] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h
+  · rw [inner_lcgA]; norm_num [lcgP]
+
+/-- **A Steihaug step with negative curvature**: for `B = -1`, `g = 1`, `Δ = 2` on `ℝ` the step goes to
+the boundary point `-2`. -/
+example : IsSteihaugStep (-ContinuousLinearMap.id ℝ ℝ) 1 2 (1 / 2) (-2) := by
+  refine .inr ⟨⟨one_ne_zero, by norm_num⟩, _, _, _, 0,
+    isCGRun_cgState (-ContinuousLinearMap.id ℝ ℝ) (-1) 0, rfl, fun i hi ↦ by omega,
+    .inl ⟨.inl ?_, by norm_num, ⟨2, ?_⟩, fun σ hσ h ↦ ?_⟩⟩
+  · simp [cgState]
+  · simp [cgState]
+  · have : σ = 2 := by simpa [cgState, abs_of_nonneg hσ] using h
+    simp [cgState, this]
+
+/-- The Hessian of `y² / 2 - cos y / 2`. -/
+noncomputable def ncgH (y : ℝ) : ℝ →L[ℝ] ℝ := (1 + Real.cos y / 2) • ContinuousLinearMap.id ℝ ℝ
+
+theorem ncgH_isSymmetric (y : ℝ) : (ncgH y : ℝ →ₗ[ℝ] ℝ).IsSymmetric := fun u v ↦ by
+  simp [ncgH]; ring
+
+theorem hasDerivAt_ncg (y : ℝ) :
+    HasDerivAt (fun y ↦ y + Real.sin y / 2) (1 + Real.cos y / 2) y :=
+  (hasDerivAt_id y).add ((Real.hasDerivAt_sin y).div_const 2)
+
+theorem hasFDerivAt_ncg (y : ℝ) : HasFDerivAt (fun y ↦ y + Real.sin y / 2) (ncgH y) y := by
+  have := (hasDerivAt_ncg y).hasFDerivAt
+  convert this using 1
+  ext; simp [ncgH]
+
+theorem hasGradientAt_ncg (y : ℝ) :
+    HasGradientAt (fun y ↦ y ^ 2 / 2 - Real.cos y / 2) (y + Real.sin y / 2) y := by
+  have h : HasDerivAt (fun y ↦ y ^ 2 / 2 - Real.cos y / 2) (y + Real.sin y / 2) y := by
+    have := ((hasDerivAt_pow 2 y).div_const 2).sub ((Real.hasDerivAt_cos y).div_const 2)
+    convert this using 1
+    simp; ring
+  simpa using h.hasGradientAt'
+
+theorem abs_ncg_ge (y : ℝ) : |y| ≤ 2 * |y + Real.sin y / 2| := by
+  have h1 := Real.abs_sin_le_abs (x := y)
+  have h2 : |y| ≤ |y + Real.sin y / 2| + |Real.sin y / 2| := by
+    simpa using abs_sub (y + Real.sin y / 2) (Real.sin y / 2)
+  rw [abs_div, abs_two] at h2
+  linarith
+
+/-- **The trust-region Newton–CG method** for the nonquadratic function `f y = y² / 2 - cos y / 2` with
+the tolerances `ε = min 1 |f'| · |f'|`: from every starting point there is a run, `f' (x k) → 0` by the
+global theorem, so `x k → 0`, and the convergence is quadratic by the local theorem. -/
+example (x₀ : ℝ) : ∃ (x p : ℕ → ℝ) (Δ : ℕ → ℝ), x 0 = x₀ ∧
+    IsTrustRegionRun (fun y ↦ y ^ 2 / 2 - Real.cos y / 2) (fun y ↦ y + Real.sin y / 2)
+      (fun k ↦ ncgH (x k)) 2 (1 / 8) x p Δ ∧ ConvergesQQuadratically x 0 := by
+  set f' : ℝ → ℝ := fun y ↦ y + Real.sin y / 2 with hf'
+  obtain ⟨x, p, Δ, h0, -, hrun, hp⟩ := exists_isTrustRegionRun_isSteihaugStep
+    (fun y ↦ y ^ 2 / 2 - Real.cos y / 2) f' ncgH_isSymmetric (fun y ↦ min 1 ‖f' y‖ * ‖f' y‖)
+    (1 / 8) x₀ (Δ₀ := 1) (Δmax := 2) one_pos one_lt_two
+  have hHn : ∀ y, ‖ncgH y‖ ≤ 3 / 2 := fun y ↦ by
+    rw [ncgH, norm_smul, ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [Real.cos_le_one y, Real.neg_one_le_cos y]
+  have hL : ∀ y z, ‖f' y - f' z‖ ≤ 3 / 2 * ‖y - z‖ := fun y z ↦
+    convex_univ.norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (fun y _ ↦ (hasFDerivAt_ncg y).hasFDerivWithinAt) (fun y _ ↦ hHn y) (mem_univ z) (mem_univ y)
+  have hglob : Tendsto (fun k ↦ f' (x k)) atTop (𝓝 0) :=
+    hrun.tendsto_gradient_of_isSteihaugStep (by norm_num) (by norm_num) (β := 3 / 2) (by norm_num)
+      (fun k ↦ hHn _) (fun k ↦ ncgH_isSymmetric _)
+      ⟨-1 / 2, by rintro _ ⟨y, -, rfl⟩; nlinarith [Real.cos_le_one y, sq_nonneg y]⟩ one_pos
+      (fun y _ ↦ hasGradientAt_ncg y) (fun y _ z _ ↦ hL y z) hp
+      fun k ↦ mul_le_of_le_one_left (norm_nonneg _) (min_le_left _ _)
+  have hlim : Tendsto x atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun k ↦ abs_ncg_ge (x k)) ?_
+    simpa using hglob.norm.const_mul 2
+  refine ⟨x, p, Δ, h0, hrun, hrun.convergesQQuadratically_of_isSteihaugStep (H := ncgH) (ρ := 1)
+    (L := 1 / 2) (C := 1) (μ := 1) (by norm_num) (.of_forall hasGradientAt_ncg) one_pos
+    (fun y _ ↦ hasFDerivAt_ncg y) (fun y _ ↦ ?_) (by simp [hf']) one_pos (fun z ↦ ?_) hlim
+    (.of_forall fun k ↦ rfl) (.of_forall hp) (.of_forall fun k ↦ ⟨by positivity, ?_⟩)⟩
+  · have e : ncgH y - ncgH 0 = ((Real.cos y - 1) / 2) • ContinuousLinearMap.id ℝ ℝ := by
+      ext; simp [ncgH]; ring
+    have h1 := Real.abs_cos_sub_cos_le y 0
+    rw [Real.cos_zero] at h1
+    rw [e, norm_smul, ContinuousLinearMap.norm_id, mul_one, Real.norm_eq_abs, abs_div, abs_two,
+      Real.norm_eq_abs]
+    linarith
+  · simp [ncgH]; nlinarith [sq_nonneg z]
+  · rw [one_mul, sq]
+    exact mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _)
+
+/-- **The line search Newton–CG method** for `f y = y² / 2` from `x 0 = 1` with the step length `1/2`,
+which satisfies the Wolfe conditions for `c₁ = 1/4`, `c₂ = 3/4`: `x k = 2⁻ᵏ`. -/
+example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) := by
+  refine tendsto_gradient_of_isNewtonCGDirection (f := fun y ↦ y ^ 2 / 2) (f' := fun y : ℝ ↦ y)
+    (B := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (x := fun k ↦ (1 / 2 : ℝ) ^ k)
+    (p := fun k ↦ -(1 / 2 : ℝ) ^ k) (α := fun _ ↦ 1 / 2) (ε := fun _ ↦ 1 / 10) (c₁ := 1 / 4)
+    (c₂ := 3 / 4) (L := 1) (m := 1) (M := 1) (fun k ↦ ?_) (fun _ ↦ by norm_num)
+    (fun _ u v ↦ rfl) one_pos (fun k v ↦ ?_) (fun k v ↦ ?_) (fun k ↦ ?_) (fun k ↦ ?_) (by norm_num)
+    (by norm_num) (fun y z _ _ ↦ by simp) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩
+  · simp only [smul_eq_mul]; ring
+  · simp [sq]
+  · simp [sq]
+  · have h0 : ((1 / 2 : ℝ) ^ k) ≠ 0 := by positivity
+    refine ⟨_, _, _, 0, isCGRun_cgState _ _ 0, rfl, fun i hi ↦ by omega, .inr ⟨?_, .inl ?_, ?_⟩⟩
+    · simp only [cgState]
+      simp
+    · simp only [cgState]
+      simp
+    · simp only [cgState]
+      simp
+  · have h0 : 0 < ((1 / 2 : ℝ) ^ k) ^ 2 := by positivity
+    constructor
+    · simp only [ArmijoCondition, smul_eq_mul, inner_real]
+      nlinarith
+    · simp only [smul_eq_mul, inner_real]
+      nlinarith
+
+end NewtonCG
+
 end NonVacuity

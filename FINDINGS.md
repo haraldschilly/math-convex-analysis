@@ -289,6 +289,14 @@ to the first reading and the statement under the contextual one.
   diagonal at three unit vectors at mutual angles of 120 degrees.
   Lean: [`abs_trilinear_le`](ConvexAnalysis/SymmetricTrilinear.lean#ConvexAnalysis.abs_trilinear_le),
   [`IsSelfConcordantOn.abs_inner_third_le`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.abs_inner_third_le).
+- **Nocedal–Wright, Theorem 7.3** (the norms of the iterates of the CG–Steihaug method increase): the method is made
+  for possibly indefinite `B`, but the proof uses the expanding subspace property (Theorem 5.2), which the book states
+  for symmetric positive definite matrices. Positive curvature along the directions used before the current step is
+  enough for the orthogonality relations, so the theorem holds. The last strict inequality `‖z_j‖ < ‖p_k‖` of the chain
+  is meant for an exit at the boundary: at the exit through the residual test `p_k` is itself the last iterate.
+  Lean: [`IsCGRun.inner_r_r_eq_zero_of_pos`](ConvexAnalysis/ConjugateGradient.lean#ConvexAnalysis.IsCGRun.inner_r_r_eq_zero_of_pos),
+  [`IsCGRun.strictMonoOn_norm`](ConvexAnalysis/NewtonCG.lean#ConvexAnalysis.IsCGRun.strictMonoOn_norm),
+  [`IsSteihaugStep.norm_le`](ConvexAnalysis/NewtonCG.lean#ConvexAnalysis.IsSteihaugStep.norm_le).
 - **Beck, Theorem 8.31**: at `k = 0` the weights of (b) are `0/0`, and the proof of (a) divides by `0`; the statement
   of (a) still holds there.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).

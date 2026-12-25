@@ -43,6 +43,12 @@ on the error in the `A`-norm `‖z‖²_A = ⟪A z, z⟫`.
   `ConvexAnalysis.IsCGRun.span_r_eq_krylovSubspace_and_span_p_eq`: **the properties of the
   conjugate gradient method** [NW, Theorem 5.3][NW]: orthogonal residuals (5.16), conjugate
   directions (5.19) and the Krylov subspaces (5.17), (5.18).
+* `ConvexAnalysis.IsCGRun.inner_map_p_p_of_pos`, `ConvexAnalysis.IsCGRun.inner_r_r_eq_zero_of_pos`,
+  `ConvexAnalysis.IsCGRun.apply_x_succ_of_pos`: the same for an indefinite `A` as long as
+  `⟪A (p i), p i⟫ > 0`, and the decrease of the quadratic in one step.
+* `ConvexAnalysis.IsCGRun.norm_sub_lt_of_pos`: **the distance to `x 0` increases**
+  [NW, Theorem 7.3][NW]; `ConvexAnalysis.IsCGRun.norm_sub_le_of_apply_eq`: it stays below
+  `‖x⋆ - x 0‖`.
 * `ConvexAnalysis.IsCGRun.le_add_of_mem_krylovSubspace`,
   `ConvexAnalysis.IsCGRun.inner_sub_le_inner_aeval`: **the conjugate gradient method minimizes the
   quadratic over `x 0 + 𝒦ₖ(A, r 0)`**, and in polynomial form `‖x k - x⋆‖_A ≤ ‖Q(A) (x 0 - x⋆)‖_A`
@@ -83,12 +89,12 @@ NW state Theorem 5.5 without proof and (5.36) without proof. Their sketch of The
 that `Q (λ) = (1 - 2 λ / (λ₁ + λₙ₋ₖ)) ∏ (1 - λ / λⱼ)`, the product over the `k` largest
 eigenvalues, attains the value `(λₙ₋ₖ - λ₁) / (λₙ₋ₖ + λ₁)` "precisely" as its maximum on the
 remaining eigenvalues; for `k ≥ 1` and `λ₁ < λₙ₋ₖ` it stays strictly below it (for the
-eigenvalues `1, 2, 4` and `k = 1` the maximum is `1/4 < 1/3`), which is what the bound needs. The proof here uses this polynomial,
-for any set `s` of at most `k` reals with `c ≤ 2 τ` for `τ ∈ s` and the other eigenvalues in
-`[a, c]`. The Chebyshev rate applies (5.33) to `T_k ((c + a - 2 λ) / (c - a)) / T_k (σ)`,
-`σ = (c + a) / (c - a)`, with Mathlib's `Polynomial.Chebyshev.abs_eval_T_real_le_one` and
-`T_k (cosh θ) = cosh (k θ)` (`Polynomial.Chebyshev.T_real_cosh`) for the lower bound
-`T_k (σ) ≥ ((√κ + 1) / (√κ - 1))^k / 2`.
+eigenvalues `1, 2, 4` and `k = 1` the maximum is `1/4 < 1/3`), which is what the bound needs. The
+proof here uses this polynomial, for any set `s` of at most `k` reals with `c ≤ 2 τ` for `τ ∈ s` and
+the other eigenvalues in `[a, c]`. The Chebyshev rate applies (5.33) to
+`T_k ((c + a - 2 λ) / (c - a)) / T_k (σ)`, `σ = (c + a) / (c - a)`, with Mathlib's
+`Polynomial.Chebyshev.abs_eval_T_real_le_one` and `T_k (cosh θ) = cosh (k θ)`
+(`Polynomial.Chebyshev.T_real_cosh`) for the lower bound `T_k (σ) ≥ ((√κ + 1) / (√κ - 1))^k / 2`.
 
 Left out: preconditioning (Algorithm 5.3 and (5.40)), the approximate bounds for clustered
 eigenvalues (a remark in NW), and Exercises 5.1, 5.7–5.10.
@@ -107,6 +113,8 @@ direction methods (Definition 4.1.1, Theorem 4.1.3); its linear conjugate gradie
 
 * [J. Nocedal, S. J. Wright, *Numerical Optimization*][NW], 2nd ed., Springer, 2006, Section 5.1
   (Theorems 5.1–5.5, Algorithms 5.1, 5.2, (5.5)–(5.36), Exercises 5.2, 5.6).
+* [T. Steihaug, *The conjugate gradient method and trust regions in large scale optimization*,
+  SIAM J. Numer. Anal. 20 (1983), 626–637][Steihaug1983].
 * [W. Sun, Y.-X. Yuan, *Optimization Theory and Methods: Nonlinear Programming*][SunYuan2006],
   Springer, 2006, Chapter 4.
 
@@ -240,10 +248,11 @@ theorem quadratic_le_add_of_inner_eq_zero (hAs : (A : H →ₗ[ℝ] H).IsSymmetr
 /-- **Expanding subspace minimization, orthogonality** [NW, Theorem 5.2, (5.11)][NW]: along the
 conjugate direction method `x (k + 1) = x k + α k p k` with the exact steps
 `α k = -⟪A (x k) - b, p k⟫ / ⟪A (p k), p k⟫` ((5.6), (5.7)) and directions `p 0, …, p (k - 1)`
-conjugate with respect to the positive definite `A`, the residual `A (x k) - b` is orthogonal
-to `p 0, …, p (k - 1)`. No symmetry of `A` is needed, and the directions may vanish. -/
-theorem inner_conjugateDirection_eq_zero {x p : ℕ → H} (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-    {k : ℕ}
+conjugate with respect to `A` and with
+`⟪A (p i), p i⟫ > 0` for the nonzero `p i`, the residual `A (x k) - b` is orthogonal to
+`p 0, …, p (k - 1)`. Neither symmetry nor definiteness of `A` is needed. -/
+theorem inner_conjugateDirection_eq_zero_of_pos {x p : ℕ → H} {k : ℕ}
+    (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
     (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
     (hconj : ∀ i < k, ∀ j < k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0) :
     ∀ i < k, ⟪A (x k) - b, p i⟫_ℝ = 0 := by
@@ -257,14 +266,23 @@ theorem inner_conjugateDirection_eq_zero {x p : ℕ → H} (hA : ∀ z ≠ 0, 0 
         real_inner_smul_left]
     rw [hstep]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hik | rfl
-    · rw [ih (fun j hj ↦ hx j (by omega)) (fun i hi j hj hij ↦ hconj i (by omega) j (by omega) hij)
-        i hik,
+    · rw [ih (fun i hi ↦ hA i (by omega)) (fun j hj ↦ hx j (by omega))
+        (fun i hi j hj hij ↦ hconj i (by omega) j (by omega) hij) i hik,
         hconj k (by omega) i (by omega) (by omega), mul_zero, add_zero]
     · rcases eq_or_ne (p i) 0 with hp | hp
       · simp [hp]
-      have := hA _ hp
+      have := hA _ (by omega) hp
       field_simp
       ring
+
+/-- **Expanding subspace minimization, orthogonality** [NW, Theorem 5.2, (5.11)][NW] for a positive
+definite `A`; see `ConvexAnalysis.inner_conjugateDirection_eq_zero_of_pos`. -/
+theorem inner_conjugateDirection_eq_zero {x p : ℕ → H} (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
+    {k : ℕ}
+    (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
+    (hconj : ∀ i < k, ∀ j < k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0) :
+    ∀ i < k, ⟪A (x k) - b, p i⟫_ℝ = 0 :=
+  inner_conjugateDirection_eq_zero_of_pos (fun _ _ ↦ hA _) hx hconj
 
 /-- **Expanding subspace minimization** [NW, Theorem 5.2][NW]: along the conjugate direction
 method with conjugate directions `p 0, …, p (k - 1)`, the iterate `x k` lies in
@@ -426,75 +444,69 @@ theorem eq_cgState (k : ℕ) : (x k, r k, p k) = cgState A b (x 0) k := by
     rw [cgState, ← ih]
     simp only [h.x_succ, h.r_succ, h.p_succ]
 
-variable (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
-include hA
+/-! The algebraic properties hold for every symmetric `A`, also an indefinite one, as long as
+`⟪A (p i), p i⟫ > 0` for the nonzero directions used so far: for `i < k` in statements on `r k` and
+`p k`. The Newton–CG methods of `NewtonCG.lean` use them in this form (names with `_of_pos`). -/
 
-/-- `⟪r k, p k⟫ = -‖r k‖²` and the exact step makes `r (k + 1)` orthogonal to `p k`. -/
-theorem inner_r_p_and_inner_r_succ_p (k : ℕ) :
-    ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2 ∧ ⟪r (k + 1), p k⟫_ℝ = 0 := by
-  have hnext : ∀ k, ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2 → ⟪r (k + 1), p k⟫_ℝ = 0 := by
-    intro k hk
-    rcases eq_or_ne (p k) 0 with hp | hp
-    · simp [hp]
-    have := hA _ hp
-    rw [h.r_succ, inner_add_left, real_inner_smul_left, hk]
-    field_simp
-    ring
+/-- The exact step makes `r (k + 1)` orthogonal to `p k`. -/
+private theorem inner_r_succ_p_aux {k : ℕ} (hk : ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2)
+    (hA : p k ≠ 0 → 0 < ⟪A (p k), p k⟫_ℝ) : ⟪r (k + 1), p k⟫_ℝ = 0 := by
+  rcases eq_or_ne (p k) 0 with hp | hp
+  · simp [hp]
+  have := hA hp
+  rw [h.r_succ, inner_add_left, real_inner_smul_left, hk]
+  field_simp
+  ring
+
+/-- `⟪r k, p k⟫ = -‖r k‖²` if `⟪A (p i), p i⟫ > 0` for the nonzero `p i`, `i < k`. -/
+theorem inner_r_p_of_pos {k : ℕ} (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) :
+    ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2 := by
   induction k with
-  | zero =>
-    have h0 : ⟪r 0, p 0⟫_ℝ = -‖r 0‖ ^ 2 := by
-      rw [h.p_zero, inner_neg_right, real_inner_self_eq_norm_sq]
-    exact ⟨h0, hnext 0 h0⟩
+  | zero => rw [h.p_zero, inner_neg_right, real_inner_self_eq_norm_sq]
   | succ k ih =>
-    have h1 : ⟪r (k + 1), p (k + 1)⟫_ℝ = -‖r (k + 1)‖ ^ 2 := by
-      rw [h.p_succ, inner_add_right, inner_neg_right, real_inner_self_eq_norm_sq,
-        real_inner_smul_right, ih.2, mul_zero, add_zero]
-    exact ⟨h1, hnext _ h1⟩
+    have h1 := h.inner_r_succ_p_aux (ih fun i hi ↦ hA i (by omega)) (hA k (by omega))
+    rw [h.p_succ, inner_add_right, inner_neg_right, real_inner_self_eq_norm_sq,
+      real_inner_smul_right, h1, mul_zero, add_zero]
 
-/-- `⟪r k, p k⟫ = -‖r k‖²`. -/
-theorem inner_r_p (k : ℕ) : ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2 :=
-  (h.inner_r_p_and_inner_r_succ_p hA k).1
-
-/-- The residual `r (k + 1)` is orthogonal to the direction `p k`. -/
-theorem inner_r_succ_p (k : ℕ) : ⟪r (k + 1), p k⟫_ℝ = 0 :=
-  (h.inner_r_p_and_inner_r_succ_p hA k).2
-
-/-- The step of the conjugate gradient method is the exact step (5.7) of the conjugate direction
-method: `‖r k‖² / ⟪A (p k), p k⟫ = -⟪A (x k) - b, p k⟫ / ⟪A (p k), p k⟫`. -/
-theorem x_succ_eq (k : ℕ) :
+/-- The step is the exact step (5.7), see `ConvexAnalysis.IsCGRun.x_succ_eq`, if
+`⟪A (p i), p i⟫ > 0` for the nonzero `p i`, `i < k`. -/
+theorem x_succ_eq_of_pos {k : ℕ} (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) :
     x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k := by
-  rw [h.x_succ, ← h.r_eq, h.inner_r_p hA, neg_neg]
+  rw [h.x_succ, ← h.r_eq, h.inner_r_p_of_pos hA, neg_neg]
 
-/-- A nonzero residual has a nonzero direction. -/
-theorem p_ne_zero {k : ℕ} (hk : r k ≠ 0) : p k ≠ 0 := by
+/-- A nonzero residual `r k` has a nonzero direction if `⟪A (p i), p i⟫ > 0` for the nonzero `p i`,
+`i < k`. -/
+theorem p_ne_zero_of_pos {k : ℕ} (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
+    (hk : r k ≠ 0) : p k ≠ 0 := by
   intro hp
-  have := h.inner_r_p hA k
+  have := h.inner_r_p_of_pos hA
   rw [hp, inner_zero_right, eq_comm, neg_eq_zero] at this
   exact hk (by simpa using this)
 
-/-- For a nonzero residual, `A (p k) = (r (k + 1) - r k) / α k` with `α k > 0`. -/
-theorem map_p_eq {k : ℕ} (hk : r k ≠ 0) :
-    A (p k) = (⟪A (p k), p k⟫_ℝ / ‖r k‖ ^ 2) • (r (k + 1) - r k) := by
-  have hq := hA _ (h.p_ne_zero hA hk)
+/-- For `r k ≠ 0`, `A (p k) = (r (k + 1) - r k) / α k` with `α k > 0` if `⟪A (p i), p i⟫ > 0` for
+the nonzero `p i`, `i ≤ k`. -/
+theorem map_p_eq_of_pos {k : ℕ} (hA : ∀ i ≤ k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
+    (hk : r k ≠ 0) : A (p k) = (⟪A (p k), p k⟫_ℝ / ‖r k‖ ^ 2) • (r (k + 1) - r k) := by
+  have hq := hA k le_rfl (h.p_ne_zero_of_pos (fun i hi ↦ hA i hi.le) hk)
   have hr : 0 < ‖r k‖ ^ 2 := by positivity
   rw [h.r_succ, add_sub_cancel_left, smul_smul, div_mul_div_comm, mul_comm, div_self
     (mul_pos hr hq).ne', one_smul]
 
-/-- **Conjugacy of the directions of the conjugate gradient method** [NW, Theorem 5.3, (5.19)][NW],
-for all pairs of indices: `⟪A (p i), p j⟫ = 0` for `i ≠ j`. -/
-theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij : i ≠ j) :
-    ⟪A (p i), p j⟫_ℝ = 0 := by
+/-- **Conjugacy of the directions** [NW, Theorem 5.3, (5.19)][NW] for a symmetric `A` with
+`⟪A (p i), p i⟫ > 0` for the nonzero `p i`, `i < k`: `⟪A (p i), p j⟫ = 0` for `i, j ≤ k`, `i ≠ j`.
+-/
+theorem inner_map_p_p_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {k : ℕ}
+    (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) :
+    ∀ i ≤ k, ∀ j ≤ k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0 := by
   have hsymm : ∀ u v, ⟪A u, v⟫_ℝ = ⟪u, A v⟫_ℝ := fun u v ↦ hAs u v
-  -- `P k`: the directions `p 0, …, p k` are conjugate.
-  suffices H' : ∀ k, ∀ i ≤ k, ∀ j ≤ k, i ≠ j → ⟪A (p i), p j⟫_ℝ = 0 from
-    H' (max i j) i (le_max_left _ _) j (le_max_right _ _) hij
-  intro k
   induction k with
   | zero => intro i hi j hj hij; omega
   | succ k ih =>
+    replace ih := ih fun i hi ↦ hA i (by omega)
     -- the residual `r (k + 1)` is orthogonal to `p 0, …, p k` and to `r 0, …, r k`
     have horth : ∀ j < k + 1, ⟪A (x (k + 1)) - b, p j⟫_ℝ = 0 :=
-      inner_conjugateDirection_eq_zero hA (fun j _ ↦ h.x_succ_eq hA j)
+      inner_conjugateDirection_eq_zero_of_pos hA
+        (fun j hj ↦ h.x_succ_eq_of_pos fun i hi ↦ hA i (by omega))
         fun i hi j hj hij ↦ ih i (by omega) j (by omega) hij
     have hrp : ∀ j ≤ k, ⟪r (k + 1), p j⟫_ℝ = 0 := fun j hj ↦ by
       rw [h.r_eq]; exact horth j (by omega)
@@ -513,10 +525,11 @@ theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij
       rcases eq_or_ne (p i) 0 with hp | hp
       · simp [hp]
       have hri : r i ≠ 0 := fun hr ↦ hp (h.p_eq_zero_of_r_eq_zero hr)
-      have hq := hA _ hp
+      have hq := hA _ (by omega) hp
       have hr : 0 < ‖r i‖ ^ 2 := by positivity
       rw [h.p_succ, map_add, map_neg, map_smul, inner_add_left, inner_neg_left,
-        real_inner_smul_left, hsymm, h.map_p_eq hA hri, real_inner_smul_right, inner_sub_right]
+        real_inner_smul_left, hsymm, h.map_p_eq_of_pos (fun j hj ↦ hA j (by omega)) hri,
+        real_inner_smul_right, inner_sub_right]
       rcases Nat.lt_or_ge i k with hik | hik
       · rw [hrr _ (by omega), hrr _ hik.le, ih k le_rfl i hi (by omega)]
         simp
@@ -534,25 +547,210 @@ theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij
     · obtain rfl : i = k + 1 := by omega
       exact hnew j (by omega)
 
+/-- **The residual is orthogonal to the previous directions** [NW, (5.11), (5.22)][NW] for a
+symmetric `A` with `⟪A (p j), p j⟫ > 0` for the nonzero `p j`, `j < k`. -/
+theorem inner_r_p_eq_zero_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ}
+    (hA : ∀ j < k, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) (hik : i < k) : ⟪r k, p i⟫_ℝ = 0 := by
+  rw [h.r_eq]
+  exact inner_conjugateDirection_eq_zero_of_pos hA
+    (fun j hj ↦ h.x_succ_eq_of_pos fun i hi ↦ hA i (hi.trans hj))
+    (fun i hi j hj hij ↦ h.inner_map_p_p_of_pos hAs hA i hi.le j hj.le hij) i hik
+
+/-- **The residuals are mutually orthogonal** [NW, Theorem 5.3, (5.16)][NW] for a symmetric `A` with
+`⟪A (p j), p j⟫ > 0` for the nonzero `p j`, `j < k`: `⟪r k, r i⟫ = 0` for `i < k`. -/
+theorem inner_r_r_eq_zero_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ}
+    (hA : ∀ j < k, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) (hik : i < k) : ⟪r k, r i⟫_ℝ = 0 := by
+  cases i with
+  | zero => rw [h.r_zero_eq_neg, inner_neg_right, h.inner_r_p_eq_zero_of_pos hAs hA hik, neg_zero]
+  | succ i =>
+    rw [h.r_succ_eq_neg_add i, inner_add_right, inner_neg_right, real_inner_smul_right,
+      h.inner_r_p_eq_zero_of_pos hAs hA hik,
+      h.inner_r_p_eq_zero_of_pos hAs hA (by omega)]
+    simp
+
+/-- `⟪r 0, p k⟫ = -‖r k‖²`: every direction is a descent direction for the quadratic at `x 0`, for a
+symmetric `A` with `⟪A (p j), p j⟫ > 0` for the nonzero `p j`, `j < k`. -/
+theorem inner_r_zero_p_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {k : ℕ}
+    (hA : ∀ j < k, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) : ⟪r 0, p k⟫_ℝ = -‖r k‖ ^ 2 := by
+  induction k with
+  | zero => exact h.inner_r_p_of_pos hA
+  | succ k ih =>
+    rw [h.p_succ, inner_add_right, inner_neg_right, real_inner_smul_right, real_inner_comm,
+      h.inner_r_r_eq_zero_of_pos hAs hA k.succ_pos, ih fun j hj ↦ hA j (by omega)]
+    rcases eq_or_ne (r k) 0 with hr | hr
+    · simp [h.r_eq_zero_of_le hr k.le_succ]
+    have : 0 < ‖r k‖ ^ 2 := by positivity
+    field_simp
+    ring
+
+/-- The quadratic along the direction `p k`: for `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a symmetric `A`
+and `⟪A (p i), p i⟫ > 0` for the nonzero `p i`, `i < k`,
+`f (x k + τ p k) = f (x k) - τ ‖r k‖² + τ² ⟪A (p k), p k⟫ / 2`. -/
+theorem apply_add_smul_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
+    (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) {k : ℕ}
+    (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) (τ : ℝ) :
+    f (x k + τ • p k) = f (x k) - τ * ‖r k‖ ^ 2 + τ ^ 2 * ⟪A (p k), p k⟫_ℝ / 2 := by
+  rw [quadratic_add_eq hAs hf, ← h.r_eq, map_smul, real_inner_smul_left, real_inner_smul_right,
+    real_inner_smul_right, h.inner_r_p_of_pos hA]
+  ring
+
+/-- **The decrease in one step of the conjugate gradient method**: for
+`f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a symmetric `A` and `⟪A (p i), p i⟫ > 0` for the nonzero `p i`,
+`i ≤ k`, `f (x (k + 1)) = f (x k) - ‖r k‖⁴ / (2 ⟪A (p k), p k⟫)`. -/
+theorem apply_x_succ_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
+    (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) {k : ℕ}
+    (hA : ∀ i ≤ k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) :
+    f (x (k + 1)) = f (x k) - ‖r k‖ ^ 4 / (2 * ⟪A (p k), p k⟫_ℝ) := by
+  rw [h.x_succ, h.apply_add_smul_of_pos hAs hf fun i hi ↦ hA i hi.le]
+  rcases eq_or_ne (p k) 0 with hp | hp
+  · simp [hp]
+  have := hA k le_rfl hp
+  field_simp
+  ring
+
+/-- The directions make acute angles, `⟪p k, p i⟫ ≥ 0` for `i ≤ k`, for a symmetric `A` with
+`⟪A (p j), p j⟫ > 0` for the nonzero `p j`, `j < k`. -/
+theorem inner_p_p_nonneg_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ}
+    (hA : ∀ j < k, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) (hik : i ≤ k) : 0 ≤ ⟪p k, p i⟫_ℝ := by
+  induction k with
+  | zero => obtain rfl : i = 0 := by omega
+            exact real_inner_self_nonneg
+  | succ k ih =>
+    rcases hik.eq_or_lt with rfl | hlt
+    · exact real_inner_self_nonneg
+    rw [h.p_succ, inner_add_left, inner_neg_left, h.inner_r_p_eq_zero_of_pos hAs hA hlt,
+      real_inner_smul_left, neg_zero, zero_add]
+    exact mul_nonneg (by positivity) (ih (fun j hj ↦ hA j (by omega)) (by omega))
+
+/-- `⟪x k - x 0, p m⟫ ≥ 0` for `k ≤ m`, for a symmetric `A` with `⟪A (p j), p j⟫ > 0` for the
+nonzero `p j`, `j < m`; see the proof of [NW, Theorem 7.3][NW]. -/
+theorem inner_sub_p_nonneg_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {k m : ℕ}
+    (hA : ∀ j < m, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) (hkm : k ≤ m) :
+    0 ≤ ⟪x k - x 0, p m⟫_ℝ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [h.x_succ, add_sub_right_comm, inner_add_left, real_inner_smul_left]
+    refine add_nonneg (ih (by omega)) ?_
+    rcases eq_or_ne (p k) 0 with hp | hp
+    · simp [hp]
+    have := hA k (by omega) hp
+    exact mul_nonneg (by positivity) (by
+      rw [real_inner_comm]; exact h.inner_p_p_nonneg_of_pos hAs hA (by omega))
+
+/-- **The distance to the starting point increases** [NW, Theorem 7.3][NW], due to
+[Steihaug][Steihaug1983]: `‖x k - x 0‖ < ‖x (k + 1) - x 0‖` as long as `r k ≠ 0`, for a symmetric
+`A` with `⟪A (p i), p i⟫ > 0` for the nonzero `p i`, `i ≤ k`. -/
+theorem norm_sub_lt_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {k : ℕ}
+    (hA : ∀ i ≤ k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ) (hk : r k ≠ 0) :
+    ‖x k - x 0‖ < ‖x (k + 1) - x 0‖ := by
+  have hA' := fun i (hi : i < k) ↦ hA i hi.le
+  have hp := h.p_ne_zero_of_pos hA' hk
+  have hq := hA k le_rfl hp
+  have h1 := h.inner_sub_p_nonneg_of_pos hAs hA' le_rfl
+  set α := ‖r k‖ ^ 2 / ⟪A (p k), p k⟫_ℝ with hα
+  have hα0 : 0 < α := by positivity
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rw [h.x_succ, ← hα, add_sub_right_comm, norm_add_sq_real, real_inner_smul_right, norm_smul,
+    Real.norm_of_nonneg hα0.le]
+  have h2 : 0 < (α * ‖p k‖) ^ 2 := by positivity
+  have h3 := mul_nonneg hα0.le h1
+  linarith
+
+/-- `⟪r k, x i - x 0⟫ = 0` for `i ≤ k`, [NW, (7.12)][NW] for `i = k`, for a symmetric `A` with
+`⟪A (p j), p j⟫ > 0` for the nonzero `p j`, `j < k`. -/
+theorem inner_r_sub_eq_zero_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ}
+    (hA : ∀ j < k, p j ≠ 0 → 0 < ⟪A (p j), p j⟫_ℝ) (hik : i ≤ k) : ⟪r k, x i - x 0⟫_ℝ = 0 := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [h.x_succ, add_sub_right_comm, inner_add_right, ih (by omega), real_inner_smul_right,
+      h.inner_r_p_eq_zero_of_pos hAs hA (by omega), mul_zero, add_zero]
+
+/-- **The iterates stay closer to the starting point than the solution**: if `A x⋆ = b`, then
+`‖x k - x 0‖ ≤ ‖x⋆ - x 0‖`, for a symmetric positive semidefinite `A` with `⟪A (p i), p i⟫ > 0` for
+the nonzero `p i`, `i < k`. No finite dimension is needed: `⟪x⋆ - x k, p i⟫ ≥ 0` for `i < k`. -/
+theorem norm_sub_le_of_apply_eq (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
+    (hA0 : ∀ z, 0 ≤ ⟪A z, z⟫_ℝ) {k : ℕ} (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
+    {xs : H} (hxs : A xs = b) : ‖x k - x 0‖ ≤ ‖xs - x 0‖ := by
+  set e := xs - x k with he
+  have hAe : A e = -r k := by rw [he, map_sub, hxs, h.r_eq, neg_sub]
+  -- `x k - x i` is orthogonal to `r k`
+  have hdiff : ∀ i ≤ k, ⟪r k, x i - x 0⟫_ℝ = 0 := fun i hi ↦ h.inner_r_sub_eq_zero_of_pos hAs hA hi
+  -- `⟪e, -r i⟫ = ⟪A e, e⟫` for `i ≤ k`
+  have hr : ∀ i ≤ k, ⟪e, r i⟫_ℝ ≤ 0 := fun i hi ↦ by
+    have h1 : r i = -A (e + (x k - x i)) := by
+      rw [he, show xs - x k + (x k - x i) = xs - x i by abel, map_sub, hxs, h.r_eq, neg_sub]
+    have h2 : ⟪e, A (e + (x k - x i))⟫_ℝ = ⟪A e, e + (x k - x i)⟫_ℝ := (hAs _ _).symm
+    have h3 : ⟪A e, x k - x i⟫_ℝ = 0 := by
+      rw [hAe, inner_neg_left, show x k - x i = (x k - x 0) - (x i - x 0) by abel,
+        inner_sub_right, hdiff k le_rfl, hdiff i hi, sub_zero, neg_zero]
+    rw [h1, inner_neg_right, h2, inner_add_right, h3, add_zero, neg_nonpos]
+    exact hA0 e
+  have hp : ∀ i ≤ k, 0 ≤ ⟪e, p i⟫_ℝ := fun i hi ↦ by
+    induction i with
+    | zero => rw [h.p_zero, inner_neg_right, neg_nonneg]; exact hr 0 hi
+    | succ i ih =>
+      rw [h.p_succ, inner_add_right, inner_neg_right, real_inner_smul_right]
+      exact add_nonneg (neg_nonneg.2 (hr _ hi)) (mul_nonneg (by positivity) (ih (by omega)))
+  have hx : ∀ i ≤ k, 0 ≤ ⟪e, x i - x 0⟫_ℝ := fun i hi ↦ by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [h.x_succ, add_sub_right_comm, inner_add_right, real_inner_smul_right]
+      refine add_nonneg (ih (by omega)) ?_
+      rcases eq_or_ne (p i) 0 with h0 | h0
+      · simp [h0]
+      have := hA i (by omega) h0
+      exact mul_nonneg (by positivity) (hp i (by omega))
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [show xs - x 0 = e + (x k - x 0) by rw [he]; abel, norm_add_sq_real]
+  have := hx k le_rfl
+  linarith [sq_nonneg ‖e‖]
+
+variable (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
+include hA
+
+/-- `⟪r k, p k⟫ = -‖r k‖²`. -/
+theorem inner_r_p (k : ℕ) : ⟪r k, p k⟫_ℝ = -‖r k‖ ^ 2 :=
+  h.inner_r_p_of_pos fun _ _ ↦ hA _
+
+/-- The residual `r (k + 1)` is orthogonal to the direction `p k`. -/
+theorem inner_r_succ_p (k : ℕ) : ⟪r (k + 1), p k⟫_ℝ = 0 :=
+  h.inner_r_succ_p_aux (h.inner_r_p hA k) (hA _)
+
+/-- The step of the conjugate gradient method is the exact step (5.7) of the conjugate direction
+method: `‖r k‖² / ⟪A (p k), p k⟫ = -⟪A (x k) - b, p k⟫ / ⟪A (p k), p k⟫`. -/
+theorem x_succ_eq (k : ℕ) :
+    x (k + 1) = x k + (-⟪A (x k) - b, p k⟫_ℝ / ⟪A (p k), p k⟫_ℝ) • p k :=
+  h.x_succ_eq_of_pos fun _ _ ↦ hA _
+
+/-- A nonzero residual has a nonzero direction. -/
+theorem p_ne_zero {k : ℕ} (hk : r k ≠ 0) : p k ≠ 0 :=
+  h.p_ne_zero_of_pos (fun _ _ ↦ hA _) hk
+
+/-- For a nonzero residual, `A (p k) = (r (k + 1) - r k) / α k` with `α k > 0`. -/
+theorem map_p_eq {k : ℕ} (hk : r k ≠ 0) :
+    A (p k) = (⟪A (p k), p k⟫_ℝ / ‖r k‖ ^ 2) • (r (k + 1) - r k) :=
+  h.map_p_eq_of_pos (fun _ _ ↦ hA _) hk
+
+/-- **Conjugacy of the directions of the conjugate gradient method** [NW, Theorem 5.3, (5.19)][NW],
+for all pairs of indices: `⟪A (p i), p j⟫ = 0` for `i ≠ j`. -/
+theorem inner_map_p_p (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij : i ≠ j) :
+    ⟪A (p i), p j⟫_ℝ = 0 :=
+  h.inner_map_p_p_of_pos hAs (fun _ _ ↦ hA _) i (le_max_left _ _) j (le_max_right _ _) hij
+
 /-- **The residual is orthogonal to the previous directions** [NW, (5.11), (5.22)][NW]:
 `⟪r k, p i⟫ = 0` for `i < k`. -/
 theorem inner_r_p_of_lt (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ} (hik : i < k) :
-    ⟪r k, p i⟫_ℝ = 0 := by
-  rw [h.r_eq]
-  exact inner_conjugateDirection_eq_zero hA (fun j _ ↦ h.x_succ_eq hA j)
-    (fun i _ j _ hij ↦ h.inner_map_p_p hA hAs hij) i hik
+    ⟪r k, p i⟫_ℝ = 0 :=
+  h.inner_r_p_eq_zero_of_pos hAs (fun _ _ ↦ hA _) hik
 
 /-- **The residuals are mutually orthogonal** [NW, Theorem 5.3, (5.16)][NW]: `⟪r k, r i⟫ = 0`
 for `i < k`. -/
 theorem inner_r_r_of_lt (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i k : ℕ} (hik : i < k) :
-    ⟪r k, r i⟫_ℝ = 0 := by
-  cases i with
-  | zero => rw [h.r_zero_eq_neg, inner_neg_right, h.inner_r_p_of_lt hA hAs hik, neg_zero]
-  | succ i =>
-    rw [h.r_succ_eq_neg_add i, inner_add_right, inner_neg_right, real_inner_smul_right,
-      h.inner_r_p_of_lt hA hAs hik,
-      h.inner_r_p_of_lt hA hAs (by omega)]
-    simp
+    ⟪r k, r i⟫_ℝ = 0 :=
+  h.inner_r_r_eq_zero_of_pos hAs (fun _ _ ↦ hA _) hik
 
 /-- The residuals are mutually orthogonal: `⟪r i, r j⟫ = 0` for `i ≠ j`. -/
 theorem inner_r_r (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i j : ℕ} (hij : i ≠ j) :

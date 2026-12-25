@@ -1338,6 +1338,31 @@ end Convergence
 
 end IsTrustRegionRun
 
+/-- **Existence of trust-region runs** from every starting point and every `Δ₀ ∈ (0, Δmax)`: for model
+Hessians `H y` that depend on the iterate and any step rule `P y Δ p` that has a step `p` for all `y` and
+`Δ > 0`. -/
+theorem exists_isTrustRegionRun (f : E → ℝ) (f' : E → E) (H : E → E →L[ℝ] E) (η : ℝ)
+    {P : E → ℝ → E → Prop} (hP : ∀ y, ∀ Δ > 0, ∃ p, P y Δ p) (x₀ : E) {Δ₀ Δmax : ℝ}
+    (hΔ₀ : 0 < Δ₀) (hΔmax : Δ₀ < Δmax) :
+    ∃ (x p : ℕ → E) (Δ : ℕ → ℝ), x 0 = x₀ ∧ Δ 0 = Δ₀ ∧
+      IsTrustRegionRun f f' (fun k ↦ H (x k)) Δmax η x p Δ ∧ ∀ k, P (x k) (Δ k) (p k) := by
+  classical
+  have hP' : ∀ y Δ, ∃ p, 0 < Δ → P y Δ p := fun y Δ ↦ by
+    by_cases hΔ : 0 < Δ
+    · obtain ⟨p, hp⟩ := hP y Δ hΔ
+      exact ⟨p, fun _ ↦ hp⟩
+    · exact ⟨0, fun h ↦ absurd h hΔ⟩
+  choose S hS using hP'
+  let ρ : E × ℝ → ℝ := fun s ↦ reductionRatio f (f' s.1) (H s.1) s.1 (S s.1 s.2)
+  let st : ℕ → E × ℝ := fun k ↦ Nat.rec (x₀, Δ₀) (fun _ s ↦
+    (if η < ρ s then s.1 + S s.1 s.2 else s.1,
+      if ρ s < 1 / 4 then s.2 / 4
+      else if 3 / 4 < ρ s ∧ ‖S s.1 s.2‖ = s.2 then min (2 * s.2) Δmax else s.2)) k
+  have hrun : IsTrustRegionRun f f' (fun k ↦ H (st k).1) Δmax η (fun k ↦ (st k).1)
+      (fun k ↦ S (st k).1 (st k).2) fun k ↦ (st k).2 :=
+    ⟨hΔ₀, hΔmax, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact ⟨_, _, _, rfl, rfl, hrun, fun k ↦ hS _ _ (hrun.radius_pos k)⟩
+
 end Run
 
 end ConvexAnalysis
