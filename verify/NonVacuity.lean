@@ -14255,4 +14255,75 @@ example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
 
 end Decomposition
 
+/-! ### Self-concordant functions -/
+
+section SelfConcordant
+
+open Topology Real
+open scoped InnerProductSpace
+
+/-- `x - log x` on `(0, ∞)`, standard self-concordant with minimizer `1`. -/
+theorem selfConcordant_sub_log : IsSelfConcordantOn (Ioi (0 : ℝ)) 1
+    (fun x ↦ -log x + (⟪(1 : ℝ), x⟫_ℝ + 0))
+    (fun x ↦ -x⁻¹ + 1) (fun x ↦ (x⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ)
+    (fderiv ℝ fun x : ℝ ↦ (x⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) :=
+  isSelfConcordantOn_neg_log.add_inner 1 0
+
+/-- [Nesterov, Theorem 5.1.13][Nesterov] at `x = 1/2`, where the decrement is `1/2 < 1`: a minimizer
+of `x - log x` exists. -/
+example : ∃ z ∈ Ioi (0 : ℝ), IsMinOn (fun x ↦ -log x + (⟪(1 : ℝ), x⟫_ℝ + 0)) (Ioi 0) z := by
+  refine selfConcordant_sub_log.exists_isMinOn (x := 1 / 2) (p := -1 / 4) (μ := 4) (by norm_num)
+    (by norm_num) (fun v ↦ ?_) (by norm_num) ?_
+  · simp
+    norm_num
+    nlinarith [sq_nonneg v]
+  · have : localNorm (((1 / 2 : ℝ)⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) (-1 / 4) = 1 / 2 := by
+      rw [localNorm, show ⟪(((1 / 2 : ℝ)⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) (-1 / 4),
+        (-1 / 4 : ℝ)⟫_ℝ = (1 / 2) ^ 2 by simp; norm_num, sqrt_sq (by norm_num)]
+    rw [this]
+    norm_num
+
+/-- **The damped Newton method** for `x - log x` from `x₀ = 1/10`, with the threshold `β = 1/4`:
+a run exists, and it converges at the rate of `newton_complexity`. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 / 10 ∧ ∃ k₀ : ℕ, ∀ j, 0 < x (k₀ + j) ∧ ∀ y, 0 < y →
+    (-log (x (k₀ + j)) + x (k₀ + j)) - (-log y + y) ≤ (1 / 2) ^ 2 ^ (j + 1) / 4 := by
+  obtain ⟨x, p, h0, -, hrun⟩ := selfConcordant_sub_log.exists_isScaledNewtonRun (x₀ := 1 / 10)
+    (μ := 100) (ρ := fun l ↦ l) (by norm_num) (by norm_num) (fun v ↦ by
+      simp
+      norm_num
+      nlinarith [sq_nonneg v]) fun l hl ↦ ⟨hl, by linarith⟩
+  obtain ⟨k₀, -, h⟩ := selfConcordant_sub_log.newton_complexity (β := 1 / 4) (fs := 1) one_pos
+    (by rw [h0]; norm_num) hrun (by norm_num) (by norm_num) (fun k ↦ .inl (one_mul _).symm)
+    fun y (hy : 0 < y) ↦ by
+      have := log_le_sub_one_of_pos hy
+      simp
+      linarith
+  refine ⟨x, h0, k₀, fun j ↦ ⟨(h j).1, fun y hy ↦ ?_⟩⟩
+  have := (h j).2 y hy
+  norm_num at this ⊢
+  linarith
+
+/-- [Nesterov, Example 5.1.1 (6)][Nesterov] for `x² + sin x`: `μ = 1`, `|f'''| ≤ 1`, so the constant
+is `1/2`. -/
+example : IsSelfConcordantOn univ (1 / (2 * √1 ^ 3)) (fun x : ℝ ↦ x ^ 2 + sin x)
+    (fun x ↦ 2 * x + cos x) (fun x ↦ (2 - sin x) • ContinuousLinearMap.id ℝ ℝ)
+    (fun x ↦ (ContinuousLinearMap.toSpanSingleton ℝ (-cos x)).smulRight
+      (ContinuousLinearMap.id ℝ ℝ)) := by
+  refine isSelfConcordantOn_of_strongly_convex one_pos (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_)
+    (fun x u ↦ ?_) fun x ↦ ?_
+  · have h := (hasDerivAt_pow 2 x).add (hasDerivAt_sin x)
+    exact hasGradientAt_iff_hasFDerivAt.2 (h.hasFDerivAt.congr_fderiv (by ext; simp))
+  · have h := ((hasDerivAt_id x).const_mul 2).add (hasDerivAt_cos x)
+    exact h.hasFDerivAt.congr_fderiv (by ext; simp; ring)
+  · have h := (hasDerivAt_sin x).const_sub 2
+    exact h.hasFDerivAt.smul_const (ContinuousLinearMap.id ℝ ℝ)
+  · have := sin_le_one x
+    simp
+    nlinarith [sq_nonneg u]
+  · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ ?_
+    change ‖(u • (-cos x)) • ContinuousLinearMap.id ℝ ℝ‖ ≤ 1 * ‖u‖
+    rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, norm_smul, norm_neg, mul_comm]
+    exact mul_le_mul_of_nonneg_right (abs_cos_le_one x) (norm_nonneg u)
+
+end SelfConcordant
 end NonVacuity

@@ -4296,8 +4296,24 @@ Newton-type methods, large-scale and complexity:
   6.1.14) and the double dogleg step (Theorem 6.1.11) without `sorry`: candidates to adapt with attribution.
 - [ ] K. limited-memory BFGS ([NW, Section 7.2]): the two-loop recursion computes the L-BFGS matrix, the compact
   representation, positive definiteness, and R-linear convergence for strongly convex functions (Liu–Nocedal).
-- [ ] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
+- [x] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
   the Hessian along segments, the damped Newton method with its complexity and its region of quadratic convergence.
+  Done in three files, in real Hilbert spaces. `SymmetricTrilinear.lean`: `abs_trilinear_le` (Lemma 5.1.2, unproved in
+  the book), `abs_apply_le_of_abs_apply_self_le` for bilinear forms. `SelfConcordant.lean`: `IsSelfConcordantOn D M f f'
+  A T` (Definition 5.1.1, the bound squared, closedness as `f → ∞` at the boundary), `localNorm`, `scOmega`, `scOmegaStar`
+  (Lemmas 5.1.4, 5.1.5); `localNorm_le_mul_one_add` ((5.1.9), (5.1.10)), `mem_of_localNorm_lt` (Dikin ellipsoid),
+  `add_smul_mem_of_inner_eq_zero` (Theorem 5.1.6), `hessian_comparison` (Theorem 5.1.7) with dual forms
+  `dual_localNorm_le_div`, `mul_dual_localNorm_le`, `exists_hessian_le_mul` and `exists_coercive` (coercivity at one point
+  spreads to the domain), (5.1.13)–(5.1.16), `abs_inner_gradient_sub_le` (the role of the averaged Hessian of Corollary
+  5.1.5, without integrals); closure rules `add`, `const_mul`, `add_inner`, `add_quadratic`, `comp_affine`, `neg_log_sub`
+  (Theorems 5.1.1, 5.1.2, 5.1.4), Example 5.1.1 (1)–(4), (6). `SelfConcordantNewton.lean`: Theorems 5.1.12–5.1.16,
+  5.2.1, 5.2.2 (methods A, B, C), Lemma 5.2.1, and `newton_two_stages`, `newton_complexity` ((5.2.9), (5.2.10) with an
+  explicit second stage; the threshold `β < 1/2` is a parameter, as Nesterov's `1/2` gives no bound on the number of
+  steps of the second stage). Newton directions are given by `A x p = f' x`, no inverses. Left out: Example 5.1.1 (5),
+  Theorems 5.1.10 (characterization) and 5.1.11 (partial minimization), Fenchel duality (Lemma 5.1.6, Theorem 5.1.17,
+  Lemma 5.1.7), Sections 5.2.2 (path-following for general self-concordant functions) and 5.2.3. Mathlib: nothing, no
+  open PR (searched 2026-12-25 for self-concordant, interior point); ReasBook has Section 5.1 in a different setting,
+  nothing adapted.
 - [ ] M. self-concordant barriers and path-following ([Nesterov, Sections 5.2, 5.3]): the barrier parameter, the
   central path, the complexity `O(√ν log (ν / ε))` of the short-step method, the logarithmic barrier of a polyhedron
   with `ν = m`.

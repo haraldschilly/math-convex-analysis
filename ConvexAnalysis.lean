@@ -159,3 +159,6 @@ import ConvexAnalysis.IntervalGlobalOptimization
 import ConvexAnalysis.PolyhedronVertices
 import ConvexAnalysis.SpecialConcaveProblems
 import ConvexAnalysis.Decomposition
+import ConvexAnalysis.SymmetricTrilinear
+import ConvexAnalysis.SelfConcordant
+import ConvexAnalysis.SelfConcordantNewton

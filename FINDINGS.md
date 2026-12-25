@@ -281,6 +281,14 @@ to the first reading and the statement under the contextual one.
   is exactly `(⌊L/(2ε)⌋ + 1)ⁿ`.
   Lean: [`GlobalComplexity.lean`](ConvexAnalysis/GlobalComplexity.lean).
   Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
+- **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
+  `2 M ‖u₁‖_x ‖u₂‖_x ‖u₃‖_x` for three different directions) is stated without proof, as it "needs some special facts
+  from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and everything after it
+  rest on it. The library proves it for symmetric trilinear forms and semidefinite seminorms on any real vector space:
+  in an inner product plane, `T(u, v, v)` is a convex combination, with explicit weights, of the values of `T` on the
+  diagonal at three unit vectors at mutual angles of 120 degrees.
+  Lean: [`abs_trilinear_le`](ConvexAnalysis/SymmetricTrilinear.lean#ConvexAnalysis.abs_trilinear_le),
+  [`IsSelfConcordantOn.abs_inner_third_le`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.abs_inner_third_le).
 - **Beck, Theorem 8.31**: at `k = 0` the weights of (b) are `0/0`, and the proof of (a) divides by `0`; the statement
   of (a) still holds there.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
@@ -552,6 +560,15 @@ to the first reading and the statement under the contextual one.
 
 ## Weaker hypotheses than in the source
 
+- **Nesterov, Theorems 5.1.13, 5.1.16, 5.2.1 and 5.2.2** (self-concordant functions: existence of the minimizer, local
+  convergence of Newton's method): in Hilbert spaces instead of finite dimension, with a third derivative that need not
+  be continuous. The standing assumption that the domain contains no line is replaced by a coercive Hessian at one point
+  of the domain; it is then coercive at every point.
+  Lean: [`IsSelfConcordantOn.existsUnique_isMinOn`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn),
+  [`IsSelfConcordantOn.exists_coercive`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.exists_coercive).
+- **Nesterov, Theorem 5.1.14** (recession directions of self-concordant functions): the hypothesis that the line
+  `x - τ h` reaches the boundary of the domain is not needed.
+  Lean: [`IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos).
 - **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h`: no strong convexity,
   convexity or lower bound on `g - h`. Along a subsequence on which the primal and dual iterates both converge, the
   limit is critical in any real inner product space; a cluster point of the primal iterates is critical when the dual
