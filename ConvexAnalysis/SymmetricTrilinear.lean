@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # Symmetric trilinear forms are bounded by their values on the diagonal
@@ -196,15 +197,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {B : E →ₗ[ℝ] E →ₗ
 
 /-- The Cauchy–Schwarz inequality for a symmetric positive semidefinite bilinear form. -/
 theorem sq_apply_le_of_nonneg (hB : ∀ u v, B u v = B v u) (hB0 : ∀ u, 0 ≤ B u u) (u v : E) :
-    B u v ^ 2 ≤ B u u * B v v := by
-  have h : ∀ x : ℝ, 0 ≤ B v v * (x * x) + 2 * B u v * x + B u u := fun x ↦ by
-    have := hB0 (u + x • v)
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      hB v u] at this
-    linarith
-  have := discrim_le_zero h
-  rw [discrim] at this
-  linarith
+    B u v ^ 2 ≤ B u u * B v v :=
+  LinearMap.BilinForm.apply_sq_le_of_symm B hB0 ⟨hB⟩ u v
 
 /-- **Bound of a symmetric bilinear form by its diagonal**: if `|S v v| ≤ K B v v` for all `v`, with
 `S` symmetric and `B` symmetric positive semidefinite, then `|S v w| ≤ K √(B v v) √(B w w)`. -/

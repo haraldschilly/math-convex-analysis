@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.DampedNewton
+public import ConvexAnalysis.Kantorovich
 public import ConvexAnalysis.SymmetricTrilinear
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -45,7 +46,8 @@ For a self-concordant function, with `r = ‖y - x‖_x`:
   `ConvexAnalysis.IsSelfConcordantOn.mul_dual_localNorm_le`.
 * `ConvexAnalysis.IsSelfConcordantOn.exists_hessian_le_mul`: any two Hessians on the domain are
   comparable; so coercivity at one point gives coercivity everywhere
-  (`ConvexAnalysis.IsSelfConcordantOn.exists_coercive`).
+  (`ConvexAnalysis.IsSelfConcordantOn.exists_coercive`) and Newton directions exist everywhere
+  (`ConvexAnalysis.IsSelfConcordantOn.exists_apply_eq`).
 * `ConvexAnalysis.IsSelfConcordantOn.sq_div_one_add_le_inner`,
   `ConvexAnalysis.IsSelfConcordantOn.add_scOmega_le`: **lower bounds** (5.1.13), (5.1.14),
   [Nesterov, Theorem 5.1.8][Nesterov].
@@ -54,11 +56,13 @@ For a self-concordant function, with `r = ‖y - x‖_x`:
   [Nesterov, Theorem 5.1.9][Nesterov].
 
 Closure rules and examples:
-* `ConvexAnalysis.IsSelfConcordantOn.add`, `ConvexAnalysis.IsSelfConcordantOn.const_mul`,
+* `ConvexAnalysis.IsSelfConcordantOn.add`, `ConvexAnalysis.IsSelfConcordantOn.sum`,
+  `ConvexAnalysis.IsSelfConcordantOn.const_mul`,
   `ConvexAnalysis.IsSelfConcordantOn.add_inner`, `ConvexAnalysis.IsSelfConcordantOn.add_quadratic`,
   `ConvexAnalysis.IsSelfConcordantOn.comp_affine`: sums, multiples, quadratic terms, affine maps,
   [Nesterov, Theorems 5.1.1, 5.1.2, Corollaries 5.1.2, 5.1.3][Nesterov].
-* `ConvexAnalysis.IsSelfConcordantOn.neg_log_sub`: `-log (β - f)`,
+* `ConvexAnalysis.IsSelfConcordantOn.neg_log_sub`,
+  `ConvexAnalysis.IsSelfConcordantOn.sq_inner_neg_log_sub_le`: `-log (β - f)`,
   [Nesterov, Theorem 5.1.4][Nesterov].
 * `ConvexAnalysis.isSelfConcordantOn_neg_log`,
   `ConvexAnalysis.isSelfConcordantOn_neg_log_sub_inner`,
@@ -77,17 +81,22 @@ squared, `⟪T x u u, u⟫² ≤ 4 M² ⟪A x u, u⟫³`, which avoids real powe
 5.1.3][Nesterov] is one direction of it.
 
 [Nesterov, Lemma 5.1.2][Nesterov] is stated in the book without proof; the proof is in
-`SymmetricTrilinear.lean`. It is used for the comparison of Hessians only, not for the inequalities
-along one direction. All integrations are replaced by the monotonicity of functions of one variable,
-and the averaged Hessian of [Nesterov, Corollary 5.1.5][Nesterov] by the bilinear bound
+`SymmetricTrilinear.lean`. It is used for the comparison of Hessians and what rests on it, not for
+the bounds (5.1.9), (5.1.10) and (5.1.13)–(5.1.16), which concern one direction. [Nesterov,
+Corollary 5.1.1][Nesterov], also without proof in the book, is the case `v = w` of
+`ConvexAnalysis.IsSelfConcordantOn.abs_inner_third_le`. All integrations are replaced by the
+monotonicity of functions of one variable, and the averaged Hessian of [Nesterov, Corollary
+5.1.5][Nesterov] by the bilinear bound
 `ConvexAnalysis.IsSelfConcordantOn.abs_inner_gradient_sub_le`. In the degenerate case
 `‖y - x‖_x = 0`, `ε` is added to the quadratic form `⟪A (x + t d) d, d⟫`, not to `f`.
 
 For new functions, `ConvexAnalysis.IsSelfConcordantOn.of_hasDerivAt` asks for the third derivative
 only along lines, and takes `T = fderiv ℝ A`.
 
-Left out: the function `x² / 2 + (x^(-p) - 1) / p` of Example 5.1.1 (5), the characterization
-of self-concordance by the inequalities (Theorem 5.1.10), and partial minimization (Theorem 5.1.11).
+Left out: the converse of Lemma 5.1.2 (the bound for three arguments contains the definition), the
+functions of Example 5.1.1 (5) (`x² / 2 + (x^(-p) - 1) / p`, and `e^x`, `x^(-p)`, `|x|^p`, which are
+not self-concordant), Example 5.1.2 (the condition `λ < 1 / M` is sharp), the characterization of
+self-concordance by the inequalities (Theorem 5.1.10), and partial minimization (Theorem 5.1.11).
 Generalized self-concordant functions ([Bach2010][Bach2010], [SunTranDinh2019][SunTranDinh2019]),
 with bounds of a different homogeneity, are used in `LogisticRegression.lean`.
 
@@ -150,21 +159,12 @@ theorem localNorm_sub_comm (A : H →L[ℝ] H) (u v : H) :
     localNorm A (u - v) = localNorm A (v - u) := by
   rw [← localNorm_neg, neg_sub]
 
-/-- The bilinear form `⟪A u, v⟫` as a linear map, for the results of `SymmetricTrilinear.lean`. -/
-noncomputable def hessianForm (A : H →L[ℝ] H) : H →ₗ[ℝ] H →ₗ[ℝ] ℝ := (innerₗ H).comp (A : H →ₗ[ℝ] H)
-
-/-- `hessianForm A u v = ⟪A u, v⟫`. -/
-@[simp]
-theorem hessianForm_apply (A : H →L[ℝ] H) (u v : H) : hessianForm A u v = ⟪A u, v⟫_ℝ := rfl
-
 /-- The **Cauchy–Schwarz inequality for the local norm**: `|⟪A u, v⟫| ≤ ‖u‖_A ‖v‖_A`. With
 `A p = g` it reads `|⟪g, v⟫| ≤ ‖g‖*_A ‖v‖_A`. -/
 theorem abs_inner_le_localNorm_mul (hA : (A : H →ₗ[ℝ] H).IsSymmetric) (h0 : ∀ u, 0 ≤ ⟪A u, u⟫_ℝ)
     (u v : H) : |⟪A u, v⟫_ℝ| ≤ localNorm A u * localNorm A v := by
-  have := sq_apply_le_of_nonneg (B := hessianForm A)
-    (fun u v ↦ by simpa [real_inner_comm] using hA u v) h0 u v
   rw [localNorm, localNorm, ← sqrt_mul (h0 u)]
-  exact abs_le_sqrt this
+  exact abs_le_sqrt (inner_map_sq_le_mul hA h0 u v)
 
 /-- The triangle inequality for the local norm. -/
 theorem localNorm_add_le (hA : (A : H →ₗ[ℝ] H).IsSymmetric) (h0 : ∀ u, 0 ≤ ⟪A u, u⟫_ℝ)
@@ -177,6 +177,24 @@ theorem localNorm_add_le (hA : (A : H →ₗ[ℝ] H).IsSymmetric) (h0 : ∀ u, 0
   rw [sq_localNorm (h0 _), map_add, inner_add_left, inner_add_right, inner_add_right, h2, add_sq,
     sq_localNorm (h0 u), sq_localNorm (h0 v)]
   linarith
+
+/-- The length of the step `-(1 + ξ)⁻¹ p` in the local norm. -/
+theorem localNorm_step (A : H →L[ℝ] H) (x p : H) {ξ : ℝ} (hξ : 0 ≤ ξ) :
+    localNorm A (x - (1 + ξ)⁻¹ • p - x) = localNorm A p / (1 + ξ) := by
+  rw [sub_sub_cancel_left, localNorm_neg, localNorm_smul, abs_of_pos (by positivity),
+    inv_mul_eq_div]
+
+/-- The triangle inequality for a difference. -/
+theorem localNorm_sub_le (hA : (A : H →ₗ[ℝ] H).IsSymmetric) (h0 : ∀ u, 0 ≤ ⟪A u, u⟫_ℝ)
+    (u v : H) : localNorm A (u - v) ≤ localNorm A u + localNorm A v := by
+  simpa [sub_eq_add_neg] using localNorm_add_le hA h0 u (-v)
+
+/-- **The dual norm is well defined**: `‖p‖_A` depends only on `A p`. -/
+theorem localNorm_eq_of_apply_eq (hA : (A : H →ₗ[ℝ] H).IsSymmetric) {p q : H} (h : A p = A q) :
+    localNorm A p = localNorm A q := by
+  have h1 : ⟪A q, p⟫_ℝ = ⟪A q, q⟫_ℝ := (hA q p).trans (by
+    rw [ContinuousLinearMap.coe_coe, h, real_inner_comm])
+  rw [localNorm, localNorm, h, h1]
 
 /-- An operator inequality `B ≤ c² A` on the diagonal gives `‖u‖_B ≤ c ‖u‖_A`. -/
 theorem localNorm_le_mul_of_inner_le (hc : 0 ≤ c) {u : H}
@@ -335,13 +353,13 @@ theorem scOmegaStar_le_sq_div {τ : ℝ} (h0 : 0 ≤ τ) (h1 : τ < 1) :
 theorem scOmegaStar_nonneg {τ : ℝ} (h0 : 0 ≤ τ) (h1 : τ < 1) : 0 ≤ scOmegaStar τ :=
   le_trans (div_nonneg (sq_nonneg _) (by linarith)) (sq_div_le_scOmegaStar h0 h1)
 
-/-- `ω⋆` is increasing on `[0, 1)`. -/
-theorem monotoneOn_scOmegaStar : MonotoneOn scOmegaStar (Ico 0 1) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t ↦ t / (1 - t)) (convex_Ico 0 1)
+/-- `ω⋆` is strictly increasing on `[0, 1)`. -/
+theorem strictMonoOn_scOmegaStar : StrictMonoOn scOmegaStar (Ico 0 1) := by
+  refine strictMonoOn_of_hasDerivWithinAt_pos (f' := fun t ↦ t / (1 - t)) (convex_Ico 0 1)
     (fun s hs ↦ (hasDerivAt_scOmegaStar hs.2).continuousAt.continuousWithinAt)
     (fun s hs ↦ (hasDerivAt_scOmegaStar (interior_subset hs).2).hasDerivWithinAt) fun s hs ↦ ?_
-  have := interior_subset hs
-  exact div_nonneg this.1 (by linarith [this.2])
+  rw [interior_Ico] at hs
+  exact div_pos hs.1 (by linarith [hs.2])
 
 /-- The **Fenchel–Young inequality** for `ω` and `ω⋆`, [Nesterov, Lemma 5.1.4][Nesterov]:
 `τ t ≤ ω t + ω⋆ τ`. -/
@@ -479,6 +497,17 @@ theorem inner_third_comm (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (
     exact (hf.isSymmetric hs v w).trans (real_inner_comm _ _)
   simpa using h1.unique (h2.congr_of_eventuallyEq h3)
 
+/-- The bound on the third derivative along one direction, without squares:
+`|⟪T x u u, u⟫| ≤ 2 M ‖u‖_x³`, [Nesterov, Definition 5.1.1][Nesterov]. -/
+theorem abs_inner_third_self_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (u : H) :
+    |⟪T x u u, u⟫_ℝ| ≤ 2 * M * localNorm (A x) u ^ 3 := by
+  have hM := hf.const_nonneg
+  have h0 := localNorm_nonneg (A x) u
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  have := hf.sq_inner_le x hx u
+  rw [← sq_localNorm (hf.inner_nonneg x hx u)] at this
+  linarith
+
 /-- **The bound on the third derivative for three arguments** [Nesterov, Lemma 5.1.2][Nesterov]:
 `|⟪T x u v, w⟫| ≤ 2 M ‖u‖_x ‖v‖_x ‖w‖_x`. -/
 theorem abs_inner_third_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (u v w : H) :
@@ -488,16 +517,10 @@ theorem abs_inner_third_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
     ((ContinuousLinearMap.coeLM ℝ).comp (T x : H →ₗ[ℝ] H →L[ℝ] H)).compr₂ (innerₗ H)
   have hS : ∀ u v w, S u v w = ⟪T x u v, w⟫_ℝ := fun _ _ _ ↦ rfl
   have hM := hf.const_nonneg
-  refine abs_trilinear_le (T := S) (B := hessianForm (A x)) (K := 2 * M)
+  exact abs_trilinear_le (T := S) (B := (innerₗ H).comp (A x : H →ₗ[ℝ] H)) (K := 2 * M)
     (fun u v w ↦ by rw [hS, hS, hf.third_apply_comm hx]) (fun u v w ↦ hf.inner_third_comm hx u v w)
     (fun u v ↦ (hf.isSymmetric hx u v).trans (real_inner_comm _ _)) (hf.inner_nonneg x hx)
-    (by positivity) (fun u ↦ ?_) u v w
-  refine abs_le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, ← pow_mul, mul_comm 3 2, pow_mul, hessianForm_apply,
-    sq_sqrt (hf.inner_nonneg x hx u)]
-  have := hf.sq_inner_le x hx u
-  rw [hS]
-  linarith
+    (by positivity) (hf.abs_inner_third_self_le hx) u v w
 
 /-- The local norm of the direction along a segment, [Nesterov, Lemma 5.1.3][Nesterov] and the first
 half of the proof of [Nesterov, Theorem 5.1.5][Nesterov]: `‖y - x‖_x ≤ ‖y - x‖_y (1 + M ‖y - x‖_x)`.
@@ -521,12 +544,12 @@ theorem localNorm_le_mul_one_add (hf : IsSelfConcordantOn D M f f' A T) (hx : x 
     have h1 := norm_image_sub_le_of_norm_deriv_le_segment_01' hder (C := M) fun t ht' ↦ by
       have ht := Ico_subset_Icc_self ht'
       have hs := sqrt_pos.2 (hpos t ht)
-      have h2 := hf.abs_inner_third_le (hz t ht) d d d
+      have h2 := hf.abs_inner_third_self_le (hz t ht) d
       have h3 : localNorm (A (x + t • d)) d ≤ √(ψ t + ε) := sqrt_le_sqrt (by simp [ψ, hε.le])
       have h4 := localNorm_nonneg (A (x + t • d)) d
       rw [norm_eq_abs, abs_div, abs_neg, abs_div, abs_of_pos (by positivity : 0 < 2 * √(ψ t + ε)),
         abs_of_pos (by positivity : 0 < √(ψ t + ε) ^ 2), div_div, div_le_iff₀ (by positivity)]
-      calc _ ≤ 2 * M * localNorm (A (x + t • d)) d ^ 3 := h2.trans_eq (by ring)
+      calc _ ≤ 2 * M * localNorm (A (x + t • d)) d ^ 3 := h2
         _ ≤ 2 * M * √(ψ t + ε) ^ 3 := by gcongr
         _ = _ := by ring
     have h5 := (abs_le.1 h1).2
@@ -574,15 +597,6 @@ theorem div_one_add_le_localNorm (hf : IsSelfConcordantOn D M f f' A T) (hx : x 
   rw [div_le_iff₀ (by linarith)]
   exact hf.localNorm_le_mul_one_add hx hy
 
-/-- [Nesterov, (5.1.10)][Nesterov]: `‖y - x‖_y ≤ ‖y - x‖_x / (1 - M ‖y - x‖_x)` if
-`M ‖y - x‖_x < 1`. -/
-theorem localNorm_le_div_one_sub (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hy : y ∈ D)
-    (h : M * localNorm (A x) (y - x) < 1) :
-    localNorm (A y) (y - x) ≤ localNorm (A x) (y - x) / (1 - M * localNorm (A x) (y - x)) := by
-  rw [le_div_iff₀ (by linarith)]
-  have := hf.localNorm_add_smul_mul_le (x := x) (u := y - x) hx zero_le_one (by simpa using hy)
-  simpa using this
-
 /-- [Nesterov, (5.1.13)][Nesterov]: `‖y - x‖_x² / (1 + M ‖y - x‖_x) ≤ ⟪f' y - f' x, y - x⟫`. -/
 theorem sq_div_one_add_le_inner (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hy : y ∈ D) :
     localNorm (A x) (y - x) ^ 2 / (1 + M * localNorm (A x) (y - x)) ≤
@@ -604,9 +618,10 @@ theorem sq_div_one_add_le_inner (hf : IsSelfConcordantOn D M f f' A T) (hx : x �
     rw [div_le_iff₀ h0]
     exact hf.localNorm_le_mul_add_smul hx ht.1 hz
 
-/-- [Nesterov, (5.1.15)][Nesterov]: `⟪f' y - f' x, y - x⟫ ≤ ‖y - x‖_x² / (1 - M ‖y - x‖_x)` if
-`M ‖y - x‖_x < 1`. -/
-theorem inner_le_sq_div_one_sub (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hy : y ∈ D)
+/-- `ConvexAnalysis.IsSelfConcordantOn.inner_le_sq_div_one_sub` for `y ∈ D`; that this holds is
+proved with it. -/
+private theorem inner_le_sq_div_one_sub_of_mem (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (hy : y ∈ D)
     (h1 : M * localNorm (A x) (y - x) < 1) :
     ⟪f' y - f' x, y - x⟫_ℝ ≤
       localNorm (A x) (y - x) ^ 2 / (1 - M * localNorm (A x) (y - x)) := by
@@ -708,46 +723,6 @@ theorem add_scOmega_le (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx :
     rw [show M * (t * r) = t * (M * r) by ring]
     ring
 
-/-- [Nesterov, (5.1.16)][Nesterov]:
-`f y ≤ f x + ⟪f' x, y - x⟫ + ω⋆ (M ‖y - x‖_x) / M²` if `M > 0` and `M ‖y - x‖_x < 1`. -/
-theorem le_add_scOmegaStar (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx : x ∈ D)
-    (hy : y ∈ D) (h1 : M * localNorm (A x) (y - x) < 1) :
-    f y ≤ f x + ⟪f' x, y - x⟫_ℝ + scOmegaStar (M * localNorm (A x) (y - x)) / M ^ 2 := by
-  set r := localNorm (A x) (y - x) with hr
-  have hr0 : 0 ≤ r := localNorm_nonneg _ _
-  have hMr : 0 ≤ M * r := by positivity
-  have hlt : ∀ t ∈ Icc (0 : ℝ) 1, t * (M * r) < 1 := fun t ht ↦ by
-    have := mul_le_mul_of_nonneg_right ht.2 hMr
-    linarith
-  have := sub_le_of_le_inner (f := fun z ↦ -f z) (f' := fun z ↦ -f' z) (x := x) (y := y)
-    (G := fun t ↦ -(scOmegaStar (t * (M * r)) / M ^ 2))
-    (G' := fun t ↦ -(t * r ^ 2 / (1 - t * (M * r))))
-    (fun z hz ↦ ?_) (fun t ht ↦ ?_) fun t ht ↦ ?_
-  · simp only [one_mul, zero_mul, scOmegaStar_zero, zero_div, neg_zero, sub_zero, inner_neg_left]
-      at this
-    linarith
-  · have := (hf.hasGradientAt z (hf.convex.segment_subset hx hy hz)).hasFDerivAt.neg
-    rw [hasGradientAt_iff_hasFDerivAt, map_neg]
-    exact this
-  · refine HasDerivAt.neg ?_
-    have h0 : 0 < 1 - t * (M * r) := by linarith [hlt t ht]
-    refine (((hasDerivAt_scOmegaStar (hlt t ht)).comp t
-      ((hasDerivAt_id t).mul_const (M * r))).div_const (M ^ 2)).congr_deriv ?_
-    field_simp
-  · rcases ht.1.eq_or_lt with rfl | h0
-    · simp
-    have := hf.inner_le_sq_div_one_sub hx (hf.convex.add_smul_sub_mem hx hy ht) (by
-      rw [add_sub_cancel_left, localNorm_smul, abs_of_pos h0, ← hr]
-      linarith [hlt t ht])
-    rw [add_sub_cancel_left, inner_smul_right, localNorm_smul, abs_of_pos h0, ← hr] at this
-    have e : ⟪-f' (x + t • (y - x)) - -f' x, y - x⟫_ℝ =
-        -⟪f' (x + t • (y - x)) - f' x, y - x⟫_ℝ := by
-      rw [← inner_neg_left]; congr 1; abel
-    rw [e, neg_le_neg_iff]
-    refine le_of_mul_le_mul_left (this.trans_eq ?_) h0
-    rw [show M * (t * r) = t * (M * r) by ring]
-    ring
-
 /-- A segment that starts in `D` and on which `f` stays bounded, as long as it is in `D`, ends in
 `D`: the function tends to `∞` at the boundary. -/
 theorem add_mem_of_forall_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) {d : H} {C : ℝ}
@@ -788,7 +763,7 @@ theorem mem_of_localNorm_lt (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D
   refine hf.add_mem_of_forall_le (C := f x + |⟪f' x, d⟫_ℝ| + r ^ 2 / (1 - M * r)) hx
     fun t ht hz ↦ ?_
   have hle : M * (t * r) ≤ M * r := by nlinarith [ht.1, ht.2]
-  have h2 := hf.inner_le_sq_div_one_sub hx hz (by
+  have h2 := hf.inner_le_sq_div_one_sub_of_mem hx hz (by
     rw [add_sub_cancel_left, localNorm_smul, abs_of_pos ht.1, ← hr]; linarith)
   have h3 := hf.apply_add_inner_le hz hx
   rw [add_sub_cancel_left, localNorm_smul, abs_of_pos ht.1, ← hr, inner_sub_left] at h2
@@ -803,6 +778,65 @@ theorem mem_of_localNorm_lt (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D
       _ ≤ 1 * |⟪f' x, d⟫_ℝ| := mul_le_mul_of_nonneg_right ht.2.le (abs_nonneg _)
       _ = _ := one_mul _
   linarith
+
+/-- [Nesterov, (5.1.10)][Nesterov]: `‖y - x‖_y ≤ ‖y - x‖_x / (1 - M ‖y - x‖_x)` if
+`M ‖y - x‖_x < 1`. -/
+theorem localNorm_le_div_one_sub (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (h : M * localNorm (A x) (y - x) < 1) :
+    localNorm (A y) (y - x) ≤ localNorm (A x) (y - x) / (1 - M * localNorm (A x) (y - x)) := by
+  have hy := hf.mem_of_localNorm_lt hx h
+  rw [le_div_iff₀ (by linarith)]
+  have := hf.localNorm_add_smul_mul_le (x := x) (u := y - x) hx zero_le_one (by simpa using hy)
+  simpa using this
+
+/-- [Nesterov, (5.1.15)][Nesterov]: `⟪f' y - f' x, y - x⟫ ≤ ‖y - x‖_x² / (1 - M ‖y - x‖_x)` if
+`M ‖y - x‖_x < 1`. -/
+theorem inner_le_sq_div_one_sub (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (h1 : M * localNorm (A x) (y - x) < 1) :
+    ⟪f' y - f' x, y - x⟫_ℝ ≤
+      localNorm (A x) (y - x) ^ 2 / (1 - M * localNorm (A x) (y - x)) :=
+  hf.inner_le_sq_div_one_sub_of_mem hx (hf.mem_of_localNorm_lt hx h1) h1
+
+/-- [Nesterov, (5.1.16)][Nesterov]:
+`f y ≤ f x + ⟪f' x, y - x⟫ + ω⋆ (M ‖y - x‖_x) / M²` if `M > 0` and `M ‖y - x‖_x < 1`. -/
+theorem le_add_scOmegaStar (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx : x ∈ D)
+    (h1 : M * localNorm (A x) (y - x) < 1) :
+    f y ≤ f x + ⟪f' x, y - x⟫_ℝ + scOmegaStar (M * localNorm (A x) (y - x)) / M ^ 2 := by
+  have hy := hf.mem_of_localNorm_lt hx h1
+  set r := localNorm (A x) (y - x) with hr
+  have hr0 : 0 ≤ r := localNorm_nonneg _ _
+  have hMr : 0 ≤ M * r := by positivity
+  have hlt : ∀ t ∈ Icc (0 : ℝ) 1, t * (M * r) < 1 := fun t ht ↦ by
+    have := mul_le_mul_of_nonneg_right ht.2 hMr
+    linarith
+  have := sub_le_of_le_inner (f := fun z ↦ -f z) (f' := fun z ↦ -f' z) (x := x) (y := y)
+    (G := fun t ↦ -(scOmegaStar (t * (M * r)) / M ^ 2))
+    (G' := fun t ↦ -(t * r ^ 2 / (1 - t * (M * r))))
+    (fun z hz ↦ ?_) (fun t ht ↦ ?_) fun t ht ↦ ?_
+  · simp only [one_mul, zero_mul, scOmegaStar_zero, zero_div, neg_zero, sub_zero, inner_neg_left]
+      at this
+    linarith
+  · have := (hf.hasGradientAt z (hf.convex.segment_subset hx hy hz)).hasFDerivAt.neg
+    rw [hasGradientAt_iff_hasFDerivAt, map_neg]
+    exact this
+  · refine HasDerivAt.neg ?_
+    have h0 : 0 < 1 - t * (M * r) := by linarith [hlt t ht]
+    refine (((hasDerivAt_scOmegaStar (hlt t ht)).comp t
+      ((hasDerivAt_id t).mul_const (M * r))).div_const (M ^ 2)).congr_deriv ?_
+    field_simp
+  · rcases ht.1.eq_or_lt with rfl | h0
+    · simp
+    have := hf.inner_le_sq_div_one_sub_of_mem hx (hf.convex.add_smul_sub_mem hx hy ht) (by
+      rw [add_sub_cancel_left, localNorm_smul, abs_of_pos h0, ← hr]
+      linarith [hlt t ht])
+    rw [add_sub_cancel_left, inner_smul_right, localNorm_smul, abs_of_pos h0, ← hr] at this
+    have e : ⟪-f' (x + t • (y - x)) - -f' x, y - x⟫_ℝ =
+        -⟪f' (x + t • (y - x)) - f' x, y - x⟫_ℝ := by
+      rw [← inner_neg_left]; congr 1; abel
+    rw [e, neg_le_neg_iff]
+    refine le_of_mul_le_mul_left (this.trans_eq ?_) h0
+    rw [show M * (t * r) = t * (M * r) by ring]
+    ring
 
 /-- **Self-concordant functions have positive definite Hessians on domains without lines**
 [Nesterov, Theorem 5.1.6][Nesterov]: if `⟪A x u, u⟫ = 0`, then `D` contains the line `x + ℝ u`. -/
@@ -1107,7 +1141,60 @@ theorem exists_coercive (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (h
   rw [div_mul_eq_mul_div, div_le_iff₀ hC, mul_comm _ C]
   exact (h v).trans (hle v)
 
+/-- **Existence of Newton directions**: if the Hessian is coercive at one point `x` of the domain,
+`A y p = g` is solvable for every point `y` of the domain and every `g`. -/
+theorem exists_apply_eq (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hy : y ∈ D) {μ : ℝ}
+    (hμ : 0 < μ) (h : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) (g : H) : ∃ p, A y p = g := by
+  obtain ⟨m, hm, hmA⟩ := hf.exists_coercive hx hy hμ h
+  obtain ⟨e, he⟩ := isInvertible_of_mul_norm_sq_le_inner hm hmA
+  exact ⟨e.symm g, by rw [← he]; simp⟩
+
 /-! ### Closure rules -/
+
+/-- The derivatives matter only on the domain: `f`, `f'`, `A` can be replaced by functions that
+agree with them on `D`. -/
+theorem congr (hf : IsSelfConcordantOn D M f f' A T) {f₁ : H → ℝ} {f₁' : H → H}
+    {A₁ : H → H →L[ℝ] H} (h : EqOn f₁ f D) (h' : EqOn f₁' f' D) (hA : EqOn A₁ A D) :
+    IsSelfConcordantOn D M f₁ f₁' A₁ T where
+  isOpen := hf.isOpen
+  convex := hf.convex
+  const_nonneg := hf.const_nonneg
+  hasGradientAt x hx := by
+    rw [h' hx]
+    exact (hf.hasGradientAt x hx).congr_of_eventuallyEq
+      (h.eventuallyEq_of_mem (hf.isOpen.mem_nhds hx))
+  hasFDerivAt_gradient x hx := by
+    rw [hA hx]
+    exact (hf.hasFDerivAt_gradient x hx).congr_of_eventuallyEq
+      (h'.eventuallyEq_of_mem (hf.isOpen.mem_nhds hx))
+  hasFDerivAt_hessian x hx := (hf.hasFDerivAt_hessian x hx).congr_of_eventuallyEq
+    (hA.eventuallyEq_of_mem (hf.isOpen.mem_nhds hx))
+  inner_nonneg x hx u := by rw [hA hx]; exact hf.inner_nonneg x hx u
+  sq_inner_le x hx u := by rw [hA hx]; exact hf.sq_inner_le x hx u
+  tendsto_atTop z hz := (hf.tendsto_atTop z hz).congr'
+    (eventually_mem_nhdsWithin.mono fun _ hx ↦ (h hx).symm)
+
+/-- The third derivative on the domain is `fderiv ℝ A`, so `T` can be replaced by it. -/
+theorem to_fderiv (hf : IsSelfConcordantOn D M f f' A T) :
+    IsSelfConcordantOn D M f f' A (fderiv ℝ A) where
+  __ := hf
+  hasFDerivAt_hessian x hx := (hf.hasFDerivAt_hessian x hx).differentiableAt.hasFDerivAt
+  sq_inner_le x hx u := by
+    rw [(hf.hasFDerivAt_hessian x hx).fderiv]
+    exact hf.sq_inner_le x hx u
+
+/-- The zero function on the whole space is self-concordant with every constant `M ≥ 0`. -/
+theorem zero (hM : 0 ≤ M) :
+    IsSelfConcordantOn univ M (fun _ : H ↦ (0 : ℝ)) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) where
+  isOpen := isOpen_univ
+  convex := convex_univ
+  const_nonneg := hM
+  hasGradientAt x _ := hasGradientAt_const x 0
+  hasFDerivAt_gradient _ _ := hasFDerivAt_const _ _
+  hasFDerivAt_hessian _ _ := hasFDerivAt_const _ _
+  inner_nonneg _ _ _ := by simp
+  sq_inner_le _ _ _ := by simp
+  tendsto_atTop z hz := by simp at hz
 
 /-- The constant can be increased. -/
 theorem mono (hf : IsSelfConcordantOn D M f f' A T) {M' : ℝ} (h : M ≤ M') :
@@ -1257,6 +1344,21 @@ theorem add (h₁ : IsSelfConcordantOn D₁ M₁ f₁ f₁' A₁ T₁)
       rw [inter_comm] at hz ⊢
       simpa only [add_comm] using tendsto_add_atTop h₂ h₁ hz.1 hz₂
     · exact tendsto_add_atTop h₁ h₂ hz.1 h
+
+/-- **Finite sums** of self-concordant functions with a common constant `M`,
+[Nesterov, Theorem 5.1.1][Nesterov]. -/
+theorem sum {ι : Type*} (s : Finset ι) {D : ι → Set H} {f : ι → H → ℝ} {f' : ι → H → H}
+    {A : ι → H → H →L[ℝ] H} {T : ι → H → H →L[ℝ] H →L[ℝ] H} (hM : 0 ≤ M)
+    (h : ∀ i ∈ s, IsSelfConcordantOn (D i) M (f i) (f' i) (A i) (T i)) :
+    IsSelfConcordantOn (⋂ i ∈ s, D i) M (fun x ↦ ∑ i ∈ s, f i x) (fun x ↦ ∑ i ∈ s, f' i x)
+      (fun x ↦ ∑ i ∈ s, A i x) (fun x ↦ ∑ i ∈ s, T i x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using zero hM
+  | insert i s hi ih =>
+    have h1 := (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    simpa only [Finset.sum_insert hi, Finset.set_biInter_insert, max_self] using h1
 
 /-- **Adding an affine function** does not change the constant nor the Hessian. -/
 theorem add_inner (hf : IsSelfConcordantOn D M f f' A T) (a : H) (α : ℝ) :
@@ -1493,6 +1595,18 @@ theorem neg_log_sub_of_le (hf : IsSelfConcordantOn D M f f' A T) {β fs : ℝ}
     have := hfs x hx
     gcongr
 
+/-- [Nesterov, Theorem 5.1.4 (2)][Nesterov], (5.1.8): the function `φ = -log (β - f)` satisfies
+`⟪φ' x, u⟫² ≤ ⟪∇²φ x u, u⟫`. This is the defining inequality of a self-concordant barrier with the
+parameter `1`. -/
+theorem sq_inner_neg_log_sub_le (hf : IsSelfConcordantOn D M f f' A T) {β : ℝ} (hx : x ∈ D)
+    (hb : f x < β) (u : H) :
+    ⟪(β - f x)⁻¹ • f' x, u⟫_ℝ ^ 2 ≤ ⟪((β - f x)⁻¹ • A x +
+      ((β - f x)⁻¹) ^ 2 • (innerSL ℝ (f' x)).smulRight (f' x)) u, u⟫_ℝ := by
+  change _ ≤ ⟪(β - f x)⁻¹ • A x u + ((β - f x)⁻¹) ^ 2 • (⟪f' x, u⟫_ℝ • f' x), u⟫_ℝ
+  simp only [inner_add_left, real_inner_smul_left]
+  have := mul_nonneg (inv_nonneg.2 (sub_pos.2 hb).le) (hf.inner_nonneg x hx u)
+  linarith
+
 end IsSelfConcordantOn
 
 /-! ### Examples -/
@@ -1503,18 +1617,7 @@ theorem isSelfConcordantOn_quadratic (a : H) (α : ℝ) {S : H →L[ℝ] H}
     (hS : (S : H →ₗ[ℝ] H).IsSymmetric) (hS0 : ∀ u, 0 ≤ ⟪S u, u⟫_ℝ) :
     IsSelfConcordantOn univ 0 (fun x ↦ ⟪a, x⟫_ℝ + α + 1 / 2 * ⟪S x, x⟫_ℝ) (fun x ↦ a + S x)
       (fun _ ↦ S) (fun _ ↦ 0) := by
-  have h : IsSelfConcordantOn univ 0 (fun _ : H ↦ (0 : ℝ)) (fun _ ↦ 0) (fun _ ↦ 0)
-      (fun _ ↦ 0) :=
-    { isOpen := isOpen_univ
-      convex := convex_univ
-      const_nonneg := le_rfl
-      hasGradientAt := fun x _ ↦ hasGradientAt_const x 0
-      hasFDerivAt_gradient := fun x _ ↦ hasFDerivAt_const _ _
-      hasFDerivAt_hessian := fun x _ ↦ hasFDerivAt_const _ _
-      inner_nonneg := fun x _ u ↦ by simp
-      sq_inner_le := fun x _ u ↦ by simp
-      tendsto_atTop := fun z hz ↦ by simp at hz }
-  simpa using (h.add_inner a α).add_quadratic hS hS0
+  simpa using ((IsSelfConcordantOn.zero le_rfl).add_inner a α).add_quadratic hS hS0
 
 /-- **The logarithmic barrier of a half-space**: `-log (b - ⟪a, x⟫)` is standard self-concordant on
 `{x | ⟪a, x⟫ < b}`, by [Nesterov, Theorem 5.1.4][Nesterov] with `M = 0`. -/

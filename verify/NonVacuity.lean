@@ -14325,5 +14325,33 @@ example : IsSelfConcordantOn univ (1 / (2 * √1 ^ 3)) (fun x : ℝ ↦ x ^ 2 + 
     rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, norm_smul, norm_neg, mul_comm]
     exact mul_le_mul_of_nonneg_right (abs_cos_le_one x) (norm_nonneg u)
 
+/-- One step of **the intermediate Newton method** (variant C) for `x - log x` at `x = 1/2`, where
+`λ = 1/2`, `p = -1/4` and `ξ = 1/6`: the numeric condition of [Nesterov, Theorem 5.2.2][Nesterov]
+holds, and the new point `5/7`, with `q = 5/7 * (5/7 - 1)`, has a decrement of at most `1/2`. -/
+example : localNorm (((5 / 7 : ℝ)⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) (-10 / 49) ≤ 1 / 2 := by
+  have hl : localNorm (((1 / 2 : ℝ)⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) (-1 / 4) = 1 / 2 := by
+    rw [localNorm, show ⟪(((1 / 2 : ℝ)⁻¹) ^ 2 • ContinuousLinearMap.id ℝ ℝ) (-1 / 4),
+      (-1 / 4 : ℝ)⟫_ℝ = (1 / 2) ^ 2 by simp; norm_num, sqrt_sq (by norm_num)]
+  have e : (1 / 2 : ℝ) - (1 + 1 / 6 : ℝ)⁻¹ • (-1 / 4 : ℝ) = 5 / 7 := by norm_num
+  have h := selfConcordant_sub_log.intermediateNewton_decrement_le' (x := 1 / 2) (p := -1 / 4)
+    (q := -10 / 49) (ξ := 1 / 6) (by norm_num) (by norm_num) (by rw [hl]; norm_num)
+    (by rw [hl]; norm_num) (by rw [e]; norm_num)
+  rw [e, hl] at h
+  exact h.trans (by norm_num)
+
+/-- [Nesterov, Theorem 5.1.4][Nesterov] with `M = 1`: `-log (2 - (x - log x))` is self-concordant on
+the level set `x - log x < 2`, with the constant `√(1 + (2 - 1)) = √2`. -/
+example : ∃ f' A T, IsSelfConcordantOn {x : ℝ | 0 < x ∧ -log x + x < 2} (√2)
+    (fun x ↦ -log (2 - (-log x + x))) f' A T := by
+  have h := selfConcordant_sub_log.neg_log_sub_of_le (β := 2) (fs := 1) (fun y (hy : 0 < y) ↦ by
+    have := log_le_sub_one_of_pos hy
+    simp
+    linarith) (by norm_num)
+  have e1 : √(1 + 1 ^ 2 * (2 - 1)) = √2 := by norm_num
+  have e2 : ∀ x : ℝ, ⟪(1 : ℝ), x⟫_ℝ + 0 = x := fun x ↦ by simp
+  simp only [e1, e2] at h
+  exact ⟨_, _, _, h⟩
+
 end SelfConcordant
+
 end NonVacuity

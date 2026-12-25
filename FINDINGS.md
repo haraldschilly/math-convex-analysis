@@ -283,8 +283,8 @@ to the first reading and the statement under the contextual one.
   Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
 - **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
   `2 M ‖u₁‖_x ‖u₂‖_x ‖u₃‖_x` for three different directions) is stated without proof, as it "needs some special facts
-  from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and everything after it
-  rest on it. The library proves it for symmetric trilinear forms and semidefinite seminorms on any real vector space:
+  from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and through it the local
+  convergence of Newton's method (Theorem 5.2.2) rest on it. The library proves it for symmetric trilinear forms and semidefinite seminorms on any real vector space:
   in an inner product plane, `T(u, v, v)` is a convex combination, with explicit weights, of the values of `T` on the
   diagonal at three unit vectors at mutual angles of 120 degrees.
   Lean: [`abs_trilinear_le`](ConvexAnalysis/SymmetricTrilinear.lean#ConvexAnalysis.abs_trilinear_le),
@@ -562,8 +562,10 @@ to the first reading and the statement under the contextual one.
 
 - **Nesterov, Theorems 5.1.13, 5.1.16, 5.2.1 and 5.2.2** (self-concordant functions: existence of the minimizer, local
   convergence of Newton's method): in Hilbert spaces instead of finite dimension, with a third derivative that need not
-  be continuous. The standing assumption that the domain contains no line is replaced by a coercive Hessian at one point
-  of the domain; it is then coercive at every point.
+  be continuous. The standing assumption that the domain contains no line is not needed for Theorems 5.1.12, 5.2.1, 5.2.2
+  and the bound (5.1.26), which only use a Newton direction, a solution `p` of `∇²f(x) p = ∇f(x)`. For existence and
+  uniqueness of the minimizer it is replaced by a coercive Hessian at one point of the domain (in finite dimension, a
+  domain without lines gives this); the Hessian is then coercive at every point.
   Lean: [`IsSelfConcordantOn.existsUnique_isMinOn`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn),
   [`IsSelfConcordantOn.exists_coercive`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.exists_coercive).
 - **Nesterov, Theorem 5.1.14** (recession directions of self-concordant functions): the hypothesis that the line

@@ -4305,12 +4305,12 @@ Newton-type methods, large-scale and complexity:
   `add_smul_mem_of_inner_eq_zero` (Theorem 5.1.6), `hessian_comparison` (Theorem 5.1.7) with dual forms
   `dual_localNorm_le_div`, `mul_dual_localNorm_le`, `exists_hessian_le_mul` and `exists_coercive` (coercivity at one point
   spreads to the domain), (5.1.13)–(5.1.16), `abs_inner_gradient_sub_le` (the role of the averaged Hessian of Corollary
-  5.1.5, without integrals); closure rules `add`, `const_mul`, `add_inner`, `add_quadratic`, `comp_affine`, `neg_log_sub`
-  (Theorems 5.1.1, 5.1.2, 5.1.4), Example 5.1.1 (1)–(4), (6). `SelfConcordantNewton.lean`: Theorems 5.1.12–5.1.16,
+  5.1.5, without integrals); closure rules `add`, `sum`, `const_mul`, `add_inner`, `add_quadratic`, `comp_affine`, `neg_log_sub`,
+  `congr` (Theorems 5.1.1, 5.1.2, 5.1.4), Example 5.1.1 (1)–(4), (6). `SelfConcordantNewton.lean`: Theorems 5.1.12–5.1.16,
   5.2.1, 5.2.2 (methods A, B, C), Lemma 5.2.1, and `newton_two_stages`, `newton_complexity` ((5.2.9), (5.2.10) with an
-  explicit second stage; the threshold `β < 1/2` is a parameter, as Nesterov's `1/2` gives no bound on the number of
-  steps of the second stage). Newton directions are given by `A x p = f' x`, no inverses. Left out: Example 5.1.1 (5),
-  Theorems 5.1.10 (characterization) and 5.1.11 (partial minimization), Fenchel duality (Lemma 5.1.6, Theorem 5.1.17,
+  explicit second stage, for a threshold `β ≤ 1/2`), `newton_two_stages_half`, `newton_complexity_half` (Nesterov's
+  threshold `1/2`: the sharp form of (5.2.8) gives `M λ ≤ 25/56` after one more step). Newton directions are given by `A x p = f' x`, no inverses. Left out: Example 5.1.1 (5),
+  Example 5.1.2, the converse of Lemma 5.1.2, Theorems 5.1.10 (characterization) and 5.1.11 (partial minimization), Fenchel duality (Lemma 5.1.6, Theorem 5.1.17,
   Lemma 5.1.7), Sections 5.2.2 (path-following for general self-concordant functions) and 5.2.3. Mathlib: nothing, no
   open PR (searched 2026-12-25 for self-concordant, interior point); ReasBook has Section 5.1 in a different setting,
   nothing adapted.

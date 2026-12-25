@@ -1365,6 +1365,28 @@ theorem isInvertible_of_mul_norm_sq_le_inner {T : H →L[ℝ] H} {μ : ℝ} (hμ
   ext v
   exact ext_inner_right ℝ fun w ↦ by simp [B]
 
+/-- In finite dimension a positive definite operator is coercive. -/
+theorem exists_mul_norm_sq_le_of_inner_pos {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {B : H →L[ℝ] H}
+    (h : ∀ u, u ≠ 0 → 0 < ⟪B u, u⟫_ℝ) : ∃ μ : ℝ, 0 < μ ∧ ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact ⟨1, one_pos, fun v ↦ by simp [Subsingleton.elim v 0]⟩
+  have hc : ContinuousOn (fun v : H ↦ ⟪B v, v⟫_ℝ) (Metric.sphere 0 1) := by fun_prop
+  obtain ⟨v₀, hv₀, hmin⟩ := (isCompact_sphere (0 : H) 1).exists_isMinOn
+    (NormedSpace.sphere_nonempty.2 zero_le_one) hc
+  have hv0 : v₀ ≠ 0 := by
+    rintro rfl
+    simp at hv₀
+  refine ⟨⟪B v₀, v₀⟫_ℝ, h v₀ hv0, fun v ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hn : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have h1 : ⟪B v₀, v₀⟫_ℝ ≤ ⟪B (‖v‖⁻¹ • v), ‖v‖⁻¹ • v⟫_ℝ :=
+    hmin (by simp [norm_smul, hn.ne'])
+  rw [map_smul, real_inner_smul_left, real_inner_smul_right] at h1
+  calc _ ≤ ‖v‖⁻¹ * (‖v‖⁻¹ * ⟪B v, v⟫_ℝ) * ‖v‖ ^ 2 := by gcongr
+    _ = _ := by field_simp
+
 /-- The inverse of a coercive operator, `μ ‖v‖² ≤ ⟪T v, v⟫` for all `v` with `μ > 0`, on a real
 Hilbert space has norm at most `μ⁻¹`. -/
 theorem norm_inverse_le_of_mul_norm_sq_le_inner {T : H →L[ℝ] H} {μ : ℝ} (hμ : 0 < μ)

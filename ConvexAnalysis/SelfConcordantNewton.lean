@@ -27,7 +27,7 @@ only, not on condition numbers.
 ## Main statements
 
 Existence and uniqueness of the minimizer:
-* `ConvexAnalysis.IsSelfConcordantOn.exists_isMinOn`,
+* `ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn_of_localNorm_lt`,
   `ConvexAnalysis.IsSelfConcordantOn.sub_scOmegaStar_le`: **a small decrement at one point gives a
   minimizer** and the bound (5.1.26), [Nesterov, Theorem 5.1.13][Nesterov].
 * `ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn`,
@@ -61,6 +61,9 @@ Complexity:
   `ConvexAnalysis.IsSelfConcordantOn.newton_complexity`: at most `M² (f x₀ - f⋆) / ω β` damped steps
   ([Nesterov, (5.2.10)][Nesterov] for `β = 1/2`), then
   `f (x (k₀ + j)) - inf f ≤ (2 β)^(2^(j + 1)) / (4 M²)`.
+* `ConvexAnalysis.IsSelfConcordantOn.newton_two_stages_half`,
+  `ConvexAnalysis.IsSelfConcordantOn.newton_complexity_half`: the same for the threshold `1/2` of
+  [Nesterov, (5.2.9)][Nesterov], with the rate `(25/28)^(2^(j + 1)) / (4 M²)` after one more step.
 * `ConvexAnalysis.IsSelfConcordantOn.exists_isScaledNewtonRun`: runs exist.
 
 ## Implementation notes
@@ -75,16 +78,23 @@ assumed coercive at **one** point of the domain where this is needed (existence 
 the minimizer, existence of Newton directions); by
 `ConvexAnalysis.IsSelfConcordantOn.exists_coercive` it is then coercive at every point. Some such
 hypothesis is needed for uniqueness: `(x, y) ↦ x - log x` on `(0, ∞) × ℝ` is self-concordant and
-bounded below, and all points `(1, y)` are minimizers. Existence in Hilbert spaces uses weak
+bounded below, and all points `(1, y)` are minimizers. In infinite dimension positive definite
+Hessians and a domain without lines are not enough for existence either: on `ℓ²`, the function
+`-log (1 - ∑ xₙ² / n²) - ∑ xₙ / n²` on the set where the logarithm is defined is self-concordant and
+bounded below, but a zero of its gradient would be a constant sequence `≠ 0`. Existence in Hilbert
+spaces uses weak
 compactness of the bounded closed convex sublevel sets.
 
 The proofs of [Nesterov, Theorems 5.2.1 and 5.2.2][Nesterov] pass to matrices and use the averaged
 Hessian `∫₀¹ ∇²f (x + τ h) dτ`. Here its role is taken by
 `ConvexAnalysis.IsSelfConcordantOn.abs_inner_gradient_sub_le`, which has no integral. In
 [Nesterov, Theorem 5.1.14][Nesterov] the hypothesis that the line `x + ℝ h` leaves the domain is not
-needed. For `β = 1/2`, the threshold of [Nesterov, (5.2.9)][Nesterov], the second stage starts with
-`2 M λ < 1`, which gives no bound on the number of its steps; the theorems therefore have a
-threshold `β < 1/2` as a parameter of the method.
+needed.
+
+The book bounds the number of steps of the first stage of the method (5.2.9), which ends at
+`M λ < 1/2`. The simple form `M λ⁺ ≤ τ² (1 + 2 τ)`, `τ = M λ`, of the contraction (5.2.8) has the
+fixed point `1/2` and gives no rate from there; the sharp form gives `M λ⁺ ≤ 25/56` after one step,
+and then quadratic convergence with explicit constants.
 
 Left out: the Fenchel dual of a self-concordant function (the rest of
 [Nesterov, Section 5.1.5][Nesterov]), the path-following scheme of Section 5.2.2 for general
@@ -133,19 +143,38 @@ theorem abs_inner_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hp :
   rw [← hp]
   exact abs_inner_le_localNorm_mul (hf.isSymmetric hx) (hf.inner_nonneg x hx) p u
 
-omit [CompleteSpace H] in
-/-- The length of the step `-(1 + ξ)⁻¹ p` in the local norm. -/
-theorem localNorm_step (hξ : 0 ≤ ξ) :
-    localNorm (A x) (x - (1 + ξ)⁻¹ • p - x) = localNorm (A x) p / (1 + ξ) := by
-  rw [sub_sub_cancel_left, localNorm_neg, localNorm_smul, abs_of_pos (by positivity),
-    inv_mul_eq_div]
-
 /-- A step `-(1 + ξ)⁻¹ p` with `M ‖p‖_x < 1 + ξ` stays in the domain. -/
 theorem step_mem (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (hξ : 0 ≤ ξ)
     (h : M * localNorm (A x) p < 1 + ξ) : x - (1 + ξ)⁻¹ • p ∈ D := by
   refine hf.mem_of_localNorm_lt hx ?_
-  rw [localNorm_step hξ, ← mul_div_assoc, div_lt_one (by positivity)]
+  rw [localNorm_step _ _ _ hξ, ← mul_div_assoc, div_lt_one (by positivity)]
   exact h
+
+/-- **The standard Newton step** stays in the domain if `M λ < 1`,
+[Nesterov, Theorem 5.2.2][Nesterov]. -/
+theorem newton_mem (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (h : M * localNorm (A x) p < 1) : x - p ∈ D := by
+  simpa using hf.step_mem hx le_rfl (p := p) (by simpa using h)
+
+/-- **The damped Newton step** always stays in the domain. -/
+theorem dampedNewton_mem (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) (p : H) :
+    x - (1 + M * localNorm (A x) p)⁻¹ • p ∈ D :=
+  hf.step_mem hx (mul_nonneg hf.const_nonneg (localNorm_nonneg _ _)) (by linarith)
+
+/-- The factor `ξ = τ² / (1 + τ)` of the intermediate method satisfies `0 ≤ ξ` and `τ < 1 + ξ`. -/
+private theorem intermediate_factor {τ ξ : ℝ} (h0 : 0 ≤ τ) (hξ : ξ = τ ^ 2 / (1 + τ)) :
+    0 ≤ ξ ∧ τ < 1 + ξ := by
+  have h1 : 1 + ξ = (1 + τ + τ ^ 2) / (1 + τ) := by rw [hξ]; field_simp
+  refine ⟨by rw [hξ]; positivity, ?_⟩
+  rw [h1, lt_div_iff₀ (by positivity)]
+  nlinarith
+
+/-- **The intermediate Newton step** always stays in the domain. -/
+theorem intermediateNewton_mem (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (hξ : ξ = (M * localNorm (A x) p) ^ 2 / (1 + M * localNorm (A x) p)) :
+    x - (1 + ξ)⁻¹ • p ∈ D := by
+  have := intermediate_factor (mul_nonneg hf.const_nonneg (localNorm_nonneg _ _)) hξ
+  exact hf.step_mem hx this.1 this.2
 
 /-- The value after a step `-(1 + ξ)⁻¹ p` in a direction with `A x p = g`, for the function `f`
 minus the linear function with gradient `f' x - g`: it is at most
@@ -155,9 +184,9 @@ theorem step_apply_le (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx : 
     f (x - (1 + ξ)⁻¹ • p) - ⟪f' x - g, x - (1 + ξ)⁻¹ • p - x⟫_ℝ ≤
       f x - localNorm (A x) p ^ 2 / (1 + ξ) +
         scOmegaStar (M * localNorm (A x) p / (1 + ξ)) / M ^ 2 := by
-  have h1 := hf.le_add_scOmegaStar hM hx (hf.step_mem hx hξ h) (by
-    rw [localNorm_step hξ, ← mul_div_assoc, div_lt_one (by positivity)]; exact h)
-  rw [localNorm_step hξ, ← mul_div_assoc] at h1
+  have h1 := hf.le_add_scOmegaStar hM hx (y := x - (1 + ξ)⁻¹ • p) (by
+    rw [localNorm_step _ _ _ hξ, ← mul_div_assoc, div_lt_one (by positivity)]; exact h)
+  rw [localNorm_step _ _ _ hξ, ← mul_div_assoc] at h1
   have h2 : ⟪g, x - (1 + ξ)⁻¹ • p - x⟫_ℝ = -(localNorm (A x) p ^ 2 / (1 + ξ)) := by
     rw [sub_sub_cancel_left, inner_neg_right, inner_smul_right, hf.inner_eq_sq_localNorm hx hp,
       inv_mul_eq_div]
@@ -353,12 +382,6 @@ theorem eq_of_isMinOn (hf : IsSelfConcordantOn D M f f' A T) (hxs : xs ∈ D) (h
   have h3 := mul_nonneg hf.const_nonneg h2.le
   exact absurd h1 (not_le.2 (by positivity))
 
-/-- **Existence of Newton directions**: at a point with coercive Hessian `A x p = g` is solvable. -/
-theorem exists_apply_eq (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) (g : H) :
-    ∃ p, A x p = g := by
-  obtain ⟨e, he⟩ := isInvertible_of_mul_norm_sq_le_inner hμ hA
-  exact ⟨e.symm g, by rw [← he]; simp⟩
-
 /-- **A self-concordant function that is bounded below attains its minimum at exactly one point**
 [Nesterov, Theorem 5.1.16][Nesterov], if its Hessian is coercive at one point of the domain (then it
 is coercive everywhere, `ConvexAnalysis.IsSelfConcordantOn.exists_coercive`). -/
@@ -368,13 +391,12 @@ theorem existsUnique_isMinOn (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ 
   -- a point with a small decrement, by one damped step from an almost optimal point
   obtain ⟨y, hy, hlt⟩ : ∃ y ∈ D, ∃ p, A y p = f' y ∧ M * localNorm (A y) p < 1 := by
     rcases hf.const_nonneg.eq_or_lt with hM | hM
-    · obtain ⟨p, hp⟩ := exists_apply_eq hμ hA (f' x)
+    · obtain ⟨p, hp⟩ := hf.exists_apply_eq hx hx hμ hA (f' x)
       exact ⟨x, hx, p, hp, by simp [← hM]⟩
     have hω : 0 < scOmega 1 / M ^ 2 := div_pos (scOmega_pos one_pos) (by positivity)
     obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ := exists_lt_of_csInf_lt ⟨_, mem_image_of_mem f hx⟩
       (show sInf (f '' D) < sInf (f '' D) + scOmega 1 / M ^ 2 by linarith)
-    obtain ⟨m, hm, hmA⟩ := hf.exists_coercive hx hy hμ hA
-    obtain ⟨p, hp⟩ := exists_apply_eq hm hmA (f' y)
+    obtain ⟨p, hp⟩ := hf.exists_apply_eq hx hy hμ hA (f' y)
     refine ⟨y, hy, p, hp, ?_⟩
     by_contra! h
     have h0 := mul_nonneg hM.le (localNorm_nonneg (A y) p)
@@ -393,27 +415,14 @@ theorem existsUnique_isMinOn (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ 
   have := norm_pos_iff.2 hu
   exact lt_of_lt_of_le (by positivity) (hmA' u)
 
-/-- In finite dimension a positive definite Hessian is coercive. -/
-theorem _root_.ConvexAnalysis.exists_mul_norm_sq_le_of_inner_pos {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {B : H →L[ℝ] H}
-    (h : ∀ u, u ≠ 0 → 0 < ⟪B u, u⟫_ℝ) : ∃ μ : ℝ, 0 < μ ∧ ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪B v, v⟫_ℝ := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · exact ⟨1, one_pos, fun v ↦ by simp [Subsingleton.elim v 0]⟩
-  have hc : ContinuousOn (fun v : H ↦ ⟪B v, v⟫_ℝ) (Metric.sphere 0 1) := by fun_prop
-  obtain ⟨v₀, hv₀, hmin⟩ := (isCompact_sphere (0 : H) 1).exists_isMinOn
-    (NormedSpace.sphere_nonempty.2 zero_le_one) hc
-  have hv0 : v₀ ≠ 0 := by
-    rintro rfl
-    simp at hv₀
-  refine ⟨⟪B v₀, v₀⟫_ℝ, h v₀ hv0, fun v ↦ ?_⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hn : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have h1 : ⟪B v₀, v₀⟫_ℝ ≤ ⟪B (‖v‖⁻¹ • v), ‖v‖⁻¹ • v⟫_ℝ :=
-    hmin (by simp [norm_smul, hn.ne'])
-  rw [map_smul, real_inner_smul_left, real_inner_smul_right] at h1
-  calc _ ≤ ‖v‖⁻¹ * (‖v‖⁻¹ * ⟪B v, v⟫_ℝ) * ‖v‖ ^ 2 := by gcongr
-    _ = _ := by field_simp
+/-- [Nesterov, Theorem 5.1.13][Nesterov], existence and uniqueness: if `A x p = f' x` and
+`M ‖p‖_x < 1` at one point `x ∈ D` where the Hessian is coercive, then `f` has exactly one minimizer
+on `D`. -/
+theorem existsUnique_isMinOn_of_localNorm_lt (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    (hμ : 0 < μ) (hA : ∀ v, μ * ‖v‖ ^ 2 ≤ ⟪A x v, v⟫_ℝ) (hp : A x p = f' x)
+    (h1 : M * localNorm (A x) p < 1) : ∃! z, z ∈ D ∧ IsMinOn f D z := by
+  obtain ⟨z, -, hm⟩ := hf.exists_isMinOn hx hμ hA hp h1
+  exact hf.existsUnique_isMinOn hx hμ hA ⟨f z, by rintro _ ⟨y, hy, rfl⟩; exact hm hy⟩
 
 /-- [Nesterov, Theorem 5.1.16][Nesterov] with Nesterov's hypotheses: in finite dimension, a
 self-concordant function that is bounded below on a nonempty domain without lines attains its
@@ -430,37 +439,32 @@ theorem existsUnique_isMinOn_of_no_line [FiniteDimensional ℝ H]
 /-- **Recession directions** [Nesterov, Theorem 5.1.14][Nesterov], (5.1.27): if `⟪f' y, h⟫ ≤ 0` for
 all `y ∈ D`, then `‖h‖_x ≤ M (-⟪f' x, h⟫)`. Nesterov also assumes that the line `x + ℝ h` leaves the
 domain; this is not needed. -/
-theorem localNorm_le_of_forall_inner_nonpos (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M)
-    (hx : x ∈ D) {h : H} (hh : ∀ y ∈ D, ⟪f' y, h⟫_ℝ ≤ 0) :
-    localNorm (A x) h ≤ M * -⟪f' x, h⟫_ℝ := by
+theorem localNorm_le_of_forall_inner_nonpos (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
+    {h : H} (hh : ∀ y ∈ D, ⟪f' y, h⟫_ℝ ≤ 0) : localNorm (A x) h ≤ M * -⟪f' x, h⟫_ℝ := by
+  have hM := hf.const_nonneg
   -- the values decrease along the ray, so the ray stays in the domain
-  have hle : ∀ t : ℝ, 0 ≤ t → x + t • h ∈ D → f (x + t • h) ≤ f x := fun t ht hz ↦ by
-    have := hf.apply_add_inner_le hz hx
-    rw [sub_add_cancel_left, inner_neg_right, inner_smul_right] at this
-    nlinarith [hh _ hz]
   have hray : ∀ t : ℝ, 0 ≤ t → x + t • h ∈ D := fun t ht ↦ by
     refine hf.add_mem_of_forall_le (C := f x) hx fun s hs hz ↦ ?_
-    rw [smul_smul] at hz ⊢
-    exact hle _ (mul_nonneg hs.1.le ht) hz
+    have h1 := hf.apply_add_inner_le hz hx
+    rw [sub_add_cancel_left, inner_neg_right, inner_smul_right, inner_smul_right] at h1
+    nlinarith [mul_nonneg hs.1.le (mul_nonneg ht (neg_nonneg.2 (hh _ hz)))]
   set r := localNorm (A x) h with hr
   have hr0 : 0 ≤ r := localNorm_nonneg _ _
   have hg : 0 ≤ -⟪f' x, h⟫_ℝ := neg_nonneg.2 (hh x hx)
-  set g := -⟪f' x, h⟫_ℝ with hgdef
+  have key : ∀ t : ℝ, 0 < t → t * r ^ 2 ≤ -⟪f' x, h⟫_ℝ * (1 + M * (t * r)) := fun t ht ↦ by
+    have h1 := hf.sq_div_one_add_le_inner hx (hray t ht.le)
+    rw [add_sub_cancel_left, inner_smul_right, localNorm_smul, abs_of_pos ht, ← hr,
+      div_le_iff₀ (by positivity), inner_sub_left] at h1
+    refine le_of_mul_le_mul_left ?_ ht
+    have h2 : 0 ≤ t * (-⟪f' (x + t • h), h⟫_ℝ) * (1 + M * (t * r)) :=
+      mul_nonneg (mul_nonneg ht.le (neg_nonneg.2 (hh _ (hray t ht.le)))) (by positivity)
+    linarith
+  set g := -⟪f' x, h⟫_ℝ
   by_contra! hlt
   have hrpos : 0 < r := lt_of_le_of_lt (by positivity) hlt
-  obtain ⟨σ, hσ0, hσ1⟩ := exists_between ((div_lt_one hrpos).2 hlt)
-  rw [div_lt_iff₀ hrpos] at hσ0
-  have hc : 0 < M * (σ * r - M * g) := mul_pos hM (by linarith)
-  set t := (|scOmegaStar σ| + 1) / (M * (σ * r - M * g)) with ht
-  have ht0 : 0 ≤ t := by positivity
-  have h1 := hf.add_scOmega_le hM hx (hray t ht0)
-  rw [add_sub_cancel_left, inner_smul_right, localNorm_smul, abs_of_nonneg ht0, ← hr] at h1
-  have h2 := hle t ht0 (hray t ht0)
-  have h3 := mul_le_scOmega_add_scOmegaStar (t := M * (t * r)) (by positivity) hσ1
-  have h4 : scOmega (M * (t * r)) / M ^ 2 ≤ t * g := by rw [hgdef]; linarith
-  rw [div_le_iff₀ (by positivity)] at h4
-  have h5 : t * (M * (σ * r - M * g)) = |scOmegaStar σ| + 1 := div_mul_cancel₀ _ hc.ne'
-  have h6 := le_abs_self (scOmegaStar σ)
+  have hc : 0 < r * (r - M * g) := mul_pos hrpos (by linarith)
+  have h3 := key ((g + 1) / (r * (r - M * g))) (by positivity)
+  have h4 : (g + 1) / (r * (r - M * g)) * (r * (r - M * g)) = g + 1 := div_mul_cancel₀ _ hc.ne'
   linarith
 
 /-! ### Four measures of the distance to the minimizer -/
@@ -542,10 +546,10 @@ theorem scOmega_dist_le (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx 
 
 /-- [Nesterov, Theorem 5.2.1][Nesterov], the second inequality of (5.2.5):
 `f x - f x⋆ ≤ ω⋆ (M ‖x - x⋆‖_{x⋆}) / M²` if `M ‖x - x⋆‖_{x⋆} < 1`. -/
-theorem sub_le_scOmegaStar_dist (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M) (hx : x ∈ D)
+theorem sub_le_scOmegaStar_dist (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M)
     (hxs : xs ∈ D) (hmin : IsMinOn f D xs) (h1 : M * localNorm (A xs) (x - xs) < 1) :
     f x - f xs ≤ scOmegaStar (M * localNorm (A xs) (x - xs)) / M ^ 2 := by
-  have := hf.le_add_scOmegaStar hM hxs hx h1
+  have := hf.le_add_scOmegaStar hM hxs h1
   rw [hf.gradient_eq_zero hxs hmin, inner_zero_left] at this
   linarith
 
@@ -564,7 +568,7 @@ theorem decrement_step_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) 
     localNorm (A (x - (1 + ξ)⁻¹ • p)) q ≤ c * r / (1 - M * r) := by
   have hξ0 : 0 < 1 + ξ := by linarith
   have hstep : localNorm (A x) (x - (1 + ξ)⁻¹ • p - x) = r := by
-    rw [localNorm_step hξ, hr, mul_div_cancel_right₀ _ hξ0.ne']
+    rw [localNorm_step _ _ _ hξ, hr, mul_div_cancel_right₀ _ hξ0.ne']
   have hr0 : 0 ≤ r := hstep ▸ localNorm_nonneg _ _
   have hMr := mul_nonneg hf.const_nonneg hr0
   have h0 : 0 < 1 - M * r := by linarith
@@ -599,7 +603,7 @@ theorem decrement_step_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D) 
     _ = _ := by ring
 
 /-- **The standard Newton method** (variant A, `ξ = 0`) [Nesterov, Theorem 5.2.2][Nesterov],
-(5.2.6): if `M λ < 1`, then `x - p ∈ D` (`ConvexAnalysis.IsSelfConcordantOn.step_mem`) and
+(5.2.6): if `M λ < 1`, then `x - p ∈ D` (`ConvexAnalysis.IsSelfConcordantOn.newton_mem`) and
 `λ⁺ ≤ M λ² / (1 - M λ)²`. -/
 theorem newton_decrement_le (hf : IsSelfConcordantOn D M f f' A T) (hx : x ∈ D)
     (hp : A x p = f' x) (h1 : M * localNorm (A x) p < 1) (hq : A (x - p) q = f' (x - p)) :
@@ -711,11 +715,8 @@ theorem intermediateNewton_apply_le (hf : IsSelfConcordantOn D M f f' A T) (hM :
   set l := localNorm (A x) p with hldef
   set τ := M * l with hτ
   have hτ0 : 0 ≤ τ := mul_nonneg hM.le hl
-  have hξ0 : 0 ≤ ξ := by rw [hξ]; positivity
+  obtain ⟨hξ0, hlt⟩ := intermediate_factor hτ0 hξ
   have e0 : 1 + ξ = (1 + τ + τ ^ 2) / (1 + τ) := by rw [hξ]; field_simp
-  have hlt : τ < 1 + ξ := by
-    rw [e0, lt_div_iff₀ (by positivity)]
-    nlinarith
   have h := hf.step_apply_le hM hx hξ0 hp hlt
   rw [sub_self, inner_zero_left, sub_zero, ← hldef, ← hτ] at h
   have h1 := sq_div_le_scOmega hτ0
@@ -778,8 +779,7 @@ theorem IsSelfConcordantOn.exists_isScaledNewtonRun (hf : IsSelfConcordantOn D M
       IsScaledNewtonRun f' A x p fun k ↦ ρ (localNorm (A (x k)) (p k)) := by
   have hdir : ∀ y, ∃ p, y ∈ D → A y p = f' y := fun y ↦ by
     by_cases hy : y ∈ D
-    · obtain ⟨m, hm, hmA⟩ := hf.exists_coercive hx₀ hy hμ hA
-      obtain ⟨p, hp⟩ := IsSelfConcordantOn.exists_apply_eq hm hmA (f' y)
+    · obtain ⟨p, hp⟩ := hf.exists_apply_eq hx₀ hy hμ hA (f' y)
       exact ⟨p, fun _ ↦ hp⟩
     · exact ⟨0, fun h ↦ absurd h hy⟩
   choose P hP using hdir
@@ -792,107 +792,196 @@ theorem IsSelfConcordantOn.exists_isScaledNewtonRun (hf : IsSelfConcordantOn D M
       exact hf.step_mem ih this.1 this.2
   exact ⟨x, fun k ↦ P (x k), rfl, hx, ⟨fun k ↦ hP _ (hx k), fun k ↦ rfl⟩⟩
 
+/-- The iterates of a run stay in the domain if `0 ≤ ξ k` and `M λ k < 1 + ξ k`. -/
+theorem IsScaledNewtonRun.mem (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hf : IsSelfConcordantOn D M f f' A T) (hx₀ : x 0 ∈ D)
+    (hξ : ∀ k, 0 ≤ ξ k ∧ M * localNorm (A (x k)) (p k) < 1 + ξ k) (k : ℕ) : x k ∈ D := by
+  induction k with
+  | zero => exact hx₀
+  | succ k ih =>
+    rw [hrun.step k]
+    exact hf.step_mem ih (hξ k).1 (hξ k).2
+
+/-- The iterates of the three variants stay in the domain. -/
+private theorem mem_of_variants (hf : IsSelfConcordantOn D M f f' A T)
+    (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < β ∧
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0)) (k : ℕ) :
+    x k ∈ D :=
+  hrun.mem hf hx₀ (fun k ↦ by
+    have h0 := mul_nonneg hf.const_nonneg (localNorm_nonneg (A (x k)) (p k))
+    rcases hξ k with h | ⟨-, h | ⟨h1, h⟩⟩
+    · exact ⟨h ▸ h0, by rw [h]; linarith⟩
+    · exact IsSelfConcordantOn.intermediate_factor h0 h
+    · exact ⟨h.ge, by rw [h]; linarith⟩) k
+
+/-- One step of the three variants from a point with `M λ ≤ 1/2`: `2 M λ⁺ ≤ (2 M λ)²` and
+`M λ⁺ ≤ 25/56`. The second bound comes from the sharp form of (5.2.8). -/
+private theorem decrement_succ_le (hf : IsSelfConcordantOn D M f f' A T)
+    (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < 1 / 2 ∧
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0)) {k : ℕ}
+    (hk : M * localNorm (A (x k)) (p k) ≤ 1 / 2) :
+    2 * (M * localNorm (A (x (k + 1))) (p (k + 1))) ≤ (2 * (M * localNorm (A (x k)) (p k))) ^ 2 ∧
+      M * localNorm (A (x (k + 1))) (p (k + 1)) ≤ 25 / 56 := by
+  have hM := hf.const_nonneg
+  have hxD := mem_of_variants hf hx₀ hrun hξ k
+  have h0 := mul_nonneg hM (localNorm_nonneg (A (x k)) (p k))
+  have hq := hrun.apply_eq (k + 1)
+  set τ := M * localNorm (A (x k)) (p k) with hτ
+  -- the bounds have the form `λ⁺ ≤ M λ² c`
+  obtain ⟨c, h1, h2, h3⟩ : ∃ c, localNorm (A (x (k + 1))) (p (k + 1)) ≤
+      M * localNorm (A (x k)) (p k) ^ 2 * c ∧ c ≤ 2 ∧ τ ^ 2 * c ≤ 25 / 56 := by
+    rcases hξ k with h | ⟨-, h | ⟨h1, h⟩⟩
+    · rw [hrun.step k, h] at hq ⊢
+      refine ⟨_, hf.dampedNewton_decrement_le hxD (hrun.apply_eq k) hq, ?_, ?_⟩
+      · rw [← hτ]
+        have : 1 / (1 + τ) ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+        linarith
+      · rw [← hτ, show τ ^ 2 * (1 + 1 / (1 + τ)) = τ ^ 2 * (2 + τ) / (1 + τ) by field_simp; ring,
+          div_le_iff₀ (by positivity)]
+        nlinarith [mul_nonneg h0 (sub_nonneg.2 hk), mul_nonneg (sq_nonneg τ) (sub_nonneg.2 hk)]
+    · rw [hrun.step k] at hq ⊢
+      have a2 : τ ^ 2 ≤ 1 / 2 * τ := by nlinarith
+      have a3 : τ ^ 3 ≤ 1 / 4 * τ := by nlinarith
+      refine ⟨_, hf.intermediateNewton_decrement_le hxD (hrun.apply_eq k) ?_ h hq, ?_, ?_⟩
+      · change τ + τ ^ 2 + τ ^ 3 ≤ 1
+        linarith
+      · rw [← hτ]
+        have : τ / (1 + τ + τ ^ 2) ≤ τ := div_le_self h0 (by nlinarith)
+        linarith
+      · rw [← hτ]
+        have h4 : τ / (1 + τ + τ ^ 2) ≤ 2 / 7 := by
+          rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith [mul_nonneg (sub_nonneg.2 hk) (show 0 ≤ 2 - τ by linarith)]
+        calc _ ≤ (1 / 2) ^ 2 * (1 + 1 / 2 + 2 / 7 : ℝ) := by gcongr
+          _ = _ := by norm_num
+    · rw [hrun.step k, h] at hq ⊢
+      simp only [add_zero, inv_one, one_smul] at hq ⊢
+      have h5 : 0 < (1 - τ) ^ 2 := pow_pos (by linarith) 2
+      have h6 : (3 / 4) ^ 2 ≤ (1 - τ) ^ 2 := by gcongr; linarith
+      have h7 : 1 / (1 - τ) ^ 2 ≤ 16 / 9 := by
+        rw [div_le_iff₀ h5]
+        linarith
+      refine ⟨1 / (1 - τ) ^ 2, (hf.newton_decrement_le hxD (hrun.apply_eq k)
+        (by linarith) hq).trans_eq (by rw [← hτ, mul_one_div]), by linarith, ?_⟩
+      calc _ ≤ (1 / 4) ^ 2 * (16 / 9 : ℝ) := by gcongr
+        _ ≤ _ := by norm_num
+  have h4 := mul_le_mul_of_nonneg_left h1 hM
+  have h5 : M * (M * localNorm (A (x k)) (p k) ^ 2 * c) = τ ^ 2 * c := by rw [hτ]; ring
+  rw [h5] at h4
+  exact ⟨by nlinarith [mul_le_mul_of_nonneg_left h2 (sq_nonneg τ)], h4.trans h3⟩
+
+/-- Quadratic convergence of the decrement from a point with `2 M λ ≤ ρ ≤ 1`. -/
+private theorem decrement_add_le {ρ : ℝ} (hf : IsSelfConcordantOn D M f f' A T)
+    (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < 1 / 2 ∧
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0)) (hρ : ρ ≤ 1) {k : ℕ}
+    (hk : 2 * (M * localNorm (A (x k)) (p k)) ≤ ρ) (j : ℕ) :
+    2 * (M * localNorm (A (x (k + j))) (p (k + j))) ≤ ρ ^ 2 ^ j := by
+  have h0 : ∀ i, 0 ≤ M * localNorm (A (x i)) (p i) := fun i ↦
+    mul_nonneg hf.const_nonneg (localNorm_nonneg _ _)
+  have hρ0 : 0 ≤ ρ := le_trans (by linarith [h0 k]) hk
+  induction j with
+  | zero => simpa using hk
+  | succ j ih =>
+    have h1 := (decrement_succ_le hf hx₀ hrun hξ (k := k + j) (by
+      linarith [pow_le_one₀ hρ0 hρ (n := 2 ^ j)])).1
+    rw [← add_assoc, pow_succ 2 j, pow_mul]
+    have := h0 (k + j)
+    exact h1.trans (by gcongr)
+
 /-- **The two stages of Newton's method for self-concordant functions**, [Nesterov, (5.2.9) and
 (5.2.10)][Nesterov], with the explicit second stage: let `f ≥ f⋆` on `D`, `0 < β ≤ 1/2`, and take
-damped steps as long as `M λ ≥ β`, and damped or intermediate steps when `M λ < β`. There is
-`k₀ ≤ M² (f (x 0) - f⋆) / ω β` such that `M λ ≥ β` before `k₀` and
-`2 M λ (x (k₀ + j)) ≤ (2 β)^(2^j)` for all `j`. Nesterov takes `β = 1/2`, for which the second bound
-does not give a rate; for `β < 1/2` it is quadratic convergence with constants that do not depend on
-`f`. Damped steps alone are allowed. -/
+damped steps as long as `M λ ≥ β`. When `M λ < β`, the steps may be damped, intermediate, or, if
+`M λ ≤ 1/4`, standard Newton steps. There is `k₀ ≤ M² (f (x 0) - f⋆) / ω β` such that `M λ ≥ β`
+before `k₀` and `2 M λ (x (k₀ + j)) ≤ (2 β)^(2^j)` for all `j`. For Nesterov's threshold `β = 1/2`
+the second bound is `1`; `ConvexAnalysis.IsSelfConcordantOn.newton_two_stages_half` has the rate for
+this case. -/
 theorem IsSelfConcordantOn.newton_two_stages (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M)
     (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ) (hβ : 0 < β) (hβ1 : β ≤ 1 / 2)
     (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < β ∧
-      ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)))
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0))
     (hfs : ∀ y ∈ D, fs ≤ f y) :
     ∃ k₀ : ℕ, k₀ ≤ M ^ 2 * (f (x 0) - fs) / scOmega β ∧
       (∀ k < k₀, β ≤ M * localNorm (A (x k)) (p k)) ∧
       ∀ j, 2 * (M * localNorm (A (x (k₀ + j))) (p (k₀ + j))) ≤ (2 * β) ^ 2 ^ j := by
-  set l : ℕ → ℝ := fun k ↦ M * localNorm (A (x k)) (p k) with hl
-  have hl0 : ∀ k, 0 ≤ l k := fun k ↦ mul_nonneg hM.le (localNorm_nonneg _ _)
-  have hξ0 : ∀ k, 0 ≤ ξ k ∧ l k < 1 + ξ k := fun k ↦ by
-    have h0 := hl0 k
-    rcases hξ k with h | ⟨h1, h⟩
-    · exact ⟨h ▸ h0, by rw [h]; linarith⟩
-    · have : 0 ≤ ξ k := by rw [h]; positivity
-      exact ⟨this, by linarith [show l k < β from h1]⟩
-  have hxD : ∀ k, x k ∈ D := fun k ↦ by
-    induction k with
-    | zero => exact hx₀
-    | succ k ih =>
-      rw [hrun.step k]
-      exact hf.step_mem ih (hξ0 k).1 (hξ0 k).2
-  -- one step in the region of quadratic convergence
-  have hquad : ∀ k, l k < β → 2 * l (k + 1) ≤ (2 * l k) ^ 2 := by
-    intro k hk
-    have h0 := hl0 k
-    have hq := hrun.apply_eq (k + 1)
-    have key : localNorm (A (x (k + 1))) (p (k + 1)) ≤
-        M * localNorm (A (x k)) (p k) ^ 2 * 2 := by
-      rcases hξ k with h | ⟨-, h⟩
-      · rw [hrun.step k, h] at hq ⊢
-        refine (hf.dampedNewton_decrement_le (hxD k) (hrun.apply_eq k) hq).trans ?_
-        have : 1 / (1 + l k) ≤ 1 := by
-          rw [div_le_one (by positivity)]; linarith
-        gcongr
-        linarith
-      · rw [hrun.step k] at hq ⊢
-        have h12 : l k ≤ 1 / 2 := by linarith
-        refine (hf.intermediateNewton_decrement_le' (hxD k) (hrun.apply_eq k) ?_ h hq).trans ?_
-        · change l k + l k ^ 2 + l k ^ 3 ≤ 1
-          have : l k ^ 2 ≤ (1 / 2) ^ 2 := by gcongr
-          have : l k ^ 3 ≤ (1 / 2) ^ 3 := by gcongr
-          linarith
-        · have : 1 + 2 * l k ≤ 2 := by linarith
-          gcongr
-    calc 2 * l (k + 1) ≤ 2 * (M * (M * localNorm (A (x k)) (p k) ^ 2 * 2)) := by
-          simp only [hl]; gcongr
-      _ = _ := by simp only [hl]; ring
   have hω := scOmega_pos hβ
+  have hxD := mem_of_variants hf hx₀ hrun hξ
   -- the damped steps before the region of quadratic convergence
-  have hdec : ∀ n : ℕ, (∀ k < n, β ≤ l k) → n * scOmega β ≤ M ^ 2 * (f (x 0) - f (x n)) := by
-    intro n
-    induction n with
-    | zero => intro _; simp
-    | succ n ih =>
-      intro hn
-      have h1 := ih fun k hk ↦ hn k (by lia)
-      have h2 := hn n (by lia)
-      have h3 : ξ n = l n := (hξ n).resolve_right fun h ↦ absurd h.1 (not_lt.2 h2)
-      have h4 := hf.dampedNewton_apply_le hM (hxD n) (hrun.apply_eq n)
-      rw [hrun.step n, h3]
-      have h5 : scOmega β ≤ scOmega (l n) :=
-        strictMonoOn_scOmega.monotoneOn (mem_Ici.2 hβ.le) (hl0 n) h2
-      have h6 := mul_le_mul_of_nonneg_left h4 (sq_nonneg M)
-      rw [mul_sub, mul_div_cancel₀ _ (by positivity)] at h6
-      push_cast
-      simp only [hl] at h5 ⊢
-      linarith
-  have hex : ∃ k, l k < β := by
+  have hsum : ∀ n : ℕ, (∀ k < n, β ≤ M * localNorm (A (x k)) (p k)) →
+      n * scOmega β ≤ M ^ 2 * (f (x 0) - fs) := by
+    intro n hn
+    have h1 : n * scOmega β ≤ M ^ 2 * (f (x 0) - f (x n)) := by
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        have h1 := ih fun k hk ↦ hn k (by lia)
+        have h2 := hn n (by lia)
+        have h3 := (hξ n).resolve_right fun h ↦ absurd h.1 (not_lt.2 h2)
+        have h4 := hf.dampedNewton_apply_le hM (hxD n) (hrun.apply_eq n)
+        have h5 := strictMonoOn_scOmega.monotoneOn (mem_Ici.2 hβ.le)
+          (mem_Ici.2 (hβ.le.trans h2)) h2
+        have h6 := mul_le_mul_of_nonneg_left h4 (sq_nonneg M)
+        rw [mul_sub, mul_div_cancel₀ _ (by positivity)] at h6
+        rw [hrun.step n, h3]
+        push_cast
+        linarith
+    refine h1.trans ?_
+    gcongr
+    exact hfs _ (hxD n)
+  have hex : ∃ k, M * localNorm (A (x k)) (p k) < β := by
     by_contra! h
     obtain ⟨n, hn⟩ := exists_nat_gt (M ^ 2 * (f (x 0) - fs) / scOmega β)
     rw [div_lt_iff₀ hω] at hn
-    have h1 := hdec n fun k _ ↦ h k
-    have h2 := mul_le_mul_of_nonneg_left (hfs _ (hxD n)) (sq_nonneg M)
-    linarith
+    linarith [hsum n fun k _ ↦ h k]
   classical
-  refine ⟨Nat.find hex, ?_, fun k hk ↦ not_lt.1 (Nat.find_min hex hk), fun j ↦ ?_⟩
+  refine ⟨Nat.find hex, ?_, fun k hk ↦ not_lt.1 (Nat.find_min hex hk), ?_⟩
   · rw [le_div_iff₀ hω]
-    have h1 := hdec _ fun k hk ↦ not_lt.1 (Nat.find_min hex hk)
-    have h2 := mul_le_mul_of_nonneg_left (hfs _ (hxD (Nat.find hex))) (sq_nonneg M)
-    linarith
-  · suffices h : l (Nat.find hex + j) < β ∧ 2 * l (Nat.find hex + j) ≤ (2 * β) ^ 2 ^ j from h.2
-    induction j with
-    | zero =>
-      have := Nat.find_spec hex
-      exact ⟨this, by simpa using this.le⟩
-    | succ j ih =>
-      have h1 := hquad _ ih.1
-      have h2 := hl0 (Nat.find hex + j)
-      refine ⟨?_, ?_⟩
-      · rw [← add_assoc]
-        nlinarith [ih.1]
-      · rw [← add_assoc, pow_succ, pow_mul]
-        exact h1.trans (by gcongr; exact ih.2)
+    exact hsum _ fun k hk ↦ not_lt.1 (Nat.find_min hex hk)
+  · exact decrement_add_le hf hx₀ hrun (fun k ↦ (hξ k).imp_right fun h ↦
+      ⟨h.1.trans_le hβ1, h.2⟩) (by linarith) (by linarith [Nat.find_spec hex])
+
+/-- **The two stages with Nesterov's threshold** `1/2`, [Nesterov, (5.2.9)][Nesterov]: damped steps
+as long as `M λ ≥ 1/2`, then intermediate steps (or damped ones, or standard Newton steps if
+`M λ ≤ 1/4`). There is `k₀ ≤ M² (f (x 0) - f⋆) / ω (1/2)`, the bound (5.2.10), with
+`2 M λ (x (k₀ + 1 + j)) ≤ (25/28)^(2^j)` for all `j`: the sharp form of (5.2.8) brings `M λ` from
+`1/2` to `25/56` in one step. -/
+theorem IsSelfConcordantOn.newton_two_stages_half (hf : IsSelfConcordantOn D M f f' A T)
+    (hM : 0 < M) (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < 1 / 2 ∧
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0))
+    (hfs : ∀ y ∈ D, fs ≤ f y) :
+    ∃ k₀ : ℕ, k₀ ≤ M ^ 2 * (f (x 0) - fs) / scOmega (1 / 2) ∧
+      ∀ j, 2 * (M * localNorm (A (x (k₀ + 1 + j))) (p (k₀ + 1 + j))) ≤ (25 / 28) ^ 2 ^ j := by
+  obtain ⟨k₀, h1, -, h2⟩ := hf.newton_two_stages hM hx₀ hrun one_half_pos le_rfl hξ hfs
+  have h3 := h2 0
+  norm_num at h3
+  exact ⟨k₀, h1, decrement_add_le hf hx₀ hrun hξ (by norm_num) (by
+    linarith [(decrement_succ_le hf hx₀ hrun hξ (k := k₀) (by linarith)).2])⟩
+
+/-- The gap of the values from the decrement: if `2 M λ ≤ ρ ≤ 1`, then
+`f x - f y ≤ ρ² / (4 M²)` for all `y ∈ D`, by (5.1.26). -/
+theorem IsSelfConcordantOn.sub_le_sq_div_of_decrement_le (hf : IsSelfConcordantOn D M f f' A T)
+    (hM : 0 < M) {x p y : H} (hx : x ∈ D) (hp : A x p = f' x) {ρ : ℝ}
+    (h : 2 * (M * localNorm (A x) p) ≤ ρ) (hρ : ρ ≤ 1) (hy : y ∈ D) :
+    f x - f y ≤ ρ ^ 2 / (4 * M ^ 2) := by
+  have h0 : 0 ≤ M * localNorm (A x) p := mul_nonneg hM.le (localNorm_nonneg _ _)
+  have h5 := hf.sub_scOmegaStar_le hM hx hp (by linarith) hy
+  set τ := M * localNorm (A x) p
+  have h6 : scOmegaStar τ ≤ τ ^ 2 := by
+    refine (scOmegaStar_le_sq_div h0 (by linarith)).trans ?_
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [sq_nonneg τ]
+  have h7 : (2 * τ) ^ 2 ≤ ρ ^ 2 := by gcongr
+  calc f x - f y ≤ scOmegaStar τ / M ^ 2 := by linarith
+    _ ≤ (ρ ^ 2 / 4) / M ^ 2 := by gcongr; linarith
+    _ = _ := by rw [div_div]
 
 /-- **Complexity of Newton's method for self-concordant functions**: under the hypotheses of
 `ConvexAnalysis.IsSelfConcordantOn.newton_two_stages`, there is `k₀ ≤ M² (f (x 0) - f⋆) / ω β` with
@@ -900,44 +989,40 @@ theorem IsSelfConcordantOn.newton_two_stages (hf : IsSelfConcordantOn D M f f' A
 on the initial gap, on `M` and on the parameter `β` of the method, not on conditioning or dimension.
 -/
 theorem IsSelfConcordantOn.newton_complexity (hf : IsSelfConcordantOn D M f f' A T) (hM : 0 < M)
-    (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ) (hβ : 0 < β) (hβ1 : β < 1 / 2)
+    (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ) (hβ : 0 < β) (hβ1 : β ≤ 1 / 2)
     (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < β ∧
-      ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)))
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0))
     (hfs : ∀ y ∈ D, fs ≤ f y) :
     ∃ k₀ : ℕ, k₀ ≤ M ^ 2 * (f (x 0) - fs) / scOmega β ∧
       ∀ j, x (k₀ + j) ∈ D ∧
         ∀ y ∈ D, f (x (k₀ + j)) - f y ≤ (2 * β) ^ 2 ^ (j + 1) / (4 * M ^ 2) := by
-  obtain ⟨k₀, h1, -, h2⟩ := hf.newton_two_stages hM hx₀ hrun hβ hβ1.le hξ hfs
-  refine ⟨k₀, h1, fun j ↦ ?_⟩
-  have hxD : ∀ k, x k ∈ D := fun k ↦ by
-    induction k with
-    | zero => exact hx₀
-    | succ k ih =>
-      have h0 : 0 ≤ M * localNorm (A (x k)) (p k) := mul_nonneg hM.le (localNorm_nonneg _ _)
-      rw [hrun.step k]
-      rcases hξ k with h | ⟨h3, h⟩
-      · exact hf.step_mem ih (h ▸ h0) (by rw [h]; linarith)
-      · have h4 : 0 ≤ ξ k := by rw [h]; positivity
-        exact hf.step_mem ih h4 (by linarith)
-  refine ⟨hxD _, fun y hy ↦ ?_⟩
-  have h3 := h2 j
-  have h0 : 0 ≤ M * localNorm (A (x (k₀ + j))) (p (k₀ + j)) :=
-    mul_nonneg hM.le (localNorm_nonneg _ _)
-  set τ := M * localNorm (A (x (k₀ + j))) (p (k₀ + j)) with hτ
-  have h4 : (2 * β) ^ 2 ^ j ≤ 1 := pow_le_one₀ (by positivity) (by linarith)
-  have hτ1 : τ ≤ 1 / 2 := by linarith
-  have h5 := hf.sub_scOmegaStar_le hM (hxD _) (hrun.apply_eq _) (by linarith) hy
-  have h6 : scOmegaStar τ ≤ τ ^ 2 := by
-    refine (scOmegaStar_le_sq_div h0 (by linarith)).trans ?_
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [sq_nonneg τ]
-  have h7 : 4 * τ ^ 2 ≤ (2 * β) ^ 2 ^ (j + 1) := by
-    rw [pow_succ 2 j, pow_mul]
-    calc 4 * τ ^ 2 = (2 * τ) ^ 2 := by ring
-      _ ≤ _ := by gcongr
-  calc f (x (k₀ + j)) - f y ≤ scOmegaStar τ / M ^ 2 := by linarith
-    _ ≤ ((2 * β) ^ 2 ^ (j + 1) / 4) / M ^ 2 := by gcongr; linarith
-    _ = _ := by rw [div_div]
+  obtain ⟨k₀, h1, -, h2⟩ := hf.newton_two_stages hM hx₀ hrun hβ hβ1 hξ hfs
+  have hxD := mem_of_variants hf hx₀ hrun hξ
+  refine ⟨k₀, h1, fun j ↦ ⟨hxD _, fun y hy ↦ ?_⟩⟩
+  rw [pow_succ 2 j, pow_mul]
+  exact hf.sub_le_sq_div_of_decrement_le hM (hxD _) (hrun.apply_eq _) (h2 j)
+    (pow_le_one₀ (by positivity) (by linarith)) hy
+
+/-- **Complexity with Nesterov's threshold** `1/2`, [Nesterov, (5.2.9)][Nesterov]: under the
+hypotheses of `ConvexAnalysis.IsSelfConcordantOn.newton_two_stages_half`, there is
+`k₀ ≤ M² (f (x 0) - f⋆) / ω (1/2)` with
+`f (x (k₀ + 1 + j)) - f y ≤ (25/28)^(2^(j + 1)) / (4 M²)` for all `j` and all `y ∈ D`. -/
+theorem IsSelfConcordantOn.newton_complexity_half (hf : IsSelfConcordantOn D M f f' A T)
+    (hM : 0 < M) (hx₀ : x 0 ∈ D) (hrun : IsScaledNewtonRun f' A x p ξ)
+    (hξ : ∀ k, ξ k = M * localNorm (A (x k)) (p k) ∨ M * localNorm (A (x k)) (p k) < 1 / 2 ∧
+      (ξ k = (M * localNorm (A (x k)) (p k)) ^ 2 / (1 + M * localNorm (A (x k)) (p k)) ∨
+        M * localNorm (A (x k)) (p k) ≤ 1 / 4 ∧ ξ k = 0))
+    (hfs : ∀ y ∈ D, fs ≤ f y) :
+    ∃ k₀ : ℕ, k₀ ≤ M ^ 2 * (f (x 0) - fs) / scOmega (1 / 2) ∧
+      ∀ j, x (k₀ + 1 + j) ∈ D ∧
+        ∀ y ∈ D, f (x (k₀ + 1 + j)) - f y ≤ (25 / 28) ^ 2 ^ (j + 1) / (4 * M ^ 2) := by
+  obtain ⟨k₀, h1, h2⟩ := hf.newton_two_stages_half hM hx₀ hrun hξ hfs
+  have hxD := mem_of_variants hf hx₀ hrun hξ
+  refine ⟨k₀, h1, fun j ↦ ⟨hxD _, fun y hy ↦ ?_⟩⟩
+  rw [pow_succ 2 j, pow_mul]
+  exact hf.sub_le_sq_div_of_decrement_le hM (hxD _) (hrun.apply_eq _) (h2 j)
+    (pow_le_one₀ (by norm_num) (by norm_num)) hy
 
 end Runs
 
