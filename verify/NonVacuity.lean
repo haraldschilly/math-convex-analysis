@@ -14599,9 +14599,9 @@ section LimitedMemoryBFGS
 
 open scoped InnerProductSpace Topology
 
-/-- **The two-loop recursion**, computed in exact arithmetic for two pairs on `ℝ²` with `⟪y, s⟫ > 0`:
-the newest pair is `s = (0, 1)`, `y = (1, 2)`, the older one `s = (1, 0)`, `y = (2, 1)`, and
-`H₀ = 1`. The two pairs belong to the matrix `[[2, 1], [1, 2]]`. -/
+/-- **The two-loop recursion**, computed in exact arithmetic for two pairs on `ℝ²` with
+`⟪y, s⟫ > 0`: the newest pair is `s = (0, 1)`, `y = (1, 2)`, the older one `s = (1, 0)`,
+`y = (2, 1)`, and `H₀ = 1`. The two pairs belong to the matrix `[[2, 1], [1, 2]]`. -/
 example : lbfgsTwoLoop (1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
     [(!₂[0, 1], !₂[1, 2]), (!₂[1, 0], !₂[2, 1])] !₂[1, 0] = !₂[3 / 4, -3 / 8] := by
   ext i
@@ -14646,12 +14646,53 @@ example := isLBFGSRun_sq.convergesRLinearly_of_scaling (m := 2) (M := 2) (γ₀ 
         (even_two.convexOn_pow (𝕜 := ℝ)).convex_le (((1 / 2 : ℝ) ^ 0) ^ 2),
       fun a _ b _ s t hs ht hst ↦ sq_strongConvex.2 (mem_univ a) (mem_univ b) hs ht hst⟩
     (fun y z _ _ ↦ by rw [Real.norm_eq_abs, sq_abs, inner_real]; nlinarith) one_pos (by simp)
-    (fun k ↦ by
+    (fun k _ ↦ by
       have h1 : (1 / 2 : ℝ) ^ k ≠ 0 := by positivity
       simp only [inner_real, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
       congr 1
       rw [pow_succ]
       field_simp) (by norm_num) (by norm_num)
+
+/-- **R-linear convergence under Liu and Nocedal's hypotheses** for the same run, with the second
+derivative `2` and the bounds `1 / 2 ≤ H₀ k ≤ 1`. -/
+example := isLBFGSRun_sq.convergesRLinearly_of_hessian (G := fun _ ↦ (2 : ℝ) • 1) (m := 2) (M := 2)
+    (a := 1 / 2) (b := 1) sq_hasGradientAt
+    (by simpa only [mem_univ, true_and] using
+        (even_two.convexOn_pow (𝕜 := ℝ)).convex_le (((1 / 2 : ℝ) ^ 0) ^ 2))
+    (fun y _ ↦ (((1 : ℝ →L[ℝ] ℝ).hasFDerivAt (x := y)).const_smul (2 : ℝ)).congr_of_eventuallyEq
+      (Eventually.of_forall fun z ↦ by simp))
+    (fun y _ u v ↦ by simp [mul_comm, mul_left_comm])
+    (fun y _ z ↦ by simp [sq_abs]; nlinarith)
+    (fun y _ z ↦ by simp [sq_abs]; nlinarith)
+    (by norm_num) one_pos two_pos le_rfl
+    (fun k _ ↦ by
+      rcases eq_or_ne k 0 with rfl | hk
+      · refine ⟨fun u v ↦ by simp [mul_comm], fun z ↦ ?_⟩
+        have e : ⟪((1 : ℝ) • 1 : ℝ →L[ℝ] ℝ) z, z⟫_ℝ = z ^ 2 := by simp [sq]
+        simp only [ite_true, e, Real.norm_eq_abs, sq_abs]
+        exact ⟨by nlinarith [sq_nonneg z], by linarith⟩
+      · refine ⟨fun u v ↦ by simp [hk, mul_comm, mul_left_comm], fun z ↦ ?_⟩
+        have e : ⟪((1 / 2 : ℝ) • 1 : ℝ →L[ℝ] ℝ) z, z⟫_ℝ = 1 / 2 * z ^ 2 := by
+          simp; ring
+        simp only [hk, ite_false, e, Real.norm_eq_abs, sq_abs]
+        exact ⟨le_rfl, by nlinarith [sq_nonneg z]⟩)
+    (by norm_num) (by norm_num)
+
+/-- **An L-BFGS run on `ℝ²`** for `x₁² + 2 x₂²` with memory `2`, the scaling (7.20) and Wolfe steps
+exists from every point and converges R-linearly to the minimizer (`m = 2`, `L = 4`). -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ (x : ℕ → EuclideanSpace ℝ (Fin 2)) (r : ℝ),
+    x 0 = x₀ ∧ ConvergesRLinearly r x 0 := by
+  obtain ⟨H₀, x, α, h0, -, hH0, hH, h⟩ := exists_isLBFGSRun_scaling (c₁ := 1 / 4) (c₂ := 1 / 2)
+    qf_hasGradientAt ⟨0, by rintro _ ⟨y, rfl⟩; simp only [qf]; positivity⟩ (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) 1 one_pos x₀
+  obtain ⟨xs, h1, h2, -, h3⟩ := h.convergesRLinearly_of_lipschitz (m := 2) (L := 4)
+    qf_hasGradientAt two_pos (by norm_num) qf_strongConvex qf'_lipschitz one_pos hH0
+    (fun k _ ↦ hH k) (by norm_num) (by norm_num)
+  have h4 : IsMinOn qf univ 0 := fun y _ ↦ by
+    change qf 0 ≤ qf y
+    simp only [qf, PiLp.zero_apply]
+    nlinarith [sq_nonneg (y 0), sq_nonneg (y 1)]
+  exact ⟨x, _, h0, h2 0 h4 ▸ h3⟩
 
 /-- The steps `(1, 0)`, `(0, 1)`, …. -/
 noncomputable def lbS (k : ℕ) : EuclideanSpace ℝ (Fin 2) := if k = 0 then !₂[1, 0] else !₂[0, 1]

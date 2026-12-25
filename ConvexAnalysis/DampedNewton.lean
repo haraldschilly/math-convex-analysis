@@ -43,8 +43,12 @@ decreasing `f` by at least `γ`, followed by a quadratically convergent phase wi
   `ConvexAnalysis.inner_sub_pos_of_hessian`.
 * `ConvexAnalysis.strongConvexOn_of_hessian`, `ConvexAnalysis.strictConvexOn_of_hessian`:
   **strong and strict convexity from the Hessian** on a convex set.
+* `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_hessian`: the gradient is **cocoercive** on a convex
+  set where the Hessian lies between `0` and `M I`.
 * `ConvexAnalysis.norm_sub_le_of_hessian`: the **error bound** `‖z - z⋆‖ ≤ ‖f' z‖ / μ` if
   `f' z⋆ = 0` and `A ⪰ μ I` on the segment `[z⋆, z]`.
+* `ConvexAnalysis.exists_isMinOn_of_strongConvexOn_setOf_le`: a function that is strongly convex on
+  one of its level sets has a minimizer.
 * `ConvexAnalysis.dampedNewton_le_sub`: **the damped phase** [BV, (9.32), (9.38)][BV]: a
   backtracking Newton step decreases `f` by at least `α β m ‖∇f x‖² / M²`.
 * `ConvexAnalysis.dampedNewton_step_eq_one`, `ConvexAnalysis.dampedNewton_norm_le`: **the
@@ -243,6 +247,55 @@ theorem norm_sub_le_of_hessian {xs z : H} {μ : ℝ} (hμ : 0 < μ) (hxs : f' xs
   · rw [← h0]
     simp
   · nlinarith
+
+/-- The pointwise estimate behind `ConvexAnalysis.norm_sub_sq_le_mul_inner_of_hessian`. -/
+private theorem inner_sub_smul_apply_le {G : H →L[ℝ] H} (hsym : (G : H →ₗ[ℝ] H).IsSymmetric)
+    {M : ℝ} (hM : 0 < M)
+    (h0 : ∀ z, 0 ≤ ⟪G z, z⟫_ℝ) (hb : ∀ z, ⟪G z, z⟫_ℝ ≤ M * ‖z‖ ^ 2) (v s : H) :
+    ⟪v - (M / 2) • s, G s⟫_ℝ ≤ ‖v‖ ^ 2 / 2 := by
+  have h1 := h0 (v - M • s)
+  have h2 := hb v
+  have h3 : ⟪G v, s⟫_ℝ = ⟪v, G s⟫_ℝ := hsym v s
+  rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, real_inner_smul_left, real_inner_smul_right, h3,
+    real_inner_comm v (G s)] at h1
+  rw [inner_sub_left, real_inner_smul_left, real_inner_comm (G s) s]
+  have : M * (⟪v, G s⟫_ℝ - M / 2 * ⟪G s, s⟫_ℝ) ≤ M * (‖v‖ ^ 2 / 2) := by nlinarith
+  exact le_of_mul_le_mul_left this hM
+
+/-- **Cocoercivity from Hessian bounds on a convex set**: if `f'` has the symmetric derivative `A x`
+within the convex set `S` at its points, with `0 ≤ ⟪A x z, z⟫ ≤ M ‖z‖²`, `M > 0`, then
+`‖f' y - f' z‖² ≤ M ⟪f' y - f' z, y - z⟫` for `y, z ∈ S`. The Baillon–Haddad theorem
+`ConvexAnalysis.norm_sub_sq_le_mul_inner` needs no second derivative, but all of the space. -/
+theorem norm_sub_sq_le_mul_inner_of_hessian {S : Set H} (hS : Convex ℝ S) {M : ℝ} (hM : 0 < M)
+    (hA : ∀ x ∈ S, HasFDerivWithinAt f' (A x) S x) (hsym : ∀ x ∈ S, (A x : H →ₗ[ℝ] H).IsSymmetric)
+    (h0 : ∀ x ∈ S, ∀ z, 0 ≤ ⟪A x z, z⟫_ℝ) (hb : ∀ x ∈ S, ∀ z, ⟪A x z, z⟫_ℝ ≤ M * ‖z‖ ^ 2)
+    {y z : H} (hy : y ∈ S) (hz : z ∈ S) :
+    ‖f' y - f' z‖ ^ 2 ≤ M * ⟪f' y - f' z, y - z⟫_ℝ := by
+  set v := f' y - f' z with hv
+  set w := v - (M / 2) • (y - z) with hw
+  obtain ⟨φ, hφ⟩ : ∃ φ : ℝ → ℝ, φ = fun t ↦ ⟪w, f' (z + t • (y - z))⟫_ℝ := ⟨_, rfl⟩
+  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, z + t • (y - z) ∈ S := fun t ht ↦
+    hS.add_smul_sub_mem hz hy ht
+  have hd : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt φ
+      ⟪w, A (z + t • (y - z)) (y - z)⟫_ℝ (Icc 0 1) t := fun t ht ↦ by
+    have h1 : HasDerivWithinAt (fun t : ℝ ↦ z + t • (y - z)) (y - z) (Icc 0 1) t := by
+      simpa using (((hasDerivAt_id t).smul_const (y - z)).const_add z).hasDerivWithinAt
+    have h2 := (hA _ (hmem t ht)).comp_hasDerivWithinAt t h1 hmem
+    rw [hφ]
+    exact ((innerSL ℝ w).hasFDerivAt.comp_hasDerivWithinAt t h2)
+  obtain ⟨c, hc, h⟩ := exists_hasDerivAt_eq_slope φ
+    (fun t ↦ ⟪w, A (z + t • (y - z)) (y - z)⟫_ℝ) one_pos
+    (fun t ht ↦ (hd t ht).continuousWithinAt)
+    (fun t ht ↦ (hd t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2))
+  have hcS := hmem c (Ioo_subset_Icc_self hc)
+  have h1 := inner_sub_smul_apply_le (hsym _ hcS) hM (h0 _ hcS) (hb _ hcS) v (y - z)
+  rw [← hw, h, hφ] at h1
+  simp only [one_smul, add_sub_cancel, zero_smul, add_zero, sub_zero, div_one, ← inner_sub_right,
+    ← hv] at h1
+  rw [hw, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
+    real_inner_comm] at h1
+  linarith
 
 variable [CompleteSpace H] {f : H → ℝ} {s : Set H}
 
@@ -548,6 +601,41 @@ theorem sub_sq_div_le_of_strongConvexOn_sublevel {S : Set H} {c : ℝ}
       positivity
     linarith
   · linarith [not_le.1 hy]
+
+/-- **Existence of the minimizer**: a function on a real Hilbert space with gradient `f'` that is
+`m`-strongly convex, `m > 0`, on its level set `{y | f y ≤ f x₀}` has a minimizer. -/
+theorem exists_isMinOn_of_strongConvexOn_setOf_le {x₀ : H}
+    (hf : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
+    (hconv : StrongConvexOn {y | f y ≤ f x₀} m f) : ∃ xs, IsMinOn f univ xs := by
+  have hx0 : x₀ ∈ {y | f y ≤ f x₀} := le_refl (f x₀)
+  have hcont : Continuous f :=
+    continuous_iff_continuousAt.2 fun y ↦ (hf y).differentiableAt.continuousAt
+  -- `f` plus the indicator function of the level set is strongly convex and bounded below
+  obtain ⟨xs, hxs, -⟩ := UniformConvexFun.existsUnique_isMinOn_of_coe_le
+    (strongConvexFun_coe_add_convexIndicator_iff.2 hconv) (isModulus_const_mul_sq (half_pos hm))
+    ((lowerSemicontinuous_coe_add_convexIndicator_iff (isClosed_le hcont continuous_const)).2
+      (hcont.lowerSemicontinuous.lowerSemicontinuousOn _))
+    ⟨fun y ↦ by by_cases hy : y ∈ {y | f y ≤ f x₀} <;> simp [convexIndicator, hy],
+      x₀, by simp⟩
+    (b := f x₀ - ‖f' x₀‖ ^ 2 / (2 * m)) fun y ↦ by
+      have h := sub_sq_div_le_of_strongConvexOn_sublevel hf hconv subset_rfl hm hx0 y
+      by_cases hy : y ∈ {y | f y ≤ f x₀}
+      · simpa [convexIndicator_of_mem hy] using mod_cast h
+      · simp [convexIndicator_of_notMem hy]
+  have hmin : ∀ y, f y ≤ f x₀ → f xs ≤ f y := fun y hy ↦ by
+    have h : (f xs : EReal) + convexIndicator {y | f y ≤ f x₀} xs ≤
+        f y + convexIndicator {y | f y ≤ f x₀} y := hxs (mem_univ y)
+    have hy' : y ∈ {y | f y ≤ f x₀} := hy
+    rw [convexIndicator_of_mem hy', add_zero] at h
+    by_cases hs : xs ∈ {y | f y ≤ f x₀}
+    · rw [convexIndicator_of_mem hs, add_zero] at h
+      exact_mod_cast h
+    · rw [convexIndicator_of_notMem hs, EReal.coe_add_top] at h
+      exact absurd h (by simp)
+  refine ⟨xs, fun y _ ↦ ?_⟩
+  rcases le_total (f y) (f x₀) with hy | hy
+  · exact hmin y hy
+  · exact (hmin x₀ le_rfl).trans hy
 
 variable {x p : ℕ → H} {t : ℕ → ℝ}
 

@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.ConvergenceRates
+public import ConvexAnalysis.DampedNewton
 public import ConvexAnalysis.LineSearchRates
 public import ConvexAnalysis.QuasiNewton
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -38,13 +39,22 @@ real Hilbert space, and the compact representation of BFGS matrices.
   one update, `ConvexAnalysis.le_inner_bfgsInvUpdate` and `ConvexAnalysis.inner_bfgsInvUpdate_le`.
 * `ConvexAnalysis.IsLBFGSRun.convergesRLinearly`: **R-linear convergence of L-BFGS**
   [Liu–Nocedal, Theorem 6.1][LiuNocedal1989];
-  `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_scaling` for the scaling (7.20), and
+  `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_scaling` for the scaling (7.20),
+  `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_lipschitz` for strongly convex functions with a
+  Lipschitz gradient, and
   `ConvexAnalysis.IsLBFGSRun.sub_le_pow_mul` for the function values under the Polyak–Łojasiewicz
   inequality along the run.
-* `ConvexAnalysis.neg_lbfgsInv_one_apply_eq`: memoryless BFGS with exact line searches is the
-  Hestenes–Stiefel method (7.23).
+* `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_hessian`: the same under Liu and Nocedal's own
+  hypotheses, bounds for the Hessian on the level set.
+* `ConvexAnalysis.exists_isLBFGSRun`, `ConvexAnalysis.exists_isLBFGSRun_scaling`: **runs exist** for
+  a function with a gradient that is bounded below.
+* `ConvexAnalysis.lbfgsInv_lbfgsPairs_eq`: L-BFGS agrees with BFGS until a pair is dropped.
+* `ConvexAnalysis.neg_lbfgsInv_one_eq_hestenesStiefel`: memoryless BFGS after an exact line search
+  gives the Hestenes–Stiefel direction (7.23).
 * `ConvexAnalysis.bfgs_apply_eq_compact`: **the compact representation** [NW, Theorem 7.4][NW], with
-  `ConvexAnalysis.det_bfgsMiddleMatrix_ne_zero`.
+  `ConvexAnalysis.det_bfgsMiddleMatrix_ne_zero`, and `ConvexAnalysis.lbfgsMatrix_apply_eq_compact`
+  for the L-BFGS matrix (7.29); the middle matrix is symmetric
+  (`ConvexAnalysis.isSymm_bfgsMiddleMatrix`).
 
 ## Implementation notes
 
@@ -53,18 +63,18 @@ home page, where the convergence section is Section 7 but its algorithm, assumpt
 have the number 6.1.
 
 *The proof of the bounds.* Liu and Nocedal bound the trace of `B_k = H_k⁻¹` from above and its
-determinant from below, which needs finite dimension and gives an unspecified constant. Here the
-quadratic form of `H⁺` is estimated directly. With `ρ = 1 / ⟪y, s⟫` and `w = z - ρ ⟪s, z⟫ y`,
-`⟪H⁺ z, z⟫ = ⟪H w, w⟫ + ρ ⟪s, z⟫²`. From `‖y‖² ≤ M ⟪y, s⟫` and the Cauchy–Schwarz inequality,
-`H ≥ a` gives `H⁺ ≥ (1 / a + M)⁻¹`. The map `z ↦ w` is the oblique projection along `y` onto the
-orthogonal complement of `s`, with the norm `‖s‖ ‖y‖ / ⟪y, s⟫ ≤ √(M / m)`, so `H ≤ b` gives
-`H⁺ ≤ (M / m) b + 1 / m`. Hence `cos² θ_k ≥ a' / b'` for the angle between `-∇f (x k)` and the
-direction, and one Wolfe step reduces the error by a fixed factor
-(`ConvexAnalysis.WolfeConditions.sub_le_mul_of_inner_bounds`, for every quasi-Newton method with
-bounded matrices).
+determinant from below, which needs finite dimension, and state the rate with an unspecified factor.
+Here the quadratic form of `H⁺` is estimated directly. With `ρ = 1 / ⟪y, s⟫` and
+`w = z - ρ ⟪s, z⟫ y`, `⟪H⁺ z, z⟫ = ⟪H w, w⟫ + ρ ⟪s, z⟫²`. From `‖y‖² ≤ M ⟪y, s⟫` and the
+Cauchy–Schwarz inequality, `H ≥ a` gives `H⁺ ≥ (1 / a + M)⁻¹`. The map `z ↦ w` is the oblique
+projection along `y` onto the orthogonal complement of `s`, with the norm
+`‖s‖ ‖y‖ / ⟪y, s⟫ ≤ √(M / m)`, so `H ≤ b` gives `H⁺ ≤ (M / m) b + 1 / m`. Hence `cos² θ_k ≥ a' / b'`
+for the angle between `-∇f (x k)` and the direction, and one Wolfe step reduces the error by a fixed
+factor (`ConvexAnalysis.WolfeConditions.sub_le_mul_of_inner_bounds`, for every quasi-Newton method
+with bounded matrices).
 
 *Zero gradients.* At a critical point the run stays where it is, the later pairs are `(0, 0)`, and
-an update with this pair changes nothing (`ConvexAnalysis.bfgsInvUpdate_zero_zero`). The scaling
+an update with such a pair changes nothing (`ConvexAnalysis.bfgsInvUpdate_eq_self`). The scaling
 factor (7.20) is then `0 / 0 = 0`; bounds for `H₀ k` are therefore required only at a nonzero
 gradient.
 
@@ -73,10 +83,10 @@ the middle matrix is split into the coefficients of the last pair, which are tho
 update, and a solution for the other pairs. The same induction shows that the matrix is nonsingular.
 NW prove neither (`This result can be proved by induction`).
 
-Left out: the compact representation of SR1 matrices (7.30) and the unrolled formulas
-(7.31)–(7.33); the proof that memoryless BFGS with exact line searches on a quadratic function is
-the conjugate gradient method; backtracking line searches, for which Liu and Nocedal refer to Byrd
-and Nocedal.
+Left out: the compact representation of the inverse matrices `H_k`, that of SR1 matrices (7.30) and
+the unrolled formulas (7.31)–(7.33); the proof that the iterates of memoryless BFGS with exact line
+searches on a quadratic function are those of the conjugate gradient method; backtracking line
+searches, for which Liu and Nocedal refer to Byrd and Nocedal.
 
 Mathlib has no quasi-Newton method, and no open pull request covers one (searched on 2026-12-25 for
 BFGS, quasi-Newton, limited memory). optlib has no quasi-Newton methods. ReasBook (branch v4.30.0,
@@ -110,11 +120,11 @@ section Bounds
 
 variable {Hm : E →L[ℝ] E} {s y : E} {a b m M : ℝ}
 
-/-- The BFGS update of the inverse with a zero step and a zero change of gradients changes
-nothing. -/
-theorem bfgsInvUpdate_zero_zero (Hm : E →L[ℝ] E) : bfgsInvUpdate Hm 0 0 = Hm := by
+/-- The BFGS update of the inverse with a pair with `⟪y, s⟫ = 0` changes nothing. (In Lean
+`1 / 0 = 0`; the method meets this case only for the pair `(0, 0)`.) -/
+theorem bfgsInvUpdate_eq_self (Hm : E →L[ℝ] E) (h : ⟪y, s⟫_ℝ = 0) : bfgsInvUpdate Hm s y = Hm := by
   ext z
-  simp [bfgsInvUpdate_apply]
+  simp [bfgsInvUpdate_apply, h]
 
 /-- **The lower bound of one inverse BFGS update**: if `a ‖z‖² ≤ ⟪H z, z⟫` for all `z`, `a > 0`, and
 `‖y‖² ≤ M ⟪y, s⟫`, then `⟪H⁺ z, z⟫ ≥ (1 / a + M)⁻¹ ‖z‖²`. The bound of the inverse matrices grows
@@ -138,19 +148,22 @@ theorem le_inner_bfgsInvUpdate (ha : 0 < a) (hH : ∀ z, a * ‖z‖ ^ 2 ≤ ⟪
     have h2 : (|t| * ‖y‖) ^ 2 ≤ M * (τ * t ^ 2) := by
       rw [mul_pow, sq_abs]
       nlinarith [mul_le_mul_of_nonneg_left hM (sq_nonneg t)]
-    have h3 : 2 * (‖w‖ * (|t| * ‖y‖)) ≤ a⁻¹ * (τ * t ^ 2) + M * (a * ‖w‖ ^ 2) := by
-      have hP : 0 ≤ a⁻¹ * (τ * t ^ 2) := by positivity
-      have hQ : 0 ≤ M * (a * ‖w‖ ^ 2) := by positivity
-      refine le_of_sq_le_sq ?_ (add_nonneg hP hQ)
-      have h4 : (‖w‖ * (|t| * ‖y‖)) ^ 2 ≤ a⁻¹ * (τ * t ^ 2) * (M * (a * ‖w‖ ^ 2)) := by
-        rw [mul_pow]
-        calc ‖w‖ ^ 2 * (|t| * ‖y‖) ^ 2 ≤ ‖w‖ ^ 2 * (M * (τ * t ^ 2)) := by gcongr
-          _ = _ := by field_simp
-      nlinarith [sq_nonneg (a⁻¹ * (τ * t ^ 2) - M * (a * ‖w‖ ^ 2))]
-    calc ‖z‖ ^ 2 ≤ (‖w‖ + |t| * ‖y‖) ^ 2 := by gcongr
-      _ = ‖w‖ ^ 2 + 2 * (‖w‖ * (|t| * ‖y‖)) + (|t| * ‖y‖) ^ 2 := by ring
-      _ ≤ ‖w‖ ^ 2 + (a⁻¹ * (τ * t ^ 2) + M * (a * ‖w‖ ^ 2)) + M * (τ * t ^ 2) := by gcongr
-      _ = _ := by field_simp; ring
+    rcases hM0.eq_or_lt with rfl | hM0
+    · have h3 : |t| * ‖y‖ = 0 := by
+        rw [zero_mul] at h2
+        exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h2 (sq_nonneg _))
+      rw [h3, add_zero] at hz
+      calc ‖z‖ ^ 2 ≤ ‖w‖ ^ 2 := by gcongr
+        _ ≤ ‖w‖ ^ 2 + a⁻¹ * (τ * t ^ 2) := le_add_of_nonneg_right (by positivity)
+        _ = _ := by field_simp; ring
+    · have h4 : (a⁻¹ + M) * (a * ‖w‖ ^ 2 + τ * t ^ 2) - (‖w‖ + |t| * ‖y‖) ^ 2 =
+          (a * M * ‖w‖ - |t| * ‖y‖) ^ 2 / (a * M) +
+            (1 / (a * M) + 1) * (M * (τ * t ^ 2) - (|t| * ‖y‖) ^ 2) := by field_simp; ring
+      have h5 : ‖z‖ ^ 2 ≤ (‖w‖ + |t| * ‖y‖) ^ 2 := by gcongr
+      have h6 : 0 ≤ (1 / (a * M) + 1) * (M * (τ * t ^ 2) - (|t| * ‖y‖) ^ 2) :=
+        mul_nonneg (by positivity) (sub_nonneg.2 h2)
+      have h7 : 0 ≤ (a * M * ‖w‖ - |t| * ‖y‖) ^ 2 / (a * M) := by positivity
+      linarith
   have h5 : 0 < a⁻¹ + M := by positivity
   rw [inv_mul_le_iff₀ h5]
   exact h1.trans (by gcongr; exact hH w)
@@ -281,15 +294,17 @@ theorem isSymmetric_lbfgsInv (hH : (H₀ : E →ₗ[ℝ] E).IsSymmetric) (l : Li
   | nil => exact hH
   | cons p l ih => exact isSymmetric_bfgsInvUpdate ih _ _
 
-/-- **The L-BFGS matrix is positive definite** if `H₀` is and all stored pairs satisfy the curvature
-condition `⟪y, s⟫ > 0`. -/
+/-- **The L-BFGS matrix is positive definite** if `H₀` is and all stored pairs satisfy
+`⟪y, s⟫ ≥ 0`; pairs with `⟪y, s⟫ = 0` change nothing. -/
 theorem inner_lbfgsInv_apply_self_pos (hH : ∀ z, z ≠ 0 → 0 < ⟪H₀ z, z⟫_ℝ)
-    (hl : ∀ p ∈ l, 0 < ⟪p.2, p.1⟫_ℝ) {z : E} (hz : z ≠ 0) : 0 < ⟪lbfgsInv H₀ l z, z⟫_ℝ := by
+    (hl : ∀ p ∈ l, 0 ≤ ⟪p.2, p.1⟫_ℝ) {z : E} (hz : z ≠ 0) : 0 < ⟪lbfgsInv H₀ l z, z⟫_ℝ := by
   induction l generalizing z with
   | nil => exact hH z hz
   | cons p l ih =>
-    exact inner_bfgsInvUpdate_apply_self_pos
-      (fun w hw ↦ ih (fun q hq ↦ hl q (List.mem_cons_of_mem _ hq)) hw) (hl p List.mem_cons_self) hz
+    have ih' := fun w hw ↦ ih (fun q hq ↦ hl q (List.mem_cons_of_mem _ hq)) (z := w) hw
+    rcases (hl p List.mem_cons_self).eq_or_lt with h | h
+    · rw [lbfgsInv, bfgsInvUpdate_eq_self _ h.symm]; exact ih' z hz
+    · exact inner_bfgsInvUpdate_apply_self_pos ih' h hz
 
 /-- The **secant equation** of the L-BFGS matrix for the newest pair, `H y = s`. -/
 theorem lbfgsInv_cons_apply_self (H₀ : E →L[ℝ] E) {s y : E} (l : List (E × E))
@@ -325,17 +340,34 @@ theorem lbfgsMatrix_apply_lbfgsInv_apply {B₀ : E →L[ℝ] E} (hB : (B₀ : E 
     rw [real_inner_comm]
     exact (h.2 _ hs).ne'
 
+/-- The other order of `ConvexAnalysis.lbfgsMatrix_apply_lbfgsInv_apply`: the L-BFGS matrix is a
+two-sided inverse. -/
+theorem lbfgsInv_apply_lbfgsMatrix_apply {B₀ : E →L[ℝ] E} (hB : (B₀ : E →ₗ[ℝ] E).IsSymmetric)
+    (hB0 : ∀ z, z ≠ 0 → 0 < ⟪B₀ z, z⟫_ℝ) (hBH : ∀ z, B₀ (H₀ z) = z)
+    (hl : ∀ p ∈ l, 0 < ⟪p.2, p.1⟫_ℝ) (z : E) : lbfgsInv H₀ l (lbfgsMatrix B₀ l z) = z := by
+  have h := lbfgsMatrix_apply_lbfgsInv_apply hB hB0 hBH hl (lbfgsMatrix B₀ l z)
+  by_contra hne
+  have h2 := (isSymmetric_lbfgsMatrix_and_pos hB hB0 hl).2 _ (sub_ne_zero.2 hne)
+  rw [map_sub, h, sub_self, inner_zero_left] at h2
+  exact lt_irrefl _ h2
+
 /-- **Uniform bounds for the L-BFGS matrices**: with at most `n` pairs that satisfy
 `m ‖s‖² ≤ ⟪y, s⟫` and `‖y‖² ≤ M ⟪y, s⟫`, `0 < m ≤ M`, and `a ‖z‖² ≤ ⟪H₀ z, z⟫ ≤ b ‖z‖²`,
 `⟪H z, z⟫` lies between `(1 / a + n M)⁻¹ ‖z‖²` and
 `((M / m) ^ n b + (∑ i < n, (M / m) ^ i) / m) ‖z‖²`. -/
-theorem lbfgsInv_bounds {a b m M : ℝ} {n : ℕ} (ha : 0 < a) (hb : 0 ≤ b) (hm : 0 < m) (hmM : m ≤ M)
+theorem lbfgsInv_bounds {a b m M : ℝ} {n : ℕ} (ha : 0 < a) (hm : 0 < m) (hmM : m ≤ M)
     (hHa : ∀ z, a * ‖z‖ ^ 2 ≤ ⟪H₀ z, z⟫_ℝ) (hHb : ∀ z, ⟪H₀ z, z⟫_ℝ ≤ b * ‖z‖ ^ 2)
     (hn : l.length ≤ n)
     (hl : ∀ p ∈ l, m * ‖p.1‖ ^ 2 ≤ ⟪p.2, p.1⟫_ℝ ∧ ‖p.2‖ ^ 2 ≤ M * ⟪p.2, p.1⟫_ℝ) (z : E) :
     (a⁻¹ + n * M)⁻¹ * ‖z‖ ^ 2 ≤ ⟪lbfgsInv H₀ l z, z⟫_ℝ ∧
       ⟪lbfgsInv H₀ l z, z⟫_ℝ ≤
         ((M / m) ^ n * b + (∑ i ∈ Finset.range n, (M / m) ^ i) / m) * ‖z‖ ^ 2 := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have hb : 0 ≤ b := by
+    have h1 : 0 < ‖z‖ ^ 2 := by have := norm_pos_iff.2 hz; positivity
+    exact ha.le.trans (le_of_mul_le_mul_right ((hHa z).trans (hHb z)) h1)
+  clear hz
   have hM : 0 < M := hm.trans_le hmM
   have hκ : 1 ≤ M / m := (one_le_div hm).2 hmM
   induction l generalizing n z with
@@ -363,14 +395,8 @@ theorem lbfgsInv_bounds {a b m M : ℝ} {n : ℕ} (ha : 0 < a) (hb : 0 ≤ b) (h
       ring
     have hτ0 : 0 ≤ ⟪y, s⟫_ℝ := (by positivity : 0 ≤ m * ‖s‖ ^ 2).trans h1
     rcases hτ0.eq_or_lt with hτ | hτ
-    · -- a zero pair leaves the matrix unchanged
-      have hs : s = 0 := by
-        have : ‖s‖ ^ 2 ≤ 0 := by nlinarith
-        simpa using le_antisymm this (sq_nonneg _)
-      have hy : y = 0 := by
-        have : ‖y‖ ^ 2 ≤ 0 := by nlinarith
-        simpa using le_antisymm this (sq_nonneg _)
-      rw [lbfgsInv, hs, hy, bfgsInvUpdate_zero_zero]
+    · -- a pair with `⟪y, s⟫ = 0` leaves the matrix unchanged
+      rw [lbfgsInv, bfgsInvUpdate_eq_self _ hτ.symm]
       refine ⟨(mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)).trans (h z).1,
         (h z).2.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))⟩
       · rw [← hea]
@@ -386,10 +412,11 @@ end Matrix
 
 /-! ### Memoryless BFGS -/
 
-/-- **Memoryless BFGS with exact line searches is the Hestenes–Stiefel method** [NW, (7.23)][NW]:
+/-- **Memoryless BFGS after an exact line search gives the Hestenes–Stiefel direction**
+[NW, (7.23)][NW]:
 one update of the identity with the pair `(α p, y)`, `α ≠ 0`, gives for a gradient `g` with
 `⟪g, p⟫ = 0` the direction `-H g = -g + (⟪g, y⟫ / ⟪y, p⟫) p`. -/
-theorem neg_lbfgsInv_one_apply_eq {p y g : E} {α : ℝ} (hα : α ≠ 0) (hg : ⟪g, p⟫_ℝ = 0) :
+theorem neg_lbfgsInv_one_eq_hestenesStiefel {p y g : E} {α : ℝ} (hα : α ≠ 0) (hg : ⟪g, p⟫_ℝ = 0) :
     -lbfgsInv (1 : E →L[ℝ] E) [(α • p, y)] g = -g + (⟪g, y⟫_ℝ / ⟪y, p⟫_ℝ) • p := by
   have h : ⟪α • p, g⟫_ℝ = 0 := by rw [real_inner_smul_left, real_inner_comm, hg, mul_zero]
   simp only [lbfgsInv, bfgsInvUpdate_apply, h, zero_div, zero_smul, sub_zero, add_zero,
@@ -401,23 +428,6 @@ theorem neg_lbfgsInv_one_apply_eq {p y g : E} {α : ℝ} (hα : α ≠ 0) (hg : 
 /-! ### Convergence with a linear rate -/
 
 section Convergence
-
-/-- A symmetric positive semidefinite `H` with `⟪H z, z⟫ ≤ b ‖z‖²` has `‖H z‖² ≤ b ⟪H z, z⟫`. -/
-theorem sq_norm_apply_le_of_inner_le {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric) {b : ℝ}
-    (hb : 0 < b) (h0 : ∀ z, 0 ≤ ⟪H z, z⟫_ℝ) (hHb : ∀ z, ⟪H z, z⟫_ℝ ≤ b * ‖z‖ ^ 2) (z : E) :
-    ‖H z‖ ^ 2 ≤ b * ⟪H z, z⟫_ℝ := by
-  have h1 := h0 (z - b⁻¹ • H z)
-  have h2 := hHb (H z)
-  have h3 : ⟪H (H z), z⟫_ℝ = ‖H z‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq]; exact hH (H z) z
-  rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, real_inner_smul_left,
-    real_inner_smul_left, real_inner_smul_right, real_inner_smul_right, h3,
-    real_inner_self_eq_norm_sq] at h1
-  have h4 : b⁻¹ * (b⁻¹ * ⟪H (H z), H z⟫_ℝ) ≤ b⁻¹ * ‖H z‖ ^ 2 := by
-    gcongr
-    rwa [inv_mul_le_iff₀ hb]
-  have h5 : b⁻¹ * ‖H z‖ ^ 2 ≤ ⟪H z, z⟫_ℝ := by linarith
-  rwa [inv_mul_le_iff₀ hb] at h5
 
 variable {f : E → ℝ} {f' : E → E} {c₁ c₂ : ℝ}
 
@@ -447,7 +457,7 @@ theorem WolfeConditions.sub_le_mul_of_inner_bounds {H : E →L[ℝ] E}
   have ht : 0 < ⟪H g, g⟫_ℝ := (mul_pos ha hgn).trans_le (hHa g)
   have hgp : ⟪g, -H g⟫_ℝ = -⟪H g, g⟫_ℝ := by rw [inner_neg_right, real_inner_comm]
   have h1 := (hW.mul_inner_sq_div_le hc₁ hc₂ hα (by rw [hgp]; linarith) hL).1
-  have h2 := sq_norm_apply_le_of_inner_le hH hb
+  have h2 : ‖H g‖ ^ 2 ≤ b * ⟪H g, g⟫_ℝ := norm_map_sq_le_mul_inner hH
     (fun z ↦ (by positivity : 0 ≤ a * ‖z‖ ^ 2).trans (hHa z)) hHb g
   have hpn : 0 < ‖H g‖ ^ 2 := by
     have : H g ≠ 0 := by rintro h; simp [h] at ht
@@ -475,14 +485,16 @@ def lbfgsPairs (x g : ℕ → E) (n k : ℕ) : List (E × E) :=
   (List.range (min k n)).map fun i ↦
     (x (k - 1 - i + 1) - x (k - 1 - i), g (k - 1 - i + 1) - g (k - 1 - i))
 
-/-- A **run of the limited-memory BFGS method** [NW, Algorithm 7.5][NW], in the generality of
-[Liu–Nocedal, Algorithm 6.1][LiuNocedal1989]: `x (k + 1) = x k - α k H_k ∇f (x k)` with steps
+/-- A **run of the limited-memory BFGS method** [NW, Algorithm 7.5][NW], more general than there and
+in [Liu–Nocedal, Algorithm 6.1][LiuNocedal1989]: `x (k + 1) = x k - α k H_k ∇f (x k)` with steps
 `α k ≥ 0` that satisfy the Wolfe conditions, where `H_k` results from `H₀ k` by the inverse BFGS
 updates with a list `l k` of at most `n` pairs `(x (j + 1) - x j, ∇f (x (j + 1)) - ∇f (x j))` with
-`j < k`, in any order. `ConvexAnalysis.lbfgsPairs` is the list of the `n` newest pairs. -/
+`j < k`, in any order; fewer pairs and repeated pairs are allowed. The method in both references
+stores the `n` newest pairs, the list `ConvexAnalysis.lbfgsPairs`. -/
 structure IsLBFGSRun (f : E → ℝ) (f' : E → E) (c₁ c₂ : ℝ) (n : ℕ) (H₀ : ℕ → E →L[ℝ] E)
     (l : ℕ → List (E × E)) (x : ℕ → E) (α : ℕ → ℝ) : Prop where
-  /-- The step, with the direction from the two-loop recursion. -/
+  /-- The step with the direction `-H_k ∇f (x k)`, which the two-loop recursion computes
+  (`ConvexAnalysis.lbfgsTwoLoop_eq`). -/
   x_succ : ∀ k, x (k + 1) = x k + α k • -lbfgsInv (H₀ k) (l k) (f' (x k))
   /-- The steps are nonnegative. -/
   nonneg : ∀ k, 0 ≤ α k
@@ -504,6 +516,39 @@ theorem exists_of_mem_lbfgsPairs {x g : ℕ → E} {n k : ℕ} {q : E × E}
     (hq : q ∈ lbfgsPairs x g n k) : ∃ j < k, q = (x (j + 1) - x j, g (j + 1) - g j) := by
   obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hq
   exact ⟨k - 1 - i, by have := List.mem_range.1 hi; omega, rfl⟩
+
+omit [InnerProductSpace ℝ E] in
+/-- The list of stored pairs is updated by putting the newest pair in front and dropping the oldest
+one if there are more than `n`. -/
+theorem lbfgsPairs_succ (x g : ℕ → E) (n k : ℕ) : lbfgsPairs x g n (k + 1) =
+    ((x (k + 1) - x k, g (k + 1) - g k) :: lbfgsPairs x g n k).take n := by
+  have full : ∀ k, lbfgsPairs x g n k = ((List.range k).map fun i ↦
+    (x (k - 1 - i + 1) - x (k - 1 - i), g (k - 1 - i + 1) - g (k - 1 - i))).take n := fun k ↦ by
+      rw [lbfgsPairs, ← List.map_take, List.take_range, min_comm]
+  rw [full, full, List.range_succ_eq_map, List.map_cons, List.map_map]
+  have : ((List.range k).map ((fun i ↦ (x (k + 1 - 1 - i + 1) - x (k + 1 - 1 - i),
+      g (k + 1 - 1 - i + 1) - g (k + 1 - 1 - i))) ∘ Nat.succ)) = (List.range k).map fun i ↦
+    (x (k - 1 - i + 1) - x (k - 1 - i), g (k - 1 - i + 1) - g (k - 1 - i)) := by
+    refine List.map_congr_left fun i hi ↦ ?_
+    simp only [Function.comp, show k + 1 - 1 - i.succ = k - 1 - i by omega]
+  rw [this]
+  cases n with
+  | zero => simp
+  | succ n => simp [List.take_take]
+
+/-- **L-BFGS and BFGS agree in the first iterations** `k ≤ n` ([NW, Section 7.2][NW]: the first
+`m - 1` iterates agree if `H₀` is the same): the inverse BFGS matrices `H k` that start at `H 0` are
+the L-BFGS matrices with `H₀ = H 0` as long as no pair is dropped. -/
+theorem lbfgsInv_lbfgsPairs_eq (x g : ℕ → E) {H : ℕ → E →L[ℝ] E} {n : ℕ}
+    (hH : ∀ k, H (k + 1) = bfgsInvUpdate (H k) (x (k + 1) - x k) (g (k + 1) - g k)) :
+    ∀ k ≤ n, lbfgsInv (H 0) (lbfgsPairs x g n k) = H k := by
+  intro k hk
+  induction k with
+  | zero => simp [lbfgsPairs, lbfgsInv]
+  | succ k ih =>
+    rw [lbfgsPairs_succ, List.take_of_length_le, lbfgsInv, ih (by omega), hH]
+    simp only [lbfgsPairs, List.length_cons, List.length_map, List.length_range]
+    omega
 
 /-- The linear factor of `ConvexAnalysis.IsLBFGSRun.sub_le_pow_mul`:
 `1 - 2 μ c₁ (1 - c₂) a' / (b' M)` with the bounds `a'`, `b'` of `ConvexAnalysis.lbfgsInv_bounds` for
@@ -528,7 +573,7 @@ variable {H₀ : ℕ → E →L[ℝ] E} {l : ℕ → List (E × E)} {x : ℕ →
 
 /-- The bounds of `ConvexAnalysis.lbfgsInv_bounds` at the iteration `k` of a run, if the previous
 steps satisfy `m ‖s‖² ≤ ⟪y, s⟫` and `‖y‖² ≤ M ⟪y, s⟫`. -/
-theorem bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a) (hb : 0 ≤ b) (hm : 0 < m)
+theorem bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a) (hm : 0 < m)
     (hmM : m ≤ M) {k : ℕ}
     (hHa : ∀ z, a * ‖z‖ ^ 2 ≤ ⟪H₀ k z, z⟫_ℝ) (hHb : ∀ z, ⟪H₀ k z, z⟫_ℝ ≤ b * ‖z‖ ^ 2)
     (hs : ∀ j < k, m * ‖x (j + 1) - x j‖ ^ 2 ≤
@@ -538,7 +583,7 @@ theorem bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a) (hb : 
     (a⁻¹ + n * M)⁻¹ * ‖z‖ ^ 2 ≤ ⟪lbfgsInv (H₀ k) (l k) z, z⟫_ℝ ∧
       ⟪lbfgsInv (H₀ k) (l k) z, z⟫_ℝ ≤
         ((M / m) ^ n * b + (∑ i ∈ Finset.range n, (M / m) ^ i) / m) * ‖z‖ ^ 2 :=
-  lbfgsInv_bounds ha hb hm hmM hHa hHb (h.length_le k) (fun q hq ↦ by
+  lbfgsInv_bounds ha hm hmM hHa hHb (h.length_le k) (fun q hq ↦ by
     obtain ⟨j, hj, rfl⟩ := h.exists_of_mem k q hq
     exact ⟨hs j hj, hy j hj⟩) z
 
@@ -576,7 +621,7 @@ theorem sub_le_pow_mul (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a
     rw [h2]
     linarith
   · obtain ⟨hsym, hbd⟩ := hH k hg
-    have hB := h.bounds ha hb.le hm hmM (fun z ↦ (hbd z).1) (fun z ↦ (hbd z).2)
+    have hB := h.bounds ha hm hmM (fun z ↦ (hbd z).1) (fun z ↦ (hbd z).2)
       (fun j _ ↦ hs j) (fun j _ ↦ hy j)
     have hL := norm_le_mul_norm_of_norm_sq_le_mul_inner hM.le (hy k)
     rw [h.x_succ k] at hL ⊢
@@ -587,7 +632,7 @@ theorem sub_le_pow_mul (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a
 /-- The iterates of L-BFGS stay in the level set of `x 0`, and the bounds for `H₀ k` may be shown
 along the run: it suffices to prove them at `k` for a nonzero gradient, iterates `x 0, …, x k` in
 the level set, and a nonzero last step. -/
-theorem apply_le_and_bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a) (hb : 0 < b)
+theorem apply_le_and_bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 0 < a)
     (hm : 0 < m) (hmM : m ≤ M)
     (hmono : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) → m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ)
     (hcoco : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
@@ -602,7 +647,7 @@ theorem apply_le_and_bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 
   have hdesc : ∀ k, (∀ j ≤ k, f (x j) ≤ f (x 0)) → f' (x k) ≠ 0 →
       (∀ z, a * ‖z‖ ^ 2 ≤ ⟪H₀ k z, z⟫_ℝ ∧ ⟪H₀ k z, z⟫_ℝ ≤ b * ‖z‖ ^ 2) →
       ⟪f' (x k), -lbfgsInv (H₀ k) (l k) (f' (x k))⟫_ℝ < 0 := fun k hk hg hbd ↦ by
-    have hB := (h.bounds ha hb.le hm hmM (fun z ↦ (hbd z).1) (fun z ↦ (hbd z).2)
+    have hB := (h.bounds ha hm hmM (fun z ↦ (hbd z).1) (fun z ↦ (hbd z).2)
       (fun j hj ↦ hmono _ _ (hk _ hj) (hk _ hj.le))
       (fun j hj ↦ hcoco _ _ (hk _ hj) (hk _ hj.le)) (f' (x k))).1
     have hgn : 0 < ‖f' (x k)‖ ^ 2 := by have := norm_pos_iff.2 hg; positivity
@@ -641,77 +686,28 @@ theorem apply_le_and_bounds (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (ha : 
 
 end IsLBFGSRun
 
-/-- **Existence of the minimizer**: a function on a real Hilbert space with gradient `f'` that is
-`m`-strongly convex, `m > 0`, on its level set `{y | f y ≤ f x₀}` has a minimizer. -/
-theorem exists_isMinOn_of_strongConvexOn_setOf_le [CompleteSpace E] {m : ℝ} {x₀ : E}
-    (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m)
-    (hconv : StrongConvexOn {y | f y ≤ f x₀} m f) : ∃ xs, IsMinOn f univ xs := by
-  set S := {y | f y ≤ f x₀}
-  have hx0 : x₀ ∈ S := le_refl (f x₀)
-  have hcont : Continuous f :=
-    continuous_iff_continuousAt.2 fun y ↦ (hf' y).differentiableAt.continuousAt
-  have hbdd : BddBelow (f '' S) := by
-    refine ⟨f x₀ - ‖f' x₀‖ ^ 2 / (2 * m), ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    have h1 := StrongConvexOn.add_hasGradientWithinAt_add_le hconv hx0 hy
-      (HasGradientAt.hasGradientWithinAt (hf' x₀))
-    have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (f' x₀) (y - x₀))
-    rw [sub_le_iff_le_add, ← sub_le_iff_le_add', le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg (m * ‖y - x₀‖ - ‖f' x₀‖)]
-  have hne : (f '' S).Nonempty := ⟨_, x₀, hx0, rfl⟩
-  set I := sInf (f '' S)
-  have hI : ∀ y ∈ S, I ≤ f y := fun y hy ↦ csInf_le hbdd ⟨y, hy, rfl⟩
-  -- a minimizing sequence is a Cauchy sequence
-  have hseq : ∀ k : ℕ, ∃ y ∈ S, f y < I + 1 / ((k : ℝ) + 1) := fun k ↦ by
-    obtain ⟨_, ⟨y, hy, rfl⟩, h⟩ := exists_lt_of_csInf_lt hne
-      (show I < I + 1 / ((k : ℝ) + 1) from lt_add_of_pos_right _ (by positivity))
-    exact ⟨y, hy, h⟩
-  choose u huS hu using hseq
-  have hmid : ∀ y ∈ S, ∀ z ∈ S, m / 8 * ‖y - z‖ ^ 2 ≤ (f y - I) / 2 + (f z - I) / 2 := by
-    intro y hy z hz
-    have h1 := hconv.2 hy hz (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)
-    have h2 := hI _ (hconv.1 hy hz (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))
-    simp only [smul_eq_mul] at h1
-    linarith
-  have hlim0 : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hcau : CauchySeq u := by
-    refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := ((tendsto_order.1 hlim0).2 (m / 8 * ε ^ 2) (by positivity)).exists
-    refine ⟨N, fun k hk ↦ ?_⟩
-    have h1 := hmid _ (huS k) _ (huS N)
-    have h2 : 1 / ((k : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by gcongr)
-    have h3 : m / 8 * ‖u k - u N‖ ^ 2 < m / 8 * ε ^ 2 := by linarith [hu k, hu N]
-    rw [dist_eq_norm]
-    exact lt_of_pow_lt_pow_left₀ 2 hε.le (lt_of_mul_lt_mul_left h3 (by positivity))
-  obtain ⟨xs, hxs⟩ := cauchySeq_tendsto_of_complete hcau
-  have hval : f xs ≤ I := by
-    have h1 : Tendsto (fun k ↦ f (u k)) atTop (𝓝 (f xs)) := (hcont.tendsto xs).comp hxs
-    have h2 : Tendsto (fun k : ℕ ↦ I + 1 / ((k : ℝ) + 1)) atTop (𝓝 I) := by
-      simpa using hlim0.const_add I
-    exact le_of_tendsto_of_tendsto' h1 h2 fun k ↦ (hu k).le
-  refine ⟨xs, fun y _ ↦ ?_⟩
-  change f xs ≤ f y
-  rcases le_or_gt (f y) (f x₀) with hy | hy
-  · exact hval.trans (hI y hy)
-  · exact (hval.trans (hI x₀ hx0)).trans hy.le
-
 namespace IsLBFGSRun
 
 variable {H₀ : ℕ → E →L[ℝ] E} {l : ℕ → List (E × E)} {x : ℕ → E} {α : ℕ → ℝ} {n : ℕ}
   {a b m M : ℝ}
 
+/-- Strong monotonicity of the gradient on a level set. -/
+private theorem mul_norm_sub_sq_le_inner_of_strongConvexOn_setOf_le [CompleteSpace E]
+    (hf' : ∀ y, HasGradientAt f (f' y) y) {c : ℝ} (hconv : StrongConvexOn {y | f y ≤ c} m f)
+    {y z : E} (hy : f y ≤ c) (hz : f z ≤ c) : m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ := by
+  have := StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hconv hy hz
+    (HasGradientAt.hasGradientWithinAt (hf' y)) (HasGradientAt.hasGradientWithinAt (hf' z))
+  rwa [real_inner_comm] at this
+
 /-- **R-linear convergence of L-BFGS** [Liu–Nocedal, Theorem 6.1][LiuNocedal1989]: let `f` be
 `m`-strongly convex, `m > 0`, on its level set `{y | f y ≤ f (x 0)}` (which is then convex), with a
 gradient `f'` that is `1 / M`-cocoercive there, `m ≤ M`, and let the matrices `H₀ k` be symmetric
-with `a ‖z‖² ≤ ⟪H₀ k z, z⟫ ≤ b ‖z‖²`, `a, b > 0`. Then an L-BFGS run with Wolfe steps,
-`0 < c₁`, `c₂ < 1`, satisfies `f (x k) - f x⋆ ≤ r ^ k (f (x 0) - f x⋆)` for the unique minimizer
-`x⋆` with the explicit `r = lbfgsFactor a b m M m c₁ c₂ n < 1`, and `x k → x⋆` R-linearly with the
-factor `√r`. Liu and Nocedal assume `f` twice continuously differentiable on `ℝⁿ` with Hessian
-bounds and prove that some `r` exists; here only a gradient is needed, in every Hilbert space. -/
+with `a ‖z‖² ≤ ⟪H₀ k z, z⟫ ≤ b ‖z‖²`, `a, b > 0`, where the gradient does not vanish. Then an L-BFGS
+run with Wolfe steps, `0 < c₁`, `c₂ < 1`, satisfies `f (x k) - f x⋆ ≤ r ^ k (f (x 0) - f x⋆)` for
+the unique minimizer `x⋆` with the explicit `r = lbfgsFactor a b m M m c₁ c₂ n < 1`, and `x k → x⋆`
+R-linearly with the factor `√r`. Liu and Nocedal assume `f` twice continuously differentiable on
+`ℝⁿ` with Hessian bounds and prove that some `r` exists; here only a gradient is needed, in every
+Hilbert space. -/
 theorem convergesRLinearly [CompleteSpace E] (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α)
     (hf' : ∀ y, HasGradientAt f (f' y) y) (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hmM : m ≤ M)
     (hconv : StrongConvexOn {y | f y ≤ f (x 0)} m f)
@@ -728,11 +724,9 @@ theorem convergesRLinearly [CompleteSpace E] (h : IsLBFGSRun f f' c₁ c₂ n H�
       f y + ⟪f' y, z - y⟫_ℝ + m / 2 * ‖z - y‖ ^ 2 ≤ f z := fun y z hy hz ↦
     StrongConvexOn.add_hasGradientWithinAt_add_le hconv hy hz (hgr y)
   have hmono : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
-      m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ := fun y z hy hz ↦ by
-    have := StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hconv hy hz
-      (hgr y) (hgr z)
-    rwa [real_inner_comm] at this
-  have hlev := fun k ↦ (h.apply_le_and_bounds ha hb hm hmM hmono hcoco hc₁.le hc₂
+      m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ := fun y z ↦
+    mul_norm_sub_sq_le_inner_of_strongConvexOn_setOf_le hf' hconv
+  have hlev := fun k ↦ (h.apply_le_and_bounds ha hm hmM hmono hcoco hc₁.le hc₂
     (fun k hg _ _ ↦ hH k hg) k).1
   obtain ⟨xs, hmin⟩ := exists_isMinOn_of_strongConvexOn_setOf_le hf' hm hconv
   have hmin' : ∀ y, f xs ≤ f y := fun y ↦ hmin (mem_univ y)
@@ -744,9 +738,9 @@ theorem convergesRLinearly [CompleteSpace E] (h : IsLBFGSRun f f' c₁ c₂ n H�
   have hrate : ∀ k, f (x k) - f xs ≤ lbfgsFactor a b m M m c₁ c₂ n ^ k * (f (x 0) - f xs) := by
     refine h.sub_le_pow_mul ha hb hm hmM hH (fun k ↦ hmono _ _ (hlev _) (hlev _))
       (fun k ↦ hcoco _ _ (hlev _) (hlev _)) hc₁.le hc₂ (fun k ↦ hmin' _) fun k ↦ ?_
-    have h1 := hgrowth (x k) xs (hlev k) (hmin' _)
-    have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (f' (x k)) (xs - x k))
-    nlinarith [sq_nonneg (m * ‖xs - x k‖ - ‖f' (x k)‖)]
+    have h1 := sub_sq_div_le_of_strongConvexOn_sublevel hf' hconv subset_rfl hm (hlev k) xs
+    rw [sub_le_comm, le_div_iff₀ (by positivity)] at h1
+    linarith
   refine ⟨xs, hmin, fun y hy ↦ ?_, hrate, ?_, √(2 / m * (f (x 0) - f xs)),
     Eventually.of_forall fun k ↦ ?_⟩
   · have hy' : f y ≤ f xs := hy (mem_univ xs)
@@ -779,10 +773,34 @@ theorem convergesRLinearly [CompleteSpace E] (h : IsLBFGSRun f f' c₁ c₂ n H�
           mul_le_mul_of_nonneg_left (h2.trans h1) (by positivity)
       _ = _ := by ring
 
+/-- **R-linear convergence of L-BFGS under the hypotheses of Liu and Nocedal**
+[Liu–Nocedal, Theorem 6.1][LiuNocedal1989]: on the convex level set of `x 0` the gradient has a
+symmetric derivative `G y` with `m ‖z‖² ≤ ⟪G y z, z⟫ ≤ M ‖z‖²`. A special case of
+`ConvexAnalysis.IsLBFGSRun.convergesRLinearly`; continuity of the Hessian is not used. -/
+theorem convergesRLinearly_of_hessian [CompleteSpace E] {G : E → E →L[ℝ] E}
+    (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α) (hf' : ∀ y, HasGradientAt f (f' y) y)
+    (hS : Convex ℝ {y | f y ≤ f (x 0)}) (hG : ∀ y, f y ≤ f (x 0) → HasFDerivAt f' (G y) y)
+    (hsym : ∀ y, f y ≤ f (x 0) → (G y : E →ₗ[ℝ] E).IsSymmetric)
+    (hlo : ∀ y, f y ≤ f (x 0) → ∀ z, m * ‖z‖ ^ 2 ≤ ⟪G y z, z⟫_ℝ)
+    (hhi : ∀ y, f y ≤ f (x 0) → ∀ z, ⟪G y z, z⟫_ℝ ≤ M * ‖z‖ ^ 2)
+    (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hmM : m ≤ M)
+    (hH : ∀ k, f' (x k) ≠ 0 → (H₀ k : E →ₗ[ℝ] E).IsSymmetric ∧
+      ∀ z, a * ‖z‖ ^ 2 ≤ ⟪H₀ k z, z⟫_ℝ ∧ ⟪H₀ k z, z⟫_ℝ ≤ b * ‖z‖ ^ 2)
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
+    ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧
+      (∀ k, f (x k) - f xs ≤ lbfgsFactor a b m M m c₁ c₂ n ^ k * (f (x 0) - f xs)) ∧
+      ConvergesRLinearly (√(lbfgsFactor a b m M m c₁ c₂ n)) x xs :=
+  h.convergesRLinearly hf' ha hb hm hmM
+    (strongConvexOn_of_hessian hS (fun y _ ↦ hf' y) hG hlo)
+    (fun y z hy hz ↦ norm_sub_sq_le_mul_inner_of_hessian hS (hm.trans_le hmM)
+      (fun u hu ↦ (hG u hu).hasFDerivWithinAt) hsym
+      (fun u hu z ↦ (by positivity : 0 ≤ m * ‖z‖ ^ 2).trans (hlo u hu z)) hhi hy hz) hH hc₁ hc₂
+
 /-- **R-linear convergence of L-BFGS with the scaling (7.20)** [NW, Algorithm 7.5][NW],
 [Liu–Nocedal, Theorem 6.1][LiuNocedal1989]: `ConvexAnalysis.IsLBFGSRun.convergesRLinearly` for
 `H₀ 0 = γ₀ I`, `γ₀ > 0`, and `H₀ (k + 1) = (⟪s k, y k⟫ / ⟪y k, y k⟫) I` with the last step `s k` and
-the last change of gradients `y k`. The scaling factors lie in `[1 / M, 1 / m]`. -/
+the last change of gradients `y k`, as long as the gradient does not vanish. The scaling factors lie
+in `[1 / M, 1 / m]`. -/
 theorem convergesRLinearly_of_scaling [CompleteSpace E] {γ₀ : ℝ}
     (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α)
     (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m) (hmM : m ≤ M)
@@ -790,7 +808,7 @@ theorem convergesRLinearly_of_scaling [CompleteSpace E] {γ₀ : ℝ}
     (hcoco : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
       ‖f' y - f' z‖ ^ 2 ≤ M * ⟪f' y - f' z, y - z⟫_ℝ)
     (hγ₀ : 0 < γ₀) (hH0 : H₀ 0 = γ₀ • 1)
-    (hH : ∀ k, H₀ (k + 1) = (⟪x (k + 1) - x k, f' (x (k + 1)) - f' (x k)⟫_ℝ /
+    (hH : ∀ k, f' (x (k + 1)) ≠ 0 → H₀ (k + 1) = (⟪x (k + 1) - x k, f' (x (k + 1)) - f' (x k)⟫_ℝ /
       ⟪f' (x (k + 1)) - f' (x k), f' (x (k + 1)) - f' (x k)⟫_ℝ) • 1)
     (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
     ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧
@@ -798,12 +816,9 @@ theorem convergesRLinearly_of_scaling [CompleteSpace E] {γ₀ : ℝ}
         lbfgsFactor (min γ₀ (1 / M)) (max γ₀ (1 / m)) m M m c₁ c₂ n ^ k * (f (x 0) - f xs)) ∧
       ConvergesRLinearly (√(lbfgsFactor (min γ₀ (1 / M)) (max γ₀ (1 / m)) m M m c₁ c₂ n)) x xs := by
   have hM : 0 < M := hm.trans_le hmM
-  have hgr := fun y ↦ HasGradientAt.hasGradientWithinAt (s := {y | f y ≤ f (x 0)}) (hf' y)
   have hmono : ∀ y z, f y ≤ f (x 0) → f z ≤ f (x 0) →
-      m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ := fun y z hy hz ↦ by
-    have := StrongConvexOn.mul_norm_sub_sq_le_inner_of_hasGradientWithinAt hconv hy hz
-      (hgr y) (hgr z)
-    rwa [real_inner_comm] at this
+      m * ‖y - z‖ ^ 2 ≤ ⟪f' y - f' z, y - z⟫_ℝ := fun y z ↦
+    mul_norm_sub_sq_le_inner_of_strongConvexOn_setOf_le hf' hconv
   have ha : 0 < min γ₀ (1 / M) := lt_min hγ₀ (by positivity)
   have hb : 0 < max γ₀ (1 / m) := lt_max_of_lt_left hγ₀
   -- multiples of the identity
@@ -817,12 +832,12 @@ theorem convergesRLinearly_of_scaling [CompleteSpace E] {γ₀ : ℝ}
         simp [real_inner_smul_left]
       rw [this]
       constructor <;> gcongr
-  refine h.convergesRLinearly hf' ha hb hm hmM hconv hcoco (fun k ↦ (h.apply_le_and_bounds ha hb hm
-    hmM hmono hcoco hc₁.le hc₂ (fun k _ hlev hne ↦ ?_) k).2) hc₁ hc₂
+  refine h.convergesRLinearly hf' ha hb hm hmM hconv hcoco (fun k ↦ (h.apply_le_and_bounds ha hm
+    hmM hmono hcoco hc₁.le hc₂ (fun k hg hlev hne ↦ ?_) k).2) hc₁ hc₂
   rcases k with - | k
   · rw [hH0]
     exact key γ₀ (min_le_left _ _) (le_max_left _ _)
-  · rw [hH k]
+  · rw [hH k hg]
     have hs0 : 0 < ‖x (k + 1) - x k‖ ^ 2 := by
       have := norm_pos_iff.2 (sub_ne_zero.2 (hne k rfl))
       positivity
@@ -850,7 +865,119 @@ theorem convergesRLinearly_of_scaling [CompleteSpace E] {γ₀ : ℝ}
         _ = ‖y‖ ^ 2 * (m * ‖s‖ ^ 2) := by ring
         _ ≤ _ := by gcongr
 
+/-- **R-linear convergence of L-BFGS for strongly convex functions with a Lipschitz gradient**, with
+the scaling (7.20): `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_scaling` for `f` `m`-strongly
+convex on `E` with an `L`-Lipschitz gradient; by the Baillon–Haddad theorem `M = L`. -/
+theorem convergesRLinearly_of_lipschitz [CompleteSpace E] {γ₀ L : ℝ}
+    (h : IsLBFGSRun f f' c₁ c₂ n H₀ l x α)
+    (hf' : ∀ y, HasGradientAt f (f' y) y) (hm : 0 < m) (hmL : m ≤ L)
+    (hf : StrongConvexOn univ m f) (hL : ∀ y z, ‖f' y - f' z‖ ≤ L * ‖y - z‖)
+    (hγ₀ : 0 < γ₀) (hH0 : H₀ 0 = γ₀ • 1)
+    (hH : ∀ k, f' (x (k + 1)) ≠ 0 → H₀ (k + 1) = (⟪x (k + 1) - x k, f' (x (k + 1)) - f' (x k)⟫_ℝ /
+      ⟪f' (x (k + 1)) - f' (x k), f' (x (k + 1)) - f' (x k)⟫_ℝ) • 1)
+    (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) :
+    ∃ xs, IsMinOn f univ xs ∧ (∀ y, IsMinOn f univ y → y = xs) ∧
+      (∀ k, f (x k) - f xs ≤
+        lbfgsFactor (min γ₀ (1 / L)) (max γ₀ (1 / m)) m L m c₁ c₂ n ^ k * (f (x 0) - f xs)) ∧
+      ConvergesRLinearly (√(lbfgsFactor (min γ₀ (1 / L)) (max γ₀ (1 / m)) m L m c₁ c₂ n)) x xs := by
+  have hcvx : ConvexOn ℝ univ f := UniformConvexOn.convexOn hf fun r ↦ by
+    simp only [Pi.zero_apply]
+    positivity
+  refine h.convergesRLinearly_of_scaling hf' hm hmL
+    ⟨by simpa using hcvx.convex_le (f (x 0)),
+      fun a _ b _ s t hs ht hst ↦ hf.2 (mem_univ a) (mem_univ b) hs ht hst⟩
+    (fun y z _ _ ↦ ?_) hγ₀ hH0 hH hc₁ hc₂
+  exact norm_sub_sq_le_mul_inner hcvx hf' hL y z
+
 end IsLBFGSRun
+
+/-- **Existence of L-BFGS runs** [NW, Algorithm 7.5][NW]: let `f` have the gradient `f'` and be
+bounded below, `0 < c₁ < 1`, `c₁ ≤ c₂ < 1`, and let the rule `Rl` for the matrix `H₀` give a
+positive definite matrix for every list of pairs with `⟪y, s⟫ > 0`. Then there is a run from every
+`x₀` with the `n` newest pairs, `H₀ k = Rl (l k)` and positive steps: all matrices are positive
+definite, so the directions are descent directions and Wolfe steps exist (at a nonzero gradient). -/
+theorem exists_isLBFGSRun [CompleteSpace E]
+    (hf : ∀ y, HasGradientAt f (f' y) y) (hbdd : BddBelow (range f)) (hc₁ : 0 < c₁)
+    (hc₁1 : c₁ < 1) (hc₁₂ : c₁ ≤ c₂) (hc₂ : c₂ < 1) (n : ℕ) (Rl : List (E × E) → E →L[ℝ] E)
+    (hR : ∀ l, (∀ p ∈ l, 0 < ⟪p.2, p.1⟫_ℝ) → ∀ z, z ≠ 0 → 0 < ⟪Rl l z, z⟫_ℝ) (x₀ : E) :
+    ∃ (x : ℕ → E) (α : ℕ → ℝ), x 0 = x₀ ∧ (∀ k, 0 < α k) ∧
+      IsLBFGSRun f f' c₁ c₂ n (fun k ↦ Rl (lbfgsPairs x (fun k ↦ f' (x k)) n k))
+        (lbfgsPairs x (fun k ↦ f' (x k)) n) x α := by
+  have hstep : ∀ (y : E) (l : List (E × E)), ∃ β : ℝ, 0 < β ∧
+      ((f' y ≠ 0 → ∀ p ∈ l, 0 < ⟪p.2, p.1⟫_ℝ) →
+        WolfeConditions f f' c₁ c₂ y (-lbfgsInv (Rl l) l (f' y)) β) := fun y l ↦ by
+    rcases eq_or_ne (f' y) 0 with hg | hg
+    · exact ⟨1, one_pos, fun _ ↦ by simp [hg, WolfeConditions, ArmijoCondition]⟩
+    by_cases hl : ∀ p ∈ l, 0 < ⟪p.2, p.1⟫_ℝ
+    · have hp : ⟪f' y, -lbfgsInv (Rl l) l (f' y)⟫_ℝ < 0 := by
+        rw [inner_neg_right, real_inner_comm, neg_lt_zero]
+        exact inner_lbfgsInv_apply_self_pos (hR l hl) (fun p hp ↦ (hl p hp).le) hg
+      obtain ⟨β, hβ, h⟩ := exists_strongWolfeConditions
+        (fun t _ ↦ hf (y + t • -lbfgsInv (Rl l) l (f' y)))
+        (hbdd.mono (by rintro _ ⟨t, -, rfl⟩; exact mem_range_self _)) hc₁ hc₁1 hc₁₂ hp
+      exact ⟨β, hβ, fun _ ↦ h.wolfeConditions hp.le⟩
+    · exact ⟨1, one_pos, fun h ↦ absurd (h hg) hl⟩
+  choose A hA hW using hstep
+  let nx : E × List (E × E) → E := fun σ ↦ σ.1 + A σ.1 σ.2 • -lbfgsInv (Rl σ.2) σ.2 (f' σ.1)
+  let st : ℕ → E × List (E × E) := fun k ↦ k.rec (x₀, []) fun _ σ ↦
+    (nx σ, ((nx σ - σ.1, f' (nx σ) - f' σ.1) :: σ.2).take n)
+  have hl : ∀ k, (st k).2 = lbfgsPairs (fun k ↦ (st k).1) (fun k ↦ f' (st k).1) n k := by
+    intro k
+    induction k with
+    | zero => simp [st, lbfgsPairs]
+    | succ k ih => rw [lbfgsPairs_succ, ← ih]
+  have hinv : ∀ k, f' (st k).1 ≠ 0 → ∀ p ∈ (st k).2, 0 < ⟪p.2, p.1⟫_ℝ := by
+    intro k
+    induction k with
+    | zero => intro _ p hp; simp [st] at hp
+    | succ k ih =>
+      intro hg p hp
+      have hx : (st (k + 1)).1 = nx (st k) := rfl
+      have hg0 : f' (st k).1 ≠ 0 := by
+        intro h0
+        apply hg
+        rw [hx]; simp only [nx, h0]; simpa using h0
+      rcases List.mem_cons.1 (List.mem_of_mem_take hp) with rfl | hp
+      · have h3 := (WolfeConditions.inner_sub_smul_pos (hW _ _ ih) (hA _ _) hc₂ (by
+          rw [inner_neg_right, real_inner_comm, neg_lt_zero]
+          exact inner_lbfgsInv_apply_self_pos (hR _ (ih hg0)) (fun p hp ↦ (ih hg0 p hp).le) hg0)).2
+        have e : nx (st k) - (st k).1 = A (st k).1 (st k).2 •
+            -lbfgsInv (Rl (st k).2) (st k).2 (f' (st k).1) := add_sub_cancel_left _ _
+        change 0 < ⟪f' (nx (st k)) - f' (st k).1, nx (st k) - (st k).1⟫_ℝ
+        rw [e]; exact h3
+      · exact ih hg0 p hp
+  refine ⟨fun k ↦ (st k).1, fun k ↦ A (st k).1 (st k).2, rfl, fun k ↦ hA _ _, fun k ↦ ?_,
+    fun k ↦ (hA _ _).le, fun k ↦ ?_, fun k ↦ length_lbfgsPairs_le _ _ _ _,
+    fun k q hq ↦ exists_of_mem_lbfgsPairs hq⟩
+  · rw [← hl]
+  · rw [← hl]; exact hW _ _ (hinv k)
+
+/-- **Existence of L-BFGS runs with the scaling (7.20)** [NW, Algorithm 7.5][NW], with the memory
+`n + 1`, `H₀ 0 = γ₀ I`, `γ₀ > 0`, as in `ConvexAnalysis.IsLBFGSRun.convergesRLinearly_of_scaling`.
+-/
+theorem exists_isLBFGSRun_scaling [CompleteSpace E] (hf : ∀ y, HasGradientAt f (f' y) y)
+    (hbdd : BddBelow (range f)) (hc₁ : 0 < c₁) (hc₁1 : c₁ < 1) (hc₁₂ : c₁ ≤ c₂) (hc₂ : c₂ < 1)
+    (n : ℕ) {γ₀ : ℝ} (hγ₀ : 0 < γ₀) (x₀ : E) :
+    ∃ (H₀ : ℕ → E →L[ℝ] E) (x : ℕ → E) (α : ℕ → ℝ), x 0 = x₀ ∧ (∀ k, 0 < α k) ∧ H₀ 0 = γ₀ • 1 ∧
+      (∀ k, H₀ (k + 1) = (⟪x (k + 1) - x k, f' (x (k + 1)) - f' (x k)⟫_ℝ /
+        ⟪f' (x (k + 1)) - f' (x k), f' (x (k + 1)) - f' (x k)⟫_ℝ) • 1) ∧
+      IsLBFGSRun f f' c₁ c₂ (n + 1) H₀ (lbfgsPairs x (fun k ↦ f' (x k)) (n + 1)) x α := by
+  let Rl : List (E × E) → E →L[ℝ] E := fun l ↦
+    (l.head?.elim γ₀ fun p ↦ ⟪p.1, p.2⟫_ℝ / ⟪p.2, p.2⟫_ℝ) • 1
+  obtain ⟨x, α, h0, hα, h⟩ := exists_isLBFGSRun hf hbdd hc₁ hc₁1 hc₁₂ hc₂ (n + 1) Rl
+    (fun l hl z hz ↦ by
+    have key : ∀ γ : ℝ, 0 < γ → 0 < ⟪(γ • 1 : E →L[ℝ] E) z, z⟫_ℝ := fun γ hγ ↦ by
+      have := norm_pos_iff.2 hz
+      have h : ⟪(γ • 1 : E →L[ℝ] E) z, z⟫_ℝ = γ * ‖z‖ ^ 2 := by simp [real_inner_smul_left]
+      rw [h]
+      positivity
+    refine key _ ?_
+    rcases l with - | ⟨p, l⟩
+    · exact hγ₀
+    · have hp := hl p List.mem_cons_self
+      have hy : p.2 ≠ 0 := by rintro h; simp [h] at hp
+      exact div_pos (by rwa [real_inner_comm]) (real_inner_self_pos.2 hy)) x₀
+  exact ⟨_, x, α, h0, hα, by simp [Rl, lbfgsPairs], fun k ↦ by simp [Rl, lbfgsPairs_succ], h⟩
 
 end Convergence
 
@@ -874,6 +1001,16 @@ theorem bfgs_isSymmetric_and_pos_of_lt {n : ℕ} (hB0 : (B 0 : E →ₗ[ℝ] E).
     rw [hB k hk]
     exact ⟨isSymmetric_bfgsUpdate h.1 _ _,
       fun z hz ↦ inner_bfgsUpdate_apply_self_pos h.1 h.2 (hsy k hk) hz⟩
+
+/-- The BFGS updates with the pairs `(s i, y i)`, `i < n`, as `lbfgsMatrix`. -/
+theorem lbfgsMatrix_reverse_eq {n : ℕ}
+    (hB : ∀ k < n, B (k + 1) = bfgsUpdate (B k) (s k) (y k)) :
+    lbfgsMatrix (B 0) ((List.range n).map fun i ↦ (s i, y i)).reverse = B n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.reverse_append]
+    simp [lbfgsMatrix, ih fun k hk ↦ hB k (by omega), hB n n.lt_succ_self]
 
 /-- The compact representation in terms of solutions of the linear system with the middle matrix of
 [NW, (7.24)][NW], written with sums over `ℕ`: the last pair is split off in the induction. -/
@@ -940,6 +1077,15 @@ noncomputable def bfgsMiddleMatrix (B₀ : E →L[ℝ] E) (s y : ℕ → E) (n :
     (.of fun i j ↦ if j < i then ⟪s i, y j⟫_ℝ else 0)
     (.of fun i j ↦ if i < j then ⟪s j, y i⟫_ℝ else 0)
     (-Matrix.diagonal fun i : Fin n ↦ ⟪s i, y i⟫_ℝ)
+
+/-- The middle matrix is symmetric for a symmetric `B₀`. -/
+theorem isSymm_bfgsMiddleMatrix {B₀ : E →L[ℝ] E} (hB0 : (B₀ : E →ₗ[ℝ] E).IsSymmetric) (n : ℕ) :
+    (bfgsMiddleMatrix B₀ s y n).IsSymm := by
+  refine Matrix.IsSymm.fromBlocks ?_ ?_ ?_
+  · ext i j
+    exact (real_inner_comm _ _).trans (hB0 (s i) (s j))
+  · rfl
+  · rw [Matrix.IsSymm, Matrix.transpose_neg, Matrix.diagonal_transpose]
 
 /-- A solution of the system with the middle matrix, in terms of sums over `ℕ`. -/
 private theorem bfgsMiddleMatrix_system {n : ℕ} {z : E} {w : Fin n ⊕ Fin n → ℝ}
@@ -1034,6 +1180,21 @@ theorem bfgs_apply_eq_compact {n : ℕ} (hB0 : (B 0 : E →ₗ[ℝ] E).IsSymmetr
     (fun i ↦ (if h : i < n then w (.inl ⟨i, h⟩) else 0) • s i), ← Fin.sum_univ_eq_sum_range
     (fun i ↦ (if h : i < n then w (.inr ⟨i, h⟩) else 0) • y i), map_sub, map_sum]
   simp
+
+/-- The compact representation for `lbfgsMatrix`: the L-BFGS matrix `B` of the pairs `(s i, y i)`,
+`i < n`, `s (n - 1), y (n - 1)` being the newest pair [NW, (7.29)][NW]. -/
+theorem lbfgsMatrix_apply_eq_compact {n : ℕ} {B₀ : E →L[ℝ] E}
+    (hB0 : (B₀ : E →ₗ[ℝ] E).IsSymmetric) (hB0pd : ∀ z, z ≠ 0 → 0 < ⟪B₀ z, z⟫_ℝ)
+    (hsy : ∀ k < n, 0 < ⟪y k, s k⟫_ℝ) (z : E) :
+    let w := (bfgsMiddleMatrix B₀ s y n)⁻¹.mulVec
+      (Sum.elim (fun i : Fin n ↦ ⟪s i, B₀ z⟫_ℝ) fun i : Fin n ↦ ⟪y i, z⟫_ℝ)
+    lbfgsMatrix B₀ ((List.range n).map fun i ↦ (s i, y i)).reverse z =
+      B₀ z - ∑ i : Fin n, w (.inl i) • B₀ (s i) - ∑ i : Fin n, w (.inr i) • y i := by
+  let B : ℕ → E →L[ℝ] E := fun k ↦ k.rec B₀ fun k A ↦ bfgsUpdate A (s k) (y k)
+  have h : lbfgsMatrix B₀ ((List.range n).map fun i ↦ (s i, y i)).reverse = B n :=
+    lbfgsMatrix_reverse_eq (B := B) fun _ _ ↦ rfl
+  rw [h]
+  exact bfgs_apply_eq_compact (B := B) hB0 hB0pd (fun _ _ ↦ rfl) hsy z
 
 end Compact
 

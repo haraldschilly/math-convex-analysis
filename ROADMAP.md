@@ -4311,9 +4311,14 @@ Newton-type methods, large-scale and complexity:
   Liu–Nocedal's trace and determinant, hence without finite dimension; `WolfeConditions.sub_le_mul_of_inner_bounds` (one
   Wolfe step of any quasi-Newton method with bounded matrices); `IsLBFGSRun` (Algorithm 7.5, any choice of at most `n`
   previous pairs), `convergesRLinearly` (Liu–Nocedal, Theorem 6.1) with the explicit factor `lbfgsFactor`, and
-  `convergesRLinearly_of_scaling` for (7.20); `neg_lbfgsInv_one_apply_eq` (7.23); `bfgs_apply_eq_compact` (Theorem 7.4)
-  and `det_bfgsMiddleMatrix_ne_zero`. **Left out**: the SR1 compact form (7.30), the unrolled formulas (7.31)–(7.33),
-  memoryless BFGS as the conjugate gradient method on quadratics, backtracking line searches. **Mathlib** (BFGS,
+  `convergesRLinearly_of_scaling` for (7.20); `convergesRLinearly_of_hessian` with Liu and Nocedal's own hypotheses, from
+  the cocoercivity `norm_sub_sq_le_mul_inner_of_hessian` on a convex set (in `DampedNewton.lean`), and
+  `convergesRLinearly_of_lipschitz` for a Lipschitz gradient; existence of runs
+  (`exists_isLBFGSRun`, `exists_isLBFGSRun_scaling`); `lbfgsInv_lbfgsPairs_eq` (L-BFGS is BFGS for `k ≤ n`);
+  `neg_lbfgsInv_one_eq_hestenesStiefel` (7.23); `bfgs_apply_eq_compact` (Theorem 7.4), `lbfgsMatrix_apply_eq_compact`
+  (7.29) and `det_bfgsMiddleMatrix_ne_zero`. **Left out**: the compact form of the inverse matrices, the SR1 compact
+  form (7.30), the unrolled formulas (7.31)–(7.33), memoryless BFGS as the conjugate gradient method on quadratics,
+  backtracking line searches. **Mathlib** (BFGS,
   quasi-Newton, limited memory): nothing in master or open PRs. ReasBook's Sun–Yuan, Section 5.7, has the definitions
   and states the rate with `sorry`; nothing is adapted.
 - [x] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
