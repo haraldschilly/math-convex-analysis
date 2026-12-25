@@ -197,7 +197,9 @@ the hyperbolic bounds `prod_le_div_sinh_sq` and `sub_le_div_sinh_sq`;
 `not_sub_le_ten_mul_div_of_quadratic` is itself concrete), `Fejer`
 (`krasnoselskiiMann_exists_tendsto`, `IsAveraged.picard_exists_tendsto`), `FenchelMoreau`
 (`ConvexFun.fenchelConjugate_fenchelConjugate_eq`), `FenchelRockafellar`
-(`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`), `FiniteSum`
+(`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`), `FilterMethods` (a filter update,
+`not_isFilterAcceptable_maratos` on `ℝ²`, and `tendsto_zero_of_envelopeAcceptable` for a
+sequence whose objective values alternate), `FiniteSum`
 (`subdifferential_sum_of_mem_interior`), `FistaConvergence`
 (`fista_exists_tendsto_toWeakSpace_beckTeboulle`, `acceleratedGradient_exists_tendsto`),
 `GlobalComplexity` (`ZeroOrder.isLeast_pow_of_two_mul_le`;
@@ -564,7 +566,12 @@ and, as dogleg and as exact steps, `IsTrustRegionRun.convergesQQuadratically_of_
 never reaches the root, in `IsEquationTrustRegionRun.isLocalTrustRegionRun`,
 `levenbergMarquardt_convergesQQuadratically`, `levenbergMarquardt_convergesQSuperlinearly`,
 `levenbergMarquardt_convergesQQuadratically_of_isMinOn` and
-`IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn`), `TsengPeacemanRachford`
+`IsEquationTrustRegionRun.convergesQQuadratically_of_isMinOn`),
+`TrustRegionFilter` and `FilterGlobalConvergence` (a run for `min y₁² / 2`, `y₀ = 0` on `ℝ²` from
+an infeasible point, with an `h`-iteration first and a rejected trial step in every iteration, in
+`IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint` and
+`IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt`;
+`IsProjectedGradientStep.exists_forall_acceptable` at a feasible point), `TsengPeacemanRachford`
 (`projectedTseng_tendsto_sub`, `peacemanRachford_tendsto_of_uniformlyMonotone`), `Tychonoff`
 (`exists_isFixedPt_of_convex_of_mapsTo_isCompact_of_locallyConvexSpace`), `UniformConvexFun`
 (`UniformConvexFun.existsUnique_isMinOn_of_coe_le`), `UniformConvexity`
@@ -15120,5 +15127,321 @@ example (x₀ : ℝ) : ∃ x : ℕ → ℝ, x 0 = x₀ ∧ ∀ k : ℕ,
     nlinarith [sq_nonneg y]
 
 end AcceleratedCubicNewton
+
+/-! ### `FilterMethods`, `FilterGlobalConvergence`, `TrustRegionFilter` -/
+
+section FilterMethods
+
+open scoped InnerProductSpace Topology
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- A filter with two pairs, to which `(1/2, 1/2)` is acceptable; the update adds it. -/
+example : IsParetoFilter (filterInsert {((0 : ℝ), (1 : ℝ)), (1, 0)} (1 / 2, 1 / 2)) := by
+  refine IsParetoFilter.filterInsert ?_ ?_
+  · intro p hp q hq hpq
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
+      first | exact absurd rfl hpq | norm_num [Prod.le_def]
+  · intro q hq
+    rcases hq with rfl | rfl <;> norm_num [Prod.le_def]
+
+/-- **The filter rejects the Maratos step** on `ℝ²` at the feasible point `(3/5, 4/5)`. -/
+example : ¬IsFilterAcceptable {(maratosObjective pdmE0 maratosX, |maratosConstraint () maratosX|)}
+    (maratosObjective pdmE0 (maratosX + maratosStep pdmE0 maratosX),
+      |maratosConstraint () (maratosX + maratosStep pdmE0 maratosX)|) :=
+  not_isFilterAcceptable_maratos norm_pdmE0 norm_maratosX maratosX_ne.1 maratosX_ne.2 rfl
+
+/-- **The key lemma** for a sequence that uses both alternatives of the envelope condition with
+`β = 1/2`: `f` alternates between `0` and `1` and `h k = 1 / 2ᵏ`. -/
+example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) := by
+  refine tendsto_zero_of_envelopeAcceptable (f := fun k ↦ if Even k then 1 else 0) (β := 1 / 2)
+    (by norm_num) (fun k ↦ by positivity)
+    ⟨0, Set.forall_mem_range.2 fun k ↦ by positivity⟩ fun j k hjk ↦ Or.inr ?_
+  have h1 : (1 / 2 : ℝ) ^ k ≤ (1 / 2) ^ (j + 1) :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) hjk
+  rw [pow_succ] at h1
+  linarith
+
+/-- The objective `y₁² / 2` on `ℝ²`. -/
+noncomputable def filtF (y : ℝ²) : ℝ := ⟪pdmE1, y⟫_ℝ ^ 2 / 2
+
+/-- Its gradient `y₁ e₁`. -/
+noncomputable def filtG (y : ℝ²) : ℝ² := ⟪pdmE1, y⟫_ℝ • pdmE1
+
+/-- The constraint `y₀ = 0`. -/
+noncomputable def filtC (_ : Unit) (y : ℝ²) : ℝ := ⟪pdmE0, y⟫_ℝ
+
+/-- The point `(a, b)`. -/
+noncomputable def filtP (a b : ℝ) : ℝ² := a • pdmE0 + b • pdmE1
+
+/-- The iterates `(4, 1/2)` and `(4 / 4ᵏ, 2 / 2ᵏ)`, `k ≥ 1`. -/
+noncomputable def filtX (k : ℕ) : ℝ² :=
+  filtP (4 * (1 / 4) ^ k) (if k = 0 then 1 / 2 else 2 * (1 / 2) ^ k)
+
+/-- The points `(1 / 4ᵏ, 2 / 2ᵏ)` after the feasibility phase. -/
+noncomputable def filtZ (k : ℕ) : ℝ² := filtP ((1 / 4) ^ k) (2 * (1 / 2) ^ k)
+
+/-- The trial steps: `-2 b e₁` for the radius `4`, and `-(b / 2) e₁` for the radius `2`, at the
+point `(a, b)`. -/
+noncomputable def filtD (k : ℕ) (Δ : ℝ) : ℝ² :=
+  if Δ = 4 then (-2 * (2 * (1 / 2) ^ k) : ℝ) • pdmE1 else (-(1 / 2) ^ k : ℝ) • pdmE1
+
+/-- The first coordinate of `(a, b)`. -/
+theorem inner_filtP_zero (a b : ℝ) : ⟪pdmE0, filtP a b⟫_ℝ = a := by
+  rw [filtP, inner_add_right, inner_smul_right, inner_smul_right, inner_pdmE0_pdmE0,
+    inner_pdmE0_pdmE1]
+  ring
+
+/-- The second coordinate of `(a, b)`. -/
+theorem inner_filtP_one (a b : ℝ) : ⟪pdmE1, filtP a b⟫_ℝ = b := by
+  rw [filtP, inner_add_right, inner_smul_right, inner_smul_right, inner_pdmE1_pdmE0,
+    inner_pdmE1_pdmE1]
+  ring
+
+/-- A step along `e₁`. -/
+theorem filtP_add_smul (a b t : ℝ) : filtP a b + t • pdmE1 = filtP a (b + t) := by
+  rw [filtP, filtP, add_assoc, ← add_smul]
+
+/-- A bound of the norm of `(a, b)`. -/
+theorem norm_filtP_le (a b : ℝ) : ‖filtP a b‖ ≤ |a| + |b| := by
+  refine (norm_add_le _ _).trans_eq ?_
+  rw [norm_smul, norm_smul, norm_pdmE0, norm_pdmE1, mul_one, mul_one,
+    Real.norm_eq_abs, Real.norm_eq_abs]
+
+/-- The objective at `(a, b)`. -/
+theorem filtF_filtP (a b : ℝ) : filtF (filtP a b) = b ^ 2 / 2 := by rw [filtF, inner_filtP_one]
+
+/-- The infeasibility at `(a, b)`. -/
+theorem infeasibility_filtP (a b : ℝ) :
+    l1Infeasibility Set.univ filtC (filtP a b) = |a| := by
+  rw [l1Infeasibility_univ]
+  simp [filtC, inner_filtP_zero]
+
+/-- `filtG` is the gradient of `filtF`. -/
+theorem filtF_hasGradientAt (y : ℝ²) : HasGradientAt filtF (filtG y) y := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  have h1 : HasFDerivAt (fun y : ℝ² ↦ ⟪pdmE1, y⟫_ℝ) (innerSL ℝ pdmE1) y :=
+    (innerSL ℝ pdmE1).hasFDerivAt
+  have h2 := (h1.pow 2).mul_const (1 / 2 : ℝ)
+  refine (h2.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
+  · ext w
+    simp [filtG, InnerProductSpace.toDual_apply_apply]
+    ring
+  · simp only [filtF]
+    ring
+
+/-- The gradient of the constraint is `e₀`. -/
+theorem filtC_hasGradientAt (i : Unit) (y : ℝ²) : HasGradientAt (filtC i) pdmE0 y :=
+  hasGradientAt_of_forall_eq_inner_add (b := 0) (fun z ↦ by simp [filtC]) y
+
+/-- The projected gradient direction at `(a, b)` is `-b e₁`. -/
+theorem filt_projected (a b : ℝ) : IsProjectedGradientStep
+    (linearizedSet Set.univ filtC (fun _ _ ↦ pdmE0) (filtP a b)) (filtG (filtP a b)) (filtP a b)
+      ((-b) • pdmE1) := by
+  refine ⟨⟨fun i _ ↦ ?_, fun i hi ↦ absurd (Set.mem_univ i) hi⟩, fun y _ ↦ ?_⟩
+  · rw [add_sub_cancel_left, inner_smul_right, inner_pdmE0_pdmE1, mul_zero]
+  · have : filtP a b - filtG (filtP a b) - (filtP a b + (-b) • pdmE1) = 0 := by
+      rw [filtG, inner_filtP_one, neg_smul]
+      abel
+    rw [this, norm_zero]
+    exact norm_nonneg _
+
+/-- **A run of the filter method** for `min y₁² / 2` subject to `y₀ = 0`, with `α = 1/4`,
+`η = 1/2`, `B k = 0` and any margin `θ`: from the infeasible point `(4, 1/2)`; in every iteration
+the feasibility phase divides `y₀` by `4`, the trial step of radius `4` gives no decrease and is
+rejected, and the one of radius `2` is accepted. -/
+theorem filt_isRun (θ : ℝ → ℝ) : IsTrustRegionFilterRun Set.univ filtF filtG filtC
+    (fun _ _ ↦ pdmE0) (1 / 4) θ (1 / 2) 1 1 4 (fun _ ↦ 0) filtX filtZ
+    (fun k ↦ (-(2 * (1 / 2) ^ k) : ℝ) • pdmE1) (fun _ ↦ 4) (fun _ ↦ 1) filtD := by
+  have hhx : ∀ k, l1Infeasibility Set.univ filtC (filtX k) = 4 * (1 / 4) ^ k := fun k ↦ by
+    rw [filtX, infeasibility_filtP, abs_of_pos (by positivity)]
+  have hhz : ∀ k, l1Infeasibility Set.univ filtC (filtZ k) = (1 / 4) ^ k := fun k ↦ by
+    rw [filtZ, infeasibility_filtP, abs_of_pos (by positivity)]
+  -- the infeasibility is always reduced enough
+  have hacc : ∀ (k : ℕ) (u : ℝ), IsFilterAcceptable
+      (insert (filterShift (1 / 4) (filtF (filtX k), l1Infeasibility Set.univ filtC (filtX k)))
+        (runFilter filtF (l1Infeasibility Set.univ filtC) (1 / 4) θ filtX k))
+      (u, (1 / 4) ^ k) := by
+    intro k u q hq hle
+    obtain ⟨i, hik, hi⟩ : ∃ i ≤ k, q = filterShift (1 / 4)
+        (filtF (filtX i), l1Infeasibility Set.univ filtC (filtX i)) := by
+      rcases hq with rfl | ⟨i, hi, -, rfl⟩
+      · exact ⟨k, le_rfl, rfl⟩
+      · exact ⟨i, hi.le, rfl⟩
+    have h1 := (Prod.le_def.1 hle).2
+    have h2 : (1 / 4 : ℝ) ^ k ≤ (1 / 4) ^ i := pow_le_pow_of_le_one (by norm_num) (by norm_num) hik
+    have h3 : (0 : ℝ) < (1 / 4) ^ i := by positivity
+    rw [hi, filterShift, hhx] at h1
+    simp only at h1
+    linarith
+  have hd1 : ∀ k, filtD k (4 / 2 ^ 1) = (-(1 / 2) ^ k : ℝ) • pdmE1 := fun k ↦ by
+    norm_num [filtD]
+  have hd0 : ∀ k, filtD k (4 / 2 ^ 0) = (-2 * (2 * (1 / 2) ^ k) : ℝ) • pdmE1 := fun k ↦ by
+    norm_num [filtD]
+  have hsucc : ∀ k, filtX (k + 1) = filtZ k + filtD k (4 / 2 ^ 1) := fun k ↦ by
+    rw [hd1, filtZ, filtP_add_smul, filtX, ite_eq_right (Nat.succ_ne_zero k), pow_succ, pow_succ]
+    congr 1 <;> ring
+  have hfx : ∀ k, filtF (filtX (k + 1)) = ((1 / 2) ^ k) ^ 2 / 2 := fun k ↦ by
+    rw [hsucc, hd1, filtZ, filtP_add_smul, filtF_filtP]
+    ring
+  have hfz : ∀ k, filtF (filtZ k) = 2 * ((1 / 2) ^ k) ^ 2 := fun k ↦ by
+    rw [filtZ, filtF_filtP]
+    ring
+  have hle1 : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1 := fun k ↦ pow_le_one₀ (by norm_num) (by norm_num)
+  have h0 : ∀ k : ℕ, (0 : ℝ) < (1 / 2) ^ k := fun k ↦ by positivity
+  have hpred : ∀ k t, predictedReduction (filtG (filtZ k)) 0 (t • pdmE1) =
+      -(2 * (1 / 2) ^ k * t) := fun k t ↦ by
+    rw [predictedReduction_eq, filtG, filtZ, inner_filtP_one, inner_smul_left, inner_smul_right,
+      inner_pdmE1_pdmE1]
+    simp
+  have hcases : ∀ i ≤ 1, i = 0 ∨ i = 1 := fun i hi ↦ by omega
+  refine {
+    feasibility_eq := fun k hk ↦ ?_
+    feasibility_lt := fun k _ ↦ ?_
+    feasibility_acceptable := fun k _ ↦ ?_
+    optimality_le := fun k ↦ ?_
+    optimality_acceptable := fun k ↦ ?_
+    projected := fun k ↦ filt_projected _ _
+    radius_le := fun _ ↦ le_rfl
+    norm_step_le := fun k i hi ↦ ?_
+    step_mem := fun k i hi ↦ ?_
+    step_decrease := fun k i hi ↦ ?_
+    rejected := fun k i hi _ ↦ ?_
+    succ_eq := hsucc
+    accepted := fun k ↦ ?_ }
+  · rw [hhx] at hk
+    exact absurd hk (by positivity)
+  · rw [hhx, hhz]
+    have : (0 : ℝ) < (1 / 4) ^ k := by positivity
+    linarith
+  · rw [hhz]
+    exact hacc k _
+  · rw [hfx, hfz]
+    nlinarith [h0 k]
+  · rw [hhx (k + 1), show (4 : ℝ) * (1 / 4) ^ (k + 1) = (1 / 4) ^ k by rw [pow_succ]; ring]
+    exact hacc k _
+  · rcases hcases i hi with rfl | rfl
+    · rw [hd0, norm_smul, norm_pdmE1, Real.norm_eq_abs, abs_of_nonpos (by linarith [h0 k])]
+      linarith [hle1 k]
+    · rw [hd1, norm_smul, norm_pdmE1, norm_neg, Real.norm_of_nonneg (h0 k).le]
+      linarith [hle1 k]
+  · obtain ⟨t, ht⟩ : ∃ t : ℝ, filtD k (4 / 2 ^ i) = t • pdmE1 := by
+      rcases hcases i hi with rfl | rfl
+      · exact ⟨_, hd0 k⟩
+      · exact ⟨_, hd1 k⟩
+    refine ⟨fun _ _ ↦ ?_, fun i hi ↦ absurd (Set.mem_univ i) hi⟩
+    rw [ht, add_sub_cancel_left, inner_smul_right, inner_pdmE0_pdmE1, mul_zero]
+  · have hφ : projectedDescentRate (filtG (filtZ k)) ((-(2 * (1 / 2) ^ k) : ℝ) • pdmE1) =
+        2 * (1 / 2) ^ k := by
+      rw [projectedDescentRate, filtG, filtZ, inner_filtP_one, inner_smul_left, inner_smul_right,
+        inner_pdmE1_pdmE1, norm_smul, norm_pdmE1, norm_neg,
+        Real.norm_of_nonneg (by linarith [h0 k])]
+      have := (h0 k).ne'
+      simp only [RCLike.conj_to_real]
+      field_simp
+    have h1 : generalizedCauchyDecrease 1 1 (filtG (filtZ k)) ((-(2 * (1 / 2) ^ k) : ℝ) • pdmE1)
+        (4 / 2 ^ i) ≤ 2 * ((1 / 2) ^ k) ^ 2 := by
+      rw [generalizedCauchyDecrease, hφ]
+      have h2 : min (min (2 * (1 / 2) ^ k / 1) ‖(-(2 * (1 / 2) ^ k) : ℝ) • pdmE1‖) (4 / 2 ^ i) ≤
+          2 * (1 / 2 : ℝ) ^ k := by
+        rw [div_one]
+        exact (min_le_left _ _).trans (min_le_left _ _)
+      nlinarith [mul_le_mul_of_nonneg_left h2 (h0 k).le]
+    refine h1.trans ?_
+    rcases hcases i hi with rfl | rfl
+    · rw [hd0, hpred]
+      nlinarith [h0 k]
+    · rw [hd1, hpred]
+      nlinarith [h0 k]
+  · obtain rfl : i = 0 := by omega
+    rw [hfz, hd0, hpred, filtZ, filtP_add_smul, filtF_filtP]
+    nlinarith [h0 k]
+  · rw [hfz, hfx, hd1, hpred]
+    nlinarith [h0 k]
+
+/-- The first iteration is an `h`-iteration: the objective grows from `1/8` to `1/2`, and the filter
+is not empty afterwards. -/
+theorem filt_not_isFIteration {θ : ℝ → ℝ} (hθ : ∀ t, 0 ≤ t → 0 ≤ θ t) :
+    ¬IsFIteration filtF (l1Infeasibility Set.univ filtC) θ filtX 0 := by
+  have h1 := hθ _ (l1Infeasibility_nonneg (E := Set.univ) (c := filtC) (x := filtX 0))
+  rw [IsFIteration, not_lt]
+  have h2 : filtF (filtX 0) = 1 / 8 := by rw [filtX, filtF_filtP]; norm_num
+  have h3 : filtF (filtX (0 + 1)) = 1 / 2 := by rw [filtX, filtF_filtP]; norm_num
+  rw [h2, h3]
+  linarith
+
+/-- **Global convergence of the filter method** for this run, in both forms: with the margin `0`
+some cluster point is a KKT point, and with the margin `min (t ^ 2) (1/4)` every cluster point is.
+-/
+example : (∃ a, MapClusterPt a atTop filtX ∧ ∃ lam, IsKKTPoint Set.univ filtF filtC a lam) ∧
+    ∀ a, MapClusterPt a atTop filtX → ∃ lam, IsKKTPoint Set.univ filtF filtC a lam := by
+  have hle : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → ∀ k : ℕ, 0 ≤ t ^ k ∧ t ^ k ≤ 1 := fun t h0 h1 k ↦
+    ⟨pow_nonneg h0 k, pow_le_one₀ h0 h1⟩
+  have h4 := hle (1 / 4) (by norm_num) (by norm_num)
+  have h2 := hle (1 / 2) (by norm_num) (by norm_num)
+  have hx : ∀ k, filtX k ∈ Metric.closedBall (0 : ℝ²) 6 := fun k ↦ by
+    rw [mem_closedBall_zero_iff]
+    refine (norm_filtP_le _ _).trans ?_
+    rw [abs_of_nonneg (by linarith [(h4 k).1])]
+    have : |if k = 0 then (1 / 2 : ℝ) else 2 * (1 / 2) ^ k| ≤ 2 := by
+      split_ifs
+      · norm_num
+      · rw [abs_of_nonneg (by linarith [(h2 k).1])]
+        linarith [(h2 k).2]
+    linarith [(h4 k).2]
+  have hz : ∀ k, filtZ k ∈ Metric.closedBall (0 : ℝ²) 6 := fun k ↦ by
+    rw [mem_closedBall_zero_iff]
+    refine (norm_filtP_le _ _).trans ?_
+    rw [abs_of_nonneg (h4 k).1, abs_of_nonneg (by linarith [(h2 k).1])]
+    linarith [(h4 k).2, (h2 k).2]
+  have H5 : ∀ k, dist (filtZ k) (filtX k) ≤
+      2 * l1Infeasibility Set.univ filtC (filtX k) := fun k ↦ by
+    have h1 : filtZ k - filtX k = filtP ((1 / 4) ^ k - 4 * (1 / 4) ^ k)
+        (2 * (1 / 2) ^ k - if k = 0 then 1 / 2 else 2 * (1 / 2) ^ k) := by
+      simp only [filtZ, filtX, filtP, sub_smul]
+      abel
+    rw [dist_eq_norm, h1]
+    refine (norm_filtP_le _ _).trans ?_
+    rw [filtX, infeasibility_filtP, abs_of_nonneg (a := 4 * (1 / 4) ^ k) (by linarith [(h4 k).1]),
+      abs_of_nonpos (by linarith [(h4 k).1])]
+    rcases eq_or_ne k 0 with rfl | hk
+    · norm_num
+    · rw [ite_eq_right hk, sub_self, abs_zero]
+      linarith [(h4 k).1]
+  have hfL : ∀ y ∈ (Set.univ : Set ℝ²), ∀ w ∈ (Set.univ : Set ℝ²),
+      ‖filtG y - filtG w‖ ≤ 1 * ‖y - w‖ := fun y _ w _ ↦ by
+    rw [filtG, filtG, ← sub_smul, ← inner_sub_right, norm_smul, norm_pdmE1, mul_one]
+    simpa [norm_pdmE1] using norm_inner_le_norm (𝕜 := ℝ) pdmE1 (y - w)
+  have hM : ∀ a : ℝ², MFCQAt Set.univ filtC a := fun a ↦ by
+    refine ⟨(linearIndependent_subsingleton_index_iff _).2 fun i ↦ ?_, 0, by simp,
+      fun i hi ↦ absurd (Set.mem_univ i) hi⟩
+    rw [(filtC_hasGradientAt i a).gradient, ← norm_ne_zero_iff, norm_pdmE0]
+    exact one_ne_zero
+  constructor
+  · obtain ⟨a, -, ha⟩ := (filt_isRun fun _ ↦ 0).exists_mapClusterPt_isKKTPoint (L := 1)
+      (by norm_num) (by norm_num) (fun _ _ ↦ le_rfl)
+      (fun ε hε ↦ ⟨1, one_pos, fun t _ _ ↦ by positivity⟩) (by norm_num) (by norm_num) one_pos
+      one_pos (by norm_num) (fun _ ↦ by simp) (isCompact_closedBall _ _) isOpen_univ
+      (Set.subset_univ _) (fun y _ ↦ filtF_hasGradientAt y) (fun i y _ ↦ filtC_hasGradientAt i y)
+      hfL (fun _ _ _ _ _ ↦ by simp) hx hz H5 fun a _ _ _ ↦ hM a
+    exact ⟨a, ha⟩
+  · intro a ha
+    obtain ⟨h5, h6, h7⟩ := min_sq_margin (ε := 1 / 4) (by norm_num)
+    exact (filt_isRun fun t ↦ min (t ^ 2) (1 / 4)).exists_isKKTPoint_of_mapClusterPt (L := 1)
+      (by norm_num) (by norm_num) h5 h6 (by norm_num) (by norm_num) one_pos
+      one_pos (by norm_num) (fun _ ↦ by simp) (isCompact_closedBall _ _) isOpen_univ
+      (Set.subset_univ _) (fun y _ ↦ filtF_hasGradientAt y) (fun i y _ ↦ filtC_hasGradientAt i y)
+      hfL (fun _ _ _ _ _ ↦ by simp) hx hz H5 (fun a _ _ _ ↦ hM a) h7 ha
+
+/-- **The inner loop terminates** at the feasible point `(0, 1)` with the pair of the point itself
+in the filter. -/
+example := (filt_projected 0 1).exists_forall_acceptable (f := filtF) (B := 0) (η := 1 / 2) (ξ := 1)
+  (β := 1) (fun h ↦ by simpa [norm_smul, norm_pdmE1] using congrArg norm h)
+  (Set.finite_singleton (filtF (filtP 0 1), (0 : ℝ)))
+  (fun q hq ↦ Or.inl (by rw [Set.mem_singleton_iff.1 hq])) (by norm_num) (by norm_num) one_pos
+  one_pos (filtF_hasGradientAt _) fun i ↦
+    (hasGradientAt_iff_hasFDerivAt.1 (filtC_hasGradientAt i _)).continuousAt
+
+end FilterMethods
 
 end NonVacuity

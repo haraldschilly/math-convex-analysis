@@ -220,6 +220,11 @@ theorem l1Infeasibility_eq_zero_iff : l1Infeasibility E c x = 0 ↔ x ∈ feasib
     mem_feasibleSet_iff_forall_constraintViolation_eq_zero]
   simp
 
+/-- The measure of infeasibility is continuous at `x` if the constraints are. -/
+theorem continuousAt_l1Infeasibility [TopologicalSpace H] (hc : ∀ i, ContinuousAt (c i) x) :
+    ContinuousAt (l1Infeasibility E c) x :=
+  tendsto_finsetSum _ fun i _ ↦ (ContinuousAt.constraintViolation (hc i)).abs
+
 /-- For equality constraints the measure of infeasibility is `‖c x‖₁ = ∑ i, |c i x|`. -/
 theorem l1Infeasibility_univ : l1Infeasibility univ c x = ∑ i, |c i x| := by
   simp [l1Infeasibility, constraintViolation_of_mem]

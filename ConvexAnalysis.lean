@@ -129,6 +129,9 @@ import ConvexAnalysis.Sensitivity
 import ConvexAnalysis.SQP
 import ConvexAnalysis.MeritFunctions
 import ConvexAnalysis.LineSearchSQP
+import ConvexAnalysis.FilterMethods
+import ConvexAnalysis.FilterGlobalConvergence
+import ConvexAnalysis.TrustRegionFilter
 import ConvexAnalysis.NonlinearEquations
 import ConvexAnalysis.Broyden
 import ConvexAnalysis.EstimateSequences

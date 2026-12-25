@@ -4430,8 +4430,35 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   `B k` one would have to choose `p = 0` at KKT points). **Open for the author**: the missing bound in the printed
   rule of Algorithm 18.3 could become a small item of a next version of the collected corrections note; the remark
   on Section 15.6 is only a missing condition in an explanatory sentence.
-- [ ] B. filter methods ([NW, Chapter 15]): a filter SQP or trust-region filter method with a global convergence
-  theorem from the literature (Fletcher–Leyffer–Toint), chosen in the brief.
+- [x] B. filter methods ([NW, Chapter 15]): a filter SQP or trust-region filter method with a global convergence
+  theorem from the literature, chosen in the brief.
+  Done in three files, after Gonzaga, Karas, Vanti (SIAM J. Optim. 14, 2004; read and cited in the authors' public
+  preprint). `FilterMethods.lean`: acceptability, filters and the filter update ([NW, Definition 15.2]), the envelope
+  (15.33) and its slanting variant, the shifted pairs of the paper; the filter rejects the Maratos step of Example
+  15.4; **the key lemma**: if `h k ≥ 0`, `f` is bounded below and every pair satisfies one of the envelope conditions
+  against all earlier pairs, then `h k → 0` for the whole sequence, without an upper bound on `h`; it fails without
+  the envelope and for `f` unbounded below. If the condition is checked only against the current filter, after the
+  removal of dominated pairs, the slanting variant still gives `h k → 0`, but (15.33) does not (counterexample; NW's
+  Algorithm 15.1 is a framework without a convergence claim, so this is no error of the book).
+  `FilterGlobalConvergence.lean`: `IsFilterRun`, runs of the algorithm with a feasibility and an optimality phase and
+  a margin `θ` in the rule for filter entries; from efficiency conditions on the phases, some cluster point is
+  feasible and stationary (Theorem 2.7), the objective values converge (Theorem 4.3) and, for the modified rule, every
+  cluster point is feasible and stationary (Theorem 4.5). `TrustRegionFilter.lean`: the trust-region optimality phase
+  (Algorithm 3.2) for equality and inequality constraints with the `ℓ₁` infeasibility, `IsTrustRegionFilterRun`; the
+  efficiency conditions are proved (Lemma 3.5), so **some cluster point is a KKT point, and for the modified rule every
+  cluster point is one**, if the iterates and the points of the feasibility phase stay in a compact set, the gradients
+  are Lipschitz on an open set containing it, `‖B k‖ ≤ β`, MFCQ holds at the feasible cluster points, and the feasibility
+  phase succeeds in every iteration with `‖z k - x k‖ ≤ C h (x k)` (a hypothesis, as in the paper); trial steps exist
+  (generalized Cauchy point) and the inner loop terminates. Lemma 3.3 of the paper is false as stated (counterexamples;
+  the upper bound, which the proof uses, holds for the `ℓ₁` norm), and the argument for termination has a gap at
+  feasible iterates (FINDINGS.md). The run in `verify/NonVacuity.lean` has an infeasible start, an `h`-iteration and a
+  rejected trial step in every iteration. **Left out**: the trust-region SQP-filter algorithm of
+  Fletcher, Gould, Leyffer, Toint and Wächter (one convergence theory was enough for the package); a concrete feasibility
+  phase and with it the existence of runs in general (it can fail near infeasible stationary points of `h`); the
+  simplified tangential step (Section 4.3 of the paper); other norms for `h`; local superlinear convergence and
+  interior-point filters (not in the brief). **Mathlib** (filter method, filter SQP, feasibility restoration, Pareto
+  filter, Mangasarian, nonlinear programming; Maratos and trust region in the sources): nothing in master or in pull
+  requests. A code search of optlib found no Lean file on filter methods.
 - [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
 - [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
@@ -4454,7 +4481,7 @@ only where the entry says so.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); filters and the watchdog strategy (Chapter 15); the local theory of 17.6 and 18.1 |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15); the local theory of 17.6 and 18.1 |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

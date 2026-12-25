@@ -237,6 +237,20 @@ numbers refer to the editions in `docs/references.bib`.
   Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
   [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
 
+- **Gonzaga–Karas–Vanti, Lemma 3.3** (*A globally convergent filter method for nonlinear programming*, SIAM J. Optim.
+  14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the journal
+  version was not available to us): for `z` in a compact set and `z + d` in the linearized set `L(z)`, the lemma claims
+  `|h (z + d) - h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations. The lower bound fails: for
+  the constraint `y ≥ 0` on `ℝ` and `z = -1`, the step `d = t ∈ [0, 1]` lies in `L(z)` and `h (z + d) - h z = -t`, a
+  decrease of first order. The upper bound `h (z + d) ≤ h z + O(‖d‖²)` holds for monotone norms, here proved for the
+  `ℓ₁` norm; for an arbitrary norm, which (1.2) of the paper allows, it fails as well (`|a| + 2 |a - b|`). The
+  convergence proof (Lemma 3.5) uses only the upper bound, so for the `ℓ₁` norm the convergence theorems hold, as
+  proved here; for norms that are not monotone we did not examine them. Literature: a brief web search found no
+  erratum; later papers on the method were not checked.
+  Lean: [`not_exists_abs_l1Infeasibility_sub_le`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le),
+  [`not_exists_norm_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_norm_violation_le_add_sq),
+  [`l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet).
+
 ## Statements that need their context
 
 Four statements are false under one reading of their text but true when read with their context: an ambiguous
@@ -614,6 +628,13 @@ counterexample to the first reading and the statement under the contextual one.
   [`pardalosRosenEta_mem_Icc`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.pardalosRosenEta_mem_Icc),
   [`exists_sum_quadratic_sub_ge`](ConvexAnalysis/Decomposition.lean#ConvexAnalysis.exists_sum_quadratic_sub_ge).
 
+- **Gonzaga–Karas–Vanti, Algorithm 3.2** (the same preprint, p. 14): that the inner loop of the optimality phase
+  terminates is derived from `z k ∉ F̄ k` ("by construction"), where `F̄ k` is the region forbidden by the filter with the
+  temporary entry `(f (x k) - α h (x k), (1 - α) h (x k))`. At a feasible iterate `z k = x k`, and the temporary entry
+  is the pair of `z k` itself, so `z k ∈ F̄ k`. The loop terminates nevertheless: every entry is above the
+  infeasibility of `z k` or has an objective value at least `f (z k)`, and the trial steps decrease `f`.
+  Lean: [`IsProjectedGradientStep.exists_forall_acceptable`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable).
+
 ## Weaker hypotheses than in the source
 
 - **Nesterov, Theorems 5.1.13, 5.1.16, 5.2.1 and 5.2.2** (self-concordant functions: existence of the minimizer, local
@@ -865,3 +886,11 @@ counterexample to the first reading and the statement under the contextual one.
   proof uses only `B k p k → 0`. (The line search is the backtracking of NW's Section 3.1; see "Statements that need
   their context".)
   Lean: [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).
+- **Global convergence of a filter method** (Gonzaga–Karas–Vanti, Theorems 2.7, 4.3, 4.5; preprint numbering):
+  the iterates lie in a compact set that need not be convex, in any complete inner product space; the matrices `B k`
+  need not be symmetric; MFCQ is needed only at feasible cluster points. The convergence of the objective values
+  (Theorem 4.3, assumed there: (H5), (H6)) does not use the efficiency condition (H6) of the optimality phase. The modified filter rule works with any margin `θ (h (x k))`, `θ t = o(√t)`, that is bounded below by positive numbers
+  away from `0`, instead of `min (h²) ε`.
+  Lean: [`IsFilterRun.exists_tendsto_objective`](ConvexAnalysis/FilterGlobalConvergence.lean#ConvexAnalysis.IsFilterRun.exists_tendsto_objective),
+  [`IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint),
+  [`IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt).

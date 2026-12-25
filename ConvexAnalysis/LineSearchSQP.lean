@@ -663,8 +663,7 @@ theorem IsLineSearchSQPRun.tendsto_l1PenaltyModel_sub
     have hcont : ContinuousOn (l1Penalty E f c μ) K := fun y hy ↦ by
       refine ContinuousAt.continuousWithinAt ?_
       have h1 : ContinuousAt (l1Infeasibility E c) y :=
-        tendsto_finsetSum _ fun i _ ↦
-          (ContinuousAt.constraintViolation (hc i y hy).continuousAt).abs
+        continuousAt_l1Infeasibility fun i ↦ (hc i y hy).continuousAt
       exact (hf y hy).continuousAt.add (h1.const_mul μ)
     refine (hK.bddBelow_image hcont).mono ?_
     rintro - ⟨k, rfl⟩
@@ -805,8 +804,8 @@ theorem IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt
     (hc i xs hxsK).continuousAt.tendsto.comp hσx
   refine ⟨lam, ⟨?_, ?_, fun i hi ↦ ?_, fun i ↦ ?_⟩, ?_⟩
   · rw [← l1Infeasibility_eq_zero_iff]
-    have h1 : ContinuousAt (l1Infeasibility E c) xs := tendsto_finsetSum _ fun i _ ↦
-      (ContinuousAt.constraintViolation (hc i xs hxsK).continuousAt).abs
+    have h1 : ContinuousAt (l1Infeasibility E c) xs :=
+      continuousAt_l1Infeasibility fun i ↦ (hc i xs hxsK).continuousAt
     exact tendsto_nhds_unique (h1.tendsto.comp hσx) (hinf.comp hσ)
   · rw [(hf xs hxsK).gradient]
     simp only [fun i ↦ (hc i xs hxsK).gradient]
