@@ -4604,6 +4604,8 @@ The author's decision (2026-12-25), in this order. It replaces the order of M20â
 numbers and the scopes there stay.
 
 1. **Docking pass** after M19, then **paper v1.5** with M19 (tag and a new aiXiv version).
+   Small items for the pass: wrap the Lean lines over 100 characters (16 on 2026-12-26, most in `NewtonCG.lean`) and let
+   `verify/check_sources.sh` check the length.
 2. **A usability round**, so that others can start with the library. Proposed scope, written out as a brief when it is
    next: worked examples in a directory of their own, checked by CI (a small problem from the model through its KKT
    conditions to the convergence of a method, for a linear program, a lasso problem, a smooth nonlinear program and a

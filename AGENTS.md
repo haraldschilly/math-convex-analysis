@@ -23,7 +23,7 @@ verify/con-leche.sh   # optional locally (a few minutes, about 6 GB); CI runs it
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.
 Add each new file to `ConvexAnalysis.lean`; `verify/check_sources.sh` fails otherwise. `verify/Axioms.lean`
-checks every declaration, so there is no list to maintain. `verify/Vacuity.lean` (about 3 minutes) tries to
+checks every declaration, so there is no list to maintain. `verify/Vacuity.lean` (about 9 minutes in CI) tries to
 derive `False` from the hypotheses of every theorem and to prove or refute every `Prop`-valued definition
 for all arguments (its canaries check each kind of check); a hit must be fixed or put on its allow-list with a reason. `VACUITY_MODULES=M1,M2`
 restricts it to some modules. `verify/NonVacuity.lean` applies the main theorems to concrete data.
