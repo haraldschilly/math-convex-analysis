@@ -36,7 +36,7 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 a = " ".join(s.split(r"\begin{abstract}")[1].split(r"\end{abstract}")[0].split())
 a = re.sub(r"\\fl\{([^}]*)\}", r"\\lfloor \1 \\rfloor", a)
-print(a.replace("~", " ").replace("{,}", ",").replace("---", "—").replace("--", "–"), end="")
+print(a.replace("\\ ", " ").replace("{\\L}", "Ł").replace("\\L{}", "Ł").replace("~", " ").replace("{,}", ",").replace("---", "—").replace("--", "–"), end="")
 EOF
 echo "Archive: $(tar tzf "$work/source.tar.gz" | grep -v '^\./$' | tr '\n' ' ')"
 npx -y aixiv@latest publish --yes --new-version 2611.03751 --changelog "$changelog" \
