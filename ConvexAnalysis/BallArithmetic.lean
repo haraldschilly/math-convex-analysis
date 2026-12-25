@@ -103,7 +103,7 @@ existence proofs are in `ConvexAnalysis.RadiiPolynomial`.
 * On 2026-11-30 Mathlib had no ball arithmetic and no open pull request for it; searches for
   "ball arithmetic", "midpoint radius", "radii polynomial", "rigorous numerics" and "validated
   numerics" found only the `inclusion` tactic (#42850, merged) and its extensions (#45638 and
-  #46487 merged; #45720 and #46628 open).
+  #46487 merged, by now also #46628, #46311 and #45432; #45720 open).
 
 ## References
 

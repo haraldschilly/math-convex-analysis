@@ -839,7 +839,7 @@ theorem isSelfConcordantBarrier_polyhedron {ι : Type*} [Fintype ι] (a : ι →
 omit [CompleteSpace H] in
 /-- The closure of `{x | ⟪a i, x⟫ < b i for all i}` is the polyhedron
 `{x | ⟪a i, x⟫ ≤ b i for all i}` if there is a strictly feasible point. -/
-theorem closure_ofPred_forall_inner_lt {ι : Type*} [Finite ι] (a : ι → H) (b : ι → ℝ)
+theorem closure_ofPred_forall_inner_lt {ι : Type*} (a : ι → H) (b : ι → ℝ)
     (h : ∃ x, ∀ i, ⟪a i, x⟫_ℝ < b i) :
     closure {x | ∀ i, ⟪a i, x⟫_ℝ < b i} = {x | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} := by
   obtain ⟨x₀, h0⟩ := h

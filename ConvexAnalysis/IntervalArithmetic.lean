@@ -145,13 +145,13 @@ by inclusion), whose `+`, `-` (negation and subtraction), `pure` and `length` ar
   `ConvexAnalysis.IntervalArith.mul_le_iff` and its analogues, this is the same as the inclusion
   property of the implemented operation. `ConvexAnalysis.ArithExpr.IsRoundedEval` describes such
   evaluations inductively.
-* The `inclusion` tactic of Mathlib (`Mathlib/Tactic/Inclusion`; PRs #42850, #45638, #46487 and
-  #46628 merged, #45720 open) is an engine that proves numerical bounds on closed real terms.
-  Its class `Inclusion.ToSet Iα α` (`toSet : Iα → Set α`) is how a computational interval type
-  denotes sets; its `Inclusion.Interval α` has endpoints in `WithBot α` and `WithTop α`, computes
-  with `α = Dyadic` for `ℝ`, and its correctness lemmas (`Inclusion.Interval.mul_mem`, …) are
-  inclusion properties stated for any map `f : α → ℝ` of the endpoints.
-  `ConvexAnalysis.IntervalArith.ofInclusion f` converts its finite intervals to
+* The `inclusion` tactic of Mathlib (`Mathlib/Tactic/Inclusion`; PRs #42850, #45638, #46487,
+  #46628, #46311 and #45432 merged, #45720 open) is an engine that proves numerical bounds on closed
+  real terms. Its class `Inclusion.ToSet Iα α` (`toSet : Iα → Set α`) is how a computational
+  interval type denotes sets; its `Inclusion.Interval α` has endpoints in `WithBot α` and
+  `WithTop α`, computes with `α = Dyadic` for `ℝ`, and its correctness lemmas
+  (`Inclusion.Interval.mul_mem`, …) are inclusion properties stated for any map `f : α → ℝ` of the
+  endpoints. `ConvexAnalysis.IntervalArith.ofInclusion f` converts its finite intervals to
   `NonemptyInterval ℝ`; the conversion of the tactic's sum, negative and difference is the exact
   interval result, and the conversion of its product contains `ConvexAnalysis.IntervalArith.mul`.
   The other operations of the tactic (`exp`, `log`, `√`, powers) are bridged in

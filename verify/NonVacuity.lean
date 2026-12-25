@@ -1081,7 +1081,7 @@ end ADMMStep
 example :=
   LocallyLipschitz.comp_absolutelyContinuousOnInterval (F := fun x : ℝ ↦ ‖x‖)
     lipschitzWith_one_norm.locallyLipschitz
-    ((LipschitzWith.id (α := ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval (a := 0) (b := 1))
+    ((LipschitzWith.id (X := ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval (a := 0) (b := 1))
 
 /-- A locally Lipschitz function with derivative `0` everywhere. -/
 example :=
@@ -3838,7 +3838,7 @@ example := exists_mem_Icc_eq_zero_real (a := 0) (b := 1) zero_le_one (f := fun x
 
 /-- Moreau's decomposition for the cone `[0, ∞)`. -/
 example (x : ℝ) :=
-  prox_convexIndicator_add_prox_convexIndicator_polarCone (ProperCone.positive ℝ ℝ) x
+  prox_convexIndicator_add_prox_convexIndicator_polarCone (ProperCone.nonneg ℝ ℝ) x
 
 /-! ### `PolyhedralDuality` -/
 

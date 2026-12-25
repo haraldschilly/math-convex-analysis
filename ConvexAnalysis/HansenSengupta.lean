@@ -867,7 +867,7 @@ theorem exists_mem_of_inter_eq_some {I J K : Inclusion.Interval Dyadic}
 /-- The new side `x₀ i - (b i + ∑_{j ≠ i} G i j (X j - x₀ j)) / G i i` of the Hansen–Sengupta
 step in the row `i`, computed with the intervals of the `inclusion` tactic: the rational point
 `x₀` is enclosed by `Inclusion.IntervalDyadicReal.rat`, products are rounded outward to multiples
-of `2⁻ᵖʳᵉᶜ`, and the inverse is `ConvexAnalysis.DyadicInterval.inv`. It encloses the interval of
+of `2⁻ᵖʳᵉᶜ`, and the inverse is `Inclusion.IntervalDyadicReal.inv`. It encloses the interval of
 `ConvexAnalysis.hansenSenguptaStep`
 (`ConvexAnalysis.DyadicInterval.forall_mem_hansenSenguptaSide`). -/
 def hansenSenguptaSide (prec : ℕ) (G : Fin n → Fin n → Inclusion.Interval Dyadic)
@@ -876,7 +876,7 @@ def hansenSenguptaSide (prec : ℕ) (G : Fin n → Fin n → Inclusion.Interval 
   (rat (x₀ i) prec).sub (roundOut (((b i).add (DyadicInterval.sum fun j ↦
     if j = i then Interval.singleton 0
     else roundOut ((G i j).mul ((X j).sub (rat (x₀ j) prec))) prec)).mul
-      (DyadicInterval.inv (G i i) prec)) prec)
+      (IntervalDyadicReal.inv (G i i) prec)) prec)
 
 /-- One step of the **Hansen–Sengupta operator in dyadic arithmetic** in the row `i`: if the
 diagonal entry `G i i` excludes `0`, the side `X i` is replaced by its intersection with the new
@@ -919,14 +919,14 @@ theorem hansenSenguptaStep_apply_of_ne {i : Fin n}
   · rw [Option.some_inj] at h
     rw [h]
 
-/-- Interval inverses, compared with `ConvexAnalysis.DyadicInterval.inv`. -/
+/-- Interval inverses, compared with `Inclusion.IntervalDyadicReal.inv`. -/
 theorem forall_mem_inv {R : NonemptyInterval ℝ} (h : (0 : ℝ) ∉ R)
     {I : Inclusion.Interval Dyadic} (hRI : ∀ y ∈ R, y ∈ I) (prec : ℕ) :
-    ∀ y ∈ IntervalArith.inv R h, y ∈ DyadicInterval.inv I prec := by
+    ∀ y ∈ IntervalArith.inv R h, y ∈ IntervalDyadicReal.inv I prec := by
   intro y hy
   rw [← SetLike.mem_coe, IntervalArith.coe_inv] at hy
   obtain ⟨r, hr, rfl⟩ := hy
-  exact DyadicInterval.inv_mem (hRI r hr) prec
+  exact IntervalDyadicReal.inv_mem (hRI r hr) prec
 
 /-- Sums of intervals over `j ≠ i`, compared with `ConvexAnalysis.DyadicInterval.sum` with the
 term `0` at `j = i`. -/

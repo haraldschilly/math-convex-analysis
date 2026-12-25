@@ -350,8 +350,8 @@ something about verified global optimization.
   extension (no condition on square roots) or the mean value form (with derivative enclosures of length `O(w)` or only
   bounded) converges, via `BranchAndBound.lean`; Mathlib's `inclusion` tactic: its `+`, `-` are exact and its `*` an
   outward rounding of the exact product on finite intervals with endpoints in any ordered type mapped into `ℝ`. The
-  bridge for its `exp`, `log`, `√`, natural powers, `roundOut` and rational constants, and a dyadic inverse (the tactic
-  has none; open PR #46311), is in `IntervalDyadic.lean`
+  bridge for its `exp`, `log`, `√`, inverse, natural powers, `roundOut` and rational constants is in
+  `IntervalDyadic.lean`
 - [x] **interval differentiation** (`IntervalDerivative.lean`): symbolic partial derivatives `ArithExpr.pderiv` (no
   simplification, so a defined enclosure certifies smoothness on the box) with `HasFDerivAt`/`ContDiffAt`
   correctness; derivative enclosures by Moore's theorem, also with outward rounding, converging linearly with no
@@ -4374,7 +4374,8 @@ Newton-type methods, large-scale and complexity:
   and the quadratic convergence in the rate vocabulary (`ConvergenceRateBridges.lean`).
 
 After the packages (2026-12-25; A–N are done), in this order as in the plan after M17:
-- [ ] a docking pass onto current Mathlib for the files of M18, with the unused-hypothesis scan.
+- [x] a docking pass onto current Mathlib for the files of M18, with the unused-hypothesis scan (see Reviews, fourth run
+  of the skill).
 - [ ] paper v1.4: statistics, the topics and findings of M18.
 - [ ] the author's decision on a next version of the collected corrections note.
 
@@ -5498,3 +5499,22 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `projectedSubgradient_best_le_of_const`, `dampedNewton_le_sub`). Review: the lead compared every changed public statement in the diff with the old one
   (dropped instance arguments only, removed names replaced at their call sites); none is weaker, and the build was
   rerun green.
+- 2026-12-25, fourth run of the `mathlib-sync` skill, on M18 (the files written or changed since `d38c232`): Mathlib
+  `07be4be` → `affbfc3` (496 commits), toolchain `v4.37.0-rc2` → `v4.38.0-rc2`; `docbuild` pins doc-gen4 `v4.38.0-rc2` and the same
+  Mathlib; con-leche, lean4export and Tenet moved to revisions for Lean 4.38. Repairs: `Set.mem_insert` and
+  `Set.mem_singleton` renamed to `_self`, the import `Analysis.Convex.Strong` split, three renamed implicit arguments,
+  `ProperCone.positive` renamed to `nonneg`. `Lean.collectAxioms` no longer reads stored axioms of imported modules in
+  Lean 4.38 and would walk through Mathlib once per declaration, so `verify/Axioms.lean` now walks once through all
+  dependencies (checked with a canary: without `Quot.sound` in the allowed list it fails). Tracked PRs: #46311
+  (inverse and division) and #45432 (`rpow`) of the `inclusion` tactic are merged: the library's dyadic inverse
+  `DyadicInterval.inv` and `inv_mem` are replaced by Mathlib's `Inclusion.IntervalDyadicReal.inv` and `inv_mem`, the
+  bridge is `IntervalArith.inv_le_of_ofInclusion`; `rpow`, sine, cosine and `π` are not bridged, as `ArithExpr` has no
+  such functions. #39574 (`LipschitzSmoothWith`) was withdrawn by its author; #47157 (supporting hyperplane theorem)
+  is new in the list of DESIGN.md. A search for the new theorems whose statements use only Mathlib's notions
+  (`tools/MathlibOnly.lean`, `exact?`; about half of the printed statements do not parse back and were compared by
+  reading and `grep` only) found one: `IntervalArith.update_le_update` is Mathlib's `update_le_update_iff` and is
+  removed. A scan for identical statements found only the two proofs of one bound in `NetworkVerification.lean`, which
+  are meant as a comparison. The unused-hypothesis scan found one instance argument, `[Finite ι]` of
+  `closure_ofPred_forall_inner_lt`, which is dropped. No statement got weaker. 142751 → 142702 lines. Left:
+  `concaveOn_generatingInf` as a case of `concaveOn_sInf_image` (a new import for four lines),
+  `strongConvexOn_of_hessian` from the criterion of `AlphaBB.lean` (its proof is already short).

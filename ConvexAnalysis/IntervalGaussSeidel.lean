@@ -650,14 +650,6 @@ theorem gaussSeidelOp_mono (hA : ∀ i k, A' i k ≤ A i k) (hb : b' ≤ b) (hX 
     exact ⟨Y, by rw [gaussSeidelOp_cons, gaussSeidelRow_eq_some_iff.2 ⟨Z, hZ, rfl⟩,
       Option.bind_some, hY], hYY⟩
 
-omit [Fintype ι] in
-/-- Updating two ordered boxes at the same row with ordered sides keeps them ordered. -/
-theorem update_le_update {i : ι} {v v' : NonemptyInterval ℝ} (h : Z ≤ Z') (hv : v ≤ v') :
-    update Z i v ≤ update Z' i v' := fun k ↦ by
-  rcases eq_or_ne k i with rfl | hk
-  · simpa using hv
-  · rw [update_of_ne hk, update_of_ne hk]; exact h k
-
 /-- If the sweep through `l` succeeds, every row `i ∈ l` was processed from some state
 `Z ⊆ X` with a nonempty result. -/
 theorem exists_le_gaussSeidelRow_ne_none {i : ι} (hi : i ∈ l)
@@ -763,7 +755,8 @@ theorem gaussSeidelOp_le_splitting (hA : ∀ i k, A i k ≤ A' i k + A'' i k)
       rcases eq_or_ne k i with rfl | hk
       · simpa using hV'Z.trans (hZ' k)
       · rw [update_of_ne hk]; exact hZ' k
-    obtain ⟨Y', hY', hYY'⟩ := ih _ _ Y (update_le_update hZ hVV') hZ'' hrest
+    obtain ⟨Y', hY', hYY'⟩ := ih _ _ Y (update_le_update_iff.2 ⟨hVV', fun k _ ↦ hZ k⟩) hZ''
+      hrest
     exact ⟨Y', by rw [gaussSeidelOp_cons, gaussSeidelRow_eq_some_iff.2 ⟨V', hV', rfl⟩,
       Option.bind_some, hY'], hYY'⟩
 

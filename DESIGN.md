@@ -85,7 +85,7 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H z))`.
 - Minimizers of `f + g` are written `IsMinOn (fun w ↦ (f w : EReal) + g w) univ z`.
 - Smoothness and cocoercivity of functions are explicit inequalities with a separate gradient `f'` and `L : ℝ`,
-  because the open Mathlib PRs of section 7 (`LipschitzSmoothWith`, `CocoerciveWith`) will fix their form; averaged,
+  because Mathlib has not settled their form (section 7: the predicate `LipschitzSmoothWith` was withdrawn); averaged,
   firmly nonexpansive and firmly quasinonexpansive maps are predicates whose definitions are the inequalities;
   quasinonexpansiveness is the explicit inequality `‖T x - y‖ ≤ ‖x - y‖` for fixed points `y` (it is only a
   hypothesis of the lemmas on fixed point sets, on `H` or on a domain `D`, where nonexpansive maps enter as
@@ -261,9 +261,10 @@ Open Mathlib pull requests the library follows:
 | #45868 | subgradients along a bilinear pairing | our names already match; bridge lemma |
 | #39168 | subgradients of `\|·\|` and `ℓ¹` (`IsAbsSubgradient`) | bridge from `subdifferential_abs_*` |
 | #41494 | first-order convexity inequalities | our statements match; use Mathlib's |
-| #39574, #43429 | `LipschitzSmoothWith`, the descent lemma | bridge from its form to `Convex.descent_lemma` |
+| #43429 (its predicate `LipschitzSmoothWith`, #39574, was withdrawn) | the descent lemma | bridge from its form to `Convex.descent_lemma` |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
-| #46311, #45432, #45720 | inverse, `rpow`, coercion in the `inclusion` tactic | extend the bridge and `ArithExpr` |
+| #45720 | the coercion `Dyadic → ℝ` in the `inclusion` tactic | rename it in the bridge |
+| #47157 | the supporting hyperplane theorem | compare with the normal cone results |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it |

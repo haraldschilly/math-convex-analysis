@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.IntervalDerivative
+public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Log
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Sqrt
@@ -23,8 +24,6 @@ a box; no inequality has to be proved by hand.
 
 ## Main definitions
 
-* `ConvexAnalysis.DyadicInterval.inv`: the inverse of a dyadic interval not containing `0`, with
-  outward rounding (the `inclusion` tactic has no inverse yet).
 * `ConvexAnalysis.DyadicInterval.toReal D`: the real interval of an interval
   `D : NonemptyInterval Dyadic`; `ConvexAnalysis.DyadicInterval.toInterval` and
   `ConvexAnalysis.DyadicInterval.ofInterval` convert between `NonemptyInterval Dyadic` and the
@@ -46,10 +45,11 @@ a box; no inequality has to be proved by hand.
 * `ConvexAnalysis.IntervalArith.exp_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.log_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.sqrt_le_of_ofInclusion`,
-  `ConvexAnalysis.DyadicInterval.inv_le_of_ofInclusion`: the **bridge** for the exponential,
-  logarithm (of positive intervals) and square root of the `inclusion` tactic and for the dyadic
-  inverse: they contain the exact interval operations of `ConvexAnalysis.IntervalArithmetic`, so
-  they are outward roundings; the evaluator uses them for these operations.
+  `ConvexAnalysis.IntervalArith.inv_le_of_ofInclusion`: the **bridge** for the exponential,
+  logarithm (of positive intervals), square root and inverse (of intervals without `0`) of the
+  `inclusion` tactic: they contain the exact interval operations of
+  `ConvexAnalysis.IntervalArithmetic`, so they are outward roundings; the evaluator uses them for
+  these operations.
 * `ConvexAnalysis.IntervalArith.pow_le_of_ofInclusion`,
   `ConvexAnalysis.IntervalArith.le_of_ofInclusion_roundOut`,
   `ConvexAnalysis.IntervalArith.ratCast_mem_of_ofInclusion`: the same for the tactic's natural
@@ -76,7 +76,7 @@ a box; no inequality has to be proved by hand.
 
 ## Implementation notes
 
-* Mathlib's `inclusion` tactic (Mathlib `5a27f5e`). Its family `interval_dyadic_real` computes
+* Mathlib's `inclusion` tactic (Mathlib `affbfc3`). Its family `interval_dyadic_real` computes
   with `Inclusion.Interval Dyadic` (endpoints in `WithBot Dyadic` and `WithTop Dyadic`, denoting
   real sets through `Dyadic.toReal`) and provides: `+`, `-` and `*` (exact on the dyadic
   endpoints), `|·|`, natural powers `Inclusion.Interval.pow` (exact), the exponential
@@ -85,12 +85,13 @@ a box; no inequality has to be proved by hand.
   as Mathlib's `Real.log` with `log x = log |x|`), the square root
   `Inclusion.IntervalDyadicReal.sqrt` (from `Nat.sqrt`), rational constants
   `Inclusion.IntervalDyadicReal.rat`, and the outward rounding
-  `Inclusion.IntervalDyadicReal.roundOut`; the family `interval_int` handles integers. It has
-  no inverse or division (open PR #46311) and no real powers (open PR #45432); open PR #45720
-  replaces `Dyadic.toReal` by the coercion `Dyadic → ℝ`, which will rename it here without
-  changing the statements. The cosine `Inclusion.IntervalDyadicReal.cos` (PR #46628, merged in
-  Mathlib `24cdd2a`, an opt-in import) is not bridged: `ConvexAnalysis.ArithExpr` has no
-  trigonometric functions, whose derivatives the mean value forms would need as well.
+  `Inclusion.IntervalDyadicReal.roundOut`, and division and the inverse
+  `Inclusion.IntervalDyadicReal.inv` (unbounded for an interval with `0` in it, except for
+  `0⁻¹ = 0`); the family `interval_int` handles integers. The open PR #45720 replaces
+  `Dyadic.toReal` by the coercion `Dyadic → ℝ`, which will rename it here without changing the
+  statements. The real powers, the sine and cosine and `π` of the tactic are not bridged:
+  `ConvexAnalysis.ArithExpr` has no such functions, whose derivatives the mean value forms would
+  need as well.
   `ConvexAnalysis.ArithExpr` has natural powers only; integer powers are inverses of natural
   powers.
 * Rounding. The tactic's products and powers are exact on dyadic endpoints, so their bit length
@@ -200,9 +201,18 @@ theorem pow_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X) (k : �
     (hZ : ofInclusion Dyadic.toReal (I.pow k) = some Z) : pow X k ≤ Z :=
   (pow_le_iff k).2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2 (pow_mem k ((mem_ofInclusion_iff hI).1 hx))
 
+/-- **The inverse of the `inclusion` tactic is an outward rounding**: for an interval not
+containing `0`, the dyadic interval `Inclusion.IntervalDyadicReal.inv I prec`, whenever its
+conversion is defined, contains the exact interval inverse `ConvexAnalysis.IntervalArith.inv`. -/
+theorem inv_le_of_ofInclusion (hI : ofInclusion Dyadic.toReal I = some X) (h : (0 : ℝ) ∉ X)
+    (hZ : ofInclusion Dyadic.toReal (IntervalDyadicReal.inv I prec) = some Z) :
+    inv X h ≤ Z :=
+  (inv_le_iff h).2 fun _ hx ↦ (mem_ofInclusion_iff hZ).2
+    (inv_mem ((mem_ofInclusion_iff hI).1 hx) prec)
+
 end IntervalArith
 
-/-! ### The inverse of a dyadic interval -/
+/-! ### Dyadic bounds of rational numbers -/
 
 namespace DyadicInterval
 
@@ -222,59 +232,6 @@ theorem le_toReal_upperRat (q : ℚ) (prec : ℕ) : (q : ℝ) ≤ Dyadic.toReal 
   simp only [Rat.cast_neg] at h
   simp only [Dyadic.toReal, upperRat, Dyadic.toRat_neg, Rat.cast_neg]
   linarith
-
-/-- The **inverse** of an interval `[a, b]` of the `inclusion` tactic with dyadic endpoints
-that does not contain `0`: the interval `[1 / b, 1 / a]` with the endpoints rounded outward to
-multiples of `2⁻ᵖʳᵉᶜ`; the whole line if the interval is unbounded or may contain `0`. Mathlib's
-`inclusion` tactic has no inverse yet (open PR #46311 adds division). -/
-protected def inv (I : Inclusion.Interval Dyadic) (prec : ℕ) : Inclusion.Interval Dyadic :=
-  match I with
-  | ⟨some a, some b⟩ =>
-    if 0 < a ∨ b < 0 then ⟨some (lowerRat b.toRat⁻¹ prec), some (upperRat a.toRat⁻¹ prec)⟩
-    else Interval.univ Dyadic
-  | _ => Interval.univ Dyadic
-
-/-- The **inclusion property** of the dyadic inverse. -/
-protected theorem inv_mem {x : ℝ} {I : Inclusion.Interval Dyadic} (hx : x ∈ I) (prec : ℕ) :
-    x⁻¹ ∈ DyadicInterval.inv I prec := by
-  rw [mem_iff_mem_map, Interval.mem_map_iff] at hx
-  rcases I with ⟨_ | a, _ | b⟩
-  · exact Interval.mem_map_univ _ _
-  · exact Interval.mem_map_univ _ _
-  · exact Interval.mem_map_univ _ _
-  simp only [DyadicInterval.inv]
-  split_ifs with h
-  · have ha : Dyadic.toReal a ≤ x := hx.1 a rfl
-    have hb : x ≤ Dyadic.toReal b := hx.2 b rfl
-    have hab : ∀ c : Dyadic, (Dyadic.toReal c)⁻¹ = ((c.toRat⁻¹ : ℚ) : ℝ) := fun c ↦ by
-      simp [Dyadic.toReal]
-    have key : (Dyadic.toReal b)⁻¹ ≤ x⁻¹ ∧ x⁻¹ ≤ (Dyadic.toReal a)⁻¹ := by
-      rcases h with h | h
-      · have ha0 : 0 < Dyadic.toReal a := by simpa [Dyadic.toReal_zero] using
-          (Dyadic.toReal_lt_toReal (a := 0) (b := a)).2 h
-        exact ⟨inv_anti₀ (ha0.trans_le ha) hb, inv_anti₀ ha0 ha⟩
-      · have hb0 : Dyadic.toReal b < 0 := by simpa [Dyadic.toReal_zero] using
-          (Dyadic.toReal_lt_toReal (a := b) (b := 0)).2 h
-        have hx0 : x < 0 := hb.trans_lt hb0
-        exact ⟨(inv_le_inv_of_neg hb0 hx0).2 hb, (inv_le_inv_of_neg hx0 (ha.trans_lt hx0)).2 ha⟩
-    rw [mem_iff_mem_map, Interval.mem_map_iff]
-    refine ⟨fun l hl ↦ ?_, fun u hu ↦ ?_⟩
-    · cases hl
-      exact (toReal_lowerRat_le _ _).trans ((hab b).symm ▸ key.1)
-    · cases hu
-      exact ((hab a).symm ▸ key.2).trans (le_toReal_upperRat _ _)
-  · exact Interval.mem_map_univ _ _
-
-/-- **The dyadic inverse is an outward rounding**: for an interval not containing `0`,
-`ConvexAnalysis.DyadicInterval.inv I prec`, whenever its conversion is defined, contains the exact
-interval inverse `ConvexAnalysis.IntervalArith.inv`. -/
-theorem inv_le_of_ofInclusion {I : Inclusion.Interval Dyadic} {X Z : NonemptyInterval ℝ}
-    {prec : ℕ} (hI : IntervalArith.ofInclusion Dyadic.toReal I = some X) (h : (0 : ℝ) ∉ X)
-    (hZ : IntervalArith.ofInclusion Dyadic.toReal (DyadicInterval.inv I prec) = some Z) :
-    IntervalArith.inv X h ≤ Z :=
-  (IntervalArith.inv_le_iff h).2 fun _ hx ↦
-    (IntervalArith.mem_ofInclusion_iff hZ).2
-      (DyadicInterval.inv_mem ((IntervalArith.mem_ofInclusion_iff hI).1 hx) prec)
 
 /-! ### Intervals with dyadic endpoints -/
 
@@ -471,7 +428,7 @@ theorem toArithExpr_pderiv [DecidableEq ι] (i : ι) (e : RatArithExpr ι) :
 the precision `2⁻ᵖʳᵉᶜ`: constants are enclosed by `Inclusion.IntervalDyadicReal.rat`, `+` and `-`
 are the exact operations of the `inclusion` tactic, products and powers are its operations
 rounded outward by `Inclusion.IntervalDyadicReal.roundOut`, `exp`, `log` and `√` are its
-operations, and the inverse is `ConvexAnalysis.DyadicInterval.inv`. It is `none` if an inverse is
+operations, and the inverse is `Inclusion.IntervalDyadicReal.inv`. It is `none` if an inverse is
 applied to an interval that may contain `0`, a logarithm to one that may contain a nonpositive
 number, a square root to one that may contain a negative number, or if an operation returns an
 unbounded interval. The function is computable and can be evaluated by the kernel
@@ -487,7 +444,8 @@ def dyadicEval (prec : ℕ) (X : ι → NonemptyInterval Dyadic) :
   | mul e₁ e₂ => (e₁.dyadicEval prec X).bind fun F₁ ↦ (e₂.dyadicEval prec X).bind fun F₂ ↦
       ofInterval (roundOut ((toInterval F₁).mul (toInterval F₂)) prec)
   | inv e => (e.dyadicEval prec X).bind fun F ↦
-      if 0 < F.fst ∨ F.snd < 0 then ofInterval (DyadicInterval.inv (toInterval F) prec) else none
+      if 0 < F.fst ∨ F.snd < 0 then ofInterval (IntervalDyadicReal.inv (toInterval F) prec)
+      else none
   | exp e => (e.dyadicEval prec X).bind fun F ↦
       ofInterval (IntervalDyadicReal.exp (toInterval F) prec)
   | log e => (e.dyadicEval prec X).bind fun F ↦
@@ -539,7 +497,7 @@ theorem isRoundedEval_dyadicEval (hX : ∀ i, Xr i ≤ toReal (X i))
       rcases h0 with h0 | h0
       · exact .inl (by simpa using Dyadic.toReal_lt_toReal.2 h0)
       · exact .inr (by simpa using Dyadic.toReal_lt_toReal.2 h0)
-    exact .inv h0' (ih h₁) (DyadicInterval.inv_le_of_ofInclusion (ofInclusion_toInterval F) h0'
+    exact .inv h0' (ih h₁) (IntervalArith.inv_le_of_ofInclusion (ofInclusion_toInterval F) h0'
       (ofInclusion_of_ofInterval h))
   | exp e ih =>
     simp only [dyadicEval, Option.bind_eq_some_iff] at h
