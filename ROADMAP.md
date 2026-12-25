@@ -4382,7 +4382,7 @@ After the packages (2026-12-25; A–N are done), in this order as in the plan af
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
 
-The author's choice (2026-12-04); briefs follow M18.
+The author's choice (2026-12-04); briefs in `research/m19/`.
 
 - [ ] A. merit functions for constrained optimization ([NW, Chapter 15]): exactness of the `ℓ₁` merit function, its
   directional derivative along the SQP step, the Maratos effect and the second-order correction, a line-search SQP
