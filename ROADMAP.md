@@ -3478,7 +3478,7 @@ written out in packages (as M18 and M19 below) when the one before it is done; t
    ergodic ADMM rate, Beck's other first-order methods), M23 (monotone operators), M24–M26 ([RW], Clarke's normal
    cones), M27 (KL rates under a Łojasiewicz exponent) and M29 (Borsuk–Ulam).
 
-Later milestones (proposal; each written out when it is next):
+Later milestones (each written out when it is next; for the order see the plan after M19):
 - M20. Polyhedral theory and relative interiors: faces and Minkowski–Weyl ([R, Sections 18, 19], with Mathlib's
   partial results), the polyhedral cases of [BC, Theorems 15.27, 16.47] and [BC, Fact 15.25], the finite-dimensional
   theorems without lower semicontinuity ([R, Theorems 16.4, 23.8], [R, Section 31]), closedness criteria
@@ -4375,7 +4375,7 @@ After the packages (2026-12-25; A–N are done), in this order as in the plan af
 - [x] a docking pass onto current Mathlib for the files of M18, with the unused-hypothesis scan (see Reviews, fourth run
   of the skill).
 - [x] paper v1.4: statistics, the topics and findings of M18 (see Paper).
-- [ ] the author's decision on a next version of the collected corrections note.
+- [x] the author's decision on a next version of the collected corrections note: later (see the plan after M19).
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
 
@@ -4519,6 +4519,29 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   entropic setup on the simplex with the `log n` factor.
 - [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
   coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
+
+## Plan after M19
+
+The author's decision (2026-12-25), in this order. It replaces the order of M20–M30 proposed in the plan after M17; the
+numbers and the scopes there stay.
+
+1. **Docking pass** after M19, then **paper v1.5** with M19 (tag and a new aiXiv version).
+2. **A usability round**, so that others can start with the library. Proposed scope, written out as a brief when it is
+   next: worked examples in a directory of their own, checked by CI (a small problem from the model through its KKT
+   conditions to the convergence of a method, for a linear program, a lasso problem, a smooth nonlinear program and a
+   global optimization problem); a page for Lean users (how to add the dependency, imports, the setting `EReal` and
+   Hilbert spaces, how to pass between `ConvexFun` and Mathlib's `ConvexOn`); an index from textbook results to Lean
+   names, generated from the citations in the docstrings; a shorter README with the file tables on a page of their
+   own; entry points by topic in the declaration map, which exists on the website.
+3. **M21** (Bregman distances, Legendre functions, the rest of Beck; continues M19-F), **M27** (semialgebraic functions
+   and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
+   vector maps). After every milestone or two a docking pass and a paper update.
+4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
+   far: [HT, Proposition IX.4]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
+   [NW, Algorithm 18.3] and [NW, Theorem 17.6]; the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
+   the journal version. The author decides on the publication.
+5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
+   (interior-point methods, conic duality), M29 (degree theory), M30 (verified linear algebra).
 
 ## Coverage of the reference texts
 
