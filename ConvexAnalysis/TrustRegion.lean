@@ -110,9 +110,9 @@ The local convergence of the trust-region Newton method [NW, Theorem 4.9][NW], w
 exact steps, is in `TrustRegionLocal.lean`
 (`ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian`). Left out: Theorem 4.8
 (convergence to second-order points, proved only by reference to Moré and Sorensen); the
-two-dimensional subspace minimization and Steihaug's conjugate gradient method (Section 4.1,
-Chapter 7); the iterative solution of the subproblem (Algorithm 4.3, the hard case); Lemma 4.7
-(ii); and the enhancements of Section 4.5 (scaling, other norms, Algorithm 4.4).
+two-dimensional subspace minimization (Section 4.1); the iterative solution of the subproblem (Algorithm 4.3, the hard case); Lemma 4.7
+(ii); and the enhancements of Section 4.5 (scaling, other norms, Algorithm 4.4). Steihaug's
+conjugate gradient method [NW, Algorithm 7.2][NW] is in `NewtonCG.lean`.
 
 Mathlib has no trust-region methods, and no open Mathlib PR proposes them (searched on
 2026-12-03 for trust region, trust-region, Cauchy point, dogleg, More Sorensen). optlib has none.
@@ -1338,9 +1338,9 @@ end Convergence
 
 end IsTrustRegionRun
 
-/-- **Existence of trust-region runs** from every starting point and every `Δ₀ ∈ (0, Δmax)`: for model
-Hessians `H y` that depend on the iterate and any step rule `P y Δ p` that has a step `p` for all `y` and
-`Δ > 0`. -/
+/-- **Existence of trust-region runs** from every starting point and every `Δ₀ ∈ (0, Δmax)`: for
+model Hessians `H y` that depend on the iterate and any step rule `P y Δ p` that has a step `p` for
+all `y` and `Δ > 0`. -/
 theorem exists_isTrustRegionRun (f : E → ℝ) (f' : E → E) (H : E → E →L[ℝ] E) (η : ℝ)
     {P : E → ℝ → E → Prop} (hP : ∀ y, ∀ Δ > 0, ∃ p, P y Δ p) (x₀ : E) {Δ₀ Δmax : ℝ}
     (hΔ₀ : 0 < Δ₀) (hΔmax : Δ₀ < Δmax) :

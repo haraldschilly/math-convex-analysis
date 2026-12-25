@@ -4297,7 +4297,8 @@ Newton-type methods, large-scale and complexity:
   runs (`exists_isTrustRegionRun` in `TrustRegion.lean` for any step rule), local superlinear and quadratic convergence
   `convergesQSuperlinearly_of_isSteihaugStep`, `convergesQQuadratically_of_isSteihaugStep`. `IsNewtonCGDirection`
   (Algorithm 7.1): descent for every symmetric `B` (`inner_neg`), the angle condition (`angle`), global convergence with
-  Wolfe steps. Theorems 7.1, 7.2: `inexactNewton_gradient_…`, from `NonlinearEquations.lean`. **Left out**:
+  Wolfe steps for directions `-∇f` or of uniformly positive curvature, existence of runs, local rates with unit steps,
+  which the line search eventually accepts. Theorems 7.1, 7.2: `inexactNewton_gradient_…`, from `NonlinearEquations.lean`. **Left out**:
   preconditioning (7.13), the trust-region Newton–Lanczos method, Yuan's bound (at least half the optimal decrease for
   positive definite `B`, cited in NW), the double dogleg step of Sun–Yuan. **Mathlib** (conjugate gradient, trust
   region, Steihaug, inexact Newton, Krylov): nothing in master or open PRs. ReasBook's Sun–Yuan, Chapter 6, has the

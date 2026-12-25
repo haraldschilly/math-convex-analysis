@@ -248,9 +248,8 @@ theorem quadratic_le_add_of_inner_eq_zero (hAs : (A : H →ₗ[ℝ] H).IsSymmetr
 /-- **Expanding subspace minimization, orthogonality** [NW, Theorem 5.2, (5.11)][NW]: along the
 conjugate direction method `x (k + 1) = x k + α k p k` with the exact steps
 `α k = -⟪A (x k) - b, p k⟫ / ⟪A (p k), p k⟫` ((5.6), (5.7)) and directions `p 0, …, p (k - 1)`
-conjugate with respect to `A` and with
-`⟪A (p i), p i⟫ > 0` for the nonzero `p i`, the residual `A (x k) - b` is orthogonal to
-`p 0, …, p (k - 1)`. Neither symmetry nor definiteness of `A` is needed. -/
+conjugate with respect to `A` and with `⟪A (p i), p i⟫ > 0` for the nonzero `p i`, the residual
+`A (x k) - b` is orthogonal to `p 0, …, p (k - 1)`. Neither symmetry nor definiteness of `A` is needed. -/
 theorem inner_conjugateDirection_eq_zero_of_pos {x p : ℕ → H} {k : ℕ}
     (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
     (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)
@@ -667,12 +666,40 @@ theorem inner_r_sub_eq_zero_of_pos (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) {i 
     rw [h.x_succ, add_sub_right_comm, inner_add_right, ih (by omega), real_inner_smul_right,
       h.inner_r_p_eq_zero_of_pos hAs hA (by omega), mul_zero, add_zero]
 
+/-- **Positive curvature for semidefinite systems**: if `A` is symmetric positive semidefinite and
+`A x⋆ = b` has a solution, then `⟪A (p i), p i⟫ > 0` for every nonzero direction `p i`, since the
+directions lie in the range of `A`. -/
+theorem inner_map_p_p_pos_of_apply_eq (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
+    (hA0 : ∀ z, 0 ≤ ⟪A z, z⟫_ℝ) {xs : H} (hxs : A xs = b) (i : ℕ) (hpi : p i ≠ 0) :
+    0 < ⟪A (p i), p i⟫_ℝ := by
+  have hr : ∀ i, ∃ w, r i = A w := fun i ↦ ⟨x i - xs, by rw [map_sub, hxs, h.r_eq]⟩
+  have hw : ∀ i, ∃ w, p i = A w := fun i ↦ by
+    induction i with
+    | zero => obtain ⟨w, hw⟩ := hr 0; exact ⟨-w, by rw [h.p_zero, hw, map_neg]⟩
+    | succ i ih =>
+      obtain ⟨w, hw⟩ := hr (i + 1)
+      obtain ⟨v, hv⟩ := ih
+      exact ⟨-w + (‖r (i + 1)‖ ^ 2 / ‖r i‖ ^ 2) • v, by
+        rw [h.p_succ, hw, map_add, map_neg, map_smul, ← hv]⟩
+  by_contra! hc
+  -- zero curvature puts `p i` into the kernel of `A`, which is orthogonal to the range
+  have h0 : A (p i) = 0 := by
+    have h1 := inner_map_sq_le_mul hAs hA0 (p i) (A (p i))
+    simp only [ContinuousLinearMap.coe_coe, le_antisymm hc (hA0 (p i)), zero_mul] at h1
+    exact inner_self_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h1 (sq_nonneg _)))
+  obtain ⟨w, hw⟩ := hw i
+  have h2 : ⟪A w, p i⟫_ℝ = ⟪w, A (p i)⟫_ℝ := hAs _ _
+  rw [h0, inner_zero_right, ← hw] at h2
+  exact hpi (inner_self_eq_zero.1 h2)
+
 /-- **The iterates stay closer to the starting point than the solution**: if `A x⋆ = b`, then
-`‖x k - x 0‖ ≤ ‖x⋆ - x 0‖`, for a symmetric positive semidefinite `A` with `⟪A (p i), p i⟫ > 0` for
-the nonzero `p i`, `i < k`. No finite dimension is needed: `⟪x⋆ - x k, p i⟫ ≥ 0` for `i < k`. -/
+`‖x k - x 0‖ ≤ ‖x⋆ - x 0‖`, for a symmetric positive semidefinite `A`. No finite dimension is
+needed: `⟪x⋆ - x k, p i⟫ ≥ 0` for `i < k`. -/
 theorem norm_sub_le_of_apply_eq (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
-    (hA0 : ∀ z, 0 ≤ ⟪A z, z⟫_ℝ) {k : ℕ} (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
-    {xs : H} (hxs : A xs = b) : ‖x k - x 0‖ ≤ ‖xs - x 0‖ := by
+    (hA0 : ∀ z, 0 ≤ ⟪A z, z⟫_ℝ) {xs : H} (hxs : A xs = b) (k : ℕ) :
+    ‖x k - x 0‖ ≤ ‖xs - x 0‖ := by
+  have hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ := fun i _ ↦
+    h.inner_map_p_p_pos_of_apply_eq hAs hA0 hxs i
   set e := xs - x k with he
   have hAe : A e = -r k := by rw [he, map_sub, hxs, h.r_eq, neg_sub]
   -- `x k - x i` is orthogonal to `r k`

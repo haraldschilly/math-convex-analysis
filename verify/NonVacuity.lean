@@ -14375,10 +14375,11 @@ end SelfConcordant
 section NewtonCG
 
 open scoped InnerProductSpace Topology
+open InnerProductSpace (rankOne)
 
 /-- **A Steihaug step with the residual test**, computed in exact arithmetic: for
-`B = [[2, 1], [1, 2]]`, `g = (-1, 0)`, `Δ = 1`, `ε = 1/10` the conjugate gradient method makes the two
-steps `(1/2, 0)`, `(2/3, -1/3)` and returns the Newton step. -/
+`B = [[2, 1], [1, 2]]`, `g = (-1, 0)`, `Δ = 1`, `ε = 1/10` the conjugate gradient method makes the
+two steps `(1/2, 0)`, `(2/3, -1/3)` and returns the Newton step. -/
 example : IsSteihaugStep lcgA !₂[-1, 0] 1 (1 / 10) !₂[2 / 3, -1 / 3] := by
   have hg : -!₂[(-1 : ℝ), 0] = !₂[1, 0] := by ext i; fin_cases i <;> simp
   have hn : ∀ v : EuclideanSpace ℝ (Fin 2), ∀ a : ℝ, 0 ≤ a → a ^ 2 ≤ v 0 ^ 2 + v 1 ^ 2 → a ≤ ‖v‖ :=
@@ -14395,8 +14396,8 @@ example : IsSteihaugStep lcgA !₂[-1, 0] 1 (1 / 10) !₂[2 / 3, -1 / 3] := by
     · simpa [lcgR] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h
   · rw [inner_lcgA]; norm_num [lcgP]
 
-/-- **A Steihaug step with negative curvature**: for `B = -1`, `g = 1`, `Δ = 2` on `ℝ` the step goes to
-the boundary point `-2`. -/
+/-- **A Steihaug step with negative curvature**: for `B = -1`, `g = 1`, `Δ = 2` on `ℝ` the step goes
+to the boundary point `-2`. -/
 example : IsSteihaugStep (-ContinuousLinearMap.id ℝ ℝ) 1 2 (1 / 2) (-2) := by
   refine .inr ⟨⟨one_ne_zero, by norm_num⟩, _, _, _, 0,
     isCGRun_cgState (-ContinuousLinearMap.id ℝ ℝ) (-1) 0, rfl, fun i hi ↦ by omega,
@@ -14405,6 +14406,94 @@ example : IsSteihaugStep (-ContinuousLinearMap.id ℝ ℝ) 1 2 (1 / 2) (-2) := b
   · simp [cgState]
   · have : σ = 2 := by simpa [cgState, abs_of_nonneg hσ] using h
     simp [cgState, this]
+
+/-- The indefinite Hessian `diag (1, -1)`. -/
+noncomputable def ncgB : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  ContinuousLinearMap.id ℝ _ - (2 : ℝ) • rankOne ℝ !₂[0, 1] !₂[0, 1]
+
+theorem ncgB_apply (z : EuclideanSpace ℝ (Fin 2)) : ncgB z = !₂[z 0, -z 1] := by
+  ext i
+  fin_cases i <;> simp [ncgB, inner_euclidean_two]
+  ring
+
+/-- The conjugate gradient method for `B = diag (1, -1)`, `g = (2, 1)`: the first curvature is
+positive, the second one is negative. -/
+theorem ncgB_run : ∃ z r d : ℕ → EuclideanSpace ℝ (Fin 2), IsCGRun ncgB (-!₂[2, 1]) z r d ∧
+    z 0 = 0 ∧ d 0 = !₂[-2, -1] ∧ z 1 = !₂[-10 / 3, -5 / 3] ∧ r 1 = !₂[-4 / 3, 8 / 3] ∧
+    d 1 = !₂[-20 / 9, -40 / 9] := by
+  have h := isCGRun_cgState ncgB (-!₂[2, 1]) 0
+  set z := fun k ↦ (cgState ncgB (-!₂[2, 1]) 0 k).1
+  set r := fun k ↦ (cgState ncgB (-!₂[2, 1]) 0 k).2.1
+  set d := fun k ↦ (cgState ncgB (-!₂[2, 1]) 0 k).2.2
+  have hz : z 0 = 0 := rfl
+  have hr : r 0 = !₂[2, 1] := by rw [h.r_zero, hz, map_zero, zero_sub, neg_neg]
+  have hd : d 0 = !₂[-2, -1] := by rw [h.p_zero, hr]; ext i; fin_cases i <;> simp
+  have hα : ‖r 0‖ ^ 2 / ⟪ncgB (d 0), d 0⟫_ℝ = 5 / 3 := by
+    rw [hr, hd, ncgB_apply, inner_euclidean_two, norm_sq_euclidean_two]; norm_num
+  have hz1 : z 1 = !₂[-10 / 3, -5 / 3] := by
+    rw [h.x_succ, hα, hz, hd]; ext i; fin_cases i <;> norm_num
+  have hr1 : r 1 = !₂[-4 / 3, 8 / 3] := by
+    rw [h.r_succ, hα, hr, hd, ncgB_apply]; ext i; fin_cases i <;> norm_num
+  have hd1 : d 1 = !₂[-20 / 9, -40 / 9] := by
+    rw [h.p_succ, hr1, hr, hd, norm_sq_euclidean_two, norm_sq_euclidean_two]
+    ext i; fin_cases i <;> norm_num
+  exact ⟨z, r, d, h, hz, hd, hz1, hr1, hd1⟩
+
+/-- **A Newton–CG direction with negative curvature after one step**: the method returns the first
+iterate. -/
+example : IsNewtonCGDirection ncgB !₂[2, 1] (1 / 2) !₂[-10 / 3, -5 / 3] := by
+  obtain ⟨z, r, d, h, hz, hd, hz1, hr1, hd1⟩ := ncgB_run
+  refine ⟨z, r, d, 1, h, hz, fun i hi ↦ ?_, .inl ⟨?_, by simp [hz1]⟩⟩
+  · obtain rfl : i = 0 := by omega
+    refine ⟨?_, fun h0 ↦ ?_, ?_⟩
+    · rw [hd, ncgB_apply, inner_euclidean_two]; norm_num
+    · rw [zero_add, hr1] at h0
+      simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
+    · rw [zero_add, hr1]
+      exact le_of_sq_le_sq (by rw [norm_sq_euclidean_two]; norm_num) (norm_nonneg _)
+  · rw [hd1, ncgB_apply, inner_euclidean_two]; norm_num
+
+/-- **A Steihaug step with negative curvature after one step**: for the radius `√50` the step is the
+boundary point `z₁ + 3/4 d₁ = (-5, -5)`. -/
+example : IsSteihaugStep ncgB !₂[2, 1] √50 (1 / 2) !₂[-5, -5] := by
+  obtain ⟨z, r, d, h, hz, hd, hz1, hr1, hd1⟩ := ncgB_run
+  have hn : ∀ v : EuclideanSpace ℝ (Fin 2), 1 / 4 ≤ v 0 ^ 2 + v 1 ^ 2 → 1 / 2 ≤ ‖v‖ := fun v h ↦
+    le_of_sq_le_sq (by rw [norm_sq_euclidean_two]; linarith) (norm_nonneg _)
+  have hp : !₂[(-5 : ℝ), -5] = z 1 + (3 / 4 : ℝ) • d 1 := by
+    rw [hz1, hd1]; ext i; fin_cases i <;> norm_num
+  have hpn : ‖!₂[(-5 : ℝ), -5]‖ = √50 := by
+    rw [← Real.sqrt_sq (norm_nonneg _), norm_sq_euclidean_two]; norm_num
+  refine .inr ⟨⟨fun h0 ↦ ?_, hn _ (by norm_num)⟩, z, r, d, 1, h, hz, fun i hi ↦ ?_,
+    .inl ⟨.inl ?_, hpn, ⟨3 / 4, hp⟩, fun σ hσ hσn ↦ ?_⟩⟩
+  · simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
+  · obtain rfl : i = 0 := by omega
+    rw [zero_add, hr1, hz1]
+    refine ⟨?_, ?_, fun h0 ↦ ?_, hn _ (by norm_num)⟩
+    · rw [hd, ncgB_apply, inner_euclidean_two]; norm_num
+    · refine lt_of_pow_lt_pow_left₀ 2 (Real.sqrt_nonneg _) ?_
+      rw [Real.sq_sqrt (by norm_num), norm_sq_euclidean_two]; norm_num
+    · simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
+  · rw [hd1, ncgB_apply, inner_euclidean_two]; norm_num
+  · -- the only point with `σ ≥ 0` on the boundary
+    have hd0 : d 1 ≠ 0 := fun h0 ↦ by
+      rw [hd1] at h0
+      simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
+    have hs := (strictMonoOn_norm_add_smul (z := z 1) hd0
+      (by rw [hz1, hd1, inner_euclidean_two]; norm_num)).injOn hσ
+      (show (0 : ℝ) ≤ 3 / 4 by norm_num)
+      (show ‖z 1 + σ • d 1‖ = ‖z 1 + (3 / 4 : ℝ) • d 1‖ by rw [hσn, ← hp, hpn])
+    rw [hp, hs]
+
+/-- **A Steihaug step that leaves the trust region with positive curvature**: for `B = 1`, `g = 1`,
+`Δ = 1/2` on `ℝ` the first iterate is `-1`, and the step is `-1/2`. -/
+example : IsSteihaugStep (ContinuousLinearMap.id ℝ ℝ) 1 (1 / 2) (1 / 2) (-1 / 2) := by
+  refine .inr ⟨⟨one_ne_zero, by norm_num⟩, _, _, _, 0,
+    isCGRun_cgState (ContinuousLinearMap.id ℝ ℝ) (-1) 0, rfl, fun i hi ↦ by omega,
+    .inl ⟨.inr ?_, by norm_num [abs_of_neg], ⟨1 / 2, ?_⟩, fun σ hσ h ↦ ?_⟩⟩
+  · norm_num [cgState]
+  · norm_num [cgState]
+  · have : σ = 1 / 2 := by simpa [cgState, abs_of_nonneg hσ] using h
+    norm_num [cgState, this]
 
 /-- The Hessian of `y² / 2 - cos y / 2`. -/
 noncomputable def ncgH (y : ℝ) : ℝ →L[ℝ] ℝ := (1 + Real.cos y / 2) • ContinuousLinearMap.id ℝ ℝ
@@ -14436,9 +14525,10 @@ theorem abs_ncg_ge (y : ℝ) : |y| ≤ 2 * |y + Real.sin y / 2| := by
   rw [abs_div, abs_two] at h2
   linarith
 
-/-- **The trust-region Newton–CG method** for the nonquadratic function `f y = y² / 2 - cos y / 2` with
-the tolerances `ε = min 1 |f'| · |f'|`: from every starting point there is a run, `f' (x k) → 0` by the
-global theorem, so `x k → 0`, and the convergence is quadratic by the local theorem. -/
+/-- **The trust-region Newton–CG method** for the nonquadratic function `f y = y² / 2 - cos y / 2`
+with the tolerances `ε = min 1 |f'| · |f'|`: from every starting point there is a run,
+`f' (x k) → 0` by the global theorem, so `x k → 0`, and the convergence is quadratic by the local
+theorem. -/
 example (x₀ : ℝ) : ∃ (x p : ℕ → ℝ) (Δ : ℕ → ℝ), x 0 = x₀ ∧
     IsTrustRegionRun (fun y ↦ y ^ 2 / 2 - Real.cos y / 2) (fun y ↦ y + Real.sin y / 2)
       (fun k ↦ ncgH (x k)) 2 (1 / 8) x p Δ ∧ ConvergesQQuadratically x 0 := by
@@ -14453,7 +14543,7 @@ example (x₀ : ℝ) : ∃ (x p : ℕ → ℝ) (Δ : ℕ → ℝ), x 0 = x₀ �
     convex_univ.norm_image_sub_le_of_norm_hasFDerivWithin_le
       (fun y _ ↦ (hasFDerivAt_ncg y).hasFDerivWithinAt) (fun y _ ↦ hHn y) (mem_univ z) (mem_univ y)
   have hglob : Tendsto (fun k ↦ f' (x k)) atTop (𝓝 0) :=
-    hrun.tendsto_gradient_of_isSteihaugStep (by norm_num) (by norm_num) (β := 3 / 2) (by norm_num)
+    hrun.tendsto_gradient_of_isSteihaugStep (by norm_num) (by norm_num) (β := 3 / 2)
       (fun k ↦ hHn _) (fun k ↦ ncgH_isSymmetric _)
       ⟨-1 / 2, by rintro _ ⟨y, -, rfl⟩; nlinarith [Real.cos_le_one y, sq_nonneg y]⟩ one_pos
       (fun y _ ↦ hasGradientAt_ncg y) (fun y _ z _ ↦ hL y z) hp
@@ -14464,7 +14554,7 @@ example (x₀ : ℝ) : ∃ (x p : ℕ → ℝ) (Δ : ℕ → ℝ), x 0 = x₀ �
   refine ⟨x, p, Δ, h0, hrun, hrun.convergesQQuadratically_of_isSteihaugStep (H := ncgH) (ρ := 1)
     (L := 1 / 2) (C := 1) (μ := 1) (by norm_num) (.of_forall hasGradientAt_ncg) one_pos
     (fun y _ ↦ hasFDerivAt_ncg y) (fun y _ ↦ ?_) (by simp [hf']) one_pos (fun z ↦ ?_) hlim
-    (.of_forall fun k ↦ rfl) (.of_forall hp) (.of_forall fun k ↦ ⟨by positivity, ?_⟩)⟩
+    (.of_forall fun k ↦ rfl) (.of_forall hp) (.of_forall fun k ↦ ?_)⟩
   · have e : ncgH y - ncgH 0 = ((Real.cos y - 1) / 2) • ContinuousLinearMap.id ℝ ℝ := by
       ext; simp [ncgH]; ring
     have h1 := Real.abs_cos_sub_cos_le y 0
@@ -14476,11 +14566,11 @@ example (x₀ : ℝ) : ∃ (x p : ℕ → ℝ) (Δ : ℕ → ℝ), x 0 = x₀ �
   · rw [one_mul, sq]
     exact mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _)
 
-/-- **The line search Newton–CG method** for `f y = y² / 2` from `x 0 = 1` with the step length `1/2`,
-which satisfies the Wolfe conditions for `c₁ = 1/4`, `c₂ = 3/4`: `x k = 2⁻ᵏ`. -/
+/-- **The line search Newton–CG method** for `f y = y² / 2` from `x 0 = 1` with the step length
+`1/2`, which satisfies the Wolfe conditions for `c₁ = 1/4`, `c₂ = 3/4`: `x k = 2⁻ᵏ`. -/
 example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) := by
-  refine tendsto_gradient_of_isNewtonCGDirection (f := fun y ↦ y ^ 2 / 2) (f' := fun y : ℝ ↦ y)
-    (B := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (x := fun k ↦ (1 / 2 : ℝ) ^ k)
+  refine tendsto_gradient_of_isNewtonCGDirection_of_le (f := fun y ↦ y ^ 2 / 2)
+    (f' := fun y : ℝ ↦ y) (B := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (x := fun k ↦ (1 / 2 : ℝ) ^ k)
     (p := fun k ↦ -(1 / 2 : ℝ) ^ k) (α := fun _ ↦ 1 / 2) (ε := fun _ ↦ 1 / 10) (c₁ := 1 / 4)
     (c₂ := 3 / 4) (L := 1) (m := 1) (M := 1) (fun k ↦ ?_) (fun _ ↦ by norm_num)
     (fun _ u v ↦ rfl) one_pos (fun k v ↦ ?_) (fun k v ↦ ?_) (fun k ↦ ?_) (fun k ↦ ?_) (by norm_num)
