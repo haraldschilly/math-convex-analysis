@@ -975,7 +975,7 @@ theorem exists_isMinOn_and_tendsto_mcCormick
     ∃ z ∈ D, IsMinOn (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) D z ∧
       Tendsto (fun k ↦ mcCormickBound D g A a b (sel k)) atTop
         (𝓝 (g z + ∑ i, ∑ j, A i j * (z i * z j))) ∧
-      Tendsto (incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x) atTop
+      Tendsto (bestValue (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x) atTop
         (𝓝 (g z + ∑ i, ∑ j, A i j * (z i * z j))) :=
   exists_isMinOn_and_tendsto_relaxationBoxBound h (isBoxRelaxation_mcCormick g A a b)
     (tendsto_mcCormickGap A) hab hD hDc (continuousOn_add_bilinear hg)
@@ -1001,7 +1001,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick
     (hab : a ≤ b) (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hg : ContinuousOn g (Icc a b))
     {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
     (hy : ∀ k, g (y k) + ∑ i, ∑ j, A i j * (y k i * y k j) ≤
-      incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k) :
+      bestValue (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k) :
     (∃ z, MapClusterPt z atTop y) ∧ ∀ z, MapClusterPt z atTop y →
       z ∈ D ∧ IsMinOn (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) D z :=
   isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound h
@@ -1015,7 +1015,7 @@ theorem exists_incumbent_sub_bound_le_mcCormick
     (h : IsRun D (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) (bisectionSet a b)
       (mcCormickBound D g A a b) P sel x)
     (hab : a ≤ b) (hD : D ⊆ Icc a b) (hg : ContinuousOn g (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k -
+    ∃ k, bestValue (fun y ↦ g y + ∑ i, ∑ j, A i j * (y i * y j)) x k -
         mcCormickBound D g A a b (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D,
       g (x j) + ∑ i, ∑ i', A i i' * (x j i * x j i') ≤ g y + ∑ i, ∑ i', A i i' * (y i * y i') + ε :=
   exists_incumbent_sub_bound_le_relaxationBoxBound h (isBoxRelaxation_mcCormick g A a b)

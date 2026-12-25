@@ -859,7 +859,7 @@ theorem isConsistentRun_partialBoxBound
   have hω0 : Tendsto (fun n ↦ ω (diam (bisectionSet a b (sel (s n))))) atTop (𝓝 0) :=
     hω.comp hdiam
   refine squeeze_zero (fun n ↦ ?_) (fun n ↦ ?_) hω0
-  · obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_incumbent (fun z ↦ f z.1 + g z.2) x (s n)
+  · obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_bestValue (fun z ↦ f z.1 + g z.2) x (s n)
     rw [← hj, sub_nonneg]
     exact h.bound_le (isSubdivision_prod_univ (isSubdivision_bisectionSet hab) hΩ)
       (isLowerBound_partialBoxBound hR hab hf hg) _ (h.point_mem j).2
@@ -870,8 +870,8 @@ theorem isConsistentRun_partialBoxBound
         forall_mem_image.2 fun w hw ↦ isMinOn_iff.1 (hx (s n)) w hw⟩
     have h1 := hR.sub_le_diam (bisectionTree_fst_le_snd hab (sel (s n)))
       (bisectionSet_subset hab (sel (s n))) hmem.1.1
-    have h2 : incumbent (fun z ↦ f z.1 + g z.2) x (s n) ≤ f (x (s n)).1 + g (x (s n)).2 :=
-      incumbent_le le_rfl
+    have h2 : bestValue (fun z ↦ f z.1 + g z.2) x (s n) ≤ f (x (s n)).1 + g (x (s n)).2 :=
+      bestValue_le le_rfl
     dsimp only
     rw [hbd]
     have h3 : diam (Icc (bisectionTree a b (sel (s n))).1 (bisectionTree a b (sel (s n))).2) =
@@ -901,7 +901,7 @@ theorem tendsto_incumbent_partialBoxBound
     (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hf : ContinuousOn f (Icc a b))
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) {m : ℝ}
     (hm : IsGLB ((fun z ↦ f z.1 + g z.2) '' Ω) m) :
-    Tendsto (incumbent (fun z ↦ f z.1 + g z.2) x) atTop (𝓝 m) :=
+    Tendsto (bestValue (fun z ↦ f z.1 + g z.2) x) atTop (𝓝 m) :=
   h.tendsto_incumbent_of_isConsistentRun
     (isSubdivision_prod_univ (isSubdivision_bisectionSet hab) hΩ)
     (isLowerBound_partialBoxBound hR hab hf hg)
@@ -917,7 +917,7 @@ theorem exists_incumbent_sub_bound_le_partialBoxBound
     (hR : IsBoxRelaxation f a b R ω) (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b)
     (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hf : ContinuousOn f (Icc a b))
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent (fun z ↦ f z.1 + g z.2) x k -
+    ∃ k, bestValue (fun z ↦ f z.1 + g z.2) x k -
         partialBoxBound Ω g R (bisectionTree a b (sel k)) ≤ ε ∧
       ∃ j ≤ k, ∀ z ∈ Ω, f (x j).1 + g (x j).2 ≤ f z.1 + g z.2 + ε :=
   h.exists_incumbent_sub_bound_le_of_isConsistentRun
@@ -937,7 +937,7 @@ theorem isMinOn_of_mapClusterPt_partialBoxBound [TopologicalSpace F]
     (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b) (hΩc : IsClosed Ω) (hf : ContinuousOn f (Icc a b))
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
     {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
-    (hy : ∀ k, f (y k).1 + g (y k).2 ≤ incumbent (fun z ↦ f z.1 + g z.2) x k)
+    (hy : ∀ k, f (y k).1 + g (y k).2 ≤ bestValue (fun z ↦ f z.1 + g z.2) x k)
     {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
     z ∈ Ω ∧ IsMinOn (fun z ↦ f z.1 + g z.2) Ω z :=
   h.isMinOn_of_mapClusterPt_of_isConsistentRun
@@ -963,7 +963,7 @@ theorem isMinOn_of_mapClusterPt_falkSoland_partialBoxBound [TopologicalSpace F] 
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
     {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
     (hy : ∀ k, ∑ j, f j ((y k).1 j) + g (y k).2 ≤
-      incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
+      bestValue (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
     {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
     z ∈ Ω ∧ IsMinOn (fun z ↦ ∑ j, f j (z.1 j) + g z.2) Ω z := by
   obtain ⟨ω, hω, hR⟩ := exists_isBoxRelaxation_falkSolandRelax hfc hf
@@ -1171,7 +1171,7 @@ theorem exists_incumbent_sub_bound_le_partialFalkSoland
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hr : IsPartialFalkSolandRule Ω g f pt rule) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ k, incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k -
+    ∃ k, bestValue (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k -
         partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (sel k)) ≤ ε ∧
       ∃ i ≤ k, ∀ z ∈ Ω, ∑ j, f j ((x i).1 j) + g (x i).2 ≤ ∑ j, f j (z.1 j) + g z.2 + ε :=
   h.exists_incumbent_sub_bound_le_of_isConsistentRun
@@ -1191,7 +1191,7 @@ theorem tendsto_incumbent_and_bound_partialFalkSoland
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
     (hg : BddBelow ((fun z ↦ g z.2) '' Ω)) (hr : IsPartialFalkSolandRule Ω g f pt rule) {m : ℝ}
     (hm : IsGLB ((fun z ↦ ∑ j, f j (z.1 j) + g z.2) '' Ω) m) :
-    Tendsto (incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x) atTop (𝓝 m) ∧
+    Tendsto (bestValue (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x) atTop (𝓝 m) ∧
       Tendsto (fun k ↦ partialBoxBound Ω g (falkSolandRelax f) (cutTree rule a b (sel k))) atTop
         (𝓝 m) :=
   have hS := isSubdivision_prod_univ (isSubdivision_cutSet hab) hΩ
@@ -1217,7 +1217,7 @@ theorem isMinOn_of_mapClusterPt_partialFalkSoland [TopologicalSpace F]
     (hgc : LowerSemicontinuousOn g (Prod.snd '' Ω))
     (hr : IsPartialFalkSolandRule Ω g f pt rule) {y : ℕ → (ι → ℝ) × F} (hyΩ : ∀ k, y k ∈ Ω)
     (hy : ∀ k, ∑ j, f j ((y k).1 j) + g (y k).2 ≤
-      incumbent (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
+      bestValue (fun z ↦ ∑ j, f j (z.1 j) + g z.2) x k)
     {z : (ι → ℝ) × F} (hz : MapClusterPt z atTop y) :
     z ∈ Ω ∧ IsMinOn (fun z ↦ ∑ j, f j (z.1 j) + g z.2) Ω z :=
   h.isMinOn_of_mapClusterPt_of_isConsistentRun

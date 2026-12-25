@@ -1034,7 +1034,7 @@ theorem exists_isMinOn_and_tendsto_of_minBound_le (h : IsRun D f (bisectionSet V
     (hc : ContinuousOn f (convexHull ℝ (range V))) (hβ : IsLowerBound D f (bisectionSet V) β)
     (hle : ∀ p, (bisectionSet V p ∩ D).Nonempty → minBound f V p ≤ β p) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   h.exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hD) (isExhaustive_bisectionSet V) hβ
     ((isConsistent_minBound hc).of_le hβ hle)
     (((finite_range V).isCompact_convexHull ℝ).of_isClosed_subset hDc hD)
@@ -1058,7 +1058,7 @@ theorem exists_isMinOn_and_tendsto_vertexBound
     (hDc : IsClosed D) (hf : ConcaveOn ℝ (convexHull ℝ (range V)) f)
     (hc : ContinuousOn f (convexHull ℝ (range V))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ vertexBound f V (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   exists_isMinOn_and_tendsto_of_minBound_le h hD hDc hc (isLowerBound_vertexBound hf)
     fun _ _ ↦ minBound_le_vertexBound (bddBelow_of_continuousOn hc)
 
@@ -1073,7 +1073,7 @@ theorem exists_isMinOn_and_tendsto_envelopeBound
     (hD : D ⊆ convexHull ℝ (range V)) (hDc : IsClosed D)
     (hc : ContinuousOn f (convexHull ℝ (range V))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ envelopeBound D f V (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   exists_isMinOn_and_tendsto_of_minBound_le h hD hDc hc
     (isLowerBound_envelopeBound (bddBelow_of_continuousOn hc))
     fun _ hne ↦ minBound_le_envelopeBound (bddBelow_of_continuousOn hc) hne

@@ -52,7 +52,7 @@ For `f` Lipschitz on `[a, b]` with constant `K` and the method's constant `L ≥
   `(1 + K / L) / 2` times its length ([HT, Section XI.2.1][HT], (33)).
 
 For a run `h : IsPiyavskiiRun f L a b x` with the lower bounds `min F_k = F_k (x (k + 1))` and the
-incumbent values `ConvexAnalysis.BranchAndBound.incumbent f x k = min_{j ≤ k} f (x j)`:
+incumbent values `ConvexAnalysis.bestValue f x k = min_{j ≤ k} f (x j)`:
 
 * `ConvexAnalysis.exists_isPiyavskiiRun`: runs exist, from every starting point, for every `f`.
 * `ConvexAnalysis.IsPiyavskiiRun.monotone_bound`, `ConvexAnalysis.IsPiyavskiiRun.bound_le`,
@@ -189,8 +189,6 @@ open scoped NNReal
 
 namespace ConvexAnalysis
 
-open BranchAndBound (incumbent incumbent_le exists_le_and_apply_eq_incumbent antitone_incumbent)
-
 /-! ### Saw-tooth covers -/
 
 section Sawtooth
@@ -303,9 +301,9 @@ theorem sawtooth_apply_eq {K : ℝ≥0} {D : Set ℝ} (hf : LipschitzOnWith K f 
 /-- The incumbent value exceeds the saw-tooth cover at `t` by at most `L` times the distance from
 `t` to every point `x i`, `i ≤ k`. -/
 theorem incumbent_sub_sawtooth_le {i : ℕ} (hi : i ≤ k) (t : ℝ) :
-    incumbent f x k - sawtooth f L x k t ≤ L * |t - x i| := by
+    bestValue f x k - sawtooth f L x k t ≤ L * |t - x i| := by
   have h1 := sub_mul_abs_le_sawtooth (f := f) (L := L) (x := x) (t := t) hi
-  have h2 := incumbent_le (f := f) (x := x) hi
+  have h2 := bestValue_le (f := f) (x := x) hi
   linarith
 
 end Sawtooth
@@ -553,15 +551,15 @@ theorem bound_le {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) (hKL : (K : 
 
 /-- `min F_k ≤ min_{j ≤ k} f (x j)`. -/
 theorem bound_le_incumbent {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
-    (hKL : (K : ℝ) ≤ L) : sawtooth f L x k (x (k + 1)) ≤ incumbent f x k := by
-  obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_incumbent f x k
+    (hKL : (K : ℝ) ≤ L) : sawtooth f L x k (x (k + 1)) ≤ bestValue f x k := by
+  obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_bestValue f x k
   exact hj ▸ h.bound_le hf hKL (h.mem_Icc j)
 
 /-- **The stopping test** of [HT, Algorithm XI.3][HT]: if the incumbent value is within `ε` of the
 lower bound, it is within `ε` of every value of `f` on `[a, b]`. -/
 theorem incumbent_le_add_of_sub_le {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
-    (hKL : (K : ℝ) ≤ L) {ε : ℝ} (hk : incumbent f x k - sawtooth f L x k (x (k + 1)) ≤ ε)
-    {y : ℝ} (hy : y ∈ Icc a b) : incumbent f x k ≤ f y + ε := by
+    (hKL : (K : ℝ) ≤ L) {ε : ℝ} (hk : bestValue f x k - sawtooth f L x k (x (k + 1)) ≤ ε)
+    {y : ℝ} (hy : y ∈ Icc a b) : bestValue f x k ≤ f y + ε := by
   linarith [h.bound_le (k := k) hf hKL hy]
 
 end IsPiyavskiiRun
@@ -593,7 +591,7 @@ variable (h : IsPiyavskiiRun f L a b x)
 include h
 
 /-- **Finite `ε`-termination of Piyavskii's algorithm, with an iteration bound**: for every
-`ε > 0`, the stopping test `incumbent f x k - min F_k ≤ ε` of [HT, Algorithm XI.3][HT] holds at
+`ε > 0`, the stopping test `bestValue f x k - min F_k ≤ ε` of [HT, Algorithm XI.3][HT] holds at
 some `k ≤ ⌊L (b - a) / ε⌋₊`, that is after at most `⌊L (b - a) / ε⌋₊ + 1` evaluations of `f`. As
 long as the test fails, the new points keep a distance more than `ε / L` from all earlier ones.
 No Lipschitz condition on `f` and no sign of `L` is needed for this; for `f` Lipschitz with a
@@ -603,7 +601,7 @@ holds eventually also follows from [HT, Proposition XI.2][HT]
 (`ConvexAnalysis.IsPiyavskiiRun.tendsto_bound`, `ConvexAnalysis.IsPiyavskiiRun.tendsto_incumbent`);
 Horst and Tuy give no bound on the number of iterations. -/
 theorem exists_incumbent_sub_bound_le {ε : ℝ} (hε : 0 < ε) :
-    ∃ k ≤ ⌊L * (b - a) / ε⌋₊, incumbent f x k - sawtooth f L x k (x (k + 1)) ≤ ε := by
+    ∃ k ≤ ⌊L * (b - a) / ε⌋₊, bestValue f x k - sawtooth f L x k (x (k + 1)) ≤ ε := by
   by_contra! H
   rcases le_or_gt L 0 with hL | hL
   · have h1 := incumbent_sub_sawtooth_le (f := f) (L := L) (x := x) (k := 0) le_rfl (x 1)
@@ -657,9 +655,9 @@ theorem exists_incumbent_sub_bound_le {ε : ℝ} (hε : 0 < ε) :
 /-- The gap between the incumbent value and the lower bound tends to `0`. -/
 theorem tendsto_incumbent_sub_bound {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
     (hKL : (K : ℝ) ≤ L) :
-    Tendsto (fun k ↦ incumbent f x k - sawtooth f L x k (x (k + 1))) atTop (𝓝 0) := by
-  have hanti : Antitone fun k ↦ incumbent f x k - sawtooth f L x k (x (k + 1)) :=
-    fun i j hij ↦ sub_le_sub (antitone_incumbent f x hij) (h.monotone_bound hij)
+    Tendsto (fun k ↦ bestValue f x k - sawtooth f L x k (x (k + 1))) atTop (𝓝 0) := by
+  have hanti : Antitone fun k ↦ bestValue f x k - sawtooth f L x k (x (k + 1)) :=
+    fun i j hij ↦ sub_le_sub (antitone_bestValue f x hij) (h.monotone_bound hij)
   rw [tendsto_order]
   refine ⟨fun c hc ↦ Eventually.of_forall fun k ↦ ?_, fun c hc ↦ ?_⟩
   · linarith [h.bound_le_incumbent (k := k) hf hKL]
@@ -673,11 +671,11 @@ theorem tendsto_bound {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) (hKL : 
     {z : ℝ} (hz : z ∈ Icc a b) (hmin : IsMinOn f (Icc a b) z) :
     Tendsto (fun k ↦ sawtooth f L x k (x (k + 1))) atTop (𝓝 (f z)) := by
   have hg := h.tendsto_incumbent_sub_bound hf hKL
-  have hlow : Tendsto (fun k ↦ f z - (incumbent f x k - sawtooth f L x k (x (k + 1)))) atTop
+  have hlow : Tendsto (fun k ↦ f z - (bestValue f x k - sawtooth f L x k (x (k + 1)))) atTop
       (𝓝 (f z)) := by simpa using tendsto_const_nhds.sub hg
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds (fun k ↦ ?_)
     fun k ↦ h.bound_le hf hKL hz
-  have := BranchAndBound.le_incumbent (fun y hy ↦ isMinOn_iff.1 hmin y hy) h.mem_Icc k
+  have := le_bestValue (fun y hy ↦ isMinOn_iff.1 hmin y hy) h.mem_Icc k
   simp only
   linarith
 
@@ -685,12 +683,12 @@ theorem tendsto_bound {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) (hKL : 
 minimum `f z` of `f` on `[a, b]`. -/
 theorem tendsto_incumbent {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b)) (hKL : (K : ℝ) ≤ L)
     {z : ℝ} (hz : z ∈ Icc a b) (hmin : IsMinOn f (Icc a b) z) :
-    Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+    Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   have hg := h.tendsto_incumbent_sub_bound hf hKL
-  have hup : Tendsto (fun k ↦ f z + (incumbent f x k - sawtooth f L x k (x (k + 1)))) atTop
+  have hup : Tendsto (fun k ↦ f z + (bestValue f x k - sawtooth f L x k (x (k + 1)))) atTop
       (𝓝 (f z)) := by simpa using tendsto_const_nhds.add hg
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
-    (BranchAndBound.le_incumbent (fun y hy ↦ isMinOn_iff.1 hmin y hy) h.mem_Icc) fun k ↦ ?_
+    (le_bestValue (fun y hy ↦ isMinOn_iff.1 hmin y hy) h.mem_Icc) fun k ↦ ?_
   have := h.bound_le (k := k) hf hKL hz
   simp only
   linarith
@@ -701,7 +699,7 @@ theorem exists_isMinOn_and_tendsto {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc 
     (hKL : (K : ℝ) ≤ L) :
     ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
       Tendsto (fun k ↦ sawtooth f L x k (x (k + 1))) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   obtain ⟨z, hz, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 h.le_right)
     hf.continuousOn
   exact ⟨z, hz, hmin, h.tendsto_bound hf hKL hz hmin, h.tendsto_incumbent hf hKL hz hmin⟩
@@ -750,7 +748,7 @@ incumbent value `f (z k) = min_{j ≤ k} f (x j)`, for example an evaluation poi
 then every cluster point of `z` minimizes `f` on `[a, b]`. A corollary of the convergence of the
 incumbent values and the continuity of `f`. -/
 theorem isMinOn_of_mapClusterPt_of_incumbent {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
-    (hKL : (K : ℝ) ≤ L) {z : ℕ → ℝ} (hz : ∀ k, z k ∈ Icc a b ∧ f (z k) = incumbent f x k)
+    (hKL : (K : ℝ) ≤ L) {z : ℕ → ℝ} (hz : ∀ k, z k ∈ Icc a b ∧ f (z k) = bestValue f x k)
     {c : ℝ} (hc : MapClusterPt c atTop z) : c ∈ Icc a b ∧ IsMinOn f (Icc a b) c := by
   obtain ⟨w, -, hmin, -, hinc⟩ := h.exists_isMinOn_and_tendsto hf hKL
   obtain ⟨φ, hφ, hlim⟩ := hc.tendsto_subseq
@@ -759,7 +757,7 @@ theorem isMinOn_of_mapClusterPt_of_incumbent {K : ℝ≥0} (hf : LipschitzOnWith
   have h1 : Tendsto (f ∘ z ∘ φ) atTop (𝓝 (f c)) :=
     (hf.continuousOn c hcI).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, hmem⟩)
   have h2 : Tendsto (f ∘ z ∘ φ) atTop (𝓝 (f w)) := by
-    have : f ∘ z ∘ φ = incumbent f x ∘ φ := funext fun k ↦ (hz (φ k)).2
+    have : f ∘ z ∘ φ = bestValue f x ∘ φ := funext fun k ↦ (hz (φ k)).2
     rw [this]
     exact hinc.comp hφ.tendsto_atTop
   have hcw := tendsto_nhds_unique h1 h2
@@ -930,8 +928,8 @@ section OneStep
 variable {f φ : ℝ → ℝ} {L : ℝ≥0} {a b : ℝ} {x : ℕ → ℝ} {k : ℕ}
 
 /-- The incumbent value is invariant under the reflection `t ↦ -t`. -/
-theorem incumbent_neg : incumbent (fun t ↦ f (-t)) (fun n ↦ -x n) k = incumbent f x k := by
-  simp only [incumbent, neg_neg]
+theorem incumbent_neg : bestValue (fun t ↦ f (-t)) (fun n ↦ -x n) k = bestValue f x k := by
+  simp only [bestValue, neg_neg]
 
 /-- Reflection `t ↦ -t` of the class `Φ`. -/
 theorem comp_neg_mem_lipschitzInterpolants (hφ : φ ∈ lipschitzInterpolants f L a b x k) :
@@ -945,18 +943,18 @@ private theorem exists_error_le_aux (hL : (0 : ℝ) < L) (hf : LipschitzOnWith L
     (hr : ∃ i ≤ k, p ≤ x i) (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t y : ℝ}
     (ht : t ∈ Icc a b) (hpy : p ≤ y) :
     ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
-      min (incumbent f x k) (φ p) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
+      min (bestValue f x k) (φ p) - φ t ≤ min (bestValue f x k) (ψ y) - ψ s := by
   set F := sawtooth f L x k with hFdef
-  set fh := incumbent f x k
+  set fh := bestValue f x k
   set M := F p
   have hLn : (0 : ℝ) ≤ L := L.coe_nonneg
   have hFφ : ∀ u ∈ Icc a b, F u ≤ φ u := fun u hu ↦ sawtooth_le_of_eq hφ.1 le_rfl hx hφ.2 hu
   have hFlip : ∀ u v, F u ≤ F v + L * |u - v| := fun u v ↦ sawtooth_le_add hLn u v
   have hFx : ∀ j ≤ k, F (x j) = f (x j) := fun j hj ↦ sawtooth_apply_eq hf le_rfl hx hj
-  have hfh : ∀ j ≤ k, fh ≤ f (x j) := fun j hj ↦ incumbent_le hj
+  have hfh : ∀ j ≤ k, fh ≤ f (x j) := fun j hj ↦ bestValue_le hj
   have hMF : ∀ u ∈ Icc a b, M ≤ F u := isMinOn_iff.1 hmin
   have hMfh : M ≤ fh := by
-    obtain ⟨j, hj, hjeq⟩ := exists_le_and_apply_eq_incumbent f x k
+    obtain ⟨j, hj, hjeq⟩ := exists_le_and_apply_eq_bestValue f x k
     have := hFx j hj ▸ hMF _ (hx j hj)
     rw [hjeq] at this
     exact this
@@ -1095,7 +1093,7 @@ private theorem exists_error_le_of_isMinOn_aux (hL : (0 : ℝ) < L)
     (hr : ∃ i ≤ k, p ≤ x i) (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ}
     (ht : t ∈ Icc a b) (y : ℝ) :
     ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
-      min (incumbent f x k) (φ p) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
+      min (bestValue f x k) (φ p) - φ t ≤ min (bestValue f x k) (ψ y) - ψ s := by
   rcases le_total p y with hpy | hyp
   · exact exists_error_le_aux hL hf hx hp hmin hl hr hφ ht hpy
   have hneg : ∀ u ∈ Icc a b, -u ∈ Icc (-b) (-a) := fun u hu ↦ ⟨neg_le_neg hu.2, neg_le_neg hu.1⟩
@@ -1129,9 +1127,9 @@ theorem exists_error_le_of_isMinOn (hL : (0 : ℝ) < L) (hx : ∀ j ≤ k, x j �
     (hr : ∃ i ≤ k, p ≤ x i) (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ}
     (ht : t ∈ Icc a b) (y : ℝ) :
     ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
-      min (incumbent f x k) (φ p) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
+      min (bestValue f x k) (φ p) - φ t ≤ min (bestValue f x k) (ψ y) - ψ s := by
   have hsaw : sawtooth φ L x k = sawtooth f L x k := sawtooth_congr (fun _ _ ↦ rfl) hφ.2
-  have hinc : incumbent φ x k = incumbent f x k :=
+  have hinc : bestValue φ x k = bestValue f x k :=
     Finset.inf'_congr _ rfl fun j hj ↦ hφ.2 j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
   have hcl : lipschitzInterpolants φ L a b x k = lipschitzInterpolants f L a b x k := by
     ext ψ
@@ -1146,7 +1144,7 @@ theorem IsPiyavskiiRun.exists_error_le (h : IsPiyavskiiRun f L a b x) (hL : (0 :
     (ha : ∃ i ≤ k, x i = a) (hb : ∃ i ≤ k, x i = b)
     (hφ : φ ∈ lipschitzInterpolants f L a b x k) {t : ℝ} (ht : t ∈ Icc a b) (y : ℝ) :
     ∃ ψ ∈ lipschitzInterpolants f L a b x k, ∃ s ∈ Icc a b,
-      min (incumbent f x k) (φ (x (k + 1))) - φ t ≤ min (incumbent f x k) (ψ y) - ψ s := by
+      min (bestValue f x k) (φ (x (k + 1))) - φ t ≤ min (bestValue f x k) (ψ y) - ψ s := by
   obtain ⟨i, hi, hia⟩ := ha
   obtain ⟨i', hi', hib⟩ := hb
   exact exists_error_le_of_isMinOn hL (fun j _ ↦ h.mem_Icc j) (h.mem_Icc (k + 1))
@@ -1179,9 +1177,9 @@ theorem not_oneStepOptimal_third_point :
           (fun n ↦ if n = 0 then 1 / 2 else 0) 1, ∃ t ∈ Icc (0 : ℝ) 1,
         ∀ ψ ∈ lipschitzInterpolants (fun t ↦ |t - 1 / 2|) 1 0 1
           (fun n ↦ if n = 0 then 1 / 2 else 0) 1, ∀ s ∈ Icc (0 : ℝ) 1,
-          min (incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
+          min (bestValue (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
               (ψ (5 / 6)) - ψ s + 1 / 12 ≤
-            min (incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
+            min (bestValue (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1)
               (φ 1) - φ t := by
   have hF1 : ∀ u ∈ Icc (0 : ℝ) 1, sawtooth (fun t ↦ |t - 1 / 2|) 1
       (fun n ↦ if n = 0 then 1 / 2 else 0) 1 u = 1 / 2 - u := by
@@ -1196,8 +1194,8 @@ theorem not_oneStepOptimal_third_point :
         (x := fun n ↦ if n = 0 then 1 / 2 else 0) (t := u) (le_refl 1)
       norm_num [abs_of_nonneg hu.1] at this
       linarith
-  have hinc : incumbent (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1 = 0 := by
-    rw [BranchAndBound.incumbent_succ, BranchAndBound.incumbent_zero]
+  have hinc : bestValue (fun t ↦ |t - 1 / 2|) (fun n ↦ if n = 0 then 1 / 2 else 0) 1 = 0 := by
+    rw [bestValue_succ, bestValue_zero]
     norm_num
   refine ⟨LipschitzWith.of_le_add_mul 1 fun u v ↦ ?_, isMinOn_iff.2 fun u hu ↦ ?_,
     fun p hp ↦ ⟨fun hmin ↦ ?_, ?_⟩, ?_⟩

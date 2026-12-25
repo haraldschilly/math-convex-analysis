@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.BestValue
 public import ConvexAnalysis.Box
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Algebra.Order.Pi
@@ -47,7 +48,8 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
   this is the condition on `Metric.diam`
   (`ConvexAnalysis.BranchAndBound.IsSubdivision.isExhaustive_of_tendsto_diam`).
 * `ConvexAnalysis.BranchAndBound.IsLowerBound D f S β`: `β p ≤ f y` for all `y ∈ S p ∩ D`.
-* `ConvexAnalysis.BranchAndBound.incumbent f x k`: the least of the values `f (x 0), …, f (x k)`.
+* The **incumbent value** after step `k` is `ConvexAnalysis.bestValue f x k` (`BestValue.lean`), the
+  least of the values `f (x 0), …, f (x k)` at the feasible points found so far.
 * `ConvexAnalysis.BranchAndBound.IsRun D f S β P sel x`: a **branch and bound run** with the
   partitions `P k`, the best-first selected nodes `sel k`, the evaluated feasible points `x k`, and
   deletion of nodes that cannot contain a point better than the incumbent.
@@ -253,8 +255,8 @@ For any bounds on the bisection tree of a box in `n` dimensions:
   is evaluated; the pieces of uncertain feasibility of [HT, Definition IV.2][HT] are outside this
   model. For the box `D = Icc a b`, the centers serve. The incumbent is formed from the points `x k`
   only; an implementation that also evaluates other points has an incumbent between the infimum and
-  `ConvexAnalysis.BranchAndBound.incumbent f x k`, which converges as well.
-* Deletion. A candidate `q` may be deleted at step `k` if `incumbent f x k < f y` for all
+  `ConvexAnalysis.bestValue f x k`, which converges as well.
+* Deletion. A candidate `q` may be deleted at step `k` if `bestValue f x k < f y` for all
   `y ∈ S q ∩ D`; this covers deletion by bound (`incumbent < β q`) and by infeasibility
   (`S q ∩ D = ∅`). The inequality is strict, so that a minimizer is never deleted and the run never
   runs out of nodes; with the rule `β q ≥ incumbent` of Step k.1 of the prototype method of
@@ -398,57 +400,6 @@ namespace ConvexAnalysis
 
 namespace BranchAndBound
 
-/-! ### The incumbent value -/
-
-section Incumbent
-
-variable {X : Type*} {f : X → ℝ} {x : ℕ → X} {j k : ℕ}
-
-/-- The **incumbent value** after step `k`: the least of the values `f (x 0), …, f (x k)` at the
-feasible points found so far. -/
-noncomputable def incumbent (f : X → ℝ) (x : ℕ → X) (k : ℕ) : ℝ :=
-  (Finset.range (k + 1)).inf' Finset.nonempty_range_add_one fun j ↦ f (x j)
-
-/-- The incumbent value is at most every value found so far. -/
-theorem incumbent_le (h : j ≤ k) : incumbent f x k ≤ f (x j) :=
-  Finset.inf'_le _ (Finset.mem_range.2 (Nat.lt_succ_of_le h))
-
-/-- The incumbent value is attained at one of the points found so far, the incumbent point. -/
-theorem exists_le_and_apply_eq_incumbent (f : X → ℝ) (x : ℕ → X) (k : ℕ) :
-    ∃ j ≤ k, f (x j) = incumbent f x k := by
-  obtain ⟨j, hj, hjk⟩ := Finset.exists_mem_eq_inf' (Finset.nonempty_range_add_one (n := k))
-    fun j ↦ f (x j)
-  exact ⟨j, Nat.lt_succ_iff.1 (Finset.mem_range.1 hj), hjk.symm⟩
-
-/-- The incumbent values decrease. -/
-theorem antitone_incumbent (f : X → ℝ) (x : ℕ → X) : Antitone (incumbent f x) :=
-  fun _ _ h ↦ Finset.inf'_mono _ (Finset.range_subset_range.2 (Nat.succ_le_succ h)) _
-
-/-- The first incumbent value is the first value. -/
-theorem incumbent_zero (f : X → ℝ) (x : ℕ → X) : incumbent f x 0 = f (x 0) := by
-  obtain ⟨j, hj, hjk⟩ := exists_le_and_apply_eq_incumbent f x 0
-  rw [← hjk, Nat.le_zero.1 hj]
-
-/-- The incumbent value after step `k + 1` is the least of the incumbent value after step `k` and
-the new value. -/
-theorem incumbent_succ (f : X → ℝ) (x : ℕ → X) (k : ℕ) :
-    incumbent f x (k + 1) = min (incumbent f x k) (f (x (k + 1))) := by
-  refine le_antisymm (le_min (antitone_incumbent f x k.le_succ) (incumbent_le le_rfl)) ?_
-  obtain ⟨j, hj, hjk⟩ := exists_le_and_apply_eq_incumbent f x (k + 1)
-  rw [← hjk]
-  rcases Nat.lt_succ_iff_lt_or_eq.1 (Nat.lt_succ_of_le hj) with hj | rfl
-  · exact (min_le_left _ _).trans (incumbent_le (Nat.lt_succ_iff.1 hj))
-  · exact min_le_right _ _
-
-/-- The incumbent value is the value of `f` at a point of `D`, so it is at least every lower bound
-`m` of `f` on `D`. -/
-theorem le_incumbent {D : Set X} {m : ℝ} (hm : ∀ y ∈ D, m ≤ f y) (hx : ∀ k, x k ∈ D) (k : ℕ) :
-    m ≤ incumbent f x k := by
-  obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_incumbent f x k
-  exact hj ▸ hm _ (hx j)
-
-end Incumbent
-
 /-! ### Kőnig's lemma for the tree of lists -/
 
 section Koenig
@@ -522,8 +473,8 @@ nodes `P k`, starting with the root, `P 0 = {[]}`. The run selects a node `sel k
 least bound (**best-first selection**), evaluates `f` at a feasible point `x k ∈ S (sel k) ∩ D`,
 and replaces `sel k` by its children. The next partition `P (k + 1)` consists of candidates
 (`ConvexAnalysis.BranchAndBound.candidates`), and a candidate `q` may be deleted only if no
-feasible point of `S q` is as good as the incumbent: `incumbent f x k < f y` for all
-`y ∈ S q ∩ D`, for example because `incumbent f x k < β q`
+feasible point of `S q` is as good as the incumbent: `bestValue f x k < f y` for all
+`y ∈ S q ∩ D`, for example because `bestValue f x k < β q`
 (`ConvexAnalysis.BranchAndBound.IsLowerBound.forall_lt_of_lt`), or because `S q ∩ D = ∅`.
 
 Best-first selection is a special case of the bound improving selection of
@@ -545,7 +496,7 @@ structure IsRun (D : Set X) (f : X → ℝ) (S : List ι → Set X) (β : List �
   part_succ_subset : ∀ k, P (k + 1) ⊆ candidates (P k) (sel k)
   /-- A candidate is deleted only if none of its feasible points is as good as the incumbent. -/
   lt_of_notMem : ∀ k, ∀ q ∈ candidates (P k) (sel k), q ∉ P (k + 1) →
-    ∀ y ∈ S q ∩ D, incumbent f x k < f y
+    ∀ y ∈ S q ∩ D, bestValue f x k < f y
 
 /-- No feasible point is lost, from the deletion rule alone: every `y ∈ D` lies in a set of the
 current partition, or was deleted at an earlier step `j`, at which `c j < f y`. -/
@@ -673,7 +624,7 @@ end IsRun
 /-- `IsConsistentRun f β sel x`: the bounds are **consistent** along the run in the sense of Horst
 and Tuy [HT, Definition IV.4][HT]: along every nested sequence of selected nodes
 `sel (s 0), sel (s 1), …` (each a child of the previous one), the gap
-`incumbent f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`. Unlike
+`bestValue f x (s n) - β (sel (s n))` between the incumbent value and the bound tends to `0`. Unlike
 `ConvexAnalysis.BranchAndBound.IsConsistent` and
 `ConvexAnalysis.BranchAndBound.IsConsistentOnPaths`, it depends on the run, and it does not ask the
 sets to shrink. Horst and Tuy take the incumbent at the step where the piece enters the partition,
@@ -681,7 +632,7 @@ here at the later step where it is selected; their requirement that every unfath
 refined holds automatically in the tree. -/
 def IsConsistentRun (f : X → ℝ) (β : List ι → ℝ) (sel : ℕ → List ι) (x : ℕ → X) : Prop :=
   ∀ s : ℕ → ℕ, (∀ n, ∃ i, sel (s (n + 1)) = i :: sel (s n)) →
-    Tendsto (fun n ↦ incumbent f x (s n) - β (sel (s n))) atTop (𝓝 0)
+    Tendsto (fun n ↦ bestValue f x (s n) - β (sel (s n))) atTop (𝓝 0)
 
 /-- A node of `P` with the least bound `β`, if `P` is nonempty (and `[]` otherwise). -/
 noncomputable def argminBound (β : List ι → ℝ) (P : Finset (List ι)) : List ι :=
@@ -760,16 +711,16 @@ noncomputable def bestFirstPrunedNode (D : Set X) (f : X → ℝ) (S : List ι �
 value. -/
 theorem bestFirstPrunedState_snd (pt : List ι → X) (k : ℕ) :
     (bestFirstPrunedState D f S β pt k).2 =
-      incumbent f (fun j ↦ pt (bestFirstPrunedNode D f S β pt j)) k := by
+      bestValue f (fun j ↦ pt (bestFirstPrunedNode D f S β pt j)) k := by
   induction k with
   | zero =>
-    rw [incumbent_zero]
+    rw [bestValue_zero]
     have h0 : bestFirstPrunedNode D f S β pt 0 ∈ ({[]} : Finset (List ι)) :=
       argminBound_mem (Finset.singleton_nonempty _)
     rw [Finset.mem_singleton.1 h0]
     rfl
   | succ k ih =>
-    rw [incumbent_succ, ← ih]
+    rw [bestValue_succ, ← ih]
     rfl
 
 /-- A node of the partition after step `k + 1` of the best-first run with deletion is a
@@ -777,7 +728,7 @@ candidate whose bound is at most the incumbent value and whose set contains a fe
 theorem mem_bestFirstPrunedPartition_succ {pt : List ι → X} {k : ℕ} {q : List ι} :
     q ∈ bestFirstPrunedPartition D f S β pt (k + 1) ↔
       q ∈ candidates (bestFirstPrunedPartition D f S β pt k) (bestFirstPrunedNode D f S β pt k) ∧
-        β q ≤ incumbent f (fun j ↦ pt (bestFirstPrunedNode D f S β pt j)) k ∧
+        β q ≤ bestValue f (fun j ↦ pt (bestFirstPrunedNode D f S β pt j)) k ∧
           (S q ∩ D).Nonempty := by
   classical
   rw [← bestFirstPrunedState_snd]
@@ -1132,7 +1083,7 @@ namespace IsRun
 deleted at an earlier step `j`, at which the incumbent was already better than `f y`. -/
 theorem exists_mem_or_exists_incumbent_lt (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) {y : X} (hy : y ∈ D) (k : ℕ) :
-    (∃ q ∈ P k, y ∈ S q) ∨ ∃ j < k, incumbent f x j < f y :=
+    (∃ q ∈ P k, y ∈ S q) ∨ ∃ j < k, bestValue f x j < f y :=
   exists_mem_or_exists_lt_of_forall_notMem h.part_zero h.lt_of_notMem hS.subset_root
     hS.inter_subset_iUnion hy k
 
@@ -1141,12 +1092,12 @@ strong induction on `k - j`: follow the incumbent points to the steps at which t
 deleted. -/
 private theorem bound_le_incumbent_of_lt (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hβ : IsLowerBound D f S β) (k : ℕ) : ∀ n j, k - j = n → j < k →
-      β (sel k) ≤ incumbent f x j := by
+      β (sel k) ≤ bestValue f x j := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro j hn hj
-    obtain ⟨i, hij, hi⟩ := exists_le_and_apply_eq_incumbent f x j
+    obtain ⟨i, hij, hi⟩ := exists_le_and_apply_eq_bestValue f x j
     rcases h.exists_mem_or_exists_incumbent_lt hS (h.point_mem i).2 k with
       ⟨q, hq, hxq⟩ | ⟨j', hj', hlt⟩
     · rw [← hi]
@@ -1154,7 +1105,7 @@ private theorem bound_le_incumbent_of_lt (h : IsRun D f S β P sel x) (hS : IsSu
     · rw [hi] at hlt
       have hjj : j < j' := by
         by_contra hc
-        exact absurd (antitone_incumbent f x (not_lt.1 hc)) (not_le.2 hlt)
+        exact absurd (antitone_bestValue f x (not_lt.1 hc)) (not_le.2 hlt)
       exact (ih (k - j') (by omega) j' rfl hj').trans hlt.le
 
 /-- The bound of the selected node is at most every value of `f` on `D`. No minimizer needs to
@@ -1168,8 +1119,8 @@ theorem bound_le (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
 /-- The bound of the selected node is at most the incumbent value. Hence best-first selection
 never selects a node that could have been deleted by bound. -/
 theorem bound_le_incumbent (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
-    (hβ : IsLowerBound D f S β) (k : ℕ) : β (sel k) ≤ incumbent f x k := by
-  obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_incumbent f x k
+    (hβ : IsLowerBound D f S β) (k : ℕ) : β (sel k) ≤ bestValue f x k := by
+  obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_bestValue f x k
   exact hj ▸ h.bound_le hS hβ k (h.point_mem j).2
 
 /-- The bound of the selected node is a lower bound of the infimum of `f` on `D`. -/
@@ -1187,7 +1138,7 @@ theorem isGLB_csInf_image (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
 selected node, then it is within `ε` of every value of `f` on `D`. -/
 theorem incumbent_le_add_of_sub_le (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) {ε : ℝ} {k : ℕ}
-    (hk : incumbent f x k - β (sel k) ≤ ε) {y : X} (hy : y ∈ D) : incumbent f x k ≤ f y + ε := by
+    (hk : bestValue f x k - β (sel k) ≤ ε) {y : X} (hy : y ∈ D) : bestValue f x k ≤ f y + ε := by
   linarith [h.bound_le hS hβ k hy]
 
 /-! #### The form of Horst and Tuy -/
@@ -1199,13 +1150,13 @@ assume a bound improving selection and a minimizer; here the selection is best-f
 the infimum. -/
 theorem tendsto_incumbent_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
-    (hm : IsGLB (f '' D) m) : Tendsto (incumbent f x) atTop (𝓝 m) := by
+    (hm : IsGLB (f '' D) m) : Tendsto (bestValue f x) atTop (𝓝 m) := by
   obtain ⟨s, hs⟩ := h.exists_nested_sel
   refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le
-    (le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) k), fun c hmc ↦ ?_⟩
+    (le_bestValue (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) k), fun c hmc ↦ ?_⟩
   obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hmc))).exists
   filter_upwards [eventually_ge_atTop (s n)] with k hk
-  linarith [antitone_incumbent f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
+  linarith [antitone_bestValue f x hk, h.bound_le_of_isGLB hS hβ hm (s n)]
 
 /-- **Convergence of the lower bounds** in the form of Horst and Tuy [HT, Theorem IV.3][HT]: if the
 bounds are consistent along the run and do not decrease from a node to its children (the
@@ -1222,7 +1173,7 @@ theorem tendsto_bound_of_isConsistentRun (h : IsRun D f S β P sel x)
   refine le_antisymm (ciSup_le hbm) (le_of_not_gt fun hlt ↦ ?_)
   obtain ⟨s, hs⟩ := h.exists_nested_sel
   obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds (sub_pos.2 hlt))).exists
-  have h1 := le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) (s n)
+  have h1 := le_bestValue (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) (fun k ↦ (h.point_mem k).2) (s n)
   have h2 : β (sel (s n)) ≤ ⨆ k, β (sel k) := le_ciSup hbdd (s n)
   linarith
 
@@ -1234,10 +1185,10 @@ increasing bounds are needed. Horst and Tuy do not state this consequence of
 theorem exists_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
+    ∃ k, bestValue f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
   obtain ⟨s, hs⟩ := h.exists_nested_sel
   obtain ⟨n, hn⟩ := ((hc s hs).eventually (gt_mem_nhds hε)).exists
-  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_incumbent f x (s n)
+  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_bestValue f x (s n)
   exact ⟨s n, hn.le, j, hjk, fun y hy ↦ hj ▸ h.incumbent_le_add_of_sub_le hS hβ hn.le hy⟩
 
 /-- **Finite termination** in the form of Horst and Tuy: for every `ε > 0`, the stopping test
@@ -1246,7 +1197,7 @@ do not decrease from a node to its children; a consequence of [HT, Theorem IV.3]
 theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε := by
+    ∀ᶠ k in atTop, bestValue f x k - β (sel k) ≤ ε := by
   have hm := h.isGLB_csInf_image hS hβ
   have := (h.tendsto_incumbent_of_isConsistentRun hS hβ hc hm).sub
     (h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm)
@@ -1255,7 +1206,7 @@ theorem eventually_incumbent_sub_bound_le_of_isConsistentRun (h : IsRun D f S β
 
 /-- **Cluster points of incumbent points are global minimizers** in the form of Horst and Tuy: if
 the bounds are consistent along the run, `D` is closed and `f` is lower semicontinuous on `D`,
-then every cluster point of points `y k ∈ D` with `f (y k) ≤ incumbent f x k` (for example the
+then every cluster point of points `y k ∈ D` with `f (y k) ≤ bestValue f x k` (for example the
 incumbent points) minimizes `f` on `D`. The evaluated points themselves need not have this
 property. [HT, Corollary IV.2][HT] assumes `f` continuous, `D` closed and a bounded level set;
 here `f` is lower semicontinuous and a cluster point is assumed instead. -/
@@ -1263,7 +1214,7 @@ theorem isMinOn_of_mapClusterPt_of_isConsistentRun [TopologicalSpace X]
     (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hD : IsClosed D) (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, f (y k) ≤ incumbent f x k) {z : X} (hz : MapClusterPt z atTop y) :
+    (hy : ∀ k, f (y k) ≤ bestValue f x k) {z : X} (hz : MapClusterPt z atTop y) :
     z ∈ D ∧ IsMinOn f D z := by
   have hm := h.isGLB_csInf_image hS hβ
   exact isMinOn_of_mapClusterPt_of_tendsto hm hyD
@@ -1275,13 +1226,13 @@ theorem isMinOn_of_mapClusterPt_of_isConsistentRun [TopologicalSpace X]
 function on a compact set: if the bounds are consistent along the run and do not decrease from a
 node to its children, then `f` has a minimizer `z` on `D`, the bounds of the selected nodes
 increase to `f z` (`ConvexAnalysis.BranchAndBound.IsRun.monotone_bound`), and the incumbent values
-decrease to `f z` (`ConvexAnalysis.BranchAndBound.antitone_incumbent`). -/
+decrease to `f z` (`ConvexAnalysis.antitone_bestValue`). -/
 theorem exists_isMinOn_and_tendsto_of_isConsistentRun (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β) (hc : IsConsistentRun f β sel x)
     (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) [TopologicalSpace X]
     (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn ⟨x 0, (h.point_mem 0).2⟩ hD
   have hm := hmin.isGLB hz
   exact ⟨z, hz, hmin, h.tendsto_bound_of_isConsistentRun hS hβ hc hmono hm,
@@ -1302,7 +1253,7 @@ theorem isRun_bestFirstPruned (hS : IsSubdivision D S) (hβ : IsLowerBound D f S
   set x : ℕ → X := fun k ↦ pt (sel k)
   have hP0 : P 0 = {[]} := rfl
   have hdel : ∀ k, ∀ q ∈ candidates (P k) (sel k), q ∉ P (k + 1) →
-      ∀ y ∈ S q ∩ D, incumbent f x k < f y := by
+      ∀ y ∈ S q ∩ D, bestValue f x k < f y := by
     intro k q hq hnq y hy
     by_contra! hle
     exact hnq (mem_bestFirstPrunedPartition_succ.2 ⟨hq, (hβ q y hy).trans hle, y, hy⟩)
@@ -1318,14 +1269,14 @@ theorem isRun_bestFirstPruned (hS : IsSubdivision D S) (hβ : IsLowerBound D f S
         obtain ⟨y, hy⟩ := hD
         exact h0 ▸ ⟨y, hS.subset_root hy, hy⟩
       | succ k =>
-        obtain ⟨i, hik, hi⟩ := exists_le_and_apply_eq_incumbent f x k
+        obtain ⟨i, hik, hi⟩ := exists_le_and_apply_eq_bestValue f x k
         have hne : (P (k + 1)).Nonempty := by
           rcases exists_mem_or_exists_lt_of_forall_notMem hP0 hdel hS.subset_root
               hS.inter_subset_iUnion (ih i (Nat.lt_succ_of_le hik)).2.2 (k + 1) with
             ⟨q, hq, -⟩ | ⟨j, hj, hlt⟩
           · exact ⟨q, hq⟩
           · rw [hi] at hlt
-            exact absurd (antitone_incumbent f x (Nat.lt_succ_iff.1 hj)) (not_le.2 hlt)
+            exact absurd (antitone_bestValue f x (Nat.lt_succ_iff.1 hj)) (not_le.2 hlt)
         have hsel : sel (k + 1) ∈ P (k + 1) := argminBound_mem hne
         exact ⟨hsel, hpt _ (mem_bestFirstPrunedPartition_succ.1 hsel).2.2⟩
   exact
@@ -1390,11 +1341,11 @@ theorem tendsto_apply (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
 on `D`. -/
 theorem tendsto_incumbent (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
-    (hm : IsGLB (f '' D) m) : Tendsto (incumbent f x) atTop (𝓝 m) :=
+    (hm : IsGLB (f '' D) m) : Tendsto (bestValue f x) atTop (𝓝 m) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (h.tendsto_apply hS hex hβ hc hm)
-    (le_incumbent (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) fun k ↦ (h.point_mem k).2)
-    fun _ ↦ incumbent_le le_rfl
+    (le_bestValue (fun y hy ↦ hm.1 ⟨y, hy, rfl⟩) fun k ↦ (h.point_mem k).2)
+    fun _ ↦ bestValue_le le_rfl
 
 /-- `ConvexAnalysis.BranchAndBound.IsRun.tendsto_bound` for a minimizer `z` of `f` on `D`. -/
 theorem tendsto_bound_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
@@ -1411,7 +1362,7 @@ theorem tendsto_apply_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivisio
 /-- `ConvexAnalysis.BranchAndBound.IsRun.tendsto_incumbent` for a minimizer `z` of `f` on `D`. -/
 theorem tendsto_incumbent_of_isMinOn (h : IsRun D f S β P sel x) (hS : IsSubdivision D S)
     (hex : IsExhaustive S) (hβ : IsLowerBound D f S β) (hc : IsConsistent D f S β)
-    (hz : z ∈ D) (hmin : IsMinOn f D z) : Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+    (hz : z ∈ D) (hmin : IsMinOn f D z) : Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   h.tendsto_incumbent hS hex hβ hc (hmin.isGLB hz)
 
 /-- **Accumulation points are global minimizers**: if `D` is closed and `f` is lower
@@ -1429,9 +1380,9 @@ theorem isMinOn_of_mapClusterPt (h : IsRun D f S β P sel x) (hS : IsSubdivision
 from some step on. -/
 theorem eventually_incumbent_sub_bound_le (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hc : IsConsistent D f S β) {ε : ℝ}
-    (hε : 0 < ε) : ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε :=
+    (hε : 0 < ε) : ∀ᶠ k in atTop, bestValue f x k - β (sel k) ≤ ε :=
   ((h.tendsto_sub_bound hS hex hc).eventually (gt_mem_nhds hε)).mono fun k hk ↦ by
-    linarith [incumbent_le (f := f) (x := x) (le_refl k)]
+    linarith [bestValue_le (f := f) (x := x) (le_refl k)]
 
 /-- **Finite termination with an `ε`-optimal point**: for every `ε > 0`, the stopping test
 `incumbent - bound ≤ ε` holds at some step `k`, and then one of the points `x j`, `j ≤ k`, is
@@ -1439,9 +1390,9 @@ theorem eventually_incumbent_sub_bound_le (h : IsRun D f S β P sel x)
 theorem exists_incumbent_sub_bound_le (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistent D f S β) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
+    ∃ k, bestValue f x k - β (sel k) ≤ ε ∧ ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε := by
   obtain ⟨k, hk⟩ := (h.eventually_incumbent_sub_bound_le hS hex hc hε).exists
-  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_incumbent f x k
+  obtain ⟨j, hjk, hj⟩ := exists_le_and_apply_eq_bestValue f x k
   exact ⟨k, hk, j, hjk, fun y hy ↦ hj ▸ h.incumbent_le_add_of_sub_le hS hβ hk hy⟩
 
 /-- **Convergence of branch and bound** for a lower semicontinuous function on a compact set: `f`
@@ -1452,7 +1403,7 @@ theorem exists_isMinOn_and_tendsto (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistent D f S β) (hD : IsCompact D) (hf : LowerSemicontinuousOn f D) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ β (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   obtain ⟨z, hz, hmin⟩ := hf.exists_isMinOn ⟨x 0, (h.point_mem 0).2⟩ hD
   exact ⟨z, hz, hmin, h.tendsto_bound_of_isMinOn hS hex hβ hc hz hmin,
     h.tendsto_incumbent_of_isMinOn hS hex hβ hc hz hmin⟩
@@ -1485,9 +1436,9 @@ and the incumbent values tend to `m`, then `β q = m`. The bound of a node that 
 and never deleted is therefore the minimum itself, as in
 `ConvexAnalysis.BranchAndBound.exists_isRun_not_tendsto_hausdorffDist`. -/
 theorem bound_eq_of_eventually_mem (h : IsRun D f S β P sel x) {m : ℝ}
-    (hb : Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m)) (hinc : Tendsto (incumbent f x) atTop (𝓝 m))
+    (hb : Tendsto (fun k ↦ β (sel k)) atTop (𝓝 m)) (hinc : Tendsto (bestValue f x) atTop (𝓝 m))
     {q : List ι} (hq : ∀ᶠ k in atTop, q ∈ P k)
-    (hcut : ∀ k, q ∈ P (k + 1) → β q ≤ incumbent f x k) : β q = m := by
+    (hcut : ∀ k, q ∈ P (k + 1) → β q ≤ bestValue f x k) : β q = m := by
   refine le_antisymm (ge_of_tendsto hinc ?_) (le_of_tendsto hb ?_)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually hq] with k hk using hcut k hk
   · filter_upwards [hq] with k hk using h.le_of_mem k q hk
@@ -1504,7 +1455,7 @@ theorem IsConsistentOnPaths.isConsistentRun (hc : IsConsistentOnPaths D f S β)
   have hgap := hc (fun n ↦ sel (s n)) (fun n ↦ x (s n)) hs (fun _ ↦ h.point_mem _) (hex _ hs)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hgap
     (fun n ↦ sub_nonneg.2 (h.bound_le_incumbent hS hβ (s n))) fun n ↦ ?_
-  exact sub_le_sub_right (incumbent_le le_rfl) _
+  exact sub_le_sub_right (bestValue_le le_rfl) _
 
 namespace IsRun
 
@@ -1522,7 +1473,7 @@ exhaustive subdivision: the incumbent values decrease to the infimum `m` of `f` 
 theorem tendsto_incumbent_of_isConsistentOnPaths (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistentOnPaths D f S β) (hm : IsGLB (f '' D) m) :
-    Tendsto (incumbent f x) atTop (𝓝 m) :=
+    Tendsto (bestValue f x) atTop (𝓝 m) :=
   h.tendsto_incumbent_of_isConsistentRun hS hβ (hc.isConsistentRun h hS hex hβ) hm
 
 /-- **Finite termination** for bounds consistent along nested sequences on an exhaustive
@@ -1532,13 +1483,13 @@ theorem eventually_incumbent_sub_bound_le_of_isConsistentOnPaths
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) (hc : IsConsistentOnPaths D f S β)
     (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, incumbent f x k - β (sel k) ≤ ε :=
+    ∀ᶠ k in atTop, bestValue f x k - β (sel k) ≤ ε :=
   h.eventually_incumbent_sub_bound_le_of_isConsistentRun hS hβ
     (hc.isConsistentRun h hS hex hβ) hmono hε
 
 /-- **Accumulation points of the incumbent points are global minimizers**: if `D` is closed and
 `f` is lower semicontinuous on `D`, then every cluster point of feasible points `y k` with
-`f (y k) ≤ incumbent f x k` (for example the incumbent points, the best points found so far)
+`f (y k) ≤ bestValue f x k` (for example the incumbent points, the best points found so far)
 minimizes `f` on `D`. This is the form of [HT, Corollary IV.2][HT] and of the convergence
 statements of [HT, Chapters VII, X][HT], for bounds consistent along nested sequences on an
 exhaustive subdivision. -/
@@ -1546,7 +1497,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths
     (h : IsRun D f S β P sel x) (hS : IsSubdivision D S) (hex : IsExhaustive S)
     (hβ : IsLowerBound D f S β) (hc : IsConsistentOnPaths D f S β) (hD : IsClosed D)
     (hf : LowerSemicontinuousOn f D) {y : ℕ → X} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, f (y k) ≤ incumbent f x k) (hz : MapClusterPt z atTop y) :
+    (hy : ∀ k, f (y k) ≤ bestValue f x k) (hz : MapClusterPt z atTop y) :
     z ∈ D ∧ IsMinOn f D z :=
   h.isMinOn_of_mapClusterPt_of_isConsistentRun hS hβ (hc.isConsistentRun h hS hex hβ) hD hf hyD
     hy hz
@@ -1558,7 +1509,7 @@ for the stronger consistency. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hex : IsExhaustive S) (hβ : IsLowerBound D f S β)
     (hc : IsConsistent D f S β) (hD : IsClosed D) (hf : LowerSemicontinuousOn f D)
-    {y : ℕ → X} (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ incumbent f x k)
+    {y : ℕ → X} (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ bestValue f x k)
     (hz : MapClusterPt z atTop y) : z ∈ D ∧ IsMinOn f D z :=
   h.isMinOn_of_mapClusterPt_of_le_incumbent_of_isConsistentOnPaths hS hex hβ
     hc.isConsistentOnPaths hD hf hyD hy hz
@@ -1659,16 +1610,16 @@ the convergence theorems of the form of Horst and Tuy apply
 theorem isConsistentRun_of_isNormal_of_incumbent_le (h : IsRun D f S β P sel x)
     (hS : IsSubdivision D S) (hβ : IsLowerBound D f S β)
     (hmono : ∀ p i, (S (i :: p) ∩ D).Nonempty → β p ≤ β (i :: p)) {pt : List ι → X}
-    (hn : IsNormal D f S β pt) (hx : ∀ k, incumbent f x k ≤ f (pt (sel k))) :
+    (hn : IsNormal D f S β pt) (hx : ∀ k, bestValue f x k ≤ f (pt (sel k))) :
     IsConsistentRun f β sel x := by
   intro s hs
   have hsm := h.strictMono_of_nested hs
-  set g : ℕ → ℝ := fun n ↦ incumbent f x (s n) - β (sel (s n)) with hg
+  set g : ℕ → ℝ := fun n ↦ bestValue f x (s n) - β (sel (s n)) with hg
   have hg0 : ∀ n, 0 ≤ g n := fun n ↦ sub_nonneg.2 (h.bound_le_incumbent hS hβ (s n))
   have hanti : Antitone g := by
     refine antitone_nat_of_succ_le fun n ↦ ?_
     obtain ⟨i, hi⟩ := hs n
-    have h1 := antitone_incumbent f x (hsm (Nat.lt_succ_self n)).le
+    have h1 := antitone_bestValue f x (hsm (Nat.lt_succ_self n)).le
     have h2 : β (sel (s n)) ≤ β (sel (s (n + 1))) := by
       have hmem := h.point_mem (s (n + 1))
       rw [hi] at hmem ⊢
@@ -1691,7 +1642,7 @@ theorem isConsistentRun_of_isNormal (h : IsRun D f S β P sel x) (hS : IsSubdivi
     {pt : List ι → X} (hn : IsNormal D f S β pt) (hx : ∀ k, f (x k) ≤ f (pt (sel k))) :
     IsConsistentRun f β sel x :=
   h.isConsistentRun_of_isNormal_of_incumbent_le hS hβ hmono hn fun k ↦
-    (incumbent_le le_rfl).trans (hx k)
+    (bestValue_le le_rfl).trans (hx k)
 
 end IsRun
 
@@ -2512,7 +2463,7 @@ theorem exists_isMinOn_and_tendsto_relaxationBoxBound
     (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hf : ContinuousOn f (Icc a b)) :
     ∃ z ∈ D, IsMinOn f D z ∧
       Tendsto (fun k ↦ relaxationBoxBound D R (bisectionTree a b (sel k))) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   h.exists_isMinOn_and_tendsto ((isSubdivision_bisectionSet hab).mono hD)
     (isExhaustive_bisectionSet hab)
     (isLowerBound_relaxationBoxBound hR hf (bisectionTree_fst_le_snd hab)
@@ -2536,7 +2487,7 @@ theorem isMinOn_of_mapClusterPt_relaxationBoxBound
     (isConsistent_relaxationBoxBound hR hω hf (bisectionTree_fst_le_snd hab)
       (bisectionSet_subset hab)) hDc (hf.mono hD).lowerSemicontinuousOn hz
 
-/-- Every cluster point of feasible points `y k` with `f (y k) ≤ incumbent f x k`, for example
+/-- Every cluster point of feasible points `y k` with `f (y k) ≤ bestValue f x k`, for example
 the incumbent points, minimizes `f` on the closed set `D`, for branch and bound with relaxation
 bounds; and such cluster points exist. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound
@@ -2544,7 +2495,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound
       sel x)
     (hR : IsBoxRelaxation f a b R ω) (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b)
     (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hf : ContinuousOn f (Icc a b)) {y : ℕ → ι → ℝ}
-    (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ incumbent f x k) :
+    (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ bestValue f x k) :
     (∃ z, MapClusterPt z atTop y) ∧
       ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn f D z := by
   refine ⟨?_, fun z hz ↦ h.isMinOn_of_mapClusterPt_of_le_incumbent
@@ -2565,7 +2516,7 @@ theorem exists_incumbent_sub_bound_le_relaxationBoxBound
       sel x)
     (hR : IsBoxRelaxation f a b R ω) (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b)
     (hD : D ⊆ Icc a b) (hf : ContinuousOn f (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - relaxationBoxBound D R (bisectionTree a b (sel k)) ≤ ε ∧
+    ∃ k, bestValue f x k - relaxationBoxBound D R (bisectionTree a b (sel k)) ≤ ε ∧
       ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε :=
   h.exists_incumbent_sub_bound_le ((isSubdivision_bisectionSet hab).mono hD)
     (isExhaustive_bisectionSet hab)
@@ -2659,11 +2610,11 @@ theorem IsRun.exists_lt_two_pow_incumbent_sub_bound_le
     (hβ : IsLowerBound D f (bisectionSet a b) β) {ω : ℝ → ℝ} (hω : MonotoneOn ω (Ici 0))
     (hgap : ∀ k, f (x k) - β (sel k) ≤ ω (diam (bisectionSet a b (sel k)))) {ε : ℝ} {m : ℕ}
     (hm : ω (‖b - a‖ / 2 ^ m) ≤ ε) :
-    ∃ k < 2 ^ (Fintype.card ι * m), incumbent f x k - β (sel k) ≤ ε ∧
-      ∀ y ∈ D, incumbent f x k ≤ f y + ε := by
+    ∃ k < 2 ^ (Fintype.card ι * m), bestValue f x k - β (sel k) ≤ ε ∧
+      ∀ y ∈ D, bestValue f x k ≤ f y + ε := by
   obtain ⟨k, hk, hlen⟩ := exists_lt_two_pow_le_length h.injective_sel (Fintype.card ι * m)
-  have hgapk : incumbent f x k - β (sel k) ≤ ε := by
-    have h1 := incumbent_le (f := f) (x := x) (le_refl k)
+  have hgapk : bestValue f x k - β (sel k) ≤ ε := by
+    have h1 := bestValue_le (f := f) (x := x) (le_refl k)
     have h2 := hω diam_nonneg (div_nonneg (norm_nonneg _) (by positivity))
       (diam_bisectionSet_le hab hlen)
     linarith [hgap k]
@@ -2690,7 +2641,7 @@ theorem IsRun.exists_lt_incumbent_sub_bound_le_rpow
     (hε : 0 < ε) :
     ∃ k : ℕ, (k : ℝ) < max 1 ((2 : ℝ) ^ (Fintype.card ι : ℕ) *
         (C * ‖b - a‖ ^ α / ε) ^ ((Fintype.card ι : ℝ) / α)) ∧
-      incumbent f x k - β (sel k) ≤ ε ∧ ∀ y ∈ D, incumbent f x k ≤ f y + ε := by
+      bestValue f x k - β (sel k) ≤ ε ∧ ∀ y ∈ D, bestValue f x k ≤ f y + ε := by
   set n := Fintype.card ι
   set W := ‖b - a‖
   set R := C * W ^ α / ε with hR
@@ -2935,7 +2886,7 @@ on `Icc a b` (in the sup norm), `f` has a minimizer `z` on the box, and the lowe
 theorem exists_isMinOn_and_tendsto_lipschitz (hab : a ≤ b) (hf : LipschitzOnWith K f (Icc a b)) :
     ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
       Tendsto (fun k ↦ lipschitzBound f K a b (lipschitzNode f K a b k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f (lipschitzPoint f K a b)) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f (lipschitzPoint f K a b)) atTop (𝓝 (f z)) :=
   (isRun_lipschitz hab).exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hab)
     (isExhaustive_bisectionSet hab) (isLowerBound_lipschitzBound hab hf)
     (isConsistent_lipschitzBound hab hf) isCompact_Icc hf.continuousOn.lowerSemicontinuousOn
@@ -2957,8 +2908,8 @@ box is half the gap `K · diam` of `ConvexAnalysis.BranchAndBound.sub_lipschitzB
 theorem exists_lt_two_pow_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} {m : ℕ} (hm : K * ‖b - a‖ ≤ 2 ^ (m + 1) * ε) :
     ∃ k < 2 ^ (Fintype.card ι * m),
-      incumbent f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
-        ε ∧ ∀ y ∈ Icc a b, incumbent f (lipschitzPoint f K a b) k ≤ f y + ε :=
+      bestValue f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
+        ε ∧ ∀ y ∈ Icc a b, bestValue f (lipschitzPoint f K a b) k ≤ f y + ε :=
   (isRun_lipschitz hab).exists_lt_two_pow_incumbent_sub_bound_le hab subset_rfl
     (isLowerBound_lipschitzBound hab hf) (ω := fun t ↦ K * t / 2)
     (fun _ _ _ _ hst ↦ by dsimp only; gcongr)
@@ -2976,8 +2927,8 @@ dimension one. -/
 theorem exists_lt_incumbent_sub_lipschitzBound_le (hab : a ≤ b)
     (hf : LipschitzOnWith K f (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, (k : ℝ) < max 1 ((K * ‖b - a‖ / ε) ^ Fintype.card ι) ∧
-      incumbent f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
-        ε ∧ ∀ y ∈ Icc a b, incumbent f (lipschitzPoint f K a b) k ≤ f y + ε := by
+      bestValue f (lipschitzPoint f K a b) k - lipschitzBound f K a b (lipschitzNode f K a b k) ≤
+        ε ∧ ∀ y ∈ Icc a b, bestValue f (lipschitzPoint f K a b) k ≤ f y + ε := by
   obtain ⟨k, hk, hgap⟩ := (isRun_lipschitz hab).exists_lt_incumbent_sub_bound_le_rpow hab
     subset_rfl (isLowerBound_lipschitzBound hab hf) (C := K / 2) (α := 1) (by positivity)
     one_pos (fun k ↦ by

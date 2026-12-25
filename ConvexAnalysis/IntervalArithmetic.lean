@@ -2506,7 +2506,7 @@ theorem exists_isMinOn_and_tendsto_interval (hab : a ≤ b)
     (h₀ : e.intervalEval (ofCorners a b) = some F₀) :
     ∃ z ∈ Icc a b, IsMinOn (fun x ↦ e.eval x) (Icc a b) z ∧
       Tendsto (fun k ↦ intervalBound e a b (intervalNode e a b k)) atTop (𝓝 (e.eval z)) ∧
-      Tendsto (incumbent (fun x ↦ e.eval x) (intervalPoint e a b)) atTop (𝓝 (e.eval z)) := by
+      Tendsto (bestValue (fun x ↦ e.eval x) (intervalPoint e a b)) atTop (𝓝 (e.eval z)) := by
   have hc := ArithExpr.continuousOn_eval h₀
   rw [box_ofCorners hab] at hc
   exact (isRun_interval hab).exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hab)
@@ -2518,7 +2518,7 @@ theorem exists_isMinOn_and_tendsto_interval (hab : a ≤ b)
 `ε`-optimal. -/
 theorem exists_incumbent_sub_intervalBound_le (hab : a ≤ b)
     (h₀ : e.intervalEval (ofCorners a b) = some F₀) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent (fun x ↦ e.eval x) (intervalPoint e a b) k -
+    ∃ k, bestValue (fun x ↦ e.eval x) (intervalPoint e a b) k -
         intervalBound e a b (intervalNode e a b k) ≤ ε ∧
       ∃ j ≤ k, ∀ y ∈ Icc a b, e.eval (intervalPoint e a b j) ≤ e.eval y + ε :=
   (isRun_interval hab).exists_incumbent_sub_bound_le (isSubdivision_bisectionSet hab)
@@ -2635,7 +2635,7 @@ theorem exists_isMinOn_and_tendsto_meanValue_of_length_le (hab : a ≤ b)
     (hGb : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ K) :
     ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
       Tendsto (fun k ↦ meanValueBound f G a b (meanValueNode f G a b k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
+      Tendsto (bestValue f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
         (𝓝 (f z)) :=
   (isRun_bestFirst (D := Icc a b) (f := f) (pt := bisectionCenter a b)
     (bisectionCenter_mem hab)).exists_isMinOn_and_tendsto (isSubdivision_bisectionSet hab)
@@ -2656,7 +2656,7 @@ theorem exists_isMinOn_and_tendsto_meanValue (hab : a ≤ b)
     (hGw : ∀ X ≤ ofCorners a b, ∀ i, (G X i).length ≤ L * width X) :
     ∃ z ∈ Icc a b, IsMinOn f (Icc a b) z ∧
       Tendsto (fun k ↦ meanValueBound f G a b (meanValueNode f G a b k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
+      Tendsto (bestValue f fun k ↦ bisectionCenter a b (meanValueNode f G a b k)) atTop
         (𝓝 (f z)) :=
   exists_isMinOn_and_tendsto_meanValue_of_length_le hab hf hG (length_le_of_le_mul_width hGw)
 

@@ -1024,7 +1024,7 @@ minimizers `pt`, and every run that evaluates `F` at points at least as good as 
 minimizer `z` on `D`, and the bounds of the selected boxes and the incumbent values tend to `F z`;
 the bounds increase (`ConvexAnalysis.BranchAndBound.IsRun.monotone_bound` with
 `ConvexAnalysis.BranchAndBound.falkSolandBound_le_cons`) and the incumbent values decrease
-(`ConvexAnalysis.BranchAndBound.antitone_incumbent`). -/
+(`ConvexAnalysis.antitone_bestValue`). -/
 theorem exists_isMinOn_and_tendsto_falkSolandBound
     (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) P sel x)
@@ -1036,7 +1036,7 @@ theorem exists_isMinOn_and_tendsto_falkSolandBound
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+      Tendsto (bestValue (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
   h.exists_isMinOn_and_tendsto_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
     (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSolandBound h hx hab hD hfc hn)
     (fun p c hne ↦ falkSolandBound_le_cons hab hfc p c hne)
@@ -1044,7 +1044,7 @@ theorem exists_isMinOn_and_tendsto_falkSolandBound
     ((continuousOn_sum_apply hf).mono hD).lowerSemicontinuousOn
 
 /-- **Cluster points of the incumbent points are global minimizers** on a normal tree of cut boxes:
-every cluster point of feasible points `y k` with `F (y k) ≤ incumbent F x k`, for example the
+every cluster point of feasible points `y k` with `F (y k) ≤ bestValue F x k`, for example the
 incumbent points `xᵏ` of [HT], minimizes `F` on the closed set `D`, and such cluster points
 exist. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound
@@ -1056,7 +1056,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound
     (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
     {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
+    (hy : ∀ k, ∑ j, f j (y k j) ≤ bestValue (fun y ↦ ∑ j, f j (y j)) x k) :
     (∃ z, MapClusterPt z atTop y) ∧
       ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z := by
   refine ⟨?_, fun z hz ↦ h.isMinOn_of_mapClusterPt_of_isConsistentRun
@@ -1078,7 +1078,7 @@ theorem eventually_incumbent_sub_bound_le_falkSolandBound
     (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+    ∀ᶠ k in atTop, bestValue (fun y ↦ ∑ j, f j (y j)) x k -
       falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε :=
   h.eventually_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
     (isLowerBound_falkSolandBound hab hfc) (isConsistentRun_falkSolandBound h hx hab hD hfc hn)
@@ -1095,7 +1095,7 @@ theorem exists_incumbent_sub_bound_le_falkSolandBound
     (hn : IsNormal D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
       (fun p ↦ falkSolandBound D f (cutTree rule a b p)) fun p ↦ pt (cutTree rule a b p))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+    ∃ k, bestValue (fun y ↦ ∑ j, f j (y j)) x k -
         falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
       ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
   h.exists_incumbent_sub_bound_le_of_isConsistentRun ((isSubdivision_cutSet hab).mono hD)
@@ -1122,7 +1122,7 @@ function `F y = ∑ j, f j (y j)` with summands concave and continuous on the ed
 evaluates `F` at points at least as good as the minimizers `pt`, `F` has a minimizer `z` on `D`,
 and the bounds of the selected boxes increase to `F z` and the incumbent values decrease to `F z`
 (the monotonicity: `ConvexAnalysis.BranchAndBound.IsRun.monotone_bound`,
-`ConvexAnalysis.BranchAndBound.antitone_incumbent`). [HT] assumes a polytope `D` and basic optimal
+`ConvexAnalysis.antitone_bestValue`). [HT] assumes a polytope `D` and basic optimal
 solutions of the linear programs. -/
 theorem exists_isMinOn_and_tendsto_falkSoland
     (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
@@ -1133,12 +1133,12 @@ theorem exists_isMinOn_and_tendsto_falkSoland
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+      Tendsto (bestValue (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
   exists_isMinOn_and_tendsto_falkSolandBound h hx hab hD hDc hfc hf (isNormal_falkSoland hab hf hr)
 
 /-- **Cluster points of the incumbent points are global minimizers** for the normal rectangular
 algorithm with ω-subdivision ([HT, Theorem VII.11][HT]): every cluster point of feasible points
-`y k` with `F (y k) ≤ incumbent F x k`, for example the incumbent points `xᵏ` of [HT], minimizes
+`y k` with `F (y k) ≤ bestValue F x k`, for example the incumbent points `xᵏ` of [HT], minimizes
 `F` on the closed set `D`, and such cluster points exist. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland
     (h : IsRun D (fun y ↦ ∑ j, f j (y j)) (cutSet rule a b)
@@ -1147,7 +1147,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland
     (hD : D ⊆ Icc a b) (hDc : IsClosed D) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsFalkSolandRule D f pt rule)
     {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
+    (hy : ∀ k, ∑ j, f j (y k j) ≤ bestValue (fun y ↦ ∑ j, f j (y j)) x k) :
     (∃ z, MapClusterPt z atTop y) ∧
       ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z :=
   isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound h hx hab hD hDc hfc hf
@@ -1165,7 +1165,7 @@ theorem eventually_incumbent_sub_bound_le_falkSoland
     (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsFalkSolandRule D f pt rule) {ε : ℝ}
     (hε : 0 < ε) :
-    ∀ᶠ k in atTop, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+    ∀ᶠ k in atTop, bestValue (fun y ↦ ∑ j, f j (y j)) x k -
       falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε :=
   eventually_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc
     (isNormal_falkSoland hab hf hr) hε
@@ -1180,7 +1180,7 @@ theorem exists_incumbent_sub_bound_le_falkSoland
     (hD : D ⊆ Icc a b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hr : IsFalkSolandRule D f pt rule) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+    ∃ k, bestValue (fun y ↦ ∑ j, f j (y j)) x k -
         falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
       ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
   exists_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc (isNormal_falkSoland hab hf hr) hε
@@ -1215,7 +1215,7 @@ theorem exists_isMinOn_and_tendsto_falkSoland_bisection
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (bisectionTree a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) := by
+      Tendsto (bestValue (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) := by
   obtain ⟨ω, hω, hR⟩ := exists_isBoxRelaxation_falkSolandRelax hfc hf
   exact exists_isMinOn_and_tendsto_relaxationBoxBound h hR hω hab hD hDc
     (continuousOn_sum_apply hf)
@@ -1469,7 +1469,7 @@ theorem exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, f j (y j)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D f (cutTree rule a b (sel k))) atTop
         (𝓝 (∑ j, f j (z j))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
+      Tendsto (bestValue (fun y ↦ ∑ j, f j (y j)) x) atTop (𝓝 (∑ j, f j (z j))) :=
   exists_isMinOn_and_tendsto_falkSolandBound h hx hab hD hDc hfc hf
     (isNormal_falkSoland_of_isMidpointRule hab hr hσ)
 
@@ -1484,7 +1484,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_falkSoland_of_isMidpointRule
     (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
       (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε)
     {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, ∑ j, f j (y k j) ≤ incumbent (fun y ↦ ∑ j, f j (y j)) x k) :
+    (hy : ∀ k, ∑ j, f j (y k j) ≤ bestValue (fun y ↦ ∑ j, f j (y j)) x k) :
     (∃ z, MapClusterPt z atTop y) ∧
       ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn (fun y ↦ ∑ j, f j (y j)) D z :=
   isMinOn_of_mapClusterPt_of_le_incumbent_falkSolandBound h hx hab hD hDc hfc hf
@@ -1500,7 +1500,7 @@ theorem exists_incumbent_sub_bound_le_falkSoland_of_isMidpointRule
     (hr : IsMidpointRule D f pt σ rule)
     (hσ : ∀ i, ∀ ε > 0, ∃ δ > 0, ∀ B : (ι → ℝ) × (ι → ℝ), a ≤ B.1 → B.1 ≤ B.2 → B.2 ≤ b →
       (Icc B.1 B.2 ∩ D).Nonempty → B.2 i - B.1 i < δ → σ B i < ε) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent (fun y ↦ ∑ j, f j (y j)) x k -
+    ∃ k, bestValue (fun y ↦ ∑ j, f j (y j)) x k -
         falkSolandBound D f (cutTree rule a b (sel k)) ≤ ε ∧
       ∃ i ≤ k, ∀ y ∈ D, ∑ j, f j (x i j) ≤ ∑ j, f j (y j) + ε :=
   exists_incumbent_sub_bound_le_falkSolandBound h hx hab hD hfc
@@ -1570,7 +1570,7 @@ theorem exists_isMinOn_and_tendsto_kalantariRosen
     ∃ z ∈ D, IsMinOn (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) D z ∧
       Tendsto (fun k ↦ falkSolandBound D (fun j t ↦ q j * t - c j / 2 * t ^ 2)
         (cutTree rule a b (sel k))) atTop (𝓝 (∑ j, (q j * z j - c j / 2 * z j ^ 2))) ∧
-      Tendsto (incumbent (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) x) atTop
+      Tendsto (bestValue (fun y ↦ ∑ j, (q j * y j - c j / 2 * y j ^ 2)) x) atTop
         (𝓝 (∑ j, (q j * z j - c j / 2 * z j ^ 2))) :=
   exists_isMinOn_and_tendsto_falkSoland_of_isMidpointRule (f := fun j t ↦ q j * t - c j / 2 * t ^ 2)
     h hx hab hD hDc (fun j ↦ (concaveOn_quadratic (hc j)).subset (subset_univ _) (convex_Icc _ _))

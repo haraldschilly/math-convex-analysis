@@ -18,8 +18,9 @@ as in Kelley's method, the next test point is the projection of the current one 
 the model, whose level lies between the minimal value of the model and the record value. This file
 proves its complexity bound: the gap between these two values is at most `ε` after
 `O(M² D² / ε²)` iterations, where `D` bounds the diameter of `Q` and `M` the subgradients. The
-bound does not depend on the dimension, and no method whose test points stay in the span of the
-subgradients has a better order as long as the number of iterations is less than the dimension.
+bound does not depend on the dimension, and as long as the number of test points is at most the
+dimension, no method whose test points stay in the span of the subgradients has a better order
+(`ConvexAnalysis.NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal`).
 
 ## Main definitions
 
@@ -46,18 +47,22 @@ is `ConvexAnalysis.CuttingPlaneModel.gap`.
   shrinks by at most the factor `1 - α`.
 * `ConvexAnalysis.IsLevelRun.add_one_mul_sq_gap_le`: the rate
   `(k + 1) α (1 - α)² (2 - α) (gap k)² ≤ M² D²`.
-* `ConvexAnalysis.IsLevelRun.gap_le_of_lt`, `ConvexAnalysis.IsLevelRun.exists_gap_le`:
-  **[Nesterov, Theorem 3.3.1][Nesterov]**, the gap is at most `ε` from some iteration
-  `k ≤ M² D² / (ε² α (1 - α)² (2 - α))` on, and then the record value is within `ε` of the infimum
-  of `f` on `Q` (`ConvexAnalysis.IsLevelRun.recordValue_sub_le_of_lt`).
-* `ConvexAnalysis.levelConstant_le`, `ConvexAnalysis.levelConstant_eq`: `α (1 - α)² (2 - α)` has the
-  maximum `1 / 4`, at `α = 1 / (2 + √2)`; `ConvexAnalysis.IsLevelRun.gap_le_two_mul_div_sqrt`: for
-  this `α` the gap is at most `2 M D / √(k + 1)`.
+* `ConvexAnalysis.IsLevelRun.gap_le_of_le`, `ConvexAnalysis.IsLevelRun.exists_gap_le`:
+  **[Nesterov, Theorem 3.3.1][Nesterov]**, the gap is at most `ε` after `k + 1` test points, if
+  `k + 1 ≥ M² D² / (ε² α (1 - α)² (2 - α))`, and then the record value is within `ε` of the infimum
+  of `f` on `Q` (`ConvexAnalysis.IsLevelRun.bestValue_sub_le_of_le`).
+* `ConvexAnalysis.IsLevelRun.tendsto_gap`, `ConvexAnalysis.IsLevelRun.tendsto_bestValue`,
+  `ConvexAnalysis.IsLevelRun.tendsto_minValue`: **convergence** of the gap to `0` and of the record
+  values and the minimal values of the models to the infimum of `f` on `Q`.
+* `ConvexAnalysis.levelConstant_le`, `ConvexAnalysis.levelConstant_eq`: `α (1 - α)² (2 - α)` is at
+  most `1 / 4`, with equality on `(0, 1)` at `α = 1 / (2 + √2)`;
+  `ConvexAnalysis.IsLevelRun.gap_le_two_mul_div_sqrt`: for this `α` the gap is at most
+  `2 M D / √(k + 1)`.
 * `ConvexAnalysis.NonsmoothLowerBound.exists_forall_isLevelRun`: **the order is optimal**. With
   `k + 1` orthonormal vectors there is a function for which the record value of the level method on
   the ball `Q = B(x0, R)` after `k + 1` test points exceeds the minimum by at least
   `M R / (2 (2 + √(k + 1)))`, while for the best `α` the gap is at most `4 M R / √(k + 1)`, and at
-  most `24` times the error of the record value.
+  most `8 + 16 / √(k + 1) ≤ 24` times the error of the record value.
 
 ## Implementation notes
 
@@ -70,15 +75,18 @@ is `ConvexAnalysis.CuttingPlaneModel.gap`.
   (`ConvexAnalysis.CuttingPlaneModel.levelSet_nonempty`), also when the gap is `0`: then it contains
   the best test point.
 * The runs are infinite. The method of the book stops when the gap is at most `ε`. In a Hilbert
-  space with closed `Q` a stopped run can be continued, and the bounds after `k + 1` test points use
-  the subgradients `g 0, …, g k` only.
+  space with bounded closed convex `Q` a stopped run can be continued, and the bounds after `k + 1`
+  test points use the subgradients `g 0, …, g k` only.
 * The proof of [Nesterov, Theorem 3.3.1][Nesterov] divides the iterations, from the last one
   backwards, into groups in which the gap changes by at most the factor `1 / (1 - α)`, and sums a
   geometric series. In the printed inequality between the groups the gap with index `k(j) + 1`
   has to be the one with index `k(j) - 1 = p(j + 1)`. Here the same argument is an induction on the
-  last iteration. The sum of the group sizes is the number `N + 1` of indices, so the count of the
-  theorem is the number of test points, and the first index `k` with gap at most `ε` satisfies
-  `k ≤ M² D² / (ε² α (1 - α)² (2 - α))` without the additional `1`.
+  last iteration. The sum of the group sizes is the number `N + 1` of indices, which
+  the last display of the proof calls `N`; this does no harm.
+* With `B = M² D² / (ε² α (1 - α)² (2 - α))`, the count of [Nesterov, Theorem 3.3.1][Nesterov] is
+  `⌊B⌋ + 1` iterations, that is a stop at an index `k ≤ ⌊B⌋`.
+  `ConvexAnalysis.IsLevelRun.exists_gap_le` has `k ≤ ⌈B⌉ - 1`, the same number except for positive
+  integers `B`, where it is one less.
 * The bound `M` is a bound of the subgradients of the run, in place of the maximum of the norms of
   all subgradients on `Q`. For the lower bound, `f` is `M`-Lipschitz on `B(x0, 2R)`, which bounds
   the subgradients of `f` on `B(x0, R)`.
@@ -117,7 +125,7 @@ namespace CuttingPlaneModel
 /-- The **level** `(1 - α) f̂ + α f_rec` between the minimal value `f̂` of the model on `Q` and the
 record value `f_rec`. -/
 noncomputable def level (f : E → ℝ) (x g : ℕ → E) (Q : Set E) (α : ℝ) (k : ℕ) : ℝ :=
-  (1 - α) * minValue f x g Q k + α * recordValue f x k
+  (1 - α) * minValue f x g Q k + α * bestValue f x k
 
 /-- The **level set** of the model: the points of `Q` at which it is at most the level. -/
 def levelSet (f : E → ℝ) (x g : ℕ → E) (Q : Set E) (α : ℝ) (k : ℕ) : Set E :=
@@ -126,8 +134,8 @@ def levelSet (f : E → ℝ) (x g : ℕ → E) (Q : Set E) (α : ℝ) (k : ℕ) 
 variable {f : E → ℝ} {x g : ℕ → E} {Q : Set E} {α : ℝ} {k p i : ℕ}
 
 /-- The level is the record value minus the part `1 - α` of the gap. -/
-theorem level_eq_recordValue_sub :
-    level f x g Q α k = recordValue f x k - (1 - α) * gap f x g Q k := by
+theorem level_eq_bestValue_sub :
+    level f x g Q α k = bestValue f x k - (1 - α) * gap f x g Q k := by
   rw [level, gap]
   ring
 
@@ -137,11 +145,11 @@ theorem level_eq_minValue_add :
   rw [level, gap]
   ring
 
-/-- The level depends only on the first `k + 1` test points and subgradients. -/
+/-- The level set depends only on the first `k + 1` test points and subgradients. -/
 theorem levelSet_congr {y h : ℕ → E} (hx : ∀ i ≤ k, x i = y i) (hg : ∀ i ≤ k, g i = h i) :
     levelSet f x g Q α k = levelSet f y h Q α k := by
   rw [levelSet, levelSet, level, level, model_congr hx hg, minValue_congr hx hg,
-    recordValue_congr hx]
+    bestValue_congr hx]
 
 /-- The level set is convex for convex `Q`. -/
 theorem convex_levelSet (hQ : Convex ℝ Q) : Convex ℝ (levelSet f x g Q α k) :=
@@ -157,11 +165,11 @@ theorem isComplete_levelSet (hQ : IsComplete Q) : IsComplete (levelSet f x g Q �
 theorem levelSet_nonempty (hb : BddBelow (model f x g k '' Q))
     (hg : ∀ i ≤ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i))
     (hα : 0 < α) : (levelSet f x g Q α k).Nonempty := by
-  obtain ⟨i, hi, hrec⟩ := exists_recordValue_eq f x k
+  obtain ⟨i, hi, hrec⟩ := exists_le_and_apply_eq_bestValue f x k
   have hiQ : x i ∈ Q := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hg i hi)).1
   rcases (gap_nonneg hb hg).eq_or_lt with h0 | hpos
   · refine ⟨x i, hiQ, ?_⟩
-    rw [model_apply hg hi, level_eq_recordValue_sub, ← h0, hrec]
+    rw [model_apply hg hi, level_eq_bestValue_sub, ← h0, ← hrec]
     simp
   · have hlt : sInf (model f x g k '' Q) < level f x g Q α k := by
       rw [level_eq_minValue_add]
@@ -176,9 +184,9 @@ theorem levelSet_subset_localizationSet (h0 : 0 ≤ gap f x g Q k) (hα : α ≤
   refine fun z hz ↦ ⟨hz.1, fun i hi ↦ ?_⟩
   have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
   have h1 := (linearizationCut_le_model hi z).trans hz.2
-  have h2 := recordValue_le (f := f) (x := x) hi
+  have h2 := bestValue_le (f := f) (x := x) hi
   have h3 := mul_nonneg (sub_nonneg.2 hα) h0
-  rw [level_eq_recordValue_sub, linearizationCut] at h1
+  rw [level_eq_bestValue_sub, linearizationCut] at h1
   rw [← neg_sub z (x i), inner_neg_right]
   linarith
 
@@ -189,9 +197,9 @@ theorem minValue_le_level (hne : Q.Nonempty) (hb : BddBelow (model f x g k '' Q)
     (hgap : (1 - α) * gap f x g Q k ≤ gap f x g Q p) (hki : k ≤ i) (hip : i ≤ p) :
     minValue f x g Q p ≤ level f x g Q α i := by
   have h1 := mul_le_mul_of_nonneg_left (gap_le_gap hne hb hki) (sub_nonneg.2 hα)
-  have h2 := recordValue_antitone f x hip
-  have h3 : gap f x g Q p = recordValue f x p - minValue f x g Q p := rfl
-  rw [level_eq_recordValue_sub]
+  have h2 := antitone_bestValue f x hip
+  have h3 : gap f x g Q p = bestValue f x p - minValue f x g Q p := rfl
+  rw [level_eq_bestValue_sub]
   linarith
 
 end CuttingPlaneModel
@@ -203,7 +211,10 @@ open CuttingPlaneModel
 /-- A run of the **level method** [Nesterov, (3.3.3)][Nesterov] for `f` on `Q` with parameter `α`,
 without the stopping test: `g k` is a subgradient of `f + ι_Q` at `x k` (so `x k ∈ Q`), and
 `x (k + 1)` is the nearest point to `x k` in the level set of the model of the first `k + 1` test
-points. -/
+points. The predicate describes the method only if the models are bounded below on `Q`, for example
+for bounded `Q`, and `0 < α`: then the level sets are nonempty
+(`ConvexAnalysis.CuttingPlaneModel.levelSet_nonempty`), while for an empty level set `isProxAt` says
+nothing. -/
 structure IsLevelRun (f : E → ℝ) (Q : Set E) (α : ℝ) (x g : ℕ → E) : Prop where
   /-- `g k` is a subgradient of `f + ι_Q` at the test point `x k`. -/
   hasSubgradientAt (k : ℕ) :
@@ -233,38 +244,46 @@ theorem exists_isLevelRun (hQ : IsBounded Q) (hcomp : IsComplete Q) (hc : Convex
       exact ⟨p, ((isProxAt_convexIndicator_iff hne).1 hp).1.1, hp⟩) hx₀
   exact ⟨x, h0, fun k ↦ hG _ (hxQ k), hx⟩
 
+omit [InnerProductSpace ℝ E] in
+/-- A set with bounded distances is bounded. -/
+private theorem isBounded_of_forall_norm_sub_le (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D) :
+    IsBounded Q :=
+  Metric.isBounded_iff.2 ⟨D, fun y hy z hz ↦ (dist_eq_norm y z).trans_le (hD y hy z hz)⟩
+
 namespace IsLevelRun
 
 /-- The test points lie in `Q`. -/
 theorem mem (h : IsLevelRun f Q α x g) (k : ℕ) : x k ∈ Q :=
   (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (h.hasSubgradientAt k)).1
 
-/-- The gap is nonnegative on bounded `Q`. -/
-theorem gap_nonneg (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (k : ℕ) : 0 ≤ gap f x g Q k :=
-  CuttingPlaneModel.gap_nonneg (bddBelow_model_image hQ f x g k) fun i _ ↦ h.hasSubgradientAt i
+/-- The gap is nonnegative if the model is bounded below on `Q`. -/
+theorem gap_nonneg (h : IsLevelRun f Q α x g) (hb : BddBelow (model f x g k '' Q)) :
+    0 ≤ gap f x g Q k :=
+  CuttingPlaneModel.gap_nonneg hb fun i _ ↦ h.hasSubgradientAt i
 
-/-- The next test point lies in the level set. -/
-theorem succ_mem_levelSet (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hα : 0 < α) (k : ℕ) :
-    x (k + 1) ∈ levelSet f x g Q α k :=
-  ((isProxAt_convexIndicator_iff (levelSet_nonempty (bddBelow_model_image hQ f x g k)
+/-- The next test point lies in the level set, if the model is bounded below on `Q`. -/
+theorem succ_mem_levelSet (h : IsLevelRun f Q α x g) (hb : BddBelow (model f x g k '' Q))
+    (hα : 0 < α) : x (k + 1) ∈ levelSet f x g Q α k :=
+  ((isProxAt_convexIndicator_iff (levelSet_nonempty hb
     (fun i _ ↦ h.hasSubgradientAt i) hα)).1 (h.isProxAt k)).1
 
 /-- **[Nesterov, Lemma 3.3.2][Nesterov]**: the steps are long as long as the gap is large,
-`(1 - α) gap k ≤ M ‖x (k + 1) - x k‖` if `‖g k‖ ≤ M`. -/
-theorem mul_gap_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hα : 0 < α) (hM : ‖g k‖ ≤ M) :
+`(1 - α) gap k ≤ M ‖x (k + 1) - x k‖` if `‖g k‖ ≤ M` and the model is bounded below on `Q`. -/
+theorem mul_gap_le (h : IsLevelRun f Q α x g) (hb : BddBelow (model f x g k '' Q)) (hα : 0 < α)
+    (hM : ‖g k‖ ≤ M) :
     (1 - α) * gap f x g Q k ≤ M * ‖x (k + 1) - x k‖ := by
-  have h1 := (linearizationCut_le_model le_rfl _).trans (h.succ_mem_levelSet hQ hα k).2
-  have h2 := recordValue_le (f := f) (x := x) (le_refl k)
+  have h1 := (linearizationCut_le_model le_rfl _).trans (h.succ_mem_levelSet hb hα).2
+  have h2 := bestValue_le (f := f) (x := x) (le_refl k)
   have h3 := neg_le_of_abs_le (abs_real_inner_le_norm (g k) (x (k + 1) - x k))
   have h4 := mul_le_mul_of_nonneg_right hM (norm_nonneg (x (k + 1) - x k))
-  rw [level_eq_recordValue_sub, linearizationCut] at h1
+  rw [level_eq_bestValue_sub, linearizationCut] at h1
   linarith
 
 /-- The distances to a point `z` that belongs to all level sets of the iterations `k, …, k + n - 1`
 decrease: `n ((1 - α) δ)² + M² ‖x (k + n) - z‖² ≤ M² ‖x k - z‖²`, if the gaps are at least `δ ≥ 0`
-and the subgradients at most `M`. -/
-theorem mul_sq_add_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
-    (hα : 0 < α) (hα1 : α ≤ 1) {n : ℕ} {δ : ℝ} (hδ : 0 ≤ δ)
+and the subgradients at most `M`, and the model of iteration `k` is bounded below on `Q`. -/
+theorem mul_sq_add_le (h : IsLevelRun f Q α x g) (hb : BddBelow (model f x g k '' Q))
+    (hc : Convex ℝ Q) (hα : 0 < α) (hα1 : α ≤ 1) {n : ℕ} {δ : ℝ} (hδ : 0 ≤ δ)
     (hgap : ∀ i, k ≤ i → i < k + n → δ ≤ gap f x g Q i)
     (hM : ∀ i, k ≤ i → i < k + n → ‖g i‖ ≤ M)
     (hz : ∀ i, k ≤ i → i < k + n → z ∈ levelSet f x g Q α i) :
@@ -276,7 +295,7 @@ theorem mul_sq_add_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Conve
       fun i h1 h2 ↦ hz i h1 (by omega)
     have hkn : k + n < k + (n + 1) := by omega
     have h1 := (mul_le_mul_of_nonneg_left (hgap (k + n) (by omega) hkn) (sub_nonneg.2 hα1)).trans
-      (h.mul_gap_le hQ hα (hM (k + n) (by omega) hkn))
+      (h.mul_gap_le (bddBelow_model_image_mono hb (by omega)) hα (hM (k + n) (by omega) hkn))
     have h2 := IsProxAt.norm_sub_sq_add_norm_sub_sq_le_of_convex (convex_levelSet hc)
       (h.isProxAt (k + n)) (hz (k + n) (by omega) hkn)
     have h3 := pow_le_pow_left₀ (mul_nonneg (sub_nonneg.2 hα1) hδ) h1 2
@@ -287,14 +306,15 @@ theorem mul_sq_add_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Conve
     linarith
 
 /-- The number of iterations `k, …, p` whose level sets have a common point `z`. -/
-private theorem mul_sq_le_of_forall_mem (h : IsLevelRun f Q α x g) (hQ : IsBounded Q)
+private theorem mul_sq_le_of_forall_mem (h : IsLevelRun f Q α x g)
     (hc : Convex ℝ Q) (hα : 0 < α) (hα1 : α ≤ 1) (hkp : k ≤ p)
     (hM : ∀ i, k ≤ i → i ≤ p → ‖g i‖ ≤ M) (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D)
     (hz : ∀ i, k ≤ i → i ≤ p → z ∈ levelSet f x g Q α i) :
     ((p : ℝ) + 1 - k) * ((1 - α) * gap f x g Q p) ^ 2 ≤ (M * D) ^ 2 := by
-  have h1 := h.mul_sq_add_le (k := k) (n := p + 1 - k) (z := z) (M := M) hQ hc hα hα1
-    (h.gap_nonneg hQ p)
-    (fun i _ hi ↦ gap_le_gap ⟨_, h.mem 0⟩ (bddBelow_model_image hQ f x g i) (by omega))
+  have hb := bddBelow_model_image (isBounded_of_forall_norm_sub_le hD) f x g
+  have h1 := h.mul_sq_add_le (k := k) (n := p + 1 - k) (z := z) (M := M) (hb k) hc hα hα1
+    (h.gap_nonneg (hb p))
+    (fun i _ hi ↦ gap_le_gap ⟨_, h.mem 0⟩ (hb i) (by omega))
     (fun i h1 h2 ↦ hM i h1 (by omega)) fun i h1 h2 ↦ hz i h1 (by omega)
   have h2 := pow_le_pow_left₀ (norm_nonneg _) (hD _ (h.mem k) z (hz k le_rfl hkp).1) 2
   have h3 := mul_le_mul_of_nonneg_left h2 (sq_nonneg M)
@@ -308,19 +328,20 @@ private theorem mul_sq_le_of_forall_mem (h : IsLevelRun f Q α x g) (hQ : IsBoun
 iteration `p` is still at least the part `1 - α` of the gap at iteration `k ≤ p`, then
 `(p + 1 - k) (1 - α)² (gap p)² ≤ M² D²`. A minimizer exists if `Q` is compact, or closed in a
 Hilbert space (`ConvexAnalysis.CuttingPlaneModel.exists_isMinOn_model`). -/
-theorem mul_sq_le_of_isMinOn (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+theorem mul_sq_le_of_isMinOn (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q)
     (hα : 0 < α) (hα1 : α ≤ 1) (hkp : k ≤ p) (hM : ∀ i, k ≤ i → i ≤ p → ‖g i‖ ≤ M)
     (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D) (hzQ : z ∈ Q) (hz : IsMinOn (model f x g p) Q z)
     (hgap : (1 - α) * gap f x g Q k ≤ gap f x g Q p) :
     ((p : ℝ) + 1 - k) * ((1 - α) * gap f x g Q p) ^ 2 ≤ (M * D) ^ 2 :=
-  h.mul_sq_le_of_forall_mem hQ hc hα hα1 hkp hM hD fun _ h1 h2 ↦ ⟨hzQ, (model_mono h2 z).trans
+  h.mul_sq_le_of_forall_mem hc hα hα1 hkp hM hD fun _ h1 h2 ↦ ⟨hzQ, (model_mono h2 z).trans
     ((minValue_eq hzQ hz).ge.trans
-      (minValue_le_level ⟨z, hzQ⟩ (bddBelow_model_image hQ f x g k) hα1 hgap h1 h2))⟩
+      (minValue_le_level ⟨z, hzQ⟩
+        (bddBelow_model_image (isBounded_of_forall_norm_sub_le hD) f x g k) hα1 hgap h1 h2))⟩
 
 /-- **[Nesterov, Lemma 3.3.3][Nesterov]** without a minimizer of the model: if the gap at iteration
 `p` is larger than the part `1 - α` of the gap at iteration `k ≤ p`, then
 `(p + 1 - k) (1 - α)² (gap p)² ≤ M² D²`. -/
-theorem mul_sq_le_of_lt (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+theorem mul_sq_le_of_lt (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q)
     (hα : 0 < α) (hα1 : α ≤ 1) (hkp : k ≤ p) (hM : ∀ i, k ≤ i → i ≤ p → ‖g i‖ ≤ M)
     (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D)
     (hgap : (1 - α) * gap f x g Q k < gap f x g Q p) :
@@ -328,33 +349,35 @@ theorem mul_sq_le_of_lt (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Con
   have hne : Q.Nonempty := ⟨_, h.mem 0⟩
   -- a point at which the last model exceeds its infimum by less than the slack in `hgap`
   have hlt : sInf (model f x g p '' Q) <
-      recordValue f x p - (1 - α) * gap f x g Q k := by
-    have : gap f x g Q p = recordValue f x p - sInf (model f x g p '' Q) := rfl
+      bestValue f x p - (1 - α) * gap f x g Q k := by
+    have : gap f x g Q p = bestValue f x p - sInf (model f x g p '' Q) := rfl
     linarith
   obtain ⟨_, ⟨z, hzQ, rfl⟩, hz⟩ := exists_lt_of_csInf_lt (hne.image _) hlt
-  refine h.mul_sq_le_of_forall_mem hQ hc hα hα1 hkp hM hD fun i h1 h2 ↦
+  refine h.mul_sq_le_of_forall_mem hc hα hα1 hkp hM hD fun i h1 h2 ↦
     ⟨hzQ, (model_mono h2 z).trans (hz.le.trans ?_)⟩
-  rw [level_eq_recordValue_sub]
-  exact sub_le_sub (recordValue_antitone f x h2) (mul_le_mul_of_nonneg_left
-    (gap_le_gap hne (bddBelow_model_image hQ f x g k) h1) (sub_nonneg.2 hα1))
+  rw [level_eq_bestValue_sub]
+  exact sub_le_sub (antitone_bestValue f x h2) (mul_le_mul_of_nonneg_left
+    (gap_le_gap hne (bddBelow_model_image (isBounded_of_forall_norm_sub_le hD) f x g k) h1)
+    (sub_nonneg.2 hα1))
 
 /-- **The rate of the level method**: `(k + 1) α (1 - α)² (2 - α) (gap k)² ≤ M² D²`, if the
 subgradients up to iteration `k` are bounded by `M` and the distances in `Q` by `D`. -/
-theorem add_one_mul_sq_gap_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+theorem add_one_mul_sq_gap_le (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q)
     (hα : 0 < α) (hα1 : α < 1) (hM : ∀ i ≤ k, ‖g i‖ ≤ M) (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D) :
     ((k : ℝ) + 1) * (α * (1 - α) ^ 2 * (2 - α)) * gap f x g Q k ^ 2 ≤ (M * D) ^ 2 := by
   classical
   induction k using Nat.strong_induction_on with
   | _ p ih =>
   have hq : 0 < 1 - α := sub_pos.2 hα1
-  rcases (h.gap_nonneg hQ p).eq_or_lt with h0 | hpos
+  rcases (h.gap_nonneg (k := p)
+    (bddBelow_model_image (isBounded_of_forall_norm_sub_le hD) f x g p)).eq_or_lt with h0 | hpos
   · rw [← h0]
     simpa using sq_nonneg (M * D)
   -- the first iteration `k` of the last group
   have hex : ∃ k, (1 - α) * gap f x g Q k < gap f x g Q p :=
     ⟨p, by nlinarith⟩
   have hkp : Nat.find hex ≤ p := Nat.find_min' hex (by nlinarith)
-  have hlast := h.mul_sq_le_of_lt hQ hc hα hα1.le hkp (fun i _ hi ↦ hM i hi) hD (Nat.find_spec hex)
+  have hlast := h.mul_sq_le_of_lt hc hα hα1.le hkp (fun i _ hi ↦ hM i hi) hD (Nat.find_spec hex)
   rcases hk : Nat.find hex with _ | k
   · rw [hk] at hlast
     have h1 : α * (2 - α) ≤ 1 := by nlinarith [sq_nonneg (1 - α)]
@@ -382,39 +405,40 @@ theorem add_one_mul_sq_gap_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc
         α * (2 - α) * (((p : ℝ) + 1 - (k + 1)) * ((1 - α) * gap f x g Q p) ^ 2) by ring]
 
 /-- **Complexity of the level method** [Nesterov, Theorem 3.3.1][Nesterov]: the gap is at most
-`ε > 0` after `k + 1` test points, if `k + 1 > M² D² / (ε² α (1 - α)² (2 - α))`. -/
-theorem gap_le_of_lt (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+`ε > 0` after `k + 1` test points, if `k + 1 ≥ M² D² / (ε² α (1 - α)² (2 - α))`. -/
+theorem gap_le_of_le (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q)
     (hα : 0 < α) (hα1 : α < 1) (hM : ∀ i ≤ k, ‖g i‖ ≤ M) (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D)
-    (hε : 0 < ε) (hk : M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α)) < k + 1) :
+    (hε : 0 < ε) (hk : M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α)) ≤ k + 1) :
     gap f x g Q k ≤ ε := by
-  have h1 := h.add_one_mul_sq_gap_le hQ hc hα hα1 hM hD
+  have h1 := h.add_one_mul_sq_gap_le hc hα hα1 hM hD
   have hq : 0 < 1 - α := sub_pos.2 hα1
   have hq2 : 0 < 2 - α := by linarith
-  rw [div_lt_iff₀ (by positivity)] at hk
+  rw [div_le_iff₀ (by positivity)] at hk
   by_contra! hlt
   have h2 := pow_lt_pow_left₀ hlt hε.le two_ne_zero
   have h3 := mul_lt_mul_of_pos_left h2
     (show 0 < ((k : ℝ) + 1) * (α * (1 - α) ^ 2 * (2 - α)) by positivity)
   nlinarith
 
-/-- **[Nesterov, Theorem 3.3.1][Nesterov]**: the stopping test `gap k ≤ ε` of the level method holds
-for some `k ≤ M² D² / (ε² α (1 - α)² (2 - α))`, that is after at most
-`⌊M² D² / (ε² α (1 - α)² (2 - α))⌋ + 1` test points. -/
-theorem exists_gap_le (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
-    (hα : 0 < α) (hα1 : α < 1)
-    (hM : ∀ i ≤ ⌊M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α))⌋₊, ‖g i‖ ≤ M)
+/-- **[Nesterov, Theorem 3.3.1][Nesterov]**: with `B = M² D² / (ε² α (1 - α)² (2 - α))`, the
+stopping test `gap k ≤ ε` of the level method holds for some `k ≤ ⌈B⌉ - 1`, that is after at most
+`⌈B⌉` test points (one for `B = 0`). The count of the book is `⌊B⌋ + 1`, which is the same unless
+`B` is a positive integer. -/
+theorem exists_gap_le (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q) (hα : 0 < α) (hα1 : α < 1)
+    (hM : ∀ i ≤ ⌈M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α))⌉₊ - 1, ‖g i‖ ≤ M)
     (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D) (hε : 0 < ε) :
-    ∃ k ≤ ⌊M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α))⌋₊, gap f x g Q k ≤ ε :=
-  ⟨_, le_rfl, h.gap_le_of_lt hQ hc hα hα1 hM hD hε (Nat.lt_floor_add_one _)⟩
+    ∃ k ≤ ⌈M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α))⌉₊ - 1, gap f x g Q k ≤ ε :=
+  ⟨_, le_rfl, h.gap_le_of_le hc hα hα1 hM hD hε
+    ((Nat.le_ceil _).trans (by exact_mod_cast Nat.le_add_of_sub_le le_rfl))⟩
 
-/-- **The record value is `ε`-optimal** after `k + 1 > M² D² / (ε² α (1 - α)² (2 - α))` test points
+/-- **The record value is `ε`-optimal** after `k + 1 ≥ M² D² / (ε² α (1 - α)² (2 - α))` test points
 of the level method: it exceeds `f z` by at most `ε`, for every `z ∈ Q`. -/
-theorem recordValue_sub_le_of_lt (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+theorem bestValue_sub_le_of_le (h : IsLevelRun f Q α x g) (hc : Convex ℝ Q)
     (hα : 0 < α) (hα1 : α < 1) (hM : ∀ i ≤ k, ‖g i‖ ≤ M) (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D)
-    (hε : 0 < ε) (hk : M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α)) < k + 1)
-    (hz : z ∈ Q) : recordValue f x k - f z ≤ ε :=
-  (recordValue_sub_le_gap (bddBelow_model_image hQ f x g k) (fun i _ ↦ h.hasSubgradientAt i)
-    hz).trans (h.gap_le_of_lt hQ hc hα hα1 hM hD hε hk)
+    (hε : 0 < ε) (hk : M ^ 2 * D ^ 2 / (ε ^ 2 * α * (1 - α) ^ 2 * (2 - α)) ≤ k + 1)
+    (hz : z ∈ Q) : bestValue f x k - f z ≤ ε :=
+  (bestValue_sub_le_gap (bddBelow_model_image (isBounded_of_forall_norm_sub_le hD) f x g k)
+    (fun i _ ↦ h.hasSubgradientAt i) hz).trans (h.gap_le_of_le hc hα hα1 hM hD hε hk)
 
 /-- **Convergence of the level method**: on a bounded convex set the gap tends to `0`, if the
 subgradients of the run are bounded. -/
@@ -425,12 +449,28 @@ theorem tendsto_gap (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex 
   obtain ⟨N, hN⟩ := exists_nat_gt
     (M ^ 2 * diam Q ^ 2 / ((ε / 2) ^ 2 * α * (1 - α) ^ 2 * (2 - α)))
   refine ⟨N, fun k hk ↦ ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (h.gap_nonneg hQ k)]
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (h.gap_nonneg (bddBelow_model_image hQ f x g k))]
   have hkN : (N : ℝ) ≤ k := by exact_mod_cast hk
-  refine (h.gap_le_of_lt hQ hc hα hα1 (fun i _ ↦ hM i) (D := diam Q)
+  refine (h.gap_le_of_le hc hα hα1 (fun i _ ↦ hM i) (D := diam Q)
     (fun y hy z hz ↦ ?_) (half_pos hε) (by linarith)).trans_lt (half_lt_self hε)
   rw [← dist_eq_norm]
   exact dist_le_diam_of_mem hQ hy hz
+
+/-- **Convergence of the level method**: under the hypotheses of
+`ConvexAnalysis.IsLevelRun.tendsto_gap`, the record values tend to the infimum of `f` on `Q`. -/
+theorem tendsto_bestValue (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+    (hα : 0 < α) (hα1 : α < 1) (hM : ∀ i, ‖g i‖ ≤ M) :
+    Tendsto (bestValue f x) atTop (𝓝 (sInf (f '' Q))) :=
+  tendsto_bestValue_of_tendsto_gap (bddBelow_model_image hQ f x g) h.hasSubgradientAt
+    (h.tendsto_gap hQ hc hα hα1 hM)
+
+/-- Under the hypotheses of `ConvexAnalysis.IsLevelRun.tendsto_gap`, the minimal values of the
+models tend to the infimum of `f` on `Q`. -/
+theorem tendsto_minValue (h : IsLevelRun f Q α x g) (hQ : IsBounded Q) (hc : Convex ℝ Q)
+    (hα : 0 < α) (hα1 : α < 1) (hM : ∀ i, ‖g i‖ ≤ M) :
+    Tendsto (minValue f x g Q) atTop (𝓝 (sInf (f '' Q))) :=
+  tendsto_minValue_of_tendsto_gap (bddBelow_model_image hQ f x g) h.hasSubgradientAt
+    (h.tendsto_gap hQ hc hα hα1 hM)
 
 end IsLevelRun
 
@@ -454,12 +494,12 @@ theorem levelConstant_eq :
 points is at most `2 M D / √(k + 1)`, so at most `ε` for `k + 1 ≥ 4 M² D² / ε²`
 (after [Nesterov, Theorem 3.3.1][Nesterov]). -/
 theorem IsLevelRun.gap_le_two_mul_div_sqrt (h : IsLevelRun f Q (1 / (2 + √2)) x g)
-    (hQ : IsBounded Q) (hc : Convex ℝ Q) (hM : ∀ i ≤ k, ‖g i‖ ≤ M)
+    (hc : Convex ℝ Q) (hM : ∀ i ≤ k, ‖g i‖ ≤ M)
     (hD : ∀ y ∈ Q, ∀ z ∈ Q, ‖y - z‖ ≤ D) : gap f x g Q k ≤ 2 * (M * D) / √(k + 1) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 k.zero_le)
   have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD _ (h.mem 0) _ (h.mem 0))
   have hs : 0 < √((k : ℝ) + 1) := by positivity
-  have h1 := h.add_one_mul_sq_gap_le hQ hc (by positivity)
+  have h1 := h.add_one_mul_sq_gap_le hc (by positivity)
     ((div_lt_one (by positivity)).2 (by linarith [Real.sqrt_nonneg 2])) hM hD
   rw [levelConstant_eq] at h1
   rw [le_div_iff₀ hs]
@@ -485,7 +525,7 @@ theorem IsLevelRun.sub_mem_span {c : E} {R : ℝ} (h : IsLevelRun f (closedBall 
       refine Submodule.span_mono ?_ ih
       rintro _ ⟨j, rfl⟩
       exact ⟨j.castSucc, rfl⟩
-    have hmem := h.succ_mem_levelSet isBounded_closedBall hα k
+    have hmem := h.succ_mem_levelSet (bddBelow_model_image isBounded_closedBall f x g k) hα
     set w := x (k + 1) - c with hw
     -- the projection of the next test point onto the span is feasible and at most as far away
     set q := c + S.starProjection w with hq
@@ -527,24 +567,27 @@ method on `Q` from `x0`
 
 * the record value after `k + 1` test points exceeds `f xs` by at least `M R / (2 (2 + √(k + 1)))`
   ([Nesterov, Theorem 3.2.1][Nesterov]), and
-* for `α = 1 / (2 + √2)` the gap is at most `4 M R / √(k + 1)`, and at most `24` times the error of
-  the record value. -/
+* for `α = 1 / (2 + √2)` the gap is at most `4 M R / √(k + 1)`, and at most `8 + 16 / √(k + 1)`
+  times the error of the record value. This factor is at most `24` and tends to `8`.
+
+`f` and `G` depend on `k`, `M`, `R` and `x0`, but not on `α` and the run. -/
 theorem NonsmoothLowerBound.exists_forall_isLevelRun {e : Fin (k + 1) → E} (he : Orthonormal ℝ e)
     {M : ℝ≥0} (hM : 0 < M) {R : ℝ} (hR : 0 < R) (x0 : E) :
     ∃ (f : E → ℝ) (G : E → E) (xs : E),
       (∀ x, HasSubgradientAt (fun z ↦ (f z : EReal)) (G x) x) ∧
       LipschitzOnWith M f (closedBall x0 (2 * R)) ∧ IsMinOn f univ xs ∧ xs ∈ closedBall x0 R ∧
       ∀ (α : ℝ) (x : ℕ → E), 0 < α → x 0 = x0 → IsLevelRun f (closedBall x0 R) α x (G ∘ x) →
-        M * R / (2 * (2 + √(k + 1))) ≤ recordValue f x k - f xs ∧
+        M * R / (2 * (2 + √(k + 1))) ≤ bestValue f x k - f xs ∧
         (α = 1 / (2 + √2) → gap f x (G ∘ x) (closedBall x0 R) k ≤ 4 * (M * R) / √(k + 1) ∧
-          gap f x (G ∘ x) (closedBall x0 R) k ≤ 24 * (recordValue f x k - f xs)) := by
+          gap f x (G ∘ x) (closedBall x0 R) k ≤
+            (8 + 16 / √(k + 1)) * (bestValue f x k - f xs)) := by
   obtain ⟨f, G, xs, h1, -, h3, h4, h5, h6⟩ :=
     NonsmoothLowerBound.exists_forall_le_sub_of_orthonormal he hM hR x0
   refine ⟨f, G, xs, h1, h3, h4, ?_, fun α x hα hx0 h ↦ ?_⟩
   · rw [mem_closedBall, dist_comm, dist_eq_norm, h5]
-  have hlow : M * R / (2 * (2 + √(k + 1))) ≤ recordValue f x k - f xs := by
-    obtain ⟨i, hi, hrec⟩ := exists_recordValue_eq f x k
-    rw [hrec]
+  have hlow : M * R / (2 * (2 + √(k + 1))) ≤ bestValue f x k - f xs := by
+    obtain ⟨i, hi, hrec⟩ := exists_le_and_apply_eq_bestValue f x k
+    rw [← hrec]
     exact h6 x (fun i _ ↦ h.sub_mem_span hα hx0 i) i hi
   refine ⟨hlow, ?_⟩
   rintro rfl
@@ -555,15 +598,15 @@ theorem NonsmoothLowerBound.exists_forall_isLevelRun {e : Fin (k + 1) → E} (he
           have h2 := h.mem i
           rw [mem_closedBall] at h2 ⊢
           linarith [dist_triangle y (x i) x0, mem_ball.1 hy]) h3 (h1 (x i))
-    refine (h.gap_le_two_mul_div_sqrt isBounded_closedBall (convex_closedBall _ _) hG
+    refine (h.gap_le_two_mul_div_sqrt (convex_closedBall _ _) hG
       (D := 2 * R) fun y hy z hz ↦ ?_).trans (le_of_eq (by ring))
     rw [← dist_eq_norm]
     linarith [dist_triangle_right y z x0, mem_closedBall.1 hy, mem_closedBall.1 hz]
   refine ⟨hup, hup.trans ?_⟩
-  have hs : 1 ≤ √((k : ℝ) + 1) := Real.one_le_sqrt.2 (by linarith [k.cast_nonneg (α := ℝ)])
-  have hMR : 0 ≤ M * R := mul_nonneg M.2 hR.le
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hlow (by norm_num : (0 : ℝ) ≤ 24))
-  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith
+  have hs : 0 < √((k : ℝ) + 1) := by positivity
+  refine (le_of_eq ?_).trans (mul_le_mul_of_nonneg_left hlow
+    (by positivity : 0 ≤ 8 + 16 / √((k : ℝ) + 1)))
+  field_simp
+  ring
 
 end ConvexAnalysis

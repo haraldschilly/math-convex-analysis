@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
+public import ConvexAnalysis.BestValue
 public import ConvexAnalysis.OuterApproximation
 public import ConvexAnalysis.ProjectedSubgradient
 public import ConvexAnalysis.Recession
@@ -27,8 +28,9 @@ Kelley's method is in `ConvexAnalysis.KelleyLowerBound`, the level method in
 * `ConvexAnalysis.CuttingPlaneModel.model f x g k`: the model of the first `k + 1` test points
   [Nesterov, Definition 3.3.1][Nesterov].
 * `ConvexAnalysis.CuttingPlaneModel.minValue f x g Q k`: the infimum of the model over `Q`.
-* `ConvexAnalysis.CuttingPlaneModel.recordValue f x k`: the least of `f (x 0), …, f (x k)`.
-* `ConvexAnalysis.CuttingPlaneModel.gap f x g Q k`: the record value minus the infimum of the model.
+* `ConvexAnalysis.CuttingPlaneModel.gap f x g Q k`: the record value
+  `ConvexAnalysis.bestValue f x k`, the least of `f (x 0), …, f (x k)`, minus the infimum of the
+  model.
 * `ConvexAnalysis.IsKelleyRun f Q x g`: a run of **Kelley's method** [Nesterov, (3.3.2)][Nesterov].
 
 ## Main statements
@@ -41,25 +43,27 @@ In the first four items the `g i` are subgradients of `f + ι_Q` at `x i` (so `x
 * `ConvexAnalysis.CuttingPlaneModel.convexOn_model`,
   `ConvexAnalysis.CuttingPlaneModel.lipschitzWith_model`: it is convex, and `M`-Lipschitz if
   `‖g i‖ ≤ M` for `i ≤ k` (for any `x i` and `g i`).
-* `ConvexAnalysis.CuttingPlaneModel.recordValue_sub_le_gap`: **the gap is a certificate**, the
+* `ConvexAnalysis.CuttingPlaneModel.bestValue_sub_le_gap`: **the gap is a certificate**, the
   record value exceeds `f z` by at most the gap, for every `z ∈ Q`, if the model is bounded below on
   `Q`.
 * `ConvexAnalysis.CuttingPlaneModel.gap_le_gap`: the gap decreases.
 * `ConvexAnalysis.CuttingPlaneModel.exists_isMinOn_model_of_isCompact`,
   `ConvexAnalysis.CuttingPlaneModel.exists_isMinOn_model`: the model has a minimizer on a nonempty
   compact set, and on a nonempty bounded closed convex set in a Hilbert space.
-* `ConvexAnalysis.exists_isKelleyRun`: Kelley's method has a run from every starting point of a
-  compact set `Q`, if every point of `Q` has a subgradient of `f + ι_Q`.
+* `ConvexAnalysis.exists_isKelleyRun`, `ConvexAnalysis.exists_isKelleyRun_of_isBounded`: Kelley's
+  method has a run from every starting point of a compact set `Q`, and of a bounded closed convex
+  set `Q` in a Hilbert space, if every point of `Q` has a subgradient of `f + ι_Q`.
 * `ConvexAnalysis.IsKelleyRun.gap_le_of_subset_iUnion`: if `‖g i‖ ≤ M` for `i ≤ k` and `k + 1` balls
   of radius `r` cover `Q`, then the gap is at most `2 M r` after `k + 1` test points.
-* `ConvexAnalysis.IsKelleyRun.tendsto_gap`, `ConvexAnalysis.IsKelleyRun.tendsto_recordValue`:
+* `ConvexAnalysis.IsKelleyRun.tendsto_gap`, `ConvexAnalysis.IsKelleyRun.tendsto_bestValue`:
   **convergence of Kelley's method** on a totally bounded set `Q` with bounded subgradients `g i`:
   the gap tends to `0` and the record values to the infimum of `f` on `Q`.
-* `ConvexAnalysis.IsKelleyRun.isMinOn_of_mapClusterPt`: then every cluster point in `Q` of the test
-  points at which `f` is lower semicontinuous within `Q` is a minimizer of `f` on `Q`.
+* `ConvexAnalysis.IsKelleyRun.isMinOn_of_mapClusterPt`: for bounded subgradients `g i` and any `Q`,
+  every cluster point of the test points at which `f` is lower semicontinuous within `Q` has a value
+  of at most `inf f` on `Q`; for closed `Q` it lies in `Q`, so it is a minimizer.
 * `ConvexAnalysis.IsKelleyRun.exists_isMinOn_of_finite`: **finite termination** for piecewise affine
-  `f`: if the oracle returns only `N` different cuts, one of the test points `x 0, …, x N` is a
-  minimizer.
+  `f`: if the first `N + 1` cuts belong to a set of `N` functions, one of the test points
+  `x 0, …, x N` is a minimizer.
 
 ## Implementation notes
 
@@ -77,7 +81,7 @@ In the first four items the `g i` are subgradients of `f + ι_Q` at `x i` (so `x
   here is the standard one of [Kelley][Kelley1960]: by the cuts, `f (x i)` exceeds the minimal value
   of the model by at most `M ‖x (k + 1) - x i‖` for `i ≤ k`, and the test points cannot stay apart.
   Bounded closed sets of an infinite-dimensional space are not enough
-  (`ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_recordValue_eq_one`).
+  (`ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_bestValue_eq_one`).
 * Finite termination is about oracles that return one of finitely many cuts. An oracle for a maximum
   of affine functions that returns the active pieces does so, one that returns convex combinations
   of active pieces need not. `Q` need not be polyhedral.
@@ -147,17 +151,14 @@ the maximum of the cuts `ConvexAnalysis.linearizationCut`. -/
 noncomputable def model (f : E → ℝ) (x g : ℕ → E) (k : ℕ) (z : E) : ℝ :=
   (range (k + 1)).sup' nonempty_range_add_one fun i ↦ linearizationCut f (g i) (x i) z
 
-/-- The **record value** `min_{i ≤ k} f (x i)`. -/
-noncomputable def recordValue (f : E → ℝ) (x : ℕ → E) (k : ℕ) : ℝ :=
-  (range (k + 1)).inf' nonempty_range_add_one fun i ↦ f (x i)
-
-/-- The **minimal value of the model** on `Q`, as an infimum. -/
+/-- The **minimal value of the model** on `Q`, as an infimum. If the model is not bounded below on
+`Q`, this is `0` by the convention for `sInf`, and the gap has no meaning. -/
 noncomputable def minValue (f : E → ℝ) (x g : ℕ → E) (Q : Set E) (k : ℕ) : ℝ :=
   sInf (model f x g k '' Q)
 
 /-- The **gap** of the model on `Q`: the record value minus the minimal value of the model. -/
 noncomputable def gap (f : E → ℝ) (x g : ℕ → E) (Q : Set E) (k : ℕ) : ℝ :=
-  recordValue f x k - minValue f x g Q k
+  bestValue f x k - minValue f x g Q k
 
 variable {f : E → ℝ} {x g : ℕ → E} {Q : Set E} {k l i : ℕ} {z : E} {a : ℝ}
 
@@ -305,53 +306,54 @@ theorem bddBelow_model_image_mono (hb : BddBelow (model f x g k '' Q)) (hkl : k 
   ⟨minValue f x g Q k, forall_mem_image.2 fun z hz ↦
     (minValue_le_model hb hz).trans (model_mono hkl z)⟩
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-/-- The record value depends only on the first `k + 1` test points. -/
-theorem recordValue_congr {y : ℕ → E} (hx : ∀ i ≤ k, x i = y i) :
-    recordValue f x k = recordValue f y k :=
-  inf'_congr _ rfl fun i hi ↦ by rw [hx i (by simpa [Nat.lt_succ_iff] using hi)]
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-/-- The record value is at most the values at the test points. -/
-theorem recordValue_le (hi : i ≤ k) : recordValue f x k ≤ f (x i) :=
-  inf'_le (fun i ↦ f (x i)) (Finset.mem_range.2 (by omega))
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-/-- A lower bound of the values at the test points is one of the record value. -/
-theorem le_recordValue_iff : a ≤ recordValue f x k ↔ ∀ i ≤ k, a ≤ f (x i) := by
-  simp [recordValue]
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-/-- The record value is attained at a test point. -/
-theorem exists_recordValue_eq (f : E → ℝ) (x : ℕ → E) (k : ℕ) :
-    ∃ i ≤ k, recordValue f x k = f (x i) := by
-  obtain ⟨i, hi, h⟩ := exists_mem_eq_inf' (nonempty_range_add_one (n := k)) fun i ↦ f (x i)
-  exact ⟨i, by simpa [Nat.lt_succ_iff] using hi, h⟩
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-/-- The record values decrease. -/
-theorem recordValue_antitone (f : E → ℝ) (x : ℕ → E) : Antitone (recordValue f x) :=
-  fun _ _ h ↦ le_recordValue_iff.2 fun _ hi ↦ recordValue_le (hi.trans h)
-
 /-- **The gap is a certificate** of accuracy: the record value exceeds the value of `f` at any point
 of `Q` by at most the gap. -/
-theorem recordValue_sub_le_gap (hb : BddBelow (model f x g k '' Q))
+theorem bestValue_sub_le_gap (hb : BddBelow (model f x g k '' Q))
     (hg : ∀ i ≤ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i))
-    (hz : z ∈ Q) : recordValue f x k - f z ≤ gap f x g Q k :=
+    (hz : z ∈ Q) : bestValue f x k - f z ≤ gap f x g Q k :=
   sub_le_sub_left (minValue_le hb hg hz) _
 
 /-- The gap is nonnegative. -/
 theorem gap_nonneg (hb : BddBelow (model f x g k '' Q))
     (hg : ∀ i ≤ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i)) :
     0 ≤ gap f x g Q k := by
-  obtain ⟨i, hi, h⟩ := exists_recordValue_eq f x k
-  rw [gap, h, sub_nonneg]
+  obtain ⟨i, hi, h⟩ := exists_le_and_apply_eq_bestValue f x k
+  rw [gap, ← h, sub_nonneg]
   exact minValue_le hb hg (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hg i hi)).1
 
 /-- **The gap decreases**. -/
 theorem gap_le_gap (hne : Q.Nonempty) (hb : BddBelow (model f x g k '' Q)) (hkl : k ≤ l) :
     gap f x g Q l ≤ gap f x g Q k :=
-  sub_le_sub (recordValue_antitone f x hkl) (minValue_mono hne hb hkl)
+  sub_le_sub (antitone_bestValue f x hkl) (minValue_mono hne hb hkl)
+
+/-- The infimum of `f` on `Q` lies between the minimal value of the model and the record value. -/
+theorem sInf_mem_Icc (hb : BddBelow (model f x g k '' Q))
+    (hg : ∀ i ≤ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i)) :
+    sInf (f '' Q) ∈ Icc (minValue f x g Q k) (bestValue f x k) := by
+  have hle : ∀ z ∈ Q, minValue f x g Q k ≤ f z := fun z hz ↦ minValue_le hb hg hz
+  obtain ⟨i, hi, h⟩ := exists_le_and_apply_eq_bestValue f x k
+  have hiQ : x i ∈ Q := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hg i hi)).1
+  exact ⟨le_csInf ⟨_, mem_image_of_mem f hiQ⟩ (forall_mem_image.2 hle),
+    h ▸ csInf_le ⟨_, forall_mem_image.2 hle⟩ (mem_image_of_mem f hiQ)⟩
+
+/-- If the gap tends to `0`, the record values tend to the infimum of `f` on `Q`. -/
+theorem tendsto_bestValue_of_tendsto_gap (hb : ∀ k, BddBelow (model f x g k '' Q))
+    (hg : ∀ i, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i))
+    (h : Tendsto (gap f x g Q) atTop (𝓝 0)) :
+    Tendsto (bestValue f x) atTop (𝓝 (sInf (f '' Q))) := by
+  have hmem := fun k ↦ sInf_mem_Icc (hb k) fun i _ ↦ hg i
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using h.const_add (sInf (f '' Q))) (fun k ↦ (hmem k).2) fun k ↦ ?_
+  have := (hmem k).1
+  simp only [gap]
+  linarith
+
+/-- If the gap tends to `0`, the minimal values of the models tend to the infimum of `f` on `Q`. -/
+theorem tendsto_minValue_of_tendsto_gap (hb : ∀ k, BddBelow (model f x g k '' Q))
+    (hg : ∀ i, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (g i) (x i))
+    (h : Tendsto (gap f x g Q) atTop (𝓝 0)) :
+    Tendsto (minValue f x g Q) atTop (𝓝 (sInf (f '' Q))) := by
+  simpa [gap] using (tendsto_bestValue_of_tendsto_gap hb hg h).sub h
 
 /-- The model has a minimizer on a nonempty compact set. -/
 theorem exists_isMinOn_model_of_isCompact (hQ : IsCompact Q) (hne : Q.Nonempty) (f : E → ℝ)
@@ -413,6 +415,20 @@ theorem exists_isKelleyRun (hQ : IsCompact Q) {G : E → E}
     (fun k x _ ↦ exists_isMinOn_model_of_isCompact hQ ⟨x₀, hx₀⟩ f x (G ∘ x) k) hx₀
   exact ⟨x, h0, fun k ↦ hG _ (hxQ k), hx⟩
 
+/-- **Kelley's method has a run in a Hilbert space** from every starting point of a bounded closed
+convex set `Q`, for every oracle `G` that returns a subgradient of `f + ι_Q` at each point
+of `Q`. -/
+theorem exists_isKelleyRun_of_isBounded [CompleteSpace E] (hQ : IsBounded Q) (hcl : IsClosed Q)
+    (hc : Convex ℝ Q) {G : E → E}
+    (hG : ∀ y ∈ Q, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) (G y) y)
+    {x₀ : E} (hx₀ : x₀ ∈ Q) : ∃ x : ℕ → E, x 0 = x₀ ∧ IsKelleyRun f Q x (G ∘ x) := by
+  obtain ⟨x, h0, hxQ, hx⟩ := exists_seq_of_forall_exists_of_congr (Q := Q)
+    (R := fun k x p ↦ IsMinOn (model f x (G ∘ x) k) Q p)
+    (fun k x y p hxy h ↦ by
+      rwa [← model_congr (g := G ∘ x) (h := G ∘ y) hxy fun i hi ↦ congrArg G (hxy i hi)])
+    (fun k x _ ↦ exists_isMinOn_model hQ hcl hc ⟨x₀, hx₀⟩ f x (G ∘ x) k) hx₀
+  exact ⟨x, h0, fun k ↦ hG _ (hxQ k), hx⟩
+
 namespace IsKelleyRun
 
 /-- The test points lie in `Q`. -/
@@ -442,7 +458,7 @@ theorem sub_minValue_le (h : IsKelleyRun f Q x g) (hi : i ≤ k) (hM : ‖g i‖
 /-- For `i ≤ k`, the gap is at most `M ‖x (k + 1) - x i‖`, if `‖g i‖ ≤ M`. -/
 theorem gap_le (h : IsKelleyRun f Q x g) (hi : i ≤ k) (hM : ‖g i‖ ≤ M) :
     gap f x g Q k ≤ M * ‖x (k + 1) - x i‖ :=
-  (sub_le_sub_right (recordValue_le hi) _).trans (h.sub_minValue_le hi hM)
+  (sub_le_sub_right (bestValue_le hi) _).trans (h.sub_minValue_le hi hM)
 
 /-- **Kelley's method and covering numbers**: if `‖g i‖ ≤ M` for `i ≤ k` and at most `k + 1` balls
 of radius `r` cover `Q`, then the gap is at most `2 M r` after `k + 1` test points. -/
@@ -485,36 +501,22 @@ theorem tendsto_gap (h : IsKelleyRun f Q x g) (hQ : TotallyBounded Q) (hM : ∀ 
   rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]
   nlinarith
 
-/-- The infimum of `f` on `Q` lies between the minimal value of the model and the record value. -/
-theorem sInf_mem_Icc (h : IsKelleyRun f Q x g) (k : ℕ) :
-    sInf (f '' Q) ∈ Icc (minValue f x g Q k) (recordValue f x k) := by
-  have hle : ∀ z ∈ Q, minValue f x g Q k ≤ f z := fun z hz ↦
-    minValue_le (h.bddBelow k) (fun i _ ↦ h.hasSubgradientAt i) hz
-  obtain ⟨i, -, hi⟩ := exists_recordValue_eq f x k
-  exact ⟨le_csInf ⟨_, mem_image_of_mem f (h.mem 0)⟩ (forall_mem_image.2 hle),
-    hi ▸ csInf_le ⟨_, forall_mem_image.2 hle⟩ (mem_image_of_mem f (h.mem i))⟩
-
 /-- **Convergence of Kelley's method**: under the hypotheses of
 `ConvexAnalysis.IsKelleyRun.tendsto_gap`, the record values tend to the infimum of `f` on `Q`. -/
-theorem tendsto_recordValue (h : IsKelleyRun f Q x g) (hQ : TotallyBounded Q)
-    (hM : ∀ i, ‖g i‖ ≤ M) : Tendsto (recordValue f x) atTop (𝓝 (sInf (f '' Q))) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using (h.tendsto_gap hQ hM).const_add (sInf (f '' Q)))
-    (fun k ↦ (h.sInf_mem_Icc k).2) fun k ↦ ?_
-  have := (h.sInf_mem_Icc k).1
-  simp only [gap]
-  linarith
+theorem tendsto_bestValue (h : IsKelleyRun f Q x g) (hQ : TotallyBounded Q)
+    (hM : ∀ i, ‖g i‖ ≤ M) : Tendsto (bestValue f x) atTop (𝓝 (sInf (f '' Q))) :=
+  tendsto_bestValue_of_tendsto_gap h.bddBelow h.hasSubgradientAt (h.tendsto_gap hQ hM)
 
 /-- Under the hypotheses of `ConvexAnalysis.IsKelleyRun.tendsto_gap`, the minimal values of the
 models tend to the infimum of `f` on `Q`. -/
 theorem tendsto_minValue (h : IsKelleyRun f Q x g) (hQ : TotallyBounded Q) (hM : ∀ i, ‖g i‖ ≤ M) :
-    Tendsto (minValue f x g Q) atTop (𝓝 (sInf (f '' Q))) := by
-  have := (h.tendsto_recordValue hQ hM).sub (h.tendsto_gap hQ hM)
-  simpa [gap] using this
+    Tendsto (minValue f x g Q) atTop (𝓝 (sInf (f '' Q))) :=
+  tendsto_minValue_of_tendsto_gap h.bddBelow h.hasSubgradientAt (h.tendsto_gap hQ hM)
 
 /-- **Cluster points of Kelley's method are minimizers**: if the subgradients `g i` are bounded and
-a cluster point `z ∈ Q` of the test points is a point of lower semicontinuity of `f` within `Q`,
-then `z` minimizes `f` on `Q`. Here `Q` need not be bounded. -/
+`f` is lower semicontinuous within `Q` at a cluster point `z` of the test points, then `f z ≤ f y`
+for all `y ∈ Q`. Here `Q` need not be bounded or closed, and `z ∈ Q` is not needed; for closed `Q`
+it holds, since the test points lie in `Q`. -/
 theorem isMinOn_of_mapClusterPt (h : IsKelleyRun f Q x g) (hM : ∀ i, ‖g i‖ ≤ M)
     (hz : MapClusterPt z atTop x) (hf : LowerSemicontinuousWithinAt f Q z) : IsMinOn f Q z := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
@@ -554,14 +556,15 @@ theorem isMinOn_of_linearizationCut_eq (h : IsKelleyRun f Q x g) {j : ℕ} (hij 
   exact h1.trans ((h.minValue_eq m).ge.trans
     (minValue_le (h.bddBelow m) (fun i _ ↦ h.hasSubgradientAt i) hy))
 
-/-- **Finite termination of Kelley's method** for piecewise affine functions: if all cuts of a run
-belong to a finite set `S` of functions, for example if `f` is the maximum of the affine functions
-in `S` and the oracle returns an active one, then one of the first `#S + 1` test points minimizes
-`f` on `Q`. -/
+/-- **Finite termination of Kelley's method** for piecewise affine functions: if the first `#S + 1`
+cuts of a run belong to a finite set `S` of functions, for example if `f` is the maximum of the
+affine functions in `S` and the oracle returns an active one, then one of the first `#S + 1` test
+points minimizes `f` on `Q`. -/
 theorem exists_isMinOn_of_finite (h : IsKelleyRun f Q x g) {S : Finset (E → ℝ)}
-    (hS : ∀ i, linearizationCut f (g i) (x i) ∈ S) : ∃ j ≤ #S, IsMinOn f Q (x j) := by
+    (hS : ∀ i ≤ #S, linearizationCut f (g i) (x i) ∈ S) : ∃ j ≤ #S, IsMinOn f Q (x j) := by
   obtain ⟨i, hi, j, hj, hij, heq⟩ := exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := range (#S + 1)) (t := S) (by simp) fun i _ ↦ hS i
+    (s := range (#S + 1)) (t := S) (by simp) fun i hi ↦
+      hS i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
   rw [Finset.mem_range] at hi hj
   rcases hij.lt_or_gt with hlt | hlt
   · exact ⟨j, by omega, h.isMinOn_of_linearizationCut_eq hlt heq⟩

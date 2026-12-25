@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.BestValue
 public import ConvexAnalysis.Fejer
 public import ConvexAnalysis.UniformConvexity
 public import Mathlib.NumberTheory.Harmonic.Bounds
@@ -92,7 +93,7 @@ finite-horizon bounds only up to the horizon ([Beck, Remark 8.14][Beck]).
 minimizer of `f (x 0), …, f (x (N - 1))` an implementation keeps. Mathlib's
 `Finset.exists_min_image` (through `ConvexAnalysis.exists_forall_le_of_pos`) gives one, which is how
 the `∃ k < N` forms of the unconstrained method follow; the asymptotic forms use the running
-minimum `(range (N + 1)).inf'`.
+minimum `ConvexAnalysis.bestValue f x N`.
 
 **Projections.** The step is the hypothesis
 `IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)`: `x (k + 1)` is a nearest point of
@@ -427,7 +428,7 @@ theorem projectedSubgradient_tendsto_inf'_of_tendsto_div (hC : Convex ℝ C)
     (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (hmin : IsMinOn f C y)
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
     (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   tendsto_inf'_range_of_forall_le_of_exists_lt (a := fun k ↦ f (x k))
     (fun k ↦ hmin ((hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1))
@@ -442,7 +443,7 @@ theorem projectedSubgradient_tendsto_inf'_of_tendsto_div_of_pos (hC : Convex ℝ
     (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
     (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (hmin : IsMinOn f C y) (htk : ∃ k, 0 < t k)
     (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   projectedSubgradient_tendsto_inf'_of_tendsto_div hC hu hx ht hG hy hmin
     (tendsto_sum_atTop_of_tendsto_sum_sq_div ht htk hdiv) hdiv
@@ -468,7 +469,7 @@ theorem projectedSubgradient_tendsto_inf'_of_tendsto_zero (hC : Convex ℝ C)
     (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
     (hG : ∀ k, ‖u k‖ ≤ G) (hy : y ∈ C) (hmin : IsMinOn f C y) (h0 : Tendsto t atTop (𝓝 0))
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   projectedSubgradient_tendsto_inf'_of_tendsto_div hC hu hx ht hG hy hmin hsum
     (tendsto_sum_sq_div_sum_of_tendsto_zero ht h0 hsum)
@@ -696,7 +697,7 @@ theorem subgradientMethod_tendsto_inf'_of_tendsto_div
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
     (hy : IsMinOn f univ y) (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop)
     (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   projectedSubgradient_tendsto_inf'_of_tendsto_div convex_univ
     (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hy hsum
@@ -710,7 +711,7 @@ theorem subgradientMethod_tendsto_inf'_of_tendsto_div_of_pos
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
     (hy : IsMinOn f univ y) (htk : ∃ k, 0 < t k)
     (hdiv : Tendsto (fun N ↦ (∑ k ∈ range N, t k ^ 2) / ∑ k ∈ range N, t k) atTop (𝓝 0)) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   projectedSubgradient_tendsto_inf'_of_tendsto_div_of_pos convex_univ
     (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hy htk
@@ -736,7 +737,7 @@ theorem subgradientMethod_tendsto_inf'_of_tendsto_zero
     (hx : ∀ k, x (k + 1) = x k - t k • u k) (ht : ∀ k, 0 ≤ t k) (hG : ∀ k, ‖u k‖ ≤ G) {y : H}
     (hy : IsMinOn f univ y) (h0 : Tendsto t atTop (𝓝 0))
     (hsum : Tendsto (fun N ↦ ∑ k ∈ range N, t k) atTop atTop) :
-    Tendsto (fun N ↦ (range (N + 1)).inf' nonempty_range_add_one fun k ↦ f (x k)) atTop
+    Tendsto (bestValue f x) atTop
       (𝓝 (f y)) :=
   projectedSubgradient_tendsto_inf'_of_tendsto_zero convex_univ
     (hasSubgradientAt_univ_of_forall hu) (isProxAt_univ_of_forall hx) ht hG (mem_univ y) hy h0

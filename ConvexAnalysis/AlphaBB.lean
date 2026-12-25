@@ -985,7 +985,7 @@ theorem exists_isMinOn_and_tendsto_alphaBB
     (hf : ContinuousOn f (Icc a b)) :
     ∃ z ∈ D, IsMinOn f D z ∧
       Tendsto (fun k ↦ alphaBBBound D f α a b (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   exists_isMinOn_and_tendsto_relaxationBoxBound h hR hω hab hD hDc hf
 
 /-- Every cluster point of the points evaluated by αBB branch and bound minimizes `f` on the
@@ -1006,7 +1006,7 @@ theorem isMinOn_of_mapClusterPt_of_le_incumbent_alphaBB
     (hR : IsBoxRelaxation f a b (fun B ↦ alphaBB f (α B) B.1 B.2) ω)
     (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b) (hD : D ⊆ Icc a b) (hDc : IsClosed D)
     (hf : ContinuousOn f (Icc a b)) {y : ℕ → ι → ℝ} (hyD : ∀ k, y k ∈ D)
-    (hy : ∀ k, f (y k) ≤ incumbent f x k) :
+    (hy : ∀ k, f (y k) ≤ bestValue f x k) :
     (∃ z, MapClusterPt z atTop y) ∧ ∀ z, MapClusterPt z atTop y → z ∈ D ∧ IsMinOn f D z :=
   isMinOn_of_mapClusterPt_of_le_incumbent_relaxationBoxBound h hR hω hab hD hDc hf hyD hy
 
@@ -1018,7 +1018,7 @@ theorem exists_incumbent_sub_bound_le_alphaBB
     (hR : IsBoxRelaxation f a b (fun B ↦ alphaBB f (α B) B.1 B.2) ω)
     (hω : Tendsto ω (𝓝 0) (𝓝 0)) (hab : a ≤ b) (hD : D ⊆ Icc a b)
     (hf : ContinuousOn f (Icc a b)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - alphaBBBound D f α a b (sel k) ≤ ε ∧
+    ∃ k, bestValue f x k - alphaBBBound D f α a b (sel k) ≤ ε ∧
       ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε :=
   exists_incumbent_sub_bound_le_relaxationBoxBound h hR hω hab hD hf hε
 
@@ -1058,7 +1058,7 @@ theorem convexOn_and_exists_isMinOn_and_tendsto_alphaBB
     ∃ z ∈ D, IsMinOn f D z ∧
       Tendsto (fun k ↦ alphaBBBound D f (fun B ↦ gerschgorinAlpha (G₁ B) (G₂ B) (d B)) a b
         (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   refine ⟨fun p ↦ ⟨?_, fun y hy ↦ alphaBB_le (gerschgorinAlpha_nonneg _ _ _) hy⟩,
     exists_isMinOn_and_tendsto_alphaBB h hR hω hab hD hDc
       fun y hy ↦ (hf y hy).continuousWithinAt⟩

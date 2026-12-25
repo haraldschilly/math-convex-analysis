@@ -517,7 +517,7 @@ theorem exists_isMinOn_and_tendsto_meanValue_pderiv (hab : a ≤ b)
     ∃ z ∈ Icc a b, IsMinOn (fun x ↦ e.eval x) (Icc a b) z ∧
       Tendsto (fun k ↦ meanValueBound (fun x ↦ e.eval x) e.intervalGradient a b
         (meanValueNode (fun x ↦ e.eval x) e.intervalGradient a b k)) atTop (𝓝 (e.eval z)) ∧
-      Tendsto (incumbent (fun x ↦ e.eval x) fun k ↦
+      Tendsto (bestValue (fun x ↦ e.eval x) fun k ↦
         bisectionCenter a b (meanValueNode (fun x ↦ e.eval x) e.intervalGradient a b k)) atTop
         (𝓝 (e.eval z)) := by
   have hG : ∀ X ≤ ofCorners a b, ∀ i, (pderiv i e).intervalEval X = some (e.intervalGradient X i) :=

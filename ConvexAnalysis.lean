@@ -63,6 +63,7 @@ import ConvexAnalysis.IntervalNewton
 import ConvexAnalysis.Kantorovich
 import ConvexAnalysis.CubicNewton
 import ConvexAnalysis.ClarkeBanach
+import ConvexAnalysis.BestValue
 import ConvexAnalysis.BranchAndBound
 import ConvexAnalysis.IntervalArithmetic
 import ConvexAnalysis.BallArithmetic

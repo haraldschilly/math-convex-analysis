@@ -450,11 +450,11 @@ theorem exists_isMinOn_and_tendsto_inclusion
     (hf : ContinuousOn f (Icc a b)) :
     ∃ z ∈ D, IsMinOn f D z ∧
       (∀ k, inclusionBound F a b (sel k) ≤ f z ∧
-        f z ≤ incumbent (inclusionUpperBound F a b) sel k) ∧
+        f z ≤ bestValue (inclusionUpperBound F a b) sel k) ∧
       Tendsto (fun k ↦ inclusionBound F a b (sel k)) atTop (𝓝 (f z)) ∧
       Tendsto (fun k ↦ inclusionUpperBound F a b (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent (inclusionUpperBound F a b) sel) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue (inclusionUpperBound F a b) sel) atTop (𝓝 (f z)) ∧
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   have hS := (isSubdivision_bisectionSet hab).mono hD
   have hex := isExhaustive_bisectionSet hab
   have hβ : IsLowerBound D f (bisectionSet a b) (inclusionBound F a b) :=
@@ -469,13 +469,13 @@ theorem exists_isMinOn_and_tendsto_inclusion
     have := hfx.add hgap
     simp only [neg_sub_neg, add_zero, add_sub_cancel] at this
     exact this
-  have hle : ∀ k, f z ≤ incumbent (inclusionUpperBound F a b) sel k := fun k ↦ by
-    obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_incumbent (inclusionUpperBound F a b) sel k
+  have hle : ∀ k, f z ≤ bestValue (inclusionUpperBound F a b) sel k := fun k ↦ by
+    obtain ⟨j, -, hj⟩ := exists_le_and_apply_eq_bestValue (inclusionUpperBound F a b) sel k
     rw [← hj]
     exact (hmin (h.point_mem j).2).trans (mem_Icc_inclusionBound hF hab _ (h.point_mem j).1).2
   refine ⟨z, hz, hmin, fun k ↦ ⟨h.bound_le hS hβ k hz, hle k⟩, hb, hup,
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup hle
-      fun k ↦ incumbent_le le_rfl, hinc⟩
+      fun k ↦ bestValue_le le_rfl, hinc⟩
 
 /-- **The leading boxes of the Moore–Skelboe algorithm converge to the set of global
 minimizers**: under the hypotheses of
@@ -565,8 +565,8 @@ theorem exists_lt_incumbent_sub_inclusionBound_le
     (hα : 0 < α) (hab : a ≤ b) (hD : D ⊆ Icc a b) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, (k : ℝ) < max 1 ((2 : ℝ) ^ (Fintype.card ι : ℕ) *
         (C * ‖b - a‖ ^ α / ε) ^ ((Fintype.card ι : ℝ) / α)) ∧
-      incumbent f x k - inclusionBound F a b (sel k) ≤ ε ∧
-        ∀ y ∈ D, incumbent f x k ≤ f y + ε := by
+      bestValue f x k - inclusionBound F a b (sel k) ≤ ε ∧
+        ∀ y ∈ D, bestValue f x k ≤ f y + ε := by
   refine h.exists_lt_incumbent_sub_bound_le_rpow hab hD (isLowerBound_inclusionBound hF hab) hC hα
     (fun k ↦ ?_) hε
   have h1 := (mem_Icc_inclusionBound hF hab (sel k) (h.point_mem k).1).2
@@ -1056,7 +1056,7 @@ theorem exists_isRun_not_tendsto_hausdorffDist :
       HasInclusionOrder f 0 1 F 1 1 ∧ HasWidthOrder F 0 1 2 1 ∧
       IsRun (Icc 0 1) f (bisectionSet 0 1) (inclusionBound F 0 1) P sel x ∧
       (∀ k q, q ∈ P (k + 1) ↔
-        q ∈ candidates (P k) (sel k) ∧ inclusionBound F 0 1 q ≤ incumbent f x k) ∧
+        q ∈ candidates (P k) (sel k) ∧ inclusionBound F 0 1 q ≤ bestValue f x k) ∧
       {z | z ∈ Icc 0 1 ∧ IsMinOn f (Icc 0 1) z} = {0} ∧
       (∀ k, [true] ∈ P (k + 1) ∧ sel k ≠ [true]) ∧ inclusionBound F 0 1 [true] = 0 ∧
       (∀ k, 1 ≤ hausdorffDist (⋃ q ∈ P k, bisectionSet 0 1 q ∩ Icc 0 1)
@@ -1077,11 +1077,11 @@ theorem exists_isRun_not_tendsto_hausdorffDist :
   have hfeas : ∀ q, (bisectionSet 0 1 q ∩ Icc 0 1).Nonempty := fun q ↦
     ⟨_, left_mem_Icc.2 (bisectionTree_fst_le_snd hab q),
       bisectionSet_subset hab q (left_mem_Icc.2 (bisectionTree_fst_le_snd hab q))⟩
-  have hinc : ∀ k, 0 ≤ incumbent f (fun k ↦ pt (sel k)) k :=
-    le_incumbent (D := Icc (0 : Fin 1 → ℝ) 1) (m := 0) (fun y hy ↦ by simpa using hy.1 0)
+  have hinc : ∀ k, 0 ≤ bestValue f (fun k ↦ pt (sel k)) k :=
+    le_bestValue (D := Icc (0 : Fin 1 → ℝ) 1) (m := 0) (fun y hy ↦ by simpa using hy.1 0)
       fun k ↦ (h.point_mem k).2
   have hmem : ∀ k q, q ∈ P (k + 1) ↔
-      q ∈ candidates (P k) (sel k) ∧ β q ≤ incumbent f (fun k ↦ pt (sel k)) k := fun k q ↦
+      q ∈ candidates (P k) (sel k) ∧ β q ≤ bestValue f (fun k ↦ pt (sel k)) k := fun k q ↦
     ⟨fun hq ↦ ⟨(mem_bestFirstPrunedPartition_succ.1 hq).1,
       (mem_bestFirstPrunedPartition_succ.1 hq).2.1⟩,
       fun hq ↦ mem_bestFirstPrunedPartition_succ.2 ⟨hq.1, hq.2, hfeas q⟩⟩

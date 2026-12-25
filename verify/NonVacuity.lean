@@ -532,7 +532,7 @@ subgradient method in `ℝ⁴`, `NonsmoothLowerBound.exists_forall_le_sub_of_str
 `CuttingPlaneModel` (a run of Kelley's method for `|y|` on `[-1, 1]` from `exists_isKelleyRun`, with
 `IsKelleyRun.tendsto_gap` and `IsKelleyRun.exists_isMinOn_of_finite`), `KelleyLowerBound`
 (`KelleyLowerBound.exists_isKelleyRun_rpow_le` for `E = ℝ³` and
-`KelleyLowerBound.exists_isKelleyRun_recordValue_eq_one` for `E = ℓ²`), `LevelMethod` (a run for
+`KelleyLowerBound.exists_isKelleyRun_bestValue_eq_one` for `E = ℓ²`), `LevelMethod` (a run for
 `|y|` on `[-1, 1]` from `exists_isLevelRun` with `IsLevelRun.gap_le_two_mul_div_sqrt`, and
 `NonsmoothLowerBound.exists_forall_isLevelRun` in `ℝ⁴`),
 `FeasibilityLowerBound`
@@ -1575,7 +1575,7 @@ example : ∃ z ∈ convexHull ℝ (range triangle),
         (bisectionSet triangle)
         (envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle)
         (fun p ↦ bisectionTree triangle p 0) k)) atTop (𝓝 (-‖z‖ ^ 2)) ∧
-    Tendsto (incumbent (fun x ↦ -‖x‖ ^ 2) fun k ↦ bisectionTree triangle
+    Tendsto (bestValue (fun x ↦ -‖x‖ ^ 2) fun k ↦ bisectionTree triangle
       (bestFirstPrunedNode (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2)
         (bisectionSet triangle)
         (envelopeBound (convexHull ℝ (range triangle)) (fun x ↦ -‖x‖ ^ 2) triangle)
@@ -13162,7 +13162,7 @@ example := exists_eq_toothPoint_of_isMinOn (f := lpF) (x := lpX) (k := 2) one_po
 
 /-- **[HT, Proposition XI.2]** along `lp_run`. -/
 example : Tendsto (fun k ↦ sawtooth lpF 1 lpX k (lpX (k + 1))) atTop (nhds 0) ∧
-    Tendsto (BranchAndBound.incumbent lpF lpX) atTop (nhds 0) := by
+    Tendsto (bestValue lpF lpX) atTop (nhds 0) := by
   have h := lp_run.tendsto_bound lpF_lipschitzWith.lipschitzOnWith le_rfl
     ⟨by norm_num, by norm_num⟩ lp_isMinOn
   have h' := lp_run.tendsto_incumbent lpF_lipschitzWith.lipschitzOnWith le_rfl
@@ -13181,14 +13181,14 @@ example := lp_run.isMinOn_of_mapClusterPt lpF_lipschitzWith.lipschitzOnWith le_r
 /-- **[HT, Proposition XI.2] as stated**, for evaluation points of least value along `lp_run`:
 they have a cluster point, and it is a minimizer. -/
 example : ∃ c ∈ Icc (0 : ℝ) 1, IsMinOn lpF (Icc 0 1) c ∧ MapClusterPt c atTop
-    fun k ↦ lpX (Classical.choose (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)) := by
+    fun k ↦ lpX (Classical.choose (exists_le_and_apply_eq_bestValue lpF lpX k)) := by
   obtain ⟨c, hc, hcl⟩ := isCompact_Icc.exists_mapClusterPt (f := (atTop : Filter ℕ))
     (u := fun k ↦
-      lpX (Classical.choose (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)))
+      lpX (Classical.choose (exists_le_and_apply_eq_bestValue lpF lpX k)))
     (tendsto_principal.2 (Eventually.of_forall fun k ↦ lpX_mem _))
   exact ⟨c, hc, (lp_run.isMinOn_of_mapClusterPt_of_incumbent lpF_lipschitzWith.lipschitzOnWith
     le_rfl (fun k ↦ ⟨lpX_mem _, (Classical.choose_spec
-      (BranchAndBound.exists_le_and_apply_eq_incumbent lpF lpX k)).2⟩) hcl).2, hcl⟩
+      (exists_le_and_apply_eq_bestValue lpF lpX k)).2⟩) hcl).2, hcl⟩
 
 /-- The iteration bound with `ε = 1/10`. -/
 example := lp_run.exists_incumbent_sub_bound_le (ε := 1 / 10) (by norm_num)
@@ -13353,7 +13353,7 @@ example {z : Fin 2 → ℝ} (hz : MapClusterPt z atTop fun k ↦ mcPt (mcSel k))
 
 /-- The incumbent points of the McCormick run, the best centers evaluated so far. -/
 noncomputable def mcInc (k : ℕ) : Fin 2 → ℝ :=
-  mcPt (mcSel (exists_le_and_apply_eq_incumbent (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j,
+  mcPt (mcSel (exists_le_and_apply_eq_bestValue (fun y : Fin 2 → ℝ ↦ y 0 + ∑ i, ∑ j,
     (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j)) (fun k ↦ mcPt (mcSel k))
       k).choose)
 
@@ -13364,7 +13364,7 @@ example := isMinOn_of_mapClusterPt_of_le_incumbent_mcCormick
     ⟨_, left_mem_Icc.2 mc_hab⟩ (continuous_apply 0).continuousOn (pt := mcPt)
     fun p _ ↦ mcPt_mem p)
   mc_hab subset_rfl isClosed_Icc (continuous_apply 0).continuousOn (y := mcInc)
-  (fun _ ↦ (mcPt_mem _).2) fun k ↦ (exists_le_and_apply_eq_incumbent (fun y : Fin 2 → ℝ ↦
+  (fun _ ↦ (mcPt_mem _).2) fun k ↦ (exists_le_and_apply_eq_bestValue (fun y : Fin 2 → ℝ ↦
     y 0 + ∑ i, ∑ j, (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j * (y i * y j))
       (fun k ↦ mcPt (mcSel k)) k).choose_spec.2.le
 
@@ -13483,11 +13483,11 @@ after fewer than `max 1 (2 · (5 · 2 / (1/10)))` steps. -/
 example : ∃ k : ℕ, (k : ℝ) < max 1 ((2 : ℝ) ^ (Fintype.card (Fin 1) : ℕ) *
       (5 * ‖(fun _ : Fin 1 ↦ (2 : ℝ)) - 0‖ ^ (1 : ℝ) / (1 / 10)) ^
         ((Fintype.card (Fin 1) : ℝ) / 1)) ∧
-    incumbent (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k -
+    bestValue (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k -
         inclusionBound (naturalInclusion igoE) 0 (fun _ ↦ 2) (intervalNode igoE 0 (fun _ ↦ 2) k)
       ≤ 1 / 10 ∧
       ∀ y ∈ Icc 0 fun _ ↦ 2,
-        incumbent (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k ≤ igoE.eval y + 1 / 10 :=
+        bestValue (fun y ↦ igoE.eval y) (intervalPoint igoE 0 fun _ ↦ 2) k ≤ igoE.eval y + 1 / 10 :=
   exists_lt_incumbent_sub_inclusionBound_le igo_isRun
     (isInclusionFunction_naturalInclusion (igoE_intervalEval _)) igo_hasWidthOrder (by norm_num)
     one_pos igo_hab subset_rfl (by norm_num)
@@ -14496,7 +14496,7 @@ theorem dec_concave (j : Fin 1) :
 there is a run whose points minimize the relaxed node problems; its
 incumbent values converge, and a positive tolerance is reached. -/
 example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
-    Tendsto (incumbent (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x) atTop
+    Tendsto (bestValue (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x) atTop
       (𝓝 (sInf ((fun z ↦ ∑ j, decF j (z.1 j) + z.2) '' decΩ'))) ∧
     ∃ k, ∃ j ≤ k, ∀ z ∈ decΩ', ∑ i, decF i ((x j).1 i) + (x j).2 ≤
       ∑ i, decF i (z.1 i) + z.2 + 1 / 100 := by
@@ -14526,7 +14526,7 @@ optimal. -/
 example : ∃ x : ℕ → (Fin 1 → ℝ) × ℝ, (∀ k, x k ∈ decΩ') ∧
     (∀ (y : ℕ → (Fin 1 → ℝ) × ℝ) z, (∀ k, y k ∈ decΩ') →
       (∀ k, ∑ j, decF j ((y k).1 j) + (y k).2 ≤
-        incumbent (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x k) → MapClusterPt z atTop y →
+        bestValue (fun z ↦ ∑ j, decF j (z.1 j) + z.2) x k) → MapClusterPt z atTop y →
       IsMinOn (fun z ↦ ∑ j, decF j (z.1 j) + z.2) decΩ' z) ∧
     ∃ k, ∃ j ≤ k, ∀ z ∈ decΩ', ∑ i, decF i ((x j).1 i) + (x j).2 ≤
       ∑ i, decF i (z.1 i) + z.2 + 1 / 100 := by
@@ -16001,7 +16001,7 @@ example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ IsKelleyRun (|·|) (Icc (-1) 1) x (ab
       simp only [linearizationCut, absOracle, Function.comp_apply, not_le.2 h, ite_false,
         abs_of_neg h, RCLike.inner_apply, conj_trivial]
       ring
-  obtain ⟨j, hj, hmin⟩ := hx.exists_isMinOn_of_finite hS
+  obtain ⟨j, hj, hmin⟩ := hx.exists_isMinOn_of_finite fun i _ ↦ hS i
   refine ⟨j, hj.trans Finset.card_le_two, abs_eq_zero.1 (le_antisymm ?_ (abs_nonneg _))⟩
   simpa using hmin (show (0 : ℝ) ∈ Icc (-1) 1 by norm_num)
 
@@ -16018,7 +16018,7 @@ example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ IsLevelRun (|·|) (Icc (-1) 1) (1 / (
   have hD : ∀ y ∈ Icc (-1 : ℝ) 1, ∀ z ∈ Icc (-1 : ℝ) 1, ‖y - z‖ ≤ 2 := fun y hy z hz ↦ by
     rw [Real.norm_eq_abs, abs_le]
     constructor <;> linarith [hy.1, hy.2, hz.1, hz.2]
-  have hgap := hx.gap_le_two_mul_div_sqrt (k := 1599) hb (convex_Icc _ _)
+  have hgap := hx.gap_le_two_mul_div_sqrt (k := 1599) (convex_Icc _ _)
     (fun i _ ↦ (norm_absOracle _).le) hD
   rw [show ((1599 : ℕ) : ℝ) + 1 = 40 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)] at hgap
   have hgap' : CuttingPlaneModel.gap (|·|) x (absOracle ∘ x) (Icc (-1) 1) 1599 ≤ 1 / 10 :=
@@ -16028,19 +16028,19 @@ example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ IsLevelRun (|·|) (Icc (-1) 1) (1 / (
       simp [CuttingPlaneModel.model, linearizationCut, absOracle, h0]
     rw [CuttingPlaneModel.gap, CuttingPlaneModel.minValue_eq (z := -1) (by norm_num)
       fun z hz ↦ by simpa [hm] using hz.1, hm]
-    norm_num [CuttingPlaneModel.recordValue, h0]
-  · obtain ⟨i, hi, hrec⟩ := CuttingPlaneModel.exists_recordValue_eq (|·|) x 1599
-    have h := CuttingPlaneModel.recordValue_sub_le_gap (z := 0)
+    norm_num [bestValue, h0]
+  · obtain ⟨i, hi, hrec⟩ := exists_le_and_apply_eq_bestValue (|·|) x 1599
+    have h := CuttingPlaneModel.bestValue_sub_le_gap (z := 0)
       (CuttingPlaneModel.bddBelow_model_image hb (|·|) x (absOracle ∘ x) 1599)
       (fun i _ ↦ hx.hasSubgradientAt i) (by norm_num)
-    rw [hrec, abs_zero, sub_zero] at h
+    rw [← hrec, abs_zero, sub_zero] at h
     exact ⟨i, hi, h.trans hgap'⟩
 
 /-- The slow run of Kelley's method on the unit ball of `ℝ × ℝ³`. -/
 example := KelleyLowerBound.exists_isKelleyRun_rpow_le (E := EuclideanSpace ℝ (Fin 3)) (by simp)
 
 /-- A run of Kelley's method on the unit ball of `ℝ × ℓ²` with constant record value. -/
-example := KelleyLowerBound.exists_isKelleyRun_recordValue_eq_one
+example := KelleyLowerBound.exists_isKelleyRun_bestValue_eq_one
   (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal
 
 /-- The level method on the bad function in `ℝ⁴`, `M = R = 1`: after four test points the record
@@ -16048,8 +16048,8 @@ value is between `1 / 8` and `2` above the minimum. -/
 example (x0 : EuclideanSpace ℝ (Fin 4)) :
     ∃ (f : EuclideanSpace ℝ (Fin 4) → ℝ) (x g : ℕ → EuclideanSpace ℝ (Fin 4))
       (xs : EuclideanSpace ℝ (Fin 4)), IsLevelRun f (closedBall x0 1) (1 / (2 + √2)) x g ∧
-      IsMinOn f univ xs ∧ 1 / 8 ≤ CuttingPlaneModel.recordValue f x 3 - f xs ∧
-      CuttingPlaneModel.recordValue f x 3 - f xs ≤ 2 := by
+      IsMinOn f univ xs ∧ 1 / 8 ≤ bestValue f x 3 - f xs ∧
+      bestValue f x 3 - f xs ≤ 2 := by
   obtain ⟨f, G, xs, hG, -, hmin, hxs, hall⟩ :=
     NonsmoothLowerBound.exists_forall_isLevelRun (k := 3)
       (EuclideanSpace.basisFun (Fin 4) ℝ).orthonormal (M := 1) one_pos (R := 1) one_pos x0
@@ -16062,7 +16062,7 @@ example (x0 : EuclideanSpace ℝ (Fin 4)) :
     rw [show ((3 : ℕ) : ℝ) + 1 = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
   rw [h4] at h1 h2
   refine ⟨f, x, _, xs, hx, hmin, by norm_num at h1 ⊢; exact h1, ?_⟩
-  refine (CuttingPlaneModel.recordValue_sub_le_gap (CuttingPlaneModel.bddBelow_model_image
+  refine (CuttingPlaneModel.bestValue_sub_le_gap (CuttingPlaneModel.bddBelow_model_image
     isBounded_closedBall f x (G ∘ x) 3) (fun i _ ↦ hx.hasSubgradientAt i) hxs).trans (h2.trans ?_)
   norm_num
 

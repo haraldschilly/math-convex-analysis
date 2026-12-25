@@ -4558,10 +4558,11 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   record value and the gap: the model is below `f` on `Q`, exact at the test points, convex, Lipschitz and increasing
   with `k`; the gap decreases and bounds the error of the record value if the model is bounded below on `Q`; minimizers
   on compact sets, and on bounded closed convex sets of Hilbert spaces. **Kelley's method** (3.3.2) as `IsKelleyRun`:
-  existence of runs on compact `Q`; for `‖g i‖ ≤ M`, a gap of at most `2 M r` once `k + 1` balls of radius `r` cover `Q`,
+  existence of runs on compact `Q` and on bounded closed convex `Q` in Hilbert spaces; for `‖g i‖ ≤ M`, a gap of at most `2 M r` once `k + 1` balls of radius `r` cover `Q`,
   hence convergence of the gap to `0` and of the record values to `inf f` on totally bounded `Q` (the book has no
-  convergence proof); cluster points in `Q` at which `f` is lower semicontinuous within `Q` are minimizers; finite
-  termination if the oracle returns only finitely many cuts (`Q` need not be polyhedral).
+  convergence proof); for any `Q` and bounded `g i`, `f z ≤ f y` on `Q` for every cluster point `z` at which `f` is lower
+  semicontinuous within `Q` (a minimizer, if `Q` is closed); finite termination if the first `N + 1` cuts belong to a set
+  of `N` functions (`Q` need not be polyhedral).
   `KelleyLowerBound.lean`: **Example 3.3.1** on the unit ball of `ℝ × E`, `dim E = n ≥ 1`: for one choice of the
   minimizers a run with record values at least `(1/4)^(k (√3/2)^n)` (the book has `n - 1`), and the number of iterations
   for accuracy `ε`; with `N` unit vectors at pairwise angles of at least `60°` the record values are exactly
@@ -4570,15 +4571,28 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   so boundedness of `Q` is not enough for convergence. `LevelMethod.lean` (bounded convex `Q` in any real inner product
   space, `‖g i‖ ≤ M`, distances in `Q` at most `D`, `0 < α < 1`): the method (3.3.3) as `IsLevelRun`, existence of runs on
   complete `Q`, **Lemmas 3.3.1–3.3.3**, the rate `(k + 1) α (1 - α)² (2 - α) (gap k)² ≤ M² D²`, **Theorem 3.3.1**, the best
-  `α = 1/(2 + √2)` with a gap of at most `2 M D / √(k + 1)`, convergence; the test points stay in the span of the
-  subgradients if `Q` is a ball around `x 0`, so the lower bound of D applies, and on its function the two bounds
-  differ by a factor of at most `24` (`NonsmoothLowerBound.exists_forall_isLevelRun`, `k + 1` orthonormal vectors).
+  `α = 1/(2 + √2)` with a gap of at most `2 M D / √(k + 1)`, convergence of the gap, the record values and the minimal
+  values of the models; the test points stay in the span of the
+  subgradients if `Q` is a ball around `x 0`, so the lower bound of D applies, and on its function the gap is
+  at most `8 + 16/√(k + 1) ≤ 24` times the error of the record value (`NonsmoothLowerBound.exists_forall_isLevelRun`, `k + 1` orthonormal vectors).
   Slips in the proofs of the book are in FINDINGS.md; no statement is false. **Left out**: Section 3.3.4 (constrained
   level method), bundle and proximal bundle methods (not in the brief); a lower bound for Kelley's method that holds for
   every choice of the minimizers (the book has none). The helper for sequences that depend on all previous terms
   (`exists_seq_of_forall_exists_of_congr`) could also replace the construction in `exists_isPiyavskiiRun` (docking).
   **Mathlib** (Kelley, cutting plane, level method, bundle method, sphere packing, cap): nothing in master or in open
   pull requests.
+  Reviewed by a Claude agent (`research/m19/review-E-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M19E.md`); no statement was false or vacuous. Acted on: one definition of the best
+  value found so far (`bestValue` in the new file `BestValue.lean`) in place of the `incumbent` of branch and bound, the
+  record value of this package and the written-out minimum in `ProjectedSubgradient.lean` (theorem names of branch and
+  bound with `incumbent`, and names with `inf'`, are kept); no separate boundedness hypothesis where the distances in `Q`
+  are bounded, and only a model that is bounded below in Lemma 3.3.2; Theorem 3.3.1 for `k + 1 ≥ B` and with the index
+  `⌈B⌉ - 1`; runs of Kelley's method in Hilbert spaces; the bracket of `inf f` without a run; convergence of the
+  values for the level method; a finite horizon in the finite termination; the sharper factor above; docstrings and
+  FINDINGS.md. Not changed: `levelConstant_le` and `levelConstant_eq` keep their names without a definition
+  `levelConstant`, since the constant occurs only in this file. **For docking**: besides the construction in
+  `exists_isPiyavskiiRun`, `linearizationCut_le` of `OuterApproximation.lean` is the case `Q = univ` of
+  `CuttingPlaneModel.linearizationCut_le_of_mem`.
 - [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
   entropic setup on the simplex with the `log n` factor.
 - [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and

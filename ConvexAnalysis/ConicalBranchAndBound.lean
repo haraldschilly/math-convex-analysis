@@ -773,7 +773,7 @@ theorem isConsistentRun_conical
     (hc : ContinuousOn f (coneRegion D ℓ T []))
     (hw : ∀ p, (coneSet T p ∩ D).Nonempty → w p ∈ coneSet T p ∩ D)
     (hn : IsConeNormal D ℓ T w)
-    (hx : ∀ k, incumbent f x k ≤ f 0 ∧ incumbent f x k ≤ f (w (sel k))) :
+    (hx : ∀ k, bestValue f x k ≤ f 0 ∧ bestValue f x k ≤ f (w (sel k))) :
     IsConsistentRun f (conicalBound f D ℓ T) sel x :=
   h.isConsistentRun_of_isNormal_of_incumbent_le (isSubdivision_coneSet hT.isSubdivision hDK)
     (isLowerBound_conicalBound hT hD hf) (fun _ _ hne ↦ conicalBound_le_cons hT hD hf hne)
@@ -794,9 +794,9 @@ theorem exists_isMinOn_and_tendsto_conical
     (hc : ContinuousOn f (coneRegion D ℓ T []))
     (hw : ∀ p, (coneSet T p ∩ D).Nonempty → w p ∈ coneSet T p ∩ D)
     (hn : IsConeNormal D ℓ T w)
-    (hx : ∀ k, incumbent f x k ≤ f 0 ∧ incumbent f x k ≤ f (w (sel k))) :
+    (hx : ∀ k, bestValue f x k ≤ f 0 ∧ bestValue f x k ≤ f (w (sel k))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ conicalBound f D ℓ T (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) := by
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) := by
   have hDR : D ⊆ coneRegion D ℓ T [] := fun y hy ↦
     coneSet_inter_subset_coneRegion hT hD ⟨hDK hy, hy⟩
   exact h.exists_isMinOn_and_tendsto_of_isConsistentRun
@@ -815,24 +815,24 @@ theorem exists_isMinOn_and_tendsto_conical_of_isExhaustive
     (hc : ContinuousOn f (coneRegion D ℓ T []))
     (hw : ∀ p, (coneSet T p ∩ D).Nonempty →
       w p ∈ coneSet T p ∩ D ∧ ∀ x ∈ coneSet T p ∩ D, ℓ x ≤ ℓ (w p))
-    (hx : ∀ k, incumbent f x k ≤ f 0 ∧ incumbent f x k ≤ f (w (sel k))) :
+    (hx : ∀ k, bestValue f x k ≤ f 0 ∧ bestValue f x k ≤ f (w (sel k))) :
     ∃ z ∈ D, IsMinOn f D z ∧ Tendsto (fun k ↦ conicalBound f D ℓ T (sel k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f x) atTop (𝓝 (f z)) :=
+      Tendsto (bestValue f x) atTop (𝓝 (f z)) :=
   exists_isMinOn_and_tendsto_conical h hT hD hDK hf hc (fun p hp ↦ (hw p hp).1)
     (isConeNormal_of_isExhaustive hT hD hex hw) hx
 
 /-- **Cluster points of incumbent points are global minimizers** for the conical algorithm
 (compare [HT, Theorem VII.3][HT]): under the hypotheses of
 `ConvexAnalysis.Conical.exists_isMinOn_and_tendsto_conical`, every cluster point of feasible points
-`y k` with `f (y k) ≤ incumbent f x k` (for example the incumbent points) minimizes `f` on `D`. -/
+`y k` with `f (y k) ≤ bestValue f x k` (for example the incumbent points) minimizes `f` on `D`. -/
 theorem isMinOn_of_mapClusterPt_of_le_incumbent_conical
     (h : IsRun D f (coneSet T) (conicalBound f D ℓ T) P sel x) (hT : IsSectionTree ℓ T)
     (hD : IsCompact D) (hDK : D ⊆ coneSet T []) (hf : ConcaveOn ℝ (coneRegion D ℓ T []) f)
     (hc : ContinuousOn f (coneRegion D ℓ T []))
     (hw : ∀ p, (coneSet T p ∩ D).Nonempty → w p ∈ coneSet T p ∩ D)
     (hn : IsConeNormal D ℓ T w)
-    (hx : ∀ k, incumbent f x k ≤ f 0 ∧ incumbent f x k ≤ f (w (sel k))) {y : ℕ → E}
-    (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ incumbent f x k) {z : E}
+    (hx : ∀ k, bestValue f x k ≤ f 0 ∧ bestValue f x k ≤ f (w (sel k))) {y : ℕ → E}
+    (hyD : ∀ k, y k ∈ D) (hy : ∀ k, f (y k) ≤ bestValue f x k) {z : E}
     (hz : MapClusterPt z atTop y) : z ∈ D ∧ IsMinOn f D z := by
   have hDR : D ⊆ coneRegion D ℓ T [] := fun y hy ↦
     coneSet_inter_subset_coneRegion hT hD ⟨hDK hy, hy⟩
@@ -852,8 +852,8 @@ theorem exists_incumbent_sub_bound_le_conical
     (hc : ContinuousOn f (coneRegion D ℓ T []))
     (hw : ∀ p, (coneSet T p ∩ D).Nonempty → w p ∈ coneSet T p ∩ D)
     (hn : IsConeNormal D ℓ T w)
-    (hx : ∀ k, incumbent f x k ≤ f 0 ∧ incumbent f x k ≤ f (w (sel k))) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k, incumbent f x k - conicalBound f D ℓ T (sel k) ≤ ε ∧
+    (hx : ∀ k, bestValue f x k ≤ f 0 ∧ bestValue f x k ≤ f (w (sel k))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k, bestValue f x k - conicalBound f D ℓ T (sel k) ≤ ε ∧
       ∃ j ≤ k, ∀ y ∈ D, f (x j) ≤ f y + ε :=
   h.exists_incumbent_sub_bound_le_of_isConsistentRun
     (isSubdivision_coneSet hT.isSubdivision hDK) (isLowerBound_conicalBound hT hD hf)
@@ -883,7 +883,7 @@ theorem exists_isMinOn_and_tendsto_thoaiTuy (hV : ∀ i, ℓ (V i) = 1) (hD : Is
     ∃ z ∈ D, IsMinOn f D z ∧
       Tendsto (fun k ↦ conicalBound f D ℓ T
         (bestFirstPrunedNode D f (coneSet T) (conicalBound f D ℓ T) pt k)) atTop (𝓝 (f z)) ∧
-      Tendsto (incumbent f fun k ↦
+      Tendsto (bestValue f fun k ↦
         pt (bestFirstPrunedNode D f (coneSet T) (conicalBound f D ℓ T) pt k)) atTop (𝓝 (f z)) := by
   intro T pt
   have hT : IsSectionTree ℓ T := isSectionTree_bisectionTree hV
@@ -893,8 +893,8 @@ theorem exists_isMinOn_and_tendsto_thoaiTuy (hV : ∀ i, ℓ (V i) = 1) (hD : Is
   exact exists_isMinOn_and_tendsto_conical_of_isExhaustive
     (isRun_conical hT hD ⟨0, h0⟩ hDK hf fun p hp ↦ conicalPoint_mem h0 (hw p hp).1) hT
     (Simplicial.isExhaustive_bisectionSet V) hD hDK hf hc hw fun k ↦
-      ⟨(incumbent_le le_rfl).trans (conicalPoint_le f _ _).1,
-        (incumbent_le le_rfl).trans (conicalPoint_le f _ _).2⟩
+      ⟨(bestValue_le le_rfl).trans (conicalPoint_le f _ _).1,
+        (bestValue_le le_rfl).trans (conicalPoint_le f _ _).2⟩
 
 end ThoaiTuy
 

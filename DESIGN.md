@@ -218,8 +218,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   on subdivision trees `S : List ι → Set X`; boxes are pairs of corners, simplices vertex families
   `V : Fin (n + 1) → E`, both bisected along a longest edge. Relaxation bounds on boxes go through
   `IsBoxRelaxation f a b R ω` and `relaxationBoxBound`, proved once for every tree of boxes; McCormick and αBB are
-  instances. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex on
-  `C`); the d.c. results that need conjugates or `ε`-subdifferentials (Toland–Singer duality, Hiriart-Urruty's
+  instances. The least value found so far (incumbent, record value) is `bestValue f x k` of `BestValue.lean`, also
+  for the first-order methods. d.c. functions are real valued as well (`IsDC C f`: `f = p - q` on `C`, `p`, `q` convex
+  on `C`); the d.c. results that need conjugates or `ε`-subdifferentials (Toland–Singer duality, Hiriart-Urruty's
   condition, the DCA) take `EReal`-valued `g`, `h` and minimize `g - h` on `dom g`, as in [BC]. Outer approximation
   runs are the predicate `IsOuterApproxSeq f D Dk l x` with cuts `l : ℕ → X → ℝ`, and concavity cuts the predicate
   `IsValidCut γ f D L`.

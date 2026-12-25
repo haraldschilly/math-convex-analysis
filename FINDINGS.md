@@ -562,15 +562,14 @@ counterexample to the first reading and the statement under the contextual one.
   Lemma 3.2.4 lies in the open box; the formal proof uses open boxes.
   Lean: [`FeasibilityProblem.exists_forall_query_notMem`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem),
   [`FeasibilityProblem.exists_forall_query_notMem_of_le_logb`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem_of_le_logb).
-- **Nesterov, Theorem 3.3.1 and Example 3.3.1** (the level method; the slow worst case of Kelley's method): two slips,
-  both results stand. In the proof of the theorem, the iterations are grouped from the last one backwards, and the
-  printed condition `δ_(k(j)) ≤ δ_(p(j)) / (1 - α) < δ_(k(j)+1) ≡ δ_(p(j+1))` needs the index `k(j) - 1`, which is
-  `p(j + 1)` by the definition of the groups; the gaps decrease with the index. The group sizes add up to the number
-  `N + 1` of the indices `0, …, N`, not to `N`, so the stopping test holds for some index
-  `k ≤ M² D² / (ε² α (1 - α)² (2 - α))`, without the added `1`; the theorem counts test points. In the example, `f (0, x)`
-  is said to be `1/4` for all `x` in the ball of radius `1/2`; this holds on its boundary, where the test points of the
-  second stage lie. The printed lower bound `(1/4)^(k (√3/2)^(n-1))` holds, also with `n` in place of `n - 1`, for one
-  choice of the minimizers of the models, as the book says; with another choice the method stops at the third test point.
+- **Nesterov, Theorem 3.3.1 and Example 3.3.1** (the level method; the slow worst case of Kelley's method): three
+  harmless slips; both results stand, with the printed iteration count. In the proof of the theorem, the condition
+  `δ_(k(j)) ≤ δ_(p(j)) / (1 - α) < δ_(k(j)+1) ≡ δ_(p(j+1))` on the groups of iterations needs the index
+  `k(j) - 1 = p(j + 1)`, and the group sizes add up to the number `N + 1` of the indices `0, …, N`, not to `N`. In the
+  example, `f (0, x)` is said to be `1/4` for all `x` in the ball of radius `1/2`; this holds on its boundary, where the
+  test points of the second stage lie. The lower bound `(1/4)^(k (√3/2)^(n-1))` holds for one choice of the minimizers
+  of the models, as the construction in the book shows; its concluding sentences do not repeat this. With another choice
+  the method reaches the minimizer with the third test point.
   Lean: [`IsLevelRun.exists_gap_le`](ConvexAnalysis/LevelMethod.lean#ConvexAnalysis.IsLevelRun.exists_gap_le),
   [`KelleyLowerBound.exists_isKelleyRun_rpow_le`](ConvexAnalysis/KelleyLowerBound.lean#ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_rpow_le),
   [`KelleyLowerBound.exists_isKelleyRun_apply_two_eq_zero`](ConvexAnalysis/KelleyLowerBound.lean#ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_apply_two_eq_zero).
@@ -759,7 +758,8 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos).
 - **Nesterov, Theorem 3.3.1** (the level method): the bound holds in any real inner product space for a bounded convex
   `Q`, which need not be closed as long as the projections exist, with the infimum of the model in place of its minimum,
-  and with a bound for the subgradients that the oracle returns.
+  and with a bound for the subgradients that the oracle returns. Subgradients of `f + ι_Q` suffice, so `f` is needed
+  only on `Q`.
   Lean: [`IsLevelRun.add_one_mul_sq_gap_le`](ConvexAnalysis/LevelMethod.lean#ConvexAnalysis.IsLevelRun.add_one_mul_sq_gap_le).
 - **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h`: no strong convexity,
   convexity or lower bound on `g - h`. Along a subsequence on which the primal and dual iterates both converge, the
