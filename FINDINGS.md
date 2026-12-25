@@ -257,9 +257,10 @@ numbers refer to the editions in `docs/references.bib`.
 
 ## Statements that need their context
 
-Four statements are false under one reading of their text but true when read with their context: an ambiguous
+Five statements are false under one reading of their text but true when read with their context: an ambiguous
 hypothesis, an assumption stated only on the preceding page, a line search rule printed without a bound that the
-book requires elsewhere, and an estimate that uses a property of the step it does not mention. Lean has the
+book requires elsewhere, an estimate that uses a property of the step it does not mention, and a constant "chosen as
+in" another theorem whose proof, not its statement, gives the property that is needed. Lean has the
 counterexample to the first reading and the statement under the contextual one.
 
 - **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
@@ -317,6 +318,15 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`not_exists_abs_secondOrderCorrection_le_sub`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub),
   [`exists_forall_abs_secondOrderCorrection_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le),
   [`exists_forall_norm_sqpStep_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_norm_sqpStep_le).
+- **Nocedal–Wright, Theorem 17.6** (error bounds `M ‖λ k - λ⋆‖ / μ k` for the method of multipliers, uniformly for
+  `μ k ≥ μ̄`; quoted from Bertsekas without proof) takes `μ̄` "chosen as in" Theorem 17.5. That theorem states only that
+  `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite
+  Hessian of `L_A(·, λ⋆; μ)` (17.41). With `μ̄` as in the proof the theorem holds. With the stated property alone it
+  fails: for `min -y² / 2 + y⁴` subject to `y = 0` and `μ̄ = 1`, `0` is a strict minimizer of `L_A(·, 0; μ)` for all
+  `μ ≥ 1`, but `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has its only minimizer at `s`, which is not `O(s³)`. The boundary value
+  `μ = μ̄` matters. Literature: neither list of errata mentions it; Bertsekas' book was not consulted.
+  Lean: [`exists_forall_exists_lt_norm_sub_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian),
+  [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian).
 
 ## Gaps and slips in proofs
 

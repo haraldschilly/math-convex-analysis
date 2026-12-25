@@ -512,6 +512,14 @@ the projected Dennis–Moré condition holds and the unprojected one fails: `isI
 `min y² / 2` subject to `y ≥ 1` from the infeasible point `-2`, with a run that rejects a unit
 step: `exists_isLineSearchSQPRun_of_state` and
 `IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`),
+`ActiveSetIdentification` (for `min y₁ + y₂` subject to `2 - ‖y‖² ≥ 0` and `3 + y₁ + y₂ ≥ 0` on
+`ℝ²`, where at the solution `(-1, -1)` one constraint is active and one inactive:
+`IsKKTPoint.exists_forall_eventually_sqpSubproblem`, and for the runs given by
+`IsKKTPoint.sqp_quadratic_of_strictComplementarity` the theorems
+`eventually_activeSet_linearized_eq` and
+`IsKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet`), `MultiplierMethodLocal` (for
+[NW, Example 12.1]: `exists_forall_isMinOn_augmentedLagrangian` with `μ̄ = 1` and
+`IsKKTPoint.exists_forall_methodOfMultipliers` with a constant penalty parameter),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -15498,5 +15506,245 @@ example {r : ℝ} (hr : 0 < r) := (filt_projected 1 zero_le_two).exists_optimali
 example := not_mul_predictedReduction_lt_of_mem_linearizedSet norm_pdmE0 inner_pdmE1_pdmE0 (1 / 2)
 
 end FilterMethods
+
+/-! ### `ActiveSetIdentification`, `MultiplierMethodLocal` -/
+
+section LocalTheory
+
+open Topology Metric
+open scoped InnerProductSpace
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-! `min x₁ + x₂` subject to `2 - ‖x‖² ≥ 0`, `3 + x₁ + x₂ ≥ 0` on `ℝ²` (the objective and the disk
+of [NW, Example 12.2], with a second constraint): at the solution `(-1, -1)` the first constraint is
+active with multiplier `1/2`, the second one inactive. -/
+
+/-- The constraints `2 - ‖y‖² ≥ 0` and `3 + y₁ + y₂ ≥ 0`. -/
+noncomputable def diskC : Fin 2 → ℝ² → ℝ := ![fun y ↦ 2 - ‖y‖ ^ 2, fun y ↦ 3 + ⟪nwOne, y⟫_ℝ]
+
+/-- Their gradients `-2 y` and `(1, 1)`. -/
+noncomputable def diskC' : Fin 2 → ℝ² → ℝ² := ![fun y ↦ (-2 : ℝ) • y, fun _ ↦ nwOne]
+
+/-- Their Hessians `-2 I` and `0`. -/
+noncomputable def diskHc : Fin 2 → ℝ² → ℝ² →L[ℝ] ℝ² :=
+  ![fun _ ↦ (-2 : ℝ) • ContinuousLinearMap.id ℝ ℝ², fun _ ↦ 0]
+
+/-- The multipliers `(1/2, 0)`. -/
+noncomputable def diskLam : Fin 2 → ℝ := ![1 / 2, 0]
+
+/-- The objective has the gradient `(1, 1)`. -/
+theorem hasGradientAt_inner_nwOne (y : ℝ²) : HasGradientAt (fun y ↦ ⟪nwOne, y⟫_ℝ) nwOne y :=
+  hasGradientAt_of_forall_eq_inner_add (b := 0) (fun _ ↦ (add_zero _).symm) y
+
+/-- The gradients of the constraints. -/
+theorem diskC_hasGradientAt (i : Fin 2) (y : ℝ²) : HasGradientAt (diskC i) (diskC' i y) y := by
+  fin_cases i
+  · have hdual : (InnerProductSpace.toDual ℝ ℝ² ((-2 : ℝ) • y) : ℝ² →L[ℝ] ℝ) =
+        -((2 : ℕ) • innerSL ℝ y) := by
+      ext z
+      simp [InnerProductSpace.toDual_apply_apply]
+    refine hasGradientAt_iff_hasFDerivAt.2 ?_
+    change HasFDerivAt (fun y : ℝ² ↦ 2 - ‖y‖ ^ 2) (InnerProductSpace.toDual ℝ ℝ² ((-2 : ℝ) • y)) y
+    rw [hdual]
+    exact (hasStrictFDerivAt_norm_sq y).hasFDerivAt.const_sub 2
+  · exact hasGradientAt_of_forall_eq_inner_add (b := 3) (fun _ ↦ add_comm _ _) y
+
+/-- The Hessians of the constraints. -/
+theorem diskC'_hasFDerivAt (i : Fin 2) (y : ℝ²) : HasFDerivAt (diskC' i) (diskHc i y) y := by
+  fin_cases i
+  · exact (hasFDerivAt_id y).const_smul (-2 : ℝ)
+  · exact hasFDerivAt_const nwOne y
+
+/-- The Hessians are constant. -/
+theorem diskHc_const (i : Fin 2) (y z : ℝ²) : diskHc i y = diskHc i z := by
+  fin_cases i <;> rfl
+
+/-- At `(-1, -1)` the first constraint is active and the second has the value `1`. -/
+theorem diskC_neg_nwOne : diskC 0 (-nwOne) = 0 ∧ diskC 1 (-nwOne) = 1 := by
+  constructor
+  · simp [diskC, norm_nwOne_sq]
+  · simp only [diskC, Matrix.cons_val_one, Matrix.cons_val_zero, inner_neg_right,
+      real_inner_self_eq_norm_sq, norm_nwOne_sq]
+    norm_num
+
+/-- The active set at `(-1, -1)`. -/
+theorem disk_activeSet : activeSet ∅ diskC (-nwOne) = {0} := by
+  ext i
+  fin_cases i <;> simp [activeSet, diskC_neg_nwOne]
+
+/-- `((-1, -1), (1/2, 0))` is a KKT point. -/
+theorem disk_isKKTPoint : IsKKTPoint ∅ (fun y ↦ ⟪nwOne, y⟫_ℝ) diskC (-nwOne) diskLam where
+  mem_feasibleSet := ⟨fun i hi ↦ absurd hi (Set.notMem_empty i), fun i _ ↦ by
+    fin_cases i <;> simp [diskC_neg_nwOne]⟩
+  gradient_eq := by
+    rw [gradient_inner_nwOne]
+    simp only [fun i ↦ (diskC_hasGradientAt i (-nwOne)).gradient, Fin.sum_univ_two, diskLam, diskC',
+      Matrix.cons_val_zero, Matrix.cons_val_one, zero_smul, add_zero, smul_smul, smul_neg]
+    norm_num
+  nonneg i _ := by fin_cases i <;> simp [diskLam]
+  complementary i := by fin_cases i <;> simp [diskLam, diskC_neg_nwOne]
+
+/-- LICQ: the active gradient `(2, 2)` is nonzero. -/
+theorem disk_licqAt : LICQAt ∅ diskC (-nwOne) := by
+  have h0 : ∀ i : activeSet ∅ diskC (-nwOne), (i : Fin 2) = 0 := fun i ↦ disk_activeSet.subset i.2
+  have : Subsingleton (activeSet ∅ diskC (-nwOne)) :=
+    ⟨fun i j ↦ Subtype.ext ((h0 i).trans (h0 j).symm)⟩
+  refine (linearIndependent_subsingleton_index_iff _).2 fun i h ↦ ?_
+  rw [(diskC_hasGradientAt _ _).gradient, h0 i] at h
+  have h1 : nwOne = 0 := by simpa [diskC'] using h
+  have h2 := norm_nwOne_sq
+  rw [h1, norm_zero] at h2
+  norm_num at h2
+
+/-- Strict complementarity. -/
+theorem disk_strictComplementarity :
+    ∀ i ∉ (∅ : Set (Fin 2)), diskC i (-nwOne) = 0 → 0 < diskLam i :=
+  fun i _ hi ↦ by
+    fin_cases i
+    · simp [diskLam]
+    · simp [diskC_neg_nwOne] at hi
+
+/-- The Hessian of the Lagrangian at `λ⋆ = (1/2, 0)` is the identity. -/
+theorem disk_hessian (y : ℝ²) :
+    (0 : ℝ² →L[ℝ] ℝ²) - ∑ i, diskLam i • diskHc i y = ContinuousLinearMap.id ℝ ℝ² := by
+  ext v
+  simp [diskLam, diskHc, Fin.sum_univ_two]
+
+/-- The second-order sufficient conditions. -/
+theorem disk_sosc (w : ℝ²) (_ : w ∈ criticalCone ∅ diskC (-nwOne) diskLam) (hw : w ≠ 0) :
+    0 < fderiv ℝ (fderiv ℝ (nlpLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) diskC diskLam)) (-nwOne) w w := by
+  rw [fderiv_fderiv_nlpLagrangian_apply_eq (f' := fun _ ↦ nwOne) (Hf := fun _ ↦ 0) (Hc := diskHc)
+    (.of_forall hasGradientAt_inner_nwOne) (fun i ↦ .of_forall (diskC_hasGradientAt i))
+    (hasFDerivAt_const _ _) fun i ↦ diskC'_hasFDerivAt i _, disk_hessian,
+    ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
+  positivity
+
+/-- [NW, Theorem 18.1]: near `((-1, -1), (1/2, 0))` the subproblems have a strict local solution
+near `0` at which exactly the first constraint is active. -/
+example := disk_isKKTPoint.exists_forall_eventually_sqpSubproblem (f' := fun _ ↦ nwOne)
+  (Hf := fun _ ↦ 0) (Hc := diskHc) disk_licqAt disk_strictComplementarity disk_sosc
+  (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+  continuousAt_const (fun i ↦ .of_forall (diskC_hasGradientAt i))
+  (fun i ↦ .of_forall (diskC'_hasFDerivAt i))
+  fun i ↦ continuousAt_const.congr (.of_forall fun y ↦ diskHc_const i (-nwOne) y)
+
+/-- **The SQP method on the disk**: from every starting point near the solution there is a run that
+converges to `((-1, -1), (1/2, 0))`, by the theorem on local quadratic convergence. The theorem on
+identification by convergence gives the active set `{0}` of its subproblems for large `k`. As the
+Hessians `B k` converge to `∇²ₓₓL⋆`, the projected Dennis–Moré condition holds, and the theorem on
+quasi-Newton methods gives superlinear convergence of the iterates `x k` alone. -/
+example : ∃ ρ > 0, ∀ z₀ ∈ closedBall (-nwOne, diskLam) ρ, ∃ (x : ℕ → ℝ²) (lam : ℕ → Fin 2 → ℝ),
+    (x 0, lam 0) = z₀ ∧ Tendsto (fun k ↦ (x k, lam k)) atTop (𝓝 (-nwOne, diskLam)) ∧
+    (∀ᶠ k in atTop, activeSet ∅ (fun i q ↦ diskC i (x k) + ⟪diskC' i (x k), q⟫_ℝ)
+      (x (k + 1) - x k) = {0}) ∧
+    (fun k ↦ x (k + 1) - -nwOne) =o[atTop] fun k ↦ x k - -nwOne := by
+  have hfd := hasGradientAt_inner_nwOne
+  have hHc : ∀ i, ContinuousAt (diskHc i) (-nwOne) := fun i ↦
+    continuousAt_const.congr (.of_forall fun y ↦ diskHc_const i (-nwOne) y)
+  have hc : ∀ i, ContinuousAt (diskC i) (-nwOne) := fun i ↦
+    (diskC_hasGradientAt i _).differentiableAt.continuousAt
+  have hc' : ∀ i, ContinuousAt (diskC' i) (-nwOne) := fun i ↦
+    (diskC'_hasFDerivAt i _).continuousAt
+  obtain ⟨ρ, hρ, δ, -, C, hex, hrun⟩ := disk_isKKTPoint.sqp_quadratic_of_strictComplementarity
+    (f' := fun _ ↦ nwOne) (Hf := fun _ ↦ 0) (Hc := diskHc) disk_licqAt disk_strictComplementarity
+    disk_sosc (.of_forall hfd) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+    (by simpa using Asymptotics.isBigO_zero _ _) (fun i ↦ .of_forall (diskC_hasGradientAt i))
+    (fun i ↦ .of_forall (diskC'_hasFDerivAt i))
+    fun i ↦ by
+      simp only [fun y ↦ diskHc_const i y (-nwOne), sub_self]
+      exact Asymptotics.isBigO_zero _ _
+  refine ⟨ρ, hρ, fun z₀ hz₀ ↦ ?_⟩
+  obtain ⟨x, lam, h0, hstep⟩ := hex z₀ hz₀
+  obtain ⟨hlim, hq⟩ := hrun x lam (h0 ▸ hz₀) hstep
+  have hx : Tendsto x atTop (𝓝 (-nwOne)) := (continuous_fst.tendsto _).comp hlim
+  have hlam : Tendsto lam atTop (𝓝 diskLam) := (continuous_snd.tendsto _).comp hlim
+  have hp : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) := by
+    have h1 := (hx.comp (tendsto_add_atTop_nat 1)).sub hx
+    rwa [sub_self] at h1
+  have hB : Tendsto (fun k ↦ (0 : ℝ² →L[ℝ] ℝ²) - ∑ i, lam k i • diskHc i (x k)) atTop
+      (𝓝 (0 - ∑ i, diskLam i • diskHc i (-nwOne))) :=
+    tendsto_const_nhds.sub (tendsto_finsetSum Finset.univ fun i _ ↦
+      (tendsto_pi_nhds.1 hlam i).smul ((hHc i).tendsto.comp hx))
+  refine ⟨x, lam, h0, hlim, ?_, ?_⟩
+  · have h1 := eventually_activeSet_linearized_eq (f' := fun _ ↦ nwOne) hx hp
+      (hlam.comp (tendsto_add_atTop_nat 1)) disk_isKKTPoint.mem_feasibleSet
+      disk_strictComplementarity (fun i _ ↦ hc i) (fun i _ ↦ hc' i)
+      (.of_forall fun k ↦ (hstep k).2)
+    rwa [disk_activeSet] at h1
+  · have := Fintype.ofFinite (activeSet ∅ diskC (-nwOne))
+    refine (disk_isKKTPoint.sqp_isLittleO_sub_iff_nullSpaceProj_activeSet (f' := fun _ ↦ nwOne)
+      (HL := ContinuousLinearMap.id ℝ ℝ²) disk_licqAt disk_strictComplementarity
+      (fun w _ hw ↦ ?_) (hfd _) (fun i _ ↦ diskC_hasGradientAt i _) ?_ continuousAt_const
+      (fun i _ ↦ hc i) hc' hx ?_ (.of_forall fun k ↦ (hstep k).2)).2 ?_
+    · rw [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
+      positivity
+    · rw [← disk_hessian (-nwOne)]
+      exact (hasFDerivAt_const _ _).sub
+        (HasFDerivAt.fun_sum fun i _ ↦ (diskC'_hasFDerivAt i _).fun_const_smul _)
+    · have h1 := ((isBoundedBilinearMap_apply (𝕜 := ℝ) (E := ℝ²) (F := ℝ²)).continuous.tendsto
+        _).comp (hB.prodMk_nhds hp)
+      simp only [map_zero] at h1
+      exact h1
+    · refine Asymptotics.isLittleO_iff.2 fun e he ↦ ?_
+      rw [disk_hessian] at hB
+      filter_upwards [(tendsto_iff_norm_sub_tendsto_zero.1 hB).eventually (ge_mem_nhds he)]
+        with k hk
+      exact (norm_nullSpaceProj_apply_le _).trans ((ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul_of_nonneg_right hk (norm_nonneg _)))
+
+/-! The method of multipliers for [NW, Example 12.1], `min x₁ + x₂` on the circle `‖x‖² = 2`, at
+`(-1, -1)` with `λ⋆ = -1/2`. -/
+
+/-- [NW, Theorem 17.6] with `μ̄ = 1`: `∇²ₓₓL_A((-1, -1), -1/2; 1) = I + ∇c ∇cᵀ` is positive
+definite. -/
+example := exists_forall_isMinOn_augmentedLagrangian (f := fun y ↦ ⟪nwOne, y⟫_ℝ)
+  (f' := fun _ ↦ nwOne) (c := nwCircle) (c' := fun _ y ↦ (2 : ℝ) • y) (Hf := fun _ ↦ 0)
+  (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) (xs := -nwOne) (lams := fun _ ↦ -1 / 2)
+  (μbar := 1)
+  (by simp only [Finset.univ_unique, Finset.sum_singleton, smul_smul, smul_neg]; norm_num)
+  (fun i ↦ nwCircle_mem.1 i (Set.mem_univ i))
+  (by simpa only [gradient_nwCircle] using nwCircle_licqAt.linearIndependent_univ) one_pos
+  (fun w hw ↦ by
+    rw [inner_augmentedLagrangianHessian]
+    have h1 : 0 < ‖w‖ ^ 2 := by positivity
+    have h2 : 0 ≤ ∑ i : Fin 1, ⟪(2 : ℝ) • -nwOne, w⟫_ℝ ^ 2 :=
+      Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    have h3 : multiplierUpdate nwCircle (fun _ ↦ -1 / 2) 1 (-nwOne) = fun _ ↦ -1 / 2 := by
+      funext i
+      simp [multiplierUpdate, nwCircle_mem.1 i (Set.mem_univ i)]
+    rw [h3, one_mul]
+    refine add_pos_of_pos_of_nonneg ?_ h2
+    convert h1 using 1
+    rw [← real_inner_self_eq_norm_sq]
+    congr 1
+    ext i
+    simp
+    ring)
+  (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+  continuousAt_const (fun i ↦ .of_forall (nwCircle_hasGradientAt i))
+  (fun _ ↦ .of_forall fun y ↦ (hasFDerivAt_id y).const_smul (2 : ℝ)) fun _ ↦ continuousAt_const
+
+/-- **The method of multipliers with a constant penalty parameter** converges linearly for the
+problem of [NW, Example 12.1], from every multiplier estimate near `-1/2`. -/
+example : ∃ μ > 0, ∃ δ > 0, ∃ ε > 0, ∀ lam₀ ∈ closedBall (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) δ,
+    ∃ (x : ℕ → ℝ²) (lam : ℕ → Fin 1 → ℝ), lam 0 = lam₀ ∧
+      (∀ k, IsMinOn (augmentedLagrangian (fun y ↦ ⟪nwOne, y⟫_ℝ) nwCircle (lam k) μ)
+        (closedBall (-nwOne) ε) (x k) ∧ lam (k + 1) = multiplierUpdate nwCircle (lam k) μ (x k)) ∧
+      ConvergesQLinearly (1 / 2) lam (fun _ ↦ -1 / 2) ∧
+      ConvergesRLinearly (1 / 2) x (-nwOne) := by
+  obtain ⟨μ, hμ, δ, hδ, ε, hε, h⟩ := nwCircle_isKKTPoint.exists_forall_methodOfMultipliers
+    (f' := fun _ ↦ nwOne) (c' := fun _ y ↦ (2 : ℝ) • y) (Hf := fun _ ↦ 0)
+    (Hc := fun _ _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ²) nwCircle_licqAt
+    (fun w _ hw ↦ by rw [nwCircle_hessian]; positivity)
+    (.of_forall hasGradientAt_inner_nwOne) (.of_forall fun _ ↦ hasFDerivAt_const _ _)
+    continuousAt_const (fun i ↦ .of_forall (nwCircle_hasGradientAt i))
+    (fun _ ↦ .of_forall fun y ↦ (hasFDerivAt_id y).const_smul (2 : ℝ)) fun _ ↦ continuousAt_const
+  refine ⟨μ, hμ, δ, hδ, ε, hε, fun lam₀ hlam₀ ↦ ?_⟩
+  obtain ⟨⟨x, lam, h0, hrun⟩, hall⟩ := h (fun _ ↦ μ) (fun _ ↦ le_rfl) lam₀ hlam₀
+  obtain ⟨h1, h2, -⟩ := hall x lam h0 hrun
+  exact ⟨x, lam, h0, fun k ↦ (hrun k).2, h1, h2⟩
+
+end LocalTheory
 
 end NonVacuity

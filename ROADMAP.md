@@ -2421,7 +2421,7 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `not_isLocalMin_augmentedLagrangian_neg_sq` (the multiplier matters: `min -y²` s.t. `y² = 0` with `λ = 0`); the
   method of multipliers: along approximately stationary points the updates `λ - μ c(x)` converge to some `λ` with
   `∇f x⋆ = ∑ λ i ∇c i x⋆` for any `μ` (`x⋆` need not be feasible), and `x⋆` is a KKT point if moreover `μ k → ∞` and
-  `λ k` stays bounded; NW's point, convergence without `μ k → ∞`, is Theorem 17.6 (not formalized). Sensitivity: the
+  `λ k` stays bounded; NW's point, convergence without `μ k → ∞`, is Theorem 17.6 (now in M19-C). Sensitivity: the
   local value `nlpLocalValue`, `p(u) = inf {f y | ‖y - x‖ ≤ r, c i y = u i (i ∈ E), c i y ≥ u i}` (`0` also when `f`
   is unbounded below on the ball, as `sInf` of a set unbounded below), satisfies `p(0) = f x` and `p'(0) = λ` for
   all small `r` under LICQ, strict complementarity and the second-order sufficient conditions (lower bound from the
@@ -2454,7 +2454,7 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   `p(u) = 1 + u`); `min x²` s.t. `x - 1 ≥ 0` with `λ = 2` (Theorems 12.12–12.14), and with the constraint stated
   twice, LICQ failing and `λ̄ = (1, 1) ≠ λ̂ = (2, 0)` (Theorem 12.13 in all three forms, 12.14). Left out: Theorem
   17.6 (local convergence of the method of multipliers with error bounds, which needs a quantitative implicit
-  function theorem for the perturbed KKT system), the bound-constrained formulation and Algorithm 17.4 of Section
+  function theorem for the perturbed KKT system; now in M19-C), the bound-constrained formulation and Algorithm 17.4 of Section
   17.4 (no convergence theorem in NW), the ill-conditioning discussion (17.18)–(17.20), the practical `ℓ₁` penalty
   method (Framework 17.2) and other exact penalties, and inequality constraints in the augmented Lagrangian (NW's
   slacks (17.47) and bounds (17.48)). Mathlib has no penalty function, augmented Lagrangian, dual function or
@@ -2516,7 +2516,7 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   superlinear convergence from the sufficiency direction. Left out: Theorem 18.1 (Robinson's active-set
   identification for the inequality-constrained subproblem; it needs the inequality-constrained QP near `x⋆`,
   continuity of the active-set KKT solution, strict complementarity and uniform positive definiteness on nearby
-  null spaces, a package of its own), Theorem 18.3 (global convergence of line search SQP, no proof in NW, Powell's
+  null spaces, a package of its own: M19-C), Theorem 18.3 (global convergence of line search SQP, no proof in NW, Powell's
   analysis with the model `q_μ` (18.49) and assumptions along the run), Theorem 18.6 (undamped BFGS SQP under
   `∇²ₓₓL⋆ ≻ 0`, no proof in NW; the damped update of Procedure 18.2 is mentioned afterwards with an R-superlinear
   rate, no theorem), Theorem 18.7 (reduced-Hessian methods, no proof in NW) and the practical algorithms of Sections
@@ -4474,7 +4474,34 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   `IsTrustRegionFilterRun` inherits `optimality_le`, which follows from its other fields for `η, ξ, β ≥ 0`; it is kept,
   since the structure extends `IsFilterRun`. Uniqueness of the projected gradient direction is not added, as nothing
   uses it.
-- [ ] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
+- [x] C. local theory: Robinson's active-set identification [NW, Theorem 18.1] and [NW, Theorem 17.6].
+  Done in two files. `ActiveSetIdentification.lean` (equality and inequality constraints, finite dimension for the
+  existence results): `IsNondegenerateSQPStep`, KKT points of (18.11) with a given active set, strict
+  complementarity, LICQ and a Hessian that is positive definite on the null space, and their stability under
+  continuous changes of the data (parameter in any topological space); **Theorem 18.1**: at a KKT point with LICQ,
+  strict complementarity and the second-order sufficient conditions, for `(x, λ)` near `(x⋆, λ⋆)` the subproblem has
+  exactly one KKT point in a fixed neighborhood of `0`; it has the active set `A(x⋆)`, is a strict local solution, and
+  tends to `(0, λ⋆)`; also for any Hessian near `∇²ₓₓL⋆`; **local quadratic convergence** of the method whose steps
+  stay within a fixed `δ`, with existence of runs and the right active set in every step (the inactive multipliers
+  need not vanish at the start, and `∇²f y - ∇²f x⋆ = O(‖y - x⋆‖)` replaces Lipschitz second derivatives near `x⋆`);
+  **identification by convergence** under strict complementarity, without LICQ or second-order conditions, and the two
+  inclusions without strict complementarity; convergence of the multipliers under LICQ; the projected Dennis–Moré
+  characterization of superlinear convergence for quasi-Newton versions. Examples: `min x²/2 + x³/3` s.t. `x ≥ 0`,
+  where the exact method converges and the active constraint is inactive in every subproblem; `min x - 2x²` on
+  `[0, 1]`, where the subproblem at `(x⋆, λ⋆)` has its global solution far away with another active set.
+  `MultiplierMethodLocal.lean` (equality constraints): the Hessian of the augmented Lagrangian and (17.41);
+  **Theorem 17.6** for a given `μ̄` with a positive definite Hessian of `L_A(·, λ⋆; μ̄)`, and at a KKT point with LICQ
+  and the second-order sufficient conditions for some `μ̄`: the minimizer over the ball is unique, interior and the
+  only stationary point there, with (17.45), (17.46) and claim (c). The proof uses uniform invertibility of the
+  perturbed KKT matrices for `1 / μ ∈ [0, 1 / μ̄]`, no implicit function theorem. **Convergence of the method of
+  multipliers** with exact local minimizers: Q-linear for `λ k`, R-linear for `x k` with factor `q` if `M ≤ q μ k`,
+  superlinear if `μ k → ∞`. With `μ̄` as in the statement of Theorem 17.5 only, the bounds fail (`-y²/2 + y⁴`,
+  `y = 0`, `μ̄ = 1`; FINDINGS.md, statements that need their context). **Left out**: problems without LICQ (stabilized
+  SQP) and global convergence, as in the brief; approximate minimizers in the method of multipliers (Framework
+  17.3) and inequality constraints there; the second-order correction with inequality constraints, which package A
+  deferred to this one. **Mathlib** (Robinson, active set, strict complementarity, strong regularity, sequential
+  quadratic, augmented Lagrangian, method of multipliers): nothing in master or in pull requests. A code search of
+  optlib and ReasBook (default branches) found nothing on these topics. Not yet reviewed.
 - [ ] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
 - [ ] E. Kelley's method and its slow worst case, and the level method with its complexity ([Nesterov,
@@ -4496,7 +4523,7 @@ only where the entry says so.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15); the local theory of 17.6 and 18.1 |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 40% (30%) | minimax and functional constraints (2.3); nonsmooth lower bounds, cutting planes and the ellipsoid method (3.2); Kelley and the level method (3.3); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

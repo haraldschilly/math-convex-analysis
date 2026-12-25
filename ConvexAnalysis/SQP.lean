@@ -130,11 +130,10 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   from `v` to the span of the `∇c i (x k)` (`ConvexAnalysis.norm_nullSpaceProj_apply_le_sub`,
   `ConvexAnalysis.exists_sum_eq_sub_nullSpaceProj`), which gives the equivalence of (18.63) with
   the form with multipliers.
-* Left out: Theorem 18.1 (Robinson's active set identification for the inequality-constrained
-  subproblem (18.11), which needs the inequality-constrained QP near `x⋆`: continuity of the
-  solution of the active-set KKT system, strict complementarity to keep the multipliers positive,
-  and uniform positive definiteness on nearby null spaces; a package of its own); Theorem 18.6
-  (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive definite `∇²ₓₓL⋆`, without
+* The inequality-constrained subproblem (18.11) is treated in `ConvexAnalysis.LineSearchSQP`, its
+  local theory (Theorem 18.1, Robinson's active-set identification, and local convergence with
+  inequality constraints) in `ConvexAnalysis.ActiveSetIdentification`.
+* Left out: Theorem 18.6 (BFGS SQP without damping, (18.16) with `r k = y k`, under a positive definite `∇²ₓₓL⋆`, without
   proof in NW; NW print "with `r k = s k`", evidently a misprint for `r k = y k`, and mention the
   damped update of Procedure 18.2 only afterwards, with an R-superlinear rate and no theorem) and
   Theorem 18.7 (two-step superlinear convergence of reduced-Hessian methods, without proof in NW);

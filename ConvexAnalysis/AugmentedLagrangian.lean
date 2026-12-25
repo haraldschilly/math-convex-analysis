@@ -56,11 +56,10 @@ for `λ < -1`. The data need to be twice differentiable at `x⋆` only (NW: `C²
 
 `ConvexAnalysis.exists_isKKTPoint_of_tendsto_augmentedLagrangian` needs `μ k → ∞` and bounded
 multiplier estimates, like the quadratic penalty method; the point of the method of multipliers,
-convergence without `μ k → ∞`, is [NW, Theorem 17.6][NW], which is not formalized.
+convergence without `μ k → ∞`, is [NW, Theorem 17.6][NW], a local result with error bounds in terms
+of `‖λ k - λ⋆‖ / μ k`; it is in `ConvexAnalysis.MultiplierMethodLocal`.
 
-Not formalized: [NW, Theorem 17.6][NW] (local convergence of the method of multipliers with
-error bounds in terms of `‖λ k - λ⋆‖ / μ k`, which needs a quantitative implicit function theorem
-for the perturbed optimality conditions), the bound-constrained formulation of
+Not formalized: the bound-constrained formulation of
 [NW, Section 17.4][NW] (Algorithm 17.4, whose convergence NW do not prove), and the discussion of
 ill-conditioning of the quadratic penalty Hessian.
 
@@ -433,8 +432,9 @@ theorem exists_tendsto_multiplierUpdate_of_tendsto [l.NeBot] (hx : Tendsto x l (
 /-- **Convergence of the method of multipliers to KKT points**: if, in addition to the hypotheses of
 `ConvexAnalysis.exists_tendsto_multiplierUpdate_of_tendsto`, `μ a → ∞` and the multiplier estimates
 `λ a` stay bounded, then `x⋆` is feasible and a KKT point with the limit multiplier, a statement
-for [NW, Framework 17.3][NW] in the form of [NW, Theorem 17.2][NW]. Convergence without
-`μ a → ∞` ([NW, Theorem 17.6][NW]) is not formalized. -/
+for [NW, Framework 17.3][NW] in the form of [NW, Theorem 17.2][NW]. For local convergence without
+`μ a → ∞` see `ConvexAnalysis.IsKKTPoint.exists_forall_methodOfMultipliers` in
+`ConvexAnalysis.MultiplierMethodLocal`. -/
 theorem exists_isKKTPoint_of_tendsto_augmentedLagrangian [l.NeBot] (hμ : Tendsto μ l atTop)
     (hbdd : ∃ C, ∀ᶠ a in l, ∀ i, |lamk a i| ≤ C) (hx : Tendsto x l (𝓝 xstar))
     (hfd : ∀ᶠ y in 𝓝 xstar, DifferentiableAt ℝ f y)
