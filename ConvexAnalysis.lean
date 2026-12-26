@@ -209,3 +209,5 @@ import ConvexAnalysis.StronglyConvexFista
 import ConvexAnalysis.NormalDecomposition
 import ConvexAnalysis.SpectralFunction
 import ConvexAnalysis.SpectralFunctionExamples
+import ConvexAnalysis.SingularValueFunction
+import ConvexAnalysis.SingularValueFunctionExamples

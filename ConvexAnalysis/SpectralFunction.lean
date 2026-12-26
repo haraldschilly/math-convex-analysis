@@ -221,22 +221,24 @@ theorem diagonalIsometry_apply (U : Matrix m ι ℝ) (V : Matrix n ι ℝ) (hU :
     diagonalIsometry U V hU hV x = U * diagonal x * Vᵀ := rfl
 
 omit [Fintype m] [Fintype n] in
-/-- A permutation of the columns of `U`, `V` and of the entries of `x` does not change
-`U diag(x) Vᵀ`. -/
-theorem submatrix_mul_diagonal_mul_transpose (U : Matrix m ι ℝ) (V : Matrix n ι ℝ) (x : ι → ℝ)
-    (σ : Equiv.Perm ι) : U.submatrix id σ * diagonal (fun i ↦ x (σ i)) * (V.submatrix id σ)ᵀ =
-      U * diagonal x * Vᵀ := by
+/-- A permutation of the columns of `U`, `V` and of the entries of `x`, or another index type for
+them, does not change `U diag(x) Vᵀ`. -/
+theorem submatrix_mul_diagonal_mul_transpose {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (U : Matrix m ι ℝ) (V : Matrix n ι ℝ) (x : ι → ℝ) (σ : κ ≃ ι) :
+    U.submatrix id σ * diagonal (fun i ↦ x (σ i)) * (V.submatrix id σ)ᵀ = U * diagonal x * Vᵀ := by
   ext i j
   simp only [Matrix.mul_apply (N := transpose _), mul_diagonal, submatrix_apply, id,
     transpose_apply]
   exact Equiv.sum_comp σ fun k ↦ U i k * x k * V j k
 
 omit [Fintype ι] in
-/-- Orthonormal columns stay orthonormal when they are permuted. -/
-theorem transpose_mul_self_submatrix {U : Matrix m ι ℝ} (hU : Uᵀ * U = 1) (σ : Equiv.Perm ι) :
-    (U.submatrix id σ)ᵀ * U.submatrix id σ = 1 := by
+/-- Orthonormal columns stay orthonormal when columns are selected without repetition, for example
+permuted. -/
+theorem transpose_mul_self_submatrix {κ : Type*} [DecidableEq κ] {U : Matrix m ι ℝ}
+    (hU : Uᵀ * U = 1) {e : κ → ι} (he : Function.Injective e) :
+    (U.submatrix id e)ᵀ * U.submatrix id e = 1 := by
   rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hU,
-    submatrix_one_equiv]
+    submatrix_one _ he]
 
 end Diagonal
 
@@ -371,7 +373,7 @@ theorem isNormalDecomposition_eigenvalueVector :
     set τ := Tuple.sort fun i ↦ -x (e i)
     set σ : Equiv.Perm n := (e.symm.trans τ).trans e with hσ
     refine ⟨_, ⟨σ, rfl⟩, ?_, _, ⟨U.submatrix id σ, (mem_orthogonalGroup_iff' _ _).2
-      (transpose_mul_self_submatrix ((mem_orthogonalGroup_iff' _ _).1 hU) σ), rfl⟩,
+      (transpose_mul_self_submatrix ((mem_orthogonalGroup_iff' _ _).1 hU) σ.injective), rfl⟩,
       Subtype.ext ?_⟩
     · intro i j hij
       have := Tuple.monotone_sort (fun i ↦ -x (e i)) hij

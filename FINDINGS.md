@@ -1280,12 +1280,17 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
   [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).
-- **Spectral functions** (Beck, Theorems 7.15, 7.17 and 7.18). For a permutation symmetric `f`, the conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without
+- **Spectral functions** (Beck, Theorems 7.15, 7.17, 7.18, 7.26, 7.28 and 7.29). For a permutation symmetric `f`, the conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without
   closedness (this is Davis' theorem of 1957), and lower semicontinuous iff `f` is, without convexity. The formula for
   proximal points holds for every proximal point of a nonconvex `f` and for every diagonalization, with the
-  eigenvalues in any order. None of this is new; for proximal points of nonconvex functions see Drusvyatskiy and Paquette
+  eigenvalues in any order. The same holds for functions of the singular values, where the diagonal may also have negative
+  entries. None of this is new; for proximal points of nonconvex functions see Drusvyatskiy and Paquette
   (2018), who also treat other normal decompositions.
   Lean: [`IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector),
   [`IsPermSymmetric.convexFun_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.convexFun_comp_eigenvalueVector_iff),
   [`IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff),
-  [`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff).
+  [`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff),
+  [`IsAbsPermSymmetric.fenchelConjugate_comp_singularValueVector`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.fenchelConjugate_comp_singularValueVector),
+  [`IsAbsPermSymmetric.convexFun_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.convexFun_comp_singularValueVector_iff),
+  [`IsAbsPermSymmetric.lowerSemicontinuous_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.lowerSemicontinuous_comp_singularValueVector_iff),
+  [`IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff).

@@ -265,6 +265,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Spectral functions are written `fun X ↦ f (eigenvalueVector X)` with `f : EuclideanSpace ℝ n → EReal` and
   `IsPermSymmetric f`; there is no predicate for them. Theorems take any diagonalization, `U ∈ orthogonalGroup n ℝ` and
   `X = U * diagonal v * Uᵀ`, with `v` in any order; the order of Mathlib's eigenvalues never enters a statement.
+  For singular values the function is `fun X ↦ f (singularValueVector X)` with `IsAbsPermSymmetric f`, and a factorization is
+  `X = U * diagonal v * Vᵀ` with `Uᵀ * U = 1`, `Vᵀ * V = 1`, where `U : Matrix m ι ℝ` and `V : Matrix n ι ℝ` have
+  `ι = Fin (min (card m) (card n))` columns: no rectangular diagonal matrix, no case `m ≤ n`. A full decomposition and one with
+  fewer columns are translated by lemmas; separable functions take any number of columns.
   The proofs are done once, for a map `γ : V → E` with `IsNormalDecomposition γ 𝒟 G K` (after Lewis 1996):
   a set `𝒟` of isometries `E → V` with `D (γ X) = X` for some `D ∈ 𝒟`, a trace inequality on `K`, and a group `G` of
   symmetries of `E`.

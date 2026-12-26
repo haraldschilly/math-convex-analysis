@@ -5017,7 +5017,7 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     domain at the points of the sublevel set;
   - that slices of a convex subset of `E₁ × ℝ` depend lower semicontinuously on the other block (Gemini): this fails for the
     scalar block over a parameter in `E₁`; for two scalar blocks it holds, and the docstring of the examples has the argument.
-- [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
+- [x] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
   operators of spectral functions of symmetric matrices, then of singular values.
   - [x] symmetric matrices. Done (2026-12-26), three files; the choice of the matrix space is in `DESIGN.md`, section 5.
     `NormalDecomposition.lean`: the structure `IsNormalDecomposition` (after Lewis 1996), from which all results on `f ∘ γ`
@@ -5041,6 +5041,20 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     nothing on spectral functions. ReasBook (branch `v4.30.0`) has the chapter: Fan's and von Neumann's inequalities,
     conjugates, convexity, proximal operators for closed convex functions with ordered eigenvalues, and projections. We read
     its statements and not all proofs. Nothing adapted.
+  - [x] singular values. Done (2026-12-26), two files.
+    `SingularValueFunction.lean`: the thin singular value decomposition with Mathlib's singular values, **Theorem 7.25** (von
+    Neumann's inequality with equality iff) through doubly substochastic matrices, the singular values are nonexpansive,
+    **Theorem 7.26** (conjugate), **Theorem 7.28** (convex, lower semicontinuous and proper, each iff), subgradients,
+    **Theorem 7.29** (proximal operator) for every factorization `U diag(v) Vᵀ` with orthonormal columns, also for proximal points
+    of nonconvex functions, unitarily invariant seminorms.
+    `SingularValueFunctionExamples.lean`: separable functions with any number of columns, the nuclear norm (a norm, conjugate,
+    singular value thresholding), the largest singular value as operator norm, the projection onto a spectral norm ball,
+    the proximal operator of the spectral norm, the Eckart–Young theorem for the Frobenius norm.
+    Witnesses in `verify/NonVacuity.lean` with a `2 × 3` matrix, its zero matrix and a matrix without columns.
+    Left out: complex matrices; the Schatten and Ky Fan norms by name (Examples 7.23 and 7.24; they are seminorms by
+    `exists_seminorm_singularValueVector` once the vector norm is one); the proximal operator of the Ky Fan norms and the
+    projection onto the nuclear norm ball (Examples 7.30 and 7.31), which need the results on vectors first; the singular values of
+    `Xᵀ`; differentiability.
 - [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
 - [ ] the docking pass and, if the order of the plan asks for it, the paper.
 
@@ -5053,7 +5067,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%; without M21, updated at its end) | spectral functions (Chapter 7); block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%; without M21, updated at its end) | block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |

@@ -684,7 +684,11 @@ solution) and `l x = 5 x` (boundary solution)),
 `prox_const_mul_logDetBarrier`, `prox_const_mul_iSup_eigenvalueVector`,
 `prox_const_mul_sum_abs_eigenvalueVector`, `fenchelConjugate_logDetBarrier_of_posDef`, and
 `IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff` for the nonconvex set of singular matrices;
-these apply `isNormalDecomposition_eigenvalueVector`).
+these apply `isNormalDecomposition_eigenvalueVector`), `SingularValueFunction` and
+`SingularValueFunctionExamples` (for a `2 × 3` matrix with the singular values `30, 15`:
+`prox_const_mul_nuclearNorm`, also for the zero matrix with an empty decomposition,
+`prox_convexIndicator_singularValueVector_le`, `prox_const_mul_iSup_singularValueVector`,
+`fenchelConjugate_nuclearNorm`, `norm_sub_mul_diagonal_mul_transpose_le_of_rank_le`).
 
 Not covered: the other main statements of the module docstrings. Most of them share their hypotheses
 with a covered theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special
@@ -18580,6 +18584,89 @@ example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
     nlinarith [sq_nonneg (y 1 - 25)]
   · rw [h]
     nlinarith [sq_nonneg (y 0 - 50)]
+
+/-- Two orthonormal columns in `ℝ³`. -/
+def orthV : Matrix (Fin 3) (Fin 2) ℝ := !![1 / 3, 2 / 3; 2 / 3, 1 / 3; 2 / 3, -2 / 3]
+
+/-- The columns of `orthV` are orthonormal. -/
+theorem orthV_mul : orthVᵀ * orthV = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [orthV, Matrix.mul_apply, Fin.sum_univ_three]
+
+/-- The columns of `reflU` are orthonormal. -/
+theorem reflU_mul : reflUᵀ * reflU = 1 := (mem_orthogonalGroup_iff' _ _).1 reflU_mem
+
+/-- A `2 × 3` matrix with the singular values `30` and `15`. -/
+theorem singular_eq : (!![14, 16, 4; 2, 13, 22] : Matrix (Fin 2) (Fin 3) ℝ) =
+    reflU * diagonal ![30, 15] * orthVᵀ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [reflU, orthV, Matrix.mul_apply, Matrix.vecMul_diagonal, Fin.sum_univ_two] <;> norm_num
+
+/-- **Singular value thresholding** (`prox_const_mul_nuclearNorm`, which applies
+`IsAbsPermSymmetric.prox_comp_singularValueVector`) of a `2 × 3` matrix with `τ = 15`: the singular
+values `30`, `15` become `15`, `0`. -/
+example : prox (fun Z : Matrix (Fin 2) (Fin 3) ℝ ↦ ((15 * nuclearNorm Z : ℝ) : EReal))
+    !![14, 16, 4; 2, 13, 22] = !![3, 6, 6; 4, 8, 8] := by
+  rw [prox_const_mul_nuclearNorm (by norm_num) reflU_mul orthV_mul singular_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [reflU, orthV, softThreshold, Matrix.mul_apply, Matrix.vecMul_diagonal,
+      Fin.sum_univ_two] <;> norm_num
+
+/-- The nuclear norm of the same matrix (`nuclearNorm_eq_sum_abs`). -/
+example : nuclearNorm (!![14, 16, 4; 2, 13, 22] : Matrix (Fin 2) (Fin 3) ℝ) = 45 := by
+  rw [nuclearNorm_eq_sum_abs reflU_mul orthV_mul singular_eq]
+  norm_num [Fin.sum_univ_two]
+
+/-- Singular value thresholding of the zero matrix, with a decomposition without columns. -/
+example : prox (fun Z : Matrix (Fin 2) (Fin 3) ℝ ↦ ((15 * nuclearNorm Z : ℝ) : EReal)) 0 = 0 := by
+  rw [prox_const_mul_nuclearNorm (κ := Fin 0) (U := of fun _ j ↦ j.elim0)
+    (V := of fun _ j ↦ j.elim0) (v := fun j ↦ j.elim0) (by norm_num) (Subsingleton.elim _ _)
+    (Subsingleton.elim _ _)]
+  all_goals
+    ext i j
+    simp [Matrix.mul_apply]
+
+/-- A matrix without columns: there are no singular values, and the decomposition exists. -/
+example (X : Matrix (Fin 2) (Fin 0) ℝ) : nuclearNorm X = 0 :=
+  nuclearNorm_eq_zero_iff.2 (Subsingleton.elim _ _)
+
+/-- **The projection onto a ball of the spectral norm**
+(`prox_convexIndicator_singularValueVector_le`): the singular values `30`, `15` become `15`, `15`.
+-/
+example : prox (convexIndicator {Z : Matrix (Fin 2) (Fin 3) ℝ | ∀ i, singularValueVector Z i ≤ 15})
+    !![14, 16, 4; 2, 13, 22] = !![11, 10, -2; -2, 5, 14] := by
+  rw [prox_convexIndicator_singularValueVector_le (by norm_num) reflU_mul orthV_mul singular_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [reflU, orthV, Matrix.mul_apply, Matrix.vecMul_diagonal, Fin.sum_univ_two] <;> norm_num
+
+/-- **The proximal operator of 15 times the spectral norm**
+(`prox_const_mul_iSup_singularValueVector`), with the level `μ = 15`. -/
+example : prox (fun Z : Matrix (Fin 2) (Fin 3) ℝ ↦
+    ((15 * ⨆ i, singularValueVector Z i : ℝ) : EReal)) !![14, 16, 4; 2, 13, 22] =
+      !![11, 10, -2; -2, 5, 14] := by
+  rw [prox_const_mul_iSup_singularValueVector (μ := 15) (by norm_num) (by norm_num) reflU_mul
+    orthV_mul singular_eq (Or.inl (by norm_num [Fin.sum_univ_two]))]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [reflU, orthV, Matrix.mul_apply, Matrix.vecMul_diagonal, Fin.sum_univ_two] <;> norm_num
+
+/-- **The conjugate of the nuclear norm** (`fenchelConjugate_nuclearNorm`) is `0` at `0`. -/
+example : fenchelConjugate (fun X : Matrix (Fin 2) (Fin 3) ℝ ↦ ((nuclearNorm X : ℝ) : EReal)) 0 =
+    0 := by
+  rw [fenchelConjugate_nuclearNorm]
+  refine convexIndicator_of_mem ((singularValueVector_le_iff zero_le_one).2 fun x ↦ ?_)
+  simp
+
+/-- **The Eckart–Young theorem** (`norm_sub_mul_diagonal_mul_transpose_le_of_rank_le`): every
+matrix has a nearest matrix among those of rank at most `1`. -/
+example (X : Matrix (Fin 2) (Fin 3) ℝ) :
+    ∃ Z : Matrix (Fin 2) (Fin 3) ℝ, Z.rank ≤ 1 ∧ ∀ Y, Y.rank ≤ 1 → ‖X - Z‖ ≤ ‖X - Y‖ := by
+  obtain ⟨U, V, hU, hV, hX⟩ := exists_eq_mul_diagonal_singularValueVector X
+  exact ⟨_, rank_mul_diagonal_mul_transpose_le U V (singularValueVector X) 1, fun Y hY ↦
+    norm_sub_mul_diagonal_mul_transpose_le_of_rank_le hY hU hV hX⟩
 
 end SpectralFunctions
 
