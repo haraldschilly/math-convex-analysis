@@ -4818,6 +4818,27 @@ numbers and the scopes there stay.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
    (interior-point methods, conic duality), M29 (degree theory), M30 (verified linear algebra).
 
+## M21. Legendre functions and the rest of Beck
+
+Selected by the author on 2026-12-25 (plan after M19). One package after another, with the rules of
+`research/m19/common-brief.md`; briefs in `research/m21/`, one review per package, a second model family for the larger ones.
+Beck works in finite-dimensional spaces; the statements here are for Hilbert or normed spaces where the proof allows it.
+
+- [ ] A. Legendre functions ([R, Section 26]): essentially smooth and essentially strictly convex functions, their
+  duality under conjugation, the gradient as a homeomorphism between the interiors of the domains, Bregman distances of
+  conjugates.
+- [ ] B. non-Euclidean gradient and proximal gradient methods ([Beck, Section 10.9]), with relative smoothness if it
+  costs little, and V-FISTA for strongly convex objectives ([Beck, Section 10.7]).
+- [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.3, 8.4]).
+- [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, the
+  block versions, one-dimensional total variation as an example.
+- [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
+  two `O(1 / k)` rates, Powell's cycling example.
+- [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
+  operators of spectral functions of symmetric matrices, then of singular values.
+- [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
+- [ ] the docking pass and, if the order of the plan asks for it, the paper.
+
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
