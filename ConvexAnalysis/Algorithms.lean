@@ -53,7 +53,10 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) an
   `f`, the one-step contraction `‖x⁺ - x⋆‖² ≤ (1 - γ μ) ‖x - x⋆‖²`
   (`ConvexAnalysis.proxGradStep_norm_sub_sq_le_of_strongConvexOn`) follow; iterated, the iterates
   converge linearly, `‖x N - x⋆‖² ≤ (1 - γ μ)ᴺ ‖x 0 - x⋆‖²`
-  (`ConvexAnalysis.ista_norm_sub_sq_le_of_strongConvexOn`).
+  (`ConvexAnalysis.ista_norm_sub_sq_le_of_strongConvexOn`), and so do the values,
+  `F (x (N + 1)) - F x⋆ ≤ (1 - γ μ)ᴺ⁺¹ ‖x 0 - x⋆‖² / (2 γ)`
+  (`ConvexAnalysis.ista_sub_le_pow_of_strongConvexOn`; with variable steps
+  `ConvexAnalysis.ista_rate_of_strongConvexOn_of_descent`).
 * `ConvexAnalysis.ista_rate`: the **proximal gradient method** (ISTA) satisfies
   `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 γ (N + 1))`, for `γ = 1 / L` the bound
   `L ‖x 0 - y‖² / (2 (N + 1))`; `ConvexAnalysis.ista_rate_coe` for real-valued `g`. With variable
@@ -544,6 +547,17 @@ theorem proxGradStep_norm_sub_le (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGra
   rw [mul_zero, sub_zero, one_mul] at h
   exact pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero |>.1 h
 
+/-- A sequence `a k ≥ 0` with `a (k + 1) ≤ q a k` decreases like `qᵏ`, for every real `q`: a
+negative `q` forces `a k = 0`. -/
+private theorem le_pow_mul_of_succ_le_mul {a : ℕ → ℝ} {q : ℝ} (ha : ∀ k, 0 ≤ a k)
+    (h : ∀ k, a (k + 1) ≤ q * a k) (N : ℕ) :
+    a N ≤ q ^ N * a 0 ∧ q * a N ≤ q ^ (N + 1) * a 0 := by
+  rcases le_or_gt 0 q with hq | hq
+  · have h1 := le_geom hq N fun k _ ↦ h k
+    exact ⟨h1, (mul_le_mul_of_nonneg_left h1 hq).trans_eq (by ring)⟩
+  · have h0 : ∀ k, a k = 0 := fun k ↦ by nlinarith [ha k, ha (k + 1), h k]
+    simp [h0]
+
 /-- **Linear convergence of the proximal gradient method** for a `μ`-strongly convex `f`
 [Beck, Theorem 10.29 (a)][Beck] (there with `γ = 1 / L`): for a step `0 < γ ≤ 1 / L`,
 `x (k + 1) = prox_{γ g} (x k - γ f' (x k))` and a minimizer `x⋆` of `F = f + g`,
@@ -558,16 +572,73 @@ theorem ista_norm_sub_sq_le_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn un
   have hstep : ∀ k, ‖x (k + 1) - xs‖ ^ 2 ≤ q * ‖x k - xs‖ ^ 2 := fun k ↦ by
     rw [hx k]
     exact proxGradStep_norm_sub_sq_le_of_strongConvexOn hf hf' hL hg hglsc hgp hγ hγL _ hxs
-  rcases le_or_gt 0 q with hq | hq
-  · exact le_geom (u := fun n ↦ ‖x n - xs‖ ^ 2) hq N fun k _ ↦ hstep k
-  · -- `q < 0` forces `x 0 = x⋆`, and then all iterates are `x⋆`
-    have h0 : ‖x 0 - xs‖ ^ 2 = 0 := by
-      nlinarith [hstep 0, sq_nonneg ‖x 1 - xs‖, sq_nonneg ‖x 0 - xs‖]
-    have hN : ‖x N - xs‖ ^ 2 = 0 := by
-      induction N with
-      | zero => exact h0
-      | succ N ih => nlinarith [hstep N, sq_nonneg ‖x (N + 1) - xs‖]
-    rw [hN, h0, mul_zero]
+  exact (le_pow_mul_of_succ_le_mul (a := fun k ↦ ‖x k - xs‖ ^ 2) (fun _ ↦ sq_nonneg _) hstep N).1
+
+/-- **Linear convergence of the proximal gradient method with variable steps** for a `μ`-strongly
+convex `f`, `μ ≥ 0` [Beck, Theorem 10.29][Beck]: if the steps `γ k ≥ δ > 0` satisfy the sufficient
+decrease condition and `x⋆` is a minimizer of `F = f + g` with `g x⋆ = s`, then
+`‖x N - x⋆‖² ≤ (1 - δ μ)ᴺ ‖x 0 - x⋆‖²` and
+`F (x (N + 1)) - F x⋆ ≤ (1 - δ μ)ᴺ⁺¹ ‖x 0 - x⋆‖² / (2 δ)`. No Lipschitz constant is needed; Beck's
+constant `α L_f` is `1 / δ`. -/
+theorem ista_rate_of_strongConvexOn_of_descent {μ δ : ℝ} (hf : StrongConvexOn univ μ f)
+    (hμ : 0 ≤ μ) (hf' : ∀ x, HasGradientAt f (f' x) x) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hδ : 0 < δ) {γ : ℕ → ℝ} {x : ℕ → H}
+    (hγ : ∀ k, δ ≤ γ k) (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (x k))
+    (hdesc : ∀ k, f (x (k + 1)) ≤
+      f (x k) + ⟪f' (x k), x (k + 1) - x k⟫_ℝ + ‖x (k + 1) - x k‖ ^ 2 / (2 * γ k))
+    {xs : H} {s : ℝ} (hs : g xs = s) (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs)
+    (N : ℕ) :
+    ‖x N - xs‖ ^ 2 ≤ (1 - δ * μ) ^ N * ‖x 0 - xs‖ ^ 2 ∧
+      ∃ r : ℝ, g (x (N + 1)) = r ∧
+        f (x (N + 1)) + r - (f xs + s) ≤ (1 - δ * μ) ^ (N + 1) * ‖x 0 - xs‖ ^ 2 / (2 * δ) := by
+  obtain ⟨s', hs', hmin⟩ := hgp.isMinOn_coe_add_iff.1 hxs
+  obtain rfl : s' = s := EReal.coe_injective (hs'.symm.trans hs)
+  -- one step, for the value and the distance together
+  have key : ∀ k, ∃ r : ℝ, g (x (k + 1)) = r ∧ 0 ≤ f (x (k + 1)) + r - (f xs + s') ∧
+      2 * γ k * (f (x (k + 1)) + r - (f xs + s')) + ‖x (k + 1) - xs‖ ^ 2 ≤
+        (1 - δ * μ) * ‖x k - xs‖ ^ 2 := fun k ↦ by
+    have hγk := hδ.trans_le (hγ k)
+    obtain ⟨r, hr, h⟩ := proxGradStep_le_linearization_of_descent (f := f) (f' := f') hg hglsc hgp
+      hγk (x k) (by simpa only [← hx k] using hdesc k) hs
+    rw [← hx k] at hr h
+    have h1 := le_of_strongConvexOn hf hf' (x k) xs
+    rw [norm_sub_rev xs (x k)] at h1
+    have h3 : f (x (k + 1)) + r - (f xs + s') + μ / 2 * ‖x k - xs‖ ^ 2 ≤
+        (‖x k - xs‖ ^ 2 - ‖x (k + 1) - xs‖ ^ 2) / (2 * γ k) := by linarith
+    rw [le_div_iff₀ (by positivity)] at h3
+    have h4 : δ * μ * ‖x k - xs‖ ^ 2 ≤ γ k * μ * ‖x k - xs‖ ^ 2 := by gcongr; exact hγ k
+    exact ⟨r, hr, sub_nonneg.2 (hmin _ _ hr), by linarith⟩
+  have hstep : ∀ k, ‖x (k + 1) - xs‖ ^ 2 ≤ (1 - δ * μ) * ‖x k - xs‖ ^ 2 := fun k ↦ by
+    obtain ⟨r, -, h0, h⟩ := key k
+    have := mul_nonneg (mul_pos two_pos (hδ.trans_le (hγ k))).le h0
+    linarith
+  obtain ⟨h1, h2⟩ := le_pow_mul_of_succ_le_mul (a := fun k ↦ ‖x k - xs‖ ^ 2)
+    (fun _ ↦ sq_nonneg _) hstep N
+  obtain ⟨r, hr, h0, h⟩ := key N
+  refine ⟨h1, r, hr, ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  have h3 := mul_le_mul_of_nonneg_right (hγ N) h0
+  linarith [sq_nonneg ‖x (N + 1) - xs‖]
+
+/-- **Linear convergence of the function values of the proximal gradient method** for a
+`μ`-strongly convex `f`, `μ ≥ 0` [Beck, Theorem 10.29 (c)][Beck] (there with `γ = 1 / L`): for a
+step `0 < γ ≤ 1 / L`, `x (k + 1) = prox_{γ g} (x k - γ f' (x k))` and a minimizer `x⋆` of
+`F = f + g` with `g x⋆ = s`,
+`F (x (N + 1)) - F x⋆ ≤ (1 - γ μ)ᴺ⁺¹ ‖x 0 - x⋆‖² / (2 γ)`. -/
+theorem ista_sub_le_pow_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f) (hμ : 0 ≤ μ)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ)
+    (hγL : γ * L ≤ 1) {x : ℕ → H} (hx : ∀ k, x (k + 1) = proxGradStep f' g γ (x k)) {xs : H}
+    {s : ℝ} (hs : g xs = s) (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs) (N : ℕ) :
+    ∃ r : ℝ, g (x (N + 1)) = r ∧
+      f (x (N + 1)) + r - (f xs + s) ≤ (1 - γ * μ) ^ (N + 1) * ‖x 0 - xs‖ ^ 2 / (2 * γ) := by
+  refine (ista_rate_of_strongConvexOn_of_descent hf hμ hf' hg hglsc hgp hγ (γ := fun _ ↦ γ)
+    (fun _ ↦ le_rfl) hx (fun k ↦ ?_) hs hxs N).2
+  have h1 := descent_lemma hf' hL (x k) (x (k + 1))
+  have h2 : L / 2 * ‖x (k + 1) - x k‖ ^ 2 ≤ ‖x (k + 1) - x k‖ ^ 2 / (2 * γ) := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hγL (sq_nonneg ‖x (k + 1) - x k‖)]
+  linarith
 
 /-- **Rate of the proximal gradient method with variable steps** under the sufficient decrease
 condition [Beck, Theorem 10.21][Beck] (there with constant steps or the backtracking procedure

@@ -66,7 +66,8 @@ above near a point of `A (dom f)`", which needs no lower semicontinuity.
   [BC, Corollary 16.50 (i), (v)][BC]
   (`ConvexAnalysis.subdifferential_sum_range_of_zero_mem_strongRelativeInterior`,
   `ConvexAnalysis.subdifferential_sum_range_of_intrinsicInterior`).
-* `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior`:
+* `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior` (in finite
+  dimension `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior`):
   `sri (dom f) ⊆ dom ∂f` for convex lower semicontinuous `f` that never takes the value `⊥`
   [BC, Corollary 16.49][BC].
 * The qualification is tight: it cannot be weakened to a closed conical hull of
@@ -141,6 +142,7 @@ sums or the strong relative interior (searched for these terms).
   15.3, 15.4 and 16.4, Theorem 27.2.
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 16.4 and
   23.8.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 3.18.
 
 ## Tags
 
@@ -760,6 +762,17 @@ theorem ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior [Comple
   rw [hsum] at h0
   obtain ⟨u, hu, -⟩ := h0
   exact ⟨u, hu⟩
+
+/-- **Subgradients on the relative interior of the domain** (special case of
+[Beck, Theorem 3.18][Beck], which does not need lower semicontinuity): in finite dimension a
+convex lower semicontinuous `f` with `f x > ⊥` has a subgradient at every point `x` of the relative
+interior of `dom f`. -/
+theorem ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior [FiniteDimensional ℝ H]
+    {x : H} (hf : ConvexFun f) (hflsc : LowerSemicontinuous f)
+    (hx : x ∈ intrinsicInterior ℝ (effectiveDomain f)) (hbot : ⊥ < f x) :
+    (subdifferential f x).Nonempty :=
+  hf.nonempty_subdifferential_of_mem_strongRelativeInterior hflsc
+    (by rwa [Convex.strongRelativeInterior_eq_intrinsicInterior hf.convex_effectiveDomain]) hbot
 
 /-- [BC, Corollary 16.49][BC]: `sri (dom f) ⊆ dom ∂f` for a convex lower semicontinuous `f` that
 never takes the value `⊥` ([BC] assumes `f` proper);

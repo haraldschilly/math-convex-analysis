@@ -211,26 +211,6 @@ theorem proxADMMDist_nonneg (hP : P.IsPositive) (hQ : Q.IsPositive) (hρ : 0 ≤
 
 /-! ### One step -/
 
-/-- For a symmetric `P`, the function `u ↦ (ρ / 2) ‖A u + w‖² + ⟪P (u - a), u - a⟫ / 2` has the
-gradient `ρ A† (A p + w) + P (p - a)` at `p`. -/
-theorem hasGradientAt_norm_sq_add_inner [CompleteSpace H] [CompleteSpace K]
-    (hP : (P : H →ₗ[ℝ] H).IsSymmetric) (A : H →L[ℝ] K) (ρ : ℝ) (w : K) (a p : H) :
-    HasGradientAt (fun u ↦ ρ / 2 * ‖A u + w‖ ^ 2 + ⟪P (u - a), u - a⟫_ℝ / 2)
-      (ρ • (A†) (A p + w) + P (p - a)) p := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  have h1 := (((A.hasFDerivAt (x := p)).add_const w).norm_sq).const_mul (ρ / 2)
-  have h2 : HasFDerivAt (fun u ↦ u - a) (ContinuousLinearMap.id ℝ H) p :=
-    (hasFDerivAt_id p).sub_const a
-  have h3 := ((P.hasFDerivAt.comp p h2).inner ℝ h2).mul_const (2⁻¹ : ℝ)
-  refine ((h1.add h3).congr_of_eventuallyEq (.of_forall fun u ↦ ?_)).congr_fderiv ?_
-  · simp [div_eq_mul_inv]
-  ext v
-  have hs : ⟪P v, p - a⟫_ℝ = ⟪P (p - a), v⟫_ℝ := by
-    rw [real_inner_comm]
-    exact (hP (p - a) v).symm
-  simp [ContinuousLinearMap.adjoint_inner_left, hs, -map_sub]
-  ring
-
 namespace IsProxADMMRun
 
 /-- The optimality condition of the `x`-step, [Beck, (15.15)][Beck]:

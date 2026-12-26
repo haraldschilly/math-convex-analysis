@@ -105,6 +105,7 @@ adapted.
 * [H. H. Bauschke, J. M. Borwein, P. L. Combettes, *Essential smoothness, essential strict
   convexity, and Legendre functions in Banach spaces*][BauschkeBorweinCombettes2001], 2001, Sections
   4 and 5.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 3.13.
 
 ## Tags
 
@@ -556,8 +557,8 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ H]
 
 /-- **A point outside the interior of a nonempty convex set has a normal vector** in finite
-dimension: there is `n ≠ 0` with `⟪y - x, n⟫ ≤ 0` for all `y ∈ C` (variant of
-[R, Corollary 11.6.1][R], which is for boundary points in every convex set). -/
+dimension [Beck, Theorem 3.13][Beck]: there is `n ≠ 0` with `⟪y - x, n⟫ ≤ 0` for all `y ∈ C`
+(variant of [R, Corollary 11.6.1][R], which is for boundary points in every convex set). -/
 theorem Convex.exists_ne_zero_forall_inner_sub_nonpos {C : Set H} (hC : Convex ℝ C)
     (hne : C.Nonempty) (hx : x ∉ interior C) : ∃ n ≠ 0, ∀ y ∈ C, ⟪y - x, n⟫_ℝ ≤ 0 := by
   rcases (interior C).eq_empty_or_nonempty with hi | ⟨a, ha⟩

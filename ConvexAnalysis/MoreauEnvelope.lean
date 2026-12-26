@@ -76,6 +76,7 @@ is proved on the epigraph: near-optimal points `y₁`, `y₂` for `x₁`, `x₂`
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 13 and 14.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Corollary 6.56.
 
 ## Tags
 
@@ -200,7 +201,8 @@ theorem HasSubgradientAt.hasSubgradientAt_moreauEnvelope {p x : H} (hγ : 0 < γ
   nlinarith [this]
 
 /-- The conjugate of the Moreau envelope: `(e_γ f)* = f* + γ ‖·‖² / 2`, for every `f` and `γ > 0`
-[BC, Proposition 13.24][BC] (there for `f` with values in `]-∞, +∞]`). -/
+[BC, Proposition 13.24][BC] (there for `f` with values in `]-∞, +∞]`),
+[Beck, Corollary 6.56][Beck] (there for proper, closed and convex `f`). -/
 theorem fenchelConjugate_moreauEnvelope (hγ : 0 < γ) (f : H → EReal) (u : H) :
     fenchelConjugate (moreauEnvelope γ f) u =
       fenchelConjugate f u + ((γ * ‖u‖ ^ 2 / 2 : ℝ) : EReal) := by

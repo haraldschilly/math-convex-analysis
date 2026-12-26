@@ -36,7 +36,9 @@ have the rate `O(1 / k²)` of FISTA (`O(1 / k)` for the proximal gradient method
 * `ConvexAnalysis.ista_rate_backtrack`, `ConvexAnalysis.ista_rate_backtrack_of_trial`: the
   **proximal gradient method with backtracking**, from the previous step (Beck's procedure B2) or
   from any trial steps `σ k ≥ min τ (β / L)`,
-  `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 (N + 1) min τ (β / L))` [Beck, Theorem 10.21][Beck].
+  `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 (N + 1) min τ (β / L))` [Beck, Theorem 10.21][Beck];
+  `ConvexAnalysis.ista_rate_backtrack_of_strongConvexOn`: the **linear rates** of the distances and
+  the values for strongly convex `f` [Beck, Theorem 10.29][Beck].
 * `ConvexAnalysis.fista_rate_backtrack`, `ConvexAnalysis.fista_rate_backtrack_beckTeboulle`:
   **FISTA with backtracking**, `F (x (N + 1)) - F x⋆ ≤ 2 ‖x 0 - x⋆‖² / (min τ (β / L) (N + 2)²)`
   for the Beck–Teboulle weights [Beck, Theorem 10.34][Beck].
@@ -320,6 +322,29 @@ theorem ista_rate_backtrack (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradient
   · rcases k with _ | k
     · exact hγ0
     · exact hγ k
+
+/-- **Linear convergence of the proximal gradient method with backtracking** for a `μ`-strongly
+convex `f`, `μ ≥ 0` [Beck, Theorem 10.29][Beck] (with the backtracking procedure B2): with the steps
+of `ista_rate_backtrack`, `δ = min τ (β / L)` and a minimizer `x⋆` of `F = f + g` with `g x⋆ = s`,
+`‖x N - x⋆‖² ≤ (1 - δ μ)ᴺ ‖x 0 - x⋆‖²` and
+`F (x (N + 1)) - F x⋆ ≤ (1 - δ μ)ᴺ⁺¹ ‖x 0 - x⋆‖² / (2 δ)`. -/
+theorem ista_rate_backtrack_of_strongConvexOn {μ : ℝ} (hf : StrongConvexOn univ μ f) (hμ : 0 ≤ μ)
+    (hf' : ∀ x, HasGradientAt f (f' x) x) (hL0 : 0 < L) (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖)
+    (hg : ConvexFun g) (hglsc : LowerSemicontinuous g) (hgp : IsProper g) {τ β : ℝ} (hτ : 0 < τ)
+    (hβ0 : 0 < β) (hβ1 : β < 1) {γ : ℕ → ℝ} {x : ℕ → H}
+    (hx : ∀ k, x (k + 1) = proxGradStep f' g (γ k) (x k))
+    (hγ0 : γ 0 = backtrack (ProxGradSufficientDecrease f f' g (x 0)) τ β)
+    (hγ : ∀ k, γ (k + 1) = backtrack (ProxGradSufficientDecrease f f' g (x (k + 1))) (γ k) β)
+    {xs : H} {s : ℝ} (hs : g xs = s) (hxs : IsMinOn (fun w ↦ (f w : EReal) + g w) univ xs)
+    (N : ℕ) :
+    ‖x N - xs‖ ^ 2 ≤ (1 - min τ (β / L) * μ) ^ N * ‖x 0 - xs‖ ^ 2 ∧
+      ∃ r : ℝ, g (x (N + 1)) = r ∧ f (x (N + 1)) + r - (f xs + s) ≤
+        (1 - min τ (β / L) * μ) ^ (N + 1) * ‖x 0 - xs‖ ^ 2 / (2 * min τ (β / L)) := by
+  have hb := backtrack_proxGrad hf' hL0 hL hτ hβ0 hβ1 hγ0 hγ
+  refine ista_rate_of_strongConvexOn_of_descent hf hμ hf' hg hglsc hgp
+    (lt_min hτ (div_pos hβ0 hL0)) (fun k ↦ (hb k).2.1) hx (fun k ↦ ?_) hs hxs N
+  have := (hb k).1
+  rwa [ProxGradSufficientDecrease, ← hx k] at this
 
 /-- **FISTA with backtracking** (the proof of [Beck, Theorem 10.34][Beck] with the weights of
 [Beck, Remark 10.35][Beck]; the backtracking procedure B3 of [Beck, Section 10.7.1][Beck], written

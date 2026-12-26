@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
+public import ConvexAnalysis.Gradient
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong.Basic
@@ -70,8 +71,8 @@ and `MirrorDescent.lean`. Nothing is adapted.
 
 ## References
 
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Sections 9.1 and 9.2. Beck
-  works in finite-dimensional normed spaces.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Sections 3.2, 9.1 and 9.2.
+  Beck works in finite-dimensional normed spaces.
 * [G. Chen, M. Teboulle, *Convergence analysis of a proximal-like minimization algorithm using
   Bregman functions*][ChenTeboulle1993], SIAM J. Optim. 3, 1993.
 
@@ -132,14 +133,8 @@ theorem hasFDerivWithinAt_bregmanDist (hw' : HasFDerivWithinAt w (w' x) C x) (y 
 derivative within `C`. -/
 theorem tendsto_slope_of_hasFDerivWithinAt {L : StrongDual ℝ E} (hC : Convex ℝ C) (hx : x ∈ C)
     (hy : y ∈ C) (hw : HasFDerivWithinAt w L C y) :
-    Tendsto (fun s : ℝ ↦ (w (y + s • (x - y)) - w y) / s) (𝓝[>] 0) (𝓝 (L (x - y))) := by
-  have h : HasDerivWithinAt (fun s : ℝ ↦ w (y + s • (x - y))) (L (x - y))
-      ((fun s : ℝ ↦ y + s • (x - y)) ⁻¹' C) 0 := hw.hasLineDerivWithinAt (x - y)
-  have h1 : HasDerivWithinAt (fun s : ℝ ↦ w (y + s • (x - y))) (L (x - y)) (Ioo 0 1) 0 :=
-    h.mono fun s hs ↦ hC.add_smul_sub_mem hy hx ⟨hs.1.le, hs.2.le⟩
-  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp), nhdsWithin_Ioo_eq_nhdsGT one_pos] at h1
-  refine h1.congr fun s ↦ ?_
-  simp [slope_def_field]
+    Tendsto (fun s : ℝ ↦ (w (y + s • (x - y)) - w y) / s) (𝓝[>] 0) (𝓝 (L (x - y))) :=
+  Convex.tendsto_slope_of_hasLineDerivWithinAt hC hy hx (hw.hasLineDerivWithinAt (x - y))
 
 /-- The **lower bound of the Bregman distance** [Beck, Lemma 9.4 (a)][Beck]: if `w` is `σ`-strongly
 convex on `C` and `w' y` is its derivative within `C` at `y ∈ C`, then `σ / 2 ‖x - y‖² ≤ B(x, y)`
@@ -166,9 +161,10 @@ theorem ConvexOn.bregmanDist_nonneg (hw : ConvexOn ℝ C w) (hx : x ∈ C) (hy :
     (hw' : HasFDerivWithinAt w (w' y) C y) : 0 ≤ bregmanDist w w' x y := by
   simpa using StrongConvexOn.le_bregmanDist (strongConvexOn_zero.2 hw) hx hy hw'
 
-/-- **Converse of the gradient inequality** in a normed space: if `0 ≤ B(x, y)` for all `x, y` in
-the convex set `C`, then `w` is convex on `C`. The map `w'` is arbitrary. The form with an inner
-product is `ConvexAnalysis.convexOn_of_forall_add_inner_le`. -/
+/-- **Converse of the gradient inequality** in a normed space [Beck, Lemma 3.11][Beck]: if
+`0 ≤ B(x, y)` for all `x, y` in the convex set `C`, then `w` is convex on `C`. The map `w'` is
+arbitrary, so `w` need only have a subgradient relative to `C` at each point of `C`. The form with
+an inner product is `ConvexAnalysis.convexOn_of_forall_add_inner_le`. -/
 theorem convexOn_of_forall_bregmanDist_nonneg (hC : Convex ℝ C)
     (h : ∀ x ∈ C, ∀ y ∈ C, 0 ≤ bregmanDist w w' x y) : ConvexOn ℝ C w := by
   refine ⟨hC, fun x hx y hy a b ha hb hab ↦ ?_⟩

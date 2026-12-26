@@ -69,6 +69,7 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `nuclearNorm_add_l1_average_sub_le`),
 `AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
 `eq_of_ae_hasFDerivAt_zero`), `AcceleratedVariants` (`ista_rate_backtrack`,
+`ista_rate_backtrack_of_strongConvexOn`,
 `fista_rate_backtrack_beckTeboulle` with steps found by backtracking from `1 > 1 / L` with
 `β = 1/3`, where at `x₀ = 1` the first step backtracks (`backtrack_sqDecrease_one`), and
 `ista_rate_backtrack_of_trial` with the fixed trial step `1`; `fista_rate_of_weights`,
@@ -88,7 +89,8 @@ at the center, `alphaBBBound_le_cons`, and `isRun_alphaBB`, `exists_isMinOn_and_
 `exists_incumbent_sub_bound_le_alphaBB` with the Gerschgorin parameters of the boxes; αBB
 strictly below the McCormick envelope of `x₀ x₁` at `(0, 1/2)`), `Algorithms`
 (`ista_rate`,
-`ista_norm_sub_sq_le_of_strongConvexOn`, `fista_rate`, `lipschitzWith_iff_norm_le`), `Averaged`
+`ista_norm_sub_sq_le_of_strongConvexOn`,
+`ista_sub_le_pow_of_strongConvexOn`, `fista_rate`, `lipschitzWith_iff_norm_le`), `Averaged`
 (`IsAveraged.comp`), `AugmentedLagrangian` (for [NW, Example 12.1]:
 `IsKKTPoint.exists_forall_add_sq_le_augmentedLagrangian`; for `min x₁² - x₂²` subject to
 `x₂² = 0` on `ℝ²`, where LICQ fails, with `λ = -2`: the same; for `min x` subject to `x = 1` with
@@ -850,6 +852,14 @@ example (x₀ : ℝ) (N : ℕ) :=
     (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 2))^[k] x₀)
     (fun _ ↦ Function.iterate_succ_apply' _ _ _) isMinOn_sq_ι01 N
 
+/-- The linear rate of the values for the `2`-strongly convex `x²`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  ista_sub_le_pow_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (g := ι01) (γ := 1 / 4) (μ := 2) sq_strongConvex two_pos.le
+    sq_hasGradientAt two_mul_lipschitz ι01_convex ι01_lsc ι01_proper (by norm_num) (by norm_num)
+    (x := fun k ↦ (proxGradStep (fun x ↦ 2 * x) ι01 (1 / 4))^[k] x₀)
+    (fun _ ↦ Function.iterate_succ_apply' _ _ _) ι01_zero isMinOn_sq_ι01 N
+
 /-- FISTA with the weights `t k = 1`. -/
 example (x₀ : ℝ) (N : ℕ) :=
   fista_rate (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2) (g := ι01)
@@ -938,6 +948,15 @@ example (x₀ : ℝ) (N : ℕ) :=
     (τ := 1) (β := 1 / 3) one_pos (by norm_num) (by norm_num)
     (γ := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).2) (x := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).1)
     (fun _ ↦ rfl) rfl (fun _ ↦ rfl) ι01_zero N
+
+/-- The linear rates with backtracking from the step `1`, with `β = 1/3`. -/
+example (x₀ : ℝ) (N : ℕ) :=
+  ista_rate_backtrack_of_strongConvexOn (f := fun x : ℝ ↦ x ^ 2) (f' := fun x ↦ 2 * x) (L := 2)
+    (g := ι01) (μ := 2) sq_strongConvex two_pos.le sq_hasGradientAt (by norm_num)
+    two_mul_lipschitz ι01_convex ι01_lsc ι01_proper
+    (τ := 1) (β := 1 / 3) one_pos (by norm_num) (by norm_num)
+    (γ := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).2) (x := fun k ↦ (istaBacktrack 1 (1 / 3) x₀ k).1)
+    (fun _ ↦ rfl) rfl (fun _ ↦ rfl) ι01_zero isMinOn_sq_ι01 N
 
 /-- The proximal gradient method for `x² + ι_[0,1]` with backtracking restarted at the trial step
 `1` in every iteration. -/

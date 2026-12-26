@@ -5088,8 +5088,8 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     `ADMMErgodicExamples.lean`: `min ‖T x - b‖² / 2 + τ ‖D x‖₁` without linear systems, and the low-rank plus sparse
     decomposition of a matrix with the nuclear norm, both with explicit steps and rates; since the reviews also
     ADMM for the LASSO and basis pursuit.
-    `ADMM.lean`: Fermat's rule for a convex plus a differentiable function (`ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`), from
-    which the optimality condition of the ADMM steps now follows.
+    `Cocoercive.lean`: Fermat's rule for a convex plus a differentiable function (`ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`),
+    from which the optimality condition of the ADMM steps now follows.
     The source: Theorem 15.4 and both constants are correct as printed; the averages are over the iterates `1, …, N + 1`. Slips
     without consequences: p. 431 writes `z ∈ dom h₁` for `z ∈ dom h₂`; the linearized method admits `α = 0` for `A = 0`;
     p. 433 pairs `f₁` with `z` and `f₂` with `w` in the function of the second block, the other way round than in the problem and
@@ -5140,7 +5140,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | 70% of the theorems, lemmas and corollaries, 60% with definitions and examples (count of 2026-12-26, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
+| Beck | 72% of the theorems, lemmas and corollaries, 61% with definitions and examples (count of 2026-12-26, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
@@ -5153,61 +5153,69 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 
 ### Beck, result by result
 
-Count of 2026-12-26, at the end of M21. Counted are the numbered theorems, lemmas, corollaries, definitions and
-examples of Chapters 2–15 (274 theorems, lemmas and corollaries, 184 definitions and examples), found by their headings in
-the book. Left out are remarks, assumptions and Chapter 1 (normed spaces and linear maps, Mathlib's field). A
-result counts as *full* if the library or Mathlib has its statement, also in a more general or corrected form, as *part* if
-only a part, a special case or the content without the form of the book is there, else as *open*; the percentage counts
-a part as one half. The starting point were the citations that the index of cited results reads (`site/book_index.py`).
-The Lean statement of each result counted as full or part was read against the book; results without a citation were
-searched for by statement in the library and in Mathlib.
+Count of 2026-12-26, at the end of M21. Counted are the numbered theorems, lemmas, corollaries, definitions and examples
+of Chapters 2–15 (274 theorems, lemmas and corollaries, among them the one proposition; 184 definitions and examples),
+found by their headings in the book. Left out are remarks, assumptions and Chapter 1 (normed spaces and linear maps,
+Mathlib's field). A result counts as *full* if the library or Mathlib has its statement, also in a more general or
+corrected form, as *part* if only a part, a special case or the content without the form of the book is there, else as
+*open*; the percentage counts a part as one half. The starting point were the citations that the index of cited results
+reads (`site/book_index.py`). The classification compares the statements by reading, book against Lean; results without
+a citation were searched for by statement in the library and in Mathlib. An independent review checked a sample of 60
+results and found two classified wrongly, both too low. After it, the theorems, lemmas and corollaries counted as open
+were searched for once more by statement: 13 results of the count went up (3.11, 3.13 and 6.56 to full; 3.18, 3.19,
+3.21, 3.22, 3.25, 4.23, 5.30, 8.2, 8.20 and 10.27 to part), and 10.29, counted as full before, is now there with its
+part (c) and with backtracking.
 
 | Chapter | theorems, lemmas, corollaries: full / part / open | covered | definitions, examples: full / part / open | covered, all |
 |---|---|---|---|---|
 | 2 | 16 / 1 / 1 | 92% | 7 / 4 / 7 | 71% |
-| 3 | 20 / 9 / 13 | 58% | 12 / 7 / 14 | 53% |
-| 4 | 11 / 3 / 2 | 78% | 3 / 4 / 0 | 76% |
-| 5 | 9 / 2 / 3 | 71% | 4 / 5 / 6 | 57% |
-| 6 | 19 / 6 / 11 | 61% | 5 / 7 / 21 | 44% |
+| 3 | 22 / 13 / 7 | 68% | 12 / 7 / 14 | 59% |
+| 4 | 11 / 4 / 1 | 81% | 3 / 4 / 0 | 78% |
+| 5 | 9 / 3 / 2 | 75% | 4 / 5 / 6 | 59% |
+| 6 | 20 / 5 / 11 | 62% | 5 / 7 / 21 | 45% |
 | 7 | 9 / 0 / 0 | 100% | 5 / 11 / 6 | 63% |
-| 8 | 22 / 4 / 6 | 75% | 2 / 0 / 5 | 67% |
+| 8 | 22 / 6 / 4 | 78% | 2 / 0 / 5 | 69% |
 | 9 | 14 / 0 / 0 | 100% | 4 / 0 / 3 | 86% |
-| 10 | 23 / 8 / 8 | 69% | 8 / 5 / 9 | 61% |
+| 10 | 23 / 9 / 7 | 71% | 8 / 5 / 9 | 62% |
 | 11 | 1 / 5 / 9 | 23% | 0 / 0 / 2 | 21% |
 | 12 | 10 / 0 / 2 | 83% | 2 / 0 / 3 | 71% |
 | 13 | 8 / 2 / 6 | 56% | 4 / 0 / 2 | 59% |
 | 14 | 7 / 0 / 2 | 78% | 3 / 0 / 0 | 83% |
 | 15 | 2 / 0 / 0 | 100% | 2 / 0 / 2 | 67% |
-| all | 171 / 40 / 63 | 70% | 61 / 43 / 80 | 60% |
+| all | 174 / 48 / 52 | 72% | 61 / 43 / 80 | 61% |
 
 Uncertainty: the numbers of results are exact (every number in each chapter is accounted for), the classification is a
-judgement by one reader. With parts counted as nothing or as full the overall figure is 51% or 69%, for theorems, lemmas and
-corollaries 62% or 77%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts as full where the book lets `f` be smooth on
-the interior of its domain (mostly Chapter 10); a statement for Hilbert spaces counts as full where the book has a
-general norm only as a frame; and a definition counts as full if the notion is used under another name. The other way
-round, all examples have the same weight as theorems, although several are numerical experiments. Results that the search
-missed would raise the figure.
+judgement by reading. With parts counted as nothing or as full the overall figure is 51% or 71%, for theorems, lemmas
+and corollaries 64% or 81%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts
+as full where the book lets `f` be smooth on the interior of its domain (mostly Chapter 10); a statement for Hilbert spaces
+counts as full where the book has a general norm only as a frame; and a definition counts as full if the notion is used
+under another name. The other way round, all examples have the same weight as theorems, although several are numerical
+experiments. Results that the search missed would raise the figure.
 
-What is missing or only there in part, by number:
+The main gaps, by number. Several results are there only in part because the library assumes lower semicontinuity where the
+book does not (3.18, 3.19, 3.40, 4.5, 4.15, for example).
 
 - **Chapters 2–4** (tools): one-dimensional closed convex functions (2.22); half the squared norm
-  minus half the squared distance to any set (2.17); convexity from subgradients (3.11);
-  subgradients at relative interior points and unbounded subdifferentials (3.18–3.20); directional derivatives of
-  convex functions and of maxima as statements of their own (3.21–3.25; the max formula 3.26 only through Clarke's derivative
-  and as an inequality); the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the
+  minus half the squared distance to any set (2.17); subgradients at relative interior points without lower semicontinuity
+  (3.18, 3.19) and unbounded subdifferentials (3.20); directional derivatives of convex functions as statements of their
+  own (3.21, 3.22, 3.25 and the max formula 3.26 are there only through Clarke's derivative) and the directional derivative
+  of a maximum without continuity (3.24; the library has the maximum for Clarke regular functions, by subdifferentials);
+  the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the
   distance (3.44–3.56, several); the value function beyond its multipliers (3.57–3.59); the simplex (3.69, 3.70), medians
   and location problems (3.64–3.66); Fritz John conditions (3.76, 3.77); infimal convolutions as conjugates (4.19);
-  Lipschitz functions and bounded domains of conjugates (4.23).
-- **Chapters 5 and 6**: Taylor's formula with a Hessian in between (5.10); smoothness of infimal convolutions (5.30);
+  bounded domains of conjugates of Lipschitz functions (4.23, where only the equivalence with bounded subgradients is there).
+- **Chapters 5 and 6**: Taylor's formula with a Hessian in between (5.10); smoothness of infimal convolutions (5.30, only for
+  the Moreau envelope);
   `ℓᵖ` norms and the log-sum-exp function (5.11, 5.15, 5.28); proximal points of functions of a norm (6.18–6.23) and
   of the distance (6.43); projections onto a hyperplane or half-space with a box, onto level sets and epigraphs (6.27, 6.30–6.38);
   sums of the largest entries and the squared `ℓ¹` norm (6.50, 6.51, 6.68–6.72); envelopes of separable functions (6.57–6.59).
 - **Chapter 7**: Schatten norms for general `p` and Ky Fan norms (7.23, 7.24), some rows of the lists of conjugates and proximal
   maps.
-- **Chapter 8**: descent directions and the example where exact line search fails (8.1–8.6); the greedy projection
-  method (8.20, 8.21); the projected form of the stochastic subgradient method (8.35–8.37, proved without a constraint).
+- **Chapter 8**: descent directions (8.2 only for differentiable functions) and the example where exact line search
+  fails (8.1–8.6); the greedy projection method (8.21; of 8.20 only the Lipschitz constant of each distance); the
+  projected form of the stochastic subgradient method (8.35–8.37, proved without a constraint).
 - **Chapter 10**: monotonicity and Lipschitz continuity of the gradient mapping (10.9, 10.10) and rates for its norm
-  (10.26, 10.27); MFISTA (10.40), restarts for strongly convex functions (10.41); the calculus of
+  (10.26, 10.27 (b)); MFISTA (10.40), restarts for strongly convex functions (10.41); the calculus of
   smooth approximations with its examples (10.43–10.50, 10.54, 10.55).
 - **Chapter 11**: block proximal gradient methods, cyclic and randomized; only the case of two blocks without
   convexity (PALM) and the recursion 11.17 are there.
@@ -6404,11 +6412,21 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
 
   The scan for identical statements found two pairs, both intended. The unused-hypothesis scan (2,389 theorems, and
   Batteries' linter for the instance arguments) found the finiteness assumptions of `diagCLM` and `edgeDiffCLM`, which are
-  dropped. No statement got weaker and no public name disappeared. 178512 → 178408 lines. Left, because the
+  dropped. No statement got weaker and no public name disappeared. 178512 → 178408 lines (before the review). Left, because the
   statements differ: the recursions behind the rates (`mul_one_add_le_of_le_sub_mul_sq`, those of `NonEuclideanGradient.lean`,
   `le_two_mul_div_of_le_sub_mul_add`, `le_div_of_le_mul_add`), the lemmas on quadratic growth at a minimizer (each already a few
   lines from one subgradient inequality), the Lyapunov functions of the two ADMM proofs, and `prox_mul_sum_abs_entries`
-  (matrices). `tendsto_slope_of_hasFDerivWithinAt` is still needed.
+  (matrices).
   Checks after the changes: build with `--wfail`, sources, axioms, `NonVacuity.lean`, examples, website and the
   docstring and unused-argument linters pass; the vacuity scan of the 15 changed modules has no hit.
   This run also counted what the library has of Beck's book, see "Beck, result by result" in the coverage section.
+  An independent review compared the 8,260 public declarations before and after and confirmed all statements and
+  signatures; its findings are on the count of Beck and on leftovers. Acted on: the classification of 3.13, 3.18, 3.19, 3.21,
+  3.22, 3.25 and 6.56, a second search through the results counted as open, and the text of that section. New theorems:
+  `ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior` (3.18, for lower semicontinuous functions) and the rest of
+  10.29, the linear rate of the values with constant step (`ista_sub_le_pow_of_strongConvexOn`) and both rates with
+  backtracking (`ista_rate_backtrack_of_strongConvexOn`), from the common `ista_rate_of_strongConvexOn_of_descent`. The limit
+  of the slopes along a segment is proved once (`Convex.tendsto_slope_of_hasLineDerivWithinAt`, `Gradient.lean`), and
+  `hasGradientAt_norm_sq_add_inner` moved to `ADMM.lean`, where it also serves the penalty term. Not done: 3.18 without
+  lower semicontinuity, and the directional derivative of convex functions apart from Clarke's. The library now has 178521
+  lines. All checks of the run were repeated and pass; the vacuity scan covers the nine changed modules.
