@@ -11,6 +11,7 @@ public import ConvexAnalysis.Polar
 public import ConvexAnalysis.ProxCalculus
 public import ConvexAnalysis.Simplex
 public import ConvexAnalysis.SpectralFunction
+public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.Matrix.PosDef
 
 /-!
@@ -46,7 +47,8 @@ entries of the tables in [Beck, Chapter 7][Beck].
 * `ConvexAnalysis.prox_const_mul_sum_abs_eigenvalueVector`: the proximal operator of the trace norm
   is soft thresholding of the eigenvalues.
 * `ConvexAnalysis.prox_convexIndicator_posSemidef`: **the projection onto the cone of positive
-  semidefinite matrices** is `U diag(max (v i) 0) Uᵀ`.
+  semidefinite matrices** is `U diag(max (v i) 0) Uᵀ`;
+  `ConvexAnalysis.prox_convexIndicator_posSemidef_eq_iff`: a criterion without a diagonalization.
 * `ConvexAnalysis.prox_convexIndicator_spectahedron`: the projection onto the spectahedron, from the
   projection onto the simplex `ConvexAnalysis.prox_convexIndicator_euclideanSimplex`.
 * `ConvexAnalysis.trace_mul_lt_sum_eigenvalues_diagonal`: Fan's inequality is strict for
@@ -58,6 +60,9 @@ The projection onto the simplex and the proximal operator of the largest eigenva
 with `∑ i, max (v i - μ) 0 = α`. It is an argument of the theorems, and
 `ConvexAnalysis.exists_sum_max_sub_eq` shows that it exists. For the largest eigenvalue, Beck's
 formula `λ - α P_Δ(λ / α)` is written as `min (v i) μ`, which is the same number.
+
+**Multiples.** A multiple of a real-valued function is written `((α * g Z : ℝ) : EReal)`, one of a
+function with the value `⊤`, here `logDetBarrier`, is written `(α : EReal) * f Z`.
 
 ## References
 
@@ -113,7 +118,6 @@ theorem prox_sum_eigenvalueVector (hc : ConvexFun φ) (hl : LowerSemicontinuous 
       symmetricMatrices n) : Matrix n n ℝ) = U * diagonal (fun i ↦ prox φ (v i)) * Uᵀ := by
   rw [(isPermSymmetric_sum φ).prox_comp_eigenvalueVector
     (convexFun_sum_apply_euclideanSpace (fun _ ↦ hc) fun _ ↦ hp.1)
-    (lowerSemicontinuous_sum_apply_euclideanSpace fun _ ↦ hl)
     (isProper_sum_apply_euclideanSpace fun _ ↦ hp) hU hX,
     prox_sum_apply_euclideanSpace (fun _ ↦ hc) (fun _ ↦ hl) fun _ ↦ hp]
   rfl
@@ -216,13 +220,10 @@ theorem fenchelConjugate_logDetBarrier_of_posDef {Y : symmetricMatrices n}
     fenchelConjugate logDetBarrier Y =
       ((-Fintype.card n - Real.log (-(Y : Matrix n n ℝ)).det : ℝ) : EReal) := by
   have hYh : (Y : Matrix n n ℝ).IsHermitian := Y.2
-  obtain ⟨U, hU, e⟩ := exists_eq_mul_diagonal_eigenvalueVector Y
+  obtain ⟨σ, hσ⟩ := exists_perm_eigenvalueVector_neg Y
   have hneg : ∀ i, eigenvalueVector Y i < 0 := fun i ↦ by
-    have h := hY.eigenvalues_pos
-    obtain ⟨σ, hσ⟩ := exists_perm_eigenvalueVector_eq (X := -Y) (v := fun i ↦ -eigenvalueVector Y i)
-      hU (by rw [Submodule.coe_neg, e]; simp [← diagonal_neg])
     have h1 := hσ (σ⁻¹ i)
-    have h2 : 0 < eigenvalueVector (-Y) (σ⁻¹ i) := h _
+    have h2 : 0 < eigenvalueVector (-Y) (σ⁻¹ i) := hY.eigenvalues_pos _
     rw [h1] at h2
     simpa using h2
   rw [funext logDetBarrier_eq_sum, (isPermSymmetric_sum _).fenchelConjugate_comp_eigenvalueVector]
@@ -242,10 +243,8 @@ theorem fenchelConjugate_logDetBarrier_of_not_posDef {Y : symmetricMatrices n}
   rw [funext logDetBarrier_eq_sum,
     (isPermSymmetric_sum _).fenchelConjugate_comp_eigenvalueVector] at h
   have hneg := mem_effectiveDomain_fenchelConjugate_sum_burgReal_iff.1 (lt_top_iff_ne_top.2 h)
-  obtain ⟨U, hU, e⟩ := exists_eq_mul_diagonal_eigenvalueVector Y
   have hYh : (-(Y : Matrix n n ℝ)).IsHermitian := (-Y).2
-  obtain ⟨σ, hσ⟩ := exists_perm_eigenvalueVector_eq (X := -Y) (v := fun i ↦ -eigenvalueVector Y i)
-      hU (by rw [Submodule.coe_neg, e]; simp [← diagonal_neg])
+  obtain ⟨σ, hσ⟩ := exists_perm_eigenvalueVector_neg Y
   refine hYh.posDef_iff_eigenvalues_pos.2 fun i ↦ ?_
   have : hYh.eigenvalues i = - eigenvalueVector Y (σ i) := hσ i
   rw [this]
@@ -327,7 +326,7 @@ theorem prox_const_mul_sum_abs_eigenvalueVector {τ : ℝ} (hτ : 0 ≤ τ)
       beta_reduce
       rw [← Equiv.sum_comp σ fun i ↦ |x i|]
   rw [hs.prox_comp_eigenvalueVector (convexFun_coe_iff.2 (convexOn_mul_sum_abs hτ))
-    (Continuous.lowerSemicontinuous_coe (continuous_mul_sum_abs τ)) (isProper_coe _) hU hX,
+    (isProper_coe _) hU hX,
     prox_mul_sum_abs hτ]
 
 /-- The positive semidefinite matrices are the symmetric matrices with nonnegative eigenvalues. -/
@@ -343,15 +342,64 @@ theorem prox_convexIndicator_posSemidef (hU : U ∈ orthogonalGroup n ℝ)
     ((prox (convexIndicator {Z : symmetricMatrices n | (Z : Matrix n n ℝ).PosSemidef}) X :
       symmetricMatrices n) : Matrix n n ℝ) = U * diagonal (fun i ↦ max (v i) 0) * Uᵀ := by
   rw [setOf_posSemidef_eq, prox_convexIndicator_setOf_eigenvalueVector_mem
-    (C := {x : EuclideanSpace ℝ n | ∀ i, 0 ≤ x i}) (fun σ x hx i ↦ hx (σ i)) ?_ ?_
+    (C := {x : EuclideanSpace ℝ n | ∀ i, 0 ≤ x i}) (fun σ x hx i ↦ hx (σ i)) ?_
     ⟨0, fun i ↦ le_rfl⟩ hU hX, prox_convexIndicator_nonnegOrthant]
-  · intro x hx y hy a b ha hb _ i
-    have h1 := hx i
-    have h2 := hy i
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    positivity
-  · simp only [ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_le continuous_const (by fun_prop)
+  intro x hx y hy a b ha hb _ i
+  have h1 := hx i
+  have h2 := hy i
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  positivity
+
+omit [DecidableEq n] in
+/-- The trace of the product of two positive semidefinite matrices is nonnegative. -/
+theorem trace_mul_nonneg_of_posSemidef {A B : Matrix n n ℝ} (hA : A.PosSemidef)
+    (hB : B.PosSemidef) : 0 ≤ trace (A * B) := by
+  classical
+  obtain ⟨U, hU, hX⟩ := exists_eq_mul_diagonal_eigenvalueVector ⟨B, hB.1⟩
+  have h : (Uᵀ * A * U).PosSemidef := hA.conjTranspose_mul_mul_same U
+  have e : trace (A * B) = ∑ i, (Uᵀ * A * U) i i * hB.1.eigenvalues i := by
+    change B = _ at hX
+    conv_lhs => rw [hX]
+    rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.trace]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_diagonal _ _ _ _
+  rw [e]
+  exact Finset.sum_nonneg fun i _ ↦ mul_nonneg h.diag_nonneg (hB.eigenvalues_nonneg i)
+
+/-- **The projection onto the positive semidefinite matrices without a diagonalization**, a special
+case of [BC, Proposition 6.28][BC]: `P` is the projection of `X` iff `P` and `P - X` are positive
+semidefinite and `tr (P (P - X)) = 0`. -/
+theorem prox_convexIndicator_posSemidef_eq_iff {P : symmetricMatrices n} :
+    prox (convexIndicator {Z : symmetricMatrices n | (Z : Matrix n n ℝ).PosSemidef}) X = P ↔
+      (P : Matrix n n ℝ).PosSemidef ∧ ((P : Matrix n n ℝ) - X).PosSemidef ∧
+        trace ((P : Matrix n n ℝ) * ((P : Matrix n n ℝ) - (X : Matrix n n ℝ))) = 0 := by
+  have hin : ∀ Y : symmetricMatrices n,
+      ⟪Y, X - P⟫_ℝ = -trace ((Y : Matrix n n ℝ) * ((P : Matrix n n ℝ) - (X : Matrix n n ℝ))) := by
+    intro Y
+    rw [inner_symmetricMatrices, Submodule.coe_sub, ← trace_neg, ← Matrix.mul_neg, neg_sub]
+  constructor
+  · rintro rfl
+    obtain ⟨U, hU, hX⟩ := exists_eq_mul_diagonal_eigenvalueVector X
+    have hU' := (mem_orthogonalGroup_iff' _ _).1 hU
+    have hpsd : ∀ w : n → ℝ, (∀ i, 0 ≤ w i) → (U * diagonal w * Uᵀ).PosSemidef := fun w hw ↦
+      (PosSemidef.diagonal hw).mul_mul_conjTranspose_same U
+    rw [prox_convexIndicator_posSemidef hU hX]
+    have e : U * diagonal (fun i ↦ max (eigenvalueVector X i) 0) * Uᵀ - X =
+        U * diagonal (fun i ↦ max (eigenvalueVector X i) 0 - eigenvalueVector X i) * Uᵀ := by
+      conv_lhs => rw [hX]
+      rw [← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
+    refine ⟨hpsd _ fun i ↦ le_max_right _ _, e ▸ hpsd _ fun i ↦ sub_nonneg.2 (le_max_left _ _), ?_⟩
+    have h0 : ∀ i, max (eigenvalueVector X i) 0 *
+        (max (eigenvalueVector X i) 0 - eigenvalueVector X i) = 0 := fun i ↦ by
+      rcases le_total (eigenvalueVector X i) 0 with h | h
+      · rw [max_eq_right h, zero_mul]
+      · rw [max_eq_left h, sub_self, mul_zero]
+    rw [e, show ∀ A B : Matrix n n ℝ, U * A * Uᵀ * (U * B * Uᵀ) = U * (A * (Uᵀ * U) * B) * Uᵀ by
+      simp only [Matrix.mul_assoc, implies_true], hU', Matrix.mul_one, diagonal_mul_diagonal]
+    simp [h0]
+  · rintro ⟨h1, h2, h3⟩
+    refine prox_convexIndicator_eq_of_inner_le h1 fun Y hY ↦ ?_
+    rw [inner_sub_left, hin, hin, h3]
+    simpa using trace_mul_nonneg_of_posSemidef hY h2
 
 end Prox
 
@@ -434,37 +482,40 @@ theorem supportFunction_euclideanSimplex [Nonempty ι] (u : EuclideanSpace ℝ �
       (single_mem_probabilitySimplex j) u
     simpa [EuclideanSpace.inner_single_left] using this
 
-/-- **The proximal operator of `α` times the largest coordinate**, `α > 0`, a variant of
-[Beck, Example 6.49][Beck]: it replaces `x i` by `min (x i) μ`, where `∑ i, max (x i - μ) 0 = α`. -/
-theorem prox_const_mul_iSup_euclideanSpace [Nonempty ι] {α μ : ℝ} (hα : 0 < α)
-    {x : EuclideanSpace ℝ ι} (hμ : ∑ i, max (x i - μ) 0 = α) :
-    prox (fun y : EuclideanSpace ℝ ι ↦ (α : EReal) * ((⨆ i, y i : ℝ) : EReal)) x =
+/-- **The proximal operator of `α` times the largest coordinate**, a variant of
+[Beck, Example 6.49][Beck]: it replaces `x i` by `min (x i) μ`, where `∑ i, max (x i - μ) 0 = α`.
+This equation implies `α ≥ 0`. -/
+theorem prox_const_mul_iSup_euclideanSpace {α μ : ℝ} {x : EuclideanSpace ℝ ι}
+    (hμ : ∑ i, max (x i - μ) 0 = α) :
+    prox (fun y : EuclideanSpace ℝ ι ↦ ((α * ⨆ i, y i : ℝ) : EReal)) x =
       toLp 2 fun i ↦ min (x i) μ := by
-  have hc : ConvexFun (convexIndicator (euclideanSimplex ι)) :=
-    convexFun_convexIndicator_iff.2 convex_euclideanSimplex
-  have hl : LowerSemicontinuous (convexIndicator (euclideanSimplex ι)) :=
-    lowerSemicontinuous_convexIndicator_iff.2 isClosed_euclideanSimplex
-  have hp : IsProper (convexIndicator (euclideanSimplex ι)) :=
-    isProper_convexIndicator_iff.2 euclideanSimplex_nonempty
-  have h := hc.prox_const_mul_fenchelConjugate hl hp hα x
-  have hμ' : ∑ i, max ((α⁻¹ • x) i - α⁻¹ * μ) 0 = 1 := by
-    have e : ∀ i, max ((α⁻¹ • x) i - α⁻¹ * μ) 0 = α⁻¹ * max (x i - μ) 0 := fun i ↦ by
-      rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hα.le), mul_zero, mul_sub, PiLp.smul_apply,
-        smul_eq_mul]
-    simp only [e]
-    rw [← Finset.mul_sum, hμ, inv_mul_cancel₀ hα.ne']
-  rw [fenchelConjugate_convexIndicator, const_mul_convexIndicator (inv_pos.2 hα),
-    prox_convexIndicator_euclideanSimplex hμ'] at h
-  simp only [supportFunction_euclideanSimplex] at h
-  rw [h]
-  ext i
-  have e : max (α⁻¹ * x i - α⁻¹ * μ) 0 = α⁻¹ * max (x i - μ) 0 := by
-    rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hα.le), mul_zero, mul_sub]
-  simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, e]
-  rw [mul_inv_cancel_left₀ hα.ne']
-  rcases le_total (x i) μ with h1 | h1
-  · rw [max_eq_right (by linarith), min_eq_left h1, sub_zero]
-  · rw [max_eq_left (by linarith), min_eq_right h1, sub_sub_cancel]
+  refine HasSubgradientAt.prox_eq ?_
+  rw [hasSubgradientAt_coe_iff]
+  intro y
+  set p : EuclideanSpace ℝ ι := toLp 2 fun i ↦ min (x i) μ
+  have hd : ∀ t : ℝ, t - min t μ = max (t - μ) 0 ∧ min t μ * (t - min t μ) = μ * max (t - μ) 0 :=
+    fun t ↦ by
+      rcases le_total t μ with h | h
+      · rw [min_eq_left h, max_eq_right (sub_nonpos.2 h)]
+        simp
+      · rw [min_eq_right h, max_eq_left (sub_nonneg.2 h)]
+        exact ⟨rfl, rfl⟩
+  have h1 : ⟪p, x - p⟫_ℝ = α * μ := by
+    rw [← hμ, mul_comm, Finset.mul_sum, PiLp.inner_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ (mul_comm _ _).trans (hd (x i)).2
+  have h2 : ⟪y, x - p⟫_ℝ ≤ α * ⨆ i, y i := by
+    rw [← hμ, Finset.sum_mul, PiLp.inner_apply]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [← (hd (x i)).1]
+    exact mul_le_mul_of_nonneg_left (le_ciSup (finite_range fun i ↦ y i).bddAbove i)
+      ((le_max_right _ _).trans_eq (hd (x i)).1.symm)
+  have h3 : α * ⨆ i, p i ≤ α * μ := by
+    have hα : 0 ≤ α := hμ ▸ Finset.sum_nonneg fun i _ ↦ le_max_right _ _
+    rcases isEmpty_or_nonempty ι with h | h
+    · simp [← hμ]
+    · exact mul_le_mul_of_nonneg_left (ciSup_le fun i ↦ min_le_right _ _) hα
+  rw [inner_sub_left, h1]
+  linarith
 
 end Simplex
 
@@ -496,12 +547,10 @@ theorem prox_convexIndicator_spectahedron (hU : U ∈ orthogonalGroup n ℝ)
   have hne : (euclideanSimplex n).Nonempty :=
     ⟨toLp 2 fun i ↦ max (v i - μ) 0, fun i ↦ le_max_right _ _, hμ⟩
   rw [spectahedron_eq, prox_convexIndicator_setOf_eigenvalueVector_mem perm_mem_euclideanSimplex
-    convex_euclideanSimplex isClosed_euclideanSimplex hne hU hX,
+    convex_euclideanSimplex hne hU hX,
     prox_convexIndicator_euclideanSimplex hμ]
 
-variable [Nonempty n]
-
-omit [Fintype n] [DecidableEq n] [Nonempty n] in
+omit [Fintype n] [DecidableEq n] in
 private theorem isPermSymmetric_iSup :
     IsPermSymmetric fun x : EuclideanSpace ℝ n ↦ ((⨆ i, x i : ℝ) : EReal) := fun σ x ↦ by
   beta_reduce
@@ -509,7 +558,7 @@ private theorem isPermSymmetric_iSup :
 
 /-- **The conjugate of the largest eigenvalue is the indicator function of the spectahedron**, part
 of [Beck, Example 7.16][Beck]. -/
-theorem fenchelConjugate_iSup_eigenvalueVector :
+theorem fenchelConjugate_iSup_eigenvalueVector [Nonempty n] :
     fenchelConjugate (fun X : symmetricMatrices n ↦ ((⨆ i, eigenvalueVector X i : ℝ) : EReal)) =
       convexIndicator (spectahedron n) := by
   rw [isPermSymmetric_iSup.fenchelConjugate_comp_eigenvalueVector, spectahedron_eq,
@@ -517,24 +566,27 @@ theorem fenchelConjugate_iSup_eigenvalueVector :
       convex_euclideanSimplex isClosed_euclideanSimplex]
   rfl
 
-/-- **The proximal operator of `α` times the largest eigenvalue**, `α > 0`, part of
+/-- **The proximal operator of `α` times the largest eigenvalue**, part of
 [Beck, Example 7.19][Beck]: the eigenvalues are cut off at the level `μ` with
-`∑ i, max (v i - μ) 0 = α`. -/
-theorem prox_const_mul_iSup_eigenvalueVector {α μ : ℝ} (hα : 0 < α)
-    (hU : U ∈ orthogonalGroup n ℝ) (hX : (X : Matrix n n ℝ) = U * diagonal v * Uᵀ)
-    (hμ : ∑ i, max (v i - μ) 0 = α) :
-    ((prox (fun Z : symmetricMatrices n ↦
-      (α : EReal) * ((⨆ i, eigenvalueVector Z i : ℝ) : EReal)) X : symmetricMatrices n) :
-        Matrix n n ℝ) = U * diagonal (fun i ↦ min (v i) μ) * Uᵀ := by
-  have hc : ConvexFun fun x : EuclideanSpace ℝ n ↦ ((⨆ i, x i : ℝ) : EReal) := by
-    rw [← funext supportFunction_euclideanSimplex]
-    exact convexFun_supportFunction _
-  have hl : LowerSemicontinuous fun x : EuclideanSpace ℝ n ↦ ((⨆ i, x i : ℝ) : EReal) := by
-    rw [← funext supportFunction_euclideanSimplex]
-    exact lowerSemicontinuous_supportFunction _
-  rw [(isPermSymmetric_iSup.comp_left fun t ↦ (α : EReal) * t).prox_comp_eigenvalueVector
-    (hc.const_mul hα.le) (lowerSemicontinuous_const_mul hl hα.le)
-    ((isProper_coe _).const_mul hα) hU hX, prox_const_mul_iSup_euclideanSpace hα hμ]
+`∑ i, max (v i - μ) 0 = α`, which implies `α ≥ 0`. -/
+theorem prox_const_mul_iSup_eigenvalueVector {α μ : ℝ} (hU : U ∈ orthogonalGroup n ℝ)
+    (hX : (X : Matrix n n ℝ) = U * diagonal v * Uᵀ) (hμ : ∑ i, max (v i - μ) 0 = α) :
+    ((prox (fun Z : symmetricMatrices n ↦ ((α * ⨆ i, eigenvalueVector Z i : ℝ) : EReal)) X :
+      symmetricMatrices n) : Matrix n n ℝ) = U * diagonal (fun i ↦ min (v i) μ) * Uᵀ := by
+  have hα : 0 ≤ α := hμ ▸ Finset.sum_nonneg fun i _ ↦ le_max_right _ _
+  have hs : IsPermSymmetric fun x : EuclideanSpace ℝ n ↦ ((α * ⨆ i, x i : ℝ) : EReal) := by
+    intro σ x
+    beta_reduce
+    rw [← Equiv.iSup_comp (g := fun i ↦ x i) σ]
+  have hc : ConvexOn ℝ univ fun x : EuclideanSpace ℝ n ↦ α * ⨆ i, x i := by
+    refine ConvexOn.smul hα ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
+    rcases isEmpty_or_nonempty n with h | h
+    · simp
+    · exact ciSup_le fun i ↦ add_le_add
+        (mul_le_mul_of_nonneg_left (le_ciSup (finite_range fun i ↦ x i).bddAbove i) ha)
+        (mul_le_mul_of_nonneg_left (le_ciSup (finite_range fun i ↦ y i).bddAbove i) hb)
+  rw [hs.prox_comp_eigenvalueVector (convexFun_coe_iff.2 hc) (isProper_coe _) hU hX,
+    prox_const_mul_iSup_euclideanSpace hμ]
 
 end Spectahedron
 

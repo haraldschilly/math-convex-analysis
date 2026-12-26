@@ -1280,17 +1280,26 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
   [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).
-- **Spectral functions** (Beck, Theorems 7.15, 7.17, 7.18, 7.26, 7.28 and 7.29). For a permutation symmetric `f`, the conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without
-  closedness (this is Davis' theorem of 1957), and lower semicontinuous iff `f` is, without convexity. The formula for
-  proximal points holds for every proximal point of a nonconvex `f` and for every diagonalization, with the
-  eigenvalues in any order. The same holds for functions of the singular values, where the diagonal may also have negative
-  entries. None of this is new; for proximal points of nonconvex functions see Drusvyatskiy and Paquette
-  (2018), who also treat other normal decompositions.
+- **Spectral functions** (Beck, Theorems 7.15, 7.17, 7.18, 7.26, 7.28 and 7.29). For a permutation symmetric `f`, the
+  conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without closedness (this is Davis' theorem of
+  1957), and lower semicontinuous iff `f` is, without convexity. The formula for the proximal operator needs no
+  closedness. For nonconvex `f` and every diagonalization `X = U diag(v) Uᵀ`, with the eigenvalues in any order,
+  `U diag(p) Uᵀ` is a proximal point at `X` iff `p` is one of `f` at `v`; for proper `f`, every proximal point has this
+  form for some diagonalization of `X`, which depends on the point if eigenvalues are repeated. The same holds for
+  functions of the singular values, where the diagonal may also have negative entries. None of this is new; for proximal
+  points of nonconvex functions see Drusvyatskiy and Paquette (2018), who also treat other normal decompositions.
+  Beck's Definition 7.1 includes properness in the symmetry of a function, so Theorem 7.9 (the conjugate is
+  symmetric again) needs a function with a proper conjugate, unlike `-‖x‖²`; the later results are not affected.
   Lean: [`IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector),
   [`IsPermSymmetric.convexFun_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.convexFun_comp_eigenvalueVector_iff),
   [`IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff),
   [`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff),
+  [`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists),
+  [`IsPermSymmetric.prox_comp_eigenvalueVector`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.prox_comp_eigenvalueVector),
   [`IsAbsPermSymmetric.fenchelConjugate_comp_singularValueVector`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.fenchelConjugate_comp_singularValueVector),
   [`IsAbsPermSymmetric.convexFun_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.convexFun_comp_singularValueVector_iff),
   [`IsAbsPermSymmetric.lowerSemicontinuous_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.lowerSemicontinuous_comp_singularValueVector_iff),
-  [`IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff).
+  [`IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff),
+  [`IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists),
+  [`IsAbsPermSymmetric.prox_comp_singularValueVector`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.prox_comp_singularValueVector),
+  [`fenchelConjugate_apply_linearIsometryEquiv`](ConvexAnalysis/NormalDecomposition.lean#ConvexAnalysis.fenchelConjugate_apply_linearIsometryEquiv).

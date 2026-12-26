@@ -42,8 +42,11 @@ functions. Examples are in `SingularValueFunctionExamples.lean`.
   convex, or lower semicontinuous, iff `f` is.
 * `ConvexAnalysis.IsAbsPermSymmetric.hasSubgradientAt_comp_singularValueVector_iff`: subgradients.
 * `ConvexAnalysis.IsAbsPermSymmetric.prox_comp_singularValueVector`: the **proximal operator** is
-  `U diag(prox_f v) Vᵀ`; `ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff`
-  is the version for proximal points of nonconvex functions.
+  `U diag(prox_f v) Vᵀ`; `ConvexAnalysis.prox_convexIndicator_setOf_singularValueVector_mem`: the
+  projection onto a set of matrices described by their singular values.
+* `ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists`,
+  `ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff`: the proximal points,
+  also for nonconvex `f`.
 * `ConvexAnalysis.exists_seminorm_singularValueVector`: unitarily invariant seminorms.
 
 ## Implementation notes
@@ -255,6 +258,18 @@ theorem IsAbsPermSymmetric.comp_left {f : EuclideanSpace ℝ ι → EReal} (hf :
     (φ : EReal → EReal) : IsAbsPermSymmetric fun x ↦ φ (f x) :=
   ⟨hf.isPermSymmetric.comp_left φ, fun x ↦ congrArg φ (hf.apply_abs x)⟩
 
+omit [Fintype ι] in
+/-- The indicator function of a set that is invariant under permutations and that contains `x` iff
+it contains `|x|` is absolutely permutation symmetric. -/
+theorem isAbsPermSymmetric_convexIndicator {C : Set (EuclideanSpace ℝ ι)}
+    (hC : ∀ (σ : Equiv.Perm ι), ∀ x ∈ C, toLp 2 (fun i ↦ x (σ i)) ∈ C)
+    (habs : ∀ x : EuclideanSpace ℝ ι, toLp 2 (fun i ↦ |x i|) ∈ C ↔ x ∈ C) :
+    IsAbsPermSymmetric (convexIndicator C) :=
+  ⟨isPermSymmetric_convexIndicator hC, fun x ↦ by
+    by_cases h : x ∈ C
+    · rw [convexIndicator_of_mem h, convexIndicator_of_mem ((habs x).2 h)]
+    · rw [convexIndicator_of_notMem h, convexIndicator_of_notMem (mt (habs x).1 h)]⟩
+
 /-- The conjugate of an absolutely permutation symmetric function has the same symmetry, a case of
 [Beck, Theorem 7.9][Beck]. -/
 theorem IsAbsPermSymmetric.fenchelConjugate {f : EuclideanSpace ℝ ι → EReal}
@@ -293,6 +308,15 @@ theorem singularValueVector_nonneg (X : Matrix m n ℝ)
 theorem antitone_singularValueVector (X : Matrix m n ℝ) :
     Antitone fun i ↦ singularValueVector X i := fun _ _ hij ↦
   LinearMap.singularValues_antitone _ hij
+
+/-- Mathlib's sequence of the singular values of an `m × n` matrix is zero from the index
+`min |m| |n|` on, so `singularValueVector` omits only zeros. -/
+theorem singularValues_eq_zero_of_min_card_le (X : Matrix m n ℝ) {j : ℕ}
+    (hj : min (Fintype.card m) (Fintype.card n) ≤ j) : (toEuclideanLin X).singularValues j = 0 := by
+  rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range]
+  refine le_trans (le_min ?_ ?_) hj
+  · simpa using (toEuclideanLin X).range.finrank_le
+  · simpa using (toEuclideanLin X).finrank_range_le
 
 omit [DecidableEq n] in
 private theorem exists_orthonormal_extension {k : ℕ} (hk : k ≤ Fintype.card m)
@@ -343,11 +367,6 @@ theorem exists_eq_mul_diagonal_singularValueVector (X : Matrix m n ℝ) :
     have := hb j j
     rw [ite_eq_left rfl, hj, zero_pow two_ne_zero] at this
     exact inner_self_eq_zero.1 this
-  have hlarge : ∀ j : Fin (Fintype.card n), k ≤ j → T.singularValues j = 0 := fun j hj ↦ by
-    rw [T.singularValues_eq_zero_iff_le_finrank_range]
-    refine le_trans (le_min ?_ ?_) hj
-    · simpa using T.range.finrank_le
-    · simpa using T.finrank_range_le
   -- the left singular vectors, where the singular value is not zero
   obtain ⟨U, hU, hUw⟩ := exists_orthonormal_extension (m := m) (k := k) (min_le_left _ _)
     (w := fun i ↦ (T.singularValues i)⁻¹ • T (b (Fin.castLE hkn i)))
@@ -391,7 +410,7 @@ theorem exists_eq_mul_diagonal_singularValueVector (X : Matrix m n ℝ) :
       have : k ≤ j := by
         by_contra! h
         exact hj (Finset.mem_image.2 ⟨⟨j, h⟩, Finset.mem_univ _, rfl⟩)
-      rw [hzero j (hlarge j this)]
+      rw [hzero j (singularValues_eq_zero_of_min_card_le X this)]
       simp
     rw [h3, h4]
     simp only [Matrix.mul_apply (N := transpose _), mul_diagonal, transpose_apply, of_apply, hTb]
@@ -503,6 +522,27 @@ theorem norm_singularValueVector_sub_le (X Y : Matrix m n ℝ) :
     ‖singularValueVector X - singularValueVector Y‖ ≤ ‖X - Y‖ :=
   isNormalDecomposition_singularValueVector.norm_sub_le X Y
 
+/-- The vector of the singular values is a continuous function of the matrix. -/
+@[fun_prop]
+theorem continuous_singularValueVector : Continuous (singularValueVector (m := m) (n := n)) :=
+  (isNormalDecomposition_singularValueVector (m := m) (n := n)).lipschitzWith.continuous
+
+/-- `X` and `-X` have the same singular values. -/
+@[simp]
+theorem singularValueVector_neg (X : Matrix m n ℝ) :
+    singularValueVector (-X) = singularValueVector X := by
+  obtain ⟨U, V, hU, hV, h⟩ := exists_eq_mul_diagonal_singularValueVector X
+  have hU' : (-U)ᵀ * -U = 1 := by simp [hU]
+  have := isNormalDecomposition_singularValueVector.apply_of_mem ⟨-U, V, hU', hV, rfl⟩
+    ⟨singularValueVector_nonneg X, antitone_singularValueVector X⟩
+  rwa [diagonalIsometry_apply, Matrix.neg_mul, Matrix.neg_mul, ← h] at this
+
+/-- Von Neumann's trace inequality with the absolute value of the trace. -/
+theorem abs_trace_transpose_mul_le_sum_singularValues (X Y : Matrix m n ℝ) :
+    |trace (Xᵀ * Y)| ≤ ∑ i, singularValueVector X i * singularValueVector Y i := by
+  refine abs_le'.2 ⟨trace_transpose_mul_le_sum_singularValues X Y, ?_⟩
+  simpa using trace_transpose_mul_le_sum_singularValues (-X) Y
+
 end Trace
 
 /-! ### Factorizations -/
@@ -583,6 +623,28 @@ theorem IsAbsPermSymmetric.comp_singularValueVector_eq (hf : IsAbsPermSymmetric 
   exact isNormalDecomposition_singularValueVector.comp_apply hf.apply_eq ⟨U, V, hU, hV, rfl⟩
     (toLp 2 v)
 
+/-- `exists_perm_singularValueVector_eq` for columns indexed by any type `κ` with `min |m| |n|`
+elements, for example `Fin 2` for a `3 × 2` matrix. -/
+theorem exists_equiv_singularValueVector_eq [DecidableEq κ]
+    (e : Fin (min (Fintype.card m) (Fintype.card n)) ≃ κ) {U : Matrix m κ ℝ} {V : Matrix n κ ℝ}
+    {v : κ → ℝ} (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) (hX : X = U * diagonal v * Vᵀ) :
+    ∃ σ : Fin (min (Fintype.card m) (Fintype.card n)) ≃ κ,
+      ∀ i, singularValueVector X i = |v (σ i)| := by
+  obtain ⟨σ, h⟩ := exists_perm_singularValueVector_eq (transpose_mul_self_submatrix hU e.injective)
+    (transpose_mul_self_submatrix hV e.injective)
+    (hX.trans (submatrix_mul_diagonal_mul_transpose U V v e).symm)
+  exact ⟨σ.trans e, h⟩
+
+/-- `IsAbsPermSymmetric.comp_singularValueVector_eq` for columns indexed by any type `κ` with
+`min |m| |n|` elements; the choice of `e` does not matter. -/
+theorem IsAbsPermSymmetric.comp_singularValueVector_eq_of_equiv [DecidableEq κ]
+    (hf : IsAbsPermSymmetric f) (e : Fin (min (Fintype.card m) (Fintype.card n)) ≃ κ)
+    {U : Matrix m κ ℝ} {V : Matrix n κ ℝ} {v : κ → ℝ} (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
+    (hX : X = U * diagonal v * Vᵀ) : f (singularValueVector X) = f (toLp 2 fun i ↦ v (e i)) :=
+  hf.comp_singularValueVector_eq (transpose_mul_self_submatrix hU e.injective)
+    (transpose_mul_self_submatrix hV e.injective)
+    (hX.trans (submatrix_mul_diagonal_mul_transpose U V v e).symm)
+
 /-- **The conjugate of a function of the singular values** [Beck, Theorem 7.26][Beck]:
 `(f ∘ σ)* = f* ∘ σ` for every absolutely permutation symmetric `f` [Lewis1995]. -/
 theorem IsAbsPermSymmetric.fenchelConjugate_comp_singularValueVector (hf : IsAbsPermSymmetric f) :
@@ -631,9 +693,29 @@ theorem IsAbsPermSymmetric.hasSubgradientAt_comp_singularValueVector_iff
     exact (isNormalDecomposition_singularValueVector.hasSubgradientAt_comp_apply_iff hf.apply_eq
       ⟨U, V, hU, hV, rfl⟩).2 h
 
-/-- **Proximal points of a function of the singular values**, also of a nonconvex one: for
-`X = U diag(v) Vᵀ` with orthonormal columns, `U diag(p) Vᵀ` is a proximal point of `f ∘ σ` at `X`
-iff `p` is one of `f` at `v`. -/
+/-- **All proximal points of a function of the singular values**, also of a nonconvex one: for
+proper `f`, `P` is a proximal point of `f ∘ σ` at `X` iff `X = U diag(v) Vᵀ` and `P = U diag(p) Vᵀ`
+for some `U`, `V` with orthonormal columns and a proximal point `p` of `f` at `v`. If `X` has
+repeated or zero singular values, `U` and `V` depend on `P`. -/
+theorem IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists
+    (hf : IsAbsPermSymmetric f) (hp : IsProper f) {P : Matrix m n ℝ} :
+    IsProxAt (fun Z : Matrix m n ℝ ↦ f (singularValueVector Z)) P X ↔
+      ∃ (U : Matrix m (Fin (min (Fintype.card m) (Fintype.card n))) ℝ)
+        (V : Matrix n (Fin (min (Fintype.card m) (Fintype.card n))) ℝ)
+        (p v : EuclideanSpace ℝ (Fin (min (Fintype.card m) (Fintype.card n)))),
+          Uᵀ * U = 1 ∧ Vᵀ * V = 1 ∧ X = U * diagonal v * Vᵀ ∧ P = U * diagonal p * Vᵀ ∧
+            IsProxAt f p v := by
+  rw [isNormalDecomposition_singularValueVector.isProxAt_comp_iff_exists hf.apply_eq hp]
+  constructor
+  · rintro ⟨_, ⟨U, V, hU, hV, rfl⟩, p, v, hX, hP, h⟩
+    exact ⟨U, V, p, v, hU, hV, hX, hP, h⟩
+  · rintro ⟨U, V, p, v, hU, hV, hX, hP, h⟩
+    exact ⟨_, ⟨U, V, hU, hV, rfl⟩, p, v, hX, hP, h⟩
+
+/-- **Proximal points of a function of the singular values for a given factorization**
+`X = U diag(v) Vᵀ` with orthonormal columns, also of a nonconvex one: `U diag(p) Vᵀ` is a proximal
+point of `f ∘ σ` at `X` iff `p` is one of `f` at `v`. For all proximal points see
+`ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists`. -/
 theorem IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff (hf : IsAbsPermSymmetric f)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) (hX : X = U * diagonal v * Vᵀ) {P : Matrix m n ℝ}
     {p : Fin (min (Fintype.card m) (Fintype.card n)) → ℝ} (hP : P = U * diagonal p * Vᵀ) :
@@ -644,17 +726,49 @@ theorem IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff (hf : IsAbsPerm
     ⟨U, V, hU, hV, rfl⟩ (x := toLp 2 v) (p := toLp 2 p)
 
 /-- **The proximal operator of a function of the singular values** [Beck, Theorem 7.29][Beck]:
-`prox_{f ∘ σ} X = U diag(prox_f v) Vᵀ` for a proper lower semicontinuous convex absolutely
-permutation symmetric `f` and every factorization `X = U diag(v) Vᵀ` with orthonormal columns; the
-entries of `v` may be in any order and have any sign (in [Beck] they are the singular values). -/
+`prox_{f ∘ σ} X = U diag(prox_f v) Vᵀ` for a proper convex absolutely permutation symmetric `f` and
+every factorization `X = U diag(v) Vᵀ` with orthonormal columns; the entries of `v` may be in any
+order and have any sign. In [Beck] they are the singular values and `f` is closed. For factors that
+are not indexed by `Fin (min |m| |n|)` see
+`ConvexAnalysis.IsAbsPermSymmetric.prox_comp_singularValueVector_of_equiv`. -/
 theorem IsAbsPermSymmetric.prox_comp_singularValueVector (hf : IsAbsPermSymmetric f)
-    (hc : ConvexFun f) (hl : LowerSemicontinuous f) (hp : IsProper f) (hU : Uᵀ * U = 1)
+    (hc : ConvexFun f) (hp : IsProper f) (hU : Uᵀ * U = 1)
     (hV : Vᵀ * V = 1) (hX : X = U * diagonal v * Vᵀ) :
     prox (fun Z : Matrix m n ℝ ↦ f (singularValueVector Z)) X =
       U * diagonal (ofLp (prox f (toLp 2 v))) * Vᵀ := by
   rw [hX]
-  exact isNormalDecomposition_singularValueVector.prox_comp_apply hf.apply_eq hc hl hp
+  exact isNormalDecomposition_singularValueVector.prox_comp_apply hf.apply_eq hc hp
     ⟨U, V, hU, hV, rfl⟩ (toLp 2 v)
+
+/-- `IsAbsPermSymmetric.prox_comp_singularValueVector` for columns indexed by any type `κ` with
+`min |m| |n|` elements; the choice of `e` does not matter. -/
+theorem IsAbsPermSymmetric.prox_comp_singularValueVector_of_equiv [DecidableEq κ]
+    (hf : IsAbsPermSymmetric f) (hc : ConvexFun f) (hp : IsProper f)
+    (e : Fin (min (Fintype.card m) (Fintype.card n)) ≃ κ) {U : Matrix m κ ℝ} {V : Matrix n κ ℝ}
+    {v : κ → ℝ} (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) (hX : X = U * diagonal v * Vᵀ) :
+    prox (fun Z : Matrix m n ℝ ↦ f (singularValueVector Z)) X =
+      U * diagonal (fun j ↦ prox f (toLp 2 fun i ↦ v (e i)) (e.symm j)) * Vᵀ := by
+  rw [hf.prox_comp_singularValueVector hc hp (transpose_mul_self_submatrix hU e.injective)
+    (transpose_mul_self_submatrix hV e.injective)
+    (hX.trans (submatrix_mul_diagonal_mul_transpose U V v e).symm),
+    ← submatrix_mul_diagonal_mul_transpose U V _ e]
+  simp only [Equiv.symm_apply_apply]
+
+/-- **Projections onto sets of matrices described by their singular values**: for a nonempty convex
+`C` that is invariant under permutations and that contains `x` iff it contains `|x|`, the projection
+of `X = U diag(v) Vᵀ` onto `{Z | σ Z ∈ C}` is `U diag(P_C v) Vᵀ`. -/
+theorem prox_convexIndicator_setOf_singularValueVector_mem
+    {C : Set (EuclideanSpace ℝ (Fin (min (Fintype.card m) (Fintype.card n))))}
+    (hC : ∀ (σ : Equiv.Perm (Fin (min (Fintype.card m) (Fintype.card n)))), ∀ x ∈ C,
+      toLp 2 (fun i ↦ x (σ i)) ∈ C)
+    (habs : ∀ x : EuclideanSpace ℝ (Fin (min (Fintype.card m) (Fintype.card n))),
+      toLp 2 (fun i ↦ |x i|) ∈ C ↔ x ∈ C)
+    (hconv : Convex ℝ C) (hne : C.Nonempty) (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
+    (hX : X = U * diagonal v * Vᵀ) :
+    prox (convexIndicator {Z : Matrix m n ℝ | singularValueVector Z ∈ C}) X =
+      U * diagonal (ofLp (prox (convexIndicator C) (toLp 2 v))) * Vᵀ :=
+  (isAbsPermSymmetric_convexIndicator hC habs).prox_comp_singularValueVector
+    (convexFun_convexIndicator_iff.2 hconv) (isProper_convexIndicator_iff.2 hne) hU hV hX
 
 /-- **Unitarily invariant norms** (von Neumann; see [Mirsky1960]): if a seminorm `Φ` on vectors is
 invariant under permutations and absolute values, then `X ↦ Φ (σ X)` is a seminorm on the
@@ -663,7 +777,6 @@ theorem exists_seminorm_singularValueVector
     (Φ : Seminorm ℝ (EuclideanSpace ℝ (Fin (min (Fintype.card m) (Fintype.card n)))))
     (hΦ : IsAbsPermSymmetric fun x ↦ ((Φ x : ℝ) : EReal)) :
     ∃ Ψ : Seminorm ℝ (Matrix m n ℝ), ∀ X, Ψ X = Φ (singularValueVector X) :=
-  haveI : CompleteSpace (Matrix m n ℝ) := FiniteDimensional.completeSpace ℝ _
   isNormalDecomposition_singularValueVector.exists_seminorm (finite_range _) Φ fun g hg x ↦
     EReal.coe_injective (hΦ.apply_eq g hg x)
 

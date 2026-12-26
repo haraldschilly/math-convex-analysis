@@ -18,6 +18,7 @@ the spectral norm, and the nearest matrix of a given rank.
 ## Main definitions
 
 * `ConvexAnalysis.nuclearNorm`: the sum of the singular values.
+* `ConvexAnalysis.entryRestriction Ω`: the linear map that keeps the entries of a matrix in `Ω`.
 
 ## Main statements
 
@@ -28,9 +29,14 @@ the spectral norm, and the nearest matrix of a given rank.
   operator of the nuclear norm.
 * `ConvexAnalysis.nuclearNorm_add_le`, `ConvexAnalysis.nuclearNorm_smul`,
   `ConvexAnalysis.nuclearNorm_eq_zero_iff`: the nuclear norm is a norm;
+  `ConvexAnalysis.convexOn_nuclearNorm`, `ConvexAnalysis.continuous_nuclearNorm`: it is convex and
+  continuous;
   `ConvexAnalysis.nuclearNorm_symmetricMatrices`: its value for symmetric matrices;
   `ConvexAnalysis.fenchelConjugate_nuclearNorm`: its conjugate is the indicator function of the
   matrices with singular values at most `1`.
+* `ConvexAnalysis.ista_rate_nuclearNorm`, `ConvexAnalysis.ista_rate_matrixCompletion`: the rate of
+  the proximal gradient method for `‖A Z - b‖² / 2 + μ ‖Z‖_*`, and for **matrix completion**;
+  `ConvexAnalysis.proxGradStep_mul_nuclearNorm`: one step.
 * `ConvexAnalysis.singularValueVector_le_iff`: the largest singular value is the operator norm for
   Euclidean norms.
 * `ConvexAnalysis.prox_convexIndicator_singularValueVector_le`,
@@ -44,14 +50,15 @@ the spectral norm, and the nearest matrix of a given rank.
 
 **Compact decompositions.** The results on separable functions and on the spectral norm take
 `X = U diag(v) Vᵀ` with any number of orthonormal columns, so a singular value decomposition with
-`rank X` columns can be used. This works since an even convex `φ` has `prox_φ 0 = 0`, so that zeros
-can be added to `v`.
+`rank X` columns can be used. This works since an even proper convex `φ` has `prox_φ 0 = 0`, so that
+zeros can be added to `v`.
 
-**The spectral norm.** The operator norm is not used as an instance: Mathlib's scope for it,
-`Matrix.Norms.L2Operator`, would compete with the Frobenius norm of the inner product. The largest
-singular value is written `⨆ i, singularValueVector X i`, which is `0` if there is none. Beck gives
-its proximal operator through the projection onto the `ℓ₁` ball; here it is a cut at a level `μ`,
-which is an argument of the theorem.
+**The spectral norm.** The operator norm is not used as an instance: in the scope
+`Matrix.Norms.Frobenius` the norm of a matrix is the Frobenius norm, see `SpectralFunction.lean`.
+The largest singular value is written `⨆ i, singularValueVector X i`, which is `0` if there is none.
+Beck gives its proximal operator through the projection onto the `ℓ₁` ball; here it is a cut at a
+level `μ`, which is an argument of the theorem; `ConvexAnalysis.exists_nonneg_sum_max_abs_sub_eq`
+shows that it exists.
 
 **Mathlib** has neither the nuclear norm nor these results (searched on 2026-12-26).
 
@@ -84,7 +91,7 @@ section Even
 
 variable {φ : ℝ → EReal}
 
-/-- An even proper convex function on `ℝ` has the minimizer `0`. -/
+/-- An even convex function on `ℝ` has the minimizer `0`. -/
 theorem ConvexFun.apply_zero_le_of_even (hc : ConvexFun φ) (hφ : ∀ t, φ (-t) = φ t) (t : ℝ) :
     φ 0 ≤ φ t := by
   refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_
@@ -153,6 +160,13 @@ theorem convexFun_sum_singularValueVector (hc : ConvexFun φ) (hbot : ∀ x, ⊥
   (isAbsPermSymmetric_sum hφ).convexFun_comp_singularValueVector_iff.2
     (convexFun_sum_apply_euclideanSpace (fun _ ↦ hc) fun _ ↦ hbot)
 
+/-- `X ↦ ∑ i, φ (σ i X)` is lower semicontinuous for even lower semicontinuous `φ`. -/
+theorem lowerSemicontinuous_sum_singularValueVector (hl : LowerSemicontinuous φ)
+    (hφ : ∀ t, φ (-t) = φ t) :
+    LowerSemicontinuous fun X : Matrix m n ℝ ↦ ∑ i, φ (singularValueVector X i) :=
+  (isAbsPermSymmetric_sum hφ).lowerSemicontinuous_comp_singularValueVector_iff.2
+    (lowerSemicontinuous_sum_apply_euclideanSpace fun _ ↦ hl)
+
 /-- **The proximal operator of a separable function of the singular values**: for
 `F Z = ∑ i, φ (σ i Z)` with an even proper lower semicontinuous convex `φ`, and `X = U diag(v) Vᵀ`
 with orthonormal columns, it is `U diag(prox_φ (v j)) Vᵀ`. The number of columns of `U` and `V` is
@@ -165,7 +179,6 @@ theorem prox_sum_singularValueVector (hc : ConvexFun φ) (hl : LowerSemicontinuo
   obtain ⟨e, U₁, V₁, hU₁, hV₁, h⟩ := exists_mul_diagonal_mul_transpose_eq_extend hU hV
   rw [(isAbsPermSymmetric_sum hφ).prox_comp_singularValueVector
     (convexFun_sum_apply_euclideanSpace (fun _ ↦ hc) fun _ ↦ hp.1)
-    (lowerSemicontinuous_sum_apply_euclideanSpace fun _ ↦ hl)
     (isProper_sum_apply_euclideanSpace fun _ ↦ hp) hU₁ hV₁ (hX.trans (h v)),
     prox_sum_apply_euclideanSpace (fun _ ↦ hc) (fun _ ↦ hl) fun _ ↦ hp, h]
   congr 3
@@ -265,11 +278,25 @@ theorem nuclearNorm_eq_zero_iff {X : Matrix m n ℝ} : nuclearNorm X = 0 ↔ X =
   · rintro rfl
     simpa using nuclearNorm_smul (m := m) (n := n) 0 0
 
+/-- The nuclear norm is nonnegative. -/
+theorem nuclearNorm_nonneg (X : Matrix m n ℝ) : 0 ≤ nuclearNorm X :=
+  Finset.sum_nonneg fun i _ ↦ singularValueVector_nonneg X i
+
+/-- **The nuclear norm is convex.** -/
+theorem convexOn_nuclearNorm : ConvexOn ℝ univ (nuclearNorm (m := m) (n := n)) := by
+  obtain ⟨Ψ, hΨ⟩ := exists_seminorm_nuclearNorm (m := m) (n := n)
+  exact funext hΨ ▸ Ψ.convexOn
+
+/-- The nuclear norm is continuous. -/
+@[fun_prop]
+theorem continuous_nuclearNorm : Continuous (nuclearNorm (m := m) (n := n)) :=
+  continuous_finsetSum _ fun i _ ↦
+    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_singularValueVector
+
 /-- **Singular value thresholding** [CaiCandesShen2010, Theorem 2.1][CaiCandesShen2010]: for
 `τ ≥ 0` and `X = U diag(v) Vᵀ` with orthonormal columns, the proximal operator of `τ ‖·‖_*` at `X`
-is `U diag(soft_τ (v j)) Vᵀ`; part of
-[Beck, Example 7.30][Beck]. The number of columns of `U` and `V`
-is arbitrary: the decomposition with as many columns as the rank of `X` suffices. -/
+is `U diag(soft_τ (v j)) Vᵀ`; part of [Beck, Example 7.30][Beck]. The number of columns of `U` and
+`V` is arbitrary: the decomposition with as many columns as the rank of `X` suffices. -/
 theorem prox_const_mul_nuclearNorm [DecidableEq κ] {τ : ℝ} (hτ : 0 ≤ τ) {X : Matrix m n ℝ}
     {U : Matrix m κ ℝ} {V : Matrix n κ ℝ} {v : κ → ℝ} (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
     (hX : X = U * diagonal v * Vᵀ) :
@@ -279,6 +306,33 @@ theorem prox_const_mul_nuclearNorm [DecidableEq κ] {τ : ℝ} (hτ : 0 ≤ τ) 
     (Continuous.lowerSemicontinuous_coe (by fun_prop)) (isProper_coe _)
     (fun t ↦ by rw [abs_neg]) hU hV hX]
   simp only [prox_const_mul_abs hτ]
+
+/-- **The proximal gradient step for `f + μ ‖·‖_*`** with step size `γ`: a gradient step followed by
+singular value thresholding at the level `γ μ`. -/
+theorem proxGradStep_mul_nuclearNorm [DecidableEq κ] {γ μ : ℝ} (hγ : 0 ≤ γ) (hμ : 0 ≤ μ)
+    (f' : Matrix m n ℝ → Matrix m n ℝ) {X : Matrix m n ℝ} {U : Matrix m κ ℝ} {V : Matrix n κ ℝ}
+    {v : κ → ℝ} (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
+    (hX : X - γ • f' X = U * diagonal v * Vᵀ) :
+    proxGradStep f' (fun Z ↦ ((μ * nuclearNorm Z : ℝ) : EReal)) γ X =
+      U * diagonal (fun j ↦ softThreshold (γ * μ) (v j)) * Vᵀ := by
+  simp only [proxGradStep, ← EReal.coe_mul, ← mul_assoc]
+  exact prox_const_mul_nuclearNorm (mul_nonneg hγ hμ) hU hV hX
+
+/-- **The proximal gradient method for least squares with the nuclear norm**, a
+special case of [Beck, Theorem 10.21][Beck]: for `F Z = ‖A Z - b‖² / 2 + μ ‖Z‖_*` with a linear map
+`A` on matrices and the step size `γ`, `γ ‖A‖² ≤ 1`, the values satisfy
+`F (x (N + 1)) - F Y ≤ ‖x 0 - Y‖² / (2 γ (N + 1))`. The theorem
+`ConvexAnalysis.proxGradStep_mul_nuclearNorm` computes the steps. -/
+theorem ista_rate_nuclearNorm {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (A : Matrix m n ℝ →L[ℝ] H) (b : H) {γ μ : ℝ} (hμ : 0 ≤ μ) (hγ : 0 < γ)
+    (hγA : γ * ‖A‖ ^ 2 ≤ 1) {x : ℕ → Matrix m n ℝ}
+    (hx : ∀ k, x (k + 1) = proxGradStep (fun Z ↦ A.adjoint (A Z - b))
+      (fun Z ↦ ((μ * nuclearNorm Z : ℝ) : EReal)) γ (x k)) (Y : Matrix m n ℝ) (N : ℕ) :
+    ‖A (x (N + 1)) - b‖ ^ 2 / 2 + μ * nuclearNorm (x (N + 1)) -
+        (‖A Y - b‖ ^ 2 / 2 + μ * nuclearNorm Y) ≤ ‖x 0 - Y‖ ^ 2 / (2 * γ * (N + 1)) :=
+  ista_rate_coe (convexOn_norm_sub_sq_div_two A b) (hasGradientAt_norm_sub_sq_div_two A b)
+    (norm_adjoint_apply_sub_sub_le A b) (convexOn_nuclearNorm.smul hμ)
+    (continuous_nuclearNorm.const_mul μ).lowerSemicontinuous hγ hγA hx Y N
 
 /-- **The nuclear norm is dual to the largest singular value**: `tr (Xᵀ Y) ≤ c ‖X‖_*` if all
 singular values of `Y` are at most `c`. -/
@@ -309,6 +363,84 @@ theorem fenchelConjugate_nuclearNorm :
   rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_of_nonneg (singularValueVector_nonneg Z i)]
 
 end NuclearNorm
+
+/-! ### Matrix completion -/
+
+section MatrixCompletion
+
+open Classical in
+/-- The linear map that keeps the entries of a matrix at the positions in `Ω` and replaces the
+others by `0`. -/
+noncomputable def entryRestriction (Ω : Set (m × n)) : Matrix m n ℝ →L[ℝ] Matrix m n ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun X ↦ of fun i j ↦ if (i, j) ∈ Ω then X i j else 0
+      map_add' := fun X Y ↦ by ext i j; by_cases h : (i, j) ∈ Ω <;> simp [h]
+      map_smul' := fun c X ↦ by ext i j; by_cases h : (i, j) ∈ Ω <;> simp [h] }
+
+variable (Ω : Set (m × n))
+
+omit [DecidableEq n] in
+open Classical in
+/-- The entries of `entryRestriction Ω X`. -/
+theorem entryRestriction_apply (X : Matrix m n ℝ) (i : m) (j : n) :
+    entryRestriction Ω X i j = if (i, j) ∈ Ω then X i j else 0 := rfl
+
+omit [DecidableEq n] in
+/-- Restricting twice is restricting once. -/
+@[simp]
+theorem entryRestriction_entryRestriction (X : Matrix m n ℝ) :
+    entryRestriction Ω (entryRestriction Ω X) = entryRestriction Ω X := by
+  ext i j
+  by_cases h : (i, j) ∈ Ω <;> simp [entryRestriction_apply, h]
+
+omit [DecidableEq n] in
+/-- `entryRestriction Ω` is self-adjoint. -/
+@[simp]
+theorem adjoint_entryRestriction : (entryRestriction Ω).adjoint = entryRestriction Ω := by
+  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun X Y ↦ ?_).symm
+  simp only [inner_eq_trace, Matrix.trace, diag_apply, Matrix.mul_apply, transpose_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases h : (i, j) ∈ Ω <;> simp [entryRestriction_apply, h]
+
+omit [DecidableEq n] in
+/-- `entryRestriction Ω` has operator norm at most `1` for the Frobenius norm. -/
+theorem norm_entryRestriction_le_one : ‖entryRestriction Ω‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun X ↦ ?_
+  -- `‖P X‖² = ⟪P X, X⟫ ≤ ‖P X‖ ‖X‖` for the self-adjoint idempotent map `P`
+  rw [one_mul]
+  have h : ‖entryRestriction Ω X‖ ^ 2 ≤ ‖entryRestriction Ω X‖ * ‖X‖ := by
+    rw [← real_inner_self_eq_norm_sq]
+    nth_rw 2 [← adjoint_entryRestriction]
+    rw [ContinuousLinearMap.adjoint_inner_right, entryRestriction_entryRestriction]
+    exact real_inner_le_norm _ _
+  rcases (norm_nonneg (entryRestriction Ω X)).eq_or_lt' with h0 | h0
+  · rw [h0]
+    exact norm_nonneg X
+  · rw [sq] at h
+    exact le_of_mul_le_mul_left h h0
+
+/-- **Matrix completion** by the proximal gradient method, a special case of
+[Beck, Theorem 10.21][Beck]: the entries of `B` at the positions in `Ω` are known, and
+`F Z = ‖(Z - B)_Ω‖² / 2 + μ ‖Z‖_*` is minimized. Each step adds `γ (B - x k)_Ω` and applies singular
+value thresholding at the level `γ μ` (`ConvexAnalysis.proxGradStep_mul_nuclearNorm`). For
+`0 < γ ≤ 1` the values satisfy `F (x (N + 1)) - F Y ≤ ‖x 0 - Y‖² / (2 γ (N + 1))`. The algorithm of
+[CaiCandesShen2010] is a different one. -/
+theorem ista_rate_matrixCompletion (B : Matrix m n ℝ) {γ μ : ℝ} (hμ : 0 ≤ μ) (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) {x : ℕ → Matrix m n ℝ}
+    (hx : ∀ k, x (k + 1) = proxGradStep (fun Z ↦ entryRestriction Ω (Z - B))
+      (fun Z ↦ ((μ * nuclearNorm Z : ℝ) : EReal)) γ (x k)) (Y : Matrix m n ℝ) (N : ℕ) :
+    ‖entryRestriction Ω (x (N + 1) - B)‖ ^ 2 / 2 + μ * nuclearNorm (x (N + 1)) -
+        (‖entryRestriction Ω (Y - B)‖ ^ 2 / 2 + μ * nuclearNorm Y) ≤
+      ‖x 0 - Y‖ ^ 2 / (2 * γ * (N + 1)) := by
+  have hA : γ * ‖entryRestriction Ω‖ ^ 2 ≤ 1 :=
+    (mul_le_of_le_one_right hγ.le
+      (pow_le_one₀ (norm_nonneg _) (norm_entryRestriction_le_one Ω))).trans hγ1
+  have h := ista_rate_nuclearNorm (entryRestriction Ω) (entryRestriction Ω B) hμ hγ hA (x := x)
+    (by simpa only [adjoint_entryRestriction, ← map_sub, entryRestriction_entryRestriction]
+      using hx) Y N
+  simpa only [← map_sub] using h
+
+end MatrixCompletion
 
 /-! ### The spectral norm -/
 
@@ -407,10 +539,29 @@ theorem prox_convexIndicator_singularValueVector_le [DecidableEq κ] {c : ℝ} (
     · rw [convexIndicator_of_mem h, convexIndicator_of_mem (this.2 h)]
     · rw [convexIndicator_of_notMem h, convexIndicator_of_notMem (mt this.1 h)]
 
-/-- **The proximal operator of `α` times the maximum norm** of vectors, `α ≥ 0`
+omit [Fintype ι] in
+/-- For every `α ≥ 0` there is a level `μ ≥ 0` as `ConvexAnalysis.prox_const_mul_iSup_abs` and
+`ConvexAnalysis.prox_const_mul_iSup_singularValueVector` need it. -/
+theorem exists_nonneg_sum_max_abs_sub_eq [Fintype ι] (x : ι → ℝ) {α : ℝ} (hα : 0 ≤ α) :
+    ∃ μ, 0 ≤ μ ∧ (∑ i, max (|x i| - μ) 0 = α ∨ μ = 0 ∧ ∑ i, |x i| ≤ α) := by
+  rcases le_or_gt (∑ i, |x i|) α with h | h
+  · exact ⟨0, le_rfl, Or.inr ⟨rfl, h⟩⟩
+  · have : Nonempty ι := by
+      by_contra hι
+      rw [not_nonempty_iff] at hι
+      simp only [Finset.univ_eq_empty, Finset.sum_empty] at h
+      exact h.not_ge hα
+    obtain ⟨μ, hμ⟩ := exists_sum_max_sub_eq (fun i ↦ |x i|) hα
+    refine ⟨μ, ?_, Or.inl hμ⟩
+    by_contra! h0
+    refine h.not_ge (hμ ▸ Finset.sum_le_sum fun i _ ↦ ?_)
+    exact le_trans (by linarith) (le_max_left _ _)
+
+/-- **The proximal operator of `α` times the maximum norm** of vectors, a variant of
 [Beck, Example 6.48][Beck]: it cuts the coordinates off at the level `μ ≥ 0` with
-`∑ i, max (|x i| - μ) 0 = α`, or at `μ = 0` if `∑ i, |x i| ≤ α`. -/
-theorem prox_const_mul_iSup_abs {α μ : ℝ} (hα : 0 ≤ α) (hμ : 0 ≤ μ) {x : EuclideanSpace ℝ ι}
+`∑ i, max (|x i| - μ) 0 = α`, or at `μ = 0` if `∑ i, |x i| ≤ α`. Both imply `α ≥ 0`, and for every
+`α ≥ 0` there is such a `μ`, `ConvexAnalysis.exists_nonneg_sum_max_abs_sub_eq`. -/
+theorem prox_const_mul_iSup_abs {α μ : ℝ} (hμ : 0 ≤ μ) {x : EuclideanSpace ℝ ι}
     (h : ∑ i, max (|x i| - μ) 0 = α ∨ μ = 0 ∧ ∑ i, |x i| ≤ α) :
     prox (fun y : EuclideanSpace ℝ ι ↦ ((α * ⨆ i, |y i| : ℝ) : EReal)) x =
       toLp 2 fun i ↦ max (-μ) (min (x i) μ) := by
@@ -432,6 +583,7 @@ theorem prox_const_mul_iSup_abs {α μ : ℝ} (hα : 0 ≤ α) (hμ : 0 ≤ μ) 
     rcases h with h | ⟨rfl, h⟩
     · exact h.le
     · simpa using h
+  have hα : 0 ≤ α := (Finset.sum_nonneg fun i _ ↦ le_max_right _ _).trans hs
   have hs' : μ * ∑ i, max (|x i| - μ) 0 = μ * α := by
     rcases h with h | ⟨rfl, -⟩
     · rw [h]
@@ -461,13 +613,18 @@ theorem prox_const_mul_iSup_abs {α μ : ℝ} (hα : 0 ≤ α) (hμ : 0 ≤ μ) 
 
 /-- **The proximal operator of `α` times the spectral norm**, the largest singular value,
 part of [Beck, Example 7.30][Beck]: for `X = U diag(v) Vᵀ` with orthonormal columns it cuts the
-entries of `v` off at a level `μ`, given as in `ConvexAnalysis.prox_const_mul_iSup_abs`. -/
-theorem prox_const_mul_iSup_singularValueVector [DecidableEq κ] {α μ : ℝ} (hα : 0 ≤ α) (hμ : 0 ≤ μ)
+entries of `v` off at a level `μ`, given as in `ConvexAnalysis.prox_const_mul_iSup_abs`; for every
+`α ≥ 0` there is one, `ConvexAnalysis.exists_nonneg_sum_max_abs_sub_eq`. -/
+theorem prox_const_mul_iSup_singularValueVector [DecidableEq κ] {α μ : ℝ} (hμ : 0 ≤ μ)
     {X : Matrix m n ℝ} {U : Matrix m κ ℝ} {V : Matrix n κ ℝ} {v : κ → ℝ} (hU : Uᵀ * U = 1)
     (hV : Vᵀ * V = 1) (hX : X = U * diagonal v * Vᵀ)
     (h : ∑ j, max (|v j| - μ) 0 = α ∨ μ = 0 ∧ ∑ j, |v j| ≤ α) :
     prox (fun Z : Matrix m n ℝ ↦ ((α * ⨆ i, singularValueVector Z i : ℝ) : EReal)) X =
       U * diagonal (fun j ↦ max (-μ) (min (v j) μ)) * Vᵀ := by
+  have hα : 0 ≤ α := by
+    rcases h with h | ⟨-, h⟩
+    · exact h ▸ Finset.sum_nonneg fun i _ ↦ le_max_right _ _
+    · exact (Finset.sum_nonneg fun i _ ↦ abs_nonneg _).trans h
   -- fill up with zeros, which changes neither the sums nor the result
   obtain ⟨j, U₁, V₁, hU₁, hV₁, hUV⟩ := exists_mul_diagonal_mul_transpose_eq_extend hU hV
   have hsum : ∀ g : ℝ → ℝ, g 0 = 0 → ∑ i, g (Function.extend j v 0 i) = ∑ j, g (v j) :=
@@ -499,10 +656,8 @@ theorem prox_const_mul_iSup_singularValueVector [DecidableEq κ] {α μ : ℝ} (
     calc |(a • x + b • y) i| ≤ |a * x i| + |b * y i| := abs_add_le _ _
       _ = a * |x i| + b * |y i| := by rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
       _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
-  have hcont := continuousOn_univ.1 (hconv.continuousOn isOpen_univ)
   rw [e, hs.prox_comp_singularValueVector (convexFun_coe_iff.2 hconv)
-    (Continuous.lowerSemicontinuous_coe hcont) (isProper_coe _) hU₁ hV₁ (hX.trans (hUV v)),
-    prox_const_mul_iSup_abs hα hμ h', hUV]
+    (isProper_coe _) hU₁ hV₁ (hX.trans (hUV v)), prox_const_mul_iSup_abs hμ h', hUV]
   congr 3
   refine (comp_extend j (fun t ↦ max (-μ) (min t μ)) v 0).trans ?_
   simp only [min_eq_left hμ, max_eq_right (neg_nonpos.2 hμ)]

@@ -47,8 +47,9 @@ Here `U` is an orthogonal matrix, `f : EuclideanSpace ℝ n → EReal` is permut
   lower semicontinuity.
 * `ConvexAnalysis.IsPermSymmetric.hasSubgradientAt_comp_eigenvalueVector_iff`: **the subgradients**.
 * `ConvexAnalysis.IsPermSymmetric.prox_comp_eigenvalueVector`: **the proximal operator**;
-  `ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`: the proximal points, also for
-  nonconvex `f`.
+  `ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists`,
+  `ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`: all proximal points and those
+  for a given diagonalization, also for nonconvex `f`.
 * `ConvexAnalysis.prox_convexIndicator_setOf_eigenvalueVector_mem`: the projection onto a set of
   matrices described by their eigenvalues.
 
@@ -59,10 +60,22 @@ Examples are in `SpectralFunctionExamples.lean`.
 **The space.** Users have a `Matrix`, so the ambient space is `Matrix m n ℝ` itself, with Mathlib's
 Frobenius norm. Mathlib offers several norms on matrices and makes none of them a global instance;
 the Frobenius norm is active in the scope `Matrix.Norms.Frobenius`, and this file adds the inner
-product to that scope. The norm is Mathlib's by definition, so there is no second one. Symmetric
-matrices are Mathlib's `selfAdjoint.submodule`; an element is a pair `⟨X, hX⟩` with
-`hX : X.IsHermitian`, and formulas are stated for the underlying matrix. Fan's inequality is stated
-for plain matrices.
+product to that scope. The norm is Mathlib's by definition, so there is no second one.
+
+**Topology.** With Mathlib's `Matrix.frobeniusNormedAddCommGroup` alone, `‖A‖` does not elaborate
+for a continuous linear map `A` on matrices: `→L[ℝ]` finds the topology of matrices, which equals
+the one of the Frobenius norm by unfolding definitions, but instance search does not unfold them.
+Therefore the scope also gets `ConvexAnalysis.frobeniusNormedAddCommGroupReal`, the same norm on top
+of Mathlib's uniform structure of matrices, with high priority. So operator norms, adjoints and
+Mathlib's continuity lemmas for matrices work together. This holds for real matrices only.
+
+**Other norms.** In the scope `Matrix.Norms.Frobenius` the norm of a real matrix is always the
+Frobenius norm, also if another scope `Matrix.Norms.*` is open. Do not open a second one: its
+lemmas do not apply to `‖X‖`.
+
+**Symmetric matrices.** They are Mathlib's `selfAdjoint.submodule`; an element is a pair `⟨X, hX⟩`
+with `hX : X.IsHermitian`, and formulas are stated for the underlying matrix. Fan's inequality is
+stated for plain matrices.
 
 **Eigenvalues.** Mathlib sorts the eigenvalues as `eigenvalues₀ : Fin (card n) → ℝ`, decreasing, and
 reindexes them to `n` by one fixed bijection, the same for all matrices. So `λ X` and `λ Y` are
@@ -71,7 +84,7 @@ diagonalization depends on this order or on Mathlib's choice of eigenvectors.
 
 **Proofs.** Fan's inequality is proved with Birkhoff's theorem and the rearrangement inequality from
 Mathlib; the rest is an application of `NormalDecomposition.lean`. [Beck, Theorem 7.18][Beck] is
-stated for the ordered eigenvalues and convex `f`; for nonconvex `f` see
+stated for the ordered eigenvalues and closed convex `f`; for nonconvex `f` see
 [DrusvyatskiyPaquette2018, Theorem 4.1][DrusvyatskiyPaquette2018].
 
 **Hypotheses.** Beck's functions are proper. The conjugate formula, convexity and lower
@@ -113,12 +126,50 @@ variable {m n ι : Type*} [Fintype m] [Fintype n] [Fintype ι]
 
 /-! ### The Frobenius inner product -/
 
+/-- **The normed group of real matrices** with Mathlib's Frobenius norm and, by construction,
+Mathlib's uniform structure and topology of matrices. Instance search does not see that the topology
+of Mathlib's `Matrix.frobeniusNormedAddCommGroup` is the one of matrices, so that `‖A‖` would not
+elaborate for a continuous linear map `A` on matrices.
+An instance with high priority in the scope `Matrix.Norms.Frobenius`. -/
+@[instance_reducible]
+noncomputable def frobeniusNormedAddCommGroupReal : NormedAddCommGroup (Matrix m n ℝ) :=
+  let N : NormedAddCommGroup (Matrix m n ℝ) := Matrix.frobeniusNormedAddCommGroup
+  { N with
+    toMetricSpace :=
+      { N.toMetricSpace with
+        toPseudoMetricSpace := N.toMetricSpace.toPseudoMetricSpace.replaceUniformity
+          (U := Matrix.instUniformSpace m n ℝ) rfl } }
+
+/-- The seminormed group of `ConvexAnalysis.frobeniusNormedAddCommGroupReal`, an instance of its own
+since Mathlib has one for the Frobenius norm. -/
+@[instance_reducible]
+noncomputable def frobeniusSeminormedAddCommGroupReal : SeminormedAddCommGroup (Matrix m n ℝ) :=
+  frobeniusNormedAddCommGroupReal.toSeminormedAddCommGroup
+
+/-- The norm of `ConvexAnalysis.frobeniusNormedAddCommGroupReal`. As an instance of its own it is
+also found for square matrices, where Mathlib has normed rings. -/
+@[instance_reducible]
+noncomputable def frobeniusNormReal : Norm (Matrix m n ℝ) :=
+  frobeniusNormedAddCommGroupReal.toNorm
+
+scoped[Matrix.Norms.Frobenius]
+  attribute [instance high] ConvexAnalysis.frobeniusNormedAddCommGroupReal
+    ConvexAnalysis.frobeniusSeminormedAddCommGroupReal ConvexAnalysis.frobeniusNormReal
+
+/-- The real matrices as a normed space, for `ConvexAnalysis.frobeniusNormedAddCommGroupReal`. An
+instance in the scope `Matrix.Norms.Frobenius`. -/
+@[instance_reducible]
+noncomputable def frobeniusNormedSpaceReal : NormedSpace ℝ (Matrix m n ℝ) :=
+  { norm_smul_le := (Matrix.frobeniusNormedSpace : NormedSpace ℝ (Matrix m n ℝ)).norm_smul_le }
+
+scoped[Matrix.Norms.Frobenius] attribute [instance high] ConvexAnalysis.frobeniusNormedSpaceReal
+
 /-- The **Frobenius inner product** `⟪X, Y⟫ = tr (Xᵀ Y)` on real matrices. Its norm is Mathlib's
 Frobenius norm. It is an instance in the scope `Matrix.Norms.Frobenius` only, since there are
 several natural norms on matrices. -/
 @[instance_reducible]
 noncomputable def frobeniusInnerProductSpace : InnerProductSpace ℝ (Matrix m n ℝ) :=
-  { (inferInstance : NormedSpace ℝ (Matrix m n ℝ)) with
+  { (frobeniusNormedSpaceReal : NormedSpace ℝ (Matrix m n ℝ)) with
     inner X Y := trace (Xᵀ * Y)
     norm_sq_eq_re_inner X := by
       have h : (0 : ℝ) ≤ ∑ i, ∑ j, ‖X i j‖ ^ (2 : ℝ) := by positivity
@@ -140,12 +191,26 @@ element is a pair `⟨X, hX⟩` with `hX : X.IsHermitian`. -/
 abbrev symmetricMatrices (n : Type*) : Submodule ℝ (Matrix n n ℝ) :=
   selfAdjoint.submodule ℝ (Matrix n n ℝ)
 
-/-- With the Frobenius norm the space of symmetric matrices is proper, hence complete. An instance
-in the scope `Matrix.Norms.Frobenius`. -/
+/-- With the Frobenius norm the space of real matrices is proper. An instance in the scope
+`Matrix.Norms.Frobenius`. -/
+theorem properSpace_matrix : ProperSpace (Matrix m n ℝ) :=
+  FiniteDimensional.proper_real _
+
+scoped[Matrix.Norms.Frobenius] attribute [instance] ConvexAnalysis.properSpace_matrix
+
+/-- With the Frobenius norm the space of symmetric matrices is proper. An instance in the scope
+`Matrix.Norms.Frobenius`. -/
 theorem properSpace_symmetricMatrices : ProperSpace (symmetricMatrices n) :=
   FiniteDimensional.proper_real _
 
 scoped[Matrix.Norms.Frobenius] attribute [instance] ConvexAnalysis.properSpace_symmetricMatrices
+
+/-- The space of symmetric matrices is complete. An instance in the scope `Matrix.Norms.Frobenius`,
+since instance search does not always find it from the proper space. -/
+theorem completeSpace_symmetricMatrices : CompleteSpace (symmetricMatrices n) :=
+  @complete_of_proper (symmetricMatrices n) _ properSpace_symmetricMatrices
+
+scoped[Matrix.Norms.Frobenius] attribute [instance] ConvexAnalysis.completeSpace_symmetricMatrices
 
 /-- The inner product of two symmetric matrices is `tr (X Y)`. -/
 theorem inner_symmetricMatrices (X Y : symmetricMatrices n) :
@@ -430,6 +495,19 @@ theorem norm_eigenvalueVector_sub_le (X Y : symmetricMatrices n) :
     ‖eigenvalueVector X - eigenvalueVector Y‖ ≤ ‖X - Y‖ :=
   isNormalDecomposition_eigenvalueVector.norm_sub_le X Y
 
+/-- The eigenvalue vector is a continuous function of the matrix. -/
+@[fun_prop]
+theorem continuous_eigenvalueVector : Continuous (eigenvalueVector (n := n)) :=
+  (isNormalDecomposition_eigenvalueVector (n := n)).lipschitzWith.continuous
+
+/-- If a seminorm on vectors is invariant under permutations, then its value at the eigenvalues is a
+seminorm on the symmetric matrices. -/
+theorem exists_seminorm_eigenvalueVector (Φ : Seminorm ℝ (EuclideanSpace ℝ n))
+    (hΦ : IsPermSymmetric fun x ↦ ((Φ x : ℝ) : EReal)) :
+    ∃ Ψ : Seminorm ℝ (symmetricMatrices n), ∀ X, Ψ X = Φ (eigenvalueVector X) :=
+  isNormalDecomposition_eigenvalueVector.exists_seminorm (finite_range _) Φ fun g hg x ↦
+    EReal.coe_injective (hΦ.apply_eq g hg x)
+
 /-- **Schur's theorem**: the diagonal of a symmetric matrix is a convex combination of the
 permutations of its eigenvalue vector. -/
 theorem diag_mem_convexHull_eigenvalueVector (X : symmetricMatrices n) :
@@ -471,6 +549,13 @@ theorem exists_perm_eigenvalueVector_eq (hU : U ∈ orthogonalGroup n ℝ)
   obtain ⟨_, ⟨σ, rfl⟩, h⟩ :=
     isNormalDecomposition_eigenvalueVector.exists_apply_eq_symm ⟨U, hU, rfl⟩ (toLp 2 v)
   exact ⟨σ, fun i ↦ by rw [eq_symmDiagonalIsometry hU hX, h]; simp⟩
+
+/-- The eigenvalues of `-X` are the numbers `-λ i X`, in another order. -/
+theorem exists_perm_eigenvalueVector_neg (X : symmetricMatrices n) :
+    ∃ σ : Equiv.Perm n, ∀ i, eigenvalueVector (-X) i = -eigenvalueVector X (σ i) := by
+  obtain ⟨U, hU, e⟩ := exists_eq_mul_diagonal_eigenvalueVector X
+  exact exists_perm_eigenvalueVector_eq (v := fun i ↦ -eigenvalueVector X i) hU
+    (by rw [Submodule.coe_neg, e]; simp [← diagonal_neg])
 
 /-- **The value of a spectral function** from any diagonalization `X = U diag(v) Uᵀ`:
 `f (λ X) = f v`. -/
@@ -527,9 +612,28 @@ theorem IsPermSymmetric.hasSubgradientAt_comp_eigenvalueVector_iff (hf : IsPermS
     exact (isNormalDecomposition_eigenvalueVector.hasSubgradientAt_comp_apply_iff hf.apply_eq
       ⟨U, hU, rfl⟩).2 h
 
-/-- **Proximal points of a spectral function**, also of a nonconvex one: for every diagonalization
-`X = U diag(v) Uᵀ`, the matrix `U diag(p) Uᵀ` is a proximal point of `f ∘ λ` at `X` iff `p` is one
-of `f` at `v` [DrusvyatskiyPaquette2018, Theorem 4.1][DrusvyatskiyPaquette2018]. -/
+/-- **All proximal points of a spectral function**, also of a nonconvex one
+[DrusvyatskiyPaquette2018, Theorem 4.1][DrusvyatskiyPaquette2018]: for proper `f`, `P` is a proximal
+point of `f ∘ λ` at `X` iff some orthogonal matrix `U` gives `X = U diag(v) Uᵀ` and
+`P = U diag(p) Uᵀ` with a proximal point `p` of `f` at `v`. If `X` has repeated eigenvalues,
+`U` depends on `P`. -/
+theorem IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists (hf : IsPermSymmetric f)
+    (hp : IsProper f) {P : symmetricMatrices n} :
+    IsProxAt (fun Z : symmetricMatrices n ↦ f (eigenvalueVector Z)) P X ↔
+      ∃ U ∈ orthogonalGroup n ℝ, ∃ p v : EuclideanSpace ℝ n,
+        (X : Matrix n n ℝ) = U * diagonal v * Uᵀ ∧ (P : Matrix n n ℝ) = U * diagonal p * Uᵀ ∧
+          IsProxAt f p v := by
+  rw [isNormalDecomposition_eigenvalueVector.isProxAt_comp_iff_exists hf.apply_eq hp]
+  constructor
+  · rintro ⟨_, ⟨U, hU, rfl⟩, p, v, hX, hP, h⟩
+    exact ⟨U, hU, p, v, congrArg Subtype.val hX, congrArg Subtype.val hP, h⟩
+  · rintro ⟨U, hU, p, v, hX, hP, h⟩
+    exact ⟨_, ⟨U, hU, rfl⟩, p, v, Subtype.ext hX, Subtype.ext hP, h⟩
+
+/-- **Proximal points of a spectral function for a given diagonalization** `X = U diag(v) Uᵀ`, also
+of a nonconvex one: the matrix `U diag(p) Uᵀ` is a proximal point of `f ∘ λ` at `X` iff `p` is one
+of `f` at `v`. For all proximal points see
+`ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists`. -/
 theorem IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff (hf : IsPermSymmetric f)
     (hU : U ∈ orthogonalGroup n ℝ) (hX : (X : Matrix n n ℝ) = U * diagonal v * Uᵀ)
     {P : symmetricMatrices n} {p : n → ℝ} (hP : (P : Matrix n n ℝ) = U * diagonal p * Uᵀ) :
@@ -539,29 +643,29 @@ theorem IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff (hf : IsPermSymmetric
   exact isNormalDecomposition_eigenvalueVector.isProxAt_comp_apply_iff hf.apply_eq ⟨U, hU, rfl⟩
 
 /-- **The proximal operator of a spectral function** [Beck, Theorem 7.18][Beck]:
-`prox_{f ∘ λ} X = U diag(prox_f v) Uᵀ` for a proper lower semicontinuous convex permutation
-symmetric `f` and every diagonalization `X = U diag(v) Uᵀ` with orthogonal `U`; the eigenvalues `v`
-may be in any order (in [Beck] they are decreasing). -/
+`prox_{f ∘ λ} X = U diag(prox_f v) Uᵀ` for a proper convex permutation symmetric `f` and every
+diagonalization `X = U diag(v) Uᵀ` with orthogonal `U`; the eigenvalues `v` may be in any order. In
+[Beck] they are decreasing and `f` is closed. -/
 theorem IsPermSymmetric.prox_comp_eigenvalueVector (hf : IsPermSymmetric f) (hc : ConvexFun f)
-    (hl : LowerSemicontinuous f) (hp : IsProper f) (hU : U ∈ orthogonalGroup n ℝ)
+    (hp : IsProper f) (hU : U ∈ orthogonalGroup n ℝ)
     (hX : (X : Matrix n n ℝ) = U * diagonal v * Uᵀ) :
     ((prox (fun Z : symmetricMatrices n ↦ f (eigenvalueVector Z)) X : symmetricMatrices n) :
       Matrix n n ℝ) = U * diagonal (ofLp (prox f (toLp 2 v))) * Uᵀ := by
   rw [eq_symmDiagonalIsometry hU hX, isNormalDecomposition_eigenvalueVector.prox_comp_apply
-    hf.apply_eq hc hl hp ⟨U, hU, rfl⟩, coe_symmDiagonalIsometry]
+    hf.apply_eq hc hp ⟨U, hU, rfl⟩, coe_symmDiagonalIsometry]
 
-/-- **The projection onto a set of matrices described by their eigenvalues**: for a nonempty closed
+/-- **The projection onto a set of matrices described by their eigenvalues**: for a nonempty
 convex permutation invariant `C`, the projection of `X = U diag(v) Uᵀ` onto `{Z | λ Z ∈ C}` is
 `U diag(P_C v) Uᵀ` ([Beck, Section 7.2.2][Beck], formula (7.6)). -/
 theorem prox_convexIndicator_setOf_eigenvalueVector_mem {C : Set (EuclideanSpace ℝ n)}
     (hC : ∀ (σ : Equiv.Perm n), ∀ x ∈ C, toLp 2 (fun i ↦ x (σ i)) ∈ C) (hconv : Convex ℝ C)
-    (hcl : IsClosed C) (hne : C.Nonempty) (hU : U ∈ orthogonalGroup n ℝ)
+    (hne : C.Nonempty) (hU : U ∈ orthogonalGroup n ℝ)
     (hX : (X : Matrix n n ℝ) = U * diagonal v * Uᵀ) :
     ((prox (convexIndicator {Z : symmetricMatrices n | eigenvalueVector Z ∈ C}) X :
       symmetricMatrices n) : Matrix n n ℝ) =
         U * diagonal (ofLp (prox (convexIndicator C) (toLp 2 v))) * Uᵀ :=
   (isPermSymmetric_convexIndicator hC).prox_comp_eigenvalueVector
-    (convexFun_convexIndicator_iff.2 hconv) (lowerSemicontinuous_convexIndicator_iff.2 hcl)
+    (convexFun_convexIndicator_iff.2 hconv)
     (isProper_convexIndicator_iff.2 hne) hU hX
 
 end Diagonalization

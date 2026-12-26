@@ -262,6 +262,16 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `hX : X.IsHermitian`. Not `EuclideanSpace ℝ (m × n)` or operators: a user has a `Matrix`, and `prox` and
   `fenchelConjugate` apply to functions of it without a conversion. Results on proximal points are equations
   between matrices.
+  - For real matrices the scope also has its own norm structure, `frobeniusNormedAddCommGroupReal`: Mathlib's Frobenius
+    norm over Mathlib's uniform structure of matrices, with high priority. With Mathlib's instance alone `‖A‖` does not
+    elaborate for a linear map `A : Matrix m n ℝ →L[ℝ] F`, since instance search does not see that the topology of the norm
+    is the one of matrices. A topology instance taken from the norm, with high priority, repairs `‖A‖` too, but then
+    `IsTopologicalRing (Matrix n n ℝ)` and `CompleteSpace (symmetricMatrices n)` are not found. With our structure
+    operator norms, adjoints, completeness and Mathlib's continuity lemmas for matrices all work.
+  - Its limit: only real matrices. It equals Mathlib's instance by `rfl`, and Mathlib's lemmas on the Frobenius norm and on
+    normed rings apply to it, also with `rw` and `simp`.
+  - In this scope `‖X‖` and `prox` refer to the Frobenius norm even if another scope `Matrix.Norms.*` is open, in
+    either order. Do not open a second one: its lemmas do not apply to `‖X‖`.
 - Spectral functions are written `fun X ↦ f (eigenvalueVector X)` with `f : EuclideanSpace ℝ n → EReal` and
   `IsPermSymmetric f`; there is no predicate for them. Theorems take any diagonalization, `U ∈ orthogonalGroup n ℝ` and
   `X = U * diagonal v * Uᵀ`, with `v` in any order; the order of Mathlib's eigenvalues never enters a statement.
@@ -270,8 +280,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `ι = Fin (min (card m) (card n))` columns: no rectangular diagonal matrix, no case `m ≤ n`. A full decomposition and one with
   fewer columns are translated by lemmas; separable functions take any number of columns.
   The proofs are done once, for a map `γ : V → E` with `IsNormalDecomposition γ 𝒟 G K` (after Lewis 1996):
-  a set `𝒟` of isometries `E → V` with `D (γ X) = X` for some `D ∈ 𝒟`, a trace inequality on `K`, and a group `G` of
+  a set `𝒟` of isometries `E → V` with `D (γ X) = X` for some `D ∈ 𝒟`, a trace inequality on `K`, and a set `G` of
   symmetries of `E`.
+  Multiples of real-valued functions are `((α * g X : ℝ) : EReal)`, multiples of functions with the value `⊤`
+  (`logDetBarrier`) are `(α : EReal) * f X`.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of
@@ -327,6 +339,6 @@ Open Mathlib pull requests the library follows:
 | #47157 | the supporting hyperplane theorem | compare with the normal cone results and with `Convex.exists_ne_zero_forall_inner_sub_nonpos` (`EssentiallySmooth.lean`) |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
-| #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`) |
+| #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`). An inner product, a `ProperSpace` instance or a changed norm in Mathlib's scope `Matrix.Norms.Frobenius` would clash with our scoped instances there; then drop ours |
 | #44928 | the Brunn–Minkowski inequality | Grünbaum's theorem, which gives `θ = 1 - 1/e` in `CuttingPlaneSchemes.lean` |
 | #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean` |

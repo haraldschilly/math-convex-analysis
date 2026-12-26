@@ -680,13 +680,18 @@ solution) and `l x = 5 x` (boundary solution)),
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
 (`IsMaximalMonotone.lipschitzWith_yosidaApprox`), `NormalDecomposition`, `SpectralFunction` and
 `SpectralFunctionExamples` (with a non-diagonal orthogonal matrix `U` and the eigenvalues `25, -25`,
-`3, 0` and `50, 25`: `prox_convexIndicator_posSemidef`, `prox_convexIndicator_spectahedron`,
+`3, 0`, `50, 25` and `25, 25`: `prox_convexIndicator_posSemidef`,
+`prox_convexIndicator_posSemidef_eq_iff`, `prox_convexIndicator_spectahedron`,
 `prox_const_mul_logDetBarrier`, `prox_const_mul_iSup_eigenvalueVector`,
 `prox_const_mul_sum_abs_eigenvalueVector`, `fenchelConjugate_logDetBarrier_of_posDef`, and
-`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff` for the nonconvex set of singular matrices;
+`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff` and
+`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff_exists` for the nonconvex set of singular
+matrices;
 these apply `isNormalDecomposition_eigenvalueVector`), `SingularValueFunction` and
 `SingularValueFunctionExamples` (for a `2 × 3` matrix with the singular values `30, 15`:
 `prox_const_mul_nuclearNorm`, also for the zero matrix with an empty decomposition,
+`proxGradStep_mul_nuclearNorm`, `ista_rate_nuclearNorm`, `ista_rate_matrixCompletion`,
+`exists_equiv_singularValueVector_eq`,
 `prox_convexIndicator_singularValueVector_le`, `prox_const_mul_iSup_singularValueVector`,
 `fenchelConjugate_nuclearNorm`, `norm_sub_mul_diagonal_mul_transpose_le_of_rank_le`).
 
@@ -18488,6 +18493,28 @@ example : prox (convexIndicator {Z : symmetricMatrices (Fin 2) |
     (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num)))
     (x := 25) (y := 0) (by simp) (by simp) (by norm_num) (by norm_num) (by norm_num)
 
+/-- **The projection onto the positive semidefinite matrices without a diagonalization**
+(`prox_convexIndicator_posSemidef_eq_iff`), for a matrix with the eigenvalues `4` and `-1`. -/
+example : prox (convexIndicator {Z : symmetricMatrices (Fin 2) |
+    (Z : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef}) (symm2 0 2 3) = symm2 (4 / 5) (8 / 5) (16 / 5) := by
+  refine prox_convexIndicator_posSemidef_eq_iff.2 ⟨?_, ?_, ?_⟩
+  · refine PosSemidef.of_dotProduct_mulVec_nonneg (symm2 _ _ _).2 fun x ↦ ?_
+    have e : star x ⬝ᵥ (symm2 (4 / 5) (8 / 5) (16 / 5) : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x =
+        4 / 5 * (x 0 + 2 * x 1) ^ 2 := by
+      simp [symm2, dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+      ring
+    rw [e]
+    positivity
+  · refine PosSemidef.of_dotProduct_mulVec_nonneg
+      (symm2 (4 / 5) (8 / 5) (16 / 5) - symm2 0 2 3).2 fun x ↦ ?_
+    have e : star x ⬝ᵥ ((symm2 (4 / 5) (8 / 5) (16 / 5) : Matrix (Fin 2) (Fin 2) ℝ) -
+        (symm2 0 2 3 : Matrix (Fin 2) (Fin 2) ℝ)) *ᵥ x = 1 / 5 * (2 * x 0 - x 1) ^ 2 := by
+      simp [symm2, dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+      ring
+    rw [e]
+    positivity
+  · norm_num [symm2, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two]
+
 /-- **The projection onto the spectahedron** (`prox_convexIndicator_spectahedron`), with the level
 `μ = 24`. -/
 example : prox (convexIndicator (spectahedron (Fin 2))) (symm2 (-7) 24 7) =
@@ -18518,9 +18545,9 @@ example : prox (fun Z : symmetricMatrices (Fin 2) ↦ ((4 : ℝ) : EReal) * logD
 /-- **The proximal operator of 25 times the largest eigenvalue**
 (`prox_const_mul_iSup_eigenvalueVector`), with the level `μ = 0`. -/
 example : prox (fun Z : symmetricMatrices (Fin 2) ↦
-    ((25 : ℝ) : EReal) * ((⨆ i, eigenvalueVector Z i : ℝ) : EReal)) (symm2 (-7) 24 7) =
+    ((25 * ⨆ i, eigenvalueVector Z i : ℝ) : EReal)) (symm2 (-7) 24 7) =
       symm2 (-16) 12 (-9) :=
-  eq_symm2 (prox_const_mul_iSup_eigenvalueVector (μ := 0) (by norm_num) reflU_mem
+  eq_symm2 (prox_const_mul_iSup_eigenvalueVector (μ := 0) reflU_mem
     (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num))
       (by norm_num [Fin.sum_univ_two]))
     (x := 0) (y := -25) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -18555,23 +18582,21 @@ example : fenchelConjugate logDetBarrier (symm2 (-2) 1 (-2)) = ((-2 - Real.log 3
   rw [fenchelConjugate_logDetBarrier_of_posDef hpos, det_neg]
   norm_num [symm2, det_fin_two]
 
-/-- **Proximal points of a nonconvex spectral function** (`isProxAt_comp_eigenvalueVector_iff`): the
-nearest singular matrix to the matrix with the eigenvalues `50`, `25`. -/
-example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
-    convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0} (eigenvalueVector Z))
-      (symm2 18 24 32) (symm2 34 12 41) := by
-  have hs : IsPermSymmetric
-      (convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0}) := by
-    refine isPermSymmetric_convexIndicator fun σ x hx ↦ ?_
-    change x (σ 0) = 0 ∨ x (σ 1) = 0
-    have h01 : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
-    have hx' : x 0 = 0 ∨ x 1 = 0 := hx
-    generalize σ 0 = i at *
-    generalize σ 1 = j at *
-    fin_cases i <;> fin_cases j <;> simp_all [or_comm]
-  refine (hs.isProxAt_comp_eigenvalueVector_iff reflU_mem
-    (symm2_eq (x := 50) (y := 25) (by norm_num) (by norm_num) (by norm_num))
-    (symm2_eq (x := 50) (y := 0) (by norm_num) (by norm_num) (by norm_num))).2 ?_
+/-- The indicator function of the two axes of the plane is permutation symmetric. -/
+theorem isPermSymmetric_axes : IsPermSymmetric
+    (convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0}) := by
+  refine isPermSymmetric_convexIndicator fun σ x hx ↦ ?_
+  change x (σ 0) = 0 ∨ x (σ 1) = 0
+  have h01 : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
+  have hx' : x 0 = 0 ∨ x 1 = 0 := hx
+  generalize σ 0 = i at *
+  generalize σ 1 = j at *
+  fin_cases i <;> fin_cases j <;> simp_all [or_comm]
+
+/-- The point `(a, 0)` is a nearest point of the axes to `(a, b)`, for `0 ≤ b ≤ a`. -/
+theorem isProxAt_axes {a b : ℝ} (hb : 0 ≤ b) (hab : b ≤ a) :
+    IsProxAt (convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0})
+      (toLp 2 ![a, 0]) (toLp 2 ![a, b]) := by
   rw [isProxAt_convexIndicator_iff ⟨0, Or.inl rfl⟩]
   refine ⟨Or.inr (by simp), fun y hy ↦ ?_⟩
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
@@ -18581,9 +18606,30 @@ example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
   simp only [PiLp.sub_apply, cons_val_zero, cons_val_one]
   rcases hy' with h | h
   · rw [h]
-    nlinarith [sq_nonneg (y 1 - 25)]
+    nlinarith [sq_nonneg (y 1 - b)]
   · rw [h]
-    nlinarith [sq_nonneg (y 0 - 50)]
+    nlinarith [sq_nonneg (y 0 - a)]
+
+/-- **Proximal points of a nonconvex spectral function** (`isProxAt_comp_eigenvalueVector_iff`): the
+nearest singular matrix to the matrix with the eigenvalues `50`, `25`. -/
+example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
+    convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0} (eigenvalueVector Z))
+      (symm2 18 24 32) (symm2 34 12 41) :=
+  (isPermSymmetric_axes.isProxAt_comp_eigenvalueVector_iff reflU_mem
+    (symm2_eq (x := 50) (y := 25) (by norm_num) (by norm_num) (by norm_num))
+    (symm2_eq (x := 50) (y := 0) (by norm_num) (by norm_num) (by norm_num))).2
+      (isProxAt_axes (by norm_num) (by norm_num))
+
+/-- **All proximal points** (`isProxAt_comp_eigenvalueVector_iff_exists`): a nearest singular matrix
+to `25 • 1` that is not diagonal. So for repeated eigenvalues the diagonalization depends on the
+proximal point: `U = 1` diagonalizes `25 • 1`, but not this point. -/
+example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
+    convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0} (eigenvalueVector Z))
+      (symm2 9 12 16) (symm2 25 0 25) :=
+  (isPermSymmetric_axes.isProxAt_comp_eigenvalueVector_iff_exists
+    (isProper_convexIndicator_iff.2 ⟨0, Or.inl rfl⟩)).2 ⟨reflU, reflU_mem, toLp 2 ![25, 0],
+      toLp 2 ![25, 25], symm2_eq (by norm_num) (by norm_num) (by norm_num),
+      symm2_eq (by norm_num) (by norm_num) (by norm_num), isProxAt_axes (by norm_num) le_rfl⟩
 
 /-- Two orthonormal columns in `ℝ³`. -/
 def orthV : Matrix (Fin 3) (Fin 2) ℝ := !![1 / 3, 2 / 3; 2 / 3, 1 / 3; 2 / 3, -2 / 3]
@@ -18613,6 +18659,58 @@ example : prox (fun Z : Matrix (Fin 2) (Fin 3) ℝ ↦ ((15 * nuclearNorm Z : �
   fin_cases i <;> fin_cases j <;>
     simp [reflU, orthV, softThreshold, Matrix.mul_apply, Matrix.vecMul_diagonal,
       Fin.sum_univ_two] <;> norm_num
+
+/-- **One step of matrix completion** (`proxGradStep_mul_nuclearNorm`) with `γ = 1`, `μ = 15`, where
+the entry at `(0, 2)` is not known: the gradient step inserts the known entries, and the entry `99`
+of the data has no influence. -/
+example : proxGradStep (fun Z ↦ entryRestriction {p | p ≠ ((0 : Fin 2), (2 : Fin 3))}
+      (Z - !![14, 16, 99; 2, 13, 22])) (fun Z ↦ ((15 * nuclearNorm Z : ℝ) : EReal)) 1
+      !![0, 0, 4; 0, 0, 0] = !![3, 6, 6; 4, 8, 8] := by
+  rw [proxGradStep_mul_nuclearNorm zero_le_one (by norm_num) _ reflU_mul orthV_mul
+    (v := ![30, 15])]
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [reflU, orthV, softThreshold, Matrix.mul_apply, Matrix.vecMul_diagonal,
+        Fin.sum_univ_two] <;> norm_num
+  · rw [← singular_eq]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [entryRestriction_apply]
+
+/-- The iterates of a map from a point. -/
+theorem exists_iterates {α : Type*} (T : α → α) (a : α) :
+    ∃ x : ℕ → α, x 0 = a ∧ ∀ k, x (k + 1) = T (x k) :=
+  ⟨fun k ↦ T^[k] a, rfl, fun k ↦ Function.iterate_succ_apply' T k a⟩
+
+/-- **The rate for matrix completion** (`ista_rate_matrixCompletion`) for the iterates from `0`. -/
+example (Ω : Set (Fin 2 × Fin 3)) (B : Matrix (Fin 2) (Fin 3) ℝ) :
+    ∃ x : ℕ → Matrix (Fin 2) (Fin 3) ℝ, x 0 = 0 ∧ ∀ Y N,
+      ‖entryRestriction Ω (x (N + 1) - B)‖ ^ 2 / 2 + 15 * nuclearNorm (x (N + 1)) -
+        (‖entryRestriction Ω (Y - B)‖ ^ 2 / 2 + 15 * nuclearNorm Y) ≤
+          ‖x 0 - Y‖ ^ 2 / (2 * 1 * (N + 1)) := by
+  obtain ⟨x, h0, hx⟩ := exists_iterates (proxGradStep (fun Z ↦ entryRestriction Ω (Z - B))
+    (fun Z ↦ ((15 * nuclearNorm Z : ℝ) : EReal)) 1) 0
+  exact ⟨x, h0, ista_rate_matrixCompletion Ω B (by norm_num) one_pos le_rfl hx⟩
+
+/-- **The operator norm of a linear map on matrices** in the hypothesis `γ ‖A‖² ≤ 1` of
+`ista_rate_nuclearNorm`: for every `A` there is such a step size. -/
+example (A : Matrix (Fin 2) (Fin 3) ℝ →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    (b : EuclideanSpace ℝ (Fin 4)) :
+    ∃ γ > 0, ∃ x : ℕ → Matrix (Fin 2) (Fin 3) ℝ, x 0 = 0 ∧ ∀ Y N,
+      ‖A (x (N + 1)) - b‖ ^ 2 / 2 + 1 * nuclearNorm (x (N + 1)) -
+        (‖A Y - b‖ ^ 2 / 2 + 1 * nuclearNorm Y) ≤ ‖x 0 - Y‖ ^ 2 / (2 * γ * (N + 1)) := by
+  have h : 0 < ‖A‖ ^ 2 + 1 := by positivity
+  obtain ⟨x, h0, hx⟩ := exists_iterates (proxGradStep (fun Z ↦ A.adjoint (A Z - b))
+    (fun Z ↦ ((1 * nuclearNorm Z : ℝ) : EReal)) (‖A‖ ^ 2 + 1)⁻¹) 0
+  refine ⟨_, inv_pos.2 h, x, h0, ista_rate_nuclearNorm A b zero_le_one (inv_pos.2 h) ?_ hx⟩
+  rw [inv_mul_le_iff₀ h]
+  linarith
+
+/-- **The singular values from a factorization with columns indexed by `Fin 2`**
+(`exists_equiv_singularValueVector_eq`). -/
+example : ∃ σ : Fin (min (Fintype.card (Fin 2)) (Fintype.card (Fin 3))) ≃ Fin 2,
+    ∀ i, singularValueVector (!![14, 16, 4; 2, 13, 22] : Matrix (Fin 2) (Fin 3) ℝ) i =
+      |![30, 15] (σ i)| :=
+  exists_equiv_singularValueVector_eq (finCongr (by simp)) reflU_mul orthV_mul singular_eq
 
 /-- The nuclear norm of the same matrix (`nuclearNorm_eq_sum_abs`). -/
 example : nuclearNorm (!![14, 16, 4; 2, 13, 22] : Matrix (Fin 2) (Fin 3) ℝ) = 45 := by
@@ -18647,7 +18745,7 @@ example : prox (convexIndicator {Z : Matrix (Fin 2) (Fin 3) ℝ | ∀ i, singula
 example : prox (fun Z : Matrix (Fin 2) (Fin 3) ℝ ↦
     ((15 * ⨆ i, singularValueVector Z i : ℝ) : EReal)) !![14, 16, 4; 2, 13, 22] =
       !![11, 10, -2; -2, 5, 14] := by
-  rw [prox_const_mul_iSup_singularValueVector (μ := 15) (by norm_num) (by norm_num) reflU_mul
+  rw [prox_const_mul_iSup_singularValueVector (μ := 15) (by norm_num) reflU_mul
     orthV_mul singular_eq (Or.inl (by norm_num [Fin.sum_univ_two]))]
   ext i j
   fin_cases i <;> fin_cases j <;>

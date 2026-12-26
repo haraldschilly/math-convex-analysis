@@ -42,9 +42,10 @@ For a normal decomposition:
   `ConvexAnalysis.IsNormalDecomposition.isProper_comp_iff`: `f ∘ γ` is convex, lower semicontinuous
   or proper iff `f` is.
 * `ConvexAnalysis.IsNormalDecomposition.hasSubgradientAt_comp_iff`: the subgradients of `f ∘ γ`.
-* `ConvexAnalysis.IsNormalDecomposition.isProxAt_comp_apply_iff`,
-  `ConvexAnalysis.IsNormalDecomposition.isProxAt_comp_iff`: the proximal points of `f ∘ γ`, also for
-  nonconvex `f`, and `ConvexAnalysis.IsNormalDecomposition.prox_comp_apply`: the proximal operator
+* `ConvexAnalysis.IsNormalDecomposition.isProxAt_comp_iff_exists`,
+  `ConvexAnalysis.IsNormalDecomposition.isProxAt_comp_iff`: all proximal points of `f ∘ γ`, also for
+  nonconvex `f`; `ConvexAnalysis.IsNormalDecomposition.isProxAt_comp_apply_iff`: those for a given
+  `D ∈ 𝒟`; and `ConvexAnalysis.IsNormalDecomposition.prox_comp_apply`: the proximal operator
   for convex `f`.
 * `ConvexAnalysis.IsNormalDecomposition.exists_seminorm`: `Φ ∘ γ` is a seminorm if `Φ` is an
   invariant seminorm.
@@ -102,11 +103,9 @@ the conjugate has every symmetry of `f`; here in every real inner product space,
 proper. -/
 theorem fenchelConjugate_apply_linearIsometryEquiv {f : E → EReal} {g : E ≃ₗᵢ[ℝ] E}
     (hf : ∀ x, f (g x) = f x) (u : E) : fenchelConjugate f (g u) = fenchelConjugate f u := by
-  refine le_antisymm (iSup_le fun x ↦ ?_) (iSup_le fun x ↦ ?_)
-  · have h := inner_sub_le_fenchelConjugate f (g.symm x) u
-    rwa [← hf (g.symm x), g.apply_symm_apply, ← g.inner_map_map, g.apply_symm_apply] at h
-  · have h := inner_sub_le_fenchelConjugate f (g x) (g u)
-    rwa [hf, g.inner_map_map] at h
+  have h := congrFun (fenchelConjugate_comp_linearIsometryEquiv g f) u
+  rw [show f ∘ g = f from funext hf] at h
+  exact h.symm
 
 /-- `IsNormalDecomposition γ 𝒟 G K`: each `X : V` is `D (γ X)` for a linear isometry `D ∈ 𝒟`, where
 `γ X` lies in the set `K` of ordered vectors; the trace inequality `⟪D a, D' b⟫ ≤ ⟪a, b⟫` holds for
@@ -383,8 +382,7 @@ theorem hasSubgradientAt_comp_iff (h : IsNormalDecomposition γ 𝒟 G K)
     linarith [h.inner_le_inner Z Y]
 
 /-- **Proximal points at decomposed points**: `D p` is a proximal point of `f ∘ γ` at `D x` iff `p`
-is one of `f` at `x`, for every `D ∈ 𝒟`; `f` need not be convex and `x` need not be ordered
-[DrusvyatskiyPaquette2018, Theorem 4.1][DrusvyatskiyPaquette2018]. -/
+is one of `f` at `x`, for every `D ∈ 𝒟`; `f` need not be convex and `x` need not be ordered. -/
 theorem isProxAt_comp_apply_iff (h : IsNormalDecomposition γ 𝒟 G K)
     (hf : ∀ g ∈ G, ∀ x, f (g x) = f x) (hD : D ∈ 𝒟) {p : E} :
     IsProxAt (fun X ↦ f (γ X)) (D p) (D x) ↔ IsProxAt f p x := by
@@ -436,15 +434,55 @@ theorem isProxAt_comp_iff (h : IsNormalDecomposition γ 𝒟 G K)
     · rw [e P, hi, sub_self, mul_zero, add_zero]
     · linarith [e Z, h.inner_le_inner Z X]
 
-/-- **The proximal operator of `f ∘ γ`** for proper lower semicontinuous convex `f`:
-`prox_{f ∘ γ} (D x) = D (prox_f x)` for every `D ∈ 𝒟`. -/
-theorem prox_comp_apply (h : IsNormalDecomposition γ 𝒟 G K) [CompleteSpace E]
-    (hf : ∀ g ∈ G, ∀ x, f (g x) = f x) (hc : ConvexFun f) (hl : LowerSemicontinuous f)
-    (hp : IsProper f) (hD : D ∈ 𝒟) (x : E) :
+/-- **All proximal points of `f ∘ γ`** for proper `f`, also for nonconvex `f`: `P` is a proximal
+point at `X` iff `X = D x` and `P = D p` for some `D ∈ 𝒟`, where `p` is a proximal point of `f` at
+`x`. For eigenvalues this is [DrusvyatskiyPaquette2018, Theorem 4.1][DrusvyatskiyPaquette2018]. The
+map `D` depends on `P`: if `X` has several decompositions, a given one need not serve all `P`. -/
+theorem isProxAt_comp_iff_exists (h : IsNormalDecomposition γ 𝒟 G K)
+    (hf : ∀ g ∈ G, ∀ x, f (g x) = f x) (hp : IsProper f) {P : V} :
+    IsProxAt (fun X ↦ f (γ X)) P X ↔
+      ∃ D ∈ 𝒟, ∃ p x, X = D x ∧ P = D p ∧ IsProxAt f p x := by
+  constructor
+  · intro H
+    have hp' := (h.isProper_comp_iff hf).2 hp
+    have hr : f (γ P) = ((f (γ P)).toReal : EReal) :=
+      (EReal.coe_toReal (H.lt_top hp'.nonempty_effectiveDomain).ne (hp.ne_bot _)).symm
+    obtain ⟨h1, h2⟩ := (h.isProxAt_comp_iff hf hr).1 H
+    obtain ⟨D, hD, hP, hX⟩ := h.inner_eq_iff.1 h2
+    exact ⟨D, hD, _, _, hX.symm, hP.symm, h1⟩
+  · rintro ⟨D, hD, p, x, rfl, rfl, H⟩
+    exact (h.isProxAt_comp_apply_iff hf hD).2 H
+
+/-- **The proximal operator of `f ∘ γ`** for proper convex `f`: `prox_{f ∘ γ} (D x) = D (prox_f x)`
+for every `D ∈ 𝒟`. Neither lower semicontinuity nor completeness is needed: without a proximal
+point both sides are `D x`. -/
+theorem prox_comp_apply (h : IsNormalDecomposition γ 𝒟 G K)
+    (hf : ∀ g ∈ G, ∀ x, f (g x) = f x) (hc : ConvexFun f) (hp : IsProper f) (hD : D ∈ 𝒟) (x : E) :
     prox (fun X ↦ f (γ X)) (D x) = D (prox f x) := by
-  refine HasSubgradientAt.prox_eq ?_
-  rw [← map_sub, h.hasSubgradientAt_comp_apply_iff hf hD]
-  exact hc.hasSubgradientAt_prox hl hp x
+  by_cases hex : ∃ p, IsProxAt f p x
+  · refine HasSubgradientAt.prox_eq ?_
+    rw [← map_sub, h.hasSubgradientAt_comp_apply_iff hf hD]
+    exact (isProxAt_prox_of_exists hex).hasSubgradientAt hc hp
+  · rw [prox_of_not_exists hex, prox_of_not_exists]
+    rintro ⟨P, hP⟩
+    refine hex ?_
+    obtain ⟨D', hD', p, y, hy, -, hpy⟩ := (h.isProxAt_comp_iff_exists hf hp).1 hP
+    -- `x` and `y` have the same representative, so they differ by elements of `G`
+    obtain ⟨g, hg, e⟩ := h.exists_apply_eq_symm hD x
+    obtain ⟨g', hg', e'⟩ := h.exists_apply_eq_symm hD' y
+    have key : g x = g' y := by rw [← e, ← e', hy]
+    have hx : x = g.symm (g' y) := by rw [← key, g.symm_apply_apply]
+    refine ⟨g.symm (g' p), fun z ↦ ?_⟩
+    have h1 := hpy (g'.symm (g z))
+    have e1 : f (g.symm (g' p)) = f p := by
+      rw [← hf g hg (g.symm (g' p)), g.apply_symm_apply, hf g' hg']
+    have e2 : f (g'.symm (g z)) = f z := by
+      rw [← hf g' hg' (g'.symm (g z)), g'.apply_symm_apply, hf g hg]
+    have e3 : ‖g.symm (g' p) - x‖ = ‖p - y‖ := by
+      rw [hx, ← map_sub, ← map_sub, g.symm.norm_map, g'.norm_map]
+    have e4 : ‖g'.symm (g z) - y‖ = ‖z - x‖ := by
+      rw [← g'.norm_map, map_sub, g'.apply_symm_apply, ← key, ← map_sub, g.norm_map]
+    rwa [e1, e3, ← e2, ← e4]
 
 /-- If `Φ` is a `G`-invariant seminorm, then `X ↦ Φ (γ X)` is a seminorm. -/
 theorem exists_seminorm (h : IsNormalDecomposition γ 𝒟 G K) (hG : G.Finite) [CompleteSpace E]

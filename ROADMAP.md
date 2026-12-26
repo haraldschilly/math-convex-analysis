@@ -5027,13 +5027,15 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     semicontinuous and proper, each iff), subgradients, **Theorem 7.18** (proximal operator) for every diagonalization, also
     for proximal points of nonconvex functions, projections onto spectral sets.
     `SpectralFunctionExamples.lean`: the separable case, `-log det`, negative entropy, largest eigenvalue, trace norm, the
-    projections onto the positive semidefinite cone and the spectahedron.
+    projections onto the positive semidefinite cone (also a criterion without a diagonalization) and the spectahedron.
     Witnesses in `verify/NonVacuity.lean` with a non-diagonal orthogonal matrix, one for a nonconvex set.
     Left out: complex Hermitian matrices (the abstract part would apply; the library works over `ℝ`); differentiability of
     spectral functions; other entries of Beck's tables, which follow from the separable case or from
     `prox_convexIndicator_setOf_eigenvalueVector_mem` and a result on vectors.
-    The chapter is correct as printed as far as formalized; one imprecise sentence before Theorem 7.14 is in `FINDINGS.md`. A letter is
-    missing or wrong in Definition 7.12 (`f` for `g`) and in the proof of Theorem 7.26 (`*`).
+    The chapter is correct as printed as far as formalized; one imprecise sentence before Theorem 7.14 is in `FINDINGS.md`,
+    also a remark on Theorem 7.9. Slips without effect, checked on the pages: `f` for `g` in Definitions 7.12 and 7.22; the
+    domain `𝔼` for `ℝⁿ` in Theorem 7.15 and for `ℝʳ` in Theorem 7.26; `Tr(XY)` for `Tr(XᵀY)` in the proof of Theorem 7.26;
+    `C ⊆ ℝ^{m×n}` for `C ⊆ ℝʳ` before (7.11).
     Mathlib has the spectral theorem, Birkhoff's theorem and the rearrangement inequality, all used here, and the Frobenius norm
     without inner product; no trace inequality. Open PRs (searched 2026-12-26 for trace inequality, von Neumann, Schatten,
     nuclear norm, singular value, majorization, Hilbert-Schmidt): #41477 (Hilbert–Schmidt inner product), #33406
@@ -5048,13 +5050,34 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     **Theorem 7.29** (proximal operator) for every factorization `U diag(v) Vᵀ` with orthonormal columns, also for proximal points
     of nonconvex functions, unitarily invariant seminorms.
     `SingularValueFunctionExamples.lean`: separable functions with any number of columns, the nuclear norm (a norm, conjugate,
-    singular value thresholding), the largest singular value as operator norm, the projection onto a spectral norm ball,
-    the proximal operator of the spectral norm, the Eckart–Young theorem for the Frobenius norm.
+    singular value thresholding, the rate of the proximal gradient method, matrix completion), the largest singular value as
+    operator norm, the projection onto a spectral norm ball, the proximal operator of the spectral norm, the Eckart–Young theorem for the Frobenius norm.
     Witnesses in `verify/NonVacuity.lean` with a `2 × 3` matrix, its zero matrix and a matrix without columns.
     Left out: complex matrices; the Schatten and Ky Fan norms by name (Examples 7.23 and 7.24; they are seminorms by
     `exists_seminorm_singularValueVector` once the vector norm is one); the proximal operator of the Ky Fan norms and the
     projection onto the nuclear norm ball (Examples 7.30 and 7.31), which need the results on vectors first; the singular values of
     `Xᵀ`; differentiability.
+  - Reviews: Claude (`research/m21/review-F-claude.md`) and Gemini (`research/gemini-reviews/review-M21F.md`) found no false or
+    vacuous Lean statement. Acted on:
+    - the operator norm of linear maps on matrices (Claude, 1): a norm structure over Mathlib's uniform structure, not the
+      proposed topology instance, with which topological rings and completeness of the symmetric matrices are not found
+      (`DESIGN.md`, section 5); with it matrix completion with step and rate;
+    - all proximal points of proper functions, for eigenvalues and singular values; `FINDINGS.md` had claimed this for
+      every diagonalization, which is false for repeated eigenvalues;
+    - no lower semicontinuity or completeness for the proximal operator of `f ∘ λ`, `f ∘ σ`; no closedness for the
+      projections. For the largest eigenvalue, the maximum norm and the spectral norm no sign condition on `α`, which follows
+      from the equation for the level, and no nonempty index type;
+    - existence of the level `μ ≥ 0`, named lemmas for the nuclear norm, `σ (-X) = σ X`, von Neumann's inequality with the
+      absolute value, columns indexed by any type of the right size, `ProperSpace` for matrices, shorter proofs, and the
+      corrections of the documentation, among them the list of slips above.
+
+    Not adopted, with reasons:
+    - lower semicontinuity stays in `prox_sum_eigenvalueVector` and `prox_sum_singularValueVector`: if `φ` has a proximal
+      point at one `v i` but not at another, then the sum has none, and the two sides can differ;
+    - one form for all multiples (Claude, 9): `logDetBarrier` has the value `⊤`; the largest eigenvalue now has the
+      real form, and `DESIGN.md` states the rule;
+    - von Neumann's paper of 1937 is not cited (Gemini, 9): zbMATH has two records that differ in the last page, and we have
+      not seen the paper.
 - [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
 - [ ] the docking pass and, if the order of the plan asks for it, the paper.
 
