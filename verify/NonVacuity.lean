@@ -576,6 +576,13 @@ precision `1/2` for `z²`), `BregmanProxGradient` (for `y² / 4` relative to `y�
 functions on the simplex of `ℝ²`; `negEntropyProxGrad_sub_le` and
 `negEntropyProxGrad_exists_tendsto` on the part `a ≥ 1/2` of it, with a run from
 `exists_forall_isMirrorStep_negEntropy`; `poissonBurg_sub_le` for `a + c - log (a + c)`),
+`SeparableSum`, `DualProximalGradient` and `DualProximalGradientExamples` (denoising of
+`(3, 0, 0)` with `τ = 1`, minimizer `(2, 1/2, 1/2)`, with the runs defined by recursion:
+`tv_denoising_path_rate`, `tv_denoising_path_rate_fast`, `tv_denoising_path_rate_two`;
+`projection_polyhedron_rate` with `exists_dual_projection_polyhedron` for two half-planes;
+`projection_iInter_tendsto` for two discs that touch, where the qualification condition fails;
+`IsFastDualProxGradRun.norm_sub_sq_le_sum` for `(x - 3)² / 2 + |x| + |x - 1|` with a run from
+`StrongConvexFun.exists_isFastDualProxGradRun`),
 `StronglyConvexFista` (`vfista_sub_le` and `vfista_norm_sq_le` for `x² + ι_[0,1]` with `L = 8`,
 `μ = 2`; `vfista_sub_le_of_strongConvexFun` for `x² + x²` with `L = 14`; `vfista_rate_lasso` on
 `ℝ¹`),
@@ -17822,5 +17829,191 @@ example {N : ℕ} (hN : 0 < N) : infeasibility
   · simpa using hN
 
 end IncrementalAndDualSubgradient
+
+section DualProximalGradient
+
+open scoped InnerProductSpace InnerProduct Topology
+
+/-- The noisy signal `d = (3, 0, 0)`. -/
+private noncomputable def tvD : EuclideanSpace ℝ (Fin 3) := !₂[3, 0, 0]
+
+/-- With `τ = 1` the denoised signal is `(2, 1/2, 1/2)`. -/
+private theorem tvD_isMinOn : IsMinOn (fun z : EuclideanSpace ℝ (Fin (2 + 1)) ↦
+    ‖z - tvD‖ ^ 2 / 2 + 1 * ∑ e : Fin 2, |z e.castSucc - z e.succ|) univ !₂[2, 1 / 2, 1 / 2] := by
+  intro z _
+  have e : ∀ v : EuclideanSpace ℝ (Fin (2 + 1)),
+      ‖v - tvD‖ ^ 2 = (v 0 - 3) ^ 2 + v 1 ^ 2 + v 2 ^ 2 := fun v ↦ by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    refine (Fin.sum_univ_three _).trans ?_
+    simp [tvD]
+  simp only [mem_ofPred_eq, e, Fin.sum_univ_two]
+  have h1 := le_abs_self (z 0 - z 1)
+  have h2 := le_abs_self (z 1 - z 2)
+  have h3 := abs_nonneg (z 1 - z 2)
+  change ((2 - 3) ^ 2 + (1 / 2) ^ 2 + (1 / 2) ^ 2 : ℝ) / 2 +
+    1 * (|(2 : ℝ) - 1 / 2| + |(1 / 2 : ℝ) - 1 / 2|) ≤
+      ((z 0 - 3) ^ 2 + z 1 ^ 2 + z 2 ^ 2) / 2 + 1 * (|z 0 - z 1| + |z 1 - z 2|)
+  rw [sub_self, abs_zero, abs_of_pos (by norm_num : (0 : ℝ) < 2 - 1 / 2)]
+  nlinarith [sq_nonneg (z 0 - 2), sq_nonneg (z 1 - 1 / 2), sq_nonneg (z 2 - 1 / 2)]
+
+/-- The primal point `d + D† y` of a dual vector `y`. -/
+private noncomputable def tvX (y : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin (2 + 1)) :=
+  WithLp.toLp 2 fun i ↦ tvD i + ((Fin.snoc y.ofLp 0 : Fin (2 + 1) → ℝ) i -
+    (Fin.cons 0 y.ofLp : Fin (2 + 1) → ℝ) i)
+
+/-- The dual step of Beck's Algorithms 6 and 7 with `τ = 1`. -/
+private noncomputable def tvStep (y : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
+  WithLp.toLp 2 fun e ↦ y e - 4⁻¹ * (tvX y e.castSucc - tvX y e.succ) +
+    4⁻¹ * softThreshold (4 * 1) (tvX y e.castSucc - tvX y e.succ - 4 * y e)
+
+/-- **Total variation denoising of `(3, 0, 0)` by the dual proximal gradient method**
+(`tv_denoising_path_rate`), as a recursion from `y 0 = 0`. -/
+example : ∃ y : ℕ → EuclideanSpace ℝ (Fin 2), y 0 = 0 ∧ (∀ n, y (n + 1) = tvStep (y n)) ∧
+    ∀ n : ℕ, ‖tvX (y (n + 1)) - !₂[2, 1 / 2, 1 / 2]‖ ^ 2 ≤ 8 / (n + 1) := by
+  let y : ℕ → EuclideanSpace ℝ (Fin 2) := Nat.rec 0 fun _ v ↦ tvStep v
+  refine ⟨y, rfl, fun n ↦ rfl, fun n ↦ ?_⟩
+  have h := tv_denoising_path_rate zero_le_one (x := fun n ↦ tvX (y n)) (y := y) rfl
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) tvD_isMinOn n
+  norm_num at h ⊢
+  exact h
+
+/-- The first step for this signal: `y 1 = (-3/4, 0)`. -/
+example : tvStep 0 = !₂[-(3 / 4), 0] := by
+  ext e
+  fin_cases e
+  · change (0 : ℝ) - 4⁻¹ * (3 + (0 - 0) - (0 + (0 - 0))) +
+      4⁻¹ * softThreshold (4 * 1) (3 + (0 - 0) - (0 + (0 - 0)) - 4 * 0) = -(3 / 4)
+    norm_num [softThreshold]
+  · change (0 : ℝ) - 4⁻¹ * (0 + (0 - 0) - (0 + (0 - 0))) +
+      4⁻¹ * softThreshold (4 * 1) (0 + (0 - 0) - (0 + (0 - 0)) - 4 * 0) = 0
+    norm_num [softThreshold]
+
+/-- The Beck–Teboulle weights. -/
+private noncomputable def tvT : ℕ → ℝ := Nat.rec 1 fun _ s ↦ (1 + √(1 + 4 * s ^ 2)) / 2
+
+/-- The accelerated method for the same signal (`tv_denoising_path_rate_fast`): the pairs
+`(y k, w k)` are defined by recursion. -/
+example : ∃ s : ℕ → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2), s 0 = 0 ∧
+    (∀ n, (s (n + 1)).1 = tvStep (s n).2) ∧
+      ∀ n : ℕ, ‖tvX (s (n + 1)).1 - !₂[2, 1 / 2, 1 / 2]‖ ^ 2 ≤ 32 / ((n : ℝ) + 2) ^ 2 := by
+  let s : ℕ → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) := Nat.rec 0 fun k p ↦
+    (tvStep p.2, tvStep p.2 + ((tvT k - 1) / tvT (k + 1)) • (tvStep p.2 - p.1))
+  refine ⟨s, rfl, fun n ↦ rfl, fun n ↦ ?_⟩
+  have h := tv_denoising_path_rate_fast zero_le_one (t := tvT) (u := fun n ↦ tvX (s n).2)
+    (x := fun n ↦ tvX (s n).1) (y := fun n ↦ (s n).1) (w := fun n ↦ (s n).2) rfl (fun _ ↦ rfl)
+    rfl rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) tvD_isMinOn n
+  norm_num at h ⊢
+  exact h
+
+/-- The accelerated method for the two terms `|x 0 - x 1|` and `|x 1 - x 2|`
+(`tv_denoising_path_rate_two`). -/
+example : ∃ y : ℕ → EuclideanSpace ℝ (Fin (2 + 1)), y 0 = 0 ∧
+    ∀ n : ℕ, ‖prox (fun z : EuclideanSpace ℝ (Fin (2 + 1)) ↦
+        ((1 * ∑ e : {e : Fin 2 // e.val % 2 = 0}, |z e.1.castSucc - z e.1.succ| : ℝ) : EReal))
+      (tvD + y (n + 1)) - !₂[2, 1 / 2, 1 / 2]‖ ^ 2 ≤ 8 / ((n : ℝ) + 2) ^ 2 := by
+  let g : ℕ → EuclideanSpace ℝ (Fin (2 + 1)) → EReal := fun r z ↦
+    ((1 * ∑ e : {e : Fin 2 // e.val % 2 = r}, |z e.1.castSucc - z e.1.succ| : ℝ) : EReal)
+  let D : EuclideanSpace ℝ (Fin (2 + 1)) → EuclideanSpace ℝ (Fin (2 + 1)) := fun w ↦
+    w - prox (g 0) (tvD + w) + prox (g 1) (prox (g 0) (tvD + w) - w)
+  let s : ℕ → EuclideanSpace ℝ (Fin (2 + 1)) × EuclideanSpace ℝ (Fin (2 + 1)) :=
+    Nat.rec 0 fun k p ↦ (D p.2, D p.2 + ((tvT k - 1) / tvT (k + 1)) • (D p.2 - p.1))
+  refine ⟨fun n ↦ (s n).1, rfl, fun n ↦ ?_⟩
+  have h := tv_denoising_path_rate_two (N := 2) (τ := 1) zero_le_one (g := g) (fun _ ↦ rfl)
+    (t := tvT) (u := fun n ↦ prox (g 0) (tvD + (s n).2)) (x := fun n ↦ prox (g 0) (tvD + (s n).1))
+    (y := fun n ↦ (s n).1) (w := fun n ↦ (s n).2) rfl (fun _ ↦ rfl) rfl rfl (fun _ ↦ rfl)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) tvD_isMinOn n
+  norm_num at h
+  simpa only [g, one_mul] using h
+
+/-- **Projection of `(2, 2)` onto `{x | x 0 ≤ 1, x 0 + x 1 ≤ 1}`** (`projection_polyhedron_rate`,
+with `exists_dual_projection_polyhedron` for the dual solution), with `L = ∑ k, ‖a k‖²`. -/
+example : let a : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[1, 1]]
+    ∃ (y : ℕ → EuclideanSpace ℝ (Fin 2)) (C : ℝ), ∀ n : ℕ,
+      ‖∑ k, y (n + 1) k • a k + !₂[2, 2] -
+        prox (convexIndicator {x | ∀ k, ⟪a k, x⟫_ℝ ≤ (fun _ ↦ 1) k}) !₂[2, 2]‖ ^ 2 ≤
+          C / (n + 1) := by
+  intro a
+  obtain ⟨ys, xs, hxs, h1, h2, h3, h4⟩ := exists_dual_projection_polyhedron a (fun _ ↦ 1)
+    !₂[2, 2] ⟨0, fun k ↦ by simp⟩
+  let X : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun v ↦ ∑ k, v k • a k + !₂[2, 2]
+  let y : ℕ → EuclideanSpace ℝ (Fin 2) := Nat.rec 0 fun _ v ↦ WithLp.toLp 2 fun k ↦
+    v k - (∑ k, ‖a k‖ ^ 2)⁻¹ * ⟪a k, X v⟫_ℝ +
+      (∑ k, ‖a k‖ ^ 2)⁻¹ * min (⟪a k, X v⟫_ℝ - (∑ k, ‖a k‖ ^ 2) * v k) 1
+  have hL : 0 < ∑ k, ‖a k‖ ^ 2 := by
+    simp [a, Fin.sum_univ_two, EuclideanSpace.real_norm_sq_eq]
+    norm_num
+  refine ⟨y, (∑ k, ‖a k‖ ^ 2) * ‖y 0 - ys‖ ^ 2, fun n ↦ ?_⟩
+  rw [← hxs]
+  exact projection_polyhedron_rate hL (sum_inner_sq_le a) (x := fun n ↦ X (y n)) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) h1 h2 h3 h4 n
+
+/-- **Convergence without a qualification condition** (`projection_iInter_tendsto`): two closed
+balls that touch at `0` have no common relative interior point, but the method converges to the
+projection onto their intersection `{0}`. -/
+example (d : EuclideanSpace ℝ (Fin 2)) :
+    let c : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[-1, 0]]
+    ∃ y : ℕ → PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2),
+      Tendsto (fun n ↦ ∑ i, y n i + d) atTop
+        (𝓝 (prox (convexIndicator (⋂ i, Metric.closedBall (c i) 1)) d)) ∧
+      ⋂ i, Metric.closedBall (c i) 1 = {0} := by
+  intro c
+  have hc : ⋂ i, Metric.closedBall (c i) 1 = {0} := by
+    ext z
+    simp only [mem_iInter, Metric.mem_closedBall, dist_eq_norm, Fin.forall_fin_two,
+      mem_singleton_iff]
+    have e : ∀ v : EuclideanSpace ℝ (Fin 2), ‖v‖ ≤ 1 ↔ v 0 ^ 2 + v 1 ^ 2 ≤ 1 := fun v ↦ by
+      rw [← Fin.sum_univ_two (f := fun i ↦ v i ^ 2), ← EuclideanSpace.real_norm_sq_eq,
+        sq_le_one_iff₀ (norm_nonneg v)]
+    rw [e, e]
+    simp only [c, PiLp.sub_apply]
+    norm_num
+    constructor
+    · rintro ⟨h1, h2⟩
+      ext i
+      fin_cases i
+      · change z 0 = 0
+        nlinarith [sq_nonneg (z 0), sq_nonneg (z 1)]
+      · change z 1 = 0
+        nlinarith [sq_nonneg (z 0), sq_nonneg (z 1)]
+    · rintro rfl
+      simp
+  let y : ℕ → PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2) := Nat.rec 0 fun _ v ↦
+    WithLp.toLp 2 fun i ↦ v i - (2 : ℝ)⁻¹ • (∑ i, v i + d) +
+      (2 : ℝ)⁻¹ • prox (convexIndicator (Metric.closedBall (c i) 1))
+        (∑ i, v i + d - (2 : ℝ) • v i)
+  exact ⟨y, projection_iInter_tendsto (L := 2) (fun i ↦ convex_closedBall _ _)
+    (fun i ↦ Metric.isClosed_closedBall) (hc ▸ singleton_nonempty 0) two_pos (by simp)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl), hc⟩
+
+/-- **Three terms on `ℝ`** (`IsFastDualProxGradRun.norm_sub_sq_le_sum`):
+`(x - 3)² / 2 + |x| + |x - 1|` has the minimizer `1` with the dual blocks `(-1, -1)`; a run exists
+by `StrongConvexFun.exists_isFastDualProxGradRun`. -/
+example : ∃ (y : ℕ → PiLp 2 fun _ : Fin 2 ↦ ℝ) (x : ℕ → ℝ), (∀ k, x k = ∑ i, y k i + 3) ∧
+    ∀ k : ℕ, ‖x (k + 1) - 1‖ ^ 2 ≤ 16 / ((k : ℝ) + 2) ^ 2 := by
+  let G : Fin 2 → ℝ → EReal := fun i z ↦ ((|z - (![0, 1] i : ℝ)| : ℝ) : EReal)
+  have hf := strongConvexFun_norm_sub_sq_div_two (3 : ℝ)
+  have hflsc := lowerSemicontinuous_norm_sub_sq_div_two (3 : ℝ)
+  obtain ⟨u, y, w, x, hy0, hrun, hx⟩ := hf.exists_isFastDualProxGradRun one_pos hflsc
+    (isProper_coe _) (fun z : PiLp 2 fun _ : Fin 2 ↦ ℝ ↦ ∑ i, G i (z i)) (diagCLM (Fin 2) ℝ)
+    (Fintype.card (Fin 2) / 1) tvT 0
+  simp only [adjoint_diagCLM_apply] at hx
+  refine ⟨y, x, fun k ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.1 (hx k), fun k ↦ ?_⟩
+  have h := hrun.norm_sub_sq_le_sum hx rfl (fun _ ↦ rfl) hf one_pos hflsc (fun i ↦ ?_) (fun i ↦ ?_)
+    (xs := 1) (ys := WithLp.toLp 2 fun _ ↦ -1)
+    (hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by norm_num [Fin.sum_univ_two])) (fun i ↦ ?_) k
+  · rw [hy0] at h
+    norm_num at h ⊢
+    exact h
+  · refine convexFun_coe_iff.2 ?_
+    have h1 := (convexOn_norm (convex_univ (𝕜 := ℝ) (E := ℝ))).translate_left (-(![0, 1] i : ℝ))
+    simpa [Function.comp_def, sub_eq_add_neg] using h1
+  · exact (by fun_prop : Continuous fun z : ℝ ↦ |z - (![0, 1] i : ℝ)|).lowerSemicontinuous_coe
+  · rw [hasSubgradientAt_coe_iff]
+    intro z
+    rw [Real.inner_apply]
+    have h1 := le_abs_self (z - (![0, 1] i : ℝ))
+    fin_cases i <;> norm_num at h1 ⊢ <;> linarith
+
+end DualProximalGradient
 
 end NonVacuity

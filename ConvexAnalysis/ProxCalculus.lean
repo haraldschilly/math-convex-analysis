@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.MoreauEnvelope
+public import ConvexAnalysis.SumRule
 
 /-!
 # Calculus of proximal points and Moreau envelopes
@@ -44,6 +45,8 @@ Throughout, `prox_{γf}` is `prox (fun y ↦ (γ : EReal) * f y)` and `e_γ f` i
   `ConvexAnalysis.ConvexFun.prox_const_mul_fenchelConjugate` (the conjugate,
   `prox_{γ f*} x = x - γ prox_{γ⁻¹ f} (γ⁻¹ x)`). Translation, isometries and rescaling
   need only convexity and properness, not lower semicontinuity or completeness.
+* `ConvexAnalysis.ConvexFun.prox_comp_of_comp_adjoint_eq_smul`: composition with a linear map `L`
+  with `L L* = μ Id` ([BC, Proposition 24.14][BC]).
 * `ConvexAnalysis.ConvexFun.tendsto_moreauEnvelope_nhdsGT_zero`: for a lower semicontinuous
   convex `f` that never takes the value `⊥`, `e_γ f x → f x` as `γ ↓ 0`
   ([BC, Proposition 12.33 (ii)][BC]); the envelope increases as `γ` decreases
@@ -70,7 +73,8 @@ lower semicontinuity; away from `x`, the quadratic term `‖y - x‖² / (2γ)` 
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 12, 14 and 24.
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 6.13.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorems 6.13
+  and 6.15.
 
 ## Tags
 
@@ -382,6 +386,25 @@ theorem ConvexFun.prox_comp_neg (hf : ConvexFun f) (hp : IsProper f) (x : H) :
   have h := hf.prox_comp_smul hp (μ := -1) (by norm_num) x
   simp only [neg_smul, one_smul, inv_neg, inv_one, neg_one_sq, EReal.coe_one, one_mul] at h
   exact h
+
+/-- **Composition with a linear map `L` with `L L* = μ Id`** [BC, Proposition 24.14][BC]
+([Beck, Theorem 6.15][Beck] with a shift):
+`prox_{f ∘ L} x = x + μ⁻¹ L* (prox_{μ f} (L x) - L x)` for proper lower semicontinuous convex `f`
+and `μ > 0`. -/
+theorem ConvexFun.prox_comp_of_comp_adjoint_eq_smul [CompleteSpace H] [CompleteSpace K]
+    {f : K → EReal} (hf : ConvexFun f) (hlsc : LowerSemicontinuous f) (hp : IsProper f)
+    (L : H →L[ℝ] K) {μ : ℝ} (hμ : 0 < μ)
+    (hL : ∀ y, L (ContinuousLinearMap.adjoint L y) = μ • y) (x : H) :
+    prox (f ∘ L) x = x + μ⁻¹ •
+      ContinuousLinearMap.adjoint L (prox (fun y ↦ (μ : EReal) * f y) (L x) - L x) := by
+  have h := (hf.prox_const_mul_eq_iff hlsc hp hμ (x := L x)).1 rfl
+  set q := prox (fun y ↦ (μ : EReal) * f y) (L x)
+  have hq : L (x + μ⁻¹ • ContinuousLinearMap.adjoint L (q - L x)) = q := by
+    rw [map_add, map_smul, hL, inv_smul_smul₀ hμ.ne', add_sub_cancel]
+  refine HasSubgradientAt.prox_eq ?_
+  have h2 := HasSubgradientAt.comp_continuousLinearMap L (hq.symm ▸ h)
+  convert h2 using 1
+  rw [sub_add_cancel_left, map_smul, ← smul_neg, ← map_neg, neg_sub, hq]
 
 /-- The proximal point of `γ e_μ f` from a subgradient, for every `f` and `γ, μ > 0`: if
 `(x - p) / (γ + μ) ∈ ∂f p`, then `prox_{γ e_μ f} x = x + γ/(γ+μ) (p - x)`. The point

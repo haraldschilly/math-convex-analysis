@@ -5,10 +5,9 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.FiniteSum
 public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.Prox
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import ConvexAnalysis.SeparableSum
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -741,34 +740,20 @@ variable {ι : Type*} [Fintype ι] {f : ι → ℝ → EReal}
 theorem hasSubgradientAt_sum_apply_euclideanSpace {u p : ι → ℝ}
     (h : ∀ i, HasSubgradientAt (f i) (u i) (p i)) :
     HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) (WithLp.toLp 2 u)
-      (WithLp.toLp 2 p) := by
-  choose r hr using fun i ↦ (h i).exists_coe
-  have hF : (∑ i, f i ((WithLp.toLp 2 p : EuclideanSpace ℝ ι) i)) = ((∑ i, r i : ℝ) : EReal) := by
-    simp only [hr, EReal.coe_finsetSum]
-  rw [hasSubgradientAt_iff_of_eq_coe (f := fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) hF]
-  intro y
-  rw [PiLp.inner_apply, ← Finset.sum_add_distrib, EReal.coe_finsetSum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  have := (hasSubgradientAt_iff_of_eq_coe (hr i)).1 (h i) (y i)
-  simpa using this
+      (WithLp.toLp 2 p) :=
+  hasSubgradientAt_sum_piLp (u := WithLp.toLp 2 u) (p := WithLp.toLp 2 p) h
 
 /-- A separable sum `x ↦ ∑ i, f i (x i)` of convex functions that never take the value `⊥` is
 convex. -/
 theorem convexFun_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i)) (hbot : ∀ i x, ⊥ < f i x) :
-    ConvexFun fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) := by
-  have hc : ∀ i ∈ Finset.univ, ConvexFun fun x : EuclideanSpace ℝ ι ↦ f i (x i) := fun i _ ↦
-    (hf i).comp_linearMap (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).toLinearMap
-  have := ConvexFun.sum hc fun i _ x ↦ hbot i (x i)
-  convert this using 1
-  funext x
-  simp [Finset.sum_apply]
+    ConvexFun fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
+  convexFun_sum_piLp hf hbot
 
 /-- A separable sum `x ↦ ∑ i, f i (x i)` of lower semicontinuous functions is lower
 semicontinuous. -/
 theorem lowerSemicontinuous_sum_apply_euclideanSpace (hlsc : ∀ i, LowerSemicontinuous (f i)) :
     LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i) :=
-  lowerSemicontinuous_sum_ereal
-    fun i _ ↦ (hlsc i).comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous
+  lowerSemicontinuous_sum_piLp hlsc
 
 /-- **The proximity operator of a separable sum** acts coordinatewise: for proper lower
 semicontinuous convex `f i : ℝ → EReal`, the proximity operator of `x ↦ ∑ i, f i (x i)` on
@@ -778,15 +763,8 @@ Hilbert space), which [CombettesPesquet2020a, Proposition 2.24][CombettesPesquet
 theorem prox_sum_apply_euclideanSpace (hf : ∀ i, ConvexFun (f i))
     (hlsc : ∀ i, LowerSemicontinuous (f i)) (hp : ∀ i, IsProper (f i)) (x : EuclideanSpace ℝ ι) :
     prox (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) x =
-      separableActivation (fun i ↦ prox (f i)) x := by
-  refine HasSubgradientAt.prox_eq ?_
-  have e : x - separableActivation (fun i ↦ prox (f i)) x =
-      WithLp.toLp 2 fun i ↦ x i - prox (f i) (x i) := by
-    ext i
-    simp
-  rw [e]
-  exact hasSubgradientAt_sum_apply_euclideanSpace fun i ↦
-    (hf i).hasSubgradientAt_prox (hlsc i) (hp i) (x i)
+      separableActivation (fun i ↦ prox (f i)) x :=
+  prox_sum_piLp hf hlsc hp x
 
 /-- Applying proximity operators `φ i` of functions on `ℝ` coordinatewise gives a proximity
 operator on `EuclideanSpace ℝ ι`, of the separable sum. -/

@@ -482,23 +482,6 @@ theorem sub_smul_sub_sub_eq (W : H →L[ℝ] H) (c x : H) (α : ℝ) :
     x - α • (x - W x - c) = (1 - α) • x + α • (W x + c) := by
   module
 
-omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
-/-- A positive multiple of an indicator function is the indicator function: `α ι_C = ι_C`. -/
-theorem const_mul_convexIndicator {C : Set H} (hα : 0 < α) :
-    (fun y ↦ (α : EReal) * convexIndicator C y) = convexIndicator C := by
-  funext y
-  by_cases hy : y ∈ C
-  · simp [convexIndicator_of_mem hy]
-  · rw [convexIndicator_of_notMem hy]
-    exact EReal.coe_mul_top_of_pos hα
-
-omit [InnerProductSpace ℝ H] in
-/-- The projection onto `C` is the proximity operator of `α ι_C` for every `α > 0`:
-`prox_{α ι_C} = prox_{ι_C}`. -/
-theorem prox_const_mul_convexIndicator {C : Set H} (hα : 0 < α) :
-    prox (fun y ↦ (α : EReal) * convexIndicator C y) = prox (convexIndicator C) := by
-  rw [const_mul_convexIndicator hα]
-
 /-- **Convergence of the forward–backward iteration for a proximity operator**: in a Hilbert
 space, for a proper lower semicontinuous convex `f`, `I - W` `m`-strongly monotone with `m > 0`,
 `0 < α < 2 m / ‖I - W‖²`, and `x (k + 1) = prox_{α f} (x k - α ((I - W) x k - c))`, the iterates

@@ -512,6 +512,10 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`abs_sub_le_and_mul_infeasibility_le`](ConvexAnalysis/LagrangeDual.lean#ConvexAnalysis.abs_sub_le_and_mul_infeasibility_le),
   [`IsDualSubgradientRun.average_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.average_le_of_slater),
   [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).
+- **Beck, Example 12.22** (one-dimensional total variation denoising): in (12.31) the total variation is printed with the
+  differences `x_{i-1} - x_i` for `i = 1, …, n - 1`, so the first one contains `x_0`, which does not exist. The differences
+  `x_i - x_{i+1}` of Section 12.4.3 are meant; the splitting in the example uses them.
+  Lean: [`tv_denoising_path_rate_two`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_path_rate_two).
 - **Beck, Example 9.17** (mirror descent on the simplex): in (9.25) the entropy is `∞` outside the open orthant. This
   function is not closed, and its domain does not contain the simplex, although Assumption 9.3 requires both; the
   definition of Example 9.10, on the closed orthant, is meant. ReasBook uses the definition on the closed orthant.
@@ -1164,3 +1168,20 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded`](ConvexAnalysis/IncrementalSubgradient.lean#ConvexAnalysis.IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded),
   [`IsDualSubgradientRun.sub_add_mul_infeasibility_le`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le),
   [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).
+- **Dual proximal gradient methods** (Beck, Chapter 12). In Hilbert spaces, and without the condition on relative interiors
+  (Assumption 12.1 (D)) wherever no dual solution occurs: the duality gap is zero and the primal sequences of both methods
+  converge in norm even if the dual problem has no solution, for example for projections onto two discs that touch. The
+  rates of the dual values (Theorems 12.4 and 12.9) hold against every point, not only against a dual solution, and the
+  primal–dual relation (Lemma 12.7) for every primal point. For the projection onto a polyhedron (Section 12.4.1) the
+  rates hold for every nonempty polyhedron. For total variation the constants are explicit, and any graph is allowed. We do
+  not claim that these forms are new: for the unaccelerated method Combettes, Dũng and Vũ (2010) prove convergence in
+  norm in Hilbert spaces, with an `sri` condition.
+  Lean: [`StrongConvexFun.exists_iSup_fenchelDual_eq`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.StrongConvexFun.exists_iSup_fenchelDual_eq),
+  [`StrongConvexFun.mul_norm_sq_add_fenchelDual_le`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.StrongConvexFun.mul_norm_sq_add_fenchelDual_le),
+  [`IsDualProxGradRun.fenchelDual_le`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsDualProxGradRun.fenchelDual_le),
+  [`IsFastDualProxGradRun.fenchelDual_le`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsFastDualProxGradRun.fenchelDual_le),
+  [`IsDualProxGradRun.tendsto`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsDualProxGradRun.tendsto),
+  [`IsFastDualProxGradRun.tendsto`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsFastDualProxGradRun.tendsto),
+  [`projection_polyhedron_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_polyhedron_rate),
+  [`projection_iInter_tendsto`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_iInter_tendsto),
+  [`tv_denoising_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_rate).

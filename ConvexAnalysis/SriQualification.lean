@@ -845,6 +845,24 @@ theorem subdifferential_sum_range_of_intrinsicInterior [FiniteDimensional ℝ H]
     Convex.intrinsicInterior_sub hfi hD]
   exact ⟨z, hz i hi, z, hzD, sub_self z⟩
 
+/-- **Sum rule for a finite family in finite dimension** [R, Theorem 23.8][R], there for proper
+convex X finite index type. -/
+theorem subdifferential_sum_univ_of_intrinsicInterior [FiniteDimensional ℝ H] {ι : Type*}
+    [Fintype ι] {f : ι → H → EReal} (hf : ∀ i, ConvexFun (f i))
+    (hflsc : ∀ i, LowerSemicontinuous (f i))
+    (h : (⋂ i, intrinsicInterior ℝ (effectiveDomain (f i))).Nonempty) (x : H) :
+    subdifferential (∑ i, f i) x = ∑ i, subdifferential (f i) x := by
+  let e := Fintype.equivFin ι
+  let F : ℕ → H → EReal := fun k ↦ if hk : k < Fintype.card ι then f (e.symm ⟨k, hk⟩) else 0
+  have hF : ∀ k (hk : k < Fintype.card ι), F k = f (e.symm ⟨k, hk⟩) := fun k hk ↦ dite_eq_left hk
+  obtain ⟨z, hz⟩ := h
+  have key := subdifferential_sum_range_of_intrinsicInterior (f := F) (m := Fintype.card ι)
+    (fun k hk ↦ hF k hk ▸ hf _) (fun k hk ↦ hF k hk ▸ hflsc _)
+    ⟨z, mem_iInter₂.2 fun k hk ↦ hF k hk ▸ mem_iInter.1 hz _⟩ x
+  rw [Finset.sum_range, Finset.sum_range] at key
+  simp only [hF _ (Fin.is_lt _), Fin.eta] at key
+  rwa [e.symm.sum_comp f, e.symm.sum_comp fun i ↦ subdifferential (f i) x] at key
+
 end SumRule
 
 section Counterexample

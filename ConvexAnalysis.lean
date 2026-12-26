@@ -34,6 +34,8 @@ import ConvexAnalysis.Fejer
 import ConvexAnalysis.QuasiFejer
 import ConvexAnalysis.ProjectedSubgradient
 import ConvexAnalysis.IncrementalSubgradient
+import ConvexAnalysis.DualProximalGradient
+import ConvexAnalysis.DualProximalGradientExamples
 import ConvexAnalysis.DualSubgradient
 import ConvexAnalysis.ConditionalGradient
 import ConvexAnalysis.WeakConvergence
@@ -130,6 +132,7 @@ import ConvexAnalysis.ConcaveSuccessiveApproximation
 import ConvexAnalysis.PenaltyMethods
 import ConvexAnalysis.AugmentedLagrangian
 import ConvexAnalysis.Sensitivity
+import ConvexAnalysis.SeparableSum
 import ConvexAnalysis.SQP
 import ConvexAnalysis.MeritFunctions
 import ConvexAnalysis.LineSearchSQP

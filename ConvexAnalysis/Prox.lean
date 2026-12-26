@@ -475,6 +475,23 @@ theorem prox_convexIndicator_eq_of_inner_le {C : Set H} (hp : p ∈ C)
 theorem prox_convexIndicator_of_mem {C : Set H} (hx : x ∈ C) : prox (convexIndicator C) x = x :=
   prox_convexIndicator_eq_of_inner_le hx fun y _ ↦ by simp
 
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] in
+/-- A positive multiple of an indicator function is the indicator function: `α ι_C = ι_C`. -/
+theorem const_mul_convexIndicator {C : Set H} {α : ℝ} (hα : 0 < α) :
+    (fun y ↦ (α : EReal) * convexIndicator C y) = convexIndicator C := by
+  funext y
+  by_cases hy : y ∈ C
+  · simp [convexIndicator_of_mem hy]
+  · rw [convexIndicator_of_notMem hy]
+    exact EReal.coe_mul_top_of_pos hα
+
+omit [InnerProductSpace ℝ H] in
+/-- The projection onto `C` is the proximity operator of `α ι_C` for every `α > 0`:
+`prox_{α ι_C} = prox_{ι_C}`. -/
+theorem prox_const_mul_convexIndicator {C : Set H} {α : ℝ} (hα : 0 < α) :
+    prox (fun y ↦ (α : EReal) * convexIndicator C y) = prox (convexIndicator C) := by
+  rw [const_mul_convexIndicator hα]
+
 /-- Mathlib's orthogonal projection onto a subspace `K` is `prox` of the indicator of `K`. -/
 theorem prox_convexIndicator_submodule (K : Submodule ℝ H) [K.HasOrthogonalProjection] (x : H) :
     prox (convexIndicator (K : Set H)) x = K.starProjection x := by

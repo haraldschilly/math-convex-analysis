@@ -247,6 +247,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   on a set `X` have the dual function `dualFunction f g X : (ι → ℝ) → EReal` (its subgradients are stated on
   `EuclideanSpace ℝ ι`) and the violation `infeasibility g y`;
   the optimal value `p` is given by `IsGLB`, so that no solution is assumed. `nlpDual` is the case `X = univ`.
+- The dual objective of `min f x + g (A x)` is `fenchelDual f g A w = -f* (A† w) - g* (-w)`. Runs of the dual proximal
+  gradient methods are the predicates `IsDualProxGradRun f g A L x y` and `IsFastDualProxGradRun f g A L t u y w`, in primal
+  form; the solution `u` of a subproblem `max ⟪·, v⟫ - f` is given by `HasSubgradientAt f v u`, and a pair of primal and
+  dual solutions by the inclusions `A† ys ∈ ∂f xs`, `-ys ∈ ∂g (A xs)`. Products of Hilbert spaces are `PiLp 2 E`.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of

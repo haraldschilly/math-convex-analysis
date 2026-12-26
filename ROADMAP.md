@@ -4938,9 +4938,31 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   convexity of linear constraint functions; the projection onto the orthant from `Polar.lean`; the source of Lemma 8.39, the
   constant of Bertsekas' Proposition 3.1, citations, `FINDINGS.md` and `DESIGN.md`. Not changed: the joint bound
   `ρ₁ s₁ + ρ₂ s₂ ≤ 2 δ` (optional in the review) is not stated.
-- [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, several
-  terms, one-dimensional total variation as an example. The dual block methods need [Beck, Chapter 11] (block proximal
-  gradient), which is not in the library; both are left for a later package.
+- [x] D. dual-based proximal gradient methods ([Beck, Chapter 12]). Done (2026-12-26), three files.
+  `SeparableSum.lean`: domain, subdifferential, conjugate and prox of separable sums on `PiLp 2 E`; the versions for
+  `EuclideanSpace ℝ ι` in `ProxActivation.lean` and `LegendreExamples.lean` are now cases of them.
+  `DualProximalGradient.lean`: **Lemma 12.3, Lemma 12.5** (with the shift `b`), zero duality gap and primal attainment
+  without a qualification condition, dual attainment under `sri` or `ri` conditions (**Theorem 12.2**), dual solutions as
+  Kuhn–Tucker vectors, **Lemma 12.7**; both methods in primal form as predicates, shown to be ISTA and FISTA on the dual, runs
+  exist; **Theorems 12.4, 12.8, 12.9, 12.10**, and convergence of the dual values and of the primal sequence without a dual
+  solution; several terms with the step of each block (Algorithm 9, **Lemma 12.15**), dual blocks from the sum rule; the
+  accelerated method for two terms (**Theorem 12.19, Remark 12.20**).
+  `DualProximalGradientExamples.lean`: projection onto a polyhedron (Algorithms 1, 2) and onto an intersection (Algorithms
+  3, 4), total variation on graphs and on a path (Algorithms 6, 7), **Example 12.22** with even and odd edges.
+  Also `ConvexFun.prox_comp_of_comp_adjoint_eq_smul` ([BC, Proposition 24.14]) in `ProxCalculus.lean`, the sum rule over a
+  finite type in `SriQualification.lean`; `const_mul_convexIndicator` moved to `Prox.lean`.
+  Witnesses in `verify/NonVacuity.lean`: three runs for the signal `(3, 0, 0)`, two half-planes, two discs that touch, three
+  terms on `ℝ`.
+  Left out: the dual block methods with cyclic and random order (Theorems 12.17, 12.18), which need the block proximal
+  gradient method of [Beck, Chapter 11], for a later package; backtracking and other weights (they follow from the bridge to
+  `proxGradStep`); a dual solution for polyhedral `g` in general; the slow example 12.12 and all numerical comparisons;
+  Algorithm 5 (half-spaces in Algorithm 4); isotropic total variation in two dimensions (Algorithm 8, Example 12.23; the
+  anisotropic one is the graph theorem with degree `4`).
+  Mathlib has no proximal operators and no Fenchel duality; no open PR (searched 2026-12-26 for dual proximal gradient, proximal
+  gradient, total variation denoising, Fenchel dual, separable sum, proximal). In optlib's file list we found no dual
+  proximal gradient method. ReasBook (branch `v4.30.0`) has the chapter in finite dimension, by its file names Lemmas 12.3, 12.5, 12.7,
+  12.15, Theorems 12.2 to 12.10, 12.17 and 12.19 and the algorithms, with one- and two-dimensional total variation; we read
+  only a few of the files and found none for Theorem 12.18. Nothing adapted.
 - [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
   two `O(1 / k)` rates, Powell's cycling example.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
@@ -4957,7 +4979,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%; without M21, updated at its end) | spectral functions (Chapter 7); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%; without M21, updated at its end) | spectral functions (Chapter 7); block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
