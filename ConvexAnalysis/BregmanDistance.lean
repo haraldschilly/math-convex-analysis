@@ -36,6 +36,9 @@ strongly convex `w`, and the three-points identity.
   conversely (`ConvexAnalysis.convexOn_iff_forall_bregmanDist_nonneg`).
 * `ConvexAnalysis.strongConvexOn_bregmanDist`: `B(·, y)` is as strongly convex as `w`; with
   derivative `w' x - w' y` at `x` (`ConvexAnalysis.hasFDerivWithinAt_bregmanDist`).
+* `ConvexAnalysis.tendsto_bregmanDist_of_norm_le`,
+  `ConvexAnalysis.tendsto_bregmanDist_of_continuousWithinAt`: `B(z, y n) → 0` for `y n → z`, if `w`
+  is continuous at `z` and the derivatives `w' (y n)` are bounded, or `w'` is continuous at `z`.
 * `ConvexAnalysis.bregmanDist_half_norm_sq`: `B(x, y) = ‖x - y‖² / 2` for `w = ‖·‖² / 2` in a real
   inner product space.
 
@@ -224,6 +227,29 @@ theorem convexOn_bregmanDist (hw : ConvexOn ℝ C w) (w' : E → StrongDual ℝ 
     ConvexOn ℝ C fun x ↦ bregmanDist w w' x y := by
   simpa using strongConvexOn_bregmanDist (strongConvexOn_zero.2 hw)
     (convexOn_const (0 : ℝ) hw.1) w' y
+
+/-- **The Bregman distance tends to `0` along a convergent family**: if `w` is continuous within `C`
+at `z`, `y n → z` within `C` and `‖w' (y n)‖ ≤ M` eventually, then `B(z, y n) → 0`. No relation
+between `w` and `w'` is needed. -/
+theorem tendsto_bregmanDist_of_norm_le {α : Type*} {l : Filter α} {y : α → E} {z : E}
+    (hw : ContinuousWithinAt w C z) (hy : Tendsto y l (𝓝[C] z)) {M : ℝ}
+    (hM : ∀ᶠ n in l, ‖w' (y n)‖ ≤ M) : Tendsto (fun n ↦ bregmanDist w w' z (y n)) l (𝓝 0) := by
+  have h1 : Tendsto (fun n ↦ z - y n) l (𝓝 0) := by
+    simpa using (tendsto_const_nhds (x := z)).sub (tendsto_nhds_of_tendsto_nhdsWithin hy)
+  have h2 : Tendsto (fun n ↦ w' (y n) (z - y n)) l (𝓝 0) := by
+    refine squeeze_zero_norm' (a := fun n ↦ M * ‖z - y n‖) ?_ (by simpa using h1.norm.const_mul M)
+    filter_upwards [hM] with n hn
+    exact ((w' (y n)).le_opNorm _).trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
+  simpa [bregmanDist] using ((tendsto_const_nhds (x := w z)).sub (hw.tendsto.comp hy)).sub h2
+
+/-- `B(z, y n) → 0` if `y n → z` within `C`, and `w` and `w'` are continuous within `C` at `z`. This
+gives the hypothesis on the Bregman distance in
+`ConvexAnalysis.bregmanProxGrad_exists_tendsto` at such minimizers `z`. -/
+theorem tendsto_bregmanDist_of_continuousWithinAt {α : Type*} {l : Filter α} {y : α → E} {z : E}
+    (hw : ContinuousWithinAt w C z) (hw' : ContinuousWithinAt w' C z)
+    (hy : Tendsto y l (𝓝[C] z)) : Tendsto (fun n ↦ bregmanDist w w' z (y n)) l (𝓝 0) :=
+  tendsto_bregmanDist_of_norm_le hw hy ((hw'.tendsto.comp hy).norm.eventually_le_const
+    (lt_add_one ‖w' z‖))
 
 end Normed
 

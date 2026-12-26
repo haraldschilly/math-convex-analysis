@@ -560,17 +560,25 @@ simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const
 plane; the library proves that these functions are Legendre functions, and that `x² / 2` on
 `[0, ∞)` is not),
 `NonEuclideanGradient` (`greedyCoordinateDescent_quadratic_sub_le` for `a² + a c + c²` in the `ℓ₁`
-norm; `tendsto_norm_zero_of_descent` for a run from `exists_isNonEuclideanGradientRun` with
+norm with the radius of `sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec`, and for the singular form
+`(a + c)² / 2` with a comparison point that depends on `z`; `tendsto_norm_zero_of_descent` and
+`IsNonEuclideanGradientRun.sub_le` for a run from `exists_isNonEuclideanGradientRun` with
 precision `1/2` for `z²`), `BregmanProxGradient` (for `y² / 4` relative to `y² / 2` with `L = 1`,
 `μ = 1/2`: `bregmanProxGrad_pow_sub_one_mul_le`, `bregmanProxGrad_sub_le_pow`,
-`bregmanProxGrad_sub_le_sub_mul_div`, `bregmanProxGrad_bregmanDist_le_pow`; with `L = 1/2`,
+`bregmanProxGrad_sub_le_div_pow_sub_one`, `bregmanProxGrad_sub_le_sub_mul_div`,
+`bregmanProxGrad_bregmanDist_le_pow`, and `bregmanProxGrad_exists_tendsto` with
+`tendsto_bregmanDist_of_continuousWithinAt`; with `L = 1/2`,
 `bregmanProxGrad_sub_le_of_backtrack` and `bregmanProxGrad_sub_le_of_backtrack_norm`; runs from
-`IsLegendre.exists_forall_isMirrorStep_of_isCofinite` for the entropy),
+`IsLegendre.exists_forall_isMirrorStep_of_isCofinite` for the entropy and from
+`IsEssentiallySmooth.exists_forall_isMirrorStep_of_isBounded` for `y² / 2`),
 `BregmanProxGradientExamples` (`exponentiatedGradient_sub_le`,
 `exponentiatedGradient_exists_tendsto` and `exponentiatedGradient_sub_le_of_uniform` for quadratic
-functions on the simplex of `ℝ²`; `poissonBurg_sub_le` for `a + c - log (a + c)`),
+functions on the simplex of `ℝ²`; `negEntropyProxGrad_sub_le` and
+`negEntropyProxGrad_exists_tendsto` on the part `a ≥ 1/2` of it, with a run from
+`exists_forall_isMirrorStep_negEntropy`; `poissonBurg_sub_le` for `a + c - log (a + c)`),
 `StronglyConvexFista` (`vfista_sub_le` and `vfista_norm_sq_le` for `x² + ι_[0,1]` with `L = 8`,
-`μ = 2`),
+`μ = 2`; `vfista_sub_le_of_strongConvexFun` for `x² + x²` with `L = 14`; `vfista_rate_lasso` on
+`ℝ¹`),
 `PositiveSpanning` (`exists_cosineMeasureGe_of_finite` for the three simplex directions of the
 plane), `PatternSearch` (for `y²` on `ℝ`: a run from `exists_isPatternSearchRun` with
 `IsPatternSearchRun.frequently_norm_gradient_lt` and `IsPatternSearchRun.exists_isMinOn_tendsto`;
@@ -16720,76 +16728,114 @@ theorem gcdA_posSemidef : gcdA.PosSemidef := by
     nlinarith [sq_nonneg (z 0 + z 1), sq_nonneg (z 0), sq_nonneg (z 1)]
 
 /-- Greedy coordinate descent for `a² + a c + c²` from `(1, 0)`, in the `ℓ₁` norm with the constant
-`2` (the constant for the Euclidean norm is `3`) and the radius `2`. -/
+`2` (the constant for the Euclidean norm is `3`). The radius `2` comes from the lower bound
+`a² + c²` of the form `2 (a² + a c + c²)`. -/
 example : ∃ (x : ℕ → Fin 2 → ℝ) (i : ℕ → Fin 2), x 0 = ![1, 0] ∧
     (∀ k, x (k + 1) = x k - Pi.single (i k) ((gcdA *ᵥ x k + 0) (i k) / 2)) ∧
       ∀ k : ℕ, x (k + 1) ⬝ᵥ gcdA *ᵥ x (k + 1) / 2 ≤ 16 / (k + 4) := by
-  choose I hI using fun z : Fin 2 → ℝ ↦ Finite.exists_max fun j ↦ |(gcdA *ᵥ z + 0) j|
-  let x : ℕ → Fin 2 → ℝ := fun k ↦
-    Nat.rec ![1, 0] (fun _ z ↦ z - Pi.single (I z) ((gcdA *ᵥ z + 0) (I z) / 2)) k
-  refine ⟨x, fun k ↦ I (x k), rfl, fun _ ↦ rfl, fun k ↦ ?_⟩
+  obtain ⟨x, i, h0, hi, hx⟩ := exists_greedyCoordinateDescent (fun z ↦ gcdA *ᵥ z + 0) 2 ![1, 0]
+  refine ⟨x, i, h0, hx, fun k ↦ ?_⟩
   have h := greedyCoordinateDescent_quadratic_sub_le gcdA_posSemidef (b := 0) (c := 2) (R := 2)
-    two_pos (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [gcdA]) (x := x)
-    (i := fun k ↦ I (x k)) (fun k ↦ hI (x k)) (fun _ ↦ rfl) (u := 0) (fun z hz ↦ ?_) k
+    (m := 0) two_pos (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [gcdA]) hi hx
+    (fun z hz ↦ ⟨0, by simp, ?_⟩) k
   · norm_num at h ⊢
     exact h
-  · have h0 : x 0 = ![1, 0] := rfl
-    simp [h0, gcdA, mulVec, dotProduct, Fin.sum_univ_two] at hz
-    simp only [Fin.sum_univ_two, Pi.zero_apply, sub_zero]
-    refine abs_le_of_sq_le_sq' ?_ two_pos.le |>.2
-    have h1 : |z 0| * |z 1| = |z 0 * z 1| := (abs_mul _ _).symm
-    nlinarith [neg_abs_le (z 0 * z 1), sq_nonneg (|z 0| - |z 1|), sq_abs (z 0), sq_abs (z 1)]
+  · have hs : gcdA.IsSymm := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [gcdA]
+    refine (sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec hs (b := 0) (u := 0) (by simp) one_pos
+      (fun v ↦ ?_) z).trans ?_
+    · simp [gcdA, mulVec, dotProduct, Fin.sum_univ_two]
+      nlinarith [sq_nonneg (v 0 + v 1)]
+    · have h1 : x 0 ⬝ᵥ gcdA *ᵥ x 0 / 2 + 0 ⬝ᵥ x 0 = 1 := by
+        simp [h0, gcdA, mulVec, dotProduct, Fin.sum_univ_two]
+      rw [h1] at hz
+      refine Real.sqrt_le_iff.2 ⟨two_pos.le, ?_⟩
+      simp only [Fintype.card_fin, mulVec_zero, dotProduct_zero, zero_div, add_zero, sub_zero,
+        div_one] at hz ⊢
+      push_cast
+      linarith
+
+/-- Greedy coordinate descent for the **singular** matrix `[1 1; 1 1]`, that is for `(a + c)² / 2`,
+from `(1, 0)`: the sublevel sets are unbounded strips, and the comparison point
+`z - (z 0 + z 1, 0)` depends on `z`, with the radius `1`. -/
+example : ∃ (x : ℕ → Fin 2 → ℝ) (i : ℕ → Fin 2), x 0 = ![1, 0] ∧
+    (∀ k, x (k + 1) = x k - Pi.single (i k)
+      (((!![1, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x k + 0) (i k) / 1)) ∧
+      ∀ k : ℕ, x (k + 1) ⬝ᵥ (!![1, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x (k + 1) / 2 ≤
+        2 / (k + 4) := by
+  have hA : (!![1, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef := by
+    refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun z ↦ ?_
+    · ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    · simp [mulVec, dotProduct, Fin.sum_univ_two]
+      nlinarith [sq_nonneg (z 0 + z 1)]
+  obtain ⟨x, i, h0, hi, hx⟩ := exists_greedyCoordinateDescent
+    (fun z ↦ (!![1, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ z + 0) 1 ![1, 0]
+  refine ⟨x, i, h0, hx, fun k ↦ ?_⟩
+  have h := greedyCoordinateDescent_quadratic_sub_le hA (b := 0) (c := 1) (R := 1) (m := 0) one_pos
+    (fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num) hi hx
+    (fun z hz ↦ ⟨![-z 1, z 1], ?_, ?_⟩) k
+  · norm_num at h ⊢
+    exact h
+  · simp [mulVec, dotProduct, Fin.sum_univ_two]
+  · simp [h0, mulVec, dotProduct, Fin.sum_univ_two] at hz
+    simp only [Fin.sum_univ_two, cons_val_zero, cons_val_one, sub_neg_eq_add, sub_self, abs_zero,
+      add_zero]
+    exact abs_le_of_sq_le_sq' (by nlinarith) one_pos.le |> abs_le.2
 
 /-- The non-Euclidean gradient method for `z²` on `ℝ` with the precision `1/2` and the step `1/4`:
-the derivatives tend to `0`. -/
+the derivatives tend to `0`, and the values have the rate of `IsNonEuclideanGradientRun.sub_le`. -/
 example : ∃ x v : ℕ → ℝ, x 0 = 1 ∧ IsNonEuclideanGradientRun
-    (fun z : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (2 * z)) (1 / 2) (fun _ ↦ 1 / 4) x v ∧
-      Tendsto (fun k ↦ ‖ContinuousLinearMap.toSpanSingleton ℝ (2 * x k)‖) atTop (𝓝 0) := by
+    (fun z : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (2 * z)) (1 / 2) (fun _ ↦ 1 / 2 / 2) x v ∧
+      Tendsto (fun k ↦ ‖ContinuousLinearMap.toSpanSingleton ℝ (2 * x k)‖) atTop (𝓝 0) ∧
+        ∀ k : ℕ, x (k + 1) ^ 2 ≤ 16 / (k + 4) := by
   obtain ⟨x, v, h0, hx⟩ := exists_isNonEuclideanGradientRun
     (f' := fun z : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (2 * z)) (ρ := 1 / 2)
-    (fun y ↦ exists_isPrimalCounterpart_of_lt_one (by norm_num) _) (fun _ ↦ 1 / 4) 1
-  refine ⟨x, v, h0, hx, ?_⟩
-  refine tendsto_norm_zero_of_descent (f := fun z : ℝ ↦ z ^ 2)
-    (f' := fun z ↦ ContinuousLinearMap.toSpanSingleton ℝ (2 * z))
-    (M := 1 / 4 * (1 / 2 - 2 * (1 / 4) / 2))
-    (by norm_num) (fun k ↦ hx.mul_norm_sq_le_sub_of_const (f := fun z : ℝ ↦ z ^ 2)
-      (fun z ↦ by simpa using (hasDerivAt_pow 2 z).hasFDerivAt) two_pos.le (fun y z ↦ ?_)
-      (by norm_num) k) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩
-  rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton,
-    ← mul_sub, norm_mul]
-  simp
+    (fun y ↦ exists_isPrimalCounterpart_of_lt_one (by norm_num) _) (fun _ ↦ 1 / 2 / 2) 1
+  have hd : ∀ z : ℝ, HasFDerivAt (fun z : ℝ ↦ z ^ 2)
+      (ContinuousLinearMap.toSpanSingleton ℝ (2 * z)) z := fun z ↦ by
+    simpa using (hasDerivAt_pow 2 z).hasFDerivAt
+  have hL : ∀ y z : ℝ, ‖ContinuousLinearMap.toSpanSingleton ℝ (2 * y) -
+      ContinuousLinearMap.toSpanSingleton ℝ (2 * z)‖ ≤ 2 * ‖y - z‖ := fun y z ↦ by
+    rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton]
+    exact two_mul_lipschitz y z
+  refine ⟨x, v, h0, hx, ?_, fun k ↦ ?_⟩
+  · exact tendsto_norm_zero_of_descent (f := fun z : ℝ ↦ z ^ 2)
+      (f' := fun z ↦ ContinuousLinearMap.toSpanSingleton ℝ (2 * z))
+      (M := 1 / 2 / 2 * (1 / 2 - 2 * (1 / 2 / 2) / 2)) (by norm_num)
+      (fun k ↦ hx.mul_norm_sq_le_sub_of_const (f := fun z : ℝ ↦ z ^ 2) hd two_pos.le hL
+        (by norm_num) k) ⟨0, by rintro _ ⟨k, rfl⟩; positivity⟩
+  · have h := hx.sub_le (f := fun z : ℝ ↦ z ^ 2) (R := 1) (m := 0) (by norm_num) sq_convex hd
+      two_pos hL (fun z hz ↦ ⟨0, by simp, by
+        rw [h0] at hz
+        rw [sub_zero, Real.norm_eq_abs]
+        exact abs_le_of_sq_le_sq' (by simpa using hz) one_pos.le |> abs_le.2⟩) k
+    rw [sub_zero] at h
+    refine h.trans_eq ?_
+    field_simp
+    norm_num
 
-/-- The separable quadratic `½ ∑ c i (y i)²`. -/
-noncomputable def sepF (c : Fin 2 → ℝ) (y : Fin 2 → ℝ) : ℝ := ∑ i, c i * y i ^ 2 / 2
+/-- The separable quadratic `½ ∑ c i (y i)²`, as a quadratic form with a diagonal matrix. -/
+noncomputable def sepF (c : Fin 2 → ℝ) (y : Fin 2 → ℝ) : ℝ :=
+  y ⬝ᵥ diagonal c *ᵥ y / 2 + 0 ⬝ᵥ y
 
-theorem sepF_hasFDerivAt (c y : Fin 2 → ℝ) : HasFDerivAt (sepF c)
-    (∑ i, (fun z i ↦ c i * z i : (Fin 2 → ℝ) → Fin 2 → ℝ) y i •
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) i) y := by
-  have h := HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-    (((hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : Fin 2 ↦ ℝ) i y).pow 2).const_mul (c i)).mul_const
-      (2⁻¹ : ℝ)
-  refine h.congr_fderiv ?_
-  ext z
-  simp
-  ring
+theorem sepF_convex {c : Fin 2 → ℝ} (hc : ∀ i, 0 ≤ c i) {C : Set (Fin 2 → ℝ)} (hC : Convex ℝ C) :
+    ConvexOn ℝ C (sepF c) :=
+  (convexOn_half_dotProduct_mulVec_add (posSemidef_diagonal_iff.2 hc) 0).subset (subset_univ _) hC
 
-theorem sepF_convex {c : Fin 2 → ℝ} (hc : ∀ i, 0 ≤ c i) :
-    ConvexOn ℝ (probabilitySimplex (Fin 2)) (sepF c) := by
-  refine (convexOn_iff_forall_bregmanDist_nonneg convex_probabilitySimplex
-    fun y _ ↦ (sepF_hasFDerivAt c y).hasFDerivWithinAt).2 fun y _ z _ ↦ ?_
-  have h : bregmanDist (sepF c) (fun y ↦ ∑ i, (fun z i ↦ c i * z i : (Fin 2 → ℝ) → Fin 2 → ℝ) y i •
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) i) y z =
-      ∑ i, c i * (y i - z i) ^ 2 / 2 := by
-    simp [bregmanDist, sepF, Fin.sum_univ_two]
-    ring
-  rw [h]
-  exact Finset.sum_nonneg fun i _ ↦ by have := hc i; positivity
+theorem sepF_hasFDerivWithinAt (c y : Fin 2 → ℝ) (C : Set (Fin 2 → ℝ)) :
+    HasFDerivWithinAt (sepF c)
+      (∑ i, (diagonal c *ᵥ y + 0) i •
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) i) C y :=
+  (hasFDerivAt_half_dotProduct_mulVec_add (isSymm_diagonal c) 0 y).hasFDerivWithinAt
 
 theorem sepF_lipschitz {c : Fin 2 → ℝ} (hc : ∀ i, |c i| ≤ 1) (y z : Fin 2 → ℝ) (i : Fin 2) :
-    |c i * y i - c i * z i| ≤ 1 * ∑ j, |y j - z j| := by
-  rw [← mul_sub, abs_mul]
-  exact mul_le_mul (hc i) (Finset.single_le_sum (f := fun j ↦ |y j - z j|)
-    (fun j _ ↦ abs_nonneg _) (Finset.mem_univ i)) (abs_nonneg _) zero_le_one
+    |(diagonal c *ᵥ y + 0) i - (diagonal c *ᵥ z + 0) i| ≤ 1 * ∑ j, |y j - z j| :=
+  abs_mulVec_add_sub_le (fun i j ↦ by
+    rcases eq_or_ne i j with rfl | h
+    · simpa using hc i
+    · simp [h]) 0 y z i
 
 /-- The exponentiated gradient method for `½ (a² + c²)` on the simplex of `ℝ²` from `(1/4, 3/4)`:
 the values are within `1 / (6 N)` of the minimum `1/4`, and the iterates converge to a minimizer. -/
@@ -16797,7 +16843,7 @@ example : ∃ x : ℕ → Fin 2 → ℝ, x 0 = ![1 / 4, 3 / 4] ∧
     (∀ N : ℕ, 0 < N → sepF 1 (x N) - 1 / 4 ≤ 1 / (6 * N)) ∧
       ∃ z ∈ probabilitySimplex (Fin 2), IsMinOn (sepF 1) (probabilitySimplex (Fin 2)) z ∧
         Tendsto x atTop (𝓝 z) := by
-  let G : (Fin 2 → ℝ) → Fin 2 → ℝ := fun z i ↦ (1 : Fin 2 → ℝ) i * z i
+  let G : (Fin 2 → ℝ) → Fin 2 → ℝ := fun z ↦ diagonal 1 *ᵥ z + 0
   let x : ℕ → Fin 2 → ℝ := fun k ↦
     Nat.rec ![1 / 4, 3 / 4] (fun _ z ↦ entropicStep z ((1 : ℝ)⁻¹ • G z)) k
   have h0 : ∀ i, 0 < x 0 i := fun i ↦ by
@@ -16806,12 +16852,14 @@ example : ∃ x : ℕ → Fin 2 → ℝ, x 0 = ![1 / 4, 3 / 4] ∧
   have hhalf : (fun _ ↦ 1 / 2 : Fin 2 → ℝ) ∈ probabilitySimplex (Fin 2) :=
     ⟨fun _ ↦ by norm_num, by norm_num [Fin.sum_univ_two]⟩
   refine ⟨x, rfl, fun N hN ↦ ?_, exponentiatedGradient_exists_tendsto (G := G) (L := 1)
-    (sepF_convex fun _ ↦ zero_le_one) (fun y _ ↦ (sepF_hasFDerivAt 1 y).hasFDerivWithinAt) one_pos
+    (sepF_convex (fun _ ↦ zero_le_one) convex_probabilitySimplex)
+    (fun y _ ↦ sepF_hasFDerivWithinAt 1 y _) one_pos
     (fun y _ z _ ↦ sepF_lipschitz (by simp) y z) h0 quarter_mem fun _ ↦ rfl⟩
   have h := exponentiatedGradient_sub_le (G := G) (L := 1) (x := x)
-    (sepF_convex fun _ ↦ zero_le_one) (fun y _ ↦ (sepF_hasFDerivAt 1 y).hasFDerivWithinAt) one_pos
-    (fun y _ z _ ↦ sepF_lipschitz (by simp) y z) h0 quarter_mem (fun _ ↦ rfl) hhalf hN
-  have h1 : sepF 1 (fun _ ↦ 1 / 2) = 1 / 4 := by norm_num [sepF, Fin.sum_univ_two]
+    (sepF_convex (fun _ ↦ zero_le_one) convex_probabilitySimplex)
+    (fun y _ ↦ sepF_hasFDerivWithinAt 1 y _) one_pos
+    (fun y _ z _ ↦ sepF_lipschitz (by simp) y z) h0 quarter_mem (fun _ _ ↦ rfl) hhalf hN
+  have h1 : sepF 1 (fun _ ↦ 1 / 2) = 1 / 4 := by norm_num [sepF, dotProduct, Fin.sum_univ_two]
   have h2 : relativeEntropy (fun _ ↦ 1 / 2) (x 0) ≤ 1 / 6 := by
     change relativeEntropy (fun _ ↦ 1 / 2) ![1 / 4, 3 / 4] ≤ 1 / 6
     have h3 : Real.log 2 + Real.log (2 / 3) = Real.log (4 / 3) := by
@@ -16830,14 +16878,60 @@ example : ∃ x : ℕ → Fin 2 → ℝ, x 0 = ![1 / 4, 3 / 4] ∧
 /-- The same method for `½ a²` from the uniform vector, against `(0, 1)`. -/
 example : ∃ x : ℕ → Fin 2 → ℝ, ∀ N : ℕ, 0 < N →
     sepF ![1, 0] (x N) - sepF ![1, 0] ![0, 1] ≤ 1 * Real.log (Fintype.card (Fin 2)) / N := by
-  let G : (Fin 2 → ℝ) → Fin 2 → ℝ := fun z i ↦ (![1, 0] : Fin 2 → ℝ) i * z i
+  let G : (Fin 2 → ℝ) → Fin 2 → ℝ := fun z ↦ diagonal ![1, 0] *ᵥ z + 0
   let x : ℕ → Fin 2 → ℝ := fun k ↦
     Nat.rec (fun _ ↦ (Fintype.card (Fin 2) : ℝ)⁻¹) (fun _ z ↦ entropicStep z ((1 : ℝ)⁻¹ • G z)) k
   refine ⟨x, fun N hN ↦ exponentiatedGradient_sub_le_of_uniform (G := G)
-    (sepF_convex fun i ↦ by fin_cases i <;> simp)
-    (fun y _ ↦ (sepF_hasFDerivAt _ y).hasFDerivWithinAt) one_pos
-    (fun y _ z _ ↦ sepF_lipschitz (fun i ↦ by fin_cases i <;> simp) y z) rfl (fun _ ↦ rfl)
+    (sepF_convex (fun i ↦ by fin_cases i <;> simp) convex_probabilitySimplex)
+    (fun y _ ↦ sepF_hasFDerivWithinAt _ y _) one_pos
+    (fun y _ z _ ↦ sepF_lipschitz (fun i ↦ by fin_cases i <;> simp) y z) rfl (fun _ _ ↦ rfl)
     ⟨fun i ↦ by fin_cases i <;> simp, by simp [Fin.sum_univ_two]⟩ hN⟩
+
+/-- The entropic proximal gradient method for `½ (a² + c²)` on the part `a ≥ 1/2` of the simplex of
+`ℝ²`, where the step has no multiplicative form, from `(3/4, 1/4)`: a run exists, it has the rate
+against the minimizer `(1/2, 1/2)`, and it converges to a minimizer. -/
+example : ∃ x : ℕ → Fin 2 → ℝ, x 0 = ![3 / 4, 1 / 4] ∧ (∀ k, 1 / 2 ≤ x k 0) ∧
+    (∀ N : ℕ, 0 < N → sepF 1 (x N) - sepF 1 (fun _ ↦ 1 / 2) ≤
+      relativeEntropy (fun _ ↦ 1 / 2) ![3 / 4, 1 / 4] / N) ∧
+      ∃ z ∈ probabilitySimplex (Fin 2) ∩ {y | 1 / 2 ≤ y 0},
+        IsMinOn (sepF 1) (probabilitySimplex (Fin 2) ∩ {y | 1 / 2 ≤ y 0}) z ∧
+          Tendsto x atTop (𝓝 z) := by
+  set C : Set (Fin 2 → ℝ) := probabilitySimplex (Fin 2) ∩ {y | 1 / 2 ≤ y 0} with hCdef
+  have hC : IsClosed C := isCompact_probabilitySimplex.isClosed.inter
+    (isClosed_le continuous_const (continuous_apply 0))
+  have hCc : Convex ℝ C := convex_probabilitySimplex.inter
+    (convex_halfSpace_ge (LinearMap.isLinear (LinearMap.proj 0)) _)
+  let e := PiLp.continuousLinearEquiv 1 ℝ (fun _ : Fin 2 ↦ ℝ)
+  have h0 : ![3 / 4, 1 / 4] ∈ C := by
+    refine ⟨⟨fun i ↦ by fin_cases i <;> norm_num, ?_⟩, ?_⟩
+    · norm_num [Fin.sum_univ_two]
+    · change (1 / 2 : ℝ) ≤ 3 / 4
+      norm_num
+  obtain ⟨x, hx0, hx⟩ := exists_forall_isMirrorStep_negEntropy
+    (C := {y : PiLp 1 fun _ : Fin 2 ↦ ℝ | y.ofLp ∈ C}) (hC.preimage e.continuous)
+    (hCc.linear_preimage e.toLinearEquiv.toLinearMap) (fun y hy ↦ hy.1)
+    (fun _ y ↦ l1Dual (diagonal 1 *ᵥ y.ofLp + 0)) (T := fun _ _ ↦ (1 : ℝ)⁻¹)
+    (fun _ _ ↦ by norm_num) (x₀ := WithLp.toLp 1 ![3 / 4, 1 / 4]) h0
+    (fun i ↦ by fin_cases i <;> norm_num)
+  have hf := sepF_convex (c := 1) (fun _ ↦ zero_le_one) hCc
+  have hstart : (x 0).ofLp = ![3 / 4, 1 / 4] := by rw [hx0]
+  have hmem : ∀ k, (x k).ofLp ∈ C := fun k ↦ by
+    cases k with
+    | zero => rw [hstart]; exact h0
+    | succ k => exact (hx k).2.1
+  refine ⟨fun k ↦ (x k).ofLp, hstart, fun k ↦ (hmem k).2, fun N hN ↦ ?_, ?_⟩
+  · have h := negEntropyProxGrad_sub_le (g := 0) (x := fun k ↦ (x k).ofLp) (L := 1)
+      (G := fun z ↦ diagonal 1 *ᵥ z + 0) (u := fun _ ↦ 1 / 2) inter_subset_left hf
+      (fun y _ ↦ sepF_hasFDerivWithinAt 1 y _) one_pos
+      (fun y _ z _ ↦ sepF_lipschitz (by simp) y z) (hmem 0) (fun k _ ↦ (hx k).1)
+      (fun k _ ↦ (hx k).2)
+      ⟨⟨fun _ ↦ by norm_num, by norm_num [Fin.sum_univ_two]⟩, le_refl (1 / 2 : ℝ)⟩ hN
+    simpa [hstart] using h
+  · simpa using negEntropyProxGrad_exists_tendsto (g := 0) (x := fun k ↦ (x k).ofLp) (L := 1)
+      (G := fun z ↦ diagonal 1 *ᵥ z + 0) hC inter_subset_left hf
+      (continuousOn_const (c := (0 : ℝ))).lowerSemicontinuousOn
+      (fun y _ ↦ sepF_hasFDerivWithinAt 1 y _) one_pos
+      (fun y _ z _ ↦ sepF_lipschitz (by simp) y z) (hmem 0) (fun k ↦ (hx k).1) fun k ↦ (hx k).2
 
 /-- The Bregman proximal gradient method with the Burg entropy for the Poisson loss
 `a + c - log (a + c)` on the positive quadrant from `(1, 1)`, against the minimizer `(1/2, 1/2)`. -/
@@ -16897,7 +16991,8 @@ for `y² / 4` and the steps `x ↦ x / 2`. -/
 example (N : ℕ) (hN : 0 < N) : ∃ x : ℕ → ℝ, x 0 = 1 ∧
     ((1 + 1 / 2 / (1 - 1 / 2 : ℝ)) ^ N - 1) * (x N ^ 2 / 4) ≤ 1 / 4 ∧
       x N ^ 2 / 4 ≤ (1 - 1 / 2 / 1) ^ N * (1 / 2) ∧ x N ^ 2 / 4 ≤ 1 / 4 / N ∧
-        x N ^ 2 / 2 ≤ (1 - 1 / 2 / 1) ^ N * (1 / 2) := by
+        x N ^ 2 / 2 ≤ (1 - 1 / 2 / 1) ^ N * (1 / 2) ∧
+          x N ^ 2 / 4 ≤ 1 / 4 / ((1 + 1 / 2 / (1 - 1 / 2 : ℝ)) ^ N - 1) := by
   let x : ℕ → ℝ := fun k ↦ Nat.rec 1 (fun _ y ↦ y - (1 : ℝ)⁻¹ * (y / 2)) k
   let f' : ℝ → StrongDual ℝ ℝ := fun y ↦ ContinuousLinearMap.toSpanSingleton ℝ (y / 2)
   have hw : ConvexOn ℝ univ fun y : ℝ ↦ y ^ 2 / 2 :=
@@ -16928,17 +17023,52 @@ example (N : ℕ) (hN : 0 < N) : ∃ x : ℕ → ℝ, x 0 = 1 ∧
     hL (mem_univ 0) hμ
   have h2 := bregmanProxGrad_sub_le_pow hw (mem_univ _) hx hw' one_pos (by norm_num) hL
     (mem_univ 0) hμ hN
-  have h3 := bregmanProxGrad_sub_le_sub_mul_div hw (mem_univ _) hx hw' (by norm_num) (by norm_num)
-    hL (mem_univ 0) hμ hN
+  have h3 := bregmanProxGrad_sub_le_sub_mul_div hw (mem_univ _) hx hw' one_pos (by norm_num)
+    (by norm_num) hL (mem_univ 0) hμ hN
+  have h5 := bregmanProxGrad_sub_le_div_pow_sub_one hw (mem_univ _) hx hw' (by norm_num)
+    (by norm_num) hL (mem_univ 0) hμ hN
   have h4 := bregmanProxGrad_bregmanDist_le_pow (f := fun y : ℝ ↦ y ^ 2 / 4)
     (w := fun y : ℝ ↦ y ^ 2 / 2) hx one_pos (by norm_num) hL (mem_univ 0) hμ
     fun k _ ↦ by simp; positivity
-  simp only [h0, hx0, Pi.zero_apply, add_zero] at h1 h2 h3 h4
-  refine ⟨x, rfl, ?_, ?_, ?_, ?_⟩
+  simp only [h0, hx0, Pi.zero_apply, add_zero] at h1 h2 h3 h4 h5
+  refine ⟨x, rfl, ?_, ?_, ?_, ?_, ?_⟩
   · refine (le_of_eq ?_).trans (h1.trans_eq ?_) <;> norm_num
   · refine (le_of_eq ?_).trans (h2.trans_eq ?_) <;> norm_num
   · refine (le_of_eq ?_).trans (h3.trans_eq ?_) <;> norm_num
   · simpa using h4
+  · refine (le_of_eq ?_).trans (h5.trans_eq ?_) <;> norm_num
+
+/-- `bregmanProxGrad_exists_tendsto` for `y² / 4` relative to `y² / 2` and the steps `x ↦ x / 2`:
+the hypothesis on the Bregman distance holds since the derivative of `y² / 2` is continuous. -/
+example : ∃ z : ℝ, IsMinOn (fun y : ℝ ↦ y ^ 2 / 4 + (0 : ℝ → ℝ) y) univ z ∧
+    Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 z) := by
+  have hf : ConvexOn ℝ univ fun y : ℝ ↦ y ^ 2 / 4 :=
+    (convexOn_iff_forall_bregmanDist_nonneg convex_univ fun y _ ↦ hasFDerivWithinAt_quarter_sq y).2
+      fun y _ z _ ↦ by simp [bregmanDist]; nlinarith [sq_nonneg (y - z)]
+  have hw : StrongConvexOn univ 1 fun y : ℝ ↦ y ^ 2 / 2 := by
+    simpa using strongConvexOn_half_norm_sq (H := ℝ) convex_univ
+  obtain ⟨z, -, hz, h⟩ := bregmanProxGrad_exists_tendsto (x := fun k : ℕ ↦ (1 / 2 : ℝ) ^ k)
+    (g := 0) (f' := fun y : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (y / 2))
+    (w' := ContinuousLinearMap.toSpanSingleton ℝ) (t := fun _ ↦ 1) (s := 1) (u := 0) hf hw one_pos
+    isClosed_univ (by
+      simp only [Pi.zero_apply, add_zero]
+      exact ContinuousOn.lowerSemicontinuousOn (by fun_prop))
+    (mem_univ _) (fun k ↦ by
+      have h := isMirrorStep_quarter_sq 1 ((1 / 2 : ℝ) ^ k)
+      rwa [show (1 / 2 : ℝ) ^ k - 1 * ((1 / 2 : ℝ) ^ k / 2) = (1 / 2 : ℝ) ^ (k + 1) by ring] at h)
+    (fun k ↦ hasFDerivWithinAt_quarter_sq _) (fun k ↦ hasFDerivWithinAt_half_sq _) one_pos
+    (fun _ ↦ le_rfl) (fun k ↦ by
+      rw [bregmanDist_quarter_sq, one_mul]
+      have := ConvexOn.bregmanDist_nonneg (hw.strictConvexOn one_pos).convexOn
+        (mem_univ ((1 / 2 : ℝ) ^ (k + 1))) (mem_univ ((1 / 2 : ℝ) ^ k))
+        (hasFDerivWithinAt_half_sq _)
+      linarith) (mem_univ 0) (isMinOn_iff.2 fun y _ ↦ by simp; positivity)
+    fun z _ _ φ _ hφ ↦ tendsto_bregmanDist_of_continuousWithinAt (C := univ)
+      (Continuous.continuousWithinAt (by fun_prop))
+      (Continuous.continuousWithinAt
+        (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).continuous)
+      (by rw [nhdsWithin_univ]; exact hφ)
+  exact ⟨z, hz, h⟩
 
 /-- Backtracking from the trial step `8` with the factor `1/2`, for `y² / 4` relative to `y² / 2`:
 both tests, with `L = 1/2`. -/
@@ -16969,7 +17099,7 @@ example : (∃ x : ℕ → ℝ, x 0 = 1 ∧ ∀ N : ℕ, 0 < N →
     refine ⟨x, h0, fun N hN ↦ ?_⟩
     have h := bregmanProxGrad_sub_le_of_backtrack (D := univ) (g := 0) (V := V) hf
       (hw.strictConvexOn one_pos).convexOn subset_rfl
-      (fun τ _ y _ ↦ ⟨mem_univ _, isMirrorStep_quarter_sq τ y⟩)
+      (fun τ _ _ y _ ↦ ⟨mem_univ _, isMirrorStep_quarter_sq τ y⟩)
       (fun y _ ↦ hasFDerivWithinAt_quarter_sq y) (fun y _ ↦ hasFDerivWithinAt_half_sq y)
       (by norm_num : (0 : ℝ) < 1 / 2) (fun y _ z _ ↦ (bregmanDist_quarter_sq y z).le)
       (by norm_num) (by norm_num) (by norm_num) (mem_univ _) hx ht0 ht (mem_univ 0) hN
@@ -16978,7 +17108,7 @@ example : (∃ x : ℕ → ℝ, x 0 = 1 ∧ ∀ N : ℕ, 0 < N →
       (V τ y) y ≤ 1 / (2 * τ) * ‖V τ y - y‖ ^ 2
     refine ⟨x, h0, fun N hN ↦ ?_⟩
     have h := bregmanProxGrad_sub_le_of_backtrack_norm (D := univ) (g := 0) (V := V) hf hw one_pos
-      subset_rfl (fun τ _ y _ ↦ ⟨mem_univ _, isMirrorStep_quarter_sq τ y⟩)
+      subset_rfl (fun τ _ _ y _ ↦ ⟨mem_univ _, isMirrorStep_quarter_sq τ y⟩)
       (fun y _ ↦ hasFDerivWithinAt_quarter_sq y) (fun y _ ↦ hasFDerivWithinAt_half_sq y)
       (by norm_num : (0 : ℝ) < 1 / 2) (fun y _ z _ ↦ by
         rw [← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton,
@@ -17004,6 +17134,87 @@ example (G : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) :
     (Continuous.lowerSemicontinuous_coe continuous_const) (fun _ ↦ G) (T := fun _ _ ↦ 1)
     (fun _ _ _ ↦ one_pos) ⟨EReal.coe_lt_top _, hx₀⟩
   exact ⟨x, fun k ↦ (hx k).2⟩
+
+/-- `IsEssentiallySmooth.exists_forall_isMirrorStep_of_isBounded` for `y² / 2` on `ℝ`, without
+constraints, for any functionals and the step size `1`: the functions that the steps minimize have
+bounded sublevel sets. -/
+example (G : ℕ → ℝ → StrongDual ℝ ℝ) : ∃ x : ℕ → ℝ, x 0 = 1 ∧ ∀ k,
+    IsMirrorStep (effectiveDomain (0 : ℝ → EReal) ∩ effectiveDomain fun y : ℝ ↦
+        ((‖y‖ ^ 2 / 2 : ℝ) : EReal))
+      (fun y ↦ ((0 : ℝ → EReal) y).toReal) (fderiv ℝ fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal).toReal)
+      1 (G k (x k)) (x k) (x (k + 1)) := by
+  have hL := isLegendre_half_norm_sq (H := ℝ)
+  have hd : effectiveDomain (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) = univ :=
+    eq_univ_of_forall fun y ↦ EReal.coe_lt_top _
+  have hfd : ∀ y : ℝ, fderiv ℝ (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal).toReal) y = innerSL ℝ y :=
+    fun y ↦ (hasFDerivAt_half_norm_sq y).fderiv
+  have hb : ∀ (k : ℕ) (y c : ℝ), Bornology.IsBounded {z ∈ effectiveDomain (0 : ℝ → EReal) ∩
+      effectiveDomain fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal) |
+      1 * (G k y z + ((0 : ℝ → EReal) z).toReal) +
+        bregmanDist (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal).toReal)
+          (fderiv ℝ fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal).toReal) z y ≤ c} := fun k y c ↦ by
+    refine (Metric.isBounded_closedBall (x := y - G k y 1)
+      (r := √(2 * (c - G k y y) + G k y 1 ^ 2))).subset fun z hz ↦ ?_
+    have h1 := hz.2
+    have h2 : ∀ z : ℝ, G k y z = z * G k y 1 := fun z ↦ by
+      rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+    rw [bregmanDist, hfd, innerSL_apply_apply, inner_real, h2 z] at h1
+    simp only [EReal.toReal_coe, Pi.zero_apply, EReal.toReal_zero, Real.norm_eq_abs, sq_abs] at h1
+    rw [mem_closedBall_iff_norm, Real.norm_eq_abs]
+    refine Real.abs_le_sqrt ?_
+    rw [h2 y]
+    nlinarith
+  obtain ⟨x, h0, hx⟩ := hL.toIsEssentiallySmooth.exists_forall_isMirrorStep_of_isBounded
+    (g := (0 : ℝ → EReal)) hL.lowerSemicontinuous
+    (by
+      rw [hd, interior_univ]
+      exact (strongConvexOn_half_norm_sq (H := ℝ) convex_univ).strictConvexOn one_pos)
+    (convexFun_coe_iff.2 (convexOn_const 0 convex_univ)) (isProper_coe _)
+    (Continuous.lowerSemicontinuous_coe continuous_const) G (T := fun _ _ ↦ 1)
+    (fun _ _ _ ↦ one_pos) (fun k y _ c ↦ hb k y c) (x₀ := 1)
+    ⟨EReal.coe_lt_top _, by rw [hd, interior_univ]; exact mem_univ _⟩
+  exact ⟨x, h0, fun k ↦ (hx k).2⟩
+
+/-- V-FISTA for `x² + x²`, where both functions are `2`-strongly convex, from `1` with `L = 14`, so
+with `q = (2 + 2) / (14 + 2)` and the factor `1/2`. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ ∀ k, x k ^ 2 + x k ^ 2 ≤ (1 / 2) ^ k * 4 := by
+  have h2 : √((2 + 2) / (14 + 2) : ℝ) = 1 / 2 := by
+    rw [show ((2 + 2) / (14 + 2) : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  let P : ℝ → ℝ := proxGradStep (fun x ↦ 2 * x) (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) (14 : ℝ)⁻¹
+  let s : ℕ → ℝ × ℝ := fun k ↦ Nat.rec (1, 1)
+    (fun _ q ↦ (P q.2, P q.2 + ((1 - √((2 + 2) / (14 + 2))) / (1 + √((2 + 2) / (14 + 2)))) •
+      (P q.2 - q.1))) k
+  refine ⟨fun k ↦ (s k).1, rfl, fun k ↦ ?_⟩
+  obtain ⟨r, hr, h⟩ := vfista_sub_le_of_strongConvexFun (x := fun k ↦ (s k).1)
+    (y := fun k ↦ (s k).2) (f := fun x : ℝ ↦ x ^ 2) (L := 14) sq_strongConvex sq_hasGradientAt
+    (fun x y ↦ (two_mul_lipschitz x y).trans
+      (mul_le_mul_of_nonneg_right (by norm_num) (norm_nonneg _)))
+    sq_strongConvexFun two_pos.le sq_lsc (isProper_coe _) (by norm_num) (by norm_num) (by norm_num)
+    rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (r₀ := (s 0).1 ^ 2) rfl (z := 0) (s := 0 ^ 2) rfl k
+  rw [← EReal.coe_eq_coe_iff.1 hr] at h
+  have h3 : (s 0).1 = 1 := rfl
+  rw [h2, h3] at h
+  norm_num at h ⊢
+  linarith
+
+/-- V-FISTA for the LASSO `min (x - 1)² / 2 + |x| / 2` on `ℝ¹`, with `A` the identity, `m = 1` and
+`L = 4`, so with the factor `1/2`. -/
+example : ∃ x : ℕ → EuclideanSpace ℝ (Fin 1), ∀ z k,
+    ‖x k - WithLp.toLp 2 1‖ ^ 2 / 2 + 1 / 2 * ∑ i, |x k i| -
+        (‖z - WithLp.toLp 2 1‖ ^ 2 / 2 + 1 / 2 * ∑ i, |z i|) ≤
+      (1 - √(1 / 4)) ^ k * (‖x 0 - WithLp.toLp 2 1‖ ^ 2 / 2 + 1 / 2 * ∑ i, |x 0 i| -
+        (‖z - WithLp.toLp 2 1‖ ^ 2 / 2 + 1 / 2 * ∑ i, |z i|) + 1 / 2 * ‖x 0 - z‖ ^ 2) := by
+  let A := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1))
+  let P : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1) := fun y ↦ WithLp.toLp 2 fun i ↦
+    softThreshold ((4 : ℝ)⁻¹ * (1 / 2)) ((y - (4 : ℝ)⁻¹ • A.adjoint (A y - WithLp.toLp 2 1)) i)
+  let s : ℕ → EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) := fun k ↦ Nat.rec (0, 0)
+    (fun _ q ↦ (P q.2, P q.2 + ((1 - √(1 / 4)) / (1 + √(1 / 4))) • (P q.2 - q.1))) k
+  have hA : ‖A‖ ^ 2 ≤ 4 := by
+    have h := ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin 1))
+    nlinarith [norm_nonneg A]
+  exact ⟨fun k ↦ (s k).1, fun z k ↦ vfista_rate_lasso A (WithLp.toLp 2 1) (by norm_num) one_pos
+    (by norm_num) hA (fun v ↦ by simp [A]) (x := fun k ↦ (s k).1) (y := fun k ↦ (s k).2) rfl
+    (fun _ ↦ rfl) (fun _ ↦ rfl) z k⟩
 
 /-- V-FISTA for `x² + ι_[0,1]` from `1` with `L = 8` and `μ = 2`, so with the factor `1/2` and the
 momentum `1/3`: the values and the iterates. -/

@@ -4866,17 +4866,21 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   `NonEuclideanGradient.lean` (normed spaces): primal counterparts of a functional with precision `ρ ≤ 1`, which exist
   for `ρ < 1` in every space; sufficient decrease and the bounds for constant steps, exact line search and backtracking
   (**Lemmas 10.65, 10.66**); **Theorem 10.67**; **Lemma 10.70 and Theorem 10.71** with `C / (k + 3)` in place of `C / k`
-  and against every point; greedy coordinate descent (Example 10.73), for quadratic functions with the comparison of the
-  constants (Examples 10.74, 10.76).
+  and a comparison point that may depend on the point of the sublevel set; greedy coordinate descent (Example 10.73), for
+  quadratic functions (Example 10.74), also with a singular matrix, with a radius for positive definite ones; the
+  constants for `J + d I` (Example 10.76).
   `BregmanProxGradient.lean` (normed spaces): relative smoothness and relative strong convexity in the sense of Lu, Freund
   and Nesterov as inequalities between Bregman distances, equivalent to the convexity of `L w - f` and `f - μ w`;
   **Theorem 10.81** with variable steps, for every comparison point, backtracking (B5) with Beck's test and with the test
   of relative smoothness; the linear rates of [LuFreundNesterov2018, Theorem 3.1]; convergence of the iterates in finite
-  dimension; existence of runs for Legendre functions from package A.
-  `BregmanProxGradientExamples.lean`: the exponentiated gradient method on the simplex; the Poisson loss with the Burg
-  entropy [BauschkeBolteTeboulle2017, Lemma 7], whose gradient is not Lipschitz.
+  dimension, for strongly convex `w`, a closed set `C` and `B(z, x k) → 0` along subsequences that converge to a minimizer
+  `z` (automatic where `w` and `w'` are continuous); existence of runs for Legendre functions from package A.
+  `BregmanProxGradientExamples.lean`: the exponentiated gradient method on the simplex, and mirror steps for the entropy
+  on its convex parts; the Poisson loss with the Burg entropy [BauschkeBolteTeboulle2017, Lemma 7], whose gradient in
+  general is not Lipschitz.
   `StronglyConvexFista.lean` (Hilbert spaces): **Theorem 10.42** for every comparison point and with the sufficient decrease
-  condition; linear convergence of the iterates. For `g = 0` it is `constantStep_sub_le` of `EstimateSequences.lean`,
+  condition, also for strongly convex `g` [ChambollePock2016, Remark B.2]; linear convergence of the iterates; the case of
+  the LASSO (`vfista_rate_lasso` in `Lasso.lean`). For `g = 0` it is `constantStep_sub_le` of `EstimateSequences.lean`,
   which stays, since it is a case of Nesterov's general scheme there.
   The descent lemma and the first-order characterization of convexity are now proved in normed spaces
   (`descent_lemma_fderiv`, `convexOn_iff_forall_bregmanDist_nonneg`); the versions for gradients follow from them.
@@ -4889,7 +4893,18 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   **Mathlib** (Bregman, relative smoothness, proximal gradient, coordinate descent, accelerated gradient): nothing in master
   or in open pull requests; #43429 proposes the descent lemma. ReasBook (branch `v4.30.0`) has the results of Sections
   10.7 and 10.9 for minimizers and with Beck's constants, the proximal method in finite dimension, and no relative
-  smoothness; optlib has block coordinate descent and Nesterov's methods. Nothing adapted.
+  smoothness; in Theorem 10.71 it bounds the distance to the set of minimizers, as we do since the reviews. optlib has
+  block coordinate descent and Nesterov's methods. Nothing adapted. The two bounds between the entries of a matrix and its
+  Euclidean operator norm are Mathlib's (`Matrix.norm_apply_le_l2_opNorm`, `Matrix.l2_opNorm_le_sqrt_card_mul_norm`).
+  **Reviews** (2026-12-26) by Claude (`research/m21/review-B-claude.md`) and Gemini
+  (`research/gemini-reviews/review-M21B.md`); no statement was false or vacuous. Acted on: the comparison point in
+  Theorem 10.71 depends on `z` (the old hypothesis excluded singular matrices); weaker hypotheses (precision `ρ` in the
+  rate, `0 ≤ μ ≤ L` in the sublinear bound with `L - μ`, trial steps up to `s` only, proper spaces, no gradient in the
+  quadratic growth); lemmas that users need (derivative and convexity of quadratic functions, runs and a radius for greedy
+  descent, strong convexity of least squares, the entropy on parts of the simplex, continuity of the Bregman distance,
+  runs under a boundedness condition); one induction for both backtracking theorems; two matrix lemmas dropped for
+  Mathlib's; credit to Chambolle and Pock and the case of strongly convex `g`; citations and wording. Not changed:
+  `constantStep_sub_le` keeps its own proof, since it is a case of Nesterov's general scheme.
 - [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.4, 8.5]).
 - [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, the
   block versions, one-dimensional total variation as an example.

@@ -41,16 +41,20 @@ steps are mirror steps with the derivative of `f`,
   `ConvexAnalysis.bregmanProxGrad_sub_le_of_backtrack` and
   `ConvexAnalysis.bregmanProxGrad_sub_le_of_backtrack_norm`.
 * **Linear rates** if `f` is also strongly convex relative to `w`, `μ B(x, y) ≤ D_f (x, y)`:
-  `ConvexAnalysis.bregmanProxGrad_pow_sub_one_mul_le`
-  and `ConvexAnalysis.bregmanProxGrad_sub_le_sub_mul_div`
+  `ConvexAnalysis.bregmanProxGrad_pow_sub_one_mul_le`,
+  `ConvexAnalysis.bregmanProxGrad_sub_le_div_pow_sub_one` and
+  `ConvexAnalysis.bregmanProxGrad_sub_le_sub_mul_div`
   [LuFreundNesterov2018, Theorem 3.1][LuFreundNesterov2018],
   `ConvexAnalysis.bregmanProxGrad_sub_le_pow` and, for the distance to a minimizer,
   `ConvexAnalysis.bregmanProxGrad_bregmanDist_le_pow`.
 * `ConvexAnalysis.bregmanProxGrad_exists_tendsto`: **the iterates converge** to a minimizer in
-  finite dimension, for strongly convex `w` with a continuity property of `B` at the minimizers.
+  finite dimension, for a closed set `C` and a strongly convex `w` with a continuity property of `B`
+  at the minimizers.
 * `ConvexAnalysis.IsLegendre.exists_forall_isMirrorStep`,
   `ConvexAnalysis.IsLegendre.exists_forall_isMirrorStep_of_isCofinite`: **runs exist** for Legendre
-  functions `ω` without strong convexity.
+  functions `ω` without strong convexity; on a normed space, if the functions that the steps
+  minimize have bounded sublevel sets,
+  `ConvexAnalysis.IsEssentiallySmooth.exists_forall_isMirrorStep_of_isBounded`.
 
 Concrete methods, with explicit steps, are in `BregmanProxGradientExamples.lean`.
 
@@ -60,7 +64,7 @@ Concrete methods, with explicit steps, are in `BregmanProxGradientExamples.lean`
 is elsewhere in the library. The rates use it only at the pairs `(x (k + 1), x k)`, in the form
 `t k D_f (x (k + 1), x k) ≤ B(x (k + 1), x k)`, which also covers backtracking. The equivalent
 conditions with `L w - f` are for a convex set with derivatives at all its points, for instance an
-open one.
+open convex one.
 
 **Hypotheses.** `f` and `w` are convex on `C` and have derivatives within `C` at the iterates. Beck
 assumes `f` closed and convex with an `L`-Lipschitz gradient on the interior of its domain, which
@@ -197,10 +201,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E} {f g
 
 /-! ### The inequality of one step and the sublinear rate -/
 
-/-- **The inequality of one Bregman proximal gradient step**, as in
-[BauschkeBolteTeboulle2017, Lemma 5][BauschkeBolteTeboulle2017] and in the proof of
-[Beck, Theorem 10.81][Beck]: for a mirror step from `x` to `x'` with the functional `f' x` and the
-additional term `g`, and every `u ∈ C`,
+/-- **The inequality of one Bregman proximal gradient step**, more general than
+[BauschkeBolteTeboulle2017, Lemma 5][BauschkeBolteTeboulle2017] (it keeps the term `t D_f (u, x)`
+and needs no convexity) and used in the proof of [Beck, Theorem 10.81][Beck]: for a mirror step from
+`x` to `x'` with the functional `f' x` and the additional term `g`, and every `u ∈ C`,
 `t (F x' - F u) + t D_f (u, x) + (B(x', x) - t D_f (x', x)) ≤ B(u, x) - B(u, x')`, `F = f + g`. It
 holds for all functions and maps. For convex `f` the second term is nonnegative, and the third is if
 `f` is smooth relative to `w` and `t ≤ 1 / L`. -/
@@ -222,7 +226,7 @@ theorem IsMirrorStep.mul_add_sub_add_le {t : ℝ} {x x' u : E}
   rw [h4, h5]
   linarith
 
-/-- **One step does not increase the value** [Beck, Theorem 10.81][Beck], part (a): let `w` be
+/-- **One step does not increase the value** [Beck, Theorem 10.81 (a)][Beck]: let `w` be
 convex on `C` with derivative `w' x'` within `C` at the new point `x'`, `x ∈ C`, `t > 0` and
 `t D_f (x', x) ≤ B(x', x)`. Then `F x' ≤ F x`. No convexity of `f` or `g` is needed. -/
 theorem IsMirrorStep.add_le_add {t : ℝ} {x x' : E} (hs : IsMirrorStep C g w' t (f' x) x x')
@@ -236,7 +240,7 @@ theorem IsMirrorStep.add_le_add {t : ℝ} {x x' : E} (hs : IsMirrorStep C g w' t
 
 variable {t : ℕ → ℝ} {x : ℕ → E} {u : E} {N : ℕ}
 
-/-- **The values are nonincreasing** [Beck, Theorem 10.81][Beck], part (a), over the first `N`
+/-- **The values are nonincreasing** [Beck, Theorem 10.81 (a)][Beck], over the first `N`
 steps: `F (x j) ≤ F (x i)` for `i ≤ j ≤ N`. -/
 theorem bregmanProxGrad_antitone (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
     (hx : ∀ k < N, IsMirrorStep C g w' (t k) (f' (x k)) (x k) (x (k + 1)))
@@ -250,7 +254,7 @@ theorem bregmanProxGrad_antitone (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
     exact ((hx k hk).add_le_add hw (mem_of_forall_isMirrorStep hx0 hx k hk.le) (hw' _ hj) (ht k hk)
       (hdesc k hk)).trans (ih hk.le)
 
-/-- **The rate of the Bregman proximal gradient method** [Beck, Theorem 10.81][Beck], part (b), for
+/-- **The rate of the Bregman proximal gradient method** [Beck, Theorem 10.81 (b)][Beck], for
 arbitrary steps: let `f` and `w` be convex on `C` with derivatives within `C` at the iterates,
 `x 0 ∈ C`, `t k > 0` and `t k D_f (x (k + 1), x k) ≤ B(x (k + 1), x k)` for `k < N`, `0 < N`. Then
 `F (x N) - F u ≤ B(u, x 0) / ∑_{k < N} t k` for every `u ∈ C`. [Beck] has constant steps or
@@ -316,17 +320,52 @@ theorem bregmanProxGrad_sub_le_of_const (hf : ConvexOn ℝ C f) (hw : ConvexOn �
 
 /-! ### Backtracking -/
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- A run with backtracking from the previous step: if the test `P y τ` holds for `y ∈ D` and
+`τ ≤ min s δ`, and the steps `V τ` with `τ ≤ s` map `D` into itself, then all iterates lie in `D`,
+all step sizes in `[min s (β δ), s]`, and each step satisfies its test. The test needs the domain
+and conversely, so `ConvexAnalysis.backtrack_spec` is applied inside one induction. -/
+private theorem backtrack_run_spec {D : Set E} {V : ℝ → E → E} {P : E → ℝ → Prop} {β δ : ℝ}
+    (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : β < 1) (hδ : 0 < δ)
+    (hV : ∀ τ, 0 < τ → τ ≤ s → ∀ y ∈ D, V τ y ∈ D)
+    (hP : ∀ y ∈ D, ∀ τ, 0 < τ → τ ≤ s → τ ≤ δ → P y τ) (hx0 : x 0 ∈ D)
+    (hx : ∀ k, x (k + 1) = V (t k) (x k)) (ht0 : t 0 = backtrack (P (x 0)) s β)
+    (ht : ∀ k, t (k + 1) = backtrack (P (x (k + 1))) (t k) β) (k : ℕ) :
+    x k ∈ D ∧ min s (β * δ) ≤ t k ∧ t k ≤ s ∧ P (x k) (t k) := by
+  have hm : 0 < min s (β * δ) := lt_min hs (by positivity)
+  -- one search, from the first trial step `r ≤ s`
+  have hone : ∀ r, 0 < r → r ≤ s → ∀ y ∈ D, P y (backtrack (P y) r β) ∧
+      min r (β * δ) ≤ backtrack (P y) r β ∧ backtrack (P y) r β ≤ r := fun r hr hrs y hy ↦ by
+    have e : backtrack (P y) r β = backtrack (fun τ ↦ τ ≤ r → P y τ) r β := by
+      have h : ∀ i : ℕ, (r * β ^ i ≤ r → P y (r * β ^ i)) ↔ P y (r * β ^ i) := fun i ↦
+        ⟨fun h ↦ h (mul_le_of_le_one_right hr.le (pow_le_one₀ hβ0.le hβ1.le)), fun h _ ↦ h⟩
+      simp only [backtrack, h]
+    obtain ⟨h1, h2, h3⟩ := backtrack_spec (P := fun τ ↦ τ ≤ r → P y τ) hr hβ0 hβ1 hδ
+      fun τ hτ hτδ hτr ↦ hP y hy τ hτ (hτr.trans hrs) hτδ
+    rw [e]
+    exact ⟨h1 h3, h2, h3⟩
+  induction k with
+  | zero =>
+    obtain ⟨h1, h2, h3⟩ := hone s hs le_rfl _ hx0
+    rw [← ht0] at h1 h2 h3
+    exact ⟨hx0, h2, h3, h1⟩
+  | succ k ih =>
+    have hk := hm.trans_le ih.2.1
+    have hmem : x (k + 1) ∈ D := hx k ▸ hV _ hk ih.2.2.1 _ ih.1
+    obtain ⟨h1, h2, h3⟩ := hone _ hk ih.2.2.1 _ hmem
+    rw [← ht k] at h1 h2 h3
+    exact ⟨hmem, (le_min ih.2.1 (min_le_right _ _)).trans h2, h3.trans ih.2.2.1, h1⟩
+
 /-- **Backtracking under relative smoothness**: let `V τ y` be a mirror step from `y` with step size
-`τ`, for all `τ > 0` and `y` in a set `D ⊆ C` that the steps do not leave and where `f` and `w` have
-derivatives within `C`. Let the steps `t k` be found by backtracking, each from the previous one and
-the first from `s > 0`, with the factor `β ∈ (0, 1)` and the test
+`τ`, for all `τ ∈ (0, s]` and `y` in a set `D ⊆ C` that the steps do not leave and where `f` and `w`
+have derivatives within `C`. Let the steps `t k` be found by backtracking, each from the previous
+one and the first from `s > 0`, with the factor `β ∈ (0, 1)` and the test
 `τ D_f (V τ (x k), x k) ≤ B(V τ (x k), x k)`, and `x (k + 1) = V (t k) (x k)`. If
-`D_f (y, z) ≤ L B(y, z)` for `y, z ∈ D`, then
-`F (x N) - F u ≤ B(u, x 0) / (min s (β / L) N)` for every `u ∈ C`. The constant `L` is not used by
-the method. -/
+`D_f (y, z) ≤ L B(y, z)` for `y, z ∈ D`, then `F (x N) - F u ≤ B(u, x 0) / (min s (β / L) N)` for
+every `u ∈ C`. The constant `L` is not used by the method. -/
 theorem bregmanProxGrad_sub_le_of_backtrack (hf : ConvexOn ℝ C f) (hw : ConvexOn ℝ C w) {D : Set E}
     (hDC : D ⊆ C) {V : ℝ → E → E}
-    (hV : ∀ τ, 0 < τ → ∀ y ∈ D, V τ y ∈ D ∧ IsMirrorStep C g w' τ (f' y) y (V τ y))
+    (hV : ∀ τ, 0 < τ → τ ≤ s → ∀ y ∈ D, V τ y ∈ D ∧ IsMirrorStep C g w' τ (f' y) y (V τ y))
     (hf' : ∀ y ∈ D, HasFDerivWithinAt f (f' y) C y) (hw' : ∀ y ∈ D, HasFDerivWithinAt w (w' y) C y)
     (hL0 : 0 < L) (hL : ∀ y ∈ D, ∀ z ∈ D, bregmanDist f f' y z ≤ L * bregmanDist w w' y z)
     {β : ℝ} (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : β < 1) (hx0 : x 0 ∈ D)
@@ -336,46 +375,36 @@ theorem bregmanProxGrad_sub_le_of_backtrack (hf : ConvexOn ℝ C f) (hw : Convex
     (ht : ∀ k, t (k + 1) = backtrack (fun τ ↦ τ * bregmanDist f f' (V τ (x (k + 1))) (x (k + 1)) ≤
       bregmanDist w w' (V τ (x (k + 1))) (x (k + 1))) (t k) β) (hu : u ∈ C) (hN : 0 < N) :
     f (x N) + g (x N) - (f u + g u) ≤ bregmanDist w w' u (x 0) / (min s (β / L) * N) := by
-  -- a statement on all `k` needs the test and the domain together
   have hm : 0 < min s (β * L⁻¹) := lt_min hs (by positivity)
-  have hP : ∀ y ∈ D, ∀ τ, 0 < τ → τ ≤ L⁻¹ →
-      τ * bregmanDist f f' (V τ y) y ≤ bregmanDist w w' (V τ y) y := fun y hy τ hτ hτL ↦ by
-    have h1 := hL _ (hV τ hτ y hy).1 y hy
-    have h2 := ConvexOn.bregmanDist_nonneg hw (hDC (hV τ hτ y hy).1) (hDC hy) (hw' y hy)
+  have key := backtrack_run_spec
+    (P := fun y τ ↦ τ * bregmanDist f f' (V τ y) y ≤ bregmanDist w w' (V τ y) y) hs hβ0 hβ1
+    (inv_pos.2 hL0) (fun τ hτ hτs y hy ↦ (hV τ hτ hτs y hy).1) (fun y hy τ hτ hτs hτL ↦ ?_) hx0 hx
+    ht0 ht
+  swap
+  · have h1 := hL _ (hV τ hτ hτs y hy).1 y hy
+    have h2 := ConvexOn.bregmanDist_nonneg hw (hDC (hV τ hτ hτs y hy).1) (hDC hy) (hw' y hy)
     have h3 : τ * L ≤ 1 := by rwa [← le_div_iff₀ hL0, one_div]
     calc τ * bregmanDist f f' (V τ y) y ≤ τ * (L * bregmanDist w w' (V τ y) y) :=
           mul_le_mul_of_nonneg_left h1 hτ.le
       _ = τ * L * bregmanDist w w' (V τ y) y := by ring
       _ ≤ _ := mul_le_of_le_one_left h2 h3
-  have key : ∀ k, x k ∈ D ∧ min s (β * L⁻¹) ≤ t k ∧
-      t k * bregmanDist f f' (V (t k) (x k)) (x k) ≤ bregmanDist w w' (V (t k) (x k)) (x k) := by
-    intro k
-    induction k with
-    | zero =>
-      obtain ⟨h1, h2, -⟩ := backtrack_spec hs hβ0 hβ1 (inv_pos.2 hL0) (hP _ hx0)
-      rw [← ht0] at h1 h2
-      exact ⟨hx0, h2, h1⟩
-    | succ k ih =>
-      have hk := hm.trans_le ih.2.1
-      have hmem : x (k + 1) ∈ D := hx k ▸ (hV _ hk _ ih.1).1
-      obtain ⟨h1, h2, -⟩ := backtrack_spec hk hβ0 hβ1 (inv_pos.2 hL0) (hP _ hmem)
-      rw [← ht k] at h1 h2
-      exact ⟨hmem, (le_min ih.2.1 (min_le_right _ _)).trans h2, h1⟩
   rw [div_eq_mul_inv β L]
   exact bregmanProxGrad_sub_le_of_le hf hw (hDC hx0)
-    (fun k _ ↦ hx k ▸ (hV _ (hm.trans_le (key k).2.1) _ (key k).1).2) (fun k _ ↦ hf' _ (key k).1)
+    (fun k _ ↦ hx k ▸ (hV _ (hm.trans_le (key k).2.1) (key k).2.2.1 _ (key k).1).2)
+    (fun k _ ↦ hf' _ (key k).1)
     (fun k _ ↦ hw' _ (key k).1) hm (fun k _ ↦ (key k).2.1)
-    (fun k _ ↦ by rw [hx k]; exact (key k).2.2) hu hN
+    (fun k _ ↦ by rw [hx k]; exact (key k).2.2.2) hu hN
 
 /-- **Backtracking with the norm** [Beck, Theorem 10.81][Beck] with procedure B5: as
 `ConvexAnalysis.bregmanProxGrad_sub_le_of_backtrack`, for `w` `σ`-strongly convex on `C`, `σ > 0`,
 an `L`-Lipschitz derivative of `f` within `C`, and the test
 `D_f (V τ (x k), x k) ≤ σ / (2 τ) ‖V τ (x k) - x k‖²`. Then
-`F (x N) - F u ≤ B(u, x 0) / (min s (β σ / L) N)`. Beck has `σ = 1`, `Lₖ = 1 / t k`, first trial
-value `1 / s` and factor `η = 1 / β`, so `1 / min s (β / L)` is his `α L = max (η L) (1 / s)`. -/
+`F (x N) - F u ≤ B(u, x 0) / (min s (β σ / L) N)`. Beck has `σ = 1` and searches for `Lₖ = 1 / t k`
+with the first trial Lipschitz constant `1 / s` (he calls it `s`) and the factor `η = 1 / β`, so
+`1 / min s (β / L)` is his `α L = max (η L) (1 / s)`. -/
 theorem bregmanProxGrad_sub_le_of_backtrack_norm (hf : ConvexOn ℝ C f) (hw : StrongConvexOn C σ w)
     (hσ : 0 < σ) {D : Set E} (hDC : D ⊆ C) {V : ℝ → E → E}
-    (hV : ∀ τ, 0 < τ → ∀ y ∈ D, V τ y ∈ D ∧ IsMirrorStep C g w' τ (f' y) y (V τ y))
+    (hV : ∀ τ, 0 < τ → τ ≤ s → ∀ y ∈ D, V τ y ∈ D ∧ IsMirrorStep C g w' τ (f' y) y (V τ y))
     (hf' : ∀ y ∈ C, HasFDerivWithinAt f (f' y) C y) (hw' : ∀ y ∈ D, HasFDerivWithinAt w (w' y) C y)
     (hL0 : 0 < L) (hL : ∀ y ∈ C, ∀ z ∈ C, ‖f' y - f' z‖ ≤ L * ‖y - z‖)
     {β : ℝ} (hs : 0 < s) (hβ0 : 0 < β) (hβ1 : β < 1) (hx0 : x 0 ∈ D)
@@ -388,34 +417,22 @@ theorem bregmanProxGrad_sub_le_of_backtrack_norm (hf : ConvexOn ℝ C f) (hw : S
   have hδ : 0 < σ / L := div_pos hσ hL0
   have hm : 0 < min s (β * (σ / L)) := lt_min hs (by positivity)
   have hwc := (hw.strictConvexOn hσ).convexOn
-  have hP : ∀ y ∈ D, ∀ τ, 0 < τ → τ ≤ σ / L →
-      bregmanDist f f' (V τ y) y ≤ σ / (2 * τ) * ‖V τ y - y‖ ^ 2 := fun y hy τ hτ hτL ↦ by
-    refine (Convex.bregmanDist_le_of_lipschitz hw.1 hf' hL (hDC (hV τ hτ y hy).1) (hDC hy)).trans
-      (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+  have key := backtrack_run_spec
+    (P := fun y τ ↦ bregmanDist f f' (V τ y) y ≤ σ / (2 * τ) * ‖V τ y - y‖ ^ 2) hs hβ0 hβ1 hδ
+    (fun τ hτ hτs y hy ↦ (hV τ hτ hτs y hy).1) (fun y hy τ hτ hτs hτL ↦ ?_) hx0 hx ht0 ht
+  swap
+  · refine (Convex.bregmanDist_le_of_lipschitz hw.1 hf' hL (hDC (hV τ hτ hτs y hy).1)
+      (hDC hy)).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
     rw [le_div_iff₀ hL0] at hτL
     rw [div_le_div_iff₀ two_pos (by positivity)]
     linarith
-  have key : ∀ k, x k ∈ D ∧ min s (β * (σ / L)) ≤ t k ∧
-      bregmanDist f f' (V (t k) (x k)) (x k) ≤ σ / (2 * t k) * ‖V (t k) (x k) - x k‖ ^ 2 := by
-    intro k
-    induction k with
-    | zero =>
-      obtain ⟨h1, h2, -⟩ := backtrack_spec hs hβ0 hβ1 hδ (hP _ hx0)
-      rw [← ht0] at h1 h2
-      exact ⟨hx0, h2, h1⟩
-    | succ k ih =>
-      have hk := hm.trans_le ih.2.1
-      have hmem : x (k + 1) ∈ D := hx k ▸ (hV _ hk _ ih.1).1
-      obtain ⟨h1, h2, -⟩ := backtrack_spec hk hβ0 hβ1 hδ (hP _ hmem)
-      rw [← ht k] at h1 h2
-      exact ⟨hmem, (le_min ih.2.1 (min_le_right _ _)).trans h2, h1⟩
   rw [mul_div_assoc]
   refine bregmanProxGrad_sub_le_of_le hf hwc (hDC hx0)
-    (fun k _ ↦ hx k ▸ (hV _ (hm.trans_le (key k).2.1) _ (key k).1).2)
+    (fun k _ ↦ hx k ▸ (hV _ (hm.trans_le (key k).2.1) (key k).2.2.1 _ (key k).1).2)
     (fun k _ ↦ hf' _ (hDC (key k).1)) (fun k _ ↦ hw' _ (key k).1) hm (fun k _ ↦ (key k).2.1)
     (fun k _ ↦ ?_) hu hN
   have htk := hm.trans_le (key k).2.1
-  have h1 := mul_le_mul_of_nonneg_left (key k).2.2 htk.le
+  have h1 := mul_le_mul_of_nonneg_left (key k).2.2.2 htk.le
   have h2 := StrongConvexOn.le_bregmanDist hw (hDC (key (k + 1)).1) (hDC (key k).1)
     (hw' _ (key k).1)
   rw [← hx k] at h1
@@ -437,9 +454,9 @@ theorem IsMirrorStep.add_sub_le_of_relative {x x' u : E}
   linarith
 
 /-- **The distance to a minimizer decreases at a linear rate**: let `f` be `L`-smooth and
-`μ`-strongly convex relative to `w` (the inequalities are used at the iterates only), `0 ≤ μ ≤ L`,
-`0 < L`, and `t k = 1 / L`. If `u ∈ C` with `F u ≤ F (x k)` for `1 ≤ k ≤ N`, then
-`B(u, x N) ≤ (1 - μ / L)ᴺ B(u, x 0)`. -/
+`μ`-strongly convex relative to `w` (the inequalities are used at the iterates only), `μ ≤ L`,
+`0 < L`, and `t k = 1 / L`. The rate is linear for `μ > 0`; `0 ≤ μ` is not needed. If `u ∈ C` with
+`F u ≤ F (x k)` for `1 ≤ k ≤ N`, then `B(u, x N) ≤ (1 - μ / L)ᴺ B(u, x 0)`. -/
 theorem bregmanProxGrad_bregmanDist_le_pow
     (hx : ∀ k < N, IsMirrorStep C g w' L⁻¹ (f' (x k)) (x k) (x (k + 1))) (hL0 : 0 < L) (hμL : μ ≤ L)
     (hL : ∀ k < N, bregmanDist f f' (x (k + 1)) (x k) ≤ L * bregmanDist w w' (x (k + 1)) (x k))
@@ -465,8 +482,9 @@ theorem bregmanProxGrad_bregmanDist_le_pow
 
 /-- **The linear rate of the values**, the bound (27) after
 [LuFreundNesterov2018, Theorem 3.1][LuFreundNesterov2018]: for `f` `L`-smooth and `μ`-strongly
-convex relative to `w`, `0 ≤ μ ≤ L`, `0 < L`, `w` convex on `C` and `t k = 1 / L`,
-`F (x N) - F u ≤ L (1 - μ / L)ᴺ B(u, x 0)` for every `u ∈ C` and `N ≥ 1`. The composite term `g` is
+convex relative to `w`, `μ ≤ L`, `0 < L`, `w` convex on `C` and `t k = 1 / L`,
+`F (x N) - F u ≤ L (1 - μ / L)ᴺ B(u, x 0)` for every `u ∈ C` and `N ≥ 1`. The rate is linear for
+`μ > 0`; `0 ≤ μ` is not needed. The composite term `g` is
 in Appendix A.2 there. -/
 theorem bregmanProxGrad_sub_le_pow (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
     (hx : ∀ k < N, IsMirrorStep C g w' L⁻¹ (f' (x k)) (x k) (x (k + 1)))
@@ -553,44 +571,70 @@ theorem bregmanProxGrad_pow_sub_one_mul_le (hw : ConvexOn ℝ C w) (hx0 : x 0 �
     (hw' N le_rfl)
   linarith [mul_nonneg (pow_nonneg hr0.le N) this]
 
-/-- **The sublinear rate with the constant `L - μ`**, the second bound of
+/-- **The sharp linear rate, solved for the values**, the first bound of
 [LuFreundNesterov2018, Theorem 3.1][LuFreundNesterov2018]: under the hypotheses of
-`ConvexAnalysis.bregmanProxGrad_pow_sub_one_mul_le` with `0 < μ < L`,
-`F (x N) - F u ≤ (L - μ) B(u, x 0) / N` for `N ≥ 1`. For `μ = 0` it is
-`ConvexAnalysis.bregmanProxGrad_sub_le_of_const`. -/
-theorem bregmanProxGrad_sub_le_sub_mul_div (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
+`ConvexAnalysis.bregmanProxGrad_pow_sub_one_mul_le` with `0 < μ < L` and `N ≥ 1`,
+`F (x N) - F u ≤ μ B(u, x 0) / ((1 + μ / (L - μ))ᴺ - 1)`. -/
+theorem bregmanProxGrad_sub_le_div_pow_sub_one (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
     (hx : ∀ k < N, IsMirrorStep C g w' L⁻¹ (f' (x k)) (x k) (x (k + 1)))
     (hw' : ∀ k ≤ N, HasFDerivWithinAt w (w' (x k)) C (x k)) (hμ0 : 0 < μ) (hμL : μ < L)
     (hL : ∀ k < N, bregmanDist f f' (x (k + 1)) (x k) ≤ L * bregmanDist w w' (x (k + 1)) (x k))
     (hu : u ∈ C) (hμ : ∀ k < N, μ * bregmanDist w w' u (x k) ≤ bregmanDist f f' u (x k))
     (hN : 0 < N) :
+    f (x N) + g (x N) - (f u + g u) ≤
+      μ * bregmanDist w w' u (x 0) / ((1 + μ / (L - μ)) ^ N - 1) := by
+  have h : 1 < (1 + μ / (L - μ)) ^ N :=
+    one_lt_pow₀ (by linarith [div_pos hμ0 (sub_pos.2 hμL)]) hN.ne'
+  exact (le_div_iff₀' (sub_pos.2 h)).2
+    (bregmanProxGrad_pow_sub_one_mul_le hw hx0 hx hw' hμ0.le hμL hL hu hμ)
+
+/-- **The sublinear rate with the constant `L - μ`**, the second bound of
+[LuFreundNesterov2018, Theorem 3.1][LuFreundNesterov2018]: for `f` `L`-smooth and `μ`-strongly
+convex relative to `w`, `0 ≤ μ ≤ L`, `0 < L`, `w` convex on `C` and `t k = 1 / L`,
+`F (x N) - F u ≤ (L - μ) B(u, x 0) / N` for every `u ∈ C` and `N ≥ 1`. For `μ = 0` the constant is
+that of `ConvexAnalysis.bregmanProxGrad_sub_le_of_const`. -/
+theorem bregmanProxGrad_sub_le_sub_mul_div (hw : ConvexOn ℝ C w) (hx0 : x 0 ∈ C)
+    (hx : ∀ k < N, IsMirrorStep C g w' L⁻¹ (f' (x k)) (x k) (x (k + 1)))
+    (hw' : ∀ k ≤ N, HasFDerivWithinAt w (w' (x k)) C (x k)) (hL0 : 0 < L) (hμ0 : 0 ≤ μ)
+    (hμL : μ ≤ L)
+    (hL : ∀ k < N, bregmanDist f f' (x (k + 1)) (x k) ≤ L * bregmanDist w w' (x (k + 1)) (x k))
+    (hu : u ∈ C) (hμ : ∀ k < N, μ * bregmanDist w w' u (x k) ≤ bregmanDist f f' u (x k))
+    (hN : 0 < N) :
     f (x N) + g (x N) - (f u + g u) ≤ (L - μ) * bregmanDist w w' u (x 0) / N := by
-  have hd : 0 < L - μ := sub_pos.2 hμL
-  have hB0 := ConvexOn.bregmanDist_nonneg hw hu hx0 (hw' 0 (Nat.zero_le N))
-  rcases le_or_gt (f (x N) + g (x N) - (f u + g u)) 0 with h0 | h0
-  · exact h0.trans (by positivity)
-  have h1 := bregmanProxGrad_pow_sub_one_mul_le hw hx0 hx hw' hμ0.le hμL hL hu hμ
-  have h2 := one_add_mul_le_pow (show -2 ≤ μ / (L - μ) by linarith [div_pos hμ0 hd]) N
-  have h3 := mul_le_mul_of_nonneg_right (sub_le_sub_right h2 1) h0.le
-  rw [add_sub_cancel_left] at h3
-  rw [le_div_iff₀' (by positivity)]
-  refine le_of_mul_le_mul_left ?_ (div_pos hμ0 hd)
-  calc μ / (L - μ) * (N * (f (x N) + g (x N) - (f u + g u)))
-      = N * (μ / (L - μ)) * (f (x N) + g (x N) - (f u + g u)) := by ring
-    _ ≤ μ * bregmanDist w w' u (x 0) := h3.trans h1
-    _ = μ / (L - μ) * ((L - μ) * bregmanDist w w' u (x 0)) := by field_simp
+  have hB : ∀ k ≤ N, 0 ≤ bregmanDist w w' u (x k) := fun k hk ↦
+    ConvexOn.bregmanDist_nonneg hw hu (mem_of_forall_isMirrorStep hx0 hx k hk) (hw' k hk)
+  have h1 : ∀ k ∈ range N, f (x N) + g (x N) - (f u + g u) ≤
+      (L - μ) * bregmanDist w w' u (x k) - (L - μ) * bregmanDist w w' u (x (k + 1)) := fun k hk ↦ by
+    have hk := Finset.mem_range.1 hk
+    have h2 := (hx k hk).add_sub_le_of_relative hL0 hu (hL k hk) (hμ k hk)
+    have h3 := bregmanProxGrad_antitone (t := fun _ ↦ L⁻¹) hw hx0 hx hw'
+      (fun _ _ ↦ inv_pos.2 hL0) (fun k hk ↦ (inv_mul_le_iff₀ hL0).2 (hL k hk))
+      (Nat.succ_le_of_lt hk) le_rfl
+    linarith [mul_nonneg hμ0 (hB (k + 1) hk)]
+  have h4 := sum_le_sum h1
+  rw [sum_range_sub' fun k ↦ (L - μ) * bregmanDist w w' u (x k), sum_const, card_range,
+    nsmul_eq_mul] at h4
+  rw [le_div_iff₀' (by exact_mod_cast hN)]
+  linarith [mul_nonneg (sub_nonneg.2 hμL) (hB N le_rfl)]
 
 /-! ### Convergence of the iterates -/
 
 /-- **The iterates converge to a minimizer**, a variant of
 [BauschkeBolteTeboulle2017, Theorem 2][BauschkeBolteTeboulle2017] for strongly convex `w`: let `C`
-be a closed set of a finite-dimensional normed space, `F = f + g` lower semicontinuous on `C` with a
-minimizer `u` on `C`, `f` convex and `w` `σ`-strongly convex on `C`, `σ > 0`, with derivatives
-within `C` at the iterates, and `t k ≥ s > 0` with `t k D_f (x (k + 1), x k) ≤ B(x (k + 1), x k)`.
-Suppose that `B(z, x (φ n)) → 0` whenever a subsequence `x (φ n)` converges to a minimizer `z` (this
-is needed only for `z` where `w'` is not continuous, for instance on the boundary of the simplex for
-the entropy). Then `x k` converges to a minimizer of `F` on `C`. -/
-theorem bregmanProxGrad_exists_tendsto [FiniteDimensional ℝ E] (hf : ConvexOn ℝ C f)
+be a closed set of a finite-dimensional normed space (a proper space), `F = f + g` lower
+semicontinuous on `C` with a minimizer `u` on `C`, `f` convex and `w` `σ`-strongly convex on `C`,
+`σ > 0`, with derivatives within `C` at the iterates, and `t k ≥ s > 0` with
+`t k D_f (x (k + 1), x k) ≤ B(x (k + 1), x k)`. Suppose that `B(z, x (φ n)) → 0` whenever a
+subsequence `x (φ n)` converges to a minimizer `z`. Then `x k` converges to a minimizer of `F` on
+`C`.
+
+The last hypothesis is about all minimizers `z ∈ C`. It holds automatically at each `z` where `w`
+and `w'` are continuous within `C`, and more generally where `w` is and `w'` is bounded along the
+subsequence (`ConvexAnalysis.tendsto_bregmanDist_of_continuousWithinAt`,
+`ConvexAnalysis.tendsto_bregmanDist_of_norm_le`). It has to be checked at the other minimizers, for
+instance on the boundary of the simplex for the entropy, where it is true although `w'` is
+unbounded. -/
+theorem bregmanProxGrad_exists_tendsto [ProperSpace E] (hf : ConvexOn ℝ C f)
     (hw : StrongConvexOn C σ w) (hσ : 0 < σ) (hC : IsClosed C)
     (hF : LowerSemicontinuousOn (fun y ↦ f y + g y) C) (hx0 : x 0 ∈ C)
     (hx : ∀ k, IsMirrorStep C g w' (t k) (f' (x k)) (x k) (x (k + 1)))
@@ -602,7 +646,6 @@ theorem bregmanProxGrad_exists_tendsto [FiniteDimensional ℝ E] (hf : ConvexOn 
       Tendsto (x ∘ φ) atTop (𝓝 z) →
         Tendsto (fun n ↦ bregmanDist w w' z (x (φ n))) atTop (𝓝 0)) :
     ∃ z ∈ C, IsMinOn (fun y ↦ f y + g y) C z ∧ Tendsto x atTop (𝓝 z) := by
-  have := FiniteDimensional.proper_real E
   have hwc := (hw.strictConvexOn hσ).convexOn
   have hmem : ∀ k, x k ∈ C := fun k ↦
     mem_of_forall_isMirrorStep (N := k) hx0 (fun j _ ↦ hx j) k le_rfl
@@ -660,6 +703,39 @@ end Method
 section Existence
 
 /-! ### Runs for Legendre functions -/
+
+/-- **Runs of the Bregman proximal gradient method without strong convexity on a normed space**: let
+`ω` be essentially smooth, lower semicontinuous and strictly convex in the interior of its domain,
+on a finite-dimensional normed space, `g` proper, convex and lower semicontinuous, and
+`D = dom g ∩ int (dom ω)`. If for all `k` and `y ∈ D` the function `T k y (G k y z + g z) + B(z, y)`
+of `z`, which the step from `y` minimizes, has bounded sublevel sets on `dom g ∩ dom ω`, then from
+every `x₀ ∈ D` there is a sequence in `D` of mirror steps with the functionals `G k (x k)` and step
+sizes `T k (x k)`. This is
+`ConvexAnalysis.IsEssentiallySmooth.existsUnique_isMirrorStep_of_isBounded` for a whole run. -/
+theorem IsEssentiallySmooth.exists_forall_isMirrorStep_of_isBounded {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ω g : E → EReal}
+    (hω : IsEssentiallySmooth ω) (hωl : LowerSemicontinuous ω)
+    (hs : StrictConvexOn ℝ (interior (effectiveDomain ω)) fun y ↦ (ω y).toReal)
+    (hg : ConvexFun g) (hgp : IsProper g) (hgl : LowerSemicontinuous g)
+    (G : ℕ → E → StrongDual ℝ E) {T : ℕ → E → ℝ}
+    (hT : ∀ k, ∀ y ∈ effectiveDomain g ∩ interior (effectiveDomain ω), 0 < T k y)
+    (hb : ∀ k, ∀ y ∈ effectiveDomain g ∩ interior (effectiveDomain ω), ∀ c : ℝ,
+      Bornology.IsBounded {z ∈ effectiveDomain g ∩ effectiveDomain ω |
+        T k y * (G k y z + (g z).toReal) +
+          bregmanDist (fun z ↦ (ω z).toReal) (fderiv ℝ fun z ↦ (ω z).toReal) z y ≤ c}) {x₀ : E}
+    (hx₀ : x₀ ∈ effectiveDomain g ∩ interior (effectiveDomain ω)) :
+    ∃ x : ℕ → E, x 0 = x₀ ∧ ∀ k, x k ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      IsMirrorStep (effectiveDomain g ∩ effectiveDomain ω) (fun y ↦ (g y).toReal)
+        (fderiv ℝ fun y ↦ (ω y).toReal) (T k (x k)) (G k (x k)) (x k) (x (k + 1)) := by
+  set D := effectiveDomain g ∩ interior (effectiveDomain ω)
+  have hstep : ∀ k : ℕ, ∀ y : D, ∃ z : D,
+      IsMirrorStep (effectiveDomain g ∩ effectiveDomain ω) (fun y ↦ (g y).toReal)
+        (fderiv ℝ fun y ↦ (ω y).toReal) (T k y) (G k y) (y : E) z := fun k y ↦ by
+    obtain ⟨z, ⟨hz, h⟩, -⟩ := hω.existsUnique_isMirrorStep_of_isBounded hωl hs hg hgp hgl ⟨x₀, hx₀⟩
+      (hT k y y.2) (G k y) y (hb k y y.2)
+    exact ⟨⟨z, hz⟩, h⟩
+  choose S hS using hstep
+  exact ⟨fun k ↦ (Nat.rec (⟨x₀, hx₀⟩ : D) S k : D), rfl, fun k ↦ ⟨Subtype.coe_prop _, hS k _⟩⟩
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
   {ω g : H → EReal} {b : H}

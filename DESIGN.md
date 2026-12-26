@@ -240,7 +240,7 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `bregmanDist f f' x y ≤ L * bregmanDist w w' x y` and the reverse with `μ`, not predicates, like Lipschitz gradients
   elsewhere. Runs of the Bregman proximal gradient method are hypotheses `IsMirrorStep C g w' (t k) (f' (x k)) (x k)
   (x (k + 1))`. A run of the non-Euclidean gradient method is the predicate `IsNonEuclideanGradientRun f' ρ τ x v`, whose
-  directions need not attain the dual norm (`ρ ≤ 1`), so that runs exist in every normed space.
+  directions need not attain the dual norm (`ρ ≤ 1`); for `ρ < 1` runs exist in every normed space.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of

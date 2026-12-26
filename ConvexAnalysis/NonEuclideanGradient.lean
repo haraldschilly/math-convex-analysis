@@ -38,17 +38,20 @@ this is coordinate descent along the coordinate with the largest partial derivat
   `ConvexAnalysis.exists_norm_le_sqrt_of_descent` (the rate `O(1 / √k)` of the least norm) and
   `ConvexAnalysis.eq_zero_of_mapClusterPt_of_descent` (cluster points are stationary).
 * `ConvexAnalysis.sub_le_div_of_descent`: **the rate for convex functions**,
-  `f (x (k + 1)) - f u ≤ R² / (M (k + 4))`, if the sublevel set of `x 0` lies in the ball of radius
-  `R` around `u` [Beck, Theorem 10.71][Beck]. The recursion behind it is
+  `f (x (k + 1)) - m ≤ R² / (M (k + 4))`, if every point of the sublevel set of `x 0` has distance
+  at most `R` from a point where `f ≤ m` [Beck, Theorem 10.71][Beck]. The recursion behind it is
   `ConvexAnalysis.le_div_of_sq_le_mul_sub` [Beck, Lemma 10.70][Beck].
 * `ConvexAnalysis.greedyCoordinateDescent_sub_le`: **greedy coordinate descent**, the method for the
-  `ℓ₁` norm [Beck, Example 10.73][Beck]; for quadratic functions
+  `ℓ₁` norm [Beck, Example 10.73][Beck]; it has runs
+  (`ConvexAnalysis.exists_greedyCoordinateDescent`). For quadratic functions
   `ConvexAnalysis.greedyCoordinateDescent_quadratic_sub_le`, where the Lipschitz constant is the
-  largest entry of the matrix, which is at most the constant for the Euclidean norm and at least
-  its `n`-th part (`ConvexAnalysis.abs_apply_le_norm_toEuclideanCLM`,
-  `ConvexAnalysis.norm_toEuclideanCLM_le_card_mul`) [Beck, Example 10.74][Beck];
-  `ConvexAnalysis.card_add_le_norm_toEuclideanCLM`: the two constants for `J + d I`
-  [Beck, Example 10.76][Beck].
+  largest entry of the matrix [Beck, Example 10.74][Beck], with a radius for positive definite
+  matrices (`ConvexAnalysis.sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec`).
+  `ConvexAnalysis.card_add_le_norm_toEuclideanCLM`: this constant and the one for the Euclidean norm
+  for `J + d I` [Beck, Example 10.76][Beck].
+* `ConvexAnalysis.hasFDerivAt_half_dotProduct_mulVec_add`,
+  `ConvexAnalysis.convexOn_half_dotProduct_mulVec_add`: derivative and convexity of
+  `½ xᵀ A x + bᵀ x`.
 
 ## Implementation notes
 
@@ -67,15 +70,26 @@ depend on `ρ`. Beck's results are the case `ρ = 1`.
 the steps, and of the method.
 
 **The constant of the rate.** [Beck, Theorem 10.71][Beck] has `C / k`, `C = R² / M`, for the `k`-th
-iterate and a minimizer; the same recursion gives `C / (k + 3)` for `k ≥ 1`, and `u` can be any
-point. The bound `R` is needed only for the sublevel set of `x 0` and the point `u`.
+iterate and the minimum; the same recursion gives `C / (k + 3)` for `k ≥ 1`, and the minimum can be
+replaced by any number `m`.
+
+**The radius.** Beck bounds the distances from the points of the sublevel set to all minimizers. The
+proof uses only one point per iterate, so the hypothesis here is that each `z` in the sublevel set
+has some `u` with `f u ≤ m` and `‖z - u‖ ≤ R`. This allows unbounded sublevel sets, as those of
+`½ xᵀ A x + bᵀ x` with a singular matrix `A`.
 
 **Related work.** Mathlib has no gradient methods, and no pull request proposes them (searched on
 2026-12-26 for coordinate descent, gradient descent, descent lemma; #43429 proposes the descent
-lemma). optlib has block coordinate descent (`Optlib/Algorithm/BCD`), a different method, and no
-greedy one. ReasBook (branch `v4.30.0`) proves [Beck, Lemmas 10.61–10.70, Theorems 10.67 and
-10.71][Beck] in normed spaces with maximizing directions and with Beck's constant. Nothing is
-adapted.
+lemma). It has the bounds of the entries of a matrix by its Euclidean operator norm and conversely
+(`Matrix.norm_apply_le_l2_opNorm`, `Matrix.l2_opNorm_le_sqrt_card_mul_norm`), which compare the
+Lipschitz constants of a quadratic function for the `ℓ₁` norm and the Euclidean norm. The function
+`½ xᵀ A x + bᵀ x` is `ConvexAnalysis.qpObjective`, whose file is not imported here.
+
+optlib has block coordinate descent (`Optlib/Algorithm/BCD`), a different method, and no greedy one.
+ReasBook (branch `v4.30.0`) proves [Beck, Lemmas 10.61–10.70, Theorems 10.67 and
+10.71][Beck] in normed spaces with maximizing directions and with Beck's constant; its bound on the
+sublevel set is for the distance to the set of minimizers, which our hypothesis contains up to an
+arbitrarily small increase of `R`. Nothing is adapted.
 
 ## References
 
@@ -100,27 +114,25 @@ section Counterpart
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a : StrongDual ℝ E} {v : E} {ρ : ℝ}
 
-/-- `v` is a **primal counterpart** of the functional `a` with precision `ρ`: `‖v‖ ≤ 1` and
-`ρ ‖a‖ ≤ a v`. For `ρ = 1`, `v` maximizes `a` over the unit ball [Beck, (10.76)][Beck]. -/
+/-- `v` is a **primal counterpart** of the functional `a` [Beck, (10.76)][Beck] with precision `ρ`:
+`‖v‖ ≤ 1` and `ρ ‖a‖ ≤ a v`. For `ρ = 1`, Beck's case, `v` maximizes `a` over the unit ball. -/
 def IsPrimalCounterpart (ρ : ℝ) (a : StrongDual ℝ E) (v : E) : Prop :=
   ‖v‖ ≤ 1 ∧ ρ * ‖a‖ ≤ a v
 
-/-- A primal counterpart with precision `1` attains the dual norm [Beck, Lemma 10.61][Beck], part
-(c). -/
+/-- A primal counterpart with precision `1` attains the dual norm [Beck, Lemma 10.61 (c)][Beck]. -/
 theorem IsPrimalCounterpart.apply_eq (h : IsPrimalCounterpart 1 a v) : a v = ‖a‖ := by
   refine le_antisymm ?_ (by simpa using h.2)
   exact (le_abs_self _).trans (a.unit_le_opNorm v h.1)
 
 /-- A primal counterpart with precision `1` of a functional `a ≠ 0` is a unit vector
-[Beck, Lemma 10.61][Beck], part (a). -/
+[Beck, Lemma 10.61 (a)][Beck]. -/
 theorem IsPrimalCounterpart.norm_eq (h : IsPrimalCounterpart 1 a v) (ha : a ≠ 0) : ‖v‖ = 1 := by
   refine le_antisymm h.1 ?_
   have h1 := (le_abs_self _).trans (a.le_opNorm v)
   rw [h.apply_eq] at h1
   exact le_of_mul_le_mul_left (by simpa using h1) (norm_pos_iff.2 ha)
 
-/-- Every vector of the unit ball is a primal counterpart of `0` [Beck, Lemma 10.61][Beck], part
-(b). -/
+/-- Every vector of the unit ball is a primal counterpart of `0` [Beck, Lemma 10.61 (b)][Beck]. -/
 theorem isPrimalCounterpart_zero_iff : IsPrimalCounterpart ρ (0 : StrongDual ℝ E) v ↔ ‖v‖ ≤ 1 := by
   simp [IsPrimalCounterpart]
 
@@ -136,11 +148,10 @@ theorem exists_isPrimalCounterpart_of_lt_one (hρ : ρ < 1) (a : StrongDual ℝ 
   · exact ⟨v, hv.le, by rw [abs_of_nonneg h1] at h; exact h.le⟩
   · exact ⟨-v, by simpa using hv.le, by rw [abs_of_nonpos h1] at h; simpa using h.le⟩
 
-/-- In finite dimension a functional attains its norm on the unit ball, so it has a primal
-counterpart with precision `1`. -/
-theorem exists_isPrimalCounterpart [FiniteDimensional ℝ E] (a : StrongDual ℝ E) :
+/-- In finite dimension (a proper space) a functional attains its norm on the unit ball, so it has a
+primal counterpart with precision `1`. -/
+theorem exists_isPrimalCounterpart [ProperSpace E] (a : StrongDual ℝ E) :
     ∃ v, IsPrimalCounterpart 1 a v := by
-  have := FiniteDimensional.proper_real E
   obtain ⟨v, hv, hmax⟩ := (isCompact_closedBall (0 : E) 1).exists_isMaxOn
     ⟨0, by simp⟩ a.continuous.continuousOn
   have hv' : ‖v‖ ≤ 1 := by simpa using hv
@@ -275,7 +286,7 @@ theorem mul_norm_sq_le_sub_of_backtrack (hx : IsNonEuclideanGradientRun f' ρ τ
   exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h2 hc.le) (sq_nonneg _)).trans h1
 
 /-- **The value decreases strictly unless the point is stationary**
-[Beck, Theorem 10.67][Beck], part (a): if `M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` with `M > 0`,
+[Beck, Theorem 10.67 (a)][Beck]: if `M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` with `M > 0`,
 then `f (x (k + 1)) < f (x k)` iff `f' (x k) ≠ 0`. -/
 theorem lt_iff_of_descent (hx : IsNonEuclideanGradientRun f' ρ τ x v) (hM : 0 < M) {k : ℕ}
     (hdesc : M * ‖f' (x k)‖ ^ 2 ≤ f (x k) - f (x (k + 1))) :
@@ -300,14 +311,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ}
   {f' : E → StrongDual ℝ E} {M R : ℝ} {x : ℕ → E}
 
 /-- A sequence with `M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))`, `M ≥ 0`, has nonincreasing values
-[Beck, Theorem 10.67][Beck], part (a). -/
+[Beck, Theorem 10.67 (a)][Beck]. -/
 theorem antitone_of_mul_norm_sq_le_sub (hM : 0 ≤ M)
     (hdesc : ∀ k, M * ‖f' (x k)‖ ^ 2 ≤ f (x k) - f (x (k + 1))) : Antitone fun k ↦ f (x k) :=
   antitone_nat_of_succ_le fun k ↦ by
     have := mul_nonneg hM (sq_nonneg ‖f' (x k)‖)
     linarith [hdesc k]
 
-/-- **The derivatives tend to `0`** [Beck, Theorem 10.67][Beck], part (b): if
+/-- **The derivatives tend to `0`** [Beck, Theorem 10.67 (b)][Beck]: if
 `M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` for all `k`, `M > 0`, and the values `f (x k)` are bounded
 below, then `‖f' (x k)‖ → 0`. No convexity is assumed, and `f'` is any map. -/
 theorem tendsto_norm_zero_of_descent (hM : 0 < M)
@@ -320,7 +331,7 @@ theorem tendsto_norm_zero_of_descent (hM : 0 < M)
     squeeze_zero (fun k ↦ sq_nonneg _) (fun k ↦ (le_div_iff₀' hM).2 (hdesc k)) h2
   simpa using h3.sqrt
 
-/-- **The rate of the least norm of the derivatives** [Beck, Theorem 10.67][Beck], part (c): if
+/-- **The rate of the least norm of the derivatives** [Beck, Theorem 10.67 (c)][Beck]: if
 `M ‖f' (x n)‖² ≤ f (x n) - f (x (n + 1))` for all `n`, `M > 0`, and `m ≤ f (x (k + 1))`, then
 `‖f' (x n)‖ ≤ √((f (x 0) - m) / (M (k + 1)))` for some `n ≤ k`. -/
 theorem exists_norm_le_sqrt_of_descent (hM : 0 < M)
@@ -339,7 +350,7 @@ theorem exists_norm_le_sqrt_of_descent (hM : 0 < M)
   rw [mul_div_cancel₀ _ (by positivity)] at h3
   linarith
 
-/-- **Cluster points are stationary** [Beck, Theorem 10.67][Beck], part (d): if
+/-- **Cluster points are stationary** [Beck, Theorem 10.67 (d)][Beck]: if
 `M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` for all `k`, `M > 0`, then `f' z = 0` at every cluster
 point `z` of the sequence at which `f` and `f'` are continuous. The values need not be bounded
 below: this follows from the cluster point. -/
@@ -387,31 +398,34 @@ theorem le_div_of_sq_le_mul_sub {a : ℕ → ℝ} {γ : ℝ} (hγ : 0 < γ) (ha 
   exact key k le_rfl
 
 /-- **The `O(1 / k)` rate for convex functions** [Beck, Theorem 10.71][Beck], with
-[Beck, Lemma 10.69][Beck]: let `f` be convex with derivative `f'`,
-`M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` for all `k`, `M > 0`, and let `R` bound the distance from
-`u` to the points of the sublevel set of `x 0`. Then `f (x (k + 1)) - f u ≤ R² / (M (k + 4))`.
-[Beck] has a minimizer `u`, a bound `R` for all minimizers, and `C / k` with `C = R² / M` for the
-`k`-th iterate; the constants `M` for the rules of the steps are those of
-`ConvexAnalysis.IsNonEuclideanGradientRun.mul_norm_sq_le_sub_of_const` and the statements after
-it. -/
+[Beck, Lemma 10.69][Beck]: let `f` be convex with derivative `f'` and
+`M ‖f' (x k)‖² ≤ f (x k) - f (x (k + 1))` for all `k`, `M > 0`. If every point `z` of the sublevel
+set of `x 0` has distance at most `R` from a point `u` with `f u ≤ m`, then
+`f (x (k + 1)) - m ≤ R² / (M (k + 4))`. The point `u` may depend on `z`, so the sublevel set need
+not be bounded: `m` can be the minimum and `R` a bound for the distance to the set of minimizers.
+For a fixed `u` take `m = f u`. [Beck] has the minimum, a bound `R` for the distances to all
+minimizers, and `C / k` with `C = R² / M` for the `k`-th iterate; the constants `M` for the rules of
+the steps are those of `ConvexAnalysis.IsNonEuclideanGradientRun.mul_norm_sq_le_sub_of_const` and
+the statements after it. -/
 theorem sub_le_div_of_descent (hf : ConvexOn ℝ univ f) (hf' : ∀ z, HasFDerivAt f (f' z) z)
-    (hM : 0 < M) (hdesc : ∀ k, M * ‖f' (x k)‖ ^ 2 ≤ f (x k) - f (x (k + 1))) {u : E}
-    (hR : ∀ z, f z ≤ f (x 0) → ‖z - u‖ ≤ R) (k : ℕ) :
-    f (x (k + 1)) - f u ≤ R ^ 2 / (M * (k + 4)) := by
+    (hM : 0 < M) (hdesc : ∀ k, M * ‖f' (x k)‖ ^ 2 ≤ f (x k) - f (x (k + 1))) {m : ℝ}
+    (hR : ∀ z, f z ≤ f (x 0) → ∃ u, f u ≤ m ∧ ‖z - u‖ ≤ R) (k : ℕ) :
+    f (x (k + 1)) - m ≤ R ^ 2 / (M * (k + 4)) := by
   have hanti := antitone_of_mul_norm_sq_le_sub hM.le hdesc
-  have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR (x 0) le_rfl)
-  rcases hR0.eq_or_lt with rfl | hR0
-  · have h1 := hR (x (k + 1)) (hanti (Nat.zero_le _))
+  obtain ⟨u₀, -, hu₀⟩ := hR (x 0) le_rfl
+  rcases ((norm_nonneg _).trans hu₀).eq_or_lt with rfl | hR0
+  · obtain ⟨u, hu, h1⟩ := hR (x (k + 1)) (hanti (Nat.zero_le _))
     rw [sub_eq_zero.1 (norm_le_zero_iff.1 h1)]
-    simp
-  have h := le_div_of_sq_le_mul_sub (a := fun k ↦ f (x k) - f u) (γ := R ^ 2 / M) (by positivity)
+    simpa using hu
+  have h := le_div_of_sq_le_mul_sub (a := fun k ↦ f (x k) - m) (γ := R ^ 2 / M) (by positivity)
     (fun i j hij ↦ sub_le_sub_right (hanti hij) _) (fun n hn ↦ ?_) k
   · rwa [div_div] at h
+  obtain ⟨u, hu, hRu⟩ := hR (x n) (hanti (Nat.zero_le n))
   have h1 := ConvexOn.bregmanDist_nonneg (w' := f') hf (mem_univ u) (mem_univ (x n))
     (hf' (x n)).hasFDerivWithinAt
-  have h2 : f (x n) - f u ≤ ‖f' (x n)‖ * R := by
+  have h2 : f (x n) - m ≤ ‖f' (x n)‖ * R := by
     have h3 := (le_abs_self _).trans ((f' (x n)).le_opNorm (x n - u))
-    have h4 := mul_le_mul_of_nonneg_left (hR _ (hanti (Nat.zero_le n))) (norm_nonneg (f' (x n)))
+    have h4 := mul_le_mul_of_nonneg_left hRu (norm_nonneg (f' (x n)))
     rw [bregmanDist, ← neg_sub (x n) u, map_neg] at h1
     linarith
   have h5 := pow_le_pow_left₀ hn h2 2
@@ -422,19 +436,21 @@ theorem sub_le_div_of_descent (hf : ConvexOn ℝ univ f) (hf' : ∀ z, HasFDeriv
   simp only [sub_sub_sub_cancel_right]
   exact h5.trans h6
 
-/-- **The rate with the step `1 / L`** [Beck, Remark 10.72][Beck], with the constant of
-`ConvexAnalysis.sub_le_div_of_descent`: for a convex `f` with an `L`-Lipschitz derivative and
-directions with precision `1`, `f (x (k + 1)) - f u ≤ 2 L R² / (k + 4)`. -/
-theorem IsNonEuclideanGradientRun.sub_le {v : ℕ → E} {L : ℝ}
-    (hx : IsNonEuclideanGradientRun f' 1 (fun _ ↦ L⁻¹) x v) (hf : ConvexOn ℝ univ f)
+/-- **The rate with a constant step** [Beck, Remark 10.72][Beck] (there for `ρ = 1`), with the
+constant of `ConvexAnalysis.sub_le_div_of_descent`: for a convex `f` with an `L`-Lipschitz
+derivative, directions with precision `ρ > 0` and the step `ρ / L`,
+`f (x (k + 1)) - m ≤ 2 L R² / (ρ² (k + 4))`, if every point of the sublevel set of `x 0` has
+distance at most `R` from a point `u` with `f u ≤ m`. -/
+theorem IsNonEuclideanGradientRun.sub_le {v : ℕ → E} {L ρ : ℝ}
+    (hx : IsNonEuclideanGradientRun f' ρ (fun _ ↦ ρ / L) x v) (hρ : 0 < ρ) (hf : ConvexOn ℝ univ f)
     (hf' : ∀ z, HasFDerivAt f (f' z) z) (hL0 : 0 < L) (hL : ∀ y z, ‖f' y - f' z‖ ≤ L * ‖y - z‖)
-    {u : E} (hR : ∀ z, f z ≤ f (x 0) → ‖z - u‖ ≤ R) (k : ℕ) :
-    f (x (k + 1)) - f u ≤ 2 * L * R ^ 2 / (k + 4) := by
-  have e : L⁻¹ * (1 - L * L⁻¹ / 2) = (2 * L)⁻¹ := by
+    {m : ℝ} (hR : ∀ z, f z ≤ f (x 0) → ∃ u, f u ≤ m ∧ ‖z - u‖ ≤ R) (k : ℕ) :
+    f (x (k + 1)) - m ≤ 2 * L * R ^ 2 / (ρ ^ 2 * (k + 4)) := by
+  have e : ρ / L * (ρ - L * (ρ / L) / 2) = ρ ^ 2 / (2 * L) := by
     field_simp
     ring
-  have h := sub_le_div_of_descent (M := (2 * L)⁻¹) hf hf' (by positivity) (fun k ↦ by
-    have := hx.mul_norm_sq_le_sub_of_const hf' hL0.le hL (inv_pos.2 hL0).le k
+  have h := sub_le_div_of_descent (M := ρ ^ 2 / (2 * L)) hf hf' (by positivity) (fun k ↦ by
+    have := hx.mul_norm_sq_le_sub_of_const hf' hL0.le hL (div_pos hρ hL0).le k
     rwa [e] at this) hR k
   refine h.trans_eq ?_
   field_simp
@@ -457,7 +473,7 @@ theorem norm_l1Dual_eq (hi : ∀ j, |a j| ≤ |a i|) : ‖l1Dual a‖ = |a i| :=
 
 /-- **A primal counterpart for the `ℓ₁` norm** [Beck, Example 10.63][Beck]: if `|a i|` is the
 largest of the `|a j|`, then `sgn (a i) e i` is a primal counterpart of `a` with precision `1`. The
-others are the convex combinations of these vectors, for the maximizing `i`. -/
+others are, for `a ≠ 0`, the convex combinations of these vectors for the maximizing `i`. -/
 theorem isPrimalCounterpart_l1Dual [DecidableEq ι] (hi : ∀ j, |a j| ≤ |a i|) :
     IsPrimalCounterpart 1 (l1Dual a) (WithLp.toLp 1 (Pi.single i (SignType.sign (a i) : ℝ))) := by
   constructor
@@ -474,22 +490,23 @@ theorem isPrimalCounterpart_l1Dual [DecidableEq ι] (hi : ∀ j, |a j| ≤ |a i|
 /-- **Greedy coordinate descent** (the Gauss–Southwell rule) as the non-Euclidean gradient method
 for the `ℓ₁` norm [Beck, Example 10.73][Beck]: let `f` be convex on `ℝ^ι` with the partial
 derivatives `G x i`, and `|G x i - G y i| ≤ L ∑ j, |x j - y j|`. In each step the coordinate `i k`
-with the largest `|G (x k) i|` is changed to `x k (i k) - G (x k) (i k) / L`. If
-`∑ j, |z j - u j| ≤ R` for all `z` with `f z ≤ f (x 0)`, then
-`f (x (k + 1)) - f u ≤ 2 L R² / (k + 4)`. -/
+with the largest `|G (x k) i|` is changed to `x k (i k) - G (x k) (i k) / L`. If every `z` with
+`f z ≤ f (x 0)` has a point `u` with `f u ≤ m` and `∑ j, |z j - u j| ≤ R`, then
+`f (x (k + 1)) - m ≤ 2 L R² / (k + 4)`. Runs exist by
+`ConvexAnalysis.exists_greedyCoordinateDescent`. -/
 theorem greedyCoordinateDescent_sub_le [DecidableEq ι] {f : (ι → ℝ) → ℝ} {G : (ι → ℝ) → ι → ℝ}
     {L R : ℝ} (hf : ConvexOn ℝ univ f)
     (hG : ∀ x, HasFDerivAt f (∑ i, G x i • ContinuousLinearMap.proj (R := ℝ) i) x) (hL0 : 0 < L)
     (hL : ∀ x y i, |G x i - G y i| ≤ L * ∑ j, |x j - y j|) {x : ℕ → ι → ℝ} {i : ℕ → ι}
     (hi : ∀ k j, |G (x k) j| ≤ |G (x k) (i k)|)
-    (hx : ∀ k, x (k + 1) = x k - Pi.single (i k) (G (x k) (i k) / L)) {u : ι → ℝ}
-    (hR : ∀ z, f z ≤ f (x 0) → ∑ j, |z j - u j| ≤ R) (k : ℕ) :
-    f (x (k + 1)) - f u ≤ 2 * L * R ^ 2 / (k + 4) := by
+    (hx : ∀ k, x (k + 1) = x k - Pi.single (i k) (G (x k) (i k) / L)) {m : ℝ}
+    (hR : ∀ z, f z ≤ f (x 0) → ∃ u, f u ≤ m ∧ ∑ j, |z j - u j| ≤ R) (k : ℕ) :
+    f (x (k + 1)) - m ≤ 2 * L * R ^ 2 / (k + 4) := by
   let e := PiLp.continuousLinearEquiv 1 ℝ (fun _ : ι ↦ ℝ)
   have hn : ∀ z : PiLp 1 fun _ : ι ↦ ℝ, ‖z‖ = ∑ j, |z j| := fun z ↦ by
     simp [PiLp.norm_eq_of_L1]
   have hrun : IsNonEuclideanGradientRun (fun z : PiLp 1 fun _ : ι ↦ ℝ ↦ l1Dual (G z.ofLp)) 1
-      (fun _ ↦ L⁻¹) (fun k ↦ WithLp.toLp 1 (x k))
+      (fun _ ↦ 1 / L) (fun k ↦ WithLp.toLp 1 (x k))
       (fun k ↦ WithLp.toLp 1 (Pi.single (i k) (SignType.sign (G (x k) (i k)) : ℝ))) := by
     refine ⟨fun k ↦ isPrimalCounterpart_l1Dual (hi k), fun k ↦ ?_⟩
     rw [norm_l1Dual_eq (hi k), hx k]
@@ -499,9 +516,9 @@ theorem greedyCoordinateDescent_sub_le [DecidableEq ι] {f : (ι → ℝ) → �
     · rw [mul_assoc, abs_mul_sign]
       ring
     · simp
-  refine hrun.sub_le (f := fun z ↦ f z.ofLp) (u := WithLp.toLp 1 u)
+  refine (hrun.sub_le (f := fun z ↦ f z.ofLp) (R := R) (m := m) one_pos
     (by exact hf.comp_linearMap e.toLinearEquiv.toLinearMap) (fun z ↦ ?_) hL0
-    (fun y z ↦ ?_) (fun z hz ↦ ?_) k
+    (fun y z ↦ ?_) (fun z hz ↦ ?_) k).trans_eq (by rw [one_pow, one_mul])
   · have h := (hG z.ofLp).comp z e.hasFDerivAt
     refine h.congr_fderiv ?_
     ext w
@@ -511,10 +528,90 @@ theorem greedyCoordinateDescent_sub_le [DecidableEq ι] {f : (ι → ℝ) → �
       simp [sub_mul]
     rw [h, hn]
     exact norm_l1Dual_le (by positivity) fun j ↦ hL _ _ j
-  · rw [hn]
-    exact hR _ hz
+  · obtain ⟨u, hu, h⟩ := hR _ hz
+    exact ⟨WithLp.toLp 1 u, hu, by rw [hn]; exact h⟩
+
+/-- Greedy coordinate descent has a run from every point, for every map `G` and every constant `L`:
+some coordinate has the largest `|G (x k) i|`. -/
+theorem exists_greedyCoordinateDescent [DecidableEq ι] [Nonempty ι] (G : (ι → ℝ) → ι → ℝ) (L : ℝ)
+    (x₀ : ι → ℝ) : ∃ (x : ℕ → ι → ℝ) (i : ℕ → ι), x 0 = x₀ ∧
+      (∀ k j, |G (x k) j| ≤ |G (x k) (i k)|) ∧
+        ∀ k, x (k + 1) = x k - Pi.single (i k) (G (x k) (i k) / L) := by
+  choose I hI using fun z ↦ Finite.exists_max fun j ↦ |G z j|
+  let x : ℕ → ι → ℝ := fun k ↦ Nat.rec x₀ (fun _ z ↦ z - Pi.single (I z) (G z (I z) / L)) k
+  exact ⟨x, fun k ↦ I (x k), rfl, fun k ↦ hI (x k), fun _ ↦ rfl⟩
 
 open Matrix
+
+/-- The expansion of the quadratic function `f x = ½ xᵀ A x + bᵀ x`, `A` symmetric, at `z`:
+`f y - f z = (A z + b)ᵀ (y - z) + ½ (y - z)ᵀ A (y - z)`. -/
+theorem half_dotProduct_mulVec_add_sub {A : Matrix ι ι ℝ} (hA : A.IsSymm) (b y z : ι → ℝ) :
+    y ⬝ᵥ A *ᵥ y / 2 + b ⬝ᵥ y - (z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z) =
+      (A *ᵥ z + b) ⬝ᵥ (y - z) + (y - z) ⬝ᵥ A *ᵥ (y - z) / 2 := by
+  have h : z ⬝ᵥ A *ᵥ y = y ⬝ᵥ A *ᵥ z := hA.dotProduct_mulVec_comm
+  rw [mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_sub,
+    add_dotProduct, add_dotProduct, dotProduct_comm (A *ᵥ z) y, dotProduct_comm (A *ᵥ z) z, h]
+  ring
+
+/-- The derivative of `½ xᵀ A x + bᵀ x`, `A` symmetric: the partial derivatives are the entries of
+`A x + b`, in the form that `ConvexAnalysis.greedyCoordinateDescent_sub_le` and
+`ConvexAnalysis.exponentiatedGradient_sub_le` take. -/
+theorem hasFDerivAt_half_dotProduct_mulVec_add {A : Matrix ι ι ℝ} (hA : A.IsSymm) (b y : ι → ℝ) :
+    HasFDerivAt (fun z : ι → ℝ ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z)
+      (∑ i, (A *ᵥ y + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y := by
+  have h1 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ z i)
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y := fun i ↦
+    hasFDerivAt_apply i y
+  have h2 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ (A *ᵥ z) i)
+      (∑ j, A i j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) y := fun i ↦
+    HasFDerivAt.fun_sum fun j _ ↦ (h1 j).const_mul (A i j)
+  have h3 := ((HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).mul (h2 i)).mul_const
+    (2⁻¹ : ℝ)).add (HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).const_mul (b i))
+  refine h3.congr_fderiv ?_
+  ext w
+  have h4 : y ⬝ᵥ A *ᵥ w = w ⬝ᵥ A *ᵥ y := hA.dotProduct_mulVec_comm
+  simp only [dotProduct, mulVec, mul_sum] at h4
+  simp only [mulVec, dotProduct, add_apply, smul_apply, sum_apply, smul_eq_mul,
+    ContinuousLinearMap.proj_apply, sum_add_distrib, add_mul, mul_sum, sum_mul, mul_add,
+    Pi.add_apply] at h4 ⊢
+  have h5 : ∑ i, ∑ j, w i * (A i j * y j) = ∑ i, ∑ j, A i j * y j * w i :=
+    sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+  simp only [← mul_sum] at h4 h5 ⊢
+  linarith
+
+/-- `½ xᵀ A x + bᵀ x` is convex for a positive semidefinite matrix `A`. -/
+theorem convexOn_half_dotProduct_mulVec_add {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (b : ι → ℝ) :
+    ConvexOn ℝ univ fun z : ι → ℝ ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z := by
+  have hs : A.IsSymm := (conjTranspose_eq_transpose_of_trivial A).symm.trans hA.isHermitian
+  refine (convexOn_iff_forall_bregmanDist_nonneg convex_univ
+    fun y _ ↦ (hasFDerivAt_half_dotProduct_mulVec_add hs b y).hasFDerivWithinAt).2
+      fun y _ z _ ↦ ?_
+  have h1 : 0 ≤ (y - z) ⬝ᵥ A *ᵥ (y - z) := by simpa using hA.dotProduct_mulVec_nonneg (y - z)
+  have h2 : (∑ i, (A *ᵥ z + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i)
+      (y - z) = (A *ᵥ z + b) ⬝ᵥ (y - z) := by
+    simp [sum_apply, dotProduct]
+  rw [bregmanDist, h2, half_dotProduct_mulVec_add_sub hs]
+  linarith
+
+/-- **A radius for the `ℓ₁` norm**: if `c ∑ i, (v i)² ≤ vᵀ A v` for all `v`, with `c > 0` and `A`
+symmetric, and `A u + b = 0`, then every `z` satisfies
+`∑ j, |z j - u j| ≤ √(2 n (f z - f u) / c)` for `f x = ½ xᵀ A x + bᵀ x` on `ℝⁿ`. So
+`ConvexAnalysis.greedyCoordinateDescent_quadratic_sub_le` applies with `m = f u` and
+`R = √(2 n (f (x 0) - f u) / c)`. -/
+theorem sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec {A : Matrix ι ι ℝ} (hA : A.IsSymm)
+    {b u : ι → ℝ} (hu : A *ᵥ u + b = 0) {c : ℝ} (hc0 : 0 < c)
+    (hc : ∀ v : ι → ℝ, c * ∑ i, v i ^ 2 ≤ v ⬝ᵥ A *ᵥ v) (z : ι → ℝ) :
+    ∑ j, |z j - u j| ≤ √(2 * Fintype.card ι *
+      (z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z - (u ⬝ᵥ A *ᵥ u / 2 + b ⬝ᵥ u)) / c) := by
+  refine Real.le_sqrt_of_sq_le ?_
+  have h1 := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun j ↦ |z j - u j|)
+  simp only [sq_abs, card_univ] at h1
+  have h2 := hc (z - u)
+  simp only [Pi.sub_apply] at h2
+  rw [half_dotProduct_mulVec_add_sub hA, hu, zero_dotProduct, zero_add, le_div_iff₀ hc0]
+  have h3 := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α := ℝ) (Fintype.card ι))
+  nlinarith
+
 
 /-- The gradient of `½ xᵀ A x + bᵀ x` is Lipschitz from the `ℓ₁` norm to the maximum norm with
 the largest entry of `A` as constant [Beck, Example 10.74][Beck]. -/
@@ -528,97 +625,31 @@ theorem abs_mulVec_add_sub_le {A : Matrix ι ι ℝ} {c : ℝ} (hc : ∀ i j, |A
   exact mul_le_mul_of_nonneg_right (hc i j) (abs_nonneg _)
 
 /-- **Greedy coordinate descent for a convex quadratic function** [Beck, Example 10.74][Beck]
-(algorithm G1): for `f x = ½ xᵀ A x + bᵀ x` with a positive semidefinite matrix `A` whose entries
-are at most `c` in absolute value, each step changes the coordinate `i k` with the largest entry of
-the residual `A x k + b` by `-(A x k + b) (i k) / c`, and
-`f (x (k + 1)) - f u ≤ 2 c R² / (k + 4)`. -/
+(algorithm G1, there for a positive definite matrix): for `f x = ½ xᵀ A x + bᵀ x` with a positive
+semidefinite matrix `A` whose entries are at most `c` in absolute value, each step changes the
+coordinate `i k` with the largest entry of the residual `A x k + b` by `-(A x k + b) (i k) / c`, and
+`f (x (k + 1)) - m ≤ 2 c R² / (k + 4)`, if every point of the sublevel set of `x 0` has `ℓ₁`
+distance at most `R` from a point `u` with `f u ≤ m`. For a singular `A` the sublevel sets are
+unbounded, and `u` has to depend on `z`. For a positive definite `A`,
+`ConvexAnalysis.sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec` gives a radius. -/
 theorem greedyCoordinateDescent_quadratic_sub_le [DecidableEq ι] {A : Matrix ι ι ℝ}
-    (hA : A.PosSemidef) {b : ι → ℝ} {c R : ℝ} (hc0 : 0 < c) (hc : ∀ i j, |A i j| ≤ c)
+    (hA : A.PosSemidef) {b : ι → ℝ} {c R m : ℝ} (hc0 : 0 < c) (hc : ∀ i j, |A i j| ≤ c)
     {x : ℕ → ι → ℝ} {i : ℕ → ι} (hi : ∀ k j, |(A *ᵥ x k + b) j| ≤ |(A *ᵥ x k + b) (i k)|)
-    (hx : ∀ k, x (k + 1) = x k - Pi.single (i k) ((A *ᵥ x k + b) (i k) / c)) {u : ι → ℝ}
-    (hR : ∀ z, z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z ≤ x 0 ⬝ᵥ A *ᵥ x 0 / 2 + b ⬝ᵥ x 0 → ∑ j, |z j - u j| ≤ R)
-    (k : ℕ) :
-    x (k + 1) ⬝ᵥ A *ᵥ x (k + 1) / 2 + b ⬝ᵥ x (k + 1) - (u ⬝ᵥ A *ᵥ u / 2 + b ⬝ᵥ u) ≤
-      2 * c * R ^ 2 / (k + 4) := by
-  have hsym : ∀ y z : ι → ℝ, y ⬝ᵥ A *ᵥ z = z ⬝ᵥ A *ᵥ y := fun y z ↦ by
-    have h : Aᵀ = A := by simpa [conjTranspose_eq_transpose_of_trivial] using hA.isHermitian.eq
-    rw [dotProduct_mulVec, ← mulVec_transpose, h, dotProduct_comm]
-  have hd : ∀ y w : ι → ℝ,
-      (∑ i, (A *ᵥ y + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) w =
-        (A *ᵥ y + b) ⬝ᵥ w := fun y w ↦ by
-    simp [sum_apply, dotProduct]
-  have hG : ∀ y : ι → ℝ, HasFDerivAt (fun z : ι → ℝ ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z)
-      (∑ i, (A *ᵥ y + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y :=
-    fun y ↦ by
-      have h1 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ z i)
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y := fun i ↦
-        hasFDerivAt_apply i y
-      have h2 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ (A *ᵥ z) i)
-          (∑ j, A i j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) y := fun i ↦
-        HasFDerivAt.fun_sum fun j _ ↦ (h1 j).const_mul (A i j)
-      have h3 := ((HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).mul (h2 i)).mul_const
-        (2⁻¹ : ℝ)).add (HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).const_mul (b i))
-      refine h3.congr_fderiv ?_
-      ext w
-      rw [hd]
-      have h4 := hsym y w
-      simp only [dotProduct, mulVec, mul_sum] at h4
-      simp only [dotProduct, mulVec, add_apply, smul_apply, sum_apply, smul_eq_mul,
-        ContinuousLinearMap.proj_apply, sum_add_distrib, add_mul, mul_sum, sum_mul, mul_add,
-        Pi.add_apply] at h4 ⊢
-      have h5 : ∑ i, ∑ j, w i * (A i j * y j) = ∑ i, ∑ j, A i j * y j * w i :=
-        sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-      simp only [← mul_sum] at h4 h5 ⊢
-      linarith
-  refine greedyCoordinateDescent_sub_le (f := fun z ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z)
-    (G := fun z ↦ A *ᵥ z + b) ?_ hG hc0 (abs_mulVec_add_sub_le hc b) hi hx hR k
-  refine (convexOn_iff_forall_bregmanDist_nonneg convex_univ
-    fun y _ ↦ (hG y).hasFDerivWithinAt).2 fun y _ z _ ↦ ?_
-  have h1 : 0 ≤ (y - z) ⬝ᵥ A *ᵥ (y - z) := by simpa using hA.dotProduct_mulVec_nonneg (y - z)
-  have h2 := hsym y z
-  rw [bregmanDist, hd]
-  rw [mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub] at h1
-  rw [add_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_comm (A *ᵥ z) y,
-    dotProduct_comm (A *ᵥ z) z]
-  linarith
-
-/-- The Lipschitz constant of `x ↦ A x + b` for the Euclidean norm is the operator norm `‖A‖`; it is
-at least the constant for the `ℓ₁` norm, the largest entry of `A`
-[Beck, Example 10.74][Beck]. -/
-theorem abs_apply_le_norm_toEuclideanCLM [DecidableEq ι] (A : Matrix ι ι ℝ) (i j : ι) :
-    |A i j| ≤ ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) A‖ := by
-  have h := (toEuclideanCLM (n := ι) (𝕜 := ℝ) A).le_opNorm (EuclideanSpace.single j 1)
-  have h1 := PiLp.norm_apply_le (toEuclideanCLM (n := ι) (𝕜 := ℝ) A (EuclideanSpace.single j 1)) i
-  simp only [PiLp.norm_single, norm_one, mul_one] at h
-  refine le_trans (le_of_eq ?_) (h1.trans h)
-  rw [Real.norm_eq_abs]
-  simp [ofLp_toEuclideanCLM]
-
-/-- The gain in the Lipschitz constant is at most a factor of the dimension: if all entries of the
-`n × n` matrix `A` are at most `c` in absolute value, its Euclidean operator norm is at most
-`n c`. -/
-theorem norm_toEuclideanCLM_le_card_mul [DecidableEq ι] {A : Matrix ι ι ℝ} {c : ℝ} (hc0 : 0 ≤ c)
-    (hc : ∀ i j, |A i j| ≤ c) : ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) A‖ ≤ Fintype.card ι * c := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
-  refine le_of_sq_le_sq ?_ (by positivity)
-  have hA : ∀ i, ∑ j, A i j ^ 2 ≤ Fintype.card ι * c ^ 2 := fun i ↦ by
-    refine (sum_le_card_nsmul univ _ (c ^ 2) fun j _ ↦ sq_le_sq' ?_ ?_).trans_eq (by simp)
-    exacts [(abs_le.1 (hc i j)).1, (abs_le.1 (hc i j)).2]
-  have h : ∀ i, (∑ j, A i j * x j) ^ 2 ≤ Fintype.card ι * c ^ 2 * ‖x‖ ^ 2 := fun i ↦ by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    exact (sum_mul_sq_le_sq_mul_sq univ (A i) fun j ↦ x j).trans
-      (mul_le_mul_of_nonneg_right (hA i) (sum_nonneg fun j _ ↦ sq_nonneg _))
-  rw [EuclideanSpace.real_norm_sq_eq]
-  calc ∑ i, (toEuclideanCLM (n := ι) (𝕜 := ℝ) A x) i ^ 2 = ∑ i, (∑ j, A i j * x j) ^ 2 := by
-        simp [ofLp_toEuclideanCLM, mulVec, dotProduct]
-    _ ≤ ∑ _i : ι, Fintype.card ι * c ^ 2 * ‖x‖ ^ 2 := sum_le_sum fun i _ ↦ h i
-    _ = (Fintype.card ι * c * ‖x‖) ^ 2 := by
-        rw [sum_const, card_univ, nsmul_eq_mul]
-        ring
+    (hx : ∀ k, x (k + 1) = x k - Pi.single (i k) ((A *ᵥ x k + b) (i k) / c))
+    (hR : ∀ z, z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z ≤ x 0 ⬝ᵥ A *ᵥ x 0 / 2 + b ⬝ᵥ x 0 →
+      ∃ u, u ⬝ᵥ A *ᵥ u / 2 + b ⬝ᵥ u ≤ m ∧ ∑ j, |z j - u j| ≤ R) (k : ℕ) :
+    x (k + 1) ⬝ᵥ A *ᵥ x (k + 1) / 2 + b ⬝ᵥ x (k + 1) - m ≤ 2 * c * R ^ 2 / (k + 4) :=
+  greedyCoordinateDescent_sub_le (f := fun z ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z)
+    (G := fun z ↦ A *ᵥ z + b) (convexOn_half_dotProduct_mulVec_add hA b)
+    (hasFDerivAt_half_dotProduct_mulVec_add
+      ((conjTranspose_eq_transpose_of_trivial A).symm.trans hA.isHermitian) b)
+    hc0 (abs_mulVec_add_sub_le hc b) hi hx hR k
 
 /-- **Where greedy coordinate descent has the better constant** [Beck, Example 10.76][Beck]: for
 `A = J + d I`, `J` the matrix of ones and `d ≥ 0`, the largest entry is `1 + d`, but the Euclidean
-operator norm is at least `n + d`. -/
+operator norm is at least `n + d`. For every matrix the norm lies between the largest absolute value
+of the entries and `n` times that value: `Matrix.norm_apply_le_l2_opNorm`,
+`Matrix.l2_opNorm_le_sqrt_card_mul_norm` with `Matrix.l2_opNorm_toEuclideanCLM`. -/
 theorem card_add_le_norm_toEuclideanCLM [DecidableEq ι] [Nonempty ι] {d : ℝ} (hd : 0 ≤ d) :
     (∀ i j : ι, |(of (fun _ _ ↦ 1) + d • (1 : Matrix ι ι ℝ) : Matrix ι ι ℝ) i j| ≤ 1 + d) ∧
       Fintype.card ι + d ≤

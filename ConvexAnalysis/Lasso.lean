@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.Cocoercive
 public import ConvexAnalysis.ProxActivation
 public import ConvexAnalysis.SmoothConvex
+public import ConvexAnalysis.StronglyConvexFista
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
@@ -26,7 +27,8 @@ the rates of `Algorithms.lean`.
 * `ConvexAnalysis.hasGradientAt_norm_sub_sq_div_two`: the gradient of `x ↦ ‖A x - b‖² / 2` is
   `A† (A x - b)`; it is `‖A‖²`-Lipschitz (`ConvexAnalysis.norm_adjoint_apply_sub_sub_le`, with
   `‖A† A‖ = ‖A‖²`, Mathlib's `ContinuousLinearMap.norm_adjoint_comp_self`), and the function is
-  convex (`ConvexAnalysis.convexOn_norm_sub_sq_div_two`).
+  convex (`ConvexAnalysis.convexOn_norm_sub_sq_div_two`), and `m`-strongly convex if
+  `m ‖v‖² ≤ ‖A v‖²` (`ConvexAnalysis.strongConvexOn_norm_sub_sq_div_two`).
 * `ConvexAnalysis.prox_mul_sum_abs`: the proximal operator of `τ ‖·‖₁`, `τ ≥ 0`, on
   `EuclideanSpace ℝ ι` is soft thresholding `ConvexAnalysis.softThreshold` (defined in
   `ProxActivation.lean`) in each coordinate (from
@@ -44,26 +46,28 @@ the rates of `Algorithms.lean`.
 * `ConvexAnalysis.fista_rate_lasso`: **FISTA for LASSO** with a step `1 / L`, `L ≥ ‖A‖²`, `L > 0`,
   and the Beck–Teboulle weights, `F (x (N + 1)) - F z ≤ 2 L ‖x 0 - z‖² / (N + 2)²` for every
   `z`.
+* `ConvexAnalysis.vfista_rate_lasso`: **V-FISTA for LASSO**, if `m ‖v‖² ≤ ‖A v‖²` for all `v`,
+  `m > 0`: the linear rate with the factor `1 - √(m / L)`.
 
 ## Implementation notes
 
 The rates are the corollaries `ConvexAnalysis.ista_rate_coe` and
-`ConvexAnalysis.fista_rate_beckTeboulle_of_mem_dom` of the general rates; the iterations are
-stated with soft thresholding, and the lemma `ConvexAnalysis.proxGradStep_mul_sum_abs` identifies
-them with the proximal gradient steps. The data are a bounded linear map `A` from
-`EuclideanSpace ℝ ι` into any real Hilbert space `K`; for an `m × n` matrix `M` this is
-`LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)`. optlib's
+`ConvexAnalysis.fista_rate_beckTeboulle_of_mem_dom` of the general rates, and
+`ConvexAnalysis.vfista_sub_le`; the iterations are stated with soft thresholding, and the lemma
+`ConvexAnalysis.proxGradStep_mul_sum_abs` identifies them with the proximal gradient steps. The data
+are a bounded linear map `A` from `EuclideanSpace ℝ ι` into any real Hilbert space `K`; for an
+`m × n` matrix `M` this is `LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)`. optlib's
 `Optlib/Algorithm/LASSO.lean` (matrices on `Fin n`, `μ > 0`, `A ≠ 0`, the rate of the proximal
-gradient method with the step `1 / ‖Aᵀ A‖`) is covered; no proof was adapted from it. Mathlib
-has no LASSO and no soft thresholding; the open Mathlib PR #39168 characterizes the subgradients of
-`|·|` and of the `ℓ¹` norm on `Fin n → ℝ`, for the LASSO optimality conditions (searched for LASSO,
-soft thresholding, least squares gradient). The bound of the `ℓ²` operator norm of a matrix by its
+gradient method with the step `1 / ‖Aᵀ A‖`) is covered; no proof was adapted from it. Mathlib has no
+LASSO and no soft thresholding; the open Mathlib PR #39168 characterizes the subgradients of `|·|`
+and of the `ℓ¹` norm on `Fin n → ℝ`, for the LASSO optimality conditions (searched for LASSO, soft
+thresholding, least squares gradient). The bound of the `ℓ²` operator norm of a matrix by its
 Frobenius norm is Mathlib's.
 
 ## References
 
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Examples 5.2, 6.8 and
-  10.38, Theorems 10.21 and 10.34.
+  10.38, Theorems 10.21, 10.34 and 10.42.
 * [A. Beck, M. Teboulle, *A fast iterative shrinkage-thresholding algorithm for linear inverse
   problems*][BeckTeboulle2009], SIAM J. Imaging Sci. 2 (2009), 183–202.
 
@@ -105,15 +109,21 @@ theorem norm_adjoint_apply_sub_sub_le (x y : H) :
   rw [e, sq, ← ContinuousLinearMap.norm_adjoint_comp_self]
   exact (A.adjoint ∘L A).le_opNorm (x - y)
 
-/-- The least squares function `x ↦ ‖A x - b‖² / 2` is convex. -/
-theorem convexOn_norm_sub_sq_div_two : ConvexOn ℝ univ fun y ↦ ‖A y - b‖ ^ 2 / 2 := by
-  refine convexOn_of_inner_sub_sub_nonneg convex_univ
+/-- `x ↦ ‖A x - b‖² / 2` is `m`-strongly convex if `m ‖v‖² ≤ ‖A v‖²` for all `v`. For a matrix `A`,
+the best `m` is the least eigenvalue of `Aᵀ A`. -/
+theorem strongConvexOn_norm_sub_sq_div_two {m : ℝ} (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ‖A v‖ ^ 2) :
+    StrongConvexOn univ m fun y ↦ ‖A y - b‖ ^ 2 / 2 := by
+  refine strongConvexOn_of_mul_norm_sub_sq_le_inner convex_univ
     (fun x _ ↦ HasGradientAt.hasGradientWithinAt (hasGradientAt_norm_sub_sq_div_two A b x))
     fun x _ y _ ↦ ?_
   have e : A.adjoint (A x - b) - A.adjoint (A y - b) = A.adjoint (A (x - y)) := by
     simp [map_sub]
   rw [e, ContinuousLinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
-  positivity
+  exact hm _
+
+/-- The least squares function `x ↦ ‖A x - b‖² / 2` is convex. -/
+theorem convexOn_norm_sub_sq_div_two : ConvexOn ℝ univ fun y ↦ ‖A y - b‖ ^ 2 / 2 :=
+  strongConvexOn_zero.1 (strongConvexOn_norm_sub_sq_div_two A b fun v ↦ by simp)
 
 end LeastSquares
 
@@ -318,6 +328,37 @@ theorem fista_rate_lasso (hμ : 0 ≤ μ) {L : ℝ} (hL0 : 0 < L) (hAL : ‖A‖
   obtain ⟨r, hr, h⟩ := fista_rate_beckTeboulle_of_mem_dom (convexOn_norm_sub_sq_div_two A b)
     (hasGradientAt_norm_sub_sq_div_two A b) hL0 hLip
     (convexFun_coe_iff.2 hg) hglsc hgp ht0 ht hy0 hx' hy (z := z) rfl N
+  rw [EReal.coe_eq_coe_iff.1 hr]
+  exact h
+
+/-- **V-FISTA for LASSO**, a special case of [Beck, Theorem 10.42][Beck], for
+`F x = ‖A x - b‖² / 2 + μ ‖x‖₁`, `μ ≥ 0`: if `m ‖v‖² ≤ ‖A v‖²` for all `v`, `0 < m ≤ L` and
+`‖A‖² ≤ L`, then `y 0 = x 0`, `x (k + 1) = S_{μ / L} (y k - A† (A y k - b) / L)` and
+`y (k + 1) = x (k + 1) + β (x (k + 1) - x k)` with `β = (1 - √(m / L)) / (1 + √(m / L))` give
+`F (x k) - F z ≤ (1 - √(m / L))ᵏ (F (x 0) - F z + m / 2 ‖x 0 - z‖²)` for every `z`. -/
+theorem vfista_rate_lasso (hμ : 0 ≤ μ) {m L : ℝ} (hm0 : 0 < m) (hmL : m ≤ L) (hAL : ‖A‖ ^ 2 ≤ L)
+    (hm : ∀ v, m * ‖v‖ ^ 2 ≤ ‖A v‖ ^ 2) {x y : ℕ → EuclideanSpace ℝ ι} (hy0 : y 0 = x 0)
+    (hx : ∀ k, x (k + 1) = WithLp.toLp 2 fun i ↦
+      softThreshold (L⁻¹ * μ) ((y k - L⁻¹ • A.adjoint (A (y k) - b)) i))
+    (hy : ∀ k, y (k + 1) = x (k + 1) +
+      ((1 - √(m / L)) / (1 + √(m / L))) • (x (k + 1) - x k))
+    (z : EuclideanSpace ℝ ι) (k : ℕ) :
+    ‖A (x k) - b‖ ^ 2 / 2 + μ * ∑ i, |x k i| - (‖A z - b‖ ^ 2 / 2 + μ * ∑ i, |z i|) ≤
+      (1 - √(m / L)) ^ k * (‖A (x 0) - b‖ ^ 2 / 2 + μ * ∑ i, |x 0 i| -
+        (‖A z - b‖ ^ 2 / 2 + μ * ∑ i, |z i|) + m / 2 * ‖x 0 - z‖ ^ 2) := by
+  have hx' : ∀ k, x (k + 1) = proxGradStep (fun y ↦ A.adjoint (A y - b))
+      (fun z ↦ ((μ * ∑ i, |z i| : ℝ) : EReal)) L⁻¹ (y k) := fun k ↦ by
+    rw [proxGradStep_mul_sum_abs (inv_nonneg.2 (hm0.le.trans hmL)) hμ]
+    exact hx k
+  have hLip : ∀ u v, ‖A.adjoint (A u - b) - A.adjoint (A v - b)‖ ≤ L * ‖u - v‖ := fun u v ↦
+    (norm_adjoint_apply_sub_sub_le A b u v).trans
+      (mul_le_mul_of_nonneg_right hAL (norm_nonneg _))
+  obtain ⟨r, hr, h⟩ := vfista_sub_le (f := fun y ↦ ‖A y - b‖ ^ 2 / 2)
+    (f' := fun y ↦ A.adjoint (A y - b)) (r₀ := μ * ∑ i, |x 0 i|) (s := μ * ∑ i, |z i|)
+    (strongConvexOn_norm_sub_sq_div_two A b hm) (hasGradientAt_norm_sub_sq_div_two A b) hLip
+    (convexFun_coe_iff.2 (convexOn_mul_sum_abs hμ))
+    (Continuous.lowerSemicontinuous_coe (continuous_mul_sum_abs μ)) (isProper_coe _) hm0 hmL hy0
+    hx' hy rfl (z := z) rfl k
   rw [EReal.coe_eq_coe_iff.1 hr]
   exact h
 
