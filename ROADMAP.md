@@ -5310,13 +5310,21 @@ formalized in ReasBook) is cited; Table 2.1 fits its page; and cuts, with chapte
 Not adopted: Gemini's request to drop completeness from the pattern search theorem (the Lean theorem assumes it); the
 Claude review's description of ReasBook's `RockafellarSum_2026` as a sum theorem (it is a counterexample in `c₀`);
 corrections to the table of the docking runs (the table was replaced by a short paragraph).
-Version 1.6 (draft of 2026-12-26, not yet reviewed, tagged or published) describes it at commit `bd39a42` (M0–M19, the usability
-round, M21, the sixth docking run): Legendre functions; non-Euclidean, Bregman, incremental, dual subgradient and dual proximal
-gradient methods; alternating minimization; the ergodic rate of ADMM; spectral functions; the finding on [Beck, Theorem 14.3]
-with the remark on Tseng's Theorem 4.1; the matrix space; the worked examples and the index of cited results; the count of
-Beck's results; and wrong findings of reviewers. Cut to stay at 58 pages: older version statistics, the table of the
-growth, one listing, the section on statements more general than first written (now part of the section on the
-literature), and details of older sections.
+Version 1.6 (draft of 2026-12-26, reviewed by Claude and Gemini, not yet tagged or published) describes it at commit
+`bd39a42` (M0–M19, the usability round, M21, the sixth docking run): Legendre functions; non-Euclidean, Bregman, incremental,
+dual subgradient and dual proximal gradient methods; alternating minimization; the ergodic rate of ADMM; spectral functions;
+the finding on [Beck, Theorem 14.3] with the remark on Tseng's Theorem 4.1; the matrix space; the worked examples and the index
+of cited results; the count of Beck's results; and wrong findings of reviewers.
+The reviews (`research/m21/review-paper16-claude.md`, C1–C16; `research/gemini-reviews/review-paper16.md`, G1–G13) found no
+false theorem, but sentences that differed from the Lean statements; all of these are corrected. Shortened: the abstract, the
+list of false statements (what fails, why, the correction; the full hypotheses are in `FINDINGS.md`), the sections on
+docking, reviews and checks, the milestone codes, older version statistics, the table of the growth and one listing. Seven
+uncited references are removed. The paper has 55 pages (58 in the draft); part of this comes from tighter spacing, slightly
+smaller vertical margins and a table of contents in two columns.
+Not adopted: the part of G1 that says Bach's estimates do not enter the proof for the damped Newton method (the
+one-dimensional case of his Proposition 1 gives the lower bound of the Hessian there, as C4 says; his estimates for the
+Hessian itself are used only for the computable error bounds); a table for the false statements (G13; the list is kept, with
+shorter entries).
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
