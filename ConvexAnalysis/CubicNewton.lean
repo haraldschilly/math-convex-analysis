@@ -502,21 +502,22 @@ theorem isSymmetric_of_hasFDerivAt_gradient {x : H}
   exact this.trans (real_inner_comm _ _)
 
 /-- **Taylor bound for the function** [NP03, Lemma 1][NP03], (4.1.4) in
-[Nesterov, Lemma 4.1.1][Nesterov]: for `f` with gradient `g` and Hessian
-`A` that is `L`-Lipschitz at `x` along the segment `[x, x + h]` (`‖A z - A x‖ ≤ L ‖z - x‖`; for
-example, `A` is `L`-Lipschitz on a set containing the segment),
+[Nesterov, Lemma 4.1.1][Nesterov]: for `f` with gradient `g` and Hessian `A` at the points of the
+segment `[x, x + h]`, where `A` is `L`-Lipschitz at `x` along the segment
+(`‖A z - A x‖ ≤ L ‖z - x‖`; for example, `A` is `L`-Lipschitz on a set containing the segment),
 `|f (x + h) - f x - ⟪g x, h⟫ - 1/2 ⟪A x h, h⟫| ≤ L/6 ‖h‖³`. The bound for the gradient is
 `ConvexAnalysis.norm_sub_sub_apply_le_of_segment_subset`. -/
-theorem abs_sub_sub_le_of_lipschitz_hessian (hg : ∀ x, HasGradientAt f (g x) x)
-    (hA : ∀ x, HasFDerivAt g (A x) x) {x h : H}
+theorem abs_sub_sub_le_of_lipschitz_hessian {x h : H}
+    (hg : ∀ z ∈ segment ℝ x (x + h), HasGradientAt f (g z) z)
+    (hA : ∀ z ∈ segment ℝ x (x + h), HasFDerivAt g (A z) z)
     (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) :
     |f (x + h) - f x - ⟪g x, h⟫_ℝ - 1 / 2 * ⟪A x h, h⟫_ℝ| ≤ L / 6 * ‖h‖ ^ 3 := by
   set φ : ℝ → ℝ := fun t ↦ f (x + t • h) - f x - t * ⟪g x, h⟫_ℝ - 1 / 2 * t ^ 2 * ⟪A x h, h⟫_ℝ
-  have hφ : ∀ t, HasDerivAt φ ⟪g (x + t • h) - g x - A x (t • h), h⟫_ℝ t := by
-    intro t
+  have hφ : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt φ ⟪g (x + t • h) - g x - A x (t • h), h⟫_ℝ t := by
+    intro t ht
     have h1 : HasDerivAt (fun t : ℝ ↦ x + t • h) h t := by
       simpa using ((hasDerivAt_id t).smul_const h).const_add x
-    have h2 := (hg (x + t • h)).hasFDerivAt.comp_hasDerivAt t h1
+    have h2 := (hg _ (add_smul_mem_segment ht)).hasFDerivAt.comp_hasDerivAt t h1
     rw [InnerProductSpace.toDual_apply_apply] at h2
     have h3 : HasDerivAt (fun t : ℝ ↦ t * ⟪g x, h⟫_ℝ) ⟪g x, h⟫_ℝ t := by
       simpa using (hasDerivAt_id t).mul_const ⟪g x, h⟫_ℝ
@@ -540,8 +541,8 @@ theorem abs_sub_sub_le_of_lipschitz_hessian (hg : ∀ x, HasGradientAt f (g x) x
     have hseg : segment ℝ x (x + t • h) ⊆ segment ℝ x (x + h) :=
       (convex_segment x (x + h)).segment_subset (left_mem_segment ℝ x (x + h))
         (add_smul_mem_segment (Ico_subset_Icc_self ht))
-    have hT := norm_sub_sub_apply_le_of_segment_subset (subset_univ _)
-      (fun z _ ↦ (hA z).hasFDerivWithinAt) fun z hz ↦ hL z (hseg hz)
+    have hT := norm_sub_sub_apply_le_of_segment_subset hseg
+      (fun z hz ↦ (hA z hz).hasFDerivWithinAt) fun z hz ↦ hL z (hseg hz)
     rw [add_sub_cancel_left] at hT
     calc _ ≤ ‖g (x + t • h) - g x - A x (t • h)‖ * ‖h‖ := abs_real_inner_le_norm _ _
       _ ≤ L / 2 * ‖t • h‖ ^ 2 * ‖h‖ := mul_le_mul_of_nonneg_right hT (norm_nonneg h)
@@ -549,7 +550,8 @@ theorem abs_sub_sub_le_of_lipschitz_hessian (hg : ∀ x, HasGradientAt f (g x) x
           rw [norm_smul, Real.norm_of_nonneg ht.1]
           ring
   have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := 1) (f := φ)
-    (fun t _ ↦ (hφ t).continuousAt.continuousWithinAt) (fun t _ ↦ (hφ t).hasDerivWithinAt)
+    (fun t ht ↦ (hφ t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hφ t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
     (B := fun t ↦ L / 6 * t ^ 3 * ‖h‖ ^ 3) (by simp [φ]) hB hbound
     (right_mem_Icc.2 zero_le_one)
   simpa [φ, Real.norm_eq_abs] using key
@@ -559,7 +561,7 @@ Hessian that is `L`-Lipschitz at `x` along the segment `[x, x + h]`. -/
 theorem le_cubicModel (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
     {x h : H} (hL : ∀ z ∈ segment ℝ x (x + h), ‖A z - A x‖ ≤ L * ‖z - x‖) (hLM : L ≤ M) :
     f (x + h) ≤ cubicModel f g A M x h := by
-  have h1 := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian hg hA hL)).2
+  have h1 := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian (fun z _ ↦ hg z) (fun z _ ↦ hA z) hL)).2
   have h2 : L / 6 * ‖h‖ ^ 3 ≤ M / 6 * ‖h‖ ^ 3 := by gcongr
   rw [cubicModel]
   linarith
@@ -569,8 +571,8 @@ Hessian that is `L`-Lipschitz at `x` along the segment `[x, y]`. -/
 theorem cubicModel_le_add (hg : ∀ x, HasGradientAt f (g x) x) (hA : ∀ x, HasFDerivAt g (A x) x)
     {x y : H} (hL : ∀ z ∈ segment ℝ x y, ‖A z - A x‖ ≤ L * ‖z - x‖) :
     cubicModel f g A M x (y - x) ≤ f y + (L + M) / 6 * ‖y - x‖ ^ 3 := by
-  have h1 := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian (h := y - x) hg hA
-    (by rwa [add_sub_cancel]))).1
+  have h1 := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian (h := y - x) (fun z _ ↦ hg z)
+    (fun z _ ↦ hA z) (by rwa [add_sub_cancel]))).1
   rw [add_sub_cancel] at h1
   rw [cubicModel]
   linarith
@@ -643,7 +645,8 @@ theorem segment_subset_interior {F : Set H} {c : ℝ} (hg : ∀ x, HasGradientAt
       show x + γ • β • h ∈ interior F
       rw [smul_smul]
       exact hU _ ⟨mul_nonneg hγ.1 hβ.1, mul_le_of_le_one_left hβ.1 hγ.2⟩
-    have hT := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian hg hA hseg)).2
+    have hT := (abs_le.1 (abs_sub_sub_le_of_lipschitz_hessian (fun z _ ↦ hg z) (fun z _ ↦ hA z)
+      hseg)).2
     simp only [map_smul, real_inner_smul_left, real_inner_smul_right, norm_smul,
       Real.norm_of_nonneg hβ.1, mul_pow] at hT
     have h1 := hs.inner_eq

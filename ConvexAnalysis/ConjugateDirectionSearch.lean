@@ -30,6 +30,13 @@ directions is `0`.
   them (first part of [NW, Exercise 9.5][NW]).
 * `ConvexAnalysis.IsConjugateDirectionSearch.map_eq_of_forall_ne_zero`: **termination after `n - 1`
   outer iterations** for a positive definite `A`, if the `n` directions present then are not `0`.
+* `ConvexAnalysis.IsConjugateDirectionSearch.map_eq_of_linearIndependent`: the same for linearly
+  independent initial directions, if the first line search of each of these iterations makes a
+  nonzero step (second part of [NW, Exercise 9.5][NW], in a stronger form).
+* `ConvexAnalysis.IsConjugateDirectionSearch.map_eq_of_eq`: a run that stands still in an iteration
+  whose directions span the space is at the solution.
+* `ConvexAnalysis.exists_isConjugateDirectionSearch_map_ne`: a run in `ℝ³` that **stays at a point
+  that is not the solution**.
 
 ## Implementation notes
 
@@ -37,12 +44,14 @@ The notation is that of `ConjugateGradient.lean`: `A : H →L[ℝ] H` symmetric,
 hypothesis `∀ z, f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫`. Line searches are minimization properties, since the
 method uses no gradients. The indices start at `0`, so NW's `x_n` is `x (n - 1)`. NW's text gives
 `n - 1` outer iterations and their Exercise 9.5 "at most `n`"; the smaller number is proved here.
-NW assume in the text that no conjugate direction is `0`, as here, and in the exercise that no step
-length is `0`. If a direction is `0`, the method can stop at a point that is not a solution;
-Procedure 9.4, the safeguard against this, is left out, and so are nonquadratic functions.
+NW assume in the text that no conjugate direction is `0`, and in the exercise that no step length
+is `0`; both forms are proved here, the second one with a condition only on the first step of each
+outer iteration. Procedure 9.4, the safeguard against dependent directions, is left out, and so are
+nonquadratic functions.
 
 Mathlib has no conjugate direction method, and no open Mathlib PR proposes one (searched on
-2026-12-26 for conjugate direction).
+2026-12-26 for conjugate direction). ReasBook's formalization of Sun and Yuan's book (branch
+`v4.30.0`) has the conjugate direction method with gradients, but no method without derivatives.
 
 ## References
 
@@ -74,24 +83,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {A : H →
 theorem inner_residual_eq_zero_of_forall_le (hAs : (A : H →ₗ[ℝ] H).IsSymmetric)
     (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) {y p : H} (h : ∀ t : ℝ, f y ≤ f (y + t • p)) :
     ⟪A y - b, p⟫_ℝ = 0 := by
-  have h1 : ∀ t : ℝ, 0 ≤ t * ⟪A y - b, p⟫_ℝ + t ^ 2 * (⟪A p, p⟫_ℝ / 2) := fun t ↦ by
+  have h1 := discrim_le_zero (a := ⟪A p, p⟫_ℝ / 2) (b := ⟪A y - b, p⟫_ℝ) (c := 0) fun t ↦ by
     have := h t
     rw [quadratic_add_eq hAs hf, map_smul, real_inner_smul_right, real_inner_smul_left,
       real_inner_smul_right] at this
     linarith
-  by_contra hne
-  set r := ⟪A y - b, p⟫_ℝ
-  set q := ⟪A p, p⟫_ℝ / 2
-  have hr : 0 < r ^ 2 := by positivity
-  have hq : 0 < |q| + 1 := by positivity
-  have h2 := h1 (-(r / (|q| + 1)))
-  have h3 : -(r / (|q| + 1)) * r + (-(r / (|q| + 1))) ^ 2 * q =
-      r ^ 2 / (|q| + 1) ^ 2 * (q - (|q| + 1)) := by
-    field_simp
-    ring
-  rw [h3] at h2
-  have h4 : q - (|q| + 1) < 0 := by linarith [le_abs_self q]
-  exact h2.not_gt (mul_neg_of_pos_of_neg (by positivity) h4)
+  rw [discrim, mul_zero, sub_zero] at h1
+  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h1 (sq_nonneg _))
 
 /-- **Parallel subspace property** [NW, (9.26)][NW]: let `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a
 symmetric `A`, let `V` be a subspace and let `y₁`, `y₂` minimize `f` on the parallel affine
@@ -214,8 +212,11 @@ theorem inner_map_eq_zero_and_inner_residual_eq_zero (h : IsConjugateDirectionSe
 9.4][NW]): for the quadratic `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a symmetric positive definite `A`
 on a space of dimension `n ≥ 1`, the run solves `A x = b` after `n - 1` outer iterations, provided
 that the `n` directions present after them are not `0`. These are the last initial direction and
-the `n - 1` directions computed. With the first line search these are `n ^ 2` line searches. A
-direction can be `0` before the solution is reached, as NW remark. -/
+the `n - 1` directions computed. With the first line search these are `n ^ 2` line searches. If the
+run reaches the solution earlier, at `x k` with `k < n - 1`, the next direction is `0`, so this
+theorem does not apply; `ConvexAnalysis.IsConjugateDirectionSearch.map_eq_of_eq` treats that case. A
+direction can also be `0` when the solution has not been reached
+(`ConvexAnalysis.exists_isConjugateDirectionSearch_map_ne`). -/
 theorem map_eq_of_forall_ne_zero (h : IsConjugateDirectionSearch f n x P z)
     (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
     (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) (hn : 0 < n) (hdim : finrank ℝ H = n)
@@ -235,6 +236,198 @@ theorem map_eq_of_forall_ne_zero (h : IsConjugateDirectionSearch f n x P z)
   rw [hspan] at hle
   exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle Submodule.mem_top)
 
+/-- The points of the inner iteration differ from the first one by combinations of the directions
+after the first. -/
+private theorem sub_mem_span (h : IsConjugateDirectionSearch f n x P z) (k : ℕ) {m : ℕ}
+    (hm : m + 1 ≤ n) :
+    z k (m + 1) - z k 1 ∈ Submodule.span ℝ (range fun j : Fin (n - 1) ↦ P k (j + 1)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    obtain ⟨α, hα, -⟩ := h.z_succ k (m + 1) hm
+    rw [hα, add_sub_right_comm]
+    exact add_mem (ih (by omega)) (Submodule.smul_mem _ _
+      (Submodule.subset_span ⟨⟨m, by omega⟩, rfl⟩))
+
+/-- **The directions stay linearly independent** as long as the first line search of each outer
+iteration makes a nonzero step: if `P 0 0, …, P 0 (n - 1)` are linearly independent and
+`z i 1 ≠ z i 0` for all `i < k`, then `P k 0, …, P k (n - 1)` are linearly independent. The function
+`f` is arbitrary. -/
+theorem linearIndependent (h : IsConjugateDirectionSearch f n x P z)
+    (hP : LinearIndependent ℝ fun j : Fin n ↦ P 0 j) {k : ℕ} (hz : ∀ i < k, z i 1 ≠ z i 0) :
+    LinearIndependent ℝ fun j : Fin n ↦ P k j := by
+  induction k with
+  | zero => exact hP
+  | succ k ih =>
+    specialize ih fun i hi ↦ hz i (by omega)
+    obtain _ | m := n
+    · exact linearIndependent_empty_type
+    have e0 : (fun j : Fin (m + 1) ↦ P k j) = Fin.cons (P k 0) fun j : Fin m ↦ P k (j + 1) := by
+      ext1 j
+      cases j using Fin.cases <;> simp
+    have e1 : (fun j : Fin (m + 1) ↦ P (k + 1) j) =
+        Fin.snoc (fun j : Fin m ↦ P k (j + 1)) (z k (m + 1) - z k 0) := by
+      ext1 j
+      cases j using Fin.lastCases with
+      | last => simpa using h.last k
+      | cast j => simpa using h.shift k j (by omega)
+    rw [e0, linearIndependent_finCons] at ih
+    rw [e1, linearIndependent_finSnoc]
+    refine ⟨ih.1, fun hmem ↦ ih.2 ?_⟩
+    obtain ⟨α, hα, -⟩ := h.z_succ k 0 (by omega)
+    have hα0 : α ≠ 0 := by
+      rintro rfl
+      exact hz k (by omega) (by simpa using hα)
+    have h1 := sub_mem hmem (h.sub_mem_span k (m := m) le_rfl)
+    rw [sub_sub_sub_cancel_left, hα, add_sub_cancel_left] at h1
+    exact (Submodule.smul_mem_iff _ hα0).1 h1
+
+/-- **Finite termination for nonzero first steps** ([NW, Exercise 9.5][NW], with fewer nonzero steps
+and one outer iteration less): for the quadratic `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a symmetric
+positive definite `A` on a space of dimension `n ≥ 1`, the run solves `A x = b` after `n - 1` outer
+iterations if the initial directions are linearly independent and the first line search of each of
+these iterations makes a nonzero step. The exercise asks for nonzero steps in all line searches.
+Without the condition on the steps the statement fails
+(`ConvexAnalysis.exists_isConjugateDirectionSearch_map_ne`). -/
+theorem map_eq_of_linearIndependent (h : IsConjugateDirectionSearch f n x P z)
+    (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
+    (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) (hn : 0 < n) (hdim : finrank ℝ H = n)
+    (hP : LinearIndependent ℝ fun j : Fin n ↦ P 0 j) (hz : ∀ k < n - 1, z k 1 ≠ z k 0) :
+    A (x (n - 1)) = b :=
+  h.map_eq_of_forall_ne_zero hAs hA hf hn hdim fun j hj ↦
+    (h.linearIndependent hP hz).ne_zero ⟨j, hj⟩
+
+/-- **A run that stands still is at the solution, if its directions span the space**: for the
+quadratic `f z = ⟪A z, z⟫ / 2 - ⟪b, z⟫` with a symmetric positive definite `A`, if the inner
+iteration `k` returns to its start, `z k n = z k 0`, so that the new direction is `0`, and
+`P k 0, …, P k (n - 1)` span `H`, then `A (x k) = b`. -/
+theorem map_eq_of_eq (h : IsConjugateDirectionSearch f n x P z)
+    (hAs : (A : H →ₗ[ℝ] H).IsSymmetric) (hA : ∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ)
+    (hf : ∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪b, z⟫_ℝ) {k : ℕ}
+    (hP : Submodule.span ℝ (range fun j : Fin n ↦ P k j) = ⊤) (hz : z k n = z k 0) :
+    A (x k) = b := by
+  -- the values do not increase, so they are constant and every line search stays at `x k`
+  have hle : ∀ j < n, f (z k (j + 1)) ≤ f (z k j) := fun j hj ↦ by
+    obtain ⟨α, -, hmin⟩ := h.z_succ k j hj
+    simpa using hmin 0
+  have hdown : ∀ i ≤ n, f (z k n) ≤ f (z k i) := fun i hi ↦
+    Nat.decreasingInduction (motive := fun i _ ↦ f (z k n) ≤ f (z k i))
+      (fun i hi ih ↦ ih.trans (hle i hi)) le_rfl hi
+  have hstay : ∀ i ≤ n, z k i = x k := fun i hi ↦ by
+    induction i with
+    | zero => exact h.z_zero k
+    | succ i ih =>
+      specialize ih (by omega)
+      obtain ⟨α, hα, hmin⟩ := h.z_succ k i hi
+      have h0 := inner_residual_eq_zero_of_forall_le hAs hf (y := z k (i + 1)) (p := P k i)
+        fun t ↦ by rw [hα, add_assoc, ← add_smul, ← hα]; exact hmin _
+      have h1 := quadratic_add_eq hAs hf (z k (i + 1)) (-(α • P k i))
+      rw [show z k (i + 1) + -(α • P k i) = z k i by rw [hα]; abel, inner_neg_right,
+        real_inner_smul_right, h0, map_neg, inner_neg_neg] at h1
+      have h2 := hdown (i + 1) hi
+      rw [hz, h.z_zero, ← ih] at h2
+      have h3 : α • P k i = 0 := by
+        by_contra hne
+        linarith [hA _ hne]
+      rw [hα, h3, add_zero, ih]
+  have hle : Submodule.span ℝ (range fun j : Fin n ↦ P k j) ≤ (ℝ ∙ (A (x k) - b))ᗮ := by
+    rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    have h1 := ((h.z_succ k j j.2).inner_residual hAs hf).1
+    rw [hstay _ j.2] at h1
+    exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 h1
+  rw [hP] at hle
+  exact sub_eq_zero.1 (inner_self_eq_zero (𝕜 := ℝ).1
+    (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle Submodule.mem_top)))
+
 end IsConjugateDirectionSearch
+
+/-! ### A run that does not reach the solution -/
+
+/-- **The method can stop at a point that is not a solution**: in `ℝ³`, for the quadratic with the
+positive definite matrix `A = [[2, 1, 0], [1, 2, 0], [0, 0, 1]]` and `b = 0`, there is a run from
+`(1, -2, 0)` with the coordinate directions that stays at `(1, -1/2, 0)` for ever. The first line
+search makes no step, so the first direction `e₁` is lost and the new direction is a multiple of
+`e₂`. So linearly independent initial directions do not suffice in
+`ConvexAnalysis.IsConjugateDirectionSearch.map_eq_of_linearIndependent`. -/
+theorem exists_isConjugateDirectionSearch_map_ne :
+    ∃ (A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))
+      (f : EuclideanSpace ℝ (Fin 3) → ℝ) (x : ℕ → EuclideanSpace ℝ (Fin 3))
+      (P z : ℕ → ℕ → EuclideanSpace ℝ (Fin 3)),
+      (A : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3)).IsSymmetric ∧
+      (∀ z ≠ 0, 0 < ⟪A z, z⟫_ℝ) ∧ (∀ z, f z = ⟪A z, z⟫_ℝ / 2 - ⟪0, z⟫_ℝ) ∧
+      IsConjugateDirectionSearch f 3 x P z ∧ (LinearIndependent ℝ fun j : Fin 3 ↦ P 0 j) ∧
+      ∀ k, A (x k) ≠ 0 := by
+  let A := (Matrix.toEuclideanLin (𝕜 := ℝ) !![2, 1, 0; 1, 2, 0; 0, 0, 1]).toContinuousLinearMap
+  have hA : ∀ u v, ⟪A u, v⟫_ℝ =
+      (2 * u 0 + u 1) * v 0 + (u 0 + 2 * u 1) * v 1 + u 2 * v 2 := fun u v ↦ by
+    simp [A, PiLp.inner_apply, Fin.sum_univ_three, Matrix.mulVec, dotProduct]
+    ring
+  let e : Fin 3 → EuclideanSpace ℝ (Fin 3) := fun i ↦ EuclideanSpace.single i 1
+  let x₀ : EuclideanSpace ℝ (Fin 3) := !₂[1, -2, 0]
+  let w : EuclideanSpace ℝ (Fin 3) := !₂[1, -1 / 2, 0]
+  let d : EuclideanSpace ℝ (Fin 3) := !₂[0, 3 / 2, 0]
+  let f : EuclideanSpace ℝ (Fin 3) → ℝ := fun z ↦ ⟪A z, z⟫_ℝ / 2 - ⟪0, z⟫_ℝ
+  let P : ℕ → ℕ → EuclideanSpace ℝ (Fin 3)
+    | 0, 0 => e 0 | 0, 1 => e 1 | 0, 2 => e 2
+    | 1, 0 => e 1 | 1, 1 => e 2 | 1, 2 => d
+    | 2, 0 => e 2 | 2, 1 => d
+    | 3, 0 => d
+    | _, _ => 0
+  let z : ℕ → ℕ → EuclideanSpace ℝ (Fin 3)
+    | 0, 0 => x₀ | 0, 1 => x₀ | _, _ => w
+  -- at `w` every line search along a direction without first component stays
+  have hw : ∀ p : EuclideanSpace ℝ (Fin 3), p 0 = 0 → IsLineMin f w p w := fun p hp ↦ by
+    refine ⟨0, by simp, fun t ↦ ?_⟩
+    simp [f, hA, w, hp]
+    nlinarith [sq_nonneg (t * p 1), sq_nonneg (t * p 2)]
+  have hP0 : ∀ k j, P (k + 1) j 0 = 0 := fun k j ↦ by
+    rcases k with _ | _ | _ | k <;> rcases j with _ | _ | _ | j <;> simp [P, e, d]
+  refine ⟨A, f, fun k ↦ z k 0, P, z, fun u v ↦ ?_, fun u hu ↦ ?_, fun _ ↦ rfl,
+    ⟨fun t ↦ ?_, fun _ ↦ rfl, fun k j hj ↦ ?_, fun k j hj ↦ ?_, fun k ↦ ?_, fun k ↦ ?_⟩, ?_,
+    fun k h0 ↦ ?_⟩
+  · change ⟪A u, v⟫_ℝ = ⟪u, A v⟫_ℝ
+    rw [real_inner_comm (A v), hA, hA]
+    ring
+  · rw [hA]
+    by_contra! h
+    refine hu ?_
+    have h0 : u 0 = 0 := by nlinarith [sq_nonneg (u 0 + u 1), sq_nonneg (u 1), sq_nonneg (u 2)]
+    have h1 : u 1 = 0 := by nlinarith [sq_nonneg (u 0 + u 1), sq_nonneg (u 0), sq_nonneg (u 2)]
+    have h2 : u 2 = 0 := by nlinarith [sq_nonneg (u 0 + u 1), sq_nonneg (u 0), sq_nonneg (u 1)]
+    ext i
+    fin_cases i <;> simp [h0, h1, h2]
+  · simp [f, hA, z, P, e, x₀]
+    nlinarith [sq_nonneg t]
+  · rcases k with _ | k
+    · interval_cases j
+      · refine ⟨0, by simp [z], fun t ↦ ?_⟩
+        simp [f, hA, z, P, e, x₀]
+        nlinarith [sq_nonneg t]
+      · refine ⟨3 / 2, ?_, fun t ↦ ?_⟩
+        · ext i
+          fin_cases i <;> simp [z, P, e, x₀, w]
+          norm_num
+        · simp [f, hA, z, P, e, x₀, w]
+          nlinarith [sq_nonneg (t - 3 / 2)]
+      · exact hw _ (by simp [P, e])
+    · exact hw _ (hP0 k j)
+  · obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
+    all_goals rcases k with _ | _ | _ | k <;> first | rfl | simp [P]
+  · rcases k with _ | _ | k
+    · ext i
+      fin_cases i <;> simp [z, P, d, x₀, w]
+      norm_num
+    · simp [z, P]
+    · simp [z, P]
+  · rcases k with _ | k
+    · exact hw _ (hP0 0 2)
+    · exact hw _ (hP0 (k + 1) 2)
+  · convert (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.linearIndependent using 1
+    ext1 j
+    fin_cases j <;> simp [P, e]
+  · have h1 := hA (z k 0) w
+    rw [h0, inner_zero_left] at h1
+    rcases k with _ | k <;> simp [z, x₀, w] at h1 <;> norm_num at h1
 
 end ConvexAnalysis

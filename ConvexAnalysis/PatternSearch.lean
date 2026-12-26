@@ -7,7 +7,6 @@ module
 
 public import ConvexAnalysis.Algorithms
 public import ConvexAnalysis.PositiveSpanning
-public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Pattern search
@@ -45,7 +44,7 @@ unsuccessful polls give small gradients.
 * `ConvexAnalysis.IsPatternSearchRun.exists_mapClusterPt_of_coordinateDirections`,
   `ConvexAnalysis.IsUnsuccessfulPoll.norm_gradient_le_of_coordinateDirections`: **coordinate
   search** with all `2 n` directions `±eᵢ`.
-* `ConvexAnalysis.exists_isPatternSearchRun_quarter_le_norm`: **a run with gradients bounded away
+* `ConvexAnalysis.exists_isPatternSearchRun_quarter_le`: **a run with gradients bounded away
   from `0`** if neither the expansion nor the contraction factors are bounded.
 
 ## Implementation notes
@@ -54,9 +53,13 @@ NW state no convergence theorem for Algorithm 9.2; they remark that global conve
 proved for certain methods of this type. As printed, the algorithm asks for expansion factors
 `φ k ≥ 1` and contraction factors `0 < θ k ≤ θ_max < 1`. The convergence theorems need one more
 bound, either `φ k ≤ Φ` or `θ k ≥ η > 0`, written `γ (k + 1) ≤ Φ γ k` and `η γ k ≤ γ (k + 1)` for
-all `k`; the counterexample shows that one of them is needed. This concerns the infinite run; it is
-a remark on the algorithm, not an error in a theorem of the book. In the survey of [Dzahini et
-al.][DzahiniRinaldiRoyerZeffiro2025] both factors are constants.
+all `k`; the counterexample shows that one of them is needed. This concerns the infinite run,
+without the stopping test, and is a remark on the algorithm, not an error in a theorem of the book.
+With a tolerance `γ_tol > 0` the algorithm stops on the run of the counterexample, since a
+subsequence of the step sizes tends to `0`; but the contraction to the last step size follows a
+failed poll with step size `1`, so a small final step size does not show that the gradient is
+small. In the survey of [Dzahini et al.][DzahiniRinaldiRoyerZeffiro2025] both factors are
+constants.
 
 The decrease function `ρ` is only used at positive step sizes, where it has to be monotone and
 positive, with `ρ t / t → 0` as `t ↓ 0`. NW's `ρ` is increasing; if this is meant strictly, then
@@ -68,8 +71,12 @@ in `[βmin, βmax]`, so `D k` may contain further directions of any length, as N
 finite positive spanning set in finite dimension they hold by
 `ConvexAnalysis.exists_cosineMeasureGe_of_finite`. The proof of the gradient bound and of
 convergence along unsuccessful polls is the standard one, as in the survey (Lemma 2.1, Proposition
-2.1, Theorem 3.1). The bound for step sizes with one of the two rules uses the next unsuccessful
-poll after a success for bounded expansion, and the last one before it for bounded contraction.
+2.1, Theorem 3.1). For the step sizes, sufficient decrease makes the successful steps small from
+some index on. With bounded expansion the step size after a small successful step is still small,
+so the step sizes tend to `0`. With bounded contraction the step size after an unsuccessful poll
+with `γ k ≥ ε` is at least `η ε`, too large for a success, so the next poll is unsuccessful as
+well; this cannot go on for ever, since each of these polls multiplies the step size by at most
+`θ < 1`.
 
 Left out: convergence of the whole sequence `∇f (x k)` with complete polling (Theorem 3.2 of the
 survey), complexity bounds, simple decrease on a lattice, constraints, nonsmooth functions.
@@ -118,8 +125,9 @@ the decrease function `ρ`, the direction sets `D k` and the bound `θ` on the c
 (NW's `θ_max`), with iterates `x k` and step sizes `γ k`. In each iteration either some `p ∈ D k`
 has `f (x k + γ k p) < f (x k) - ρ (γ k)`, the next iterate is such a point and the step size does
 not decrease; or the poll is unsuccessful, the iterate stays, and the step size is multiplied by a
-factor in `(0, θ]`. As in NW, the predicate puts no upper bound on the expansion of the step size
-and no positive lower bound on the contraction. -/
+factor in `(0, θ]`. The index starts at `0`, like NW's data `x₀`, `γ₀`; the loop printed from
+`k = 1` is corrected to `k = 0` in the authors' errata. As in NW, the predicate puts no upper bound
+on the expansion of the step size and no positive lower bound on the contraction. -/
 structure IsPatternSearchRun (f : H → ℝ) (ρ : ℝ → ℝ) (D : ℕ → Set H) (θ : ℝ) (x : ℕ → H)
     (γ : ℕ → ℝ) : Prop where
   /-- The first step size is positive. -/
@@ -277,7 +285,7 @@ factors are bounded above (`γ (k + 1) ≤ Φ γ k` for all `k`) or the contract
 below (`η γ k ≤ γ (k + 1)` for all `k`, with some `η > 0`); one of the two is enough. Further
 hypotheses: contraction factors at most `θ < 1`, `ρ` monotone and positive on `(0, ∞)`, function
 values bounded below. With neither bound the statement fails
-(`ConvexAnalysis.exists_isPatternSearchRun_quarter_le_norm`). -/
+(`ConvexAnalysis.exists_isPatternSearchRun_quarter_le`). -/
 theorem frequently_isUnsuccessfulPoll_and_lt (hθ : θ < 1) (hmono : MonotoneOn ρ (Ioi 0))
     (hρ : ∀ t > 0, 0 < ρ t) (hbdd : BddBelow (range fun k ↦ f (x k)))
     (hrule : (∃ Φ, ∀ k, γ (k + 1) ≤ Φ * γ k) ∨ ∃ η > 0, ∀ k, η * γ k ≤ γ (k + 1))
@@ -518,7 +526,7 @@ example a Lipschitz one, `LipschitzWith.uniformContinuous`); and for all `k` dir
 with lengths in `[βmin, βmax]`, `βmin > 0`, and cosine measure at least `δ > 0` (conditions (9.21),
 (9.22) of [NW, Section 9.3][NW], which `D k` may violate in further directions). In every real
 Hilbert space. NW state no convergence theorem; without `hrule` the conclusion fails
-(`ConvexAnalysis.exists_isPatternSearchRun_quarter_le_norm`). -/
+(`ConvexAnalysis.exists_isPatternSearchRun_quarter_le`). -/
 theorem frequently_norm_gradient_lt (h : IsPatternSearchRun f ρ D θ x γ) (hθ : θ < 1)
     (hmono : MonotoneOn ρ (Ioi 0)) (hρ : ∀ t > 0, 0 < ρ t)
     (hρ0 : Tendsto (fun t ↦ ρ t / t) (𝓝[>] 0) (𝓝 0)) (hbdd : BddBelow (range fun k ↦ f (x k)))
@@ -612,24 +620,30 @@ private theorem cosineMeasureGe_of_coordinateDirections_subset [Nonempty ι] {s 
     ⟨hs hp, (norm_eq_one_of_mem_coordinateDirections b hp).ge,
       (norm_eq_one_of_mem_coordinateDirections b hp).le⟩) le_rfl
 
-/-- **The gradient after an unsuccessful poll of all `2 n` coordinate directions**: for an
-`L`-Lipschitz gradient, `γ > 0` and `ρ γ ≥ 0`, `‖f' x‖ ≤ √n (ρ γ / γ + L γ / 2)`. -/
+/-- **The gradient after an unsuccessful poll of all `2 n` coordinate directions**: for a gradient
+that is `L`-Lipschitz on the closed ball around `x` with radius `γ > 0`, and `ρ γ ≥ 0`,
+`‖f' x‖ ≤ √n (ρ γ / γ + L γ / 2)`. -/
 theorem IsUnsuccessfulPoll.norm_gradient_le_of_coordinateDirections {s : Set H} {x : H} {γ L : ℝ}
     (hu : IsUnsuccessfulPoll f ρ s x γ) (hs : coordinateDirections b ⊆ s) (hγ : 0 < γ)
-    (hργ : 0 ≤ ρ γ) (hf' : ∀ y, HasGradientAt f (f' y) y) (hL0 : 0 ≤ L)
-    (hL : ∀ y z, ‖f' y - f' z‖ ≤ L * ‖y - z‖) :
+    (hργ : 0 ≤ ρ γ) (hf' : ∀ y ∈ Metric.closedBall x γ,
+      HasGradientWithinAt f (f' y) (Metric.closedBall x γ) y)
+    (hL : ∀ y ∈ Metric.closedBall x γ, ∀ z ∈ Metric.closedBall x γ,
+      ‖f' y - f' z‖ ≤ L * ‖y - z‖) :
     ‖f' x‖ ≤ √(Fintype.card ι) * (ρ γ / γ + L * γ / 2) := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · have : ‖f' x‖ ^ 2 = 0 := by simpa using (b.sum_sq_inner_left (f' x)).symm
     rw [pow_eq_zero_iff two_ne_zero] at this
-    rw [this]
-    positivity
+    simp [this]
+  have hL0 : 0 ≤ L := by
+    obtain ⟨i⟩ := hι
+    have h1 := (norm_nonneg _).trans (hL (x + γ • b i) (by simp [norm_smul, abs_of_pos hγ]) x
+      (Metric.mem_closedBall_self hγ.le))
+    rw [add_sub_cancel_left, norm_smul, b.norm_eq_one, mul_one, Real.norm_of_nonneg hγ.le] at h1
+    exact nonneg_of_mul_nonneg_left h1 hγ
   have hn : (0 : ℝ) < √(Fintype.card ι) :=
     Real.sqrt_pos.2 (by exact_mod_cast Fintype.card_pos)
   have h1 := hu.norm_gradient_le hγ hργ (one_div_pos.2 hn) one_pos le_rfl hL0
-    (cosineMeasureGe_of_coordinateDirections_subset b hs)
-    (fun y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
-      (hasGradientAt_iff_hasFDerivAt.1 (hf' y)).hasFDerivWithinAt) fun y _ z _ ↦ hL y z
+    (cosineMeasureGe_of_coordinateDirections_subset b hs) (by simpa using hf') (by simpa using hL)
   rw [mul_one, mul_one, div_div_eq_mul_div, div_one] at h1
   linarith
 
@@ -647,7 +661,7 @@ theorem IsPatternSearchRun.exists_mapClusterPt_of_coordinateDirections
     (hf' : ∀ y, HasGradientAt f (f' y) y) (hc : Continuous f')
     (hK : IsCompact {y | f y ≤ f (x 0)}) : ∃ z, MapClusterPt z atTop x ∧ f' z = 0 := by
   have := b.toBasis.finiteDimensional_of_finite
-  obtain ⟨δ, βmin, βmax, hδ, hβ, -, hD⟩ := exists_cosineMeasureGe_of_finite
+  obtain ⟨δ, βmin, βmax, hδ, hβ, -, hD, -⟩ := exists_cosineMeasureGe_of_finite
     ((finite_range b).union (finite_range fun i ↦ -b i)) (hull_coordinateDirections b)
   exact h.exists_mapClusterPt_gradient_eq_zero hθ hmono hρ hρ0 hrule hf' hc hK hδ hβ fun k ↦
     hD.mono (fun p hp ↦ ⟨hDb k hp.1, hp.2⟩) le_rfl
@@ -666,7 +680,7 @@ Polls with step size `1` fail, the step size is contracted to `(1/2)^(j + 3)`, o
 succeeds, and the step size is expanded to `1` again; the steps have the sum `1/4`. All hypotheses
 of `ConvexAnalysis.IsPatternSearchRun.frequently_norm_gradient_lt` except the rule on the step
 sizes hold: the cosine measure of `{1, -1}` is `1`. -/
-theorem exists_isPatternSearchRun_quarter_le_norm :
+theorem exists_isPatternSearchRun_quarter_le :
     CosineMeasureGe ({1, -1} : Set ℝ) 1 ∧
     ∃ x γ : ℕ → ℝ, IsPatternSearchRun (fun y : ℝ ↦ y ^ 2 / 2) (fun t ↦ t ^ 2 / 2)
       (fun _ ↦ {1, -1}) (1 / 8) x γ ∧ ∀ k, 1 / 4 ≤ x k := by

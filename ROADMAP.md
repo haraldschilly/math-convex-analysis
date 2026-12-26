@@ -3430,7 +3430,7 @@ Interval methods and qualification conditions:
     and for distinct domains. Declined: the `sri` form of the normal-cone optimality condition (it needs an `sri`
     version of `subdifferential_add_convexIndicator`; left out above).
 
-Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
+Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1] (done in M19-D), V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
 normal cones with the multiplier rule, mirror descent (done in M19-F) and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
@@ -4379,7 +4379,7 @@ After the packages (2026-12-25; A–N are done), in this order as in the plan af
 
 ## M19. Constrained globalization, nonsmooth and derivative-free methods
 
-The author's choice (2026-12-04); briefs in `research/m19/`.
+The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to G, are done (2026-12-26).
 
 - [x] A. merit functions for constrained optimization ([NW, Chapter 15]): exactness of the `ℓ₁` merit function, its
   directional derivative along the SQP step, the Maratos effect and the second-order correction, a line-search SQP
@@ -4658,31 +4658,46 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   monotone and positive on `(0, ∞)` with `ρ t / t → 0`, directions with (9.21) and (9.22) uniformly in `k`, contraction
   factors at most `θ < 1`, and one of two rules: expansion factors bounded above (then `γ k → 0`, and the gradients tend
   to `0` along all unsuccessful polls), or contraction factors bounded below by a positive constant. **Algorithm 9.2 as
-  printed has neither bound**, and then the conclusion fails: a run for `y² / 2` on `ℝ` with `D = {1, -1}` whose
-  iterates stay above `1/4` (`exists_isPatternSearchRun_quarter_le_norm`). NW state no theorem here, so this is a remark
+  printed has neither bound**, and then the conclusion fails for the infinite run, without the stopping test: a run for
+  `y² / 2` on `ℝ` with `D = {1, -1}` whose iterates stay above `1/4` (`exists_isPatternSearchRun_quarter_le`). NW state no theorem here, so this is a remark
   on the algorithm and not an entry in FINDINGS.md. With a compact level set and a continuous gradient, under the same
   rules, a stationary accumulation point, and `f (x k) → min f` for convex `f`; coordinate search with all `2 n`
   directions. `SimplexGradient.lean`: linear interpolation at `n = dim H` points has exactly one solution if and only if
   the vectors `s i` are linearly independent; the error of the simplex gradient, `√n / 2 · (Δ ‖S⁻¹‖) · L Δ` for `‖s i‖ ≤ Δ` and
-  a gradient that is `L`-Lipschitz on the ball of radius `Δ`; forward differences as the case `s i = h eᵢ`.
+  a gradient that is `L`-Lipschitz at `x` along the segments `[x, x + s i]`; forward differences as the case `s i = h eᵢ`.
   `ImplicitFiltering.lean`: **Lemma 9.1** with the constant `L / 6` in place of `L`, for each coordinate and in the
-  Euclidean norm; **Exercise 9.13 is false as stated**: the noise term of forward differences is `2 η / ε`
-  (FINDINGS.md); **Theorem 9.2** in the stronger form `∇h (x k) → 0`, for every sequence with `ε k → 0`, noise `o(ε k)` and
-  difference gradients at most `ε k` for all large `k`. `ConjugateDirectionSearch.lean`: the **parallel subspace
+  Euclidean norm, for `h` twice differentiable on the segments `[x - ε eᵢ, x + ε eᵢ]` only; **Exercise 9.13 is false as stated**: the noise term of forward differences is `2 η / ε`
+  (FINDINGS.md); **Theorem 9.2** in the stronger form `∇h (x k) → 0`, for every sequence with `ε k > 0`, `ε k → 0`,
+  noise `o(ε k)` and difference gradients at most `ε k` for all large `k`, and an `L`-Lipschitz Hessian of `h` on a set
+  that contains the segments used. `ConjugateDirectionSearch.lean`: the **parallel subspace
   property** (9.26) for symmetric `A` and any subspace; **Algorithm 9.3** as `IsConjugateDirectionSearch`, conjugacy of the last
   `k + 1` directions after `k` outer iterations (**Exercise 9.5**), and termination after `n - 1` outer iterations, the
-  number in NW's text, for positive definite `A`, if none of the `n` directions present then is `0`.
+  number in NW's text, for positive definite `A`, if none of the `n` directions present then is `0`, or, for linearly
+  independent initial directions, if the first line search of each of these iterations makes a nonzero step (the second
+  half of Exercise 9.5 asks for nonzero steps in all line searches and up to `n` iterations); a run in `ℝ³` that stays at
+  a point that is not the solution (`exists_isConjugateDirectionSearch_map_ne`).
   **Left out**: the value of `δ` for (9.24) (rest of Exercise 9.10); for pattern search, `∇f (x k) → 0` with complete
   polling, complexity bounds and simple decrease (`ρ = 0`) on a lattice; that the inner loops of Algorithm 9.6 end with
-  the gradient test; the second half of Exercise 9.5 with nonzero step lengths in place of nonzero directions, an example of
-  a zero direction, and Procedure 9.4; quadratic interpolation models, Algorithm 9.1 and Nelder–Mead (not in the brief).
-  Lemma 9.1 and Theorem 9.2 assume that `h` is twice differentiable everywhere, because the Taylor bound of
-  `CubicNewton.lean` does.
+  the gradient test; Procedure 9.4; quadratic interpolation models, Algorithm 9.1 and Nelder–Mead (not in the brief).
+  In `CubicNewton.lean` the cubic Taylor bound `abs_sub_sub_le_of_lipschitz_hessian` now needs the gradient and the
+  Hessian only on the segment.
   **Mathlib** (positive spanning, cosine measure, pattern search, direct search, derivative-free, simplex gradient,
   finite difference gradient, conjugate direction, implicit filtering): nothing in master or in open pull requests;
-  #44900 is a conic Carathéodory theorem. optlib and ReasBook were not searched for this package.
-  **For docking**: `abs_sub_sub_inner_le_of_lipschitz` (`SimplexGradient.lean`), the descent lemma for `f` and `-f`, belongs
-  next to `Convex.descent_lemma` in `Algorithms.lean`.
+  #44900 is a conic Carathéodory theorem. **optlib and ReasBook** (2026-12-26, the same topics, a text search of the Lean
+  files of optlib's default branch and of ReasBook's version branches v4.26.0 to v4.32.2 and `book/optimization-lean432`;
+  ReasBook's default branch has only link pages, so GitHub's code search does not find its books): nothing on
+  positive spanning, pattern search, simplex gradients, noise or methods with conjugate directions without derivatives.
+  ReasBook's Sun–Yuan (v4.30.0) has the error of forward difference Jacobians and Hessians (Theorems 3.4.1, 3.4.3), the finite
+  difference Newton method (3.4.4) and the conjugate direction method with gradients (4.1.3). A text search misses other
+  wordings.
+  Reviewed by a Claude agent (`research/m19/review-G-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M19G.md`); no statement was false or vacuous. Acted on: all findings except one: the
+  instance `CompleteSpace H` stays in the theorems with a finite basis, because Mathlib's `HasGradientAt` needs it to state
+  them. `abs_sub_sub_inner_le_of_lipschitz` moved to `Algorithms.lean`, with the Lipschitz condition only relative to `x`;
+  `Convex.descent_lemma` (unchanged statement) and `abs_le_of_lipschitz_gradient` follow from it.
+  **For docking**: the hypothesis of `Convex.descent_lemma` could be weakened in the same way (its callers pass a
+  Lipschitz condition on the whole set), and `abs_sub_sub_inner_sub_le` (`LineSearchRates.lean`) with `A = 0`, as used in
+  `TrustRegion.lean`, is a case of `abs_sub_sub_inner_le_of_lipschitz`.
 
 ## Plan after M19
 
@@ -4704,7 +4719,7 @@ numbers and the scopes there stay.
    vector maps). After every milestone or two a docking pass and a paper update.
 4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
    far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
-   [NW, Algorithm 18.3] and [NW, Theorem 17.6]; the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
+   [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
    (interior-point methods, conic duality), M29 (degree theory), M30 (verified linear algebra).
@@ -4712,7 +4727,7 @@ numbers and the scopes there stay.
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
-M17 (survey of 2026-12-03) are in parentheses. The lists of gaps are updated after M18 (2026-12-25), the percentages
+M17 (survey of 2026-12-03) are in parentheses. The lists of gaps are updated after M19 (2026-12-26), the percentages
 only where the entry says so.
 
 | Text | Coverage | Main remaining gaps |

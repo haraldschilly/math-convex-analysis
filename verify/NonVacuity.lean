@@ -553,7 +553,8 @@ plane), `PatternSearch` (for `y²` on `ℝ`: a run from `exists_isPatternSearchR
 coordinate search for `‖y‖²` on `ℝ²`), `SimplexGradient` (`norm_simplexGradient_sub_le` and
 `norm_forwardDiffGradient_sub_le` for `y²`), `ImplicitFiltering`
 (`implicitFiltering_tendsto_gradient` with the noise `y²` for `y > 0`), `ConjugateDirectionSearch`
-(`IsConjugateDirectionSearch.map_eq_of_forall_ne_zero` for an explicit run on `ℝ²`),
+(`IsConjugateDirectionSearch.map_eq_of_forall_ne_zero`, `map_eq_of_linearIndependent` and
+`map_eq_of_eq` for an explicit run on `ℝ²`),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -16521,7 +16522,7 @@ example : ∃ x γ : ℕ → ℝ, x 0 = 1 ∧ γ 0 = 1 ∧
     (fun t ↦ t ^ 2 / 4) (fun _ ↦ {1, -1}) 1 one_pos (θ := 1 / 2) (by norm_num) (by norm_num)
   obtain ⟨hmono, hpos, hlim⟩ := decreaseFunction_sq
   have hD : CosineMeasureGe {p ∈ ({1, -1} : Set ℝ) | 1 ≤ ‖p‖ ∧ ‖p‖ ≤ 1} 1 :=
-    exists_isPatternSearchRun_quarter_le_norm.1.mono
+    exists_isPatternSearchRun_quarter_le.1.mono
       (by rintro p (rfl | rfl) <;> simp) le_rfl
   refine ⟨x, γ, hx0, hγ0, h, fun ε hε ↦ ?_, ?_⟩
   · exact h.frequently_norm_gradient_lt (by norm_num) hmono hpos hlim
@@ -16568,7 +16569,9 @@ example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x γ, x 0 = x₀ ∧
 /-- The three simplex directions of the plane satisfy the conditions on the directions. -/
 example : ∃ δ βmin βmax : ℝ, 0 < δ ∧ 0 < βmin ∧ βmin ≤ βmax ∧
     CosineMeasureGe {p ∈ simplexDirections (EuclideanSpace.basisFun (Fin 2) ℝ) |
-      βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax} δ :=
+      βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax} δ ∧
+    ∀ p ∈ simplexDirections (EuclideanSpace.basisFun (Fin 2) ℝ), p ≠ 0 →
+      βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax :=
   exists_cosineMeasureGe_of_finite ((finite_range _).insert _) (hull_simplexDirections _)
 
 /-- The forward difference gradient of `y²` at `x` with `h = 1/2` has an error of at most `1/2`. -/
@@ -16576,9 +16579,9 @@ example (x : ℝ) : ‖forwardDiffGradient (OrthonormalBasis.singleton (Fin 1) �
     (1 / 2) x - 2 * x‖ ≤ 1 / 2 := by
   have h := norm_forwardDiffGradient_sub_le (f := fun y : ℝ ↦ y ^ 2) (f' := fun y ↦ 2 * y) (L := 2)
     (x := x) (OrthonormalBasis.singleton (Fin 1) ℝ) (h := 1 / 2) (by norm_num)
-    (fun y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
+    (fun _ y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
       (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_sq_real y)).hasFDerivWithinAt)
-    (fun y _ z _ ↦ by rw [← mul_sub, norm_mul]; simp)
+    (fun _ y _ ↦ by rw [← mul_sub, norm_mul]; simp)
   refine h.trans ?_
   norm_num [abs_of_pos]
 
@@ -16588,9 +16591,9 @@ example (x : ℝ) : ‖simplexGradient (OrthonormalBasis.singleton (Fin 1) ℝ).
       (1 * ‖interpolationInverse (OrthonormalBasis.singleton (Fin 1) ℝ).toBasis‖) * (2 * 1) :=
   norm_simplexGradient_sub_le (f := fun y : ℝ ↦ y ^ 2) (f' := fun y ↦ 2 * y) (L := 2) _
     (fun i ↦ by simp)
-    (fun y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
+    (fun _ y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
       (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_sq_real y)).hasFDerivWithinAt)
-    (fun y _ z _ ↦ by rw [← mul_sub, norm_mul]; simp)
+    (fun _ y _ ↦ by rw [← mul_sub, norm_mul]; simp)
 
 /-- Implicit filtering for `f = y² / 2 + φ` with the noise `φ y = y²` for `y > 0` and `φ y = 0`
 otherwise, `ε k = 1 / (k + 1)` and `x k = ε k / 8`: the noise at `x k ± ε k` is at most `2 (ε k)²`,
@@ -16605,9 +16608,11 @@ example : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1) / 8) atTop (𝓝 0) := by
   refine implicitFiltering_tendsto_gradient (H := ℝ) (h := fun y ↦ y ^ 2 / 2)
     (φ := fun y ↦ if 0 < y then y ^ 2 else 0) (g := fun y ↦ y)
     (A := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (L := 0) (OrthonormalBasis.singleton (Fin 1) ℝ)
-    (f := fun y ↦ y ^ 2 / 2 + if 0 < y then y ^ 2 else 0) (fun _ ↦ rfl) (fun y ↦ ?_)
-    (fun y ↦ hasFDerivAt_id y) (fun y z ↦ by simp) (ε := fun k ↦ 1 / ((k : ℝ) + 1))
-    (η := fun k ↦ 2 * (1 / ((k : ℝ) + 1)) ^ 2) (.of_forall hε) hε0 (.of_forall fun k i ↦ ?_) ?_
+    (f := fun y ↦ y ^ 2 / 2 + if 0 < y then y ^ 2 else 0) (fun _ ↦ rfl) (s := univ)
+    (fun y _ ↦ ?_) (fun y _ ↦ hasFDerivAt_id y) (fun y _ z _ ↦ by simp)
+    (ε := fun k ↦ 1 / ((k : ℝ) + 1))
+    (η := fun k ↦ 2 * (1 / ((k : ℝ) + 1)) ^ 2) (.of_forall fun _ _ ↦ subset_univ _)
+    (.of_forall hε) hε0 (.of_forall fun k i ↦ ?_) ?_
     (.of_forall fun k ↦ ?_)
   · rw [hasGradientAt_iff_hasFDerivAt]
     refine ((hasDerivAt_pow 2 y).div_const 2).hasFDerivAt.congr_fderiv ?_
@@ -16702,6 +16707,31 @@ example : lcgA (cdsZ 1 0) = 0 :=
     interval_cases j
     · simpa [cdsP] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
     · simpa [cdsP] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
+
+/-- The initial directions `e₁, e₂` are linearly independent and the first step of the run is not
+`0`, so `IsConjugateDirectionSearch.map_eq_of_linearIndependent` applies as well. -/
+example : lcgA (cdsZ 1 0) = 0 :=
+  isConjugateDirectionSearch_cdsF.map_eq_of_linearIndependent lcgA_isSymmetric lcgA_pos
+    (fun z ↦ by rw [inner_lcgA, inner_zero_left, cdsF]; ring) two_pos (by simp) (by
+      convert (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.linearIndependent using 1
+      ext j i
+      fin_cases j <;> fin_cases i <;> simp [cdsP]) fun k hk h0 ↦ by
+    obtain rfl : k = 0 := by omega
+    have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
+    norm_num [cdsZ] at h1
+
+/-- The second outer iteration of the run starts at the minimizer and stands still. -/
+example : lcgA (cdsZ 1 0) = 0 :=
+  isConjugateDirectionSearch_cdsF.map_eq_of_eq lcgA_isSymmetric lcgA_pos
+    (fun z ↦ by rw [inner_lcgA, inner_zero_left, cdsF]; ring) (k := 1) (by
+      have hli := isConjugateDirectionSearch_cdsF.linearIndependent (k := 1) (by
+        convert (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.linearIndependent using 1
+        ext j i
+        fin_cases j <;> fin_cases i <;> simp [cdsP]) fun k hk h0 ↦ by
+          obtain rfl : k = 0 := by omega
+          have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
+          norm_num [cdsZ] at h1
+      exact hli.span_eq_top_of_card_eq_finrank' (by simp)) rfl
 
 end DerivativeFree
 

@@ -333,11 +333,14 @@ numbers refer to the editions in `docs/references.bib`.
   constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`. The noise enters at both points of
   the difference quotient, so its share can be `2 η / ε`: for `h = 0`, `L_h = 0` and the noise `φ = -1` at `x`, `φ = 1`
   elsewhere, every coordinate of the difference gradient is `2 / ε`, but the bound is `1 / ε`. With the factor `2` the
-  bound holds, also with `L_h ε / 2` in place of `L_h ε`. The slip does not affect the text of the book: Lemma 9.1, on
+  bound holds, also with `L_h ε / 2` in place of `L_h ε`: the Lean theorem bounds the `i`-th coordinate and uses `∇h`, its
+  Lipschitz condition (only relative to `x`) and the noise only on the segment from `x` to `x + ε eᵢ`, which lies in
+  the box. The slip does not affect the text of the book: Lemma 9.1, on
   central differences, is correct, and the estimate (8.5) for forward differences with rounding errors has the factor
   `2`. Literature: neither the authors' list of errata (May 2008) nor Carreira-Perpiñán's mentions it; no other
   sources were searched.
-  Lean: [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
+  Lean: [`not_forall_abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.not_forall_abs_inner_forwardDiffGradient_sub_le),
+  [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
   [`abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_forwardDiffGradient_sub_le),
   [`abs_inner_centralDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_centralDiffGradient_sub_le).
 

@@ -133,9 +133,9 @@ theorem hull_eq_top_iff_forall_exists_inner_pos [FiniteDimensional ℝ H] :
 
 /-! ### The cosine measure -/
 
-/-- The **cosine measure** of `D` is at least `δ` ([NW, (9.21)][NW]): for every `v ≠ 0` some nonzero
-`p ∈ D` has `δ ‖v‖ ‖p‖ ≤ ⟪v, p⟫`, so it makes an angle of cosine at least `δ` with `v`. For a finite
-set `D` of nonzero vectors in a space `≠ 0` this is `δ ≤ κ(D)` with
+/-- The **cosine measure** of `D` is at least `δ` ([NW, (9.21)][NW]): for every `v ≠ 0` some
+nonzero `p ∈ D` has `δ ‖v‖ ‖p‖ ≤ ⟪v, p⟫`, so it makes an angle of cosine at least `δ` with `v`. For
+a nonempty finite set `D` of nonzero vectors in a space `≠ 0` this is `δ ≤ κ(D)` with
 `κ(D) = min_{v ≠ 0} max_{p ∈ D} ⟪v, p⟫ / (‖v‖ ‖p‖)`. -/
 def CosineMeasureGe (D : Set H) (δ : ℝ) : Prop :=
   ∀ v : H, v ≠ 0 → ∃ p ∈ D, p ≠ 0 ∧ δ * (‖v‖ * ‖p‖) ≤ ⟪v, p⟫_ℝ
@@ -193,11 +193,12 @@ theorem hull_eq_top_iff_exists_cosineMeasureGe [FiniteDimensional ℝ H] :
 
 /-- A **finite positive spanning set** in finite dimension satisfies the two conditions
 [NW, (9.21), (9.22)][NW] on the directions of a pattern search: for some `δ > 0` and
-`0 < βmin ≤ βmax` the elements `p` with `βmin ≤ ‖p‖ ≤ βmax` have cosine measure at least `δ` (all
-elements except `0`, if `0 ∈ D`). -/
+`0 < βmin ≤ βmax` the elements `p` with `βmin ≤ ‖p‖ ≤ βmax` have cosine measure at least `δ`, and
+these are all elements except `0`. -/
 theorem exists_cosineMeasureGe_of_finite [FiniteDimensional ℝ H] (hfin : D.Finite)
     (h : PointedCone.hull ℝ D = ⊤) : ∃ δ βmin βmax : ℝ, 0 < δ ∧ 0 < βmin ∧ βmin ≤ βmax ∧
-      CosineMeasureGe {p ∈ D | βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax} δ := by
+      CosineMeasureGe {p ∈ D | βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax} δ ∧
+      ∀ p ∈ D, p ≠ 0 → βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax := by
   obtain ⟨δ, hδ, hD⟩ := hull_eq_top_iff_exists_cosineMeasureGe.1 h
   have h1 : ∀ᶠ β in 𝓝[>] (0 : ℝ), ∀ p ∈ D, p ≠ 0 → β ≤ ‖p‖ := by
     refine (eventually_all_finite hfin).2 fun p _ ↦ ?_
@@ -207,9 +208,11 @@ theorem exists_cosineMeasureGe_of_finite [FiniteDimensional ℝ H] (hfin : D.Fin
       exact le_of_lt hβ
   obtain ⟨βmin, hmin, hpos⟩ := (h1.and self_mem_nhdsWithin).exists
   obtain ⟨M, hM⟩ := (hfin.image norm).bddAbove
-  refine ⟨δ, βmin, max βmin M, hδ, hpos, le_max_left _ _, fun v hv ↦ ?_⟩
+  have hall : ∀ p ∈ D, p ≠ 0 → βmin ≤ ‖p‖ ∧ ‖p‖ ≤ max βmin M := fun p hp hp0 ↦
+    ⟨hmin p hp hp0, (hM (mem_image_of_mem _ hp)).trans (le_max_right _ _)⟩
+  refine ⟨δ, βmin, max βmin M, hδ, hpos, le_max_left _ _, fun v hv ↦ ?_, hall⟩
   obtain ⟨p, hp, hp0, hle⟩ := hD v hv
-  exact ⟨p, ⟨hp, hmin p hp hp0, (hM (mem_image_of_mem _ hp)).trans (le_max_right _ _)⟩, hp0, hle⟩
+  exact ⟨p, ⟨hp, hall p hp hp0⟩, hp0, hle⟩
 
 /-- **One line is not enough**: if `dim H ≥ 2` (or `H` has infinite dimension) and `p ≠ 0`, the
 cosine measure of `{p, -p}` is `0`, as [NW, Exercise 9.9][NW] states for `p = eᵢ` in `ℝⁿ` (for
@@ -248,11 +251,6 @@ theorem cosineMeasureGe_pair_iff (hH : 1 < Module.rank ℝ H) {p : H} (hp : p �
 section Examples
 
 variable {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ H)
-
-/-- A vector orthogonal to an orthonormal basis is `0`. -/
-private theorem eq_zero_of_forall_inner_eq_zero {v : H} (h : ∀ i, ⟪v, b i⟫_ℝ = 0) : v = 0 := by
-  have := b.sum_sq_inner_left v
-  simpa [h] using this.symm
 
 /-- The **coordinate directions** `±eᵢ` of an orthonormal basis, the set [NW, (9.23)][NW]. -/
 noncomputable def coordinateDirections : Set H := range b ∪ range fun i ↦ -b i
@@ -307,10 +305,11 @@ theorem hull_coordinateDirections : PointedCone.hull ℝ (coordinateDirections b
   have := b.toBasis.finiteDimensional_of_finite
   refine hull_eq_top_iff_forall_exists_inner_pos.2 fun v hv ↦ ?_
   by_contra! h
-  refine hv (eq_zero_of_forall_inner_eq_zero b fun i ↦ ?_)
+  refine hv (InnerProductSpace.ext_inner_right_basis (𝕜 := ℝ) b.toBasis fun i ↦ ?_)
   have h1 := h _ (.inl ⟨i, rfl⟩)
   have h2 := h _ (.inr ⟨i, rfl⟩)
   rw [inner_neg_right] at h2
+  rw [OrthonormalBasis.coe_toBasis, inner_zero_left]
   linarith
 
 /-- The `n + 1` **simplex directions** `e / (2n) - eᵢ` and `e / (2n)`, with `e = ∑ eᵢ` for an
@@ -329,7 +328,8 @@ theorem hull_simplexDirections : PointedCone.hull ℝ (simplexDirections b) = �
   have hne : Nonempty ι := by
     by_contra hι
     rw [not_nonempty_iff] at hι
-    exact hv (eq_zero_of_forall_inner_eq_zero b fun i ↦ hι.elim i)
+    exact hv (InnerProductSpace.ext_inner_right_basis (𝕜 := ℝ) b.toBasis
+      fun i ↦ hι.elim i)
   have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   set S := ∑ j, ⟪v, b j⟫_ℝ
   have h0 : (2 * Fintype.card ι : ℝ)⁻¹ * S ≤ 0 := by
@@ -347,7 +347,7 @@ theorem hull_simplexDirections : PointedCone.hull ℝ (simplexDirections b) = �
     linarith
   rw [hS, mul_zero] at h1
   have h3 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ h1 i).1 hS
-  refine hv (eq_zero_of_forall_inner_eq_zero b fun i ↦ ?_)
+  refine hv (InnerProductSpace.ext_inner_right_basis (𝕜 := ℝ) b.toBasis fun i ↦ ?_)
   simpa using h3 i (Finset.mem_univ i)
 
 end Examples

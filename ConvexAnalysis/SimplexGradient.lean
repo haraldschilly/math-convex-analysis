@@ -33,7 +33,7 @@ simplices of a fixed shape. Forward differences are the special case `s i = h e�
   vectors are linearly independent.
 * `ConvexAnalysis.norm_simplexGradient_sub_le`: **the error of the simplex gradient**,
   `‖simplexGradient s f x - f' x‖ ≤ √n / 2 · (Δ ‖S⁻¹‖) · L Δ` for `‖s i‖ ≤ Δ` and a gradient that is
-  `L`-Lipschitz on the closed ball around `x` with radius `Δ`.
+  `L`-Lipschitz at `x` along the segments `[x, x + s i]`.
 * `ConvexAnalysis.forwardDiffGradient_eq_simplexGradient`,
   `ConvexAnalysis.norm_forwardDiffGradient_sub_le`: forward differences and their error
   `√n L |h| / 2`.
@@ -43,12 +43,14 @@ simplices of a fixed shape. Forward differences are the special case `s i = h e�
 The `n` linearly independent vectors are a basis `s : Module.Basis ι ℝ H`, and the matrix of the
 interpolation conditions (9.12) is the linear map `v ↦ (⟪s i, v⟫)ᵢ` into `EuclideanSpace ℝ ι`. The
 error bound is not in NW, who only say that the points have to be well placed; it is a standard
-estimate, proved here from the descent lemma for `f` and `-f`
+estimate, proved here from the two-sided descent lemma
 (`ConvexAnalysis.abs_sub_sub_inner_le_of_lipschitz`). Quadratic models and the derivative-free trust
 region method (Algorithm 9.1) are left out.
 
 Mathlib has no simplex gradient and no finite difference gradient, and no open Mathlib PR proposes
 them (searched on 2026-12-26 for simplex gradient, finite difference gradient, derivative-free).
+ReasBook's formalization of Sun and Yuan's book (branch `v4.30.0`) has the error of the forward
+difference Jacobian for a Lipschitz derivative; the results here were proved independently.
 
 ## References
 
@@ -156,46 +158,26 @@ theorem existsUnique_interpolation_iff [FiniteDimensional ℝ H] {s : ι → H}
       rw [inner_add_right, hg i, hv _ (Submodule.subset_span ⟨i, rfl⟩), add_zero]
     simpa using h1
   · intro hs
-    by_cases hι : Nonempty ι
-    · have hb := coe_basisOfLinearIndependentOfCardEqFinrank hs hcard
-      set b := basisOfLinearIndependentOfCardEqFinrank hs hcard
-      refine ⟨simplexGradient b f x, fun i ↦ ?_, fun g hg ↦ ?_⟩
-      · simpa [hb] using inner_simplexGradient b f x i
-      · exact (eq_simplexGradient_iff b f x g).2 fun i ↦ by simpa [hb] using hg i
-    · rw [not_nonempty_iff] at hι
-      have : Subsingleton H := finrank_zero_iff.1 (by rw [← hcard, Fintype.card_eq_zero])
-      exact ⟨0, fun i ↦ hι.elim i, fun g _ ↦ Subsingleton.elim _ _⟩
+    set b : Basis ι ℝ H := .mk hs (hs.span_eq_top_of_card_eq_finrank' hcard).ge
+    refine ⟨simplexGradient b f x, fun i ↦ ?_, fun g hg ↦ ?_⟩
+    · simpa [b] using inner_simplexGradient b f x i
+    · exact (eq_simplexGradient_iff b f x g).2 fun i ↦ by simpa [b] using hg i
 
 /-! ### The error -/
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ} {x : H}
 
-/-- **The error of the linearization**: if `f` has the gradient `f'` within the convex set `C` and
-`f'` is `L`-Lipschitz on `C`, then `|f y - f x - ⟪f' x, y - x⟫| ≤ L / 2 ‖y - x‖²` for `x, y ∈ C`:
-the descent lemma for `f` and `-f`. -/
-theorem abs_sub_sub_inner_le_of_lipschitz {C : Set H} (hC : Convex ℝ C)
-    (hf' : ∀ y ∈ C, HasGradientWithinAt f (f' y) C y)
-    (hL : ∀ y ∈ C, ∀ z ∈ C, ‖f' y - f' z‖ ≤ L * ‖y - z‖) {y : H} (hx : x ∈ C) (hy : y ∈ C) :
-    |f y - f x - ⟪f' x, y - x⟫_ℝ| ≤ L / 2 * ‖y - x‖ ^ 2 := by
-  have h1 := Convex.descent_lemma hC hf' hL hx hy
-  have h2 := Convex.descent_lemma (f := fun y ↦ -f y) (f' := fun y ↦ -f' y) (L := L) hC
-    (fun y hy ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2 (by
-      rw [map_neg]
-      exact (hasGradientWithinAt_iff_hasFDerivWithinAt.1 (hf' y hy)).neg))
-    (fun y hy z hz ↦ by rw [← neg_sub', norm_neg]; exact hL y hy z hz) hx hy
-  rw [inner_neg_left] at h2
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
 /-- **The error of the simplex gradient**: let `‖s i‖ ≤ Δ` for the `n` vectors of a basis `s`, and
-let the gradient `f'` be `L`-Lipschitz on the closed ball around `x` with radius `Δ`. Then
+let `f` have the gradient `f'` on the segments `[x, x + s i]` with `‖f' y - f' x‖ ≤ L ‖y - x‖`
+there; for example, `f'` is `L`-Lipschitz on the ball around `x` with radius `Δ`. Then
 `‖simplexGradient s f x - f' x‖ ≤ √n / 2 · (Δ ‖S⁻¹‖) · L Δ`, where `S⁻¹` is
 `ConvexAnalysis.interpolationInverse s`. The factor `Δ ‖S⁻¹‖` is the norm of the inverse for the
 scaled vectors `s i / Δ` (`ConvexAnalysis.interpolationInverse_isUnitSMul`) and does not change if
 all `s i` and `Δ` are scaled, so for simplices of a fixed shape the error is `O(Δ)`. -/
 theorem norm_simplexGradient_sub_le (s : Basis ι ℝ H) {Δ : ℝ} (hΔ : ∀ i, ‖s i‖ ≤ Δ)
-    (hf' : ∀ y ∈ Metric.closedBall x Δ, HasGradientWithinAt f (f' y) (Metric.closedBall x Δ) y)
-    (hL : ∀ y ∈ Metric.closedBall x Δ, ∀ z ∈ Metric.closedBall x Δ,
-      ‖f' y - f' z‖ ≤ L * ‖y - z‖) :
+    (hf' : ∀ i, ∀ y ∈ segment ℝ x (x + s i),
+      HasGradientWithinAt f (f' y) (segment ℝ x (x + s i)) y)
+    (hL : ∀ i, ∀ y ∈ segment ℝ x (x + s i), ‖f' y - f' x‖ ≤ L * ‖y - x‖) :
     ‖simplexGradient s f x - f' x‖ ≤
       √(Fintype.card ι) / 2 * (Δ * ‖interpolationInverse s‖) * (L * Δ) := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
@@ -204,11 +186,8 @@ theorem norm_simplexGradient_sub_le (s : Basis ι ℝ H) {Δ : ℝ} (hΔ : ∀ i
       rw [finrank_eq_card_basis s, Fintype.card_eq_zero])
     simp [Subsingleton.elim (simplexGradient s f x - f' x) 0]
   have hΔ0 : 0 ≤ Δ := (norm_nonneg _).trans (hΔ i₀)
-  have hx : x ∈ Metric.closedBall x Δ := Metric.mem_closedBall_self hΔ0
-  have hmem : ∀ i, x + s i ∈ Metric.closedBall x Δ := fun i ↦ by
-    simpa [mem_closedBall_iff_norm] using hΔ i
   have hL0 : 0 ≤ L := by
-    have h1 := (norm_nonneg _).trans (hL _ (hmem i₀) _ hx)
+    have h1 := (norm_nonneg _).trans (hL i₀ _ (right_mem_segment ℝ _ _))
     rw [add_sub_cancel_left] at h1
     exact nonneg_of_mul_nonneg_left h1 (norm_pos_iff.2 (s.ne_zero i₀))
   set r : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ f (x + s i) - f x - ⟪s i, f' x⟫_ℝ
@@ -222,7 +201,8 @@ theorem norm_simplexGradient_sub_le (s : Basis ι ℝ H) {Δ : ℝ} (hΔ : ∀ i
     rw [mul_pow, Real.sq_sqrt (by positivity)]
     calc ∑ i, ‖r i‖ ^ 2 ≤ ∑ _i : ι, (L / 2 * Δ ^ 2) ^ 2 := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
-          have h1 := abs_sub_sub_inner_le_of_lipschitz (convex_closedBall x Δ) hf' hL hx (hmem i)
+          have h1 := abs_sub_sub_inner_le_of_lipschitz (convex_segment _ _) (hf' i) (hL i)
+            (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
           rw [add_sub_cancel_left, real_inner_comm] at h1
           have h2 : ‖r i‖ ≤ L / 2 * Δ ^ 2 := h1.trans (by gcongr; exact hΔ i)
           gcongr
@@ -258,13 +238,12 @@ theorem forwardDiffGradient_eq_simplexGradient (b : OrthonormalBasis ι ℝ H) (
     inner_forwardDiffGradient, mul_div_cancel₀ _ hh]
 
 /-- **The error of forward differences**: `‖forwardDiffGradient b f h x - f' x‖ ≤ √n L |h| / 2` for
-an `L`-Lipschitz gradient on the closed ball around `x` with radius `|h|`, `h ≠ 0`; the case
-`s i = h eᵢ` of `ConvexAnalysis.norm_simplexGradient_sub_le`. -/
+`h ≠ 0` and a gradient `f'` on the segments `[x, x + h eᵢ]` with `‖f' y - f' x‖ ≤ L ‖y - x‖` there;
+the case `s i = h eᵢ` of `ConvexAnalysis.norm_simplexGradient_sub_le`. -/
 theorem norm_forwardDiffGradient_sub_le (b : OrthonormalBasis ι ℝ H) {h : ℝ} (hh : h ≠ 0)
-    (hf' : ∀ y ∈ Metric.closedBall x |h|,
-      HasGradientWithinAt f (f' y) (Metric.closedBall x |h|) y)
-    (hL : ∀ y ∈ Metric.closedBall x |h|, ∀ z ∈ Metric.closedBall x |h|,
-      ‖f' y - f' z‖ ≤ L * ‖y - z‖) :
+    (hf' : ∀ i, ∀ y ∈ segment ℝ x (x + h • b i),
+      HasGradientWithinAt f (f' y) (segment ℝ x (x + h • b i)) y)
+    (hL : ∀ i, ∀ y ∈ segment ℝ x (x + h • b i), ‖f' y - f' x‖ ≤ L * ‖y - x‖) :
     ‖forwardDiffGradient b f h x - f' x‖ ≤ √(Fintype.card ι) * (L * |h|) / 2 := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
   · have := b.toBasis.finiteDimensional_of_finite
@@ -272,10 +251,8 @@ theorem norm_forwardDiffGradient_sub_le (b : OrthonormalBasis ι ℝ H) {h : ℝ
       rw [finrank_eq_card_basis b.toBasis, Fintype.card_eq_zero])
     simp [Subsingleton.elim (forwardDiffGradient b f h x - f' x) 0]
   have hh0 : 0 < |h| := abs_pos.2 hh
-  have hx : x ∈ Metric.closedBall x |h| := Metric.mem_closedBall_self hh0.le
   have hL0 : 0 ≤ L := by
-    have h1 := (norm_nonneg _).trans (hL (x + h • b i₀)
-      (by simp [norm_smul]) _ hx)
+    have h1 := (norm_nonneg _).trans (hL i₀ _ (right_mem_segment ℝ _ _))
     rw [add_sub_cancel_left, norm_smul, b.norm_eq_one, mul_one, Real.norm_eq_abs] at h1
     exact nonneg_of_mul_nonneg_left h1 hh0
   have hinv : ‖interpolationInverse b.toBasis‖ ≤ 1 := by
@@ -288,7 +265,9 @@ theorem norm_forwardDiffGradient_sub_le (b : OrthonormalBasis ι ℝ H) {h : ℝ
       simp
     rw [h1, h2, one_mul]
   have key := norm_simplexGradient_sub_le (b.toBasis.isUnitSMul fun _ ↦ hh.isUnit) (Δ := |h|)
-    (fun i ↦ by rw [Basis.isUnitSMul_apply]; simp [norm_smul]) hf' hL
+    (fun i ↦ by rw [Basis.isUnitSMul_apply]; simp [norm_smul])
+    (fun i ↦ by simpa [Basis.isUnitSMul_apply] using hf' i)
+    (fun i ↦ by simpa [Basis.isUnitSMul_apply] using hL i)
   rw [forwardDiffGradient_eq_simplexGradient b f hh]
   refine key.trans ?_
   rw [interpolationInverse_isUnitSMul _ hh, norm_smul, norm_inv, Real.norm_eq_abs,

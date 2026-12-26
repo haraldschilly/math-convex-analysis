@@ -550,7 +550,8 @@ theorem dampedNewton_step_eq_one {x p : H} (hf : ∀ x, HasGradientAt f (f' x) x
     ArmijoCondition f f' α x p 1 ∧ backtrack (ArmijoCondition f f' α x p) 1 β = 1 := by
   have hpm := mul_norm_sq_le_neg_inner_of_apply_eq_neg hp hm
   have hpg := mul_norm_le_of_apply_eq_neg hp hm
-  have hT := abs_sub_sub_le_of_lipschitz_hessian hf hA (x := x) (h := p) (L := L) hL
+  have hT := abs_sub_sub_le_of_lipschitz_hessian (x := x) (h := p) (L := L)
+    (fun z _ ↦ hf z) (fun z _ ↦ hA z) hL
   rw [hp, inner_neg_left] at hT
   have hT' := (abs_le.1 hT).2
   have hL0 : 0 ≤ L ∨ p = 0 := by
