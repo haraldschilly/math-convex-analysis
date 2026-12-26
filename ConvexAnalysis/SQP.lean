@@ -64,6 +64,9 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   multipliers; `ConvexAnalysis.sqp_isLittleO_sub_sum_of_isLittleO_sub`,
   `ConvexAnalysis.sqp_isLittleO_sub_of_isLittleO_sub_sum`: the two directions.
 
+* `ConvexAnalysis.IsKKTPoint.eventually_lt_of_hasGradientAt`: the second-order sufficient
+  conditions with gradients `f'`, `c' i` and Hessians `Hf`, `Hc i`, with inequality constraints.
+
 ## Implementation notes
 
 * The setting is that of `ConvexAnalysis.NonlinearProgramming` with only equality constraints:
@@ -687,6 +690,40 @@ theorem fderiv_fderiv_nlpLagrangian_apply_eq
   simp [inner_sub_left, sum_inner, inner_smul_left]
 
 end Assumptions
+
+section SufficientConditions
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H]
+  {ι : Type*} [Fintype ι] {E : Set ι} {f : H → ℝ} {f' : H → H} {c : ι → H → ℝ} {c' : ι → H → H}
+  {xs : H} {lams : ι → ℝ}
+
+/-- The **second-order sufficient conditions in terms of gradients and Hessians**
+[NW, Theorem 12.6][NW]: if `f'`, `c' i` are the gradients of `f`, `c i` near a KKT point `x⋆` and
+have the derivatives `Hf`, `Hc i` at `x⋆`, and `⟪(Hf - ∑ i, λ i • Hc i) w, w⟫ > 0` for every
+nonzero `w` in the critical cone, then `x⋆` is a strict local solution. This is
+`ConvexAnalysis.IsKKTPoint.eventually_lt` with the Hessian of the Lagrangian as an operator on `H`
+in place of `fderiv ℝ (fderiv ℝ L) x⋆`. -/
+theorem IsKKTPoint.eventually_lt_of_hasGradientAt {Hf : H →L[ℝ] H} {Hc : ι → H →L[ℝ] H}
+    (hKKT : IsKKTPoint E f c xs lams)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y) (hf : HasFDerivAt f' Hf xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc : ∀ i, HasFDerivAt (c' i) (Hc i) xs)
+    (hpos : ∀ w ∈ criticalCone E c xs lams, w ≠ 0 → 0 < ⟪(Hf - ∑ i, lams i • Hc i) w, w⟫_ℝ) :
+    ∀ᶠ y in 𝓝[feasibleSet E c \ {xs}] xs, f xs < f y := by
+  have twice : ∀ {g : H → ℝ} {g' : H → H} {G : H →L[ℝ] H},
+      (∀ᶠ y in 𝓝 xs, HasGradientAt g (g' y) y) → HasFDerivAt g' G xs →
+      (∀ᶠ y in 𝓝 xs, DifferentiableAt ℝ g y) ∧ DifferentiableAt ℝ (fderiv ℝ g) xs :=
+    fun {g g' G} hg hG ↦ ⟨hg.mono fun y hy ↦ hy.differentiableAt, by
+      have h : (fun y ↦ innerSL ℝ (g' y)) =ᶠ[𝓝 xs] fderiv ℝ g :=
+        hg.mono fun y hy ↦ (hasGradientAt_iff_hasFDerivAt_innerSL.1 hy).fderiv.symm
+      exact (((innerSL ℝ).hasFDerivAt.comp xs hG).differentiableAt).congr_of_eventuallyEq
+        h.symm⟩
+  refine hKKT.eventually_lt (twice hfg hf).1 (twice hfg hf).2 (fun i _ ↦ (twice (hcg i) (hc i)).1)
+    (fun i _ ↦ (twice (hcg i) (hc i)).2) fun w hw hw0 ↦ ?_
+  rw [fderiv_fderiv_nlpLagrangian_apply_eq (Hf := fun _ ↦ Hf) (Hc := fun i _ ↦ Hc i) hfg hcg hf hc]
+  exact hpos w hw hw0
+
+end SufficientConditions
 
 section AssumptionsProper
 

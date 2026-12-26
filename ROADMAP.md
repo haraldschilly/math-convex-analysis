@@ -4758,6 +4758,19 @@ numbers and the scopes there stay.
    Hilbert spaces, how to pass between `ConvexFun` and Mathlib's `ConvexOn`); an index from textbook results to Lean
    names, generated from the citations in the docstrings; a shorter README with the file tables on a page of their
    own; entry points by topic in the declaration map, which exists on the website.
+   - [x] **U1, worked examples and a page for Lean users** (2026-12-26). `Examples/` has five files (first steps with
+     convex functions, a linear program, a lasso problem, a nonlinear program, global optimization). It is a library of
+     its own in `lakefile.toml`; CI builds it with warnings as errors and checks its axioms (`verify/examples.sh`).
+     [`GETTING_STARTED.md`](GETTING_STARTED.md) covers the dependency (tried in a separate project), imports, the
+     setting, the bridges to `ConvexOn`, the search for theorems and citing; `verify/check_sources.sh` checks that its
+     Lean blocks occur in the examples. Lemmas the examples needed, now in the library: `lp_le_weak_duality`,
+     `lp_le_isMaxOn_and_isMinOn_of_eq` (linear programs `A x ≤ b`, `x ≥ 0`), `hasSubgradientAt_mul_sum_abs_iff`,
+     `isMinOn_lasso_iff`, `adjoint_toEuclideanLin_apply`, `norm_toEuclideanLin_sq_le` (lasso),
+     `hasGradientAt_of_hasFDerivAt`, `IsKKTPoint.eventually_lt_of_hasGradientAt` (second-order condition with gradients
+     and Hessians). Mathlib search (2026-12-26): only the open PR #39168 on subgradients of `|·|` and `ℓ¹` overlaps.
+     Left out: a second-order hypothesis in terms of Hessians for the SQP theorems, and strong duality for
+     `A x ≤ b`, `x ≥ 0`.
+   - [ ] **U2, index, README and website.**
 3. **M21** (Bregman distances, Legendre functions, the rest of Beck; continues M19-F), **M27** (semialgebraic functions
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.

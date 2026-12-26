@@ -20,6 +20,7 @@ verify/check_sources.sh
 lake env lean verify/Axioms.lean
 lake env lean verify/Vacuity.lean
 lake env lean -DwarningAsError=true verify/NonVacuity.lean
+verify/examples.sh    # builds Examples/ with warnings as errors and checks its axioms
 verify/con-leche.sh   # optional locally (a few minutes, about 6 GB); CI runs it
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.
@@ -29,8 +30,11 @@ derive `False` from the hypotheses of every theorem and to prove or refute every
 for all arguments (its canaries check each kind of check); a hit must be fixed or put on its allow-list with a reason. `VACUITY_MODULES=M1,M2`
 restricts it to some modules. `verify/NonVacuity.lean` applies the main theorems to concrete data.
 Lines of Lean files are at most 100 characters: `verify/check_sources.sh` checks `ConvexAnalysis.lean` and all `.lean`
-files in `ConvexAnalysis/`, `verify/` and `tools/`, and exempts lines that contain a URL. Markdown files and scripts are
-not checked.
+files in `ConvexAnalysis/`, `Examples/`, `verify/` and `tools/`, and exempts lines that contain a URL. Markdown files
+and scripts are not checked.
+
+`Examples/` holds worked examples for readers: each file imports only `ConvexAnalysis` and uses public names. The Lean
+blocks of `GETTING_STARTED.md` must occur verbatim in an example (`verify/check_sources.sh`), so change both together.
 
 ## Documentation
 Docstrings follow Mathlib's documentation guidelines (https://leanprover-community.github.io/contribute/doc.html);

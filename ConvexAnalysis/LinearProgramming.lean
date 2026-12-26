@@ -47,6 +47,9 @@ section 1).
   `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value; -
   `ConvexAnalysis.lp_complementary_slackness`: feasible `x`, `y` have equal values iff
   `x j (c j - (yᵀ A) j) = 0` for all `j`.
+* `ConvexAnalysis.lp_le_weak_duality`, `ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`: weak
+  duality and the certificate of optimality for `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0` and its dual
+  `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`.
 
 ## Implementation notes
 
@@ -522,6 +525,25 @@ theorem lp_isMinOn_and_isMaxOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤
     fun y' hy' ↦ by
       change b ⬝ᵥ y' ≤ b ⬝ᵥ y
       rw [← h]; exact lp_weak_duality A b c hx hAx hy'⟩
+
+/-- **Weak duality** for linear programs in inequality form, `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0`
+and `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`: `c ⬝ᵥ x ≤ b ⬝ᵥ y` for feasible `x` and `y`. -/
+theorem lp_le_weak_duality {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx : A *ᵥ x ≤ b)
+    (hy : 0 ≤ y) (hyA : c ≤ y ᵥ* A) : c ⬝ᵥ x ≤ b ⬝ᵥ y :=
+  calc c ⬝ᵥ x ≤ (y ᵥ* A) ⬝ᵥ x := dotProduct_le_dotProduct_of_nonneg_right hyA hx
+    _ = y ⬝ᵥ A *ᵥ x := (dotProduct_mulVec y A x).symm
+    _ ≤ y ⬝ᵥ b := dotProduct_le_dotProduct_of_nonneg_left hAx hy
+    _ = b ⬝ᵥ y := dotProduct_comm y b
+
+/-- **Certificate of optimality** for linear programs in inequality form: feasible `x` and `y` with
+equal values solve `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0` and `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`.
+The form for `A x = b` is `ConvexAnalysis.lp_isMinOn_and_isMaxOn_of_eq`. -/
+theorem lp_le_isMaxOn_and_isMinOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x)
+    (hAx : A *ᵥ x ≤ b) (hy : 0 ≤ y) (hyA : c ≤ y ᵥ* A) (h : c ⬝ᵥ x = b ⬝ᵥ y) :
+    IsMaxOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x ≤ b} x ∧
+      IsMinOn (fun y ↦ b ⬝ᵥ y) {y | 0 ≤ y ∧ c ≤ y ᵥ* A} y :=
+  ⟨fun _ hx' ↦ (lp_le_weak_duality A b c hx'.1 hx'.2 hy hyA).trans_eq h.symm,
+    fun _ hy' ↦ h.symm.trans_le (lp_le_weak_duality A b c hx hAx hy'.1 hy'.2)⟩
 
 /-- Weak duality: if the dual program is feasible, the primal objective is bounded below on the
 primal feasible set. -/

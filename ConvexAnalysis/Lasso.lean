@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.Algorithms
+public import ConvexAnalysis.Cocoercive
 public import ConvexAnalysis.ProxActivation
 public import ConvexAnalysis.SmoothConvex
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -31,6 +31,11 @@ the rates of `Algorithms.lean`.
   `ProxActivation.lean`) in each coordinate (from
   `ConvexAnalysis.prox_sum_apply_euclideanSpace` and `ConvexAnalysis.prox_const_mul_abs`);
   `ConvexAnalysis.proxGradStep_mul_sum_abs` is the proximal gradient step for `μ ‖·‖₁`.
+* `ConvexAnalysis.hasSubgradientAt_mul_sum_abs_iff`: the subgradients of `μ ‖·‖₁`, and
+  `ConvexAnalysis.isMinOn_lasso_iff`: the **optimality condition** `|u i| ≤ μ`,
+  `u i * x i = μ |x i|` for `u = A† (b - A x)`.
+* `ConvexAnalysis.adjoint_toEuclideanLin_apply`, `ConvexAnalysis.norm_toEuclideanLin_sq_le`: for a
+  matrix `A` the adjoint is `Aᵀ`, and `‖A‖²` is at most the sum of the squares of the entries.
 * `ConvexAnalysis.ista_rate_lasso`: **ISTA for LASSO**,
   `x (k + 1) = S_{γ μ} (x k - γ A† (A x k - b))` with `0 < γ ≤ 1 / ‖A‖²`, satisfies
   `F (x (N + 1)) - F y ≤ ‖x 0 - y‖² / (2 γ (N + 1))` for every `y`,
@@ -49,10 +54,10 @@ them with the proximal gradient steps. The data are a bounded linear map `A` fro
 `LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)`. optlib's
 `Optlib/Algorithm/LASSO.lean` (matrices on `Fin n`, `μ > 0`, `A ≠ 0`, the rate of the proximal
 gradient method with the step `1 / ‖Aᵀ A‖`) is covered; no proof was adapted from it. Mathlib
-has no LASSO and no soft thresholding; the open Mathlib PR
-#39168 characterizes the subgradients of `|·|` and of the `ℓ¹` norm on `Fin n → ℝ`, for the LASSO
-optimality conditions, which are not stated here (searched for LASSO, soft thresholding, least
-squares gradient).
+has no LASSO, no soft thresholding and no bound of the `ℓ²` operator norm of a matrix by its
+Frobenius norm; the open Mathlib PR #39168 characterizes the subgradients of `|·|` and of the `ℓ¹`
+norm on `Fin n → ℝ`, for the LASSO optimality conditions (searched for LASSO, soft thresholding,
+least squares gradient, and on 2026-12-26 for the operator norm bound).
 
 ## References
 
@@ -68,7 +73,7 @@ LASSO, soft thresholding, ISTA, FISTA, least squares, ℓ¹ regularization, prox
 
 @[expose] public section
 
-open Set Filter Finset
+open Set Filter Finset Matrix
 open scoped InnerProductSpace
 
 namespace ConvexAnalysis
@@ -170,7 +175,92 @@ theorem continuous_mul_sum_abs (μ : ℝ) :
   continuous_const.mul (continuous_finsetSum _ fun i _ ↦
     continuous_abs.comp (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous)
 
+/-- The **subgradients of `μ ‖·‖₁`** on `EuclideanSpace ℝ ι` at `x` are the `u` with `|u i| ≤ μ` and
+`u i * x i = μ |x i|` for every `i`: `u i = μ` where `x i > 0`, `u i = -μ` where `x i < 0`, and
+`u i ∈ [-μ, μ]` where `x i = 0`. -/
+theorem hasSubgradientAt_mul_sum_abs_iff {μ : ℝ} {u x : EuclideanSpace ℝ ι} :
+    HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦ ((μ * ∑ i, |y i| : ℝ) : EReal)) u x ↔
+      ∀ i, |u i| ≤ μ ∧ u i * x i = μ * |x i| := by
+  classical
+  have key : ∀ y : EuclideanSpace ℝ ι, μ * ∑ i, |y i| - (μ * ∑ i, |x i| + ⟪y - x, u⟫_ℝ) =
+      ∑ i, (μ * |y i| - (μ * |x i| + (y i - x i) * u i)) := fun y ↦ by
+    rw [sum_sub_distrib, sum_add_distrib, ← mul_sum, ← mul_sum, PiLp.inner_apply]
+    congr 2
+    exact sum_congr rfl fun i _ ↦ by simp [mul_comm]
+  rw [hasSubgradientAt_coe_iff]
+  constructor
+  · intro h i
+    have h1 : ∀ s : ℝ, μ * |x i| + (s - x i) * u i ≤ μ * |s| := fun s ↦ by
+      have h2 := sub_nonneg.2 (h (WithLp.toLp 2 (Function.update x.ofLp i s)))
+      rw [key, sum_eq_single i (fun j _ hj ↦ by simp [Function.update_of_ne hj]) (by simp)] at h2
+      simpa using h2
+    have h0 := h1 0
+    have h2 := h1 (2 * x i)
+    rw [abs_mul, abs_two] at h2
+    rw [abs_zero] at h0
+    have he : u i * x i = μ * |x i| := by linarith
+    have hp := h1 1
+    have hm := h1 (-1)
+    rw [abs_one] at hp
+    rw [abs_neg, abs_one] at hm
+    exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, he⟩
+  · intro h y
+    rw [← sub_nonneg, key]
+    refine sum_nonneg fun i _ ↦ ?_
+    have h1 : y i * u i ≤ μ * |y i| := by
+      calc y i * u i ≤ |y i| * |u i| := (le_abs_self _).trans_eq (abs_mul _ _)
+        _ ≤ |y i| * μ := mul_le_mul_of_nonneg_left (h i).1 (abs_nonneg _)
+        _ = μ * |y i| := mul_comm _ _
+    linarith [(h i).2]
+
 end L1
+
+section Optimality
+
+variable {ι K : Type*} [Fintype ι] [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+  [CompleteSpace K] (A : EuclideanSpace ℝ ι →L[ℝ] K) (b : K) {μ : ℝ}
+
+/-- The **optimality condition for LASSO**: for `μ ≥ 0`, `x` minimizes
+`‖A y - b‖² / 2 + μ ‖y‖₁` iff the correlations `u = A† (b - A x)` with the residual satisfy
+`|u i| ≤ μ` and `u i * x i = μ |x i|` for every `i`. -/
+theorem isMinOn_lasso_iff (hμ : 0 ≤ μ) {x : EuclideanSpace ℝ ι} :
+    IsMinOn (fun y ↦ ‖A y - b‖ ^ 2 / 2 + μ * ∑ i, |y i|) univ x ↔
+      ∀ i, |A.adjoint (b - A x) i| ≤ μ ∧ A.adjoint (b - A x) i * x i = μ * |x i| := by
+  rw [← hasSubgradientAt_mul_sum_abs_iff, ← neg_sub (A x) b, map_neg,
+    hasSubgradientAt_neg_iff_isMinOn (f' := fun y ↦ A.adjoint (A y - b))
+      (convexOn_norm_sub_sq_div_two A b) (hasGradientAt_norm_sub_sq_div_two A b x)
+      (convexFun_coe_iff.2 (convexOn_mul_sum_abs hμ))
+      ⟨fun _ ↦ EReal.bot_lt_coe _, x, EReal.coe_lt_top _⟩]
+  simp only [isMinOn_iff, ← EReal.coe_add, EReal.coe_le_coe_iff]
+
+end Optimality
+
+section MatrixData
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+
+/-- The adjoint of the map `x ↦ A x` of a real matrix `A` between Euclidean spaces is
+`y ↦ Aᵀ y`. -/
+theorem adjoint_toEuclideanLin_apply [DecidableEq m] (A : Matrix m n ℝ) (y : EuclideanSpace ℝ m) :
+    (LinearMap.toContinuousLinearMap (toEuclideanLin A)).adjoint y =
+      WithLp.toLp 2 (Aᵀ *ᵥ y.ofLp) := by
+  rw [← LinearMap.adjoint_toContinuousLinearMap, ← toEuclideanLin_conjTranspose_eq_adjoint,
+    conjTranspose_eq_transpose_of_trivial]
+  rfl
+
+/-- The square of the operator norm of a real matrix between Euclidean spaces is at most the sum of
+the squares of its entries (its squared Frobenius norm). This gives a step size for
+`ConvexAnalysis.ista_rate_lasso` and `ConvexAnalysis.fista_rate_lasso`. -/
+theorem norm_toEuclideanLin_sq_le (A : Matrix m n ℝ) :
+    ‖LinearMap.toContinuousLinearMap (toEuclideanLin A)‖ ^ 2 ≤ ∑ i, ∑ j, A i j ^ 2 := by
+  have h0 : 0 ≤ ∑ i, ∑ j, A i j ^ 2 := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
+  rw [← Real.le_sqrt (norm_nonneg _) h0]
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, Real.sq_sqrt h0,
+    EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, sum_mul]
+  exact sum_le_sum fun i _ ↦ sum_mul_sq_le_sq_mul_sq _ _ _
+
+end MatrixData
 
 section Rates
 

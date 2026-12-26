@@ -13,3 +13,8 @@ rev = "master"
 
 [[lean_lib]]
 name = "ConvexAnalysis"
+
+# Worked examples for readers (see GETTING_STARTED.md); not a default target, not imported by the library.
+[[lean_lib]]
+name = "Examples"
+globs = ["Examples.+"]
