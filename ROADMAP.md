@@ -5310,6 +5310,13 @@ formalized in ReasBook) is cited; Table 2.1 fits its page; and cuts, with chapte
 Not adopted: Gemini's request to drop completeness from the pattern search theorem (the Lean theorem assumes it); the
 Claude review's description of ReasBook's `RockafellarSum_2026` as a sum theorem (it is a counterexample in `c₀`);
 corrections to the table of the docking runs (the table was replaced by a short paragraph).
+Version 1.6 (draft of 2026-12-26, not yet reviewed, tagged or published) describes it at commit `bd39a42` (M0–M19, the usability
+round, M21, the sixth docking run): Legendre functions; non-Euclidean, Bregman, incremental, dual subgradient and dual proximal
+gradient methods; alternating minimization; the ergodic rate of ADMM; spectral functions; the finding on [Beck, Theorem 14.3]
+with the remark on Tseng's Theorem 4.1; the matrix space; the worked examples and the index of cited results; the count of
+Beck's results; and wrong findings of reviewers. Cut to stay at 58 pages: older version statistics, the table of the
+growth, one listing, the section on statements more general than first written (now part of the section on the
+literature), and details of older sections.
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
