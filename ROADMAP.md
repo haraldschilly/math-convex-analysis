@@ -4761,7 +4761,9 @@ numbers and the scopes there stay.
 3. **M21** (Bregman distances, Legendre functions, the rest of Beck; continues M19-F), **M27** (semialgebraic functions
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.
-4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
+4. **The next version of the collected corrections note**, after these milestones and with what they find. In version 3,
+   the literature paragraphs on [BC, Theorem 5.33 (iii) and Proposition 6.19 (iv)] should also mention the changed
+   hypotheses in ReasBook, as `FINDINGS.md` does. Candidates so
    far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
    [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
