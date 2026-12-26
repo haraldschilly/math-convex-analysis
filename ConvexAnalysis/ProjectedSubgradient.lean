@@ -55,6 +55,13 @@ every best iterate `x m` among the first `N`, that is with `f (x m) ≤ f (x k)`
   [Nesterov, Theorem 3.2.2][Nesterov], and
   `ConvexAnalysis.projectedSubgradient_centerMass_le_of_mul_norm_eq`) and for general weights
   (`ConvexAnalysis.projectedSubgradient_centerMass_le_of_norm`).
+* **Bounded `C`**: the best value within `G √(2 Θ) (1 + log 3) / √(k + 1)` for
+  `‖a - b‖² ≤ 2 Θ` on `C`, without the logarithm of `k`
+  (`ConvexAnalysis.projectedSubgradient_bestValue_sub_le_of_bounded`, sharper than
+  [Beck, Theorem 8.30][Beck]). It rests on `ConvexAnalysis.add_sum_Ico_half_div_le`, a corrected and
+  sharper form of [Beck, Lemma 8.27 (b)][Beck], through a scalar statement that the incremental
+  method uses as well (`ConvexAnalysis.le_div_sqrt_of_forall_le_sub`); the lemma as printed, for
+  every real `D`, fails (`ConvexAnalysis.exists_lt_add_sum_Ico_half_div`).
 * **Strongly convex `f`** with `t k = 2 / (σ (k + 1))`: every best iterate `x m` among
   `x 0, …, x k` has `f (x m) - f x⋆ ≤ 2 G² / (σ (k + 1))` and `‖x m - x⋆‖ ≤ 2 G / (σ √(k + 1))`,
   and so does the
@@ -123,11 +130,12 @@ best-value results with `range N`; the strongly convex results keep Beck's `k`. 
 ([Beck] needs `k ≥ 1`), and the ergodic strongly convex results need `k ≥ 1`, where the weights
 `2 n / (k (k + 1))` are defined.
 
-**Not formalized:** the `O(1 / √k)` rate for compact `C` with Beck's steps
-`√(2 Θ) / (L_f √(k + 1))` [Beck, Theorem 8.30][Beck], whose proof sums over the last half of the
-iterates and needs the tail bounds of [Beck, Lemma 8.27 (b)][Beck] (a fixed horizon `N` with the
+**Bounded sets.** The rate for bounded `C` sums the basic inequality over the last half of the
+iterates only, where the squared steps have a bounded sum. For a horizon `N` fixed in advance, the
 constant step `R / (G √N)` gives `R G / √N` from
-`ConvexAnalysis.projectedSubgradient_best_le_of_const`); the complexity form
+`ConvexAnalysis.projectedSubgradient_best_le_of_const`.
+
+**Not formalized:** the complexity form
 [Beck, Theorem 8.18][Beck], a rewriting of the rate; the convex feasibility problem and the
 greedy projection algorithm [Beck, Section 8.2.3][Beck], which need the subdifferential of
 `max_i d_{S_i}` (the alternating projections are in `BestApproximation.lean`).
@@ -1077,6 +1085,187 @@ theorem mul_add_sum_div_le_of_inv_sqrt {D : ℝ} (hD : 0 ≤ D) (hG : 0 ≤ G) {
   have hlog : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN)
   refine div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left (by linarith) hG) (by positivity)
     (by linarith)
+
+/-- **Sums over the last half of the iterates**, a corrected form of
+[Beck, Lemma 8.27 (b)][Beck] with a better constant: for `k ≥ 1` and `D ≥ -log 3`,
+`(D + ∑ 1 / (n + 1)) / ∑ 1 / √(n + 1) ≤ 2 (D + log 3) / √(k + 1)` with sums over
+`⌈k / 2⌉ ≤ n ≤ k`. [Beck] has `4 (D + log 3) / √(k + 2)`, which is larger, and allows every real
+`D`, for which the inequality is false (`ConvexAnalysis.exists_lt_add_sum_Ico_half_div`). -/
+theorem add_sum_Ico_half_div_le {D : ℝ} (hD : -Real.log 3 ≤ D) {k : ℕ} (hk : 1 ≤ k) :
+    (D + ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), (1 / √((n : ℝ) + 1)) ^ 2) /
+        ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1) ≤
+      2 * (D + Real.log 3) / √((k : ℝ) + 1) := by
+  set p := (k + 1) / 2 with hp
+  have hp1 : 1 ≤ p := by omega
+  have hpk : p ≤ k + 1 := by omega
+  have hsq : ∑ n ∈ Finset.Ico p (k + 1), (1 / √((n : ℝ) + 1)) ^ 2 ≤ Real.log 3 := by
+    have h1 : ∀ n ∈ Finset.Ico p (k + 1), (1 / √((n : ℝ) + 1)) ^ 2 ≤
+        Real.log ((n + 1 : ℕ) : ℝ) - Real.log (n : ℝ) := fun n hn ↦ by
+      have hn0 : (0 : ℝ) < n := by exact_mod_cast hp1.trans (Finset.mem_Ico.1 hn).1
+      rw [div_pow, Real.sq_sqrt (by positivity), one_pow]
+      have h2 := Real.log_le_sub_one_of_pos (show (0 : ℝ) < n / (n + 1) by positivity)
+      rw [Real.log_div hn0.ne' (by positivity)] at h2
+      have h3 : (n : ℝ) / (n + 1) - 1 = -(1 / (n + 1)) := by
+        field_simp
+        ring
+      rw [h3] at h2
+      push_cast
+      linarith
+    refine (sum_le_sum h1).trans ?_
+    rw [sum_Ico_sub (fun n : ℕ ↦ Real.log (n : ℝ)) hpk]
+    have hp0 : (0 : ℝ) < p := by exact_mod_cast hp1
+    rw [← Real.log_div (by positivity) hp0.ne']
+    refine Real.log_le_log (by positivity) ((div_le_iff₀ hp0).2 ?_)
+    exact_mod_cast (show k + 1 ≤ 3 * p by omega)
+  have hk0 : (0 : ℝ) < √((k : ℝ) + 1) := by positivity
+  have hsqrt : √((k : ℝ) + 1) / 2 ≤ ∑ n ∈ Finset.Ico p (k + 1), 1 / √((n : ℝ) + 1) := by
+    have h1 : ∀ n ∈ Finset.Ico p (k + 1), 1 / √((k : ℝ) + 1) ≤ 1 / √((n : ℝ) + 1) := fun n hn ↦ by
+      have : (n : ℝ) ≤ k := by exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_Ico.1 hn).2
+      exact one_div_le_one_div_of_le (by positivity) (Real.sqrt_le_sqrt (by linarith))
+    have h2 := card_nsmul_le_sum _ _ _ h1
+    rw [Nat.card_Ico, nsmul_eq_mul] at h2
+    refine le_trans ?_ h2
+    have h3 : ((k : ℝ) + 1) / 2 ≤ ((k + 1 - p : ℕ) : ℝ) := by
+      rw [div_le_iff₀ two_pos]
+      exact_mod_cast (show k + 1 ≤ (k + 1 - p) * 2 by omega)
+    calc √((k : ℝ) + 1) / 2 = ((k : ℝ) + 1) / 2 * (1 / √((k : ℝ) + 1)) := by
+          field_simp
+          exact Real.sq_sqrt (by positivity)
+      _ ≤ _ := mul_le_mul_of_nonneg_right h3 (by positivity)
+  have hS := (half_pos hk0).trans_le hsqrt
+  calc _ ≤ (D + Real.log 3) / ∑ n ∈ Finset.Ico p (k + 1), 1 / √((n : ℝ) + 1) := by gcongr
+    _ ≤ (D + Real.log 3) / (√((k : ℝ) + 1) / 2) :=
+        div_le_div_of_nonneg_left (by linarith) (half_pos hk0) hsqrt
+    _ = _ := by field_simp
+
+/-- **Counterexample to** [Beck, Lemma 8.27][Beck], which is stated for every real `D`: for
+`D = -100` the inequality (a) fails at `k = 1`, and (b) fails at `k = 2`. For `D ≥ 0`, as in all its
+uses, both hold (`ConvexAnalysis.mul_add_sum_div_le_of_inv_sqrt`,
+`ConvexAnalysis.add_sum_Ico_half_div_le`). -/
+theorem exists_lt_add_sum_Ico_half_div :
+    ∃ D : ℝ, (D + 1 + Real.log (1 + 1)) / √(1 + 1) <
+        (D + ∑ n ∈ range (1 + 1), 1 / ((n : ℝ) + 1)) / ∑ n ∈ range (1 + 1), 1 / √((n : ℝ) + 1) ∧
+      4 * (D + Real.log 3) / √(2 + 2) <
+        (D + ∑ n ∈ Finset.Ico (1 : ℕ) (2 + 1), 1 / ((n : ℝ) + 1)) /
+          ∑ n ∈ Finset.Ico (1 : ℕ) (2 + 1), 1 / √((n : ℝ) + 1) := by
+  have h2 : (1.41 : ℝ) < √2 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+  have h2' : √2 < 1.42 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  have h3 : (1.7 : ℝ) < √3 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+  have h3' : √3 < 1.8 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  have hl2 : Real.log 2 ≤ 1 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)
+    linarith
+  have hl3 : Real.log 3 ≤ 2 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num)
+    linarith
+  have i2 : (0.7 : ℝ) < 1 / √2 := by
+    rw [lt_div_iff₀ (by positivity)]
+    linarith
+  have i3 : (0.55 : ℝ) < 1 / √3 := by
+    rw [lt_div_iff₀ (by positivity)]
+    linarith
+  refine ⟨-100, ?_, ?_⟩
+  · have e : (1 : ℝ) + 1 = 2 := by norm_num
+    simp only [sum_range_succ, range_zero, sum_empty, Nat.cast_zero, Nat.cast_one, e, zero_add,
+      Real.sqrt_one, div_one]
+    rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hl2) (by positivity : 0 ≤ 1 + 1 / √2)]
+  · have e4 : √(2 + 2) = 2 := by
+      rw [show (2 : ℝ) + 2 = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
+    have e : (1 : ℝ) + 1 = 2 := by norm_num
+    have e' : (2 : ℝ) + 1 = 3 := by norm_num
+    rw [e4, sum_Ico_succ_top (by norm_num), sum_Ico_succ_top (by norm_num), Finset.Ico_self,
+      sum_empty,
+      sum_Ico_succ_top (by norm_num), sum_Ico_succ_top (by norm_num), Finset.Ico_self, sum_empty]
+    simp only [Nat.cast_one, Nat.cast_ofNat, e, e', zero_add]
+    rw [div_lt_div_iff₀ two_pos (by positivity)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hl3) (by positivity : 0 ≤ 1 / √2 + 1 / √3)]
+
+/-- **Rates from the last half of the iterates**: let `d n, s n ≥ 0`, `D ≥ 0`, `R > 0`,
+`d (n + 1) ≤ d n - 2 s n e n + R² / (n + 1)`, `d n ≤ D R²` and `R / √(n + 1) ≤ G s n` for all
+`n ≤ k`, where `k ≥ 1`. If `e m ≤ e n` for all `n ≤ k`, then
+`e m ≤ G R (D + log 3) / √(k + 1)`. This is the argument of [Beck, Theorem 8.30][Beck]; `d` is a
+squared distance, `s` the step size and `e` the error of the values. -/
+theorem le_div_sqrt_of_forall_le_sub {d e s : ℕ → ℝ} {D G R : ℝ} {k m : ℕ} (hk : 1 ≤ k)
+    (hG : 0 ≤ G) (hR : 0 < R) (hD : 0 ≤ D) (hd0 : 0 ≤ d (k + 1)) (hs0 : ∀ n ≤ k, 0 ≤ s n)
+    (hd : ∀ n ≤ k, d (n + 1) ≤ d n - 2 * s n * e n + (R / √((n : ℝ) + 1)) ^ 2)
+    (hdD : ∀ n ≤ k, d n ≤ D * R ^ 2) (hs : ∀ n ≤ k, R / √((n : ℝ) + 1) ≤ G * s n)
+    (hm : ∀ n ≤ k, e m ≤ e n) :
+    e m ≤ G * R * (D + Real.log 3) / √((k : ℝ) + 1) := by
+  have hlog : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  rcases le_or_gt (e m) 0 with h0 | h0
+  · exact h0.trans (by positivity)
+  set p := (k + 1) / 2 with hp
+  have hpk : p < k + 1 := by omega
+  have hle : ∀ n ∈ Finset.Ico p (k + 1), n ≤ k := fun n hn ↦
+    Nat.lt_succ_iff.1 (Finset.mem_Ico.1 hn).2
+  set S := ∑ n ∈ Finset.Ico p (k + 1), 1 / √((n : ℝ) + 1)
+  set Q := ∑ n ∈ Finset.Ico p (k + 1), (1 / √((n : ℝ) + 1)) ^ 2
+  have hS : 0 < S := sum_pos (fun n _ ↦ by positivity) ⟨p, Finset.mem_Ico.2 ⟨le_rfl, hpk⟩⟩
+  -- the sum of the recursion over the last half
+  have h1 : 2 * (∑ n ∈ Finset.Ico p (k + 1), s n) * e m ≤ D * R ^ 2 + R ^ 2 * Q := by
+    have h2 : ∑ n ∈ Finset.Ico p (k + 1), (2 * s n * e m - R ^ 2 * (1 / √((n : ℝ) + 1)) ^ 2) ≤
+        ∑ n ∈ Finset.Ico p (k + 1), (d n - d (n + 1)) := sum_le_sum fun n hn ↦ by
+      have h3 := hd n (hle n hn)
+      have h4 := mul_le_mul_of_nonneg_left (hm n (hle n hn)) (hs0 n (hle n hn))
+      have h5 : (R / √((n : ℝ) + 1)) ^ 2 = R ^ 2 * (1 / √((n : ℝ) + 1)) ^ 2 := by
+        rw [← mul_pow, mul_one_div]
+      linarith
+    have h6 : ∑ n ∈ Finset.Ico p (k + 1), (d n - d (n + 1)) = d p - d (k + 1) := by
+      rw [← neg_inj, ← sum_neg_distrib, neg_sub, ← sum_Ico_sub d hpk.le]
+      exact sum_congr rfl fun n _ ↦ neg_sub _ _
+    rw [h6, sum_sub_distrib, ← sum_mul, ← mul_sum, ← mul_sum] at h2
+    linarith [hdD p (by omega)]
+  have h7 : R * S ≤ G * ∑ n ∈ Finset.Ico p (k + 1), s n := by
+    rw [mul_sum, mul_sum]
+    exact sum_le_sum fun n hn ↦ by
+      rw [mul_one_div]
+      exact hs n (hle n hn)
+  have h8 : 2 * S * e m ≤ G * R * (D + Q) := by
+    have h9 := mul_le_mul_of_nonneg_right h7 h0.le
+    have h10 := mul_le_mul_of_nonneg_left h1 hG
+    refine le_of_mul_le_mul_left ?_ hR
+    linarith
+  have h11 := add_sum_Ico_half_div_le (D := D) (by linarith) hk
+  calc e m ≤ G * R / 2 * ((D + Q) / S) := by
+        rw [mul_div_assoc', le_div_iff₀ hS]
+        linarith
+    _ ≤ G * R / 2 * (2 * (D + Real.log 3) / √((k : ℝ) + 1)) :=
+        mul_le_mul_of_nonneg_left h11 (by positivity)
+    _ = _ := by ring
+
+/-- **The `O(1 / √k)` rate of the projected subgradient method on a bounded set**, sharper than
+[Beck, Theorem 8.30][Beck]: let `‖a - b‖² ≤ 2 Θ` for `a, b ∈ C`, `‖u n‖ ≤ G` for `n ≤ k`, `k ≥ 1`,
+and let the steps satisfy `t n ‖u n‖ ≤ √(2 Θ) / √(n + 1) ≤ G t n`, as
+`t n = √(2 Θ) / (G √(n + 1))` and `t n = √(2 Θ) / (‖u n‖ √(n + 1))` do. Then
+`min_{n ≤ k} f (x n) - f y ≤ G √(2 Θ) (1 + log 3) / √(k + 1)` for every `y ∈ C`. [Beck] has the
+larger bound `2 (1 + log 3) G √(2 Θ) / √(k + 2)`, for `k ≥ 2` and a compact `C`. -/
+theorem projectedSubgradient_bestValue_sub_le_of_bounded (hC : Convex ℝ C)
+    (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
+    (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
+    (hG : 0 ≤ G) {Θ : ℝ} (hΘ : ∀ a ∈ C, ∀ b ∈ C, ‖a - b‖ ^ 2 ≤ 2 * Θ) {k : ℕ} (hk : 1 ≤ k)
+    (ht₁ : ∀ n ≤ k, t n * ‖u n‖ ≤ √(2 * Θ) / √((n : ℝ) + 1))
+    (ht₂ : ∀ n ≤ k, √(2 * Θ) / √((n : ℝ) + 1) ≤ G * t n) (hy : y ∈ C) :
+    bestValue f x k - f y ≤ G * √(2 * Θ) * (1 + Real.log 3) / √((k : ℝ) + 1) := by
+  have hxC k := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
+  obtain ⟨m, -, hm⟩ := exists_le_and_apply_eq_bestValue f x k
+  have h2Θ : 0 ≤ 2 * Θ := (sq_nonneg _).trans (hΘ y hy y hy)
+  rcases h2Θ.eq_or_lt with h0 | h0
+  · have h1 := hΘ _ (hxC m) y hy
+    rw [← h0] at h1
+    have h2 : x m = y := sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+      (le_antisymm h1 (sq_nonneg _))))
+    rw [← hm, h2, sub_self, ← h0, Real.sqrt_zero]
+    simp
+  · rw [← hm]
+    refine le_div_sqrt_of_forall_le_sub (d := fun n ↦ ‖x n - y‖ ^ 2) (e := fun n ↦ f (x n) - f y)
+      hk hG (Real.sqrt_pos.2 h0) zero_le_one (sq_nonneg _) (fun n _ ↦ ht n) (fun n hn ↦ ?_)
+      (fun n _ ↦ ?_) ht₂ (fun n hn ↦ sub_le_sub_right (hm ▸ bestValue_le hn) _)
+    · refine (projectedSubgradient_norm_sub_sq_le hC (hu n) (hx n) (ht n) hy).trans ?_
+      rw [← mul_pow]
+      exact add_le_add le_rfl (pow_le_pow_left₀ (mul_nonneg (ht n) (norm_nonneg _)) (ht₁ n hn) 2)
+    · rw [one_mul, Real.sq_sqrt h2Θ]
+      exact hΘ _ (hxC n) y hy
 
 /-- **The `O(log k / √k)` rate with dynamic steps** [Beck, Theorem 8.28 (a)][Beck]: with steps
 `t k = 1 / (‖u k‖ √(k + 1))` whenever `u k ≠ 0` and `‖u k‖ ≤ G` for `k < N`, `N > 0`, every best

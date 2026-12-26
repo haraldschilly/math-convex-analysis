@@ -1628,8 +1628,7 @@ Fixed points, monotone operators and first-order methods:
   basic inequality to the proof of [Beck, Theorem 8.25], names, the `prox` route, Beck's exact hypotheses of Theorem
   8.25 for the best value, a shared Jensen step, Mathlib's Gauss sum; Mathlib has no quadratic growth lemma for
   strongly convex functions, so `StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn` stays). Left out: the `O(1 / √k)`
-  rate for compact `C` [Beck, Theorem 8.30] (its proof needs the tail bounds of [Beck, Lemma 8.27 (b)]; a fixed
-  horizon with a constant step gives the same order), the complexity form [Beck, Theorem 8.18] (a rewriting of the
+  rate for compact `C` [Beck, Theorem 8.30] (done later in M21-C), the complexity form [Beck, Theorem 8.18] (a rewriting of the
   rate), and the convex feasibility problem with the greedy projection algorithm [Beck, Section 8.2.3] (needs the
   subdifferential of `max_i d_{S_i}`; alternating projections are in `BestApproximation.lean`). Mathlib has no
   subgradient method; no open PR (searched 2026-12-03 for subgradient method, projected subgradient, Polyak step,
@@ -4905,7 +4904,30 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   runs under a boundedness condition); one induction for both backtracking theorems; two matrix lemmas dropped for
   Mathlib's; credit to Chambolle and Pock and the case of strongly convex `g`; citations and wording. Not changed:
   `constantStep_sub_le` keeps its own proof, since it is a case of Nesterov's general scheme.
-- [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.4, 8.5]).
+- [x] C. incremental and dual projected subgradient methods ([Beck, Sections 8.4, 8.5]). Done (2026-12-26), three files and an
+  addition to `ProjectedSubgradient.lean`.
+  `ProjectedSubgradient.lean`: the `O(1 / √k)` rate of the best value on bounded sets (**Theorem 8.30**, from M17-B), with
+  about half of the constant and for `k ≥ 1`, from a corrected Lemma 8.27 (b); the lemma as printed is false for very
+  negative `D` (`FINDINGS.md`).
+  `IncrementalSubgradient.lean`: runs as a predicate, with an order of the components that may change between the cycles and
+  one constant for each component; **Lemma 8.39** for every point of the set, constant steps, **Theorem 8.40** (a) for the
+  infimum and (b) with a sharper constant; runs exist.
+  `LagrangeDual.lean`: the dual function on a set `X` with inequality constraints, its concavity and subgradients,
+  **Theorem 8.42, Corollary 8.43** and a multiplier with this bound; **Theorem 3.60** with products in place of quotients and an
+  equality residual, and its scalar form for package G; **Lemma 8.44**. `nlpDual` in `Sensitivity.lean` is a case, and its
+  concavity is now derived from the general one.
+  `DualSubgradient.lean`: runs as a predicate, shown to be runs of the projected subgradient method for `-q`; **Lemma 8.45**
+  for all steps and ranges of iterates, constant steps, **Theorem 8.46, Lemma 8.47, Theorem 8.48, Corollary 8.49**, the best dual
+  value; runs exist for compact `X` and continuous functions; **Example 8.50** and the network problem of **Section 8.5.4**.
+  Witnesses in `verify/NonVacuity.lean`: an incremental run with alternating order, a projected run on `[-1, 1]`, the linear
+  program (8.90) with its optimal value `3 / 2` and Slater point, a network with one link.
+  Left out: the stochastic method ([Beck, Section 8.3]; expectations are in `StochasticGradient.lean`), a random order of the
+  components, averages of the iterates of the incremental method, equality constraints and general cones in the dual method,
+  numerical comparisons.
+  Mathlib has no subgradient method and no Lagrangian dual function; no open PR (searched 2026-12-26 for incremental
+  subgradient, subgradient method, dual subgradient, Lagrangian dual, Slater, dual function). optlib has the subgradient method for one
+  function and weak duality. ReasBook (branch `v4.30.0`) has Lemma 8.27, Theorem 8.30, Lemma 8.39, Theorem 8.40 and Theorem 8.42 to
+  Corollary 8.49, close to the book; we found no Examples 8.50 and 8.51 and no Theorem 3.60 there. Nothing adapted.
 - [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, several
   terms, one-dimensional total variation as an example. The dual block methods need [Beck, Chapter 11] (block proximal
   gradient), which is not in the library; both are left for a later package.
@@ -4925,7 +4947,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.4, 8.5); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%) | spectral functions (Chapter 7); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |

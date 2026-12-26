@@ -372,6 +372,15 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
+- **Beck, Lemma 8.27** (bounds for `(D + ∑ 1/(n + 1)) / ∑ 1/√(n + 1)` over all `n ≤ k` and over the last half of them, used
+  for the rates of the projected, incremental and dual subgradient methods) is stated for every real `D`. For very
+  negative `D` both parts fail, since the bound has the larger factor in front of `D` and is then the smaller number:
+  counterexamples are `D = -100` with `k = 1` in (a) and `k = 2` in (b). In all uses in the book `D` is a
+  squared distance or a similar nonnegative number, so no theorem is affected. Part (a) holds for `D ≥ 0`; part (b) for
+  `D ≥ -log 3`, even with `2 (D + log 3) / √(k + 1)` in place of `4 (D + log 3) / √(k + 2)` and for `k ≥ 1`. Literature: a
+  short web search (2026-12-26) found no list of errata. ReasBook assumes `D ≥ 0`; we found no counterexample there.
+  Lean: [`exists_lt_add_sum_Ico_half_div`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.exists_lt_add_sum_Ico_half_div),
+  [`add_sum_Ico_half_div_le`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.add_sum_Ico_half_div_le).
 
 ## Statements that need their context
 
@@ -495,6 +504,14 @@ counterexample to the first reading and the statement under the contextual one.
   of (a) still holds there. ReasBook states (a) as printed and defines the weights of (b) separately at `k = 0`.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+- **Beck, Theorems 3.60, 8.46 and 8.48** (separate bounds on the value and on the violation of the constraints): the
+  bounds on the violation divide by a number that may be `0`. Theorem 3.60 allows `ρ₁ = 0` if the multiplier is `0`, and
+  in (8.79) and (8.87) `α = 0` if the Slater point is itself a solution. There is then no bound on the violation: for
+  `f = 0` every point minimizes `f`. The repair is immediate: the library bounds the products `ρ₁ ‖(g y)₊‖` and
+  `c ‖(g y)₊‖` for every `c ≥ α`, so any positive `c ≥ α` gives a bound. ReasBook assumes `α > 0`.
+  Lean: [`sub_le_and_mul_infeasibility_le`](ConvexAnalysis/LagrangeDual.lean#ConvexAnalysis.sub_le_and_mul_infeasibility_le),
+  [`IsDualSubgradientRun.average_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.average_le_of_slater),
+  [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).
 - **Beck, Example 9.17** (mirror descent on the simplex): in (9.25) the entropy is `∞` outside the open orthant. This
   function is not closed, and its domain does not contain the simplex, although Assumption 9.3 requires both; the
   definition of Example 9.10, on the closed orthant, is meant. ReasBook uses the definition on the closed orthant.
@@ -1131,3 +1148,16 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`IsFilterRun.exists_tendsto_objective`](ConvexAnalysis/FilterGlobalConvergence.lean#ConvexAnalysis.IsFilterRun.exists_tendsto_objective),
   [`IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_mapClusterPt_isKKTPoint),
   [`IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsTrustRegionFilterRun.exists_isKKTPoint_of_mapClusterPt).
+- **Incremental and dual projected subgradient methods** (Beck, Theorem 8.30, Lemma 8.39 to Corollary 8.49). The `O(1 / √k)`
+  rates over the last half of the iterates (Theorems 8.30, 8.40 (b) and 8.48) hold from `k = 1` and with about half of the
+  constant. The incremental method may take the components in a different order in each cycle, with a constant of its own for
+  each, and the estimates compare with every point of the set, not only with minimizers (this is also in Bertsekas'
+  survey, [arXiv:1507.01030](https://arxiv.org/abs/1507.01030), Proposition 3.1). The bounds for the dual method need no
+  primal solution, no minimizer of the Lagrangian for multipliers off the run and no topology on the space, hold for all
+  nonnegative steps over any range of iterates, and have `‖λ‖² + ρ²` in place of `(‖λ‖ + ρ)²`. For constant steps
+  averages over all iterates are due to Nedić and Ozdaglar (2009).
+  Lean: [`projectedSubgradient_bestValue_sub_le_of_bounded`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_bestValue_sub_le_of_bounded),
+  [`IsIncrementalSubgradientRun.norm_sub_sq_le`](ConvexAnalysis/IncrementalSubgradient.lean#ConvexAnalysis.IsIncrementalSubgradientRun.norm_sub_sq_le),
+  [`IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded`](ConvexAnalysis/IncrementalSubgradient.lean#ConvexAnalysis.IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded),
+  [`IsDualSubgradientRun.sub_add_mul_infeasibility_le`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le),
+  [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).

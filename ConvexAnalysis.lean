@@ -23,6 +23,7 @@ import ConvexAnalysis.MonotoneOperator
 import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Gradient
 import ConvexAnalysis.KKT
+import ConvexAnalysis.LagrangeDual
 import ConvexAnalysis.Hemicontinuity
 import ConvexAnalysis.Nash
 import ConvexAnalysis.LinearProgramming
@@ -32,6 +33,8 @@ import ConvexAnalysis.Averaged
 import ConvexAnalysis.Fejer
 import ConvexAnalysis.QuasiFejer
 import ConvexAnalysis.ProjectedSubgradient
+import ConvexAnalysis.IncrementalSubgradient
+import ConvexAnalysis.DualSubgradient
 import ConvexAnalysis.ConditionalGradient
 import ConvexAnalysis.WeakConvergence
 import ConvexAnalysis.IterateConvergence

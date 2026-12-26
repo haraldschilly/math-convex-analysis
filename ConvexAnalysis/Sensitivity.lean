@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.AugmentedLagrangian
+public import ConvexAnalysis.LagrangeDual
 
 /-!
 # Sensitivity and Lagrangian duality for nonlinear programs
@@ -399,20 +400,17 @@ noncomputable def nlpDual (f : H → ℝ) (c : ι → H → ℝ) (lam : ι → �
 theorem nlpDual_le (lam : ι → ℝ) (y : H) : nlpDual f c lam ≤ nlpLagrangian f c lam y :=
   iInf_le (fun y ↦ (nlpLagrangian f c lam y : EReal)) y
 
+/-- `ConvexAnalysis.nlpDual` is the dual function `ConvexAnalysis.dualFunction` of the constraints
+`-c i y ≤ 0` on the whole space. -/
+theorem nlpDual_eq_dualFunction (lam : ι → ℝ) :
+    nlpDual f c lam = dualFunction f (fun i y ↦ -c i y) univ lam := by
+  simp [nlpDual, dualFunction, nlpLagrangian, sub_eq_add_neg]
+
 /-- **The dual function is concave** [NW, Theorem 12.10][NW]: `-q` is convex as an extended real
 valued function on `ι → ℝ`. -/
 theorem convexFun_neg_nlpDual : ConvexFun fun lam : ι → ℝ ↦ -nlpDual f c lam := by
-  have h : (fun lam : ι → ℝ ↦ -nlpDual f c lam) =
-      fun lam ↦ ⨆ y, ((-nlpLagrangian f c lam y : ℝ) : EReal) := by
-    funext lam
-    simp only [nlpDual, EReal.coe_neg]
-    exact EReal.negOrderIso.map_iInf _
-  rw [h]
-  refine ConvexFun.iSup fun y ↦ convexFun_coe_iff.2 ⟨convex_univ, fun a _ b _ s t _ _ hst ↦ ?_⟩
-  refine le_of_eq ?_
-  simp only [nlpLagrangian, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul,
-    Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
-  linear_combination (f y) * hst
+  convert (convexFun_neg_dualFunction f (fun i y ↦ -c i y) univ) using 2 with lam
+  rw [nlpDual_eq_dualFunction]
 
 /-- **The domain of the dual function is convex** [NW, Theorem 12.10][NW]: the set
 `D = {λ | q λ > -∞}` is convex. -/
