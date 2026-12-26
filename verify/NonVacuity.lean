@@ -537,13 +537,16 @@ subgradient method in `ℝ⁴`, `NonsmoothLowerBound.exists_forall_le_sub_of_str
 `NonsmoothLowerBound.exists_forall_isLevelRun` in `ℝ⁴`),
 `BregmanDistance` and `BregmanProx` (with `y² / 2` on `[-1, 1]`: `exists_forall_isMirrorStep`,
 `bregmanDist_half_norm_sq`; `nonempty_subdifferential_of_isMinOn_add_of_mem_interior` for
-`x log x` on `[0, 1]`), `MirrorDescent` (`mirrorDescent_bestValue_add_sub_le_of_dynamic` for
+`x log x` on `[0, 1]` at its minimizer `e⁻¹`; `existsUnique_isMirrorStep_mem_interior` for
+`g = -log`, whose domain is not closed), `MirrorDescent`
+(`mirrorDescent_bestValue_add_sub_le_of_dynamic` for
 `|y| + |y|` with one summand kept in the step, `mirrorDescent_tendsto_bestValue` for `|y|`, and
 the other rates through the entropic method), `EntropicMirrorDescent` (for `|y 0 - 1/4|` on the
 simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const`,
 `entropicDescent_average_sub_le_of_const`, `entropicDescent_bestValue_sub_le_of_dynamic` and
 `projectedSubgradient_simplex_bestValue_sub_le`; one explicit update; Pinsker's inequality for
-`(1, 0)`; `multiplicativeWeights_regret_le_sqrt` for alternating losses),
+`(1, 0)`; `multiplicativeWeights_regret_le_sqrt` for alternating losses;
+`exists_forall_isMirrorStep_negEntropy` on a part of the simplex),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -16164,7 +16167,7 @@ example : ∃ x : ℕ → Fin 2 → ℝ, (∀ i, x 0 i = 1 / 2) ∧ x 1 ≠ x 0 
     rw [abs_mul, abs_mul, abs_of_nonneg hb, abs_of_nonneg hc]
   have h2 := entropicDescent_average_sub_le_of_const (N := 399) (L := 1) hf (x := x)
     (a := fun k ↦ quarterLoss (x k)) rfl (fun _ _ ↦ rfl)
-    (fun k _ y _ ↦ quarterLoss_le (x k) y) one_pos (fun k _ ↦ abs_quarterLoss_le (x k)) quarter_mem
+    (fun k _ y _ ↦ quarterLoss_le (x k) y) (fun k _ ↦ abs_quarterLoss_le (x k)) quarter_mem
   refine ⟨x, fun i ↦ ?_, fun h ↦ ?_, ?_, ?_⟩
   · change ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹ = 1 / 2
     norm_num
@@ -16342,12 +16345,34 @@ example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ Tendsto (bestValue (fun y ↦ |y|) x)
       rw [div_pow, one_pow]
     exact hs.hasSum.tendsto_sum_nat.div_atTop Real.tendsto_sum_range_one_div_nat_succ_atTop
 
-/-- The minimizer of `x log x + ι_[0,1]` is a point where `x log x` (as an extended valued function
-with domain `[0, ∞)`) has a subgradient: here `1` lies in the interior of the domain. -/
-example {z : ℝ} (hz : IsMinOn (((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) +
-    convexIndicator (Ici 0)) + convexIndicator (Icc (0 : ℝ) 1)) univ z) :
-    (subdifferential ((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0))
-      z).Nonempty := by
+/-- The minimizer `e⁻¹` of `x log x + ι_[0,1]` is a point where `x log x` (as an extended valued
+function with domain `[0, ∞)`) has a subgradient: here `1` lies in the interior of the domain. -/
+example : (subdifferential ((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0))
+      (Real.exp (-1))).Nonempty := by
+  have hz : IsMinOn (((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) +
+      convexIndicator (Ici 0)) + convexIndicator (Icc (0 : ℝ) 1)) univ (Real.exp (-1)) := by
+    have he := Real.exp_pos (-1)
+    have he1 : Real.exp (-1) ≤ 1 := by simp
+    refine isMinOn_univ_iff.2 fun y ↦ ?_
+    rw [Pi.add_apply, Pi.add_apply, convexIndicator_of_mem (mem_Ici.2 he.le),
+      convexIndicator_of_mem (show Real.exp (-1) ∈ Icc (0 : ℝ) 1 from ⟨he.le, he1⟩), add_zero,
+      add_zero, Real.log_exp]
+    by_cases hy : y ∈ Icc (0 : ℝ) 1
+    · rw [Pi.add_apply, Pi.add_apply, convexIndicator_of_mem hy, add_zero,
+        convexIndicator_of_mem (mem_Ici.2 hy.1), add_zero, EReal.coe_le_coe_iff]
+      rcases hy.1.eq_or_lt with h0 | h0
+      · rw [← h0]
+        simp [he.le]
+      · have h1 := Real.add_one_le_exp (-1 - Real.log y)
+        rw [Real.exp_sub, Real.exp_log h0, le_div_iff₀ h0] at h1
+        linarith
+    · rw [Pi.add_apply _ (convexIndicator (Icc (0 : ℝ) 1)), convexIndicator_of_notMem hy,
+        EReal.add_top_of_ne_bot]
+      · exact le_top
+      · rw [Pi.add_apply]
+        by_cases h0 : y ∈ Ici (0 : ℝ)
+        · simp [convexIndicator_of_mem h0, -EReal.coe_mul]
+        · simp [convexIndicator_of_notMem h0, -EReal.coe_mul]
   have hdom : ∀ x : ℝ, 0 ≤ x → x ∈ effectiveDomain
       ((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0)) := fun x hx ↦ by
     rw [mem_effectiveDomain, Pi.add_apply, convexIndicator_of_mem (mem_Ici.2 hx), add_zero]
@@ -16366,6 +16391,88 @@ example {z : ℝ} (hz : IsMinOn (((fun x : ℝ ↦ ((x * Real.log x : ℝ) : ERe
   · exact mem_interior.2 ⟨Ioi 0, fun x hx ↦ hdom x (le_of_lt hx), isOpen_Ioi, mem_Ioi.2 one_pos⟩
   · rw [effectiveDomain_convexIndicator]
     norm_num
+
+/-- A mirror step for `g = -log`, whose domain `(0, ∞)` is not closed, with `ω = y² / 2`: from every
+`x` there is exactly one step with the functional `0` and step size `1`, and it is positive. -/
+example (x : ℝ) :
+    ∃! x', 0 < x' ∧ IsMirrorStep (Ioi 0) (fun y ↦ -Real.log y) (innerSL ℝ) 1 0 x x' := by
+  set g : ℝ → EReal := (fun y ↦ ((-Real.log y : ℝ) : EReal)) + convexIndicator (Ioi 0) with hg
+  have hgs : ∀ {y : ℝ}, 0 < y → g y = ((-Real.log y : ℝ) : EReal) := fun hy ↦ by
+    simp [hg, convexIndicator_of_mem (mem_Ioi.2 hy)]
+  have hgn : ∀ {y : ℝ}, y ≤ 0 → g y = ⊤ := fun {y} hy ↦ by
+    rw [hg, Pi.add_apply, convexIndicator_of_notMem (show y ∉ Ioi (0 : ℝ) from not_lt.2 hy),
+      EReal.coe_add_top]
+  have hdom : effectiveDomain g = Ioi 0 := by
+    ext y
+    rw [mem_effectiveDomain, mem_Ioi]
+    rcases lt_or_ge 0 y with hy | hy
+    · simp [hgs hy, hy, -EReal.coe_neg]
+    · simp [hgn hy, not_lt.2 hy]
+  have hgl : LowerSemicontinuous g := by
+    intro y c hc
+    change c < g y at hc
+    rcases lt_or_ge 0 y with hy | hy
+    · rw [hgs hy] at hc
+      have h1 : ContinuousAt (fun z : ℝ ↦ ((-Real.log z : ℝ) : EReal)) y :=
+        continuous_coe_real_ereal.continuousAt.comp (Real.continuousAt_log hy.ne').neg
+      filter_upwards [h1.eventually (lt_mem_nhds hc), lt_mem_nhds hy] with z hz hz0
+      change c < g z
+      rwa [hgs hz0]
+    · rw [hgn hy] at hc
+      obtain ⟨r, hcr, -⟩ := EReal.lt_iff_exists_real_btwn.1 hc
+      filter_upwards [gt_mem_nhds (hy.trans_lt (Real.exp_pos (-r)))] with z hz
+      change c < g z
+      rcases lt_or_ge 0 z with hz0 | hz0
+      · rw [hgs hz0]
+        refine hcr.trans (EReal.coe_lt_coe_iff.2 ?_)
+        have := (Real.log_lt_iff_lt_exp hz0).2 hz
+        linarith
+      · rw [hgn hz0]
+        exact hc
+  have hgp : IsProper g := by
+    refine ⟨fun y ↦ ?_, 1, by rw [hdom]; exact mem_Ioi.2 one_pos⟩
+    rcases lt_or_ge 0 y with hy | hy
+    · rw [hgs hy]
+      exact EReal.bot_lt_coe _
+    · simp [hgn hy]
+  have hωd : effectiveDomain (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) = univ :=
+    eq_univ_of_forall fun y ↦ EReal.coe_lt_top _
+  have h := existsUnique_isMirrorStep_mem_interior (g := g) (σ := 1) (t := 1)
+    (ω := fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal)) (w' := innerSL ℝ)
+    (convexFun_coe_add_convexIndicator_iff.2 strictConcaveOn_log_Ioi.concaveOn.neg) hgp hgl
+    (convexFun_coe_iff.2 ((strongConvexOn_half_norm_sq convex_univ).strictConvexOn
+      one_pos).convexOn)
+    ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (by rw [hωd]; exact subset_univ _)
+    (by simpa only [EReal.toReal_coe] using strongConvexOn_half_norm_sq (hdom ▸ convex_Ioi 0))
+    one_pos (fun b _ _ ↦ ⟨by rw [hωd, interior_univ]; exact mem_univ b, by
+      simpa only [EReal.toReal_coe] using hasFDerivAt_half_norm_sq b⟩)
+    ⟨1, by rw [hdom]; exact mem_Ioi.2 one_pos, by rw [hωd, interior_univ]; exact mem_univ _⟩ one_pos
+    0 x
+  rw [hdom, hωd, interior_univ, inter_univ] at h
+  refine (existsUnique_congr fun x' ↦ and_congr_right fun hx' ↦ ?_).1 h
+  refine and_congr_right fun _ ↦ forall₂_congr fun y hy ↦ ?_
+  beta_reduce
+  rw [hgs hx', hgs hy, EReal.toReal_coe, EReal.toReal_coe]
+
+/-- Entropic mirror descent on the part `y 0 ≤ 1/3` of the simplex of `ℝ²`, from `(1/4, 3/4)`: a run
+with positive iterates exists, for the losses `(1, 0)` and the steps `1`. -/
+example : ∃ x : ℕ → PiLp 1 fun _ : Fin 2 ↦ ℝ, x 0 = WithLp.toLp 1 ![1 / 4, 3 / 4] ∧
+    ∀ k, (∀ i, 0 < x k i) ∧ IsMirrorStep (l1Simplex (Fin 2) ∩ {y | y 0 ≤ 1 / 3}) 0 negEntropyDeriv 1
+      (l1Dual ![1, 0]) (x k) (x (k + 1)) := by
+  have hcont : ∀ i, Continuous fun y : PiLp 1 fun _ : Fin 2 ↦ ℝ ↦ y i := fun i ↦
+    (PiLp.proj (𝕜 := ℝ) 1 (fun _ : Fin 2 ↦ ℝ) i).continuous
+  refine exists_forall_isMirrorStep_negEntropy (T := fun _ _ ↦ 1)
+    ((isCompact_probabilitySimplex.isClosed.preimage (PiLp.continuous_ofLp 1 _)).inter
+      (isClosed_le (hcont 0) continuous_const))
+    (strongConvexOn_negEntropy.1.inter fun y hy z hz b c hb hc hbc ↦ ?_) inter_subset_left
+    (fun _ _ ↦ l1Dual ![1, 0]) (fun _ _ ↦ one_pos) ⟨quarter_mem, by norm_num⟩ fun i ↦ ?_
+  · change b * y 0 + c * z 0 ≤ 1 / 3
+    have h1 : y 0 ≤ 1 / 3 := hy
+    have h2 : z 0 ≤ 1 / 3 := hz
+    nlinarith
+  · fin_cases i <;> norm_num
 
 end MirrorDescent
 

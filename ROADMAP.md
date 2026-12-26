@@ -4603,9 +4603,12 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   derivative within `C` at the new point it is equivalent to the minimization of `t (g y + h y) + B(y, x)` over `C`
   (**Theorem 9.12** with its converse); one minimizer on nonempty closed sets of Banach spaces for `w` strongly convex and
   `w`, `h` lower semicontinuous on `C`; runs, if `w` has derivatives within `C` at all points of `C`; the Euclidean step is the projected or
-  proximal subgradient step. **Lemma 9.7, Theorems 9.8 and 9.12 are false as stated** in the claim that the minimizer
-  lies in `dom ∂ω` (counterexample `x log x`, `C = {0}`); it holds if `dom ψ` meets the interior of `dom ω`, in finite-dimensional inner
-  product spaces, or if `ω` is continuous at a common point, in Hilbert spaces.
+  proximal subgradient step. **Lemma 9.7, Theorems 9.8, 9.12 and 9.24 are false as stated** in the claim that the
+  minimizer lies in `dom ∂ω` (counterexample `x log x`, `C = {0}`); in finite dimension it holds if and only if `dom ψ`
+  meets the interior of `dom ω` (`mem_interior_iff_of_isMinOn_add`), in Hilbert spaces if `ω` is continuous at a common
+  point. The corrected **Theorems 9.8 and 9.24** in finite-dimensional normed spaces, for closed convex `g` whose domain
+  need not be closed: exactly one mirror step in `dom g ∩ int dom ω`, and runs that stay there
+  (`exists_forall_isMirrorStep_mem_interior`); without the claim on `dom ∂ω` in Banach spaces.
   `MirrorDescent.lean` (real normed spaces; `w` `σ`-strongly convex on `C`, `σ > 0`, with derivatives within `C` at the
   iterates; every comparison point `u ∈ C`): the fundamental inequality (**Lemma 9.13**) and its sum, a regret bound; for
   subgradients of norm at most `L`: **Lemma 9.14**, the best constant steps (**Lemma 9.15**), the rates with constant
@@ -4615,8 +4618,9 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   nonincreasing steps. `EntropicMirrorDescent.lean`: Pinsker's inequality for finite distributions; the negative entropy
   is `1`-strongly convex on the whole simplex for the `ℓ₁` norm (**Example 5.27**); the multiplicative update is the
   unique solution of the step from a positive vector (**Example 9.10**); from the uniform vector, for subgradients with
-  entries at most `L` in absolute value, `√(2 log n) L / √(N + 1)` for the best value and, for `n ≥ 2`, `L > 0` and
-  convex `f`, for the mean, and a rate with dynamic steps; the Euclidean bound (**Example 9.17**); the regret of
+  entries at most `L` in absolute value, `√(2 log n) L / √(N + 1)` for the best value and, for
+  convex `f`, for the mean, and a rate with dynamic steps; runs with positive iterates on every closed convex part of the
+  simplex with a positive point (`exists_forall_isMirrorStep_negEntropy`); the Euclidean bound (**Example 9.17**); the regret of
   multiplicative weights, `log n / η + η N L² / 2` and `L √(2 N log n)`.
   Helpers in older files: `bestValue_sub_le_div` (`BestValue.lean`), minimizers of strongly convex functions on closed
   sets of Banach spaces (`StrongConvexOn.existsUnique_isMinOn`, `UniformConvexFun.lean`), where
@@ -4624,12 +4628,22 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   **Left out**: uniqueness of the best constant steps in Lemma 9.15; the ratio of the two bounds in Example 9.17 as a
   theorem; Examples 9.19, 9.28 and 9.29; the better constant for losses in `[0, 1]` (Hoeffding's lemma); strongly convex
   objectives and stochastic subgradients (not in the brief); Legendre functions and the non-Euclidean proximal gradient
-  method (M21; `IsMirrorStep` has the form its step needs); the corrected Lemma 9.7 in normed spaces, since the
-  subdifferentials of the library live in Hilbert spaces. `ProjectedSubgradient.lean` is not derived from mirror descent:
+  method (M21; `IsMirrorStep` has the form its step needs, and its steps are well defined by
+  `existsUnique_isMirrorStep_mem_interior`). `ProjectedSubgradient.lean` is not derived from mirror descent:
   the proofs would not become shorter, and it covers strongly convex objectives.
   **Mathlib** (Bregman, mirror descent, proximal, Pinsker, relative entropy, total variation, multiplicative weights,
   Legendre function): nothing in master; #36637 (Pinsker for finite distributions) was closed without a merge. A code
   search of optlib and ReasBook for Bregman distances and mirror descent found no Lean code.
+  Reviewed by a Claude agent (`research/m19/review-F-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M19F.md`); no statement was false or vacuous. Acted on: all findings. Theorem 9.24 was
+  added to the false statements, with the converse of the corrected lemma; the steps that stay where `ω` is differentiable
+  and the version for domains that are not closed are new; the plain method no longer assumes a step after the last
+  iterate (the composite one does, so the index ranges differ by one); no `L > 0`, `Θ > 0` or `n ≥ 2` in the rates for the mean
+  with constant steps, which are now called `average` in both files; three small facts on Bregman distances for M21; lighter
+  imports; text corrections. Of the two later texts that the review names for the missing condition, only Vandenberghe's
+  notes state it for the general step; the survey arXiv:2101.00935 refers to other literature there. The coverage percentage
+  of Beck is unchanged until the next survey. **For docking**: softmax as a proximity operator (`ProxActivation.lean`) from
+  `isMinOn_iff_eq_entropicStep`.
 - [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
   coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
 
@@ -4652,7 +4666,7 @@ numbers and the scopes there stay.
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.
 4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
-   far: [HT, Proposition IX.4]; [Beck, Lemma 9.7]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
+   far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
    [NW, Algorithm 18.3] and [NW, Theorem 17.6]; the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28

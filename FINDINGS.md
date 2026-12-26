@@ -303,21 +303,30 @@ numbers refer to the editions in `docs/references.bib`.
   [`two_sq_mul_ellipsoidRatio_two_pow_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.two_sq_mul_ellipsoidRatio_two_pow_le),
   [`exists_sub_le_of_localizationSet_subset`](ConvexAnalysis/CuttingPlaneSchemes.lean#ConvexAnalysis.exists_sub_le_of_localizationSet_subset).
 
-- **Beck, Lemma 9.7, Theorem 9.8 and Theorem 9.12** (*First-Order Methods in Optimization*, Section 9.2: the minimizer
-  of `ψ + ω` exists, is unique and lies in `dom ∂ω`). The assumptions are that `ω` is proper, closed, convex and
-  differentiable over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_(dom ψ)` is strongly convex. Existence and
-  uniqueness hold, but the minimizer need not lie in `dom ∂ω`: for `ω x = x log x` on `[0, ∞)` and `ψ = δ_{0}` it is
-  `0`, where `ω` has no subgradient. The proof uses the sum rule for subdifferentials (Theorem 3.40), which needs a
-  common point of the relative interiors of `dom ψ` and `dom ω`; this is not assumed. Theorem 9.8 (`ψ` linear plus
-  `δ_C`) and Theorem 9.12 (whose conclusion contains `∇ω` at the minimizer) fail for the same data.
+- **Beck, Lemma 9.7 and Theorems 9.8, 9.12 and 9.24** (*First-Order Methods in Optimization*, Sections 9.1–9.3: the
+  minimizer of `ψ + ω` exists, is unique and lies in `dom ∂ω`; so the steps of mirror descent and of mirror-C are well
+  defined). The assumptions of the lemma are that `ψ` and `ω` are proper, closed and convex, that `ω` is differentiable
+  over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_(dom ψ)` is strongly convex. Existence and uniqueness hold, but the
+  minimizer need not lie in `dom ∂ω`: for `ω x = x log x` on `[0, ∞)` and `ψ = δ_{0}` it is `0`, where `ω` has no
+  subgradient. The proof uses the sum rule for subdifferentials (Theorem 3.40), which needs a common point of the
+  relative interiors of `dom ψ` and `dom ω`; this is not assumed. Theorem 9.8 (`ψ` linear plus `δ_C`), Theorem 9.12
+  (whose conclusion contains `∇ω` at the minimizer) and Theorem 9.24 (`ψ` linear plus `g`, here `g = δ_{0}`) fail for the
+  same data.
 
-  **Corrected** (in Lean, for finite-dimensional inner product spaces): the claim holds if `dom ψ` meets the interior of
-  `dom ω`; under the assumptions on `ω` this says `dom ψ ∩ dom ∂ω ≠ ∅`. In Hilbert spaces it suffices that `ω` is
-  continuous at a point of `dom ψ ∩ dom ω`. The rates of mirror descent in Chapter 9 are not affected, since the method
-  starts at a point of `C ∩ dom ∂ω`.
-  Literature: a short web search found no erratum for this book; the publisher's page was not checked.
+  **Corrected** (in Lean): the claim holds if `dom ψ` meets the interior of `dom ω`; under the assumptions on `ω` this says
+  `dom ψ ∩ dom ∂ω ≠ ∅`. The condition is also necessary, since the claim puts the minimizer in this set. The norm plays no
+  role in finite dimension, and any inner product will do for the proof. In Hilbert spaces it suffices that `ω` is
+  continuous at a point of `dom ψ ∩ dom ω`. Theorems 9.8 and 9.24 hold with the added condition.
+  The methods are not affected: mirror descent, mirror-C and the non-Euclidean proximal gradient method (Section 10.9,
+  which uses the lemma too) start at a point of `dom ψ ∩ dom ∂ω`, and each step returns such a point (in Lean).
+
+  Literature: a short web search found no erratum; the publisher's page was not checked. Vandenberghe's lecture notes
+  (ECE236C, UCLA, Spring 2022, lecture 17 on generalized distances) use the step only if, for all data, it has a unique
+  minimizer in the interior of `dom ω`.
   Lean: [`exists_isMinOn_add_subdifferential_eq_empty`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_isMinOn_add_subdifferential_eq_empty),
-  [`nonempty_subdifferential_of_isMinOn_add_of_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add_of_mem_interior),
+  [`mem_interior_iff_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.mem_interior_iff_of_isMinOn_add),
+  [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),
+  [`exists_forall_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_forall_isMirrorStep_mem_interior),
   [`nonempty_subdifferential_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add).
 
 ## Statements that need their context
@@ -450,9 +459,11 @@ counterexample to the first reading and the statement under the contextual one.
   of (a) still holds there.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Beck, Example 9.17** (mirror descent on the simplex): (9.25) defines the entropy with the open orthant as its domain,
-  which is not closed and does not contain the simplex; the definition of Example 9.10, on the closed orthant, is meant.
-  Lean: [`strongConvexOn_negEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.strongConvexOn_negEntropy).
+- **Beck, Example 9.17** (mirror descent on the simplex): in (9.25) the entropy is `∞` outside the open orthant. This
+  function is not closed, and its domain does not contain the simplex, although Assumption 9.3 requires both; the
+  definition of Example 9.10, on the closed orthant, is meant.
+  Lean: [`lowerSemicontinuous_orthantEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.lowerSemicontinuous_orthantEntropy),
+  [`strongConvexOn_negEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.strongConvexOn_negEntropy).
 - **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
   minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
   and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
@@ -894,12 +905,16 @@ counterexample to the first reading and the statement under the contextual one.
 - **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
   not be compact.
   Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).
-- **Mirror descent** (Beck, Theorems 9.16, 9.18, 9.26 and 9.27): in every real normed space instead of finite dimension.
-  The bounds hold against every point `u` of the feasible set, so no minimizer needs to exist; the number `Θ` need only
-  bound the Bregman distance of this `u` to the start, not that of all feasible points; and the function `h` of the
-  composite method need only be bounded below at the iterates (Beck: `h ≥ 0`), with an additional term for `h (x 0)`.
-  Lean: [`mirrorDescent_bestValue_sub_le_of_const`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le_of_const),
+- **Mirror descent** (Beck, Lemmas 9.14 and 9.25, Theorems 9.16, 9.18, 9.26 and 9.27): in every real normed space
+  instead of finite dimension, and against every point `u` of the feasible set, so no minimizer needs to exist. In
+  Lemma 9.14 and Theorems 9.16 and 9.26 the number `Θ` need only bound the Bregman distance of this `u` to the start (Beck:
+  of all feasible points); Theorems 9.18 and 9.27 have the distance of a minimizer already in the source. In Lemma 9.25
+  and Theorem 9.27 the function `h` of the composite method need only be bounded below by some `m` at the iterates (Beck:
+  `h ≥ 0`), with `h (x 0) - m` for his term `h (x 0)`; in Theorem 9.26 `h (x 0) ≤ h (x k)` replaces `h ≥ 0 = h (x 0)`.
+  Lean: [`mirrorDescent_bestValue_sub_le`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le),
+  [`mirrorDescent_bestValue_sub_le_of_const`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le_of_const),
   [`mirrorDescent_tendsto_bestValue`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_tendsto_bestValue),
+  [`mirrorDescent_bestValue_add_sub_le`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_add_sub_le),
   [`mirrorDescent_bestValue_add_sub_le_of_const`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_add_sub_le_of_const),
   [`mirrorDescent_bestValue_add_sub_le_of_dynamic`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_add_sub_le_of_dynamic).
 - **Trust-region methods** (Nocedal–Wright, Chapter 4): the monotonicity of the dogleg path (Lemma 4.2) for

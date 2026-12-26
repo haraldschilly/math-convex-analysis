@@ -25,6 +25,8 @@ uniform distribution on `n` points is at most `log n`; so the rate depends on `n
 * `ConvexAnalysis.relativeEntropy x y = ∑ i, x i * log (x i / y i)`: the relative entropy
   (Kullback–Leibler divergence) of two vectors.
 * `ConvexAnalysis.entropicStep x a`: the multiplicative update of `x` with exponents `-a i`.
+* `ConvexAnalysis.orthantEntropy`: the negative entropy with the value `⊤` outside the closed
+  orthant.
 
 ## Main statements
 
@@ -44,9 +46,9 @@ uniform distribution on `n` points is at most `log n`; so the rate depends on `n
 * `ConvexAnalysis.entropicDescent_bestValue_sub_le_of_const`: from the uniform vector, with
   subgradients `|a k i| ≤ L` and the steps `√(2 log n) / (L √(N + 1))`, the least of
   `f (x 0), …, f (x N)` is at most `√(2 log n) L / √(N + 1)` above `f u`, for every `u` in the
-  simplex; for the mean of the iterates `ConvexAnalysis.entropicDescent_average_sub_le_of_const`,
-  and for steps `√2 / (L √(k + 1))`, which do not depend on the horizon,
-  `ConvexAnalysis.entropicDescent_bestValue_sub_le_of_dynamic`.
+  simplex; for the mean of the iterates `ConvexAnalysis.entropicDescent_average_sub_le_of_const`
+  (for `f` convex on the simplex), and for steps `√2 / (L √(k + 1))`, `L > 0`, which do not depend
+  on the horizon, `ConvexAnalysis.entropicDescent_bestValue_sub_le_of_dynamic`.
 * `ConvexAnalysis.projectedSubgradient_simplex_bestValue_sub_le`: for comparison the Euclidean bound
   `√(1 - 1 / n) L₂ / √(N + 1)` with `‖a k‖₂ ≤ L₂` ([Beck, Example 9.17][Beck]).
 * `ConvexAnalysis.multiplicativeWeights_regret_le`: the **regret of the multiplicative weights
@@ -65,7 +67,11 @@ coefficients `a` is `ConvexAnalysis.l1Dual a`, whose norm is at most `max |a i|`
 **The boundary.** Lean's `log 0 = 0` gives `0 log 0 = 0`, as in the usual convention, so
 `negEntropy` is right on the whole simplex. The formula `log y i + 1` for the derivative is a
 derivative only for positive `y`; therefore the start must be a positive vector, and the iterates
-stay positive (`ConvexAnalysis.entropicStep_pos`). In `relativeEntropy x y` a term with
+stay positive (`ConvexAnalysis.entropicStep_pos`). This is a case of the general result on steps
+that stay where `ω` is differentiable: `ConvexAnalysis.orthantEntropy` satisfies its hypotheses
+(`ConvexAnalysis.hasFDerivAt_orthantEntropy_of_forall_le`), and so the step has positive entries on
+every closed convex part of the simplex with a positive point
+(`ConvexAnalysis.exists_forall_isMirrorStep_negEntropy`). In `relativeEntropy x y` a term with
 `y i = 0 < x i` would be `+∞`, but is `0` here (`x / 0 = 0`); hence the hypotheses
 `y i = 0 → x i = 0`. The comparison point `u` may lie on the boundary.
 
@@ -78,9 +84,9 @@ and `y`, which also covers the boundary.
 **Comparison of the two bounds.** Since `max |a i| ≤ ‖a‖₂ ≤ √n max |a i|`, the ratio of the entropic
 to the Euclidean bound is between orders `√(log n / n)` and `√(log n)` [Beck, Example 9.17][Beck];
 this ratio is not formalized. Beck uses `Θ = 1` in the Euclidean case; the exact maximum
-`(1 - 1 / n) / 2` is used here. In (9.25) he defines the entropy on the open orthant, which is not
-closed and does not contain the simplex; the definition of his Example 9.10 on the closed orthant is
-meant.
+`(1 - 1 / n) / 2` is used here. In (9.25) the entropy is `⊤` outside the open orthant; this function
+is not lower semicontinuous, and its domain does not contain the simplex, both of which Beck
+assumes. The definition of his Example 9.10, on the closed orthant, is meant.
 
 **Regret.** The constant is the one of the general theorem; the better constant for losses in
 `[0, 1]` (Hoeffding's lemma) is not formalized. The bounds hold for every `u` in the simplex, in
@@ -470,6 +476,181 @@ theorem isMirrorStep_entropicStep [Nonempty ι] (hx : ∀ i, 0 < x i) (a : ι �
 
 end Step
 
+section Orthant
+
+/-! ### The entropy with values in `EReal` -/
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The negative entropy on the `ℓ₁` space as an extended valued function: `⊤` outside the closed
+orthant, the function `ω` of [Beck, Example 9.10][Beck]. -/
+noncomputable def orthantEntropy (x : PiLp 1 fun _ : ι ↦ ℝ) : EReal :=
+  (negEntropy x.ofLp : EReal) + convexIndicator {y : PiLp 1 fun _ : ι ↦ ℝ | ∀ i, 0 ≤ y i} x
+
+/-- On the closed orthant `orthantEntropy` is the negative entropy. -/
+theorem orthantEntropy_of_nonneg {x : PiLp 1 fun _ : ι ↦ ℝ} (hx : ∀ i, 0 ≤ x i) :
+    orthantEntropy x = negEntropy x.ofLp := by
+  rw [orthantEntropy, convexIndicator_of_mem (by exact hx), add_zero]
+
+/-- The domain of `orthantEntropy` is the closed orthant. -/
+theorem effectiveDomain_orthantEntropy :
+    effectiveDomain (orthantEntropy (ι := ι)) = {x | ∀ i, 0 ≤ x i} := by
+  ext x
+  rw [mem_effectiveDomain]
+  constructor
+  · intro h
+    by_contra hx
+    rw [orthantEntropy, convexIndicator_of_notMem hx, EReal.coe_add_top] at h
+    exact lt_irrefl _ h
+  · intro h
+    rw [orthantEntropy_of_nonneg h]
+    exact EReal.coe_lt_top _
+
+/-- `orthantEntropy` is proper. -/
+theorem isProper_orthantEntropy : IsProper (orthantEntropy (ι := ι)) := by
+  refine ⟨fun x ↦ ?_, 0, ?_⟩
+  · by_cases hx : ∀ i, 0 ≤ x i
+    · rw [orthantEntropy_of_nonneg hx]
+      exact EReal.bot_lt_coe _
+    · rw [orthantEntropy, convexIndicator_of_notMem hx, EReal.coe_add_top]
+      exact bot_lt_top
+  · change (0 : PiLp 1 fun _ : ι ↦ ℝ) ∈ effectiveDomain _
+    rw [effectiveDomain_orthantEntropy]
+    exact fun _ ↦ le_rfl
+
+/-- `orthantEntropy` is convex. -/
+theorem convexFun_orthantEntropy : ConvexFun (orthantEntropy (ι := ι)) := by
+  refine convexFun_coe_add_convexIndicator_iff.2 ⟨fun x hx y hy b c hb hc _ i ↦
+    add_nonneg (mul_nonneg hb (hx i)) (mul_nonneg hc (hy i)), fun x hx y hy b c hb hc hbc ↦ ?_⟩
+  simp only [negEntropy, smul_eq_mul, mul_sum, ← sum_add_distrib]
+  exact sum_le_sum fun i _ ↦ Real.convexOn_mul_log.2 (hx i) (hy i) hb hc hbc
+
+/-- `orthantEntropy` is lower semicontinuous. -/
+theorem lowerSemicontinuous_orthantEntropy : LowerSemicontinuous (orthantEntropy (ι := ι)) := by
+  have hc : IsClosed {y : PiLp 1 fun _ : ι ↦ ℝ | ∀ i, 0 ≤ y i} := by
+    rw [ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_le continuous_const
+      (PiLp.proj (𝕜 := ℝ) 1 (fun _ : ι ↦ ℝ) i).continuous
+  exact (lowerSemicontinuous_coe_add_convexIndicator_iff hc).2 (Continuous.continuousOn
+    (continuous_finsetSum _ fun i _ ↦ Real.continuous_mul_log.comp
+      (PiLp.proj (𝕜 := ℝ) 1 (fun _ : ι ↦ ℝ) i).continuous)).lowerSemicontinuousOn
+
+/-- Positive vectors are interior points of the domain of `orthantEntropy`. -/
+theorem mem_interior_effectiveDomain_orthantEntropy {x : PiLp 1 fun _ : ι ↦ ℝ}
+    (hx : ∀ i, 0 < x i) : x ∈ interior (effectiveDomain (orthantEntropy (ι := ι))) := by
+  rw [effectiveDomain_orthantEntropy]
+  refine mem_interior.2 ⟨⋂ i, {y | 0 < y i}, fun y hy i ↦ (mem_iInter.1 hy i).le,
+    isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const
+      (PiLp.proj (𝕜 := ℝ) 1 (fun _ : ι ↦ ℝ) i).continuous,
+    mem_iInter.2 hx⟩
+
+/-- **The entropy has subgradients only at positive vectors**: if `L` is a subgradient of
+`orthantEntropy` at `b`, then all `b i > 0`; at a vector with `b i = 0` the slope in direction `i`
+is `-∞`. -/
+theorem pos_of_forall_orthantEntropy_le {b : PiLp 1 fun _ : ι ↦ ℝ}
+    {L : StrongDual ℝ (PiLp 1 fun _ : ι ↦ ℝ)}
+    (hL : ∀ y, orthantEntropy b + (L (y - b) : ℝ) ≤ orthantEntropy y) (i : ι) : 0 < b i := by
+  classical
+  have hb : ∀ i, 0 ≤ b i := by
+    have h : b ∈ effectiveDomain (orthantEntropy (ι := ι)) := by
+      rw [mem_effectiveDomain, lt_top_iff_ne_top]
+      intro h
+      have h0 := hL 0
+      rw [h, EReal.top_add_coe, orthantEntropy_of_nonneg fun _ ↦ le_rfl, top_le_iff] at h0
+      exact EReal.coe_ne_top _ h0
+    rwa [effectiveDomain_orthantEntropy] at h
+  refine (hb i).lt_of_ne' fun h0 ↦ ?_
+  set e : PiLp 1 fun _ : ι ↦ ℝ := WithLp.toLp 1 (Pi.single i 1)
+  set s := Real.exp (L e - 1) with hs
+  have hs0 : 0 < s := Real.exp_pos _
+  have hy : ∀ j, (b + s • e) j = if j = i then s else b j := fun j ↦ by
+    by_cases hj : j = i
+    · subst hj
+      simp [e, h0]
+    · simp [e, hj]
+  have h := hL (b + s • e)
+  rw [orthantEntropy_of_nonneg hb, orthantEntropy_of_nonneg fun j ↦ by
+    rw [hy]; split_ifs; exacts [hs0.le, hb j], ← EReal.coe_add, EReal.coe_le_coe_iff,
+    add_sub_cancel_left, map_smul, smul_eq_mul] at h
+  have h1 : negEntropy (b + s • e).ofLp = negEntropy b.ofLp + s * Real.log s := by
+    simp only [negEntropy, hy]
+    rw [← add_sum_erase _ _ (mem_univ i), ← add_sum_erase (a := i) _ _ (mem_univ i), h0,
+      sum_congr rfl fun j hj ↦ by rw [ite_eq_right (ne_of_mem_erase hj)]]
+    simp
+    ring
+  rw [h1, hs, Real.log_exp] at h
+  nlinarith
+
+/-- The interior of the domain of `orthantEntropy` consists of the positive vectors. -/
+theorem mem_interior_effectiveDomain_orthantEntropy_iff {x : PiLp 1 fun _ : ι ↦ ℝ} :
+    x ∈ interior (effectiveDomain (orthantEntropy (ι := ι))) ↔ ∀ i, 0 < x i := by
+  classical
+  refine ⟨fun hx i ↦ ?_, mem_interior_effectiveDomain_orthantEntropy⟩
+  rw [effectiveDomain_orthantEntropy, mem_interior_iff_mem_nhds] at hx
+  -- `x - s e_i` still has nonnegative entries for some `s > 0`
+  have hc : Tendsto (fun s : ℝ ↦ x - s • WithLp.toLp 1 (Pi.single i 1)) (𝓝[>] 0) (𝓝 x) := by
+    have h : Continuous fun s : ℝ ↦ x - s • (WithLp.toLp 1 (Pi.single i 1) :
+      PiLp 1 fun _ : ι ↦ ℝ) := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨s, hs, hs0⟩ := ((hc.eventually hx).and self_mem_nhdsWithin).exists
+  have h := hs i
+  simp only [PiLp.sub_apply, PiLp.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one] at h
+  linarith [mem_Ioi.1 hs0]
+
+/-- `ConvexAnalysis.negEntropyDeriv` is the derivative of `orthantEntropy` wherever this function
+has a subgradient, the hypothesis on `ω` of
+`ConvexAnalysis.exists_forall_isMirrorStep_mem_interior`. -/
+theorem hasFDerivAt_orthantEntropy_of_forall_le (b : PiLp 1 fun _ : ι ↦ ℝ)
+    (L : StrongDual ℝ (PiLp 1 fun _ : ι ↦ ℝ))
+    (hL : ∀ y, orthantEntropy b + (L (y - b) : ℝ) ≤ orthantEntropy y) :
+    b ∈ interior (effectiveDomain (orthantEntropy (ι := ι))) ∧
+      HasFDerivAt (fun y ↦ (orthantEntropy y).toReal) (negEntropyDeriv b) b := by
+  have hb := pos_of_forall_orthantEntropy_le hL
+  have hi := mem_interior_effectiveDomain_orthantEntropy hb
+  refine ⟨hi, (hasFDerivAt_negEntropy hb).congr_of_eventuallyEq ?_⟩
+  filter_upwards [mem_interior_iff_mem_nhds.1 hi] with y hy
+  rw [effectiveDomain_orthantEntropy] at hy
+  rw [orthantEntropy_of_nonneg hy, EReal.toReal_coe]
+
+/-- **Entropic mirror descent on a closed convex part `C` of the simplex**, where the step has no
+closed form in general: from a positive vector `x₀ ∈ C` there is, for every choice of functionals
+`G k y` and steps `T k y > 0`, a run of mirror steps on `C` for the negative entropy whose iterates
+are all positive. So the general rates of `MirrorDescent.lean` apply to it. It is
+`ConvexAnalysis.exists_forall_isMirrorStep_mem_interior` for `orthantEntropy`; for the whole simplex
+the step is `ConvexAnalysis.entropicStep`. -/
+theorem exists_forall_isMirrorStep_negEntropy {C : Set (PiLp 1 fun _ : ι ↦ ℝ)}
+    (hC : IsClosed C) (hcv : Convex ℝ C) (hCs : C ⊆ l1Simplex ι)
+    (G : ℕ → (PiLp 1 fun _ : ι ↦ ℝ) → StrongDual ℝ (PiLp 1 fun _ : ι ↦ ℝ))
+    {T : ℕ → (PiLp 1 fun _ : ι ↦ ℝ) → ℝ} (hT : ∀ k y, 0 < T k y) {x₀ : PiLp 1 fun _ : ι ↦ ℝ}
+    (hx₀ : x₀ ∈ C) (hpos : ∀ i, 0 < x₀ i) :
+    ∃ x : ℕ → PiLp 1 fun _ : ι ↦ ℝ, x 0 = x₀ ∧ ∀ k, (∀ i, 0 < x k i) ∧
+      IsMirrorStep C 0 negEntropyDeriv (T k (x k)) (G k (x k)) (x k) (x (k + 1)) := by
+  have hdom := effectiveDomain_convexIndicator (C := C)
+  have hw : StrongConvexOn C 1 fun y ↦ (orthantEntropy y).toReal := by
+    have he : ∀ y ∈ C, (orthantEntropy y).toReal = negEntropy y.ofLp := fun y hy ↦ by
+      rw [orthantEntropy_of_nonneg (hCs hy).1, EReal.toReal_coe]
+    refine ⟨hcv, fun y hy z hz b c hb hc hbc ↦ ?_⟩
+    simp only [he y hy, he z hz, he _ (hcv hy hz hb hc hbc)]
+    exact strongConvexOn_negEntropy.2 (hCs hy) (hCs hz) hb hc hbc
+  obtain ⟨x, h0, hx⟩ := exists_forall_isMirrorStep_mem_interior (g := convexIndicator C)
+    (ω := orthantEntropy) (w' := negEntropyDeriv) (σ := 1) (T := T) (x₀ := x₀)
+    (convexFun_convexIndicator_iff.2 hcv) (isProper_convexIndicator_iff.2 ⟨x₀, hx₀⟩)
+    (lowerSemicontinuous_convexIndicator_iff.2 hC) convexFun_orthantEntropy
+    isProper_orthantEntropy lowerSemicontinuous_orthantEntropy
+    (by rw [hdom, effectiveDomain_orthantEntropy]; exact fun y hy ↦ (hCs hy).1)
+    (by rw [hdom]; exact hw) one_pos hasFDerivAt_orthantEntropy_of_forall_le G
+    (fun k y _ ↦ hT k y)
+    ⟨by rw [hdom]; exact hx₀, mem_interior_effectiveDomain_orthantEntropy hpos⟩
+  refine ⟨x, h0, fun k ↦ ?_⟩
+  obtain ⟨hmem, -, h1, h2⟩ := hx k
+  constructor
+  · exact mem_interior_effectiveDomain_orthantEntropy_iff.1 hmem.2
+  · rw [hdom] at h1 h2
+    refine ⟨h1, fun y hy ↦ ?_⟩
+    simpa [convexIndicator_of_mem h1, convexIndicator_of_mem hy] using h2 y hy
+
+end Orthant
+
 section Rates
 
 /-! ### Rates from the uniform distribution -/
@@ -544,58 +725,51 @@ of `f (x 0), …, f (x N)` is at most `√(2 log n) L / √(N + 1)` above `f u`,
 simplex. -/
 theorem entropicDescent_bestValue_sub_le_of_const [Nonempty ι]
     (h0 : x 0 = fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k ≤ N, x (k + 1) =
+    (hx : ∀ k < N, x (k + 1) =
       entropicStep (x k) ((√(2 * Real.log (Fintype.card ι)) / (L * √(N + 1))) • a k))
     (ha : ∀ k ≤ N, ∀ y ∈ probabilitySimplex ι, f (x k) + ∑ i, a k i * (y i - x k i) ≤ f y)
     (hL : ∀ k ≤ N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
     bestValue f x N - f u ≤ √(2 * Real.log (Fintype.card ι)) * L / √(N + 1) := by
   obtain ⟨hpos, hmem, hB⟩ := uniform_start h0 hu
   have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL 0 N.zero_le (Classical.arbitrary ι))
-  have hx' : ∀ k < N + 1, x (k + 1) =
-      entropicStep (x k) ((√(2 * Real.log (Fintype.card ι)) / (L * √(N + 1))) • a k) :=
-    fun k hk ↦ hx k (Nat.lt_succ_iff.1 hk)
   have h1 := mirrorDescent_bestValue_sub_le_of_const (N := N) (L := L)
     (f := fun y : PiLp 1 fun _ : ι ↦ ℝ ↦ f y.ofLp) (x := fun k ↦ WithLp.toLp 1 (x k))
     (g := fun k ↦ l1Dual (a k)) (u := WithLp.toLp 1 u) (Θ := Real.log (Fintype.card ι))
     strongConvexOn_negEntropy one_pos hmem
     (fun k hk ↦ by
       rw [mul_one]
-      exact isMirrorStep_of_entropicDescent (t := fun _ ↦ _) hpos hx' k (Nat.lt_succ_of_le hk))
-    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ _) hpos hx')
+      exact isMirrorStep_of_entropicDescent (t := fun _ ↦ _) hpos hx k hk)
+    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ _) hpos hx)
     (fun k hk y hy ↦ by simpa using ha k hk y.ofLp hy) hu
     (fun k hk ↦ norm_l1Dual_le hL0 (hL k hk)) hB
   rw [Real.sqrt_one, one_mul] at h1
   exact h1
 
-/-- **The rate for the mean of the iterates** of entropic mirror descent: if `f` is convex on the
-simplex, `n ≥ 2` and `L > 0`, the bound of
+/-- **The rate for the mean of the iterates** of entropic mirror descent: if `f` is convex on
+the simplex, the bound of
 `ConvexAnalysis.entropicDescent_bestValue_sub_le_of_const` holds for the value of `f` at
 `(N + 1)⁻¹ ∑_{k ≤ N} x k`. -/
-theorem entropicDescent_average_sub_le_of_const [Nontrivial ι]
+theorem entropicDescent_average_sub_le_of_const [Nonempty ι]
     (hf : ConvexOn ℝ (probabilitySimplex ι) f) (h0 : x 0 = fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k ≤ N, x (k + 1) =
+    (hx : ∀ k < N, x (k + 1) =
       entropicStep (x k) ((√(2 * Real.log (Fintype.card ι)) / (L * √(N + 1))) • a k))
     (ha : ∀ k ≤ N, ∀ y ∈ probabilitySimplex ι, f (x k) + ∑ i, a k i * (y i - x k i) ≤ f y)
-    (hL0 : 0 < L) (hL : ∀ k ≤ N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
+    (hL : ∀ k ≤ N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
     f ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x k) - f u ≤
       √(2 * Real.log (Fintype.card ι)) * L / √(N + 1) := by
   obtain ⟨hpos, hmem, hB⟩ := uniform_start h0 hu
-  have hlog : 0 < Real.log (Fintype.card ι) :=
-    Real.log_pos (by exact_mod_cast Fintype.one_lt_card)
-  have hx' : ∀ k < N + 1, x (k + 1) =
-      entropicStep (x k) ((√(2 * Real.log (Fintype.card ι)) / (L * √(N + 1))) • a k) :=
-    fun k hk ↦ hx k (Nat.lt_succ_iff.1 hk)
+  have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL 0 N.zero_le (Classical.arbitrary ι))
   have hf' : ConvexOn ℝ (l1Simplex ι) fun y : PiLp 1 fun _ : ι ↦ ℝ ↦ f y.ofLp :=
     ⟨strongConvexOn_negEntropy.1, fun y hy z hz b c hb hc hbc ↦ hf.2 hy hz hb hc hbc⟩
-  have h1 := mirrorDescent_centerMass_sub_le_of_const (N := N) (L := L)
+  have h1 := mirrorDescent_average_sub_le_of_const (N := N) (L := L)
     (x := fun k ↦ WithLp.toLp 1 (x k)) (g := fun k ↦ l1Dual (a k)) (u := WithLp.toLp 1 u)
     (Θ := Real.log (Fintype.card ι)) hf' strongConvexOn_negEntropy one_pos hmem
     (fun k hk ↦ by
       rw [mul_one]
-      exact isMirrorStep_of_entropicDescent (t := fun _ ↦ _) hpos hx' k (Nat.lt_succ_of_le hk))
-    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ _) hpos hx')
-    (fun k hk y hy ↦ by simpa using ha k hk y.ofLp hy) hu hL0
-    (fun k hk ↦ norm_l1Dual_le hL0.le (hL k hk)) hlog hB
+      exact isMirrorStep_of_entropicDescent (t := fun _ ↦ _) hpos hx k hk)
+    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ _) hpos hx)
+    (fun k hk y hy ↦ by simpa using ha k hk y.ofLp hy) hu
+    (fun k hk ↦ norm_l1Dual_le hL0 (hL k hk)) hB
   rw [Real.sqrt_one, one_mul, WithLp.ofLp_smul, WithLp.ofLp_sum] at h1
   exact h1
 
@@ -605,16 +779,16 @@ from the uniform vector on `n` points with the steps `√2 / (L √(k + 1))`, `L
 every `u` in the simplex. -/
 theorem entropicDescent_bestValue_sub_le_of_dynamic [Nonempty ι]
     (h0 : x 0 = fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k ≤ N, x (k + 1) = entropicStep (x k) ((√2 / (L * √(k + 1))) • a k))
+    (hx : ∀ k < N, x (k + 1) = entropicStep (x k) ((√2 / (L * √(k + 1))) • a k))
     (ha : ∀ k ≤ N, ∀ y ∈ probabilitySimplex ι, f (x k) + ∑ i, a k i * (y i - x k i) ≤ f y)
     (hL0 : 0 < L) (hL : ∀ k ≤ N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
     bestValue f x N - f u ≤
       L * (Real.log (Fintype.card ι) + 1 + Real.log (N + 1)) / (√2 * √(N + 1)) := by
   obtain ⟨hpos, hmem, hB⟩ := uniform_start h0 hu
   obtain ⟨t, ht⟩ : ∃ t : ℕ → ℝ, ∀ k : ℕ, t k = √(2 * 1) / (L * √((k : ℝ) + 1)) := ⟨_, fun _ ↦ rfl⟩
-  have hx' : ∀ k < N + 1, x (k + 1) = entropicStep (x k) (t k • a k) := fun k hk ↦ by
+  have hx' : ∀ k < N, x (k + 1) = entropicStep (x k) (t k • a k) := fun k hk ↦ by
     rw [ht, mul_one]
-    exact hx k (Nat.lt_succ_iff.1 hk)
+    exact hx k hk
   have hcond : ∀ k ≤ N, t k * ‖l1Dual (a k)‖ ≤ √(2 * 1) / √((k : ℝ) + 1) := fun k hk ↦ by
     have hn : ‖l1Dual (a k)‖ ≤ L := norm_l1Dual_le hL0.le (hL k hk)
     exact (dynamicStep_conditions (σ := 1) (t := t k) (g := l1Dual (a k)) (k := k) hL0 hn
@@ -623,7 +797,7 @@ theorem entropicDescent_bestValue_sub_le_of_dynamic [Nonempty ι]
     (f := fun y : PiLp 1 fun _ : ι ↦ ℝ ↦ f y.ofLp) (x := fun k ↦ WithLp.toLp 1 (x k))
     (g := fun k ↦ l1Dual (a k)) (u := WithLp.toLp 1 u) (t := t)
     strongConvexOn_negEntropy one_pos hmem
-    (fun k hk ↦ isMirrorStep_of_entropicDescent hpos hx' k (Nat.lt_succ_of_le hk))
+    (fun k hk ↦ isMirrorStep_of_entropicDescent hpos hx' k hk)
     (hasFDerivWithinAt_of_entropicDescent hpos hx')
     (fun k hk y hy ↦ by simpa using ha k hk y.ofLp hy) hu hL0 (fun k _ ↦ (ht k).ge) hcond
   rw [mul_one] at h1
@@ -638,17 +812,18 @@ section Euclidean
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **The projected subgradient method on the simplex** [Beck, Example 9.17, (9.24)][Beck]: for the
-start `x 0 = (1/n, …, 1/n)`, subgradients `a k` of `f` on the simplex with `‖a k‖₂ ≤ L` and the
-constant steps `√(1 - 1/n) / (L √(N + 1))`, the least of `f (x 0), …, f (x N)` is at most
-`√(1 - 1/n) L / √(N + 1)` above `f u`, for every `u` in the simplex. It is the general rate of
-mirror descent for `w = ‖·‖² / 2`, with `‖u - x 0‖² / 2 ≤ (1 - 1/n) / 2`. The entropic method has
-`√(2 log n)` instead of `√(1 - 1/n)`, but the largest entry of `a k` instead of its Euclidean norm
+/-- **The projected subgradient method on the simplex** [Beck, Example 9.17][Beck], sharper than
+(9.24) there, which has `√2` for `√(1 - 1/n)`: for the start `x 0 = (1/n, …, 1/n)`, subgradients
+`a k` of `f` on the simplex with `‖a k‖₂ ≤ L` and the constant steps `√(1 - 1/n) / (L √(N + 1))`,
+the least of `f (x 0), …, f (x N)` is at most `√(1 - 1/n) L / √(N + 1)` above `f u`, for every `u`
+in the simplex. It is the general rate of mirror descent for `w = ‖·‖² / 2`, with
+`‖u - x 0‖² / 2 ≤ (1 - 1/n) / 2`. The entropic method has `√(2 log n)` instead of `√(1 - 1/n)`, but
+the largest entry of `a k` instead of its Euclidean norm
 (`ConvexAnalysis.entropicDescent_bestValue_sub_le_of_const`). -/
 theorem projectedSubgradient_simplex_bestValue_sub_le [Nonempty ι] {f : EuclideanSpace ℝ ι → ℝ}
     {x a : ℕ → EuclideanSpace ℝ ι} {u : EuclideanSpace ℝ ι} {L : ℝ} {N : ℕ}
     (h0 : ∀ i, x 0 i = (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k ≤ N, IsProxAt (convexIndicator {y | y.ofLp ∈ probabilitySimplex ι}) (x (k + 1))
+    (hx : ∀ k < N, IsProxAt (convexIndicator {y | y.ofLp ∈ probabilitySimplex ι}) (x (k + 1))
       (x k - (√(1 - (Fintype.card ι : ℝ)⁻¹) / (L * √(N + 1))) • a k))
     (ha : ∀ k ≤ N, ∀ y : EuclideanSpace ℝ ι, y.ofLp ∈ probabilitySimplex ι →
       f (x k) + inner ℝ (a k) (y - x k) ≤ f y)
@@ -698,35 +873,35 @@ variable {ι : Type*} [Fintype ι] {x a : ℕ → ι → ℝ} {u : ι → ℝ} {
 
 /-- **The regret of the multiplicative weights method**: let `x 0` be the uniform vector on `n`
 points and `x (k + 1) = entropicStep (x k) (η • a k)` for losses `a k` with `|a k i| ≤ L`, which may
-depend on `k` and on the past in any way. Then
+depend on `k` and on the past in any way; the update after the last loss is not used. Then
 `∑_{k < N} ∑ i, a k i (x k i - u i) ≤ log n / η + η N L² / 2` for `η > 0` and every `u` in the
 simplex. It is `ConvexAnalysis.mirrorDescent_sum_le` for the entropy. -/
 theorem multiplicativeWeights_regret_le [Nonempty ι] (hη : 0 < η)
     (h0 : x 0 = fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k < N, x (k + 1) = entropicStep (x k) (η • a k)) (hL : ∀ k < N, ∀ i, |a k i| ≤ L)
-    (hu : u ∈ probabilitySimplex ι) :
+    (hx : ∀ k, k + 1 < N → x (k + 1) = entropicStep (x k) (η • a k))
+    (hL : ∀ k < N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
     ∑ k ∈ range N, ∑ i, a k i * (x k i - u i) ≤
       Real.log (Fintype.card ι) / η + η * N * L ^ 2 / 2 := by
   obtain ⟨hpos, hmem, hB⟩ := uniform_start h0 hu
-  have h1 := mirrorDescent_sum_le (N := N) (x := fun k ↦ WithLp.toLp 1 (x k))
+  rcases N with _ | N
+  · simpa using div_nonneg (Real.log_natCast_nonneg _) hη.le
+  have hx : ∀ k < N, x (k + 1) = entropicStep (x k) (η • a k) := fun k hk ↦
+    hx k (Nat.succ_lt_succ hk)
+  have h1 := mirrorDescent_sum_mul_le (N := N) (x := fun k ↦ WithLp.toLp 1 (x k))
     (g := fun k ↦ l1Dual (a k)) (u := WithLp.toLp 1 u) (t := fun _ ↦ η) strongConvexOn_negEntropy
     one_pos hmem (isMirrorStep_of_entropicDescent hpos hx)
-    (fun k hk ↦ hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ η) hpos hx k hk.le) hu
-  have h2 := ConvexOn.bregmanDist_nonneg
-    ((strongConvexOn_negEntropy (ι := ι)).strictConvexOn one_pos).convexOn hu
-    (mem_of_forall_isMirrorStep (x := fun k ↦ WithLp.toLp 1 (x k)) (g := fun k ↦ l1Dual (a k))
-      (t := fun _ ↦ η) hmem (isMirrorStep_of_entropicDescent hpos hx) N le_rfl)
-    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ η) hpos hx N le_rfl)
-  have h3 : ∑ k ∈ range N, η ^ 2 * ‖l1Dual (a k)‖ ^ 2 / (2 * 1) ≤ N * (η ^ 2 * L ^ 2 / 2) := by
+    (hasFDerivWithinAt_of_entropicDescent (t := fun _ ↦ η) hpos hx) hu
+  have h3 : ∑ k ∈ range (N + 1), η ^ 2 * ‖l1Dual (a k)‖ ^ 2 / (2 * 1) ≤
+      ((N + 1 : ℕ) : ℝ) * (η ^ 2 * L ^ 2 / 2) := by
     refine (sum_le_sum fun k hk ↦ ?_).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul])
     have hk := mem_range.1 hk
     have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL k hk (Classical.arbitrary ι))
     have := pow_le_pow_left₀ (norm_nonneg _) (norm_l1Dual_le hL0 (hL k hk)) 2
     rw [mul_one]
     gcongr
-  simp only [Pi.zero_apply, add_zero, sub_zero, l1Dual_apply, PiLp.sub_apply, ← mul_sum] at h1
-  have h4 : η * ∑ k ∈ range N, ∑ i, a k i * (x k i - u i) ≤
-      Real.log (Fintype.card ι) + N * (η ^ 2 * L ^ 2 / 2) := by linarith
+  simp only [l1Dual_apply, PiLp.sub_apply, ← mul_sum] at h1
+  have h4 : η * ∑ k ∈ range (N + 1), ∑ i, a k i * (x k i - u i) ≤
+      Real.log (Fintype.card ι) + ((N + 1 : ℕ) : ℝ) * (η ^ 2 * L ^ 2 / 2) := by linarith
   rw [← le_div_iff₀' hη] at h4
   refine h4.trans_eq ?_
   field_simp
@@ -736,7 +911,7 @@ theorem multiplicativeWeights_regret_le [Nonempty ι] (hη : 0 < η)
 The average regret per step is at most `L √(2 log n / N)`. -/
 theorem multiplicativeWeights_regret_le_sqrt [Nonempty ι]
     (h0 : x 0 = fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (hx : ∀ k < N, x (k + 1) =
+    (hx : ∀ k, k + 1 < N → x (k + 1) =
       entropicStep (x k) ((√(2 * Real.log (Fintype.card ι) / N) / L) • a k))
     (hL : ∀ k < N, ∀ i, |a k i| ≤ L) (hu : u ∈ probabilitySimplex ι) :
     ∑ k ∈ range N, ∑ i, a k i * (x k i - u i) ≤ L * √(2 * N * Real.log (Fintype.card ι)) := by
@@ -756,8 +931,8 @@ theorem multiplicativeWeights_regret_le_sqrt [Nonempty ι]
     have hpos := (uniform_start h0 hu).1
     have hxs : ∀ k < N, x k ∈ probabilitySimplex ι := fun k hk ↦
       mem_of_forall_isMirrorStep (x := fun k ↦ WithLp.toLp 1 (x k)) (g := fun k ↦ l1Dual (a k))
-        (t := fun _ ↦ √(2 * Real.log (Fintype.card ι) / N) / L) (uniform_start h0 hu).2.1
-        (isMirrorStep_of_entropicDescent hpos hx) k hk.le
+        (t := fun _ ↦ √(2 * Real.log (Fintype.card ι) / N) / L) (N := k) (uniform_start h0 hu).2.1
+        (isMirrorStep_of_entropicDescent hpos fun j hj ↦ hx j (by omega)) k le_rfl
     refine (sum_eq_zero fun k hk ↦ sum_eq_zero fun i _ ↦ ?_).le.trans (by positivity)
     rw [hone _ (hxs k (mem_range.1 hk)), hone _ hu, sub_self, mul_zero]
   · have hlog : 0 < Real.log (Fintype.card ι) := Real.log_pos (by exact_mod_cast h1)

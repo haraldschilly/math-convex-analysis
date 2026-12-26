@@ -42,7 +42,9 @@ functions and uniformly monotone operators is in `UniformConvexity.lean`.
 * `ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn`: a real valued function, strongly convex and
   lower semicontinuous on a nonempty closed set `s` of a Banach space, has exactly one minimizer on
   `s`; it is bounded below by
-  `ConvexAnalysis.StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt`.
+  `ConvexAnalysis.StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt`. For a set `s`
+  that need not be closed:
+  `ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn_of_lowerSemicontinuous`.
 
 ## Implementation notes
 
@@ -372,25 +374,30 @@ theorem StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt {f : E �
     linarith
   linarith
 
-/-- **Exactly one minimizer on a closed set of a Banach space**: a function that is `m`-strongly
-convex, `m > 0`, and lower semicontinuous on a nonempty closed set `s` has exactly one minimizer on
-`s`. In Hilbert spaces and for extended valued functions this is
-`ConvexAnalysis.StrongConvexFun.existsUnique_isMinOn`. -/
-theorem StrongConvexOn.existsUnique_isMinOn [CompleteSpace E] {f : E → ℝ} {s : Set E}
-    (hf : StrongConvexOn s m f) (hm : 0 < m) (hs : IsClosed s) (hne : s.Nonempty)
-    (hlsc : LowerSemicontinuousOn f s) : ∃! x, x ∈ s ∧ IsMinOn f s x := by
+/-- **Exactly one minimizer on a nonempty subset of a Banach space**: a function that is
+`m`-strongly convex on `s`, `m > 0`, has exactly one minimizer on `s`, if it is lower semicontinuous
+as an extended valued function with the value `⊤` outside `s`. The set `s` need not be closed, as
+for the barrier `-log` on `(0, ∞)`; for closed `s` see
+`ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn`. -/
+theorem StrongConvexOn.existsUnique_isMinOn_of_lowerSemicontinuous [CompleteSpace E] {f : E → ℝ}
+    {s : Set E} (hf : StrongConvexOn s m f) (hm : 0 < m) (hne : s.Nonempty)
+    (hFl : LowerSemicontinuous fun x ↦ (f x : EReal) + convexIndicator s x) :
+    ∃! x, x ∈ s ∧ IsMinOn f s x := by
   obtain ⟨z, hz⟩ := hne
-  obtain ⟨b, hb⟩ :=
-    StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt hf hm hz (hlsc z hz)
   set F : E → EReal := fun x ↦ (f x : EReal) + convexIndicator s x with hF
   have hFs : ∀ {y}, y ∈ s → F y = f y := fun hy ↦ by simp [hF, hy]
+  obtain ⟨b, hb⟩ :=
+    StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt hf hm hz fun c hc ↦ by
+      have h := hFl z c (show (c : EReal) < F z by rw [hFs hz]; exact EReal.coe_lt_coe_iff.2 hc)
+      filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with y hy hys
+      change (c : EReal) < F y at hy
+      rwa [hFs hys, EReal.coe_lt_coe_iff] at hy
   have hFn : ∀ {y}, y ∉ s → F y = ⊤ := fun hy ↦ by simp [hF, hy]
   have hFb : ∀ y, (b : EReal) ≤ F y := fun y ↦ by
     by_cases hy : y ∈ s
     · rw [hFs hy, EReal.coe_le_coe_iff]
       exact hb y hy
     · simp [hFn hy]
-  have hFl : LowerSemicontinuous F := (lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc
   have hFp : IsProper F :=
     ⟨fun y ↦ (EReal.bot_lt_coe b).trans_le (hFb y), z, by simp [hFs hz]⟩
   have hiff : ∀ x, IsMinOn F univ x ↔ x ∈ s ∧ IsMinOn f s x := fun x ↦ by
@@ -414,6 +421,16 @@ theorem StrongConvexOn.existsUnique_isMinOn [CompleteSpace E] {f : E → ℝ} {s
     (strongConvexFun_coe_add_convexIndicator_iff.2 hf) (isModulus_const_mul_sq (half_pos hm)) hFl
     hFp hFb
   exact (existsUnique_congr hiff).1 h
+
+/-- **Exactly one minimizer on a closed set of a Banach space**: a function that is `m`-strongly
+convex, `m > 0`, and lower semicontinuous on a nonempty closed set `s` has exactly one minimizer on
+`s`. In Hilbert spaces and for extended valued functions this is
+`ConvexAnalysis.StrongConvexFun.existsUnique_isMinOn`. -/
+theorem StrongConvexOn.existsUnique_isMinOn [CompleteSpace E] {f : E → ℝ} {s : Set E}
+    (hf : StrongConvexOn s m f) (hm : 0 < m) (hs : IsClosed s) (hne : s.Nonempty)
+    (hlsc : LowerSemicontinuousOn f s) : ∃! x, x ∈ s ∧ IsMinOn f s x :=
+  StrongConvexOn.existsUnique_isMinOn_of_lowerSemicontinuous hf hm hne
+    ((lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc)
 
 end Functions
 

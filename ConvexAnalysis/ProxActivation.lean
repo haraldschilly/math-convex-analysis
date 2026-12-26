@@ -115,7 +115,9 @@ are not formalized; each needs only monotonicity and the bound `0 ≤ φ' ≤ 1`
 [CombettesPesquet2020a, Example 2.23][CombettesPesquet2020a] is not covered: it is the proximity
 operator of an entropy on the simplex, and the proof needs the conjugate of the entropy
 (log-sum-exp) and the bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖² / 2` for probability weights `s` (a
-Hoeffding-type inequality). Also not covered: the boundedness criterion
+Hoeffding-type inequality). Softmax as the minimizer of a linear function plus the entropy on the
+simplex is proved (`ConvexAnalysis.isMinOn_iff_eq_entropicStep` for the uniform vector `x`).
+Also not covered: the boundedness criterion
 [CombettesPesquet2020a, Proposition 2.21 (iv)][CombettesPesquet2020a];
 [CombettesPesquet2020a, Proposition 2.22 (i), (ii), (iv)][CombettesPesquet2020a] (`L* ∘ R ∘ L`,
 convex combinations and `(R₁ - R₂ + id) / 2` in `A(H)`, which need the proximal average; on `ℝ`,

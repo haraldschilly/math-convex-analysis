@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.BregmanDistance
 public import ConvexAnalysis.ProjectedSubgradient
 public import ConvexAnalysis.SumRule
+public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 
@@ -37,7 +38,14 @@ whether it stays in the set where `w` has a derivative.
   the problem has **exactly one minimizer**, if `w` is strongly convex on `C`, `h` convex on `C` and
   both are lower semicontinuous on `C`. If `w` has derivatives within `C` at all points of `C`,
   there are runs with any choice of subgradients and steps `≥ 0`
-  (`ConvexAnalysis.exists_forall_isMirrorStep`).
+  (`ConvexAnalysis.exists_forall_isMirrorStep`). For an extended valued `g` in place of `h` and `C`,
+  the domain need not be closed (`ConvexAnalysis.existsUnique_isMinOn_mirrorStep_effectiveDomain`).
+* `ConvexAnalysis.existsUnique_isMirrorStep_mem_interior`: **the step is well defined and stays
+  where `ω` is differentiable**, in finite dimension: if `ω` is differentiable wherever it has
+  subgradients and `dom g` meets the interior of `dom ω`, there is exactly one mirror step in
+  `dom g ∩ int dom ω`; so from a point of this set there are runs that stay in it
+  (`ConvexAnalysis.exists_forall_isMirrorStep_mem_interior`). These are the corrected forms of
+  [Beck, Theorems 9.8 and 9.24][Beck].
 * `ConvexAnalysis.isMirrorStep_innerSL_iff`: for `w = ‖·‖² / 2` the step is the proximal step
   `x' = prox_{t h + ι_C} (x - t g)`, for `h = 0` the projection of `x - t g` onto `C`
   (`ConvexAnalysis.isMirrorStep_zero_innerSL_iff`), [Beck, Example 9.9, Remark 9.23][Beck].
@@ -45,10 +53,13 @@ whether it stays in the set where `w` has a derivative.
   subgradients**: if `ψ` and `ω` are proper convex functions on a Hilbert space and `ω` is
   continuous at some point of `dom ψ ∩ dom ω`, then `∂ω z ≠ ∅` at every minimizer `z` of `ω + ψ`. In
   finite dimension it suffices that `dom ψ` meets the interior of `dom ω`
-  (`ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add_of_mem_interior`).
+  (`ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add_of_mem_interior`), in every normed space
+  (`ConvexAnalysis.exists_strongDual_forall_le_of_isMinOn_add`); in the setting of
+  [Beck, Lemma 9.7][Beck] this condition is also necessary
+  (`ConvexAnalysis.mem_interior_iff_of_isMinOn_add`).
 * `ConvexAnalysis.exists_isMinOn_add_subdifferential_eq_empty`: without a common point of this kind
-  the conclusion fails, so [Beck, Lemma 9.7][Beck], and with it [Beck, Theorems 9.8 and 9.12][Beck],
-  is **false as stated**.
+  the conclusion fails, so [Beck, Lemma 9.7][Beck], and with it
+  [Beck, Theorems 9.8, 9.12 and 9.24][Beck], is **false as stated**.
 
 ## Implementation notes
 
@@ -58,17 +69,23 @@ does not mention `w`. The step size multiplies `g` and `h`, as in the mirror-C m
 [Beck, Section 9.3][Beck], whose extended valued `g` enters here through its domain `C` and its real
 values `h` on `C`. The non-Euclidean proximal gradient method takes the same step.
 
-**The counterexample.** [Beck, Lemma 9.7][Beck] assumes that `ω` is proper, closed, convex and
-differentiable over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_{dom ψ}` is strongly convex; it
-claims that the minimizer of `ψ + ω` lies in `dom ∂ω`. The proof applies the sum rule for
-subdifferentials ([Beck, Theorem 3.40][Beck]), which needs a common point of the relative interiors
-of the two domains; this is not among the assumptions. If `dom ψ` lies in the boundary of `dom ω`
-the claim fails: for `ω x = x log x` on `[0, ∞)` and `ψ = ι_{0}` the minimizer is `0`, where `ω` has
-no subgradient. Theorem 9.8 is the case `ψ = a + δ_C`, Theorem 9.12 the case `ψ - ∇ω(b)`; in Theorem
-9.12 the point `b ∈ dom ∂ω` need not lie in `dom ψ`. The mirror descent method itself is not
-affected: it starts in `C ∩ dom ∂ω`, and in finite dimension a point of `C` where `ω` is
-differentiable is an interior point of `dom ω`, which is the condition of the corrected statement.
-The library's version is for extended valued functions, as the domain is the point of the statement.
+**The counterexample.** [Beck, Lemma 9.7][Beck] assumes that `ψ` and `ω` are proper, closed and
+convex, that `ω` is differentiable over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_{dom ψ}` is
+strongly convex; it claims that the minimizer of `ψ + ω` lies in `dom ∂ω`. The proof applies the sum
+rule for subdifferentials ([Beck, Theorem 3.40][Beck]), which needs a common point of the relative
+interiors of the two domains; this is not among the assumptions. If `dom ψ` lies in the boundary of
+`dom ω` the claim fails: for `ω x = x log x` on `[0, ∞)` and `ψ = ι_{0}` the minimizer is `0`, where
+`ω` has no subgradient. Theorem 9.8 is the case `ψ = a + δ_C`, Theorem 9.12 the case `ψ - ∇ω(b)`,
+where `b ∈ dom ∂ω` need not lie in `dom ψ`, and Theorem 9.24 the case `ψ = a + g`. The methods are
+not affected: mirror descent, mirror-C and the non-Euclidean proximal gradient method of
+[Beck, Section 10.9][Beck], which also uses the lemma, start at a point of `dom ψ ∩ dom ∂ω`, the
+missing condition, and each step returns such a point
+(`ConvexAnalysis.exists_forall_isMirrorStep_mem_interior`). The condition cannot be weakened, since
+the claim puts the minimizer in this set. The statements on the position of the minimizer are for
+extended valued functions, as the domain is their point. The library's subdifferential is that of an
+inner product space; in finite dimension the claim does not depend on the norm, and any inner
+product will do, which gives the version for normed spaces. There `dom ∂ω` is described without a
+subdifferential: under the assumption on `ω` it is the interior of `dom ω`.
 
 **Existence.** Beck's setting is finite-dimensional; here a minimizing sequence is a Cauchy sequence
 by strong convexity (`ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn`), so completeness is
@@ -162,10 +179,11 @@ theorem isMirrorStep_iff_isMinOn (hh : ConvexOn ℝ C h) (hw : ConvexOn ℝ C w)
   simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, map_sub]
   constructor <;> intro h1 <;> linarith
 
-/-- **Existence and uniqueness of the mirror step** ([Beck, Theorems 9.8 and 9.24][Beck] without the
-claim on `dom ∂ω`): on a nonempty closed set `C` of a Banach space, `t (g y + h y) + B(y, x)` has
-exactly one minimizer over `y ∈ C`, if `w` is `σ`-strongly convex on `C` with `σ > 0`, `h` is convex
-on `C`, both are lower semicontinuous on `C` and `t ≥ 0`. Here `x` is any point and `w'` any map. -/
+/-- **Existence and uniqueness of the mirror step** ([Beck, Theorem 9.8][Beck] without the claim on
+`dom ∂ω`, which is false in general; Theorem 9.24 for closed `dom g`): on a nonempty closed set `C`
+of a Banach space, `t (g y + h y) + B(y, x)` has exactly one minimizer over `y ∈ C`, if `w` is
+`σ`-strongly convex on `C` with `σ > 0`, `h` is convex on `C`, both are lower semicontinuous on `C`
+and `t ≥ 0`. Here `x` is any point and `w'` any map. -/
 theorem existsUnique_isMinOn_mirrorStep [CompleteSpace E] (hC : IsClosed C) (hne : C.Nonempty)
     (hw : StrongConvexOn C σ w) (hσ : 0 < σ) (hwl : LowerSemicontinuousOn w C)
     (hh : ConvexOn ℝ C h) (hhl : LowerSemicontinuousOn h C) (ht : 0 ≤ t) (w' : E → StrongDual ℝ E)
@@ -194,8 +212,9 @@ theorem existsUnique_isMinOn_mirrorStep [CompleteSpace E] (hC : IsClosed C) (hne
 convex on `C` with derivatives `w' y` within `C` at all points `y ∈ C`, and `h` convex and lower
 semicontinuous on `C`. For every start `x₀ ∈ C`, every choice `G k y` of functionals and `T k y ≥ 0`
 of step sizes, there is a sequence of mirror steps with the functionals `G k (x k)` and the steps
-`T k (x k)`. (If `w` is differentiable only on a part of `C`, as the entropy on the simplex, the
-steps must be shown to stay there.) -/
+`T k (x k)`. (If `w` is differentiable only on
+a part of `C`, as the entropy on the simplex, see
+`ConvexAnalysis.exists_forall_isMirrorStep_mem_interior`.) -/
 theorem exists_forall_isMirrorStep [CompleteSpace E] (hC : IsClosed C) (hw : StrongConvexOn C σ w)
     (hσ : 0 < σ) (hw' : ∀ y ∈ C, HasFDerivWithinAt w (w' y) C y) (hh : ConvexOn ℝ C h)
     (hhl : LowerSemicontinuousOn h C) (G : ℕ → E → StrongDual ℝ E) {T : ℕ → E → ℝ}
@@ -291,6 +310,221 @@ theorem nonempty_subdifferential_of_isMinOn_add_of_mem_interior [FiniteDimension
 
 end Euclidean
 
+section Interior
+
+/-! ### The step stays where `ω` is differentiable -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ω g : E → EReal}
+  {w' : E → StrongDual ℝ E} {σ t : ℝ}
+
+/-- **Existence and uniqueness of the mirror step for an extended valued `g`**
+([Beck, Theorem 9.24][Beck] without the claim on `dom ∂ω`, which is false in general): let `g` and
+`ω` be lower semicontinuous functions on a Banach space, `g` proper and convex, `ω > ⊥`,
+`dom g ⊆ dom ω` and `ω` `σ`-strongly convex on `dom g`, `σ > 0`. Then `t (a y + g y) + B(y, x)` has
+exactly one minimizer over `dom g` for `t > 0`. The set `dom g` need not be closed. Here `B` is the
+Bregman distance of the real values of `ω`, `x` is any point and `w'` any map. -/
+theorem existsUnique_isMinOn_mirrorStep_effectiveDomain [CompleteSpace E] (hg : ConvexFun g)
+    (hgp : IsProper g) (hgl : LowerSemicontinuous g) (hωb : ∀ y, ⊥ < ω y)
+    (hωl : LowerSemicontinuous ω) (hsub : effectiveDomain g ⊆ effectiveDomain ω)
+    (hw : StrongConvexOn (effectiveDomain g) σ fun y ↦ (ω y).toReal) (hσ : 0 < σ) (ht : 0 < t)
+    (w' : E → StrongDual ℝ E) (a : StrongDual ℝ E) (x : E) :
+    ∃! x', x' ∈ effectiveDomain g ∧ IsMinOn
+      (fun y ↦ t * (a y + (g y).toReal) + bregmanDist (fun y ↦ (ω y).toReal) w' y x)
+      (effectiveDomain g) x' := by
+  have hh := hg.convexOn_toReal hg.convex_effectiveDomain subset_rfl fun y _ ↦ hgp.1 y
+  refine StrongConvexOn.existsUnique_isMinOn_of_lowerSemicontinuous (strongConvexOn_bregmanDist hw
+    (((a.toLinearMap.convexOn hh.1).add hh).smul ht.le) w' x) hσ hgp.nonempty_effectiveDomain ?_
+  have h2 : Continuous fun y ↦ t * a y + (-(ω x).toReal - w' x (y - x)) := by fun_prop
+  have h3 := LowerSemicontinuous.add_ereal
+    (LowerSemicontinuous.add_ereal (lowerSemicontinuous_const_mul hgl ht.le) hωl)
+    (continuous_coe_real_ereal.comp h2).lowerSemicontinuous
+  convert h3 using 1
+  funext y
+  by_cases hy : y ∈ effectiveDomain g
+  · obtain ⟨r, hr⟩ : ∃ r : ℝ, g y = r := ⟨_, (EReal.coe_toReal hy.ne (hgp.1 y).ne').symm⟩
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, ω y = s := ⟨_, (EReal.coe_toReal (hsub hy).ne (hωb y).ne').symm⟩
+    simp only [convexIndicator_of_mem hy, add_zero, bregmanDist, hr, hs, EReal.toReal_coe,
+      Function.comp_apply]
+    norm_cast
+    ring
+  · have hgy : g y = ⊤ := by simpa [mem_effectiveDomain] using hy
+    have h4 : (t : EReal) * ⊤ + ω y = ⊤ := by
+      rw [EReal.coe_mul_top_of_pos ht]
+      exact EReal.top_add_of_ne_bot (hωb y).ne'
+    simp only [convexIndicator_of_notMem hy, EReal.coe_add_top, Function.comp_apply, hgy, h4,
+      EReal.top_add_coe]
+
+variable [FiniteDimensional ℝ E]
+
+/-- `ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add_of_mem_interior` for a
+finite-dimensional normed space, with subgradients in the dual space. The norm plays no role: the
+space is carried to a Euclidean space by a linear isomorphism. -/
+theorem exists_strongDual_forall_le_of_isMinOn_add {ψ : E → EReal} (hω : ConvexFun ω)
+    (hωp : IsProper ω) (hψ : ConvexFun ψ) (hψp : IsProper ψ) {y₀ z : E}
+    (hy₀ω : y₀ ∈ interior (effectiveDomain ω)) (hy₀ψ : y₀ ∈ effectiveDomain ψ)
+    (hz : IsMinOn (ω + ψ) univ z) : ∃ L : StrongDual ℝ E, ∀ y, ω z + (L (y - z) : ℝ) ≤ ω y := by
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  have hp : ∀ {f : E → EReal}, IsProper f → IsProper (f ∘ e.symm) := fun hf ↦ by
+    obtain ⟨y, hy⟩ := hf.nonempty_effectiveDomain
+    exact ⟨fun y ↦ hf.1 _, e y, by simpa using hy⟩
+  have hc : ∀ {f : E → EReal}, ConvexFun f → ConvexFun (f ∘ e.symm) := fun hf ↦
+    hf.comp_linearMap e.symm.toLinearEquiv.toLinearMap
+  have hint : e y₀ ∈ interior (effectiveDomain (ω ∘ e.symm)) := by
+    have : effectiveDomain (ω ∘ e.symm) = e.symm ⁻¹' effectiveDomain ω := rfl
+    rw [this]
+    exact preimage_interior_subset_interior_preimage e.symm.continuous (by simpa using hy₀ω)
+  obtain ⟨u, hu⟩ := nonempty_subdifferential_of_isMinOn_add_of_mem_interior (hc hω) (hp hωp)
+    (hc hψ) (hp hψp) hint (show e y₀ ∈ effectiveDomain (ψ ∘ e.symm) by simpa using hy₀ψ)
+    (z := e z) (isMinOn_univ_iff.2 fun y ↦ by simpa using isMinOn_univ_iff.1 hz (e.symm y))
+  refine ⟨(innerSL ℝ u).comp (e : E →L[ℝ] _), fun y ↦ ?_⟩
+  have h := (mem_subdifferential.1 hu).le (e y)
+  simpa [real_inner_comm] using h
+
+/-- A proper convex function on a finite-dimensional normed space has a subgradient, as a
+functional, at every interior point of its domain. -/
+theorem exists_strongDual_forall_le_of_mem_interior (hω : ConvexFun ω) (hωp : IsProper ω) {z : E}
+    (hz : z ∈ interior (effectiveDomain ω)) :
+    ∃ L : StrongDual ℝ E, ∀ y, ω z + (L (y - z) : ℝ) ≤ ω y := by
+  refine exists_strongDual_forall_le_of_isMinOn_add (ψ := convexIndicator {z}) hω hωp
+    (convexFun_convexIndicator_iff.2 (convex_singleton z))
+    (isProper_convexIndicator_iff.2 (singleton_nonempty z)) hz (by simp)
+    (isMinOn_univ_iff.2 fun y ↦ ?_)
+  by_cases hy : y = z
+  · rw [hy]
+  · rw [Pi.add_apply _ _ y, convexIndicator_of_notMem (by simpa using hy),
+      EReal.add_top_of_ne_bot (hωp.1 y).ne']
+    exact le_top
+
+/-- **The corrected form of [Beck, Lemma 9.7][Beck] with its converse**, in a finite-dimensional
+normed space: let `ω` and `ψ` be proper convex functions, `dom ψ ⊆ dom ω`, and suppose that every
+point where `ω` has a subgradient is interior to `dom ω` (as it is if `ω` is differentiable there).
+Then a minimizer of `ω + ψ` lies in the interior of `dom ω`, where `ω` has subgradients, **iff**
+`dom ψ` meets this interior. So the added condition cannot be weakened. -/
+theorem mem_interior_iff_of_isMinOn_add {ψ : E → EReal} (hω : ConvexFun ω) (hωp : IsProper ω)
+    (hψ : ConvexFun ψ) (hψp : IsProper ψ) (hsub : effectiveDomain ψ ⊆ effectiveDomain ω)
+    (hint : ∀ a, ∀ L : StrongDual ℝ E, (∀ y, ω a + (L (y - a) : ℝ) ≤ ω y) →
+      a ∈ interior (effectiveDomain ω)) {z : E} (hz : IsMinOn (ω + ψ) univ z) :
+    z ∈ interior (effectiveDomain ω) ↔
+      (effectiveDomain ψ ∩ interior (effectiveDomain ω)).Nonempty := by
+  constructor
+  · intro h
+    refine ⟨z, ?_, h⟩
+    obtain ⟨y, hy⟩ := hψp.nonempty_effectiveDomain
+    have h1 := (isMinOn_univ_iff.1 hz y).trans_lt (EReal.add_lt_top (hsub hy).ne hy.ne)
+    rw [mem_effectiveDomain, lt_top_iff_ne_top]
+    intro h2
+    rw [Pi.add_apply, h2, EReal.add_top_of_ne_bot (hωp.1 z).ne'] at h1
+    exact lt_irrefl _ h1
+  · rintro ⟨y₀, h1, h2⟩
+    obtain ⟨L, hL⟩ := exists_strongDual_forall_le_of_isMinOn_add hω hωp hψ hψp h2 h1 hz
+    exact hint z L hL
+
+/-- **The mirror step is well defined and stays where `ω` is differentiable** (the corrected form of
+[Beck, Theorems 9.8 and 9.24][Beck]): let `g` and `ω` be proper, convex and lower semicontinuous on
+a finite-dimensional normed space, `dom g ⊆ dom ω`, `ω` `σ`-strongly convex on `dom g`, `σ > 0`, and
+suppose that at every point `b` where `ω` has a subgradient, `b` is interior to `dom ω` and `ω` has
+the derivative `w' b`. If `dom g` meets the interior of `dom ω`, then for every `x`, functional `a`
+and `t > 0` there is exactly one mirror step from `x` in this interior. The interior of `dom ω` is
+the set `dom ∂ω` of [Beck], as a convex function has subgradients at interior points of its domain.
+For `g = δ_C` this is a step on the closed set `C`. -/
+theorem existsUnique_isMirrorStep_mem_interior (hg : ConvexFun g) (hgp : IsProper g)
+    (hgl : LowerSemicontinuous g) (hω : ConvexFun ω) (hωp : IsProper ω)
+    (hωl : LowerSemicontinuous ω) (hsub : effectiveDomain g ⊆ effectiveDomain ω)
+    (hw : StrongConvexOn (effectiveDomain g) σ fun y ↦ (ω y).toReal) (hσ : 0 < σ)
+    (hw' : ∀ b, ∀ L : StrongDual ℝ E, (∀ y, ω b + (L (y - b) : ℝ) ≤ ω y) →
+      b ∈ interior (effectiveDomain ω) ∧ HasFDerivAt (fun y ↦ (ω y).toReal) (w' b) b)
+    (hne : (effectiveDomain g ∩ interior (effectiveDomain ω)).Nonempty) (ht : 0 < t)
+    (a : StrongDual ℝ E) (x : E) :
+    ∃! x', x' ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      IsMirrorStep (effectiveDomain g) (fun y ↦ (g y).toReal) w' t a x x' := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have hh := hg.convexOn_toReal hg.convex_effectiveDomain subset_rfl fun y _ ↦ hgp.1 y
+  have hwc := (hw.strictConvexOn hσ).convexOn
+  -- at interior points `ω` has a subgradient, hence the derivative `w'`
+  have hd : ∀ b ∈ interior (effectiveDomain ω),
+      HasFDerivAt (fun y ↦ (ω y).toReal) (w' b) b := fun b hb ↦ by
+    obtain ⟨L, hL⟩ := exists_strongDual_forall_le_of_mem_interior hω hωp hb
+    exact (hw' b L hL).2
+  obtain ⟨x', ⟨hx', hmin⟩, huniq⟩ := existsUnique_isMinOn_mirrorStep_effectiveDomain hg hgp hgl
+    hωp.1 hωl hsub hw hσ ht w' a x
+  -- the minimizer as one of `ω + ψ`
+  set ℓ : E → ℝ := fun y ↦ t * (a y + (g y).toReal) + (-(ω x).toReal - w' x (y - x))
+  set ψ : E → EReal := fun y ↦ (ℓ y : EReal) + convexIndicator (effectiveDomain g) y with hψdef
+  have hℓ : ConvexOn ℝ (effectiveDomain g) ℓ := by
+    have h1 := (((a.toLinearMap.convexOn hh.1).add hh).smul ht.le).add
+      (((-w' x).toLinearMap.convexOn hh.1).add_const (-(ω x).toReal + w' x x))
+    refine h1.congr fun y _ ↦ ?_
+    simp [ℓ]
+    ring
+  have hψs : ∀ {y}, y ∈ effectiveDomain g → ψ y = ℓ y := fun hy ↦ by simp [hψdef, hy]
+  have hψn : ∀ {y}, y ∉ effectiveDomain g → ψ y = ⊤ := fun hy ↦ by simp [hψdef, hy]
+  obtain ⟨y₀, hy₀g, hy₀ω⟩ := hne
+  have hy₀ψ : ψ y₀ < ⊤ := by
+    rw [hψs hy₀g]
+    exact EReal.coe_lt_top _
+  have hψp : IsProper ψ := by
+    refine ⟨fun y ↦ ?_, y₀, hy₀ψ⟩
+    by_cases hy : y ∈ effectiveDomain g
+    · rw [hψs hy]
+      exact EReal.bot_lt_coe _
+    · simp [hψn hy]
+  have hωr : ∀ {y}, y ∈ effectiveDomain g → ω y = ((ω y).toReal : EReal) := fun {y} hy ↦
+    (EReal.coe_toReal (hsub hy).ne (hωp.1 y).ne').symm
+  have hz : IsMinOn (ω + ψ) univ x' := by
+    refine isMinOn_univ_iff.2 fun y ↦ ?_
+    by_cases hy : y ∈ effectiveDomain g
+    · rw [Pi.add_apply, Pi.add_apply, hψs hy, hψs hx', hωr hy, hωr hx', ← EReal.coe_add,
+        ← EReal.coe_add, EReal.coe_le_coe_iff]
+      have := isMinOn_iff.1 hmin y hy
+      simp only [bregmanDist] at this
+      simp only [ℓ]
+      linarith
+    · rw [Pi.add_apply _ _ y, hψn hy, EReal.add_top_of_ne_bot (hωp.1 y).ne']
+      exact le_top
+  obtain ⟨L, hL⟩ := exists_strongDual_forall_le_of_isMinOn_add hω hωp
+    (convexFun_coe_add_convexIndicator_iff.2 hℓ) hψp hy₀ω
+    (mem_effectiveDomain.2 hy₀ψ) hz
+  obtain ⟨hx'i, hx'd⟩ := hw' x' L hL
+  have hiff : ∀ b ∈ interior (effectiveDomain ω),
+      (IsMirrorStep (effectiveDomain g) (fun y ↦ (g y).toReal) w' t a x b ↔ _) := fun b hb ↦
+    isMirrorStep_iff_isMinOn hh hwc ht.le fun _ ↦ (hd b hb).hasFDerivWithinAt
+  refine ⟨x', ⟨⟨hx', hx'i⟩, (hiff x' hx'i).2 ⟨hx', hmin⟩⟩, ?_⟩
+  rintro b ⟨⟨-, hbi⟩, hb⟩
+  exact huniq b ((hiff b hbi).1 hb)
+
+/-- **Runs of mirror descent that stay where `ω` is differentiable**: under the hypotheses of
+`ConvexAnalysis.existsUnique_isMirrorStep_mem_interior`, from every `x₀ ∈ dom g` in the interior of
+`dom ω`, for every choice of functionals `G k y` and steps `T k y > 0`, there is a sequence of
+mirror steps in `dom g ∩ int dom ω`. This is the setting of [Beck, Sections 9.2 and 9.3][Beck], and
+it gives the derivatives of `ω` at the iterates that the rates of `MirrorDescent.lean` need. -/
+theorem exists_forall_isMirrorStep_mem_interior (hg : ConvexFun g) (hgp : IsProper g)
+    (hgl : LowerSemicontinuous g) (hω : ConvexFun ω) (hωp : IsProper ω)
+    (hωl : LowerSemicontinuous ω) (hsub : effectiveDomain g ⊆ effectiveDomain ω)
+    (hw : StrongConvexOn (effectiveDomain g) σ fun y ↦ (ω y).toReal) (hσ : 0 < σ)
+    (hw' : ∀ b, ∀ L : StrongDual ℝ E, (∀ y, ω b + (L (y - b) : ℝ) ≤ ω y) →
+      b ∈ interior (effectiveDomain ω) ∧ HasFDerivAt (fun y ↦ (ω y).toReal) (w' b) b)
+    (G : ℕ → E → StrongDual ℝ E) {T : ℕ → E → ℝ}
+    (hT : ∀ k, ∀ y ∈ effectiveDomain g ∩ interior (effectiveDomain ω), 0 < T k y) {x₀ : E}
+    (hx₀ : x₀ ∈ effectiveDomain g ∩ interior (effectiveDomain ω)) :
+    ∃ x : ℕ → E, x 0 = x₀ ∧ ∀ k, x k ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      HasFDerivAt (fun y ↦ (ω y).toReal) (w' (x k)) (x k) ∧
+      IsMirrorStep (effectiveDomain g) (fun y ↦ (g y).toReal) w' (T k (x k)) (G k (x k)) (x k)
+        (x (k + 1)) := by
+  set D := effectiveDomain g ∩ interior (effectiveDomain ω)
+  have hstep : ∀ k : ℕ, ∀ y : D, ∃ z : D, IsMirrorStep (effectiveDomain g)
+      (fun y ↦ (g y).toReal) w' (T k y) (G k y) y z := fun k y ↦ by
+    obtain ⟨z, ⟨hz, h⟩, -⟩ :=
+      existsUnique_isMirrorStep_mem_interior hg hgp hgl hω hωp hωl hsub hw hσ
+      hw' ⟨x₀, hx₀⟩ (hT k y y.2) (G k y) (y : E)
+    exact ⟨⟨z, hz⟩, h⟩
+  choose S hS using hstep
+  refine ⟨fun k ↦ (Nat.rec (⟨x₀, hx₀⟩ : D) S k : D), rfl, fun k ↦ ⟨Subtype.coe_prop _, ?_, hS k _⟩⟩
+  obtain ⟨L, hL⟩ := exists_strongDual_forall_le_of_mem_interior hω hωp
+    (Subtype.coe_prop (Nat.rec (⟨x₀, hx₀⟩ : D) S k : D)).2
+  exact (hw' _ L hL).2
+
+end Interior
+
 section Counterexample
 
 /-- `x log x` has no subgradient at `0` within `[0, ∞)`: there is no `u` with `u y ≤ y log y` for
@@ -301,13 +535,14 @@ private theorem not_forall_mul_le_mul_log (u : ℝ) : ¬ ∀ y : ℝ, 0 ≤ y �
   rw [Real.log_exp] at h1
   linarith
 
-/-- **[Beck, Lemma 9.7, Theorems 9.8 and 9.12][Beck] are false as stated.** For `ω x = x log x` on
-`[0, ∞)` (`⊤` elsewhere) and the indicator function `ψ` of `C = {0}`: `ω` and `ψ` are proper, convex
-and lower semicontinuous; at every point where `ω` has a subgradient, `ω` is finite nearby and
-differentiable, and there are such points; `dom ψ ⊆ dom ω`; `ω + ψ` is `σ`-strongly convex for every
-`σ` (and `ψ` is also the indicator function of its domain). For every `a : ℝ` the function
-`ω x + (a x + ψ x)` has the unique minimizer `0`, but `∂ω 0 = ∅`. The choice `a = 0` refutes Lemma
-9.7, arbitrary `a` Theorem 9.8, and `a = -ω' b` Theorem 9.12. -/
+/-- **[Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24][Beck] are false as stated.** For
+`ω x = x log x` on `[0, ∞)` (`⊤` elsewhere) and the indicator function `ψ` of `C = {0}`: `ω` and `ψ`
+are proper, convex and lower semicontinuous; at every point where `ω` has a subgradient, `ω` is
+finite nearby and differentiable, and there are such points; `dom ψ ⊆ dom ω`; `ω + ψ` is
+`σ`-strongly convex for every `σ` (and `ψ` is also the indicator function of its domain). For every
+`a : ℝ` the function `ω x + (a x + ψ x)` has the unique minimizer `0`, but `∂ω 0 = ∅`. The choice
+`a = 0` refutes Lemma 9.7, arbitrary `a` Theorem 9.8 and (with `g = ψ`) Theorem 9.24, and
+`a = -ω' b` Theorem 9.12. -/
 theorem exists_isMinOn_add_subdifferential_eq_empty :
     ∃ ω : ℝ → EReal, IsProper ω ∧ ConvexFun ω ∧ LowerSemicontinuous ω ∧
       (∀ x, (subdifferential ω x).Nonempty →

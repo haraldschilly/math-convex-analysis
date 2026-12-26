@@ -18,7 +18,8 @@ on `H`, and `g` on `K` carries the continuity condition, as in [BC].
 Exceptions:
 - linear programming uses matrices on `m → ℝ` with Mathlib's `⬝ᵥ` and `*ᵥ`, the form in which LP duality is read;
 - the Clarke calculus is proved on real normed spaces, with subgradients in the dual, and the Hilbert-space results
-  are derived from it through the Riesz map, so each result has one proof.
+  are derived from it through the Riesz map, so each result has one proof;
+- Bregman distances and mirror descent are on real normed spaces, with functionals in the dual (section 5).
 
 ## 2. Reference text
 

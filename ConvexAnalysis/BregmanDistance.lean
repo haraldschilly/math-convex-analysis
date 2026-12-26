@@ -5,7 +5,9 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.UniformConvexity
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -31,7 +33,8 @@ strongly convex `w`, and the three-points identity.
   [Beck, Lemma 9.4 (a)][Beck]; for `σ > 0`, `B(x, y) = 0` iff `x = y`
   (`ConvexAnalysis.StrongConvexOn.bregmanDist_eq_zero_iff`, [Beck, Lemma 9.4 (b)][Beck]).
 * `ConvexAnalysis.ConvexOn.bregmanDist_nonneg`: `0 ≤ B(x, y)` if `w` is only convex on `C`.
-* `ConvexAnalysis.strongConvexOn_bregmanDist`: `B(·, y)` is as strongly convex as `w`.
+* `ConvexAnalysis.strongConvexOn_bregmanDist`: `B(·, y)` is as strongly convex as `w`; with
+  derivative `w' x - w' y` at `x` (`ConvexAnalysis.hasFDerivWithinAt_bregmanDist`).
 * `ConvexAnalysis.bregmanDist_half_norm_sq`: `B(x, y) = ‖x - y‖² / 2` for `w = ‖·‖² / 2` in a real
   inner product space.
 
@@ -101,7 +104,19 @@ theorem bregmanDist_add_bregmanDist_sub (w : E → ℝ) (w' : E → StrongDual �
   rw [h, map_add]
   ring
 
-/-- The difference quotients of `w` at `a ∈ C` along a segment of the convex set `C` converge to the
+/-- The symmetrized Bregman distance: `B(x, y) + B(y, x) = (w' x - w' y) (x - y)`. -/
+theorem bregmanDist_add_bregmanDist_swap (w : E → ℝ) (w' : E → StrongDual ℝ E) (x y : E) :
+    bregmanDist w w' x y + bregmanDist w w' y x = (w' x - w' y) (x - y) := by
+  simpa using bregmanDist_add_bregmanDist_sub w w' y x x
+
+/-- The derivative of `B(·, y)` within `C` at `x` is `w' x - w' y`, if that of `w` is `w' x`. -/
+theorem hasFDerivWithinAt_bregmanDist (hw' : HasFDerivWithinAt w (w' x) C x) (y : E) :
+    HasFDerivWithinAt (fun z ↦ bregmanDist w w' z y) (w' x - w' y) C x := by
+  have h := (hw'.sub_const (w y)).sub ((w' y).hasFDerivWithinAt.sub_const (w' y y))
+  refine h.congr_of_eventuallyEq (Eventually.of_forall fun z ↦ ?_) ?_ <;>
+    simp [bregmanDist, map_sub]
+
+/-- The difference quotients of `w` at `y ∈ C` along a segment of the convex set `C` converge to the
 derivative within `C`. -/
 theorem tendsto_slope_of_hasFDerivWithinAt {L : StrongDual ℝ E} (hC : Convex ℝ C) (hx : x ∈ C)
     (hy : y ∈ C) (hw : HasFDerivWithinAt w L C y) :
@@ -169,6 +184,12 @@ theorem strongConvexOn_bregmanDist (hw : StrongConvexOn C σ w) (hψ : ConvexOn 
   rw [h3]
   obtain rfl : a = 1 - b := by linarith
   linarith
+
+/-- The Bregman distance `B(·, y)` of a function that is convex on `C` is convex on `C`. -/
+theorem convexOn_bregmanDist (hw : ConvexOn ℝ C w) (w' : E → StrongDual ℝ E) (y : E) :
+    ConvexOn ℝ C fun x ↦ bregmanDist w w' x y := by
+  simpa using strongConvexOn_bregmanDist (strongConvexOn_zero.2 hw)
+    (convexOn_const (0 : ℝ) hw.1) w' y
 
 end Normed
 
