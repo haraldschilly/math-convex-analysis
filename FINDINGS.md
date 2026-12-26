@@ -353,6 +353,23 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
   [`abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_forwardDiffGradient_sub_le),
   [`abs_inner_centralDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_centralDiffGradient_sub_le).
+- **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
+  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45) are
+  derived from the condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥
+  2/3`, which holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for `k = 3`. It
+  holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`. The original paper
+  (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2) has this choice and the constant
+  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. **The printed
+  bound is false**: this is a result of ReasBook, not of this library. Its branch `book/optimization-lean432` (commit of
+  2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz Hessian a run of the method with the
+  parameters of the book has at some step an error above the bound, even with `14` in place of `8`
+  (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`). It also proves the bound with `14`
+  for `C = 12 L`, and the bound with `8` for the method of the book in special cases, among them `k ≤ 7` and dimension
+  one. We found the failure of (4.2.43) independently; we have read the statements in ReasBook, not built their proofs.
+  Lean:
+  [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
+  [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
+  [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
 
 ## Statements that need their context
 
@@ -443,23 +460,6 @@ counterexample to the first reading and the statement under the contextual one.
   ReasBook proves the upper and the lower bound in the printed form.
   Lean: [`GlobalComplexity.lean`](ConvexAnalysis/GlobalComplexity.lean).
   Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
-- **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
-  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45) are
-  derived from the condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥
-  2/3`, which holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for `k = 3`. It
-  holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`. The original paper
-  (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2) has this choice and the constant
-  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. **The printed
-  bound is false**: this is a result of ReasBook, not of this library. Its branch `book/optimization-lean432` (commit of
-  2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz Hessian a run of the method with the
-  parameters of the book has at some step an error above the bound, even with `14` in place of `8`
-  (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`). It also proves the bound with `14`
-  for `C = 12 L`, and the bound with `8` for the method of the book in special cases, among them `k ≤ 7` and dimension
-  one. We found the failure of (4.2.43) independently; we have read the statements in ReasBook, not built their proofs.
-  Lean:
-  [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
-  [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
-  [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
 - **Nesterov, Theorem 4.2.4** (*Lectures on Convex Optimization*, 2nd ed.; restarts of the accelerated cubic Newton
   method for strongly convex functions): the process (4.2.64) starts at `y₀ = T_L(x₀)`, and the proof by induction
   needs `‖y₀ - x⋆‖ ≤ R` (4.2.67), which is said to be true because of `‖x₀ - x⋆‖ ≤ R`. A cubic Newton step can
