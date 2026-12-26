@@ -4906,8 +4906,9 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   Mathlib's; credit to Chambolle and Pock and the case of strongly convex `g`; citations and wording. Not changed:
   `constantStep_sub_le` keeps its own proof, since it is a case of Nesterov's general scheme.
 - [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.4, 8.5]).
-- [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, the
-  block versions, one-dimensional total variation as an example.
+- [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, several
+  terms, one-dimensional total variation as an example. The dual block methods need [Beck, Chapter 11] (block proximal
+  gradient), which is not in the library; both are left for a later package.
 - [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
   two `O(1 / k)` rates, Powell's cycling example.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
