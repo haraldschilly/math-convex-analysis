@@ -63,27 +63,39 @@ sense in normed spaces, where mirror descent takes place; in a Hilbert space the
 derivative is that of the gradient, and `ConvexAnalysis.isEssentiallySmooth_iff_forall_seq` is the
 form with gradients and sequences. Rockafellar defines both notions for proper convex functions, so
 convexity and properness are fields. Properness matters: `(⊥ : EReal).toReal = 0`, so the constant
-`⊥` on a space of dimension `0` would satisfy the other conditions. Lower semicontinuity is not a
-part of the definitions and is assumed where it is needed.
+`⊥` would satisfy the other conditions of both definitions on every space. Lower semicontinuity is
+not a part of the definitions and is assumed where it is needed.
 
-**Infinite dimension.** The characterization by single subgradients is a theorem of finite dimension
-and not the definition. For Banach spaces Bauschke, Borwein and Combettes
-[BauschkeBorweinCombettes2001] define the two notions by conditions on `∂f` and its inverse that
-include local boundedness; their notions agree with these in finite dimension, and are not treated
-here.
+**Infinite dimension.** Bauschke, Borwein and Combettes extend the notions to lower semicontinuous
+proper convex functions on Banach spaces: essentially smooth means that `∂f` is single-valued and
+locally bounded on its domain, essentially strictly convex that `f` is strictly convex on the convex
+subsets of `dom ∂f` and `(∂f)⁻¹` is locally bounded on its domain
+([BauschkeBorweinCombettes2001, Definition 5.2][BauschkeBorweinCombettes2001]). On Euclidean spaces
+these are the classical notions
+([BauschkeBorweinCombettes2001, Theorem 5.11][BauschkeBorweinCombettes2001]). In every Banach space
+their essential smoothness is equivalent to the classical conditions, and also to `int (dom f) ≠ ∅`
+together with a single-valued `∂f`
+([BauschkeBorweinCombettes2001, Theorem 5.6][BauschkeBorweinCombettes2001]). So
+`IsEssentiallySmooth` differs from it only in the kind of derivative: they obtain a differentiable
+function from a single subgradient, which in infinite dimension gives a Gâteaux derivative, and this
+file asks for a Fréchet derivative. Essential strict convexity does change: without the local
+boundedness, which this file does not ask for, the duality theorem fails in infinite dimension
+(`ConvexAnalysis.exists_isLegendre_interior_effectiveDomain_fenchelConjugate_eq_empty`).
+In finite dimension `int (dom f) ≠ ∅` follows from the single-valued `∂f`.
 
 **Proofs.** That a boundary point `b` has no subgradient is proved without the description of `∂f b`
 by limits of gradients that Rockafellar uses: a subgradient at `b` bounds the derivatives on the
-segment from `b` to an interior point, by an elementary estimate
-(`ConvexAnalysis.mul_norm_le_of_forall_add_le`). The converse uses that a boundary point of the
-domain with a subgradient has an unbounded set of them, and that points with subgradients are dense
-in the domain. Lower semicontinuity cannot be dropped in it: `0` on an open ball and `⊤` elsewhere
-has at most one subgradient at each point and bounded gradients.
+segment from `b` to an interior point (`ConvexAnalysis.mul_norm_le_of_forall_add_le`), as in
+[BauschkeBorweinCombettes2001, Lemma 4.4][BauschkeBorweinCombettes2001]. The converse uses that a
+boundary point of the domain with a subgradient has an unbounded set of them, and that points with
+subgradients are dense in the domain. Lower semicontinuity cannot be dropped in it: `0` on an open
+ball and `⊤` elsewhere has at most one subgradient at each point and bounded gradients.
 
 **Related work.** Mathlib has no essentially smooth functions (searched on 2026-12-26, also the open
-pull requests). ReasBook (branch `v4.26.0`) formalizes [R, Section 26][R] for functions
-`(Fin n → ℝ) → EReal`; it describes the gradient in the interior as the unique subgradient, where
-this file asks for Fréchet differentiability. Nothing was adapted.
+pull requests). ReasBook (branch `v4.26.0`) formalizes [R, Section 26][R], with Theorems 26.1 to
+26.5 for functions `(Fin n → ℝ) → EReal`. Its definition of essential smoothness describes the
+gradient as the unique subgradient, where this file asks for a Fréchet derivative. Nothing was
+adapted.
 
 ## References
 
@@ -91,7 +103,8 @@ this file asks for Fréchet differentiability. Nothing was adapted.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapter 16.
 * [H. H. Bauschke, J. M. Borwein, P. L. Combettes, *Essential smoothness, essential strict
-  convexity, and Legendre functions in Banach spaces*][BauschkeBorweinCombettes2001], 2001.
+  convexity, and Legendre functions in Banach spaces*][BauschkeBorweinCombettes2001], 2001, Sections
+  4 and 5.
 
 ## Tags
 
@@ -123,7 +136,8 @@ structure IsEssentiallySmooth (f : E → EReal) : Prop where
   /-- The function is differentiable in the interior of its domain. -/
   differentiableAt : ∀ x ∈ interior (effectiveDomain f),
     DifferentiableAt ℝ (fun y ↦ (f y).toReal) x
-  /-- The derivatives are unbounded near each boundary point of the interior of the domain. -/
+  /-- The norms of the derivatives tend to `∞` at each boundary point of the interior of the
+  domain. -/
   tendsto_norm_fderiv : ∀ x ∈ frontier (interior (effectiveDomain f)),
     Tendsto (fun y ↦ ‖fderiv ℝ (fun z ↦ (f z).toReal) y‖) (𝓝[interior (effectiveDomain f)] x) atTop
 
@@ -295,19 +309,6 @@ theorem ConvexFun.tendsto_norm_fderiv_atTop_iff (hf : ConvexFun f) (hp : IsPrope
     have h := hf.add_fderiv_le hp hz (hd z hz) y
     rwa [← hp.coe_toReal_of_mem (interior_subset hz), ← hp.coe_toReal_of_mem (interior_subset hy),
       ← EReal.coe_add, EReal.coe_le_coe_iff] at h
-  -- the slopes increase along the segment
-  have hmono : ∀ s t : ℝ, 0 < s → s ≤ t → x + s • (a - x) ∈ interior (effectiveDomain f) →
-      x + t • (a - x) ∈ interior (effectiveDomain f) →
-      G (x + s • (a - x)) (a - x) ≤ G (x + t • (a - x)) (a - x) := fun s t _ hst h1 h2 ↦ by
-    rcases hst.eq_or_lt with rfl | hst
-    · rfl
-    have h3 := hsub _ h1 _ h2
-    have h4 := hsub _ h2 _ h1
-    rw [show x + t • (a - x) - (x + s • (a - x)) = (t - s) • (a - x) by module, map_smul,
-      smul_eq_mul] at h3
-    rw [show x + s • (a - x) - (x + t • (a - x)) = -((t - s) • (a - x)) by module, map_neg,
-      map_smul, smul_eq_mul] at h4
-    exact le_of_mul_le_mul_left (by linarith) (sub_pos.2 hst)
   constructor
   · intro h
     obtain ⟨δ, hδ, M, hM⟩ := exists_closedBall_le hp ha (hd a ha)
@@ -424,43 +425,15 @@ theorem HasSubgradientAt.add_innerSL_le (hu : HasSubgradientAt f u x) (y : H) :
 subdifferential of `f*` at `u`: `∂f* = (∂f)⁻¹` ([BC, Corollary 16.30][BC],
 [R, Corollary 23.5.1][R]). -/
 theorem ConvexFun.setOf_mem_subdifferential_eq [CompleteSpace H] (hf : ConvexFun f)
-    (hl : LowerSemicontinuous f) (hp : IsProper f) (u : H) :
-    {x | u ∈ subdifferential f x} = subdifferential (fenchelConjugate f) u :=
-  Set.ext fun _ ↦ (hf.hasSubgradientAt_fenchelConjugate_iff hl hp.ne_bot).symm
-
-/-- **The subdifferential has a closed graph** (variant of [R, Theorem 24.4][R], for filters and
-with lower semicontinuity at the limit point only): if `y i → x`, `v i → v₀` and `v i ∈ ∂f (y i)`,
-then `v₀ ∈ ∂f x`, for a proper `f` that is lower semicontinuous at `x`. No convexity is needed. -/
-theorem hasSubgradientAt_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {y w : ι → H}
-    (hp : IsProper f) (hl : LowerSemicontinuousAt f x) (hy : Tendsto y l (𝓝 x))
-    (hw : Tendsto w l (𝓝 v)) (h : ∀ᶠ i in l, HasSubgradientAt f (w i) (y i)) :
-    HasSubgradientAt f v x := by
-  have key : ∀ z ∈ effectiveDomain f, f x ≤ (((f z).toReal - ⟪z - x, v⟫_ℝ : ℝ) : EReal) :=
-      fun z hz ↦ by
-    have hc : Tendsto (fun i ↦ (f z).toReal - ⟪z - y i, w i⟫_ℝ) l
-        (𝓝 ((f z).toReal - ⟪z - x, v⟫_ℝ)) :=
-      tendsto_const_nhds.sub ((tendsto_const_nhds.sub hy).inner hw)
-    by_contra! hlt
-    obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    obtain ⟨i, h1, h2, h3⟩ := (h.and ((hy.eventually (hl _ hc2)).and
-      (hc.eventually (gt_mem_nhds (EReal.coe_lt_coe_iff.1 hc1))))).exists
-    have h4 := h1.le z
-    obtain ⟨r, hr⟩ := h1.exists_coe
-    rw [hr, gt_iff_lt, EReal.coe_lt_coe_iff] at h2
-    rw [hr, ← hp.coe_toReal_of_mem hz, ← EReal.coe_add, EReal.coe_le_coe_iff] at h4
-    linarith
-  obtain ⟨z₀, hz₀⟩ := hp.nonempty_effectiveDomain
-  have hx : x ∈ effectiveDomain f := (key z₀ hz₀).trans_lt (EReal.coe_lt_top _)
-  refine (hp.hasSubgradientAt_iff).2 fun z ↦ ?_
-  by_cases hz : z ∈ effectiveDomain f
-  · have h1 := key z hz
-    rw [← hp.coe_toReal_of_mem hx, EReal.coe_le_coe_iff] at h1
-    rw [← hp.coe_toReal_of_mem hx, ← hp.coe_toReal_of_mem hz, ← EReal.coe_add,
-      EReal.coe_le_coe_iff]
-    linarith
-  · rw [mem_effectiveDomain, not_lt, top_le_iff] at hz
-    rw [hz]
-    exact le_top
+    (hl : LowerSemicontinuous f) (u : H) :
+    {x | u ∈ subdifferential f x} = subdifferential (fenchelConjugate f) u := by
+  by_cases hb : ∀ x, f x ≠ ⊥
+  · exact Set.ext fun _ ↦ (hf.hasSubgradientAt_fenchelConjugate_iff hl hb).symm
+  · push Not at hb
+    obtain ⟨z, hz⟩ := hb
+    ext x
+    exact iff_of_false (fun h ↦ (HasSubgradientAt.isProper h).ne_bot z hz) fun h ↦
+      (HasSubgradientAt.mem_effectiveDomain h).ne (fenchelConjugate_eq_top_of_eq_bot hz u)
 
 section Gradient
 
@@ -584,7 +557,7 @@ variable [FiniteDimensional ℝ H]
 
 /-- **A point outside the interior of a nonempty convex set has a normal vector** in finite
 dimension: there is `n ≠ 0` with `⟪y - x, n⟫ ≤ 0` for all `y ∈ C` (variant of
-[R, Theorem 11.6][R], which is for points of `C` and nontrivial support). -/
+[R, Corollary 11.6.1][R], which is for boundary points in every convex set). -/
 theorem Convex.exists_ne_zero_forall_inner_sub_nonpos {C : Set H} (hC : Convex ℝ C)
     (hne : C.Nonempty) (hx : x ∉ interior C) : ∃ n ≠ 0, ∀ y ∈ C, ⟪y - x, n⟫_ℝ ≤ 0 := by
   rcases (interior C).eq_empty_or_nonempty with hi | ⟨a, ha⟩
@@ -648,9 +621,12 @@ theorem ConvexFun.mem_interior_of_subsingleton_subdifferential (hf : ConvexFun f
 
 /-- **The subdifferential is locally bounded in the interior of the domain** (part of
 [R, Theorem 24.7][R]): the subgradients at all points near `x ∈ int (dom f)` have a common bound. -/
-theorem ConvexFun.exists_eventually_norm_le_of_mem_interior (hf : ConvexFun f) (hp : IsProper f)
+theorem ConvexFun.exists_eventually_norm_le_of_mem_interior (hf : ConvexFun f)
     (hx : x ∈ interior (effectiveDomain f)) :
     ∃ R : ℝ, ∀ᶠ y in 𝓝 x, ∀ v ∈ subdifferential f y, ‖v‖ ≤ R := by
+  by_cases hp : IsProper f
+  swap
+  · exact ⟨0, Eventually.of_forall fun y v hv ↦ absurd (HasSubgradientAt.isProper hv) hp⟩
   obtain ⟨M, hM⟩ := hf.exists_eventually_le_of_mem_interior hx
   obtain ⟨δ, hδ, h1⟩ := Metric.eventually_nhds_iff_ball.1 hM
   have h2 : ∀ᶠ y in 𝓝 x, (((f x).toReal - 1 : ℝ) : EReal) < f y :=
@@ -669,10 +645,10 @@ theorem ConvexFun.exists_eventually_norm_le_of_mem_interior (hf : ConvexFun f) (
 /-- **Continuity of the subdifferential at a point with one subgradient** (special case of
 [R, Corollary 24.5.1][R]): if `u` is the only possible subgradient of `f` at the interior point `x`
 of the domain, then all subgradients at the points near `x` are close to `u`. -/
-theorem ConvexFun.eventually_forall_norm_sub_lt (hf : ConvexFun f) (hp : IsProper f)
+theorem ConvexFun.eventually_forall_norm_sub_lt (hf : ConvexFun f)
     (hx : x ∈ interior (effectiveDomain f)) (hu : subdifferential f x ⊆ {u}) {ε : ℝ}
     (hε : 0 < ε) : ∀ᶠ y in 𝓝 x, ∀ v ∈ subdifferential f y, ‖v - u‖ < ε := by
-  obtain ⟨R, hR⟩ := hf.exists_eventually_norm_le_of_mem_interior hp hx
+  obtain ⟨R, hR⟩ := hf.exists_eventually_norm_le_of_mem_interior hx
   by_contra h
   rw [not_eventually] at h
   obtain ⟨y, hy, h1⟩ := exists_seq_forall_of_frequently (h.and_eventually hR)
@@ -683,7 +659,7 @@ theorem ConvexFun.eventually_forall_norm_sub_lt (hf : ConvexFun f) (hp : IsPrope
   choose v hv hvu using h2
   obtain ⟨v₀, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : H) R).tendsto_subseq
     fun k ↦ mem_closedBall_zero_iff.2 ((h1 k).2 (v k) (hv k))
-  have h3 := hasSubgradientAt_of_tendsto hp
+  have h3 := hasSubgradientAt_of_tendsto
     (hf.continuousAt_of_mem_interior hx).lowerSemicontinuousAt (hy.comp hφ.tendsto_atTop) hlim
     (Eventually.of_forall fun k ↦ hv (φ k))
   have h4 : ε ≤ ‖v₀ - u‖ := ge_of_tendsto (hlim.sub_const u).norm
@@ -705,7 +681,7 @@ theorem ConvexFun.hasGradientAt_of_subdifferential_eq_singleton (hf : ConvexFun 
   refine ⟨hx, ?_⟩
   rw [hasGradientAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
-  filter_upwards [hf.eventually_forall_norm_sub_lt hp hx hu.subset hε,
+  filter_upwards [hf.eventually_forall_norm_sub_lt hx hu.subset hε,
     isOpen_interior.mem_nhds hx] with y hy hyi
   obtain ⟨v, hv⟩ := hf.nonempty_subdifferential_of_mem_interior hyi (hp.1 y)
   have h1 := hu'.le y
@@ -729,7 +705,7 @@ theorem ConvexFun.continuousOn_gradient (hf : ConvexFun f) (hp : IsProper f)
     (hd : ∀ x ∈ interior (effectiveDomain f), DifferentiableAt ℝ (fun y ↦ (f y).toReal) x) :
     ContinuousOn (∇ fun y ↦ (f y).toReal) (interior (effectiveDomain f)) := by
   refine fun x hx ↦ ContinuousAt.continuousWithinAt (Metric.tendsto_nhds.2 fun ε hε ↦ ?_)
-  filter_upwards [hf.eventually_forall_norm_sub_lt hp hx
+  filter_upwards [hf.eventually_forall_norm_sub_lt hx
     (hf.subdifferential_eq_singleton_gradient hp hx (hd x hx)).subset hε,
     isOpen_interior.mem_nhds hx] with y hy hyi
   rw [dist_eq_norm]
@@ -761,7 +737,7 @@ theorem ConvexFun.isEssentiallySmooth_iff_forall_subsingleton (hf : ConvexFun f)
     obtain ⟨φ, hφ, h1⟩ := extraction_of_frequently_atTop (not_eventually.1 h)
     obtain ⟨v₀, -, ψ, hψ, hlim⟩ := (isCompact_closedBall (0 : H) R).tendsto_subseq
       fun k ↦ mem_closedBall_zero_iff.2 (not_le.1 (h1 k)).le
-    have h2 := hasSubgradientAt_of_tendsto hp (hl x)
+    have h2 := hasSubgradientAt_of_tendsto (hl x)
       (hyx.comp (hφ.tendsto_atTop.comp hψ.tendsto_atTop)) hlim (Eventually.of_forall fun k ↦ by
         rw [← mem_subdifferential, Function.comp_apply, Function.comp_apply,
           hf.subdifferential_eq_singleton_gradient hp (hy _) (hd _ (hy _))]
@@ -874,24 +850,30 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ H]
 
-/-- **[R, Theorem 26.3][R]**: a proper lower semicontinuous convex function on a finite-dimensional
-space is essentially strictly convex iff its conjugate is essentially smooth. -/
+/-- **[R, Theorem 26.3][R]**: a lower semicontinuous convex function on a finite-dimensional space
+is essentially strictly convex iff its conjugate is essentially smooth. Properness is not assumed:
+both sides include it, and it passes from `f*` to `f`. -/
 theorem ConvexFun.isEssentiallySmooth_fenchelConjugate_iff (hf : ConvexFun f)
-    (hl : LowerSemicontinuous f) (hp : IsProper f) :
+    (hl : LowerSemicontinuous f) :
     IsEssentiallySmooth (fenchelConjugate f) ↔ IsEssentiallyStrictlyConvex f := by
+  by_cases hp : IsProper f
+  swap
+  · exact iff_of_false (fun h ↦ hp (IsProper.of_fenchelConjugate h.isProper)) fun h ↦ hp h.isProper
   rw [(convexFun_fenchelConjugate f).isEssentiallySmooth_iff_forall_subsingleton
     (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hl),
     hf.isEssentiallyStrictlyConvex_iff_forall_subsingleton hp]
-  simp only [hf.setOf_mem_subdifferential_eq hl hp]
+  simp only [hf.setOf_mem_subdifferential_eq hl]
 
-/-- [R, Theorem 26.3][R] applied to the conjugate: a proper lower semicontinuous convex function on
-a finite-dimensional space is essentially smooth iff its conjugate is essentially strictly convex.
--/
+/-- [R, Theorem 26.3][R] applied to the conjugate: a lower semicontinuous convex function on a
+finite-dimensional space is essentially smooth iff its conjugate is essentially strictly convex. -/
 theorem ConvexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff (hf : ConvexFun f)
-    (hl : LowerSemicontinuous f) (hp : IsProper f) :
+    (hl : LowerSemicontinuous f) :
     IsEssentiallyStrictlyConvex (fenchelConjugate f) ↔ IsEssentiallySmooth f := by
+  by_cases hp : IsProper f
+  swap
+  · exact iff_of_false (fun h ↦ hp (IsProper.of_fenchelConjugate h.isProper)) fun h ↦ hp h.isProper
   rw [← (convexFun_fenchelConjugate f).isEssentiallySmooth_fenchelConjugate_iff
-    (lowerSemicontinuous_fenchelConjugate f) (hp.isProper_fenchelConjugate hf hl),
+    (lowerSemicontinuous_fenchelConjugate f),
     hf.fenchelConjugate_fenchelConjugate_eq hl hp.ne_bot]
 
 /-- **[R, Corollary 26.3.1][R]**: the subdifferential of a proper lower semicontinuous convex
@@ -924,7 +906,7 @@ theorem IsEssentiallySmooth.infimalConvolution (hf : IsEssentiallySmooth f)
   have hgcl := lowerSemicontinuous_fenchelConjugate g
   have hfcp := hf.isProper.isProper_fenchelConjugate hf.convexFun hfl
   have hgcp := hgp.isProper_fenchelConjugate hg hgl
-  have hfs := (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hfl hf.isProper).2 hf
+  have hfs := (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hfl).2 hf
   have hc := hfc.add hgc hfcp.1
   have hp : IsProper (fenchelConjugate f + fenchelConjugate g) := by
     obtain ⟨z, hz1, hz2⟩ := h
@@ -932,7 +914,7 @@ theorem IsEssentiallySmooth.infimalConvolution (hf : IsEssentiallySmooth f)
       EReal.add_lt_top (intrinsicInterior_subset hz1).ne (intrinsicInterior_subset hz2).ne⟩
   rw [infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior hf.convexFun hg
       hfl hgl (zero_mem_strongRelativeInterior_effectiveDomain_sub_of_intrinsicInterior hfc hgc h),
-    hc.isEssentiallySmooth_fenchelConjugate_iff (LowerSemicontinuous.add_ereal hfcl hgcl) hp]
+    hc.isEssentiallySmooth_fenchelConjugate_iff (LowerSemicontinuous.add_ereal hfcl hgcl)]
   refine ⟨hc, hp, fun S hS hSc ↦ ?_⟩
   have h1 : ∀ u ∈ S, (subdifferential (fenchelConjugate f) u).Nonempty ∧
       (subdifferential (fenchelConjugate g) u).Nonempty := fun u hu ↦ by
@@ -959,7 +941,7 @@ theorem IsEssentiallySmooth.iInf_fiber {K : Type*} [NormedAddCommGroup K] [Inner
   have hfc := convexFun_fenchelConjugate f
   have hfcl := lowerSemicontinuous_fenchelConjugate f
   have hfcp := hf.isProper.isProper_fenchelConjugate hf.convexFun hfl
-  have hfs := (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hfl hf.isProper).2 hf
+  have hfs := (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hfl).2 hf
   have hc : ConvexFun (fenchelConjugate f ∘ (A†)) := hfc.comp_linearMap (A†).toLinearMap
   have hcl : LowerSemicontinuous (fenchelConjugate f ∘ (A†)) := hfcl.comp (A†).continuous
   have hp : IsProper (fenchelConjugate f ∘ (A†)) :=
@@ -980,7 +962,7 @@ theorem IsEssentiallySmooth.iInf_fiber {K : Type*} [NormedAddCommGroup K] [Inner
     rw [fenchelConjugate_comp_eq_iInf_of_zero_mem_strongRelativeInterior hfc hfcl (A†) hsri,
       ContinuousLinearMap.adjoint_adjoint,
       hf.convexFun.fenchelConjugate_fenchelConjugate_eq hfl hf.isProper.ne_bot]
-  rw [he, hc.isEssentiallySmooth_fenchelConjugate_iff hcl hp]
+  rw [he, hc.isEssentiallySmooth_fenchelConjugate_iff hcl]
   refine ⟨hc, hp, fun S hS hSc ↦ ⟨hSc, fun u hu v hv huv a b ha hb hab ↦ ?_⟩⟩
   have h1 : (A†) '' S ⊆ {x | (subdifferential (fenchelConjugate f) x).Nonempty} := by
     rintro _ ⟨u, hu, rfl⟩

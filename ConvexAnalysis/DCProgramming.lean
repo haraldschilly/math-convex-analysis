@@ -46,8 +46,6 @@ method.
   ([Pham Dinh–Le Thi][PhamDinhLeThi1997]).
 * `ConvexAnalysis.IsDCASeq.tendsto_norm_sub`: the steps tend to `0` (`ρ_g + ρ_h > 0`, `g - h`
   bounded below).
-* `ConvexAnalysis.hasSubgradientAt_of_tendsto_hasEpsSubgradientAt`: the closed graph of
-  approximate subgradients `∂_ε f` as `ε → 0`, for any lower semicontinuous `f`.
 * `ConvexAnalysis.IsDCASeq.hasEpsSubgradientAt`: `y (k + 1) ∈ ∂_ε g (x (k + 1))` with `ε` the
   decrease of `g - h` in the next step.
 * `ConvexAnalysis.IsDCASeq.hasSubgradientAt_of_tendsto`,
@@ -482,48 +480,6 @@ theorem IsDCASeq.antitone_toReal (hseq : IsDCASeq g h x y) :
   rw [ha, hb, ha', hb', ← EReal.coe_sub, ← EReal.coe_sub, EReal.coe_le_coe_iff] at this
   simp only [ha, hb, ha', hb', EReal.toReal_coe]
   exact this
-
-/-- **Closed graph of approximate subgradients**: if `f` is lower semicontinuous at `ū`,
-`v i ∈ ∂_{ε i} f (u i)` eventually, `u i → ū`, `v i → v̄` and `ε i → 0`, then `v̄ ∈ ∂f ū`.
-No convexity and no completeness are needed. -/
-theorem hasSubgradientAt_of_tendsto_hasEpsSubgradientAt {ι : Type*} {l : Filter ι} [l.NeBot]
-    {f : H → EReal} {u v : ι → H} {ε : ι → ℝ} {ul vl : H} (hf : LowerSemicontinuousAt f ul)
-    (hu : Tendsto u l (𝓝 ul)) (hv : Tendsto v l (𝓝 vl)) (hε : Tendsto ε l (𝓝 0))
-    (h : ∀ᶠ i in l, HasEpsSubgradientAt (ε i) f (v i) (u i)) : HasSubgradientAt f vl ul := by
-  obtain ⟨i₀, hi₀⟩ := h.exists
-  obtain ⟨a₀, ha₀⟩ := exists_coe_of_ne hi₀.bot_lt.ne' hi₀.mem_effectiveDomain.ne
-  have hbot : ∀ z, ⊥ < f z := fun z ↦ by
-    have := hi₀.le z
-    rw [ha₀, ← EReal.coe_add] at this
-    exact (EReal.bot_lt_coe _).trans_le this
-  -- the inequality at every `z` with `f z < ⊤`, by lower semicontinuity at `ul`
-  have key : ∀ z, f z < ⊤ → f ul ≤ (((f z).toReal - ⟪z - ul, vl⟫_ℝ : ℝ) : EReal) := by
-    intro z hz
-    obtain ⟨r, hr⟩ := exists_coe_of_ne (hbot z).ne' hz.ne
-    rw [hr, EReal.toReal_coe]
-    by_contra! hlt
-    obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    rw [EReal.coe_lt_coe_iff] at hc1
-    have h1 : ∀ᶠ i in l, (c : EReal) < f (u i) := hu.eventually (hf c hc2)
-    have hlim : Tendsto (fun i ↦ r - ⟪z - u i, v i⟫_ℝ + ε i) l (𝓝 (r - ⟪z - ul, vl⟫_ℝ)) := by
-      simpa using (tendsto_const_nhds.sub ((tendsto_const_nhds.sub hu).inner hv)).add hε
-    have h2 : ∀ᶠ i in l, r - ⟪z - u i, v i⟫_ℝ + ε i < c := hlim.eventually (gt_mem_nhds hc1)
-    obtain ⟨i, h1i, h2i, h3i⟩ := (h1.and (h2.and h)).exists
-    have h3 := h3i.le z
-    obtain ⟨a, ha⟩ := exists_coe_of_ne h3i.bot_lt.ne' h3i.mem_effectiveDomain.ne
-    rw [ha, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
-    rw [ha, EReal.coe_lt_coe_iff] at h1i
-    linarith
-  have hub : f ul < ⊤ := (key (u i₀) hi₀.mem_effectiveDomain).trans_lt (EReal.coe_lt_top _)
-  obtain ⟨b, hb⟩ := exists_coe_of_ne (hbot ul).ne' hub.ne
-  refine (hasSubgradientAt_iff_of_eq_coe hb).2 fun z ↦ ?_
-  rcases eq_top_or_lt_top (f z) with hz | hz
-  · rw [hz]; exact le_top
-  have hk := key z hz
-  obtain ⟨r, hr⟩ := exists_coe_of_ne (hbot z).ne' hz.ne
-  rw [hr, EReal.toReal_coe, hb, EReal.coe_le_coe_iff] at hk
-  rw [hr, EReal.coe_le_coe_iff]
-  linarith
 
 /-- **Limits of the DCA are critical**: if `(x (ψ j), y (ψ j))` tends to `(x̄, ȳ)` along a
 subsequence and `g`, `h` are lower semicontinuous at `x̄`, then `ȳ ∈ ∂g x̄ ∩ ∂h x̄`. No convexity,

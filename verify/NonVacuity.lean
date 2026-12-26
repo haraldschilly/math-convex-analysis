@@ -552,7 +552,10 @@ simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const
 `IsLegendre.bregmanDist_eq_bregmanDist_fenchelConjugate`,
 `IsEssentiallyStrictlyConvex.bregmanDist_eq_zero_iff` at the boundary point `0`, and
 `IsEssentiallySmooth.existsUnique_isMirrorStep` on the simplex; the boundary slopes and
-`IsEssentiallySmooth.infimalConvolution` for the Burg entropy; `bijective_gradient_iff`,
+`IsEssentiallySmooth.infimalConvolution` for the Burg entropy; the steps without strong convexity
+`IsLegendre.existsUnique_isMirrorStep` for the Burg entropy with constraint sets and
+`IsLegendre.existsUnique_isMirrorStep_of_isCofinite` for the entropy; `bijective_gradient_iff`,
+`isHomeomorph_gradient_iff`,
 `isCofinite_iff_tendsto_norm_gradient` and `IsEssentiallySmooth.iInf_fiber` for `‖x‖² / 2` on the
 plane; the library proves that these functions are Legendre functions, and that `x² / 2` on
 `[0, ∞)` is not),
@@ -16608,9 +16611,8 @@ example : IsEssentiallySmooth (infimalConvolution burgReal (convexIndicator (Icc
     lowerSemicontinuous_burgReal (convexFun_convexIndicator_iff.2 (convex_Icc 0 1))
     (lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc) (isProper_convexIndicator_iff.2 hne)
     ⟨-1, interior_subset_intrinsicInterior ?_, interior_subset_intrinsicInterior ?_⟩
-  · refine mem_interior.2 ⟨Iio 0, fun u hu ↦ ?_, isOpen_Iio, by simp⟩
-    rw [mem_effectiveDomain, fenchelConjugate_burgReal_of_neg hu]
-    exact EReal.coe_lt_top _
+  · rw [effectiveDomain_fenchelConjugate_burgReal, interior_Iio]
+    exact mem_Iio.2 (by norm_num)
   · rw [show effectiveDomain (fenchelConjugate (convexIndicator (Icc (0 : ℝ) 1))) = univ from
       eq_univ_of_forall fun u ↦ ?_, interior_univ]
     · exact mem_univ _
@@ -16622,6 +16624,57 @@ example : IsEssentiallySmooth (infimalConvolution burgReal (convexIndicator (Icc
         exact mul_le_of_le_one_left (abs_nonneg u) hx.2
       · rw [convexIndicator_of_notMem hx, EReal.sub_top]
         exact bot_le
+
+/-- `IsLegendre.existsUnique_isMirrorStep` for the Burg entropy, which is not strongly convex, and
+the indicator of any closed convex set `S` that contains a positive number (`S = ℝ` is the step
+without constraint): from `x > 0` the step exists if `-1 / x - t a < 0`. -/
+example {S : Set ℝ} (hS : IsClosed S) (hSc : Convex ℝ S) (hne : (S ∩ Ioi 0).Nonempty) {x a t : ℝ}
+    (hx : 0 < x) (ht : 0 < t) (ha : -x⁻¹ - t * a < 0) :
+    ∃! x', x' ∈ S ∩ Ioi 0 ∧ IsMirrorStep (S ∩ Ioi 0) (fun y ↦ (convexIndicator S y).toReal)
+      (fderiv ℝ fun y ↦ (burgReal y).toReal) t (innerSL ℝ a) x x' := by
+  have h0 : (0 : ℝ) ∈ effectiveDomain (fenchelConjugate (convexIndicator S)) := by
+    refine lt_of_le_of_lt (iSup_le fun y ↦ ?_) EReal.zero_lt_top
+    by_cases hy : y ∈ S
+    · simp [convexIndicator_of_mem hy]
+    · simp [convexIndicator_of_notMem hy]
+  have h := isLegendre_burgReal.existsUnique_isMirrorStep (g := convexIndicator S) (x := x) (a := a)
+    (convexFun_convexIndicator_iff.2 hSc)
+    (isProper_convexIndicator_iff.2 (hne.mono inter_subset_left))
+    (lowerSemicontinuous_convexIndicator_iff.2 hS)
+    (by rwa [effectiveDomain_convexIndicator, effectiveDomain_burgReal, interior_Ioi]) ht h0
+    (by
+      rw [effectiveDomain_fenchelConjugate_burgReal, interior_Iio, gradient_burgReal hx, add_zero]
+      exact ha)
+  rwa [effectiveDomain_convexIndicator, effectiveDomain_burgReal, interior_Ioi] at h
+
+/-- `IsLegendre.existsUnique_isMirrorStep_of_isCofinite` for the entropy on the orthant of the plane
+and `g = 0`, from any point. -/
+example (a x : EuclideanSpace ℝ (Fin 2)) :
+    ∃! x', x' ∈ effectiveDomain (0 : EuclideanSpace ℝ (Fin 2) → EReal) ∩
+        interior (effectiveDomain fun y : EuclideanSpace ℝ (Fin 2) ↦ ∑ i, entropyReal (y i)) ∧
+      IsMirrorStep (effectiveDomain (0 : EuclideanSpace ℝ (Fin 2) → EReal) ∩
+          effectiveDomain fun y : EuclideanSpace ℝ (Fin 2) ↦ ∑ i, entropyReal (y i))
+        (fun y ↦ ((0 : EuclideanSpace ℝ (Fin 2) → EReal) y).toReal)
+        (fderiv ℝ fun y : EuclideanSpace ℝ (Fin 2) ↦ (∑ i, entropyReal (y i)).toReal) 1
+        (innerSL ℝ a) x x' := by
+  have hd : effectiveDomain (0 : EuclideanSpace ℝ (Fin 2) → EReal) = univ :=
+    eq_univ_of_forall fun y ↦ EReal.zero_lt_top
+  refine isLegendre_sum_entropyReal.existsUnique_isMirrorStep_of_isCofinite
+    isCofinite_sum_entropyReal (convexFun_coe_iff.2 (convexOn_const 0 convex_univ))
+    (isProper_coe _) (Continuous.lowerSemicontinuous_coe continuous_const) ?_ one_pos a x
+  have := isLegendre_sum_entropyReal (ι := Fin 2) |>.nonempty_interior
+  exact this.mono fun y hy ↦ ⟨EReal.coe_lt_top _, hy⟩
+
+/-- `isHomeomorph_gradient_iff` for `x² / 2` on `ℝ`. -/
+example : StrictConvexOn ℝ univ (fun x : ℝ ↦ ‖x‖ ^ 2 / 2) ∧
+    IsHomeomorph (∇ fun x : ℝ ↦ ‖x‖ ^ 2 / 2) := by
+  have hc := (strongConvexOn_half_norm_sq (H := ℝ) convex_univ).strictConvexOn one_pos
+  have hd : Differentiable ℝ fun x : ℝ ↦ ‖x‖ ^ 2 / 2 := fun x ↦
+    (hasFDerivAt_half_norm_sq x).differentiableAt
+  have hg : ∇ (fun x : ℝ ↦ ‖x‖ ^ 2 / 2) = id := funext fun x ↦
+    HasGradientAt.gradient (hasFDerivAt_half_norm_sq x)
+  exact ⟨hc, (isHomeomorph_gradient_iff hc.convexOn hd).2
+    ⟨hc, ((bijective_gradient_iff hc.convexOn hd).1 (hg ▸ Function.bijective_id)).2⟩⟩
 
 /-- `IsEssentiallySmooth.iInf_fiber` for `‖x‖² / 2` on the plane and the first coordinate. -/
 example : IsEssentiallySmooth fun y : ℝ ↦ ⨅ (x : EuclideanSpace ℝ (Fin 2))

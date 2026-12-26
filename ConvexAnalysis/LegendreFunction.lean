@@ -8,7 +8,7 @@ module
 public import ConvexAnalysis.BregmanProx
 public import ConvexAnalysis.EssentiallySmooth
 public import ConvexAnalysis.Recession
-public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Legendre functions
@@ -40,7 +40,8 @@ natural reference functions of Bregman distances and mirror descent.
 * `ConvexAnalysis.bijective_gradient_iff`,
   `ConvexAnalysis.exists_fenchelConjugate_eq_coe_of_isCofinite`: the gradient of a differentiable
   convex function on the whole space is a **bijection iff the function is strictly convex and
-  co-finite**, and then the conjugate has the same properties [R, Theorem 26.6][R];
+  co-finite**, and then the conjugate has the same properties [R, Theorem 26.6][R], and the gradient
+  is a homeomorphism (`ConvexAnalysis.isHomeomorph_gradient_iff`);
   `ConvexAnalysis.isCofinite_iff_tendsto_norm_gradient`: co-finite means `‖∇φ x‖ → ∞` as `‖x‖ → ∞`
   [R, Lemma 26.7][R].
 * `ConvexAnalysis.IsLegendre.bregmanDist_eq_bregmanDist_fenchelConjugate`: **Bregman distances of
@@ -49,7 +50,11 @@ natural reference functions of Bregman distances and mirror descent.
   `x = y`, also for `x` on the boundary of the domain.
 * `ConvexAnalysis.IsEssentiallySmooth.existsUnique_isMirrorStep`,
   `ConvexAnalysis.IsEssentiallySmooth.exists_forall_isMirrorStep`: **mirror steps stay in the
-  interior of the domain** of an essentially smooth function.
+  interior of the domain** of an essentially smooth function that is strongly convex on `dom g`.
+* `ConvexAnalysis.IsLegendre.isMirrorStep_gradient_fenchelConjugate`: **the mirror step in closed
+  form**, `∇ω* (∇ω x - t a)`; `ConvexAnalysis.IsLegendre.existsUnique_isMirrorStep`,
+  `ConvexAnalysis.IsLegendre.existsUnique_isMirrorStep_of_isCofinite`: existence and uniqueness of
+  the step **without strong convexity**, with an additional convex function `g`.
 
 ## Implementation notes
 
@@ -63,23 +68,33 @@ real function on a set, use `ConvexAnalysis.isLegendre_coe_add_convexIndicator`.
 proper ones. This is correct: the constants `⊤` and `⊥`, conjugate to each other, are not Legendre
 functions, so the equivalence needs no hypothesis of properness. It holds in dimension `0` as well.
 
-**Mirror steps.** The theorems on mirror steps need only essential smoothness, and they are stated
-in normed spaces, since the entropy is strongly convex for the `ℓ₁` norm. They replace the
-hypothesis on derivatives at points with subgradients in
-`ConvexAnalysis.existsUnique_isMirrorStep_mem_interior`; that the step is unique comes from strong
-convexity on the domain of `g`.
+**Infinite dimension.** `IsLegendre` is not self-dual there, see its docstring; the duality theorem
+and the homeomorphism are for finite dimension.
+
+**Mirror steps.** With strong convexity of `ω` on `dom g`, essential smoothness is enough
+(`ConvexAnalysis.IsEssentiallySmooth.existsUnique_isMirrorStep`); these theorems are stated in
+normed spaces, since the entropy is strongly convex for the `ℓ₁` norm. Without strong convexity, as
+for the Burg entropy, the step need not exist (the function that it minimizes can be unbounded
+below); uniqueness comes from strict convexity in the interior and existence from bounded sublevel
+sets (`ConvexAnalysis.IsEssentiallySmooth.existsUnique_isMirrorStep_of_isBounded`). For Legendre
+functions the condition `∇ω x - t (a + b) ∈ int (dom ω*)` with `b ∈ dom g*` implies them. In these
+theorems `dom g` need not lie in `dom ω`, so `g = 0` is allowed, and the step is one on
+`dom g ∩ dom ω`.
 
 **Related work.** Mathlib has no Legendre transform of convex functions (searched on 2026-12-26,
-also the open pull requests). ReasBook (branch `v4.26.0`) states the theorems of [R, Section 26][R]
-on `Fin n → ℝ`, Theorem 26.5 for proper functions; the statements here are for inner product spaces,
-and the homeomorphism is one of Mathlib's bundled maps. The results on Bregman distances are not in
-[R]. Nothing was adapted.
+also the open pull requests). ReasBook (branch `v4.26.0`) states [R, Theorems 26.4 and 26.5][R] on
+`Fin n → ℝ`, the first with its own predicate of differentiability and the second for proper
+functions, and Theorem 26.6 and Lemma 26.7 with Mathlib's gradient on `EuclideanSpace ℝ (Fin n)`.
+The statements here are for inner product spaces, and the homeomorphism is one of Mathlib's bundled
+maps. The results on Bregman distances and mirror steps are not in [R]. Nothing was adapted.
 
 ## References
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 13 and 26.
 * [A. Beck, *First-Order Methods in Optimization*][Beck], MOS-SIAM Series on Optimization, SIAM,
   2017, Chapter 9.
+* [H. H. Bauschke, J. M. Borwein, P. L. Combettes, *Essential smoothness, essential strict
+  convexity, and Legendre functions in Banach spaces*][BauschkeBorweinCombettes2001], 2001.
 
 ## Tags
 
@@ -100,7 +115,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H →
 smooth and essentially strictly convex. In finite dimension these are the closed proper convex
 functions whose restriction to the interior of the domain is a convex function of Legendre type in
 the sense of [R, Section 26][R], see
-`ConvexAnalysis.isLegendre_iff_strictConvexOn_interior`. -/
+`ConvexAnalysis.isLegendre_iff_strictConvexOn_interior`.
+
+**Infinite dimension.** The conjugate of a Legendre function is a Legendre function in finite
+dimension (`ConvexAnalysis.IsLegendre.fenchelConjugate`), but not in general, see
+`ConvexAnalysis.exists_isLegendre_interior_effectiveDomain_fenchelConjugate_eq_empty`. The notion of
+Bauschke, Borwein and Combettes, which is self-dual in reflexive spaces
+([BauschkeBorweinCombettes2001, Corollary 5.5][BauschkeBorweinCombettes2001]), is stronger there. -/
 structure IsLegendre (f : H → EReal) : Prop extends
     IsEssentiallySmooth f, IsEssentiallyStrictlyConvex f where
   /-- The function is lower semicontinuous. -/
@@ -184,7 +205,7 @@ theorem IsEssentiallySmooth.image_gradient (hf : IsEssentiallySmooth f)
     (∇ fun y ↦ (f y).toReal) '' interior (effectiveDomain f) =
       {u | (subdifferential (fenchelConjugate f) u).Nonempty} := by
   ext u
-  simp only [← hf.convexFun.setOf_mem_subdifferential_eq hl hf.isProper, mem_image, mem_ofPred_eq,
+  simp only [← hf.convexFun.setOf_mem_subdifferential_eq hl, mem_image, mem_ofPred_eq,
     Set.Nonempty, hf.mem_subdifferential_iff]
 
 /-- The range of the gradient of an essentially smooth function lies in the domain of the conjugate
@@ -221,7 +242,7 @@ theorem IsEssentiallySmooth.strictConvexOn_fenchelConjugate (hf : IsEssentiallyS
     (hl : LowerSemicontinuous f) {S : Set H}
     (hS : S ⊆ (∇ fun y ↦ (f y).toReal) '' interior (effectiveDomain f)) (hSc : Convex ℝ S) :
     StrictConvexOn ℝ S fun u ↦ (fenchelConjugate f u).toReal :=
-  ((hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hl hf.isProper).2 hf
+  ((hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hl).2 hf
     ).strictConvexOn S (hS.trans (hf.image_gradient hl).le) hSc
 
 /-! ### Duality of Legendre functions -/
@@ -229,10 +250,10 @@ theorem IsEssentiallySmooth.strictConvexOn_fenchelConjugate (hf : IsEssentiallyS
 /-- The conjugate of a Legendre function on a finite-dimensional space is a Legendre function
 (part of [R, Theorem 26.5][R]). -/
 theorem IsLegendre.fenchelConjugate (hf : IsLegendre f) : IsLegendre (fenchelConjugate f) :=
-  { (hf.convexFun.isEssentiallySmooth_fenchelConjugate_iff hf.lowerSemicontinuous hf.isProper).2
+  { (hf.convexFun.isEssentiallySmooth_fenchelConjugate_iff hf.lowerSemicontinuous).2
       hf.toIsEssentiallyStrictlyConvex,
-    (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff hf.lowerSemicontinuous
-      hf.isProper).2 hf.toIsEssentiallySmooth with
+    (hf.convexFun.isEssentiallyStrictlyConvex_fenchelConjugate_iff
+      hf.lowerSemicontinuous).2 hf.toIsEssentiallySmooth with
     lowerSemicontinuous := lowerSemicontinuous_fenchelConjugate f }
 
 /-- **[R, Theorem 26.5][R]**, the equivalence: a lower semicontinuous convex function on a
@@ -359,8 +380,9 @@ section Bregman
 variable [CompleteSpace H]
 
 /-- **The Bregman distance through the conjugate**: `B(x, y) = f x + f* (∇f y) - ⟪x, ∇f y⟫` for a
-proper convex `f`, `x ∈ dom f` and an interior point `y` of `dom f` where `f` is differentiable; so
-`B(x, y)` is the gap in the Fenchel–Young inequality for `x` and `∇f y`. -/
+proper convex `f`, an interior point `y` of `dom f` where `f` is differentiable, and every `x`, with
+the real value `(f x).toReal`. For `x ∈ dom f` this is the gap in the Fenchel–Young inequality for
+`x` and `∇f y`. -/
 theorem ConvexFun.bregmanDist_eq_add_fenchelConjugate_sub (hf : ConvexFun f) (hp : IsProper f)
     (hy : y ∈ interior (effectiveDomain f)) (hd : DifferentiableAt ℝ (fun y ↦ (f y).toReal) y)
     (x : H) :
@@ -454,15 +476,122 @@ theorem IsEssentiallySmooth.exists_forall_isMirrorStep (hω : IsEssentiallySmoot
     hωl hsub hw hσ hω.hasFDerivAt_of_forall_le G hT hx₀
   exact ⟨x, h0, fun k ↦ ⟨(h k).1, (h k).2.2⟩⟩
 
+/-- **The mirror step without strong convexity**: let `ω` be essentially smooth, lower
+semicontinuous and strictly convex in the interior of its domain (as every Legendre function is),
+and `g` proper, convex and lower semicontinuous, on a finite-dimensional normed space, and let
+`dom g` meet the interior of `dom ω`. If the function `t (a y + g y) + B(y, x)` that the step
+minimizes has bounded sublevel sets on `dom g ∩ dom ω`, then there is exactly one mirror step from
+`x` in the interior of `dom ω`. The domain of `g` need not lie in that of `ω`; if it does, the set
+of the step is `dom g`. For conditions that imply the boundedness see
+`ConvexAnalysis.IsLegendre.existsUnique_isMirrorStep` and
+`ConvexAnalysis.IsLegendre.existsUnique_isMirrorStep_of_isCofinite`. -/
+theorem IsEssentiallySmooth.existsUnique_isMirrorStep_of_isBounded (hω : IsEssentiallySmooth ω)
+    (hωl : LowerSemicontinuous ω)
+    (hs : StrictConvexOn ℝ (interior (effectiveDomain ω)) fun y ↦ (ω y).toReal)
+    (hg : ConvexFun g) (hgp : IsProper g) (hgl : LowerSemicontinuous g)
+    (hne : (effectiveDomain g ∩ interior (effectiveDomain ω)).Nonempty) {t : ℝ} (ht : 0 < t)
+    (a : StrongDual ℝ E) (x : E)
+    (hb : ∀ c : ℝ, IsBounded {y ∈ effectiveDomain g ∩ effectiveDomain ω |
+      t * (a y + (g y).toReal) +
+        bregmanDist (fun y ↦ (ω y).toReal) (fderiv ℝ fun y ↦ (ω y).toReal) y x ≤ c}) :
+    ∃! x', x' ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      IsMirrorStep (effectiveDomain g ∩ effectiveDomain ω) (fun y ↦ (g y).toReal)
+        (fderiv ℝ fun y ↦ (ω y).toReal) t a x x' := by
+  have := FiniteDimensional.proper_real E
+  set w' := fderiv ℝ fun y ↦ (ω y).toReal with hw'
+  set C := effectiveDomain g ∩ effectiveDomain ω with hC
+  have hCc : Convex ℝ C := hg.convex_effectiveDomain.inter hω.convexFun.convex_effectiveDomain
+  have hh : ConvexOn ℝ C fun y ↦ (g y).toReal :=
+    hg.convexOn_toReal hCc inter_subset_left fun y _ ↦ hgp.1 y
+  have hw : ConvexOn ℝ C fun y ↦ (ω y).toReal :=
+    hω.convexFun.convexOn_toReal hCc inter_subset_right fun y _ ↦ hω.isProper.1 y
+  have hd : ∀ b ∈ interior (effectiveDomain ω), HasFDerivAt (fun y ↦ (ω y).toReal) (w' b) b :=
+    fun b hb ↦ (hω.differentiableAt b hb).hasFDerivAt
+  -- the objective as an extended valued function `ω + ψ`
+  set ℓ : E → ℝ := fun y ↦ t * a y + (-(ω x).toReal - w' x (y - x)) with hℓ
+  have hℓc : Continuous ℓ := by fun_prop
+  have hℓv : ConvexOn ℝ univ ℓ := by
+    refine (((t • a - w' x).toLinearMap.convexOn convex_univ).add_const
+      (-(ω x).toReal + w' x x)).congr fun y _ ↦ ?_
+    simp [ℓ]
+    ring
+  set ψ : E → EReal := (fun y ↦ (t : EReal) * g y) + fun y ↦ (ℓ y : EReal) with hψ
+  have htg := hgp.const_mul ht
+  have hψc : ConvexFun ψ := (hg.const_mul ht.le).add (convexFun_coe_iff.2 hℓv) htg.1
+  have hψl : LowerSemicontinuous ψ := LowerSemicontinuous.add_ereal
+    (lowerSemicontinuous_const_mul hgl ht.le) (Continuous.lowerSemicontinuous_coe hℓc)
+  have hψr : ∀ {y}, y ∈ effectiveDomain g → ψ y = ((t * (g y).toReal + ℓ y : ℝ) : EReal) :=
+    fun {y} hy ↦ by
+      change (t : EReal) * g y + (ℓ y : EReal) = _
+      rw [EReal.coe_add (t * (g y).toReal), EReal.coe_mul t (g y).toReal,
+        hgp.coe_toReal_of_mem hy]
+  have hψt : ∀ {y}, y ∉ effectiveDomain g → ψ y = ⊤ := fun {y} hy ↦ by
+    rw [mem_effectiveDomain, not_lt, top_le_iff] at hy
+    rw [hψ, Pi.add_apply, hy, EReal.coe_mul_top_of_pos ht, EReal.top_add_coe]
+  obtain ⟨y₀, hy₀g, hy₀ω⟩ := hne
+  have hψp : IsProper ψ := by
+    refine ⟨fun y ↦ ?_, y₀, ?_⟩
+    · by_cases hy : y ∈ effectiveDomain g
+      · rw [hψr hy]
+        exact EReal.bot_lt_coe _
+      · simp [hψt hy]
+    · rw [mem_effectiveDomain, hψr hy₀g]
+      exact EReal.coe_lt_top _
+  have hFr : ∀ {y}, y ∈ C → (ω + ψ) y =
+      ((t * (a y + (g y).toReal) + bregmanDist (fun y ↦ (ω y).toReal) w' y x : ℝ) : EReal) :=
+    fun {y} hy ↦ by
+      rw [Pi.add_apply, hψr hy.1, ← hω.isProper.coe_toReal_of_mem hy.2, ← EReal.coe_add]
+      congr 1
+      simp only [ℓ, bregmanDist]
+      ring
+  have hFt : ∀ {y}, y ∉ C → (ω + ψ) y = ⊤ := fun {y} hy ↦ by
+    rw [Pi.add_apply]
+    by_cases hyg : y ∈ effectiveDomain g
+    · have hyω : ω y = ⊤ := by
+        by_contra h
+        exact hy ⟨hyg, lt_top_iff_ne_top.2 h⟩
+      rw [hyω, EReal.top_add_of_ne_bot (hψp.1 y).ne']
+    · rw [hψt hyg, EReal.add_top_of_ne_bot (hω.isProper.1 y).ne']
+  -- it has a minimizer, since its sublevel sets are compact
+  have hy₀ : y₀ ∈ C := ⟨hy₀g, interior_subset hy₀ω⟩
+  have hFl : LowerSemicontinuous (ω + ψ) := LowerSemicontinuous.add_ereal hωl hψl
+  obtain ⟨z, hz⟩ := LowerSemicontinuous.exists_isMinOn_of_isCompact_setOf_le hFl
+    (a := (ω + ψ) y₀) ⟨y₀, le_refl ((ω + ψ) y₀)⟩
+    (Metric.isCompact_of_isClosed_isBounded (hFl.isClosed_preimage _) ((hb _).subset fun y hy ↦ by
+      have hyC : y ∈ C := by
+        by_contra h
+        have hy : (ω + ψ) y ≤ (ω + ψ) y₀ := hy
+        rw [hFt h, hFr hy₀, top_le_iff] at hy
+        exact EReal.coe_ne_top _ hy
+      refine ⟨hyC, ?_⟩
+      have hy : (ω + ψ) y ≤ (ω + ψ) y₀ := hy
+      rwa [hFr hyC, hFr hy₀, EReal.coe_le_coe_iff] at hy))
+  have hzC : z ∈ C := by
+    by_contra h
+    have := isMinOn_univ_iff.1 hz y₀
+    rw [hFt h, hFr hy₀, top_le_iff] at this
+    exact EReal.coe_ne_top _ this
+  obtain ⟨L, hL⟩ := exists_strongDual_forall_le_of_isMinOn_add hω.convexFun hω.isProper hψc hψp hy₀ω
+    (by rw [mem_effectiveDomain, hψr hy₀g]; exact EReal.coe_lt_top _) hz
+  have hzi := (hω.mem_interior_and_eq_fderiv hL).1
+  have hstep : IsMirrorStep C (fun y ↦ (g y).toReal) w' t a x z :=
+    (isMirrorStep_iff_isMinOn hh hw ht.le fun _ ↦ (hd z hzi).hasFDerivWithinAt).2
+      ⟨hzC, isMinOn_iff.2 fun y hy ↦ by
+        have := isMinOn_univ_iff.1 hz y
+        rwa [hFr hzC, hFr hy, EReal.coe_le_coe_iff] at this⟩
+  exact ⟨z, ⟨⟨hzC.1, hzi⟩, hstep⟩, fun b hb ↦ hb.2.eq_of_strictConvexOn hstep hs hb.1.2 hzi
+    (hd b hb.1.2).hasFDerivWithinAt (hd z hzi).hasFDerivWithinAt⟩
+
 end MirrorStep
 
 /-! ### Differentiable functions on the whole space -/
 
 section Cofinite
 
-/-- An extended valued function is **co-finite** if it grows faster than linearly in every
-direction: its recession function is `⊤` except at `0`. In [R, Section 13][R] a co-finite function
-is also closed, proper and convex; here these are separate hypotheses. -/
+/-- An extended valued function is **co-finite** if its recession function is `⊤` except at `0`. For
+a closed proper convex function this means growth faster than linear in every direction. In
+[R, Section 13][R] a co-finite function is also closed, proper and convex; here these are separate
+hypotheses, and without them the predicate says little (`x ↦ -x²` satisfies it). -/
 def IsCofinite {E : Type*} [AddCommGroup E] (f : E → EReal) : Prop :=
   ∀ d ≠ 0, recessionFunction f d = ⊤
 
@@ -524,6 +653,23 @@ theorem bijective_gradient_iff (hφ : ConvexOn ℝ univ φ) (hd : Differentiable
     rw [hdom, h2, interior_univ, bijOn_univ] at h
     simpa using h
 
+/-- **The gradient as a homeomorphism of the space**: the gradient of a differentiable convex
+function `φ : H → ℝ` on a finite-dimensional space is a homeomorphism of `H` onto itself iff `φ` is
+strictly convex and co-finite. This is [R, Theorem 26.6][R], which speaks of a bijection, with the
+continuity in both directions of [R, Theorem 26.5][R]. -/
+theorem isHomeomorph_gradient_iff (hφ : ConvexOn ℝ univ φ) (hd : Differentiable ℝ φ) :
+    IsHomeomorph (∇ φ) ↔ StrictConvexOn ℝ univ φ ∧ IsCofinite fun x ↦ (φ x : EReal) := by
+  refine ⟨fun h ↦ (bijective_gradient_iff hφ hd).1 h.bijective, fun ⟨h1, h2⟩ ↦ ?_⟩
+  have hL := isLegendre_coe h1 hd
+  have hdom : effectiveDomain (fun x ↦ (φ x : EReal)) = univ :=
+    eq_univ_of_forall fun x ↦ EReal.coe_lt_top (φ x)
+  have hdom' := (hL.convexFun.isCofinite_iff_effectiveDomain_fenchelConjugate
+    hL.lowerSemicontinuous hL.isProper).1 h2
+  have h := (hL.gradientHomeomorph.toHomeomorphOfSourceEqUnivTargetEqUniv
+    (by rw [hL.gradientHomeomorph_source, hdom, interior_univ])
+    (by rw [hL.gradientHomeomorph_target, hdom', interior_univ])).isHomeomorph
+  exact h
+
 /-- **[R, Theorem 26.6][R]**, the conjugate: for a strictly convex, co-finite and differentiable
 `φ : H → ℝ` on a finite-dimensional space, `φ*` is a real valued function `ψ` with the same
 properties, its gradient is the inverse of that of `φ`, and
@@ -570,7 +716,7 @@ theorem isCofinite_iff_tendsto_norm_gradient (hφ : ConvexOn ℝ univ φ) (hd : 
   -- `x ∈ ∂φ* u` iff `∇φ x = u`
   have hmem : ∀ x u, x ∈ subdifferential (fenchelConjugate fun x ↦ (φ x : EReal)) u ↔
       ∇ φ x = u := fun x u ↦ by
-    rw [← hs.convexFun.setOf_mem_subdifferential_eq hl hs.isProper]
+    rw [← hs.convexFun.setOf_mem_subdifferential_eq hl]
     simpa [hdom] using hs.mem_subdifferential_iff (u := u) (x := x)
   rw [hs.convexFun.isCofinite_iff_effectiveDomain_fenchelConjugate hl hs.isProper]
   constructor
@@ -580,7 +726,7 @@ theorem isCofinite_iff_tendsto_norm_gradient (hφ : ConvexOn ℝ univ φ) (hd : 
     obtain ⟨x, hx, h1⟩ := exists_seq_forall_of_frequently (not_eventually.1 hR)
     obtain ⟨u, -, ψ, hψ, hlim⟩ := (isCompact_closedBall (0 : H) R).tendsto_subseq
       fun k ↦ mem_closedBall_zero_iff.2 (not_le.1 (h1 k)).le
-    obtain ⟨R', hR'⟩ := hFc.exists_eventually_norm_le_of_mem_interior hFp (x := u)
+    obtain ⟨R', hR'⟩ := hFc.exists_eventually_norm_le_of_mem_interior (x := u)
       (by rw [h, interior_univ]; exact mem_univ u)
     obtain ⟨k, h2, h3⟩ := ((hlim.eventually hR').and
       ((tendsto_norm_cobounded_atTop.comp (hx.comp hψ.tendsto_atTop)).eventually_gt_atTop
@@ -606,7 +752,7 @@ theorem isCofinite_iff_tendsto_norm_gradient (hφ : ConvexOn ℝ univ φ) (hd : 
       obtain ⟨R, hR⟩ := hb
       obtain ⟨z, -, ψ, hψ, hlim⟩ :=
         tendsto_subseq_of_frequently_bounded Metric.isBounded_closedBall hR
-      exact ⟨z, hasSubgradientAt_of_tendsto hFp (hFl u) (hvu.comp hψ.tendsto_atTop) hlim
+      exact ⟨z, hasSubgradientAt_of_tendsto (hFl u) (hvu.comp hψ.tendsto_atTop) hlim
         (Eventually.of_forall fun k ↦ hx (ψ k))⟩
     have hDdom : effectiveDomain (fenchelConjugate fun x ↦ (φ x : EReal)) = D :=
       ((hFc.effectiveDomain_subset_closure_setOf_nonempty_subdifferential hFl hFp.ne_bot).trans
@@ -636,5 +782,98 @@ theorem isCofinite_iff_tendsto_norm_gradient (hφ : ConvexOn ℝ univ φ) (hd : 
     exact h4.false
 
 end Cofinite
+
+/-! ### Mirror steps of Legendre functions -/
+
+section LegendreStep
+
+variable [FiniteDimensional ℝ H] {ω g : H → EReal} {t : ℝ} {a b : H}
+
+/-- **The mirror step in closed form**: for a Legendre function `ω` and no additional term, the
+mirror step from `x` with the functional `⟪a, ·⟫` is `∇ω* (∇ω x - t a)`, provided that `∇ω x - t a`
+lies in the interior of `dom ω*`. It lies in the interior of `dom ω`, and no other mirror step does
+(`ConvexAnalysis.IsMirrorStep.eq_of_strictConvexOn`). -/
+theorem IsLegendre.isMirrorStep_gradient_fenchelConjugate (hω : IsLegendre ω)
+    (hu : ∇ (fun y ↦ (ω y).toReal) x - t • a ∈
+      interior (effectiveDomain (ConvexAnalysis.fenchelConjugate ω))) :
+    IsMirrorStep (effectiveDomain ω) 0 (fderiv ℝ fun y ↦ (ω y).toReal) t (innerSL ℝ a) x
+      (∇ (fun u ↦ (ConvexAnalysis.fenchelConjugate ω u).toReal)
+        (∇ (fun y ↦ (ω y).toReal) x - t • a)) := by
+  refine ⟨interior_subset (hω.gradientHomeomorph.map_target hu), fun y _ ↦ le_of_eq ?_⟩
+  simp only [sub_apply, add_apply, smul_apply, ← toDual_gradient,
+    InnerProductSpace.toDual_apply_apply, hω.gradient_gradient_fenchelConjugate hu,
+    innerSL_apply_apply, inner_sub_left, real_inner_smul_left, smul_eq_mul, Pi.zero_apply]
+  ring
+
+/-- **The mirror step of a Legendre function without strong convexity**: let `ω` be a Legendre
+function and `g` proper, convex and lower semicontinuous on a finite-dimensional space, and let
+`dom g` meet the interior of `dom ω`. If `∇ω x - t (a + b)` lies in the interior of `dom ω*` for
+some `b ∈ dom g*`, then there is exactly one mirror step from `x` in the interior of `dom ω`. If `g`
+is bounded below, `b = 0` can be used, and the condition is the one of
+`ConvexAnalysis.IsLegendre.isMirrorStep_gradient_fenchelConjugate`. -/
+theorem IsLegendre.existsUnique_isMirrorStep (hω : IsLegendre ω) (hg : ConvexFun g)
+    (hgp : IsProper g) (hgl : LowerSemicontinuous g)
+    (hne : (effectiveDomain g ∩ interior (effectiveDomain ω)).Nonempty) (ht : 0 < t)
+    (hb : b ∈ effectiveDomain (ConvexAnalysis.fenchelConjugate g))
+    (hu : ∇ (fun y ↦ (ω y).toReal) x - t • (a + b) ∈
+      interior (effectiveDomain (ConvexAnalysis.fenchelConjugate ω))) :
+    ∃! x', x' ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      IsMirrorStep (effectiveDomain g ∩ effectiveDomain ω) (fun y ↦ (g y).toReal)
+        (fderiv ℝ fun y ↦ (ω y).toReal) t (innerSL ℝ a) x x' := by
+  refine hω.toIsEssentiallySmooth.existsUnique_isMirrorStep_of_isBounded hω.lowerSemicontinuous
+    ((isLegendre_iff_strictConvexOn_interior hω.lowerSemicontinuous).1 hω).2 hg hgp hgl hne ht
+    (innerSL ℝ a) x fun c ↦ ?_
+  set v := ∇ (fun y ↦ (ω y).toReal) x - t • (a + b) with hv
+  -- `ω*` is bounded above near `v`, so `ω y - ⟪y, v⟫` grows at least linearly
+  obtain ⟨M, hM⟩ := (convexFun_fenchelConjugate ω).exists_eventually_le_of_mem_interior hu
+  obtain ⟨δ, hδ, hM⟩ := Metric.eventually_nhds_iff_ball.1 hM
+  obtain ⟨β, hβ⟩ := mem_effectiveDomain_iff_exists_le.1 hb
+  refine (Metric.isBounded_closedBall (x := (0 : H)) (r := (c + M + t * β + (ω x).toReal -
+    ⟪x, ∇ (fun y ↦ (ω y).toReal) x⟫_ℝ) / (δ / 2))).subset fun y hy ↦ ?_
+  obtain ⟨⟨hyg, hyω⟩, hyc⟩ := hy
+  rw [mem_closedBall_zero_iff, le_div_iff₀ (half_pos hδ)]
+  have h1 : ⟪y, b⟫_ℝ - (g y).toReal ≤ β := by
+    have := (inner_sub_le_fenchelConjugate g y b).trans hβ
+    rwa [← hgp.coe_toReal_of_mem hyg, ← EReal.coe_sub, EReal.coe_le_coe_iff] at this
+  have h2 : ⟪y, v⟫_ℝ + ‖y‖ * (δ / 2) - (ω y).toReal ≤ M := by
+    have hball : v + (δ / 2 / ‖y‖) • y ∈ Metric.ball v δ := by
+      rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, norm_div, norm_norm,
+        Real.norm_of_nonneg (half_pos hδ).le]
+      refine lt_of_le_of_lt ?_ (half_lt_self hδ)
+      rcases eq_or_ne ‖y‖ 0 with h | h
+      · rw [h, mul_zero]
+        exact (half_pos hδ).le
+      · rw [div_mul_cancel₀ _ h]
+    have := (inner_sub_le_fenchelConjugate ω y _).trans (hM _ hball)
+    rw [← hω.isProper.coe_toReal_of_mem hyω, ← EReal.coe_sub, EReal.coe_le_coe_iff, inner_add_right,
+      real_inner_smul_right, real_inner_self_eq_norm_sq] at this
+    have e : δ / 2 / ‖y‖ * ‖y‖ ^ 2 = ‖y‖ * (δ / 2) := by
+      rcases eq_or_ne ‖y‖ 0 with h | h
+      · simp [h]
+      · field_simp
+    linarith
+  rw [bregmanDist, ← toDual_gradient, InnerProductSpace.toDual_apply_apply, innerSL_apply_apply,
+    inner_sub_right, real_inner_comm y, real_inner_comm y, real_inner_comm x] at hyc
+  rw [hv, inner_sub_right, real_inner_smul_right, inner_add_right] at h2
+  have h3 := mul_le_mul_of_nonneg_left h1 ht.le
+  linarith
+
+/-- **Mirror steps of co-finite Legendre functions**: if the Legendre function `ω` is co-finite, as
+the entropy and `‖x‖² / 2` are, then for every proper lower semicontinuous convex `g` whose domain
+meets the interior of `dom ω`, every point `x`, every `a` and every `t > 0` there is exactly one
+mirror step in the interior of `dom ω`. -/
+theorem IsLegendre.existsUnique_isMirrorStep_of_isCofinite (hω : IsLegendre ω)
+    (hc : IsCofinite ω) (hg : ConvexFun g) (hgp : IsProper g) (hgl : LowerSemicontinuous g)
+    (hne : (effectiveDomain g ∩ interior (effectiveDomain ω)).Nonempty) (ht : 0 < t) (a x : H) :
+    ∃! x', x' ∈ effectiveDomain g ∩ interior (effectiveDomain ω) ∧
+      IsMirrorStep (effectiveDomain g ∩ effectiveDomain ω) (fun y ↦ (g y).toReal)
+        (fderiv ℝ fun y ↦ (ω y).toReal) t (innerSL ℝ a) x x' := by
+  obtain ⟨b, hb⟩ := (hgp.isProper_fenchelConjugate hg hgl).nonempty_effectiveDomain
+  refine hω.existsUnique_isMirrorStep hg hgp hgl hne ht hb ?_
+  rw [(hω.convexFun.isCofinite_iff_effectiveDomain_fenchelConjugate hω.lowerSemicontinuous
+    hω.isProper).1 hc, interior_univ]
+  exact mem_univ _
+
+end LegendreStep
 
 end ConvexAnalysis

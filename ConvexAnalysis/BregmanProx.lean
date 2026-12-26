@@ -182,6 +182,30 @@ theorem isMirrorStep_iff_isMinOn (hh : ConvexOn ℝ C h) (hw : ConvexOn ℝ C w)
   simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, map_sub]
   constructor <;> intro h1 <;> linarith
 
+/-- **Uniqueness of the mirror step without strong convexity**: two mirror steps from the same
+point, with the same data, are equal if they lie in a set `D` on which `w` is strictly convex and
+has the derivatives `w' x₁` and `w' x₂` there. No convexity of `h` is needed. -/
+theorem IsMirrorStep.eq_of_strictConvexOn {D : Set E} {x₁ x₂ : E}
+    (h₁ : IsMirrorStep C h w' t g x x₁) (h₂ : IsMirrorStep C h w' t g x x₂)
+    (hw : StrictConvexOn ℝ D w) (hx₁ : x₁ ∈ D) (hx₂ : x₂ ∈ D)
+    (hd₁ : HasFDerivWithinAt w (w' x₁) D x₁) (hd₂ : HasFDerivWithinAt w (w' x₂) D x₂) :
+    x₁ = x₂ := by
+  by_contra hne
+  have hmem : (2⁻¹ : ℝ) • x₁ + (2⁻¹ : ℝ) • x₂ ∈ D := hw.1 hx₁ hx₂ (by norm_num) (by norm_num)
+    (by norm_num)
+  have h3 := hw.2 hx₁ hx₂ hne (by norm_num : (0 : ℝ) < 2⁻¹) (by norm_num : (0 : ℝ) < 2⁻¹)
+    (by norm_num)
+  have h4 := ConvexOn.bregmanDist_nonneg (w' := w') hw.convexOn hmem hx₁ hd₁
+  have h5 := ConvexOn.bregmanDist_nonneg (w' := w') hw.convexOn hmem hx₂ hd₂
+  have h6 := h₁.2 x₂ h₂.1
+  have h7 := h₂.2 x₁ h₁.1
+  rw [bregmanDist, show (2⁻¹ : ℝ) • x₁ + (2⁻¹ : ℝ) • x₂ - x₁ = (2⁻¹ : ℝ) • (x₂ - x₁) by module,
+    map_smul, smul_eq_mul] at h4
+  rw [bregmanDist, show (2⁻¹ : ℝ) • x₁ + (2⁻¹ : ℝ) • x₂ - x₂ = (2⁻¹ : ℝ) • (x₁ - x₂) by module,
+    map_smul, smul_eq_mul] at h5
+  simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, map_sub] at h3 h4 h5 h6 h7
+  linarith
+
 /-- **Existence and uniqueness of the mirror step** (the part of [Beck, Theorem 9.8][Beck] without
 the claim on `dom ∂ω`, which is false in general; Theorem 9.24 for closed `dom g`): on a nonempty
 closed set `C` of a Banach space, `t (g y + h y) + B(y, x)` has exactly one minimizer over `y ∈ C`,

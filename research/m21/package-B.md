@@ -28,7 +28,10 @@ Suggested files: `NonEuclideanGradient.lean` (1), `BregmanProxGradient.lean` (2,
 3. **Relative smoothness** (Bauschke, Bolte, Teboulle 2017; Lu, Freund, Nesterov 2018): replace the norm by the
    condition that `L w - f` is convex, so that `f x <= f y + f'(y) (x - y) + L B(x, y)`. Prove the theorem of item 2 in
    this generality first, if the norm version then is a corollary (it is one when `w` is strongly convex). Convergence of the
-   iterates for Legendre kernels only if short. With relative strong convexity the linear rate, if short. One concrete
+   iterates for Legendre kernels only if short. The steps exist without strong convexity of `w`:
+   `IsLegendre.existsUnique_isMirrorStep` (condition on `int (dom w*)`, covers the Burg entropy),
+   `IsLegendre.existsUnique_isMirrorStep_of_isCofinite`, and `IsEssentiallySmooth.existsUnique_isMirrorStep_of_isBounded` in
+   normed spaces (`LegendreFunction.lean`); runs built from them are left to this package. With relative strong convexity the linear rate, if short. One concrete
    example where `f` has no Lipschitz gradient, for instance a Poisson type objective with the Burg entropy
    (`LegendreExamples.lean`).
 4. **V-FISTA**: `F (x k) - F* <= (1 - 1 / sqrt k)^k (F (x 0) - F* + s / 2 |x 0 - x*|^2)` for `s`-strongly convex `f`, in

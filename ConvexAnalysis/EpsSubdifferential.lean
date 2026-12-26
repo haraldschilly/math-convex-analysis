@@ -44,6 +44,9 @@ nearby point [BC, Theorem 16.58][BC]. The `ε`-subdifferential itself is not tre
   whole domain (`ConvexAnalysis.ConvexFun.eq_bot_of_lowerSemicontinuous`).
 * `ConvexAnalysis.ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff`: `x ∈ ∂_ε f* u` iff
   `u ∈ ∂_ε f x`, for lower semicontinuous convex `f`.
+* `ConvexAnalysis.hasSubgradientAt_of_tendsto_hasEpsSubgradientAt`,
+  `ConvexAnalysis.hasSubgradientAt_of_tendsto`: the closed graph of the approximate
+  subdifferentials `∂_ε f` as `ε → 0`, and of `∂f`, for any lower semicontinuous `f`.
 * `ConvexAnalysis.HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`: the
   **Brøndsted–Rockafellar theorem**. For a lower semicontinuous convex `f` on a Hilbert space,
   `u₀ ∈ ∂_ε f x₀` and `μ > 0`, some `u ∈ ∂f x` has `‖x - x₀‖ ≤ ε / μ` and `‖u - u₀‖ ≤ μ`;
@@ -415,6 +418,59 @@ theorem ConvexFun.hasEpsSubgradientAt_fenchelConjugate_iff [CompleteSpace H] (hf
     real_inner_comm]
 
 /-! ### The Brøndsted–Rockafellar theorem -/
+
+section ClosedGraph
+
+/-- **Closed graph of approximate subgradients**: if `f` is lower semicontinuous at `ū`,
+`v i ∈ ∂_{ε i} f (u i)` eventually, `u i → ū`, `v i → v̄` and `ε i → 0`, then `v̄ ∈ ∂f ū`.
+No convexity and no completeness are needed. -/
+theorem hasSubgradientAt_of_tendsto_hasEpsSubgradientAt {ι : Type*} {l : Filter ι} [l.NeBot]
+    {f : H → EReal} {u v : ι → H} {ε : ι → ℝ} {ul vl : H} (hf : LowerSemicontinuousAt f ul)
+    (hu : Tendsto u l (𝓝 ul)) (hv : Tendsto v l (𝓝 vl)) (hε : Tendsto ε l (𝓝 0))
+    (h : ∀ᶠ i in l, HasEpsSubgradientAt (ε i) f (v i) (u i)) : HasSubgradientAt f vl ul := by
+  obtain ⟨i₀, hi₀⟩ := h.exists
+  have hbot := hi₀.isProper.1
+  -- the inequality at every `z` with `f z < ⊤`, by lower semicontinuity at `ul`
+  have key : ∀ z, f z < ⊤ → f ul ≤ (((f z).toReal - ⟪z - ul, vl⟫_ℝ : ℝ) : EReal) := by
+    intro z hz
+    obtain ⟨r, hr⟩ := (⟨_, (EReal.coe_toReal hz.ne (hbot z).ne').symm⟩ : ∃ r : ℝ, f z = r)
+    rw [hr, EReal.toReal_coe]
+    by_contra! hlt
+    obtain ⟨c, hc1, hc2⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+    rw [EReal.coe_lt_coe_iff] at hc1
+    have h1 : ∀ᶠ i in l, (c : EReal) < f (u i) := hu.eventually (hf c hc2)
+    have hlim : Tendsto (fun i ↦ r - ⟪z - u i, v i⟫_ℝ + ε i) l (𝓝 (r - ⟪z - ul, vl⟫_ℝ)) := by
+      simpa using (tendsto_const_nhds.sub ((tendsto_const_nhds.sub hu).inner hv)).add hε
+    have h2 : ∀ᶠ i in l, r - ⟪z - u i, v i⟫_ℝ + ε i < c := hlim.eventually (gt_mem_nhds hc1)
+    obtain ⟨i, h1i, h2i, h3i⟩ := (h1.and (h2.and h)).exists
+    have h3 := h3i.le z
+    obtain ⟨a, ha⟩ := h3i.exists_coe
+    rw [ha, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
+    rw [ha, EReal.coe_lt_coe_iff] at h1i
+    linarith
+  have hub : f ul < ⊤ := (key (u i₀) hi₀.mem_effectiveDomain).trans_lt (EReal.coe_lt_top _)
+  obtain ⟨b, hb⟩ := (⟨_, (EReal.coe_toReal hub.ne (hbot ul).ne').symm⟩ : ∃ b : ℝ, f ul = b)
+  refine (hasSubgradientAt_iff_of_eq_coe hb).2 fun z ↦ ?_
+  rcases eq_top_or_lt_top (f z) with hz | hz
+  · rw [hz]; exact le_top
+  have hk := key z hz
+  obtain ⟨r, hr⟩ := (⟨_, (EReal.coe_toReal hz.ne (hbot z).ne').symm⟩ : ∃ r : ℝ, f z = r)
+  rw [hr, EReal.toReal_coe, hb, EReal.coe_le_coe_iff] at hk
+  rw [hr, EReal.coe_le_coe_iff]
+  linarith
+
+/-- **The subdifferential has a closed graph** (variant of [R, Theorem 24.4][R], for filters and
+with lower semicontinuity at the limit point only): if `y i → x`, `w i → v` and `w i ∈ ∂f (y i)`,
+then `v ∈ ∂f x`, for `f` lower semicontinuous at `x`. No convexity is needed. For convex `f` and
+sequences, weak convergence of the points suffices
+(`ConvexAnalysis.ConvexFun.mem_subdifferential_of_tendsto_toWeakSpace`). -/
+theorem hasSubgradientAt_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {y w : ι → H}
+    (hl : LowerSemicontinuousAt f x) (hy : Tendsto y l (𝓝 x)) (hw : Tendsto w l (𝓝 v))
+    (h : ∀ᶠ i in l, HasSubgradientAt f (w i) (y i)) : HasSubgradientAt f v x :=
+  hasSubgradientAt_of_tendsto_hasEpsSubgradientAt hl hy hw tendsto_const_nhds
+    (h.mono fun _ hi ↦ hasEpsSubgradientAt_zero.2 hi)
+
+end ClosedGraph
 
 section BrondstedRockafellar
 

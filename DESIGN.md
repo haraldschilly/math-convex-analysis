@@ -240,7 +240,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of
   `IsLegendre`. `IsEssentiallySmooth` uses `fderiv` and makes sense in normed spaces, for mirror descent. That `∂f` has at
-  most one element at each point is a theorem of finite dimension, not the definition.
+  most one element at each point characterizes it in finite dimension (in Banach spaces for `int (dom f) ≠ ∅` and Gâteaux
+  derivatives, [BauschkeBorweinCombettes2001, Theorem 5.6]), and is a theorem, not the definition. `IsLegendre` is
+  self-dual under conjugation in finite dimension only: the local boundedness of `(∂f)⁻¹` that Bauschke, Borwein and
+  Combettes add in reflexive spaces is not a part of it, and there is a counterexample on `ℓ²` in `LegendreExamples.lean`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`
@@ -285,7 +288,7 @@ Open Mathlib pull requests the library follows:
 | #43429 (its predicate `LipschitzSmoothWith`, #39574, was withdrawn) | the descent lemma | bridge from its form to `Convex.descent_lemma` |
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
 | #45720 | the coercion `Dyadic → ℝ` in the `inclusion` tactic | rename it in the bridge |
-| #47157 | the supporting hyperplane theorem | compare with the normal cone results |
+| #47157 | the supporting hyperplane theorem | compare with the normal cone results and with `Convex.exists_ne_zero_forall_inner_sub_nonpos` (`EssentiallySmooth.lean`) |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it |

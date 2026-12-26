@@ -4836,18 +4836,31 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   `LegendreFunction.lean`: `IsLegendre`; **Theorem 26.4** in Hilbert spaces and **Corollary 26.4.1**; **Theorem 26.5** with
   the gradient as an `OpenPartialHomeomorph`; co-finite functions (**Corollary 13.3.1**), **Theorem 26.6** and
   **Lemma 26.7**; for Bregman distances `B_f (x, y) = B_{f*} (∇f y, ∇f x)`, `B_f (x, y) = 0` only for `x = y`, and
-  mirror steps that stay in the interior of the domain, with essential smoothness as the only condition on derivatives.
+  mirror steps that stay in the interior of the domain, with essential smoothness as the only condition on derivatives;
+  for Legendre functions the step in closed form, `∇ω* (∇ω x - t a)`, and existence and uniqueness of the step without
+  strong convexity, with a proper lower semicontinuous convex `g` (from bounded sublevel sets, from
+  `∇ω x - t (a + b) ∈ int (dom ω*)` with `b ∈ dom g*`, or for co-finite `ω`).
   `LegendreExamples.lean`: `‖x‖² / 2`, separable sums (domain, subdifferential, gradient, conjugate), the negative
-  entropy with its conjugate, also on the `ℓ₁` space of `EntropicMirrorDescent.lean`, the Burg entropy with its conjugate in
-  one dimension, and `x² / 2` on `[0, ∞)`, which is not essentially smooth.
+  entropy with its conjugate, also on the `ℓ₁` space of `EntropicMirrorDescent.lean`, the entropic
+  mirror step on the orthant, the Burg entropy with its conjugate, `x² / 2` on `[0, ∞)`, which is not essentially smooth,
+  and a Legendre function on `ℓ²` whose conjugate has a domain with empty interior.
   No printed statement was found false, also not for functions that are not proper (Theorem 26.5), in dimension `0` or for
   domains with empty interior. **Left out**: the two-dimensional examples of Section 26, its remarks on boundary limits of
   gradients after Corollary 26.4.1 and on powers of distance functions, and the notions of Bauschke, Borwein and
   Combettes (2001) for Banach spaces.
   **Mathlib** (Legendre transform, essentially smooth, convex or Fenchel conjugate, gradient of strictly convex
-  functions): nothing in master or in open pull requests. ReasBook (branch `v4.26.0`, searched on 2026-12-26) states the
-  results of Section 26 on `Fin n → ℝ`, with the unique subgradient as the gradient and Theorem 26.5 for proper functions;
-  nothing adapted.
+  functions): nothing in master or in open pull requests. ReasBook (branch `v4.26.0`, searched on 2026-12-26) proves the
+  results of Section 26: Theorems 26.1–26.5 on `Fin n → ℝ`, with the unique subgradient as the gradient in the definition
+  of essential smoothness and Theorem 26.5 for proper functions; Theorem 26.6 and Lemma 26.7 with Mathlib's gradient on
+  `EuclideanSpace ℝ (Fin n)`. Nothing adapted.
+  Reviewed by a Claude agent (`research/m21/review-A-claude.md`) and by Gemini
+  (`research/gemini-reviews/review-M21A.md`); no statement was false or vacuous. Acted on: all findings. The relation to
+  Bauschke, Borwein and Combettes (2001) is stated after reading the paper, and their results are credited in FINDINGS.md;
+  properness is no longer assumed in Theorem 26.3 and three lemmas; the closed graph of `∂f` is a case of that of `∂_ε f`
+  (moved from `DCProgramming.lean` to `EpsSubdifferential.lean`); separable sums of essentially smooth and of essentially
+  strictly convex functions; the mirror steps for Legendre functions named above; Theorem 26.6 with a homeomorphism; the
+  conjugate of the Burg entropy on the orthant; corrected docstrings. Corollary 26.3.2 was checked in the book: it is for
+  two functions, as here. The coverage percentage of [R] is unchanged until the next survey.
 - [ ] B. non-Euclidean gradient and proximal gradient methods ([Beck, Section 10.9]), with relative smoothness if it
   costs little, and V-FISTA for strongly convex objectives ([Beck, Section 10.7]).
 - [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.3, 8.4]).
