@@ -4644,8 +4644,45 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   notes state it for the general step; the survey arXiv:2101.00935 refers to other literature there. The coverage percentage
   of Beck is unchanged until the next survey. **For docking**: softmax as a proximity operator (`ProxActivation.lean`) from
   `isMinOn_iff_eq_entropicStep`.
-- [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
+- [x] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
   coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
+
+  Done in five files. `PositiveSpanning.lean`: for any subset `D` of a finite-dimensional inner product space,
+  `PointedCone.hull ℝ D = ⊤` if and only if every `v ≠ 0` has a positive inner product with some `p ∈ D`, and if and only
+  if the cosine measure (9.21) is at least some `δ > 0` (`CosineMeasureGe D δ`, a predicate); the cosine measure of
+  `{±eᵢ}` is `1 / √n` (**Exercise 9.8**), that of `{p, -p}` is `0` in dimension at least `2` (**Exercise 9.9**); the
+  `n + 1` directions (9.24) span the space positively. `PatternSearch.lean` (real Hilbert spaces): **Algorithm 9.2**
+  without the stopping test as `IsPatternSearchRun`, existence of runs; after an unsuccessful poll
+  `‖∇f x‖ ≤ (ρ γ / (γ βmin) + L γ βmax / 2) / δ` for a gradient that is `L`-Lipschitz on the ball of radius `γ βmax`
+  around `x`; **`liminf ‖∇f (x k)‖ = 0`** for a uniformly continuous gradient, `f` bounded below along the iterates, `ρ`
+  monotone and positive on `(0, ∞)` with `ρ t / t → 0`, directions with (9.21) and (9.22) uniformly in `k`, contraction
+  factors at most `θ < 1`, and one of two rules: expansion factors bounded above (then `γ k → 0`, and the gradients tend
+  to `0` along all unsuccessful polls), or contraction factors bounded below by a positive constant. **Algorithm 9.2 as
+  printed has neither bound**, and then the conclusion fails: a run for `y² / 2` on `ℝ` with `D = {1, -1}` whose
+  iterates stay above `1/4` (`exists_isPatternSearchRun_quarter_le_norm`). NW state no theorem here, so this is a remark
+  on the algorithm and not an entry in FINDINGS.md. With a compact level set and a continuous gradient, under the same
+  rules, a stationary accumulation point, and `f (x k) → min f` for convex `f`; coordinate search with all `2 n`
+  directions. `SimplexGradient.lean`: linear interpolation at `n = dim H` points has exactly one solution if and only if
+  the vectors `s i` are linearly independent; the error of the simplex gradient, `√n / 2 · (Δ ‖S⁻¹‖) · L Δ` for `‖s i‖ ≤ Δ` and
+  a gradient that is `L`-Lipschitz on the ball of radius `Δ`; forward differences as the case `s i = h eᵢ`.
+  `ImplicitFiltering.lean`: **Lemma 9.1** with the constant `L / 6` in place of `L`, for each coordinate and in the
+  Euclidean norm; **Exercise 9.13 is false as stated**: the noise term of forward differences is `2 η / ε`
+  (FINDINGS.md); **Theorem 9.2** in the stronger form `∇h (x k) → 0`, for every sequence with `ε k → 0`, noise `o(ε k)` and
+  difference gradients at most `ε k` for all large `k`. `ConjugateDirectionSearch.lean`: the **parallel subspace
+  property** (9.26) for symmetric `A` and any subspace; **Algorithm 9.3** as `IsConjugateDirectionSearch`, conjugacy of the last
+  `k + 1` directions after `k` outer iterations (**Exercise 9.5**), and termination after `n - 1` outer iterations, the
+  number in NW's text, for positive definite `A`, if none of the `n` directions present then is `0`.
+  **Left out**: the value of `δ` for (9.24) (rest of Exercise 9.10); for pattern search, `∇f (x k) → 0` with complete
+  polling, complexity bounds and simple decrease (`ρ = 0`) on a lattice; that the inner loops of Algorithm 9.6 end with
+  the gradient test; the second half of Exercise 9.5 with nonzero step lengths in place of nonzero directions, an example of
+  a zero direction, and Procedure 9.4; quadratic interpolation models, Algorithm 9.1 and Nelder–Mead (not in the brief).
+  Lemma 9.1 and Theorem 9.2 assume that `h` is twice differentiable everywhere, because the Taylor bound of
+  `CubicNewton.lean` does.
+  **Mathlib** (positive spanning, cosine measure, pattern search, direct search, derivative-free, simplex gradient,
+  finite difference gradient, conjugate direction, implicit filtering): nothing in master or in open pull requests;
+  #44900 is a conic Carathéodory theorem. optlib and ReasBook were not searched for this package.
+  **For docking**: `abs_sub_sub_inner_le_of_lipschitz` (`SimplexGradient.lean`), the descent lemma for `f` and `-f`, belongs
+  next to `Convex.descent_lemma` in `Algorithms.lean`.
 
 ## Plan after M19
 
@@ -4684,7 +4721,7 @@ only where the entry says so.
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
-| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15) |
+| NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
 | Horst–Tuy | about 60% (15%; after M18-I) | convergence of general cutting procedures (III.3–III.6); the linear programs behind the cuts and Rosen's algorithm (parts of V, VI); network flows (VIII.5) and the cone splitting and edge search algorithms of IX; parts of d.c. programming (X) |
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |

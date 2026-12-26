@@ -197,6 +197,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `Q(A)` live in `Module.End ℝ H`, and the eigenvalue bounds use Mathlib's `Module.End.HasEigenvalue`. Nonlinear
   conjugate gradient methods take the iteration and the directions `p (k + 1) = -∇f (x (k + 1)) + β (k + 1) p k` as
   hypotheses, like the line search methods.
+- Pattern search is the predicate `IsPatternSearchRun f ρ D θ x γ` (NW's Algorithm 9.2 without the stopping test);
+  the bounds on the step size factors that convergence needs are hypotheses of the theorems. Positive spanning is
+  Mathlib's `PointedCone.hull ℝ D = ⊤`, and the cosine measure the predicate `CosineMeasureGe D δ`. Finite
+  difference gradients are vectors of `H` for an `OrthonormalBasis`.
 - Stochastic methods live on a probability space `(Ω, P)` with a filtration `ℱ : Filtration ℕ m0`; a run of the
   stochastic gradient method is the predicate `IsSGDSeq ℱ P α x g` (adapted iterates, `g k` `ℱ (k + 1)`-measurable,
   square integrable, since Mathlib's conditional expectation of a non-integrable function is `0`). Unbiasedness is a

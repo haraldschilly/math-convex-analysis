@@ -547,6 +547,13 @@ simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const
 `projectedSubgradient_simplex_bestValue_sub_le`; one explicit update; Pinsker's inequality for
 `(1, 0)`; `multiplicativeWeights_regret_le_sqrt` for alternating losses;
 `exists_forall_isMirrorStep_negEntropy` on a part of the simplex),
+`PositiveSpanning` (`exists_cosineMeasureGe_of_finite` for the three simplex directions of the
+plane), `PatternSearch` (for `y²` on `ℝ`: a run from `exists_isPatternSearchRun` with
+`IsPatternSearchRun.frequently_norm_gradient_lt` and `IsPatternSearchRun.exists_isMinOn_tendsto`;
+coordinate search for `‖y‖²` on `ℝ²`), `SimplexGradient` (`norm_simplexGradient_sub_le` and
+`norm_forwardDiffGradient_sub_le` for `y²`), `ImplicitFiltering`
+(`implicitFiltering_tendsto_gradient` with the noise `y²` for `y > 0`), `ConjugateDirectionSearch`
+(`IsConjugateDirectionSearch.map_eq_of_forall_ne_zero` for an explicit run on `ℝ²`),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -16475,5 +16482,227 @@ example : ∃ x : ℕ → PiLp 1 fun _ : Fin 2 ↦ ℝ, x 0 = WithLp.toLp 1 ![1 
   · fin_cases i <;> norm_num
 
 end MirrorDescent
+
+/-! ### `PositiveSpanning`, `PatternSearch`, `SimplexGradient`, `ImplicitFiltering`,
+`ConjugateDirectionSearch` -/
+
+section DerivativeFree
+
+open Topology
+open scoped InnerProductSpace
+
+/-- `y²` has the gradient `2 y` on `ℝ`. -/
+theorem hasGradientAt_sq_real (y : ℝ) : HasGradientAt (fun y : ℝ ↦ y ^ 2) (2 * y) y := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (hasDerivAt_pow 2 y).hasFDerivAt.congr_fderiv ?_
+  ext
+  simp
+
+/-- The decrease function `t² / 4` satisfies the conditions of the convergence theorems. -/
+theorem decreaseFunction_sq : MonotoneOn (fun t : ℝ ↦ t ^ 2 / 4) (Ioi 0) ∧
+    (∀ t > (0 : ℝ), 0 < t ^ 2 / 4) ∧ Tendsto (fun t : ℝ ↦ t ^ 2 / 4 / t) (𝓝[>] 0) (𝓝 0) := by
+  refine ⟨fun s hs t _ hst ↦ ?_, fun t ht ↦ by positivity, ?_⟩
+  · have : 0 < s := hs
+    dsimp only
+    gcongr
+  · have h : Continuous fun t : ℝ ↦ t / 4 := by fun_prop
+    refine ((h.tendsto' 0 0 (zero_div _)).mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    have : t ≠ 0 := ne_of_gt ht
+    field_simp
+
+/-- Pattern search for `y²` on `ℝ` from `1` with the directions `±1`, `ρ t = t² / 4` and the step
+sizes `1, …` halved after a failure: a run exists, its gradients come arbitrarily close to `0`, and
+the function values converge to the minimum `0`. -/
+example : ∃ x γ : ℕ → ℝ, x 0 = 1 ∧ γ 0 = 1 ∧
+    IsPatternSearchRun (fun y : ℝ ↦ y ^ 2) (fun t ↦ t ^ 2 / 4) (fun _ ↦ {1, -1}) (1 / 2) x γ ∧
+    (∀ ε > 0, ∃ᶠ k in atTop, ‖2 * x k‖ < ε) ∧ Tendsto (fun k ↦ x k ^ 2) atTop (𝓝 0) := by
+  obtain ⟨x, γ, hx0, hγ0, h, hrule⟩ := exists_isPatternSearchRun (fun y : ℝ ↦ y ^ 2)
+    (fun t ↦ t ^ 2 / 4) (fun _ ↦ {1, -1}) 1 one_pos (θ := 1 / 2) (by norm_num) (by norm_num)
+  obtain ⟨hmono, hpos, hlim⟩ := decreaseFunction_sq
+  have hD : CosineMeasureGe {p ∈ ({1, -1} : Set ℝ) | 1 ≤ ‖p‖ ∧ ‖p‖ ≤ 1} 1 :=
+    exists_isPatternSearchRun_quarter_le_norm.1.mono
+      (by rintro p (rfl | rfl) <;> simp) le_rfl
+  refine ⟨x, γ, hx0, hγ0, h, fun ε hε ↦ ?_, ?_⟩
+  · exact h.frequently_norm_gradient_lt (by norm_num) hmono hpos hlim
+      ⟨0, forall_mem_range.2 fun k ↦ sq_nonneg (x k)⟩
+      (.inr ⟨1 / 2, by norm_num, fun k ↦ (hrule k).2⟩)
+      hasGradientAt_sq_real (uniformContinuous_const_smul (2 : ℝ)) one_pos one_pos
+      (βmax := 1) (fun _ ↦ hD) hε
+  · obtain ⟨z, hz, hlim⟩ := h.exists_isMinOn_tendsto (by norm_num) hmono hpos hlim
+      (.inl ⟨1, fun k ↦ by rw [one_mul]; exact (hrule k).1⟩) (Even.convexOn_pow (by norm_num))
+      hasGradientAt_sq_real (by fun_prop) (by
+        refine (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).of_isClosed_subset
+          (isClosed_le (by fun_prop) continuous_const) fun y hy ↦ ?_
+        have hy' : y ^ 2 ≤ 1 := by simpa [hx0] using hy
+        exact abs_le.1 (abs_le_one_iff_mul_self_le_one.2 (by nlinarith)))
+      one_pos one_pos (βmax := 1) (fun _ ↦ hD)
+    have h0 : z ^ 2 = 0 := le_antisymm (by simpa using hz (mem_univ 0)) (sq_nonneg z)
+    simpa [h0] using hlim
+
+/-- Coordinate search for `‖y‖²` on `ℝ²` from any point: every run from
+`exists_isPatternSearchRun` has the accumulation point `0`. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x γ, x 0 = x₀ ∧
+    IsPatternSearchRun (fun y : EuclideanSpace ℝ (Fin 2) ↦ ‖y‖ ^ 2) (fun t ↦ t ^ 2 / 4)
+      (fun _ ↦ coordinateDirections (EuclideanSpace.basisFun (Fin 2) ℝ)) (1 / 2) x γ ∧
+    MapClusterPt 0 atTop x := by
+  obtain ⟨x, γ, hx0, -, h, hrule⟩ := exists_isPatternSearchRun
+    (fun y : EuclideanSpace ℝ (Fin 2) ↦ ‖y‖ ^ 2) (fun t ↦ t ^ 2 / 4)
+    (fun _ ↦ coordinateDirections (EuclideanSpace.basisFun (Fin 2) ℝ)) x₀ one_pos (θ := 1 / 2)
+    (by norm_num) (by norm_num)
+  obtain ⟨hmono, hpos, hlim⟩ := decreaseFunction_sq
+  obtain ⟨z, hz, hz0⟩ := h.exists_mapClusterPt_of_coordinateDirections _ (fun _ ↦ subset_rfl)
+    (by norm_num) hmono hpos hlim (.inr ⟨1 / 2, by norm_num, fun k ↦ (hrule k).2⟩)
+    (f' := fun y ↦ (2 : ℝ) • y) (fun y ↦ by
+      rw [hasGradientAt_iff_hasFDerivAt]
+      refine (hasStrictFDerivAt_norm_sq y).hasFDerivAt.congr_fderiv ?_
+      ext v
+      simp [InnerProductSpace.toDual_apply_apply, two_mul]) (by fun_prop) (by
+      refine (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 2)) ‖x 0‖).of_isClosed_subset
+        (isClosed_le (by fun_prop) continuous_const) fun y hy ↦ ?_
+      rw [mem_closedBall_zero_iff]
+      exact le_of_sq_le_sq hy (norm_nonneg _))
+  obtain rfl : z = 0 := by simpa using hz0
+  exact ⟨x, γ, hx0, h, hz⟩
+
+/-- The three simplex directions of the plane satisfy the conditions on the directions. -/
+example : ∃ δ βmin βmax : ℝ, 0 < δ ∧ 0 < βmin ∧ βmin ≤ βmax ∧
+    CosineMeasureGe {p ∈ simplexDirections (EuclideanSpace.basisFun (Fin 2) ℝ) |
+      βmin ≤ ‖p‖ ∧ ‖p‖ ≤ βmax} δ :=
+  exists_cosineMeasureGe_of_finite ((finite_range _).insert _) (hull_simplexDirections _)
+
+/-- The forward difference gradient of `y²` at `x` with `h = 1/2` has an error of at most `1/2`. -/
+example (x : ℝ) : ‖forwardDiffGradient (OrthonormalBasis.singleton (Fin 1) ℝ) (fun y ↦ y ^ 2)
+    (1 / 2) x - 2 * x‖ ≤ 1 / 2 := by
+  have h := norm_forwardDiffGradient_sub_le (f := fun y : ℝ ↦ y ^ 2) (f' := fun y ↦ 2 * y) (L := 2)
+    (x := x) (OrthonormalBasis.singleton (Fin 1) ℝ) (h := 1 / 2) (by norm_num)
+    (fun y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
+      (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_sq_real y)).hasFDerivWithinAt)
+    (fun y _ z _ ↦ by rw [← mul_sub, norm_mul]; simp)
+  refine h.trans ?_
+  norm_num [abs_of_pos]
+
+/-- The simplex gradient of `y²` for the basis `s = 1` of `ℝ` and `Δ = 1`. -/
+example (x : ℝ) : ‖simplexGradient (OrthonormalBasis.singleton (Fin 1) ℝ).toBasis (fun y ↦ y ^ 2) x
+    - 2 * x‖ ≤ √(Fintype.card (Fin 1)) / 2 *
+      (1 * ‖interpolationInverse (OrthonormalBasis.singleton (Fin 1) ℝ).toBasis‖) * (2 * 1) :=
+  norm_simplexGradient_sub_le (f := fun y : ℝ ↦ y ^ 2) (f' := fun y ↦ 2 * y) (L := 2) _
+    (fun i ↦ by simp)
+    (fun y _ ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.2
+      (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_sq_real y)).hasFDerivWithinAt)
+    (fun y _ z _ ↦ by rw [← mul_sub, norm_mul]; simp)
+
+/-- Implicit filtering for `f = y² / 2 + φ` with the noise `φ y = y²` for `y > 0` and `φ y = 0`
+otherwise, `ε k = 1 / (k + 1)` and `x k = ε k / 8`: the noise at `x k ± ε k` is at most `2 (ε k)²`,
+the central differences are at most `ε k`, and `x k → 0`. -/
+example : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1) / 8) atTop (𝓝 0) := by
+  have hε : ∀ k : ℕ, 0 < 1 / ((k : ℝ) + 1) := fun k ↦ by positivity
+  have hε0 : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have hp : ∀ k : ℕ, 0 < 1 / ((k : ℝ) + 1) / 8 + 1 / ((k : ℝ) + 1) := fun k ↦ by positivity
+  have hn : ∀ k : ℕ, ¬ 0 < 1 / ((k : ℝ) + 1) / 8 - 1 / ((k : ℝ) + 1) := fun k ↦ by
+    linarith [hε k]
+  refine implicitFiltering_tendsto_gradient (H := ℝ) (h := fun y ↦ y ^ 2 / 2)
+    (φ := fun y ↦ if 0 < y then y ^ 2 else 0) (g := fun y ↦ y)
+    (A := fun _ ↦ ContinuousLinearMap.id ℝ ℝ) (L := 0) (OrthonormalBasis.singleton (Fin 1) ℝ)
+    (f := fun y ↦ y ^ 2 / 2 + if 0 < y then y ^ 2 else 0) (fun _ ↦ rfl) (fun y ↦ ?_)
+    (fun y ↦ hasFDerivAt_id y) (fun y z ↦ by simp) (ε := fun k ↦ 1 / ((k : ℝ) + 1))
+    (η := fun k ↦ 2 * (1 / ((k : ℝ) + 1)) ^ 2) (.of_forall hε) hε0 (.of_forall fun k i ↦ ?_) ?_
+    (.of_forall fun k ↦ ?_)
+  · rw [hasGradientAt_iff_hasFDerivAt]
+    refine ((hasDerivAt_pow 2 y).div_const 2).hasFDerivAt.congr_fderiv ?_
+    ext
+    simp
+  · have := hε k
+    simp only [OrthonormalBasis.singleton_apply, smul_eq_mul, mul_one, hp k, hn k, ite_true,
+      ite_false, abs_zero]
+    refine ⟨?_, by positivity⟩
+    rw [abs_of_nonneg (by positivity)]
+    nlinarith
+  · have : (fun k : ℕ ↦ 2 * (1 / ((k : ℝ) + 1)) ^ 2 / (1 / ((k : ℝ) + 1))) =
+        fun k : ℕ ↦ 2 * (1 / ((k : ℝ) + 1)) := by
+      funext k
+      have := (hε k).ne'
+      field_simp
+    rw [this]
+    simpa using hε0.const_mul 2
+  · have := hε k
+    simp only [centralDiffGradient, Finset.univ_unique, Finset.sum_singleton,
+      OrthonormalBasis.singleton_apply, smul_eq_mul, mul_one, hp k, hn k, ite_true, ite_false]
+    set e := 1 / ((k : ℝ) + 1)
+    have h1 : ((e / 8 + e) ^ 2 / 2 + (e / 8 + e) ^ 2 - ((e / 8 - e) ^ 2 / 2 + 0)) / (2 * e) =
+        97 / 128 * e := by
+      field_simp
+      ring
+    rw [h1, Real.norm_of_nonneg (by positivity)]
+    linarith
+
+/-- The quadratic `a² + a c + c²` of `lcgA`. -/
+noncomputable def cdsF (z : EuclideanSpace ℝ (Fin 2)) : ℝ := z 0 ^ 2 + z 0 * z 1 + z 1 ^ 2
+
+/-- The directions of the run below: `e₁, e₂`, then `e₂, (-3, 3/2)`, then `(-3, 3/2), 0`, then
+`0, 0`. -/
+noncomputable def cdsP : ℕ → ℕ → EuclideanSpace ℝ (Fin 2)
+  | 0, 0 => !₂[1, 0]
+  | 0, 1 => !₂[0, 1]
+  | 1, 0 => !₂[0, 1]
+  | 1, 1 => !₂[-3, 3 / 2]
+  | 2, 0 => !₂[-3, 3 / 2]
+  | _, _ => 0
+
+/-- The points of the inner iterations of the run below. -/
+noncomputable def cdsZ : ℕ → ℕ → EuclideanSpace ℝ (Fin 2)
+  | 0, 0 => !₂[4, -2]
+  | 0, 1 => !₂[1, -2]
+  | 0, 2 => !₂[1, -1 / 2]
+  | _, _ => 0
+
+/-- A line search from the minimizer `0` of `cdsF` stays there. -/
+theorem isLineMin_cdsF_zero (p : EuclideanSpace ℝ (Fin 2)) : IsLineMin cdsF 0 p 0 := by
+  refine ⟨0, by simp, fun t ↦ ?_⟩
+  have h0 : cdsF 0 = 0 := by simp [cdsF]
+  rw [h0, cdsF]
+  nlinarith [sq_nonneg ((0 + t • p) 0 + (0 + t • p) 1), sq_nonneg ((0 + t • p) 0),
+    sq_nonneg ((0 + t • p) 1)]
+
+/-- The conjugate direction method for `a² + a c + c²` from `(4, -2)`: one outer iteration, that is
+four line searches in dimension `2`, gives the minimizer. -/
+theorem isConjugateDirectionSearch_cdsF :
+    IsConjugateDirectionSearch cdsF 2 (fun k ↦ cdsZ k 0) cdsP cdsZ := by
+  refine ⟨fun t ↦ ?_, fun _ ↦ rfl, fun k j hj ↦ ?_, fun k j hj ↦ ?_, fun k ↦ ?_, fun k ↦ ?_⟩
+  · simp only [cdsF, cdsZ, cdsP, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    simp
+    nlinarith [sq_nonneg t]
+  · rcases k with _ | k
+    · interval_cases j
+      · refine ⟨-3, by ext i; fin_cases i <;> simp [cdsZ, cdsP]; norm_num, fun t ↦ ?_⟩
+        simp [cdsF, cdsZ, cdsP]
+        nlinarith [sq_nonneg (t + 3)]
+      · refine ⟨3 / 2, by ext i; fin_cases i <;> simp [cdsZ, cdsP]; norm_num, fun t ↦ ?_⟩
+        simp [cdsF, cdsZ, cdsP]
+        nlinarith [sq_nonneg (t - 3 / 2)]
+    · simpa only [cdsZ] using isLineMin_cdsF_zero _
+  · obtain rfl : j = 0 := by omega
+    rcases k with _ | _ | _ | k <;> rfl
+  · rcases k with _ | _ | k
+    · ext i
+      fin_cases i <;> simp [cdsZ, cdsP] <;> norm_num
+    · simp [cdsZ, cdsP]
+    · simp [cdsZ, cdsP]
+  · rcases k with _ | k
+    · refine ⟨1 / 3, by ext i; fin_cases i <;> simp [cdsZ, cdsP]; norm_num, fun t ↦ ?_⟩
+      simp [cdsF, cdsZ, cdsP]
+      nlinarith [sq_nonneg (t - 1 / 3)]
+    · simpa only [cdsZ] using isLineMin_cdsF_zero _
+
+/-- Finite termination for this run: `A (x 1) = 0`. -/
+example : lcgA (cdsZ 1 0) = 0 :=
+  isConjugateDirectionSearch_cdsF.map_eq_of_forall_ne_zero lcgA_isSymmetric lcgA_pos
+    (fun z ↦ by rw [inner_lcgA, inner_zero_left, cdsF]; ring) two_pos (by simp) fun j hj h0 ↦ by
+    interval_cases j
+    · simpa [cdsP] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
+    · simpa [cdsP] using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
+
+end DerivativeFree
 
 end NonVacuity

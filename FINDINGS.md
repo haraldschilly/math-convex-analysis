@@ -328,6 +328,18 @@ numbers refer to the editions in `docs/references.bib`.
   [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),
   [`exists_forall_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_forall_isMirrorStep_mem_interior),
   [`nonempty_subdifferential_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add).
+- **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant. The
+  exercise asks for a proof that the error in the maximum norm is at most `L_h ε + η / ε`, where `L_h` is a Lipschitz
+  constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`. The noise enters at both points of
+  the difference quotient, so its share can be `2 η / ε`: for `h = 0`, `L_h = 0` and the noise `φ = -1` at `x`, `φ = 1`
+  elsewhere, every coordinate of the difference gradient is `2 / ε`, but the bound is `1 / ε`. With the factor `2` the
+  bound holds, also with `L_h ε / 2` in place of `L_h ε`. The slip does not affect the text of the book: Lemma 9.1, on
+  central differences, is correct, and the estimate (8.5) for forward differences with rounding errors has the factor
+  `2`. Literature: neither the authors' list of errata (May 2008) nor Carreira-Perpiñán's mentions it; no other
+  sources were searched.
+  Lean: [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
+  [`abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_forwardDiffGradient_sub_le),
+  [`abs_inner_centralDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_centralDiffGradient_sub_le).
 
 ## Statements that need their context
 
