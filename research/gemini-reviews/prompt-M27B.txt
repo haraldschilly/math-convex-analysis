@@ -1,0 +1,38 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M27-B: commits 4c08cd4 and 4d2f25c (`git show 4c08cd4`, `git show 4d2f25c`). New files in
+ConvexAnalysis/: LimitingCalculus.lean, KLCalculus.lean, HoffmanBound.lean, KLPolyhedral.lean (Li and Pong, Calculus of the
+exponent of Kurdyka-Lojasiewicz inequality, arXiv:1602.02915; Bolte, Nguyen, Peypouquet and Suter, arXiv:1510.08234);
+changed: KLExponent.lean, LimitingSubdifferential.lean. Also changed: verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md
+(item M27-B), CONTENTS.md, DESIGN.md, docs/references.bib, site/book_index.py. The brief is research/m27/package-B.md, the
+background research/m27/survey.md (a survey, not a source). What was left out is listed in ROADMAP.md and the module
+docstrings. The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Calculus rules: minimum of finitely many functions, separable sums (theta <= 1/2 with the same constant, theta >= 1/2
+   with the factor m^(theta-1/2)), composition with a map whose derivative has a right inverse. Recompute the constants;
+   check the role of nonemptiness of the limiting subdifferential, of lower semicontinuity and of the active indices; edge
+   cases: empty index type, values top and bottom, exponents 0 and 1.
+2. Error bound implies the KL property (ConvexFun.hasKLPropertyAt_of_errorBound and the global version), and the
+   counterexample exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt: recompute every hypothesis for
+   f x = max (10|x|) (100|x| - 90), phi s = s/100 + 2 (1 - exp(-s)). Is the FINDINGS entry on Corollary 6 (ii) right and fair?
+3. Hoffman's bound: statement and proof in seminormed spaces with linear functionals that need not be continuous; order
+   of the quantifiers; empty index sets; zero functionals.
+4. IsPolyhedralFun, IsLocallyStrongConvexFun: right definitions? Which functions satisfy them or fail to? Exponent 1/2 for
+   h (A x) + P x and for finite minima; are all hypotheses needed?
+5. The linear rate for the lasso and the general forward-backward statements: step range, existence of the limit, the
+   dependence of C and q, hypotheses a user can check; the witness in NonVacuity.lean.
+6. API: duplication with the library or Mathlib, facts hidden in proofs, names.
+7. Documentation: docstrings that claim more than is proved, claims of weaker hypotheses in FINDINGS.md, claims about
+   PaperLib, optlib and ReasBook, citations, passages that follow a paper too closely. Mark as "unverified" what needs the
+   papers.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
