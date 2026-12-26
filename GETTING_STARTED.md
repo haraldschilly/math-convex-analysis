@@ -168,12 +168,15 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
   (`IsProper.zero_mem_subdifferential_iff`) from its statement.
 - **Search the [API documentation](https://dev.harald.schil.ly/math-convex-analysis/docs/)** by name. The page of
   each file starts with a summary of its main results.
-- **Browse by topic.** The [README](README.md#contents) lists the files with their content.
-- **Start from a book.** The docstrings cite results in the form `[BC, Theorem 5.5]`. In a copy of the repository,
-  `grep -rn "BC, Theorem 5.5" ConvexAnalysis` finds the places. The keys, such as `BC` for Bauschke and Combettes, are in
-  [`docs/references.bib`](docs/references.bib).
+- **Browse by topic.** [`CONTENTS.md`](CONTENTS.md) lists the files with their content.
+- **Start from a book.** The [index of cited results](https://dev.harald.schil.ly/math-convex-analysis/book-index.html)
+  leads from a theorem number in a book or paper to the declarations whose docstrings cite it. In a copy of the
+  repository, `grep -rn "BC, Theorem 5.5" ConvexAnalysis` finds the places as well. The keys, such as `BC` for Bauschke and
+  Combettes, are in [`docs/references.bib`](docs/references.bib).
 - **Follow the connections.** The [declaration map](https://dev.harald.schil.ly/math-convex-analysis/leanviz/) shows for
-  each declaration what it uses and what uses it. The second list often leads to an application.
+  each declaration what it uses and what uses it. The second list often leads to an application. The table of topics in
+  the [README](README.md#what-it-covers) links main theorems in the map; the address of a declaration is
+  `leanviz/#/d/` followed by its full name.
 - **Look for a use.** [`verify/NonVacuity.lean`](verify/NonVacuity.lean) applies the main theorems of each file to concrete
   data. It is written as a check and not as an introduction, but it shows how hypotheses can be met.
 

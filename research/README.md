@@ -24,8 +24,10 @@ Local paths were replaced by placeholders such as `<local copies of the referenc
   - `review-A-claude.md` … `review-N-claude.md`: the independent Claude reviews of the packages.
   - `litsearch-HT-XI1.md`: the literature search on Horst–Tuy, Proposition XI.1.
   - `lead-todo.md`: open small items.
+- [`m19/`](m19/): briefs and Claude reviews of the work packages M19-A to M19-G, and of version 1.5 of the paper.
+- [`usability/`](usability/): the brief of the usability round and the Claude review of its first package.
 - [`gemini-reviews/`](gemini-reviews/): prompts and reports of the Gemini reviews of the packages from M18-D on, the paper
-  (versions 1.3 and 1.4) and the note on textbook corrections.
+  (versions 1.3 to 1.5) and the note on textbook corrections.
 - [`corrections-note/`](corrections-note/): the literature search, briefs and Claude reviews behind the note
   [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (source in
   [`notes/textbook-corrections/`](../notes/textbook-corrections/)).

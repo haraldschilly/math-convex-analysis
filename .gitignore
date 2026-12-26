@@ -1,2 +1,4 @@
 .lake
 _site
+__pycache__
+docstrings.json

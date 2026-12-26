@@ -8,9 +8,9 @@
 #    is longer than 100 characters (characters, not bytes); lines that contain a URL are exempt.
 # 4. The examples use the library as a user would: each file in Examples/ imports ConvexAnalysis and
 #    nothing else, has no private declaration, and no library file imports an example.
-# 5. Every Lean block of GETTING_STARTED.md is a part of a file in Examples/, which CI compiles. Lean blocks
+# 5. Every Lean block of GETTING_STARTED.md and README.md is a part of a file in Examples/, which CI compiles. Lean blocks
 #    are fenced as ```lean; other fences than ```toml and ```sh are rejected, so that no Lean code is missed.
-#    The Lean names in its text are checked by verify/examples.sh.
+#    The Lean names in the text of GETTING_STARTED.md are checked by verify/examples.sh.
 set -euo pipefail
 fail=0
 while IFS= read -r f; do
@@ -51,24 +51,28 @@ if grep -rnE '(^|[[:space:]])private[[:space:]]' Examples --include='*.lean' ||
 fi
 if ! python3 - <<'PY'
 import pathlib, re, sys
-text = pathlib.Path("GETTING_STARTED.md").read_text(encoding="utf-8")
 examples = [p.read_text(encoding="utf-8") for p in sorted(pathlib.Path("Examples").glob("**/*.lean"))]
-blocks = re.findall(r"^```lean\n(.*?)^```", text, re.S | re.M)
-bad = [b for b in blocks if not any(b in e for e in examples)]
-for b in bad:
-    print("GETTING_STARTED.md: Lean block not found in Examples/:\n" + b)
-# an opening fence is every other fence line
-fences = re.findall(r"^\s*(?:>\s*)*(?:```|~~~)(.*)$", text, re.M)[::2]
-for f in fences:
-    if f.strip() not in ("lean", "toml", "sh"):
-        print(f"GETTING_STARTED.md: code block fenced as {f.strip()!r}; use lean, toml or sh")
-        bad.append(f)
-if fences.count("lean") != len(blocks):
-    print("GETTING_STARTED.md: a Lean block is indented or not closed")
-    bad.append("")
-if not blocks:
-    print("GETTING_STARTED.md: no Lean block found")
-sys.exit(bool(bad) or not blocks)
+bad = False
+for name in ("GETTING_STARTED.md", "README.md"):
+    text = pathlib.Path(name).read_text(encoding="utf-8")
+    blocks = re.findall(r"^```lean\n(.*?)^```", text, re.S | re.M)
+    for b in blocks:
+        if not any(b in e for e in examples):
+            print(f"{name}: Lean block not found in Examples/:\n" + b)
+            bad = True
+    # an opening fence is every other fence line
+    fences = re.findall(r"^\s*(?:>\s*)*(?:```|~~~)(.*)$", text, re.M)[::2]
+    for f in fences:
+        if f.strip() not in ("lean", "toml", "sh"):
+            print(f"{name}: code block fenced as {f.strip()!r}; use lean, toml or sh")
+            bad = True
+    if fences.count("lean") != len(blocks):
+        print(f"{name}: a Lean block is indented or not closed")
+        bad = True
+    if not blocks:
+        print(f"{name}: no Lean block found")
+        bad = True
+sys.exit(bad)
 PY
 then
   fail=1

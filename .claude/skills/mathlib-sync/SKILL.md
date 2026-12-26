@@ -28,7 +28,7 @@ available first, as the machine's own notes describe.
 4. Repair errors and warnings. A deprecation warning fails CI: switch to the new Mathlib name rather
    than silencing it. If a lemma of ours broke because Mathlib changed a definition, first check
    whether Mathlib now proves what the lemma said (phase 3), before repairing its proof.
-5. `verify/check_sources.sh` and `lake env lean verify/Axioms.lean`.
+5. `verify/check_sources.sh`, `lake env lean verify/Axioms.lean`, `verify/examples.sh` and `verify/check_site.sh`.
 6. The documentation build pins the same Mathlib: in `docbuild/`, set the doc-gen4 `rev` to the new
    toolchain tag if it changed, then `MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4` (see
    `.github/workflows/docs.yml`).
@@ -42,7 +42,7 @@ decides whether to bump now.
 
 `tools/mathlib_changes.sh "$OLD"` prints new files, added, removed and deprecated declarations in the
 directories the library imports from (and the convex/optimization areas), deprecated names we use,
-and the state of every Mathlib PR number named in `DESIGN.md`, `ROADMAP.md` and `README.md`. It
+and the state of every Mathlib PR number named in `DESIGN.md`, `ROADMAP.md`, `README.md` and `CONTENTS.md`. It
 over-reports; read it for:
 
 - **Tracked PRs that were merged** (for example `LipschitzSmoothWith`, `CocoerciveWith`, Mathlib's
@@ -78,7 +78,7 @@ This phase is useful without an update as well.
    - **Ours is more general**: keep it, and say in the docstring how it relates to Mathlib's.
    - **A long proof that a Mathlib lemma shortens** (a telescoping sum, a compactness argument, an
      order-theoretic step): shorten it, if the gain is clear.
-   Public names that disappear go in the report; `README.md`, `ROADMAP.md`, `DESIGN.md` and
+   Public names that disappear go in the report; `README.md`, `CONTENTS.md`, `GETTING_STARTED.md`, `ROADMAP.md`, `DESIGN.md` and
    `paper/paper.tex` must not name them afterwards (the Reviews section of `ROADMAP.md` may, as
    history). The published note in `notes/` cites the library by commit and is not changed.
 
@@ -104,7 +104,7 @@ keep the statement and derive it.
 - Record: in `DESIGN.md`, section 7, changes to the list and the tracked PRs; in
   `ROADMAP.md`, a Reviews entry with the Mathlib commits (old..new), what was replaced, removed or
   derived, line counts before and after (`wc -l ConvexAnalysis/*.lean`), and what was left and why;
-  `README.md` if file contents changed.
+  `CONTENTS.md` if file contents changed.
 - Commit (phase 1 separately from the rest) and check CI.
 
 Report: old and new Mathlib commits; what the update broke and how it was repaired; merged tracked PRs

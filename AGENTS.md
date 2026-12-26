@@ -21,6 +21,7 @@ lake env lean verify/Axioms.lean
 lake env lean verify/Vacuity.lean
 lake env lean -DwarningAsError=true verify/NonVacuity.lean
 verify/examples.sh    # builds Examples/ with warnings as errors, checks its axioms and the names in GETTING_STARTED.md
+verify/check_site.sh  # builds the website with stand-ins, tests the index of cited results, checks links (needs `markdown`)
 verify/con-leche.sh   # optional locally (a few minutes, about 6 GB); CI runs it
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.
@@ -34,7 +35,7 @@ files in `ConvexAnalysis/`, `Examples/`, `verify/` and `tools/`, and exempts lin
 and scripts are not checked.
 
 `Examples/` holds worked examples for readers: each file imports only `ConvexAnalysis` and uses public names. The Lean
-blocks of `GETTING_STARTED.md` must occur verbatim in an example (`verify/check_sources.sh`), so change both together.
+blocks of `GETTING_STARTED.md` and `README.md` must occur verbatim in an example (`verify/check_sources.sh`), so change both together.
 
 ## Documentation
 Docstrings follow Mathlib's documentation guidelines (https://leanprover-community.github.io/contribute/doc.html);
@@ -46,6 +47,10 @@ doc-gen4 builds the API documentation from them.
   `[Kantorovich–Akilov, Chapter XVIII][KantorovichAkilov1982]`; a bare `[BC]` links as well. In the
   `## References` section of a module, link each entry to its key:
   `* [H. H. Bauschke, P. L. Combettes, *Convex Analysis …*][BC], 2nd ed., Springer, 2017, Chapter 5.`
+- The index of cited results on the website (`site/book_index.py`) reads these citations. Cite the result that a
+  declaration states in the first sentence of its docstring; put comparisons and results used in the proof later. Words such
+  as "special case of", "the proof of", "corrected form of", "variant of", "compare" directly before the citation become a
+  tag in the index.
 - Module docstrings start with `# Title` and a summary, followed by the sections in Mathlib's order:
   `## Main definitions`, `## Main statements`, `## Notation` (if any), `## Implementation notes`, `## References`,
   `## Tags` (a comma-separated keyword line). Name main results in bold and write Lean names in backticks, fully
@@ -58,7 +63,8 @@ doc-gen4 builds the API documentation from them.
 - A new main theorem whose hypotheses are not obviously satisfiable together (several numeric
   conditions, a new predicate, iterates with conditions) gets an `example` in `verify/NonVacuity.lean`
   that applies it to concrete data; a new predicate gets an object that satisfies it.
-- Update `ROADMAP.md` and the status table in `README.md` when an item is done.
+- Update `ROADMAP.md` and the file table in `CONTENTS.md` when an item is done; `README.md` stays at about 150 lines, so
+  details go to `CONTENTS.md`, `GETTING_STARTED.md` or `CHECKS.md`.
 - Do not open pull requests, issues or comments on Mathlib or on other projects. Mathlib forbids
   LLM-written comments and has strict rules on AI-generated code. A human author decides about any
   Mathlib contribution and writes all text there.
@@ -94,9 +100,10 @@ papers they cite. Mathematical facts may be used freely; their wording, figures 
    tool, reading the commit). Reviewers err as well: check each finding against the source and the Lean
    code before acting on it.
 4. **Push.** CI runs the build with `--wfail`, `verify/check_sources.sh`, the axiom check, the vacuity scan,
-   `verify/NonVacuity.lean` and the external checker con-leche (`verify/con-leche.sh`); the documentation
+   `verify/NonVacuity.lean`, the examples, the links and the index of cited results (`verify/check_site.sh`) and the
+   external checker con-leche (`verify/con-leche.sh`); the documentation
    build re-checks every declaration with Tenet, a second independent kernel, and builds the website from
-   `README.md`, `ROADMAP.md` and `DESIGN.md`.
+   the Markdown files (the list is in `site/build.py`) and the index of cited results from the docstrings.
 5. **Findings about the literature.** If a formalization shows that a published statement is wrong as
    stated, formalize the counterexample, prove the corrected statement, and record both in the module
    docstring and in `ROADMAP.md`, and add it to `FINDINGS.md` (also results proved under weaker hypotheses than

@@ -100,12 +100,19 @@ jobs:
           tag=$(gh release list --limit 100 --json tagName,createdAt \
             --jq '[.[] | select(.tagName | startswith("paper-v"))] | sort_by(.createdAt) | last | .tagName // empty')
           if [ -n "$tag" ]; then gh release download "$tag" --pattern '*.pdf' --output schilly-convex-analysis-lean4.pdf; fi
+      - name: Read the docstrings for the index of cited results
+        run: |
+          lake env lean tools/Docstrings.lean > docstrings.json
+          python3 site/test_book_index.py docstrings.json
       - name: Build the website
         run: |
           python3 -m pip install --quiet markdown==3.7
           paper=(); if [ -f schilly-convex-analysis-lean4.pdf ]; then paper=(--paper schilly-convex-analysis-lean4.pdf); fi
-          python3 site/build.py _site --api-docs docbuild/.lake/build/doc --leanviz "$LEANVIZ_SITE" "${paper[@]}"
+          python3 site/build.py _site --docstrings docstrings.json --api-docs docbuild/.lake/build/doc \
+            --leanviz "$LEANVIZ_SITE" "${paper[@]}"
           du -sh _site
+      - name: Check the links of the website
+        run: python3 site/check_links.py --site _site --complete
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

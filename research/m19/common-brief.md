@@ -53,7 +53,7 @@ theorem number only after checking it against the text.
   `import ConvexAnalysis`, `import Batteries.Linter`, `#lint only docBlame docBlameThm in ConvexAnalysis`).
   Do not run `verify/con-leche.sh`; CI runs it.
 - Update `ROADMAP.md` (tick your M19 item; say exactly what is in the files, what was left out and why, and the
-  Mathlib search), `README.md` (status table rows for new files), `docs/references.bib` (new works; check data at
+  Mathlib search), `CONTENTS.md` (table rows for new files), `docs/references.bib` (new works; check data at
   Crossref), and `DESIGN.md` only if a design decision changed.
 - Commit with an English message ending with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - The lead schedules the independent review after your commit; do not start one yourself.

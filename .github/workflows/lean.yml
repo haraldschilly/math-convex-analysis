@@ -26,5 +26,9 @@ jobs:
         run: lake env lean -DwarningAsError=true verify/NonVacuity.lean
       - name: Build the worked examples (warnings are errors) and check their axioms
         run: verify/examples.sh
+      - name: Check the index of cited results and the links of the Markdown files and the website
+        run: |
+          python3 -m pip install --quiet markdown==3.7
+          verify/check_site.sh
       - name: Re-check everything with con-leche, an external checker with a consistency proof
         run: verify/con-leche.sh

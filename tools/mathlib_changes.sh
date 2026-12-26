@@ -9,7 +9,7 @@
 #   1. new Mathlib files in the directories this library imports from, and in the convex/optimization areas;
 #   2. declarations added, removed or deprecated there (from the diff, so a moved lemma shows up twice);
 #   3. Mathlib names used in ConvexAnalysis/ that were deprecated between the two commits;
-#   4. the state of every Mathlib PR number mentioned in DESIGN.md, ROADMAP.md and README.md (needs `gh`).
+#   4. the state of every Mathlib PR number mentioned in DESIGN.md, ROADMAP.md, README.md and CONTENTS.md (needs `gh`).
 # The output is a starting point for a reader, not a decision: it over-reports.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -47,9 +47,9 @@ git -C "$M" diff -U0 "$old" "$new" -- Mathlib \
       if grep -rqw -- "$short" ConvexAnalysis; then echo "  $n"; fi
     done
 echo
-echo "== 4. Mathlib PRs named in DESIGN.md, ROADMAP.md, README.md =="
+echo "== 4. Mathlib PRs named in DESIGN.md, ROADMAP.md, README.md, CONTENTS.md =="
 if command -v gh >/dev/null; then
-  grep -ohE '#[0-9]{5}' DESIGN.md ROADMAP.md README.md | sort -u | tr -d '#' | while read -r n; do
+  grep -ohE '#[0-9]{5}' DESIGN.md ROADMAP.md README.md CONTENTS.md | sort -u | tr -d '#' | while read -r n; do
     gh pr view "$n" --repo leanprover-community/mathlib4 --json number,state,mergedAt,title \
       --template '  #{{.number}} {{.state}} {{if .mergedAt}}{{.mergedAt}} {{end}}{{.title}}{{"\n"}}' 2>/dev/null \
       || echo "  #$n (not found)"

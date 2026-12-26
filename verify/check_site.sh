@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Checks the website without building the API documentation and the declaration map. Run from the repository
+# root after `lake build ConvexAnalysis`; needs python3 with the package `markdown`.
+# 1. The relative links and anchors of the Markdown files (site/check_links.py).
+# 2. The index of cited results: how citations are read, and known pairs (site/test_book_index.py).
+# 3. site/build.py builds the site from stand-ins for doc-gen4's output and for the map. The stand-ins have the
+#    pages and the anchors that doc-gen4 makes: a page per module at the path of the module, an anchor with the
+#    full name per declaration, `ref_KEY` for each entry of docs/references.bib.
+# 4. All links and anchors of the built pages (site/check_links.py --site).
+# The website build in .github/workflows/docs.yml repeats 2 to 4 with the real parts, so it finds a difference between
+# doc-gen4 and the stand-ins.
+# With an argument, the site is written to that directory and kept.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+out="${1:-$tmp/site}"
+python3 site/check_links.py
+lake env lean tools/Docstrings.lean > "$tmp/docstrings.json"
+python3 site/test_book_index.py "$tmp/docstrings.json"
+python3 - "$tmp" <<'PY'
+import collections, html, json, pathlib, re, sys
+tmp = pathlib.Path(sys.argv[1])
+pages = collections.defaultdict(list)
+for m in re.findall(r"^public import (ConvexAnalysis[\w.]*)|^import (ConvexAnalysis[\w.]*)",
+                    pathlib.Path("ConvexAnalysis.lean").read_text(encoding="utf-8"), re.M):
+    pages[m[0] or m[1]]
+for d in json.loads((tmp / "docstrings.json").read_text(encoding="utf-8")):
+    pages[d["module"]].append(d["name"])
+pages["ConvexAnalysis"], pages["index"]
+pages["references"] = ["ref_" + k for k in re.findall(
+    r"^@\w+\{([^,\s]+),", pathlib.Path("docs/references.bib").read_text(encoding="utf-8"), re.M)]
+for module, ids in pages.items():
+    path = tmp / "doc" / (module.replace(".", "/") + ".html")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f'<div id="{html.escape(i)}"></div>\n' for i in ids), encoding="utf-8")
+(tmp / "leanviz").mkdir()
+(tmp / "leanviz" / "index.html").write_text("", encoding="utf-8")
+PY
+python3 site/build.py "$out" --docstrings "$tmp/docstrings.json" --api-docs "$tmp/doc" --leanviz "$tmp/leanviz"
+python3 site/check_links.py --site "$out" --complete

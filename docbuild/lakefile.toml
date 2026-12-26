@@ -1,4 +1,4 @@
-# Nested Lake project that builds the API documentation with doc-gen4 (see "Documentation" in README.md).
+# Nested Lake project that builds the API documentation with doc-gen4 (see "Documentation" in CHECKS.md).
 # The doc-gen4 tag must match `lean-toolchain`; update `rev` when the toolchain changes.
 name = "docbuild"
 reservoir = false
