@@ -458,7 +458,7 @@ theorem HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le (hf : ConvexF
   have hg : LowerSemicontinuous g := by
     rw [show g = fun y ↦ f y + ((-⟪y, u₀⟫_ℝ : ℝ) : EReal) from funext hg_def]
     exact LowerSemicontinuous.add_ereal hlsc
-      (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+      (Continuous.lowerSemicontinuous_coe (by fun_prop))
   have hgx₀ : g x₀ = ((r - ⟪x₀, u₀⟫_ℝ : ℝ) : EReal) := by
     rw [hg_def, hr, ← EReal.coe_add, sub_eq_add_neg]
   have hmin : ∀ y, g x₀ ≤ g y + ε := by

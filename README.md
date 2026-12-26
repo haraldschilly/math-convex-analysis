@@ -19,7 +19,7 @@ The plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Th
 what uses it).
 
 **Getting started:** [`GETTING_STARTED.md`](GETTING_STARTED.md) explains how to use the library in your own project and
-how to find a theorem; [`Examples/`](Examples/) has five worked examples.
+how to find a theorem; [`Examples/`](Examples/) has six worked examples.
 
 **Findings:** [`FINDINGS.md`](FINDINGS.md) lists statements in the literature that the formalization showed to be
 false as stated, gaps in published proofs, and results proved here under weaker hypotheses than in their source.

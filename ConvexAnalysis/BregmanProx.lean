@@ -340,21 +340,20 @@ theorem existsUnique_isMinOn_mirrorStep_effectiveDomain [CompleteSpace E] (hg : 
   have h2 : Continuous fun y ↦ t * a y + (-(ω x).toReal - w' x (y - x)) := by fun_prop
   have h3 := LowerSemicontinuous.add_ereal
     (LowerSemicontinuous.add_ereal (lowerSemicontinuous_const_mul hgl ht.le) hωl)
-    (continuous_coe_real_ereal.comp h2).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe h2)
   convert h3 using 1
   funext y
   by_cases hy : y ∈ effectiveDomain g
   · obtain ⟨r, hr⟩ : ∃ r : ℝ, g y = r := ⟨_, (EReal.coe_toReal hy.ne (hgp.1 y).ne').symm⟩
     obtain ⟨s, hs⟩ : ∃ s : ℝ, ω y = s := ⟨_, (EReal.coe_toReal (hsub hy).ne (hωb y).ne').symm⟩
-    simp only [convexIndicator_of_mem hy, add_zero, bregmanDist, hr, hs, EReal.toReal_coe,
-      Function.comp_apply]
+    simp only [convexIndicator_of_mem hy, add_zero, bregmanDist, hr, hs, EReal.toReal_coe]
     norm_cast
     ring
   · have hgy : g y = ⊤ := by simpa [mem_effectiveDomain] using hy
     have h4 : (t : EReal) * ⊤ + ω y = ⊤ := by
       rw [EReal.coe_mul_top_of_pos ht]
       exact EReal.top_add_of_ne_bot (hωb y).ne'
-    simp only [convexIndicator_of_notMem hy, EReal.coe_add_top, Function.comp_apply, hgy, h4,
+    simp only [convexIndicator_of_notMem hy, EReal.coe_add_top, hgy, h4,
       EReal.top_add_coe]
 
 variable [FiniteDimensional ℝ E]

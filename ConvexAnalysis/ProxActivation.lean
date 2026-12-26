@@ -181,7 +181,7 @@ functions. -/
 theorem lowerSemicontinuous_proxPotential (h : H → ℝ) (R : H → H) :
     LowerSemicontinuous (proxPotential h R) :=
   lowerSemicontinuous_iSup fun _ ↦
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe (by fun_prop))
 
 /-- The inequality behind `ConvexAnalysis.prox_proxPotential`: if `R` is a gradient of `h` and
 `‖·‖² / 2 - h` is convex, then `h x' ≥ h x + ⟪R x, x' - x⟫ + ‖R x' - R x‖² / 2`, the inequality

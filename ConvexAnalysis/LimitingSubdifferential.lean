@@ -1193,7 +1193,7 @@ omit [InnerProductSpace ℝ H] in
 private theorem lowerSemicontinuous_add_norm_sub_sq (hlsc : LowerSemicontinuous f) (x : H) :
     LowerSemicontinuous fun y ↦ f y + ((‖y - x‖ ^ 2 / 2 : ℝ) : EReal) :=
   LowerSemicontinuous.add_ereal hlsc
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe (by fun_prop))
 
 omit [InnerProductSpace ℝ H] in
 /-- If `a - b ‖y‖² + ‖y - x‖² / 2 ≤ m` with `2 b < 1`, then `‖y - x‖` is bounded in terms of `a`,

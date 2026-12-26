@@ -33,6 +33,8 @@ differentiability every subgradient of any function is the gradient.
   `ConvexAnalysis.ConvexOn.add_hasGradientAt_le`.
 * `ConvexAnalysis.StrongConvexOn.add_hasGradientWithinAt_add_le`: the gradient inequality
   `f x + ⟪g, y - x⟫ + (m / 2) ‖y - x‖² ≤ f y` of an `m`-strongly convex function.
+* `ConvexAnalysis.hasGradientAt_of_hasFDerivAt`: a derivative `v ↦ ⟪a, v⟫`, for example computed in
+  coordinates, gives the gradient `a`.
 * `ConvexAnalysis.HasGradientAt.add`, `ConvexAnalysis.HasGradientAt.neg`,
   `ConvexAnalysis.HasGradientAt.sub`, `ConvexAnalysis.hasGradientAt_comp_of_hasFDerivAt` (the
   chain rule `∇(ℓ ∘ N) x = J† ∇ℓ (N x)`) and
@@ -148,6 +150,18 @@ Mathlib's `Mathlib/Analysis/Calculus/Gradient/Basic.lean` has no sum, negation o
 section Rules
 
 variable {f₂ : H → ℝ} {g₂ : H}
+
+/-- The gradient `a` of `g` at `x` as the derivative `⟪a, ·⟫`, with `innerSL` in place of
+`InnerProductSpace.toDual`. -/
+theorem hasGradientAt_iff_hasFDerivAt_innerSL {g : H → ℝ} {a x : H} :
+    HasGradientAt g a x ↔ HasFDerivAt g (innerSL ℝ a) x :=
+  Iff.rfl
+
+/-- A derivative `L` of `g` at `x` with `L v = ⟪a, v⟫` gives the gradient `a`. With it a gradient on
+`EuclideanSpace ℝ ι` follows from a derivative computed in coordinates. -/
+theorem hasGradientAt_of_hasFDerivAt {g : H → ℝ} {L : StrongDual ℝ H} {a x : H}
+    (hg : HasFDerivAt g L x) (hL : ∀ v, L v = ⟪a, v⟫_ℝ) : HasGradientAt g a x :=
+  hasGradientAt_iff_hasFDerivAt_innerSL.2 (hg.congr_fderiv (ContinuousLinearMap.ext hL))
 
 /-- A gradient is a gradient within every set. -/
 theorem HasGradientAt.hasGradientWithinAt (hg : HasGradientAt f g x) :

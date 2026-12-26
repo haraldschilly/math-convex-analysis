@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.Cocoercive
 public import ConvexAnalysis.ProxActivation
 public import ConvexAnalysis.SmoothConvex
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
@@ -54,10 +55,10 @@ them with the proximal gradient steps. The data are a bounded linear map `A` fro
 `LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)`. optlib's
 `Optlib/Algorithm/LASSO.lean` (matrices on `Fin n`, `μ > 0`, `A ≠ 0`, the rate of the proximal
 gradient method with the step `1 / ‖Aᵀ A‖`) is covered; no proof was adapted from it. Mathlib
-has no LASSO, no soft thresholding and no bound of the `ℓ²` operator norm of a matrix by its
-Frobenius norm; the open Mathlib PR #39168 characterizes the subgradients of `|·|` and of the `ℓ¹`
-norm on `Fin n → ℝ`, for the LASSO optimality conditions (searched for LASSO, soft thresholding,
-least squares gradient, and on 2026-12-26 for the operator norm bound).
+has no LASSO and no soft thresholding; the open Mathlib PR #39168 characterizes the subgradients of
+`|·|` and of the `ℓ¹` norm on `Fin n → ℝ`, for the LASSO optimality conditions (searched for LASSO,
+soft thresholding, least squares gradient). The bound of the `ℓ²` operator norm of a matrix by its
+Frobenius norm is Mathlib's.
 
 ## References
 
@@ -126,9 +127,8 @@ private theorem const_mul_abs_props {τ : ℝ} (hτ : 0 ≤ τ) :
     ConvexFun (fun ξ : ℝ ↦ ((τ * |ξ| : ℝ) : EReal)) ∧
       LowerSemicontinuous (fun ξ : ℝ ↦ ((τ * |ξ| : ℝ) : EReal)) ∧
       IsProper (fun ξ : ℝ ↦ ((τ * |ξ| : ℝ) : EReal)) := by
-  refine ⟨convexFun_coe_iff.2 ?_, (continuous_coe_real_ereal.comp
-    (continuous_const.mul continuous_abs)).lowerSemicontinuous,
-    ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩⟩
+  refine ⟨convexFun_coe_iff.2 ?_, Continuous.lowerSemicontinuous_coe
+    (continuous_const.mul continuous_abs), isProper_coe _⟩
   simpa [Real.norm_eq_abs, smul_eq_mul] using
     (convexOn_norm (convex_univ (𝕜 := ℝ) (E := ℝ))).smul hτ
 
@@ -230,7 +230,7 @@ theorem isMinOn_lasso_iff (hμ : 0 ≤ μ) {x : EuclideanSpace ℝ ι} :
     hasSubgradientAt_neg_iff_isMinOn (f' := fun y ↦ A.adjoint (A y - b))
       (convexOn_norm_sub_sq_div_two A b) (hasGradientAt_norm_sub_sq_div_two A b x)
       (convexFun_coe_iff.2 (convexOn_mul_sum_abs hμ))
-      ⟨fun _ ↦ EReal.bot_lt_coe _, x, EReal.coe_lt_top _⟩]
+      (isProper_coe _)]
   simp only [isMinOn_iff, ← EReal.coe_add, EReal.coe_le_coe_iff]
 
 end Optimality
@@ -249,16 +249,16 @@ theorem adjoint_toEuclideanLin_apply [DecidableEq m] (A : Matrix m n ℝ) (y : E
   rfl
 
 /-- The square of the operator norm of a real matrix between Euclidean spaces is at most the sum of
-the squares of its entries (its squared Frobenius norm). This gives a step size for
+the squares of its entries (its squared Frobenius norm). This is Mathlib's
+`Matrix.l2_opNorm_le_frobenius_norm` without its scoped matrix norms. It gives a step size for
 `ConvexAnalysis.ista_rate_lasso` and `ConvexAnalysis.fista_rate_lasso`. -/
 theorem norm_toEuclideanLin_sq_le (A : Matrix m n ℝ) :
     ‖LinearMap.toContinuousLinearMap (toEuclideanLin A)‖ ^ 2 ≤ ∑ i, ∑ j, A i j ^ 2 := by
   have h0 : 0 ≤ ∑ i, ∑ j, A i j ^ 2 := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
+  have h : ‖LinearMap.toContinuousLinearMap (toEuclideanLin A)‖ ≤ _ := A.l2_opNorm_le_frobenius_norm
+  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow] at h
   rw [← Real.le_sqrt (norm_nonneg _) h0]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
-  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, Real.sq_sqrt h0,
-    EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, sum_mul]
-  exact sum_le_sum fun i _ ↦ sum_mul_sq_le_sq_mul_sq _ _ _
+  simpa using h
 
 end MatrixData
 
@@ -305,9 +305,9 @@ theorem fista_rate_lasso (hμ : 0 ≤ μ) {L : ℝ} (hL0 : 0 < L) (hAL : ‖A‖
   have hg := convexOn_mul_sum_abs (ι := ι) hμ
   have hgc := continuous_mul_sum_abs (ι := ι) μ
   have hglsc : LowerSemicontinuous fun y : EuclideanSpace ℝ ι ↦ ((μ * ∑ i, |y i| : ℝ) : EReal) :=
-    (continuous_coe_real_ereal.comp hgc).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe hgc)
   have hgp : IsProper fun y : EuclideanSpace ℝ ι ↦ ((μ * ∑ i, |y i| : ℝ) : EReal) :=
-    ⟨fun _ ↦ EReal.bot_lt_coe _, z, EReal.coe_lt_top _⟩
+    (isProper_coe _)
   have hx' : ∀ k, x (k + 1) = proxGradStep (fun y ↦ A.adjoint (A y - b))
       (fun z ↦ ((μ * ∑ i, |z i| : ℝ) : EReal)) L⁻¹ (y k) := fun k ↦ by
     rw [proxGradStep_mul_sum_abs (inv_nonneg.2 hL0.le) hμ]

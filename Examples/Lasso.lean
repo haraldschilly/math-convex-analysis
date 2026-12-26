@@ -12,9 +12,9 @@ We minimize `F x = ‖A x - b‖² / 2 + 2 (|x₀| + |x₁|)` over `x ∈ ℝ²`
 
 `A = [1 0; 1 1; 1 2]`, `b = (0, 1, 3)`.
 
-Without the penalty the solution is the least squares fit `(-1/6, 3/2)`. With the penalty it is
-`(0, 1)`: the first coefficient is exactly zero. We prove this, compute the proximal operator of the
-penalty, and bound the error of ISTA and FISTA after `N` steps.
+Without the penalty the solution is the least squares fit `(-1/6, 3/2)`. With the penalty a
+solution is `(0, 1)`: the first coefficient is exactly zero. We prove this, compute the proximal
+operator of the penalty, and bound the error of ISTA and FISTA after `N` steps.
 
 Norms and inner products are Euclidean here, so points live in `EuclideanSpace ℝ (Fin n)`, written
 `!₂[a, b]`, and not in `Fin n → ℝ`, whose norm in Mathlib is the maximum norm.
@@ -39,7 +39,7 @@ def b : EuclideanSpace ℝ (Fin 3) := !₂[0, 1, 3]
 /-- The objective. -/
 noncomputable def F (x : EuclideanSpace ℝ (Fin 2)) : ℝ := ‖A x - b‖ ^ 2 / 2 + 2 * ∑ i, |x i|
 
-/-- The solution. -/
+/-- A solution. -/
 def xs : EuclideanSpace ℝ (Fin 2) := !₂[0, 1]
 
 /-! ### 2. Optimality
@@ -78,7 +78,8 @@ example : prox (fun y : EuclideanSpace ℝ (Fin 2) ↦ ((1 * ∑ i, |y i| : ℝ)
 /-! ### 4. ISTA and FISTA
 
 Both methods repeat a gradient step for the smooth part and a proximal step for the penalty. The
-step size `γ` must satisfy `γ ‖A‖² ≤ 1`. The sum of the squares of the entries bounds `‖A‖²`. -/
+theorems below assume a step size `γ` with `γ ‖A‖² ≤ 1`. The sum of the squares of the entries
+bounds `‖A‖²`. -/
 
 /-- `‖A‖² ≤ 8`, so the step size `1/8` is allowed. -/
 theorem norm_A_sq_le : ‖A‖ ^ 2 ≤ 8 := by

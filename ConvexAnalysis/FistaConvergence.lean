@@ -379,7 +379,7 @@ theorem fista_exists_tendsto_toWeakSpace (hf : ConvexOn ℝ univ f)
     continuous_iff_continuousAt.2 fun w ↦ (hf' w).differentiableAt.continuousAt
   have hFc : ConvexFun F := (convexFun_coe_iff.2 hf).add hg fun _ ↦ EReal.bot_lt_coe _
   have hFl : LowerSemicontinuous F :=
-    LowerSemicontinuous.add_ereal (continuous_coe_real_ereal.comp hfc).lowerSemicontinuous hglsc
+    LowerSemicontinuous.add_ereal (Continuous.lowerSemicontinuous_coe hfc) hglsc
   have hFlim : Tendsto (fun k ↦ F (x k)) atTop (𝓝 ((f xs + s : ℝ) : EReal)) := by
     refine (tendsto_add_atTop_iff_nat 1).1 ((continuous_coe_real_ereal.tendsto _).comp hval
       |>.congr fun k ↦ ?_)

@@ -866,7 +866,7 @@ theorem IsStronglyMonotone.norm_sub_le (hT : IsStronglyMonotone β T) (hβ : 0 <
 private theorem lowerSemicontinuous_add_inner (hlsc : LowerSemicontinuous f) (a : H) :
     LowerSemicontinuous fun x ↦ f x + ⟪a, x⟫_ℝ :=
   LowerSemicontinuous.add_ereal hlsc
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe (by fun_prop))
 
 /-- The tilt `f + ⟪a, ·⟫` of a proper function is proper. -/
 private theorem IsProper.add_inner (hp : IsProper f) (a : H) :
@@ -1061,7 +1061,7 @@ theorem strongConvexFun_fenchelConjugate_iff {f : H → ℝ} {L : ℝ} (hf : Con
   set g := fenchelConjugate fun x ↦ (f x : EReal)
   have hcoe : ConvexFun fun x ↦ (f x : EReal) := convexFun_coe_iff.2 hf
   have hlsc' : LowerSemicontinuous fun x ↦ (f x : EReal) :=
-    continuous_coe_real_ereal.comp_lowerSemicontinuous hlsc EReal.coe_strictMono.monotone
+    lowerSemicontinuous_coe_iff.2 hlsc
   have hgp : IsProper g := by
     obtain ⟨u, c, hmin⟩ := hcoe.exists_affine_minorant hlsc' fun _ ↦ EReal.coe_ne_bot _
     exact isProper_fenchelConjugate_iff.2

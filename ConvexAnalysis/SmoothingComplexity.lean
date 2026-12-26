@@ -366,8 +366,8 @@ theorem sfista_complexity_moreauEnvelope {h : E → ℝ} {ℓ : ℝ} (hh : Conve
   have hcont : Continuous h := (LipschitzWith.of_dist_le' fun x y ↦ by
     rw [Real.dist_eq, dist_eq_norm]; exact hhℓ x y).continuous
   have hFlsc : LowerSemicontinuous fun u ↦ (h u : EReal) :=
-    (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
-  have hFp : IsProper fun u ↦ (h u : EReal) := ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
+    (Continuous.lowerSemicontinuous_coe hcont)
+  have hFp : IsProper fun u ↦ (h u : EReal) := isProper_coe _
   have hLip := hF.lipschitzWith_gradient_moreauEnvelope hFlsc hFp hμ0
   have e1 : √(2 * 1 / (ℓ ^ 2 / 2)) = 2 / ℓ := by
     rw [show 2 * 1 / (ℓ ^ 2 / 2) = (2 / ℓ) ^ 2 by field_simp, Real.sqrt_sq (by positivity)]

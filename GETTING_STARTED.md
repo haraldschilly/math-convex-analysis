@@ -8,7 +8,8 @@ If you prefer to read code first, open the worked examples. Each is one small pr
 | Example | What it shows |
 |---|---|
 | [`ConvexFunctions.lean`](Examples/ConvexFunctions.lean) | `ConvexOn` and `ConvexFun`, constraints, a subgradient, a conjugate, a proximal point |
-| [`LinearProgram.lean`](Examples/LinearProgram.lean) | an optimal plan certified by dual prices; a bound for changed supplies; the standard form |
+| [`LinearProgram.lean`](Examples/LinearProgram.lean) | an optimal plan certified by dual prices; the optimal value; a bound for changed supplies; the standard form |
+| [`ConvexProgram.lean`](Examples/ConvexProgram.lean) | a convex program with constraints, certified by multipliers; an error bound for gradient descent |
 | [`Lasso.lean`](Examples/Lasso.lean) | the optimality condition with subgradients, soft thresholding, error bounds for ISTA and FISTA |
 | [`NonlinearProgram.lean`](Examples/NonlinearProgram.lean) | a KKT point, LICQ, the second-order condition, a strict local solution, convergence of SQP |
 | [`GlobalOptimization.lean`](Examples/GlobalOptimization.lean) | a nonconvex function: bounds for the minimum, the unique minimizer, the Piyavskii–Shubert method |
@@ -47,10 +48,12 @@ commit, recorded in [`lake-manifest.json`](lake-manifest.json); [`lean-toolchain
 version of Lean. With the file above, `lake update` takes over both. You can still import every Mathlib file.
 
 **If your project already uses Mathlib,** your own entry wins over ours, and Lake gives no error. The library is then
-compiled with a Mathlib and a Lean it was not tested with, and may fail to build. So either remove your entry, or set
-its `rev` to the Mathlib commit in our `lake-manifest.json`. Your project then has to work with that Mathlib. If it
-needs an older one, look for a commit of this library that used it:
-`git log -p -- lean-toolchain lake-manifest.json`. There are no branches for older versions.
+compiled with a Mathlib it was not tested with, and may fail to build. The Lean version can mismatch as well: Lake may
+warn about "multiple toolchain candidates" and keep your `lean-toolchain`, or, if your Mathlib does not fix its Lean
+version, raise it to the one of this library. So either remove your entry, or set its `rev` to the Mathlib commit in our
+`lake-manifest.json`. Your project then has to work with that Mathlib. If it needs an older one, look for a commit of
+this library that used it: `git log -p -- lean-toolchain lake-manifest.json`. There are no branches for older versions.
+Commit your `lean-toolchain` and `lake-manifest.json` before you run `lake update`, so that you can go back.
 
 To keep your project from changing with the library, replace `rev = "main"` by the hash of a commit.
 
@@ -92,7 +95,16 @@ In a problem "smooth plus nonsmooth", such as the proximal gradient method, `f :
 
 **Gradients** are separate functions `f' : H → H` with the hypothesis `HasGradientAt f (f' x) x`, and Hessians are maps
 `H →L[ℝ] H`. `hasGradientAt_of_hasFDerivAt` turns a derivative computed in coordinates into a gradient; see
-[`NonlinearProgram.lean`](Examples/NonlinearProgram.lean).
+[`NonlinearProgram.lean`](Examples/NonlinearProgram.lean). The definitions for nonlinear programs, `IsKKTPoint`,
+`LICQAt` and `criticalCone`, use Mathlib's `gradient f x` instead. If `h : HasGradientAt f (f' x) x`, then
+`h.gradient` is the equation `gradient f x = f' x` (`HasGradientAt.gradient`), and you can rewrite with it.
+
+**Constraints** have two conventions. Nonlinear programs use `c i x ≥ 0`, and `c i x = 0` for the indices `i` in a set
+`E` (`IsKKTPoint`, SQP, penalty methods). The theorems on convex programs use `g i x ≤ 0` and `A x = b`
+(`isMinOn_of_kkt`).
+
+**Solutions.** `IsMinOn f S x`, from Mathlib, says `f x ≤ f y` for all `y ∈ S`. It does not say `x ∈ S`; that `x` is
+feasible is a separate statement.
 
 [`DESIGN.md`](DESIGN.md) gives the reasons for these choices, and the conventions topic by topic.
 
@@ -103,8 +115,10 @@ In a problem "smooth plus nonsmooth", such as the proximal gradient method, `f :
 | `ConvexOn ℝ univ f` | `ConvexFun fun x ↦ (f x : EReal)` | `convexFun_coe_iff.2` |
 | `ConvexOn ℝ s f` | `ConvexFun ((fun x ↦ (f x : EReal)) + convexIndicator s)` | `convexFun_coe_add_convexIndicator_iff.2` |
 | `Convex ℝ C` | `ConvexFun (convexIndicator C)` | `convexFun_convexIndicator_iff.2` |
+| `f : H → ℝ` | `IsProper fun x ↦ (f x : EReal)` | `isProper_coe f` |
+| `Continuous f` | `LowerSemicontinuous fun x ↦ (f x : EReal)` | `Continuous.lowerSemicontinuous_coe` |
 
-All three are equivalences, so `.1` goes back. For example:
+The first three are equivalences, so `.1` goes back. For example:
 
 ```lean
 theorem convexFun_sq : ConvexFun fun x : ℝ ↦ ((x ^ 2 : ℝ) : EReal) :=
@@ -125,11 +139,30 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
   linarith [le_abs_self y, abs_nonneg y]
 ```
 
+## I want to prove …
+
+| Goal | Use | Hypotheses that matter |
+|---|---|---|
+| a point solves a linear program `A x ≤ b`, `x ≥ 0` | `lp_le_isMaxOn_and_isMinOn_of_eq` | a feasible dual point with the same value; for `A x ≥ b` use `lp_ge_isMinOn_and_isMaxOn_of_eq`, for `A x = b` `lp_isMinOn_and_isMaxOn_of_eq` |
+| a linear program has a solution and a dual solution | `exists_lp_le_strong_duality`, `exists_lp_strong_duality` | feasible, and the objective is bounded |
+| a point solves a lasso problem | `isMinOn_lasso_iff` | the weight is `≥ 0`; an equivalence |
+| a point minimizes a convex function without constraints | `IsProper.zero_mem_subdifferential_iff`, `ConvexOn.isMinOn_of_hasGradientAt_eq_zero` | the first needs no convexity |
+| … on a convex set `C` | `ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientAt` | convex on `C`, a gradient at `x`; with a subgradient use `isMinOn_of_mem_subdifferential_neg_mem_normalCone` |
+| … under constraints `g i x ≤ 0`, with multipliers | `isMinOn_of_kkt_of_hasGradientAt` | convex `f` and `g i`, gradients at `x`; with subgradients use `isMinOn_of_kkt_of_forall_le`, with `A x = b` in addition `isMinOn_of_kkt` |
+| … under constraints `c i x ≥ 0`, from a KKT point | `IsKKTPoint.isMinOn_of_convex` | convex `f`, concave inequality constraints, affine equality constraints |
+| a KKT point solves a convex quadratic program | `IsQPKKTPoint.isMinOn` | the matrix is symmetric and positive semidefinite |
+| multipliers exist at a solution of a convex program | `exists_kkt_of_isMinOn_of_hasGradientAt` | a Slater point |
+| a KKT point is a strict local solution | `IsKKTPoint.eventually_lt_of_hasGradientAt` | the second-order condition on the critical cone |
+| an error bound for gradient descent | `gradientDescent_rate`, `acceleratedGradient_rate` | convex, the gradient is `L`-Lipschitz on the whole space, the step size is at most `1 / L` |
+| … for the proximal gradient method | `ista_rate`, `fista_rate` | in addition the nonsmooth part is convex, lower semicontinuous and proper |
+
 ## Find a theorem
 
 - **Guess the name.** Names follow Mathlib's conventions: the conclusion comes first, then `of` and the hypotheses.
-  `ConvexFun.lipschitzWith_prox` says that the proximal map of a convex function is Lipschitz. A theorem whose first
-  hypothesis is `hf : ConvexFun f` can be used as `hf.lipschitzWith_prox`. Lemmas on Mathlib's predicates, such as
+  `ConvexFun.lipschitzWith_prox` says that the proximal map of a convex function is Lipschitz. Theorems on a method
+  start with the name of the method instead, as in `gradientDescent_rate`.
+- **Use dot notation.** A theorem named `ConvexFun.foo` can be used as `hf.foo` for `hf : ConvexFun f`; an example is
+  `hf.lipschitzWith_prox`. This needs `ConvexFun` in the name of the theorem, not only as a hypothesis. Lemmas on Mathlib's predicates, such as
   `ConvexAnalysis.Convex.prox_convexIndicator_mem`, also work with this dot notation once `ConvexAnalysis` is open.
 - **Ask Lean.** `exact?` searches the library together with Mathlib. It finds, for example, Fermat's rule
   (`IsProper.zero_mem_subdifferential_iff`) from its statement.

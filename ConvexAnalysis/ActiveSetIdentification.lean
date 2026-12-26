@@ -39,6 +39,8 @@ subproblems converge to such a pair with strict complementarity and the steps te
   `B` the KKT point is a strict local solution and the only local solution near `0`.
 * `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`: **local quadratic convergence
   of the SQP method with inequality constraints**, for steps that stay within a fixed distance `δ`;
+  `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_hasGradientAt` with the second-order condition in
+  terms of Hessians;
   `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_forall_norm_le`: for steps to a KKT point of the
   subproblem of smallest norm.
 * `ConvexAnalysis.eventually_activeSet_linearized_eq`: **identification by convergence**: if
@@ -904,6 +906,43 @@ theorem IsKKTPoint.sqp_quadratic_of_strictComplementarity (hKKT : IsKKTPoint E f
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun k ↦ norm_nonneg _) hgeo ?_)
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num)).mul_const ‖(x 0, lam 0) - (xs, lams)‖
+
+/-- **Local quadratic convergence of the SQP method, with Hessians**: the main part of
+`ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`, where the second-order
+sufficient condition is `⟪(Hf x⋆ - ∑ i, λ⋆ i • Hc i x⋆) w, w⟫ > 0` for every nonzero `w` in the
+critical cone, as in `ConvexAnalysis.IsKKTPoint.eventually_lt_of_hasGradientAt`, in place of a
+condition on `fderiv ℝ (fderiv ℝ L) x⋆`. From every `(x₀, λ₀)` within `ρ` of `(x⋆, λ⋆)` there is a
+run with steps of length at most `δ`, and every such run converges quadratically to `(x⋆, λ⋆)`. The
+other theorem also says that the active set is the one of `x⋆` in every step, and that the steps are
+the only KKT points of the subproblems within `δ` of `0`. -/
+theorem IsKKTPoint.sqp_quadratic_of_hasGradientAt (hKKT : IsKKTPoint E f c xs lams)
+    (hLICQ : LICQAt E c xs) (hsc : ∀ i ∉ E, c i xs = 0 → 0 < lams i)
+    (hpos : ∀ w ∈ criticalCone E c xs lams, w ≠ 0 →
+      0 < ⟪(Hf xs - ∑ i, lams i • Hc i xs) w, w⟫_ℝ)
+    (hfg : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y)
+    (hf : ∀ᶠ y in 𝓝 xs, HasFDerivAt f' (Hf y) y)
+    (hLf : (fun y ↦ Hf y - Hf xs) =O[𝓝 xs] fun y ↦ y - xs)
+    (hcg : ∀ i, ∀ᶠ y in 𝓝 xs, HasGradientAt (c i) (c' i y) y)
+    (hc' : ∀ i, ∀ᶠ y in 𝓝 xs, HasFDerivAt (c' i) (Hc i y) y)
+    (hLc : ∀ i, (fun y ↦ Hc i y - Hc i xs) =O[𝓝 xs] fun y ↦ y - xs) :
+    ∃ ρ > 0, ∃ δ > 0, ∃ C,
+      (∀ z₀ ∈ closedBall (xs, lams) ρ, ∃ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) = z₀ ∧
+        ∀ k, ‖x (k + 1) - x k‖ ≤ δ ∧
+          IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1))) ∧
+      ∀ (x : ℕ → H) (lam : ℕ → ι → ℝ), (x 0, lam 0) ∈ closedBall (xs, lams) ρ →
+        (∀ k, ‖x (k + 1) - x k‖ ≤ δ ∧
+          IsSQPStep E (f' (x k)) (Hf (x k) - ∑ i, lam k i • Hc i (x k)) (fun i ↦ c i (x k))
+            (fun i ↦ c' i (x k)) (x (k + 1) - x k) (lam (k + 1))) →
+        Tendsto (fun k ↦ (x k, lam k)) atTop (𝓝 (xs, lams)) ∧
+          ∀ k, ‖(x (k + 1), lam (k + 1)) - (xs, lams)‖ ≤ C * ‖(x k, lam k) - (xs, lams)‖ ^ 2 := by
+  obtain ⟨ρ, hρ, δ, hδ, C, hex, h⟩ := hKKT.sqp_quadratic_of_strictComplementarity hLICQ hsc
+    (fun w hw hw0 ↦ by
+      rw [fderiv_fderiv_nlpLagrangian_apply_eq hfg hcg hf.self_of_nhds
+        fun i ↦ (hc' i).self_of_nhds]
+      exact hpos w hw hw0) hfg hf hLf hcg hc' hLc
+  exact ⟨ρ, hρ, δ, hδ, C, hex, fun x lam h0 hstep ↦
+    ⟨(h x lam h0 hstep).1, fun k ↦ ((h x lam h0 hstep).2 k).1⟩⟩
 
 /-- **Local quadratic convergence for the steps nearest to `0`**: under the hypotheses of
 `ConvexAnalysis.IsKKTPoint.sqp_quadratic_of_strictComplementarity`, if each step

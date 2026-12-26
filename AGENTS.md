@@ -20,7 +20,7 @@ verify/check_sources.sh
 lake env lean verify/Axioms.lean
 lake env lean verify/Vacuity.lean
 lake env lean -DwarningAsError=true verify/NonVacuity.lean
-verify/examples.sh    # builds Examples/ with warnings as errors and checks its axioms
+verify/examples.sh    # builds Examples/ with warnings as errors, checks its axioms and the names in GETTING_STARTED.md
 verify/con-leche.sh   # optional locally (a few minutes, about 6 GB); CI runs it
 ```
 Files use the module system (`module`, `public import`, `@[expose] public section`), like Mathlib.

@@ -916,7 +916,7 @@ theorem exists_fenchelConjugate_add_ne_infimalConvolution :
   have hφc : Continuous φ :=
     (Real.continuous_sqrt.comp ((continuous_apply_fin_two 0).mul (continuous_apply_fin_two 1))).neg
   have hflsc : LowerSemicontinuous f :=
-    LowerSemicontinuous.add_ereal (continuous_coe_real_ereal.comp hφc).lowerSemicontinuous
+    LowerSemicontinuous.add_ereal (Continuous.lowerSemicontinuous_coe hφc)
       (lowerSemicontinuous_convexIndicator_iff.2 hQcl)
   have hglsc : LowerSemicontinuous g := lowerSemicontinuous_convexIndicator_iff.2 hDcl
   have hfQ : ∀ v ∈ Q, f v = φ v := fun v hv ↦ by
@@ -1073,7 +1073,7 @@ theorem exists_fenchelConjugate_add_ne_infimalConvolution_of_not_finiteDimension
     zero_mem_core_iff.2 fun z ↦ ⟨1, one_pos, z, EReal.coe_lt_top _, 0,
       by simp [g], by simp⟩
   have hfg0 : fenchelConjugate (f + g) = 0 := by rw [hfg, hg0]
-  refine ⟨f, g, hf, hg, fun hflsc ↦ ?_, hglsc, ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩,
+  refine ⟨f, g, hf, hg, fun hflsc ↦ ?_, hglsc, isProper_coe _,
     ⟨fun x ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ x), 0,
       by simp [g]⟩, hcore, hfg0, hconv⟩
   have := congrFun (fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_core hf hg hflsc hglsc

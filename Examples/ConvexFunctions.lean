@@ -113,8 +113,7 @@ example : prox (convexIndicator (Icc (0 : ℝ) 1)) 5 = 1 := by
   linarith [hy.2]
 
 /-- The proximal map of a convex, lower semicontinuous, proper function is `1`-Lipschitz. -/
-example : LipschitzWith 1 (prox fun x : ℝ ↦ ((x ^ 2 : ℝ) : EReal)) := by
-  refine convexFun_sq.lipschitzWith_prox ?_ ⟨fun x ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
-  exact (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+example : LipschitzWith 1 (prox fun x : ℝ ↦ ((x ^ 2 : ℝ) : EReal)) :=
+  convexFun_sq.lipschitzWith_prox (continuous_pow 2).lowerSemicontinuous_coe (isProper_coe _)
 
 end Examples.ConvexFunctions

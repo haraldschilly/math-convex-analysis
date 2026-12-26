@@ -614,18 +614,6 @@ theorem IsLocalMinOn.inner_gradient_nonneg {s : Set H} {d : H} (h : IsLocalMinOn
   rw [inner_gradient_left]
   exact h.hasFDerivWithinAt_nonneg hf.hasFDerivAt.hasFDerivWithinAt hd
 
-/-- The gradient `a` of `g` at `x` as the derivative `⟪a, ·⟫`, with `innerSL` in place of
-`InnerProductSpace.toDual`. -/
-theorem hasGradientAt_iff_hasFDerivAt_innerSL {g : H → ℝ} {a x : H} :
-    HasGradientAt g a x ↔ HasFDerivAt g (innerSL ℝ a) x :=
-  Iff.rfl
-
-/-- A derivative `L` of `g` at `x` with `L v = ⟪a, v⟫` gives the gradient `a`. With it a gradient on
-`EuclideanSpace ℝ ι` follows from a derivative computed in coordinates. -/
-theorem hasGradientAt_of_hasFDerivAt {g : H → ℝ} {L : StrongDual ℝ H} {a x : H}
-    (hg : HasFDerivAt g L x) (hL : ∀ v, L v = ⟪a, v⟫_ℝ) : HasGradientAt g a x :=
-  hasGradientAt_iff_hasFDerivAt_innerSL.2 (hg.congr_fderiv (ContinuousLinearMap.ext hL))
-
 /-- An affine function `y ↦ ⟪a, y⟫ + b` has the gradient `a`. -/
 theorem hasGradientAt_of_forall_eq_inner_add {g : H → ℝ} {a : H} {b : ℝ}
     (hab : ∀ y, g y = ⟪a, y⟫_ℝ + b) (x : H) : HasGradientAt g a x := by

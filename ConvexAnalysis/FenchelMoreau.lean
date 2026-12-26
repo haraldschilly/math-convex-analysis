@@ -259,7 +259,7 @@ theorem fenchelConjugate_fenchelConjugate_coe {f : H → ℝ} (hf : ConvexOn ℝ
     (hlsc : LowerSemicontinuous f) :
     fenchelConjugate (fenchelConjugate fun x ↦ (f x : EReal)) = fun x ↦ (f x : EReal) :=
   (convexFun_coe_iff.2 hf).fenchelConjugate_fenchelConjugate_eq
-    (continuous_coe_real_ereal.comp_lowerSemicontinuous hlsc EReal.coe_strictMono.monotone)
+    (lowerSemicontinuous_coe_iff.2 hlsc)
     fun _ ↦ EReal.coe_ne_bot _
 
 /-- Fenchel–Moreau for `f : H → ℝ` convex and lower semicontinuous on a closed convex set `s`

@@ -249,7 +249,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `Quot.sound`); `verify/check_sources.sh` checks that every file is part of the build, that no escape hatch
   (`implemented_by`, `extern`, debug options) is used in the library, in `verify/NonVacuity.lean` and in `Examples/`,
   and that no line of a Lean file (in the library, `Examples/`, `verify/` and `tools/`) is longer than 100 characters,
-  except lines that contain a URL. `verify/examples.sh` builds the examples and checks their axioms.
+  except lines that contain a URL. `verify/examples.sh` builds the examples, checks their axioms, and
+  checks that the Lean names in `GETTING_STARTED.md` exist.
 - Independent kernels: CI re-checks every declaration and its dependencies with con-leche (`verify/con-leche.sh`),
   an external checker with a proof of consistency, and the website build with Tenet.
 - Against vacuous statements: `verify/Vacuity.lean` tries, by bounded automation, to refute the hypotheses of every

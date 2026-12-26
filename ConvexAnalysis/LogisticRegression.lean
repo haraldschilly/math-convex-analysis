@@ -1014,7 +1014,7 @@ theorem exists_isMinOn_logisticObjective_intercept [CompleteSpace E] (hC0 : 0 < 
     simpa only [EReal.coe_le_coe_iff] using
       isBounded_setOf_logisticObjective_intercept_le x hs hC0 hy h1 h0 (f 0)
   obtain ⟨z, hz⟩ := ConvexFun.exists_isMinOn_of_isBounded_setOf_le (f := fun z ↦ (f z : EReal))
-    (convexFun_coe_iff.2 hconv) (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
+    (convexFun_coe_iff.2 hconv) (Continuous.lowerSemicontinuous_coe hcont)
     hne hb
   exact ⟨z, isMinOn_univ_iff.2 fun v ↦ by exact_mod_cast isMinOn_univ_iff.1 hz v⟩
 

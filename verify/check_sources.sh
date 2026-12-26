@@ -8,7 +8,9 @@
 #    is longer than 100 characters (characters, not bytes); lines that contain a URL are exempt.
 # 4. The examples use the library as a user would: each file in Examples/ imports ConvexAnalysis and
 #    nothing else, has no private declaration, and no library file imports an example.
-# 5. Every Lean block of GETTING_STARTED.md is a part of a file in Examples/, which CI compiles.
+# 5. Every Lean block of GETTING_STARTED.md is a part of a file in Examples/, which CI compiles. Lean blocks
+#    are fenced as ```lean; other fences than ```toml and ```sh are rejected, so that no Lean code is missed.
+#    The Lean names in its text are checked by verify/examples.sh.
 set -euo pipefail
 fail=0
 while IFS= read -r f; do
@@ -18,9 +20,13 @@ while IFS= read -r f; do
     fail=1
   fi
 done < <(find ConvexAnalysis -name '*.lean' | sort)
-if grep -rnE 'debug\.|#exit|native_decide|implemented_by|@\[extern' ConvexAnalysis ConvexAnalysis.lean ||
-    grep -nE 'debug\.|#exit|native_decide|implemented_by|@\[extern|sorry|axiom' verify/NonVacuity.lean ||
-    grep -rnE 'debug\.|#exit|native_decide|implemented_by|@\[extern|sorry|axiom' Examples; then
+# `decide +native` also works through the options of `decide`, and `trustEvalAsAxioms` permits it. In an
+# anonymous `example` no axiom check sees it, so it is excluded here.
+forbidden='debug\.|#exit|native_decide|\+[[:space:]]*native|native[[:space:]]*:=|trustEvalAsAxioms'
+forbidden="$forbidden|implemented_by|@\[extern"
+if grep -rnE "$forbidden" ConvexAnalysis ConvexAnalysis.lean ||
+    grep -nE "$forbidden|sorry|axiom" verify/NonVacuity.lean ||
+    grep -rnE "$forbidden|sorry|axiom" Examples; then
   echo "forbidden option or command (see above)"
   fail=1
 fi
@@ -51,6 +57,15 @@ blocks = re.findall(r"^```lean\n(.*?)^```", text, re.S | re.M)
 bad = [b for b in blocks if not any(b in e for e in examples)]
 for b in bad:
     print("GETTING_STARTED.md: Lean block not found in Examples/:\n" + b)
+# an opening fence is every other fence line
+fences = re.findall(r"^\s*(?:>\s*)*(?:```|~~~)(.*)$", text, re.M)[::2]
+for f in fences:
+    if f.strip() not in ("lean", "toml", "sh"):
+        print(f"GETTING_STARTED.md: code block fenced as {f.strip()!r}; use lean, toml or sh")
+        bad.append(f)
+if fences.count("lean") != len(blocks):
+    print("GETTING_STARTED.md: a Lean block is indented or not closed")
+    bad.append("")
 if not blocks:
     print("GETTING_STARTED.md: no Lean block found")
 sys.exit(bool(bad) or not blocks)

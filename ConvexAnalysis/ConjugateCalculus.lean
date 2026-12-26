@@ -146,7 +146,7 @@ theorem ConvexFun.add_inner (hf : ConvexFun f) (a : H) :
 theorem LowerSemicontinuous.add_inner (hf : LowerSemicontinuous f) (a : H) :
     LowerSemicontinuous fun y ↦ f y + ((⟪a, y⟫_ℝ : ℝ) : EReal) :=
   LowerSemicontinuous.add_ereal hf
-    (continuous_coe_real_ereal.comp (continuous_const.inner continuous_id)).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe (continuous_const.inner continuous_id))
 
 /-- The tilted function `f + ⟪a, ·⟫` has the domain of `f`. -/
 theorem effectiveDomain_add_inner (f : H → EReal) (a : H) :

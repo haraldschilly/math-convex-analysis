@@ -568,7 +568,7 @@ theorem isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone (hf : Conv
     IsMinOn f C x ↔
       ∃ u ∈ subdifferential (fun y ↦ (f y : EReal)) x, -u ∈ normalCone C x := by
   rw [← isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone (convexFun_coe_iff.2 hf)
-    ⟨fun _ ↦ EReal.bot_lt_coe _, x, EReal.coe_lt_top _⟩ hC (x₀ := x) (EReal.coe_lt_top _) hx
+    (isProper_coe _) hC (x₀ := x) (EReal.coe_lt_top _) hx
     (continuous_coe_real_ereal.comp hfc).continuousAt hx]
   simp only [isMinOn_iff, EReal.coe_le_coe_iff]
 

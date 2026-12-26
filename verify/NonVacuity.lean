@@ -744,11 +744,11 @@ theorem ι01_maximalMonotone : IsMaximalMonotone (subdifferential ι01) :=
 
 /-- `x²` is lower semicontinuous as an `EReal`-valued function. -/
 theorem sq_lsc : LowerSemicontinuous fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
-  (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+  Continuous.lowerSemicontinuous_coe (continuous_pow 2)
 
 /-- `x²` is proper. -/
 theorem sq_proper : IsProper fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
-  ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩
+  isProper_coe _
 
 /-- `x²` is `2`-strongly convex as an `EReal`-valued function. -/
 theorem sq_strongConvexFun : StrongConvexFun 2 fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
@@ -1036,7 +1036,7 @@ theorem convexOn_sq_sub_div (a : ℝ) : ConvexOn ℝ univ (fun u : ℝ ↦ (u - 
 
 /-- `(x - a)² / 2` is continuous, so lower semicontinuous. -/
 theorem sqHalf_lsc (a : ℝ) : LowerSemicontinuous (sqHalf a) :=
-  (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+  Continuous.lowerSemicontinuous_coe (by fun_prop)
 
 /-- The pairs `(z k, y k)` of ADMM with `ρ = 1` and dual step `τ ρ = τ` for
 `min (x - 1)² / 2 + z² / 2` subject to `x - z = 0` (`A = id`, `B = -id`, `c = 0`), started at
@@ -1825,8 +1825,8 @@ example : ∃ c : ℝ, ∀ x : ℝ, ((x ^ 2 + 1 : ℝ) : EReal) = ((x ^ 2 : ℝ)
     simp_rw [EReal.coe_add]
     exact subdifferential_add_const _ 1 x
   exact (convexFun_coe_iff.2 (sq_convex.add_const 1)).exists_eq_add_const_of_subdifferential_eq
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩ (convexFun_coe_iff.2 sq_convex) sq_lsc
+    (Continuous.lowerSemicontinuous_coe (by fun_prop))
+    (isProper_coe _) (convexFun_coe_iff.2 sq_convex) sq_lsc
     sq_proper h
 
 end CyclicMonotone
@@ -2882,7 +2882,7 @@ example : ∃ z, IsCriticalPoint halfSq z ∧
     Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds z) ∧
     Summable fun k : ℕ ↦ ‖(1 / 2 : ℝ) ^ (k + 1) - (1 / 2 : ℝ) ^ k‖ :=
   proximalPoint_exists_tendsto_of_isKLFunction (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
-    isKLFunction_norm_sq (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    isKLFunction_norm_sq (Continuous.lowerSemicontinuous_coe (by fun_prop))
     (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩ one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩)
     isProxAt_halfSq
     ((Metric.isBounded_Icc (0 : ℝ) 1).subset (range_subset_iff.2 fun k ↦
@@ -2892,7 +2892,7 @@ example : ∃ z, IsCriticalPoint halfSq z ∧
 example : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (nhds 0) :=
   (proximalPoint_tendsto_of_hasKLPropertyAt (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
     (isKLFunction_norm_sq 0 ⟨0, isCriticalPoint_halfSq_zero⟩)
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous one_pos
+    (Continuous.lowerSemicontinuous_coe (by fun_prop)) one_pos
     (fun _ ↦ ⟨le_rfl, le_rfl⟩) isProxAt_halfSq strictMono_id tendsto_half_pow).2.1
 
 /-- A staircase without the KL property at its minimizer `0` (Attouch–Bolte–Svaiter, Remark 2.5
@@ -3013,16 +3013,16 @@ example := IsMonotoneOp.isMaximalMonotone_of_continuous (B := fun x : ℝ ↦ 2 
 /-- Rockafellar's sum theorem for `∂ι_[0,1] + ∂(x²)`. -/
 example := IsMaximalMonotone.add ι01_maximalMonotone
   ((convexFun_coe_iff.2 sq_convex).isMaximalMonotone_subdifferential
-    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
-    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩)
+    (Continuous.lowerSemicontinuous_coe (continuous_pow 2))
+    (isProper_coe _))
   fun z ↦ ⟨1, one_pos, 0, ⟨0, ι01_hasSubgradientAt⟩, -z,
     ⟨_, hasSubgradientAt_coe_of_hasGradientAt sq_convex (sq_hasGradientAt _)⟩, by simp⟩
 
 /-- Rockafellar's sum theorem for `∂ι_[0,1] + ∂(x²)` under `0 ∈ sri (dom A - dom B)`. -/
 example := IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior ι01_maximalMonotone
   ((convexFun_coe_iff.2 sq_convex).isMaximalMonotone_subdifferential
-    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
-    ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩) <| by
+    (Continuous.lowerSemicontinuous_coe (continuous_pow 2))
+    (isProper_coe _)) <| by
   have h : {x | (subdifferential ι01 x).Nonempty} -
       {x | (subdifferential (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) x).Nonempty} = univ :=
     eq_univ_of_forall fun z ↦ ⟨0, ⟨0, ι01_hasSubgradientAt⟩, -z,
@@ -4323,7 +4323,7 @@ example (x₀ y₀ : ℝ) :=
     (x := fun k ↦ (chambollePockSeq ι01 g (1 / 2) (1 / 2) x₀ y₀ k).1)
     (y := fun k ↦ (chambollePockSeq ι01 g (1 / 2) (1 / 2) x₀ y₀ k).2)
     ι01_convex ι01_lsc (convexFun_coe_iff.2 sq_convex)
-    (continuous_coe_real_ereal.comp (continuous_pow 2)).lowerSemicontinuous
+    (Continuous.lowerSemicontinuous_coe (continuous_pow 2))
     (ContinuousLinearMap.id ℝ ℝ) (τ := 1 / 2) (σ := 1 / 2) (by norm_num) (by norm_num)
     (by rw [ContinuousLinearMap.norm_id]; norm_num) (fun _ ↦ by simp [chambollePockSeq])
     (fun _ ↦ by simp [chambollePockSeq]) (xs := 0) (ys := 0) (by simpa using ι01_hasSubgradientAt)
@@ -5999,7 +5999,7 @@ theorem absE_convex : ConvexFun absE :=
   convexFun_coe_iff.2 (convexOn_norm (E := ℝ) convex_univ)
 
 /-- `|x|` is proper. -/
-theorem absE_proper : IsProper absE := ⟨fun _ ↦ EReal.bot_lt_coe _, ⟨0, EReal.coe_lt_top _⟩⟩
+theorem absE_proper : IsProper absE := isProper_coe _
 
 /-- **Toland–Singer duality** [BC, Corollary 14.20][BC] for `x² - |x|` on `ℝ`. -/
 example : ⨅ x ∈ effectiveDomain (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)),
@@ -6090,7 +6090,7 @@ example : ∃ yl : ℝ, HasSubgradientAt (fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal
     simp only [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs, dcaX']
     rw [abs_le]; constructor <;> linarith
   exact isDCASeq_sq_halfSq_abs.exists_hasSubgradientAt_of_mapClusterPt
-    (sq_lsc 1) ((continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous 1) hy
+    (sq_lsc 1) ((Continuous.lowerSemicontinuous_coe (by fun_prop)) 1) hy
     hx.mapClusterPt
 
 /-- Kelley's cutting plane iterates for `D = {x² - 1 ≤ 0}` and `f x = -x` from `[-2, 2]`: Newton's
@@ -16450,8 +16450,8 @@ example (x : ℝ) :
     (convexFun_coe_add_convexIndicator_iff.2 strictConcaveOn_log_Ioi.concaveOn.neg) hgp hgl
     (convexFun_coe_iff.2 ((strongConvexOn_half_norm_sq convex_univ).strictConvexOn
       one_pos).convexOn)
-    ⟨fun _ ↦ EReal.bot_lt_coe _, 0, EReal.coe_lt_top _⟩
-    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+    (isProper_coe _)
+    (Continuous.lowerSemicontinuous_coe (by fun_prop))
     (by rw [hωd]; exact subset_univ _)
     (by simpa only [EReal.toReal_coe] using strongConvexOn_half_norm_sq (hdom ▸ convex_Ioi 0))
     one_pos (fun b _ _ ↦ ⟨by rw [hωd, interior_univ]; exact mem_univ b, by
@@ -16734,5 +16734,39 @@ example : lcgA (cdsZ 1 0) = 0 :=
       exact hli.span_eq_top_of_card_eq_finrank' (by simp)) rfl
 
 end DerivativeFree
+
+section LinearProgramsWithInequalities
+
+open Matrix
+
+/-- `exists_lp_le_strong_duality` for `max x` subject to `x ≤ 1`, `x ≥ 0`: feasible at `0`, and
+bounded by weak duality with `y = 1` (`lp_le_weak_duality`). -/
+example : ∃ x y : Fin 1 → ℝ, 0 ≤ x ∧ (1 : Matrix (Fin 1) (Fin 1) ℝ) *ᵥ x ≤ 1 ∧ 0 ≤ y ∧
+    1 ≤ y ᵥ* (1 : Matrix (Fin 1) (Fin 1) ℝ) ∧ 1 ⬝ᵥ x = 1 ⬝ᵥ y :=
+  exists_lp_le_strong_duality 1 1 1 ⟨0, le_rfl, by simp⟩
+    ⟨1 ⬝ᵥ 1, forall_mem_image.2 fun _ hx ↦
+      lp_le_weak_duality 1 1 1 hx.1 hx.2 zero_le_one (by simp)⟩
+
+/-- `lp_ge_isMinOn_and_isMaxOn_of_eq` for `min x` subject to `x ≥ 1`, `x ≥ 0`: the solution `1` and
+the dual solution `1`. -/
+example : IsMinOn (fun x : Fin 1 → ℝ ↦ 1 ⬝ᵥ x)
+    {x | 0 ≤ x ∧ 1 ≤ (1 : Matrix (Fin 1) (Fin 1) ℝ) *ᵥ x} 1 :=
+  (lp_ge_isMinOn_and_isMaxOn_of_eq 1 1 1 (y := 1) zero_le_one (by simp) zero_le_one (by simp)
+    rfl).1
+
+end LinearProgramsWithInequalities
+
+/-- `isMinOn_of_kkt_of_hasGradientAt` for `min x² / 2` subject to `1 - x ≤ 0` on `ℝ`: the solution
+`1` with the multiplier `1`. -/
+example : IsMinOn (fun x : ℝ ↦ x ^ 2 / 2) {x | ∀ _ : Fin 1, 1 - x ≤ 0} 1 := by
+  have h1 : ConvexOn ℝ univ fun x : ℝ ↦ x ^ 2 / 2 := by
+    simpa [div_eq_inv_mul, smul_eq_mul] using
+      (even_two.convexOn_pow (𝕜 := ℝ)).smul (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+  refine isMinOn_of_kkt_of_hasGradientAt (g := fun _ x ↦ 1 - x) (d₀ := 1) (d := fun _ ↦ -1) h1
+    (fun _ ↦ (convexOn_const 1 convex_univ).sub (concaveOn_id convex_univ))
+    (HasDerivAt.hasGradientAt' ?_) (fun _ ↦ HasDerivAt.hasGradientAt' ?_) (fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) (by simp) (by simp)
+  · simpa using (hasDerivAt_pow 2 (1 : ℝ)).div_const 2
+  · exact (hasDerivAt_id' (1 : ℝ)).const_sub 1
 
 end NonVacuity

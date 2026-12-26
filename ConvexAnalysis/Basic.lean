@@ -30,6 +30,9 @@ the bridges to Mathlib's `ConvexOn`.
 
 * `ConvexAnalysis.convexFun_coe_iff`: for a real valued `f`, `ConvexAnalysis.ConvexFun` agrees with
   Mathlib's `ConvexOn ℝ univ f`.
+* `ConvexAnalysis.isProper_coe`, `ConvexAnalysis.lowerSemicontinuous_coe_iff`,
+  `ConvexAnalysis.Continuous.lowerSemicontinuous_coe`: a real valued function is proper, and lower
+  semicontinuous iff it is in Mathlib's sense as a real function.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
@@ -100,6 +103,22 @@ add_decl_doc isProper_iff
 /-- A proper function never takes the value `⊥`. -/
 theorem IsProper.ne_bot {f : α → EReal} (hf : IsProper f) (x : α) : f x ≠ ⊥ :=
   (hf.bot_lt x).ne'
+
+/-- A real valued function, seen as an `EReal` valued function, is proper. -/
+theorem isProper_coe [Nonempty α] (f : α → ℝ) : IsProper fun x ↦ (f x : EReal) :=
+  ⟨fun _ ↦ EReal.bot_lt_coe _, Classical.arbitrary α, EReal.coe_lt_top _⟩
+
+/-- A real valued function is lower semicontinuous iff it is as an `EReal` valued function. -/
+theorem lowerSemicontinuous_coe_iff [TopologicalSpace α] {f : α → ℝ} :
+    LowerSemicontinuous (fun x ↦ (f x : EReal)) ↔ LowerSemicontinuous f := by
+  refine ⟨fun h ↦ lowerSemicontinuous_iff_isOpen_preimage.2 fun r ↦ ?_, fun h ↦
+    continuous_coe_real_ereal.comp_lowerSemicontinuous h EReal.coe_strictMono.monotone⟩
+  simpa [preimage, EReal.coe_lt_coe_iff] using h.isOpen_preimage (r : EReal)
+
+/-- A continuous real valued function is lower semicontinuous as an `EReal` valued function. -/
+theorem Continuous.lowerSemicontinuous_coe [TopologicalSpace α] {f : α → ℝ} (hf : Continuous f) :
+    LowerSemicontinuous fun x ↦ (f x : EReal) :=
+  lowerSemicontinuous_coe_iff.2 hf.lowerSemicontinuous
 
 /-- The epigraph of `f`: the points `(x, t)` of `α × ℝ` with `f x ≤ t`. Only real heights `t` are
 used, as in [R, Section 4][R]. -/

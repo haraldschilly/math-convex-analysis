@@ -156,18 +156,11 @@ theorem sqp_converges : ∃ ρ > 0, ∃ δ > 0, ∃ C, ∀ (x : ℕ → Plane) (
       (fun i ↦ c i (x k)) (fun i ↦ c' i (x k)) (x (k + 1) - x k) (l (k + 1))) →
     Tendsto (fun k ↦ (x k, l k)) atTop (𝓝 (xs, lam)) ∧
       ∀ k, ‖(x (k + 1), l (k + 1)) - (xs, lam)‖ ≤ C * ‖(x k, l k) - (xs, lam)‖ ^ 2 := by
-  have hsosc (w : Plane) (hw : w ∈ criticalCone ∅ c xs lam) (hw0 : w ≠ 0) :
-      0 < fderiv ℝ (fderiv ℝ (nlpLagrangian f c lam)) xs w w := by
-    rw [fderiv_fderiv_nlpLagrangian_apply_eq (Hf := fun _ ↦ Hf) (Hc := fun _ _ ↦ Hc)
-      (.of_forall hasGradientAt_f) (fun i ↦ .of_forall (hasGradientAt_c i)) (hasFDerivAt_f' xs)
-      (fun i ↦ hasFDerivAt_c' i xs)]
-    exact hessian_pos w hw hw0
-  obtain ⟨ρ, hρ, δ, hδ, C, -, h⟩ := isKKTPoint.sqp_quadratic_of_strictComplementarity licqAt
-    (by simp [lam]) hsosc (Hf := fun _ ↦ Hf) (Hc := fun _ _ ↦ Hc)
+  obtain ⟨ρ, hρ, δ, hδ, C, -, h⟩ := isKKTPoint.sqp_quadratic_of_hasGradientAt licqAt (by simp [lam])
+    (Hf := fun _ ↦ Hf) (Hc := fun _ _ ↦ Hc) hessian_pos
     (.of_forall hasGradientAt_f) (.of_forall hasFDerivAt_f') (by simp [Asymptotics.isBigO_zero])
     (fun i ↦ .of_forall (hasGradientAt_c i)) (fun i ↦ .of_forall (hasFDerivAt_c' i))
     (fun _ ↦ by simp [Asymptotics.isBigO_zero])
-  exact ⟨ρ, hρ, δ, hδ, C, fun x l h0 hstep ↦
-    ⟨(h x l h0 hstep).1, fun k ↦ ((h x l h0 hstep).2 k).1⟩⟩
+  exact ⟨ρ, hρ, δ, hδ, C, h⟩
 
 end Examples.NonlinearProgram

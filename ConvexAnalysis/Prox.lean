@@ -261,7 +261,7 @@ private theorem exists_isProxAt_of_isProper [CompleteSpace H] (hf : ConvexFun f)
     ring
   have hlscg : LowerSemicontinuous g :=
     LowerSemicontinuous.add_ereal hlsc
-      (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+      (Continuous.lowerSemicontinuous_coe (by fun_prop))
   obtain ⟨z, hz⟩ := hp.nonempty_effectiveDomain
   have hgp : IsProper g :=
     ⟨fun y ↦ EReal.bot_lt_add_iff.2 ⟨hp.bot_lt y, EReal.bot_lt_coe _⟩,

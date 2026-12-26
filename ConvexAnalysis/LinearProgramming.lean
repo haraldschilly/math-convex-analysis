@@ -49,9 +49,16 @@ section 1).
   `x j (c j - (yᵀ A) j) = 0` for all `j`.
 * `ConvexAnalysis.lp_le_weak_duality`, `ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`: weak
   duality and the certificate of optimality for `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0` and its dual
-  `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`.
+  `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`; `ConvexAnalysis.exists_lp_le_strong_duality`: **strong
+  duality** for this pair. `ConvexAnalysis.lp_ge_weak_duality`,
+  `ConvexAnalysis.lp_ge_isMinOn_and_isMaxOn_of_eq`: the same for `min c ⬝ᵥ x` s.t. `A x ≥ b`,
+  `x ≥ 0`.
 
 ## Implementation notes
+
+The names tell the form of the program: `lp_…` is the standard form `A x = b`, `x ≥ 0`; `lp_le_…` is
+`A x ≤ b`, `x ≥ 0`; `lp_ge_…` is `A x ≥ b`, `x ≥ 0`. The exception is
+`ConvexAnalysis.exists_lp_strong_duality_le`, which is for `A x ≤ b` with `x` free.
 
 Carathéodory's theorem is proved by induction on the set of generators: if they are linearly
 dependent, a linear relation with a positive coefficient removes one generator from every
@@ -527,7 +534,8 @@ theorem lp_isMinOn_and_isMaxOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤
       rw [← h]; exact lp_weak_duality A b c hx hAx hy'⟩
 
 /-- **Weak duality** for linear programs in inequality form, `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0`
-and `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`: `c ⬝ᵥ x ≤ b ⬝ᵥ y` for feasible `x` and `y`. -/
+and `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`: `c ⬝ᵥ x ≤ b ⬝ᵥ y` for feasible `x` and `y`. For the
+standard form see `ConvexAnalysis.lp_weak_duality`. -/
 theorem lp_le_weak_duality {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx : A *ᵥ x ≤ b)
     (hy : 0 ≤ y) (hyA : c ≤ y ᵥ* A) : c ⬝ᵥ x ≤ b ⬝ᵥ y :=
   calc c ⬝ᵥ x ≤ (y ᵥ* A) ⬝ᵥ x := dotProduct_le_dotProduct_of_nonneg_right hyA hx
@@ -537,13 +545,33 @@ theorem lp_le_weak_duality {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx :
 
 /-- **Certificate of optimality** for linear programs in inequality form: feasible `x` and `y` with
 equal values solve `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0` and `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0`.
-The form for `A x = b` is `ConvexAnalysis.lp_isMinOn_and_isMaxOn_of_eq`. -/
+The form for `A x = b` is `ConvexAnalysis.lp_isMinOn_and_isMaxOn_of_eq`, the one for `A x ≥ b` is
+`ConvexAnalysis.lp_ge_isMinOn_and_isMaxOn_of_eq`. That such `x` and `y` exist is
+`ConvexAnalysis.exists_lp_le_strong_duality`. -/
 theorem lp_le_isMaxOn_and_isMinOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x)
     (hAx : A *ᵥ x ≤ b) (hy : 0 ≤ y) (hyA : c ≤ y ᵥ* A) (h : c ⬝ᵥ x = b ⬝ᵥ y) :
     IsMaxOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x ≤ b} x ∧
       IsMinOn (fun y ↦ b ⬝ᵥ y) {y | 0 ≤ y ∧ c ≤ y ᵥ* A} y :=
   ⟨fun _ hx' ↦ (lp_le_weak_duality A b c hx'.1 hx'.2 hy hyA).trans_eq h.symm,
     fun _ hy' ↦ h.symm.trans_le (lp_le_weak_duality A b c hx hAx hy'.1 hy'.2)⟩
+
+/-- **Weak duality** for `min c ⬝ᵥ x` s.t. `A x ≥ b`, `x ≥ 0` and `max b ⬝ᵥ y` s.t. `yᵀ A ≤ c`,
+`y ≥ 0`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`. This is `ConvexAnalysis.lp_le_weak_duality` for
+`Aᵀ`. -/
+theorem lp_ge_weak_duality {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx : b ≤ A *ᵥ x)
+    (hy : 0 ≤ y) (hyA : y ᵥ* A ≤ c) : b ⬝ᵥ y ≤ c ⬝ᵥ x :=
+  lp_le_weak_duality Aᵀ c b hy (by rwa [mulVec_transpose]) hx (by rwa [vecMul_transpose])
+
+/-- **Certificate of optimality** for `min c ⬝ᵥ x` s.t. `A x ≥ b`, `x ≥ 0`: feasible `x` and `y`
+with equal values solve this program and its dual `max b ⬝ᵥ y` s.t. `yᵀ A ≤ c`, `y ≥ 0`. The form
+for `A x = b` is `ConvexAnalysis.lp_isMinOn_and_isMaxOn_of_eq`, the one for `A x ≤ b` is
+`ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`. -/
+theorem lp_ge_isMinOn_and_isMaxOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x)
+    (hAx : b ≤ A *ᵥ x) (hy : 0 ≤ y) (hyA : y ᵥ* A ≤ c) (h : c ⬝ᵥ x = b ⬝ᵥ y) :
+    IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ b ≤ A *ᵥ x} x ∧
+      IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | 0 ≤ y ∧ y ᵥ* A ≤ c} y :=
+  ⟨fun _ hx' ↦ h.trans_le (lp_ge_weak_duality A b c hx'.1 hx'.2 hy hyA),
+    fun _ hy' ↦ (lp_ge_weak_duality A b c hx hAx hy'.1 hy'.2).trans_eq h⟩
 
 /-- Weak duality: if the dual program is feasible, the primal objective is bounded below on the
 primal feasible set. -/
@@ -622,9 +650,10 @@ theorem not_bddBelow_lp_of_dual_infeasible (hp : ∃ x, 0 ≤ x ∧ A *ᵥ x = b
     obtain ⟨-, y, -, -, hy, -⟩ := exists_lp_strong_duality A b c hp hbdd
     exact ⟨y, hy⟩
 
-/-- **Strong duality for the inequality form** `max c ⬝ᵥ x` s.t. `A x ≤ b`, whose dual is
-`min b ⬝ᵥ y` s.t. `y ≥ 0`, `yᵀ A = c`: the dual is a program in standard form, so this is
-`exists_lp_strong_duality_of_dual`. -/
+/-- **Strong duality for the inequality form with free `x`**, `max c ⬝ᵥ x` s.t. `A x ≤ b`, whose
+dual is `min b ⬝ᵥ y` s.t. `y ≥ 0`, `yᵀ A = c`: the dual is a program in standard form, so this is
+`exists_lp_strong_duality_of_dual`. With the constraint `x ≥ 0` it is
+`ConvexAnalysis.exists_lp_le_strong_duality`. -/
 theorem exists_lp_strong_duality_le (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ)
     (hfeas : ∃ x, A *ᵥ x ≤ b) (hbdd : BddAbove ((fun x ↦ c ⬝ᵥ x) '' {x | A *ᵥ x ≤ b})) :
     ∃ x y, A *ᵥ x ≤ b ∧ 0 ≤ y ∧ y ᵥ* A = c ∧ c ⬝ᵥ x = b ⬝ᵥ y := by
@@ -634,6 +663,29 @@ theorem exists_lp_strong_duality_le (A : Matrix m n ℝ) (b : m → ℝ) (c : n 
   rw [vecMul_transpose] at hx
   rw [mulVec_transpose] at hAy
   exact ⟨x, y, hx, hy, hAy, hval.symm⟩
+
+/-- **Strong duality** for `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0`: if this program is feasible and
+bounded above, it and its dual `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0` have solutions with equal
+values (that they are solutions is `ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`). The proof
+applies `ConvexAnalysis.exists_lp_strong_duality_le`, where `x` is free, to the constraints
+`A x ≤ b` and `-x ≤ 0`. -/
+theorem exists_lp_le_strong_duality (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ)
+    (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x ≤ b)
+    (hbdd : BddAbove ((fun x ↦ c ⬝ᵥ x) '' {x | 0 ≤ x ∧ A *ᵥ x ≤ b})) :
+    ∃ x y, 0 ≤ x ∧ A *ᵥ x ≤ b ∧ 0 ≤ y ∧ c ≤ y ᵥ* A ∧ c ⬝ᵥ x = b ⬝ᵥ y := by
+  classical
+  have key (x : n → ℝ) : fromRows A (-1 : Matrix n n ℝ) *ᵥ x ≤ Sum.elim b 0 ↔
+      0 ≤ x ∧ A *ᵥ x ≤ b := by
+    rw [fromRows_mulVec, Sum.elim_le_elim_iff, neg_mulVec, one_mulVec, neg_nonpos, and_comm]
+  have h := exists_lp_strong_duality_le (fromRows A (-1 : Matrix n n ℝ)) (Sum.elim b 0) c
+  simp only [key] at h
+  obtain ⟨x, z, hx, hz, hzA, hval⟩ := h hfeas hbdd
+  rw [vecMul_fromRows, vecMul_neg, vecMul_one, ← sub_eq_add_neg] at hzA
+  refine ⟨x, z ∘ Sum.inl, hx.1, hx.2, fun i ↦ hz _, ?_, ?_⟩
+  · rw [← hzA]
+    exact sub_le_self _ fun i ↦ hz _
+  · rw [hval, ← Sum.elim_comp_inl_inr z, sumElim_dotProduct_sumElim, zero_dotProduct, add_zero,
+      Sum.elim_comp_inl]
 
 end LP
 

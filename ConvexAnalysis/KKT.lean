@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.FiniteSum
+public import ConvexAnalysis.Gradient
 public import Mathlib.Order.SaddlePoint
 
 /-!
@@ -34,7 +35,9 @@ Lagrange multipliers under Slater's condition, the KKT conditions, and weak dual
   Slater's condition with an abstract convex constraint set `C` (compare
   [BC, Proposition 27.21][BC]): there are `μ ≥ 0`, subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and
   `w ∈ N_C x` with `u₀ + ∑ μ i • u i + w = 0` and `μ i g i x = 0`.
-* `ConvexAnalysis.isMinOn_of_kkt`: **KKT conditions are sufficient**, for any functions.
+* `ConvexAnalysis.isMinOn_of_kkt`: **KKT conditions are sufficient**, for any functions;
+  `ConvexAnalysis.isMinOn_of_kkt_of_forall_le` without equality constraints, and
+  `ConvexAnalysis.isMinOn_of_kkt_of_hasGradientAt` with gradients of convex functions.
 * `ConvexAnalysis.ConvexOn.add_sum_mul`: `f₀ + ∑ μ i g i` is convex for `μ ≥ 0`;
   `ConvexAnalysis.mem_subdifferential_add_sum_mul_iff`: its subgradients are the sums
   `u₀ + ∑ μ i • u i` of subgradients, with no continuity of `f₀`.
@@ -401,6 +404,29 @@ theorem isMinOn_of_kkt (A : H →L[ℝ] K) (b : K) {x : H} (hAx : A x = b) (μ :
     isMinOn_lagrangian_of_stationary A b μ ν u₀ u hμ hu₀ hu hstat (mem_univ y)
   rw [lagrangian_eq_of_complementary A b μ ν hAx hcs] at h
   exact h.trans (lagrangian_le f₀ g A b μ ν hμ hAy hgy)
+
+/-- **KKT conditions are sufficient, without equality constraints**: the case `A = 0`, `b = 0` of
+`ConvexAnalysis.isMinOn_of_kkt`. No convexity is assumed. `IsMinOn` does not say that `x` is
+feasible. -/
+theorem isMinOn_of_kkt_of_forall_le {x : H} (μ : ι → ℝ) (u₀ : H) (u : ι → H) (hμ : ∀ i, 0 ≤ μ i)
+    (hcs : ∀ i, μ i * g i x = 0) (hu₀ : u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x)
+    (hu : ∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x)
+    (hstat : u₀ + ∑ i, μ i • u i = 0) : IsMinOn f₀ {y | ∀ i, g i y ≤ 0} x := by
+  simpa using isMinOn_of_kkt (0 : H →L[ℝ] ℝ) 0 rfl μ 0 u₀ u hμ hcs hu₀ hu (by simpa using hstat)
+
+/-- **KKT conditions with gradients are sufficient** for a convex `f₀` and convex constraints
+`g i y ≤ 0`: if `f₀`, `g i` have the gradients `d₀`, `d i` at `x`, and there are multipliers `μ ≥ 0`
+with `d₀ + ∑ μ i • d i = 0` and `μ i g i x = 0`, then `x` minimizes `f₀` on the feasible set,
+provided that it is feasible. With constraints `c i y ≥ 0` and Mathlib's `gradient` this is
+`ConvexAnalysis.IsKKTPoint.isMinOn_of_convex`; the converse, with a Slater point, is
+`ConvexAnalysis.exists_kkt_of_isMinOn_of_hasGradientAt`. -/
+theorem isMinOn_of_kkt_of_hasGradientAt (hf₀ : ConvexOn ℝ univ f₀)
+    (hg : ∀ i, ConvexOn ℝ univ (g i)) {x d₀ : H} {d : ι → H} (hd₀ : HasGradientAt f₀ d₀ x)
+    (hd : ∀ i, HasGradientAt (g i) (d i) x) (μ : ι → ℝ) (hμ : ∀ i, 0 ≤ μ i)
+    (hcs : ∀ i, μ i * g i x = 0) (hstat : d₀ + ∑ i, μ i • d i = 0) :
+    IsMinOn f₀ {y | ∀ i, g i y ≤ 0} x :=
+  isMinOn_of_kkt_of_forall_le μ d₀ d hμ hcs (hasSubgradientAt_coe_of_hasGradientAt hf₀ hd₀)
+    (fun i ↦ hasSubgradientAt_coe_of_hasGradientAt (hg i) (hd i)) hstat
 
 /-- **Subgradients of the Lagrangian of the inequality constraints**: for convex `f₀`, convex
 continuous `g i` and `μ ≥ 0`, the subgradients of `f₀ + ∑ μ i g i` at `x` are the vectors

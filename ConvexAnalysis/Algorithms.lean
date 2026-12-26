@@ -604,8 +604,8 @@ theorem ista_rate_coe (hf : ConvexOn ℝ univ f) (hf' : ∀ x, HasGradientAt f (
     (hx : ∀ k, x (k + 1) = proxGradStep f' (fun z ↦ (g z : EReal)) γ (x k)) (y : H) (N : ℕ) :
     f (x (N + 1)) + g (x (N + 1)) - (f y + g y) ≤ ‖x 0 - y‖ ^ 2 / (2 * γ * (N + 1)) := by
   obtain ⟨r, hr, h⟩ := ista_rate hf hf' hL (convexFun_coe_iff.2 hg)
-    (continuous_coe_real_ereal.comp_lowerSemicontinuous hglsc EReal.coe_strictMono.monotone)
-    ⟨fun _ ↦ EReal.bot_lt_coe _, y, EReal.coe_lt_top _⟩ hγ hγL hx (y := y) rfl N
+    (lowerSemicontinuous_coe_iff.2 hglsc)
+    (isProper_coe _) hγ hγL hx (y := y) rfl N
   rw [EReal.coe_eq_coe_iff.1 hr]
   exact h
 

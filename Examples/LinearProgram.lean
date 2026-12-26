@@ -69,12 +69,18 @@ theorem values : c ⬝ᵥ x = 600 ∧ b ⬝ᵥ y = 600 := by
 /-! ### 3. Optimality -/
 
 /-- **The plan is optimal**, and so are the prices. `lp_le_isMaxOn_and_isMinOn_of_eq` asks for two
-feasible points with equal values. -/
+feasible points with equal values. `IsMaxOn f S x` says that no point of `S` has a larger value than
+`x`; that `x` is in `S` is a separate fact, here `x_feasible`. -/
 theorem optimal :
     IsMaxOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x ≤ b} x ∧
       IsMinOn (fun y ↦ b ⬝ᵥ y) {y | 0 ≤ y ∧ c ≤ y ᵥ* A} y :=
   lp_le_isMaxOn_and_isMinOn_of_eq A b c x_feasible.1 x_feasible.2 y_feasible.1 y_feasible.2
     (values.1.trans values.2.symm)
+
+/-- **The optimal value is `600`**: it is the greatest value of a feasible plan. So `sSup` of these
+values is `600` as well (`optimal_value.csSup_eq`). -/
+theorem optimal_value : IsGreatest ((fun x ↦ c ⬝ᵥ x) '' {x | 0 ≤ x ∧ A *ᵥ x ≤ b}) 600 :=
+  ⟨⟨x, x_feasible, values.1⟩, forall_mem_image.2 fun _ hz ↦ (optimal.1 hz).trans_eq values.1⟩
 
 /-- **What is one more hour worth?** The dual program does not change when `b` changes, so `y` stays
 feasible. Weak duality then bounds the profit for every other supply `b'`. With `s` more hours of
