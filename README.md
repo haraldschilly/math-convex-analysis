@@ -142,3 +142,5 @@ agent checks the new statements against the literature, the hypotheses, the defi
 records every review and what it changed.
 
 ## License
+
+Apache-2.0.
