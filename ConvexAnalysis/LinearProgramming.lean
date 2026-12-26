@@ -41,7 +41,7 @@ section 1).
   (`ConvexAnalysis.lp_feasible_and_dual_feasible_iff`,
   `ConvexAnalysis.not_bddBelow_lp_of_dual_infeasible`,
   `ConvexAnalysis.not_bddAbove_lp_dual_of_infeasible`, `ConvexAnalysis.lp_sInf_eq_sSup`), the
-  inequality form `ConvexAnalysis.exists_lp_strong_duality_le`, and: -
+  inequality form `ConvexAnalysis.exists_lp_free_strong_duality`, and: -
   `ConvexAnalysis.lp_weak_duality`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`; -
   `ConvexAnalysis.exists_isMinOn_lp`: a feasible primal bounded below has a minimizer; -
   `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value; -
@@ -57,8 +57,9 @@ section 1).
 ## Implementation notes
 
 The names tell the form of the program: `lp_…` is the standard form `A x = b`, `x ≥ 0`; `lp_le_…` is
-`A x ≤ b`, `x ≥ 0`; `lp_ge_…` is `A x ≥ b`, `x ≥ 0`. The exception is
-`ConvexAnalysis.exists_lp_strong_duality_le`, which is for `A x ≤ b` with `x` free.
+`A x ≤ b`, `x ≥ 0`; `lp_ge_…` is `A x ≥ b`, `x ≥ 0`; `lp_free_…` is `A x ≤ b` with `x` free. In
+names of existence theorems the prefix follows `exists_`, as in
+`ConvexAnalysis.exists_lp_free_strong_duality`.
 
 Carathéodory's theorem is proved by induction on the set of generators: if they are linearly
 dependent, a linear relation with a positive coefficient removes one generator from every
@@ -654,7 +655,7 @@ theorem not_bddBelow_lp_of_dual_infeasible (hp : ∃ x, 0 ≤ x ∧ A *ᵥ x = b
 dual is `min b ⬝ᵥ y` s.t. `y ≥ 0`, `yᵀ A = c`: the dual is a program in standard form, so this is
 `exists_lp_strong_duality_of_dual`. With the constraint `x ≥ 0` it is
 `ConvexAnalysis.exists_lp_le_strong_duality`. -/
-theorem exists_lp_strong_duality_le (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ)
+theorem exists_lp_free_strong_duality (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ)
     (hfeas : ∃ x, A *ᵥ x ≤ b) (hbdd : BddAbove ((fun x ↦ c ⬝ᵥ x) '' {x | A *ᵥ x ≤ b})) :
     ∃ x y, A *ᵥ x ≤ b ∧ 0 ≤ y ∧ y ᵥ* A = c ∧ c ⬝ᵥ x = b ⬝ᵥ y := by
   -- the dual `min b ⬝ᵥ y` s.t. `Aᵀ y = c`, `y ≥ 0` is a standard form program
@@ -664,10 +665,13 @@ theorem exists_lp_strong_duality_le (A : Matrix m n ℝ) (b : m → ℝ) (c : n 
   rw [mulVec_transpose] at hAy
   exact ⟨x, y, hx, hy, hAy, hval.symm⟩
 
+@[deprecated (since := "2026-12-26")]
+alias exists_lp_strong_duality_le := exists_lp_free_strong_duality
+
 /-- **Strong duality** for `max c ⬝ᵥ x` s.t. `A x ≤ b`, `x ≥ 0`: if this program is feasible and
 bounded above, it and its dual `min b ⬝ᵥ y` s.t. `yᵀ A ≥ c`, `y ≥ 0` have solutions with equal
 values (that they are solutions is `ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`). The proof
-applies `ConvexAnalysis.exists_lp_strong_duality_le`, where `x` is free, to the constraints
+applies `ConvexAnalysis.exists_lp_free_strong_duality`, where `x` is free, to the constraints
 `A x ≤ b` and `-x ≤ 0`. -/
 theorem exists_lp_le_strong_duality (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ)
     (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x ≤ b)
@@ -677,7 +681,7 @@ theorem exists_lp_le_strong_duality (A : Matrix m n ℝ) (b : m → ℝ) (c : n 
   have key (x : n → ℝ) : fromRows A (-1 : Matrix n n ℝ) *ᵥ x ≤ Sum.elim b 0 ↔
       0 ≤ x ∧ A *ᵥ x ≤ b := by
     rw [fromRows_mulVec, Sum.elim_le_elim_iff, neg_mulVec, one_mulVec, neg_nonpos, and_comm]
-  have h := exists_lp_strong_duality_le (fromRows A (-1 : Matrix n n ℝ)) (Sum.elim b 0) c
+  have h := exists_lp_free_strong_duality (fromRows A (-1 : Matrix n n ℝ)) (Sum.elim b 0) c
   simp only [key] at h
   obtain ⟨x, z, hx, hz, hzA, hval⟩ := h hfeas hbdd
   rw [vecMul_fromRows, vecMul_neg, vecMul_one, ← sub_eq_add_neg] at hzA

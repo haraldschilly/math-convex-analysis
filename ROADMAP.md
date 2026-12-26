@@ -4778,8 +4778,8 @@ numbers and the scopes there stay.
      constraints (`isMinOn_of_kkt_of_forall_le`, `isMinOn_of_kkt_of_hasGradientAt`); convergence of SQP with the
      second-order condition in terms of Hessians (`IsKKTPoint.sqp_quadratic_of_hasGradientAt`); `isProper_coe`,
      `lowerSemicontinuous_coe_iff`, `Continuous.lowerSemicontinuous_coe`. The source checks now reject `+native` and
-     `trustEvalAsAxioms`. Not done: `exists_lp_strong_duality_le` (`x` free) keeps its name next to the `lp_le_…`
-     lemmas (`x ≥ 0`); the docstrings refer to each other.
+     `trustEvalAsAxioms`. Strong duality for `A x ≤ b` with `x` free is
+     renamed to `exists_lp_free_strong_duality`; the old name is a deprecated alias.
    - [ ] **U2, index, README and website.**
 3. **M21** (Bregman distances, Legendre functions, the rest of Beck; continues M19-F), **M27** (semialgebraic functions
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
