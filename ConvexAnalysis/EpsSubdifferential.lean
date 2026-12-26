@@ -80,8 +80,9 @@ rule with the continuous summand (`ConvexAnalysis.subdifferential_add_of_continu
 Mathlib has no `ε`-subdifferential and no Brøndsted–Rockafellar theorem, and no open pull request
 for them (checked on 2026-11-30). optlib has neither. ReasBook defines approximate subgradients
 for Rockafellar's book [R, Section 23][R] on `Fin n → ℝ`, with dual vectors, `ε : ℝ≥0` and convexity
-of `f` as part of the definition; it has no Brøndsted–Rockafellar theorem. Nothing is adapted from
-either library.
+of `f` as part of the definition; its formalization of [BC][BC] (branch `v4.30.0`) states the
+Brøndsted–Rockafellar theorem [BC, Theorem 16.58][BC] with `sorry` (seen on 2026-12-26). Nothing is
+adapted from either library.
 
 ## References
 

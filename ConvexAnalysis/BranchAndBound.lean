@@ -350,16 +350,16 @@ For any bounds on the bisection tree of a box in `n` dimensions:
   a node; with `ConvexAnalysis.Box.diam_bisectionSet_le`, a node of depth `d` has diameter at most
   `‖b - a‖ / 2 ^ ⌊d / n⌋`.
 * Mathlib has no branch and bound, Lipschitz global optimization or interval global optimization,
-  and no Mathlib pull request mentions branch and bound (searched on 2026-11-30); optlib and
-  ReasBook have none either; searched again on 2026-12-16 (also "Hausdorff distance", "inclusion
-  function", "Moore Skelboe", "interval branch and bound", "cut-off"), with the same result, and
-  on 2026-12-17 (also "normal subdivision", "exhaustive subdivision", "conical subdivision",
-  "rectangular subdivision"), again with the same result.
-  Mathlib has `Metric.infDist` and `Metric.hausdorffDist`, but no lemma that points of nearly
-  minimal value are near the minimizers. Mathlib's Kőnig lemma
+  and no Mathlib pull request mentions branch and bound (searched on 2026-11-30, and again on
+  2026-12-16, also "Hausdorff distance", "inclusion function", "Moore Skelboe", "interval branch and
+  bound", "cut-off", and on 2026-12-17, also "normal subdivision", "exhaustive subdivision",
+  "conical subdivision", "rectangular subdivision"). optlib has none either. ReasBook has only the
+  branch and bound method for mixed integer linear programs, as a definition of its runs (Conforti,
+  Cornuéjols, Zambelli, *Integer Programming*, Algorithms 1.1 and 1.2; branch `v4.30.0`, a text
+  search on 2026-12-26). Mathlib has `Metric.infDist` and `Metric.hausdorffDist`, but no lemma that
+  points of nearly minimal value are near the minimizers. Mathlib's Kőnig lemma
   (`exists_seq_covby_of_forall_covby_finite`) is stated for strongly atomic partial orders; the
-  short direct proof for the tree of lists avoids an order instance on a type synonym of
-  `List ι`.
+  short direct proof for the tree of lists avoids an order instance on a type synonym of `List ι`.
 
 ## References
 

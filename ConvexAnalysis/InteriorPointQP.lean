@@ -177,8 +177,10 @@ no open pull request covers them (searched 2026-12-04 for interior point, interi
 quadratic program, quadratic programming, central path, barrier, complementarity, Wolfe dual,
 linear complementarity, path following, duality gap, positive semidefinite quadratic; the only
 hits are the unrelated #46209 on barrier potentials and #39168 on subgradients). optlib has no
-interior-point methods, and ReasBook's interior-point material (Sun–Yuan, Section 9.7) is for
-linear programs; nothing is adapted.
+interior-point methods. ReasBook's formalization of [Sun–Yuan][SunYuan2006] has the primal-dual
+framework for linear programs (Section 9.7) and defines the one for convex quadratic programs
+(Exercise 9.16); a text search (2026-12-26) found no convergence theorem for the latter. Nothing is
+adapted.
 
 ## References
 

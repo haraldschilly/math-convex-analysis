@@ -148,8 +148,8 @@ Dennis–Moré characterization of superlinear convergence of quasi-Newton SQP m
   treats optimality conditions). ReasBook's formalization of [Sun–Yuan][SunYuan2006] (branch
   v4.30.0) states the Lagrange–Newton method and its quadratic and superlinear convergence in its
   Chapter 12 (Theorems 12.1.4, 12.1.6, 12.3.3, Corollary 12.3.4), there with `sorry` in the main
-  theorems; its later branch `book/optimization-lean432` has complete proofs (checked on
-  2026-12-26). Nothing is adapted.
+  theorems; its later branch `book/optimization-lean432` has complete proofs, partly with added
+  hypotheses (read on 2026-12-26, not built). Nothing is adapted.
 
 ## References
 

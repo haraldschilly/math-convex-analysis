@@ -93,7 +93,8 @@ regular interval matrices, and the interval hull of the solution set. M- and H-m
   corollary of the Oettli–Prager theorem.
 * Mathlib search (December 2026): Mathlib has no interval matrices, and no open pull request on
   them, on the Oettli–Prager theorem or on solution sets of interval systems (search terms
-  "interval matrix", "Oettli", "Prager"). optlib and ReasBook have nothing on the topic.
+  "interval matrix", "Oettli", "Prager"). optlib has nothing on the topic, and a text search of the
+  version branches of ReasBook (2026-12-26) found none.
 
 ## References
 

@@ -136,10 +136,11 @@ convergence of Newton-type methods; no open Mathlib PR covers them (searched on 
 trust region, trust-region, superlinear convergence, Levenberg Marquardt, Newton method local
 convergence). optlib has no trust-region methods. ReasBook's formalization of
 [Sun–Yuan][SunYuan2006], Chapter 6 (branch v4.30.0) has only global convergence theorems for
-trust-region methods (its Theorems 6.1.8–6.1.10, two of them with `sorry`), and, without `sorry`,
-the double dogleg step (Theorem 6.1.11) and the Steihaug–CG step (Algorithm 6.1.12,
-Theorem 6.1.14); nothing is adapted here, and the last two are candidates for the inexact
-Newton methods of M18.
+trust-region methods (its Theorems 6.1.8–6.1.10, two of them with `sorry` there and all complete,
+partly with changed hypotheses, on its later branch `book/optimization-lean432`), and, without
+`sorry`, the double dogleg step (Theorem 6.1.11) and the Steihaug–CG step (Algorithm 6.1.12, Theorem
+6.1.14); nothing is adapted here, and the last two are candidates for the inexact Newton methods of
+M18.
 
 ## References
 

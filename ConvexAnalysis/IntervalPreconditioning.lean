@@ -114,8 +114,9 @@ factor `(1 + β) / (1 - β)` when `‖C M - I‖ᵤ ≤ β < 1`.
   from the copy of the book used).
 * Mathlib search (December 2026): Mathlib has no interval matrices, no preconditioning of interval
   systems and no Krawczyk method, and no open pull request on them (search terms "interval
-  matrix", "Krawczyk", "preconditioning", "strongly regular", "interval arithmetic"). optlib and
-  ReasBook have nothing on the topic.
+  matrix", "Krawczyk", "preconditioning", "strongly regular", "interval arithmetic"). optlib has
+  nothing on the topic, and a text search of the version branches of ReasBook (2026-12-26) found
+  none.
 
 ## References
 

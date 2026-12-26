@@ -12,8 +12,10 @@ ones; the items below are the deviations that matter mathematically.
 
 Most items are small, and some may be known to experts; we list what we checked, not a claim of priority.
 A literature search (December 2026) for the false statements looked for errata, earlier editions, the original
-sources and later uses; each entry says what it found. Book
-numbers refer to the editions in `docs/references.bib`.
+sources and later uses; each entry says what it found. Entries on books that
+[ReasBook](https://github.com/optpku/ReasBook), another Lean project, formalizes also say how its statement compares;
+this rests on reading its statements on its version branches (`v4.30.0` where no other is named; 2026-12-26), not on
+building them. Book numbers refer to the editions in `docs/references.bib`.
 
 ## Statements that are false as stated
 
@@ -34,7 +36,10 @@ numbers refer to the editions in `docs/references.bib`.
   distance only for errors independent of the point (his Types I and II; the book's definition is his Type III), and
   Combettes–Vũ (2013) use the infimum argument only for "stationarily" quasi-Fejér sequences. Arakcheev–Bauschke
   ([arXiv:2512.17039](https://arxiv.org/abs/2512.17039), Example 3.19 with Corollary 7.7) give, without saying so, a
-  counterexample for a convex set that is not closed. We found no erratum and no remark on 5.33 (iii).
+  counterexample for a convex set that is not closed. We found no erratum and no remark on 5.33 (iii). ReasBook
+  formalizes Definition 5.32 as printed, but Theorem 5.33 for errors independent of the point
+  (`UniformQuasiFejerMonotone`), so (iii) in a corrected form; its comments do not mention the change, and we found no
+  counterexample there.
   Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
   A note is planned.
@@ -47,7 +52,9 @@ numbers refer to the editions in `docs/references.bib`.
   trivially); in finite dimension nothing changes. The error does not propagate: the book never cites (iv), and
   Proposition 15.24, which lists the conditions of Proposition 6.19 for domains, has no analogue of it. Literature:
   no erratum or remark found; the sharp condition is close to known descriptions of the strong quasi-relative
-  interior (Zălinescu, *Convex Analysis in General Vector Spaces*, 2002).
+  interior (Zălinescu, *Convex Analysis in General Vector Spaces*, 2002). ReasBook formalizes (iv) with the hypothesis
+  that `span (D − D)` is closed, the corrected form, and its docstring says that the closedness needed is made explicit;
+  we found no counterexample there.
   Lean: [`zero_notMem_strongRelativeInterior_sub_of_not_continuous`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous),
   [`exists_not_continuous_of_not_finiteDimensional`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.exists_not_continuous_of_not_finiteDimensional),
   [`Convex.zero_mem_strongRelativeInterior_sub_self_iff`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.Convex.zero_mem_strongRelativeInterior_sub_self_iff),
@@ -290,8 +297,9 @@ numbers refer to the editions in `docs/references.bib`.
   notes (*Information-Based Complexity of Convex Programming*, 1994/95, Lemma 2.2.1) and in Bubeck (*Convex
   Optimization: Algorithms and Complexity*, 2015, Theorems 2.1 and 2.4), with the oscillation of `f` on `Q` in place
   of `M R`. Rodomanov and Nesterov (Math. Program. 199, 2023, introduction) cite Theorem 3.2.11 for the complexity of
-  the method with `M` as the Lipschitz constant on `Q`. A short web search found no erratum; earlier editions were not
-  checked.
+  the method with `M` as the Lipschitz constant on `Q`. ReasBook states the theorem with the printed constant and
+  Lipschitz condition, but with the bound for the distance of the selected test point to `x*` as an additional
+  hypothesis. A short web search found no erratum; earlier editions were not checked.
   Lean: [`EllipsoidMethodCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_forall_le),
   [`EllipsoidMethodCounterexample.exists_lt_sub`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_lt_sub),
   [`IsEllipsoidRun.exists_sub_le_of_subset_closedBall`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall),
@@ -432,6 +440,7 @@ counterexample to the first reading and the statement under the contextual one.
 - **Nesterov, Theorem 1.1.2** (complexity of global optimization on a box): two repairable gaps in the textbook proof
   (overlapping closed boxes; the answer need not be a queried point), and the sharpened result that the complexity
   is exactly `(⌊L/(2ε)⌋ + 1)ⁿ`.
+  ReasBook proves the upper and the lower bound in the printed form.
   Lean: [`GlobalComplexity.lean`](ConvexAnalysis/GlobalComplexity.lean).
   Note: [aiXiv:2611.03750](https://aixiv.online/abs/2611.03750).
 - **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
@@ -440,8 +449,14 @@ counterexample to the first reading and the statement under the contextual one.
   2/3`, which holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for `k = 3`. It
   holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`. The original paper
   (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2) has this choice and the constant
-  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. Whether the
-  bound with `8` holds for the method of the book by another argument is open here. Lean:
+  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. **The printed
+  bound is false**: this is a result of ReasBook, not of this library. Its branch `book/optimization-lean432` (commit of
+  2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz Hessian a run of the method with the
+  parameters of the book has at some step an error above the bound, even with `14` in place of `8`
+  (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`). It also proves the bound with `14`
+  for `C = 12 L`, and the bound with `8` for the method of the book in special cases, among them `k ≤ 7` and dimension
+  one. We found the failure of (4.2.43) independently; we have read the statements in ReasBook, not built their proofs.
+  Lean:
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
@@ -453,7 +468,8 @@ counterexample to the first reading and the statement under the contextual one.
   1/5)`, at a distance larger than `13`. The original paper (Theorem 3 of CORE Discussion Paper 2005/68) has the same
   step. Starting the restarts at `x₀` repairs the argument, with integer stage lengths `m_k` such that `m_k (m_k + 1)
   (m_k + 2) ≥ 112 L R / (2^k σ)`; whether the bound (4.2.65) on the number of stages of the process as stated holds is
-  open here. Found here (December 2026). Lean:
+  open here. In ReasBook a text search found the restarted method, but no statement of this theorem. Found here
+  (December 2026). Lean:
   [`exists_isCubicNewtonStep_norm_lt`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.exists_isCubicNewtonStep_norm_lt),
   [`acceleratedCubicNewton_restart_of_strongConvex`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.acceleratedCubicNewton_restart_of_strongConvex).
 - **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
@@ -461,7 +477,8 @@ counterexample to the first reading and the statement under the contextual one.
   from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and through it the local
   convergence of Newton's method (Theorem 5.2.2) rest on it. The library proves it for symmetric trilinear forms and semidefinite seminorms on any real vector space:
   in an inner product plane, `T(u, v, v)` is a convex combination, with explicit weights, of the values of `T` on the
-  diagonal at three unit vectors at mutual angles of 120 degrees.
+  diagonal at three unit vectors at mutual angles of 120 degrees. ReasBook also proves the lemma as printed, with
+  another argument.
   Lean: [`abs_trilinear_le`](ConvexAnalysis/SymmetricTrilinear.lean#ConvexAnalysis.abs_trilinear_le),
   [`IsSelfConcordantOn.abs_inner_third_le`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.abs_inner_third_le).
 - **Nocedal–Wright, Theorem 7.3** (the norms of the iterates of the CG–Steihaug method increase): the method is made
@@ -473,12 +490,12 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsCGRun.strictMonoOn_norm`](ConvexAnalysis/NewtonCG.lean#ConvexAnalysis.IsCGRun.strictMonoOn_norm),
   [`IsSteihaugStep.exists_strictMonoOn_norm`](ConvexAnalysis/NewtonCG.lean#ConvexAnalysis.IsSteihaugStep.exists_strictMonoOn_norm).
 - **Beck, Theorem 8.31**: at `k = 0` the weights of (b) are `0/0`, and the proof of (a) divides by `0`; the statement
-  of (a) still holds there.
+  of (a) still holds there. ReasBook states (a) as printed and defines the weights of (b) separately at `k = 0`.
   Lean: [`projectedSubgradient_best_le_of_strongConvexOn`](ConvexAnalysis/ProjectedSubgradient.lean#ConvexAnalysis.projectedSubgradient_best_le_of_strongConvexOn).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Beck, Example 9.17** (mirror descent on the simplex): in (9.25) the entropy is `∞` outside the open orthant. This
   function is not closed, and its domain does not contain the simplex, although Assumption 9.3 requires both; the
-  definition of Example 9.10, on the closed orthant, is meant.
+  definition of Example 9.10, on the closed orthant, is meant. ReasBook uses the definition on the closed orthant.
   Lean: [`lowerSemicontinuous_orthantEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.lowerSemicontinuous_orthantEntropy),
   [`strongConvexOn_negEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.strongConvexOn_negEntropy).
 - **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
@@ -597,7 +614,8 @@ counterexample to the first reading and the statement under the contextual one.
   (2.2.13) under (2.2.14) for every `q ∈ (0, 1]`. With `u = 10 μ R² / (3 ε) ≥ 20 / 3` and `r = √q`, the bound on `k`
   gives `E > e^r (1 + u) ≥ (1 + r) (1 + u)`, and (2.2.13) `≤ ε` follows from `E - 2 + 1/E ≥ (4 + q) u / 5`, which
   holds since `(1 + r) (1 + u) - 2 - (4 + q) u / 5 = (u / 5 - 1) + r + r u (1 - r / 5) > 0`. The library proves the
-  hyperbolic bounds of Lemma 2.2.4 and Theorem 2.2.2, the corrected display and both iteration statements.
+  hyperbolic bounds of Lemma 2.2.4 and Theorem 2.2.2, the corrected display and both iteration statements. ReasBook
+  proves the hyperbolic bounds; we did not find the display there.
   Lean: [`not_sub_le_ten_mul_div_of_quadratic`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic),
   [`IsOptimalMethodRun.sub_le_mul_exp_div`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_mul_exp_div),
   [`IsOptimalMethodRun.sub_le_of_lt_mul_log`](ConvexAnalysis/EstimateSequences.lean#ConvexAnalysis.IsOptimalMethodRun.sub_le_of_lt_mul_log),
@@ -607,7 +625,8 @@ counterexample to the first reading and the statement under the contextual one.
   holds, and its proof gives the larger number `n log₂ (R / (2ε))`. One slip in the description of the resisting
   oracle: the new box "is always the half of the box `B_m` which does not contain the test point", but the boxes are
   closed, so a test point on the dividing hyperplane lies in both halves. The bound is not affected, since the ball in
-  Lemma 3.2.4 lies in the open box; the formal proof uses open boxes.
+  Lemma 3.2.4 lies in the open box; the formal proof uses open boxes. ReasBook proves the theorem as printed, with the
+  natural logarithm, also with open boxes.
   Lean: [`FeasibilityProblem.exists_forall_query_notMem`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem),
   [`FeasibilityProblem.exists_forall_query_notMem_of_le_logb`](ConvexAnalysis/FeasibilityLowerBound.lean#ConvexAnalysis.FeasibilityProblem.exists_forall_query_notMem_of_le_logb).
 - **Nesterov, Theorem 3.3.1 and Example 3.3.1** (the level method; the slow worst case of Kelley's method): three
@@ -617,7 +636,9 @@ counterexample to the first reading and the statement under the contextual one.
   example, `f (0, x)` is said to be `1/4` for all `x` in the ball of radius `1/2`; this holds on its boundary, where the
   test points of the second stage lie. The lower bound `(1/4)^(k (√3/2)^(n-1))` holds for one choice of the minimizers
   of the models, as the construction in the book shows; its concluding sentences do not repeat this. With another choice
-  the method reaches the minimizer with the third test point.
+  the method reaches the minimizer with the third test point. ReasBook states the theorem with the length of the groups
+  of iterations as a hypothesis, and the lower bound of the example for some sequence of test points, not for a run of
+  the method.
   Lean: [`IsLevelRun.exists_gap_le`](ConvexAnalysis/LevelMethod.lean#ConvexAnalysis.IsLevelRun.exists_gap_le),
   [`KelleyLowerBound.exists_isKelleyRun_rpow_le`](ConvexAnalysis/KelleyLowerBound.lean#ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_rpow_le),
   [`KelleyLowerBound.exists_isKelleyRun_apply_two_eq_zero`](ConvexAnalysis/KelleyLowerBound.lean#ConvexAnalysis.KelleyLowerBound.exists_isKelleyRun_apply_two_eq_zero).
@@ -686,6 +707,7 @@ counterexample to the first reading and the statement under the contextual one.
   as in Fact 2.28, which the proof cites; the natural reading supplies the missing word. Without it the statement
   fails: the kernel of a discontinuous linear functional has codimension one, and `0 ∉ sri (ker φ)` (with `L = Id`
   and the other subspace `{0}`). With a closed subspace of finite codimension, the other subspace need not be closed.
+  ReasBook states both parts with a closed subspace, the corrected form.
   Lean: [`zero_notMem_strongRelativeInterior_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_ker),
   [`finrank_quotient_ker`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.finrank_quotient_ker),
   [`zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_sub_image_of_finiteDimensional_quotient).
@@ -788,7 +810,8 @@ counterexample to the first reading and the statement under the contextual one.
   be continuous. The standing assumption that the domain contains no line is not needed for Theorems 5.1.12, 5.2.1, 5.2.2
   and the bound (5.1.26), which only use a Newton direction, a solution `p` of `∇²f(x) p = ∇f(x)`. For existence and
   uniqueness of the minimizer it is replaced by a coercive Hessian at one point of the domain (in finite dimension, a
-  domain without lines gives this); the Hessian is then coercive at every point.
+  domain without lines gives this); the Hessian is then coercive at every point. ReasBook proves these theorems in
+  finite dimension, with a positive definite Hessian (complete on its branch `book/optimization-lean432`).
   Lean: [`IsSelfConcordantOn.existsUnique_isMinOn`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.existsUnique_isMinOn),
   [`IsSelfConcordantOn.exists_coercive`](ConvexAnalysis/SelfConcordant.lean#ConvexAnalysis.IsSelfConcordantOn.exists_coercive).
 - **Nesterov, Theorems 5.3.7–5.3.11 and Corollary 5.3.4** (self-concordant barriers): in Hilbert spaces. Inequality
@@ -797,17 +820,19 @@ counterexample to the first reading and the statement under the contextual one.
   explicit number of steps, need a Hessian that is coercive at one point instead (in finite dimension, a domain without
   lines gives this). The comparison (5.3.17) of the Hessians with the one at the analytic center needs only that the
   center exists; in finite dimension this goes beyond bounded domains only for domains that contain lines.
-  In Corollary 5.3.2 one ray `x + t h` in the domain is enough.
+  In Corollary 5.3.2 one ray `x + t h` in the domain is enough. ReasBook proves these results in finite dimension with
+  the hypotheses of the book, partly with a positive definite Hessian in place of a domain without lines (complete on
+  its branch `book/optimization-lean432`).
   Lean: [`IsSelfConcordantBarrier.sq_div_sub_le_inner`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.sq_div_sub_le_inner),
   [`IsSelfConcordantBarrier.localNorm_center_le`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsSelfConcordantBarrier.localNorm_center_le),
   [`IsPathFollowingRun.complexity`](ConvexAnalysis/SelfConcordantBarrier.lean#ConvexAnalysis.IsPathFollowingRun.complexity).
 - **Nesterov, Theorem 5.1.14** (recession directions of self-concordant functions): the hypothesis that the line
-  `x - τ h` reaches the boundary of the domain is not needed.
+  `x - τ h` reaches the boundary of the domain is not needed. ReasBook keeps this hypothesis.
   Lean: [`IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos`](ConvexAnalysis/SelfConcordantNewton.lean#ConvexAnalysis.IsSelfConcordantOn.localNorm_le_of_forall_inner_nonpos).
 - **Nesterov, Theorem 3.3.1** (the level method): the bound holds in any real inner product space for a bounded convex
   `Q`, which need not be closed as long as the projections exist, with the infimum of the model in place of its minimum,
   and with a bound for the subgradients that the oracle returns. Subgradients of `f + ι_Q` suffice, so `f` is needed
-  only on `Q`.
+  only on `Q`. (For ReasBook see the entry on this theorem above.)
   Lean: [`IsLevelRun.add_one_mul_sq_gap_le`](ConvexAnalysis/LevelMethod.lean#ConvexAnalysis.IsLevelRun.add_one_mul_sq_gap_le).
 - **Criticality of DCA cluster points** needs only lower semicontinuity of `g` and `h`: no strong convexity,
   convexity or lower bound on `g - h`. Along a subsequence on which the primal and dual iterates both converge, the
@@ -899,19 +924,22 @@ counterexample to the first reading and the statement under the contextual one.
   coercivity of Granas–Dugundji.
   Lean: [`exists_isVISolution_of_continuousOn_of_coercive`](ConvexAnalysis/VariationalInequality.lean#ConvexAnalysis.exists_isVISolution_of_continuousOn_of_coercive).
 - **Uniqueness of the antiderivative** of a subdifferential (Bauschke–Combettes, Proposition 22.19): `∂f ⊆ ∂g`
-  suffices instead of `∂f = ∂g`, as in Rockafellar's proof of Theorem 24.9 on `ℝⁿ`.
+  suffices instead of `∂f = ∂g`, as in Rockafellar's proof of Theorem 24.9 on `ℝⁿ`. ReasBook proves Rockafellar's
+  theorem for `∂f = ∂g` (branch `v4.26.0`); it does not cover Chapter 22 of Bauschke–Combettes.
   Lean: [`ConvexFun.exists_eq_add_const_of_subdifferential_subset`](ConvexAnalysis/CyclicMonotone.lean#ConvexAnalysis.ConvexFun.exists_eq_add_const_of_subdifferential_subset).
 - **Cyclic monotonicity of linear maps**: a linear map, continuous or not, is cyclically monotone iff it is
   symmetric and positive.
   Lean: [`isCyclicallyMonotone_linearMap_iff_isPositive`](ConvexAnalysis/CyclicMonotone.lean#ConvexAnalysis.isCyclicallyMonotone_linearMap_iff_isPositive).
 - **Haugazeau's strongly convergent forward–backward method** (Bauschke–Combettes, Corollary 30.12) with steps up to
-  `γ L ≤ 2`; the book has `< 2`.
+  `γ L ≤ 2`; the book has `< 2`. ReasBook does not cover this chapter.
   Lean: [`IsMaximalMonotone.haugazeau_forwardBackward_tendsto`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.IsMaximalMonotone.haugazeau_forwardBackward_tendsto).
 - **Fixed point sets on a domain** (Bauschke–Combettes, Propositions 4.22, 4.23): closed without continuity or
-  completeness; Browder's approximating curve with an anchor outside the domain.
+  completeness; Browder's approximating curve with an anchor outside the domain. ReasBook proves both propositions with
+  the hypotheses of the book.
   Lean: [`isClosed_inter_fixedPoints_of_norm_sub_le`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.isClosed_inter_fixedPoints_of_norm_sub_le),
   [`tendsto_prox_inter_fixedPoints_of_eq_smul_add`](ConvexAnalysis/Halpern.lean#ConvexAnalysis.tendsto_prox_inter_fixedPoints_of_eq_smul_add).
-- **Toland duality** (Bauschke–Combettes, Corollary 14.20) without properness of `g`.
+- **Toland duality** (Bauschke–Combettes, Corollary 14.20) without properness of `g`. ReasBook states it with the
+  hypotheses of the book, with `sorry` for the proof.
   Lean: [`iInf_sub_eq_iInf_fenchelConjugate_sub`](ConvexAnalysis/DCProgramming.lean#ConvexAnalysis.iInf_sub_eq_iInf_fenchelConjugate_sub).
 - **The canonical d.c. program** (Horst–Tuy, Theorem X.1, necessary part): lower semicontinuity of the reverse
   convex constraint at the point, no convexity or boundedness.
@@ -920,14 +948,15 @@ counterexample to the first reading and the statement under the contextual one.
   definite one, in any Banach space.
   Lean: [`norm_newtonSeq_succ_sub_le_mul_sq`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.norm_newtonSeq_succ_sub_le_mul_sq).
 - **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
-  not be compact.
+  not be compact. ReasBook proves the theorem in the printed form, with a compact domain.
   Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).
 - **Mirror descent** (Beck, Lemmas 9.14 and 9.25, Theorems 9.16, 9.18, 9.26 and 9.27): in every real normed space
   instead of finite dimension, and against every point `u` of the feasible set, so no minimizer needs to exist. In
   Lemma 9.14 and Theorems 9.16 and 9.26 the number `Θ` need only bound the Bregman distance of this `u` to the start (Beck:
   of all feasible points); Theorems 9.18 and 9.27 have the distance of a minimizer already in the source. In Lemma 9.25
   and Theorem 9.27 the function `h` of the composite method need only be bounded below by some `m` at the iterates (Beck:
-  `h ≥ 0`), with `h (x 0) - m` for the term `h (x 0)` there; in Theorem 9.26 `h (x 0) ≤ h (x k)` replaces `h ≥ 0 = h (x 0)`.
+  `h ≥ 0`), with `h (x 0) - m` for the term `h (x 0)` there; in Theorem 9.26 `h (x 0) ≤ h (x k)` replaces
+  `h ≥ 0 = h (x 0)`. ReasBook proves these results in the setting of the book.
   Lean: [`mirrorDescent_bestValue_sub_le`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le),
   [`mirrorDescent_bestValue_sub_le_of_const`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le_of_const),
   [`mirrorDescent_tendsto_bestValue`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_tendsto_bestValue),

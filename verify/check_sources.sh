@@ -4,8 +4,8 @@
 #    it and verify/Axioms.lean scans it.
 # 2. No option or command that would get a proof past the kernel or hide part of a file, here and
 #    in verify/NonVacuity.lean (which also may not contain `sorry` or `axiom`).
-# 3. No line of a Lean file in ConvexAnalysis/ and verify/ is longer than 100 characters (characters,
-#    not bytes); lines with a URL are exempt.
+# 3. No line of ConvexAnalysis.lean or of a Lean file in ConvexAnalysis/, verify/ and tools/ is longer
+#    than 100 characters (characters, not bytes); lines that contain a URL are exempt.
 set -euo pipefail
 fail=0
 while IFS= read -r f; do
@@ -20,7 +20,7 @@ if grep -rnE 'debug\.|#exit|native_decide|implemented_by|@\[extern' ConvexAnalys
   echo "forbidden option or command (see above)"
   fail=1
 fi
-if ! find ConvexAnalysis ConvexAnalysis.lean verify -name '*.lean' -print0 | sort -z |
+if ! find ConvexAnalysis ConvexAnalysis.lean verify tools -name '*.lean' -print0 | sort -z |
     xargs -0 perl -CSD -ne 'chomp;
       if (length > 100 && !m{https?://}) {
         printf "%s:%d: %d characters\n", $ARGV, $., length; $bad = 1 }

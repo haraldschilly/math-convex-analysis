@@ -112,7 +112,8 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   form by transvections (`Mathlib/LinearAlgebra/Matrix/Transvection.lean`); open pull request
   #43691 adds Gaussian elimination to triangular form with row exchanges, as an existence
   statement. None of these computes the elimination recursively, as the interval case needs.
-  optlib and ReasBook have nothing on the topic.
+  optlib has nothing on the topic, and a text search of the version branches of ReasBook
+  (2026-12-26) found none.
 
 ## References
 

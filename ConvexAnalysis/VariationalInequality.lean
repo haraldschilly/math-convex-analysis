@@ -99,8 +99,11 @@ Theorem (4.4.6) they use their elementary KKM principle in Hilbert spaces (Theor
 
 Mathlib has no variational inequalities, no Hartman–Stampacchia, Stampacchia or Minty–Browder
 theorem; no open pull request covers them (searched 2026-12-03 for variational inequality,
-Stampacchia, Hartman Stampacchia, Minty, Browder, monotone operator, hemicontinuous). optlib and
-ReasBook have none.
+Stampacchia, Hartman Stampacchia, Minty, Browder, monotone operator, hemicontinuous). optlib has
+none. ReasBook has the characterization of projections by a variational inequality ([BC, Theorem
+3.16][BC]) and the gap function of affine variational inequalities (Nesterov's smoothing technique,
+in its formalization of his book); a text search of its version branches (2026-12-26) found no
+existence theorem of the kind proved here. Nothing is adapted.
 
 ## References
 

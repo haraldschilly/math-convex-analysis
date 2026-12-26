@@ -107,7 +107,10 @@ no open Mathlib PR covers them (searched for quadratic programming, active set, 
 KKT, Karush, Lagrange multipliers, convex quadratic, inertia, Sylvester's law of inertia); the
 only KKT-related PR is about subgradients of the absolute value and the `ℓ¹` norm. optlib has
 no quadratic programming. ReasBook's formalization of the quadratic programming chapter of
-Sun–Yuan contains `sorry` in the active-set algorithm and its termination; nothing is adapted.
+Sun–Yuan contains `sorry` in the active-set algorithm and its termination on its branch v4.30.0 and
+is complete on its later branch `book/optimization-lean432` (no `sorry` by a text search on
+2026-12-26), for positive semidefinite Hessians and with linear independence as a hypothesis;
+nothing is adapted.
 
 Not formalized: the inertia of the KKT matrix ([NW, Theorem 16.3][NW]), the Schur-complement
 and null-space methods of Section 16.2, the projected conjugate gradient method of Section 16.3,

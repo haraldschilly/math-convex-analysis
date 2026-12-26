@@ -67,7 +67,8 @@ Mathlib has no nonlinear conjugate gradient method, and no open Mathlib PR propo
 (searched on 2026-12-03 for conjugate gradient, Fletcher-Reeves, Polak-Ribiere, nonlinear CG).
 optlib has none. ReasBook's formalization of [Sun–Yuan][SunYuan2006] (branch v4.30.0,
 Chapter 4) states the Fletcher–Reeves and Dai–Yuan convergence theorems (Theorems 4.3.5,
-4.3.6) with `sorry`; nothing is adapted from it.
+4.3.6) with `sorry`; its later branch `book/optimization-lean432` proves them. Nothing is adapted
+from it.
 
 ## References
 

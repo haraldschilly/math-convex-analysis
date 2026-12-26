@@ -91,7 +91,8 @@ searches, for which Liu and Nocedal refer to Byrd and Nocedal.
 Mathlib has no quasi-Newton method, and no open pull request covers one (searched on 2026-12-25 for
 BFGS, quasi-Newton, limited memory). optlib has no quasi-Newton methods. ReasBook (branch v4.30.0,
 [Sun–Yuan][SunYuan2006], Section 5.7) defines the two-loop recursion and the method with matrices
-and states the R-linear rate (Theorem 5.7.7) with `sorry`; nothing is adapted.
+and states the R-linear rate (Theorem 5.7.7) with `sorry`; its later branch
+`book/optimization-lean432` proves it. Nothing is adapted.
 
 ## References
 

@@ -121,7 +121,8 @@ ReasBook's formalization of [Sun–Yuan][SunYuan2006] (branch v4.30.0) treats tr
 in its Chapter 6 with matrices on `EuclideanSpace ℝ (Fin n)`: the characterization of the
 subproblem solutions (its Theorem 6.1.2), Cauchy decrease (Lemmas 6.1.3–6.1.5), the double dogleg
 path (Theorem 6.1.11) and Steihaug's method; its global convergence theorem (Theorem 6.1.10, with
-Lemmas 6.1.6, 6.1.7) contains `sorry`. Nothing is adapted from it.
+Lemmas 6.1.6, 6.1.7) contains `sorry` there and is proved, with changed hypotheses, on its later
+branch `book/optimization-lean432`. Nothing is adapted from it.
 
 ## References
 

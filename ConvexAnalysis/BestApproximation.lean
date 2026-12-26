@@ -72,7 +72,10 @@ von Neumann's theorem is stated with Mathlib's `Submodule.starProjection`, and
 `ConvexAnalysis.hasOrthogonalProjection_inf` gives `U ⊓ V` an orthogonal projection in a complete
 space, so that only `U` and `V` need one. Mathlib has no metric projection onto
 convex sets and none of these algorithms, and no open Mathlib pull request adds them (searched on
-2026-12-01); neither do optlib and ReasBook.
+2026-12-01); neither does optlib. ReasBook (branch `v4.30.0`, no `sorry` in these files by a text
+search on 2026-12-26) proves for cyclic projections the weak convergence [BC, Corollary 5.24][BC]
+and the theorem of von Neumann and Halperin for finitely many closed affine subspaces [BC, Corollary
+5.30][BC], and has the alternating projection method of [Beck, Chapter 8][Beck]. Nothing is adapted.
 
 `ConvexAnalysis.haugazeauQ` is defined by the explicit formula of [BC]. That it is the projection is
 proved by checking the Karush–Kuhn–Tucker conditions for the two half-spaces in each of the three

@@ -160,8 +160,9 @@ incumbent values `ConvexAnalysis.bestValue f x k = min_{j ≤ k} f (x j)`:
   `BranchAndBound.lean` covers the multivariate case).
 * Mathlib (master, searched 2026-12-10 for Piyavskii, Shubert, saw-tooth, sawtooth, Lipschitz
   global optimization) has no Lipschitz global optimization, and no open pull request proposes
-  it; optlib has none, and ReasBook (all branches) has none (its formalization of Nesterov's book
-  has the uniform grid method only, which `GlobalComplexity.lean` covers).
+  it; optlib has none, and a text search of the version branches of ReasBook (2026-12-26) found only
+  the uniform grid method and its lower bound, in its formalization of Nesterov's book (see
+  `GlobalComplexity.lean`).
 
 ## References
 

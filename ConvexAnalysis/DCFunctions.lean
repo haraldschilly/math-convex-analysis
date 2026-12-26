@@ -78,8 +78,9 @@ condition [HT, Theorem X.1][HT].
   [HT]) and the d.c. property of `d_M²` for closed `M` ([HT, Example I.4][HT], Asplund) are not
   formalized.
 * Mathlib has no d.c. functions, and no open Mathlib pull request covers them (searched on
-  2026-12-03 for "difference of convex", "DC function", "DC programming"); neither optlib nor
-  ReasBook has them (searched on 2026-12-03).
+  2026-12-03 for "difference of convex", "DC function", "DC programming"); optlib does not have
+  them, and a text search of the version branches of ReasBook (2026-12-26) found none (it states
+  Toland's duality, see `ConvexAnalysis.DCProgramming`).
 
 ## References
 

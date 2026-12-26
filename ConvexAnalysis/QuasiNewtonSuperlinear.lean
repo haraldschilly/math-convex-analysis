@@ -95,8 +95,10 @@ Mathlib has no quasi-Newton methods and no Dennis–Moré theory, and no open Ma
 them (searched on 2026-12-03 for BFGS, quasi-Newton, SR1, DFP, Broyden, secant update,
 Dennis–Moré, superlinear). optlib has no quasi-Newton method. ReasBook's formalization of
 [Sun–Yuan][SunYuan2006] (branch v4.30.0, Chapter 5) states the superlinear convergence of DFP and
-of the restricted Broyden class (Theorems 5.4.20, 5.4.24) with `sorry`. Nothing is adapted from
-it.
+of the restricted Broyden class (Theorems 5.4.20, 5.4.24) with `sorry`; its later branch
+`book/optimization-lean432` proves both with added hypotheses (for example on the starting point)
+and has a counterexample to an earlier form of its statement of Theorem 5.4.24. Nothing is adapted
+from it.
 
 ## References
 

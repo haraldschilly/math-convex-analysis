@@ -99,8 +99,10 @@ Newton and inexact Newton methods with Wolfe steps.
 * Mathlib has Newton's method only for polynomials (`Polynomial.newtonMap`) and no inexact Newton
   method or merit function for systems of equations; no open Mathlib PR covers them (searched on
   2026-12-03 for "inexact Newton", "nonlinear equations", "forcing term", "secant method").
-  optlib has no methods for nonlinear equations; ReasBook's Lean files (default branch) contain
-  no inexact Newton method.
+  optlib has no methods for nonlinear equations; ReasBook's formalization of [Sun–Yuan][SunYuan2006]
+  has the local convergence of inexact Newton methods (Theorems 3.6.2, 3.6.4, 3.6.6 and 3.6.7,
+  partly with changed hypotheses; complete on its branch `book/optimization-lean432`, no `sorry` by
+  a text search on 2026-12-26). Nothing is adapted.
 
 ## References
 

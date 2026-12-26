@@ -140,7 +140,10 @@ interval matrices, solution sets and hulls are those of `ConvexAnalysis.Interval
   the open pull requests #39914, #39919, #39920, #39921, #39922, #39923 and #39925. Mathlib has the
   Levy–Desplanques theorem `Matrix.det_ne_zero_of_sum_row_lt_diag`, which
   `ConvexAnalysis.IntervalArith.IsHMatrix.isUnit_of_map_pure` extends from strictly diagonally
-  dominant matrices to real H-matrices. optlib and ReasBook have nothing on the topic.
+  dominant matrices to real H-matrices. optlib has nothing on the topic. ReasBook has the
+  invertibility of strictly and of irreducibly diagonally dominant matrices ([Sun–Yuan, Theorem
+  1.2.13][SunYuan2006]); a text search of its version branches (2026-12-26) found no M- or
+  H-matrices.
 
 ## References
 

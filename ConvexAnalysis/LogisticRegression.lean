@@ -121,8 +121,11 @@ local norm of the Hessian; the Euclidean error bound
 Mathlib has `Real.sigmoid` but no logistic loss, logistic regression, self-concordance or Newton
 method for optimisation; no open Mathlib PR proposes them (searched on 2026-12-03 for logistic,
 sigmoid, concordant, Newton, softplus, log-sum-exp, cross entropy; found only PRs on Newton
-polygons and the Newton–Maclaurin inequalities). optlib and ReasBook contain no logistic
-regression and no self-concordance; nothing is adapted.
+polygons and the Newton–Maclaurin inequalities). optlib contains no logistic regression and no
+self-concordance. ReasBook has self-concordant functions and the damped Newton method after
+[Nesterov, Chapter 5][Nesterov] (see `ConvexAnalysis.SelfConcordant`) and the conjugate of the
+logistic loss ([BC, Example 13.2][BC]); a text search of its version branches (2026-12-26) found no
+logistic regression. Nothing is adapted.
 
 ## References
 

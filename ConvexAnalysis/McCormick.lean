@@ -170,8 +170,10 @@ of vertices.
   [HT, Proposition X.15][HT] gives only a minimizer on the boundary.
 * Mathlib (master, searched 2026-12-15 for "McCormick", "bilinear program", "convex envelope",
   "convex underestimator", "bilinear relaxation") has no McCormick relaxation and no convex
-  envelope, and no open pull request covers them. optlib and ReasBook (default branches, code
-  search for "McCormick", "bilinear", "convex envelope") have nothing on them.
+  envelope, and no open pull request covers them. optlib has nothing on them. ReasBook has the lower
+  semicontinuous convex envelope as a biconjugate ([BC, Proposition 13.45][BC]) and the convex hull
+  of a function ([R, Section 5][R]); a text search of its version branches (2026-12-26) for
+  "McCormick" and "bilinear program" found nothing.
 
 ## References
 

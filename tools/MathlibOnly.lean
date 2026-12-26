@@ -34,4 +34,5 @@ run_cmd do
     let stmt ← liftTermElabM <| withOptions (fun o => o.setBool `pp.fullNames true) do
       return toString (← ppExpr info.type)
     lines := lines.push s!"-- {mod}\ntheorem {c} :\n    {stmt.replace "\n" "\n    "}\n"
-  logInfo m!"{lines.size} theorems with statements in Mathlib's language:\n\n{"\n".intercalate lines.toList}"
+  let text := "\n".intercalate lines.toList
+  logInfo m!"{lines.size} theorems with statements in Mathlib's language:\n\n{text}"

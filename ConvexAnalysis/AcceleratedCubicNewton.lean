@@ -60,9 +60,13 @@ constant `8` (4.2.47). The choice is derived from `a_k^(-3/2) A_{k+1} ≥ 2/3`, 
 `C ≥ 4 (L + M)` (`ConvexAnalysis.forall_cubicWeight_condition_iff`), and with the parameters of the
 book it fails for `k = 3` (`ConvexAnalysis.not_cubicWeight_condition`). The original paper [Nesterov
 2008][Nesterov2008] has the correct estimate, `C = 12 L` and the constant `14` ((4.7) and Theorem 2
-of the discussion paper), which are the ones used here. This does not show that (4.2.47) is false
-for the method with `C = 6 L`; only its proof fails. Lemma 4.2.7 and Theorem 4.2.4 of the book use
-the constant `8`; they are stated here with `14`.
+of the discussion paper), which are the ones used here. With the parameters of the book the bound
+(4.2.47) is false: this is proved in ReasBook (branch `book/optimization-lean432`, commit of
+2026-12-19, `AcceleratedCubic.Excursion.Profile.printed_counterexample`), with a convex function on
+`ℝ²` with a `1`-Lipschitz Hessian and a run whose error at some step exceeds the bound, even with
+`14` in place of `8` (`counterexample` there). We have read these statements but not built the
+proof; here only the failure of (4.2.43) is shown. Lemma 4.2.7 and Theorem 4.2.4 of the book use the
+constant `8`; they are stated here with `14`.
 
 *The start of Theorem 4.2.4.* The process (4.2.64) for strongly convex functions starts at
 `y₀ = T_L(x₀)`, and the induction in its proof needs `‖y₀ - x⋆‖ ≤ R`, which is said to hold because
@@ -86,10 +90,13 @@ Lemma 4.2.4 (`‖·‖³ / 3` has a `2`-Lipschitz Hessian); the count of stages 
 lower complexity bounds and optimal methods of Section 4.3; inexact and adaptive variants.
 
 Mathlib has no cubic regularization, and no open pull request covers it (searched on 2026-12-25 for
-cubic regularization, Newton method, uniformly convex). ReasBook (branch v4.30.0; its directory is
-named after the 2004 edition, Chapter 4) has Lemma 4.2.5, among others of Section 4.2, and states
-the rate of the accelerated method with the constants of the book, where the proof depends on
-`sorry`; nothing is adapted.
+cubic regularization, Newton method, uniformly convex). ReasBook (its directory is named after the
+2004 edition, Chapter 4) has Lemma 4.2.5, among others of Section 4.2. Its branch v4.30.0 states the
+rate of the accelerated method with the constants of the book, with `sorry` in the proof; its later
+branch `book/optimization-lean432` (no `sorry` by a text search on 2026-12-26) has the
+counterexample above, the rate with `C = 12 L` and the constant `14`, and the bound with `8` for the
+method of the book in special cases, among them `k ≤ 7` and dimension one. The rate here was proved
+independently; nothing is adapted.
 
 ## References
 

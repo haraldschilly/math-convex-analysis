@@ -186,8 +186,11 @@ function for every method.
   no pull request for "oracle complexity", "lower bound complexity optimization", "resisting
   oracle", "zero-order", "uniform grid" or "information-based complexity"; PR #20924 on
   oracle-based computation in `Computability/QueryComplexity`, upper bounds only, was closed).
-  ReasBook formalizes parts of [Nesterov][Nesterov] (tag `v4.30.0`) but not Section 1.1.3;
-  optlib formalizes upper complexity bounds of first-order methods only.
+  ReasBook (branch `v4.30.0`) proves the results of [Nesterov, Section 1.1.3][Nesterov] in their
+  printed form: the uniform grid method with at most `(⌊L / (2ε)⌋ + 1)ⁿ` calls and the lower bound
+  `⌊L / (2ε)⌋ⁿ` for `ε < L / 2` (its Theorem 1.3.6, Corollary 1.3.8 and Theorem 1.3.9). The exact
+  complexity here was not found there. optlib formalizes upper complexity bounds of first-order
+  methods only.
 
 ## References
 

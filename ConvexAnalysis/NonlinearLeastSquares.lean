@@ -145,8 +145,9 @@ least squares in its Chapter 7 with matrices on `EuclideanSpace ℝ (Fin n)`: lo
 Gauss–Newton method for `C²` residuals (its Theorems 7.2.2–7.2.4), the strict decrease of the
 Levenberg–Marquardt step norm and of its angle with `-g` (Theorems 7.3.1, 7.3.2), the subproblem
 (Theorems 7.3.3, 7.3.4), condition numbers (Theorem 7.3.5) and a Levenberg–Marquardt method with
-Armijo steps (Theorem 7.3.6); its Theorems 7.3.7, 7.3.8, 7.3.10 and 7.4.3 contain `sorry`.
-Nothing is adapted from it.
+Armijo steps (Theorem 7.3.6); its Theorems 7.3.7, 7.3.8, 7.3.10 and 7.4.3 contain `sorry` there and
+are proved, 7.4.3 with changed hypotheses, on its later branch `book/optimization-lean432`. Nothing
+is adapted from it.
 
 ## References
 

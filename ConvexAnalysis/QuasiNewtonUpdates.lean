@@ -132,8 +132,9 @@ no quasi-Newton method. ReasBook's formalization of [Sun–Yuan][SunYuan2006] (b
 Chapter 5, matrices on `EuclideanSpace ℝ (Fin n)`) proves the positive definiteness criteria of
 DFP and of the Broyden class (Theorems 5.1.5, 5.2.2) and the degenerate value (Theorem 5.2.3)
 without `sorry`; its quadratic termination theorems for SR1 and the Broyden class
-(Theorems 5.1.2, 5.2.1) contain `sorry`. Its Theorem 5.1.2 states termination of SR1 after
-`n + 1` steps. Nothing is adapted from it.
+(Theorems 5.1.2, 5.2.1) contain `sorry` there and are proved on its later branch
+`book/optimization-lean432`. Its Theorem 5.1.2 states termination of SR1 after `n + 1` steps.
+Nothing is adapted from it.
 
 ## References
 

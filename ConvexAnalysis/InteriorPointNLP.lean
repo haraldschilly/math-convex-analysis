@@ -129,8 +129,10 @@ property of the merit function (19.26). The primal log-barrier method of Section
 Mathlib (master, 2026-12-04) has no interior-point or barrier methods, no central path and no
 constraint qualifications; open pull requests found by `gh search prs` for barrier, interior
 point, central path, Mangasarian, constraint qualification, KKT, penalty function and log barrier
-do not cover the topic. optlib and ReasBook have no interior-point methods for nonlinear programs;
-nothing is adapted.
+do not cover the topic. optlib has no interior-point methods. ReasBook has the interior-point
+penalty functions of [Sun–Yuan, Section 10.3][SunYuan2006] and barrier methods after
+[Nesterov][Nesterov] (see `ConvexAnalysis.BarrierMethods`); a text search of its version branches
+(2026-12-26) found no primal-dual method for nonlinear programs. Nothing is adapted.
 
 ## References
 

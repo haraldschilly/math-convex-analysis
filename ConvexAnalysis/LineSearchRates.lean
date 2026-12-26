@@ -85,8 +85,8 @@ ReasBook's formalization of [Sun–Yuan][SunYuan2006] (branch v4.30.0) treats li
 steepest descent in its Chapters 2 and 3 on `Fin n → ℝ`: its Theorem 3.1.5, steepest descent with
 exact line searches on a positive definite quadratic with the Kantorovich bound, is proved with the
 spectral theorem for matrices, and its Theorem 3.1.7, the analogue of NW's Theorem 3.4, contains
-`sorry`. Nothing is adapted from it; the proofs here are independent and hold in inner product
-spaces.
+`sorry` there and is proved on its later branch `book/optimization-lean432`. Nothing is adapted from
+it; the proofs here are independent and hold in inner product spaces.
 
 ## References
 

@@ -95,7 +95,10 @@ has the mean ergodic theorem [BC, Corollary 30.5][BC]
 iteration with `t n = 1 / (n + 2)`, and Banach's fixed point theorem (`ContractingWith.fixedPoint`),
 which gives the approximating curve. No open Mathlib pull request covers these topics (searched
 2026-12-03 for Browder Gohde Kirk, nonexpansive fixed point, nonexpansive, Kirk fixed point,
-Halpern, Wittmann, approximating curve, Dykstra); optlib and ReasBook have none of them.
+Halpern, Wittmann, approximating curve, Dykstra); optlib has none of them. ReasBook's formalization
+of [BC][BC] (branch `v4.30.0`, Chapters 1–20) proves the Browder–Göhde–Kirk theorem [BC, Theorem
+4.29][BC]; a text search of its version branches (2026-12-26) found no Halpern iteration and no
+method of Dykstra or Haugazeau. Nothing is adapted.
 
 Not formalized: Dykstra's algorithm for `m` sets [BC, Theorem 30.7][BC] (`BestApproximation.lean`
 has two sets), Halpern's iteration for compositions of averaged maps [BC, Corollary 30.3][BC] and

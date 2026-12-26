@@ -87,8 +87,10 @@ Frobenius norm, and the local superlinear convergence of the method with unit st
 * Mathlib has no Broyden method, secant update, bounded deterioration theorem or Frobenius norm of
   operators; an open Mathlib PR (#41477) proposes the Hilbert–Schmidt inner product and norm, which
   would provide the Frobenius norm of operators. Searched on 2026-12-03 for "Broyden", "secant
-  method", "bounded deterioration", "Frobenius norm", "quasi-Newton". Neither optlib nor
-  ReasBook's Lean files (default branch) contain Broyden's method.
+  method", "bounded deterioration", "Frobenius norm", "quasi-Newton". optlib has no Broyden method.
+  ReasBook has the Broyden class of quasi-Newton updates for minimization ([Sun–Yuan, Chapter
+  5][SunYuan2006]); a text search of its version branches (2026-12-26) found no Broyden method for
+  nonlinear equations.
 
 ## References
 

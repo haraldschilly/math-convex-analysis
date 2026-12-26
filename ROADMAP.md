@@ -1495,8 +1495,10 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   convergence of the iterates for nonconvex objectives. Neither Mathlib nor an open Mathlib PR has the
   Robbins–Siegmund lemma or stochastic approximation (searched for Robbins, Siegmund, Robbins-Monro, almost
   supermartingale, supermartingale convergence, nonnegative supermartingale, stochastic approximation, stochastic
-  gradient, SGD; only Ville's inequality, #45429, concerns nonnegative supermartingales); optlib and ReasBook have
-  no stochastic methods.
+  gradient, SGD; only Ville's inequality, #45429, concerns nonnegative supermartingales); optlib has no stochastic
+  methods; ReasBook has the stochastic projected subgradient method in expectation ([Beck, Theorem 8.35]) and stochastic
+  complexity bounds for an augmented Lagrangian method, but no Robbins–Siegmund lemma was found (text search of its
+  version branches, 2026-12-26).
 - [x] quasi-Newton methods: the BFGS update (secant equation, positive definiteness under the curvature condition),
   global convergence for strongly convex functions with Wolfe steps, the Dennis–Moré characterization of
   superlinear convergence. Done in `QuasiNewton.lean`, citing [NW, Chapters 3, 6] by result (numbers checked against
@@ -1597,7 +1599,9 @@ Fixed points, monotone operators and first-order methods:
   in finite dimension for errors depending on `z`. Mathlib has no Fejér or quasi-Fejér sequences and no
   Krasnosel'skiĭ–Mann iteration; no open PR (searched 2026-12-03 for Fejer, Fejér, quasi-Fejer, Krasnoselskii,
   Krasnoselskii-Mann, Mann iteration, nonexpansive, fixed point iteration, averaged operator, Robbins Siegmund,
-  almost supermartingale); optlib and ReasBook have none.
+  almost supermartingale); optlib has none; ReasBook (v4.30.0) has [BC, Lemma 5.31, Definition 5.32, Theorems 5.33 and
+  5.36, Proposition 5.34, Corollary 5.37], with Theorem 5.33 for errors independent of the point of `C` (an earlier
+  record that it has none was wrong).
 - [x] B. the projected subgradient method with Polyak and dynamic steps [Beck, Section 8.2]. Done in
   `ProjectedSubgradient.lean`, for real-valued `f` on a convex `C` with subgradients `u k ∈ ∂(f + ι_C) (x k)` (which
   contain Beck's `∂f (x k)`; only the values on `C` matter) and the step as the hypothesis `IsProxAt (convexIndicator
@@ -1629,8 +1633,8 @@ Fixed points, monotone operators and first-order methods:
   rate), and the convex feasibility problem with the greedy projection algorithm [Beck, Section 8.2.3] (needs the
   subdifferential of `max_i d_{S_i}`; alternating projections are in `BestApproximation.lean`). Mathlib has no
   subgradient method; no open PR (searched 2026-12-03 for subgradient method, projected subgradient, Polyak step,
-  projected gradient, subgradient; only #45868 and #39168 on subgradients); optlib has the unconstrained method only,
-  ReasBook none.
+  projected gradient, subgradient; only #45868 and #39168 on subgradients); optlib has the unconstrained method only;
+  ReasBook (v4.30.0) has the projected method after [Beck, Chapter 8].
 - [x] C. the conditional gradient (Frank–Wolfe) method [Beck, Chapter 13]. Done in `ConditionalGradient.lean`,
   for `F = f + g` on a convex set `C` of a real inner product space, `f` with an `L`-Lipschitz gradient within `C`
   (Beck: `L`-smooth on an open set containing `dom g`), `g : H → ℝ` convex on `C` (Beck's proper closed convex `g`
@@ -1671,8 +1675,9 @@ Fixed points, monotone operators and first-order methods:
   block method [Beck, Section 13.4] and [Beck, Lemma 13.13] for `p > 1` (only needed there), and Nesterov's analysis
   for Hölder continuous gradients [Nesterov, Section 6.4]. Mathlib has no conditional gradient method, Frank–Wolfe
   gap or strongly convex sets; no open PR (searched 2026-12-03 for Frank-Wolfe, Frank Wolfe, conditional gradient,
-  linear minimization oracle, strongly convex set, duality gap; the only hit, #39030, is unrelated); optlib and
-  ReasBook have none.
+  linear minimization oracle, strongly convex set, duality gap; the only hit, #39030, is unrelated); optlib has none;
+  ReasBook (v4.30.0) has the generalized conditional gradient method in finite dimension ([Beck, Theorems 13.6, 13.9,
+  13.14, 13.27] with their lemmas; an earlier record that it has none was wrong).
 - [x] D. cyclic monotonicity and Rockafellar's characterization of subdifferentials [BC, Sections 22.2–22.4],
   [R, Section 24]. Done in `CyclicMonotone.lean`, for operators `T : H → Set H` on a real inner product space:
   `IsNCyclicallyMonotone n T` (cycles `x : Fin n → H` closed by `finRotate n`; trivial for `n ≤ 1`, so
@@ -1791,7 +1796,8 @@ Fixed points, monotone operators and first-order methods:
   and Lax–Milgram); no open PR (searched 2026-12-03 for variational inequality, Ky Fan, minimax inequality,
   Hartman Stampacchia, Stampacchia, Leray Schauder, Schaefer fixed point, Fan Browder, KKM, Minty, Browder,
   nonlinear alternative, hemicontinuous, monotone operator, quasiconcave; the only related hits are the merged
-  Sion PR #31560 and the open #39393 on von Neumann's theorem); optlib and ReasBook have none.
+  Sion PR #31560 and the open #39393 on von Neumann's theorem); optlib has none; in ReasBook no such existence theorem
+  was found (text search of its version branches, 2026-12-26).
 - [x] F. Browder–Göhde–Kirk [BC, Theorem 4.29] and Halpern iterations [BC, Section 30.1]. Done in
   `Halpern.lean`, for `T : H → H` nonexpansive on a real Hilbert space; the forms of [BC] for a self-map of a
   closed convex `D` (`LipschitzOnWith 1 T D`, `MapsTo T D D`) follow through `T ∘ P_D`, which is nonexpansive with
@@ -1851,7 +1857,8 @@ Fixed points, monotone operators and first-order methods:
   mean ergodic theorem [BC, Corollary 30.5] (`ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection`),
   the linear case with `t n = 1 / (n + 2)`. No open PR (searched 2026-12-03 for Browder Gohde Kirk, nonexpansive
   fixed point, nonexpansive, Kirk fixed point, Halpern, Wittmann, approximating curve, Dykstra; the only hit,
-  #45387, is on row-stochastic matrices); optlib and ReasBook have none.
+  #45387, is on row-stochastic matrices); optlib has none; ReasBook (v4.30.0) proves [BC, Theorem 4.29]; no Halpern
+  iteration was found (text search of its version branches, 2026-12-26).
 
 Global optimization (Horst–Tuy):
 - [x] G. concave minimization: minima at extreme points, convex envelopes, simplicial bisection and simplicial branch
@@ -2001,7 +2008,8 @@ Global optimization (Horst–Tuy):
   Sections III.5, III.6]); the ε-subdifferential form of Toland's dual correspondence. Mathlib has no d.c. functions,
   Toland duality, DCA, outer approximation, cutting planes or concavity cuts, and no open PR (searched 2026-12-03 for
   difference of convex, DC function, DC programming, DCA, Toland, outer approximation, cutting plane, Kelley,
-  concavity cut); optlib has none; ReasBook states [BC, Corollary 14.20] with `sorry`
+  concavity cut); optlib has none; ReasBook has the intersection cuts of integer programming and states [BC, Corollary
+  14.20] with `sorry`
   (`toland_singer_inf_sub_eq_inf_conjugate_sub`, v4.30.0 branch), not adapted.
   Reviewed by Claude and by Gemini (Google): no wrong statement; all HT and BC numbers and the bibliography data
   confirmed. Acted on: DCA criticality without (strong) convexity, completeness, lower bound or steps tending to `0`
@@ -2088,7 +2096,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   Newton method. ReasBook's formalization of Sun–Yuan [SunYuan2006] (branch v4.30.0, not on `main`) treats line
   searches, steepest descent and Newton's method (Chapters 2, 3) and quasi-Newton methods (Chapter 5) with matrices
   on `Fin n → ℝ`; its Theorem 3.1.5 (steepest descent on quadratics with the Kantorovich bound, via the spectral
-  theorem) has no `sorry`, its Theorem 3.1.7 (the analogue of NW's Theorem 3.4) has one. The M16 records "ReasBook
+  theorem) has no `sorry`, its Theorem 3.1.7 (the analogue of NW's Theorem 3.4) has one there (complete on
+  `book/optimization-lean432`). The M16 records "ReasBook
   has no line search / quasi-Newton methods" were wrong and are corrected in `LineSearch.lean` and
   `QuasiNewton.lean`; nothing is adapted.
   Reviewed by Claude and by Gemini (Google): no wrong statement; both confirmed the `c₁ = 1/2` counterexample
@@ -2164,7 +2173,9 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   trust-region, Cauchy point, dogleg, More Sorensen). optlib has none. ReasBook's Sun–Yuan formalization (branch
   v4.30.0, Chapter 6, matrices on `EuclideanSpace ℝ (Fin n)`) has the subproblem characterization (Theorem 6.1.2),
   Cauchy decrease (Lemmas 6.1.3–6.1.5), the double dogleg path (Theorem 6.1.11) and Steihaug's method; its global
-  convergence (Theorem 6.1.10, Lemmas 6.1.6, 6.1.7) contains `sorry`; nothing is adapted.
+  convergence (Theorem 6.1.10, Lemmas 6.1.6, 6.1.7) contains `sorry` (complete, partly with changed hypotheses, on
+  `book/optimization-lean432`); nothing
+  is adapted.
   Reviewed by Claude and by Gemini (Google): no wrong statement; all NW numbers and both new bibliography entries
   confirmed; the Moré–Sorensen necessity proof is sound in every inner product space; the (4.34) slip confirmed
   (Claude on the rendered page, Gemini with an explicit example). Acted on: non-uniqueness of `p^B` and of dogleg steps
@@ -2234,7 +2245,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   extremal). optlib has none. ReasBook's Sun–Yuan formalization (branch v4.30.0, Chapter 4) has conjugate families and
   the termination of quadratic conjugate direction methods (Definition 4.1.1, Theorem 4.1.3) on
   `EuclideanSpace ℝ (Fin n)` with matrices; its linear CG theorem (4.2.1) and the Fletcher–Reeves and Dai–Yuan
-  theorems (4.3.5, 4.3.6) contain `sorry`; nothing is adapted. Reviewed by Claude and by Gemini (Google): no wrong
+  theorems (4.3.5, 4.3.6) contain `sorry` (complete on `book/optimization-lean432`); nothing is adapted. Reviewed by
+  Claude and by Gemini (Google): no wrong
   statement; both FINDINGS claims confirmed (Theorem 5.5: the maximum is strictly below the ratio for `k ≥ 1`,
   `λ₁ < λₙ₋ₖ`; the slip in Theorem 5.7 with an off-by-one in (5.68)); a Lipschitz gradient on the level set suffices,
   since Zoutendijk's argument uses only the endpoints. Acted on: the Krylov equalities for every `k` (a false remark
@@ -2384,7 +2396,8 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   Dennis–Moré, superlinear); optlib has none. ReasBook's Sun–Yuan formalization (branch v4.30.0, Chapter 5) proves
   the positive definiteness criteria of DFP and the Broyden class and the degenerate value (5.1.5, 5.2.2, 5.2.3); its
   quadratic termination (5.1.2, which states `n + 1` steps for SR1; 5.2.1) and its superlinear theorems for DFP and
-  restricted Broyden (5.4.20, 5.4.24) contain `sorry`; nothing is adapted.
+  restricted Broyden (5.4.20, 5.4.24) contain `sorry` (complete, partly with changed hypotheses, on
+  `book/optimization-lean432`); nothing is adapted.
   Reviewed by Claude and by Gemini (Google): no wrong Lean statement; the findings on Theorems 6.1, 6.4 and 6.6
   confirmed. Acted on: the vacuity of Theorem 6.1 for the iterations performed and the termination under the
   satisfiable reading; a positive definite SR1 stall (rational, replacing `H 0 = 0`); the positive definiteness of
@@ -2522,8 +2535,10 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   merit function; no open PR (searched 2026-12-03 for SQP, sequential quadratic, KKT matrix, saddle point matrix,
   Newton KKT, Lagrange-Newton, Dennis More, merit function). optlib has no SQP method. ReasBook's Sun–Yuan
   formalization (branch v4.30.0) states the Lagrange–Newton method and its convergence (Chapter 12, Theorems 12.1.4,
-  12.1.6, 12.3.3, Corollary 12.3.4) with `sorry` in the main theorems; nothing is adapted. Reviewed by Claude and by
-  Gemini (Google): no wrong Lean statement; both checked the counterexample by hand. Acted on: the Theorem 18.4
+  12.1.6, 12.3.3, Corollary 12.3.4) with `sorry` in the main theorems (complete, partly with changed hypotheses, on
+  `book/optimization-lean432`); nothing
+  is adapted. Reviewed by Claude and by Gemini (Google): no wrong Lean statement; both checked the counterexample by
+  hand. Acted on: the Theorem 18.4
   finding narrowed to the Newton–KKT iteration and the QP form proved under Assumptions 18.2; the Theorem 18.2 remark
   recalibrated (margin version proved, LICQ and symmetry added to the counterexample, the `δ`-family); Theorem 18.5
   weakened from strict to plain differentiability, unused hypotheses dropped from the necessity direction; Newton's
@@ -2596,8 +2611,9 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   has Newton's method only for polynomials, no inexact Newton or Broyden method, no Frobenius norm of operators; the
   open PR #41477 (Hilbert–Schmidt inner product and norm) would provide the latter and is listed in `DESIGN.md`
   (searched 2026-12-03 for Broyden, inexact Newton, secant method, nonlinear equations, bounded deterioration,
-  forcing term, Frobenius norm, quasi-Newton). optlib has no methods for nonlinear equations; ReasBook's Lean files
-  contain neither.
+  forcing term, Frobenius norm, quasi-Newton). optlib has no methods for nonlinear equations; ReasBook has inexact
+  Newton methods ([Sun–Yuan, Section 3.6]); no Broyden method for equations was found (text search of its version
+  branches, 2026-12-26).
 - [x] Q. Nesterov's lower bound for strongly convex problems and his constant-step schemes [Nesterov, Sections 2.1,
   2.2]. `EstimateSequences.lean`: estimating sequences (`IsEstimatingSequence`, Definition 2.2.1) and Lemma 2.2.1
   for every `z` (`sub_le_of_le_estimate`); the recursion (2.2.4) (`estimateSeq`) with Lemma 2.2.2 for any `φ₀`,
@@ -2716,7 +2732,9 @@ Logistic regression:
   but no logistic loss, logistic regression, self-concordance or Newton method for optimisation, and no damped Newton
   (searched 2026-12-03 for logistic, sigmoid, concordant, Newton, damped Newton, softplus, log-sum-exp, cross
   entropy, backtracking: only pull requests on Newton polygons and the Newton–Maclaurin inequalities). optlib has no
-  logistic regression, self-concordance or damped Newton; ReasBook has none either; nothing is adapted. Reviewed by
+  logistic regression, self-concordance or damped Newton; ReasBook has self-concordance and damped Newton after
+  [Nesterov, Chapter 5], but no logistic regression was found (text search of its version branches, 2026-12-26); nothing
+  is adapted. Reviewed by
   Claude and by Gemini (Google): no wrong statement. Acted on: the junk value in (9.36) (now
   `log₂ (max 1 (log₂ (ε₀ / ε)))`), the description of the global bounds as a simplification of BV, segment
   hypotheses in the quadratic phase, the damped-phase bound and the mean-form conclusion, the uniqueness
@@ -2791,8 +2809,9 @@ Linear and quadratic programming (Nocedal–Wright):
   proofs about it); closed, unmerged pull requests #7386, #9693, #10026, #10159 defined linear programs, and the open
   #42647 defines polytopes in convex spaces (searched 2026-12-03 for linear programming, LinearProgram, basic
   feasible, simplex method, simplex algorithm, Bland, cycling, pivot, extreme point polyhedron, extremePoints,
-  vertex polytope, polyhedron). optlib has only Farkas' lemma; ReasBook has no simplex method; nothing is
-  adapted.
+  vertex polytope, polyhedron). optlib has only Farkas' lemma; ReasBook (v4.30.0) has basic feasible solutions and the
+  vertices of `{x | A x ≤ b}` (Conforti–Cornuéjols–Zambelli, *Integer Programming*), but no simplex method was found
+  (text search of its version branches, 2026-12-26); nothing is adapted.
 - [x] S. quadratic programming: equality-constrained QP and the KKT system, the active-set method for convex QP
   and its finite termination [NW, Chapter 16]. Done in `QuadraticProgramming.lean` and `ActiveSetMethod.lean`, for
   `q = quadraticModel 0 c G` with symmetric `G : H →L[ℝ] H` on a real inner product space, constraints
@@ -2864,8 +2883,9 @@ Linear and quadratic programming (Nocedal–Wright):
   active-set, QP, working set, KKT, Karush, KKT quadratic, Lagrange multiplier(s), convex quadratic, quadratic
   minimization, positive semidefinite quadratic, Frank-Wolfe theorem, inertia, Sylvester law of inertia; the only
   KKT hit, #39168, is about subgradients of `|·|` and `ℓ¹`). optlib has no quadratic programming (its active set
-  appears only in the optimality conditions); ReasBook's Chapter 9 of Sun–Yuan (branch v4.30.0) states the
-  active-set algorithm and its termination with `sorry`; nothing is adapted.
+  appears only in the optimality conditions); ReasBook's Chapter 9 of Sun–Yuan (branch v4.30.0) states the active-set
+  algorithm and its termination with `sorry` (complete, partly with changed hypotheses, on `book/optimization-lean432`);
+  nothing is adapted.
   Reviews (Claude, Gemini): statements, definitions, the termination proof and all numbers of Example 16.4
   confirmed. Acted on: the move relation now adds a blocking constraint whenever there is one, as in Algorithm
   16.3 (the earlier option to keep `W` at `α = 1` let `hpos` fail on runs where Algorithm 16.3 has no zero step);
@@ -3007,7 +3027,8 @@ Linear and quadratic programming (Nocedal–Wright):
     them (searched 2026-12-04 for interior point, interior-point, quadratic program, quadratic programming, central
     path, barrier, complementarity, Wolfe dual, linear complementarity, path following, duality gap, positive
     semidefinite quadratic; only the unrelated #46209 and #39168). optlib has no interior-point methods; ReasBook's
-    (Sun–Yuan, Section 9.7) are for LP; nothing is adapted. Not a FINDINGS entry (NW state no theorem in Section 16.6).
+    (Sun–Yuan, Section 9.7) are for LP, with a definition of the framework for convex QP (Exercise 9.16); nothing is
+    adapted. Not a FINDINGS entry (NW state no theorem in Section 16.6).
     Reviews (Claude, Gemini): no wrong statement; constants re-derived and the counterexample confirmed exactly; both
     agree on no FINDINGS entry. Acted on: existence of the central path (route of the Claude review, via the
     primal–dual potential; the old docstring's claim that a Cauchy–Schwarz bound is needed is gone) with the iff, unique
@@ -3168,8 +3189,9 @@ Interval methods and qualification conditions:
     has no M-, H-, comparison, inverse positive or interval matrices and no open pull request on them (searched for
     M-matrix, H-matrix, comparison matrix, diagonally dominant, inverse positive, Oettli, Prager, interval matrix,
     spectral radius matrix, Levy-Desplanques); Perron–Frobenius is in the open PRs #39914, #39919, #39920, #39921,
-    #39922, #39923, #39925; Levy–Desplanques is `Matrix.det_ne_zero_of_sum_row_lt_diag`. optlib and ReasBook have
-    nothing on the topic. Witnesses in `verify/NonVacuity.lean` on Examples 3.4.1 and 3.4.2 (Oettli–Prager, interval
+    #39922, #39923, #39925; Levy–Desplanques is `Matrix.det_ne_zero_of_sum_row_lt_diag`. optlib has nothing on the
+    topic; in ReasBook only the invertibility of diagonally dominant matrices was found (text search of its version
+    branches, 2026-12-26). Witnesses in `verify/NonVacuity.lean` on Examples 3.4.1 and 3.4.2 (Oettli–Prager, interval
     M-matrix with inverse bounds and hull, H-matrix not M-matrix, Krawczyk inverse), a regular thin matrix that is
     not an H-matrix, Proposition 3.7.2, Example 3.6.2 for `n = 3`, the hull endpoints of Example 3.4.2, an inverse
     positive matrix that is not a Z-matrix (Kuttler, Theorem 3.6.7 (5)), `isHMatrix_iff_mid`, `IsMMatrix.sub_iff`,
@@ -3231,7 +3253,8 @@ Interval methods and qualification conditions:
     Gaussian elimination, LU decomposition, Schur complement); it has block determinants with Schur complements
     (`SchurComplement.lean`) and the transvection reduction (`Transvection.lean`); PR #43691 (Gaussian elimination
     to triangular form with row exchanges, an existence statement) does not compute the elimination recursively and
-    is not reusable here. optlib and ReasBook have nothing on the topic. Witnesses in `verify/NonVacuity.lean`: a
+    is not reusable here. optlib has nothing on the topic; in ReasBook nothing was found (text search of its version
+    branches, 2026-12-26). Witnesses in `verify/NonVacuity.lean`: a
     strongly regular matrix that is not an H-matrix (with Theorems 4.1.11, 4.1.12 and 4.2.6 (17), and Theorem 4.1.2
     with `C' ≠ I`), Example 4.1.8, Corollary 4.1.6 on Example 3.4.2, the Krawczyk iterates there; triangular
     decompositions of the H-matrix of Example 3.4.1 (not an M-matrix) and of a 3 × 3 interval M-matrix with
@@ -3630,7 +3653,8 @@ Newton-type methods, local:
   theory of Algorithm 11.5 (Theorem 11.7 is covered for Algorithm 4.1 only, item M17-P). Mathlib has no trust-region,
   Gauss–Newton or Levenberg–Marquardt methods; no open PR (searched 2026-12-09 for trust region, trust-region,
   superlinear convergence, Levenberg Marquardt, Newton method local convergence); optlib has no trust-region methods;
-  ReasBook's Sun–Yuan Chapter 6 (branch v4.30.0) has only global convergence theorems, plus the double dogleg step
+  ReasBook's Sun–Yuan Chapter 6 (branch v4.30.0) has only global convergence theorems (complete on
+  `book/optimization-lean432`), plus the double dogleg step
   and Steihaug-CG (see item J). Nothing adapted. Review: an independent review found no wrong statement and was acted
   on (the local-run interface and Algorithm 11.5 with literal Theorem 11.8, the fixed-`θ`, Q-linear and
   residual-condition lemmas for item J, the superlinear Levenberg–Marquardt theorem, genuine witnesses, renames,
@@ -3682,7 +3706,8 @@ Global optimization:
   estimates of `L`, the second point of Proposition XI.1 (all choices tie), and the multivariate extension (13'), (14')
   (HT do not pursue it; the box method of `BranchAndBound.lean` covers dimension `n`). Mathlib (master, searched
   2026-12-10 for Piyavskii, Shubert, saw-tooth, sawtooth, Lipschitz global optimization) has nothing and no open PR;
-  optlib has nothing; ReasBook (all branches) has nothing (its Nesterov formalization has the uniform grid method only).
+  optlib has nothing; in ReasBook only the uniform grid method with its lower bound was found (in its Nesterov
+  formalization; text search of its version branches, 2026-12-26).
   Citations checked against HT (pp. 604–621: Theorem XI.1, (4), (6)–(9), Algorithm XI.3, (15)–(18), Propositions
   XI.1, XI.2, (22)–(26), (33), (34)). The paragraph of `BranchAndBound.lean` on Piyavskii–Shubert now points here.
   Review: an independent review (HT checked on the page images) found no wrong Lean statement, and a literature
@@ -3739,8 +3764,9 @@ Global optimization:
   and calls itself Proposition X.21; the remark on p. 600 again names Algorithm X.5), recorded in the module docstring
   and `FINDINGS.md`. Mathlib (master `07be4be`,
   searched 2026-12-15 for McCormick, bilinear program, convex envelope, convex underestimator, bilinear relaxation)
-  has nothing and no open PR; optlib and ReasBook (default branches) have nothing. Nothing adapted.
-  After the review (Claude; no false or vacuous statement found): **relaxation bounds on boxes** proved once in
+  has nothing and no open PR; optlib has nothing; in ReasBook nothing was found (text search of its version branches,
+  2026-12-26). Nothing adapted. After the review (Claude; no false or vacuous statement found): **relaxation bounds on
+  boxes** proved once in
   `BranchAndBound.lean` for item E and later: `IsBoxRelaxation f a b R ω` (a relaxation `R B` below `f` on every
   subbox `Icc B.1 B.2` of `Icc a b`, gap `≤ ω ‖B.2 - B.1‖`), `relaxationBoxBound D R B` (the infimum of `R B` over the
   feasible part), `isLowerBound_relaxationBoxBound` and `isConsistent_relaxationBoxBound` on every tree of boxes in
@@ -3851,7 +3877,8 @@ Global optimization:
   are proved from first principles; no published statement was found false. The bibliographic data were checked at
   Crossref. Mathlib (master `07be4be`, searched 2026-12-15 for alphaBB, Gershgorin, convex underestimator, Hessian
   eigenvalue, second derivative convex, convexOn fderiv) has the Gershgorin circle theorem (used) and nothing else on
-  the topic, and no open PR; optlib and ReasBook (default branches) have nothing. Nothing adapted.
+  the topic, and no open PR; optlib has nothing; in ReasBook only Gershgorin's bounds for matrices were found (text
+  search of its version branches, 2026-12-26). Nothing adapted.
   Review (Claude and Gemini; neither found a false or vacuous statement): the separation hypothesis replaces the
   uniform bound `A` in the box relaxation, which covers the scaling by the box widths; the B&B wrappers take the
   box relaxation, and lower bounds, runs and monotonicity need only `α ≥ 0`; symmetric interval bounds replace the
@@ -3967,8 +3994,8 @@ Global optimization:
   any state for inclusion function, interval branch and bound, Moore Skelboe, Hausdorff distance, branch and bound,
   global optimization, interval arithmetic) has `Metric.infDist`, `Metric.hausdorffDist`, `NonemptyInterval` and the
   `inclusion` tactic for numerical goals, and nothing on inclusion functions as objects, their order, or interval
-  global optimization; no relevant open PR. optlib and ReasBook (code search on the default branches: interval, branch
-  and bound, hausdorffDist, infDist) have nothing. Nothing adapted.
+  global optimization; no relevant open PR. optlib has nothing; in ReasBook nothing on interval methods was found (text
+  search of its version branches, 2026-12-26). Nothing adapted.
 - [x] F2. Neumaier's interval Gauss–Seidel and fixed point forms for linear systems (Sections 4.3, 4.4) and the
   Gauss inverse versus the fixed point inverse (Section 4.5). Done in `IntervalGaussSeidel.lean`. **Scalar operator**
   `gaussSeidelHull a b x = Γ(a, b, x)`, defined as the hull (`intervalHull`) of the truncated solution set (Neumaier's
@@ -4153,8 +4180,9 @@ Global optimization:
   subdivision, rectangular subdivision, concave minimization, separable concave): `slope` and slope monotonicity
   (`ConvexOn.secant_mono`), no secant lower bound in this form, no subdivisions, normality or branch and bound; the
   only hits are #32355 (simplicial pointed cones, merged) and #46658 (tensor products of simplicial cones), both
-  unrelated. optlib and ReasBook (code search: branch and bound, concave minimization, Falk, subdivision, secant):
-  nothing. Nothing adapted. **Reviews** (Claude, Gemini; both confirmed the book claims and found no false or
+  unrelated. optlib has nothing; in ReasBook branch and bound was found only for mixed integer linear programs (a
+  definition; text search of its version branches, 2026-12-26). Nothing adapted. **Reviews** (Claude, Gemini; both
+  confirmed the book claims and found no false or
   vacuous statement), acted on: one-sided normality documented (`IsNormal`, module docstring, `FINDINGS.md`, here);
   the docstring of `Box.bisectionRule` no longer calls it rule (ii); `falkSolandRelax_eq_convexEnvelope` for every
   box with `B.1 ≤ B.2`, with `alphaBB_quadratic_eq_convexEnvelope`; the conditions of `IsFalkSolandRule`,
@@ -4218,7 +4246,8 @@ Global optimization:
   subdivision, Falk Soland, branch and bound, bisection simplex, radial subdivision, concave minimization, longest
   edge): no open PR; Mathlib has `PointedCone.IsSimplicial` (merged #32355; our cones need not have independent
   generators), and #46658 (tensor products of simplicial cones) is unrelated. optlib (`ClosedCone.lean`: finite unions
-  of cones, for Farkas) and ReasBook have no subdivision or branch and bound code. Nothing adapted. New references:
+  of cones, for Farkas) has no subdivision or branch and bound code; in ReasBook no subdivision was found (text search
+  of its version branches, 2026-12-26). Nothing adapted. New references:
   `TuyHorst1988`, `ThoaiTuy1980` (checked at Crossref). **Reviews** (Claude, Gemini; both found no false or vacuous
   statement and confirmed the finding on Proposition VII.11 and the other book claims), acted on in "M18-H2: act on
   the reviews": the potential is `n s + zeros` (`IsTestIndex.zeroCount_add_two_le`: at most `n - 1` zeros), so chains
@@ -4317,7 +4346,7 @@ Newton-type methods, large-scale and complexity:
   form (7.30), the unrolled formulas (7.31)–(7.33), memoryless BFGS as the conjugate gradient method on quadratics,
   backtracking line searches. **Mathlib** (BFGS,
   quasi-Newton, limited memory): nothing in master or open PRs. ReasBook's Sun–Yuan, Section 5.7, has the definitions
-  and states the rate with `sorry`; nothing is adapted.
+  and states the rate with `sorry` (complete on `book/optimization-lean432`); nothing is adapted.
 - [x] L. self-concordant functions ([Nesterov, Section 5.1]): the local norm and the Dikin ellipsoid, the bounds on
   the Hessian along segments, the damped Newton method with its complexity and its region of quadratic convergence.
   Done in three files, in real Hilbert spaces. `SymmetricTrilinear.lean`: `abs_trilinear_le` (Lemma 5.1.2, unproved in
@@ -4350,7 +4379,8 @@ Newton-type methods, large-scale and complexity:
   `existsUnique_isMinOn_of_isBounded`. Left out: Example 5.3.1 (1), (2), epigraph barriers (Theorem 5.3.5, Corollary
   5.3.1), Theorem 5.3.6 (implicit barriers), Section 5.3.5 (finding the analytic center; it would remove the assumption
   on the starting point and can reuse `IsSelfConcordantBarrier.centered_step`, which allows `γ < 0`), Section 5.2.2. Mathlib:
-  nothing, no open PR (searched 2026-12-25); ReasBook has parts, Theorem 5.3.11 not complete; nothing adapted.
+  nothing, no open PR (searched 2026-12-25); ReasBook has parts, with Theorem 5.3.11 complete on
+  `book/optimization-lean432` only; nothing adapted.
 - [x] N. accelerated cubic regularization ([Nesterov, Section 4.2]) with the rate `O(1 / k³)`, on top of
   `CubicNewton.lean`. Done in `AcceleratedCubicNewton.lean`: `norm_pow_three_add_le` (uniform convexity of `‖·‖³`,
   Lemma 4.2.3 for `p = 3`); `IsCubicNewtonStep.two_mul_norm_gradient_pow_three_le` (Lemma 4.2.5),
@@ -4365,9 +4395,12 @@ Newton-type methods, large-scale and complexity:
   `cubicNewton_linear_rate` (4.2.52); quadratic convergence of cubic steps for strongly convex functions ((4.2.59),
   and (4.2.61) with a constant four times smaller). **Left out**: general `p` in Lemmas 4.2.1–4.2.3, Lemma 4.2.4, the
   count of stages in Theorem 4.2.4, 4.2.7–4.2.9, Section 4.3. **Mathlib** (cubic regularization, Newton method,
-  uniformly convex): nothing in master or open PRs. ReasBook has Lemma 4.2.5 and the rate with the constants of the
-  book, the latter with `sorry`; nothing is adapted. **Open for the author**: the slip in (4.2.45) and the start of
-  Theorem 4.2.4 could become items of a next version of the collected corrections note. Possible extras: the restarts
+  uniformly convex): nothing in master or open PRs. ReasBook has Lemma 4.2.5; its branch `book/optimization-lean432`
+  proves that the bound of the book is false for its parameters (`printed_counterexample`, commit of 2026-12-19) and has
+  the rate with the constant `14` for `C = 12 L` (seen on 2026-12-26; an earlier record knew only the statement with
+  `sorry` on v4.30.0); nothing is adapted. **Open for the author**: the error in Theorem 4.2.3 (the counterexample is
+  ReasBook's and must be credited) and the start of Theorem 4.2.4 could become items of a next version of the collected
+  corrections note. Possible extras: the restarts
   and the quadratic convergence in the rate vocabulary (`ConvergenceRateBridges.lean`).
 
 After the packages (2026-12-25; A–N are done), in this order as in the plan after M17:
@@ -4811,8 +4844,9 @@ Notes on findings (in `notes/`, each published only after the author's decision)
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
   aiXiv:2612.01069)
 - [x] a collected note on textbook statements that are false as stated (`FINDINGS.md`; `notes/textbook-corrections/`,
-  aiXiv:2612.05112, version 3 with eleven items); candidates for a next version: Horst–Tuy, Proposition IX.4, and the
-  proofs of Nesterov, Theorems 4.2.3 and 4.2.4. The plan was:
+  aiXiv:2612.05112, version 3 with eleven items); candidates for a next version: Horst–Tuy, Proposition IX.4, Nesterov,
+  Theorem 4.2.3 (false by a counterexample in ReasBook, to be credited), and the proof of his Theorem 4.2.4. The plan
+  was:
   Bauschke–Combettes, Theorem 5.33 (iii) (with errors depending on the point, the distance to `C` need not converge,
   even for closed convex `C`; `QuasiFejer.lean`); Nocedal–Wright, Theorem 3.6 at `c₁ = 1/2` (`NewtonLineSearch.lean`);
   Horst–Tuy, Theorem I.1 as literally stated; Nesterov, Theorem 1.3.4 (the barrier function method: the optimal
@@ -5886,9 +5920,23 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   pages; its version branches were searched for the topics of M19 by text search and by reading statements, without
   building them. The earlier records that it has nothing on Bregman distances and mirror descent, cutting planes and
   the ellipsoid method, exact penalties and the Maratos effect were wrong; they are corrected in M19 and in the module
-  docstrings. Nothing on filter methods, pattern search, the cosine measure or the local theory of the method of
+  docstrings (for further such records see the review below). Nothing on filter methods, pattern search, the cosine
+  measure or the local theory of the method of
   multipliers was found. No statement got weaker. 160479 → 160595 lines (the increase is the softmax section and the
   records of the search). Left: `concaveOn_generatingInf` as before; the Lipschitz condition of `descent_lemma`,
   `GoldsteinConditions.mul_inner_sq_div_le`, `IsUnsuccessfulPoll.norm_gradient_le` and `condGrad_add_le` relative to
   one point; the gradient within the set in `abs_sub_quadraticModel_le`; the interval matrix products in
   `HansenSengupta.lean`; the two forms of the KKT theorem for quadratic programs.
+  **Review** (Claude, 2026-12-26): no statement got weaker and the Lean code needed no change; the errors were in the
+  documentation. Acted on: every record on ReasBook was checked again with a local copy of all its branches (text search
+  and reading of statements, no builds). Wrong were the records on the conditional gradient method, the stochastic
+  subgradient method, quasi-Fejér sequences, the complexity of global optimization, self-concordance, the
+  Browder–Göhde–Kirk theorem, projections onto several sets, basic feasible solutions, inexact Newton methods and the
+  Brøndsted–Rockafellar theorem; many records of a `sorry` on `v4.30.0` now say that `book/optimization-lean432` has a
+  proof, partly with changed hypotheses. `FINDINGS.md` says for the entries on books that ReasBook covers which form it
+  states. Its counterexample to
+  the printed bound of Nesterov, Theorem 4.2.3, answers a question that the entry called open. Also corrected: the
+  docstring of `isProx_softmax_sub`, the scope of the line length check (now with `tools/`) and its description, the
+  error handling in `tools/mathlib_changes.sh`, three rows of `README.md`. The variant in the module docstring of
+  `KakutaniFanGlicksberg.lean` keeps its short name, since the full one does not fit into a line; doc-gen4 links short
+  names within a module.

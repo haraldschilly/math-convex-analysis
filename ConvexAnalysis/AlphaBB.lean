@@ -151,8 +151,9 @@ For a bilinear term `x i * x j`, αBB is weaker than McCormick's envelope.
   Hessian eigenvalue, second derivative convex, convexOn fderiv) has Gershgorin's circle theorem
   (`eigenvalue_mem_ball`), which is used, but no αBB, no convexity criterion from the second
   Fréchet derivative and no Gerschgorin bound for quadratic forms or interval matrices; no open
-  pull request covers them. optlib and ReasBook (default branches) have nothing. Nothing is
-  adapted.
+  pull request covers them. optlib has nothing. ReasBook has the Gershgorin bounds for the
+  eigenvalues of a Hermitian matrix ([Sun–Yuan, Theorem 1.2.14][SunYuan2006]); a text search of its
+  version branches (2026-12-26) found no αBB and no interval Hessians. Nothing is adapted.
 
 ## References
 

@@ -102,7 +102,12 @@ particular for each single `i` (`u = Pi.single i 1`).
 **Mathlib** has the scalar function `InformationTheory.klFun` and the Kullback–Leibler divergence of
 measures, `InformationTheory.klDiv`, but no Pinsker inequality; pull request #36637 with a version
 for finite distributions was closed without being merged (searched on 2026-12-26 for Pinsker,
-relative entropy, total variation, multiplicative weights). No code was taken from it.
+relative entropy, total variation, multiplicative weights). No code was taken from it. **ReasBook**
+(branch `v4.30.0`, no `sorry` in its formalization of Beck by a text search on 2026-12-26) has the
+softmax point as the minimizer of the entropy plus a linear function over the simplex (its
+`softmax_point` and Proposition 3.35), the entropic step (its Text 9.6), and the bounds of [Beck,
+Example 9.17][Beck] for the entropic and the Euclidean method with the comparison of the two (its
+Texts 9.8 and 9.9), which is not formalized here. Nothing is adapted.
 
 ## References
 
@@ -538,7 +543,8 @@ theorem negEntropy_softmax_add_le [Nonempty ι] (x : EuclideanSpace ℝ ι) {y :
   linarith
 
 /-- **Softmax is a proximity operator**, of the function `negEntropy y - ‖y‖² / 2` on the simplex,
-`ψ` of [CombettesPesquet2020a, (2.19)][CombettesPesquet2020a]. -/
+`ψ` of [CombettesPesquet2020a, (2.19)][CombettesPesquet2020a]. That this function is convex is not
+stated here; the proof does not need it. -/
 theorem prox_negEntropy_sub_half_norm_sq [Nonempty ι] (x : EuclideanSpace ℝ ι) :
     prox ((fun y : EuclideanSpace ℝ ι ↦ ((negEntropy y.ofLp - ‖y‖ ^ 2 / 2 : ℝ) : EReal)) +
       convexIndicator {y | y.ofLp ∈ probabilitySimplex ι}) x = softmax x := by
@@ -552,8 +558,8 @@ theorem prox_negEntropy_sub_half_norm_sq [Nonempty ι] (x : EuclideanSpace ℝ �
   linarith
 
 /-- Softmax minus a constant vector is the proximity operator of a proper lower semicontinuous
-convex function. The potential is the conjugate of the entropy, the log-sum-exp function, minus a
-linear function. -/
+convex function. The proof uses that the map is the gradient of the log-sum-exp function minus
+`⟪c, ·⟫`. -/
 theorem isProx_softmax_sub [Nonempty ι] (c : EuclideanSpace ℝ ι) :
     IsProx fun x ↦ softmax x - c := by
   refine isProx_of_le_of_le

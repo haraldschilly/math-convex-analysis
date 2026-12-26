@@ -107,7 +107,8 @@ algorithm of Thoai and Tuy ([ThoaiTuy1980]).
   basic NCS process of Proposition VII.5) would have to be shown to satisfy it, which is not done
   here.
 * Mathlib has simplicial pointed cones (`PointedCone.IsSimplicial`) but no conical subdivisions or
-  branch and bound; optlib and ReasBook have neither, and no open Mathlib pull request covers them.
+  branch and bound; optlib has neither, a text search of the version branches of ReasBook
+  (2026-12-26) found neither for this problem, and no open Mathlib pull request covers them.
 * Checked in the book: in the branch and bound variant ([HT, Section VII.1.8][HT], p. 320),
   `β(Q) = α` when `μ(Q) ≤ 1` and `β(Q) < α` otherwise, so the remark "`β(Q) > α` if and only if
   `μ(Q) ≤ 1`" should read `β(Q) ≥ α`. In Step 2 of Algorithm VII.1* (p. 322) and of Algorithm VII.2

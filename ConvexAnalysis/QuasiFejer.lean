@@ -95,8 +95,13 @@ iteration, and no open Mathlib PR proposes them (searched on 2026-12-03 for Feje
 quasi-Fejer, Krasnoselskii, Krasnoselskii-Mann, Mann iteration, nonexpansive, fixed point
 iteration, averaged operator, Robbins Siegmund, almost supermartingale). The deterministic lemma
 [BC, Lemma 5.31][BC] is not in Mathlib; `StochasticGradient.lean` proves the stochastic
-Robbins–Siegmund lemma through martingales, a different route. optlib and ReasBook have no
-quasi-Fejér sequences.
+Robbins–Siegmund lemma through martingales, a different route. optlib has no quasi-Fejér sequences.
+ReasBook's formalization of [BC][BC] (branch `v4.30.0`, no `sorry` in these files by a text search
+on 2026-12-26) has Definition 5.32 as printed, Lemma 5.31, Proposition 5.34 and Theorem 5.36 with
+Corollary 5.37. It states Theorem 5.33, all parts, for errors that do not depend on the point of `C`
+(its `UniformQuasiFejerMonotone`), so part (iii) with the corrected hypothesis; its comments do not
+say that the printed statement needs this, and a counterexample was not found there. Nothing is
+adapted.
 
 ## References
 

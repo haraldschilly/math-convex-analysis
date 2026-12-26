@@ -114,8 +114,8 @@ changes sign on its vertices (a `D`-bisection); after finitely many splits all s
   affine functions `g : Fin m → E →ᵃ[ℝ] ℝ`; HT's sign constraints `x ≥ 0` are among them.
   The exact simplicial (ES) algorithm itself, the finite branch and bound procedure of
   [HT, Proposition VII.12][HT], is not formalized.
-* Mathlib, optlib and ReasBook have no simplicial subdivision processes, and no open Mathlib pull
-  request covers them.
+* Mathlib and optlib have no simplicial subdivision processes, a text search of the version branches
+  of ReasBook (2026-12-26) found none, and no open Mathlib pull request covers them.
 * **[HT, Proposition VII.11][HT] is false as stated.** HT claim that `ρ(M_v) > ρ(M)` for both
   simplices `M_v` of a `D`-bisection of a nontrivial simplex `M`, where `ρ(M) = s + #{j | g_s(uʲ) =
   0}` and `s` is the test index. The proof covers only the case in which the test index does not

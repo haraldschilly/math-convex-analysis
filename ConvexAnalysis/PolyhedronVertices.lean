@@ -57,7 +57,9 @@ may be unbounded.
 * Mathlib has no extreme points of polyhedra given by inequalities, and no open Mathlib pull request
   adds them (searched on 2026-12-22 for "extreme points polyhedron", "polyhedron vertices",
   "Minkowski-Weyl", "concave minimization"). ReasBook proves [R, Corollary 32.3.4][R] for its own
-  polyhedral sets in `Fin n → ℝ`; its proof was not used.
+  polyhedral sets in `Fin n → ℝ`; its proof was not used. ReasBook also characterizes the vertices
+  of `{x | A x ≤ b}` by linearly independent active constraints (Conforti, Cornuéjols, Zambelli,
+  *Integer Programming*, Theorem 3.34; branch `v4.30.0`).
 
 ## References
 

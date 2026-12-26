@@ -167,7 +167,8 @@ mean value form (order `2`, isotone) are instances.
   nothing on inclusion functions as objects, their order, or interval branch and bound. No pull
   request (any state) matches "inclusion function", "interval branch and bound", "Moore Skelboe",
   "branch and bound" or "global optimization"; those for "Hausdorff distance" are general metric
-  lemmas. optlib and ReasBook have no interval methods.
+  lemmas. optlib has no interval methods, and a text search of the version branches of ReasBook
+  (2026-12-26) found none.
 
 ## References
 

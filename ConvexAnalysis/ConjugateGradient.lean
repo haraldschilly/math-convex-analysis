@@ -106,8 +106,9 @@ polynomial bound, Chebyshev extremal; Mathlib has the Chebyshev polynomials and 
 properties on `[-1, 1]`). optlib has no conjugate gradient method. ReasBook's formalization of
 [Sun–Yuan][SunYuan2006] (branch v4.30.0, Chapter 4, matrices on `EuclideanSpace ℝ (Fin n)`)
 proves the linear independence of conjugate families and the termination of quadratic conjugate
-direction methods (Definition 4.1.1, Theorem 4.1.3); its linear conjugate gradient theorem
-(Theorem 4.2.1) contains `sorry`. Nothing is adapted from it.
+direction methods (Definition 4.1.1, Theorem 4.1.3); its linear conjugate gradient theorem (Theorem
+4.2.1) contains `sorry` there and is proved on its later branch `book/optimization-lean432`. Nothing
+is adapted from it.
 
 ## References
 

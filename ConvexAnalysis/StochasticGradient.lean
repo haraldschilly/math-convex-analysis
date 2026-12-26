@@ -152,7 +152,11 @@ lemma and no stochastic approximation. No open Mathlib PR proposes them (searche
 for Robbins, Siegmund, Robbins-Monro, almost supermartingale, supermartingale convergence,
 nonnegative supermartingale, stochastic approximation, stochastic gradient, SGD; the open PRs
 on nonnegative supermartingales, such as #45429 on Ville's inequality, are not needed here).
-optlib and ReasBook have no stochastic methods.
+optlib has no stochastic methods. ReasBook (branch `v4.30.0`) proves the convergence and the rate in
+expectation of the stochastic projected subgradient method ([Beck, Theorem 8.35][Beck]) in finite
+dimension, and in its formalization of a paper on an augmented Lagrangian method complexity bounds
+with stochastic gradients (branch `v4.32.2`); a text search of its version branches (2026-12-26)
+found no Robbins–Siegmund lemma and no almost sure convergence of such a method. Nothing is adapted.
 
 ## References
 

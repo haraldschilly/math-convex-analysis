@@ -122,8 +122,12 @@ estimating sequences [Nesterov, Theorem 6.4.1][Nesterov], a different proof not 
 **Mathlib.** Mathlib has no conditional gradient method, no Frank–Wolfe gap and no strongly
 convex sets; no open Mathlib PR proposes them (searched on 2026-12-03 for Frank-Wolfe, Frank
 Wolfe, conditional gradient, linear minimization oracle, strongly convex set, duality gap; the
-only hit, #39030 on `Tendsto.rpow_const_nhds_zero`, is unrelated). optlib and ReasBook have no
-conditional gradient method. No proof was adapted from either.
+only hit, #39030 on `Tendsto.rpow_const_nhds_zero`, is unrelated). optlib has no conditional
+gradient method. ReasBook (branch `v4.30.0`, no `sorry` in its formalization of Beck by a text
+search on 2026-12-26) proves the results of [Beck, Chapter 13][Beck] on the generalized conditional
+gradient method `min f + g` in finite dimension, among them Theorems 13.6, 13.9, 13.14 and 13.27 and
+Lemmas 13.7, 13.8, 13.12, 13.13 and 13.26; this includes nonconvex `f`. No proof was adapted from
+either.
 
 ## References
 

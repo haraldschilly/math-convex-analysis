@@ -167,8 +167,9 @@ of `ConvexAnalysis.BranchAndBound` apply.
   state (searched on 2026-12-17 for Falk Soland, branch and bound, exhaustive subdivision, conical
   subdivision, simplicial cone, normal subdivision, rectangular subdivision, concave minimization,
   separable concave) have only simplicial cones in convex geometry (#32355, #46658), unrelated.
-  optlib and ReasBook (code search for branch and bound, concave minimization, Falk, subdivision,
-  secant) have none. Nothing is adapted.
+  optlib has none. A text search of the version branches of ReasBook (2026-12-26) found branch and
+  bound only for mixed integer linear programs (see `ConvexAnalysis.BranchAndBound`). Nothing is
+  adapted.
 
 ## References
 

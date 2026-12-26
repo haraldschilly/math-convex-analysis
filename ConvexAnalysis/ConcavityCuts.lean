@@ -75,7 +75,10 @@ choose `θᵢ > 0` with `f (x₀ + θᵢ uᵢ) ≥ γ`. The superlevel set `{f �
   cuts for reverse convex constraints ([HT, Section III.4][HT]), generalized concavity cuts
   ([HT, Section III.5][HT]) and cuts using negative edge extensions ([HT, Section III.6][HT]).
 * Mathlib has no cutting planes, and no open Mathlib pull request covers them (searched on
-  2026-12-03 for "concavity cut", "Tuy cut", "cutting plane"); optlib and ReasBook have none.
+  2026-12-03 for "concavity cut", "Tuy cut", "cutting plane"); optlib has none. ReasBook has the
+  intersection cuts of integer programming, which are derived from a convex set without integer
+  points in its interior (Conforti, Cornuéjols, Zambelli, *Integer Programming*, Section 6.2; branch
+  `v4.30.0`); a text search (2026-12-26) found no concavity cuts for concave minimization.
 
 ## References
 

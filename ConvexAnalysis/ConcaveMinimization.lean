@@ -106,7 +106,9 @@ the tools of the simplicial branch and bound method for concave minimization of 
   (code search on 2026-12-03). ReasBook formalizes Rockafellar's convex hull of an `EReal`-valued
   function on `Fin n → ℝ` (`convexHullFunction`, with the greatest-minorant property and the formula
   with convex combinations, [R, Section 5][R]); the envelope here is real valued on a set `D` of any
-  real vector space, so it is proved anew.
+  real vector space, so it is proved anew. ReasBook also has maxima of convex functions at extreme
+  points ([R, Section 32][R]); a text search of its version branches (2026-12-26) found no algorithm
+  for concave minimization.
 
 ## References
 

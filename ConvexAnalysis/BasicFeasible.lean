@@ -73,7 +73,10 @@ simplex algorithm on rational matrices but proves nothing about it), and no pull
 simplex algorithm, Bland, extreme point polyhedron, vertex polytope, polyhedron, pivot: closed
 pull requests #7386, #9693, #10026, #10159 defined linear programs but were not merged; #42647,
 merged later, defines polytopes in abstract convex spaces, without H-representations). optlib has
-only Farkas' lemma; ReasBook has no basic feasible points.
+only Farkas' lemma; ReasBook's formalization of the book *Integer Programming* by Conforti,
+Cornuéjols and Zambelli (branch `v4.30.0`) defines basic and basic feasible solutions of `A x = b`,
+`x ≥ 0` and characterizes the vertices of `{x | A x ≤ b}` by linearly independent active constraints
+(its Theorem 3.34); a text search (2026-12-26) found no simplex method. Nothing is adapted.
 
 ## References
 

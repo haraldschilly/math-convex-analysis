@@ -105,8 +105,9 @@ computation of an approximate analytic center (Section 5.3.5).
 
 Mathlib has no self-concordant functions, barriers or interior-point methods, and no open pull
 request covers them (searched on 2026-12-25). ReasBook (branch v4.30.0) formalizes parts of
-Nesterov's Section 5.3 in finite dimension with `iteratedFDeriv`; its Theorem 5.3.11 is not
-complete. Nothing is adapted.
+Nesterov's Section 5.3 in finite dimension with `iteratedFDeriv`; its Theorem 5.3.11 is not complete
+there, but on its later branch `book/optimization-lean432` (no `sorry` by a text search on
+2026-12-26). Nothing is adapted.
 
 ## References
 
