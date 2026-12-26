@@ -1,0 +1,33 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M27-A: commit f690b6e (`git show f690b6e`). New files in ConvexAnalysis/: KLExponent.lean, KLRates.lean
+(Li and Pong, Calculus of the exponent of Kurdyka-Lojasiewicz inequality, arXiv:1602.02915; Frankel, Garrigos and
+Peypouquet, arXiv:1405.1357); changed: KurdykaLojasiewicz.lean, PALM.lean. Also changed: verify/NonVacuity.lean, ROADMAP.md
+(item M27-A), CONTENTS.md, DESIGN.md, README.md, docs/references.bib. The brief is research/m27/package-A.md, the background
+research/m27/survey.md (a survey, not a source). What was left out is listed in ROADMAP.md and the module docstrings. The
+conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: HasKLExponentAtWith and HasKLExponentAt (against Li-Pong, Definition 2.3; the inequality only where
+   f z < f x; role of the constant; exponents 0 and 1); monotonicity in the exponent; noncritical points; the growth
+   criterion with p > 0 and its constant (recompute; what happens for p < 1?).
+2. The recursions for r (k+1)^(2 theta) <= C (r k - r (k+1)): recompute finite termination, the linear factor, the
+   superlinear order 1 / (2 theta), the sublinear order and constant 1 / (2 theta - 1), and the bounds for the tail sums of
+   the steps in each regime. Index shifts, the case of value 0 from some index on.
+3. IsDescentSeqTo and the constants a, b of the proximal point method, the proximal gradient method and PALM: recompute;
+   are the hypotheses checkable; what precisely does "for all large N" depend on, and do the docstrings say so?
+4. The statements that moved from KurdykaLojasiewicz.lean and the lemmas made public: is anything weaker, are the names good?
+5. API: duplication with recursion lemmas in NonEuclideanGradient.lean, LineSearchRates.lean and others or with Mathlib;
+   redundant hypotheses; facts hidden in proofs.
+6. Documentation: docstrings that claim more than is proved, claims of novelty, sources, citations, ROADMAP, CONTENTS and
+   DESIGN text; passages that follow a paper too closely. Mark as "unverified" what needs the papers.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
