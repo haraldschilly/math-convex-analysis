@@ -298,6 +298,11 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `min (x² / 2) ((x - 2)² / 2)`, `HasKLExponentAtWith.sum_piLp_of_le_half` for the `ℓ¹` norm on `ℝ³`,
 `HasKLExponentAt.comp` for `(x + y + x y)² / 2`, `ConvexFun.hasKLPropertyAt_of_errorBound` for
 `max (|x| - 1) 0`, which has no growth at the minimizer `1`),
+`HoffmanBound` and `KLPolyhedral` (`ista_exists_forall_le_pow` for the LASSO problem
+`(x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` with a matrix that is not injective and an objective that is not
+strongly convex; `exists_infDist_le_sum_inner` with a zero vector among the inequalities;
+`IsPolyhedralFun.hasKLExponent_comp_add` for `exp (x₁ + x₂) + |x₁|`,
+`hasKLExponent_iInf_quadratic_add` for `min (x² / 2) |x - 1|`),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -19520,5 +19525,101 @@ example : ∃ X Z Y : ℕ → Matrix (Fin 2) (Fin 3) ℝ, Z 0 = 0 ∧ Y 0 = 0 �
   exact ⟨X, Z, Y, hZ0, hY0, nuclearNorm_add_l1_average_sub_le zero_le_one one_pos hX hZ hY⟩
 
 end SpectralFunctions
+
+/-! ### `HoffmanBound` and `KLPolyhedral` -/
+
+section KLPolyhedral
+
+open scoped InnerProductSpace
+
+/-- **Hoffman's bound** (`exists_infDist_le_sum_inner`) for the half-line
+`{y | y₁ + y₂ = 1, y₁ ≤ 0}` in the plane, with the zero vector as a further, redundant
+inequality `⟪0, y⟫ ≤ 3`. -/
+example : ∃ c > 0, ∀ x : EuclideanSpace ℝ (Fin 2),
+    Metric.infDist x {y | (∀ i : Fin 2, ⟪(![WithLp.toLp 2 ![1, 0], 0] :
+        Fin 2 → EuclideanSpace ℝ (Fin 2)) i, y⟫_ℝ ≤ (![0, 3] : Fin 2 → ℝ) i) ∧
+      ∀ _j : Unit, ⟪oneOne, y⟫_ℝ = 1} ≤
+      c * (∑ i : Fin 2, max (⟪(![WithLp.toLp 2 ![1, 0], 0] :
+        Fin 2 → EuclideanSpace ℝ (Fin 2)) i, x⟫_ℝ - (![0, 3] : Fin 2 → ℝ) i) 0 +
+        ∑ _j : Unit, |⟪oneOne, x⟫_ℝ - 1|) := by
+  obtain ⟨c, hc, h⟩ := exists_infDist_le_sum_inner (![WithLp.toLp 2 ![1, 0], 0] :
+    Fin 2 → EuclideanSpace ℝ (Fin 2)) fun _ : Unit ↦ oneOne
+  refine ⟨c, hc, h ![0, 3] (fun _ ↦ 1) ⟨WithLp.toLp 2 ![0, 1], fun i ↦ ?_, fun _ ↦ ?_⟩⟩
+  · fin_cases i <;> simp [PiLp.inner_apply]
+  · simp [PiLp.inner_apply]
+
+/-- The LASSO objective `(x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` of the plane. -/
+noncomputable def lassoF (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
+  ‖lassoA x - 1‖ ^ 2 / 2 + 1 / 2 * ∑ i, |x i|
+
+/-- `lassoF` is not strongly convex: it is constant on the segment from `(1/2, 0)` to `(0, 1/2)`,
+which consists of minimizers. -/
+theorem not_strongConvexOn_lassoF {m : ℝ} (hm : 0 < m) : ¬StrongConvexOn univ m lassoF := by
+  intro h
+  have h1 := h.2 (mem_univ (WithLp.toLp 2 ![1 / 2, 0])) (mem_univ (WithLp.toLp 2 ![0, 1 / 2]))
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  have h2 : ‖(WithLp.toLp 2 ![1 / 2, 0] - WithLp.toLp 2 ![0, 1 / 2] :
+      EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 / 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp [Fin.sum_univ_two]
+    norm_num
+  simp only [h2] at h1
+  simp [lassoF, PiLp.inner_apply, Fin.sum_univ_two, abs_of_pos] at h1
+  norm_num at h1
+  linarith
+
+/-- **ISTA converges linearly for a lasso problem that is not strongly convex**
+(`ista_exists_forall_le_pow`): `min (x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2`, where `A` has a kernel and the
+minimizers are not unique, with the step `γ = 9 / 10` beyond `1 / ‖A‖² = 1 / 2`, from any `x₀`. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) : (¬Function.Injective lassoA) ∧
+    ∃ w, IsMinOn lassoF univ w ∧ ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k,
+      ‖lassoIstaSeq lassoA 1 (1 / 2) (9 / 10) x₀ k - w‖ ≤ C * q ^ k ∧
+      lassoF (lassoIstaSeq lassoA 1 (1 / 2) (9 / 10) x₀ k) - lassoF w ≤ C * q ^ k := by
+  refine ⟨fun h ↦ ?_, ista_exists_forall_le_pow lassoA 1 (by norm_num) (by norm_num)
+    (by rw [norm_lassoA_sq]; norm_num) fun _ ↦ rfl⟩
+  have h1 : (WithLp.toLp 2 ![1, -1] : EuclideanSpace ℝ (Fin 2)) = 0 :=
+    h (by simp [PiLp.inner_apply, Fin.sum_univ_two])
+  simpa using congrArg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) h1
+
+/-- **The exponent `1 / 2`** for the same problem plus the indicator of the half-plane
+`{x | x₁ + x₂ ≤ 1 / 4}` (`IsPolyhedralFun.hasKLExponent_leastSquares_add`). -/
+example : HasKLExponent (fun x ↦ ((‖lassoA x - 1‖ ^ 2 / 2 : ℝ) : EReal) +
+    (((1 / 2 * ∑ i, |x i| : ℝ) : EReal) +
+      convexIndicator {x | ∀ _j : Unit, lassoA x ≤ 1 / 4} x)) (1 / 2) :=
+  IsPolyhedralFun.hasKLExponent_leastSquares_add ((isPolyhedralFun_mul_sum_abs (by norm_num)).add
+    (isPolyhedralFun_convexIndicator (fun _ : Unit ↦ lassoA) fun _ ↦ 1 / 4)) lassoA 1
+
+/-- **The exponent `1 / 2` for a function that is locally, but not globally strongly convex**
+(`IsPolyhedralFun.hasKLExponent_comp_add`): `exp (x₁ + x₂) + |x₁|` on the plane. -/
+example : HasKLExponent (fun x : EuclideanSpace ℝ (Fin 2) ↦ ((Real.exp (lassoA x) : ℝ) : EReal) +
+    ((1 * |EuclideanSpace.proj (𝕜 := ℝ) 0 x| : ℝ) : EReal)) (1 / 2) := by
+  refine (isPolyhedralFun_mul_abs zero_le_one _).hasKLExponent_comp_add
+    (h := fun t : ℝ ↦ ((Real.exp t : ℝ) : EReal))
+    (isLocallyStrongConvexFun_coe convexOn_exp fun r _ ↦ ⟨Real.exp (-r), Real.exp_pos _, ?_⟩) lassoA
+  refine strongConvexOn_of_hessian (convex_ball 0 r) (f' := Real.exp)
+    (A := fun t ↦ ContinuousLinearMap.toSpanSingleton ℝ (Real.exp t))
+    (fun t _ ↦ (Real.hasDerivAt_exp t).hasGradientAt')
+    (fun t _ ↦ (Real.hasDerivAt_exp t).hasFDerivAt)
+    fun t ht v ↦ ?_
+  have h1 : -r ≤ t := (abs_lt.1 (by simpa using ht)).1.le
+  have h2 := mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h1) (sq_nonneg v)
+  simpa [pow_two, mul_assoc, mul_comm, mul_left_comm] using h2
+
+/-- **A minimum of two problems** (`hasKLExponent_iInf_quadratic_add`): `min (x² / 2) (|x - 1|)`,
+nonconvex, has the exponent `1 / 2`. -/
+example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
+    ((⟪(![ContinuousLinearMap.id ℝ ℝ, 0] : Fin 2 → ℝ →L[ℝ] ℝ) i x, x⟫_ℝ / 2 : ℝ) : EReal) +
+      (![fun _ ↦ 0, fun x ↦ ((x - 1 : ℝ) : EReal) ⊔ ((-x - (-1) : ℝ) : EReal)] :
+        Fin 2 → ℝ → EReal) i x) (1 / 2) := by
+  refine hasKLExponent_iInf_quadratic_add (fun i ↦ ?_) fun i ↦ ?_
+  · fin_cases i
+    · exact isPolyhedralFun_const 0
+    · exact (isPolyhedralFun_coe_clm_sub (ContinuousLinearMap.id ℝ ℝ) 1).sup
+        (isPolyhedralFun_coe_clm_sub (-ContinuousLinearMap.id ℝ ℝ) (-1))
+  · fin_cases i
+    · exact ContinuousLinearMap.isPositive_id
+    · exact ContinuousLinearMap.isPositive_zero
+
+end KLPolyhedral
 
 end NonVacuity

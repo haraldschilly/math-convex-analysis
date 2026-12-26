@@ -1339,3 +1339,10 @@ counterexample to the first reading and the statement under the contextual one.
   [`HasKLExponent.iInf`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponent.iInf),
   [`HasKLExponentAtWith.sum_piLp_of_le_half`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half),
   [`HasKLExponentAt.sum_piLp`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAt.sum_piLp).
+- **Li–Pong 2018, Corollary 5.1 (i)** (the exponent `1/2` for the minimum of finitely many functions `h (A x) + P_i x` with
+  polyhedral `P_i`): `h` need not be differentiable; it is enough that `h` is convex, lower semicontinuous and strongly
+  convex near every point of its domain, which is then open. The paper assumes also that `h` is twice continuously
+  differentiable and that the minimum is continuous on the domain of its limiting subdifferential. Here `h` and `A` may depend on `i`, and `x`
+  may range over a Hilbert space.
+  Lean: [`IsPolyhedralFun.hasKLExponent_comp_add`](ConvexAnalysis/KLPolyhedral.lean#ConvexAnalysis.IsPolyhedralFun.hasKLExponent_comp_add),
+  [`hasKLExponent_iInf_comp_add`](ConvexAnalysis/KLPolyhedral.lean#ConvexAnalysis.hasKLExponent_iInf_comp_add).

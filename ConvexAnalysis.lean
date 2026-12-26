@@ -108,8 +108,10 @@ import ConvexAnalysis.LimitingSubdifferential
 import ConvexAnalysis.KurdykaLojasiewicz
 import ConvexAnalysis.ClusterPoints
 import ConvexAnalysis.PALM
+import ConvexAnalysis.HoffmanBound
 import ConvexAnalysis.KLCalculus
 import ConvexAnalysis.KLExponent
+import ConvexAnalysis.KLPolyhedral
 import ConvexAnalysis.KLRates
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants

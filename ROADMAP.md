@@ -5180,7 +5180,7 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   conclusion), also in `proxGrad_tendsto_of_hasKLPropertyAt` and `palm_tendsto_of_hasKLPropertyAt`. Not changed: the growth
   criterion keeps `p > 0`, although `p < 1` occurs only at isolated points of the domain; the proximal gradient method keeps a
   global Lipschitz constant of the gradient, as in the sources.
-- [ ] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
+- [x] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
   plus polyhedral functions, local linear convergence for the lasso.
   **B1, calculus, done** (2026-12-27), two files. `LimitingCalculus.lean`: Fréchet and limiting subdifferentials of a finite
   minimum, of separable sums over finitely many blocks (`PiLp 2 E`), and the chain rule `∂(g ∘ F) x = F' x† ∂g (F x)` for `C¹`
@@ -5196,6 +5196,18 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   (`FINDINGS.md`). **Left out**: Moreau envelopes and the potential functions of Li–Pong (PaperLib has them), the converse
   from the KL property to an error bound (it needs the subgradient flow). Mathlib has neither KL inequalities nor subdifferentials of
   nonconvex functions, in the pinned version or in open pull requests.
+  **B2, exponent 1/2, done** (2026-12-27), two files. `HoffmanBound.lean`: Hoffman's bound for finitely many linear
+  inequalities and equations with functionals on any real seminormed space, empty families and zero functionals included.
+  `KLPolyhedral.lean`: polyhedral functions `IsPolyhedralFun` (the epigraph is given by finitely many inequalities), the
+  exponent `1/2` for `h (A x) + P x` with `h` locally strongly convex and `P` polyhedral, and for minima of finitely many such
+  functions (Li–Pong, Corollary 5.1 (i), without smoothness and without continuity of the minimum), the special cases least
+  squares and convex quadratics; linear convergence of the proximal gradient method (`γ L < 2`), and
+  `ista_exists_forall_le_pow` for the lasso, with hypotheses only on the data and the step. The proof goes through the error
+  bound and `ConvexFun.hasKLExponentAtWith_of_errorBound`, not through Luo–Tseng. **Left out**: nonconvex quadratics
+  (Corollary 5.2; PaperLib has them on polyhedra), condition (ii) of Corollary 5.1, explicit constants in the rate and in
+  Hoffman's bound, existence of minimizers for general polyhedral problems (it is a hypothesis there, proved for the lasso).
+  Mathlib has no Hoffman bound, polyhedral functions or error bounds, in the pinned version or in open pull requests;
+  PaperLib has Hoffman's bound for inequalities in finite dimension. Nothing adapted.
 - [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.
 - [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
 - [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.

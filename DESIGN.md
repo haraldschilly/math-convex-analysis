@@ -148,7 +148,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   desingularizing function `IsDesingularizing η φ` with `η` real and the inequality `1 ≤ φ' (f x - f x₀) ‖u‖` for all
   `u ∈ ∂_L f x` (equivalent to the form with `infEDist`). The exponent is `HasKLExponentAtWith c f z θ`, with the
   constant in `(f x - f z) ^ θ ≤ c ‖u‖` for rates with explicit constants, and `HasKLExponentAt f z θ` without it;
-  both require the inequality only where `f z < f x` and put no condition on `θ`. Descent methods under KL take the
+  both require the inequality only where `f z < f x` and put no condition on `θ`. Polyhedral functions are
+  `IsPolyhedralFun P`: the epigraph is the solution set of finitely many linear inequalities, and `P` never takes the
+  value `⊥`. Descent methods under KL take the
   conditions of Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the
   sequence; for the rates they are bundled with their constants in `IsDescentSeqTo f a b x z`. PALM
   iterates are the predicate `IsPALMSeq f g Φ' s t z` on `z : ℕ → WithLp 2 (H × K)`, with step sizes (`s k = 1 / c k`

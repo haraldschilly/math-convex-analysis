@@ -65,7 +65,8 @@ treats proper lower semicontinuous functions on `ℝⁿ`; neither is needed here
 example [FrankelGarrigosPeypouquet2015], call `1 - θ` the exponent.
 
 The calculus rules of [LiPong2018] for minima, compositions and block separable sums are in
-`KLCalculus.lean`.
+`KLCalculus.lean`, the exponent `1 / 2` of polyhedral problems such as the lasso in
+`KLPolyhedral.lean`.
 
 Other work: PaperLib (`google-deepmind/formal-papers`, Lean 4) has the exponent of extended real
 valued functions with limiting subgradients, for `θ ∈ (0, 1)` (`LojasiewiczExponent.lean`), with
