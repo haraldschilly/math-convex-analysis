@@ -14,6 +14,7 @@ public import ConvexAnalysis.ActiveSetIdentification
 public import ConvexAnalysis.ConjugateGradient
 public import ConvexAnalysis.IntervalNewton
 public import ConvexAnalysis.DampedNewton
+public import ConvexAnalysis.KLRates
 
 /-!
 # Rates of convergence of the local methods of the library
@@ -56,6 +57,12 @@ keep their explicit constants.
 * Steepest descent with exact line searches:
   `ConvexAnalysis.steepestDescent_exact_convergesQLinearly`, Q-linear convergence of the values
   [NW, Theorem 3.4][NW].
+* Descent methods under a Kurdyka–Łojasiewicz exponent `θ` at the limit (`KLRates.lean`; proximal
+  point method, proximal gradient method, PALM): for `θ ≤ 1 / 2` Q-linear convergence of the values,
+  `ConvexAnalysis.IsDescentSeqTo.convergesQLinearly_apply`, and R-linear convergence of the
+  iterates, `ConvexAnalysis.IsDescentSeqTo.convergesRLinearly`; for `0 < θ < 1 / 2` Q-order
+  `1 / (2 θ)` of both, `ConvexAnalysis.IsDescentSeqTo.convergesWithQOrder_apply` and
+  `ConvexAnalysis.IsDescentSeqTo.convergesWithQOrder`.
 
 ## Implementation notes
 
@@ -72,8 +79,8 @@ keep their explicit constants.
   factor `0` and every R-rate holds. The Chebyshev bound [NW, (5.36)][NW] has a factor that does
   not depend on the dimension, but as a rate predicate it would say less than termination; its
   content lives only in the explicit estimate `ConvexAnalysis.IsCGRun.inner_sub_le_chebyshev`.
-* Rates of first-order methods for function values (`O(1 / k)`, `O(1 / k²)`) are not covered:
-  they are sublinear, and their content is the explicit constant.
+* Rates of first-order methods for function values (`O(1 / k)`, `O(1 / k²)`) and the sublinear
+  regime of `KLRates.lean` are not covered: their content is the explicit constant.
 
 ## References
 
@@ -91,7 +98,8 @@ keep their explicit constants.
 ## Tags
 
 rate of convergence, Newton's method, inexact Newton method, Newton–Kantorovich theorem, Broyden's
-method, BFGS, SQP, conjugate gradient method, interval Newton method, steepest descent
+method, BFGS, SQP, conjugate gradient method, interval Newton method, steepest descent,
+Kurdyka–Łojasiewicz exponent
 -/
 
 @[expose] public section
@@ -582,5 +590,84 @@ theorem steepestDescent_exact_convergesQLinearly {A : H →L[ℝ] H} {xs : H} {x
   exact hk
 
 end SteepestDescent
+
+/-! ### Descent methods under a Kurdyka–Łojasiewicz exponent -/
+
+namespace IsDescentSeqTo
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal} {x : ℕ → H}
+  {z : H} {a b c θ : ℝ}
+
+/-- The norm of the gap is the gap, from some index on. -/
+private theorem eventually_norm_gap (h : IsDescentSeqTo f a b x z)
+    (hKL : HasKLExponentAtWith c f z θ) :
+    ∀ᶠ k in atTop, ‖(f (x k)).toReal - (f z).toReal‖ = (f (x k)).toReal - (f z).toReal := by
+  obtain ⟨_, hu⟩ := hKL.nonempty
+  obtain ⟨_, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  exact Real.norm_of_nonneg ((h.gap hr).2.1 m)
+
+/-- **The values converge Q-linearly** for an exponent `θ ∈ [0, 1 / 2]` with constant `c` at the
+cluster point, with the factor `(1 + a / (c b)²)⁻¹`; from
+`ConvexAnalysis.IsDescentSeqTo.eventually_forall_le_pow_half`. -/
+theorem convergesQLinearly_apply (h : IsDescentSeqTo f a b x z)
+    (hKL : HasKLExponentAtWith c f z θ) (hθ : θ ≤ 1 / 2) :
+    ConvergesQLinearly (1 + a / (c * b) ^ 2)⁻¹ (fun k ↦ (f (x k)).toReal) (f z).toReal := by
+  have ha := h.pos_left
+  have hD : 0 < c * b := mul_pos hKL.pos h.pos_right
+  refine ⟨inv_lt_one_of_one_lt₀ (lt_add_of_pos_right 1 (by positivity)), ?_⟩
+  have hn := h.eventually_norm_gap hKL
+  filter_upwards [h.eventually_forall_le_pow_half (hKL.mono hθ), hn,
+    (tendsto_add_atTop_nat 1).eventually hn] with k hk h0 h1
+  rw [h0, h1]
+  simpa using (hk 1).1
+
+/-- **The iterates converge R-linearly** for an exponent `θ ∈ [0, 1 / 2]` with constant `c` at the
+cluster point, with the factor `√(1 + a / (c b)²)⁻¹`; from
+`ConvexAnalysis.IsDescentSeqTo.eventually_forall_le_pow_half`. -/
+theorem convergesRLinearly (h : IsDescentSeqTo f a b x z)
+    (hKL : HasKLExponentAtWith c f z θ) (hθ : θ ≤ 1 / 2) :
+    ConvergesRLinearly √(1 + a / (c * b) ^ 2)⁻¹ x z := by
+  have ha := h.pos_left
+  have hD : 0 < c * b := mul_pos hKL.pos h.pos_right
+  have hq0 : 0 < √(1 + a / (c * b) ^ 2)⁻¹ := by positivity
+  refine ⟨?_, ?_⟩
+  · rw [Real.sqrt_lt' one_pos, one_pow]
+    exact inv_lt_one_of_one_lt₀ (lt_add_of_pos_right 1 (by positivity))
+  · obtain ⟨N, hN⟩ := (h.eventually_forall_le_pow_half (hKL.mono hθ)).exists
+    refine ⟨2 * (1 / √a + c * b / a) * √((f (x N)).toReal - (f z).toReal) /
+      √(1 + a / (c * b) ^ 2)⁻¹ ^ N, ?_⟩
+    filter_upwards [eventually_ge_atTop N] with k hk
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    refine (hN j).2.trans_eq ?_
+    rw [pow_add]
+    field_simp
+
+/-- **The values converge with Q-order `1 / (2 θ) > 1`** for an exponent `θ ∈ (0, 1 / 2)` at the
+cluster point; from `ConvexAnalysis.IsDescentSeqTo.eventually_succ_le_mul_rpow`. -/
+theorem convergesWithQOrder_apply (h : IsDescentSeqTo f a b x z) (hKL : HasKLExponentAt f z θ)
+    (hθ0 : 0 < θ) (hθ1 : θ < 1 / 2) :
+    ConvergesWithQOrder (1 / (2 * θ)) (fun k ↦ (f (x k)).toReal) (f z).toReal := by
+  obtain ⟨c, hKL⟩ := hKL
+  have ha := h.pos_left
+  refine ⟨(h.convergesQLinearly_apply hKL hθ1.le).tendsto,
+    ((c * b) ^ 2 / a) ^ (1 / (2 * θ)), ?_⟩
+  have hn := h.eventually_norm_gap hKL
+  filter_upwards [h.eventually_succ_le_mul_rpow hKL hθ0 (by linarith), hn,
+    (tendsto_add_atTop_nat 1).eventually hn] with k hk h0 h1
+  rw [h1, h0, ← Real.mul_rpow (by positivity) (h0 ▸ norm_nonneg _)]
+  exact hk
+
+/-- **The iterates converge with Q-order `1 / (2 θ) > 1`** for an exponent `θ ∈ (0, 1 / 2)` at the
+cluster point; from `ConvexAnalysis.IsDescentSeqTo.eventually_norm_sub_succ_le_mul_rpow`. With
+`ConvexAnalysis.ConvergesWithQOrder.convergesQSuperlinearly` they converge Q-superlinearly. -/
+theorem convergesWithQOrder (h : IsDescentSeqTo f a b x z) (hKL : HasKLExponentAt f z θ)
+    (hθ0 : 0 < θ) (hθ1 : θ < 1 / 2) : ConvergesWithQOrder (1 / (2 * θ)) x z :=
+  let ⟨_, hKL⟩ := hKL
+  ⟨(h.convergesRLinearly hKL hθ1.le).tendsto, _,
+    h.eventually_norm_sub_succ_le_mul_rpow hKL hθ0 hθ1⟩
+
+end IsDescentSeqTo
 
 end ConvexAnalysis

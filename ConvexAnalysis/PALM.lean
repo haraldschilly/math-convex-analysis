@@ -181,6 +181,14 @@ theorem IsProxAt.add_coe_add_mul_norm_sub_sq_le [CompleteSpace H] {h : H → ℝ
 
 end ProxLinearized
 
+/-- A map between pseudometric spaces that is Lipschitz on bounded sets is continuous. -/
+theorem continuous_of_lipschitzOnWith_isBounded {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {F : X → Y}
+    (hF : ∀ S, Bornology.IsBounded S → ∃ M, LipschitzOnWith M F S) : Continuous F :=
+  continuous_iff_continuousAt.2 fun w ↦
+    let ⟨_, hM⟩ := hF (ball w 1) isBounded_ball
+    hM.continuousOn.continuousAt (ball_mem_nhds w one_pos)
+
 /-! ### PALM -/
 
 section PALM
@@ -229,7 +237,7 @@ private theorem mul_le_one_of_mul_mul_le_one {γ r L : ℝ} (hγ : 1 ≤ γ) (h 
   · nlinarith
 
 /-- The decrease constant of PALM is positive. -/
-theorem palm_const_pos {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀)
+private theorem palm_const_pos {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀)
     (hs : ∀ k, s k ∈ Icc τ₀ τ₁) : 0 < (1 - γ⁻¹) / (2 * τ₁) := by
   have hτ₁ : 0 < τ₁ := hτ₀.trans_le ((hs 0).1.trans (hs 0).2)
   have : γ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hγ
@@ -506,14 +514,6 @@ theorem palm_tendsto_apply_of_tendsto (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w)
   have hψ1 : StrictMono fun j ↦ ψ j + 1 := fun i j hij ↦ Nat.add_lt_add_right (hψ hij) 1
   exact Antitone.tendsto_of_tendsto_comp (antitone_of_descent (f := Ψ) ha h1) hψ1 hΨ1
 
-omit [InnerProductSpace ℝ H] [InnerProductSpace ℝ K] [CompleteSpace H] [CompleteSpace K] in
-/-- A map that is Lipschitz on bounded sets is continuous. -/
-private theorem continuous_of_lipschitzOnWith_isBounded
-    (hΦ' : ∀ S, Bornology.IsBounded S → ∃ M, LipschitzOnWith M Φ' S) : Continuous Φ' :=
-  continuous_iff_continuousAt.2 fun w ↦
-    let ⟨_, hM⟩ := hΦ' (ball w 1) isBounded_ball
-    hM.continuousOn.continuousAt (ball_mem_nhds w one_pos)
-
 /-- (H2) for PALM: limiting subgradients bounded by the steps, from
 `ConvexAnalysis.palm_exists_hasFrechetSubgradientAt`. -/
 theorem palm_exists_norm_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₂ : H → ℝ}
@@ -643,20 +643,29 @@ theorem palm_exists_tendsto_of_isKLFunction [ProperSpace H] [ProperSpace K]
       hL₁ hL₂ hγ hτ₀ hs ht hsL htL hfdom hgdom hz (hf _) (hg _) (hfbot _) (hgbot _) hψ
       hzψ).comp hψ.tendsto_atTop
 
-omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedAddCommGroup K]
-  [InnerProductSpace ℝ K] [CompleteSpace H] [CompleteSpace K] in
-/-- If `f x + g y + c < ⊤` for `f`, `g` that never take the value `⊥` and a real `c`, then `f` and
-`g` are finite somewhere. -/
-theorem nonempty_effectiveDomain_of_add_lt_top (hfbot : ∀ x, ⊥ < f x) (hgbot : ∀ y, ⊥ < g y)
-    {x : H} {y : K} {c : ℝ} (h : f x + g y + (c : EReal) < ⊤) :
-    (effectiveDomain f).Nonempty ∧ (effectiveDomain g).Nonempty := by
-  have hx : f x < ⊤ := lt_top_iff_ne_top.2 fun h' ↦ by
-    rw [h', EReal.top_add_of_ne_bot (hgbot _).ne', EReal.top_add_coe] at h
-    exact lt_irrefl _ h
-  have hy : g y < ⊤ := lt_top_iff_ne_top.2 fun h' ↦ by
-    rw [h', EReal.add_top_of_ne_bot (hfbot _).ne', EReal.top_add_coe] at h
-    exact lt_irrefl _ h
-  exact ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- Let `w` be a cluster point of PALM iterates with positive steps, at which `f` and `g` are lower
+semicontinuous and `Ψ` has a limiting subgradient. Then `f` and `g` never take the value `⊥` and
+are finite somewhere. -/
+theorem IsPALMSeq.finite_of_mapClusterPt (hz : IsPALMSeq f g Φ' s t z) (hs : ∀ k, 0 < s k)
+    (ht : ∀ k, 0 < t k) {w : WithLp 2 (H × K)} (hf : LowerSemicontinuousAt f w.fst)
+    (hg : LowerSemicontinuousAt g w.snd)
+    (hΨ : (limitingSubdifferential (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w).Nonempty)
+    (hw : MapClusterPt w atTop z) :
+    (∀ x, ⊥ < f x) ∧ (∀ y, ⊥ < g y) ∧ (effectiveDomain f).Nonempty ∧
+      (effectiveDomain g).Nonempty := by
+  obtain ⟨u, hu⟩ := hΨ
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu
+  have hbot : ⊥ < f w.fst + g w.snd + Φ w := by rw [hr]; exact EReal.bot_lt_coe r
+  have htop : f w.fst + g w.snd + Φ w ≠ ⊤ := by rw [hr]; exact EReal.coe_ne_top r
+  obtain ⟨hfw, hgw⟩ := EReal.bot_lt_add_iff.1 (EReal.bot_lt_add_iff.1 hbot).1
+  obtain ⟨hfw', hgw'⟩ := (EReal.add_ne_top_iff_ne_top₂ hfw.ne' hgw.ne').1
+    (mt EReal.add_coe_eq_top_iff.2 htop)
+  exact ⟨forall_bot_lt_of_isProxAt_succ hs hf hfw
+      (hw.continuousAt_comp (WithLp.continuous_fst 2 H K).continuousAt) fun k ↦ (hz k).1,
+    forall_bot_lt_of_isProxAt_succ ht hg hgw
+      (hw.continuousAt_comp (WithLp.continuous_snd 2 H K).continuousAt) fun k ↦ (hz k).2,
+    ⟨_, hfw'.lt_top⟩, ⟨_, hgw'.lt_top⟩⟩
 
 /-- **Convergence of PALM at a KL cluster point**: under the hypotheses of
 `ConvexAnalysis.palm_exists_tendsto_of_isKLFunction` on `g`, `Φ` and the steps, if the PALM
@@ -664,12 +673,13 @@ iterates are bounded, a subsequence converges to `w`, `f` and `g` are lower semi
 `w.fst` and `w.snd`, and `Ψ` has the Kurdyka–Łojasiewicz property at `w`, then the iterates have
 finite length and converge to `w`, which is critical, in any real Hilbert spaces (the local form
 of [BST, Theorem 3.1][BolteSabachTeboulle2014], through
-[ABS, Theorem 2.9][AttouchBolteSvaiter2013]). That `f` and `g` are finite somewhere follows from
-the KL property at `w`. -/
+[ABS, Theorem 2.9][AttouchBolteSvaiter2013]). That `f` and `g` are finite somewhere and never take
+the value `⊥` follows from the KL property at `w` and the steps
+(`ConvexAnalysis.IsPALMSeq.finite_of_mapClusterPt`). -/
 theorem palm_tendsto_of_hasKLPropertyAt {w : WithLp 2 (H × K)}
     (hKL : HasKLPropertyAt (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w)
     (hf : LowerSemicontinuousAt f w.fst) (hg : LowerSemicontinuousAt g w.snd)
-    (hfbot : ∀ x, ⊥ < f x) (hgbot : ∀ y, ⊥ < g y) (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w)
+    (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w)
     (hΦ' : ∀ S, Bornology.IsBounded S → ∃ M, LipschitzOnWith M Φ' S) {L₁ : K → ℝ} {L₂ : H → ℝ}
     (hL₁ : ∀ y x x', ‖(Φ' (toLp 2 (x, y))).fst - (Φ' (toLp 2 (x', y))).fst‖ ≤ L₁ y * ‖x - x'‖)
     (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
@@ -681,7 +691,9 @@ theorem palm_tendsto_of_hasKLPropertyAt {w : WithLp 2 (H × K)}
     Summable (fun k ↦ ‖z (k + 1) - z k‖) ∧ Tendsto z atTop (𝓝 w) ∧
       IsCriticalPoint (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w := by
   obtain ⟨u, hu⟩ := hKL.1
-  obtain ⟨hfdom, hgdom⟩ := nonempty_effectiveDomain_of_add_lt_top hfbot hgbot hu.1
+  obtain ⟨hfbot, hgbot, hfdom, hgdom⟩ := hz.finite_of_mapClusterPt (fun k ↦ hτ₀.trans_le (hs k).1)
+    (fun k ↦ hτ₀.trans_le (ht k).1) hf hg ⟨u, hu⟩
+    (.of_comp hψ.tendsto_atTop hzψ.mapClusterPt)
   obtain ⟨M, hM⟩ := hΦ' _ hbdd
   have ha := palm_const_pos hγ hτ₀ hs
   have h1 := palm_add_mul_norm_sub_sq_le hΦ hL₁ hL₂ hγ hτ₀ hs ht hsL htL hz
@@ -773,7 +785,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H →
   {g : H → EReal} {L : ℝ} {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} {x : ℕ → H}
 
 /-- The decrease constant of the proximal gradient method is positive. -/
-theorem proxGrad_const_pos (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
+private theorem proxGrad_const_pos (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
     (hγ₁L : γ₁ * L < 1) : 0 < (1 - γ₁ * L) / (2 * γ₁) := by
   have : 0 < γ₁ := hγ₀.trans_le ((hγ 0).1.trans (hγ 0).2)
   exact div_pos (by linarith) (by positivity)
@@ -1007,26 +1019,41 @@ theorem proxGrad_exists_tendsto_of_isKLFunction [ProperSpace H]
     fun w _ hψ hxψ ↦ (proxGrad_tendsto_apply_of_tendsto hf' hL hγ₀ hγ hγ₁L hgdom hx (hg w)
       (hgbot w) hψ hxψ).comp hψ.tendsto_atTop
 
+omit [CompleteSpace H] in
+/-- Let `w` be a cluster point of iterates `x (k + 1) ∈ prox_{γ k g} (x k - γ k f' (x k))`,
+`γ k > 0`, at which `g` is lower semicontinuous and `f + g` has a limiting subgradient. Then `g`
+never takes the value `⊥` and is finite somewhere. -/
+theorem proxGrad_finite_of_mapClusterPt {w : H} (hγ : ∀ k, 0 < γ k)
+    (hg : LowerSemicontinuousAt g w)
+    (hF : (limitingSubdifferential (fun y ↦ (f y : EReal) + g y) w).Nonempty)
+    (hw : MapClusterPt w atTop x)
+    (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * g y) (x (k + 1)) (x k - γ k • f' (x k))) :
+    (∀ y, ⊥ < g y) ∧ (effectiveDomain g).Nonempty := by
+  obtain ⟨u, hu⟩ := hF
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu
+  have hbot : ⊥ < (f w : EReal) + g w := by rw [hr]; exact EReal.bot_lt_coe r
+  have htop : (f w : EReal) + g w ≠ ⊤ := by rw [hr]; exact EReal.coe_ne_top r
+  have hgw := (EReal.bot_lt_add_iff.1 hbot).2
+  exact ⟨forall_bot_lt_of_isProxAt_succ hγ hg hgw hw hx,
+    w, ((EReal.add_ne_top_iff_ne_top₂ (EReal.coe_ne_bot _) hgw.ne').1 htop).2.lt_top⟩
+
 /-- **Convergence of the proximal gradient method at a KL cluster point**: under the hypotheses of
 `ConvexAnalysis.proxGrad_exists_tendsto_of_isKLFunction` on `f`, `g` and the steps, if a
 subsequence of the iterates converges to `w`, `g` is lower semicontinuous at `w` and `F = f + g`
 has the Kurdyka–Łojasiewicz property at `w`, then the iterates have finite length and converge to
-`w`, which is critical, in any real Hilbert space. That `g` is finite somewhere follows from the KL
-property at `w`. -/
+`w`, which is critical, in any real Hilbert space. That `g` is finite somewhere and never takes the
+value `⊥` follows from the KL property at `w` and the steps
+(`ConvexAnalysis.proxGrad_finite_of_mapClusterPt`). -/
 theorem proxGrad_tendsto_of_hasKLPropertyAt {w : H}
     (hKL : HasKLPropertyAt (fun y ↦ (f y : EReal) + g y) w) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : LowerSemicontinuousAt g w)
-    (hgbot : ∀ y, ⊥ < g y) (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hγ₁L : γ₁ * L < 1)
+    (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hγ₁L : γ₁ * L < 1)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * g y) (x (k + 1)) (x k - γ k • f' (x k)))
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ) (hxψ : Tendsto (x ∘ ψ) atTop (𝓝 w)) :
     Summable (fun k ↦ ‖x (k + 1) - x k‖) ∧ Tendsto x atTop (𝓝 w) ∧
       IsCriticalPoint (fun y ↦ (f y : EReal) + g y) w := by
-  obtain ⟨u, hu⟩ := hKL.1
-  have hFw : (f w : EReal) + g w < ⊤ := hu.1
-  have hgw : g w < ⊤ := lt_top_iff_ne_top.2 fun h ↦ by
-    rw [h, EReal.coe_add_top] at hFw
-    exact lt_irrefl _ hFw
-  have hgdom : (effectiveDomain g).Nonempty := ⟨w, hgw⟩
+  obtain ⟨hgbot, hgdom⟩ := proxGrad_finite_of_mapClusterPt (fun k ↦ hγ₀.trans_le (hγ k).1) hg
+    hKL.1 (.of_comp hψ.tendsto_atTop hxψ.mapClusterPt) hx
   have ha := proxGrad_const_pos hγ₀ hγ hγ₁L
   have h1 := proxGrad_add_mul_norm_sub_sq_le hf' hL hγ₀ hγ hx
   have h2 := proxGrad_exists_norm_le hf' hL hγ₀ hγ hgbot hgdom hx

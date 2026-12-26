@@ -5143,27 +5143,43 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   `KLExponent.lean`: `HasKLExponentAtWith c f z θ` with the constant, `HasKLExponentAt` and `HasKLExponent` without it
   (Li–Pong, Definition 2.3), in any real inner product space; the forms with `infEDist` and with a desingularizing
   function; exponents can be enlarged; every `θ ≥ 0` at noncritical points (Li–Pong, Lemma 2.1); the Łojasiewicz gradient
-  inequality for `C¹` functions; exponent `1/2` with the constant `1/√(2μ)` from the Polyak–Łojasiewicz inequality; exponent
-  `1 - 1/p` for convex functions with growth of order `p > 0` and for `c ‖x‖^p`, `p ≥ 1`. The criteria that were in
-  `KurdykaLojasiewicz.lean` (`hasKLPropertyAt_of_rpow_le`, `ConvexFun.hasKLPropertyAt_of_growth`, now for `p > 0` instead of
-  `p ≥ 1`, `isKLFunction_norm`, `isKLFunction_norm_sq`) moved here and follow from the exponent.
+  inequality for `C¹` functions; exponent `1/2` with the constant `1/√(2μ)` for strongly convex functions, and as an
+  equivalent form of the Polyak–Łojasiewicz inequality; exponent `1 - 1/p` for convex functions with growth of order `p` and
+  for `c ‖x‖^p`. The criteria that were in `KurdykaLojasiewicz.lean` (`hasKLPropertyAt_of_rpow_le`,
+  `ConvexFun.hasKLPropertyAt_of_growth`, `isKLFunction_norm`, `isKLFunction_norm_sq`) moved here and follow from the exponent.
   `KLRates.lean`: the recursion `r (k + 1)^α ≤ C (r k - r (k + 1))` (`r k = 0` for `k ≥ C r 0` if `α = 0`; the linear factor
   `(1 + r 0^(α-1) / C)⁻¹` from the first step if `α ≤ 1`, without `r 0 ≤ 1`; the order `1/α`; the sublinear bound for
   `1 < α ≤ 2`); the remaining length bounded by the gap of the values, for a general desingularizing function (Frankel–
   Garrigos–Peypouquet, Theorem 3); the three regimes for values and iterates (their Theorem 4, for constant parameters and
-  exact steps), and superlinear values of order `1/(2θ)` for `0 < θ < 1/2` (Bento et al. 2025 state superlinear
-  convergence without an order). The bounds hold for every `k` from an index `N` on from which the iterates stay where the
-  Łojasiewicz inequality holds; `N` depends on the run, and the constants contain the gap at `N`. `IsDescentSeqTo f a b x z`
+  exact steps), and superlinear values and iterates of order `1/(2θ)` for `0 < θ < 1/2` (Bento et al. 2025 state superlinear
+  convergence without an order). The bounds hold for every `k` from an index `N ≥ 1` on from which the iterates stay where
+  the Łojasiewicz inequality holds; `N` depends on the run, and the constants contain the gap at `N`. If the inequality along
+  the sequence is known from an index on (also `0`, if the starting value is finite), the versions `…_of_forall_ge` give the
+  rates from there. `ConvergenceRateBridges.lean` restates the rates for `θ ≤ 1/2` as Q-linear, R-linear and Q-order.
+  `IsDescentSeqTo f a b x z`
   bundles (H1)–(H3); the proximal point method, the proximal gradient method and PALM are instances with `a`, `b` given by the
-  steps. Witnesses: `|x|` (two steps), `x²/2` (proximal gradient, factor `9/10`), `x⁴` (the sublinear order is attained),
+  steps, each with its linear rate for `θ = 1/2` written out. Witnesses: `|x|` (two steps), `(x - 1)²/2 + |x|` (proximal
+  gradient, factor `9/10`, and `1/2` from the start), `x⁴` (the sublinear order is attained),
   `|x|^(3/2)` (superlinear, not finite), `(x - y)²/2` for PALM, and `x²/2` without the exponent `1/4`.
   No printed statement was found false. **Left out**: parameters that vary with `k` and summable errors, the explicit relative
-  error of their Theorem 5, a superlinear rate for the iterates, the inertial method iPiano (Li–Pong,
+  error of their Theorem 5, the inertial method iPiano (Li–Pong,
   Theorem 5.1). The text of Attouch–Bolte 2009 was not available; the statements were compared with the later papers.
   **Mathlib**: no Łojasiewicz or KL inequality in the pinned version, and no open pull request (Lojasiewicz, Łojasiewicz,
-  Kurdyka, linear and sublinear convergence). optlib has the KL property without exponents or rates. PaperLib's
-  `DiscreteKLRate` has the three regimes for the iterates of abstract sequences whose subgradient at `x k` is bounded by the next
-  step, with constants that are not explicit. Nothing adapted.
+  Kurdyka, linear and sublinear convergence). optlib has the KL property without exponents or rates.
+  PaperLib has the exponent (`LojasiewiczExponent`), R-linear rates of the iterates with the subgradient at the new point
+  (`LinearRate`), the three regimes of the iterates with the subgradient bounded by the next step (`DiscreteKLRate`), the rates
+  without explicit constants, and calculus rules and classes that are missing here (`PointwiseMinKL`, `MoreauKL`,
+  `PolyhedralQuadraticKL`, `AnalyticKL`). Here the constants are explicit; we did not find there rates for the values,
+  the sublinear regime with the subgradient at the new point, superlinear orders, or the constants of the three methods.
+  ReasBook (branch v4.32.2) has the KL property of real valued functions for one method, without exponents or rates. Nothing
+  adapted.
+  **Reviews** by Claude (`research/m27/review-A-claude.md`) and Gemini (`research/gemini-reviews/review-M27A.md`): no false or
+  vacuous statement. Changed after them: the remaining length is bounded for a given desingularizing function; versions from a
+  known index; superlinear iterates; the constant of strong convexity; `θ = 1/2` for all three methods; bounds for `x (N + k)`
+  instead of `x (N + k + 1)`; hypotheses that follow from the others dropped (`f`, `g` never `⊥`, `0 ≤ L` where `L` is not in the
+  conclusion), also in `proxGrad_tendsto_of_hasKLPropertyAt` and `palm_tendsto_of_hasKLPropertyAt`. Not changed: the growth
+  criterion keeps `p > 0`, although `p < 1` occurs only at isolated points of the domain; the proximal gradient method keeps a
+  global Lipschitz constant of the gradient, as in the sources.
 - [ ] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
   plus polyhedral functions, local linear convergence for the lasso.
 - [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.

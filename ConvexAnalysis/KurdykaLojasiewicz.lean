@@ -288,16 +288,11 @@ def IsKLFunction (f : H → EReal) : Prop :=
 
 variable {f : H → EReal} {x₀ : H}
 
-/-- An extended real value strictly between the reals `r` and `r + η` is a real number `t`, with
-`r < t < r + η`. -/
-theorem exists_coe_of_lt_of_lt {e : EReal} {r η : ℝ} (h1 : (r : EReal) < e)
-    (h2 : e < (r : EReal) + η) : ∃ t : ℝ, e = t ∧ r < t ∧ t < r + η := by
-  induction e using EReal.rec with
-  | bot => exact absurd h1 not_lt_bot
-  | top => exact absurd h2 (by rw [← EReal.coe_add]; exact not_lt_of_ge le_top)
-  | coe t =>
-    rw [← EReal.coe_add] at h2
-    exact ⟨t, rfl, EReal.coe_lt_coe_iff.1 h1, EReal.coe_lt_coe_iff.1 h2⟩
+/-- An extended real value strictly between two real numbers is a real number. -/
+theorem exists_coe_of_lt_of_lt {e : EReal} {r s : ℝ} (h1 : (r : EReal) < e)
+    (h2 : e < (s : EReal)) : ∃ t : ℝ, e = t ∧ r < t ∧ t < s := by
+  lift e to ℝ using ⟨(h2.trans_le le_top).ne, h1.ne_bot⟩
+  exact ⟨e, rfl, EReal.coe_lt_coe_iff.1 h1, EReal.coe_lt_coe_iff.1 h2⟩
 
 omit [InnerProductSpace ℝ H] in
 /-- `p ‖u‖ ≥ 1` for all `u ∈ S` iff `p dist (0, S) ≥ 1`, for `p > 0`. -/
@@ -323,7 +318,7 @@ theorem hasKLPropertyAt_iff_infEDist :
     and_congr_right fun hφ ↦ eventually_congr (Eventually.of_forall fun x ↦ ?_)
   refine imp_congr_right fun h1 ↦ imp_congr_right fun h2 ↦ ?_
   rw [hr] at h1 h2 ⊢
-  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   rw [ht, EReal.toReal_coe, EReal.toReal_coe]
   exact (one_le_ofReal_mul_infEDist_iff (hφ.deriv_pos _ ⟨by linarith, by linarith⟩)).symm
 
@@ -363,7 +358,7 @@ theorem hasKLPropertyAt_of_not_isCriticalPoint (hx : (limitingSubdifferential f 
   refine ⟨⟨u₀, hu₀⟩, δ, hδ, fun s ↦ c⁻¹ * s, isDesingularizing_const_mul (inv_pos.2 hc0) δ, ?_⟩
   filter_upwards [ball_mem_nhds x₀ hδ] with x hx h1 h2 u hu
   rw [hr] at h1 h2
-  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   have := h x hx t ht (abs_lt.2 ⟨by linarith, by linarith⟩) u hu
   have hd : ∀ s, deriv (fun s ↦ c⁻¹ * s) s = c⁻¹ := fun s ↦ by simp
   rw [hd, inv_mul_eq_div, one_le_div hc0]
@@ -448,7 +443,7 @@ theorem IsCompact.exists_isDesingularizing_of_hasKLPropertyAt {Ω : Set H} (hΩ 
   obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (hεsub hx)
   have hP := interior_subset hxi
   obtain ⟨hηi, hderiv⟩ := hle i hi
-  obtain ⟨s, hs, hμs, hsη⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨s, hs, hμs, hsη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   have hfi := hμ i (htΩ i hi)
   have h2' : f x < f i + η i := by
     rw [hfi, hs, ← EReal.coe_add, EReal.coe_lt_coe_iff]
@@ -999,6 +994,30 @@ theorem proximalPoint_tendsto_apply_of_tendsto {γ : ℕ → ℝ} {γ₀ γ₁ :
   exact (Antitone.tendsto_of_tendsto_comp (antitone_of_descent ha h1) hψ1 hf1).comp
     hψ.tendsto_atTop
 
+omit [InnerProductSpace ℝ H] in
+/-- If `x (k + 1)` is a proximal point of `s k f`, `s k > 0`, for every `k`, and `f` is lower
+semicontinuous at a cluster point `z` of the sequence with `f z > ⊥`, then `f` never takes the
+value `⊥`: otherwise every proximal step would have the value `⊥`. The base points `v k` are
+arbitrary, so this applies to the proximal point method, to the proximal gradient method and to
+each block of PALM. -/
+theorem forall_bot_lt_of_isProxAt_succ {s : ℕ → ℝ} {v : ℕ → H} (hs : ∀ k, 0 < s k)
+    (hlsc : LowerSemicontinuousAt f z) (hz : ⊥ < f z) (hxz : MapClusterPt z atTop x)
+    (hx : ∀ k, IsProxAt (fun y ↦ (s k : EReal) * f y) (x (k + 1)) (v k)) (y : H) : ⊥ < f y := by
+  by_contra h
+  have hall : ∀ k, f (x (k + 1)) = ⊥ := fun k ↦ by
+    have h' := hx k y
+    beta_reduce at h'
+    rw [le_bot_iff.1 (not_lt.1 h), EReal.coe_mul_bot_of_pos (hs k), EReal.bot_add, le_bot_iff,
+      EReal.add_eq_bot_iff] at h'
+    rcases h' with h3 | h3
+    · by_contra hne
+      exact ((bot_lt_coe_mul_iff (hs k)).2 (bot_lt_iff_ne_bot.2 hne)).ne' h3
+    · exact absurd h3 (EReal.coe_ne_bot _)
+  obtain ⟨j, hj, hj1⟩ :=
+    ((hxz.frequently (hlsc ⊥ hz)).and_eventually (eventually_ge_atTop 1)).exists
+  obtain ⟨m, rfl⟩ : ∃ m, j = m + 1 := ⟨j - 1, by omega⟩
+  exact hj.ne' (hall m)
+
 /-- **Convergence of the proximal point method for nonconvex KL functions**: for a lower
 semicontinuous KL function `f` that never takes the value `⊥` and is finite somewhere, iterates
 `x (k + 1) ∈ prox_{γ k f} (x k)` with `γ k ∈ [γ₀, γ₁]`, `γ₀ > 0`, that are bounded have finite
@@ -1034,28 +1053,9 @@ theorem proximalPoint_tendsto_of_hasKLPropertyAt (hKL : HasKLPropertyAt f z)
   obtain ⟨u₀, hu₀⟩ := hKL.1
   obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu₀
   have hdom : (effectiveDomain f).Nonempty := ⟨z, hu₀.1⟩
-  -- if `f y₀ = ⊥`, every proximal step has value `⊥`, against lower semicontinuity at `z`
-  have hbot : ∀ y, ⊥ < f y := by
-    by_contra h
-    push Not at h
-    obtain ⟨y₀, hy₀⟩ := h
-    have hall : ∀ k, f (x (k + 1)) = ⊥ := fun k ↦ by
-      have h' := hx k y₀
-      beta_reduce at h'
-      rw [le_bot_iff.1 hy₀, EReal.coe_mul_bot_of_pos (hγpos k), EReal.bot_add, le_bot_iff,
-        EReal.add_eq_bot_iff] at h'
-      rcases h' with h3 | h3
-      · by_contra hne
-        exact ((bot_lt_coe_mul_iff (hγpos k)).2 (bot_lt_iff_ne_bot.2 hne)).ne' h3
-      · exact absurd h3 (EReal.coe_ne_bot _)
-    have hev := hxψ.eventually
-      (hlsc z (r - 1 : ℝ) (show ((r - 1 : ℝ) : EReal) < f z by
-        rw [hr]; exact EReal.coe_lt_coe_iff.2 (by linarith)))
-    obtain ⟨j, hj, hj1⟩ := (hev.and (hψ.tendsto_atTop.eventually_ge_atTop 1)).exists
-    obtain ⟨m, hm⟩ : ∃ m, ψ j = m + 1 := ⟨ψ j - 1, by omega⟩
-    change ((r - 1 : ℝ) : EReal) < f (x (ψ j)) at hj
-    rw [hm, hall m] at hj
-    exact not_lt_bot hj
+  have hbot : ∀ y, ⊥ < f y := forall_bot_lt_of_isProxAt_succ hγpos (hlsc z)
+    (by rw [hr]; exact EReal.bot_lt_coe r)
+    (.of_comp hψ.tendsto_atTop hxψ.mapClusterPt) hx
   exact descent_core hKL (by positivity) (proximalPoint_add_mul_norm_sub_sq_le hγ₀ hγ hx)
     (proximalPoint_exists_norm_le hγ₀ hγ hbot hdom hx)
     ⟨ψ, hψ, hxψ, proximalPoint_tendsto_apply_of_tendsto hγ₀ hγ (hlsc z) (hbot z) hdom hx hψ hxψ⟩

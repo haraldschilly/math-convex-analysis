@@ -3,6 +3,9 @@
 Sources: Li and Pong (arXiv:1602.02915), Theorems 3.1, 3.2, 3.3, parts of Corollaries 5.1 and 5.2; Bolte, Nguyen, Peypouquet and Suter
 (arXiv:1510.08234), Theorem 5 (ii), Corollary 6. Rules and background as for package A. Needs package A.
 
+PaperLib (`google-deepmind/formal-papers`, Apache-2.0) has related results: compare statements with `LojasiewiczExponent.lean`,
+`PointwiseMinKL.lean`, `SeparableKL.lean`, `MoreauKL.lean`, `PolyhedralQuadraticKL.lean`, `AnalyticKL.lean` and `LinearRate.lean` first.
+
 Suggested files: `KLCalculus.lean`, `HoffmanBound.lean`, `KLPolyhedral.lean`. Commit after B1 and after B2.
 
 **B1, calculus.**

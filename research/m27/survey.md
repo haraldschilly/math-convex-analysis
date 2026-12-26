@@ -5,6 +5,10 @@ them; sizes are estimates; the points in Section 4 are hand arguments to be conf
 was not available. Priority: Google DeepMind's PaperLib already has the KL property of semialgebraic functions and the three
 rate regimes, so nothing here is claimed as new.
 
+Note (2026-12-26, after the reviews of package A): the list of PaperLib files in Section 1 is incomplete. For exponents and rates see
+also `LinearRate` (relative error at the new point), `LojasiewiczExponent`, `MoreauKL`, `AnalyticKL` and `LocalKLConvergence`.
+ReasBook has the KL property for real valued functions on its branch v4.32.2.
+
 ## 1. What exists
 
 ### Mathlib (our pin)

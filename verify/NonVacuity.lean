@@ -296,13 +296,16 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
-`|x| ^ (3/2)` with superlinearly convergent values: `proximalPoint_rates_of_hasKLExponentAt`,
-`IsDescentSeqTo.eventually_succ_le_mul_rpow`; `proxGrad_eventually_forall_le_pow` for `x² / 2`
-with the factor `9/10`, `palm_rates_of_hasKLExponentAt` for `(x - y)² / 2`; `x² / 2` does not have
-the exponent `1/4`),
+`|x| ^ (3/2)` with superlinearly convergent values and iterates:
+`proximalPoint_rates_of_hasKLExponentAt`, `IsDescentSeqTo.eventually_succ_le_mul_rpow`,
+`IsDescentSeqTo.eventually_norm_sub_succ_le_mul_rpow`; the proximal gradient method for
+`(x - 1)² / 2 + |x|`: `proxGrad_isDescentSeqTo`, `StrongConvexFun.hasKLExponentAtWith` and
+`IsDescentSeqTo.eventually_forall_le_pow_half` with the factor `9/10`,
+`IsDescentSeqTo.forall_le_pow_half_of_forall_ge` with the factor `1/2` from the start;
+`palm_rates_of_hasKLExponentAt` for `(x - y)² / 2`; `x² / 2` does not have the exponent `1/4`;
+`isKLFunction_norm`, `isKLFunction_norm_sq` for `|x|` and `‖x‖² / 2`),
 `KurdykaLojasiewicz` (with `|x|` and `‖x‖² / 2` on `ℝ` and the proximal iterates `2⁻ᵏ` of
-`‖x‖² / 2`: `isKLFunction_norm`, `isKLFunction_norm_sq`,
-`IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`,
+`‖x‖² / 2`: `IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`,
 `HasKLPropertyAt.summable_norm_sub_of_descent`, `HasKLPropertyAt.tendsto_of_descent`,
 `HasKLPropertyAt.isCriticalPoint_of_descent`, `proximalPoint_exists_tendsto_of_isKLFunction`,
 `proximalPoint_tendsto_of_hasKLPropertyAt`; a staircase without the KL property at `0`),
@@ -3968,9 +3971,7 @@ example : IsCriticalPoint Ψpm (toLp 2 ((-1 : ℝ), (-1 : ℝ))) ∧
     isPALMSeq_zpm isBounded_range_zpm (ιpm_lsc _) (ιpm_lsc _) tendsto_zpm.mapClusterPt
   refine ⟨hcrit, (palm_tendsto_of_hasKLPropertyAt (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1)
     (γ := 4 / 3) (τ₀ := 3 / 4) (τ₁ := 3 / 4) (isKLFunction_Ψpm _ ⟨0, hcrit⟩) (ιpm_lsc _)
-    (ιpm_lsc _) (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
-    (fun _ ↦ bot_lt_iff_ne_bot.2 (convexIndicator_ne_bot _ _))
-    hasGradientAt_Φxy (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
+    (ιpm_lsc _) hasGradientAt_Φxy (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
     (fun y x x' ↦ by simp [Φxy']) (fun x y y' ↦ by simp [Φxy']) (by norm_num) (by norm_num)
     (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ by norm_num)
     (fun _ ↦ by norm_num) isPALMSeq_zpm isBounded_range_zpm strictMono_id tendsto_zpm).2.1⟩
@@ -4231,16 +4232,15 @@ theorem hasGradientAt_halfSq (y : ℝ) : HasGradientAt (fun y : ℝ ↦ ‖y‖ 
   exact h.hasGradientAt'
 
 /-- `x² / 2` has the exponent `1 / 2` at `0` with the constant `1 / √2`, since
-`2 (x² / 2) = (x²)' ² `: the Polyak–Łojasiewicz inequality with `μ = 1`. -/
+`2 (x² / 2) = ((x² / 2)')²`: the Polyak–Łojasiewicz inequality with `μ = 1`. -/
 theorem hasKLExponentAtWith_halfSq : HasKLExponentAtWith (√(2 * 1))⁻¹ halfSq 0 (1 / 2) := by
-  refine hasKLExponentAtWith_of_polyakLojasiewicz (f := fun y : ℝ ↦ ‖y‖ ^ 2 / 2)
-    ((contDiff_norm_sq ℝ).div_const 2).contDiffAt one_pos (Eventually.of_forall fun y ↦ ?_)
+  refine (hasKLExponentAtWith_iff_polyakLojasiewicz (f := fun y : ℝ ↦ ‖y‖ ^ 2 / 2)
+    ((contDiff_norm_sq ℝ).div_const 2).contDiffAt one_pos).2 (Eventually.of_forall fun y ↦ ?_)
   rw [(hasGradientAt_halfSq y).gradient]
   simp
   linarith
 
-/-- The exponent `1` is excluded in the rates, but `HasKLExponentAt` is monotone: `|x|` has the
-exponents `0` and `1 / 2` at `0`. -/
+/-- `|x|` has the exponent `0` at `0`, and by monotonicity also the exponent `1 / 2`. -/
 example : HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 0 ∧
     HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 (1 / 2) := by
   have h : HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 0 :=
@@ -4306,9 +4306,8 @@ example : ∀ᶠ k in atTop, absRun k = 0 := by
   exact (proximalPoint_rates_of_hasKLExponentAt (θ := 0) (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
     (hasKLExponent_norm 0 ⟨0, IsLocalMin.isCriticalPoint
       (Eventually.of_forall fun y ↦ by simp) (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩)
-    le_rfl one_pos (Continuous.lowerSemicontinuous_coe (by fun_prop) 0)
-    (fun _ ↦ EReal.bot_lt_coe _) one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩) isProxAt_absRun
-    ht.mapClusterPt).1 rfl
+    le_rfl one_pos (Continuous.lowerSemicontinuous_coe (by fun_prop) 0) one_pos
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) isProxAt_absRun ht.mapClusterPt).1 rfl
 
 /-- The recursion for `θ = 0` is sharp here: with `C = 1` the sequence `2, 1, 0, …` is `0` from
 `k = C r 0 = 2` on. -/
@@ -4320,32 +4319,82 @@ example : absRun 2 = 0 := by
   · norm_num [absRun] at hk
   · simp [absRun] at hk
 
-/-- **Linear convergence with explicit constants** (`θ = 1 / 2`) of the proximal gradient method
-for `x² / 2 + 0` with the steps `1 / 2` from `1`, whose iterates are `2⁻ᵏ`: `L = 1`, `a = 1 / 2`,
-`b = 3`, `c = 1 / √2`, so the values decrease at least by the factor `(1 + 1 / 9)⁻¹` (in fact by
-`1 / 4`). -/
+/-- `(x - 1)² / 2 + |x|`, strongly convex with modulus `1`, nonsmooth at its minimizer `0`. -/
+noncomputable abbrev lasso : ℝ → EReal := fun y ↦
+  (((y - 1) ^ 2 / 2 : ℝ) : EReal) + ((|y| : ℝ) : EReal)
+
+/-- The exponent of `lasso` at `0` is `1 / 2` with the constant `1 / √2`, by strong convexity. -/
+theorem hasKLExponentAtWith_lasso : HasKLExponentAtWith (√(2 * 1))⁻¹ lasso 0 (1 / 2) := by
+  have hF : StrongConvexFun 1 lasso := by
+    refine strongConvexFun_coe_iff (f := fun y : ℝ ↦ (y - 1) ^ 2 / 2 + |y|).2
+      (strongConvexOn_iff_convex.2 ?_)
+    have h : ConvexOn ℝ univ fun y : ℝ ↦ |y| + (-LinearMap.id : ℝ →ₗ[ℝ] ℝ) y + 1 / 2 :=
+      (convexOn_norm (E := ℝ) convex_univ |>.add (LinearMap.convexOn _ convex_univ)).add_const _
+    refine h.congr fun y _ ↦ ?_
+    simp
+    ring
+  refine hF.hasKLExponentAtWith one_pos ⟨0, IsLocalMin.isCriticalPoint
+    (Eventually.of_forall fun y ↦ ?_) (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩
+  simp only [← EReal.coe_add, EReal.coe_le_coe_iff, abs_zero]
+  nlinarith [sq_nonneg y, le_abs_self y]
+
+/-- The proximal gradient run `2⁻ᵏ` for `lasso` with the steps `1 / 2` from `1` is a descent
+sequence with `L = 1`, `a = 1 / 2`, `b = 3`. -/
+theorem isDescentSeqTo_lasso :
+    IsDescentSeqTo lasso ((1 - 1 / 2 * 1) / (2 * (1 / 2))) ((1 / 2)⁻¹ + 1)
+      (fun k ↦ (1 / 2 : ℝ) ^ k) 0 := by
+  refine proxGrad_isDescentSeqTo (f := fun y ↦ (y - 1) ^ 2 / 2) (f' := fun y ↦ y - 1)
+    (g := fun y ↦ ((|y| : ℝ) : EReal)) (γ := fun _ ↦ 1 / 2) (fun y ↦ ?_) zero_le_one
+    (fun x y ↦ by simp) (Continuous.lowerSemicontinuous_coe (by fun_prop) 0) (EReal.bot_lt_coe _)
+    ⟨0, EReal.coe_lt_top _⟩ (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num) (fun k y ↦ ?_)
+    tendsto_half_pow.mapClusterPt
+  · have h : HasDerivAt (fun y : ℝ ↦ (y - 1) ^ 2 / 2) (y - 1) y := by
+      simpa using (((hasDerivAt_id y).sub_const 1).pow 2).div_const 2
+    exact h.hasGradientAt'
+  · have hs : 0 < (1 / 2 : ℝ) ^ k := by positivity
+    rw [pow_succ]
+    generalize (1 / 2 : ℝ) ^ k = s at *
+    simp only [← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff, Real.norm_eq_abs, sq_abs,
+      smul_eq_mul]
+    rw [abs_of_pos (by positivity : 0 < s * (1 / 2))]
+    nlinarith [sq_nonneg (y - s / 2), le_abs_self y]
+
+/-- The gap of `lasso` at `2⁻ᵏ`. -/
+theorem lasso_gap (k : ℕ) :
+    (lasso ((1 / 2 : ℝ) ^ k)).toReal - (lasso 0).toReal = ((1 / 2 : ℝ) ^ k) ^ 2 / 2 := by
+  simp only [← EReal.coe_add, EReal.toReal_coe]
+  rw [abs_of_pos (by positivity : (0 : ℝ) < (1 / 2) ^ k), abs_zero]
+  ring
+
+/-- **Linear convergence with explicit constants** (`θ = 1 / 2`) of the proximal gradient method for
+`(x - 1)² / 2 + |x|` with the steps `1 / 2` from `1`, whose iterates are `2⁻ᵏ`: with the constant
+`c = 1 / √2` of strong convexity the values decrease at least by the factor `(1 + 1 / 9)⁻¹`, in fact
+by `1 / 4`. The constant `√2` of the growth criterion would give `36 / 37`. -/
 example : ∀ᶠ N : ℕ in atTop, ∀ k : ℕ,
     ((1 / 2 : ℝ) ^ (N + k)) ^ 2 / 2 ≤ (9 / 10) ^ k * (((1 / 2 : ℝ) ^ N) ^ 2 / 2) := by
-  have hKL : HasKLExponentAtWith (√(2 * 1))⁻¹
-      (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal) + (0 : EReal)) 0 (1 / 2) := by
-    simpa only [add_zero] using hasKLExponentAtWith_halfSq
-  have h := proxGrad_eventually_forall_le_pow (f' := fun y : ℝ ↦ y) (g := fun _ ↦ 0) (L := 1)
-    (γ := fun _ ↦ 1 / 2) (γ₀ := 1 / 2) (γ₁ := 1 / 2) (x := fun k ↦ (1 / 2 : ℝ) ^ k) hKL
-    hasGradientAt_halfSq zero_le_one (fun _ _ ↦ (one_mul _).ge) lowerSemicontinuousAt_const
-    (fun _ ↦ EReal.bot_lt_zero) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num)
-    (fun k ↦ by
-      rw [show (1 / 2 : ℝ) ^ k - (1 / 2 : ℝ) • (1 / 2 : ℝ) ^ k = (1 / 2) ^ (k + 1) by
-        rw [smul_eq_mul]; ring]
-      exact isProxAt_zero)
-    tendsto_half_pow.mapClusterPt
-  refine h.mono fun N hN k ↦ ?_
+  refine (isDescentSeqTo_lasso.eventually_forall_le_pow_half hasKLExponentAtWith_lasso).mono
+    fun N hN k ↦ ?_
   have h1 := (hN k).1
   have e : (1 + (1 - 1 / 2 * 1) / (2 * (1 / 2)) / ((√(2 * 1))⁻¹ * ((1 / 2)⁻¹ + 1)) ^ 2 : ℝ)⁻¹ =
       9 / 10 := by
     rw [mul_pow, inv_pow, Real.sq_sqrt (by norm_num)]
     norm_num
-  rw [e] at h1
-  simpa using h1
+  rwa [e, lasso_gap, lasso_gap] at h1
+
+/-- **The same run from the known index `0`**: here `√(gap) = D ‖step‖` with `D = 1 / √2` in every
+step, so the values decrease by the factor `(1 + a / D²)⁻¹ = 1 / 2` from the start. -/
+example (k : ℕ) : ((1 / 2 : ℝ) ^ k) ^ 2 / 2 ≤ (1 / 2) ^ k * (1 / 2) := by
+  have h := (isDescentSeqTo_lasso.forall_le_pow_half_of_forall_ge (N := 0) (D := (√2)⁻¹)
+    (EReal.bot_lt_coe _) (EReal.coe_lt_top _) (by positivity) (fun k _ _ ↦ ?_) k).1
+  · have e : (1 + (1 - 1 / 2 * 1) / (2 * (1 / 2)) / ((√2)⁻¹) ^ 2 : ℝ)⁻¹ = 1 / 2 := by
+      rw [inv_pow, Real.sq_sqrt (by norm_num)]
+      norm_num
+    rw [e, lasso_gap, lasso_gap] at h
+    simpa using h
+  · rw [lasso_gap, ← Real.sqrt_eq_rpow, Real.sqrt_div (by positivity),
+      Real.sqrt_sq (by positivity), pow_succ, Real.norm_eq_abs, abs_sub_comm,
+      abs_of_nonneg (by nlinarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k])]
+    exact le_of_eq (by ring)
 
 /-- `|x| ^ 4`, with the exponent `3 / 4` at `0`. -/
 abbrev quart : ℝ → EReal := fun y ↦ ((1 * ‖y‖ ^ (4 : ℝ) : ℝ) : EReal)
@@ -4432,7 +4481,7 @@ example : ((fun k ↦ quartRun k ^ 4) =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-2 
     simp only [quart_eq]
     fun_prop
   obtain ⟨h1, h2⟩ := (proximalPoint_rates_of_hasKLExponentAt hKL (by norm_num) (by norm_num)
-    (hq.lowerSemicontinuous_coe 0) (fun _ ↦ EReal.bot_lt_coe _) (by norm_num) quartStep_mem
+    (hq.lowerSemicontinuous_coe 0) (by norm_num) quartStep_mem
     isProxAt_quartRun ht.mapClusterPt).2.2 (by norm_num)
   refine ⟨?_, ?_, fun k ↦ ⟨?_, ?_⟩⟩
   · convert h1 using 2 with k k
@@ -4494,11 +4543,14 @@ theorem isProxAt_expRun (k : ℕ) :
 
 /-- **Superlinear convergence** (`θ = 1 / 3 < 1 / 2`) of the proximal point method for
 `|x| ^ (3 / 2)`, which never reaches the minimizer: for some `C`, eventually
-`v (k + 1) ≤ (C v k) ^ (3 / 2)` for the values `v`. -/
-example : ∃ C : ℝ, ∀ᶠ k in atTop,
+`v (k + 1) ≤ (C v k) ^ (3 / 2)` for the values `v`, and `x (k + 1) ≤ C (x k) ^ (3 / 2)` for the
+iterates (in fact `x (k + 1) = x k ²`). -/
+example : (∃ C : ℝ, ∀ᶠ k in atTop,
     (threeHalves (expRun (k + 1))).toReal - (threeHalves 0).toReal ≤
       (C * ((threeHalves (expRun k)).toReal - (threeHalves 0).toReal)) ^
-        (1 / (2 * (1 / 3)) : ℝ) := by
+        (1 / (2 * (1 / 3)) : ℝ)) ∧
+    ∃ C : ℝ, ∀ᶠ k in atTop,
+      ‖expRun (k + 1) - 0‖ ≤ C * ‖expRun k - 0‖ ^ (1 / (2 * (1 / 3)) : ℝ) := by
   have hKL : HasKLExponentAt threeHalves 0 (1 / 3) := by
     have h := hasKLExponent_const_mul_norm_rpow (H := ℝ) (c := 1) (p := 3 / 2) one_pos
       (by norm_num) 0 ⟨0, IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by
@@ -4515,10 +4567,12 @@ example : ∃ C : ℝ, ∀ᶠ k in atTop,
     tendsto_half_pow.comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
   have hq : Continuous fun y : ℝ ↦ 1 * ‖y‖ ^ (3 / 2 : ℝ) :=
     continuous_const.mul (continuous_norm.rpow_const fun _ ↦ .inr (by norm_num))
-  exact ⟨_, (proximalPoint_isDescentSeqTo (γ₀ := 1 / 3) (γ₁ := 2 / 3)
-    (hq.lowerSemicontinuous_coe 0) (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩
+  have h := proximalPoint_isDescentSeqTo (γ₀ := 1 / 3) (γ₁ := 2 / 3)
+    (hq.lowerSemicontinuous_coe 0) (EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩
     (by norm_num) (fun k ↦ ⟨by linarith [hs1 k], by linarith [show 0 < expRun k by positivity]⟩)
-    isProxAt_expRun ht.mapClusterPt).eventually_succ_le_mul_rpow hc (by norm_num) (by norm_num)⟩
+    isProxAt_expRun ht.mapClusterPt
+  exact ⟨⟨_, h.eventually_succ_le_mul_rpow hc (by norm_num) (by norm_num)⟩,
+    _, h.eventually_norm_sub_succ_le_mul_rpow hc (by norm_num) (by norm_num)⟩
 
 /-- **Linear convergence of PALM** (`θ = 1 / 2`) for `(x - y)² / 2` with the steps `1 / 2` from
 `(1, -1)`: the exponent holds at the limit `(-1/3, -1/3)` on a line of critical points. -/
@@ -4532,8 +4586,7 @@ example : ∃ q ∈ Ioo (0 : ℝ) 1, (fun k ↦ ‖zq k - toLp 2 (-1 / 3, -1 / 3
       exact singleton_nonempty _)
   obtain ⟨q, hq, -, h⟩ := (palm_rates_of_hasKLExponentAt (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1)
     (γ := 2) (τ₀ := 1 / 2) (τ₁ := 1 / 2) hKL (by norm_num) (by norm_num)
-    lowerSemicontinuousAt_const lowerSemicontinuousAt_const (fun _ ↦ EReal.bot_lt_zero)
-    (fun _ ↦ EReal.bot_lt_zero) hasGradientAt_Φxy
+    lowerSemicontinuousAt_const lowerSemicontinuousAt_const hasGradientAt_Φxy
     (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
     (fun y x x' ↦ by simp [Φxy']) (fun x y y' ↦ by simp [Φxy'])
     (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ ⟨le_rfl, le_rfl⟩)

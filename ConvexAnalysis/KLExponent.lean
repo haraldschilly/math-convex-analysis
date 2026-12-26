@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.KurdykaLojasiewicz
+public import ConvexAnalysis.UniformConvexity
 
 /-!
 # Kurdyka–Łojasiewicz exponents
@@ -38,8 +39,10 @@ ways to find one.
   noncritical point** [Li–Pong, Lemma 2.1][LiPong2018], so only critical points matter
   (`ConvexAnalysis.hasKLExponent_iff`).
 * `ConvexAnalysis.hasKLExponentAtWith_coe_iff`: for `C¹` functions the exponent is the
-  **Łojasiewicz gradient inequality**; `ConvexAnalysis.hasKLExponentAtWith_of_polyakLojasiewicz`:
-  the **Polyak–Łojasiewicz inequality** gives the exponent `1 / 2`.
+  **Łojasiewicz gradient inequality**; `ConvexAnalysis.hasKLExponentAtWith_iff_polyakLojasiewicz`:
+  the exponent `1 / 2` is the **Polyak–Łojasiewicz inequality**.
+* `ConvexAnalysis.StrongConvexFun.hasKLExponentAtWith`: a **strongly convex** function with modulus
+  `μ` has the exponent `1 / 2` with the constant `1 / √(2 μ)`.
 * `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_growth`: a convex `f` with
   `f x ≥ f x₀ + c ‖x - x₀‖ ^ p` near `x₀`, `p > 0`, has the exponent `1 - 1 / p` at `x₀`.
 * `ConvexAnalysis.hasKLExponent_const_mul_norm_rpow`: `c ‖x‖ ^ p` has the exponent `1 - 1 / p`, for
@@ -58,9 +61,17 @@ example [FrankelGarrigosPeypouquet2015], call `1 - θ` the exponent.
 Not formalized: the calculus rules of [LiPong2018] (exponents of minima, compositions, block
 separable sums and Moreau envelopes).
 
-Other work: Mathlib has no Łojasiewicz or Kurdyka–Łojasiewicz inequality, and no open Mathlib pull
-request proposes one (searched for "Lojasiewicz", "Łojasiewicz" and "Kurdyka"). optlib
-(`Optlib/Function/KL.lean`) has the KL property without exponents.
+Other work: PaperLib (`google-deepmind/formal-papers`, Lean 4) has the exponent of extended real
+valued functions with limiting subgradients, for `θ ∈ (0, 1)` (`LojasiewiczExponent.lean`), with
+monotonicity, noncritical points and the implication to the KL property. It also has calculus rules
+and classes that are missing here: finite minima and the quadratic coupling of [LiPong2018]
+(`PointwiseMinKL.lean`), Moreau envelopes (`MoreauKL.lean`), quadratic functions on polyhedra
+(`PolyhedralQuadraticKL.lean`) and real analytic functions (`AnalyticKL.lean`). Here the constant is
+a parameter of the notion and `θ = 0` is allowed. Nothing is adapted from it. optlib
+(`Optlib/Function/KL.lean`) has the KL property without exponents. ReasBook (branch `v4.32.2`,
+`Papers/TR_LALM_theory`) defines the KL property of real valued functions through the gradient,
+without exponents. Mathlib has no Łojasiewicz or Kurdyka–Łojasiewicz inequality, and no open Mathlib
+pull request proposes one (searched for "Lojasiewicz", "Łojasiewicz" and "Kurdyka").
 
 ## References
 
@@ -68,7 +79,8 @@ request proposes one (searched for "Lojasiewicz", "Łojasiewicz" and "Kurdyka").
   applications to linear convergence of first-order methods*][LiPong2018], Found. Comput. Math. 18
   (2018), 1199–1232; results are cited with the numbers of arXiv:1602.02915v6.
 * [J. Bolte, S. Sabach, M. Teboulle, *Proximal alternating linearized minimization for nonconvex
-  and nonsmooth problems*][BolteSabachTeboulle2014], Math. Program. 146 (2014), 459–494, Remark 3.4.
+  and nonsmooth problems*][BolteSabachTeboulle2014], Math. Program. 146 (2014), 459–494; Remark 3.4
+  is cited with the numbers of the authors' public version.
 * [P. Frankel, G. Garrigos, J. Peypouquet, *Splitting methods with variable metric for
   Kurdyka–Łojasiewicz functions and general convergence rates*][FrankelGarrigosPeypouquet2015],
   J. Optim. Theory Appl. 165 (2015), 874–900.
@@ -76,7 +88,7 @@ request proposes one (searched for "Lojasiewicz", "Łojasiewicz" and "Kurdyka").
 ## Tags
 
 Kurdyka–Łojasiewicz exponent, Łojasiewicz inequality, Łojasiewicz gradient inequality,
-Polyak–Łojasiewicz inequality, KL function, growth condition
+Polyak–Łojasiewicz inequality, KL function, growth condition, strong convexity
 -/
 
 @[expose] public section
@@ -155,7 +167,7 @@ theorem HasKLExponentAtWith.mono (h : HasKLExponentAtWith c f z θ) (hθ : θ �
   obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu₀
   refine ⟨h.nonempty, h.pos, min η 1, lt_min hη one_pos, hev.mono fun x hx h1 h2 u hu ↦ ?_⟩
   rw [hr] at h1 h2 hx ⊢
-  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   have hx' := hx h1 (by
     rw [ht, ← EReal.coe_add, EReal.coe_lt_coe_iff]
     linarith [min_le_left η 1]) u hu
@@ -190,7 +202,7 @@ theorem hasKLExponentAtWith_iff_deriv (hθ : θ < 1) :
     rintro ⟨u₀, hu₀⟩ η x h1 h2 u
     obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu₀
     rw [hr] at h1 h2 ⊢
-    obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
+    obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
     rw [ht, EReal.toReal_coe, EReal.toReal_coe, deriv_const_mul_field, Real.deriv_rpow_const]
     have hs : 0 < (t - r) ^ θ := Real.rpow_pos_of_pos (by linarith) θ
     have e : c / (1 - θ) * ((1 - θ) * (t - r) ^ (1 - θ - 1)) = c / (t - r) ^ θ := by
@@ -241,7 +253,7 @@ theorem hasKLExponentAt_of_not_isCriticalPoint (hz : (limitingSubdifferential f 
   refine HasKLExponentAt.mono (θ := 0) ⟨c⁻¹, ⟨u₀, hu₀⟩, inv_pos.2 hc0, δ, hδ, ?_⟩ hθ
   filter_upwards [ball_mem_nhds z hδ] with x hx h1 h2 u hu
   rw [hr] at h1 h2
-  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   rw [Real.rpow_zero, inv_mul_eq_div, one_le_div hc0]
   exact h x hx t ht (abs_lt.2 ⟨by linarith, by linarith⟩) u hu
 
@@ -280,26 +292,57 @@ theorem hasKLExponentAtWith_coe_iff [CompleteSpace H] {f : H → ℝ} (hf : Cont
     rw [hu, EReal.toReal_coe, EReal.toReal_coe]
     exact hx (EReal.coe_lt_coe_iff.1 h1)
 
-/-- **The Polyak–Łojasiewicz inequality gives the exponent `1 / 2`**: if `f` is `C¹` near `z` and
-`2 μ (f x - f z) ≤ ‖∇f x‖²` near `z`, `μ > 0`, then `f` has the Kurdyka–Łojasiewicz exponent
-`1 / 2` at `z`, with the constant `1 / √(2 μ)`. The converse holds with `f x > f z`
-(`ConvexAnalysis.hasKLExponentAtWith_coe_iff`). -/
-theorem hasKLExponentAtWith_of_polyakLojasiewicz [CompleteSpace H] {f : H → ℝ}
-    (hf : ContDiffAt ℝ 1 f z) {μ : ℝ} (hμ : 0 < μ)
-    (h : ∀ᶠ x in 𝓝 z, 2 * μ * (f x - f z) ≤ ‖∇ f x‖ ^ 2) :
-    HasKLExponentAtWith (√(2 * μ))⁻¹ (fun x ↦ (f x : EReal)) z (1 / 2) := by
+/-- **The exponent `1 / 2` with constant `1 / √(2 μ)` is the Polyak–Łojasiewicz inequality**
+`2 μ (f x - f z) ≤ ‖∇f x‖²` near `z`, for `f` that is `C¹` near `z` and `μ > 0`. Where
+`f x ≤ f z` the inequality is trivial. -/
+theorem hasKLExponentAtWith_iff_polyakLojasiewicz [CompleteSpace H] {f : H → ℝ}
+    (hf : ContDiffAt ℝ 1 f z) {μ : ℝ} (hμ : 0 < μ) :
+    HasKLExponentAtWith (√(2 * μ))⁻¹ (fun x ↦ (f x : EReal)) z (1 / 2) ↔
+      ∀ᶠ x in 𝓝 z, 2 * μ * (f x - f z) ≤ ‖∇ f x‖ ^ 2 := by
   have hs : 0 < √(2 * μ) := Real.sqrt_pos.2 (by positivity)
-  refine (hasKLExponentAtWith_coe_iff hf).2 ⟨inv_pos.2 hs, h.mono fun x hx _ ↦ ?_⟩
-  rw [← Real.sqrt_eq_rpow, inv_mul_eq_div, le_div_iff₀' hs, ← Real.sqrt_mul (by positivity)]
-  exact Real.sqrt_le_iff.2 ⟨norm_nonneg _, hx⟩
+  rw [hasKLExponentAtWith_coe_iff hf, and_iff_right (inv_pos.2 hs)]
+  refine eventually_congr (Eventually.of_forall fun x ↦ ?_)
+  rw [← Real.sqrt_eq_rpow, inv_mul_eq_div, le_div_iff₀' hs, ← Real.sqrt_mul (by positivity),
+    Real.sqrt_le_left (norm_nonneg _)]
+  refine ⟨fun h ↦ ?_, fun h _ ↦ h⟩
+  rcases lt_or_ge (f z) (f x) with h1 | h1
+  · exact h h1
+  · nlinarith [sq_nonneg ‖∇ f x‖]
+
+/-! ### Strongly convex functions -/
+
+/-- **A strongly convex function has the exponent `1 / 2`** at every point of its subdifferential's
+domain, with the constant `1 / √(2 μ)` for the modulus `μ > 0`: a subgradient `u` of `f` at `x`
+satisfies `2 μ (f x - f z) ≤ ‖u‖²` for all `x`, `z`. For smooth `f` this is the well-known fact that
+strong convexity implies the Polyak–Łojasiewicz inequality. The constant cannot be improved for
+`f = (μ / 2) ‖·‖²`. The growth `f x ≥ f z + (μ / 2) ‖x - z‖²` alone gives only the constant
+`√(2 / μ)` in `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_growth`, twice as large. -/
+theorem StrongConvexFun.hasKLExponentAtWith {μ : ℝ} (hf : StrongConvexFun μ f) (hμ : 0 < μ)
+    (hz : (limitingSubdifferential f z).Nonempty) :
+    HasKLExponentAtWith (√(2 * μ))⁻¹ f z (1 / 2) := by
+  have hs : 0 < √(2 * μ) := Real.sqrt_pos.2 (by positivity)
+  obtain ⟨u₀, hu₀⟩ := hz
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu₀
+  refine ⟨⟨u₀, hu₀⟩, inv_pos.2 hs, 1, one_pos, Eventually.of_forall fun x h1 h2 u hu ↦ ?_⟩
+  rw [(hf.convexFun hμ.le).limitingSubdifferential_eq, mem_subdifferential] at hu
+  rw [hr] at h1 h2 ⊢
+  obtain ⟨t, ht, -, -⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
+  have h3 := hf.add_inner_add_le hu z
+  rw [ht, hr] at h3
+  rw [ht, EReal.toReal_coe, EReal.toReal_coe, ← Real.sqrt_eq_rpow, inv_mul_eq_div,
+    le_div_iff₀' hs, ← Real.sqrt_mul (by positivity), Real.sqrt_le_left (norm_nonneg _)]
+  have h4 : t + (⟪z - x, u⟫_ℝ + μ / 2 * ‖z - x‖ ^ 2) ≤ r := by exact_mod_cast h3
+  have h5 := neg_le_of_abs_le (abs_real_inner_le_norm (z - x) u)
+  nlinarith [sq_nonneg (μ * ‖z - x‖ - ‖u‖)]
 
 /-! ### Convex functions with power growth -/
 
 /-- **Growth gives a Kurdyka–Łojasiewicz exponent for convex functions** (an elementary
 argument): if `f` is convex, `f x₀ = r` and `f x ≥ r + c ‖x - x₀‖ ^ p` near `x₀` with `c > 0`,
-`p > 0`, then `f` has the exponent `1 - 1 / p` at `x₀`, with the constant `c ^ (-1 / p)`. For
-`p < 1` this exponent is negative; then `0` is an exponent too, by
-`ConvexAnalysis.HasKLExponentAtWith.mono`. -/
+`p > 0`, then `f` has the exponent `1 - 1 / p` at `x₀`, with the constant `c ^ (-1 / p)`. The case
+of interest is `p ≥ 1`: for `p < 1` convexity forces `f = ⊤` at all points other than `x₀`, and at
+such an isolated point of the domain every exponent and constant is trivial. For strongly convex `f`
+the constant of `ConvexAnalysis.StrongConvexFun.hasKLExponentAtWith` is better. -/
 theorem ConvexFun.hasKLExponentAtWith_of_growth {x₀ : H} (hf : ConvexFun f) {r c p : ℝ}
     (hr : f x₀ = r) (hc : 0 < c) (hp0 : 0 < p)
     (h : ∀ᶠ x in 𝓝 x₀, ((r + c * ‖x - x₀‖ ^ p : ℝ) : EReal) ≤ f x) :
@@ -317,7 +360,7 @@ theorem ConvexFun.hasKLExponentAtWith_of_growth {x₀ : H} (hf : ConvexFun f) {r
   filter_upwards [h] with x hx h1 h2 u hu
   rw [hf.limitingSubdifferential_eq, mem_subdifferential] at hu
   rw [hr] at h1 h2 ⊢
-  obtain ⟨t, ht, hrt, -⟩ := exists_coe_of_lt_of_lt h1 h2
+  obtain ⟨t, ht, hrt, -⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
   rw [ht, EReal.toReal_coe, EReal.toReal_coe]
   rw [ht, EReal.coe_le_coe_iff] at hx
   have hsub := hu.le x₀
@@ -351,7 +394,7 @@ theorem ConvexFun.hasKLExponentAtWith_of_growth {x₀ : H} (hf : ConvexFun f) {r
 /-- **Growth implies the KL property for convex functions**: if `f` is convex, `f x₀ = r` and
 `f x ≥ r + c ‖x - x₀‖ ^ p` near `x₀` with `c > 0`, `p > 0`, then `f` has the
 Kurdyka–Łojasiewicz property at `x₀`, with the exponent `max (1 - 1 / p) 0`; see
-`ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_growth`. -/
+`ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_growth`, also for the degenerate case `p < 1`. -/
 theorem ConvexFun.hasKLPropertyAt_of_growth {x₀ : H} (hf : ConvexFun f) {r c p : ℝ}
     (hr : f x₀ = r) (hc : 0 < c) (hp : 0 < p)
     (h : ∀ᶠ x in 𝓝 x₀, ((r + c * ‖x - x₀‖ ^ p : ℝ) : EReal) ≤ f x) :
