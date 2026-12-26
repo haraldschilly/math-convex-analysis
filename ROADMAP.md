@@ -4841,6 +4841,20 @@ the restarts), the counterexample to [HT, Theorem I.1], until then on paper only
 pull requests and on which packages Gemini reviewed, and cuts (the list of definitions, the recap of the M17 items,
 older version counts, intermediate timeline rows). Not done: a table in place of the four paragraphs on the docking
 runs, and a rewrite of Chapter 2 without milestone names.
+Version 1.5 (2026-12-26) describes it at commit `b2f6849` (M0–M19): merit functions, line search SQP, a filter method,
+active-set identification, the local theory of the method of multipliers, mirror descent, derivative-free methods,
+cutting plane, ellipsoid and level methods with lower bounds, the findings of M19, and a corrected account of ReasBook.
+Reviewed by a Claude agent (`research/m19/review-paper15-claude.md`) and by Gemini
+(`research/gemini-reviews/review-paper15.md`); neither found a false Lean statement. Acted on: hypotheses missing from the
+prose, above all in line search SQP (the test of the step, backtracking from 1) and Powell's method (the start along the
+last direction), further in Robinson's theorem, active-set identification, implicit filtering, cutting planes and mirror
+descent; a reread against Lean added `α_k > 0` for BFGS, `R > 0` and `y₀ = x₀` for S-FISTA, `y₀ = x₀` for the FISTA lower
+bound and the subgradients on ℝⁿ for the ellipsoid method; the false statements without a corrected form in the library are
+named (parts of three entries); the findings come from seven books; ADMM beyond the golden ratio (arXiv:2611.09169,
+formalized in ReasBook) is cited; Table 2.1 fits its page; and cuts, with chapters no longer starting a new page (55 pages).
+Not adopted: Gemini's request to drop completeness from the pattern search theorem (the Lean theorem assumes it); the
+Claude review's description of ReasBook's `RockafellarSum_2026` as a sum theorem (it is a counterexample in `c₀`);
+corrections to the table of the docking runs (the table was replaced by a short paragraph).
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
