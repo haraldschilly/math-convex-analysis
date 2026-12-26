@@ -4981,8 +4981,28 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   (`FINDINGS.md`), the comparison with Combettes, Dũng and Vũ, the record on ReasBook, a damaged docstring, citations. Not
   changed: the convergence theorems still go through the convergence of the dual values, which is a result of its own, not
   through the new bounds.
-- [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
-  two `O(1 / k)` rates, Powell's cycling example.
+- [x] E. alternating minimization ([Beck, Chapter 14]). Done (2026-12-26), two files.
+  `AlternatingMinimization.lean`: runs as a predicate on iterates, runs exist (**Lemma 14.1**), coordinate-wise minima
+  (Definition 14.2). **Theorem 14.3 is false as printed**, also for convex functions (`FINDINGS.md`); proved under
+  `HasBlockDecreaseAt`, which holds for functions continuous on a product domain, with two consecutive blocks exempt from
+  uniqueness. The composite model: **Lemma 14.7, Corollary 14.8, Theorem 14.9**, not affected. The rates: **Theorem 14.11** for
+  `p` blocks, **Theorem 14.15** for two blocks in normed spaces, with better constants and for every comparison point.
+  The recursions behind them ([Beck, Lemma 11.17]) are in `NonEuclideanGradient.lean`.
+  `AlternatingMinimizationExamples.lean`: a convex counterexample to Theorem 14.3 and one with scalar blocks, **Example 14.4**
+  (Powell) with all iterates in closed form, **Example 14.5**.
+  Witnesses in `verify/NonVacuity.lean`: `½ (a - b)² + ½ b²` with `a ≥ 0` for both rates and Theorem 14.9, three blocks for
+  existence and the corrected Theorem 14.3.
+  Left out: Lemmas 14.13 and 14.14 as statements of their own (the proof of the rate for two blocks compares an exact step
+  with a step towards the comparison point and needs no gradient mapping); the remarks on iteratively reweighted least
+  squares; rates for strongly convex functions; block proximal gradient ([Beck, Chapter 11]) and block conditional gradient.
+  A slip without effect: Assumptions 14.10 (C) and 14.12 (E) give `R_α` for `α > 0`, but the theorems use `α = F(x⁰)`, which can
+  be negative or zero; a larger `α` does as well.
+  Mathlib has no block coordinate descent; no open PR (searched 2026-12-26 for alternating minimization, coordinate descent,
+  Gauss-Seidel). optlib has the proximal linearized method for two blocks (our `PALM.lean`), no exact minimization. ReasBook
+  (branch `v4.30.0`) has the chapter in finite dimension, under partly different numbers, with Beck's constants, with an
+  additional hypothesis in Theorem 14.3, and with the block minimizers of Powell's function but, as far as we saw, no run. We
+  read the statements and not all proofs. Nothing adapted. Bertsekas' Proposition 2.7.1, the source of Theorem 14.3, and the
+  paper of Grippo and Sciandrone were not accessible.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
   operators of spectral functions of symmetric matrices, then of singular values.
 - [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
@@ -4997,7 +5017,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%; without M21, updated at its end) | spectral functions (Chapter 7); block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%; without M21, updated at its end) | spectral functions (Chapter 7); block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |

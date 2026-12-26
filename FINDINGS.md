@@ -340,6 +340,34 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),
   [`exists_forall_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_forall_isMirrorStep_mem_interior),
   [`nonempty_subdifferential_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add).
+- **Beck, Theorem 14.3** (*First-Order Methods in Optimization*, Section 14.2: limit points of alternating minimization
+  are coordinate-wise minima). The assumptions are that `F` is proper, closed and continuous over its domain, that each
+  block problem has a unique minimizer, and that the level sets are bounded. The conclusion can fail, even for convex `F`
+  with two blocks: let `F = t + u + (v - s)²` for the blocks `(s, t)`, `(u, v)` with `t, u ≥ 0` and `v² ≤ t u`, and `F = ∞`
+  elsewhere. The method has the iterates `(2 · 2⁻ᵏ, 1), (4⁻ᵏ, 2⁻ᵏ)`, which converge to `((0, 1), (0, 0))` with value `1`;
+  changing the first block to `(0, 0)` gives the value `0`. There is also an example with two scalar blocks, with a
+  nonconvex domain. The proof takes the limit in `F(x₁ᵏ⁺¹, x₂ᵏ, …) ≤ F(x₁, x₂ᵏ, …)` for fixed `x₁`; the right side can be
+  `∞` for all `k` and finite at the limit.
+
+  **Corrected** (in Lean): the theorem holds if the domain of `F` is a product of sets in the blocks. More generally it
+  suffices that a decrease in one block at a point of the domain gives a decrease by a fixed amount at all points of the
+  domain nearby. Uniqueness is needed only in the blocks other than two consecutive ones, so not at all for two blocks.
+  Beck's results for `f + ∑ gᵢ` (Corollary 14.8 and Theorems 14.9, 14.11 and 14.15) are not affected, since
+  their domain is a product.
+
+  Literature: we found no erratum and no published counterexample (web search of 2026-12-26). Beck names Bertsekas,
+  *Nonlinear Programming*, Proposition 2.7.1, as the origin; we had no access to it, so we do not know whether it
+  assumes a product. Theorem 4.1 (c) of Tseng (2001, J. Optim. Theory Appl. 109) has values in `ℝ ∪ {∞}` too, with `F`
+  continuous on the compact level set of the start. If this means continuity of the restriction to the level set,
+  the convex example contradicts it as well; if it means continuity at these points as a function on the whole space, it
+  does not. Tseng's results on the composite model assume an open or a product domain. ReasBook's version (branch
+  `v4.30.0`) has an additional hypothesis, that near a cluster point a strictly better value in one block can be
+  approximated by competitors with finite values; its comments say that this excludes domains where it fails. We
+  found no counterexample in its files on the chapter.
+  Lean: [`exists_altMin_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin),
+  [`exists_altMin_real_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_real_tendsto_not_isCoordMin),
+  [`IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi),
+  [`IsAltMinRun.isCoordMin_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt).
 - **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant. The
   exercise asks for a proof that the error in the maximum norm is at most `L_h ε + η / ε`, where `L_h` is a Lipschitz
   constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`. The noise enters at both points of
@@ -1196,3 +1224,17 @@ counterexample to the first reading and the statement under the contextual one.
   [`projection_iInter_tendsto`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_iInter_tendsto),
   [`exists_dual_projection_iInter_halfSpace`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.exists_dual_projection_iInter_halfSpace),
   [`tv_denoising_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_rate).
+- **Alternating minimization** (Beck, Corollary 14.8, Theorems 14.9, 14.11 and 14.15, Lemma 11.17). For `f + ∑ gᵢ` the
+  functions `gᵢ` need not be continuous on their domains, and in Theorem 14.9 a convex `f` that is differentiable within the
+  domain suffices, in place of a continuously differentiable one. The rates hold against every comparison point, in
+  Hilbert spaces for `p` blocks and in normed spaces for two, with better constants: for the iterate `k + 1` the bound
+  `4 L (p - 1)² R² / (k + 2)` for `p` blocks, and `2 min(L₁ R₁², L₂ R₂²) / (k + 4)` for two, each without the term
+  `(1/2)^((k - 1)/2) (F(x⁰) - F*)`. For `p` blocks `R` bounds the distances to one point here; with distances to
+  the set of minimizers a term of this kind remains. We do not claim that these constants are new.
+  ReasBook proves the rates with Beck's constants.
+  Lean: [`IsAltMinRun.isMinOn_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isMinOn_of_mapClusterPt),
+  [`IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt),
+  [`IsAltMinRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_succ_le_add),
+  [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
+  [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
+  [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).

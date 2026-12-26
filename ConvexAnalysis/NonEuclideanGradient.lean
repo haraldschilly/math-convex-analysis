@@ -41,6 +41,9 @@ this is coordinate descent along the coordinate with the largest partial derivat
   `f (x (k + 1)) - m ≤ R² / (M (k + 4))`, if every point of the sublevel set of `x 0` has distance
   at most `R` from a point where `f ≤ m` [Beck, Theorem 10.71][Beck]. The recursion behind it is
   `ConvexAnalysis.le_div_of_sq_le_mul_sub` [Beck, Lemma 10.70][Beck].
+* Two recursions for methods in which the *new* value bounds the decrease, used for alternating
+  minimization: `ConvexAnalysis.le_div_of_sq_succ_le_mul_sub`,
+  `ConvexAnalysis.le_max_of_sq_succ_le_mul_sub` [Beck, Lemma 11.17][Beck].
 * `ConvexAnalysis.greedyCoordinateDescent_sub_le`: **greedy coordinate descent**, the method for the
   `ℓ₁` norm [Beck, Example 10.73][Beck]; it has runs
   (`ConvexAnalysis.exists_greedyCoordinateDescent`). For quadratic functions
@@ -396,6 +399,109 @@ theorem le_div_of_sq_le_mul_sub {a : ℕ → ℝ} {γ : ℝ} (hγ : 0 < γ) (ha 
         mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ n + 5 by positivity)]
   rw [le_div_iff₀ (by positivity), mul_comm]
   exact key k le_rfl
+
+/-- **A recursion with a quadratic term at the new point**: if `a (k + 1)² ≤ γ (a k - a (k + 1))`
+whenever `a (k + 1) ≥ 0`, with `γ ≥ 0`, and `a 0 ≤ γ`, then `a k ≤ 2 γ / (k + 2)`. Without a bound
+of `a 0` see `ConvexAnalysis.le_max_of_sq_succ_le_mul_sub`. -/
+theorem le_div_of_sq_succ_le_mul_sub {a : ℕ → ℝ} {γ : ℝ} (hγ : 0 ≤ γ) (h0 : a 0 ≤ γ)
+    (h : ∀ k, 0 ≤ a (k + 1) → a (k + 1) ^ 2 ≤ γ * (a k - a (k + 1))) (k : ℕ) :
+    a k ≤ 2 * γ / (k + 2) := by
+  induction k with
+  | zero => simpa using h0
+  | succ k ih =>
+    by_contra! hc
+    have ht : 0 ≤ 2 * γ / (((k + 1 : ℕ) : ℝ) + 2) := by positivity
+    have h1 := h k (ht.trans hc.le)
+    have h2 : (2 * γ / (((k + 1 : ℕ) : ℝ) + 2)) ^ 2 < a (k + 1) ^ 2 := by gcongr
+    have h3 : γ * (2 * γ / (((k + 1 : ℕ) : ℝ) + 2)) ≤ γ * a (k + 1) := by gcongr
+    have h4 : γ * a k ≤ γ * (2 * γ / (k + 2)) := by gcongr
+    have h5 : γ * (2 * γ / (k + 2)) ≤
+        (2 * γ / (((k + 1 : ℕ) : ℝ) + 2)) ^ 2 + γ * (2 * γ / (((k + 1 : ℕ) : ℝ) + 2)) := by
+      push_cast
+      have : (2 * γ / ((k : ℝ) + 1 + 2)) ^ 2 + γ * (2 * γ / (k + 1 + 2)) - γ * (2 * γ / (k + 2))
+          = 2 * γ ^ 2 * (k + 1) / ((k + 3) ^ 2 * (k + 2)) := by
+        field_simp
+        ring
+      have h6 : 0 ≤ 2 * γ ^ 2 * ((k : ℝ) + 1) / ((k + 3) ^ 2 * (k + 2)) := by positivity
+      linarith
+    linarith
+
+/-- **A recursion with a quadratic term at the new point** [Beck, Lemma 11.17][Beck], with better
+constants: if a nonincreasing sequence satisfies `a (k + 1)² ≤ γ (a k - a (k + 1))` whenever
+`a (k + 1) ≥ 0`, with `γ ≥ 0`, then `a n ≤ max ((1 / 2)^(n / 2) a 0) (4 γ / (n + 2))`. [Beck]
+assumes `a k ≥ 0`, `γ > 0` and `n ≥ 2` and has `n - 1` in place of `n` and of `n + 2`. The first
+term is needed only if `a 0 > γ`, see `ConvexAnalysis.le_div_of_sq_succ_le_mul_sub`. -/
+theorem le_max_of_sq_succ_le_mul_sub {a : ℕ → ℝ} {γ : ℝ} (hγ : 0 ≤ γ) (ha : Antitone a)
+    (h : ∀ k, 0 ≤ a (k + 1) → a (k + 1) ^ 2 ≤ γ * (a k - a (k + 1))) (n : ℕ) :
+    a n ≤ max ((1 / 2 : ℝ) ^ ((n : ℝ) / 2) * a 0) (4 * γ / (n + 2)) := by
+  rcases le_or_gt (a n) 0 with hn | hn
+  · exact le_max_of_le_right (hn.trans (by positivity))
+  by_cases hj : ∃ j ≤ n, 2 * j ≤ n + 2 ∧ a j ≤ γ
+  · obtain ⟨j, hjn, hj2, hja⟩ := hj
+    refine le_max_of_le_right ?_
+    have h1 := le_div_of_sq_succ_le_mul_sub (a := fun i ↦ a (j + i)) hγ hja (fun k ↦ h (j + k))
+      (n - j)
+    simp only [Nat.add_sub_cancel' hjn, Nat.cast_sub hjn] at h1
+    refine h1.trans ?_
+    have h2 : (j : ℝ) ≤ n := by exact_mod_cast hjn
+    have h3 : 2 * (j : ℝ) ≤ n + 2 := by exact_mod_cast hj2
+    rw [div_le_div_iff₀ (by linarith) (by positivity)]
+    nlinarith
+  · push Not at hj
+    refine le_max_of_le_left ?_
+    have h1 : ∀ m ≤ n, 2 * m ≤ n + 2 → a m ≤ (1 / 2) ^ m * a 0 := by
+      intro m
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        intro hm hm2
+        have h2 := ih (by omega) (by omega)
+        have h3 := hj (m + 1) hm hm2
+        have h4 := h m (hγ.trans h3.le)
+        have h5 : a (m + 1) ≤ a m - a (m + 1) := by
+          rcases hγ.eq_or_lt with h0 | h0
+          · rw [← h0] at h3 h4
+            nlinarith
+          · refine le_of_mul_le_mul_left ?_ h0
+            nlinarith
+        rw [pow_succ]
+        linarith
+    have h0 : 0 < a 0 := hn.trans_le (ha (Nat.zero_le n))
+    obtain ⟨m, hmn, hm2, hm⟩ : ∃ m ≤ n, 2 * m ≤ n + 2 ∧ n ≤ 2 * m :=
+      ⟨min n (n / 2 + 1), by omega, by omega, by omega⟩
+    refine (ha hmn).trans ((h1 m hmn hm2).trans ?_)
+    gcongr
+    rw [← Real.rpow_natCast]
+    refine Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) ?_
+    have : (n : ℝ) ≤ 2 * m := by exact_mod_cast hm
+    linarith
+
+/-- **A recursion with a free parameter**: if `a (k + 1) ≤ (1 - θ) a k + θ² / 2 M` for all
+`θ ∈ [0, 1]`, with `M ≥ 0`, then `a (k + 1) ≤ 2 M / (k + 4)`. No bound of `a 0` is needed. -/
+theorem le_div_of_forall_le_add_sq {a : ℕ → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ k, ∀ θ ∈ Icc (0 : ℝ) 1, a (k + 1) ≤ (1 - θ) * a k + θ ^ 2 / 2 * M) (k : ℕ) :
+    a (k + 1) ≤ 2 * M / (k + 4) := by
+  induction k with
+  | zero =>
+    have := h 0 1 (by simp)
+    norm_num at this ⊢
+    linarith
+  | succ k ih =>
+    have h4 : (0 : ℝ) < k + 4 := by positivity
+    have h1 := h (k + 1) (2 / (k + 4)) ⟨by positivity, by
+      rw [div_le_one h4]; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]⟩
+    have h2 : (1 - 2 / ((k : ℝ) + 4)) * a (k + 1) ≤ (1 - 2 / (k + 4)) * (2 * M / (k + 4)) := by
+      gcongr
+      rw [sub_nonneg, div_le_one h4]
+      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+    refine h1.trans ((add_le_add_left h2 _).trans ?_)
+    have h3 : 2 * M / (((k + 1 : ℕ) : ℝ) + 4) - ((1 - 2 / ((k : ℝ) + 4)) * (2 * M / (k + 4))
+        + (2 / ((k : ℝ) + 4)) ^ 2 / 2 * M) = 2 * M / ((k + 4) ^ 2 * (k + 5)) := by
+      push_cast
+      field_simp
+      ring
+    have h5 : 0 ≤ 2 * M / (((k : ℝ) + 4) ^ 2 * (k + 5)) := by positivity
+    linarith
 
 /-- **The `O(1 / k)` rate for convex functions** [Beck, Theorem 10.71][Beck], with
 [Beck, Lemma 10.69][Beck]: let `f` be convex with derivative `f'` and

@@ -18082,4 +18082,272 @@ example : ∃ (y : ℕ → PiLp 2 fun _ : Fin 2 ↦ ℝ) (x : ℕ → ℝ), (∀
 
 end DualProximalGradient
 
+section AlternatingMinimization
+
+open WithLp
+open scoped Topology
+
+/-- The quadratic function `½ (a - b)² + ½ b²` of two blocks. -/
+private noncomputable def altF (y : PiLp 2 fun _ : Fin 2 ↦ ℝ) : ℝ :=
+  (y 0 - y 1) ^ 2 / 2 + y 1 ^ 2 / 2
+
+/-- The constraint `a ≥ 0`, so that `g 0` is the indicator of `[0, ∞)` and `g 1 = 0`. -/
+private def altC : Fin 2 → Set ℝ := ![Ici 0, univ]
+
+/-- The iterates `(2 · 2⁻ᵏ, 2⁻ᵏ)`. -/
+private noncomputable def altX (k : ℕ) : PiLp 2 fun _ : Fin 2 ↦ ℝ :=
+  toLp 2 ![2 * (1 / 2) ^ k, (1 / 2) ^ k]
+
+private noncomputable def altF' (y : PiLp 2 fun _ : Fin 2 ↦ ℝ) : PiLp 2 fun _ : Fin 2 ↦ ℝ :=
+  toLp 2 ![y 0 - y 1, 2 * y 1 - y 0]
+
+private theorem altF_hasGradientAt (y : PiLp 2 fun _ : Fin 2 ↦ ℝ) :
+    HasGradientAt altF (altF' y) y := by
+  have h0 := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).hasFDerivAt (x := y)
+  have h1 := (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt (x := y)
+  have h := (((h0.sub h1).pow 2).mul_const (1 / 2 : ℝ)).add ((h1.pow 2).mul_const (1 / 2 : ℝ))
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
+  · ext z
+    simp [altF', PiLp.inner_apply, Fin.sum_univ_two]
+    ring
+  · simp [altF]
+    ring
+
+private theorem altF_convexOn : ConvexOn ℝ univ altF := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  obtain rfl : b = 1 - a := by linarith
+  simp only [altF, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg ((x 0 - x 1) - (y 0 - y 1))),
+    mul_nonneg (mul_nonneg ha hb) (sq_nonneg (x 1 - y 1))]
+
+private theorem altF'_lipschitz (y z : PiLp 2 fun _ : Fin 2 ↦ ℝ) :
+    ‖altF' y - altF' z‖ ≤ 3 * ‖y - z‖ := by
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [mul_pow, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two,
+    Fin.sum_univ_two]
+  simp only [altF', PiLp.sub_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one]
+  nlinarith [sq_nonneg ((y 0 - z 0) + (y 1 - z 1)), sq_nonneg (y 0 - z 0), sq_nonneg (y 1 - z 1)]
+
+private theorem altC_run : IsAltMinRun (fun y : Fin 2 → ℝ ↦
+    (altF (toLp 2 y) : EReal) + ∑ j, convexIndicator (altC j) (y j)) fun k ↦ ofLp (altX k) := by
+  intro k i
+  rw [isMinOn_univ_iff]
+  intro r
+  have hp : (0 : ℝ) < (1 / 2) ^ k := by positivity
+  have h2 : ∀ y : Fin 2 → ℝ, 0 ≤ y 0 → (altF (toLp 2 y) : EReal) +
+      ∑ j, convexIndicator (altC j) (y j) = altF (toLp 2 y) := by
+    intro y hy
+    rw [Fin.sum_univ_two, convexIndicator_of_mem (by simpa [altC] using hy),
+      convexIndicator_of_mem (by simp [altC]), add_zero, add_zero]
+  have h3 : ∀ y : Fin 2 → ℝ, (altF (toLp 2 y) : EReal) ≤
+      (altF (toLp 2 y) : EReal) + ∑ j, convexIndicator (altC j) (y j) := fun y ↦
+    le_add_of_nonneg_right (Finset.sum_nonneg fun j _ ↦ convexIndicator_nonneg _ _)
+  refine ((h2 _ ?_).le.trans ?_).trans (h3 _)
+  swap
+  · rw [EReal.coe_le_coe_iff]
+    fin_cases i
+    · simp [altF, altX, pow_succ]
+      nlinarith [sq_nonneg (r - (2 ^ k)⁻¹)]
+    · simp [altF, altX, altMinIter, pow_succ]
+      nlinarith [sq_nonneg (r - (2 ^ k)⁻¹ * 2⁻¹)]
+  · fin_cases i <;> simp [altX, altMinIter]
+
+private theorem altX_norm_le (k : ℕ) : ‖altX k‖ ≤ 3 := by
+  have h1 : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have h0 : (0 : ℝ) < (1 / 2) ^ k := by positivity
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp only [altX, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  nlinarith
+
+private theorem altC_convexFun (j : Fin 2) : ConvexFun (convexIndicator (altC j)) := by
+  rw [convexFun_convexIndicator_iff]
+  fin_cases j
+  exacts [convex_Ici 0, convex_univ]
+
+private theorem altX_mem (k : ℕ) (j : Fin 2) :
+    altX k j ∈ effectiveDomain (convexIndicator (altC j)) := by
+  rw [effectiveDomain_convexIndicator]
+  fin_cases j <;> simp [altX, altC]
+
+/-- **The rate for `p` blocks** (`IsAltMinRun.apply_succ_le_add`): `½ (a - b)² + ½ b²` with `a ≥ 0`,
+`L = 3`, from `(2, 1)`, with the run `(2 · 2⁻ᵏ, 2⁻ᵏ)`. -/
+example (k : ℕ) : (altF (altX (k + 1)) : EReal) +
+    ∑ j, convexIndicator (altC j) (altX (k + 1) j) ≤ ((108 / (k + 2) : ℝ) : EReal) := by
+  have h := altC_run.apply_succ_le_add altF_convexOn altF_hasGradientAt three_pos altF'_lipschitz
+    altC_convexFun (fun _ _ ↦ (convexIndicator_ne_bot _ _).bot_lt) (altX_mem 0) (z := 0) (R := 3)
+    (fun k ↦ by simpa using altX_norm_le k) k
+  refine h.trans (le_of_eq ?_)
+  have h0 : ∑ j, convexIndicator (altC j) ((0 : PiLp 2 fun _ : Fin 2 ↦ ℝ) j) = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ convexIndicator_of_mem (by fin_cases j <;> simp [altC])
+  rw [h0, add_zero, ← EReal.coe_add]
+  norm_num [altF]
+
+/-- **The rate with the distance to the set of minimizers** (`IsAltMinRun.apply_le_add_max`). -/
+example (k : ℕ) : (altF (altX k) : EReal) + ∑ j, convexIndicator (altC j) (altX k j) ≤
+    ((0 + max ((1 / 2 : ℝ) ^ ((k : ℝ) / 2) * (((altF (altX 0) : EReal) +
+      ∑ j, convexIndicator (altC j) (altX 0 j)).toReal - 0))
+      (8 * 3 * (((2 : ℕ) : ℝ) - 1) ^ 2 * 3 ^ 2 / (k + 2)) : ℝ) : EReal) := by
+  refine altC_run.apply_le_add_max altF_convexOn altF_hasGradientAt three_pos altF'_lipschitz
+    altC_convexFun (fun _ _ ↦ (convexIndicator_ne_bot _ _).bot_lt) (altX_mem 0)
+    (fun k ↦ ⟨0, ?_, by simpa using altX_norm_le (k + 1)⟩) k
+  have h0 : ∑ j, convexIndicator (altC j) ((0 : PiLp 2 fun _ : Fin 2 ↦ ℝ) j) = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ convexIndicator_of_mem (by fin_cases j <;> simp [altC])
+  rw [h0, add_zero]
+  norm_num [altF]
+
+/-- **Cluster points are minimizers** for convex `f` (`IsAltMinRun.isMinOn_of_mapClusterPt`): the
+limit `0` of the run minimizes `½ (a - b)² + ½ b²` on `a ≥ 0`. -/
+example : IsMinOn (fun y : Fin 2 → ℝ ↦
+    (altF (toLp 2 y) : EReal) + ∑ j, convexIndicator (altC j) (y j)) univ 0 := by
+  have hd : Differentiable ℝ altF := fun y ↦ (altF_hasGradientAt y).differentiableAt
+  have hd' : Differentiable ℝ fun y : Fin 2 → ℝ ↦ altF (toLp 2 y) :=
+    hd.comp fun y ↦ (PiLp.hasFDerivAt_toLp 2 y).differentiableAt
+  have hl : ∀ j, LowerSemicontinuous (convexIndicator (altC j)) := fun j ↦ by
+    rw [lowerSemicontinuous_convexIndicator_iff]
+    fin_cases j
+    exacts [isClosed_Ici, isClosed_univ]
+  have ht : Tendsto (fun k ↦ ofLp (altX k)) atTop (𝓝 (0 : Fin 2 → ℝ)) := by
+    have h : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+    rw [tendsto_pi_nhds, Fin.forall_fin_two]
+    exact ⟨by simpa [altX] using h.const_mul 2, h⟩
+  refine altC_run.isMinOn_of_mapClusterPt ?_ hd'.differentiableOn altC_convexFun hl
+    (fun _ _ ↦ (convexIndicator_ne_bot _ _).bot_lt)
+    (lowerSemicontinuous_coe_add_sum hd'.continuous hl)
+    (altX_mem 0) (Metric.isBounded_range_of_tendsto _ ht) ht.mapClusterPt
+  refine (altF_convexOn.comp_linearMap
+    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 2 ↦ ℝ).symm.toLinearMap).subset (subset_univ _) ?_
+  exact convex_pi fun j _ ↦ (altC_convexFun j).convex_effectiveDomain
+
+/-- **The rate for two blocks** (`IsAltMinPairRun.apply_succ_le_add`): the same function and run,
+with `L₁ = 1`, `L₂ = 2`, `R₁ = 2` and `R₂ = 1`. -/
+example (k : ℕ) : ((((2 * (1 / 2) ^ (k + 1) - (1 / 2) ^ (k + 1)) ^ 2 / 2 +
+    ((1 / 2) ^ (k + 1)) ^ 2 / 2 : ℝ) : EReal) + (convexIndicator (Ici 0) (2 * (1 / 2 : ℝ) ^ (k + 1))
+      + convexIndicator univ ((1 / 2 : ℝ) ^ (k + 1)))) ≤ ((4 / (k + 4) : ℝ) : EReal) := by
+  let f : ℝ × ℝ → ℝ := fun q ↦ (q.1 - q.2) ^ 2 / 2 + q.2 ^ 2 / 2
+  let f' : ℝ × ℝ → ℝ × ℝ →L[ℝ] ℝ := fun q ↦
+    (q.1 - q.2) • ContinuousLinearMap.fst ℝ ℝ ℝ + (2 * q.2 - q.1) • ContinuousLinearMap.snd ℝ ℝ ℝ
+  have hf' : ∀ q, HasFDerivAt f (f' q) q := fun q ↦ by
+    have h0 := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt (x := q)
+    have h1 := (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt (x := q)
+    have h := (((h0.sub h1).pow 2).mul_const (1 / 2 : ℝ)).add ((h1.pow 2).mul_const (1 / 2 : ℝ))
+    refine (h.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
+    · ext <;> simp [f']
+      ring
+    · simp [f]
+      ring
+  have hf : ConvexOn ℝ univ f := by
+    refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+    obtain rfl : b = 1 - a := by linarith
+    simp only [f, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg ((x.1 - x.2) - (y.1 - y.2))),
+      mul_nonneg (mul_nonneg ha hb) (sq_nonneg (x.2 - y.2))]
+  have hp : ∀ k : ℕ, (0 : ℝ) < (1 / 2) ^ k := fun k ↦ by positivity
+  have hp1 : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1 := fun k ↦ pow_le_one₀ (by norm_num) (by norm_num)
+  have hle : ∀ q : ℝ × ℝ, (f q : EReal) ≤
+      (f q : EReal) + (convexIndicator (Ici 0) q.1 + convexIndicator univ q.2) := fun q ↦
+    le_add_of_nonneg_right (add_nonneg (convexIndicator_nonneg _ _) (convexIndicator_nonneg _ _))
+  have heq : ∀ q : ℝ × ℝ, 0 ≤ q.1 → (f q : EReal) +
+      (convexIndicator (Ici 0) q.1 + convexIndicator univ q.2) = f q := fun q hq ↦ by
+    rw [convexIndicator_of_mem (mem_Ici.2 hq), convexIndicator_of_mem (mem_univ _), add_zero,
+      add_zero]
+  have hrun : IsAltMinPairRun
+      (fun q ↦ (f q : EReal) + (convexIndicator (Ici 0) q.1 + convexIndicator univ q.2))
+      (fun k ↦ 2 * (1 / 2) ^ k) (fun k ↦ (1 / 2) ^ k) := by
+    refine fun k ↦ ⟨isMinOn_univ_iff.2 fun r ↦ ?_, isMinOn_univ_iff.2 fun r ↦ ?_⟩
+    · refine ((heq _ (mul_nonneg zero_le_two (hp (k + 1)).le)).le.trans ?_).trans (hle _)
+      rw [EReal.coe_le_coe_iff]
+      simp only [f, pow_succ]
+      nlinarith [sq_nonneg (r - (1 / 2) ^ k)]
+    · refine ((heq _ (mul_nonneg zero_le_two (hp (k + 1)).le)).le.trans ?_).trans (hle _)
+      rw [EReal.coe_le_coe_iff]
+      simp only [f]
+      nlinarith [sq_nonneg (r - (1 / 2) ^ (k + 1))]
+  have h := hrun.apply_succ_le_add (L₁ := 1) (L₂ := 2) (R₁ := 2) (R₂ := 1) (m := 0)
+    (hf.subset (subset_univ _) (by
+      rw [effectiveDomain_convexIndicator, effectiveDomain_convexIndicator]
+      exact (convex_Ici 0).prod convex_univ))
+    (fun q _ ↦ (hf' q).hasFDerivWithinAt) (convexFun_convexIndicator_iff.2 (convex_Ici 0))
+    (convexFun_convexIndicator_iff.2 convex_univ) (fun _ ↦ (convexIndicator_ne_bot _ _).bot_lt)
+    (fun _ ↦ (convexIndicator_ne_bot _ _).bot_lt) zero_le_one ?_ zero_le_two ?_ ?_ ?_ ?_ k
+  · refine h.trans (le_of_eq ?_)
+    norm_num
+  · intro a _ a' _ b _
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ le_of_eq ?_
+    simp [f', ← sub_mul]
+  · intro a _ b _ b' _
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ le_of_eq ?_
+    simp [f', ← sub_mul, ← mul_sub]
+  · rw [effectiveDomain_convexIndicator, effectiveDomain_convexIndicator]
+    norm_num
+  · refine isMinOn_univ_iff.2 fun r ↦ ?_
+    refine ((heq _ (by norm_num)).le.trans ?_).trans (hle (_, r))
+    rw [EReal.coe_le_coe_iff]
+    norm_num [f]
+    nlinarith [sq_nonneg (r - 1)]
+  · refine fun k ↦ ⟨(0, 0), ?_, ?_, ?_⟩
+    · rw [heq _ le_rfl]
+      norm_num [f]
+    · rw [sub_zero, Real.norm_of_nonneg (by have := hp k; linarith)]
+      linarith [hp1 k]
+    · rw [sub_zero, Real.norm_of_nonneg (hp k).le]
+      exact hp1 k
+
+/-- **Runs exist and their cluster points are coordinate-wise minima** (`exists_isMinOn_update`,
+`exists_isAltMinRun`, `IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`), with three blocks, of
+which the third needs a unique minimizer: `a² + b² + c² + (a + b + c)²`. -/
+example (x₀ : Fin 3 → ℝ) : ∃ x : ℕ → Fin 3 → ℝ, x 0 = x₀ ∧
+    IsAltMinRun (fun y ↦ ((∑ i, y i ^ 2 + (∑ i, y i) ^ 2 : ℝ) : EReal)) x ∧
+    ∃ z, MapClusterPt z atTop x ∧
+      IsCoordMin (fun y ↦ ((∑ i, y i ^ 2 + (∑ i, y i) ^ 2 : ℝ) : EReal)) z := by
+  set F : (Fin 3 → ℝ) → EReal := fun y ↦ ((∑ i, y i ^ 2 + (∑ i, y i) ^ 2 : ℝ) : EReal) with hF
+  have hc : Continuous F := continuous_coe_real_ereal.comp (by fun_prop)
+  have hdom : effectiveDomain F = univ := eq_univ_of_forall fun y ↦ EReal.coe_lt_top _
+  have hb : ∀ y, Bornology.IsBounded {z | F z ≤ F y} := by
+    intro y
+    set c := ∑ i, y i ^ 2 + (∑ i, y i) ^ 2
+    have hc0 : 0 ≤ c := by positivity
+    refine (Metric.isBounded_closedBall (x := (0 : Fin 3 → ℝ)) (r := √c)).subset fun z hz ↦ ?_
+    have hz' : ∑ i, z i ^ 2 + (∑ i, z i) ^ 2 ≤ c := EReal.coe_le_coe_iff.1 hz
+    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
+    intro i
+    refine Real.abs_le_sqrt ?_
+    have h1 := Finset.single_le_sum (f := fun i ↦ z i ^ 2) (fun i _ ↦ sq_nonneg _)
+      (Finset.mem_univ i)
+    linarith [sq_nonneg (∑ i, z i)]
+  obtain ⟨x, h0, hx⟩ := exists_isAltMinRun (F := F) (x₀ := x₀) (fun z _ i ↦
+    exists_isMinOn_update hc.lowerSemicontinuous
+      (Metric.isCompact_of_isClosed_isBounded (isClosed_le hc continuous_const) (hb z)) i)
+    (by rw [hdom]; trivial)
+  have hbr := hx.isBounded_range (hb _)
+  obtain ⟨z, -, φ, hφ, hz⟩ := tendsto_subseq_of_bounded hbr (fun n ↦ mem_range_self n)
+  have hz' : MapClusterPt z atTop x := MapClusterPt.of_comp hφ.tendsto_atTop hz.mapClusterPt
+  refine ⟨x, h0, hx, z, hz', hx.isCoordMin_of_mapClusterPt_of_eq_pi hc.lowerSemicontinuous
+    (fun _ ↦ EReal.coe_ne_bot _) hc.continuousOn (C := fun _ ↦ univ) (by rw [hdom, pi_univ])
+    (by rw [hdom]; trivial) hbr 0 ?_ hz'⟩
+  intro i hi0 hi1 w _ hw y hy
+  obtain rfl : i = 2 := by omega
+  have h1 := hw ((y + w 2) / 2)
+  simp only [hF, EReal.coe_le_coe_iff, Fin.sum_univ_three, Function.update_apply] at h1 hy
+  simp at h1 hy
+  nlinarith [sq_nonneg (y - w 2)]
+
+/-- **The recursions** behind the rates: `a k = 1 / (k + 1)` satisfies
+`a (k + 1)² ≤ a k - a (k + 1)`. -/
+example (k : ℕ) : (1 : ℝ) / (k + 1) ≤ 2 * 1 / (k + 2) := by
+  refine le_div_of_sq_succ_le_mul_sub (a := fun k : ℕ ↦ (1 : ℝ) / (k + 1)) zero_le_one (by simp)
+    (fun k _ ↦ ?_) k
+  have : (1 : ℝ) * (1 / (k + 1) - 1 / ((k + 1 : ℕ) + 1)) - (1 / ((k + 1 : ℕ) + 1)) ^ 2
+      = 1 / ((k + 1) * (k + 2) ^ 2) := by
+    push_cast
+    field_simp
+    ring
+  have h2 : (0 : ℝ) ≤ 1 / ((k + 1) * (k + 2) ^ 2) := by positivity
+  linarith
+
+end AlternatingMinimization
+
 end NonVacuity
