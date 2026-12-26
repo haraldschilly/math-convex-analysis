@@ -1,0 +1,34 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M21-B: commit f1bd583 (`git show f1bd583`). New files in ConvexAnalysis/: NonEuclideanGradient.lean,
+BregmanProxGradient.lean, BregmanProxGradientExamples.lean, StronglyConvexFista.lean (Beck, First-Order Methods in
+Optimization, 2017, Section 10.9 and Theorem 10.42; relative smoothness after Bauschke, Bolte, Teboulle 2017 and Lu,
+Freund, Nesterov 2018). Also changed: existing files (descent lemma, Bregman distances), verify/NonVacuity.lean,
+FINDINGS.md, ROADMAP.md (item M21-B), CONTENTS.md, DESIGN.md, docs/references.bib. The brief is
+research/m21/package-B.md; what was left out is listed in ROADMAP.md and the module docstrings. The conventions are in
+AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: is every theorem correct as a formalization of the result it cites, in the right generality, and
+   non-vacuous? In particular: IsPrimalCounterpart; the decrease and the rate R^2 / (M (k + 4)) (recompute the
+   recursion and the constant); greedy coordinate descent; the equivalence of relative smoothness and convexity of
+   L w - f; the rate with sum of steps; the linear rate under relative strong convexity (recompute the constant; mu = 0);
+   convergence of the iterates and its hypothesis on limit points; backtracking; the V-FISTA bound (recompute; which
+   assumptions on g, mu and L, the case mu = L).
+2. The examples: Poisson objective with the Burg entropy (gradient, relative smoothness constant sum b, the explicit
+   step), exponentiated gradient, the comparison of smoothness constants for quadratics.
+3. FINDINGS.md: are the entries on Beck's Section 10.9 right and fair? Mark as "unverified" what needs the book.
+4. API: duplication with existing lemmas of the library (Algorithms, FistaConvergence, EstimateSequences,
+   MirrorDescent, LegendreFunction) or Mathlib; hypotheses that are redundant; hypotheses that a user cannot check; names.
+5. Documentation: docstrings that claim more than is proved, claims of novelty, citations, ROADMAP, CONTENTS and DESIGN
+   text; passages that follow a book too closely (see Copyright in AGENTS.md).
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
