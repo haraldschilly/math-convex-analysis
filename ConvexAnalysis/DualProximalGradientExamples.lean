@@ -569,14 +569,6 @@ theorem exists_dual_l1 (hf : ConvexFun f) (hfp : IsProper f) (hτ : 0 ≤ τ)
     sq_le_sq' (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).1
       (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).2
 
-private theorem prox_mul_l1 (hL : 0 < L) (hτ : 0 ≤ τ) (z : EuclideanSpace ℝ κ) :
-    prox (fun z : EuclideanSpace ℝ κ ↦ (L : EReal) * ((τ * ∑ e, |z e| : ℝ) : EReal)) z =
-      WithLp.toLp 2 fun e ↦ softThreshold (L * τ) (z e) := by
-  rw [← prox_mul_sum_abs (mul_nonneg hL.le hτ)]
-  congr 1
-  funext z
-  rw [← EReal.coe_mul, mul_assoc]
-
 /-- **The dual step for an `ℓ₁` term is a clamp**: for `L > 0` and `τ ≥ 0` the step of
 `ConvexAnalysis.l1_comp_rate` is `max (-τ) (min τ (y - δ / L))`, the projection of `y - δ / L` onto
 `[-τ, τ]`, where `δ = D x e`. -/
@@ -612,7 +604,7 @@ theorem l1_comp_rate (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSe
   have hrun : IsDualProxGradRun f (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) D
       L x y := ⟨hx, fun n ↦ by
     ext e
-    rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
+    rw [hy, dualProxStep, prox_const_mul_mul_sum_abs hL0.le hτ]
     simp⟩
   have h4 := hrun.norm_sub_sq_le hf hσ hflsc hg hglsc hL0 hL h1 h2 n
   rw [hy0, zero_sub, norm_neg] at h4
@@ -638,7 +630,7 @@ theorem l1_comp_rate_fast (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : Lo
       (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) D L t u y w :=
     ⟨hw0.trans hy0.symm, hu, fun n ↦ by
       ext e
-      rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
+      rw [hy, dualProxStep, prox_const_mul_mul_sum_abs hL0.le hτ]
       simp, hw⟩
   have h4 := hrun.norm_sub_sq_le hx ht0 ht hf hσ hflsc hg hglsc hL0 hL h1 h2 n
   rw [hy0, zero_sub, norm_neg] at h4
@@ -675,7 +667,7 @@ section TotalVariation
 `(D x) e = x (a e) - x (b e)`.
 `∑ e, |(D x) e|` is the (anisotropic) total variation of `x` on the graph; a path gives the
 one-dimensional total variation. -/
-noncomputable def edgeDiffCLM {ι κ : Type*} [Fintype ι] [Fintype κ] (a b : κ → ι) :
+noncomputable def edgeDiffCLM {ι κ : Type*} (a b : κ → ι) :
     EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ κ :=
   (PiLp.continuousLinearEquiv 2 ℝ fun _ : κ ↦ ℝ).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.pi fun e ↦ (EuclideanSpace.proj (a e) - EuclideanSpace.proj (b e) :
@@ -685,6 +677,7 @@ variable {ι κ κ' : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [Fintype
   {a' b' : κ' → ι} {τ : ℝ} {d xs : EuclideanSpace ℝ ι}
 
 omit [DecidableEq ι] in
+omit [Fintype ι] [Fintype κ] in
 /-- The coordinates of the difference map. -/
 @[simp]
 theorem edgeDiffCLM_apply (a b : κ → ι) (x : EuclideanSpace ℝ ι) (e : κ) :
@@ -905,10 +898,11 @@ theorem prox_mul_sum_abs_edge_of_injective (hab : Function.Injective (Sum.elim a
   obtain ⟨hg, hglsc, hgp⟩ := l1_props (κ := κ) hτ
   have h := hg.prox_comp_of_comp_adjoint_eq_smul hglsc hgp (edgeDiffCLM a b) two_pos
     (edgeDiffCLM_adjoint_apply_of_injective hab) x
-  rw [prox_mul_l1 two_pos hτ] at h
+  rw [prox_const_mul_mul_sum_abs zero_le_two hτ] at h
   exact h
 
 omit [DecidableEq ι] in
+omit [Fintype ι] in
 private theorem tv_props (hτ : 0 ≤ τ) :
     ConvexFun (fun z : EuclideanSpace ℝ ι ↦ ((τ * ∑ e, |z (a e) - z (b e)| : ℝ) : EReal)) ∧
       LowerSemicontinuous

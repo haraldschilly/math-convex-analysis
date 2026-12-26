@@ -230,10 +230,6 @@ end Separable
 
 section Entropy
 
-/-- The inner product of `ℝ` is the product. -/
-private theorem real_inner_eq_mul (x y : ℝ) : ⟪x, y⟫_ℝ = x * y := by
-  rw [RCLike.inner_apply, conj_trivial, mul_comm]
-
 /-- The negative entropy on `ℝ`: `x log x` for `x ≥ 0` (so `0` at `0`) and `⊤` for `x < 0`. -/
 noncomputable def entropyReal : ℝ → EReal :=
   (fun x ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0)
@@ -286,7 +282,7 @@ theorem fenchelConjugate_entropyReal :
   have h := isLegendre_entropyReal.convexFun.fenchelConjugate_gradient
     isLegendre_entropyReal.isProper hx' (isLegendre_entropyReal.differentiableAt _ hx')
   rw [gradient_entropyReal hx, Real.log_exp, sub_add_cancel, entropyReal_of_nonneg hx.le,
-    EReal.toReal_coe, Real.log_exp, real_inner_eq_mul] at h
+    EReal.toReal_coe, Real.log_exp, Real.inner_apply] at h
   rw [h]
   congr 1
   ring
@@ -467,7 +463,7 @@ theorem fenchelConjugate_burgReal_of_neg {u : ℝ} (hu : u < 0) :
   have h := isLegendre_burgReal.convexFun.fenchelConjugate_gradient
     isLegendre_burgReal.isProper hx' (isLegendre_burgReal.differentiableAt _ hx')
   rw [gradient_burgReal hx, inv_inv, neg_neg, burgReal_of_pos hx, EReal.toReal_coe,
-    Real.log_inv, real_inner_eq_mul] at h
+    Real.log_inv, Real.inner_apply] at h
   rw [h]
   congr 1
   field_simp [hu.ne]
@@ -478,7 +474,7 @@ theorem fenchelConjugate_burgReal_of_nonneg {u : ℝ} (hu : 0 ≤ u) :
   refine (EReal.eq_top_iff_forall_lt _).2 fun c ↦ ?_
   have hx := Real.exp_pos (c + 1)
   refine lt_of_lt_of_le ?_ (inner_sub_le_fenchelConjugate _ (Real.exp (c + 1)) u)
-  rw [burgReal_of_pos hx, ← EReal.coe_sub, EReal.coe_lt_coe_iff, Real.log_exp, real_inner_eq_mul]
+  rw [burgReal_of_pos hx, ← EReal.coe_sub, EReal.coe_lt_coe_iff, Real.log_exp, Real.inner_apply]
   have := mul_nonneg hx.le hu
   linarith
 
@@ -628,7 +624,7 @@ theorem exists_isLegendre_interior_effectiveDomain_fenchelConjugate_eq_empty :
         rw [hx, sum_inner, Finset.mul_sum]
         refine Finset.sum_congr rfl fun n _ ↦ ?_
         rw [lp.inner_single_left, FunLike.coe_smul, Pi.smul_apply, hyn,
-          real_inner_eq_mul, smul_eq_mul]
+          Real.inner_apply, smul_eq_mul]
         ring
       have h3 : ‖S x‖ ^ 2 ≤ s ^ 2 * ∑ n ∈ Finset.range N, 1 / ((n : ℝ) + 1) := by
         have h4 : S x = ∑ n ∈ Finset.range N, lp.single 2 n ((n + 1 : ℝ)⁻¹ * s) := by

@@ -91,6 +91,9 @@ For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'`, in the form
   (`ConvexAnalysis.gradientDescent_summable_norm_sq`,
   `ConvexAnalysis.gradientDescent_tendsto_gradient`; [Nesterov, Section 1.2.3][Nesterov], (1.2.20)
   and (1.2.21)).
+* **Fermat's rule** for a proper convex `g` plus a differentiable function that need not be convex:
+  `ConvexAnalysis.le_add_of_isMinOn_coe_add` with a derivative within `dom g` in a normed space,
+  `ConvexAnalysis.ConvexFun.hasSubgradientAt_neg_of_isMinOn_add` with a gradient.
 * The **forward–backward step** for `B = f'`: its fixed points are the minimizers of `f + g`
   (`ConvexAnalysis.proxGradStep_eq_self_iff`, via the optimality condition `-f' x ∈ ∂g x`,
   `ConvexAnalysis.hasSubgradientAt_neg_iff_isMinOn`).
@@ -789,49 +792,70 @@ theorem proxGradStep_eq_self_iff_hasSubgradientAt (hg : ConvexFun g)
   rw [proxGradStep, hg.prox_const_mul_eq_iff hglsc hgp hγ, sub_sub_cancel_left, smul_neg,
     inv_smul_smul₀ hγ.ne']
 
+/-- **First-order condition for `φ + G`** [Beck, Theorem 3.72 (a)][Beck]: if `x` minimizes `φ + G`,
+where `G` is proper and convex and `φ` has the derivative `φ'` at `x` within `dom G`, then
+`G x ≤ G y + φ' (y - x)` for all `y`, so `-φ'` is a subgradient of `G` at `x`. The function `φ` need
+not be convex. -/
+theorem le_add_of_isMinOn_coe_add {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {φ : V → ℝ}
+    {φ' : V →L[ℝ] ℝ} {G : V → EReal} {x : V} (hG : ConvexFun G) (hGp : IsProper G)
+    (hφ : HasFDerivWithinAt φ φ' (effectiveDomain G) x)
+    (hmin : IsMinOn (fun y ↦ (φ y : EReal) + G y) univ x) (y : V) :
+    G x ≤ G y + (φ' (y - x) : ℝ) := by
+  obtain ⟨y₀, hy₀⟩ := hGp.nonempty_effectiveDomain
+  have hco : ∀ w ∈ effectiveDomain G, G w = ((G w).toReal : EReal) := fun w hw ↦
+    (EReal.coe_toReal (ne_of_lt hw) (hGp.ne_bot w)).symm
+  have hx : x ∈ effectiveDomain G := by
+    by_contra hx
+    have h1 := isMinOn_univ_iff.1 hmin y₀
+    rw [mem_effectiveDomain, not_lt, top_le_iff] at hx
+    rw [hx, EReal.coe_add_top, top_le_iff, hco _ hy₀, ← EReal.coe_add] at h1
+    exact EReal.coe_ne_top _ h1
+  by_cases hy : y ∈ effectiveDomain G
+  swap
+  · rw [mem_effectiveDomain, not_lt, top_le_iff] at hy
+    rw [hy, EReal.top_add_coe]
+    exact le_top
+  rw [hco _ hx, hco _ hy, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  refine ConvexOn.le_add_of_isMinOn_add (f := fun z ↦ (G z).toReal)
+    (hG.convexOn_toReal hG.convex_effectiveDomain subset_rfl fun y _ ↦ hGp.bot_lt y) hx hy
+    (hφ.hasLineDerivWithinAt (y - x)) fun z hz ↦ ?_
+  have h1 := isMinOn_univ_iff.1 hmin z
+  rwa [hco _ hx, hco _ hz, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, add_comm (φ x),
+    add_comm (φ z)] at h1
+
+/-- **Fermat's rule for a convex plus a differentiable function**, necessary half: if `p` minimizes
+`g + h` for a proper convex `g` and a real function `h` with gradient `v` at `p`, then
+`-v ∈ ∂g p`. No convexity of `h`, no lower semicontinuity and no sum rule is needed. It is
+`ConvexAnalysis.le_add_of_isMinOn_coe_add` with a gradient. -/
+theorem ConvexFun.hasSubgradientAt_neg_of_isMinOn_add (hg : ConvexFun g) (hp : IsProper g)
+    {h : H → ℝ} {v p : H} (hv : HasGradientAt h v p)
+    (hmin : IsMinOn (fun u ↦ g u + ((h u : ℝ) : EReal)) univ p) :
+    HasSubgradientAt g (-v) p := by
+  have hle := le_add_of_isMinOn_coe_add hg hp hv.hasFDerivAt.hasFDerivWithinAt
+    (by simpa only [add_comm] using hmin)
+  obtain ⟨y₀, hy₀⟩ := hp.nonempty_effectiveDomain
+  have hlt : g p < ⊤ := (hle y₀).trans_lt (EReal.add_lt_top (ne_of_lt hy₀) (EReal.coe_ne_top _))
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, g p = r := ⟨_, (EReal.coe_toReal hlt.ne (hp.ne_bot p)).symm⟩
+  rw [hasSubgradientAt_iff_of_eq_coe hr]
+  intro y
+  have h1 := hle y
+  rw [InnerProductSpace.toDual_apply_apply, hr] at h1
+  rw [inner_neg_right, real_inner_comm, ← sub_eq_add_neg, EReal.coe_sub]
+  exact EReal.sub_le_of_le_add h1
+
 /-- **Optimality condition** for `f + g` with a convex `f` differentiable at `x`
 [Beck, Theorem 3.72 (b)][Beck]: for a proper convex `g`, `x` minimizes `f + g` iff
 `-f' x ∈ ∂g x`. -/
 theorem hasSubgradientAt_neg_iff_isMinOn (hf : ConvexOn ℝ univ f) {x : H}
     (hf' : HasGradientAt f (f' x) x) (hg : ConvexFun g) (hgp : IsProper g) :
     HasSubgradientAt g (-f' x) x ↔ IsMinOn (fun w ↦ (f w : EReal) + g w) univ x := by
-  rw [hgp.isMinOn_coe_add_iff]
-  constructor
-  · intro h
-    obtain ⟨s, hs⟩ := h.exists_coe
-    refine ⟨s, hs, fun z r hz ↦ ?_⟩
-    have h1 := (hasSubgradientAt_iff_of_eq_coe hs).1 h z
-    rw [hz, EReal.coe_le_coe_iff, inner_neg_right] at h1
-    have h2 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf hf')) z
-    linarith
-  rintro ⟨s, hs, hmin⟩
-  rw [hasSubgradientAt_iff_of_eq_coe hs]
-  intro y
-  by_cases hytop : g y = ⊤
-  · rw [hytop]
-    exact le_top
-  set r := (g y).toReal
-  have hr : g y = r := (EReal.coe_toReal hytop (hgp.ne_bot y)).symm
-  rw [hr, EReal.coe_le_coe_iff, inner_neg_right]
-  -- the slope of `f` from `x` towards `y` is at least `s - r`
-  have hlim := (hf'.hasFDerivAt.hasLineDerivAt (y - x)).tendsto_slope_zero_right
-  rw [InnerProductSpace.toDual_apply_apply] at hlim
-  have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), s - r ≤ t⁻¹ • (f (x + t • (y - x)) - f x) := by
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    have hz : (1 - t) • x + t • y = x + t • (y - x) := by
-      rw [smul_sub, sub_smul, one_smul]
-      abel
-    have hgz := hg.apply_smul_add_smul_le hs.le hr.le (sub_nonneg.2 ht.2.le) ht.1.le
-      (sub_add_cancel 1 t)
-    rw [hz] at hgz
-    obtain ⟨rz, hrz⟩ : ∃ rz : ℝ, g (x + t • (y - x)) = rz :=
-      ⟨_, (EReal.coe_toReal (hgz.trans_lt (EReal.coe_lt_top _)).ne (hgp.ne_bot _)).symm⟩
-    rw [hrz, EReal.coe_le_coe_iff] at hgz
-    have := hmin _ _ hrz
-    rw [smul_eq_mul, le_inv_mul_iff₀ ht.1]
-    nlinarith
-  have := ge_of_tendsto hlim hev
-  rw [real_inner_comm] at this
+  refine ⟨fun h ↦ hgp.isMinOn_coe_add_iff.2 ?_, fun h ↦
+    hg.hasSubgradientAt_neg_of_isMinOn_add hgp hf' (by simpa only [add_comm] using h)⟩
+  obtain ⟨s, hs⟩ := h.exists_coe
+  refine ⟨s, hs, fun z r hz ↦ ?_⟩
+  have h1 := (hasSubgradientAt_iff_of_eq_coe hs).1 h z
+  rw [hz, EReal.coe_le_coe_iff, inner_neg_right] at h1
+  have h2 := (hasSubgradientAt_coe_iff.1 (hasSubgradientAt_coe_of_hasGradientAt hf hf')) z
   linarith
 
 /-- **Fixed points of the forward–backward step** [Beck, Corollary 10.8][Beck]: for a convex `f`

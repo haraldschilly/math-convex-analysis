@@ -53,9 +53,6 @@ this is coordinate descent along the coordinate with the largest partial derivat
   matrices (`ConvexAnalysis.sum_abs_sub_le_sqrt_of_le_dotProduct_mulVec`).
   `ConvexAnalysis.card_add_le_norm_toEuclideanCLM`: this constant and the one for the Euclidean norm
   for `J + d I` [Beck, Example 10.76][Beck].
-* `ConvexAnalysis.hasFDerivAt_half_dotProduct_mulVec_add`,
-  `ConvexAnalysis.convexOn_half_dotProduct_mulVec_add`: derivative and convexity of
-  `½ xᵀ A x + bᵀ x`.
 
 ## Implementation notes
 
@@ -649,56 +646,6 @@ theorem exists_greedyCoordinateDescent [DecidableEq ι] [Nonempty ι] (G : (ι �
   exact ⟨x, fun k ↦ I (x k), rfl, fun k ↦ hI (x k), fun _ ↦ rfl⟩
 
 open Matrix
-
-/-- The expansion of the quadratic function `f x = ½ xᵀ A x + bᵀ x`, `A` symmetric, at `z`:
-`f y - f z = (A z + b)ᵀ (y - z) + ½ (y - z)ᵀ A (y - z)`. -/
-theorem half_dotProduct_mulVec_add_sub {A : Matrix ι ι ℝ} (hA : A.IsSymm) (b y z : ι → ℝ) :
-    y ⬝ᵥ A *ᵥ y / 2 + b ⬝ᵥ y - (z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z) =
-      (A *ᵥ z + b) ⬝ᵥ (y - z) + (y - z) ⬝ᵥ A *ᵥ (y - z) / 2 := by
-  have h : z ⬝ᵥ A *ᵥ y = y ⬝ᵥ A *ᵥ z := hA.dotProduct_mulVec_comm
-  rw [mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_sub,
-    add_dotProduct, add_dotProduct, dotProduct_comm (A *ᵥ z) y, dotProduct_comm (A *ᵥ z) z, h]
-  ring
-
-/-- The derivative of `½ xᵀ A x + bᵀ x`, `A` symmetric: the partial derivatives are the entries of
-`A x + b`, in the form that `ConvexAnalysis.greedyCoordinateDescent_sub_le` and
-`ConvexAnalysis.exponentiatedGradient_sub_le` take. -/
-theorem hasFDerivAt_half_dotProduct_mulVec_add {A : Matrix ι ι ℝ} (hA : A.IsSymm) (b y : ι → ℝ) :
-    HasFDerivAt (fun z : ι → ℝ ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z)
-      (∑ i, (A *ᵥ y + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y := by
-  have h1 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ z i)
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) y := fun i ↦
-    hasFDerivAt_apply i y
-  have h2 : ∀ i, HasFDerivAt (fun z : ι → ℝ ↦ (A *ᵥ z) i)
-      (∑ j, A i j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) y := fun i ↦
-    HasFDerivAt.fun_sum fun j _ ↦ (h1 j).const_mul (A i j)
-  have h3 := ((HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).mul (h2 i)).mul_const
-    (2⁻¹ : ℝ)).add (HasFDerivAt.fun_sum (u := univ) fun i _ ↦ (h1 i).const_mul (b i))
-  refine h3.congr_fderiv ?_
-  ext w
-  have h4 : y ⬝ᵥ A *ᵥ w = w ⬝ᵥ A *ᵥ y := hA.dotProduct_mulVec_comm
-  simp only [dotProduct, mulVec, mul_sum] at h4
-  simp only [mulVec, dotProduct, add_apply, smul_apply, sum_apply, smul_eq_mul,
-    ContinuousLinearMap.proj_apply, sum_add_distrib, add_mul, mul_sum, sum_mul, mul_add,
-    Pi.add_apply] at h4 ⊢
-  have h5 : ∑ i, ∑ j, w i * (A i j * y j) = ∑ i, ∑ j, A i j * y j * w i :=
-    sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-  simp only [← mul_sum] at h4 h5 ⊢
-  linarith
-
-/-- `½ xᵀ A x + bᵀ x` is convex for a positive semidefinite matrix `A`. -/
-theorem convexOn_half_dotProduct_mulVec_add {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (b : ι → ℝ) :
-    ConvexOn ℝ univ fun z : ι → ℝ ↦ z ⬝ᵥ A *ᵥ z / 2 + b ⬝ᵥ z := by
-  have hs : A.IsSymm := (conjTranspose_eq_transpose_of_trivial A).symm.trans hA.isHermitian
-  refine (convexOn_iff_forall_bregmanDist_nonneg convex_univ
-    fun y _ ↦ (hasFDerivAt_half_dotProduct_mulVec_add hs b y).hasFDerivWithinAt).2
-      fun y _ z _ ↦ ?_
-  have h1 : 0 ≤ (y - z) ⬝ᵥ A *ᵥ (y - z) := by simpa using hA.dotProduct_mulVec_nonneg (y - z)
-  have h2 : (∑ i, (A *ᵥ z + b) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i)
-      (y - z) = (A *ᵥ z + b) ⬝ᵥ (y - z) := by
-    simp [sum_apply, dotProduct]
-  rw [bregmanDist, h2, half_dotProduct_mulVec_add_sub hs]
-  linarith
 
 /-- **A radius for the `ℓ₁` norm**: if `c ∑ i, (v i)² ≤ vᵀ A v` for all `v`, with `c > 0` and `A`
 symmetric, and `A u + b = 0`, then every `z` satisfies

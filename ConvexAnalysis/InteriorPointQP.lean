@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.BregmanDistance
 public import ConvexAnalysis.InteriorPointLP
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
@@ -345,14 +346,14 @@ theorem qpObjective_sub_qpWolfeDual (hGs : G.IsSymm) {x' x'' : n → ℝ} {lam :
     (hd : G *ᵥ x'' + c = lam ᵥ* A) :
     qpObjective G c x' - qpWolfeDual G b x'' lam =
       (x' - x'') ⬝ᵥ G *ᵥ (x' - x'') / 2 + lam ⬝ᵥ (A *ᵥ x' - b) := by
-  have hc : c = lam ᵥ* A - G *ᵥ x'' := by rw [← hd]; abel
-  have h1 : (lam ᵥ* A) ⬝ᵥ x' = lam ⬝ᵥ A *ᵥ x' := (dotProduct_mulVec _ _ _).symm
-  have h2 : (G *ᵥ x'') ⬝ᵥ x' = x' ⬝ᵥ G *ᵥ x'' := dotProduct_comm _ _
-  have h3 : x'' ⬝ᵥ G *ᵥ x' = x' ⬝ᵥ G *ᵥ x'' := hGs.dotProduct_mulVec_comm
-  simp only [qpObjective, qpWolfeDual, hc, sub_dotProduct, dotProduct_sub, mulVec_sub, h1, h2,
-    h3]
-  rw [dotProduct_comm b lam]
-  ring
+  have h1 := half_dotProduct_mulVec_add_sub hGs c x' x''
+  have h2 : ∀ z, (G *ᵥ x'' + c) ⬝ᵥ z = lam ⬝ᵥ A *ᵥ z := fun z ↦ by
+    rw [hd, ← dotProduct_mulVec]
+  have h3 := h2 x''
+  rw [h2, mulVec_sub, dotProduct_sub] at h1
+  rw [add_dotProduct, dotProduct_comm (G *ᵥ x'')] at h3
+  simp only [qpObjective, qpWolfeDual, dotProduct_sub, dotProduct_comm b lam]
+  linarith
 
 /-- **The duality gap is `m μ`**: for a triple with zero residuals,
 `q x - (bᵀ λ - ½ xᵀ G x) = yᵀ λ = m μ`, with the complementarity measure `μ` of
@@ -426,8 +427,13 @@ theorem IsLocalMinOn.exists_qp_kkt (hGs : G.IsSymm) {x : n → ℝ}
   -- first-order condition along directions that stay feasible for small steps
   have hfirst : ∀ d : n → ℝ, ∀ t : ℝ, (∀ i, 0 ≤ (A *ᵥ d) i + t * r i) → 0 ≤ g ⬝ᵥ d := by
     intro d t hd
-    have hfeas : ∀ ε : ℝ, 0 < ε → ε * |t| < 1 → b ≤ A *ᵥ (x + ε • d) := by
-      intro ε hε hεt i
+    have hcone : d ∈ posTangentConeAt {x | b ≤ A *ᵥ x} x := by
+      refine mem_posTangentConeAt_of_frequently_mem (Eventually.frequently ?_)
+      have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε * |t| < 1 :=
+        (((continuous_id.mul continuous_const).tendsto' 0 0 (zero_mul |t|)).eventually
+          (gt_mem_nhds one_pos)).filter_mono nhdsWithin_le_nhds
+      filter_upwards [hev, self_mem_nhdsWithin] with ε hεt hε i
+      have hε : 0 < ε := hε
       have h1 := hd i
       have h2 := hr i
       have h3 : ε * t ≤ ε * |t| := mul_le_mul_of_nonneg_left (le_abs_self t) hε.le
@@ -435,39 +441,9 @@ theorem IsLocalMinOn.exists_qp_kkt (hGs : G.IsSymm) {x : n → ℝ}
       simp only [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       simp only [r, Pi.sub_apply] at h1 h2 h4
       nlinarith [mul_le_mul_of_nonneg_left h1 hε.le]
-    have hexp : ∀ ε : ℝ, qpObjective G c (x + ε • d) =
-        qpObjective G c x + ε * (g ⬝ᵥ d) + ε ^ 2 * (d ⬝ᵥ G *ᵥ d) / 2 := fun ε ↦ by
-      have h3 : d ⬝ᵥ G *ᵥ x = x ⬝ᵥ G *ᵥ d := hGs.dotProduct_mulVec_comm
-      simp only [qpObjective, g, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
-        dotProduct_smul, smul_dotProduct, smul_eq_mul, h3, dotProduct_comm (G *ᵥ x) d,
-        dotProduct_comm c d]
-      ring
-    have htend : Tendsto (fun ε : ℝ ↦ x + ε • d) (𝓝[>] 0) (𝓝[{x | b ≤ A *ᵥ x}] x) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-      · have : Tendsto (fun ε : ℝ ↦ x + ε • d) (𝓝 0) (𝓝 (x + (0 : ℝ) • d)) :=
-          (continuous_const.add (continuous_id.smul continuous_const)).tendsto 0
-        rw [zero_smul, add_zero] at this
-        exact this.mono_left nhdsWithin_le_nhds
-      · have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε * |t| < 1 := by
-          have : Tendsto (fun ε : ℝ ↦ ε * |t|) (𝓝 0) (𝓝 (0 * |t|)) :=
-            (continuous_id.mul continuous_const).tendsto 0
-          rw [zero_mul] at this
-          exact (this.eventually (gt_mem_nhds one_pos)).filter_mono nhdsWithin_le_nhds
-        filter_upwards [hev, self_mem_nhdsWithin] with ε hε hpos
-        exact hfeas ε hpos hε
-    have hev := htend.eventually h
-    have hev' : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 ≤ g ⬝ᵥ d + ε * (d ⬝ᵥ G *ᵥ d) / 2 := by
-      filter_upwards [hev, self_mem_nhdsWithin] with ε hε hpos
-      have hpos : (0 : ℝ) < ε := hpos
-      rw [hexp] at hε
-      have : 0 ≤ ε * (g ⬝ᵥ d + ε * (d ⬝ᵥ G *ᵥ d) / 2) := by nlinarith
-      exact nonneg_of_mul_nonneg_right (by linarith) hpos
-    have hlim : Tendsto (fun ε : ℝ ↦ g ⬝ᵥ d + ε * (d ⬝ᵥ G *ᵥ d) / 2) (𝓝[>] 0)
-        (𝓝 (g ⬝ᵥ d + 0 * (d ⬝ᵥ G *ᵥ d) / 2)) :=
-      ((continuous_const.add ((continuous_id.mul continuous_const).div_const 2)).tendsto
-        0).mono_left nhdsWithin_le_nhds
-    rw [zero_mul, zero_div, add_zero] at hlim
-    exact ge_of_tendsto hlim hev'
+    have h1 := h.hasFDerivWithinAt_nonneg
+      (hasFDerivAt_half_dotProduct_mulVec_add hGs c x).hasFDerivWithinAt hcone
+    simpa [g, dotProduct, _root_.sum_apply] using h1
   -- Farkas' lemma for `Aᵀ` with the row `rᵀ`
   have hF := (exists_nonneg_mulVec_eq_iff (fromRows Aᵀ (replicateRow Unit r))
     (Sum.elim g 0)).2 fun w hw ↦ by

@@ -597,69 +597,6 @@ theorem IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi [∀ j, MetricSpace (E j
 
 end General
 
-/-! ### First-order conditions -/
-
-section Smooth
-
-/-- **First-order condition for `φ + G`** [Beck, Theorem 3.72 (a)][Beck]: if `x` minimizes `φ + G`,
-where `G` is proper and convex and `φ` has the derivative `φ'` at `x` within `dom G`, then
-`G x ≤ G y + φ' (y - x)` for all `y`, so `-φ'` is a subgradient of `G` at `x`. The function `φ` need
-not be convex. -/
-theorem le_add_of_isMinOn_coe_add {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {φ : V → ℝ}
-    {φ' : V →L[ℝ] ℝ} {G : V → EReal} {x : V} (hG : ConvexFun G) (hGp : IsProper G)
-    (hφ : HasFDerivWithinAt φ φ' (effectiveDomain G) x)
-    (hmin : IsMinOn (fun y ↦ (φ y : EReal) + G y) univ x) (y : V) :
-    G x ≤ G y + (φ' (y - x) : ℝ) := by
-  obtain ⟨y₀, hy₀⟩ := hGp.nonempty_effectiveDomain
-  have hco : ∀ w ∈ effectiveDomain G, G w = ((G w).toReal : EReal) := fun w hw ↦
-    (EReal.coe_toReal (ne_of_lt hw) (hGp.ne_bot w)).symm
-  have hx : x ∈ effectiveDomain G := by
-    by_contra hx
-    have h1 := isMinOn_univ_iff.1 hmin y₀
-    rw [mem_effectiveDomain, not_lt, top_le_iff] at hx
-    rw [hx, EReal.coe_add_top, top_le_iff, hco _ hy₀, ← EReal.coe_add] at h1
-    exact EReal.coe_ne_top _ h1
-  by_cases hy : y ∈ effectiveDomain G
-  swap
-  · rw [mem_effectiveDomain, not_lt, top_le_iff] at hy
-    rw [hy, EReal.top_add_coe]
-    exact le_top
-  have hconv := hG.convexOn_toReal hG.convex_effectiveDomain subset_rfl fun y _ ↦ hGp.bot_lt y
-  set d := y - x
-  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ effectiveDomain G := fun t ht ↦
-    hG.convex_effectiveDomain.add_smul_sub_mem hx hy ht
-  have hline : ∀ t₀ : ℝ, t₀ = 0 →
-      HasDerivWithinAt (fun t : ℝ ↦ φ (x + t • d)) (φ' d) (Icc 0 1) t₀ := by
-    intro t₀ ht₀
-    have h0 : HasDerivWithinAt (fun t : ℝ ↦ x + t • d) d (Icc 0 1) t₀ := by
-      simpa using (((hasDerivAt_id t₀).smul_const d).const_add x).hasDerivWithinAt
-    have h1 : HasFDerivWithinAt φ φ' (effectiveDomain G) (x + t₀ • d) := by simpa [ht₀] using hφ
-    exact h1.comp_hasDerivWithinAt t₀ h0 fun t ht ↦ hmem t ht
-  have hder : HasDerivWithinAt (fun t : ℝ ↦ φ (x + t • d) + t * ((G y).toReal - (G x).toReal))
-      (φ' d + ((G y).toReal - (G x).toReal)) (Icc 0 1) 0 := by
-    have h1 := (hline 0 rfl).add ((hasDerivAt_id (0 : ℝ)).mul_const
-      ((G y).toReal - (G x).toReal)).hasDerivWithinAt
-    rw [one_mul] at h1
-    exact h1
-  have hloc : IsMinOn (fun t : ℝ ↦ φ (x + t • d) + t * ((G y).toReal - (G x).toReal))
-      (Icc 0 1) 0 := by
-    intro t ht
-    have h1 : (φ x : EReal) + G x ≤ (φ (x + t • d) : EReal) + G (x + t • d) :=
-      isMinOn_univ_iff.1 hmin (x + t • d)
-    rw [hco _ hx, hco _ (hmem t ht), ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
-    have h2 := hconv.2 hx hy (sub_nonneg.2 ht.2) ht.1 (by ring)
-    rw [show (1 - t) • x + t • y = x + t • d by simp only [d]; module] at h2
-    simp only [smul_eq_mul] at h2
-    simp only [mem_ofPred_eq, zero_smul, add_zero, zero_mul]
-    linarith
-  have h3 := hloc.isLocalMinOn.hasFDerivWithinAt_nonneg hder.hasFDerivWithinAt
-    (y := 1) (mem_posTangentConeAt_of_segment_subset (by simp [segment_eq_Icc]))
-  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul] at h3
-  rw [hco _ hx, hco _ hy, ← EReal.coe_add, EReal.coe_le_coe_iff]
-  linarith
-
-end Smooth
-
 section Composite
 
 variable {p : ℕ} {E : Fin p → Type*} {f : (∀ j, E j) → ℝ} {g : ∀ j, E j → EReal}

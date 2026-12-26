@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
@@ -35,6 +36,8 @@ the bridges to Mathlib's `ConvexOn`.
   semicontinuous iff it is in Mathlib's sense as a real function.
 * `ConvexAnalysis.convexFun_coe_add_convexIndicator_iff`: `f + ι_s` is convex iff `f` is convex on
   `s` in the sense of Mathlib's `ConvexOn ℝ s f`.
+* `ConvexAnalysis.ConvexFun.apply_sum_smul_le`: **Jensen's inequality**, with
+  `ConvexAnalysis.ConvexFun.apply_average_le` for averages.
 * `ConvexAnalysis.ConvexFun.convex_effectiveDomain`: the domain of a convex function is convex.
 * `ConvexAnalysis.ConvexFun.add`: the sum of two convex functions is convex if one of them never
   takes the value `⊥`; `ConvexAnalysis.ConvexFun.sum` for finite sums of such functions.
@@ -333,6 +336,28 @@ theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x
     f (a • x + b • y) ≤ ((a * t + b * s : ℝ) : EReal) := by
   have h := hf (x := (x, t)) (y := (y, s)) hx hy ha hb hab
   simpa using h
+
+/-- **Jensen's inequality** for a convex function with values in `EReal`: if `φ (x i) ≤ a i` with
+real `a i`, then `φ (∑ w i x i) ≤ ∑ w i a i` for weights `w i ≥ 0` with the sum `1`. For real-valued
+functions this is Mathlib's `ConvexOn.map_sum_le`. -/
+theorem ConvexFun.apply_sum_smul_le {ι : Type*} {φ : E → EReal} (hφ : ConvexFun φ)
+    {s : Finset ι} {w : ι → ℝ} {x : ι → E} {a : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i = 1)
+    (h : ∀ i ∈ s, φ (x i) ≤ a i) :
+    φ (∑ i ∈ s, w i • x i) ≤ ((∑ i ∈ s, w i * a i : ℝ) : EReal) := by
+  have hm := Convex.sum_mem (z := fun i ↦ (x i, a i)) hφ hw hw1
+    fun i hi ↦ show (x i, a i) ∈ epigraph φ from h i hi
+  simpa [mem_epigraph, Prod.fst_sum, Prod.snd_sum] using hm
+
+/-- **Jensen's inequality for an average** and a convex function with values in `EReal`: if
+`φ (x k) ≤ a k` with real `a k` for `k ≤ N`, then the value of `φ` at the average of `x 0, …, x N`
+is at most the average of `a 0, …, a N`. -/
+theorem ConvexFun.apply_average_le {φ : E → EReal} (hφ : ConvexFun φ) {x : ℕ → E}
+    {a : ℕ → ℝ} {N : ℕ} (h : ∀ k ∈ Finset.range (N + 1), φ (x k) ≤ a k) :
+    φ ((N + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (N + 1), x k) ≤
+      (((N + 1 : ℝ)⁻¹ * ∑ k ∈ Finset.range (N + 1), a k : ℝ) : EReal) := by
+  have hN : (0 : ℝ) < N + 1 := by positivity
+  rw [Finset.smul_sum, Finset.mul_sum]
+  exact hφ.apply_sum_smul_le (fun _ _ ↦ by positivity) (by simp [hN.ne']) h
 
 /-- A nonnegative multiple of a convex function is convex. For `c = 0` the multiple is the zero
 function (see the section on scaling). -/

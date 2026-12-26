@@ -69,8 +69,6 @@ there is a Kuhn–Tucker point.
   `ConvexAnalysis.exists_kkt_of_intrinsicInterior`: **a primal solution has a multiplier** under a
   qualification condition; `ConvexAnalysis.exists_isMaxOn_admmDual_of_intrinsicInterior`: **strong
   duality** [Beck, Theorem 15.3][Beck].
-* `ConvexAnalysis.ConvexFun.apply_sum_smul_le`: **Jensen's inequality** for functions with values in
-  `EReal`.
 
 `ConvexAnalysis/ADMMErgodicExamples.lean` has applications with explicit steps and constants.
 
@@ -158,35 +156,6 @@ variable {H G K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [NormedAddCommGroup K] [InnerProductSpace ℝ K]
   {f : H → EReal} {g : G → EReal} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ : ℝ}
   {P : H →L[ℝ] H} {Q : G →L[ℝ] G} {x : ℕ → H} {z : ℕ → G} {y : ℕ → K}
-
-/-! ### Jensen's inequality -/
-
-section Jensen
-
-variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] {φ : E → EReal}
-
-/-- **Jensen's inequality** for a convex function with values in `EReal`: if `φ (x i) ≤ a i` with
-real `a i`, then `φ (∑ w i x i) ≤ ∑ w i a i` for weights `w i ≥ 0` with the sum `1`. For real-valued
-functions this is Mathlib's `ConvexOn.map_sum_le`. -/
-theorem ConvexFun.apply_sum_smul_le (hφ : ConvexFun φ) {s : Finset ι} {w : ι → ℝ} {x : ι → E}
-    {a : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i = 1) (h : ∀ i ∈ s, φ (x i) ≤ a i) :
-    φ (∑ i ∈ s, w i • x i) ≤ ((∑ i ∈ s, w i * a i : ℝ) : EReal) := by
-  have hm := Convex.sum_mem (z := fun i ↦ (x i, a i)) hφ hw hw1
-    fun i hi ↦ show (x i, a i) ∈ epigraph φ from h i hi
-  simpa [mem_epigraph, Prod.fst_sum, Prod.snd_sum] using hm
-
-/-- **Jensen's inequality for an average** and a convex function with values in `EReal`: if
-`φ (x k) ≤ a k` with real `a k` for `k ≤ N`, then the value of `φ` at the average of `x 0, …, x N`
-is at most the average of `a 0, …, a N`. -/
-theorem ConvexFun.apply_average_le (hφ : ConvexFun φ) {x : ℕ → E} {a : ℕ → ℝ} {N : ℕ}
-    (h : ∀ k ∈ range (N + 1), φ (x k) ≤ a k) :
-    φ ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x k) ≤
-      (((N + 1 : ℝ)⁻¹ * ∑ k ∈ range (N + 1), a k : ℝ) : EReal) := by
-  have hN : (0 : ℝ) < N + 1 := by positivity
-  rw [Finset.smul_sum, Finset.mul_sum]
-  exact hφ.apply_sum_smul_le (fun _ _ ↦ by positivity) (by simp [hN.ne']) h
-
-end Jensen
 
 /-! ### The method -/
 

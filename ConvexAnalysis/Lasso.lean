@@ -33,7 +33,8 @@ the rates of `Algorithms.lean`.
 * `ConvexAnalysis.prox_mul_sum_abs`: the proximal operator of `τ ‖·‖₁`, `τ ≥ 0`, on
   `EuclideanSpace ℝ ι` is soft thresholding `ConvexAnalysis.softThreshold` (defined in
   `ProxActivation.lean`) in each coordinate (from
-  `ConvexAnalysis.prox_sum_apply_euclideanSpace` and `ConvexAnalysis.prox_const_mul_abs`);
+  `ConvexAnalysis.prox_sum_apply_euclideanSpace` and `ConvexAnalysis.prox_const_mul_abs`), with a
+  step size `ConvexAnalysis.prox_const_mul_mul_sum_abs`;
   `ConvexAnalysis.proxGradStep_mul_sum_abs` is the proximal gradient step for `μ ‖·‖₁`, and
   `ConvexAnalysis.mul_sum_abs_sub_le` its Lipschitz constant `μ √(card ι)`.
 * `ConvexAnalysis.hasSubgradientAt_mul_sum_abs_iff`: the subgradients of `μ ‖·‖₁`, and
@@ -157,17 +158,20 @@ theorem prox_mul_sum_abs {τ : ℝ} (hτ : 0 ≤ τ) (x : EuclideanSpace ℝ ι)
   rw [e, prox_sum_apply_euclideanSpace (fun _ ↦ hc) (fun _ ↦ hl) (fun _ ↦ hp)]
   simp only [separableActivation, prox_const_mul_abs hτ]
 
+/-- `ConvexAnalysis.prox_mul_sum_abs` with a step size: `prox_{γ (μ ‖·‖₁)}` is soft thresholding at
+level `γ μ` in each coordinate, `γ, μ ≥ 0`. -/
+theorem prox_const_mul_mul_sum_abs {γ μ : ℝ} (hγ : 0 ≤ γ) (hμ : 0 ≤ μ) (x : EuclideanSpace ℝ ι) :
+    prox (fun y : EuclideanSpace ℝ ι ↦ (γ : EReal) * ((μ * ∑ i, |y i| : ℝ) : EReal)) x =
+      WithLp.toLp 2 fun i ↦ softThreshold (γ * μ) (x i) := by
+  simp only [← prox_mul_sum_abs (mul_nonneg hγ hμ), ← EReal.coe_mul, mul_assoc]
+
 /-- The **proximal gradient step for `μ ‖·‖₁`**, `γ, μ ≥ 0`: `prox_{γ μ ‖·‖₁} (x - γ f' x)` is soft
 thresholding at level `γ μ` in each coordinate. -/
 theorem proxGradStep_mul_sum_abs {γ μ : ℝ} (hγ : 0 ≤ γ) (hμ : 0 ≤ μ)
     (f' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (x : EuclideanSpace ℝ ι) :
     proxGradStep f' (fun y ↦ ((μ * ∑ i, |y i| : ℝ) : EReal)) γ x =
       WithLp.toLp 2 fun i ↦ softThreshold (γ * μ) ((x - γ • f' x) i) := by
-  have e : (fun y : EuclideanSpace ℝ ι ↦ (γ : EReal) * ((μ * ∑ i, |y i| : ℝ) : EReal)) =
-      fun y ↦ ((γ * μ * ∑ i, |y i| : ℝ) : EReal) := by
-    funext y
-    rw [← EReal.coe_mul, mul_assoc]
-  rw [proxGradStep, e, prox_mul_sum_abs (mul_nonneg hγ hμ)]
+  rw [proxGradStep, prox_const_mul_mul_sum_abs hγ hμ]
 
 /-- `μ ‖·‖₁`, `μ ≥ 0`, is convex on `EuclideanSpace ℝ ι`. -/
 theorem convexOn_mul_sum_abs {μ : ℝ} (hμ : 0 ≤ μ) :

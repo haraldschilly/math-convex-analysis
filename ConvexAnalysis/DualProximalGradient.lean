@@ -827,12 +827,13 @@ variable {ι : Type*} [Fintype ι] {G : ι → H → EReal}
 
 /-- The **diagonal map** `x ↦ (x, …, x)` from `H` to the Hilbert sum of copies of `H`, which turns
 `f x + ∑ i, G i x` into `f x + G (A x)` with a separable `G`. -/
-noncomputable def diagCLM (ι H : Type*) [Fintype ι] [NormedAddCommGroup H]
+noncomputable def diagCLM (ι H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] : H →L[ℝ] PiLp 2 fun _ : ι ↦ H :=
   (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ H).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ H)
 
 omit [CompleteSpace H] in
+omit [Fintype ι] in
 /-- The coordinates of the diagonal map. -/
 @[simp]
 theorem diagCLM_apply (x : H) (i : ι) : diagCLM ι H x i = x := rfl

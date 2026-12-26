@@ -139,25 +139,12 @@ theorem IsMirrorStep.mem (hx : IsMirrorStep C h w' t g x x') : x' ∈ C :=
 theorem isMinOn_add_iff_forall_le (hψ : ConvexOn ℝ C ψ) (hw : ConvexOn ℝ C w) (ha : a ∈ C)
     (hL : HasFDerivWithinAt w L C a) :
     IsMinOn (fun y ↦ ψ y + w y) C a ↔ ∀ y ∈ C, ψ a ≤ ψ y + L (y - a) := by
-  rw [isMinOn_iff]
-  constructor
-  · intro hmin y hy
-    have h1 := tendsto_slope_of_hasFDerivWithinAt hψ.1 hy ha hL
-    have h2 : ψ a - ψ y ≤ L (y - a) := by
-      refine ge_of_tendsto h1 ?_
-      filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs
-      have hin : a + s • (y - a) ∈ C := hψ.1.add_smul_sub_mem ha hy ⟨hs.1.le, hs.2.le⟩
-      have h3 := hmin _ hin
-      have h4 := hψ.2 hy ha hs.1.le (sub_nonneg.2 hs.2.le) (by ring)
-      rw [show s • y + (1 - s) • a = a + s • (y - a) by module] at h4
-      simp only [smul_eq_mul] at h4
-      rw [le_div_iff₀ hs.1]
-      linarith
-    linarith
-  · intro hle y hy
-    have h1 := ConvexOn.bregmanDist_nonneg (w' := fun _ ↦ L) hw hy ha hL
-    rw [bregmanDist] at h1
-    linarith [hle y hy]
+  refine ⟨fun hmin y hy ↦
+    ConvexOn.le_add_of_isMinOn_add hψ ha hy (hL.hasLineDerivWithinAt (y - a)) hmin, ?_⟩
+  intro hle y hy
+  have h1 := ConvexOn.add_hasLineDerivWithinAt_le hw ha hy (hL.hasLineDerivWithinAt (y - a))
+  simp only [mem_ofPred_eq]
+  linarith [hle y hy]
 
 /-- **The mirror step is a minimizer** (the non-Euclidean second prox theorem,
 [Beck, Theorem 9.12][Beck], and its converse): for `h` and `w` convex on `C`, `t ≥ 0` and a

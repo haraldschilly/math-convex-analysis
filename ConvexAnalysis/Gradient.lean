@@ -28,6 +28,9 @@ differentiability every subgradient of any function is the gradient.
   `f x + f' ≤ f y` for `f` convex on `s`, `x, y ∈ s` and a derivative `f'` of `f` at `x` in the
   direction `y - x`, within `s`; `ConvexAnalysis.ConvexOn.add_hasLineDerivAt_le` with a two-sided
   directional derivative.
+* `ConvexAnalysis.ConvexOn.le_add_of_isMinOn_add`: **Fermat's rule** for `f + φ` on a set with a
+  convex `f` and a differentiable `φ`; the versions for `EReal`-valued functions are in
+  `Cocoercive.lean`.
 * `ConvexAnalysis.ConvexOn.add_hasGradientWithinAt_le`: the gradient inequality
   `f x + ⟪g, y - x⟫ ≤ f y` with a gradient `g` of `f` at `x` within `s`, and
   `ConvexAnalysis.ConvexOn.add_hasGradientAt_le`.
@@ -116,6 +119,28 @@ PR #41494. -/
 theorem ConvexOn.add_hasLineDerivAt_le (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
     (hf' : HasLineDerivAt ℝ f f' x (y - x)) : f x + f' ≤ f y :=
   ConvexOn.add_hasLineDerivWithinAt_le hf hx hy (hf'.hasLineDerivWithinAt s)
+
+/-- **Fermat's rule for a convex plus a differentiable function**, on a set: if `f` is convex on
+`s`, `x ∈ s` minimizes `f + φ` on `s` and `φ'` is the derivative of `φ` at `x` in the direction
+`y - x` within `s`, where `y ∈ s`, then `f x ≤ f y + φ'`. The function `φ` need not be convex. -/
+theorem ConvexOn.le_add_of_isMinOn_add {φ : E → ℝ} {φ' : ℝ} (hf : ConvexOn ℝ s f) (hx : x ∈ s)
+    (hy : y ∈ s) (hφ : HasLineDerivWithinAt ℝ φ φ' s x (y - x))
+    (hmin : IsMinOn (fun z ↦ f z + φ z) s x) : f x ≤ f y + φ' := by
+  have hmem : ∀ t ∈ Ioo (0 : ℝ) 1, x + t • (y - x) ∈ s := fun t ht ↦
+    hf.1.add_smul_sub_mem hx hy ⟨ht.1.le, ht.2.le⟩
+  have h1 : HasDerivWithinAt (fun t : ℝ ↦ φ (x + t • (y - x))) φ' (Ioo 0 1) 0 :=
+    HasDerivWithinAt.mono hφ hmem
+  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp), nhdsWithin_Ioo_eq_nhdsGT one_pos] at h1
+  have h2 : f x - f y ≤ φ' := by
+    refine ge_of_tendsto h1 ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
+    have h3 := isMinOn_iff.1 hmin _ (hmem t ht)
+    have h4 := hf.2 hx hy (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t)
+    rw [show (1 - t) • x + t • y = x + t • (y - x) by module] at h4
+    simp only [smul_eq_mul] at h4
+    rw [slope_def_field, zero_smul, add_zero, sub_zero, le_div_iff₀ ht.1]
+    linarith
+  linarith
 
 end LineDeriv
 

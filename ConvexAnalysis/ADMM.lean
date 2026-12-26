@@ -34,9 +34,9 @@ method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the conve
 
 ## Main statements
 
-* `ConvexAnalysis.ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`: at a minimizer `p` of `f + h` for
-  a real `h` with a gradient at `p`, `-∇h p ∈ ∂f p` (no sum rule needed);
-  `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` for `h = (ρ / 2) ‖A · + w‖²`.
+* `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`: at a minimizer `p` of `f + h`
+  with `h = (ρ / 2) ‖A · + w‖²`, `-∇h p ∈ ∂f p` (Fermat's rule,
+  `ConvexAnalysis.ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`; no sum rule needed).
 * `ConvexAnalysis.IsProper.isMaximalMonotone_subdifferential_admmDualTerm`: `∂φ` is maximal
   monotone for a proper `f` if `φ` is finite somewhere, for example at a Lagrange multiplier.
   `ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`: the dual operator itself is maximal
@@ -141,54 +141,6 @@ variable {H G K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {f : H → EReal} {g : G → EReal}
 
 section Subproblem
-
-/-- **Fermat's rule for a convex plus a differentiable function**, necessary half: if `p` minimizes
-`f + h` for a proper convex `f` and a real function `h` with gradient `v` at `p`, then
-`-v ∈ ∂f p`. No convexity of `h`, no lower semicontinuity and no sum rule is needed: the proof
-compares `p` with the points of the segment to any `y`. -/
-theorem ConvexFun.hasSubgradientAt_neg_of_isMinOn_add [CompleteSpace H] (hf : ConvexFun f)
-    (hp : IsProper f) {h : H → ℝ} {v p : H} (hv : HasGradientAt h v p)
-    (hmin : IsMinOn (fun u ↦ f u + ((h u : ℝ) : EReal)) univ p) :
-    HasSubgradientAt f (-v) p := by
-  have hlt : f p < ⊤ := by
-    obtain ⟨u, hu⟩ := hp.nonempty_effectiveDomain
-    by_contra hne
-    rw [not_lt, top_le_iff] at hne
-    have : f p + ((h p : ℝ) : EReal) ≤ f u + ((h u : ℝ) : EReal) := hmin (mem_univ u)
-    rw [hne, EReal.top_add_coe, top_le_iff] at this
-    exact (EReal.add_lt_top hu.ne (EReal.coe_ne_top _)).ne this
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f p = r := ⟨_, (EReal.coe_toReal hlt.ne (hp.ne_bot p)).symm⟩
-  rw [hasSubgradientAt_iff_of_eq_coe hr]
-  intro y
-  rcases eq_or_ne (f y) ⊤ with hy | hy
-  · rw [hy]
-    exact le_top
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, f y = s := ⟨_, (EReal.coe_toReal hy (hp.ne_bot y)).symm⟩
-  rw [hs, EReal.coe_le_coe_iff, inner_neg_right, real_inner_comm]
-  -- the difference quotients of `h` along the segment to `y` are at least `r - s`
-  have hd : HasDerivAt (fun t : ℝ ↦ h (p + t • (y - p))) ⟪v, y - p⟫_ℝ 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ p + t • (y - p)) (y - p) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (y - p)).const_add p
-    have h2 : HasFDerivAt h (InnerProductSpace.toDual ℝ H v) (p + (0 : ℝ) • (y - p)) := by
-      simpa using hv.hasFDerivAt
-    have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
-    rwa [InnerProductSpace.toDual_apply_apply] at h3
-  have hlim := hd.tendsto_slope_zero_right
-  suffices hle : r - s ≤ ⟪v, y - p⟫_ℝ by linarith
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht
-  have hconv := hf.apply_smul_add_smul_le (x := p) (y := y) hr.le hs.le (sub_nonneg.2 ht.2)
-    ht.1.le (sub_add_cancel 1 t)
-  have e : (1 - t) • p + t • y = p + t • (y - p) := by module
-  rw [e] at hconv
-  have h1 : f p + ((h p : ℝ) : EReal) ≤ f (p + t • (y - p)) + ((h (p + t • (y - p)) : ℝ) : EReal) :=
-    hmin (mem_univ _)
-  rw [hr] at h1
-  have h2 := h1.trans (add_le_add hconv le_rfl)
-  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h2
-  simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
-  rw [inv_mul_eq_div, le_div_iff₀ ht.1]
-  linarith
 
 /-- **Optimality condition of the ADMM subproblems**: at a minimizer `p` of
 `f + (ρ / 2) ‖A · + w‖²` for a proper convex `f`, `-ρ A† (A p + w) ∈ ∂f p`. No lower

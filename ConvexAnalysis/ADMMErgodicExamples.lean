@@ -104,14 +104,7 @@ variable {H E κ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Comp
 private theorem prox_inv_mul_l1 (hτ : 0 ≤ τ) (hρ : 0 < ρ) (v w : EuclideanSpace ℝ κ) :
     prox (fun v : EuclideanSpace ℝ κ ↦ ((ρ⁻¹ : ℝ) : EReal) * ((τ * ∑ i, |v i| : ℝ) : EReal))
       (v - 0 + ρ⁻¹ • w) = WithLp.toLp 2 fun i ↦ softThreshold (τ / ρ) (v i + w i / ρ) := by
-  have e : (fun v : EuclideanSpace ℝ κ ↦
-      ((ρ⁻¹ : ℝ) : EReal) * ((τ * ∑ i, |v i| : ℝ) : EReal)) =
-      fun v ↦ ((τ / ρ * ∑ i, |v i| : ℝ) : EReal) := by
-    funext v
-    rw [← EReal.coe_mul]
-    congr 1
-    ring
-  rw [e, prox_mul_sum_abs (by positivity)]
+  rw [prox_const_mul_mul_sum_abs (inv_nonneg.2 hρ.le) hτ]
   congr 1
   funext i
   simp [div_eq_inv_mul]
