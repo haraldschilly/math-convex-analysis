@@ -910,7 +910,7 @@ counterexample to the first reading and the statement under the contextual one.
   Lemma 9.14 and Theorems 9.16 and 9.26 the number `Θ` need only bound the Bregman distance of this `u` to the start (Beck:
   of all feasible points); Theorems 9.18 and 9.27 have the distance of a minimizer already in the source. In Lemma 9.25
   and Theorem 9.27 the function `h` of the composite method need only be bounded below by some `m` at the iterates (Beck:
-  `h ≥ 0`), with `h (x 0) - m` for his term `h (x 0)`; in Theorem 9.26 `h (x 0) ≤ h (x k)` replaces `h ≥ 0 = h (x 0)`.
+  `h ≥ 0`), with `h (x 0) - m` for the term `h (x 0)` there; in Theorem 9.26 `h (x 0) ≤ h (x k)` replaces `h ≥ 0 = h (x 0)`.
   Lean: [`mirrorDescent_bestValue_sub_le`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le),
   [`mirrorDescent_bestValue_sub_le_of_const`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_bestValue_sub_le_of_const),
   [`mirrorDescent_tendsto_bestValue`](ConvexAnalysis/MirrorDescent.lean#ConvexAnalysis.mirrorDescent_tendsto_bestValue),
