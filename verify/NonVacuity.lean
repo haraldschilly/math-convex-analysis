@@ -547,6 +547,15 @@ simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const
 `projectedSubgradient_simplex_bestValue_sub_le`; one explicit update; Pinsker's inequality for
 `(1, 0)`; `multiplicativeWeights_regret_le_sqrt` for alternating losses;
 `exists_forall_isMirrorStep_negEntropy` on a part of the simplex),
+`EssentiallySmooth`, `LegendreFunction` and `LegendreExamples` (for the entropy `x log x`:
+`ConvexFun.isEssentiallySmooth_iff_forall_subsingleton`, `IsLegendre.bijOn_gradient`,
+`IsLegendre.bregmanDist_eq_bregmanDist_fenchelConjugate`,
+`IsEssentiallyStrictlyConvex.bregmanDist_eq_zero_iff` at the boundary point `0`, and
+`IsEssentiallySmooth.existsUnique_isMirrorStep` on the simplex; the boundary slopes and
+`IsEssentiallySmooth.infimalConvolution` for the Burg entropy; `bijective_gradient_iff`,
+`isCofinite_iff_tendsto_norm_gradient` and `IsEssentiallySmooth.iInf_fiber` for `‖x‖² / 2` on the
+plane; the library proves that these functions are Legendre functions, and that `x² / 2` on
+`[0, ∞)` is not),
 `PositiveSpanning` (`exists_cosineMeasureGe_of_finite` for the three simplex directions of the
 plane), `PatternSearch` (for `y²` on `ℝ`: a run from `exists_isPatternSearchRun` with
 `IsPatternSearchRun.frequently_norm_gradient_lt` and `IsPatternSearchRun.exists_isMinOn_tendsto`;
@@ -16483,6 +16492,150 @@ example : ∃ x : ℕ → PiLp 1 fun _ : Fin 2 ↦ ℝ, x 0 = WithLp.toLp 1 ![1 
   · fin_cases i <;> norm_num
 
 end MirrorDescent
+
+/-! ### `EssentiallySmooth`, `LegendreFunction`, `LegendreExamples` -/
+
+section LegendreFunctions
+
+open Topology Gradient Bornology
+open scoped InnerProductSpace
+
+/-- `ConvexFun.tendsto_norm_fderiv_atTop_iff` for the Burg entropy at the boundary point `0`: the
+slopes of `-log` at `t`, in the direction of `1`, tend to `-∞`. -/
+example : Tendsto (fun t : ℝ ↦ fderiv ℝ (fun z ↦ (burgReal z).toReal) (0 + t • (1 - 0)) (1 - 0))
+    (𝓝[>] 0) atBot := by
+  have h := isLegendre_burgReal
+  have hi : interior (effectiveDomain burgReal) = Ioi 0 := by
+    rw [effectiveDomain_burgReal, interior_Ioi]
+  exact (h.convexFun.tendsto_norm_fderiv_atTop_iff h.isProper h.differentiableAt
+    (by rw [hi]; exact mem_Ioi.2 one_pos) (by rw [hi, closure_Ioi]; exact self_mem_Ici)).1
+    (h.tendsto_norm_fderiv 0 (by rw [hi, frontier_Ioi]; rfl))
+
+/-- `ConvexFun.isEssentiallySmooth_iff_forall_subsingleton`: the entropy has at most one subgradient
+at each point, and none at `0`. -/
+example : (∀ x, (subdifferential entropyReal x).Subsingleton) ∧ subdifferential entropyReal 0 = ∅ :=
+  ⟨(isLegendre_entropyReal.convexFun.isEssentiallySmooth_iff_forall_subsingleton
+      isLegendre_entropyReal.lowerSemicontinuous isLegendre_entropyReal.isProper).1
+      isLegendre_entropyReal.toIsEssentiallySmooth,
+    isLegendre_entropyReal.subdifferential_eq_empty
+      (by rw [effectiveDomain_entropyReal, interior_Ici]; exact self_notMem_Ioi)⟩
+
+/-- `ConvexFun.hasGradientAt_of_subdifferential_eq_singleton` for the entropy at `1`. -/
+example : HasGradientAt (fun y ↦ (entropyReal y).toReal) (Real.log 1 + 1) 1 :=
+  (isLegendre_entropyReal.convexFun.hasGradientAt_of_subdifferential_eq_singleton (by
+    rw [isLegendre_entropyReal.subdifferential_eq_singleton (by
+      rw [effectiveDomain_entropyReal, interior_Ici]; exact mem_Ioi.2 one_pos),
+      gradient_entropyReal one_pos])).2
+
+/-- `IsLegendre.bijOn_gradient` for the entropy: `log x + 1` maps `(0, ∞)` bijectively onto `ℝ`. -/
+example : BijOn (fun x ↦ Real.log x + 1) (Ioi 0) univ := by
+  have h := isLegendre_entropyReal.bijOn_gradient
+  rw [effectiveDomain_entropyReal, interior_Ici, fenchelConjugate_entropyReal,
+    show effectiveDomain (fun u ↦ ((Real.exp (u - 1) : ℝ) : EReal)) = univ from
+      eq_univ_of_forall fun u ↦ EReal.coe_lt_top _, interior_univ] at h
+  exact h.congr fun x hx ↦ gradient_entropyReal hx
+
+/-- `IsLegendre.bregmanDist_eq_bregmanDist_fenchelConjugate` for the entropy at `1` and `2`. -/
+example :
+    bregmanDist (fun z ↦ (entropyReal z).toReal) (fderiv ℝ fun z ↦ (entropyReal z).toReal) 1 2 =
+    bregmanDist (fun u ↦ Real.exp (u - 1)) (fderiv ℝ fun u ↦ Real.exp (u - 1))
+      (Real.log 2 + 1) (Real.log 1 + 1) := by
+  have hi : interior (effectiveDomain entropyReal) = Ioi 0 := by
+    rw [effectiveDomain_entropyReal, interior_Ici]
+  have h := isLegendre_entropyReal.bregmanDist_eq_bregmanDist_fenchelConjugate (x := 1) (y := 2)
+    (by rw [hi]; exact mem_Ioi.2 one_pos) (by rw [hi]; exact mem_Ioi.2 two_pos)
+  rwa [gradient_entropyReal one_pos, gradient_entropyReal two_pos,
+    fenchelConjugate_entropyReal] at h
+
+/-- `IsEssentiallyStrictlyConvex.bregmanDist_eq_zero_iff` for the entropy with the boundary point
+`0` as first argument. -/
+example : bregmanDist (fun z ↦ (entropyReal z).toReal) (fderiv ℝ fun z ↦ (entropyReal z).toReal) 0 1
+    ≠ 0 := by
+  have hi : (1 : ℝ) ∈ interior (effectiveDomain entropyReal) := by
+    rw [effectiveDomain_entropyReal, interior_Ici]; exact mem_Ioi.2 one_pos
+  exact fun h ↦ zero_ne_one ((isLegendre_entropyReal.bregmanDist_eq_zero_iff
+    (by rw [effectiveDomain_entropyReal]; exact self_mem_Ici) hi
+    (isLegendre_entropyReal.differentiableAt 1 hi)).1 h)
+
+/-- `IsEssentiallySmooth.existsUnique_isMirrorStep` with the entropy on the simplex of `ℝ²` with the
+`ℓ₁` norm, from any point. -/
+example (a : StrongDual ℝ (PiLp 1 fun _ : Fin 2 ↦ ℝ)) (x : PiLp 1 fun _ : Fin 2 ↦ ℝ) :
+    ∃ x' ∈ l1Simplex (Fin 2), (∀ i, 0 < x' i) ∧
+      IsMirrorStep (effectiveDomain (convexIndicator (l1Simplex (Fin 2))))
+        (fun y ↦ (convexIndicator (l1Simplex (Fin 2)) y).toReal)
+        (fderiv ℝ fun y ↦ (orthantEntropy y).toReal) 1 a x x' := by
+  have hdom := effectiveDomain_convexIndicator (C := l1Simplex (Fin 2))
+  have hcv : Convex ℝ (l1Simplex (Fin 2)) := strongConvexOn_negEntropy.1
+  have hmem : (WithLp.toLp 1 ![1 / 4, 3 / 4] : PiLp 1 fun _ : Fin 2 ↦ ℝ) ∈ l1Simplex (Fin 2) :=
+    quarter_mem
+  obtain ⟨x', ⟨⟨h1, h2⟩, h3⟩, -⟩ :=
+    isEssentiallySmooth_orthantEntropy.existsUnique_isMirrorStep (σ := 1)
+      (g := convexIndicator (l1Simplex (Fin 2))) lowerSemicontinuous_orthantEntropy
+      (convexFun_convexIndicator_iff.2 hcv) (isProper_convexIndicator_iff.2 ⟨_, hmem⟩)
+      (lowerSemicontinuous_convexIndicator_iff.2
+        (isCompact_probabilitySimplex.isClosed.preimage (PiLp.continuous_ofLp 1 _)))
+      (by rw [hdom, effectiveDomain_orthantEntropy]; exact fun y hy ↦ hy.1)
+      (by
+        have he : ∀ y ∈ l1Simplex (Fin 2), (orthantEntropy y).toReal = negEntropy y.ofLp :=
+          fun y hy ↦ by rw [orthantEntropy_of_nonneg hy.1, EReal.toReal_coe]
+        rw [hdom]
+        refine ⟨hcv, fun y hy z hz b c hb hc hbc ↦ ?_⟩
+        simp only [he y hy, he z hz, he _ (hcv hy hz hb hc hbc)]
+        exact strongConvexOn_negEntropy.2 hy hz hb hc hbc)
+      one_pos ⟨_, by rw [hdom]; exact hmem, mem_interior_effectiveDomain_orthantEntropy fun i ↦ by
+        fin_cases i <;> norm_num⟩ one_pos a x
+  exact ⟨x', by rwa [hdom] at h1, mem_interior_effectiveDomain_orthantEntropy_iff.1 h2, h3⟩
+
+/-- `bijective_gradient_iff` and `isCofinite_iff_tendsto_norm_gradient` for `‖x‖² / 2` on the plane,
+whose gradient is the identity; so `IsCofinite` is satisfied. -/
+example : IsCofinite (fun x : EuclideanSpace ℝ (Fin 2) ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) ∧
+    Tendsto (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖∇ (fun y ↦ ‖y‖ ^ 2 / 2) x‖)
+      (cobounded _) atTop := by
+  have hc := (strongConvexOn_half_norm_sq (H := EuclideanSpace ℝ (Fin 2))
+    convex_univ).strictConvexOn one_pos
+  have hd : Differentiable ℝ fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖x‖ ^ 2 / 2 := fun x ↦
+    (hasFDerivAt_half_norm_sq x).differentiableAt
+  have hg : ∇ (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖x‖ ^ 2 / 2) = id := funext fun x ↦
+    HasGradientAt.gradient (hasFDerivAt_half_norm_sq x)
+  have h := ((bijective_gradient_iff hc.convexOn hd).1 (hg ▸ Function.bijective_id)).2
+  exact ⟨h, (isCofinite_iff_tendsto_norm_gradient hc.convexOn hd).1 h⟩
+
+/-- `IsEssentiallySmooth.infimalConvolution` for the Burg entropy and the indicator of `[0, 1]`,
+whose conjugate `max (u, 0)` is finite everywhere. -/
+example : IsEssentiallySmooth (infimalConvolution burgReal (convexIndicator (Icc 0 1))) := by
+  have hne : (Icc (0 : ℝ) 1).Nonempty := ⟨0, by simp⟩
+  refine isLegendre_burgReal.toIsEssentiallySmooth.infimalConvolution
+    lowerSemicontinuous_burgReal (convexFun_convexIndicator_iff.2 (convex_Icc 0 1))
+    (lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc) (isProper_convexIndicator_iff.2 hne)
+    ⟨-1, interior_subset_intrinsicInterior ?_, interior_subset_intrinsicInterior ?_⟩
+  · refine mem_interior.2 ⟨Iio 0, fun u hu ↦ ?_, isOpen_Iio, by simp⟩
+    rw [mem_effectiveDomain, fenchelConjugate_burgReal_of_neg hu]
+    exact EReal.coe_lt_top _
+  · rw [show effectiveDomain (fenchelConjugate (convexIndicator (Icc (0 : ℝ) 1))) = univ from
+      eq_univ_of_forall fun u ↦ ?_, interior_univ]
+    · exact mem_univ _
+    · refine lt_of_le_of_lt (iSup_le fun x ↦ ?_) (EReal.coe_lt_top |u|)
+      by_cases hx : x ∈ Icc (0 : ℝ) 1
+      · rw [convexIndicator_of_mem hx, sub_zero, EReal.coe_le_coe_iff]
+        refine (real_inner_le_norm x u).trans ?_
+        rw [Real.norm_of_nonneg hx.1, Real.norm_eq_abs]
+        exact mul_le_of_le_one_left (abs_nonneg u) hx.2
+      · rw [convexIndicator_of_notMem hx, EReal.sub_top]
+        exact bot_le
+
+/-- `IsEssentiallySmooth.iInf_fiber` for `‖x‖² / 2` on the plane and the first coordinate. -/
+example : IsEssentiallySmooth fun y : ℝ ↦ ⨅ (x : EuclideanSpace ℝ (Fin 2))
+    (_ : EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2) x = y), ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
+  refine (isLegendre_half_norm_sq (H := EuclideanSpace ℝ (Fin 2))).toIsEssentiallySmooth.iInf_fiber
+    isLegendre_half_norm_sq.lowerSemicontinuous
+    (A := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ))
+    (fun y ↦ ⟨EuclideanSpace.single 0 y, by simp⟩) (w := 0) (interior_subset_intrinsicInterior ?_)
+  rw [fenchelConjugate_half_norm_sq, show effectiveDomain (fun u : EuclideanSpace ℝ (Fin 2) ↦
+    ((‖u‖ ^ 2 / 2 : ℝ) : EReal)) = univ from eq_univ_of_forall fun u ↦ EReal.coe_lt_top _,
+    interior_univ]
+  exact mem_univ _
+
+end LegendreFunctions
 
 /-! ### `PositiveSpanning`, `PatternSearch`, `SimplexGradient`, `ImplicitFiltering`,
 `ConjugateDirectionSearch` -/

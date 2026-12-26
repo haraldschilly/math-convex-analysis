@@ -4824,9 +4824,30 @@ Selected by the author on 2026-12-25 (plan after M19). One package after another
 `research/m19/common-brief.md`; briefs in `research/m21/`, one review per package, a second model family for the larger ones.
 Beck works in finite-dimensional spaces; the statements here are for Hilbert or normed spaces where the proof allows it.
 
-- [ ] A. Legendre functions ([R, Section 26]): essentially smooth and essentially strictly convex functions, their
+- [x] A. Legendre functions ([R, Section 26]): essentially smooth and essentially strictly convex functions, their
   duality under conjugation, the gradient as a homeomorphism between the interiors of the domains, Bregman distances of
-  conjugates.
+  conjugates. Done (2026-12-26), three files.
+  `EssentiallySmooth.lean`: the two definitions (Rockafellar's three conditions, with the Fréchet derivative in normed
+  spaces); **Theorem 26.1**, one half in every normed space and without lower semicontinuity, by an elementary bound of the
+  gradients in place of Theorem 25.6; **Lemma 26.2**, for each boundary point and one interior point; essential strict
+  convexity as "no two points have a common subgradient" in every inner product space; **Theorem 26.3** and
+  **Corollaries 26.3.1–26.3.3**; in finite dimension the local bound of the subgradients, differentiability from a single
+  subgradient (converse part of Theorem 25.1) and continuity of the gradient (part of Theorem 25.5).
+  `LegendreFunction.lean`: `IsLegendre`; **Theorem 26.4** in Hilbert spaces and **Corollary 26.4.1**; **Theorem 26.5** with
+  the gradient as an `OpenPartialHomeomorph`; co-finite functions (**Corollary 13.3.1**), **Theorem 26.6** and
+  **Lemma 26.7**; for Bregman distances `B_f (x, y) = B_{f*} (∇f y, ∇f x)`, `B_f (x, y) = 0` only for `x = y`, and
+  mirror steps that stay in the interior of the domain, with essential smoothness as the only condition on derivatives.
+  `LegendreExamples.lean`: `‖x‖² / 2`, separable sums (domain, subdifferential, gradient, conjugate), the negative
+  entropy with its conjugate, also on the `ℓ₁` space of `EntropicMirrorDescent.lean`, the Burg entropy with its conjugate in
+  one dimension, and `x² / 2` on `[0, ∞)`, which is not essentially smooth.
+  No printed statement was found false, also not for functions that are not proper (Theorem 26.5), in dimension `0` or for
+  domains with empty interior. **Left out**: the two-dimensional examples of Section 26, its remarks on boundary limits of
+  gradients after Corollary 26.4.1 and on powers of distance functions, and the notions of Bauschke, Borwein and
+  Combettes (2001) for Banach spaces.
+  **Mathlib** (Legendre transform, essentially smooth, convex or Fenchel conjugate, gradient of strictly convex
+  functions): nothing in master or in open pull requests. ReasBook (branch `v4.26.0`, searched on 2026-12-26) states the
+  results of Section 26 on `Fin n → ℝ`, with the unique subgradient as the gradient and Theorem 26.5 for proper functions;
+  nothing adapted.
 - [ ] B. non-Euclidean gradient and proximal gradient methods ([Beck, Section 10.9]), with relative smoothness if it
   costs little, and V-FISTA for strongly convex objectives ([Beck, Section 10.7]).
 - [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.3, 8.4]).
@@ -4849,7 +4870,7 @@ only where the entry says so.
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
-| [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |

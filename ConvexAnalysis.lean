@@ -186,6 +186,9 @@ import ConvexAnalysis.BregmanDistance
 import ConvexAnalysis.BregmanProx
 import ConvexAnalysis.MirrorDescent
 import ConvexAnalysis.EntropicMirrorDescent
+import ConvexAnalysis.EssentiallySmooth
+import ConvexAnalysis.LegendreFunction
+import ConvexAnalysis.LegendreExamples
 import ConvexAnalysis.PositiveSpanning
 import ConvexAnalysis.PatternSearch
 import ConvexAnalysis.SimplexGradient

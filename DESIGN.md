@@ -236,6 +236,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   linearized (`h = 0` for the plain method). Theorems on where a minimizer lies relative to the domain use
   `EReal`-valued functions. On the simplex, statements for users are about vectors `ι → ℝ`; the `ℓ₁` norm enters
   through `PiLp 1`.
+- Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
+  `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
+  `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of
+  `IsLegendre`. `IsEssentiallySmooth` uses `fderiv` and makes sense in normed spaces, for mirror descent. That `∂f` has at
+  most one element at each point is a theorem of finite dimension, not the definition.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

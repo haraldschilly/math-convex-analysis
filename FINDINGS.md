@@ -950,6 +950,14 @@ counterexample to the first reading and the statement under the contextual one.
 - **The conditional gradient gap rate** (Beck, Theorem 13.14): no minimizer needs to exist, and the feasible set need
   not be compact. ReasBook proves the theorem in the printed form, with a compact domain.
   Lean: [`condGrad_exists_condGradGap_le_of_convexOn`](ConvexAnalysis/ConditionalGradient.lean#ConvexAnalysis.condGrad_exists_condGradGap_le_of_convexOn).
+- **Legendre functions** (Rockafellar, Theorems 26.1 and 26.4, Lemma 26.2): that an essentially smooth function has no
+  subgradients outside the interior of its domain holds in every normed space without lower semicontinuity, and so does
+  the formula `f*(∇f(x)) = ⟨x, ∇f(x)⟩ - f(x)` in Hilbert spaces, for a proper convex function that is differentiable at one
+  interior point `x` of its domain. In Lemma 26.2 the two conditions are equivalent at each boundary point separately,
+  and one interior point `a` suffices. ReasBook proves these results on `ℝⁿ` (branch `v4.26.0`).
+  Lean: [`IsEssentiallySmooth.mem_interior_and_eq_fderiv`](ConvexAnalysis/EssentiallySmooth.lean#ConvexAnalysis.IsEssentiallySmooth.mem_interior_and_eq_fderiv),
+  [`ConvexFun.fenchelConjugate_gradient`](ConvexAnalysis/LegendreFunction.lean#ConvexAnalysis.ConvexFun.fenchelConjugate_gradient),
+  [`ConvexFun.tendsto_norm_fderiv_atTop_iff`](ConvexAnalysis/EssentiallySmooth.lean#ConvexAnalysis.ConvexFun.tendsto_norm_fderiv_atTop_iff).
 - **Mirror descent** (Beck, Lemmas 9.14 and 9.25, Theorems 9.16, 9.18, 9.26 and 9.27): in every real normed space
   instead of finite dimension, and against every point `u` of the feasible set, so no minimizer needs to exist. In
   Lemma 9.14 and Theorems 9.16 and 9.26 the number `Θ` need only bound the Bregman distance of this `u` to the start (Beck:
