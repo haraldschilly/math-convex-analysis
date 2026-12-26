@@ -5310,7 +5310,7 @@ formalized in ReasBook) is cited; Table 2.1 fits its page; and cuts, with chapte
 Not adopted: Gemini's request to drop completeness from the pattern search theorem (the Lean theorem assumes it); the
 Claude review's description of ReasBook's `RockafellarSum_2026` as a sum theorem (it is a counterexample in `c₀`);
 corrections to the table of the docking runs (the table was replaced by a short paragraph).
-Version 1.6 (draft of 2026-12-26, reviewed by Claude and Gemini, not yet tagged or published) describes it at commit
+Version 1.6 (2026-12-26, tag `paper-v1.6`, reviewed by Claude and Gemini; not on aiXiv) describes it at commit
 `bd39a42` (M0–M19, the usability round, M21, the sixth docking run): Legendre functions; non-Euclidean, Bregman, incremental,
 dual subgradient and dual proximal gradient methods; alternating minimization; the ergodic rate of ADMM; spectral functions;
 the finding on [Beck, Theorem 14.3] with the remark on Tseng's Theorem 4.1; the matrix space; the worked examples and the index
