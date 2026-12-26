@@ -3507,7 +3507,7 @@ Later milestones (each written out when it is next; for the order see the plan a
   ([R, Section 9]), `qri` (Borwein–Lewis).
 - M21. Bregman distances and Legendre functions ([R, Section 26]) and the rest of Beck: non-Euclidean proximal
   gradient and V-FISTA (10.7, 10.9), dual-based proximal gradient (Chapter 12), alternating minimization
-  (Chapter 14), spectral functions (Chapter 7), incremental and dual projected subgradient methods (8.3, 8.4), the
+  (Chapter 14), spectral functions (Chapter 7), incremental and dual projected subgradient methods (8.4, 8.5), the
   ergodic ADMM rate (15.4).
 - M22. Saddle functions, minimax theorems and bifunctions ([R, Sections 33–39]).
 - M23. Monotone operators beyond M17-D: local boundedness and Rockafellar–Veselý, Debrunner–Flor, parallel sums and
@@ -4890,7 +4890,7 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   or in open pull requests; #43429 proposes the descent lemma. ReasBook (branch `v4.30.0`) has the results of Sections
   10.7 and 10.9 for minimizers and with Beck's constants, the proximal method in finite dimension, and no relative
   smoothness; optlib has block coordinate descent and Nesterov's methods. Nothing adapted.
-- [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.3, 8.4]).
+- [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.4, 8.5]).
 - [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, the
   block versions, one-dimensional total variation as an example.
 - [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
@@ -4909,7 +4909,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.4, 8.5); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
